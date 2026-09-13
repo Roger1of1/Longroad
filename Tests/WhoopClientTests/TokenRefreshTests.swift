@@ -26,6 +26,28 @@ private actor RecordingTransport: TokenTransport {
     }
 }
 
+/// 可编排的假 transport：既能返回任意状态码，也能模拟网络层直接抛错（飞行模式）。
+private actor ScriptedTokenTransport: TokenTransport {
+    private(set) var callCount = 0
+    private let statusCode: Int?
+    private let body: Data
+
+    /// `statusCode` 为 nil 表示请求根本发不出去 —— 服务端没收到，令牌轮换没发生。
+    init(statusCode: Int?, body: Data = Data(#"{"error":"nope"}"#.utf8)) {
+        self.statusCode = statusCode
+        self.body = body
+    }
+
+    func postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse) {
+        callCount += 1
+        guard let statusCode else { throw URLError(.notConnectedToInternet) }
+        guard let response = HTTPURLResponse(
+            url: url, statusCode: statusCode, httpVersion: nil, headerFields: nil
+        ) else { throw WhoopError.http(status: statusCode) }
+        return (body, response)
+    }
+}
+
 private final class MemoryCredentialStore: WhoopCredentialStore, @unchecked Sendable {
     private let lock = NSLock()
     private var stored: WhoopTokens?
@@ -194,5 +216,63 @@ struct TokenRefreshTests {
         let sent = await transport.fields
         #expect(sent["client_secret"] == nil)
         #expect(sent["code_verifier"] == "v")
+    }
+
+    // 修复轮次 2：原先的 catch-all 把任何刷新失败都当成「需重新授权」并清除令牌。
+    // 飞行模式下请求根本没到 WHOOP，轮换没有发生，refresh token 仍然有效 ——
+    // 清掉它等于把一次瞬时故障升级成强制重走 OAuth。
+
+    /// nil 表示 URLError（飞行模式）；429 限流；500 服务端故障。
+    @Test(
+        "瞬时故障保留令牌，不静默登出",
+        arguments: [nil, 429, 500] as [Int?]
+    )
+    func transientRefreshFailureKeepsTokens(status: Int?) async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: WhoopTokens(
+            accessToken: "stale", refreshToken: "r1", expiresAt: now.addingTimeInterval(60)
+        ))
+        let transport = ScriptedTokenTransport(statusCode: status)
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        await #expect(throws: (any Error).self) { _ = try await session.validAccessToken() }
+
+        #expect(try store.tokens()?.refreshToken == "r1")
+        #expect(await session.needsReauthorization == false)
+
+        // 仍可重试：没有被钉死在 needsReauthorization 上。
+        await #expect(throws: (any Error).self) { _ = try await session.validAccessToken() }
+        #expect(await transport.callCount == 2)
+    }
+
+    @Test("解码失败也算瞬时故障，保留令牌")
+    func undecodableRefreshResponseKeepsTokens() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: WhoopTokens(
+            accessToken: "stale", refreshToken: "r1", expiresAt: now.addingTimeInterval(60)
+        ))
+        let transport = ScriptedTokenTransport(statusCode: 200, body: Data("not json".utf8))
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        await #expect(throws: (any Error).self) { _ = try await session.validAccessToken() }
+        #expect(try store.tokens()?.refreshToken == "r1")
+        #expect(await session.needsReauthorization == false)
+    }
+
+    /// 400 invalid_request / 401 invalid_grant：服务端确实处理了这次请求并拒绝了它。
+    @Test("服务端明确拒绝时清除令牌并要求重新授权", arguments: [400, 401])
+    func definitiveRejectionClearsTokens(status: Int) async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: WhoopTokens(
+            accessToken: "stale", refreshToken: "r1", expiresAt: now.addingTimeInterval(60)
+        ))
+        let transport = ScriptedTokenTransport(statusCode: status)
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        await #expect(throws: WhoopError.needsReauthorization) {
+            _ = try await session.validAccessToken()
+        }
+        #expect(try store.tokens() == nil)
+        #expect(await session.needsReauthorization)
     }
 }

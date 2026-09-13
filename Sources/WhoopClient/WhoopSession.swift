@@ -126,12 +126,30 @@ public actor WhoopSession {
             try credentials.save(tokens)
             return tokens.accessToken
         } catch {
-            // 轮换意味着旧 refresh token 此刻已失效，重试没有意义。
-            logger.error("WHOOP 令牌刷新失败，需重新授权：\(String(describing: error), privacy: .public)")
+            guard Self.isDefinitiveRejection(error) else {
+                // 请求未必到达 WHOOP：离线、429、5xx、响应解不出来。
+                // 轮换没有发生，本地这个 refresh token 仍然有效 ——
+                // 清除它会把一次瞬时故障升级成强制重走 OAuth。
+                logger.notice(
+                    "WHOOP 令牌刷新遇到瞬时故障，保留令牌等待下次重试：\(String(describing: error), privacy: .public)"
+                )
+                throw error
+            }
+            // 服务端明确拒绝了这次刷新，说明轮换确实发生过或凭据已作废，重试没有意义。
+            logger.error(
+                "WHOOP 拒绝了令牌刷新，清除令牌并要求重新授权：\(String(describing: error), privacy: .public)"
+            )
             needsReauthorization = true
             try? credentials.clearTokens()
             throw WhoopError.needsReauthorization
         }
+    }
+
+    /// 只有令牌端点回 400（invalid_request / invalid_grant）或 401 才算服务端明确拒绝。
+    /// 其余一律当瞬时故障处理 —— 判据是「服务端是否确实处理了这次请求」。
+    private static func isDefinitiveRejection(_ error: any Error) -> Bool {
+        guard case WhoopError.http(let status) = error else { return false }
+        return status == 400 || status == 401
     }
 
     private func requestTokens(fields: [String: String]) async throws -> WhoopTokens {
