@@ -1953,7 +1953,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 - Consumes: Task 2 的 `CycleRecord` / `SleepRecord` / `RecoveryRecord` / `WorkoutRecord`；Task 5 的 `WhoopSession`、`WhoopError`
 - Produces:
   - `protocol APITransport: Sendable` — `get(url: URL, bearer: String) async throws -> (Data, HTTPURLResponse)`
-  - `struct WhoopAPI(session:transport:)`，方法：
+  - `struct WhoopAPI(tokenProvider:transport:)`，方法：
     - `latestCycle() async throws -> CycleRecord?`
     - `recovery(forCycle: CycleID) async throws -> RecoveryRecord?`（404 返回 nil，不抛）
     - `cycles(start: Date, end: Date?) async throws -> [CycleRecord]`
@@ -2445,8 +2445,11 @@ struct Page<Record: Decodable>: Decodable {
 enum TimezoneOffsetParser {
     static func seconds(from raw: String?) -> TimeInterval {
         guard let raw, raw != "Z" else { return 0 }
+        // 只在确实有符号位时才丢弃首字符。无条件 dropFirst 会把无符号形式
+        // （"10:00"）的首位数字当成符号吞掉，静默解成 0 秒 —— 时区偏移错成 0
+        // 会连锁破坏旅行标签与日边界，且不报错。
         let sign: TimeInterval = raw.hasPrefix("-") ? -1 : 1
-        let digits = raw.dropFirst()  // 去掉正负号
+        let digits = (raw.hasPrefix("+") || raw.hasPrefix("-")) ? raw.dropFirst() : raw[...]
         let parts = digits.split(separator: ":")
         guard let hours = Double(parts.first ?? "0") else { return 0 }
         let minutes = parts.count > 1 ? (Double(parts[1]) ?? 0) : 0
