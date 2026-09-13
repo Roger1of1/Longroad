@@ -5,12 +5,18 @@ import VitalsCore
 @testable import Storage
 
 /// 可编排的假 WHOOP 源。
+///
+/// 修复轮次 1：记录 `sleeps(start:end:)` 的实际入参。复审发现假对象原先直接忽略
+/// 这两个参数，导致编排器算错 48 小时回看窗口（符号写反、常量写错、传成
+/// cycle.end）时 17 个测试会照常全绿——和 Task 11 里 `FakeHealthQuerying` 忽略
+/// 量参数是同一类问题。
 private actor FakeWhoopSource: WhoopReading {
     var cycle: CycleRecord?
     var recoveryByCycle: [CycleID: RecoveryRecord] = [:]
     var sleepRecords: [SleepRecord] = []
     var error: WhoopReadError?
-    private(set) var recoveryFetchCount = 0
+    private(set) var lastSleepsStart: Date?
+    private(set) var lastSleepsEnd: Date?
 
     init(cycle: CycleRecord?) { self.cycle = cycle }
 
@@ -28,21 +34,35 @@ private actor FakeWhoopSource: WhoopReading {
 
     func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
         if let error { throw error }
-        recoveryFetchCount += 1
         return recoveryByCycle[cycleID]
     }
 
     func sleeps(start: Date, end: Date?) async throws -> [SleepRecord] {
+        lastSleepsStart = start
+        lastSleepsEnd = end
         if let error { throw error }
         return sleepRecords
     }
 }
 
-private struct FakeHealthSummary: HealthSummarising {
-    var heartSampleCount: Int = 900
-    var steps: Double = 8200
+/// 修复轮次 1：改成 actor（原为 struct）以记录 `appleHeartSampleCount(on:)`
+/// 的实际入参——同上，struct 版本忽略 `day` 参数，传错日期测不出来。
+/// 用引用语义是因为结算完成后还要在测试里读到同一份记录。
+private actor FakeHealthSummary: HealthSummarising {
+    let heartSampleCount: Int
+    let steps: Double
+    private(set) var lastHeartSampleDay: Date?
 
-    func appleHeartSampleCount(on day: Date) async throws -> Int { heartSampleCount }
+    init(heartSampleCount: Int = 900, steps: Double = 8200) {
+        self.heartSampleCount = heartSampleCount
+        self.steps = steps
+    }
+
+    func appleHeartSampleCount(on day: Date) async throws -> Int {
+        lastHeartSampleDay = day
+        return heartSampleCount
+    }
+
     func steps(in window: Range<Date>) async throws -> Double { steps }
 }
 
@@ -241,8 +261,7 @@ struct SettlementCoordinatorTests {
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
 
         // 规格 4.4：当日心率样本 <600 条约等于佩戴 <10 小时
-        var health = FakeHealthSummary()
-        health.heartSampleCount = 400
+        let health = FakeHealthSummary(heartSampleCount: 400)
 
         let (coordinator, store) = try makeCoordinator(
             whoop: whoop, health: health, now: Date(timeIntervalSince1970: 31 * 3600)
@@ -301,6 +320,39 @@ struct SettlementCoordinatorTests {
         )
         _ = await coordinator.settle(trigger: .healthKitSleepObserver)
         #expect(try await store.eventCount() == 1)
+    }
+
+    // 修复轮次 1：以下两条断言真实的调用参数，而不是只看假对象的返回值——
+    // 假对象原先忽略 start/end/day 参数时，这两处编排逻辑的错误不会被测出来。
+
+    @Test("拉取睡眠用周期开始往前 48 小时的回看窗口，不是任意其它区间")
+    func sleepsFetchUsesFortyEightHourLookback() async throws {
+        let cycleRecord = cycle("1", startHour: 6.5, endHour: 30.5)
+        let whoop = FakeWhoopSource(cycle: cycleRecord)
+        await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
+        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
+
+        let (coordinator, _) = try makeCoordinator(whoop: whoop, now: Date(timeIntervalSince1970: 31 * 3600))
+        _ = await coordinator.settle(trigger: .foreground)
+
+        #expect(await whoop.lastSleepsStart == cycleRecord.start.addingTimeInterval(-48 * 3600))
+        #expect(await whoop.lastSleepsEnd == nil)
+    }
+
+    @Test("心率样本数查询用的是周期开始那天，不是任意其它日期")
+    func heartSampleQueryUsesCycleStartDay() async throws {
+        let cycleRecord = cycle("1", startHour: 6.5, endHour: 30.5)
+        let whoop = FakeWhoopSource(cycle: cycleRecord)
+        await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
+        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
+
+        let health = FakeHealthSummary()
+        let (coordinator, _) = try makeCoordinator(
+            whoop: whoop, health: health, now: Date(timeIntervalSince1970: 31 * 3600)
+        )
+        _ = await coordinator.settle(trigger: .foreground)
+
+        #expect(await health.lastHeartSampleDay == cycleRecord.start)
     }
 }
 
