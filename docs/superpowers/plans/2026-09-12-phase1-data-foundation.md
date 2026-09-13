@@ -25,6 +25,7 @@
 - WHOOP `client_id` / `client_secret` 只存 Keychain，绝不进二进制、绝不进仓库。
 - 常量（风险比、保留比、Gompertz b、阈值）写成带来源 URL 与日期注释的版本化常量。
 - 测试框架 Swift Testing（`@Test` / `@Suite` / `#expect`），不用 XCTest。
+- **凡是创建 `ModelContainer` 的测试 suite 必须加 `.serialized`。** SwiftData 的内存容器在并发创建与销毁时会段错误：实测并行跑 25 次崩 3 次，串行 25 次零崩。这是 SwiftData 自身的问题，不是模型代码的问题。写成 `@Suite("...", .serialized)`，并在上方注释说明原因，免得后来人顺手删掉。
 
 ### 命名基线
 
