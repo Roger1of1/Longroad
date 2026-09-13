@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Xcode
+*.xcuserstate
+xcuserdata/
+DerivedData/
+build/
+*.xcworkspace/xcshareddata/swiftpm/Package.resolved
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Secrets — WHOOP client_id / client_secret live in Keychain, never in the repo
+*.secrets
+.env
+whoop_tokens.json
+whoop_poll_*.jsonl
+
+# Personal health data — never commit
+*.health.json
+exports/
