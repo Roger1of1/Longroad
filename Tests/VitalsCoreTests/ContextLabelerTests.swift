@@ -148,6 +148,21 @@ struct ContextLabelerTests {
         #expect(!mondayLabels.contains(.weekend))
     }
 
+    @Test("中位入睡在午夜后、当晚更早入睡时不打 LATE")
+    func notLateWhenEarlyBeforeMidnightMedian() {
+        // 环形折返的第二行触发条件：中位入睡在凌晨，当晚提早入睡（前一晚深夜）
+        // 中位入睡 01:00 = 3600 秒；当晚 23:00 = 82800 秒
+        // 原始差值 79200 > 43200，需要 delta -= 86400 → -7200 秒（即提早 2 小时）
+        let onset = Date(timeIntervalSince1970: 82800)
+        let labels = ContextLabeler.labels(LabelInputs(
+            cycle: cycle(id: "2", startEpoch: 86400 + 8 * 3600, offset: 0, strain: 8),
+            previousCycle: nil, mainSleep: sleep(startEpoch: onset.timeIntervalSince1970),
+            strainPercentile90: 16, medianSleepOnsetSecondsOfDay: 3600,
+            activeTravelDaysRemaining: 0, calendar: utc
+        ))
+        #expect(!labels.contains(.late))
+    }
+
     @Test("标签可以叠加")
     func labelsCompose() {
         let prev = cycle(id: "1", startEpoch: 0, offset: 8 * 3600, strain: 18)
