@@ -18,6 +18,8 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 | [docs/superpowers/specs/](docs/superpowers/specs/) | 设计规格。唯一的真相来源。 |
 | [research/](research/) | 支撑规格的调研原始材料：六角度文献与行业调研、18 份对抗验证裁定、完整性批评、5 份补漏调研。每条结论带来源 URL。 |
 | [tools/whoop_probe.py](tools/whoop_probe.py) | WHOOP API v2 运行时行为实测脚本（PKCE 裁定、SCORED 延迟分布）。实现前第一周跑。 |
+| [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，十三项。阶段 2 开工前填完 —— 第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在。 |
+| [docs/phase2-carryover.md](docs/phase2-carryover.md) | 阶段 1 审查里裁定留到阶段 2 的发现，按后果排序。含三条结构性隐患。 |
 
 ## 从哪读起
 
