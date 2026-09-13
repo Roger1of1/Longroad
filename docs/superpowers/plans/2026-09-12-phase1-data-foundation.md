@@ -3441,7 +3441,9 @@ struct SchemaTests {
     func configurationIsLocalOnly() throws {
         // App Store 5.1.3(ii) 禁止个人健康信息进 iCloud
         let configuration = VitalsSchema.configuration(inMemory: true)
-        #expect(configuration.cloudKitDatabase == .none)
+        // ModelConfiguration.CloudKitDatabase 不遵循 Equatable，只能比调试描述。
+        // 已核实 .none / .automatic / .private 三者的描述互不相同，断言有效。
+        #expect(String(describing: configuration.cloudKitDatabase) == String(describing: ModelConfiguration.CloudKitDatabase.none))
     }
 }
 ```
@@ -3761,7 +3763,11 @@ public enum VitalsSchema {
         )
     }
 
-    /// 建容器。迁移只允许主 app 进程执行，widget 传 `allowMigration: false`。
+    /// 建容器。
+    ///
+    /// 迁移只允许主 app 进程执行 —— widget 与主 app 同时跑迁移会有竞态。
+    /// 阶段 1 只有 V1 一个版本、`stages` 为空，实际不会发生迁移，因此暂不需要开关；
+    /// 等真的加 V2 时再引入「widget 只读、不迁移」的路径。
     public static func container(inMemory: Bool) throws -> ModelContainer {
         try ModelContainer(
             for: schema,
