@@ -2770,11 +2770,13 @@ public struct WhoopAPI: Sendable {
         return decoder
     }()
 
-    private static let formatter: ISO8601DateFormatter = {
+    /// 每次调用新建实例：`ISO8601DateFormatter` 不是 `Sendable`，
+    /// 在 Swift 6 严格并发下不能做共享的 static 存储。每次请求只调用一两次，代价可忽略。
+    private static func timestamp(_ date: Date) -> String {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
+        return formatter.string(from: date)
+    }
 
     private func fetchAll<DTO: Decodable, Record: Sendable>(
         path: String, start: Date, end: Date?,
@@ -2782,10 +2784,10 @@ public struct WhoopAPI: Sendable {
     ) async throws -> [Record] {
         var items = [
             URLQueryItem(name: "limit", value: String(Self.maxPageSize)),
-            URLQueryItem(name: "start", value: Self.formatter.string(from: start)),
+            URLQueryItem(name: "start", value: Self.timestamp(start)),
         ]
         if let end {
-            items.append(URLQueryItem(name: "end", value: Self.formatter.string(from: end)))
+            items.append(URLQueryItem(name: "end", value: Self.timestamp(end)))
         }
 
         var results: [Record] = []
