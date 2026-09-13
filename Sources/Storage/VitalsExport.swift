@@ -1,56 +1,97 @@
+import CommonCrypto
 import CryptoKit
 import Foundation
 import SwiftData
 
 /// 加密导出。
 ///
-/// 存储文件设了 `isExcludedFromBackup`，所以这是唯一的备份与换机路径。
-/// 用 AES-GCM：它同时提供机密性与完整性，密文被改会解密失败而不是静默返回垃圾。
-public enum VitalsExport {
+/// 存储文件设了 `isExcludedFromBackup`（见 `VitalsStoreLocation`），所以这是唯一的
+/// 备份与换机路径。用 AES-GCM：它同时提供机密性与完整性，密文被改会解密失败而不是
+/// 静默返回垃圾。密钥用 PBKDF2-HMAC-SHA256 从口令派生（不是 HKDF —— 见 `derivedKey`）。
+///
+/// 文件布局（小端记录字段本身的值，但迭代数按大端写，与网络字节序惯例一致）：
+///
+///     [1 字节 version][4 字节 iterations, 大端 UInt32][32 字节 salt][12 字节 nonce][ciphertext][16 字节 tag]
+///
+/// `version`/`iterations`/`salt`/`nonce` 这 49 字节头部整体作为 AES-GCM 的 AAD
+/// （`authenticating:`）传入，绑定进认证范围——头部任何一个字节被改动，认证都会失败。
+public enum VitalsExport: Sendable {
     /// 文件格式版本。
     public static let formatVersion: UInt8 = 1
+    /// PBKDF2 生产默认迭代数。OWASP Password Storage Cheat Sheet（2023-10 修订版）对
+    /// PBKDF2-HMAC-SHA256 的建议值。测试里除专门断言这个值本身的那一条外，其余全部传
+    /// 小得多的迭代数（如 1_000），否则 7 条测试各做两次密钥派生会把测试套跑到 5 秒以上。
+    public static let defaultIterations: UInt32 = 600_000
+    /// 头部读出的迭代数超过这个数就直接判定 `.corrupted`（很可能是构造出来的恶意文件），
+    /// 不实际去跑——PBKDF2 的耗时和迭代数成正比，不设上限的话一个几字节的文件就能让
+    /// app 卡死数分钟。
+    private static let maxIterations: UInt32 = 10_000_000
+
+    private static let versionLength = 1
+    private static let iterationsLength = 4
     private static let saltLength = 32
     private static let nonceLength = 12
-    /// HKDF 的 info 串，绑定用途。
-    private static let info = Data("dualvitals-export-v1".utf8)
+    private static let tagLength = 16
+    private static let headerLength = versionLength + iterationsLength + saltLength + nonceLength
 
-    /// 布局：[1 字节版本][32 字节盐][12 字节 nonce][密文 + 16 字节 tag]
-    public static func encrypt(_ envelope: ExportEnvelope, passphrase: String) throws -> Data {
-        let plaintext = try JSONEncoder().encode(envelope)
-        var salt = Data(count: saltLength)
-        let status = salt.withUnsafeMutableBytes { buffer -> Int32 in
-            guard let base = buffer.baseAddress else { return errSecParam }
-            return SecRandomCopyBytes(kSecRandomDefault, saltLength, base)
-        }
-        guard status == errSecSuccess else { throw ExportError.corrupted }
+    public static func encrypt(
+        _ envelope: ExportEnvelope, passphrase: String, iterations: UInt32 = defaultIterations
+    ) throws -> Data {
+        guard !passphrase.isEmpty else { throw ExportError.emptyPassphrase }
 
-        let key = derivedKey(passphrase: passphrase, salt: salt)
-        let nonce = try AES.GCM.Nonce(data: randomBytes(nonceLength))
-        let sealed = try AES.GCM.seal(plaintext, using: key, nonce: nonce)
+        let encoder = JSONEncoder()
+        // 归档格式的一部分，两侧必须严格对应，不许改：日期用自 1970 纪元的秒数，
+        // 不用 ISO8601（避免日历/时区解析歧义）；Data 用 base64。
+        encoder.dateEncodingStrategy = .secondsSince1970
+        encoder.dataEncodingStrategy = .base64
+        let plaintext = try encoder.encode(envelope)
 
-        var output = Data([formatVersion])
-        output.append(salt)
-        output.append(Data(nonce))
+        let salt = try randomBytes(saltLength)
+        let nonceData = try randomBytes(nonceLength)
+        let nonce = try AES.GCM.Nonce(data: nonceData)
+
+        let key = derivedKey(
+            passphrase: passphrase.precomposedStringWithCanonicalMapping,
+            salt: salt, iterations: iterations
+        )
+        let header = makeHeader(iterations: iterations, salt: salt, nonce: nonceData)
+        let sealed = try AES.GCM.seal(plaintext, using: key, nonce: nonce, authenticating: header)
+
+        var output = header
         output.append(sealed.ciphertext)
         output.append(sealed.tag)
         return output
     }
 
     public static func decrypt(_ data: Data, passphrase: String) throws -> ExportEnvelope {
-        let headerLength = 1 + saltLength + nonceLength
-        // 至少要有头部加 16 字节 tag。
-        guard data.count > headerLength + 16 else { throw ExportError.corrupted }
-        guard data[data.startIndex] == formatVersion else {
-            throw ExportError.unsupportedVersion(Int(data[data.startIndex]))
+        guard !passphrase.isEmpty else { throw ExportError.emptyPassphrase }
+        // 至少要有头部加 16 字节 tag，且密文本身要有内容。
+        guard data.count > headerLength + tagLength else { throw ExportError.corrupted }
+
+        let versionIndex = data.startIndex
+        guard data[versionIndex] == formatVersion else {
+            throw ExportError.unsupportedVersion(Int(data[versionIndex]))
         }
 
-        let saltRange = data.index(data.startIndex, offsetBy: 1)..<data.index(data.startIndex, offsetBy: 1 + saltLength)
-        let nonceRange = saltRange.upperBound..<data.index(saltRange.upperBound, offsetBy: nonceLength)
-        let bodyRange = nonceRange.upperBound..<data.endIndex
-        let tagStart = data.index(data.endIndex, offsetBy: -16)
+        let iterationsRange = data.index(data.startIndex, offsetBy: versionLength)
+            ..< data.index(data.startIndex, offsetBy: versionLength + iterationsLength)
+        let iterations = readBigEndianUInt32(data, range: iterationsRange)
+        // 恶意构造的大迭代数会让 PBKDF2 卡死；文件头未认证前不能先跑它。
+        guard iterations <= maxIterations else { throw ExportError.corrupted }
 
+        let saltRange = iterationsRange.upperBound
+            ..< data.index(iterationsRange.upperBound, offsetBy: saltLength)
+        let nonceRange = saltRange.upperBound
+            ..< data.index(saltRange.upperBound, offsetBy: nonceLength)
+        let bodyRange = nonceRange.upperBound..<data.endIndex
+        let tagStart = data.index(data.endIndex, offsetBy: -tagLength)
+
+        let header = Data(data[data.startIndex..<nonceRange.upperBound])
         let salt = Data(data[saltRange])
-        let key = derivedKey(passphrase: passphrase, salt: salt)
+        let key = derivedKey(
+            passphrase: passphrase.precomposedStringWithCanonicalMapping,
+            salt: salt, iterations: iterations
+        )
 
         do {
             let box = try AES.GCM.SealedBox(
@@ -58,21 +99,62 @@ public enum VitalsExport {
                 ciphertext: data[bodyRange.lowerBound..<tagStart],
                 tag: data[tagStart...]
             )
-            let plaintext = try AES.GCM.open(box, using: key)
-            return try JSONDecoder().decode(ExportEnvelope.self, from: plaintext)
+            let plaintext = try AES.GCM.open(box, using: key, authenticating: header)
+
+            let decoder = JSONDecoder()
+            // 必须和 encrypt 里的 encoder 完全对应，这是归档格式的一部分，不许改。
+            decoder.dateDecodingStrategy = .secondsSince1970
+            decoder.dataDecodingStrategy = .base64
+            return try decoder.decode(ExportEnvelope.self, from: plaintext)
         } catch is DecodingError {
             throw ExportError.corrupted
         } catch {
-            // AES-GCM 无法区分"密码错"与"被篡改"，两者都归为 wrongPassphrase。
+            // AES-GCM 无法区分"密码错"与"头部/密文被篡改"，两者都归为 wrongPassphrase。
             throw ExportError.wrongPassphrase
         }
     }
 
-    private static func derivedKey(passphrase: String, salt: Data) -> SymmetricKey {
-        HKDF<SHA256>.deriveKey(
-            inputKeyMaterial: SymmetricKey(data: Data(passphrase.utf8)),
-            salt: salt, info: info, outputByteCount: 32
+    private static func makeHeader(iterations: UInt32, salt: Data, nonce: Data) -> Data {
+        var header = Data([formatVersion])
+        header.append(bigEndianBytes(iterations))
+        header.append(salt)
+        header.append(nonce)
+        return header
+    }
+
+    private static func bigEndianBytes(_ value: UInt32) -> Data {
+        Data([
+            UInt8((value >> 24) & 0xFF), UInt8((value >> 16) & 0xFF),
+            UInt8((value >> 8) & 0xFF), UInt8(value & 0xFF),
+        ])
+    }
+
+    private static func readBigEndianUInt32(_ data: Data, range: Range<Data.Index>) -> UInt32 {
+        data[range].reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+    }
+
+    /// PBKDF2-HMAC-SHA256 派生密钥。
+    ///
+    /// 不用 HKDF：RFC 5869 §4 要求输入密钥材料本身高熵，人选口令不是；HKDF 派生一次
+    /// 约等于 4 次 SHA-256 压缩，GPU 每秒可试 10^9 量级口令，盐只挡彩虹表、挡不住定向
+    /// 爆破。这份文件会躺在 iCloud Drive、AirDrop、邮件附件里，装着多年健康数据。
+    ///
+    /// 口令先做 Unicode 规范化（NFC）：同一口令在不同系统上输入可能是 NFC 还是 NFD
+    /// 组合形式，字节不同会导致派生出不同的密钥，让唯一的备份文件永久打不开——即使
+    /// Swift 的 `==` 判断这两个字符串相等。
+    private static func derivedKey(passphrase: String, salt: Data, iterations: UInt32) -> SymmetricKey {
+        let passwordBytes = Array(passphrase.utf8)
+        let saltBytes = Array(salt)
+        var derived = [UInt8](repeating: 0, count: 32)
+        _ = CCKeyDerivationPBKDF(
+            CCPBKDFAlgorithm(kCCPBKDF2),
+            passwordBytes, passwordBytes.count,
+            saltBytes, saltBytes.count,
+            CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+            iterations,
+            &derived, derived.count
         )
+        return SymmetricKey(data: derived)
     }
 
     private static func randomBytes(_ count: Int) throws -> Data {
@@ -81,29 +163,39 @@ public enum VitalsExport {
             guard let base = buffer.baseAddress else { return errSecParam }
             return SecRandomCopyBytes(kSecRandomDefault, count, base)
         }
-        guard status == errSecSuccess else { throw ExportError.corrupted }
+        // 这一刻还没有产出任何文件，不是"文件损坏"，用专门的错误区分开。
+        guard status == errSecSuccess else { throw ExportError.randomGenerationFailed }
         return bytes
     }
 }
 
 extension VitalsStore {
     /// 把全库导成可加密的载荷。
+    ///
+    /// `EngineStateRecord`（引擎的派生状态）故意不导出：它设计上就应该能从原始观测
+    /// 完整重放出来，引擎版本升级后重放本来就该拿到新结果，不属于"需要备份"的数据。
     public func exportEnvelope() throws -> ExportEnvelope {
         let observations = try modelContext.fetch(
             FetchDescriptor<RawObservation>(sortBy: [SortDescriptor(\.observedAt)])
         ).map {
             ExportEnvelope.Observation(
                 kind: $0.kind, externalID: $0.externalID, payload: $0.payload,
-                observedAt: $0.observedAt, sourceUpdatedAt: $0.sourceUpdatedAt
+                observedAt: $0.observedAt, fetchedAt: $0.fetchedAt,
+                sourceUpdatedAt: $0.sourceUpdatedAt
             )
         }
         let settlements = try modelContext.fetch(
             FetchDescriptor<DailySettlement>(sortBy: [SortDescriptor(\.settledAt)])
         ).map {
             ExportEnvelope.Settlement(
-                cycleID: $0.cycleID, settledAt: $0.settledAt,
-                microlives: $0.microlives, dataQuality: $0.dataQuality,
-                isProvisional: $0.isProvisional
+                cycleID: $0.cycleID, sleepID: $0.sleepID,
+                sourceUpdatedAt: $0.sourceUpdatedAt, settledAt: $0.settledAt,
+                microlives: $0.microlives, microlivesLower: $0.microlivesLower,
+                microlivesUpper: $0.microlivesUpper,
+                baselineAgeLower: $0.baselineAgeLower, baselineAgeUpper: $0.baselineAgeUpper,
+                statusTier: $0.statusTier, contextLabels: $0.contextLabels,
+                headline: $0.headline, advice: $0.advice,
+                dataQuality: $0.dataQuality, isProvisional: $0.isProvisional
             )
         }
         let events = try modelContext.fetch(
@@ -114,10 +206,20 @@ extension VitalsStore {
                 kind: $0.kind, detail: $0.detail
             )
         }
+        let journalTags = try modelContext.fetch(
+            FetchDescriptor<JournalTag>(sortBy: [SortDescriptor(\.cycleStart)])
+        ).map {
+            ExportEnvelope.JournalTag(
+                cycleStart: $0.cycleStart, cycleEnd: $0.cycleEnd,
+                question: $0.question, answeredYes: $0.answeredYes, notes: $0.notes
+            )
+        }
         return ExportEnvelope(
-            schemaVersion: 1, engineVersion: VitalsSchema.engineVersion,
+            schemaVersion: VitalsSchema.V1.versionIdentifier.major,
+            engineVersion: VitalsSchema.engineVersion,
             exportedAt: Date(),
-            observations: observations, settlements: settlements, events: events
+            observations: observations, settlements: settlements, events: events,
+            journalTags: journalTags
         )
     }
 }
