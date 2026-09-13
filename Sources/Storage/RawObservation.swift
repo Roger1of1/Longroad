@@ -1,0 +1,44 @@
+import Foundation
+import SwiftData
+
+/// 观测的种类。用字符串而非枚举存，避免 schema 迁移时的枚举值变更问题。
+public enum ObservationKind: String, Sendable, CaseIterable {
+    case cycle
+    case sleep
+    case recovery
+    case workout
+    /// HealthKit 的日聚合（步数、站立、步速等）。
+    case healthDaily
+}
+
+/// 第一层：原样保存的观测。
+///
+/// 保留原始 JSON 是"从原始观测重放到任意日期"的前提 —— 检测器校准与
+/// 实验事后分析都依赖它。引擎版本升级后可以整段重放而不必重新拉网络。
+@Model
+public final class RawObservation {
+    public var kind: String = ""
+    /// WHOOP 的 cycle_id / sleep_id / workout_id，或 HealthKit 的日期键。
+    public var externalID: String = ""
+    public var payload: Data = Data()
+    /// 这条观测描述的时刻（周期开始、睡眠开始等）。
+    public var observedAt: Date = Date(timeIntervalSince1970: 0)
+    /// 我们把它拉下来的时刻。
+    public var fetchedAt: Date = Date(timeIntervalSince1970: 0)
+    /// 来源系统标记的最后修改时刻。变化即触发重放。
+    public var sourceUpdatedAt: Date = Date(timeIntervalSince1970: 0)
+
+    public init(
+        kind: String = "", externalID: String = "", payload: Data = Data(),
+        observedAt: Date = Date(timeIntervalSince1970: 0),
+        fetchedAt: Date = Date(timeIntervalSince1970: 0),
+        sourceUpdatedAt: Date = Date(timeIntervalSince1970: 0)
+    ) {
+        self.kind = kind
+        self.externalID = externalID
+        self.payload = payload
+        self.observedAt = observedAt
+        self.fetchedAt = fetchedAt
+        self.sourceUpdatedAt = sourceUpdatedAt
+    }
+}

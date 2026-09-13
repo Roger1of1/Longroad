@@ -8,11 +8,14 @@ let package = Package(
     products: [
         .library(name: "VitalsCore", targets: ["VitalsCore"]),
         .library(name: "WhoopClient", targets: ["WhoopClient"]),
+        .library(name: "Storage", targets: ["Storage"]),
     ],
     targets: [
         .target(name: "VitalsCore"),
         .testTarget(name: "VitalsCoreTests", dependencies: ["VitalsCore"]),
         .target(name: "WhoopClient", dependencies: ["VitalsCore"]),
         .testTarget(name: "WhoopClientTests", dependencies: ["WhoopClient"]),
+        .target(name: "Storage", dependencies: ["VitalsCore"]),
+        .testTarget(name: "StorageTests", dependencies: ["Storage"]),
     ]
 )
