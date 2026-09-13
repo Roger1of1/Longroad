@@ -44,6 +44,21 @@ struct RestingHeartRateTests {
         #expect(ready == 54)
     }
 
+    @Test("恰好次日 04:00:00 整就能定稿——边界是闭的，从 04:00 起算")
+    func exactlyFourAMIsReady() {
+        let day = Date(timeIntervalSince1970: 0)
+        let samples = [sample(58, hour: 10), sample(54, hour: 20)]
+
+        // 次日 04:00:00 整（hour: 28）：裁定 >= 是对的，此刻必须已能定稿，
+        // 不能等到 04:00:01。这条测试专门钉住这个边界，防止有人把
+        // 实现里的 >= 悄悄改成 >。
+        let value = RestingHeartRateReader.finalValue(
+            for: day, samples: samples, deleted: [],
+            now: Date(timeIntervalSince1970: 28 * 3600), calendar: utc
+        )
+        #expect(value == 54)
+    }
+
     @Test("取当日最后一条样本，不是最小值也不是平均值")
     func takesLastSampleOfDay() {
         let day = Date(timeIntervalSince1970: 0)
