@@ -8,10 +8,10 @@ import VitalsCore
 /// 来源：https://developer.whoop.com/docs/developing/rate-limiting
 public struct WhoopAPI: Sendable {
     public static let baseURL = URL(string: "https://api.prod.whoop.com/developer")
-    /// WHOOP 分页每页上限。
-    public static let maxPageSize = 25
-    /// 防止分页失控的硬上限（90 天回填约需 4 页/资源）。
-    public static let maxPages = 40
+    /// WHOOP 分页每页上限。实现细节，不对外公开。
+    static let maxPageSize = 25
+    /// 防止分页失控的硬上限（90 天回填约需 4 页/资源）。实现细节，不对外公开。
+    static let maxPages = 40
 
     private let tokenProvider: any AccessTokenProviding
     private let transport: any APITransport

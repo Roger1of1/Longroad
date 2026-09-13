@@ -17,7 +17,8 @@ enum TimezoneOffsetParser {
     static func seconds(from raw: String?) -> TimeInterval {
         guard let raw, raw != "Z" else { return 0 }
         let sign: TimeInterval = raw.hasPrefix("-") ? -1 : 1
-        let digits = raw.dropFirst()  // 去掉正负号
+        // 只在确实带符号位时才丢弃首字符，否则无符号形式（如 "10:00"）会被错误地吞掉首位数字。
+        let digits = (raw.hasPrefix("+") || raw.hasPrefix("-")) ? raw.dropFirst() : raw[...]
         let parts = digits.split(separator: ":")
         guard let hours = Double(parts.first ?? "0") else { return 0 }
         let minutes = parts.count > 1 ? (Double(parts[1]) ?? 0) : 0
