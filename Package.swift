@@ -9,6 +9,7 @@ let package = Package(
         .library(name: "VitalsCore", targets: ["VitalsCore"]),
         .library(name: "WhoopClient", targets: ["WhoopClient"]),
         .library(name: "Storage", targets: ["Storage"]),
+        .library(name: "HealthKitSource", targets: ["HealthKitSource"]),
     ],
     targets: [
         .target(name: "VitalsCore"),
@@ -17,5 +18,7 @@ let package = Package(
         .testTarget(name: "WhoopClientTests", dependencies: ["WhoopClient"]),
         .target(name: "Storage", dependencies: ["VitalsCore"]),
         .testTarget(name: "StorageTests", dependencies: ["Storage"]),
+        .target(name: "HealthKitSource", dependencies: ["VitalsCore"]),
+        .testTarget(name: "HealthKitSourceTests", dependencies: ["HealthKitSource"]),
     ]
 )
