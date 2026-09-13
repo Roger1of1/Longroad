@@ -184,6 +184,154 @@ enum WhoopFixtures {
     }
     """.utf8)
 
+    /// 清晨触发结算时 `/v2/cycle?limit=2` 的真实形状：一个刚闭合的周期（昨早→今早）
+    /// 加一个今早刚开的进行中周期。这一版按**降序**排列（进行中的在前）。
+    static let morningCyclePageDescending = Data("""
+    {
+      "records": [
+        {
+          "id": 93851,
+          "user_id": 10129,
+          "created_at": "2026-09-13T07:00:30.000Z",
+          "updated_at": "2026-09-13T07:00:30.000Z",
+          "start": "2026-09-13T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "PENDING_SCORE"
+        },
+        {
+          "id": 93850,
+          "user_id": 10129,
+          "created_at": "2026-09-12T07:00:30.000Z",
+          "updated_at": "2026-09-13T07:00:30.000Z",
+          "start": "2026-09-12T07:00:00.000Z",
+          "end": "2026-09-13T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "SCORED",
+          "score": { "strain": 13.1, "kilojoule": 8000.0, "average_heart_rate": 66, "max_heart_rate": 168 }
+        }
+      ],
+      "next_token": null
+    }
+    """.utf8)
+
+    /// 同样两条记录，**升序**排列（已闭合的在前）。挑选逻辑必须与排列顺序无关。
+    static let morningCyclePageAscending = Data("""
+    {
+      "records": [
+        {
+          "id": 93850,
+          "user_id": 10129,
+          "created_at": "2026-09-12T07:00:30.000Z",
+          "updated_at": "2026-09-13T07:00:30.000Z",
+          "start": "2026-09-12T07:00:00.000Z",
+          "end": "2026-09-13T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "SCORED",
+          "score": { "strain": 13.1, "kilojoule": 8000.0, "average_heart_rate": 66, "max_heart_rate": 168 }
+        },
+        {
+          "id": 93851,
+          "user_id": 10129,
+          "created_at": "2026-09-13T07:00:30.000Z",
+          "updated_at": "2026-09-13T07:00:30.000Z",
+          "start": "2026-09-13T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "PENDING_SCORE"
+        }
+      ],
+      "next_token": null
+    }
+    """.utf8)
+
+    /// 两条都已闭合（若实机发现清晨根本不存在进行中周期，就是这种形状）。
+    /// 此时必须挑 `start` 最大的 93850，而不是数组里的第一条或最后一条。
+    static let twoClosedCyclePageDescending = Data("""
+    {
+      "records": [
+        {
+          "id": 93850,
+          "user_id": 10129,
+          "created_at": "2026-09-12T07:00:30.000Z",
+          "updated_at": "2026-09-13T07:00:30.000Z",
+          "start": "2026-09-12T07:00:00.000Z",
+          "end": "2026-09-13T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "SCORED",
+          "score": { "strain": 13.1, "kilojoule": 8000.0, "average_heart_rate": 66, "max_heart_rate": 168 }
+        },
+        {
+          "id": 93849,
+          "user_id": 10129,
+          "created_at": "2026-09-11T07:00:30.000Z",
+          "updated_at": "2026-09-12T07:00:30.000Z",
+          "start": "2026-09-11T07:00:00.000Z",
+          "end": "2026-09-12T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "SCORED",
+          "score": { "strain": 9.8, "kilojoule": 7100.0, "average_heart_rate": 62, "max_heart_rate": 160 }
+        }
+      ],
+      "next_token": null
+    }
+    """.utf8)
+
+    static let twoClosedCyclePageAscending = Data("""
+    {
+      "records": [
+        {
+          "id": 93849,
+          "user_id": 10129,
+          "created_at": "2026-09-11T07:00:30.000Z",
+          "updated_at": "2026-09-12T07:00:30.000Z",
+          "start": "2026-09-11T07:00:00.000Z",
+          "end": "2026-09-12T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "SCORED",
+          "score": { "strain": 9.8, "kilojoule": 7100.0, "average_heart_rate": 62, "max_heart_rate": 160 }
+        },
+        {
+          "id": 93850,
+          "user_id": 10129,
+          "created_at": "2026-09-12T07:00:30.000Z",
+          "updated_at": "2026-09-13T07:00:30.000Z",
+          "start": "2026-09-12T07:00:00.000Z",
+          "end": "2026-09-13T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "SCORED",
+          "score": { "strain": 13.1, "kilojoule": 8000.0, "average_heart_rate": 66, "max_heart_rate": 168 }
+        }
+      ],
+      "next_token": null
+    }
+    """.utf8)
+
+    /// 两条都还没闭合（首次授权后回填尚未完成之类）。此时没有可结算的周期。
+    static let allOpenCyclePage = Data("""
+    {
+      "records": [
+        {
+          "id": 93852,
+          "user_id": 10129,
+          "created_at": "2026-09-13T07:00:30.000Z",
+          "updated_at": "2026-09-13T07:00:30.000Z",
+          "start": "2026-09-13T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "PENDING_SCORE"
+        },
+        {
+          "id": 93853,
+          "user_id": 10129,
+          "created_at": "2026-09-13T07:00:30.000Z",
+          "updated_at": "2026-09-13T07:00:30.000Z",
+          "start": "2026-09-12T07:00:00.000Z",
+          "timezone_offset": "+08:00",
+          "score_state": "PENDING_SCORE"
+        }
+      ],
+      "next_token": null
+    }
+    """.utf8)
+
     /// 两页数据，用来验证分页跟随。
     static let cyclePageOne = Data("""
     {

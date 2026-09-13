@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 import VitalsCore
 @testable import Ingestion
@@ -11,14 +12,17 @@ import VitalsCore
 /// cycle.end）时 17 个测试会照常全绿——和 Task 11 里 `FakeHealthQuerying` 忽略
 /// 量参数是同一类问题。
 private actor FakeWhoopSource: WhoopReading {
-    var cycle: CycleRecord?
+    /// 存一整批周期，而不是单条 —— 真机上 `/v2/cycle` 一次会返回进行中周期与
+    /// 刚闭合的周期两条，挑选逻辑必须在这里被真实地走一遍。
+    var cycles: [CycleRecord]
     var recoveryByCycle: [CycleID: RecoveryRecord] = [:]
     var sleepRecords: [SleepRecord] = []
     var error: WhoopReadError?
     private(set) var lastSleepsStart: Date?
     private(set) var lastSleepsEnd: Date?
 
-    init(cycle: CycleRecord?) { self.cycle = cycle }
+    init(cycle: CycleRecord?) { self.cycles = cycle.map { [$0] } ?? [] }
+    init(cycles: [CycleRecord]) { self.cycles = cycles }
 
     func setRecovery(_ recovery: RecoveryRecord, for cycleID: CycleID) {
         recoveryByCycle[cycleID] = recovery
@@ -27,9 +31,10 @@ private actor FakeWhoopSource: WhoopReading {
     func setSleeps(_ sleeps: [SleepRecord]) { sleepRecords = sleeps }
     func setError(_ error: WhoopReadError?) { self.error = error }
 
-    func latestCycle() async throws -> CycleRecord? {
+    func latestClosedCycle() async throws -> CycleRecord? {
         if let error { throw error }
-        return cycle
+        // 与 WhoopAPI 用同一个挑选函数，避免假对象和生产代码的规则各写一份。
+        return CycleSelection.latestClosed(in: cycles)
     }
 
     func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
@@ -270,12 +275,25 @@ struct SettlementCoordinatorTests {
         #expect(try await store.latestSettlement()?.dataQuality == .partial)
     }
 
+    // 修复轮次 2：这条原先用的是**开放**周期 + 空 sleeps，两个 noData 成因叠在一起。
+    // 改用已闭合周期，才真正走到「有周期但没有主睡眠」那一条分支。
     @Test("周期还没有主睡眠时不结算")
     func noMainSleepYieldsNoData() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: nil))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
         await whoop.setSleeps([])
         let (coordinator, store) = try makeCoordinator(
-            whoop: whoop, now: Date(timeIntervalSince1970: 12 * 3600)
+            whoop: whoop, now: Date(timeIntervalSince1970: 31 * 3600)
+        )
+        #expect(await coordinator.settle(trigger: .foreground) == .noData)
+        #expect(try await store.settlementCount() == 0)
+    }
+
+    @Test("只有进行中周期时不结算")
+    func onlyOpenCycleYieldsNoData() async throws {
+        let whoop = FakeWhoopSource(cycle: cycle("O", startHour: 31, endHour: nil))
+        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 31)])
+        let (coordinator, store) = try makeCoordinator(
+            whoop: whoop, now: Date(timeIntervalSince1970: 31.5 * 3600)
         )
         #expect(await coordinator.settle(trigger: .foreground) == .noData)
         #expect(try await store.settlementCount() == 0)
@@ -353,6 +371,118 @@ struct SettlementCoordinatorTests {
         _ = await coordinator.settle(trigger: .foreground)
 
         #expect(await health.lastHeartSampleDay == cycleRecord.start)
+    }
+
+    // 修复轮次 2：以下三条覆盖复审里定死的两个真实失败场景。
+
+    @Test("清晨触发时结算刚闭合的那个周期，而不是今早刚开的进行中周期")
+    func settlesJustClosedCycleNotOpenOne() async throws {
+        // 真机形状：昨早 07:00 到今早 07:00 的周期 P 刚闭合，今早 07:00 又开了周期 O。
+        // WHOOP 把昨夜那觉写进 Health，在 07:30 触发结算。
+        let open = cycle("O", startHour: 31, endHour: nil)
+        let closed = cycle("P", startHour: 7, endHour: 31)
+        // 按 WHOOP 降序返回的样子排：进行中的在前。
+        let whoop = FakeWhoopSource(cycles: [open, closed])
+        await whoop.setRecovery(scoredRecovery(cycle: "P", sleep: "s1", updatedAt: 100), for: CycleID("P"))
+        // 昨夜那觉属于 P：入睡 23:00 晚于 P.start，起床 07:00 正是 P 的结束。
+        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 31)])
+
+        let (coordinator, store) = try makeCoordinator(
+            whoop: whoop, now: Date(timeIntervalSince1970: 31.5 * 3600)
+        )
+        let result = await coordinator.settle(trigger: .healthKitSleepObserver)
+
+        #expect(result == .settled(CycleID("P")))
+        let settlement = try await store.latestSettlement()
+        #expect(settlement?.cycleID == "P")
+        #expect(settlement?.sleepID == "s1")
+        #expect(settlement?.isProvisional == false)
+    }
+
+    @Test("来源重算但回退到未打分时，不写正式结算也不作废派生状态")
+    func correctionRequiresScoredRecovery() async throws {
+        let container = try VitalsSchema.container(inMemory: true)
+        let store = VitalsStore(modelContainer: container)
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
+        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
+
+        let first = SettlementCoordinator(
+            whoop: whoop, store: store, health: FakeHealthSummary(),
+            now: { Date(timeIntervalSince1970: 31 * 3600) }, calendar: utc
+        )
+        #expect(await first.settle(trigger: .foreground) == .settled(CycleID("1")))
+
+        // 放一条落在该周期之后的引擎状态：修正分支一旦执行就会把它删掉。
+        let context = ModelContext(container)
+        context.insert(EngineStateRecord(
+            featureKey: "lnRMSSD", engineVersion: VitalsSchema.engineVersion,
+            mean: [3.9], covariance: [0.25], degreesOfFreedom: 10, scale: 0.02,
+            updatedAt: Date(timeIntervalSince1970: 31 * 3600)
+        ))
+        try context.save()
+
+        // 用户在 WHOOP app 里编辑了昨夜睡眠：updated_at 变新，但 score_state 回退。
+        let reverted = RecoveryRecord(
+            cycleID: CycleID("1"), sleepID: SleepID("s1"),
+            scoreState: .pendingScore, userCalibrating: false,
+            restingHeartRate: nil, hrvRMSSD: nil, spo2Percentage: nil,
+            skinTempCelsius: nil, updatedAt: Date(timeIntervalSince1970: 900)
+        )
+        await whoop.setRecovery(reverted, for: CycleID("1"))
+
+        // 次日 07:12，还没到当地 14:00 的截止线，所以应当落到「等重试」。
+        let second = SettlementCoordinator(
+            whoop: whoop, store: store, health: FakeHealthSummary(),
+            now: { Date(timeIntervalSince1970: 31.2 * 3600) }, calendar: utc
+        )
+        let result = await second.settle(trigger: .foreground)
+
+        // 故意不提前 return：即使结果判错，下面三条「没写坏数据」的断言也要照跑。
+        if case .pending = result {} else {
+            Issue.record("期望 pending（等重试），实际 \(result)")
+        }
+        let settlement = try await store.latestSettlement()
+        #expect(try await store.settlementCount() == 1)
+        #expect(settlement?.isProvisional == false)
+        // 正式结算没有被这个中间态覆盖：版本戳仍是打分那一版的 100。
+        #expect(settlement?.sourceUpdatedAt == Date(timeIntervalSince1970: 100))
+        // 派生状态没被作废，不会白白触发一次重放。
+        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>()) == 1)
+    }
+
+    @Test("来源重算且仍是 SCORED 时照旧走修正路径")
+    func correctionStillWorksWhenRescored() async throws {
+        let container = try VitalsSchema.container(inMemory: true)
+        let store = VitalsStore(modelContainer: container)
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
+        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
+
+        let first = SettlementCoordinator(
+            whoop: whoop, store: store, health: FakeHealthSummary(),
+            now: { Date(timeIntervalSince1970: 31 * 3600) }, calendar: utc
+        )
+        #expect(await first.settle(trigger: .foreground) == .settled(CycleID("1")))
+
+        let context = ModelContext(container)
+        context.insert(EngineStateRecord(
+            featureKey: "lnRMSSD", engineVersion: VitalsSchema.engineVersion,
+            mean: [3.9], covariance: [0.25], degreesOfFreedom: 10, scale: 0.02,
+            updatedAt: Date(timeIntervalSince1970: 31 * 3600)
+        ))
+        try context.save()
+
+        await whoop.setRecovery(
+            scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 900, hrv: 55), for: CycleID("1")
+        )
+        let second = SettlementCoordinator(
+            whoop: whoop, store: store, health: FakeHealthSummary(),
+            now: { Date(timeIntervalSince1970: 33 * 3600) }, calendar: utc
+        )
+        #expect(await second.settle(trigger: .foreground) == .corrected(CycleID("1")))
+        #expect(try await store.latestSettlement()?.sourceUpdatedAt == Date(timeIntervalSince1970: 900))
+        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>()) == 0)
     }
 }
 

@@ -11,6 +11,9 @@ Sub-commands
   poll        : every N minutes, GET /v2/cycle?limit=1, /v2/cycle/{id}/recovery,
                 /v2/activity/sleep?limit=2 and append one JSON line per tick to
                 a log file. Run >= 10 days, then `summarize`.
+  raw         : GET an arbitrary API path once and pretty-print the JSON, e.g.
+                `raw /v2/cycle?limit=2` for field-validation item 0 (which cycle
+                records the morning settlement actually sees, and in what order).
   summarize   : per day: main-sleep end, first time recovery row seen, first time
                 score_state == SCORED, whether PENDING_SCORE was observed,
                 user_calibrating, updated_at changes (sleep edits); prints median
@@ -85,6 +88,13 @@ def refresh(tok):
     tok = json.loads(body); tok["obtained_at"] = time.time()
     json.dump(tok, open(os.environ.get("WHOOP_TOKEN_JSON", "whoop_token.json"), "w")); return tok
 
+def raw(path):
+    tp = os.environ.get("WHOOP_TOKEN_JSON", "whoop_token.json"); tok = json.load(open(tp))
+    if time.time() - tok.get("obtained_at", 0) > tok.get("expires_in", 3600) - 120: tok = refresh(tok)
+    st, body = get_json(path, tok["access_token"])
+    print(datetime.now(timezone.utc).isoformat(), "HTTP", st)
+    print(json.dumps(body, indent=2, ensure_ascii=False) if isinstance(body, (dict, list)) else body)
+
 def poll(minutes=5, log="whoop_poll.jsonl"):
     path = os.environ.get("WHOOP_TOKEN_JSON", "whoop_token.json"); tok = json.load(open(path))
     while True:
@@ -129,4 +139,7 @@ def summarize(log="whoop_poll.jsonl"):
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "poll"
-    {"pkce-test": pkce_test, "poll": lambda: poll(int(sys.argv[2]) if len(sys.argv) > 2 else 5), "summarize": summarize}[cmd]()
+    {"pkce-test": pkce_test,
+     "poll": lambda: poll(int(sys.argv[2]) if len(sys.argv) > 2 else 5),
+     "raw": lambda: raw(sys.argv[2]),
+     "summarize": summarize}[cmd]()

@@ -24,12 +24,21 @@ public struct WhoopAPI: Sendable {
 
     // MARK: - 公开端点
 
-    /// 最新的一个周期。取今日 recovery 的官方路径的第一步。
-    public func latestCycle() async throws -> CycleRecord? {
+    /// 最近一个**已闭合**的周期。取今日 recovery 的官方路径的第一步。
+    ///
+    /// 不能用 `limit=1` 取首条：清晨结算时 WHOOP 已经开好了今天这个进行中的周期
+    /// （`end == nil`），它对应的那一觉今晚才会发生，拿它去算行为窗口必然落空。
+    /// 因此取 `limit=2`，再按 `isOpen == false` 明确挑选 `start` 最大的那条 ——
+    /// 不依赖 WHOOP 的返回顺序。全是开放周期时返回 nil。
+    public func latestClosedCycle() async throws -> CycleRecord? {
         let page: Page<CycleDTO> = try await fetchPage(
-            path: "/v2/cycle", queryItems: [URLQueryItem(name: "limit", value: "1")]
+            path: "/v2/cycle", queryItems: [URLQueryItem(name: "limit", value: "2")]
         )
-        return page.records.first?.toRecord()
+        let cycle = CycleSelection.latestClosed(in: page.records.map { $0.toRecord() })
+        if cycle == nil {
+            logger.notice("最近 \(page.records.count, privacy: .public) 个周期全部处于进行中，没有可结算的已闭合周期")
+        }
+        return cycle
     }
 
     /// 某周期的 recovery。该周期尚无 recovery 时返回 nil（WHOOP 返回 404）。

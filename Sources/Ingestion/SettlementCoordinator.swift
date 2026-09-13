@@ -5,7 +5,9 @@ import VitalsCore
 
 /// WHOOP 读取的抽象，便于测试。
 public protocol WhoopReading: Sendable {
-    func latestCycle() async throws -> CycleRecord?
+    /// 最近一个**已闭合**的周期。清晨结算要算的是刚结束的那个周期，
+    /// 而不是 WHOOP 今早刚开的那个进行中周期。见 `CycleSelection.latestClosed`。
+    func latestClosedCycle() async throws -> CycleRecord?
     func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord?
     func sleeps(start: Date, end: Date?) async throws -> [SleepRecord]
 }
@@ -67,7 +69,12 @@ public actor SettlementCoordinator {
     private func performSettlement(trigger: SettlementTrigger) async throws -> SettlementResult {
         let timestamp = now()
 
-        guard let cycle = try await whoop.latestCycle() else { return .noData }
+        guard let cycle = try await whoop.latestClosedCycle() else {
+            // 与 `.transient` 的 noData 区分开：这里请求是成功的，只是 WHOOP
+            // 当前只有进行中的周期（例如刚同步、尚未闭合昨天那个周期）。
+            logger.notice("没有已闭合的周期可结算，本次不写入")
+            return .noData
+        }
         _ = try await store.ingest(cycle: cycle, fetchedAt: timestamp)
 
         // 拉取覆盖编辑重算与 nap 的窗口：最近已 SCORED 的周期起始往前 48 小时。
@@ -79,11 +86,13 @@ public actor SettlementCoordinator {
 
         guard let window = DayBoundary.behaviorWindow(for: cycle, sleeps: sleeps) else {
             // 该周期还没有主睡眠：用户仍醒着，或数据尚未同步。规格 4.4 不插值。
+            logger.notice("周期 \(cycle.cycleID.rawValue, privacy: .public) 还没有主睡眠，本次不写入")
             return .noData
         }
         guard let mainSleep = sleeps
             .filter({ $0.countsTowardNightlyTotal && $0.start >= window.upperBound })
             .min(by: { $0.start < $1.start }) else {
+            logger.notice("周期 \(cycle.cycleID.rawValue, privacy: .public) 的主睡眠不可用，本次不写入")
             return .noData
         }
 
@@ -101,14 +110,23 @@ public actor SettlementCoordinator {
             if sourceStamp <= existing.sourceUpdatedAt {
                 return .alreadySettled(cycle.cycleID)
             }
-            // 来源事后重算：作废下游状态并重新结算。
-            try await store.invalidateDerivedState(fromCycleStart: cycle.start)
-            try await writeSettlement(
-                cycle: cycle, mainSleep: mainSleep, recovery: recovery,
-                window: window, isProvisional: false, at: timestamp
+            // 来源事后重算：只有重算结果已经打分才覆盖。
+            // 用户在 WHOOP app 里编辑睡眠会带来一个更新的 updated_at，但 score_state
+            // 可能先回退到 PENDING_SCORE（见 docs/field-validation.md 第 3b 节）。
+            // 那是个没有分数的中间态，既不能作废派生状态，也不能写成正式结算 ——
+            // 落到下面的「尚未打分」分支去等重试或转临时结算。
+            if let recovery, recovery.scoreState.hasScore {
+                try await store.invalidateDerivedState(fromCycleStart: cycle.start)
+                try await writeSettlement(
+                    cycle: cycle, mainSleep: mainSleep, recovery: recovery,
+                    window: window, isProvisional: false, at: timestamp
+                )
+                try await logEvent(cycle: cycle, trigger: trigger, outcome: "corrected", at: timestamp)
+                return .corrected(cycle.cycleID)
+            }
+            logger.notice(
+                "周期 \(cycle.cycleID.rawValue, privacy: .public) 的来源已重算但尚未打分，保留既有结算等待下一次触发"
             )
-            try await logEvent(cycle: cycle, trigger: trigger, outcome: "corrected", at: timestamp)
-            return .corrected(cycle.cycleID)
         }
 
         // 尚未打分：要么等，要么转临时结算。

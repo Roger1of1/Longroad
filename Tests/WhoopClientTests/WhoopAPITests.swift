@@ -162,12 +162,43 @@ struct WhoopAPITests {
         #expect(url.absoluteString.contains("start="))
     }
 
-    @Test("最新周期取 limit=1 的第一条")
-    func latestCycleUsesLimitOne() async throws {
-        let (api, transport) = api([(WhoopFixtures.cyclePage, 200, [:])])
-        let cycle = try await api.latestCycle()
-        #expect(cycle?.cycleID == CycleID("93845"))
+    // 修复轮次 2：清晨结算要的是**刚闭合**的那个周期。原先的 `limit=1` + `first`
+    // 在真机上必然取到今早刚开的进行中周期，导致一条结算都产不出来。
+
+    @Test("最近已闭合周期取 limit=2")
+    func latestClosedCycleUsesLimitTwo() async throws {
+        let (api, transport) = api([(WhoopFixtures.morningCyclePageDescending, 200, [:])])
+        _ = try await api.latestClosedCycle()
         let url = try #require(await transport.requestedURLs.first)
-        #expect(url.absoluteString.contains("limit=1"))
+        #expect(url.absoluteString.contains("limit=2"))
+    }
+
+    @Test(
+        "已闭合周期按条件挑选，升序降序都挑中同一条",
+        arguments: [WhoopFixtures.morningCyclePageDescending, WhoopFixtures.morningCyclePageAscending]
+    )
+    func latestClosedCycleIgnoresRecordOrder(page: Data) async throws {
+        let (api, _) = api([(page, 200, [:])])
+        let cycle = try #require(await api.latestClosedCycle())
+        // 93851 是今早刚开的进行中周期，93850 是昨早到今早那个已闭合周期
+        #expect(cycle.cycleID == CycleID("93850"))
+        #expect(cycle.isOpen == false)
+    }
+
+    @Test(
+        "多条已闭合周期时挑 start 最大的那条，与排列顺序无关",
+        arguments: [WhoopFixtures.twoClosedCyclePageDescending, WhoopFixtures.twoClosedCyclePageAscending]
+    )
+    func latestClosedCyclePicksLatestStart(page: Data) async throws {
+        let (api, _) = api([(page, 200, [:])])
+        let cycle = try #require(await api.latestClosedCycle())
+        // 93849 是前天到昨天，93850 是昨天到今天
+        #expect(cycle.cycleID == CycleID("93850"))
+    }
+
+    @Test("全是进行中周期时没有可结算的周期")
+    func latestClosedCycleReturnsNilWhenAllOpen() async throws {
+        let (api, _) = api([(WhoopFixtures.allOpenCyclePage, 200, [:])])
+        #expect(try await api.latestClosedCycle() == nil)
     }
 }
