@@ -21,3 +21,6 @@ whoop_poll_*.jsonl
 # Personal health data — never commit
 *.health.json
 exports/
+
+# SDD 工作区（账本、简报、审查包）
+.superpowers/
