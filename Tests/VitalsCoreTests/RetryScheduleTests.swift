@@ -42,6 +42,13 @@ struct RetryScheduleTests {
         #expect(next == now.addingTimeInterval(15 * 60))
     }
 
+    @Test("恰好 240 分钟边界进入 60 分钟档")
+    func boundaryAtTwoHundredFortyMinutes() {
+        let now = sleepEnd.addingTimeInterval(240 * 60)
+        let next = RetrySchedule.nextAttempt(sleepEnd: sleepEnd, now: now, calendar: utc)
+        #expect(next == now.addingTimeInterval(60 * 60))
+    }
+
     @Test("起床后 5 小时：进入 60 分钟档")
     func lateWindowUsesHourly() {
         let now = sleepEnd.addingTimeInterval(5 * 3600)

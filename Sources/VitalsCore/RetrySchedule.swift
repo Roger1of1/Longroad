@@ -17,7 +17,15 @@ public enum RetrySchedule {
     /// 当地时间的截止小时。之后转临时结算。
     public static let cutoffHour = 14
 
-    /// 下一次尝试的时刻。已过当日截止时返回 nil。
+    /// 下一次尝试的时刻。返回 nil 有两种成因，调用方要分清：
+    ///
+    /// 1. 已过当日截止（`now >= cutoff`）。
+    /// 2. **尚未过截止，但按当前档位排定的下一次会越过截止线** —— 例如 13:30 查询时
+    ///    已进入 60 分钟档，下一次落在 14:30，超过 14:00 的截止。
+    ///
+    /// 第 2 种是离散间隔叠加硬截止线的必然产物，数学上无法避免：截止前的
+    /// 最后一个间隔宽度内总会出现这样的缓冲区。调用方此时应当被动等待下一次
+    /// 触发（前台、解锁、后台刷新）重新进入结算，而不是当成「已过截止」处理。
     public static func nextAttempt(sleepEnd: Date, now: Date, calendar: Calendar) -> Date? {
         guard let cutoff = cutoff(sleepEnd: sleepEnd, calendar: calendar) else { return nil }
         guard now < cutoff else { return nil }
