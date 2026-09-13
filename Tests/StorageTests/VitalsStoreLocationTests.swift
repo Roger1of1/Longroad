@@ -16,9 +16,50 @@ struct VitalsStoreLocationTests {
         try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup ?? false
     }
 
+    @Test("目录级排除：设标志之后在目录里新建的文件，也被系统算作排除")
+    func directoryLevelExclusionCoversLaterFiles() throws {
+        let containerDirectory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: containerDirectory) }
+
+        let storeURL = try VitalsStoreLocation.prepareStoreDirectory(inContainer: containerDirectory)
+
+        // 返回的 URL 落在容器目录内的专用子目录里。
+        #expect(storeURL.path.hasPrefix(containerDirectory.path))
+        let directory = storeURL.deletingLastPathComponent()
+        #expect(try isExcludedFromBackup(directory))
+
+        // 关键行为：文件是在目录设标志**之后**才新建的，直接读它自己的标志确认
+        // 继承成立——这也是 SQLite checkpoint 删掉又重建 -wal/-shm 之后，
+        // 新文件依然受保护的原理。
+        #expect(FileManager.default.createFile(atPath: storeURL.path, contents: Data()))
+        #expect(try isExcludedFromBackup(storeURL))
+    }
+
+    @Test("目录已存在时重复调用不报错，返回同一个存储文件 URL")
+    func prepareStoreDirectoryIsIdempotent() throws {
+        let containerDirectory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: containerDirectory) }
+
+        let first = try VitalsStoreLocation.prepareStoreDirectory(inContainer: containerDirectory)
+        let second = try VitalsStoreLocation.prepareStoreDirectory(inContainer: containerDirectory)
+
+        #expect(first == second)
+        #expect(try isExcludedFromBackup(first.deletingLastPathComponent()))
+    }
+
+    // 没有单独测试 "App Group 容器解析不到时抛错" 这条路径：实测发现
+    // `FileManager.default.containerURL(forSecurityApplicationGroupIdentifier:)`
+    // 在 `swift test` 这种未加沙箱的命令行进程里，对任意标识符（包括编造的
+    // "group.does.not.exist"）都会返回一个计算出来的路径而不是 nil——沙箱校验
+    // 是 App Sandbox/entitlement 生效时才会做的事，命令行测试进程绕过了它。
+    // 这意味着 `.appGroupContainerUnavailable` 这条错误路径在这个测试环境里
+    // 事实上造不出触发条件，不写一条注定通不过真实场景、只能靠假设造出的测试。
+
     @Test("主文件与两个伴生文件都存在时，三个都被打上排除备份标志")
     func excludesMainAndSidecarFiles() throws {
         let directory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
         let mainURL = directory.appendingPathComponent("default.store")
         let walURL = directory.appendingPathComponent("default.store-wal")
         let shmURL = directory.appendingPathComponent("default.store-shm")
@@ -36,6 +77,8 @@ struct VitalsStoreLocationTests {
     @Test("只有主文件存在（WAL/SHM 还没生成）时不抛错")
     func onlyMainFileExistsDoesNotThrow() throws {
         let directory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
         let mainURL = directory.appendingPathComponent("default.store")
         #expect(FileManager.default.createFile(atPath: mainURL.path, contents: Data()))
 
@@ -47,6 +90,8 @@ struct VitalsStoreLocationTests {
     @Test("重复调用同样成功")
     func repeatedCallSucceeds() throws {
         let directory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
         let mainURL = directory.appendingPathComponent("default.store")
         #expect(FileManager.default.createFile(atPath: mainURL.path, contents: Data()))
 

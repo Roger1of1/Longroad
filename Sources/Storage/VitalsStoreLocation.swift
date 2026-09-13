@@ -3,23 +3,64 @@ import Foundation
 /// 把存储文件排除出 iCloud 备份。
 ///
 /// 阶段 1 的完成判据要求"文件排除 iCloud 备份"，但 App Group 容器与关闭 CloudKit
-/// 本身不会自动做到这一点——必须显式对磁盘上的文件调用
-/// `URLResourceValues.isExcludedFromBackup`。
+/// 本身不会自动做到这一点——必须显式排除。
 ///
-/// `VitalsSchema.configuration(inMemory:)` 用 `groupContainer: .identifier(...)`
-/// 而没有显式传 `url:`，真实落盘路径是 SwiftData 自己在 App Group 容器里解析出来的，
-/// 调用方拼不出来——所以这个类型的接口是"给我一个 URL，我把它排除出备份"，而不是
-/// "我来算出 URL"。调用方应在建好 `ModelContainer` 之后，从
-/// `container.configurations.first?.url` 读出实际路径再传进来。
-///
-/// SwiftData 的 SQLite 存储不止一个文件：主库之外还有 `-wal`（预写日志，最近的写入
-/// 都先落在这里）与 `-shm`（共享内存索引）两个伴生文件。只排除主库会漏掉最近写入的
-/// 健康数据，所以这里对三个路径都打标志。
-public enum VitalsStoreLocation {
-    /// 对主存储文件及其 `-wal`/`-shm` 伴生文件都设置 `isExcludedFromBackup = true`。
+/// 主要保护来自**目录级**排除，不是逐文件排除：`isExcludedFromBackup` 虽然是
+/// 逐文件属性，但系统会把目录上设置的这个标志向下传播给**之后**在这个目录里
+/// 新建的文件（已用真实文件验证过这个行为，见
+/// `VitalsStoreLocationTests.directoryLevelExclusionCoversLaterFiles`）。这一点
+/// 很关键：SQLite 干净关闭时会 checkpoint 并删除 `-wal`/`-shm`，下次打开重建的是
+/// 全新文件——如果只逐个给"当下已经存在"的文件打标志，新建的 WAL/SHM（装着最近
+/// 几天的睡眠与心率数据）就会漏出保护，直接进 iCloud 备份。`prepareStoreDirectory
+/// (inContainer:)` 建一个专用子目录并在它上面设标志，`VitalsSchema.configuration
+/// (inMemory:)` 的落盘分支用这个目录内的固定 URL，从源头保证任何在这个目录里
+/// 出现的文件（不管是主库、WAL、SHM，还是将来任何新加的伴生文件）都受保护。
+public enum VitalsStoreLocation: Sendable {
+    /// App Group 容器内的专用子目录名。对它设 `isExcludedFromBackup` 之后，
+    /// 之后在里面新建的任何文件都继承这个排除标志。
+    public static let storeDirectoryName = "VitalsStore"
+    /// 目录内的主存储文件名。
+    public static let storeFileName = "default.store"
+
+    /// 解析 App Group 容器的根 URL。
     ///
-    /// 幂等：某个文件还不存在时（例如容器刚建好、WAL 还没生成）直接跳过，不抛错；
-    /// 已经设置过的文件重复调用同样成功。
+    /// 没有对应的 App Group entitlement，或标识符配错时，
+    /// `containerURL(forSecurityApplicationGroupIdentifier:)` 返回 `nil`——这里
+    /// 选择直接抛错，而不是静默退回到某个不受保护的路径（比如 Documents 目录）：
+    /// 那样数据会先落进一个没有排除 iCloud 备份的地方，比报错更危险。
+    public static func appGroupContainerURL(identifier: String) throws -> URL {
+        guard let url = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: identifier
+        ) else {
+            throw VitalsStoreLocationError.appGroupContainerUnavailable(identifier: identifier)
+        }
+        return url
+    }
+
+    /// 在给定的 App Group 容器目录里准备一个专用子目录，对该目录本身设
+    /// `isExcludedFromBackup = true`，返回目录内的存储文件 URL。
+    ///
+    /// 幂等：子目录已存在时不报错，重复调用同样成功。
+    public static func prepareStoreDirectory(inContainer containerURL: URL) throws -> URL {
+        let directory = containerURL.appendingPathComponent(storeDirectoryName, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+
+        var mutableDirectory = directory
+        var resourceValues = URLResourceValues()
+        resourceValues.isExcludedFromBackup = true
+        try mutableDirectory.setResourceValues(resourceValues)
+
+        return directory.appendingPathComponent(storeFileName)
+    }
+
+    /// 逐文件排除，第二道防线（不是主要依赖对象，见上方类型文档）。
+    ///
+    /// 对主存储文件及其 `-wal`/`-shm` 伴生文件都设置 `isExcludedFromBackup = true`。
+    /// 目录级排除已经能覆盖之后新建的文件（包括 SQLite checkpoint 后重建的
+    /// `-wal`/`-shm`），这个方法做不到这一点，只能一次性地对"调用这一刻已经存在"
+    /// 的文件补一道标志（例如迁移期间临时落在别处的文件）。
+    ///
+    /// 幂等：某个文件还不存在时直接跳过，不抛错；已经设置过的文件重复调用同样成功。
     public static func excludeFromBackup(at url: URL) throws {
         for candidate in candidateURLs(for: url) {
             guard FileManager.default.fileExists(atPath: candidate.path) else { continue }
@@ -41,4 +82,10 @@ public enum VitalsStoreLocation {
             directory.appendingPathComponent(fileName + "-shm"),
         ]
     }
+}
+
+public enum VitalsStoreLocationError: Error, Sendable, Equatable {
+    /// 没有对应的 App Group entitlement，或标识符配错——绝不能静默退回到不受保护
+    /// 的路径，宁可在这里报错。
+    case appGroupContainerUnavailable(identifier: String)
 }

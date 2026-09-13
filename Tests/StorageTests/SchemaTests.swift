@@ -144,7 +144,7 @@ struct SchemaTests {
         // Equatable，`==` 编译不过。改用 String(describing:) 比较其调试描述，
         // 三种取值的描述互不相同（验证见下方独立脚本输出），断言意图不变：
         // 确认这里选中的是 .none 分支。
-        let configuration = VitalsSchema.configuration(inMemory: true)
+        let configuration = try VitalsSchema.configuration(inMemory: true)
         #expect(
             String(describing: configuration.cloudKitDatabase)
                 == String(describing: ModelConfiguration.CloudKitDatabase.none)

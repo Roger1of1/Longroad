@@ -25,7 +25,11 @@ public enum VitalsExport: Sendable {
     /// 头部读出的迭代数超过这个数就直接判定 `.corrupted`（很可能是构造出来的恶意文件），
     /// 不实际去跑——PBKDF2 的耗时和迭代数成正比，不设上限的话一个几字节的文件就能让
     /// app 卡死数分钟。
-    private static let maxIterations: UInt32 = 10_000_000
+    ///
+    /// 访问级别是 internal（不是 `private`）：`derivedKey` 自己也要校验这个上限
+    /// （见下方），阶段 2 若有新调用点直接调 `derivedKey`，够得着这个常量才能
+    /// 复用同一个上限，不用各自重新定义一份。
+    static let maxIterations: UInt32 = 10_000_000
 
     private static let versionLength = 1
     private static let iterationsLength = 4
@@ -34,20 +38,32 @@ public enum VitalsExport: Sendable {
     private static let tagLength = 16
     private static let headerLength = versionLength + iterationsLength + saltLength + nonceLength
 
+    /// 口令强度是调用方的责任：这一层只拒绝空口令（`.emptyPassphrase`），不检查
+    /// 长度、字符种类或是否出现在弱口令词典里，也不做任何提示或强制。UI 层如果
+    /// 想要求强口令，需要自己校验后再传进来。
     public static func encrypt(
         _ envelope: ExportEnvelope, passphrase: String, iterations: UInt32 = defaultIterations
     ) throws -> Data {
         guard !passphrase.isEmpty else { throw ExportError.emptyPassphrase }
-        // rounds = 0 会让 PBKDF2 在 CommonCrypto 里直接报参数错——但如果谁忘了检查
-        // 返回状态（历史上就出过这个问题，见 `derivedKey`），会静默剩下一把全零密钥。
-        // 在调用它之前就挡住，别指望底层一定会报错。
-        guard iterations > 0 else { throw ExportError.invalidIterations }
+        // 双边校验：0 会让 PBKDF2 派生出全零密钥（见 `derivedKey`）；上限对齐
+        // `decrypt` 的 `maxIterations`——否则 `encrypt` 能产出一份自己的 `decrypt`
+        // 都打不开的文件（这里的 guard 只是为了抛出更贴切的参数错误，`derivedKey`
+        // 自己也会拦，见下方）。
+        guard iterations > 0 && iterations <= maxIterations else { throw ExportError.invalidIterations }
 
         let encoder = JSONEncoder()
         // 归档格式的一部分，两侧必须严格对应，不许改：日期用自 1970 纪元的秒数，
         // 不用 ISO8601（避免日历/时区解析歧义）；Data 用 base64。
         encoder.dateEncodingStrategy = .secondsSince1970
         encoder.dataEncodingStrategy = .base64
+        // 非有限 Double（.nan/.infinity）钉死成固定字符串，不用 JSONEncoder 默认的
+        // .throw：默认策略下，只要 upsertSettlement 曾经写过一个 .nan（它自己不做
+        // 有限性校验），此后每一次 encrypt 都会抛 EncodingError，唯一的备份从此
+        // 再也导不出来，而故障点离那次坏写入可能隔了几个月。一个坏值让整份备份
+        // 导不出来，比把这个坏值原样带过去糟得多——备份必须任何时候都产得出来。
+        encoder.nonConformingFloatEncodingStrategy = .convertToString(
+            positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan"
+        )
         let plaintext = try encoder.encode(envelope)
 
         let salt = try randomBytes(saltLength)
@@ -59,6 +75,12 @@ public enum VitalsExport: Sendable {
             salt: salt, iterations: iterations
         )
         let header = makeHeader(iterations: iterations, salt: salt, nonce: nonceData)
+        // AAD 面向未来的纵深防御：如果以后头部加入不参与 KDF 的字段，篡改它就只能
+        // 靠这里的认证挡住。当前头部里的字段（version 在更早的 guard 就被拦下，
+        // iterations/salt 都会进 KDF、篡改后派生出不同密钥，nonce 本身就是 nonce）
+        // 篡改后都会通过其它机制导致认证失败，所以现在没有一条独立测试能证明
+        // "删掉 authenticating: 参数会让测试变红"——这是已知的覆盖空白，不是没做
+        // 防护，见 `ExportTests.tamperedSaltThrowsDueToKeyMismatch` 的说明。
         let sealed = try AES.GCM.seal(plaintext, using: key, nonce: nonce, authenticating: header)
 
         var output = header
@@ -67,6 +89,7 @@ public enum VitalsExport: Sendable {
         return output
     }
 
+    /// 同样：口令强度是调用方的责任，这一层只拒绝空口令。
     public static func decrypt(_ data: Data, passphrase: String) throws -> ExportEnvelope {
         guard !passphrase.isEmpty else { throw ExportError.emptyPassphrase }
         // 至少要有头部加 16 字节 tag，且密文本身要有内容。
@@ -105,12 +128,17 @@ public enum VitalsExport: Sendable {
                 ciphertext: data[bodyRange.lowerBound..<tagStart],
                 tag: data[tagStart...]
             )
+            // 同上：AAD 是纵深防御，当前没有独立测试证明它本身在起作用（见 encrypt
+            // 里 authenticating: 那一行的注释）。
             let plaintext = try AES.GCM.open(box, using: key, authenticating: header)
 
             let decoder = JSONDecoder()
             // 必须和 encrypt 里的 encoder 完全对应，这是归档格式的一部分，不许改。
             decoder.dateDecodingStrategy = .secondsSince1970
             decoder.dataDecodingStrategy = .base64
+            decoder.nonConformingFloatDecodingStrategy = .convertFromString(
+                positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan"
+            )
             return try decoder.decode(ExportEnvelope.self, from: plaintext)
         } catch is DecodingError {
             throw ExportError.corrupted
@@ -150,10 +178,14 @@ public enum VitalsExport: Sendable {
     /// Swift 的 `==` 判断这两个字符串相等。
     ///
     /// 访问级别故意留成 internal（不是 `private`）：这个函数不进公开 API，但
-    /// `VitalsExportTests` 需要绕开 `encrypt`/`decrypt` 里的 `iterations > 0` 校验，
-    /// 直接对着 `CCKeyDerivationPBKDF` 的状态检查做白盒测试——历史上这里出过把
-    /// 返回状态丢给 `_ =`、静默产出全零密钥的问题，见修复轮 2。
+    /// `VitalsExportTests` 需要绕开 `encrypt`/`decrypt` 的外层校验，直接对这个
+    /// 函数本身做白盒测试。
+    ///
+    /// `iterations` 的合法范围（`> 0` 且 `<= maxIterations`）在这里也重新校验一遍，
+    /// 不只是依赖 `encrypt`/`decrypt` 的外层 guard——阶段 2 如果有新调用点直接调用
+    /// 这个函数，不会绕过这两条边界。
     static func derivedKey(passphrase: String, salt: Data, iterations: UInt32) throws -> SymmetricKey {
+        guard iterations > 0 && iterations <= maxIterations else { throw ExportError.invalidIterations }
         let passwordBytes = Array(passphrase.utf8)
         let saltBytes = Array(salt)
         var derived = [UInt8](repeating: 0, count: 32)
