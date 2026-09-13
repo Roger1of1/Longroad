@@ -25,7 +25,8 @@
 - WHOOP `client_id` / `client_secret` 只存 Keychain，绝不进二进制、绝不进仓库。
 - 常量（风险比、保留比、Gompertz b、阈值）写成带来源 URL 与日期注释的版本化常量。
 - 测试框架 Swift Testing（`@Test` / `@Suite` / `#expect`），不用 XCTest。
-- **凡是创建 `ModelContainer` 的测试 suite 必须加 `.serialized`。** SwiftData 的内存容器在并发创建与销毁时会段错误：实测并行跑 25 次崩 3 次，串行 25 次零崩。这是 SwiftData 自身的问题，不是模型代码的问题。写成 `@Suite("...", .serialized)`，并在上方注释说明原因，免得后来人顺手删掉。
+- **本项目的标准测试命令是 `swift test --no-parallel`。** SwiftData 的内存容器在进程内有并发负载时创建与销毁会段错误。实测定位：全量并行 15 次崩 1 次；排除 Storage 测试后并行 15 次零崩（说明 Storage 是必要条件）；全量加 `--no-parallel` 15 次零崩。suite 内的 `.serialized` 挡不住，因为不同 suite 之间仍并行。这个规模下串行反而更快（0.52 秒 vs 0.77 秒），代价为零。
+- 建 `ModelContainer` 的 suite 仍保留 `.serialized`，作为第二道防线，并在上方注释说明原因。
 
 ### 命名基线
 
@@ -41,10 +42,12 @@
 
 ```bash
 # 快速回路：VitalsCore / WhoopClient / Storage
-swift test
+# --no-parallel 是必须的，原因见上面的全局约束
+swift test --no-parallel
 
 # 完整回路（含 HealthKitSource，需模拟器）
-xcodebuild test -scheme DualVitalsKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+# scheme 名是 SPM 自动生成的 DualVitalsKit-Package，不是 DualVitalsKit
+xcodebuild build -scheme DualVitalsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
 ---
@@ -130,7 +133,7 @@ xcrun simctl list devices available | grep -i "iPhone 17"
 
 # c. 全回路确认
 swift test
-xcodebuild test -scheme DualVitalsKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+xcodebuild test -scheme DualVitalsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
 收口后提交：
@@ -5373,7 +5376,7 @@ swift test --filter DailyAggregateTests
 真实 HealthKit 适配器只在模拟器上编译，用完整回路验证它能编过：
 
 ```bash
-xcodebuild build -scheme DualVitalsKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+xcodebuild build -scheme DualVitalsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
 - [ ] **Step 5: 提交**
@@ -5783,7 +5786,7 @@ swift test --filter BackgroundDeliveryPlanTests
 期望：6 + 5 = 11 个测试全部 PASS。再确认模拟器能编过：
 
 ```bash
-xcodebuild build -scheme DualVitalsKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+xcodebuild build -scheme DualVitalsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
 - [ ] **Step 5: 提交**
@@ -7191,7 +7194,7 @@ swift test --filter ExportTests
 
 ```bash
 swift test
-xcodebuild test -scheme DualVitalsKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+xcodebuild test -scheme DualVitalsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
 期望：全部 PASS。阶段 1 的测试总数为 156 个。
