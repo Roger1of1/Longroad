@@ -94,6 +94,24 @@ WHOOP 的周期是「醒来开始、下次入睡结束」，所以清晨结算�
 - 与心率 app 显示值的对照：
 - 结论：RMSSD 是否等于 Recovery HRV：
 
+## 5b. Apple Watch 与 iPhone 的 `HKSource.bundleIdentifier` 实际形态
+
+**这一项判错会让整条步速通道无声消失。** `SourceAllowlist` 把 `com.apple.Health`
+判成 iPhone、`com.apple.health.` 前缀判成手表；真机上两者可能都是
+`com.apple.health.<UUID>` 形式。若判错，白名单只允许 iPhone 的 `walkingSpeed`
+会拿到空来源 → 谓词恒假 → 日聚合静默返回空、最新步速静默返回 nil，
+**没有任何错误、没有任何日志**。
+
+真机跑 `HKSourceQuery`，把每个量的来源原样打印出来。
+
+- `stepCount` 的全部来源 bundleIdentifier：
+- `walkingSpeed` 的全部来源 bundleIdentifier：
+- `restingHeartRate` 的全部来源 bundleIdentifier：
+- iPhone 自身写入的来源标识形态：
+- Apple Watch 写入的来源标识形态：
+- WHOOP 写入的来源标识形态（规格假设 `com.whoop.iphone`）：
+- `SourceAllowlist` 的判别规则是否需要修改：□ 否　□ 是，改成 ___
+
 ## 6. HealthKit 后台交付
 
 带 background-delivery entitlement 的测试 app 跑 ≥7 天。
@@ -121,3 +139,13 @@ v1.1 的 Watch 复杂功能之前要摸清。
 - 实测当日可用次数：
 - 用尽后的降级行为：
 - 对"每天早上一次推送"的够用性结论：
+
+## 10. Keychain 原语的真机行为
+
+单测环境没有 Keychain 权限，状态映射虽已抽成纯函数锁住，但真机路径从未跑过。
+
+- 首次写入（`SecItemAdd`）：状态码 ___
+- 覆盖写入（`SecItemUpdate` 路径）：状态码 ___
+- 设备锁定状态下读取（`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`）：能否读到 ___
+- 重装 app 后是否仍能读到：□ 能　□ 不能
+- 后台刷新任务里读取是否遇到 `errSecInteractionNotAllowed`：□ 是　□ 否
