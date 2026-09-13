@@ -52,8 +52,8 @@ struct DayBoundaryTests {
         #expect(window.upperBound == Date(timeIntervalSince1970: 23 * 3600))
     }
 
-    @Test("当前周期尚无主睡眠时窗口开放到周期末")
-    func openCycleFallsBackToCycleEnd() throws {
+    @Test("当前周期尚无主睡眠时不构成窗口")
+    func openCycleYieldsNoWindow() throws {
         let c = cycle("1", startHour: 8, endHour: nil)
         let window = DayBoundary.behaviorWindow(for: c, sleeps: [])
         #expect(window == nil)
@@ -107,5 +107,33 @@ struct DayBoundaryTests {
         // 故意逆序传入
         let days = DayBoundary.assemble(cycles: [c2, c1], sleeps: [s2, s1], recoveries: [])
         #expect(days.map(\.cycleID) == [CycleID("1"), CycleID("2")])
+    }
+
+    @Test("同一周期的重复 recovery 保留较新的一条")
+    func assembleKeepsNewerRecovery() throws {
+        let c1 = cycle("1", startHour: 8, endHour: 31)
+        let s1 = sleep("s1", startHour: 23, endHour: 31)
+        // 创建两条同一 cycleID 的 recovery，updatedAt 一旧一新，hrvRMSSD 可区分
+        let rOld = RecoveryRecord(
+            cycleID: CycleID("1"), sleepID: SleepID("s1"),
+            scoreState: .scored, userCalibrating: false,
+            restingHeartRate: 52, hrvRMSSD: 50, spo2Percentage: 96,
+            skinTempCelsius: 33.1, updatedAt: Date(timeIntervalSince1970: 0)
+        )
+        let rNew = RecoveryRecord(
+            cycleID: CycleID("1"), sleepID: SleepID("s1"),
+            scoreState: .scored, userCalibrating: false,
+            restingHeartRate: 52, hrvRMSSD: 65, spo2Percentage: 96,
+            skinTempCelsius: 33.1, updatedAt: Date(timeIntervalSince1970: 100)
+        )
+        // 测试 1：旧在前、新在后
+        let days1 = DayBoundary.assemble(cycles: [c1], sleeps: [s1], recoveries: [rOld, rNew])
+        #expect(days1.count == 1)
+        #expect(days1[0].morningRecovery?.hrvRMSSD == 65)
+
+        // 测试 2：新在前、旧在后，结果必须相同
+        let days2 = DayBoundary.assemble(cycles: [c1], sleeps: [s1], recoveries: [rNew, rOld])
+        #expect(days2.count == 1)
+        #expect(days2[0].morningRecovery?.hrvRMSSD == 65)
     }
 }
