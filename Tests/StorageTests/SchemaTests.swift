@@ -4,7 +4,10 @@ import Testing
 import VitalsCore
 @testable import Storage
 
-@Suite("SwiftData schema")
+/// 串行执行。SwiftData 的内存容器在并发创建/销毁时会段错误（实测并行 25 次崩 3 次，
+/// 串行 25 次零崩）。这是 SwiftData 自身的问题，不是模型代码的问题。
+/// 后续任务里凡是建 ModelContainer 的测试 suite 都要加 .serialized。
+@Suite("SwiftData schema", .serialized)
 struct SchemaTests {
 
     @Test("内存容器可以建起来")
