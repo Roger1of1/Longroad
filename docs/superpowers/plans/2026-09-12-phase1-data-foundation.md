@@ -1316,8 +1316,8 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 - Produces:
   - `struct WhoopTokens(accessToken:refreshToken:expiresAt:)`，`Sendable, Codable, Equatable`
   - `protocol WhoopCredentialStore: Sendable` — `clientID() throws -> String`、`clientSecret() throws -> String?`、`tokens() throws -> WhoopTokens?`、`save(_:) throws`、`clearTokens() throws`
-  - `actor KeychainCredentialStore: WhoopCredentialStore`，`init(service: String = "com.thinkspace.dualvitals.whoop", accessGroup: String?)` —— 注意它是 actor，因此实现 `WhoopCredentialStore` 的方法为 `nonisolated`，内部用同步 Keychain API
-  - `enum WhoopError: Error, Sendable, Equatable` — `.needsReauthorization`、`.rateLimited(resetAfter: TimeInterval)`、`.notFound`、`.http(status: Int)`、`.decoding(String)`、`.missingCredentials`
+  - `struct KeychainCredentialStore: WhoopCredentialStore`，`init(service: String = "com.thinkspace.dualvitals.whoop", accessGroup: String? = nil)` —— 无可变存储属性，Keychain API 本身线程安全，因此 struct 即可；写成 actor 而把协议方法全标 `nonisolated` 得不到任何隔离保护，只多一次分配
+  - `enum WhoopError: Error, Sendable, Equatable` — `.needsReauthorization`、`.rateLimited(resetAfter: TimeInterval)`、`.notFound`、`.http(status: Int)`、`.decoding(String)`、`.missingCredentials`、`.keychain(status: Int32)`（Keychain 的 OSStatus 单列一个 case，不要塞进 `.http`）
   - `actor WhoopSession(credentials:transport:now:)` — `validAccessToken() async throws -> String`、`exchangeAuthorizationCode(_:verifier:) async throws`、`markNeedsReauthorization()`、`var needsReauthorization: Bool`
   - `protocol TokenTransport: Sendable` — `postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse)`
 
