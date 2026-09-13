@@ -11,4 +11,6 @@ public enum WhoopError: Error, Sendable, Equatable {
     case decoding(String)
     /// 用户尚未在设置页填入 Client ID。
     case missingCredentials
+    /// Keychain 操作失败。承载 OSStatus，与 HTTP 状态码区分开。
+    case keychain(status: Int32)
 }

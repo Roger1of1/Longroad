@@ -24,18 +24,18 @@ public struct KeychainCredentialStore: WhoopCredentialStore {
     }
 
     public func clientID() throws -> String {
-        guard let data = read(.clientID), let value = String(data: data, encoding: .utf8) else {
+        guard let data = try read(.clientID), let value = String(data: data, encoding: .utf8) else {
             throw WhoopError.missingCredentials
         }
         return value
     }
 
     public func clientSecret() throws -> String? {
-        read(.clientSecret).flatMap { String(data: $0, encoding: .utf8) }
+        try read(.clientSecret).flatMap { String(data: $0, encoding: .utf8) }
     }
 
     public func tokens() throws -> WhoopTokens? {
-        guard let data = read(.tokens) else { return nil }
+        guard let data = try read(.tokens) else { return nil }
         return try JSONDecoder().decode(WhoopTokens.self, from: data)
     }
 
@@ -71,20 +71,35 @@ public struct KeychainCredentialStore: WhoopCredentialStore {
         return query
     }
 
-    private func read(_ account: Account) -> Data? {
+    /// 把 `SecItemCopyMatching` 的返回状态映射为结果：区分「没有这一项」与「读取真的失败」。
+    ///
+    /// 抽成纯函数是为了能在不碰真实 Keychain 的前提下用单测锁住这个区分——
+    /// 只有 `errSecItemNotFound` 才是「不存在」，其余非成功状态一律当真失败向上抛，
+    /// 不能让一次瞬时的 `errSecInteractionNotAllowed` 之类被误读成「从未登录」。
+    static func decodeReadStatus(_ status: OSStatus, data: Data?) throws -> Data? {
+        switch status {
+        case errSecSuccess:
+            return data
+        case errSecItemNotFound:
+            return nil
+        default:
+            throw WhoopError.keychain(status: status)
+        }
+    }
+
+    private func read(_ account: Account) throws -> Data? {
         var query = baseQuery(account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
 
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
-        guard status == errSecSuccess else {
-            if status != errSecItemNotFound {
-                logger.error("Keychain 读取失败 account=\(account.rawValue, privacy: .public) status=\(status)")
-            }
-            return nil
+        do {
+            return try Self.decodeReadStatus(status, data: item as? Data)
+        } catch {
+            logger.error("Keychain 读取失败 account=\(account.rawValue, privacy: .public) status=\(status)")
+            throw error
         }
-        return item as? Data
     }
 
     private func write(_ account: Account, data: Data) throws {
@@ -97,14 +112,14 @@ public struct KeychainCredentialStore: WhoopCredentialStore {
         let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if updateStatus == errSecSuccess { return }
         guard updateStatus == errSecItemNotFound else {
-            throw WhoopError.http(status: Int(updateStatus))
+            throw WhoopError.keychain(status: updateStatus)
         }
 
         var insert = query
         insert.merge(attributes) { current, _ in current }
         let addStatus = SecItemAdd(insert as CFDictionary, nil)
         guard addStatus == errSecSuccess else {
-            throw WhoopError.http(status: Int(addStatus))
+            throw WhoopError.keychain(status: addStatus)
         }
     }
 
