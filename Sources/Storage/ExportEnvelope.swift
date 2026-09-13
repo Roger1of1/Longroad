@@ -137,4 +137,11 @@ public enum ExportError: Error, Sendable, Equatable {
     /// 系统随机数生成失败（`SecRandomCopyBytes` 非成功状态）。这一刻还没有产出任何文件，
     /// 不应归为 `.corrupted`（会让用户以为文件坏了、反复重试解密）。
     case randomGenerationFailed
+    /// 迭代数无效（必须 > 0）。`iterations = 0` 会让 PBKDF2 在不报错的情况下
+    /// 只产出全零密钥——这是调用方传参错误，必须在真正派生密钥之前挡住，
+    /// 不能等它悄悄变成一份谁都能解开的"加密"文件。
+    case invalidIterations
+    /// `CCKeyDerivationPBKDF` 返回了非成功状态。正常参数下不应该发生；一旦发生，
+    /// 说明底层系统调用失败了，绝不能把这时候的输出缓冲区（可能是全零）当成密钥用。
+    case keyDerivationFailed
 }

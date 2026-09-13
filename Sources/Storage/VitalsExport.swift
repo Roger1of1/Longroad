@@ -38,6 +38,10 @@ public enum VitalsExport: Sendable {
         _ envelope: ExportEnvelope, passphrase: String, iterations: UInt32 = defaultIterations
     ) throws -> Data {
         guard !passphrase.isEmpty else { throw ExportError.emptyPassphrase }
+        // rounds = 0 会让 PBKDF2 在 CommonCrypto 里直接报参数错——但如果谁忘了检查
+        // 返回状态（历史上就出过这个问题，见 `derivedKey`），会静默剩下一把全零密钥。
+        // 在调用它之前就挡住，别指望底层一定会报错。
+        guard iterations > 0 else { throw ExportError.invalidIterations }
 
         let encoder = JSONEncoder()
         // 归档格式的一部分，两侧必须严格对应，不许改：日期用自 1970 纪元的秒数，
@@ -50,7 +54,7 @@ public enum VitalsExport: Sendable {
         let nonceData = try randomBytes(nonceLength)
         let nonce = try AES.GCM.Nonce(data: nonceData)
 
-        let key = derivedKey(
+        let key = try derivedKey(
             passphrase: passphrase.precomposedStringWithCanonicalMapping,
             salt: salt, iterations: iterations
         )
@@ -76,8 +80,10 @@ public enum VitalsExport: Sendable {
         let iterationsRange = data.index(data.startIndex, offsetBy: versionLength)
             ..< data.index(data.startIndex, offsetBy: versionLength + iterationsLength)
         let iterations = readBigEndianUInt32(data, range: iterationsRange)
-        // 恶意构造的大迭代数会让 PBKDF2 卡死；文件头未认证前不能先跑它。
-        guard iterations <= maxIterations else { throw ExportError.corrupted }
+        // 双边校验：恶意构造的大迭代数会让 PBKDF2 卡死；0 会派生出全零密钥
+        // （见 `derivedKey`）——构造一份头部迭代数为 0 的文件就能让人拿到一份
+        // "正常解开"的备份。文件头此刻还没过 AEAD 认证，这两种坏值都判 `.corrupted`。
+        guard iterations > 0 && iterations <= maxIterations else { throw ExportError.corrupted }
 
         let saltRange = iterationsRange.upperBound
             ..< data.index(iterationsRange.upperBound, offsetBy: saltLength)
@@ -88,7 +94,7 @@ public enum VitalsExport: Sendable {
 
         let header = Data(data[data.startIndex..<nonceRange.upperBound])
         let salt = Data(data[saltRange])
-        let key = derivedKey(
+        let key = try derivedKey(
             passphrase: passphrase.precomposedStringWithCanonicalMapping,
             salt: salt, iterations: iterations
         )
@@ -142,11 +148,16 @@ public enum VitalsExport: Sendable {
     /// 口令先做 Unicode 规范化（NFC）：同一口令在不同系统上输入可能是 NFC 还是 NFD
     /// 组合形式，字节不同会导致派生出不同的密钥，让唯一的备份文件永久打不开——即使
     /// Swift 的 `==` 判断这两个字符串相等。
-    private static func derivedKey(passphrase: String, salt: Data, iterations: UInt32) -> SymmetricKey {
+    ///
+    /// 访问级别故意留成 internal（不是 `private`）：这个函数不进公开 API，但
+    /// `VitalsExportTests` 需要绕开 `encrypt`/`decrypt` 里的 `iterations > 0` 校验，
+    /// 直接对着 `CCKeyDerivationPBKDF` 的状态检查做白盒测试——历史上这里出过把
+    /// 返回状态丢给 `_ =`、静默产出全零密钥的问题，见修复轮 2。
+    static func derivedKey(passphrase: String, salt: Data, iterations: UInt32) throws -> SymmetricKey {
         let passwordBytes = Array(passphrase.utf8)
         let saltBytes = Array(salt)
         var derived = [UInt8](repeating: 0, count: 32)
-        _ = CCKeyDerivationPBKDF(
+        let status = CCKeyDerivationPBKDF(
             CCPBKDFAlgorithm(kCCPBKDF2),
             passwordBytes, passwordBytes.count,
             saltBytes, saltBytes.count,
@@ -154,6 +165,10 @@ public enum VitalsExport: Sendable {
             iterations,
             &derived, derived.count
         )
+        // 绝不能丢掉这个状态：失败时 CommonCrypto 不保证碰过 `derived`，它会原样
+        // 保持初始化时的全零，被 `SymmetricKey(data:)` 包成一把看起来正常、实际全零
+        // 的密钥——静默产出弱密钥，比抛错更危险。
+        guard status == kCCSuccess else { throw ExportError.keyDerivationFailed }
         return SymmetricKey(data: derived)
     }
 

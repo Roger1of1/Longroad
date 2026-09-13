@@ -149,6 +149,38 @@ struct ExportTests {
         }
     }
 
+    @Test("iterations 为 0 时加密直接拒绝，不产出用全零密钥加密的文件")
+    func zeroIterationsThrowsOnEncrypt() throws {
+        #expect(throws: ExportError.invalidIterations) {
+            _ = try VitalsExport.encrypt(sampleEnvelope(), passphrase: "pw", iterations: 0)
+        }
+    }
+
+    @Test("头部迭代数为 0 时判定为损坏，不会派生出全零密钥再假装解开")
+    func zeroIterationsInHeaderIsCorrupted() throws {
+        var encrypted = try VitalsExport.encrypt(sampleEnvelope(), passphrase: "pw", iterations: testIterations)
+        // 迭代数字段在偏移 1..<5，大端。全部填 0。
+        for offset in 0..<4 {
+            encrypted[encrypted.index(encrypted.startIndex, offsetBy: 1 + offset)] = 0x00
+        }
+        #expect(throws: ExportError.corrupted) {
+            _ = try VitalsExport.decrypt(encrypted, passphrase: "pw")
+        }
+    }
+
+    @Test(
+        """
+        白盒：直接绕开 encrypt/decrypt 的 iterations>0 校验，验证 derivedKey 自己 \
+        不会吞掉 CCKeyDerivationPBKDF 的失败状态、悄悄给出全零密钥
+        """
+    )
+    func derivedKeyRejectsZeroIterationsAtThePrimitiveLevel() throws {
+        let salt = Data(repeating: 0xAB, count: 32)
+        #expect(throws: ExportError.keyDerivationFailed) {
+            _ = try VitalsExport.derivedKey(passphrase: "pw", salt: salt, iterations: 0)
+        }
+    }
+
     @Test("传入非零起始索引的 Data 切片也能正常解开")
     func decryptsFromDataSlice() throws {
         let envelope = sampleEnvelope()
