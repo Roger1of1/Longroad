@@ -4,28 +4,49 @@ import VitalsCore
 @testable import HealthKitSource
 
 /// 假的查询层，记录传进来的来源过滤条件。
+///
+/// `sourcesByQuantity` 按量分别存来源列表 —— 修复轮次 1 之前这里曾经是
+/// 单一的 `availableSources`，对所有量一视同仁返回同一份列表，导致
+/// 「只查步数来源」与「查全部量来源的并集」这两种实现表现完全一致，
+/// `hasWhoopStepWrites()` 的跨量误报缺陷因此没被测出来。
 private actor FakeHealthQuerying: HealthQuerying {
-    let availableSources: [SourceDescriptor]
+    let sourcesByQuantity: [HealthQuantity: [SourceDescriptor]]
     var dailyValues: [Date: Double]
     var latest: Double?
     var workoutRecords: [WorkoutRecord]
     private(set) var lastAllowedSources: [SourceDescriptor] = []
     private(set) var dailySumCallCount = 0
 
+    /// 便利初始化器：所有量返回同一份来源列表，兼容修复前就有的测试写法。
     init(
         availableSources: [SourceDescriptor],
         dailyValues: [Date: Double] = [:],
         latest: Double? = nil,
         workoutRecords: [WorkoutRecord] = []
     ) {
-        self.availableSources = availableSources
+        self.sourcesByQuantity = Dictionary(
+            uniqueKeysWithValues: HealthQuantity.allCases.map { ($0, availableSources) }
+        )
+        self.dailyValues = dailyValues
+        self.latest = latest
+        self.workoutRecords = workoutRecords
+    }
+
+    /// 按量返回不同来源，用于覆盖「某量有 WHOOP、另一个量没有」这类场景。
+    init(
+        sourcesByQuantity: [HealthQuantity: [SourceDescriptor]],
+        dailyValues: [Date: Double] = [:],
+        latest: Double? = nil,
+        workoutRecords: [WorkoutRecord] = []
+    ) {
+        self.sourcesByQuantity = sourcesByQuantity
         self.dailyValues = dailyValues
         self.latest = latest
         self.workoutRecords = workoutRecords
     }
 
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
-        availableSources
+        sourcesByQuantity[quantity] ?? []
     }
 
     func dailySums(
@@ -92,7 +113,13 @@ struct DailyAggregateTests {
 
     @Test("检测到 WHOOP 写步数时返回 true，供 UI 提示用户关闭")
     func detectsWhoopStepWrites() async throws {
-        let withWhoop = FakeHealthQuerying(availableSources: [watch, phone, whoop])
+        // 正例明确构造成「WHOOP 只出现在步数来源里」，与下面的负例区分开，
+        // 避免退化成「随便哪个量出现 WHOOP 都算」。
+        var withWhoopSources: [HealthQuantity: [SourceDescriptor]] = [:]
+        for quantity in HealthQuantity.allCases {
+            withWhoopSources[quantity] = quantity == .stepCount ? [watch, phone, whoop] : [watch, phone]
+        }
+        let withWhoop = FakeHealthQuerying(sourcesByQuantity: withWhoopSources)
         let sourceA = HealthKitSource(querying: withWhoop)
         try await sourceA.refreshSourceCache()
         #expect(try await sourceA.hasWhoopStepWrites())
@@ -101,6 +128,21 @@ struct DailyAggregateTests {
         let sourceB = HealthKitSource(querying: withoutWhoop)
         try await sourceB.refreshSourceCache()
         #expect(!(try await sourceB.hasWhoopStepWrites()))
+    }
+
+    @Test("WHOOP 只写静息心率、没写步数时，不应被误判为步数写入（修复轮次 1）")
+    func doesNotFlagWhoopStepWritesWhenWhoopOnlyInOtherQuantity() async throws {
+        // 规格 4.5：WHOOP 本来就每天写一条睡眠期静息心率。这份来源集合只在
+        // .restingHeartRate 里放 whoop，.stepCount（以及其它量）里完全没有它 ——
+        // 如果实现仍然用「全部量的并集」判断，这里会被误报成 true。
+        var sourcesByQuantity: [HealthQuantity: [SourceDescriptor]] = [:]
+        for quantity in HealthQuantity.allCases {
+            sourcesByQuantity[quantity] = quantity == .restingHeartRate ? [watch, whoop] : [watch, phone]
+        }
+        let fake = FakeHealthQuerying(sourcesByQuantity: sourcesByQuantity)
+        let source = HealthKitSource(querying: fake)
+        try await source.refreshSourceCache()
+        #expect(!(try await source.hasWhoopStepWrites()))
     }
 
     @Test("来源缓存刷新后才查询，避免每次查都枚举一遍")
