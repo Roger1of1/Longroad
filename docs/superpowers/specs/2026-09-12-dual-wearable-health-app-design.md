@@ -768,6 +768,7 @@ ActionEngine、文案轮换、随机化日志、中心化回归、Newey-West、�
 - [ ] 向 WHOOP Developer Dashboard 提交 Open Request，请求 `token_endpoint_auth_method = none`，记录回复时限
 - [ ] `whoop_probe.py poll 5` 连续 ≥10 天：主睡眠 end → recovery 首次出现 → 首次 SCORED 的延迟中位数与 p90；其中 2–3 天手动编辑睡眠边界观察 `updated_at`
 - [ ] 用户自身夜间 RHR 残差的 AR(1) φ 估计，用于 CUSUM h 校准
+- [ ] **用户编辑睡眠触发重算时，`score_state` 是否会短暂回退到 `PENDING_SCORE`**。结算编排器的修正分支假定重算是 SCORED → SCORED 变值；若实际会先回退到 PENDING 并带一个更新的 `updated_at`，该分支会把未打分的中间态错标成正式结算。轮询脚本在手动编辑睡眠的那两三天里要记录 `score_state` 的完整变化序列
 - [ ] 真机读 `heartRateVariabilityRMSSD` 与 SDNN 各 7 天，对照心率 app，确认采样时段与含义
 - [ ] 带 background-delivery entitlement 的测试 app ≥7 天：WHOOP 写入 Health 睡眠的时刻、观察者唤醒时刻、锁定状态下能否读到
 - [ ] 一份真实 WHOOP 数据导出，核实 `journal_entries.csv` 列头
