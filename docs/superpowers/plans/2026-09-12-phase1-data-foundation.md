@@ -3292,7 +3292,8 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
   - `@Model final class EventLogEntry` — 追加写不可变，`recordedAt`、`cycleID`、`kind`、`detail: Data`
   - `@Model final class DailySettlement` — widget 唯一读取的表
   - `@Model final class JournalTag` — WHOOP 导出的事后标签
-  - `enum VitalsSchema` — `static let versionedSchema`、`static func container(inMemory:) throws -> ModelContainer`
+  - `enum VitalsSchema` — `static var schema: Schema`、`static func configuration(inMemory:) -> ModelConfiguration`、`static func container(inMemory:) throws -> ModelContainer`、`static let appGroupIdentifier`、`static let engineVersion`
+  - `enum DataQuality: String` — `.complete` / `.partial` / `.unavailable`
   - `enum ObservationKind: String` — `.cycle` / `.sleep` / `.recovery` / `.workout` / `.healthDaily`
 
 **硬约束（来自 CLAUDE.md）：** 每个 `@Model` 属性必须有默认值或为 optional；所有 relationship 为 optional；**禁止 `@Attribute(.unique)`**。幂等靠 Task 9 的先查后写。
@@ -4639,7 +4640,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
   - `enum SourceAllowlist`，`static func classify(_ bundleIdentifier: String) -> SourceCategory`，`enum SourceCategory { case appleWatch, iPhone, whoop, other }`，`static func isAllowed(_:for:) -> Bool`，`static func filter(_:for:) -> [SourceDescriptor]`，`static func workoutSources(_:) -> [SourceDescriptor]`
   - `protocol HealthQuerying: Sendable` — `sources(forQuantity:) async throws -> [SourceDescriptor]`、`dailySums(quantity:from:to:allowedSources:) async throws -> [Date: Double]`、`latestSample(quantity:on:allowedSources:) async throws -> Double?`、`workouts(from:to:allowedSources:) async throws -> [WorkoutRecord]`
   - `struct HealthKitQuerying: HealthQuerying`（真实实现，`#if canImport(HealthKit)`）
-  - `actor HealthKitSource(querying:)` — `refreshSourceCache() async throws`、`dailySteps(from:to:) async throws -> [Date: Double]`、`dailyStandHours(from:to:) async throws -> [Date: Double]`、`appleWorkouts(from:to:) async throws -> [WorkoutRecord]`、`hasWhoopStepWrites() async throws -> Bool`
+  - `actor HealthKitSource(querying:)` — `refreshSourceCache() async throws`、`dailySteps(from:to:) async throws -> [Date: Double]`、`dailyStandHours(from:to:) async throws -> [Date: Double]`、`appleWorkouts(from:to:) async throws -> [WorkoutRecord]`、`hasWhoopStepWrites() throws -> Bool`、`latestWalkingSpeed(on:) async throws -> Double?`
   - `enum HealthQuantity: String, CaseIterable` — `.stepCount` / `.appleStandTime` / `.walkingSpeed` / `.vo2Max` / `.restingHeartRate`
 
 **关键规则（规格 4.5）：** `HKStatisticsQuery` 默认按 Apple 私有算法合并多来源重叠样本，且受用户在健康 app 里的数据源排序影响，**不能依赖它剔除 WHOOP 的整批写入**。所有统计查询必须显式带来源谓词。
@@ -5397,8 +5398,8 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 - Produces:
   - `struct RestingHeartRateSample(value:startDate:uuid:)`，`Sendable, Equatable`
   - `enum RestingHeartRateReader`，静态方法 `finalValue(for day: Date, samples: [RestingHeartRateSample], deleted: Set<UUID>, now: Date, calendar: Calendar) -> Double?`
-  - `struct BackgroundDeliveryPlan`，`static let entries: [(quantity: String, frequency: DeliveryFrequency)]`，`enum DeliveryFrequency { case immediate, hourly, daily, weekly }`
-  - `struct HealthKitBackgroundDelivery`（`#if canImport(HealthKit)`），`enable(store:) async throws`、`observe(store:onUpdate:) -> [HKObserverQuery]`
+  - `struct BackgroundDeliveryPlan`，内含 `struct Entry { let identifier: String; let frequency: DeliveryFrequency }`，`static let entries: [Entry]`；`enum DeliveryFrequency { case immediate, hourly, daily, weekly }`
+  - `struct HealthKitBackgroundDelivery`（`#if canImport(HealthKit)`），`enable(store:) async throws`、`observers(store:onUpdate:) -> [HKObserverQuery]`
 
 **关键规则：**
 - Apple 会在当天与前一天内删除并替换早期的 `restingHeartRate` 估计（文档明写）。因此必须处理 `deletedObjects`，且**只在次日 04:00 之后取前一天的终值**。
@@ -6007,8 +6008,9 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 - Produces:
   - `enum SettlementTrigger: String` — `.healthKitSleepObserver` / `.foreground` / `.protectedDataAvailable` / `.backgroundRefresh`
   - `enum SettlementResult: Sendable, Equatable` — `.settled(CycleID)` / `.alreadySettled(CycleID)` / `.pending(nextAttempt: Date?)` / `.provisional(CycleID)` / `.corrected(CycleID)` / `.noData` / `.needsReauthorization` / `.rateLimited(retryAfter: TimeInterval)`
-  - `enum DataQualityAssessor`，静态方法 `assess(recovery:sleep:appleHeartSampleCount:labels:) -> DataQuality`
-  - `actor SettlementCoordinator(api:store:health:now:calendar:)`，方法 `settle(trigger:) async -> SettlementResult`
+  - `enum DataQualityAssessor`，静态方法 `assess(hasScoredRecovery:hasMainSleep:appleHeartSampleCount:labels:) -> DataQuality`（传布尔判定结果而非记录对象）
+  - `protocol WhoopReading`（`latestCycle()` / `recovery(forCycle:)` / `sleeps(start:end:)`）、`enum WhoopReadError`（`.needsReauthorization` / `.rateLimited(resetAfter:)` / `.transient`）、`protocol HealthSummarising`（`appleHeartSampleCount(on:)` / `steps(in:)`）、`struct WhoopAPIAdapter: WhoopReading`
+  - `actor SettlementCoordinator(whoop:store:health:now:calendar:)`，方法 `settle(trigger:) async -> SettlementResult`
 
 **幂等要求：** 同一 cycle 重复触发不重复结算。已结算且来源 `updated_at` 未变 → `.alreadySettled`；`updated_at` 变了 → `.corrected` 并重放。
 
