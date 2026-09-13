@@ -4401,20 +4401,19 @@ struct WorkoutDeduplicatorTests {
 
     @Test("重叠不足 50% 不合并")
     func lowOverlapDoesNotMerge() {
-        // Apple 0-60，WHOOP 5-25：重叠 20 分，较短时长 20 分 → 比例 1.0，但换个例子
-        // Apple 0-20，WHOOP 5-65：重叠 15 分，较短 20 分 → 0.75 会合并。
-        // 用真正低重叠的：Apple 0-20，WHOOP 9-29 起始差 9 分但重叠 11/20 = 0.55 → 合并。
-        // 造一个重叠 40%：Apple 0-20，WHOOP 12-32，起始差 12 分 → 起始就超限。
-        // 因此低重叠必然伴随起始差大；这里验证纯重叠判据本身。
+        // Apple 0-20 分，WHOOP 18-38 分：重叠 2 分，较短时长 20 分，比例 0.1
+        let apple = workout("a", startMin: 0, durationMin: 20, source: .appleWatch)
+        let whoop = workout("w", startMin: 18, durationMin: 20, source: .whoop)
+        #expect(!WorkoutDeduplicator.isSameSession(apple, whoop))
+    }
+
+    @Test("时长差异悬殊但短的那条被完全覆盖时合并")
+    func containedSessionMerges() {
+        // Apple 0-20 分，WHOOP 0-200 分：重叠 20 分 ÷ 较短时长 20 分 = 1.0，起始差 0。
+        // 分母取较短者而非较长者，否则手表记的一段与 WHOOP 记的整场永远配不上。
         let apple = workout("a", startMin: 0, durationMin: 20, source: .appleWatch)
         let whoop = workout("w", startMin: 0, durationMin: 200, source: .whoop)
-        // 重叠 20 分 / 较短 20 分 = 1.0，起始差 0 → 合并
         #expect(WorkoutDeduplicator.isSameSession(apple, whoop))
-
-        let short = workout("a2", startMin: 0, durationMin: 20, source: .appleWatch)
-        let late = workout("w2", startMin: 18, durationMin: 20, source: .whoop)
-        // 重叠 2 分 / 20 分 = 0.1
-        #expect(!WorkoutDeduplicator.isSameSession(short, late))
     }
 
     @Test("完全不重叠不合并")
@@ -4600,7 +4599,7 @@ public enum WorkoutDeduplicator {
 swift test --filter WorkoutDeduplicatorTests
 ```
 
-期望：10 个测试全部 PASS。
+期望：11 个测试全部 PASS。
 
 - [ ] **Step 5: 提交**
 
@@ -7181,7 +7180,7 @@ swift test
 xcodebuild test -scheme DualVitalsKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-期望：全部 PASS。阶段 1 的测试总数为 155 个。
+期望：全部 PASS。阶段 1 的测试总数为 156 个。
 
 - [ ] **Step 6: 提交**
 
