@@ -2919,7 +2919,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
   - `struct AuthorizationRequest(clientID:scopes:redirectURI:state:pkce:)`，属性 `url: URL?`
   - `enum AuthorizationCallback`，静态方法 `parse(_ url: URL, expectedState: String) throws -> String`（返回 code）
   - `AuthorizationRequest.defaultScopes: [String]`
-  - `@MainActor final class WebAuthenticator`，方法 `authorize(credentials:session:presentationAnchor:) async throws`
+  - `@MainActor final class WebAuthenticator`，方法 `authorize(credentials:session:anchor:) async throws`
 
 **关键约束：** WHOOP 要求 `state` 恰好 8 个字符（文档硬性要求）。回调 scheme 为 `dualvitals`。
 
