@@ -52,17 +52,45 @@ xcodebuild test -scheme DualVitalsKit -destination 'platform=iOS Simulator,name=
 
 **这一步必须先做，否则 Task 1 的 `Package.swift` 无法编译。**
 
-- [ ] **Step 1: 确认工具链能编译 iOS 27**
+### 已实测的工具链现状（2026-09-12）
+
+| 项 | 当前值 | 阶段 1 需要 |
+|---|---|---|
+| macOS | 15.7.7 (24G720) | 26（Xcode 27 的前提） |
+| Xcode | 26.3 (17C529) | 27 |
+| Swift | 6.2.4 | 6.2 ✓ 已满足 |
+| iOS SDK | 26.2 | 27 |
+| 模拟器 | iPhone 17 Pro 可用 ✓ | — |
+
+**已实测**：`platforms: [.iOS(.v27)]` 在 Xcode 26.3 下报
+`reference to member 'v27' cannot be resolved without a contextual type`。
+`.v27` 这个枚举值在 Swift 6.2.4 的 PackageDescription 里不存在，不是警告是硬错误。
+
+### 过渡策略：先用 .v26 开工，升级后一次性收口
+
+阶段 1 的实现代码里**只有一处**真的需要 iOS 27 API：Task 11 的
+`HKWorkout.zoneGroupsByType`（心率区间）。其余全部是 Foundation、CryptoKit、
+SwiftData 与长期存在的 HealthKit API（`HKSourceQuery`、`HKStatisticsCollectionQuery`、
+`HKObserverQuery`、`enableBackgroundDelivery`）。
+
+因此：
+
+- Package.swift 今天写 `.iOS(.v26)`，Task 11 的区间读取用 `#available(iOS 27, *)` 门控，
+  低版本返回空数组（动作 D 的采纳信号会回退到 WHOOP 的 `zone_durations`，这本就是规格里的回退路径）。
+- Task 1 到 15 全部可以现在完成，包括模拟器上的 HealthKit 测试。
+- Xcode 27 到位后执行"收口"（见本任务 Step 4），这是一次机械改动，有测试兜底。
+
+**不要**把 `.v26` 当成最终部署目标。规格第 4.5 节依赖的
+`heartRateVariabilityRMSSD`（iOS 27 新增）、新授权流、Series 12 的 5 秒心率
+都要 iOS 27；Series 12 出厂即 watchOS 27，配对 iPhone 必须 iOS 27，
+用 iOS 26 目标发布等于这台表上跑不了。
+
+- [ ] **Step 1: 确认当前工具链（如果上表已核对过就直接勾掉）**
 
 ```bash
-sw_vers
-xcodebuild -version
-xcodebuild -showsdks | grep -i "iphoneos"
+sw_vers; xcodebuild -version; swift --version | head -1
+xcodebuild -showsdks | grep -i iphoneos
 ```
-
-期望：`xcodebuild -version` 为 Xcode 27.x，SDK 列表里出现 `iphoneos27.x`。
-
-当前已知情况：这台机器报告 Darwin 24.6.0，即 macOS 15 Sequoia。Xcode 27 很可能要求 macOS 26 或更新。如果上面任一项不满足，**停下来先升级 Xcode / macOS**，不要降低部署目标绕过 —— 规格第 4.5 节的 `heartRateVariabilityRMSSD`、`HKWorkout.zoneGroupsByType`、新授权流全部是 iOS 27 才有的，降级会让阶段 2 与阶段 4 返工。
 
 - [ ] **Step 2: 确认模拟器存在**
 
@@ -79,6 +107,39 @@ xcrun simctl list devices available | grep -i "iPhone 17"
 - Scopes 勾选 `read:recovery` `read:cycles` `read:sleep` `read:workout` `read:profile` `read:body_measurement` `offline`
 
 拿到 Client ID 与 Client Secret 后**不要写进任何文件**，先放在密码管理器里，Task 6 会通过设置页粘贴进 Keychain。
+
+- [ ] **Step 4: 升级到位后收口（Xcode 27 安装完成时做，不阻塞 Task 1-15）**
+
+升级步骤（需要用户本人操作，需要密码与交互确认）：
+
+1. 系统设置 → 通用 → 软件更新，升到 macOS 26。约两三小时，主要是下载，中途会重启。
+2. 从 App Store 或 https://developer.apple.com/download 安装 Xcode 27。
+3. `sudo xcode-select -s /Applications/Xcode.app`
+4. 验证：`xcodebuild -showsdks | grep iphoneos` 出现 `iphoneos27.x`。
+
+收口改动（三处，全部有测试兜底）：
+
+```bash
+# a. 部署目标
+#    Package.swift: .iOS(.v26) → .iOS(.v27)，删掉那行过渡注释
+
+# b. 去掉 Task 11 的版本门控
+#    Sources/HealthKitSource/HealthKitQuerying.swift 的 zoneDurations(from:)
+#    删除 #available 分支，直接读 workout.zoneGroupsByType
+
+# c. 全回路确认
+swift test
+xcodebuild test -scheme DualVitalsKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+```
+
+收口后提交：
+
+```bash
+git add Package.swift Sources/HealthKitSource
+git commit -m "chore: 部署目标升到 iOS 27，去掉心率区间的版本门控
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+```
 
 ---
 
@@ -155,7 +216,8 @@ import PackageDescription
 
 let package = Package(
     name: "DualVitalsKit",
-    platforms: [.iOS(.v27), .macOS(.v15)],
+    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控。
+    platforms: [.iOS(.v26), .macOS(.v15)],
     products: [
         .library(name: "VitalsCore", targets: ["VitalsCore"]),
     ],
@@ -1482,7 +1544,8 @@ import PackageDescription
 
 let package = Package(
     name: "DualVitalsKit",
-    platforms: [.iOS(.v27), .macOS(.v15)],
+    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控。
+    platforms: [.iOS(.v26), .macOS(.v15)],
     products: [
         .library(name: "VitalsCore", targets: ["VitalsCore"]),
         .library(name: "WhoopClient", targets: ["WhoopClient"]),
@@ -3394,7 +3457,8 @@ import PackageDescription
 
 let package = Package(
     name: "DualVitalsKit",
-    platforms: [.iOS(.v27), .macOS(.v15)],
+    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控。
+    platforms: [.iOS(.v26), .macOS(.v15)],
     products: [
         .library(name: "VitalsCore", targets: ["VitalsCore"]),
         .library(name: "WhoopClient", targets: ["WhoopClient"]),
@@ -4836,7 +4900,8 @@ import PackageDescription
 
 let package = Package(
     name: "DualVitalsKit",
-    platforms: [.iOS(.v27), .macOS(.v15)],
+    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控。
+    platforms: [.iOS(.v26), .macOS(.v15)],
     products: [
         .library(name: "VitalsCore", targets: ["VitalsCore"]),
         .library(name: "WhoopClient", targets: ["WhoopClient"]),
@@ -5251,7 +5316,12 @@ public struct HealthKitQuerying: HealthQuerying {
     }
 
     /// iOS 27 起 `HKWorkout.zoneGroupsByType` 直接给出各心率区间的时长。
+    ///
+    /// 过渡期（Xcode 26 工具链）下返回空数组：动作 D 的采纳信号会按规格 8.2
+    /// 回退到 WHOOP 的 `zone_durations`，这本来就是设计好的回退路径。
+    /// Xcode 27 到位后按 Task 0 Step 4 删掉门控。
     private static func zoneDurations(from workout: HKWorkout) -> [TimeInterval] {
+        guard #available(iOS 27, watchOS 27, *) else { return [] }
         guard let group = workout.zoneGroupsByType?[HKQuantityType(.heartRate)] else { return [] }
         // 索引即 zone 编号，缺失补 0。
         let byZone = Dictionary(
@@ -6316,7 +6386,8 @@ import PackageDescription
 
 let package = Package(
     name: "DualVitalsKit",
-    platforms: [.iOS(.v27), .macOS(.v15)],
+    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控。
+    platforms: [.iOS(.v26), .macOS(.v15)],
     products: [
         .library(name: "VitalsCore", targets: ["VitalsCore"]),
         .library(name: "WhoopClient", targets: ["WhoopClient"]),
