@@ -5783,7 +5783,7 @@ swift test --filter RestingHeartRateTests
 swift test --filter BackgroundDeliveryPlanTests
 ```
 
-期望：6 + 5 = 11 个测试全部 PASS。再确认模拟器能编过：
+期望：RestingHeartRateTests 与 BackgroundDeliveryPlanTests 全部 PASS（简报给出 11 条，实现时可能按需拆分，以实际为准）。再确认模拟器能编过：
 
 ```bash
 xcodebuild build -scheme DualVitalsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
