@@ -1,0 +1,15 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "DualVitalsKit",
+    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控。
+    platforms: [.iOS(.v26), .macOS(.v15)],
+    products: [
+        .library(name: "VitalsCore", targets: ["VitalsCore"]),
+    ],
+    targets: [
+        .target(name: "VitalsCore"),
+        .testTarget(name: "VitalsCoreTests", dependencies: ["VitalsCore"]),
+    ]
+)
