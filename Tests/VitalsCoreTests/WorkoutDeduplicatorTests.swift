@@ -40,11 +40,23 @@ struct WorkoutDeduplicatorTests {
         #expect(!WorkoutDeduplicator.isSameSession(apple, whoop))
     }
 
-    @Test("重叠不足 50% 不合并")
-    func lowOverlapDoesNotMerge() {
-        // Apple 0-20 分，WHOOP 18-38 分：重叠 2 分，较短时长 20 分，比例 0.1
-        let apple = workout("a", startMin: 0, durationMin: 20, source: .appleWatch)
-        let whoop = workout("w", startMin: 18, durationMin: 20, source: .whoop)
+    @Test("首尾恰好相接（起始差等于阈值）且重叠为 0 不合并")
+    func adjacentSessionsDoNotMerge() {
+        // Apple 0-10 分，WHOOP 10-15 分：起始差 10 分钟（恰好等于阈值），
+        // 重叠时间为 0（overlayEnd 10 == overlayStart 10），应不合并。
+        // 这条测试强制执行到 `overlap > 0` 判定并使其返回 false。
+        let apple = workout("a", startMin: 0, durationMin: 10, source: .appleWatch)
+        let whoop = workout("w", startMin: 10, durationMin: 5, source: .whoop)
+        #expect(!WorkoutDeduplicator.isSameSession(apple, whoop))
+    }
+
+    @Test("重叠不足 50%（起始差内但重叠率低）不合并")
+    func lowOverlapWithinStartDeltaDoesNotMerge() {
+        // Apple 0-12 分，WHOOP 10-22 分：起始差 10 分钟（恰好等于阈值），
+        // 重叠 2 分钟，较短时长 12 分钟，比例 0.167 < 0.5，应不合并。
+        // 这条测试强制重叠判定代码路径执行。
+        let apple = workout("a", startMin: 0, durationMin: 12, source: .appleWatch)
+        let whoop = workout("w", startMin: 10, durationMin: 12, source: .whoop)
         #expect(!WorkoutDeduplicator.isSameSession(apple, whoop))
     }
 

@@ -55,6 +55,9 @@ public enum WorkoutDeduplicator {
     }
 
     public static func merge(apple: [WorkoutRecord], whoop: [WorkoutRecord]) -> [MergedWorkout] {
+        // 先到先得：一条 Apple 记录匹配到的第一条 WHOOP 记录即被取走。
+        // 多条 Apple 记录竞争同一条 WHOOP 记录时，结果依赖 apple 数组的顺序。
+        // 现实中同源且高度重叠的多条 Apple 记录概率极低，不做最优匹配。
         var unmatchedWhoop = whoop
         var results: [MergedWorkout] = []
 
