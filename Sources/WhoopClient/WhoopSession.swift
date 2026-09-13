@@ -1,0 +1,150 @@
+import Foundation
+import os
+
+/// 令牌端点的网络抽象，便于测试。
+public protocol TokenTransport: Sendable {
+    func postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse)
+}
+
+/// 默认实现，走 URLSession。
+public struct URLSessionTokenTransport: TokenTransport {
+    private let session: URLSession
+
+    public init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    public func postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse) {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var components = URLComponents()
+        components.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
+        request.httpBody = components.percentEncodedQuery.map { Data($0.utf8) }
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw WhoopError.http(status: -1)
+        }
+        return (data, http)
+    }
+}
+
+/// WHOOP 令牌的唯一持有者。
+///
+/// 全 app 只能有一个实例，且只在主 app 进程内运行 —— widget extension 永不刷新令牌。
+/// 原因：WHOOP 的 refresh token 是轮换式的，两个进程并发刷新会互相踢掉会话。
+public actor WhoopSession {
+    public static let tokenEndpoint = URL(string: "https://api.prod.whoop.com/oauth/oauth2/token")
+    /// 剩余不足这么久就主动刷新。
+    public static let refreshLeadTime: TimeInterval = 10 * 60
+
+    private let credentials: any WhoopCredentialStore
+    private let transport: any TokenTransport
+    private let now: @Sendable () -> Date
+    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-session")
+
+    private var refreshTask: Task<String, any Error>?
+    public private(set) var needsReauthorization = false
+
+    public init(
+        credentials: any WhoopCredentialStore,
+        transport: any TokenTransport = URLSessionTokenTransport(),
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
+        self.credentials = credentials
+        self.transport = transport
+        self.now = now
+    }
+
+    /// 返回一个当前可用的 access token，必要时刷新。并发调用共享同一次刷新。
+    public func validAccessToken() async throws -> String {
+        if needsReauthorization { throw WhoopError.needsReauthorization }
+
+        guard let existing = try credentials.tokens() else {
+            needsReauthorization = true
+            throw WhoopError.needsReauthorization
+        }
+
+        if existing.isValid(at: now(), leadTime: Self.refreshLeadTime) {
+            return existing.accessToken
+        }
+
+        if let inFlight = refreshTask {
+            return try await inFlight.value
+        }
+
+        let task = Task<String, any Error> { [weak self] in
+            guard let self else { throw WhoopError.needsReauthorization }
+            return try await self.performRefresh(using: existing.refreshToken)
+        }
+        refreshTask = task
+        defer { refreshTask = nil }
+        return try await task.value
+    }
+
+    /// 授权码换令牌。交换与刷新都带 client_secret，同时附 PKCE 的 code_verifier。
+    public func exchangeAuthorizationCode(_ code: String, verifier: String) async throws {
+        var fields = [
+            "grant_type": "authorization_code",
+            "code": code,
+            "code_verifier": verifier,
+            "client_id": try credentials.clientID(),
+            "redirect_uri": WhoopSession.redirectURI,
+        ]
+        if let secret = try credentials.clientSecret() {
+            fields["client_secret"] = secret
+        }
+
+        let tokens = try await requestTokens(fields: fields)
+        try credentials.save(tokens)
+        needsReauthorization = false
+    }
+
+    public func markNeedsReauthorization() {
+        needsReauthorization = true
+        try? credentials.clearTokens()
+    }
+
+    public static let redirectURI = "dualvitals://whoop/callback"
+
+    // MARK: - 私有
+
+    private func performRefresh(using refreshToken: String) async throws -> String {
+        var fields = [
+            "grant_type": "refresh_token",
+            "refresh_token": refreshToken,
+            "client_id": try credentials.clientID(),
+            "scope": "offline",
+        ]
+        if let secret = try credentials.clientSecret() {
+            fields["client_secret"] = secret
+        }
+
+        do {
+            let tokens = try await requestTokens(fields: fields)
+            try credentials.save(tokens)
+            return tokens.accessToken
+        } catch {
+            // 轮换意味着旧 refresh token 此刻已失效，重试没有意义。
+            logger.error("WHOOP 令牌刷新失败，需重新授权：\(String(describing: error), privacy: .public)")
+            needsReauthorization = true
+            try? credentials.clearTokens()
+            throw WhoopError.needsReauthorization
+        }
+    }
+
+    private func requestTokens(fields: [String: String]) async throws -> WhoopTokens {
+        guard let endpoint = Self.tokenEndpoint else { throw WhoopError.http(status: -1) }
+        let issuedAt = now()
+        let (data, response) = try await transport.postForm(url: endpoint, fields: fields)
+        guard response.statusCode == 200 else {
+            throw WhoopError.http(status: response.statusCode)
+        }
+        do {
+            return try JSONDecoder().decode(TokenResponse.self, from: data).tokens(issuedAt: issuedAt)
+        } catch {
+            throw WhoopError.decoding(String(describing: error))
+        }
+    }
+}

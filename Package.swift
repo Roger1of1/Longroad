@@ -7,9 +7,12 @@ let package = Package(
     platforms: [.iOS(.v26), .macOS(.v15)],
     products: [
         .library(name: "VitalsCore", targets: ["VitalsCore"]),
+        .library(name: "WhoopClient", targets: ["WhoopClient"]),
     ],
     targets: [
         .target(name: "VitalsCore"),
         .testTarget(name: "VitalsCoreTests", dependencies: ["VitalsCore"]),
+        .target(name: "WhoopClient", dependencies: ["VitalsCore"]),
+        .testTarget(name: "WhoopClientTests", dependencies: ["WhoopClient"]),
     ]
 )

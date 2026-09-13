@@ -1,0 +1,198 @@
+import Foundation
+import Testing
+@testable import WhoopClient
+
+/// 记录调用次数的假 transport，用来验证单飞。
+private actor RecordingTransport: TokenTransport {
+    private(set) var callCount = 0
+    private let responder: @Sendable (Int) -> (Data, Int)
+
+    init(responder: @escaping @Sendable (Int) -> (Data, Int)) {
+        self.responder = responder
+    }
+
+    func postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse) {
+        callCount += 1
+        let call = callCount
+        // 让并发调用真的重叠
+        try await Task.sleep(for: .milliseconds(20))
+        let (data, status) = responder(call)
+        guard let response = HTTPURLResponse(
+            url: url, statusCode: status, httpVersion: nil, headerFields: nil
+        ) else {
+            throw WhoopError.http(status: status)
+        }
+        return (data, response)
+    }
+}
+
+private final class MemoryCredentialStore: WhoopCredentialStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: WhoopTokens?
+    private let id: String
+    private let secret: String?
+
+    init(id: String = "client-1", secret: String? = "shh", tokens: WhoopTokens?) {
+        self.id = id
+        self.secret = secret
+        self.stored = tokens
+    }
+
+    func clientID() throws -> String { id }
+    func clientSecret() throws -> String? { secret }
+    func tokens() throws -> WhoopTokens? { lock.withLock { stored } }
+    func save(_ tokens: WhoopTokens) throws { lock.withLock { stored = tokens } }
+    func clearTokens() throws { lock.withLock { stored = nil } }
+}
+
+private func tokenPayload(access: String, refresh: String, expiresIn: Int) -> Data {
+    Data(#"{"access_token":"\#(access)","refresh_token":"\#(refresh)","expires_in":\#(expiresIn),"token_type":"bearer"}"#.utf8)
+}
+
+@Suite("WHOOP 令牌刷新")
+struct TokenRefreshTests {
+
+    @Test("未过期的令牌直接返回，不打网络")
+    func validTokenSkipsNetwork() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: WhoopTokens(
+            accessToken: "good", refreshToken: "r1", expiresAt: now.addingTimeInterval(3600)
+        ))
+        let transport = RecordingTransport { _ in (Data(), 200) }
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        #expect(try await session.validAccessToken() == "good")
+        #expect(await transport.callCount == 0)
+    }
+
+    @Test("剩余不足 10 分钟即主动刷新")
+    func refreshesWithinLeadTime() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: WhoopTokens(
+            accessToken: "stale", refreshToken: "r1", expiresAt: now.addingTimeInterval(300)
+        ))
+        let transport = RecordingTransport { _ in
+            (tokenPayload(access: "fresh", refresh: "r2", expiresIn: 3600), 200)
+        }
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        #expect(try await session.validAccessToken() == "fresh")
+        #expect(await transport.callCount == 1)
+        // 轮换后的新 refresh token 必须落盘，否则下次刷新会用已失效的旧值
+        #expect(try store.tokens()?.refreshToken == "r2")
+    }
+
+    @Test("并发调用只触发一次刷新")
+    func concurrentCallsSingleFlight() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: WhoopTokens(
+            accessToken: "stale", refreshToken: "r1", expiresAt: now.addingTimeInterval(60)
+        ))
+        let transport = RecordingTransport { _ in
+            (tokenPayload(access: "fresh", refresh: "r2", expiresIn: 3600), 200)
+        }
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        let results = try await withThrowingTaskGroup(of: String.self) { group in
+            for _ in 0..<8 { group.addTask { try await session.validAccessToken() } }
+            var collected: [String] = []
+            for try await value in group { collected.append(value) }
+            return collected
+        }
+
+        #expect(results == Array(repeating: "fresh", count: 8))
+        // WHOOP 的 refresh token 轮换：并发刷新只有第一个成功，其余会拿到已失效的 token
+        #expect(await transport.callCount == 1)
+    }
+
+    @Test("刷新失败一次即进入需重新授权，不重试")
+    func refreshFailureIsTerminal() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: WhoopTokens(
+            accessToken: "stale", refreshToken: "r1", expiresAt: now.addingTimeInterval(60)
+        ))
+        let transport = RecordingTransport { _ in
+            (Data(#"{"error":"invalid_grant"}"#.utf8), 401)
+        }
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        await #expect(throws: WhoopError.needsReauthorization) {
+            _ = try await session.validAccessToken()
+        }
+        #expect(await session.needsReauthorization)
+        // 轮换后旧 refresh token 已失效，重试无意义
+        #expect(try store.tokens() == nil)
+
+        await #expect(throws: WhoopError.needsReauthorization) {
+            _ = try await session.validAccessToken()
+        }
+        #expect(await transport.callCount == 1)
+    }
+
+    @Test("没有令牌时要求重新授权")
+    func missingTokensNeedsAuth() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: nil)
+        let transport = RecordingTransport { _ in (Data(), 200) }
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        await #expect(throws: WhoopError.needsReauthorization) {
+            _ = try await session.validAccessToken()
+        }
+        #expect(await transport.callCount == 0)
+    }
+
+    @Test("授权码交换同时带 secret 与 code_verifier")
+    func exchangeSendsBothSecretAndVerifier() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: nil)
+
+        actor FieldCapture: TokenTransport {
+            private(set) var fields: [String: String] = [:]
+            func postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse) {
+                self.fields = fields
+                guard let response = HTTPURLResponse(
+                    url: url, statusCode: 200, httpVersion: nil, headerFields: nil
+                ) else { throw WhoopError.http(status: 200) }
+                return (tokenPayload(access: "a", refresh: "r", expiresIn: 3600), response)
+            }
+        }
+        let transport = FieldCapture()
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        try await session.exchangeAuthorizationCode("the-code", verifier: "the-verifier")
+
+        let sent = await transport.fields
+        #expect(sent["grant_type"] == "authorization_code")
+        #expect(sent["code"] == "the-code")
+        #expect(sent["code_verifier"] == "the-verifier")
+        #expect(sent["client_id"] == "client-1")
+        // PKCE 与 secret 并行：WHOOP 文档要求 secret，Hydra 服务器也接受 PKCE 参数
+        #expect(sent["client_secret"] == "shh")
+        #expect(try store.tokens()?.accessToken == "a")
+    }
+
+    @Test("没有 secret 时也能发请求，为将来的纯 PKCE 留路")
+    func exchangeWorksWithoutSecret() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(secret: nil, tokens: nil)
+
+        actor FieldCapture: TokenTransport {
+            private(set) var fields: [String: String] = [:]
+            func postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse) {
+                self.fields = fields
+                guard let response = HTTPURLResponse(
+                    url: url, statusCode: 200, httpVersion: nil, headerFields: nil
+                ) else { throw WhoopError.http(status: 200) }
+                return (tokenPayload(access: "a", refresh: "r", expiresIn: 3600), response)
+            }
+        }
+        let transport = FieldCapture()
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        try await session.exchangeAuthorizationCode("c", verifier: "v")
+        let sent = await transport.fields
+        #expect(sent["client_secret"] == nil)
+        #expect(sent["code_verifier"] == "v")
+    }
+}

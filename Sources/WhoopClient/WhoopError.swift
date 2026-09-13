@@ -1,0 +1,14 @@
+import Foundation
+
+public enum WhoopError: Error, Sendable, Equatable {
+    /// 需要用户重新走授权流程。刷新失败后立即进入此状态，不重试。
+    case needsReauthorization
+    /// 429。`resetAfter` 来自 `X-RateLimit-Reset` 响应头。
+    case rateLimited(resetAfter: TimeInterval)
+    /// 404。对 `/v2/cycle/{id}/recovery` 意味着该周期尚无 recovery。
+    case notFound
+    case http(status: Int)
+    case decoding(String)
+    /// 用户尚未在设置页填入 Client ID。
+    case missingCredentials
+}
