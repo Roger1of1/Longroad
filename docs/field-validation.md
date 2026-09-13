@@ -37,6 +37,18 @@
 - 手动编辑睡眠的那 2 到 3 天，`updated_at` 变化延迟：___
 - 据此修订 `RetrySchedule` 的三档间隔：
 
+## 3b. 编辑睡眠时 `score_state` 是否回退到 PENDING_SCORE
+
+规格第 18 节。**结算编排器的修正分支假定重算是 SCORED → SCORED 变值。**
+若实际会先回退到 `PENDING_SCORE` 并带一个更新的 `updated_at`，该分支会把未打分的
+中间态错标成正式结算。第 3 项手动编辑睡眠的那两三天里，记录 `score_state` 的完整变化序列。
+
+- 编辑发生时刻：
+- 编辑后第一次轮询读到的 `score_state`：
+- 完整变化序列（时刻 → state → updated_at）：
+- 是否观察到回退到 `PENDING_SCORE`：□ 是　□ 否
+- 若是，`SettlementCoordinator` 的修正分支需补 `scoreState.hasScore` 检查：□ 需要　□ 不需要
+
 ## 4. 夜间静息心率残差的 AR(1) 系数
 
 - 样本夜数：
@@ -71,3 +83,11 @@
 - 观察夜数：
 - 个体内 SD：___ °C
 - 对卧室温度的敏感度（若可观察）：
+
+## 9. `transferCurrentComplicationUserInfo` 的当日预算
+
+v1.1 的 Watch 复杂功能之前要摸清。
+
+- 实测当日可用次数：
+- 用尽后的降级行为：
+- 对"每天早上一次推送"的够用性结论：

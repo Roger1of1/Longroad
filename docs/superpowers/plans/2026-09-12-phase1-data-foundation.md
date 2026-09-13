@@ -20,7 +20,8 @@
 - 只用 async/await，不用 `DispatchQueue`。
 - SwiftData `@Model`：所有属性必须有默认值或为 optional；所有 relationship 为 optional；**禁止 `@Attribute(.unique)`**（幂等靠先查后写，见 Task 8）。
 - 不同类型放不同文件。
-- `ModelConfiguration` 必须带 `groupContainer: .identifier("group.com.thinkspace.dualvitals")` 且 `cloudKitDatabase: .none`。App Store 5.1.3(ii) 禁止个人健康信息进 iCloud。
+- `ModelConfiguration` 的落盘分支必须用**显式 `url:`**，指向 App Group 容器（`group.com.thinkspace.dualvitals`）内 `VitalsStoreLocation` 专用子目录里的 `default.store`，且 `cloudKitDatabase: .none`。App Store 5.1.3(ii) 禁止个人健康信息进 iCloud。
+  **不要用 `groupContainer:`** —— 它把最终路径交给 SwiftData 自己解析，调用方拿不到真实路径，就没法对着目录设 `isExcludedFromBackup`；而目录级排除是保护 `-wal`/`-shm` 伴生文件的唯一可靠手段（逐文件打标志守不住：SQLite 干净关闭会删掉 WAL，下次打开重建的是新文件，标志随之丢失）。见 Task 15 的修正说明。
 - `VitalsCore` 与 `WhoopClient` **不得** import SwiftData 或 HealthKit。
 - WHOOP `client_id` / `client_secret` 只存 Keychain，绝不进二进制、绝不进仓库。
 - 常量（风险比、保留比、Gompertz b、阈值）写成带来源 URL 与日期注释的版本化常量。
@@ -132,8 +133,8 @@ xcrun simctl list devices available | grep -i "iPhone 17"
 #    删除 #available 分支，直接读 workout.zoneGroupsByType
 
 # c. 全回路确认
-swift test
-xcodebuild test -scheme DualVitalsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+swift test --no-parallel
+xcodebuild build -scheme DualVitalsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
 收口后提交：
@@ -6764,6 +6765,21 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ## Task 15：加密导出与实机验证记录
 
+> **修正说明（执行后回填）。** 本任务的 Step 3 代码已被三轮修复取代，**不要照抄下面的代码块**，
+> 以 `Sources/Storage/` 下的实际实现为准。三处是计划本身写错了：
+>
+> 1. **密钥派生原来写的是 HKDF，这是错的。** RFC 5869 §4 要求输入密钥材料本身高熵，
+>    人选的口令不是。HKDF 派生一次约等于 4 次 SHA-256 压缩，对离线爆破几乎没有成本。
+>    已改为 PBKDF2-HMAC-SHA256（CommonCrypto，无新依赖），生产默认 600_000 轮，
+>    **迭代数写进文件头**以便日后随硬件上调，边界校验下沉进 `derivedKey` 本身。
+> 2. **文件头原来不在认证范围内。** 已把 [版本+迭代数+盐+nonce] 共 49 字节作为 AAD 传入。
+> 3. **导出原来漏了整张 `JournalTag` 表**，而它是全库唯一无法从原始观测重放的数据。
+>    `Settlement` 也只导出了 15 个字段里的 5 个。均已补全。
+>
+> 另外本任务补做了两件计划里没有任务认领的事：`VitalsStoreLocation`（目录级排除 iCloud 备份，
+> 落实阶段 1 的完成判据）、口令的 Unicode NFC 规范化（否则在 Mac 上设、在 iPhone 上输的
+> 同一个口令会打不开备份）。
+
 **Files:**
 - Create: `Sources/Storage/VitalsExport.swift`
 - Create: `Sources/Storage/ExportEnvelope.swift`
@@ -7003,10 +7019,10 @@ public enum VitalsExport {
     public static let formatVersion: UInt8 = 1
     private static let saltLength = 32
     private static let nonceLength = 12
-    /// HKDF 的 info 串，绑定用途。
-    private static let info = Data("dualvitals-export-v1".utf8)
+    /// 【已修正】原计划的 HKDF info 串已废弃，PBKDF2 不需要它。
 
-    /// 布局：[1 字节版本][32 字节盐][12 字节 nonce][密文 + 16 字节 tag]
+    /// 【已修正】实际布局：[1 字节版本][4 字节迭代数，大端][32 字节盐][12 字节 nonce][密文 + 16 字节 tag]
+    /// 头部 49 字节整体作为 AES-GCM 的 AAD 传入。
     public static func encrypt(_ envelope: ExportEnvelope, passphrase: String) throws -> Data {
         let plaintext = try JSONEncoder().encode(envelope)
         var salt = Data(count: saltLength)
@@ -7060,11 +7076,27 @@ public enum VitalsExport {
         }
     }
 
-    private static func derivedKey(passphrase: String, salt: Data) -> SymmetricKey {
-        HKDF<SHA256>.deriveKey(
-            inputKeyMaterial: SymmetricKey(data: Data(passphrase.utf8)),
-            salt: salt, info: info, outputByteCount: 32
+    // 【已修正】原计划此处用 HKDF，是错的（见本任务顶部的修正说明）。
+    // 实际实现为 PBKDF2-HMAC-SHA256，且边界校验在函数内部，口令先做 NFC 规范化。
+    static func derivedKey(passphrase: String, salt: Data, iterations: UInt32) throws -> SymmetricKey {
+        guard iterations > 0, iterations <= maxIterations else {
+            throw ExportError.invalidIterations
+        }
+        let passwordBytes = Array(passphrase.precomposedStringWithCanonicalMapping.utf8)
+        let saltBytes = Array(salt)
+        var derived = [UInt8](repeating: 0, count: 32)
+        let status = CCKeyDerivationPBKDF(
+            CCPBKDFAlgorithm(kCCPBKDF2),
+            passwordBytes, passwordBytes.count,
+            saltBytes, saltBytes.count,
+            CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+            iterations,
+            &derived, derived.count
         )
+        // 绝不能丢掉这个状态：失败时 CommonCrypto 不碰 `derived`，它保持全零，
+        // 会被包成一把看起来正常、实际全零的密钥 —— 静默的弱密钥比抛错危险得多。
+        guard status == kCCSuccess else { throw ExportError.keyDerivationFailed }
+        return SymmetricKey(data: derived)
     }
 
     private static func randomBytes(_ count: Int) throws -> Data {
@@ -7210,7 +7242,7 @@ swift test
 xcodebuild test -scheme DualVitalsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-期望：全部 PASS。阶段 1 的测试总数为 156 个。
+期望：全部 PASS。阶段 1 的测试总数为 **192** 个（计划原写 156，是估算值，以实测为准）。
 
 - [ ] **Step 6: 提交**
 
