@@ -298,7 +298,7 @@ struct DiscountDLMTests {
         #expect(isApproximatelyEqual(step2.levelVariance, 7.0 / 18, tolerance: tolerance))
     }
 
-    @Test("稳健更新：标准化残差裁剪到 3，w = 5/13，后验比高斯更新拉得少，方差更新用裁剪残差")
+    @Test("稳健更新：标准化残差裁剪到 3，w = 5/13，均值与方差更新都用裁剪残差，后验比高斯更新拉得少")
     func robustUpdateDownweightsOutlier() throws {
         // level only，δ = 1（R = C = 1），S = 1，n = 10；f = 0，Q = 2；观测 y = 10√2 即 e/√Q = 10
         // 规格 5.1：ν = 4，裁剪 ±3，δ_v = 0.98
@@ -319,15 +319,18 @@ struct DiscountDLMTests {
         #expect(gaussianStep.robustWeight == 1)
         // 创新残差本身不裁剪
         #expect(isApproximatelyEqual(robustInnovation, y, tolerance: 1e-12))
-        // 高斯：A = R/(R + V) = 1/2，m = 5√2 = 7.071067811865476
-        // 稳健：V′ = 1/w = 13/5，Q′ = 3.6，A = 1/3.6，m = 10√2/3.6 = 3.928371006591931
+        // 高斯（不裁剪）：A = R/(R + V) = 1/2，m = A·e = 5√2 = 7.071067811865476
+        // 稳健（R-3-9）：V′ = 1/w = 13/5，Q′ = R + V′ = 3.6，A = R/Q′ = 1/3.6；
+        //   均值用裁剪残差 e_c = clip(z)·√Q = 3·√2 = 4.242640687119285，m = A·e_c = 3√2/3.6 = 1.178511301977579
+        //   （若用原始 e = 10√2：m = 10√2/3.6 = 3.928371006591931，影响随 z 线性回升，不再有界）
         #expect(isApproximatelyEqual(gaussianState.mean[0], 7.071067811865476, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(robustState.mean[0], 3.928371006591931, tolerance: 1e-12))
+        #expect(isApproximatelyEqual(robustState.mean[0], 1.178511301977579, tolerance: 1e-12))
         // 方差更新（R-3-2）：d′ = 0.98·10·1 + 1·3² = 18.8，n′ = 10.8，S′ = 1.740740740740741
         // 若用未裁剪的 e²/Q = 100，S′ 会是 109.8/10.8 = 10.17
         #expect(isApproximatelyEqual(robustState.degreesOfFreedom, 10.8, tolerance: 1e-12))
         #expect(isApproximatelyEqual(robustState.scale, 1.740740740740741, tolerance: 1e-12))
-        // Joseph 形式再按 S′/S 缩放：C_pre = (1 − 1/3.6)²·1 + (1/3.6)²·2.6 = 0.722222222222222；C = C_pre·1.7407… = 1.257201646090535
+        // Joseph 形式再按 S′/S 缩放（与 e 无关，不受 R-3-9 影响）：
+        //   C_pre = (1 − 1/3.6)²·1 + (1/3.6)²·2.6 = 0.722222222222222；C = C_pre·1.7407… = 1.257201646090535
         #expect(isApproximatelyEqual(robustState.covariance[0], 1.257201646090535, tolerance: 1e-12))
         // 审查发现 5 / R-3-8：levelVariance 与状态里的 C[0,0] 逐位相同（都是观测尺度）
         #expect(robustStep.levelVariance == robustState.covariance[0])
@@ -335,6 +338,51 @@ struct DiscountDLMTests {
         let robustDensity = try #require(robustStep.logPredictiveDensity)
         let gaussianDensity = try #require(gaussianStep.logPredictiveDensity)
         #expect(robustDensity == gaussianDensity)
+    }
+
+    @Test("R-3-9 有界影响：同一先验下 z = 10 与 z = 100 的更新后状态逐位相等，诊断量仍用原始残差；regressionOnly 同理")
+    func robustUpdateHasBoundedInfluence() throws {
+        // level only，δ = 1，S = 1，n = 10：R = 1，f = 0，Q = 2。y = 10√2（z = 10）与 y = 100√2（z = 100）都裁到 z = 3，
+        // 裁剪残差 e_c = 3·√Q 逐位相同，w 相同 → A、m、C、n、S 全部逐位相同；若均值用原始 e，m 会相差 10 倍。
+        let spec = DLMSpec(blocks: [.level(discount: 1)], varianceDiscount: 0.98, robustDF: 4, residualClip: 3)
+        let prior = DLMState(prior: [0], covariance: [1], degreesOfFreedom: 10, scale: 1)
+        var ten = prior
+        var hundred = prior
+        let tenStep = DiscountDLM.step(&ten, spec: spec, observation: observation(10 * 2.0.squareRoot()), mask: .all, processNoiseMultiplier: 1)
+        let hundredStep = DiscountDLM.step(&hundred, spec: spec, observation: observation(100 * 2.0.squareRoot()), mask: .all, processNoiseMultiplier: 1)
+        #expect(ten.mean[0] == hundred.mean[0])
+        #expect(ten == hundred)
+        #expect(tenStep.standardizedInnovation == 3)
+        #expect(hundredStep.standardizedInnovation == 3)
+        #expect(tenStep.robustWeight == hundredStep.robustWeight)
+        #expect(tenStep.level == hundredStep.level)
+        // 诊断量用原始 e：创新差 90√2，对数预测密度随 |e| 单调下降
+        let tenInnovation = try #require(tenStep.innovation)
+        let hundredInnovation = try #require(hundredStep.innovation)
+        #expect(isApproximatelyEqual(hundredInnovation - tenInnovation, 90 * 2.0.squareRoot(), tolerance: 1e-12))
+        let tenDensity = try #require(tenStep.logPredictiveDensity)
+        let hundredDensity = try #require(hundredStep.logPredictiveDensity)
+        #expect(hundredDensity < tenDensity)
+        // 裁剪边界连续：y = 3√2（z ≈ 3，落在裁剪点上）的更新量与 z = 10 的只差舍入，影响函数在 3 处封顶而非跳变
+        var boundary = prior
+        _ = DiscountDLM.step(&boundary, spec: spec, observation: observation(3 * 2.0.squareRoot()), mask: .all, processNoiseMultiplier: 1)
+        #expect(isApproximatelyEqual(boundary.mean[0], ten.mean[0], tolerance: 1e-12))
+        // regressionOnly 的回归块同样有界：level(0.97) + regression(1, 0.995)，f = 3.955，Q = 0.426206…，
+        // y = f + 10√Q 与 y = f + 100√Q 都裁到 z = 3 → β 与整个状态逐位相同
+        let partialSpec = makeSpec([.level(discount: 0.97), .regression(count: 1, discount: 0.995)])
+        let partialPrior = DLMState(prior: [4.0, -0.03], covariance: [0.36, 0.01, 0.01, 0.0009], degreesOfFreedom: 10, scale: 0.0225)
+        let forecast = DiscountDLM.forecast(partialPrior, spec: partialSpec, observation: observation(nil, regressors: [1.5]))
+        var partialTen = partialPrior
+        var partialHundred = partialPrior
+        _ = DiscountDLM.step(&partialTen, spec: partialSpec,
+                             observation: observation(forecast.mean + 10 * forecast.scale.squareRoot(), regressors: [1.5]),
+                             mask: .regressionOnly, processNoiseMultiplier: 1)
+        _ = DiscountDLM.step(&partialHundred, spec: partialSpec,
+                             observation: observation(forecast.mean + 100 * forecast.scale.squareRoot(), regressors: [1.5]),
+                             mask: .regressionOnly, processNoiseMultiplier: 1)
+        #expect(partialTen.mean[1] == partialHundred.mean[1])
+        #expect(partialTen == partialHundred)
+        #expect(partialTen.mean[1] != partialPrior.mean[1])   // 确实更新了 β，不是两边都没动
     }
 
     @Test("观测噪声倍数进入 Q、增益与方差更新：×4 时增益减小、S 的增量按 e²/Q 缩小")

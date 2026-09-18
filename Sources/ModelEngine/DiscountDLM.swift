@@ -5,15 +5,17 @@ import Foundation
 /// 数学依据：West & Harrison《Bayesian Forecasting and Dynamic Models》第 2 版，
 /// 4.6 节（未知观测方差：逆伽马共轭、Student-t 预测、C 按 S_t/S_{t−1} 缩放）与
 /// 6.3 节（分块折扣 R = D P D，D = blockdiag(δᵢ^{-1/2} I)，跨块项自然得到 /√(δᵢδⱼ)）。
-/// 稳健更新是 Student-t 尺度混合的一步近似：观测方差 V 换成 V/w，w = (ν+1)/(ν+z²)。
+/// 稳健更新是 Student-t 尺度混合的一步近似：观测方差 V 换成 V/w，w = (ν+1)/(ν+z²)；
+/// 均值更新用裁剪后的残差 e_c = clip(z)·√Q（R-3-9），使一夜观测对状态的影响有界；
+/// `innovation` 与 `logPredictiveDensity` 是诊断量，仍用原始 e。
 ///
 /// 一步的顺序（对应 `step` 里的编号段）：
 ///   1. 折扣先验   a = G m，R = D (G C Gᵀ) D；第一块的 δ 按 processNoiseMultiplier 折算成等效折扣（R-3-1）
 ///   2. 一步预测   f = Fᵀa，Q = FᵀRF + S·k_obs，自由度 n（R-3-6：与掩码无关）
 ///   3. 缺失       m = a，C = R，n、S 不变
-///   4. 残差       e = y − f，z = clip(e/√Q, ±residualClip)，w，ln p(y)，d_t = y − a[0]
-///   5. 更新       .none 同缺失（R-3-6）；.all Joseph 形式全量更新 + 方差更新（R-3-2 用裁剪 z²）；
-///                 .regressionOnly 只更新回归子块（R-3-4），n、S 不变（R-3-3）
+///   4. 残差       e = y − f，z = clip(e/√Q, ±residualClip)，e_c = z·√Q，w，ln p(y)，d_t = y − a[0]
+///   5. 更新       .none 同缺失（R-3-6）；.all Joseph 形式全量更新（均值用 e_c，R-3-9）+ 方差更新（R-3-2 用裁剪 z²）；
+///                 .regressionOnly 只更新回归子块（R-3-4，均值同用 e_c），n、S 不变（R-3-3）
 ///
 /// 维度不匹配一律 `precondition`（R-3-7：编程错误，不是数据问题）。
 public enum DiscountDLM {
@@ -53,9 +55,15 @@ public enum DiscountDLM {
 
         // 4. 残差与稳健权重（规格 5.1：ν ≈ 4，标准化残差裁剪 ±3）。ν = ∞ 时 w = 1（高斯）
         let e = y - f
-        let z = clamp(e / Q.squareRoot(), to: spec.residualClip)
+        let sqrtQ = Q.squareRoot()
+        let rawZ = e / sqrtQ
+        let z = clamp(rawZ, to: spec.residualClip)
         let w = spec.robustDF.isFinite ? (spec.robustDF + 1) / (spec.robustDF + z * z) : 1
-        let logDensity = studentTLogDensity(residual: e, scale: Q, df: n)
+        // R-3-9：均值更新用裁剪后的残差 e_c = z·√Q，使影响函数在 |z| > residualClip 后有界
+        //（若用原始 e，ψ 在裁剪点之后随 z 线性回升，10σ 的夜比 2σ 的夜推得更远）。
+        // 未裁剪时直接取 e，不经 z·√Q 往返（避免 1 ulp 的舍入差）；裁剪时 e_c = ±residualClip·√Q。
+        let clippedResidual = abs(rawZ) <= spec.residualClip ? e : z * sqrtQ
+        let logDensity = studentTLogDensity(residual: e, scale: Q, df: n)   // 诊断量：原始 e、原始 Q
         let deviation = y - a[0]                       // 规格 5.4：d_t = y − 先验水平
         let robustV = V / w                            // 稳健化后的观测方差 S·k_obs/w
 
@@ -65,10 +73,10 @@ public enum DiscountDLM {
             return applyPrior(&state, a: a, R: R, forecastMean: f, forecastScale: Q, forecastDF: n)
 
         case .all:
-            // 5a. 全量更新：Q′ 用稳健化后的观测方差重算，A = RF/Q′，m = a + A·e
+            // 5a. 全量更新：Q′ 用稳健化后的观测方差重算，A = RF/Q′，m = a + A·e_c（R-3-9：裁剪残差）
             let robustQ = FRF + robustV
             let A = RF.map { $0 / robustQ }
-            let m = zip(a, A).map { $0 + $1 * e }
+            let m = zip(a, A).map { $0 + $1 * clippedResidual }
             // Joseph 形式：C = (I − AFᵀ) R (I − AFᵀ)ᵀ + A V′ Aᵀ（全局约束：数值稳定性）
             let M = Matrix.identity(dim) - Matrix.outer(A, F)
             let cUnscaled = M * R * M.transposed() + Matrix.outer(A, A).scaled(by: robustV)
@@ -92,7 +100,7 @@ public enum DiscountDLM {
         case .regressionOnly:
             // 5b. 部分更新：只动回归块（TRAINING / CUSUM 冻结，规格 5.2）。
             // 子模型 y′ = y − Σ_{非回归块} F_bᵀa_b = F_rᵀθ_r + ε，于是 y′ − F_rᵀa_r = y − f = e（R-3-4）。
-            // 稳健权重沿用全模型的 z；子块增益用 Q_r = F_rᵀR_rrF_r + V′。
+            // 稳健权重沿用全模型的 z；子块增益用 Q_r = F_rᵀR_rrF_r + V′；均值同样用裁剪残差 e_c（R-3-9）。
             let regression = regressionIndices(spec: spec)
             var m = a
             var C = R
@@ -103,7 +111,7 @@ public enum DiscountDLM {
                 let RRF = RR.multiplied(by: FR)
                 let qR = Matrix.dot(FR, RRF) + robustV
                 let AR = RRF.map { $0 / qR }
-                let mR = zip(aR, AR).map { $0 + $1 * e }
+                let mR = zip(aR, AR).map { $0 + $1 * clippedResidual }
                 let MR = Matrix.identity(regression.count) - Matrix.outer(AR, FR)
                 let cR = MR * RR * MR.transposed() + Matrix.outer(AR, AR).scaled(by: robustV)
                 for (k, index) in regression.enumerated() { m[index] = mR[k] }

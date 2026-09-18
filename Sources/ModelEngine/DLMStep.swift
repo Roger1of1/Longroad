@@ -8,7 +8,7 @@ public struct DLMStep: Sendable, Equatable {
     public let forecastScale: Double
     /// Student-t 预测分布的自由度 n（更新前）。
     public let forecastDF: Double
-    /// e = y − f，不裁剪；缺失或 none 掩码时 nil。
+    /// e = y − f，不裁剪（诊断量；均值更新用的是裁剪后的 z·√Q，R-3-9）；缺失或 none 掩码时 nil。
     public let innovation: Double?
     /// e/√Q，已裁剪到 ±residualClip（规格 5.1：±3）；缺失或 none 掩码时 nil。
     public let standardizedInnovation: Double?
