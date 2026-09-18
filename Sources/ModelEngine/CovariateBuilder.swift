@@ -1,0 +1,199 @@
+import Foundation
+import VitalsCore
+
+/// 规格 5.3：HRV 与睡眠 RHR 模型的三个协变量，加上规格 5.1 的工作日二值项与月经周期相位。
+///
+/// 纯函数，无状态。时间用周期下标：「第 t 天」= `rows[t]`，历史窗按下标切片，
+/// 缺失周期由调用方用 `FeatureRow.missing` 占位保证下标连续（Global Constraints）。
+/// 历史窗**不剔除**带标签的夜（R-5-2）：z 化与中位数要的是这个人的典型分布，TRAVEL / TRAINING 夜也是分布的一部分。
+public enum CovariateBuilder {
+
+    // MARK: - 汇总
+
+    /// 第 t 行的全部协变量。总是返回（R-5-1）：
+    /// - `values`：三个回归项任一缺失（t = 0 无前一周期、前一周期 strain 缺失、当夜 TST 缺失、
+    ///   历史有效值不足、当夜入睡时刻缺失或中位数窗不足）即为 nil；
+    /// - `indicator`：总能算出，取自 `rows[t]`；
+    /// - `phase`：取自 `t`；非女性或无有限正周期长度时 nil。
+    ///
+    /// `t` 必须是 `rows` 的有效下标；越界是调用方的编程错误（与 R-3-7 同一处理）。
+    public static func regressors(rows: [FeatureRow], at t: Int, profile: UserProfile) -> Regressors {
+        precondition(rows.indices.contains(t), "CovariateBuilder.regressors: t = \(t) 不在 rows 下标范围内")
+        return Regressors(
+            values: regressionValues(rows: rows, at: t),
+            indicator: workdayIndicator(row: rows[t]),
+            phase: menstrualPhase(dayIndex: t, profile: profile)
+        )
+    }
+
+    // MARK: - z 化
+
+    /// 规格 5.3「60 日个体 z 化」的核心：`(x − mean(history)) / sampleSD(history)`。
+    ///
+    /// 返回 nil 的情形：`x` 非有限；`history.count < minCount`；样本 SD 不存在（n < 2）、为 0（恒定序列）或为 NaN。
+    /// `sd > 0` 一个条件同时挡住除零与 NaN（NaN 与任何数比较都是 false）。
+    /// z 与量纲无关，所以 TST 直接用秒做 z 化，不必先换成分钟（Task 6 观测值用分钟的裁定 R-4-7 不影响这里）。
+    public static func zScore(_ x: Double, history: ArraySlice<Double>, minCount: Int) -> Double? {
+        guard x.isFinite, history.count >= minCount else { return nil }
+        let values = Array(history)
+        guard let mean = DeterministicStats.mean(values),
+              let sd = DeterministicStats.sampleSD(values),
+              sd > 0 else { return nil }
+        return (x - mean) / sd
+    }
+
+    // MARK: - 入睡时刻
+
+    /// 规格 5.3：当夜入睡时刻相对 28 日中位入睡时刻的偏移，单位小时，带符号（晚睡为正）。
+    ///
+    /// 中位数窗 = `rows[max(0, t−28)..<t]`，不含当夜；窗内有效入睡时刻 < 14（R-5-2）或当夜无入睡时刻返回 nil。
+    /// 差值在环上折到 [−12, +12] 小时：中位 23:30、当夜 00:30 得 +1.0 而不是 −23.0。
+    /// `t` 越界返回 nil。
+    public static func bedtimeShiftHours(rows: [FeatureRow], at t: Int) -> Double? {
+        guard rows.indices.contains(t), let onset = rows[t].sleepOnset else { return nil }
+
+        let windowStart = max(0, t - EngineParameters.Covariates.bedtimeMedianWindowCycles)
+        let window = rows[windowStart..<t]
+        let validCount = window.reduce(0) { $0 + ($1.sleepOnset == nil ? 0 : 1) }
+        guard validCount >= EngineParameters.Covariates.bedtimeMedianMinimumCount,
+              let median = medianSleepOnsetSecondsOfDay(rows: window) else { return nil }
+
+        let current = secondsOfDay(onset, timezoneOffset: rows[t].timezoneOffset)
+        return foldToHalfDay(current - median) / EngineParameters.Covariates.secondsPerHour
+    }
+
+    /// 窗内入睡时刻的**环形**中位数，表示为本地日内秒数 [0, 86400)。窗内没有入睡时刻返回 nil。
+    ///
+    /// 每行的入睡时刻用该行自己的 `timezoneOffset` 换成本地日内秒数（旅行周的行各用各的时区，不套用某一行的时区）。
+    /// 线性中位数对跨午夜的入睡时刻会出错（23:30 与 00:30 会给 12:00），所以先在环上找**最大空档**
+    /// （入睡时刻聚在夜里，最大空档就是白天），从空档处剪开、把空档之前的样本加一天展开成线段，
+    /// 再取线性中位数，最后归一回 [0, 86400)。全程只有加减法与比较，输入是整数秒时输出精确到 0.5 秒，
+    /// 重放逐位相同。并列的最大空档取排序后最靠前的那个（严格 `>` 比较），与遍历顺序无关。
+    /// 本方法不做最少样本数把关（LATE 标签与 bedtimeShift 各自决定门槛）。
+    public static func medianSleepOnsetSecondsOfDay(rows: ArraySlice<FeatureRow>) -> TimeInterval? {
+        let sorted: [TimeInterval] = rows.compactMap { row in
+            row.sleepOnset.map { secondsOfDay($0, timezoneOffset: row.timezoneOffset) }
+        }.sorted()
+        guard !sorted.isEmpty else { return nil }
+        let count = sorted.count
+        let day = EngineParameters.Covariates.secondsPerDay
+
+        // 最大空档在 sorted[cutAfter] 与它的环形后继之间；cutAfter == count − 1 时空档跨午夜回到 sorted[0]。
+        var cutAfter = count - 1
+        var largestGap: TimeInterval = -1
+        for index in 0..<count {
+            let successor = index == count - 1 ? sorted[0] + day : sorted[index + 1]
+            let gap = successor - sorted[index]
+            if gap > largestGap {
+                largestGap = gap
+                cutAfter = index
+            }
+        }
+
+        // 从空档之后开始沿环展开；绕回到数组开头的样本加一天。
+        let start = (cutAfter + 1) % count
+        let unwrapped: [TimeInterval] = (0..<count).map { offset in
+            let position = start + offset
+            return position < count ? sorted[position] : sorted[position - count] + day
+        }
+        guard let median = DeterministicStats.median(unwrapped) else { return nil }
+        return normalizedSecondsOfDay(median)
+    }
+
+    // MARK: - 工作日与相位
+
+    /// 规格 5.1 行为特征的二值项：这个周期锚定的本地日是周一至周五返回 1，否则 0。
+    ///
+    /// 日历锚点固定为 `FeatureRow.nightAnchorDate(calendar:)`（R-1-13，地基闸裁定）：`cycleStart`
+    /// 往回移 12 小时后认定的当地日历日。`cycleStart` 是入睡时刻，直接取其当地日会把凌晨入睡的夜
+    /// 系统性错记到下一天；四个带二值项的特征（`steps`、`standHours`、`sleepOnsetShift`、`totalSleepTime`）
+    /// 共用同一个 `indicator`，一律走这一个锚点，不许各自再算 `cycleStart` 的星期。
+    /// 这不是规格 5.2 的 WEEKEND 标签（那是周五、周六夜及公共假日，供急性层调阈值）。
+    public static func workdayIndicator(row: FeatureRow) -> Double {
+        let calendar = Calendar.deterministic(offset: row.timezoneOffset)
+        let anchor = row.nightAnchorDate(calendar: calendar)
+        // Gregorian：1 = 周日，2 = 周一，…，6 = 周五，7 = 周六
+        let weekday = calendar.component(.weekday, from: anchor)
+        return (2...6).contains(weekday) ? 1 : 0
+    }
+
+    /// 规格 5.1 月经周期相位（弧度，[0, 2π)）：`2π · (dayIndex mod L) / L`，`L = profile.menstrualCycleLengthDays`。
+    ///
+    /// 只对 `profile.sex == .female` 给相位（R-5-3）。
+    /// **占位实现**：阶段 2 没有月经记录的真实锚点，相位 0 对应 dayIndex 0（周期下标，不是日历日），
+    /// 只保证周期长度正确；阶段 3 接 HealthKit `menstrualFlow` 后改为以最近一次经期首日为相位 0 重新锚定
+    /// （计划末尾「推迟项」）。`L` 为 nil、非有限或 ≤ 0，或 `dayIndex < 0` 时返回 nil。
+    /// Task 4 `FeatureModelSpecs` 对 `L` 为 nil、0 与负数不加 Fourier 块，与这里一致；`L` 非有限的画像 Task 4 目前
+    /// 仍会加块（契约修订 4 已请 Task 4 把守卫对齐为 `isFinite && > 0`），在此之前由 Task 17 构建画像时挡住。
+    public static func menstrualPhase(dayIndex: Int, profile: UserProfile) -> Double? {
+        guard profile.sex == .female,
+              let length = profile.menstrualCycleLengthDays,
+              length.isFinite, length > 0, dayIndex >= 0 else { return nil }
+        let position = Double(dayIndex).truncatingRemainder(dividingBy: length)
+        return (2 * Double.pi) * (position / length)
+    }
+
+    // MARK: - 私有
+
+    /// `[z(strain_{t−1}), z(TST_t), bedtimeShift_t]`；任一缺失返回 nil，不用 0 填缺失项。
+    private static func regressionValues(rows: [FeatureRow], at t: Int) -> [Double]? {
+        // 规格 5.3：z(Strain_{t−1})。当夜的劳损协变量是前一周期白天的 strain，
+        // 统一走 Task 1 的单一事实来源 `precedingDaytimeStrain`（R-1-1）。
+        // 历史窗 rows[t−60..<t] 同样是前 60 个周期的 strain，所以这个值本身也在窗内。
+        guard let previousStrain = FeatureRow.precedingDaytimeStrain(rows: rows, at: t) else { return nil }
+        let strainHistory = history(rows, before: t, window: EngineParameters.Covariates.zScoreWindowCycles, \.strain)
+        guard let strainZ = zScore(
+            previousStrain, history: strainHistory[...], minCount: EngineParameters.Covariates.zScoreMinimumCount
+        ) else { return nil }
+
+        // 规格 5.3：z(TST_t)。当夜主睡眠时长对前 60 个周期 z 化；当夜不在窗内。
+        guard let totalSleepTime = rows[t].totalSleepTime else { return nil }
+        let sleepHistory = history(rows, before: t, window: EngineParameters.Covariates.zScoreWindowCycles, \.totalSleepTime)
+        guard let sleepZ = zScore(
+            totalSleepTime, history: sleepHistory[...], minCount: EngineParameters.Covariates.zScoreMinimumCount
+        ) else { return nil }
+
+        // 规格 5.3：bedtimeShift_t，小时，带符号。缺失时整体 nil（R-5-1），Task 6 据此对 HRV/RHR 按 `.none` 更新。
+        guard let shift = bedtimeShiftHours(rows: rows, at: t) else { return nil }
+
+        return [strainZ, sleepZ, shift]
+    }
+
+    /// `rows[max(0, t−window)..<t]` 里某个可选字段的非 nil 值，保持周期顺序。不看标签（R-5-2）。
+    private static func history(
+        _ rows: [FeatureRow], before t: Int, window: Int, _ keyPath: KeyPath<FeatureRow, Double?>
+    ) -> [Double] {
+        let start = max(0, t - window)
+        return rows[start..<t].compactMap { $0[keyPath: keyPath] }
+    }
+
+    /// 某时刻在给定时区下的本地日内秒数 [0, 86400)。忽略亚秒部分。
+    private static func secondsOfDay(_ date: Date, timezoneOffset: TimeInterval) -> TimeInterval {
+        let calendar = Calendar.deterministic(offset: timezoneOffset)
+        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
+        // 分三步写：三个 `?? 0` 叠在一个表达式里会让类型检查器超时（实测 Swift 6.2.4）。
+        let hours: Int = parts.hour ?? 0
+        let minutes: Int = parts.minute ?? 0
+        let seconds: Int = parts.second ?? 0
+        return TimeInterval(hours * 3600 + minutes * 60 + seconds)
+    }
+
+    /// 把两个日内秒数的差折到 [−43200, +43200]。输入必然在 (−86400, 86400) 内，折一次就够。
+    /// 与阶段 1 `ContextLabeler.isLate` 同一规则。
+    private static func foldToHalfDay(_ delta: TimeInterval) -> TimeInterval {
+        var folded = delta
+        if folded > EngineParameters.Covariates.halfDaySeconds {
+            folded -= EngineParameters.Covariates.secondsPerDay
+        }
+        if folded < -EngineParameters.Covariates.halfDaySeconds {
+            folded += EngineParameters.Covariates.secondsPerDay
+        }
+        return folded
+    }
+
+    /// 归一到 [0, 86400)。
+    private static func normalizedSecondsOfDay(_ seconds: TimeInterval) -> TimeInterval {
+        let remainder = seconds.truncatingRemainder(dividingBy: EngineParameters.Covariates.secondsPerDay)
+        return remainder < 0 ? remainder + EngineParameters.Covariates.secondsPerDay : remainder
+    }
+}
