@@ -13,17 +13,23 @@ import VitalsCore
 /// 3. 清理 R3 窗口（簇第 3–4 夜）已过的簇起点。
 /// 4. 无基线 → streak 清零、返回 `.none`（R0 字段仍有效）。
 /// 5. R4  热夜：皮温_z ≥ 2 且（RHR↑ 或 rMSSD_z ≤ −2）且 RR_z < 1。RHR↑ 与 R2 同判据（见 `isRHRElevated`）。
-/// 6. R1a 当夜外源待定：非热夜、RHR_z ≥ 2 或 rMSSD_z ≤ −2、RR_z < 1.5、皮温_z < 1.5、睡眠结构较前一夜变差
-///        → `pendingExogenous = dayIndex`。
+/// 6. R1a 当夜外源待定：非热夜、候选尚未成立（R-8-9）、RHR_z ≥ 2 或 rMSSD_z ≤ −2、RR_z < 1.5、皮温_z < 1.5、
+///        睡眠结构较前一夜变差 → `pendingExogenous = dayIndex`。
 /// 7. R2  候选：热夜清零 streak；否则 RHR ≥ 中位数 + 4 或 RHR_z ≥ 2 → streak += 1
 ///        （RR_z ≥ 2 或皮温_z ≥ 2 记 `lastSecondaryDay`），否则清零；
-///        streak ≥ 2 且 streak 内有次要通道 且 R0 允许 且 R1a 未成立 → 候选，`clusterStartDay = dayIndex − streak + 1`。
-/// 8. R3  撤销：当夜是簇的第 3–4 夜（簇起点为第 1 夜）且四通道齐全且 |z| < inBandZ
+///        streak ≥ 2 且 streak 内有次要通道 且 R1a 未成立 → 写 `clusterStartDay = dayIndex − streak + 1`（不看 R0）；
+///        再且 R0 允许 → 当夜判候选、置黄。
+/// 8. R3  撤销：当夜是簇的第 3–4 夜（簇起点为第 1 夜）、当夜 RHR 不再升高、有基线的通道齐全且 |z| < inBandZ
 ///        → `relabelDays[clusterStartDay..<dayIndex] = .transientImmune`，清簇起点。
 /// 9. 判定优先级：热夜 > 候选 > 外源 > 无（三者的条件互斥，优先级只是成文）。
 ///
 /// R1b 放在 R4 之前，是因为它只关心前一夜，与当夜属于哪条规则无关。
-/// 缺观测的通道对所有「< 上限」与「≥ 阈值」条件一律视为不成立（骨架 R-8-5）：判定需要正向证据。
+///
+/// 两种缺失（骨架 R-8-5 + 风险闸裁定 R-8-8）：
+/// - 通道**有基线但当夜缺观测**（`baseline.median[c] != nil`、`baseline.z[c] == nil`）：对所有「< 上限」与「≥ 阈值」
+///   条件一律视为不成立——判定需要正向证据。
+/// - 通道**没有基线**（`baseline.median[c] == nil`，例如皮温常年缺席的设备）：R1 的上限判定与 R3 的带内判定
+///   **跳过**该通道（它给不出任何方向的证据，不能让 R1、R3 整体失效）；R2 的次要通道、R4 的皮温仍要正向证据。
 public enum AcuteRuleEngine {
 
     private typealias Rules = EngineParameters.AcuteRules
@@ -88,12 +94,20 @@ public enum AcuteRuleEngine {
             && (rhrElevated || hrvDepressed)
             && meets(respiratoryZ, below: Rules.hotNightRespiratoryZCeiling)
 
+        // R-8-9：进入当夜时候选已成立（streak ≥ 2 且 streak 内已有次要通道）→ 当夜不得退回 R1。
+        // 真感染中途一夜呼吸率回落 + REM 缩短不该把候选打断（否则 Task 14 给它临时 EXOGENOUS、CUSUM 那夜喂 nil，红色推迟）。
+        // 以进入时的状态计：streak 第 2 夜（候选尚未成立）的 REM 缩短仍按规格「退回 R1」。
+        let candidateEstablished = state.candidateStreak >= Rules.candidateMinimumStreak
+            && state.lastSecondaryDay != nil
+
         // R1a：RHR_z ≥ 2 或 rMSSD_z ≤ −2（规格 R1 原文只用 z），但 RR_z < 1.5 且皮温_z < 1.5，且睡眠结构较前一夜变差。
         // 热夜的皮温_z ≥ 2 已超过 1.5 上限，两者天然互斥；显式写 !isHotNight 是为了让顺序 R4 → R1 成文。
+        // 上限判定对无基线的通道跳过（R-8-8）。
         let r1Fires = !isHotNight
+            && !candidateEstablished
             && (meets(rhrZ, atLeast: Rules.rhrZTrigger) || hrvDepressed)
-            && meets(respiratoryZ, below: Rules.exogenousRespiratoryZCeiling)
-            && meets(skinTempZ, below: Rules.exogenousSkinTempZCeiling)
+            && belowCeilingOrUnassessable(.respiratoryRate, baseline: baseline, ceiling: Rules.exogenousRespiratoryZCeiling)
+            && belowCeilingOrUnassessable(.skinTemp, baseline: baseline, ceiling: Rules.exogenousSkinTempZCeiling)
             && sleepWorsened(row: row, previousRow: previousRow)
         if r1Fires {
             state.pendingExogenous = dayIndex
@@ -112,26 +126,31 @@ public enum AcuteRuleEngine {
             if secondaryElevated {
                 state.lastSecondaryDay = dayIndex
             }
-            // R1 成立的夜「退回 R1」，不成候选；带上下文标签的夜 streak 可累计但不置黄（R0）。
-            r2Fires = state.candidateStreak >= Rules.candidateMinimumStreak
+            // R2 的生理条件：连续 ≥ 2 夜、streak 内有次要通道、当夜没有「退回 R1」。
+            let r2Conditions = state.candidateStreak >= Rules.candidateMinimumStreak
                 && state.lastSecondaryDay != nil
-                && allowsStandaloneTrigger
                 && !r1Fires
-            if r2Fires {
-                // 簇起点 = streak 第一夜。同一 streak 内每夜重算得到同一值。
+            if r2Conditions {
+                // 簇起点 = streak 第一夜，同一 streak 内每夜重算得到同一值。
+                // 不看 R0：带 WEEKEND 等标签的夜只是不置黄，簇仍然存在，否则 R3 看不见跨周末的疫苗簇（风险闸修正 1）。
                 state.clusterStartDay = dayIndex - state.candidateStreak + 1
             }
+            // R0 只压 verdict / isYellow：带上下文标签的夜不允许单独触发。
+            r2Fires = r2Conditions && allowsStandaloneTrigger
         } else {
             state.candidateStreak = 0
             state.lastSecondaryDay = nil
         }
 
-        // R3 短暂免疫撤销：当夜是簇的第 3–4 夜、四通道齐全且全部 |z| < inBandZ
+        // R3 短暂免疫撤销：当夜是簇的第 3–4 夜、当夜 RHR 不再升高、有基线的通道齐全且全部 |z| < inBandZ
         // → clusterStartDay..<dayIndex 改标 TRANSIENT_IMMUNE（回带的当夜不标，骨架 R-8-2）。
-        // 同键覆盖 R1b 写入的 EXOGENOUS：簇的整体解释优先于单夜解释。
+        // `!rhrElevated`（风险闸修正 2）：MAD > 2 bpm 时「RHR ≥ 中位数 + 4」与「|z| < 1.349」可以同时成立，
+        // 没有这一条，候选夜会在置黄的同一步撤销自己所在的簇；比 `!r2Fires` 严，标签夜 RHR 仍高时同样不撤。
+        // 同键覆盖 R1b 写入的 EXOGENOUS：簇的整体解释优先于单夜解释（R-8-9 之下已不可达，保留为防御性语义）。
         if let start = state.clusterStartDay,
+           !rhrElevated,
            Rules.transientImmuneWindow.contains(clusterNight(dayIndex: dayIndex, start: start)),
-           allChannelsInBand(baseline.z) {
+           allChannelsInBand(baseline) {
             for day in start..<dayIndex {
                 relabelDays[day] = .transientImmune
             }
@@ -208,11 +227,22 @@ public enum AcuteRuleEngine {
         return false
     }
 
-    /// R3：四通道全部有观测且 |z| < inBandZ（= 2 / 1.4826，与典型范围 ±2 MAD 同一尺度，骨架 R-8-1）。
-    /// 双侧：ln rMSSD 仍压在下侧同样不算回带。任一通道缺失即不成立（回带需要每个通道的正向证据，骨架 R-8-5）。
-    private static func allChannelsInBand(_ z: [AcuteChannel: Double]) -> Bool {
+    /// R1 的上限判定（R-8-8 两种缺失）：通道没有基线 → 跳过（视为成立）；有基线但当夜缺观测 → 不成立；否则 z < ceiling。
+    private static func belowCeilingOrUnassessable(
+        _ channel: AcuteChannel, baseline: BaselineAssessment, ceiling: Double
+    ) -> Bool {
+        guard baseline.median[channel] != nil else { return true }
+        return meets(baseline.z[channel], below: ceiling)
+    }
+
+    /// R3：有基线的通道全部有观测且 |z| < inBandZ（= 2 / 1.4826，与典型范围 ±2 MAD 同一尺度，骨架 R-8-1）。
+    /// 双侧：ln rMSSD 仍压在下侧同样不算回带。有基线但当夜缺观测的通道即不成立（回带需要每个通道的正向证据，
+    /// 骨架 R-8-5）；没有基线的通道跳过（R-8-8，否则皮温常年缺席的用户永远撤销不了疫苗簇）。
+    /// 簇存在就意味着 RHR 与至少一个次要通道有基线，所以这里不会四通道全部跳过。
+    private static func allChannelsInBand(_ baseline: BaselineAssessment) -> Bool {
         AcuteChannel.allCases.allSatisfy { channel in
-            guard let value = z[channel] else { return false }
+            guard baseline.median[channel] != nil else { return true }
+            guard let value = baseline.z[channel] else { return false }
             return abs(value) < Rules.inBandZ
         }
     }

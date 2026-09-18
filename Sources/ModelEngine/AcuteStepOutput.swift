@@ -9,7 +9,8 @@ public struct AcuteStepOutput: Sendable, Equatable {
     /// 调用方检测 R3 撤销要看 `relabelDays.values.contains(.transientImmune)`，不能看这里。
     public let addedLabels: Set<ContextLabel>
     /// 事后改标：dayIndex → 标签。R1 确认给 dayIndex−1 打 .exogenous；
-    /// R3 给 clusterStartDay..<dayIndex（不含当夜）打 .transientImmune，同键时 R3 覆盖 R1。
+    /// R3 给 clusterStartDay..<dayIndex（不含当夜）打 .transientImmune，同键时 R3 覆盖 R1
+    /// （R-8-9 让簇内的夜不再退回 R1，同键场景已不可达，覆盖语义保留为防御性约定）。
     /// 调用方按键升序并入 EngineSnapshot.relabels；R3 撤销的信号 = 值里含 .transientImmune。
     public let relabelDays: [Int: ContextLabel]
     /// R0：确认层阈值 h 的倍数，1.0 或 1.5。

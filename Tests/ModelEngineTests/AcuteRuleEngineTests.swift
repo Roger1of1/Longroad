@@ -26,6 +26,8 @@ struct AcuteRuleEngineTests {
         var labels: Set<ContextLabel> = []
         var hasBaseline = true
         var sleepRHROverride: Double? = nil
+        /// 整条通道没有基线（`median` / `mad` / `z` 都缺席）。与「z 为 nil」（有基线、当夜缺观测）是 R-8-8 区分的两种缺失。
+        var channelsWithoutBaseline: Set<AcuteChannel> = []
 
         /// 由 z 反推的 sleepRHR：52 + z × 1.4826。z = 2 → 54.97（未到中位数 + 4）；z = 3 → 56.45（两条判据都到）。
         var sleepRHR: Double? {
@@ -85,13 +87,23 @@ struct AcuteRuleEngineTests {
         z[.respiratoryRate] = night.rrZ
         z[.skinTemp] = night.tempZ
         z[.lnRMSSD] = night.hrvZ
-        // 中位数与 MAD 固定；引擎只用到 sleepRHR 的中位数做绝对值判据
-        return BaselineAssessment(
-            z: z,
-            median: [.sleepRHR: Self.rhrMedian, .respiratoryRate: 14.0, .skinTemp: 33.5, .lnRMSSD: 4.0],
-            mad: [.sleepRHR: Self.rhrMAD, .respiratoryRate: 0.35, .skinTemp: 0.1, .lnRMSSD: 0.15],
-            validNights: 14
-        )
+        // 中位数与 MAD 固定；引擎只用到 sleepRHR 的中位数做绝对值判据，其余通道的中位数只表示「该通道有基线」
+        var median: [AcuteChannel: Double] = [.sleepRHR: Self.rhrMedian, .respiratoryRate: 14.0, .skinTemp: 33.5, .lnRMSSD: 4.0]
+        var mad: [AcuteChannel: Double] = [.sleepRHR: Self.rhrMAD, .respiratoryRate: 0.35, .skinTemp: 0.1, .lnRMSSD: 0.15]
+        for channel in night.channelsWithoutBaseline {
+            z[channel] = nil
+            median[channel] = nil
+            mad[channel] = nil
+        }
+        return BaselineAssessment(z: z, median: median, mad: mad, validNights: 14)
+    }
+
+    /// 皮温通道整条缺席（无基线、当夜也无观测）的版本，R-8-8 用。
+    private func withoutSkinTemp(_ night: Night) -> Night {
+        var copy = night
+        copy.tempZ = nil
+        copy.channelsWithoutBaseline = [.skinTemp]
+        return copy
     }
 
     private struct RunResult {
@@ -585,22 +597,110 @@ struct AcuteRuleEngineTests {
         #expect(result.outputs[1].isYellow == false)
         #expect(result.outputs[1].allowsStandaloneTrigger == false)
         #expect(result.states[1].candidateStreak == 2)
+        // R0 只压 verdict / isYellow，簇起点照写（风险闸修正 1）——否则 R3 看不见被压住的簇
+        #expect(result.states[1].clusterStartDay == 30)
         #expect(result.outputs[2].isYellow == true)
         #expect(result.state.candidateStreak == 3)
         #expect(result.state.clusterStartDay == 30)
     }
 
-    @Test("同一过去夜同时被 R1 确认与 R3 撤销命中时，TRANSIENT_IMMUNE 覆盖 EXOGENOUS")
-    func revocationOverridesExogenousOnSameDay() {
-        // 第 32 夜是簇内的饮酒模式夜（进 R1）；第 33 夜既回落（确认 32）又回带（簇第 4 夜，撤销 30..<33）
+    @Test("簇内的饮酒模式夜不退回 R1（R-8-9）：候选已成立后 RR 回落 + REM 缩短仍是候选，第 4 夜回带撤销整簇")
+    func drinkingPatternInsideClusterStaysCandidate() {
+        // 第 32 夜若退回 R1 会留下待定、第 33 夜确认成 EXOGENOUS 再被 R3 同键覆盖（契约 4.5）；
+        // R-8-9 之下第 32 夜根本不进 R1，4.5 的同键覆盖场景不可达，R3 单独改标 30..<33。
         let result = run([Self.elevated, Self.elevated, Self.drinking, Self.normal])
-        let expected: [AcuteVerdict] = [.none, .illnessCandidate, .exogenousSingleNight, .none]
+        let expected: [AcuteVerdict] = [.none, .illnessCandidate, .illnessCandidate, .none]
         #expect(result.outputs.map(\.verdict) == expected)
-        #expect(result.states[2].pendingExogenous == 32)
+        #expect(result.states[2].pendingExogenous == nil)
         #expect(result.states[2].clusterStartDay == 30)
         #expect(result.outputs[3].relabelDays == [30: .transientImmune, 31: .transientImmune, 32: .transientImmune])
+        #expect(mergedRelabels(result.outputs) == [30: .transientImmune, 31: .transientImmune, 32: .transientImmune])
         #expect(result.state.pendingExogenous == nil)
         #expect(result.state.clusterStartDay == nil)
+    }
+
+    // MARK: - 风险闸修正（2026-09-18）
+
+    @Test("簇起点不受 R0 压制：跨周末的疫苗簇（第 2、3 夜带 WEEKEND）第 4 夜回带仍撤销 30..<33")
+    func clusterStartSurvivesContextLabels() {
+        var weekend = Self.elevated
+        weekend.labels = [.weekend]
+        let result = run([Self.elevated, weekend, weekend, Self.normal])
+        let expected: [AcuteVerdict] = [.none, .none, .none, .none]
+        #expect(result.outputs.map(\.verdict) == expected)
+        #expect(result.outputs.allSatisfy { $0.isYellow == false })
+        #expect(result.states[1].clusterStartDay == 30)
+        #expect(result.states[2].clusterStartDay == 30)
+        #expect(result.outputs[3].relabelDays == [30: .transientImmune, 31: .transientImmune, 32: .transientImmune])
+        #expect(result.state.clusterStartDay == nil)
+    }
+
+    @Test("R3 不在 RHR 仍升高的夜撤销：MAD 大到 +4.5 bpm 只有 z 1.21 时绝对值判据与带内判据重叠，候选夜不得自撤")
+    func revocationRequiresRHRNotElevated() {
+        // MAD 2.5 bpm：+4.5 bpm 对应 z = 4.5 / (1.4826 × 2.5) ≈ 1.21 < 1.349，但 56.5 ≥ 52 + 4 仍算 RHR↑。
+        // 引擎只读 z 与中位数，夹具直接给 z 与绝对值。
+        let onset = Night(rhrZ: 1.21, rrZ: 2.5, sleepRHROverride: 56.5)
+        let stillHigh = Night(rhrZ: 1.21, rrZ: 0.5, sleepRHROverride: 56.5)
+        let result = run([onset, onset, stillHigh, stillHigh])
+        let expected: [AcuteVerdict] = [.none, .illnessCandidate, .illnessCandidate, .illnessCandidate]
+        #expect(result.outputs.map(\.verdict) == expected)
+        #expect(result.outputs.map(\.isYellow) == [false, true, true, true])
+        #expect(result.outputs[2].relabelDays.isEmpty)
+        #expect(result.outputs[3].relabelDays.isEmpty)
+        #expect(result.states[2].clusterStartDay == 30)
+        #expect(result.states[3].clusterStartDay == 30)
+    }
+
+    @Test("R-8-8：皮温通道无基线时 R1 跳过皮温上限——皮温全程缺席的饮酒序列进 R1 并在次夜改标 EXOGENOUS")
+    func exogenousSkipsChannelWithoutBaseline() {
+        let result = run([withoutSkinTemp(Self.normal), withoutSkinTemp(Self.drinking), withoutSkinTemp(Self.normal)])
+        let expected: [AcuteVerdict] = [.none, .exogenousSingleNight, .none]
+        #expect(result.outputs.map(\.verdict) == expected)
+        #expect(result.states[1].pendingExogenous == 31)
+        #expect(result.outputs[2].relabelDays == [31: .exogenous])
+    }
+
+    @Test("R-8-8：皮温通道无基线时 R3 跳过皮温带内判定——皮温全程缺席的疫苗序列簇第 3 夜正常撤销")
+    func revocationSkipsChannelWithoutBaseline() {
+        let result = run([withoutSkinTemp(Self.elevated), withoutSkinTemp(Self.elevated), withoutSkinTemp(Self.normal)])
+        let expected: [AcuteVerdict] = [.none, .illnessCandidate, .none]
+        #expect(result.outputs.map(\.verdict) == expected)
+        #expect(result.outputs[2].relabelDays == [30: .transientImmune, 31: .transientImmune])
+        #expect(result.state.clusterStartDay == nil)
+    }
+
+    @Test("R-8-8 对照：皮温有基线但当夜缺观测，R1 的皮温上限仍视为不成立（R3 侧由 revocationNeedsAllChannels 钉住）")
+    func intermittentlyMissingChannelStaysNegative() {
+        var drinkingNoTemp = Self.drinking
+        drinkingNoTemp.tempZ = nil
+        let result = run([Self.normal, drinkingNoTemp])
+        #expect(result.outputs[1].verdict == .none)
+        #expect(result.state.pendingExogenous == nil)
+    }
+
+    @Test("R-8-9：候选已成立（streak ≥ 2 且已有次要通道）后，中途一夜 RR 回落 + REM 缩短不退回 R1，仍是候选")
+    func establishedCandidateIsNotStolenByR1() {
+        let onset = Night(rhrZ: 2.5, rrZ: 2.5, tempZ: 1.0, hrvZ: -2.0)
+        let dip = Night(rhrZ: 2.5, rrZ: 1.2, tempZ: 1.0, hrvZ: -2.0, rem: 4_200)
+        let result = run([onset, onset, dip, onset, onset])
+        let expected: [AcuteVerdict] = [
+            .none, .illnessCandidate, .illnessCandidate, .illnessCandidate, .illnessCandidate,
+        ]
+        #expect(result.outputs.map(\.verdict) == expected)
+        #expect(result.states[2].pendingExogenous == nil)
+        #expect(result.outputs.allSatisfy { $0.relabelDays.isEmpty })
+        #expect(result.state.candidateStreak == 5)
+        #expect(result.state.clusterStartDay == 30)
+    }
+
+    @Test("R-8-9 只看进入当夜时的状态：streak 第 2 夜（候选尚未成立）的 REM 缩短仍退回 R1")
+    func unestablishedStreakStillFallsBackToR1() {
+        let onset = Night(rhrZ: 2.5, rrZ: 2.5, tempZ: 1.0, hrvZ: -2.0)
+        let dip = Night(rhrZ: 2.5, rrZ: 1.2, tempZ: 1.0, hrvZ: -2.0, rem: 4_200)
+        let result = run([onset, dip])
+        #expect(result.outputs[1].verdict == .exogenousSingleNight)
+        #expect(result.state.pendingExogenous == 31)
+        #expect(result.state.candidateStreak == 2)
     }
 
     // MARK: - R4
