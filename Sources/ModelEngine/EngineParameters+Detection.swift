@@ -54,6 +54,7 @@ extension EngineParameters {
         /// R2 次要通道：RR_z ≥ 2（≈ +1.0 rpm）或皮温_z ≥ 2 至少 1 夜同向。
         public static let secondaryZTrigger: Double = 2.0
         /// R3：R2 推送后第 3–4 夜全部通道回到带内 → TRANSIENT_IMMUNE（疫苗反应 4 夜内回基线）。
+        /// 夜序以簇第一夜（`AcuteRuleState.clusterStartDay`）为第 1 夜：第 n 夜的 dayIndex = clusterStartDay + n − 1（Task 8 审查发现 2）。
         public static let transientImmuneWindow: ClosedRange<Int> = 3...4
         /// R3「回到带内」= 回到典型范围 ±2 MAD 之内。z 以 1.4826 × MAD 为单位，
         /// 所以带内阈是 2 / 1.4826 ≈ 1.349，不是 2（R-8-1）。
