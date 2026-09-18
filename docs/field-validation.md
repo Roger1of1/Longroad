@@ -31,6 +31,11 @@
 - 已闭合周期的 `end` 是否等于昨夜主睡眠的 `start`：□ 是　□ 否
 - 进行中周期的 `/recovery`：□ 200 且 `score_state == SCORED`　□ 200 但 `PENDING_SCORE`　□ 404
 - 进行中周期 recovery 的 `sleep_id` 是否等于昨夜主睡眠的 `id`：□ 是　□ 否（实际指向 ___）
+- 进行中周期本身（`/v2/cycle` 条目）的 `score_state` 与 `score.strain` 形态（R-1-13：`FeatureRow` 的
+  `strain` 已加 `!cycle.isOpen` 守卫，开放周期恒 nil；这里要核实守卫是否多余或不够）：
+  □ `score_state == PENDING_SCORE`，无 `score` 对象（文档写法，守卫是多余的安全网）
+  □ `score_state == SCORED` 且 `score.strain` 存在——是否随时间递增（半天累积值）：□ 是，实测数值 ___→___→___　□ 否，一次性给出且不再变
+  □ 其它 ___
 - 已闭合周期 recovery 的 `sleep_id` 指向哪一夜：□ 前夜（该周期首那一觉）　□ 昨夜（该周期末那一觉）　□ 404
 - 连续观察 ≥3 个清晨，以上关系是否稳定：□ 稳定　□ 不稳定
 - 结论（二选一）：

@@ -74,6 +74,10 @@ public enum ContextLabeler {
         return previousStrain >= threshold
     }
 
+    /// 判定用的只是入睡时刻的**时钟时间**（时分秒），与它落在哪个日历日无关；环上取最短方向的
+    /// wraparound 本身就实现了「以正午为界分夜」的锚点约定（R-1-13、R-4-7），所以这里不需要再对
+    /// `onset` 做 −12 小时位移——`isWeekend` 需要位移是因为它要看**日历日/星期几**，`isLate` 只看
+    /// 时钟时间，两者用的是同一个"夜"的概念，只是各自需要的粒度不同。
     private static func isLate(_ inputs: LabelInputs) -> Bool {
         guard let onset = inputs.mainSleep?.start,
               let median = inputs.medianSleepOnsetSecondsOfDay else { return false }
@@ -90,8 +94,13 @@ public enum ContextLabeler {
     }
 
     private static func isWeekend(_ inputs: LabelInputs) -> Bool {
-        // 周期从醒来开始，所以"周五夜"落在周五这个周期里。
-        let weekday = inputs.calendar.component(.weekday, from: inputs.cycle.start)
+        // R-1-13(2026-09-18 地基闸修正):`cycle.start` 是入睡时刻(WHOOP 模型,周期以主睡眠入睡划界，
+        // 不是旧模型里的"醒来")。凌晨入睡时直接取 `cycle.start` 的当地日会把这一夜系统性错记到下一天——
+        // 周六 00:30 入睡的当地日期是周日、漏打 WEEKEND；周四 00:30 入睡的当地日期是周五、误打。
+        // 往回移 12 小时再取当地日，与 `FeatureRow.nightAnchorDate` / R-4-7「以正午为零点」同一约定：
+        // 23:00 与次日 00:30 入睡都归到同一个"夜"。
+        let anchor = inputs.cycle.start.addingTimeInterval(-12 * 3600)
+        let weekday = inputs.calendar.component(.weekday, from: anchor)
         // Gregorian: 1 = 周日, 6 = 周五, 7 = 周六
         return weekday == 6 || weekday == 7
     }

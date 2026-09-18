@@ -30,14 +30,22 @@ import VitalsCore
 ///                                                                                            = cycleStart[t+1]
 ///
 /// 由图得出四条规则：
-/// 1. **`row[t].strain` 是周期 N 自己那个白天的劳损**，它发生在 `row[t]` 的 recovery **之后**；进行中的周期还没有它。
+/// 1. **`row[t].strain` 是周期 N 自己那个白天的劳损**，它发生在 `row[t]` 的 recovery **之后**；进行中的周期
+///    （`cycle.end == nil`）还没有它 —— 恒为 nil，即使 API 把 `score_state` 标成了 SCORED（R-1-13：WHOOP
+///    文档没写开放周期的 score 形态；若实机是 SCORED + 半天累积值，那不是这条规则要的「自己那个完整白天」，
+///    详见 `init(cycle:mainSleep:recovery:...)` 的 `!cycle.isOpen` 守卫）。
 ///    `steps` / `walkingSpeed` / `standHours` / `vo2Max` 同理，Apple 白天窗 = `[sleepEnd, cycle.end)`。
 /// 2. **紧挨在 `row[t]` 那一夜之前的白天是 `row[t−1]` 的白天。** 规格 5.3 的 `Strain_{t−1}`、规格 5.2 TRAINING 的
 ///    「当夜」都取 `row[t−1].strain`；TRAINING 的「次夜」取 `row[t−2].strain`（R-17-3）。
 ///    可执行形式是 `precedingDaytimeStrain(rows:at:)`。
 /// 3. **`row[t]` 的 recovery 字段与主睡眠字段属于同一夜**（周期 N 开头那一夜）；`recovery.sleep_id` 指向的就是
 ///    这条主睡眠。两者标识不一致时睡眠字段视为缺失，不混两夜。
-/// 4. **日历锚点**：夜间特征（入睡时刻、WEEKEND、月经相位）用 `cycleStart` 的当地日历日；
+/// 4. **日历锚点**（R-1-13，2026-09-18 地基闸修正）：夜间特征（入睡时刻、WEEKEND、工作日 indicator、月经相位、
+///    周分组）用 `cycleStart − 12 小时` 所在的当地日，**不是** `cycleStart` 直接的当地日 —— `cycleStart` 是
+///    入睡时刻，凌晨入睡时直接取其当地日会把这一夜系统性错记到下一天（周六 00:30 入睡的当地日期是周日，
+///    漏打 WEEKEND；周四 00:30 入睡的当地日期是周五，误打）。往回移 12 小时再取当地日，与 R-4-7
+///    「`sleepOnsetShift` 以正午为零点」是同一个约定：23:00 与次日 00:30 入睡都归到同一个「夜」。
+///    可执行形式是 `nightAnchorDate(calendar:)`，Task 5/13/17 直接调它，不许各自再算。
 ///    白天特征（steps、standHours、walkingSpeed、vo2Max）用 `sleepEnd` 的当地日历日 ——
 ///    入睡多在午夜前，用 `cycleStart` 会把白天记到前一天。
 ///
@@ -148,6 +156,9 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     ///
     /// 规则（规格 5.7：`score_state == SCORED` 才入模）：
     /// - 周期未打分 → `strain` 为 nil。
+    /// - 周期进行中（`cycle.end == nil`）→ `strain` 恒为 nil，即使 `score_state` 已是 SCORED（R-1-13：
+    ///   WHOOP 文档没写开放周期的 score 形态；若实机是 SCORED + 半天累积值，那不是规则 1 要的
+    ///   「这一周期自己那个完整白天」，不能当半天值入模）。
     /// - recovery 未打分或缺失 → 四个清晨字段全 nil，`isScored == false`，`isCalibrating == false`。
     /// - `hrv_rmssd_milli` 非正数 → `lnRMSSD` 为 nil（不产生 −∞）。
     /// - 主睡眠是小睡、或与 recovery 的 `sleepID` 不一致（无论 recovery 是否打分）→ 六个睡眠字段全 nil（规则 3）。
@@ -191,7 +202,10 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         slowWaveTime = scoredNight?.slowWaveTime
         respiratoryRate = scoredNight?.respiratoryRate
 
-        strain = cycle.scoreState.hasScore ? cycle.strain : nil
+        // R-1-13:开放周期(cycle.end == nil)恒不产出 strain,即使 score_state 已是 SCORED——
+        // WHOOP 文档没写开放周期的 score 形态,若实机是 SCORED + 半天累积值,那不是规则 1 要的
+        // "这一周期自己那个完整白天",不能把半天值当作协变量或 P90 窗的样本(Task 17)。
+        strain = (cycle.scoreState.hasScore && !cycle.isOpen) ? cycle.strain : nil
 
         self.steps = steps
         self.walkingSpeed = walkingSpeed
@@ -215,6 +229,17 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     public static func precedingDaytimeStrain(rows: [FeatureRow], at t: Int) -> Double? {
         guard t >= 1, t < rows.count else { return nil }
         return rows[t - 1].strain
+    }
+
+    /// 规则 4 的可执行形式（R-1-13）：夜间特征的日历锚点 = `cycleStart` 往回移 12 小时后，`calendar`
+    /// 认定的当地日历日（当天零点）。`cycleStart` 是入睡时刻，直接取其当地日会把凌晨入睡的夜系统性
+    /// 错记到下一天；往回移半天再取整日，与 R-4-7「`sleepOnsetShift` 以正午为零点」同一个约定——
+    /// 23:00 与次日 00:30 入睡都落在同一个锚点日。
+    /// Task 5（z 化窗口分组）、Task 13（行为层非重叠日历周）、Task 17（WEEKEND / 月经相位）都调用它，
+    /// 不许各自再算。`calendar` 由调用方传入（应为 `Calendar.deterministic(offset: timezoneOffset)`），
+    /// 这里不重复构造，避免每行都新建一次 `Calendar`。
+    public func nightAnchorDate(calendar: Calendar) -> Date {
+        calendar.startOfDay(for: cycleStart.addingTimeInterval(-12 * 3600))
     }
 
     /// 返回并入了给定标签的副本，其余字段逐一相同（R-1-7）。Task 14 用它把急性层追加的

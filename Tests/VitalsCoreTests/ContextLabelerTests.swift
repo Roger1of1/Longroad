@@ -129,8 +129,9 @@ struct ContextLabelerTests {
 
     @Test("周五与周六夜打 WEEKEND")
     func weekendLabel() {
-        // 1970-01-02 是周五
-        let friday = cycle(id: "f", startEpoch: 86400 + 8 * 3600, offset: 0, strain: 8)
+        // cycle.start 是入睡时刻(WHOOP 模型)；22:00 是正常的睡前时刻，减 12 小时锚点仍落在同一天，
+        // 1970-01-02(周五) 22:00 UTC
+        let friday = cycle(id: "f", startEpoch: 86400 + 22 * 3600, offset: 0, strain: 8)
         let fridayLabels = ContextLabeler.labels(LabelInputs(
             cycle: friday, previousCycle: nil, mainSleep: nil,
             strainPercentile90: 16, medianSleepOnsetSecondsOfDay: nil,
@@ -138,14 +139,37 @@ struct ContextLabelerTests {
         ))
         #expect(fridayLabels.contains(.weekend))
 
-        // 1970-01-05 是周一
-        let monday = cycle(id: "m", startEpoch: 4 * 86400 + 8 * 3600, offset: 0, strain: 8)
+        // 1970-01-05(周一) 22:00 UTC
+        let monday = cycle(id: "m", startEpoch: 4 * 86400 + 22 * 3600, offset: 0, strain: 8)
         let mondayLabels = ContextLabeler.labels(LabelInputs(
             cycle: monday, previousCycle: nil, mainSleep: nil,
             strainPercentile90: 16, medianSleepOnsetSecondsOfDay: nil,
             activeTravelDaysRemaining: 0, calendar: utc
         ))
         #expect(!mondayLabels.contains(.weekend))
+    }
+
+    @Test("跨午夜(R-1-13):周六 00:30 入睡仍算周五夜、打 WEEKEND；周五 00:30 入睡算周四夜、不打")
+    func weekendAnchorCrossesMidnight() {
+        // 1970-01-03 00:30 UTC——日历日是周六，但按锚点(onset − 12h)算作"周五夜"，仍应打 WEEKEND
+        // （规则本就以 weekday ∈ {周五, 周六} 判定，锚点落在周五同样命中）
+        let saturdayEarlyMorning = cycle(id: "sat-am", startEpoch: 2 * 86400 + 1800, offset: 0, strain: 8)
+        let labels1 = ContextLabeler.labels(LabelInputs(
+            cycle: saturdayEarlyMorning, previousCycle: nil, mainSleep: nil,
+            strainPercentile90: 16, medianSleepOnsetSecondsOfDay: nil,
+            activeTravelDaysRemaining: 0, calendar: utc
+        ))
+        #expect(labels1.contains(.weekend))
+
+        // 1970-01-02 00:30 UTC——日历日是周五，但锚点算作"周四夜"，不应打 WEEKEND
+        // （旧实现直接取 cycle.start 的当地日会误判成周五、错误地打上 WEEKEND）
+        let fridayEarlyMorning = cycle(id: "fri-am", startEpoch: 86400 + 1800, offset: 0, strain: 8)
+        let labels2 = ContextLabeler.labels(LabelInputs(
+            cycle: fridayEarlyMorning, previousCycle: nil, mainSleep: nil,
+            strainPercentile90: 16, medianSleepOnsetSecondsOfDay: nil,
+            activeTravelDaysRemaining: 0, calendar: utc
+        ))
+        #expect(!labels2.contains(.weekend))
     }
 
     @Test("中位入睡在午夜后、当晚更早入睡时不打 LATE")
@@ -166,7 +190,8 @@ struct ContextLabelerTests {
     @Test("标签可以叠加")
     func labelsCompose() {
         let prev = cycle(id: "1", startEpoch: 0, offset: 8 * 3600, strain: 18)
-        let friday = cycle(id: "2", startEpoch: 86400 + 8 * 3600, offset: 0, strain: 8)
+        // 22:00 是正常睡前时刻，减 12 小时锚点仍落在周五这一天
+        let friday = cycle(id: "2", startEpoch: 86400 + 22 * 3600, offset: 0, strain: 8)
         let labels = ContextLabeler.labels(LabelInputs(
             cycle: friday, previousCycle: prev, mainSleep: nil,
             strainPercentile90: 16, medianSleepOnsetSecondsOfDay: nil,

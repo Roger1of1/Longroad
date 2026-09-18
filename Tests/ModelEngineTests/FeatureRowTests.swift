@@ -144,6 +144,31 @@ struct FeatureRowTests {
         #expect(row.timezoneOffset == 8 * 3600)
     }
 
+    @Test("进行中周期即使已打分且带 strain，也不入行（R-1-13：开放周期的 strain 守卫）")
+    func openCycleStrainIsGuardedEvenWhenScored() throws {
+        // WHOOP 文档没写开放周期（cycle.end == nil）的 score 形态；这里故意构造一条“已打分”的开放周期
+        // （实机若是 SCORED + 半天累积值，第三方集成常见的“今日 strain”读法），验证守卫不看 score_state，
+        // 只要 isOpen 就恒 nil——不能把半天的量当成规则 1 要的“这一周期自己那个完整白天”。
+        let openButScored = try CycleRecord(
+            cycleID: CycleID("93846"), start: F.iso("2026-09-11T15:30:00Z"), end: nil,
+            timezoneOffset: F.offsetPlus8, strain: 6.3, scoreState: .scored,
+            updatedAt: F.iso("2026-09-11T20:00:00Z")
+        )
+        #expect(openButScored.isOpen)
+        let row = FeatureRow(cycle: openButScored, mainSleep: nil, recovery: nil, labels: [])
+        #expect(row.strain == nil)
+        // 一旦周期闭合（`end` 非 nil），同样的 scoreState/strain 就应该正常入行——证明是 isOpen 在守卫，
+        // 不是别的字段意外把 strain 也挡住了。
+        let closed = try CycleRecord(
+            cycleID: CycleID("93846"), start: F.iso("2026-09-11T15:30:00Z"),
+            end: F.iso("2026-09-12T15:30:00Z"),
+            timezoneOffset: F.offsetPlus8, strain: 6.3, scoreState: .scored,
+            updatedAt: F.iso("2026-09-12T15:31:00Z")
+        )
+        let closedRow = FeatureRow(cycle: closed, mainSleep: nil, recovery: nil, labels: [])
+        #expect(closedRow.strain == 6.3)
+    }
+
     @Test("Apple 字段原样透传，与 WHOOP 字段互不影响")
     func appleFieldsPassThrough() throws {
         let row = try FeatureRow(
@@ -261,5 +286,31 @@ struct FeatureRowTests {
         // 往返不是恒真：两行本身不同
         #expect(full != missing)
         #expect(full.labels == [.travel, .late])
+    }
+
+    @Test("夜间锚点（R-1-13）：跨午夜的两个入睡时刻落在同一个当地日，不同夜的锚点互不相同")
+    func nightAnchorGroupsMidnightCrossingOnsets() throws {
+        let calendar = Calendar.deterministic(offset: F.offsetPlus8)
+
+        // 本地 2026-09-12（周六）23:00 与 2026-09-13（周日）00:30 入睡：同一个"周六夜"
+        let saturdayLate = FeatureRow.missing(
+            cycleID: CycleID("a"), cycleStart: try F.iso("2026-09-12T15:00:00Z"), timezoneOffset: F.offsetPlus8
+        )
+        let sundayEarly = FeatureRow.missing(
+            cycleID: CycleID("b"), cycleStart: try F.iso("2026-09-12T16:30:00Z"), timezoneOffset: F.offsetPlus8
+        )
+        #expect(saturdayLate.nightAnchorDate(calendar: calendar) == sundayEarly.nightAnchorDate(calendar: calendar))
+
+        // 本地 2026-09-10（周四）23:30 与 2026-09-11（周五）00:30 入睡：同一个"周四夜"
+        let thursdayLate = FeatureRow.missing(
+            cycleID: CycleID("c"), cycleStart: try F.iso("2026-09-10T15:30:00Z"), timezoneOffset: F.offsetPlus8
+        )
+        let fridayEarly = FeatureRow.missing(
+            cycleID: CycleID("d"), cycleStart: try F.iso("2026-09-10T16:30:00Z"), timezoneOffset: F.offsetPlus8
+        )
+        #expect(thursdayLate.nightAnchorDate(calendar: calendar) == fridayEarly.nightAnchorDate(calendar: calendar))
+
+        // 两组不是巧合全等：周六夜与周四夜的锚点必须是不同的日子
+        #expect(saturdayLate.nightAnchorDate(calendar: calendar) != thursdayLate.nightAnchorDate(calendar: calendar))
     }
 }
