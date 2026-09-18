@@ -1,0 +1,22 @@
+import Foundation
+
+/// `UnivariateCUSUM.step` 一夜的输出。纯值，不持久化（持久化的是 `CUSUMState`）。
+public struct CUSUMStep: Sendable, Equatable {
+    /// 更新后的统计量 S_t（缺失夜 = 更新前的值，或 >14 夜重置后的 0）。
+    public let statistic: Double
+    /// S_t > threshold × thresholdMultiplier（严格大于，与 Task 10 模拟里的判定一致）。缺失夜恒为 false——没有观测就没有判定（R-9-1）。
+    public let isOverThreshold: Bool
+    /// 规格 7.1 推送规则：「确认层越阈且次夜仍越阈为红」。当夜越阈且上一夜（dayIndex − 1）也是越阈观测夜。
+    /// `step` 在红色后不清零统计量；Task 14 在红色当夜调 `resetDetector()`，并用 `AcuteRuleState.lastRedDay` 做「7 天内最多再报 1 次升级」的限流。
+    public let isConfirmedRed: Bool
+    /// S_t > 0。规格 7.1：「CUSUM 统计量 > 0 期间冻结第 5 节 DLM 的水平更新」。接 `FeatureFilter.step(..., cusumFrozen:)`，
+    /// 按键区分（哪些特征受冻结）在 Task 6 的 `FeatureFilter.mask` 里做。缺失夜也按当前统计量给，缺失不解冻。
+    public let freezesLevel: Bool
+
+    public init(statistic: Double, isOverThreshold: Bool, isConfirmedRed: Bool, freezesLevel: Bool) {
+        self.statistic = statistic
+        self.isOverThreshold = isOverThreshold
+        self.isConfirmedRed = isConfirmedRed
+        self.freezesLevel = freezesLevel
+    }
+}
