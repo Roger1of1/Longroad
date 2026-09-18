@@ -57,7 +57,7 @@
 |---|---|---|
 | 睡眠 RHR、rMSSD（SWS 加权）、呼吸率、皮温、SpO2 | WHOOP API v2 `recovery` | 仅 `score_state == SCORED`；`user_calibrating == true` 的夜按第 5.7 节降权处理 |
 | 睡眠分期、总睡眠时长 TST、入睡/起床时刻、睡眠需求 `sleep_needed`、小睡 | WHOOP API v2 `sleep` | nap 单独标记，不计入 TST |
-| Strain、周期边界 | WHOOP API v2 `cycle` | cycle = 醒来到下一次主睡眠结束 |
+| Strain、周期边界 | WHOOP API v2 `cycle` | cycle = 主睡眠入睡到下一次主睡眠入睡（见 4.3） |
 | 步数、站立小时、爬楼速度 | HealthKit，来源限定 Apple Watch / iPhone | 用 `predicateForObjects(from:)` 白名单；显式排除 `com.whoop.iphone`；步数用 `HKStatisticsCollectionQuery(.cumulativeSum)` 加来源谓词，禁止无谓词求和 |
 | 步速、步长、双支撑时间 | HealthKit，来源 **iPhone**（手机放腰部口袋时产生，每天 10–30 条） | 不是手表数据；需在健康档案里设置身高 |
 | VO2 max | HealthKit `vo2Max`，来源 Apple Watch，且 `HKMetadataKeyVO2MaxTestType` 非第三方写入 | 稀疏观测：仅户外走/跑/徒步 ≥20 分钟、坡度 <5%、GPS 良好时产生；该类型第三方可写，必须按来源过滤 |
@@ -72,9 +72,21 @@
 
 **删除的来源**：Apple 腕温（不戴睡永远为空）、Apple SDNN（MAPE 约 29%，LoA ±45 ms，不可作基线）、Apple 日间 RHR（不进入任何基线与年龄换算，仅作急性预警的"只确认不触发"旁证通道）、HealthKit 里 WHOOP 写入的睡眠/RHR/呼吸率/SpO2 副本（一律忽略，从 API 取）。
 
-### 4.3 日边界
+### 4.3 日边界（2026-09-17 改写为 WHOOP 官方周期模型）
 
-所有"一天"以 WHOOP `cycle_id` 为键。昨日行为项聚合区间 = `cycle.start` 至下一次 `sleep.start`；今晨状态项来自该 cycle 结束时的 `recovery`。跨时区用 `timezone_offset`。这保证"昨天的行为"和"今晨的状态"属于同一个生理周期。
+所有"一天"以 WHOOP `cycle_id` 为键。**WHOOP 周期 = 主睡眠入睡 → 下一次主睡眠入睡；recovery 由周期首那一觉算出，属于该周期。** 依据 developer.whoop.com 三处原文（2026-09-17 核对）：Sleep 文档 "the sleep activity that **starts** a Cycle"；Recovery 文档 "The Recovery represents how recovered the user is **for** this physiological cycle"；Sleep 文档 "Naps reduce the amount of sleep needed by a member for the **next** Cycle"。
+
+```
+WHOOP 周期 N = [主睡眠 N 入睡 ─────────────────────────── 主睡眠 N+1 入睡)
+                ├── 主睡眠 N ──┤├──── 白天 N（strain_N、steps_N 累积）────┤
+                recovery_N 由主睡眠 N 算出，起床后 SCORED
+```
+
+- **结算对象是清晨的进行中周期**（`end == null`）：它的 recovery 是今早这份、主睡眠是昨夜那觉、strain 今天才开始累积。刚闭合的上一个周期属于前天的 recovery，不是结算对象。`/v2/cycle?limit=2` 按 `start` 取最大的一条，不看开闭（`CycleSelection.latest`）。
+- **主睡眠配对**（`DayBoundary.mainSleep`）：优先按 `recovery.sleep_id` 精确配对；没有 recovery 或它指向的睡眠不在回看窗口里时，取非小睡、且 |`sleep.start` − `cycle.start`| ≤ 30 分钟里最接近的一条；都没有则当日不结算。
+- **白天窗口**（`DayBoundary.daytimeWindow`，Apple 行为项的聚合区间）= [主睡眠 `end`, `cycle.end`)。周期未闭合时白天尚未结束，不聚合。
+- "昨天的行为" = 上一个周期（N−1）的白天。协变量 `Strain_{t−1}` 取上一行的 strain（第 5.3 节）。
+- 跨时区用 `timezone_offset`。日历锚点：夜间特征用 `cycle.start`（入睡时刻），白天特征用主睡眠 `end`（起床时刻）。
 
 ### 4.4 回退规则
 
@@ -556,7 +568,7 @@ HealthKit ─────┘         │
 - 授权：`ASWebAuthenticationSession` + `Callback.customScheme`（如 `dualvitals://whoop/callback`，WHOOP 接受自定义 scheme）+ 8 字符随机 `state` + `prefersEphemeralWebBrowserSession`。
 - Scopes：`read:recovery read:cycles read:sleep read:workout read:profile read:body_measurement offline`。
 - Token：`expires_in` ≈ 3600 s；只在拉取前按需刷新，剩余 <10 分钟时主动刷新；不做定时刷新（app 不常驻）。刷新时旧 access / refresh token 立即失效且并发刷新只有第一个成功，因此**只有主 app 进程内的单一 actor 可调用令牌端点**，串行化、单飞；widget 永不刷新 token、永不调用 WHOOP API。刷新失败 1 次即进入 `needsReauth`（轮换后旧 refresh token 已失效，重试无意义），组件第三行显示"WHOOP 需要重新授权"。
-- 速率：100 次/分、10,000 次/天；每日请求预算 ≤12 次（cycle limit=1、recovery、sleep、workout 各 1 次 + PENDING 重试 ≤4 次 × 2）。首次启动回填 90 天（limit=25/页，约 16 次请求）。日常每次触发拉 `start` = 最近已 SCORED 的 cycle 起始 − 48 小时（覆盖编辑重算与 nap）。
+- 速率：100 次/分、10,000 次/天；每日请求预算 ≤12 次（cycle limit=2、recovery、sleep、workout 各 1 次 + PENDING 重试 ≤4 次 × 2）。首次启动回填 90 天（limit=25/页，约 16 次请求）。日常每次触发拉 `start` = 结算对象周期（清晨的进行中周期，见 4.3）的 `start` − 48 小时（覆盖编辑重算与 nap）。
 
 **架构约束：分发即需代理。** 一旦超出 WHOOP 未审核 app 的 10 名会员上限或上架，必须切换为无状态令牌交换代理（Cloudflare Worker，几十行，不落任何健康数据），同时接 WHOOP webhook → APNs 静默推送（`apns-priority` 5，每日 1 条），届时"打分那一刻"才真正可观测。第一版不建后端。
 
@@ -569,7 +581,7 @@ HealthKit ─────┘         │
 3. `protectedDataDidBecomeAvailable`：解锁后重跑一次（锁定时被唤醒可能读不到 HealthKit）。
 4. BGAppRefreshTask 兜底：`earliestBeginDate` = 近 14 天主睡眠结束时刻中位数 + 20 分钟；任务内网络超时 20 秒；执行末尾必须重新 submit。
 
-请求路径：`GET /v2/cycle?limit=1` → `GET /v2/cycle/{id}/recovery`（404 = 该周期尚无 recovery）。
+请求路径：`GET /v2/cycle?limit=2`（按 `start` 取最大的一条，不依赖排列顺序）→ `GET /v2/cycle/{id}/recovery`（404 = 该周期尚无 recovery）。
 
 `PENDING_SCORE` / 404 重试（实证前的默认值，写成可配置常量，上线后用自身 2 周轮询数据校准）：从睡眠结束起，前 60 分钟每 5 分钟（实际是每次被唤醒都试），60–240 分钟每 15 分钟，之后每 60 分钟，截止本地时间 14:00。截止仍未 SCORED → 标记当日为**临时结算**：用最近一次 SCORED 的状态项 + 昨日行为项结算并在组件标"部分"，下一次 SCORED 出现时覆盖。任何时候发现同一 `sleep_id` 的 `recovery.updated_at` 变化 → 幂等重结算，允许追溯 48 小时。请求预算每天 <100 次。
 
@@ -764,6 +776,7 @@ ActionEngine、文案轮换、随机化日志、中心化回归、Newey-West、�
 
 ## 18. 实机验证清单（实现阶段第一周完成）
 
+- [ ] **核实 WHOOP 周期模型**（`docs/field-validation.md` 第 0 项，最该先验）：起床后 10 分钟内跑 `whoop_probe.py raw "/v2/cycle?limit=2"`、两条周期各自的 `/recovery`、`/v2/activity/sleep?limit=3`；核对进行中周期的 `start` 是否等于昨夜主睡眠的 `start`、进行中周期的 recovery 是否已 SCORED、已闭合周期 recovery 的 `sleep_id` 指向前夜还是昨夜。结论决定第 4.3 节与 `CycleSelection.latest` / `DayBoundary.mainSleep` / `DayBoundary.daytimeWindow` 是否要反向改
 - [ ] 用真实 client_id 跑调研产出的探测脚本 `whoop_probe.py pkce-test`（在会话 scratchpad 中，需随项目保存）：无 secret 的交换与 refresh 是否返回 200；同一 refresh_token 连续用两次验证是否立即失效
 - [ ] 向 WHOOP Developer Dashboard 提交 Open Request，请求 `token_endpoint_auth_method = none`，记录回复时限
 - [ ] `whoop_probe.py poll 5` 连续 ≥10 天：主睡眠 end → recovery 首次出现 → 首次 SCORED 的延迟中位数与 p90；其中 2–3 天手动编辑睡眠边界观察 `updated_at`

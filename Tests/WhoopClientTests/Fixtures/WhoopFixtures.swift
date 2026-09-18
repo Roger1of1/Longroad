@@ -184,8 +184,11 @@ enum WhoopFixtures {
     }
     """.utf8)
 
-    /// 清晨触发结算时 `/v2/cycle?limit=2` 的真实形状：一个刚闭合的周期（昨早→今早）
-    /// 加一个今早刚开的进行中周期。这一版按**降序**排列（进行中的在前）。
+    /// 清晨触发结算时 `/v2/cycle?limit=2` 的两条：一条已闭合（93850，有 `end`），
+    /// 一条进行中（93851，无 `end`，`start` 最大）。规格 4.3：要结算的是进行中的那条。
+    /// 测试只依赖「93851 的 `start` 最大且无 `end`」；时间戳为示意（仍是阶段 1 的整点形状，
+    /// 不代表 WHOOP 模型下的入睡时刻），实机形状待 `docs/field-validation.md` 第 0 项回填后再改。
+    /// 这一版按**降序**排列（进行中的在前）。
     static let morningCyclePageDescending = Data("""
     {
       "records": [
@@ -243,7 +246,7 @@ enum WhoopFixtures {
     }
     """.utf8)
 
-    /// 两条都已闭合（若实机发现清晨根本不存在进行中周期，就是这种形状）。
+    /// 两条都已闭合（WHOOP 尚未开出新周期时的形状）。
     /// 此时必须挑 `start` 最大的 93850，而不是数组里的第一条或最后一条。
     static let twoClosedCyclePageDescending = Data("""
     {
@@ -305,7 +308,7 @@ enum WhoopFixtures {
     }
     """.utf8)
 
-    /// 两条都还没闭合（首次授权后回填尚未完成之类）。此时没有可结算的周期。
+    /// 两条都还没闭合（首次授权后回填尚未完成之类）。挑选不看开闭，仍取 `start` 最大的 93852。
     static let allOpenCyclePage = Data("""
     {
       "records": [
@@ -328,6 +331,14 @@ enum WhoopFixtures {
           "score_state": "PENDING_SCORE"
         }
       ],
+      "next_token": null
+    }
+    """.utf8)
+
+    /// 一条周期都没有（账号刚建、尚未同步）。
+    static let emptyCyclePage = Data("""
+    {
+      "records": [],
       "next_token": null
     }
     """.utf8)

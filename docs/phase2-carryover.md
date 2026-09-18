@@ -93,6 +93,8 @@ ingest 到更新后的 sleep，返回 `.replaced` → 被丢弃；本周期的 r
 加一组用真实 API 响应做的 fixture 测试，把三者的对齐关系一次性写死。
 `docs/field-validation.md` 第 0 项就是为此准备的。
 
+已裁定：采纳 WHOOP 模型（周期 = 主睡眠入睡 → 下次入睡，recovery 属周期首），见阶段 2 计划 R-1-1；Task 0 落地。
+
 ---
 
 ## 三、规格要求掉队

@@ -3,33 +3,39 @@
 规格第 18 节的清单。每项做完后把结果写在这里 —— 这些数字会回头改动规格里的
 参数（重试间隔、CUSUM 的 AR(1) 系数、后台交付频率），所以必须留痕。
 
-## 0. `/v2/cycle?limit=2` 在清晨实际返回什么
+## 0. 核实 WHOOP 周期模型：周期 = 入睡 → 下次入睡，recovery 属周期首
 
-**最该先验的一项。这项的结果直接决定 `CycleSelection.latestClosed` 的挑选逻辑对不对。**
+**最该先验的一项。这项的结果直接决定 `CycleSelection.latest`、`DayBoundary.mainSleep`、
+`DayBoundary.daytimeWindow` 三处逻辑的方向对不对。**
 
-WHOOP 的周期是「醒来开始、下次入睡结束」，所以清晨结算要算的是**刚闭合**的那个
-周期（昨早 → 今早），而不是今早刚开的进行中周期。当前实现取 `limit=2`，在返回的
-记录里挑 `end != nil` 之中 `start` 最大的那条，不依赖数组顺序。若实机发现
-「进行中周期根本不存在」或「limit=2 不足以覆盖到已闭合周期」，这段逻辑就得改。
+前提（2026-09-17 按 developer.whoop.com 三处原文核对，见阶段 2 计划 R-1-1 与规格 4.3）：
+按 WHOOP 官方文档，周期 = 主睡眠入睡 → 下一次主睡眠入睡，recovery 由周期**首**那一觉算出、
+属于该周期。因此清晨结算的对象是**进行中**周期（`end` 为 null）：它的 recovery 是今早这份、
+主睡眠是昨夜那觉。当前实现取 `limit=2`，按 `start` 最大挑一条（不看开闭）；主睡眠优先按
+`recovery.sleep_id` 配对，否则取入睡时刻与 `cycle.start` 相差 ≤ 30 分钟的非小睡；白天窗口 =
+[主睡眠 `end`, `cycle.end`)。
 
-命令（起床后 10 分钟内、且在触发结算之前跑）：
+命令（起床后 10 分钟内、且在触发结算之前跑；`raw` 复用 `WHOOP_TOKEN_JSON` 里的令牌，必要时自动刷新）：
 
     python3 tools/whoop_probe.py raw "/v2/cycle?limit=2"
-
-（`raw` 子命令复用 `WHOOP_TOKEN_JSON` 里的令牌，必要时自动刷新。）
+    python3 tools/whoop_probe.py raw "/v2/cycle/<进行中周期 id>/recovery"
+    python3 tools/whoop_probe.py raw "/v2/cycle/<已闭合周期 id>/recovery"
+    python3 tools/whoop_probe.py raw "/v2/activity/sleep?limit=3"
 
 - 日期与本地时刻：
-- 返回条数：___
-- 第 1 条：`id` ___　`start` ___　`end` ___（是否为 null：□ 是　□ 否）
-- 第 2 条：`id` ___　`start` ___　`end` ___（是否为 null：□ 是　□ 否）
-- 排列顺序：□ 按 start 降序（新的在前）　□ 按 start 升序　□ 其它 ___
-- 「进行中周期」（`end` 为 null）是否真的存在：□ 是　□ 否
-- 若不存在：清晨这一刻最新的一条是否就是昨夜那个已闭合周期：□ 是　□ 否
-- 连续观察 ≥3 个清晨，排列顺序是否稳定：□ 稳定　□ 不稳定
-- 结论：
-  - □ 现有挑选逻辑正确，无需改动
-  - □ 需要改 `limit`（实际需要 ___ 条才能覆盖到已闭合周期）
-  - □ 需要改挑选条件（说明：___）
+- `/v2/cycle?limit=2` 返回条数：___；排列顺序：□ 按 start 降序（新的在前）　□ 按 start 升序　□ 其它 ___
+- 进行中周期（`end` 为 null）：`id` ___　`start` ___
+- 已闭合周期：`id` ___　`start` ___　`end` ___
+- 昨夜主睡眠（`nap == false`，最近一条）：`id` ___　`start` ___　`end` ___
+- 进行中周期的 `start` 是否等于昨夜主睡眠的 `start`（允许 ≤ 30 分钟偏差，实际差值 ___ 分钟）：□ 是　□ 否
+- 已闭合周期的 `end` 是否等于昨夜主睡眠的 `start`：□ 是　□ 否
+- 进行中周期的 `/recovery`：□ 200 且 `score_state == SCORED`　□ 200 但 `PENDING_SCORE`　□ 404
+- 进行中周期 recovery 的 `sleep_id` 是否等于昨夜主睡眠的 `id`：□ 是　□ 否（实际指向 ___）
+- 已闭合周期 recovery 的 `sleep_id` 指向哪一夜：□ 前夜（该周期首那一觉）　□ 昨夜（该周期末那一觉）　□ 404
+- 连续观察 ≥3 个清晨，以上关系是否稳定：□ 稳定　□ 不稳定
+- 结论（二选一）：
+  - □ **文档模型成立**（进行中周期的 `start` = 昨夜主睡眠 `start`；进行中周期的 recovery 已 SCORED；已闭合周期的 recovery 指向前夜）：现有实现正确，无需改动
+  - □ **相反**（周期 = 醒来 → 下次醒来，recovery 属周期末）：只改三处 —— ① `ModelEngine` 的 `FeatureRow` 顶部注释与周期图；② `FeatureRow.precedingDaytimeStrain` 的偏移（`rows[t−1].strain` → `rows[t].strain`）；③ Task 0 的三个函数：`CycleSelection.latest` 改回只取已闭合周期、`DayBoundary.mainSleep` 改为取 `cycle.start` 之后第一条非小睡、`DayBoundary.daytimeWindow` 改为 [`cycle.start`, 主睡眠 `start`)
 
 ## 1. WHOOP 令牌端点是否接受纯 PKCE
 

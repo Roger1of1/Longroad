@@ -2,7 +2,8 @@ import Foundation
 
 /// WHOOP API v2 `cycle` 资源的一条记录。
 ///
-/// cycle 是生理周期而非日历日：醒来时开始，下一次主睡眠结束时结束。
+/// cycle 是生理周期而非日历日：主睡眠入睡时开始，下一次主睡眠入睡时结束（规格 4.3）。
+/// recovery 由周期首那一觉算出；清晨的进行中周期就是今天要结算的周期。
 /// 来源：https://developer.whoop.com/docs/developing/user-data/cycle/
 public struct CycleRecord: Sendable, Codable, Equatable {
     public let cycleID: CycleID

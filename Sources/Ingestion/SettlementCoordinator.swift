@@ -5,9 +5,10 @@ import VitalsCore
 
 /// WHOOP 读取的抽象，便于测试。
 public protocol WhoopReading: Sendable {
-    /// 最近一个**已闭合**的周期。清晨结算要算的是刚结束的那个周期，
-    /// 而不是 WHOOP 今早刚开的那个进行中周期。见 `CycleSelection.latestClosed`。
-    func latestClosedCycle() async throws -> CycleRecord?
+    /// `start` 最大的那个周期，**不看开闭**。清晨结算的对象是**进行中**的周期：
+    /// 它的 recovery 是今早这份、主睡眠是昨夜那觉（规格 4.3：WHOOP 周期 = 主睡眠入睡 →
+    /// 下次入睡，recovery 属周期首）。见 `CycleSelection.latest`。
+    func latestCycle() async throws -> CycleRecord?
     func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord?
     func sleeps(start: Date, end: Date?) async throws -> [SleepRecord]
 }
@@ -69,36 +70,33 @@ public actor SettlementCoordinator {
     private func performSettlement(trigger: SettlementTrigger) async throws -> SettlementResult {
         let timestamp = now()
 
-        guard let cycle = try await whoop.latestClosedCycle() else {
+        guard let cycle = try await whoop.latestCycle() else {
             // 与 `.transient` 的 noData 区分开：这里请求是成功的，只是 WHOOP
-            // 当前只有进行中的周期（例如刚同步、尚未闭合昨天那个周期）。
-            logger.notice("没有已闭合的周期可结算，本次不写入")
+            // 一个周期都没有返回（首次授权、账号刚建）。
+            logger.notice("WHOOP 没有返回任何周期，本次不写入")
             return .noData
         }
         _ = try await store.ingest(cycle: cycle, fetchedAt: timestamp)
 
-        // 拉取覆盖编辑重算与 nap 的窗口：最近已 SCORED 的周期起始往前 48 小时。
+        // 拉取覆盖编辑重算与 nap 的窗口：周期起始（= 主睡眠入睡时刻）往前 48 小时。
+        // 周期自己的主睡眠 start == cycle.start，必在窗口里。
         let windowStart = cycle.start.addingTimeInterval(-48 * 3600)
         let sleeps = try await whoop.sleeps(start: windowStart, end: nil)
         for sleepRecord in sleeps {
             _ = try await store.ingest(sleep: sleepRecord, fetchedAt: timestamp)
         }
 
-        guard let window = DayBoundary.behaviorWindow(for: cycle, sleeps: sleeps) else {
-            // 该周期还没有主睡眠：用户仍醒着，或数据尚未同步。规格 4.4 不插值。
-            logger.notice("周期 \(cycle.cycleID.rawValue, privacy: .public) 还没有主睡眠，本次不写入")
-            return .noData
-        }
-        guard let mainSleep = sleeps
-            .filter({ $0.countsTowardNightlyTotal && $0.start >= window.upperBound })
-            .min(by: { $0.start < $1.start }) else {
-            logger.notice("周期 \(cycle.cycleID.rawValue, privacy: .public) 的主睡眠不可用，本次不写入")
-            return .noData
-        }
-
+        // recovery 先于主睡眠取：`recovery.sleepID` 是配对主睡眠的第一依据（规格 4.3）。
         let recovery = try await whoop.recovery(forCycle: cycle.cycleID)
         if let recovery {
             _ = try await store.ingest(recovery: recovery, fetchedAt: timestamp)
+        }
+
+        guard let mainSleep = DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps) else {
+            // 周期起始那一觉还没同步到，或 recovery 指向的睡眠不在回看窗口里
+            // 且没有入睡时刻相符的候选。规格 4.4 不插值。
+            logger.notice("周期 \(cycle.cycleID.rawValue, privacy: .public) 找不到主睡眠，本次不写入")
+            return .noData
         }
 
         let existing = try await store.latestSettlement()
@@ -119,7 +117,7 @@ public actor SettlementCoordinator {
                 try await store.invalidateDerivedState(fromCycleStart: cycle.start)
                 try await writeSettlement(
                     cycle: cycle, mainSleep: mainSleep, recovery: recovery,
-                    window: window, isProvisional: false, at: timestamp
+                    isProvisional: false, at: timestamp
                 )
                 try await logEvent(cycle: cycle, trigger: trigger, outcome: "corrected", at: timestamp)
                 return .corrected(cycle.cycleID)
@@ -136,7 +134,7 @@ public actor SettlementCoordinator {
             ) {
                 try await writeSettlement(
                     cycle: cycle, mainSleep: mainSleep, recovery: recovery,
-                    window: window, isProvisional: true, at: timestamp
+                    isProvisional: true, at: timestamp
                 )
                 try await logEvent(cycle: cycle, trigger: trigger, outcome: "provisional", at: timestamp)
                 return .provisional(cycle.cycleID)
@@ -148,7 +146,7 @@ public actor SettlementCoordinator {
 
         try await writeSettlement(
             cycle: cycle, mainSleep: mainSleep, recovery: recovery,
-            window: window, isProvisional: false, at: timestamp
+            isProvisional: false, at: timestamp
         )
         try await logEvent(cycle: cycle, trigger: trigger, outcome: "settled", at: timestamp)
         return .settled(cycle.cycleID)
@@ -156,8 +154,11 @@ public actor SettlementCoordinator {
 
     private func writeSettlement(
         cycle: CycleRecord, mainSleep: SleepRecord, recovery: RecoveryRecord?,
-        window: Range<Date>, isProvisional: Bool, at timestamp: Date
+        isProvisional: Bool, at timestamp: Date
     ) async throws {
+        // 阶段 1 现状：按 cycle.start 那天取心率样本数。WHOOP 模型下 cycle.start 是
+        // 入睡时刻（前一晚），真正该用的是白天窗口 [mainSleep.end, cycle.end) 的桶计数 ——
+        // 阶段 2 Task 16/17 改为 `AppleDailyRecord.heartSampleCount`，这里暂不动。
         let heartSamples = (try? await health.appleHeartSampleCount(on: cycle.start)) ?? 0
         // 阶段 1 只判定标签中与拉取相关的两项；完整标签集合在阶段 2 接入统计量后补齐。
         let labels: Set<ContextLabel> = []

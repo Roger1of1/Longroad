@@ -1,6 +1,6 @@
 import Foundation
 
-/// WHOOP 生理周期的标识符。周期 = 醒来到下一次主睡眠结束，不是日历日。
+/// WHOOP 生理周期的标识符。周期 = 主睡眠入睡到下一次主睡眠入睡，不是日历日（规格 4.3）。
 public struct CycleID: Hashable, Sendable, Codable, CustomStringConvertible {
     public let rawValue: String
     public init(_ rawValue: String) { self.rawValue = rawValue }

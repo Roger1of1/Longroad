@@ -31,10 +31,10 @@ private actor FakeWhoopSource: WhoopReading {
     func setSleeps(_ sleeps: [SleepRecord]) { sleepRecords = sleeps }
     func setError(_ error: WhoopReadError?) { self.error = error }
 
-    func latestClosedCycle() async throws -> CycleRecord? {
+    func latestCycle() async throws -> CycleRecord? {
         if let error { throw error }
         // 与 WhoopAPI 用同一个挑选函数，避免假对象和生产代码的规则各写一份。
-        return CycleSelection.latestClosed(in: cycles)
+        return CycleSelection.latest(in: cycles)
     }
 
     func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
@@ -72,6 +72,11 @@ private actor FakeHealthSummary: HealthSummarising {
 }
 
 /// 串行执行。SwiftData 内存容器并发创建会段错误，见 Task 8 的结论。
+///
+/// 夹具的时间布局（规格 4.3 的 WHOOP 模型，小时数 = 距 1970 的小时）：
+/// 昨夜 23:00（`startHour: 23`）入睡开启周期 "1"，此刻它仍**进行中**（`endHour: nil`）；
+/// 主睡眠 s1 = 23:00 → 次日 06:30（`30.5`）；结算触发在 07:00（`31`）。
+/// 周期 "1" 的 recovery 由 s1 算出，`sleepID == "s1"`。
 @Suite("四级触发结算", .serialized)
 struct SettlementCoordinatorTests {
 
@@ -85,16 +90,19 @@ struct SettlementCoordinatorTests {
         CycleRecord(
             cycleID: CycleID(id), start: Date(timeIntervalSince1970: startHour * 3600),
             end: endHour.map { Date(timeIntervalSince1970: $0 * 3600) },
-            timezoneOffset: 0, strain: 12, scoreState: .scored,
+            timezoneOffset: 0, strain: endHour == nil ? nil : 12,
+            scoreState: endHour == nil ? .pendingScore : .scored,
             updatedAt: Date(timeIntervalSince1970: 0)
         )
     }
 
-    private func sleep(_ id: String, startHour: Double, endHour: Double) -> SleepRecord {
+    private func sleep(
+        _ id: String, startHour: Double, endHour: Double, scoreState: ScoreState = .scored
+    ) -> SleepRecord {
         SleepRecord(
             sleepID: SleepID(id), start: Date(timeIntervalSince1970: startHour * 3600),
             end: Date(timeIntervalSince1970: endHour * 3600), timezoneOffset: 0,
-            isNap: false, scoreState: .scored, totalSleepTime: 26400,
+            isNap: false, scoreState: scoreState, totalSleepTime: 26400,
             remTime: 6600, slowWaveTime: 5400, awakeTime: 1800,
             respiratoryRate: 14.2, sleepNeeded: 28800,
             updatedAt: Date(timeIntervalSince1970: 0)
@@ -113,6 +121,15 @@ struct SettlementCoordinatorTests {
         )
     }
 
+    private func pendingRecovery(cycle: String, sleep: String, updatedAt: TimeInterval) -> RecoveryRecord {
+        RecoveryRecord(
+            cycleID: CycleID(cycle), sleepID: SleepID(sleep),
+            scoreState: .pendingScore, userCalibrating: false,
+            restingHeartRate: nil, hrvRMSSD: nil, spo2Percentage: nil,
+            skinTempCelsius: nil, updatedAt: Date(timeIntervalSince1970: updatedAt)
+        )
+    }
+
     private func makeCoordinator(
         whoop: FakeWhoopSource, health: FakeHealthSummary = FakeHealthSummary(),
         now: Date
@@ -125,9 +142,9 @@ struct SettlementCoordinatorTests {
         return (coordinator, store)
     }
 
-    @Test("拿到 SCORED 时完成结算")
+    @Test("拿到 SCORED 时结算进行中周期，cycleID 与 sleepID 都对得上")
     func settlesWhenScored() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
 
@@ -135,13 +152,15 @@ struct SettlementCoordinatorTests {
         let result = await coordinator.settle(trigger: .foreground)
 
         #expect(result == .settled(CycleID("1")))
-        #expect(try await store.latestSettlement()?.cycleID == "1")
-        #expect(try await store.latestSettlement()?.isProvisional == false)
+        let settlement = try await store.latestSettlement()
+        #expect(settlement?.cycleID == "1")
+        #expect(settlement?.sleepID == "s1")
+        #expect(settlement?.isProvisional == false)
     }
 
     @Test("同一周期重复触发不重复结算")
     func idempotentAcrossTriggers() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
 
@@ -152,17 +171,17 @@ struct SettlementCoordinatorTests {
         #expect(try await store.settlementCount() == 1)
     }
 
-    @Test("PENDING 时返回下一次重试时刻，不结算")
+    @Test("PENDING 时返回下一次重试时刻，不结算；节奏按 recovery 指向的那段睡眠的 end 算")
     func pendingSchedulesRetry() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
-        let pending = RecoveryRecord(
-            cycleID: CycleID("1"), sleepID: SleepID("s1"),
-            scoreState: .pendingScore, userCalibrating: false,
-            restingHeartRate: nil, hrvRMSSD: nil, spo2Percentage: nil,
-            skinTempCelsius: nil, updatedAt: Date(timeIntervalSince1970: 100)
-        )
-        await whoop.setRecovery(pending, for: CycleID("1"))
-        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
+        // 分段睡眠：s1 23:00 → 02:00 与 cycle.start 重合，s2 02:30 → 06:30；PENDING 的
+        // recovery 挂在 s2。若配对只信任已打分的 recovery，这里会退回到 s1，elapsed 从
+        // 10 分钟变成 4 小时 40 分钟（16 800 s ≥ midWindow），落到 60 分钟档 → now + 3600。
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
+        await whoop.setRecovery(pendingRecovery(cycle: "1", sleep: "s2", updatedAt: 100), for: CycleID("1"))
+        await whoop.setSleeps([
+            sleep("s1", startHour: 23, endHour: 26),
+            sleep("s2", startHour: 26.5, endHour: 30.5),
+        ])
 
         // 起床 30.5 小时（次日 06:30），此刻 06:40
         let now = Date(timeIntervalSince1970: 30.5 * 3600 + 600)
@@ -177,16 +196,29 @@ struct SettlementCoordinatorTests {
         #expect(try await store.settlementCount() == 0)
     }
 
+    @Test("recovery 尚不存在（404）时按入睡时刻配主睡眠，仍能排出重试时刻")
+    func pendingWithoutRecoveryPairsMainSleepByOnset() async throws {
+        // WHOOP 还没为进行中周期产出 recovery：既没有 sleepID 可配，也不该 noData。
+        // 这时那一觉本身多半也还是 PENDING_SCORE —— 配对不能要求睡眠已打分。
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
+        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5, scoreState: .pendingScore)])
+
+        let now = Date(timeIntervalSince1970: 30.5 * 3600 + 600)
+        let (coordinator, store) = try makeCoordinator(whoop: whoop, now: now)
+        let result = await coordinator.settle(trigger: .foreground)
+
+        guard case .pending(let nextAttempt) = result else {
+            Issue.record("期望 pending，实际 \(result)")
+            return
+        }
+        #expect(nextAttempt == now.addingTimeInterval(300))
+        #expect(try await store.settlementCount() == 0)
+    }
+
     @Test("过了 14:00 仍未打分时转临时结算")
     func provisionalAfterCutoff() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
-        let pending = RecoveryRecord(
-            cycleID: CycleID("1"), sleepID: SleepID("s1"),
-            scoreState: .pendingScore, userCalibrating: false,
-            restingHeartRate: nil, hrvRMSSD: nil, spo2Percentage: nil,
-            skinTempCelsius: nil, updatedAt: Date(timeIntervalSince1970: 100)
-        )
-        await whoop.setRecovery(pending, for: CycleID("1"))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
+        await whoop.setRecovery(pendingRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
 
         // 次日 15:00，已过当地 14:00
@@ -202,14 +234,8 @@ struct SettlementCoordinatorTests {
 
     @Test("临时结算后拿到 SCORED 会被覆盖")
     func scoredOverwritesProvisional() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
-        let pending = RecoveryRecord(
-            cycleID: CycleID("1"), sleepID: SleepID("s1"),
-            scoreState: .pendingScore, userCalibrating: false,
-            restingHeartRate: nil, hrvRMSSD: nil, spo2Percentage: nil,
-            skinTempCelsius: nil, updatedAt: Date(timeIntervalSince1970: 100)
-        )
-        await whoop.setRecovery(pending, for: CycleID("1"))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
+        await whoop.setRecovery(pendingRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
 
         let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
@@ -236,7 +262,7 @@ struct SettlementCoordinatorTests {
 
     @Test("来源 updated_at 变化触发重算并标记已修正")
     func updatedAtChangeTriggersCorrection() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
 
@@ -261,7 +287,7 @@ struct SettlementCoordinatorTests {
 
     @Test("Apple Watch 佩戴不足时数据质量降级为 partial")
     func lowWearTimeDegradesQuality() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
 
@@ -275,25 +301,12 @@ struct SettlementCoordinatorTests {
         #expect(try await store.latestSettlement()?.dataQuality == .partial)
     }
 
-    // 修复轮次 2：这条原先用的是**开放**周期 + 空 sleeps，两个 noData 成因叠在一起。
-    // 改用已闭合周期，才真正走到「有周期但没有主睡眠」那一条分支。
-    @Test("周期还没有主睡眠时不结算")
+    @Test("周期的主睡眠还没同步到时不结算")
     func noMainSleepYieldsNoData() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setSleeps([])
         let (coordinator, store) = try makeCoordinator(
             whoop: whoop, now: Date(timeIntervalSince1970: 31 * 3600)
-        )
-        #expect(await coordinator.settle(trigger: .foreground) == .noData)
-        #expect(try await store.settlementCount() == 0)
-    }
-
-    @Test("只有进行中周期时不结算")
-    func onlyOpenCycleYieldsNoData() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("O", startHour: 31, endHour: nil))
-        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 31)])
-        let (coordinator, store) = try makeCoordinator(
-            whoop: whoop, now: Date(timeIntervalSince1970: 31.5 * 3600)
         )
         #expect(await coordinator.settle(trigger: .foreground) == .noData)
         #expect(try await store.settlementCount() == 0)
@@ -310,7 +323,7 @@ struct SettlementCoordinatorTests {
 
     @Test("需要重新授权时如实上报，不吞错")
     func surfacesReauthorization() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setError(.needsReauthorization)
         let (coordinator, _) = try makeCoordinator(
             whoop: whoop, now: Date(timeIntervalSince1970: 31 * 3600)
@@ -320,7 +333,7 @@ struct SettlementCoordinatorTests {
 
     @Test("限流时上报重试等待，不重试")
     func surfacesRateLimit() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setError(.rateLimited(resetAfter: 42))
         let (coordinator, _) = try makeCoordinator(
             whoop: whoop, now: Date(timeIntervalSince1970: 31 * 3600)
@@ -330,7 +343,7 @@ struct SettlementCoordinatorTests {
 
     @Test("每次结算都写一条事件日志")
     func writesEventLog() async throws {
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
         let (coordinator, store) = try makeCoordinator(
@@ -345,7 +358,7 @@ struct SettlementCoordinatorTests {
 
     @Test("拉取睡眠用周期开始往前 48 小时的回看窗口，不是任意其它区间")
     func sleepsFetchUsesFortyEightHourLookback() async throws {
-        let cycleRecord = cycle("1", startHour: 6.5, endHour: 30.5)
+        let cycleRecord = cycle("1", startHour: 23, endHour: nil)
         let whoop = FakeWhoopSource(cycle: cycleRecord)
         await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
@@ -357,9 +370,9 @@ struct SettlementCoordinatorTests {
         #expect(await whoop.lastSleepsEnd == nil)
     }
 
-    @Test("心率样本数查询用的是周期开始那天，不是任意其它日期")
+    @Test("心率样本数查询用的是周期开始那天（阶段 1 现状，Task 16/17 改为白天窗口桶计数）")
     func heartSampleQueryUsesCycleStartDay() async throws {
-        let cycleRecord = cycle("1", startHour: 6.5, endHour: 30.5)
+        let cycleRecord = cycle("1", startHour: 23, endHour: nil)
         let whoop = FakeWhoopSource(cycle: cycleRecord)
         await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
@@ -373,37 +386,59 @@ struct SettlementCoordinatorTests {
         #expect(await health.lastHeartSampleDay == cycleRecord.start)
     }
 
-    // 修复轮次 2：以下三条覆盖复审里定死的两个真实失败场景。
+    // 规格 4.3 / 阶段 2 计划 R-1-1：以下两条锁死 WHOOP 周期模型下的挑选与配对。
 
-    @Test("清晨触发时结算刚闭合的那个周期，而不是今早刚开的进行中周期")
-    func settlesJustClosedCycleNotOpenOne() async throws {
-        // 真机形状：昨早 07:00 到今早 07:00 的周期 P 刚闭合，今早 07:00 又开了周期 O。
-        // WHOOP 把昨夜那觉写进 Health，在 07:30 触发结算。
-        let open = cycle("O", startHour: 31, endHour: nil)
-        let closed = cycle("P", startHour: 7, endHour: 31)
-        // 按 WHOOP 降序返回的样子排：进行中的在前。
-        let whoop = FakeWhoopSource(cycles: [open, closed])
+    @Test("清晨结算进行中周期而不是刚闭合的上一个周期，升序降序都一样", arguments: [true, false])
+    func settlesOpenCycleNotJustClosedOne(openFirst: Bool) async throws {
+        // 两夜：前夜 s1 = 23:00 → 07:00，开启周期 P = [23, 47)（昨夜 23:00 闭合）；
+        // 昨夜 s2 = 23:00 → 06:30，开启周期 O = [47, nil)，此刻 07:00（55）仍进行中。
+        // P 的 recovery 由 s1 算出（前天早上那份），O 的 recovery 由 s2 算出（今早这份）。
+        let open = cycle("O", startHour: 47, endHour: nil)
+        let closed = cycle("P", startHour: 23, endHour: 47)
+        let whoop = FakeWhoopSource(cycles: openFirst ? [open, closed] : [closed, open])
         await whoop.setRecovery(scoredRecovery(cycle: "P", sleep: "s1", updatedAt: 100), for: CycleID("P"))
-        // 昨夜那觉属于 P：入睡 23:00 晚于 P.start，起床 07:00 正是 P 的结束。
-        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 31)])
+        await whoop.setRecovery(scoredRecovery(cycle: "O", sleep: "s2", updatedAt: 200), for: CycleID("O"))
+        await whoop.setSleeps([
+            sleep("s1", startHour: 23, endHour: 31),
+            sleep("s2", startHour: 47, endHour: 54.5),
+        ])
 
         let (coordinator, store) = try makeCoordinator(
-            whoop: whoop, now: Date(timeIntervalSince1970: 31.5 * 3600)
+            whoop: whoop, now: Date(timeIntervalSince1970: 55 * 3600)
         )
         let result = await coordinator.settle(trigger: .healthKitSleepObserver)
 
-        #expect(result == .settled(CycleID("P")))
+        #expect(result == .settled(CycleID("O")))
         let settlement = try await store.latestSettlement()
-        #expect(settlement?.cycleID == "P")
-        #expect(settlement?.sleepID == "s1")
+        #expect(settlement?.cycleID == "O")
+        #expect(settlement?.sleepID == "s2")
+        #expect(settlement?.sourceUpdatedAt == Date(timeIntervalSince1970: 200))
         #expect(settlement?.isProvisional == false)
+    }
+
+    @Test("recovery.sleepID 指向另一条睡眠时以它为主睡眠，不取入睡时刻最接近的那条")
+    func recoverySleepIDOverridesOnsetMatch() async throws {
+        // 分段睡眠：s1 23:00 → 02:00 与 cycle.start 重合，s2 02:30 → 06:30。
+        // WHOOP 把 recovery 挂在 s2 —— 承接清单第四节第 1 条的失败场景。
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
+        await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s2", updatedAt: 100), for: CycleID("1"))
+        await whoop.setSleeps([
+            sleep("s1", startHour: 23, endHour: 26),
+            sleep("s2", startHour: 26.5, endHour: 30.5),
+        ])
+
+        let (coordinator, store) = try makeCoordinator(
+            whoop: whoop, now: Date(timeIntervalSince1970: 31 * 3600)
+        )
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("1")))
+        #expect(try await store.latestSettlement()?.sleepID == "s2")
     }
 
     @Test("来源重算但回退到未打分时，不写正式结算也不作废派生状态")
     func correctionRequiresScoredRecovery() async throws {
         let container = try VitalsSchema.container(inMemory: true)
         let store = VitalsStore(modelContainer: container)
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
 
@@ -423,13 +458,7 @@ struct SettlementCoordinatorTests {
         try context.save()
 
         // 用户在 WHOOP app 里编辑了昨夜睡眠：updated_at 变新，但 score_state 回退。
-        let reverted = RecoveryRecord(
-            cycleID: CycleID("1"), sleepID: SleepID("s1"),
-            scoreState: .pendingScore, userCalibrating: false,
-            restingHeartRate: nil, hrvRMSSD: nil, spo2Percentage: nil,
-            skinTempCelsius: nil, updatedAt: Date(timeIntervalSince1970: 900)
-        )
-        await whoop.setRecovery(reverted, for: CycleID("1"))
+        await whoop.setRecovery(pendingRecovery(cycle: "1", sleep: "s1", updatedAt: 900), for: CycleID("1"))
 
         // 次日 07:12，还没到当地 14:00 的截止线，所以应当落到「等重试」。
         let second = SettlementCoordinator(
@@ -455,7 +484,7 @@ struct SettlementCoordinatorTests {
     func correctionStillWorksWhenRescored() async throws {
         let container = try VitalsSchema.container(inMemory: true)
         let store = VitalsStore(modelContainer: container)
-        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 6.5, endHour: 30.5))
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
         await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
         await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
 

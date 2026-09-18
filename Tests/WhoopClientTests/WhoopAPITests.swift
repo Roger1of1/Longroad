@@ -162,43 +162,51 @@ struct WhoopAPITests {
         #expect(url.absoluteString.contains("start="))
     }
 
-    // 修复轮次 2：清晨结算要的是**刚闭合**的那个周期。原先的 `limit=1` + `first`
-    // 在真机上必然取到今早刚开的进行中周期，导致一条结算都产不出来。
+    // 规格 4.3 / 阶段 2 计划 R-1-1：WHOOP 周期从主睡眠入睡开始，recovery 属周期首，
+    // 所以清晨结算的对象是 `start` 最大的那个周期 —— 今早这个进行中的周期。
+    // `limit=2` 保留：WHOOP 没有承诺排列方向，两条一起拿再按 start 挑。
 
-    @Test("最近已闭合周期取 limit=2")
-    func latestClosedCycleUsesLimitTwo() async throws {
+    @Test("最新周期取 limit=2")
+    func latestCycleUsesLimitTwo() async throws {
         let (api, transport) = api([(WhoopFixtures.morningCyclePageDescending, 200, [:])])
-        _ = try await api.latestClosedCycle()
+        _ = try await api.latestCycle()
         let url = try #require(await transport.requestedURLs.first)
         #expect(url.absoluteString.contains("limit=2"))
     }
 
     @Test(
-        "已闭合周期按条件挑选，升序降序都挑中同一条",
+        "清晨挑中进行中周期而不是刚闭合的周期，升序降序都挑中同一条",
         arguments: [WhoopFixtures.morningCyclePageDescending, WhoopFixtures.morningCyclePageAscending]
     )
-    func latestClosedCycleIgnoresRecordOrder(page: Data) async throws {
+    func latestCyclePicksOpenCycleIgnoringRecordOrder(page: Data) async throws {
         let (api, _) = api([(page, 200, [:])])
-        let cycle = try #require(await api.latestClosedCycle())
-        // 93851 是今早刚开的进行中周期，93850 是昨早到今早那个已闭合周期
-        #expect(cycle.cycleID == CycleID("93850"))
-        #expect(cycle.isOpen == false)
+        let cycle = try #require(await api.latestCycle())
+        // 93851 是今早（昨夜入睡）开的进行中周期，93850 是前夜到昨夜那个已闭合周期
+        #expect(cycle.cycleID == CycleID("93851"))
+        #expect(cycle.isOpen == true)
     }
 
     @Test(
-        "多条已闭合周期时挑 start 最大的那条，与排列顺序无关",
+        "全部已闭合时挑 start 最大的那条，与排列顺序无关",
         arguments: [WhoopFixtures.twoClosedCyclePageDescending, WhoopFixtures.twoClosedCyclePageAscending]
     )
-    func latestClosedCyclePicksLatestStart(page: Data) async throws {
+    func latestCyclePicksLatestStartWhenAllClosed(page: Data) async throws {
         let (api, _) = api([(page, 200, [:])])
-        let cycle = try #require(await api.latestClosedCycle())
+        let cycle = try #require(await api.latestCycle())
         // 93849 是前天到昨天，93850 是昨天到今天
         #expect(cycle.cycleID == CycleID("93850"))
     }
 
-    @Test("全是进行中周期时没有可结算的周期")
-    func latestClosedCycleReturnsNilWhenAllOpen() async throws {
+    @Test("全部进行中时同样挑 start 最大的那条")
+    func latestCyclePicksLatestStartWhenAllOpen() async throws {
         let (api, _) = api([(WhoopFixtures.allOpenCyclePage, 200, [:])])
-        #expect(try await api.latestClosedCycle() == nil)
+        let cycle = try #require(await api.latestCycle())
+        #expect(cycle.cycleID == CycleID("93852"))
+    }
+
+    @Test("空页返回 nil")
+    func latestCycleReturnsNilOnEmptyPage() async throws {
+        let (api, _) = api([(WhoopFixtures.emptyCyclePage, 200, [:])])
+        #expect(try await api.latestCycle() == nil)
     }
 }
