@@ -1,0 +1,251 @@
+import Foundation
+import VitalsCore
+
+/// 一个周期的全部特征。全部可选，缺失即 nil，绝不插值（规格 4.4）。
+///
+/// 行的顺序 = 周期时间顺序 = 引擎的"第 t 天"。缺失周期用 `missing(cycleID:cycleStart:timezoneOffset:)` 占位，
+/// 保证下标连续（Global Constraints「时间用周期序号，不用日历日」）。
+///
+/// # 周期、恢复、劳损的对齐 —— 单一事实来源
+///
+/// 承接 `docs/phase2-carryover.md` 第二节第 3 条。阶段 1 的三处代码各持一种理解，这里一次写死；
+/// 阶段 2 所有任务（协变量、急性层、行为层、行构建器）只许引用本注释，不许另起一套。
+///
+/// 采用 WHOOP 官方模型（起草期裁定 R-1-1；2026-09-17 控制者独立核对 developer.whoop.com 三处原文）：
+/// - Sleep 文档："the sleep activity that **starts** a Cycle"——主睡眠是周期的开头。
+/// - Recovery 文档："The Recovery represents how recovered the user is **for** this physiological cycle"——
+///   recovery 由周期开头那一夜算出，起床后 SCORED，属于**本**周期。
+/// - Sleep 文档："Naps reduce the amount of sleep needed by a member for the **next** Cycle"——小睡落在本周期白天。
+///
+/// 于是一个周期内的时间顺序固定为：主睡眠 → 醒来（recovery 打分）→ 白天（strain 累积）→ 下次入睡（周期结束）。
+///
+///           row[t−1] = 周期 N−1                              row[t] = 周期 N
+///     ┌──────────────┬──────────────────────────┐┌──────────────┬──────────────────────────┐
+///     │ 主睡眠 N−1    │ 白天 N−1                 ││ 主睡眠 N      │ 白天 N                   │
+///     │ sleepOnset …  │ strain[t−1]              ││ sleepOnset …  │ strain[t]                │
+///     │ … sleepEnd    │ steps / standHours …     ││ … sleepEnd    │ steps / standHours …     │
+///     └──────────────┴──────────────────────────┘└──────────────┴──────────────────────────┘
+///     ▲ cycleStart[t−1]  ▲ recovery[t−1]          ▲ cycleStart[t]  ▲ recovery[t]            ▲ cycle.end[t]
+///       = 入睡时刻          醒来时打分                = 入睡时刻         醒来时打分              = 下次入睡
+///                                                                                            = cycleStart[t+1]
+///
+/// 由图得出四条规则：
+/// 1. **`row[t].strain` 是周期 N 自己那个白天的劳损**，它发生在 `row[t]` 的 recovery **之后**；进行中的周期还没有它。
+///    `steps` / `walkingSpeed` / `standHours` / `vo2Max` 同理，Apple 白天窗 = `[sleepEnd, cycle.end)`。
+/// 2. **紧挨在 `row[t]` 那一夜之前的白天是 `row[t−1]` 的白天。** 规格 5.3 的 `Strain_{t−1}`、规格 5.2 TRAINING 的
+///    「当夜」都取 `row[t−1].strain`；TRAINING 的「次夜」取 `row[t−2].strain`（R-17-3）。
+///    可执行形式是 `precedingDaytimeStrain(rows:at:)`。
+/// 3. **`row[t]` 的 recovery 字段与主睡眠字段属于同一夜**（周期 N 开头那一夜）；`recovery.sleep_id` 指向的就是
+///    这条主睡眠。两者标识不一致时睡眠字段视为缺失，不混两夜。
+/// 4. **日历锚点**：夜间特征（入睡时刻、WEEKEND、月经相位）用 `cycleStart` 的当地日历日；
+///    白天特征（steps、standHours、walkingSpeed、vo2Max）用 `sleepEnd` 的当地日历日 ——
+///    入睡多在午夜前，用 `cycleStart` 会把白天记到前一天。
+///
+/// 清晨 08:00 结算时，「进行中周期」就是今天这个周期：它的 recovery 是今早这份、主睡眠是昨夜那觉、strain 今天才开始
+/// 累积（R-1-1；Task 0 已把阶段 1 的 `CycleSelection` / `DayBoundary` 改到这个模型）。
+/// 若实机验证第 0 项结果与 WHOOP 文档相反（极不可能），只改三处：本注释与图、`precedingDaytimeStrain` 的偏移
+///（t−1 → t）、Task 0 的三个函数。字段与签名不动。
+public struct FeatureRow: Sendable, Equatable, Codable {
+    public let cycleID: CycleID
+    /// 周期开始时刻 = `cycle.start`，WHOOP 以主睡眠**入睡**时刻划界（见上图）。只用于日历特征（星期、月份），
+    /// 不做算术；白天特征的日历日取 `sleepEnd`（规则 4）。
+    public let cycleStart: Date
+    /// `cycle.timezone_offset`，秒。引擎内所有日历运算用 `Calendar.deterministic(offset:)` 带上它。
+    public let timezoneOffset: TimeInterval
+    /// 由 Ingestion 层的 ContextLabeler 打的标签；急性层会在运行时追加 EXOGENOUS / TRANSIENT_IMMUNE（`adding(labels:)`）。
+    public let labels: Set<ContextLabel>
+
+    // recovery（清晨，周期开头那一夜醒来时打分）
+    /// ln(rMSSD)，单位 ln(ms)。`hrv_rmssd_milli` 取自然对数；非正数视为缺失。
+    public let lnRMSSD: Double?
+    /// 睡眠期静息心率，bpm。
+    public let sleepRHR: Double?
+    /// 百分比。
+    public let spo2: Double?
+    /// 皮温绝对值，°C。
+    public let skinTemp: Double?
+    /// `recovery.score.user_calibrating`。未打分时 false。
+    public let isCalibrating: Bool
+    /// `recovery.score_state == SCORED`。规格 5.7：只有 SCORED 才入模。
+    public let isScored: Bool
+
+    // 主睡眠（周期开头那一夜；与上面的 recovery 同一夜）
+    /// 秒。作为 DLM 特征时换成分钟（R-4-7，Task 6）。
+    public let totalSleepTime: TimeInterval?
+    public let remTime: TimeInterval?
+    public let slowWaveTime: TimeInterval?
+    /// rpm。
+    public let respiratoryRate: Double?
+    /// 主睡眠 start（= 本周期的 `cycleStart`）。
+    public let sleepOnset: Date?
+    /// 主睡眠 end（= 醒来时刻，白天从这里开始）。
+    public let sleepEnd: Date?
+
+    // 周期
+    /// 该周期**自己那个白天**（本行 recovery 之后）的 strain。注意：作为协变量时用的是 `row[t−1].strain`
+    /// （规则 2）。周期未打分时 nil。
+    public let strain: Double?
+
+    // Apple 日聚合（白天窗：`sleepEnd` 到 `cycle.end`）
+    public let steps: Double?
+    /// m/s，当日均值。
+    public let walkingSpeed: Double?
+    /// 仅当日有新估计时非 nil。
+    public let vo2Max: Double?
+    /// 小时（R-16-2）。
+    public let standHours: Double?
+
+    /// 公开 memberwise 初始化器，参数顺序 = 字段声明顺序。测试与 Ingestion 层的构建器都靠它。
+    public init(
+        cycleID: CycleID,
+        cycleStart: Date,
+        timezoneOffset: TimeInterval,
+        labels: Set<ContextLabel>,
+        lnRMSSD: Double?,
+        sleepRHR: Double?,
+        spo2: Double?,
+        skinTemp: Double?,
+        isCalibrating: Bool,
+        isScored: Bool,
+        totalSleepTime: TimeInterval?,
+        remTime: TimeInterval?,
+        slowWaveTime: TimeInterval?,
+        respiratoryRate: Double?,
+        sleepOnset: Date?,
+        sleepEnd: Date?,
+        strain: Double?,
+        steps: Double?,
+        walkingSpeed: Double?,
+        vo2Max: Double?,
+        standHours: Double?
+    ) {
+        self.cycleID = cycleID
+        self.cycleStart = cycleStart
+        self.timezoneOffset = timezoneOffset
+        self.labels = labels
+        self.lnRMSSD = lnRMSSD
+        self.sleepRHR = sleepRHR
+        self.spo2 = spo2
+        self.skinTemp = skinTemp
+        self.isCalibrating = isCalibrating
+        self.isScored = isScored
+        self.totalSleepTime = totalSleepTime
+        self.remTime = remTime
+        self.slowWaveTime = slowWaveTime
+        self.respiratoryRate = respiratoryRate
+        self.sleepOnset = sleepOnset
+        self.sleepEnd = sleepEnd
+        self.strain = strain
+        self.steps = steps
+        self.walkingSpeed = walkingSpeed
+        self.vo2Max = vo2Max
+        self.standHours = standHours
+    }
+
+    /// 从一个周期自己的三条 WHOOP 记录落位。只做字段落位与量纲换算，不做任何跨周期推断 ——
+    /// 主睡眠与 recovery 的配对（`DayBoundary.mainSleep(for:recovery:in:)`，Task 0）由 Ingestion 层的
+    /// `FeatureRowBuilder`（Task 17）负责。
+    ///
+    /// 规则（规格 5.7：`score_state == SCORED` 才入模）：
+    /// - 周期未打分 → `strain` 为 nil。
+    /// - recovery 未打分或缺失 → 四个清晨字段全 nil，`isScored == false`，`isCalibrating == false`。
+    /// - `hrv_rmssd_milli` 非正数 → `lnRMSSD` 为 nil（不产生 −∞）。
+    /// - 主睡眠是小睡、或与 recovery 的 `sleepID` 不一致（无论 recovery 是否打分）→ 六个睡眠字段全 nil（规则 3）。
+    ///   不一致的 degraded 事件由 `EngineService` 记（R-17-4），这里不记日志。
+    /// - 主睡眠未打分 → 时长与呼吸率为 nil，但 `sleepOnset` / `sleepEnd` 保留（时间戳不依赖打分）。
+    /// - Apple 四个字段原样透传（Task 16 的 `AppleDailyRecord` 由 Ingestion 层拆开传入）。
+    public init(
+        cycle: CycleRecord,
+        mainSleep: SleepRecord?,
+        recovery: RecoveryRecord?,
+        steps: Double? = nil,
+        walkingSpeed: Double? = nil,
+        vo2Max: Double? = nil,
+        standHours: Double? = nil,
+        labels: Set<ContextLabel>
+    ) {
+        cycleID = cycle.cycleID
+        cycleStart = cycle.start
+        timezoneOffset = cycle.timezoneOffset
+        self.labels = labels
+
+        let scoredRecovery = recovery.flatMap { $0.scoreState.hasScore ? $0 : nil }
+        isScored = scoredRecovery != nil
+        isCalibrating = scoredRecovery?.userCalibrating ?? false
+        lnRMSSD = scoredRecovery?.hrvRMSSD.flatMap { $0 > 0 ? log($0) : nil }
+        sleepRHR = scoredRecovery?.restingHeartRate
+        spo2 = scoredRecovery?.spo2Percentage
+        skinTemp = scoredRecovery?.skinTempCelsius
+
+        // 规则 3：小睡不是主睡眠；recovery 指向别的睡眠时不混两夜。
+        let night: SleepRecord? = mainSleep.flatMap { sleep in
+            if sleep.isNap { return nil }
+            if let recovery, recovery.sleepID != sleep.sleepID { return nil }
+            return sleep
+        }
+        sleepOnset = night?.start
+        sleepEnd = night?.end
+        let scoredNight = night.flatMap { $0.scoreState.hasScore ? $0 : nil }
+        totalSleepTime = scoredNight?.totalSleepTime
+        remTime = scoredNight?.remTime
+        slowWaveTime = scoredNight?.slowWaveTime
+        respiratoryRate = scoredNight?.respiratoryRate
+
+        strain = cycle.scoreState.hasScore ? cycle.strain : nil
+
+        self.steps = steps
+        self.walkingSpeed = walkingSpeed
+        self.vo2Max = vo2Max
+        self.standHours = standHours
+    }
+
+    /// 缺失周期的占位行：没有任何观测、不算已打分、没有标签。调用方用它保证行下标连续。
+    public static func missing(cycleID: CycleID, cycleStart: Date, timezoneOffset: TimeInterval) -> FeatureRow {
+        FeatureRow(
+            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: [],
+            lnRMSSD: nil, sleepRHR: nil, spo2: nil, skinTemp: nil, isCalibrating: false, isScored: false,
+            totalSleepTime: nil, remTime: nil, slowWaveTime: nil, respiratoryRate: nil,
+            sleepOnset: nil, sleepEnd: nil, strain: nil,
+            steps: nil, walkingSpeed: nil, vo2Max: nil, standHours: nil
+        )
+    }
+
+    /// 规则 2 的可执行形式：`row[t]` 那一夜之前紧挨着的白天劳损 = `rows[t−1].strain`。
+    /// `t` 不是有效下标、`t == 0`（没有上一周期）或上一周期未打分时为 nil。
+    public static func precedingDaytimeStrain(rows: [FeatureRow], at t: Int) -> Double? {
+        guard t >= 1, t < rows.count else { return nil }
+        return rows[t - 1].strain
+    }
+
+    /// 返回并入了给定标签的副本，其余字段逐一相同（R-1-7）。Task 14 用它把急性层追加的
+    /// EXOGENOUS / TRANSIENT_IMMUNE 并入行，再交给 `FeatureFilter`。并集语义：已有的标签不会被去掉。
+    public func adding(labels newLabels: Set<ContextLabel>) -> FeatureRow {
+        FeatureRow(
+            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset,
+            labels: labels.union(newLabels),
+            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
+            isCalibrating: isCalibrating, isScored: isScored,
+            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
+            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
+            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours
+        )
+    }
+
+    /// 规格 5.6：慢波睡眠 <30 分钟的夜 HRV 观测噪声方差 ×4；规格 5.7：user_calibrating 再 ×4；可叠加为 ×16。
+    /// 慢波时长未知（睡眠字段缺失）按不足处理 —— 与 `SleepRecord.hrvNoiseMultiplier` 一致，宁可降权不可过信。
+    public var hrvNoiseMultiplier: Double {
+        var multiplier = 1.0
+        if (slowWaveTime ?? 0) < EngineParameters.minimumSlowWaveForReliableHRV {
+            multiplier *= EngineParameters.shortSlowWaveHRVNoiseVarianceMultiplier
+        }
+        if isCalibrating {
+            multiplier *= EngineParameters.calibratingNoiseVarianceMultiplier
+        }
+        return multiplier
+    }
+
+    /// 规格 5.7：user_calibrating 时 RHR 观测噪声方差 ×4。
+    public var rhrNoiseMultiplier: Double {
+        isCalibrating ? EngineParameters.calibratingNoiseVarianceMultiplier : 1.0
+    }
+}

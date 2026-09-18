@@ -1,0 +1,167 @@
+import Foundation
+import VitalsCore
+
+// 检测层常量（规格 7.1–7.3、7.5、14）。与 `EngineParameters.swift` 同一条规则：只收规格给了数值的。
+extension EngineParameters {
+
+    // MARK: - 规格 7.1 滞后稳健基线
+
+    /// 来源：Miller 2020（刻意滞后以免基线被发病早期抬升吸收）；Alavi 2022。置信 高。
+    public enum Baseline {
+        /// 规格 7.1、15：基线窗起点 t−21 夜。
+        public static let lagStartDays: Int = 21
+        /// 规格 7.1、15：基线窗终点 t−7 夜。窗 = `rows[t−21...t−7]`，闭区间，15 个下标（R-1-3）。
+        public static let lagEndDays: Int = 7
+        /// 最少有效夜 **10**（R-1-3）。规格 7.1 原文 14：在 15 个下标里要求 ≥14 有效，按可穿戴常见的 10% 缺失率，
+        /// 基线约 45% 的日子不可用，属规格设计缺陷；规格 7.1 已同步改（本任务 Step 3 末段）。
+        public static let minimumValidNights: Int = 10
+        /// 规格 7.1：z = (x − median) / (1.4826 × MAD)。
+        public static let madToSigma: Double = 1.4826
+        /// 规格 7.1、15：个人典型范围 = 中位数 ± 2 × MAD（近似 Alavi 2022 的 +3 bpm）。
+        public static let typicalRangeMADMultiplier: Double = 2.0
+        /// 规格 7.1：皮温先做 60 日去趋势（减去 60 日滚动中位数）。
+        public static let skinTempDetrendWindowDays: Int = 60
+        /// 规格 7.1「女性用户」：有月经记录时皮温通道典型范围下限放宽到 ±0.3 °C。
+        public static let femaleSkinTempMinimumHalfWidth: Double = 0.3
+    }
+
+    // MARK: - 规格 7.1 急性规则 R0–R4
+
+    /// 全部只用 recovery / sleep / cycle 汇总字段；z 来自 `Baseline`。
+    /// 来源：WHOOP 2026 饮酒；SLEEP 2021；Alavi 2022；Miller 2020；Smarr 2020；Hajduczok 2021；BMC Med 2025。置信 中。
+    /// R1 里「REM 缩短 / TST 缩短」的幅度规格没给，由 Task 8 在 `extension EngineParameters.AcuteRules` 里补（R-8-3）。
+    public enum AcuteRules {
+        /// R0：当夜带 TRAVEL / TRAINING / LATE / WEEKEND 时确认层阈值 h × 1.5，且当夜不允许单独触发。
+        public static let contextThresholdMultiplier: Double = 1.5
+        /// R0 看的标签集合。EXOGENOUS / TRANSIENT_IMMUNE 是急性层自己打的，不参与 R0。
+        public static let contextLabels: Set<ContextLabel> = [.travel, .training, .late, .weekend]
+        /// R1 / R2 / R4 共用：RHR_z ≥ 2 视为升高。
+        public static let rhrZTrigger: Double = 2.0
+        /// R1 / R4 共用：ln rMSSD_z ≤ −2 视为下降。
+        public static let lnRMSSDZTrigger: Double = -2.0
+        /// R1：RR_z 必须 < 1.5（饮酒不升呼吸率，感染必升）。
+        public static let exogenousRespiratoryZCeiling: Double = 1.5
+        /// R1：皮温_z 必须 < 1.5。
+        public static let exogenousSkinTempZCeiling: Double = 1.5
+        /// R1：SpO2 较前一夜下降 ≥0.5 点算睡眠变差。
+        public static let spo2DropPoints: Double = 0.5
+        /// R1 关闭条件：次夜 RHR 回到 < 基线 + 2 bpm。
+        public static let exogenousRecoveryMarginBPM: Double = 2.0
+        /// R2：RHR ≥ 基线 + 4 bpm（Alavi 2022 阈值）。
+        public static let candidateRHRMarginBPM: Double = 4.0
+        /// R2：连续 ≥2 夜。
+        public static let candidateMinimumStreak: Int = 2
+        /// R2 次要通道：RR_z ≥ 2（≈ +1.0 rpm）或皮温_z ≥ 2 至少 1 夜同向。
+        public static let secondaryZTrigger: Double = 2.0
+        /// R3：R2 推送后第 3–4 夜全部通道回到带内 → TRANSIENT_IMMUNE（疫苗反应 4 夜内回基线）。
+        public static let transientImmuneWindow: ClosedRange<Int> = 3...4
+        /// R3「回到带内」= 回到典型范围 ±2 MAD 之内。z 以 1.4826 × MAD 为单位，
+        /// 所以带内阈是 2 / 1.4826 ≈ 1.349，不是 2（R-8-1）。
+        public static let inBandZ: Double = Baseline.typicalRangeMADMultiplier / Baseline.madToSigma
+        /// R4 热夜：皮温_z ≥ 2。
+        public static let hotNightSkinTempZ: Double = 2.0
+        /// R4 热夜：RR_z < 1 时不视为发热（卧室 >24 °C 即可产生同样组合）。
+        public static let hotNightRespiratoryZCeiling: Double = 1.0
+        /// 规格 7.1 推送规则：红色后同一事件 7 天内最多再报 1 次升级（`AcuteRuleState.lastRedDay` 的限流窗）。
+        public static let redEscalationWindowDays: Int = 7
+    }
+
+    // MARK: - 规格 7.1 确认层 CUSUM
+
+    /// 单变量单边 CUSUM，主通道睡眠 RHR。来源：Siegmund 1985；Mishra 2020（健康期 0.29 次/30 天）。置信 中。
+    /// 校准预算（模拟长度、二分轮数、φ 的最少残差数）规格没给，由 Task 10 在 `extension EngineParameters.Calibration` 里补（R-2-4）。
+    public enum CUSUM {
+        /// 规格 7.1、15：k = 0.5（针对约 1 SD ≈ 2.5–3 bpm 的漂移）。残差是滞后基线的 z 值，k 也以 σ 为单位。
+        public static let k: Double = 0.5
+        /// 校准前的起始阈值 **3.0**（R-9-2）。规格 7.1 原文「iid 理论 h ≈ 3.4」对应 180 天旧目标；
+        /// Siegmund 近似下 k = 0.5、ARL0 = 120 对应 h ≈ 3.0（h = 3.4 对应 181 天）。规格 7.1 已同步改（本任务 Step 3 末段）。
+        /// 最终 h 由 AR(1) 模拟校准。
+        public static let iidInitialThreshold: Double = 3.0
+        /// 规格 7.1、15：目标 ARL0 = 120 天（诚实承认每年约 3 次无意义报警）。
+        public static let targetARL0Days: Double = 120
+        /// 规格 7.1：设备端 10⁴ 条 AR(1) 序列。
+        public static let calibrationSimulations: Int = 10_000
+        /// 规格 7.1 推送规则：确认层越阈且**次夜仍越阈**为红 —— 连续 2 夜。
+        public static let redConfirmationNights: Int = 2
+    }
+
+    // MARK: - 规格 7.2 长期层
+
+    /// 来源：West & Harrison 趋势 DLM；2.77 × SEM；Perera 2006；Kodama；Alavi。置信 中。
+    public enum LongTerm {
+        /// 规格 7.2：每 4 周结算一次。
+        public static let evaluationIntervalDays: Int = 28
+        /// 规格 7.2：检验过去 8 周的累计变化（契约 `LongTermChangeTest`：Δ̂ = 56·β̂）。
+        public static let cumulativeWindowDays: Int = 56
+        /// 规格 7.2：累计变化的 90% 可信区间不含 0。
+        public static let credibleLevel: Double = 0.90
+        /// 规格 7.2、15：MDC95 = 2.77 × SEM；MDC95_week = MDC95_single / √n_week。
+        public static let mdcMultiplier: Double = 2.77
+        /// 规格 7.2：周有效样本 ≥4（R-12-1：按特征换成 n_total/8 ≥ 4 或 n_total ≥ 4）。
+        public static let minimumWeeklySamples: Int = 4
+        /// 规格 15「MDC95 单次」。`totalSleepTime` 以分钟计（R-4-7），所以是 91 而不是 5460 秒。
+        public static let mdc95Single: [FeatureKey: Double] = [
+            .vo2Max: 3.3,              // mL/kg/min
+            .walkingSpeed: 0.22,       // m/s
+            .sleepRHR: 4.7,            // bpm
+            .lnRMSSD: 0.23,            // ln ms
+            .respiratoryRate: 1.4,     // rpm
+            .totalSleepTime: 91,       // 分钟（规格 91 min）
+        ]
+        /// 规格 7.2、15「MCID」。SRI 5 分与 SBP 5 mmHg 不对应任何 `FeatureKey`，记为第二版（R-12-2）；
+        /// 表里没有的键按 MCID = 0 处理，即只受 MDC95 约束。
+        public static let mcid: [FeatureKey: Double] = [
+            .vo2Max: 1.0,          // mL/kg/min
+            .walkingSpeed: 0.05,   // m/s（Perera 2006 小有意义变化）
+            .sleepRHR: 2.0,        // bpm
+        ]
+    }
+
+    // MARK: - 规格 7.3 行为层
+
+    /// 非重叠日历周均值上的斜率检验。来源：抽样分布。置信 中。
+    /// 窗口周数（8）、月份哑变量的自由度门槛、先验宽度、中点折返锚点规格没给，由 Task 13 补（R-13-1）。
+    public enum Behavior {
+        /// 规格 7.3：斜率检验窗口 ≥4 个独立周。
+        public static let minimumWeeks: Int = 4
+        /// 规格 7.3：P(slope < 0) > 0.95。
+        public static let probabilityThreshold: Double = 0.95
+        /// 规格 7.3、15：实际意义阈 —— 步数 −1,000 步/日（契约 `evaluate(…, practicalThreshold:)` 的入参）。
+        public static let stepsPracticalThreshold: Double = 1_000
+        /// 规格 7.3、15：睡眠中点 SD +30 分钟，**秒**。这是行为层周统计量（中点 SD）的阈，
+        /// 与 DLM 特征 `sleepOnsetShift` 的小时单位无关。
+        public static let sleepMidpointSDPracticalThreshold: TimeInterval = 30 * 60
+        /// 规格 7.3：急性红色后 14 天内屏蔽行为层。
+        public static let suppressionAfterRedDays: Int = 14
+    }
+
+    // MARK: - 规格 5.7、7.5、14 冷启动与重置
+
+    /// 各层启用时间与重置阈值。规格 14 同时用「第 w 周」与「≥N 夜」两种说法，这里两种都给，
+    /// 并用 `firstDayIndex(ofWeek:)` 对齐。每层看哪个计数（打分夜数还是首个打分日起的天数）由 Task 13 决定
+    ///（`acuteRules` / `behavior` / `longTerm` 看首个打分日起的天数，`swcBand` / `acuteCUSUM` 看打分夜数）。
+    /// SWC 带的启用门槛不在这里：规格 14「第 4 周 SWC 带初版」= `SWC.establishmentWindowCycles`（28，R-1-4）。
+    public enum ColdStart {
+        /// 规格 7.5、14：第 5–8 周急性 R1/R2 判定，只写组件；≥28 夜。
+        public static let acuteRulesStartWeek: Int = 5
+        public static let acuteRulesMinimumScoredNights: Int = 28
+        /// 规格 7.5、14：第 9 周（≥56 夜）确认层 CUSUM 可推送。
+        public static let acuteCUSUMStartWeek: Int = 9
+        public static let acuteCUSUMMinimumScoredNights: Int = 56
+        /// 规格 7.3、7.5：行为层第 9 周起（不推送）。
+        public static let behaviorStartWeek: Int = 9
+        /// 规格 7.2、7.5：长期层第 27 周起（8 周基线 + 4 个月度窗）。
+        public static let longTermStartWeek: Int = 27
+        /// 规格 5.1、14：第 12 周折扣因子重选。
+        public static let discountReselectionWeek: Int = 12
+        /// 规格 5.7 / 7.1：连续缺失 >14 天重置检测器统计量（CUSUM、急性状态机、基线）。
+        public static let detectorResetMissingDays: Int = 14
+        /// 规格 5.7：连续缺失 >60 天重新进入冷启动。
+        public static let coldStartResetMissingDays: Int = 60
+
+        /// 「第 w 周起」换成行下标：第 1 周的第一天是下标 0，第 w 周的第一天是 (w−1)×7。w ≤ 0 视为第 1 周。
+        public static func firstDayIndex(ofWeek week: Int) -> Int {
+            max(week - 1, 0) * 7
+        }
+    }
+}

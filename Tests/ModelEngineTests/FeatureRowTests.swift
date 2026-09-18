@@ -1,0 +1,265 @@
+import Foundation
+import Testing
+import VitalsCore
+@testable import ModelEngine
+
+@Suite("FeatureRow：从 WHOOP 记录落位的规则")
+struct FeatureRowTests {
+
+    private typealias F = WhoopShapedFixtures
+
+    private func recovery(
+        scoreState: ScoreState = .scored,
+        calibrating: Bool = false,
+        rmssd: Double? = 61.5,
+        sleepID: String = "ecfc6a15-4661-442f-a9a4-f160dd7afae8"
+    ) throws -> RecoveryRecord {
+        try RecoveryRecord(
+            cycleID: CycleID("93845"), sleepID: SleepID(sleepID), scoreState: scoreState,
+            userCalibrating: calibrating, restingHeartRate: 52, hrvRMSSD: rmssd,
+            spo2Percentage: 96.3, skinTempCelsius: 33.2,
+            updatedAt: F.iso("2026-09-10T23:10:00Z")
+        )
+    }
+
+    private func sleep(
+        id: String = "ecfc6a15-4661-442f-a9a4-f160dd7afae8",
+        isNap: Bool = false,
+        scoreState: ScoreState = .scored,
+        slowWave: TimeInterval? = 5_400
+    ) throws -> SleepRecord {
+        try SleepRecord(
+            sleepID: SleepID(id),
+            start: F.iso("2026-09-10T15:10:00Z"), end: F.iso("2026-09-10T23:00:00Z"),
+            timezoneOffset: F.offsetPlus8, isNap: isNap, scoreState: scoreState,
+            totalSleepTime: 26_400, remTime: 6_600, slowWaveTime: slowWave, awakeTime: 1_800,
+            respiratoryRate: 14.2, sleepNeeded: 28_800,
+            updatedAt: F.iso("2026-09-10T23:10:00Z")
+        )
+    }
+
+    @Test("recovery 未打分：四个清晨字段全空，isScored 与 isCalibrating 都为 false")
+    func unscoredRecoveryYieldsNoMorningFields() throws {
+        // pendingRecovery 形状本没有 score 对象。这里故意让记录带着 RHR 且 calibrating = true，
+        // 证明落位看的是 score_state，不是字段是否存在（规格 5.7：SCORED 才入模）。
+        let row = try FeatureRow(
+            cycle: F.cycle93845(), mainSleep: sleep(),
+            recovery: recovery(scoreState: .pendingScore, calibrating: true), labels: []
+        )
+        #expect(row.isScored == false)
+        #expect(row.isCalibrating == false)
+        #expect(row.lnRMSSD == nil)
+        #expect(row.sleepRHR == nil)
+        #expect(row.spo2 == nil)
+        #expect(row.skinTemp == nil)
+        // 睡眠字段不受 recovery 打分状态影响
+        #expect(row.totalSleepTime == 26_400)
+    }
+
+    @Test("rMSSD 非正数不取对数：lnRMSSD 为 nil 而不是 −∞")
+    func nonPositiveRMSSDIsMissing() throws {
+        let zero = try FeatureRow(cycle: F.cycle93845(), mainSleep: sleep(), recovery: recovery(rmssd: 0), labels: [])
+        let negative = try FeatureRow(cycle: F.cycle93845(), mainSleep: sleep(), recovery: recovery(rmssd: -1), labels: [])
+        #expect(zero.lnRMSSD == nil)
+        #expect(negative.lnRMSSD == nil)
+        // 其它清晨字段照常
+        #expect(zero.sleepRHR == 52)
+        #expect(zero.isScored)
+    }
+
+    @Test("小睡不能充当主睡眠：六个睡眠字段全空")
+    func napIsNotAMainSleep() throws {
+        let row = try FeatureRow(
+            cycle: F.cycle93845(), mainSleep: F.nap93845(), recovery: nil, labels: []
+        )
+        #expect(row.sleepOnset == nil)
+        #expect(row.sleepEnd == nil)
+        #expect(row.totalSleepTime == nil)
+        #expect(row.remTime == nil)
+        #expect(row.slowWaveTime == nil)
+        #expect(row.respiratoryRate == nil)
+    }
+
+    @Test("recovery.sleepID 与主睡眠不一致：睡眠字段视为缺失，清晨字段保留（不混两夜）")
+    func mismatchedSleepIDDropsSleepFields() throws {
+        let row = try FeatureRow(
+            cycle: F.cycle93845(),
+            mainSleep: sleep(id: "aaaaaaaa-4661-442f-a9a4-f160dd7afae8"),
+            recovery: recovery(sleepID: "ecfc6a15-4661-442f-a9a4-f160dd7afae8"),
+            labels: []
+        )
+        #expect(row.sleepOnset == nil)
+        #expect(row.sleepEnd == nil)
+        #expect(row.totalSleepTime == nil)
+        #expect(row.slowWaveTime == nil)
+        #expect(row.sleepRHR == 52)
+        #expect(row.isScored)
+        // 未打分的 recovery 也带 sleep_id（pendingRecovery 形状），同样参与一致性检查
+        let pending = try FeatureRow(
+            cycle: F.cycle93845(),
+            mainSleep: sleep(id: "aaaaaaaa-4661-442f-a9a4-f160dd7afae8"),
+            recovery: recovery(scoreState: .pendingScore, sleepID: "ecfc6a15-4661-442f-a9a4-f160dd7afae8"),
+            labels: []
+        )
+        #expect(pending.sleepOnset == nil)
+        #expect(pending.isScored == false)
+    }
+
+    @Test("没有 recovery 时主睡眠照常落位")
+    func absentRecoveryKeepsSleep() throws {
+        let row = try FeatureRow(cycle: F.cycle93845(), mainSleep: sleep(), recovery: nil, labels: [])
+        let onset = try F.iso("2026-09-10T15:10:00Z")
+        let wake = try F.iso("2026-09-10T23:00:00Z")
+        #expect(row.isScored == false)
+        #expect(row.sleepOnset == onset)
+        #expect(row.sleepEnd == wake)
+        #expect(row.totalSleepTime == 26_400)
+        #expect(row.respiratoryRate == 14.2)
+    }
+
+    @Test("主睡眠未打分：时间戳保留，时长与呼吸率为空")
+    func pendingSleepKeepsTimestampsOnly() throws {
+        let row = try FeatureRow(cycle: F.cycle93845(), mainSleep: sleep(scoreState: .pendingScore), recovery: nil, labels: [])
+        let onset = try F.iso("2026-09-10T15:10:00Z")
+        let wake = try F.iso("2026-09-10T23:00:00Z")
+        #expect(row.sleepOnset == onset)
+        #expect(row.sleepEnd == wake)
+        #expect(row.totalSleepTime == nil)
+        #expect(row.remTime == nil)
+        #expect(row.slowWaveTime == nil)
+        #expect(row.respiratoryRate == nil)
+    }
+
+    @Test("周期未打分：即使记录带着 strain 也不入行")
+    func unscoredCycleHasNoStrain() throws {
+        let pending = try CycleRecord(
+            cycleID: CycleID("93846"), start: F.iso("2026-09-11T15:30:00Z"), end: nil,
+            timezoneOffset: F.offsetPlus8, strain: 7.5, scoreState: .pendingScore,
+            updatedAt: F.iso("2026-09-11T23:05:00Z")
+        )
+        let row = FeatureRow(cycle: pending, mainSleep: nil, recovery: nil, labels: [])
+        #expect(row.strain == nil)
+        #expect(row.cycleID == CycleID("93846"))
+        #expect(row.cycleStart == pending.start)
+        #expect(row.timezoneOffset == 8 * 3600)
+    }
+
+    @Test("Apple 字段原样透传，与 WHOOP 字段互不影响")
+    func appleFieldsPassThrough() throws {
+        let row = try FeatureRow(
+            cycle: F.cycle93845(), mainSleep: sleep(), recovery: recovery(),
+            steps: 8_412, walkingSpeed: 1.31, vo2Max: 41.2, standHours: 11.5,
+            labels: []
+        )
+        #expect(row.steps == 8_412)
+        #expect(row.walkingSpeed == 1.31)
+        #expect(row.vo2Max == 41.2)
+        #expect(row.standHours == 11.5)
+        #expect(row.strain == 14.2)
+        #expect(row.sleepRHR == 52)
+    }
+
+    @Test("噪声倍数：慢波 <30 分钟 ×4、校准期 ×4、叠加 ×16；30 分钟整不算不足；慢波未知按不足")
+    func noiseMultipliers() throws {
+        func row(slowWave: TimeInterval?, calibrating: Bool) throws -> FeatureRow {
+            try FeatureRow(
+                cycle: F.cycle93845(), mainSleep: sleep(slowWave: slowWave),
+                recovery: recovery(calibrating: calibrating), labels: []
+            )
+        }
+        let exactlyThirty = try row(slowWave: 1_800, calibrating: false)
+        let short = try row(slowWave: 1_799, calibrating: false)
+        let calibratingOnly = try row(slowWave: 1_800, calibrating: true)
+        let both = try row(slowWave: 1_799, calibrating: true)
+        let unknownSlowWave = try row(slowWave: nil, calibrating: false)
+        #expect(exactlyThirty.hrvNoiseMultiplier == 1)
+        #expect(short.hrvNoiseMultiplier == 4)
+        #expect(calibratingOnly.hrvNoiseMultiplier == 4)
+        #expect(both.hrvNoiseMultiplier == 16)
+        #expect(unknownSlowWave.hrvNoiseMultiplier == 4)   // 与 SleepRecord.hrvNoiseMultiplier 一致
+        // RHR 只受校准期影响
+        #expect(short.rhrNoiseMultiplier == 1)
+        #expect(calibratingOnly.rhrNoiseMultiplier == 4)
+        #expect(both.rhrNoiseMultiplier == 4)
+    }
+
+    @Test("缺失占位行：没有任何观测，不算已打分，标签为空")
+    func missingRowIsEmpty() throws {
+        let start = try F.iso("2026-09-12T15:00:00Z")
+        let row = FeatureRow.missing(cycleID: CycleID("gap-1"), cycleStart: start, timezoneOffset: 0)
+        #expect(row.cycleID == CycleID("gap-1"))
+        #expect(row.cycleStart == start)
+        #expect(row.timezoneOffset == 0)
+        #expect(row.isScored == false)
+        #expect(row.isCalibrating == false)
+        #expect(row.labels.isEmpty)
+        #expect(row.lnRMSSD == nil)
+        #expect(row.sleepRHR == nil)
+        #expect(row.spo2 == nil)
+        #expect(row.skinTemp == nil)
+        #expect(row.totalSleepTime == nil)
+        #expect(row.remTime == nil)
+        #expect(row.slowWaveTime == nil)
+        #expect(row.respiratoryRate == nil)
+        #expect(row.sleepOnset == nil)
+        #expect(row.sleepEnd == nil)
+        #expect(row.strain == nil)
+        #expect(row.steps == nil)
+        #expect(row.walkingSpeed == nil)
+        #expect(row.vo2Max == nil)
+        #expect(row.standHours == nil)
+        // 缺失行的 HRV 噪声倍数按慢波未知处理，不是 1
+        #expect(row.hrvNoiseMultiplier == 4)
+        #expect(row.rhrNoiseMultiplier == 1)
+    }
+
+    @Test("adding(labels:)：并集语义，其余字段逐一相同；加空集与加已有标签都不改变行")
+    func addingLabelsIsUnionAndKeepsEverythingElse() throws {
+        let base = try FeatureRow(
+            cycle: F.cycle93845(), mainSleep: sleep(), recovery: recovery(),
+            steps: 8_412, walkingSpeed: 1.31, vo2Max: 41.2, standHours: 11,
+            labels: [.late]
+        )
+        let added = base.adding(labels: [.exogenous, .transientImmune])
+        #expect(added.labels == [.late, .exogenous, .transientImmune])
+        // 除标签外逐字段相同：把 added 的标签换回 base 的，两行必须相等
+        let stripped = FeatureRow(
+            cycleID: added.cycleID, cycleStart: added.cycleStart, timezoneOffset: added.timezoneOffset,
+            labels: base.labels,
+            lnRMSSD: added.lnRMSSD, sleepRHR: added.sleepRHR, spo2: added.spo2, skinTemp: added.skinTemp,
+            isCalibrating: added.isCalibrating, isScored: added.isScored,
+            totalSleepTime: added.totalSleepTime, remTime: added.remTime, slowWaveTime: added.slowWaveTime,
+            respiratoryRate: added.respiratoryRate, sleepOnset: added.sleepOnset, sleepEnd: added.sleepEnd,
+            strain: added.strain, steps: added.steps, walkingSpeed: added.walkingSpeed,
+            vo2Max: added.vo2Max, standHours: added.standHours
+        )
+        #expect(stripped == base)
+        // 原行不变（值语义）
+        #expect(base.labels == [.late])
+        // 空集与已有标签：恒等
+        #expect(base.adding(labels: []) == base)
+        #expect(base.adding(labels: [.late]) == base)
+        // 与逐步追加等价
+        #expect(base.adding(labels: [.exogenous]).adding(labels: [.transientImmune]) == added)
+    }
+
+    @Test("Codable 往返后相等：含标签集合、全部可选字段与全空的占位行")
+    func codableRoundTrip() throws {
+        let full = try FeatureRow(
+            cycle: F.cycle93845(), mainSleep: sleep(), recovery: recovery(),
+            steps: 8_412, walkingSpeed: 1.31, vo2Max: 41.2, standHours: 11,
+            labels: [.travel, .late]
+        )
+        let missing = try FeatureRow.missing(
+            cycleID: CycleID("gap-1"), cycleStart: F.iso("2026-09-12T15:00:00Z"), timezoneOffset: -5 * 3600
+        )
+        for row in [full, missing] {
+            let data = try JSONEncoder().encode(row)
+            let decoded = try JSONDecoder().decode(FeatureRow.self, from: data)
+            #expect(decoded == row)
+        }
+        // 往返不是恒真：两行本身不同
+        #expect(full != missing)
+        #expect(full.labels == [.travel, .late])
+    }
+}
