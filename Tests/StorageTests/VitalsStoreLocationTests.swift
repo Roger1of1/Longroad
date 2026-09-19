@@ -16,6 +16,9 @@ struct VitalsStoreLocationTests {
         try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup ?? false
     }
 
+    // 目录级 isExcludedFromBackup 向后建文件传播只在 macOS 成立（阶段 3 Task 1 在 iOS 模拟器实测不传播）。
+    // iOS 上的保护靠开库后对主库与 -wal/-shm 逐文件排除；真机行为见 docs/field-validation.md。
+    #if os(macOS)
     @Test("目录级排除：设标志之后在目录里新建的文件，也被系统算作排除")
     func directoryLevelExclusionCoversLaterFiles() throws {
         let containerDirectory = try makeTempDirectory()
@@ -34,6 +37,7 @@ struct VitalsStoreLocationTests {
         #expect(FileManager.default.createFile(atPath: storeURL.path, contents: Data()))
         #expect(try isExcludedFromBackup(storeURL))
     }
+    #endif
 
     @Test("目录已存在时重复调用不报错，返回同一个存储文件 URL")
     func prepareStoreDirectoryIsIdempotent() throws {

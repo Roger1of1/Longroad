@@ -243,3 +243,11 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
 - 用户在设置里关掉本 app 的 Live Activity 后，`Activity.request` 的错误码：___（Task 12 按它退回通知路径）
 - 结论：`FocusConstants` 的 update 最小间隔 ___ 秒、收尾保留 ___ 分钟；`LiveActivityIntent` 不可用时的退路：
   □ 组件按钮只写 `FocusSession` 行并 reload，Live Activity 改在 app 前台时请求　□ 其它 ___
+
+## 14. iOS 上备份排除是否覆盖 SQLite 重建的 -wal/-shm
+
+阶段 2 假设「对目录设 `isExcludedFromBackup` 后，之后新建的文件继承排除」；阶段 3 Task 1 在 iOS 模拟器实测**不继承**（macOS 继承）。现在的保护是开库后对主库与 `-wal`/`-shm` 逐文件排除，但 SQLite checkpoint 后重建的 WAL 在下次开库前没有标志。
+
+- 真机开库、写入、干净关闭、再开库后，`default.store-wal` 的 `isExcludedFromBackup` 读回值：
+- 触发一次 iCloud 备份后，用 iMazing 或备份体积变化核对 `-wal` 是否被备份：
+- 若被备份：改为每次 `save()` 后重新打标志，或改用 `journal_mode=DELETE`（性能代价待评）：□ 需要　□ 不需要
