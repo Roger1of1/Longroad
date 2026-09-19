@@ -157,8 +157,8 @@ struct AcuteRuleEngineTests {
 
     // MARK: - R0
 
-    @Test("R0：带 TRAVEL / TRAINING / LATE / WEEKEND 之一时阈值 ×1.5 且不许单独触发",
-          arguments: [ContextLabel.travel, .training, .late, .weekend])
+    @Test("R0：带 TRAVEL / TRAINING / LATE / WEEKEND / LUTEAL 之一时阈值 ×1.5 且不许单独触发（LUTEAL 是阶段 3 Task 2 追加）",
+          arguments: [ContextLabel.travel, .training, .late, .weekend, .luteal])
     func contextLabelRaisesThreshold(label: ContextLabel) throws {
         let out = try #require(run([Night(labels: [label])]).outputs.first)
         #expect(out.thresholdMultiplier == 1.5)
@@ -174,6 +174,21 @@ struct AcuteRuleEngineTests {
         let engineLabelled = try #require(run([Night(labels: [.exogenous, .transientImmune])]).outputs.first)
         #expect(engineLabelled.thresholdMultiplier == 1.0)
         #expect(engineLabelled.allowsStandaloneTrigger == true)
+    }
+
+    @Test("同相位夜不足 10 时退回标准窗并 ×1.5 阈值：LUTEAL 夜的感染样偏离 thresholdMultiplier == 1.5、不置黄，但簇仍成立（R0 只压 verdict）")
+    func lutealNightFallsBackToContextThreshold() throws {
+        var luteal = Self.elevated
+        luteal.labels = [.luteal]
+        let result = run([Self.normal, luteal, luteal])
+        #expect(result.outputs[1].thresholdMultiplier == 1.5)
+        #expect(result.outputs[2].thresholdMultiplier == 1.5)
+        #expect(result.outputs[2].allowsStandaloneTrigger == false)
+        #expect(result.outputs[2].isYellow == false)
+        #expect(result.outputs[2].verdict == .none)
+        // 簇起点仍写（与 WEEKEND 同款：标签夜只是不置黄），CUSUM 那边靠 ×1.5 吸收
+        #expect(result.state.candidateStreak == 2)
+        #expect(result.state.clusterStartDay == 31)
     }
 
     // MARK: - 无基线

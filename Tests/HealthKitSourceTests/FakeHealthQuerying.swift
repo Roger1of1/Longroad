@@ -30,6 +30,8 @@ actor FakeHealthQuerying: HealthQuerying {
     var bucketCounts: [HealthQuantity: Int] = [:]
     var bucketCountError: (any Error)?
     var workoutRecords: [WorkoutRecord]
+    /// `menstrualFlowDays` 的返回值（阶段 3 Task 2）；调用参数记在 `lastFlowDaysRange`。
+    var flowDays: [Date] = []
 
     private(set) var lastAllowedSources: [SourceDescriptor] = []
     /// 每个量最近一次被查询时收到的来源列表。`lastAllowedSources` 会被后续调用覆盖，
@@ -41,6 +43,7 @@ actor FakeHealthQuerying: HealthQuerying {
     private(set) var lastBucketLength: TimeInterval?
     private(set) var lastAverageRange: Range<Date>?
     private(set) var lastLatestDay: Date?
+    private(set) var lastFlowDaysRange: Range<Date>?
 
     /// 便利初始化器：所有量返回同一份来源列表，兼容修复前就有的测试写法。
     init(
@@ -84,6 +87,10 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func setBucketCountError(_ error: (any Error)?) {
         bucketCountError = error
+    }
+
+    func setFlowDays(_ days: [Date]) {
+        flowDays = days
     }
 
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
@@ -135,5 +142,10 @@ actor FakeHealthQuerying: HealthQuerying {
         allowedSourcesByQuantity[quantity] = allowedSources
         lastAverageRange = from..<to
         return averages[quantity]
+    }
+
+    func menstrualFlowDays(from: Date, to: Date) async throws -> [Date] {
+        lastFlowDaysRange = from..<to
+        return flowDays
     }
 }

@@ -140,7 +140,10 @@ final class AppEnvironment {
             return
         }
         let seed = EngineSeed.loadOrCreate(defaults: defaults) { UInt64.random(in: .min ... .max) }
-        let engine = EngineService(store: store, profile: newProfile, seed: seed, now: now)
+        let engine = EngineService(
+            store: store, profile: newProfile, seed: seed, now: now,
+            anchorProvider: anchorProvider(for: newProfile)
+        )
         self.engine = engine
         coordinator = SettlementCoordinator(
             whoop: whoop, store: store,
@@ -150,6 +153,22 @@ final class AppEnvironment {
         needsProfile = false
         // 性别与年龄是个人健康信息，按 os_log 默认的 private 落日志。
         logger.info("引擎已就绪：\(newProfile.sex.rawValue)，\(Int(newProfile.ageYears)) 岁")
+    }
+
+    /// 月经锚点来源（阶段 3 Task 2）：女性且有经期记录的档案才有——每次引擎运行前查 HealthKit 最近
+    /// `menstrualLookbackDays` 天的经期起点，周期长度取档案值。其它档案 nil（引擎按无锚点运行）。
+    private func anchorProvider(for profile: UserProfile) -> EngineService.AnchorProvider? {
+        guard profile.sex == .female, let cycleLength = profile.menstrualCycleLengthDays else { return nil }
+        let health = health
+        let now = now
+        let calendar = calendar
+        let lookbackDays = Self.menstrualLookbackDays
+        return {
+            let end = now()
+            let start = calendar.date(byAdding: .day, value: -lookbackDays, to: end) ?? end
+            let starts = try await health.menstrualPeriodStarts(from: start, to: end)
+            return MenstrualAnchor(periodStarts: starts, cycleLengthDays: cycleLength)
+        }
     }
 }
 

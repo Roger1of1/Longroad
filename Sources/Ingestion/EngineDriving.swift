@@ -8,7 +8,10 @@ import VitalsCore
 /// 存在的唯一理由是让 `EngineService` 的测试能注入一个记录调用、不做数值计算的假引擎，
 /// 验证「什么时候重放、什么时候推进一天、事件写了哪些天」这些编排规则。生产永远用 `EngineRunnerDriver`。
 public protocol EngineDriving: Sendable {
-    func replay(rows: [FeatureRow], profile: UserProfile, seed: UInt64) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])
+    /// `anchor`：月经锚点（阶段 3 Task 2），进快照；nil 时相位走 dayIndex 占位。
+    func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])
     func advance(_ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int) -> DailyEngineOutput
 }
 
@@ -16,8 +19,10 @@ public protocol EngineDriving: Sendable {
 public struct EngineRunnerDriver: EngineDriving, Equatable {
     public init() {}
 
-    public func replay(rows: [FeatureRow], profile: UserProfile, seed: UInt64) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
-        EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+    public func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        EngineRunner.replay(rows: rows, profile: profile, seed: seed, anchor: anchor)
     }
 
     public func advance(_ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int) -> DailyEngineOutput {

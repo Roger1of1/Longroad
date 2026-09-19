@@ -19,6 +19,7 @@ struct SWCBandTests {
         _ day: Int,
         ln: Double?,
         isScored: Bool = true,
+        isCalibrating: Bool = false,
         labels: Set<ContextLabel> = []
     ) -> FeatureRow {
         FeatureRow(
@@ -30,7 +31,7 @@ struct SWCBandTests {
             sleepRHR: nil,
             spo2: nil,
             skinTemp: nil,
-            isCalibrating: false,
+            isCalibrating: isCalibrating,
             isScored: isScored,
             totalSleepTime: nil,
             remTime: nil,
@@ -461,6 +462,48 @@ struct SWCBandTests {
         let sparseStep = SWCBand.step(&sparseState, rows: sparse, at: 60)
         #expect(sparseStep.position == .unavailable)
         #expect(sparseStep.rolling7Mean == nil)
+    }
+
+    @Test("校准夜不进 SWC 的 7 日均值：user_calibrating 的夜既不计入均值也不计有效夜（规格 5.7，阶段 3 Task 2）")
+    func calibratingNightsLeaveRollingWindow() throws {
+        let seeded = SWCState(bandHalfWidth: 0.125, baselineMean: 4.0, lastRecomputeDay: 59)
+        // rows 54...56 校准夜、值 9.0;rows 57...60 = 3.9(4 个有效夜 ≥ 3)。若按 isScored 纳入 → 均值 6.09 → .above
+        var rows = (0...53).map { row($0, ln: 9.0) }
+        for i in 54...56 { rows.append(row(i, ln: 9.0, isCalibrating: true)) }
+        for i in 57...60 { rows.append(row(i, ln: 3.9)) }
+        var state = seeded
+        let step = SWCBand.step(&state, rows: rows, at: 60)
+        let stepRolling = try #require(step.rolling7Mean)
+        #expect(isApproximatelyEqual(stepRolling, 3.9, tolerance: 1e-9))
+        #expect(step.position == .within)
+
+        // 有效夜数少一:rows 54...58 校准(5 个)、rows 59...60 = 3.9(只有 2 个有效夜 < 3)→ 不可用
+        var sparse = (0...53).map { row($0, ln: 9.0) }
+        for i in 54...58 { sparse.append(row(i, ln: 9.0, isCalibrating: true)) }
+        for i in 59...60 { sparse.append(row(i, ln: 3.9)) }
+        var sparseState = seeded
+        let sparseStep = SWCBand.step(&sparseState, rows: sparse, at: 60)
+        #expect(sparseStep.position == .unavailable)
+        #expect(sparseStep.rolling7Mean == nil)
+    }
+
+    @Test("校准夜不进 SWC 的建立窗:28 夜里 15 夜校准 → 有效 13 < 14 不建立;14 夜校准 → 用剩余 14 夜建立")
+    func calibratingNightsLeaveEstablishmentWindow() throws {
+        // 夹具 A(δ = 0.30):rows 0..<12 交替 ±0.3、12..<28 = m。把 12..<27 的 15 夜标成校准 → 剩 13 夜 → 不建立
+        var rows = fixtureA(delta: 0.30, today: Self.m)
+        for i in 12..<27 { rows[i] = row(i, ln: Self.m, isCalibrating: true) }
+        var state = SWCState()
+        _ = SWCBand.step(&state, rows: rows, at: 28)
+        #expect(state.bandHalfWidth == nil)
+
+        // 只标 12..<26 的 14 夜 → 剩 14 夜(12 个 ±0.3 + 2 个 m):mean = m,sampleSD = √(12·0.09/13) → SWC = 0.5·SD
+        var fourteen = fixtureA(delta: 0.30, today: Self.m)
+        for i in 12..<26 { fourteen[i] = row(i, ln: Self.m, isCalibrating: true) }
+        var fourteenState = SWCState()
+        _ = SWCBand.step(&fourteenState, rows: fourteen, at: 28)
+        let halfWidth = try #require(fourteenState.bandHalfWidth)
+        // 容差 1e-9:0.5 × √(1.08/13) = 0.14411… 与全 28 夜的 0.10 不同,证明校准夜确实被剔除而不是当作 m 计入
+        #expect(isApproximatelyEqual(halfWidth, 0.5 * (12 * 0.09 / 13).squareRoot(), tolerance: 1e-9))
     }
 
     @Test("TRAINING 夜照常计入 7 日均值")

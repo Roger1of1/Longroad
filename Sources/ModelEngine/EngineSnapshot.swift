@@ -33,6 +33,10 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     public var relabels: [Int: ContextLabel]
     public var lastLongTermEvalDay: Int?
     public var lastBehaviorEvalWeek: Int?
+    /// 月经锚点（阶段 3 Task 2）：`CovariateBuilder.regressors(… anchor:)` 的相位来源。可选字段，2.0.0 的 JSON 没有这个键、
+    /// 解出 nil。锚点变化**不**触发重放：`EngineService` 每次运行前刷新它再推进，相位项的 β 由折扣 DLM 自然吸收
+    ///（当前 Fourier 块以 G 的旋转承担相位，`phase` 只透传，见 `StateBlock.fourier`）。
+    public var anchor: MenstrualAnchor?
 
     public init(
         engineVersion: String,
@@ -50,7 +54,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         lastCalibrationDay: Int?,
         relabels: [Int: ContextLabel],
         lastLongTermEvalDay: Int?,
-        lastBehaviorEvalWeek: Int?
+        lastBehaviorEvalWeek: Int?,
+        anchor: MenstrualAnchor? = nil
     ) {
         self.engineVersion = engineVersion
         self.seed = seed
@@ -68,14 +73,16 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         self.relabels = relabels
         self.lastLongTermEvalDay = lastLongTermEvalDay
         self.lastBehaviorEvalWeek = lastBehaviorEvalWeek
+        self.anchor = anchor
     }
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
-    /// 其余全部为空。`profile` 与 `calibrationSimulations` 从此固定在快照里。
+    /// 其余全部为空。`profile` 与 `calibrationSimulations` 从此固定在快照里；`anchor` 可随后由调用方更新。
     public static func initial(
         profile: UserProfile,
         seed: UInt64,
-        calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations
+        calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
+        anchor: MenstrualAnchor? = nil
     ) -> EngineSnapshot {
         var filters: [FeatureKey: FeatureFilterState] = [:]
         for key in FeatureKey.allCases {
@@ -97,7 +104,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
             lastCalibrationDay: nil,
             relabels: [:],
             lastLongTermEvalDay: nil,
-            lastBehaviorEvalWeek: nil
+            lastBehaviorEvalWeek: nil,
+            anchor: anchor
         )
     }
 

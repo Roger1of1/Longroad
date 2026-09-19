@@ -234,4 +234,21 @@ struct ContextLabelerTests {
         ))
         #expect(labels.isSuperset(of: [.travel, .training, .weekend]))
     }
+
+    @Test("LUTEAL（阶段 3 Task 2）：原始值 LUTEAL、不退出水平更新、不暂停动作触发计数；ContextLabeler 不打它（由 Ingestion 的序列器按锚点打）")
+    func lutealIsAPassiveDetectorLabel() {
+        #expect(ContextLabel.luteal.rawValue == "LUTEAL")
+        #expect(ContextLabel(rawValue: "LUTEAL") == .luteal)
+        #expect(ContextLabel.luteal.suppressesLevelUpdate == false)
+        #expect(ContextLabel.luteal.pausesActionTriggerCounting == false)
+        #expect(ContextLabel.allCases.count == 7)
+        let prev = cycle(id: "1", startEpoch: 0, offset: 8 * 3600, strain: 18)
+        let friday = cycle(id: "2", startEpoch: 86400 + 22 * 3600, offset: 0, strain: 8)
+        let labels = ContextLabeler.labels(LabelInputs(
+            cycle: friday, previousCycle: prev, mainSleep: nil,
+            strainPercentile90: 16, medianSleepOnsetSecondsOfDay: nil,
+            activeTravelDaysRemaining: 0, calendar: utc
+        ))
+        #expect(!labels.contains(.luteal))
+    }
 }

@@ -17,4 +17,23 @@ extension EngineParameters.Baseline {
     /// 再少的中位数更像噪声而不是趋势。与基线窗的 `minimumValidNights`（R-1-3 改为 10）是两个不同的量：
     /// 前者管「某一天的 60 日趋势值是否可信」，后者管「基线窗里可用的夜数是否够」。录入 2026-09-18。
     public static let skinTempTrendMinimumValidNights: Int = 14
+
+    // MARK: - 阶段 3 Task 2（ModelEngine 2.1.0）：女性用户急性层
+
+    /// 女性用户皮温通道 z 的分母下限（°C）：`z = (x − median) / max(1.4826 × MAD, 0.3)`。仅 `sex == .female`。
+    /// 规格 7.1「女性用户皮温典型范围放宽到 ±0.3 °C」的可执行形式：把 ±0.3 °C 施加在 z 的尺度上，
+    /// 黄体期 +0.3–0.5 °C 的生理性升温在 MAD 极小的用户身上不再单独凑成 z ≥ 2 的次要通道。
+    /// 与 `femaleSkinTempMinimumHalfWidth`（`typicalRange` 的半宽下限，目前无消费方）同值、不同落点。录入 2026-09-18。
+    public static let femaleSkinTempScaleFloor: Double = 0.3
+
+    /// 黄体期分层基线的窗起点：`rows[max(0, t−49)...t−7]` 里同为 LUTEAL 的合格夜。
+    /// 裁定值，规格未给：49 天 ≈ 1.75 个 28 日周期，任一黄体期夜往回看 42 个下标必含上一周期完整的黄体期
+    /// （≈14 夜）加本周期已过的黄体期夜，够凑 ≥10 个同相位夜；再长会把两个月前的水平拉进来，与「滞后一周、
+    /// 不吸收当前抬升」的用意相悖。历史不足 49 天时截到 0 而不整体放弃：门槛是绝对夜数，不像标准窗那样靠窗长
+    /// 保证质量，否则第 2 个黄体期前半全部退回标准窗，正是要修的「每月红一次」。录入 2026-09-18。
+    public static let lutealWindowStartDays: Int = 49
+
+    /// 分层窗最少同相位夜；不足退回标准窗并由 R0（LUTEAL 已入 `AcuteRules.contextLabels`）把确认层阈值 ×1.5。
+    /// 与 R-1-3 的 `minimumValidNights` 同为 10：同一个「窗内够不够」的门槛，不另设。录入 2026-09-18。
+    public static let lutealMinimumValidNights: Int = 10
 }

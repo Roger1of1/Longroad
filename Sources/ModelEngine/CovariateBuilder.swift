@@ -14,15 +14,32 @@ public enum CovariateBuilder {
     /// - `values`：三个回归项任一缺失（t = 0 无前一周期、前一周期 strain 缺失、当夜 TST 缺失、
     ///   历史有效值不足、当夜入睡时刻缺失或中位数窗不足）即为 nil；
     /// - `indicator`：总能算出，取自 `rows[t]`；
-    /// - `phase`：取自 `t`；非女性或无有限正周期长度时 nil。
+    /// - `phase`：取自 `t`（dayIndex 占位）；非女性或无有限正周期长度时 nil。
     ///
     /// `t` 必须是 `rows` 的有效下标；越界是调用方的编程错误（与 R-3-7 同一处理）。
+    /// 等于 `regressors(rows:at:profile:anchor: nil)`。
     public static func regressors(rows: [FeatureRow], at t: Int, profile: UserProfile) -> Regressors {
+        regressors(rows: rows, at: t, profile: profile, anchor: nil)
+    }
+
+    /// 带月经锚点的版本（阶段 3 Task 2）：`anchor` 非 nil 时相位来自锚点——`anchor.phase(at:)` 对这一夜的日历锚点
+    /// （`FeatureRow.nightAnchorDate`，R-1-13 规则 4：月经相位是夜间特征，用 cycleStart − 12 h 的当地日）；
+    /// 锚点没有覆盖到这一夜（早于第一次经期起点）时为 nil，不退回占位——两种相位零点混在同一序列里没有意义。
+    /// `anchor` 为 nil 时沿用 `menstrualPhase(dayIndex:profile:)` 的占位。两条路都只对 `profile.sex == .female` 给相位（R-5-3）。
+    public static func regressors(
+        rows: [FeatureRow], at t: Int, profile: UserProfile, anchor: MenstrualAnchor?
+    ) -> Regressors {
         precondition(rows.indices.contains(t), "CovariateBuilder.regressors: t = \(t) 不在 rows 下标范围内")
+        let phase: Double?
+        if let anchor {
+            phase = anchoredMenstrualPhase(row: rows[t], profile: profile, anchor: anchor)
+        } else {
+            phase = menstrualPhase(dayIndex: t, profile: profile)
+        }
         return Regressors(
             values: regressionValues(rows: rows, at: t),
             indicator: workdayIndicator(row: rows[t]),
-            phase: menstrualPhase(dayIndex: t, profile: profile)
+            phase: phase
         )
     }
 
@@ -131,6 +148,14 @@ public enum CovariateBuilder {
               length.isFinite, length > 0, dayIndex >= 0 else { return nil }
         let position = Double(dayIndex).truncatingRemainder(dividingBy: length)
         return (2 * Double.pi) * (position / length)
+    }
+
+    /// 锚点相位（阶段 3 Task 2）：`profile.sex == .female` 时 `anchor.phase(at: row.nightAnchorDate(calendar:))`，
+    /// 日历用 `Calendar.deterministic(offset: row.timezoneOffset)`；男性档案 nil（R-5-3）。
+    public static func anchoredMenstrualPhase(row: FeatureRow, profile: UserProfile, anchor: MenstrualAnchor) -> Double? {
+        guard profile.sex == .female else { return nil }
+        let calendar = Calendar.deterministic(offset: row.timezoneOffset)
+        return anchor.phase(at: row.nightAnchorDate(calendar: calendar))
     }
 
     // MARK: - 私有

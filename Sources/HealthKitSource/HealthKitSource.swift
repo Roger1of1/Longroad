@@ -135,6 +135,34 @@ public actor HealthKitSource {
         )
     }
 
+    // MARK: - 月经锚点（阶段 3 Task 2）
+
+    /// 同一次经期的两个记录日最多相隔这么久（秒）；更近的记录日并成同一次经期。
+    /// 裁定值，规格未给：简报写「连续日合并为一次经期」，连续日是 ≤ 1 天的特例；实际记录常漏一两天，
+    /// 严格按连续日会把一次经期拆成两个起点、让相位在经期中途归零。7 天：`UserProfileBuilder.menstrualCycleLengthRange`
+    /// 下限 20 天保证 7 天内不会出现两次真实经期；经期本身一般 3–7 天。（2026-09-18）
+    public static let periodMergeGap: TimeInterval = 7 * 86_400
+
+    /// `[from, to)` 内每次经期的首日（当地日零点，升序）：`menstrualFlow` 非 `.none` 的记录日，相隔 ≤ `periodMergeGap`
+    /// 的合并为一次经期，取首日。没有记录返回空数组。不走来源缓存，`refreshSourceCache()` 之前也能调。
+    public func menstrualPeriodStarts(from: Date, to: Date) async throws -> [Date] {
+        let days = try await querying.menstrualFlowDays(from: from, to: to)
+        return Self.periodStarts(flowDays: days)
+    }
+
+    /// 纯函数：记录日（任意顺序、可重复）→ 经期首日列表。相邻记录日相隔 > `periodMergeGap` 处切开。
+    public static func periodStarts(flowDays: [Date]) -> [Date] {
+        let sorted = Set(flowDays).sorted()
+        var starts: [Date] = []
+        var previous: Date?
+        for day in sorted {
+            defer { previous = day }
+            if let previous, day.timeIntervalSince(previous) <= periodMergeGap { continue }   // 同一次经期
+            starts.append(day)
+        }
+        return starts
+    }
+
     // MARK: - 私有
 
     private func allowedSources(for quantity: HealthQuantity) throws -> [SourceDescriptor] {

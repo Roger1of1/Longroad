@@ -218,6 +218,51 @@ public struct HealthKitQuerying: HealthQuerying {
         }
     }
 
+    /// 流量非 `.none` 的月经样本覆盖到的当地日。样本按 `[startDate, endDate]` 逐日展开（健康 app 一天一条，
+    /// 第三方经期 app 可能一条跨几天），再按 `calendar` 归到零点、去重、升序。
+    public func menstrualFlowDays(from: Date, to: Date) async throws -> [Date] {
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
+        // 回调里只把 (start, end, value) 带出来：`HKSample` 不保证 Sendable。
+        let spans: [(start: Date, end: Date, value: Int)] = try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: HKCategoryType(.menstrualFlow), predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
+            ) { _, samples, error in
+                if let error {
+                    if let healthError = error as? HKError, healthError.code == .errorNoData {
+                        continuation.resume(returning: [])
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
+                    return
+                }
+                let categories = (samples as? [HKCategorySample]) ?? []
+                continuation.resume(returning: categories.map { ($0.startDate, $0.endDate, $0.value) })
+            }
+            store.execute(query)
+        }
+        return Self.flowDays(spans: spans, calendar: calendar, upTo: to)
+    }
+
+    // MARK: - 纯函数（可单测）
+
+    /// 把 (start, end, value) 展开成流量非 `.none` 的当地日零点集合，升序。`end` 之后与 `upTo` 之后的日子不计。
+    /// 值枚举用 iOS 18 起的 `HKCategoryValueVaginalBleeding`（`HKCategoryValueMenstrualFlow` 已废弃，原始值相同：none = 5）。
+    static func flowDays(spans: [(start: Date, end: Date, value: Int)], calendar: Calendar, upTo: Date) -> [Date] {
+        var days: Set<Date> = []
+        for span in spans where span.value != HKCategoryValueVaginalBleeding.none.rawValue {
+            var day = calendar.startOfDay(for: span.start)
+            let last = calendar.startOfDay(for: max(span.start, span.end))
+            while day <= last, day < upTo {
+                days.insert(day)
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = next
+            }
+        }
+        return days.sorted()
+    }
+
     // MARK: - 私有
 
     /// 只放行白名单里的来源。没有匹配到任何来源时用一个恒假谓词，

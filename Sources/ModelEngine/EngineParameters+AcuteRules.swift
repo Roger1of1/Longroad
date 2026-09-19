@@ -2,6 +2,8 @@ import Foundation
 
 // 规格 7.1 没给数值、由 Task 8 裁定的急性规则常量（骨架 R-1-2）。
 // 规格给了数值的 16 个 `AcuteRules` 常量（含 R-8-1 改值后的 `inBandZ`）在 Task 1 的 `EngineParameters+Detection.swift`，这里不重复。
+// 阶段 3 Task 2 把 LUTEAL 追加进 `contextLabels`：静态常量不能在 extension 里重声明，改动落在
+// `EngineParameters+Detection.swift` 的原声明处，理由写在那条注释里。
 extension EngineParameters.AcuteRules {
 
     /// R1「REM 时长下降」的最小幅度（秒）：较前一夜缩短 ≥ 15 分钟才算睡眠结构变差。

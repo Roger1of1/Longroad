@@ -44,4 +44,9 @@ public protocol HealthQuerying: Sendable {
     func average(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
     ) async throws -> Double?
+
+    /// `[from, to)` 内有 `menstrualFlow` 记录且流量**不是** `.none` 的当地日历日（各日零点，升序、去重）。
+    /// 月经记录不走来源白名单（用户在健康 app 手记或经期 app 写入都算），所以没有 `allowedSources`。
+    /// 区间内没有样本返回空数组（HealthKit 的 `errorNoData` 也归空）。阶段 3 Task 2 的月经锚点用。
+    func menstrualFlowDays(from: Date, to: Date) async throws -> [Date]
 }

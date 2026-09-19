@@ -10,14 +10,45 @@ import VitalsCore
 struct ContextLabelSequencerTests {
 
     /// 第一遍（无标签）建行，再跑序列器。
-    private func labels(_ set: EngineFixtures.DaySet) -> (rows: [FeatureRow], labels: [CycleID: Set<ContextLabel>]) {
+    private func labels(
+        _ set: EngineFixtures.DaySet, anchor: MenstrualAnchor? = nil
+    ) -> (rows: [FeatureRow], labels: [CycleID: Set<ContextLabel>]) {
         let rows = FeatureRowBuilder.rows(
             cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, appleDailies: [:], labels: [:]
         )
         let result = ContextLabelSequencer.labels(
-            cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, rows: rows
+            cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, rows: rows, anchor: anchor
         )
         return (rows, result)
+    }
+
+    @Test("LUTEAL 按锚点打在夜的日历锚点日上：经期起点第 0 天、周期 28 → 第 14…27 天的夜带 LUTEAL，第 28 天归零；无锚点不打；23:00 入睡的夜锚点日 = 当天（cycleStart − 12 h）")
+    func lutealFollowsAnchor() {
+        // 第 d 天 23:00 UTC 入睡 → 夜的锚点 = 第 d 天零点；经期起点 = 第 0 天零点、第 28 天零点。
+        let set = EngineFixtures.consecutiveDays(30)
+        let anchor = MenstrualAnchor(
+            periodStarts: [EngineFixtures.date(day: 0), EngineFixtures.date(day: 28)], cycleLengthDays: 28
+        )
+        let labelled = labels(set, anchor: anchor).labels
+        for day in 0..<14 {
+            #expect(labelled[CycleID("\(day + 1)")]?.contains(.luteal) == false, "第 \(day) 天")
+        }
+        for day in 14..<28 {
+            #expect(labelled[CycleID("\(day + 1)")]?.contains(.luteal) == true, "第 \(day) 天")
+        }
+        #expect(labelled[CycleID("29")]?.contains(.luteal) == false)   // 第 28 天：新经期，相位 0
+        #expect(labelled[CycleID("30")]?.contains(.luteal) == false)
+
+        // 无锚点：一夜都不打
+        let plain = labels(set).labels
+        #expect(plain.values.allSatisfy { !$0.contains(.luteal) })
+
+        // 锚点日按 R-1-13：第 13 天的夜在第 14 天 01:00 才入睡（凌晨）→ 锚点日仍是第 13 天 → 卵泡期；
+        // 直接取 cycleStart 的日历日（第 14 天）会误打 LUTEAL
+        let earlyMorning = EngineFixtures.consecutiveDays(30, onsetHour: { $0 == 13 ? 25 : 23 })
+        let shifted = labels(earlyMorning, anchor: anchor).labels
+        #expect(shifted[CycleID("14")]?.contains(.luteal) == false)
+        #expect(shifted[CycleID("15")]?.contains(.luteal) == true)
     }
 
     /// 前 14 天按 [8, 10, 12, 14, 16] 循环，第 14 天 20，第 15 天 15，之后 8。

@@ -337,6 +337,36 @@ struct CovariateBuilderTests {
         #expect(CovariateBuilder.workdayIndicator(row: inPlusOne) == 1)
     }
 
+    // MARK: - 锚点相位（阶段 3 Task 2）
+
+    @Test("锚点存在时协变量相位来自锚点：以夜的日历锚点（cycleStart − 12 h 的当地日）对最近一次经期起点算相位，与 dayIndex 占位不同；男性档案仍 nil")
+    func anchoredPhaseComesFromAnchorNotDayIndex() throws {
+        // 第 10 行：早上第 10 天醒来、前一晚 23:00 入睡 → 夜的锚点日 = 第 9 天零点。经期起点 = 第 2 天零点 → 相隔 7 天 → π/2。
+        // dayIndex 占位给 2π·10/28 = 5π/7，与锚点值不同。
+        let rows = (0...10).map { row($0, onsetSecondsOfDay: 23 * 3600) }
+        let periodStart = Date(timeIntervalSince1970: Self.dayZero + 2 * Self.secondsPerDay)
+        let anchor = MenstrualAnchor(periodStarts: [periodStart], cycleLengthDays: 28)
+
+        let anchored = CovariateBuilder.regressors(rows: rows, at: 10, profile: femaleProfile, anchor: anchor)
+        let placeholder = CovariateBuilder.regressors(rows: rows, at: 10, profile: femaleProfile, anchor: nil)
+        let anchoredPhase = try #require(anchored.phase)
+        let placeholderPhase = try #require(placeholder.phase)
+        #expect(isApproximatelyEqual(anchoredPhase, .pi / 2, tolerance: 1e-12))
+        #expect(isApproximatelyEqual(placeholderPhase, 2 * .pi * 10 / 28, tolerance: 1e-12))
+        #expect(!isApproximatelyEqual(anchoredPhase, placeholderPhase, tolerance: 1e-6))
+        // 不带 anchor 参数的旧入口 = anchor nil
+        #expect(CovariateBuilder.regressors(rows: rows, at: 10, profile: femaleProfile) == placeholder)
+        // 其它协变量不受锚点影响
+        #expect(anchored.values == placeholder.values)
+        #expect(anchored.indicator == placeholder.indicator)
+
+        // 锚点没覆盖到的夜（早于第一次经期起点）：nil，不退回占位
+        let before = CovariateBuilder.regressors(rows: rows, at: 1, profile: femaleProfile, anchor: anchor)
+        #expect(before.phase == nil)
+        // 男性档案：即使有锚点也 nil（R-5-3）
+        #expect(CovariateBuilder.regressors(rows: rows, at: 10, profile: maleProfile, anchor: anchor).phase == nil)
+    }
+
     // MARK: - menstrualPhase
 
     @Test("月经相位：周期长 28 时第 7 天为 π/2，第 28 天回到 0，第 35 天再到 π/2")

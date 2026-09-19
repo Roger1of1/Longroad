@@ -15,9 +15,10 @@ public enum StateBlock: Sendable, Equatable, Codable {
     case indicator(discount: Double)
     /// Fourier 周期项：harmonics 个 2×2 旋转块，第 j 个谐波转角 ω_j = 2πj/period（W&H 8.6）。
     /// G_j = [[cos ω_j, sin ω_j], [−sin ω_j, cos ω_j]]，F = 每谐波 [1, 0]。
-    /// 阶段 2 相位由旋转承担（等价于 dayIndex 相位占位），`DLMObservation.phase` 只透传、不参与 F 的构造；
-    /// 阶段 3 接真实锚点（HealthKit menstrualFlow）时需改为 F_j = [cos(jφ), sin(jφ)]、G_j = I 的回归形式，
-    /// 届时升 ModelEngine minor 版本（见 Task 3 报告的契约修订提请）。
+    /// 相位由旋转承担（等价于 dayIndex 相位占位），`DLMObservation.phase` 只透传、不参与 F 的构造。
+    /// 阶段 3 Task 2 已把真实锚点（`MenstrualAnchor`）的相位送进 `phase`，但块仍是旋转形式：改成
+    /// F_j = [cos(jφ), sin(jφ)]、G_j = I 的回归形式会改变所有女性序列的数值结果，留给后续裁定
+    ///（Task 2 报告的疑虑项）；届时再升 ModelEngine minor 版本。
     case fourier(harmonics: Int, period: Double, discount: Double)
 }
 

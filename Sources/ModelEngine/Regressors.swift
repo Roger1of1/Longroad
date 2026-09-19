@@ -10,7 +10,8 @@ public struct Regressors: Sendable, Equatable {
     public let values: [Double]?
     /// 工作日 1 / 非工作日 0，总能算出。周一至周五 = 1；这是回归的二值项，不是规格 5.2 的 WEEKEND 标签。
     public let indicator: Double
-    /// 月经周期相位（弧度，[0, 2π)）。`profile.sex == .female` 且 `menstrualCycleLengthDays` 为有限正数时非 nil（R-5-3）。
+    /// 月经周期相位（弧度，[0, 2π)）。`profile.sex == .female` 时非 nil（R-5-3）：有 `MenstrualAnchor` 时来自锚点
+    ///（锚点没覆盖到的夜为 nil），否则 `menstrualCycleLengthDays` 为有限正数时按 dayIndex 占位。
     public let phase: Double?
 
     public init(values: [Double]?, indicator: Double, phase: Double?) {

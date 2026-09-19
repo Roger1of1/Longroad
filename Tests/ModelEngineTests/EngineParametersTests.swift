@@ -175,7 +175,8 @@ struct EngineParametersTests {
     @Test("急性规则 R0–R4 阈值；R3 带内阈 = 2 MAD 换成 z（R-8-1）；R4 的呼吸率上限严于 R1")
     func acuteRules() {
         #expect(P.AcuteRules.contextThresholdMultiplier == 1.5)
-        #expect(P.AcuteRules.contextLabels == [.travel, .training, .late, .weekend])
+        // 阶段 3 Task 2（2.1.0）：LUTEAL 追加进 R0 集合（裁定，规格 7.1 只列前四个）。
+        #expect(P.AcuteRules.contextLabels == [.travel, .training, .late, .weekend, .luteal])
         #expect(P.AcuteRules.rhrZTrigger == 2)
         #expect(P.AcuteRules.lnRMSSDZTrigger == -2)
         #expect(P.AcuteRules.exogenousRespiratoryZCeiling == 1.5)
@@ -235,7 +236,7 @@ struct EngineParametersTests {
         #expect(P.Behavior.suppressionAfterRedDays == 14)
     }
 
-    @Test("冷启动：第 w 周首日下标 = (w−1)×7；第 5 周 = 28 夜、第 9 周 = 56 夜；各层启用周（SWC 带的 28 = 第 5 周首日）；缺失 14 / 60 天重置；引擎版本 2.0.0")
+    @Test("冷启动：第 w 周首日下标 = (w−1)×7；第 5 周 = 28 夜、第 9 周 = 56 夜；各层启用周（SWC 带的 28 = 第 5 周首日）；缺失 14 / 60 天重置；引擎版本 2.1.0")
     func coldStart() {
         #expect(P.ColdStart.firstDayIndex(ofWeek: 1) == 0)
         #expect(P.ColdStart.firstDayIndex(ofWeek: 4) == 21)
@@ -266,6 +267,7 @@ struct EngineParametersTests {
         #expect(P.ColdStart.acuteCUSUMStartWeek == P.ColdStart.behaviorStartWeek)
         #expect(P.ColdStart.behaviorStartWeek < P.ColdStart.discountReselectionWeek)
         #expect(P.ColdStart.discountReselectionWeek < P.ColdStart.longTermStartWeek)
-        #expect(ModelEngine.version == "2.0.0")
+        // 阶段 3 Task 2：校准夜不进检测器、黄体期分层改变数值结果 → minor 升到 2.1.0（计划「命名与版本」表）。
+        #expect(ModelEngine.version == "2.1.0")
     }
 }

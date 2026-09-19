@@ -19,6 +19,7 @@ struct RobustBaselineTests {
         skin: Double? = nil,
         ln: Double? = nil,
         isScored: Bool = true,
+        isCalibrating: Bool = false,
         labels: Set<ContextLabel> = []
     ) -> FeatureRow {
         FeatureRow(
@@ -30,7 +31,7 @@ struct RobustBaselineTests {
             sleepRHR: rhr,
             spo2: nil,
             skinTemp: skin,
-            isCalibrating: false,
+            isCalibrating: isCalibrating,
             isScored: isScored,
             totalSleepTime: nil,
             remTime: nil,
@@ -407,6 +408,210 @@ struct RobustBaselineTests {
     }
 
     // MARK: - 常量
+
+    // MARK: - 阶段 3 Task 2：校准夜、黄体期分层、皮温下限、通道子集
+
+    @Test("校准夜不进基线窗的有效夜计数：15 夜里 6 夜 user_calibrating → 有效 9 → nil；5 夜 → 有效 10 → 建立")
+    func calibratingNightsLeaveWindow() throws {
+        var rows = linearRHRRows()
+        // 8...13 六夜校准（已打分、有观测），只靠 isDetectorEligible 剔除；若仍按 isScored 算，validNights 是 15。
+        for day in 8...13 {
+            rows[day] = row(day, rhr: 50 + 0.5 * Double(day), isCalibrating: true)
+        }
+        #expect(RobustBaseline.assess(rows: rows, at: 29) == nil)
+
+        rows[13] = row(13, rhr: 56.5)
+        let ten = try #require(RobustBaseline.assess(rows: rows, at: 29))
+        #expect(ten.validNights == 10)
+        // 剩余 rhr(13)...rhr(22)：中位数 58.75（与 minimumValidNightsIsTen 同一手算）
+        let median = try #require(ten.median[.sleepRHR])
+        #expect(isApproximatelyEqual(median, 58.75, tolerance: 1e-9))
+    }
+
+    @Test("第 t 夜自己是校准夜：median / mad 照常、z 为空（规格 5.7：校准夜不给检测器残差）")
+    func calibratingTodayHasNoZ() throws {
+        var rows = linearRHRRows()
+        rows[29] = row(29, rhr: 90, isCalibrating: true)
+        let a = try #require(RobustBaseline.assess(rows: rows, at: 29))
+        #expect(a.validNights == 15)
+        #expect(a.median[.sleepRHR] != nil)
+        #expect(a.mad[.sleepRHR] != nil)
+        #expect(a.z.isEmpty)
+        // 对照：同一夜非校准 → z ≈ (90 − 57.5) / (1.4826 × 2) = 10.96
+        rows[29] = row(29, rhr: 90)
+        let z = try #require(RobustBaseline.assess(rows: rows, at: 29)?.z[.sleepRHR])
+        #expect(z > 10)
+    }
+
+    /// 女性黄体期夹具：周期 28 天，第 d 夜相位 = d mod 28；黄体期（14...27）RHR 58、卵泡期（0...13）RHR 55，
+    /// 各自叠加四级抖动 {+0.3, −0.1, +0.1, −0.3}（按 d mod 4，对称、四个水平保证任何子集的 MAD > 0）。
+    /// 黄体期夜带 LUTEAL 标签。共 `days` 行。
+    private static let lutealJitter: [Double] = [0.3, -0.1, 0.1, -0.3]
+
+    private func lutealRHR(day: Int) -> Double {
+        (day % 28 >= 14 ? 58 : 55) + Self.lutealJitter[day % 4]
+    }
+
+    private func lutealRows(days: Int) -> [FeatureRow] {
+        (0..<days).map { day in
+            row(day, rhr: lutealRHR(day: day), labels: day % 28 >= 14 ? [.luteal] : [])
+        }
+    }
+
+    private let femaleOptions = BaselineOptions.forProfile(
+        UserProfile(sex: .female, ageYears: 30, isRegularlyTrained: false, menstrualCycleLengthDays: 28)
+    )
+
+    @Test("LUTEAL 夜且分层开启：窗改为 rows[t−49...t−7] 里同为 LUTEAL 的夜，中位数是黄体期水平、|z| < 2；标准窗混入卵泡期夜时 z ≥ 2")
+    func lutealStratifiedWindowUsesSamePhaseNights() throws {
+        // t = 70：周期第 14 夜（黄体期首夜）。t−49...t−7 = 21...63：LUTEAL 夜 = 21...27（7 夜）+ 42...55（14 夜）= 21 夜。
+        let rows = lutealRows(days: 71)
+        #expect(rows[70].labels.contains(.luteal))
+        let stratified = try #require(RobustBaseline.assess(rows: rows, at: 70, options: femaleOptions))
+        #expect(stratified.validNights == 21)
+        let median = try #require(stratified.median[.sleepRHR])
+        #expect(isApproximatelyEqual(median, 58, tolerance: 0.3))   // 四级抖动内
+        let z = try #require(stratified.z[.sleepRHR])
+        #expect(abs(z) < EngineParameters.AcuteRules.rhrZTrigger)
+
+        // 对照：标准选项（不分层）→ 窗 49...63 = 黄体期 49...55（7 夜）+ 卵泡期 56...63（8 夜）：
+        // 中位数 = 第 8 小 = 最大的卵泡值 55.3，MAD = 0.6 → 当夜 58.1 的 z = 2.8 / (1.4826 × 0.6) ≈ 3.15 ≥ 2。
+        let standard = try #require(RobustBaseline.assess(rows: rows, at: 70, options: .standard))
+        #expect(standard.validNights == 15)
+        let standardMedian = try #require(standard.median[.sleepRHR])
+        #expect(isApproximatelyEqual(standardMedian, 55.3, tolerance: 1e-9))
+        let standardZ = try #require(standard.z[.sleepRHR])
+        #expect(isApproximatelyEqual(standardZ, 2.8 / (EngineParameters.Baseline.madToSigma * 0.6), tolerance: 1e-9))
+        #expect(standardZ >= EngineParameters.AcuteRules.rhrZTrigger)
+    }
+
+    @Test("同相位夜不足 10 时退回标准窗：t = 21 分层窗 0...14 只有 1 个 LUTEAL 夜 → 标准窗；t = 42 分层窗 0...35 有 14 夜 → 分层；恰 10 夜用、9 夜退回")
+    func lutealFallsBackToStandardWindowWhenFewerThanTen() throws {
+        var rows = lutealRows(days: 71)
+        // t = 21：周期第 21 夜（黄体期），分层窗 max(0, 21−49)...14 = 0...14 里只有第 14 夜是 LUTEAL → 退回标准窗 0...14
+        let fallback = try #require(RobustBaseline.assess(rows: rows, at: 21, options: femaleOptions))
+        #expect(fallback.validNights == 15)
+        let fallbackMedian = try #require(fallback.median[.sleepRHR])
+        #expect(isApproximatelyEqual(fallbackMedian, 55, tolerance: 0.3))   // 0...14：14 个卵泡夜 + 1 个黄体夜
+        // 与标准选项逐位相同
+        #expect(fallback == RobustBaseline.assess(rows: rows, at: 21, options: .standard))
+
+        // t = 42（第 2 个黄体期首夜）：分层窗 max(0, 42−49)...35 = 0...35 里 LUTEAL = 14...27（14 夜）≥ 10 → 分层
+        // （历史不足 49 天时窗起点截到 0，不整体放弃）
+        let early = try #require(RobustBaseline.assess(rows: rows, at: 42, options: femaleOptions))
+        #expect(early.validNights == 14)
+        let earlyMedian = try #require(early.median[.sleepRHR])
+        #expect(isApproximatelyEqual(earlyMedian, 58, tolerance: 0.3))
+
+        // 分层窗里恰好 10 夜 → 用；9 夜 → 退回。t = 70 的 21 个 LUTEAL 夜里把 11 夜改成未打分。
+        for day in 21...27 { rows[day] = row(day, rhr: 58, isScored: false) }
+        for day in 42...45 { rows[day] = row(day, rhr: 58, isScored: false) }
+        let exactlyTen = try #require(RobustBaseline.assess(rows: rows, at: 70, options: femaleOptions))
+        #expect(exactlyTen.validNights == 10)
+        rows[46] = row(46, rhr: 58, isScored: false)
+        let nine = try #require(RobustBaseline.assess(rows: rows, at: 70, options: femaleOptions))
+        #expect(nine.validNights == 15)   // 标准窗 49...63 全部可用
+        #expect(nine == RobustBaseline.assess(rows: rows, at: 70, options: .standard))
+    }
+
+    @Test("分层只在第 t 夜带 LUTEAL 时生效：卵泡期夜与分层关闭时都用标准窗；labelOverrides 里的 LUTEAL 同样算")
+    func stratificationRequiresLutealTonightAndOption() throws {
+        let rows = lutealRows(days: 71)
+        // t = 60：卵泡期（60 mod 28 = 4）→ 标准窗
+        let follicular = try #require(RobustBaseline.assess(rows: rows, at: 60, options: femaleOptions))
+        #expect(follicular == RobustBaseline.assess(rows: rows, at: 60, options: .standard))
+        // t = 70 但分层关闭（男性档案）→ 标准窗
+        let male = BaselineOptions.forProfile(
+            UserProfile(sex: .male, ageYears: 30, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        )
+        #expect(RobustBaseline.assess(rows: rows, at: 70, options: male)
+                == RobustBaseline.assess(rows: rows, at: 70, options: .standard))
+        // 第 70 行自身不带标签、由 override 补上 LUTEAL → 分层
+        var unlabeled = rows
+        unlabeled[70] = row(70, rhr: lutealRHR(day: 70))
+        let viaOverride = try #require(
+            RobustBaseline.assess(rows: unlabeled, at: 70, labelOverrides: [70: .luteal], options: femaleOptions)
+        )
+        #expect(viaOverride.validNights == 21)
+    }
+
+    @Test("女性皮温 z 分母不低于 0.3：MAD 极小的合成序列，z = (x − median) / 0.3 而不是 / (1.4826 × MAD)")
+    func femaleSkinTempScaleFloor() throws {
+        // 皮温背景常量 33.00，窗内 15 夜 33.00 + 0.001·k（k = 0...14）：去趋势后 MAD = 0.004（极小）；当夜 +0.4 °C。
+        // 与 boundarySkinRows(t: 39) 同构，只把扰动步长从 0.01 缩到 0.001、当夜从 +0.5 改成 +0.4。
+        var rows = (0..<40).map { row($0, skin: 33.00) }
+        for k in 0...14 {
+            rows[18 + k] = row(18 + k, skin: 33.00 + 0.001 * Double(k))
+        }
+        rows[39] = row(39, skin: 33.00 + 0.4)
+
+        let standard = try #require(RobustBaseline.assess(rows: rows, at: 39, options: .standard))
+        let mad = try #require(standard.mad[.skinTemp])
+        #expect(EngineParameters.Baseline.madToSigma * mad < 0.3)
+        let unfloored = try #require(standard.z[.skinTemp])
+        #expect(unfloored > 10)   // 无下限：0.4 °C 的升温是几十个 z
+
+        let female = try #require(RobustBaseline.assess(rows: rows, at: 39, options: femaleOptions))
+        let floored = try #require(female.z[.skinTemp])
+        let median = try #require(female.median[.skinTemp])
+        // 容差 1e-9：分母恰为 0.3 时 z = (33.4 − median) / 0.3
+        #expect(isApproximatelyEqual(floored, (33.4 - median) / 0.3, tolerance: 1e-9))
+        #expect(floored < EngineParameters.AcuteRules.secondaryZTrigger)   // +0.4 °C 不再单独凑成次要通道
+        // mad 字典仍报原始 MAD；median 相同；下限不碰其它通道
+        #expect(female.mad[.skinTemp] == standard.mad[.skinTemp])
+        #expect(female.median[.skinTemp] == standard.median[.skinTemp])
+
+        // 下限低于 1.4826 × MAD（≈ 0.0059）时不干预：0.001 的下限与无下限逐位相同
+        let tiny = BaselineOptions(skinTempScaleFloor: 0.001)
+        #expect(RobustBaseline.assess(rows: rows, at: 39, options: tiny) == standard)
+    }
+
+    @Test("channels 只含 sleepRHR 时不算皮温去趋势：结果只有 RHR 通道且与全算的 RHR 逐位相同；110 行夹具上省算 ≥ 3 倍")
+    func channelSubsetSkipsSkinTempDetrending() throws {
+        // 110 行：RHR 递增 + 皮温缓慢漂移（driftingSkinRows 的皮温 + linearRHRRows 的 RHR 形状）
+        let rows: [FeatureRow] = (0..<110).map { day in
+            let rhrBump: Double = day % 3 == 0 ? 0.25 : 0
+            let skinBump: Double = day % 5 == 0 ? 0.02 : 0
+            let rhr: Double = 50 + 0.5 * Double(day) + rhrBump
+            let skin: Double = 33.0 + 0.001 * Double(day) + skinBump
+            return row(day, rhr: rhr, skin: skin)
+        }
+        let rhrOnlyOptions = BaselineOptions.standard.restricted(to: [.sleepRHR])
+        let all = try #require(RobustBaseline.assess(rows: rows, at: 100, options: .standard))
+        let rhrOnly = try #require(RobustBaseline.assess(rows: rows, at: 100, options: rhrOnlyOptions))
+        #expect(all.median[.skinTemp] != nil)   // 全算时皮温通道在
+        let medianKeys: Set<AcuteChannel> = Set(rhrOnly.median.keys)
+        let zKeys: Set<AcuteChannel> = Set(rhrOnly.z.keys)
+        #expect(medianKeys == [AcuteChannel.sleepRHR])
+        #expect(zKeys == [AcuteChannel.sleepRHR])
+        #expect(rhrOnly.z[.sleepRHR] == all.z[.sleepRHR])
+        #expect(rhrOnly.median[.sleepRHR] == all.median[.sleepRHR])
+        #expect(rhrOnly.validNights == all.validNights)
+
+        // 计时替身：皮温分支要对 t 与窗内 15 夜各做一次 60 值中位数，RHR 只做一次 15 值中位数。先预热再各测 200 次。
+        let iterations = 200
+        _ = RobustBaseline.assess(rows: rows, at: 100, options: .standard)
+        _ = RobustBaseline.assess(rows: rows, at: 100, options: rhrOnlyOptions)
+        let clock = ContinuousClock()
+        let allDuration = clock.measure {
+            for _ in 0..<iterations { _ = RobustBaseline.assess(rows: rows, at: 100, options: .standard) }
+        }
+        let rhrDuration = clock.measure {
+            for _ in 0..<iterations { _ = RobustBaseline.assess(rows: rows, at: 100, options: rhrOnlyOptions) }
+        }
+        // 实测差 20 倍以上；阈 3 倍留给机器负载。若皮温分支没被跳过，两者同量级。
+        #expect(allDuration >= rhrDuration * 3, "全算 \(allDuration) vs 只算 RHR \(rhrDuration)")
+    }
+
+    @Test("阶段 3 Task 2 的基线常量：皮温下限 0.3、分层窗起点 49、同相位夜门槛 10（= minimumValidNights）")
+    func taskTwoBaselineConstants() {
+        #expect(EngineParameters.Baseline.femaleSkinTempScaleFloor == 0.3)
+        #expect(EngineParameters.Baseline.femaleSkinTempScaleFloor == EngineParameters.Baseline.femaleSkinTempMinimumHalfWidth)
+        #expect(EngineParameters.Baseline.lutealWindowStartDays == 49)
+        #expect(EngineParameters.Baseline.lutealWindowStartDays > EngineParameters.Baseline.lagStartDays)
+        #expect(EngineParameters.Baseline.lutealMinimumValidNights == 10)
+        #expect(EngineParameters.Baseline.lutealMinimumValidNights == EngineParameters.Baseline.minimumValidNights)
+    }
 
     @Test("本任务裁定的基线常量与 R-7-1 / R-7-2 一致")
     func constantsMatchRulings() {

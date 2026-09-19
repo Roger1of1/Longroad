@@ -30,12 +30,14 @@ final class FakeEngineDriver: EngineDriving, Sendable {
     /// 最近一次调用收到的整段行。
     var lastRows: [FeatureRow] { state.withLock { $0.rows } }
 
-    func replay(rows: [FeatureRow], profile: UserProfile, seed: UInt64) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+    func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         state.withLock {
             $0.calls.append(.replay(rows: rows.count))
             $0.rows = rows
         }
-        var snapshot = EngineSnapshot.initial(profile: profile, seed: seed)
+        var snapshot = EngineSnapshot.initial(profile: profile, seed: seed, anchor: anchor)
         snapshot.lastDayIndex = rows.count - 1
         snapshot.lastCycleID = rows.last?.cycleID
         let outputs = rows.enumerated().map { outputFor($0.element, $0.offset) }
@@ -50,6 +52,19 @@ final class FakeEngineDriver: EngineDriving, Sendable {
         snapshot.lastDayIndex = t
         snapshot.lastCycleID = rows[t].cycleID
         return outputFor(rows[t], t)
+    }
+}
+
+/// 可替换的锚点来源：测试里在两次运行之间换锚点，模拟 HealthKit 新记了一次经期。
+actor AnchorBox {
+    private(set) var value: MenstrualAnchor?
+
+    init(_ value: MenstrualAnchor?) {
+        self.value = value
+    }
+
+    func set(_ newValue: MenstrualAnchor?) {
+        value = newValue
     }
 }
 
@@ -76,8 +91,14 @@ struct EngineServiceTests {
         for daily in appleDailies { _ = try await store.ingest(appleDaily: daily, fetchedAt: fetchedAt) }
     }
 
-    private func makeService(store: VitalsStore, engine: any EngineDriving, profile: UserProfile? = nil) -> EngineService {
-        EngineService(store: store, profile: profile ?? self.profile, seed: seed, now: { now }, engine: engine)
+    private func makeService(
+        store: VitalsStore, engine: any EngineDriving, profile: UserProfile? = nil,
+        anchorProvider: EngineService.AnchorProvider? = nil
+    ) -> EngineService {
+        EngineService(
+            store: store, profile: profile ?? self.profile, seed: seed, now: { now }, engine: engine,
+            anchorProvider: anchorProvider
+        )
     }
 
     private func replayEvents(in store: VitalsStore) async throws -> [EngineReplayEvent] {
@@ -422,6 +443,66 @@ struct EngineServiceTests {
         #expect(rows[4].labels.contains(.travel) == true)
         #expect(rows[6].labels.contains(.travel) == true)
         #expect(rows[7].labels.contains(.travel) == false)
+    }
+
+    // MARK: - 月经锚点（阶段 3 Task 2）
+
+    private let femaleProfile = UserProfile(sex: .female, ageYears: 30, isRegularlyTrained: false, menstrualCycleLengthDays: 28)
+
+    @Test("锚点进快照且不触发重放：重放时写进快照；次日锚点变了（新经期）走增量、快照里是新锚点；LUTEAL 标签按锚点进行")
+    func anchorReachesSnapshotWithoutReplay() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(20), into: store)
+        let engine = FakeEngineDriver()
+        // 第一次：经期起点 = 第 0 天零点 → 第 14…19 天的夜（锚点日 = 第 d 天）是黄体期
+        let firstAnchor = MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0)], cycleLengthDays: 28)
+        let provider = AnchorBox(firstAnchor)
+        let service = makeService(store: store, engine: engine, profile: femaleProfile) { await provider.value }
+
+        _ = try await service.run(upTo: CycleID("20"), forceReplay: false)
+        #expect(engine.calls == [.replay(rows: 20)])
+        #expect(try await savedSnapshot(in: store).anchor == firstAnchor)
+        let rows = engine.lastRows
+        #expect(rows[13].labels.contains(.luteal) == false)
+        #expect(rows[14].labels.contains(.luteal) == true)
+        #expect(rows[19].labels.contains(.luteal) == true)
+
+        // 第二次：又记了一次经期（第 20 天）→ 锚点变化；仍走增量，快照里是新锚点，第 20 夜相位归零、不是黄体期
+        let secondAnchor = MenstrualAnchor(
+            periodStarts: [EngineFixtures.date(day: 0), EngineFixtures.date(day: 20)], cycleLengthDays: 28
+        )
+        await provider.set(secondAnchor)
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 20), into: store)
+        _ = try await service.run(upTo: CycleID("21"), forceReplay: false)
+        #expect(engine.calls == [.replay(rows: 20), .advance(at: 20)])
+        #expect(try await savedSnapshot(in: store).anchor == secondAnchor)
+        #expect(engine.lastRows[20].labels.contains(.luteal) == false)
+        #expect(try await replayEvents(in: store).count == 1)
+    }
+
+    @Test("锚点读取失败：按无锚点运行——不打 LUTEAL、快照 anchor 为 nil、引擎照常推进")
+    func anchorFailureFallsBackToNoAnchor() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(20), into: store)
+        let engine = FakeEngineDriver()
+        struct AnchorFailure: Error {}
+        let service = makeService(store: store, engine: engine, profile: femaleProfile) { throw AnchorFailure() }
+
+        let output = try await service.run(upTo: CycleID("20"), forceReplay: false)
+        #expect(output?.dayIndex == 19)
+        #expect(engine.calls == [.replay(rows: 20)])
+        #expect(try await savedSnapshot(in: store).anchor == nil)
+        #expect(engine.lastRows.allSatisfy { !$0.labels.contains(.luteal) })
+    }
+
+    @Test("没有锚点来源（男性档案的默认）：快照 anchor 为 nil，行里没有 LUTEAL")
+    func noAnchorProviderMeansNoAnchor() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(20), into: store)
+        let engine = FakeEngineDriver()
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("20"), forceReplay: false)
+        #expect(try await savedSnapshot(in: store).anchor == nil)
+        #expect(engine.lastRows.allSatisfy { !$0.labels.contains(.luteal) })
     }
 
     @Test("目标周期不在库里：返回 nil，不调引擎、不写快照、不写事件")

@@ -49,6 +49,8 @@ private actor StubHealthQuerying: HealthQuerying {
     func average(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
     ) async throws -> Double? { nil }
+
+    func menstrualFlowDays(from: Date, to: Date) async throws -> [Date] { [] }
 }
 
 @Suite("HealthKit 摘要适配器")

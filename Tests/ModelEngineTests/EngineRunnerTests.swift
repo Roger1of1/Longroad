@@ -814,10 +814,238 @@ struct EngineRunnerTests {
         #expect(outputs[72].cusumIsRed == false)
     }
 
-    @Test("Runner 常量：剔除集合 = R0 四标签 ∪ {EXOGENOUS, TRANSIENT_IMMUNE}，门控主通道 sleepRHR，长期层三特征固定顺序，区间 90%")
+    // MARK: - 阶段 3 Task 2：校准夜不进检测器
+
+    /// 把 `days` 里的夜标成 `user_calibrating`（观测保留），可同时抬高 RHR。
+    private func markingCalibrating(_ rows: [FeatureRow], days: ClosedRange<Int>, rhrOffset: Double = 0) -> [FeatureRow] {
+        var copy = rows
+        for day in days {
+            copy = copy.editing(day) { row in
+                row.isCalibrating = true
+                row.sleepRHR = row.sleepRHR.map { $0 + rhrOffset }
+            }
+        }
+        return copy
+    }
+
+    @Test("校准夜 CUSUM 收到 nil 残差且统计量不变：第 60–66 夜校准且 RHR +1.42 bpm（z ≈ 1.6，低于 R1/R2 的 2）→ 统计量恒等于第 59 夜、缺失计数 7、baselineZ 为空；同样的夜不校准则统计量逐夜递增")
+    func calibratingNightsFeedNilToCUSUM() throws {
+        let calm = makeSyntheticRows(days: 80, seed: 23)
+        // +1.42 bpm 与 contextLabelledNightsAreFedWithScaledThreshold 同款：z ≈ 1.6，不进 R1/R2，只有 CUSUM 会累积
+        let calibrating = markingCalibrating(calm, days: 60...66, rhrOffset: 1.42)
+        let result = replay(calibrating)
+        let outputs = result.outputs
+        let before = outputs[59].cusumStatistic
+        for day in 60...66 {
+            #expect(outputs[day].cusumStatistic == before, "第 \(day) 天")
+            #expect(outputs[day].cusumIsRed == false, "第 \(day) 天")
+            #expect(outputs[day].baselineZ.isEmpty, "第 \(day) 天")          // 校准夜不给检测器残差
+            #expect(outputs[day].acute == .none, "第 \(day) 天")
+            #expect(outputs[day].features[.sleepRHR] != nil, "第 \(day) 天")   // DLM 照常有输出
+        }
+        // 缺失计数在校准期累积（第 67 夜有观测后归零），没有到 14 夜不重置
+        var partial = replay(Array(calibrating[0..<67])).snapshot
+        #expect(partial.cusum.consecutiveMissing == 7)
+        _ = EngineRunner.advance(&partial, rows: calibrating, at: 67)
+        #expect(partial.cusum.consecutiveMissing == 0)
+
+        // 对照：同样的 +1.42 bpm 不标校准 → 喂了残差，统计量从第 60 夜起逐夜递增（S += z − 0.5 ≈ 1.1）
+        var elevated = calm
+        for day in 60...66 {
+            elevated = elevated.editing(day) { $0.sleepRHR = $0.sleepRHR.map { $0 + 1.42 } }
+        }
+        let contrast = replay(elevated).outputs
+        #expect(contrast[60].cusumStatistic > before)
+        #expect(contrast[61].cusumStatistic > contrast[60].cusumStatistic)
+        #expect(contrast[62].cusumStatistic > contrast[61].cusumStatistic)
+        #expect(contrast[60].baselineZ[.sleepRHR].map { $0 > 1 && $0 < 2 } == true)
+    }
+
+    @Test("校准夜 R2 连续夜计数不累积：第 70、72 夜感染样、第 71 夜同样感染样但校准 → 三夜都不置黄、streak 断开；第 71 夜不校准则第 71 夜候选")
+    func calibratingNightBreaksCandidateStreak() throws {
+        var rows = makeSyntheticRows(days: 80, seed: 47)
+        for day in 70...72 {
+            rows = SyntheticRows.injectingIllnessNight(rows, at: day)
+        }
+        let calibrating = rows.editing(71) { $0.isCalibrating = true }
+        let result = replay(calibrating)
+        let outputs = result.outputs
+        #expect(outputs[70].acuteIsYellow == false)   // 第 1 夜
+        #expect(outputs[71].acuteIsYellow == false)   // 校准夜：状态机看到缺观测，streak 清零
+        #expect(outputs[71].acute == .none)
+        #expect(outputs[72].acuteIsYellow == false)   // 重新第 1 夜
+        #expect(outputs[72].acute == .none)
+        #expect(outputs[70...72].allSatisfy { !$0.acuteIsYellow })
+        var afterSeventyOne = replay(Array(calibrating[0..<72])).snapshot
+        #expect(afterSeventyOne.acute.candidateStreak == 0)
+        _ = EngineRunner.advance(&afterSeventyOne, rows: calibrating, at: 72)
+        #expect(afterSeventyOne.acute.candidateStreak == 1)
+        #expect(afterSeventyOne.acute.clusterStartDay == nil)
+
+        // 对照：第 71 夜不校准 → 第 71 夜候选（黄）
+        let contrast = replay(rows).outputs
+        #expect(contrast[71].acute == .illnessCandidate)
+        #expect(contrast[71].acuteIsYellow == true)
+    }
+
+    @Test("校准夜仍照常更新 DLM：第 41 夜校准且 RHR +1.42 → 水平较前一夜变化非零、有偏离量与新息；噪声 ×4 → 同一新息的标准化值更小、水平上移更少")
+    func calibratingNightStillUpdatesDLM() throws {
+        let calm = makeSyntheticRows(days: 45, seed: 31)
+        // 第 41 夜（RHR 残基 0 的夜，+1.42 后 z ≈ 1.5–1.7 < 2）：急性层已激活但 R1 不会触发，确认层尚未激活（< 56 夜）——
+        // 否则对照序列里 z > 0 会让 CUSUM 统计量 > 0、冻结 RHR 的水平更新，而校准夜不喂 CUSUM 不冻结，两者不可比。
+        // 幅度在 Student-t 稳健更新的线性区内（标准化残差 < 2），×4 噪声 → 增益更小 → 上移更少 这一单调关系才成立。
+        let calibrating = markingCalibrating(calm, days: 41...41, rhrOffset: 1.42)
+        let outputs = replay(calibrating).outputs
+        #expect(!outputs[41].activeLayers.acuteCUSUM)
+        #expect(outputs[41].activeLayers.acuteRules)
+        let levelBefore = try #require(outputs[40].features[.sleepRHR]).level
+        let calibratedDay = try #require(outputs[41].features[.sleepRHR])
+        #expect(calibratedDay.level != levelBefore)
+        #expect(calibratedDay.deviationFromLevel != nil)             // 观测入了滤波
+        let calibratedInnovation = try #require(calibratedDay.standardizedInnovation)
+        #expect(calibrating[41].rhrNoiseMultiplier == 4)
+
+        var plain = calm
+        plain = plain.editing(41) { $0.sleepRHR = $0.sleepRHR.map { $0 + 1.42 } }
+        let plainOutputs = replay(plain).outputs
+        #expect(plainOutputs[41].acute == .none)
+        #expect(plainOutputs[41].baselineZ[.sleepRHR].map { $0 > 1 && $0 < 2 } == true)
+        let plainDay = try #require(plainOutputs[41].features[.sleepRHR])
+        let plainInnovation = try #require(plainDay.standardizedInnovation)
+        // 同一先验、同一观测：新息相同，×4 观测方差让标准化新息更小、水平上移更少（但仍上移）
+        #expect(abs(calibratedInnovation) < abs(plainInnovation))
+        #expect(calibratedDay.level > levelBefore)
+        #expect(plainDay.level > calibratedDay.level)
+    }
+
+    // MARK: - 阶段 3 Task 2：女性黄体期
+
+    private let femaleProfile = UserProfile(sex: .female, ageYears: 30, isRegularlyTrained: false, menstrualCycleLengthDays: 28)
+
+    /// 合成黄体期序列：周期 28 天（第 0 夜为经期首日），第 14…27 夜 RHR +3 bpm、皮温 +0.4 °C 并带 LUTEAL 标签
+    /// （Ingestion 的序列器按锚点打的就是这个标签）。
+    private func lutealSequence(days: Int, seed: UInt64) -> [FeatureRow] {
+        makeSyntheticRows(days: days, seed: seed).enumerated().map { day, row in
+            guard day % 28 >= 14 else { return row }
+            var mutable = MutableRow(row)
+            mutable.sleepRHR = mutable.sleepRHR.map { $0 + 3 }
+            mutable.skinTemp = mutable.skinTemp.map { $0 + 0.4 }
+            mutable.labels = [.luteal]
+            return mutable.row
+        }
+    }
+
+    /// 与 `lutealSequence` 同一周期定义的锚点：经期首日 = 第 0、28、56、84 夜的日历锚点日。
+    private func lutealAnchor(rows: [FeatureRow]) -> MenstrualAnchor {
+        let calendar = Calendar.deterministic(offset: SyntheticRows.timezoneOffset)
+        let starts = stride(from: 0, to: rows.count, by: 28).map { rows[$0].nightAnchorDate(calendar: calendar) }
+        return MenstrualAnchor(periodStarts: starts, cycleLengthDays: 28)
+    }
+
+    private func replay(_ rows: [FeatureRow], profile: UserProfile, anchor: MenstrualAnchor?) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, anchor: anchor)
+    }
+
+    @Test("LUTEAL 夜用同相位窗且 ≥10 夜时不触发 R2：合成黄体期 +3 bpm 序列（120 天）全程 verdict none、无黄、无红；第 42 夜起黄体期夜 RHR z < 2")
+    func lutealNightsUseSamePhaseBaseline() throws {
+        let rows = lutealSequence(days: 120, seed: 7)
+        let result = replay(rows, profile: femaleProfile, anchor: lutealAnchor(rows: rows))
+        let outputs = result.outputs
+        #expect(outputs.allSatisfy { $0.acute == .none && !$0.acuteIsYellow && !$0.cusumIsRed })
+        #expect(result.snapshot.acute.lastRedDay == nil)
+        // 第 2 个黄体期起（t ≥ 42）分层窗里同相位夜 ≥ 10：黄体期夜的 RHR z 相对同相位中位数，< 2
+        for day in 42..<120 where day % 28 >= 14 {
+            #expect(outputs[day].labels.contains(.luteal), "第 \(day) 天")
+            if let z = outputs[day].baselineZ[.sleepRHR] {
+                #expect(z < EngineParameters.AcuteRules.rhrZTrigger, "第 \(day) 天 z = \(z)")
+            }
+        }
+        // 黄体期夜的确认层阈值 ×1.5（R0），卵泡期夜 ×1（观测：黄体期 z 为正时统计量仍不累积到红）
+        #expect(outputs[77].labels.contains(.luteal))
+        #expect(!outputs[60].labels.contains(.luteal))
+
+        // 对照：男性档案（不分层）跑同一序列 → 黄体期第 21…27 夜标准窗 = 14 个卵泡夜 + 1 个黄体夜，z ≈ 3.4，
+        // 确认层在第 2 个黄体期后段就红——这就是要修的「每月红一次」
+        let unstratified = replay(rows, profile: profile, anchor: nil).outputs
+        #expect(unstratified.contains { $0.cusumIsRed })
+        #expect(unstratified[77].baselineZ[.sleepRHR].map { $0 >= 2 } == true)
+    }
+
+    @Test("锚点进快照：replay(anchor:) 写入 snapshot.anchor，Codable 往返保留；协变量相位来自锚点（与占位不同）")
+    func anchorIsPinnedInSnapshot() throws {
+        let rows = lutealSequence(days: 40, seed: 5)
+        let anchor = lutealAnchor(rows: rows)
+        let result = replay(rows, profile: femaleProfile, anchor: anchor)
+        #expect(result.snapshot.anchor == anchor)
+        let decoded = try JSONDecoder().decode(EngineSnapshot.self, from: JSONEncoder().encode(result.snapshot))
+        #expect(decoded.anchor == anchor)
+        #expect(decoded == result.snapshot)
+
+        // 夹具的锚点（经期首日 = 第 0、28 夜）与 dayIndex 占位恰好同相位；换一个首日在第 3 夜的锚点：
+        // 第 30 夜相位 = 2π·27/28，占位 = 2π·2/28，两者不同。
+        let calendar = Calendar.deterministic(offset: SyntheticRows.timezoneOffset)
+        let shifted = MenstrualAnchor(periodStarts: [rows[3].nightAnchorDate(calendar: calendar)], cycleLengthDays: 28)
+        let anchored = try #require(CovariateBuilder.regressors(rows: rows, at: 30, profile: femaleProfile, anchor: shifted).phase)
+        let placeholder = try #require(CovariateBuilder.regressors(rows: rows, at: 30, profile: femaleProfile, anchor: nil).phase)
+        #expect(isApproximatelyEqual(anchored, 2 * .pi * 27 / 28, tolerance: 1e-9))
+        #expect(isApproximatelyEqual(placeholder, 2 * .pi * 2 / 28, tolerance: 1e-9))
+        #expect(!isApproximatelyEqual(anchored, placeholder, tolerance: 1e-6))
+    }
+
+    @Test("快照 JSON 无 anchor 字段仍可解码（2.0.0 的快照形状）：anchor 为 nil，其余字段不变")
+    func snapshotWithoutAnchorKeyDecodes() throws {
+        let rows = lutealSequence(days: 40, seed: 5)
+        let result = replay(rows, profile: femaleProfile, anchor: lutealAnchor(rows: rows))
+        #expect(result.snapshot.anchor != nil)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        var json = try #require(JSONSerialization.jsonObject(with: encoder.encode(result.snapshot)) as? [String: Any])
+        #expect(json["anchor"] != nil)
+        json["anchor"] = nil
+        let stripped = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
+        let decoded = try JSONDecoder().decode(EngineSnapshot.self, from: stripped)
+        #expect(decoded.anchor == nil)
+        var expected = result.snapshot
+        expected.anchor = nil
+        #expect(decoded == expected)
+        // nil 锚点编码时不写键（2.1.0 无锚点的快照与 2.0.0 形状相同）
+        let nilJSON = try #require(JSONSerialization.jsonObject(with: encoder.encode(expected)) as? [String: Any])
+        #expect(nilJSON["anchor"] == nil)
+    }
+
+    @Test("重放确定性（含 LUTEAL 与校准夜）：女性档案 + 锚点 + 黄体期序列 + 校准夜，两次重放状态 ==、Codable 往返 ==、增量 = 全量")
+    func replayIsDeterministicWithLutealAndCalibratingNights() throws {
+        var rows = lutealSequence(days: 120, seed: 13)
+        rows = markingCalibrating(rows, days: 30...33, rhrOffset: 4)
+        rows = markingCalibrating(rows, days: 90...91)
+        let anchor = lutealAnchor(rows: rows)
+        let first = replay(rows, profile: femaleProfile, anchor: anchor)
+        let second = replay(rows, profile: femaleProfile, anchor: anchor)
+        #expect(first.snapshot == second.snapshot)
+        #expect(first.outputs == second.outputs)
+        #expect(first.snapshot.engineVersion == "2.1.0")
+
+        let decoded = try JSONDecoder().decode(EngineSnapshot.self, from: JSONEncoder().encode(first.snapshot))
+        #expect(decoded == first.snapshot)
+
+        let partial = replay(Array(rows[0..<100]), profile: femaleProfile, anchor: anchor)
+        var snapshot = partial.snapshot
+        var outputs = partial.outputs
+        for t in 100..<120 {
+            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t))
+        }
+        #expect(snapshot == first.snapshot)
+        #expect(outputs == first.outputs)
+        // 校准夜的可观测痕迹：第 30…33 夜 baselineZ 为空、第 90…91 夜 CUSUM 统计量不变
+        #expect(first.outputs[30...33].allSatisfy { $0.baselineZ.isEmpty })
+        #expect(first.outputs[90].cusumStatistic == first.outputs[89].cusumStatistic)
+        #expect(first.outputs[91].cusumStatistic == first.outputs[89].cusumStatistic)
+    }
+
+    @Test("Runner 常量：剔除集合 = R0 五标签（含 2.1.0 的 LUTEAL）∪ {EXOGENOUS, TRANSIENT_IMMUNE}，门控主通道 sleepRHR，长期层三特征固定顺序，区间 90%")
     func runnerConstants() {
         #expect(EngineParameters.Runner.calibrationExcludedLabels
-                == [.travel, .training, .late, .weekend, .exogenous, .transientImmune])
+                == [.travel, .training, .late, .weekend, .luteal, .exogenous, .transientImmune])
         #expect(EngineParameters.Runner.calibrationExcludedLabels.isSuperset(of: EngineParameters.AcuteRules.contextLabels))
         // R-14-3：运行时只剔除 EXOGENOUS / TRANSIENT_IMMUNE，R0 四标签夜照常喂、阈值 ×1.5
         #expect(EngineParameters.Runner.cusumExcludedLabels == [.exogenous, .transientImmune])

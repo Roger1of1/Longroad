@@ -208,6 +208,44 @@ struct FeatureRowTests {
         #expect(both.rhrNoiseMultiplier == 4)
     }
 
+    @Test("isDetectorEligible = isScored && !isCalibrating；detectorRow 对校准夜只清四个清晨字段、其余逐一相同，对合格夜是自身")
+    func detectorEligibilityAndDetectorRow() throws {
+        let scored = try FeatureRow(
+            cycle: F.cycle93845(), mainSleep: F.mainSleep93845(), recovery: F.recovery93845(), labels: [.weekend]
+        )
+        let calibrating = try FeatureRow(
+            cycle: F.cycle93845(), mainSleep: F.mainSleep93845(), recovery: recovery(calibrating: true), labels: [.weekend]
+        )
+        let unscored = try FeatureRow(cycle: F.cycle93845(), mainSleep: F.mainSleep93845(), recovery: nil, labels: [])
+        #expect(scored.isDetectorEligible)
+        #expect(!calibrating.isDetectorEligible)
+        #expect(calibrating.isScored)                       // 冷启动门控仍按打分夜数
+        #expect(!unscored.isDetectorEligible)
+
+        #expect(scored.detectorRow == scored)
+        let masked = calibrating.detectorRow
+        #expect(masked.lnRMSSD == nil)
+        #expect(masked.sleepRHR == nil)
+        #expect(masked.spo2 == nil)
+        #expect(masked.skinTemp == nil)
+        #expect(masked.isCalibrating)
+        #expect(masked.isScored)
+        #expect(masked.labels == calibrating.labels)
+        #expect(masked.totalSleepTime == calibrating.totalSleepTime)
+        #expect(masked.remTime == calibrating.remTime)
+        #expect(masked.slowWaveTime == calibrating.slowWaveTime)
+        #expect(masked.respiratoryRate == calibrating.respiratoryRate)
+        #expect(masked.sleepOnset == calibrating.sleepOnset)
+        #expect(masked.sleepEnd == calibrating.sleepEnd)
+        #expect(masked.strain == calibrating.strain)
+        #expect(masked.cycleID == calibrating.cycleID)
+        #expect(masked.cycleStart == calibrating.cycleStart)
+        #expect(masked.timezoneOffset == calibrating.timezoneOffset)
+        // 校准夜的原始行本身四字段非 nil（DLM 路径照常用它）
+        #expect(calibrating.sleepRHR != nil)
+        #expect(calibrating.rhrNoiseMultiplier == 4)
+    }
+
     @Test("缺失占位行：没有任何观测，不算已打分，标签为空")
     func missingRowIsEmpty() throws {
         let start = try F.iso("2026-09-12T15:00:00Z")

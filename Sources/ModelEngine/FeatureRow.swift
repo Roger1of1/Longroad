@@ -256,6 +256,29 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         )
     }
 
+    /// 规格 5.7：`user_calibrating` 的夜只入滤波（×4 噪声），**不进任何检测器**——基线窗成员、CUSUM 喂入、
+    /// R1–R4 的当夜观测、SWC 带的窗与 7 日均值、校准残差集合都只看这个值（阶段 3 Task 2，承接清单第 3 条）。
+    /// 之前 `isCalibrating` 只用于噪声倍数，校准期 WHOOP 尚未收敛的 RHR/HRV 会进基线窗压低 MAD、进 CUSUM 累积假残差。
+    /// 冷启动门控的打分夜计数仍看 `isScored`（校准夜是真实打分夜，只是检测器不信它）。
+    public var isDetectorEligible: Bool {
+        isScored && !isCalibrating
+    }
+
+    /// 检测器看到的行：`isDetectorEligible` 时是自身；否则四个清晨字段（lnRMSSD、sleepRHR、spo2、skinTemp）置 nil 的
+    /// 副本，急性状态机据此看到「缺观测」（规格 5.7）。睡眠结构字段保留：它们来自睡眠记录，与 recovery 校准无关。
+    /// `EngineRunner` 第 4 步对当夜与前一夜都用它，`SWCBand` / `RobustBaseline` 直接看 `isDetectorEligible`。
+    public var detectorRow: FeatureRow {
+        guard !isDetectorEligible else { return self }
+        return FeatureRow(
+            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
+            lnRMSSD: nil, sleepRHR: nil, spo2: nil, skinTemp: nil,
+            isCalibrating: isCalibrating, isScored: isScored,
+            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
+            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
+            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours
+        )
+    }
+
     /// 规格 5.6：慢波睡眠 <30 分钟的夜 HRV 观测噪声方差 ×4；规格 5.7：user_calibrating 再 ×4；可叠加为 ×16。
     /// 慢波时长未知（睡眠字段缺失）按不足处理 —— 与 `SleepRecord.hrvNoiseMultiplier` 一致，宁可降权不可过信。
     public var hrvNoiseMultiplier: Double {

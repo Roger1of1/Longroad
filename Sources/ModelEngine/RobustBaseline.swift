@@ -10,45 +10,74 @@ public enum RobustBaseline {
     ///
     /// - 窗口按下标取闭区间 `rows[t−21...t−7]`，共 15 个下标。规格 7.1 写「共 14 夜」是近似说法，以下标为准（骨架 R-1-3）。
     /// - t 越界或 t−21 < 0（历史不足，窗口不完整）返回 nil，不截断窗口（R-7-2）。
-    /// - 第 i 行可用 ⟺ `rows[i].isScored` 且有效标签与 `EngineParameters.Baseline.excludedLabels` 无交集，
-    ///   有效标签 = `rows[i].labels ∪ {labelOverrides[i]}`。急性层的事后改标（R1 次夜确认、R3 撤销，R-8-4）
-    ///   累积在 `EngineSnapshot.relabels`，由 `EngineRunner` 作为 `labelOverrides` 传入，因为 `rows` 本身不可变。
-    ///   TRAINING / LATE / WEEKEND 夜照常进窗——它们由 R0 调阈处理，不是基线的事。
-    /// - `validNights` 是窗内可用行数（行级，与各通道观测是否为 nil 无关，R-7-2）。
+    /// - 第 i 行可用 ⟺ `rows[i].isDetectorEligible`（已打分且非 `user_calibrating`，规格 5.7；阶段 3 Task 2 之前只看 isScored）
+    ///   且有效标签与 `EngineParameters.Baseline.excludedLabels` 无交集，有效标签 = `rows[i].labels ∪ {labelOverrides[i]}`。
+    ///   急性层的事后改标（R1 次夜确认、R3 撤销，R-8-4）累积在 `EngineSnapshot.relabels`，由 `EngineRunner` 作为
+    ///   `labelOverrides` 传入，因为 `rows` 本身不可变。
+    ///   TRAINING / LATE / WEEKEND / LUTEAL 夜照常进窗——它们由 R0 调阈处理，不是基线的事。
+    /// - `validNights` 是窗内可用行数（行级，与各通道观测是否为 nil 无关，R-7-2）。分层窗生效时是分层窗内的可用行数。
     /// - 每通道独立：取可用行里该通道非 nil 的值；个数 < `minimumValidNights`（10）的通道不入字典；
     ///   MAD = 0 的通道也不入字典（常数序列没有尺度，z 无定义）。所有通道都不入字典时返回 nil，
     ///   因此 `validNights < 10` 必然返回 nil。
-    /// - 第 t 行自身的观测直接取原始值，不看它的标签与 isScored（Task 1 的行构建器已按 SCORED 门控清晨字段）；
-    ///   当夜该不该被信任是急性层的判定。观测为 nil 的通道不进 `z`，但 `median` / `mad` 照常给出。
+    /// - 第 t 行自身的观测直接取原始值，不看它的标签（Task 1 的行构建器已按 SCORED 门控清晨字段）；
+    ///   当夜该不该被信任是急性层的判定。但第 t 行 `!isDetectorEligible`（校准夜）时 `z` 为空——规格 5.7 校准夜
+    ///   不进任何检测器，z 是检测器的残差；`median` / `mad` 照常给出。观测为 nil 的通道同样不进 `z`。
     /// - 皮温分支见 `skinTempBaseline`：与其余三通道共用 `assess` 的窗口/标签/z 公式骨架，只有
     ///   `channelBaseline` 内部单通道的 median/MAD 计算方式不同。
+    ///
+    /// 不带 `options` 的调用等于 `BaselineOptions.standard`（2.0.0 的行为，现有测试与男性档案走这一条）。
     public static func assess(
         rows: [FeatureRow],
         at t: Int,
         labelOverrides: [Int: ContextLabel] = [:]
+    ) -> BaselineAssessment? {
+        assess(rows: rows, at: t, labelOverrides: labelOverrides, options: .standard)
+    }
+
+    /// 带档案选项的版本（阶段 3 Task 2）。在上面规则之上：
+    /// - **黄体期分层**（`options.stratifyByLuteal` 且第 t 行有效标签含 LUTEAL）：窗改为
+    ///   `rows[max(0, t−49)...t−7]` 里同为 LUTEAL 且可用的夜；≥ `lutealMinimumValidNights`（10）夜用分层窗，
+    ///   否则退回标准窗（R0 对 LUTEAL 夜 ×1.5 兜底）。标准窗仍要求 t−21 ≥ 0（R-7-2），分层窗起点截到 0
+    ///   （理由见 `EngineParameters.Baseline.lutealWindowStartDays`）。皮温的 60 日趋势不分层——趋势是背景漂移，
+    ///   两个相位都在里面才是「趋势」。
+    /// - **皮温下限**：皮温通道 z 的分母 = `max(1.4826 × MAD, options.skinTempScaleFloor)`。`mad` 字典仍报原始 MAD。
+    /// - **通道子集**：只算 `options.channels` 里的通道；其它通道不进任何字典，也不做任何计算（校准重算只要 RHR）。
+    public static func assess(
+        rows: [FeatureRow],
+        at t: Int,
+        labelOverrides: [Int: ContextLabel] = [:],
+        options: BaselineOptions
     ) -> BaselineAssessment? {
         guard rows.indices.contains(t) else { return nil }
         let windowStart = t - EngineParameters.Baseline.lagStartDays
         let windowEnd = t - EngineParameters.Baseline.lagEndDays
         guard windowStart >= 0 else { return nil }
 
-        let window = windowStart...windowEnd
-        let validNights = window.filter { isEligible(rows, at: $0, overrides: labelOverrides) }.count
+        let window = lutealWindow(rows: rows, at: t, overrides: labelOverrides, options: options)
+            ?? (windowStart...windowEnd).filter { isEligible(rows, at: $0, overrides: labelOverrides) }
+        let validNights = window.count
+        // 第 t 行是校准夜时不给 z（规格 5.7）；median / mad 照常。
+        let today: FeatureRow? = rows[t].isDetectorEligible ? rows[t] : nil
 
         var z: [AcuteChannel: Double] = [:]
         var medians: [AcuteChannel: Double] = [:]
         var mads: [AcuteChannel: Double] = [:]
 
         // 按 CaseIterable 固定顺序遍历；结果只写字典值，不依赖任何 Dictionary 遍历顺序。
-        for channel in AcuteChannel.allCases {
+        for channel in AcuteChannel.allCases where options.channels.contains(channel) {
             guard let baseline = channelBaseline(
                 channel, rows: rows, window: window, at: t, overrides: labelOverrides
             ) else { continue }
             medians[channel] = baseline.median
             mads[channel] = baseline.mad
-            if let x = channel.value(in: rows[t]) {
+            if let today, let x = channel.value(in: today) {
                 // 规格 7.1：z_t = (x_t − median) / (1.4826 × MAD)。lnRMSSD 不翻转符号，下游 R1 用 z ≤ −2 判定。
-                z[channel] = (x - baseline.median) / (EngineParameters.Baseline.madToSigma * baseline.mad)
+                // 女性皮温：分母不低于 skinTempScaleFloor（0.3 °C）。
+                var scale = EngineParameters.Baseline.madToSigma * baseline.mad
+                if channel == .skinTemp {
+                    scale = max(scale, options.skinTempScaleFloor)
+                }
+                z[channel] = (x - baseline.median) / scale
             }
         }
 
@@ -58,18 +87,45 @@ public enum RobustBaseline {
 
     // MARK: - 内部：窗口与标签
 
-    /// 第 i 行是否可用于基线与趋势：已打分，且有效标签（自带 ∪ 覆盖）与 `excludedLabels` 无交集。
-    private static func isEligible(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel]) -> Bool {
-        let row = rows[i]
-        guard row.isScored else { return false }
-        var labels = row.labels
+    /// 第 i 行的有效标签 = 自带 ∪ 覆盖（R-8-4）。
+    private static func effectiveLabels(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel]) -> Set<ContextLabel> {
+        var labels = rows[i].labels
         if let override = overrides[i] {
             labels.insert(override)
         }
-        return labels.isDisjoint(with: EngineParameters.Baseline.excludedLabels)
+        return labels
     }
 
-    /// `indices` 内该通道的有效值，保持下标顺序。
+    /// 第 i 行是否可用于基线与趋势：检测器可用（已打分且非校准，规格 5.7），且有效标签与 `excludedLabels` 无交集。
+    private static func isEligible(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel]) -> Bool {
+        guard rows[i].isDetectorEligible else { return false }
+        return effectiveLabels(rows, at: i, overrides: overrides).isDisjoint(with: EngineParameters.Baseline.excludedLabels)
+    }
+
+    /// 黄体期分层窗（阶段 3 Task 2）：分层开启且第 t 夜带 LUTEAL 时，`rows[max(0, t−49)...t−7]` 里同为 LUTEAL 的可用夜
+    /// （升序下标）；不足 10 夜或不适用返回 nil（调用方退回标准窗）。
+    private static func lutealWindow(
+        rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], options: BaselineOptions
+    ) -> [Int]? {
+        guard options.stratifyByLuteal,
+              effectiveLabels(rows, at: t, overrides: overrides).contains(.luteal) else { return nil }
+        let start = max(0, t - EngineParameters.Baseline.lutealWindowStartDays)
+        let end = t - EngineParameters.Baseline.lagEndDays
+        guard start <= end else { return nil }
+        let nights = (start...end).filter { i in
+            isEligible(rows, at: i, overrides: overrides)
+                && effectiveLabels(rows, at: i, overrides: overrides).contains(.luteal)
+        }
+        guard nights.count >= EngineParameters.Baseline.lutealMinimumValidNights else { return nil }
+        return nights
+    }
+
+    /// `indices`（已按可用性筛过的升序下标）内该通道的非 nil 值，保持下标顺序。
+    private static func values(_ channel: AcuteChannel, rows: [FeatureRow], indices: [Int]) -> [Double] {
+        indices.compactMap { channel.value(in: rows[$0]) }
+    }
+
+    /// `indices` 内该通道的有效值（先按可用性筛），保持下标顺序。皮温趋势窗用。
     private static func eligibleValues(
         _ channel: AcuteChannel,
         rows: [FeatureRow],
@@ -83,18 +139,19 @@ public enum RobustBaseline {
 
     // MARK: - 内部：单通道 median/MAD
 
-    /// 单通道的窗口 median 与 MAD。皮温走独立的去趋势分支（`skinTempBaseline`）。
+    /// 单通道的窗口 median 与 MAD。`window` 是已按可用性筛过的升序下标（标准窗或黄体期分层窗）。
+    /// 皮温走独立的去趋势分支（`skinTempBaseline`）。
     private static func channelBaseline(
         _ channel: AcuteChannel,
         rows: [FeatureRow],
-        window: ClosedRange<Int>,
+        window: [Int],
         at t: Int,
         overrides: [Int: ContextLabel]
     ) -> (median: Double, mad: Double)? {
         if channel == .skinTemp {
             return skinTempBaseline(rows: rows, window: window, at: t, overrides: overrides)
         }
-        let raw = eligibleValues(channel, rows: rows, indices: window, overrides: overrides)
+        let raw = values(channel, rows: rows, indices: window)
         guard raw.count >= EngineParameters.Baseline.minimumValidNights else { return nil }
         guard let median = DeterministicStats.median(raw),
               let mad = DeterministicStats.mad(raw, center: median),
@@ -124,15 +181,15 @@ public enum RobustBaseline {
     /// 它整体短路掉整个通道（否则 `median` 无法把趋势加回原始单位）。
     private static func skinTempBaseline(
         rows: [FeatureRow],
-        window: ClosedRange<Int>,
+        window: [Int],
         at t: Int,
         overrides: [Int: ContextLabel]
     ) -> (median: Double, mad: Double)? {
         guard let trendAtT = rollingMedian(rows: rows, endingAt: t, overrides: overrides) else { return nil }
 
+        // `window` 已按可用性筛过；趋势（60 日滚动中位数）不分层，见 `assess(… options:)` 的说明。
         let detrended: [Double] = window.compactMap { i in
-            guard isEligible(rows, at: i, overrides: overrides),
-                  let x = AcuteChannel.skinTemp.value(in: rows[i]),
+            guard let x = AcuteChannel.skinTemp.value(in: rows[i]),
                   let trendAtI = rollingMedian(rows: rows, endingAt: i, overrides: overrides)
             else { return nil }
             return x - trendAtI

@@ -14,6 +14,9 @@ import VitalsCore
 /// - 日历：`Calendar.deterministic(offset: cycle.timezoneOffset)`，LATE / WEEKEND 按周期自身时区判
 ///   （承接清单第四节第 3 条；WEEKEND 的锚点是 `ContextLabeler` 里的 cycleStart − 12h，R-1-13）。
 ///
+/// - LUTEAL（阶段 3 Task 2）：传入 `anchor` 时，`anchor.isLuteal(at:)` 对这一夜的日历锚点（`FeatureRow.nightAnchorDate`，
+///   R-1-13 规则 4：月经相位是夜间特征）为真就加 `.luteal`。锚点只给女性且有经期记录的用户构造，序列器不看档案。
+///
 /// 占位行（`FeatureRow.missing`）在返回值里没有键。
 public enum ContextLabelSequencer {
 
@@ -28,12 +31,13 @@ public enum ContextLabelSequencer {
     /// 中位入睡最少夜数。R-5-2。
     public static let bedtimeMedianMinimumCount: Int = EngineParameters.Covariates.bedtimeMedianMinimumCount
 
-    /// `rows` 是 `FeatureRowBuilder.rows(… labels: [:])` 的第一遍产出（下标已连续）。
+    /// `rows` 是 `FeatureRowBuilder.rows(… labels: [:])` 的第一遍产出（下标已连续）。`anchor` 为 nil 时不打 LUTEAL。
     public static func labels(
         cycles: [CycleRecord],
         sleeps: [SleepRecord],
         recoveries: [CycleID: RecoveryRecord],
-        rows: [FeatureRow]
+        rows: [FeatureRow],
+        anchor: MenstrualAnchor? = nil
     ) -> [CycleID: Set<ContextLabel>] {
         let cyclesByID = Dictionary(
             cycles.map { ($0.cycleID, $0) },
@@ -59,6 +63,7 @@ public enum ContextLabelSequencer {
                 ? nil
                 : DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps)
 
+            let calendar = Calendar.deterministic(offset: cycle.timezoneOffset)
             let inputs = LabelInputs(
                 cycle: cycle,
                 previousCycle: previousCycle,
@@ -67,9 +72,13 @@ public enum ContextLabelSequencer {
                 strainTwoCyclesAgo: t >= 2 ? rows[t - 2].strain : nil,
                 medianSleepOnsetSecondsOfDay: medianSleepOnset(rows: rows, at: t),
                 activeTravelDaysRemaining: activeTravelDays,
-                calendar: Calendar.deterministic(offset: cycle.timezoneOffset)
+                calendar: calendar
             )
-            result[cycle.cycleID] = ContextLabeler.labels(inputs)
+            var labels = ContextLabeler.labels(inputs)
+            if let anchor, anchor.isLuteal(at: row.nightAnchorDate(calendar: calendar)) {
+                labels.insert(.luteal)
+            }
+            result[cycle.cycleID] = labels
             travelDaysRemaining = max(activeTravelDays - 1, 0)
             lastRealCycle = cycle
         }

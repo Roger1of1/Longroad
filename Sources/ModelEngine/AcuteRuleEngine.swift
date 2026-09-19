@@ -25,6 +25,9 @@ import VitalsCore
 ///
 /// R1b 放在 R4 之前，是因为它只关心前一夜，与当夜属于哪条规则无关。
 ///
+/// 校准夜（规格 5.7，阶段 3 Task 2）：`EngineRunner` 传进来的 `row` / `previousRow` 是 `FeatureRow.detectorRow`——
+/// `user_calibrating` 的夜四个清晨字段已置 nil，基线的 `z` 也为空，状态机按下面「有基线但当夜缺观测」处理，本类型不另判。
+///
 /// 两种缺失（骨架 R-8-5 + 风险闸裁定 R-8-8）：
 /// - 通道**有基线但当夜缺观测**（`baseline.median[c] != nil`、`baseline.z[c] == nil`）：对所有「< 上限」与「≥ 阈值」
 ///   条件一律视为不成立——判定需要正向证据。

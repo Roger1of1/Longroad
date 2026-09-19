@@ -38,17 +38,28 @@ import VitalsCore
 ///
 /// `_snapshot` 一行，`payload` = `EngineSnapshot` 的 JSON（`.sortedKeys`），`at` = 目标周期的开始时刻，
 /// 所以编排器 `invalidateDerivedState(fromCycleStart: cycle.start)` 正好把覆盖到该周期的快照作废（Task 15 语义澄清）。
+///
+/// # 月经锚点（阶段 3 Task 2）
+///
+/// 每次运行在建行前调 `anchorProvider`（组合根给女性且有经期记录的档案注入：HealthKit 最近 180 天经期起点 +
+/// `profile.menstrualCycleLengthDays`）。锚点进标签序列器（LUTEAL）与快照（相位）；**锚点变化不触发重放**——
+/// 增量路径直接把新锚点写进快照再推进，相位项的 β 由折扣 DLM 吸收；LUTEAL 标签在行里、行每次重建，
+/// 分层基线窗自然跟着变。锚点读取失败只记日志、按无锚点运行（相位退回占位、不打 LUTEAL），不让引擎停摆。
 public actor EngineService: EngineRunning {
 
     public static let engineRunEventKind = "engineRun"
     public static let findingEventKind = "finding"
     public static let replayEventKind = "engineReplay"
 
+    /// 读取月经锚点的闭包；nil = 该档案没有锚点（男性、或无经期记录）。
+    public typealias AnchorProvider = @Sendable () async throws -> MenstrualAnchor?
+
     private let store: VitalsStore
     private let profile: UserProfile
     private let seed: UInt64
     private let now: @Sendable () -> Date
     private let engine: any EngineDriving
+    private let anchorProvider: AnchorProvider?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "engine")
 
     private static let encoder: JSONEncoder = {
@@ -62,21 +73,25 @@ public actor EngineService: EngineRunning {
     /// - `seed`：引擎内一切随机性的种子（AR(1) 校准）；`replay` 用它，`advance` 从快照里取（R-10-2）。
     /// - `now`：事件 `recordedAt` 的时钟；库代码不读系统时钟。
     /// - `engine`：生产用默认的 `EngineRunnerDriver()`，测试注入假引擎。
+    /// - `anchorProvider`：月经锚点来源（见类型注释「月经锚点」）；默认 nil。
     public init(
         store: VitalsStore, profile: UserProfile, seed: UInt64,
         now: @escaping @Sendable () -> Date,
-        engine: any EngineDriving = EngineRunnerDriver()
+        engine: any EngineDriving = EngineRunnerDriver(),
+        anchorProvider: AnchorProvider? = nil
     ) {
         self.store = store
         self.profile = profile
         self.seed = seed
         self.now = now
         self.engine = engine
+        self.anchorProvider = anchorProvider
     }
 
     /// 增量或全量：见类型注释。返回目标周期当天的输出；目标周期不在库里返回 nil（不调引擎、不写任何东西）。
     public func run(upTo cycleID: CycleID, forceReplay: Bool) async throws -> DailyEngineOutput? {
         let timestamp = now()
+        let anchor = await loadAnchor()
         let inputs = try await loadInputs()
 
         // 两遍建行：第一遍无标签给序列器算统计量，第二遍带标签喂引擎。
@@ -85,7 +100,7 @@ public actor EngineService: EngineRunning {
             appleDailies: inputs.appleDailies, labels: [:]
         )
         let labels = ContextLabelSequencer.labels(
-            cycles: inputs.cycles, sleeps: inputs.sleeps, recoveries: inputs.recoveries, rows: unlabeled
+            cycles: inputs.cycles, sleeps: inputs.sleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor
         )
         let allRows = FeatureRowBuilder.rows(
             cycles: inputs.cycles, sleeps: inputs.sleeps, recoveries: inputs.recoveries,
@@ -114,7 +129,7 @@ public actor EngineService: EngineRunning {
 
         switch mode {
         case .replay(let reason, let previousLastDayIndex):
-            let result = engine.replay(rows: rows, profile: profile, seed: seed)
+            let result = engine.replay(rows: rows, profile: profile, seed: seed, anchor: anchor)
             snapshot = result.snapshot
             targetOutput = result.outputs[targetIndex]
             firstNewIndex = previousLastDayIndex ?? 0
@@ -136,6 +151,8 @@ public actor EngineService: EngineRunning {
 
         case .advance(let stored):
             snapshot = stored
+            // 锚点变化不触发重放：新锚点直接写进快照再推进（类型注释「月经锚点」）。
+            snapshot.anchor = anchor
             firstNewIndex = stored.lastDayIndex + 1
             for t in firstNewIndex...targetIndex {
                 loggedOutputs.append(engine.advance(&snapshot, rows: rows, at: t))
@@ -208,6 +225,17 @@ public actor EngineService: EngineRunning {
     /// 事件集合的成员判定：{下标 ≥ firstNewIndex} ∪ {目标行}（契约修订第 7 条；firstNewIndex 语义见 run 内注释）。
     private static func isLogged(_ index: Int, firstNewIndex: Int, targetIndex: Int) -> Bool {
         index >= firstNewIndex || index == targetIndex
+    }
+
+    /// 月经锚点：没有来源或读取失败都是 nil（失败只记日志，引擎照常运行）。
+    private func loadAnchor() async -> MenstrualAnchor? {
+        guard let anchorProvider else { return nil }
+        do {
+            return try await anchorProvider()
+        } catch {
+            logger.notice("读取月经锚点失败，本次按无锚点运行：\(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// 库里的全部原始观测。四次查询；睡眠与 Apple 日聚合不设下限，配对由 `DayBoundary.mainSleep` 按周期做。

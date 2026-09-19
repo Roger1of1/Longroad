@@ -17,6 +17,11 @@ public enum ContextLabel: String, Sendable, Codable, CaseIterable {
     case exogenous = "EXOGENOUS"
     /// 急性层规则 R3 事后改标的短暂免疫反应（疫苗模式）。
     case transientImmune = "TRANSIENT_IMMUNE"
+    /// 月经周期黄体期（相位 ∈ [π, 2π)，以 HealthKit 经期起点为锚，`MenstrualAnchor.isLuteal`）。
+    /// 黄体期 RHR +2.7–3.9 bpm、皮温 +0.3–0.5 °C 是生理节律不是病：急性层对它做同相位分层基线，
+    /// 退回标准窗时由 R0 调阈（阶段 3 Task 2，ModelEngine 2.1.0）。不是 DLM 的标签：水平更新照常
+    ///（周期项由 Fourier 块吸收），也不暂停动作触发计数。只有女性且有经期记录的用户会带它。
+    case luteal = "LUTEAL"
 }
 
 extension ContextLabel {
@@ -24,7 +29,7 @@ extension ContextLabel {
     public var suppressesLevelUpdate: Bool {
         switch self {
         case .travel, .training, .exogenous, .transientImmune: true
-        case .late, .weekend: false
+        case .late, .weekend, .luteal: false
         }
     }
 
@@ -32,7 +37,7 @@ extension ContextLabel {
     public var pausesActionTriggerCounting: Bool {
         switch self {
         case .travel, .training, .exogenous, .transientImmune: true
-        case .late, .weekend: false
+        case .late, .weekend, .luteal: false
         }
     }
 }

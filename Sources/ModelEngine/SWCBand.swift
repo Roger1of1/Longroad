@@ -129,11 +129,13 @@ public enum SWCBand {
 
     // MARK: - 有效夜
 
-    /// 第 i 行有效夜的 ln rMSSD:已打分、有效标签(自带 ∪ 覆盖)与 `EngineParameters.SWC.excludedLabels` 无交集、
-    /// 观测非 nil;否则 nil。规格 5.5 末条。TRAINING / LATE / WEEKEND 不在排除之列。
+    /// 第 i 行有效夜的 ln rMSSD:检测器可用(已打分且非 `user_calibrating`,规格 5.7;阶段 3 Task 2 之前只看 isScored)、
+    /// 有效标签(自带 ∪ 覆盖)与 `EngineParameters.SWC.excludedLabels` 无交集、观测非 nil;否则 nil。规格 5.5 末条。
+    /// TRAINING / LATE / WEEKEND / LUTEAL 不在排除之列。建立窗、60 日重算窗、7 日均值、Kiviniemi 三处都走这里,
+    /// 校准夜因此一律不进带的判定。
     private static func eligibleValue(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel]) -> Double? {
         let row = rows[i]
-        guard row.isScored else { return nil }
+        guard row.isDetectorEligible else { return nil }
         var labels = row.labels
         if let override = overrides[i] {
             labels.insert(override)

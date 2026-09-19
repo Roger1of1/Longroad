@@ -34,7 +34,10 @@ extension EngineParameters {
         /// R0：当夜带 TRAVEL / TRAINING / LATE / WEEKEND 时确认层阈值 h × 1.5，且当夜不允许单独触发。
         public static let contextThresholdMultiplier: Double = 1.5
         /// R0 看的标签集合。EXOGENOUS / TRANSIENT_IMMUNE 是急性层自己打的，不参与 R0。
-        public static let contextLabels: Set<ContextLabel> = [.travel, .training, .late, .weekend]
+        /// LUTEAL 是阶段 3 Task 2 的裁定追加（规格 7.1 只列前四个）：黄体期 RHR +2.7–3.9 bpm 与 R0 四标签同量级，
+        /// 同相位夜不足 10、分层基线退回标准窗时靠它把确认层阈值 ×1.5、当夜不单独触发；校准残差同样剔除
+        ///（`Runner.calibrationExcludedLabels` 由本集合派生）。录入 2026-09-18，ModelEngine 2.1.0。
+        public static let contextLabels: Set<ContextLabel> = [.travel, .training, .late, .weekend, .luteal]
         /// R1 / R2 / R4 共用：RHR_z ≥ 2 视为升高。
         public static let rhrZTrigger: Double = 2.0
         /// R1 / R4 共用：ln rMSSD_z ≤ −2 视为下降。
