@@ -1,0 +1,71 @@
+import Foundation
+
+/// 显示整数的滞后规则（规格 6.4）：避免 Δ 在 x.5 附近来回时显示每周跳。
+///
+/// **滞后带**：显示整数 D 的带是「round(Δ) == D」的 Δ 区间，即 D > 0 时 [D − 0.5, D + 0.5)、D < 0 时 (D − 0.5, D + 0.5]、
+/// D = 0 时 (−0.5, 0.5)（half away from zero）。Δ 在带内 → 显示不动，且 `lastRounded` 记回 D，出带计数从头来。
+/// Δ 出带（候选 C ≠ D）时，改显示当且仅当下列之一：
+/// - (a) 还没显示过（`displayedDelta == nil`）——首次显示不等待；
+/// - (b) 上一次周更的候选也是 C（`lastRounded == C`，连续 `Display.lagConsecutiveWeeks` = 2 次同侧）；
+/// - (c) 任一指标 |level − levelsAtLastChange| > 该指标 MDC95（累计变化超过最小可检测变化，立即改）。
+/// 改后记 `levelsAtLastChange = levels`。每次调用都更新 `lastRounded` 与 `weekIndex`。
+public enum IntegerLag {
+
+    /// 返回本次显示整数（可能不变）。`delta` 必须有限。
+    @discardableResult
+    public static func update(
+        _ state: inout DisplayLagState,
+        delta: Double,
+        levels: [AgeMetric: Double],
+        weekIndex: Int
+    ) -> Int {
+        precondition(delta.isFinite, "delta 必须是有限数")
+        let candidate = roundedCandidate(delta)
+        let previousRounded = state.lastRounded
+        state.lastRounded = candidate
+        state.weekIndex = weekIndex
+
+        guard let displayed = state.displayedDelta else {
+            // (a) 首次显示
+            commit(candidate, levels: levels, to: &state)
+            return candidate
+        }
+        guard candidate != displayed else {
+            // 带内：不跳，也不重置 levelsAtLastChange（累计变化要跨周累计）
+            return displayed
+        }
+        let consecutiveSameSide = previousRounded == candidate                       // (b)
+        let exceedsMDC = exceedsAnyMDC95(levels, since: state.levelsAtLastChange)   // (c)
+        if consecutiveSameSide || exceedsMDC {
+            commit(candidate, levels: levels, to: &state)
+            return candidate
+        }
+        return displayed
+    }
+
+    /// 候选整数 = round(Δ)，half away from zero（`FloatingPointRoundingRule.toNearestOrAwayFromZero`）。
+    public static func roundedCandidate(_ delta: Double) -> Int {
+        Int(delta.rounded(.toNearestOrAwayFromZero))
+    }
+
+    /// Δ 是否落在显示整数 `displayed` 的滞后带内（即 round(Δ) == displayed）。
+    public static func isWithinBand(delta: Double, displayed: Int) -> Bool {
+        roundedCandidate(delta) == displayed
+    }
+
+    /// 任一指标的水平自上次改显示以来变化 > MDC95。只比较两边都有的指标；按 `AgeMetric.allCases` 顺序遍历（确定性）。
+    static func exceedsAnyMDC95(_ levels: [AgeMetric: Double], since reference: [AgeMetric: Double]) -> Bool {
+        for metric in AgeMetric.allCases {
+            guard let now = levels[metric], let then = reference[metric] else { continue }
+            if abs(now - then) > AgeParameters.Display.mdc95(for: metric) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func commit(_ candidate: Int, levels: [AgeMetric: Double], to state: inout DisplayLagState) {
+        state.displayedDelta = candidate
+        state.levelsAtLastChange = levels
+    }
+}

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import ModelEngine
+import VitalsCore
 @testable import AgeEngine
 
 /// 计划 Global Constraints「公开类型 Codable 往返后 ==」。
@@ -57,5 +58,56 @@ struct AgeCodableTests {
         #expect(RetentionSet.allCases.map(\.rawValue) == ["low", "mid", "high"])
         #expect(try roundTrip(RetentionSet.high) == .high)
         #expect(try roundTrip(MetricObservation(value: 1, posteriorSD: 0, sampleCount: 0, isStale: true)) == MetricObservation(value: 1, posteriorSD: 0, sampleCount: 0, isStale: true))
+    }
+
+    // MARK: - Task 4
+
+    @Test("估计与滞后状态 Codable 往返")
+    func estimateAndLagStateRoundTrip() throws {
+        var lag = DisplayLagState()
+        let estimate = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), isCalibrating: false, weekIndex: 2934)
+        #expect(try roundTrip(estimate) == estimate)
+        #expect(try roundTrip(lag) == lag)
+        #expect(try roundTrip(DisplayLagState()) == DisplayLagState())
+        // 校准中的估计（displayedDelta nil）
+        var frozen = DisplayLagState()
+        let calibrating = WeeklyAgeUpdater.update(&frozen, inputs: makeTypicalInputs(), isCalibrating: true, weekIndex: 1)
+        #expect(try roundTrip(calibrating) == calibrating)
+        // 区间字段齐全：往返后派生的 lower / upper 与 halfWidth 相同
+        let interval = AgeIntervalPropagator.interval(
+            AgeInputs(profile: makeProfile(), metrics: [.vo2Max: observation(50)], hasRecentHypertensionEvent: true)
+        )
+        let decoded = try roundTrip(interval)
+        #expect(decoded == interval)
+        #expect(decoded.halfWidth == interval.halfWidth)
+        #expect(decoded.hypertensionUpperExtension == 2 && decoded.biasHalfWidth == 2.6)
+    }
+
+    @Test("滞后状态的 levelsAtLastChange 以键控 JSON 对象编码，键按指标名")
+    func lagStateLevelsEncodeAsKeyedObject() throws {
+        var lag = DisplayLagState()
+        IntegerLag.update(&lag, delta: -2.7, levels: [.sleepRHR: 58.5, .vo2Max: 44], weekIndex: 7)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let json = try #require(String(data: try encoder.encode(lag), encoding: .utf8))
+        #expect(json.contains("\"levelsAtLastChange\":{\"sleepRHR\":58.5,\"vo2Max\":44}"))
+        #expect(json.contains("\"displayedDelta\":-3"))
+        #expect(json.contains("\"lastRounded\":-3"))
+        #expect(json.contains("\"weekIndex\":7"))
+    }
+
+    @Test("StatusAdjustment 往返：含 tier nil 与四档")
+    func statusAdjustmentRoundTrip() throws {
+        #expect(try roundTrip(StatusAdjustment.unavailable) == .unavailable)
+        for tier in StatusTier.allCases {
+            let adjustment = StatusAdjustment(years: -0.3125, tier: tier)
+            #expect(try roundTrip(adjustment) == adjustment)
+        }
+        let evaluated = StatusItem.evaluate(
+            output: makeOutput(hrvDeviation: -0.2, hrvLevelInterval: -0.3...0.3, rhrDeviation: 4, band: .below),
+            row: makeRow(),
+            intraCorrelation: 0.5
+        )
+        #expect(try roundTrip(evaluated) == evaluated)
     }
 }

@@ -16,3 +16,75 @@ func makeProfile(sex: Sex = .male, ageYears: Double = 40) -> UserProfile {
 func observation(_ value: Double, isStale: Bool = false) -> MetricObservation {
     MetricObservation(value: value, posteriorSD: 1, sampleCount: 30, isStale: isStale)
 }
+
+// MARK: - Task 4：状态项与周更器的替身
+
+import VitalsCore
+
+/// 一夜的引擎输出替身：只填状态项要读的字段（lnRMSSD / sleepRHR 的 d_t 与水平区间、标签、带位置、急性黄与确认红）。
+func makeOutput(
+    hrvDeviation: Double? = 0,
+    hrvLevelInterval: ClosedRange<Double> = -0.2...0.2,
+    rhrDeviation: Double? = 0,
+    includeHRV: Bool = true,
+    labels: Set<ContextLabel> = [],
+    band: BandPosition = .within,
+    acuteIsYellow: Bool = false,
+    cusumIsRed: Bool = false,
+    dayIndex: Int = 0
+) -> DailyEngineOutput {
+    var features: [FeatureKey: FeatureDailyOutput] = [:]
+    if includeHRV {
+        features[.lnRMSSD] = FeatureDailyOutput(
+            level: 4.0, levelInterval: hrvLevelInterval, deviationFromLevel: hrvDeviation,
+            standardizedInnovation: nil, logPredictiveDensity: nil
+        )
+    }
+    features[.sleepRHR] = FeatureDailyOutput(
+        level: 58, levelInterval: 56...60, deviationFromLevel: rhrDeviation,
+        standardizedInnovation: nil, logPredictiveDensity: nil
+    )
+    return DailyEngineOutput(
+        cycleID: CycleID("c\(dayIndex)"),
+        dayIndex: dayIndex,
+        activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: false, behavior: false, swcBand: true),
+        labels: labels,
+        features: features,
+        baselineZ: [:],
+        acute: .none,
+        acuteIsYellow: acuteIsYellow,
+        cusumStatistic: 0,
+        cusumIsRed: cusumIsRed,
+        band: band,
+        longTermFindings: [],
+        behaviorFindings: [],
+        degradations: []
+    )
+}
+
+/// 一行特征替身：只关心 isScored / isCalibrating（→ isDetectorEligible）与标签。
+func makeRow(isScored: Bool = true, isCalibrating: Bool = false, labels: Set<ContextLabel> = []) -> FeatureRow {
+    FeatureRow(
+        cycleID: CycleID("row"), cycleStart: Date(timeIntervalSince1970: 0), timezoneOffset: 0, labels: labels,
+        lnRMSSD: 4.0, sleepRHR: 58, spo2: 97, skinTemp: 33.5,
+        isCalibrating: isCalibrating, isScored: isScored,
+        totalSleepTime: nil, remTime: nil, slowWaveTime: nil, respiratoryRate: nil, sleepOnset: nil, sleepEnd: nil,
+        strain: nil, steps: nil, walkingSpeed: nil, vo2Max: nil, standHours: nil
+    )
+}
+
+/// 规格 6.4「典型」回归夹具：40 岁男、VO2 max 已校准（偏置 0）、五项各约 1 SD 有利偏离、后验 SD 取 60 日均值量级。
+/// 半宽 2.04 岁（落在规格「典型 ±2–3」内）；数值推导见 task-4-report.md。
+func makeTypicalInputs() -> AgeInputs {
+    AgeInputs(
+        profile: makeProfile(sex: .male, ageYears: 40),
+        metrics: [
+            .vo2Max: MetricObservation(value: 55, posteriorSD: 2.0, sampleCount: 12),
+            .sleepRHR: MetricObservation(value: 52, posteriorSD: 1.5, sampleCount: 60),
+            .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0, sampleCount: 8),
+            .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05, sampleCount: 30),
+            .systolicBP: MetricObservation(value: 112, posteriorSD: 5.0, sampleCount: 9),
+        ],
+        vo2MaxCalibrationOffset: 0
+    )
+}

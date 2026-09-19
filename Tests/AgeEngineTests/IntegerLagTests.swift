@@ -1,0 +1,136 @@
+import Foundation
+import Testing
+@testable import AgeEngine
+
+/// 规格 6.4 整数滞后：带内不跳、出带连续两次才跳、累计变化超 MDC95 立即跳、首次不等。
+@Suite("IntegerLag")
+struct IntegerLagTests {
+
+    private let steady: [AgeMetric: Double] = [.vo2Max: 45, .sleepRHR: 58, .sleepRegularity: 80]
+
+    @Test("整数滞后：首次显示不需要等待")
+    func firstDisplayIsImmediate() {
+        var state = DisplayLagState()
+        #expect(state.displayedDelta == nil)
+        let shown = IntegerLag.update(&state, delta: -3.4, levels: steady, weekIndex: 10)
+        #expect(shown == -3)
+        #expect(state.displayedDelta == -3)
+        #expect(state.lastRounded == -3)
+        #expect(state.weekIndex == 10)
+        #expect(state.levelsAtLastChange == steady)
+    }
+
+    @Test("整数滞后：在带内不跳——Δ 在 (D − 0.5, D + 0.5) 内来回，显示与 levelsAtLastChange 都不动")
+    func withinBandDoesNotChange() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.2, levels: steady, weekIndex: 1)
+        let drifted: [AgeMetric: Double] = [.vo2Max: 46, .sleepRHR: 60, .sleepRegularity: 82]
+        #expect(IntegerLag.update(&state, delta: 3.4, levels: drifted, weekIndex: 2) == 3)
+        #expect(IntegerLag.update(&state, delta: 2.6, levels: drifted, weekIndex: 3) == 3)
+        #expect(IntegerLag.update(&state, delta: 2.51, levels: drifted, weekIndex: 4) == 3)
+        #expect(IntegerLag.update(&state, delta: 3.49, levels: drifted, weekIndex: 5) == 3)
+        #expect(state.displayedDelta == 3)
+        #expect(state.levelsAtLastChange == steady, "带内不重置累计变化的基准")
+        #expect(state.weekIndex == 5)
+        #expect(IntegerLag.isWithinBand(delta: 2.6, displayed: 3))
+        #expect(!IntegerLag.isWithinBand(delta: 3.5, displayed: 3))
+        #expect(IntegerLag.isWithinBand(delta: -2.6, displayed: -3))
+        #expect(IntegerLag.isWithinBand(delta: -2.5, displayed: -3), "−2.5 half away from zero → −3，仍在 −3 的带内")
+        #expect(!IntegerLag.isWithinBand(delta: -2.49, displayed: -3))
+    }
+
+    @Test("整数滞后：单次越过 x.5 不改显示")
+    func singleCrossingDoesNotChange() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.2, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: steady, weekIndex: 2) == 3)
+        #expect(state.displayedDelta == 3)
+        #expect(state.lastRounded == 4, "候选记下来，等下次同侧")
+    }
+
+    @Test("整数滞后：越过 x.5 后回带再越过，仍不改（连续性要求相邻两次周更）")
+    func flickerAcrossBoundaryNeverChanges() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.2, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: steady, weekIndex: 2) == 3)
+        #expect(IntegerLag.update(&state, delta: 3.4, levels: steady, weekIndex: 3) == 3)
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: steady, weekIndex: 4) == 3)
+        #expect(IntegerLag.update(&state, delta: 3.4, levels: steady, weekIndex: 5) == 3)
+        #expect(state.displayedDelta == 3)
+    }
+
+    @Test("整数滞后：连续两次同侧改显示")
+    func twoConsecutiveWeeksSameSideChanges() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.2, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: steady, weekIndex: 2) == 3)
+        let shifted: [AgeMetric: Double] = [.vo2Max: 45.5, .sleepRHR: 58, .sleepRegularity: 80]
+        #expect(IntegerLag.update(&state, delta: 3.7, levels: shifted, weekIndex: 3) == 4)
+        #expect(state.displayedDelta == 4)
+        #expect(state.levelsAtLastChange == shifted, "改显示后记下当时的水平")
+        #expect(state.weekIndex == 3)
+        // 负方向同样：−3 → −3.6（不改）→ −3.6（改成 −4）
+        var negative = DisplayLagState()
+        IntegerLag.update(&negative, delta: -3.2, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&negative, delta: -3.6, levels: steady, weekIndex: 2) == -3)
+        #expect(IntegerLag.update(&negative, delta: -3.6, levels: steady, weekIndex: 3) == -4)
+    }
+
+    @Test("整数滞后：跳两格也要连续两次（候选 5 两次才从 3 到 5）")
+    func jumpOfTwoAlsoWaits() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.0, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&state, delta: 5.2, levels: steady, weekIndex: 2) == 3)
+        #expect(IntegerLag.update(&state, delta: 4.8, levels: steady, weekIndex: 3) == 5)
+    }
+
+    @Test("整数滞后：某指标累计变化超 MDC95 立即改")
+    func exceedingMDC95ChangesImmediately() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.2, levels: steady, weekIndex: 1)
+        // VO2 max 45 → 48.4（+3.4 > MDC95 3.3）：单次越过 x.5 也立即改。
+        let jumped: [AgeMetric: Double] = [.vo2Max: 48.4, .sleepRHR: 58, .sleepRegularity: 80]
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: jumped, weekIndex: 2) == 4)
+        #expect(state.levelsAtLastChange == jumped)
+        // 恰等于 MDC95 不算超过（> 而非 ≥）：SRI 80 → 85（+5，整数差精确）；86 才超
+        var edge = DisplayLagState()
+        IntegerLag.update(&edge, delta: 3.2, levels: steady, weekIndex: 1)
+        let atEdge: [AgeMetric: Double] = [.vo2Max: 45, .sleepRHR: 58, .sleepRegularity: 85]
+        #expect(IntegerLag.update(&edge, delta: 3.6, levels: atEdge, weekIndex: 2) == 3)
+        let pastEdge: [AgeMetric: Double] = [.vo2Max: 45, .sleepRHR: 58, .sleepRegularity: 86]
+        #expect(IntegerLag.update(&edge, delta: 3.4, levels: pastEdge, weekIndex: 3) == 3, "带内不改，即使超 MDC95")
+        #expect(IntegerLag.update(&edge, delta: 3.6, levels: pastEdge, weekIndex: 4) == 4, "出带且累计超 MDC95 → 立即改")
+        // 累计：两周各 +2 bpm（每周 < 4.7，累计 4 < 4.7 不改）；第三周累计 +6 > 4.7 → 改。
+        var cumulative = DisplayLagState()
+        IntegerLag.update(&cumulative, delta: 3.2, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&cumulative, delta: 3.4, levels: [.vo2Max: 45, .sleepRHR: 60, .sleepRegularity: 80], weekIndex: 2) == 3)
+        #expect(IntegerLag.update(&cumulative, delta: 3.4, levels: [.vo2Max: 45, .sleepRHR: 62, .sleepRegularity: 80], weekIndex: 3) == 3)
+        #expect(IntegerLag.update(&cumulative, delta: 3.6, levels: [.vo2Max: 45, .sleepRHR: 64, .sleepRegularity: 80], weekIndex: 4) == 4,
+                "累计 +6 bpm 超 MDC95，候选 4 单次即改")
+    }
+
+    @Test("MDC95 比较只看两边都有的指标；新出现的指标不触发")
+    func mdcIgnoresMetricsMissingOnEitherSide() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.2, levels: [.sleepRHR: 58], weekIndex: 1)
+        let withNew: [AgeMetric: Double] = [.sleepRHR: 58, .vo2Max: 30]
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: withNew, weekIndex: 2) == 3)
+        #expect(!IntegerLag.exceedsAnyMDC95([.vo2Max: 10], since: [.sleepRHR: 58]))
+        #expect(IntegerLag.exceedsAnyMDC95([.walkingSpeed: 1.53], since: [.walkingSpeed: 1.3]))
+        #expect(!IntegerLag.exceedsAnyMDC95([.walkingSpeed: 1.52], since: [.walkingSpeed: 1.3]))
+    }
+
+    @Test("候选取整 half away from zero：2.5 → 3、−2.5 → −3、0.4 → 0、−0.4 → 0")
+    func roundingRule() {
+        #expect(IntegerLag.roundedCandidate(2.5) == 3)
+        #expect(IntegerLag.roundedCandidate(-2.5) == -3)
+        #expect(IntegerLag.roundedCandidate(0.4) == 0)
+        #expect(IntegerLag.roundedCandidate(-0.4) == 0)
+        #expect(IntegerLag.roundedCandidate(-0.5) == -1)
+    }
+
+    @Test("lagConsecutiveWeeks == 2：状态机只存上一次候选，正好编码两次")
+    func consecutiveWeeksConstant() {
+        #expect(AgeParameters.Display.lagConsecutiveWeeks == 2)
+    }
+}
