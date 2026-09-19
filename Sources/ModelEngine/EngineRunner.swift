@@ -1,0 +1,391 @@
+import Foundation
+import VitalsCore
+
+/// 每日流水线（骨架「每日流水线顺序」，10 步固定）。纯函数：同一 `rows[0...t]` 与同一快照得到逐位相同的输出与新快照。
+/// `advance` 只读 `rows[0...t]`，从不读 `rows.count` / `rows.indices` / t 之后的行——这是「增量 = 全量」的构造性保证；
+/// 上游的 `RobustBaseline` / `SWCBand` / `CovariateBuilder` / `BehaviorTrendTest` 也只看 ≤ t 的行。
+///
+/// 确定性来源（全局约束）：没有 `Date()`、没有系统随机数、没有并发；`[FeatureKey: …]` 一律按 `FeatureKey.allCases`
+/// 的顺序遍历，`[Int: ContextLabel]` 遍历前按键排序；唯一的随机性是 AR(1) 校准，种子取 `snapshot.seed`（R-10-2）。
+public enum EngineRunner {
+
+    private typealias Runner = EngineParameters.Runner
+
+    // MARK: - 公开入口
+
+    /// 从头重放。rows 必须下标连续（缺失周期已占位）。
+    public static func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        var snapshot = EngineSnapshot.initial(profile: profile, seed: seed)
+        var outputs: [DailyEngineOutput] = []
+        outputs.reserveCapacity(rows.count)
+        for t in rows.indices {
+            outputs.append(advance(&snapshot, rows: rows, at: t, profile: profile))
+        }
+        return (snapshot: snapshot, outputs: outputs)
+    }
+
+    /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。`rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
+    public static func advance(
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, profile: UserProfile
+    ) -> DailyEngineOutput {
+        let row = rows[t]
+        var degradations: [Degradation] = []
+
+        // 第 0 步：连续性、连续缺失重置、首个打分日。
+        // 重置看主通道滤波器**到 t−1 为止**的连续缺失；缺失期间每天命中，重置是幂等的。
+        if t != snapshot.lastDayIndex + 1 {
+            degradations.append(.dayIndexGap(expected: snapshot.lastDayIndex + 1, actual: t))
+        }
+        let missingBefore = snapshot.filters[Runner.gateFeatureKey]?.consecutiveMissing ?? 0
+        switch ColdStartGate.resetKind(consecutiveMissingDays: missingBefore) {
+        case .none:
+            break
+        case .detectors:
+            snapshot.resetDetectors()
+            degradations.append(.reset(.detectors, consecutiveMissingDays: missingBefore))
+        case .coldStart:
+            snapshot.resetColdStart()
+            degradations.append(.reset(.coldStart, consecutiveMissingDays: missingBefore))
+        }
+        if snapshot.firstScoredDay == nil, row.isScored {
+            snapshot.firstScoredDay = t
+        }
+
+        // 第 1 步：冷启动门控（规格 7.5 / 14；R-1-10）。计数是到 t−1 为止的：今天是否打分在第 6 步才入模。
+        let scoredNightsBefore = snapshot.filters[Runner.gateFeatureKey]?.scoredNightCount ?? 0
+        let daysSinceFirstScored = snapshot.firstScoredDay.map { t - $0 } ?? 0
+        let active = ColdStartGate.activeLayers(
+            scoredNights: scoredNightsBefore, daysSinceFirstScored: daysSinceFirstScored
+        )
+
+        // 第 2 步：协变量（规格 5.3）。values == nil 由 FeatureFilter 自己降为 .none（R-6-1），这里只记降级。
+        let regressors = CovariateBuilder.regressors(rows: rows, at: t, profile: profile)
+        if regressors.values == nil {
+            degradations.append(.regressorsMissing)
+        }
+
+        // 第 3 步：滞后稳健基线（规格 7.1）。事后改标以 labelOverrides 叠加（R-8-4）。基线不是层，冷启动期也算。
+        let baseline = RobustBaseline.assess(rows: rows, at: t, labelOverrides: snapshot.relabels)
+        if baseline == nil {
+            degradations.append(.baselineInsufficient)
+        }
+
+        // 第 4 步：急性规则 R0–R4（规格 7.1）。未激活不调 step（R-9-5 同理），输出默认值、状态不推进。
+        let acuteStep: AcuteStepOutput
+        if active.acuteRules {
+            acuteStep = AcuteRuleEngine.step(
+                &snapshot.acute, dayIndex: t, baseline: baseline, row: row, previousRow: t > 0 ? rows[t - 1] : nil
+            )
+        } else {
+            acuteStep = inactiveAcuteOutput
+        }
+        // 事后改标按键升序并入（后写覆盖先写，Task 8 4.5：同键 TRANSIENT_IMMUNE 覆盖 EXOGENOUS）。只进 relabels，
+        // 不回溯重跑 DLM（R-8-4）。
+        for day in acuteStep.relabelDays.keys.sorted() {
+            snapshot.relabels[day] = acuteStep.relabelDays[day]
+        }
+        // R3 撤销簇 → 确认层清零（R-9-3；Task 8 4.1：以 relabelDays 里出现 TRANSIENT_IMMUNE 识别）。
+        if acuteStep.relabelDays.values.contains(.transientImmune) {
+            snapshot.cusum.resetDetector()
+        }
+        // 当夜有效标签 = row.labels ∪ addedLabels ∪ {EXOGENOUS | R1 判定夜（R-8-4）} ∪ {relabels[t]}（R-1-7 并集语义）。
+        // 临时 EXOGENOUS 只进 todayRow，不写 snapshot.relabels（次夜 R1 确认才写）。
+        var temporaryLabels = acuteStep.addedLabels
+        if acuteStep.verdict == .exogenousSingleNight {
+            temporaryLabels.insert(.exogenous)
+        }
+        if let relabel = snapshot.relabels[t] {
+            temporaryLabels.insert(relabel)
+        }
+        let todayRow = row.adding(labels: temporaryLabels)
+        let labels = todayRow.labels
+
+        // 第 5 步：确认层 CUSUM（规格 7.1）。残差 = RHR 的基线 z；R0 标记夜、R1 判定夜（临时 EXOGENOUS）、
+        // TRANSIENT_IMMUNE 夜传 nil（任务书裁定「运行时同样不喂」；R-9-1）。未激活不调 step（R-9-5）。
+        // 确认红色当夜：写 lastRedDay、清零（一次事件报一次）；输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。
+        var cusumStatistic = 0.0
+        var cusumIsRed = false
+        var cusumFrozen = false
+        if active.acuteCUSUM {
+            let residual: Double? = labels.isDisjoint(with: Runner.calibrationExcludedLabels)
+                ? baseline?.z[.sleepRHR]
+                : nil
+            let step = UnivariateCUSUM.step(
+                &snapshot.cusum, residual: residual, thresholdMultiplier: acuteStep.thresholdMultiplier, dayIndex: t
+            )
+            cusumStatistic = step.statistic
+            cusumIsRed = step.isConfirmedRed
+            cusumFrozen = step.freezesLevel
+            if step.isConfirmedRed {
+                snapshot.acute.lastRedDay = t
+                snapshot.cusum.resetDetector()
+            }
+        }
+
+        // 第 6 步：各特征 DLM（规格 5.1 / 5.2）。冻结信号先于 DLM 生效；对 11 个键传同一个 cusumFrozen，
+        // 键的区分在 FeatureFilter.mask 里（R-6-1）。遍历按 FeatureKey.allCases 固定顺序，结果只写字典值。
+        var features: [FeatureKey: FeatureDailyOutput] = [:]
+        for key in FeatureKey.allCases {
+            if FeatureFilter.observationValue(key: key, row: todayRow) == nil {
+                degradations.append(.missing(key))
+            }
+            guard var state = snapshot.filters[key] else {
+                degradations.append(.layoutMismatch(key))
+                continue
+            }
+            let spec = FeatureModelSpecs.spec(for: key, profile: profile)
+            if key == .lnRMSSD {
+                replaceLnRMSSDPriorMeanIfDue(
+                    &state, rows: rows, at: t, todayRow: todayRow, relabels: snapshot.relabels, profile: profile
+                )
+            }
+            guard let step = FeatureFilter.step(
+                &state, key: key, spec: spec, row: todayRow, regressors: regressors, cusumFrozen: cusumFrozen
+            ) else {
+                degradations.append(.layoutMismatch(key))
+                continue
+            }
+            guard let output = finiteOutput(step: step, state: state) else {
+                // R-2-2：不写回状态（回退到步前）、本日无该特征输出、绝不传播。
+                degradations.append(.nonFinite(key))
+                continue
+            }
+            snapshot.filters[key] = state
+            features[key] = output
+        }
+
+        // 第 7 步：SWC 带（规格 5.5）。7 日均值含当夜，所以判定夜的临时 EXOGENOUS 也要进 overrides[t]；未激活不调 step。
+        var band = BandPosition.unavailable
+        if active.swcBand {
+            var overrides = snapshot.relabels
+            if acuteStep.verdict == .exogenousSingleNight {
+                overrides[t] = .exogenous
+            }
+            band = SWCBand.step(&snapshot.swc, rows: rows, at: t, labelOverrides: overrides).position
+        }
+
+        // 第 8 步：长期层（规格 7.2，每 28 天；R-12-1）。sampleCount56Days = 56 天窗内按有效标签 observationValue 非 nil 的行数。
+        var longTermFindings: [LongTermFinding] = []
+        let longTermDue = snapshot.lastLongTermEvalDay
+            .map { t - $0 >= EngineParameters.LongTerm.evaluationIntervalDays } ?? true
+        if active.longTerm, longTermDue {
+            let windowStart = max(0, t - (EngineParameters.LongTerm.cumulativeWindowDays - 1))
+            for key in Runner.longTermKeys {
+                guard let state = snapshot.filters[key] else { continue }
+                var sampleCount = 0
+                for s in windowStart...t {
+                    let candidate = s == t ? todayRow : relabelledRow(rows: rows, at: s, relabels: snapshot.relabels)
+                    if FeatureFilter.observationValue(key: key, row: candidate) != nil {
+                        sampleCount += 1
+                    }
+                }
+                if let finding = LongTermChangeTest.evaluate(
+                    key: key,
+                    state: state.dlm,
+                    spec: FeatureModelSpecs.spec(for: key, profile: profile),
+                    sampleCount56Days: sampleCount,
+                    dayIndex: t
+                ) {
+                    longTermFindings.append(finding)
+                }
+            }
+            snapshot.lastLongTermEvalDay = t
+        }
+
+        // 第 9 步：行为层（规格 7.3，每周；R-13-1）。周序号按起床日（R-1-1 规则 4，白天特征的日历锚点）的 ISO 周；
+        // 新周第一天评估 rows[0..<t]（已经收整的周；第 t 行自己那个白天尚未发生）。红色后 14 天内屏蔽，但屏蔽周也推进周序号。
+        var behaviorFindings: [BehaviorFinding] = []
+        let calendar = Calendar.deterministic(offset: row.timezoneOffset)
+        if active.behavior,
+           let weekIndex = weekIndex(of: row.sleepEnd ?? row.cycleStart, calendar: calendar),
+           weekIndex != snapshot.lastBehaviorEvalWeek {
+            snapshot.lastBehaviorEvalWeek = weekIndex
+            let suppressed = snapshot.acute.lastRedDay
+                .map { t - $0 <= EngineParameters.Behavior.suppressionAfterRedDays } ?? false
+            if !suppressed {
+                // steps 与睡眠中点都不受标签影响（observationValue 只对 lnRMSSD / sleepRHR 看标签），直接传原始行。
+                let completedWeeks = Array(rows[0..<t])
+                if let stepsFinding = BehaviorTrendTest.evaluate(
+                    key: .steps,
+                    weekly: BehaviorTrendTest.weeklyMeans(rows: completedWeeks, key: .steps, calendar: calendar),
+                    practicalThreshold: EngineParameters.Behavior.stepsPracticalThreshold
+                ) {
+                    behaviorFindings.append(stepsFinding)
+                }
+                // 睡眠中点 SD 通道以 .sleepOnsetShift 作 key（R-13-1）。
+                if let midpointFinding = BehaviorTrendTest.evaluate(
+                    key: .sleepOnsetShift,
+                    weekly: BehaviorTrendTest.sleepMidpointSDByWeek(rows: completedWeeks, calendar: calendar),
+                    practicalThreshold: EngineParameters.Behavior.sleepMidpointSDPracticalThreshold
+                ) {
+                    behaviorFindings.append(midpointFinding)
+                }
+            }
+        }
+
+        // 第 10 步：校准（今天已计入 scoredNightCount 后）与汇总。
+        calibrateIfDue(&snapshot, rows: rows, at: t, todayLabels: labels)
+        snapshot.lastDayIndex = t
+        snapshot.lastCycleID = row.cycleID
+
+        return DailyEngineOutput(
+            cycleID: row.cycleID,
+            dayIndex: t,
+            activeLayers: active,
+            labels: labels,
+            features: features,
+            baselineZ: baseline?.z ?? [:],
+            acute: acuteStep.verdict,
+            acuteIsYellow: acuteStep.isYellow,
+            cusumStatistic: cusumStatistic,
+            cusumIsRed: cusumIsRed,
+            band: band,
+            longTermFindings: longTermFindings,
+            behaviorFindings: behaviorFindings,
+            degradations: degradations
+        )
+    }
+
+    // MARK: - 私有：标签
+
+    /// 急性层未激活时的默认输出：无判定、无标签、阈值倍数 1、允许单独触发。
+    private static let inactiveAcuteOutput = AcuteStepOutput(
+        verdict: .none, addedLabels: [], relabelDays: [:], thresholdMultiplier: 1, allowsStandaloneTrigger: true, isYellow: false
+    )
+
+    /// 第 s 行叠加事后改标（`relabels[s]`）后的有效标签（任务书要求的 effectiveLabels）。
+    /// 当天 t 的临时标签（R1 判定夜的 EXOGENOUS）由 `advance` 另加，调用方对 s == t 用 `todayRow.labels`。
+    private static func effectiveLabels(rows: [FeatureRow], at s: Int, relabels: [Int: ContextLabel]) -> Set<ContextLabel> {
+        var labels = rows[s].labels
+        if let relabel = relabels[s] {
+            labels.insert(relabel)
+        }
+        return labels
+    }
+
+    /// 第 s 行叠加事后改标后的行副本（喂给 `FeatureFilter.observationValue`）。无改标时直接返回原行，不复制。
+    private static func relabelledRow(rows: [FeatureRow], at s: Int, relabels: [Int: ContextLabel]) -> FeatureRow {
+        guard let relabel = relabels[s] else { return rows[s] }
+        return rows[s].adding(labels: [relabel])
+    }
+
+    // MARK: - 私有：R-4-6 与 R-2-2
+
+    /// 规格 5.6 / R-4-6：第 15 个 SCORED 夜（滤波器计数已到 14 且今夜将计入）用前 14 个计数夜的均值替换 lnRMSSD 先验均值，
+    /// 只换 `dlm.mean[0]`，协方差与 n、S 保留。前 14 夜从 t−1 往前按有效标签收集「打分且观测非 nil」的夜；
+    /// 凑不满 14 个（只在改标把已计数夜事后隐藏时发生）不替换：`prior(warmup:)` 对 <14 个值会退回表值，反而倒退。
+    private static func replaceLnRMSSDPriorMeanIfDue(
+        _ state: inout FeatureFilterState,
+        rows: [FeatureRow],
+        at t: Int,
+        todayRow: FeatureRow,
+        relabels: [Int: ContextLabel],
+        profile: UserProfile
+    ) {
+        let replaceCount = EngineParameters.FeatureModel.lnRMSSDEmpiricalReplaceCount
+        guard state.scoredNightCount == replaceCount,
+              todayRow.isScored,
+              FeatureFilter.observationValue(key: .lnRMSSD, row: todayRow) != nil,
+              !state.dlm.mean.isEmpty
+        else { return }
+        var collected: [Double] = []
+        var s = t - 1
+        while s >= 0, collected.count < replaceCount {
+            let historyRow = relabelledRow(rows: rows, at: s, relabels: relabels)
+            if historyRow.isScored, let value = FeatureFilter.observationValue(key: .lnRMSSD, row: historyRow) {
+                collected.append(value)
+            }
+            s -= 1
+        }
+        guard collected.count == replaceCount else { return }
+        let warmup = Array(collected.reversed())   // 时间顺序
+        state.dlm.mean[0] = FeatureModelSpecs.prior(for: .lnRMSSD, profile: profile, warmup: warmup).mean[0]
+    }
+
+    /// R-2-2：`DLMStep` 的每个数、更新后状态的每个数、以及区间半宽都必须有限，否则返回 nil（调用方回退状态、记 nonFinite）。
+    /// 半宽 = t_{(1+0.90)/2, n_t} · √levelVariance；df ≤ 0 时 `studentTQuantile` 返回 NaN，同样被挡下。
+    /// `ClosedRange` 对 NaN 端点会 trap，所以有限性必须先判。
+    private static func finiteOutput(step: DLMStep, state: FeatureFilterState) -> FeatureDailyOutput? {
+        let optionals: [Double?] = [
+            step.innovation, step.standardizedInnovation, step.logPredictiveDensity, step.deviationFromLevel,
+        ]
+        guard step.level.isFinite,
+              step.levelVariance.isFinite, step.levelVariance >= 0,
+              optionals.allSatisfy({ $0.map(\.isFinite) ?? true }),
+              state.dlm.mean.allSatisfy(\.isFinite),
+              state.dlm.covariance.allSatisfy(\.isFinite),
+              state.dlm.degreesOfFreedom.isFinite, state.dlm.degreesOfFreedom > 0,
+              state.dlm.scale.isFinite, state.dlm.scale > 0
+        else { return nil }
+        let upperTail = (1 + Runner.levelIntervalCredibleLevel) / 2
+        let halfWidth = DeterministicStats.studentTQuantile(upperTail, df: state.dlm.degreesOfFreedom)
+            * step.levelVariance.squareRoot()
+        guard halfWidth.isFinite, halfWidth >= 0 else { return nil }
+        return FeatureDailyOutput(
+            level: step.level,
+            levelInterval: (step.level - halfWidth)...(step.level + halfWidth),
+            deviationFromLevel: step.deviationFromLevel,
+            standardizedInnovation: step.standardizedInnovation,
+            logPredictiveDensity: step.logPredictiveDensity
+        )
+    }
+
+    // MARK: - 私有：校准（规格 7.1；R-2-4；R-10-2；R-10-3）
+
+    /// scoredNights 首次 ≥56 当日校准；此后 t − lastCalibrationDay ≥ 28 且下标 > lastCalibrationDay 的有效残差夜 ≥ 30 时重做。
+    /// 残差 = 第 0…t 天按天序拼接的确认层残差（缺失夜与剔除夜直接跳过）；φ 估不出用 0；种子固定用快照里的 seed。
+    /// `.detectors` 重置保留校准（lastCalibrationDay 不动），`.coldStart` 丢弃（两者都在 EngineSnapshot 的重置方法里）。
+    private static func calibrateIfDue(
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, todayLabels: Set<ContextLabel>
+    ) {
+        let scoredNights = snapshot.filters[Runner.gateFeatureKey]?.scoredNightCount ?? 0
+        guard scoredNights >= EngineParameters.ColdStart.acuteCUSUMMinimumScoredNights else { return }
+        let relabels = snapshot.relabels
+        if let last = snapshot.lastCalibrationDay {
+            guard t - last >= EngineParameters.LongTerm.evaluationIntervalDays else { return }
+            let fresh = calibrationResiduals(rows: rows, in: (last + 1)...t, relabels: relabels, todayLabels: todayLabels)
+            guard fresh.count >= EngineParameters.Calibration.minimumResidualCount else { return }
+        }
+        let residuals = calibrationResiduals(rows: rows, in: 0...t, relabels: relabels, todayLabels: todayLabels)
+        let phi = ARCalibrator.estimatePhi(residuals: residuals) ?? 0
+        let result = ARCalibrator.calibrate(
+            phi: phi,
+            targetARL0: EngineParameters.CUSUM.targetARL0Days,
+            k: EngineParameters.CUSUM.k,
+            simulations: EngineParameters.CUSUM.calibrationSimulations,
+            maxLength: EngineParameters.Calibration.productionSimulationLength,
+            seed: snapshot.seed
+        )
+        snapshot.calibration = result
+        snapshot.cusum.threshold = result.threshold
+        snapshot.lastCalibrationDay = t
+    }
+
+    /// `range` 内按天序拼接的确认层残差：有效标签与 `calibrationExcludedLabels` 无交集、且基线给出 RHR z 的夜。
+    /// 与第 5 步的喂入规则同一条：校准看到的残差分布就是运行时喂给 CUSUM 的分布。第 t 天用当夜有效标签（含临时 EXOGENOUS）。
+    private static func calibrationResiduals(
+        rows: [FeatureRow], in range: ClosedRange<Int>, relabels: [Int: ContextLabel], todayLabels: Set<ContextLabel>
+    ) -> [Double] {
+        var residuals: [Double] = []
+        for s in range {
+            let labels = s == range.upperBound ? todayLabels : effectiveLabels(rows: rows, at: s, relabels: relabels)
+            guard labels.isDisjoint(with: Runner.calibrationExcludedLabels),
+                  let z = RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels)?.z[.sleepRHR]
+            else { continue }
+            residuals.append(z)
+        }
+        return residuals
+    }
+
+    // MARK: - 私有：日历
+
+    /// ISO 周序号 = yearForWeekOfYear × 100 + weekOfYear（与 Task 13 `BehaviorTrendTest.weekKey` 同式；`Calendar.deterministic`
+    /// 钉了周一起、首周 ≥4 天，R-2-1）。只用于判断「周变了没有」。
+    private static func weekIndex(of date: Date, calendar: Calendar) -> Int? {
+        let components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
+        guard let year = components.yearForWeekOfYear, let week = components.weekOfYear else { return nil }
+        return year * 100 + week
+    }
+}

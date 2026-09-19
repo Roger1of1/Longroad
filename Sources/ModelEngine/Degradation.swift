@@ -1,0 +1,53 @@
+import Foundation
+
+/// 静默降级记录（阶段 1 承接清单结构性隐患 1；Task 17 写成 `"degraded"` 事件）。
+/// `key` 是机器可过滤的稳定字符串，`reason` 是给事件日志的人读说明。键的命名（Task 16 / 17 按此过滤）：
+/// - `<FeatureKey.rawValue>.missing`：该特征当夜没有可用观测（含未打分、EXOGENOUS / TRANSIENT_IMMUNE 置 nil、占位行）。
+/// - `<FeatureKey.rawValue>.layoutMismatch`：快照里该特征的状态缺失或维度与 `FeatureModelSpecs.spec` 不符，本日跳过、状态不动。
+/// - `<FeatureKey.rawValue>.nonFinite`：`DLMStep` 或更新后状态出现非有限值，状态回退到步前、本日无输出（R-2-2）。
+/// - `regressors.missing`：z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 任一缺失，HRV/RHR 当夜不入滤波（R-6-1）。
+/// - `baseline.insufficient`：滞后稳健基线不可用（t−21 < 0 或有效夜 <10）。
+/// - `engine.dayIndexGap`：`advance` 的 t ≠ lastDayIndex + 1（调用方违约，照常处理）。
+/// - `engine.reset.detectors` / `engine.reset.coldStart`：连续缺失触发的重置（规格 5.7）。
+public struct Degradation: Sendable, Equatable, Codable {
+    public let key: String
+    public let reason: String
+
+    public init(key: String, reason: String) {
+        self.key = key
+        self.reason = reason
+    }
+}
+
+extension Degradation {
+    static func missing(_ key: FeatureKey) -> Degradation {
+        Degradation(key: "\(key.rawValue).missing", reason: "特征 \(key.rawValue) 当夜无可用观测，DLM 按缺失推进")
+    }
+
+    static func layoutMismatch(_ key: FeatureKey) -> Degradation {
+        Degradation(key: "\(key.rawValue).layoutMismatch", reason: "快照里 \(key.rawValue) 的状态缺失或维度与规格不符，本日跳过")
+    }
+
+    static func nonFinite(_ key: FeatureKey) -> Degradation {
+        Degradation(key: "\(key.rawValue).nonFinite", reason: "特征 \(key.rawValue) 的滤波结果含非有限值，状态回退到步前（R-2-2）")
+    }
+
+    static let regressorsMissing = Degradation(
+        key: "regressors.missing", reason: "z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 任一缺失，HRV 与 RHR 当夜不入滤波"
+    )
+
+    static let baselineInsufficient = Degradation(
+        key: "baseline.insufficient", reason: "滞后稳健基线不可用：历史不足 21 天或 t−21…t−7 窗内有效夜 <10"
+    )
+
+    static func dayIndexGap(expected: Int, actual: Int) -> Degradation {
+        Degradation(key: "engine.dayIndexGap", reason: "advance 期望 t = \(expected)，实际 t = \(actual)；照常处理")
+    }
+
+    static func reset(_ kind: ResetKind, consecutiveMissingDays: Int) -> Degradation {
+        Degradation(
+            key: "engine.reset.\(kind.rawValue)",
+            reason: "主通道连续缺失 \(consecutiveMissingDays) 天，触发 \(kind.rawValue) 重置（规格 5.7）"
+        )
+    }
+}

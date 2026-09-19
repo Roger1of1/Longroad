@@ -1,0 +1,114 @@
+import Foundation
+import VitalsCore
+
+/// 引擎的全部可持久化状态（契约「引擎快照与每日输出」+ Task 14 契约修订第 2 条）。Task 17 把它编成 JSON 存进
+/// `EngineStateRecord.featureKey == "_snapshot"` 的 `payload`；`engineVersion != ModelEngine.version` 时全量重放。
+/// 只含值类型，`Codable` 往返后 `==`。
+public struct EngineSnapshot: Sendable, Equatable, Codable {
+    public let engineVersion: String
+    /// 引擎内一切随机性的种子（目前只有 AR(1) 校准用）。由 `replay(rows:profile:seed:)` 写入，`advance` 从这里取
+    ///（R-10-2「种子固定用 replay 的 seed」）。
+    public let seed: UInt64
+    /// 最近处理的行下标。尚未处理任何行时为 −1（`initial` 的值），使第 0 天满足 t == lastDayIndex + 1。
+    public var lastDayIndex: Int
+    public var lastCycleID: CycleID?
+    /// 第一个 `isScored` 行的下标；`.coldStart` 重置后置 nil，下一个打分日重记（R-13-1）。
+    public var firstScoredDay: Int?
+    /// 每个 `FeatureKey` 一个滤波器状态；`initial` 建齐 11 个。
+    public var filters: [FeatureKey: FeatureFilterState]
+    public var acute: AcuteRuleState
+    public var cusum: CUSUMState
+    public var swc: SWCState
+    public var calibration: ARCalibrationResult?
+    /// 上次校准发生的行下标；nil = 尚未校准。R-10-2 的重校准节奏（每 28 天、且新增 ≥30 个有效残差）以它为基准。
+    public var lastCalibrationDay: Int?
+    /// R1 次夜确认与 R3 事后撤销的累积改标（R-8-4）。`EngineRunner` 原样作为 `labelOverrides` 传给基线与 SWC 带。
+    public var relabels: [Int: ContextLabel]
+    public var lastLongTermEvalDay: Int?
+    public var lastBehaviorEvalWeek: Int?
+
+    public init(
+        engineVersion: String,
+        seed: UInt64,
+        lastDayIndex: Int,
+        lastCycleID: CycleID?,
+        firstScoredDay: Int?,
+        filters: [FeatureKey: FeatureFilterState],
+        acute: AcuteRuleState,
+        cusum: CUSUMState,
+        swc: SWCState,
+        calibration: ARCalibrationResult?,
+        lastCalibrationDay: Int?,
+        relabels: [Int: ContextLabel],
+        lastLongTermEvalDay: Int?,
+        lastBehaviorEvalWeek: Int?
+    ) {
+        self.engineVersion = engineVersion
+        self.seed = seed
+        self.lastDayIndex = lastDayIndex
+        self.lastCycleID = lastCycleID
+        self.firstScoredDay = firstScoredDay
+        self.filters = filters
+        self.acute = acute
+        self.cusum = cusum
+        self.swc = swc
+        self.calibration = calibration
+        self.lastCalibrationDay = lastCalibrationDay
+        self.relabels = relabels
+        self.lastLongTermEvalDay = lastLongTermEvalDay
+        self.lastBehaviorEvalWeek = lastBehaviorEvalWeek
+    }
+
+    /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
+    /// 其余全部为空。
+    public static func initial(profile: UserProfile, seed: UInt64) -> EngineSnapshot {
+        var filters: [FeatureKey: FeatureFilterState] = [:]
+        for key in FeatureKey.allCases {
+            filters[key] = FeatureFilterState(dlm: FeatureModelSpecs.prior(for: key, profile: profile, warmup: []))
+        }
+        return EngineSnapshot(
+            engineVersion: ModelEngine.version,
+            seed: seed,
+            lastDayIndex: -1,
+            lastCycleID: nil,
+            firstScoredDay: nil,
+            filters: filters,
+            acute: AcuteRuleState(),
+            cusum: CUSUMState.initial(),
+            swc: SWCState(),
+            calibration: nil,
+            lastCalibrationDay: nil,
+            relabels: [:],
+            lastLongTermEvalDay: nil,
+            lastBehaviorEvalWeek: nil
+        )
+    }
+
+    // MARK: - 重置（规格 5.7 / 7.1，由 EngineRunner 在第 0 步调用）
+
+    /// 连续缺失 >14 天：重置检测器统计量。急性状态机回到初值但保留 `lastRedDay`（红色屏蔽窗不因缺失缩短）；
+    /// CUSUM 清零统计量与 alarmDay、保留阈值。校准结果、SWC 带、事后改标是历史事实，保留（R-10-2 第 5 条；
+    /// `ResetKind.detectors` 注释里的「SWC 带」按本任务裁定**不**重置——带是 28/60 日窗的统计量，缺失期后由
+    /// `SWCBand.maintainBand` 的重算节拍自然更新）。滞后基线无状态（每天从 rows 重算），不需要重置。
+    mutating func resetDetectors() {
+        acute = AcuteRuleState(lastRedDay: acute.lastRedDay)
+        cusum.resetDetector()
+    }
+
+    /// 连续缺失 >60 天：重新进入冷启动。在 `resetDetectors()` 之上再丢弃校准（阈值回到 iid 起点）、SWC 带、
+    /// 首个打分日、长期层与行为层的节拍，各滤波器的打分夜计数归零（R-13-1：`scoredNights` 与 `daysSinceFirstScored` 都归零）。
+    /// DLM 状态与 `relabels` 保留：折扣已让协方差随缺失膨胀，先验不必重建；改标是历史事实。
+    mutating func resetColdStart() {
+        resetDetectors()
+        cusum = CUSUMState.initial()
+        swc = SWCState()
+        calibration = nil
+        lastCalibrationDay = nil
+        firstScoredDay = nil
+        lastLongTermEvalDay = nil
+        lastBehaviorEvalWeek = nil
+        for key in FeatureKey.allCases {
+            filters[key]?.scoredNightCount = 0
+        }
+    }
+}

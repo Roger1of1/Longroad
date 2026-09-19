@@ -41,3 +41,8 @@ public enum FeatureKey: String, Sendable, Codable, CaseIterable {
     /// 总睡眠时长，**分钟**（R-4-7；`FeatureRow.totalSleepTime` 字段本身是秒，换算在 Task 6）。
     case totalSleepTime
 }
+
+/// 让 `[FeatureKey: T]`（`EngineSnapshot.filters`、`DailyEngineOutput.features`，Task 14）编码为 JSON 对象
+/// （键 = `rawValue` 字符串，与 `EngineStateRecord.featureKey` 同一套字符串），而不是交替键值数组。
+/// `RawValue == String` 的枚举有默认实现，这里只需声明遵从（与 `AcuteChannel` 同一做法，Task 7 审查发现 7）。
+extension FeatureKey: CodingKeyRepresentable {}
