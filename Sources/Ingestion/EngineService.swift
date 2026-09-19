@@ -102,7 +102,13 @@ public actor EngineService: EngineRunning {
         var snapshot: EngineSnapshot
         var loggedOutputs: [DailyEngineOutput] = []
         let targetOutput: DailyEngineOutput
-        /// 本次首次处理的行的起始下标；事件集合 = {下标 ≥ 它} ∪ {目标}。
+        /// 事件集合 = {下标 ≥ firstNewIndex} ∪ {目标}。
+        ///
+        /// 重放路径的 firstNewIndex 取**上次的最后一行本身**而不是它的下一行：WHOOP 模型下
+        /// 行 N 的白天字段（strain、steps、walkingSpeed、vo2Max、standHours）要到 N+1 清晨
+        /// 才有，N+1 清晨的重放才第一次算出 N 的完整输出——不重写 N 的 engineRun，
+        /// 行为项的偏离量就永远没有落点（收口闸 Important 1）。因此同一 cycleID 会有多条
+        /// engineRun，消费方取 recordedAt 最新的一条。
         let firstNewIndex: Int
         var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
 
@@ -111,7 +117,7 @@ public actor EngineService: EngineRunning {
             let result = engine.replay(rows: rows, profile: profile, seed: seed)
             snapshot = result.snapshot
             targetOutput = result.outputs[targetIndex]
-            firstNewIndex = previousLastDayIndex.map { $0 + 1 } ?? 0
+            firstNewIndex = previousLastDayIndex ?? 0
             loggedOutputs = result.outputs.enumerated()
                 .filter { Self.isLogged($0.offset, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
                 .map(\.element)
@@ -199,7 +205,7 @@ public actor EngineService: EngineRunning {
         let appleDailies: [CycleID: AppleDailyRecord]
     }
 
-    /// 事件集合的成员判定：新处理的行（下标 ≥ firstNewIndex）∪ 目标行（契约修订第 7 条）。
+    /// 事件集合的成员判定：{下标 ≥ firstNewIndex} ∪ {目标行}（契约修订第 7 条；firstNewIndex 语义见 run 内注释）。
     private static func isLogged(_ index: Int, firstNewIndex: Int, targetIndex: Int) -> Bool {
         index >= firstNewIndex || index == targetIndex
     }

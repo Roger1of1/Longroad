@@ -312,14 +312,19 @@ struct EngineServiceTests {
         try await ingest(EngineFixtures.consecutiveDays(1, from: 5), into: store)
         _ = try await service.run(upTo: CycleID("6"), forceReplay: true)
         let afterNewDay = try await store.events(kind: EngineService.engineRunEventKind)
-        #expect(afterNewDay.count == 6)
+        // 重放时上次的最后一行（5）也重写：它的白天字段到今天才齐（WHOOP 模型），
+        // 今天的重放才第一次算出它的完整输出。所以 5 有 2 条、6 有 1 条，共 7。
+        #expect(afterNewDay.count == 7)
         #expect(afterNewDay.filter { $0.cycleID == "6" }.count == 1)
+        #expect(afterNewDay.filter { $0.cycleID == "5" }.count == 2)
+        #expect(afterNewDay.filter { $0.cycleID == "4" }.count == 1)
 
         _ = try await service.run(upTo: CycleID("6"), forceReplay: true)
         let afterSameDay = try await store.events(kind: EngineService.engineRunEventKind)
-        #expect(afterSameDay.count == 7)
+        // 同日重跑：上次最后一行就是 6 自己，只重写 6。
+        #expect(afterSameDay.count == 8)
         #expect(afterSameDay.filter { $0.cycleID == "6" }.count == 2)
-        #expect(afterSameDay.filter { $0.cycleID == "5" }.count == 1)
+        #expect(afterSameDay.filter { $0.cycleID == "5" }.count == 2)
     }
 
     @Test("engineReplay 摘要：rows、from、to、previousLastDayIndex、reason、engineVersion 逐一正确")

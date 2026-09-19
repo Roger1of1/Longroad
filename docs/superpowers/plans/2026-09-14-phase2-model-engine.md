@@ -613,7 +613,7 @@ public static func regressors(rows: [FeatureRow], at t: Int, profile: UserProfil
 **R-16-3** `VitalsStore` 读取方法里 `compactMap { try? decode }` 改为解码失败时 `logger.error` 并跳过（不落 degraded 事件，不抛）。
 **R-16-4** `HealthSummarising` 删除 `appleHeartSampleCount(on:)` 与 `steps(in:)`，改为 `appleDaily(for: CycleID, window: Range<Date>) async throws -> AppleDailyRecord`；数据质量用 `AppleDailyRecord.heartSampleCount`（桶数）判。Task 16 改协议与适配器，Task 17 改编排器消费。
 **R-17-1** 引擎在 `writeSettlement` **之前**运行；`DailySettlement.contextLabels` 写 `output.labels`；引擎失败时仍写结算（labels 空）并落 degraded 事件。
-**R-17-2** 重放时事件只为 `dayIndex > 上次 lastDayIndex` 的天写 `engineRun`/`finding`，另写一条 `engineReplay` 摘要（rows、from、to、reason）；用 `appendEvents` 批量。
+**R-17-2** 重放时事件为 `dayIndex ≥ 上次 lastDayIndex` 的天写 `engineRun`/`finding`（**含上次的最后一行本身**：WHOOP 模型下行 N 的白天字段到 N+1 清晨才齐，N+1 的重放才第一次算出 N 的完整输出——收口闸修订），另写一条 `engineReplay` 摘要（rows、from、to、reason）；用 `appendEvents` 批量。**同一 cycleID 会有多条 `engineRun`，消费方取 `recordedAt` 最新的一条。**
 **R-17-3** TRAINING 两夜：Task 17 的标签序列器对 row t 打 TRAINING 当 `strain[t−1] ≥ P90` **或** `strain[t−2] ≥ P90`（WHOOP 模型下分别是当夜与次夜）。P90 用 60 个周期、最少 14 个样本。
 **R-17-4** `recovery.sleepID ≠ mainSleep.sleepID` 的 degraded 事件只对新处理的行记，由 `EngineService` 记。
 **R-17-5** Task 17 使用 Task 15 的 `settlement(forCycle:)` 替换编排器里的 `latestSettlement()`（承接 I2）。

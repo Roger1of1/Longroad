@@ -1,0 +1,50 @@
+# 阶段 3 承接清单
+
+阶段 2 的三个审查闸口（地基、风险、收口）裁定「留到阶段 3」的发现。按后果排序。
+阶段 2 结束时的状态：768 个测试通过，`xcodebuild build` 零 warning，19 个任务落地。
+
+`docs/field-validation.md` 十三项实机验证**一项未做**。其中第 0 项（WHOOP 周期模型）是整个引擎的前提。
+
+---
+
+## 一、阶段 3 计划必须认领的（不做就会错）
+
+1. **追赶与补拉路径。** 编排器只拉 `limit=2` 周期与目标周期的 recovery。某天没解锁手机 → 周期 N 永远 `end == nil` 或不存在 → strain 永远 nil、白天窗永远 nil、Apple 日聚合永远不聚 → N+1 夜协变量缺失。N−1 整日 PENDING 转临时结算后 recovery 再不拉 → 该夜永久 unscored。需要「从最后一个已闭合周期起分页追赶 + 补拉未打分 recovery」。
+2. **导入后的首次运行会把全部历史事件再写一遍。** 库里无快照 → `.noSnapshot` 全量重放 → 每天都写 engineRun/finding/degraded，而这些刚从备份导入过。换机恢复后变化收件箱每条 finding 出现两次。导入接线时按 cycleID 已有 engineRun 的天不再写，或改按周期 upsert 的输出表。
+3. **user_calibrating 的夜不进检测器**（规格 5.7）。`isCalibrating` 目前只用于噪声倍数；基线窗、CUSUM 喂入、R1–R4、SWC、校准残差都不看它。
+4. **女性用户的急性层**（规格 7.1 皮温放宽下限 ±0.3 °C 的入口无消费方；更大的缺口是规格自身：黄体期 RHR +2.7–3.9 bpm 对卵泡期基线窗 z≈1.5 持续 10+ 夜 → CUSUM 每月一次红色；急性层按 5.4 不用 DLM 残差，相位项对它无效）。与「月经相位真实锚点」合成一条任务：基线按相位分层，或给黄体期一个 R0 式调阈标签。
+5. **组合根构造 `UserProfile`**：HealthKit `biologicalSex`/`dateOfBirth` + 设置项。**`ageYears` 必须量化到整年或固定锚点**，否则逐日小数年龄让 `snapshot.profile != profile` 恒成立、增量路径永远走不到。`seed` 持久化一次。`EngineService.profile`/`seed` 是 `let`，改档案要重建。
+6. **并发 `settle` 合并**：前台 + HealthKit 观察者同时触发时 `settle` 与 `EngineService.run` 在 `await` 处交错，晚存的旧快照覆盖新的（次日自愈）。接触发时把并发调用合并成一次在飞任务。
+7. **规格 11.4 触发 1 的两道过滤**（来源 `com.whoop.iphone` 且 endDate 在 12 小时内）：睡眠观察者仍是无谓词查询。Apple Watch 下午写小睡 → 白烧一轮结算；恢复备份批量写入 → 连续唤醒撞限流。
+8. **规格 11.4 触发 3/4 的注册与三个常量**（最早开始时刻 = 14 天主睡眠结束中位数 + 20 分钟、网络超时 20 秒、末尾重新提交）无落点。
+9. **长期层与行为层的空假设误报率回放**（规格 13）没有落点，只有单点门槛测试。开推送前必须做。
+10. **只读容器路径**（widget）：实测 `MigrationPlan.stages` 清空后 SwiftData 仍自动推断轻量迁移，「不传计划就不迁移」不成立；只读路径必须先读存储元数据比对版本。
+
+## 二、裁定待补或明文接受
+
+- **δ_level 第 12 周重选**（规格 5.1/14）：常量在、`logPredictiveDensity` 无消费方。要做则 `DLMSpec` 的折扣要从快照来，动快照布局并升版本。
+- **warmup 先验中心**（规格 5.6 的 RHR 前 7 夜中位数、VO2max 前 3 次、步速前 4 周、呼吸率前 14 夜）：`prior(warmup:)` 已实现但永远传空，只有 lnRMSSD 在第 15 夜替换。后果小（三夜内被数据淹没），第一周 `levelInterval` 极宽。明文裁定「接受宽先验」或补。
+- **`Degradation.missing` 对 11 个键任一 nil 都落事件**：vo2Max 几乎天天、白天字段天天各一条，正常缺失淹没 degraded 表。与 Task 16「佩戴不足是数据不落事件」相反。
+- **引擎失败后 `labels = []` 进数据质量判定**：旅行日引擎失败判 `complete` 而规格要 `unavailable`。`engine.failed` 时质量上限 `partial`。
+- **开放周期的 `updated_at` 是否随 strain 累积变化**：若变，每次触发都走 `targetChanged → forceReplay`，一天 4 次全量重放。加进实机第 0 项；若变，开放周期只看 `timezoneOffset`。
+- **观测噪声「≥30 夜后用一阶差分方差的一半在线重估」**：DLM 已在线估计，是否还要独立重估再评。
+- **`RobustBaseline.assess` 的皮温去趋势**在校准重算 0…t 时重复计算，是测试套 18 秒的主因；给 `assess` 加只算 RHR 的入口可省约 85%。
+
+## 三、小项
+
+- `menstrualCycleLengthDays` 为 ∞ 或 ≤ 0 时 Fourier 块与相位退化；在 `UserProfile.init` 归一为 nil。
+- TRAINING 当夜用 `previousCycle.strain`（原始记录）与次夜用 `rows[t−2].strain` 在开放周期上不一致；让 `LabelInputs` 收 `rows[t−1].strain`。
+- 公共假日：注释声称有、代码只判星期。改注释或补实现。
+- `ingest(recovery:)` 的观测时刻用更新时刻、其它三类用开始时刻，语义仍混（阶段 2 用 `recoveries(forCycles:)` 绕开）。
+- 每周跨源 RHR 一致性检查与「设备不一致 → 抑制通知」（规格 4.4）无落点，`AppleDailyRecord` 无日间 RHR 字段。
+- `importEnvelope` 的 rollback 分支无独立测试。
+- 硬件更换的触发（WHOOP body measurement 端点）。
+- 夜班用户的睡眠中点折返点、方法页文案；SRI 与 SBP 的长期层通道。
+
+## 四、已裁定、阶段 3 不要再提
+
+- 风险闸带走的四条规格字面行为：缺失夜清零 streak；热夜清零 streak；R3 带内双侧；R1b 要求次夜有观测。等 7.4 的 PPV 数据再调。
+- 校准残差按当前 relabels 重算，与运行时喂入在未确认 R1 夜上有微小不一致。
+- `labels` 的 JSON 数组顺序随进程变——只要求往返 `==`，不做字节比较。
+- ingest 之后引擎之前抛错丢一次重放信号——次日 N−1 闭合必 `.replaced`，自愈 ≤ 1 天。
+- 一个文件多个顶层类型的模式（阶段 1 已裁定接受）。
