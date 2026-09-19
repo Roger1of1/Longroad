@@ -1,0 +1,373 @@
+import FocusSession
+import Foundation
+import HealthKitSource
+import SceneEngine
+import Storage
+import Testing
+import VitalsCore
+@testable import AppCore
+
+/// 场景服务：真实的内存 `VitalsStore` + 假 HealthKit 查询层 + 假组件刷新器。建 `ModelContainer` 的 suite 串行。
+@Suite("场景服务（规格 10.6 刷新、11.2 数据流）", .serialized)
+struct SceneServiceTests {
+
+    /// 一套「一切正常」的环境：day 0 07:00 起床、07:30 结算（Steady）、7 夜 8 h 规律睡眠、23:00 入睡、recovery RHR 50。
+    struct Harness {
+        let store: VitalsStore
+        let health: HealthKitSource
+        let querying: FakeHealthQuerying
+        let reloader: FakeWidgetReloader
+        let budget: ReloadBudget
+        let defaults: SharedDefaults
+        let clock: TestClock
+        let service: SceneService
+
+        init(now: Date = Fixture.at(day: 0, hour: 10), sources: [SourceDescriptor] = [Fixture.watch, Fixture.phone]) async throws {
+            store = try Fixture.makeStore()
+            querying = FakeHealthQuerying(sources: sources)
+            health = HealthKitSource(querying: querying)
+            try await health.refreshSourceCache()
+            reloader = FakeWidgetReloader()
+            defaults = makeDefaults()
+            clock = TestClock(now)
+            budget = ReloadBudget(defaults: defaults, now: clock.closure, calendar: Fixture.calendar)
+            service = SceneService(
+                store: store, health: health, reloader: reloader, budget: budget,
+                defaults: defaults, now: clock.closure, calendar: Fixture.calendar
+            )
+        }
+
+        /// 库里放 7 夜睡眠、周期 cycle-0 与它的 recovery、一份结算。
+        func seedNormalDay(settlement: DailySettlementSnapshot? = nil) async throws {
+            for day in -6...0 {
+                _ = try await store.ingest(sleep: Fixture.sleep(endDay: day), fetchedAt: Fixture.at(day: day, hour: 7.5))
+            }
+            _ = try await store.ingest(cycle: Fixture.cycle(startDay: 0, id: "cycle-0", isOpen: true), fetchedAt: Fixture.at(day: 0, hour: 7.5))
+            _ = try await store.ingest(recovery: RecoveryRecord(
+                cycleID: CycleID("cycle-0"), sleepID: SleepID("sleep-0"), scoreState: .scored, userCalibrating: false,
+                restingHeartRate: 50, hrvRMSSD: 60, spo2Percentage: nil, skinTempCelsius: nil, updatedAt: Fixture.at(day: 0, hour: 7.4)
+            ), fetchedAt: Fixture.at(day: 0, hour: 7.5))
+            try await store.upsertSettlement(try settlement ?? Fixture.settlement())
+        }
+
+        /// 从 `from` 起每桶 `steps` 步、心率 `heartRate`，连续 `count` 桶。
+        func setBuckets(from: Date, count: Int, steps: Double?, heartRate: Double?) async {
+            var stepTable: [Date: Double] = [:]
+            var hrTable: [Date: Double] = [:]
+            for index in 0..<count {
+                let start = from.addingTimeInterval(Double(index) * 300)
+                if let steps { stepTable[start] = steps }
+                if let heartRate { hrTable[start] = heartRate }
+            }
+            await querying.setBucketStatistics(stepTable, for: .stepCount)
+            await querying.setBucketStatistics(hrTable, for: .heartRate)
+        }
+
+        func latestSnapshot() async throws -> (row: SceneSnapshotSnapshot, snapshot: SceneSnapshot) {
+            let row = try #require(try await store.latestSceneSnapshot())
+            return (row, try SceneSnapshotCodec.decode(row.payload))
+        }
+    }
+
+    @Test("结算后快照含当日天气时刻表与 20:00 条目，reason 为 settlement，reload 一次并落 sceneReload 事件")
+    func settlementSnapshotCarriesWeatherAndEvening() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+
+        try await harness.service.refreshAfterSettlement()
+
+        let (row, snapshot) = try await harness.latestSnapshot()
+        #expect(row.reason == "settlement")
+        #expect(row.cycleID == "cycle-0")
+        #expect(row.generatedAt == Fixture.at(day: 0, hour: 10))
+        // 时刻表从起床瞬间起（Task 6 传下：首条总是起床瞬间），到 23:00 中位入睡。
+        #expect(snapshot.weatherTimeline.first?.at == Fixture.at(day: 0, hour: 7))
+        #expect(snapshot.weatherTimeline.count >= 2, "8 h 典型日至少晴→多云一次转换")
+        #expect(snapshot.weatherTimeline.allSatisfy { $0.at <= Fixture.at(day: 0, hour: 23) })
+        #expect(snapshot.eveningEntryAt == Fixture.at(day: 0, hour: 20))
+        #expect(snapshot.postureTimeline.isEmpty)
+        #expect(snapshot.ageLineUntil == nil)
+        // 基参数：Steady 缓坡、有位置（36 桶 × 100 步 = 3600 步）、天空非空。
+        #expect(snapshot.base.slopeTier == .gentle)
+        #expect(snapshot.base.sketch.isEmpty)
+        #expect(snapshot.base.weather != nil)
+        #expect(snapshot.base.position > 0)
+        #expect(snapshot.base.subtitle == "")
+        #expect(await harness.reloader.reloadCount == 1)
+        let events = try await harness.store.events(kind: AppCoreConstants.Events.sceneReloadKind)
+        #expect(events.count == 1)
+        let detail = try JSONDecoder().decode(SceneReloadEvent.self, from: try #require(events.first?.detail))
+        #expect(detail.reason == "settlement")
+        #expect(detail.countsToday == ["settlement": 1])
+    }
+
+    @Test("位置刷新只推进新桶且识别状态持久化：改写历史桶不影响状态，第二次只处理新桶")
+    func positionRefreshAdvancesOnlyNewBuckets() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        // 07:00–10:00 静止：0 步、HR 60（HR_base = RHR 50 + 8 = 58；14 天静止桶不足 24 个 → 走 RHR 回退）。
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
+
+        let first = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        #expect(first.exerciseEnded == false)
+        let stored = ActivityRecognitionStore(defaults: harness.defaults).load()
+        #expect(stored.state.current == .sedentary)
+        #expect(stored.state.stateSince == Fixture.at(day: 0, hour: 7).addingTimeInterval(300), "第 2 桶确认静坐")
+        #expect(stored.lastProcessedBucketStart == Fixture.at(day: 0, hour: 10).addingTimeInterval(-300), "10:00 的桶不完整，最后处理的是 09:55")
+
+        // 把历史桶全改成运动量级；若第二次重放历史，状态会变成运动。新增两桶（10:00、10:05）仍静止。
+        harness.clock.advance(by: 600)
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 38, steps: 700, heartRate: 60)
+        await harness.querying.setBucketStatistics(
+            [Fixture.at(day: 0, hour: 10): 0, Fixture.at(day: 0, hour: 10).addingTimeInterval(300): 0]
+                .merging(Dictionary(uniqueKeysWithValues: (0..<36).map { (Fixture.at(day: 0, hour: 7).addingTimeInterval(Double($0) * 300), 700.0) })) { new, _ in new },
+            for: .stepCount
+        )
+        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        let second = ActivityRecognitionStore(defaults: harness.defaults).load()
+        #expect(second.state.current == .sedentary, "历史桶被改写也不重放")
+        #expect(second.state.stateSince == Fixture.at(day: 0, hour: 7).addingTimeInterval(300), "重放历史会把 stateSince 挪到 10:00")
+        #expect(second.state.lastExerciseEnd == nil, "重放历史会经历一次运动→静坐")
+        #expect(second.lastProcessedBucketStart == Fixture.at(day: 0, hour: 10).addingTimeInterval(300))
+
+        // 新实例读同一份 defaults：状态在。
+        let reloaded = await harness.service.recognitionState()
+        #expect(reloaded == second.state)
+        let (row, snapshot) = try await harness.latestSnapshot()
+        #expect(row.reason == "postureOrPosition")
+        #expect(snapshot.base.posture == .reading, "静坐 ≥ 10 分钟画坐着读书")
+    }
+
+    @Test("位置刷新按预算 reload：10 分钟内第二次跳过并落 degraded 事件；快照照写")
+    func positionReloadRespectsBudget() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50, heartRate: 60)
+
+        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        harness.clock.advance(by: 300)
+        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+
+        #expect(await harness.reloader.reloadCount == 1)
+        let degraded = try await harness.store.latestDegradationReason(key: AppCoreConstants.Events.reloadBudgetExceededKey)
+        #expect(degraded?.contains("postureOrPosition") == true)
+        let (row, _) = try await harness.latestSnapshot()
+        #expect(row.generatedAt == Fixture.at(day: 0, hour: 10).addingTimeInterval(300), "跳过 reload 不等于不写快照")
+    }
+
+    @Test("HR_base 三级回退：14 个当地日有心率取 14 天窗中位；只有 8 天退 7 天窗；只有 3 天取睡眠 RHR + 8；都没有为 nil")
+    func baselineFallbackLadder() {
+        let now = Fixture.at(day: 0, hour: 10)
+        let calendar = Fixture.calendar
+        /// `daysAgo` 天前的白天从 08:00 起 `count` 个静止桶（0 步、心率 `heartRate`）。
+        func day(_ daysAgo: Int, count: Int = 4, heartRate: Double) -> [ActivityBucket] {
+            let start = Fixture.at(day: -daysAgo, hour: 8)
+            return (0..<count).map { ActivityBucket(start: start.addingTimeInterval(Double($0) * 300), steps: 0, heartRate: heartRate) }
+        }
+        // 14 天窗覆盖 14 个当地日（今天 + 前 13 天）、共 56 静止桶：前 7 天 70、近 7 天 60 → 中位 65。
+        let fourteenDays = (0..<7).flatMap { day($0, heartRate: 60) } + (7..<14).flatMap { day($0, heartRate: 70) }
+        let fourteen = HeartRateBaselineResolver.resolve(
+            buckets: fourteenDays, sleeps: [], now: now, sleepRestingHeartRate: 50, calendar: calendar
+        )
+        #expect(fourteen == .init(value: 65, source: .fourteenDays))
+
+        // 只有 8 个当地日：14 天窗不满 14 日 → 7 天窗（今天 + 前 6 天，每天 4 桶 = 28 ≥ 24）的中位 60，8 天前的 70 不进来。
+        let eightDays = (0..<7).flatMap { day($0, heartRate: 60) } + day(7, count: 40, heartRate: 70)
+        let seven = HeartRateBaselineResolver.resolve(
+            buckets: eightDays, sleeps: [], now: now, sleepRestingHeartRate: 50, calendar: calendar
+        )
+        #expect(seven == .init(value: 60, source: .sevenDays))
+
+        // 睡眠里的桶不算白天：14 日覆盖但近 7 天全落在（补记的）睡眠区间里 → 静止桶不够 → 7 天窗也不够 → RHR + 8。
+        let napAllDay = (0..<7).map { Fixture.sleep(endDay: -$0, wakeHour: 12, hours: 6, id: "nap-\($0)", isNap: true) }
+        let rhr = HeartRateBaselineResolver.resolve(
+            buckets: fourteenDays, sleeps: napAllDay, now: now, sleepRestingHeartRate: 50, calendar: calendar
+        )
+        #expect(rhr == .init(value: 58, source: .sleepRestingHeartRate))
+
+        // 只有 3 天 + 没有 RHR → nil。
+        let none = HeartRateBaselineResolver.resolve(
+            buckets: (0..<3).flatMap { day($0, heartRate: 60) }, sleeps: [], now: now, sleepRestingHeartRate: nil, calendar: calendar
+        )
+        #expect(none == nil)
+    }
+
+    @Test("字幕：临时结算 → 等待 WHOOP 打分；需重授权优先")
+    func subtitleSystemSentences() {
+        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false) == "")
+        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: false) == "等待 WHOOP 打分")
+        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: true) == "需要重新连接 WHOOP")
+        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: true) == "需要重新连接 WHOOP")
+    }
+
+    @Test("临时结算的快照字幕为等待打分且坡面虚线；需重授权事件在库里时字幕换成重新连接")
+    func provisionalAndReauthSubtitles() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay(settlement: try Fixture.settlement(isProvisional: true))
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50, heartRate: 60)
+
+        try await harness.service.refreshAfterSettlement()
+        let (_, provisional) = try await harness.latestSnapshot()
+        #expect(provisional.base.subtitle == "等待 WHOOP 打分")
+        #expect(provisional.base.sketch.contains(.dashedGround))
+        #expect(provisional.base.weather != nil, "临时结算天空照常")
+
+        try await harness.store.recordDegradation(
+            cycleID: CycleID(""), key: EventLogEntry.whoopReauthKey, reason: "令牌失效", at: Fixture.at(day: 0, hour: 10.1)
+        )
+        harness.clock.advance(by: 600)
+        try await harness.service.refreshAfterSettlement()
+        let (_, reauth) = try await harness.latestSnapshot()
+        #expect(reauth.base.subtitle == "需要重新连接 WHOOP")
+    }
+
+    @Test("新鲜度：库里出现更新的周期（今晨待打分）→ 未 SCORED 画虚线；结算超过 36 小时 → 天空空白、小人从起点出发")
+    func freshnessRewritesFacts() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50, heartRate: 60)
+
+        // 次日 07:10：新周期 cycle-1 与 sleep-1 已拉回，结算仍是 cycle-0 的。
+        harness.clock.set(Fixture.at(day: 1, hour: 7.17))
+        _ = try await harness.store.ingest(cycle: Fixture.cycle(startDay: 1, id: "cycle-1", isOpen: true), fetchedAt: Fixture.at(day: 1, hour: 7.1))
+        _ = try await harness.store.ingest(sleep: Fixture.sleep(endDay: 1), fetchedAt: Fixture.at(day: 1, hour: 7.1))
+        await harness.setBuckets(from: Fixture.at(day: 1, hour: 7), count: 2, steps: 30, heartRate: 60)
+        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        let (_, pending) = try await harness.latestSnapshot()
+        #expect(pending.base.sketch.contains(.dashedGround))
+        #expect(!pending.base.sketch.contains(.emptySky), "主睡眠已在库里，天空照常")
+        #expect(pending.base.subtitle == "等待 WHOOP 打分")
+        #expect(pending.weatherTimeline.first?.at == Fixture.at(day: 1, hour: 7), "预报按今晨的睡眠")
+
+        // 三天后：结算陈旧。
+        harness.clock.set(Fixture.at(day: 3, hour: 10))
+        await harness.setBuckets(from: Fixture.at(day: 3, hour: 0), count: 120, steps: 50, heartRate: 60)
+        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        let (_, stale) = try await harness.latestSnapshot()
+        #expect(stale.base.sketch.contains(.emptySky))
+        #expect(stale.base.sketch.contains(.dashedGround))
+        #expect(stale.base.weather == nil)
+    }
+
+    @Test("HealthKit 读不到：小人线稿、落 degraded 事件、刷新不失败")
+    func healthFailureDegradesToSketch() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        await harness.querying.setBucketError(FakeFailure(message: "未授权"))
+
+        try await harness.service.refreshAfterSettlement()
+
+        let (_, snapshot) = try await harness.latestSnapshot()
+        #expect(snapshot.base.sketch.contains(.figureSketch))
+        #expect(snapshot.base.position == 0)
+        let reason = try await harness.store.latestDegradationReason(key: AppCoreConstants.Events.sceneRefreshFailedKey)
+        #expect(reason?.contains("未授权") == true)
+    }
+
+    @Test("库里没有结算时抛 noSettlement，不写快照")
+    func noSettlementThrows() async throws {
+        let harness = try await Harness()
+        await #expect(throws: AppCoreError.noSettlement) {
+            try await harness.service.refreshAfterSettlement()
+        }
+        #expect(try await harness.store.latestSceneSnapshot() == nil)
+    }
+
+    @Test("会话快照：读 / 走交替段进姿态时刻表，走动段 Δu > 0 且逐段累积，姿态覆盖为坐着读书，不 reload")
+    func sessionSnapshotCarriesPostureTimeline() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        let session = FocusSessionMachine.start(
+            kind: .reading, at: Fixture.at(day: 0, hour: 10), statusTier: .steady, rhythm: Rhythm.standard(for: .steady), id: UUID()
+        )
+
+        try await harness.service.refreshForSession(session)
+
+        let (row, snapshot) = try await harness.latestSnapshot()
+        #expect(row.reason == "session")
+        #expect(snapshot.base.posture == .reading)
+        #expect(snapshot.postureTimeline.count == session.plannedSegments.count)
+        let walks = snapshot.postureTimeline.filter { $0.posture == .walking }
+        #expect(!walks.isEmpty)
+        #expect(walks.allSatisfy { $0.positionDelta > 0 })
+        // 3600 步起点：第一段 5 min × 80 = 400 步，落在 [0, 4000] 段（斜率 0.2133/4000），第二段跨过 4000 节点斜率更大。
+        #expect(walks[0].positionDelta < walks[1].positionDelta)
+        #expect(snapshot.postureTimeline.filter { $0.posture == .reading }.allSatisfy { $0.positionDelta == 0 })
+        #expect(await harness.reloader.reloadCount == 0)
+
+        // 会话结束（传 nil）：姿态时刻表清空、姿态交回识别。
+        try await harness.service.refreshForSession(nil)
+        let (_, cleared) = try await harness.latestSnapshot()
+        #expect(cleared.postureTimeline.isEmpty)
+        #expect(cleared.base.posture != .reading || cleared.base.sketch.isEmpty)
+    }
+
+    @Test("运动结束：记下结束时刻让 E(t) 回落（静坐画歇着）、reason exerciseEnd、按 exerciseEnd 计数")
+    func exerciseEndedRecomputesRecovery() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
+        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)   // 静坐 ≥ 10 min → 坐着读书
+        let (_, before) = try await harness.latestSnapshot()
+        #expect(before.base.posture == .reading)
+
+        harness.clock.advance(by: 60)
+        try await harness.service.exerciseEnded(at: Fixture.at(day: 0, hour: 9.9))
+
+        let (row, after) = try await harness.latestSnapshot()
+        #expect(row.reason == "exerciseEnd")
+        #expect(after.base.posture == .resting, "运动后回落窗内 E(t) > 0.1 → 歇着")
+        #expect(await harness.service.recognitionState().lastExerciseEnd == Fixture.at(day: 0, hour: 9.9))
+        let counts = await harness.budget.countsToday()
+        #expect(counts[.exerciseEnd] == 1)
+        #expect(await harness.reloader.reloadCount == 2)
+    }
+
+    @Test("年龄行：快照带 ageLineUntil，reason ageLine")
+    func ageLineSnapshot() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        let until = Fixture.at(day: 0, hour: 10).addingTimeInterval(SceneConstants.Scene.ageLineDuration)
+
+        try await harness.service.showAgeLine(until: until)
+
+        let (row, snapshot) = try await harness.latestSnapshot()
+        #expect(row.reason == "ageLine")
+        #expect(snapshot.ageLineUntil == until)
+        #expect(snapshot.base.ageLine == "比实际 −3 岁 (35–39)")
+        let entries = SceneTimelineBuilder.entries(snapshot: snapshot, from: Fixture.at(day: 0, hour: 10), until: Fixture.at(day: 0, hour: 11))
+        #expect(entries.first?.showsAgeLine == true)
+        #expect(entries.dropFirst().first?.date == until)
+    }
+
+    @Test("断续活动：最近 20 分钟内有高尔夫锻炼时运动退出宽限 4 桶（识别状态在结束量级的桶上仍保持运动）")
+    func intermittentWorkoutExtendsGrace() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        // 07:00–09:50 静止，09:50–10:00 两桶运动量级（进入运动），然后 10:00 起三桶结束量级。
+        var steps: [Date: Double] = [:]
+        var hr: [Date: Double] = [:]
+        for index in 0..<40 {
+            let start = Fixture.at(day: 0, hour: 7).addingTimeInterval(Double(index) * 300)
+            let exercising = index == 34 || index == 35
+            steps[start] = exercising ? 700 : 0
+            hr[start] = exercising ? 95 : 60
+        }
+        await harness.querying.setBucketStatistics(steps, for: .stepCount)
+        await harness.querying.setBucketStatistics(hr, for: .heartRate)
+        await harness.querying.setWorkouts([WorkoutRecord(
+            workoutID: WorkoutID("apple:golf"), start: Fixture.at(day: 0, hour: 9.5), end: Fixture.at(day: 0, hour: 10.2),
+            sport: "golf", strain: nil, zoneDurations: [], source: .appleWatch
+        )])
+        harness.clock.set(Fixture.at(day: 0, hour: 10.3))
+
+        let outcome = try await harness.service.refreshPosition(reason: .postureOrPosition)
+
+        let state = await harness.service.recognitionState()
+        #expect(state.current == .exercising, "断续宽限 20 分钟：3 桶结束量级还没耗尽")
+        #expect(outcome.exerciseEnded == false)
+    }
+}

@@ -1,0 +1,123 @@
+import Foundation
+
+/// 主 app 服务层的全部常量（规格 7.4、10.4、10.5、10.6、11.4、11.5、15；核对日期 2026-09-19，规格版本 2026-09-12）。
+///
+/// 规则（阶段 3 计划 Global Constraints「常量集中」）：每条带规格章节号；规格没给数值的加 `// 裁定值，规格未给：<理由>`。
+/// 实机验证（规格 18 节第 12–15 项）只改这里的数值与退回路径，不改任务结构。
+public enum AppCoreConstants {
+
+    // MARK: - 规格 10.6「刷新」、15「组件刷新」：显式 reload 预算
+
+    /// 显式 `reloadTimelines` 的预算。timeline 条目（天气转换、会话读 / 走交替、20:00、年龄行收回）预先算好，不消耗预算；
+    /// `Button(intent:)` 触发的 reload 不计预算（组件侧，Task 14）。
+    public enum Reload {
+        /// 姿态或位置变化的 reload 至少间隔 10 分钟（规格 10.6「≥ 10 分钟一次」）。
+        public static let minimumIntervalForPostureOrPosition: TimeInterval = 600
+        /// 姿态或位置变化每日 ≤ 24 次（规格 10.6）。
+        public static let dailyPostureOrPositionCap = 24
+        /// 结算引起的 reload 每日 ≤ 3 次（规格 10.6 / 15「结算 1–3 次/日」；Task 12 把上限做成硬预算，超出的结算只写快照不 reload，
+        /// 下一次放行的姿态刷新自然带上新快照）。
+        public static let dailySettlementCap = 3
+        /// 合计目标 ≤ 30 次/日（规格 10.6「合计 ≤ 30 次/日，在 WidgetKit 40–70 次/日预算内」）。会话开始 / 结束、运动结束、
+        /// 年龄行不设单项上限（一天不会有几十场会话），超过合计目标只记日志与 `degraded` 事件，不阻断——会话的 reload 不能丢。
+        public static let dailyTotalTarget = 30
+        /// App Group UserDefaults 里预算计数的键。
+        public static let defaultsKey = "scene.reloadBudget"
+    }
+
+    // MARK: - 规格 11.4 触发 4、11.5：BGAppRefreshTask
+
+    public enum Background {
+        /// BGTask 标识（阶段 3 计划「命名与版本」表；`App/Info.plist` 的 `BGTaskSchedulerPermittedIdentifiers` 同值）。
+        public static let taskIdentifier = "com.thinkspace.dualvitals.refresh"
+        /// `earliestBeginDate` = 近 14 天主睡眠结束时刻中位数 **+ 20 分钟**（规格 11.4 触发 4、15「BGAppRefresh」；承接清单第一节第 8 条）。
+        public static let earliestBeginLeadTime: TimeInterval = 20 * 60
+        /// 中位数取近 **14 天**的主睡眠结束时刻（规格 11.4 触发 4）。
+        public static let medianWindowDays = 14
+        /// 任务内网络超时 **20 秒**（规格 11.4 触发 4）；超时按失败结束，末尾照常重新提交。
+        public static let networkTimeout: TimeInterval = 20
+        /// 裁定值，规格未给：没有任何主睡眠历史（首次运行、回填未完成）时 `earliestBeginDate = now + 8 h`——
+        /// 与「早晨起床后」同量级又不至于当天再唤醒一次（阶段 3 计划 Task 12 契约）。
+        public static let fallbackLeadTime: TimeInterval = 8 * 3_600
+    }
+
+    // MARK: - 规格 10.4「输入」、10.1「虚线投影」：日内桶
+
+    public enum Intraday {
+        /// 5 分钟桶（规格 4.2 桶粒度，10.4 沿用；与 `SceneConstants.Activity.bucketLength` / `HealthKitSource.heartRateBucketLength` 同值）。
+        public static let bucketLength: TimeInterval = 300
+        /// app 打开那一屏「查询最近 15 分钟的心率与步数」（规格 10.4「延迟的诚实说明」）；也是「未知」的判定窗。
+        public static let recentWindow: TimeInterval = 900
+        /// rate₁₂₀ = 最近 120 分钟的步数速率（规格 10.1「虚线投影」）。
+        public static let rateWindow: TimeInterval = 7_200
+        /// HR_base 的两级桶窗：过去 14 天，不足回退 7 天（规格 10.4「白天基线」）；再不足用 WHOOP 睡眠 RHR + 8 bpm
+        ///（`SceneConstants.Activity.Baseline.rhrFallbackOffset`）。
+        public static let baselineWindowDays = 14
+        public static let baselineFallbackWindowDays = 7
+        /// 裁定值，规格未给：HR_base 每个当地日只算一次并缓存（14 天 × 288 桶的统计查询不该每次姿态刷新都跑）。
+        public static let baselineCacheKey = "scene.heartRateBaseline"
+        /// 裁定值，规格未给：断续活动的判定看最近 20 分钟内结束（或仍在进行）的 Apple 锻炼类型（规格 10.4「断续 = HealthKit 锻炼类型为 golf / tennis / 球类」，
+        /// 窗长取 `SceneConstants.Activity.IntermittentDetection.window`）。
+        public static let intermittentWorkoutLookback: TimeInterval = 20 * 60
+        /// 裁定值，规格未给：`workoutType` 交付到达时只认最近 1 小时内结束的 Apple Watch 锻炼为「刚结束」（WHOOP 的整批写入、
+        /// 恢复备份时的旧锻炼不触发收尾）。
+        public static let workoutDeliveryLookback: TimeInterval = 3_600
+        /// App Group UserDefaults 里识别状态的键（`ActivityRecognitionStore`）。
+        public static let recognitionDefaultsKey = "scene.activityRecognition"
+    }
+
+    // MARK: - 规格 10.6「字幕行」：系统状态句
+
+    public enum Subtitle {
+        /// 临时结算（recovery 尚未 SCORED）。
+        public static let awaitingScore = "等待 WHOOP 打分"
+        /// WHOOP 令牌需要重新授权（规格 11.3「组件第三行显示"WHOOP 需要重新授权"」）。
+        public static let needsReauth = "需要重新连接 WHOOP"
+    }
+
+    // MARK: - 规格 10.3 / 10.6：场景刷新的窗口
+
+    public enum Scene {
+        /// `ForecastInputs.episodes` 与习惯起床 / 入睡的回看：35 日睡眠（28 日中位数 + 一周余量，Task 12 简报「最新结算 + 35 日睡眠」）。
+        public static let sleepLookbackDays = 35
+        /// 习惯起床 / 入睡时刻取 28 日中位（规格 10.1「28 日中位入睡时刻」、10.3「习惯起床 = 28 日中位主睡眠 end」）。
+        public static let habitualMedianDays = 28
+        /// 裁定值，规格未给：最新结算距今超过 36 小时视为陈旧（WHOOP 断连、需重授权），按「未 SCORED + 无睡眠记录」画线稿——
+        /// 规格 10.6「绝不用旧值冒充今日值」。36 h = 一个周期（24 h）+ 14:00 截止前的最长等待。
+        public static let settlementStaleAfter: TimeInterval = 36 * 3_600
+        /// 裁定值，规格未给：结算陈旧或缺失、又没有睡眠记录可定起床时，天气时刻表从当地 06:00 起算（预报的 `wakeTime` 由首个心率样本给，
+        /// 连心率也没有时用这个钟点）。
+        public static let fallbackWakeHour = 6
+        /// 裁定值，规格未给：入睡中位数的圆周处理——把 12:00 之前的入睡时刻按次日（+24 h）计，避免 23:30 与 00:30 的中位数落到中午。
+        public static let bedtimeWrapHour = 12
+    }
+
+    // MARK: - 规格 10.5 / 7.4：本地通知
+
+    public enum Notification {
+        /// 走动通知的 id 前缀；同一会话的 ≤ 8 条按段序号编号，结束时按 id 取消。
+        public static let walkIDPrefix = "focus.walk."
+        /// 文案占位（Task 15 定文案；本任务只做调度器）。
+        public static let walkTitle = "起身走走"
+        /// 正文：「走 N 分钟」，N 为节奏表的走动分钟数（规格 10.6：动作参数不是度量，允许出现在字幕 / 通知里）。
+        public static let walkBodyPrefix = "走 "
+        public static let walkBodySuffix = " 分钟"
+        /// 急性红色通知每日 ≤ 1 条（规格 7.4「急性红色 ≤1 条/日且豁免周预算」）。
+        public static let dailyAcuteRedCap = 1
+        /// App Group UserDefaults 里急性通知计数的键。
+        public static let acuteBudgetDefaultsKey = "notification.acuteBudget"
+    }
+
+    // MARK: - 事件种类（阶段 3 计划「命名与版本」表）
+
+    public enum Events {
+        /// 每次放行的 reload 落一条，`detail` 是 `SceneReloadEvent`。
+        public static let sceneReloadKind = "sceneReload"
+        /// 超预算跳过的 reload 落 `degraded` 事件的 key。
+        public static let reloadBudgetExceededKey = "sceneReload.budgetExceeded"
+        /// 场景刷新失败（HealthKit 读不到、快照编码失败）落 `degraded` 事件的 key。
+        public static let sceneRefreshFailedKey = "scene.refreshFailed"
+        /// HR_base 三级回退都不可得时落 `degraded` 事件的 key。
+        public static let baselineUnavailableKey = "scene.baselineUnavailable"
+    }
+}

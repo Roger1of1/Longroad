@@ -1,0 +1,97 @@
+import Foundation
+import Ingestion
+import Storage
+import Testing
+import VitalsCore
+@testable import AppCore
+
+@Suite("BGAppRefreshTask：三个常量与末尾重新提交（规格 11.4 触发 4；承接第 8 条）", .serialized)
+struct BackgroundRefreshTests {
+
+    @Test("BG 最早开始时刻 = 14 天中位起床 + 20 分钟的下一次：今天未到取今天，已过取明天；无历史 → now + 8 h")
+    func earliestBeginDateFollowsMedianWake() {
+        let calendar = Fixture.calendar
+        // 14 天起床钟点：7 天 07:00、6 天 07:30、1 天 06:00 → 排序后中位（第 7、8 个的均值）= 07:00 与 07:00 → 07:00。
+        var ends: [Date] = []
+        for day in 1...7 { ends.append(Fixture.at(day: -day, hour: 7)) }
+        for day in 8...13 { ends.append(Fixture.at(day: -day, hour: 7.5)) }
+        ends.append(Fixture.at(day: 0, hour: 6))
+        // 现在 03:00：今天 07:20 还没到。
+        let early = BackgroundRefreshPolicy.earliestBeginDate(mainSleepEnds: ends, now: Fixture.at(day: 0, hour: 3), calendar: calendar)
+        #expect(early == Fixture.at(day: 0, hour: 7).addingTimeInterval(20 * 60))
+        // 现在 10:00：今天 07:20 已过 → 明天 07:20。
+        let late = BackgroundRefreshPolicy.earliestBeginDate(mainSleepEnds: ends, now: Fixture.at(day: 0, hour: 10), calendar: calendar)
+        #expect(late == Fixture.at(day: 1, hour: 7).addingTimeInterval(20 * 60))
+        // 只算 14 天内的：15 天前的 12:00 起床不进中位。
+        let withOld = BackgroundRefreshPolicy.earliestBeginDate(
+            mainSleepEnds: ends + Array(repeating: Fixture.at(day: -15, hour: 12), count: 20), now: Fixture.at(day: 0, hour: 10), calendar: calendar
+        )
+        #expect(withOld == late)
+        // 无历史 → now + 8 h。
+        let none = BackgroundRefreshPolicy.earliestBeginDate(mainSleepEnds: [], now: Fixture.at(day: 0, hour: 10), calendar: calendar)
+        #expect(none == Fixture.at(day: 0, hour: 18))
+        #expect(AppCoreConstants.Background.earliestBeginLeadTime == 20 * 60)
+        #expect(AppCoreConstants.Background.medianWindowDays == 14)
+        #expect(AppCoreConstants.Background.taskIdentifier == "com.thinkspace.dualvitals.refresh")
+    }
+
+    @Test("注册与提交经协议：register 记下处理器，submitNext 按库里 14 天主睡眠算最早时刻（小睡不算）")
+    func registerAndSubmitGoThroughProtocol() async throws {
+        let scene = try await SceneServiceTests.Harness()
+        try await scene.seedNormalDay()
+        _ = try await scene.store.ingest(sleep: Fixture.sleep(endDay: 0, wakeHour: 14, hours: 1, id: "nap", isNap: true), fetchedAt: Fixture.at(day: 0, hour: 15))
+        let scheduler = FakeBackgroundTaskScheduler()
+        let hub = TriggerHub(coordinator: FakeSettlementPerformer(), scene: scene.service, health: scene.health, now: scene.clock.closure)
+        let runner = BackgroundRefreshRunner(scheduler: scheduler, hub: hub, store: scene.store, now: scene.clock.closure, calendar: Fixture.calendar)
+
+        await runner.register()
+        #expect(scheduler.handler(for: "com.thinkspace.dualvitals.refresh") != nil)
+
+        await runner.submitNext()
+        let submissions = scheduler.submissions
+        #expect(submissions.count == 1)
+        #expect(submissions.first?.identifier == "com.thinkspace.dualvitals.refresh")
+        // 7 夜都是 07:00 起床 → 明天 07:20（现在 10:00）。
+        #expect(submissions.first?.earliestBeginDate == Fixture.at(day: 1, hour: 7).addingTimeInterval(20 * 60))
+    }
+
+    @Test("处理器末尾无论成败都重新提交；结算成功时场景已刷新")
+    func handlerResubmitsAtEnd() async throws {
+        let scene = try await SceneServiceTests.Harness()
+        try await scene.seedNormalDay()
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        let scheduler = FakeBackgroundTaskScheduler()
+        let coordinator = FakeSettlementPerformer(result: .settled(CycleID("cycle-0")), delay: .milliseconds(300))
+        let hub = TriggerHub(coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure)
+        let runner = BackgroundRefreshRunner(scheduler: scheduler, hub: hub, store: scene.store, now: scene.clock.closure, calendar: Fixture.calendar)
+        await runner.register()
+        let handler = try #require(scheduler.handler(for: AppCoreConstants.Background.taskIdentifier))
+
+        // 慢编排器（0.3 s）在 20 s 内完成：成功，末尾提交一次。
+        let success = await handler()
+        #expect(success)
+        #expect(scheduler.submissions.count == 1)
+        #expect(try await scene.store.latestSceneSnapshot()?.reason == "postureOrPosition", "结算后刷新场景，再刷位置")
+
+        // 提交失败（模拟器）也不影响返回值；再跑一次处理器仍尝试提交。
+        scheduler.setSubmitError(FakeFailure(message: "BGTaskScheduler 拒绝"))
+        scene.clock.advance(by: 700)
+        let again = await handler()
+        #expect(again)
+        #expect(scheduler.submissions.count == 1)
+    }
+
+    @Test("超时的后台任务返回 false，但末尾同样重新提交")
+    func timedOutHandlerStillResubmits() async throws {
+        let scene = try await SceneServiceTests.Harness()
+        try await scene.seedNormalDay()
+        let scheduler = FakeBackgroundTaskScheduler()
+        let hub = TriggerHub(coordinator: FakeSettlementPerformer(result: .settled(CycleID("cycle-0")), delay: .seconds(3)), scene: scene.service, health: scene.health, now: scene.clock.closure)
+        let runner = BackgroundRefreshRunner(scheduler: scheduler, hub: hub, store: scene.store, now: scene.clock.closure, calendar: Fixture.calendar, timeout: 0.2)
+
+        let success = await runner.run()
+        #expect(success == false)
+        #expect(scheduler.submissions.count == 1)
+        #expect(scheduler.submissions.first?.earliestBeginDate == Fixture.at(day: 1, hour: 7).addingTimeInterval(20 * 60))
+    }
+}
