@@ -2,6 +2,11 @@ import Foundation
 import ModelEngine
 import VitalsCore
 
+/// 浮点近似比较，容差显式写出（阶段 3 计划 Global Constraints「浮点断言」）。
+func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
+    abs(a - b) <= tolerance
+}
+
 /// IngestionTests 里各组测试共用的 WHOOP 形状夹具（规格 4.3 / R-1-1 的周期模型）。
 ///
 /// 第 d 天的周期 = 第 d 天 23:00 UTC 入睡开启，第 d+1 天 23:00 结束（= 下一周期开始）；

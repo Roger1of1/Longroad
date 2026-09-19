@@ -13,15 +13,24 @@ import VitalsCore
 /// 这两个参数，导致编排器算错 48 小时回看窗口（符号写反、常量写错、传成
 /// cycle.end）时 17 个测试会照常全绿——和 Task 11 里 `FakeHealthQuerying` 忽略
 /// 量参数是同一类问题。
-private actor FakeWhoopSource: WhoopReading {
+actor FakeWhoopSource: WhoopReading {
     /// 存一整批周期，而不是单条 —— 真机上 `/v2/cycle` 一次会返回进行中周期与
     /// 刚闭合的周期两条，挑选逻辑必须在这里被真实地走一遍。
     var cycles: [CycleRecord]
     var recoveryByCycle: [CycleID: RecoveryRecord] = [:]
     var sleepRecords: [SleepRecord] = []
+    /// 阶段 3 Task 11 追赶：`cycles(start:end:)` 返回的历史周期（按 start 过滤后原样返回）。
+    var historyCycles: [CycleRecord] = []
     var error: WhoopReadError?
+    /// 让 `recentCycles` 在返回前挂起一小段（模拟网络往返），并发合并测试靠它让第二个调用在第一个还在飞时进来。
+    var recentCyclesDelay: Duration?
     private(set) var lastSleepsStart: Date?
     private(set) var lastSleepsEnd: Date?
+    /// 阶段 1 教训：假对象记录实际调用参数。
+    private(set) var recentCyclesCallCount = 0
+    private(set) var sleepsStarts: [Date] = []
+    private(set) var recoveryCalls: [CycleID] = []
+    private(set) var cyclesCalls: [(start: Date, end: Date?)] = []
 
     init(cycle: CycleRecord?) { self.cycles = cycle.map { [$0] } ?? [] }
     init(cycles: [CycleRecord]) { self.cycles = cycles }
@@ -31,17 +40,22 @@ private actor FakeWhoopSource: WhoopReading {
     }
 
     func setSleeps(_ sleeps: [SleepRecord]) { sleepRecords = sleeps }
+    func setHistoryCycles(_ cycles: [CycleRecord]) { historyCycles = cycles }
     /// Task 17：测试中途换整页周期（模拟第二天清晨：上一周期闭合、新周期开启）。
     func setCycles(_ cycles: [CycleRecord]) { self.cycles = cycles }
     func setError(_ error: WhoopReadError?) { self.error = error }
+    func setRecentCyclesDelay(_ delay: Duration?) { recentCyclesDelay = delay }
 
     /// Task 16：整页原样返回、不挑不排——挑「要结算的」与「上一个」都是编排器的事。
     func recentCycles() async throws -> [CycleRecord] {
+        recentCyclesCallCount += 1
+        if let recentCyclesDelay { try await Task.sleep(for: recentCyclesDelay) }
         if let error { throw error }
         return cycles
     }
 
     func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
+        recoveryCalls.append(cycleID)
         if let error { throw error }
         return recoveryByCycle[cycleID]
     }
@@ -49,8 +63,20 @@ private actor FakeWhoopSource: WhoopReading {
     func sleeps(start: Date, end: Date?) async throws -> [SleepRecord] {
         lastSleepsStart = start
         lastSleepsEnd = end
+        sleepsStarts.append(start)
         if let error { throw error }
-        return sleepRecords
+        return sleepRecords.filter { $0.end >= start }
+    }
+
+    /// 追赶：`start` 之后（含）的历史周期加这一页里 start ≥ start 的周期，模拟 `/v2/cycle?start=` 的分页结果。
+    func cycles(start: Date, end: Date?) async throws -> [CycleRecord] {
+        cyclesCalls.append((start, end))
+        if let error { throw error }
+        return (historyCycles + cycles).filter { record in
+            guard record.start >= start else { return false }
+            guard let end else { return true }
+            return record.start < end
+        }
     }
 }
 
@@ -61,7 +87,7 @@ private actor FakeWhoopSource: WhoopReading {
 ///
 /// 三种可注入的状态对应编排器的分法：`heartSampleCount` 给整数是「读到了」（多少桶
 /// 是数据，不是故障）；给 nil 是「读到了记录但没有手表来源」；`error` 非 nil 是「读不到」。
-private actor FakeHealthSummary: HealthSummarising {
+actor FakeHealthSummary: HealthSummarising {
     let heartSampleCount: Int?
     let error: (any Error)?
     private(set) var lastCycleID: CycleID?
@@ -85,16 +111,21 @@ private actor FakeHealthSummary: HealthSummarising {
             heartSampleCount: heartSampleCount, fetchedAt: window.upperBound
         )
     }
+
+    func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+        if let error { throw error }
+        return []
+    }
 }
 
 /// 模拟 HealthKit 侧抛出的任意错误。
-private struct FakeHealthFailure: Error, Equatable {
+struct FakeHealthFailure: Error, Equatable {
     let message: String
 }
 
 /// 假的引擎入口：记录每次 `run(upTo:forceReplay:)` 的实参，返回可配置的当日输出；不碰存储。
 /// 是 actor 而不是 struct：结算完成后测试要读到同一份调用记录。
-private actor FakeEngine: EngineRunning {
+actor FakeEngine: EngineRunning {
     struct Call: Equatable {
         let cycleID: CycleID
         let forceReplay: Bool
@@ -123,7 +154,7 @@ private actor FakeEngine: EngineRunning {
 }
 
 /// 模拟引擎内部抛出的任意错误。
-private struct FakeEngineFailure: Error {
+struct FakeEngineFailure: Error {
     let message: String
 }
 
@@ -381,7 +412,10 @@ struct SettlementCoordinatorTests {
         #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("O")))
         #expect(try await store.latestSettlement()?.dataQuality == .partial)
         #expect(try await store.events(kind: EventLogEntry.degradedKind).isEmpty)
-        #expect(try await store.eventCount() == 1)
+        // 阶段 3 Task 11：两夜夹具里 P 的 recovery 库里没有 → 追赶补拉一次，多一条 catchUp 事件。
+        #expect(try await store.events(kind: "settlement").count == 1)
+        #expect(try await store.events(kind: SettlementCoordinator.catchUpEventKind).count == 1)
+        #expect(try await store.eventCount() == 2)
     }
 
     @Test("周期的主睡眠还没同步到时不结算")
@@ -424,7 +458,7 @@ struct SettlementCoordinatorTests {
         #expect(await coordinator.settle(trigger: .foreground) == .rateLimited(retryAfter: 42))
     }
 
-    @Test("每次结算都写一条 settlement 事件；一切正常时事件表里只有这一条")
+    @Test("每次结算都写一条 settlement 事件；一切正常时事件表里只有这一条（加上追赶补拉 P 的 recovery 那条 catchUp）")
     func writesEventLog() async throws {
         let whoop = await twoCycleWhoop()
         let (coordinator, store) = try makeCoordinator(
@@ -432,7 +466,20 @@ struct SettlementCoordinatorTests {
         )
         _ = await coordinator.settle(trigger: .healthKitSleepObserver)
         #expect(try await store.events(kind: "settlement").count == 1)
-        #expect(try await store.eventCount() == 1)
+        #expect(try await store.events(kind: SettlementCoordinator.catchUpEventKind).count == 1)
+        #expect(try await store.eventCount() == 2)
+    }
+
+    @Test("单周期夹具（没有可补拉的周期）一切正常时事件表里只有 settlement 这一条")
+    func writesOnlySettlementEventWithoutCatchUp() async throws {
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
+        await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
+        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
+        let (coordinator, store) = try makeCoordinator(whoop: whoop, now: Date(timeIntervalSince1970: 31 * 3600))
+        _ = await coordinator.settle(trigger: .healthKitSleepObserver)
+        #expect(try await store.events(kind: "settlement").count == 1)
+        #expect(try await store.events(kind: SettlementCoordinator.catchUpEventKind).isEmpty)
+        #expect(await whoop.recoveryCalls == [CycleID("1")])
     }
 
     // 修复轮次 1：以下断言真实的调用参数，而不是只看假对象的返回值——
@@ -527,8 +574,8 @@ struct SettlementCoordinatorTests {
             from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 100 * 3600)
         ).isEmpty)
 
-        // 事件表：一条 settlement + 一条 degraded，degraded 的 detail 写明 key 与理由。
-        #expect(try await store.eventCount() == 2)
+        // 事件表：一条 settlement + 一条 degraded（+ 追赶补拉 P 的 recovery 的一条 catchUp），degraded 的 detail 写明 key 与理由。
+        #expect(try await store.eventCount() == 3)
         let degraded = try await store.events(kind: EventLogEntry.degradedKind)
         #expect(degraded.count == 1)
         let entry = try #require(degraded.first)
@@ -927,9 +974,10 @@ struct SettlementCoordinatorTests {
         #expect(await engine.calls.count == 3)
     }
 
-    @Test("引擎抛错时照常结算：contextLabels 为空、结算 1 条、落一条 engine.failed 的 degraded 事件")
+    @Test("引擎抛错时照常结算：contextLabels 为空、结算 1 条、质量上限 partial、落一条 engine.failed 的 degraded 事件")
     func engineFailureStillSettlesWithDegradedEvent() async throws {
-        // 两夜夹具、佩戴充分：事件表里只有 settlement 与 engine.failed 两条，没有别的 degraded 混进来。
+        // 两夜夹具、佩戴充分：degraded 只有 engine.failed 一条，没有别的 degraded 混进来。
+        // 阶段 3 Task 11（承接清单第二节裁定）：引擎失败时 labels 为空进不了质量判定，质量上限 partial，不再判 complete。
         let whoop = await twoCycleWhoop()
         let now = Date(timeIntervalSince1970: 55 * 3600)
         let (coordinator, store) = try makeCoordinator(
@@ -940,9 +988,11 @@ struct SettlementCoordinatorTests {
         #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("O")))
         let settlement = try await store.settlement(forCycle: CycleID("O"))
         #expect(settlement?.contextLabels == [])
-        #expect(settlement?.dataQuality == .complete)
+        #expect(settlement?.dataQuality == .partial)
         #expect(try await store.settlementCount() == 1)
-        #expect(try await store.eventCount() == 2)
+        #expect(try await store.events(kind: "settlement").count == 1)
+        #expect(try await store.events(kind: SettlementCoordinator.catchUpEventKind).count == 1)
+        #expect(try await store.eventCount() == 3)
         let degraded = try await store.events(kind: EventLogEntry.degradedKind)
         let entry = try #require(degraded.first)
         #expect(degraded.count == 1)
@@ -974,7 +1024,8 @@ struct SettlementCoordinatorTests {
 
         #expect(await coordinator.settle(trigger: .backgroundRefresh) == .alreadySettled(CycleID("O")))
         #expect(try await store.settlementCount() == 2)
-        #expect(try await store.eventCount() == 1)
+        // settlement 一条 + 首次结算时追赶补拉 P 的 recovery 一条；第二次 P 已有 recovery，不再追赶、不再跑引擎。
+        #expect(try await store.eventCount() == 2)
         #expect(await engine.calls.count == 1)
     }
 

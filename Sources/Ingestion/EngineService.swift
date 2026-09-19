@@ -34,6 +34,12 @@ import VitalsCore
 /// 同一次运行的全部事件共用一个 `recordedAt`（注入的时钟），一次 `appendEvents`；先写事件再存快照——
 /// 快照没存成会在下次重放里把事件再写一遍（可去重），事件没写成而快照存了就永远丢了那几天。
 ///
+/// **导入去重（阶段 3 Task 11，承接清单第一节第 2 条）**：换机恢复备份后库里有全部历史事件但没有快照，首次运行走
+/// `noSnapshot` 全量重放；若照 R-17-2 为每一天都写 engineRun / finding / degraded，变化收件箱里每条 finding 就出现两次。
+/// 所以 `noSnapshot` 时先取 `store.cycleIDs(withEventKind: "engineRun")`，这些周期的三种每日事件不再写（含目标周期——
+/// 它的事件也在备份里），`engineReplay` 摘要照写并带 `skippedEventCycles`。其它重放理由不去重：快照在，R-17-2 已保证只写新天。
+/// `.missing` 降级只对夜间五键落事件（`SettlementDegradation.shouldRecord`）。
+///
 /// # 快照
 ///
 /// `_snapshot` 一行，`payload` = `EngineSnapshot` 的 JSON（`.sortedKeys`），`at` = 目标周期的开始时刻，
@@ -127,19 +133,30 @@ public actor EngineService: EngineRunning {
         let firstNewIndex: Int
         var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
 
+        /// 导入去重：已有 engineRun 事件的周期（只在 noSnapshot 重放时非空）。
+        var alreadyLogged: Set<String> = []
+
         switch mode {
         case .replay(let reason, let previousLastDayIndex):
             let result = engine.replay(rows: rows, profile: profile, seed: seed, anchor: anchor)
             snapshot = result.snapshot
             targetOutput = result.outputs[targetIndex]
             firstNewIndex = previousLastDayIndex ?? 0
-            loggedOutputs = result.outputs.enumerated()
+            if reason == .noSnapshot {
+                alreadyLogged = try await store.cycleIDs(withEventKind: Self.engineRunEventKind)
+            }
+            let candidates = result.outputs.enumerated()
                 .filter { Self.isLogged($0.offset, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
                 .map(\.element)
+            loggedOutputs = candidates.filter { !alreadyLogged.contains($0.cycleID.rawValue) }
+            let skipped = candidates.count - loggedOutputs.count
+            if skipped > 0 {
+                logger.notice("导入去重：\(skipped, privacy: .public) 个周期已有 engineRun 事件，本次不重写")
+            }
             let summary = EngineReplayEvent(
                 engineVersion: ModelEngine.version, reason: reason,
                 rows: rows.count, from: 0, to: targetIndex,
-                previousLastDayIndex: previousLastDayIndex
+                previousLastDayIndex: previousLastDayIndex, skippedEventCycles: skipped
             )
             entries.append((
                 cycleID: cycleID.rawValue, kind: Self.replayEventKind,
@@ -179,7 +196,7 @@ public actor EngineService: EngineRunning {
                 let event = EngineFindingEvent(dayIndex: output.dayIndex, layer: .behavior, longTerm: nil, behavior: finding)
                 entries.append((cycleID: cycleRaw, kind: Self.findingEventKind, detail: try Self.encoder.encode(event), at: timestamp))
             }
-            for degradation in output.degradations {
+            for degradation in output.degradations where SettlementDegradation.shouldRecord(degradationKey: degradation.key) {
                 let detail = DegradationDetail(key: degradation.key, reason: degradation.reason)
                 entries.append((cycleID: cycleRaw, kind: EventLogEntry.degradedKind, detail: try Self.encoder.encode(detail), at: timestamp))
             }
@@ -188,7 +205,8 @@ public actor EngineService: EngineRunning {
         // R-17-4：recovery 与主睡眠配对不一致，只对本次写了事件的行记（新处理的行 ∪ 目标）。
         let loggedCycleIDs = Set(rows.indices
             .filter { Self.isLogged($0, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
-            .map { rows[$0].cycleID })
+            .map { rows[$0].cycleID }
+            .filter { !alreadyLogged.contains($0.rawValue) })
         let mismatches = FeatureRowBuilder.pairingMismatches(
             cycles: inputs.cycles, sleeps: inputs.sleeps, recoveries: inputs.recoveries
         )

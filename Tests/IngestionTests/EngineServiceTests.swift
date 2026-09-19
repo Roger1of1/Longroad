@@ -531,4 +531,97 @@ struct EngineServiceTests {
         #expect(try await store.invalidateDerivedState(fromCycleStart: targetStart) == 1)
         #expect(try await store.loadEngineSnapshot() == nil)
     }
+
+    // MARK: - 阶段 3 Task 11：导入去重（承接清单第一节第 2 条）与 missing 降级收窄
+
+    @Test("导入后无快照重放：已有 engineRun 事件的周期不再重写 engineRun / finding / degraded，只补没有的；摘要带 skippedEventCycles")
+    func importedEventsAreNotRewrittenOnNoSnapshotReplay() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(6), into: store)
+        // 模拟从备份导入：第 1–4 天（周期 "1"…"4"）各已有一条 engineRun、一条 finding、一条 degraded；没有快照。
+        let importedAt = EngineFixtures.date(day: 3)
+        let encoder = JSONEncoder()
+        var imported: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
+        for day in 0..<4 {
+            let output = EngineFixtures.output(cycleID: CycleID("\(day + 1)"), dayIndex: day)
+            imported.append(("\(day + 1)", EngineService.engineRunEventKind, try encoder.encode(output), importedAt))
+            imported.append(("\(day + 1)", EngineService.findingEventKind, Data("{}".utf8), importedAt))
+            imported.append(("\(day + 1)", EventLogEntry.degradedKind, try encoder.encode(DegradationDetail(key: "lnRMSSD.missing", reason: "x")), importedAt))
+        }
+        try await store.appendEvents(imported)
+        #expect(try await store.loadEngineSnapshot() == nil)
+
+        // 每一天都有一条降级与一条长期发现，让三种事件都有机会被重写。
+        let engine = FakeEngineDriver { row, dayIndex in
+            EngineFixtures.output(
+                cycleID: row.cycleID, dayIndex: dayIndex,
+                degradations: [Degradation(key: "sleepRHR.missing", reason: "当夜 sleepRHR 缺失")]
+            )
+        }
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("6"), forceReplay: false)
+
+        // 周期 1–4 的三种事件各仍是导入的那一条；周期 5、6 各新写一条 engineRun 与一条 degraded。
+        let runs = try await store.events(kind: EngineService.engineRunEventKind)
+        for cycle in ["1", "2", "3", "4"] {
+            #expect(runs.filter { $0.cycleID == cycle }.count == 1, "周期 \(cycle) 的 engineRun 不该重写")
+            #expect(runs.first { $0.cycleID == cycle }?.recordedAt == importedAt)
+        }
+        #expect(runs.filter { $0.cycleID == "5" }.count == 1)
+        #expect(runs.filter { $0.cycleID == "6" }.count == 1)
+        #expect(runs.count == 6)
+        #expect(try await store.events(kind: EngineService.findingEventKind).count == 4)
+        let degraded = try await degradedDetails(in: store)
+        #expect(degraded.filter { $0.cycleID == "1" }.count == 1)
+        #expect(degraded.filter { $0.cycleID == "5" || $0.cycleID == "6" }.count == 2)
+        let replays = try await replayEvents(in: store)
+        #expect(replays.map(\.reason) == [.noSnapshot])
+        #expect(replays.first?.skippedEventCycles == 4)
+        // 快照照常落盘：下一次是增量。
+        #expect(try await store.loadEngineSnapshot() != nil)
+    }
+
+    @Test("非 noSnapshot 的重放（forced）不做导入去重：目标日照常再写一条 engineRun，skippedEventCycles 为 0")
+    func forcedReplayDoesNotDeduplicate() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5), into: store)
+        let service = makeService(store: store, engine: FakeEngineDriver())
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: false)
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: true)
+        let runs = try await store.events(kind: EngineService.engineRunEventKind)
+        #expect(runs.filter { $0.cycleID == "5" }.count == 2)
+        let replays = try await replayEvents(in: store)
+        #expect(replays.map(\.skippedEventCycles) == [0, 0])
+    }
+
+    @Test("旧的 engineReplay 事件（没有 skippedEventCycles 键）解码为 0")
+    func replayEventDecodesWithoutSkippedKey() throws {
+        let legacy = Data(#"{"engineVersion":"2.1.0","from":0,"previousLastDayIndex":null,"reason":"noSnapshot","rows":5,"to":4}"#.utf8)
+        let decoded = try JSONDecoder().decode(EngineReplayEvent.self, from: legacy)
+        #expect(decoded.skippedEventCycles == 0)
+        #expect(decoded.previousLastDayIndex == nil)
+    }
+
+    @Test("missing 降级只对夜间五键落事件：vo2Max / steps / walkingSpeed / standHours / sleepOnsetShift / totalSleepTime 的 .missing 不落；非特征键（regressors.missing）与非 missing 照落")
+    func missingDegradationsOnlyForNightKeys() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(1), into: store)
+        let keys = [
+            "lnRMSSD.missing", "sleepRHR.missing", "respiratoryRate.missing", "skinTemp.missing", "spo2.missing",
+            "vo2Max.missing", "steps.missing", "walkingSpeed.missing", "standHours.missing",
+            "sleepOnsetShift.missing", "totalSleepTime.missing",
+            "regressors.missing", "baseline.insufficient", "lnRMSSD.nonFinite", "engine.reset.detectors",
+        ]
+        let engine = FakeEngineDriver { row, dayIndex in
+            EngineFixtures.output(cycleID: row.cycleID, dayIndex: dayIndex, degradations: keys.map { Degradation(key: $0, reason: $0) })
+        }
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("1"), forceReplay: false)
+        let recorded = Set(try await degradedDetails(in: store).map(\.detail.key))
+        #expect(recorded == [
+            "lnRMSSD.missing", "sleepRHR.missing", "respiratoryRate.missing", "skinTemp.missing", "spo2.missing",
+            "regressors.missing", "baseline.insufficient", "lnRMSSD.nonFinite", "engine.reset.detectors",
+        ])
+        #expect(SettlementDegradation.shouldRecord(degradationKey: "vo2Max.missing") == false)
+        #expect(SettlementDegradation.shouldRecord(degradationKey: "regressors.missing") == true)
+        #expect(SettlementDegradation.missingEventFeatureKeys.count == 5)
+    }
 }

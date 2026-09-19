@@ -1,4 +1,5 @@
 import Foundation
+import ModelEngine
 
 /// 编排层落 `degraded` 事件（`EventLogEntry.degradedKind`）时用的 `DegradationDetail.key`。
 ///
@@ -27,4 +28,20 @@ public enum SettlementDegradation {
     /// 该周期 recovery 指向的睡眠与配到的主睡眠不是同一条：行里六个睡眠字段按 nil 处理（Task 1 规则 3）。
     /// 由 `EngineService` 只对本次新处理的行记（R-17-4）。
     public static let recoverySleepMismatch = "recovery.sleepMismatch"
+
+    /// 引擎的 `<featureKey>.missing` 降级只对这五个夜间键落事件（阶段 3 计划对承接清单第二节的裁定）：
+    /// 白天字段（steps / standHours / walkingSpeed）与 vo2Max 的缺失是数据不落事件——vo2Max 几乎天天缺、白天字段在
+    /// 进行中周期上天天缺，逐条落事件会淹没 degraded 表；sleepOnsetShift / totalSleepTime 缺失与主睡眠缺失同源，
+    /// 由 `hasSleepRecord` 事实位表达。过滤只针对**特征键**的 `.missing`；`regressors.missing`（R-6-1：协变量缺失、
+    /// HRV/RHR 当夜不入滤波）不是特征键，是真正的信号，照记。
+    public static let missingEventFeatureKeys: Set<String> = ["lnRMSSD", "sleepRHR", "respiratoryRate", "skinTemp", "spo2"]
+
+    /// `EngineService` 写 `degraded` 事件前的过滤：不是特征键的 `.missing` 一律记；特征键的 `.missing` 只记夜间五键。
+    public static func shouldRecord(degradationKey key: String) -> Bool {
+        let suffix = ".missing"
+        guard key.hasSuffix(suffix) else { return true }
+        let prefix = String(key.dropLast(suffix.count))
+        guard FeatureKey(rawValue: prefix) != nil else { return true }
+        return missingEventFeatureKeys.contains(prefix)
+    }
 }

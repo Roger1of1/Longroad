@@ -35,14 +35,38 @@ public struct EngineReplayEvent: Sendable, Equatable, Codable {
     public let to: Int
     /// 重放前快照的 `lastDayIndex`；没有快照或解不开时为 nil。
     public let previousLastDayIndex: Int?
+    /// 阶段 3 Task 11 导入去重（承接清单第一节第 2 条）：`noSnapshot` 重放时库里已有 `engineRun` 事件、因此本次
+    /// **没有**重写 engineRun / finding / degraded 的周期数。其它理由的重放恒为 0。旧事件没有这个键 → 解码为 0。
+    public let skippedEventCycles: Int
 
-    public init(engineVersion: String, reason: EngineReplayReason, rows: Int, from: Int, to: Int, previousLastDayIndex: Int?) {
+    public init(
+        engineVersion: String, reason: EngineReplayReason, rows: Int, from: Int, to: Int,
+        previousLastDayIndex: Int?, skippedEventCycles: Int = 0
+    ) {
         self.engineVersion = engineVersion
         self.reason = reason
         self.rows = rows
         self.from = from
         self.to = to
         self.previousLastDayIndex = previousLastDayIndex
+        self.skippedEventCycles = skippedEventCycles
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case engineVersion, reason, rows, from, to, previousLastDayIndex, skippedEventCycles
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            engineVersion: try container.decode(String.self, forKey: .engineVersion),
+            reason: try container.decode(EngineReplayReason.self, forKey: .reason),
+            rows: try container.decode(Int.self, forKey: .rows),
+            from: try container.decode(Int.self, forKey: .from),
+            to: try container.decode(Int.self, forKey: .to),
+            previousLastDayIndex: try container.decodeIfPresent(Int.self, forKey: .previousLastDayIndex),
+            skippedEventCycles: try container.decodeIfPresent(Int.self, forKey: .skippedEventCycles) ?? 0
+        )
     }
 }
 

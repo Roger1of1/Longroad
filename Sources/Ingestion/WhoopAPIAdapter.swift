@@ -20,6 +20,10 @@ public struct WhoopAPIAdapter: WhoopReading {
         try await mapping { try await api.sleeps(start: start, end: end) }
     }
 
+    public func cycles(start: Date, end: Date?) async throws -> [CycleRecord] {
+        try await mapping { try await api.cycles(start: start, end: end) }
+    }
+
     private func mapping<T>(_ body: () async throws -> T) async throws -> T {
         do {
             return try await body()

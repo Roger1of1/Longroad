@@ -29,8 +29,15 @@ let package = Package(
         // 阶段 3 Task 1：`HealthProfileReading.biologicalSex()` 返回 `ModelEngine.Sex`，故加 ModelEngine。
         .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine"]),
         .testTarget(name: "HealthKitSourceTests", dependencies: ["HealthKitSource", "ModelEngine"]),
-        .target(name: "Ingestion", dependencies: ["VitalsCore", "WhoopClient", "Storage", "HealthKitSource", "ModelEngine"]),
-        .testTarget(name: "IngestionTests", dependencies: ["Ingestion", "Storage", "HealthKitSource", "ModelEngine"]),
+        // 阶段 3 Task 11：结算接进年龄引擎（AgeEngine）与体型平滑状态（SceneEngine 的 BodyShapeState / BodyShapeSmoother）。
+        .target(
+            name: "Ingestion",
+            dependencies: ["VitalsCore", "WhoopClient", "Storage", "HealthKitSource", "ModelEngine", "AgeEngine", "SceneEngine"]
+        ),
+        .testTarget(
+            name: "IngestionTests",
+            dependencies: ["Ingestion", "Storage", "HealthKitSource", "ModelEngine", "AgeEngine", "SceneEngine"]
+        ),
         // 阶段 2 计算引擎。只依赖 VitalsCore；不 import SwiftData / HealthKit / os(Global Constraints)。
         .target(name: "ModelEngine", dependencies: ["VitalsCore"]),
         .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),

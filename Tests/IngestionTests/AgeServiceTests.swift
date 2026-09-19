@@ -1,0 +1,250 @@
+import AgeEngine
+import Foundation
+import ModelEngine
+import SceneEngine
+import Testing
+import VitalsCore
+@testable import Ingestion
+@testable import Storage
+
+/// 只够 `AgeService` 用的假 HealthKit 摘要：VO2 max 样本可配，`appleDaily` 不在这条路径上被调。
+private actor StubHealth: HealthSummarising {
+    private let vo2: [(date: Date, value: Double)]
+    private(set) var lastRange: Range<Date>?
+
+    init(vo2: [(date: Date, value: Double)] = []) { self.vo2 = vo2 }
+
+    func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
+        AppleDailyRecord(
+            cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,
+            steps: nil, walkingSpeed: nil, vo2Max: nil, standHours: nil, heartSampleCount: nil, fetchedAt: window.upperBound
+        )
+    }
+
+    func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+        lastRange = from..<to
+        return vo2
+    }
+}
+
+/// 串行执行：SwiftData 内存容器并发创建会段错误（阶段 1 Task 8 的结论）。
+///
+/// 时间用 `EngineFixtures` 的天序：纪元 2026-09-01（周二）。第 d 天的周期 "\(d+1)" 23:00 开启。
+@Suite("年龄服务：日更、周更、状态项", .serialized)
+struct AgeServiceTests {
+
+    private let calendar = Calendar.deterministic(offset: 0)
+    private let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+
+    private func makeStore() throws -> VitalsStore {
+        VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+    }
+
+    private func makeService(store: VitalsStore, health: StubHealth = StubHealth(), settings: ProfileSettings = ProfileSettings()) throws -> AgeService {
+        AgeService(
+            store: store, profile: profile, settings: settings,
+            lifeTable: try LifeTable.bundled(region: "US"), health: health, calendar: calendar
+        )
+    }
+
+    /// 第 d 天清晨结算周期 "\(d+1)"（那一觉 = 第 d 天 23:00 → 第 d+1 天 07:00，结算在 07:30）。
+    private func settle(
+        _ service: AgeService, day: Int, output: DailyEngineOutput?, previousSteps: Double? = 8_000, row: FeatureRow? = nil
+    ) async throws -> AgeSettlement {
+        let cycle = EngineFixtures.cycle(day: day, isOpen: true)
+        let mainSleep = EngineFixtures.sleep(day: day)
+        let recovery = EngineFixtures.recovery(day: day)
+        let builtRow = row ?? FeatureRow(cycle: cycle, mainSleep: mainSleep, recovery: recovery, labels: output?.labels ?? [])
+        let previous = previousSteps.map { steps in
+            AppleDailyRecord(
+                cycleID: CycleID("\(day)"), windowStart: EngineFixtures.date(day: day, hour: 7),
+                windowEnd: EngineFixtures.date(day: day, hour: 23), steps: steps, walkingSpeed: 1.3, vo2Max: nil,
+                standHours: 11, heartSampleCount: 130, fetchedAt: EngineFixtures.date(day: day, hour: 23)
+            )
+        }
+        return try await service.settle(
+            cycle: cycle, mainSleep: mainSleep, output: output, row: output == nil ? nil : builtRow,
+            previousDaytime: previous, at: EngineFixtures.date(day: day + 1, hour: 7.5)
+        )
+    }
+
+    private func output(day: Int, labels: Set<ContextLabel> = [], band: BandPosition = .within) -> DailyEngineOutput {
+        DailyEngineOutput(
+            cycleID: CycleID("\(day + 1)"), dayIndex: day,
+            activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: false, behavior: false, swcBand: true),
+            labels: labels,
+            features: [
+                .lnRMSSD: FeatureDailyOutput(level: 4.0, levelInterval: 3.8...4.2, deviationFromLevel: 0.1, standardizedInnovation: nil, logPredictiveDensity: nil),
+                .sleepRHR: FeatureDailyOutput(level: 52, levelInterval: 50...54, deviationFromLevel: -1, standardizedInnovation: nil, logPredictiveDensity: nil),
+            ],
+            baselineZ: [:], acute: .none, acuteIsYellow: false, cusumStatistic: 0, cusumIsRed: false,
+            band: band, longTermFindings: [], behaviorFindings: [], degradations: []
+        )
+    }
+
+    private func weeklyEvents(in store: VitalsStore) async throws -> [AgeWeeklyEvent] {
+        try await store.events(kind: AgeService.weeklyEventKind).map { try JSONDecoder().decode(AgeWeeklyEvent.self, from: $0.detail) }
+    }
+
+    // MARK: - 周更节拍
+
+    @Test("同一周第二次结算复用周更估计（不再写 ageWeekly），跨周触发新周更并写第二条 ageWeekly 事件")
+    func weeklyEstimateReusedWithinWeekAndRefreshedAcrossWeeks() async throws {
+        let store = try makeStore()
+        let service = try makeService(store: store)
+        // 第 1 天 = 2026-09-02（周三）清晨结算；第 2 天周四；第 6 天 = 09-08（周二）跨到下一周。
+        let wednesday = try await settle(service, day: 1, output: output(day: 1))
+        let thursday = try await settle(service, day: 2, output: output(day: 2))
+        #expect(thursday.weekly == wednesday.weekly)
+        #expect(try await weeklyEvents(in: store).count == 1)
+
+        let nextWeek = try await settle(service, day: 6, output: output(day: 6))
+        #expect(nextWeek.weekly.weekIndex == wednesday.weekly.weekIndex + 1)
+        let events = try await weeklyEvents(in: store)
+        #expect(events.count == 2)
+        #expect(events.map(\.weekIndex) == [wednesday.weekly.weekIndex, nextWeek.weekly.weekIndex])
+        #expect(events.last?.ageEngineVersion == AgeEngine.version)
+        // 三份状态各一行。
+        #expect(try await store.loadState(featureKey: AgeService.ageLagFeatureKey) != nil)
+        #expect(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey) != nil)
+        #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey)?.engineVersion == AgeEngine.version)
+    }
+
+    @Test("空库：校准中（displayedDelta nil、年龄行「校准中」）、微生命仍按昨日行为项算、阶梯可用")
+    func coldStartIsCalibratingButMicrolivesSettle() async throws {
+        let store = try makeStore()
+        let service = try makeService(store: store)
+        let settlement = try await settle(service, day: 1, output: output(day: 1), previousSteps: 10_000)
+        #expect(settlement.weekly.isCalibrating == true)
+        #expect(settlement.weekly.displayedDelta == nil)
+        #expect(settlement.ageLine == AgeLineFormatter.calibratingText)
+        // 10,000 步 + 7.2 h 睡眠（夹具 8 h × 0.9）：步数项为正微生命、睡眠项 0。
+        #expect(settlement.daily.stepsComponent > 0)
+        #expect(settlement.daily.sleepComponent == 0)
+        #expect(settlement.daily.isPartial == false)
+        #expect(settlement.daily.isEvaluable == true)
+        #expect(settlement.ladder.stepKnots == [0, 4_000, 6_000, 8_000, 10_000])
+        // 状态项：带内、已打分 → steady。
+        #expect(settlement.status.tier == .steady)
+    }
+
+    // MARK: - 引擎失败
+
+    @Test("引擎失败（output nil）：状态项 unavailable；周更沿用上次估计、不写新事件；没有上次时才现算")
+    func engineFailureFallsBackToPreviousWeekly() async throws {
+        let store = try makeStore()
+        let service = try makeService(store: store)
+        // 没有上次：现算一份（校准中）。
+        let first = try await settle(service, day: 1, output: nil)
+        #expect(first.status == .unavailable)
+        #expect(first.weekly.isCalibrating == true)
+        #expect(try await weeklyEvents(in: store).count == 1)
+
+        // 跨周但引擎失败：沿用第一周的估计，不写第二条事件。
+        let failed = try await settle(service, day: 8, output: nil)
+        #expect(failed.status == .unavailable)
+        #expect(failed.weekly == first.weekly)
+        #expect(try await weeklyEvents(in: store).count == 1)
+
+        // 引擎回来了：同一周（第 8、9 天都是 09-09、09-10 所在周）现算新的一份。
+        let recovered = try await settle(service, day: 9, output: output(day: 9))
+        #expect(recovered.weekly.weekIndex == first.weekly.weekIndex + 1)
+        #expect(recovered.status.tier == .steady)
+        #expect(try await weeklyEvents(in: store).count == 2)
+    }
+
+    // MARK: - 日更细节
+
+    @Test("TRAVEL 日：微生命照算但不可评估；状态项 unavailable；旅行标签来自引擎输出")
+    func travelDayIsNotEvaluable() async throws {
+        let store = try makeStore()
+        let service = try makeService(store: store)
+        let settlement = try await settle(service, day: 1, output: output(day: 1, labels: [.travel]))
+        #expect(settlement.daily.isEvaluable == false)
+        #expect(settlement.status == .unavailable)
+    }
+
+    @Test("上一周期的 Apple 聚合读不到（nil）→ 步数项缺失、isPartial；主睡眠未打分 → TST 按缺失、阶梯睡眠项 0")
+    func missingInputsArePartial() async throws {
+        let store = try makeStore()
+        let service = try makeService(store: store)
+        let cycle = EngineFixtures.cycle(day: 1, isOpen: true)
+        let pendingSleep = EngineFixtures.sleep(day: 1, durationHours: 5, scoreState: .pendingScore)
+        let settlement = try await service.settle(
+            cycle: cycle, mainSleep: pendingSleep, output: output(day: 1),
+            row: FeatureRow(cycle: cycle, mainSleep: pendingSleep, recovery: nil, labels: []),
+            previousDaytime: nil, at: EngineFixtures.date(day: 2, hour: 7.5)
+        )
+        #expect(settlement.daily.isPartial == true)
+        #expect(settlement.daily.stepsComponent == 0)
+        #expect(settlement.daily.sleepComponent == 0)
+        #expect(settlement.ladder.sleepMicrolives == 0)
+        // 短睡（5 h）但未打分：TST 不进阶梯与结算；打分了才算短睡。
+        let scoredShort = EngineFixtures.sleep(day: 1, durationHours: 5)
+        let short = try await service.settle(
+            cycle: cycle, mainSleep: scoredShort, output: output(day: 1),
+            row: FeatureRow(cycle: cycle, mainSleep: scoredShort, recovery: nil, labels: []),
+            previousDaytime: nil, at: EngineFixtures.date(day: 2, hour: 7.5)
+        )
+        #expect(short.daily.sleepComponent < 0)
+        #expect(short.ladder.sleepMicrolives < 0)
+    }
+
+    // MARK: - 解除校准中之后
+
+    @Test("库里数据够解除校准中：显示整数与年龄行出来、体型平滑推进、RHR 贡献来自 engineRun 事件的 DLM 水平")
+    func exitsCalibrationWithEnoughHistory() async throws {
+        let store = try makeStore()
+        // 第 0–59 天三件套 + Apple 日聚合（步速）+ engineRun 事件（RHR 水平）。
+        let history = EngineFixtures.consecutiveDays(60)
+        let fetchedAt = EngineFixtures.date(day: 400)
+        for record in history.cycles { _ = try await store.ingest(cycle: record, fetchedAt: fetchedAt) }
+        for record in history.sleeps { _ = try await store.ingest(sleep: record, fetchedAt: fetchedAt) }
+        for record in history.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+            _ = try await store.ingest(recovery: record, fetchedAt: fetchedAt)
+        }
+        for day in 0..<60 { _ = try await store.ingest(appleDaily: EngineFixtures.appleDaily(day: day), fetchedAt: fetchedAt) }
+        let encoder = JSONEncoder()
+        try await store.appendEvents((0..<60).map { day in
+            (cycleID: "\(day + 1)", kind: EngineService.engineRunEventKind,
+             detail: try encoder.encode(output(day: day)), at: EngineFixtures.date(day: 60, hour: 7))
+        })
+        // 近 8 周 3 条 VO2 max 样本（40 天前、20 天前、5 天前），最近一条在 28 天内。
+        let health = StubHealth(vo2: [
+            (EngineFixtures.date(day: 20), 44), (EngineFixtures.date(day: 40), 45), (EngineFixtures.date(day: 55), 46),
+        ])
+        let service = try makeService(store: store, health: health)
+
+        let settlement = try await settle(service, day: 60, output: output(day: 60))
+        #expect(settlement.weekly.isCalibrating == false)
+        #expect(settlement.weekly.displayedDelta != nil)
+        #expect(settlement.ageLine.hasPrefix("比实际"))
+        let events = try await weeklyEvents(in: store)
+        let event = try #require(events.first)
+        #expect(event.gate.scoredNights == 60)
+        #expect(event.gate.sriValidWeeks == 5)
+        #expect(event.gate.vo2MaxSamples == 3)
+        #expect(event.gate.walkingSpeedWeeks >= 4)
+        #expect(event.gate.daysSinceFirstScored == 61)
+        // RHR 贡献非灰：水平来自事件里的 DLM 输出（52 bpm，参照 60 → 偏年轻）。
+        let rhr = try #require(event.estimate.contributions.first { $0.metric == .sleepRHR })
+        #expect(rhr.isGreyed == false)
+        #expect(rhr.years < 0)
+        // 体型平滑：首次推进 = Δ。
+        #expect(event.bodyShape.smoothedDelta == settlement.weekly.delta)
+        #expect(event.bodyShape.lastWeekIndex == settlement.weekly.weekIndex)
+        // VO2 样本查的是 60 日窗。
+        #expect(await health.lastRange == EngineFixtures.date(day: 61, hour: 7.5).addingTimeInterval(-60 * 86_400)..<EngineFixtures.date(day: 61, hour: 7.5))
+    }
+
+    @Test("状态行解不开时按空状态处理：不崩、照常周更")
+    func corruptStateRowsAreIgnored() async throws {
+        let store = try makeStore()
+        try await store.saveState(featureKey: AgeService.ageLagFeatureKey, payload: Data("garbage".utf8), engineVersion: AgeEngine.version, at: .distantPast)
+        try await store.saveState(featureKey: AgeService.weeklyFeatureKey, payload: Data("garbage".utf8), engineVersion: AgeEngine.version, at: .distantPast)
+        let service = try makeService(store: store)
+        let settlement = try await settle(service, day: 1, output: output(day: 1))
+        #expect(settlement.weekly.isCalibrating == true)
+        #expect(try await weeklyEvents(in: store).count == 1)
+    }
+}

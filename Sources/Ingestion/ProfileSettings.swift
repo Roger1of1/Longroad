@@ -11,22 +11,30 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
 
     /// 用户自述规律训练者（规格 5.6：ln rMSSD 先验中心 +0.25）。
     public var isRegularlyTrained: Bool
-    /// 寿命表地区，ISO 3166-1 alpha-2（规格 6.6 微生命换算用）。默认 "CN"。
-    public var lifeTableRegion: String
+    /// 寿命表地区，ISO 3166-1 alpha-2（规格 6.6 微生命换算用）。**nil = 跟随设备「地区」设置**
+    ///（`LifeTableRegion.resolve`：`Locale.region`，不是语言；阶段 3 Task 11 裁定），设置页显式选了才非 nil。
+    public var lifeTableRegion: String?
     /// 实验室 / 跑步测试的 VO2 max（mL/kg/min）；nil = 未校准，用 Apple 估计值。
     public var vo2MaxCalibration: Double?
+    /// 规格 6.3 的校准偏置 = `vo2MaxCalibration` − 填入当时的 Apple 60 日均值（mL/kg/min），**一次算好存这里、不每周重算**：
+    /// 每周按当前均值重算会把 VO2 max 永远钉在实验室值上，跟踪不到之后的变化。由设置页在用户填入校准值时调
+    /// `AgeInputsBuilder.vo2MaxCalibrationOffset(calibration:samples:)` 算好写入；nil 且 `vo2MaxCalibration` 非 nil 时
+    /// `AgeInputsBuilder` 按当前均值临时算一份（首周过渡，见其注释）。
+    public var vo2MaxCalibrationOffset: Double?
     /// 规格 16 第 4 条：睡眠 RHR 的参照点可由用户调整；nil = 用引擎基线。
     public var sleepRHRReferenceOverride: Double?
 
     public init(
         isRegularlyTrained: Bool = false,
-        lifeTableRegion: String = "CN",
+        lifeTableRegion: String? = nil,
         vo2MaxCalibration: Double? = nil,
+        vo2MaxCalibrationOffset: Double? = nil,
         sleepRHRReferenceOverride: Double? = nil
     ) {
         self.isRegularlyTrained = isRegularlyTrained
         self.lifeTableRegion = lifeTableRegion
         self.vo2MaxCalibration = vo2MaxCalibration
+        self.vo2MaxCalibrationOffset = vo2MaxCalibrationOffset
         self.sleepRHRReferenceOverride = sleepRHRReferenceOverride
     }
 

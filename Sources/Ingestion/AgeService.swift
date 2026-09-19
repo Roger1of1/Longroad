@@ -1,0 +1,216 @@
+import AgeEngine
+import Foundation
+import ModelEngine
+import os
+import SceneEngine
+import Storage
+import VitalsCore
+
+/// `AgeSettling` 的生产实现：把 AgeEngine（Task 3–5）接进结算（规格 6.4–6.6、10.2 体型平滑）。
+///
+/// 每次结算做三件事：
+/// 1. **日更**：昨日行为项（上一周期白天的步数 + 昨夜主睡眠 TST）→ `DailyMicrolifeSettler` 的微生命；`MicrolifeLadderBuilder` 的阶梯。
+/// 2. **周更**：`WeekIndex.index(at)` 大于库里 `_ageWeekly` 快照的 `weekIndex` 时算一次——`AgeInputsBuilder` 从库里的行、
+///    近期 `engineRun` 事件、Apple VO2 max 样本与 35 日睡眠建 `AgeInputs` 与校准门计数，`WeeklyAgeUpdater` 推进整数滞后
+///   （`_ageLag`），`BodyShapeSmoother` 推进体型（`_bodyShape`，校准中不推进），三份状态各存一行、落一条 `ageWeekly` 事件；
+///    同一周再结算复用上次估计。引擎失败（`output == nil`）时沿用上次估计，没有上次才现算。
+/// 3. **状态项**：`StatusItem.evaluate(output:row:intraCorrelation:)`；ρ 由最近 90 天的输出估（≥42 对），否则 0.5。
+///    引擎失败或行缺失 → `.unavailable`。
+///
+/// 状态行的 `updatedAt` 是结算时刻；`engineVersion` 是 `AgeEngine.version`——版本不等时 `_ageWeekly` 视为过期
+///（本周重算），`_ageLag` / `_bodyShape` 保留（显示连续性）。解不开的状态行按空状态处理、记日志，不让结算停摆。
+/// 输出的来源是事件表的 `engineRun`（每周期取 `recordedAt` 最新的一条，与 R-17-2「同一 cycleID 多条 engineRun」约定一致），
+/// 本次结算的 `output` 覆盖同周期的事件（假引擎不写事件的测试也因此成立）。
+public actor AgeService: AgeSettling {
+    public static let ageLagFeatureKey = "_ageLag"
+    public static let bodyShapeFeatureKey = "_bodyShape"
+    public static let weeklyFeatureKey = "_ageWeekly"
+    public static let weeklyEventKind = "ageWeekly"
+    /// 读 `engineRun` 事件的回看深度（记录时刻）。裁定值，规格未给：ρ 要 90 天的 d_t，重放事件的 `recordedAt` 集中在重放那天，
+    /// 多留 30 天余量让最近一次全量重放的事件仍在窗内。（2026-09-19）
+    public static let outputEventLookbackDays = 120
+
+    private let store: VitalsStore
+    private let profile: UserProfile
+    private let settings: ProfileSettings
+    private let lifeTable: LifeTable
+    private let health: any HealthSummarising
+    private let calendar: Calendar
+    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "age")
+
+    private static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }()
+    private static let decoder = JSONDecoder()
+
+    /// - `profile`：与 `EngineService` 同一份档案（整年年龄）。
+    /// - `settings`：设置页的自述与校准值（RHR 参照、VO2 校准偏置）。
+    /// - `lifeTable`：`LifeTableRegion.table(settings:locale:)` 解析好的区域表。
+    /// - `health`：VO2 max 样本的来源（生产 `HealthKitSummaryAdapter`）。
+    /// - `calendar`：周序号与当地日的日历（R-2-1 同款，周一起）。
+    public init(
+        store: VitalsStore, profile: UserProfile, settings: ProfileSettings,
+        lifeTable: LifeTable, health: any HealthSummarising, calendar: Calendar
+    ) {
+        self.store = store
+        self.profile = profile
+        self.settings = settings
+        self.lifeTable = lifeTable
+        self.health = health
+        self.calendar = calendar
+    }
+
+    public func settle(
+        cycle: CycleRecord,
+        mainSleep: SleepRecord,
+        output: DailyEngineOutput?,
+        row: FeatureRow?,
+        previousDaytime: AppleDailyRecord?,
+        at timestamp: Date
+    ) async throws -> AgeSettlement {
+        let weekIndex = WeekIndex.index(of: timestamp, calendar: calendar)
+        var lag = try await loadState(DisplayLagState.self, key: Self.ageLagFeatureKey) ?? DisplayLagState()
+        var bodyShape = try await loadState(BodyShapeState.self, key: Self.bodyShapeFeatureKey) ?? BodyShapeState()
+        let previous = try await loadWeeklyEstimate()
+        let context = try await loadContext(at: timestamp, todaysOutput: output)
+
+        // 周更：跨周且引擎在（沿用上次的条件是「有上次」）。
+        let weekly: BaselineAgeEstimate
+        if let previous, previous.weekIndex >= weekIndex || output == nil {
+            weekly = previous
+        } else {
+            let (inputs, gate) = AgeInputsBuilder.inputs(
+                profile: profile, settings: settings, outputs: context.outputs, rows: context.rows,
+                appleDailies: context.appleDailies, vo2MaxSamples: context.vo2MaxSamples,
+                sleeps: context.sleeps, now: timestamp, calendar: calendar
+            )
+            let isCalibrating = CalibrationGate.isCalibrating(
+                vo2MaxSamples: gate.vo2MaxSamples, scoredNights: gate.scoredNights,
+                sriValidWeeks: gate.sriValidWeeks, walkingSpeedWeeks: gate.walkingSpeedWeeks,
+                daysSinceFirstScored: gate.daysSinceFirstScored
+            )
+            weekly = WeeklyAgeUpdater.update(&lag, inputs: inputs, isCalibrating: isCalibrating, weekIndex: weekIndex)
+            if !isCalibrating {
+                BodyShapeSmoother.update(&bodyShape, posteriorDelta: weekly.delta, weekIndex: weekIndex)
+            }
+            try await persistWeekly(weekly, lag: lag, bodyShape: bodyShape, gate: gate, cycle: cycle, at: timestamp)
+            logger.notice(
+                "周更 \(weekIndex, privacy: .public)：Δ \(weekly.delta, privacy: .public)，校准中 \(isCalibrating, privacy: .public)"
+            )
+        }
+
+        let status: StatusAdjustment
+        if let output, let row {
+            let rho = AgeInputsBuilder.intraIndividualCorrelation(outputs: context.recentOutputs)
+            status = StatusItem.evaluate(output: output, row: row, intraCorrelation: rho)
+        } else {
+            status = .unavailable
+        }
+
+        let totalSleepTime = mainSleep.scoreState.hasScore ? mainSleep.totalSleepTime : nil
+        let labels = output?.labels ?? row?.labels ?? []
+        let daily = DailyMicrolifeSettler.settle(
+            steps: previousDaytime?.steps, totalSleepTime: totalSleepTime,
+            labels: labels, profile: profile, lifeTable: lifeTable
+        )
+        let ladder = MicrolifeLadderBuilder.ladder(profile: profile, lifeTable: lifeTable, totalSleepTime: totalSleepTime)
+        let ageLine = AgeLineFormatter.line(
+            actualAgeYears: Int(profile.ageYears.rounded(.down)), estimate: weekly, statusAdjustment: status.years
+        )
+        return AgeSettlement(daily: daily, ladder: ladder, weekly: weekly, status: status, ageLine: ageLine)
+    }
+
+    // MARK: - 私有
+
+    private struct Context {
+        /// 每周期最新一份输出，按 dayIndex 升序（含本次的 `output`）。
+        let outputs: [DailyEngineOutput]
+        /// 其中最近 `AgeInputsBuilder.correlationWindowDays` 份（ρ 的窗）。
+        let recentOutputs: [DailyEngineOutput]
+        let rows: [FeatureRow]
+        let appleDailies: [AppleDailyRecord]
+        let vo2MaxSamples: [(date: Date, value: Double)]
+        let sleeps: [SleepRecord]
+    }
+
+    private func loadContext(at now: Date, todaysOutput: DailyEngineOutput?) async throws -> Context {
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
+        // 睡眠只要 SRI 的 35 日窗（多留两天，窗末日按当地日切）；旧周期的睡眠字段本次用不到（校准门只看 isScored）。
+        let sleepStart = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.sriWindowDays + 2) * 86_400)
+        let sleeps = try await store.sleeps(from: sleepStart, to: .distantFuture)
+        let sampleStart = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.vo2MaxWindowDays) * 86_400)
+        let appleDailies = try await store.appleDailies(from: sampleStart, to: .distantFuture)
+        let dailyByCycle = Dictionary(appleDailies.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, newer in newer })
+        let rows = FeatureRowBuilder.rows(
+            cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: dailyByCycle, labels: [:]
+        )
+        let vo2 = try await health.vo2MaxSamples(from: sampleStart, to: now)
+
+        var outputs = try await loadOutputs(since: now.addingTimeInterval(-TimeInterval(Self.outputEventLookbackDays) * 86_400))
+        if let todaysOutput {
+            outputs[todaysOutput.cycleID] = todaysOutput
+        }
+        let ordered = outputs.values.sorted { ($0.dayIndex, $0.cycleID.rawValue) < ($1.dayIndex, $1.cycleID.rawValue) }
+        let recent = Array(ordered.suffix(AgeInputsBuilder.correlationWindowDays))
+        return Context(outputs: ordered, recentOutputs: recent, rows: rows, appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps)
+    }
+
+    /// `engineRun` 事件 → 每周期 `recordedAt` 最新的一份输出。解不开的条目跳过并记日志（旧版本布局）。
+    private func loadOutputs(since: Date) async throws -> [CycleID: DailyEngineOutput] {
+        let events = try await store.events(kind: EngineService.engineRunEventKind, from: since, to: .distantFuture)
+        var latest: [CycleID: DailyEngineOutput] = [:]
+        var undecodable = 0
+        for event in events {
+            guard let output = try? Self.decoder.decode(DailyEngineOutput.self, from: event.detail) else {
+                undecodable += 1
+                continue
+            }
+            latest[output.cycleID] = output
+        }
+        if undecodable > 0 {
+            logger.notice("\(undecodable, privacy: .public) 条 engineRun 事件解不开，年龄输入按缺失处理")
+        }
+        return latest
+    }
+
+    private func loadState<T: Decodable>(_ type: T.Type, key: String) async throws -> T? {
+        guard let stored = try await store.loadState(featureKey: key) else { return nil }
+        do {
+            return try Self.decoder.decode(type, from: stored.data)
+        } catch {
+            logger.error("状态行 \(key, privacy: .public) 解码失败，按空状态处理：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// 版本不等的周更估计不复用（数值口径变了，本周重算）。
+    private func loadWeeklyEstimate() async throws -> BaselineAgeEstimate? {
+        guard let stored = try await store.loadState(featureKey: Self.weeklyFeatureKey),
+              stored.engineVersion == AgeEngine.version else { return nil }
+        do {
+            return try Self.decoder.decode(BaselineAgeEstimate.self, from: stored.data)
+        } catch {
+            logger.error("周更估计解码失败，本周重算：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    private func persistWeekly(
+        _ estimate: BaselineAgeEstimate, lag: DisplayLagState, bodyShape: BodyShapeState,
+        gate: CalibrationGateInputs, cycle: CycleRecord, at timestamp: Date
+    ) async throws {
+        let version = AgeEngine.version
+        try await store.saveState(featureKey: Self.ageLagFeatureKey, payload: try Self.encoder.encode(lag), engineVersion: version, at: timestamp)
+        try await store.saveState(featureKey: Self.bodyShapeFeatureKey, payload: try Self.encoder.encode(bodyShape), engineVersion: version, at: timestamp)
+        try await store.saveState(featureKey: Self.weeklyFeatureKey, payload: try Self.encoder.encode(estimate), engineVersion: version, at: timestamp)
+        let event = AgeWeeklyEvent(
+            ageEngineVersion: version, weekIndex: estimate.weekIndex, estimate: estimate, gate: gate, bodyShape: bodyShape
+        )
+        try await store.appendEvent(
+            cycleID: cycle.cycleID.rawValue, kind: Self.weeklyEventKind, detail: try Self.encoder.encode(event), at: timestamp
+        )
+    }
+}
