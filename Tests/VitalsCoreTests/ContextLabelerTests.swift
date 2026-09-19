@@ -102,6 +102,41 @@ struct ContextLabelerTests {
         #expect(!labels.contains(.training))
     }
 
+    @Test("前两日 Strain 达到 90 分位时也打 TRAINING（规格 5.2：当夜与次夜）")
+    func trainingLabelFromTwoCyclesAgo() {
+        let prev = cycle(id: "1", startEpoch: 0, offset: 0, strain: 8)
+        let cur = cycle(id: "2", startEpoch: 86400, offset: 0, strain: nil)
+        let labels = ContextLabeler.labels(LabelInputs(
+            cycle: cur, previousCycle: prev, mainSleep: nil,
+            strainPercentile90: 16, strainTwoCyclesAgo: 18,
+            medianSleepOnsetSecondsOfDay: nil, activeTravelDaysRemaining: 0, calendar: utc
+        ))
+        #expect(labels.contains(.training))
+    }
+
+    @Test("没有紧挨着的上一周期时，仅凭前两日 Strain 也能打 TRAINING")
+    func trainingLabelWithoutPreviousCycle() {
+        let cur = cycle(id: "2", startEpoch: 86400, offset: 0, strain: nil)
+        let labels = ContextLabeler.labels(LabelInputs(
+            cycle: cur, previousCycle: nil, mainSleep: nil,
+            strainPercentile90: 16, strainTwoCyclesAgo: 16,
+            medianSleepOnsetSecondsOfDay: nil, activeTravelDaysRemaining: 0, calendar: utc
+        ))
+        #expect(labels.contains(.training))
+    }
+
+    @Test("前一日与前两日都低于 90 分位时不打 TRAINING")
+    func noTrainingWhenBothNightsBelowThreshold() {
+        let prev = cycle(id: "1", startEpoch: 0, offset: 0, strain: 15.9)
+        let cur = cycle(id: "2", startEpoch: 86400, offset: 0, strain: nil)
+        let labels = ContextLabeler.labels(LabelInputs(
+            cycle: cur, previousCycle: prev, mainSleep: nil,
+            strainPercentile90: 16, strainTwoCyclesAgo: 15.9,
+            medianSleepOnsetSecondsOfDay: nil, activeTravelDaysRemaining: 0, calendar: utc
+        ))
+        #expect(!labels.contains(.training))
+    }
+
     @Test("入睡晚于 28 日中位数 60 分钟时打 LATE")
     func lateLabel() {
         // 中位入睡 23:00 = 82800 秒；本夜 00:30 次日 = 1800 秒（跨午夜）

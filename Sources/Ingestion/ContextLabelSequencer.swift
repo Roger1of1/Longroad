@@ -1,0 +1,97 @@
+import Foundation
+import ModelEngine
+import VitalsCore
+
+/// 把 `ContextLabeler`（规格 5.2，纯判定）按周期序列跑一遍，为每个真实周期准备它需要的统计量。
+///
+/// 统计量全部按**行下标**取，不按日历日（阶段 2 计划全局约束「时间用周期序号」）：
+/// - TRAINING 的 P90：`rows[t−60..<t]` 里非 nil 的 strain，最少 14 个（R-17-3；窗与门槛与 Task 5 的 z 化同源）。
+///   当夜看 `rows[t−1].strain`（`previousCycle`），次夜看 `rows[t−2].strain`（`strainTwoCyclesAgo`）。
+/// - LATE 的 28 日中位入睡：`rows[t−28..<t]` 里有入睡时刻的行，最少 14 夜（R-5-2 同门槛），环形中位数复用
+///   `CovariateBuilder.medianSleepOnsetSecondsOfDay`。
+/// - TRAVEL 的余量：逐行递减；占位行没有标签但同样消耗一天。偏移差对着**最近的真实周期**算，
+///   所以跨过缺失周期到达也能识别；`previousCycle` 只在 rows[t−1] 是真实周期时传入。
+/// - 日历：`Calendar.deterministic(offset: cycle.timezoneOffset)`，LATE / WEEKEND 按周期自身时区判
+///   （承接清单第四节第 3 条；WEEKEND 的锚点是 `ContextLabeler` 里的 cycleStart − 12h，R-1-13）。
+///
+/// 占位行（`FeatureRow.missing`）在返回值里没有键。
+public enum ContextLabelSequencer {
+
+    /// 规格 5.2：前一日 Strain ≥ 个人 90 分位。
+    public static let strainPercentile: Double = 0.9
+    /// P90 的回看窗，周期数。R-17-3「P90 用 60 个周期」= 规格 5.3 的 60 日 z 化窗。
+    public static let strainPercentileWindowCycles: Int = EngineParameters.Covariates.zScoreWindowCycles
+    /// P90 最少样本数。R-17-3「最少 14 个样本」= Task 5 的 `zScoreMinimumCount`。
+    public static let strainPercentileMinimumCount: Int = EngineParameters.Covariates.zScoreMinimumCount
+    /// 中位入睡的回看窗，周期数。规格 5.2「28 日中位数」。
+    public static let bedtimeMedianWindowCycles: Int = EngineParameters.Covariates.bedtimeMedianWindowCycles
+    /// 中位入睡最少夜数。R-5-2。
+    public static let bedtimeMedianMinimumCount: Int = EngineParameters.Covariates.bedtimeMedianMinimumCount
+
+    /// `rows` 是 `FeatureRowBuilder.rows(… labels: [:])` 的第一遍产出（下标已连续）。
+    public static func labels(
+        cycles: [CycleRecord],
+        sleeps: [SleepRecord],
+        recoveries: [CycleID: RecoveryRecord],
+        rows: [FeatureRow]
+    ) -> [CycleID: Set<ContextLabel>] {
+        let cyclesByID = Dictionary(
+            cycles.map { ($0.cycleID, $0) },
+            uniquingKeysWith: { lhs, rhs in lhs.updatedAt >= rhs.updatedAt ? lhs : rhs }
+        )
+        var result: [CycleID: Set<ContextLabel>] = [:]
+        var travelDaysRemaining: Double = 0
+        var lastRealCycle: CycleRecord?
+
+        for (t, row) in rows.enumerated() {
+            guard let cycle = cyclesByID[row.cycleID] else {
+                // 占位行：没有观测也没有标签，但旅行余量照样过一天。
+                travelDaysRemaining = max(travelDaysRemaining - 1, 0)
+                continue
+            }
+            let previousCycle: CycleRecord? = t >= 1 ? cyclesByID[rows[t - 1].cycleID] : nil
+            let offsetChange = lastRealCycle.map { cycle.timezoneOffset - $0.timezoneOffset } ?? 0
+            let newTravelDays = ContextLabeler.travelDurationDays(offsetChangeSeconds: offsetChange)
+            let activeTravelDays = max(travelDaysRemaining, newTravelDays)
+            let recovery = recoveries[cycle.cycleID]
+            // 行里没有入睡时刻（配不到主睡眠，或 sleepID 不一致被置 nil）时不给 LATE 任何依据，与行保持一致。
+            let mainSleep = row.sleepOnset == nil
+                ? nil
+                : DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps)
+
+            let inputs = LabelInputs(
+                cycle: cycle,
+                previousCycle: previousCycle,
+                mainSleep: mainSleep,
+                strainPercentile90: strainPercentile90(rows: rows, at: t),
+                strainTwoCyclesAgo: t >= 2 ? rows[t - 2].strain : nil,
+                medianSleepOnsetSecondsOfDay: medianSleepOnset(rows: rows, at: t),
+                activeTravelDaysRemaining: activeTravelDays,
+                calendar: Calendar.deterministic(offset: cycle.timezoneOffset)
+            )
+            result[cycle.cycleID] = ContextLabeler.labels(inputs)
+            travelDaysRemaining = max(activeTravelDays - 1, 0)
+            lastRealCycle = cycle
+        }
+        return result
+    }
+
+    /// `rows[max(0, t−60) ..< t]` 里非 nil strain 的 90 分位；不足 14 个返回 nil。
+    /// `t` 可以等于 `rows.count`（问「下一行」的阈值）。
+    public static func strainPercentile90(rows: [FeatureRow], at t: Int) -> Double? {
+        let upper = min(max(t, 0), rows.count)
+        let lower = max(0, upper - strainPercentileWindowCycles)
+        let strains = rows[lower..<upper].compactMap(\.strain)
+        guard strains.count >= strainPercentileMinimumCount else { return nil }
+        return DeterministicStats.percentile(strains, strainPercentile)
+    }
+
+    /// `rows[max(0, t−28) ..< t]` 里的环形中位入睡时刻（当地日内秒数）；有入睡时刻的行不足 14 个返回 nil。
+    public static func medianSleepOnset(rows: [FeatureRow], at t: Int) -> TimeInterval? {
+        let upper = min(max(t, 0), rows.count)
+        let lower = max(0, upper - bedtimeMedianWindowCycles)
+        let window = rows[lower..<upper]
+        guard window.filter({ $0.sleepOnset != nil }).count >= bedtimeMedianMinimumCount else { return nil }
+        return CovariateBuilder.medianSleepOnsetSecondsOfDay(rows: window)
+    }
+}

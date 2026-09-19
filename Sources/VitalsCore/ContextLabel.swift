@@ -7,7 +7,7 @@ import Foundation
 public enum ContextLabel: String, Sendable, Codable, CaseIterable {
     /// 时区偏移变化 ≥2 小时。旅行后 RHR/HRV 偏离可持续 4 到 12 天。
     case travel = "TRAVEL"
-    /// 前一日 Strain ≥ 个人 90 分位。高强度后副交感恢复需 ≥48 小时。
+    /// 前一日或前两日 Strain ≥ 个人 90 分位（训练当夜与次夜，R-17-3）。高强度后副交感恢复需 ≥48 小时。
     case training = "TRAINING"
     /// 入睡晚于 28 日中位数 ≥60 分钟。晚睡 1 小时约 RHR +1.1 bpm。
     case late = "LATE"

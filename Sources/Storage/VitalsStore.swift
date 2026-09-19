@@ -104,6 +104,28 @@ public actor VitalsStore {
             .sorted { $0.windowStart < $1.windowStart }
     }
 
+    /// 一批周期的 recovery，按 cycleID 键控，**一次** fetch；没有记录的周期不在字典里。
+    ///
+    /// `EngineService`（Task 17）每次运行都要库里全部周期的 recovery：逐个 `recovery(forCycle:)` 是 N 次
+    /// actor 往返 + N 次 fetch；按时间范围取又不可行——recovery 的 `observedAt` 是 `updatedAt`，不是周期时刻
+    /// （承接清单第四节第 2 条）。解不开的行按 R-16-3 记日志跳过。
+    /// `IN (…)` 的参数上限是 SQLite 的 32 766（3.32 起），按一天一条要 89 年才撞到。
+    /// 测试覆盖：按 cycleID 过滤、覆盖后取新版本、空请求。`kind` 过滤没有独立测试守着——别的种类的载荷
+    /// 解不成 `RecoveryRecord` 会被 `decode` 跳过，删掉 `kind` 条件只会多几次无谓的解码失败日志。
+    public func recoveries(forCycles cycleIDs: [CycleID]) throws -> [CycleID: RecoveryRecord] {
+        guard !cycleIDs.isEmpty else { return [:] }
+        let kindValue = ObservationKind.recovery.rawValue
+        let ids = cycleIDs.map(\.rawValue)
+        let descriptor = FetchDescriptor<RawObservation>(
+            predicate: #Predicate { $0.kind == kindValue && ids.contains($0.externalID) }
+        )
+        let records = decode(RecoveryRecord.self, from: try modelContext.fetch(descriptor))
+        return Dictionary(
+            records.map { ($0.cycleID, $0) },
+            uniquingKeysWith: { lhs, rhs in lhs.updatedAt >= rhs.updatedAt ? lhs : rhs }
+        )
+    }
+
     // MARK: - 重放
 
     /// 删除该时刻之后的全部引擎状态，迫使下次运行从原始观测重放。

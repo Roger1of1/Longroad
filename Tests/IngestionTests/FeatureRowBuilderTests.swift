@@ -1,0 +1,185 @@
+import Foundation
+import ModelEngine
+import Testing
+import VitalsCore
+@testable import Ingestion
+
+@Suite("特征行构建")
+struct FeatureRowBuilderTests {
+
+    private func build(
+        _ set: EngineFixtures.DaySet,
+        appleDailies: [CycleID: AppleDailyRecord] = [:],
+        labels: [CycleID: Set<ContextLabel>] = [:]
+    ) -> [FeatureRow] {
+        FeatureRowBuilder.rows(
+            cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries,
+            appleDailies: appleDailies, labels: labels
+        )
+    }
+
+    private func bareCycle(_ id: String, start: Date, end: Date?, offset: TimeInterval = 0) -> CycleRecord {
+        CycleRecord(
+            cycleID: CycleID(id), start: start, end: end, timezoneOffset: offset,
+            strain: 10, scoreState: .scored, updatedAt: Date(timeIntervalSince1970: 0)
+        )
+    }
+
+    @Test("三个周期中间空一天：产出 4 行，第 3 行是占位")
+    func missingDayBecomesPlaceholderRow() {
+        var set = EngineFixtures.consecutiveDays(2)                 // 第 0、1 天
+        set.append(EngineFixtures.consecutiveDays(1, from: 3))      // 第 3 天，第 2 天缺
+        let rows = build(set)
+
+        #expect(rows.count == 4)
+        #expect(rows.map(\.cycleID.rawValue) == ["1", "2", "missing-2026-09-03", "4"])
+        // 占位 = 前一周期开始 + 24 小时（第 2 天 23:00Z），沿用前一周期的时区，没有任何观测。
+        #expect(rows[2] == FeatureRow.missing(
+            cycleID: CycleID("missing-2026-09-03"),
+            cycleStart: EngineFixtures.date(day: 2, hour: 23),
+            timezoneOffset: 0
+        ))
+        #expect(rows[3].isScored)
+        #expect(rows[3].sleepOnset == EngineFixtures.date(day: 3, hour: 23))
+    }
+
+    @Test("行按周期开始时刻升序，与输入顺序无关，两次构建逐位相同")
+    func orderIsByCycleStartRegardlessOfInput() {
+        let set = EngineFixtures.consecutiveDays(3)
+        var reversed = set
+        reversed.cycles.reverse()
+        reversed.sleeps.reverse()
+
+        let forward = build(set)
+        let backward = build(reversed)
+        #expect(forward.map(\.cycleID.rawValue) == ["1", "2", "3"])
+        #expect(forward == backward)
+    }
+
+    @Test("主睡眠按 recovery.sleepID 配对：分段睡眠时取 recovery 指向的第二段，不取入睡时刻最接近的第一段")
+    func mainSleepFollowsRecoverySleepID() throws {
+        var set = EngineFixtures.consecutiveDays(1)
+        set.sleeps = [
+            EngineFixtures.sleep(day: 0, onsetHour: 23, durationHours: 3, id: "first"),      // 23:00–02:00，与 cycle.start 重合
+            EngineFixtures.sleep(day: 0, onsetHour: 26.5, durationHours: 4, id: "second"),   // 02:30–06:30
+            EngineFixtures.sleep(day: 1, onsetHour: 14, durationHours: 0.5, isNap: true, id: "nap"),
+        ]
+        set.recoveries[CycleID("1")] = EngineFixtures.recovery(day: 0, sleepID: "second")
+        let row = try #require(build(set).first)
+        #expect(row.sleepOnset == EngineFixtures.date(day: 0, hour: 26.5))
+        #expect(row.totalSleepTime == 4 * 3600 * 0.9)
+    }
+
+    @Test("没有 recovery 时按入睡时刻配主睡眠：偏差 ≤ 30 分钟才算，上一夜与小睡不算")
+    func mainSleepFallsBackToOnsetPairing() throws {
+        var set = EngineFixtures.consecutiveDays(1)
+        set.recoveries = [:]
+        set.sleeps = [
+            EngineFixtures.sleep(day: -1, id: "prev"),                                          // 上一夜
+            EngineFixtures.sleep(day: 0, onsetHour: 14, durationHours: 0.5, isNap: true, id: "nap"),
+            EngineFixtures.sleep(day: 0, onsetHour: 23.25, id: "main"),                          // 23:15，偏差 15 分钟
+        ]
+        let row = try #require(build(set).first)
+        #expect(row.sleepOnset == EngineFixtures.date(day: 0, hour: 23.25))
+        #expect(!row.isScored)
+    }
+
+    @Test("缺记录的一夜不借下一夜的睡眠")
+    func missingNightDoesNotBorrowNextNight() {
+        var set = EngineFixtures.consecutiveDays(2)
+        set.sleeps = [EngineFixtures.sleep(day: 1)]      // 只有第二夜
+        set.recoveries[CycleID("1")] = nil
+        let rows = build(set)
+
+        #expect(rows.count == 2)
+        #expect(rows[0].sleepOnset == nil)
+        #expect(rows[0].totalSleepTime == nil)
+        #expect(rows[1].sleepOnset == EngineFixtures.date(day: 1, hour: 23))
+    }
+
+    @Test("缺主睡眠或缺 recovery 的周期仍出一行，字段为 nil")
+    func cycleWithoutSleepOrRecoveryStillYieldsRow() throws {
+        let cycle = EngineFixtures.cycle(day: 0, offset: 3600)
+        let rows = FeatureRowBuilder.rows(
+            cycles: [cycle], sleeps: [], recoveries: [:], appleDailies: [:], labels: [:]
+        )
+        let row = try #require(rows.first)
+        #expect(rows.count == 1)
+        #expect(row.cycleID == CycleID("1"))
+        #expect(row.cycleStart == cycle.start)
+        #expect(row.timezoneOffset == 3600)
+        #expect(row.strain == 12)
+        #expect(!row.isScored)
+        #expect(row.lnRMSSD == nil)
+        #expect(row.sleepRHR == nil)
+        #expect(row.sleepOnset == nil)
+        #expect(row.totalSleepTime == nil)
+    }
+
+    @Test("Apple 日聚合与标签按 cycleID 落位")
+    func appleDailyAndLabelsAttachByCycleID() {
+        let set = EngineFixtures.consecutiveDays(2)
+        let daily = EngineFixtures.appleDaily(day: 0)
+        let rows = build(set, appleDailies: [CycleID("1"): daily], labels: [CycleID("1"): [.late]])
+
+        #expect(rows[0].steps == 8_000)
+        #expect(rows[0].walkingSpeed == 1.3)
+        #expect(rows[0].standHours == 11)
+        #expect(rows[0].vo2Max == nil)
+        #expect(rows[0].labels == [.late])
+        #expect(rows[1].steps == nil)
+        #expect(rows[1].labels.isEmpty)
+    }
+
+    @Test("间隔恰好 36 小时不算缺周期，超过 36 小时才插占位")
+    func gapThresholdIsExclusive() {
+        let first = EngineFixtures.cycle(day: 0)
+        let at36 = bareCycle("b", start: first.start.addingTimeInterval(36 * 3600), end: nil)
+        let at37 = bareCycle("c", start: first.start.addingTimeInterval(37 * 3600), end: nil)
+
+        let tight = FeatureRowBuilder.rows(cycles: [first, at36], sleeps: [], recoveries: [:], appleDailies: [:], labels: [:])
+        let loose = FeatureRowBuilder.rows(cycles: [first, at37], sleeps: [], recoveries: [:], appleDailies: [:], labels: [:])
+        #expect(tight.map(\.cycleID.rawValue) == ["1", "b"])
+        #expect(loose.map(\.cycleID.rawValue) == ["1", "missing-2026-09-02", "c"])
+    }
+
+    @Test("长间隔按名义周期 24 小时插多条占位，日期连续")
+    func longGapInsertsOnePlaceholderPerDay() {
+        let first = EngineFixtures.cycle(day: 0)
+        let later = EngineFixtures.cycle(day: 3)      // 72 小时之后
+        let rows = FeatureRowBuilder.rows(cycles: [first, later], sleeps: [], recoveries: [:], appleDailies: [:], labels: [:])
+
+        #expect(rows.map(\.cycleID.rawValue) == ["1", "missing-2026-09-02", "missing-2026-09-03", "4"])
+        #expect(rows[1].cycleStart == EngineFixtures.date(day: 1, hour: 23))
+        #expect(rows[2].cycleStart == EngineFixtures.date(day: 2, hour: 23))
+    }
+
+    @Test("占位行的日期用前一周期时区的本地日历日")
+    func placeholderDateUsesPreviousCyclesTimezone() {
+        // 2026-09-03T22:00Z 在 +08:00 是 09-04 06:00；+24 小时的占位在本地是 09-05，UTC 却还是 09-04。
+        let start = Date(timeIntervalSince1970: 1_788_472_800)
+        let first = bareCycle("a", start: start, end: start.addingTimeInterval(24 * 3600), offset: 8 * 3600)
+        let later = bareCycle("b", start: start.addingTimeInterval(48 * 3600), end: nil, offset: 8 * 3600)
+        let rows = FeatureRowBuilder.rows(cycles: [first, later], sleeps: [], recoveries: [:], appleDailies: [:], labels: [:])
+
+        #expect(rows.map(\.cycleID.rawValue) == ["a", "missing-2026-09-05", "b"])
+        #expect(rows[1].timezoneOffset == 8 * 3600)
+        #expect(rows[1].cycleStart == start.addingTimeInterval(24 * 3600))
+    }
+
+    @Test("recovery.sleepID 指向不在候选里的睡眠时记为配对不一致，其余周期不记")
+    func pairingMismatchOnlyWhenRecoveryPointsElsewhere() {
+        var set = EngineFixtures.consecutiveDays(3)
+        set.recoveries[CycleID("2")] = EngineFixtures.recovery(day: 1, sleepID: "ghost")
+        let mismatches = FeatureRowBuilder.pairingMismatches(
+            cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries
+        )
+        #expect(mismatches == [SleepPairingMismatch(
+            cycleID: CycleID("2"), recoverySleepID: SleepID("ghost"), mainSleepID: SleepID("s2")
+        )])
+        // 一致时不记；没有 recovery 也不记。
+        set.recoveries[CycleID("2")] = EngineFixtures.recovery(day: 1)
+        set.recoveries[CycleID("3")] = nil
+        #expect(FeatureRowBuilder.pairingMismatches(cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries).isEmpty)
+    }
+}

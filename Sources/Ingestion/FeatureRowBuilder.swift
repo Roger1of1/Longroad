@@ -1,0 +1,113 @@
+import Foundation
+import ModelEngine
+import VitalsCore
+
+/// 把存储里的原始 WHOOP / Apple 记录组装成引擎的输入行——规格 11.2「Feature Store → ModelEngine」的接缝。
+///
+/// 只做三件事：按周期开始时刻排序；用 Task 0 的 `DayBoundary.mainSleep` 配主睡眠；在相邻周期之间的空洞里
+/// 插占位行让下标连续（阶段 2 计划全局约束「时间用周期序号」；Task 14 风险闸的调用约定：行从库里第 0 个周期起、
+/// 下标连续、一直到目标周期，`advance` 的 `t` 是绝对下标）。字段落位与量纲换算在 `FeatureRow.init(cycle:…)`。
+/// 标签由调用方传入（`ContextLabelSequencer`），本类型不判定标签。
+public enum FeatureRowBuilder {
+
+    /// 相邻周期开始时刻相差超过此值视为中间缺了周期。
+    // 裁定值，规格未给：周期名义 24 小时，晚睡早起的伸缩通常在 ±6 小时内；36 小时 = 1.5 个名义周期，
+    // 超过它说明至少整整一夜没有记录。规格 4.4 缺失不插值，但引擎要求下标连续，所以插占位而不是插值。（2026-09-18）
+    public static let missingCycleGapThreshold: TimeInterval = 36 * 3600
+    /// 占位行之间的名义间隔（一个周期 ≈ 一天）。
+    public static let nominalCycleLength: TimeInterval = 24 * 3600
+    /// 占位行 cycleID 的前缀，后面跟前一周期时区下的本地日历日（`missing-2026-09-03`）。
+    public static let missingCycleIDPrefix = "missing-"
+
+    /// 行的顺序 = 周期时间顺序 = 引擎的「第 t 天」。
+    /// - `recoveries` / `appleDailies` / `labels` 都按 `cycleID` 键控，没有的周期对应字段为 nil / 空集。
+    /// - 缺主睡眠或缺 recovery 的周期仍出一行（字段 nil）。
+    /// - 相邻周期开始时刻相差 > `missingCycleGapThreshold` 时，从前一周期开始每隔 `nominalCycleLength`
+    ///   插一条 `FeatureRow.missing`，直到与下一周期的距离 ≤ 阈值；占位行沿用前一周期的时区（风险闸约定）。
+    public static func rows(
+        cycles: [CycleRecord],
+        sleeps: [SleepRecord],
+        recoveries: [CycleID: RecoveryRecord],
+        appleDailies: [CycleID: AppleDailyRecord],
+        labels: [CycleID: Set<ContextLabel>]
+    ) -> [FeatureRow] {
+        let sorted = sortedByStart(cycles)
+        var rows: [FeatureRow] = []
+        rows.reserveCapacity(sorted.count)
+        var previous: CycleRecord?
+
+        for cycle in sorted {
+            if let previous {
+                var cursor = previous.start
+                while cycle.start.timeIntervalSince(cursor) > missingCycleGapThreshold {
+                    cursor = cursor.addingTimeInterval(nominalCycleLength)
+                    rows.append(FeatureRow.missing(
+                        cycleID: missingCycleID(at: cursor, timezoneOffset: previous.timezoneOffset),
+                        cycleStart: cursor,
+                        timezoneOffset: previous.timezoneOffset
+                    ))
+                }
+            }
+            let recovery = recoveries[cycle.cycleID]
+            let mainSleep = DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps)
+            let daily = appleDailies[cycle.cycleID]
+            rows.append(FeatureRow(
+                cycle: cycle, mainSleep: mainSleep, recovery: recovery,
+                steps: daily?.steps, walkingSpeed: daily?.walkingSpeed,
+                vo2Max: daily?.vo2Max, standHours: daily?.standHours,
+                labels: labels[cycle.cycleID] ?? []
+            ))
+            previous = cycle
+        }
+        return rows
+    }
+
+    /// 按 `start` 升序；`start` 相同（不该发生）按 `cycleID` 字典序，保证与输入顺序无关。
+    public static func sortedByStart(_ cycles: [CycleRecord]) -> [CycleRecord] {
+        cycles.sorted { ($0.start, $0.cycleID.rawValue) < ($1.start, $1.cycleID.rawValue) }
+    }
+
+    /// `missing-yyyy-MM-dd`，日期取 `start` 在 `timezoneOffset` 下的本地日历日（`Calendar.deterministic`，与引擎同一套日历）。
+    public static func missingCycleID(at start: Date, timezoneOffset: TimeInterval) -> CycleID {
+        let calendar = Calendar.deterministic(offset: timezoneOffset)
+        let components = calendar.dateComponents([.year, .month, .day], from: start)
+        let year = padded(components.year ?? 0, width: 4)
+        let month = padded(components.month ?? 0, width: 2)
+        let day = padded(components.day ?? 0, width: 2)
+        return CycleID("\(missingCycleIDPrefix)\(year)-\(month)-\(day)")
+    }
+
+    /// recovery 指向的睡眠不是配到的主睡眠的那些周期（承接清单第四节第 1 条）。
+    /// `FeatureRow.init(cycle:…)` 对这种行把六个睡眠字段置 nil；degraded 事件由 `EngineService` 只对新处理的行记（R-17-4）。
+    /// 没有 recovery、或配不到主睡眠的周期不算不一致。结果按周期开始时刻升序。
+    public static func pairingMismatches(
+        cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord]
+    ) -> [SleepPairingMismatch] {
+        sortedByStart(cycles).compactMap { cycle in
+            guard let recovery = recoveries[cycle.cycleID],
+                  let mainSleep = DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps),
+                  recovery.sleepID != mainSleep.sleepID else { return nil }
+            return SleepPairingMismatch(
+                cycleID: cycle.cycleID, recoverySleepID: recovery.sleepID, mainSleepID: mainSleep.sleepID
+            )
+        }
+    }
+
+    private static func padded(_ value: Int, width: Int) -> String {
+        let digits = String(value)
+        return String(repeating: "0", count: max(0, width - digits.count)) + digits
+    }
+}
+
+/// 一个周期的 recovery 与主睡眠配对不一致的记录。
+public struct SleepPairingMismatch: Sendable, Equatable {
+    public let cycleID: CycleID
+    public let recoverySleepID: SleepID
+    public let mainSleepID: SleepID
+
+    public init(cycleID: CycleID, recoverySleepID: SleepID, mainSleepID: SleepID) {
+        self.cycleID = cycleID
+        self.recoverySleepID = recoverySleepID
+        self.mainSleepID = mainSleepID
+    }
+}

@@ -145,6 +145,29 @@ struct IngestTests {
         #expect(stored?.scoreState == .pendingScore)
     }
 
+    @Test("批量取 recovery：只返回有记录的周期，按 cycleID 键控，覆盖后拿到新版本")
+    func recoveriesForCyclesReturnsOnlyStoredOnes() async throws {
+        let store = try makeStore()
+        _ = try await store.ingest(recovery: recovery(cycle: "1", updatedAt: 100, hrv: 61), fetchedAt: Date(timeIntervalSince1970: 200))
+        _ = try await store.ingest(recovery: recovery(cycle: "2", updatedAt: 100, hrv: 58), fetchedAt: Date(timeIntervalSince1970: 200))
+        _ = try await store.ingest(recovery: recovery(cycle: "2", updatedAt: 300, hrv: 55), fetchedAt: Date(timeIntervalSince1970: 400))
+        // 库里还有一条没被请求的周期 "9"：去掉 `ids.contains` 过滤就会把它带出来。
+        _ = try await store.ingest(recovery: recovery(cycle: "9", updatedAt: 100, hrv: 50), fetchedAt: Date(timeIntervalSince1970: 200))
+
+        let found = try await store.recoveries(forCycles: [CycleID("1"), CycleID("2"), CycleID("3")])
+        #expect(Set(found.keys) == [CycleID("1"), CycleID("2")])
+        #expect(found[CycleID("1")]?.hrvRMSSD == 61)
+        #expect(found[CycleID("2")]?.hrvRMSSD == 55)
+        #expect(found[CycleID("2")]?.updatedAt == Date(timeIntervalSince1970: 300))
+    }
+
+    @Test("批量取 recovery：空请求返回空字典，不查库也不抛")
+    func recoveriesForNoCyclesIsEmpty() async throws {
+        let store = try makeStore()
+        _ = try await store.ingest(recovery: recovery(cycle: "1", updatedAt: 100, hrv: 61), fetchedAt: Date(timeIntervalSince1970: 200))
+        #expect(try await store.recoveries(forCycles: []).isEmpty)
+    }
+
     @Test("结算记录 upsert 同一周期只留一条")
     func settlementUpsert() async throws {
         let store = try makeStore()

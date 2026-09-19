@@ -3,10 +3,16 @@ import Foundation
 /// 打标签所需的全部输入。调用方负责准备统计量，本类型只做判定。
 public struct LabelInputs: Sendable {
     public let cycle: CycleRecord
+    /// 紧挨着的前一个周期（引擎行 rows[t−1] 对应的周期）；中间缺了周期时为 nil。
+    /// TRAVEL 看它的时区偏移，TRAINING 看它的 strain（= 本夜之前那个白天的劳损，规格 4.3 / R-1-1）。
     public let previousCycle: CycleRecord?
     public let mainSleep: SleepRecord?
     /// 个人 Strain 的 90 分位。样本不足时传 nil，此时不打 TRAINING。
     public let strainPercentile90: Double?
+    /// 再往前一个周期（rows[t−2]）的 strain；缺周期或未打分为 nil。
+    /// 规格 5.2 的 TRAINING 覆盖训练**当夜与次夜**（高强度后副交感恢复需 ≥48 小时，规格 16.16）：
+    /// 当夜看 `previousCycle.strain`，次夜看这一项。阶段 2 计划 R-17-3。
+    public let strainTwoCyclesAgo: Double?
     /// 28 日中位入睡时刻，表示为"当地日内秒数"（0 到 86399）。样本不足时 nil。
     public let medianSleepOnsetSecondsOfDay: TimeInterval?
     /// 上一次旅行还剩多少天未消化。由调用方按前一日结果递减后传入。
@@ -15,13 +21,15 @@ public struct LabelInputs: Sendable {
 
     public init(
         cycle: CycleRecord, previousCycle: CycleRecord?, mainSleep: SleepRecord?,
-        strainPercentile90: Double?, medianSleepOnsetSecondsOfDay: TimeInterval?,
+        strainPercentile90: Double?, strainTwoCyclesAgo: Double? = nil,
+        medianSleepOnsetSecondsOfDay: TimeInterval?,
         activeTravelDaysRemaining: Double, calendar: Calendar
     ) {
         self.cycle = cycle
         self.previousCycle = previousCycle
         self.mainSleep = mainSleep
         self.strainPercentile90 = strainPercentile90
+        self.strainTwoCyclesAgo = strainTwoCyclesAgo
         self.medianSleepOnsetSecondsOfDay = medianSleepOnsetSecondsOfDay
         self.activeTravelDaysRemaining = activeTravelDaysRemaining
         self.calendar = calendar
@@ -68,10 +76,12 @@ public enum ContextLabeler {
         return travelDurationDays(offsetChangeSeconds: change) > 0
     }
 
+    /// 规格 5.2：训练当夜（前一周期的白天劳损）与次夜（前两周期的）都打标签。
+    /// 承接清单第三节第 2 条：阶段 1 只看 `previousCycle`，漏掉了次夜。
     private static func isTraining(_ inputs: LabelInputs) -> Bool {
-        guard let threshold = inputs.strainPercentile90,
-              let previousStrain = inputs.previousCycle?.strain else { return false }
-        return previousStrain >= threshold
+        guard let threshold = inputs.strainPercentile90 else { return false }
+        let candidates = [inputs.previousCycle?.strain, inputs.strainTwoCyclesAgo].compactMap { $0 }
+        return candidates.contains { $0 >= threshold }
     }
 
     /// 判定用的只是入睡时刻的**时钟时间**（时分秒），与它落在哪个日历日无关；环上取最短方向的
