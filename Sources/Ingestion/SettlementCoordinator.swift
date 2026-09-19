@@ -1,4 +1,5 @@
 import Foundation
+import ModelEngine
 import os
 import Storage
 import VitalsCore
@@ -33,21 +34,50 @@ public protocol HealthSummarising: Sendable {
 }
 
 /// 把四级触发收敛成一次幂等的结算。
+///
+/// 结算对象是清晨的**进行中**周期 N（规格 4.3 / R-1-1）：它的 recovery 是今早这份、主睡眠是昨夜那觉。
+/// 「昨天的白天」是上一个周期 N−1 的 [主睡眠 end, cycle.end)，Apple 行为项在那里聚合。
+///
+/// 阶段 2（Task 17）起，每次结算前先让引擎推进到周期 N（R-17-1）；引擎输出的标签写进
+/// `DailySettlement.contextLabels`；引擎失败不影响结算。
+///
+/// # 什么时候 `forceReplay`（承接清单 I1，引擎增量前置条件 iii）
+///
+/// 引擎只能从头重放或推进一天；**已处理过的行**多了新观测就必须整段重放。编排器收集四处 ingest 的返回值
+///（`IngestChanges`）并分成两类：
+/// - **历史变了**：这一页里**别的**周期 `.replaced`（上一周期 N−1 闭合，第一次带上 `end` 与最终 strain）、
+///   目标主睡眠**之外**的睡眠 `.replaced`（回看窗内的编辑重算）、Apple 日聚合落库结果 ≠ `.unchanged`
+///   （N−1 的白天今天才能聚合：首次 `.inserted`；手表晚同步补齐：`.replaced`）→ 每条跑引擎的路径都 `forceReplay`。
+///   WHOOP 模型下「正常的一天」因此就是一次全量重放。
+/// - **目标自己变了**：目标周期的 cycle / 主睡眠 / recovery `.replaced`。目标行若还没被引擎处理过
+///   （正常日更、PENDING → SCORED），它的变化不影响快照，`forceReplay` 只会多一次白重放；若已处理过
+///   （临时结算之后打分、回填），目标下标 ≤ `lastDayIndex`，引擎自己判「目标已处理」而重放。
+///   只有 `.alreadySettled`（目标一定已处理、结算记录不动）要把它也算进去——这正是 I1 的失败场景。
+///
+/// 重放信号只在 ingest 那一刻出现一次（下次再拉就是 `.unchanged`）。不跑引擎到目标周期的两条路径
+/// （PENDING 等重试、找不到主睡眠）若丢掉它，之后的增量会在已变的历史上推进（前置条件 iii 静默失效），
+/// 而且日日重复——所以这两条路径在历史已变时先把引擎重放到**上一周期**，目标周期留给之后的增量。
 public actor SettlementCoordinator {
+    /// 规格 11.3：每次触发拉 `start` = 周期起始（= 主睡眠入睡时刻）− 48 小时，覆盖编辑重算与 nap。
+    public static let lookbackWindow: TimeInterval = 48 * 3600
+
     private let whoop: any WhoopReading
     private let store: VitalsStore
     private let health: any HealthSummarising
+    private let engine: any EngineRunning
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "settlement")
 
     public init(
         whoop: any WhoopReading, store: VitalsStore, health: any HealthSummarising,
+        engine: any EngineRunning,
         now: @escaping @Sendable () -> Date, calendar: Calendar
     ) {
         self.whoop = whoop
         self.store = store
         self.health = health
+        self.engine = engine
         self.now = now
         self.calendar = calendar
     }
@@ -73,6 +103,39 @@ public actor SettlementCoordinator {
 
     // MARK: - 私有
 
+    /// 上一周期白天聚合的结果：桶数（进数据质量）、要落的降级（key + 理由，若有）、是否要求引擎重放。
+    private struct DaytimeSummary {
+        var heartBuckets: Int?
+        var degradation: (key: String, reason: String)?
+        var requiresReplay: Bool
+    }
+
+    /// 本次触发四处 ingest 的「来源重算」汇总（类型注释「什么时候 forceReplay」）。
+    private struct IngestChanges {
+        /// 这一页里目标之外的周期 `.replaced`。
+        var otherCyclesReplaced = false
+        /// 目标周期的 cycle 记录 `.replaced`。
+        var targetCycleReplaced = false
+        /// 回看窗内 `.replaced` 的睡眠；配到主睡眠后才分得出哪条是目标自己的。
+        var replacedSleepIDs: Set<SleepID> = []
+        /// 目标周期的 recovery `.replaced`。
+        var recoveryReplaced = false
+        /// 上一周期的 Apple 日聚合落库结果 ≠ `.unchanged`。
+        var appleDailyChanged = false
+
+        /// 已处理过的行（目标之前的历史）是否多了新观测。`mainSleepID` 是目标的主睡眠，它的变化不算历史；
+        /// 配不到主睡眠时传 nil，所有睡眠变化都按历史算（保守）。
+        func historyChanged(excludingMainSleep mainSleepID: SleepID?) -> Bool {
+            let otherSleeps = mainSleepID.map { replacedSleepIDs.subtracting([$0]) } ?? replacedSleepIDs
+            return otherCyclesReplaced || !otherSleeps.isEmpty || appleDailyChanged
+        }
+
+        /// 目标周期自己的记录是否被来源重算。
+        func targetChanged(mainSleepID: SleepID) -> Bool {
+            targetCycleReplaced || recoveryReplaced || replacedSleepIDs.contains(mainSleepID)
+        }
+    }
+
     private func performSettlement(trigger: SettlementTrigger) async throws -> SettlementResult {
         let timestamp = now()
 
@@ -85,41 +148,66 @@ public actor SettlementCoordinator {
         }
         // 整页落库，按 start 升序（日志顺序稳定）。刚闭合的上一个周期昨天清晨落库时还是
         // 进行中的（end == nil、strain 未定），这一页里它第一次带上 end 与最终 strain，
-        // updated_at 变了会走 .replaced。requiresReplay 由 Task 17 消费，这里仍丢弃。
+        // updated_at 变了会走 .replaced → 已处理过的行多了新观测 → 引擎整段重放（承接清单 I1）。
+        var changes = IngestChanges()
         for record in page.sorted(by: { $0.start < $1.start }) {
-            _ = try await store.ingest(cycle: record, fetchedAt: timestamp)
+            let outcome = try await store.ingest(cycle: record, fetchedAt: timestamp)
+            if record.cycleID == cycle.cycleID {
+                changes.targetCycleReplaced = outcome.requiresReplay
+            } else {
+                changes.otherCyclesReplaced = changes.otherCyclesReplaced || outcome.requiresReplay
+            }
         }
         let previousCycle = CycleSelection.previous(in: page, before: cycle)
 
         // 拉取覆盖编辑重算与 nap 的窗口：周期起始（= 主睡眠入睡时刻）往前 48 小时。
         // 周期自己的主睡眠 start == cycle.start，必在窗口里；上一个周期的主睡眠
         // （start ≈ cycle.start − 24 h）也在窗口里，它的白天窗口靠这份配对。
-        let windowStart = cycle.start.addingTimeInterval(-48 * 3600)
+        let windowStart = cycle.start.addingTimeInterval(-Self.lookbackWindow)
         let sleeps = try await whoop.sleeps(start: windowStart, end: nil)
         for sleepRecord in sleeps {
-            _ = try await store.ingest(sleep: sleepRecord, fetchedAt: timestamp)
+            let outcome = try await store.ingest(sleep: sleepRecord, fetchedAt: timestamp)
+            if outcome.requiresReplay { changes.replacedSleepIDs.insert(sleepRecord.sleepID) }
         }
 
         // recovery 先于主睡眠取：`recovery.sleepID` 是配对主睡眠的第一依据（规格 4.3）。
         let recovery = try await whoop.recovery(forCycle: cycle.cycleID)
         if let recovery {
-            _ = try await store.ingest(recovery: recovery, fetchedAt: timestamp)
+            let outcome = try await store.ingest(recovery: recovery, fetchedAt: timestamp)
+            changes.recoveryReplaced = outcome.requiresReplay
         }
 
         guard let mainSleep = DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps) else {
             // 周期起始那一觉还没同步到，或 recovery 指向的睡眠不在回看窗口里
             // 且没有入睡时刻相符的候选。规格 4.4 不插值。
             logger.notice("周期 \(cycle.cycleID.rawValue, privacy: .public) 找不到主睡眠，本次不写入")
+            try await replayHistoryIfRequired(
+                changes.historyChanged(excludingMainSleep: nil), previous: previousCycle, settling: cycle, at: timestamp
+            )
             return .noData
         }
 
-        let existing = try await store.latestSettlement()
-        let isSameCycle = existing?.cycleID == cycle.cycleID.rawValue
+        // 上一周期的 Apple 白天聚合：查、落库、三分法（Task 16）。每条路径都做——包括 alreadySettled：
+        // 手表晚同步补齐的聚合是 I1 的一种，只有落库才知道内容变没变。降级事件只在写结算的路径上落。
+        let daytime = try await ingestPreviousDaytime(
+            settling: cycle, previous: previousCycle, sleeps: sleeps, at: timestamp
+        )
+        changes.appleDailyChanged = daytime.requiresReplay
+        let historyChanged = changes.historyChanged(excludingMainSleep: mainSleep.sleepID)
+
+        // R-17-5：按周期查，不按最新一行（承接清单 I2：回填时先结算 N 再结算 N−1，最新一行是 N−1）。
+        let existing = try await store.settlement(forCycle: cycle.cycleID)
 
         // 已结算且来源未更新：幂等返回。
-        if let existing, isSameCycle, !existing.isProvisional {
+        if let existing, !existing.isProvisional {
             let sourceStamp = recovery?.updatedAt ?? existing.sourceUpdatedAt
             if sourceStamp <= existing.sourceUpdatedAt {
+                if historyChanged || changes.targetChanged(mainSleepID: mainSleep.sleepID) {
+                    // I1：结算记录不动（它的来源戳没变），但引擎的输入变了（这一夜的睡眠被编辑而 recovery 未变、
+                    // 上一周期闭合、Apple 聚合补齐）→ 引擎整段重放，让派生状态与原始观测一致。
+                    // 目标已结算 = 引擎已处理过它，所以目标自己的变化在这里也算。
+                    _ = try await runEngine(cycle: cycle, forceReplay: true, at: timestamp)
+                }
                 return .alreadySettled(cycle.cycleID)
             }
             // 来源事后重算：只有重算结果已经打分才覆盖。
@@ -129,10 +217,12 @@ public actor SettlementCoordinator {
             // 落到下面的「尚未打分」分支去等重试或转临时结算。
             if let recovery, recovery.scoreState.hasScore {
                 try await store.invalidateDerivedState(fromCycleStart: cycle.start)
+                let labels = try await runEngine(cycle: cycle, forceReplay: true, at: timestamp)
                 try await writeSettlement(
-                    cycle: cycle, previousCycle: previousCycle, mainSleep: mainSleep,
-                    recovery: recovery, sleeps: sleeps, isProvisional: false, at: timestamp
+                    cycle: cycle, mainSleep: mainSleep, recovery: recovery, labels: labels,
+                    heartBuckets: daytime.heartBuckets, isProvisional: false, at: timestamp
                 )
+                try await recordDaytimeDegradation(daytime, cycle: cycle, at: timestamp)
                 try await logEvent(cycle: cycle, trigger: trigger, outcome: "corrected", at: timestamp)
                 return .corrected(cycle.cycleID)
             }
@@ -146,38 +236,161 @@ public actor SettlementCoordinator {
             if RetrySchedule.hasPassedCutoff(
                 sleepEnd: mainSleep.end, now: timestamp, calendar: calendar
             ) {
+                // 临时结算也跑引擎：目标行按未打分处理，标签（TRAVEL / WEEKEND / LATE）仍可得；
+                // 之后拿到 SCORED 时目标下标 ≤ lastDayIndex，引擎自会整段重放。
+                let labels = try await runEngine(cycle: cycle, forceReplay: historyChanged, at: timestamp)
                 try await writeSettlement(
-                    cycle: cycle, previousCycle: previousCycle, mainSleep: mainSleep,
-                    recovery: recovery, sleeps: sleeps, isProvisional: true, at: timestamp
+                    cycle: cycle, mainSleep: mainSleep, recovery: recovery, labels: labels,
+                    heartBuckets: daytime.heartBuckets, isProvisional: true, at: timestamp
                 )
+                try await recordDaytimeDegradation(daytime, cycle: cycle, at: timestamp)
                 try await logEvent(cycle: cycle, trigger: trigger, outcome: "provisional", at: timestamp)
                 return .provisional(cycle.cycleID)
             }
+            // 等重试：目标行还没打分，现在推进它只会在打分后再重跑一遍同一天——不推进目标；
+            // 但历史若已变，先把引擎重放到上一周期，别让这次 ingest 才出现一次的重放信号丢掉。
+            try await replayHistoryIfRequired(historyChanged, previous: previousCycle, settling: cycle, at: timestamp)
             return .pending(nextAttempt: RetrySchedule.nextAttempt(
                 sleepEnd: mainSleep.end, now: timestamp, calendar: calendar
             ))
         }
 
+        // R-17-1：引擎先于结算运行，它的标签进结算记录。目标自己的 recovery 刚从 PENDING 变 SCORED（`.replaced`）
+        // 不算历史变化：目标行没处理过就是增量，处理过（临时结算之后）引擎自己判「目标已处理」。
+        let labels = try await runEngine(cycle: cycle, forceReplay: historyChanged, at: timestamp)
         try await writeSettlement(
-            cycle: cycle, previousCycle: previousCycle, mainSleep: mainSleep,
-            recovery: recovery, sleeps: sleeps, isProvisional: false, at: timestamp
+            cycle: cycle, mainSleep: mainSleep, recovery: recovery, labels: labels,
+            heartBuckets: daytime.heartBuckets, isProvisional: false, at: timestamp
         )
+        try await recordDaytimeDegradation(daytime, cycle: cycle, at: timestamp)
         try await logEvent(cycle: cycle, trigger: trigger, outcome: "settled", at: timestamp)
         return .settled(cycle.cycleID)
     }
 
+    /// 上一周期 N−1 的白天窗口 [主睡眠 end, cycle.end)：查 Apple 日聚合、落库、按三分法给出桶数与降级。
+    ///
+    /// 四种情况——前三种数据质量都判 `partial`，且各给一条 `degraded`、key 不同
+    /// （承接清单第二节隐患 1：缺失与故障不能同形，复盘时按 key 分组）：
+    /// - **没有「昨天」**：这一页里没有上一周期（账号刚建）→ `previousCycle.missing`，不查 Apple。
+    /// - **算不出白天窗**：上一周期配不到主睡眠、或没有白天窗口 → `previousDaytime.unavailable`，不查 Apple。
+    /// - **读不到**：`appleDaily` 抛错（未授权、来源缓存未就绪、查询失败），或读到了记录但
+    ///   `heartSampleCount == nil`（没有 Apple Watch 心率来源）→ `heartSampleCount.unavailable`。
+    /// - **读到了**：`ingest(appleDaily:)` 落库（每周期一行，内容没变就 `.unchanged`），返回桶数。
+    ///   多少桶是数据，佩戴不足（< 120）由 `DataQualityAssessor` 判，不落事件。
+    /// 落库结果 ≠ `.unchanged`（首次 `.inserted`，或手表晚同步补齐 `.replaced`）→ 要求引擎重放：
+    /// N−1 的行已被引擎处理过，现在它多了白天的观测。
+    /// N−1 的主睡眠按入睡时刻配（不多拉它的 recovery，规格 11.3 每日请求预算；48 小时回看窗覆盖它）。
+    ///
+    /// 阶段 1 这里是 `(try? …) ?? 0`，把四者全压成「佩戴不足」，每一天都判「部分」且日志
+    /// 分不出「真的佩戴不足」与「根本读不到」（承接清单第一节第 3 条）。
+    private func ingestPreviousDaytime(
+        settling cycle: CycleRecord, previous: CycleRecord?, sleeps: [SleepRecord], at timestamp: Date
+    ) async throws -> DaytimeSummary {
+        guard let previous else {
+            return DaytimeSummary(
+                heartBuckets: nil,
+                degradation: (
+                    key: SettlementDegradation.previousCycleMissing,
+                    reason: "结算周期 \(cycle.cycleID.rawValue) 时 /v2/cycle 这一页里没有上一个周期，算不出「昨天的白天」；心率桶数不可用，数据质量按 partial 处理"
+                ),
+                requiresReplay: false
+            )
+        }
+        guard let previousMainSleep = DayBoundary.mainSleep(for: previous, recovery: nil, in: sleeps),
+              let window = DayBoundary.daytimeWindow(for: previous, mainSleep: previousMainSleep) else {
+            return DaytimeSummary(
+                heartBuckets: nil,
+                degradation: (
+                    key: SettlementDegradation.previousDaytimeUnavailable,
+                    reason: "上一个周期 \(previous.cycleID.rawValue) 在回看窗口里配不到主睡眠、或没有白天窗口 [主睡眠 end, cycle.end)；心率桶数不可用，数据质量按 partial 处理"
+                ),
+                requiresReplay: false
+            )
+        }
+
+        let record: AppleDailyRecord
+        do {
+            record = try await health.appleDaily(for: previous.cycleID, window: window)
+        } catch {
+            logger.error(
+                "周期 \(previous.cycleID.rawValue, privacy: .public) 的 Apple 白天聚合读取失败：\(String(describing: error), privacy: .public)"
+            )
+            return DaytimeSummary(
+                heartBuckets: nil,
+                degradation: (
+                    key: SettlementDegradation.heartSampleCountUnavailable,
+                    reason: "读取周期 \(previous.cycleID.rawValue) 白天窗口 [\(window.lowerBound.formatted(.iso8601)), \(window.upperBound.formatted(.iso8601))) 的 Apple 日聚合失败：\(String(describing: error))；心率桶数不可用，数据质量按 partial 处理"
+                ),
+                requiresReplay: false
+            )
+        }
+        // 读到了就落库：内容没变是 .unchanged，首次是 .inserted，手表晚同步补齐了才 .replaced。
+        let outcome = try await store.ingest(appleDaily: record, fetchedAt: timestamp)
+        let requiresReplay = outcome != .unchanged
+
+        guard let buckets = record.heartSampleCount else {
+            return DaytimeSummary(
+                heartBuckets: nil,
+                degradation: (
+                    key: SettlementDegradation.heartSampleCountUnavailable,
+                    reason: "周期 \(previous.cycleID.rawValue) 的 Apple 日聚合已读到，但没有 Apple Watch 心率来源（桶数 nil）；数据质量按 partial 处理"
+                ),
+                requiresReplay: requiresReplay
+            )
+        }
+        return DaytimeSummary(heartBuckets: buckets, degradation: nil, requiresReplay: requiresReplay)
+    }
+
+    /// R-17-1：引擎失败不改变结算结果——吞错、记日志、落一条 `engine.failed`，返回空标签。
+    private func runEngine(cycle: CycleRecord, forceReplay: Bool, at timestamp: Date) async throws -> Set<ContextLabel> {
+        do {
+            let output = try await engine.run(upTo: cycle.cycleID, forceReplay: forceReplay)
+            if output == nil {
+                logger.notice("引擎没有为周期 \(cycle.cycleID.rawValue, privacy: .public) 产出输出，标签为空")
+            }
+            return output?.labels ?? []
+        } catch {
+            logger.error(
+                "周期 \(cycle.cycleID.rawValue, privacy: .public) 的引擎运行失败：\(String(describing: error), privacy: .public)"
+            )
+            try await store.recordDegradation(
+                cycleID: cycle.cycleID, key: SettlementDegradation.engineFailed,
+                reason: "引擎运行失败：\(String(describing: error))；结算照写，上下文标签为空",
+                at: timestamp
+            )
+            return []
+        }
+    }
+
+    /// 不跑到目标周期的路径（PENDING、找不到主睡眠）上，历史已变时把引擎重放到上一周期 N−1：
+    /// N−1 的行是完整的（已闭合、白天聚合已落库），重放之后快照停在 N−1，之后 N 打分那次走增量。
+    /// 没有上一周期（首日）就没有已处理过的历史，不调。引擎失败同 `runEngine`：吞错、落 `engine.failed`。
+    private func replayHistoryIfRequired(
+        _ historyChanged: Bool, previous: CycleRecord?, settling cycle: CycleRecord, at timestamp: Date
+    ) async throws {
+        guard historyChanged, let previous else { return }
+        logger.notice(
+            "周期 \(cycle.cycleID.rawValue, privacy: .public) 本次不结算但历史已变，引擎先重放到上一周期 \(previous.cycleID.rawValue, privacy: .public)"
+        )
+        _ = try await runEngine(cycle: previous, forceReplay: true, at: timestamp)
+    }
+
+    /// 落一条上一周期白天聚合的 `degraded` 事件并记日志。记在**被降级的那次结算**（进行中周期）名下，
+    /// 理由文本里带上被查的上一周期号，复盘时才分得出成因。只在写结算的三条路径上调用。
+    private func recordDaytimeDegradation(_ summary: DaytimeSummary, cycle: CycleRecord, at timestamp: Date) async throws {
+        guard let degradation = summary.degradation else { return }
+        try await store.recordDegradation(
+            cycleID: cycle.cycleID, key: degradation.key, reason: degradation.reason, at: timestamp
+        )
+        logger.notice("[\(degradation.key, privacy: .public)] \(degradation.reason, privacy: .public)")
+    }
+
     private func writeSettlement(
-        cycle: CycleRecord, previousCycle: CycleRecord?, mainSleep: SleepRecord,
-        recovery: RecoveryRecord?, sleeps: [SleepRecord],
-        isProvisional: Bool, at timestamp: Date
+        cycle: CycleRecord, mainSleep: SleepRecord, recovery: RecoveryRecord?,
+        labels: Set<ContextLabel>, heartBuckets: Int?, isProvisional: Bool, at timestamp: Date
     ) async throws {
         // 规格 4.4 / 12：状态项来自本周期的 recovery，行为项来自「昨天」= 上一周期的白天。
         // 临时结算也照常取昨日行为项（规格 12「最近一次 SCORED 的状态项 + 昨日行为项」）。
-        let heartBuckets = try await previousDaytimeHeartBuckets(
-            settling: cycle, previous: previousCycle, sleeps: sleeps, at: timestamp
-        )
-        // 阶段 1 只判定标签中与拉取相关的两项；完整标签集合在 Task 17 接入引擎后补齐。
-        let labels: Set<ContextLabel> = []
         let quality = DataQualityAssessor.assess(
             hasScoredRecovery: recovery?.scoreState.hasScore ?? false,
             hasMainSleep: true,
@@ -185,8 +398,8 @@ public actor SettlementCoordinator {
             labels: labels
         )
 
-        // 阶段 1 不计算年龄与微生命 —— 那是阶段 3 的 AgeEngine。
-        // 这里只把结算骨架与数据质量落盘，让组件能显示"校准中"。
+        // 阶段 2 不计算年龄与微生命 —— 那是阶段 3 的 AgeEngine。
+        // 这里把结算骨架、数据质量与引擎给出的完整标签落盘，让组件能显示"校准中"。
         try await store.upsertSettlement(DailySettlementSnapshot(
             cycleID: cycle.cycleID.rawValue,
             sleepID: mainSleep.sleepID.rawValue,
@@ -199,74 +412,6 @@ public actor SettlementCoordinator {
             dataQuality: isProvisional ? .partial : quality,
             isProvisional: isProvisional
         ))
-    }
-
-    /// 上一周期白天窗口的 Apple 日聚合：落库，并返回其中的 Apple Watch 心率桶数。
-    ///
-    /// 四种情况——前三种数据质量都判 `partial`，且各落一条 `degraded` 事件、key 不同
-    /// （承接清单第二节隐患 1：缺失与故障不能同形，复盘时按 key 分组）：
-    /// - **没有「昨天」**：这一页里没有上一周期（账号刚建）→ `previousCycle.missing`，不查 Apple。
-    /// - **算不出白天窗**：上一周期配不到主睡眠、或没有白天窗口 → `previousDaytime.unavailable`，不查 Apple。
-    /// - **读不到**：`appleDaily` 抛错（未授权、来源缓存未就绪、查询失败），或读到了记录但
-    ///   `heartSampleCount == nil`（没有 Apple Watch 心率来源）→ `heartSampleCount.unavailable`。
-    /// - **读到了**：`ingest(appleDaily:)` 落库（每周期一行，内容没变就 `.unchanged`；
-    ///   `requiresReplay` 由 Task 17 消费），返回桶数。多少桶是数据，佩戴不足（< 120）
-    ///   由 `DataQualityAssessor` 判，不落事件。
-    ///
-    /// 阶段 1 这里是 `(try? …) ?? 0`，把四者全压成「佩戴不足」，每一天都判「部分」且日志
-    /// 分不出「真的佩戴不足」与「根本读不到」（承接清单第一节第 3 条）。
-    private func previousDaytimeHeartBuckets(
-        settling cycle: CycleRecord, previous: CycleRecord?, sleeps: [SleepRecord], at timestamp: Date
-    ) async throws -> Int? {
-        guard let previous else {
-            try await degrade(
-                cycle: cycle, key: SettlementDegradation.previousCycleMissing,
-                reason: "结算周期 \(cycle.cycleID.rawValue) 时 /v2/cycle 这一页里没有上一个周期，算不出「昨天的白天」；心率桶数不可用，数据质量按 partial 处理",
-                at: timestamp
-            )
-            return nil
-        }
-        // 不多拉上一周期的 recovery（规格 11.3 每日请求预算），按入睡时刻配对；48 小时回看窗口覆盖它。
-        guard let previousMainSleep = DayBoundary.mainSleep(for: previous, recovery: nil, in: sleeps),
-              let window = DayBoundary.daytimeWindow(for: previous, mainSleep: previousMainSleep) else {
-            try await degrade(
-                cycle: cycle, key: SettlementDegradation.previousDaytimeUnavailable,
-                reason: "上一个周期 \(previous.cycleID.rawValue) 在回看窗口里配不到主睡眠、或没有白天窗口 [主睡眠 end, cycle.end)；心率桶数不可用，数据质量按 partial 处理",
-                at: timestamp
-            )
-            return nil
-        }
-
-        let record: AppleDailyRecord
-        do {
-            record = try await health.appleDaily(for: previous.cycleID, window: window)
-        } catch {
-            try await degrade(
-                cycle: cycle, key: SettlementDegradation.heartSampleCountUnavailable,
-                reason: "读取周期 \(previous.cycleID.rawValue) 白天窗口 [\(window.lowerBound.formatted(.iso8601)), \(window.upperBound.formatted(.iso8601))) 的 Apple 日聚合失败：\(String(describing: error))；心率桶数不可用，数据质量按 partial 处理",
-                at: timestamp
-            )
-            return nil
-        }
-        // 读到了就落库：内容没变是 .unchanged，手表晚同步补齐了才 .replaced。
-        _ = try await store.ingest(appleDaily: record, fetchedAt: timestamp)
-
-        guard let buckets = record.heartSampleCount else {
-            try await degrade(
-                cycle: cycle, key: SettlementDegradation.heartSampleCountUnavailable,
-                reason: "周期 \(previous.cycleID.rawValue) 的 Apple 日聚合已读到，但没有 Apple Watch 心率来源（桶数 nil）；数据质量按 partial 处理",
-                at: timestamp
-            )
-            return nil
-        }
-        return buckets
-    }
-
-    /// 落一条 `degraded` 事件并记日志。记在**被降级的那次结算**（进行中周期）名下，
-    /// 理由文本里带上被查的上一周期号，复盘时才分得出成因。
-    private func degrade(cycle: CycleRecord, key: String, reason: String, at timestamp: Date) async throws {
-        try await store.recordDegradation(cycleID: cycle.cycleID, key: key, reason: reason, at: timestamp)
-        logger.notice("[\(key, privacy: .public)] \(reason, privacy: .public)")
     }
 
     private func logEvent(
