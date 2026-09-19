@@ -88,3 +88,15 @@ func makeTypicalInputs() -> AgeInputs {
         vo2MaxCalibrationOffset: 0
     )
 }
+
+// MARK: - Task 5：微生命的寿命表替身
+
+/// 合成寿命表：35 岁男 RLE 恰为 45 年（规格 6.6 校验用例），其余点只为插值可行。
+func makeSpiegelhalterTable() -> LifeTable {
+    LifeTable(region: "TEST", ages: [0, 35, 85], maleRemaining: [80, 45, 5], femaleRemaining: [84, 48, 6])
+}
+
+/// 常数寿命表：任何年龄性别 RLE 都是 `rle`，k 只随 s(age) 变；用来构造超截断的数值或排除寿命表差异。
+func makeFlatTable(rle: Double) -> LifeTable {
+    LifeTable(region: "FLAT", ages: [0, 100], maleRemaining: [rle, rle], femaleRemaining: [rle, rle])
+}

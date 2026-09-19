@@ -35,7 +35,8 @@ let package = Package(
         .target(name: "ModelEngine", dependencies: ["VitalsCore"]),
         .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),
         // 阶段 3 三个纯值语义引擎包（依赖边界见阶段 3 计划 Global Constraints）。
-        .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"]),
+        // AgeEngine 带 `Resources/LifeTables.json`（阶段 3 Task 5 寿命表，`LifeTable.bundled(region:)` 经 Bundle.module 读）。
+        .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"], resources: [.process("Resources")]),
         .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
         .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore"]),
