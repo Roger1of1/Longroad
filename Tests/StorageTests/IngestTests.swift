@@ -98,7 +98,7 @@ struct IngestTests {
         // 先放一个比该周期更晚的引擎状态
         let context = ModelContext(container)
         context.insert(EngineStateRecord(
-            featureKey: "lnRMSSD", engineVersion: VitalsSchema.engineVersion,
+            featureKey: "lnRMSSD", engineVersion: "1.0.0",
             mean: [3.9], covariance: [0.25], degreesOfFreedom: 10, scale: 0.02,
             updatedAt: Date(timeIntervalSince1970: 900)
         ))

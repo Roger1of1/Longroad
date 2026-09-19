@@ -190,17 +190,34 @@ public actor VitalsStore {
     // MARK: - 结算
 
     public func upsertSettlement(_ snapshot: DailySettlementSnapshot) throws {
-        let cycleID = snapshot.cycleID
+        _ = try applySettlement(snapshot)
+        try modelContext.save()
+    }
+
+    /// 结算写入的核心：按 cycleID 先查后写，**不 `save()`**。`upsertSettlement`（结算路径）
+    /// 每条写完就存，`importEnvelope`（导入路径）整份载荷只存一次。
+    ///
+    /// 15 字段全等（经 `snapshot(of:)` 镜像比较）就一个字段都不碰、返回 `.unchanged`；否则以传入的
+    /// 为准覆盖（结算没有版本戳，`settledAt` 只是结算时刻）。IEEE 754 下微生命若是 NaN 永远不等、
+    /// 会一直计 `.updated`——备份里有 NaN 本身就该被看见，不在这里特判。
+    func applySettlement(_ incoming: DailySettlementSnapshot) throws -> MergeWrite {
+        let cycleID = incoming.cycleID
         let descriptor = FetchDescriptor<DailySettlement>(
             predicate: #Predicate { $0.cycleID == cycleID }
         )
-        let existing = try modelContext.fetch(descriptor).first
-        let target = existing ?? {
+        guard let existing = try modelContext.fetch(descriptor).first else {
             let fresh = DailySettlement()
             modelContext.insert(fresh)
-            return fresh
-        }()
+            assign(incoming, to: fresh)
+            return .inserted
+        }
+        if snapshot(of: existing) == incoming { return .unchanged }
+        assign(incoming, to: existing)
+        return .updated
+    }
 
+    /// 值类型 → `DailySettlement`。15 个字段的赋值只写这一处，与 `snapshot(of:)` 互为镜像。
+    private func assign(_ snapshot: DailySettlementSnapshot, to target: DailySettlement) {
         target.cycleID = snapshot.cycleID
         target.sleepID = snapshot.sleepID
         target.sourceUpdatedAt = snapshot.sourceUpdatedAt
@@ -216,8 +233,6 @@ public actor VitalsStore {
         target.advice = snapshot.advice
         target.dataQuality = snapshot.dataQuality.rawValue
         target.isProvisional = snapshot.isProvisional
-
-        try modelContext.save()
     }
 
     /// 按周期号取结算。承接清单 I2：编排器需要的是「本周期的结算」，不是「最新的结算」
@@ -324,34 +339,56 @@ public actor VitalsStore {
         sourceUpdatedAt: Date, fetchedAt: Date
     ) throws -> IngestOutcome {
         let payload = try Self.encoder.encode(record)
+        let write = try applyObservation(
+            kindValue: kind.rawValue, externalID: externalID, payload: payload,
+            observedAt: observedAt, sourceUpdatedAt: sourceUpdatedAt, fetchedAt: fetchedAt
+        )
+        switch write {
+        case .inserted:
+            try modelContext.save()
+            return .inserted
+        case .replaced(let previous):
+            try modelContext.save()
+            logger.info("\(kind.rawValue, privacy: .public) \(externalID, privacy: .public) 被来源重算，已覆盖")
+            return .replaced(previousUpdatedAt: previous)
+        case .unchanged, .stale:
+            // 来源未更新，或响应乱序拿到了更旧的版本，都不写。拉取路径不区分这两种。
+            return .unchanged
+        }
+    }
 
-        guard let existing = try findObservation(kind: kind, externalID: externalID) else {
+    /// 观测写入的核心：按 (kind, externalID) 先查后写，**不 `save()`**。`upsertObservation`
+    /// （拉取路径）每条写完就存，`importEnvelope`（导入路径）整份载荷只存一次。
+    /// `kindValue` 是原样字符串、不经 `ObservationKind` 校验——导入器要能把它不认识的 kind
+    /// 原样带回来（R-18-1；`RawObservation.kind` 用字符串存本来就是为了不被枚举绑死）。
+    func applyObservation(
+        kindValue: String, externalID: String, payload: Data,
+        observedAt: Date, sourceUpdatedAt: Date, fetchedAt: Date
+    ) throws -> ObservationWrite {
+        guard let existing = try findObservation(kindValue: kindValue, externalID: externalID) else {
             modelContext.insert(RawObservation(
-                kind: kind.rawValue, externalID: externalID, payload: payload,
+                kind: kindValue, externalID: externalID, payload: payload,
                 observedAt: observedAt, fetchedAt: fetchedAt,
                 sourceUpdatedAt: sourceUpdatedAt
             ))
-            try modelContext.save()
             return .inserted
         }
-
-        // 来源未更新，或响应乱序拿到了更旧的版本，都不写。
-        guard sourceUpdatedAt > existing.sourceUpdatedAt else {
-            return .unchanged
-        }
+        if sourceUpdatedAt == existing.sourceUpdatedAt { return .unchanged }
+        if sourceUpdatedAt < existing.sourceUpdatedAt { return .stale }
 
         let previous = existing.sourceUpdatedAt
         existing.payload = payload
         existing.observedAt = observedAt
         existing.fetchedAt = fetchedAt
         existing.sourceUpdatedAt = sourceUpdatedAt
-        try modelContext.save()
-        logger.info("\(kind.rawValue, privacy: .public) \(externalID, privacy: .public) 被来源重算，已覆盖")
         return .replaced(previousUpdatedAt: previous)
     }
 
     private func findObservation(kind: ObservationKind, externalID: String) throws -> RawObservation? {
-        let kindValue = kind.rawValue
+        try findObservation(kindValue: kind.rawValue, externalID: externalID)
+    }
+
+    private func findObservation(kindValue: String, externalID: String) throws -> RawObservation? {
         let descriptor = FetchDescriptor<RawObservation>(
             predicate: #Predicate { $0.kind == kindValue && $0.externalID == externalID }
         )

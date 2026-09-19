@@ -665,7 +665,7 @@ struct SettlementCoordinatorTests {
         // 放一条落在该周期之后的引擎状态：修正分支一旦执行就会把它删掉。
         let context = ModelContext(container)
         context.insert(EngineStateRecord(
-            featureKey: "lnRMSSD", engineVersion: VitalsSchema.engineVersion,
+            featureKey: "lnRMSSD", engineVersion: "1.0.0",
             mean: [3.9], covariance: [0.25], degreesOfFreedom: 10, scale: 0.02,
             updatedAt: Date(timeIntervalSince1970: 31 * 3600)
         ))
@@ -710,7 +710,7 @@ struct SettlementCoordinatorTests {
 
         let context = ModelContext(container)
         context.insert(EngineStateRecord(
-            featureKey: "lnRMSSD", engineVersion: VitalsSchema.engineVersion,
+            featureKey: "lnRMSSD", engineVersion: "1.0.0",
             mean: [3.9], covariance: [0.25], degreesOfFreedom: 10, scale: 0.02,
             updatedAt: Date(timeIntervalSince1970: 31 * 3600)
         ))

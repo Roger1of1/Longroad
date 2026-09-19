@@ -13,11 +13,6 @@ import SwiftData
 /// 禁止把个人健康信息存进 iCloud。
 public enum VitalsSchema {
     public static let appGroupIdentifier = "group.com.thinkspace.dualvitals"
-    /// 阶段 1 的引擎版本常量，只剩 `exportEnvelope()` 在用。阶段 2 的引擎版本是
-    /// `ModelEngine.version`；Storage 不依赖 ModelEngine，快照的版本号由调用方经
-    /// `VitalsStore.saveEngineSnapshot(_:engineVersion:at:)` 传入。
-    /// Task 18 废弃这个常量（R-18-1：`exportEnvelope()` 改为从 `_snapshot` 行读版本）。
-    public static let engineVersion = "1.0.0"
 
     /// 阶段 1 定稿的布局，**冻结**。
     ///

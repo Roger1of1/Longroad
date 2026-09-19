@@ -264,10 +264,13 @@ extension VitalsStore {
         return ExportEnvelope(
             // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2）。写 `schema.version.major`
             // 而不是 `V2.versionIdentifier.major`，换 V3 时这里自动变 3、ExportTests 的
-            // 字面断言先红，逼着一并决定导入门槛（Task 18：拒绝 schemaVersion > 当前 major）。
+            // 字面断言先红，逼着一并决定导入门槛（`importEnvelope` 拒绝 schemaVersion > 当前 major，
+            // 用的是同一个表达式）。
             schemaVersion: VitalsSchema.schema.version.major,
-            // Task 18 改为从 `_snapshot` 行读（R-18-1），届时废弃 `VitalsSchema.engineVersion`。
-            engineVersion: VitalsSchema.engineVersion,
+            // R-18-1：产出当前派生状态的引擎版本，从 `_snapshot` 行读；没有快照（冷启动、
+            // 刚被 invalidateDerivedState 作废）为空串。只是溯源信息——`importEnvelope` 不读它，
+            // 派生状态不进备份，导入后由调用方整段重放。
+            engineVersion: try loadEngineSnapshot()?.engineVersion ?? "",
             exportedAt: Date(),
             observations: observations, settlements: settlements, events: events,
             journalTags: journalTags
