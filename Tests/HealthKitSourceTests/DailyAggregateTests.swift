@@ -3,75 +3,7 @@ import Testing
 import VitalsCore
 @testable import HealthKitSource
 
-/// 假的查询层，记录传进来的来源过滤条件。
-///
-/// `sourcesByQuantity` 按量分别存来源列表 —— 修复轮次 1 之前这里曾经是
-/// 单一的 `availableSources`，对所有量一视同仁返回同一份列表，导致
-/// 「只查步数来源」与「查全部量来源的并集」这两种实现表现完全一致，
-/// `hasWhoopStepWrites()` 的跨量误报缺陷因此没被测出来。
-private actor FakeHealthQuerying: HealthQuerying {
-    let sourcesByQuantity: [HealthQuantity: [SourceDescriptor]]
-    var dailyValues: [Date: Double]
-    var latest: Double?
-    var workoutRecords: [WorkoutRecord]
-    private(set) var lastAllowedSources: [SourceDescriptor] = []
-    private(set) var dailySumCallCount = 0
-
-    /// 便利初始化器：所有量返回同一份来源列表，兼容修复前就有的测试写法。
-    init(
-        availableSources: [SourceDescriptor],
-        dailyValues: [Date: Double] = [:],
-        latest: Double? = nil,
-        workoutRecords: [WorkoutRecord] = []
-    ) {
-        self.sourcesByQuantity = Dictionary(
-            uniqueKeysWithValues: HealthQuantity.allCases.map { ($0, availableSources) }
-        )
-        self.dailyValues = dailyValues
-        self.latest = latest
-        self.workoutRecords = workoutRecords
-    }
-
-    /// 按量返回不同来源，用于覆盖「某量有 WHOOP、另一个量没有」这类场景。
-    init(
-        sourcesByQuantity: [HealthQuantity: [SourceDescriptor]],
-        dailyValues: [Date: Double] = [:],
-        latest: Double? = nil,
-        workoutRecords: [WorkoutRecord] = []
-    ) {
-        self.sourcesByQuantity = sourcesByQuantity
-        self.dailyValues = dailyValues
-        self.latest = latest
-        self.workoutRecords = workoutRecords
-    }
-
-    func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
-        sourcesByQuantity[quantity] ?? []
-    }
-
-    func dailySums(
-        quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
-    ) async throws -> [Date: Double] {
-        lastAllowedSources = allowedSources
-        dailySumCallCount += 1
-        return dailyValues
-    }
-
-    func latestSample(
-        quantity: HealthQuantity, on day: Date, allowedSources: [SourceDescriptor]
-    ) async throws -> Double? {
-        lastAllowedSources = allowedSources
-        return latest
-    }
-
-    func workouts(
-        from: Date, to: Date, allowedSources: [SourceDescriptor]
-    ) async throws -> [WorkoutRecord] {
-        lastAllowedSources = allowedSources
-        return workoutRecords
-    }
-}
-
+/// 假查询层 `FakeHealthQuerying` 在同目录的 `FakeHealthQuerying.swift`（Task 16 提到文件级，与 `AppleDailyTests` 共用）。
 @Suite("日聚合与来源过滤")
 struct DailyAggregateTests {
 

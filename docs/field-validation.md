@@ -160,3 +160,24 @@ v1.1 的 Watch 复杂功能之前要摸清。
 - 设备锁定状态下读取（`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`）：能否读到 ___
 - 重装 app 后是否仍能读到：□ 能　□ 不能
 - 后台刷新任务里读取是否遇到 `errSecInteractionNotAllowed`：□ 是　□ 否
+
+## 11. 白天心率 5 分钟桶计数的实机行为
+
+阶段 2 计划 R-16-1：佩戴时长代理 = 白天窗口内有 Apple Watch 心率样本的 5 分钟桶数
+（`HealthKitQuerying.occupiedBucketCount`，`HKStatisticsCollectionQuery(.discreteAverage)` +
+数 `averageQuantity() != nil` 的桶——`HKStatisticsOptions` 没有「计数」选项，已对照 iOS 26.2 SDK
+头文件），阈值 ≥120 桶 = 10 小时。单测只有假查询层，下面几条只有真机能答。
+用一个佩戴 ≥14 小时的白天（白天窗口 = 昨夜起床到今晚入睡）跑一次。
+
+- 整天佩戴时白天窗口内的桶数：___（预期接近窗口长度 ÷ 5 分钟，例如 16 小时 ≈ 192；
+  若明显低于 150，说明手表后台心率有长时间空档，阈值 120 要重新校准）
+- 摘下手表 2 小时后同一窗口的桶数是否恰好少约 24 个：□ 是　□ 否（实际差 ___）
+- 只带来源谓词 `predicateForObjects(from: [Apple Watch 的 HKSource])` 时，WHOOP 写入的
+  锻炼 / 睡眠时段心率是否被排除：□ 是　□ 否（对照 `HKSourceQuery` 的来源列表）
+- 区间内没有任何匹配样本时（例如把来源谓词换成 iPhone），`initialResultsHandler` 给的是
+  `HKError.errorNoData`（code 11）还是空 collection：□ errorNoData　□ 空 collection
+  （`occupiedBucketCount` 两种都按 0 处理，但要确认没有第三种）
+- 步速 `HKStatisticsQuery(.discreteAverage)` 在无样本区间是否同样回调 `errorNoData`：□ 是　□ 否
+- `appleStandTime` 的单位在 `HKStatisticsCollectionQuery(.cumulativeSum)` 里是否为分钟
+  （`HKUnit.minute()`），一天 12 个站立小时是否读出约 60–120 分钟（Apple 每小时只记 ≥1 分钟的站立）：
+  实际值 ___（决定 R-16-2 的 ÷60 是否要改成「按小时计数」）

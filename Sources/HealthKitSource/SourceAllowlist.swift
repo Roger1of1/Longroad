@@ -7,6 +7,9 @@ public enum HealthQuantity: String, Sendable, CaseIterable {
     case walkingSpeed
     case vo2Max
     case restingHeartRate
+    /// 白天心率。阶段 2 只用它「有样本的 5 分钟桶数」做佩戴时长代理（规格 4.4 / 4.5、R-16-1），
+    /// 不用它的数值。
+    case heartRate
 }
 
 /// 一个 HealthKit 数据来源。
@@ -60,6 +63,10 @@ public enum SourceAllowlist {
             return category == .appleWatch
         case .restingHeartRate:
             // WHOOP 每天写一条睡眠期 RHR，与 Apple 的清醒期 RHR 不是同一个生理量。
+            return category == .appleWatch
+        case .heartRate:
+            // 规格 4.5：WHOOP 往 Health 写锻炼与睡眠时段的心率。桶数是「手表戴了多久」
+            // 的代理，混进 WHOOP 的样本会让没戴手表的日子也显得佩戴充足。iPhone 不产生心率。
             return category == .appleWatch
         }
     }

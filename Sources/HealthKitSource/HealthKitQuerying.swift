@@ -128,6 +128,96 @@ public struct HealthKitQuerying: HealthQuerying {
         }
     }
 
+    /// 有样本的桶数（R-16-1）。
+    ///
+    /// `HKStatisticsOptions` 没有「计数」选项（已核对 iOS 26.2 SDK 的 HKStatistics.h：
+    /// 只有 separateBySource / discreteAverage / discreteMin / discreteMax / cumulativeSum /
+    /// mostRecent / duration），所以用 `HKStatisticsCollectionQuery(.discreteAverage)` 按桶聚合，
+    /// 再数 `averageQuantity()` 非 nil 的桶——空桶的均值是 nil，这正是「有样本的桶」的定义。
+    /// 规格 4.5：所有日间心率派生量都走这条桶聚合路径，不用 `HKSampleQuery` 全量拉取
+    /// （Series 12 每天约 1.7 万条）。
+    ///
+    /// 桶从 `from` 起对齐（`anchorDate: from`）；最后一个桶可能不足 `bucketLength`，有样本照样计。
+    /// 区间内没有匹配样本时 HealthKit 可能回调 `HKError.errorNoData`，归为 0 个桶；其它错误照抛。
+    public func occupiedBucketCount(
+        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
+        allowedSources: [SourceDescriptor]
+    ) async throws -> Int {
+        // 桶长按整分钟交给 DateComponents；不是整分钟属于编程错误。
+        precondition(
+            bucketLength >= 60 && bucketLength.truncatingRemainder(dividingBy: 60) == 0,
+            "桶长必须是整分钟"
+        )
+        guard let type = Self.quantityType(quantity) else { return 0 }
+        let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
+        let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
+        ])
+        var interval = DateComponents()
+        interval.minute = Int(bucketLength / 60)
+
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(
+                quantityType: type,
+                quantitySamplePredicate: combined,
+                options: .discreteAverage,
+                anchorDate: from,
+                intervalComponents: interval
+            )
+            query.initialResultsHandler = { _, collection, error in
+                if let error {
+                    if let healthError = error as? HKError, healthError.code == .errorNoData {
+                        continuation.resume(returning: 0)
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
+                    return
+                }
+                var occupied = 0
+                collection?.enumerateStatistics(from: from, to: to) { statistics, _ in
+                    if statistics.averageQuantity() != nil {
+                        occupied += 1
+                    }
+                }
+                continuation.resume(returning: occupied)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// 离散量的算术平均。
+    ///
+    /// 实机行为：区间内没有匹配样本时，`HKStatisticsQuery` 的回调给的是
+    /// `HKError.errorNoData`（code 11），不是空的 statistics。这不是故障，是「没有数据」，
+    /// 归为 nil；其它错误（未授权等）照常抛出。
+    public func average(
+        quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
+    ) async throws -> Double? {
+        guard let type = Self.quantityType(quantity),
+              let unit = Self.unit(quantity) else { return nil }
+        let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
+        let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
+        ])
+
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: type, quantitySamplePredicate: combined, options: .discreteAverage
+            ) { _, statistics, error in
+                if let error {
+                    if let healthError = error as? HKError, healthError.code == .errorNoData {
+                        continuation.resume(returning: nil)
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
+                    return
+                }
+                continuation.resume(returning: statistics?.averageQuantity()?.doubleValue(for: unit))
+            }
+            store.execute(query)
+        }
+    }
+
     // MARK: - 私有
 
     /// 只放行白名单里的来源。没有匹配到任何来源时用一个恒假谓词，
@@ -158,6 +248,7 @@ public struct HealthKitQuerying: HealthQuerying {
         case .walkingSpeed: HKQuantityType(.walkingSpeed)
         case .vo2Max: HKQuantityType(.vo2Max)
         case .restingHeartRate: HKQuantityType(.restingHeartRate)
+        case .heartRate: HKQuantityType(.heartRate)
         }
     }
 
@@ -169,6 +260,7 @@ public struct HealthKitQuerying: HealthQuerying {
         case .vo2Max: HKUnit.literUnit(with: .milli)
             .unitDivided(by: HKUnit.gramUnit(with: .kilo).unitMultiplied(by: .minute()))
         case .restingHeartRate: HKUnit.count().unitDivided(by: .minute())
+        case .heartRate: HKUnit.count().unitDivided(by: .minute())
         }
     }
 

@@ -61,6 +61,16 @@ struct SourceAllowlistTests {
         #expect(!SourceAllowlist.isAllowed(.iPhone, for: .appleStandTime))
     }
 
+    @Test("白天心率只接受 Apple Watch —— WHOOP 会写锻炼与睡眠时段的心率")
+    func heartRateIsWatchOnly() {
+        // 规格 4.5：WHOOP 往 Health 写「仅锻炼与睡眠时段的心率」。桶数是佩戴时长代理，
+        // 混进 WHOOP 的样本会让没戴手表的日子也显得佩戴充足。iPhone 不产生心率。
+        #expect(SourceAllowlist.isAllowed(.appleWatch, for: .heartRate))
+        #expect(!SourceAllowlist.isAllowed(.whoop, for: .heartRate))
+        #expect(!SourceAllowlist.isAllowed(.iPhone, for: .heartRate))
+        #expect(!SourceAllowlist.isAllowed(.other, for: .heartRate))
+    }
+
     @Test("锻炼来源只留 Apple Watch")
     func workoutSourcesAreWatchOnly() {
         let sources = [
