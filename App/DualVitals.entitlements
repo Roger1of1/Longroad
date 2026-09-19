@@ -6,6 +6,9 @@
 	<true/>
 	<key>com.apple.developer.healthkit.background-delivery</key>
 	<true/>
+	<!-- 规格 10.5：「起身走走」走时间敏感级别（阶段 3 Task 12）。 -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.com.thinkspace.dualvitals</string>

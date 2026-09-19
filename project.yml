@@ -61,6 +61,8 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
+      # Live Activity 的 ActivityAttributes：同一份源文件编进 app 与 widget（ActivityKit 按类型名匹配）。
+      - path: Shared
     dependencies:
       # widget extension 嵌入主 app 包。
       - target: DualVitalsWidget
@@ -72,6 +74,9 @@ targets:
           - Storage
           - HealthKitSource
           - ModelEngine
+          - AgeEngine
+          - SceneEngine
+          - FocusSession
           - WhoopClient
           - VitalsCore
     settings:
@@ -91,6 +96,7 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
+      - path: Shared
     dependencies:
       # widget 进程只读一张表、不跑引擎：只链接 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore，
       # **不**链接 Ingestion、WhoopClient、ModelEngine、AgeEngine（阶段 3 计划 Global Constraints）。
