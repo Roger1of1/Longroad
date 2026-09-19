@@ -23,7 +23,7 @@ let package = Package(
         .target(name: "HealthKitSource", dependencies: ["VitalsCore"]),
         .testTarget(name: "HealthKitSourceTests", dependencies: ["HealthKitSource"]),
         .target(name: "Ingestion", dependencies: ["VitalsCore", "WhoopClient", "Storage", "HealthKitSource"]),
-        .testTarget(name: "IngestionTests", dependencies: ["Ingestion", "Storage"]),
+        .testTarget(name: "IngestionTests", dependencies: ["Ingestion", "Storage", "HealthKitSource"]),
         // 阶段 2 计算引擎。只依赖 VitalsCore；不 import SwiftData / HealthKit / os(Global Constraints)。
         .target(name: "ModelEngine", dependencies: ["VitalsCore"]),
         .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),

@@ -209,4 +209,15 @@ struct WhoopAPITests {
         let (api, _) = api([(WhoopFixtures.emptyCyclePage, 200, [:])])
         #expect(try await api.latestCycle() == nil)
     }
+
+    @Test("recentCycles 原样返回 limit=2 那一页的两条记录，不挑选、不重排")
+    func recentCyclesReturnsWholePage() async throws {
+        let (api, transport) = api([(WhoopFixtures.morningCyclePageDescending, 200, [:])])
+        let cycles = try await api.recentCycles()
+        // 降序页：进行中的 93851 在前，刚闭合的 93850 在后，原样保留。
+        #expect(cycles.map(\.cycleID) == [CycleID("93851"), CycleID("93850")])
+        #expect(cycles.map(\.isOpen) == [true, false])
+        let url = try #require(await transport.requestedURLs.first)
+        #expect(url.absoluteString.contains("limit=2"))
+    }
 }

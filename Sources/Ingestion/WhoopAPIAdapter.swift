@@ -8,8 +8,8 @@ public struct WhoopAPIAdapter: WhoopReading {
 
     public init(api: WhoopAPI) { self.api = api }
 
-    public func latestCycle() async throws -> CycleRecord? {
-        try await mapping { try await api.latestCycle() }
+    public func recentCycles() async throws -> [CycleRecord] {
+        try await mapping { try await api.recentCycles() }
     }
 
     public func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {

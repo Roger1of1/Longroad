@@ -1,0 +1,23 @@
+import Foundation
+
+/// 结算编排器落 `degraded` 事件（`EventLogEntry.degradedKind`）时用的 `DegradationDetail.key`。
+///
+/// 承接清单第二节隐患 1：每一处「读不到 / 解不开 / 对不上」而系统仍继续往下走的地方
+/// 都落一条事件，key 让复盘时能按成因分组。三个 key 对应「昨天的白天」拿不到心率桶数的
+/// 三种成因，数据质量都判 `partial`；**佩戴不足**（桶数 < 120）是数据，不落事件。
+/// Task 17 在这里追加 `engine.failed`（R-17-1）与 `recovery.sleepMismatch`（R-17-4）；
+/// Task 14 引擎内部的 `Degradation.key`（`"<featureKey>.missing"`、`"baseline.insufficient"` 等）
+/// 由 `EngineService` 原样转发，不在这里重复。
+public enum SettlementDegradation {
+    /// 上一周期白天窗口的 Apple Watch 心率桶数**读不到**：`HealthSummarising.appleDaily` 抛错
+    /// （未授权、来源缓存未就绪、HealthKit 查询失败），或读到了记录但 `heartSampleCount == nil`
+    /// （没有 Apple Watch 心率来源）。
+    public static let heartSampleCountUnavailable = "heartSampleCount.unavailable"
+
+    /// `/v2/cycle?limit=2` 那一页里没有上一个周期（账号刚建、首次授权），算不出「昨天的白天」。
+    public static let previousCycleMissing = "previousCycle.missing"
+
+    /// 上一个周期在，但 48 小时回看窗口里配不到它的主睡眠、或它没有白天窗口
+    /// （`DayBoundary.daytimeWindow` 为 nil：周期未闭合或主睡眠结束不早于周期结束）。
+    public static let previousDaytimeUnavailable = "previousDaytime.unavailable"
+}

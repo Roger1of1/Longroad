@@ -24,16 +24,24 @@ public struct WhoopAPI: Sendable {
 
     // MARK: - 公开端点
 
-    /// `start` 最大的那个周期 —— 清晨就是今天这个**进行中**的周期（规格 4.3：
-    /// WHOOP 周期从主睡眠入睡开始，recovery 属周期首）。取今日 recovery 的官方路径的第一步。
+    /// `/v2/cycle?limit=2` 那一页原样返回，顺序不保证。清晨就是今早这个**进行中**的周期
+    /// 加刚闭合的上一个周期；挑选交给 `CycleSelection.latest` / `.previous`（规格 4.3）。
     ///
-    /// 取 `limit=2` 而不是 `limit=1`：WHOOP 没有承诺 `/v2/cycle` 的排列方向，
-    /// 两条一起拿再按 `start` 挑，升序降序都挑中同一条。空页返回 nil。
-    public func latestCycle() async throws -> CycleRecord? {
+    /// 编排器要的是整页：结算进行中周期 N 时，「昨天的白天」是 N−1 的，N−1 就在这一页里
+    /// （零额外请求，每日预算 ≤12 次不变）。取 `limit=2` 而不是 `limit=1`：WHOOP 没有承诺
+    /// `/v2/cycle` 的排列方向，两条一起拿再按 `start` 挑，升序降序都挑中同一条。
+    public func recentCycles() async throws -> [CycleRecord] {
         let page: Page<CycleDTO> = try await fetchPage(
             path: "/v2/cycle", queryItems: [URLQueryItem(name: "limit", value: "2")]
         )
-        let cycle = CycleSelection.latest(in: page.records.map { $0.toRecord() })
+        return page.records.map { $0.toRecord() }
+    }
+
+    /// `start` 最大的那个周期 —— 清晨就是今天这个**进行中**的周期（规格 4.3：
+    /// WHOOP 周期从主睡眠入睡开始，recovery 属周期首）。= `CycleSelection.latest(in: recentCycles())`。
+    /// 空页返回 nil。
+    public func latestCycle() async throws -> CycleRecord? {
+        let cycle = CycleSelection.latest(in: try await recentCycles())
         if cycle == nil {
             logger.notice("/v2/cycle 返回空页，没有可结算的周期")
         }

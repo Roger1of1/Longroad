@@ -91,7 +91,7 @@ WHOOP 周期 N = [主睡眠 N 入睡 ──────────────�
 ### 4.4 回退规则
 
 - 夜间来源缺失（WHOOP 未记录、PENDING、UNSCORABLE）：当天不结算状态相关内容，组件显示占位；行为项照常结算并标"部分"。
-- 白天来源缺失（Apple Watch 当日心率样本 <600 条，约 <10 小时佩戴）：日间维度缺失不插值；步数自动回退 iPhone（HealthKit 已合并）。
+- 白天来源缺失（上一周期白天窗口 [主睡眠 end, cycle.end) 内有 Apple Watch 心率样本的 5 分钟桶 <120 个，约 <10 小时佩戴；桶聚合见 4.5，阶段 2 计划 R-16-1）：日间维度缺失不插值；步数自动回退 iPhone（HealthKit 已合并）。「读不到」（HealthKit 未授权、没有 Apple Watch 来源、查询失败）与「算不出昨天的白天窗」（没有上一周期、配不到它的主睡眠）与「佩戴不足」分开：前两者当日仍标"部分"并各落一条 `degraded` 事件写明原因（key 不同），后者只是数据、不落事件。
 - 每周做一次跨源一致性检查：28 日窗内 Apple 日间 RHR 均值减 WHOOP 睡眠 RHR 均值应落在 [0, +10] bpm；连续 14 天越界则标记"设备不一致"，抑制 RHR 相关通知。
 - 引导用户在 WHOOP app 的 Apple Health 权限里关闭"步数"与"锻炼"写入，避免 HealthKit 里重复计数。首次运行检测 HealthKit 中是否存在 `com.whoop.iphone` 来源的 `stepCount` 样本，存在则在长期页提示。
 
