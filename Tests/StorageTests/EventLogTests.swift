@@ -51,4 +51,20 @@ struct EventLogTests {
         try await store.appendEvents([])
         #expect(try await store.eventCount() == 0)
     }
+
+    @Test("cycleIDs(withEventKind:) 去重：同一周期多条同 kind 事件只算一个，不同 kind 不计入")
+    func cycleIDsWithEventKindDeduplicates() async throws {
+        let store = try makeStore()
+        try await store.appendEvents([
+            (cycleID: "c1", kind: "engineRun", detail: Data(), at: Date(timeIntervalSince1970: 100)),
+            // 同一周期同 kind 再来一条：去重集合里只算一次。
+            (cycleID: "c1", kind: "engineRun", detail: Data(), at: Date(timeIntervalSince1970: 200)),
+            (cycleID: "c2", kind: "engineRun", detail: Data(), at: Date(timeIntervalSince1970: 300)),
+            // 不同 kind：不该被计入 "engineRun" 的集合。
+            (cycleID: "c3", kind: "finding", detail: Data(), at: Date(timeIntervalSince1970: 400)),
+        ])
+        #expect(try await store.cycleIDs(withEventKind: "engineRun") == ["c1", "c2"])
+        #expect(try await store.cycleIDs(withEventKind: "finding") == ["c3"])
+        #expect(try await store.cycleIDs(withEventKind: "degraded").isEmpty)
+    }
 }

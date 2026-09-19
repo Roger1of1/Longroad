@@ -13,7 +13,8 @@ struct SchemaTests {
     @Test("内存容器可以建起来")
     func inMemoryContainer() throws {
         let container = try VitalsSchema.container(inMemory: true)
-        #expect(container.schema.entities.count == 5)
+        // V3 起 7 个实体：阶段 1/2 的 5 个 + 阶段 3 新增 SceneSnapshotRecord、FocusSessionRecord。
+        #expect(container.schema.entities.count == 7)
     }
 
     @Test("原始观测可以写入并读回")
@@ -130,8 +131,12 @@ struct SchemaTests {
         context.insert(EventLogEntry())
         context.insert(DailySettlement())
         context.insert(JournalTag())
+        context.insert(SceneSnapshotRecord())
+        context.insert(FocusSessionRecord())
         try context.save()
         #expect(try context.fetch(FetchDescriptor<DailySettlement>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<SceneSnapshotRecord>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<FocusSessionRecord>()).count == 1)
     }
 
     @Test("配置为 App Group 且关闭 CloudKit")

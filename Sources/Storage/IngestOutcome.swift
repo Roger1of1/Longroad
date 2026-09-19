@@ -38,6 +38,11 @@ enum MergeWrite: Sendable, Equatable {
 }
 
 /// `DailySettlement` 的值类型镜像，用于跨隔离域传递。
+///
+/// 28 个字段 = 阶段 1/2 定稿的 15 个（不变）+ 阶段 3 Task 10 新增的 13 个年龄与微生命
+/// 字段（`assign(_:to:)`/`snapshot(of:)` 逐字段映射见 `VitalsStore.swift`）。新增字段
+/// 在 `init` 里全部给了默认值——`Sources/Ingestion/SettlementCoordinator.swift`（阶段 2）
+/// 与既有测试按 15 个字段构造这个类型的旧调用点不用跟着改。
 public struct DailySettlementSnapshot: Sendable, Equatable {
     public var cycleID: String
     public var sleepID: String
@@ -55,12 +60,41 @@ public struct DailySettlementSnapshot: Sendable, Equatable {
     public var dataQuality: DataQuality
     public var isProvisional: Bool
 
+    // MARK: - 阶段 3 Task 10 新增（与 `VitalsSchema.V3.DailySettlement` 的新列逐一对应）
+
+    public var ageDelta: Double
+    public var ageDisplayDelta: Int?
+    public var ageIsCalibrating: Bool
+    public var ageLine: String
+    public var ageWeekIndex: Int
+    public var statusAdjustmentYears: Double
+    public var microlivesSleepComponent: Double
+    public var microlivesStepsComponent: Double
+    public var microlivesIsEvaluable: Bool
+    public var ladderPayload: Data
+    public var hasSleepRecord: Bool
+    public var watchWornYesterday: Bool
+    public var ageEngineVersion: String
+
     public init(
         cycleID: String, sleepID: String, sourceUpdatedAt: Date, settledAt: Date,
         microlives: Double, microlivesLower: Double, microlivesUpper: Double,
         baselineAgeLower: Double, baselineAgeUpper: Double, statusTier: Int,
         contextLabels: [String], headline: String, advice: String,
-        dataQuality: DataQuality, isProvisional: Bool
+        dataQuality: DataQuality, isProvisional: Bool,
+        ageDelta: Double = 0,
+        ageDisplayDelta: Int? = nil,
+        ageIsCalibrating: Bool = true,
+        ageLine: String = "校准中",
+        ageWeekIndex: Int = 0,
+        statusAdjustmentYears: Double = 0,
+        microlivesSleepComponent: Double = 0,
+        microlivesStepsComponent: Double = 0,
+        microlivesIsEvaluable: Bool = true,
+        ladderPayload: Data = Data(),
+        hasSleepRecord: Bool = false,
+        watchWornYesterday: Bool = false,
+        ageEngineVersion: String = ""
     ) {
         self.cycleID = cycleID
         self.sleepID = sleepID
@@ -77,5 +111,18 @@ public struct DailySettlementSnapshot: Sendable, Equatable {
         self.advice = advice
         self.dataQuality = dataQuality
         self.isProvisional = isProvisional
+        self.ageDelta = ageDelta
+        self.ageDisplayDelta = ageDisplayDelta
+        self.ageIsCalibrating = ageIsCalibrating
+        self.ageLine = ageLine
+        self.ageWeekIndex = ageWeekIndex
+        self.statusAdjustmentYears = statusAdjustmentYears
+        self.microlivesSleepComponent = microlivesSleepComponent
+        self.microlivesStepsComponent = microlivesStepsComponent
+        self.microlivesIsEvaluable = microlivesIsEvaluable
+        self.ladderPayload = ladderPayload
+        self.hasSleepRecord = hasSleepRecord
+        self.watchWornYesterday = watchWornYesterday
+        self.ageEngineVersion = ageEngineVersion
     }
 }

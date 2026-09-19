@@ -261,9 +261,35 @@ extension VitalsStore {
                 question: $0.question, answeredYes: $0.answeredYes, notes: $0.notes
             )
         }
+        // 只导最近 keepSceneSnapshots 行：按 generatedAt 降序取前 N 条再翻回升序，
+        // 与 `latestSceneSnapshot()`/`trimSceneSnapshots()` 用同一个排序键。
+        var sceneSnapshotDescriptor = FetchDescriptor<SceneSnapshotRecord>(
+            sortBy: [SortDescriptor(\.generatedAt, order: .reverse)]
+        )
+        sceneSnapshotDescriptor.fetchLimit = Self.keepSceneSnapshots
+        let sceneSnapshots = try modelContext.fetch(sceneSnapshotDescriptor)
+            .sorted { $0.generatedAt < $1.generatedAt }
+            .map {
+                ExportEnvelope.SceneSnapshot(
+                    cycleID: $0.cycleID, generatedAt: $0.generatedAt,
+                    reason: $0.reason, payload: $0.payload
+                )
+            }
+        let focusSessions = try modelContext.fetch(
+            FetchDescriptor<FocusSessionRecord>(sortBy: [SortDescriptor(\.start)])
+        ).map {
+            ExportEnvelope.FocusSession(
+                sessionID: $0.sessionID, kind: $0.kind, start: $0.start,
+                end: $0.end, endReason: $0.endReason, statusTier: $0.statusTier,
+                readingMinutes: $0.readingMinutes, walkingMinutes: $0.walkingMinutes,
+                segmentsPayload: $0.segmentsPayload, costPayload: $0.costPayload,
+                selfRating: $0.selfRating, experimentArm: $0.experimentArm,
+                hrCoverage: $0.hrCoverage
+            )
+        }
         return ExportEnvelope(
-            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2）。写 `schema.version.major`
-            // 而不是 `V2.versionIdentifier.major`，换 V3 时这里自动变 3、ExportTests 的
+            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2，V3 → 3）。写
+            // `schema.version.major` 而不是字面量，换版本时这里自动跟着变、ExportTests 的
             // 字面断言先红，逼着一并决定导入门槛（`importEnvelope` 拒绝 schemaVersion > 当前 major，
             // 用的是同一个表达式）。
             schemaVersion: VitalsSchema.schema.version.major,
@@ -273,7 +299,8 @@ extension VitalsStore {
             engineVersion: try loadEngineSnapshot()?.engineVersion ?? "",
             exportedAt: Date(),
             observations: observations, settlements: settlements, events: events,
-            journalTags: journalTags
+            journalTags: journalTags,
+            sceneSnapshots: sceneSnapshots, focusSessions: focusSessions
         )
     }
 }

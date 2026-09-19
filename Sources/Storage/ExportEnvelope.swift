@@ -104,6 +104,61 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         }
     }
 
+    /// 与 `SceneSnapshotRecord` 逐字段对应（阶段 3 Task 10）。只导最近
+    /// `VitalsStore.keepSceneSnapshots` 行——它本身就是"最近状态"的快照，不是需要完整
+    /// 保留的历史数据，帮不上事后分析，没必要让备份文件无限增长。
+    public struct SceneSnapshot: Sendable, Codable, Equatable {
+        public let cycleID: String
+        public let generatedAt: Date
+        public let reason: String
+        public let payload: Data
+
+        public init(cycleID: String, generatedAt: Date, reason: String, payload: Data) {
+            self.cycleID = cycleID
+            self.generatedAt = generatedAt
+            self.reason = reason
+            self.payload = payload
+        }
+    }
+
+    /// 与 `FocusSessionRecord` 逐字段对应（阶段 3 Task 10）。
+    public struct FocusSession: Sendable, Codable, Equatable {
+        public let sessionID: String
+        public let kind: String
+        public let start: Date
+        public let end: Date?
+        public let endReason: String?
+        public let statusTier: Int?
+        public let readingMinutes: Int
+        public let walkingMinutes: Int
+        public let segmentsPayload: Data
+        public let costPayload: Data?
+        public let selfRating: Int?
+        public let experimentArm: String?
+        public let hrCoverage: Double
+
+        public init(
+            sessionID: String, kind: String, start: Date, end: Date?, endReason: String?,
+            statusTier: Int?, readingMinutes: Int, walkingMinutes: Int,
+            segmentsPayload: Data, costPayload: Data?,
+            selfRating: Int?, experimentArm: String?, hrCoverage: Double
+        ) {
+            self.sessionID = sessionID
+            self.kind = kind
+            self.start = start
+            self.end = end
+            self.endReason = endReason
+            self.statusTier = statusTier
+            self.readingMinutes = readingMinutes
+            self.walkingMinutes = walkingMinutes
+            self.segmentsPayload = segmentsPayload
+            self.costPayload = costPayload
+            self.selfRating = selfRating
+            self.experimentArm = experimentArm
+            self.hrCoverage = hrCoverage
+        }
+    }
+
     public let schemaVersion: Int
     public let engineVersion: String
     public let exportedAt: Date
@@ -111,11 +166,17 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
     public let settlements: [Settlement]
     public let events: [Event]
     public let journalTags: [JournalTag]
+    /// 阶段 3 Task 10 新增，只导最近 48 行（见 `SceneSnapshot` 类型文档）。
+    public let sceneSnapshots: [SceneSnapshot]
+    /// 阶段 3 Task 10 新增，全量导出（没有行数上限）。
+    public let focusSessions: [FocusSession]
 
     public init(
         schemaVersion: Int, engineVersion: String, exportedAt: Date,
         observations: [Observation], settlements: [Settlement], events: [Event],
-        journalTags: [JournalTag]
+        journalTags: [JournalTag],
+        sceneSnapshots: [SceneSnapshot] = [],
+        focusSessions: [FocusSession] = []
     ) {
         self.schemaVersion = schemaVersion
         self.engineVersion = engineVersion
@@ -124,6 +185,33 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         self.settlements = settlements
         self.events = events
         self.journalTags = journalTags
+        self.sceneSnapshots = sceneSnapshots
+        self.focusSessions = focusSessions
+    }
+
+    // MARK: - Codable（新增两张表向后兼容：旧黄金向量的 JSON 里没有这两个键）
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, engineVersion, exportedAt, observations, settlements, events, journalTags
+        case sceneSnapshots, focusSessions
+    }
+
+    /// 手写 `init(from:)`：`sceneSnapshots`/`focusSessions` 用 `decodeIfPresent(...) ?? []`，
+    /// 这样阶段 2 及更早写死的载荷（包括 `GoldenVector`，字段里本来就没有这两个键）
+    /// 仍然能解出来——`ImportTests.goldenVectorImports`/`ExportTests.goldenVectorDecodes`
+    /// 守着这一点。`encode(to:)` 不用手写，编译器按上面的 `CodingKeys` 自动合成
+    /// （这个仓库里 `Segment.swift`/`Rhythm.swift` 是同款先例）。
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        engineVersion = try container.decode(String.self, forKey: .engineVersion)
+        exportedAt = try container.decode(Date.self, forKey: .exportedAt)
+        observations = try container.decode([Observation].self, forKey: .observations)
+        settlements = try container.decode([Settlement].self, forKey: .settlements)
+        events = try container.decode([Event].self, forKey: .events)
+        journalTags = try container.decode([JournalTag].self, forKey: .journalTags)
+        sceneSnapshots = try container.decodeIfPresent([SceneSnapshot].self, forKey: .sceneSnapshots) ?? []
+        focusSessions = try container.decodeIfPresent([FocusSession].self, forKey: .focusSessions) ?? []
     }
 }
 

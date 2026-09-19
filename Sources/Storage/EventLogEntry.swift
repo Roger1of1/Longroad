@@ -11,6 +11,19 @@ public final class EventLogEntry {
     /// 每一处「缺失」与「故障」同形的地方都落一条这种事件，`detail` 是 `DegradationDetail` 的 JSON。
     public static let degradedKind = "degraded"
 
+    /// WHOOP 令牌需要重新授权这一事实的 `DegradationDetail.key`（配 `degradedKind`）。
+    ///
+    /// `WhoopSession.needsReauthorization` 是主 app 进程内存里的状态，widget 进程读不到；
+    /// widget 只能读 Storage。阶段 3 起（Task 11/12）在这个标志翻转为 `true` 时调用既有的
+    /// `VitalsStore.recordDegradation(cycleID:key:reason:at:)` 落一条这样的事件，重新授权
+    /// 成功后再落一条 `key` 相同、`reason == whoopReauthResolvedReason` 的事件"清空"它——
+    /// 事件表只加不改（第三层「追加写、不可变」），靠"最近一条同 key 事件决定当前状态"
+    /// 表达一个可翻转的布尔标志，不为它单开一张表。`ReadOnlyVitalsStore.latestSettlementFacts()`
+    /// 读的就是这个约定。
+    public static let whoopReauthKey = "whoop.needsReauthorization"
+    /// 见 `whoopReauthKey`：最近一条同 key 事件的 `reason` 等于这个值，表示已经解除。
+    public static let whoopReauthResolvedReason = "resolved"
+
     public var recordedAt: Date = Date(timeIntervalSince1970: 0)
     public var cycleID: String = ""
     /// "settlement" / "randomization" / "notification" / "detector" / "correction"

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 /// 把存储文件排除出 iCloud 备份。
 ///
@@ -82,10 +83,40 @@ public enum VitalsStoreLocation: Sendable {
             directory.appendingPathComponent(fileName + "-shm"),
         ]
     }
+
+    // MARK: - schema 标记（承接清单第 10 条：只读打开路径）
+
+    /// 存储目录里 schema 标记文件的名字，与 `storeFileName` 同级。
+    public static let schemaMarkerFileName = "schema-version"
+
+    /// 主 app 每次成功建容器后调用（`VitalsSchema` 的私有 `container(configuration:)`），
+    /// 把当前 schema 版本写进 `inStoreDirectory` 下的标记文件。原子写入：widget 进程
+    /// 并发读到的要么是完整的旧内容、要么是完整的新内容，不会读到半份。
+    public static func writeSchemaMarker(inStoreDirectory directory: URL, version: Schema.Version) throws {
+        let text = "\(version.major).\(version.minor).\(version.patch)"
+        let url = directory.appendingPathComponent(schemaMarkerFileName)
+        try Data(text.utf8).write(to: url, options: .atomic)
+    }
+
+    /// 读回标记文件里的版本号。文件不存在 → `nil`（"缺失"是合法状态：从未用
+    /// `VitalsSchema.container` 打开过，或标记文件所在目录被整个清掉）。内容存在但解不出
+    /// 三段版本号 → 抛 `corruptedSchemaMarker`，调用方（`ReadOnlyVitalsStore.canOpen`）一律
+    /// 按"不能打开"处理，不会把损坏的标记误判成"缺失"从而尝试别的逻辑。
+    public static func readSchemaMarker(inStoreDirectory directory: URL) throws -> Schema.Version? {
+        let url = directory.appendingPathComponent(schemaMarkerFileName)
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let text = try String(contentsOf: url, encoding: .utf8)
+        let parts = text.split(separator: ".").compactMap { Int($0) }
+        guard parts.count == 3 else { throw VitalsStoreLocationError.corruptedSchemaMarker }
+        return Schema.Version(parts[0], parts[1], parts[2])
+    }
 }
 
 public enum VitalsStoreLocationError: Error, Sendable, Equatable {
     /// 没有对应的 App Group entitlement，或标识符配错——绝不能静默退回到不受保护
     /// 的路径，宁可在这里报错。
     case appGroupContainerUnavailable(identifier: String)
+    /// schema 标记文件存在但内容解不出三段版本号——不是「缺失」，用专门错误区分；
+    /// `ReadOnlyVitalsStore.canOpen` 把它和缺失同样按「不能打开」处理，语义仍然安全。
+    case corruptedSchemaMarker
 }

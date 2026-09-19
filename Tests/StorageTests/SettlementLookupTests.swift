@@ -95,4 +95,17 @@ struct SettlementLookupTests {
         #expect(read == final)
         #expect(try await store.settlementCount() == 1)
     }
+
+    @Test("settlements(from:to:) 按 settledAt 落在 [from, to) 区间内取，升序排列——供 28 天滚动均值与周更输入")
+    func settlementsRangeQueryIsAscendingBySettledAt() async throws {
+        let store = try makeStore()
+        try await store.upsertSettlement(snapshot(cycle: "late", settledAt: 3_000, microlives: 3))
+        try await store.upsertSettlement(snapshot(cycle: "early", settledAt: 1_000, microlives: 1))
+        try await store.upsertSettlement(snapshot(cycle: "outside", settledAt: 9_000, microlives: 9))
+
+        let range = try await store.settlements(
+            from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 5_000)
+        )
+        #expect(range.map(\.cycleID) == ["early", "late"])
+    }
 }

@@ -106,6 +106,34 @@ extension VitalsStore {
                 let write = try mergeJournalTag(tag)
                 tally.record(write)
             }
+            for sceneSnapshot in envelope.sceneSnapshots {
+                let write = try applySceneSnapshot(SceneSnapshotSnapshot(
+                    cycleID: sceneSnapshot.cycleID, generatedAt: sceneSnapshot.generatedAt,
+                    reason: sceneSnapshot.reason, payload: sceneSnapshot.payload
+                ))
+                tally.record(write)
+            }
+            // 导入可能把本地已经裁剪到 keepSceneSnapshots 行的表重新撑大（备份带来的行 +
+            // 本地已有的行），按同一条不变式再裁一次——只保留最近 keepSceneSnapshots 行
+            // 这件事任何时候查询都必须成立，不只是 `saveSceneSnapshot` 那条路径上。
+            if !envelope.sceneSnapshots.isEmpty {
+                try trimSceneSnapshots()
+            }
+            for focusSession in envelope.focusSessions {
+                let write = try applyFocusSession(FocusSessionSnapshot(
+                    sessionID: focusSession.sessionID, kind: focusSession.kind,
+                    start: focusSession.start, end: focusSession.end,
+                    endReason: focusSession.endReason, statusTier: focusSession.statusTier,
+                    readingMinutes: focusSession.readingMinutes,
+                    walkingMinutes: focusSession.walkingMinutes,
+                    segmentsPayload: focusSession.segmentsPayload,
+                    costPayload: focusSession.costPayload,
+                    selfRating: focusSession.selfRating,
+                    experimentArm: focusSession.experimentArm,
+                    hrCoverage: focusSession.hrCoverage
+                ))
+                tally.record(write)
+            }
             try modelContext.save()
         } catch {
             // 这一支没有独立测试：能在这里抛的只有 SwiftData 自己的 fetch/save 错误，没有可注入的

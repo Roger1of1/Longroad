@@ -216,7 +216,7 @@ public actor VitalsStore {
         return .updated
     }
 
-    /// 值类型 → `DailySettlement`。15 个字段的赋值只写这一处，与 `snapshot(of:)` 互为镜像。
+    /// 值类型 → `DailySettlement`。28 个字段的赋值只写这一处，与 `snapshot(of:)` 互为镜像。
     private func assign(_ snapshot: DailySettlementSnapshot, to target: DailySettlement) {
         target.cycleID = snapshot.cycleID
         target.sleepID = snapshot.sleepID
@@ -233,6 +233,19 @@ public actor VitalsStore {
         target.advice = snapshot.advice
         target.dataQuality = snapshot.dataQuality.rawValue
         target.isProvisional = snapshot.isProvisional
+        target.ageDelta = snapshot.ageDelta
+        target.ageDisplayDelta = snapshot.ageDisplayDelta
+        target.ageIsCalibrating = snapshot.ageIsCalibrating
+        target.ageLine = snapshot.ageLine
+        target.ageWeekIndex = snapshot.ageWeekIndex
+        target.statusAdjustmentYears = snapshot.statusAdjustmentYears
+        target.microlivesSleepComponent = snapshot.microlivesSleepComponent
+        target.microlivesStepsComponent = snapshot.microlivesStepsComponent
+        target.microlivesIsEvaluable = snapshot.microlivesIsEvaluable
+        target.ladderPayload = snapshot.ladderPayload
+        target.hasSleepRecord = snapshot.hasSleepRecord
+        target.watchWornYesterday = snapshot.watchWornYesterday
+        target.ageEngineVersion = snapshot.ageEngineVersion
     }
 
     /// 按周期号取结算。承接清单 I2：编排器需要的是「本周期的结算」，不是「最新的结算」
@@ -264,7 +277,8 @@ public actor VitalsStore {
     }
 
     /// `DailySettlement` → 值类型镜像。`latestSettlement()` 与 `settlement(forCycle:)` 共用，
-    /// 15 个字段的映射只写一次；`SettlementLookupTests.roundTripIsFieldExact` 逐字守着它。
+    /// 28 个字段的映射只写一次；`SettlementLookupTests.roundTripIsFieldExact`（15 个原有字段）
+    /// 与 `SchemaMigrationV3Tests`（28 字段全量）逐字守着它。
     private func snapshot(of model: DailySettlement) -> DailySettlementSnapshot {
         DailySettlementSnapshot(
             cycleID: model.cycleID, sleepID: model.sleepID,
@@ -275,8 +289,31 @@ public actor VitalsStore {
             statusTier: model.statusTier, contextLabels: model.contextLabels,
             headline: model.headline, advice: model.advice,
             dataQuality: DataQuality(rawValue: model.dataQuality) ?? .partial,
-            isProvisional: model.isProvisional
+            isProvisional: model.isProvisional,
+            ageDelta: model.ageDelta,
+            ageDisplayDelta: model.ageDisplayDelta,
+            ageIsCalibrating: model.ageIsCalibrating,
+            ageLine: model.ageLine,
+            ageWeekIndex: model.ageWeekIndex,
+            statusAdjustmentYears: model.statusAdjustmentYears,
+            microlivesSleepComponent: model.microlivesSleepComponent,
+            microlivesStepsComponent: model.microlivesStepsComponent,
+            microlivesIsEvaluable: model.microlivesIsEvaluable,
+            ladderPayload: model.ladderPayload,
+            hasSleepRecord: model.hasSleepRecord,
+            watchWornYesterday: model.watchWornYesterday,
+            ageEngineVersion: model.ageEngineVersion
         )
+    }
+
+    /// 结算区间查询：`[from, to)` 内按 `settledAt` 升序，供 28 天滚动均值与周更输入
+    /// （Task 11）。与 `settlement(forCycle:)`/`latestSettlement()` 共用同一个 `snapshot(of:)`。
+    public func settlements(from: Date, to: Date) throws -> [DailySettlementSnapshot] {
+        let descriptor = FetchDescriptor<DailySettlement>(
+            predicate: #Predicate { $0.settledAt >= from && $0.settledAt < to },
+            sortBy: [SortDescriptor(\.settledAt)]
+        )
+        return try modelContext.fetch(descriptor).map(snapshot(of:))
     }
 
     // MARK: - 事件日志
@@ -329,6 +366,142 @@ public actor VitalsStore {
                 kind: $0.kind, detail: $0.detail
             )
         }
+    }
+
+    /// 某一种事件涉及过的周期号去重集合（Task 11 导入去重：`EngineService.run` 在
+    /// `reason == .noSnapshot` 时先取 `cycleIDs(withEventKind: "engineRun")`，这些周期的
+    /// `engineRun`/`finding`/`degraded` 不再重复写）。空表返回空集合。
+    public func cycleIDs(withEventKind kind: String) throws -> Set<String> {
+        let descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind })
+        return Set(try modelContext.fetch(descriptor).map(\.cycleID))
+    }
+
+    // MARK: - 场景快照
+
+    /// 保留的场景快照行数上限。`saveSceneSnapshot` 每次写入后裁剪，只留最近这么多行
+    /// （按 `generatedAt` 降序取前 N 条，其余删除）——widget 只读最新一行，多出来的historical
+    /// 行只为排查用，不需要无限增长。
+    public static let keepSceneSnapshots = 48
+
+    /// 追加一行场景快照，随后裁剪到只保留最近 `keepSceneSnapshots` 行，单次 `save()`。
+    public func saveSceneSnapshot(_ snapshot: SceneSnapshotSnapshot) throws {
+        _ = try applySceneSnapshot(snapshot)
+        try trimSceneSnapshots()
+        try modelContext.save()
+    }
+
+    /// 最新一行场景快照（按 `generatedAt` 降序取第一条）。widget 只读这一行。
+    public func latestSceneSnapshot() throws -> SceneSnapshotSnapshot? {
+        var descriptor = FetchDescriptor<SceneSnapshotRecord>(
+            sortBy: [SortDescriptor(\.generatedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        guard let model = try modelContext.fetch(descriptor).first else { return nil }
+        return SceneSnapshotSnapshot(model)
+    }
+
+    /// 场景快照写入核心：按 `generatedAt` 先查后写、**不 `save()`**——`saveSceneSnapshot`
+    /// （实时写入路径）写完就裁剪再存一次，`importEnvelope`（导入路径）整份载荷处理完
+    /// 才裁剪、存一次。真实使用中 `generatedAt` 几乎不会撞（每次合成的时刻都不同），
+    /// 这里按内容合并只是为了让导入天然幂等，不依赖调用方自己去重。
+    func applySceneSnapshot(_ incoming: SceneSnapshotSnapshot) throws -> MergeWrite {
+        let generatedAt = incoming.generatedAt
+        let descriptor = FetchDescriptor<SceneSnapshotRecord>(
+            predicate: #Predicate { $0.generatedAt == generatedAt }
+        )
+        guard let existing = try modelContext.fetch(descriptor).first else {
+            modelContext.insert(SceneSnapshotRecord(
+                cycleID: incoming.cycleID, generatedAt: incoming.generatedAt,
+                reason: incoming.reason, payload: incoming.payload
+            ))
+            return .inserted
+        }
+        if SceneSnapshotSnapshot(existing) == incoming { return .unchanged }
+        existing.cycleID = incoming.cycleID
+        existing.reason = incoming.reason
+        existing.payload = incoming.payload
+        return .updated
+    }
+
+    /// 只保留最近 `keepSceneSnapshots` 行，其余按 `generatedAt` 从旧到新依次删除。
+    /// 变异验证 #2（简报）：去掉这个裁剪，"只保留 48 行" 测试即红。
+    ///
+    /// 访问级别是 internal（不是 `private`）：`VitalsImport.swift` 里的 `importEnvelope`
+    /// 导入完场景快照后要复用同一次裁剪，不重复写一份逻辑；`private` 在 Swift 里只在
+    /// 同一个文件内对同类型的扩展可见，另一个文件的 `extension VitalsStore` 够不着。
+    func trimSceneSnapshots() throws {
+        let descriptor = FetchDescriptor<SceneSnapshotRecord>(
+            sortBy: [SortDescriptor(\.generatedAt, order: .reverse)]
+        )
+        let all = try modelContext.fetch(descriptor)
+        guard all.count > Self.keepSceneSnapshots else { return }
+        for stale in all[Self.keepSceneSnapshots...] {
+            modelContext.delete(stale)
+        }
+    }
+
+    // MARK: - 专注会话
+
+    /// 按 `sessionID` upsert 一场专注会话记录，单次 `save()`。
+    public func upsertFocusSession(_ session: FocusSessionSnapshot) throws {
+        _ = try applyFocusSession(session)
+        try modelContext.save()
+    }
+
+    /// 进行中的会话：`end == nil` 且 `start` 最新的一行；没有进行中的会话时 `nil`。
+    public func activeFocusSession() throws -> FocusSessionSnapshot? {
+        var descriptor = FetchDescriptor<FocusSessionRecord>(
+            predicate: #Predicate { $0.end == nil },
+            sortBy: [SortDescriptor(\.start, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        guard let model = try modelContext.fetch(descriptor).first else { return nil }
+        return FocusSessionSnapshot(model)
+    }
+
+    /// `[from, to)` 内按 `start` 落点的会话，按 `start` 升序。
+    public func focusSessions(from: Date, to: Date) throws -> [FocusSessionSnapshot] {
+        let descriptor = FetchDescriptor<FocusSessionRecord>(
+            predicate: #Predicate { $0.start >= from && $0.start < to },
+            sortBy: [SortDescriptor(\.start)]
+        )
+        return try modelContext.fetch(descriptor).map(FocusSessionSnapshot.init)
+    }
+
+    /// 专注会话写入核心：按 `sessionID` 先查后写、**不 `save()`**——`upsertFocusSession`
+    /// （实时写入路径）每次写完就存，`importEnvelope`（导入路径）整份载荷只存一次。
+    func applyFocusSession(_ incoming: FocusSessionSnapshot) throws -> MergeWrite {
+        let sessionID = incoming.sessionID
+        let descriptor = FetchDescriptor<FocusSessionRecord>(
+            predicate: #Predicate { $0.sessionID == sessionID }
+        )
+        guard let existing = try modelContext.fetch(descriptor).first else {
+            let fresh = FocusSessionRecord()
+            modelContext.insert(fresh)
+            assign(incoming, to: fresh)
+            return .inserted
+        }
+        if FocusSessionSnapshot(existing) == incoming { return .unchanged }
+        assign(incoming, to: existing)
+        return .updated
+    }
+
+    /// 值类型 → `FocusSessionRecord`。13 个字段的赋值只写这一处，与 `FocusSessionSnapshot.init(_:)`
+    /// （模型 → 值类型的方向）互为镜像。
+    private func assign(_ snapshot: FocusSessionSnapshot, to target: FocusSessionRecord) {
+        target.sessionID = snapshot.sessionID
+        target.kind = snapshot.kind
+        target.start = snapshot.start
+        target.end = snapshot.end
+        target.endReason = snapshot.endReason
+        target.statusTier = snapshot.statusTier
+        target.readingMinutes = snapshot.readingMinutes
+        target.walkingMinutes = snapshot.walkingMinutes
+        target.segmentsPayload = snapshot.segmentsPayload
+        target.costPayload = snapshot.costPayload
+        target.selfRating = snapshot.selfRating
+        target.experimentArm = snapshot.experimentArm
+        target.hrCoverage = snapshot.hrCoverage
     }
 
     // MARK: - 私有

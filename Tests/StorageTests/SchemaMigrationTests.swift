@@ -59,16 +59,14 @@ struct SchemaMigrationTests {
 
     // MARK: - 版本与计划
 
-    @Test("当前 schema 是 V2（2.0.0），迁移计划按序含 V1 与 V2，且只有一段 V1→V2 轻量迁移")
+    @Test("迁移计划按序含 V1、V2、V3，V1→V2 那一段是轻量迁移（当前生产 schema 是 V3，见 SchemaMigrationV3Tests）")
     func planDeclaresV1ToV2() throws {
         #expect(VitalsSchema.V2.versionIdentifier == Schema.Version(2, 0, 0))
-        // 对着生产用的 schema 断言，不是对着 V2 自己：把 `schema` 留在 V1 这里就红。
-        #expect(VitalsSchema.schema.version == Schema.Version(2, 0, 0))
         #expect(
             VitalsSchema.MigrationPlan.schemas.map { $0.versionIdentifier }
-                == [Schema.Version(1, 0, 0), Schema.Version(2, 0, 0)]
+                == [Schema.Version(1, 0, 0), Schema.Version(2, 0, 0), Schema.Version(3, 0, 0)]
         )
-        #expect(VitalsSchema.MigrationPlan.stages.count == 1)
+        #expect(VitalsSchema.MigrationPlan.stages.count == 2)
         let stage = try #require(VitalsSchema.MigrationPlan.stages.first)
         guard case .lightweight(let fromVersion, let toVersion) = stage else {
             Issue.record("V1 → V2 应当是轻量迁移，实际是 \(stage)")
@@ -80,6 +78,7 @@ struct SchemaMigrationTests {
         // 加列，所以这条只能证明阶段被**声明**了，证明不了它在起作用。真正的牙齿在
         // `onlyEngineStateGainsPayload` 与 `v1StoreMigratesToV2`（旧行数据）、
         // 以及 `v1StoreMigratesToV2` 里对 `container.migrationPlan` 的断言（接线本身）。
+        // V2 → V3 那一段的同款断言在 `SchemaMigrationV3Tests.planDeclaresV2ToV3`。
     }
 
     @Test("V1 与 V2 的嵌套类实体名都是 EngineStateRecord——改名成 EngineStateRecordV1 会让旧行全丢")
@@ -112,14 +111,16 @@ struct SchemaMigrationTests {
 
     // MARK: - 真实迁移
 
-    @Test("V1 落盘的库用生产工厂（V2 schema + 迁移计划）打开：两条记录都在，旧行的 payload 是空 Data")
+    @Test("V1 落盘的库用生产工厂（当前 schema + 迁移计划）打开：两条记录都在，旧行的 payload 是空 Data")
     func v1StoreMigratesToV2() throws {
         let storeURL = try makeStoreURL()
         defer { removeStore(at: storeURL) }
         try seedV1Store(at: storeURL)
 
         let container = try VitalsSchema.container(at: storeURL)
-        #expect(container.schema.version == Schema.Version(2, 0, 0))
+        // 生产工厂永远迁到**当前**schema，不是定死的 V2——V3 落地后这里变成 3.0.0，
+        // 但 V1 → V2 那一段（EngineStateRecord 补 payload）仍然要经过，接下来的断言不变。
+        #expect(container.schema.version == VitalsSchema.schema.version)
         // 容器确实挂着生产的迁移计划：删掉 container(configuration:) 里的 migrationPlan 这里先红。
         // （旧行数据与 payload 默认值那几句抓不住这个变异——实测 SwiftData 就算不传
         // migrationPlan 也会靠 Core Data 自动推断补上这一列，见 VitalsSchema 的注释。）

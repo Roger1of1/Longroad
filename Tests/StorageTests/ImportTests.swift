@@ -175,13 +175,39 @@ struct ImportTests {
         settlements: [ExportEnvelope.Settlement] = [],
         events: [ExportEnvelope.Event] = [],
         journalTags: [ExportEnvelope.JournalTag] = [],
+        sceneSnapshots: [ExportEnvelope.SceneSnapshot] = [],
+        focusSessions: [ExportEnvelope.FocusSession] = [],
         schemaVersion: Int = VitalsSchema.schema.version.major
     ) -> ExportEnvelope {
         ExportEnvelope(
             schemaVersion: schemaVersion, engineVersion: "",
             exportedAt: Date(timeIntervalSince1970: 1_757_000_000),
             observations: observations, settlements: settlements,
-            events: events, journalTags: journalTags
+            events: events, journalTags: journalTags,
+            sceneSnapshots: sceneSnapshots, focusSessions: focusSessions
+        )
+    }
+
+    private func sceneSnapshot(
+        cycle: String, generatedAt: TimeInterval, reason: String = "settlement"
+    ) -> ExportEnvelope.SceneSnapshot {
+        ExportEnvelope.SceneSnapshot(
+            cycleID: cycle, generatedAt: Date(timeIntervalSince1970: generatedAt),
+            reason: reason, payload: Data("payload-\(cycle)".utf8)
+        )
+    }
+
+    private func focusSession(
+        id: String, start: TimeInterval, end: TimeInterval?
+    ) -> ExportEnvelope.FocusSession {
+        ExportEnvelope.FocusSession(
+            sessionID: id, kind: "reading", start: Date(timeIntervalSince1970: start),
+            end: end.map { Date(timeIntervalSince1970: $0) },
+            endReason: end == nil ? nil : "user", statusTier: 2,
+            readingMinutes: 25, walkingMinutes: 5,
+            segmentsPayload: Data("segments-\(id)".utf8),
+            costPayload: end == nil ? nil : Data("cost-\(id)".utf8),
+            selfRating: nil, experimentArm: nil, hrCoverage: 0.8
         )
     }
 
@@ -489,5 +515,94 @@ struct ImportTests {
         #expect(summary == ImportSummary(inserted: populatedRowCount, updated: 0, unchanged: 0, skipped: 0))
         #expect(try await target.store.loadEngineSnapshot() == nil)
         #expect(try await target.store.exportEnvelope().engineVersion == "")
+    }
+
+    // MARK: - 阶段 3 Task 10：场景快照与专注会话
+
+    @Test("场景快照按 generatedAt、专注会话按 sessionID 幂等导入；同一份载荷导两次第二次全 unchanged")
+    func sceneSnapshotsAndFocusSessionsImportIdempotently() async throws {
+        let target = try makeStore()
+        let payload = envelope(
+            sceneSnapshots: [
+                sceneSnapshot(cycle: "c1", generatedAt: 1_000),
+                sceneSnapshot(cycle: "c2", generatedAt: 2_000),
+            ],
+            focusSessions: [
+                focusSession(id: "s1", start: 500, end: 1_500),
+            ]
+        )
+        let first = try await target.store.importEnvelope(payload)
+        #expect(first == ImportSummary(inserted: 3, updated: 0, unchanged: 0, skipped: 0))
+
+        let second = try await target.store.importEnvelope(payload)
+        #expect(second == ImportSummary(inserted: 0, updated: 0, unchanged: 3, skipped: 0))
+
+        let reexported = try await target.store.exportEnvelope()
+        #expect(reexported.sceneSnapshots.count == 2)
+        #expect(reexported.focusSessions.count == 1)
+        #expect(reexported.focusSessions.first?.sessionID == "s1")
+
+        // 同一 sessionID、不同内容的第二份载荷：按 sessionID 合并覆盖，不新增一行。
+        let updatedPayload = envelope(focusSessions: [focusSession(id: "s1", start: 500, end: 1_800)])
+        let third = try await target.store.importEnvelope(updatedPayload)
+        #expect(third == ImportSummary(inserted: 0, updated: 1, unchanged: 0, skipped: 0))
+        #expect(try await target.store.exportEnvelope().focusSessions.count == 1)
+    }
+
+    @Test("导入场景快照后仍然只保留最近 keepSceneSnapshots 行——导入路径与实时写入路径共用同一条不变式")
+    func importedSceneSnapshotsAreStillTrimmed() async throws {
+        let target = try makeStore()
+        // 本地已经写了 10 行实时快照。
+        for index in 0..<10 {
+            try await target.store.saveSceneSnapshot(SceneSnapshotSnapshot(
+                cycleID: "local-\(index)", generatedAt: Date(timeIntervalSince1970: TimeInterval(index)),
+                reason: "settlement", payload: Data()
+            ))
+        }
+        // 备份带来 keepSceneSnapshots 行，generatedAt 全部晚于本地已有的 10 行。
+        let backupSnapshots = (0..<VitalsStore.keepSceneSnapshots).map {
+            sceneSnapshot(cycle: "backup-\($0)", generatedAt: TimeInterval(100 + $0))
+        }
+        _ = try await target.store.importEnvelope(envelope(sceneSnapshots: backupSnapshots))
+
+        let reexported = try await target.store.exportEnvelope()
+        #expect(reexported.sceneSnapshots.count == VitalsStore.keepSceneSnapshots)
+        // 本地那 10 行全部比备份的旧，应该被裁掉，只剩备份带来的行。
+        #expect(reexported.sceneSnapshots.allSatisfy { $0.cycleID.hasPrefix("backup-") })
+    }
+
+    @Test("导入中途失败会 rollback，不留半份写入——用只读容器（allowsSave: false）制造一个真实的 save() 失败点")
+    func importRollsBackOnSaveFailureAndLeavesNoPartialWrite() async throws {
+        // 只读配置：内部的 insert 会正常挂到 modelContext 的待写队列里，但最后的
+        // modelContext.save() 会因为 allowsSave: false 抛错——这是一个真实可复现的失败点，
+        // 不是假设出来的（ReadOnlyStoreTests.readOnlyContainerOpensV3StoreAndRejectsWrites
+        // 已经证明了这个行为）。`allowsSave: false` 只在真实落盘的存储上表现良好——
+        // 内存容器配上 allowsSave: false 会在建容器这一步就失败（跟本测试想验的东西无关），
+        // 所以这里用临时目录落一个真实文件，与 ReadOnlyStoreTests 同款做法。
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ImportRollbackTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appendingPathComponent(VitalsStoreLocation.storeFileName)
+        _ = try VitalsSchema.container(at: storeURL)
+
+        let configuration = ModelConfiguration(
+            schema: VitalsSchema.schema, url: storeURL, allowsSave: false, cloudKitDatabase: .none
+        )
+        let container = try ModelContainer(for: VitalsSchema.schema, configurations: [configuration])
+        let store = VitalsStore(modelContainer: container)
+
+        let payload = envelope(
+            journalTags: [journalTag(cycleStart: 1_000, question: "Feel sick?", answeredYes: true, notes: "x")]
+        )
+        await #expect(throws: (any Error).self) {
+            _ = try await store.importEnvelope(payload)
+        }
+
+        // rollback() 真的丢弃了那条待写的 JournalTag：同一个 store（同一个 modelContext）
+        // 再查一次，一行都不该看到——不是"磁盘上没有"（allowsSave: false 本来就写不进磁盘），
+        // 而是"这个 actor 自己的上下文里也不再有一条悬着的、可能被下一次无关 save() 顺手提交的脏数据"。
+        let reexported = try await store.exportEnvelope()
+        #expect(reexported.journalTags.isEmpty)
     }
 }
