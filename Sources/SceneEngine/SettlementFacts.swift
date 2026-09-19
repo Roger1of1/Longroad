@@ -1,0 +1,57 @@
+import Foundation
+import VitalsCore
+
+/// 结算给场景的事实（规格 10.6 线稿态表的输入、10.2 年龄行与不透明度）。由 Task 11 从当日结算与最近一次周更算好，
+/// 以值类型传入，场景引擎不 import AgeEngine（widget 进程不链接它）。
+public struct SettlementFacts: Sendable, Equatable, Codable {
+    /// 今晨四档状态；nil = PENDING / UNSCORABLE / TRAVEL 期间未评估。
+    public let statusTier: StatusTier?
+    /// 临时结算（recovery 尚未 SCORED 时的过渡结算）。
+    public let isProvisional: Bool
+    /// recovery 已 SCORED。
+    public let isScored: Bool
+    /// 昨夜有 WHOOP 睡眠记录（预报与睡眠项都要它）。
+    public let hasSleepRecord: Bool
+    /// Apple Watch 昨日佩戴充足且有手表来源。
+    public let watchWornYesterday: Bool
+    /// 基准年龄校准中（规格 6.4 冷启动条件未解除）。
+    public let isAgeCalibrating: Bool
+    /// 滞后后的显示整数 Δ；校准中为 nil。
+    public let ageDisplayDelta: Int?
+    /// 年龄区间半宽（岁），决定不透明度。
+    public let ageHalfWidth: Double
+    /// 点小人才出现的年龄行（`AgeLineFormatter` 已排好版；校准中为「校准中」）。
+    public let ageLine: String
+    /// 当日为 TRAVEL：位置照常，坡度与精神头按线稿态。
+    public let isTravel: Bool
+
+    public init(
+        statusTier: StatusTier?,
+        isProvisional: Bool,
+        isScored: Bool,
+        hasSleepRecord: Bool,
+        watchWornYesterday: Bool,
+        isAgeCalibrating: Bool,
+        ageDisplayDelta: Int?,
+        ageHalfWidth: Double,
+        ageLine: String,
+        isTravel: Bool
+    ) {
+        self.statusTier = statusTier
+        self.isProvisional = isProvisional
+        self.isScored = isScored
+        self.hasSleepRecord = hasSleepRecord
+        self.watchWornYesterday = watchWornYesterday
+        self.isAgeCalibrating = isAgeCalibrating
+        self.ageDisplayDelta = ageDisplayDelta
+        self.ageHalfWidth = ageHalfWidth
+        self.ageLine = ageLine
+        self.isTravel = isTravel
+    }
+
+    /// 状态档是否可用于坡度与精神头：临时结算、未 SCORED、TRAVEL 都按「缺档」处理（规格 10.6 线稿态表第一行）。
+    var effectiveStatusTier: StatusTier? {
+        guard !isProvisional, isScored, !isTravel else { return nil }
+        return statusTier
+    }
+}

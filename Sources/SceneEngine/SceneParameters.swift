@@ -1,0 +1,63 @@
+import Foundation
+
+/// 一张画的全部参数（规格 10.2「骨架与实现」、11.1 SceneEngine 输出）。`SceneRendering`、widget、app 屏只读它画图，不做任何语义计算；
+/// 同一 `SceneParameters` 在任何家族与任何进程画出同一张画（规格 13 确定性测试）。
+public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
+    /// 坡度档（accessoryInline 的坡度词由它出）。
+    public let slopeTier: SlopeTier
+    /// 坡角（屏幕视角，度）。
+    public let slopeDegrees: Double
+    /// 小人位置 u ∈ [0, 1]。
+    public let position: Double
+    /// 虚线投影 û；仅当 û − u > `SceneConstants.Scene.Projection.minimumGap` 时非 nil。
+    public let projectedPosition: Double?
+    /// 天气；nil = 天空空白（配 `SketchFlags.emptySky`）。
+    public let weather: Weather?
+    public let body: BodyShape
+    public let spirit: Spirit
+    public let posture: Posture
+    /// 关键帧相位 ∈ [0, 1)；组件固定 0（只画一帧姿态快照），app 内由 `TimelineView(.animation)` 驱动。
+    public let keyframePhase: Double
+    /// 线稿态标志。
+    public let sketch: SketchFlags
+    /// 小人不透明度 ∈ [0.7, 1.0]，按年龄区间半宽；线稿态时仍算出但渲染忽略。
+    public let figureOpacity: Double
+    /// 字幕行（渲染按家族截断）。
+    public let subtitle: String
+    /// 点小人才出现的年龄行文案；显示与否由 `SceneTimelineEntry.showsAgeLine` 决定。
+    public let ageLine: String
+    /// `SceneEngine.version`。
+    public let sceneVersion: String
+
+    public init(
+        slopeTier: SlopeTier,
+        slopeDegrees: Double,
+        position: Double,
+        projectedPosition: Double?,
+        weather: Weather?,
+        body: BodyShape,
+        spirit: Spirit,
+        posture: Posture,
+        keyframePhase: Double,
+        sketch: SketchFlags,
+        figureOpacity: Double,
+        subtitle: String,
+        ageLine: String,
+        sceneVersion: String
+    ) {
+        self.slopeTier = slopeTier
+        self.slopeDegrees = slopeDegrees
+        self.position = position
+        self.projectedPosition = projectedPosition
+        self.weather = weather
+        self.body = body
+        self.spirit = spirit
+        self.posture = posture
+        self.keyframePhase = keyframePhase
+        self.sketch = sketch
+        self.figureOpacity = figureOpacity
+        self.subtitle = subtitle
+        self.ageLine = ageLine
+        self.sceneVersion = sceneVersion
+    }
+}

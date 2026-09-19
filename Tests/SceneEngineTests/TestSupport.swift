@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 @testable import SceneEngine
 
 /// 浮点近似比较，容差显式写出（阶段 3 计划 Global Constraints「浮点断言」）。
@@ -70,5 +71,89 @@ enum GoldenDay {
 
     static func hour(of date: Date) -> Double {
         date.timeIntervalSince(day0) / 3_600
+    }
+}
+
+// MARK: - 场景合成夹具（Task 8）
+
+/// 35 岁男 k = 48/45 的黄金阶梯（Task 5 `MicrolifeLadderBuilder` 黄金值）与一组「一切正常」的输入；各测试在此基础上改一两个字段。
+enum SceneFixtures {
+    /// 睡够（睡眠项 0）的阶梯：knots −k × 0.25 × [3.0, 2.2, 0, −1.7, −2.8]，短睡最低 −k × 0.34 × 1.3。
+    static let sleptLadder = MicrolifeLadder(
+        sleepMicrolives: 0,
+        sleepMinimum: -0.4714666666666667,
+        stepKnots: [0, 4_000, 6_000, 8_000, 10_000],
+        microliveKnots: [-0.8, -0.5866666666666667, 0, 0.4533333333333333, 0.7466666666666666]
+    )
+
+    /// 短睡（睡眠项 = 最低）的阶梯。
+    static let shortSleepLadder = MicrolifeLadder(
+        sleepMicrolives: -0.4714666666666667,
+        sleepMinimum: -0.4714666666666667,
+        stepKnots: sleptLadder.stepKnots,
+        microliveKnots: sleptLadder.microliveKnots
+    )
+
+    /// day 0 10:00（+8 h），与 `GoldenDay` 同一天。
+    static let now = GoldenDay.at(day: 0, hour: 10)
+    /// 当日 23:00 入睡。
+    static let bedtime = GoldenDay.at(day: 0, hour: 23)
+
+    static func facts(
+        statusTier: StatusTier? = .steady,
+        isProvisional: Bool = false,
+        isScored: Bool = true,
+        hasSleepRecord: Bool = true,
+        watchWornYesterday: Bool = true,
+        isAgeCalibrating: Bool = false,
+        ageDisplayDelta: Int? = -3,
+        ageHalfWidth: Double = 1.5,
+        ageLine: String = "比实际 −3 岁 (35–39)",
+        isTravel: Bool = false
+    ) -> SettlementFacts {
+        SettlementFacts(
+            statusTier: statusTier, isProvisional: isProvisional, isScored: isScored,
+            hasSleepRecord: hasSleepRecord, watchWornYesterday: watchWornYesterday,
+            isAgeCalibrating: isAgeCalibrating, ageDisplayDelta: ageDisplayDelta,
+            ageHalfWidth: ageHalfWidth, ageLine: ageLine, isTravel: isTravel
+        )
+    }
+
+    /// 静坐 20 分钟的识别状态（姿态默认坐着读书）。
+    static func sedentaryActivity(sinceMinutesAgo minutes: Double = 20) -> ActivityRecognizerState {
+        ActivityRecognizerState(
+            current: .sedentary, candidate: nil, candidateBuckets: 0, exitGraceRemaining: 0,
+            stateSince: now.addingTimeInterval(-minutes * 60), lastExerciseEnd: nil, lastHeartRateAt: now
+        )
+    }
+
+    /// 周更两次后（Δ 首次 −3，再 −3）的体型状态。
+    static func bodyState(delta: Double = -3) -> BodyShapeState {
+        var state = BodyShapeState()
+        BodyShapeSmoother.update(&state, posteriorDelta: delta, weekIndex: 1)
+        return state
+    }
+
+    static func inputs(
+        facts: SettlementFacts = facts(),
+        ladder: MicrolifeLadder = sleptLadder,
+        stepsNow: Double? = 6_000,
+        stepRatePerMinute120: Double? = 10,
+        minutesUntilHabitualBedtime: Double? = 13 * 60,
+        activity: ActivityRecognizerState = sedentaryActivity(),
+        exerciseRecovery: Double = 0,
+        weather: Weather? = .clear,
+        body: BodyShapeState = bodyState(),
+        session: SessionOverride? = nil,
+        subtitle: String = "",
+        now: Date = now,
+        habitualBedtime: Date? = bedtime
+    ) -> SceneInputs {
+        SceneInputs(
+            facts: facts, ladder: ladder, stepsNow: stepsNow, stepRatePerMinute120: stepRatePerMinute120,
+            minutesUntilHabitualBedtime: minutesUntilHabitualBedtime, activity: activity,
+            exerciseRecovery: exerciseRecovery, weather: weather, body: body, session: session,
+            subtitle: subtitle, now: now, habitualBedtime: habitualBedtime
+        )
     }
 }
