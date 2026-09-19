@@ -52,6 +52,11 @@ private actor StubHealthQuerying: HealthQuerying {
 
     func menstrualFlowDays(from: Date, to: Date) async throws -> [Date] { [] }
 
+    func bucketStatistics(
+        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
+        allowedSources: [SourceDescriptor]
+    ) async throws -> [Date: Double] { [:] }
+
     func latestSampleEnd(category: HealthCategory, allowedSources: [SourceDescriptor]) async throws -> Date? { nil }
 
     func samples(

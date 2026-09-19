@@ -30,12 +30,12 @@ struct BackgroundDeliveryPlanTests {
         #expect(entry?.frequency == .daily)
     }
 
-    @Test("注册表覆盖规格要求的六个类型")
+    @Test("注册表覆盖规格 11.5 的六个类型 + 10.4 姿态输入的白天心率（Task 12 裁定）")
     func coversRequiredTypes() {
         let identifiers = Set(BackgroundDeliveryPlan.entries.map(\.identifier))
         #expect(identifiers == Set([
             "sleepAnalysis", "vo2Max", "stepCount",
-            "restingHeartRate", "walkingSpeed", "workoutType",
+            "restingHeartRate", "walkingSpeed", "workoutType", "heartRate",
         ]))
     }
 
@@ -45,7 +45,7 @@ struct BackgroundDeliveryPlanTests {
         #expect(identifiers.count == Set(identifiers).count)
     }
 
-    @Test("六个类型的频率逐一钉死，不能只靠 identifier 集合掩护")
+    @Test("七个类型的频率逐一钉死，不能只靠 identifier 集合掩护")
     func allFrequenciesMatchSpec() {
         // `coversRequiredTypes` 只比对 identifier 集合，不比对频率——
         // 单独把 restingHeartRate 或 workoutType 的频率改错，那条测试仍会绿。
@@ -57,6 +57,7 @@ struct BackgroundDeliveryPlanTests {
             ("stepCount", .hourly),
             ("restingHeartRate", .hourly),
             ("walkingSpeed", .daily),
+            ("heartRate", .hourly),
         ]
         for (identifier, frequency) in expected {
             let entry = BackgroundDeliveryPlan.entries.first { $0.identifier == identifier }

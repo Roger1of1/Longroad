@@ -185,6 +185,60 @@ public struct HealthKitQuerying: HealthQuerying {
         }
     }
 
+    /// 有样本的桶的统计值（阶段 3 Task 12，规格 10.4 五分钟桶）。
+    ///
+    /// 累计量走 `.cumulativeSum`，离散量走 `.discreteAverage`——`HKStatisticsCollectionQuery` 对累计量请求均值会抛
+    /// NSException（见 `average` 的注释），所以选项按量分派，调用方不用知道哪种量能求什么。
+    /// 桶从 `from` 起对齐（`anchorDate: from`）；`enumerateStatistics` 给出的空桶（`sumQuantity()` / `averageQuantity()` 为 nil）
+    /// 不进结果。区间内没有任何匹配样本时 HealthKit 可能回调 `HKError.errorNoData`，归空字典；其它错误照抛。
+    public func bucketStatistics(
+        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
+        allowedSources: [SourceDescriptor]
+    ) async throws -> [Date: Double] {
+        precondition(
+            bucketLength >= 60 && bucketLength.truncatingRemainder(dividingBy: 60) == 0,
+            "桶长必须是整分钟"
+        )
+        guard let type = Self.quantityType(quantity),
+              let unit = Self.unit(quantity) else { return [:] }
+        let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
+        let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
+        ])
+        var interval = DateComponents()
+        interval.minute = Int(bucketLength / 60)
+        let isCumulative = Self.isCumulative(quantity)
+
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(
+                quantityType: type,
+                quantitySamplePredicate: combined,
+                options: isCumulative ? .cumulativeSum : .discreteAverage,
+                anchorDate: from,
+                intervalComponents: interval
+            )
+            query.initialResultsHandler = { _, collection, error in
+                if let error {
+                    if let healthError = error as? HKError, healthError.code == .errorNoData {
+                        continuation.resume(returning: [:])
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
+                    return
+                }
+                var result: [Date: Double] = [:]
+                collection?.enumerateStatistics(from: from, to: to) { statistics, _ in
+                    let quantity = isCumulative ? statistics.sumQuantity() : statistics.averageQuantity()
+                    if let quantity {
+                        result[statistics.startDate] = quantity.doubleValue(for: unit)
+                    }
+                }
+                continuation.resume(returning: result)
+            }
+            store.execute(query)
+        }
+    }
+
     /// 离散量的算术平均。
     ///
     /// 实机行为：区间内没有匹配样本时，`HKStatisticsQuery` 的回调给的是
@@ -342,6 +396,15 @@ public struct HealthKitQuerying: HealthQuerying {
         return HKQuery.predicateForObjects(from: Set(matched))
     }
 
+    /// 累计量（求和才有意义）还是离散量（均值才有意义）。HealthKit 的 `HKQuantityType.aggregationStyle` 也能回答，
+    /// 但按枚举写死让 macOS 上的单测与文档都不依赖 HealthKit 对象。
+    private static func isCumulative(_ quantity: HealthQuantity) -> Bool {
+        switch quantity {
+        case .stepCount, .appleStandTime: true
+        case .walkingSpeed, .vo2Max, .restingHeartRate, .heartRate: false
+        }
+    }
+
     private static func categoryType(_ category: HealthCategory) -> HKCategoryType {
         switch category {
         case .sleepAnalysis: HKCategoryType(.sleepAnalysis)
@@ -400,6 +463,9 @@ public struct HealthKitQuerying: HealthQuerying {
 }
 
 extension HKWorkoutActivityType {
+    /// `WorkoutRecord.sport` 的字符串。阶段 3 Task 12 加了断续活动的各项（高尔夫、网球、球类），
+    /// 名字与 `SceneConstants.Activity.intermittentSports` 逐一对应——活动识别的 `isIntermittentWorkout`
+    ///（规格 10.4「断续 = HealthKit 锻炼类型为 golf / tennis / 球类」）靠这里的名字对照，映成 "other" 就认不出来。
     var name: String {
         switch self {
         case .running: "running"
@@ -407,6 +473,23 @@ extension HKWorkoutActivityType {
         case .hiking: "hiking"
         case .cycling: "cycling"
         case .traditionalStrengthTraining, .functionalStrengthTraining: "strength"
+        case .golf: "golf"
+        case .tennis: "tennis"
+        case .badminton: "badminton"
+        case .squash: "squash"
+        case .racquetball: "racquetball"
+        case .tableTennis: "tableTennis"
+        case .basketball: "basketball"
+        case .soccer: "soccer"
+        case .americanFootball: "americanFootball"
+        case .baseball: "baseball"
+        case .softball: "softball"
+        case .volleyball: "volleyball"
+        case .handball: "handball"
+        case .cricket: "cricket"
+        case .rugby: "rugby"
+        case .hockey: "hockey"
+        case .lacrosse: "lacrosse"
         default: "other"
         }
     }

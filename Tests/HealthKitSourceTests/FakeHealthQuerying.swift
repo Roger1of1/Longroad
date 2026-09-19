@@ -54,6 +54,9 @@ actor FakeHealthQuerying: HealthQuerying {
     private(set) var lastSamplesQuantity: HealthQuantity?
     private(set) var lastSamplesRange: Range<Date>?
     private(set) var lastSamplesSources: [SourceDescriptor]?
+    /// `bucketStatistics` 的返回值（阶段 3 Task 12），按量分别设；调用参数记在 `bucketStatisticsCalls`。
+    var bucketStatisticsByQuantity: [HealthQuantity: [Date: Double]] = [:]
+    private(set) var bucketStatisticsCalls: [(quantity: HealthQuantity, range: Range<Date>, bucketLength: TimeInterval, sources: [SourceDescriptor])] = []
 
     /// 便利初始化器：所有量返回同一份来源列表，兼容修复前就有的测试写法。
     init(
@@ -111,6 +114,10 @@ actor FakeHealthQuerying: HealthQuerying {
         sampleList = samples
     }
 
+    func setBucketStatistics(_ values: [Date: Double], for quantity: HealthQuantity) {
+        bucketStatisticsByQuantity[quantity] = values
+    }
+
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
         sourcesByQuantity[quantity] ?? []
     }
@@ -160,6 +167,15 @@ actor FakeHealthQuerying: HealthQuerying {
         allowedSourcesByQuantity[quantity] = allowedSources
         lastAverageRange = from..<to
         return averages[quantity]
+    }
+
+    func bucketStatistics(
+        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
+        allowedSources: [SourceDescriptor]
+    ) async throws -> [Date: Double] {
+        allowedSourcesByQuantity[quantity] = allowedSources
+        bucketStatisticsCalls.append((quantity, from..<to, bucketLength, allowedSources))
+        return bucketStatisticsByQuantity[quantity] ?? [:]
     }
 
     func menstrualFlowDays(from: Date, to: Date) async throws -> [Date] {

@@ -33,6 +33,9 @@ public struct BackgroundDeliveryPlan: Sendable {
         // iOS 对 stepCount 的后台交付上限就是 hourly。
         .init(identifier: "stepCount", frequency: .hourly),
         .init(identifier: "restingHeartRate", frequency: .hourly),
+        // 阶段 3 Task 12 裁定（规格 11.5 的清单没列它，10.4「延迟的诚实说明」按它的每小时交付估「手机后台 → 组件」的延迟）：
+        // 白天心率是活动识别（姿态）的输入，交付到达 → `TriggerHub` 走一次位置 / 姿态刷新；上限同样是 hourly。
+        .init(identifier: "heartRate", frequency: .hourly),
         // 由 iPhone 产生，变化慢。
         .init(identifier: "walkingSpeed", frequency: .daily),
     ]

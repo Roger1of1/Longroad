@@ -27,8 +27,9 @@ let package = Package(
         .target(name: "Storage", dependencies: ["VitalsCore"]),
         .testTarget(name: "StorageTests", dependencies: ["Storage"]),
         // 阶段 3 Task 1：`HealthProfileReading.biologicalSex()` 返回 `ModelEngine.Sex`，故加 ModelEngine。
-        .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine"]),
-        .testTarget(name: "HealthKitSourceTests", dependencies: ["HealthKitSource", "ModelEngine"]),
+        // 阶段 3 Task 12：`HealthKitSource.intradayBuckets` 返回 `SceneEngine.ActivityBucket`，故加 SceneEngine（它只依赖 VitalsCore）。
+        .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine", "SceneEngine"]),
+        .testTarget(name: "HealthKitSourceTests", dependencies: ["HealthKitSource", "ModelEngine", "SceneEngine"]),
         // 阶段 3 Task 11：结算接进年龄引擎（AgeEngine）与体型平滑状态（SceneEngine 的 BodyShapeState / BodyShapeSmoother）。
         .target(
             name: "Ingestion",

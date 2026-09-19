@@ -1,5 +1,6 @@
 import Foundation
 import os
+import SceneEngine
 import VitalsCore
 
 /// HealthKit 侧的唯一入口。所有查询都带来源谓词。
@@ -170,6 +171,59 @@ public actor HealthKitSource {
         try await appleWorkouts(from: date, to: now)
             .filter { $0.end > date && $0.end <= now }
             .sorted { ($0.end, $0.workoutID.rawValue) < ($1.end, $1.workoutID.rawValue) }
+    }
+
+    // MARK: - 日内桶（阶段 3 Task 12；规格 10.4「输入」）
+
+    /// `[from, to)` 按 `bucketLength`（默认 5 min，`heartRateBucketLength`）切成等长桶：步数桶求和（Apple Watch + iPhone 来源，
+    /// HealthKit 自己去重）+ 心率桶均值（只要手表来源）。返回**完整栅格**——没样本的桶也在，`steps` / `heartRate` 为 nil
+    ///（`ActivityRecognizer` 靠「最近 15 分钟无心率样本」判未知，空桶必须出现在序列里）。按桶起点升序。
+    ///
+    /// 某个量没有白名单内的来源时该量整列 nil（不抛）：没手表的用户步数照常、心率全空 → 识别恒为未知，与规格 10.4「未知」一致。
+    /// 来源缓存未就绪照抛（`HealthSourceError.sourceCacheNotReady`）。`to ≤ from` 或桶长非正给空数组。
+    public func intradayBuckets(
+        from: Date, to: Date, bucketLength: TimeInterval = HealthKitSource.heartRateBucketLength
+    ) async throws -> [ActivityBucket] {
+        guard to > from, bucketLength > 0 else { return [] }
+        let steps = try await bucketStatistics(.stepCount, from: from, to: to, bucketLength: bucketLength)
+        let heartRate = try await bucketStatistics(.heartRate, from: from, to: to, bucketLength: bucketLength)
+        return Self.assembleBuckets(from: from, to: to, bucketLength: bucketLength, steps: steps, heartRate: heartRate)
+    }
+
+    /// 纯函数：把两张「桶起点 → 值」表铺到 `[from, to)` 的完整栅格上。桶起点 = from + k·bucketLength，与 HealthKit
+    /// `anchorDate: from` 的对齐一致；统计表里的起点按同一栅格取整后归桶（防止 HealthKit 返回的起点有亚秒抖动）。
+    static func assembleBuckets(
+        from: Date, to: Date, bucketLength: TimeInterval, steps: [Date: Double], heartRate: [Date: Double]
+    ) -> [ActivityBucket] {
+        func slot(_ date: Date) -> Int {
+            Int((date.timeIntervalSince(from) / bucketLength).rounded(.down))
+        }
+        var stepsBySlot: [Int: Double] = [:]
+        for (start, value) in steps { stepsBySlot[slot(start), default: 0] += value }
+        var heartRateBySlot: [Int: Double] = [:]
+        for (start, value) in heartRate { heartRateBySlot[slot(start)] = value }
+
+        let count = Int((to.timeIntervalSince(from) / bucketLength).rounded(.up))
+        return (0..<count).map { index in
+            ActivityBucket(
+                start: from.addingTimeInterval(Double(index) * bucketLength),
+                steps: stepsBySlot[index],
+                heartRate: heartRateBySlot[index]
+            )
+        }
+    }
+
+    private func bucketStatistics(
+        _ quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval
+    ) async throws -> [Date: Double] {
+        let allowed = try allowedSources(for: quantity)
+        guard !allowed.isEmpty else {
+            logger.notice("\(quantity.rawValue, privacy: .public) 没有可用来源，日内桶整列为空")
+            return [:]
+        }
+        return try await querying.bucketStatistics(
+            quantity: quantity, from: from, to: to, bucketLength: bucketLength, allowedSources: allowed
+        )
     }
 
     // MARK: - 月经锚点（阶段 3 Task 2）

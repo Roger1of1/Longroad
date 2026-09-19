@@ -58,6 +58,17 @@ public protocol HealthQuerying: Sendable {
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
     ) async throws -> [(date: Date, value: Double)]
 
+    /// 把 `[from, to)` 从 `from` 起切成长 `bucketLength` 的等长桶，返回**有样本的桶**的 `桶起点 → 统计值`：
+    /// 累计量（步数、站立时长）给桶内求和，离散量（心率、步速、VO2 max）给桶内均值；空桶不出现在结果里
+    ///（调用方据此区分「0 步」与「没样本」，`ActivityBucket` 的 nil 语义）。只统计 `allowedSources` 的样本。
+    ///
+    /// 阶段 3 Task 12：`HealthKitSource.intradayBuckets` 用它拼 5 分钟桶（规格 10.4「输入」：心率桶均值 + 步数桶求和）。
+    /// 与 `occupiedBucketCount` 同一条 `HKStatisticsCollectionQuery` 路径，不逐条拉样本（规格 4.5）。
+    func bucketStatistics(
+        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
+        allowedSources: [SourceDescriptor]
+    ) async throws -> [Date: Double]
+
     /// `[from, to)` 内有 `menstrualFlow` 记录且流量**不是** `.none` 的当地日历日（各日零点，升序、去重）。
     /// 月经记录不走来源白名单（用户在健康 app 手记或经期 app 写入都算），所以没有 `allowedSources`。
     /// 区间内没有样本返回空数组（HealthKit 的 `errorNoData` 也归空）。阶段 3 Task 2 的月经锚点用。

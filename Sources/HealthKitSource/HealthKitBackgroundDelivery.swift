@@ -73,6 +73,7 @@ public struct HealthKitBackgroundDelivery: Sendable {
         case "vo2Max": HKQuantityType(.vo2Max)
         case "stepCount": HKQuantityType(.stepCount)
         case "restingHeartRate": HKQuantityType(.restingHeartRate)
+        case "heartRate": HKQuantityType(.heartRate)
         case "walkingSpeed": HKQuantityType(.walkingSpeed)
         case "workoutType": HKSampleType.workoutType()
         default: nil
