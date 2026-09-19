@@ -178,7 +178,35 @@ public actor VitalsStore {
 
     /// 快照行。按 `updatedAt` 降序取第一条只是防御：先查后写已保证至多一条。
     private func findSnapshotRow() throws -> EngineStateRecord? {
-        let key = EngineStateRecord.snapshotFeatureKey
+        try findStateRow(featureKey: EngineStateRecord.snapshotFeatureKey)
+    }
+
+    // MARK: - 其它派生状态行（阶段 3 Task 11）
+
+    /// 按 `featureKey` 写一行派生状态（`"_ageLag"` 的 `DisplayLagState`、`"_bodyShape"` 的 `BodyShapeState`、
+    /// `"_ageWeekly"` 的 `BaselineAgeEstimate`，阶段 3 计划「命名与版本」表）。与 `saveEngineSnapshot` 同一模式：
+    /// 同一 key 永远只有一行，先查后写；`payload` 对 Storage 是不透明 JSON；`engineVersion` 记产出它的引擎版本
+    /// （年龄行是 `AgeEngine.version`）；`at` 写进 `updatedAt`。`featureKey` 必须以下划线开头（不与 `FeatureKey.rawValue` 撞名）。
+    public func saveState(featureKey: String, payload: Data, engineVersion: String, at: Date) throws {
+        precondition(featureKey.hasPrefix("_"), "派生状态行的 featureKey 必须以下划线开头")
+        let target = try findStateRow(featureKey: featureKey) ?? {
+            let fresh = EngineStateRecord(featureKey: featureKey)
+            modelContext.insert(fresh)
+            return fresh
+        }()
+        target.payload = payload
+        target.engineVersion = engineVersion
+        target.updatedAt = at
+        try modelContext.save()
+    }
+
+    /// 读回某 key 的派生状态行；没有时 nil。
+    public func loadState(featureKey: String) throws -> (data: Data, engineVersion: String)? {
+        guard let row = try findStateRow(featureKey: featureKey) else { return nil }
+        return (data: row.payload, engineVersion: row.engineVersion)
+    }
+
+    private func findStateRow(featureKey key: String) throws -> EngineStateRecord? {
         var descriptor = FetchDescriptor<EngineStateRecord>(
             predicate: #Predicate { $0.featureKey == key },
             sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]
@@ -366,6 +394,40 @@ public actor VitalsStore {
                 kind: $0.kind, detail: $0.detail
             )
         }
+    }
+
+    /// 某一种事件里 `recordedAt` 落在 `[from, to)` 的那些，按记录时刻升序（Task 11 的年龄输入：
+    /// 只取近期的 `engineRun` 事件解码，不整表读）。
+    public func events(kind: String, from: Date, to: Date) throws -> [EventLogSnapshot] {
+        let descriptor = FetchDescriptor<EventLogEntry>(
+            predicate: #Predicate { $0.kind == kind && $0.recordedAt >= from && $0.recordedAt < to },
+            sortBy: [SortDescriptor(\.recordedAt)]
+        )
+        return try modelContext.fetch(descriptor).map {
+            EventLogSnapshot(
+                recordedAt: $0.recordedAt, cycleID: $0.cycleID,
+                kind: $0.kind, detail: $0.detail
+            )
+        }
+    }
+
+    /// 最近一条 `degraded` 事件里 `key` 相同的那条的 `reason`；从没有过这个 key → nil。
+    /// 与 `ReadOnlyVitalsStore.latestNeedsReauthorization()` 同一个约定（`EventLogEntry.whoopReauthKey`：
+    /// 追加写的事件表靠「最近一条同 key 事件」表达一个可翻转的布尔标志），写入方（Task 11 编排器）用它做
+    /// 「只在状态翻转时才落一条」，免得每次触发都追加。整表按 kind 取出再在内存里按 key 过滤——谓词够不到
+    /// `detail` 里的 JSON 字段，这张表体量小。
+    public func latestDegradationReason(key: String) throws -> String? {
+        let kind = EventLogEntry.degradedKind
+        let descriptor = FetchDescriptor<EventLogEntry>(
+            predicate: #Predicate { $0.kind == kind },
+            sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
+        )
+        for entry in try modelContext.fetch(descriptor) {
+            guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: entry.detail),
+                  detail.key == key else { continue }
+            return detail.reason
+        }
+        return nil
     }
 
     /// 某一种事件涉及过的周期号去重集合（Task 11 导入去重：`EngineService.run` 在

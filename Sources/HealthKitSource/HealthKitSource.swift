@@ -135,6 +135,43 @@ public actor HealthKitSource {
         )
     }
 
+    // MARK: - 睡眠观察者过滤（规格 11.4 触发 1；阶段 3 Task 11，承接清单第一节第 7 条）
+
+    /// WHOOP app（`com.whoop.iphone`）是否在最近 `within` 秒内往 Health 写过睡眠：
+    /// 存在来源为 WHOOP 的 `sleepAnalysis` 样本且它的 `endDate ≥ now − within`。
+    ///
+    /// 两道过滤各在一处：来源进查询谓词（只问 WHOOP 写的样本，Apple Watch 下午写的小睡根本不进来）；
+    /// 时刻在这里判（恢复备份时 WHOOP 批量补写的旧睡眠 endDate 早于 12 小时，不算）。Task 12 的
+    /// `TriggerHub` 在 `sleepAnalysis` 观察者回调里先问它，false 则不结算、只 `completionHandler`。
+    /// 不走来源缓存：类别类型不在 `refreshSourceCache` 的枚举里，来源谓词按 bundle id 现查。
+    public func hasRecentWhoopSleepWrite(within: TimeInterval, now: Date) async throws -> Bool {
+        let whoop = [SourceDescriptor(bundleIdentifier: SourceAllowlist.whoopBundle, name: "WHOOP")]
+        guard let end = try await querying.latestSampleEnd(category: .sleepAnalysis, allowedSources: whoop) else {
+            return false
+        }
+        return end >= now.addingTimeInterval(-within)
+    }
+
+    // MARK: - 年龄引擎的输入（阶段 3 Task 11）
+
+    /// `[from, to)` 内 Apple Watch 的逐条 VO2 max 估计（mL/kg/min），按时刻升序；没有手表来源时空数组。
+    /// 规格 6.3：VO2 max 取 60 日均值，`AgeInputsBuilder` 在这上面算均值、样本数与是否过期。
+    public func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+        let allowed = try allowedSources(for: .vo2Max)
+        guard !allowed.isEmpty else {
+            logger.notice("vo2Max 没有可用来源，样本为空")
+            return []
+        }
+        return try await querying.samples(quantity: .vo2Max, from: from, to: to, allowedSources: allowed)
+    }
+
+    /// `end ∈ (date, now]` 的 Apple Watch 锻炼，按结束时刻升序——只给**已结束**的锻炼（Task 6 传下：预报只收 `lastWorkoutEnd`）。
+    public func workoutsEndedAfter(_ date: Date, until now: Date) async throws -> [WorkoutRecord] {
+        try await appleWorkouts(from: date, to: now)
+            .filter { $0.end > date && $0.end <= now }
+            .sorted { ($0.end, $0.workoutID.rawValue) < ($1.end, $1.workoutID.rawValue) }
+    }
+
     // MARK: - 月经锚点（阶段 3 Task 2）
 
     /// 同一次经期的两个记录日最多相隔这么久（秒）；更近的记录日并成同一次经期。

@@ -32,6 +32,10 @@ actor FakeHealthQuerying: HealthQuerying {
     var workoutRecords: [WorkoutRecord]
     /// `menstrualFlowDays` 的返回值（阶段 3 Task 2）；调用参数记在 `lastFlowDaysRange`。
     var flowDays: [Date] = []
+    /// `latestSampleEnd` 的返回值（阶段 3 Task 11）；调用参数记在 `lastCategory` / `lastCategorySources`。
+    var latestCategoryEnd: Date?
+    /// `samples` 的返回值（阶段 3 Task 11）；调用参数记在 `lastSamplesQuantity` / `lastSamplesRange` / `lastSamplesSources`。
+    var sampleList: [(date: Date, value: Double)] = []
 
     private(set) var lastAllowedSources: [SourceDescriptor] = []
     /// 每个量最近一次被查询时收到的来源列表。`lastAllowedSources` 会被后续调用覆盖，
@@ -44,6 +48,12 @@ actor FakeHealthQuerying: HealthQuerying {
     private(set) var lastAverageRange: Range<Date>?
     private(set) var lastLatestDay: Date?
     private(set) var lastFlowDaysRange: Range<Date>?
+    private(set) var lastCategory: HealthCategory?
+    private(set) var lastCategorySources: [SourceDescriptor]?
+    private(set) var latestSampleEndCallCount = 0
+    private(set) var lastSamplesQuantity: HealthQuantity?
+    private(set) var lastSamplesRange: Range<Date>?
+    private(set) var lastSamplesSources: [SourceDescriptor]?
 
     /// 便利初始化器：所有量返回同一份来源列表，兼容修复前就有的测试写法。
     init(
@@ -91,6 +101,14 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func setFlowDays(_ days: [Date]) {
         flowDays = days
+    }
+
+    func setLatestCategoryEnd(_ end: Date?) {
+        latestCategoryEnd = end
+    }
+
+    func setSamples(_ samples: [(date: Date, value: Double)]) {
+        sampleList = samples
     }
 
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
@@ -147,5 +165,21 @@ actor FakeHealthQuerying: HealthQuerying {
     func menstrualFlowDays(from: Date, to: Date) async throws -> [Date] {
         lastFlowDaysRange = from..<to
         return flowDays
+    }
+
+    func latestSampleEnd(category: HealthCategory, allowedSources: [SourceDescriptor]) async throws -> Date? {
+        latestSampleEndCallCount += 1
+        lastCategory = category
+        lastCategorySources = allowedSources
+        return latestCategoryEnd
+    }
+
+    func samples(
+        quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
+    ) async throws -> [(date: Date, value: Double)] {
+        lastSamplesQuantity = quantity
+        lastSamplesRange = from..<to
+        lastSamplesSources = allowedSources
+        return sampleList
     }
 }

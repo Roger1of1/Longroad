@@ -67,4 +67,36 @@ struct EventLogTests {
         #expect(try await store.cycleIDs(withEventKind: "finding") == ["c3"])
         #expect(try await store.cycleIDs(withEventKind: "degraded").isEmpty)
     }
+
+    @Test("events(kind:from:to:) 只取 recordedAt 落在 [from, to) 的同 kind 事件，按记录时刻升序（阶段 3 Task 11）")
+    func eventsInRangeFiltersByKindAndRecordedAt() async throws {
+        let store = try makeStore()
+        try await store.appendEvents([
+            (cycleID: "c1", kind: "engineRun", detail: Data("a".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c2", kind: "engineRun", detail: Data("b".utf8), at: Date(timeIntervalSince1970: 300)),
+            (cycleID: "c3", kind: "engineRun", detail: Data("c".utf8), at: Date(timeIntervalSince1970: 200)),
+            (cycleID: "c4", kind: "engineRun", detail: Data("d".utf8), at: Date(timeIntervalSince1970: 400)),
+            (cycleID: "c5", kind: "finding", detail: Data("e".utf8), at: Date(timeIntervalSince1970: 250)),
+        ])
+        let events = try await store.events(
+            kind: "engineRun", from: Date(timeIntervalSince1970: 200), to: Date(timeIntervalSince1970: 400)
+        )
+        #expect(events.map(\.cycleID) == ["c3", "c2"])
+        #expect(try await store.events(kind: "engineRun", from: .distantPast, to: .distantFuture).count == 4)
+    }
+
+    @Test("latestDegradationReason(key:) 取最近一条同 key 的 degraded 事件的 reason；没有为 nil（阶段 3 Task 11 的重新授权标志）")
+    func latestDegradationReasonByKey() async throws {
+        let store = try makeStore()
+        #expect(try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey) == nil)
+        try await store.recordDegradation(cycleID: CycleID("c1"), key: EventLogEntry.whoopReauthKey, reason: "需要", at: Date(timeIntervalSince1970: 100))
+        try await store.recordDegradation(cycleID: CycleID("c1"), key: "other.key", reason: "别的", at: Date(timeIntervalSince1970: 300))
+        #expect(try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey) == "需要")
+        try await store.recordDegradation(
+            cycleID: CycleID("c2"), key: EventLogEntry.whoopReauthKey,
+            reason: EventLogEntry.whoopReauthResolvedReason, at: Date(timeIntervalSince1970: 200)
+        )
+        #expect(try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey) == EventLogEntry.whoopReauthResolvedReason)
+        #expect(try await store.latestDegradationReason(key: "other.key") == "别的")
+    }
 }

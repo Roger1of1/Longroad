@@ -143,4 +143,29 @@ struct EngineSnapshotTests {
         #expect(removed == 1)
         #expect(try await store.loadEngineSnapshot() == nil)
     }
+
+    // MARK: - 其它派生状态行（阶段 3 Task 11：_ageLag / _bodyShape / _ageWeekly）
+
+    @Test("saveState / loadState 按 featureKey 读写：没存过为 nil、重复保存只留一行、与 _snapshot 行互不干扰")
+    func stateRowsAreKeyedAndIdempotent() async throws {
+        let container = try makeContainer()
+        let store = VitalsStore(modelContainer: container)
+        #expect(try await store.loadState(featureKey: "_ageLag") == nil)
+
+        try await store.saveState(featureKey: "_ageLag", payload: Data("lag-1".utf8), engineVersion: "3.0.0", at: Date(timeIntervalSince1970: 100))
+        try await store.saveState(featureKey: "_ageLag", payload: Data("lag-2".utf8), engineVersion: "3.0.1", at: Date(timeIntervalSince1970: 200))
+        try await store.saveState(featureKey: "_bodyShape", payload: Data("body".utf8), engineVersion: "3.0.0", at: Date(timeIntervalSince1970: 100))
+        try await store.saveEngineSnapshot(Data("snap".utf8), engineVersion: "2.1.0", at: Date(timeIntervalSince1970: 300))
+
+        let lag = try #require(try await store.loadState(featureKey: "_ageLag"))
+        #expect(lag.data == Data("lag-2".utf8))
+        #expect(lag.engineVersion == "3.0.1")
+        #expect(try await store.loadState(featureKey: "_bodyShape")?.data == Data("body".utf8))
+        #expect(try await store.loadEngineSnapshot()?.data == Data("snap".utf8))
+        let key = "_ageLag"
+        let rows = try ModelContext(container).fetch(FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == key }))
+        #expect(rows.count == 1)
+        #expect(rows.first?.updatedAt == Date(timeIntervalSince1970: 200))
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<EngineStateRecord>()) == 3)
+    }
 }

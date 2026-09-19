@@ -218,6 +218,62 @@ public struct HealthKitQuerying: HealthQuerying {
         }
     }
 
+    /// 某类别最新一条样本的 `endDate`，只看 `allowedSources`。区间内没有匹配样本时 HealthKit 可能回调
+    /// `HKError.errorNoData`，归 nil；其它错误照抛。
+    public func latestSampleEnd(category: HealthCategory, allowedSources: [SourceDescriptor]) async throws -> Date? {
+        let type = Self.categoryType(category)
+        let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type, predicate: sourcePredicate, limit: 1,
+                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.endDate, ascending: false)]
+            ) { _, samples, error in
+                if let error {
+                    if let healthError = error as? HKError, healthError.code == .errorNoData {
+                        continuation.resume(returning: nil)
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
+                    return
+                }
+                continuation.resume(returning: samples?.first?.endDate)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// 逐条离散样本。回调里只把 `(startDate, value)` 带出来：`HKSample` 不保证 Sendable。
+    public func samples(
+        quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
+    ) async throws -> [(date: Date, value: Double)] {
+        guard let type = Self.quantityType(quantity),
+              let unit = Self.unit(quantity) else { return [] }
+        let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
+        let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
+        ])
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type, predicate: combined, limit: HKObjectQueryNoLimit,
+                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
+            ) { _, samples, error in
+                if let error {
+                    if let healthError = error as? HKError, healthError.code == .errorNoData {
+                        continuation.resume(returning: [])
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
+                    return
+                }
+                let pairs = (samples as? [HKQuantitySample] ?? []).map {
+                    (date: $0.startDate, value: $0.quantity.doubleValue(for: unit))
+                }
+                continuation.resume(returning: pairs)
+            }
+            store.execute(query)
+        }
+    }
+
     /// 流量非 `.none` 的月经样本覆盖到的当地日。样本按 `[startDate, endDate]` 逐日展开（健康 app 一天一条，
     /// 第三方经期 app 可能一条跨几天），再按 `calendar` 归到零点、去重、升序。
     public func menstrualFlowDays(from: Date, to: Date) async throws -> [Date] {
@@ -284,6 +340,12 @@ public struct HealthKitQuerying: HealthQuerying {
         let matched = live.filter { identifiers.contains($0.bundleIdentifier) }
         guard !matched.isEmpty else { return NSPredicate(value: false) }
         return HKQuery.predicateForObjects(from: Set(matched))
+    }
+
+    private static func categoryType(_ category: HealthCategory) -> HKCategoryType {
+        switch category {
+        case .sleepAnalysis: HKCategoryType(.sleepAnalysis)
+        }
     }
 
     private static func quantityType(_ quantity: HealthQuantity) -> HKQuantityType? {
