@@ -21,10 +21,10 @@ struct ForecastConstantsTests {
         #expect(F.a12 == 0.08)
         #expect(F.phi24OffsetHours == -2)
         #expect(F.phi12OffsetHours == 9.5)
-        #expect(F.w0 == 0.30)
+        #expect(F.w0 == 0.10)   // 裁定值，规格原 0.30
         #expect(F.tauWHours == 0.5)
         #expect(F.e0 == 0.20)
-        #expect(F.tauEMinutes == 60)
+        #expect(F.tauEMinutes == 90)   // 裁定值，规格原 60
         #expect(F.theta == 0.33)
         #expect(F.hysteresis == 0.02)
         #expect(F.sunnyMinimumWindow == 90 * 60)
@@ -222,7 +222,7 @@ struct ComponentTests {
         #expect(w(10) < 0.001)
     }
 
-    @Test("无运动时 E 恒为 0；运动后 60 分钟衰减到 e⁻¹")
+    @Test("无运动时 E 恒为 0；运动后 90 分钟衰减到 e⁻¹")
     func exerciseTerm() {
         let none = GoldenDay.inputs()
         for hour in stride(from: 7.0, through: 23.0, by: 0.5) {
@@ -232,8 +232,8 @@ struct ComponentTests {
         let e = { (hour: Double) in TwoProcessModel.components(at: GoldenDay.at(day: 0, hour: hour), inputs: workout, s0: 0.09, parameters: p).e }
         #expect(e(9.99) == 0)
         #expect(e(10) == p.e0)
-        #expect(isApproximatelyEqual(e(11), p.e0 / M_E, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(e(12), p.e0 / (M_E * M_E), tolerance: 1e-12))
+        #expect(isApproximatelyEqual(e(11.5), p.e0 / M_E, tolerance: 1e-12))
+        #expect(isApproximatelyEqual(e(13), p.e0 / (M_E * M_E), tolerance: 1e-12))
     }
 
     @Test("R = S + C + W + E")
@@ -267,9 +267,9 @@ struct GoldenExampleTests {
     func weatherSequenceUnderHysteresis() {
         let inputs = GoldenDay.inputs()
         let timeline = GoldenDay.timeline(inputs)
-        // 起床瞬间的睡眠惯性雨 30 分钟 → 多云一格 → 晴 → 11:25 多云（90 min 内 R 过 θ−h）→ 20:00 雨。
+        // 起床即晴（W₀ 0.10：R(07:00) ≈ 0.29 < θ−h）→ 11:25 多云（90 min 内 R 过 θ−h）→ 20:00 雨。
         let expected: [(hour: Double, weather: Weather)] = [
-            (7, .rain), (7.5, .cloudy), (7 + 35.0 / 60, .clear), (11 + 25.0 / 60, .cloudy), (20, .rain),
+            (7, .clear), (11 + 25.0 / 60, .cloudy), (20, .rain),
         ]
         #expect(timeline.count == expected.count)
         for (transition, want) in zip(timeline, expected) {
@@ -346,8 +346,8 @@ struct ForecastPropertyTests {
         let exercisedTimeline = GoldenDay.timeline(exercised)
         #expect(GoldenDay.weather(in: plainTimeline, at: workoutEnd) == .clear)
         #expect(GoldenDay.weather(in: exercisedTimeline, at: workoutEnd) == .rain)
-        // 结束后 45 分钟内每一格都不是晴（E₀ 0.20 / τ_E 60 min 下雨约持续 50 min，随后多云一格才可能晴）。
-        for minutes in stride(from: 0, through: 45, by: 5) {
+        // 结束后 75 分钟内每一格都不是晴（E₀ 0.20 / τ_E 90 min 下雨持续到 10:25，10:30 多云）。
+        for minutes in stride(from: 0, through: 75, by: 5) {
             let t = workoutEnd.addingTimeInterval(Double(minutes) * 60)
             #expect(GoldenDay.weather(in: exercisedTimeline, at: t) != .clear, "+\(minutes) min")
         }
@@ -358,6 +358,22 @@ struct ForecastPropertyTests {
             let without = GoldenDay.weather(in: plainTimeline, at: t)?.rank ?? -1
             #expect(with >= without, "+\(minutes) min")
         }
+    }
+
+    @Test("睡满 7 小时以上的典型日，起床后 30 分钟内档位 ≠ 雨")
+    func noRainRightAfterWakeOnTypicalDays() {
+        // 晚睡型：就寝推迟、07:00 照常起床；7 h 起床时 R ≈ 0.32（多云）、8 h ≈ 0.29（晴），都 < θ + h。
+        for hours in [7.0, 7.5, 8.0, 8.5, 9.0] {
+            let timeline = GoldenDay.timeline(GoldenDay.inputs(lastNightHours: hours))
+            for minutes in stride(from: 0, through: 30, by: 5) {
+                let t = GoldenDay.at(day: 0, hour: 7).addingTimeInterval(Double(minutes) * 60)
+                #expect(GoldenDay.weather(in: timeline, at: t) != .rain, "TST \(hours) h，起床后 \(minutes) min")
+            }
+        }
+        // 注：比习惯时刻早 1 h 起床（23:00–06:00）落在体温最低点附近，C ≈ 0.15，7 h 起床时 R ≈ 0.37 仍入雨约 30 分钟——
+        // 这是模型性质（早起撞上昼夜谷），不在「典型日」之内，记入 task-6-report。
+        // 对照：欠觉日（5 h）起床即雨——雨留给欠觉的日子。
+        #expect(GoldenDay.timeline(GoldenDay.inputs(lastNightHours: 5)).first?.weather == .rain)
     }
 
     @Test("同一输入两次计算逐位相同")

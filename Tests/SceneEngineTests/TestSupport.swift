@@ -61,7 +61,7 @@ enum GoldenDay {
         transitions.last { $0.at <= t }?.weather
     }
 
-    /// 第一次「进入」雨的时刻：跳过时刻表首条（起床瞬间的睡眠惯性雨）；首条是雨且从未离开 → 取首条时刻。
+    /// 第一次「进入」雨的时刻：跳过时刻表首条（欠觉日起床瞬间就是雨，看的是白天第一次转入）；首条是雨且从未离开 → 取首条时刻。
     static func firstRainEntry(in transitions: [WeatherTransition]) -> Date? {
         if let entry = transitions.dropFirst().first(where: { $0.weather == .rain }) { return entry.at }
         if transitions.count == 1, transitions[0].weather == .rain { return transitions[0].at }

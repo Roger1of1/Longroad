@@ -41,10 +41,13 @@ extension SceneConstants {
         /// φ₁₂ = φ₂₄ + 9.5 h（午后低谷分量的峰在 14:00–15:00；Monk 2005）。置信 低。**待校准**。
         public static let phi12OffsetHours: Double = 9.5
 
-        // MARK: W 睡眠惯性（规格 10.3、15「W₀ / τ_W」；Jewett 1999 睡眠惯性 30 分钟内消退；Åkerstedt & Folkard 1997；置信 中；固定）
+        // MARK: W 睡眠惯性（规格 10.3、15「W₀ / τ_W」；Jewett 1999 睡眠惯性 30 分钟内消退；Åkerstedt & Folkard 1997；固定）
 
-        /// W(t) = W₀·exp(−(t − t_wake)/τ_W)，W₀ = 0.30。
-        public static let w0: Double = 0.30
+        /// W(t) = W₀·exp(−(t − t_wake)/τ_W)。
+        /// 裁定值（2026-09-19，规格原值 0.30）：0.30 会让每天起床先雨 30 分钟（S₀ 0.09 + C(起床) 0.10 + 0.30 ≈ 0.49 ≥ θ + h），
+        /// 组件一天第一眼是雨，语义变成「你不该起床」。降到 0.10 后睡满 7 h 的典型日起床时 R ≈ 0.32 < θ + h（最多多云），
+        /// 睡 6.3 h 以下才在起床时入雨——雨留给欠觉的日子。置信 低（幅度是产品判断，τ_W 仍按文献）。
+        public static let w0: Double = 0.10
         /// τ_W = 0.5 h。
         public static let tauWHours: Double = 0.5
 
@@ -52,8 +55,9 @@ extension SceneConstants {
 
         /// E(t) = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end；无运动 0。E₀ = 0.20。阶段 4 网格 `Calibration.e0Grid`。
         public static let e0: Double = 0.20
-        /// τ_E = 60 min。
-        public static let tauEMinutes: Double = 60
+        /// τ_E = 90 min。裁定值（2026-09-19，规格原值 60 min）：60 min 下运动结束后只能保证约 50 分钟不给晴，
+        /// 与「运动后 1–2 小时未回落」的依据不符；90 min 使黄金日 09:00 结束的运动到 10:25 仍是雨、10:30 多云（≥ 75 分钟不给晴）。置信 低。
+        public static let tauEMinutes: Double = 90
 
         // MARK: 三档阈值（规格 10.3、15「θ / 滞回」；由算例反推；置信 低；**待校准**）
 
