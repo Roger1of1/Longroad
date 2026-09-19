@@ -1,0 +1,150 @@
+import Foundation
+
+/// 两过程模型（规格 10.3）：R(t) = S(t) + C(t) + W(t) + E(t)。纯函数、确定性；时刻由调用方传入。
+///
+/// - S：清醒时 S = 1 − (1 − S_prev)·exp(−Δt/τ_r)，睡眠时 S = S_prev·exp(−Δt/τ_d)。S₀ 由 `homeostaticAtWake` 递推得到。
+/// - C：C = A₂₄·cos(2π(t − φ₂₄)/24 h) + A₁₂·cos(2π(t − φ₁₂)/12 h)，φ₂₄ = 当地当日习惯起床时刻 − 2 h，φ₁₂ = φ₂₄ + 9.5 h。
+///   单日起床早晚不动相位；TRAVEL 相位过渡是阶段 5。
+/// - W：W = W₀·exp(−(t − t_wake)/τ_W)。
+/// - E：E = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end；无运动 0。
+///
+/// `components(at:)` 对 t < t_wake 把 Δt 钳为 0（S = S₀、W = W₀）：预报只定义在起床之后，钳住是为了有界，不是建模。
+public enum TwoProcessModel {
+
+    private typealias Forecast = SceneConstants.Forecast
+    private static let secondsPerHour: Double = 3_600
+    private static let secondsPerDay: Double = 86_400
+
+    // MARK: - S₀
+
+    /// 今晨起床时刻的 S₀（规格 10.3「S₀ 由昨夜睡眠欠债定」）。
+    ///
+    /// 起点 = 第一段 episode 之前 `recursionCycles` × 24 h 处，S = `steadyStateS0`；把 [起点, wakeTime] 按 episodes 切成醒 / 睡交替段逐段递推；
+    /// 小睡同睡段。醒段 > `missingRecordGapHours` 视为缺记录，按 16 h 醒 / 8 h 睡补齐（`imputedSegments`）。
+    /// `usesSteadyStateStart` 或没有任何 episode（裁定）→ 直接 S₀ = `steadyStateS0`。
+    public static func homeostaticAtWake(inputs: ForecastInputs, parameters: ForecastParameters) -> Double {
+        if inputs.usesSteadyStateStart { return Forecast.steadyStateS0 }
+        let wake = inputs.wakeTime
+        // 输入顺序与重叠不影响结果：按 (start, end) 排序，裁掉起床之后的部分，零长与倒置段丢弃。
+        let episodes = inputs.episodes
+            .filter { $0.end > $0.start && $0.start < wake }
+            .sorted { lhs, rhs in
+                if lhs.start != rhs.start { return lhs.start < rhs.start }
+                return lhs.end < rhs.end
+            }
+        guard let first = episodes.first else { return Forecast.steadyStateS0 }
+
+        var s = Forecast.steadyStateS0
+        var cursor = first.start.addingTimeInterval(-Double(Forecast.recursionCycles) * secondsPerDay)
+        for episode in episodes {
+            let bedStart = max(episode.start, cursor)
+            let bedEnd = min(episode.end, wake)
+            guard bedEnd > bedStart else { continue }   // 被前一段完全覆盖
+            s = advanceAwake(s, seconds: bedStart.timeIntervalSince(cursor), endsWithWake: true, parameters: parameters)
+            s = decayAsleep(s, seconds: bedEnd.timeIntervalSince(bedStart), parameters: parameters)
+            cursor = bedEnd
+        }
+        // 最后一段到起床：通常为 0；有缺口时按「以睡结尾」补齐（起床时刻是醒的瞬间）。
+        s = advanceAwake(s, seconds: wake.timeIntervalSince(cursor), endsWithWake: false, parameters: parameters)
+        return s
+    }
+
+    // MARK: - 分量与总阻力
+
+    /// t 时刻的四个分量。
+    public static func components(
+        at t: Date,
+        inputs: ForecastInputs,
+        s0: Double,
+        parameters: ForecastParameters
+    ) -> (s: Double, c: Double, w: Double, e: Double) {
+        let sinceWake = max(0, t.timeIntervalSince(inputs.wakeTime))
+        let s = 1 - (1 - s0) * exp(-sinceWake / (parameters.tauRiseHours * secondsPerHour))
+        let w = parameters.w0 * exp(-sinceWake / (parameters.tauWHours * secondsPerHour))
+
+        let phi24 = circadianPhase(inputs: inputs)
+        let phi12 = phi24 + parameters.phi12OffsetHours * secondsPerHour
+        let c = parameters.a24 * cos(2 * .pi * (t.timeIntervalSince(phi24)) / secondsPerDay)
+            + parameters.a12 * cos(2 * .pi * (t.timeIntervalSince(phi12)) / (secondsPerDay / 2))
+
+        let e: Double
+        if let workoutEnd = inputs.lastWorkoutEnd, t >= workoutEnd {
+            e = parameters.e0 * exp(-t.timeIntervalSince(workoutEnd) / (parameters.tauEMinutes * 60))
+        } else {
+            e = 0
+        }
+        return (s, c, w, e)
+    }
+
+    /// R(t) = S + C + W + E。
+    public static func resistance(at t: Date, inputs: ForecastInputs, s0: Double, parameters: ForecastParameters) -> Double {
+        let parts = components(at: t, inputs: inputs, s0: s0, parameters: parameters)
+        return parts.s + parts.c + parts.w + parts.e
+    }
+
+    /// φ₂₄ 的绝对时刻：起床当日（当地，固定偏移日历）的 00:00 + 习惯起床钟点 + φ₂₄ 偏移（−2 h）。
+    /// C 的两个分量周期都整除 24 h，锚在哪一天不改变数值；锚在起床当日让 |t − φ| 不超过一两天，cos 的自变量不累积。
+    static func circadianPhase(inputs: ForecastInputs) -> Date {
+        let calendar = Calendar.sceneCalendar(offset: inputs.timezoneOffset)
+        let dayStart = calendar.startOfDay(for: inputs.wakeTime)
+        return dayStart.addingTimeInterval(inputs.habitualWakeSecondsOfDay + Forecast.phi24OffsetHours * secondsPerHour)
+    }
+
+    // MARK: - 递推的段
+
+    /// 醒段：S = 1 − (1 − S_prev)·exp(−Δt/τ_r)。
+    static func awake(_ s: Double, seconds: TimeInterval, parameters: ForecastParameters) -> Double {
+        1 - (1 - s) * exp(-seconds / (parameters.tauRiseHours * secondsPerHour))
+    }
+
+    /// 睡段（含小睡）：S = S_prev·exp(−Δt/τ_d)。
+    static func decayAsleep(_ s: Double, seconds: TimeInterval, parameters: ForecastParameters) -> Double {
+        s * exp(-seconds / (parameters.tauDecayHours * secondsPerHour))
+    }
+
+    /// 两次睡眠之间的醒段：≤ 36 h 直接按醒段推进；> 36 h 视为缺记录，按 `imputedSegments` 补齐后逐段推进。
+    static func advanceAwake(_ s: Double, seconds: TimeInterval, endsWithWake: Bool, parameters: ForecastParameters) -> Double {
+        guard seconds > 0 else { return s }
+        let hours = seconds / secondsPerHour
+        guard hours > Forecast.missingRecordGapHours else { return awake(s, seconds: seconds, parameters: parameters) }
+        var value = s
+        for segment in imputedSegments(gapHours: hours, endsWithWake: endsWithWake) {
+            value = segment.isAsleep
+                ? decayAsleep(value, seconds: segment.hours * secondsPerHour, parameters: parameters)
+                : awake(value, seconds: segment.hours * secondsPerHour, parameters: parameters)
+        }
+        return value
+    }
+
+    /// 缺记录缺口的补齐（裁定；简报核心规则「按 16 h 醒 / 8 h 睡补齐」没规定余数怎么放）：
+    ///
+    /// - 以醒结尾（缺口后面是一段记录到的睡眠）：`[醒 w₀] + [睡 8, 醒 16] × k`，k = round((G − 16)/24) ≥ 1，w₀ = G − 24k ∈ [4, 28)。
+    /// - 以睡结尾（缺口后面是起床时刻）：`[醒 w₀, 睡 8] + [醒 16, 睡 8] × (k − 1)`，k = round(G/24) ≥ 1，w₀ = G − 24k + 16 ∈ [4, 28)。
+    ///
+    /// 余数一律放在离记录最远的第一段醒里，紧邻记录的段保持规范的 16 / 8 节律；
+    /// 这样 7 × 24 h 的起点缺口正好推到稳态 S_bed（0.623），单夜记录也能得到稳态 S₀。
+    /// 调用方保证 `gapHours > missingRecordGapHours`（否则 w₀ 可能为负）。
+    static func imputedSegments(gapHours: Double, endsWithWake: Bool) -> [(hours: Double, isAsleep: Bool)] {
+        let wakeHours = Forecast.steadyWakeHours
+        let sleepHours = Forecast.steadySleepHours
+        let cycleHours = wakeHours + sleepHours
+        var segments: [(hours: Double, isAsleep: Bool)] = []
+        if endsWithWake {
+            let cycles = max(1, Int(((gapHours - wakeHours) / cycleHours).rounded(.toNearestOrAwayFromZero)))
+            segments.append((gapHours - Double(cycles) * cycleHours, false))
+            for _ in 0..<cycles {
+                segments.append((sleepHours, true))
+                segments.append((wakeHours, false))
+            }
+        } else {
+            let cycles = max(1, Int((gapHours / cycleHours).rounded(.toNearestOrAwayFromZero)))
+            segments.append((gapHours - Double(cycles) * cycleHours + wakeHours, false))
+            segments.append((sleepHours, true))
+            for _ in 1..<cycles {
+                segments.append((wakeHours, false))
+                segments.append((sleepHours, true))
+            }
+        }
+        return segments
+    }
+}
