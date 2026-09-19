@@ -58,9 +58,16 @@ public final class WebAuthenticator: NSObject {
 }
 
 extension WebAuthenticator: ASWebAuthenticationPresentationContextProviding {
+    /// 只在 `authorize(credentials:session:anchor:)` 里把 self 设成 contextProvider，那时 `anchorProvider`
+    /// 已经赋值；没有 anchor 就被系统回调是编程错误，按「编程错误一律 precondition」处理。
+    /// 不再退回 `ASPresentationAnchor()`：iOS 26 起 `UIWindow.init()` 已弃用（要 `init(windowScene:)`），
+    /// 而库代码拿不到 scene。
     public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         MainActor.assumeIsolated {
-            anchorProvider?() ?? ASPresentationAnchor()
+            guard let anchorProvider else {
+                preconditionFailure("presentationAnchor 在 authorize 之前被系统回调")
+            }
+            return anchorProvider()
         }
     }
 }

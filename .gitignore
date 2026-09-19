@@ -24,3 +24,6 @@ exports/
 
 # SDD 工作区（账本、简报、审查包）
 .superpowers/
+
+# xcodegen 生成物：project.yml 与 tools/generate-project.sh 才是真相，pbxproj 永不手改
+DualVitals.xcodeproj/

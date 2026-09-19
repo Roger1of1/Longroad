@@ -3,7 +3,8 @@ import PackageDescription
 
 let package = Package(
     name: "DualVitalsKit",
-    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控。
+    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控；
+    // `project.yml` 的 deploymentTarget 与这里保持同一个值（阶段 3 Task 1）。
     platforms: [.iOS(.v26), .macOS(.v15)],
     products: [
         .library(name: "VitalsCore", targets: ["VitalsCore"]),
@@ -12,6 +13,11 @@ let package = Package(
         .library(name: "HealthKitSource", targets: ["HealthKitSource"]),
         .library(name: "Ingestion", targets: ["Ingestion"]),
         .library(name: "ModelEngine", targets: ["ModelEngine"]),
+        .library(name: "AgeEngine", targets: ["AgeEngine"]),
+        .library(name: "SceneEngine", targets: ["SceneEngine"]),
+        .library(name: "FocusSession", targets: ["FocusSession"]),
+        .library(name: "SceneRendering", targets: ["SceneRendering"]),
+        .library(name: "AppCore", targets: ["AppCore"]),
     ],
     targets: [
         .target(name: "VitalsCore"),
@@ -20,12 +26,32 @@ let package = Package(
         .testTarget(name: "WhoopClientTests", dependencies: ["WhoopClient"]),
         .target(name: "Storage", dependencies: ["VitalsCore"]),
         .testTarget(name: "StorageTests", dependencies: ["Storage"]),
-        .target(name: "HealthKitSource", dependencies: ["VitalsCore"]),
-        .testTarget(name: "HealthKitSourceTests", dependencies: ["HealthKitSource"]),
+        // 阶段 3 Task 1：`HealthProfileReading.biologicalSex()` 返回 `ModelEngine.Sex`，故加 ModelEngine。
+        .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine"]),
+        .testTarget(name: "HealthKitSourceTests", dependencies: ["HealthKitSource", "ModelEngine"]),
         .target(name: "Ingestion", dependencies: ["VitalsCore", "WhoopClient", "Storage", "HealthKitSource", "ModelEngine"]),
         .testTarget(name: "IngestionTests", dependencies: ["Ingestion", "Storage", "HealthKitSource", "ModelEngine"]),
         // 阶段 2 计算引擎。只依赖 VitalsCore；不 import SwiftData / HealthKit / os(Global Constraints)。
         .target(name: "ModelEngine", dependencies: ["VitalsCore"]),
         .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),
+        // 阶段 3 三个纯值语义引擎包（依赖边界见阶段 3 计划 Global Constraints）。
+        .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"]),
+        .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
+        .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
+        .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore"]),
+        .target(name: "FocusSession", dependencies: ["VitalsCore"]),
+        .testTarget(name: "FocusSessionTests", dependencies: ["FocusSession", "VitalsCore"]),
+        // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
+        .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore"]),
+        .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "VitalsCore"]),
+        // 主 app 进程的服务层；不 import ActivityKit / WidgetKit / BackgroundTasks / UserNotifications。
+        .target(
+            name: "AppCore",
+            dependencies: ["Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Storage", "HealthKitSource"]
+        ),
+        .testTarget(
+            name: "AppCoreTests",
+            dependencies: ["AppCore", "Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Storage", "HealthKitSource"]
+        ),
     ]
 )

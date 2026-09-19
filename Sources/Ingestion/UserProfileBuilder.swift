@@ -1,0 +1,59 @@
+import Foundation
+import ModelEngine
+
+/// 组合根用它把 HealthKit 的性别 / 生日、设置页的自述项与经期中位间隔合成引擎档案 `UserProfile`
+/// （承接清单第一节第 5 条）。
+///
+/// # 为什么年龄量化到整年
+///
+/// `EngineService` 增量路径的前置条件 (iv) 是 `snapshot.profile == profile`。若 `ageYears` 按秒算成小数，
+/// 每天的档案都与快照不等，增量路径永远走不到、天天全量重放。量化到整年（floor）后，档案只在生日当天
+/// 变一次，一年最多触发一次「档案不等 → 全量重放」——可接受，且正好落在生日这一个可解释的日子。
+public enum UserProfileBuilder {
+    /// 经期中位间隔的可信范围（天）。规格 5.1 默认周期 28；越界值多半是漏记或误标的起点，
+    /// 归 nil 比喂给 Fourier 项一个 15 天或 60 天的周期安全（承接清单第三节第 1 条）。
+    /// 裁定值，规格未给：20–45 覆盖临床上「规律周期」的常见定义（21–35）再各放宽几天。
+    public static let menstrualCycleLengthRange: ClosedRange<Double> = 20...45
+
+    /// 完整岁数（floor），生日当天翻新；`date` 按 `calendar` 的时区取当地日。dob 缺年份 → nil；
+    /// 生日在 `date` 之后（负年龄）→ nil。
+    ///
+    /// 月、日缺失时按 1 月 1 日算（HealthKit 的 `dateOfBirthComponents()` 总是三项齐全，这只是兜底）。
+    /// 2 月 29 日生的人在平年于 3 月 1 日翻新——(2, 29) 与 (3, 1) 的元组比较自然给出这个结果。
+    public static func ageYears(dateOfBirth: DateComponents, on date: Date, calendar: Calendar) -> Int? {
+        guard let birthYear = dateOfBirth.year else { return nil }
+        let birthMonth = dateOfBirth.month ?? 1
+        let birthDay = dateOfBirth.day ?? 1
+
+        let today = calendar.dateComponents([.year, .month, .day], from: date)
+        guard let year = today.year, let month = today.month, let day = today.day else { return nil }
+
+        var age = year - birthYear
+        // 今年的生日还没到：按 (月, 日) 元组比较，不构造 Date、不碰时区。
+        if (month, day) < (birthMonth, birthDay) {
+            age -= 1
+        }
+        return age >= 0 ? age : nil
+    }
+
+    /// sex 或 dob 缺失 → nil（组合根显示「请在健康 app 设置生日与性别」，不用默认值冒充）。
+    /// `ageYears` 传 `Double(整年)`；周期长度越出 `menstrualCycleLengthRange` 归 nil。
+    public static func profile(
+        sex: Sex?, dateOfBirth: DateComponents?, settings: ProfileSettings,
+        menstrualCycleLengthDays: Double?, on date: Date, calendar: Calendar
+    ) -> UserProfile? {
+        guard let sex, let dateOfBirth,
+              let wholeYears = ageYears(dateOfBirth: dateOfBirth, on: date, calendar: calendar) else {
+            return nil
+        }
+        let cycleLength = menstrualCycleLengthDays.flatMap { length in
+            menstrualCycleLengthRange.contains(length) ? length : nil
+        }
+        return UserProfile(
+            sex: sex,
+            ageYears: Double(wholeYears),
+            isRegularlyTrained: settings.isRegularlyTrained,
+            menstrualCycleLengthDays: cycleLength
+        )
+    }
+}

@@ -37,6 +37,11 @@
   □ `score_state == SCORED` 且 `score.strain` 存在——是否随时间递增（半天累积值）：□ 是，实测数值 ___→___→___　□ 否，一次性给出且不再变
   □ 其它 ___
 - 已闭合周期 recovery 的 `sleep_id` 指向哪一夜：□ 前夜（该周期首那一觉）　□ 昨夜（该周期末那一觉）　□ 404
+- **开放周期的 `updated_at` 是否随 strain 累积变化**（承接清单第二节并入；阶段 3 Task 1）：同一个进行中周期
+  在一天里隔几小时各拉一次 `/v2/cycle?limit=2`，记录它的 `updated_at`：___ → ___ → ___。
+  □ 不变（只在闭合时变一次）　□ 变（每次拉都不同）。
+  若变：编排器每次触发都会走 `targetChanged → forceReplay`，一天 4 次全量重放——Task 11 让开放周期的
+  「目标自己变了」只看 `timezoneOffset`，不看 `updated_at`；若不变，现有逻辑保留
 - 连续观察 ≥3 个清晨，以上关系是否稳定：□ 稳定　□ 不稳定
 - 结论（二选一）：
   - □ **文档模型成立**（进行中周期的 `start` = 昨夜主睡眠 `start`；进行中周期的 recovery 已 SCORED；已闭合周期的 recovery 指向前夜）：现有实现正确，无需改动
@@ -181,3 +186,60 @@ v1.1 的 Watch 复杂功能之前要摸清。
 - `appleStandTime` 的单位在 `HKStatisticsCollectionQuery(.cumulativeSum)` 里是否为分钟
   （`HKUnit.minute()`），一天 12 个站立小时是否读出约 60–120 分钟（Apple 每小时只记 ≥1 分钟的站立）：
   实际值 ___（决定 R-16-2 的 ÷60 是否要改成「按小时计数」）
+
+## 12. 手表心率与步数到手机的实际延迟
+
+规格 10.4 / 第 18 节；阶段 3 Task 1 建完工程后**第一周**做。场景引擎的活动识别与小人位置在手机后台靠
+HealthKit 里的 Apple Watch 心率 / 步数样本，目标延迟 5–10 分钟、最坏约 1 小时。用本工程的 app（带 HealthKit
+后台交付 entitlement）跑，app 在后台。连续 3 天、每天 6 个时段（起床后、上午、午后、傍晚、晚饭后、睡前），
+每个时段记一次：手表上最近一条心率样本的 `startDate` vs. iPhone `HKAnchoredObjectQuery` 第一次读到它的时刻。
+
+- 观察天数：___　时段数：___
+- 心率样本到达 iPhone 的延迟：中位数 ___ 分钟　p90 ___ 分钟　最大 ___ 分钟
+- 步数样本到达 iPhone 的延迟：中位数 ___ 分钟　p90 ___ 分钟
+- `heartRate` 后台交付（`.hourly`）的实际唤醒间隔：___（是否恰好每小时一次：□ 是　□ 更稀　□ 更密）
+- 手机与手表都锁屏 / 手表在充电时延迟是否明显变长：□ 是（___）　□ 否
+- 结论：□ 「目标 5–10 分钟」成立　□ 不成立，实际 ___ 分钟——改 `AppCoreConstants` 的活动识别窗口与
+  「未知」阈值（规格 10.4 最近 15 分钟无心率样本 → 未知），并决定手表端（阶段 4）是否要提前
+
+## 13. 桌面组件刷新到位的实际延迟与 reload 限流
+
+规格 10.6：显式 `reloadTimelines` ≤ 30 次/日（结算 1–3、姿态 / 位置 ≤ 24 且 ≥ 10 分钟一次、会话与运动结束），
+WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时间戳的条目实测。
+
+- `reloadTimelines` 调用时刻 → 组件真正重绘的延迟：中位数 ___ 秒　p90 ___ 秒（各家族分别记：
+  systemSmall ___　systemMedium ___　accessoryRectangular ___）
+- app 在前台 / 后台调用有无差别：前台 ___　后台 ___
+- 一天里以 ≥ 10 分钟间隔调 30 次 reload，是否有被吞掉的（重绘未发生）：□ 无　□ 有，从第 ___ 次起
+- 一天里故意调 60 次，限流从第 ___ 次开始出现；限流后多久恢复：___
+- `Button(intent:)` 触发的 reload 是否计入预算（连点 20 次后正常 reload 是否仍到位）：□ 不计　□ 计
+- 结论：`AppCoreConstants.Reload` 的日预算 ___ 次、最小间隔 ___ 分钟（默认 30 / 10）
+
+## 14. 自定义样式的 `ProgressView(timerInterval:)` 在组件里是否连续动
+
+规格 10.5：读书专注的倒计时（岩台旁书页翻过的比例）与走动段的小人位移都靠系统计时进度驱动，
+用 `ProgressView(timerInterval:countsDown:)` + 自定义 `ProgressViewStyle`，**不显示数字**。组件里能秒级连续动的
+只有它——若自定义样式不动，10.5 的两处退回系统样式。三个家族各测一次，每次观察 ≥ 2 分钟。
+
+- systemSmall：□ 连续动　□ 只在 timeline 条目切换时跳变　□ 不动
+- accessoryRectangular（锁屏）：□ 连续动　□ 跳变　□ 不动
+- StandBy（横放充电）：□ 连续动　□ 跳变　□ 不动
+- 自定义样式里读 `configuration.fractionCompleted` 是否随时间变化：□ 是　□ 恒为初值
+- 系统默认样式（对照）在同一位置是否连续动：□ 是　□ 否
+- 结论：□ 保留自定义样式　□ 退回系统样式（家族：___）——只改 `FocusConstants` 与 Task 14 的样式选择，
+  不动状态机
+
+## 15. Live Activity 的更新预算、`staleDate`、收尾保留与组件按钮启动
+
+规格 10.5：会话开始时内容状态一次带上读段与走动段的时间区间，`staleDate` = 读段结束时刻，视图在
+`isStale` 时自行改画走动姿态，**不需要 app 醒来 `update`**；收尾状态（自评）保留 15 分钟；开始 intent
+是 `LiveActivityIntent`，从组件的 `Button(intent:)` 触发、在主 app 进程执行。
+
+- 本地 `Activity.update` 的实际频率限制：连续每 ___ 秒 update 一次，从第 ___ 次起被合并或丢弃
+- `staleDate` 到点后 `isStale` 重绘的时延：锁屏 ___ 秒　灵动岛 ___ 秒（各测 3 次取中位）
+- 收尾状态 `activity.end(…, dismissalPolicy: .after(15 分钟))`：实际保留 ___ 分钟；锁屏与灵动岛是否一致：□ 是　□ 否
+- `LiveActivityIntent` 从组件按钮启动：□ 允许，Live Activity 出现延迟 ___ 秒　□ 被拒（错误 ___）
+  □ 只有 app 在前台时允许
+- 用户在设置里关掉本 app 的 Live Activity 后，`Activity.request` 的错误码：___（Task 12 按它退回通知路径）
+- 结论：`FocusConstants` 的 update 最小间隔 ___ 秒、收尾保留 ___ 分钟；`LiveActivityIntent` 不可用时的退路：
+  □ 组件按钮只写 `FocusSession` 行并 reload，Live Activity 改在 app 前台时请求　□ 其它 ___
