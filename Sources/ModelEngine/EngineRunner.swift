@@ -375,7 +375,10 @@ public enum EngineRunner {
         } else {
             residuals = calibrationResiduals(rows: rows, in: 0...t, relabels: relabels, today: t, todayLabels: todayLabels)
         }
-        let phi = ARCalibrator.estimatePhi(residuals: residuals) ?? 0
+        // R-14-4：φ 估计用裁到 ±residualClip（3，与 DLM 同一常量）的残差——Yule-Walker 不稳健，一个 z ≈ 20 的夜会主导滞后 1
+        // 自协方差把 φ̂ 拉到 ≈ 0，校准出的 h 偏低、真实自相关下误报变多。只影响 φ 估计：第 5 步喂 CUSUM 的残差不裁
+        //（z = 20 应该立刻越阈，那是它的本职）；裁剪放在这里而不是 ARCalibrator 内部，校准器保持通用。
+        let phi = ARCalibrator.estimatePhi(residuals: residuals.map(clippedForPhiEstimate)) ?? 0
         let result = ARCalibrator.calibrate(
             phi: phi,
             targetARL0: EngineParameters.CUSUM.targetARL0Days,
@@ -414,6 +417,13 @@ public enum EngineRunner {
             residuals.append(z)
         }
         return residuals
+    }
+
+    /// R-14-4：裁到 ±`EngineParameters.FeatureModel.residualClip`。非有限值原样返回（`estimatePhi` 对含 NaN 的序列返回 nil → φ = 0）。
+    private static func clippedForPhiEstimate(_ z: Double) -> Double {
+        guard z.isFinite else { return z }
+        let clip = EngineParameters.FeatureModel.residualClip
+        return min(max(z, -clip), clip)
     }
 
     // MARK: - 私有：日历

@@ -399,14 +399,18 @@ struct EngineRunnerTests {
         #expect(snapshot.lastCalibrationDay == 86)
         let calibration = try #require(snapshot.calibration)
 
+        // R-14-4：φ 估计用裁到 ±residualClip 的残差（第 85 夜 z ≈ 20 → 3）；序列本身按有效标签剔除
         func residuals(excludingToday: Bool, including85: Bool) -> [Double] {
             (0...86).compactMap { s -> Double? in
                 var labels = rows[s].labels
                 if let relabel = snapshot.relabels[s] { labels.insert(relabel) }
                 if s == 86, excludingToday { labels.insert(.exogenous) }
                 if s == 85, !including85 { labels.insert(.exogenous) }
-                guard labels.isDisjoint(with: EngineParameters.Runner.calibrationExcludedLabels) else { return nil }
-                return RobustBaseline.assess(rows: rows, at: s, labelOverrides: snapshot.relabels)?.z[.sleepRHR]
+                guard labels.isDisjoint(with: EngineParameters.Runner.calibrationExcludedLabels),
+                      let z = RobustBaseline.assess(rows: rows, at: s, labelOverrides: snapshot.relabels)?.z[.sleepRHR]
+                else { return nil }
+                let clip = EngineParameters.FeatureModel.residualClip
+                return min(max(z, -clip), clip)
             }
         }
         let expected = try #require(ARCalibrator.estimatePhi(residuals: residuals(excludingToday: true, including85: true)))
@@ -418,6 +422,47 @@ struct EngineRunnerTests {
         _ = EngineRunner.advance(&continued, rows: rows, at: 87)
         #expect(continued.relabels[86] == .exogenous)
         #expect(continued.calibration == calibration)
+    }
+
+    @Test("R-14-4：φ 估计用裁剪残差（±3）、运行时残差不裁——第 100 夜 z ≈ 20（无标签、无 R1）：CUSUM 当夜越阈次夜红；校准 φ̂ 与手算裁剪序列逐位相同，与干净序列之差 < 0.25")
+    func phiEstimateUsesClippedResidualsButCUSUMDoesNot() throws {
+        let clean = makeSyntheticRows(days: 120, seed: 13)
+        // 只抬 RHR（z ≈ 20），睡眠结构不变 → R1 不成立、无标签、无改标：这一夜进校准残差序列
+        let spiked = clean.editing(100) { $0.sleepRHR = 70 }
+        let cleanResult = replay(clean)
+        let spikedResult = replay(spiked)
+        #expect(spikedResult.outputs[100].acute == .none)
+        #expect(spikedResult.outputs[100].labels.isEmpty)
+        #expect(spikedResult.snapshot.relabels[100] == nil)
+        // 运行时不裁：z ≈ 20 原样喂入，S_100 = z − 0.5 ≈ 19.5 当夜越阈，第 101 夜确认红——那是它的本职
+        let threshold = try #require(spikedResult.snapshot.calibration).threshold
+        #expect(spikedResult.outputs[100].cusumStatistic > 15)
+        #expect(spikedResult.outputs[100].cusumStatistic > threshold)
+        #expect(spikedResult.outputs[100].cusumIsRed == false)
+        #expect(spikedResult.outputs[101].cusumIsRed == true)
+        // 校准：第 115 天重校准（两条序列同一节拍），序列 0…115 含第 100 夜；φ 用裁到 ±3 的序列估
+        #expect(cleanResult.snapshot.lastCalibrationDay == 115)
+        #expect(spikedResult.snapshot.lastCalibrationDay == 115)
+        let relabels = spikedResult.snapshot.relabels
+        let clip = EngineParameters.FeatureModel.residualClip
+        let clipped: [Double] = (0...115).compactMap { s in
+            var labels = spiked[s].labels
+            if let relabel = relabels[s] { labels.insert(relabel) }
+            guard labels.isDisjoint(with: EngineParameters.Runner.calibrationExcludedLabels),
+                  let z = RobustBaseline.assess(rows: spiked, at: s, labelOverrides: relabels)?.z[.sleepRHR]
+            else { return nil }
+            return min(max(z, -clip), clip)
+        }
+        #expect(clipped.contains(clip))                                   // 第 100 夜确实被裁到 +3
+        let expected = try #require(ARCalibrator.estimatePhi(residuals: clipped))
+        let spikedPhi = try #require(spikedResult.snapshot.calibration).phi
+        let cleanPhi = try #require(cleanResult.snapshot.calibration).phi
+        #expect(spikedPhi == expected)                                    // 逐位相同：同一函数、同一裁剪序列
+        // 夹具的 z 方差 ≈ 0.44（σ ≈ 0.66，比真实稳健 z 的 ≈ 1 平静得多），裁到 3 仍是 4.5σ 的点，95 个样本下 φ̂ 差 ≈ 0.22；
+        // 不裁时 z = 20 主导滞后 1 自协方差，φ̂ 从 −0.80 被拉到 −0.03（差 0.77，变异验证见报告）
+        #expect(cleanPhi < -0.5)
+        #expect(abs(spikedPhi - cleanPhi) < 0.25)
+        #expect(spikedPhi < -0.5)
     }
 
     @Test("R-10-2 重校准：每 28 天且新增 ≥30 个有效残差——第 55 天首次，第 83/84 天不重做（新增 28/29），第 85 天重做，第 115 天再重做")
