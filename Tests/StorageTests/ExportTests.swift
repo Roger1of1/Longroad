@@ -406,9 +406,11 @@ struct ExportTests {
         #expect(firstTag.answeredYes == false)
         #expect(firstTag.notes == "notes-zulu")
 
-        // 字面量而不是拿 VitalsSchema.V1.versionIdentifier.major 自己和自己比——
-        // 后者哪怕改回写死的字面量 1 也照样能过，起不到断言作用。
-        #expect(envelope.schemaVersion == 1)
+        // 字面量而不是拿 VitalsSchema.schema.version.major 自己和自己比——
+        // 后者哪怕改回写死的字面量也照样能过，起不到断言作用。
+        // R-15-3：导出的 schemaVersion 跟随 VersionedSchema 的 major，V2 起是 2。
+        // 换 V3 时这里会先红，逼着一并决定导入门槛（Task 18 拒绝 > 当前 major）。
+        #expect(envelope.schemaVersion == 2)
     }
 
     private func goldenEnvelope() -> ExportEnvelope {

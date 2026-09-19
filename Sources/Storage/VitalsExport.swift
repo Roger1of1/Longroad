@@ -262,7 +262,11 @@ extension VitalsStore {
             )
         }
         return ExportEnvelope(
-            schemaVersion: VitalsSchema.V1.versionIdentifier.major,
+            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2）。写 `schema.version.major`
+            // 而不是 `V2.versionIdentifier.major`，换 V3 时这里自动变 3、ExportTests 的
+            // 字面断言先红，逼着一并决定导入门槛（Task 18：拒绝 schemaVersion > 当前 major）。
+            schemaVersion: VitalsSchema.schema.version.major,
+            // Task 18 改为从 `_snapshot` 行读（R-18-1），届时废弃 `VitalsSchema.engineVersion`。
             engineVersion: VitalsSchema.engineVersion,
             exportedAt: Date(),
             observations: observations, settlements: settlements, events: events,
