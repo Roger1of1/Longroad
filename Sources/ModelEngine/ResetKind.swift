@@ -5,7 +5,8 @@ import Foundation
 public enum ResetKind: String, Sendable, Codable {
     /// 不重置。
     case none
-    /// 重置检测器统计量（CUSUM、急性规则状态、SWC 带），DLM 状态与校准保留（R-10-2）。
+    /// 重置检测器统计量（CUSUM 统计量与报警记忆、急性规则状态机但保留 `lastRedDay`），DLM 状态、校准与阈值保留（R-10-2）；
+    /// SWC 带**保留**（R-14-1：带是 28/60 日窗的统计量，缺失期后由重算节拍自然更新），事后改标保留。
     case detectors
     /// 重新冷启动：检测器、校准与 `firstScoredDay` 都重置，`scoredNights` 与 `daysSinceFirstScored` 归零（R-13-1），
     /// 各层重新按 `ColdStartGate.activeLayers` 逐步启用。

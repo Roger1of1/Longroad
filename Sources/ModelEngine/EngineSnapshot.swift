@@ -9,6 +9,13 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     /// 引擎内一切随机性的种子（目前只有 AR(1) 校准用）。由 `replay(rows:profile:seed:)` 写入，`advance` 从这里取
     ///（R-10-2「种子固定用 replay 的 seed」）。
     public let seed: UInt64
+    /// 建快照时的用户画像（R-14-2）。`advance` 的状态布局、先验与月经相位只从这里取，没有 `profile` 参数——
+    /// 「快照与档案不一致」（例如中位周期 28 → 30 让 lnRMSSD / sleepRHR 的 Fourier 块 G 矩阵变化）在引擎侧因此不可能发生；
+    /// Task 17 比较 app 当前档案与 `snapshot.profile`，不等即全量重放。
+    public let profile: UserProfile
+    /// AR(1) 校准的模拟路径条数（规格 7.1 生产值 `EngineParameters.CUSUM.calibrationSimulations` = 10⁴）。
+    /// 进快照是为了让「增量 = 全量」在任何预算下都成立，并给测试一个秒级预算入口；线上永远用默认值。
+    public let calibrationSimulations: Int
     /// 最近处理的行下标。尚未处理任何行时为 −1（`initial` 的值），使第 0 天满足 t == lastDayIndex + 1。
     public var lastDayIndex: Int
     public var lastCycleID: CycleID?
@@ -30,6 +37,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     public init(
         engineVersion: String,
         seed: UInt64,
+        profile: UserProfile,
+        calibrationSimulations: Int,
         lastDayIndex: Int,
         lastCycleID: CycleID?,
         firstScoredDay: Int?,
@@ -45,6 +54,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     ) {
         self.engineVersion = engineVersion
         self.seed = seed
+        self.profile = profile
+        self.calibrationSimulations = calibrationSimulations
         self.lastDayIndex = lastDayIndex
         self.lastCycleID = lastCycleID
         self.firstScoredDay = firstScoredDay
@@ -60,8 +71,12 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     }
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
-    /// 其余全部为空。
-    public static func initial(profile: UserProfile, seed: UInt64) -> EngineSnapshot {
+    /// 其余全部为空。`profile` 与 `calibrationSimulations` 从此固定在快照里。
+    public static func initial(
+        profile: UserProfile,
+        seed: UInt64,
+        calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations
+    ) -> EngineSnapshot {
         var filters: [FeatureKey: FeatureFilterState] = [:]
         for key in FeatureKey.allCases {
             filters[key] = FeatureFilterState(dlm: FeatureModelSpecs.prior(for: key, profile: profile, warmup: []))
@@ -69,6 +84,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         return EngineSnapshot(
             engineVersion: ModelEngine.version,
             seed: seed,
+            profile: profile,
+            calibrationSimulations: calibrationSimulations,
             lastDayIndex: -1,
             lastCycleID: nil,
             firstScoredDay: nil,
@@ -87,9 +104,9 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     // MARK: - 重置（规格 5.7 / 7.1，由 EngineRunner 在第 0 步调用）
 
     /// 连续缺失 >14 天：重置检测器统计量。急性状态机回到初值但保留 `lastRedDay`（红色屏蔽窗不因缺失缩短）；
-    /// CUSUM 清零统计量与 alarmDay、保留阈值。校准结果、SWC 带、事后改标是历史事实，保留（R-10-2 第 5 条；
-    /// `ResetKind.detectors` 注释里的「SWC 带」按本任务裁定**不**重置——带是 28/60 日窗的统计量，缺失期后由
-    /// `SWCBand.maintainBand` 的重算节拍自然更新）。滞后基线无状态（每天从 rows 重算），不需要重置。
+    /// CUSUM 清零统计量与 alarmDay、保留阈值。校准结果、SWC 带、事后改标是历史事实，保留（R-10-2 第 5 条；R-14-1：
+    /// SWC 带**不**重置——带是 28/60 日窗的统计量，缺失期后由 `SWCBand.maintainBand` 的重算节拍自然更新）。
+    /// 滞后基线无状态（每天从 rows 重算），不需要重置。
     mutating func resetDetectors() {
         acute = AcuteRuleState(lastRedDay: acute.lastRedDay)
         cusum.resetDetector()

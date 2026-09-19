@@ -12,6 +12,14 @@ struct EngineRunnerTests {
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
     /// 引擎种子（只用于 AR(1) 校准）。
     private let seed: UInt64 = 20_260_918
+    /// 测试用的校准预算（R-2-4 生产值 10⁴ 条；500 条下 h 的抽样误差 ≈ 0.03，够所有「> threshold」类断言用）。
+    /// 只有 `calibratesAtFiftySixthScoredNight`（ARL0 ± 5 的断言需要 10⁴ 条）与 `calibratesWithPhiZero…` 走生产预算。
+    private let simulations = 500
+
+    /// 按夹具档案、种子与测试预算重放。
+    private func replay(_ rows: [FeatureRow]) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations)
+    }
 
     private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
         abs(a - b) <= tolerance
@@ -30,8 +38,8 @@ struct EngineRunnerTests {
     @Test("同一 120 天序列重放两次：快照与逐日输出逐位相同；平静序列上急性层与确认层从不触发")
     func replayTwiceIsIdentical() {
         let rows = makeSyntheticRows(days: 120, seed: 7)
-        let first = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
-        let second = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        let first = replay(rows)
+        let second = replay(rows)
         #expect(first.snapshot == second.snapshot)
         #expect(first.outputs == second.outputs)
         #expect(first.outputs.count == 120)
@@ -51,12 +59,12 @@ struct EngineRunnerTests {
     @Test("重放到第 120 天 == 重放到第 100 天再 advance 20 次（advance 不得偷看 t 之后的行）")
     func incrementalEqualsFullReplay() {
         let rows = makeSyntheticRows(days: 120, seed: 7)
-        let full = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
-        let partial = EngineRunner.replay(rows: Array(rows[0..<100]), profile: profile, seed: seed)
+        let full = replay(rows)
+        let partial = replay(Array(rows[0..<100]))
         var snapshot = partial.snapshot
         var outputs = partial.outputs
         for t in 100..<120 {
-            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t, profile: profile))
+            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t))
         }
         #expect(snapshot == full.snapshot)
         #expect(outputs == full.outputs)
@@ -72,19 +80,19 @@ struct EngineRunnerTests {
         let rows = SyntheticRows.replacingWithMissing(
             SyntheticRows.replacingWithMissing(makeSyntheticRows(days: 70, seed: 19), at: 40..<41), at: 60..<62
         )
-        let first = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
-        let second = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        let first = replay(rows)
+        let second = replay(rows)
         #expect(first.snapshot == second.snapshot)
         #expect(first.outputs == second.outputs)
         let expectedOrder = ["regressors.missing"] + FeatureKey.allCases.map { "\($0.rawValue).missing" }
         #expect(degradationKeys(first.outputs[40]) == expectedOrder)
         #expect(degradationKeys(first.outputs[61]) == expectedOrder)
 
-        let partial = EngineRunner.replay(rows: Array(rows[0..<50]), profile: profile, seed: seed)
+        let partial = replay(Array(rows[0..<50]))
         var snapshot = partial.snapshot
         var outputs = partial.outputs
         for t in 50..<70 {
-            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t, profile: profile))
+            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t))
         }
         #expect(snapshot == first.snapshot)
         #expect(outputs == first.outputs)
@@ -92,9 +100,9 @@ struct EngineRunnerTests {
 
     @Test("EngineSnapshot 与 [DailyEngineOutput] JSON 编解码往返后 ==，且往返后的快照继续推进结果不变")
     func snapshotCodableRoundTrip() throws {
-        let rows = makeSyntheticRows(days: 121, seed: 11)
-        let result = EngineRunner.replay(rows: Array(rows[0..<120]), profile: profile, seed: seed)
-        // 120 天已经过了第 56 个打分夜：校准结果与 lastCalibrationDay 非 nil，往返要覆盖到它们
+        let rows = makeSyntheticRows(days: 61, seed: 11)
+        let result = replay(Array(rows[0..<60]))
+        // 60 天已经过了第 56 个打分夜：校准结果与 lastCalibrationDay 非 nil，往返要覆盖到它们
         #expect(result.snapshot.calibration != nil)
         #expect(result.snapshot.lastCalibrationDay != nil)
 
@@ -102,14 +110,16 @@ struct EngineRunnerTests {
         let decoder = JSONDecoder()
         let decodedSnapshot = try decoder.decode(EngineSnapshot.self, from: encoder.encode(result.snapshot))
         #expect(decodedSnapshot == result.snapshot)
+        #expect(decodedSnapshot.profile == profile)                      // R-14-2
+        #expect(decodedSnapshot.calibrationSimulations == simulations)
         let decodedOutputs = try decoder.decode([DailyEngineOutput].self, from: encoder.encode(result.outputs))
         #expect(decodedOutputs == result.outputs)
 
         // 编解码没有丢掉任何影响计算的状态：往返后的快照与原快照各推进一天，输出与快照都相同
         var continued = decodedSnapshot
         var original = result.snapshot
-        let fromDecoded = EngineRunner.advance(&continued, rows: rows, at: 120, profile: profile)
-        let fromOriginal = EngineRunner.advance(&original, rows: rows, at: 120, profile: profile)
+        let fromDecoded = EngineRunner.advance(&continued, rows: rows, at: 60)
+        let fromOriginal = EngineRunner.advance(&original, rows: rows, at: 60)
         #expect(fromDecoded == fromOriginal)
         #expect(continued == original)
 
@@ -121,19 +131,44 @@ struct EngineRunnerTests {
         #expect(relabels.isEmpty)   // 平静序列没有改标；Int 键同样编成对象
     }
 
+    @Test("R-14-2：档案进快照——advance 只用 snapshot.profile；档案决定状态布局（女性有经期记录 lnRMSSD 8 维），Codable 往返保留")
+    func profileIsPinnedInSnapshot() throws {
+        let rows = makeSyntheticRows(days: 30, seed: 61)
+        let result = replay(rows)
+        #expect(result.snapshot.profile == profile)
+        #expect(result.snapshot.seed == seed)
+        let decoded = try JSONDecoder().decode(EngineSnapshot.self, from: JSONEncoder().encode(result.snapshot))
+        #expect(decoded.profile == profile)
+        #expect(decoded == result.snapshot)
+
+        // 档案 B（女性、周期 30 天）：lnRMSSD / sleepRHR 多一个 2 阶 Fourier 块（4 → 8、5 → 9 维）。
+        // 失败场景（R-14-2）：档案变了却带旧快照走增量，DLM 会用新 G 接旧状态且没有任何降级事件；
+        // 现在 advance 没有 profile 参数，布局只能来自快照自己的档案，Task 17 比较档案不等即 forceReplay。
+        let profileB = UserProfile(sex: .female, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: 30)
+        var snapshotB = EngineSnapshot.initial(profile: profileB, seed: seed, calibrationSimulations: simulations)
+        #expect(snapshotB.profile == profileB)
+        #expect(snapshotB.profile != result.snapshot.profile)
+        #expect(try #require(snapshotB.filters[.lnRMSSD]).dlm.mean.count == 8)
+        #expect(try #require(result.snapshot.filters[.lnRMSSD]).dlm.mean.count == 4)
+        let dayZero = EngineRunner.advance(&snapshotB, rows: rows, at: 0)
+        #expect(!dayZero.degradations.contains { $0.key.hasSuffix(".layoutMismatch") })   // 用 B 的 spec 推 B 的状态
+        #expect(try #require(snapshotB.filters[.lnRMSSD]).dlm.mean.count == 8)
+        #expect(dayZero.features.count == FeatureKey.allCases.count)
+    }
+
     // MARK: - 急性层标签与事后改标
 
     @Test("第 30 天饮酒夜：当夜 acute = exogenousSingleNight、有效标签含 EXOGENOUS、HRV/RHR 滤波器不计该夜；第 31 天确认后 relabels[30] = EXOGENOUS 并在此后的基线窗里生效")
     func exogenousNightIsHiddenAndRelabeled() throws {
         let rows = SyntheticRows.injectingDrinkingNight(makeSyntheticRows(days: 45, seed: 3), at: 30)
-        var snapshot = EngineRunner.replay(rows: Array(rows[0..<30]), profile: profile, seed: seed).snapshot
+        var snapshot = replay(Array(rows[0..<30])).snapshot
         let snapshotAt29 = snapshot
         let hrvBefore = try scoredNights(snapshot, .lnRMSSD)
         let rhrBefore = try scoredNights(snapshot, .sleepRHR)
         #expect(hrvBefore == 30)
         #expect(rhrBefore == 30)
 
-        let day30 = EngineRunner.advance(&snapshot, rows: rows, at: 30, profile: profile)
+        let day30 = EngineRunner.advance(&snapshot, rows: rows, at: 30)
         #expect(day30.acute == .exogenousSingleNight)
         #expect(day30.acuteIsYellow == false)
         #expect(day30.labels.contains(.exogenous))                // R-8-4：判定当夜按临时 EXOGENOUS 处理
@@ -157,7 +192,7 @@ struct EngineRunnerTests {
         // 未经次夜确认，不写入永久改标
         #expect(snapshot.relabels[30] == nil)
 
-        let day31 = EngineRunner.advance(&snapshot, rows: rows, at: 31, profile: profile)
+        let day31 = EngineRunner.advance(&snapshot, rows: rows, at: 31)
         #expect(day31.acute == .none)
         #expect(!day31.labels.contains(.exogenous))
         #expect(snapshot.relabels[30] == .exogenous)
@@ -167,7 +202,7 @@ struct EngineRunnerTests {
         // 第 40 天的基线窗（19…33）含第 30 夜：runner 必须把 relabels 作为 labelOverrides 传给 RobustBaseline
         var day40: DailyEngineOutput?
         for t in 32...40 {
-            day40 = EngineRunner.advance(&snapshot, rows: rows, at: t, profile: profile)
+            day40 = EngineRunner.advance(&snapshot, rows: rows, at: t)
         }
         let output40 = try #require(day40)
         let withOverrides = try #require(RobustBaseline.assess(rows: rows, at: 40, labelOverrides: snapshot.relabels))
@@ -181,7 +216,7 @@ struct EngineRunnerTests {
         var rows = makeSyntheticRows(days: 100, seed: 41)
         rows = SyntheticRows.injectingIllnessNight(rows, at: 80)
         rows = SyntheticRows.injectingIllnessNight(rows, at: 81)
-        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        let result = replay(rows)
         let outputs = result.outputs
 
         #expect(outputs[80].acute == .none)                       // streak 1，尚不是候选
@@ -207,24 +242,24 @@ struct EngineRunnerTests {
         #expect(outputs[90].baselineZ != withoutOverrides.z)
     }
 
-    @Test("R-9-3：R3 撤销簇时确认层清零——第 80 夜 WEEKEND（R0 不置黄、不喂 CUSUM）、第 81 夜首次越阈未确认、第 82 夜回带撤销 → 统计量归零、第 82 夜不是红")
+    @Test("R-9-3：R3 撤销簇时确认层清零——第 80 夜 R1 判定（临时 EXOGENOUS，R-9-1 不喂）、第 81 夜感染样首次越阈未确认、第 82 夜回带撤销 → 统计量归零、第 82 夜不是红")
     func transientImmuneRevocationResetsCUSUM() throws {
         var rows = makeSyntheticRows(days: 90, seed: 41)
-        rows = SyntheticRows.injectingIllnessNight(rows, at: 80)
-        rows = SyntheticRows.injectingIllnessNight(rows, at: 81)
-        rows = rows.editing(80) { $0.labels = [.weekend] }
-        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        rows = SyntheticRows.injectingDrinkingNight(rows, at: 80)   // RHR z ≈ 20、RR/皮温不升、REM 缩短 → R1，当夜临时 EXOGENOUS
+        rows = SyntheticRows.injectingIllnessNight(rows, at: 81)    // RHR z ≈ 11 + RR z ≈ 7 → streak 2 有次要通道 → R2，簇起点 80
+        let result = replay(rows)
         let outputs = result.outputs
         let threshold = try #require(result.snapshot.calibration).threshold
 
-        #expect(outputs[80].cusumStatistic == 0)                 // WEEKEND 夜不喂：统计量与前夜相同（0）
-        #expect(outputs[80].acuteIsYellow == false)              // R0：带标签的夜不允许单独触发
-        #expect(outputs[81].acute == .illnessCandidate)          // 簇仍然存在（簇起点不受 R0 压制）
-        #expect(outputs[81].cusumStatistic > threshold)          // 首次越阈
+        #expect(outputs[80].acute == .exogenousSingleNight)
+        #expect(outputs[80].labels.contains(.exogenous))
+        #expect(outputs[80].cusumStatistic == outputs[79].cusumStatistic)   // R-9-1：临时 EXOGENOUS 夜传 nil，统计量不动
+        #expect(outputs[81].acute == .illnessCandidate)                     // 次夜 RHR 仍高：R1 不确认，簇仍成立
+        #expect(result.snapshot.relabels[80] == .transientImmune)           // R3 覆盖：80 不是 EXOGENOUS 而是簇的一部分
+        #expect(result.snapshot.relabels[81] == .transientImmune)
+        #expect(outputs[81].cusumStatistic > threshold)                     // 首次越阈
         #expect(outputs[81].cusumIsRed == false)
         // 第 82 天：R3 撤销簇（80..<82）→ resetDetector() 在第 5 步之前；否则 S_82 = S_81 + z − k ≈ 10.7 仍越阈 → 红
-        #expect(result.snapshot.relabels[80] == .transientImmune)
-        #expect(result.snapshot.relabels[81] == .transientImmune)
         #expect(outputs[82].cusumStatistic == 0)
         #expect(outputs[82].cusumIsRed == false)
         #expect(result.snapshot.acute.lastRedDay == nil)
@@ -238,7 +273,7 @@ struct EngineRunnerTests {
         var rows = makeSyntheticRows(days: 40, seed: 5)
         rows = SyntheticRows.injectingIllnessNight(rows, at: 24)
         rows = SyntheticRows.injectingIllnessNight(rows, at: 25)
-        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        let result = replay(rows)
         for t in 0..<28 {
             let day = result.outputs[t]
             #expect(day.acute == .none, "第 \(t) 天")
@@ -252,7 +287,7 @@ struct EngineRunnerTests {
         }
         // 基线不是层，照常输出：第 25 夜 RHR_z ≥ 2，若急性层激活它就是 R2 候选——所以上面的 .none 是门控的功劳
         #expect(result.outputs[25].baselineZ[.sleepRHR].map { $0 >= 2 } == true)
-        let snapshotAt27 = EngineRunner.replay(rows: Array(rows[0..<28]), profile: profile, seed: seed).snapshot
+        let snapshotAt27 = replay(Array(rows[0..<28])).snapshot
         #expect(snapshotAt27.acute == AcuteRuleState())
         #expect(snapshotAt27.swc == SWCState())
         #expect(snapshotAt27.cusum == CUSUMState.initial())   // R-9-5：未激活不调 step——第 24/25 夜 z ≈ 11 若入了确认层，alarmDay 与统计量都不会是初值
@@ -268,14 +303,14 @@ struct EngineRunnerTests {
     @Test("门控按打分夜数与首个打分日：前 5 行缺失时 SWC 带与急性规则到第 33 天才激活，firstScoredDay = 5")
     func gatesCountScoredNights() {
         let rows = SyntheticRows.replacingWithMissing(makeSyntheticRows(days: 40, seed: 5), at: 0..<5)
-        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        let result = replay(rows)
         #expect(result.snapshot.firstScoredDay == 5)
         for t in 28...32 {
             #expect(result.outputs[t].activeLayers.swcBand == false, "第 \(t) 天")
             #expect(result.outputs[t].activeLayers.acuteRules == false, "第 \(t) 天")
             #expect(result.outputs[t].band == .unavailable, "第 \(t) 天")
         }
-        let snapshotAt32 = EngineRunner.replay(rows: Array(rows[0..<33]), profile: profile, seed: seed).snapshot
+        let snapshotAt32 = replay(Array(rows[0..<33])).snapshot
         #expect(snapshotAt32.swc == SWCState())
         #expect(result.outputs[33].activeLayers.swcBand == true)
         #expect(result.outputs[33].activeLayers.acuteRules == true)
@@ -288,18 +323,20 @@ struct EngineRunnerTests {
     @Test("第 56 个打分夜当天校准：此前 calibration 为 nil、阈值为 iid 起点 3.0（R-9-2）；之后阈值取校准值，CUSUM 从次日起激活")
     func calibratesAtFiftySixthScoredNight() throws {
         let rows = makeSyntheticRows(days: 60, seed: 13)
+        // 生产预算（10⁴ 条）：ARL0 ± 5 的断言在 500 条下抽样误差 ≈ 5.4 天会翻
         var snapshot = EngineRunner.replay(rows: Array(rows[0..<55]), profile: profile, seed: seed).snapshot
+        #expect(snapshot.calibrationSimulations == EngineParameters.CUSUM.calibrationSimulations)
         #expect(snapshot.calibration == nil)
         #expect(snapshot.lastCalibrationDay == nil)
         #expect(snapshot.cusum.threshold == 3.0)   // R-9-2：Siegmund 近似下 k = 0.5、ARL0 = 120 对应 h ≈ 3.0
         #expect(snapshot.cusum.threshold == EngineParameters.CUSUM.iidInitialThreshold)
 
-        let day55 = EngineRunner.advance(&snapshot, rows: rows, at: 55, profile: profile)
+        let day55 = EngineRunner.advance(&snapshot, rows: rows, at: 55)
         #expect(day55.activeLayers.acuteCUSUM == false)   // 门控看到 t−1 为止的 55 夜
         #expect(day55.cusumStatistic == 0)
         let calibration = try #require(snapshot.calibration)
         #expect(snapshot.lastCalibrationDay == 55)
-        #expect(calibration.simulations == EngineParameters.CUSUM.calibrationSimulations)
+        #expect(calibration.simulations == snapshot.calibrationSimulations)
         #expect(calibration.phi.isFinite)
         // 合成序列的 15 日模式带强负自相关（残基序列的一阶自相关 −94/118 ≈ −0.80）：φ 必须是从真实残差序列估出来的
         //（空序列或全 nil → φ = 0）；负 φ 让统计量难以累积，校准出的 h 必然低于 iid 起点 3.0；二分下限 1.0 处
@@ -310,7 +347,7 @@ struct EngineRunnerTests {
         #expect(abs(calibration.achievedARL0 - EngineParameters.CUSUM.targetARL0Days) <= 5)   // 10⁴ 条的抽样误差 ≈ 1.2 天
         #expect(snapshot.cusum.threshold == calibration.threshold)
 
-        let day56 = EngineRunner.advance(&snapshot, rows: rows, at: 56, profile: profile)
+        let day56 = EngineRunner.advance(&snapshot, rows: rows, at: 56)
         #expect(day56.activeLayers.acuteCUSUM == true)
         #expect(snapshot.calibration == calibration)
         #expect(snapshot.lastCalibrationDay == 55)
@@ -319,7 +356,7 @@ struct EngineRunnerTests {
     @Test("R-10-3：RHR 常数序列 → 基线 MAD = 0、RHR 通道缺席、残差序列为空 → φ 估不出用 0 照常校准，阈值落在 iid 区间")
     func calibratesWithPhiZeroWhenResidualsUnavailable() throws {
         let rows = SyntheticRows.constantRHR(makeSyntheticRows(days: 57, seed: 53), value: 52)
-        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)   // 生产预算：R-10-1 的区间按 10⁴ 条
         #expect(result.outputs.allSatisfy { $0.baselineZ[.sleepRHR] == nil })   // MAD = 0：通道不入字典
         #expect(result.outputs[56].cusumStatistic == 0)                          // 激活后残差恒为 nil，统计量不动
         let calibration = try #require(result.snapshot.calibration)
@@ -330,25 +367,85 @@ struct EngineRunnerTests {
         #expect(result.snapshot.cusum.threshold == calibration.threshold)
     }
 
+    @Test("EXOGENOUS 夜不计入 56 夜、也不进校准残差：第 55 天饮酒夜 → 首次校准推迟到第 56 天，φ 与干净序列只差一个样本")
+    func exogenousNightDelaysFirstCalibrationAndIsExcluded() throws {
+        let clean = makeSyntheticRows(days: 60, seed: 67)
+        let injected = SyntheticRows.injectingDrinkingNight(clean, at: 55)
+        let cleanResult = replay(clean)
+        let injectedResult = replay(injected)
+        #expect(cleanResult.snapshot.lastCalibrationDay == 55)
+        #expect(injectedResult.outputs[55].acute == .exogenousSingleNight)
+        #expect(injectedResult.snapshot.lastCalibrationDay == 56)          // 第 55 夜 HRV/RHR 视为缺失，不计入打分夜
+        #expect(injectedResult.snapshot.relabels[55] == .exogenous)        // 第 56 天 R1 确认 → 校准时按 relabels 剔除
+        let cleanPhi = try #require(cleanResult.snapshot.calibration).phi
+        let injectedPhi = try #require(injectedResult.snapshot.calibration).phi
+        #expect(abs(injectedPhi - cleanPhi) < 0.05)                        // 序列只差「少第 55 夜、多第 56 夜」，没有 z ≈ 20 的离群点
+        #expect(injectedPhi < -0.5)
+    }
+
+    @Test("校准残差 = 0…t 内按有效标签剔除后的 RHR 基线 z，今天用当夜临时标签：第 85/86 连续两个 R1 判定夜——85 未获确认不改标（进序列）、86 当夜临时 EXOGENOUS（不进）→ 第 86 天重校准的 φ 与按此规则手算逐位相同")
+    func calibrationResidualsFollowEffectiveLabelsIncludingToday() throws {
+        var rows = makeSyntheticRows(days: 90, seed: 13)
+        rows = SyntheticRows.injectingDrinkingNight(rows, at: 85)
+        rows = SyntheticRows.injectingDrinkingNight(rows, at: 86)
+        rows = rows.editing(86) { $0.remTime = 20 * 60 }   // 较第 85 夜的 40 分钟再缩 20 分钟：第 86 夜的 R1 也成立
+        let toDay86 = replay(Array(rows[0..<87]))
+        let snapshot = toDay86.snapshot
+        #expect(toDay86.outputs[85].acute == .exogenousSingleNight)
+        #expect(toDay86.outputs[86].acute == .exogenousSingleNight)   // 第 86 夜 RHR 仍高：85 的 R1 不确认、不改标；86 自身再判 R1
+        #expect(snapshot.relabels[85] == nil)
+        #expect(snapshot.relabels[86] == nil)
+        // 第 84 天新增 56…84 = 29；第 85 天 85 自己临时剔除仍 29；第 86 天 56…85 = 30（85 无永久改标，计入）→ 重校准，86 自己临时剔除
+        #expect(snapshot.lastCalibrationDay == 86)
+        let calibration = try #require(snapshot.calibration)
+
+        func residuals(excludingToday: Bool, including85: Bool) -> [Double] {
+            (0...86).compactMap { s -> Double? in
+                var labels = rows[s].labels
+                if let relabel = snapshot.relabels[s] { labels.insert(relabel) }
+                if s == 86, excludingToday { labels.insert(.exogenous) }
+                if s == 85, !including85 { labels.insert(.exogenous) }
+                guard labels.isDisjoint(with: EngineParameters.Runner.calibrationExcludedLabels) else { return nil }
+                return RobustBaseline.assess(rows: rows, at: s, labelOverrides: snapshot.relabels)?.z[.sleepRHR]
+            }
+        }
+        let expected = try #require(ARCalibrator.estimatePhi(residuals: residuals(excludingToday: true, including85: true)))
+        #expect(calibration.phi == expected)                                   // 逐位相同：同一函数、同一序列
+        #expect(ARCalibrator.estimatePhi(residuals: residuals(excludingToday: false, including85: true)) != calibration.phi)
+        #expect(ARCalibrator.estimatePhi(residuals: residuals(excludingToday: true, including85: false)) != calibration.phi)
+        // 第 87 天 RHR 回落：R1 确认第 86 夜（不回溯改校准，R-8-4）
+        var continued = snapshot
+        _ = EngineRunner.advance(&continued, rows: rows, at: 87)
+        #expect(continued.relabels[86] == .exogenous)
+        #expect(continued.calibration == calibration)
+    }
+
     @Test("R-10-2 重校准：每 28 天且新增 ≥30 个有效残差——第 55 天首次，第 83/84 天不重做（新增 28/29），第 85 天重做，第 115 天再重做")
     func recalibratesEveryTwentyEightDaysWithThirtyNewResiduals() throws {
         let rows = makeSyntheticRows(days: 120, seed: 13)
-        var snapshot = EngineRunner.replay(rows: Array(rows[0..<83]), profile: profile, seed: seed).snapshot
+        var snapshot = replay(Array(rows[0..<83])).snapshot
         let first = try #require(snapshot.calibration)
         #expect(snapshot.lastCalibrationDay == 55)
 
-        _ = EngineRunner.advance(&snapshot, rows: rows, at: 83, profile: profile)   // t − 55 = 28，但新增残差 56…83 = 28
+        _ = EngineRunner.advance(&snapshot, rows: rows, at: 83)   // t − 55 = 28，但新增残差 56…83 = 28
         #expect(snapshot.lastCalibrationDay == 55)
         #expect(snapshot.calibration == first)
-        _ = EngineRunner.advance(&snapshot, rows: rows, at: 84, profile: profile)   // 新增 29
+        _ = EngineRunner.advance(&snapshot, rows: rows, at: 84)   // 新增 29
         #expect(snapshot.lastCalibrationDay == 55)
-        _ = EngineRunner.advance(&snapshot, rows: rows, at: 85, profile: profile)   // 新增 30 → 重做
+        _ = EngineRunner.advance(&snapshot, rows: rows, at: 85)   // 新增 30 → 重做
         #expect(snapshot.lastCalibrationDay == 85)
         let second = try #require(snapshot.calibration)
         #expect(snapshot.cusum.threshold == second.threshold)
+        #expect(second != first)
 
-        let full = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
-        #expect(full.snapshot.lastCalibrationDay == 115)
+        // 第 113/114 天新增 28/29 不重做，第 115 天重做（增量 = 全量已由 incrementalEqualsFullReplay 保证，这里沿同一条路径推进）
+        for t in 86...114 {
+            _ = EngineRunner.advance(&snapshot, rows: rows, at: t)
+            #expect(snapshot.lastCalibrationDay == 85, "第 \(t) 天")
+        }
+        _ = EngineRunner.advance(&snapshot, rows: rows, at: 115)
+        #expect(snapshot.lastCalibrationDay == 115)
+        #expect(snapshot.calibration != second)
     }
 
     @Test("确认层连续两夜越阈为红：写 lastRedDay、统计量归零、次夜重新首次越阈；冻结期间生理特征水平不动；红色后 14 天内行为层屏蔽，之后恢复")
@@ -357,7 +454,7 @@ struct EngineRunnerTests {
         for day in 70...75 {
             rows = SyntheticRows.injectingIllnessNight(rows, at: day)
         }
-        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        let result = replay(rows)
         let outputs = result.outputs
         let threshold = try #require(result.snapshot.calibration).threshold
 
@@ -420,27 +517,27 @@ struct EngineRunnerTests {
     @Test("长期层第 182 天首次评估、此后每 28 天一次：lastLongTermEvalDay 182 → 210；非评估日 longTermFindings 为空")
     func longTermEvaluatesEveryTwentyEightDays() {
         let rows = makeSyntheticRows(days: 211, seed: 23)
-        var snapshot = EngineRunner.replay(rows: Array(rows[0..<181]), profile: profile, seed: seed).snapshot
+        var snapshot = replay(Array(rows[0..<181])).snapshot
         #expect(snapshot.lastLongTermEvalDay == nil)
-        let day181 = EngineRunner.advance(&snapshot, rows: rows, at: 181, profile: profile)
+        let day181 = EngineRunner.advance(&snapshot, rows: rows, at: 181)
         #expect(day181.activeLayers.longTerm == false)
         #expect(snapshot.lastLongTermEvalDay == nil)
-        let day182 = EngineRunner.advance(&snapshot, rows: rows, at: 182, profile: profile)
+        let day182 = EngineRunner.advance(&snapshot, rows: rows, at: 182)
         #expect(day182.activeLayers.longTerm == true)
         #expect(snapshot.lastLongTermEvalDay == 182)
         for t in 183...209 {
-            let output = EngineRunner.advance(&snapshot, rows: rows, at: t, profile: profile)
+            let output = EngineRunner.advance(&snapshot, rows: rows, at: t)
             #expect(snapshot.lastLongTermEvalDay == 182, "第 \(t) 天")
             #expect(output.longTermFindings.isEmpty, "第 \(t) 天")
         }
-        _ = EngineRunner.advance(&snapshot, rows: rows, at: 210, profile: profile)
+        _ = EngineRunner.advance(&snapshot, rows: rows, at: 210)
         #expect(snapshot.lastLongTermEvalDay == 210)
     }
 
     @Test("缺失行：每个特征记 <key>.missing、回归项记 regressors.missing；基线不足记 baseline.insufficient；次日只剩回归项缺失")
     func degradationsAreRecorded() {
         let rows = SyntheticRows.replacingWithMissing(makeSyntheticRows(days: 50, seed: 19), at: 40..<41)
-        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        let result = replay(rows)
 
         let keys40 = degradationKeys(result.outputs[40])
         for key in FeatureKey.allCases {
@@ -468,48 +565,62 @@ struct EngineRunnerTests {
     @Test("连续缺失 >14 天重置检测器（保留校准）、>60 天重新冷启动（丢弃校准、firstScoredDay 重设、打分夜计数与 SWC 带回到初值）")
     func longGapResetsDetectorsThenColdStart() throws {
         let rows = SyntheticRows.replacingWithMissing(makeSyntheticRows(days: 180, seed: 31), at: 70..<131)
-        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        // 一个快照沿 0…179 推进，中途在第 100、131 天取样（增量 = 全量由 incrementalEqualsFullReplay 保证）
+        let toDay100 = replay(Array(rows[0..<101]))
+        var snapshot = toDay100.snapshot
+        var outputs = toDay100.outputs
         // 第 70…84 天缺失 15 天：第 85 天看到的连续缺失 = 15 > 14 → 重置检测器；第 84 天看到 14 → 不重置
-        #expect(!degradationKeys(result.outputs[84]).contains("engine.reset.detectors"))
-        #expect(degradationKeys(result.outputs[85]).contains("engine.reset.detectors"))
-        // .detectors 保留校准与阈值（R-10-2 第 5 条）：第 100 天（缺失期内）快照仍带第 55 天的校准
-        let inGap = EngineRunner.replay(rows: Array(rows[0..<101]), profile: profile, seed: seed).snapshot
-        let calibration = try #require(inGap.calibration)
-        #expect(inGap.lastCalibrationDay == 55)
-        #expect(inGap.cusum.threshold == calibration.threshold)
-        #expect(inGap.cusum.statistic == 0)
+        #expect(!degradationKeys(outputs[84]).contains("engine.reset.detectors"))
+        #expect(degradationKeys(outputs[85]).contains("engine.reset.detectors"))
+        // .detectors 保留校准与阈值（R-10-2 第 5 条；R-14-1 也保留 SWC 带）：第 100 天（缺失期内）快照仍带第 55 天的校准
+        let calibration = try #require(snapshot.calibration)
+        #expect(snapshot.lastCalibrationDay == 55)
+        #expect(snapshot.cusum.threshold == calibration.threshold)
+        #expect(snapshot.cusum.statistic == 0)
+        #expect(snapshot.swc != SWCState())
+        #expect(snapshot.acute == AcuteRuleState())
+
+        for t in 101..<132 {
+            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t))
+        }
         // 第 131 天看到的连续缺失 = 61 > 60 → 重新冷启动；第 130 天看到 60 → 仍只是重置检测器
-        #expect(degradationKeys(result.outputs[130]).contains("engine.reset.detectors"))
-        #expect(!degradationKeys(result.outputs[130]).contains("engine.reset.coldStart"))
-        #expect(degradationKeys(result.outputs[131]).contains("engine.reset.coldStart"))
-        #expect(result.snapshot.firstScoredDay == 131)
-        #expect(result.outputs[131].activeLayers.acuteRules == false)
-        #expect(result.outputs[131].activeLayers.swcBand == false)
-        #expect(result.outputs[131].activeLayers.acuteCUSUM == false)
-        #expect(result.outputs[131].activeLayers.behavior == false)
-        #expect(result.outputs[131].band == .unavailable)
-        #expect(result.snapshot.calibration == nil)
-        #expect(result.snapshot.lastCalibrationDay == nil)
-        #expect(result.snapshot.cusum.threshold == EngineParameters.CUSUM.iidInitialThreshold)
-        let afterReset = EngineRunner.replay(rows: Array(rows[0..<132]), profile: profile, seed: seed).snapshot
-        #expect(afterReset.swc == SWCState())
-        #expect(try scoredNights(afterReset, .sleepRHR) == 1)   // 计数从 0 重数，第 131 天是第 1 个
-        #expect(afterReset.lastBehaviorEvalWeek == nil)
+        #expect(degradationKeys(outputs[130]).contains("engine.reset.detectors"))
+        #expect(!degradationKeys(outputs[130]).contains("engine.reset.coldStart"))
+        #expect(degradationKeys(outputs[131]).contains("engine.reset.coldStart"))
+        #expect(snapshot.firstScoredDay == 131)
+        #expect(outputs[131].activeLayers.acuteRules == false)
+        #expect(outputs[131].activeLayers.swcBand == false)
+        #expect(outputs[131].activeLayers.acuteCUSUM == false)
+        #expect(outputs[131].activeLayers.behavior == false)
+        #expect(outputs[131].band == .unavailable)
+        #expect(snapshot.calibration == nil)
+        #expect(snapshot.lastCalibrationDay == nil)
+        #expect(snapshot.cusum == CUSUMState.initial())
+        #expect(snapshot.swc == SWCState())
+        #expect(try scoredNights(snapshot, .sleepRHR) == 1)   // 计数从 0 重数，第 131 天是第 1 个
+        #expect(snapshot.lastBehaviorEvalWeek == nil)
+        #expect(snapshot.lastLongTermEvalDay == nil)
+
+        for t in 132..<180 {
+            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t))
+        }
         // 冷启动后 28 天（第 131…158 天）才重新激活急性规则：第 159 天
-        #expect(result.outputs[158].activeLayers.acuteRules == false)
-        #expect(result.outputs[159].activeLayers.acuteRules == true)
+        #expect(outputs[158].activeLayers.acuteRules == false)
+        #expect(outputs[159].activeLayers.acuteRules == true)
+        #expect(snapshot.firstScoredDay == 131)
+        #expect(snapshot.calibration == nil)   // 第 131 天起重数，到 179 只有 49 个打分夜 < 56
     }
 
     @Test("advance 的 t 不是 lastDayIndex + 1：照常处理并记 engine.dayIndexGap")
     func nonContiguousAdvanceIsFlagged() {
         let rows = makeSyntheticRows(days: 10, seed: 29)
-        var skipped = EngineRunner.replay(rows: Array(rows[0..<4]), profile: profile, seed: seed).snapshot
-        let output = EngineRunner.advance(&skipped, rows: rows, at: 5, profile: profile)
+        var skipped = replay(Array(rows[0..<4])).snapshot
+        let output = EngineRunner.advance(&skipped, rows: rows, at: 5)
         #expect(degradationKeys(output).contains("engine.dayIndexGap"))
         #expect(skipped.lastDayIndex == 5)
 
-        var contiguous = EngineRunner.replay(rows: Array(rows[0..<5]), profile: profile, seed: seed).snapshot
-        let next = EngineRunner.advance(&contiguous, rows: rows, at: 5, profile: profile)
+        var contiguous = replay(Array(rows[0..<5])).snapshot
+        let next = EngineRunner.advance(&contiguous, rows: rows, at: 5)
         #expect(!degradationKeys(next).contains("engine.dayIndexGap"))
     }
 
@@ -521,18 +632,18 @@ struct EngineRunnerTests {
         let spec = FeatureModelSpecs.spec(for: .lnRMSSD, profile: profile)
 
         // 第 14 夜（下标 13）：计数 13 → 14，不替换——runner 与直接调 FeatureFilter.step 结果逐位相同
-        var before14 = EngineRunner.replay(rows: Array(rows[0..<13]), profile: profile, seed: seed).snapshot
+        var before14 = replay(Array(rows[0..<13])).snapshot
         var plain13 = try #require(before14.filters[.lnRMSSD])
         #expect(plain13.scoredNightCount == 13)
         _ = FeatureFilter.step(
             &plain13, key: .lnRMSSD, spec: spec, row: rows[13],
             regressors: CovariateBuilder.regressors(rows: rows, at: 13, profile: profile), cusumFrozen: false
         )
-        _ = EngineRunner.advance(&before14, rows: rows, at: 13, profile: profile)
+        _ = EngineRunner.advance(&before14, rows: rows, at: 13)
         #expect(before14.filters[.lnRMSSD] == plain13)
 
         // 第 15 夜（下标 14）：计数已是 14 → 先把 mean[0] 换成前 14 夜均值，再 step
-        var snapshot = EngineRunner.replay(rows: Array(rows[0..<14]), profile: profile, seed: seed).snapshot
+        var snapshot = replay(Array(rows[0..<14])).snapshot
         let counted = try #require(snapshot.filters[.lnRMSSD])
         #expect(counted.scoredNightCount == 14)
         let warmup = rows[0..<14].compactMap { FeatureFilter.observationValue(key: .lnRMSSD, row: $0) }
@@ -549,7 +660,7 @@ struct EngineRunnerTests {
         var unreplaced = counted
         _ = FeatureFilter.step(&unreplaced, key: .lnRMSSD, spec: spec, row: rows[14], regressors: regressors, cusumFrozen: false)
 
-        _ = EngineRunner.advance(&snapshot, rows: rows, at: 14, profile: profile)
+        _ = EngineRunner.advance(&snapshot, rows: rows, at: 14)
         let actual = try #require(snapshot.filters[.lnRMSSD])
         #expect(actual == expected)
         #expect(actual != unreplaced)
@@ -559,19 +670,19 @@ struct EngineRunnerTests {
             &plain15, key: .lnRMSSD, spec: spec, row: rows[15],
             regressors: CovariateBuilder.regressors(rows: rows, at: 15, profile: profile), cusumFrozen: false
         )
-        _ = EngineRunner.advance(&snapshot, rows: rows, at: 15, profile: profile)
+        _ = EngineRunner.advance(&snapshot, rows: rows, at: 15)
         #expect(snapshot.filters[.lnRMSSD] == plain15)
     }
 
     @Test("R-2-2：滤波器状态含非有限值时，该特征当日无输出、状态不推进、记 <key>.nonFinite；其它特征照常")
     func nonFiniteStateIsQuarantined() throws {
         let rows = makeSyntheticRows(days: 12, seed: 43)
-        var snapshot = EngineRunner.replay(rows: Array(rows[0..<10]), profile: profile, seed: seed).snapshot
+        var snapshot = replay(Array(rows[0..<10])).snapshot
         var corrupted = try #require(snapshot.filters[.spo2])
         corrupted.dlm.mean[0] = .nan
         snapshot.filters[.spo2] = corrupted
 
-        let output = EngineRunner.advance(&snapshot, rows: rows, at: 10, profile: profile)
+        let output = EngineRunner.advance(&snapshot, rows: rows, at: 10)
         #expect(degradationKeys(output).contains("spo2.nonFinite"))
         #expect(!degradationKeys(output).contains("spo2.missing"))   // 观测在，是状态坏了
         #expect(output.features[.spo2] == nil)
@@ -586,8 +697,8 @@ struct EngineRunnerTests {
         #expect(after.dlm.covariance == corrupted.dlm.covariance)
         #expect(after.dlm.degreesOfFreedom == corrupted.dlm.degreesOfFreedom)
         // 没有传播：其它特征与快照的其余部分和一条干净的推进逐位相同
-        var clean = EngineRunner.replay(rows: Array(rows[0..<10]), profile: profile, seed: seed).snapshot
-        let cleanOutput = EngineRunner.advance(&clean, rows: rows, at: 10, profile: profile)
+        var clean = replay(Array(rows[0..<10])).snapshot
+        let cleanOutput = EngineRunner.advance(&clean, rows: rows, at: 10)
         #expect(output.features[.sleepRHR] == cleanOutput.features[.sleepRHR])
         #expect(snapshot.filters[.sleepRHR] == clean.filters[.sleepRHR])
         #expect(snapshot.acute == clean.acute)
@@ -596,28 +707,66 @@ struct EngineRunnerTests {
 
     // MARK: - 确认层的喂入规则与常量
 
-    @Test("R0 标记夜不喂确认层：第 70 夜 WEEKEND + 感染样偏离时统计量原样、不越阈；第 71 夜无标签才首次越阈，第 72 夜确认红")
-    func contextLabelledNightIsNotFedToCUSUM() throws {
+    @Test("R-14-3：R0 标签夜残差照常喂 CUSUM、阈值 ×1.5——连续 3 个 WEEKEND 夜 RHR z ≈ 1.6：统计量三夜递增；第 2 夜 h < S ≤ 1.5h 不算越阈，第 3 夜才首次越阈、不是红")
+    func contextLabelledNightsAreFedWithScaledThreshold() throws {
+        var rows = makeSyntheticRows(days: 70, seed: 47)
+        for day in 60...62 {
+            // 基线窗 MAD ≈ 0.6 bpm（残基 3 × 步长 0.2）→ σ ≈ 0.89；+1.42 bpm ≈ z 1.6：低于 R1/R2 的 2，S 每夜 +1.1
+            rows = rows.editing(day) { row in
+                row.sleepRHR = SyntheticRows.Channels.sleepRHR.mean + 1.42
+                row.labels = [.weekend]
+            }
+        }
+        let result = replay(rows)
+        let outputs = result.outputs
+        let threshold = try #require(result.snapshot.calibration).threshold
+        let scaled = threshold * EngineParameters.AcuteRules.contextThresholdMultiplier
+
+        for day in 60...62 {
+            #expect(outputs[day].labels.contains(.weekend), "第 \(day) 天")
+            #expect(outputs[day].acute == .none, "第 \(day) 天")            // z < 2：不是 R1/R2
+            #expect(outputs[day].cusumStatistic > 0, "第 \(day) 天")
+        }
+        #expect(outputs[59].cusumStatistic == 0)
+        #expect(outputs[60].cusumStatistic > outputs[59].cusumStatistic)   // 喂了：S_60 = z − 0.5 ≈ 1.1
+        #expect(outputs[61].cusumStatistic > outputs[60].cusumStatistic)
+        #expect(outputs[62].cusumStatistic > outputs[61].cusumStatistic)
+        // ×1.5 可观测：第 61 夜 S ≈ 2.2 已过未放大的 h（≈ 1.8）但 ≤ 1.5h（≈ 2.7）→ 不算越阈；第 62 夜 S ≈ 3.3 > 1.5h → 首次越阈，
+        // 上一夜没有越阈记录 → 不是红。若不乘 1.5，第 61 夜就越阈、第 62 夜确认红。
+        #expect(outputs[61].cusumStatistic > threshold)
+        #expect(outputs[61].cusumStatistic <= scaled)
+        #expect(outputs[62].cusumStatistic > scaled)
+        #expect(outputs[62].cusumIsRed == false)
+        #expect(outputs[0...62].allSatisfy { !$0.cusumIsRed })
+        // 第 63 夜无标签、阈值回到 h：从 S_62 ≈ 3.3 继续递推（RHR 残基 +1 → z ≈ +0.25，S ≈ 3.05 > h）仍越阈 → 确认红。
+        // 这正是 R-14-3 要恢复的：标签夜期间的累积不丢，标签一撤即可确认；若标签夜传 nil，S_63 只有 0.25 − 0.5 → 0。
+        #expect(outputs[63].cusumStatistic > threshold)
+        #expect(outputs[63].cusumStatistic < outputs[62].cusumStatistic)
+        #expect(outputs[63].cusumIsRed == true)
+        #expect(result.snapshot.acute.lastRedDay == 63)
+    }
+
+    @Test("R0 标签夜与感染样偏离：第 70 夜 WEEKEND z ≈ 11 照常入确认层、按 1.5h 首次越阈；第 71 夜无标签仍越阈 → 红（R-14-3）")
+    func contextLabelledIllnessNightConfirmsRedNextNight() throws {
         var rows = makeSyntheticRows(days: 80, seed: 47)
         for day in 70...72 {
             rows = SyntheticRows.injectingIllnessNight(rows, at: day)
         }
         rows = rows.editing(70) { $0.labels = [.weekend] }
-        let result = EngineRunner.replay(rows: rows, profile: profile, seed: seed)
+        let result = replay(rows)
         let outputs = result.outputs
         let threshold = try #require(result.snapshot.calibration).threshold
 
-        // 偏离在、基线照常算——不喂是 runner 的裁定，不是基线缺席
         #expect(outputs[70].baselineZ[.sleepRHR].map { $0 >= 2 } == true)
         #expect(outputs[70].labels.contains(.weekend))
-        #expect(outputs[70].cusumStatistic == outputs[69].cusumStatistic)   // residual nil：统计量与前一夜逐位相同
-        #expect(outputs[70].cusumStatistic < threshold)
-        #expect(outputs[70].cusumIsRed == false)
-        // 第 71 夜无标签：z ≈ +11 → 首次越阈但未确认（第 70 夜没有进入确认层）；第 72 夜仍越阈 → 红
-        #expect(outputs[71].cusumStatistic > threshold)
-        #expect(outputs[71].cusumIsRed == false)
-        #expect(outputs[72].cusumIsRed == true)
-        #expect(result.snapshot.acute.lastRedDay == 72)
+        #expect(outputs[70].acuteIsYellow == false)                       // R0：带标签的夜不允许单独触发（急性层）
+        #expect(outputs[70].cusumStatistic > threshold * EngineParameters.AcuteRules.contextThresholdMultiplier)
+        #expect(outputs[70].cusumIsRed == false)                          // 首次越阈
+        #expect(outputs[71].cusumIsRed == true)                           // 次夜仍越阈 → 红
+        #expect(outputs[71].acute == .illnessCandidate)
+        #expect(result.snapshot.acute.lastRedDay == 71)
+        #expect(outputs[72].cusumStatistic > threshold)                   // 红后清零：第 72 夜只是重新首次越阈
+        #expect(outputs[72].cusumIsRed == false)
     }
 
     @Test("Runner 常量：剔除集合 = R0 四标签 ∪ {EXOGENOUS, TRANSIENT_IMMUNE}，门控主通道 sleepRHR，长期层三特征固定顺序，区间 90%")
@@ -625,6 +774,9 @@ struct EngineRunnerTests {
         #expect(EngineParameters.Runner.calibrationExcludedLabels
                 == [.travel, .training, .late, .weekend, .exogenous, .transientImmune])
         #expect(EngineParameters.Runner.calibrationExcludedLabels.isSuperset(of: EngineParameters.AcuteRules.contextLabels))
+        // R-14-3：运行时只剔除 EXOGENOUS / TRANSIENT_IMMUNE，R0 四标签夜照常喂、阈值 ×1.5
+        #expect(EngineParameters.Runner.cusumExcludedLabels == [.exogenous, .transientImmune])
+        #expect(EngineParameters.Runner.cusumExcludedLabels.isDisjoint(with: EngineParameters.AcuteRules.contextLabels))
         #expect(EngineParameters.Runner.gateFeatureKey == .sleepRHR)
         #expect(EngineParameters.Runner.longTermKeys == [.vo2Max, .walkingSpeed, .sleepRHR])
         #expect(EngineParameters.Runner.levelIntervalCredibleLevel == 0.90)

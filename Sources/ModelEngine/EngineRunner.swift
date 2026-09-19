@@ -7,30 +7,36 @@ import VitalsCore
 ///
 /// 确定性来源（全局约束）：没有 `Date()`、没有系统随机数、没有并发；`[FeatureKey: …]` 一律按 `FeatureKey.allCases`
 /// 的顺序遍历，`[Int: ContextLabel]` 遍历前按键排序；唯一的随机性是 AR(1) 校准，种子取 `snapshot.seed`（R-10-2）。
+/// 用户画像与校准预算也在快照里（R-14-2）：`advance` 没有 `profile` 参数，状态布局只能来自建快照时的档案。
 public enum EngineRunner {
 
     private typealias Runner = EngineParameters.Runner
 
     // MARK: - 公开入口
 
-    /// 从头重放。rows 必须下标连续（缺失周期已占位）。
+    /// 从头重放。rows 必须下标连续（缺失周期已占位）。`calibrationSimulations` 只给测试用小预算（线上取默认 10⁴，R-2-4）。
     public static func replay(
-        rows: [FeatureRow], profile: UserProfile, seed: UInt64
+        rows: [FeatureRow],
+        profile: UserProfile,
+        seed: UInt64,
+        calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
-        var snapshot = EngineSnapshot.initial(profile: profile, seed: seed)
+        var snapshot = EngineSnapshot.initial(profile: profile, seed: seed, calibrationSimulations: calibrationSimulations)
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
-            outputs.append(advance(&snapshot, rows: rows, at: t, profile: profile))
+            outputs.append(advance(&snapshot, rows: rows, at: t))
         }
         return (snapshot: snapshot, outputs: outputs)
     }
 
-    /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。`rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
+    /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。档案取 `snapshot.profile`（R-14-2）。
+    /// `rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
     public static func advance(
-        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, profile: UserProfile
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int
     ) -> DailyEngineOutput {
         let row = rows[t]
+        let profile = snapshot.profile
         var degradations: [Degradation] = []
 
         // 第 0 步：连续性、连续缺失重置、首个打分日。
@@ -102,14 +108,15 @@ public enum EngineRunner {
         let todayRow = row.adding(labels: temporaryLabels)
         let labels = todayRow.labels
 
-        // 第 5 步：确认层 CUSUM（规格 7.1）。残差 = RHR 的基线 z；R0 标记夜、R1 判定夜（临时 EXOGENOUS）、
-        // TRANSIENT_IMMUNE 夜传 nil（任务书裁定「运行时同样不喂」；R-9-1）。未激活不调 step（R-9-5）。
+        // 第 5 步：确认层 CUSUM（规格 7.1）。残差 = RHR 的基线 z；R1 判定夜（临时 EXOGENOUS）、已改标 EXOGENOUS /
+        // TRANSIENT_IMMUNE 夜传 nil（R-9-1）；R0 四标签夜照常喂真实残差，当夜阈值由 acuteStep.thresholdMultiplier ×1.5（R-14-3：
+        // 规格 7.1 R0 原文；「剔除 R0 夜」只针对校准，见 calibrationResiduals）。未激活不调 step（R-9-5）。
         // 确认红色当夜：写 lastRedDay、清零（一次事件报一次）；输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。
         var cusumStatistic = 0.0
         var cusumIsRed = false
         var cusumFrozen = false
         if active.acuteCUSUM {
-            let residual: Double? = labels.isDisjoint(with: Runner.calibrationExcludedLabels)
+            let residual: Double? = labels.isDisjoint(with: Runner.cusumExcludedLabels)
                 ? baseline?.z[.sleepRHR]
                 : nil
             let step = UnivariateCUSUM.step(
@@ -127,6 +134,9 @@ public enum EngineRunner {
         // 第 6 步：各特征 DLM（规格 5.1 / 5.2）。冻结信号先于 DLM 生效；对 11 个键传同一个 cusumFrozen，
         // 键的区分在 FeatureFilter.mask 里（R-6-1）。遍历按 FeatureKey.allCases 固定顺序，结果只写字典值。
         var features: [FeatureKey: FeatureDailyOutput] = [:]
+        // 同一天里 df 相同的特征共用一次 t 分位数（二分反解约 0.2 ms；天天有观测的特征 n_t 序列完全相同）。
+        // 只按精确 df 查表、不遍历，结果与逐个计算逐位相同。
+        var quantileByDF: [Double: Double] = [:]
         for key in FeatureKey.allCases {
             if FeatureFilter.observationValue(key: key, row: todayRow) == nil {
                 degradations.append(.missing(key))
@@ -147,7 +157,7 @@ public enum EngineRunner {
                 degradations.append(.layoutMismatch(key))
                 continue
             }
-            guard let output = finiteOutput(step: step, state: state) else {
+            guard let output = finiteOutput(step: step, state: state, quantileByDF: &quantileByDF) else {
                 // R-2-2：不写回状态（回退到步前）、本日无该特征输出、绝不传播。
                 degradations.append(.nonFinite(key))
                 continue
@@ -306,8 +316,10 @@ public enum EngineRunner {
 
     /// R-2-2：`DLMStep` 的每个数、更新后状态的每个数、以及区间半宽都必须有限，否则返回 nil（调用方回退状态、记 nonFinite）。
     /// 半宽 = t_{(1+0.90)/2, n_t} · √levelVariance；df ≤ 0 时 `studentTQuantile` 返回 NaN，同样被挡下。
-    /// `ClosedRange` 对 NaN 端点会 trap，所以有限性必须先判。
-    private static func finiteOutput(step: DLMStep, state: FeatureFilterState) -> FeatureDailyOutput? {
+    /// `ClosedRange` 对 NaN 端点会 trap，所以有限性必须先判。`quantileByDF` 是当天按 df 去重的分位数缓存。
+    private static func finiteOutput(
+        step: DLMStep, state: FeatureFilterState, quantileByDF: inout [Double: Double]
+    ) -> FeatureDailyOutput? {
         let optionals: [Double?] = [
             step.innovation, step.standardizedInnovation, step.logPredictiveDensity, step.deviationFromLevel,
         ]
@@ -319,9 +331,15 @@ public enum EngineRunner {
               state.dlm.degreesOfFreedom.isFinite, state.dlm.degreesOfFreedom > 0,
               state.dlm.scale.isFinite, state.dlm.scale > 0
         else { return nil }
-        let upperTail = (1 + Runner.levelIntervalCredibleLevel) / 2
-        let halfWidth = DeterministicStats.studentTQuantile(upperTail, df: state.dlm.degreesOfFreedom)
-            * step.levelVariance.squareRoot()
+        let df = state.dlm.degreesOfFreedom
+        let quantile: Double
+        if let cached = quantileByDF[df] {
+            quantile = cached
+        } else {
+            quantile = DeterministicStats.studentTQuantile((1 + Runner.levelIntervalCredibleLevel) / 2, df: df)
+            quantileByDF[df] = quantile
+        }
+        let halfWidth = quantile * step.levelVariance.squareRoot()
         guard halfWidth.isFinite, halfWidth >= 0 else { return nil }
         return FeatureDailyOutput(
             level: step.level,
@@ -343,18 +361,26 @@ public enum EngineRunner {
         let scoredNights = snapshot.filters[Runner.gateFeatureKey]?.scoredNightCount ?? 0
         guard scoredNights >= EngineParameters.ColdStart.acuteCUSUMMinimumScoredNights else { return }
         let relabels = snapshot.relabels
+        let residuals: [Double]
         if let last = snapshot.lastCalibrationDay {
             guard t - last >= EngineParameters.LongTerm.evaluationIntervalDays else { return }
-            let fresh = calibrationResiduals(rows: rows, in: (last + 1)...t, relabels: relabels, todayLabels: todayLabels)
+            let fresh = calibrationResiduals(
+                rows: rows, in: (last + 1)...t, relabels: relabels, today: t, todayLabels: todayLabels
+            )
             guard fresh.count >= EngineParameters.Calibration.minimumResidualCount else { return }
+            // 全序列 = 0…last 的残差 + 刚数过的新增部分（同一函数、同一 relabels，拼接与整段重算逐位相同）
+            residuals = calibrationResiduals(
+                rows: rows, in: 0...last, relabels: relabels, today: t, todayLabels: todayLabels
+            ) + fresh
+        } else {
+            residuals = calibrationResiduals(rows: rows, in: 0...t, relabels: relabels, today: t, todayLabels: todayLabels)
         }
-        let residuals = calibrationResiduals(rows: rows, in: 0...t, relabels: relabels, todayLabels: todayLabels)
         let phi = ARCalibrator.estimatePhi(residuals: residuals) ?? 0
         let result = ARCalibrator.calibrate(
             phi: phi,
             targetARL0: EngineParameters.CUSUM.targetARL0Days,
             k: EngineParameters.CUSUM.k,
-            simulations: EngineParameters.CUSUM.calibrationSimulations,
+            simulations: snapshot.calibrationSimulations,
             maxLength: EngineParameters.Calibration.productionSimulationLength,
             seed: snapshot.seed
         )
@@ -363,14 +389,25 @@ public enum EngineRunner {
         snapshot.lastCalibrationDay = t
     }
 
-    /// `range` 内按天序拼接的确认层残差：有效标签与 `calibrationExcludedLabels` 无交集、且基线给出 RHR z 的夜。
-    /// 与第 5 步的喂入规则同一条：校准看到的残差分布就是运行时喂给 CUSUM 的分布。第 t 天用当夜有效标签（含临时 EXOGENOUS）。
+    /// `range` 内按天序拼接的**校准**残差：有效标签与 `calibrationExcludedLabels`（R0 四标签 ∪ EXOGENOUS ∪ TRANSIENT_IMMUNE）
+    /// 无交集、且基线给出 RHR z 的夜（规格 7.1「校准在剔除 R0/R1 标记夜后的残差上做」）。比运行时的喂入规则
+    /// （`cusumExcludedLabels`，R-14-3）多剔除 R0 夜：校准描述的是无上下文扰动的夜间残差分布，R0 夜在运行时靠 ×1.5 阈值吸收。
+    /// 第 `today` 天用当夜有效标签 `todayLabels`（含临时 EXOGENOUS，尚未进 relabels）；其余天按 `rows[s].labels ∪ relabels[s]`。
+    ///
+    /// 先按**必要条件**筛（窗起点 t−21 ≥ 0、当夜 RHR 非 nil、有效标签与剔除集无交集），只对可能有残差的夜调 `assess`：
+    /// `assess` 每次约 1 ms（皮温 60 日逐值去趋势），而 R-10-2 的「新增 ≥30」检查在上次校准 28 天后**每天**都要数一遍，
+    /// 长缺失期里不筛会退化成二次方。筛掉的夜在 `assess` 下必然没有 RHR z（它直接取 `rows[s].sleepRHR`），结果逐位不变。
     private static func calibrationResiduals(
-        rows: [FeatureRow], in range: ClosedRange<Int>, relabels: [Int: ContextLabel], todayLabels: Set<ContextLabel>
+        rows: [FeatureRow],
+        in range: ClosedRange<Int>,
+        relabels: [Int: ContextLabel],
+        today: Int,
+        todayLabels: Set<ContextLabel>
     ) -> [Double] {
         var residuals: [Double] = []
         for s in range {
-            let labels = s == range.upperBound ? todayLabels : effectiveLabels(rows: rows, at: s, relabels: relabels)
+            guard s >= EngineParameters.Baseline.lagStartDays, rows[s].sleepRHR != nil else { continue }
+            let labels = s == today ? todayLabels : effectiveLabels(rows: rows, at: s, relabels: relabels)
             guard labels.isDisjoint(with: Runner.calibrationExcludedLabels),
                   let z = RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels)?.z[.sleepRHR]
             else { continue }
