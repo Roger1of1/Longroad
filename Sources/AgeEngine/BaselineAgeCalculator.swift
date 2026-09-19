@@ -1,0 +1,118 @@
+import Foundation
+import ModelEngine
+
+/// 基准年龄中心值（规格 6.2 换算框架、6.3 HR 表）。纯函数、确定性；不读时钟、不读日历。
+///
+/// Δ_base = clamp( s(age) × Σ_i r_i · w_i · ln(HR_i) / b · deviation_i , ±10 )
+///
+/// 区间（HR CI ⊕ r 低/高集合 ⊕ b 区间 ⊕ 后验 SD ⊕ 偏置）、整数滞后、校准中、状态项在 Task 4；这里只算中心值与各项贡献。
+public enum BaselineAgeCalculator {
+
+    // MARK: - 换算
+
+    /// 风险比 → 等效年龄偏移：ln(HR) / b（规格 6.2）。Spiegelhalter 2012 表值：b = 0.10、HR 1.3 → 2.62 岁。
+    public static func equivalentYears(hazardRatio: Double, b: Double) -> Double {
+        precondition(hazardRatio > 0 && hazardRatio.isFinite, "HR 必须是正有限数")
+        precondition(b > 0 && b.isFinite, "b 必须是正有限数")
+        return log(hazardRatio) / b
+    }
+
+    /// 每指标单位的年数：ln(HR_unit) / b / unitSize。
+    /// VO2 max 的单位是 MET（`unitSize` = 1），调用方把 mL/kg/min 的偏差乘 `metPerMLKgMin` 后再乘本值。
+    public static func yearsPerUnit(for metric: AgeMetric, b: Double) -> Double {
+        let spec = AgeParameters.Metric.spec(for: metric)
+        return equivalentYears(hazardRatio: spec.hazardRatioPerUnit, b: b) / spec.unitSize
+    }
+
+    // MARK: - 参照、权重、保留比、收缩、截断
+
+    /// 参照个体 = 同龄同性别人群中位数（规格 6.2）。VO2 max 取 HUNT 常模，睡眠 RHR 按性别（可被 `AgeInputs` 覆盖，见 `reference(for:inputs:)`）。
+    public static func reference(for metric: AgeMetric, profile: UserProfile) -> Double {
+        switch metric {
+        case .vo2Max: AgeParameters.Norms.vo2Max(sex: profile.sex, ageYears: profile.ageYears)
+        case .sleepRHR: AgeParameters.Metric.SleepRHR.reference(for: profile.sex)
+        case .sleepRegularity: AgeParameters.Metric.SleepRegularity.reference
+        case .walkingSpeed: AgeParameters.Metric.WalkingSpeed.reference
+        case .systolicBP: AgeParameters.Metric.SystolicBP.reference
+        }
+    }
+
+    /// 同上，但睡眠 RHR 用 `inputs.sleepRHRReferenceOverride ?? 按性别默认`。
+    public static func reference(for metric: AgeMetric, inputs: AgeInputs) -> Double {
+        if metric == .sleepRHR, let override = inputs.sleepRHRReferenceOverride {
+            return override
+        }
+        return reference(for: metric, profile: inputs.profile)
+    }
+
+    /// 权重 w（规格 6.3）：步速 <50 岁 0、50–64 岁 0.3、≥65 岁 0.5；SBP ≥60 岁 ×0.75；其余固定。
+    public static func weight(for metric: AgeMetric, profile: UserProfile) -> Double {
+        let age = profile.ageYears
+        switch metric {
+        case .walkingSpeed:
+            typealias W = AgeParameters.Metric.WalkingSpeed
+            if age < W.weightAge50 { return W.weightUnder50 }
+            if age < W.weightAge65 { return W.weight50To64 }
+            return W.weightFrom65
+        case .systolicBP:
+            typealias S = AgeParameters.Metric.SystolicBP
+            return age >= S.seniorAge ? S.weight * S.seniorWeightFactor : S.weight
+        case .vo2Max, .sleepRHR, .sleepRegularity:
+            return AgeParameters.Metric.spec(for: metric).baseWeight
+        }
+    }
+
+    /// 保留比 r（规格 6.3「r（区间）」列）。
+    public static func retention(for metric: AgeMetric, set: RetentionSet) -> Double {
+        AgeParameters.Metric.spec(for: metric).retention[set]
+    }
+
+    /// 收缩系数 s(age)（规格 6.2，Pang & Hanley 2021）：分段常数，取年龄 ≥ 下界的最后一段。
+    public static func shrinkage(ageYears: Double) -> Double {
+        precondition(ageYears.isFinite && ageYears >= 0, "ageYears 必须是有限非负数")
+        var factor = AgeParameters.Shrinkage.byAge[0].factor
+        for segment in AgeParameters.Shrinkage.byAge where ageYears >= segment.lowerAge {
+            factor = segment.factor
+        }
+        return factor
+    }
+
+    /// 把输入值截断到该指标的允许区间（规格 6.3 各行「截断」）。
+    public static func clampedValue(for metric: AgeMetric, _ value: Double) -> Double {
+        let range = AgeParameters.Metric.spec(for: metric).clampRange
+        return min(max(value, range.lowerBound), range.upperBound)
+    }
+
+    // MARK: - 贡献与中心值
+
+    /// 各指标贡献，固定按 `AgeMetric.allCases` 顺序；缺失或 stale 的项 years = 0、isGreyed = true。
+    public static func contributions(_ inputs: AgeInputs, b: Double, retention set: RetentionSet) -> [MetricContribution] {
+        AgeMetric.allCases.map { metric in
+            let w = weight(for: metric, profile: inputs.profile)
+            let r = retention(for: metric, set: set)
+            guard let observation = inputs.metrics[metric] else {
+                return MetricContribution(metric: metric, deviation: 0, years: 0, weight: w, retention: r, isGreyed: true)
+            }
+            let calibrated = metric == .vo2Max ? observation.value + (inputs.vo2MaxCalibrationOffset ?? 0) : observation.value
+            let deviation = clampedValue(for: metric, calibrated) - reference(for: metric, inputs: inputs)
+            if observation.isStale {
+                return MetricContribution(metric: metric, deviation: deviation, years: 0, weight: w, retention: r, isGreyed: true)
+            }
+            let unitDeviation = metric == .vo2Max ? deviation * AgeParameters.Metric.VO2Max.metPerMLKgMin : deviation
+            let years = r * w * yearsPerUnit(for: metric, b: b) * unitDeviation
+            return MetricContribution(metric: metric, deviation: deviation, years: years, weight: w, retention: r, isGreyed: false)
+        }
+    }
+
+    /// 中心值：clamp( s(age) × Σ years , ±10 )。收缩作用在总和上（规格 6.2 公式），截断在收缩之后。
+    public static func center(
+        _ inputs: AgeInputs,
+        b: Double = AgeParameters.Gompertz.b,
+        retention set: RetentionSet = .mid
+    ) -> Double {
+        let sum = contributions(inputs, b: b, retention: set).reduce(0) { $0 + $1.years }
+        let shrunk = shrinkage(ageYears: inputs.profile.ageYears) * sum
+        let range = AgeParameters.Clamp.totalDeltaYears
+        return min(max(shrunk, range.lowerBound), range.upperBound)
+    }
+}
