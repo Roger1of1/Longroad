@@ -599,6 +599,7 @@ public static func regressors(rows: [FeatureRow], at t: Int, profile: UserProfil
 **R-12-1 契约修订**：`LongTermChangeTest.evaluate(key: FeatureKey, state: DLMState, spec: DLMSpec, sampleCount56Days: Int, dayIndex: Int) -> LongTermFinding?`。函数内按特征定门槛：`vo2Max` 用总样本 n_total ≥ 4、MDC95_week = 2.77·SEM/√max(1, n_total/8)；`walkingSpeed`、`sleepRHR` 要求 n_total/8 ≥ 4。Task 14 传 56 天窗内该特征有效观测数。
 **R-12-2** SRI 与 SBP 的 MCID 记为第二版，本阶段不做。
 **R-13-1** 行为层只用最近 8 周；月份哑变量按「残差自由度 ≥ 2」加；参考先验（β 平坦、σ² Jeffreys）；睡眠中点 SD 用 `.sleepOnsetShift` 作 key 并加文档注释；中点按行自身时区算。夜班用户的 15:00 不连续点记入方法页（阶段 3）。`coldStart` 重置时 `scoredNights` 与 `daysSinceFirstScored` 都归零。
+**R-13-2**（审查发现 1、6 采纳）：采纳 Task 13 契约修订 1–5——`WeeklyMean` 加 `standardError: Double` 与 `init(weekIndex:value:sampleCount:month:standardError:)`；`ActiveLayers` 加 `Codable` 与 `init(acuteRules:acuteCUSUM:longTerm:behavior:swcBand:)`；`BehaviorTrendTest` 加 `public static func isDeclineAdverse(for key: FeatureKey) -> Bool`；`BehaviorFinding` 加 public memberwise init；`probabilityDeclining` 语义 = P(斜率朝坏方向)。一并追认四项此前记成「控制者裁定」但未入编号的本任务裁定（R-1-2 意义上）：周有效天门槛 `minimumDaysPerWeek = LongTerm.minimumWeeklySamples`（4）；睡眠中点折返锚点当地 03:00；周内 SD 标准误 `s/√(2(n−1))`；`acuteRules`/`behavior` 门控看 `daysSinceFirstScored`（≥28/≥56 天，`firstDayIndex(ofWeek:)` 推出），`swcBand`/`acuteCUSUM` 看 `scoredNights`（与 R-1-10 一致，`swcBand` 覆盖契约「第 4 周起」与 R-1-4 的下标读法）。计划正文 363–368、385、378–383 行按此四项与本条一并更新。
 
 ### 存储与接线（Task 15、16、17、18）
 

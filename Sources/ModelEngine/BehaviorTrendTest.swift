@@ -1,0 +1,296 @@
+import Foundation
+
+/// 规格 7.3 行为层：非重叠日历周统计量上的贝叶斯斜率检验。纯函数，不看日历「今天」、不产生随机数。
+///
+/// 流程：`weeklyMeans` / `sleepMidpointSDByWeek` 把每日行聚合成周统计量；`evaluate` 对最近
+/// `EngineParameters.Behavior.windowWeeks` 周做 value ~ 截距 + 斜率·周序 + 月份哑变量 的回归，
+/// 由斜率的后验 t 分布算 P(朝坏方向)，并要求累计变化同时超过统计 MDC 与实际意义阈。
+/// 星期效应不进模型：周均值本身把星期平均掉，但这只在一周 7 天齐全时精确成立；`minimumDaysPerWeek`
+/// 允许 4–6 天的周进入回归，这些周的均值保留星期构成偏差，属已知近似（审查发现 7，记入方法页推迟项）。
+public enum BehaviorTrendTest {
+
+    // MARK: - 周聚合
+
+    /// 按传入日历的 ISO 周（周一起）分组，每周取该特征非 nil、有限值的均值。每日值经
+    /// `FeatureFilter.observationValue(key:row:)` 取（未打分、EXOGENOUS 等掩码与单位由它统一）。
+    /// 周归属的日历锚点按特征分（R-1-1 规则 4、R-1-13）：`EngineParameters.Behavior.daytimeFeatureKeys` 用
+    /// `sleepEnd`（无主睡眠退回 `cycleStart` 字面值，与 Task 5 `workdayIndicator` 的「退回」同规则）；
+    /// 其余特征用 `FeatureRow.nightAnchorDate(calendar:)`（`cycleStart − 12h` 的当地日，不自己算 `cycleStart`
+    /// 的日期，R-1-13 地基闸裁定）。有效天 < `minimumDaysPerWeek` 的周丢弃。结果按 `weekIndex` 升序。
+    public static func weeklyMeans(rows: [FeatureRow], key: FeatureKey, calendar: Calendar) -> [WeeklyMean] {
+        var buckets: [Int: WeekBucket] = [:]
+        for row in rows {
+            guard let value = FeatureFilter.observationValue(key: key, row: row), value.isFinite,
+                  let week = weekKey(of: calendarAnchor(for: key, row: row, calendar: calendar), calendar: calendar)
+            else { continue }
+            buckets[week.index, default: WeekBucket(month: week.month)].values.append(value)
+        }
+        // 字典无序：先按周序号排序再遍历，保证结果确定
+        return buckets.keys.sorted().compactMap { index -> WeeklyMean? in
+            guard let bucket = buckets[index] else { return nil }
+            let n = bucket.values.count
+            guard n >= EngineParameters.Behavior.minimumDaysPerWeek,
+                  let mean = DeterministicStats.mean(bucket.values),
+                  let sd = DeterministicStats.sampleSD(bucket.values) else { return nil }
+            return WeeklyMean(
+                weekIndex: index, value: mean, sampleCount: n, month: bucket.month,
+                standardError: sd / Double(n).squareRoot()
+            )
+        }
+    }
+
+    /// 每周睡眠中点的样本 SD（秒）。中点 = sleepOnset + (sleepEnd − sleepOnset)/2，按**该行自己的时区**取日内秒数
+    /// （R-13-1），再相对 `midpointAnchorSecondsOfDay`（03:00）折到 [−12h, +12h]（跨午夜不会产生 20 小时的假差）。
+    /// 规格 7.3「睡眠中点 SD +30 分钟」。周归属用 `FeatureRow.nightAnchorDate(calendar:)`（夜间特征，R-1-1 规则 4、
+    /// R-1-13）。缺 onset/end 或 end ≤ onset 的夜不计入；有效夜 < `minimumDaysPerWeek` 的周丢弃。结果按 `weekIndex` 升序。
+    /// 调用方以 `.sleepOnsetShift` 作 key 传给 `evaluate`（`FeatureKey` 没有中点 SD 的 case）。
+    public static func sleepMidpointSDByWeek(rows: [FeatureRow], calendar: Calendar) -> [WeeklyMean] {
+        var buckets: [Int: WeekBucket] = [:]
+        for row in rows {
+            guard let midpoint = foldedSleepMidpoint(row: row),
+                  let week = weekKey(of: row.nightAnchorDate(calendar: calendar), calendar: calendar)
+            else { continue }
+            buckets[week.index, default: WeekBucket(month: week.month)].values.append(midpoint)
+        }
+        return buckets.keys.sorted().compactMap { index -> WeeklyMean? in
+            guard let bucket = buckets[index] else { return nil }
+            let n = bucket.values.count
+            guard n >= EngineParameters.Behavior.minimumDaysPerWeek,
+                  let sd = DeterministicStats.sampleSD(bucket.values) else { return nil }
+            // 样本 SD 的标准误 ≈ s / √(2(n−1))（正态近似）
+            let standardError = sd / (2 * Double(n - 1)).squareRoot()
+            return WeeklyMean(weekIndex: index, value: sd, sampleCount: n, month: bucket.month, standardError: standardError)
+        }
+    }
+
+    // MARK: - 斜率检验
+
+    /// 规格 7.3：≥4 个独立周，P(斜率朝坏方向) > 0.95，且 |累计变化| > max(MDC, 实际意义阈)。
+    ///
+    /// 模型：value_t = a + b·t + Σ_m c_m·[month_t == m]，t = 0…n−1 是窗内周序（被丢弃的周会被压缩，斜率单位是
+    /// 「每个保留下来的周」）。月份哑变量只对窗内出现的月份加（最早周的月份为参照），且只在残差自由度
+    /// n − p ≥ `minimumResidualDegreesOfFreedom` 时加（R-13-1）。
+    /// 先验为参考先验（β 平坦、σ² ∝ 1/σ²，R-13-1）：后验 b | y ~ t_{n−p}(b̂, s²·(XᵀX)⁻¹_bb)，s² = RSS/(n−p)
+    /// （Gelman 等 BDA3 §14.2），与 OLS t 检验一致。
+    /// 累计变化 = b̂·(n − 1)。MDC = `LongTerm.mdcMultiplier` × 窗内各周 `standardError` 的均值（R-13-2）。
+    /// `practicalThreshold` 只取幅值，方向由 `isDeclineAdverse(for:)` 决定。
+    /// 返回 nil：周数 < `minimumWeeks`、weekIndex 重复、任一统计量非有限、设计矩阵不可分解、或任一门未过。
+    public static func evaluate(key: FeatureKey, weekly: [WeeklyMean], practicalThreshold: Double) -> BehaviorFinding? {
+        let sorted = weekly.sorted { $0.weekIndex < $1.weekIndex }
+        guard zip(sorted, sorted.dropFirst()).allSatisfy({ $0.weekIndex < $1.weekIndex }) else { return nil }
+        let window = Array(sorted.suffix(EngineParameters.Behavior.windowWeeks))
+        let n = window.count
+        guard n >= EngineParameters.Behavior.minimumWeeks,
+              window.allSatisfy({ $0.value.isFinite && $0.standardError.isFinite }) else { return nil }
+
+        let dummyMonths = monthDummies(for: window)
+        let p = 2 + dummyMonths.count
+        // 设计矩阵 X（n×p，行优先）：[1, t, d_1 … d_m]
+        var design: [Double] = []
+        design.reserveCapacity(n * p)
+        for (t, week) in window.enumerated() {
+            design.append(1)
+            design.append(Double(t))
+            for month in dummyMonths {
+                design.append(week.month == month ? 1 : 0)
+            }
+        }
+        guard let posterior = slopePosterior(design: design, rows: n, columns: p, y: window.map(\.value)),
+              posterior.slope.isFinite, posterior.scale.isFinite else { return nil }
+
+        let declineIsAdverse = isDeclineAdverse(for: key)
+        let probability: Double
+        if posterior.scale > 0 {
+            // P(b < 0) = T_df(−b̂/scale)；P(b > 0) = T_df(b̂/scale)
+            let standardized = posterior.slope / posterior.scale
+            probability = DeterministicStats.studentTCDF(
+                declineIsAdverse ? -standardized : standardized, df: posterior.degreesOfFreedom
+            )
+        } else if posterior.slope == 0 {
+            probability = 0.5
+        } else {
+            // 残差恰为零的退化情形（只会出现在合成数据）：后验集中在 b̂ 上
+            probability = (posterior.slope < 0) == declineIsAdverse ? 1 : 0
+        }
+        guard probability.isFinite else { return nil }
+
+        let cumulative = posterior.slope * Double(n - 1)
+        guard let sem = DeterministicStats.mean(window.map(\.standardError)) else { return nil }
+        let mdc = EngineParameters.LongTerm.mdcMultiplier * sem
+        let threshold = max(mdc, abs(practicalThreshold))
+        guard probability > EngineParameters.Behavior.probabilityThreshold, abs(cumulative) > threshold else { return nil }
+
+        return BehaviorFinding(
+            key: key, slopePerWeek: posterior.slope, probabilityDeclining: probability,
+            cumulativeChange: cumulative, weeks: n
+        )
+    }
+
+    /// 该特征「下降」是否为坏方向。规格 7.3 的两个通道：步数下降为坏，睡眠中点 SD（key `.sleepOnsetShift`）上升为坏；
+    /// 其余键按生理意义补全（供未来通道与文案），switch 穷举 `FeatureKey`（R-13-2）。
+    public static func isDeclineAdverse(for key: FeatureKey) -> Bool {
+        switch key {
+        case .steps, .standHours, .walkingSpeed, .vo2Max, .lnRMSSD, .totalSleepTime, .spo2:
+            true
+        case .sleepRHR, .respiratoryRate, .skinTemp, .sleepOnsetShift:
+            false
+        }
+    }
+
+    // MARK: - 内部（@testable 可见）
+
+    struct WeekKey: Equatable {
+        let index: Int
+        let month: Int
+    }
+
+    struct SlopePosterior: Equatable {
+        let slope: Double
+        let scale: Double
+        let degreesOfFreedom: Double
+    }
+
+    /// 周归属的日历锚点（R-1-1 规则 4、R-1-13）：白天特征用起床时刻，无主睡眠退回 `cycleStart` 字面值
+    /// （与 `calendarTimezoneDecidesWeek` 锁定的行为一致：这个退回分支不经 `nightAnchorDate`，因为它测的是
+    /// 「传入日历决定周」而不是「夜间锚点」）；其余（夜间）特征用 `row.nightAnchorDate(calendar:)`，
+    /// 不自己用 `calendar.dateComponents` 直接算 `cycleStart` 的日期（R-1-13）。
+    static func calendarAnchor(for key: FeatureKey, row: FeatureRow, calendar: Calendar) -> Date {
+        if EngineParameters.Behavior.daytimeFeatureKeys.contains(key) {
+            return row.sleepEnd ?? row.cycleStart
+        }
+        return row.nightAnchorDate(calendar: calendar)
+    }
+
+    /// 某时刻所在的 ISO 周序号与该周第一天（周一）的月份。
+    /// `dateInterval(of: .weekOfYear)` 对 gregorian 日历不会为 nil；万一为 nil 就退回该时刻自己的月份。
+    static func weekKey(of date: Date, calendar: Calendar) -> WeekKey? {
+        let components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
+        guard let year = components.yearForWeekOfYear, let week = components.weekOfYear else { return nil }
+        let firstDay = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date
+        return WeekKey(index: year * 100 + week, month: calendar.component(.month, from: firstDay))
+    }
+
+    /// 睡眠中点相对 03:00 锚点的折返偏移（秒），范围 (−43200, +43200]。缺 onset/end 或 end ≤ onset 返回 nil。
+    static func foldedSleepMidpoint(row: FeatureRow) -> TimeInterval? {
+        guard let onset = row.sleepOnset, let end = row.sleepEnd, end > onset else { return nil }
+        let midpoint = onset.addingTimeInterval(end.timeIntervalSince(onset) / 2)
+        let seconds = secondsOfDay(midpoint, timezoneOffset: row.timezoneOffset)
+        return foldToHalfDay(seconds - EngineParameters.Behavior.midpointAnchorSecondsOfDay)
+    }
+
+    /// 窗内出现的月份按首次出现顺序，去掉最早周的月份（参照）后就是哑变量列表；
+    /// 若加入后残差自由度不足 `minimumResidualDegreesOfFreedom`，返回空（不加月份项）。
+    static func monthDummies(for window: [WeeklyMean]) -> [Int] {
+        var months: [Int] = []
+        for week in window where !months.contains(week.month) {
+            months.append(week.month)
+        }
+        let dummies = Array(months.dropFirst())
+        let residualDF = window.count - 2 - dummies.count
+        return residualDF >= EngineParameters.Behavior.minimumResidualDegreesOfFreedom ? dummies : []
+    }
+
+    /// 参考先验下的线性回归后验（Gelman 等 BDA3 §14.2）：
+    /// β̂ = (XᵀX)⁻¹Xᵀy，s² = Σ(y − Xβ̂)²/(n − p)，β_j | y ~ t_{n−p}(β̂_j, s²·(XᵀX)⁻¹_jj)。
+    /// 只返回第 1 列（斜率）的边际。XᵀX 用 Cholesky 求解，不显式求逆；RSS 由残差直接平方求和（不做 yᵀy − β̂ᵀXᵀy 的抵消）。
+    /// n ≤ p、维度不符或 XᵀX 非正定返回 nil。
+    static func slopePosterior(design x: [Double], rows n: Int, columns p: Int, y: [Double]) -> SlopePosterior? {
+        guard p >= 2, n > p, x.count == n * p, y.count == n else { return nil }
+        var gram = [Double](repeating: 0, count: p * p)
+        var rhs = [Double](repeating: 0, count: p)
+        for r in 0..<n {
+            for i in 0..<p {
+                let xi = x[r * p + i]
+                rhs[i] += xi * y[r]
+                for j in 0..<p {
+                    gram[i * p + j] += xi * x[r * p + j]
+                }
+            }
+        }
+        guard let beta = choleskySolve(gram, dimension: p, rhs) else { return nil }
+        var unit = [Double](repeating: 0, count: p)
+        unit[1] = 1
+        guard let inverseColumn = choleskySolve(gram, dimension: p, unit) else { return nil }
+
+        var residualSumOfSquares = 0.0
+        for r in 0..<n {
+            var fitted = 0.0
+            for i in 0..<p {
+                fitted += x[r * p + i] * beta[i]
+            }
+            let residual = y[r] - fitted
+            residualSumOfSquares += residual * residual
+        }
+        let degreesOfFreedom = Double(n - p)
+        let variance = max(0, residualSumOfSquares / degreesOfFreedom * inverseColumn[1])
+        return SlopePosterior(slope: beta[1], scale: variance.squareRoot(), degreesOfFreedom: degreesOfFreedom)
+    }
+
+    /// 对称正定矩阵的 Cholesky 分解求解 A x = b。A 行优先扁平 p×p。非正定（对角主元 ≤ 0）返回 nil。
+    static func choleskySolve(_ a: [Double], dimension p: Int, _ b: [Double]) -> [Double]? {
+        var lower = [Double](repeating: 0, count: p * p)
+        for i in 0..<p {
+            for j in 0...i {
+                var sum = a[i * p + j]
+                for k in 0..<j {
+                    sum -= lower[i * p + k] * lower[j * p + k]
+                }
+                if i == j {
+                    guard sum > 0 else { return nil }
+                    lower[i * p + i] = sum.squareRoot()
+                } else {
+                    lower[i * p + j] = sum / lower[j * p + j]
+                }
+            }
+        }
+        // 前代：L z = b
+        var z = [Double](repeating: 0, count: p)
+        for i in 0..<p {
+            var sum = b[i]
+            for k in 0..<i {
+                sum -= lower[i * p + k] * z[k]
+            }
+            z[i] = sum / lower[i * p + i]
+        }
+        // 回代：Lᵀ x = z
+        var solution = [Double](repeating: 0, count: p)
+        for i in stride(from: p - 1, through: 0, by: -1) {
+            var sum = z[i]
+            for k in (i + 1)..<p {
+                sum -= lower[k * p + i] * solution[k]
+            }
+            solution[i] = sum / lower[i * p + i]
+        }
+        return solution
+    }
+
+    // MARK: - 私有
+
+    private struct WeekBucket {
+        let month: Int
+        var values: [Double] = []
+    }
+
+    /// 某时刻在给定时区下的本地日内秒数 [0, 86400)。忽略亚秒部分。与 Task 5 `CovariateBuilder` 同规则。
+    private static func secondsOfDay(_ date: Date, timezoneOffset: TimeInterval) -> TimeInterval {
+        let calendar = Calendar.deterministic(offset: timezoneOffset)
+        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
+        // 分三步写：三个 `?? 0` 叠在一个表达式里会让类型检查器超时（Task 5 实测）。
+        let hours: Int = parts.hour ?? 0
+        let minutes: Int = parts.minute ?? 0
+        let seconds: Int = parts.second ?? 0
+        return TimeInterval(hours * 3_600 + minutes * 60 + seconds)
+    }
+
+    /// 把 (−86400, 86400) 内的差折到 (−43200, +43200]。与阶段 1 `ContextLabeler.isLate` 同一规则。
+    private static func foldToHalfDay(_ delta: TimeInterval) -> TimeInterval {
+        var folded = delta
+        if folded > EngineParameters.Covariates.halfDaySeconds {
+            folded -= EngineParameters.Covariates.secondsPerDay
+        }
+        if folded < -EngineParameters.Covariates.halfDaySeconds {
+            folded += EngineParameters.Covariates.secondsPerDay
+        }
+        return folded
+    }
+}
