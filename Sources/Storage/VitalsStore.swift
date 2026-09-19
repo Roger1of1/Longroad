@@ -48,17 +48,45 @@ public actor VitalsStore {
         )
     }
 
+    /// Apple 白天聚合。`externalID` = 周期号，每周期一行。
+    ///
+    /// HealthKit 的聚合没有来源版本戳，能当版本戳的只有 `appleDaily.fetchedAt`。但每次
+    /// 触发都会重拉一遍（一天四次），若只比 `fetchedAt`，每次重拉都会判成「来源更新」
+    /// 而 `.replaced`，下游就会白白重放一次引擎。所以先比**内容**：除 `fetchedAt` 外全部
+    /// 字段相同就 `.unchanged`，内容变了（手表晚同步、步数补齐）才用本次 `fetchedAt`
+    /// 当版本戳覆盖并返回 `.replaced`。
+    ///
+    /// - `appleDaily.fetchedAt`：内容的版本戳，写进 `sourceUpdatedAt`。
+    /// - `fetchedAt` 参数：我们把它落库的时刻，写进 `RawObservation.fetchedAt`，与其它四类一致。
+    public func ingest(appleDaily: AppleDailyRecord, fetchedAt: Date) throws -> IngestOutcome {
+        let externalID = appleDaily.cycleID.rawValue
+        if let existing = try findObservation(kind: .appleDaily, externalID: externalID) {
+            do {
+                let stored = try Self.decoder.decode(AppleDailyRecord.self, from: existing.payload)
+                if stored.hasSameMeasurements(as: appleDaily) { return .unchanged }
+            } catch {
+                // 既有载荷坏了：记日志、按新内容覆盖，而不是永远卡住这一周期（R-16-3 的同款处理）。
+                logger.error(
+                    "appleDaily \(externalID, privacy: .public) 的既有载荷无法解码，按新内容覆盖：\(String(describing: error), privacy: .public)"
+                )
+            }
+        }
+        return try upsertObservation(
+            kind: .appleDaily, externalID: externalID,
+            record: appleDaily, observedAt: appleDaily.windowStart,
+            sourceUpdatedAt: appleDaily.fetchedAt, fetchedAt: fetchedAt
+        )
+    }
+
     // MARK: - 读取
 
     public func cycles(from: Date, to: Date) throws -> [CycleRecord] {
-        try observations(kind: .cycle, from: from, to: to)
-            .compactMap { try? Self.decoder.decode(CycleRecord.self, from: $0.payload) }
+        decode(CycleRecord.self, from: try observations(kind: .cycle, from: from, to: to))
             .sorted { $0.start < $1.start }
     }
 
     public func sleeps(from: Date, to: Date) throws -> [SleepRecord] {
-        try observations(kind: .sleep, from: from, to: to)
-            .compactMap { try? Self.decoder.decode(SleepRecord.self, from: $0.payload) }
+        decode(SleepRecord.self, from: try observations(kind: .sleep, from: from, to: to))
             .sorted { $0.start < $1.start }
     }
 
@@ -67,6 +95,13 @@ public actor VitalsStore {
             return nil
         }
         return try Self.decoder.decode(RecoveryRecord.self, from: stored.payload)
+    }
+
+    /// `[from, to)` 内窗口起点落在其中的 Apple 白天聚合，按窗口起点升序。
+    /// Task 17 的 `FeatureRowBuilder` 按 `cycleID` 建字典消费。
+    public func appleDailies(from: Date, to: Date) throws -> [AppleDailyRecord] {
+        decode(AppleDailyRecord.self, from: try observations(kind: .appleDaily, from: from, to: to))
+            .sorted { $0.windowStart < $1.windowStart }
     }
 
     // MARK: - 重放
@@ -232,6 +267,33 @@ public actor VitalsStore {
         try modelContext.fetchCount(FetchDescriptor<EventLogEntry>())
     }
 
+    /// 记录一次静默降级（承接清单第二节隐患 1）。
+    ///
+    /// 写一条 `kind == "degraded"` 的事件，`detail` 是 `DegradationDetail(key:reason:)` 的 JSON。
+    /// 调用方在每一处「读不到 / 解不开 / 对不上」而系统仍继续往下走的地方调它，
+    /// 让「今天没数据」与「今天读坏了」在事件表里分得开。
+    public func recordDegradation(cycleID: CycleID, key: String, reason: String, at: Date) throws {
+        let detail = try Self.encoder.encode(DegradationDetail(key: key, reason: reason))
+        try appendEvent(
+            cycleID: cycleID.rawValue, kind: EventLogEntry.degradedKind,
+            detail: detail, at: at
+        )
+    }
+
+    /// 某一种事件，按记录时刻升序。
+    public func events(kind: String) throws -> [EventLogSnapshot] {
+        let descriptor = FetchDescriptor<EventLogEntry>(
+            predicate: #Predicate { $0.kind == kind },
+            sortBy: [SortDescriptor(\.recordedAt)]
+        )
+        return try modelContext.fetch(descriptor).map {
+            EventLogSnapshot(
+                recordedAt: $0.recordedAt, cycleID: $0.cycleID,
+                kind: $0.kind, detail: $0.detail
+            )
+        }
+    }
+
     // MARK: - 私有
 
     private func upsertObservation(
@@ -283,5 +345,22 @@ public actor VitalsStore {
             sortBy: [SortDescriptor(\.observedAt)]
         )
         return try modelContext.fetch(descriptor)
+    }
+
+    /// 解码一批观测的载荷。R-16-3：解不开的行 `logger.error` 并跳过——不落 degraded 事件、不抛。
+    /// 一行坏载荷不该让整段历史读不出来；坏行留在表里，导出与人工排查仍能看到它。
+    private func decode<Record: Decodable>(_ type: Record.Type, from rows: [RawObservation]) -> [Record] {
+        var records: [Record] = []
+        records.reserveCapacity(rows.count)
+        for row in rows {
+            do {
+                records.append(try Self.decoder.decode(Record.self, from: row.payload))
+            } catch {
+                logger.error(
+                    "\(row.kind, privacy: .public) \(row.externalID, privacy: .public) 载荷无法解码，已跳过：\(String(describing: error), privacy: .public)"
+                )
+            }
+        }
+        return records
     }
 }

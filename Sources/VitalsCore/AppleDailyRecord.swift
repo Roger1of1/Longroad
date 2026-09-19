@@ -1,0 +1,65 @@
+import Foundation
+
+/// 一个生理周期的 Apple 白天聚合（规格 4.2 来源表、4.3 日边界、4.4 回退规则）。
+///
+/// 窗口 `[windowStart, windowEnd)` 是该周期自己的白天 = [主睡眠 end, cycle.end)
+/// （`DayBoundary.daytimeWindow`，规格 4.3 的 WHOOP 模型）。清晨结算进行中周期 N 时，
+/// N 的白天还没发生，编排器聚合的是 N−1 的白天——「昨天的行为」。
+///
+/// 五个量各自独立缺失：缺失即 nil，绝不插值、绝不用 0 冒充（规格 4.4）。
+///
+/// `heartSampleCount` 是佩戴时长的代理。阶段 2 计划 R-16-1：它的语义是**窗口内有 Apple Watch
+/// 心率样本的 5 分钟桶数**（规格 4.5 的桶聚合），不是样本条数——Series 12 每 5 秒一条心率，
+/// 规格 4.4 原来的「600 条」只对应 50 分钟；佩戴充分阈值 ≥ 120 桶（= 10 小时）。字段名按契约保留。
+/// 它的 nil 与 0 是两回事：nil 是「读不到」（没有 Apple Watch 来源），0 是「读到了但一个桶都没有」
+/// （没戴或没同步）。承接清单第二节隐患 1 要求把这两者分开。
+///
+/// HealthKit 的聚合没有来源版本戳，`fetchedAt` 是唯一的时间戳；内容是否变化用
+/// `hasSameMeasurements(as:)` 判断，而不是比较 `fetchedAt`。
+public struct AppleDailyRecord: Sendable, Equatable, Codable {
+    public let cycleID: CycleID
+    public let windowStart: Date
+    public let windowEnd: Date
+    /// 窗口内步数总和，Apple Watch 与 iPhone 来源（HealthKit 已合并去重）。
+    public let steps: Double?
+    /// 窗口内步速均值，m/s，仅 iPhone 来源（规格 4.2：由手机而非手表产生）。
+    public let walkingSpeed: Double?
+    /// 窗口起点那一天最新一条 VO2 max 估计，mL/kg/min，仅 Apple Watch 来源；当日没有新估计则 nil。
+    public let vo2Max: Double?
+    /// 窗口内站立时长，小时的连续值（R-16-2：HealthKit `appleStandTime` 以分钟计，÷ 60）。
+    public let standHours: Double?
+    /// 窗口内有 Apple Watch 心率样本的 5 分钟桶数（R-16-1）。
+    public let heartSampleCount: Int?
+    public let fetchedAt: Date
+
+    public init(
+        cycleID: CycleID, windowStart: Date, windowEnd: Date,
+        steps: Double?, walkingSpeed: Double?, vo2Max: Double?, standHours: Double?,
+        heartSampleCount: Int?, fetchedAt: Date
+    ) {
+        self.cycleID = cycleID
+        self.windowStart = windowStart
+        self.windowEnd = windowEnd
+        self.steps = steps
+        self.walkingSpeed = walkingSpeed
+        self.vo2Max = vo2Max
+        self.standHours = standHours
+        self.heartSampleCount = heartSampleCount
+        self.fetchedAt = fetchedAt
+    }
+
+    /// 除 `fetchedAt` 之外的全部字段是否相同。
+    ///
+    /// 存储层用它判断「重拉一次、内容没变」：HealthKit 没有 `updated_at`，若拿 `fetchedAt`
+    /// 当版本戳，每一次触发重拉都会被判成「来源更新」、白白触发一次引擎重放。
+    public func hasSameMeasurements(as other: AppleDailyRecord) -> Bool {
+        cycleID == other.cycleID
+            && windowStart == other.windowStart
+            && windowEnd == other.windowEnd
+            && steps == other.steps
+            && walkingSpeed == other.walkingSpeed
+            && vo2Max == other.vo2Max
+            && standHours == other.standHours
+            && heartSampleCount == other.heartSampleCount
+    }
+}

@@ -39,4 +39,26 @@ struct CycleSelectionTests {
     func latestOfEmptyIsNil() {
         #expect(CycleSelection.latest(in: []) == nil)
     }
+
+    // Task 16：结算进行中周期 N 时，「昨天的白天」是 N−1 的；N−1 就在 limit=2 那一页里。
+
+    @Test("上一个周期 = start 严格早于本周期的那些里最晚的一条，升序降序都一样", arguments: [true, false])
+    func previousPicksTheCycleJustBefore(openFirst: Bool) {
+        let open = cycle("O", startHour: 47, endHour: nil)
+        let closed = cycle("P", startHour: 23, endHour: 47)
+        let cycles = openFirst ? [open, closed] : [closed, open]
+        #expect(CycleSelection.previous(in: cycles, before: open)?.cycleID == CycleID("P"))
+        // P 之前没有更早的周期。
+        #expect(CycleSelection.previous(in: cycles, before: closed) == nil)
+    }
+
+    @Test("有多个更早的周期时取最接近的那个，本周期自己不算")
+    func previousSkipsOlderCycles() {
+        let older = cycle("A", startHour: 0, endHour: 23)
+        let closed = cycle("P", startHour: 23, endHour: 47)
+        let open = cycle("O", startHour: 47, endHour: nil)
+        #expect(CycleSelection.previous(in: [older, closed, open], before: open)?.cycleID == CycleID("P"))
+        #expect(CycleSelection.previous(in: [open], before: open) == nil)
+        #expect(CycleSelection.previous(in: [], before: open) == nil)
+    }
 }

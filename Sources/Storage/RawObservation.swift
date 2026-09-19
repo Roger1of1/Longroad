@@ -7,8 +7,9 @@ public enum ObservationKind: String, Sendable, CaseIterable {
     case sleep
     case recovery
     case workout
-    /// HealthKit 的日聚合（步数、站立、步速等）。
-    case healthDaily
+    /// Apple 白天聚合（`AppleDailyRecord`：步数、步速、VO2 max、站立时长、心率桶数）。
+    /// 阶段 1 叫 `healthDaily`，从未写入过一行，阶段 2 落地时改名对齐类型名。
+    case appleDaily
 }
 
 /// 第一层：原样保存的观测。
