@@ -1,11 +1,11 @@
 import Foundation
 
-/// 结算编排器落 `degraded` 事件（`EventLogEntry.degradedKind`）时用的 `DegradationDetail.key`。
+/// 编排层落 `degraded` 事件（`EventLogEntry.degradedKind`）时用的 `DegradationDetail.key`。
 ///
 /// 承接清单第二节隐患 1：每一处「读不到 / 解不开 / 对不上」而系统仍继续往下走的地方
-/// 都落一条事件，key 让复盘时能按成因分组。三个 key 对应「昨天的白天」拿不到心率桶数的
+/// 都落一条事件，key 让复盘时能按成因分组。前三个 key 对应「昨天的白天」拿不到心率桶数的
 /// 三种成因，数据质量都判 `partial`；**佩戴不足**（桶数 < 120）是数据，不落事件。
-/// Task 17 在这里追加 `engine.failed`（R-17-1）与 `recovery.sleepMismatch`（R-17-4）；
+/// 后两个是 Task 17 的引擎接缝：`engine.failed`（R-17-1）与 `recovery.sleepMismatch`（R-17-4）。
 /// Task 14 引擎内部的 `Degradation.key`（`"<featureKey>.missing"`、`"baseline.insufficient"` 等）
 /// 由 `EngineService` 原样转发，不在这里重复。
 public enum SettlementDegradation {
@@ -20,4 +20,11 @@ public enum SettlementDegradation {
     /// 上一个周期在，但 48 小时回看窗口里配不到它的主睡眠、或它没有白天窗口
     /// （`DayBoundary.daytimeWindow` 为 nil：周期未闭合或主睡眠结束不早于周期结束）。
     public static let previousDaytimeUnavailable = "previousDaytime.unavailable"
+
+    /// 引擎运行抛错：结算照写、上下文标签为空（R-17-1）。记在被结算的周期名下。
+    public static let engineFailed = "engine.failed"
+
+    /// 该周期 recovery 指向的睡眠与配到的主睡眠不是同一条：行里六个睡眠字段按 nil 处理（Task 1 规则 3）。
+    /// 由 `EngineService` 只对本次新处理的行记（R-17-4）。
+    public static let recoverySleepMismatch = "recovery.sleepMismatch"
 }

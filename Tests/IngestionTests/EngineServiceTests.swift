@@ -1,0 +1,448 @@
+import Foundation
+import ModelEngine
+import Synchronization
+import Testing
+import VitalsCore
+@testable import Ingestion
+@testable import Storage
+
+/// 记录调用的假引擎外壳。`replay` 把快照的 `lastDayIndex` / `lastCycleID` 推到最后一行，`advance` 推到第 t 行，
+/// 所以「下一天该走增量」的判断能被真实地测出来。`outputFor` 让单条测试注入发现与降级。
+/// 记下每次调用收到的整段行：切片（「最近 60 行 + 新增」）与标签接线都只能从这里看出来。
+final class FakeEngineDriver: EngineDriving, Sendable {
+    enum Call: Equatable {
+        case replay(rows: Int)
+        case advance(at: Int)
+    }
+
+    private let state = Mutex<(calls: [Call], rows: [FeatureRow])>(([], []))
+    private let outputFor: @Sendable (FeatureRow, Int) -> DailyEngineOutput
+
+    init(
+        outputFor: @escaping @Sendable (FeatureRow, Int) -> DailyEngineOutput = {
+            EngineFixtures.output(cycleID: $0.cycleID, dayIndex: $1)
+        }
+    ) {
+        self.outputFor = outputFor
+    }
+
+    var calls: [Call] { state.withLock { $0.calls } }
+    /// 最近一次调用收到的整段行。
+    var lastRows: [FeatureRow] { state.withLock { $0.rows } }
+
+    func replay(rows: [FeatureRow], profile: UserProfile, seed: UInt64) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        state.withLock {
+            $0.calls.append(.replay(rows: rows.count))
+            $0.rows = rows
+        }
+        var snapshot = EngineSnapshot.initial(profile: profile, seed: seed)
+        snapshot.lastDayIndex = rows.count - 1
+        snapshot.lastCycleID = rows.last?.cycleID
+        let outputs = rows.enumerated().map { outputFor($0.element, $0.offset) }
+        return (snapshot, outputs)
+    }
+
+    func advance(_ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int) -> DailyEngineOutput {
+        state.withLock {
+            $0.calls.append(.advance(at: t))
+            $0.rows = rows
+        }
+        snapshot.lastDayIndex = t
+        snapshot.lastCycleID = rows[t].cycleID
+        return outputFor(rows[t], t)
+    }
+}
+
+/// 串行执行。SwiftData 内存容器并发创建会段错误，见阶段 1 Task 8 的结论。
+@Suite("引擎服务", .serialized)
+struct EngineServiceTests {
+
+    private let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+    private let seed: UInt64 = 20_260_918
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func makeStore() throws -> VitalsStore {
+        VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+    }
+
+    /// 把一组三件套（可带 Apple 日聚合）落进库。`fetchedAt` 用夹具纪元之后的固定时刻。
+    private func ingest(_ set: EngineFixtures.DaySet, appleDailies: [AppleDailyRecord] = [], into store: VitalsStore) async throws {
+        let fetchedAt = EngineFixtures.date(day: 400)
+        for cycle in set.cycles { _ = try await store.ingest(cycle: cycle, fetchedAt: fetchedAt) }
+        for sleep in set.sleeps { _ = try await store.ingest(sleep: sleep, fetchedAt: fetchedAt) }
+        for recovery in set.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+            _ = try await store.ingest(recovery: recovery, fetchedAt: fetchedAt)
+        }
+        for daily in appleDailies { _ = try await store.ingest(appleDaily: daily, fetchedAt: fetchedAt) }
+    }
+
+    private func makeService(store: VitalsStore, engine: any EngineDriving, profile: UserProfile? = nil) -> EngineService {
+        EngineService(store: store, profile: profile ?? self.profile, seed: seed, now: { now }, engine: engine)
+    }
+
+    private func replayEvents(in store: VitalsStore) async throws -> [EngineReplayEvent] {
+        try await store.events(kind: EngineService.replayEventKind)
+            .map { try JSONDecoder().decode(EngineReplayEvent.self, from: $0.detail) }
+    }
+
+    private func degradedDetails(in store: VitalsStore) async throws -> [(cycleID: String, detail: DegradationDetail)] {
+        try await store.events(kind: EventLogEntry.degradedKind)
+            .map { ($0.cycleID, try JSONDecoder().decode(DegradationDetail.self, from: $0.detail)) }
+    }
+
+    private func savedSnapshot(in store: VitalsStore) async throws -> EngineSnapshot {
+        let saved = try #require(try await store.loadEngineSnapshot())
+        return try JSONDecoder().decode(EngineSnapshot.self, from: saved.data)
+    }
+
+    @Test("真实引擎跑 5 个周期：快照非 nil 且版本正确，engineRun 事件 5 条，返回目标日输出")
+    func realEngineFiveCycles() async throws {
+        let store = try makeStore()
+        let set = EngineFixtures.consecutiveDays(5)
+        try await ingest(set, appleDailies: (0..<5).map { EngineFixtures.appleDaily(day: $0) }, into: store)
+        let service = makeService(store: store, engine: EngineRunnerDriver())
+
+        let output = try await service.run(upTo: CycleID("5"), forceReplay: false)
+
+        #expect(output?.cycleID == CycleID("5"))
+        #expect(output?.dayIndex == 4)
+        let saved = try #require(try await store.loadEngineSnapshot())
+        #expect(saved.engineVersion == ModelEngine.version)
+        let snapshot = try JSONDecoder().decode(EngineSnapshot.self, from: saved.data)
+        #expect(snapshot.lastDayIndex == 4)
+        #expect(snapshot.lastCycleID == CycleID("5"))
+        #expect(snapshot.engineVersion == ModelEngine.version)
+        #expect(snapshot.profile == profile)
+        // 同一次运行的事件共用一个 recordedAt，按它排序时并列，所以下面只比集合不比顺序。
+        let runs = try await store.events(kind: EngineService.engineRunEventKind)
+        #expect(runs.count == 5)
+        #expect(Set(runs.map(\.cycleID)) == ["1", "2", "3", "4", "5"])
+        #expect(runs.allSatisfy { $0.recordedAt == now })
+        // engineRun 的 detail 就是 DailyEngineOutput 的 JSON，能解回来，五天各一条。
+        let decoded = try runs.map { try JSONDecoder().decode(DailyEngineOutput.self, from: $0.detail) }
+        #expect(Set(decoded.map(\.dayIndex)) == [0, 1, 2, 3, 4])
+        #expect(decoded.first { $0.dayIndex == 4 } == output)
+        #expect(try await replayEvents(in: store).count == 1)
+    }
+
+    @Test("快照的 engineVersion 与 ModelEngine.version 不同：走全量重放；同一份快照版本正确时走增量")
+    func versionMismatchReplays() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(6), into: store)
+        var stale = EngineSnapshot.initial(profile: profile, seed: seed)
+        stale.lastDayIndex = 4
+        stale.lastCycleID = CycleID("5")
+        let payload = try JSONEncoder().encode(stale)
+
+        try await store.saveEngineSnapshot(payload, engineVersion: "1.9.0", at: EngineFixtures.date(day: 4, hour: 23))
+        let engine = FakeEngineDriver()
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("6"), forceReplay: false)
+        #expect(engine.calls == [.replay(rows: 6)])
+        #expect(try await replayEvents(in: store).map(\.reason) == [.versionChanged])
+
+        // 对照：同一份快照、正确的版本 → 从第 5 行推进一天。
+        let control = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(6), into: control)
+        try await control.saveEngineSnapshot(payload, engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 4, hour: 23))
+        let controlEngine = FakeEngineDriver()
+        _ = try await makeService(store: control, engine: controlEngine).run(upTo: CycleID("6"), forceReplay: false)
+        #expect(controlEngine.calls == [.advance(at: 5)])
+    }
+
+    @Test("app 档案与快照里的不一致（前置条件 iv）：全量重放，理由 profileChanged；档案相同时走增量")
+    func profileChangeReplays() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(6), into: store)
+        // 快照是按「有月经记录、周期 28 天」的档案建的；app 现在的档案是 40 岁男性——状态布局不同，增量会静默错算。
+        let snapshotProfile = UserProfile(sex: .female, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: 28)
+        var stored = EngineSnapshot.initial(profile: snapshotProfile, seed: seed)
+        stored.lastDayIndex = 4
+        stored.lastCycleID = CycleID("5")
+        let payload = try JSONEncoder().encode(stored)
+        try await store.saveEngineSnapshot(payload, engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 4, hour: 23))
+
+        let engine = FakeEngineDriver()
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("6"), forceReplay: false)
+        #expect(engine.calls == [.replay(rows: 6)])
+        let summaries = try await replayEvents(in: store)
+        #expect(summaries.map(\.reason) == [.profileChanged])
+        #expect(summaries.first?.previousLastDayIndex == 4)
+        // 重放后的快照带上了 app 当前的档案。
+        #expect(try await savedSnapshot(in: store).profile == profile)
+
+        // 对照：档案相同 → 增量。
+        let control = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(6), into: control)
+        try await control.saveEngineSnapshot(payload, engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 4, hour: 23))
+        let controlEngine = FakeEngineDriver()
+        _ = try await makeService(store: control, engine: controlEngine, profile: snapshotProfile)
+            .run(upTo: CycleID("6"), forceReplay: false)
+        #expect(controlEngine.calls == [.advance(at: 5)])
+    }
+
+    @Test("第二天在快照上推进一天，不重放；engineRun 累计 6 条")
+    func nextDayAdvancesIncrementally() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5), into: store)
+        let engine = FakeEngineDriver()
+        let service = makeService(store: store, engine: engine)
+
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: false)
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 5), into: store)
+        let output = try await service.run(upTo: CycleID("6"), forceReplay: false)
+
+        #expect(engine.calls == [.replay(rows: 5), .advance(at: 5)])
+        #expect(output?.dayIndex == 5)
+        #expect(try await store.events(kind: EngineService.engineRunEventKind).count == 6)
+        #expect(try await savedSnapshot(in: store).lastDayIndex == 5)
+        #expect(try await replayEvents(in: store).count == 1)
+    }
+
+    @Test("隔了几天再触发：从快照逐日推进到目标，t 是绝对下标，每天一条 engineRun")
+    func multiDayAdvanceWalksEveryIndex() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(3), into: store)
+        let engine = FakeEngineDriver()
+        let service = makeService(store: store, engine: engine)
+        _ = try await service.run(upTo: CycleID("3"), forceReplay: false)
+
+        try await ingest(EngineFixtures.consecutiveDays(2, from: 3), into: store)
+        let output = try await service.run(upTo: CycleID("5"), forceReplay: false)
+
+        #expect(engine.calls == [.replay(rows: 3), .advance(at: 3), .advance(at: 4)])
+        #expect(output?.dayIndex == 4)
+        #expect(output?.cycleID == CycleID("5"))
+        let runs = try await store.events(kind: EngineService.engineRunEventKind)
+        #expect(runs.count == 5)
+        #expect(runs.filter { $0.cycleID == "4" }.count == 1)
+        #expect(runs.filter { $0.cycleID == "5" }.count == 1)
+        #expect(try await savedSnapshot(in: store).lastDayIndex == 4)
+    }
+
+    @Test("行永远从库里第一个周期建起（风险闸约定）：71 个周期时推进第 71 天收到 71 行、t = 70")
+    func rowsAlwaysStartFromFirstStoredCycle() async throws {
+        // 「最近 60 行 + 新增」的切片会让快照里的绝对下标失效：这里 71 > 60，切片会把行数变成 61、t 变成 60。
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(70), into: store)
+        let engine = FakeEngineDriver()
+        let service = makeService(store: store, engine: engine)
+        _ = try await service.run(upTo: CycleID("70"), forceReplay: false)
+        #expect(engine.lastRows.count == 70)
+
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 70), into: store)
+        _ = try await service.run(upTo: CycleID("71"), forceReplay: false)
+
+        #expect(engine.calls == [.replay(rows: 70), .advance(at: 70)])
+        let rows = engine.lastRows
+        #expect(rows.count == 71)
+        #expect(rows.first?.cycleID == CycleID("1"))
+        #expect(rows[70].cycleID == CycleID("71"))
+        #expect(rows.map(\.cycleID.rawValue) == (1...71).map(String.init))
+        let snapshot = try await savedSnapshot(in: store)
+        #expect(snapshot.lastDayIndex == 70)
+        #expect(snapshot.lastCycleID == CycleID("71"))
+    }
+
+    @Test("forceReplay 为 true 时即使快照可用也全量重放")
+    func forceReplayReplays() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5), into: store)
+        let engine = FakeEngineDriver()
+        let service = makeService(store: store, engine: engine)
+
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: false)
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: true)
+
+        #expect(engine.calls == [.replay(rows: 5), .replay(rows: 5)])
+        #expect(Set(try await replayEvents(in: store).map(\.reason)) == [.noSnapshot, .forced])
+    }
+
+    @Test("快照解不开时全量重放，理由 undecodableSnapshot")
+    func undecodableSnapshotReplays() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5), into: store)
+        try await store.saveEngineSnapshot(Data("not json".utf8), engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 4, hour: 23))
+        let engine = FakeEngineDriver()
+
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("5"), forceReplay: false)
+
+        #expect(engine.calls == [.replay(rows: 5)])
+        #expect(try await replayEvents(in: store).map(\.reason) == [.undecodableSnapshot])
+    }
+
+    @Test("回填插入了更早的周期：lastCycleID 的下标不再等于 lastDayIndex，全量重放")
+    func backfilledEarlierCycleReplays() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5, from: 1), into: store)      // 周期 2…6
+        let engine = FakeEngineDriver()
+        let service = makeService(store: store, engine: engine)
+        _ = try await service.run(upTo: CycleID("6"), forceReplay: false)
+
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 0), into: store)      // 回填周期 1
+        _ = try await service.run(upTo: CycleID("6"), forceReplay: false)
+
+        #expect(engine.calls == [.replay(rows: 5), .replay(rows: 6)])
+        #expect(Set(try await replayEvents(in: store).map(\.reason)) == [.noSnapshot, .historyChanged])
+    }
+
+    @Test("目标周期的下标不大于 lastDayIndex（重跑已处理的那天）：全量重放到目标为止")
+    func targetAlreadyProcessedReplays() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5), into: store)
+        let engine = FakeEngineDriver()
+        let service = makeService(store: store, engine: engine)
+
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: false)
+        let output = try await service.run(upTo: CycleID("4"), forceReplay: false)
+
+        #expect(engine.calls == [.replay(rows: 5), .replay(rows: 4)])
+        #expect(output?.cycleID == CycleID("4"))
+        #expect(Set(try await replayEvents(in: store).map(\.reason)) == [.noSnapshot, .targetAlreadyProcessed])
+        #expect(try await savedSnapshot(in: store).lastCycleID == CycleID("4"))
+    }
+
+    @Test("重放只为新的天与目标日写事件：5 → 6 → 7，不是 5 → 11 → 17，也不是 5 → 6 → 6")
+    func replayEventsCoverNewDaysAndTargetOnly() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5), into: store)
+        let service = makeService(store: store, engine: FakeEngineDriver())
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: false)
+        #expect(try await store.events(kind: EngineService.engineRunEventKind).count == 5)
+
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 5), into: store)
+        _ = try await service.run(upTo: CycleID("6"), forceReplay: true)
+        let afterNewDay = try await store.events(kind: EngineService.engineRunEventKind)
+        #expect(afterNewDay.count == 6)
+        #expect(afterNewDay.filter { $0.cycleID == "6" }.count == 1)
+
+        _ = try await service.run(upTo: CycleID("6"), forceReplay: true)
+        let afterSameDay = try await store.events(kind: EngineService.engineRunEventKind)
+        #expect(afterSameDay.count == 7)
+        #expect(afterSameDay.filter { $0.cycleID == "6" }.count == 2)
+        #expect(afterSameDay.filter { $0.cycleID == "5" }.count == 1)
+    }
+
+    @Test("engineReplay 摘要：rows、from、to、previousLastDayIndex、reason、engineVersion 逐一正确")
+    func replaySummaryFields() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5), into: store)
+        let service = makeService(store: store, engine: FakeEngineDriver())
+
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: false)
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: true)
+
+        // 两次运行的 recordedAt 相同（注入的时钟固定），按 reason 排序后再比。
+        let summaries = try await replayEvents(in: store).sorted { $0.reason.rawValue < $1.reason.rawValue }
+        #expect(summaries == [
+            EngineReplayEvent(engineVersion: ModelEngine.version, reason: .forced, rows: 5, from: 0, to: 4, previousLastDayIndex: 4),
+            EngineReplayEvent(engineVersion: ModelEngine.version, reason: .noSnapshot, rows: 5, from: 0, to: 4, previousLastDayIndex: nil),
+        ])
+        let raw = try await store.events(kind: EngineService.replayEventKind)
+        #expect(raw.map(\.cycleID) == ["5", "5"])
+        #expect(raw.allSatisfy { $0.recordedAt == now })
+    }
+
+    @Test("长期层与行为层的发现各写一条 finding 事件，能解回原结构")
+    func findingsBecomeFindingEvents() async throws {
+        let longTerm = LongTermFinding(
+            key: .sleepRHR, cumulativeChange: -1.5, credibleInterval: -2.4...(-0.6),
+            isImprovement: true, exceedsMDC: true, exceedsMCID: false, evaluatedAtDay: 4
+        )
+        let behavior = BehaviorFinding(key: .steps, slopePerWeek: -350, probabilityDeclining: 0.97, cumulativeChange: -2_800, weeks: 8)
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5), into: store)
+        let engine = FakeEngineDriver { row, dayIndex in
+            EngineFixtures.output(
+                cycleID: row.cycleID, dayIndex: dayIndex,
+                longTermFindings: dayIndex == 4 ? [longTerm] : [],
+                behaviorFindings: dayIndex == 4 ? [behavior] : []
+            )
+        }
+
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("5"), forceReplay: false)
+
+        let events = try await store.events(kind: EngineService.findingEventKind)
+        #expect(events.map(\.cycleID) == ["5", "5"])
+        let decoded = try events
+            .map { try JSONDecoder().decode(EngineFindingEvent.self, from: $0.detail) }
+            .sorted { $0.layer.rawValue < $1.layer.rawValue }      // "behavior" < "longTerm"
+        #expect(decoded == [
+            EngineFindingEvent(dayIndex: 4, layer: .behavior, longTerm: nil, behavior: behavior),
+            EngineFindingEvent(dayIndex: 4, layer: .longTerm, longTerm: longTerm, behavior: nil),
+        ])
+    }
+
+    @Test("输出里的降级与 recovery.sleepID 不一致各落一条 degraded；不一致只在首次处理那一行时记")
+    func degradationsAndPairingMismatchBecomeDegradedEvents() async throws {
+        let store = try makeStore()
+        var set = EngineFixtures.consecutiveDays(5)
+        set.recoveries[CycleID("2")] = EngineFixtures.recovery(day: 1, sleepID: "ghost")
+        try await ingest(set, into: store)
+        let engine = FakeEngineDriver { row, dayIndex in
+            EngineFixtures.output(
+                cycleID: row.cycleID, dayIndex: dayIndex,
+                degradations: dayIndex == 2 ? [Degradation(key: "lnRMSSD.missing", reason: "当夜 lnRMSSD 缺失")] : []
+            )
+        }
+        let service = makeService(store: store, engine: engine)
+
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: false)
+        let first = try await degradedDetails(in: store)
+        #expect(first.count == 2)
+        #expect(Set(first.map(\.detail.key)) == ["lnRMSSD.missing", SettlementDegradation.recoverySleepMismatch])
+        let mismatch = try #require(first.first { $0.detail.key == SettlementDegradation.recoverySleepMismatch })
+        #expect(mismatch.cycleID == "2")
+        #expect(mismatch.detail.reason.contains("ghost"))
+        #expect(mismatch.detail.reason.contains("s2"))
+        let missing = try #require(first.first { $0.detail.key == "lnRMSSD.missing" })
+        #expect(missing.cycleID == "3")
+
+        // 第二天增量：第 1 行不是新处理的行，不重复记不一致；第 5 行没有降级。
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 5), into: store)
+        _ = try await service.run(upTo: CycleID("6"), forceReplay: false)
+        #expect(try await degradedDetails(in: store).count == 2)
+    }
+
+    @Test("序列器的标签进了喂给引擎的行：时区东移那一行带 TRAVEL，前一行不带")
+    func sequencerLabelsReachEngineRows() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(8, offset: { $0 >= 4 ? 3 * 3600 : 0 }), into: store)
+        let engine = FakeEngineDriver()
+
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("8"), forceReplay: false)
+
+        let rows = engine.lastRows
+        #expect(rows.count == 8)
+        #expect(rows[3].labels.contains(.travel) == false)
+        #expect(rows[4].labels.contains(.travel) == true)
+        #expect(rows[6].labels.contains(.travel) == true)
+        #expect(rows[7].labels.contains(.travel) == false)
+    }
+
+    @Test("目标周期不在库里：返回 nil，不调引擎、不写快照、不写事件")
+    func unknownTargetReturnsNilWithoutSnapshot() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(3), into: store)
+        let engine = FakeEngineDriver()
+
+        let output = try await makeService(store: store, engine: engine).run(upTo: CycleID("nope"), forceReplay: false)
+
+        #expect(output == nil)
+        #expect(engine.calls.isEmpty)
+        #expect(try await store.loadEngineSnapshot() == nil)
+        #expect(try await store.eventCount() == 0)
+    }
+
+    @Test("快照以目标周期的开始时刻落盘：invalidateDerivedState 的 >= 边界正好覆盖它")
+    func snapshotIsStampedWithTargetCycleStart() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(5), into: store)
+        _ = try await makeService(store: store, engine: FakeEngineDriver()).run(upTo: CycleID("5"), forceReplay: false)
+
+        let targetStart = EngineFixtures.date(day: 4, hour: 23)
+        #expect(try await store.invalidateDerivedState(fromCycleStart: targetStart.addingTimeInterval(1)) == 0)
+        #expect(try await store.loadEngineSnapshot() != nil)
+        #expect(try await store.invalidateDerivedState(fromCycleStart: targetStart) == 1)
+        #expect(try await store.loadEngineSnapshot() == nil)
+    }
+}

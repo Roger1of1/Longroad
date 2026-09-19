@@ -1,0 +1,68 @@
+import Foundation
+import ModelEngine
+
+// 本文件：`EngineService` 写进事件日志的三种 `detail` 形状（同一外部契约——事件表 `kind` / `detail`——的一组同构映射）。
+// `engineRun` 的 detail 直接是 `DailyEngineOutput` 的 JSON，不在这里；`degraded` 用 Storage 的 `DegradationDetail`。
+// 阶段 3 的周报 / AgeEngine 与 Task 18 的导入器按这些类型解码。
+
+/// 为什么这次运行是全量重放而不是推进一天。
+public enum EngineReplayReason: String, Sendable, Codable {
+    /// 库里没有快照（冷启动，或被 `invalidateDerivedState` 作废）。
+    case noSnapshot
+    /// 快照行在，但 JSON 解不开（写坏了，或布局变了却没升版本）。
+    case undecodableSnapshot
+    /// 快照的 `engineVersion` ≠ `ModelEngine.version`。
+    case versionChanged
+    /// app 当前 `UserProfile` ≠ `snapshot.profile`（R-14-2：周期长度 28 → 30 改变状态布局，别处没有任何降级信号）。
+    case profileChanged
+    /// 调用方要求：已处理过的行多了新观测（目标之前的周期 `.replaced`、回看窗内别的睡眠被编辑、Apple 日聚合有新内容），
+    /// 或目标已结算而它自己的记录被来源重算（承接清单 I1）。
+    case forced
+    /// 快照的 `lastCycleID` 在行里的下标 ≠ `lastDayIndex`（回填插入了更早的周期，或它被删了）。
+    case historyChanged
+    /// 目标周期的下标 ≤ `lastDayIndex`（同日重跑：临时→正式、修正、I1）。
+    case targetAlreadyProcessed
+}
+
+/// `kind == "engineReplay"` 的 detail：一次全量重放的摘要（R-17-2）。
+public struct EngineReplayEvent: Sendable, Equatable, Codable {
+    public let engineVersion: String
+    public let reason: EngineReplayReason
+    /// 重放的行数。
+    public let rows: Int
+    /// 重放覆盖的 dayIndex 区间；`from` 恒为 0。
+    public let from: Int
+    public let to: Int
+    /// 重放前快照的 `lastDayIndex`；没有快照或解不开时为 nil。
+    public let previousLastDayIndex: Int?
+
+    public init(engineVersion: String, reason: EngineReplayReason, rows: Int, from: Int, to: Int, previousLastDayIndex: Int?) {
+        self.engineVersion = engineVersion
+        self.reason = reason
+        self.rows = rows
+        self.from = from
+        self.to = to
+        self.previousLastDayIndex = previousLastDayIndex
+    }
+}
+
+/// `finding` 事件属于哪一层。
+public enum EngineFindingLayer: String, Sendable, Codable {
+    case longTerm
+    case behavior
+}
+
+/// `kind == "finding"` 的 detail：一条检测器发现，`layer` 说明哪个字段非 nil。
+public struct EngineFindingEvent: Sendable, Equatable, Codable {
+    public let dayIndex: Int
+    public let layer: EngineFindingLayer
+    public let longTerm: LongTermFinding?
+    public let behavior: BehaviorFinding?
+
+    public init(dayIndex: Int, layer: EngineFindingLayer, longTerm: LongTermFinding?, behavior: BehaviorFinding?) {
+        self.dayIndex = dayIndex
+        self.layer = layer
+        self.longTerm = longTerm
+        self.behavior = behavior
+    }
+}
