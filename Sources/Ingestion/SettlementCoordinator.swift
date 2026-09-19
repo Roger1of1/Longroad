@@ -213,10 +213,12 @@ public actor SettlementCoordinator {
             // 来源事后重算：只有重算结果已经打分才覆盖。
             // 用户在 WHOOP app 里编辑睡眠会带来一个更新的 updated_at，但 score_state
             // 可能先回退到 PENDING_SCORE（见 docs/field-validation.md 第 3b 节）。
-            // 那是个没有分数的中间态，既不能作废派生状态，也不能写成正式结算 ——
+            // 那是个没有分数的中间态，既不能重放派生状态，也不能写成正式结算 ——
             // 落到下面的「尚未打分」分支去等重试或转临时结算。
             if let recovery, recovery.scoreState.hasScore {
-                try await store.invalidateDerivedState(fromCycleStart: cycle.start)
+                // 不调 invalidateDerivedState：forceReplay 已保证全量重放、快照会被新的覆盖；作废反而删掉快照，
+                // 让引擎走 noSnapshot、previousLastDayIndex 为 nil，R-17-2「只为新天写事件」退化成把全部历史天的
+                // engineRun / finding / degraded 重写一遍（一次睡眠编辑 → 365 天事件）。风险闸审查裁定（2026-09-18）。
                 let labels = try await runEngine(cycle: cycle, forceReplay: true, at: timestamp)
                 try await writeSettlement(
                     cycle: cycle, mainSleep: mainSleep, recovery: recovery, labels: labels,

@@ -725,7 +725,9 @@ struct SettlementCoordinatorTests {
         )
         #expect(await second.settle(trigger: .foreground) == .corrected(CycleID("1")))
         #expect(try await store.latestSettlement()?.sourceUpdatedAt == Date(timeIntervalSince1970: 900))
-        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>()) == 0)
+        // 阶段 2（Task 17 风险闸裁定）：修正路径不再作废派生状态——重放由引擎的 forceReplay 保证，作废反而让引擎
+        // 走 noSnapshot、把全部历史事件重写一遍（见 `correctionRewritesOnlyTargetDayEvents`）。这一行阶段 1 是 `== 0`。
+        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>()) == 1)
     }
 
     // MARK: - 阶段 2 Task 17：引擎接线（R-17-1 / R-17-2 / R-17-5，承接清单 I1、I2）
@@ -974,6 +976,52 @@ struct SettlementCoordinatorTests {
         #expect(try await store.settlementCount() == 2)
         #expect(try await store.eventCount() == 1)
         #expect(await engine.calls.count == 1)
+    }
+
+    @Test("修正路径不作废快照：跑过 100 天之后编辑昨夜睡眠，engineRun 事件只多目标周期那一条，不是 100 条")
+    func correctionRewritesOnlyTargetDayEvents() async throws {
+        // 真实的 EngineService（事件与快照逻辑）套在记录调用的假引擎外壳上：100 行不必真算。
+        // 第 0…98 天已在库里（闭合、已打分）；WHOOP 这一页 = 进行中的第 99 天 + 刚闭合的第 98 天。
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let history = EngineFixtures.consecutiveDays(99)
+        let fetchedAt = EngineFixtures.date(day: 400)
+        for record in history.cycles { _ = try await store.ingest(cycle: record, fetchedAt: fetchedAt) }
+        for record in history.sleeps { _ = try await store.ingest(sleep: record, fetchedAt: fetchedAt) }
+        for record in history.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+            _ = try await store.ingest(recovery: record, fetchedAt: fetchedAt)
+        }
+        let whoop = FakeWhoopSource(cycles: [
+            EngineFixtures.cycle(day: 99, isOpen: true),
+            EngineFixtures.cycle(day: 98),
+        ])
+        await whoop.setSleeps([EngineFixtures.sleep(day: 98), EngineFixtures.sleep(day: 99)])
+        await whoop.setRecovery(EngineFixtures.recovery(day: 99, updatedAt: 100), for: CycleID("100"))
+        let now = EngineFixtures.date(day: 100, hour: 7.5)
+        let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        let engine = EngineService(
+            store: store, profile: profile, seed: 20_260_918, now: { now }, engine: FakeEngineDriver()
+        )
+        let coordinator = SettlementCoordinator(
+            whoop: whoop, store: store, health: FakeHealthSummary(), engine: engine, now: { now }, calendar: utc
+        )
+
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("100")))
+        #expect(try await store.events(kind: EngineService.engineRunEventKind).count == 100)
+        #expect(try await store.loadEngineSnapshot() != nil)
+
+        // 用户在 WHOOP app 里编辑昨夜睡眠，recovery 重算：updated_at 变新、仍是 SCORED。
+        await whoop.setRecovery(EngineFixtures.recovery(day: 99, hrv: 55, updatedAt: 900), for: CycleID("100"))
+        #expect(await coordinator.settle(trigger: .foreground) == .corrected(CycleID("100")))
+
+        // 快照还在（lastDayIndex = 99），重放理由是 forced 而不是 noSnapshot，所以只有目标日 100 再写一条。
+        let runs = try await store.events(kind: EngineService.engineRunEventKind)
+        #expect(runs.count == 101)
+        #expect(runs.filter { $0.cycleID == "100" }.count == 2)
+        #expect(runs.filter { $0.cycleID == "1" }.count == 1)
+        let replays = try await store.events(kind: EngineService.replayEventKind)
+            .map { try JSONDecoder().decode(EngineReplayEvent.self, from: $0.detail) }
+        #expect(replays.map(\.reason) == [.noSnapshot, .forced])
+        #expect(replays.last?.previousLastDayIndex == 99)
     }
 
     @Test("来源重算走修正路径时引擎以 forceReplay = true 运行")
