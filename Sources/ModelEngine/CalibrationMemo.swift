@@ -6,26 +6,36 @@ import Foundation
 /// 顺序，只有 AR 组合随 φ 变。一次校准要生成约 481 万个正态数（生产预算 10⁴ × 481），而「正常的一天就是一次全量重放」，
 /// 历史不变时重放里每一次旧校准的 φ 都与上次逐位相同——备忘让这些校准直接取回上次的结果，逐位相同。
 ///
-/// - 键：`configuration`（五个输入，Double 按比特比较）+ 裁剪后 φ 的 `bitPattern`。配置一变（换种子、换预算），旧条目整体作废。
+/// - 键：`configuration`（五个输入，Double 按比特比较，外加 `ModelEngine.version`）+ 裁剪后 φ 的 `bitPattern`。配置一变
+///   （换种子、换预算、引擎升版本），旧条目整体作废。引擎版本进键是因为校准算法本身（二分区间与次数、正态数生成、AR 递推）
+///   不在五个输入里：改了它们必然改变数值结果、按规格 11.1 升版本，持久化的备忘不能把旧算法的阈值带进新版本的全量重放。
 /// - **不进 `EngineSnapshot`**：备忘的内容取决于调用历史（增量路径与全量路径见过的 φ 不同），放进快照会让两条路径的
 ///   快照不再相等。调用方另存（Ingestion 持久化）；丢了只是重算，结果不变。
 /// - 条目只增不删：每次校准最多一条（约 40 B），三年约 35 条；改标让残差序列变化时新 φ 另记一条，旧的无害。
 public struct CalibrationMemo: Sendable, Equatable {
 
-    /// 备忘成立的前提：`calibrate` 除 φ 外的全部输入。Double 分量按比特比较（`0.0` 与 `-0.0`、不同的 NaN 都算不同）。
+    /// 备忘成立的前提：`calibrate` 除 φ 外的全部输入，加上算出结果的引擎版本。Double 分量按比特比较（`0.0` 与 `-0.0`、
+    /// 不同的 NaN 都算不同）。
     public struct Configuration: Sendable, Equatable, Codable {
         public let seed: UInt64
         public let simulations: Int
         public let maxLength: Int
         public let k: Double
         public let targetARL0: Double
+        /// 算出这些结果的 `ModelEngine.version`。校准算法的其余部分（二分区间与次数、正态数生成）是编译期常量，
+        /// 改动它们按规格 11.1 升版本；版本进键，升级后的全量重放就不会取回旧算法的阈值。
+        public let engineVersion: String
 
-        public init(seed: UInt64, simulations: Int, maxLength: Int, k: Double, targetARL0: Double) {
+        public init(
+            seed: UInt64, simulations: Int, maxLength: Int, k: Double, targetARL0: Double,
+            engineVersion: String = ModelEngine.version
+        ) {
             self.seed = seed
             self.simulations = simulations
             self.maxLength = maxLength
             self.k = k
             self.targetARL0 = targetARL0
+            self.engineVersion = engineVersion
         }
 
         public static func == (lhs: Configuration, rhs: Configuration) -> Bool {
@@ -34,6 +44,7 @@ public struct CalibrationMemo: Sendable, Equatable {
                 && lhs.maxLength == rhs.maxLength
                 && lhs.k.bitPattern == rhs.k.bitPattern
                 && lhs.targetARL0.bitPattern == rhs.targetARL0.bitPattern
+                && lhs.engineVersion == rhs.engineVersion
         }
     }
 

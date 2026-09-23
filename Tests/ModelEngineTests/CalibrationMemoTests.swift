@@ -4,7 +4,7 @@ import VitalsCore
 @testable import ModelEngine
 
 /// 两处校准记忆化（审查第二波 A 组）与不记忆化逐位相同：
-/// - `CalibrationMemo`：跨运行的 AR(1) 校准结果备忘，键 = 五个配置分量 + 裁剪后 φ 的比特；
+/// - `CalibrationMemo`：跨运行的 AR(1) 校准结果备忘，键 = 五个配置分量 + 引擎版本 + 裁剪后 φ 的比特；
 /// - `EngineRunContext` 的校准残差备忘：运行内每天的 RHR 基线 z 只算一次，改标按依赖足迹作废。
 @Suite("校准备忘：命中即上次结果、键的任一分量变化不命中；运行内残差备忘与从头重算逐位相同")
 struct CalibrationMemoTests {
@@ -78,7 +78,7 @@ struct CalibrationMemoTests {
         #expect(poisoned == before)
     }
 
-    @Test("键的任一分量变化都不命中：种子、条数、路径长度、k、目标 ARL0（按比特）、φ 的比特；φ 裁剪后相同则命中")
+    @Test("键的任一分量变化都不命中：种子、条数、路径长度、k、目标 ARL0（按比特）、引擎版本、φ 的比特；φ 裁剪后相同则命中")
     func anyKeyComponentChangeMisses() {
         let base = (phi: 0.3, targetARL0: 120.0, k: 0.5, simulations: 200, maxLength: 480, seed: UInt64(7))
         let configuration = CalibrationMemo.Configuration(
@@ -104,6 +104,24 @@ struct CalibrationMemoTests {
             ("目标 ARL0", base.phi, base.targetARL0.nextUp, base.k, base.simulations, base.maxLength, base.seed),
             ("φ", base.phi.nextUp, base.targetARL0, base.k, base.simulations, base.maxLength, base.seed),
         ]
+        // 引擎版本：同样五个输入、同一 φ，但备忘是别的版本算的（升级后从持久化读回）——不命中，照常模拟，旧条目整体作废。
+        var otherVersion = CalibrationMemo()
+        otherVersion.record(poison, configuration: CalibrationMemo.Configuration(
+            seed: base.seed, simulations: base.simulations, maxLength: base.maxLength, k: base.k,
+            targetARL0: base.targetARL0, engineVersion: "0.0.0-older"
+        ))
+        let afterUpgrade = ARCalibrator.calibrate(
+            phi: base.phi, targetARL0: base.targetARL0, k: base.k, simulations: base.simulations,
+            maxLength: base.maxLength, seed: base.seed, memo: &otherVersion
+        )
+        #expect(afterUpgrade != poison)
+        #expect(afterUpgrade == ARCalibrator.calibrate(
+            phi: base.phi, targetARL0: base.targetARL0, k: base.k, simulations: base.simulations,
+            maxLength: base.maxLength, seed: base.seed
+        ))
+        #expect(otherVersion.count == 1)
+        #expect(otherVersion.configuration?.engineVersion == ModelEngine.version)
+
         for variant in variants {
             var copy = memo
             let result = ARCalibrator.calibrate(

@@ -113,7 +113,8 @@ public enum ARCalibrator {
             phi: phi, threshold: bisection.threshold, achievedARL0: bisection.achievedARL0, simulations: simulations)
     }
 
-    /// 带备忘的校准：`memo` 的配置与本次输入相同、且记过裁剪后的这个 φ（按比特）时直接返回上次的结果，否则照常模拟后记入。
+    /// 带备忘的校准：`memo` 的配置与本次输入（及当前 `ModelEngine.version`）相同、且记过裁剪后的这个 φ（按比特）时
+    /// 直接返回上次的结果，否则照常模拟后记入。
     /// 结果与不带备忘的 `calibrate` 逐位相同（纯函数的记忆化），见 `CalibrationMemo`。
     public static func calibrate(
         phi: Double,
