@@ -185,6 +185,12 @@ public actor WhoopSession {
         } catch WhoopError.missingCredentials {
             throw WhoopError.missingCredentials
         } catch {
+            // 请求在飞时本人断开了：失败的结果同样作废。否则令牌端点随后回 400 / 401 会把「需要重新授权」置回 true——断开后
+            // 每次结算都成了「需要重新授权」，组件字幕误报「需要重新连接 WHOOP」，直到重新连接。断开后就是「未连接」。
+            guard generation == startedGeneration else {
+                logger.notice("刷新期间 WHOOP 已被断开，刷新失败的结果作废，按未连接处理")
+                throw WhoopError.missingCredentials
+            }
             guard Self.isDefinitiveRejection(error) else {
                 // 请求未必到达 WHOOP：离线、429、5xx、响应解不出来。
                 // 轮换没有发生，本地这个 refresh token 仍然有效 ——
@@ -215,9 +221,18 @@ public actor WhoopSession {
     }
 
     /// 当前令牌：先看进程内副本，没有才读 Keychain 并留下。
+    ///
+    /// 从 Keychain 读到令牌、却没有 client ID：上次断开没删干净（`removeAll` 逐项删，client ID 删掉了、令牌那一项没删成）。
+    /// 这是「未连接」——不用这份残留令牌（隐私政策：断开即删除手机上的 WHOOP 凭据），再删一次，抛 `missingCredentials`。
+    /// 只在读 Keychain 时查（进程内副本命中时不多读一次）；client ID 与令牌同一可访问性，读得到令牌就读得到 client ID。
     private func storedTokens() throws -> WhoopTokens? {
         if let cachedTokens { return cachedTokens }
-        let tokens = try credentials.tokens()
+        guard let tokens = try credentials.tokens() else { return nil }
+        guard try hasClientID() else {
+            logger.notice("Keychain 里有残留的 WHOOP 令牌而没有 client ID（上次断开没删干净），按未连接处理并再删一次")
+            try? credentials.removeAll()
+            throw WhoopError.missingCredentials
+        }
         cachedTokens = tokens
         return tokens
     }
