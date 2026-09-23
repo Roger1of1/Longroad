@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import HealthKitSource
 import ModelEngine
 import os
 import Storage
@@ -77,6 +78,14 @@ public protocol HealthSummarising: Sendable {
 /// - **「需要重新授权」标志**：WHOOP 抛 `needsReauthorization` 时落一条 `EventLogEntry.whoopReauthKey` 的 degraded 事件
 ///   （只在翻转时落），令牌恢复后落一条 resolved；每次翻转随后写标志行 `EngineStateRecord.whoopReauthFeatureKey`
 ///   （审查第三步 S1 第 4 条：widget 与场景合成 O(1) 读它，事件照写供复盘）。
+///
+/// # 设备锁定（规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」）
+///
+/// 锁屏时 WHOOP（令牌 AfterFirstUnlock、进程内缓存）与存储（默认保护级）都能用，只有 HealthKit 读不到。Apple 日聚合抛
+/// `HealthSourceError.protectedDataUnavailable` 时**不写结算**（正式、临时、修正都不写）、不落 `heartSampleCount.unavailable`，
+/// 本次返回 `.noData`：写下去的话，「读不到」会被当成「昨天没戴表」定稿（`watchWornYesterday = false`、缺昨日步数、`partial`），
+/// 解锁后来源戳没变走 `.alreadySettled`，这一天再也补不上。ingest 与引擎照常：这一次 ingest 才出现一次的重放信号不能丢，
+/// 引擎只读库。`.alreadySettled` 与等打分两条路径本来就不写，照旧。解锁后的触发 3 按完整数据结算。
 public actor SettlementCoordinator {
     /// 规格 11.3：每次触发拉 `start` = 周期起始（= 主睡眠入睡时刻）− 48 小时，覆盖编辑重算与 nap。
     public static let lookbackWindow: TimeInterval = 48 * 3600
@@ -165,6 +174,10 @@ public actor SettlementCoordinator {
                 logger.notice("本次拉取失败，等待下一个触发")
                 return .noData
             }
+        } catch HealthSourceError.protectedDataUnavailable {
+            // 类型注释「设备锁定」：不是故障，结算留给解锁后的触发 3。
+            logger.notice("设备锁定，HealthKit 读不到：本次不写结算，解锁后再结算")
+            return .noData
         } catch {
             logger.error("结算失败：\(String(describing: error), privacy: .public)")
             return .noData
@@ -180,6 +193,8 @@ public actor SettlementCoordinator {
         var requiresReplay: Bool
         /// 读到的记录（昨日行为项进年龄引擎）；读不到为 nil。
         var record: AppleDailyRecord?
+        /// 设备锁定、HealthKit 读不到（类型注释「设备锁定」）：写结算的路径据此中止本次结算。
+        var protectedDataLocked = false
     }
 
     /// 一次引擎运行的结果：输出（目标不在库里为 nil）与是否抛错（R-17-1：失败照常结算，质量上限 `.partial`）。
@@ -397,6 +412,8 @@ public actor SettlementCoordinator {
     /// - **算不出白天窗**：上一周期配不到主睡眠、或没有白天窗口 → `previousDaytime.unavailable`，不查 Apple。
     /// - **读不到**：`appleDaily` 抛错（未授权、来源缓存未就绪、查询失败），或读到了记录但
     ///   `heartSampleCount == nil`（没有 Apple Watch 心率来源）→ `heartSampleCount.unavailable`。
+    ///   设备锁定（`HealthSourceError.protectedDataUnavailable`）不在此列：不给降级、记 `protectedDataLocked`，
+    ///   写结算的路径据此中止（类型注释「设备锁定」）。
     /// - **读到了**：`ingest(appleDaily:)` 落库（每周期一行，内容没变就 `.unchanged`），返回桶数。
     ///   多少桶是数据，佩戴不足（< 120）由 `DataQualityAssessor` 判，不落事件。
     /// 落库结果 ≠ `.unchanged`（首次 `.inserted`，或手表晚同步补齐 `.replaced`）→ 要求引擎重放：
@@ -433,6 +450,11 @@ public actor SettlementCoordinator {
         let record: AppleDailyRecord
         do {
             record = try await health.appleDaily(for: previous.cycleID, window: window)
+        } catch HealthSourceError.protectedDataUnavailable {
+            logger.notice(
+                "周期 \(previous.cycleID.rawValue, privacy: .public) 的 Apple 白天聚合读不到：设备锁定，本次不写结算"
+            )
+            return DaytimeSummary(heartBuckets: nil, degradation: nil, requiresReplay: false, protectedDataLocked: true)
         } catch {
             logger.error(
                 "周期 \(previous.cycleID.rawValue, privacy: .public) 的 Apple 白天聚合读取失败：\(String(describing: error), privacy: .public)"
@@ -522,6 +544,8 @@ public actor SettlementCoordinator {
         cycle: CycleRecord, mainSleep: SleepRecord, recovery: RecoveryRecord?,
         engine: EngineOutcome, daytime: DaytimeSummary, isProvisional: Bool, at timestamp: Date
     ) async throws {
+        // 设备锁定读不到 Apple 日聚合：一行都不写（类型注释「设备锁定」），`settleUnmerged` 按 `.noData` 收尾。
+        if daytime.protectedDataLocked { throw HealthSourceError.protectedDataUnavailable }
         let labels = engine.output?.labels ?? []
         // 规格 4.4 / 12：状态项来自本周期的 recovery，行为项来自「昨天」= 上一周期的白天。
         // 临时结算也照常取昨日行为项（规格 12「最近一次 SCORED 的状态项 + 昨日行为项」）。

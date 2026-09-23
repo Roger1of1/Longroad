@@ -129,6 +129,12 @@ public actor SceneService {
         recognition.load().state
     }
 
+    /// 设备此刻是否已解锁（受保护数据可读）：场景刷新开头的同一个判定。触发中枢的 BG 入口与会话服务的收尾据此在锁屏时
+    /// 静默推迟（规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」），与场景刷新共用一个来源。
+    public func isProtectedDataAvailable() async -> Bool {
+        await protectedDataAvailable()
+    }
+
     /// 此刻的结算事实，新鲜度已改写（今晨待打分、结算陈旧 → 未 SCORED）：会话节奏选档与组件坡度出自同一个判断
     ///（规格 10.6「绝不用旧值冒充今日值」）。库里没有结算为 nil。
     public func currentFacts() async throws -> SettlementFacts? {

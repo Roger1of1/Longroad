@@ -16,8 +16,11 @@ struct TriggerHubTests {
         let coordinator: FakeSettlementPerformer
         let hub: TriggerHub
 
-        init(result: SettlementResult = .alreadySettled(CycleID("cycle-0")), delay: Duration? = nil) async throws {
-            scene = try await SceneServiceTests.Harness()
+        init(
+            result: SettlementResult = .alreadySettled(CycleID("cycle-0")), delay: Duration? = nil,
+            protectedDataAvailable: @escaping @Sendable () async -> Bool = { true }
+        ) async throws {
+            scene = try await SceneServiceTests.Harness(protectedDataAvailable: protectedDataAvailable)
             try await scene.seedNormalDay()
             await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
             coordinator = FakeSettlementPerformer(result: result, delay: delay)
@@ -202,6 +205,23 @@ struct TriggerHubTests {
         #expect(success)
         #expect(await harness.coordinator.triggers == [.backgroundRefresh])
         #expect(AppCoreConstants.Background.networkTimeout == 20)
+    }
+
+    @Test("BG 任务在设备锁定时静默退出：不结算、不刷新场景、返回 false；解锁后照常以 backgroundRefresh 结算（规格 11.5 / 第 12 节）")
+    func backgroundRefreshExitsSilentlyWhenLocked() async throws {
+        // 热进程：组合根早已就绪（HealthReadinessGate 不再看锁屏），BG 在锁屏时唤醒直接走到这里。
+        let unlocked = TestFlag(false)
+        let harness = try await Harness(result: .settled(CycleID("cycle-0")), protectedDataAvailable: { unlocked.isOn })
+
+        #expect(await harness.hub.backgroundRefresh() == false)
+        #expect(await harness.coordinator.triggers.isEmpty, "锁屏读不到 HealthKit，结算留给解锁后的触发 3")
+        #expect(try await harness.scene.store.latestSceneSnapshot() == nil)
+        #expect(await harness.scene.reloader.reloadCount == 0)
+
+        unlocked.set(true)
+        #expect(await harness.hub.backgroundRefresh())
+        #expect(await harness.coordinator.triggers == [.backgroundRefresh])
+        #expect(try await harness.scene.store.latestSceneSnapshot()?.reason == "settlement")
     }
 
     @Test("BG 任务：慢编排器超过超时常量返回 false 且不刷新场景", .timeLimit(.minutes(1)))

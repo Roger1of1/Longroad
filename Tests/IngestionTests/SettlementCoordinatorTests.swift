@@ -123,6 +123,38 @@ struct FakeHealthFailure: Error, Equatable {
     let message: String
 }
 
+/// 可拨锁屏的 HealthKit 摘要：锁着时两个查询都抛 `HealthSourceError.protectedDataUnavailable`（`HealthKitQuerying` 归一后的锁屏错误），
+/// 解锁后读到 `heartSampleCount` 桶（默认 150，佩戴充分）。
+actor LockableHealthSummary: HealthSummarising {
+    private(set) var locked: Bool
+    private let heartSampleCount: Int?
+    private(set) var callCount = 0
+
+    init(locked: Bool, heartSampleCount: Int? = 150) {
+        self.locked = locked
+        self.heartSampleCount = heartSampleCount
+    }
+
+    func setLocked(_ locked: Bool) {
+        self.locked = locked
+    }
+
+    func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
+        callCount += 1
+        if locked { throw HealthSourceError.protectedDataUnavailable }
+        return AppleDailyRecord(
+            cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,
+            steps: 8200, walkingSpeed: nil, vo2Max: nil, standHours: nil,
+            heartSampleCount: heartSampleCount, fetchedAt: window.upperBound
+        )
+    }
+
+    func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+        if locked { throw HealthSourceError.protectedDataUnavailable }
+        return []
+    }
+}
+
 /// 假的引擎入口：记录每次 `run(upTo:forceReplay:)` 的实参，返回可配置的当日输出；不碰存储。
 /// 是 actor 而不是 struct：结算完成后测试要读到同一份调用记录。
 actor FakeEngine: EngineRunning {
@@ -233,7 +265,7 @@ struct SettlementCoordinatorTests {
     }
 
     private func makeCoordinator(
-        whoop: FakeWhoopSource, health: FakeHealthSummary = FakeHealthSummary(),
+        whoop: FakeWhoopSource, health: any HealthSummarising = FakeHealthSummary(),
         engine: FakeEngine = FakeEngine(), now: Date
     ) throws -> (SettlementCoordinator, VitalsStore) {
         let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
@@ -596,6 +628,58 @@ struct SettlementCoordinatorTests {
         #expect(detail.reason.contains("authorizationDenied"))
         #expect(detail.reason.contains("周期 P"))
         #expect(detail.reason.contains("partial"))
+    }
+
+    @Test("锁屏读不到 Apple 日聚合（protectedDataUnavailable）：不写结算、不落降级、返回 noData；解锁后按完整数据正式结算（规格 11.5 / 第 12 节）")
+    func lockedAppleDailyDefersSettlementUntilUnlock() async throws {
+        let whoop = await twoCycleWhoop()
+        let health = LockableHealthSummary(locked: true)
+        let engine = FakeEngine()
+        let now = Date(timeIntervalSince1970: 55 * 3600)
+        let (coordinator, store) = try makeCoordinator(whoop: whoop, health: health, engine: engine, now: now)
+
+        // 热进程锁屏时的 BG：WHOOP 与存储都能用，只有 HealthKit 读不到。
+        #expect(await coordinator.settle(trigger: .backgroundRefresh) == .noData)
+        #expect(try await store.settlement(forCycle: CycleID("O")) == nil, "锁屏读不到不是「昨天没戴表」，不能定稿成正式结算")
+        #expect(try await degradationDetails(in: store).isEmpty, "锁屏不是读取故障，不落 heartSampleCount.unavailable")
+        #expect(try await store.events(kind: SettlementCoordinator.settlementEventKind).isEmpty)
+        // 这一次 ingest 带来的重放信号没丢：引擎照常跑过（它只读库，不读 HealthKit 的日聚合）。
+        #expect(await engine.calls.map(\.cycleID) == [CycleID("O")])
+
+        // 解锁（触发 3）：同一周期没有正式结算，按完整数据结算。
+        await health.setLocked(false)
+        #expect(await coordinator.settle(trigger: .protectedDataAvailable) == .settled(CycleID("O")))
+        let settlement = try #require(try await store.settlement(forCycle: CycleID("O")))
+        #expect(settlement.isProvisional == false)
+        #expect(settlement.dataQuality == .complete)
+        #expect(settlement.watchWornYesterday)
+        #expect(try await degradationDetails(in: store).isEmpty)
+        #expect(try await store.appleDailies(
+            from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 100 * 3600)
+        ).map(\.cycleID) == [CycleID("P")])
+    }
+
+    @Test("锁屏时来源重算（修正路径）：不覆盖既有结算、返回 noData；解锁后照常修正")
+    func lockedAppleDailyDefersCorrectionUntilUnlock() async throws {
+        let whoop = await twoCycleWhoop()
+        let health = LockableHealthSummary(locked: false)
+        let now = Date(timeIntervalSince1970: 55 * 3600)
+        let (coordinator, store) = try makeCoordinator(whoop: whoop, health: health, now: now)
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("O")))
+        let settled = try #require(try await store.settlement(forCycle: CycleID("O")))
+
+        // 用户编辑了睡眠、WHOOP 重算；此刻手机锁着。
+        await whoop.setRecovery(scoredRecovery(cycle: "O", sleep: "s2", updatedAt: 900, hrv: 55), for: CycleID("O"))
+        await health.setLocked(true)
+        #expect(await coordinator.settle(trigger: .backgroundRefresh) == .noData)
+        #expect(try await store.settlement(forCycle: CycleID("O")) == settled, "既有结算原样保留")
+        #expect(try await degradationDetails(in: store).isEmpty)
+
+        await health.setLocked(false)
+        #expect(await coordinator.settle(trigger: .protectedDataAvailable) == .corrected(CycleID("O")))
+        let corrected = try #require(try await store.settlement(forCycle: CycleID("O")))
+        #expect(corrected.sourceUpdatedAt == Date(timeIntervalSince1970: 900))
+        #expect(corrected.dataQuality == .complete)
     }
 
     @Test("读到了记录但没有 Apple Watch 心率来源（桶数 nil）时判 partial、仍落库，并落 degraded 事件说明「没有来源」")

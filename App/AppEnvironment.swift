@@ -174,12 +174,16 @@ final class AppEnvironment {
     }
 
     /// BGTask 处理器入口（`DualVitalsApp` 注册时绑定）。不申请权限；锁屏冷启动读不到 HealthKit 时引擎未就绪，也要提交下一次，链不能断。
+    ///
+    /// 以闸门此刻是否就绪为准，不只看 `backgroundRefresh` 在不在：`prepareHealth` 可能已 `apply`（中枢与后台刷新都建好了）、
+    /// 却在刷来源缓存时撞上锁屏而返回 false——带着空的来源缓存照跑结算，Apple 日聚合抛 `sourceCacheNotReady`，落下一条降级结算。
+    /// 已就绪的热进程在锁屏时唤醒，由 `TriggerHub.backgroundRefresh` 静默退出。
     func runBackgroundRefresh() async -> Bool {
         // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
         if let authorization { await authorization.value }
-        await ensureHealthReady()
-        guard let backgroundRefresh else {
-            logger.notice("引擎未就绪（档案缺失或锁屏冷启动），后台刷新跳过；重新提交下一次")
+        let ready = await ensureHealthReady()
+        guard ready, let backgroundRefresh else {
+            logger.notice("依赖 HealthKit 的一半未就绪（档案缺失、锁屏冷启动或来源缓存没刷上），后台刷新跳过；重新提交下一次")
             await BackgroundRefreshRunner.submitNext(scheduler: backgroundScheduler, store: store, now: now, calendar: calendar)
             return false
         }
@@ -207,13 +211,16 @@ final class AppEnvironment {
         await task.value
     }
 
-    private func ensureHealthReady() async {
+    /// 补齐依赖 HealthKit 的一半；返回此刻是否就绪（闸门的判定）。
+    @discardableResult
+    private func ensureHealthReady() async -> Bool {
         let ready = await healthGate.ensureReady { [weak self] in
             await self?.prepareHealth() ?? false
         }
         if ready, !healthReady {
             healthReady = true
         }
+        return ready
     }
 
     /// 读档案 → 建引擎、年龄服务、编排器、触发中枢与后台刷新（档案缺失时这些保持 nil）→ 刷来源缓存 → 注册观察者。全部成功返回 true。

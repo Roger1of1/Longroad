@@ -10,7 +10,7 @@ import os
 /// | 1 HealthKit `sleepAnalysis` 观察者 | `healthObserverFired("sleepAnalysis")` | 先问 `hasRecentWhoopSleepWrite(12 h)`，true 才 `settle(.healthKitSleepObserver)`，有新结算才刷场景 |
 /// | 2 前台 | `appBecameActive()` | `settle(.foreground)` + 一次场景刷新（app 打开那一屏即时，规格 10.4）+ 会话兜底检查 |
 /// | 3 解锁 | `protectedDataAvailable()` | `settle(.protectedDataAvailable)` + 一次场景刷新（补上锁屏期间静默跳过的刷新） |
-/// | 4 BGAppRefreshTask | `backgroundRefresh()` | `withTimeout(20 s)` 包住 `settle(.backgroundRefresh)` + 一次场景刷新；`BackgroundRefreshRunner` 在处理器开头就重新提交 |
+/// | 4 BGAppRefreshTask | `backgroundRefresh()` | 设备锁定 → 静默退出（不结算、不刷新，返回 false）；否则 `withTimeout(20 s)` 包住 `settle(.backgroundRefresh)` + 一次场景刷新；`BackgroundRefreshRunner` 在处理器开头就重新提交 |
 ///
 /// 其它观察者：`workoutType` → 最近 1 小时内结束的 Apple 锻炼 → `scene.exerciseEnded` + 会话自动收尾；`stepCount` / `heartRate`
 /// → 位置 / 姿态刷新；`restingHeartRate`（一天一个值，结算时消费，不是场景的输入）、`vo2Max`、`walkingSpeed` 这里不动。
@@ -129,7 +129,15 @@ public actor TriggerHub {
     /// BGAppRefreshTask：网络超时 20 秒（`timeout` 默认 `AppCoreConstants.Background.networkTimeout`，测试可缩短）；
     /// 返回是否成功（调用方据此 `setTaskCompleted`；重新 submit 由 `BackgroundRefreshRunner.run` 在调这里之前做）。
     /// 超时即返回，不等在飞的结算（`withTimeout` 不等输家）。
+    ///
+    /// 设备锁定时静默退出、返回 false（规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」）：热进程里组合根早已就绪，
+    /// `HealthReadinessGate` 不再看锁屏，这里是 BG 路径上唯一的锁屏闸。WHOOP 与存储锁屏时照样可用、HealthKit 读不到——
+    /// 照跑结算会把「读不到昨天的 Apple 日聚合」当成没戴表写进当天结算。结算留给解锁后的触发 3。
     public func backgroundRefresh(timeout: TimeInterval = AppCoreConstants.Background.networkTimeout) async -> Bool {
+        guard await scene.isProtectedDataAvailable() else {
+            logger.notice("设备锁定，后台刷新静默退出（解锁后由触发 3 结算与刷新）")
+            return false
+        }
         let coordinator = self.coordinator
         guard let result = await withTimeout(seconds: timeout, operation: {
             await coordinator.settle(trigger: .backgroundRefresh)
