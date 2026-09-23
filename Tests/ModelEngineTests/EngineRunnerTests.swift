@@ -72,21 +72,34 @@ struct EngineRunnerTests {
         #expect(snapshot.lastCalibrationDay == 115)
     }
 
-    @Test("含缺失行的序列同样逐位可重放、增量 = 全量：缺失日 11 条 <key>.missing 的顺序由 FeatureKey.allCases 固定，无序遍历字典会在这里翻红")
+    @Test("含缺失行的序列同样逐位可重放、增量 = 全量：占位行一条 night.unscored；打分夜夜间五键全缺时 5 条 <key>.missing 的顺序由 FeatureKey.allCases 固定，无序遍历会在这里翻红")
     func replayWithMissingRowsIsDeterministic() {
-        // 平静序列每天最多一条 .missing（vo2Max 非 7 的倍数日），第 6 步的遍历顺序在 degradations 里看不出来；
-        // 缺失行让 11 个特征同日各记一条，顺序 = 遍历顺序。Swift 对每个 Dictionary 实例独立播种哈希表，
+        // 平静序列没有 .missing（夜间五键天天有），第 6 步的遍历顺序在 degradations 里看不出来；
+        // 第 50 夜打分但夜间五键全缺，五个特征同日各记一条，顺序 = 遍历顺序。Swift 对每个 Dictionary 实例独立播种哈希表，
         // 无序遍历连同一进程内两次 replay 都不相同（变异 (b) 实测 0/20 相同）。
-        let rows = SyntheticRows.replacingWithMissing(
+        var rows = SyntheticRows.replacingWithMissing(
             SyntheticRows.replacingWithMissing(makeSyntheticRows(days: 70, seed: 19), at: 40..<41), at: 60..<62
         )
+        rows = rows.editing(50) { row in
+            row.lnRMSSD = nil
+            row.sleepRHR = nil
+            row.respiratoryRate = nil
+            row.skinTemp = nil
+            row.spo2 = nil
+        }
         let first = replay(rows)
         let second = replay(rows)
         #expect(first.snapshot == second.snapshot)
         #expect(first.outputs == second.outputs)
-        let expectedOrder = ["regressors.missing"] + FeatureKey.allCases.map { "\($0.rawValue).missing" }
-        #expect(degradationKeys(first.outputs[40]) == expectedOrder)
-        #expect(degradationKeys(first.outputs[61]) == expectedOrder)
+        #expect(degradationKeys(first.outputs[40]) == ["regressors.missing", "night.unscored"])
+        #expect(degradationKeys(first.outputs[61]) == ["regressors.missing", "night.unscored"])
+        #expect(
+            degradationKeys(first.outputs[50])
+                == EngineParameters.Runner.missingDegradationKeys.map { "\($0.rawValue).missing" }
+        )
+        #expect(EngineParameters.Runner.missingDegradationKeys == FeatureKey.allCases.filter {
+            EngineParameters.Runner.missingDegradationKeys.contains($0)
+        })
 
         let partial = replay(Array(rows[0..<50]))
         var snapshot = partial.snapshot
@@ -315,7 +328,8 @@ struct EngineRunnerTests {
         #expect(result.outputs[33].activeLayers.swcBand == true)
         #expect(result.outputs[33].activeLayers.acuteRules == true)
         #expect(result.outputs[33].band != .unavailable)
-        #expect(degradationKeys(result.outputs[4]).contains("sleepRHR.missing"))
+        #expect(degradationKeys(result.outputs[4]).contains("night.unscored"))
+        #expect(!degradationKeys(result.outputs[4]).contains("sleepRHR.missing"))   // 占位行不逐键记
     }
 
     // MARK: - 校准与确认层
@@ -579,14 +593,21 @@ struct EngineRunnerTests {
         #expect(snapshot.lastLongTermEvalDay == 210)
     }
 
-    @Test("缺失行：每个特征记 <key>.missing、回归项记 regressors.missing；基线不足记 baseline.insufficient；次日只剩回归项缺失")
+    @Test("缺失行：占位行记一条 night.unscored（不逐键记 .missing）、回归项记 regressors.missing；基线不足记 baseline.insufficient；次日只剩回归项缺失；打分夜只对夜间五键记 .missing，白天字段与 vo2Max 缺失不记")
     func degradationsAreRecorded() {
-        let rows = SyntheticRows.replacingWithMissing(makeSyntheticRows(days: 50, seed: 19), at: 40..<41)
+        var rows = SyntheticRows.replacingWithMissing(makeSyntheticRows(days: 50, seed: 19), at: 40..<41)
+        // 第 45 夜打分：SpO2 缺（夜间键 → 记），步数与站立缺（白天字段 → 不记）
+        rows = rows.editing(45) { row in
+            row.spo2 = nil
+            row.steps = nil
+            row.standHours = nil
+        }
         let result = replay(rows)
 
         let keys40 = degradationKeys(result.outputs[40])
+        #expect(keys40.filter { $0 == "night.unscored" }.count == 1)
         for key in FeatureKey.allCases {
-            #expect(keys40.contains("\(key.rawValue).missing"), Comment(rawValue: key.rawValue))
+            #expect(!keys40.contains("\(key.rawValue).missing"), Comment(rawValue: key.rawValue))
         }
         #expect(keys40.contains("regressors.missing"))
         #expect(!keys40.contains("baseline.insufficient"))   // t = 40 ≥ 21，窗内 15 夜齐全
@@ -602,9 +623,13 @@ struct EngineRunnerTests {
         let keys30 = degradationKeys(result.outputs[30])
         #expect(!keys30.contains("baseline.insufficient"))
         #expect(!keys30.contains("regressors.missing"))
-        #expect(keys30.contains("vo2Max.missing"))                                          // 30 % 7 ≠ 0：当日无估计
-        #expect(!degradationKeys(result.outputs[28]).contains("vo2Max.missing"))            // 28 % 7 == 0
+        #expect(!keys30.contains("vo2Max.missing"))          // 30 % 7 ≠ 0：当日无估计，但 vo2Max 缺失是数据不是降级
         #expect(!keys30.contains("sleepRHR.missing"))
+        #expect(!keys30.contains("night.unscored"))
+        #expect(result.outputs[30].features[.vo2Max]?.deviationFromLevel == nil)   // 观测确实缺（DLM 按缺失推进）
+
+        let keys45 = degradationKeys(result.outputs[45])
+        #expect(keys45 == ["spo2.missing"])
     }
 
     @Test("连续缺失 >14 天重置检测器（保留校准）、>60 天重新冷启动（丢弃校准、firstScoredDay 重设、打分夜计数与 SWC 带回到初值）")
@@ -628,10 +653,15 @@ struct EngineRunnerTests {
         for t in 101..<132 {
             outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t))
         }
-        // 第 131 天看到的连续缺失 = 61 > 60 → 重新冷启动；第 130 天看到 60 → 仍只是重置检测器
-        #expect(degradationKeys(outputs[130]).contains("engine.reset.detectors"))
+        // 第 131 天看到的连续缺失 = 61 > 60 → 重新冷启动；第 130 天看到 60 → 仍只是重置检测器（照做，但不再记降级）。
+        // 降级只在跨阈值那天记一次：整段缺失（第 70…130 天）只有第 85 天一条 detectors、第 131 天一条 coldStart。
+        #expect(!degradationKeys(outputs[130]).contains("engine.reset.detectors"))
         #expect(!degradationKeys(outputs[130]).contains("engine.reset.coldStart"))
         #expect(degradationKeys(outputs[131]).contains("engine.reset.coldStart"))
+        let detectorDays = outputs.indices.filter { degradationKeys(outputs[$0]).contains("engine.reset.detectors") }
+        let coldStartDays = outputs.indices.filter { degradationKeys(outputs[$0]).contains("engine.reset.coldStart") }
+        #expect(detectorDays == [85])
+        #expect(coldStartDays == [131])
         #expect(snapshot.firstScoredDay == 131)
         #expect(outputs[131].activeLayers.acuteRules == false)
         #expect(outputs[131].activeLayers.swcBand == false)

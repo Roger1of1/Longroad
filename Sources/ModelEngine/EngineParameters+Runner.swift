@@ -30,5 +30,12 @@ extension EngineParameters {
         // 「剔除 R0/R1 标记夜」只针对校准；若运行时也传 nil，×1.5 在流水线里不可达，且 WEEKEND / TRAINING 连续夜期间的
         // 真感染 CUSUM 不累积。R-9-1：EXOGENOUS 夜传 nil。
         public static let cusumExcludedLabels: Set<ContextLabel> = [.exogenous, .transientImmune]
+
+        /// 打分夜里观测缺失要记 `<key>.missing` 降级的特征：夜间五键，按 `FeatureKey.allCases` 的顺序（也是降级的记录顺序）。
+        /// 未打分或占位行不逐键记，改记一条 `night.unscored`；白天字段（steps / standHours / walkingSpeed）与 vo2Max 的缺失
+        /// 是数据不是降级（vo2Max 几乎天天缺，白天字段在进行中周期上天天缺），sleepOnsetShift / totalSleepTime 与主睡眠缺失同源。
+        // 裁定值：阶段 3 计划对承接清单第二节的裁定原在 Ingestion `SettlementDegradation.missingEventFeatureKeys` 按字符串过滤，
+        // 第二波优化 A 组收进引擎，策略只剩一处。（2026-09-22）
+        public static let missingDegradationKeys: [FeatureKey] = [.lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2]
     }
 }

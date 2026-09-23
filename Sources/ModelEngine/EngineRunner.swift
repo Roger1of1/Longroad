@@ -87,7 +87,9 @@ public enum EngineRunner {
         var degradations: [Degradation] = []
 
         // 第 0 步：连续性、连续缺失重置、首个打分日。
-        // 重置看主通道滤波器**到 t−1 为止**的连续缺失；缺失期间每天命中，重置是幂等的。
+        // 重置看主通道滤波器**到 t−1 为止**的连续缺失；缺失期间每天命中，重置是幂等的，照做不误。
+        // 降级只在跨过阈值的那一天记一次（15 天 → detectors、61 天 → coldStart）：门控键的连续缺失每次 advance 恰好 +1，
+        // 所以转换日唯一；缺失 90 天回来是两条 reset 事件，不是 76 条。
         if t != snapshot.lastDayIndex + 1 {
             degradations.append(.dayIndexGap(expected: snapshot.lastDayIndex + 1, actual: t))
         }
@@ -97,10 +99,14 @@ public enum EngineRunner {
             break
         case .detectors:
             snapshot.resetDetectors()
-            degradations.append(.reset(.detectors, consecutiveMissingDays: missingBefore))
+            if missingBefore == EngineParameters.ColdStart.detectorResetMissingDays + 1 {
+                degradations.append(.reset(.detectors, consecutiveMissingDays: missingBefore))
+            }
         case .coldStart:
             snapshot.resetColdStart()
-            degradations.append(.reset(.coldStart, consecutiveMissingDays: missingBefore))
+            if missingBefore == EngineParameters.ColdStart.coldStartResetMissingDays + 1 {
+                degradations.append(.reset(.coldStart, consecutiveMissingDays: missingBefore))
+            }
         }
         if snapshot.firstScoredDay == nil, row.isScored {
             snapshot.firstScoredDay = t
@@ -195,8 +201,14 @@ public enum EngineRunner {
         // 同一天里 df 相同的特征共用一次 t 分位数（二分反解约 0.2 ms；天天有观测的特征 n_t 序列完全相同）。
         // 只按精确 df 查表、不遍历，结果与逐个计算逐位相同。
         var quantileByDF: [Double: Double] = [:]
+        // 缺观测降级（策略只在引擎一处）：未打分或占位行记一条 night.unscored；打分夜只对夜间五键
+        //（`Runner.missingDegradationKeys`）记 <key>.missing。白天字段与 vo2Max 的缺失是数据，不是降级。
+        if !row.isScored {
+            degradations.append(.unscoredNight)
+        }
         for key in FeatureKey.allCases {
-            if FeatureFilter.observationValue(key: key, row: todayRow) == nil {
+            if row.isScored, Runner.missingDegradationKeys.contains(key),
+               FeatureFilter.observationValue(key: key, row: todayRow) == nil {
                 degradations.append(.missing(key))
             }
             guard var state = snapshot.filters[key] else {
