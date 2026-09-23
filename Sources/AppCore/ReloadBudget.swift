@@ -38,8 +38,9 @@ public actor ReloadBudget {
         self.calendar = calendar
     }
 
-    /// 是否放行这一次 reload；放行即计数并持久化。
-    public func permit(_ reason: Reason) -> Bool {
+    /// 是否放行这一次 reload；放行即计数并持久化，返回放行后的当日各原因计数（`sceneReload` 事件要带，省一次往返）；
+    /// 拒绝返回 nil。
+    public func permit(_ reason: Reason) -> [Reason: Int]? {
         let at = now()
         var state = currentState(at: at)
         switch reason {
@@ -47,17 +48,17 @@ public actor ReloadBudget {
             if let last = state.lastPostureReloadAt,
                at.timeIntervalSince(last) < AppCoreConstants.Reload.minimumIntervalForPostureOrPosition {
                 logger.notice("姿态 reload 距上次不足 10 分钟，跳过")
-                return false
+                return nil
             }
             if state.counts[reason.rawValue, default: 0] >= AppCoreConstants.Reload.dailyPostureOrPositionCap {
                 logger.notice("姿态 reload 当日已达 24 次，跳过")
-                return false
+                return nil
             }
             state.lastPostureReloadAt = at
         case .settlement:
             if state.counts[reason.rawValue, default: 0] >= AppCoreConstants.Reload.dailySettlementCap {
                 logger.notice("结算 reload 当日已达 \(AppCoreConstants.Reload.dailySettlementCap) 次，跳过")
-                return false
+                return nil
             }
         case .sessionStart, .sessionEnd, .exerciseEnd, .ageLine:
             break
@@ -68,17 +69,12 @@ public actor ReloadBudget {
             logger.notice("当日显式 reload 已 \(total) 次，超过合计目标 \(AppCoreConstants.Reload.dailyTotalTarget)")
         }
         save(state)
-        return true
+        return Self.counts(state)
     }
 
     /// 当日各原因已放行的次数（未放行过的原因不出现）。
     public func countsToday() -> [Reason: Int] {
-        let state = currentState(at: now())
-        var counts: [Reason: Int] = [:]
-        for (key, value) in state.counts {
-            if let reason = Reason(rawValue: key) { counts[reason] = value }
-        }
-        return counts
+        Self.counts(currentState(at: now()))
     }
 
     /// 当日合计。
@@ -87,6 +83,14 @@ public actor ReloadBudget {
     }
 
     // MARK: - 私有
+
+    private static func counts(_ state: ReloadBudgetState) -> [Reason: Int] {
+        var counts: [Reason: Int] = [:]
+        for (key, value) in state.counts {
+            if let reason = Reason(rawValue: key) { counts[reason] = value }
+        }
+        return counts
+    }
 
     private func currentState(at: Date) -> ReloadBudgetState {
         let key = Self.dayKey(for: at, calendar: calendar)

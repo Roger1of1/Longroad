@@ -36,6 +36,21 @@ final class TestClock: Sendable {
     }
 }
 
+/// 可拨的布尔开关（锁屏与否等）：测试里闭包读它，`set` 改它。
+final class TestFlag: Sendable {
+    private let value: Mutex<Bool>
+
+    init(_ initial: Bool) {
+        value = Mutex(initial)
+    }
+
+    var isOn: Bool { value.withLock { $0 } }
+
+    func set(_ on: Bool) {
+        value.withLock { $0 = on }
+    }
+}
+
 /// 每个测试独占的 UserDefaults 域，用完清空。
 func makeDefaults() -> SharedDefaults {
     let name = "AppCoreTests.\(UUID().uuidString)"
@@ -232,6 +247,9 @@ actor FakeHealthQuerying: HealthQuerying {
     var workoutRecords: [WorkoutRecord] = []
     var latestCategoryEnd: Date?
     var bucketError: (any Error)?
+    /// 依次给前几次锻炼查询加的延迟（用完即止），用来让调用方挂在这次查询上。
+    var workoutDelays: [Duration] = []
+    private(set) var workoutsCallCount = 0
     private(set) var bucketStatisticsCalls: [(quantity: HealthQuantity, range: Range<Date>)] = []
     private(set) var latestSampleEndCalls: [(category: HealthCategory, sources: [SourceDescriptor])] = []
 
@@ -255,6 +273,10 @@ actor FakeHealthQuerying: HealthQuerying {
         bucketError = error
     }
 
+    func setWorkoutDelays(_ delays: [Duration]) {
+        workoutDelays = delays
+    }
+
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
         sourcesByQuantity[quantity] ?? []
     }
@@ -268,7 +290,11 @@ actor FakeHealthQuerying: HealthQuerying {
     }
 
     func workouts(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [WorkoutRecord] {
-        workoutRecords.filter { $0.end >= from && $0.start < to }
+        workoutsCallCount += 1
+        if !workoutDelays.isEmpty {
+            try await Task.sleep(for: workoutDelays.removeFirst())
+        }
+        return workoutRecords.filter { $0.end >= from && $0.start < to }
     }
 
     func occupiedBucketCount(

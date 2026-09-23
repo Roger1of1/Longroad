@@ -19,7 +19,7 @@ public enum AppCoreConstants {
         /// 下一次放行的姿态刷新自然带上新快照）。
         public static let dailySettlementCap = 3
         /// 合计目标 ≤ 30 次/日（规格 10.6「合计 ≤ 30 次/日，在 WidgetKit 40–70 次/日预算内」）。会话开始 / 结束、运动结束、
-        /// 年龄行不设单项上限（一天不会有几十场会话），超过合计目标只记日志与 `degraded` 事件，不阻断——会话的 reload 不能丢。
+        /// 年龄行不设单项上限（一天不会有几十场会话），超过合计目标只记日志，不阻断——会话的 reload 不能丢。
         public static let dailyTotalTarget = 30
         /// App Group UserDefaults 里预算计数的键。
         public static let defaultsKey = "scene.reloadBudget"
@@ -43,19 +43,17 @@ public enum AppCoreConstants {
 
     // MARK: - 规格 10.4「输入」、10.1「虚线投影」：日内桶
 
+    /// 桶长（5 min）、rate₁₂₀ 窗（120 min）、HR_base 的 14 / 7 天两级窗是规格 10.x 的数值，只在 `SceneConstants` 一处
+    ///（`Activity.bucketLength`、`Scene.Projection.rateWindowMinutes`、`Activity.Baseline.windowDays / fallbackWindowDays`），
+    /// 这里不另抄一份。
     public enum Intraday {
-        /// 5 分钟桶（规格 4.2 桶粒度，10.4 沿用；与 `SceneConstants.Activity.bucketLength` / `HealthKitSource.heartRateBucketLength` 同值）。
-        public static let bucketLength: TimeInterval = 300
         /// app 打开那一屏「查询最近 15 分钟的心率与步数」（规格 10.4「延迟的诚实说明」）；也是「未知」的判定窗。
         public static let recentWindow: TimeInterval = 900
-        /// rate₁₂₀ = 最近 120 分钟的步数速率（规格 10.1「虚线投影」）。
-        public static let rateWindow: TimeInterval = 7_200
-        /// HR_base 的两级桶窗：过去 14 天，不足回退 7 天（规格 10.4「白天基线」）；再不足用 WHOOP 睡眠 RHR + 8 bpm
-        ///（`SceneConstants.Activity.Baseline.rhrFallbackOffset`）。
-        public static let baselineWindowDays = 14
-        public static let baselineFallbackWindowDays = 7
         /// 裁定值，规格未给：HR_base 每个当地日只算一次并缓存（14 天 × 288 桶的统计查询不该每次姿态刷新都跑）。
         public static let baselineCacheKey = "scene.heartRateBaseline"
+        /// 裁定值，规格未给：HR_base 回退链最后一级「最近一次 SCORED recovery 的睡眠 RHR」往回找 7 天的周期——临时结算日今晨
+        /// recovery 未打分时用前几天的；再早的 RHR 不代表现在（与 7 天桶窗同一尺度）。
+        public static let restingHeartRateLookbackDays = 7
         /// 裁定值，规格未给：断续活动的判定看最近 20 分钟内结束（或仍在进行）的 Apple 锻炼类型（规格 10.4「断续 = HealthKit 锻炼类型为 golf / tennis / 球类」，
         /// 窗长取 `SceneConstants.Activity.IntermittentDetection.window`）。
         public static let intermittentWorkoutLookback: TimeInterval = 20 * 60
@@ -83,8 +81,12 @@ public enum AppCoreConstants {
         /// 习惯起床 / 入睡时刻取 28 日中位（规格 10.1「28 日中位入睡时刻」、10.3「习惯起床 = 28 日中位主睡眠 end」）。
         public static let habitualMedianDays = 28
         /// 裁定值，规格未给：最新结算距今超过 36 小时视为陈旧（WHOOP 断连、需重授权），按「未 SCORED + 无睡眠记录」画线稿——
-        /// 规格 10.6「绝不用旧值冒充今日值」。36 h = 一个周期（24 h）+ 14:00 截止前的最长等待。
+        /// 规格 10.6「绝不用旧值冒充今日值」。36 h = 一个周期（24 h）+ 14:00 截止前的最长等待。只管结算，不管起床时刻（见下）。
         public static let settlementStaleAfter: TimeInterval = 36 * 3_600
+        /// 裁定值，规格未给：主睡眠的 end 距今超过 20 小时就不再当「今晨起床」——新一夜还没进库（WHOOP 没同步、昨夜没戴）时，
+        /// 昨天的起床不能让昨天的步数算进今天、让预报从昨天起算（规格 10.6「绝不用旧值冒充今日值」）；超出时日内桶从当地零点起、
+        /// 起床交给首个心率样本。20 h：人很少连续醒着更久，同时覆盖熬夜到次日凌晨。不复用 36 h 的结算陈旧阈值——那是结算周期的尺度。
+        public static let maximumAwakeSpan: TimeInterval = 20 * 3_600
         /// 裁定值，规格未给：结算陈旧或缺失、又没有睡眠记录可定起床时，天气时刻表从当地 06:00 起算（预报的 `wakeTime` 由首个心率样本给，
         /// 连心率也没有时用这个钟点）。
         public static let fallbackWakeHour = 6
@@ -113,11 +115,13 @@ public enum AppCoreConstants {
     public enum Events {
         /// 每次放行的 reload 落一条，`detail` 是 `SceneReloadEvent`。
         public static let sceneReloadKind = "sceneReload"
-        /// 超预算跳过的 reload 落 `degraded` 事件的 key。
+        /// 超预算跳过的 reload 落 `degraded` 事件的 key（每个原因每个当地日一行）。
         public static let reloadBudgetExceededKey = "sceneReload.budgetExceeded"
         /// 场景刷新失败（HealthKit 读不到、快照编码失败）落 `degraded` 事件的 key。
         public static let sceneRefreshFailedKey = "scene.refreshFailed"
         /// HR_base 三级回退都不可得时落 `degraded` 事件的 key。
         public static let baselineUnavailableKey = "scene.baselineUnavailable"
+        /// App Group UserDefaults 里场景 `degraded` 当地日去重账本的键（`SceneDegradationLedger`）。
+        public static let degradationLedgerDefaultsKey = "scene.degradationLedger"
     }
 }

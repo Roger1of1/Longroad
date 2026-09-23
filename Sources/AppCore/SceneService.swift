@@ -13,27 +13,40 @@ import VitalsCore
 /// defaults、只推进新桶）→ `SceneComposer.compose`（Task 8）→ 写一行 `SceneSnapshot`（含当日天气时刻表、会话姿态时刻表、
 /// 20:00 晚间条目）→ 按预算 reload。快照每次都是**完整**的：widget 只读最新一行。
 ///
-/// 读不到 HealthKit 不让刷新失败——步数 nil 让小人线稿（规格 10.6 线稿态表第三行），并落 `degraded` 事件；
-/// 库里没有任何结算才抛 `AppCoreError.noSettlement`。
+/// - 设备锁定（受保护数据不可读）时抛 `AppCoreError.healthDataLocked`：不写快照、不 reload、不落 `degraded`——规格 11.5 与第 12 节
+///   故障表「设备锁定时后台唤醒 → 静默退出」。解锁后触发 3 补一次刷新。
+/// - 其它 HealthKit 读不到不让刷新失败——步数 nil 让小人线稿（规格 10.6 线稿态表第三行），并落 `degraded` 事件。
+/// - 库里没有任何结算才抛 `AppCoreError.noSettlement`。
+/// - 场景路径的 `degraded` 事件（HealthKit 读不到、HR_base 不可得、reload 超预算）每个键每个当地日只落一行
+///  （`SceneDegradationLedger`），其余只记日志：条件持续时每次刷新都会成立，逐次落行会让 `degraded` 表每天多几十行。
 public actor SceneService {
     private let store: VitalsStore
     private let health: HealthKitSource
     private let reloader: any WidgetReloading
     private let budget: ReloadBudget
     private let recognition: ActivityRecognitionStore
+    private let degradations: SceneDegradationLedger
+    private let protectedDataAvailable: @Sendable () async -> Bool
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene")
+    private static let reloadEventEncoder = JSONEncoder()
+    private static let bodyShapeDecoder = JSONDecoder()
 
+    /// - `protectedDataAvailable`：设备是否已解锁（受保护数据可读）。生产由组合根传 `UIApplication.isProtectedDataAvailable`；
+    ///   默认恒为 true（测试与没有锁屏概念的组合）。
     public init(
         store: VitalsStore, health: HealthKitSource, reloader: any WidgetReloading, budget: ReloadBudget,
-        defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar
+        defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
+        protectedDataAvailable: @escaping @Sendable () async -> Bool = { true }
     ) {
         self.store = store
         self.health = health
         self.reloader = reloader
         self.budget = budget
         self.recognition = ActivityRecognitionStore(defaults: defaults)
+        self.degradations = SceneDegradationLedger(defaults: defaults)
+        self.protectedDataAvailable = protectedDataAvailable
         self.now = now
         self.calendar = calendar
     }
@@ -57,11 +70,13 @@ public actor SceneService {
         return PositionRefreshOutcome(exerciseEnded: context.exerciseEnded, lastExerciseEnd: context.activity.lastExerciseEnd)
     }
 
-    /// 会话开始 / 结束：姿态时刻表 + 走动段 Δu 进快照（reason "session"）。不 reload——会话服务按状态机的 effect 调 `reload(_:)`。
-    public func refreshForSession(_ session: FocusSessionState?) async throws {
-        var context = try await loadContext(at: now())
-        context.session = session
+    /// 会话开始 / 结束：姿态时刻表 + 走动段 Δu 进快照（reason "session"）。不 reload——会话服务按状态机的 effect 调
+    /// `reload(_:cycleID:)`。返回合成所用结算的周期号，会话服务记事件、reload 时直接用，不再各取一次最新结算。
+    @discardableResult
+    public func refreshForSession(_ session: FocusSessionState?) async throws -> String {
+        let context = try await loadContext(at: now(), session: .given(session))
         try await writeSnapshot(context, reason: "session", ageLineUntil: nil)
+        return context.settlement.cycleID
     }
 
     /// 运动结束（HealthKit `workoutType` 交付或识别判定）：记下结束时刻让 E(t) 从这一刻回落，重算、写快照、reload(.exerciseEnd)。
@@ -83,10 +98,30 @@ public actor SceneService {
         await reload(.ageLine, cycleID: context.settlement.cycleID)
     }
 
-    /// 经预算的 reload：放行 → 真 reload + `sceneReload` 事件；超预算 → 跳过 + `degraded` 事件。
-    public func reload(_ reason: ReloadBudget.Reason) async {
-        let cycleID = (try? await store.latestSettlement()?.cycleID) ?? ""
-        await reload(reason, cycleID: cycleID)
+    /// 经预算的 reload：放行 → 真 reload + `sceneReload` 事件（当日各原因计数取放行那一刻的）；超预算 → 跳过 + `degraded` 事件
+    ///（每个原因每个当地日一行）。`cycleID` 是事件挂的周期号（调用方手里的结算）。
+    public func reload(_ reason: ReloadBudget.Reason, cycleID: String) async {
+        let at = now()
+        guard let countsToday = await budget.permit(reason) else {
+            logger.notice("reload(\(reason.rawValue, privacy: .public)) 超预算，跳过")
+            try? await recordDegradationOncePerDay(
+                cycleID: cycleID, key: AppCoreConstants.Events.reloadBudgetExceededKey,
+                ledgerKey: AppCoreConstants.Events.reloadBudgetExceededKey + "." + reason.rawValue,
+                reason: "reload 超预算跳过：\(reason.rawValue)", at: at
+            )
+            return
+        }
+        await reloader.reloadAll()
+        let counts = countsToday.reduce(into: [String: Int]()) { $0[$1.key.rawValue] = $1.value }
+        let event = SceneReloadEvent(reason: reason.rawValue, at: at, countsToday: counts)
+        do {
+            try await store.appendEvent(
+                cycleID: cycleID, kind: AppCoreConstants.Events.sceneReloadKind,
+                detail: try Self.reloadEventEncoder.encode(event), at: at
+            )
+        } catch {
+            logger.error("sceneReload 事件写入失败：\(String(describing: error), privacy: .public)")
+        }
     }
 
     /// 当前持久化的识别状态（会话服务判运动收尾用）。
@@ -94,10 +129,18 @@ public actor SceneService {
         recognition.load().state
     }
 
+    /// 此刻的结算事实，新鲜度已改写（今晨待打分、结算陈旧 → 未 SCORED）：会话节奏选档与组件坡度出自同一个判断
+    ///（规格 10.6「绝不用旧值冒充今日值」）。库里没有结算为 nil。
+    public func currentFacts() async throws -> SettlementFacts? {
+        let at = now()
+        guard let settlement = try await store.latestSettlement() else { return nil }
+        return try await settlementFacts(settlement, at: at).facts
+    }
+
     /// 当前 HR_base（成本四量用）；今日尚未算出 → 现算（走三级回退），都不可得 → nil。
     public func heartRateBaseline() async -> Double? {
         let at = now()
-        if let cached = recognition.loadBaseline(dayKey: ReloadBudget.dayKey(for: at, calendar: calendar)) {
+        if case .resolved(let cached) = recognition.loadBaseline(dayKey: ReloadBudget.dayKey(for: at, calendar: calendar), cycleID: nil) {
             return cached.value
         }
         guard let settlement = try? await store.latestSettlement() else { return nil }
@@ -124,15 +167,21 @@ public actor SceneService {
         var now: Date
     }
 
-    private func loadContext(at now: Date) async throws -> Context {
+    /// 快照里的会话从哪来：库里进行中的那场，或调用方直接给（会话服务开始 / 结束时手里就有，省一次 fetch 与段表解码）。
+    enum SessionSource {
+        case stored
+        case given(FocusSessionState?)
+    }
+
+    private func loadContext(at now: Date, session sessionSource: SessionSource = .stored) async throws -> Context {
+        guard await protectedDataAvailable() else {
+            logger.notice("设备锁定，HealthKit 读不到：场景刷新静默跳过")
+            throw AppCoreError.healthDataLocked
+        }
         guard let settlement = try await store.latestSettlement() else {
             throw AppCoreError.noSettlement
         }
-        let lookback = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
-        let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
-        let latestCycle = try await store.cycles(from: now.addingTimeInterval(-3 * 86_400), to: now.addingTimeInterval(86_400)).last
-        let freshness = SceneInputsBuilder.freshness(settlement: settlement, latestCycle: latestCycle, sleeps: sleeps, now: now)
-        let facts = SceneInputsBuilder.facts(settlement: settlement, freshness: freshness)
+        let (sleeps, freshness, facts) = try await settlementFacts(settlement, at: now)
         let ladder = try SceneInputsBuilder.ladder(settlement: settlement)
 
         // 今晨主睡眠：结算的那一觉；待打分 / 陈旧时取库里最新的非小睡记录（已结束的）。
@@ -145,50 +194,62 @@ public actor SceneService {
             case .stale: return nil
             }
         }()
-        // 起床太久（> 36 h）的主睡眠不当今晨的：起床时刻交给首个心率样本。
-        let wakeSleep = mainSleep.flatMap { now.timeIntervalSince($0.end) <= AppCoreConstants.Scene.settlementStaleAfter ? $0 : nil }
+        // 起床已超过一个清醒日（> 20 h）的主睡眠不当今晨的：新一夜还没进库时，昨天的起床不能让昨天的步数算进今天。
+        // 起床时刻交给首个心率样本，日内桶从当地零点起。
+        let wakeSleep = mainSleep.flatMap { now.timeIntervalSince($0.end) <= AppCoreConstants.Scene.maximumAwakeSpan ? $0 : nil }
 
-        // 日内桶：从主睡眠 end（或当地日零点）到现在。读不到 → 空桶 + degraded，不中断。
+        // 日内桶：从主睡眠 end（或当地日零点）到现在，栅格对齐当地日的 5 分钟格（不随起床时刻平移）。读不到 → 空桶 + degraded，不中断。
         let intradayStart = wakeSleep?.end ?? calendar.startOfDay(for: now)
         var buckets: [ActivityBucket] = []
         do {
-            buckets = try await health.intradayBuckets(from: intradayStart, to: now)
+            buckets = try await health.intradayBuckets(from: bucketGridStart(for: intradayStart), to: now)
         } catch {
             logger.error("日内桶读不到：\(String(describing: error), privacy: .public)")
-            try await store.recordDegradation(
-                cycleID: CycleID(settlement.cycleID), key: AppCoreConstants.Events.sceneRefreshFailedKey,
+            try await recordDegradationOncePerDay(
+                cycleID: settlement.cycleID, key: AppCoreConstants.Events.sceneRefreshFailedKey,
                 reason: "日内桶读不到，小人按线稿：\(String(describing: error))", at: now
             )
         }
 
-        // 识别：HR_base（当日缓存）→ 只推进新的完整桶 → 存回。
+        // 识别要的外部读数先取齐：HR_base（当日缓存）与 Apple 锻炼（一次查询同时答「断续」与「最近结束」）。
+        let baseline = await resolveBaseline(settlement: settlement, sleeps: sleeps, at: now)
+        let lookback = now.addingTimeInterval(-AppCoreConstants.Intraday.intermittentWorkoutLookback)
+        let workouts = (try? await health.appleWorkouts(from: min(intradayStart, lookback), to: now)) ?? []
+
+        // 识别状态的读 → 逐桶推进 → 存回之间没有 await：actor 内原子执行，挂起期间并发的 `exerciseEnded(at:)` 或另一次刷新
+        // 不会被旧快照覆盖，也不会重复推进同一批桶。没有新桶时不写。
         var activity = recognition.load()
         var exerciseEnded = false
-        if let baseline = await resolveBaseline(settlement: settlement, sleeps: sleeps, at: now) {
-            let intermittent = await isIntermittentWorkout(at: now)
+        if let baseline {
+            let intermittent = Self.isIntermittent(workouts, since: lookback)
             var state = activity.state
             let completeBuckets = buckets.filter { bucket in
-                bucket.start.addingTimeInterval(AppCoreConstants.Intraday.bucketLength) <= now
+                bucket.start.addingTimeInterval(SceneConstants.Activity.bucketLength) <= now
                     && (activity.lastProcessedBucketStart.map { bucket.start > $0 } ?? true)
             }
             for bucket in completeBuckets {
-                if ActivityRecognizer.advance(&state, bucket: bucket, baseline: baseline.value, isIntermittentWorkout: intermittent).exerciseEnded {
+                let result = ActivityRecognizer.advance(&state, bucket: bucket, baseline: baseline.value, isIntermittentWorkout: intermittent)
+                if result.exerciseEnded {
                     exerciseEnded = true
+                    logger.info("识别判定运动结束于 \(bucket.start, privacy: .public)")
                 }
                 activity.lastProcessedBucketStart = bucket.start
             }
-            activity.state = state
-            recognition.save(activity)
-        } else {
+            if !completeBuckets.isEmpty {
+                activity.state = state
+                recognition.save(activity)
+            }
+        }
+        let lastWorkoutEnd = Self.lastWorkoutEnd(workouts, since: intradayStart, until: now, recognized: activity.state.lastExerciseEnd)
+        if baseline == nil {
             logger.notice("HR_base 三级回退都不可得，识别状态不推进")
-            try await store.recordDegradation(
-                cycleID: CycleID(settlement.cycleID), key: AppCoreConstants.Events.baselineUnavailableKey,
+            try await recordDegradationOncePerDay(
+                cycleID: settlement.cycleID, key: AppCoreConstants.Events.baselineUnavailableKey,
                 reason: "14 天 / 7 天静止桶不足且无睡眠 RHR，活动识别本轮不推进", at: now
             )
         }
 
         // 预报：起床时刻、习惯起床 / 入睡、最近运动结束。
-        let lastWorkoutEnd = await lastWorkoutEnd(since: intradayStart, until: now, recognized: activity.state.lastExerciseEnd)
         let habitualWake = SceneInputsBuilder.habitualWakeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
             ?? wakeSleep.map { SceneInputsBuilder.secondsOfDay($0.end, calendar: calendar) }
             ?? TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600
@@ -214,13 +275,37 @@ public actor SceneService {
         let body = try await loadBodyShape()
         let needsReauth = try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey)
             .map { $0 != EventLogEntry.whoopReauthResolvedReason } ?? false
-        let session = try await store.activeFocusSession().flatMap(FocusSessionRecordMapper.state)
+        let session: FocusSessionState?
+        switch sessionSource {
+        case .stored: session = try await store.activeFocusSession().flatMap(FocusSessionRecordMapper.state)
+        case .given(let given): session = given
+        }
 
         return Context(
             settlement: settlement, facts: facts, ladder: ladder, forecast: forecast, weatherTimeline: timeline,
             habitualBedtime: habitualBedtime, buckets: buckets, activity: activity.state, exerciseEnded: exerciseEnded,
             body: body, needsReauth: needsReauth, session: session, now: now
         )
+    }
+
+    /// 35 日睡眠 + 最近周期 → 新鲜度 → 改写后的事实位（`loadContext` 与 `currentFacts` 共用）。
+    private func settlementFacts(
+        _ settlement: DailySettlementSnapshot, at now: Date
+    ) async throws -> (sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts) {
+        let lookback = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
+        let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
+        let latestCycle = try await store.cycles(from: now.addingTimeInterval(-3 * 86_400), to: now.addingTimeInterval(86_400)).last
+        let freshness = SceneInputsBuilder.freshness(settlement: settlement, latestCycle: latestCycle, sleeps: sleeps, now: now)
+        return (sleeps, freshness, SceneInputsBuilder.facts(settlement: settlement, freshness: freshness))
+    }
+
+    /// 日内桶的栅格起点：`start` 向下取整到当地日零点起的 5 分钟格。起床时刻落在任意分秒、锚定它的睡眠行每天都换，若以它为锚，
+    /// 栅格会随之平移，`lastProcessedBucketStart` 就跨着两套栅格比较、同一段数据被推进两次。对齐当地日后栅格全天稳定；
+    /// 代价是 stepsNow 可能多算起床前 < 5 分钟（睡着，约 0 步）。
+    private func bucketGridStart(for start: Date) -> Date {
+        let dayStart = calendar.startOfDay(for: start)
+        let length = SceneConstants.Activity.bucketLength
+        return dayStart.addingTimeInterval((start.timeIntervalSince(dayStart) / length).rounded(.down) * length)
     }
 
     // MARK: - 合成与写入
@@ -301,66 +386,78 @@ public actor SceneService {
         }
     }
 
-    // MARK: - reload
+    // MARK: - degraded 事件
 
-    private func reload(_ reason: ReloadBudget.Reason, cycleID: String) async {
-        let at = now()
-        guard await budget.permit(reason) else {
-            logger.notice("reload(\(reason.rawValue, privacy: .public)) 超预算，跳过")
-            try? await store.recordDegradation(
-                cycleID: CycleID(cycleID), key: AppCoreConstants.Events.reloadBudgetExceededKey,
-                reason: "reload 超预算跳过：\(reason.rawValue)", at: at
-            )
+    /// 同一个 `ledgerKey`（默认就是事件键）每个当地日只落一行 `degraded`；已落过的只记日志。
+    private func recordDegradationOncePerDay(
+        cycleID: String, key: String, ledgerKey: String? = nil, reason: String, at: Date
+    ) async throws {
+        let dayKey = ReloadBudget.dayKey(for: at, calendar: calendar)
+        let entry = ledgerKey ?? key
+        guard !degradations.isRecorded(entry, dayKey: dayKey) else {
+            logger.debug("degraded \(entry, privacy: .public) 今日已记，这次只记日志")
             return
         }
-        await reloader.reloadAll()
-        let counts = await budget.countsToday().reduce(into: [String: Int]()) { $0[$1.key.rawValue] = $1.value }
-        let event = SceneReloadEvent(reason: reason.rawValue, at: at, countsToday: counts)
-        do {
-            try await store.appendEvent(
-                cycleID: cycleID, kind: AppCoreConstants.Events.sceneReloadKind,
-                detail: try JSONEncoder().encode(event), at: at
-            )
-        } catch {
-            logger.error("sceneReload 事件写入失败：\(String(describing: error), privacy: .public)")
-        }
+        try await store.recordDegradation(cycleID: CycleID(cycleID), key: key, reason: reason, at: at)
+        degradations.markRecorded(entry, dayKey: dayKey)
     }
 
     // MARK: - 私有：HR_base、锻炼、体型
 
+    /// HR_base：当地日缓存命中直接用；上次同一结算周期算出「不可得」也直接回 nil（14 天 × 2 列的桶查询不该每次刷新都重跑，
+    /// 结算换了——例如今晨 recovery 打完分——才重算）。
     private func resolveBaseline(settlement: DailySettlementSnapshot, sleeps: [SleepRecord], at now: Date) async -> HeartRateBaselineResolver.Resolution? {
         let dayKey = ReloadBudget.dayKey(for: now, calendar: calendar)
-        if let cached = recognition.loadBaseline(dayKey: dayKey) { return cached }
-        let windowStart = now.addingTimeInterval(-Double(AppCoreConstants.Intraday.baselineWindowDays) * 86_400)
+        switch recognition.loadBaseline(dayKey: dayKey, cycleID: settlement.cycleID) {
+        case .resolved(let cached): return cached
+        case .unavailable: return nil
+        case .miss: break
+        }
+        let windowStart = now.addingTimeInterval(-Double(SceneConstants.Activity.Baseline.windowDays) * 86_400)
         let buckets = (try? await health.intradayBuckets(from: windowStart, to: now)) ?? []
-        let rhr = try? await store.recovery(forCycle: CycleID(settlement.cycleID))?.restingHeartRate
-        guard let resolution = HeartRateBaselineResolver.resolve(
-            buckets: buckets, sleeps: sleeps, now: now, sleepRestingHeartRate: rhr ?? nil, calendar: calendar
-        ) else { return nil }
-        recognition.saveBaseline(resolution, dayKey: dayKey)
-        logger.info("HR_base = \(resolution.value, privacy: .public)（\(resolution.source.rawValue, privacy: .public)）")
+        let rhr = await latestScoredRestingHeartRate(at: now)
+        let resolution = HeartRateBaselineResolver.resolve(
+            buckets: buckets, sleeps: sleeps, now: now, sleepRestingHeartRate: rhr, calendar: calendar
+        )
+        recognition.saveBaseline(resolution, dayKey: dayKey, cycleID: settlement.cycleID)
+        if let resolution {
+            logger.info("HR_base = \(resolution.value, privacy: .public)（\(resolution.source.rawValue, privacy: .public)）")
+        }
         return resolution
     }
 
-    /// 最近 20 分钟内有 Apple 锻炼且类型属断续活动（高尔夫、网球、球类）。读不到按 false。
-    private func isIntermittentWorkout(at now: Date) async -> Bool {
-        let from = now.addingTimeInterval(-AppCoreConstants.Intraday.intermittentWorkoutLookback)
-        guard let workouts = try? await health.appleWorkouts(from: from, to: now) else { return false }
-        return workouts.contains { workout in
-            workout.sport.map { SceneConstants.Activity.intermittentSports.contains($0) } ?? false
+    /// 回退链最后一级要的睡眠 RHR：近 `restingHeartRateLookbackDays` 天周期里最晚一个 SCORED 且带 RHR 的 recovery
+    ///（`HeartRateBaselineResolver` 的参数契约「最近一次 SCORED recovery」）。临时结算日今晨 recovery 未打分，就用昨天的。一次 fetch。
+    private func latestScoredRestingHeartRate(at now: Date) async -> Double? {
+        let from = now.addingTimeInterval(-Double(AppCoreConstants.Intraday.restingHeartRateLookbackDays) * 86_400)
+        guard let cycles = try? await store.cycles(from: from, to: now.addingTimeInterval(86_400)), !cycles.isEmpty,
+              let recoveries = try? await store.recoveries(forCycles: cycles.map(\.cycleID)) else { return nil }
+        for cycle in cycles.reversed() {
+            if let recovery = recoveries[cycle.cycleID], recovery.scoreState.hasScore, let rhr = recovery.restingHeartRate {
+                return rhr
+            }
+        }
+        return nil
+    }
+
+    /// 最近 20 分钟内结束（或仍在进行）的 Apple 锻炼里有断续活动（高尔夫、网球、球类）。
+    /// `workouts` 是 `[min(日内起点, since), now]` 一次查询的结果（与 HealthKit 按区间重叠取样同口径），这里只挑与 `[since, now]` 重叠的。
+    static func isIntermittent(_ workouts: [WorkoutRecord], since: Date) -> Bool {
+        workouts.contains { workout in
+            workout.end >= since && (workout.sport.map { SceneConstants.Activity.intermittentSports.contains($0) } ?? false)
         }
     }
 
-    /// 最近一次运动结束：识别到的与 HealthKit 已结束的 Apple 锻炼取较晚者（只传已结束的，Task 6 传下）。
-    private func lastWorkoutEnd(since: Date, until now: Date, recognized: Date?) async -> Date? {
-        let fromHealth = (try? await health.workoutsEndedAfter(since, until: now))?.last?.end
+    /// 最近一次运动结束：识别到的与 `(since, now]` 内已结束的 Apple 锻炼取较晚者（只取已结束的，Task 6 传下）。
+    static func lastWorkoutEnd(_ workouts: [WorkoutRecord], since: Date, until now: Date, recognized: Date?) -> Date? {
+        let fromHealth = workouts.filter { $0.end > since && $0.end <= now }.map(\.end).max()
         return [recognized, fromHealth].compactMap { $0 }.max()
     }
 
     private func loadBodyShape() async throws -> BodyShapeState {
         guard let row = try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey) else { return BodyShapeState() }
         do {
-            return try JSONDecoder().decode(BodyShapeState.self, from: row.data)
+            return try Self.bodyShapeDecoder.decode(BodyShapeState.self, from: row.data)
         } catch {
             logger.error("体型状态行解不开，按初值：\(String(describing: error), privacy: .public)")
             return BodyShapeState()

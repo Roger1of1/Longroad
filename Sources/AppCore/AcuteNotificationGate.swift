@@ -13,6 +13,8 @@ public actor AcuteNotificationGate {
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "notification-gate")
+    private static let encoder = JSONEncoder()
+    private static let decoder = JSONDecoder()
 
     public init(defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar) {
         self.defaults = defaults
@@ -40,7 +42,7 @@ public actor AcuteNotificationGate {
 
     private func load(dayKey: String) -> State {
         if let data = defaults.data(forKey: AppCoreConstants.Notification.acuteBudgetDefaultsKey),
-           let stored = try? JSONDecoder().decode(State.self, from: data),
+           let stored = try? Self.decoder.decode(State.self, from: data),
            stored.dayKey == dayKey {
             return stored
         }
@@ -48,7 +50,7 @@ public actor AcuteNotificationGate {
     }
 
     private func save(_ state: State) {
-        guard let data = try? JSONEncoder().encode(state) else { return }
+        guard let data = try? Self.encoder.encode(state) else { return }
         defaults.set(data, forKey: AppCoreConstants.Notification.acuteBudgetDefaultsKey)
     }
 }

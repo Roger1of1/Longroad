@@ -137,9 +137,11 @@ public actor FocusSessionService {
             try await store.upsertFocusSession(try FocusSessionRecordMapper.snapshot(state))
         }
         // 会话开始 / 结束改变姿态覆盖与姿态时刻表：先把快照写好，再让 reload 效果把它送到组件。
+        // 事件与 reload 挂的周期号在一次转换里只取一次：快照合成时取到的就用它。
+        var cycleID: String?
         if transition.effects.contains(where: { if case .reloadWidget = $0 { return true } else { return false } }) {
             do {
-                try await scene.refreshForSession(current)
+                cycleID = try await scene.refreshForSession(current)
             } catch {
                 logger.error("会话场景快照写入失败：\(String(describing: error), privacy: .public)")
             }
@@ -149,7 +151,7 @@ public actor FocusSessionService {
         for effect in transition.effects {
             switch effect {
             case .recordEvent(let entry):
-                try await record(entry)
+                try await record(entry, cycleID: await resolveCycleID(&cycleID))
             case .scheduleWalkNotifications:
                 if let state = current {
                     await notifications.schedule(NotificationPlan.requests(for: state))
@@ -165,7 +167,7 @@ public actor FocusSessionService {
             case .computeCost(let until):
                 costUntil = until
             case .reloadWidget(let reason):
-                await scene.reload(reason == .sessionStart ? .sessionStart : .sessionEnd)
+                await scene.reload(reason == .sessionStart ? .sessionStart : .sessionEnd, cycleID: await resolveCycleID(&cycleID))
             }
         }
         // 成本放到最后：状态机要求先呈现「已结束、无句」，再回喂成本句（Task 9 传下）。
@@ -234,9 +236,16 @@ public actor FocusSessionService {
         lastPresented = content
     }
 
-    private func record(_ entry: FocusLogEntry) async throws {
-        let cycleID = (try? await store.latestSettlement()?.cycleID) ?? ""
+    private func record(_ entry: FocusLogEntry, cycleID: String) async throws {
         try await store.appendEvent(cycleID: cycleID, kind: entry.kind, detail: try JSONEncoder().encode(entry), at: entry.at)
+    }
+
+    /// 本次转换挂事件用的周期号：已有（快照合成时取到的）就用，否则取一次最新结算（库里没有为 ""）。
+    private func resolveCycleID(_ cached: inout String?) async -> String {
+        if let cached { return cached }
+        let id = (try? await store.latestSettlement()?.cycleID) ?? ""
+        cached = id
+        return id
     }
 
     // MARK: - 载入

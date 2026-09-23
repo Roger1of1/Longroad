@@ -22,7 +22,10 @@ struct SceneServiceTests {
         let clock: TestClock
         let service: SceneService
 
-        init(now: Date = Fixture.at(day: 0, hour: 10), sources: [SourceDescriptor] = [Fixture.watch, Fixture.phone]) async throws {
+        init(
+            now: Date = Fixture.at(day: 0, hour: 10), sources: [SourceDescriptor] = [Fixture.watch, Fixture.phone],
+            protectedDataAvailable: @escaping @Sendable () async -> Bool = { true }
+        ) async throws {
             store = try Fixture.makeStore()
             querying = FakeHealthQuerying(sources: sources)
             health = HealthKitSource(querying: querying)
@@ -33,7 +36,8 @@ struct SceneServiceTests {
             budget = ReloadBudget(defaults: defaults, now: clock.closure, calendar: Fixture.calendar)
             service = SceneService(
                 store: store, health: health, reloader: reloader, budget: budget,
-                defaults: defaults, now: clock.closure, calendar: Fixture.calendar
+                defaults: defaults, now: clock.closure, calendar: Fixture.calendar,
+                protectedDataAvailable: protectedDataAvailable
             )
         }
 
@@ -61,6 +65,18 @@ struct SceneServiceTests {
             }
             await querying.setBucketStatistics(stepTable, for: .stepCount)
             await querying.setBucketStatistics(hrTable, for: .heartRate)
+        }
+
+        /// 键为 `key` 的 `degraded` 行数。
+        func degradedCount(key: String) async throws -> Int {
+            try await store.events(kind: EventLogEntry.degradedKind)
+                .filter { String(decoding: $0.detail, as: UTF8.self).contains("\"\(key)\"") }
+                .count
+        }
+
+        /// 日内桶查询（步数、心率各一次）的起点；14 天 HR_base 查询不算。
+        func intradayQueryStarts(since floor: Date) async -> [Date] {
+            await querying.bucketStatisticsCalls.map(\.range.lowerBound).filter { $0 >= floor }
         }
 
         func latestSnapshot() async throws -> (row: SceneSnapshotSnapshot, snapshot: SceneSnapshot) {
