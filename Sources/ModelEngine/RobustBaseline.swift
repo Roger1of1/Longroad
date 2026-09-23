@@ -275,13 +275,9 @@ public enum RobustBaseline {
                     rebuild(endingAt: newEnd)
                 }
             }
-            let n = sorted.count
-            guard n >= EngineParameters.Baseline.skinTempTrendMinimumValidNights else { return nil }
-            // 与 `DeterministicStats.median` 同式。
-            if n % 2 == 1 {
-                return sorted[n / 2]
-            }
-            return (sorted[n / 2 - 1] + sorted[n / 2]) / 2
+            guard sorted.count >= EngineParameters.Baseline.skinTempTrendMinimumValidNights else { return nil }
+            // 窗本身就是升序的：与 `DeterministicStats.median` 同式，不再拷贝排序。
+            return DeterministicStats.medianOfSorted(sorted)
         }
 
         /// 第 i 行进趋势窗的皮温值：与 `eligibleValues(.skinTemp, …)` 同一判定（检测器可用、有效标签不含剔除标签、观测非 nil）。
