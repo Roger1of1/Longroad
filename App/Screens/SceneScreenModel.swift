@@ -5,6 +5,7 @@ import Observation
 import os
 import SceneEngine
 import SceneRendering
+import SwiftUI
 
 /// app 满屏的状态（规格 10.5、10.6 app 屏；阶段 3 计划 Task 15）。
 ///
@@ -132,6 +133,14 @@ final class SceneScreenModel {
         case .endSession:
             await endSession()
         }
+    }
+
+    /// 小人的「显示年龄」无障碍动作：与点小人同一个显示（设置里隐藏、没有文案时不显示），再用无障碍公告读出年龄行——
+    /// 读屏用户不必在 3 秒里摸到叠层。隐藏或还没有年龄行时公告如实说（`AgeLineSpeech.announcement`）。
+    func showAgeLineForAccessibility() {
+        showAgeLine()
+        let text = AgeLineSpeech.announcement(ageLine: ageLineText, hidden: environment.preferences.hidesAgeLine)
+        AccessibilityNotification.Announcement(text).post()
     }
 
     private func showAgeLine() {

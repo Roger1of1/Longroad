@@ -1,3 +1,4 @@
+import AppCore
 import SwiftUI
 
 /// 点小人三秒出现的年龄行（规格 10.2「点一下小人」）：画面上唯一出现年龄数字的地方。
@@ -15,7 +16,9 @@ struct AgeLineOverlay: View {
             .padding(.vertical, 6)
             .background(.regularMaterial, in: .capsule)
             .privacySensitive()
-            .accessibilityLabel(Text("年龄行：\(text)"))
+            // 读屏读符号的读法（负号、区间），数字不变（`AgeLineSpeech`）。
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("年龄行：\(AgeLineSpeech.spoken(text))"))
     }
 }
 

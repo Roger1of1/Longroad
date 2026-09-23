@@ -7,7 +7,7 @@ import SwiftUI
 ///
 /// - 肢体动画：`TimelineView(.animation)` 逐帧给关键帧相位（`SceneScreenFrame`）；Reduce Motion 开启时只画快照
 ///   （规格 10.2），时间线退回每分钟一帧——天气转换与会话段切换仍按时刻表换画。
-/// - 手势（规格 10.6）：单击小人 → 年龄行 3 秒；单击场景 → 1.5 秒后开始读书（其间再点取消）；双击 → 运动；
+/// - 手势（规格 10.6）：单击小人 → 年龄行 3 秒（读屏：小人的「显示年龄」动作，公告读出年龄行）；单击场景 → 1.5 秒后开始读书（其间再点取消）；双击 → 运动；
 ///   会话中单击场景 → 结束（成本句 + 自评弹层）。小人的点击区由渲染实现登记（`sceneFigureOverlay`），换真美术不用改这里。
 /// - 屏上文字只有：字幕行、点小人的年龄行（唯一的度量数字，`privacySensitive`）、专注中的段名与「结束」、底部两个入口。
 struct SceneScreen: View {
@@ -99,7 +99,6 @@ struct SceneScreen: View {
         .accessibilityAction(named: "开始读书专注") { Task { await model.start(.reading) } }
         .accessibilityAction(named: "开始运动专注") { Task { await model.start(.exercise) } }
         .accessibilityAction(named: "结束专注") { Task { await model.endSession() } }
-        .accessibilityAction(named: "显示年龄行") { Task { await model.handle(.showAgeLine) } }
     }
 
     private func scene(at date: Date, animates: Bool) -> some View {
@@ -108,9 +107,11 @@ struct SceneScreen: View {
             context: .appScreen(focusTimer: model.focusTimer(at: date))
         )
         .sceneFigureOverlay { _ in
-            FigureHitArea(showsAgeLine: model.showsAgeLine(at: date), ageLine: model.ageLineText) { kind in
-                Task { await model.tap(kind, onFigure: true) }
-            }
+            FigureHitArea(
+                showsAgeLine: model.showsAgeLine(at: date), ageLine: model.ageLineText,
+                onTap: { kind in Task { await model.tap(kind, onFigure: true) } },
+                onShowAge: { model.showAgeLineForAccessibility() }
+            )
         }
     }
 
