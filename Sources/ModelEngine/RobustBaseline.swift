@@ -241,6 +241,8 @@ public enum RobustBaseline {
     /// 整窗重建。中位数与 `DeterministicStats.median` 同式（奇数取中间、偶数取中间两数之和 / 2），而中位数只取决于
     /// 多重集，所以与逐窗「筛选 → 排序 → 取中位」逐位相同。相等值按下标先后排（插在相等值之后、删相等值里最早的），
     /// 与对按下标排列的值做稳定排序一致；比较相等而位不同的只有 ±0，皮温取不到。
+    /// 窗内有 NaN 时逐窗结果本身未定义（`DeterministicStats` 的约定），滑动版在移出对不上时整窗重建：不越界，
+    /// 且 NaN 移出窗后立刻回到与逐窗逐位相同（`SkinTempTrendTests.nonFiniteValuesDoNotTrap`）。
     struct SkinTempTrend {
         private let rows: [FeatureRow]
         private let overrides: [Int: ContextLabel]
@@ -260,13 +262,7 @@ public enum RobustBaseline {
         mutating func median(endingAt newEnd: Int) -> Double? {
             let windowDays = EngineParameters.Baseline.skinTempDetrendWindowDays
             if newEnd < end || newEnd - end >= windowDays {
-                sorted.removeAll(keepingCapacity: true)
-                for index in max(0, newEnd - (windowDays - 1))...newEnd {
-                    if let value = eligibleSkinTemp(at: index) {
-                        insert(value)
-                    }
-                }
-                end = newEnd
+                rebuild(endingAt: newEnd)
             }
             while end < newEnd {
                 end += 1
@@ -274,8 +270,9 @@ public enum RobustBaseline {
                     insert(value)
                 }
                 let leaving = end - windowDays
-                if leaving >= 0, let value = eligibleSkinTemp(at: leaving) {
-                    remove(value)
+                if leaving >= 0, let value = eligibleSkinTemp(at: leaving), !remove(value) {
+                    // 只有非有限值（NaN 让二分失准）会走到这里：整窗重建，多重集仍与逐窗相同，不越界。
+                    rebuild(endingAt: newEnd)
                 }
             }
             let n = sorted.count
@@ -307,8 +304,11 @@ public enum RobustBaseline {
             sorted.insert(value, at: low)
         }
 
-        /// 删掉第一个不小于 value 的元素（窗内必有与它相等的值：它当初以同一判定插入，此后没有别的途径删除）。
-        private mutating func remove(_ value: Double) {
+        /// 删掉第一个不小于 value 的元素，返回是否删成。窗内值全有限时必然删成（它当初以同一判定插入，此后没有别的途径
+        /// 删除，升序数组里第一个不小于它的就是与它相等的那个）。窗内有 NaN 时二分可能落到不等的元素、甚至落到末尾
+        /// （`remove(at: count)` 越界），这时不删、返回 false，由调用方整窗重建——逐窗实现对 NaN 不崩（排序结果未定义但不越界），
+        /// 滑动版不能比它更脆。
+        private mutating func remove(_ value: Double) -> Bool {
             var low = 0
             var high = sorted.count
             while low < high {
@@ -319,7 +319,21 @@ public enum RobustBaseline {
                     high = middle
                 }
             }
+            guard low < sorted.count, sorted[low] == value else { return false }
             sorted.remove(at: low)
+            return true
+        }
+
+        /// 整窗重建：清空后按下标升序把 `[max(0, newEnd−59), newEnd]` 的合格值逐个插入，`end` 置为 `newEnd`。
+        private mutating func rebuild(endingAt newEnd: Int) {
+            let windowDays = EngineParameters.Baseline.skinTempDetrendWindowDays
+            sorted.removeAll(keepingCapacity: true)
+            for index in max(0, newEnd - (windowDays - 1))...newEnd {
+                if let value = eligibleSkinTemp(at: index) {
+                    insert(value)
+                }
+            }
+            end = newEnd
         }
     }
 }

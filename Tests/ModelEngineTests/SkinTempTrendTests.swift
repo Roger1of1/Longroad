@@ -89,4 +89,30 @@ struct SkinTempTrendTests {
             #expect(Self.bits(trend.median(endingAt: end)) == Self.bits(expected), "end \(end)")
         }
     }
+
+    @Test("非有限皮温不越界：窗内混进 NaN / ±∞ 时滑动版照常返回（逐窗实现对 NaN 结果未定义但不崩，滑动版不能更脆）；窗内没有 NaN 的终点仍与逐窗比特相同")
+    func nonFiniteValuesDoNotTrap() {
+        var generator = SeededGenerator(seed: 99)
+        var nanFreeChecked = 0
+        for trial in 0..<200 {
+            // 非有限值只撒在前 90 行：第 149 行起的窗里已没有 NaN，检验「NaN 移出后回到逐窗结果」。
+            var rows = makeSyntheticRows(days: 180, seed: UInt64(trial % 7 + 1))
+            for index in 0..<90 where generator.nextUnitOpen() < 0.3 {
+                let draw = generator.nextUnitOpen()
+                let value: Double = draw < 0.4 ? .nan : draw < 0.45 ? .infinity : draw < 0.5 ? -.infinity : 33 + draw
+                rows = rows.editing(index) { $0.skinTemp = value }
+            }
+            var trend = RobustBaseline.SkinTempTrend(rows: rows, overrides: [:])
+            for end in rows.indices {
+                let sliding = trend.median(endingAt: end)
+                let start = max(0, end - (EngineParameters.Baseline.skinTempDetrendWindowDays - 1))
+                guard rows[start...end].allSatisfy({ !($0.skinTemp?.isNaN ?? false) }) else { continue }
+                let expected = RobustBaseline.rollingMedian(rows: rows, endingAt: end, overrides: [:])
+                #expect(Self.bits(sliding) == Self.bits(expected), "trial \(trial) end \(end)")
+                nanFreeChecked += 1
+            }
+        }
+        // 每个试次第 149…179 行的终点都是 NaN 移出后的无 NaN 窗（否则第二半句没有钉住）
+        #expect(nanFreeChecked >= 200 * 31)
+    }
 }
