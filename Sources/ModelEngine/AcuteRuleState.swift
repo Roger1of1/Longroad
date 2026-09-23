@@ -17,8 +17,8 @@ public struct AcuteRuleState: Sendable, Equatable, Codable {
     /// 簇内夜序以簇起点为第 1 夜：第 n 夜的 dayIndex = clusterStartDay + n − 1。
     /// R3 撤销后清空；簇第 5 夜起窗口已过（`EngineParameters.AcuteRules.transientImmuneWindow`），在下一次 step 开头清空。
     public var clusterStartDay: Int?
-    /// 推送过红色的 dayIndex，供 7 天限流与行为层屏蔽。
-    /// 由 EngineRunner 在确认层（CUSUM）判红后写入；AcuteRuleEngine 不读不写。
+    /// 最近一次确认红色的 dayIndex。由 EngineRunner 在确认层（CUSUM）判红后写入；AcuteRuleEngine 不读不写。
+    /// 引擎内只供行为层 14 天屏蔽；规格 7.1 的「7 天内最多再报 1 次升级」限流归推送层读它实现（尚未接线，见 `CUSUMStep.isConfirmedRed`）。
     public var lastRedDay: Int?
 
     public init(

@@ -39,9 +39,10 @@ public struct BaselineAssessment: Sendable, Equatable {
     /// 其他情况传默认 0。皮温的范围与原始 skinTemp 同单位，可直接用 `contains(row.skinTemp)` 判是否在带内。
     /// 与 Task 8 的 `inBandZ = 2 / 1.4826` 同一尺度：|z| < inBandZ ⟺ x 在不放宽的典型范围内。
     ///
-    /// 待裁项（Task 7 起草期发现 8）：Task 8 的 R3 按 R-8-1 用 z 尺度的 `inBandZ` 判回带，不读这个方法；
-    /// Task 14 也不调用它。规格 307 行「女性用户」放宽目前没有消费方，`minimumHalfWidth` 是它唯一的入口，
-    /// 留给控制者未来在 Task 8 的 R3 判定里按 `profile.sex == .female && channel == .skinTemp` 接上。
+    /// 现状（第二波优化核对）：引擎内没有生产调用方。R3 按 R-8-1 用 z 尺度的 `inBandZ` 判回带，不读这个方法；
+    /// 规格 307 行「女性用户皮温放宽 ±0.3 °C」已由阶段 3 Task 2 落在 z 的分母上（`BaselineOptions.skinTempScaleFloor`），
+    /// 不再经 `minimumHalfWidth`。本方法与 `Baseline.femaleSkinTempMinimumHalfWidth` 按计划 Task 7 接口表保留，
+    /// 作为「个人典型范围」的展示入口（与 `inBandZ` 同一尺度）。
     ///
     /// 通道无基线时返回 nil。
     public func typicalRange(for channel: AcuteChannel, minimumHalfWidth: Double = 0) -> ClosedRange<Double>? {

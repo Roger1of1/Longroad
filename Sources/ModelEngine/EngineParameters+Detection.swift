@@ -67,6 +67,7 @@ extension EngineParameters {
         /// R4 热夜：RR_z < 1 时不视为发热（卧室 >24 °C 即可产生同样组合）。
         public static let hotNightRespiratoryZCeiling: Double = 1.0
         /// 规格 7.1 推送规则：红色后同一事件 7 天内最多再报 1 次升级（`AcuteRuleState.lastRedDay` 的限流窗）。
+        /// 引擎不消费（确认红色照常逐次输出）；是留给推送层限流的常量，推送层尚未接线。
         public static let redEscalationWindowDays: Int = 7
     }
 
