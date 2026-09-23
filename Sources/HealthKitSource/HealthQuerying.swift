@@ -4,6 +4,10 @@ import VitalsCore
 public enum HealthSourceError: Error, Sendable, Equatable {
     /// 还没调用 `refreshSourceCache()` 就查询。
     case sourceCacheNotReady
+    /// 受保护数据不可读（设备锁定）：HealthKit 回调 `HKError.errorDatabaseInaccessible`，由 `HealthKitQuerying` 归一成这个 case。
+    /// 不是故障：规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」，解锁后再读。调用方据此与「未授权」等真故障分开，
+    /// 不必 import HealthKit 去认错误码。
+    case protectedDataUnavailable
 }
 
 /// HealthKit 查询的抽象，便于在 macOS 上测试过滤逻辑。

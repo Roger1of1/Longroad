@@ -14,7 +14,8 @@ import VitalsCore
 /// 20:00 晚间条目）→ 按预算 reload。快照每次都是**完整**的：widget 只读最新一行。
 ///
 /// - 设备锁定（受保护数据不可读）时抛 `AppCoreError.healthDataLocked`：不写快照、不 reload、不落 `degraded`——规格 11.5 与第 12 节
-///   故障表「设备锁定时后台唤醒 → 静默退出」。解锁后触发 3 补一次刷新。
+///   故障表「设备锁定时后台唤醒 → 静默退出」。解锁后触发 3 补一次刷新。开头检查时还解锁、读到一半才锁上的竞态同样归到这里：
+///   HealthKit 那时抛 `HealthSourceError.protectedDataUnavailable`（日内桶、HR_base 的 14 天桶、锻炼任一处），不当「读不到」处理。
 /// - 其它 HealthKit 读不到不让刷新失败——步数 nil 让小人线稿（规格 10.6 线稿态表第三行），并落 `degraded` 事件。
 /// - 库里没有任何结算才抛 `AppCoreError.noSettlement`。
 /// - 场景路径的 `degraded` 事件（HealthKit 读不到、HR_base 不可得、reload 超预算）每个键每个当地日只落一行
@@ -136,7 +137,7 @@ public actor SceneService {
         return try await settlementFacts(settlement, at: at).facts
     }
 
-    /// 当前 HR_base（成本四量用）；今日尚未算出 → 现算（走三级回退），都不可得 → nil。
+    /// 当前 HR_base（成本四量用）；今日尚未算出 → 现算（走三级回退），都不可得 → nil。现算时撞上锁屏也给 nil（不缓存，解锁后再算）。
     public func heartRateBaseline() async -> Double? {
         let at = now()
         if case .resolved(let cached) = recognition.loadBaseline(dayKey: ReloadBudget.dayKey(for: at, calendar: calendar), cycleID: nil) {
@@ -144,7 +145,8 @@ public actor SceneService {
         }
         guard let settlement = try? await store.latestSettlement() else { return nil }
         let sleeps = (try? await store.sleeps(from: at.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400), to: at.addingTimeInterval(86_400))) ?? []
-        return await resolveBaseline(settlement: settlement, sleeps: sleeps, at: at)?.value
+        // `resolveBaseline` 只在读到一半锁屏时抛（已记日志、没缓存）：这次给 nil，解锁后再算。
+        return try? await resolveBaseline(settlement: settlement, sleeps: sleeps, at: at)?.value
     }
 
     // MARK: - 上下文
@@ -201,6 +203,8 @@ public actor SceneService {
         var buckets: [ActivityBucket] = []
         do {
             buckets = try await health.intradayBuckets(from: bucketGridStart(for: intradayStart), to: now)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw lockedDuringRead("日内桶")
         } catch {
             logger.error("日内桶读不到：\(String(describing: error), privacy: .public)")
             try await recordDegradationOncePerDay(
@@ -210,9 +214,16 @@ public actor SceneService {
         }
 
         // 识别要的外部读数先取齐：HR_base（当日缓存）与 Apple 锻炼（一次查询同时答「断续」与「最近结束」）。
-        let baseline = await resolveBaseline(settlement: settlement, sleeps: sleeps, at: now)
+        let baseline = try await resolveBaseline(settlement: settlement, sleeps: sleeps, at: now)
         let lookback = now.addingTimeInterval(-AppCoreConstants.Intraday.intermittentWorkoutLookback)
-        let workouts = (try? await health.appleWorkouts(from: min(intradayStart, lookback), to: now)) ?? []
+        let workouts: [WorkoutRecord]
+        do {
+            workouts = try await health.appleWorkouts(from: min(intradayStart, lookback), to: now)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw lockedDuringRead("Apple 锻炼")
+        } catch {
+            workouts = []
+        }
 
         // 识别状态的读 → 逐桶推进 → 存回之间没有 await：actor 内原子执行，挂起期间并发的 `exerciseEnded(at:)` 或另一次刷新
         // 不会被旧快照覆盖，也不会重复推进同一批桶。没有新桶时不写。
@@ -293,6 +304,12 @@ public actor SceneService {
         let latestCycle = try await store.cycles(from: now.addingTimeInterval(-3 * 86_400), to: now.addingTimeInterval(86_400)).last
         let freshness = SceneInputsBuilder.freshness(settlement: settlement, latestCycle: latestCycle, sleeps: sleeps, now: now)
         return (sleeps, freshness, SceneInputsBuilder.facts(settlement: settlement, freshness: freshness))
+    }
+
+    /// 开头检查时还解锁、读 `what` 时才锁上：与开头就锁着同一条静默退出路径（不写快照、不 reload、不落 degraded、不缓存 HR_base）。
+    private func lockedDuringRead(_ what: String) -> AppCoreError {
+        logger.notice("读\(what, privacy: .public)时设备锁定，HealthKit 读不到：静默跳过，解锁后再来")
+        return .healthDataLocked
     }
 
     /// 日内桶的栅格起点：`start` 向下取整到当地日零点起的 5 分钟格。起床时刻落在任意分秒、锚定它的睡眠行每天都换，若以它为锚，
@@ -402,7 +419,12 @@ public actor SceneService {
 
     /// HR_base：当地日缓存命中直接用；上次同一结算周期算出「不可得」也直接回 nil（14 天 × 2 列的桶查询不该每次刷新都重跑，
     /// 结算换了——例如今晨 recovery 打完分——才重算）。
-    private func resolveBaseline(settlement: DailySettlementSnapshot, sleeps: [SleepRecord], at now: Date) async -> HeartRateBaselineResolver.Resolution? {
+    ///
+    /// 桶读不到按空桶走回退链（照旧）；但读到一半锁屏时抛 `AppCoreError.healthDataLocked`、**不缓存**：空桶会把回退链推到睡眠 RHR
+    /// 并把这个结果记一整天（或把「不可得」记到结算换了为止），解锁后本该算得出的桶基线就再也用不上。
+    private func resolveBaseline(
+        settlement: DailySettlementSnapshot, sleeps: [SleepRecord], at now: Date
+    ) async throws -> HeartRateBaselineResolver.Resolution? {
         let dayKey = ReloadBudget.dayKey(for: now, calendar: calendar)
         switch recognition.loadBaseline(dayKey: dayKey, cycleID: settlement.cycleID) {
         case .resolved(let cached): return cached
@@ -410,7 +432,14 @@ public actor SceneService {
         case .miss: break
         }
         let windowStart = now.addingTimeInterval(-Double(SceneConstants.Activity.Baseline.windowDays) * 86_400)
-        let buckets = (try? await health.intradayBuckets(from: windowStart, to: now)) ?? []
+        let buckets: [ActivityBucket]
+        do {
+            buckets = try await health.intradayBuckets(from: windowStart, to: now)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw lockedDuringRead("HR_base 的 14 天桶")
+        } catch {
+            buckets = []
+        }
         let rhr = await latestScoredRestingHeartRate(at: now)
         let resolution = HeartRateBaselineResolver.resolve(
             buckets: buckets, sleeps: sleeps, now: now, sleepRestingHeartRate: rhr, calendar: calendar

@@ -89,7 +89,7 @@ public struct HealthKitQuerying: HealthQuerying {
                 sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
             ) { _, samples, error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    continuation.resume(throwing: Self.normalized(error))
                     return
                 }
                 let records = (samples as? [HKWorkout] ?? []).map(Self.record(from:))
@@ -241,13 +241,23 @@ public struct HealthKitQuerying: HealthQuerying {
     // MARK: - 纯函数（可单测）
 
     /// 查询回调的统一分流：没有错误时读结果；`HKError.errorNoData`（区间内没有匹配样本——实机上 `HKStatisticsQuery`
-    /// 无样本时就这样回调，code 11）不是故障，归 `empty`；其它错误（未授权等）照抛。
+    /// 无样本时就这样回调，code 11）不是故障，归 `empty`；其它错误照抛，锁屏归一见 `normalized(_:)`。
     static func outcome<Value>(
         error: (any Error)?, empty: Value, value: () -> Value
     ) -> Result<Value, any Error> {
         guard let error else { return .success(value()) }
         if let healthError = error as? HKError, healthError.code == .errorNoData { return .success(empty) }
-        return .failure(error)
+        return .failure(normalized(error))
+    }
+
+    /// 抛给调用方之前的错误归一：`HKError.errorDatabaseInaccessible`（受保护数据不可读——设备锁定，code 6）→
+    /// `HealthSourceError.protectedDataUnavailable`，其余原样。场景服务据此把「刷新开头还解锁、读到一半才锁上」的竞态
+    /// 归到锁屏静默退出，不当成「读不到」去画线稿、落 degraded。所有回调的出错路径都经这里。
+    static func normalized(_ error: any Error) -> any Error {
+        if let healthError = error as? HKError, healthError.code == .errorDatabaseInaccessible {
+            return HealthSourceError.protectedDataUnavailable
+        }
+        return error
     }
 
     /// `sum` 的回调结果：窗口总和；没有样本（statistics 为空或 `errorNoData`）为 nil。
@@ -320,7 +330,7 @@ public struct HealthKitQuerying: HealthQuerying {
         try await withCheckedThrowingContinuation { continuation in
             let query = HKSourceQuery(sampleType: type, samplePredicate: nil) { _, sources, error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    continuation.resume(throwing: Self.normalized(error))
                 } else {
                     continuation.resume(returning: Array(sources ?? []))
                 }

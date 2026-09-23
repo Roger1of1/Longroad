@@ -51,6 +51,24 @@ struct HealthKitQueryingOutcomeTests {
         #expect(throws: offline) { try HealthKitQuerying.outcome(error: offline, empty: 0) { 1 }.get() }
     }
 
+    @Test("锁屏（errorDatabaseInaccessible）归一成 HealthSourceError.protectedDataUnavailable：三个分流都是，其它错误原样")
+    func lockedDatabaseIsNormalized() {
+        let locked = HKError(.errorDatabaseInaccessible)
+        #expect(throws: HealthSourceError.protectedDataUnavailable) {
+            try HealthKitQuerying.outcome(error: locked, empty: [Date: Double]()) { [:] }.get()
+        }
+        #expect(throws: HealthSourceError.protectedDataUnavailable) {
+            try HealthKitQuerying.sumOutcome(nil, error: locked, unit: .count()).get()
+        }
+        #expect(throws: HealthSourceError.protectedDataUnavailable) {
+            try HealthKitQuerying.latestSampleOutcome(nil, error: locked, unit: vo2Unit).get()
+        }
+        // 锻炼与来源查询不走 outcome，直接经 normalized 抛出。
+        #expect(HealthKitQuerying.normalized(locked) as? HealthSourceError == .protectedDataUnavailable)
+        #expect(HealthKitQuerying.normalized(denied) as? HKError == denied)
+        #expect(HealthKitQuerying.normalized(noData) as? HKError == noData)
+    }
+
     @Test("通用分流：errorNoData 给 empty 且不读结果；没有错误时才读结果")
     func genericOutcome() throws {
         var reads = 0
