@@ -189,13 +189,9 @@ actor FakeNotificationScheduler: NotificationScheduling {
     }
 }
 
-/// 记录注册与提交的假 BGTaskScheduler。
+/// 记录提交的假 BGTaskScheduler。
 final class FakeBackgroundTaskScheduler: BackgroundTaskScheduling, Sendable {
-    private let state = Mutex<(handlers: [String: @Sendable () async -> Bool], submissions: [(String, Date)], submitError: (any Error)?)>(([:], [], nil))
-
-    func register(identifier: String, handler: @escaping @Sendable () async -> Bool) {
-        state.withLock { $0.handlers[identifier] = handler }
-    }
+    private let state = Mutex<(submissions: [(String, Date)], submitError: (any Error)?)>(([], nil))
 
     func submit(identifier: String, earliestBeginDate: Date) throws {
         let error = state.withLock { $0.submitError }
@@ -209,10 +205,6 @@ final class FakeBackgroundTaskScheduler: BackgroundTaskScheduling, Sendable {
 
     var submissions: [(identifier: String, earliestBeginDate: Date)] {
         state.withLock { $0.submissions.map { ($0.0, $0.1) } }
-    }
-
-    func handler(for identifier: String) -> (@Sendable () async -> Bool)? {
-        state.withLock { $0.handlers[identifier] }
     }
 }
 

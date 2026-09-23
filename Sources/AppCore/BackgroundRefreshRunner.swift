@@ -2,11 +2,15 @@ import Foundation
 import os
 import Storage
 
-/// BGAppRefreshTask 的注册与提交（规格 11.4 触发 4、11.5；承接清单第一节第 8 条的三个常量都在 `AppCoreConstants.Background`）。
+/// BGAppRefreshTask 的处理器与提交（规格 11.4 触发 4、11.5；承接清单第一节第 8 条的三个常量都在 `AppCoreConstants.Background`）。
 ///
-/// - `register()`：向调度器注册 `taskIdentifier` 的处理器（app 启动完成前调）。
-/// - `submitNext()`：按 `BackgroundRefreshPolicy` 算 `earliestBeginDate` 提交一次；提交失败记日志（模拟器上 BGTaskScheduler 总是拒绝）。
-/// - `run()`：处理器本体——`TriggerHub.backgroundRefresh()`（内含 20 秒网络超时），**末尾无论成败都重新提交**。
+/// - `run()`：处理器本体——**先**重新提交下一次，再跑 `TriggerHub.backgroundRefresh()`（内含 20 秒网络超时）。
+///   同 identifier 的新请求替换旧请求，在处理器开头提交也是 Apple 示例的写法；放在末尾的话，结算一慢、系统约 30 秒的窗口先到期，
+///   处理器被取消，提交就永远走不到，后台刷新链从此断掉。
+/// - `submitNext(scheduler:store:now:calendar:)`：按 `BackgroundRefreshPolicy` 算 `earliestBeginDate` 提交一次；提交失败记日志
+///  （模拟器上 BGTaskScheduler 总是拒绝）。不需要触发中枢，组合根在引擎未就绪时也用它续上链。
+///
+/// 处理器的注册在 app target（`BackgroundTaskAdapter.register`，BGTaskScheduler 要求在启动完成前注册，绑到组合根而不是某个 runner 实例）。
 public actor BackgroundRefreshRunner {
     private let scheduler: any BackgroundTaskScheduling
     private let hub: TriggerHub
@@ -14,7 +18,7 @@ public actor BackgroundRefreshRunner {
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let timeout: TimeInterval
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "background-refresh")
+    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "background-refresh")
 
     /// - `timeout`：任务内网络超时，默认 `AppCoreConstants.Background.networkTimeout`（20 秒）；测试可缩短。
     public init(
@@ -30,23 +34,22 @@ public actor BackgroundRefreshRunner {
         self.timeout = timeout
     }
 
-    /// 注册处理器：系统唤醒时跑 `run()`。
-    public func register() {
-        scheduler.register(identifier: AppCoreConstants.Background.taskIdentifier) { [self] in
-            await self.run()
-        }
-    }
-
     /// 处理器本体。返回给 `BGTask.setTaskCompleted(success:)` 的值。
     public func run() async -> Bool {
-        let success = await hub.backgroundRefresh(timeout: timeout)
-        // 末尾必须重新提交（规格 11.4 触发 4「执行末尾必须重新 submit」）：否则系统不会再唤醒。
+        // 先提交（规格 11.4 触发 4「必须重新 submit」）：否则处理器一旦被系统到期取消，系统不会再唤醒。
         await submitNext()
-        return success
+        return await hub.backgroundRefresh(timeout: timeout)
     }
 
     /// 按近 14 天主睡眠结束中位数 + 20 分钟的下一次提交（无历史 → now + 8 h）。
     public func submitNext() async {
+        await Self.submitNext(scheduler: scheduler, store: store, now: now, calendar: calendar)
+    }
+
+    /// 同上，不依赖 runner 实例（组合根在引擎未就绪、没有触发中枢时用它续链）。
+    public static func submitNext(
+        scheduler: any BackgroundTaskScheduling, store: VitalsStore, now: @Sendable () -> Date, calendar: Calendar
+    ) async {
         let at = now()
         let windowStart = at.addingTimeInterval(-Double(AppCoreConstants.Background.medianWindowDays) * 86_400)
         let ends: [Date]
