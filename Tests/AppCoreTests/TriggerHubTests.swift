@@ -165,6 +165,26 @@ struct TriggerHubTests {
         #expect(try await harness.scene.store.events(kind: EventLogEntry.degradedKind).isEmpty, "没有第二次刷新去撞 10 分钟间隔")
     }
 
+    @Test("按结算刷新在飞时又来一个不同的新结算（更正）：在飞的那次已读完旧结算，等它结束后按新结算再刷一次")
+    func distinctSettlementDuringSettlementRefreshRefreshesAgain() async throws {
+        let harness = try await Harness(result: .settled(CycleID("cycle-0")))
+        // 第一次（按 .settled）刷新挂在锻炼查询上：此时它已读完最新结算（Steady）。
+        await harness.scene.querying.setWorkoutDelays([.milliseconds(600)])
+        async let first: Void = harness.hub.appBecameActive()
+        try await Task.sleep(for: .milliseconds(200))
+
+        // 更正落库（状态档改为 Recover），编排器报 .corrected。
+        try await harness.scene.store.upsertSettlement(try Fixture.settlement(statusTier: .recover))
+        await harness.coordinator.setResult(.corrected(CycleID("cycle-0")))
+        await harness.hub.protectedDataAvailable()
+        await first
+
+        let (row, snapshot) = try await harness.scene.latestSnapshot()
+        #expect(row.reason == "settlement")
+        #expect(snapshot.base.slopeTier == .steep, "最新快照按更正后的 Recover 画坡，不是在飞那次读到的 Steady")
+        #expect(await harness.scene.budget.countsToday()[.settlement] == 2)
+    }
+
     @Test("BG 任务超时 20 秒返回 false —— 慢假编排器；快的返回 true 并以 backgroundRefresh 触发")
     func backgroundRefreshTimesOut() async throws {
         // 用比 20 秒短得多的假延迟验证机制成立需要改常量；这里直接让慢编排器睡 25 秒会让测试太慢。

@@ -19,8 +19,9 @@ import os
 /// **场景刷新合并**：每个触发只刷一次场景——带来新结算（`settled` / `provisional` / `corrected` / `needsReauthorization`）按结算刷新
 ///（写快照、扣结算 reload 预算），否则按位置 / 姿态刷新；结算刷新本身就推进识别、写完整快照，不再紧跟一次位置刷新。在飞的刷新被复用：
 /// 并发进来的触发（解锁即回前台、手表一次同步同时交付步数与心率）等它，不再各跑一遍（每次约 8 个 HealthKit 查询、7 次存储读、一行快照）；
-/// 只有「在飞的是位置刷新、而这次带来新结算」才在它之后再按结算刷一次（它可能在新结算落库前就读完了上下文）。同一个结算结果再次出现
-///（并发触发拿到编排器合并后的同一个 `.settled`、连续的 `.needsReauthorization`）降为位置刷新，不重复扣结算预算。
+/// 只有「这次带来新结算」才在在飞的刷新之后再按结算刷一次——在飞的无论是位置刷新还是按上一个结算结果的刷新，都可能在这次的新结算
+/// 落库前就读完了上下文。同一个结算结果再次出现（并发触发拿到编排器合并后的同一个 `.settled`、连续的 `.needsReauthorization`）
+/// 降为位置刷新，不重复扣结算预算。
 /// 运动会话的自动收尾只走会话兜底检查（它读识别状态的 `lastExerciseEnd`，带「晚于会话开始」守卫），与每次场景刷新合在同一个任务里。
 ///
 /// 任何一步抛错记日志、不向上抛：触发是尽力而为，下一个触发会再来。锁屏读不到 HealthKit（`AppCoreError.healthDataLocked`）只记一条 notice。
@@ -31,7 +32,6 @@ public actor TriggerHub {
     /// 在飞的场景刷新。
     private struct SceneRefresh {
         let id: UInt64
-        let settlementChanged: Bool
         let task: Task<Void, Never>
     }
 
@@ -155,17 +155,18 @@ public actor TriggerHub {
         }
     }
 
-    /// 合并后的场景刷新 + 会话兜底检查。在飞的刷新覆盖这次请求（同为位置刷新，或在飞的是结算刷新）时只等它。
+    /// 合并后的场景刷新 + 会话兜底检查。这次只是位置 / 姿态请求时，在飞的刷新（无论哪种）覆盖它，只等它。
     private func refreshScene(settlementChanged: Bool) async {
         if let inFlight = sceneRefresh {
             await inFlight.task.value
-            if inFlight.settlementChanged || !settlementChanged { return }
-            // 在飞的是位置刷新、这次带来了新结算：它可能在新结算落库之前就读完了上下文，按结算再刷一次。
+            if !settlementChanged { return }
+            // 这次带来了新结算（`takeNewSettlement` 已保证与上一次按结算刷新的结果不同）：在飞的刷新——位置刷新，或按上一个结算结果
+            // 的刷新——可能在这次的结算落库之前就读完了上下文，按结算再刷一次。
         }
         nextSceneRefreshID &+= 1
         let id = nextSceneRefreshID
         let task = Task { await self.performSceneRefresh(settlementChanged: settlementChanged, id: id) }
-        sceneRefresh = SceneRefresh(id: id, settlementChanged: settlementChanged, task: task)
+        sceneRefresh = SceneRefresh(id: id, task: task)
         await task.value
     }
 
