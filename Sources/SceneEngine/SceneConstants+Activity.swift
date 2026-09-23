@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 extension SceneConstants {
 
@@ -12,8 +13,8 @@ extension SceneConstants {
     /// 无法在确定性单测里核对，写在这里供 Task 15 方法页与实机清单引用）。
     public enum Activity {
 
-        /// 桶长 5 min（规格 4.2 桶粒度，10.4 沿用）。
-        public static let bucketLength: TimeInterval = 5 * 60
+        /// 桶长 5 min（规格 4.2 桶粒度，10.4 沿用；取 `VitalsCore.HealthBuckets.length`，与 HealthKit 查询栅格同一个值）。
+        public static let bucketLength: TimeInterval = HealthBuckets.length
 
         // MARK: 静坐（规格 10.4 判定表；读书、开会、开车都算）
 

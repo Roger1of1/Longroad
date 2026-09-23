@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 extension SceneConstants {
 
@@ -75,8 +76,8 @@ extension SceneConstants {
         /// 预报窗 3 h。计划附录 B 裁定：在判定表里无独立作用（「多云 = 其余」已覆盖），保留给 Task 12 的
         /// Live Activity 内容状态携带未来 3 h 内的转换条目。
         public static let forecastWindow: TimeInterval = 3 * 3_600
-        /// 时刻表与晴窗求值的栅格 5 min（裁定：与规格 4.2 的 5 分钟桶一致）。
-        public static let timelineStep: TimeInterval = 5 * 60
+        /// 时刻表与晴窗求值的栅格 5 min（裁定：与规格 4.2 的 5 分钟桶一致，取 `VitalsCore.HealthBuckets.length`）。
+        public static let timelineStep: TimeInterval = HealthBuckets.length
 
         // MARK: 校准（规格 10.3「校准」；常量本阶段落地，校准例程阶段 4）
 

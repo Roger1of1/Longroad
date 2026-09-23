@@ -5,10 +5,10 @@ import VitalsCore
 
 /// HealthKit 侧的唯一入口。所有查询都带来源谓词。
 public actor HealthKitSource {
-    /// 规格 4.5：所有日间心率派生量用 `HKStatisticsCollectionQuery` 按 **5 分钟桶**聚合。
+    /// 规格 4.5：所有日间心率派生量用 `HKStatisticsCollectionQuery` 按 **5 分钟桶**聚合（`VitalsCore.HealthBuckets.length`）。
     /// R-16-1：`AppleDailyRecord.heartSampleCount` = 窗口内有心率样本的桶数；
     /// `DataQualityAssessor.minimumHeartBuckets`（120）× 本值 = 10 小时。
-    public static let heartRateBucketLength: TimeInterval = 5 * 60
+    public static let heartRateBucketLength: TimeInterval = HealthBuckets.length
 
     /// R-16-2：`appleStandTime` 在 `HealthKitQuerying.unit(_:)` 里以分钟计，
     /// `AppleDailyRecord.standHours` 以小时的连续值计。

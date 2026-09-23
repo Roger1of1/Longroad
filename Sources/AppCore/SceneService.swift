@@ -221,7 +221,7 @@ public actor SceneService {
             let intermittent = Self.isIntermittent(workouts, since: lookback)
             var state = activity.state
             let completeBuckets = buckets.filter { bucket in
-                bucket.start.addingTimeInterval(SceneConstants.Activity.bucketLength) <= now
+                bucket.start.addingTimeInterval(HealthBuckets.length) <= now
                     && (activity.lastProcessedBucketStart.map { bucket.start > $0 } ?? true)
             }
             for bucket in completeBuckets {
@@ -300,7 +300,7 @@ public actor SceneService {
     /// 代价是 stepsNow 可能多算起床前 < 5 分钟（睡着，约 0 步）。
     private func bucketGridStart(for start: Date) -> Date {
         let dayStart = calendar.startOfDay(for: start)
-        let length = SceneConstants.Activity.bucketLength
+        let length = HealthBuckets.length
         return dayStart.addingTimeInterval((start.timeIntervalSince(dayStart) / length).rounded(.down) * length)
     }
 
