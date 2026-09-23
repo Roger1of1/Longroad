@@ -1,0 +1,67 @@
+import Foundation
+import SceneEngine
+
+/// 预览与测试用的样例参数（不进生产路径）。Task 14、15 的 #Preview 也用它，免得各自拼 13 个字段。
+/// 体型与精神头逐档取 `SceneConstants.Scene` 的表，不另造数值。
+public enum SceneSamples {
+
+    /// 体型五档：0 年轻二级 … 2 持平 … 4 偏老二级（拄杖）；越界钳到两端。
+    public static func body(tier: Int) -> BodyShape {
+        let table = SceneConstants.Scene.Body.self
+        let index = min(max(tier, 0), table.spineCurvature.count - 1)
+        return BodyShape(
+            spineCurvature: table.spineCurvature[index],
+            strideScale: table.strideScale[index],
+            backpackWeight: table.backpackWeight[index],
+            usesCane: index == table.spineCurvature.count - 1
+        )
+    }
+
+    /// 精神头与坡度同出今晨状态档（规格 10.2 轴二）：平地 Go、缓坡 Steady、上坡 Care、陡坡 Recover。
+    public static func spirit(for slope: SlopeTier) -> Spirit {
+        switch slope {
+        case .flat: SceneConstants.Scene.SpiritByTier.go
+        case .gentle: SceneConstants.Scene.SpiritByTier.steady
+        case .uphill: SceneConstants.Scene.SpiritByTier.care
+        case .steep: SceneConstants.Scene.SpiritByTier.recover
+        }
+    }
+
+    public static func parameters(
+        slope: SlopeTier = .gentle,
+        position: Double = 0.4,
+        projectedPosition: Double? = 0.7,
+        weather: Weather? = .clear,
+        bodyTier: Int = 2,
+        spirit: Spirit? = nil,
+        posture: Posture = .walking,
+        keyframePhase: Double = 0,
+        sketch: SketchFlags = [],
+        figureOpacity: Double = 1
+    ) -> SceneParameters {
+        SceneParameters(
+            slopeTier: slope,
+            position: position,
+            projectedPosition: projectedPosition,
+            weather: weather,
+            body: sketch.contains(.lockedBody) ? .level : body(tier: bodyTier),
+            spirit: spirit ?? Self.spirit(for: slope),
+            posture: posture,
+            keyframePhase: keyframePhase,
+            sketch: sketch,
+            figureOpacity: figureOpacity,
+            subtitle: "",
+            ageLine: "",
+            sceneVersion: SceneEngine.version
+        )
+    }
+
+    /// 规格 10.6「线稿态」表的四种情形，外加区间宽时的淡小人；标题只供预览标注。
+    public static let sketchCases: [(title: String, parameters: SceneParameters)] = [
+        ("recovery 未打分：坡面虚线", parameters(sketch: [.dashedGround])),
+        ("睡眠记录缺失：虚线 + 天空空白 + 按睡够的起点", parameters(position: 0.23, projectedPosition: nil, weather: nil, sketch: [.dashedGround, .emptySky])),
+        ("手表佩戴不足：小人线稿、停在起点", parameters(position: 0, projectedPosition: nil, sketch: [.figureSketch])),
+        ("校准中：小人线稿、体型锁持平", parameters(sketch: [.figureSketch, .lockedBody])),
+        ("区间宽：小人略虚", parameters(figureOpacity: SceneConstants.Scene.Opacity.floor)),
+    ]
+}

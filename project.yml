@@ -66,7 +66,7 @@ targets:
     dependencies:
       # widget extension 嵌入主 app 包。
       - target: DualVitalsWidget
-      # 主 app 进程链接全部包：引擎只在这里运行（规格 11.1）。
+      # 主 app 进程链接全部包：引擎只在这里运行（规格 11.1）；SceneRendering 给 app 满屏场景（Task 13 起，Task 15 消费）。
       - package: DualVitalsKit
         products:
           - AppCore
@@ -77,6 +77,7 @@ targets:
           - AgeEngine
           - SceneEngine
           - FocusSession
+          - SceneRendering
           - WhoopClient
           - VitalsCore
     settings:

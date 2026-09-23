@@ -241,6 +241,12 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
 - 系统默认样式（对照）在同一位置是否连续动：□ 是　□ 否
 - 结论：□ 保留自定义样式　□ 退回系统样式（家族：___）——只改 `FocusConstants` 与 Task 14 的样式选择，
   不动状态机
+- 模拟器预检（2026-09-23，阶段 3 Task 13）：iOS 26.2 模拟器上，`ProgressView(timerInterval:)` 交给自定义
+  `ProgressViewStyle` 时 `configuration.fractionCompleted` 恒为 nil、`makeBody` 两秒内不重算——**app 里也一样**，
+  不止组件。所以自定义样式画不出随时间走的东西；占位渲染器的计时细线已用系统线性样式（`PlaceholderTimerTrack`），
+  app 满屏里小人的走动段连续位移改由 `TimelineView` 驱动（`SceneFocusTimer.Travel.position(at:)`）。
+  真机只需再确认两件事：系统线性样式在 systemSmall / accessoryRectangular / StandBy 是否连续动；真机上自定义样式的
+  `fractionCompleted` 是否同样恒为 nil。
 
 ## 15. Live Activity 的更新预算、`staleDate`、收尾保留与组件按钮启动
 
