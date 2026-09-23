@@ -8,7 +8,11 @@ import Foundation
 /// - (a) 还没显示过（`displayedDelta == nil`）——首次显示不等待；
 /// - (b) 上一次周更的候选也是 C（`lastRounded == C`，连续 `Display.lagConsecutiveWeeks` = 2 次同侧）；
 /// - (c) 任一指标 |level − levelsAtLastChange| > 该指标 MDC95（累计变化超过最小可检测变化，立即改）。
-/// 改后记 `levelsAtLastChange = levels`。每次调用都更新 `lastRounded` 与 `weekIndex`。
+/// 改后记 `levelsAtLastChange = levels`。每个新周的调用都更新 `lastRounded` 与 `weekIndex`。
+///
+/// **一周只算一次**：已经显示过、且 `weekIndex` ≤ 上次的调用（结算重试、`AgeEngine.version` 升级让 `_ageWeekly`
+/// 过期后的本周重算、周更估计解不开）不算又一次周更——原样返回当前显示、状态不动。否则同周第二次调用会把本周
+/// 自己刚记下的候选当成「上一次周更的候选」，一周之内就满足 (b)，绕过连续两周的要求。与 `BodyShapeSmoother` 同一约定。
 public enum IntegerLag {
 
     /// 返回本次显示整数（可能不变）。`delta` 必须有限。
@@ -20,6 +24,9 @@ public enum IntegerLag {
         weekIndex: Int
     ) -> Int {
         precondition(delta.isFinite, "delta 必须是有限数")
+        if let lastWeek = state.weekIndex, weekIndex <= lastWeek, let displayed = state.displayedDelta {
+            return displayed
+        }
         let candidate = roundedCandidate(delta)
         let previousRounded = state.lastRounded
         state.lastRounded = candidate

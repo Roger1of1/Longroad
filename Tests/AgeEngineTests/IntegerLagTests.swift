@@ -109,6 +109,26 @@ struct IntegerLagTests {
                 "累计 +6 bpm 超 MDC95，候选 4 单次即改")
     }
 
+    @Test("同一周（或更早的周）重复调用不算又一次周更：显示与状态都不动，连续两周仍要两个不同的周")
+    func repeatedWeekDoesNotCountAsConsecutive() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.2, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: steady, weekIndex: 2) == 3)
+        let afterWeek2 = state
+        // 同周重算（例如 AgeEngine.version 升级让 `_ageWeekly` 过期）：候选仍是 4，但这不是第二个周，不能改显示。
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: steady, weekIndex: 2) == 3)
+        #expect(state == afterWeek2)
+        // 同周重算即使累计超 MDC95 也不动（(c) 等下一个周更再判）。
+        let jumped: [AgeMetric: Double] = [.vo2Max: 48.4, .sleepRHR: 58, .sleepRegularity: 80]
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: jumped, weekIndex: 2) == 3)
+        // 更早的周同样忽略。
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: steady, weekIndex: 1) == 3)
+        #expect(state == afterWeek2)
+        // 真正的下一周：与第 2 周同侧 → 改。
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: steady, weekIndex: 3) == 4)
+        #expect(state.weekIndex == 3)
+    }
+
     @Test("MDC95 比较只看两边都有的指标；新出现的指标不触发")
     func mdcIgnoresMetricsMissingOnEitherSide() {
         var state = DisplayLagState()

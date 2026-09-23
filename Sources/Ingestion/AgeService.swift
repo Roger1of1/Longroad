@@ -18,7 +18,8 @@ import VitalsCore
 ///    引擎失败或行缺失 → `.unavailable`。
 ///
 /// 状态行的 `updatedAt` 是结算时刻；`engineVersion` 是 `AgeEngine.version`——版本不等时 `_ageWeekly` 视为过期
-///（本周重算），`_ageLag` / `_bodyShape` 保留（显示连续性）。解不开的状态行按空状态处理、记日志，不让结算停摆。
+///（本周重算），`_ageLag` / `_bodyShape` 保留（显示连续性）；本周已推进过的话，重算对两者是空操作（`IntegerLag` 与
+/// `BodyShapeSmoother` 对同一 `weekIndex` 只算一次），显示不会因重算提前改。解不开的状态行按空状态处理、记日志，不让结算停摆。
 /// 输出的来源是事件表的 `engineRun`（每周期取 `recordedAt` 最新的一条，与 R-17-2「同一 cycleID 多条 engineRun」约定一致），
 /// 本次结算的 `output` 覆盖同周期的事件（假引擎不写事件的测试也因此成立）。
 public actor AgeService: AgeSettling {
