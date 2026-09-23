@@ -9,8 +9,9 @@ import SceneEngine
 ///（规格 10.6「`Button(intent:)` 触发的 reload 不计预算」）。文案（「比实际 −3 岁 (35–39)」或「校准中」）已在快照的参数里。
 public enum AgeLineFlag {
 
-    /// 记下「从 `now` 起显示 `SceneConstants.Scene.ageLineDuration`（3 秒）」。
+    /// 记下「从 `now` 起显示 `SceneConstants.Scene.ageLineDuration`（3 秒）」。设置里隐藏了年龄行（`AgeLinePreference`）时什么都不写。
     public static func show(at now: Date, in defaults: UserDefaults) {
+        guard !AgeLinePreference.hidesAgeLine(in: defaults) else { return }
         let until = now.addingTimeInterval(SceneConstants.Scene.ageLineDuration)
         defaults.set(until.timeIntervalSince1970, forKey: WidgetCoreConstants.Defaults.ageLineUntilKey)
     }

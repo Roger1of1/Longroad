@@ -34,7 +34,7 @@ extension AppCoreConstants {
     // MARK: - 规格 10.6「设置页」
 
     public enum Settings {
-        /// App Group UserDefaults 里 `AppPreferences` 的键（主 app 写；widget 可读「隐藏年龄行」）。
+        /// App Group UserDefaults 里 `AppPreferences` 的键（主 app 写；组件读其中的「隐藏年龄行」，`WidgetCore.AgeLinePreference`，键在那边另写一份、由 WidgetCoreTests 核对相等）。
         public static let preferencesDefaultsKey = "app.preferences"
         /// 裁定值，规格未给：设置页可填的睡眠 RHR 参照点范围（bpm）。与 `AgeParameters.Metric.SleepRHR.clampRange`（40–90）
         /// 同一生理可信范围——参照点落在观测截断之外没有意义。（2026-09-23）

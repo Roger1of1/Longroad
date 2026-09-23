@@ -12,13 +12,14 @@ import Storage
 /// 3. 读最新快照与进行中的会话行。会话行读失败不影响画面（按没有会话；按钮显示「开始」，本人点了由 app 侧按真实状态处理）。
 /// 4. 没有快照 → 「打开 DualVitals」；载荷经 `SceneSnapshotCodec` 解不开（app 已更新、还没打开过）→ 「完成更新」。
 ///    **只用 `SceneSnapshotCodec` 解**：日期口径 secondsSince1970、键序 sortedKeys，自己 `JSONDecoder()` 会静默解错。
-/// 5. `SceneWidgetPlanner.timeline` 展开。
+/// 5. `SceneWidgetPlanner.timeline` 展开（带上设置里的「隐藏年龄行」，`AgeLinePreference`）。
 ///
 /// 内存（规格 11.6 < 15 MB）：只读一行快照、一行会话，不缓存、不解码历史行；容器随本次调用释放。
 public struct SceneWidgetLoader: Sendable {
     private let gate: @Sendable () -> SceneWidgetStoreGate
     private let open: @Sendable () async throws -> any SceneWidgetSource
     private let ageLineFlag: @Sendable () -> Date?
+    private let hidesAgeLine: @Sendable () -> Bool
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals.widget", category: "timeline")
@@ -27,12 +28,14 @@ public struct SceneWidgetLoader: Sendable {
         gate: @escaping @Sendable () -> SceneWidgetStoreGate,
         open: @escaping @Sendable () async throws -> any SceneWidgetSource,
         ageLineFlag: @escaping @Sendable () -> Date?,
+        hidesAgeLine: @escaping @Sendable () -> Bool = { false },
         now: @escaping @Sendable () -> Date,
         calendar: Calendar
     ) {
         self.gate = gate
         self.open = open
         self.ageLineFlag = ageLineFlag
+        self.hidesAgeLine = hidesAgeLine
         self.now = now
         self.calendar = calendar
     }
@@ -80,6 +83,7 @@ public struct SceneWidgetLoader: Sendable {
             snapshot: snapshot,
             focus: await activeFocus(in: source),
             ageLineFlagUntil: ageLineFlag(),
+            hidesAgeLine: hidesAgeLine(),
             now: at,
             calendar: calendar
         )

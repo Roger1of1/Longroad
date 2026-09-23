@@ -7,6 +7,7 @@ import WidgetCore
 /// timeline 条目（现在显示、3 秒后收回）」）。
 ///
 /// 普通 `AppIntent`，在 **widget 进程**执行：只写 App Group 里的一个标志（`AgeLineFlag`），不唤醒主 app、不写库。
+/// 设置里隐藏了年龄行时标志不写（`AgeLineFlag.show` 读 `AgeLinePreference`），时间线展开也不出年龄行、不叠这个按钮。
 /// WidgetKit 在按钮 intent 之后自动重要一次时间线，provider 读到标志，展开器放出「现在显示」「3 秒后收回」两条；
 /// 这次刷新不计预算（规格 10.6），也不经 app 的 `ReloadBudget`。年龄行文案已在快照参数里。
 ///

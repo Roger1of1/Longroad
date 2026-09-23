@@ -69,7 +69,8 @@ let package = Package(
         .target(name: "WidgetCore", dependencies: ["Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore"]),
         .testTarget(
             name: "WidgetCoreTests",
-            dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore"]
+            // AppCore 只进测试 target：核对组件读「隐藏年龄行」与主 app 写偏好是同一份 JSON（widget target 本身不链接 AppCore）。
+            dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore", "AppCore"]
         ),
     ]
 )

@@ -21,6 +21,9 @@ enum WidgetStoreAccess {
             ageLineFlag: {
                 UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).flatMap(AgeLineFlag.until(in:))
             },
+            hidesAgeLine: {
+                UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).map(AgeLinePreference.hidesAgeLine(in:)) ?? false
+            },
             now: { Date() },
             calendar: .current
         )

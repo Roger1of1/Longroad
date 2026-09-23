@@ -8,7 +8,7 @@ import SceneRendering
 /// 这里只在它外面加组件才有的四件事：
 /// 1. **有效期**：快照到 `horizon(after: generatedAt)`（之后第一个当地 04:00）为止；过了就只给过期占位（规格 10.6「绝不用旧值冒充今日值」）。
 /// 2. **年龄行**：widget 进程自己写的「显示到何时」标志（`AgeLineFlag`）与快照里的 `ageLineUntil` 取较晚者，
-///    展开器因此在「现在」与「3 秒后」各放一条（规格 10.2「放两个 timeline 条目」）。
+///    展开器因此在「现在」与「3 秒后」各放一条（规格 10.2「放两个 timeline 条目」）。设置里隐藏了年龄行时两者都忽略。
 /// 3. **会话按钮**：每条带「此刻会话在不在」；兜底时刻若不在展开的时刻里，补一条让按钮按时换回「开始」。
 /// 4. **末条锚点**（Task 8 留的坑）：展开器会去掉与前一条画面相同的条目——阶段 3 字幕为空，20:00 晚间条目几乎总被去掉，
 ///    末条于是停在「现在」，`.atEnd` 会让 WidgetKit 立刻再要时间线、白白循环。所以组件侧总在有效期终点自补一条过期占位作锚点：
@@ -27,10 +27,13 @@ public enum SceneWidgetPlanner {
 
     /// 有快照时的时间线。
     /// - `ageLineFlagUntil`：widget 进程的年龄行标志（`AgeLineFlag.until(in:)`）；已过去的忽略。
+    /// - `hidesAgeLine`：设置里隐藏了年龄行（`AgeLinePreference`）。为真时标志与快照里的 `ageLineUntil` 都忽略，年龄行文案也从
+    ///   条目参数里拿掉（`allowsAgeLineTap` 因此为假，小人上不叠点击区）——文案不进渲染，画面不变。
     public static func timeline(
         snapshot: SceneSnapshot,
         focus: SceneWidgetFocus?,
         ageLineFlagUntil: Date?,
+        hidesAgeLine: Bool = false,
         now: Date,
         calendar: Calendar
     ) -> SceneWidgetTimeline {
@@ -39,7 +42,9 @@ public enum SceneWidgetPlanner {
             return staleTimeline(focus: focus, now: now)
         }
 
-        let effective = withAgeLine(snapshot, until: mergedAgeLineUntil(snapshot.ageLineUntil, flag: ageLineFlagUntil, now: now))
+        let effective = hidesAgeLine
+            ? withoutAgeLine(snapshot)
+            : withAgeLine(snapshot, until: mergedAgeLineUntil(snapshot.ageLineUntil, flag: ageLineFlagUntil, now: now))
         let expanded = SceneTimelineBuilder.entries(snapshot: effective, from: now, until: horizon)
         let capped = expanded.count >= SceneConstants.Scene.Timeline.maxEntries
         let expandedByDate = Dictionary(expanded.map { ($0.date, $0) }, uniquingKeysWith: { first, _ in first })
@@ -105,6 +110,33 @@ public enum SceneWidgetPlanner {
             postureTimeline: snapshot.postureTimeline,
             eveningEntryAt: snapshot.eveningEntryAt,
             ageLineUntil: until
+        )
+    }
+
+    /// 设置里隐藏了年龄行：不显示到任何时刻，文案清空（条目不再允许点小人）。
+    private static func withoutAgeLine(_ snapshot: SceneSnapshot) -> SceneSnapshot {
+        let base = snapshot.base
+        return SceneSnapshot(
+            base: SceneParameters(
+                slopeTier: base.slopeTier,
+                position: base.position,
+                projectedPosition: base.projectedPosition,
+                weather: base.weather,
+                body: base.body,
+                spirit: base.spirit,
+                posture: base.posture,
+                keyframePhase: base.keyframePhase,
+                sketch: base.sketch,
+                figureOpacity: base.figureOpacity,
+                subtitle: base.subtitle,
+                ageLine: "",
+                sceneVersion: base.sceneVersion
+            ),
+            generatedAt: snapshot.generatedAt,
+            weatherTimeline: snapshot.weatherTimeline,
+            postureTimeline: snapshot.postureTimeline,
+            eveningEntryAt: snapshot.eveningEntryAt,
+            ageLineUntil: nil
         )
     }
 

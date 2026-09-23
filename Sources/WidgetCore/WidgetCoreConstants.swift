@@ -24,9 +24,12 @@ public enum WidgetCoreConstants {
     /// `sceneURLString` 的 URL；字面量固定，解析不会失败，失败时组件退回系统默认（打开 app）。
     public static var sceneURL: URL? { URL(string: sceneURLString) }
 
-    /// App Group `UserDefaults` 里 widget 自己写的键（主 app 不读）。
+    /// App Group `UserDefaults` 里组件用到的键。
     public enum Defaults {
-        /// 点小人后年龄行显示到何时（`timeIntervalSince1970`，秒）。`ShowAgeLineIntent` 在 widget 进程写，timeline provider 读。
+        /// 点小人后年龄行显示到何时（`timeIntervalSince1970`，秒）。`ShowAgeLineIntent` 在 widget 进程写，timeline provider 读；主 app 不读。
         public static let ageLineUntilKey = "widget.ageLineUntil"
+        /// 主 app 写的设置页偏好（`AppCore.AppPreferences` 的 JSON，键即 `AppCoreConstants.Settings.preferencesDefaultsKey`）；
+        /// 组件只读其中的「隐藏年龄行」（`AgeLinePreference`）。
+        public static let appPreferencesKey = "app.preferences"
     }
 }
