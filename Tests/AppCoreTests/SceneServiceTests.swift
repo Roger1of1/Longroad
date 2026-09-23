@@ -304,6 +304,28 @@ struct SceneServiceTests {
         #expect(cleared.base.posture != .reading || cleared.base.sketch.isEmpty)
     }
 
+    @Test("会话中途写快照：已走完的走动段不再把预期步数算进后面各段的起点（stepsNow 已含实走步数）")
+    func midSessionPostureTimelineStartsFromStepsNow() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        // 07:00–10:00 每桶 100 步：到 10:00 共 3,600 步。
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        // 09:00 开的读书会话（Steady 读 40 / 走 5）：第一个走动段 09:40–09:45 在 10:00 之前已走完。
+        let session = FocusSessionMachine.start(
+            kind: .reading, at: Fixture.at(day: 0, hour: 9), statusTier: .steady, rhythm: Rhythm.standard(for: .steady), id: UUID()
+        )
+
+        try await harness.service.refreshForSession(session)
+
+        let (_, snapshot) = try await harness.latestSnapshot()
+        let walks = snapshot.postureTimeline.filter { $0.posture == .walking }
+        #expect(walks[0].end <= Fixture.at(day: 0, hour: 10))
+        #expect(walks[1].start > Fixture.at(day: 0, hour: 10))
+        // 下一段的起点就是 stepsNow（3,600），不是 3,600 + 400（已走完那段的预期步数）。
+        #expect(walks[1].positionDelta == FocusSessionMachine.walkPositionDelta(walkingMinutes: 5, ladder: Fixture.ladder, stepsAtStart: 3_600))
+        #expect(walks[2].positionDelta == FocusSessionMachine.walkPositionDelta(walkingMinutes: 5, ladder: Fixture.ladder, stepsAtStart: 4_000))
+    }
+
     @Test("运动结束：记下结束时刻让 E(t) 回落（静坐画歇着）、reason exerciseEnd、按 exerciseEnd 计数")
     func exerciseEndedRecomputesRecovery() async throws {
         let harness = try await Harness()

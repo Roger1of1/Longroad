@@ -48,7 +48,7 @@ public actor SceneService {
     }
 
     /// 位置 / 姿态刷新：查日内桶、推进识别状态（只处理新桶、存回）、合成、写快照、按预算 reload。
-    /// 返回本轮是否判定了运动结束（`ActivityRecognitionPhase.exerciseEnded`），供触发中枢交给会话服务。
+    /// 返回本轮是否判定了运动结束（`ActivityRecognizer.advance`），供触发中枢交给会话服务。
     @discardableResult
     public func refreshPosition(reason: ReloadBudget.Reason) async throws -> PositionRefreshOutcome {
         let context = try await loadContext(at: now())
@@ -166,17 +166,18 @@ public actor SceneService {
         var exerciseEnded = false
         if let baseline = await resolveBaseline(settlement: settlement, sleeps: sleeps, at: now) {
             let intermittent = await isIntermittentWorkout(at: now)
-            var phase = ActivityRecognitionPhase(state: activity.state)
+            var state = activity.state
             let completeBuckets = buckets.filter { bucket in
                 bucket.start.addingTimeInterval(AppCoreConstants.Intraday.bucketLength) <= now
                     && (activity.lastProcessedBucketStart.map { bucket.start > $0 } ?? true)
             }
             for bucket in completeBuckets {
-                phase.advance(bucket: bucket, baseline: baseline.value, isIntermittentWorkout: intermittent)
-                if phase.exerciseEnded { exerciseEnded = true }
+                if ActivityRecognizer.advance(&state, bucket: bucket, baseline: baseline.value, isIntermittentWorkout: intermittent).exerciseEnded {
+                    exerciseEnded = true
+                }
                 activity.lastProcessedBucketStart = bucket.start
             }
-            activity.state = phase.state
+            activity.state = state
             recognition.save(activity)
         } else {
             logger.notice("HR_base 三级回退都不可得，识别状态不推进")
@@ -256,7 +257,9 @@ public actor SceneService {
             base: base,
             generatedAt: now,
             weatherTimeline: context.weatherTimeline,
-            postureTimeline: postureTimeline(session: context.session, ended: sessionPhase?.isEnded ?? true, ladder: context.ladder, stepsNow: stepsNow),
+            postureTimeline: postureTimeline(
+                session: context.session, ended: sessionPhase?.isEnded ?? true, ladder: context.ladder, stepsNow: stepsNow, now: now
+            ),
             eveningEntryAt: SceneInputsBuilder.eveningEntry(on: now, calendar: calendar),
             ageLineUntil: ageLineUntil
         )
@@ -274,7 +277,13 @@ public actor SceneService {
     }
 
     /// 会话的读 / 走交替段 → 姿态区间；走动段 Δu 按节奏表的预期步数（80 步/分）经阶梯换算，逐段累积起点步数。
-    private func postureTimeline(session: FocusSessionState?, ended: Bool, ladder: MicrolifeLadder, stepsNow: Double?) -> [PostureInterval] {
+    ///
+    /// 起点步数从 `stepsNow` 起，只累积 `now` 之后才结束的走动段：会话中途写快照时，已走完的段实走步数已经在 `stepsNow` 里，
+    /// 再加一遍预期步数会把后面各段的起点推高（阶梯非线性下 Δu 就错了）。这些已走完的段在时间线展开时也不再累积 Δu
+    ///（`SceneTimelineBuilder` 以快照生成时刻为原点）。会话开始时写的快照所有段都在 `now` 之后，结果与逐段全累积相同。
+    private func postureTimeline(
+        session: FocusSessionState?, ended: Bool, ladder: MicrolifeLadder, stepsNow: Double?, now: Date
+    ) -> [PostureInterval] {
         guard let session, !ended else { return [] }
         var steps = stepsNow ?? 0
         return session.plannedSegments.map { segment in
@@ -286,7 +295,9 @@ public actor SceneService {
             case .walking:
                 let minutes = Int(segment.minutes.rounded())
                 let delta = FocusSessionMachine.walkPositionDelta(walkingMinutes: minutes, ladder: ladder, stepsAtStart: steps)
-                steps += FocusConstants.walkStepsPerMinute * Double(minutes)
+                if segment.end > now {
+                    steps += FocusConstants.walkStepsPerMinute * Double(minutes)
+                }
                 return PostureInterval(start: segment.start, end: segment.end, posture: .walking, positionDelta: delta)
             }
         }

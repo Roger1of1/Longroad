@@ -80,15 +80,23 @@ public enum ActivityRecognizer {
         return state.current
     }
 
-    /// 运动结束判定（规格 10.4「运动结束的判定」，供 10.5 运动会话收尾）：当前态是运动、本桶已到「结束」量级
-    /// （HR < base+15 且 steps < 100），且这已经是宽限的最后一桶——再经历一次这样的桶，`step` 就会把
-    /// `current` 从 `.exercising` 挪走。调用方应在同一个 `state`（本桶更新之前的快照）上先调这个函数、
-    /// 再调 `step`，才能在「结束」发生的那一桶拿到 `true`（`step` 调用之后 `current` 已经不是 `.exercising`，
-    /// 这个函数会一直回 false）。
-    public static func hasExerciseEnded(_ state: ActivityRecognizerState, bucket: ActivityBucket, baseline: Double) -> Bool {
-        guard state.current == .exercising else { return false }
-        guard isExerciseEnded(bucket: bucket, baseline: baseline) else { return false }
-        return state.exitGraceRemaining <= 1
+    /// 推进一桶，并报告这一桶是否「运动结束」（规格 10.4「运动结束的判定」，供 10.5 运动会话收尾）。
+    ///
+    /// 结束只有一个真相来源：`step` 自己的转换——本桶之前是 `.exercising`，本桶之后落到走路或静坐。这正是
+    /// `fallBackFromExercising` 宽限耗尽后的两条真转换分支，它们同时把 `lastExerciseEnd` 记成本桶起点。
+    /// 下面两种桶**不算**结束：「结束」量级但既不是走路也不是静坐（20 ≤ steps < 100，或 HR ∈ (base+10, base+15)），
+    /// `step` 回满宽限、仍是运动；无心率 15 分钟转 `.unknown`，识别不知道人在做什么，也不写 `lastExerciseEnd`。
+    /// 不另设「结束」谓词，也就没有「必须在 step 之前问」的调用顺序约束。
+    public static func advance(
+        _ state: inout ActivityRecognizerState,
+        bucket: ActivityBucket,
+        baseline: Double,
+        isIntermittentWorkout: Bool
+    ) -> (state: ActivityState, exerciseEnded: Bool) {
+        let wasExercising = state.current == .exercising
+        let current = step(&state, bucket: bucket, baseline: baseline, isIntermittentWorkout: isIntermittentWorkout)
+        let ended = wasExercising && (current == .walking || current == .sedentary)
+        return (current, ended)
     }
 
     // MARK: - 每态的入场条件（同时是走路 / 静坐的退出条件；运动的退出条件见 `isExerciseEnded`）
