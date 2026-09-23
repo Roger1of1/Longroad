@@ -203,6 +203,8 @@ public actor FocusSessionService {
             var cycleID: String?
             do {
                 cycleID = try await scene.refreshForSession(state)
+            } catch AppCoreError.noSettlement {
+                logger.notice("还没有结算，会话快照不写；app 屏与组件按会话姿态画线稿，只 reload")
             } catch {
                 logger.error("组件按钮刷新时场景快照写入失败，只 reload：\(String(describing: error), privacy: .public)")
             }
@@ -257,6 +259,10 @@ public actor FocusSessionService {
         if transition.effects.contains(where: { if case .reloadWidget = $0 { return true } else { return false } }) {
             do {
                 cycleID = try await scene.refreshForSession(current)
+            } catch AppCoreError.noSettlement {
+                // 还没结算过：快照写不成是预期的。app 屏（`SceneScreenFrame.noDataParameters`）与组件
+                //（`SceneWidgetPlanner.sessionWithoutSceneTimeline`）直接按会话行画线稿 + 会话姿态，reload 照做。
+                logger.notice("还没有结算，会话快照不写；app 屏与组件按会话姿态画线稿")
             } catch {
                 logger.error("会话场景快照写入失败：\(String(describing: error), privacy: .public)")
             }

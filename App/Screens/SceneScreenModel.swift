@@ -77,7 +77,10 @@ final class SceneScreenModel {
     /// 时刻 `date` 的画面参数。
     func frame(at date: Date, animatesLimbs: Bool) -> SceneParameters {
         guard let snapshot else {
-            return SceneScreenFrame.noDataParameters(at: date, animatesLimbs: animatesLimbs)
+            // 还没结算过：线稿，但小人跟着进行中的会话坐下读书 / 起跑 / 走动段走。
+            return SceneScreenFrame.noDataParameters(
+                at: date, animatesLimbs: animatesLimbs, session: session, pendingReadingStart: pendingStartAt != nil
+            )
         }
         return SceneScreenFrame.parameters(
             snapshot: snapshot, at: date, animatesLimbs: animatesLimbs, pendingReadingStart: pendingStartAt != nil

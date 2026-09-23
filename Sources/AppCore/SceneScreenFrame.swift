@@ -1,3 +1,4 @@
+import FocusSession
 import Foundation
 import SceneEngine
 
@@ -29,10 +30,21 @@ public enum SceneScreenFrame {
         sceneVersion: SceneEngine.version
     )
 
-    /// 没有快照时的逐帧：只加呼吸帧相位（与有快照时同一规则）。
-    public static func noDataParameters(at date: Date, animatesLimbs: Bool) -> SceneParameters {
-        let phase = animatesLimbs ? KeyframeClock.phase(at: date, posture: noData.posture, spirit: noData.spirit) : 0
-        return noData.replacingFrame(posture: noData.posture, keyframePhase: phase)
+    /// 没有快照时的逐帧：全线稿，只有姿态与关键帧相位随时刻（与有快照时同一规则）。
+    ///
+    /// 还没结算过就开了专注（WHOOP 未连接、今晨还没打分）：会话快照写不成（`SceneService` 要结算），但小人不能站着不动——
+    /// 姿态取进行中会话此刻的姿态（读段坐着读书、走动段走、运动跑；`FocusSessionMachine.phase` 选段，与快照合成同一口径），
+    /// 其余仍是线稿态参数：没有阶梯就没有走动段的 Δu，线稿停在起点。会话已结束、过了兜底或没有会话 → 站着看路。
+    /// 待开始读书的 1.5 秒取消窗内起身走，与有快照时相同。
+    public static func noDataParameters(
+        at date: Date, animatesLimbs: Bool, session: FocusSessionState? = nil, pendingReadingStart: Bool = false
+    ) -> SceneParameters {
+        let sessionPosture = session
+            .flatMap { SessionOverride(phase: FocusSessionMachine.phase(of: $0, at: date)) }?
+            .posture
+        let posture: Posture = pendingReadingStart ? .walking : (sessionPosture ?? noData.posture)
+        let phase = animatesLimbs ? KeyframeClock.phase(at: date, posture: posture, spirit: noData.spirit) : 0
+        return noData.replacingFrame(posture: posture, keyframePhase: phase)
     }
 
     /// 肢体动画是否打开（model 层标志；规格 10.2）。

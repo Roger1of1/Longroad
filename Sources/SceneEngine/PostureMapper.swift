@@ -23,11 +23,7 @@ public enum PostureMapper {
         session: SessionOverride?
     ) -> Posture {
         if let session {
-            switch session {
-            case .reading: return .reading
-            case .walking: return .walking
-            case .exercising: return .running
-            }
+            return session.posture
         }
 
         switch activity {

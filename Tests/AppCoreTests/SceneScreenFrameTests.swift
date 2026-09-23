@@ -1,3 +1,4 @@
+import FocusSession
 import Foundation
 import SceneEngine
 import Testing
@@ -91,6 +92,65 @@ struct SceneScreenFrameTests {
         let frame = SceneScreenFrame.parameters(snapshot: snapshot, at: at, animatesLimbs: false, pendingReadingStart: true)
         #expect(frame.posture == .walking)
         #expect(frame.slopeTier == .gentle && frame.position == 0.4 && frame.weather == .clear)
+    }
+
+    // MARK: - 没有结算时开专注（库里没有场景快照）
+
+    private static func session(_ kind: FocusKind, start: Date, rhythm: Rhythm = Rhythm(readingMinutes: 40, walkingMinutes: 5)) -> FocusSessionState {
+        FocusSessionMachine.start(kind: kind, at: start, statusTier: nil, rhythm: rhythm, id: UUID())
+    }
+
+    @Test("没有快照但有进行中的读书会话：线稿态参数不变，姿态随会话段——读段坐着读书、走动段走")
+    func noSnapshotReadingSessionPosture() {
+        let start = Date(timeIntervalSinceReferenceDate: 20_000)
+        let reading = Self.session(.reading, start: start)
+        let inReading = SceneScreenFrame.noDataParameters(
+            at: start.addingTimeInterval(10 * 60), animatesLimbs: false, session: reading, pendingReadingStart: false
+        )
+        #expect(inReading.posture == .reading)
+        #expect(inReading.sketch == SceneScreenFrame.noData.sketch)
+        #expect(inReading.position == 0 && inReading.slopeTier == SceneScreenFrame.noData.slopeTier && inReading.weather == nil)
+        #expect(inReading.ageLine.isEmpty && inReading.subtitle.isEmpty)
+
+        let inWalking = SceneScreenFrame.noDataParameters(
+            at: start.addingTimeInterval(42 * 60), animatesLimbs: false, session: reading, pendingReadingStart: false
+        )
+        #expect(inWalking.posture == .walking)
+        #expect(inWalking.position == 0, "没有阶梯就没有 Δu，线稿停在起点")
+
+        let animated = SceneScreenFrame.noDataParameters(
+            at: start.addingTimeInterval(10 * 60), animatesLimbs: true, session: reading, pendingReadingStart: false
+        )
+        #expect(isApproximatelyEqual(
+            animated.keyframePhase,
+            KeyframeClock.phase(at: start.addingTimeInterval(10 * 60), posture: .reading, spirit: SceneScreenFrame.noData.spirit),
+            tolerance: 1e-12
+        ), "肢体动画按会话姿态的节拍（翻书），不是站着的呼吸")
+    }
+
+    @Test("没有快照：运动会话跑；会话已结束、过了兜底或没有会话都站着；待开始读书的 1.5 秒起身走")
+    func noSnapshotOtherPostures() {
+        let start = Date(timeIntervalSinceReferenceDate: 30_000)
+        let exercise = Self.session(.exercise, start: start)
+        #expect(SceneScreenFrame.noDataParameters(
+            at: start.addingTimeInterval(600), animatesLimbs: false, session: exercise, pendingReadingStart: false
+        ).posture == .running)
+
+        var ended = Self.session(.reading, start: start)
+        FocusSessionMachine.end(&ended, at: start.addingTimeInterval(900), reason: .user)
+        #expect(SceneScreenFrame.noDataParameters(
+            at: start.addingTimeInterval(901), animatesLimbs: false, session: ended, pendingReadingStart: false
+        ).posture == .standing)
+        #expect(SceneScreenFrame.noDataParameters(
+            at: start.addingTimeInterval(FocusConstants.readingTimeout + 1), animatesLimbs: false,
+            session: Self.session(.reading, start: start), pendingReadingStart: false
+        ).posture == .standing)
+        #expect(SceneScreenFrame.noDataParameters(
+            at: start, animatesLimbs: false, session: nil, pendingReadingStart: false
+        ) == SceneScreenFrame.noData)
+        #expect(SceneScreenFrame.noDataParameters(
+            at: start, animatesLimbs: false, session: nil, pendingReadingStart: true
+        ).posture == .walking)
     }
 
     @Test("年龄行：3 秒窗内显示；设置隐藏、无文案、过窗都不显示")

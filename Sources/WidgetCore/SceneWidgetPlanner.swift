@@ -85,6 +85,28 @@ public enum SceneWidgetPlanner {
         return SceneWidgetTimeline(entries: entries, policy: .atEnd)
     }
 
+    /// 库里还没有场景快照（还没结算过）、却有进行中的会话：线稿态参数（与占位同一张），姿态取会话此刻的姿态（读段坐着读书、
+    /// 走动段走、运动跑），按钮给「结束」、不能点小人（没有年龄行）。条目放在现在与之后每个段起点，兜底时刻换回「打开 DualVitals」
+    /// 占位。不自己再要：会话结束（按钮或 app）与第一次结算都会让 app 显式 reload。会话此刻不在进行中 → 与没有会话相同。
+    public static func sessionWithoutSceneTimeline(focus: SceneWidgetFocus, now: Date) -> SceneWidgetTimeline {
+        guard focus.isActive(at: now) else {
+            return SceneWidgetTimeline(entries: [.placeholder(.noScene, at: now)], policy: .never)
+        }
+        let times = Array(([now] + focus.postureChanges(after: now)).prefix(SceneConstants.Scene.Timeline.maxEntries - 1))
+        var entries = times.map { time in
+            SceneWidgetEntry(
+                date: time,
+                parameters: sketch(posture: focus.posture(at: time)),
+                showsAgeLine: false,
+                focusActive: true,
+                focusTimer: nil,
+                placeholder: nil
+            )
+        }
+        entries.append(.placeholder(.noScene, at: focus.timeoutDate))
+        return SceneWidgetTimeline(entries: entries, policy: .never)
+    }
+
     /// 快照已过期：一条过期占位，会话进行中且兜底在后时再补一条让按钮按时换回「开始」。不自己再要（等 app）。
     public static func staleTimeline(focus: SceneWidgetFocus?, now: Date) -> SceneWidgetTimeline {
         var entries: [SceneWidgetEntry] = [.placeholder(.stale, at: now, focusActive: focus?.isActive(at: now) ?? false)]
@@ -110,6 +132,26 @@ public enum SceneWidgetPlanner {
             postureTimeline: snapshot.postureTimeline,
             eveningEntryAt: snapshot.eveningEntryAt,
             ageLineUntil: until
+        )
+    }
+
+    /// 占位线稿换一个姿态（其余逐字段不变）。
+    private static func sketch(posture: Posture) -> SceneParameters {
+        let base = SceneWidgetPlaceholder.parameters
+        return SceneParameters(
+            slopeTier: base.slopeTier,
+            position: base.position,
+            projectedPosition: base.projectedPosition,
+            weather: base.weather,
+            body: base.body,
+            spirit: base.spirit,
+            posture: posture,
+            keyframePhase: base.keyframePhase,
+            sketch: base.sketch,
+            figureOpacity: base.figureOpacity,
+            subtitle: base.subtitle,
+            ageLine: base.ageLine,
+            sceneVersion: base.sceneVersion
         )
     }
 

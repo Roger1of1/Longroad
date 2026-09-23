@@ -350,14 +350,7 @@ public actor SceneService {
         let now = context.now
         let stepsNow = SceneInputsBuilder.stepsNow(buckets: context.buckets)
         let sessionPhase = context.session.map { FocusSessionMachine.phase(of: $0, at: now) }
-        let override: SessionOverride? = {
-            switch sessionPhase {
-            case .reading: return .reading
-            case .walking: return .walking
-            case .exercising: return .exercising
-            case .ended, nil: return nil
-            }
-        }()
+        let override = sessionPhase.flatMap(SessionOverride.init(phase:))
         let inputs = SceneInputs(
             facts: context.facts,
             ladder: context.ladder,

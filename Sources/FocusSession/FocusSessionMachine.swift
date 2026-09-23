@@ -64,10 +64,7 @@ public enum FocusSessionMachine {
         if now >= state.timeoutDate {
             return .ended(reason: .timeout)
         }
-        // 预排段连续无缝，`contains` 必中；手工构造的带缝段表退回「最后一个起点 ≤ now 的段」，再不然取第一段。
-        guard let index = state.plannedSegments.firstIndex(where: { $0.contains(now) })
-                ?? state.plannedSegments.lastIndex(where: { $0.start <= now })
-                ?? (state.plannedSegments.isEmpty ? nil : 0) else {
+        guard let index = plannedSegmentIndex(in: state.plannedSegments, at: now) else {
             // 段表为空只可能来自手工构造的状态；按兜底结束处理而不是崩溃。
             return .ended(reason: .timeout)
         }
@@ -77,6 +74,15 @@ public enum FocusSessionMachine {
         case .walking: return .walking(segment: segment, index: index)
         case .exercising: return .exercising(since: state.start)
         }
+    }
+
+    /// `now` 落在段表的哪一段（`phase(of:at:)` 的选段规则；组件读会话行的段表时也用它，与 app 同一口径）。
+    /// 预排段连续无缝，`contains` 必中；手工构造的带缝段表退回「最后一个起点 ≤ now 的段」，再不然取第一段；段表为空为 nil。
+    /// 不看会话是否已结束、是否过了兜底——那由调用方先判。
+    public static func plannedSegmentIndex(in segments: [Segment], at now: Date) -> Int? {
+        segments.firstIndex(where: { $0.contains(now) })
+            ?? segments.lastIndex(where: { $0.start <= now })
+            ?? (segments.isEmpty ? nil : 0)
     }
 
     // MARK: - 结束

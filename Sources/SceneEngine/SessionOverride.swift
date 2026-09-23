@@ -9,4 +9,13 @@ public enum SessionOverride: String, Sendable, Codable {
     case walking
     /// 运动会话：戴头巾跑。
     case exercising
+
+    /// 会话覆盖下的姿态（`PostureMapper` 的会话行；app 屏与组件在没有场景快照时也按它画会话姿态）。
+    public var posture: Posture {
+        switch self {
+        case .reading: .reading
+        case .walking: .walking
+        case .exercising: .running
+        }
+    }
 }
