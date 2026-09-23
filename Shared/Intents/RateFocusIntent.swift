@@ -1,0 +1,31 @@
+import AppIntents
+import Foundation
+
+/// 会话结束后的一次点击自评（规格 10.5「自评」）：Live Activity 收尾状态上的五个小人各带一个。
+///
+/// 与 `ToggleFocusIntent` 同一做法：`LiveActivityIntent` 在主 app 进程执行（自评要写事件与会话行），源文件编进两个 target，
+/// 执行体只在 app target 编译（`DUALVITALS_APP`）。**一次性控件**：ActivityKit `end` 之后内容不能再变（Task 12 裁定），
+/// 点过之后按钮仍在，状态机以首击为准、之后的点击忽略（`FocusSessionMachine` 的 `.rate`）。
+/// Task 15 的 app 内弹层也用这个 intent 的同一个执行体。
+struct RateFocusIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "专注自评"
+    static let description = IntentDescription("会话结束后的一次自评，从拖着腿到精神抖擞。")
+    static let isDiscoverable = false
+
+    /// 1…5（`FocusConstants.ratingRange`）；范围外的值在执行时丢弃。
+    @Parameter(title: "自评")
+    var rating: Int
+
+    init() {}
+
+    init(rating: Int) {
+        self.rating = rating
+    }
+
+    func perform() async throws -> some IntentResult {
+        #if DUALVITALS_APP
+        await FocusIntentHandler.rate(rating)
+        #endif
+        return .result()
+    }
+}

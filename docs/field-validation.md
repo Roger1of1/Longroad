@@ -262,6 +262,14 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
 - 用户在设置里关掉本 app 的 Live Activity 后，`Activity.request` 的错误码：___（Task 12 按它退回通知路径）
 - 结论：`FocusConstants` 的 update 最小间隔 ___ 秒、收尾保留 ___ 分钟；`LiveActivityIntent` 不可用时的退路：
   □ 组件按钮只写 `FocusSession` 行并 reload，Live Activity 改在 app 前台时请求　□ 其它 ___
+- 阶段 3 Task 14 落地后要一并核对的四件事（括号里是实现的假设，以及不成立时改哪里）：
+  - 组件「开始专注」按下后，`ToggleFocusIntent.perform` 是否在**主 app 进程**执行（app 被杀时是否在后台拉起）：□ 是　□ 否，在 widget 进程
+    （假设是：它是 `LiveActivityIntent`。不是则 widget 里的 `perform()` 是空的、按钮无效——退路同上一行）
+  - app 进程执行完这个 intent 后，系统是否**自动**重排组件时间线：□ 是　□ 否（实现不依赖它：`SceneService.reloadForWidgetButton`
+    显式 reload 一次、不计 `ReloadBudget`；若第 13 项查出按钮路径里的显式 reload 也计入系统预算、而系统又会自动重排，就删掉这次显式 reload）
+  - 点小人：`ShowAgeLineIntent` 在 widget 进程写 App Group 标志后，年龄行出现的延迟 ___ 秒；3 秒后是否按时收回：□ 是　□ 否（晚 ___ 秒）
+  - Live Activity 收尾（`end` 之后）点自评：`RateFocusIntent` 是否执行、`selfRating` 事件是否落库：□ 是　□ 否；
+    再点另一个是否被忽略（首击为准）：□ 是　□ 否
 
 ## 14. iOS 上备份排除是否覆盖 SQLite 重建的 -wal/-shm
 
