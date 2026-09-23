@@ -1,0 +1,48 @@
+import FocusSession
+import Foundation
+
+/// app 屏专注中的那一条（规格 10.5 / 10.6）：此刻在哪一段、这一段的计时区间。计时只用形状画（`ProgressView(timerInterval:)`，
+/// 不显示数字，规格 10.6「进度一律用形状」）。纯函数。
+public struct SessionProgress: Sendable, Equatable {
+
+    public enum Stage: String, Sendable, Equatable, CaseIterable {
+        case reading
+        case walking
+        case exercising
+    }
+
+    public let stage: Stage
+    /// 这一段的区间：读段 / 走动段 = 预排段；运动 = [开始, 兜底时刻]。
+    public let interval: ClosedRange<Date>
+    /// 读段倒计时（剩下的读书时间在缩短）；走动与运动正计时。
+    public let countsDown: Bool
+
+    public init(stage: Stage, interval: ClosedRange<Date>, countsDown: Bool) {
+        self.stage = stage
+        self.interval = interval
+        self.countsDown = countsDown
+    }
+
+    /// 屏上的一个词（不是度量，规格 10.6 允许）。
+    public var title: String {
+        switch stage {
+        case .reading: "在读书"
+        case .walking: "起身走走"
+        case .exercising: "在运动"
+        }
+    }
+
+    /// 会话此刻的一段；已结束（含已过兜底而未落库）为 nil。
+    public static func current(of state: FocusSessionState, at date: Date) -> SessionProgress? {
+        switch FocusSessionMachine.phase(of: state, at: date) {
+        case .reading(let segment, _):
+            SessionProgress(stage: .reading, interval: segment.start...max(segment.start, segment.end), countsDown: true)
+        case .walking(let segment, _):
+            SessionProgress(stage: .walking, interval: segment.start...max(segment.start, segment.end), countsDown: false)
+        case .exercising(let since):
+            SessionProgress(stage: .exercising, interval: since...max(since, state.timeoutDate), countsDown: false)
+        case .ended:
+            nil
+        }
+    }
+}

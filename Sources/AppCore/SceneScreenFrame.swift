@@ -10,6 +10,31 @@ import SceneEngine
 ///   窗内取消就回到原姿态，窗过了由会话的姿态时刻表接手。
 public enum SceneScreenFrame {
 
+    /// 库里还没有任何场景快照（首次启动、WHOOP 未连接、还没结算过）时屏上画的那一张：全线稿——坡面虚线、天空空白、
+    /// 小人线稿停在起点、体型锁持平、站着看路（规格 10.6 线稿态表；「绝不用旧值冒充今日值」，没有值就画没描完的线稿）。
+    /// 不是数据，是「还没有数据」的诚实画法。
+    public static let noData = SceneParameters(
+        slopeTier: .gentle,
+        position: 0,
+        projectedPosition: nil,
+        weather: nil,
+        body: .level,
+        spirit: SceneConstants.Scene.SpiritByTier.steady,
+        posture: .standing,
+        keyframePhase: 0,
+        sketch: [.dashedGround, .emptySky, .figureSketch, .lockedBody],
+        figureOpacity: 1,
+        subtitle: "",
+        ageLine: "",
+        sceneVersion: SceneEngine.version
+    )
+
+    /// 没有快照时的逐帧：只加呼吸帧相位（与有快照时同一规则）。
+    public static func noDataParameters(at date: Date, animatesLimbs: Bool) -> SceneParameters {
+        let phase = animatesLimbs ? KeyframeClock.phase(at: date, posture: noData.posture, spirit: noData.spirit) : 0
+        return noData.replacingFrame(posture: noData.posture, keyframePhase: phase)
+    }
+
     /// 肢体动画是否打开（model 层标志；规格 10.2）。
     public static func animatesLimbs(reduceMotion: Bool) -> Bool {
         !reduceMotion
