@@ -28,7 +28,7 @@ struct SceneScreen: View {
                 .ignoresSafeArea()
             chrome
         }
-        .sheet(item: $model.endSheet) { summary in
+        .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
             SessionEndSheet(summary: summary) { rating in
                 Task { await model.rate(rating) }
             }

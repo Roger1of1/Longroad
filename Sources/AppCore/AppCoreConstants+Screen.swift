@@ -41,6 +41,8 @@ extension AppCoreConstants {
     public enum Settings {
         /// App Group UserDefaults 里 `AppPreferences` 的键（主 app 写；组件读其中的「隐藏年龄行」，`WidgetCore.AgeLinePreference`，键在那边另写一份、由 WidgetCoreTests 核对相等）。
         public static let preferencesDefaultsKey = "app.preferences"
+        /// App Group UserDefaults 里「跳过自评」的记忆（`RatingPromptMemory`：会话号 → 记到何时），主 app 读写。
+        public static let ratingPromptDismissalsKey = "app.ratingPromptDismissals"
         /// 裁定值，规格未给：设置页可填的睡眠 RHR 参照点范围（bpm）。与 `AgeParameters.Metric.SleepRHR.clampRange`（40–90）
         /// 同一生理可信范围——参照点落在观测截断之外没有意义。（2026-09-23）
         public static let sleepRHRReferenceRange: ClosedRange<Double> = 40...90

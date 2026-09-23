@@ -32,10 +32,15 @@ final class SceneScreenModel {
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
     /// 本进程里已经弹过（或关掉）的收尾弹层：同一场不反复补弹。
     @ObservationIgnored private var presentedSummaries: Set<UUID> = []
+    /// 关掉（跳过自评）的弹层跨重启的记忆（App Group）：保留期内重开 app 不再补弹。
+    @ObservationIgnored private let ratingMemory: RatingPromptMemory
+    /// 此刻弹着的那一场（弹层关掉时记进 `ratingMemory`）。
+    @ObservationIgnored private var presentedSummaryID: UUID?
     @ObservationIgnored private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene-screen")
 
     init(environment: AppEnvironment) {
         self.environment = environment
+        ratingMemory = RatingPromptMemory(defaults: environment.defaults)
     }
 
     // MARK: - 读
@@ -50,14 +55,29 @@ final class SceneScreenModel {
             logger.error("读取场景快照失败：\(String(describing: error), privacy: .public)")
         }
         await refreshSession()
+        let now = environment.now()
         if endSheet == nil,
            let pending = SessionEndSummary.pending(
-               state: session, at: environment.now(), selfRatingEnabled: environment.preferences.selfRatingEnabled
+               state: session, at: now, selfRatingEnabled: environment.preferences.selfRatingEnabled,
+               dismissed: ratingMemory.dismissedSessionIDs(at: now)
            ),
            !presentedSummaries.contains(pending.sessionID) {
-            presentedSummaries.insert(pending.sessionID)
-            endSheet = pending
+            present(pending)
         }
+    }
+
+    private func present(_ summary: SessionEndSummary) {
+        presentedSummaries.insert(summary.sessionID)
+        presentedSummaryID = summary.sessionID
+        endSheet = summary
+    }
+
+    /// 收尾弹层收起（跳过、划掉、「好」，或自评后收起）：记进 App Group，保留期内重开 app 不再补弹这一场。
+    /// 自评过的那场本来就不会再弹，记下无害。
+    func endSheetDismissed() {
+        guard let id = presentedSummaryID else { return }
+        presentedSummaryID = nil
+        ratingMemory.rememberDismissal(of: id, at: environment.now())
     }
 
     private func refreshSession() async {
@@ -201,11 +221,9 @@ final class SceneScreenModel {
         do {
             if let ended = try await environment.focus.end(reason: .user) {
                 session = ended.state
-                let summary = SessionEndSummary.make(
+                present(SessionEndSummary.make(
                     state: ended.state, cost: ended.cost, selfRatingEnabled: environment.preferences.selfRatingEnabled
-                )
-                presentedSummaries.insert(summary.sessionID)
-                endSheet = summary
+                ))
             }
         } catch {
             logger.error("结束会话失败：\(String(describing: error), privacy: .public)")

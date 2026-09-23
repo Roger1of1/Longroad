@@ -27,9 +27,13 @@ public struct SessionEndSummary: Sendable, Equatable, Identifiable {
     }
 
     /// 打开 app 时补弹：会话在别处结束（组件按钮、快捷指令、兜底、运动自动收尾）、成本已算出、还没自评、自评开着、
-    /// 结束在收尾保留期内（规格 10.5「收尾状态保留 15 分钟」，与 Live Activity 同一个窗）。其余 nil。
-    public static func pending(state: FocusSessionState?, at date: Date, selfRatingEnabled: Bool) -> SessionEndSummary? {
-        guard selfRatingEnabled, let state, let end = state.end, let cost = state.cost, state.selfRating == nil else { return nil }
+    /// 结束在收尾保留期内（规格 10.5「收尾状态保留 15 分钟」，与 Live Activity 同一个窗）、本人没有关掉过这一场的弹层
+    ///（`dismissed`：`RatingPromptMemory` 跨重启的记忆）。其余 nil。
+    public static func pending(
+        state: FocusSessionState?, at date: Date, selfRatingEnabled: Bool, dismissed: Set<UUID> = []
+    ) -> SessionEndSummary? {
+        guard selfRatingEnabled, let state, let end = state.end, let cost = state.cost, state.selfRating == nil,
+              !dismissed.contains(state.id) else { return nil }
         let elapsed = date.timeIntervalSince(end)
         guard elapsed >= 0, elapsed < FocusConstants.endStateRetention else { return nil }
         return make(state: state, cost: cost, selfRatingEnabled: selfRatingEnabled)
