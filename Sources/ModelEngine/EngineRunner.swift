@@ -222,7 +222,9 @@ public enum EngineRunner {
         var behaviorFindings: [BehaviorFinding] = []
         let calendar = Calendar.deterministic(offset: row.timezoneOffset)
         if active.behavior,
-           let weekIndex = weekIndex(of: row.sleepEnd ?? row.cycleStart, calendar: calendar),
+           let weekIndex = BehaviorTrendTest.isoWeekIndex(
+               of: BehaviorTrendTest.calendarAnchor(for: .steps, row: row, calendar: calendar), calendar: calendar
+           ),
            weekIndex != snapshot.lastBehaviorEvalWeek {
             snapshot.lastBehaviorEvalWeek = weekIndex
             let suppressed = snapshot.acute.lastRedDay
@@ -443,15 +445,5 @@ public enum EngineRunner {
         guard z.isFinite else { return z }
         let clip = EngineParameters.FeatureModel.residualClip
         return min(max(z, -clip), clip)
-    }
-
-    // MARK: - 私有：日历
-
-    /// ISO 周序号 = yearForWeekOfYear × 100 + weekOfYear（与 Task 13 `BehaviorTrendTest.weekKey` 同式；`Calendar.deterministic`
-    /// 钉了周一起、首周 ≥4 天，R-2-1）。只用于判断「周变了没有」。
-    private static func weekIndex(of date: Date, calendar: Calendar) -> Int? {
-        let components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
-        guard let year = components.yearForWeekOfYear, let week = components.weekOfYear else { return nil }
-        return year * 100 + week
     }
 }

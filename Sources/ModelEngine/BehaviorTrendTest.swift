@@ -162,21 +162,29 @@ public enum BehaviorTrendTest {
         return row.nightAnchorDate(calendar: calendar)
     }
 
+    /// ISO 周序号 = yearForWeekOfYear × 100 + weekOfYear（`Calendar.deterministic` 钉了周一起、首周 ≥4 天，R-2-1）。
+    /// 周分组（`weekKey`）与 `EngineRunner` 第 9 步的「新周」判定共用这一个公式，改周规则只改这里。
+    /// 同一个固定偏移日历下它随时刻单调不减（年×100 保持 (年, 周) 的字典序）。
+    static func isoWeekIndex(of date: Date, calendar: Calendar) -> Int? {
+        let components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
+        guard let year = components.yearForWeekOfYear, let week = components.weekOfYear else { return nil }
+        return year * 100 + week
+    }
+
     /// 某时刻所在的 ISO 周序号与该周第一天（周一）的月份。
     /// `dateInterval(of: .weekOfYear)` 对 gregorian 日历不会为 nil；万一为 nil 就退回该时刻自己的月份。
     static func weekKey(of date: Date, calendar: Calendar) -> WeekKey? {
-        let components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
-        guard let year = components.yearForWeekOfYear, let week = components.weekOfYear else { return nil }
+        guard let index = isoWeekIndex(of: date, calendar: calendar) else { return nil }
         let firstDay = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date
-        return WeekKey(index: year * 100 + week, month: calendar.component(.month, from: firstDay))
+        return WeekKey(index: index, month: calendar.component(.month, from: firstDay))
     }
 
-    /// 睡眠中点相对 03:00 锚点的折返偏移（秒），范围 (−43200, +43200]。缺 onset/end 或 end ≤ onset 返回 nil。
+    /// 睡眠中点相对 03:00 锚点的折返偏移（秒），范围 [−43200, +43200]（`LocalClock.foldToHalfDay`）。缺 onset/end 或 end ≤ onset 返回 nil。
     static func foldedSleepMidpoint(row: FeatureRow) -> TimeInterval? {
         guard let onset = row.sleepOnset, let end = row.sleepEnd, end > onset else { return nil }
         let midpoint = onset.addingTimeInterval(end.timeIntervalSince(onset) / 2)
-        let seconds = secondsOfDay(midpoint, timezoneOffset: row.timezoneOffset)
-        return foldToHalfDay(seconds - EngineParameters.Behavior.midpointAnchorSecondsOfDay)
+        let seconds = Calendar.localSecondsOfDay(midpoint, offset: row.timezoneOffset)
+        return LocalClock.foldToHalfDay(seconds - EngineParameters.Behavior.midpointAnchorSecondsOfDay)
     }
 
     /// 窗内出现的月份按首次出现顺序，去掉最早周的月份（参照）后就是哑变量列表；
@@ -270,28 +278,5 @@ public enum BehaviorTrendTest {
     private struct WeekBucket {
         let month: Int
         var values: [Double] = []
-    }
-
-    /// 某时刻在给定时区下的本地日内秒数 [0, 86400)。忽略亚秒部分。与 Task 5 `CovariateBuilder` 同规则。
-    private static func secondsOfDay(_ date: Date, timezoneOffset: TimeInterval) -> TimeInterval {
-        let calendar = Calendar.deterministic(offset: timezoneOffset)
-        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
-        // 分三步写：三个 `?? 0` 叠在一个表达式里会让类型检查器超时（Task 5 实测）。
-        let hours: Int = parts.hour ?? 0
-        let minutes: Int = parts.minute ?? 0
-        let seconds: Int = parts.second ?? 0
-        return TimeInterval(hours * 3_600 + minutes * 60 + seconds)
-    }
-
-    /// 把 (−86400, 86400) 内的差折到 (−43200, +43200]。与阶段 1 `ContextLabeler.isLate` 同一规则。
-    private static func foldToHalfDay(_ delta: TimeInterval) -> TimeInterval {
-        var folded = delta
-        if folded > EngineParameters.Covariates.halfDaySeconds {
-            folded -= EngineParameters.Covariates.secondsPerDay
-        }
-        if folded < -EngineParameters.Covariates.halfDaySeconds {
-            folded += EngineParameters.Covariates.secondsPerDay
-        }
-        return folded
     }
 }

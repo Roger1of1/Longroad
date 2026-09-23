@@ -202,16 +202,11 @@ public enum FeatureFilter {
     ///
     /// 规格 5.1 把「入睡时刻」当行为特征建局部水平 + 工作日项；DLM 的水平就是个人典型入睡钟点，
     /// `d_t` 就是当夜带符号的入睡偏移（小时），与 `CovariateBuilder.bedtimeShiftHours` 同单位。
-    /// 用 `Calendar.deterministic(offset:)` 取钟点（全局约束：引擎内不用 `Calendar.current`）；忽略亚秒部分。
+    /// 钟点取周期时区的本地日内秒数（`Calendar.localSecondsOfDay`，与 `Calendar.deterministic(offset:)` 的
+    /// 时/分/秒换算逐位相同、不构造日历；全局约束：引擎内不用 `Calendar.current`）；忽略亚秒部分。
     private static func sleepOnsetHoursFromNoon(row: FeatureRow) -> Double? {
         guard let onset = row.sleepOnset else { return nil }
-        let calendar = Calendar.deterministic(offset: row.timezoneOffset)
-        let parts = calendar.dateComponents([.hour, .minute, .second], from: onset)
-        // 分三步写：三个 `?? 0` 叠在一个表达式里会让类型检查器超时（Task 5 实测 Swift 6.2.4）。
-        let hours: Int = parts.hour ?? 0
-        let minutes: Int = parts.minute ?? 0
-        let seconds: Int = parts.second ?? 0
-        let secondsOfDay = TimeInterval(hours * 3600 + minutes * 60 + seconds)
+        let secondsOfDay = Calendar.localSecondsOfDay(onset, offset: row.timezoneOffset)
         let day = EngineParameters.Covariates.secondsPerDay
         // 先加一整天再取余，保证钟点早于锚点（凌晨到正午）时结果仍落在 [0, 86400)
         let sinceNoon = (secondsOfDay - EngineParameters.FeatureModel.sleepOnsetDayAnchor + day)
