@@ -73,8 +73,7 @@ public enum SleepRegularityIndex {
     /// 最近 4 个非 nil 周值的均值（调用方只传非 nil 周，按时间升序；多于 4 个只取最近 4 个），<4 → nil；截断 [60, 95]。
     public static func smoothed(weekly: [Double]) -> Double? {
         let recent = weekly.suffix(P.smoothingWeeks)
-        guard recent.count >= P.smoothingWeeks else { return nil }
-        let mean = recent.reduce(0, +) / Double(recent.count)
+        guard recent.count >= P.smoothingWeeks, let mean = DeterministicStats.mean(Array(recent)) else { return nil }
         return min(max(mean, P.clamp.lowerBound), P.clamp.upperBound)
     }
 }

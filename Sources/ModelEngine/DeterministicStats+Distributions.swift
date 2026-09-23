@@ -1,65 +1,16 @@
 import Foundation
+import VitalsCore
 
-/// 引擎内全部描述统计与分布函数。纯函数，无状态，同一输入逐位同一输出。
+/// `DeterministicStats` 的分布函数部分（描述统计在 VitalsCore）。纯函数，无状态，同一输入逐位同一输出。
 ///
 /// 约定：
-/// - 输入必须是有限数；含 NaN 的数组排序结果未定义，调用方负责在构建特征行时过滤。
-/// - 样本不足时返回 nil（不是 0、不是 NaN），与规格 4.4「缺失不插值」一致。
 /// - 分布函数对非法参数（df ≤ 0、df 非有限、p ∉ [0,1]、NaN）返回 NaN 不崩溃（裁定 R-2-2）：
 ///   规格 12 的故障表把 NaN 视为「模型状态损坏」信号，Task 14 负责检测并降级，绝不传播。
 ///   df = +∞ 也算非法而不取正态极限：引擎里 df 是折扣累积的有限值（稳态 ≤ 50），出现 ∞ 只可能是
 ///   上游状态损坏，返回 NaN 让 Task 14 抓到，比静默换成 Φ 更安全。
-/// - 数值算法的容差与迭代上限在 `EngineParameters.Numerics`（R-1-2 裁定值），本文件不含魔法数字。
-public enum DeterministicStats {
-
-    // MARK: - 描述统计
-
-    /// 中位数。偶数个取中间两数的平均。空数组返回 nil。
-    public static func median(_ xs: [Double]) -> Double? {
-        guard !xs.isEmpty else { return nil }
-        let sorted = xs.sorted()
-        let n = sorted.count
-        if n % 2 == 1 {
-            return sorted[n / 2]
-        }
-        return (sorted[n / 2 - 1] + sorted[n / 2]) / 2
-    }
-
-    /// 绝对中位差 median(|x − center|)，**不乘** 1.4826。
-    /// 规格 7.1 的 z 分母 1.4826 × MAD 由 RobustBaseline（Task 7）用 `EngineParameters.Baseline.madToSigma` 乘上去，
-    /// 典型范围「中位数 ± 2 × MAD」用的是这里的原始 MAD。空数组返回 nil。
-    public static func mad(_ xs: [Double], center: Double) -> Double? {
-        median(xs.map { abs($0 - center) })
-    }
-
-    /// 算术平均，顺序累加 `reduce(0, +) / n`。空数组返回 nil。
-    /// 与 Python `functools.reduce(operator.add, xs, 0.0) / n` 逐位一致；Python ≥ 3.12 的内建 `sum()`
-    /// 对浮点改用 Neumaier 补偿求和，不逐位等于顺序累加（`sum([0.1]*10) == 1.0` 而顺序累加得 0.9999999999999999），
-    /// Task 10 生成参考值不要用它。
-    public static func mean(_ xs: [Double]) -> Double? {
-        guard !xs.isEmpty else { return nil }
-        return xs.reduce(0, +) / Double(xs.count)
-    }
-
-    /// 样本标准差（分母 n − 1）。n < 2 返回 nil。
-    public static func sampleSD(_ xs: [Double]) -> Double? {
-        guard xs.count >= 2, let m = mean(xs) else { return nil }
-        let sumOfSquares = xs.reduce(0) { $0 + ($1 - m) * ($1 - m) }
-        return (sumOfSquares / Double(xs.count - 1)).squareRoot()
-    }
-
-    /// 分位数，p ∈ [0, 1]（不是 0–100），线性插值（R 的 type 7 / NumPy 默认）：
-    /// 秩 r = p·(n − 1)，在 sorted[⌊r⌋] 与 sorted[⌈r⌉] 之间按小数部分插值。
-    /// 空数组或 p 越界（含 NaN）返回 nil。
-    public static func percentile(_ xs: [Double], _ p: Double) -> Double? {
-        guard !xs.isEmpty, p >= 0, p <= 1 else { return nil }
-        let sorted = xs.sorted()
-        let rank = p * Double(sorted.count - 1)
-        let lower = Int(rank.rounded(.down))
-        let upper = min(lower + 1, sorted.count - 1)
-        let fraction = rank - Double(lower)
-        return sorted[lower] + fraction * (sorted[upper] - sorted[lower])
-    }
+/// - 数值算法的容差与迭代上限在 `EngineParameters.Numerics`（R-1-2 裁定值），本文件不含魔法数字；
+///   这是它们留在 ModelEngine、不随描述统计搬进 VitalsCore 的原因。
+extension DeterministicStats {
 
     // MARK: - 分布函数
 

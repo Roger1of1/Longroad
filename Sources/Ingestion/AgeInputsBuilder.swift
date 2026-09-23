@@ -73,8 +73,8 @@ public enum AgeInputsBuilder {
     /// 规格 6.3：校准偏置 = 实验室值 − 同期 Apple 60 日均值。窗内没有样本 → nil（没有均值可减）。
     public static func vo2MaxCalibrationOffset(calibration: Double, samples: [(date: Date, value: Double)], now: Date) -> Double? {
         let qualified = qualifiedVO2Samples(samples, now: now)
-        guard !qualified.isEmpty, calibration.isFinite else { return nil }
-        return calibration - mean(qualified.map(\.value))
+        guard calibration.isFinite, let mean = DeterministicStats.mean(qualified.map(\.value)) else { return nil }
+        return calibration - mean
     }
 
     /// 状态项的 ρ：≥42 对时用自身估计（|r| 钳 [0, 0.9]），否则规格默认 0.5。
@@ -108,11 +108,11 @@ public enum AgeInputsBuilder {
     }
 
     static func vo2MaxObservation(_ qualified: [(date: Date, value: Double)], now: Date) -> MetricObservation? {
-        guard !qualified.isEmpty else { return nil }
+        guard let mean = DeterministicStats.mean(qualified.map(\.value)) else { return nil }
         let staleStart = now.addingTimeInterval(-TimeInterval(AgeParameters.Metric.VO2Max.staleAfterDays) * 86_400)
         let n = qualified.count
         return MetricObservation(
-            value: mean(qualified.map(\.value)),
+            value: mean,
             posteriorSD: vo2MaxSampleSD / Double(n).squareRoot(),
             sampleCount: n,
             isStale: recentCount(qualified, since: staleStart) == 0
@@ -138,7 +138,7 @@ public enum AgeInputsBuilder {
     static func sriObservation(weekly: [Double]) -> MetricObservation? {
         guard let smoothed = SleepRegularityIndex.smoothed(weekly: weekly) else { return nil }
         let n = weekly.count
-        return MetricObservation(value: smoothed, posteriorSD: sampleSD(weekly) / Double(n).squareRoot(), sampleCount: n)
+        return MetricObservation(value: smoothed, posteriorSD: (DeterministicStats.sampleSD(weekly) ?? 0) / Double(n).squareRoot(), sampleCount: n)
     }
 
     /// 近 8 周里至少有一条步速样本的周数（按 `WeekIndex` 分组）。
@@ -156,17 +156,5 @@ public enum AgeInputsBuilder {
         let start = calendar.startOfDay(for: first.cycleStart)
         let today = calendar.startOfDay(for: now)
         return max(0, calendar.dateComponents([.day], from: start, to: today).day ?? 0)
-    }
-
-    static func mean(_ values: [Double]) -> Double {
-        values.reduce(0, +) / Double(values.count)
-    }
-
-    /// 样本标准差（n − 1）；n < 2 → 0。
-    static func sampleSD(_ values: [Double]) -> Double {
-        guard values.count >= 2 else { return 0 }
-        let m = mean(values)
-        let sum = values.reduce(0) { $0 + ($1 - m) * ($1 - m) }
-        return (sum / Double(values.count - 1)).squareRoot()
     }
 }

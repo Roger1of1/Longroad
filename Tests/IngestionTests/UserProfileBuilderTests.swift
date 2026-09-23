@@ -1,6 +1,7 @@
 import Foundation
 import ModelEngine
 import Testing
+import VitalsCore
 @testable import Ingestion
 
 @Suite("组合根的档案构造：整年量化与缺省不冒充")

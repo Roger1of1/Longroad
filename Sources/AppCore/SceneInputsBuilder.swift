@@ -92,7 +92,7 @@ public enum SceneInputsBuilder {
     /// 习惯起床 = 近 `habitualMedianDays` 内非小睡睡眠 `end` 的当地钟点中位数（自当地 00:00 起的秒数）；没有记录 → nil。
     public static func habitualWakeSecondsOfDay(sleeps: [SleepRecord], now: Date, calendar: Calendar) -> TimeInterval? {
         let ends = recentMainSleeps(sleeps, now: now, calendar: calendar).map { secondsOfDay($0.end, calendar: calendar) }
-        return median(ends)
+        return DeterministicStats.median(ends)
     }
 
     /// 习惯入睡 = 近 28 日非小睡睡眠 `start` 的当地钟点中位数；12:00 之前的入睡按次日（+24 h）计再取中位、最后归回 [0, 24 h)
@@ -103,7 +103,7 @@ public enum SceneInputsBuilder {
             let seconds = secondsOfDay(sleep.start, calendar: calendar)
             return seconds < wrap ? seconds + 86_400 : seconds
         }
-        guard let value = median(starts) else { return nil }
+        guard let value = DeterministicStats.median(starts) else { return nil }
         return value.truncatingRemainder(dividingBy: 86_400)
     }
 
@@ -146,15 +146,5 @@ public enum SceneInputsBuilder {
 
     static func secondsOfDay(_ date: Date, calendar: Calendar) -> TimeInterval {
         date.timeIntervalSince(calendar.startOfDay(for: date))
-    }
-
-    static func median(_ values: [TimeInterval]) -> TimeInterval? {
-        guard !values.isEmpty else { return nil }
-        let sorted = values.sorted()
-        let mid = sorted.count / 2
-        if sorted.count.isMultiple(of: 2) {
-            return (sorted[mid - 1] + sorted[mid]) / 2
-        }
-        return sorted[mid]
     }
 }

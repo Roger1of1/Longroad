@@ -1,5 +1,6 @@
 import Foundation
 import ModelEngine
+import VitalsCore
 
 /// 微生命换算（规格 6.6）。纯函数、确定性；不读时钟、不读日历。
 ///
@@ -30,7 +31,7 @@ public enum MicrolifeConverter {
     public static func stepsYears(steps: Double, ageYears: Double) -> Double {
         precondition(steps.isFinite, "steps 必须是有限数")
         let knots = settlementKnots(ageYears: ageYears)
-        return piecewiseLinear(knots, at: steps)
+        return PiecewiseLinear.interpolate(xs: knots.map(\.steps), ys: knots.map(\.years), at: steps)
     }
 
     /// 短睡当量：<6 h +1.3；6–8.5 h 0；>8.5 h 第一版 0（`Sleep.longYears`）。
@@ -89,19 +90,5 @@ public enum MicrolifeConverter {
     /// 画面版节点（规格 10.1）：结算版前面加一点 (0 步, +3.0)，0–首点线性过渡；≥60 岁平移后首点仍为 0。
     public static func sceneKnots(ageYears: Double) -> [(steps: Double, years: Double)] {
         [(steps: 0, years: P.Scene.zeroStepYears)] + settlementKnots(ageYears: ageYears)
-    }
-
-    /// 分段线性：首点以下取首点值，末点以上取末点值。
-    static func piecewiseLinear(_ knots: [(steps: Double, years: Double)], at x: Double) -> Double {
-        let count = knots.count
-        guard x > knots[0].steps else { return knots[0].years }
-        guard x < knots[count - 1].steps else { return knots[count - 1].years }
-        var index = 0
-        while index + 1 < count - 1, x >= knots[index + 1].steps {
-            index += 1
-        }
-        let (x0, y0) = knots[index]
-        let (x1, y1) = knots[index + 1]
-        return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
     }
 }

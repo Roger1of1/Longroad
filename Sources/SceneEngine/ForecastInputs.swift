@@ -10,7 +10,7 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
     public let habitualWakeSecondsOfDay: TimeInterval
     /// 最近一次运动状态（规格 10.4）的结束时刻；无运动为 nil，E ≡ 0。
     public let lastWorkoutEnd: Date?
-    /// 当地固定偏移（秒），来自 cycle 的 timezone_offset；`Calendar.sceneCalendar(offset:)` 用它定「当地当日」。
+    /// 当地固定偏移（秒），来自 cycle 的 timezone_offset；`Calendar.deterministic(offset:)` 用它定「当地当日」。
     public let timezoneOffset: TimeInterval
     /// `wakeTime` 来自 Apple 首个心率样本（无 WHOOP 睡眠记录）→ S₀ 直接取稳态值，不递推。
     public let usesSteadyStateStart: Bool

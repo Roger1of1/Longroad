@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 三态活动识别（静坐 / 走路 / 运动）+ 未知，与运动结束判定（规格 10.4）。
 ///
@@ -38,12 +39,7 @@ public enum ActivityRecognizer {
             return heartRate
         }
         guard resting.count >= SceneConstants.Activity.Baseline.windowMinimumBuckets else { return nil }
-        let sorted = resting.sorted()
-        let mid = sorted.count / 2
-        if sorted.count.isMultiple(of: 2) {
-            return (sorted[mid - 1] + sorted[mid]) / 2
-        }
-        return sorted[mid]
+        return DeterministicStats.median(resting)
     }
 
     // MARK: - 逐桶状态机

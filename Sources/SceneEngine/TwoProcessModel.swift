@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 两过程模型（规格 10.3）：R(t) = S(t) + C(t) + W(t) + E(t)。纯函数、确定性；时刻由调用方传入。
 ///
@@ -85,7 +86,7 @@ public enum TwoProcessModel {
     /// φ₂₄ 的绝对时刻：起床当日（当地，固定偏移日历）的 00:00 + 习惯起床钟点 + φ₂₄ 偏移（−2 h）。
     /// C 的两个分量周期都整除 24 h，锚在哪一天不改变数值；锚在起床当日让 |t − φ| 不超过一两天，cos 的自变量不累积。
     static func circadianPhase(inputs: ForecastInputs) -> Date {
-        let calendar = Calendar.sceneCalendar(offset: inputs.timezoneOffset)
+        let calendar = Calendar.deterministic(offset: inputs.timezoneOffset)
         let dayStart = calendar.startOfDay(for: inputs.wakeTime)
         return dayStart.addingTimeInterval(inputs.habitualWakeSecondsOfDay + Forecast.phi24OffsetHours * secondsPerHour)
     }

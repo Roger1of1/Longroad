@@ -1,6 +1,7 @@
 import Foundation
 import ModelEngine
 import Testing
+import VitalsCore
 @testable import Ingestion
 
 @Suite("WHOOP 每日请求预算")

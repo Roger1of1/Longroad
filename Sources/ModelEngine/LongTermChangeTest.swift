@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 规格 7.2 长期层：每 4 周一次，用趋势块斜率的后验推 8 周（56 天）累计变化，做三道门判定。
 /// 纯函数、无状态、不看日历；节奏（每 28 天，`EngineParameters.LongTerm.evaluationIntervalDays`）

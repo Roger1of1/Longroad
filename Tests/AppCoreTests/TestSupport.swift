@@ -48,7 +48,7 @@ func makeDefaults() -> SharedDefaults {
 /// 固定偏移 +8 h 的日历（与 SceneEngine 测试的 `GoldenDay` 同一天：2026-03-01）。
 enum Fixture {
     static let offset: TimeInterval = 8 * 3_600
-    static let calendar = Calendar.sceneCalendar(offset: offset)
+    static let calendar = Calendar.deterministic(offset: offset)
     /// 2026-03-01T00:00:00+08:00。
     static let day0 = Date(timeIntervalSince1970: 1_772_294_400)
 

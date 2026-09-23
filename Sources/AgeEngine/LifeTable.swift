@@ -1,5 +1,6 @@
 import Foundation
 import ModelEngine
+import VitalsCore
 
 /// 一个区域的期望寿命表（规格 6.6：RLE 取用户所在地寿命表按性别/年龄的剩余寿命期望，随生日自动更新）。
 ///
@@ -10,6 +11,8 @@ public struct LifeTable: Sendable, Equatable, Codable {
     public let ages: [Int]
     public let maleRemaining: [Double]
     public let femaleRemaining: [Double]
+    /// `ages` 的 Double 副本，构造时算一次，查表时不再逐点转换（不参与编码）。
+    private let agesAsDouble: [Double]
 
     /// 找不到区域时调用方回退的区域（`AgeParameters.Microlife.LifeTables.fallbackRegion`）。
     public static let fallbackRegion: String = AgeParameters.Microlife.LifeTables.fallbackRegion
@@ -24,6 +27,7 @@ public struct LifeTable: Sendable, Equatable, Codable {
         self.ages = ages
         self.maleRemaining = maleRemaining
         self.femaleRemaining = femaleRemaining
+        self.agesAsDouble = ages.map(Double.init)
     }
 
     // MARK: - 查表
@@ -31,17 +35,7 @@ public struct LifeTable: Sendable, Equatable, Codable {
     /// 按性别与年龄取剩余寿命期望（年）：线性插值，越界取端值。
     public func remainingLifeExpectancy(sex: Sex, ageYears: Double) -> Double {
         precondition(ageYears.isFinite && ageYears >= 0, "ageYears 必须是有限非负数")
-        let values = remaining(for: sex)
-        let count = ages.count
-        guard ageYears > Double(ages[0]) else { return values[0] }
-        guard ageYears < Double(ages[count - 1]) else { return values[count - 1] }
-        var index = 0
-        while index + 1 < count - 1, ageYears >= Double(ages[index + 1]) {
-            index += 1
-        }
-        let x0 = Double(ages[index]), x1 = Double(ages[index + 1])
-        let fraction = (ageYears - x0) / (x1 - x0)
-        return values[index] + (values[index + 1] - values[index]) * fraction
+        return PiecewiseLinear.interpolate(xs: agesAsDouble, ys: remaining(for: sex), at: ageYears)
     }
 
     private func remaining(for sex: Sex) -> [Double] {

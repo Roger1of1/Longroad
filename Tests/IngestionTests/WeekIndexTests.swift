@@ -1,6 +1,7 @@
 import Foundation
 import ModelEngine
 import Testing
+import VitalsCore
 @testable import Ingestion
 
 @Suite("周序号（周更节拍）")

@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 专注成本四量与那一句话（规格 10.5「这段花了身体多少」）：纯函数，输入是会话状态、会话期间的心率桶与 HR_base。
 ///
@@ -34,9 +35,7 @@ public enum FocusCostCalculator {
 
     /// 高多少：有心率桶的均值 − HR_base；无桶 nil。
     private static func elevation(observed: [(start: Date, hr: Double)], baseline: Double) -> Double? {
-        guard !observed.isEmpty else { return nil }
-        let mean = observed.map(\.hr).reduce(0, +) / Double(observed.count)
-        return mean - baseline
+        DeterministicStats.mean(observed.map(\.hr)).map { $0 - baseline }
     }
 
     /// 一路往上：心率对时间的最小二乘斜率，换算成 bpm / 10 min；少于 3 桶或时间无跨度 nil。
@@ -44,9 +43,7 @@ public enum FocusCostCalculator {
         guard observed.count >= FocusConstants.Cost.minimumSlopeBuckets, let origin = observed.first?.start else { return nil }
         let xs = observed.map { $0.start.timeIntervalSince(origin) / FocusConstants.Cost.slopeUnit }
         let ys = observed.map(\.hr)
-        let n = Double(xs.count)
-        let meanX = xs.reduce(0, +) / n
-        let meanY = ys.reduce(0, +) / n
+        guard let meanX = DeterministicStats.mean(xs), let meanY = DeterministicStats.mean(ys) else { return nil }
         var sxx = 0.0, sxy = 0.0
         for (x, y) in zip(xs, ys) {
             sxx += (x - meanX) * (x - meanX)
@@ -77,8 +74,7 @@ public enum FocusCostCalculator {
                 }
             }
         }
-        guard !minutes.isEmpty else { return nil }
-        return minutes.reduce(0, +) / Double(minutes.count)
+        return DeterministicStats.mean(minutes)
     }
 
     // MARK: - 句子

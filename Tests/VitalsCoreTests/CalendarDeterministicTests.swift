@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ModelEngine
+@testable import VitalsCore
 
 @Suite("确定性日历")
 struct CalendarDeterministicTests {

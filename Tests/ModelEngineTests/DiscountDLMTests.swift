@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import VitalsCore
 @testable import ModelEngine
 
 @Suite("折扣 DLM")

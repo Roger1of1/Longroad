@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 规格 7.3 行为层：非重叠日历周统计量上的贝叶斯斜率检验。纯函数，不看日历「今天」、不产生随机数。
 ///

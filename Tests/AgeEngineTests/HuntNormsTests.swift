@@ -58,6 +58,14 @@ struct HuntNormsTests {
         #expect(isApproximatelyEqual(AgeParameters.Norms.vo2Max(sex: .female, ageYears: 52), 35.6, tolerance: 1e-12))
     }
 
+    @Test("每个锚点（含内部锚点）两性别都逐位取表值，不经 y0 + (y1 − y0) × 1 的舍入")
+    func everyAnchorReturnsTableValueExactly() {
+        for row in AgeParameters.Norms.hunt {
+            #expect(AgeParameters.Norms.vo2Max(sex: .male, ageYears: row.anchorAge) == row.male, "\(row.anchorAge)")
+            #expect(AgeParameters.Norms.vo2Max(sex: .female, ageYears: row.anchorAge) == row.female, "\(row.anchorAge)")
+        }
+    }
+
     @Test("锚点之外不外推：<25 取 20s 值，>75 取 70+ 值")
     func clampedBeyondAnchors() {
         #expect(AgeParameters.Norms.interpolationLowerAnchor == 25 && AgeParameters.Norms.interpolationUpperAnchor == 75)

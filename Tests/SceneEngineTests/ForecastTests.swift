@@ -212,6 +212,19 @@ struct ComponentTests {
         #expect(isApproximatelyEqual(full, p.a24 + p.a12 * cos(2 * .pi * -9.5 / 12), tolerance: 1e-12))
     }
 
+    @Test("startOfDay 用固定偏移，φ₂₄ 锚在起床当日 00:00 + 习惯钟点 − 2 h")
+    func phaseAnchorsOnLocalDay() {
+        let inputs = GoldenDay.inputs()
+        let phase = TwoProcessModel.circadianPhase(inputs: inputs)
+        #expect(phase == GoldenDay.at(day: 0, hour: 5))
+        // 起床落在当地 00:30（夜班）也锚在当日。
+        let nightShift = ForecastInputs(
+            episodes: [], wakeTime: GoldenDay.at(day: 0, hour: 0.5), habitualWakeSecondsOfDay: 0.5 * 3_600,
+            lastWorkoutEnd: nil, timezoneOffset: GoldenDay.offset, usesSteadyStateStart: true
+        )
+        #expect(TwoProcessModel.circadianPhase(inputs: nightShift) == GoldenDay.at(day: 0, hour: -1.5))
+    }
+
     @Test("W 从 W₀ 起按 τ_W 衰减，起床前钳为 W₀")
     func sleepInertiaDecays() {
         let inputs = GoldenDay.inputs()

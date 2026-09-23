@@ -2,6 +2,7 @@
 import Foundation
 import HealthKit
 import ModelEngine
+import VitalsCore
 
 /// `HealthProfileReading` 的真实实现。薄封装：HealthKit 只负责给数，映射与中位数是纯函数、可单测。
 public struct HealthKitProfileReader: HealthProfileReading {
@@ -106,13 +107,7 @@ public struct HealthKitProfileReader: HealthProfileReading {
             guard let delta = calendar.dateComponents([.day], from: previous, to: next).day else { continue }
             intervals.append(Double(delta))
         }
-        guard !intervals.isEmpty else { return nil }
-        intervals.sort()
-        let middle = intervals.count / 2
-        if intervals.count.isMultiple(of: 2) {
-            return (intervals[middle - 1] + intervals[middle]) / 2
-        }
-        return intervals[middle]
+        return DeterministicStats.median(intervals)
     }
 }
 #endif

@@ -110,10 +110,10 @@ public enum StatusItem {
             else { continue }
             pairs.append((hrv, rhr))
         }
-        guard pairs.count >= S.intraCorrelationMinimumPairs else { return nil }
-        let n = Double(pairs.count)
-        let meanHRV = pairs.reduce(0) { $0 + $1.hrv } / n
-        let meanRHR = pairs.reduce(0) { $0 + $1.rhr } / n
+        guard pairs.count >= S.intraCorrelationMinimumPairs,
+              let meanHRV = DeterministicStats.mean(pairs.map(\.hrv)),
+              let meanRHR = DeterministicStats.mean(pairs.map(\.rhr))
+        else { return nil }
         var covariance = 0.0
         var varianceHRV = 0.0
         var varianceRHR = 0.0

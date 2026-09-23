@@ -59,7 +59,6 @@ public enum DailyMicrolifeSettler {
         let window = days.suffix(P.rollingWindowDays)
         let evaluable = window.filter(\.isEvaluable)
         guard evaluable.count >= P.rollingMinimumEvaluable else { return nil }
-        let sum = evaluable.reduce(0) { $0 + $1.value }
-        return sum / Double(evaluable.count)
+        return DeterministicStats.mean(evaluable.map(\.value))
     }
 }

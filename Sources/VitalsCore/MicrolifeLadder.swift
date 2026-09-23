@@ -29,19 +29,11 @@ public struct MicrolifeLadder: Sendable, Equatable, Codable {
         self.microliveKnots = microliveKnots
     }
 
-    /// 步数项微生命：节点间分段线性，两端封顶（< 首点取首点值，> 末点取末点值）。非有限步数按 0 步。
+    /// 步数项微生命：节点间分段线性（`PiecewiseLinear`），两端封顶（< 首点取首点值，> 末点取末点值）。
+    /// 非有限步数（含 +∞）按 0 步，取首点值。
     public func stepMicrolives(atSteps steps: Double) -> Double {
-        let count = stepKnots.count
-        guard steps.isFinite, steps > stepKnots[0] else { return microliveKnots[0] }
-        guard steps < stepKnots[count - 1] else { return microliveKnots[count - 1] }
-        var index = 0
-        while index + 1 < count - 1, steps >= stepKnots[index + 1] {
-            index += 1
-        }
-        let x0 = stepKnots[index], x1 = stepKnots[index + 1]
-        let y0 = microliveKnots[index], y1 = microliveKnots[index + 1]
-        let fraction = (steps - x0) / (x1 - x0)
-        return y0 + (y1 - y0) * fraction
+        guard steps.isFinite else { return microliveKnots[0] }
+        return PiecewiseLinear.interpolate(xs: stepKnots, ys: microliveKnots, at: steps)
     }
 
     /// 当日理论最低：ML_sleep(<6 h) + ML_steps(首点)。

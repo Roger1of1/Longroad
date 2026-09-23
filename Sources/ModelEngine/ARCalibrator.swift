@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 规格 7.1 确认层的阈值校准（Task 10）。
 ///

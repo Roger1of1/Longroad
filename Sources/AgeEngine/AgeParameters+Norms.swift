@@ -1,5 +1,6 @@
 import Foundation
 import ModelEngine
+import VitalsCore
 
 extension AgeParameters {
 
@@ -29,29 +30,19 @@ extension AgeParameters {
         public static let interpolationLowerAnchor: Double = 25
         public static let interpolationUpperAnchor: Double = 75
 
-        /// 同龄同性别 VO2peak 参照（mL/kg/min）。
+        /// `hunt` 拆成插值用的三列，只算一次。
+        private static let huntAnchorAges: [Double] = hunt.map(\.anchorAge)
+        private static let huntMale: [Double] = hunt.map(\.male)
+        private static let huntFemale: [Double] = hunt.map(\.female)
+
+        /// 同龄同性别 VO2peak 参照（mL/kg/min）：锚点间 `PiecewiseLinear`，首锚点以下 / 末锚点以上取端值。
         public static func vo2Max(sex: Sex, ageYears: Double) -> Double {
             precondition(ageYears.isFinite && ageYears >= 0, "ageYears 必须是有限非负数")
-            func value(_ row: (anchorAge: Double, male: Double, female: Double)) -> Double {
-                switch sex {
-                case .male: row.male
-                case .female: row.female
-                }
+            let values = switch sex {
+            case .male: huntMale
+            case .female: huntFemale
             }
-            guard let first = hunt.first, let last = hunt.last else {
-                preconditionFailure("HUNT 常模表不能为空")
-            }
-            if ageYears <= first.anchorAge { return value(first) }
-            if ageYears >= last.anchorAge { return value(last) }
-            for index in 1..<hunt.count {
-                let lower = hunt[index - 1]
-                let upper = hunt[index]
-                if ageYears <= upper.anchorAge {
-                    let fraction = (ageYears - lower.anchorAge) / (upper.anchorAge - lower.anchorAge)
-                    return value(lower) + fraction * (value(upper) - value(lower))
-                }
-            }
-            return value(last)
+            return PiecewiseLinear.interpolate(xs: huntAnchorAges, ys: values, at: ageYears)
         }
     }
 

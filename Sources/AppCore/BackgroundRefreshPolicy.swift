@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// BGAppRefreshTask 的 `earliestBeginDate`（规格 11.4 触发 4、15「BGAppRefresh」；承接清单第一节第 8 条）：
 /// 近 14 天主睡眠结束时刻的当地钟点中位数 + 20 分钟，在 `now` 之后的下一次；没有历史 → `now + 8 h`。纯函数。
@@ -10,7 +11,7 @@ public enum BackgroundRefreshPolicy {
         let secondsOfDay = mainSleepEnds
             .filter { $0 >= windowStart && $0 <= now }
             .map { $0.timeIntervalSince(calendar.startOfDay(for: $0)) }
-        guard let median = SceneInputsBuilder.median(secondsOfDay) else {
+        guard let median = DeterministicStats.median(secondsOfDay) else {
             return now.addingTimeInterval(AppCoreConstants.Background.fallbackLeadTime)
         }
         let target = median + AppCoreConstants.Background.earliestBeginLeadTime
