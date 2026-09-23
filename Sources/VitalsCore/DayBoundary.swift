@@ -1,9 +1,10 @@
 import Foundation
 
-/// 把 WHOOP 的 cycle / sleep / recovery 三类记录组装成生理日。
+/// WHOOP 的 cycle / sleep / recovery 三类记录之间的日边界：周期的主睡眠与它自己的白天窗口。
 ///
 /// 周期模型见 `CycleSelection` 的文档注释（规格 4.3）：周期从主睡眠入睡开始，
-/// recovery 属周期首那一觉，白天在睡醒之后、下次入睡之前。
+/// recovery 属周期首那一觉，白天在睡醒之后、下次入睡之前。所有「一天」以 `cycle_id` 为键，不用日历日；
+/// 「今晨的状态」与「今天的行为」属于同一个周期，「昨天的行为」是上一个周期的白天。
 public enum DayBoundary {
 
     /// 主睡眠入睡时刻与 `cycle.start` 之间允许的最大偏差，秒。
@@ -46,30 +47,5 @@ public enum DayBoundary {
     public static func daytimeWindow(for cycle: CycleRecord, mainSleep: SleepRecord) -> Range<Date>? {
         guard let end = cycle.end, mainSleep.end < end else { return nil }
         return mainSleep.end..<end
-    }
-
-    /// 组装成按时间升序的生理日序列。进行中的周期与找不到主睡眠的周期被跳过。
-    public static func assemble(
-        cycles: [CycleRecord],
-        sleeps: [SleepRecord],
-        recoveries: [RecoveryRecord]
-    ) -> [PhysiologicalDay] {
-        let recoveryByCycle = Dictionary(
-            recoveries.map { ($0.cycleID, $0) },
-            uniquingKeysWith: { lhs, rhs in lhs.updatedAt >= rhs.updatedAt ? lhs : rhs }
-        )
-        return cycles
-            .sorted { $0.start < $1.start }
-            .compactMap { cycle in
-                let recovery = recoveryByCycle[cycle.cycleID]
-                guard let mainSleep = mainSleep(for: cycle, recovery: recovery, in: sleeps),
-                      let window = daytimeWindow(for: cycle, mainSleep: mainSleep) else { return nil }
-                return PhysiologicalDay(
-                    cycleID: cycle.cycleID,
-                    daytimeWindow: window,
-                    morningRecovery: recovery,
-                    timezoneOffset: cycle.timezoneOffset
-                )
-            }
     }
 }
