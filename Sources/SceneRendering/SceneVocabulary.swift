@@ -1,6 +1,6 @@
 import SceneEngine
 
-/// 场景的文字说法：accessoryInline 的坡度词（规格 10.6「平地 / 缓坡 / 上坡 / 陡坡」）与旁白标签。
+/// 场景的文字说法：accessoryInline 的坡度词（规格 10.6「平地 / 缓坡 / 上坡 / 陡坡」）、旁白标签与自评五档的读法。
 /// 只有词，没有度量数字（规格 10.6「无数字原则」；测试逐字核对）。
 public enum SceneVocabulary {
 
@@ -49,5 +49,16 @@ public enum SceneVocabulary {
             parts.append("小人还是线稿")
         }
         return parts.joined(separator: "，")
+    }
+
+    /// 自评一到五的读法（旁白与按钮标签；规格 10.5「从拖着腿到精神抖擞」）。越界钳到两端。
+    public static func selfRatingWord(_ value: Int) -> String {
+        switch min(max(value, 1), 5) {
+        case 1: "拖着腿"
+        case 2: "有点累"
+        case 3: "还行"
+        case 4: "挺好"
+        default: "精神抖擞"
+        }
     }
 }

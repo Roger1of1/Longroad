@@ -43,7 +43,8 @@ public enum VitalsStoreLocation: Sendable {
     ///
     /// 幂等：子目录已存在时不报错，重复调用同样成功。
     public static func prepareStoreDirectory(inContainer containerURL: URL) throws -> URL {
-        let directory = containerURL.appendingPathComponent(storeDirectoryName, isDirectory: true)
+        let storeURL = storeURL(inContainer: containerURL)
+        let directory = storeURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
         var mutableDirectory = directory
@@ -51,7 +52,17 @@ public enum VitalsStoreLocation: Sendable {
         resourceValues.isExcludedFromBackup = true
         try mutableDirectory.setResourceValues(resourceValues)
 
-        return directory.appendingPathComponent(storeFileName)
+        return storeURL
+    }
+
+    /// 容器内存储文件的 URL（`<容器>/VitalsStore/default.store`），**不碰文件系统**。
+    ///
+    /// widget 的只读路径用它（阶段 3 Task 14）：widget 进程不建目录、不设备份标志——那是主 app 的写操作，
+    /// 目录还不存在就说明 app 从没开过库，只读路径按 schema 标记缺失处理。`prepareStoreDirectory` 用同一个拼法。
+    public static func storeURL(inContainer containerURL: URL) -> URL {
+        containerURL
+            .appendingPathComponent(storeDirectoryName, isDirectory: true)
+            .appendingPathComponent(storeFileName)
     }
 
     /// 逐文件排除，第二道防线（不是主要依赖对象，见上方类型文档）。

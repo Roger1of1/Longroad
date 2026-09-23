@@ -20,6 +20,19 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- dualvitals://：组件与 Live Activity 的唯一深链 dualvitals://scene（规格 10.6，阶段 3 Task 14）；WHOOP 授权回调
+	     dualvitals://whoop/callback 由 ASWebAuthenticationSession 自己截获，不经这里。 -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.thinkspace.dualvitals</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>dualvitals</string>
+			</array>
+		</dict>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

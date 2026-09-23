@@ -88,6 +88,9 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/DualVitals.entitlements
         # HealthKit / App Groups / Background Modes / Live Activity 的声明都在 Info.plist 与 entitlements 里。
         ENABLE_PREVIEWS: YES
+        # `Shared/Intents/` 的 `LiveActivityIntent`（开始 / 结束专注、自评）编进 app 与 widget 两个 target，由系统在 app 进程执行；
+        # 执行体 `App/Intents/FocusIntentHandler.swift` 只在 app target 里，`perform()` 靠这个条件只在 app 里调它（阶段 3 Task 14）。
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DUALVITALS_APP"
 
   DualVitalsWidget:
     type: app-extension
@@ -101,6 +104,7 @@ targets:
     dependencies:
       # widget 进程只读一张表、不跑引擎：只链接 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore，
       # **不**链接 Ingestion、WhoopClient、ModelEngine、AgeEngine（阶段 3 计划 Global Constraints）。
+      # WidgetCore（阶段 3 Task 14）是 widget 进程的纯逻辑包，依赖只在上面五个之内。
       - package: DualVitalsKit
         products:
           - Storage
@@ -108,6 +112,7 @@ targets:
           - FocusSession
           - SceneRendering
           - VitalsCore
+          - WidgetCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.thinkspace.dualvitals.widget
@@ -120,8 +125,8 @@ targets:
 schemes:
   # 阶段 1、2 沿用至今的命令 `xcodebuild build -scheme DualVitalsKit-Package -destination …` 在仓库根有了
   # .xcodeproj 之后会解析到本工程而不是 Package.swift，SwiftPM 自动生成的同名 scheme 就不可见了。
-  # 这条 scheme 让那条命令继续成立：build 段建 app + widget（它们链接全部 11 个库，等于把整个包编一遍）；
-  # test 段列出包的 11 个测试 target——xcodegen 的 build 段只能引用本工程 target，包 target 只能进 test 段。
+  # 这条 scheme 让那条命令继续成立：build 段建 app + widget（它们链接全部 12 个库，等于把整个包编一遍）；
+  # test 段列出包的 12 个测试 target——xcodegen 的 build 段只能引用本工程 target，包 target 只能进 test 段。
   # `xcodebuild test -scheme DualVitalsKit-Package -destination …` 即在模拟器上跑全部包测试。
   DualVitalsKit-Package:
     build:
@@ -144,6 +149,7 @@ schemes:
         - package: DualVitalsKit/FocusSessionTests
         - package: DualVitalsKit/SceneRenderingTests
         - package: DualVitalsKit/AppCoreTests
+        - package: DualVitalsKit/WidgetCoreTests
 
   DualVitals:
     build:

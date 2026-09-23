@@ -51,6 +51,20 @@ struct VitalsStoreLocationTests {
         #expect(try isExcludedFromBackup(first.deletingLastPathComponent()))
     }
 
+    @Test("只读路径的存储 URL 与 prepareStoreDirectory 返回的同一个，且不建目录")
+    func storeURLMatchesPreparedURLWithoutTouchingDisk() throws {
+        let containerDirectory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: containerDirectory) }
+
+        let pure = VitalsStoreLocation.storeURL(inContainer: containerDirectory)
+        #expect(!FileManager.default.fileExists(atPath: pure.deletingLastPathComponent().path), "只拼路径，不建目录")
+
+        let prepared = try VitalsStoreLocation.prepareStoreDirectory(inContainer: containerDirectory)
+        #expect(pure == prepared)
+        #expect(pure.lastPathComponent == VitalsStoreLocation.storeFileName)
+        #expect(pure.deletingLastPathComponent().lastPathComponent == VitalsStoreLocation.storeDirectoryName)
+    }
+
     // 没有单独测试 "App Group 容器解析不到时抛错" 这条路径：实测发现
     // `FileManager.default.containerURL(forSecurityApplicationGroupIdentifier:)`
     // 在 `swift test` 这种未加沙箱的命令行进程里，对任意标识符（包括编造的

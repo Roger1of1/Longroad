@@ -42,6 +42,7 @@ struct PlaceholderFigureStyleTests {
         let names = Posture.allCases.map(SceneTheme.Placeholder.figureSymbol)
             + Weather.allCases.map(SceneSymbols.weather)
             + [SceneTheme.Placeholder.bookSymbol, SceneTheme.Placeholder.backpackSymbol, SceneTheme.Placeholder.sparkSymbol]
+            + (1...5).map(SceneSymbols.selfRating)
         for name in names {
             #expect(NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil, "\(name) 不存在")
         }

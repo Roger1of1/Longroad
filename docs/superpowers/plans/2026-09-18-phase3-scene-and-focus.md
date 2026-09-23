@@ -1445,6 +1445,8 @@ public struct SceneView: View { public init(parameters: SceneParameters, canvas:
 
 ## Task 14：Widget——timeline provider、五家族 + StandBy、AppIntent 按钮、年龄行、Live Activity 视图
 
+> **实现注（2026-09-23，落地时与下文的差异）。** ① widget 不链接 AppCore，纯逻辑放新包 `WidgetCore`（依赖只在 widget 链接集合内），测试在 `WidgetCoreTests`，按钮决策 `FocusToggle` 在 AppCore。② `ShowAgeLineIntent` 在 widget 进程只写 App Group 标志（规格 10.2 原文），不经 `SceneService.showAgeLine`。③ `ToggleFocusIntent` / `RateFocusIntent` 放 `Shared/Intents/`（两个 target 都编，执行体只在 app：`DUALVITALS_APP`），intent 带按下时按钮上的字；按钮路径的 reload 不计 `ReloadBudget`。④ `StaticConfiguration` + `TimelineProvider`（没有可配置项）。⑤ 有效期 = 生成后第一个 04:00，过期给线稿占位；末条自补 04:00 锚点。⑥ `SceneEntry` 包 `WidgetCore.SceneWidgetEntry`（`focusActive` 代替 `FocusSessionState`）。⑦ 渲染经 `SceneView` 占位渲染器，计时细线是系统线性样式（Task 13 实测）。
+
 **目标**：组件只读最新 `SceneSnapshot` 与进行中的 `FocusSession`，用 `SceneTimelineBuilder` 展开条目；一个按钮（开始/结束专注）、点小人出年龄行、其余区域深链；锁屏三家族与 StandBy；Live Activity 与灵动岛视图。
 
 **Files**

@@ -36,4 +36,18 @@ struct SceneVocabularyTests {
         let label = SceneVocabulary.accessibilityLabel(for: SceneSamples.parameters(weather: .rain, sketch: [.emptySky]))
         #expect(!label.contains(SceneVocabulary.weatherWord(.rain)))
     }
+
+    @Test("自评五档：五个不同的小人与读法，从拖着腿到精神抖擞，读法无数字，越界钳到两端")
+    func selfRatingFacesAndWords() {
+        let symbols = (1...5).map(SceneSymbols.selfRating)
+        let words = (1...5).map(SceneVocabulary.selfRatingWord)
+        #expect(Set(symbols).count == 5)
+        #expect(Set(words).count == 5)
+        #expect(words.first == "拖着腿" && words.last == "精神抖擞")
+        #expect(words.allSatisfy { $0.rangeOfCharacter(from: .decimalDigits) == nil })
+        #expect(symbols.allSatisfy { $0.rangeOfCharacter(from: .decimalDigits) == nil }, "符号名里也不带数字（不是 number.circle 之类）")
+        #expect(SceneSymbols.selfRating(0) == SceneSymbols.selfRating(1))
+        #expect(SceneSymbols.selfRating(9) == SceneSymbols.selfRating(5))
+        #expect(SceneVocabulary.selfRatingWord(-1) == SceneVocabulary.selfRatingWord(1))
+    }
 }

@@ -1,0 +1,197 @@
+import FocusSession
+import Foundation
+import SceneEngine
+import SceneRendering
+import Testing
+@testable import WidgetCore
+
+/// 快照 → 组件时间线（阶段 3 计划 Task 14 测试清单的条目三条 + Task 8 留下的锚点坑）。
+@Suite("组件时间线")
+struct SceneWidgetPlannerTests {
+
+    private func plan(
+        _ snapshot: SceneSnapshot,
+        focus: SceneWidgetFocus? = nil,
+        flag: Date? = nil,
+        now: Date = Fixture.at(hour: 10.1)
+    ) -> SceneWidgetTimeline {
+        SceneWidgetPlanner.timeline(snapshot: snapshot, focus: focus, ageLineFlagUntil: flag, now: now, calendar: Fixture.calendar)
+    }
+
+    // MARK: - 有效期
+
+    @Test("有效期终点：生成之后第一个当地 04:00（白天生成 → 次日 04:00；午夜后生成 → 当天 04:00；恰在 04:00 → 次日）")
+    func horizon() {
+        let calendar = Fixture.calendar
+        #expect(SceneWidgetPlanner.horizon(after: Fixture.at(hour: 10), calendar: calendar) == Fixture.at(day: 1, hour: 4))
+        #expect(SceneWidgetPlanner.horizon(after: Fixture.at(hour: 23.9), calendar: calendar) == Fixture.at(day: 1, hour: 4))
+        #expect(SceneWidgetPlanner.horizon(after: Fixture.at(day: 1, hour: 1), calendar: calendar) == Fixture.at(day: 1, hour: 4))
+        #expect(SceneWidgetPlanner.horizon(after: Fixture.at(hour: 4), calendar: calendar) == Fixture.at(day: 1, hour: 4))
+    }
+
+    @Test("条目从 now 到次日 04:00 且末条策略 atEnd：首条是现在，末条是 04:00 的过期占位，中间是天气转换")
+    func entriesSpanNowToHorizonWithAtEnd() {
+        let now = Fixture.at(hour: 10.1)
+        let snapshot = Fixture.snapshot(weather: [
+            WeatherTransition(at: Fixture.at(hour: 12), weather: .cloudy),
+            WeatherTransition(at: Fixture.at(hour: 15), weather: .rain),
+        ])
+
+        let timeline = plan(snapshot, now: now)
+
+        #expect(timeline.policy == .atEnd)
+        #expect(timeline.entries.first?.date == now)
+        #expect(timeline.entries.last?.date == Fixture.at(day: 1, hour: 4))
+        #expect(timeline.entries.last?.placeholder == .stale)
+        #expect(timeline.entries.map(\.date) == [now, Fixture.at(hour: 12), Fixture.at(hour: 15), Fixture.at(day: 1, hour: 4)])
+        #expect(timeline.entries.dropLast().map(\.parameters.weather) == [.clear, .cloudy, .rain])
+        #expect(timeline.entries.dropLast().allSatisfy { $0.placeholder == nil })
+    }
+
+    @Test("20:00 晚间条目被去重时组件自补 04:00 锚点：末条不停在「现在」，.atEnd 不会立刻循环")
+    func eveningEntryDedupedStillAnchorsAtHorizon() {
+        let timeline = plan(Fixture.snapshot())
+
+        #expect(timeline.entries.count == 2, "展开器去掉了与前一条相同的 20:00，只剩现在一条；锚点补在 04:00")
+        #expect(timeline.entries.map(\.date) == [Fixture.at(hour: 10.1), Fixture.at(day: 1, hour: 4)])
+        #expect(timeline.policy == .atEnd)
+    }
+
+    @Test("午夜后生成的快照当天 04:00 就过期")
+    func afterMidnightSnapshotExpiresSameMorning() {
+        let snapshot = Fixture.snapshot(generatedAt: Fixture.at(day: 1, hour: 1), eveningEntryAt: nil)
+        let timeline = plan(snapshot, now: Fixture.at(day: 1, hour: 1.5))
+        #expect(timeline.entries.last?.date == Fixture.at(day: 1, hour: 4))
+    }
+
+    @Test("过了有效期只给一条过期占位、不自己再要（等 app 写今天的快照）")
+    func staleSnapshotGivesPlaceholderOnly() {
+        let now = Fixture.at(day: 1, hour: 5)
+        let timeline = plan(Fixture.snapshot(), now: now)
+
+        #expect(timeline.policy == .never)
+        #expect(timeline.entries.count == 1)
+        let entry = timeline.entries[0]
+        #expect(entry.date == now)
+        #expect(entry.placeholder == .stale)
+        #expect(entry.parameters == SceneWidgetPlaceholder.parameters, "画的是线稿，不是昨天的画")
+        #expect(entry.showsFocusButton, "过期时库仍可读，按钮保留")
+        #expect(!entry.allowsAgeLineTap)
+    }
+
+    @Test("过期且会话进行中：按钮显示结束，兜底时刻再补一条换回开始")
+    func staleWithActiveFocusFlipsAtTimeout() {
+        let focus = SceneWidgetFocus(kind: .reading, start: Fixture.at(day: 1, hour: 4.5))
+        let timeline = SceneWidgetPlanner.staleTimeline(focus: focus, now: Fixture.at(day: 1, hour: 5))
+
+        #expect(timeline.entries.map(\.focusActive) == [true, false])
+        #expect(timeline.entries.map(\.date) == [Fixture.at(day: 1, hour: 5), focus.timeoutDate])
+        #expect(timeline.policy == .never)
+    }
+
+    @Test("条目封顶时不补锚点：末条就是展开到的最后时刻，.atEnd 在那之后续上")
+    func cappedExpansionHasNoAnchor() {
+        let transitions = (0..<120).map { index in
+            WeatherTransition(at: Fixture.at(hour: 10.5 + Double(index) * 0.1), weather: index.isMultiple(of: 2) ? .cloudy : .clear)
+        }
+        let timeline = plan(Fixture.snapshot(weather: transitions))
+
+        #expect(timeline.entries.count == SceneConstants.Scene.Timeline.maxEntries)
+        #expect(timeline.entries.last?.placeholder == nil)
+        #expect(timeline.policy == .atEnd)
+    }
+
+    // MARK: - 会话
+
+    @Test("会话中条目带会话且姿态按时刻表切换：读 → 走 → 读，走动段带计时与位移，兜底时刻按钮换回开始")
+    func sessionEntriesFollowPostureTimeline() throws {
+        let start = Fixture.at(hour: 10)
+        let snapshot = Fixture.snapshot(base: Fixture.base(posture: .reading), generatedAt: start, postures: Fixture.readingPostures(from: start))
+        let focus = SceneWidgetFocus(kind: .reading, start: start)
+
+        let timeline = plan(snapshot, focus: focus, now: Fixture.minutes(5, after: start))
+        let byDate = Dictionary(timeline.entries.map { ($0.date, $0) }, uniquingKeysWith: { first, _ in first })
+
+        let reading = try #require(timeline.entries.first)
+        #expect(reading.parameters.posture == .reading)
+        #expect(reading.focusActive)
+        #expect(reading.focusTimer?.kind == .reading)
+        #expect(reading.focusTimer?.countsDown == true)
+
+        let walking = try #require(byDate[Fixture.minutes(40, after: start)])
+        #expect(walking.parameters.posture == .walking)
+        #expect(walking.focusActive)
+        #expect(walking.focusTimer?.kind == .walking)
+        #expect(walking.focusTimer?.travel != nil, "走动段带小人位移")
+
+        let backToReading = try #require(byDate[Fixture.minutes(45, after: start)])
+        #expect(backToReading.parameters.posture == .reading)
+        #expect(backToReading.parameters.position > reading.parameters.position, "走完一段，小人停在更高处")
+
+        let afterTimeout = try #require(byDate[focus.timeoutDate])
+        #expect(!afterTimeout.focusActive, "兜底时刻按钮换回开始")
+        #expect(afterTimeout.parameters.posture == .standing, "会话时刻表走完之后站着（与 Live Activity 收尾一致）")
+        #expect(afterTimeout.focusTimer == nil)
+        #expect(timeline.entries.filter { $0.date < focus.timeoutDate }.allSatisfy { $0.focusActive })
+    }
+
+    @Test("快照里没有会话时刻表（写快照失败）时，兜底时刻仍补一条让按钮换回开始")
+    func timeoutInsertedWhenSnapshotHasNoSession() throws {
+        let focus = SceneWidgetFocus(kind: .exercise, start: Fixture.at(hour: 10))
+        let timeline = plan(Fixture.snapshot(), focus: focus)
+
+        let flip = try #require(timeline.entries.first { $0.date == focus.timeoutDate })
+        #expect(!flip.focusActive)
+        #expect(timeline.entries.first?.focusActive == true)
+        #expect(focus.timeoutDate == Fixture.at(hour: 14), "运动会话 4 小时兜底")
+    }
+
+    // MARK: - 年龄行
+
+    @Test("年龄行条目 3 秒后收回：现在一条显示、3 秒后一条收回")
+    func ageLineRetractsAfterThreeSeconds() throws {
+        let now = Fixture.at(hour: 10.1)
+        let timeline = plan(Fixture.snapshot(), flag: now.addingTimeInterval(SceneConstants.Scene.ageLineDuration), now: now)
+
+        #expect(timeline.entries.count == 3)
+        #expect(timeline.entries[0].date == now)
+        #expect(timeline.entries[0].showsAgeLine)
+        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12) == .ageLine("比实际 −3 岁 (35–39)"))
+        #expect(timeline.entries[1].date == now.addingTimeInterval(3))
+        #expect(!timeline.entries[1].showsAgeLine)
+        #expect(timeline.entries[1].caption(maxSubtitleCharacters: 12) == nil)
+    }
+
+    @Test("年龄行文案为空不出；已过去的标志忽略；快照里的与标志取较晚者")
+    func ageLineMerging() {
+        let now = Fixture.at(hour: 10.1)
+        let empty = plan(Fixture.snapshot(base: Fixture.base(ageLine: "")), flag: now.addingTimeInterval(3), now: now)
+        #expect(empty.entries.allSatisfy { !$0.showsAgeLine })
+        #expect(!empty.entries[0].allowsAgeLineTap)
+
+        let past = plan(Fixture.snapshot(), flag: now.addingTimeInterval(-1), now: now)
+        #expect(past.entries.allSatisfy { !$0.showsAgeLine })
+
+        let later = now.addingTimeInterval(5)
+        let merged = plan(Fixture.snapshot(ageLineUntil: now.addingTimeInterval(2)), flag: later, now: now)
+        #expect(merged.entries.first { !$0.showsAgeLine }?.date == later)
+        #expect(SceneWidgetPlanner.mergedAgeLineUntil(nil, flag: nil, now: now) == nil)
+    }
+
+    @Test("校准中：年龄行文案「校准中」照样出（规格 10.2）")
+    func calibratingAgeLine() {
+        let now = Fixture.at(hour: 10.1)
+        let timeline = plan(Fixture.snapshot(base: Fixture.base(ageLine: "校准中")), flag: now.addingTimeInterval(3), now: now)
+        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12) == .ageLine("校准中"))
+    }
+
+    @Test("同一快照两次展开逐条相同（确定性）")
+    func deterministic() {
+        let snapshot = Fixture.snapshot(
+            weather: [WeatherTransition(at: Fixture.at(hour: 13), weather: .cloudy)],
+            postures: Fixture.readingPostures(from: Fixture.at(hour: 10))
+        )
+        let focus = SceneWidgetFocus(kind: .reading, start: Fixture.at(hour: 10))
+        #expect(plan(snapshot, focus: focus) == plan(snapshot, focus: focus))
+    }
+}
