@@ -162,6 +162,52 @@ struct ContextLabelerTests {
         #expect(!labels.contains(.late))
     }
 
+    /// LATE 读的是注入日历时区下的时钟时间。第二波 D 组把三次 `calendar.component` 换成
+    /// `Calendar.localSecondsOfDay`（偏移取日历时区在入睡那一刻的值）；这里对拍旧的三分量换算，
+    /// 在「恰好晚 60 分钟」与「差 1 秒」两个中位数上各判一次，时钟时间差 1 秒就会有一侧翻转。
+    static let lateCalendars: [String] = [
+        "fixed:28800", "fixed:-18000", "fixed:20700", "fixed:3600.5",
+        "America/New_York", "Australia/Lord_Howe", "Asia/Kolkata", "Europe/London",
+    ]
+
+    @Test("LATE 的时钟时间与日历三分量换算逐秒一致：固定偏移、命名时区（含夏令时与半小时夏令时）、亚秒、1970 前", arguments: lateCalendars)
+    func lateMatchesCalendarComponents(calendarSpec: String) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        if calendarSpec.hasPrefix("fixed:") {
+            let offset = try #require(TimeInterval(calendarSpec.dropFirst("fixed:".count)))
+            calendar = Calendar.deterministic(offset: offset)
+        } else {
+            calendar.timeZone = try #require(TimeZone(identifier: calendarSpec))
+        }
+        // 2026 年里每 3 天 7 小时 13 分 17.25 秒取一个点（覆盖夏令时进出），加上夏令时切换两侧、亚秒与 1970 前的点。
+        var instants: [TimeInterval] = Array(stride(from: 1_767_225_600.0, to: 1_798_761_600, by: 285_197.25))
+        instants += [
+            1_772_953_199, 1_772_953_200, 1_772_953_199.75,   // 2026-03-08 06:59:59–07:00 UTC（纽约进夏令时）
+            1_793_512_799, 1_793_512_800,                      // 2026-11-01 05:59:59–06:00 UTC（纽约出夏令时）
+            1_775_314_799, 1_775_314_800,                      // 2026-04-04 14:59:59–15:00 UTC（豪勋爵岛出夏令时，半小时）
+            -0.5, -86_400.25, -1_000_000_000.75,
+        ]
+        for instant in instants {
+            let onset = Date(timeIntervalSince1970: instant)
+            let reference = TimeInterval(
+                calendar.component(.hour, from: onset) * 3600
+                    + calendar.component(.minute, from: onset) * 60
+                    + calendar.component(.second, from: onset)
+            )
+            for (lag, expectLate) in [(ContextLabeler.lateOnsetThreshold, true), (ContextLabeler.lateOnsetThreshold - 1, false)] {
+                var median = (reference - lag).truncatingRemainder(dividingBy: 86_400)
+                if median < 0 { median += 86_400 }
+                let labels = ContextLabeler.labels(LabelInputs(
+                    cycle: cycle(id: "c", startEpoch: instant, offset: 0, strain: nil),
+                    previousCycle: nil, mainSleep: sleep(startEpoch: instant),
+                    strainPercentile90: nil, medianSleepOnsetSecondsOfDay: median,
+                    activeTravelDaysRemaining: 0, calendar: calendar
+                ))
+                #expect(labels.contains(.late) == expectLate, "\(calendarSpec) instant \(instant) lag \(lag)")
+            }
+        }
+    }
+
     @Test("周五与周六夜打 WEEKEND")
     func weekendLabel() {
         // cycle.start 是入睡时刻(WHOOP 模型)；22:00 是正常的睡前时刻，减 12 小时锚点仍落在同一天，
