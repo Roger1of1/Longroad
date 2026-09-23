@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 设置页（规格 10.6「设置页」，静态）：WHOOP 凭据与连接、Apple 健康、档案、画面与专注、数据、方法与免责；DEBUG 构建多一个调试页。
+/// 设置页（规格 10.6「设置页」，静态）：WHOOP 凭据与连接、Apple 健康、档案、画面与专注、通知、数据、方法与免责；DEBUG 构建多一个调试页。
 struct SettingsScreen: View {
     let environment: AppEnvironment
     @Environment(\.dismiss) private var dismiss
@@ -12,6 +12,7 @@ struct SettingsScreen: View {
                 HealthSection(environment: environment)
                 ProfileSection(environment: environment)
                 SceneFocusSection(environment: environment)
+                NotificationSection(environment: environment)
                 DataSection(environment: environment)
                 Section {
                     NavigationLink("方法与免责") {

@@ -17,23 +17,27 @@ public struct AppPreferences: Sendable, Equatable, Codable {
     public var rhythmOverrides: RhythmOverrides
     /// 首次启动引导走完了（规格 10.7）。
     public var onboardingCompleted: Bool
+    /// 本人对通知授权做过的选择（引导第五步或设置页）；nil = 没有记录。决定引导结束后是否补申请（`NotificationConsent`）。
+    public var notificationChoice: NotificationChoice?
 
     public init(
         hidesAgeLine: Bool = false,
         selfRatingEnabled: Bool = true,
         defersAcuteAlertsToWhoop: Bool = false,
         rhythmOverrides: RhythmOverrides = RhythmOverrides(),
-        onboardingCompleted: Bool = false
+        onboardingCompleted: Bool = false,
+        notificationChoice: NotificationChoice? = nil
     ) {
         self.hidesAgeLine = hidesAgeLine
         self.selfRatingEnabled = selfRatingEnabled
         self.defersAcuteAlertsToWhoop = defersAcuteAlertsToWhoop
         self.rhythmOverrides = rhythmOverrides
         self.onboardingCompleted = onboardingCompleted
+        self.notificationChoice = notificationChoice
     }
 
     private enum CodingKeys: String, CodingKey {
-        case hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, onboardingCompleted
+        case hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, onboardingCompleted, notificationChoice
     }
 
     public init(from decoder: any Decoder) throws {
@@ -45,6 +49,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
             ?? defaults.defersAcuteAlertsToWhoop
         rhythmOverrides = try container.decodeIfPresent(RhythmOverrides.self, forKey: .rhythmOverrides) ?? defaults.rhythmOverrides
         onboardingCompleted = try container.decodeIfPresent(Bool.self, forKey: .onboardingCompleted) ?? defaults.onboardingCompleted
+        // 解不开的值（以后加了新的选择、旧版本读到）按没有记录，不让整份偏好退回默认。
+        notificationChoice = (try? container.decodeIfPresent(NotificationChoice.self, forKey: .notificationChoice)) ?? nil
     }
 
     /// 没存过、或存的内容解不开 → 默认值（与 `ProfileSettings.load` 同一取舍：解不开不是用户能修的错）。

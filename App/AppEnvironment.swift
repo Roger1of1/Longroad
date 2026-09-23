@@ -315,9 +315,20 @@ final class AppEnvironment {
         await appBecameActive()
     }
 
-    /// 首启第五步：通知权限（急性红色与周通知、「起身走走」，时间敏感级别靠 entitlement）。
+    /// 首启第五步「允许通知」与设置页的手动入口：记下选择再申请通知权限（急性红色与周通知、「起身走走」，时间敏感级别靠 entitlement）。
     func requestNotificationAuthorization() async {
+        updatePreferences { $0.notificationChoice = NotificationConsent.choice(allowTapped: true) }
         await notifications.requestAuthorization()
+    }
+
+    /// 首启第五步「稍后」：只记下选择，不申请；引导结束后的启动工作据此不再弹授权窗（`NotificationConsent`），设置页可手动开启。
+    func deferNotificationAuthorization() {
+        updatePreferences { $0.notificationChoice = NotificationConsent.choice(allowTapped: false) }
+    }
+
+    /// 系统里此刻的通知授权（设置页「通知」一节）。
+    func notificationPermission() async -> NotificationPermission {
+        await notifications.permission()
     }
 
     /// HealthKit 读权限是否已经请求过（读权限的授予与否 HealthKit 不告诉 app，只能知道「请求过没有」）。
@@ -523,14 +534,22 @@ final class AppEnvironment {
         await hub?.healthObserverFired(identifier: identifier)
     }
 
-    /// 首屏之后的一次性工作：通知授权（首次启动要等用户点完弹窗）与后台刷新提交（14 天睡眠 fetch + submit）。
+    /// 首屏之后的一次性工作：后台刷新提交（14 天睡眠 fetch + submit），以及——只在没有记录本人选择时（这版之前走完的引导）——
+    /// 补申请一次通知授权。引导里选了「稍后」不申请（`NotificationConsent.requestsAtStartup`；原先这里无条件申请，
+    /// 「稍后」照样在引导结束时弹出授权窗），设置页「通知」一节可手动开启。
     private func scheduleDeferredStartupWork() {
         guard !deferredStartupScheduled else { return }
         deferredStartupScheduled = true
+        let requestsNotifications = NotificationConsent.requestsAtStartup(choice: preferences.notificationChoice)
+        if requestsNotifications {
+            updatePreferences { $0.notificationChoice = .requested }
+        }
         let notifications = self.notifications
         let backgroundRefresh = self.backgroundRefresh
         Task {
-            await notifications.requestAuthorization()
+            if requestsNotifications {
+                await notifications.requestAuthorization()
+            }
             await backgroundRefresh?.submitNext()
         }
     }

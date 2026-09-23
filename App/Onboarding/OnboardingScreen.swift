@@ -73,7 +73,11 @@ struct OnboardingScreen: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(isWorking)
-                Button("稍后") { advance() }
+                Button("稍后") {
+                    // 只记下选择：引导结束时不再申请（设置页「通知」一节可手动开启）。
+                    environment.deferNotificationAuthorization()
+                    advance()
+                }
             }
         case .finale:
             Button {

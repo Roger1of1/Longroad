@@ -23,6 +23,16 @@ struct UserNotificationScheduler: NotificationScheduling {
         }
     }
 
+    /// 系统里此刻的通知授权（设置页的手动入口据此决定是申请、去系统设置，还是不给按钮）。
+    func permission() async -> NotificationPermission {
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .notDetermined: .notDetermined
+        case .denied: .denied
+        case .authorized, .provisional, .ephemeral: .allowed
+        @unknown default: .notDetermined
+        }
+    }
+
     func schedule(_ specs: [NotificationRequestSpec]) async {
         let center = UNUserNotificationCenter.current()
         for spec in specs {
