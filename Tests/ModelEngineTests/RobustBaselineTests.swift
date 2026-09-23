@@ -588,19 +588,27 @@ struct RobustBaselineTests {
         #expect(rhrOnly.median[.sleepRHR] == all.median[.sleepRHR])
         #expect(rhrOnly.validNights == all.validNights)
 
-        // 计时替身：皮温分支要对 t 与窗内 15 夜各做一次 60 值中位数，RHR 只做一次 15 值中位数。先预热再各测 200 次。
+        // 计时替身：皮温分支要对 t 与窗内 15 夜各做一次 60 值中位数，RHR 只做一次 15 值中位数。先预热，再交替各测 7 轮、每轮 200 次，
+        // 各取最短的一轮比较。原先各只测一轮：机器满载时只算 RHR 的那一轮被抢占一次就测成 7.5 ms（本应 < 1 ms），
+        // 与全算的 18 ms 只差 2.4 倍，测试偶发失败（2026-09-23 满载压测复现，见阶段 3 收尾的偶发失败排查）。
+        // 最短一轮是「这段代码不被打扰时要多久」的估计：抢占只会让一轮变长，不会变短，7 轮里只要各有一轮没被打扰就测得准。
         let iterations = 200
+        let rounds = 7
         _ = RobustBaseline.assess(rows: rows, at: 100, options: .standard)
         _ = RobustBaseline.assess(rows: rows, at: 100, options: rhrOnlyOptions)
         let clock = ContinuousClock()
-        let allDuration = clock.measure {
-            for _ in 0..<iterations { _ = RobustBaseline.assess(rows: rows, at: 100, options: .standard) }
-        }
-        let rhrDuration = clock.measure {
-            for _ in 0..<iterations { _ = RobustBaseline.assess(rows: rows, at: 100, options: rhrOnlyOptions) }
+        var allDuration = Duration.seconds(Int64.max)
+        var rhrDuration = Duration.seconds(Int64.max)
+        for _ in 0..<rounds {
+            allDuration = min(allDuration, clock.measure {
+                for _ in 0..<iterations { _ = RobustBaseline.assess(rows: rows, at: 100, options: .standard) }
+            })
+            rhrDuration = min(rhrDuration, clock.measure {
+                for _ in 0..<iterations { _ = RobustBaseline.assess(rows: rows, at: 100, options: rhrOnlyOptions) }
+            })
         }
         // 实测差 20 倍以上；阈 3 倍留给机器负载。若皮温分支没被跳过，两者同量级。
-        #expect(allDuration >= rhrDuration * 3, "全算 \(allDuration) vs 只算 RHR \(rhrDuration)")
+        #expect(allDuration >= rhrDuration * 3, "全算 \(allDuration) vs 只算 RHR \(rhrDuration)（各 \(rounds) 轮取最短）")
     }
 
     @Test("阶段 3 Task 2 的基线常量：皮温下限 0.3、分层窗起点 49、同相位夜门槛 10（= minimumValidNights）")

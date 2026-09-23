@@ -46,7 +46,12 @@ struct SceneRendererSelectionTests {
         }
     }
 
-    @Test("冒烟：每个尺寸族 × 深浅两色按参考尺寸渲出图，同一参数两次渲染像素相同")
+    /// 两次渲染逐字节比对时允许的最大通道差。ImageRenderer 的抗锯齿边缘在两次渲染之间会差 1 个最低位（2026-09-23 实测：
+    /// 并行跑渲染测试时约 1/7 的概率，差异只在坡线与小人的描边边缘、几十个字节、最大差 1；偶发失败的来源），
+    /// 这不是「另一张画」。参数不同画出的差异是几十到上百（姿态、位置、天气都改大片像素），2 的容差分得开两者。
+    private static let renderJitterTolerance = 2
+
+    @Test("冒烟：每个尺寸族 × 深浅两色按参考尺寸渲出图，同一参数两次渲染像素相同（容抗锯齿 1 LSB 抖动）")
     func rendersEveryCanvasDeterministically() throws {
         let parameters = SceneSamples.parameters(slope: .uphill, weather: .rain, bodyTier: 4, posture: .walking)
         for canvas in SceneCanvas.allCases {
@@ -55,9 +60,20 @@ struct SceneRendererSelectionTests {
                 let second = try #require(Self.render(parameters, canvas: canvas, scheme: scheme))
                 #expect(first.width == Int(canvas.referenceSize.width * 2))
                 #expect(first.height == Int(canvas.referenceSize.height * 2))
-                #expect(Self.pixels(first) == Self.pixels(second), "\(canvas) \(scheme) 两次渲染不同")
+                let delta = try #require(Self.maxChannelDelta(first, second), "\(canvas) \(scheme) 取不到像素")
+                #expect(delta <= Self.renderJitterTolerance, "\(canvas) \(scheme) 两次渲染不同（最大通道差 \(delta)）")
             }
         }
+    }
+
+    @Test("冒烟的容差分得开「另一张画」：姿态不同的两次渲染差得远超容差")
+    func toleranceStillSeparatesDifferentPictures() throws {
+        let walking = SceneSamples.parameters(slope: .uphill, weather: .rain, bodyTier: 4, posture: .walking)
+        let reading = SceneSamples.parameters(slope: .uphill, weather: .rain, bodyTier: 4, posture: .reading)
+        let a = try #require(Self.render(walking, canvas: .systemSmall, scheme: .light))
+        let b = try #require(Self.render(reading, canvas: .systemSmall, scheme: .light))
+        let delta = try #require(Self.maxChannelDelta(a, b))
+        #expect(delta > Self.renderJitterTolerance * 10)
     }
 
     // MARK: - 辅助
@@ -71,7 +87,13 @@ struct SceneRendererSelectionTests {
         return renderer.cgImage
     }
 
-    private static func pixels(_ image: CGImage) -> Data? {
-        image.dataProvider?.data as Data?
+    /// 两张同尺寸图逐字节的最大差；尺寸或行宽不同、取不到数据为 nil。
+    private static func maxChannelDelta(_ a: CGImage, _ b: CGImage) -> Int? {
+        guard a.width == b.width, a.height == b.height, a.bytesPerRow == b.bytesPerRow,
+              let lhs = a.dataProvider?.data as Data?, let rhs = b.dataProvider?.data as Data?, lhs.count == rhs.count else {
+            return nil
+        }
+        if lhs == rhs { return 0 }
+        return zip(lhs, rhs).reduce(0) { max($0, abs(Int($1.0) - Int($1.1))) }
     }
 }
