@@ -136,7 +136,8 @@ public actor HealthKitSource {
     /// 两道过滤各在一处：来源进查询谓词（只问 WHOOP 写的样本，Apple Watch 下午写的小睡根本不进来）；
     /// 时刻在这里判（恢复备份时 WHOOP 批量补写的旧睡眠 endDate 早于 12 小时，不算）。Task 12 的
     /// `TriggerHub` 在 `sleepAnalysis` 观察者回调里先问它，false 则不结算、只 `completionHandler`。
-    /// 不走来源缓存：类别类型不在 `refreshSourceCache` 的枚举里，来源谓词按 bundle id 现查。
+    /// 不走 `sourceCache` 白名单：类别类型不在 `refreshSourceCache` 的枚举里，来源谓词直接按 WHOOP 的 bundle id 匹配
+    ///（查询层的 `HKSource` 缓存在 WHOOP 还没写过睡眠时每次都现查，写过之后复用）。
     public func hasRecentWhoopSleepWrite(within: TimeInterval, now: Date) async throws -> Bool {
         let whoop = [SourceDescriptor(bundleIdentifier: SourceAllowlist.whoopBundle, name: "WHOOP")]
         guard let end = try await querying.latestSampleEnd(category: .sleepAnalysis, allowedSources: whoop) else {
@@ -270,7 +271,8 @@ public actor HealthKitSource {
     ///
     /// 第二波 D 组：原先按当地日历日分桶（`HKStatisticsCollectionQuery`）再排序合计，现在一条
     /// `HKStatisticsQuery(.cumulativeSum)`。窗口只有一两天，谓词已把样本限定在窗口内，分桶再合是同一批样本；
-    /// 唯一可能的差异是一条样本恰好跨 `upperBound` 时的分摊（裁定接受：首次遇到时触发一次重放，之后稳定）。
+    /// 唯一可能的差异是一条样本跨窗口**任一端**（`lowerBound` 起床、`upperBound` 入睡）时的计入方式：日桶把它整个包住，
+    /// 单次统计可能按窗口边界分摊（裁定接受：首次遇到时触发一次重放，之后稳定；实机问题见 field-validation 第 11 项）。
     private func windowTotal(_ quantity: HealthQuantity, window: Range<Date>) async throws -> Double? {
         let allowed = try allowedSources(for: quantity)
         guard !allowed.isEmpty else {

@@ -179,6 +179,9 @@ v1.1 的 Watch 复杂功能之前要摸清。
 - 摘下手表 2 小时后同一窗口的桶数是否恰好少约 24 个：□ 是　□ 否（实际差 ___）
 - 只带来源谓词 `predicateForObjects(from: [Apple Watch 的 HKSource])` 时，WHOOP 写入的
   锻炼 / 睡眠时段心率是否被排除：□ 是　□ 否（对照 `HKSourceQuery` 的来源列表）
+- `HKSource` 缓存（第二波 D 组，`HealthKitQuerying.liveSources`）：同一进程内连续结算两次，第二次的数据查询前
+  不再有 `HKSourceQuery`、五个字段与第一次逐位相同：□ 是　□ 否；不重启 app 改手表名（Watch app → 通用 → 关于本机 → 名称）
+  后再结算一次，心率桶数没有掉成 0（缓存里旧名字的 `HKSource` 仍被谓词认出）：□ 是　□ 否
 - 区间内没有任何匹配样本时（例如把来源谓词换成 iPhone），`initialResultsHandler` 给的是
   `HKError.errorNoData`（code 11）还是空 collection：□ errorNoData　□ 空 collection
   （`bucketStatistics` 两种都按 0 个桶处理，但要确认没有第三种）
@@ -191,8 +194,8 @@ v1.1 的 Watch 复杂功能之前要摸清。
 - 锻炼 `HKSampleQuery`（`HealthKitQuerying.workouts`）在区间内没有锻炼时是否回调 `errorNoData`：□ 是　□ 否
   （目前仍按错误照抛：`SceneService` 用 `try?` 当作「没有锻炼」，`TriggerHub` 记一条错误日志后忽略，结果上无害；
   若为「是」，在查询层像 `latestSample` 一样归空，免得错误日志里全是假警报）
-- 一条步数 / 站立样本跨越白天窗口终点（入睡时刻）时，`HKStatisticsQuery(.cumulativeSum)` 是按时长分摊还是整条计入：
-  □ 分摊　□ 整条（整条计入时与改之前的按日分桶结果在这一种情形下差一点，首次遇到会触发一次重放，之后稳定）
+- 一条步数 / 站立样本跨越白天窗口的起点（起床）或终点（入睡）时，`HKStatisticsQuery(.cumulativeSum)` 是按窗口边界分摊还是整条计入：
+  □ 分摊　□ 整条（改之前按当地日历日分桶，日桶把这条样本整个包住；新旧结果不同只会出在这一情形，首次遇到会触发一次重放，之后稳定）
 - `appleStandTime` 的单位在 `HKStatisticsQuery(.cumulativeSum)` 里是否为分钟
   （`HKUnit.minute()`），一天 12 个站立小时是否读出约 60–120 分钟（Apple 每小时只记 ≥1 分钟的站立）：
   实际值 ___（决定 R-16-2 的 ÷60 是否要改成「按小时计数」）
