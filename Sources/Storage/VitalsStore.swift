@@ -546,6 +546,20 @@ public actor VitalsStore {
         }
     }
 
+    /// 最近 `limit` 条事件（不分种类），按记录时刻**降序**（最新在前）。阶段 3 Task 15 调试页用（实机验证第 0 项）：
+    /// 只取前 `limit` 行，不整表读。`limit ≤ 0` 返回空数组。
+    public func recentEvents(limit: Int) throws -> [EventLogSnapshot] {
+        guard limit > 0 else { return [] }
+        var descriptor = FetchDescriptor<EventLogEntry>(sortBy: [SortDescriptor(\.recordedAt, order: .reverse)])
+        descriptor.fetchLimit = limit
+        return try modelContext.fetch(descriptor).map {
+            EventLogSnapshot(
+                recordedAt: $0.recordedAt, cycleID: $0.cycleID,
+                kind: $0.kind, detail: $0.detail
+            )
+        }
+    }
+
     /// 最近一条 `degraded` 事件里 `key` 相同的那条的 `reason`；从没有过这个 key → nil。
     /// 与 `ReadOnlyVitalsStore.whoopReauthorizationNeeded()` 的回退扫描同一个约定、同一段扫描
     /// （`EventLogEntry.latestDegradationReason(key:in:)`）。审查第三步 S1 起编排器与场景合成改读 O(1) 的

@@ -1,0 +1,66 @@
+import Foundation
+
+/// 设置页里与引擎无关的偏好（规格 10.6「设置页」；阶段 3 计划 Task 15）。存 App Group 的 UserDefaults，主 app 写。
+///
+/// 与 `Ingestion.ProfileSettings` 的分工：那边是引擎的输入（训练者、寿命表地区、VO2 校准、RHR 参照），改了要重建引擎服务；
+/// 这边只影响屏上的交互与会话节奏，改了立即生效、不碰引擎。
+///
+/// 解码对缺键宽容（`decodeIfPresent` + 默认值）：以后加字段，旧版本存的 JSON 照样解得开，不会因为一个新开关把全部偏好清回默认。
+public struct AppPreferences: Sendable, Equatable, Codable {
+    /// 隐藏点小人的年龄行（规格 10.2「设置里可隐藏」）。widget 的年龄行 intent（Task 14）可读同一个键。
+    public var hidesAgeLine: Bool
+    /// 会话结束的一到五自评（规格 10.5「默认开、可在设置关」）。
+    public var selfRatingEnabled: Bool
+    /// 急性预警交给 WHOOP，本 app 只看长期（规格 7.1「与 WHOOP Health Monitor 去重」）。只存设置，阶段 5 开推送时消费。
+    public var defersAcuteAlertsToWhoop: Bool
+    /// 走动节奏表的覆盖（规格 10.5）。
+    public var rhythmOverrides: RhythmOverrides
+    /// 首次启动引导走完了（规格 10.7）。
+    public var onboardingCompleted: Bool
+
+    public init(
+        hidesAgeLine: Bool = false,
+        selfRatingEnabled: Bool = true,
+        defersAcuteAlertsToWhoop: Bool = false,
+        rhythmOverrides: RhythmOverrides = RhythmOverrides(),
+        onboardingCompleted: Bool = false
+    ) {
+        self.hidesAgeLine = hidesAgeLine
+        self.selfRatingEnabled = selfRatingEnabled
+        self.defersAcuteAlertsToWhoop = defersAcuteAlertsToWhoop
+        self.rhythmOverrides = rhythmOverrides
+        self.onboardingCompleted = onboardingCompleted
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, onboardingCompleted
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let defaults = AppPreferences()
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        hidesAgeLine = try container.decodeIfPresent(Bool.self, forKey: .hidesAgeLine) ?? defaults.hidesAgeLine
+        selfRatingEnabled = try container.decodeIfPresent(Bool.self, forKey: .selfRatingEnabled) ?? defaults.selfRatingEnabled
+        defersAcuteAlertsToWhoop = try container.decodeIfPresent(Bool.self, forKey: .defersAcuteAlertsToWhoop)
+            ?? defaults.defersAcuteAlertsToWhoop
+        rhythmOverrides = try container.decodeIfPresent(RhythmOverrides.self, forKey: .rhythmOverrides) ?? defaults.rhythmOverrides
+        onboardingCompleted = try container.decodeIfPresent(Bool.self, forKey: .onboardingCompleted) ?? defaults.onboardingCompleted
+    }
+
+    /// 没存过、或存的内容解不开 → 默认值（与 `ProfileSettings.load` 同一取舍：解不开不是用户能修的错）。
+    public static func load(from defaults: SharedDefaults) -> AppPreferences {
+        guard let data = defaults.data(forKey: AppCoreConstants.Settings.preferencesDefaultsKey),
+              let decoded = try? JSONDecoder().decode(AppPreferences.self, from: data) else {
+            return AppPreferences()
+        }
+        return decoded
+    }
+
+    public func save(to defaults: SharedDefaults) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        // 字段都是 JSON 原生标量与嵌套的整数对，编码不会失败；万一失败就不写，保留上次的值。
+        guard let data = try? encoder.encode(self) else { return }
+        defaults.set(data, forKey: AppCoreConstants.Settings.preferencesDefaultsKey)
+    }
+}
