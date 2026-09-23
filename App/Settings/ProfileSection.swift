@@ -16,6 +16,9 @@ struct ProfileSection: View {
     @State private var vo2Input: Double?
     @State private var rhrInput: Double?
     @State private var message: String?
+    /// 两个数字输入框共用：数字键盘没有回车键，而 `TextField(value:format:)` 只在提交（回车或失焦）时才写回绑定——
+    /// 不给一个收键盘的「完成」，输入的值永远落不进绑定，「保存」也就一直是灰的。
+    @FocusState private var editingNumber: Bool
 
     var body: some View {
         if embedded {
@@ -23,6 +26,8 @@ struct ProfileSection: View {
                 .textFieldStyle(.roundedBorder)
                 .buttonStyle(.bordered)
                 .onAppear(perform: loadInputs)
+                .task { await readHealthFactsIfNeeded() }
+                .toolbar { keyboardDone }
         } else {
             Section {
                 content
@@ -32,6 +37,22 @@ struct ProfileSection: View {
                 Text("基准年龄的参照是同龄同性别人群的中位数。VO2 max 校准值填实验室或跑步测试的实测值：app 用填入当时手表近 60 天的平均估计算出偏差，之后不再重算。")
             }
             .onAppear(perform: loadInputs)
+            .task { await readHealthFactsIfNeeded() }
+            .toolbar { keyboardDone }
+        }
+    }
+
+    /// 还没读过健康 app 的档案就读一次：HealthKit 早已授权过的机器上（重装、旧版本升上来），引导第二步不再出授权按钮，
+    /// 没有别的路径会在引导期间读档案——不读的话这一步三行全是「还没读取」。读不到（未授权、锁屏）时组合根记日志、保持 nil。
+    private func readHealthFactsIfNeeded() async {
+        guard environment.healthFacts == nil else { return }
+        await environment.reloadHealthFacts()
+    }
+
+    private var keyboardDone: some ToolbarContent {
+        ToolbarItemGroup(placement: .keyboard) {
+            Spacer()
+            Button("完成") { editingNumber = false }
         }
     }
 
@@ -42,20 +63,26 @@ struct ProfileSection: View {
             if let year = environment.healthFacts?.dateOfBirth?.year {
                 Text(year, format: .number.grouping(.never))
             } else {
-                Text("健康 app 里没填")
+                // 与「性别」同一口径：还没读过 HealthKit 时不能说成「没填」（会让人去健康 app 找一个其实已经填了的项）。
+                Text(environment.healthFacts == nil ? "还没读取" : "健康 app 里没填")
             }
         }
-        LabeledContent("经期", value: environment.healthFacts?.menstrualCycleLengthDays == nil ? "没有记录，不建模" : "按健康 app 的记录建模")
+        LabeledContent("经期", value: menstrualText)
         Button("重新读取健康 app 的档案") {
             Task { await environment.reloadHealthFacts() }
         }
         Toggle("规律训练", isOn: trainedBinding)
-        Picker("寿命表地区", selection: regionBinding) {
-            Text("跟随设备地区（\(Self.regionName(LifeTableRegion.resolve(settings: ProfileSettings(), locale: .current))))")
-                .tag(String?.none)
-            ForEach(LifeTable.bundledRegions, id: \.self) { region in
-                Text(Self.regionName(region)).tag(String?.some(region))
+        // 引导里（`embedded`，不在 Form 中）菜单式 Picker 不显示自己的标签：外包一层 LabeledContent，两处都看得出这是哪一项。
+        LabeledContent("寿命表地区") {
+            Picker("寿命表地区", selection: regionBinding) {
+                Text("跟随设备地区（\(Self.regionName(LifeTableRegion.resolve(settings: ProfileSettings(), locale: .current))))")
+                    .tag(String?.none)
+                ForEach(LifeTable.bundledRegions, id: \.self) { region in
+                    Text(Self.regionName(region)).tag(String?.some(region))
+                }
             }
+            .pickerStyle(.menu)
+            .labelsHidden()
         }
         vo2Row
         rhrRow
@@ -75,6 +102,7 @@ struct ProfileSection: View {
             TextField("未校准", value: $vo2Input, format: .number.precision(.fractionLength(0...1)))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
+                .focused($editingNumber)
             Text("mL/kg/min")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -116,6 +144,7 @@ struct ProfileSection: View {
             TextField(defaultRHRText, value: $rhrInput, format: .number.precision(.fractionLength(0)))
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.trailing)
+                .focused($editingNumber)
             Text("bpm")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -180,6 +209,11 @@ struct ProfileSection: View {
         case .male: "男"
         case nil: environment.healthFacts == nil ? "还没读取" : "健康 app 里没填"
         }
+    }
+
+    private var menstrualText: String {
+        guard let facts = environment.healthFacts else { return "还没读取" }
+        return facts.menstrualCycleLengthDays == nil ? "没有记录，不建模" : "按健康 app 的记录建模"
     }
 
     static func regionName(_ region: String) -> String {

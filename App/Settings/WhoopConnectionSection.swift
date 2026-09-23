@@ -19,18 +19,29 @@ struct WhoopConnectionSection: View {
 
     var body: some View {
         if embedded {
-            VStack(alignment: .leading, spacing: 12) { content }
-                .textFieldStyle(.roundedBorder)
-                .buttonStyle(.bordered)
+            // 引导第一步没有 Section 脚注：回调地址同样要写出来，否则第一次填凭据的人不知道 Dashboard 里该登记什么，授权必然失败。
+            VStack(alignment: .leading, spacing: 12) {
+                content
+                Text(Self.footnote)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+            .textFieldStyle(.roundedBorder)
+            .buttonStyle(.bordered)
         } else {
             Section {
                 content
             } header: {
                 Text("WHOOP")
             } footer: {
-                Text("凭据只存在这台手机的钥匙串里（仅本机、首次解锁后可读），不进代码与安装包。在 WHOOP Developer Dashboard 登记回调地址 \(WhoopSession.redirectURI)。")
+                Text(Self.footnote)
             }
         }
+    }
+
+    private static var footnote: String {
+        "凭据只存在这台手机的钥匙串里（仅本机、首次解锁后可读），不进代码与安装包。在 WHOOP Developer Dashboard 登记回调地址 \(WhoopSession.redirectURI)。"
     }
 
     @ViewBuilder
