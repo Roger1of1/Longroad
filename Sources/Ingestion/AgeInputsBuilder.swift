@@ -36,8 +36,11 @@ public enum AgeInputsBuilder {
     ///
     /// 校准门的累计打分夜数与首个打分周期只随新周期单调变化，每周整表取全部周期与 recovery 只为这两个数，用得越久越贵。
     /// 账本把开始早于 `settledBefore` 的周期记成定稿：周更只需取 `settledBefore` 之后开始的周期与它们的 recovery。
-    /// 定稿假设不成立的唯一路径是备份导入把更早的观测并进已有的库（导入不碰派生状态行）——账本会少数那些行，
-    /// 直到下一次 `AgeEngine.version` 升级让 `_ageWeekly` 过期、整表重建；只影响首次解除校准中的时点与事件里的计数。
+    /// 定稿假设不成立的路径：一是备份导入把更早的观测并进已有的库（导入不碰派生状态行）；二是规格 11.3 的首次启动回填
+    /// 90 天（尚未接线）若在首次周更之后才把开始早于 `settledBefore` 的周期写进库。两者都会让账本少数那些行，直到下一次
+    /// `AgeEngine.version` 升级让 `_ageWeekly` 过期、整表重建；只影响首次解除校准中的时点与事件里的计数（解除后由
+    /// `WeeklyAgeUpdater` 锁存）。接回填的任务要么等回填写完再做首次周更，要么写入这类周期后让 `_ageWeekly` 作废。
+    /// 账本不看写入时刻（`RawObservation.fetchedAt`），因为 `VitalsStore` 没有按写入时刻取周期的查询。
     public struct ScoredNightsLedger: Sendable, Equatable, Codable {
         /// 开始时刻早于它的周期已记账。
         public let settledBefore: Date
