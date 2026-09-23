@@ -48,11 +48,12 @@ struct DualVitalsApp: App {
         }
     }
 
-    /// 组合根只建一次；容器建不起来（App Group 缺失）显示原因而不是崩溃。建好后立刻走一次触发 2（首屏即时）。
+    /// 组合根只建一次；容器建不起来（App Group 缺失）显示原因而不是崩溃。建好后立刻走一次触发 2（首屏即时：
+    /// 首次申请 HealthKit 读权限、补齐依赖 HealthKit 的一半、结算与刷新）。
     private func start() async {
         guard environment == nil, startupFailure == nil else { return }
         do {
-            let built = try await AppEnvironment.shared()
+            let built = try AppEnvironment.shared()
             environment = built
             await built.appBecameActive()
         } catch {
