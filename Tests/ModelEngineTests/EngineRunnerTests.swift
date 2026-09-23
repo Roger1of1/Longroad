@@ -1084,4 +1084,53 @@ struct EngineRunnerTests {
         #expect(EngineParameters.Runner.longTermKeys == [.vo2Max, .walkingSpeed, .sleepRHR])
         #expect(EngineParameters.Runner.levelIntervalCredibleLevel == 0.90)
     }
+
+    // MARK: - SWC 日级出口
+
+    @Test("规格 5.5 日级出口：swcRolling7Mean / kiviniemiTrigger 与 SWCBand.step 当天的 rolling7Mean / kiviniemiDailyTrigger 逐位相同；带层未激活时 nil / false")
+    func swcDailyOutputsMatchBandStep() {
+        // 平静序列没有改标、没有 R1 判定夜，SWC 的 labelOverrides 恒为空，可以用一个独立的 SWCState 逐日复算。
+        let rows = makeSyntheticRows(days: 120, seed: 7)
+        let result = replay(rows)
+        var swc = SWCState()
+        var triggers = 0
+        for t in rows.indices {
+            let output = result.outputs[t]
+            if output.activeLayers.swcBand {
+                let step = SWCBand.step(&swc, rows: rows, at: t, labelOverrides: [:])
+                #expect(output.band == step.position, "第 \(t) 天")
+                #expect(output.swcRolling7Mean?.bitPattern == step.rolling7Mean?.bitPattern, "第 \(t) 天")
+                #expect(output.kiviniemiTrigger == step.kiviniemiDailyTrigger, "第 \(t) 天")
+                if output.kiviniemiTrigger { triggers += 1 }
+            } else {
+                #expect(output.swcRolling7Mean == nil, "第 \(t) 天")
+                #expect(output.kiviniemiTrigger == false, "第 \(t) 天")
+            }
+        }
+        #expect(result.outputs[28...].allSatisfy { $0.swcRolling7Mean != nil })
+        // 残基 −4 那夜低于 10 日均值 − 1 SD：平静序列上日级触发也会响（与带位置无关）
+        #expect(triggers > 0)
+    }
+
+    @Test("DailyEngineOutput 旧 JSON（没有 swcRolling7Mean / kiviniemiTrigger 两个键）照常解码为 nil / false；新 JSON 往返 ==")
+    func dailyOutputDecodesWithoutSWCDailyKeys() throws {
+        let rows = makeSyntheticRows(days: 40, seed: 7)
+        let output = try #require(replay(rows).outputs.last)
+        #expect(output.swcRolling7Mean != nil)
+
+        let data = try JSONEncoder().encode(output)
+        #expect(try JSONDecoder().decode(DailyEngineOutput.self, from: data) == output)
+
+        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["swcRolling7Mean"] != nil)
+        #expect(json["kiviniemiTrigger"] != nil)
+        json.removeValue(forKey: "swcRolling7Mean")
+        json.removeValue(forKey: "kiviniemiTrigger")
+        let legacy = try JSONDecoder().decode(DailyEngineOutput.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(legacy.swcRolling7Mean == nil)
+        #expect(legacy.kiviniemiTrigger == false)
+        #expect(legacy.band == output.band)
+        #expect(legacy.features == output.features)
+        #expect(legacy.degradations == output.degradations)
+    }
 }

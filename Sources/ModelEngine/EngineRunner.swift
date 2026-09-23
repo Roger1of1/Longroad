@@ -238,13 +238,19 @@ public enum EngineRunner {
 
         // 第 7 步：SWC 带（规格 5.5）。7 日均值含当夜，所以判定夜的临时 EXOGENOUS 也要进 overrides[t]；未激活不调 step。
         // 校准夜由 SWCBand 自己按 isDetectorEligible 剔除（建立窗、重算窗、7 日均值、Kiviniemi 都不看它）。
+        // 7 日均值与 Kiviniemi 日级触发原样进输出（规格 5.5 的日级触发第一次有出口）；未激活为 nil / false。
         var band = BandPosition.unavailable
+        var swcRolling7Mean: Double?
+        var kiviniemiTrigger = false
         if active.swcBand {
             var overrides = snapshot.relabels
             if acuteStep.verdict == .exogenousSingleNight {
                 overrides[t] = .exogenous
             }
-            band = SWCBand.step(&snapshot.swc, rows: rows, at: t, labelOverrides: overrides).position
+            let swcStep = SWCBand.step(&snapshot.swc, rows: rows, at: t, labelOverrides: overrides)
+            band = swcStep.position
+            swcRolling7Mean = swcStep.rolling7Mean
+            kiviniemiTrigger = swcStep.kiviniemiDailyTrigger
         }
 
         // 第 8 步：长期层（规格 7.2，每 28 天；R-12-1）。sampleCount56Days = 56 天窗内按有效标签 observationValue 非 nil 的行数。
@@ -332,6 +338,8 @@ public enum EngineRunner {
             cusumStatistic: cusumStatistic,
             cusumIsRed: cusumIsRed,
             band: band,
+            swcRolling7Mean: swcRolling7Mean,
+            kiviniemiTrigger: kiviniemiTrigger,
             longTermFindings: longTermFindings,
             behaviorFindings: behaviorFindings,
             degradations: degradations
