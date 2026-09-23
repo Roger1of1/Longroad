@@ -1,3 +1,4 @@
+import SceneRendering
 import SwiftUI
 import WidgetCore
 import WidgetKit
@@ -11,6 +12,7 @@ struct FocusLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FocusActivityAttributes.self) { context in
             FocusActivityLockScreenView(presentation: FocusActivityPresentation(content: context.state, isStale: context.isStale))
+                .sceneTint()
                 .widgetURL(WidgetCoreConstants.sceneURL)
         } dynamicIsland: { context in
             let presentation = FocusActivityPresentation(content: context.state, isStale: context.isStale)
@@ -32,12 +34,14 @@ struct FocusLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     FocusActivityDetail(presentation: presentation)
+                        .sceneTint()
                 }
             } compactLeading: {
                 FocusFigureGlyph(presentation: presentation)
                     .frame(width: 24, height: 24)
             } compactTrailing: {
                 FocusCompactTrailing(presentation: presentation)
+                    .sceneTint()
             } minimal: {
                 FocusFigureGlyph(presentation: presentation)
                     .frame(width: 22, height: 22)

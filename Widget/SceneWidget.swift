@@ -1,3 +1,4 @@
+import SceneRendering
 import SwiftUI
 import WidgetCore
 import WidgetKit
@@ -13,6 +14,7 @@ struct SceneWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: SceneTimelineProvider()) { entry in
             SceneEntryView(entry: entry)
+                .sceneTint()
                 .widgetURL(WidgetCoreConstants.sceneURL)
                 .containerBackground(for: .widget) {
                     SceneContainerBackground()

@@ -1,4 +1,5 @@
 import AppCore
+import SceneRendering
 import SwiftUI
 import os
 
@@ -40,6 +41,7 @@ struct DualVitalsApp: App {
                     ProgressView()
                 }
             }
+            .sceneTint()
             .task {
                 await start()
             }
