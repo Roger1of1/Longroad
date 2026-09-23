@@ -13,8 +13,8 @@ extension AgeParameters {
 
         /// 1 微生命 = 30 分钟预期寿命。置信 高。
         public static let minutesPerMicrolife: Double = 30
-        /// 一年的微生命数：365.25 × 48 = 17,532（k 公式的分子）。
-        public static let microlivesPerYear: Double = 17_532
+        /// 一年的微生命数：365.25 × (1440 / 30) = 365.25 × 48 = 17,532（k 公式的分子；每一步都精确可表示）。
+        public static let microlivesPerYear: Double = daysPerYear * (24 * 60 / minutesPerMicrolife)
         /// k 公式的分母用 365.25 天/年（与 `microlivesPerYear` 同一口径）。
         public static let daysPerYear: Double = 365.25
 
@@ -74,12 +74,9 @@ extension AgeParameters {
 
         // MARK: 聚合（规格 6.6「聚合」、15「微生命聚合」；置信 中）
 
-        /// 28 天滚动均值（微生命/天），不做月度求和（Jensen 不等式：Σ f(x_day) ≠ 30·f(mean x)）。
-        public static let rollingWindowDays: Int = 28
-        /// 裁定值，规格未给：窗内可评估日 ≥ 14 才给均值（半窗；再少则一次旅行就让均值失真）。
-        public static let rollingMinimumEvaluable: Int = 14
-        /// 规格 6.6：TRAVEL 日整体记为「不可评估」，不计入 28 天滚动均值（不记负、不补零）；
-        /// EXOGENOUS / TRAINING / TRANSIENT_IMMUNE 日行为项照常结算。
+        /// 规格 6.6：TRAVEL 日整体记为「不可评估」（`DailyMicrolives.isEvaluable` = false），不计入 28 天滚动均值
+        ///（不记负、不补零）；EXOGENOUS / TRAINING / TRANSIENT_IMMUNE 日行为项照常结算。
+        /// 28 天滚动均值本身还没有消费方，等接线的任务按日窗（而不是按条数）实现，常量随它一起加。
         public static let unevaluableLabels: Set<ContextLabel> = [.travel]
 
         // MARK: 画面版阶梯（规格 10.1「位置公式」、15「位置映射」；产品判断、置信 低）
@@ -99,18 +96,17 @@ extension AgeParameters {
             public static let minimumValidDays: Int = 5
             /// 最近 4 个非 nil 周的均值。
             public static let smoothingWeeks: Int = 4
-            /// 平滑后截断 [60, 95]（与 `AgeParameters.Metric.SleepRegularity.clampRange` 同值）。
-            public static let clamp: ClosedRange<Double> = 60...95
+            /// 平滑后截断 [60, 95]：就是 HR 表 SRI 行的输入截断（`AgeParameters.Metric.SleepRegularity.clampRange`）。
+            public static let clamp: ClosedRange<Double> = Metric.SleepRegularity.clampRange
             /// 一天的分钟数（按 1440 分钟/日取样；引擎日历是固定偏移，没有夏令时）。
             public static let minutesPerDay: Int = 1_440
         }
 
         // MARK: 寿命表（规格 6.6「RLE 取用户所在地寿命表按性别/年龄的剩余寿命期望」）
 
+        /// 内置区域（中国、美国、日本、英国、全球）以资源为准，见 `LifeTable.bundledRegions`；来源与年份在
+        /// `Resources/LifeTables.json` 的 `source` 字段（WHO GHE 2021，指标 LIFE_0000000035 ex，取数 2026-09-19）。
         public enum LifeTables {
-            /// 内置区域：中国、美国、日本、英国、全球。来源与年份在 `Resources/LifeTables.json` 的 `source` 字段
-            ///（WHO GHE 2021，指标 LIFE_0000000035 ex，取数 2026-09-19）。
-            public static let regions: [String] = ["CN", "US", "JP", "GB", "WORLD"]
             /// 找不到区域时调用方回退的区域。
             public static let fallbackRegion: String = "WORLD"
             /// 资源文件名（不含扩展名）。

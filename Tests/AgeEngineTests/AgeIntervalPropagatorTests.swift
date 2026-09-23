@@ -83,8 +83,8 @@ struct AgeIntervalPropagatorTests {
         let inputs = AgeInputs(
             profile: makeProfile(ageYears: 70),
             metrics: [
-                .sleepRHR: MetricObservation(value: 60, posteriorSD: 3 / (1.96 * rhrScale), sampleCount: 30),
-                .sleepRegularity: MetricObservation(value: 80, posteriorSD: 4 / (1.96 * sriScale), sampleCount: 8),
+                .sleepRHR: MetricObservation(value: 60, posteriorSD: 3 / (1.96 * rhrScale)),
+                .sleepRegularity: MetricObservation(value: 80, posteriorSD: 4 / (1.96 * sriScale)),
             ]
         )
         let interval = AgeIntervalPropagator.interval(inputs)
@@ -101,7 +101,7 @@ struct AgeIntervalPropagatorTests {
         // 40 岁男 VO2 max 55（HUNT 40 岁参照 48.15 → 偏差 +6.85 mL = 1.957 MET），r 0.9 w 0.6。
         // years(HR) = 0.54 × ln(HR) / 0.09 × 1.957：HR 0.84 → −2.0475；0.87 → −1.6353；0.90 → −1.2374。
         // 两侧差 0.4121（下侧）与 0.3979（上侧）→ 取 0.4121。
-        let inputs = AgeInputs(profile: makeProfile(), metrics: [.vo2Max: MetricObservation(value: 55, posteriorSD: 2.0, sampleCount: 12)])
+        let inputs = AgeInputs(profile: makeProfile(), metrics: [.vo2Max: MetricObservation(value: 55, posteriorSD: 2.0)])
         let contributions = BaselineAgeCalculator.contributions(inputs, b: b, retention: .mid)
         let vo2 = contributions[0]
         #expect(vo2.metric == .vo2Max)
@@ -117,7 +117,7 @@ struct AgeIntervalPropagatorTests {
 
     @Test("灰项（缺失 / stale）不进统计项")
     func greyedMetricsContributeNothing() {
-        let stale = AgeInputs(profile: makeProfile(), metrics: [.vo2Max: MetricObservation(value: 55, posteriorSD: 50, sampleCount: 1, isStale: true)])
+        let stale = AgeInputs(profile: makeProfile(), metrics: [.vo2Max: MetricObservation(value: 55, posteriorSD: 50, isStale: true)])
         let interval = AgeIntervalPropagator.interval(stale)
         #expect(interval.statisticalHalfWidth == 0)
         #expect(interval.systematic == 0...0)
@@ -189,5 +189,15 @@ struct AgeIntervalPropagatorTests {
         let b = AgeIntervalPropagator.interval(makeTypicalInputs())
         #expect(a == b)
         #expect(a.lower.bitPattern == b.lower.bitPattern && a.upper.bitPattern == b.upper.bitPattern)
+    }
+
+    @Test("传入现成的 mid 贡献与自己算逐位相同")
+    func midContributionsOverloadIsBitwiseIdentical() {
+        let inputs = makeTypicalInputs()
+        let mid = BaselineAgeCalculator.contributions(inputs, b: b, retention: .mid)
+        let reused = AgeIntervalPropagator.interval(inputs, midContributions: mid)
+        let direct = AgeIntervalPropagator.interval(inputs)
+        #expect(reused == direct)
+        #expect(reused.lower.bitPattern == direct.lower.bitPattern && reused.upper.bitPattern == direct.upper.bitPattern)
     }
 }

@@ -25,17 +25,16 @@ extension AgeParameters {
             (75, 35.3, 28.3),
         ]
 
-        /// 裁定值，规格未给：段内按锚点线性插值；低于首锚点（25 岁）取 20s 值、高于末锚点（75 岁）取 70+ 值，不外推。
-        /// 理由：70+ 组覆盖 70–90 岁（n = 76 / 53），用它的均值代表 75 岁以上整体比按 −0.35/年外推更少假设。
-        public static let interpolationLowerAnchor: Double = 25
-        public static let interpolationUpperAnchor: Double = 75
-
         /// `hunt` 拆成插值用的三列，只算一次。
         private static let huntAnchorAges: [Double] = hunt.map(\.anchorAge)
         private static let huntMale: [Double] = hunt.map(\.male)
         private static let huntFemale: [Double] = hunt.map(\.female)
 
         /// 同龄同性别 VO2peak 参照（mL/kg/min）：锚点间 `PiecewiseLinear`，首锚点以下 / 末锚点以上取端值。
+        ///
+        /// 裁定值，规格未给：段内按锚点线性插值；低于首锚点（25 岁）取 20s 值、高于末锚点（75 岁）取 70+ 值，不外推。
+        /// 理由：70+ 组覆盖 70–90 岁（n = 76 / 53），用它的均值代表 75 岁以上整体比按 −0.35/年外推更少假设。
+        /// 两端锚点就是 `hunt` 的首末行，没有单独的常量。
         public static func vo2Max(sex: Sex, ageYears: Double) -> Double {
             precondition(ageYears.isFinite && ageYears >= 0, "ageYears 必须是有限非负数")
             let values = switch sex {
@@ -94,7 +93,14 @@ extension AgeParameters {
         ]
 
         /// 经验保留比（规格 15「保留比 r」，与 `Axis` 同序）：VO2 max 0.90；RHR 0.75；步数 0.50；步速 0.55；SRI 0.85。
-        public static let empiricalRetention: [Double] = [0.90, 0.75, 0.50, 0.55, 0.85]
+        /// 就是 HR 表与步数当量表各自的 r mid，直接引用、不另抄一份。
+        public static let empiricalRetention: [Double] = [
+            Metric.VO2Max.retention.mid,
+            Metric.SleepRHR.retention.mid,
+            Microlife.Steps.retention.mid,
+            Metric.WalkingSpeed.retention.mid,
+            Metric.SleepRegularity.retention.mid,
+        ]
 
         /// 规格 6.2：R⁻¹ 保留比与经验 r_i 偏差 >0.2 时以经验值为准并记录。
         public static let tolerance: Double = 0.2

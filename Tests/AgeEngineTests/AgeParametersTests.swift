@@ -170,10 +170,7 @@ struct AgeParametersTests {
         #expect(C.empiricalRetention == [0.90, 0.75, 0.50, 0.55, 0.85])
         #expect(C.tolerance == 0.2)
         #expect(C.jointRetentionClamp == 0.3...1.0)
-        // 经验向量与 HR 表的 mid 集合一致（步数除外，它只进微生命）
-        #expect(C.empiricalRetention[C.Axis.vo2Max.rawValue] == AgeParameters.Metric.VO2Max.retention.mid)
-        #expect(C.empiricalRetention[C.Axis.sleepRHR.rawValue] == AgeParameters.Metric.SleepRHR.retention.mid)
-        #expect(C.empiricalRetention[C.Axis.walkingSpeed.rawValue] == AgeParameters.Metric.WalkingSpeed.retention.mid)
-        #expect(C.empiricalRetention[C.Axis.sleepRegularity.rawValue] == AgeParameters.Metric.SleepRegularity.retention.mid)
+        // 经验向量直接引用 HR 表与步数当量表的 r mid（上面钉的是值），轴序与 `Axis` 一致：
+        #expect(C.empiricalRetention[C.Axis.steps.rawValue] == AgeParameters.Microlife.Steps.retention.mid)
     }
 }

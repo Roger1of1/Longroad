@@ -55,11 +55,6 @@ public enum IntegerLag {
         Int(delta.rounded(.toNearestOrAwayFromZero))
     }
 
-    /// Δ 是否落在显示整数 `displayed` 的滞后带内（即 round(Δ) == displayed）。
-    public static func isWithinBand(delta: Double, displayed: Int) -> Bool {
-        roundedCandidate(delta) == displayed
-    }
-
     /// 任一指标的水平自上次改显示以来变化 > MDC95。只比较两边都有的指标；按 `AgeMetric.allCases` 顺序遍历（确定性）。
     static func exceedsAnyMDC95(_ levels: [AgeMetric: Double], since reference: [AgeMetric: Double]) -> Bool {
         for metric in AgeMetric.allCases {

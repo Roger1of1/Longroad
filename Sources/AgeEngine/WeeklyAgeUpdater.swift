@@ -4,6 +4,8 @@ import Foundation
 ///
 /// 周更节拍与 ISO 周序号由 Task 11 决定，本包只收 `weekIndex`。`isCalibrating` 由调用方用 `CalibrationGate` 算好传入：
 /// 校准中时 `displayedDelta = nil` 且**不推进**滞后状态（`lag` 原样），解除后第一次周更按「首次显示」立即显示。
+///
+/// (b 0.09, r mid) 的贡献只算一趟：中心 Δ、区间（中心与统计项）与持久化的 `contributions` 出自同一份。
 public enum WeeklyAgeUpdater {
 
     public static func update(
@@ -12,9 +14,9 @@ public enum WeeklyAgeUpdater {
         isCalibrating: Bool,
         weekIndex: Int
     ) -> BaselineAgeEstimate {
-        let delta = BaselineAgeCalculator.center(inputs)
-        let interval = AgeIntervalPropagator.interval(inputs)
         let contributions = BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)
+        let delta = BaselineAgeCalculator.center(of: contributions, ageYears: inputs.profile.ageYears)
+        let interval = AgeIntervalPropagator.interval(inputs, midContributions: contributions)
         let displayed: Int?
         if isCalibrating {
             displayed = nil

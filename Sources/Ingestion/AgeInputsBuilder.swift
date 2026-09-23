@@ -7,7 +7,7 @@ import VitalsCore
 ///
 /// 五指标的来源（阶段 3 Task 11 契约）：
 /// - **sleepRHR / walkingSpeed**：最新一份带该特征的 `DailyEngineOutput` 的 DLM 水平；posteriorSD = 90% 可信区间半宽 ÷ 1.645
-///   （`AgeParameters.Status.levelIntervalHalfWidthToSD`，与状态项同一换算）；样本数 = 传入输出里该特征有观测的夜数。
+///   （`AgeParameters.Status.levelPosteriorSD`，与状态项同一换算）。
 /// - **vo2Max**：近 `vo2MaxWindowDays` 日合格 Apple 样本（有限且在 `AgeParameters.Metric.VO2Max.clampRange` 内）的均值；
 ///   posteriorSD = `vo2MaxSampleSD` / √n；`isStale` = 近 `AgeParameters.Metric.VO2Max.staleAfterDays` 日无样本；窗内一条都没有则不出现。
 /// - **sleepRegularity**：`SleepRegularityIndex` 从近 `sriWindowDays` 日睡眠算 5 个周值（最近一窗以昨天为末日，逐窗前推 7 天），
@@ -88,14 +88,12 @@ public enum AgeInputsBuilder {
         TimeInterval(AgeParameters.Display.CalibrationExit.sampleWindowDays) * 86_400
     }
 
-    /// 最新一份带该特征的输出的水平；样本数 = 有观测（`deviationFromLevel` 非 nil）的夜数。
+    /// 最新一份带该特征的输出的水平与水平后验 SD（`AgeParameters.Status.levelPosteriorSD`，负数或非有限按 0）。
     static func levelObservation(_ key: FeatureKey, outputs: [DailyEngineOutput]) -> MetricObservation? {
         guard let latest = outputs.last(where: { $0.features[key] != nil }),
               let feature = latest.features[key], feature.level.isFinite else { return nil }
-        let halfWidth = (feature.levelInterval.upperBound - feature.levelInterval.lowerBound) / 2
-        let sd = max(0, halfWidth / AgeParameters.Status.levelIntervalHalfWidthToSD)
-        let observed = outputs.filter { $0.features[key]?.deviationFromLevel != nil }.count
-        return MetricObservation(value: feature.level, posteriorSD: sd.isFinite ? sd : 0, sampleCount: observed)
+        let sd = max(0, AgeParameters.Status.levelPosteriorSD(levelInterval: feature.levelInterval))
+        return MetricObservation(value: feature.level, posteriorSD: sd.isFinite ? sd : 0)
     }
 
     /// 窗内、有限、在可信范围内的样本，按时刻升序。
@@ -110,11 +108,9 @@ public enum AgeInputsBuilder {
     static func vo2MaxObservation(_ qualified: [(date: Date, value: Double)], now: Date) -> MetricObservation? {
         guard let mean = DeterministicStats.mean(qualified.map(\.value)) else { return nil }
         let staleStart = now.addingTimeInterval(-TimeInterval(AgeParameters.Metric.VO2Max.staleAfterDays) * 86_400)
-        let n = qualified.count
         return MetricObservation(
             value: mean,
-            posteriorSD: vo2MaxSampleSD / Double(n).squareRoot(),
-            sampleCount: n,
+            posteriorSD: vo2MaxSampleSD / Double(qualified.count).squareRoot(),
             isStale: recentCount(qualified, since: staleStart) == 0
         )
     }
@@ -138,7 +134,7 @@ public enum AgeInputsBuilder {
     static func sriObservation(weekly: [Double]) -> MetricObservation? {
         guard let smoothed = SleepRegularityIndex.smoothed(weekly: weekly) else { return nil }
         let n = weekly.count
-        return MetricObservation(value: smoothed, posteriorSD: (DeterministicStats.sampleSD(weekly) ?? 0) / Double(n).squareRoot(), sampleCount: n)
+        return MetricObservation(value: smoothed, posteriorSD: (DeterministicStats.sampleSD(weekly) ?? 0) / Double(n).squareRoot())
     }
 
     /// 近 8 周里至少有一条步速样本的周数（按 `WeekIndex` 分组）。

@@ -12,8 +12,7 @@ struct MicrolifeParametersTests {
     @Test("单位：30 分钟 / 17,532 微生命每年（= 365.25 × 48）/ 365.25 天；截断 ±5、粒度 0.5")
     func units() {
         #expect(P.minutesPerMicrolife == 30)
-        #expect(P.microlivesPerYear == 17_532)
-        #expect(P.microlivesPerYear == 365.25 * (24 * 60 / P.minutesPerMicrolife))
+        #expect(P.microlivesPerYear == 17_532, "由 365.25 × (1440 / 30) 派生，逐位等于 17,532")
         #expect(P.daysPerYear == 365.25)
         #expect(P.dailyCap == 5)
         #expect(P.displayGranule == 0.5)
@@ -44,10 +43,8 @@ struct MicrolifeParametersTests {
         #expect(P.Sedentary.weight == 0)
     }
 
-    @Test("聚合：28 天窗、可评估 ≥14、TRAVEL 不可评估；画面 0 步 +3.0")
+    @Test("聚合：TRAVEL 不可评估；画面 0 步 +3.0")
     func aggregationAndScene() {
-        #expect(P.rollingWindowDays == 28)
-        #expect(P.rollingMinimumEvaluable == 14)
         #expect(P.unevaluableLabels == [.travel])
         #expect(P.Scene.zeroStepYears == 3.0)
     }
@@ -57,14 +54,14 @@ struct MicrolifeParametersTests {
         #expect(P.SRI.windowDays == 7)
         #expect(P.SRI.minimumValidDays == 5)
         #expect(P.SRI.smoothingWeeks == 4)
-        #expect(P.SRI.clamp == 60...95)
-        #expect(P.SRI.clamp == AgeParameters.Metric.SleepRegularity.clampRange)
+        #expect(P.SRI.clamp == 60...95, "引用 HR 表 SRI 行的截断")
         #expect(P.SRI.minutesPerDay == 1_440)
     }
 
-    @Test("寿命表：五个区域、回退 WORLD、资源名 LifeTables")
+    @Test("寿命表：五个区域（以资源为准）、回退 WORLD、资源名 LifeTables")
     func lifeTables() {
-        #expect(P.LifeTables.regions == ["CN", "US", "JP", "GB", "WORLD"])
+        #expect(LifeTable.bundledRegions == ["CN", "GB", "JP", "US", "WORLD"])
+        #expect(LifeTable.bundledRegions.contains(P.LifeTables.fallbackRegion))
         #expect(P.LifeTables.fallbackRegion == "WORLD")
         #expect(LifeTable.fallbackRegion == "WORLD")
         #expect(P.LifeTables.resourceName == "LifeTables")

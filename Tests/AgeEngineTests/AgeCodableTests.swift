@@ -20,9 +20,9 @@ struct AgeCodableTests {
         let inputs = AgeInputs(
             profile: UserProfile(sex: .female, ageYears: 47.5, isRegularlyTrained: true, menstrualCycleLengthDays: 29),
             metrics: [
-                .systolicBP: MetricObservation(value: 128, posteriorSD: 2.5, sampleCount: 12),
-                .vo2Max: MetricObservation(value: 36.2, posteriorSD: 1.1, sampleCount: 40, isStale: true),
-                .sleepRHR: MetricObservation(value: 61, posteriorSD: 0.8, sampleCount: 60),
+                .systolicBP: MetricObservation(value: 128, posteriorSD: 2.5),
+                .vo2Max: MetricObservation(value: 36.2, posteriorSD: 1.1, isStale: true),
+                .sleepRHR: MetricObservation(value: 61, posteriorSD: 0.8),
             ],
             vo2MaxCalibrationOffset: 5.5,
             sleepRHRReferenceOverride: 62,
@@ -57,7 +57,7 @@ struct AgeCodableTests {
         #expect(AgeMetric.allCases.map(\.rawValue) == ["vo2Max", "sleepRHR", "sleepRegularity", "walkingSpeed", "systolicBP"])
         #expect(RetentionSet.allCases.map(\.rawValue) == ["low", "mid", "high"])
         #expect(try roundTrip(RetentionSet.high) == .high)
-        #expect(try roundTrip(MetricObservation(value: 1, posteriorSD: 0, sampleCount: 0, isStale: true)) == MetricObservation(value: 1, posteriorSD: 0, sampleCount: 0, isStale: true))
+        #expect(try roundTrip(MetricObservation(value: 1, posteriorSD: 0, isStale: true)) == MetricObservation(value: 1, posteriorSD: 0, isStale: true))
     }
 
     // MARK: - Task 4

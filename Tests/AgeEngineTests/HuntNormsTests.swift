@@ -68,7 +68,7 @@ struct HuntNormsTests {
 
     @Test("锚点之外不外推：<25 取 20s 值，>75 取 70+ 值")
     func clampedBeyondAnchors() {
-        #expect(AgeParameters.Norms.interpolationLowerAnchor == 25 && AgeParameters.Norms.interpolationUpperAnchor == 75)
+        #expect(AgeParameters.Norms.hunt.first?.anchorAge == 25 && AgeParameters.Norms.hunt.last?.anchorAge == 75)
         #expect(AgeParameters.Norms.vo2Max(sex: .male, ageYears: 18) == 54.4)
         #expect(AgeParameters.Norms.vo2Max(sex: .female, ageYears: 0) == 43.0)
         #expect(AgeParameters.Norms.vo2Max(sex: .male, ageYears: 90) == 35.3)

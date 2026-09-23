@@ -16,7 +16,14 @@ import ModelEngine
 public enum AgeIntervalPropagator {
 
     public static func interval(_ inputs: AgeInputs) -> AgeInterval {
-        let center = BaselineAgeCalculator.center(inputs)
+        interval(inputs, midContributions: BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid))
+    }
+
+    /// 同上，复用调用方已经算好的 (b 0.09, r mid) 贡献（`WeeklyAgeUpdater` 一趟算完、与持久化的贡献同一份）。
+    /// `midContributions` 必须是 `BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)`。
+    public static func interval(_ inputs: AgeInputs, midContributions: [MetricContribution]) -> AgeInterval {
+        precondition(midContributions.map(\.metric) == AgeMetric.allCases, "midContributions 必须按 AgeMetric.allCases 顺序齐全")
+        let center = BaselineAgeCalculator.center(of: midContributions, ageYears: inputs.profile.ageYears)
         let bRange = AgeParameters.Gompertz.bRange
         var systematicLower = center
         var systematicUpper = center
@@ -29,8 +36,7 @@ public enum AgeIntervalPropagator {
         }
 
         var components: [Double] = []
-        for contribution in BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)
-        where !contribution.isGreyed {
+        for contribution in midContributions where !contribution.isGreyed {
             components.append(hrCIHalfWidth(for: contribution))
             components.append(posteriorHalfWidth(for: contribution, inputs: inputs))
         }
@@ -54,7 +60,7 @@ public enum AgeIntervalPropagator {
         shrinkage * components.reduce(0) { $0 + $1 * $1 }.squareRoot()
     }
 
-    /// 该指标在 HR CI 两端的年数与中心年数之差，取较大者（`AgeParameters.Display.hrCIHalfWidthTakesLargerSide`）。
+    /// 该指标在 HR CI 两端的年数与中心年数之差，取较大者（简报 `hrCIHalfWidthRule`：ln 是凹函数、两侧不对称，取较大者偏保守）。
     /// 灰项为 0（`years` 已是 0，偏差也不该进区间）。
     static func hrCIHalfWidth(for contribution: MetricContribution) -> Double {
         guard !contribution.isGreyed else { return 0 }

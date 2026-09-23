@@ -1,4 +1,5 @@
 import Foundation
+import ModelEngine
 import VitalsCore
 
 extension AgeParameters {
@@ -42,15 +43,22 @@ extension AgeParameters {
         /// 规格 6.5：权重 0.25。
         public static let weight: Double = 0.25
 
-        /// 卡尔曼增益 g = P / (P + σ²) 的观测噪声 σ（规格 5.6 观测噪声初值：ln rMSSD 0.15、RHR 2.0 bpm；
-        /// 与 `EngineParameters.FeatureModel.specifiedObservationNoiseSD` 同值，`AgeParametersTests` 钉住相等）。
+        /// 卡尔曼增益 g = P / (P + σ²) 的观测噪声 σ（规格 5.6 观测噪声初值：ln rMSSD 0.15、RHR 2.0 bpm）：
+        /// 直接取 ModelEngine 的 `EngineParameters.FeatureModel.observationNoiseSD(for:)`，不另抄一份。
         /// 增益只用 lnRMSSD 的 σ 与其水平后验方差 P；sleepRHR 的 σ 保留为文档常量（方法页）。
-        public static let observationNoiseSDLnRMSSD: Double = 0.15
-        public static let observationNoiseSDSleepRHR: Double = 2.0
+        public static let observationNoiseSDLnRMSSD: Double = EngineParameters.FeatureModel.observationNoiseSD(for: .lnRMSSD)
+        public static let observationNoiseSDSleepRHR: Double = EngineParameters.FeatureModel.observationNoiseSD(for: .sleepRHR)
 
         /// 裁定值，规格未给：`FeatureDailyOutput.levelInterval` 是 90% 可信区间（`EngineParameters.Runner.levelIntervalCredibleLevel`），
         /// 半宽 ÷ 1.645（正态 95 分位）≈ 水平后验 SD；P = SD²。Student-t 的 t 分位略大于 1.645，P 因此略偏大、增益略偏高，可接受。
         public static let levelIntervalHalfWidthToSD: Double = 1.645
+
+        /// DLM 水平 90% 可信区间 → 水平后验 SD：(upper − lower) / 2 ÷ `levelIntervalHalfWidthToSD`。
+        /// 状态项的增益（`StatusItem.gain`）与年龄输入的 RHR / 步速观测（Ingestion `AgeInputsBuilder`）共用这一个换算。
+        public static func levelPosteriorSD(levelInterval: ClosedRange<Double>) -> Double {
+            let halfWidth = (levelInterval.upperBound - levelInterval.lowerBound) / 2
+            return halfWidth / levelIntervalHalfWidthToSD
+        }
 
         // 标签
 

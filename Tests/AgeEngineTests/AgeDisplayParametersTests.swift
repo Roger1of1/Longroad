@@ -31,9 +31,9 @@ struct AgeDisplayParametersTests {
         #expect(S.observationNoiseSDLnRMSSD == 0.15)
         #expect(S.observationNoiseSDSleepRHR == 2.0)
         #expect(S.levelIntervalHalfWidthToSD == 1.645)
-        // 与 ModelEngine 规格 5.6 初值同源
-        #expect(S.observationNoiseSDLnRMSSD == EngineParameters.FeatureModel.observationNoiseSD(for: .lnRMSSD))
-        #expect(S.observationNoiseSDSleepRHR == EngineParameters.FeatureModel.observationNoiseSD(for: .sleepRHR))
+        // 两个 σ 直接引用 ModelEngine 规格 5.6 初值（上面钉的是值）；水平后验 SD = 半宽 ÷ 1.645
+        #expect(S.levelPosteriorSD(levelInterval: -1.645...1.645) == 1)
+        #expect(S.levelPosteriorSD(levelInterval: 2...2) == 0)
         // 1.645 对应的是 90% 可信区间；若 ModelEngine 改水平，这里要跟着改
         #expect(EngineParameters.Runner.levelIntervalCredibleLevel == 0.90)
     }
@@ -55,7 +55,6 @@ struct AgeDisplayParametersTests {
         #expect(D.mdc95(for: .sleepRegularity) == 5)
         #expect(D.mdc95(for: .systolicBP) == 5)
         #expect(D.posteriorZ == 1.96)
-        #expect(D.hrCIHalfWidthTakesLargerSide)
         for metric in AgeMetric.allCases {
             #expect(D.mdc95(for: metric) > 0)
         }

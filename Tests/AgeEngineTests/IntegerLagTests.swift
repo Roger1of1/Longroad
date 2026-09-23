@@ -32,11 +32,12 @@ struct IntegerLagTests {
         #expect(state.displayedDelta == 3)
         #expect(state.levelsAtLastChange == steady, "带内不重置累计变化的基准")
         #expect(state.weekIndex == 5)
-        #expect(IntegerLag.isWithinBand(delta: 2.6, displayed: 3))
-        #expect(!IntegerLag.isWithinBand(delta: 3.5, displayed: 3))
-        #expect(IntegerLag.isWithinBand(delta: -2.6, displayed: -3))
-        #expect(IntegerLag.isWithinBand(delta: -2.5, displayed: -3), "−2.5 half away from zero → −3，仍在 −3 的带内")
-        #expect(!IntegerLag.isWithinBand(delta: -2.49, displayed: -3))
+        // 带 = round(Δ) == D 的 Δ 区间
+        #expect(IntegerLag.roundedCandidate(2.6) == 3)
+        #expect(IntegerLag.roundedCandidate(3.5) != 3)
+        #expect(IntegerLag.roundedCandidate(-2.6) == -3)
+        #expect(IntegerLag.roundedCandidate(-2.5) == -3, "−2.5 half away from zero → −3，仍在 −3 的带内")
+        #expect(IntegerLag.roundedCandidate(-2.49) != -3)
     }
 
     @Test("整数滞后：单次越过 x.5 不改显示")

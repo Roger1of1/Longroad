@@ -315,4 +315,30 @@ struct BaselineAgeCalculatorTests {
         #expect(BaselineAgeCalculator.center(inputs, b: 0.10) != BaselineAgeCalculator.center(inputs))
         #expect(BaselineAgeCalculator.center(inputs, retention: .high) != BaselineAgeCalculator.center(inputs))
     }
+
+    @Test("center(of:ageYears:) 由一组现成贡献出中心值，与 center(_:b:retention:) 逐位相同（含收缩与截断）")
+    func centerOfContributionsIsBitwiseIdentical() {
+        let cases: [AgeInputs] = [
+            makeTypicalInputs(),
+            AgeInputs(profile: makeProfile(sex: .female, ageYears: 52), metrics: [
+                .vo2Max: observation(33), .sleepRHR: observation(66), .walkingSpeed: observation(1.2),
+            ]),
+            // 70 岁极端输入：Σ 远超 10，收缩后仍被截到 10
+            AgeInputs(profile: makeProfile(ageYears: 70), metrics: [
+                .vo2Max: observation(15), .sleepRHR: observation(90), .sleepRegularity: observation(60),
+                .walkingSpeed: observation(0.8), .systolicBP: observation(200),
+            ]),
+            AgeInputs(profile: makeProfile(), metrics: [:]),
+        ]
+        for inputs in cases {
+            for b in [0.085, 0.09, 0.10] {
+                for set in RetentionSet.allCases {
+                    let contributions = BaselineAgeCalculator.contributions(inputs, b: b, retention: set)
+                    let fromContributions = BaselineAgeCalculator.center(of: contributions, ageYears: inputs.profile.ageYears)
+                    let direct = BaselineAgeCalculator.center(inputs, b: b, retention: set)
+                    #expect(fromContributions.bitPattern == direct.bitPattern)
+                }
+            }
+        }
+    }
 }

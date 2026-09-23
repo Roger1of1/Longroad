@@ -55,11 +55,11 @@ struct WeeklyAgeUpdaterTests {
         let drifted = AgeInputs(
             profile: makeProfile(),
             metrics: [
-                .vo2Max: MetricObservation(value: 55, posteriorSD: 2.0, sampleCount: 12),
-                .sleepRHR: MetricObservation(value: 52, posteriorSD: 1.5, sampleCount: 60),
-                .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0, sampleCount: 8),
-                .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05, sampleCount: 30),
-                .systolicBP: MetricObservation(value: 110.2, posteriorSD: 5.0, sampleCount: 9),
+                .vo2Max: MetricObservation(value: 55, posteriorSD: 2.0),
+                .sleepRHR: MetricObservation(value: 52, posteriorSD: 1.5),
+                .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0),
+                .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05),
+                .systolicBP: MetricObservation(value: 110.2, posteriorSD: 5.0),
             ],
             vo2MaxCalibrationOffset: 0
         )

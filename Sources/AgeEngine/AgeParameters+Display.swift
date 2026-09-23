@@ -12,9 +12,7 @@ extension AgeParameters {
         /// 后验 SD 的正态 97.5 分位（±1.96 SD，规格 6.4）。
         public static let posteriorZ: Double = 1.96
 
-        /// HR CI 半宽规则（简报 `hrCIHalfWidthRule`）：每指标取 |years(HR_hi) − years(HR_mid)| 与 |years(HR_lo) − years(HR_mid)| 的较大者。
-        /// ln 是凹函数，两侧不对称，取较大者偏保守。实现在 `AgeIntervalPropagator.hrCIHalfWidth`。
-        public static let hrCIHalfWidthTakesLargerSide = true
+        // HR CI 半宽规则（简报 `hrCIHalfWidthRule`：两侧取较大者）是算法不是参数，写在 `AgeIntervalPropagator.hrCIHalfWidth`。
 
         // MARK: 整数滞后（规格 6.4「后验均值越过 x.5 边界且连续 2 次周更仍在同侧，或累计变化 > 该指标 MDC95，才改显示整数」）
 

@@ -49,7 +49,7 @@ struct AgeInputsBuilderTests {
         )
     }
 
-    @Test("RHR 与步速来自最新一份 DLM 水平；posteriorSD = 区间半宽 ÷ 1.645；样本数 = 有观测的夜数")
+    @Test("RHR 与步速来自最新一份 DLM 水平；posteriorSD = 区间半宽 ÷ 1.645")
     func rhrAndWalkingSpeedFromLatestLevel() {
         let outputs = [
             output(day: 57, rhr: 60, rhrDeviation: 1),
@@ -60,7 +60,6 @@ struct AgeInputsBuilderTests {
         let rhr = inputs.metrics[.sleepRHR]
         #expect(rhr?.value == 56)
         #expect(isApproximatelyEqual(rhr?.posteriorSD ?? -1, 2.0, tolerance: 1e-9))
-        #expect(rhr?.sampleCount == 2)
         #expect(rhr?.isStale == false)
         let speed = inputs.metrics[.walkingSpeed]
         #expect(speed?.value == 1.4)
@@ -91,7 +90,6 @@ struct AgeInputsBuilderTests {
         let (inputs, gate) = build(vo2: vo2)
         let observation = inputs.metrics[.vo2Max]
         #expect(observation?.value == 42)
-        #expect(observation?.sampleCount == 3)
         #expect(isApproximatelyEqual(observation?.posteriorSD ?? -1, 1.2 / 3.0.squareRoot(), tolerance: 1e-12))
         // 最近一条在第 30 天，距 now（第 60 天）30 天 > 28 天 → 过期。
         #expect(observation?.isStale == true)
@@ -114,7 +112,6 @@ struct AgeInputsBuilderTests {
         let (inputs, gate) = build(sleeps: sleeps)
         let sri = inputs.metrics[.sleepRegularity]
         #expect(sri?.value == 95)
-        #expect(sri?.sampleCount == 5)
         #expect(sri?.posteriorSD == 0)
         #expect(gate.sriValidWeeks == 5)
     }
