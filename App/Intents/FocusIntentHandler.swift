@@ -3,21 +3,26 @@ import FocusSession
 import Foundation
 import os
 
-/// 组件按钮与 Live Activity 按钮的 intent 在主 app 进程的执行体（`Shared/Intents/` 的 `ToggleFocusIntent`、`RateFocusIntent`
-/// 在 app target 里调这里；widget target 不编译本文件）。
+/// 专注 intent 在主 app 进程里的唯一入口：组件按钮与 Live Activity（`Shared/Intents/` 的 `ToggleFocusIntent`、`RateFocusIntent`，
+/// 源文件编进两个 target、只在 app target 调这里，widget target 不编译本文件）与三条 App Shortcut（`StartReadingFocusIntent`、
+/// `StartExerciseFocusIntent`、`EndFocusIntent`）。
 ///
-/// intent 可能把 app 从后台冷启动起来：组合根经 `AppEnvironment.shared()` 拿（与 BGTask 处理器同一入口，没有 UI 场景也能建），
-/// 开始 / 结束会话前先补齐依赖 HealthKit 的一半（`prepareForIntent`）——会话快照要读日内桶、收尾成本要读心率桶。
-/// 失败只记日志：intent 返回错误时系统会在组件上显示失败提示，而会话服务的失败（锁屏读不到、库忙）不是本人能处理的事。
+/// 阶段 3 收尾合并：原先还有一个快捷指令专用的 `FocusIntentRunner`，与这里是同一套「拿组合根 → 调会话服务」，却漏了冷启动准备。
+/// 现在逻辑都在 `AppCore.FocusIntentExecution`（有测试）：开始、结束、切换之前先 `prepareForIntent`（后台冷启动时补齐依赖 HealthKit
+/// 的一半），组件按钮保留「按按钮上显示的动作执行」（`FocusToggle`），快捷指令按种类开始、回一句话。这里只剩三件事：
+/// 经 `AppEnvironment.shared()` 拿组合根（与 BGTask 处理器同一入口，没有 UI 场景也能建）、记日志、把失败交给系统。
+///
+/// 失败的出口按调用方分：组件与 Live Activity 的按钮只记日志（intent 抛错时系统在组件上显示失败提示，而会话服务的失败——锁屏读不到、
+/// 库忙——不是本人能处理的事）；快捷指令拿不到组合根时抛 `FocusIntentError.appUnavailable`，Siri 如实说一句，其余错误原样抛出。
 @MainActor
 enum FocusIntentHandler {
     private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "focus-intent")
 
+    // MARK: - 组件按钮与 Live Activity
+
     static func toggle(buttonShowsEnd: Bool) async {
         do {
-            let environment = try AppEnvironment.shared()
-            await environment.prepareForIntent()
-            let action = try await FocusToggle.perform(buttonShowsEnd: buttonShowsEnd, on: environment.focus, now: Date())
+            let action = try await execution().toggle(buttonShowsEnd: buttonShowsEnd)
             logger.info("组件专注按钮（显示\(buttonShowsEnd ? "结束" : "开始", privacy: .public)）：\(String(describing: action), privacy: .public)")
         } catch {
             logger.error("组件专注按钮执行失败：\(String(describing: error), privacy: .public)")
@@ -25,16 +30,46 @@ enum FocusIntentHandler {
     }
 
     static func rate(_ value: Int) async {
-        guard let rating = SelfRating(rawValue: value) else {
-            logger.error("自评取值越界，丢弃：\(value, privacy: .public)")
-            return
-        }
         do {
-            try await AppEnvironment.shared().focus.rate(rating)
-        } catch AppCoreError.noSession {
-            logger.notice("没有可评的会话（保留期已过，或会话还没结束）")
+            switch try await execution().rate(value) {
+            case .rated:
+                break
+            case .invalidValue:
+                logger.error("自评取值越界，丢弃：\(value, privacy: .public)")
+            case .noSession:
+                logger.notice("没有可评的会话（保留期已过，或会话还没结束）")
+            }
         } catch {
             logger.error("自评写入失败：\(String(describing: error), privacy: .public)")
         }
+    }
+
+    // MARK: - 快捷指令（返回给 Siri 的话）
+
+    static func start(_ kind: FocusKind) async throws -> String {
+        try await execution(forShortcut: true).start(kind).text
+    }
+
+    static func end() async throws -> String {
+        try await execution(forShortcut: true).end().text
+    }
+
+    // MARK: - 私有
+
+    /// 组合根 → 执行入口。准备 = `prepareForIntent`（不申请权限、不结算、不刷新场景；前台正在等授权页时先等它）。
+    private static func execution(forShortcut: Bool = false) throws -> FocusIntentExecution<FocusSessionService> {
+        let environment: AppEnvironment
+        do {
+            environment = try AppEnvironment.shared()
+        } catch {
+            logger.error("专注 intent 拿不到组合根：\(String(describing: error), privacy: .public)")
+            if forShortcut { throw FocusIntentError.appUnavailable }
+            throw error
+        }
+        return FocusIntentExecution(
+            focus: environment.focus,
+            prepare: { await environment.prepareForIntent() },
+            now: environment.now
+        )
     }
 }

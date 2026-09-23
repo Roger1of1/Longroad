@@ -7,6 +7,6 @@ struct StartReadingFocusIntent: LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: IntentDialog(stringLiteral: try await FocusIntentRunner.start(.reading)))
+        .result(dialog: IntentDialog(stringLiteral: try await FocusIntentHandler.start(.reading)))
     }
 }

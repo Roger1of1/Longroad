@@ -7,6 +7,6 @@ struct StartExerciseFocusIntent: LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: IntentDialog(stringLiteral: try await FocusIntentRunner.start(.exercise)))
+        .result(dialog: IntentDialog(stringLiteral: try await FocusIntentHandler.start(.exercise)))
     }
 }

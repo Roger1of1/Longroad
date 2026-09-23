@@ -7,6 +7,6 @@ struct EndFocusIntent: LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: IntentDialog(stringLiteral: try await FocusIntentRunner.end()))
+        .result(dialog: IntentDialog(stringLiteral: try await FocusIntentHandler.end()))
     }
 }

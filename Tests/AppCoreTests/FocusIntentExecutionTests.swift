@@ -1,0 +1,108 @@
+import FocusSession
+import Foundation
+import Testing
+@testable import AppCore
+
+/// 专注 intent 的唯一执行入口：组件按钮 / Live Activity 的切换与自评，三条快捷指令的开始与结束。
+@Suite("专注 intent 的执行入口", .serialized)
+struct FocusIntentExecutionTests {
+
+    /// 冷启动准备与会话服务调用记在同一条流水里，看先后。
+    actor Log {
+        private(set) var entries: [String] = []
+        func append(_ entry: String) { entries.append(entry) }
+    }
+
+    /// 包一层 FocusToggleTests 的假会话服务，把每次调用也记进流水。
+    struct LoggingFocus: FocusSessionControlling {
+        let inner: FocusToggleTests.FakeFocus
+        let log: Log
+
+        func currentSession() async throws -> FocusSessionState? {
+            await log.append("currentSession")
+            return try await inner.currentSession()
+        }
+        func start(kind: FocusKind?, rhythm: Rhythm?, route: WidgetReloadRoute) async throws -> FocusSessionState {
+            await log.append("start")
+            return try await inner.start(kind: kind, rhythm: rhythm, route: route)
+        }
+        func end(reason: EndReason, route: WidgetReloadRoute) async throws -> (state: FocusSessionState, cost: FocusCost)? {
+            await log.append("end")
+            return try await inner.end(reason: reason, route: route)
+        }
+        func rate(_ rating: SelfRating) async throws {
+            await log.append("rate")
+            try await inner.rate(rating)
+        }
+        func refreshWidgetForButton() async {
+            await log.append("refresh")
+            await inner.refreshWidgetForButton()
+        }
+    }
+
+    private static let now = Fixture.at(day: 0, hour: 10)
+
+    private func execution(_ focus: FocusToggleTests.FakeFocus, log: Log) -> FocusIntentExecution<LoggingFocus> {
+        FocusIntentExecution(focus: LoggingFocus(inner: focus, log: log), prepare: { await log.append("prepare") }, now: { Self.now })
+    }
+
+    @Test("组件按钮、快捷指令的开始与结束都先做冷启动准备（补齐依赖 HealthKit 的一半），再碰会话服务")
+    func everySessionChangePreparesFirst() async throws {
+        let log = Log()
+        let focus = FocusToggleTests.FakeFocus()
+        let exec = execution(focus, log: log)
+
+        #expect(try await exec.toggle(buttonShowsEnd: false) == .start)
+        #expect(await log.entries == ["prepare", "currentSession", "start"])
+
+        let shortcutLog = Log()
+        let shortcut = execution(FocusToggleTests.FakeFocus(), log: shortcutLog)
+        _ = try await shortcut.start(.exercise)
+        _ = try await shortcut.end()
+        #expect(await shortcutLog.entries == ["prepare", "start", "prepare", "end"],
+                "快捷指令原先不做冷启动准备：Siri / 操作按钮在后台拉起 app 时会话快照与成本读不到 HealthKit")
+    }
+
+    @Test("组件按钮保留「按按钮上显示的动作执行」：状态已变只刷新；reload 走不计预算的按钮路径")
+    func toggleKeepsButtonSemantics() async throws {
+        let focus = FocusToggleTests.FakeFocus()
+        let exec = execution(focus, log: Log())
+        #expect(try await exec.toggle(buttonShowsEnd: true) == .none)
+        #expect(await focus.calls == [.refresh])
+        #expect(try await exec.toggle(buttonShowsEnd: false) == .start)
+        #expect(await focus.calls.last == .start(nil, .widgetButton))
+    }
+
+    @Test("快捷指令：开始按种类、计预算；已在专注中不开第二场；结束没有会话如实说")
+    func shortcutReplies() async throws {
+        let focus = FocusToggleTests.FakeFocus()
+        let exec = execution(focus, log: Log())
+        #expect(try await exec.start(.reading) == .started(.reading))
+        #expect(await focus.calls == [.start(.reading, .budgeted)])
+        #expect(try await exec.end() == .noSession, "假服务的 end 返回 nil = 没有进行中的会话")
+
+        let busy = execution(FocusToggleTests.FakeFocus(startError: .sessionAlreadyActive), log: Log())
+        #expect(try await busy.start(.exercise) == .alreadyActive)
+    }
+
+    @Test("给 Siri 的话")
+    func replyTexts() {
+        #expect(FocusIntentReply.started(.reading).text == "开始读书专注")
+        #expect(FocusIntentReply.started(.exercise).text == "开始运动专注")
+        #expect(FocusIntentReply.alreadyActive.text == "已经在专注中")
+        #expect(FocusIntentReply.noSession.text == "现在没有在专注")
+        #expect(FocusIntentReply.ended(sentence: "").text == "专注结束")
+        #expect(FocusIntentReply.ended(sentence: "坐了 30 分钟").text == "专注结束。坐了 30 分钟")
+    }
+
+    @Test("自评：不做冷启动准备（只写事件与会话行）；越界的值丢弃；没有可评的会话如实返回")
+    func rating() async throws {
+        let log = Log()
+        let focus = FocusToggleTests.FakeFocus()
+        let exec = execution(focus, log: log)
+        #expect(try await exec.rate(4) == .rated)
+        #expect(await log.entries == ["rate"])
+        #expect(try await exec.rate(9) == .invalidValue)
+        #expect(await focus.calls == [.rate(4)])
+    }
+}

@@ -225,8 +225,9 @@ final class AppEnvironment {
         return await backgroundRefresh.run()
     }
 
-    /// 组件按钮 / Live Activity 的 intent 入口（`FocusIntentHandler`）：intent 在 app 进程执行，可能是后台冷启动（没有 UI 场景、
-    /// 没走触发 2）。会话开始写的场景快照要读日内桶、收尾的成本四量要读心率桶，两者都要来源缓存——先补齐依赖 HealthKit 的一半。
+    /// 专注 intent 的冷启动准备（`FocusIntentHandler` → `FocusIntentExecution`：组件按钮、Live Activity、快捷指令）：intent 在 app
+    /// 进程执行，可能是后台冷启动（没有 UI 场景、没走触发 2）。会话开始写的场景快照要读日内桶、收尾的成本四量要读心率桶，
+    /// 两者都要来源缓存——先补齐依赖 HealthKit 的一半。
     /// 不申请权限、不结算、不刷新场景；前台正在等授权页时先等它。锁屏读不到时照常往下走（会话照开，快照写不成只记日志，解锁后触发 3 补）。
     func prepareForIntent() async {
         if let authorization { await authorization.value }
