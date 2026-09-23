@@ -1,7 +1,7 @@
 import Foundation
 
 /// `AgeEngine.CalibrationGate.isCalibrating` 的五个计数（规格 6.4、第 14 节「基准年龄解除校准中」），
-/// 由 `AgeInputsBuilder` 从库里的行、Apple 样本与睡眠算出，`AgeService` 在周更前交给门判定。
+/// 由 `AgeInputsBuilder` 从打分夜账本、Apple 样本与睡眠算出，`AgeService` 在周更前交给门判定。
 ///
 /// 计数口径（Task 4 传下）：`vo2MaxSamples` 与 `walkingSpeedWeeks` 是**近 8 周窗内**的计数，不是累计；
 /// `daysSinceFirstScored ≥ 56` 才允许 0 样本豁免（`AgeParameters.Display.CalibrationExit.sampleWindowDays`）。

@@ -11,6 +11,7 @@ import VitalsCore
 private actor StubHealth: HealthSummarising {
     private let vo2: [(date: Date, value: Double)]
     private(set) var lastRange: Range<Date>?
+    private(set) var vo2Calls = 0
 
     init(vo2: [(date: Date, value: Double)] = []) { self.vo2 = vo2 }
 
@@ -23,8 +24,15 @@ private actor StubHealth: HealthSummarising {
 
     func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
         lastRange = from..<to
+        vo2Calls += 1
         return vo2
     }
+}
+
+/// `_ageWeekly` 负载的形状（`AgeService.WeeklyRecord` 是私有的，这里按键解）。
+private struct WeeklyPayload: Decodable {
+    let estimate: BaselineAgeEstimate
+    let scoredNights: AgeInputsBuilder.ScoredNightsLedger
 }
 
 /// 串行执行：SwiftData 内存容器并发创建会段错误（阶段 1 Task 8 的结论）。
@@ -108,6 +116,55 @@ struct AgeServiceTests {
         #expect(try await store.loadState(featureKey: AgeService.ageLagFeatureKey) != nil)
         #expect(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey) != nil)
         #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey)?.engineVersion == AgeEngine.version)
+    }
+
+    @Test("周更输入只在周更那一支加载：同一周复用估计的结算不查 HealthKit")
+    func weeklySourcesLoadOnlyOnWeeklyBranch() async throws {
+        let store = try makeStore()
+        let health = StubHealth()
+        let service = try makeService(store: store, health: health)
+        _ = try await settle(service, day: 1, output: output(day: 1))
+        #expect(await health.vo2Calls == 1)
+        _ = try await settle(service, day: 2, output: output(day: 2))
+        _ = try await settle(service, day: 3, output: nil)
+        #expect(await health.vo2Calls == 1, "同周复用与引擎失败沿用都不加载周更输入")
+        _ = try await settle(service, day: 6, output: output(day: 6))
+        #expect(await health.vo2Calls == 2)
+    }
+
+    @Test("打分夜账本：第二次周更只取账本边界之后的周期，计数与首个打分日仍等于整表")
+    func scoredNightsLedgerAcrossWeeklyUpdates() async throws {
+        let store = try makeStore()
+        let fetchedAt = EngineFixtures.date(day: 400)
+        func ingest(_ days: Range<Int>) async throws {
+            let set = EngineFixtures.consecutiveDays(days.count, from: days.lowerBound)
+            for record in set.cycles { _ = try await store.ingest(cycle: record, fetchedAt: fetchedAt) }
+            for record in set.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+                _ = try await store.ingest(recovery: record, fetchedAt: fetchedAt)
+            }
+        }
+        let service = try makeService(store: store)
+
+        try await ingest(0..<70)
+        _ = try await settle(service, day: 69, output: output(day: 69))
+        let firstPayload = try #require(try await store.loadState(featureKey: AgeService.weeklyFeatureKey))
+        let firstLedger = try JSONDecoder().decode(WeeklyPayload.self, from: firstPayload.data).scoredNights
+        // 第一次是空账本 = 整表；账本推进到 now − 60 天（第 10 天 07:30），第 0–9 天开启的 10 夜记账。
+        #expect(firstLedger.settledBefore == EngineFixtures.date(day: 70, hour: 7.5).addingTimeInterval(-60 * 86_400))
+        #expect(firstLedger.settledScoredNights == 10)
+        #expect(firstLedger.settledFirstScoredStart == EngineFixtures.cycle(day: 0).start)
+
+        try await ingest(70..<100)
+        _ = try await settle(service, day: 99, output: output(day: 99))
+        let events = try await weeklyEvents(in: store)
+        #expect(events.count == 2)
+        let second = try #require(events.last)
+        #expect(second.gate.scoredNights == 100)
+        #expect(second.gate.daysSinceFirstScored == 100)
+        let secondPayload = try #require(try await store.loadState(featureKey: AgeService.weeklyFeatureKey))
+        let secondRecord = try JSONDecoder().decode(WeeklyPayload.self, from: secondPayload.data)
+        #expect(secondRecord.estimate == second.estimate)
+        #expect(secondRecord.scoredNights.settledScoredNights == 40)
     }
 
     @Test("空库：校准中（displayedDelta nil、年龄行「校准中」）、微生命仍按昨日行为项算、阶梯可用")
