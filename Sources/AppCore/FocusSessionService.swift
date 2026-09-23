@@ -133,23 +133,34 @@ public actor FocusSessionService {
     }
 
     /// 前台与后台任务的时钟检查：运动会话看识别是否已判运动结束；到兜底时刻则收尾；否则刷新 Live Activity 内容（按 `==` 去重）。
+    ///
+    /// 设备锁定时**不收尾**（跨组核验第 7 条）：收尾的成本四量要读心率桶，锁屏读不到会按空桶定稿（覆盖 0、只说坐了多久），
+    /// 成本只在收尾时算一次，解锁后再没有路径重算。推迟不改变结果——状态机把兜底收尾的结束时刻钳在兜底时刻，运动收尾用识别
+    /// 记下的结束时刻，解锁后的触发（触发 3 的场景刷新带着这次检查）照样收尾。未到收尾的检查照常刷新 Live Activity 内容。
     public func checkTimeout() async throws {
-        try await exclusively { try await performCheckTimeout() }
+        try await exclusively { try await performCheckTimeout(deferEndingWhileLocked: true) }
     }
 
-    private func performCheckTimeout() async throws {
+    /// - `deferEndingWhileLocked`：这次检查若要收尾而设备锁定，就不执行（见 `checkTimeout`）。`start` 前的检查传 false：
+    ///   本人开新会话时旧会话必须先收尾，否则开不了。
+    private func performCheckTimeout(deferEndingWhileLocked: Bool = false) async throws {
         try await loadIfNeeded()
         guard let current, !current.isEnded else { return }
         let at = now()
         let upcoming = await upcomingWeather(at: at)
+        let transition: FocusTransition
         if current.kind == .exercise,
            let recognizedEnd = await scene.recognitionState().lastExerciseEnd,
            recognizedEnd > current.start {
-            let transition = FocusSessionMachine.reduce(current, event: .exerciseEnded(at: recognizedEnd), upcomingWeather: upcoming)
-            try await apply(transition, at: at, isStart: false, upcoming: upcoming)
+            transition = FocusSessionMachine.reduce(current, event: .exerciseEnded(at: recognizedEnd), upcomingWeather: upcoming)
+        } else {
+            transition = FocusSessionMachine.reduce(current, event: .tick(at: at), upcomingWeather: upcoming)
+        }
+        if deferEndingWhileLocked, transition.state?.isEnded == true, await !scene.isProtectedDataAvailable() {
+            logger.notice("设备锁定，会话收尾推迟到解锁后（成本要读心率桶；结束时刻由状态机钳定，推迟不改变它）")
             return
         }
-        try await apply(FocusSessionMachine.reduce(current, event: .tick(at: at), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
+        try await apply(transition, at: at, isStart: false, upcoming: upcoming)
     }
 
     /// 活动识别或 HealthKit 锻炼交付判定运动结束：只对运动会话生效（读书会话的状态机忽略），且结束时刻必须晚于会话开始——

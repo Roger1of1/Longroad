@@ -19,8 +19,12 @@ struct FocusSessionServiceTests {
         let sessionID = UUID()
 
         /// - `distinctIDs`：每场会话一个新 UUID（默认所有会话共用 `sessionID`，便于断言）。
-        init(now: Date = Fixture.at(day: 0, hour: 10), distinctIDs: Bool = false) async throws {
-            scene = try await SceneServiceTests.Harness(now: now)
+        /// - `protectedDataAvailable`：设备是否已解锁（默认恒为 true）。
+        init(
+            now: Date = Fixture.at(day: 0, hour: 10), distinctIDs: Bool = false,
+            protectedDataAvailable: @escaping @Sendable () async -> Bool = { true }
+        ) async throws {
+            scene = try await SceneServiceTests.Harness(now: now, protectedDataAvailable: protectedDataAvailable)
             try await scene.seedNormalDay()
             await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
             presenter = FakeLiveActivityPresenter()
@@ -433,6 +437,51 @@ struct FocusSessionServiceTests {
         }
         let rows = try await harness.scene.store.focusSessions(from: Fixture.at(day: 0, hour: 0), to: Fixture.at(day: 1, hour: 0))
         #expect(rows.count == 1)
+    }
+
+    @Test("锁屏时到兜底的会话不收尾（成本不按空桶定稿）；解锁后收尾：结束时刻仍钳在兜底、成本按真实心率算（跨组核验第 7 条）")
+    func timeoutWhileLockedDefersEndingUntilUnlock() async throws {
+        let unlocked = TestFlag(true)
+        let harness = try await Harness(protectedDataAvailable: { unlocked.isOn })
+        let state = try await harness.service.start(kind: .reading)
+        // 会话 3 小时里心率一直 70（HR_base 58）。
+        var hr: [Date: Double] = [:]
+        for index in 0..<36 { hr[state.start.addingTimeInterval(Double(index) * 300)] = 70 }
+        await harness.scene.querying.setBucketStatistics(hr, for: .heartRate)
+
+        // 过了兜底没收尾；锁屏时的一次触发（场景刷新静默跳过，兜底检查照常进来）。
+        harness.scene.clock.set(state.timeoutDate.addingTimeInterval(30 * 60))
+        unlocked.set(false)
+        await harness.scene.querying.setBucketError(HealthSourceError.protectedDataUnavailable)
+        try await harness.service.checkTimeout()
+        #expect(try await harness.service.currentSession()?.isEnded == false, "锁屏读不到心率桶，收尾推迟到解锁")
+        #expect(await harness.presenter.endCalls.isEmpty)
+        #expect(try await harness.events(kind: "focusSession").map(\.payload) == [.started(.reading)])
+
+        // 解锁（触发 3 的刷新带的兜底检查）。
+        unlocked.set(true)
+        await harness.scene.querying.setBucketError(nil)
+        try await harness.service.checkTimeout()
+        let ended = try #require(try await harness.service.currentSession())
+        #expect(ended.endReason == .timeout)
+        #expect(ended.end == state.timeoutDate)
+        let cost = try #require(ended.cost)
+        #expect(cost.hrCoverage == 1)
+        #expect(cost.elevationBPM.map { isApproximatelyEqual($0, 12, tolerance: 1e-9) } == true)
+        #expect(await harness.presenter.endCalls.count == 1)
+    }
+
+    @Test("锁屏时未到兜底的检查照常刷新 Live Activity 内容（只推迟收尾，不停刷新）")
+    func lockedCheckStillUpdatesLiveActivity() async throws {
+        let unlocked = TestFlag(true)
+        let harness = try await Harness(protectedDataAvailable: { unlocked.isOn })
+        try await harness.scene.service.refreshForSession(nil)
+        let state = try await harness.service.start(kind: .reading)
+        unlocked.set(false)
+        harness.scene.clock.set(state.plannedSegments[1].start.addingTimeInterval(60))   // 进入第一个走动段
+        try await harness.service.checkTimeout()
+        #expect(await harness.presenter.calls.count == 2)
+        #expect(try await harness.service.currentSession()?.isEnded == false)
     }
 
     // MARK: - 并发（跨组核验第 6 条）
