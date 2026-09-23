@@ -47,6 +47,31 @@
   - □ **文档模型成立**（进行中周期的 `start` = 昨夜主睡眠 `start`；进行中周期的 recovery 已 SCORED；已闭合周期的 recovery 指向前夜）：现有实现正确，无需改动
   - □ **相反**（周期 = 醒来 → 下次醒来，recovery 属周期末）：只改三处 —— ① `ModelEngine` 的 `FeatureRow` 顶部注释与周期图；② `FeatureRow.precedingDaytimeStrain` 的偏移（`rows[t−1].strain` → `rows[t].strain`）；③ Task 0 的三个函数：`CycleSelection.latest` 改回只取已闭合周期、`DayBoundary.mainSleep` 改为取 `cycle.start` 之后第一条非小睡、`DayBoundary.daytimeWindow` 改为 [`cycle.start`, 主睡眠 `start`)
 
+### 0b. 用 app 的调试页每天早上核对（DEBUG 构建，阶段 3 Task 15）
+
+`whoop_probe.py` 看的是 API 原样返回；调试页看的是 **app 入库之后** `CycleSelection` / `DayBoundary` 实际用到的那几条记录，
+两边对上才算第 0 项做完。装 Debug 构建到真机（`DEVELOPMENT_TEAM=… ./tools/generate-project.sh` 后 Xcode 选真机运行）。
+
+1. 首启引导里连上 WHOOP（设置页「WHOOP」一节：粘贴 Client ID / Secret →「保存并连接 WHOOP」→ 登录授权；Developer Dashboard 的
+   Redirect URI 登记 `dualvitals://whoop/callback`），并允许读取健康数据。
+2. 起床后 10 分钟内、打开 app **之前**先跑上面的 `whoop_probe.py raw` 几条（打开 app 会触发结算）。
+3. 打开 app → 左上角齿轮 → 设置页最下面「调试（仅开发构建）」。先点「手动结算一次并刷新场景」，记下它回的那句
+   （`settled` / `pending` / `provisional` / `noData` / `needsReauthorization`）。
+4. 看「周期模型核对（第 0 项）」一节，逐条抄进上面的表：
+   - 「最新周期」的 start / end：end 为 null 即进行中周期；「最新周期是否进行中」绿勾 = 文档模型。
+   - 「最新周期 start − 主睡眠 start」：分钟差，≤ 30 分钟绿勾（`DayBoundary.onsetTolerance`）。红叉且差值约为一整夜的时长 → 相反模型的迹象。
+   - 「上一周期 end − 主睡眠 start」：同上。
+   - 「最新周期 recovery 的 sleep_id == 昨夜主睡眠」：绿勾 = recovery 属周期首。
+   - 「上一周期 recovery 指向」：前夜（文档模型）/ 昨夜（相反模型）。
+   - 「最新周期的 score_state / strain / updated_at」：隔几小时各开一次调试页（每次先点手动结算），记下 `updated_at` 是否在变
+     （本项「开放周期的 `updated_at` 是否随 strain 累积变化」）。
+5. 再看「最新结算」（周期号、主睡眠、状态档、是否临时结算）与「最新场景快照」（坡度、位置 u / 投影 û、天气、体型、精神头、姿态、线稿态）：
+   结算的周期号与主睡眠应与第 4 步的「最新周期」「昨夜主睡眠」一致；坡度应与状态档对应（go 平地、steady 缓坡、care 上坡、recover 陡坡），
+   临时结算或状态档缺失时是缓坡 + 坡面虚线。
+6. 「最近 20 条事件」里橙色的是 `degraded`：`whoop.needsReauthorization`、`heartSampleCount.unavailable`、`sceneReload.budgetExceeded`
+   等的原因原样在摘要里，连续三个清晨都没有意外的 `degraded` 才算稳定。「今天的 reload 计数」核对第 13 项的预算。
+7. 连续 ≥3 个清晨重复 2–6，结论填上面的二选一。
+
 ## 1. WHOOP 令牌端点是否接受纯 PKCE
 
 命令：
@@ -141,6 +166,10 @@
 
 - `journal_entries.csv` 实际列头：
 - 与规格假设（Cycle start time / Cycle end time / Cycle timezone / Question text / Answered yes / Notes）是否一致：
+- 设置页「导入 WHOOP journal」按社区列头解析（`AppCore.JournalEntriesCSV`，阶段 3 Task 15）：列头对不上会直接报缺哪几列；
+  导入后记下「跳过五问以外 N 行、坏行 M 行」。核实后需要改的只有 `JournalEntriesCSV.Column`、时间格式与
+  `JournalQuestion.classify` 的关键词，并把 `JournalEntriesCSVTests` 的 fixture 换成真实样本（去掉个人内容）。
+- 五问的实际问题原文（饮酒 / 晚间咖啡因 / 旅行 / 生病 / 疫苗）：
 
 ## 8. 皮温的夜间个体内标准差
 

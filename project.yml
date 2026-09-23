@@ -17,6 +17,9 @@ options:
   xcodeVersion: "26.3"
   deploymentTarget:
     iOS: "26.0"
+  # 全 app 只有中文文案：开发语言设成简体中文，App Shortcuts 的短语（「用 DualVitals 开始读书专注」）按中文登记给 Siri
+  #（阶段 3 Task 15）；开发语言是 en 时这些中文短语会被当成英文短语登记，中文 Siri 认不出。
+  developmentLanguage: zh-Hans
   createIntermediateGroups: true
   generateEmptyDirectories: false
   groupSortPosition: top

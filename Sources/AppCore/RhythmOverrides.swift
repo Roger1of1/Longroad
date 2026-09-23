@@ -1,0 +1,50 @@
+import FocusSession
+import Foundation
+import VitalsCore
+
+/// 设置页改过的走动节奏（规格 10.5 节奏表「可在设置页改」）：按今晨状态档四格，没改的格为 nil、用 `Rhythm.standard(for:)`。
+///
+/// 存四个具名字段而不是 `[StatusTier: Rhythm]`：枚举键的字典在 JSON 里编成扁平数组，读起来与手改都别扭；四格是固定的。
+/// 阶段 4 实验期间由规格 9.2 的随机化覆盖（在 `FocusSessionMachine.start(rhythm:)` 那一层，本类型不知道）。
+public struct RhythmOverrides: Sendable, Equatable, Codable, Hashable {
+    public var go: Rhythm?
+    public var steady: Rhythm?
+    public var care: Rhythm?
+    public var recover: Rhythm?
+
+    public init(go: Rhythm? = nil, steady: Rhythm? = nil, care: Rhythm? = nil, recover: Rhythm? = nil) {
+        self.go = go
+        self.steady = steady
+        self.care = care
+        self.recover = recover
+    }
+
+    /// 某一格的覆盖；nil 档（状态档缺失）按 Steady，与 `Rhythm.standard(for:)` 同一规则。
+    public subscript(tier: StatusTier?) -> Rhythm? {
+        get {
+            switch tier {
+            case .go: go
+            case .steady, nil: steady
+            case .care: care
+            case .recover: recover
+            }
+        }
+        set {
+            switch tier {
+            case .go: go = newValue
+            case .steady, nil: steady = newValue
+            case .care: care = newValue
+            case .recover: recover = newValue
+            }
+        }
+    }
+
+    /// 实际用的节奏：覆盖优先，否则规格默认表。
+    public func rhythm(for tier: StatusTier?) -> Rhythm {
+        self[tier] ?? Rhythm.standard(for: tier)
+    }
+
+    public var isEmpty: Bool {
+        go == nil && steady == nil && care == nil && recover == nil
+    }
+}

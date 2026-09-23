@@ -63,6 +63,24 @@ final class AppEnvironment {
     /// 档案缺性别或生日：app 屏显示「请在健康 app 设置生日与性别」，引擎不跑。只在真正读过档案之后成立——锁屏读不到不算缺失。
     var needsProfile: Bool { healthReady && profile == nil }
 
+    /// WHOOP 令牌的唯一持有者（规格 11.3「只有主 app 进程内的单一 actor 可调用令牌端点」）：API 读取与设置页的授权共用这一个实例——
+    /// 授权换来的令牌与「需要重新授权」标志都记在它身上，另建一个实例会让 API 那边一直以为要重新授权。
+    let whoopSession: WhoopSession
+    /// Keychain 里的 client ID / secret / 令牌（设置页粘贴凭据、判断连接状态）。
+    @ObservationIgnored let credentials: KeychainCredentialStore
+    /// 设置页与引擎无关的偏好（隐藏年龄行、自评、节奏表覆盖、首启完成）。
+    private(set) var preferences: AppPreferences
+    /// 设置页的档案项（训练者、寿命表地区、VO2 校准、RHR 参照）；改了要重建引擎服务（`updateProfileSettings`）。
+    private(set) var profileSettings: ProfileSettings
+    /// 最近一次从 HealthKit 读到的性别、生日、经期中位间隔（设置页显示；nil = 还没读过）。
+    private(set) var healthFacts: HealthProfileFacts?
+    /// WHOOP 连接状态（`refreshWhoopState()` 更新）。
+    private(set) var whoopState: WhoopConnectionState = .notConfigured
+    /// HealthKit 里检测到 WHOOP 来源的步数写入（规格 4.4、10.7 第四步）；来源缓存刷上之后才知道。
+    private(set) var hasWhoopStepWrites = false
+    /// 每完成一次触发 2（结算 + 场景刷新）加一：app 屏据此重读最新场景快照。
+    private(set) var sceneRevision = 0
+
     /// profile 变化时重建（`EngineService.profile` 是 `let`）。装配引用不是视图状态，不进观察。
     @ObservationIgnored private(set) var engine: EngineService?
     @ObservationIgnored private(set) var coordinator: SettlementCoordinator?
@@ -70,25 +88,27 @@ final class AppEnvironment {
     @ObservationIgnored private(set) var backgroundRefresh: BackgroundRefreshRunner?
 
     @ObservationIgnored private let whoop: any WhoopReading
-    @ObservationIgnored private let profileReader: HealthKitProfileReader
-    @ObservationIgnored private let healthStore: HKHealthStore?
-    @ObservationIgnored private let defaults: SharedDefaults
-    @ObservationIgnored private let notifications: UserNotificationScheduler
+    @ObservationIgnored let profileReader: HealthKitProfileReader
+    @ObservationIgnored let healthStore: HKHealthStore?
+    @ObservationIgnored let defaults: SharedDefaults
+    @ObservationIgnored let notifications: UserNotificationScheduler
     @ObservationIgnored private let backgroundScheduler: any BackgroundTaskScheduling
-    @ObservationIgnored private let now: @Sendable () -> Date
-    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored let now: @Sendable () -> Date
+    @ObservationIgnored let calendar: Calendar
     @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
     @ObservationIgnored private var observers: HealthObserverAdapter?
     @ObservationIgnored private var authorization: Task<Void, Never>?
     @ObservationIgnored private var deferredStartupScheduled = false
     @ObservationIgnored private var lifecycleTask: Task<Void, Never>?
-    @ObservationIgnored private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
+    @ObservationIgnored let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
 
     init(
         store: VitalsStore,
         health: HealthKitSource,
         healthStore: HKHealthStore?,
         whoop: any WhoopReading,
+        whoopSession: WhoopSession,
+        credentials: KeychainCredentialStore,
         profileReader: HealthKitProfileReader,
         defaults: SharedDefaults,
         reloader: any WidgetReloading,
@@ -102,12 +122,16 @@ final class AppEnvironment {
         self.health = health
         self.healthStore = healthStore
         self.whoop = whoop
+        self.whoopSession = whoopSession
+        self.credentials = credentials
         self.profileReader = profileReader
         self.defaults = defaults
         self.notifications = notifications
         self.backgroundScheduler = backgroundScheduler
         self.now = now
         self.calendar = calendar
+        preferences = AppPreferences.load(from: defaults)
+        profileSettings = ProfileSettings.load(from: defaults.defaults)
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
         let scene = SceneService(
             store: store, health: health, reloader: reloader, budget: reloadBudget,
@@ -117,7 +141,9 @@ final class AppEnvironment {
         self.scene = scene
         focus = FocusSessionService(
             store: store, scene: scene, health: health, activity: activityPresenter,
-            notifications: notifications, now: now, idGenerator: { UUID() }
+            notifications: notifications, now: now, idGenerator: { UUID() },
+            // 设置页的节奏表覆盖（规格 10.5「可在设置页改」）：每次开会话时读，改了下一场就生效。
+            rhythmForTier: { tier in AppPreferences.load(from: defaults).rhythmOverrides.rhythm(for: tier) }
         )
     }
 
@@ -145,12 +171,15 @@ final class AppEnvironment {
         }
 
         let healthStore = HKHealthStore()
-        let session = WhoopSession(credentials: KeychainCredentialStore(), now: now)
+        let credentials = KeychainCredentialStore()
+        let session = WhoopSession(credentials: credentials, now: now)
         return AppEnvironment(
             store: VitalsStore(modelContainer: container),
             health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar)),
             healthStore: healthStore,
             whoop: WhoopAPIAdapter(api: WhoopAPI(tokenProvider: session)),
+            whoopSession: session,
+            credentials: credentials,
             profileReader: HealthKitProfileReader(store: healthStore, now: now, calendar: calendar),
             defaults: SharedDefaults(groupDefaults),
             reloader: WidgetCenterReloader(),
@@ -167,10 +196,16 @@ final class AppEnvironment {
     /// 触发 2：前台（`scenePhase == .active`，含首屏）。第一次先申请 HealthKit 读权限（一张授权页），再补齐依赖 HealthKit 的一半，
     /// 然后结算与刷新；通知授权与后台刷新提交放到独立任务里，不挡首屏与首次结算。
     func appBecameActive() async {
+        // 首启引导（规格 10.7）走完之前不自动弹 HealthKit 与通知授权：两张授权页由引导的第二、五步按顺序请求。
+        guard preferences.onboardingCompleted else { return }
         await requestHealthAuthorizationOnce()
         await ensureHealthReady()
+        // 档案缺失（健康 app 里没填生日或性别）时每次回前台重读一次：用户去健康 app 填完回来，不必重启 app。
+        if needsProfile { await reloadHealthFacts() }
         scheduleDeferredStartupWork()
+        await refreshWhoopState()
         await hub?.appBecameActive()
+        sceneRevision += 1
     }
 
     /// BGTask 处理器入口（`DualVitalsApp` 注册时绑定）。不申请权限；锁屏冷启动读不到 HealthKit 时引擎未就绪，也要提交下一次，链不能断。
@@ -198,10 +233,170 @@ final class AppEnvironment {
         await ensureHealthReady()
     }
 
+    // MARK: - 设置页与首启引导的入口（规格 10.6「设置页」、10.7、11.3）
+
+    /// 改偏好（隐藏年龄行、自评、急性预警交给 WHOOP、节奏表覆盖、首启完成）：立即存 App Group，不碰引擎。
+    func updatePreferences(_ change: (inout AppPreferences) -> Void) {
+        var updated = preferences
+        change(&updated)
+        guard updated != preferences else { return }
+        updated.save(to: defaults)
+        preferences = updated
+    }
+
+    /// 改档案项：存 App Group，并按新设置重建引擎一侧（年龄服务持有设置；训练者还会改 `UserProfile`）。
+    /// 还没读过 HealthKit 时只存，下一次读档案时自然用上。
+    func updateProfileSettings(_ settings: ProfileSettings) {
+        guard settings != profileSettings else { return }
+        settings.save(to: defaults.defaults)
+        profileSettings = settings
+        if let healthFacts {
+            rebuildEngine(facts: healthFacts, force: true)
+        }
+    }
+
+    /// 填 VO2 max 校准值（规格 6.3）：偏置按填入这一刻的手表 60 日均值一次算好存下（`ProfileSettingsEditor`，Task 11 的要求）。
+    /// 读不到手表样本（未授权、锁屏）按「没有样本」处理：先存校准值，之后第一次有样本时补存偏置。
+    func applyVO2Calibration(_ value: Double?) async -> VO2CalibrationOutcome {
+        let at = now()
+        let samples = await vo2MaxSamples(until: at)
+        let result = ProfileSettingsEditor.applyingVO2Calibration(value, to: profileSettings, samples: samples, now: at)
+        if result.outcome != .outOfRange {
+            updateProfileSettings(result.settings)
+        }
+        return result.outcome
+    }
+
+    /// 填校准值时手表还没有估计的，之后第一次有了就补存偏置（HealthKit 就绪后调）。
+    func resolvePendingVO2Offset() async {
+        guard profileSettings.vo2MaxCalibration != nil, profileSettings.vo2MaxCalibrationOffset == nil else { return }
+        let at = now()
+        let samples = await vo2MaxSamples(until: at)
+        if let resolved = ProfileSettingsEditor.resolvingPendingVO2Offset(profileSettings, samples: samples, now: at) {
+            logger.info("VO2 max 校准偏置在手表有了估计后补存")
+            updateProfileSettings(resolved)
+        }
+    }
+
+    private func vo2MaxSamples(until at: Date) async -> [(date: Date, value: Double)] {
+        do {
+            return try await health.vo2MaxSamples(from: .distantPast, to: at)
+        } catch {
+            logger.notice("读取 VO2 max 样本失败，按无样本处理：\(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    /// 重读健康 app 里的性别、生日与经期（设置页「重新读取」、档案缺失时回前台）。锁屏或读失败保留上次的读数。
+    func reloadHealthFacts() async {
+        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        let sex: Sex?
+        let dateOfBirth: DateComponents?
+        do {
+            sex = try profileReader.biologicalSex()
+            dateOfBirth = try profileReader.dateOfBirthComponents()
+        } catch {
+            logger.notice("重读性别 / 生日失败：\(String(describing: error), privacy: .public)")
+            return
+        }
+        let cycleLength = try? await profileReader.menstrualCycleLengthDays(lookbackDays: Self.menstrualLookbackDays)
+        let facts = HealthProfileFacts(sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength)
+        healthFacts = facts
+        rebuildEngine(facts: facts, force: false)
+        await refreshWhoopStepWrites()
+        if hub != nil {
+            await startObserversIfNeeded()
+        }
+    }
+
+    /// 首启引导走完（规格 10.7）：记下，然后走一次触发 2（申请授权已在引导里做过，这里系统直接返回）。
+    func completeOnboarding() async {
+        updatePreferences { $0.onboardingCompleted = true }
+        await appBecameActive()
+    }
+
+    /// 首启第五步：通知权限（急性红色与周通知、「起身走走」，时间敏感级别靠 entitlement）。
+    func requestNotificationAuthorization() async {
+        await notifications.requestAuthorization()
+    }
+
+    /// HealthKit 读权限是否已经请求过（读权限的授予与否 HealthKit 不告诉 app，只能知道「请求过没有」）。
+    /// nil = 设备不支持健康数据。
+    func healthAuthorizationRequested() async -> Bool? {
+        guard let healthStore else { return nil }
+        do {
+            let status = try await healthStore.statusForAuthorizationRequest(toShare: [], read: Self.healthReadTypes)
+            return status == .unnecessary
+        } catch {
+            logger.notice("查询 HealthKit 授权请求状态失败：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    // MARK: - WHOOP 连接（规格 11.3：凭据粘贴一次存 Keychain，授权走 ASWebAuthenticationSession）
+
+    /// 重新合成连接状态：Keychain 两项 + 令牌 actor 的判定 + 库里的「需要重新授权」标志行。
+    func refreshWhoopState() async {
+        var hasClientID = false
+        do {
+            _ = try credentials.clientID()
+            hasClientID = true
+        } catch WhoopError.missingCredentials {
+            hasClientID = false
+        } catch {
+            logger.notice("读取 WHOOP client ID 失败：\(String(describing: error), privacy: .public)")
+        }
+        var hasTokens = false
+        do {
+            hasTokens = try credentials.tokens() != nil
+        } catch {
+            logger.notice("读取 WHOOP 令牌失败：\(String(describing: error), privacy: .public)")
+        }
+        let sessionNeedsReauth = await whoopSession.needsReauthorization
+        let storeFlag = (try? await store.whoopReauthorizationNeeded()) ?? false
+        whoopState = WhoopConnectionState.resolve(
+            hasClientID: hasClientID, hasTokens: hasTokens,
+            sessionNeedsReauthorization: sessionNeedsReauth, storeFlagNeedsReauthorization: storeFlag
+        )
+    }
+
+    /// 设置页粘贴的凭据存 Keychain（`AfterFirstUnlockThisDeviceOnly`）。secret 为空 = 公共客户端（规格 11.3 并行动作通过后）。
+    /// 代码库与安装包里没有任何凭据。
+    func saveWhoopCredentials(clientID: String, clientSecret: String) async throws {
+        let id = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let secret = clientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty else { throw WhoopError.missingCredentials }
+        try credentials.storeClientCredentials(id: id, secret: secret.isEmpty ? nil : secret)
+        await refreshWhoopState()
+    }
+
+    /// 走一次 OAuth（`WebAuthenticator`：`ASWebAuthenticationSession` + `dualvitals://whoop/callback`，ephemeral 会话），
+    /// 换到的令牌由同一个 `WhoopSession` 存 Keychain 并清掉「需要重新授权」。成功后立即结算一次：编排器拿到可用令牌就把库里的
+    /// 标志行写回 false（`SettlementCoordinator.resolveReauthorizationIfNeeded`），组件字幕随下一次场景刷新恢复。
+    func connectWhoop() async throws {
+        guard let window = Self.presentationWindow() else { throw WhoopError.needsReauthorization }
+        let authenticator = WebAuthenticator()
+        try await authenticator.authorize(credentials: credentials, session: whoopSession) { window }
+        await refreshWhoopState()
+        Task { await self.appBecameActive() }
+    }
+
+    /// 授权页的呈现锚点：前台场景的 key window。
+    private static func presentationWindow() -> UIWindow? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let foreground = scenes.filter { $0.activationState == .foregroundActive }
+        for scene in foreground + scenes {
+            if let window = scene.keyWindow ?? scene.windows.first {
+                return window
+            }
+        }
+        return nil
+    }
+
     // MARK: - 依赖 HealthKit 的一半
 
     /// 一张授权页申请全部读权限（每个进程只在前台申请一次；已授权过系统直接返回）。并发进来的等同一个请求。
-    private func requestHealthAuthorizationOnce() async {
+    func requestHealthAuthorizationOnce() async {
         if let authorization {
             await authorization.value
             return
@@ -221,7 +416,7 @@ final class AppEnvironment {
 
     /// 补齐依赖 HealthKit 的一半；返回此刻是否就绪（闸门的判定）。
     @discardableResult
-    private func ensureHealthReady() async -> Bool {
+    func ensureHealthReady() async -> Bool {
         let ready = await healthGate.ensureReady { [weak self] in
             await self?.prepareHealth() ?? false
         }
@@ -259,12 +454,9 @@ final class AppEnvironment {
             logger.notice("读取经期记录失败，周期项按无记录处理：\(String(describing: error), privacy: .public)")
         }
 
-        let settings = ProfileSettings.load(from: defaults.defaults)
-        let built = UserProfileBuilder.profile(
-            sex: sex, dateOfBirth: dateOfBirth, settings: settings,
-            menstrualCycleLengthDays: cycleLength, on: now(), calendar: calendar
-        )
-        apply(built, settings: settings)
+        let facts = HealthProfileFacts(sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength)
+        healthFacts = facts
+        rebuildEngine(facts: facts, force: false)
 
         do {
             try await health.refreshSourceCache()
@@ -272,8 +464,28 @@ final class AppEnvironment {
             logger.error("来源缓存刷新失败，稍后再试：\(String(describing: error), privacy: .public)")
             return false
         }
+        await refreshWhoopStepWrites()
         Task { await self.startObserversIfNeeded() }
+        Task { await self.resolvePendingVO2Offset() }
         return true
+    }
+
+    /// 按 HealthKit 读数 + 当前设置合成档案并装配引擎一侧（`force`：设置变了但档案没变时也重建——年龄服务持有设置）。
+    func rebuildEngine(facts: HealthProfileFacts, force: Bool) {
+        let built = UserProfileBuilder.profile(
+            sex: facts.sex, dateOfBirth: facts.dateOfBirth, settings: profileSettings,
+            menstrualCycleLengthDays: facts.menstrualCycleLengthDays, on: now(), calendar: calendar
+        )
+        apply(built, settings: profileSettings, force: force)
+    }
+
+    /// 来源缓存刷上之后才读得出（`HealthKitSource.hasWhoopStepWrites` 读缓存，不查询）。
+    func refreshWhoopStepWrites() async {
+        do {
+            hasWhoopStepWrites = try await health.hasWhoopStepWrites()
+        } catch {
+            logger.notice("WHOOP 步数写入检测失败（来源缓存未就绪）：\(String(describing: error), privacy: .public)")
+        }
     }
 
     /// 有触发中枢（档案齐全）才注册观察者：没有引擎时后台交付只会白白唤醒 app。适配器只建一次，交付经闭包送进**当前**中枢。
@@ -310,8 +522,8 @@ final class AppEnvironment {
     // MARK: - 私有
 
     /// 档案不变则不重建：重建会丢掉几个 actor 里的在飞状态。
-    private func apply(_ newProfile: UserProfile?, settings: ProfileSettings) {
-        guard newProfile != profile || engine == nil else { return }
+    private func apply(_ newProfile: UserProfile?, settings: ProfileSettings, force: Bool = false) {
+        guard force || newProfile != profile || engine == nil else { return }
         profile = newProfile
         guard let newProfile else {
             engine = nil

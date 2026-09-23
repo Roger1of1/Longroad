@@ -1,0 +1,11 @@
+import AppCore
+import SwiftUI
+
+/// 免责一句（规格 10.6：首启页与方法页底部各一次）。
+struct Disclaimer: View {
+    var body: some View {
+        Label(MethodsContent.disclaimer, systemImage: "info.circle")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+    }
+}

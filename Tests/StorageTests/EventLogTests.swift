@@ -99,4 +99,18 @@ struct EventLogTests {
         #expect(try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey) == EventLogEntry.whoopReauthResolvedReason)
         #expect(try await store.latestDegradationReason(key: "other.key") == "别的")
     }
+
+    @Test("recentEvents(limit:) 不分种类取最近 N 条、最新在前；limit ≤ 0 为空（阶段 3 Task 15 调试页）")
+    func recentEventsAcrossKinds() async throws {
+        let store = try makeStore()
+        try await store.appendEvents([
+            (cycleID: "c1", kind: "engineRun", detail: Data("a".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c2", kind: "degraded", detail: Data("b".utf8), at: Date(timeIntervalSince1970: 400)),
+            (cycleID: "c3", kind: "settlement", detail: Data("c".utf8), at: Date(timeIntervalSince1970: 300)),
+            (cycleID: "c4", kind: "sceneReload", detail: Data("d".utf8), at: Date(timeIntervalSince1970: 200)),
+        ])
+        #expect(try await store.recentEvents(limit: 3).map(\.cycleID) == ["c2", "c3", "c4"])
+        #expect(try await store.recentEvents(limit: 20).map(\.kind) == ["degraded", "settlement", "sceneReload", "engineRun"])
+        #expect(try await store.recentEvents(limit: 0).isEmpty)
+    }
 }

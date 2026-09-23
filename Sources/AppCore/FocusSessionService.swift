@@ -27,6 +27,8 @@ public actor FocusSessionService {
     private let notifications: any NotificationScheduling
     private let now: @Sendable () -> Date
     private let idGenerator: @Sendable () -> UUID
+    /// 今晨状态档 → 节奏（`start(kind:rhythm:)` 没给 `rhythm` 时用）。默认规格表；组合根传设置页覆盖后的表（`RhythmOverrides`）。
+    private let rhythmForTier: @Sendable (StatusTier?) -> Rhythm
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "focus")
 
     /// 当前会话（进行中或刚结束、还在收尾保留期内可自评）；首次用到时从库里载入。
@@ -49,8 +51,10 @@ public actor FocusSessionService {
     public init(
         store: VitalsStore, scene: SceneService, health: HealthKitSource,
         activity: any LiveActivityPresenting, notifications: any NotificationScheduling,
-        now: @escaping @Sendable () -> Date, idGenerator: @escaping @Sendable () -> UUID
+        now: @escaping @Sendable () -> Date, idGenerator: @escaping @Sendable () -> UUID,
+        rhythmForTier: @escaping @Sendable (StatusTier?) -> Rhythm = { Rhythm.standard(for: $0) }
     ) {
+        self.rhythmForTier = rhythmForTier
         self.store = store
         self.scene = scene
         self.health = health
@@ -62,7 +66,8 @@ public actor FocusSessionService {
 
     // MARK: - 公开入口
 
-    /// 开始一场会话。`kind == nil` → 当前识别为运动则运动会话，否则读书（规格 10.5 组件按钮）；`rhythm == nil` → 按今晨坡度的默认表。
+    /// 开始一场会话。`kind == nil` → 当前识别为运动则运动会话，否则读书（规格 10.5 组件按钮）；`rhythm == nil` → 按今晨坡度查
+    /// `rhythmForTier`（默认规格表，设置页改过的格用改过的值）。
     /// 已有会话进行中抛 `AppCoreError.sessionAlreadyActive`。`route`：会话开始的组件 reload 是否计预算（组件按钮不计，规格 10.6）。
     ///
     /// 开始前先做一次时钟检查：已到兜底（或识别已判运动结束）却还没收尾的旧会话走正常收尾路径——ended 事件、成本、Live Activity
@@ -87,7 +92,7 @@ public actor FocusSessionService {
         let upcoming = await upcomingWeather(at: at)
         let transition = FocusSessionMachine.reduce(
             current,
-            event: .start(kind: resolvedKind, at: at, statusTier: tier, rhythm: rhythm ?? Rhythm.standard(for: tier), id: idGenerator()),
+            event: .start(kind: resolvedKind, at: at, statusTier: tier, rhythm: rhythm ?? rhythmForTier(tier), id: idGenerator()),
             upcomingWeather: upcoming
         )
         activityEnded = false
