@@ -1,0 +1,323 @@
+import Foundation
+import ModelEngine
+import SwiftData
+import Testing
+import VitalsCore
+@testable import Ingestion
+@testable import Storage
+
+/// 审查第三步 S1 第 1 条：检查点的记下、选择、核对与失效。编排规则用记录调用的假引擎（`FakeEngineDriver(capturesCheckpoints: true)`），
+/// 数值等价由 `EngineResumePropertyTests` 用真实引擎验证。
+///
+/// 夹具：`EngineFixtures.consecutiveDays(10)`，第 d 天的周期 "\(d+1)" 在第 d 天 23:00 开启、下标 d。首跑到周期 "10"（下标 9），
+/// 全量重放记下保留集 {0, 5, 6, 7, 8}（`EngineCheckpointPolicy.replayCaptureIndices(target: 9)`：密集段 5…8 + 稀疏段的 0）。
+@Suite("引擎检查点", .serialized)
+struct EngineCheckpointTests {
+
+    private let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+    private let seed: UInt64 = 20_260_918
+    /// 每次运行取一次时钟、每次往后走一秒：事件按 recordedAt 排得出先后，`.last` 就是最近一次运行的摘要。
+    private let clock = SteppingClock(Date(timeIntervalSince1970: 1_800_000_000))
+
+    private func makeStore() throws -> (VitalsStore, ModelContainer) {
+        let container = try VitalsSchema.container(inMemory: true)
+        return (VitalsStore(modelContainer: container), container)
+    }
+
+    private func ingest(_ set: EngineFixtures.DaySet, into store: VitalsStore) async throws {
+        let fetchedAt = EngineFixtures.date(day: 400)
+        for cycle in set.cycles { _ = try await store.ingest(cycle: cycle, fetchedAt: fetchedAt) }
+        for sleep in set.sleeps { _ = try await store.ingest(sleep: sleep, fetchedAt: fetchedAt) }
+        for recovery in set.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+            _ = try await store.ingest(recovery: recovery, fetchedAt: fetchedAt)
+        }
+    }
+
+    private func makeService(
+        store: VitalsStore, engine: any EngineDriving, profile: UserProfile? = nil,
+        anchorProvider: EngineService.AnchorProvider? = nil
+    ) -> EngineService {
+        let clock = clock
+        return EngineService(
+            store: store, profile: profile ?? self.profile, seed: seed, now: { clock.tick() }, engine: engine,
+            anchorProvider: anchorProvider
+        )
+    }
+
+    private func checkpointIndices(in store: VitalsStore) async throws -> [Int] {
+        try await store.loadStates(featureKeyPrefix: EngineCheckpointPolicy.featureKeyPrefix)
+            .compactMap { EngineCheckpointPolicy.dayIndex(featureKey: $0.featureKey) }
+            .sorted()
+    }
+
+    private func replayEvents(in store: VitalsStore) async throws -> [EngineReplayEvent] {
+        try await store.events(kind: EngineService.replayEventKind)
+            .map { try JSONDecoder().decode(EngineReplayEvent.self, from: $0.detail) }
+    }
+
+    /// 首跑十天（下标 0…9），再落第 10 天（周期 "11"）：返回服务与假引擎。
+    private func tenDaysThenEleventh(
+        store: VitalsStore, engine: FakeEngineDriver, anchorProvider: EngineService.AnchorProvider? = nil
+    ) async throws -> EngineService {
+        try await ingest(EngineFixtures.consecutiveDays(10), into: store)
+        let service = makeService(store: store, engine: engine, anchorProvider: anchorProvider)
+        _ = try await service.run(upTo: CycleID("10"), forceReplay: false)
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 10), into: store)
+        return service
+    }
+
+    // MARK: - 保留策略
+
+    @Test("保留集：密集段 T−1…T−4 加稀疏段 [T−28, T−5] 里 7 的倍数；全量重放记整个保留集；下标都 ≥ 0")
+    func retentionPolicy() {
+        #expect(EngineCheckpointPolicy.retainedIndices(target: 100) == [99, 98, 97, 96, 91, 84, 77])
+        #expect(EngineCheckpointPolicy.replayCaptureIndices(target: 100) == EngineCheckpointPolicy.retainedIndices(target: 100))
+        #expect(EngineCheckpointPolicy.retainedIndices(target: 3) == [2, 1, 0])
+        #expect(EngineCheckpointPolicy.retainedIndices(target: 0).isEmpty)
+        #expect(EngineCheckpointPolicy.retainedIndices(target: 12) == [11, 10, 9, 8, 7, 0])
+        #expect(EngineCheckpointPolicy.dayIndex(featureKey: EngineCheckpointPolicy.featureKey(dayIndex: 42)) == 42)
+        #expect(EngineCheckpointPolicy.dayIndex(featureKey: "_checkpoint.x") == nil)
+        #expect(EngineCheckpointPolicy.dayIndex(featureKey: "_snapshot") == nil)
+    }
+
+    // MARK: - 记下与失效
+
+    @Test("全量重放顺路记下保留集的检查点，行的 updatedAt = 该行周期开始；invalidateDerivedState 删掉变化点及之后的检查点")
+    func replayRecordsCheckpointsAndInvalidationDropsLaterOnes() async throws {
+        let (store, _) = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(10), into: store)
+        _ = try await makeService(store: store, engine: FakeEngineDriver(capturesCheckpoints: true))
+            .run(upTo: CycleID("10"), forceReplay: false)
+
+        let rows = try await store.loadStates(featureKeyPrefix: EngineCheckpointPolicy.featureKeyPrefix)
+        #expect(rows.compactMap { EngineCheckpointPolicy.dayIndex(featureKey: $0.featureKey) }.sorted() == [0, 5, 6, 7, 8])
+        for row in rows {
+            let index = try #require(EngineCheckpointPolicy.dayIndex(featureKey: row.featureKey))
+            #expect(row.updatedAt == EngineFixtures.date(day: index, hour: 23))
+            #expect(row.engineVersion == ModelEngine.version)
+            let checkpoint = try JSONDecoder().decode(EngineCheckpoint.self, from: row.data)
+            #expect(checkpoint.snapshot.lastDayIndex == index)
+            #expect(checkpoint.snapshot.lastCycleID == CycleID("\(index + 1)"))
+            #expect(checkpoint.rowsDigest.count == 64)
+        }
+
+        // 第 7 天（下标 7）的周期起作废：检查点 7、8 与快照（下标 9）都删，0、5、6 留下。
+        let deleted = try await store.invalidateDerivedState(fromCycleStart: EngineFixtures.date(day: 7, hour: 23))
+        #expect(deleted == 3)
+        #expect(try await checkpointIndices(in: store) == [0, 5, 6])
+        #expect(try await store.loadEngineSnapshot() == nil)
+    }
+
+    // MARK: - 续跑
+
+    @Test("forceReplay + earliestChange（N−1 闭合）：从 lastDayIndex−1 的检查点续跑两天；摘要标出续跑起点；事件集合与全量重放相同")
+    func forcedRunResumesFromCheckpoint() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine)
+
+        // 上次的目标（下标 9）闭合：最早变化 = 第 9 天 23:00 → c = 9，起点 = 检查点 8。
+        let output = try await service.run(
+            upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23)
+        )
+        #expect(output?.dayIndex == 10)
+        #expect(engine.calls == [.replay(rows: 10), .advance(at: 9), .advance(at: 10)])
+        let summary = try #require(try await replayEvents(in: store).last)
+        #expect(summary == EngineReplayEvent(
+            engineVersion: ModelEngine.version, reason: .forced, rows: 11, from: 9, to: 10,
+            previousLastDayIndex: 9, resumedFromCheckpoint: 8
+        ))
+        // R-17-2：上次的最后一行 9 与新的一天 10 各写一条 engineRun（与全量重放写的集合相同）。
+        let runs = try await store.events(kind: EngineService.engineRunEventKind)
+        #expect(runs.filter { $0.cycleID == "10" }.count == 2)
+        #expect(runs.filter { $0.cycleID == "11" }.count == 1)
+        #expect(runs.count == 12)
+        // 保留集 {9, 8, 7, 6, 0}（目标 10）：9 新记，8、7、6、0 留下，5 删掉。
+        #expect(try await checkpointIndices(in: store) == [0, 6, 7, 8, 9])
+        #expect(try await store.loadEngineSnapshot() != nil)
+    }
+
+    @Test("目标已处理（同日重跑）+ earliestChange = 目标开始：从目标前一行的检查点只推进目标这一天")
+    func targetAlreadyProcessedResumes() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        try await ingest(EngineFixtures.consecutiveDays(10), into: store)
+        let service = makeService(store: store, engine: engine)
+        _ = try await service.run(upTo: CycleID("10"), forceReplay: false)
+
+        _ = try await service.run(
+            upTo: CycleID("10"), forceReplay: false, earliestChange: EngineFixtures.date(day: 9, hour: 23)
+        )
+        #expect(engine.calls == [.replay(rows: 10), .advance(at: 9)])
+        let summary = try #require(try await replayEvents(in: store).last)
+        #expect(summary.reason == .targetAlreadyProcessed)
+        #expect(summary.resumedFromCheckpoint == 8)
+    }
+
+    @Test("稀疏段兜住更早的变化：第 4 天变了从检查点 0 续跑；earliestChange 早于所有检查点（第 0 行、更早）全量重放；nil 仍全量")
+    func changeBeforeEveryCheckpointReplays() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine)
+
+        // 密集段最早是 5；第 4 天变了 → 要 ≤ 3 的检查点，稀疏段的 0 在：从 0 续跑到 10。
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 4, hour: 23))
+        #expect(engine.calls.suffix(10) == (1...10).map { FakeEngineDriver.Call.advance(at: $0) })
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == 0)
+
+        // 第 0 行自己变了 → 要 ≤ −1 的检查点，没有：全量。
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 0, hour: 23))
+        #expect(engine.calls.last == .replay(rows: 11))
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == nil)
+
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: -3))
+        #expect(engine.calls.last == .replay(rows: 11))
+
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true)
+        #expect(engine.calls.last == .replay(rows: 11))
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == nil)
+    }
+
+    @Test("检查点的引擎版本不对（行的版本列或快照里的版本）：不用它，退回更早的一份或全量重放")
+    func versionMismatchedCheckpointIsNotUsed() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine)
+
+        // 检查点 8：行的版本列改成旧版本 → 跳过，落到 7。
+        let eight = try #require(try await store.loadState(featureKey: EngineCheckpointPolicy.featureKey(dayIndex: 8)))
+        try await store.saveState(
+            featureKey: EngineCheckpointPolicy.featureKey(dayIndex: 8), payload: eight.data, engineVersion: "0.0.1",
+            at: EngineFixtures.date(day: 8, hour: 23)
+        )
+        // 检查点 7：负载里的快照版本改成旧版本（行的列照旧）→ 同样跳过，落到 6。
+        let seven = try #require(try await store.loadState(featureKey: EngineCheckpointPolicy.featureKey(dayIndex: 7)))
+        let decoded = try JSONDecoder().decode(EngineCheckpoint.self, from: seven.data)
+        let staleSnapshot = try JSONDecoder().decode(
+            EngineSnapshot.self,
+            from: Data(String(decoding: try JSONEncoder().encode(decoded.snapshot), as: UTF8.self)
+                .replacingOccurrences(of: "\"engineVersion\":\"\(ModelEngine.version)\"", with: "\"engineVersion\":\"0.0.1\"").utf8)
+        )
+        #expect(staleSnapshot.engineVersion == "0.0.1")
+        try await store.saveState(
+            featureKey: EngineCheckpointPolicy.featureKey(dayIndex: 7),
+            payload: try JSONEncoder().encode(EngineCheckpoint(snapshot: staleSnapshot, rowsDigest: decoded.rowsDigest)),
+            engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 7, hour: 23)
+        )
+
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(engine.calls.suffix(4) == [.advance(at: 7), .advance(at: 8), .advance(at: 9), .advance(at: 10)])
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == 6)
+    }
+
+    @Test("行的内容与检查点记下的摘要对不上（变化没报、earliestChange 报晚了）：不续跑在变了的历史上，退到更早的、还对得上的那份")
+    func digestMismatchFallsBackToEarlierCheckpoint() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine)
+
+        // 第 2 天的 recovery 被来源重算（HRV 变了），调用方却只报了第 9 天的变化：检查点 5…8 的摘要全都对不上，
+        // 只有第 2 天之前的检查点 0 还成立。
+        _ = try await store.ingest(
+            recovery: EngineFixtures.recovery(day: 2, hrv: 40, updatedAt: 500), fetchedAt: EngineFixtures.date(day: 401)
+        )
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(engine.calls.suffix(10) == (1...10).map { FakeEngineDriver.Call.advance(at: $0) })
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == 0)
+
+        // 第 0 行也变了：一份都对不上，全量重放。
+        _ = try await store.ingest(
+            recovery: EngineFixtures.recovery(day: 0, hrv: 45, updatedAt: 600), fetchedAt: EngineFixtures.date(day: 402)
+        )
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(engine.calls.last == .replay(rows: 11))
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == nil)
+    }
+
+    @Test("锚点变了：检查点的锚点对不上，全量重放（锚点变化只在增量路径上不触发重放）")
+    func anchorChangeFallsBackToReplay() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let anchor = AnchorBox(MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0)], cycleLengthDays: 28))
+        let service = try await tenDaysThenEleventh(store: store, engine: engine) { await anchor.value }
+
+        await anchor.set(MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0), EngineFixtures.date(day: 9)], cycleLengthDays: 28))
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(engine.calls.last == .replay(rows: 11))
+    }
+
+    @Test("种子变了：检查点快照里的种子对不上，全量重放（AR(1) 校准取快照里的种子，在旧种子的状态上续跑与全量重放不等）")
+    func seedChangeFallsBackToReplay() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        _ = try await tenDaysThenEleventh(store: store, engine: engine)
+
+        // 同一个库、换一个种子的服务：主快照的档案与版本都对得上，走到 forceReplay 的续跑判定；检查点 5…8 的种子全是旧的。
+        let clock = clock
+        let reseeded = EngineService(store: store, profile: profile, seed: seed &+ 1, now: { clock.tick() }, engine: engine)
+        _ = try await reseeded.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(engine.calls.last == .replay(rows: 11))
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == nil)
+    }
+
+    @Test("校准预算变了：检查点快照里的预算与这个外壳全量重放会用的不同，全量重放")
+    func calibrationBudgetChangeFallsBackToReplay() async throws {
+        let (store, _) = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(10), into: store)
+        let clock = clock
+        // 真实引擎、小预算（十天还到不了校准，跑得很快）；检查点快照里记的是 120。
+        let first = RecordingRealEngine(calibrationSimulations: 120)
+        _ = try await EngineService(store: store, profile: profile, seed: seed, now: { clock.tick() }, engine: first)
+            .run(upTo: CycleID("10"), forceReplay: false)
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 10), into: store)
+        #expect(try await checkpointIndices(in: store) == [0, 5, 6, 7, 8])
+
+        let rebudgeted = RecordingRealEngine(calibrationSimulations: 80)
+        rebudgeted.beginRun()
+        _ = try await EngineService(store: store, profile: profile, seed: seed, now: { clock.tick() }, engine: rebudgeted)
+            .run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == nil)
+        #expect(rebudgeted.computed.count == 11)
+    }
+
+    @Test("续跑上界含上次 lastDayIndex − 1：库里留着晚于上次最后一行、摘要仍对得上的检查点（并发交错的残留）也不从它起跑——否则 R-17-2 要写的那几天没算过，事件缺天")
+    func checkpointsAtOrAfterPreviousLastDayAreNotUsed() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine)
+        // 检查点 {0, 5, 6, 7, 8} 都与当前的行对得上；把主快照退回检查点 5 的快照（lastDayIndex = 5），模拟快照比检查点旧的交错。
+        let five = try #require(try await store.loadState(featureKey: EngineCheckpointPolicy.featureKey(dayIndex: 5)))
+        let rolledBack = try JSONDecoder().decode(EngineCheckpoint.self, from: five.data).snapshot
+        try await store.saveEngineSnapshot(
+            try JSONEncoder().encode(rolledBack), engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 5, hour: 23)
+        )
+
+        // 只报了目标（第 10 天）的变化：c = 10。上界 = min(9, 9, 5 − 1) = 4 → 只剩检查点 0；不看上次最后一行就会挑 8。
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 10, hour: 23))
+        let summary = try #require(try await replayEvents(in: store).last)
+        #expect(summary.resumedFromCheckpoint == 0)
+        #expect(summary.previousLastDayIndex == 5)
+        // 这次写的 engineRun = 下标 5…10（与全量重放按 R-17-2 写的集合相同）：周期 "6"…"10" 各两条（首跑一条 + 这次一条）。
+        let runs = try await store.events(kind: EngineService.engineRunEventKind)
+        for cycle in 6...10 {
+            #expect(runs.filter { $0.cycleID == "\(cycle)" }.count == 2, "周期 \(cycle)")
+        }
+        #expect(runs.filter { $0.cycleID == "11" }.count == 1)
+        #expect(runs.filter { $0.cycleID == "5" }.count == 1)
+    }
+
+    @Test("增量路径不记检查点，也不动已有的；全量重放把旧的整组换掉")
+    func advanceLeavesCheckpointsAlone() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine)
+        try await ingest(EngineFixtures.consecutiveDays(3, from: 11), into: store)
+
+        _ = try await service.run(upTo: CycleID("14"), forceReplay: false)
+        #expect(engine.calls.suffix(4) == [.advance(at: 10), .advance(at: 11), .advance(at: 12), .advance(at: 13)])
+        #expect(try await checkpointIndices(in: store) == [0, 5, 6, 7, 8])
+
+        _ = try await service.run(upTo: CycleID("14"), forceReplay: true)
+        #expect(try await checkpointIndices(in: store) == [0, 7, 9, 10, 11, 12])
+    }
+}

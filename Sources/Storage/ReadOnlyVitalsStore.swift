@@ -48,15 +48,23 @@ public actor ReadOnlyVitalsStore {
         )
         descriptor.fetchLimit = 1
         guard let settlement = try modelContext.fetch(descriptor).first else { return nil }
-        return (isProvisional: settlement.isProvisional, needsReauth: try latestNeedsReauthorization())
+        return (isProvisional: settlement.isProvisional, needsReauth: try whoopReauthorizationNeeded())
     }
 
-    /// 见 `EventLogEntry.whoopReauthKey` 的类型文档：最近一条这个 key 的 `degraded` 事件，
-    /// `reason` 不是"已清空"标记就当作仍需要重新授权；从没出现过这个 key 时按 `false`
-    /// （从未失败过）。扫描与 `VitalsStore.latestDegradationReason(key:)` 共用
-    /// `EventLogEntry.latestDegradationReason(key:in:)`。widget 进程不记忆结果：写入方在另一个进程，
-    /// 这里看不到它何时追加了事件。
-    private func latestNeedsReauthorization() throws -> Bool {
+    /// 是否需要重新授权（审查第三步 S1 第 4 条）：先读 `EngineStateRecord.whoopReauthFeatureKey` 那一行（fetchLimit 1，O(1)）；
+    /// 没有这一行（旧库，或写入方刚加了这个 key 的事件、还没写回）或负载解不开时回退扫描事件表——见
+    /// `EventLogEntry.whoopReauthKey` 的类型文档：最近一条这个 key 的 `degraded` 事件，`reason` 不是"已清空"标记就当作仍需要
+    /// 重新授权；从没出现过这个 key 时按 `false`（从未失败过）。扫描与 `VitalsStore.latestDegradationReason(key:)` 共用
+    /// `EventLogEntry.latestDegradationReason(key:in:)`。只读进程不写回（自愈由 app 侧的 `VitalsStore` 做），也不记忆结果：
+    /// 写入方在另一个进程，这里看不到它何时改了事件或标志行。
+    public func whoopReauthorizationNeeded() throws -> Bool {
+        let key = EngineStateRecord.whoopReauthFeatureKey
+        var descriptor = FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == key })
+        descriptor.fetchLimit = 1
+        if let row = try modelContext.fetch(descriptor).first,
+           let stored = try? JSONDecoder().decode(Bool.self, from: row.payload) {
+            return stored
+        }
         guard let reason = try EventLogEntry.latestDegradationReason(key: EventLogEntry.whoopReauthKey, in: modelContext) else {
             return false
         }

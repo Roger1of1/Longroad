@@ -24,13 +24,13 @@ public enum EngineReplayReason: String, Sendable, Codable {
     case targetAlreadyProcessed
 }
 
-/// `kind == "engineReplay"` 的 detail：一次全量重放的摘要（R-17-2）。
+/// `kind == "engineReplay"` 的 detail：一次全量重放（或从检查点续跑）的摘要（R-17-2）。
 public struct EngineReplayEvent: Sendable, Equatable, Codable {
     public let engineVersion: String
     public let reason: EngineReplayReason
-    /// 重放的行数。
+    /// 这次运行建的行数（= 目标下标 + 1）。
     public let rows: Int
-    /// 重放覆盖的 dayIndex 区间；`from` 恒为 0。
+    /// 这次真正逐日算过的 dayIndex 区间：全量重放 `from` 恒为 0；从检查点续跑是检查点的下一行。
     public let from: Int
     public let to: Int
     /// 重放前快照的 `lastDayIndex`；没有快照或解不开时为 nil。
@@ -38,10 +38,13 @@ public struct EngineReplayEvent: Sendable, Equatable, Codable {
     /// 阶段 3 Task 11 导入去重（承接清单第一节第 2 条）：`noSnapshot` 重放时库里已有 `engineRun` 事件、因此本次
     /// **没有**重写 engineRun / finding / degraded 的周期数。其它理由的重放恒为 0。旧事件没有这个键 → 解码为 0。
     public let skippedEventCycles: Int
+    /// 审查第三步 S1：从检查点续跑时是那份检查点最后处理的行（`from − 1`），全量重放为 nil（键不出现，旧事件字节不变）。
+    /// `reason` 仍是触发它的理由（`forced` / `targetAlreadyProcessed`）：续跑与全量重放的结果逐位相同，区别只在算了多少天。
+    public let resumedFromCheckpoint: Int?
 
     public init(
         engineVersion: String, reason: EngineReplayReason, rows: Int, from: Int, to: Int,
-        previousLastDayIndex: Int?, skippedEventCycles: Int = 0
+        previousLastDayIndex: Int?, skippedEventCycles: Int = 0, resumedFromCheckpoint: Int? = nil
     ) {
         self.engineVersion = engineVersion
         self.reason = reason
@@ -50,10 +53,11 @@ public struct EngineReplayEvent: Sendable, Equatable, Codable {
         self.to = to
         self.previousLastDayIndex = previousLastDayIndex
         self.skippedEventCycles = skippedEventCycles
+        self.resumedFromCheckpoint = resumedFromCheckpoint
     }
 
     private enum CodingKeys: String, CodingKey {
-        case engineVersion, reason, rows, from, to, previousLastDayIndex, skippedEventCycles
+        case engineVersion, reason, rows, from, to, previousLastDayIndex, skippedEventCycles, resumedFromCheckpoint
     }
 
     public init(from decoder: any Decoder) throws {
@@ -65,7 +69,8 @@ public struct EngineReplayEvent: Sendable, Equatable, Codable {
             from: try container.decode(Int.self, forKey: .from),
             to: try container.decode(Int.self, forKey: .to),
             previousLastDayIndex: try container.decodeIfPresent(Int.self, forKey: .previousLastDayIndex),
-            skippedEventCycles: try container.decodeIfPresent(Int.self, forKey: .skippedEventCycles) ?? 0
+            skippedEventCycles: try container.decodeIfPresent(Int.self, forKey: .skippedEventCycles) ?? 0,
+            resumedFromCheckpoint: try container.decodeIfPresent(Int.self, forKey: .resumedFromCheckpoint)
         )
     }
 }

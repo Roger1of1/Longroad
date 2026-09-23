@@ -36,10 +36,17 @@ public enum AgeInputsBuilder {
     ///
     /// 校准门的累计打分夜数与首个打分周期只随新周期单调变化，每周整表取全部周期与 recovery 只为这两个数，用得越久越贵。
     /// 账本把开始早于 `settledBefore` 的周期记成定稿：周更只需取 `settledBefore` 之后开始的周期与它们的 recovery。
-    /// 定稿假设不成立的路径：一是备份导入把更早的观测并进已有的库（导入不碰派生状态行）；二是规格 11.3 的首次启动回填
-    /// 90 天（尚未接线）若在首次周更之后才把开始早于 `settledBefore` 的周期写进库。两者都会让账本少数那些行，直到下一次
-    /// `AgeEngine.version` 升级让 `_ageWeekly` 过期、整表重建；只影响首次解除校准中的时点与事件里的计数（解除后由
-    /// `WeeklyAgeUpdater` 锁存）。接回填的任务要么等回填写完再做首次周更，要么写入这类周期后让 `_ageWeekly` 作废。
+    ///
+    /// 定稿假设不成立的路径（「历史突然变多」）与接线（审查第三步 S1 第 5 条核对后）：
+    /// - **备份导入**（`VitalsStore.importEnvelope`，把更早的观测并进已有的库，不碰派生状态行）与规格 11.3 的**首次启动回填
+    ///   90 天**（尚未接线）：都会把开始早于 `settledBefore` 的周期写进库。账本记下记账时库里「开始早于 `settledBefore` 的周期行数」
+    ///   （`observedCyclesBefore`，`AgeService` 在周更时数、存）；下次周更先数一遍，对不上就从 `empty` 整表重建一次
+    ///   （`AgeService.verifiedLedger`）。不依赖调用方记得作废，将来接回填也不用另外接线。
+    /// - **追赶**（`CatchUpPlanner`）碰不到账本：分页追赶从库里最后一个已闭合周期的 `start`（或 now − 90 天、此时库里在窗外的
+    ///   周期已离开 app 超过 92 天）起拉，而账本边界 = 上次周更时刻 − 60 天，早于那个已闭合周期（它在上次周更前后就在库里）；
+    ///   补拉 recovery 只看近 14 天。
+    /// 数行数兜不住的：导入只把某个旧周期的 recovery 换成更新的版本（周期数不变）。只影响首次解除校准中的时点与事件里的计数
+    /// （解除后由 `WeeklyAgeUpdater` 锁存），直到下一次 `AgeEngine.version` 升级让 `_ageWeekly` 过期、整表重建。
     /// 账本不看写入时刻（`RawObservation.fetchedAt`），因为 `VitalsStore` 没有按写入时刻取周期的查询。
     public struct ScoredNightsLedger: Sendable, Equatable, Codable {
         /// 开始时刻早于它的周期已记账。
@@ -48,15 +55,29 @@ public enum AgeInputsBuilder {
         public let settledScoredNights: Int
         /// 已记账周期里最早的打分周期开始时刻；还没有则 nil。
         public let settledFirstScoredStart: Date?
+        /// 记账时库里开始早于 `settledBefore` 的周期行数（`VitalsStore.observationCount(kind: .cycle, before:)`）；
+        /// nil = 没数过（纯函数 `scoredNights` 的产出、审查第三步之前存下的账本）。下次周更数出来不相等就整表重建。
+        public let observedCyclesBefore: Int?
 
         /// 空账本：什么都没记，下一次周更整表取。
         public static let empty = ScoredNightsLedger(settledBefore: .distantPast, settledScoredNights: 0, settledFirstScoredStart: nil)
 
-        public init(settledBefore: Date, settledScoredNights: Int, settledFirstScoredStart: Date?) {
+        public init(
+            settledBefore: Date, settledScoredNights: Int, settledFirstScoredStart: Date?, observedCyclesBefore: Int? = nil
+        ) {
             precondition(settledScoredNights >= 0, "settledScoredNights 不能为负")
             self.settledBefore = settledBefore
             self.settledScoredNights = settledScoredNights
             self.settledFirstScoredStart = settledFirstScoredStart
+            self.observedCyclesBefore = observedCyclesBefore
+        }
+
+        /// 同一本账，记上数过的行数。
+        public func counting(observedCyclesBefore count: Int) -> ScoredNightsLedger {
+            ScoredNightsLedger(
+                settledBefore: settledBefore, settledScoredNights: settledScoredNights,
+                settledFirstScoredStart: settledFirstScoredStart, observedCyclesBefore: count
+            )
         }
     }
 

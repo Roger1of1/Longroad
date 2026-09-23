@@ -167,6 +167,46 @@ struct AgeServiceTests {
         #expect(secondRecord.scoredNights.settledScoredNights == 40)
     }
 
+    @Test("打分夜账本：周更之后导入把开始早于账本边界的周期并进库 → 下次周更数出边界前的周期数变了，整表重建，计数含新并进的夜（审查第三步 S1 第 5 条）")
+    func scoredNightsLedgerRebuildsWhenOlderHistoryIsImported() async throws {
+        let store = try makeStore()
+        let fetchedAt = EngineFixtures.date(day: 400)
+        let service = try makeService(store: store)
+        let recent = EngineFixtures.consecutiveDays(70, from: 40)
+        for record in recent.cycles { _ = try await store.ingest(cycle: record, fetchedAt: fetchedAt) }
+        for record in recent.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+            _ = try await store.ingest(recovery: record, fetchedAt: fetchedAt)
+        }
+        _ = try await settle(service, day: 109, output: output(day: 109))
+        let firstPayload = try #require(try await store.loadState(featureKey: AgeService.weeklyFeatureKey))
+        let firstLedger = try JSONDecoder().decode(WeeklyPayload.self, from: firstPayload.data).scoredNights
+        // 边界 = 第 110 天 07:30 − 60 天 = 第 50 天 07:30：库里开始早于它的是第 40–49 天的 10 个周期。
+        #expect(firstLedger.settledBefore == EngineFixtures.date(day: 110, hour: 7.5).addingTimeInterval(-60 * 86_400))
+        #expect(firstLedger.observedCyclesBefore == 10)
+
+        // 换机恢复：备份里带着第 0–39 天（都早于账本边界）。导入不碰派生状态行。
+        let source = try makeStore()
+        let older = EngineFixtures.consecutiveDays(40)
+        for record in older.cycles { _ = try await source.ingest(cycle: record, fetchedAt: fetchedAt) }
+        for record in older.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+            _ = try await source.ingest(recovery: record, fetchedAt: fetchedAt)
+        }
+        let summary = try await store.importEnvelope(try await source.exportEnvelope())
+        #expect(summary.inserted == 80)
+
+        _ = try await settle(service, day: 116, output: output(day: 116))
+        let events = try await weeklyEvents(in: store)
+        #expect(events.count == 2)
+        // 整表：第 0–109 天共 110 个打分夜（沿用旧账本只会数到 10 + 第 50–109 天的 60 = 70）；首个打分夜是第 0 天。
+        let second = try #require(events.last)
+        #expect(second.gate.scoredNights == 110)
+        #expect(second.gate.daysSinceFirstScored == 117)
+        let secondLedger = try JSONDecoder().decode(
+            WeeklyPayload.self, from: try #require(try await store.loadState(featureKey: AgeService.weeklyFeatureKey)).data
+        ).scoredNights
+        #expect(secondLedger.observedCyclesBefore == 57)
+    }
+
     @Test("空库：校准中（displayedDelta nil、年龄行「校准中」）、微生命仍按昨日行为项算、阶梯可用")
     func coldStartIsCalibratingButMicrolivesSettle() async throws {
         let store = try makeStore()

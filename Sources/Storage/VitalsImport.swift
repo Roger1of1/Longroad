@@ -79,7 +79,8 @@ extension VitalsStore {
     ///   插入；按多重集合做差：载荷里出现两次、本地一次，就补插一次。
     /// - Journal 标签：键 (cycleStart, question)，其余三个字段全等则 `unchanged`，否则覆盖。
     ///
-    /// **不碰 `EngineStateRecord`**：与 `exportEnvelope()` 对称，派生状态不进备份、也不从备份来；
+    /// **不碰 `EngineStateRecord`**（唯一例外：插入了 `EventLogEntry.whoopReauthKey` 的 degraded 事件时删掉
+    /// `EngineStateRecord.whoopReauthFeatureKey` 那一行——它是事件表的缓存，不是派生状态）：与 `exportEnvelope()` 对称，派生状态不进备份、也不从备份来；
     /// 载荷里的 `engineVersion` 只是溯源信息（当年是哪个引擎产的结算），这里不读它、不据此建快照行。
     /// 导入的观测可能早于本地快照覆盖的周期，所以**调用方导入成功后必须
     /// `EngineService.run(upTo:forceReplay: true)` 整段重放**，不能只在旧快照上推进增量。
@@ -237,6 +238,7 @@ extension VitalsStore {
         // 本地相同行就计 unchanged，抵消不了的才插。这样：载荷里两条逐字节相同的事件、本地零条
         // → 插两条；再导一次 → 两条都被抵消。「存在即跳过」的朴素去重会把前者错成一条。
         var remaining: [EventRow: Int] = [:]
+        var reauthorizationTouched = false
         for entry in try modelContext.fetch(FetchDescriptor<EventLogEntry>()) {
             remaining[EventRow(entry), default: 0] += 1
         }
@@ -252,6 +254,13 @@ extension VitalsStore {
                 kind: event.kind, detail: event.detail
             ))
             tally.inserted += 1
+            if !reauthorizationTouched, Self.isWhoopReauthEvent(kind: event.kind, detail: event.detail) {
+                reauthorizationTouched = true
+            }
+        }
+        // 备份带进了「需要重新授权」的事件：标志行（事件表的缓存）失效，下次读回退扫描。与插入同一次 save（整份导入只存一次）。
+        if reauthorizationTouched {
+            try forgetWhoopReauthorizationState()
         }
     }
 

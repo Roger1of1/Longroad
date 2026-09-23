@@ -30,7 +30,7 @@ import VitalsCore
 ///   **加上目标周期那一天**（同日重跑要留下当时的统计量）；正常日更两者集合相同，不多写。
 /// - `finding`：每条 `LongTermFinding` / `BehaviorFinding` 一条（`EngineFindingEvent`）。
 /// - `degraded`：`DailyEngineOutput.degradations` 逐条，以及同一集合的行里 recovery.sleepID ≠ 主睡眠 sleepID 的周期（R-17-4）。
-/// - `engineReplay`：每次全量重放一条摘要（`EngineReplayEvent`），记在目标周期名下。
+/// - `engineReplay`：每次全量重放（或从检查点续跑）一条摘要（`EngineReplayEvent`），记在目标周期名下。
 /// 同一次运行的全部事件共用一个 `recordedAt`（注入的时钟），一次 `appendEvents`；先写事件再存快照——
 /// 快照没存成会在下次重放里把事件再写一遍（可去重），事件没写成而快照存了就永远丢了那几天。
 ///
@@ -38,7 +38,32 @@ import VitalsCore
 /// `noSnapshot` 全量重放；若照 R-17-2 为每一天都写 engineRun / finding / degraded，变化收件箱里每条 finding 就出现两次。
 /// 所以 `noSnapshot` 时先取 `store.cycleIDs(withEventKind: "engineRun")`，这些周期的三种每日事件不再写（含目标周期——
 /// 它的事件也在备份里），`engineReplay` 摘要照写并带 `skippedEventCycles`。其它重放理由不去重：快照在，R-17-2 已保证只写新天。
-/// `.missing` 降级只对夜间五键落事件（`SettlementDegradation.shouldRecord`）。
+/// 引擎的降级逐条原样落事件：`.missing` 的收窄（只对打分夜的夜间五键发，未打分或占位夜发一条 `night.unscored`）在引擎里一处完成。
+///
+/// # 从检查点续跑（审查第三步 S1 第 1 条）
+///
+/// WHOOP 模型下每天早上 N−1 闭合（`.replaced`）与它的 Apple 日聚合首次落库都会让编排器 `forceReplay`，原来每天都从第 0 行
+/// 全量重放（三年数据 release 约 1.4 s，随天数平方增长；续跑后约 0.13 s，其中约 0.125 s 是读库建行，引擎只占几毫秒）。
+/// 而 `advance(t)` 按构造只读 `rows[0...t]`：最早变化的行 c 之前的状态必与上次相同。所以 `forceReplay` 或「目标已处理」时，若调用方给了 `earliestChange`（这次触发里最早变化的时刻），就找一份检查点
+/// （`EngineCheckpoint`，`"_checkpoint.<下标>"` 行，保留哪些下标见 `EngineCheckpointPolicy`）从它的下一行逐日推进到目标：
+/// - c = 当前行里最后一个 `cycleStart ≤ earliestChange` 的下标（变化所在的行；早于第 0 行时 c = −1）；
+/// - 候选 = 下标 ≤ min(c − 1, 目标 − 1, 上次 `lastDayIndex` − 1) 的检查点，从最晚的起逐个核对：行的 `engineVersion` 与快照的
+///   `engineVersion` 都 = 当前版本，快照的档案、种子、锚点、校准预算与本次全量重放会用的相同，`rows[k].cycleID == lastCycleID`
+///   （与增量前置条件 (i) 同一套），且 `rows[0...k]` 的 `FeatureRowDigest` 与检查点记下的相同——摘要让「检查点还能不能用」
+///   不依赖 `earliestChange` 算得准不准（它只决定从哪份起试）；
+/// - 第一份全对上的就是起点；一份都没有、或 `earliestChange` 为 nil（导入、完全拿不准），走原来的全量重放。
+/// 上界取 `lastDayIndex − 1` 是为了事件：续跑要算出 R-17-2 事件集合 {≥ 上次 lastDayIndex} ∪ {目标} 的每一天，与全量重放写出的
+/// 事件逐条相同。档案、版本变了或快照解不开时根本走不到这里（那几条判定在 `forceReplay` 之前）；锚点变了检查点的锚点对不上。
+/// 续跑的结果（快照、逐日输出、事件）与全量重放逐位相同，`engineReplay` 摘要照写，`resumedFromCheckpoint` = 检查点的下标。
+///
+/// 检查点只在**纯**的运行里顺路记下（全量重放、续跑；增量路径不记，理由见 `EngineCheckpoint`），记在循环经过的保留下标上、
+/// 不额外计算；运行结束后这一组行整体换成：起点及更早的旧检查点（仍在保留集里的）+ 本次记下的。`updatedAt` = 该行的周期开始时刻，
+/// 编排器的 `invalidateDerivedState(fromCycleStart:)` 因此自然删掉变化点之后的检查点。检查点落盘失败只记日志（丢了只是下次多算）。
+///
+/// # 校准备忘（审查第三步 S1 第 2 条）
+///
+/// `CalibrationMemo` 存在 `"_calibrationMemo"` 一行（`CalibrationMemoStore`，`updatedAt = .distantPast`，条目上限 256）。每次运行前读、
+/// 以 `memo: &memo` 传给引擎、运行后内容变了才写回；结果与不带备忘逐位相同，全量重放里历史不变的旧校准全部直接命中。
 ///
 /// # 快照
 ///
@@ -95,7 +120,13 @@ public actor EngineService: EngineRunning {
     }
 
     /// 增量或全量：见类型注释。返回目标周期当天的输出；目标周期不在库里返回 nil（不调引擎、不写任何东西）。
+    /// 不带 `earliestChange`：`forceReplay` 与「目标已处理」一律全量重放（导入之后的约定调用就是这一个）。
     public func run(upTo cycleID: CycleID, forceReplay: Bool) async throws -> DailyEngineOutput? {
+        try await run(upTo: cycleID, forceReplay: forceReplay, earliestChange: nil)
+    }
+
+    /// 同上；`earliestChange` 非 nil 时 `forceReplay` / 「目标已处理」先试从检查点续跑（类型注释「从检查点续跑」）。
+    public func run(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
         let timestamp = now()
         let anchor = await loadAnchor()
         let inputs = try await loadInputs()
@@ -120,37 +151,51 @@ public actor EngineService: EngineRunning {
         // 目标之后的周期（回填乱序时可能有）不参与本次运行；目标就是最后一行。前面的行一行不少。
         let rows = Array(allRows[...targetIndex])
 
-        let mode = try await resolveMode(history: allRows, targetIndex: targetIndex, forceReplay: forceReplay)
+        let mode = try await resolveMode(
+            history: allRows, rows: rows, targetIndex: targetIndex, forceReplay: forceReplay,
+            earliestChange: earliestChange, anchor: anchor
+        )
+        let storedMemo = await loadCalibrationMemo()
+        var memo = storedMemo.store
+        let memoConfiguration = memo.memo.configuration
+
         var snapshot: EngineSnapshot
-        var loggedOutputs: [DailyEngineOutput] = []
-        let targetOutput: DailyEngineOutput
+        /// 这次逐日算出的输出，第 i 个是下标 `computedFrom + i` 那天的。
+        var computed: [DailyEngineOutput]
+        let computedFrom: Int
         /// 事件集合 = {下标 ≥ firstNewIndex} ∪ {目标}。
         ///
         /// 重放路径的 firstNewIndex 取**上次的最后一行本身**而不是它的下一行：WHOOP 模型下
         /// 行 N 的白天字段（strain、steps、walkingSpeed、vo2Max、standHours）要到 N+1 清晨
         /// 才有，N+1 清晨的重放才第一次算出 N 的完整输出——不重写 N 的 engineRun，
         /// 行为项的偏离量就永远没有落点（收口闸 Important 1）。因此同一 cycleID 会有多条
-        /// engineRun，消费方取 recordedAt 最新的一条。
+        /// engineRun，消费方取 recordedAt 最新的一条。续跑的事件集合与全量重放相同（它的起点早于上次的最后一行）。
         let firstNewIndex: Int
         var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
+        /// 运行结束后检查点这一组怎么换：nil = 不动（增量路径）。
+        var checkpointUpdate: CheckpointUpdate?
 
         /// 导入去重：已有 engineRun 事件的周期（只在 noSnapshot 重放时非空）。
         var alreadyLogged: Set<String> = []
 
         switch mode {
         case .replay(let reason, let previousLastDayIndex):
-            let result = engine.replay(rows: rows, profile: profile, seed: seed, anchor: anchor)
+            let result = engine.replay(
+                rows: rows, profile: profile, seed: seed, anchor: anchor, memo: &memo.memo,
+                capturingAt: EngineCheckpointPolicy.replayCaptureIndices(target: targetIndex)
+            )
             snapshot = result.snapshot
-            targetOutput = result.outputs[targetIndex]
+            computed = result.outputs
+            computedFrom = 0
             firstNewIndex = previousLastDayIndex ?? 0
+            checkpointUpdate = CheckpointUpdate(keepThrough: -1, captured: result.checkpoints)
             if reason == .noSnapshot {
                 alreadyLogged = try await store.cycleIDs(withEventKind: Self.engineRunEventKind)
             }
-            let candidates = result.outputs.enumerated()
-                .filter { Self.isLogged($0.offset, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
-                .map(\.element)
-            loggedOutputs = candidates.filter { !alreadyLogged.contains($0.cycleID.rawValue) }
-            let skipped = candidates.count - loggedOutputs.count
+            let skipped = computed.indices.filter {
+                Self.isLogged($0, firstNewIndex: firstNewIndex, targetIndex: targetIndex)
+                    && alreadyLogged.contains(computed[$0].cycleID.rawValue)
+            }.count
             if skipped > 0 {
                 logger.notice("导入去重：\(skipped, privacy: .public) 个周期已有 engineRun 事件，本次不重写")
             }
@@ -167,22 +212,54 @@ public actor EngineService: EngineRunning {
                 "引擎全量重放 \(rows.count, privacy: .public) 行到周期 \(cycleID.rawValue, privacy: .public)，原因 \(reason.rawValue, privacy: .public)"
             )
 
+        case .resume(let checkpoint, let reason, let previousLastDayIndex):
+            snapshot = checkpoint.snapshot
+            let start = checkpoint.snapshot.lastDayIndex + 1
+            let capture = EngineCheckpointPolicy.retainedIndices(target: targetIndex).filter { $0 >= start && $0 < targetIndex }
+            var captured: [Int: EngineSnapshot] = [:]
+            computed = []
+            computed.reserveCapacity(targetIndex - start + 1)
+            for t in start...targetIndex {
+                computed.append(engine.advance(&snapshot, rows: rows, at: t, memo: &memo.memo))
+                if capture.contains(t) { captured[t] = snapshot }
+            }
+            computedFrom = start
+            firstNewIndex = previousLastDayIndex
+            checkpointUpdate = CheckpointUpdate(keepThrough: start - 1, captured: captured)
+            let summary = EngineReplayEvent(
+                engineVersion: ModelEngine.version, reason: reason,
+                rows: rows.count, from: start, to: targetIndex,
+                previousLastDayIndex: previousLastDayIndex, resumedFromCheckpoint: start - 1
+            )
+            entries.append((
+                cycleID: cycleID.rawValue, kind: Self.replayEventKind,
+                detail: try Self.encoder.encode(summary), at: timestamp
+            ))
+            logger.notice(
+                "引擎从检查点 \(start - 1, privacy: .public) 续跑 \(targetIndex - start + 1, privacy: .public) 天到周期 \(cycleID.rawValue, privacy: .public)，原因 \(reason.rawValue, privacy: .public)"
+            )
+
         case .advance(let stored):
             snapshot = stored
             // 锚点变化不触发重放：新锚点直接写进快照再推进（类型注释「月经锚点」）。
             snapshot.anchor = anchor
             firstNewIndex = stored.lastDayIndex + 1
+            computedFrom = firstNewIndex
+            computed = []
             for t in firstNewIndex...targetIndex {
-                loggedOutputs.append(engine.advance(&snapshot, rows: rows, at: t))
+                computed.append(engine.advance(&snapshot, rows: rows, at: t, memo: &memo.memo))
             }
-            // 上面的循环至少跑一轮（resolveMode 保证 targetIndex > lastDayIndex），最后一轮就是目标。
-            guard let last = loggedOutputs.last else {
-                preconditionFailure("增量路径必须至少推进一天（targetIndex > lastDayIndex）")
-            }
-            targetOutput = last
+        }
+        // 各路径都算到目标这一天为止（全量从 0、续跑从检查点下一行、增量从 lastDayIndex + 1，起点都 ≤ 目标），最后一个就是目标。
+        guard let targetOutput = computed.last, computedFrom + computed.count - 1 == targetIndex else {
+            preconditionFailure("引擎必须恰好算到目标这一天")
         }
 
         // 每日事件：engineRun → finding → degraded，按天序。
+        let loggedOutputs = computed.indices
+            .filter { Self.isLogged(computedFrom + $0, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
+            .map { computed[$0] }
+            .filter { !alreadyLogged.contains($0.cycleID.rawValue) }
         for output in loggedOutputs {
             let cycleRaw = output.cycleID.rawValue
             entries.append((
@@ -197,7 +274,7 @@ public actor EngineService: EngineRunning {
                 let event = EngineFindingEvent(dayIndex: output.dayIndex, layer: .behavior, longTerm: nil, behavior: finding)
                 entries.append((cycleID: cycleRaw, kind: Self.findingEventKind, detail: try Self.encoder.encode(event), at: timestamp))
             }
-            for degradation in output.degradations where SettlementDegradation.shouldRecord(degradationKey: degradation.key) {
+            for degradation in output.degradations {
                 let detail = DegradationDetail(key: degradation.key, reason: degradation.reason)
                 entries.append((cycleID: cycleRaw, kind: EventLogEntry.degradedKind, detail: try Self.encoder.encode(detail), at: timestamp))
             }
@@ -229,6 +306,11 @@ public actor EngineService: EngineRunning {
             engineVersion: ModelEngine.version,
             at: rows[targetIndex].cycleStart
         )
+        if let checkpointUpdate {
+            await persistCheckpoints(checkpointUpdate, rows: rows, targetIndex: targetIndex)
+        }
+        memo.absorbRun(previousConfiguration: memoConfiguration)
+        await persistCalibrationMemo(memo, stored: storedMemo.payload)
         return targetOutput
     }
 
@@ -268,10 +350,14 @@ public actor EngineService: EngineRunning {
         return Inputs(cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: appleDailies)
     }
 
-    /// 重放还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → forceReplay → 历史错位 → 目标已处理 → 推进。
+    /// 重放、续跑还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → forceReplay → 历史错位 → 目标已处理 → 推进。
+    /// `forceReplay` 与「目标已处理」两处先试从检查点续跑（`resumableCheckpoint`），不成再全量重放。
     /// `history` 是库里的**全部**行（含目标之后的），快照的 `lastCycleID` 要在整段历史里找——重跑更早的一天时
-    /// 目标之前的切片里根本没有它，那是「目标已处理」而不是「历史错位」。
-    private func resolveMode(history: [FeatureRow], targetIndex: Int, forceReplay: Bool) async throws -> EngineRunMode {
+    /// 目标之前的切片里根本没有它，那是「目标已处理」而不是「历史错位」。`rows` 是到目标为止的那一段。
+    private func resolveMode(
+        history: [FeatureRow], rows: [FeatureRow], targetIndex: Int, forceReplay: Bool,
+        earliestChange: Date?, anchor: MenstrualAnchor?
+    ) async throws -> EngineRunMode {
         guard let stored = try await store.loadEngineSnapshot() else {
             return .replay(reason: .noSnapshot, previousLastDayIndex: nil)
         }
@@ -297,7 +383,10 @@ public actor EngineService: EngineRunning {
         }
         // 前置条件 (iii)：调用方发现历史观测变了。
         if forceReplay {
-            return .replay(reason: .forced, previousLastDayIndex: snapshot.lastDayIndex)
+            return await replayOrResume(
+                reason: .forced, previousLastDayIndex: snapshot.lastDayIndex,
+                rows: rows, targetIndex: targetIndex, earliestChange: earliestChange, anchor: anchor
+            )
         }
         // 前置条件 (i)：快照的最后一行仍在同一个下标上。
         guard let lastCycleID = snapshot.lastCycleID,
@@ -307,14 +396,141 @@ public actor EngineService: EngineRunning {
         }
         // 前置条件 (ii)：目标在快照之后。
         guard targetIndex > lastIndex else {
-            return .replay(reason: .targetAlreadyProcessed, previousLastDayIndex: snapshot.lastDayIndex)
+            return await replayOrResume(
+                reason: .targetAlreadyProcessed, previousLastDayIndex: snapshot.lastDayIndex,
+                rows: rows, targetIndex: targetIndex, earliestChange: earliestChange, anchor: anchor
+            )
         }
         return .advance(from: snapshot)
+    }
+
+    /// 能从检查点续跑就续跑，否则全量重放（同一个理由）。
+    private func replayOrResume(
+        reason: EngineReplayReason, previousLastDayIndex: Int,
+        rows: [FeatureRow], targetIndex: Int, earliestChange: Date?, anchor: MenstrualAnchor?
+    ) async -> EngineRunMode {
+        guard let checkpoint = await resumableCheckpoint(
+            rows: rows, targetIndex: targetIndex, previousLastDayIndex: previousLastDayIndex,
+            earliestChange: earliestChange, anchor: anchor
+        ) else {
+            return .replay(reason: reason, previousLastDayIndex: previousLastDayIndex)
+        }
+        return .resume(from: checkpoint, reason: reason, previousLastDayIndex: previousLastDayIndex)
+    }
+
+    /// 类型注释「从检查点续跑」的选择与核对。`earliestChange` 为 nil、上界 < 0、读不到检查点行、或没有一份核对得上时 nil。
+    private func resumableCheckpoint(
+        rows: [FeatureRow], targetIndex: Int, previousLastDayIndex: Int, earliestChange: Date?, anchor: MenstrualAnchor?
+    ) async -> EngineCheckpoint? {
+        guard let earliestChange else { return nil }
+        // c：变化所在的行（最后一个开始时刻不晚于它的行）；比第 0 行还早时 −1。行按开始时刻严格递增（占位行插在真实周期之间）。
+        let changeRow = rows.lastIndex { $0.cycleStart <= earliestChange } ?? -1
+        let bound = min(changeRow - 1, targetIndex - 1, previousLastDayIndex - 1)
+        guard bound >= 0 else {
+            logger.notice("最早变化在第 \(changeRow, privacy: .public) 行，没有更早的检查点可用，全量重放")
+            return nil
+        }
+        let stored: [(featureKey: String, data: Data, engineVersion: String, updatedAt: Date)]
+        do {
+            stored = try await store.loadStates(featureKeyPrefix: EngineCheckpointPolicy.featureKeyPrefix)
+        } catch {
+            logger.error("读取引擎检查点失败，全量重放：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+        let candidates = stored
+            .compactMap { row -> (index: Int, data: Data)? in
+                guard let index = EngineCheckpointPolicy.dayIndex(featureKey: row.featureKey), index <= bound,
+                      row.engineVersion == ModelEngine.version else { return nil }
+                return (index, row.data)
+            }
+            .sorted { $0.index > $1.index }
+        guard !candidates.isEmpty else { return nil }
+        let digests = FeatureRowDigest.prefixDigests(of: rows, at: Set(candidates.map(\.index)))
+        for candidate in candidates {
+            guard let checkpoint = try? Self.decoder.decode(EngineCheckpoint.self, from: candidate.data) else {
+                logger.notice("检查点 \(candidate.index, privacy: .public) 解不开，跳过")
+                continue
+            }
+            let saved = checkpoint.snapshot
+            guard saved.lastDayIndex == candidate.index,
+                  saved.lastCycleID == rows[candidate.index].cycleID,
+                  saved.engineVersion == ModelEngine.version,
+                  saved.profile == profile, saved.seed == seed, saved.anchor == anchor,
+                  saved.calibrationSimulations == engine.calibrationSimulations,
+                  checkpoint.rowsDigest == digests[candidate.index] else {
+                logger.notice("检查点 \(candidate.index, privacy: .public) 与当前的行或配置对不上，跳过")
+                continue
+            }
+            return checkpoint
+        }
+        return nil
+    }
+
+    /// 运行结束后检查点这一组的换法：下标 ≤ `keepThrough` 的旧检查点（仍在保留集里的）原样留下，再写本次记下的。
+    private struct CheckpointUpdate {
+        let keepThrough: Int
+        let captured: [Int: EngineSnapshot]
+    }
+
+    /// 按 `EngineCheckpointPolicy.retainedIndices(target:)` 整组替换检查点行。失败只记日志：检查点丢了只是下次多算，
+    /// 多余或过期的检查点在使用前会被核对掉。
+    private func persistCheckpoints(_ update: CheckpointUpdate, rows: [FeatureRow], targetIndex: Int) async {
+        let retained = EngineCheckpointPolicy.retainedIndices(target: targetIndex)
+        let captured = update.captured.filter { retained.contains($0.key) && $0.key < rows.count }
+        do {
+            let digests = FeatureRowDigest.prefixDigests(of: rows, at: Set(captured.keys))
+            var upserts: [(featureKey: String, payload: Data, engineVersion: String, at: Date)] = []
+            for (index, snapshot) in captured.sorted(by: { $0.key < $1.key }) {
+                guard let digest = digests[index] else { continue }
+                upserts.append((
+                    featureKey: EngineCheckpointPolicy.featureKey(dayIndex: index),
+                    payload: try Self.encoder.encode(EngineCheckpoint(snapshot: snapshot, rowsDigest: digest)),
+                    engineVersion: ModelEngine.version,
+                    at: rows[index].cycleStart
+                ))
+            }
+            // 要留的旧检查点：保留集里、不晚于起点、本次没有重记的下标（库里没有的键无所谓，整组替换只删不在名单里的）。
+            let keep = Set(retained
+                .filter { $0 <= update.keepThrough && captured[$0] == nil }
+                .map { EngineCheckpointPolicy.featureKey(dayIndex: $0) })
+            try await store.replaceStates(
+                featureKeyPrefix: EngineCheckpointPolicy.featureKeyPrefix, keeping: keep, upserting: upserts
+            )
+        } catch {
+            logger.error("引擎检查点落盘失败（下次运行多算几天或全量重放）：\(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// 读校准备忘行；没有或解不开是空备忘（`CalibrationMemoStore`）。读库失败同样按空备忘运行、只记日志。
+    private func loadCalibrationMemo() async -> (store: CalibrationMemoStore, payload: Data?) {
+        do {
+            let payload = try await store.loadState(featureKey: CalibrationMemoStore.featureKey)?.data
+            return (CalibrationMemoStore(payload: payload), payload)
+        } catch {
+            logger.error("读取校准备忘失败，本次从空备忘开始：\(String(describing: error), privacy: .public)")
+            return (CalibrationMemoStore(payload: nil), nil)
+        }
+    }
+
+    /// 备忘内容（条目或顺序表）与库里的不同才写回；从没有过、这次也没记下任何条目时不建空行。失败只记日志。
+    private func persistCalibrationMemo(_ memo: CalibrationMemoStore, stored: Data?) async {
+        do {
+            let payload = try memo.payload()
+            guard payload != stored, stored != nil || memo.memo.count > 0 else { return }
+            try await store.saveState(
+                featureKey: CalibrationMemoStore.featureKey, payload: payload,
+                engineVersion: ModelEngine.version, at: .distantPast
+            )
+        } catch {
+            logger.error("校准备忘落盘失败（下次全量重放重算）：\(String(describing: error), privacy: .public)")
+        }
     }
 }
 
 /// 一次运行的模式。伴生于 `EngineService`。
 enum EngineRunMode {
     case replay(reason: EngineReplayReason, previousLastDayIndex: Int?)
+    /// 从检查点续跑：`reason` 是触发它的理由（`forced` / `targetAlreadyProcessed`），`previousLastDayIndex` 是上次快照的最后一行。
+    case resume(from: EngineCheckpoint, reason: EngineReplayReason, previousLastDayIndex: Int)
     case advance(from: EngineSnapshot)
 }
