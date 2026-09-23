@@ -303,6 +303,37 @@ struct SettlementAgeAndCatchUpTests {
         #expect(events.first?.cycleID == "10")
     }
 
+    @Test("追赶：睡眠分页瞬时失败时周期也不落库——缺口还在，下一次触发整段重拉；这段睡眠不会因缺口按周期已闭合而永久缺失")
+    func catchUpSleepFailureKeepsGapForRetry() async throws {
+        let store = try makeStore()
+        try await ingest(days: 0..<5, recoveries: true, into: store)
+        let whoop = await whoop(day: 9)
+        await whoop.setHistoryCycles((5..<8).map { EngineFixtures.cycle(day: $0) })
+        await whoop.setSleeps((5..<10).map { EngineFixtures.sleep(day: $0) })
+        for day in 5..<9 { await whoop.setRecovery(EngineFixtures.recovery(day: day), for: CycleID("\(day + 1)")) }
+        // 只让追赶那次睡眠分页（起点早于主路径的 48 小时回看窗）瞬时失败一次；主路径照常。
+        let mainWindowStart = EngineFixtures.cycle(day: 9).start.addingTimeInterval(-SettlementCoordinator.lookbackWindow)
+        await whoop.failNextSleeps(startingBefore: mainWindowStart, with: .transient)
+        let coordinator = coordinator(whoop: whoop, store: store, age: FakeAge(), now: morning(day: 9))
+
+        #expect(await coordinator.settle(trigger: .backgroundRefresh) == .settled(CycleID("10")))
+        // 追赶没拉成：周期一条也没落（第 5–7 天），缺口还在。
+        let afterFailure = try await store.cycles(from: .distantPast, to: .distantFuture).map(\.cycleID.rawValue)
+        #expect(afterFailure == ["1", "2", "3", "4", "5", "9", "10"])
+        let failed = try await store.events(kind: SettlementCoordinator.catchUpEventKind)
+        let failedSummary = try JSONDecoder().decode(CatchUpEvent.self, from: try #require(failed.last?.detail))
+        #expect(failedSummary.error == String(describing: WhoopReadError.transient))
+        #expect(failedSummary.historyChanged == false)
+
+        // 下一次触发（同一清晨解锁）：缺口还在，整段重拉，周期与睡眠都齐了。
+        #expect(await coordinator.settle(trigger: .protectedDataAvailable) == .alreadySettled(CycleID("10")))
+        #expect(await whoop.cyclesCalls.count == 2)
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        #expect(cycles.map(\.cycleID.rawValue) == (1...10).map(String.init))
+        let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
+        #expect(Set((0..<10).map { EngineFixtures.sleep(day: $0).sleepID }).isSubset(of: Set(sleeps.map(\.sleepID))))
+    }
+
     @Test("追赶：离开 app 超过 92 天（查询窗内只有这一页、库里有更早的历史）→ 从 now − 90 天起拉齐周期与睡眠，不当成首次运行")
     func longAbsenceCatchesUpFromNinetyDayFloor() async throws {
         let store = try makeStore()

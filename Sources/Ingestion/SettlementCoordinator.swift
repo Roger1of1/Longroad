@@ -686,6 +686,12 @@ extension SettlementCoordinator {
     ///
     /// 两步各自看预算：分页追赶要 2 次请求（周期 + 睡眠），补拉每个 recovery 1 次且当日 ≤ `CatchUpPlanner.maxRecoveryRefetchesPerDay`。
     /// 分页拉回的周期可能带来新的补拉候选，所以补拉计划在分页落库**之后**再算一次（只在真的分页拉过时）。
+    ///
+    /// 分页的周期与睡眠**两次都拉成之后**才落库，且先落睡眠、后落周期（跨组核验第 2 条）：缺口判定
+    ///（`CatchUpPlanner.cycleFetchStart`）只看周期，周期先落而睡眠没拉成（瞬时失败、限流、BG 20 秒交还后进程被挂起回收）时，
+    /// 缺口已按周期闭合，主路径又只拉目标前 48 小时的睡眠——这段睡眠就永远不会再拉，那些行的睡眠字段全缺。
+    /// 现在任何一步失败、或进程在落库中途被杀，周期缺口都还在（周期按开始时刻升序落，停在哪里缺口就从哪里算起），
+    /// 下一次触发整段重拉，已落的睡眠是 `.unchanged`。
     private func performCatchUp(
         page: [CycleRecord], target: CycleRecord, at timestamp: Date
     ) async -> (historyChanged: Bool, earliestChange: Date?) {
@@ -707,20 +713,21 @@ extension SettlementCoordinator {
             if let start = plan.cycleFetchStart {
                 if currentBudget(at: timestamp).remainingRequests >= 2 {
                     cycleFetchStart = start
+                    // 先把两页都拉回来，再落库：睡眠在前、周期在后（见上方注释）。
                     let cycles = try await whoop.cycles(start: start, end: nil)
                     countRequest(at: timestamp)
-                    for record in FeatureRowBuilder.sortedByStart(cycles) {
-                        let outcome = try await store.ingest(cycle: record, fetchedAt: timestamp)
-                        if outcome != .unchanged { noteChange(at: record.start) }
-                    }
                     fetchedCycles = cycles.count
                     let sleeps = try await whoop.sleeps(start: start, end: nil)
                     countRequest(at: timestamp)
+                    fetchedSleeps = sleeps.count
                     for record in sleeps.sorted(by: { ($0.start, $0.sleepID.rawValue) < ($1.start, $1.sleepID.rawValue) }) {
                         let outcome = try await store.ingest(sleep: record, fetchedAt: timestamp)
                         if outcome != .unchanged { noteChange(at: record.start.addingTimeInterval(-DayBoundary.onsetTolerance)) }
                     }
-                    fetchedSleeps = sleeps.count
+                    for record in FeatureRowBuilder.sortedByStart(cycles) {
+                        let outcome = try await store.ingest(cycle: record, fetchedAt: timestamp)
+                        if outcome != .unchanged { noteChange(at: record.start) }
+                    }
                 } else {
                     logger.notice("当日请求预算不足，分页追赶推迟到下一次触发")
                 }

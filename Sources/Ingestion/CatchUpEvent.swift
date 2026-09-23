@@ -4,7 +4,7 @@ import Foundation
 public struct CatchUpEvent: Sendable, Equatable, Codable {
     /// 分页追赶的起点；nil = 本次没有分页追赶。
     public let cycleFetchStart: Date?
-    /// 分页拉回的周期数与睡眠数。
+    /// 分页拉回的周期数与睡眠数。两页都拉成才落库（睡眠先、周期后）：中途出错时这里是已拉回的数目，一条也没落，`error` 写明原因。
     public let fetchedCycles: Int
     public let fetchedSleeps: Int
     /// 补拉 recovery 的周期号（按计划顺序；预算用尽时可能少于计划）。

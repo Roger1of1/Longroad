@@ -22,6 +22,8 @@ actor FakeWhoopSource: WhoopReading {
     /// 阶段 3 Task 11 追赶：`cycles(start:end:)` 返回的历史周期（按 start 过滤后原样返回）。
     var historyCycles: [CycleRecord] = []
     var error: WhoopReadError?
+    /// 一次性的睡眠拉取失败：下一次起点早于 `cutoff` 的 `sleeps(start:end:)` 抛 `error`，只抛一次（追赶的睡眠分页用它，主路径的回看窗不受影响）。
+    private var sleepsFailure: (cutoff: Date, error: WhoopReadError)?
     /// 让 `recentCycles` 在返回前挂起一小段（模拟网络往返），并发合并测试靠它让第二个调用在第一个还在飞时进来。
     var recentCyclesDelay: Duration?
     private(set) var lastSleepsStart: Date?
@@ -44,6 +46,7 @@ actor FakeWhoopSource: WhoopReading {
     /// Task 17：测试中途换整页周期（模拟第二天清晨：上一周期闭合、新周期开启）。
     func setCycles(_ cycles: [CycleRecord]) { self.cycles = cycles }
     func setError(_ error: WhoopReadError?) { self.error = error }
+    func failNextSleeps(startingBefore cutoff: Date, with error: WhoopReadError) { sleepsFailure = (cutoff, error) }
     func setRecentCyclesDelay(_ delay: Duration?) { recentCyclesDelay = delay }
 
     /// Task 16：整页原样返回、不挑不排——挑「要结算的」与「上一个」都是编排器的事。
@@ -65,6 +68,10 @@ actor FakeWhoopSource: WhoopReading {
         lastSleepsEnd = end
         sleepsStarts.append(start)
         if let error { throw error }
+        if let failure = sleepsFailure, start < failure.cutoff {
+            sleepsFailure = nil
+            throw failure.error
+        }
         return sleepRecords.filter { $0.end >= start }
     }
 
