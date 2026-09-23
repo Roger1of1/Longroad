@@ -79,6 +79,33 @@ struct SceneSnapshotStoreTests {
         #expect(remaining.contains("newest"))
     }
 
+    @Test("裁剪只取 generatedAt 一列：同一事务里被改写的既有行，没取的列（payload、reason、cycleID）照样落库、读回不被部分取回覆盖")
+    func trimPartialFetchKeepsPendingUpdates() async throws {
+        let container = try VitalsSchema.container(inMemory: true)
+        let store = VitalsStore(modelContainer: container)
+        let keep = VitalsStore.keepSceneSnapshots
+        for index in 1...(keep + 2) {
+            try await store.saveSceneSnapshot(snapshot(cycle: "c\(index)", generatedAt: TimeInterval(index * 10)))
+        }
+        // 表已满：改写中间一行（同 generatedAt、不同内容），同时触发裁剪。
+        let rewritten = SceneSnapshotSnapshot(
+            cycleID: "rewritten", generatedAt: Date(timeIntervalSince1970: 300),
+            reason: "manual", payload: Data("new-payload".utf8)
+        )
+        try await store.saveSceneSnapshot(rewritten)
+        // 再写一行新的挤出一行：此时被改写的行已保存，再经一次只取一列的裁剪。
+        try await store.saveSceneSnapshot(snapshot(cycle: "newest", generatedAt: 100_000))
+        let rows = try ModelContext(container).fetch(FetchDescriptor<SceneSnapshotRecord>())
+        #expect(rows.count == keep)
+        let row = try #require(rows.first { $0.generatedAt == Date(timeIntervalSince1970: 300) })
+        #expect(SceneSnapshotSnapshot(row) == rewritten)
+        // 同一个 store 读回也一样（actor 的 context 里那一行没有被部分取回覆盖）。
+        let viaStore = try await store.exportEnvelope().sceneSnapshots.first { $0.generatedAt == Date(timeIntervalSince1970: 300) }
+        #expect(viaStore?.payload == Data("new-payload".utf8))
+        #expect(viaStore?.reason == "manual")
+        #expect(viaStore?.cycleID == "rewritten")
+    }
+
     @Test("没有任何场景快照时返回 nil")
     func noSnapshotIsNil() async throws {
         let store = try makeStore()
