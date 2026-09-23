@@ -51,6 +51,7 @@ private actor ScriptedTokenTransport: TokenTransport {
 private final class MemoryCredentialStore: WhoopCredentialStore, @unchecked Sendable {
     private let lock = NSLock()
     private var stored: WhoopTokens?
+    private var reads = 0
     private let id: String
     private let secret: String?
 
@@ -60,9 +61,17 @@ private final class MemoryCredentialStore: WhoopCredentialStore, @unchecked Send
         self.stored = tokens
     }
 
+    /// `tokens()` 被调用的次数（真实实现里每次都是一次 Keychain 读取）。
+    var tokenReads: Int { lock.withLock { reads } }
+
     func clientID() throws -> String { id }
     func clientSecret() throws -> String? { secret }
-    func tokens() throws -> WhoopTokens? { lock.withLock { stored } }
+    func tokens() throws -> WhoopTokens? {
+        lock.withLock {
+            reads += 1
+            return stored
+        }
+    }
     func save(_ tokens: WhoopTokens) throws { lock.withLock { stored = tokens } }
     func clearTokens() throws { lock.withLock { stored = nil } }
 }
@@ -149,6 +158,49 @@ struct TokenRefreshTests {
             _ = try await session.validAccessToken()
         }
         #expect(await transport.callCount == 1)
+    }
+
+    @Test("令牌留在进程内：连续取令牌只读一次 Keychain，刷新后直接用新令牌、不再回读")
+    func tokensAreReadFromKeychainOnce() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: WhoopTokens(
+            accessToken: "stale", refreshToken: "r1", expiresAt: now.addingTimeInterval(60)
+        ))
+        let transport = RecordingTransport { _ in
+            (tokenPayload(access: "fresh", refresh: "r2", expiresIn: 3600), 200)
+        }
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        #expect(try await session.validAccessToken() == "fresh")
+        #expect(try await session.validAccessToken() == "fresh")
+        #expect(try await session.validAccessToken() == "fresh")
+        #expect(store.tokenReads == 1)
+        #expect(await transport.callCount == 1)
+        #expect(try store.tokens()?.refreshToken == "r2")
+    }
+
+    @Test("Keychain 里没有令牌时不缓存 nil；授权码换到的新令牌直接可用，不再回读")
+    func exchangedTokensAreUsedWithoutRereading() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: nil)
+        let transport = RecordingTransport { _ in
+            (tokenPayload(access: "granted", refresh: "r1", expiresIn: 3600), 200)
+        }
+        let session = WhoopSession(credentials: store, transport: transport, now: { now })
+
+        await #expect(throws: WhoopError.needsReauthorization) {
+            _ = try await session.validAccessToken()
+        }
+        try await session.exchangeAuthorizationCode("code", verifier: "verifier")
+        #expect(try await session.validAccessToken() == "granted")
+        #expect(store.tokenReads == 1)
+
+        // 登出：再取令牌要求重新授权，Keychain 也清空（进程内副本同时置 nil）。
+        await session.markNeedsReauthorization()
+        await #expect(throws: WhoopError.needsReauthorization) {
+            _ = try await session.validAccessToken()
+        }
+        #expect(try store.tokens() == nil)
     }
 
     @Test("没有令牌时要求重新授权")

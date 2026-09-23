@@ -68,6 +68,12 @@ public actor WhoopSession {
 
     private var refreshTask: Task<String, any Error>?
     public private(set) var needsReauthorization = false
+    /// 进程内的令牌副本，与 Keychain 保持一致：首次读到后留下，每次成功 `save` 后换成新值，清除令牌时置 nil。
+    ///
+    /// 本 actor 是令牌的唯一写者（widget 永不刷新，见类型注释），缓存不会与 Keychain 分叉；每条 WHOOP 请求因此
+    /// 少一次 Keychain 读取（`SecItemCopyMatching` + JSON 解码），后台任务里也少一次可能撞上
+    /// `errSecInteractionNotAllowed` 的读取。Keychain 里没有令牌时不缓存 nil，下次照常再读。
+    private var cachedTokens: WhoopTokens?
 
     public init(
         credentials: any WhoopCredentialStore,
@@ -83,7 +89,7 @@ public actor WhoopSession {
     public func validAccessToken() async throws -> String {
         if needsReauthorization { throw WhoopError.needsReauthorization }
 
-        guard let existing = try credentials.tokens() else {
+        guard let existing = try storedTokens() else {
             needsReauthorization = true
             throw WhoopError.needsReauthorization
         }
@@ -119,13 +125,13 @@ public actor WhoopSession {
         }
 
         let tokens = try await requestTokens(fields: fields)
-        try credentials.save(tokens)
+        try persist(tokens)
         needsReauthorization = false
     }
 
     public func markNeedsReauthorization() {
         needsReauthorization = true
-        try? credentials.clearTokens()
+        forgetTokens()
     }
 
     public static let redirectURI = "dualvitals://whoop/callback"
@@ -145,7 +151,7 @@ public actor WhoopSession {
 
         do {
             let tokens = try await requestTokens(fields: fields)
-            try credentials.save(tokens)
+            try persist(tokens)
             return tokens.accessToken
         } catch {
             guard Self.isDefinitiveRejection(error) else {
@@ -162,9 +168,28 @@ public actor WhoopSession {
                 "WHOOP 拒绝了令牌刷新，清除令牌并要求重新授权：\(String(describing: error), privacy: .public)"
             )
             needsReauthorization = true
-            try? credentials.clearTokens()
+            forgetTokens()
             throw WhoopError.needsReauthorization
         }
+    }
+
+    /// 当前令牌：先看进程内副本，没有才读 Keychain 并留下。
+    private func storedTokens() throws -> WhoopTokens? {
+        if let cachedTokens { return cachedTokens }
+        let tokens = try credentials.tokens()
+        cachedTokens = tokens
+        return tokens
+    }
+
+    /// 写 Keychain；写成功才换副本，保持与 Keychain 一致（写失败时两边都还是旧值）。
+    private func persist(_ tokens: WhoopTokens) throws {
+        try credentials.save(tokens)
+        cachedTokens = tokens
+    }
+
+    private func forgetTokens() {
+        cachedTokens = nil
+        try? credentials.clearTokens()
     }
 
     /// 只有令牌端点回 400（invalid_request / invalid_grant）或 401 才算服务端明确拒绝。
