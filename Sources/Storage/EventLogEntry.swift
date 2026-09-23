@@ -43,6 +43,31 @@ public final class EventLogEntry {
     }
 }
 
+extension EventLogEntry {
+    /// `DegradationDetail` 的解码器，模块内共用一个（不逐行新建）。
+    private static let degradationDecoder = JSONDecoder()
+
+    /// 最近一条 `degraded` 事件里 `key` 相同的那条的 `reason`；从没有过这个 key → nil。
+    ///
+    /// `VitalsStore.latestDegradationReason(key:)`（写入方的翻转判定）与 `ReadOnlyVitalsStore` 的重新授权标志
+    /// 共用这一段扫描，约定只写一份（`whoopReauthKey` 的类型文档：追加写的事件表靠「最近一条同 key 事件」表达
+    /// 一个可翻转的布尔标志）。整表按 kind 取出、按 `recordedAt` 降序，再在内存里按 key 过滤——谓词够不到
+    /// `detail` 里的 JSON 字段；解不开的 `detail` 跳过，不抛。
+    static func latestDegradationReason(key: String, in context: ModelContext) throws -> String? {
+        let kind = degradedKind
+        let descriptor = FetchDescriptor<EventLogEntry>(
+            predicate: #Predicate { $0.kind == kind },
+            sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
+        )
+        for entry in try context.fetch(descriptor) {
+            guard let detail = try? degradationDecoder.decode(DegradationDetail.self, from: entry.detail),
+                  detail.key == key else { continue }
+            return detail.reason
+        }
+        return nil
+    }
+}
+
 /// `EventLogEntry` 的值类型镜像，用于跨隔离域读回。
 public struct EventLogSnapshot: Sendable, Equatable {
     public let recordedAt: Date

@@ -53,21 +53,14 @@ public actor ReadOnlyVitalsStore {
 
     /// 见 `EventLogEntry.whoopReauthKey` 的类型文档：最近一条这个 key 的 `degraded` 事件，
     /// `reason` 不是"已清空"标记就当作仍需要重新授权；从没出现过这个 key 时按 `false`
-    /// （从未失败过）。事件表按 `kind == degradedKind` 整表取出再在内存里按 key 过滤——
-    /// SwiftData 谓词够不到 `detail` 里 JSON 编码的字段，这张表阶段 3 前提下体量小，可接受。
+    /// （从未失败过）。扫描与 `VitalsStore.latestDegradationReason(key:)` 共用
+    /// `EventLogEntry.latestDegradationReason(key:in:)`。widget 进程不记忆结果：写入方在另一个进程，
+    /// 这里看不到它何时追加了事件。
     private func latestNeedsReauthorization() throws -> Bool {
-        let kind = EventLogEntry.degradedKind
-        let descriptor = FetchDescriptor<EventLogEntry>(
-            predicate: #Predicate { $0.kind == kind },
-            sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
-        )
-        for entry in try modelContext.fetch(descriptor) {
-            guard let detail = try? JSONDecoder().decode(DegradationDetail.self, from: entry.detail),
-                detail.key == EventLogEntry.whoopReauthKey
-            else { continue }
-            return detail.reason != EventLogEntry.whoopReauthResolvedReason
+        guard let reason = try EventLogEntry.latestDegradationReason(key: EventLogEntry.whoopReauthKey, in: modelContext) else {
+            return false
         }
-        return false
+        return reason != EventLogEntry.whoopReauthResolvedReason
     }
 }
 
