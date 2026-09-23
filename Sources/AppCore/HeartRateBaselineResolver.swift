@@ -7,6 +7,8 @@ import VitalsCore
 /// `SceneConstants.Activity.Baseline.windowMinimumBuckets`（Task 7 裁定），不够也退下一级。
 /// 「白天窗」= 不落在任何睡眠记录（含小睡）区间内的桶。纯函数。
 public enum HeartRateBaselineResolver {
+    private typealias Baseline = SceneConstants.Activity.Baseline
+
     public enum Source: String, Sendable, Equatable, Codable {
         case fourteenDays
         case sevenDays
@@ -34,18 +36,18 @@ public enum HeartRateBaselineResolver {
         let daytime = buckets.filter { bucket in
             !intervals.contains { bucket.start >= $0.0 && bucket.start < $0.1 }
         }
-        let fourteen = daytime.filter { $0.start >= now.addingTimeInterval(-Double(AppCoreConstants.Intraday.baselineWindowDays) * 86_400) }
-        if coveredDays(fourteen, calendar: calendar) >= AppCoreConstants.Intraday.baselineWindowDays,
+        let fourteen = daytime.filter { $0.start >= now.addingTimeInterval(-Double(Baseline.windowDays) * 86_400) }
+        if coveredDays(fourteen, calendar: calendar) >= Baseline.windowDays,
            let value = ActivityRecognizer.baseline(buckets: fourteen) {
             return Resolution(value: value, source: .fourteenDays)
         }
-        let seven = fourteen.filter { $0.start >= now.addingTimeInterval(-Double(AppCoreConstants.Intraday.baselineFallbackWindowDays) * 86_400) }
-        if coveredDays(seven, calendar: calendar) >= AppCoreConstants.Intraday.baselineFallbackWindowDays,
+        let seven = fourteen.filter { $0.start >= now.addingTimeInterval(-Double(Baseline.fallbackWindowDays) * 86_400) }
+        if coveredDays(seven, calendar: calendar) >= Baseline.fallbackWindowDays,
            let value = ActivityRecognizer.baseline(buckets: seven) {
             return Resolution(value: value, source: .sevenDays)
         }
         if let rhr = sleepRestingHeartRate, rhr.isFinite {
-            return Resolution(value: rhr + SceneConstants.Activity.Baseline.rhrFallbackOffset, source: .sleepRestingHeartRate)
+            return Resolution(value: rhr + Baseline.rhrFallbackOffset, source: .sleepRestingHeartRate)
         }
         return nil
     }

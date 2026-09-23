@@ -10,4 +10,7 @@ public enum AppCoreError: Error, Sendable, Equatable {
     case noSession
     /// 结算记录里的阶梯 JSON 解不开。
     case ladderUndecodable
+    /// 设备锁定，受保护数据（HealthKit）读不到：场景刷新静默跳过——不写快照、不 reload、不落 `degraded`
+    ///（规格 11.5、第 12 节故障表「设备锁定时后台唤醒 → 静默退出」）。解锁后由触发 3 补一次。
+    case healthDataLocked
 }

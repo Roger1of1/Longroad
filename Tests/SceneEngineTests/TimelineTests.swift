@@ -9,7 +9,7 @@ struct TimelineTests {
 
     /// 基参数：晴、站着看路、u 0.5、û 0.7、无线稿态。
     private static let base = SceneParameters(
-        slopeTier: .gentle, slopeDegrees: 5, position: 0.5, projectedPosition: 0.7, weather: .clear,
+        slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: .clear,
         body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing,
         keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "比实际 −3 岁 (35–39)", sceneVersion: SceneEngine.version
     )
@@ -28,7 +28,7 @@ struct TimelineTests {
 
     private static func with(_ base: SceneParameters, sketch: SketchFlags, weather: Weather?) -> SceneParameters {
         SceneParameters(
-            slopeTier: base.slopeTier, slopeDegrees: base.slopeDegrees, position: base.position, projectedPosition: base.projectedPosition,
+            slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition,
             weather: weather, body: base.body, spirit: base.spirit, posture: base.posture, keyframePhase: base.keyframePhase,
             sketch: sketch, figureOpacity: base.figureOpacity, subtitle: base.subtitle, ageLine: base.ageLine, sceneVersion: base.sceneVersion
         )
@@ -108,7 +108,7 @@ struct TimelineTests {
         // 投影只领先 0.06：前移 0.04 后差 0.02 ≤ 0.05 → 收回。
         let nearProjection = Self.with(Self.base, sketch: [], weather: .clear)
         let near = SceneParameters(
-            slopeTier: nearProjection.slopeTier, slopeDegrees: nearProjection.slopeDegrees, position: 0.5, projectedPosition: 0.56,
+            slopeTier: nearProjection.slopeTier, position: 0.5, projectedPosition: 0.56,
             weather: .clear, body: .level, spirit: nearProjection.spirit, posture: .standing, keyframePhase: 0, sketch: [],
             figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )
@@ -128,7 +128,7 @@ struct TimelineTests {
     @Test("小人线稿（位置停在起点）时走动段只换姿态，不按预期 Δu 前移")
     func figureSketchDoesNotAdvance() {
         let sketchBase = SceneParameters(
-            slopeTier: .gentle, slopeDegrees: 5, position: 0, projectedPosition: nil, weather: .clear, body: .level,
+            slopeTier: .gentle, position: 0, projectedPosition: nil, weather: .clear, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing, keyframePhase: 0, sketch: [.figureSketch],
             figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )
@@ -136,6 +136,61 @@ struct TimelineTests {
         let entries = SceneTimelineBuilder.entries(snapshot: Self.snapshot(base: sketchBase, postures: walk), from: Self.at(10), until: Self.at(11))
         #expect(entries.map(\.parameters.posture) == [.walking, .standing])
         #expect(entries.map(\.parameters.position) == [0, 0])
+    }
+
+    // MARK: - 会话中途写的快照、兜底之后
+
+    /// 10:00 之后 `minutes` 分钟（整秒算术，不经小时小数）。
+    private static func afterTen(_ minutes: Double) -> Date { at(10).addingTimeInterval(minutes * 60) }
+
+    @Test("会话中途写的快照：generatedAt 之前已走完的走动段不再累积 Δu，进行中段只累积 generatedAt 之后的部分")
+    func midSessionSnapshotAccumulatesFromGeneratedAt() {
+        // 读 10:00–10:25、走 A 10:25–10:35（Δu 0.02）、读 10:35–11:00、走 B 11:00–11:10（Δu 0.03）。
+        let postures = [
+            PostureInterval(start: Self.afterTen(0), end: Self.afterTen(25), posture: .reading, positionDelta: 0),
+            PostureInterval(start: Self.afterTen(25), end: Self.afterTen(35), posture: .walking, positionDelta: 0.02),
+            PostureInterval(start: Self.afterTen(35), end: Self.afterTen(60), posture: .reading, positionDelta: 0),
+            PostureInterval(start: Self.afterTen(60), end: Self.afterTen(70), posture: .walking, positionDelta: 0.03),
+        ]
+        // 10:40 写的快照：base.u 已含走 A 的实走步数。
+        let midway = SceneSnapshot(
+            base: Self.base, generatedAt: Self.afterTen(40), weatherTimeline: [], postureTimeline: postures,
+            eveningEntryAt: nil, ageLineUntil: nil
+        )
+        let entries = SceneTimelineBuilder.entries(snapshot: midway, from: Self.afterTen(40), until: Self.at(12))
+        #expect(entries.first?.parameters.position == Self.base.position, "首条与基参数一致：走 A 已在 base.u 里，不再加一遍")
+        #expect(entries.first?.parameters.posture == .reading)
+        let duringB = SceneTimelineBuilder.parameters(at: Self.afterTen(65), snapshot: midway).position
+        #expect(isApproximatelyEqual(duringB, 0.515, tolerance: 1e-12))
+        let afterB = SceneTimelineBuilder.parameters(at: Self.at(12), snapshot: midway).position
+        #expect(isApproximatelyEqual(afterB, 0.53, tolerance: 1e-12))
+
+        // 走 B 进行到一半（11:05）写的快照：只累积 11:05 之后的那一半。
+        let inWalk = SceneSnapshot(
+            base: Self.base, generatedAt: Self.afterTen(65), weatherTimeline: [], postureTimeline: postures,
+            eveningEntryAt: nil, ageLineUntil: nil
+        )
+        #expect(SceneTimelineBuilder.parameters(at: Self.afterTen(65), snapshot: inWalk).position == Self.base.position)
+        #expect(isApproximatelyEqual(SceneTimelineBuilder.parameters(at: Self.at(12), snapshot: inWalk).position, 0.515, tolerance: 1e-12))
+    }
+
+    @Test("会话到兜底（最后一个姿态区间结束）之后画站着，不停留在会话姿态；区间之前沿用基参数")
+    func postureReturnsToStandingAfterLastInterval() {
+        let readingBase = SceneParameters(
+            slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: .clear,
+            body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .reading,
+            keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
+        )
+        let postures = [
+            PostureInterval(start: Self.afterTen(0), end: Self.afterTen(40), posture: .reading, positionDelta: 0),
+            PostureInterval(start: Self.afterTen(40), end: Self.afterTen(45), posture: .walking, positionDelta: 0),
+            PostureInterval(start: Self.afterTen(45), end: Self.afterTen(180), posture: .reading, positionDelta: 0),
+        ]
+        let snapshot = Self.snapshot(base: readingBase, postures: postures)
+        let entries = SceneTimelineBuilder.entries(snapshot: snapshot, from: Self.at(12), until: Self.at(14))
+        #expect(entries.map(\.date) == [Self.at(12), Self.at(13)])
+        #expect(entries.map(\.parameters.posture) == [.reading, .standing])
+        #expect(SceneTimelineBuilder.parameters(at: Self.at(9), snapshot: snapshot).posture == .reading)
     }
 
     // MARK: - 年龄行

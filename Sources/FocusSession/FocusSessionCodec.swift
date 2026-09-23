@@ -1,6 +1,6 @@
 import Foundation
 
-/// 会话记录里两个 JSON 列的唯一编码约定（Storage `FocusSessionRecord.segmentsPayload` / `costPayload`）。
+/// 会话记录里两个 JSON 列（Storage `FocusSessionRecord.segmentsPayload` / `costPayload`）与会话事件 detail 的唯一编码约定。
 ///
 /// 主 app（Task 12 `FocusSessionService`）写、widget（Task 14：进行中会话的读 / 走条目与进度）读，两边都只经这里，
 /// 不各自 `JSONEncoder()`。`segmentsPayload` 是**预排段表** `plannedSegments`（会话开始时一次算到兜底），
@@ -34,5 +34,21 @@ public enum FocusSessionCodec {
 
     public static func decodeCost(_ data: Data) throws -> FocusCost {
         try decoder.decode(FocusCost.self, from: data)
+    }
+
+    // MARK: - 事件 detail（`focusSession` / `selfRating`）
+
+    /// 事件 detail 的口径与上面两列**不同**：Foundation 默认的 `JSONEncoder()`（日期 `.deferredToDate` = 2001 纪元秒，不排序键）。
+    /// 已落库的事件都是这个口径，换口径要一次迁移——读写事件都只经这两个函数，别用 `.secondsSince1970` 的解码器去读
+    ///（会把日期错开 978 307 200 秒）。
+    private static let logEntryEncoder = JSONEncoder()
+    private static let logEntryDecoder = JSONDecoder()
+
+    public static func encodeLogEntry(_ entry: FocusLogEntry) throws -> Data {
+        try logEntryEncoder.encode(entry)
+    }
+
+    public static func decodeLogEntry(_ data: Data) throws -> FocusLogEntry {
+        try logEntryDecoder.decode(FocusLogEntry.self, from: data)
     }
 }

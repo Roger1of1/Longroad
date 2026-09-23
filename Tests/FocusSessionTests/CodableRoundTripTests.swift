@@ -21,7 +21,7 @@ struct CodableRoundTripTests {
         #expect(decodedState == state)
         #expect(decodedState.hashValue == state.hashValue)
 
-        let content = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(95), cost: state.cost, upcomingWeather: [FocusFixture.at(120)])
+        let content = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(95), cost: state.cost, upcomingWeather: [UpcomingWeather(at: FocusFixture.at(120), weather: "rain")])
         let decodedContent = try roundTrip(content)
         #expect(decodedContent == content)
         #expect(decodedContent.hashValue == content.hashValue)

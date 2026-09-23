@@ -157,10 +157,8 @@ struct ActivitySyntheticSequenceTests {
 
         // 回落到「结束」量级（HR < base+15、steps < 100）。
         let endedBucket = ActivityFixtures.bucket(2, steps: 10, hrAboveBase: 5)
-        let ended = ActivityRecognizer.hasExerciseEnded(state, bucket: endedBucket, baseline: ActivityFixtures.baselineHR)
+        let (next, ended) = ActivityRecognizer.advance(&state, bucket: endedBucket, baseline: ActivityFixtures.baselineHR, isIntermittentWorkout: false)
         #expect(ended)   // 通用宽限 1 桶 = 5 分钟，第一个回落桶就该判定结束
-
-        let next = ActivityRecognizer.step(&state, bucket: endedBucket, baseline: ActivityFixtures.baselineHR, isIntermittentWorkout: false)
         #expect(next == .sedentary)
         #expect(state.current != .exercising)
         #expect(state.lastExerciseEnd == endedBucket.start)
@@ -201,14 +199,12 @@ struct ActivitySyntheticSequenceTests {
         // 断续宽限 4 桶（20 分钟）：前 3 个回落桶不该判定结束，第 4 个才结束。
         for i in 0..<3 {
             let b = ActivityFixtures.bucket(2 + i, steps: 10, hrAboveBase: 5)
-            let ended = ActivityRecognizer.hasExerciseEnded(state, bucket: b, baseline: ActivityFixtures.baselineHR)
+            let ended = ActivityRecognizer.advance(&state, bucket: b, baseline: ActivityFixtures.baselineHR, isIntermittentWorkout: true).exerciseEnded
             #expect(!ended, "第 \(i + 1) 个回落桶不该判定结束（断续宽限 20 min）")
-            _ = ActivityRecognizer.step(&state, bucket: b, baseline: ActivityFixtures.baselineHR, isIntermittentWorkout: true)
             #expect(state.current == .exercising)
         }
         let finalBucket = ActivityFixtures.bucket(5, steps: 10, hrAboveBase: 5)
-        #expect(ActivityRecognizer.hasExerciseEnded(state, bucket: finalBucket, baseline: ActivityFixtures.baselineHR))
-        _ = ActivityRecognizer.step(&state, bucket: finalBucket, baseline: ActivityFixtures.baselineHR, isIntermittentWorkout: true)
+        #expect(ActivityRecognizer.advance(&state, bucket: finalBucket, baseline: ActivityFixtures.baselineHR, isIntermittentWorkout: true).exerciseEnded)
         #expect(state.current == .sedentary)
     }
 

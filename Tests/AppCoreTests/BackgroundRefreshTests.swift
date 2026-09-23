@@ -35,8 +35,8 @@ struct BackgroundRefreshTests {
         #expect(AppCoreConstants.Background.taskIdentifier == "com.thinkspace.dualvitals.refresh")
     }
 
-    @Test("注册与提交经协议：register 记下处理器，submitNext 按库里 14 天主睡眠算最早时刻（小睡不算）")
-    func registerAndSubmitGoThroughProtocol() async throws {
+    @Test("提交经协议：submitNext 按库里 14 天主睡眠算最早时刻（小睡不算）；不依赖 runner 实例的静态入口同值")
+    func submitGoesThroughProtocol() async throws {
         let scene = try await SceneServiceTests.Harness()
         try await scene.seedNormalDay()
         _ = try await scene.store.ingest(sleep: Fixture.sleep(endDay: 0, wakeHour: 14, hours: 1, id: "nap", isNap: true), fetchedAt: Fixture.at(day: 0, hour: 15))
@@ -44,19 +44,20 @@ struct BackgroundRefreshTests {
         let hub = TriggerHub(coordinator: FakeSettlementPerformer(), scene: scene.service, health: scene.health, now: scene.clock.closure)
         let runner = BackgroundRefreshRunner(scheduler: scheduler, hub: hub, store: scene.store, now: scene.clock.closure, calendar: Fixture.calendar)
 
-        await runner.register()
-        #expect(scheduler.handler(for: "com.thinkspace.dualvitals.refresh") != nil)
-
         await runner.submitNext()
         let submissions = scheduler.submissions
         #expect(submissions.count == 1)
         #expect(submissions.first?.identifier == "com.thinkspace.dualvitals.refresh")
         // 7 夜都是 07:00 起床 → 明天 07:20（现在 10:00）。
         #expect(submissions.first?.earliestBeginDate == Fixture.at(day: 1, hour: 7).addingTimeInterval(20 * 60))
+
+        await BackgroundRefreshRunner.submitNext(scheduler: scheduler, store: scene.store, now: scene.clock.closure, calendar: Fixture.calendar)
+        #expect(scheduler.submissions.count == 2)
+        #expect(scheduler.submissions.last?.earliestBeginDate == submissions.first?.earliestBeginDate)
     }
 
-    @Test("处理器末尾无论成败都重新提交；结算成功时场景已刷新")
-    func handlerResubmitsAtEnd() async throws {
+    @Test("处理器无论成败都重新提交；结算成功时场景已刷新")
+    func handlerResubmitsEveryRun() async throws {
         let scene = try await SceneServiceTests.Harness()
         try await scene.seedNormalDay()
         await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
@@ -64,24 +65,23 @@ struct BackgroundRefreshTests {
         let coordinator = FakeSettlementPerformer(result: .settled(CycleID("cycle-0")), delay: .milliseconds(300))
         let hub = TriggerHub(coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure)
         let runner = BackgroundRefreshRunner(scheduler: scheduler, hub: hub, store: scene.store, now: scene.clock.closure, calendar: Fixture.calendar)
-        await runner.register()
-        let handler = try #require(scheduler.handler(for: AppCoreConstants.Background.taskIdentifier))
 
-        // 慢编排器（0.3 s）在 20 s 内完成：成功，末尾提交一次。
-        let success = await handler()
+        // 慢编排器（0.3 s）在 20 s 内完成：成功，提交一次。
+        let success = await runner.run()
         #expect(success)
         #expect(scheduler.submissions.count == 1)
-        #expect(try await scene.store.latestSceneSnapshot()?.reason == "postureOrPosition", "结算后刷新场景，再刷位置")
+        #expect(try await scene.store.latestSceneSnapshot()?.reason == "settlement", "新结算只按结算刷一次场景，不再紧跟一次位置刷新")
+        #expect(await scene.reloader.reloadCount == 1)
 
         // 提交失败（模拟器）也不影响返回值；再跑一次处理器仍尝试提交。
         scheduler.setSubmitError(FakeFailure(message: "BGTaskScheduler 拒绝"))
         scene.clock.advance(by: 700)
-        let again = await handler()
+        let again = await runner.run()
         #expect(again)
         #expect(scheduler.submissions.count == 1)
     }
 
-    @Test("超时的后台任务返回 false，但末尾同样重新提交")
+    @Test("超时的后台任务返回 false，但同样重新提交")
     func timedOutHandlerStillResubmits() async throws {
         let scene = try await SceneServiceTests.Harness()
         try await scene.seedNormalDay()
@@ -93,5 +93,61 @@ struct BackgroundRefreshTests {
         #expect(success == false)
         #expect(scheduler.submissions.count == 1)
         #expect(scheduler.submissions.first?.earliestBeginDate == Fixture.at(day: 1, hour: 7).addingTimeInterval(20 * 60))
+    }
+}
+
+@Suite("withTimeout 与处理器的提交顺序（规格 11.4 触发 4）", .serialized)
+struct BackgroundTimeoutTests {
+
+    @Test("withTimeout 不等输家：操作不响应取消（非结构化在飞任务，编排器的写法）时也在超时后立即返回 nil", .timeLimit(.minutes(1)))
+    func timeoutDoesNotAwaitNonCancellableOperation() async {
+        let clock = ContinuousClock()
+        let started = clock.now
+        let result = await withTimeout(seconds: 0.2) { () -> Int in
+            await Task {
+                try? await Task.sleep(for: .seconds(2))
+                return 1
+            }.value
+        }
+        let elapsed = clock.now - started
+        #expect(result == nil)
+        #expect(elapsed < .seconds(1), "超时 0.2 秒却等了 \(elapsed)")
+        // 先完成的照常给结果。
+        #expect(await withTimeout(seconds: 1) { 7 } == 7)
+    }
+
+    @Test("调用方被取消（BG 任务到期）时 withTimeout 立即返回 nil", .timeLimit(.minutes(1)))
+    func callerCancellationReturnsImmediately() async throws {
+        let clock = ContinuousClock()
+        let started = clock.now
+        let caller = Task {
+            await withTimeout(seconds: 10) { () -> Int in
+                await Task {
+                    try? await Task.sleep(for: .seconds(3))
+                    return 1
+                }.value
+            }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        caller.cancel()
+        let result = await caller.value
+        #expect(result == nil)
+        #expect(clock.now - started < .seconds(1))
+    }
+
+    @Test("处理器开头就重新提交：结算还没回来（系统窗口可能先到期、处理器被取消）时下一次已经提交")
+    func handlerSubmitsBeforeRefreshing() async throws {
+        let scene = try await SceneServiceTests.Harness()
+        try await scene.seedNormalDay()
+        let scheduler = FakeBackgroundTaskScheduler()
+        let coordinator = FakeSettlementPerformer(result: .settled(CycleID("cycle-0")), delay: .milliseconds(600))
+        let hub = TriggerHub(coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure)
+        let runner = BackgroundRefreshRunner(scheduler: scheduler, hub: hub, store: scene.store, now: scene.clock.closure, calendar: Fixture.calendar)
+
+        let run = Task { await runner.run() }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(scheduler.submissions.count == 1, "结算还在跑，下一次已经提交")
+        #expect(await run.value)
+        #expect(scheduler.submissions.count == 1)
     }
 }

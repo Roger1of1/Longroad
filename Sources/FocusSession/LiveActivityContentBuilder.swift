@@ -4,7 +4,9 @@ import Foundation
 public enum LiveActivityContentBuilder {
 
     /// `cost` 只在结束后有意义（成本句）；空句按 nil。`upcomingWeather` 原样携带。
-    public static func content(for state: FocusSessionState, at now: Date, cost: FocusCost?, upcomingWeather: [Date]) -> LiveActivityContent {
+    public static func content(
+        for state: FocusSessionState, at now: Date, cost: FocusCost?, upcomingWeather: [UpcomingWeather]
+    ) -> LiveActivityContent {
         let sentence = cost.map(FocusCostCalculator.sentence).flatMap { $0.isEmpty ? nil : $0 }
         switch FocusSessionMachine.phase(of: state, at: now) {
         case .reading(let segment, let index):

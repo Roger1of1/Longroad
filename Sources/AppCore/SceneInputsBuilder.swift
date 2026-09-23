@@ -59,10 +59,12 @@ public enum SceneInputsBuilder {
         return .current
     }
 
+    private static let ladderDecoder = JSONDecoder()
+
     /// 结算行里的阶梯 JSON（Task 11 用标准 `JSONEncoder()` 写入）。
     public static func ladder(settlement: DailySettlementSnapshot) throws -> MicrolifeLadder {
         do {
-            return try JSONDecoder().decode(MicrolifeLadder.self, from: settlement.ladderPayload)
+            return try ladderDecoder.decode(MicrolifeLadder.self, from: settlement.ladderPayload)
         } catch {
             throw AppCoreError.ladderUndecodable
         }
@@ -130,11 +132,13 @@ public enum SceneInputsBuilder {
     }
 
     /// rate₁₂₀ = 最近 120 分钟（桶起点 ≥ now − 120 min）的步数 ÷ 120（步/分）；窗内没有步数样本 → nil。
+    /// 窗长取 `SceneConstants.Scene.Projection.rateWindowMinutes`（规格 10.1「虚线投影」）。
     public static func stepRatePerMinute120(buckets: [ActivityBucket], now: Date) -> Double? {
-        let windowStart = now.addingTimeInterval(-AppCoreConstants.Intraday.rateWindow)
+        let minutes = SceneConstants.Scene.Projection.rateWindowMinutes
+        let windowStart = now.addingTimeInterval(-(minutes * 60))
         let values = buckets.filter { $0.start >= windowStart && $0.start < now }.compactMap(\.steps)
         guard !values.isEmpty else { return nil }
-        return values.reduce(0, +) / (AppCoreConstants.Intraday.rateWindow / 60)
+        return values.reduce(0, +) / minutes
     }
 
     // MARK: - 私有

@@ -12,12 +12,17 @@ import SwiftData
 import UIKit
 import WhoopClient
 
-/// 组合根：持有存储、HealthKit 入口、引擎档案、场景服务与四个 actor（引擎服务、结算编排器、触发中枢、专注会话服务）。
+/// 组合根：持有存储、HealthKit 入口、场景服务、专注会话服务，与随档案重建的引擎服务、结算编排器、触发中枢、后台刷新。
 ///
 /// 档案（`UserProfile`）从 HealthKit 的性别 / 生日 + 设置页的自述项合成，年龄量化到整年
 /// （`UserProfileBuilder`，承接清单第一节第 5 条）；`EngineService.profile` / `seed` 都是 `let`，
-/// 档案变化时引擎服务、年龄服务、编排器、触发中枢、会话服务一起重建（`apply(_:)`）。种子首次生成后持久化到 App Group 的
-/// UserDefaults（`EngineSeed`），此后永不改变。
+/// 档案变化时引擎服务、年龄服务、编排器、触发中枢、后台刷新一起重建（`apply(_:)`）；场景服务与会话服务不依赖档案，只建一次，
+/// 重建不丢会话的内存状态。种子首次生成后持久化到 App Group 的 UserDefaults（`EngineSeed`），此后永不改变。
+///
+/// 启动分两半：`shared()` 只做不碰 HealthKit 的装配（容器、存储、服务）与解锁监听，立即返回；依赖 HealthKit 的一半（读档案 → 建引擎 →
+/// 刷来源缓存 → 注册观察者）由各入口经 `HealthReadinessGate` 按需补齐——锁屏的 BG 冷启动读不到 HealthKit 时不把它定成「档案缺失」，
+/// 解锁（触发 3）、回前台（触发 2）或下一次后台刷新再试。HealthKit 读权限（档案三项 + 场景与结算读的类型）合在一张授权页里，
+/// 只在前台第一次申请；通知授权与后台刷新提交放到首屏之后的独立任务里，不挡首屏与首次结算。
 ///
 /// 生产组合走 `production(now:calendar:)`：App Group 容器三步（容器 URL → 专用目录 → 排除备份）→
 /// `VitalsSchema.container(at:)` → schema 标记（Task 10）→ `VitalsStore`。`init` 只收现成的依赖，
@@ -28,49 +33,56 @@ final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
     static let menstrualLookbackDays = 180
 
+    /// 一张授权页申请的全部 HealthKit 读权限：档案三项 + 场景与结算读的类型。
+    static var healthReadTypes: Set<HKObjectType> {
+        HealthKitProfileReader.readTypes.union(HealthObserverAdapter.readTypes)
+    }
+
     /// 进程内唯一实例：前台 `.task` 与 BGTask 处理器都经这里拿，谁先到谁建（BG 唤醒时 UI 场景可能根本不存在）。
     private static var sharedInstance: AppEnvironment?
-    private static var sharedBootstrap: Task<AppEnvironment, any Error>?
 
-    static func shared(now: @escaping @Sendable () -> Date = { Date() }, calendar: Calendar = .current) async throws -> AppEnvironment {
+    /// 进程内唯一实例。只做不碰 HealthKit 的装配与解锁监听；建不起来（App Group 缺失）抛错且不缓存失败，下一次调用重试。
+    static func shared() throws -> AppEnvironment {
         if let sharedInstance { return sharedInstance }
-        if let sharedBootstrap { return try await sharedBootstrap.value }
-        let task = Task<AppEnvironment, any Error> { @MainActor in
-            let built = try AppEnvironment.production(now: now, calendar: calendar)
-            await built.bootstrap()
-            sharedInstance = built
-            return built
-        }
-        sharedBootstrap = task
-        return try await task.value
+        let built = try production()
+        built.startLifecycleObservation()
+        sharedInstance = built
+        return built
     }
 
     let store: VitalsStore
     let health: HealthKitSource
     let scene: SceneService
     let reloadBudget: ReloadBudget
+    /// 会话服务不依赖档案：只建一次，档案重建不丢 Live Activity 与收尾的内存状态。
+    let focus: FocusSessionService
+    /// 档案；nil = 缺性别或生日，或还没读到（见 `needsProfile`）。
     private(set) var profile: UserProfile?
-    /// profile 变化时重建（`EngineService.profile` 是 `let`）。
-    private(set) var engine: EngineService?
-    private(set) var coordinator: SettlementCoordinator?
-    private(set) var hub: TriggerHub?
-    private(set) var focus: FocusSessionService?
-    private(set) var backgroundRefresh: BackgroundRefreshRunner?
-    /// 档案缺性别或生日：app 屏显示「请在健康 app 设置生日与性别」，引擎不跑。
-    var needsProfile = false
+    /// 依赖 HealthKit 的一半已完成（档案已读、来源缓存已刷、观察者已注册）。
+    private(set) var healthReady = false
+    /// 档案缺性别或生日：app 屏显示「请在健康 app 设置生日与性别」，引擎不跑。只在真正读过档案之后成立——锁屏读不到不算缺失。
+    var needsProfile: Bool { healthReady && profile == nil }
 
-    private let whoop: any WhoopReading
-    private let profileReader: HealthKitProfileReader
-    private let healthStore: HKHealthStore?
-    private let defaults: SharedDefaults
-    private let activityPresenter: any LiveActivityPresenting
-    private let notifications: UserNotificationScheduler
-    private let backgroundScheduler: any BackgroundTaskScheduling
-    private let now: @Sendable () -> Date
-    private let calendar: Calendar
-    private var observers: HealthObserverAdapter?
-    private var lifecycleTask: Task<Void, Never>?
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
+    /// profile 变化时重建（`EngineService.profile` 是 `let`）。装配引用不是视图状态，不进观察。
+    @ObservationIgnored private(set) var engine: EngineService?
+    @ObservationIgnored private(set) var coordinator: SettlementCoordinator?
+    @ObservationIgnored private(set) var hub: TriggerHub?
+    @ObservationIgnored private(set) var backgroundRefresh: BackgroundRefreshRunner?
+
+    @ObservationIgnored private let whoop: any WhoopReading
+    @ObservationIgnored private let profileReader: HealthKitProfileReader
+    @ObservationIgnored private let healthStore: HKHealthStore?
+    @ObservationIgnored private let defaults: SharedDefaults
+    @ObservationIgnored private let notifications: UserNotificationScheduler
+    @ObservationIgnored private let backgroundScheduler: any BackgroundTaskScheduling
+    @ObservationIgnored private let now: @Sendable () -> Date
+    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
+    @ObservationIgnored private var observers: HealthObserverAdapter?
+    @ObservationIgnored private var authorization: Task<Void, Never>?
+    @ObservationIgnored private var deferredStartupScheduled = false
+    @ObservationIgnored private var lifecycleTask: Task<Void, Never>?
+    @ObservationIgnored private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
 
     init(
         store: VitalsStore,
@@ -92,15 +104,20 @@ final class AppEnvironment {
         self.whoop = whoop
         self.profileReader = profileReader
         self.defaults = defaults
-        self.activityPresenter = activityPresenter
         self.notifications = notifications
         self.backgroundScheduler = backgroundScheduler
         self.now = now
         self.calendar = calendar
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
-        scene = SceneService(
+        let scene = SceneService(
             store: store, health: health, reloader: reloader, budget: reloadBudget,
-            defaults: defaults, now: now, calendar: calendar
+            defaults: defaults, now: now, calendar: calendar,
+            protectedDataAvailable: { await MainActor.run { UIApplication.shared.isProtectedDataAvailable } }
+        )
+        self.scene = scene
+        focus = FocusSessionService(
+            store: store, scene: scene, health: health, activity: activityPresenter,
+            notifications: notifications, now: now, idGenerator: { UUID() }
         )
     }
 
@@ -145,22 +162,74 @@ final class AppEnvironment {
         )
     }
 
-    /// 读档案 → 建引擎、年龄服务、编排器、触发中枢与会话服务；档案缺失时全部保持 nil 并置 `needsProfile`。
-    /// 之后申请其余 HealthKit 读权限、刷新来源缓存、注册观察者、申请通知权限、提交下一次后台刷新、监听前台 / 解锁。
-    ///
-    /// 性别 / 生日读不到（未填、未授权）与经期查询失败分开处理：前者档案缺失，后者只是周期项为 nil。
-    func bootstrap() async {
-        do {
-            try await profileReader.requestAuthorization()
-        } catch {
-            logger.error("HealthKit 档案授权请求失败：\(String(describing: error), privacy: .public)")
-        }
+    // MARK: - 入口
 
+    /// 触发 2：前台（`scenePhase == .active`，含首屏）。第一次先申请 HealthKit 读权限（一张授权页），再补齐依赖 HealthKit 的一半，
+    /// 然后结算与刷新；通知授权与后台刷新提交放到独立任务里，不挡首屏与首次结算。
+    func appBecameActive() async {
+        await requestHealthAuthorizationOnce()
+        await ensureHealthReady()
+        scheduleDeferredStartupWork()
+        await hub?.appBecameActive()
+    }
+
+    /// BGTask 处理器入口（`DualVitalsApp` 注册时绑定）。不申请权限；锁屏冷启动读不到 HealthKit 时引擎未就绪，也要提交下一次，链不能断。
+    func runBackgroundRefresh() async -> Bool {
+        // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
+        if let authorization { await authorization.value }
+        await ensureHealthReady()
+        guard let backgroundRefresh else {
+            logger.notice("引擎未就绪（档案缺失或锁屏冷启动），后台刷新跳过；重新提交下一次")
+            await BackgroundRefreshRunner.submitNext(scheduler: backgroundScheduler, store: store, now: now, calendar: calendar)
+            return false
+        }
+        return await backgroundRefresh.run()
+    }
+
+    // MARK: - 依赖 HealthKit 的一半
+
+    /// 一张授权页申请全部读权限（每个进程只在前台申请一次；已授权过系统直接返回）。并发进来的等同一个请求。
+    private func requestHealthAuthorizationOnce() async {
+        if let authorization {
+            await authorization.value
+            return
+        }
+        guard let healthStore else { return }
+        let logger = self.logger
+        let task = Task {
+            do {
+                try await healthStore.requestAuthorization(toShare: [], read: Self.healthReadTypes)
+            } catch {
+                logger.error("HealthKit 读权限申请失败：\(String(describing: error), privacy: .public)")
+            }
+        }
+        authorization = task
+        await task.value
+    }
+
+    private func ensureHealthReady() async {
+        let ready = await healthGate.ensureReady { [weak self] in
+            await self?.prepareHealth() ?? false
+        }
+        if ready, !healthReady {
+            healthReady = true
+        }
+    }
+
+    /// 读档案 → 建引擎、年龄服务、编排器、触发中枢与后台刷新（档案缺失时这些保持 nil）→ 刷来源缓存 → 注册观察者。全部成功返回 true。
+    /// 观察者的注册（开后台交付约 7 次 IPC + 执行查询）放进独立任务，不挡首屏与首次结算；它首次执行时的即时交付由触发中枢合并。
+    ///
+    /// 性别 / 生日读不到（未填、未授权）是档案缺失；撞上锁屏（`errorDatabaseInaccessible`）不是——返回 false，不 apply，稍后再读。
+    /// 经期查询失败只是周期项为 nil（锁屏同样稍后再读）。来源缓存刷不上也返回 false：之后的日内桶、锻炼、Apple 日聚合都要它。
+    private func prepareHealth() async -> Bool {
         var sex: Sex?
         var dateOfBirth: DateComponents?
         do {
             sex = try profileReader.biologicalSex()
             dateOfBirth = try profileReader.dateOfBirthComponents()
+        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+            logger.notice("受保护数据不可读（锁屏），档案稍后再读")
+            return false
         } catch {
             logger.error("读取性别 / 生日失败，档案缺失：\(String(describing: error), privacy: .public)")
         }
@@ -168,6 +237,9 @@ final class AppEnvironment {
         var cycleLength: Double?
         do {
             cycleLength = try await profileReader.menstrualCycleLengthDays(lookbackDays: Self.menstrualLookbackDays)
+        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+            logger.notice("受保护数据不可读（锁屏），经期稍后再读")
+            return false
         } catch {
             logger.notice("读取经期记录失败，周期项按无记录处理：\(String(describing: error), privacy: .public)")
         }
@@ -178,27 +250,46 @@ final class AppEnvironment {
             menstrualCycleLengthDays: cycleLength, on: now(), calendar: calendar
         )
         apply(built, settings: settings)
-        await startServices()
-    }
 
-    /// 触发 2：前台（`scenePhase == .active`）。
-    func appBecameActive() async {
-        await hub?.appBecameActive()
-    }
-
-    /// BGTask 处理器入口（`DualVitalsApp` 注册时绑定）。触发中枢还没建（档案缺失）时也要提交下一次，链不能断。
-    func runBackgroundRefresh() async -> Bool {
-        guard let backgroundRefresh else {
-            logger.notice("引擎未就绪，后台刷新跳过；重新提交下一次")
-            let runner = BackgroundRefreshRunner(
-                scheduler: backgroundScheduler,
-                hub: TriggerHub(coordinator: IdleSettlement(), scene: scene, health: health, now: now),
-                store: store, now: now, calendar: calendar
-            )
-            await runner.submitNext()
+        do {
+            try await health.refreshSourceCache()
+        } catch {
+            logger.error("来源缓存刷新失败，稍后再试：\(String(describing: error), privacy: .public)")
             return false
         }
-        return await backgroundRefresh.run()
+        Task { await self.startObserversIfNeeded() }
+        return true
+    }
+
+    /// 有触发中枢（档案齐全）才注册观察者：没有引擎时后台交付只会白白唤醒 app。适配器只建一次，交付经闭包送进**当前**中枢。
+    private func startObserversIfNeeded() async {
+        guard hub != nil, let healthStore else { return }
+        let adapter: HealthObserverAdapter
+        if let observers {
+            adapter = observers
+        } else {
+            adapter = HealthObserverAdapter(store: healthStore) { [weak self] identifier in
+                await self?.healthObserverFired(identifier)
+            }
+            observers = adapter
+        }
+        await adapter.start()
+    }
+
+    private func healthObserverFired(_ identifier: String) async {
+        await hub?.healthObserverFired(identifier: identifier)
+    }
+
+    /// 首屏之后的一次性工作：通知授权（首次启动要等用户点完弹窗）与后台刷新提交（14 天睡眠 fetch + submit）。
+    private func scheduleDeferredStartupWork() {
+        guard !deferredStartupScheduled else { return }
+        deferredStartupScheduled = true
+        let notifications = self.notifications
+        let backgroundRefresh = self.backgroundRefresh
+        Task {
+            await notifications.requestAuthorization()
+            await backgroundRefresh?.submitNext()
+        }
     }
 
     // MARK: - 私有
@@ -211,9 +302,7 @@ final class AppEnvironment {
             engine = nil
             coordinator = nil
             hub = nil
-            focus = nil
             backgroundRefresh = nil
-            needsProfile = true
             logger.notice("档案缺性别或生日，引擎不启动")
             return
         }
@@ -242,48 +331,21 @@ final class AppEnvironment {
             now: now, calendar: calendar
         )
         self.coordinator = coordinator
-        let focus = FocusSessionService(
-            store: store, scene: scene, health: health, activity: activityPresenter,
-            notifications: notifications, now: now, idGenerator: { UUID() }
-        )
-        self.focus = focus
         let hub = TriggerHub(coordinator: coordinator, scene: scene, health: health, focus: focus, now: now)
         self.hub = hub
         backgroundRefresh = BackgroundRefreshRunner(scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar)
-        needsProfile = false
         // 性别与年龄是个人健康信息，按 os_log 默认的 private 落日志。
         logger.info("引擎已就绪：\(newProfile.sex.rawValue)，\(Int(newProfile.ageYears)) 岁")
     }
 
-    /// HealthKit 权限与来源缓存、观察者、通知权限、后台刷新提交、前台 / 解锁监听。都是尽力而为：任一步失败记日志继续。
-    private func startServices() async {
-        if let healthStore, let hub {
-            let adapter = observers ?? HealthObserverAdapter(store: healthStore, hub: hub)
-            observers = adapter
-            do {
-                try await adapter.requestAuthorization()
-            } catch {
-                logger.error("HealthKit 读权限申请失败：\(String(describing: error), privacy: .public)")
-            }
-        }
-        do {
-            try await health.refreshSourceCache()
-        } catch {
-            logger.error("来源缓存刷新失败：\(String(describing: error), privacy: .public)")
-        }
-        await observers?.start()
-        await notifications.requestAuthorization()
-        await backgroundRefresh?.submitNext()
-        startLifecycleObservation()
-    }
-
-    /// 触发 3：解锁后（`protectedDataDidBecomeAvailableNotification`）重跑一次结算。
+    /// 触发 3：解锁后（`protectedDataDidBecomeAvailableNotification`）先补齐锁屏时没做成的依赖 HealthKit 的一半，再结算与刷新。
     private func startLifecycleObservation() {
         guard lifecycleTask == nil else { return }
         lifecycleTask = Task { [weak self] in
             let notifications = NotificationCenter.default.notifications(named: UIApplication.protectedDataDidBecomeAvailableNotification)
             for await _ in notifications {
                 guard let self else { return }
+                await self.ensureHealthReady()
                 await self.hub?.protectedDataAvailable()
             }
         }

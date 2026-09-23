@@ -22,7 +22,10 @@ struct SceneServiceTests {
         let clock: TestClock
         let service: SceneService
 
-        init(now: Date = Fixture.at(day: 0, hour: 10), sources: [SourceDescriptor] = [Fixture.watch, Fixture.phone]) async throws {
+        init(
+            now: Date = Fixture.at(day: 0, hour: 10), sources: [SourceDescriptor] = [Fixture.watch, Fixture.phone],
+            protectedDataAvailable: @escaping @Sendable () async -> Bool = { true }
+        ) async throws {
             store = try Fixture.makeStore()
             querying = FakeHealthQuerying(sources: sources)
             health = HealthKitSource(querying: querying)
@@ -33,7 +36,8 @@ struct SceneServiceTests {
             budget = ReloadBudget(defaults: defaults, now: clock.closure, calendar: Fixture.calendar)
             service = SceneService(
                 store: store, health: health, reloader: reloader, budget: budget,
-                defaults: defaults, now: clock.closure, calendar: Fixture.calendar
+                defaults: defaults, now: clock.closure, calendar: Fixture.calendar,
+                protectedDataAvailable: protectedDataAvailable
             )
         }
 
@@ -61,6 +65,18 @@ struct SceneServiceTests {
             }
             await querying.setBucketStatistics(stepTable, for: .stepCount)
             await querying.setBucketStatistics(hrTable, for: .heartRate)
+        }
+
+        /// 键为 `key` 的 `degraded` 行数。
+        func degradedCount(key: String) async throws -> Int {
+            try await store.events(kind: EventLogEntry.degradedKind)
+                .filter { String(decoding: $0.detail, as: UTF8.self).contains("\"\(key)\"") }
+                .count
+        }
+
+        /// 日内桶查询（步数、心率各一次）的起点；14 天 HR_base 查询不算。
+        func intradayQueryStarts(since floor: Date) async -> [Date] {
+            await querying.bucketStatisticsCalls.map(\.range.lowerBound).filter { $0 >= floor }
         }
 
         func latestSnapshot() async throws -> (row: SceneSnapshotSnapshot, snapshot: SceneSnapshot) {
@@ -109,9 +125,9 @@ struct SceneServiceTests {
         // 07:00–10:00 静止：0 步、HR 60（HR_base = RHR 50 + 8 = 58；14 天静止桶不足 24 个 → 走 RHR 回退）。
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
 
-        let first = try await harness.service.refreshPosition(reason: .postureOrPosition)
-        #expect(first.exerciseEnded == false)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         let stored = ActivityRecognitionStore(defaults: harness.defaults).load()
+        #expect(stored.state.lastExerciseEnd == nil)
         #expect(stored.state.current == .sedentary)
         #expect(stored.state.stateSince == Fixture.at(day: 0, hour: 7).addingTimeInterval(300), "第 2 桶确认静坐")
         #expect(stored.lastProcessedBucketStart == Fixture.at(day: 0, hour: 10).addingTimeInterval(-300), "10:00 的桶不完整，最后处理的是 09:55")
@@ -124,7 +140,7 @@ struct SceneServiceTests {
                 .merging(Dictionary(uniqueKeysWithValues: (0..<36).map { (Fixture.at(day: 0, hour: 7).addingTimeInterval(Double($0) * 300), 700.0) })) { new, _ in new },
             for: .stepCount
         )
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         let second = ActivityRecognitionStore(defaults: harness.defaults).load()
         #expect(second.state.current == .sedentary, "历史桶被改写也不重放")
         #expect(second.state.stateSince == Fixture.at(day: 0, hour: 7).addingTimeInterval(300), "重放历史会把 stateSince 挪到 10:00")
@@ -145,9 +161,9 @@ struct SceneServiceTests {
         try await harness.seedNormalDay()
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50, heartRate: 60)
 
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         harness.clock.advance(by: 300)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
 
         #expect(await harness.reloader.reloadCount == 1)
         let degraded = try await harness.store.latestDegradationReason(key: AppCoreConstants.Events.reloadBudgetExceededKey)
@@ -233,7 +249,7 @@ struct SceneServiceTests {
         _ = try await harness.store.ingest(cycle: Fixture.cycle(startDay: 1, id: "cycle-1", isOpen: true), fetchedAt: Fixture.at(day: 1, hour: 7.1))
         _ = try await harness.store.ingest(sleep: Fixture.sleep(endDay: 1), fetchedAt: Fixture.at(day: 1, hour: 7.1))
         await harness.setBuckets(from: Fixture.at(day: 1, hour: 7), count: 2, steps: 30, heartRate: 60)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         let (_, pending) = try await harness.latestSnapshot()
         #expect(pending.base.sketch.contains(.dashedGround))
         #expect(!pending.base.sketch.contains(.emptySky), "主睡眠已在库里，天空照常")
@@ -243,7 +259,7 @@ struct SceneServiceTests {
         // 三天后：结算陈旧。
         harness.clock.set(Fixture.at(day: 3, hour: 10))
         await harness.setBuckets(from: Fixture.at(day: 3, hour: 0), count: 120, steps: 50, heartRate: 60)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         let (_, stale) = try await harness.latestSnapshot()
         #expect(stale.base.sketch.contains(.emptySky))
         #expect(stale.base.sketch.contains(.dashedGround))
@@ -304,12 +320,34 @@ struct SceneServiceTests {
         #expect(cleared.base.posture != .reading || cleared.base.sketch.isEmpty)
     }
 
+    @Test("会话中途写快照：已走完的走动段不再把预期步数算进后面各段的起点（stepsNow 已含实走步数）")
+    func midSessionPostureTimelineStartsFromStepsNow() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()
+        // 07:00–10:00 每桶 100 步：到 10:00 共 3,600 步。
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        // 09:00 开的读书会话（Steady 读 40 / 走 5）：第一个走动段 09:40–09:45 在 10:00 之前已走完。
+        let session = FocusSessionMachine.start(
+            kind: .reading, at: Fixture.at(day: 0, hour: 9), statusTier: .steady, rhythm: Rhythm.standard(for: .steady), id: UUID()
+        )
+
+        try await harness.service.refreshForSession(session)
+
+        let (_, snapshot) = try await harness.latestSnapshot()
+        let walks = snapshot.postureTimeline.filter { $0.posture == .walking }
+        #expect(walks[0].end <= Fixture.at(day: 0, hour: 10))
+        #expect(walks[1].start > Fixture.at(day: 0, hour: 10))
+        // 下一段的起点就是 stepsNow（3,600），不是 3,600 + 400（已走完那段的预期步数）。
+        #expect(walks[1].positionDelta == FocusSessionMachine.walkPositionDelta(walkingMinutes: 5, ladder: Fixture.ladder, stepsAtStart: 3_600))
+        #expect(walks[2].positionDelta == FocusSessionMachine.walkPositionDelta(walkingMinutes: 5, ladder: Fixture.ladder, stepsAtStart: 4_000))
+    }
+
     @Test("运动结束：记下结束时刻让 E(t) 回落（静坐画歇着）、reason exerciseEnd、按 exerciseEnd 计数")
     func exerciseEndedRecomputesRecovery() async throws {
         let harness = try await Harness()
         try await harness.seedNormalDay()
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)   // 静坐 ≥ 10 min → 坐着读书
+        try await harness.service.refreshPosition(reason: .postureOrPosition)   // 静坐 ≥ 10 min → 坐着读书
         let (_, before) = try await harness.latestSnapshot()
         #expect(before.base.posture == .reading)
 
@@ -364,10 +402,11 @@ struct SceneServiceTests {
         )])
         harness.clock.set(Fixture.at(day: 0, hour: 10.3))
 
-        let outcome = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
 
         let state = await harness.service.recognitionState()
         #expect(state.current == .exercising, "断续宽限 20 分钟：3 桶结束量级还没耗尽")
-        #expect(outcome.exerciseEnded == false)
+        #expect(state.lastExerciseEnd == nil)
+        #expect(await harness.querying.workoutsCallCount == 1, "断续与最近运动结束共用一次锻炼查询")
     }
 }

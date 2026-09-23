@@ -7,20 +7,33 @@ import os
 ///
 /// | 触发 | 入口 | 做什么 |
 /// |---|---|---|
-/// | 1 HealthKit `sleepAnalysis` 观察者 | `healthObserverFired("sleepAnalysis")` | 先问 `hasRecentWhoopSleepWrite(12 h)`，true 才 `settle(.healthKitSleepObserver)` |
-/// | 2 前台 | `appBecameActive()` | `settle(.foreground)` + 位置 / 姿态刷新（app 打开那一屏即时，规格 10.4） + 会话兜底检查 |
-/// | 3 解锁 | `protectedDataAvailable()` | `settle(.protectedDataAvailable)` |
-/// | 4 BGAppRefreshTask | `backgroundRefresh()` | `withTimeout(20 s)` 包住 `settle(.backgroundRefresh)`；末尾由 `BackgroundRefreshRunner` 重新提交 |
+/// | 1 HealthKit `sleepAnalysis` 观察者 | `healthObserverFired("sleepAnalysis")` | 先问 `hasRecentWhoopSleepWrite(12 h)`，true 才 `settle(.healthKitSleepObserver)`，有新结算才刷场景 |
+/// | 2 前台 | `appBecameActive()` | `settle(.foreground)` + 一次场景刷新（app 打开那一屏即时，规格 10.4）+ 会话兜底检查 |
+/// | 3 解锁 | `protectedDataAvailable()` | `settle(.protectedDataAvailable)` + 一次场景刷新（补上锁屏期间静默跳过的刷新） |
+/// | 4 BGAppRefreshTask | `backgroundRefresh()` | `withTimeout(20 s)` 包住 `settle(.backgroundRefresh)` + 一次场景刷新；`BackgroundRefreshRunner` 在处理器开头就重新提交 |
 ///
-/// 其它观察者：`workoutType` → 最近 1 小时内结束的 Apple 锻炼 → `scene.exerciseEnded` + 会话自动收尾；`stepCount` / `heartRate` /
-/// `restingHeartRate` → 位置 / 姿态刷新；`vo2Max` / `walkingSpeed` 在结算时消费，这里不动。观察者回调里的 `completionHandler`
-/// 由适配器层保证每条路径都调（`HealthKitBackgroundDelivery.observers` 的 `defer`）。
+/// 其它观察者：`workoutType` → 最近 1 小时内结束的 Apple 锻炼 → `scene.exerciseEnded` + 会话自动收尾；`stepCount` / `heartRate`
+/// → 位置 / 姿态刷新；`restingHeartRate`（一天一个值，结算时消费，不是场景的输入）、`vo2Max`、`walkingSpeed` 这里不动。
+/// 观察者回调里的 `completionHandler` 由适配器层保证每条路径都调（`HealthKitBackgroundDelivery.observers` 的 `defer`）。
 ///
-/// 结算结果带来新结算（`settled` / `provisional` / `corrected`）才刷新场景；`alreadySettled` / `pending` / `noData` 只做位置刷新。
-/// 任何一步抛错记日志、不向上抛：触发是尽力而为，下一个触发会再来。
+/// **场景刷新合并**：每个触发只刷一次场景——带来新结算（`settled` / `provisional` / `corrected` / `needsReauthorization`）按结算刷新
+///（写快照、扣结算 reload 预算），否则按位置 / 姿态刷新；结算刷新本身就推进识别、写完整快照，不再紧跟一次位置刷新。在飞的刷新被复用：
+/// 并发进来的触发（解锁即回前台、手表一次同步同时交付步数与心率）等它，不再各跑一遍（每次约 8 个 HealthKit 查询、7 次存储读、一行快照）；
+/// 只有「这次带来新结算」才在在飞的刷新之后再按结算刷一次——在飞的无论是位置刷新还是按上一个结算结果的刷新，都可能在这次的新结算
+/// 落库前就读完了上下文。同一个结算结果再次出现（并发触发拿到编排器合并后的同一个 `.settled`、连续的 `.needsReauthorization`）
+/// 降为位置刷新，不重复扣结算预算。
+/// 运动会话的自动收尾只走会话兜底检查（它读识别状态的 `lastExerciseEnd`，带「晚于会话开始」守卫），与每次场景刷新合在同一个任务里。
+///
+/// 任何一步抛错记日志、不向上抛：触发是尽力而为，下一个触发会再来。锁屏读不到 HealthKit（`AppCoreError.healthDataLocked`）只记一条 notice。
 public actor TriggerHub {
     /// 睡眠观察者的第二道过滤：WHOOP 写入的 `endDate` 在最近 12 小时内（规格 11.4 触发 1）。
     public static let sleepWriteWindow: TimeInterval = 12 * 3_600
+
+    /// 在飞的场景刷新。
+    private struct SceneRefresh {
+        let id: UInt64
+        let task: Task<Void, Never>
+    }
 
     private let coordinator: any SettlementPerforming
     private let scene: SceneService
@@ -28,6 +41,11 @@ public actor TriggerHub {
     private let focus: FocusSessionService?
     private let now: @Sendable () -> Date
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "trigger-hub")
+
+    private var sceneRefresh: SceneRefresh?
+    private var nextSceneRefreshID: UInt64 = 0
+    /// 最近一次按「新结算」刷新场景所用的结算结果。
+    private var lastSceneSettlement: SettlementResult?
 
     /// - `focus`：会话服务；nil 时不做会话兜底与运动自动收尾（测试或阶段 3 之前的组合）。
     public init(
@@ -43,16 +61,16 @@ public actor TriggerHub {
 
     // MARK: - 触发 2 / 3
 
-    /// 触发 2（前台）+ `refreshPosition(.postureOrPosition)` + 会话兜底。
+    /// 触发 2（前台）+ 一次场景刷新（新结算按结算、否则按位置 / 姿态）+ 会话兜底。
     public func appBecameActive() async {
-        await settleAndRefresh(trigger: .foreground)
-        await refreshPosition()
-        await checkFocusTimeout()
+        let result = await coordinator.settle(trigger: .foreground)
+        await refreshScene(settlementChanged: takeNewSettlement(result))
     }
 
-    /// 触发 3（解锁后重跑一次）。
+    /// 触发 3（解锁后重跑一次）：结算，并补一次场景刷新——锁屏期间的后台唤醒读不到 HealthKit、场景刷新是静默跳过的。
     public func protectedDataAvailable() async {
-        await settleAndRefresh(trigger: .protectedDataAvailable)
+        let result = await coordinator.settle(trigger: .protectedDataAvailable)
+        await refreshScene(settlementChanged: takeNewSettlement(result))
     }
 
     // MARK: - 触发 1 与其它观察者
@@ -63,9 +81,8 @@ public actor TriggerHub {
             await sleepObserverFired()
         case "workoutType":
             await workoutObserverFired()
-        case "stepCount", "heartRate", "restingHeartRate":
-            await refreshPosition()
-            await checkFocusTimeout()
+        case "stepCount", "heartRate":
+            await refreshScene(settlementChanged: false)
         default:
             logger.debug("观察者 \(identifier, privacy: .public) 交付，无需即时处理")
         }
@@ -84,7 +101,10 @@ public actor TriggerHub {
             logger.notice("睡眠观察者交付但 12 小时内无 WHOOP 写入（手表小睡或旧数据），不结算")
             return
         }
-        await settleAndRefresh(trigger: .healthKitSleepObserver)
+        let result = await coordinator.settle(trigger: .healthKitSleepObserver)
+        if takeNewSettlement(result) {
+            await refreshScene(settlementChanged: true)
+        }
     }
 
     /// `workoutType` 交付：最近 1 小时内结束的 Apple Watch 锻炼才算「刚结束」，取最晚一条。
@@ -107,7 +127,8 @@ public actor TriggerHub {
     // MARK: - 触发 4
 
     /// BGAppRefreshTask：网络超时 20 秒（`timeout` 默认 `AppCoreConstants.Background.networkTimeout`，测试可缩短）；
-    /// 返回是否成功（调用方据此 `setTaskCompleted`，并且**末尾必须重新 submit**——`BackgroundRefreshRunner.run` 负责）。
+    /// 返回是否成功（调用方据此 `setTaskCompleted`；重新 submit 由 `BackgroundRefreshRunner.run` 在调这里之前做）。
+    /// 超时即返回，不等在飞的结算（`withTimeout` 不等输家）。
     public func backgroundRefresh(timeout: TimeInterval = AppCoreConstants.Background.networkTimeout) async -> Bool {
         let coordinator = self.coordinator
         guard let result = await withTimeout(seconds: timeout, operation: {
@@ -116,51 +137,65 @@ public actor TriggerHub {
             logger.notice("后台刷新超过 \(timeout, privacy: .public) 秒，按失败结束")
             return false
         }
-        await refreshScene(after: result)
-        await refreshPosition()
-        await checkFocusTimeout()
+        await refreshScene(settlementChanged: takeNewSettlement(result))
         return true
     }
 
-    // MARK: - 私有
+    // MARK: - 私有：场景刷新合并
 
-    private func settleAndRefresh(trigger: SettlementTrigger) async {
-        let result = await coordinator.settle(trigger: trigger)
-        await refreshScene(after: result)
-    }
-
-    /// 有新结算才刷新场景；`needsReauthorization` 也刷一次（字幕要换成「需要重新连接 WHOOP」）。
-    private func refreshScene(after result: SettlementResult) async {
+    /// 这次结算结果是否要按「新结算」刷新场景：带来新结算（或需重授权，字幕要换）且与上一次按结算刷新时的结果不同。
+    private func takeNewSettlement(_ result: SettlementResult) -> Bool {
         switch result {
         case .settled, .provisional, .corrected, .needsReauthorization:
-            do {
-                try await scene.refreshAfterSettlement()
-            } catch AppCoreError.noSettlement {
-                logger.notice("还没有结算，场景不刷新")
-            } catch {
-                logger.error("结算后场景刷新失败：\(String(describing: error), privacy: .public)")
-            }
+            guard result != lastSceneSettlement else { return false }
+            lastSceneSettlement = result
+            return true
         case .alreadySettled, .pending, .noData, .rateLimited:
-            break
+            return false
         }
     }
 
-    private func refreshPosition() async {
+    /// 合并后的场景刷新 + 会话兜底检查。这次只是位置 / 姿态请求时，在飞的刷新（无论哪种）覆盖它，只等它。
+    private func refreshScene(settlementChanged: Bool) async {
+        if let inFlight = sceneRefresh {
+            await inFlight.task.value
+            if !settlementChanged { return }
+            // 这次带来了新结算（`takeNewSettlement` 已保证与上一次按结算刷新的结果不同）：在飞的刷新——位置刷新，或按上一个结算结果
+            // 的刷新——可能在这次的结算落库之前就读完了上下文，按结算再刷一次。
+        }
+        nextSceneRefreshID &+= 1
+        let id = nextSceneRefreshID
+        let task = Task { await self.performSceneRefresh(settlementChanged: settlementChanged, id: id) }
+        sceneRefresh = SceneRefresh(id: id, task: task)
+        await task.value
+    }
+
+    private func performSceneRefresh(settlementChanged: Bool, id: UInt64) async {
         do {
-            let outcome = try await scene.refreshPosition(reason: .postureOrPosition)
-            if outcome.exerciseEnded, let end = outcome.lastExerciseEnd {
-                await focus?.exerciseEnded(at: end)
+            if settlementChanged {
+                try await scene.refreshAfterSettlement()
+            } else {
+                try await scene.refreshPosition(reason: .postureOrPosition)
             }
         } catch AppCoreError.noSettlement {
-            logger.notice("还没有结算，位置不刷新")
+            logger.notice("还没有结算，场景不刷新")
+        } catch AppCoreError.healthDataLocked {
+            logger.notice("设备锁定，场景刷新跳过（解锁后补）")
         } catch {
-            logger.error("位置刷新失败：\(String(describing: error), privacy: .public)")
+            logger.error("场景刷新失败：\(String(describing: error), privacy: .public)")
+        }
+        await checkFocusTimeout()
+        // 在任务结束前清掉自己：等它的调用方醒来时看到的已经不是这个在飞刷新。
+        if sceneRefresh?.id == id {
+            sceneRefresh = nil
         }
     }
 
     private func exerciseEnded(at end: Date) async {
         do {
             try await scene.exerciseEnded(at: end)
+        } catch AppCoreError.healthDataLocked {
+            logger.notice("设备锁定，运动结束的场景刷新跳过（结束时刻已记下）")
         } catch {
             logger.error("运动结束刷新失败：\(String(describing: error), privacy: .public)")
         }

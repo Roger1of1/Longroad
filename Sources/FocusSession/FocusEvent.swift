@@ -9,7 +9,7 @@ public enum FocusEvent: Sendable, Equatable, Codable, Hashable {
     case tick(at: Date)
     /// 本人点一下结束。
     case userEnd(at: Date)
-    /// 活动识别判定运动结束（`ActivityRecognitionPhase.exerciseEnded`）或 HealthKit 锻炼交付：只对运动会话生效。
+    /// 活动识别判定运动结束（识别状态的 `lastExerciseEnd`，见 `ActivityRecognizer.advance`）或 HealthKit 锻炼交付：只对运动会话生效。
     case exerciseEnded(at: Date)
     /// 服务按 `FocusEffect.computeCost` 算出成本后回喂。
     case costComputed(FocusCost, at: Date)

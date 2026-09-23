@@ -7,7 +7,8 @@ import Foundation
 /// - 运动会话：`current` = 运动段（到 4 h 兜底）、`next` nil。
 /// - 结束后：`isEnded`、`costSentence`（成本算出后才有）、`awaitingRating = selfRating == nil`；收尾状态保留 15 分钟。
 /// - `posture` 是 `SceneEngine.Posture.rawValue`（不 import SceneEngine，计划附录 B 第 1 条），锁屏与灵动岛显示同一姿态。
-/// - `upcomingWeather`：未来 3 h 的天气转换时刻，由 Task 12 填（规格 10.3 预报窗的用途，计划附录 B 第 5 条）。
+/// - `upcomingWeather`：未来 3 h 内的天气转换（时刻 + 档位），会话服务从最新场景快照的天气时刻表取（规格 10.3 预报窗的用途，
+///   计划附录 B 第 5 条）。
 public struct LiveActivityContent: Sendable, Equatable, Codable, Hashable {
     public let current: Segment?
     public let next: Segment?
@@ -16,7 +17,7 @@ public struct LiveActivityContent: Sendable, Equatable, Codable, Hashable {
     public let isEnded: Bool
     public let costSentence: String?
     public let awaitingRating: Bool
-    public let upcomingWeather: [Date]
+    public let upcomingWeather: [UpcomingWeather]
 
     public init(
         current: Segment?,
@@ -26,7 +27,7 @@ public struct LiveActivityContent: Sendable, Equatable, Codable, Hashable {
         isEnded: Bool,
         costSentence: String?,
         awaitingRating: Bool,
-        upcomingWeather: [Date]
+        upcomingWeather: [UpcomingWeather]
     ) {
         self.current = current
         self.next = next

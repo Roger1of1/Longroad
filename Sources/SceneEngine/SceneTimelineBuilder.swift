@@ -11,12 +11,13 @@ public enum SceneTimelineBuilder {
     public static func entries(snapshot: SceneSnapshot, from: Date, until: Date) -> [SceneTimelineEntry] {
         guard until >= from else { return [] }
         let times = candidateTimes(snapshot: snapshot, from: from, until: until)
+        let intervals = sortedIntervals(snapshot)   // 一次展开只排一次序，逐时刻复用
         var entries: [SceneTimelineEntry] = []
         entries.reserveCapacity(times.count)
         for time in times {
             let entry = SceneTimelineEntry(
                 date: time,
-                parameters: parameters(at: time, snapshot: snapshot),
+                parameters: parameters(at: time, snapshot: snapshot, sortedIntervals: intervals),
                 showsAgeLine: showsAgeLine(at: time, from: from, until: snapshot.ageLineUntil)
             )
             if let last = entries.last, last.parameters == entry.parameters, last.showsAgeLine == entry.showsAgeLine {
@@ -30,39 +31,73 @@ public enum SceneTimelineBuilder {
 
     /// 时刻 `t` 的画面：基参数替换天气、姿态、位置（会话走动段的 Δu 累积）。
     public static func parameters(at time: Date, snapshot: SceneSnapshot) -> SceneParameters {
+        parameters(at: time, snapshot: snapshot, sortedIntervals: sortedIntervals(snapshot))
+    }
+
+    /// `intervals` 必须已按起点升序（`sortedIntervals(_:)`）。
+    static func parameters(at time: Date, snapshot: SceneSnapshot, sortedIntervals intervals: [PostureInterval]) -> SceneParameters {
         let base = snapshot.base
-        let intervals = snapshot.postureTimeline.sorted { $0.start < $1.start }
-        let position = position(at: time, base: base, intervals: intervals)
+        let position = position(at: time, base: base, intervals: intervals, origin: snapshot.generatedAt)
         return base.replacing(
             weather: weather(at: time, base: base, transitions: snapshot.weatherTimeline),
-            posture: intervals.first { $0.start <= time && time < $0.end }?.posture ?? base.posture,
+            posture: posture(at: time, base: base, intervals: intervals),
             position: position,
             projectedPosition: SceneComposer.visibleProjection(base.projectedPosition, position: position)
         )
     }
 
+    static func sortedIntervals(_ snapshot: SceneSnapshot) -> [PostureInterval] {
+        snapshot.postureTimeline.sorted { $0.start < $1.start }
+    }
+
     // MARK: - 各字段的替换规则
 
     /// 天空空白（睡眠记录缺失 / 无天气）时时刻表不生效；否则取最后一个 `at ≤ t` 的转换，都在 t 之后则沿用基参数。
+    /// 与「过滤 at ≤ t 再按 at 取最大、并列取先出现的」同一结果，只是不分配中间数组。
     static func weather(at time: Date, base: SceneParameters, transitions: [WeatherTransition]) -> Weather? {
         guard !base.sketch.contains(.emptySky) else { return base.weather }
-        let applicable = transitions.filter { $0.at <= time }
-        guard let latest = applicable.max(by: { $0.at < $1.at }) else { return base.weather }
-        return latest.weather
+        var latest: WeatherTransition?
+        for transition in transitions where transition.at <= time {
+            if let current = latest, !(current.at < transition.at) { continue }
+            latest = transition
+        }
+        return latest?.weather ?? base.weather
     }
 
-    /// u(t) = base.u + Σ已结束段 Δu + 进行中段 Δu × 已过比例，钳 [0, 1]。
+    /// 落在某个姿态区间（左闭右开）→ 该区间的姿态；已过最后一个区间的终点（会话到了兜底时刻、app 还没醒来落库）→ 站着，
+    /// 与 Live Activity 收尾画面一致（`FocusConstants.Posture.standing`「结束后站着」）；其余（区间之前、没有区间）→ 基参数。
+    static func posture(at time: Date, base: SceneParameters, intervals: [PostureInterval]) -> Posture {
+        if let interval = intervals.first(where: { $0.start <= time && time < $0.end }) {
+            return interval.posture
+        }
+        if let lastEnd = intervals.lazy.map(\.end).max(), time >= lastEnd {
+            return .standing
+        }
+        return base.posture
+    }
+
+    /// u(t) = base.u + 各走动段落在 [origin, t] 内那部分的 Δu 份额，钳 [0, 1]；`origin` = 快照生成时刻。
+    ///
+    /// base.u 由生成时刻的实测步数算出，已含那之前实际走过的步数；会话中途写的快照（位置刷新、点小人、运动结束）若再从区间起点累积，
+    /// 已走完的段会被加第二遍、进行中段的已过部分也会重复，小人前跳。所以只累积 origin 之后的部分。
+    /// 快照在区间开始之前生成（会话开始时写的快照）走原公式：已结束段整段 Δu、进行中段 Δu × 已过比例——与不设原点逐位相同。
     /// 裁定：小人线稿（`figureSketch`，位置停在起点）时不累积——Δu 是节奏表的预期步数，不是测到的，不能让线稿小人凭预期前移。
-    static func position(at time: Date, base: SceneParameters, intervals: [PostureInterval]) -> Double {
+    static func position(at time: Date, base: SceneParameters, intervals: [PostureInterval], origin: Date) -> Double {
         guard !base.sketch.contains(.figureSketch) else { return base.position }
         var position = base.position
         for interval in intervals where interval.positionDelta.isFinite {
-            if interval.end <= time {
-                position += interval.positionDelta
-            } else if interval.start <= time {
-                let length = interval.end.timeIntervalSince(interval.start)
-                guard length > 0 else { continue }
-                position += interval.positionDelta * (time.timeIntervalSince(interval.start) / length)
+            let length = interval.end.timeIntervalSince(interval.start)
+            if origin <= interval.start {
+                if interval.end <= time {
+                    position += interval.positionDelta
+                } else if interval.start <= time {
+                    guard length > 0 else { continue }
+                    position += interval.positionDelta * (time.timeIntervalSince(interval.start) / length)
+                }
+            } else {
+                let upper = min(interval.end, time)
+                guard length > 0, upper > origin else { continue }
+                position += interval.positionDelta * (upper.timeIntervalSince(origin) / length)
             }
         }
         return PositionMapper.clampUnit(position)
@@ -99,7 +134,6 @@ extension SceneParameters {
     func replacing(weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?) -> SceneParameters {
         SceneParameters(
             slopeTier: slopeTier,
-            slopeDegrees: slopeDegrees,
             position: position,
             projectedPosition: projectedPosition,
             weather: weather,

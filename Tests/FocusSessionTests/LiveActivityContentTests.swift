@@ -69,9 +69,9 @@ struct LiveActivityContentTests {
         #expect(LiveActivityContentBuilder.content(for: fresh, at: FocusFixture.at(180), cost: nil, upcomingWeather: []).isEnded)
     }
 
-    @Test("未来 3 h 天气转换时刻原样携带；姿态字符串是 SceneEngine.Posture 的 rawValue")
+    @Test("未来 3 h 天气转换（时刻 + 档位）原样携带；姿态字符串是 SceneEngine.Posture 的 rawValue")
     func weatherPassthroughAndPostureStrings() {
-        let weather = [FocusFixture.at(30), FocusFixture.at(120)]
+        let weather = [UpcomingWeather(at: FocusFixture.at(30), weather: "cloudy"), UpcomingWeather(at: FocusFixture.at(120), weather: "rain")]
         let content = LiveActivityContentBuilder.content(for: FocusFixture.reading(), at: FocusFixture.start, cost: nil, upcomingWeather: weather)
         #expect(content.upcomingWeather == weather)
         #expect(FocusConstants.Posture.reading == "reading")

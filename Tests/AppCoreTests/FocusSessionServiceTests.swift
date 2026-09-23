@@ -18,22 +18,38 @@ struct FocusSessionServiceTests {
         let service: FocusSessionService
         let sessionID = UUID()
 
-        init(now: Date = Fixture.at(day: 0, hour: 10)) async throws {
+        /// - `distinctIDs`：每场会话一个新 UUID（默认所有会话共用 `sessionID`，便于断言）。
+        init(now: Date = Fixture.at(day: 0, hour: 10), distinctIDs: Bool = false) async throws {
             scene = try await SceneServiceTests.Harness(now: now)
             try await scene.seedNormalDay()
             await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
             presenter = FakeLiveActivityPresenter()
             notifications = FakeNotificationScheduler()
             let id = sessionID
+            let idGenerator: @Sendable () -> UUID
+            if distinctIDs {
+                idGenerator = { UUID() }
+            } else {
+                idGenerator = { id }
+            }
             service = FocusSessionService(
                 store: scene.store, scene: scene.service, health: scene.health,
                 activity: presenter, notifications: notifications,
-                now: scene.clock.closure, idGenerator: { id }
+                now: scene.clock.closure, idGenerator: idGenerator
             )
         }
 
         func events(kind: String) async throws -> [FocusLogEntry] {
-            try await scene.store.events(kind: kind).map { try JSONDecoder().decode(FocusLogEntry.self, from: $0.detail) }
+            try await scene.store.events(kind: kind).map { try FocusSessionCodec.decodeLogEntry($0.detail) }
+        }
+
+        /// 与 `service` 共用库、场景服务与时钟的另一个会话服务实例（模拟重启后的进程）。
+        func freshService(presenter: FakeLiveActivityPresenter = FakeLiveActivityPresenter()) -> FocusSessionService {
+            FocusSessionService(
+                store: scene.store, scene: scene.service, health: scene.health,
+                activity: presenter, notifications: notifications,
+                now: scene.clock.closure, idGenerator: { UUID() }
+            )
         }
     }
 
@@ -228,6 +244,9 @@ struct FocusSessionServiceTests {
     @Test("3 小时兜底 timeout 收尾：未到点的检查只刷新 Live Activity（按 == 去重），到点以 timeout 结束")
     func readingSessionTimesOutAfterThreeHours() async throws {
         let harness = try await Harness()
+        // 生产里结算后总有一行带当日天气时刻表的快照：Live Activity 内容从开始那一刻就带着未来 3 h 的天气转换，
+        // 之后同一读段内的检查内容才相同（否则第一次检查会补上天气、多一次 update）。
+        try await harness.scene.service.refreshForSession(nil)
         let state = try await harness.service.start(kind: .reading)
 
         harness.scene.clock.advance(by: 10 * 60)
@@ -295,6 +314,124 @@ struct FocusSessionServiceTests {
         let ended = try #require(try await exercise.service.currentSession())
         #expect(ended.endReason == .auto)
         #expect(ended.end == Fixture.at(day: 0, hour: 10.5))
+    }
+
+    @Test("兜底已过却没收尾的会话：再点开始先按兜底收尾旧会话（end、ended 事件、成本、记录），再开新会话；库里不留孤儿")
+    func startClosesTimedOutSessionFirst() async throws {
+        let harness = try await Harness(distinctIDs: true)
+        let old = try await harness.service.start(kind: .reading)
+        // 10:00 开的读书会话 13:00 兜底；这期间没有任何时钟检查，13:30 用户再点开始。
+        harness.scene.clock.set(old.timeoutDate.addingTimeInterval(30 * 60))
+
+        let new = try await harness.service.start(kind: .reading)
+
+        #expect(new.id != old.id)
+        #expect(new.start == old.timeoutDate.addingTimeInterval(30 * 60))
+        #expect(try await harness.scene.store.activeFocusSession()?.sessionID == new.id.uuidString, "唯一进行中的是新会话")
+        let rows = try await harness.scene.store.focusSessions(from: Fixture.at(day: 0, hour: 0), to: Fixture.at(day: 1, hour: 0))
+        let oldRow = try #require(rows.first { $0.sessionID == old.id.uuidString })
+        #expect(oldRow.end == old.timeoutDate)
+        #expect(oldRow.endReason == "timeout")
+        #expect(oldRow.costPayload != nil, "旧会话的成本照算")
+        let events = try await harness.events(kind: "focusSession")
+        #expect(events.map(\.payload) == [.started(.reading), .ended(.timeout), .started(.reading)])
+        #expect(events.map(\.sessionID) == [old.id, old.id, new.id])
+        #expect(await harness.presenter.endCalls.count == 1, "旧会话的 Live Activity 按收尾路径 end")
+    }
+
+    @Test("运动会话：结束时刻早于会话开始的运动结束（开始前就结束的锻炼、晚到的交付）不收尾会话")
+    func exerciseEndBeforeSessionStartIsIgnored() async throws {
+        let harness = try await Harness()
+        let state = try await harness.service.start(kind: .exercise)
+        harness.scene.clock.advance(by: 120)
+
+        await harness.service.exerciseEnded(at: state.start.addingTimeInterval(-600))
+        #expect(try await harness.service.currentSession()?.isEnded == false, "10 分钟前结束的锻炼不是这场会话的结束")
+        await harness.service.exerciseEnded(at: state.start)
+        #expect(try await harness.service.currentSession()?.isEnded == false, "恰在开始时刻也不算（零时长）")
+
+        await harness.service.exerciseEnded(at: state.start.addingTimeInterval(60))
+        let ended = try #require(try await harness.service.currentSession())
+        #expect(ended.endReason == .auto)
+        #expect(ended.end == state.start.addingTimeInterval(60))
+    }
+
+    @Test("结算陈旧（WHOOP 两天没同步）或今晨待打分时开始会话：节奏不按旧的状态档，按 Steady")
+    func rhythmIgnoresStaleOrPendingTier() async throws {
+        let stale = try await Harness()
+        try await stale.scene.store.upsertSettlement(try Fixture.settlement(statusTier: .recover))
+        stale.scene.clock.set(Fixture.at(day: 2, hour: 10))   // 结算在 50.5 小时前
+        let staleState = try await stale.service.start(kind: .reading)
+        #expect(staleState.statusTier == nil)
+        #expect(staleState.rhythm == Rhythm.standard(for: nil))
+
+        // 次日 07:10：新周期与主睡眠已拉回、今晨 recovery 未打分，最新结算仍是昨天的 recover。
+        let pending = try await Harness()
+        try await pending.scene.store.upsertSettlement(try Fixture.settlement(statusTier: .recover))
+        pending.scene.clock.set(Fixture.at(day: 1, hour: 7.17))
+        _ = try await pending.scene.store.ingest(cycle: Fixture.cycle(startDay: 1, id: "cycle-1", isOpen: true), fetchedAt: Fixture.at(day: 1, hour: 7.1))
+        _ = try await pending.scene.store.ingest(sleep: Fixture.sleep(endDay: 1), fetchedAt: Fixture.at(day: 1, hour: 7.1))
+        let pendingState = try await pending.service.start(kind: .reading)
+        #expect(pendingState.statusTier == nil)
+
+        // 对照：当前的结算照常按档（Recover 读 25 走 10）。
+        let current = try await Harness()
+        try await current.scene.store.upsertSettlement(try Fixture.settlement(statusTier: .recover))
+        #expect(try await current.service.start(kind: .reading).statusTier == .recover)
+    }
+
+    @Test("载入进行中的会话时并发进来的查询与开始都等载入完成：看得到库里的会话，也不会再开一场")
+    func concurrentCallsWaitForLoad() async throws {
+        let harness = try await Harness()
+        let state = try await harness.service.start(kind: .reading)
+        harness.scene.clock.advance(by: 60)
+
+        for _ in 0..<5 {
+            let fresh = harness.freshService()
+            async let seen = fresh.currentSession()
+            async let startedAgain: Bool = {
+                do {
+                    _ = try await fresh.start(kind: .reading)
+                    return true
+                } catch {
+                    return false
+                }
+            }()
+            #expect(try await seen == state)
+            #expect(await startedAgain == false, "库里已有进行中的会话，不能再开一场")
+        }
+        let rows = try await harness.scene.store.focusSessions(from: Fixture.at(day: 0, hour: 0), to: Fixture.at(day: 1, hour: 0))
+        #expect(rows.count == 1)
+    }
+
+    @Test("Live Activity 携带未来 3 小时内的天气转换（时刻 + 档位），取自最新场景快照；随时间推移按窗口更新")
+    func liveActivityCarriesUpcomingWeather() async throws {
+        let harness = try await Harness()
+        try await harness.scene.service.refreshForSession(nil)   // 当日快照：07:00 晴、11:25 多云、20:00 雨
+        let (_, snapshot) = try await harness.scene.latestSnapshot()
+        let now = Fixture.at(day: 0, hour: 10)
+        let expected = snapshot.weatherTimeline
+            .filter { $0.at > now && $0.at <= now.addingTimeInterval(3 * 3_600) }
+            .map { UpcomingWeather(at: $0.at, weather: $0.weather.rawValue) }
+        #expect(!expected.isEmpty)
+        #expect(ForecastParameters.initial.forecastWindow == 3 * 3_600)
+
+        _ = try await harness.service.start(kind: .reading)
+
+        let calls = await harness.presenter.calls
+        if case .start(_, let content) = calls.first {
+            #expect(content.upcomingWeather == expected)
+        } else {
+            Issue.record("第一步应是 start")
+        }
+        // 12:00：11:25 的多云已过，窗内没有转换 → 内容更新为空。
+        harness.scene.clock.set(Fixture.at(day: 0, hour: 12))
+        try await harness.service.checkTimeout()
+        if case .update(_, let content) = await harness.presenter.calls.last {
+            #expect(content.upcomingWeather.isEmpty)
+        } else {
+            Issue.record("窗内转换变了应 update")
+        }
     }
 
     @Test("Live Activity 请求失败不中断会话：记录、通知、reload 照常")

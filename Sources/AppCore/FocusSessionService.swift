@@ -12,6 +12,7 @@ import VitalsCore
 /// Live Activity 的 ActivityKit 约束（Task 9 传下）：`end` 之后不能再 `update`，而成本句要等心率桶——所以收尾时先 `update`
 /// 已结束、无句的内容，`computeCost` 拉桶（失败也回喂空桶）后 `reduce(.costComputed)`，再用带句的内容真 `end`，
 /// `retention` = 到 `dismissLiveActivity(after:)` 的剩余时长（结束 + 15 分钟）。自评在那之后只改记录与事件，Live Activity 不再动。
+/// Live Activity 内容携带未来 3 h 的天气转换（`upcomingWeather`），取自最新场景快照的天气时刻表。
 public actor FocusSessionService {
     private let store: VitalsStore
     private let scene: SceneService
@@ -24,7 +25,10 @@ public actor FocusSessionService {
 
     /// 当前会话（进行中或刚结束、还在收尾保留期内可自评）；首次用到时从库里载入。
     private var current: FocusSessionState?
+    /// 已从库里载入过（成功才置位；失败下次再试）。
     private var loaded = false
+    /// 在飞的载入：并发进来的调用等它，不各自读库、也不在载入完成前看到空的 `current`。
+    private var loading: Task<Void, any Error>?
     /// Live Activity 是否已 `end`（之后的 `presentLiveActivity` 效果不再执行）。
     private var activityEnded = false
     /// 收尾内容的撤下时刻（`FocusEffect.dismissLiveActivity(after:)`）。
@@ -50,12 +54,15 @@ public actor FocusSessionService {
 
     /// 开始一场会话。`kind == nil` → 当前识别为运动则运动会话，否则读书（规格 10.5 组件按钮）；`rhythm == nil` → 按今晨坡度的默认表。
     /// 已有会话进行中抛 `AppCoreError.sessionAlreadyActive`。
+    ///
+    /// 开始前先做一次时钟检查：已到兜底（或识别已判运动结束）却还没收尾的旧会话走正常收尾路径——ended 事件、成本、Live Activity
+    /// 收尾都不丢，库里不留 `end == nil` 的孤儿（状态机的 `.start` 不覆盖未收尾的会话）。
     public func start(kind: FocusKind?, rhythm: Rhythm? = nil) async throws -> FocusSessionState {
-        try await loadIfNeeded()
-        let at = now()
-        if let current, !FocusSessionMachine.phase(of: current, at: at).isEnded {
+        try await checkTimeout()
+        if let current, !current.isEnded {
             throw AppCoreError.sessionAlreadyActive
         }
+        let at = now()
         let resolvedKind: FocusKind
         if let kind {
             resolvedKind = kind
@@ -63,14 +70,17 @@ public actor FocusSessionService {
             resolvedKind = await scene.recognitionState().current == .exercising ? .exercise : .reading
         }
         let tier = try await statusTierThisMorning()
+        let upcoming = await upcomingWeather(at: at)
         let transition = FocusSessionMachine.reduce(
-            current, event: .start(kind: resolvedKind, at: at, statusTier: tier, rhythm: rhythm ?? Rhythm.standard(for: tier), id: idGenerator())
+            current,
+            event: .start(kind: resolvedKind, at: at, statusTier: tier, rhythm: rhythm ?? Rhythm.standard(for: tier), id: idGenerator()),
+            upcomingWeather: upcoming
         )
         activityEnded = false
         pendingDismissal = nil
         lastPresented = nil
-        try await apply(transition, at: at, isStart: true)
-        guard let started = current else { throw AppCoreError.noSession }
+        try await apply(transition, at: at, isStart: true, upcoming: upcoming)
+        guard let started = current, !started.isEnded else { throw AppCoreError.noSession }
         return started
     }
 
@@ -85,7 +95,8 @@ public actor FocusSessionService {
         case .auto: .exerciseEnded(at: at)
         case .timeout: .tick(at: at)
         }
-        try await apply(FocusSessionMachine.reduce(current, event: event), at: at, isStart: false)
+        let upcoming = await upcomingWeather(at: at)
+        try await apply(FocusSessionMachine.reduce(current, event: event, upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
         guard let ended = self.current, ended.isEnded, let cost = ended.cost else { return nil }
         return (ended, cost)
     }
@@ -94,7 +105,9 @@ public actor FocusSessionService {
     public func rate(_ rating: SelfRating) async throws {
         try await loadIfNeeded()
         guard let current, current.isEnded else { throw AppCoreError.noSession }
-        try await apply(FocusSessionMachine.reduce(current, event: .rate(rating, at: now())), at: now(), isStart: false)
+        let at = now()
+        let upcoming = await upcomingWeather(at: at)
+        try await apply(FocusSessionMachine.reduce(current, event: .rate(rating, at: at), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
     }
 
     /// 前台与后台任务的时钟检查：运动会话看识别是否已判运动结束；到兜底时刻则收尾；否则刷新 Live Activity 内容（按 `==` 去重）。
@@ -102,21 +115,27 @@ public actor FocusSessionService {
         try await loadIfNeeded()
         guard let current, !current.isEnded else { return }
         let at = now()
+        let upcoming = await upcomingWeather(at: at)
         if current.kind == .exercise,
            let recognizedEnd = await scene.recognitionState().lastExerciseEnd,
            recognizedEnd > current.start {
-            try await apply(FocusSessionMachine.reduce(current, event: .exerciseEnded(at: recognizedEnd)), at: at, isStart: false)
+            let transition = FocusSessionMachine.reduce(current, event: .exerciseEnded(at: recognizedEnd), upcomingWeather: upcoming)
+            try await apply(transition, at: at, isStart: false, upcoming: upcoming)
             return
         }
-        try await apply(FocusSessionMachine.reduce(current, event: .tick(at: at)), at: at, isStart: false)
+        try await apply(FocusSessionMachine.reduce(current, event: .tick(at: at), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
     }
 
-    /// 活动识别或 HealthKit 锻炼交付判定运动结束：只对运动会话生效（读书会话的状态机忽略）。
+    /// 活动识别或 HealthKit 锻炼交付判定运动结束：只对运动会话生效（读书会话的状态机忽略），且结束时刻必须晚于会话开始——
+    /// 开始之前就结束的锻炼（刚跑完步再开运动专注、交付晚到）不是这场会话的结束，否则会被钳到开始时刻、零时长收尾。
+    /// 与 `checkTimeout` 的识别路径同一个条件。
     public func exerciseEnded(at end: Date) async {
         do {
             try await loadIfNeeded()
-            guard let current, !current.isEnded, current.kind == .exercise else { return }
-            try await apply(FocusSessionMachine.reduce(current, event: .exerciseEnded(at: end)), at: now(), isStart: false)
+            guard let current, !current.isEnded, current.kind == .exercise, end > current.start else { return }
+            let at = now()
+            let upcoming = await upcomingWeather(at: at)
+            try await apply(FocusSessionMachine.reduce(current, event: .exerciseEnded(at: end), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
         } catch {
             logger.error("运动会话自动收尾失败：\(String(describing: error), privacy: .public)")
         }
@@ -130,16 +149,20 @@ public actor FocusSessionService {
 
     // MARK: - effects
 
-    private func apply(_ transition: FocusTransition, at: Date, isStart: Bool) async throws {
-        guard transition.state != current || !transition.effects.isEmpty else { return }
+    private func apply(_ transition: FocusTransition, at: Date, isStart: Bool, upcoming: [UpcomingWeather]) async throws {
+        let changed = transition.state != current
+        guard changed || !transition.effects.isEmpty else { return }
         current = transition.state
-        if let state = current {
+        // 状态没变（进行中的 tick 只刷新 Live Activity 内容）就不再落库：记录是状态的投影，同一状态重写是一次空事务。
+        if changed, let state = current {
             try await store.upsertFocusSession(try FocusSessionRecordMapper.snapshot(state))
         }
         // 会话开始 / 结束改变姿态覆盖与姿态时刻表：先把快照写好，再让 reload 效果把它送到组件。
+        // 事件与 reload 挂的周期号在一次转换里只取一次：快照合成时取到的就用它。
+        var cycleID: String?
         if transition.effects.contains(where: { if case .reloadWidget = $0 { return true } else { return false } }) {
             do {
-                try await scene.refreshForSession(current)
+                cycleID = try await scene.refreshForSession(current)
             } catch {
                 logger.error("会话场景快照写入失败：\(String(describing: error), privacy: .public)")
             }
@@ -149,7 +172,7 @@ public actor FocusSessionService {
         for effect in transition.effects {
             switch effect {
             case .recordEvent(let entry):
-                try await record(entry)
+                try await record(entry, cycleID: await resolveCycleID(&cycleID))
             case .scheduleWalkNotifications:
                 if let state = current {
                     await notifications.schedule(NotificationPlan.requests(for: state))
@@ -165,12 +188,12 @@ public actor FocusSessionService {
             case .computeCost(let until):
                 costUntil = until
             case .reloadWidget(let reason):
-                await scene.reload(reason == .sessionStart ? .sessionStart : .sessionEnd)
+                await scene.reload(reason == .sessionStart ? .sessionStart : .sessionEnd, cycleID: await resolveCycleID(&cycleID))
             }
         }
         // 成本放到最后：状态机要求先呈现「已结束、无句」，再回喂成本句（Task 9 传下）。
         if let until = costUntil {
-            try await computeCost(until: until, at: at)
+            try await computeCost(until: until, at: at, upcoming: upcoming)
         }
     }
 
@@ -196,7 +219,7 @@ public actor FocusSessionService {
 
     /// 拉 `[start, until)` 的心率桶算成本四量；拉桶失败回喂空桶（覆盖 0，只说坐了多久）；HR_base 不可得同样按空桶。
     /// 回喂 `.costComputed` 后用带句的内容真 `end` Live Activity。
-    private func computeCost(until: Date, at: Date) async throws {
+    private func computeCost(until: Date, at: Date, upcoming: [UpcomingWeather]) async throws {
         guard let state = current else { return }
         var buckets: [HeartRateBucket] = []
         var baseline = 0.0
@@ -213,7 +236,7 @@ public actor FocusSessionService {
             logger.notice("HR_base 不可得，成本四量只说坐了多久")
         }
         let cost = FocusCostCalculator.cost(session: state, buckets: buckets, baseline: baseline, until: until)
-        let transition = FocusSessionMachine.reduce(state, event: .costComputed(cost, at: at))
+        let transition = FocusSessionMachine.reduce(state, event: .costComputed(cost, at: at), upcomingWeather: upcoming)
         current = transition.state
         if let updated = current {
             try await store.upsertFocusSession(try FocusSessionRecordMapper.snapshot(updated))
@@ -234,17 +257,53 @@ public actor FocusSessionService {
         lastPresented = content
     }
 
-    private func record(_ entry: FocusLogEntry) async throws {
-        let cycleID = (try? await store.latestSettlement()?.cycleID) ?? ""
-        try await store.appendEvent(cycleID: cycleID, kind: entry.kind, detail: try JSONEncoder().encode(entry), at: entry.at)
+    private func record(_ entry: FocusLogEntry, cycleID: String) async throws {
+        try await store.appendEvent(cycleID: cycleID, kind: entry.kind, detail: try FocusSessionCodec.encodeLogEntry(entry), at: entry.at)
+    }
+
+    /// 本次转换挂事件用的周期号：已有（快照合成时取到的）就用，否则取一次最新结算（库里没有为 ""）。
+    private func resolveCycleID(_ cached: inout String?) async -> String {
+        if let cached { return cached }
+        let id = (try? await store.latestSettlement()?.cycleID) ?? ""
+        cached = id
+        return id
+    }
+
+    /// Live Activity 携带的未来天气转换（规格 10.3「预报窗 3 h」，计划附录 B 第 5 条）：最新场景快照天气时刻表里
+    /// `(at, at + forecastWindow]` 内的转换。天空空白（睡眠记录缺失等）时时刻表不生效，给空；读不到快照也给空，会话照常。
+    private func upcomingWeather(at: Date) async -> [UpcomingWeather] {
+        guard let row = try? await store.latestSceneSnapshot(),
+              let snapshot = try? SceneSnapshotCodec.decode(row.payload),
+              !snapshot.base.sketch.contains(.emptySky) else { return [] }
+        let horizon = at.addingTimeInterval(ForecastParameters.initial.forecastWindow)
+        return snapshot.weatherTimeline
+            .filter { $0.at > at && $0.at <= horizon }
+            .map { UpcomingWeather(at: $0.at, weather: $0.weather.rawValue) }
     }
 
     // MARK: - 载入
 
-    /// 进行中的会话，或最近 5 小时内开始、已结束的那场（重启后仍能在保留期内自评）。
+    /// 首次用到时从库里载入；成功才记为已载入（读库失败下次再试，不把库里进行中的会话当作不存在）。
+    /// 载入期间进来的调用等同一个载入任务，不会在 `current` 还是空的时候就往下走（例如再开一场）。
     private func loadIfNeeded() async throws {
-        guard !loaded else { return }
-        loaded = true
+        if loaded { return }
+        if let loading {
+            return try await loading.value
+        }
+        let task = Task { try await self.loadFromStore() }
+        loading = task
+        do {
+            try await task.value
+            loaded = true
+            loading = nil
+        } catch {
+            loading = nil
+            throw error
+        }
+    }
+
+    /// 进行中的会话，或最近 5 小时内开始、已结束的那场（重启后仍能在保留期内自评）。
+    private func loadFromStore() async throws {
         let at = now()
         if let active = try await store.activeFocusSession() {
             guard let state = FocusSessionRecordMapper.state(active) else {
@@ -261,11 +320,10 @@ public actor FocusSessionService {
         }
     }
 
-    /// 今晨坡度：最新结算非临时且非 TRAVEL 时的状态档；否则 nil（节奏按 Steady）。
+    /// 今晨坡度：此刻的结算事实（新鲜度已改写）已 SCORED、非临时、非 TRAVEL 时的状态档；否则 nil（节奏按 Steady）。
+    /// 与组件画坡度用同一个判断：结算陈旧（WHOOP 断连）或今晨待打分时，不按几天前 / 昨天的档排节奏（规格 10.6）。
     private func statusTierThisMorning() async throws -> StatusTier? {
-        guard let settlement = try await store.latestSettlement() else { return nil }
-        let facts = SceneInputsBuilder.facts(settlement: settlement, freshness: .current)
-        guard facts.isScored, !facts.isTravel else { return nil }
+        guard let facts = try await scene.currentFacts(), facts.isScored, !facts.isProvisional, !facts.isTravel else { return nil }
         return facts.statusTier
     }
 }

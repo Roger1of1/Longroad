@@ -63,7 +63,7 @@ extension SceneConstants {
         /// 断续活动的 HealthKit 锻炼类型（规格 10.4「断续 = HealthKit 锻炼类型为 golf / tennis / 球类」）。
         /// 裁定值，规格未给完整枚举：按 `HKWorkoutActivityType` 的 case 名列出高尔夫、网球、常见球类与球拍类运动
         /// （停走交替、心率非连续抬升的运动特征）。本包不 import HealthKit，这里只留字符串集合供调用方
-        ///（Task 11/12，读 HealthKit 锻炼记录后）对照换算成 `isIntermittentWorkout` 再传入 `step` / `hasExerciseEnded`。
+        ///（Task 11/12，读 HealthKit 锻炼记录后）对照换算成 `isIntermittentWorkout` 再传入 `step` / `advance`。
         public static let intermittentSports: Set<String> = [
             "golf", "tennis", "badminton", "squash", "racquetball", "tableTennis",
             "basketball", "soccer", "americanFootball", "baseball", "softball",
