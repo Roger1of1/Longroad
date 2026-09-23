@@ -9,7 +9,7 @@ public enum WhoopError: Error, Sendable, Equatable {
     case notFound
     case http(status: Int)
     case decoding(String)
-    /// 用户尚未在设置页填入 Client ID。
+    /// 用户尚未在设置页填入 Client ID，或已在设置页断开 WHOOP：是「未连接」，不是「需要重新授权」。
     case missingCredentials
     /// Keychain 操作失败。承载 OSStatus，与 HTTP 状态码区分开。
     case keychain(status: Int32)

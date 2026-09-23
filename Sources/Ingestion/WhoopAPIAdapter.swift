@@ -2,7 +2,7 @@ import Foundation
 import VitalsCore
 import WhoopClient
 
-/// 把 `WhoopAPI` 的错误收敛成编排器关心的三类。
+/// 把 `WhoopAPI` 的错误收敛成编排器关心的四类。
 public struct WhoopAPIAdapter: WhoopReading {
     private let api: WhoopAPI
 
@@ -27,6 +27,8 @@ public struct WhoopAPIAdapter: WhoopReading {
     private func mapping<T>(_ body: () async throws -> T) async throws -> T {
         do {
             return try await body()
+        } catch WhoopError.missingCredentials {
+            throw WhoopReadError.notConnected
         } catch WhoopError.needsReauthorization {
             throw WhoopReadError.needsReauthorization
         } catch WhoopError.rateLimited(let resetAfter) {

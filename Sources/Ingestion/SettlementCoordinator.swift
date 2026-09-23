@@ -20,8 +20,10 @@ public protocol WhoopReading: Sendable {
     func cycles(start: Date, end: Date?) async throws -> [CycleRecord]
 }
 
-/// 从 WhoopClient 的错误里只暴露编排器关心的三类。
+/// 从 WhoopClient 的错误里只暴露编排器关心的四类。
 public enum WhoopReadError: Error, Sendable, Equatable {
+    /// 没有 client ID：从没连过，或本人在设置页断开了 WHOOP。与「需要重新授权」分开：它不落标志行、还解除挂着的标志。
+    case notConnected
     case needsReauthorization
     case rateLimited(resetAfter: TimeInterval)
     case transient
@@ -77,7 +79,8 @@ public protocol HealthSummarising: Sendable {
 /// - **并发合并**（第 6 条）：`settle` 用 actor 内的在飞 `Task` 复用结果。
 /// - **「需要重新授权」标志**：WHOOP 抛 `needsReauthorization` 时落一条 `EventLogEntry.whoopReauthKey` 的 degraded 事件
 ///   （只在翻转时落），令牌恢复后落一条 resolved；每次翻转随后写标志行 `EngineStateRecord.whoopReauthFeatureKey`
-///   （审查第三步 S1 第 4 条：widget 与场景合成 O(1) 读它，事件照写供复盘）。
+///   （审查第三步 S1 第 4 条：widget 与场景合成 O(1) 读它，事件照写供复盘）。WHOOP 未连接（没填凭据、或在设置里断开，
+///   `WhoopReadError.notConnected`）不是需要重新授权：不落标志，挂着的标志按「已解除」写回 false，本次 `.noData`。
 ///
 /// # 设备锁定（规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」）
 ///
@@ -165,6 +168,12 @@ public actor SettlementCoordinator {
             return try await performSettlement(trigger: trigger)
         } catch let error as WhoopReadError {
             switch error {
+            case .notConnected:
+                // 未连接不是「需要重新授权」：库里若还挂着标志（断开前令牌被拒过、或旧版本把「没连过」记成了要重新授权），解除它，
+                // 组件字幕不再说「需要重新连接 WHOOP」。没有 WHOOP 就没有可结算的周期。
+                await clearReauthorizationFlagWhileNotConnected(at: now())
+                logger.notice("WHOOP 未连接，本次不结算")
+                return .noData
             case .needsReauthorization:
                 await recordReauthorizationNeeded(at: now())
                 return .needsReauthorization
@@ -819,6 +828,15 @@ extension SettlementCoordinator {
             try await store.setWhoopReauthorizationNeeded(true)
         } catch {
             logger.error("记录需要重新授权失败：\(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// WHOOP 未连接时解除挂着的「需要重新授权」（与令牌恢复同一条「已解除」路径）；写失败只记日志，下一次结算再试。
+    private func clearReauthorizationFlagWhileNotConnected(at timestamp: Date) async {
+        do {
+            try await resolveReauthorizationIfNeeded(at: timestamp)
+        } catch {
+            logger.error("WHOOP 未连接时解除重授权标志失败：\(String(describing: error), privacy: .public)")
         }
     }
 

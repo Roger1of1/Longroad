@@ -74,6 +74,9 @@ public actor WhoopSession {
     /// 少一次 Keychain 读取（`SecItemCopyMatching` + JSON 解码），后台任务里也少一次可能撞上
     /// `errSecInteractionNotAllowed` 的读取。Keychain 里没有令牌时不缓存 nil，下次照常再读。
     private var cachedTokens: WhoopTokens?
+    /// 断开的代数：`disconnect()` 每次加一。令牌请求发出前记下、回来后比对——请求在飞时用户断开了，换回的令牌不落盘
+    ///（actor 可重入：`await transport` 期间 `disconnect()` 能插进来，不比对就会把刚删掉的令牌又写回 Keychain）。
+    private var generation = 0
 
     public init(
         credentials: any WhoopCredentialStore,
@@ -90,6 +93,9 @@ public actor WhoopSession {
         if needsReauthorization { throw WhoopError.needsReauthorization }
 
         guard let existing = try storedTokens() else {
+            // 没有 client ID = 从没连过或已在设置页断开：是「未连接」，不是「需要重新授权」——后者只给「连过、令牌被拒或丢了」。
+            // 不置 `needsReauthorization`：否则编排器会落「需要重新授权」标志行，组件字幕误报「需要重新连接 WHOOP」。
+            guard try hasClientID() else { throw WhoopError.missingCredentials }
             needsReauthorization = true
             throw WhoopError.needsReauthorization
         }
@@ -124,7 +130,12 @@ public actor WhoopSession {
             fields["client_secret"] = secret
         }
 
+        let startedGeneration = generation
         let tokens = try await requestTokens(fields: fields)
+        guard generation == startedGeneration else {
+            logger.notice("授权码换令牌期间 WHOOP 已被断开，换回的令牌不落盘")
+            throw WhoopError.missingCredentials
+        }
         try persist(tokens)
         needsReauthorization = false
     }
@@ -132,6 +143,19 @@ public actor WhoopSession {
     public func markNeedsReauthorization() {
         needsReauthorization = true
         forgetTokens()
+    }
+
+    /// 断开 WHOOP（设置页「断开 WHOOP」；隐私政策承诺「在设置里断开 WHOOP 会删除手机上的 WHOOP 凭据」）：
+    /// 删 Keychain 里的令牌与 client ID / secret，清进程内令牌副本与「需要重新授权」，在飞的刷新作废（换回的令牌不落盘）。
+    /// 之后 `validAccessToken()` 抛 `missingCredentials`（未连接）。Keychain 删不掉时照样抛出，进程内状态已清。
+    public func disconnect() throws {
+        generation += 1
+        refreshTask?.cancel()
+        refreshTask = nil
+        cachedTokens = nil
+        needsReauthorization = false
+        try credentials.removeAll()
+        logger.info("WHOOP 已断开：Keychain 里的令牌与 client 凭据已删除")
     }
 
     public static let redirectURI = "dualvitals://whoop/callback"
@@ -149,10 +173,17 @@ public actor WhoopSession {
             fields["client_secret"] = secret
         }
 
+        let startedGeneration = generation
         do {
             let tokens = try await requestTokens(fields: fields)
+            guard generation == startedGeneration else {
+                logger.notice("刷新期间 WHOOP 已被断开，刷新得到的令牌不落盘")
+                throw WhoopError.missingCredentials
+            }
             try persist(tokens)
             return tokens.accessToken
+        } catch WhoopError.missingCredentials {
+            throw WhoopError.missingCredentials
         } catch {
             guard Self.isDefinitiveRejection(error) else {
                 // 请求未必到达 WHOOP：离线、429、5xx、响应解不出来。
@@ -170,6 +201,16 @@ public actor WhoopSession {
             needsReauthorization = true
             forgetTokens()
             throw WhoopError.needsReauthorization
+        }
+    }
+
+    /// Keychain 里有没有 client ID。「没有」只认 `missingCredentials`；读取真的失败（锁屏）照抛，不当成未连接。
+    private func hasClientID() throws -> Bool {
+        do {
+            _ = try credentials.clientID()
+            return true
+        } catch WhoopError.missingCredentials {
+            return false
         }
     }
 

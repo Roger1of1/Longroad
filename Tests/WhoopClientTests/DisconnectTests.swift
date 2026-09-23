@@ -1,0 +1,215 @@
+import Foundation
+import Security
+import Testing
+@testable import WhoopClient
+
+/// 内存里的三项凭据，模拟 Keychain：`removeAll()` 三项全删，`clientID()` 没有时抛 `missingCredentials`（与真实实现同一约定）。
+private final class MemoryKeychain: WhoopCredentialStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var id: String?
+    private var secret: String?
+    private var stored: WhoopTokens?
+    private var removals = 0
+
+    init(id: String?, secret: String? = "shh", tokens: WhoopTokens?) {
+        self.id = id
+        self.secret = secret
+        self.stored = tokens
+    }
+
+    var isEmpty: Bool { lock.withLock { id == nil && secret == nil && stored == nil } }
+    var removeAllCount: Int { lock.withLock { removals } }
+
+    func clientID() throws -> String {
+        guard let id = lock.withLock({ id }) else { throw WhoopError.missingCredentials }
+        return id
+    }
+    func clientSecret() throws -> String? { lock.withLock { secret } }
+    func tokens() throws -> WhoopTokens? { lock.withLock { stored } }
+    func save(_ tokens: WhoopTokens) throws { lock.withLock { stored = tokens } }
+    func clearTokens() throws { lock.withLock { stored = nil } }
+    func removeAll() throws {
+        lock.withLock {
+            id = nil
+            secret = nil
+            stored = nil
+            removals += 1
+        }
+    }
+}
+
+/// 请求停在闸门前，直到测试放行：用来让 `disconnect()` 插进一次在飞的令牌请求。
+private actor GatedTransport: TokenTransport {
+    private(set) var callCount = 0
+    private var gate: CheckedContinuation<Void, Never>?
+    private var arrivals: [CheckedContinuation<Void, Never>] = []
+    private let payload: Data
+
+    init(payload: Data) { self.payload = payload }
+
+    func postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse) {
+        callCount += 1
+        for waiter in arrivals { waiter.resume() }
+        arrivals.removeAll()
+        await withCheckedContinuation { gate = $0 }
+        guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {
+            throw WhoopError.http(status: 200)
+        }
+        return (payload, response)
+    }
+
+    /// 等到第一个请求到达闸门。
+    func waitForArrival() async {
+        if callCount > 0 { return }
+        await withCheckedContinuation { arrivals.append($0) }
+    }
+
+    func release() {
+        gate?.resume()
+        gate = nil
+    }
+}
+
+private func tokens(access: String, expiresAt: Date) -> WhoopTokens {
+    WhoopTokens(accessToken: access, refreshToken: "r-\(access)", expiresAt: expiresAt)
+}
+
+private func tokenPayload(access: String) -> Data {
+    Data(#"{"access_token":"\#(access)","refresh_token":"r2","expires_in":3600,"token_type":"bearer"}"#.utf8)
+}
+
+@Suite("断开 WHOOP（隐私政策：断开即删除手机上的 WHOOP 凭据）")
+struct DisconnectTests {
+    private let now = Date(timeIntervalSince1970: 1_000_000)
+
+    @Test("断开删掉令牌与 client ID / secret，清掉进程内副本与「需要重新授权」；之后取令牌是「未连接」，不打网络")
+    func disconnectRemovesEverything() async throws {
+        let keychain = MemoryKeychain(id: "client-1", tokens: tokens(access: "good", expiresAt: now.addingTimeInterval(3_600)))
+        let transport = GatedTransport(payload: Data())
+        let session = WhoopSession(credentials: keychain, transport: transport, now: { [now] in now })
+        #expect(try await session.validAccessToken() == "good")
+        await session.markNeedsReauthorization()
+        #expect(await session.needsReauthorization)
+
+        try await session.disconnect()
+
+        #expect(keychain.isEmpty)
+        #expect(keychain.removeAllCount == 1)
+        #expect(await session.needsReauthorization == false)
+        await #expect(throws: WhoopError.missingCredentials) {
+            _ = try await session.validAccessToken()
+        }
+        // 「未连接」不置「需要重新授权」：编排器据此不落标志行，组件字幕不误报。
+        #expect(await session.needsReauthorization == false)
+        #expect(await transport.callCount == 0)
+    }
+
+    @Test("进程内副本随断开清掉：Keychain 之外还缓存着的令牌不能在断开后继续被用")
+    func cachedTokensDoNotSurviveDisconnect() async throws {
+        let keychain = MemoryKeychain(id: "client-1", tokens: tokens(access: "cached", expiresAt: now.addingTimeInterval(3_600)))
+        let session = WhoopSession(credentials: keychain, transport: GatedTransport(payload: Data()), now: { [now] in now })
+        #expect(try await session.validAccessToken() == "cached")
+
+        try await session.disconnect()
+
+        await #expect(throws: WhoopError.missingCredentials) {
+            _ = try await session.validAccessToken()
+        }
+    }
+
+    @Test("从没填过凭据时取令牌是「未连接」（missingCredentials），不是「需要重新授权」")
+    func neverConfiguredIsNotConnected() async throws {
+        let session = WhoopSession(
+            credentials: MemoryKeychain(id: nil, secret: nil, tokens: nil), transport: GatedTransport(payload: Data()),
+            now: { [now] in now }
+        )
+        await #expect(throws: WhoopError.missingCredentials) {
+            _ = try await session.validAccessToken()
+        }
+        #expect(await session.needsReauthorization == false)
+    }
+
+    @Test("有 client ID、没有令牌（令牌被拒后清掉、或填了凭据还没授权）仍是「需要重新授权」")
+    func credentialsWithoutTokensStillNeedsAuthorization() async throws {
+        let session = WhoopSession(
+            credentials: MemoryKeychain(id: "client-1", tokens: nil), transport: GatedTransport(payload: Data()),
+            now: { [now] in now }
+        )
+        await #expect(throws: WhoopError.needsReauthorization) {
+            _ = try await session.validAccessToken()
+        }
+        #expect(await session.needsReauthorization)
+    }
+
+    @Test("刷新在飞时断开：换回的令牌不落盘，调用方拿到「未连接」")
+    func disconnectDuringRefreshDiscardsTokens() async throws {
+        let keychain = MemoryKeychain(id: "client-1", tokens: tokens(access: "stale", expiresAt: now.addingTimeInterval(60)))
+        let transport = GatedTransport(payload: tokenPayload(access: "fresh"))
+        let session = WhoopSession(credentials: keychain, transport: transport, now: { [now] in now })
+
+        let pending = Task { try await session.validAccessToken() }
+        await transport.waitForArrival()
+        try await session.disconnect()
+        await transport.release()
+
+        await #expect(throws: WhoopError.missingCredentials) {
+            _ = try await pending.value
+        }
+        #expect(keychain.isEmpty)
+        await #expect(throws: WhoopError.missingCredentials) {
+            _ = try await session.validAccessToken()
+        }
+    }
+
+    @Test("授权码交换在飞时断开：换回的令牌不落盘")
+    func disconnectDuringExchangeDiscardsTokens() async throws {
+        let keychain = MemoryKeychain(id: "client-1", tokens: nil)
+        let transport = GatedTransport(payload: tokenPayload(access: "granted"))
+        let session = WhoopSession(credentials: keychain, transport: transport, now: { [now] in now })
+
+        let pending = Task { try await session.exchangeAuthorizationCode("code", verifier: "verifier") }
+        await transport.waitForArrival()
+        try await session.disconnect()
+        await transport.release()
+
+        await #expect(throws: WhoopError.missingCredentials) {
+            try await pending.value
+        }
+        #expect(keychain.isEmpty)
+    }
+}
+
+@Suite("Keychain 删除状态映射")
+struct KeychainDeleteMappingTests {
+
+    @Test("删掉了与「本来就没有」都算成功；其余状态原样抛出")
+    func deleteStatusMapping() throws {
+        try KeychainCredentialStore.decodeDeleteStatus(errSecSuccess)
+        try KeychainCredentialStore.decodeDeleteStatus(errSecItemNotFound)
+        #expect(throws: WhoopError.keychain(status: errSecInteractionNotAllowed)) {
+            try KeychainCredentialStore.decodeDeleteStatus(errSecInteractionNotAllowed)
+        }
+    }
+
+    @Test("断开逐项删到令牌、client ID、client secret 三项")
+    func removeAllCoversEveryAccount() throws {
+        var deleted: [KeychainCredentialStore.Account] = []
+        try KeychainCredentialStore.removeEach(KeychainCredentialStore.Account.allCases) { account in
+            deleted.append(account)
+            return errSecItemNotFound
+        }
+        #expect(Set(deleted) == [.clientID, .clientSecret, .tokens])
+    }
+
+    @Test("某项删不掉时其余照删，最后抛第一个错误")
+    func removeEachContinuesAfterFailure() {
+        var deleted: [KeychainCredentialStore.Account] = []
+        #expect(throws: WhoopError.keychain(status: errSecInteractionNotAllowed)) {
+            try KeychainCredentialStore.removeEach([.clientID, .clientSecret, .tokens]) { account in
+                deleted.append(account)
+                return account == .clientID ? errSecInteractionNotAllowed : errSecSuccess
+            }
+        }
+        #expect(deleted == [.clientID, .clientSecret, .tokens])
+    }
+}

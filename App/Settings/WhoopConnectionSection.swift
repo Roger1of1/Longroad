@@ -16,6 +16,7 @@ struct WhoopConnectionSection: View {
     @State private var editsCredentials = false
     @State private var isWorking = false
     @State private var message: String?
+    @State private var confirmsDisconnect = false
 
     var body: some View {
         if embedded {
@@ -44,6 +45,10 @@ struct WhoopConnectionSection: View {
         "凭据只存在这台手机的钥匙串里（仅本机、首次解锁后可读），不进代码与安装包。在 WHOOP Developer Dashboard 登记回调地址 \(WhoopSession.redirectURI)。"
     }
 
+    /// 断开的说明（隐私政策：断开即删除手机上的 WHOOP 凭据；历史数据不删）。
+    static let disconnectExplanation =
+        "断开会删除这台手机上的 WHOOP 令牌与 Client ID / Secret，已同步到本机的历史数据保留。也可以在 WHOOP 账户里撤销授权。"
+
     @ViewBuilder
     private var content: some View {
         LabeledContent("状态", value: Self.statusText(environment.whoopState))
@@ -68,6 +73,21 @@ struct WhoopConnectionSection: View {
             Button("更换凭据") { editsCredentials = true }
                 .font(.footnote)
         }
+        if environment.whoopState != .notConfigured {
+            Button("断开 WHOOP", role: .destructive) { confirmsDisconnect = true }
+                .disabled(isWorking)
+                .confirmationDialog("断开 WHOOP？", isPresented: $confirmsDisconnect, titleVisibility: .visible) {
+                    Button("断开并删除凭据", role: .destructive) {
+                        Task { await disconnect() }
+                    }
+                    Button("取消", role: .cancel) {}
+                } message: {
+                    Text(Self.disconnectExplanation)
+                }
+            Text(Self.disconnectExplanation)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
         if let message {
             Text(message)
                 .font(.footnote)
@@ -85,8 +105,8 @@ struct WhoopConnectionSection: View {
 
     static func statusText(_ state: WhoopConnectionState) -> String {
         switch state {
-        case .notConfigured: "未填凭据"
-        case .credentialsSaved: "未连接"
+        case .notConfigured: "未连接"
+        case .credentialsSaved: "未连接（凭据已存）"
         case .connected: "已连接"
         case .needsReauthorization: "需要重新授权"
         }
@@ -104,6 +124,20 @@ struct WhoopConnectionSection: View {
             return
         }
         await authorize()
+    }
+
+    private func disconnect() async {
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            try await environment.disconnectWhoop()
+            clientID = ""
+            clientSecret = ""
+            editsCredentials = false
+            message = "已断开，手机上的 WHOOP 凭据已删除"
+        } catch {
+            message = "没能删干净，稍后再试：\(String(describing: error))"
+        }
     }
 
     private func connect() async {

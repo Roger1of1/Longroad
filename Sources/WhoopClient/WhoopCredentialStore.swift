@@ -11,4 +11,7 @@ public protocol WhoopCredentialStore: Sendable {
     func tokens() throws -> WhoopTokens?
     func save(_ tokens: WhoopTokens) throws
     func clearTokens() throws
+    /// 断开 WHOOP（设置页「断开 WHOOP」）：删掉令牌与 client ID / secret——隐私政策承诺「在设置里断开 WHOOP 会删除手机上的
+    /// WHOOP 凭据」。本来就没有的项不算失败；某项删不掉时其余照删，最后抛出第一个错误。
+    func removeAll() throws
 }

@@ -214,4 +214,40 @@ struct SettlementEarliestChangeTests {
         #expect(try await store.whoopReauthorizationNeeded() == false)
         #expect(try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey) == EventLogEntry.whoopReauthResolvedReason)
     }
+
+    @Test("WHOOP 未连接（没填凭据或已在设置里断开）：不落「需要重新授权」；库里挂着的标志解除，组件字幕不误报「需要重新连接」")
+    func notConnectedClearsReauthorizationFlag() async throws {
+        let store = try makeStore()
+        let source = await whoop(day: 4)
+        let engine = FakeEngine()
+        await source.setError(.needsReauthorization)
+        _ = await coordinator(whoop: source, store: store, engine: engine, now: morning(day: 4)).settle(trigger: .foreground)
+        #expect(try await store.whoopReauthorizationNeeded() == true)
+
+        // 本人在设置里断开：之后每次结算 WHOOP 读取都是「未连接」。
+        await source.setError(.notConnected)
+        #expect(await coordinator(whoop: source, store: store, engine: engine, now: morning(day: 4).addingTimeInterval(600))
+            .settle(trigger: .foreground) == .noData)
+        #expect(try await store.whoopReauthorizationNeeded() == false)
+        #expect(try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey) == EventLogEntry.whoopReauthResolvedReason)
+        #expect(try await store.settlementCount() == 0)
+
+        // 再结算一次：标志已是 false，不再追加事件。
+        let before = try await store.events(kind: EventLogEntry.degradedKind).count
+        _ = await coordinator(whoop: source, store: store, engine: engine, now: morning(day: 4).addingTimeInterval(1_200))
+            .settle(trigger: .foreground)
+        #expect(try await store.events(kind: EventLogEntry.degradedKind).count == before)
+        #expect(try await store.whoopReauthorizationNeeded() == false)
+    }
+
+    @Test("从没连过 WHOOP：结算是 noData，不落任何「需要重新授权」事件")
+    func neverConnectedRecordsNothing() async throws {
+        let store = try makeStore()
+        let source = await whoop(day: 4)
+        await source.setError(.notConnected)
+        #expect(await coordinator(whoop: source, store: store, engine: FakeEngine(), now: morning(day: 4)).settle(trigger: .foreground)
+            == .noData)
+        #expect(try await store.whoopReauthorizationNeeded() == false)
+        #expect(try await store.events(kind: EventLogEntry.degradedKind).isEmpty)
+    }
 }

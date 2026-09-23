@@ -74,6 +74,7 @@ private final class MemoryCredentialStore: WhoopCredentialStore, @unchecked Send
     }
     func save(_ tokens: WhoopTokens) throws { lock.withLock { stored = tokens } }
     func clearTokens() throws { lock.withLock { stored = nil } }
+    func removeAll() throws { lock.withLock { stored = nil } }
 }
 
 private func tokenPayload(access: String, refresh: String, expiresIn: Int) -> Data {

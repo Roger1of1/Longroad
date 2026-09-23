@@ -9,7 +9,8 @@ public struct KeychainCredentialStore: WhoopCredentialStore {
     private let accessGroup: String?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "keychain")
 
-    private enum Account: String {
+    /// Keychain 里的三项。`internal`：测试核对「断开」逐项删到了每一项。
+    enum Account: String, CaseIterable {
         case clientID = "client_id"
         case clientSecret = "client_secret"
         case tokens = "tokens"
@@ -57,6 +58,17 @@ public struct KeychainCredentialStore: WhoopCredentialStore {
         }
     }
 
+    /// 断开 WHOOP：三项全删（令牌、client ID、client secret）。之后 `clientID()` 抛 `missingCredentials`，连接状态回到「未连接」。
+    public func removeAll() throws {
+        try Self.removeEach(Account.allCases) { account in
+            let status = SecItemDelete(baseQuery(account) as CFDictionary)
+            if status != errSecSuccess, status != errSecItemNotFound {
+                logger.error("Keychain 删除失败 account=\(account.rawValue, privacy: .public) status=\(status)")
+            }
+            return status
+        }
+    }
+
     // MARK: - Keychain 原语
 
     private func baseQuery(_ account: Account) -> [String: Any] {
@@ -85,6 +97,30 @@ public struct KeychainCredentialStore: WhoopCredentialStore {
         default:
             throw WhoopError.keychain(status: status)
         }
+    }
+
+    /// 把 `SecItemDelete` 的返回状态映射为结果：删掉了与「本来就没有」都算成功；其余（锁屏时的 `errSecInteractionNotAllowed`
+    /// 之类）是真失败，向上抛——断开时不能把一次没删成的凭据当成已删。
+    static func decodeDeleteStatus(_ status: OSStatus) throws {
+        switch status {
+        case errSecSuccess, errSecItemNotFound:
+            return
+        default:
+            throw WhoopError.keychain(status: status)
+        }
+    }
+
+    /// 逐项删：某项失败其余照删（不因第一项失败就留下后两项），最后抛第一个错误。删除原语注入，测试不碰真实 Keychain。
+    static func removeEach(_ accounts: [Account], delete: (Account) -> OSStatus) throws {
+        var firstFailure: (any Error)?
+        for account in accounts {
+            do {
+                try decodeDeleteStatus(delete(account))
+            } catch {
+                firstFailure = firstFailure ?? error
+            }
+        }
+        if let firstFailure { throw firstFailure }
     }
 
     private func read(_ account: Account) throws -> Data? {

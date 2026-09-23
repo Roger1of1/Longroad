@@ -381,6 +381,22 @@ final class AppEnvironment {
         Task { await self.appBecameActive() }
     }
 
+    /// 断开 WHOOP（设置页「断开 WHOOP」；隐私政策承诺「在设置里断开 WHOOP 会删除手机上的 WHOOP 凭据」）：令牌 actor 删掉 Keychain 里的
+    /// 令牌与 client ID / secret、清进程内令牌副本与「需要重新授权」，连接状态回到未连接。已落库的历史数据不删（政策只承诺删凭据）。
+    /// 随后走一次触发 2：编排器读到「未连接」（`WhoopReadError.notConnected`）会把库里挂着的「需要重新授权」标志解除，
+    /// 场景刷新据此把组件字幕里的「需要重新连接 WHOOP」换掉。Keychain 删不掉时照样重读状态再抛出，设置页如实说没删干净。
+    func disconnectWhoop() async throws {
+        do {
+            try await whoopSession.disconnect()
+        } catch {
+            logger.error("断开 WHOOP 时 Keychain 删除失败：\(String(describing: error), privacy: .public)")
+            await refreshWhoopState()
+            throw error
+        }
+        await refreshWhoopState()
+        Task { await self.appBecameActive() }
+    }
+
     /// 授权页的呈现锚点：前台场景的 key window。
     private static func presentationWindow() -> UIWindow? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
