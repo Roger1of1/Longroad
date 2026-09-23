@@ -1,7 +1,7 @@
 import Foundation
 
 /// 基准年龄偏移 Δ 的显示区间（规格 6.4）：五个来源联合传播的结果，字段按来源分离，方法页可以分别标出
-/// 「HR 置信区间」（`statisticalHalfWidth` 的一部分）、「指标重叠」（`systematic` 的 r 角）、「Gompertz 斜率」（`systematic` 的 b 角）。
+/// 「HR 置信区间」（`statisticalHalfWidth` 的一部分）、「指标重叠」（`systematic` 的 r 盒子）、「Gompertz 斜率」（`systematic` 的 b 两端）。
 ///
 /// lower = systematic.lowerBound − statisticalHalfWidth − biasHalfWidth
 /// upper = systematic.upperBound + statisticalHalfWidth + biasHalfWidth + hypertensionUpperExtension
@@ -11,8 +11,8 @@ import Foundation
 public struct AgeInterval: Sendable, Equatable, Codable {
     public let lower: Double
     public let upper: Double
-    /// b ∈ {0.085, 0.10} × r ∈ {low, high} 四角上 `BaselineAgeCalculator.center` 的 [min, max]（含收缩与 ±10 截断），
-    /// 并与中心值 (b 0.09, r mid) 取凸包——五项正负混合时四角不保证夹住中心（各 r 同时移动、各项系数异号），凸包保证区间含中心。
+    /// b ∈ {0.085, 0.10} × r 盒子上中心值的 [min, max]（含收缩与 ±10 截断）：每个 b 上各 r_i 按贡献符号逐项取端
+    ///（盒子极值），不假设五个 r 完全相关。中心 (b 0.09, r mid) 必在其内（见 `AgeIntervalPropagator`）。
     public let systematic: ClosedRange<Double>
     /// s(age) × √Σ_i (hw_HRCI,i² + hw_post,i²)；灰项（缺失 / stale）不计。
     public let statisticalHalfWidth: Double

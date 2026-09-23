@@ -27,16 +27,16 @@ public enum SleepRegularityIndex {
             boundaries.append(boundary)
         }
 
-        // 记录按 (start, sleepID) 排序，遍历顺序与输入顺序无关。
-        let ordered = sleeps.sorted { lhs, rhs in
-            if lhs.start != rhs.start { return lhs.start < rhs.start }
-            return lhs.sleepID.rawValue < rhs.sleepID.rawValue
-        }
-
-        var asleep = [[Bool]](repeating: [Bool](repeating: false, count: P.minutesPerDay), count: dayCount)
+        // 栅格按日接成一维：第 day 日第 minute 分钟在 `day × minutesPerDay + minute`。
+        let minutesPerDay = P.minutesPerDay
+        var asleep = [Bool](repeating: false, count: dayCount * minutesPerDay)
         var isValidDay = [Bool](repeating: false, count: dayCount)
+        let windowStart = boundaries[0]
+        let windowEnd = boundaries[dayCount]
 
-        for record in ordered where record.end > record.start {
+        // 写入全是幂等置位（`asleep`、`isValidDay` 只会被置 true），结果与记录的遍历顺序无关，不需要排序。
+        // 与 8 日窗不相交的记录与每一日都不相交，先整段跳过。
+        for record in sleeps where record.end > record.start && record.start < windowEnd && record.end > windowStart {
             for day in 0..<dayCount {
                 let dayStart = boundaries[day]
                 let dayEnd = boundaries[day + 1]
@@ -44,10 +44,11 @@ public enum SleepRegularityIndex {
                 if !record.isNap { isValidDay[day] = true }
                 // 分钟 m 为 asleep ⇔ dayStart + 60·m ∈ [start, end) ⇔ ceil((start − dayStart)/60) ≤ m < ceil((end − dayStart)/60)。
                 let startMinute = max(0, Int(ceil(record.start.timeIntervalSince(dayStart) / 60)))
-                let endMinute = min(P.minutesPerDay, Int(ceil(record.end.timeIntervalSince(dayStart) / 60)))
+                let endMinute = min(minutesPerDay, Int(ceil(record.end.timeIntervalSince(dayStart) / 60)))
                 guard startMinute < endMinute else { continue }
+                let offset = day * minutesPerDay
                 for minute in startMinute..<endMinute {
-                    asleep[day][minute] = true
+                    asleep[offset + minute] = true
                 }
             }
         }
@@ -58,10 +59,12 @@ public enum SleepRegularityIndex {
         var concordant = 0
         var compared = 0
         for day in 0..<(dayCount - 1) where isValidDay[day] && isValidDay[day + 1] {
-            for minute in 0..<P.minutesPerDay where asleep[day][minute] == asleep[day + 1][minute] {
+            let today = day * minutesPerDay
+            let tomorrow = today + minutesPerDay
+            for minute in 0..<minutesPerDay where asleep[today + minute] == asleep[tomorrow + minute] {
                 concordant += 1
             }
-            compared += P.minutesPerDay
+            compared += minutesPerDay
         }
         guard compared > 0 else { return nil }
         let p = Double(concordant) / Double(compared)

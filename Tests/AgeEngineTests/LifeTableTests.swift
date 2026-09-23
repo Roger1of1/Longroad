@@ -10,7 +10,7 @@ struct LifeTableTests {
     @Test("内置五个区域都能加载，年龄网格 0, 5, …, 85，两性别等长")
     func bundledRegionsLoad() throws {
         #expect(LifeTable.bundledRegions == ["CN", "GB", "JP", "US", "WORLD"])
-        for region in AgeParameters.Microlife.LifeTables.regions {
+        for region in LifeTable.bundledRegions {
             let table = try LifeTable.bundled(region: region)
             #expect(table.region == region)
             #expect(table.ages == Array(stride(from: 0, through: 85, by: 5)))
@@ -29,7 +29,7 @@ struct LifeTableTests {
 
     @Test("寿命表插值单调且女性不低于男性——每 5 岁点检查，五个区域")
     func monotoneAndFemaleAtLeastMale() throws {
-        for region in AgeParameters.Microlife.LifeTables.regions {
+        for region in LifeTable.bundledRegions {
             let table = try LifeTable.bundled(region: region)
             var previousMale = Double.infinity
             var previousFemale = Double.infinity

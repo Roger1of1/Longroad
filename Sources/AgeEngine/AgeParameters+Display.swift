@@ -12,13 +12,11 @@ extension AgeParameters {
         /// 后验 SD 的正态 97.5 分位（±1.96 SD，规格 6.4）。
         public static let posteriorZ: Double = 1.96
 
-        /// HR CI 半宽规则（简报 `hrCIHalfWidthRule`）：每指标取 |years(HR_hi) − years(HR_mid)| 与 |years(HR_lo) − years(HR_mid)| 的较大者。
-        /// ln 是凹函数，两侧不对称，取较大者偏保守。实现在 `AgeIntervalPropagator.hrCIHalfWidth`。
-        public static let hrCIHalfWidthTakesLargerSide = true
+        // HR CI 半宽规则（简报 `hrCIHalfWidthRule`：两侧取较大者）是算法不是参数，写在 `AgeIntervalPropagator.hrCIHalfWidth`。
 
         // MARK: 整数滞后（规格 6.4「后验均值越过 x.5 边界且连续 2 次周更仍在同侧，或累计变化 > 该指标 MDC95，才改显示整数」）
 
-        /// 连续同侧的周更次数。`DisplayLagState` 只存上一次的 round(Δ)，「lastRounded == 候选」恰好编码 2 次；
+        /// 连续同侧的周更次数。`DisplayLagState` 只存上一次的 round(Δ)，「lastRounded 与候选在显示整数同一侧」恰好编码 2 次；
         /// 改这个值必须同时给状态加计数字段（`IntegerLagTests` 钉住 == 2）。
         public static let lagConsecutiveWeeks: Int = 2
 
@@ -39,7 +37,9 @@ extension AgeParameters {
         /// 解除条件：VO2 max ≥3 次合格估计、夜间 RHR/HRV ≥21 晚、SRI ≥4 个有效周、步速 ≥4 周。
         /// 计划附录 B 第 6 条裁定：VO2 max 与步速的门只在该指标近 `sampleWindowDays` 内有过 ≥1 个样本时生效——
         /// 无 iPhone 步态数据（或从不出门跑步）的用户否则永远校准中；无样本视为「不可用」并在贡献里标灰。
-        /// 调用方（Task 11）传入的 `vo2MaxSamples` / `walkingSpeedWeeks` 因此是**近 8 周窗内**的计数，不是累计。
+        /// 调用方（Task 11）传入的 `vo2MaxSamples` / `walkingSpeedWeeks` 因此是**近 8 周窗内**的计数；VO2 max 另传累计条数，
+        /// 门是「窗内 ≥1 且累计 ≥3」（每 8 周只有 1–2 条估计的用户否则永远校准中；2026-09-22 第二波裁定）。
+        /// 这些门只判首次解除，解除后由 `WeeklyAgeUpdater` 锁存。
         public enum CalibrationExit {
             public static let vo2MaxSamples: Int = 3
             public static let scoredNights: Int = 21

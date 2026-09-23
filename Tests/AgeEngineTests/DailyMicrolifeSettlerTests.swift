@@ -100,44 +100,6 @@ struct DailyMicrolifeSettlerTests {
         #expect(isApproximatelyEqual(young.value, 0.25 * 1.7, tolerance: 1e-12))
     }
 
-    // MARK: 28 天滚动均值
-
-    private func day(_ value: Double, evaluable: Bool = true) -> DailyMicrolives {
-        DailyMicrolives(
-            value: value, lower: value - 0.1, upper: value + 0.1,
-            sleepComponent: 0, stepsComponent: value, isEvaluable: evaluable, isPartial: false
-        )
-    }
-
-    @Test("28 天均值只计可评估日且不足 14 天为 nil")
-    func rollingMeanSkipsTravelAndNeedsFourteen() throws {
-        // 28 天：14 天 +1、14 天 −0.5 → 均值 0.25
-        let plain = Array(repeating: day(1), count: 14) + Array(repeating: day(-0.5), count: 14)
-        let plainMean = try #require(DailyMicrolifeSettler.rollingMean28(plain))
-        #expect(isApproximatelyEqual(plainMean, 0.25, tolerance: 1e-12))
-
-        // 14 天 TRAVEL（值 −4，若被计入会把均值拉到负）+ 14 天 +1 → 只计 14 个可评估日 = 1.0
-        let withTravel = Array(repeating: day(-4, evaluable: false), count: 14) + Array(repeating: day(1), count: 14)
-        let travelMean = try #require(DailyMicrolifeSettler.rollingMean28(withTravel))
-        #expect(isApproximatelyEqual(travelMean, 1.0, tolerance: 1e-12))
-
-        // 15 天 TRAVEL + 13 天可评估 → nil（不补零、不记负）
-        let tooFew = Array(repeating: day(-4, evaluable: false), count: 15) + Array(repeating: day(1), count: 13)
-        #expect(DailyMicrolifeSettler.rollingMean28(tooFew) == nil)
-        #expect(DailyMicrolifeSettler.rollingMean28([]) == nil)
-        #expect(DailyMicrolifeSettler.rollingMean28(Array(repeating: day(2), count: 13)) == nil)
-        #expect(DailyMicrolifeSettler.rollingMean28(Array(repeating: day(2), count: 14)) == 2)
-    }
-
-    @Test("是均值不是求和；多于 28 条只取最近 28 条")
-    func rollingMeanIsMeanNotSum() {
-        let days = Array(repeating: day(0.5), count: 28)
-        #expect(DailyMicrolifeSettler.rollingMean28(days) == 0.5)
-        // 前面塞 10 天 +5：若没截到最近 28 条，均值会变大
-        let longer = Array(repeating: day(5), count: 10) + days
-        #expect(DailyMicrolifeSettler.rollingMean28(longer) == 0.5)
-    }
-
     @Test("DailyMicrolives Codable 往返")
     func codable() throws {
         let value = settle(steps: 2_000, hours: 5, labels: [.travel])

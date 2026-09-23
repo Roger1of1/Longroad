@@ -32,11 +32,12 @@ struct IntegerLagTests {
         #expect(state.displayedDelta == 3)
         #expect(state.levelsAtLastChange == steady, "带内不重置累计变化的基准")
         #expect(state.weekIndex == 5)
-        #expect(IntegerLag.isWithinBand(delta: 2.6, displayed: 3))
-        #expect(!IntegerLag.isWithinBand(delta: 3.5, displayed: 3))
-        #expect(IntegerLag.isWithinBand(delta: -2.6, displayed: -3))
-        #expect(IntegerLag.isWithinBand(delta: -2.5, displayed: -3), "−2.5 half away from zero → −3，仍在 −3 的带内")
-        #expect(!IntegerLag.isWithinBand(delta: -2.49, displayed: -3))
+        // 带 = round(Δ) == D 的 Δ 区间
+        #expect(IntegerLag.roundedCandidate(2.6) == 3)
+        #expect(IntegerLag.roundedCandidate(3.5) != 3)
+        #expect(IntegerLag.roundedCandidate(-2.6) == -3)
+        #expect(IntegerLag.roundedCandidate(-2.5) == -3, "−2.5 half away from zero → −3，仍在 −3 的带内")
+        #expect(IntegerLag.roundedCandidate(-2.49) != -3)
     }
 
     @Test("整数滞后：单次越过 x.5 不改显示")
@@ -82,6 +83,40 @@ struct IntegerLagTests {
         IntegerLag.update(&state, delta: 3.0, levels: steady, weekIndex: 1)
         #expect(IntegerLag.update(&state, delta: 5.2, levels: steady, weekIndex: 2) == 3)
         #expect(IntegerLag.update(&state, delta: 4.8, levels: steady, weekIndex: 3) == 5)
+    }
+
+    @Test("整数滞后：连续两次同侧不要求同一个整数——显示 3 时候选先 4 后 5，第二次就改成 5（规格 6.4「同侧」）")
+    func sameSideDifferentIntegersChanges() {
+        // 逐周攀升：3 → 候选 4（不改）→ 候选 5（与上周同在 3 的上侧 → 改成本次的 5）。
+        var climbing = DisplayLagState()
+        IntegerLag.update(&climbing, delta: 3.2, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&climbing, delta: 3.7, levels: steady, weekIndex: 2) == 3)
+        #expect(IntegerLag.update(&climbing, delta: 4.6, levels: steady, weekIndex: 3) == 5)
+        #expect(climbing.displayedDelta == 5)
+        #expect(climbing.levelsAtLastChange == steady)
+        // 在新整数的 x.5 附近抖（候选 4、5、4、5）：第二周就改，此后按新的显示整数重新计。
+        var dithering = DisplayLagState()
+        IntegerLag.update(&dithering, delta: 3.0, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&dithering, delta: 4.4, levels: steady, weekIndex: 2) == 3)
+        #expect(IntegerLag.update(&dithering, delta: 4.6, levels: steady, weekIndex: 3) == 5)
+        #expect(IntegerLag.update(&dithering, delta: 4.4, levels: steady, weekIndex: 4) == 5, "回到 4 只出带一次，不改")
+        #expect(IntegerLag.update(&dithering, delta: 4.6, levels: steady, weekIndex: 5) == 5, "带内")
+        // 负方向：−3 → 候选 −4 → 候选 −5 → 改成 −5。
+        var negative = DisplayLagState()
+        IntegerLag.update(&negative, delta: -3.0, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&negative, delta: -3.8, levels: steady, weekIndex: 2) == -3)
+        #expect(IntegerLag.update(&negative, delta: -4.7, levels: steady, weekIndex: 3) == -5)
+    }
+
+    @Test("整数滞后：上周在一侧、本周在另一侧不算同侧（3 → 候选 4 → 候选 2 不改）")
+    func oppositeSidesDoNotChange() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.0, levels: steady, weekIndex: 1)
+        #expect(IntegerLag.update(&state, delta: 3.6, levels: steady, weekIndex: 2) == 3)
+        #expect(IntegerLag.update(&state, delta: 2.4, levels: steady, weekIndex: 3) == 3)
+        #expect(state.lastRounded == 2)
+        // 下一周仍在下侧 → 与上周同侧，改成 2。
+        #expect(IntegerLag.update(&state, delta: 2.3, levels: steady, weekIndex: 4) == 2)
     }
 
     @Test("整数滞后：某指标累计变化超 MDC95 立即改")

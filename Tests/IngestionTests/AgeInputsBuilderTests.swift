@@ -40,16 +40,29 @@ struct AgeInputsBuilderTests {
     }
 
     private func build(
-        outputs: [DailyEngineOutput] = [], rows: [FeatureRow] = [], appleDailies: [AppleDailyRecord] = [],
-        vo2: [(date: Date, value: Double)] = [], sleeps: [SleepRecord] = [], settings: ProfileSettings = ProfileSettings()
+        outputs: [DailyEngineOutput] = [], scoredNights: Int = 0, firstScoredCycleStart: Date? = nil,
+        appleDailies: [AppleDailyRecord] = [], vo2: [(date: Date, value: Double)] = [], sleeps: [SleepRecord] = [],
+        settings: ProfileSettings = ProfileSettings()
     ) -> (inputs: AgeInputs, gate: CalibrationGateInputs) {
         AgeInputsBuilder.inputs(
-            profile: profile, settings: settings, outputs: outputs, rows: rows, appleDailies: appleDailies,
+            profile: profile, settings: settings, outputs: outputs,
+            scoredNights: scoredNights, firstScoredCycleStart: firstScoredCycleStart, appleDailies: appleDailies,
             vo2MaxSamples: vo2, sleeps: sleeps, now: now, calendar: calendar
         )
     }
 
-    @Test("RHR 与步速来自最新一份 DLM 水平；posteriorSD = 区间半宽 ÷ 1.645；样本数 = 有观测的夜数")
+    /// 第 `days` 各天的周期；`scoredFrom` 起的周期带已打分的 recovery，更早的没有 recovery。
+    private func history(_ days: Range<Int>, scoredFrom: Int) -> (cycles: [CycleRecord], recoveries: [CycleID: RecoveryRecord]) {
+        let cycles = days.map { EngineFixtures.cycle(day: $0) }
+        var recoveries: [CycleID: RecoveryRecord] = [:]
+        for day in days where day >= scoredFrom {
+            let recovery = EngineFixtures.recovery(day: day)
+            recoveries[recovery.cycleID] = recovery
+        }
+        return (cycles, recoveries)
+    }
+
+    @Test("RHR 与步速来自最新一份 DLM 水平；posteriorSD = 区间半宽 ÷ 1.645")
     func rhrAndWalkingSpeedFromLatestLevel() {
         let outputs = [
             output(day: 57, rhr: 60, rhrDeviation: 1),
@@ -60,7 +73,6 @@ struct AgeInputsBuilderTests {
         let rhr = inputs.metrics[.sleepRHR]
         #expect(rhr?.value == 56)
         #expect(isApproximatelyEqual(rhr?.posteriorSD ?? -1, 2.0, tolerance: 1e-9))
-        #expect(rhr?.sampleCount == 2)
         #expect(rhr?.isStale == false)
         let speed = inputs.metrics[.walkingSpeed]
         #expect(speed?.value == 1.4)
@@ -91,12 +103,41 @@ struct AgeInputsBuilderTests {
         let (inputs, gate) = build(vo2: vo2)
         let observation = inputs.metrics[.vo2Max]
         #expect(observation?.value == 42)
-        #expect(observation?.sampleCount == 3)
         #expect(isApproximatelyEqual(observation?.posteriorSD ?? -1, 1.2 / 3.0.squareRoot(), tolerance: 1e-12))
         // 最近一条在第 30 天，距 now（第 60 天）30 天 > 28 天 → 过期。
         #expect(observation?.isStale == true)
         // 校准门只数近 8 周（56 天）：第 10 天在 50 天前、第 20 天在 40 天前、第 30 天在 30 天前 → 3。
         #expect(gate.vo2MaxSamples == 3)
+        // 累计不限窗：第 0 天那条也算（30 在可信范围内）；第 25 天的 12 不合格 → 4。
+        #expect(gate.vo2MaxSamplesTotal == 4)
+    }
+
+    @Test("CalibrationGateInputs Codable：往返逐字段相同；3.2.0 之前的事件没有累计键时按窗内计数补")
+    func gateInputsCodable() throws {
+        let gate = CalibrationGateInputs(
+            vo2MaxSamples: 2, vo2MaxSamplesTotal: 9, scoredNights: 60, sriValidWeeks: 5, walkingSpeedWeeks: 7, daysSinceFirstScored: 61
+        )
+        #expect(try JSONDecoder().decode(CalibrationGateInputs.self, from: JSONEncoder().encode(gate)) == gate)
+        let legacy = Data(#"{"vo2MaxSamples":2,"scoredNights":60,"sriValidWeeks":5,"walkingSpeedWeeks":7,"daysSinceFirstScored":61}"#.utf8)
+        let decoded = try JSONDecoder().decode(CalibrationGateInputs.self, from: legacy)
+        #expect(decoded.vo2MaxSamplesTotal == 2)
+        #expect(decoded.scoredNights == 60 && decoded.daysSinceFirstScored == 61)
+    }
+
+    @Test("VO2 max 累计条数：不限 60 日窗，只数不晚于 now、有限且在可信范围内的样本；观测仍只用 60 日窗")
+    func vo2MaxCumulativeCount() {
+        let vo2: [(date: Date, value: Double)] = [
+            (EngineFixtures.date(day: -400), 41),   // 一年多以前：只进累计
+            (EngineFixtures.date(day: -200), 90),   // 超出可信范围：不计
+            (EngineFixtures.date(day: -100), .nan), // 非有限：不计
+            (EngineFixtures.date(day: 50), 45),
+            (EngineFixtures.date(day: 61), 47),     // 晚于 now：不计
+        ]
+        let (inputs, gate) = build(vo2: vo2)
+        #expect(gate.vo2MaxSamples == 1)
+        #expect(gate.vo2MaxSamplesTotal == 2)
+        #expect(inputs.metrics[.vo2Max]?.value == 45, "观测只用 60 日窗")
+        #expect(build().gate.vo2MaxSamplesTotal == 0)
     }
 
     @Test("28 日内有样本则不 stale；窗内一条都没有则 VO2 max 不出现在字典里")
@@ -114,9 +155,26 @@ struct AgeInputsBuilderTests {
         let (inputs, gate) = build(sleeps: sleeps)
         let sri = inputs.metrics[.sleepRegularity]
         #expect(sri?.value == 95)
-        #expect(sri?.sampleCount == 5)
         #expect(sri?.posteriorSD == 0)
         #expect(gate.sriValidWeeks == 5)
+    }
+
+    @Test("SRI 后验 SD 与平滑均值同窗：只用最近 4 个周值的样本 SD ÷ √4")
+    func sleepRegularityStandardErrorUsesSmoothingWindow() throws {
+        // 最老一周是离群的 50、近 4 周恒 80：均值 80，同窗 SE = 0。旧算法用全部 5 个周值：SD 13.416 ÷ √5 = 6.0。
+        let steady = try #require(AgeInputsBuilder.sriObservation(weekly: [50, 80, 80, 80, 80]))
+        #expect(steady.value == 80)
+        #expect(steady.posteriorSD == 0)
+        // 反过来：最老一周贴着均值、近 4 周来回 70 / 90。同窗：SD = √(4 × 10² / 3) = 11.547 → ÷ 2 = 5.7735；
+        // 旧算法 5 个值 SD = √(4 × 10² / 4) = 10 → ÷ √5 = 4.4721（低估）。
+        let dispersed = try #require(AgeInputsBuilder.sriObservation(weekly: [80, 70, 90, 70, 90]))
+        #expect(dispersed.value == 80)
+        #expect(isApproximatelyEqual(dispersed.posteriorSD, (400.0 / 3).squareRoot() / 2, tolerance: 1e-12))
+        #expect(isApproximatelyEqual(dispersed.posteriorSD, 5.7735, tolerance: 1e-4))
+        // 正好 4 个周值时两种算法一致。
+        let four = try #require(AgeInputsBuilder.sriObservation(weekly: [70, 90, 70, 90]))
+        #expect(four.posteriorSD == dispersed.posteriorSD)
+        #expect(AgeInputsBuilder.sriObservation(weekly: [80, 80, 80]) == nil)
     }
 
     @Test("只有 3 周睡眠 → 3 个有效周、SRI 不出现（平滑要 4 周）")
@@ -137,23 +195,71 @@ struct AgeInputsBuilderTests {
 
     @Test("校准门的其余计数：打分夜数、步速周数（近 8 周按周去重）、首个打分日至今天数")
     func gateCounts() {
-        let rows = (30..<60).map { day -> FeatureRow in
-            let scored = day >= 40
-            return FeatureRow(
-                cycle: EngineFixtures.cycle(day: day),
-                mainSleep: EngineFixtures.sleep(day: day),
-                recovery: scored ? EngineFixtures.recovery(day: day) : nil,
-                labels: []
-            )
-        }
+        let (cycles, recoveries) = history(30..<60, scoredFrom: 40)
+        let scored = AgeInputsBuilder.scoredNights(ledger: .empty, cycles: cycles, recoveries: recoveries, now: now)
         // 第 50、51 天（同一周）与第 57 天有步速；第 2 天有但在 8 周之外。
         let dailies = [2, 50, 51, 57].map { EngineFixtures.appleDaily(day: $0) }
-        let (_, gate) = build(rows: rows, appleDailies: dailies)
+        let (_, gate) = build(
+            scoredNights: scored.count, firstScoredCycleStart: scored.firstScoredCycleStart, appleDailies: dailies
+        )
         #expect(gate.scoredNights == 20)
         #expect(gate.walkingSpeedWeeks == 2)
         // 第 40 天 23:00 开启的周期是首个打分周期；到第 60 天 07:30 差 20 天。
         #expect(gate.daysSinceFirstScored == 20)
         #expect(build().gate.daysSinceFirstScored == 0)
+    }
+
+    @Test("打分夜账本：空账本 + 全部周期 = 整表建行的计数与首个打分周期；未打分与缺 recovery 的周期不计")
+    func scoredNightsFromEmptyLedgerMatchesFullRows() {
+        let (cycles, recoveries) = history(0..<60, scoredFrom: 12)
+        var mixed = recoveries
+        // 第 20 天的 recovery 还没打分：不计（与 FeatureRow.isScored 同口径）。
+        let pending = EngineFixtures.recovery(day: 20, scoreState: .pendingScore)
+        mixed[pending.cycleID] = pending
+        let scored = AgeInputsBuilder.scoredNights(ledger: .empty, cycles: cycles, recoveries: mixed, now: now)
+        let rows = FeatureRowBuilder.rows(cycles: cycles, sleeps: [], recoveries: mixed, appleDailies: [:], labels: [:])
+        #expect(scored.count == rows.filter(\.isScored).count)
+        #expect(scored.count == 47)
+        #expect(scored.firstScoredCycleStart == rows.filter(\.isScored).map(\.cycleStart).min())
+        #expect(scored.firstScoredCycleStart == EngineFixtures.cycle(day: 12).start)
+        // 账本推进到 now − 60 天：第 0 天 23:00 起的周期都晚于它，还不记账。
+        #expect(scored.ledger.settledBefore == now.addingTimeInterval(-60 * 86_400))
+        #expect(scored.ledger.settledScoredNights == 0)
+        #expect(scored.ledger.settledFirstScoredStart == nil)
+    }
+
+    @Test("打分夜账本：分两次结算（第二次只给账本边界之后的周期）与一次整表逐项相同；边界只前移")
+    func scoredNightsLedgerIsIncremental() {
+        let (cycles, recoveries) = history(0..<130, scoredFrom: 5)
+        let firstNow = EngineFixtures.date(day: 100, hour: 7.5)
+        let secondNow = EngineFixtures.date(day: 130, hour: 7.5)
+        // 第一次：只有前 100 天。
+        let early = cycles.filter { $0.start < firstNow }
+        let first = AgeInputsBuilder.scoredNights(ledger: .empty, cycles: early, recoveries: recoveries, now: firstNow)
+        #expect(first.count == 95)
+        #expect(first.ledger.settledBefore == firstNow.addingTimeInterval(-60 * 86_400))
+        // 第 5–39 天开启的周期早于第 40 天 07:30 → 35 夜记账，首个打分周期是第 5 天的。
+        #expect(first.ledger.settledScoredNights == 35)
+        #expect(first.ledger.settledFirstScoredStart == EngineFixtures.cycle(day: 5).start)
+
+        // 第二次：库里取的是账本边界之后开始的周期（`store.cycles(from: settledBefore, …)`）。
+        let tail = cycles.filter { $0.start >= first.ledger.settledBefore }
+        let incremental = AgeInputsBuilder.scoredNights(ledger: first.ledger, cycles: tail, recoveries: recoveries, now: secondNow)
+        let full = AgeInputsBuilder.scoredNights(ledger: .empty, cycles: cycles, recoveries: recoveries, now: secondNow)
+        #expect(incremental.count == full.count)
+        #expect(incremental.count == 125)
+        #expect(incremental.firstScoredCycleStart == full.firstScoredCycleStart)
+        #expect(incremental.ledger == full.ledger)
+        // 账本之前的周期即使又被传进来也不重复计数。
+        let everything = AgeInputsBuilder.scoredNights(ledger: first.ledger, cycles: cycles, recoveries: recoveries, now: secondNow)
+        #expect(everything.count == 125)
+        // 时钟回拨（now 比上次早 30 天）：边界不后退，计数仍是账本 + 边界之后的周期。
+        let sameTail = early.filter { $0.start >= first.ledger.settledBefore }
+        let rewound = AgeInputsBuilder.scoredNights(
+            ledger: first.ledger, cycles: sameTail, recoveries: recoveries, now: firstNow.addingTimeInterval(-30 * 86_400)
+        )
+        #expect(rewound.ledger.settledBefore == first.ledger.settledBefore)
+        #expect(rewound.count == 95)
     }
 
     @Test("VO2 校准偏置：设置里存好的优先；没存但有校准值时按当前 60 日均值临时算；都没有为 nil")

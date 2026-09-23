@@ -88,8 +88,7 @@ public enum StatusItem {
     /// 卡尔曼增益 g = P / (P + σ²)，P 由 lnRMSSD 水平的 90% 可信区间半宽换算。区间退化为点（P = 0）→ 0。
     public static func gain(levelInterval: ClosedRange<Double>) -> Double {
         typealias S = AgeParameters.Status
-        let halfWidth = (levelInterval.upperBound - levelInterval.lowerBound) / 2
-        let sd = halfWidth / S.levelIntervalHalfWidthToSD
+        let sd = S.levelPosteriorSD(levelInterval: levelInterval)
         let p = sd * sd
         let sigmaSquared = S.observationNoiseSDLnRMSSD * S.observationNoiseSDLnRMSSD
         return p / (p + sigmaSquared)

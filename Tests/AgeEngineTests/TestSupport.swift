@@ -12,9 +12,9 @@ func makeProfile(sex: Sex = .male, ageYears: Double = 40) -> UserProfile {
     UserProfile(sex: sex, ageYears: ageYears, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
 }
 
-/// 简写观测：后验 SD 1、样本 30、不过期。
+/// 简写观测：后验 SD 1、不过期。
 func observation(_ value: Double, isStale: Bool = false) -> MetricObservation {
-    MetricObservation(value: value, posteriorSD: 1, sampleCount: 30, isStale: isStale)
+    MetricObservation(value: value, posteriorSD: 1, isStale: isStale)
 }
 
 // MARK: - Task 4：状态项与周更器的替身
@@ -79,11 +79,11 @@ func makeTypicalInputs() -> AgeInputs {
     AgeInputs(
         profile: makeProfile(sex: .male, ageYears: 40),
         metrics: [
-            .vo2Max: MetricObservation(value: 55, posteriorSD: 2.0, sampleCount: 12),
-            .sleepRHR: MetricObservation(value: 52, posteriorSD: 1.5, sampleCount: 60),
-            .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0, sampleCount: 8),
-            .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05, sampleCount: 30),
-            .systolicBP: MetricObservation(value: 112, posteriorSD: 5.0, sampleCount: 9),
+            .vo2Max: MetricObservation(value: 55, posteriorSD: 2.0),
+            .sleepRHR: MetricObservation(value: 52, posteriorSD: 1.5),
+            .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0),
+            .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05),
+            .systolicBP: MetricObservation(value: 112, posteriorSD: 5.0),
         ],
         vo2MaxCalibrationOffset: 0
     )

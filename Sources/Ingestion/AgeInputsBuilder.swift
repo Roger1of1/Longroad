@@ -7,14 +7,16 @@ import VitalsCore
 ///
 /// 五指标的来源（阶段 3 Task 11 契约）：
 /// - **sleepRHR / walkingSpeed**：最新一份带该特征的 `DailyEngineOutput` 的 DLM 水平；posteriorSD = 90% 可信区间半宽 ÷ 1.645
-///   （`AgeParameters.Status.levelIntervalHalfWidthToSD`，与状态项同一换算）；样本数 = 传入输出里该特征有观测的夜数。
+///   （`AgeParameters.Status.levelPosteriorSD`，与状态项同一换算）。
 /// - **vo2Max**：近 `vo2MaxWindowDays` 日合格 Apple 样本（有限且在 `AgeParameters.Metric.VO2Max.clampRange` 内）的均值；
 ///   posteriorSD = `vo2MaxSampleSD` / √n；`isStale` = 近 `AgeParameters.Metric.VO2Max.staleAfterDays` 日无样本；窗内一条都没有则不出现。
+///   传入的样本可以是全部历史（`AgeService` 传的就是）：观测只用 60 日窗，校准门另数累计合格条数（「窗内 ≥1 且累计 ≥3」）。
 /// - **sleepRegularity**：`SleepRegularityIndex` 从近 `sriWindowDays` 日睡眠算 5 个周值（最近一窗以昨天为末日，逐窗前推 7 天），
-///   `smoothed` 取最近 4 个非 nil 周的均值；posteriorSD = 周间样本 SD ÷ √n；不足 4 个有效周则不出现。
+///   `smoothed` 取最近 4 个非 nil 周的均值；posteriorSD = 同样这 4 个周值的样本 SD ÷ √4（与均值同一窗）；不足 4 个有效周则不出现。
 /// - **systolicBP**：阶段 3 不接（nil）。
 /// 校准偏置：`settings.vo2MaxCalibrationOffset`（设置页填校准值时一次算好）优先；没存但有校准值时按当前 60 日均值临时算——
 /// 只是首周过渡，Task 15 设置页要在写入校准值时调 `vo2MaxCalibrationOffset(calibration:samples:now:)` 存下来。
+/// 校准门的累计打分夜数与首个打分周期由 `scoredNights(ledger:cycles:recoveries:now:)` 按账本增量算好传入，不再整表建行。
 public enum AgeInputsBuilder {
     /// 规格 6.3：VO2 max 取 60 日均值。
     public static let vo2MaxWindowDays = 60
@@ -26,12 +28,72 @@ public enum AgeInputsBuilder {
     public static let sriWeekCount = 5
     /// 规格 6.5 末条：个体内相关用最近 90 天的日级 d_t。
     public static let correlationWindowDays = 90
+    /// 裁定值，规格未给：周期开始这么多天后，它的 recovery 打分状态视为定稿，记进 `ScoredNightsLedger` 不再重读。
+    /// WHOOP 打分在数小时内完成，补拉与重评在数天内；取 60 天（与 VO2 max 窗同长）留足余量。（2026-09-22）
+    public static let scoredNightsSettleDays = 60
+
+    /// 打分夜的增量账本（`AgeService` 存在 `_ageWeekly` 负载里；版本不等或解不开时从 `empty` 整表重建）。
+    ///
+    /// 校准门的累计打分夜数与首个打分周期只随新周期单调变化，每周整表取全部周期与 recovery 只为这两个数，用得越久越贵。
+    /// 账本把开始早于 `settledBefore` 的周期记成定稿：周更只需取 `settledBefore` 之后开始的周期与它们的 recovery。
+    /// 定稿假设不成立的路径：一是备份导入把更早的观测并进已有的库（导入不碰派生状态行）；二是规格 11.3 的首次启动回填
+    /// 90 天（尚未接线）若在首次周更之后才把开始早于 `settledBefore` 的周期写进库。两者都会让账本少数那些行，直到下一次
+    /// `AgeEngine.version` 升级让 `_ageWeekly` 过期、整表重建；只影响首次解除校准中的时点与事件里的计数（解除后由
+    /// `WeeklyAgeUpdater` 锁存）。接回填的任务要么等回填写完再做首次周更，要么写入这类周期后让 `_ageWeekly` 作废。
+    /// 账本不看写入时刻（`RawObservation.fetchedAt`），因为 `VitalsStore` 没有按写入时刻取周期的查询。
+    public struct ScoredNightsLedger: Sendable, Equatable, Codable {
+        /// 开始时刻早于它的周期已记账。
+        public let settledBefore: Date
+        /// 已记账周期里打分的夜数。
+        public let settledScoredNights: Int
+        /// 已记账周期里最早的打分周期开始时刻；还没有则 nil。
+        public let settledFirstScoredStart: Date?
+
+        /// 空账本：什么都没记，下一次周更整表取。
+        public static let empty = ScoredNightsLedger(settledBefore: .distantPast, settledScoredNights: 0, settledFirstScoredStart: nil)
+
+        public init(settledBefore: Date, settledScoredNights: Int, settledFirstScoredStart: Date?) {
+            precondition(settledScoredNights >= 0, "settledScoredNights 不能为负")
+            self.settledBefore = settledBefore
+            self.settledScoredNights = settledScoredNights
+            self.settledFirstScoredStart = settledFirstScoredStart
+        }
+    }
+
+    /// 账本之后开始的周期（`start ≥ ledger.settledBefore`；更早的忽略）逐个判打分，加上账本得累计打分夜数与首个打分周期开始时刻；
+    /// 开始早于 `now − scoredNightsSettleDays` 的周期并进新账本（`settledBefore` 只前移）。
+    /// 打分与引擎行同一口径（`FeatureRow.isScored`：recovery 存在且已打分）；空账本 + 全部周期 = 旧的整表 `rows.filter(\.isScored)`。
+    public static func scoredNights(
+        ledger: ScoredNightsLedger,
+        cycles: [CycleRecord],
+        recoveries: [CycleID: RecoveryRecord],
+        now: Date
+    ) -> (count: Int, firstScoredCycleStart: Date?, ledger: ScoredNightsLedger) {
+        let settleBefore = max(ledger.settledBefore, now.addingTimeInterval(-TimeInterval(scoredNightsSettleDays) * 86_400))
+        var count = ledger.settledScoredNights
+        var first = ledger.settledFirstScoredStart
+        var settledCount = ledger.settledScoredNights
+        var settledFirst = ledger.settledFirstScoredStart
+        for cycle in cycles where cycle.start >= ledger.settledBefore {
+            let row = FeatureRow(cycle: cycle, mainSleep: nil, recovery: recoveries[cycle.cycleID], labels: [])
+            guard row.isScored else { continue }
+            count += 1
+            first = min(first ?? cycle.start, cycle.start)
+            if cycle.start < settleBefore {
+                settledCount += 1
+                settledFirst = min(settledFirst ?? cycle.start, cycle.start)
+            }
+        }
+        let next = ScoredNightsLedger(settledBefore: settleBefore, settledScoredNights: settledCount, settledFirstScoredStart: settledFirst)
+        return (count, first, next)
+    }
 
     public static func inputs(
         profile: UserProfile,
         settings: ProfileSettings,
         outputs: [DailyEngineOutput],
-        rows: [FeatureRow],
+        scoredNights: Int,
+        firstScoredCycleStart: Date?,
         appleDailies: [AppleDailyRecord],
         vo2MaxSamples: [(date: Date, value: Double)],
         sleeps: [SleepRecord],
@@ -62,10 +124,11 @@ public enum AgeInputsBuilder {
         )
         let gate = CalibrationGateInputs(
             vo2MaxSamples: recentCount(vo2, since: now.addingTimeInterval(-sampleWindow)),
-            scoredNights: rows.filter(\.isScored).count,
+            vo2MaxSamplesTotal: cumulativeVO2SampleCount(vo2MaxSamples, now: now),
+            scoredNights: scoredNights,
             sriValidWeeks: weekly.count,
             walkingSpeedWeeks: walkingSpeedWeeks(appleDailies: appleDailies, now: now, calendar: calendar),
-            daysSinceFirstScored: daysSinceFirstScored(rows: rows, now: now, calendar: calendar)
+            daysSinceFirstScored: daysSinceFirstScored(firstScoredCycleStart: firstScoredCycleStart, now: now, calendar: calendar)
         )
         return (inputs, gate)
     }
@@ -88,14 +151,12 @@ public enum AgeInputsBuilder {
         TimeInterval(AgeParameters.Display.CalibrationExit.sampleWindowDays) * 86_400
     }
 
-    /// 最新一份带该特征的输出的水平；样本数 = 有观测（`deviationFromLevel` 非 nil）的夜数。
+    /// 最新一份带该特征的输出的水平与水平后验 SD（`AgeParameters.Status.levelPosteriorSD`，负数或非有限按 0）。
     static func levelObservation(_ key: FeatureKey, outputs: [DailyEngineOutput]) -> MetricObservation? {
         guard let latest = outputs.last(where: { $0.features[key] != nil }),
               let feature = latest.features[key], feature.level.isFinite else { return nil }
-        let halfWidth = (feature.levelInterval.upperBound - feature.levelInterval.lowerBound) / 2
-        let sd = max(0, halfWidth / AgeParameters.Status.levelIntervalHalfWidthToSD)
-        let observed = outputs.filter { $0.features[key]?.deviationFromLevel != nil }.count
-        return MetricObservation(value: feature.level, posteriorSD: sd.isFinite ? sd : 0, sampleCount: observed)
+        let sd = max(0, AgeParameters.Status.levelPosteriorSD(levelInterval: feature.levelInterval))
+        return MetricObservation(value: feature.level, posteriorSD: sd.isFinite ? sd : 0)
     }
 
     /// 窗内、有限、在可信范围内的样本，按时刻升序。
@@ -107,14 +168,18 @@ public enum AgeInputsBuilder {
             .sorted { $0.date < $1.date }
     }
 
+    /// 校准门的 VO2 max 累计条数：传入样本里不晚于 `now`、有限且在可信范围内的条数（不限 60 日窗）。
+    static func cumulativeVO2SampleCount(_ samples: [(date: Date, value: Double)], now: Date) -> Int {
+        let range = AgeParameters.Metric.VO2Max.clampRange
+        return samples.filter { $0.date <= now && $0.value.isFinite && range.contains($0.value) }.count
+    }
+
     static func vo2MaxObservation(_ qualified: [(date: Date, value: Double)], now: Date) -> MetricObservation? {
         guard let mean = DeterministicStats.mean(qualified.map(\.value)) else { return nil }
         let staleStart = now.addingTimeInterval(-TimeInterval(AgeParameters.Metric.VO2Max.staleAfterDays) * 86_400)
-        let n = qualified.count
         return MetricObservation(
             value: mean,
-            posteriorSD: vo2MaxSampleSD / Double(n).squareRoot(),
-            sampleCount: n,
+            posteriorSD: vo2MaxSampleSD / Double(qualified.count).squareRoot(),
             isStale: recentCount(qualified, since: staleStart) == 0
         )
     }
@@ -135,10 +200,13 @@ public enum AgeInputsBuilder {
         return values
     }
 
+    /// 平滑 SRI 与它的标准误：均值与 SD / √n 用同一窗——`SleepRegularityIndex.smoothed` 取的最近 `smoothingWeeks` 个周值
+    ///（周值最多 5 个，只把均值那 4 个算进 SE；否则最老一周的离散会凭空进统计半宽，反过来也会低估）。
     static func sriObservation(weekly: [Double]) -> MetricObservation? {
         guard let smoothed = SleepRegularityIndex.smoothed(weekly: weekly) else { return nil }
-        let n = weekly.count
-        return MetricObservation(value: smoothed, posteriorSD: (DeterministicStats.sampleSD(weekly) ?? 0) / Double(n).squareRoot(), sampleCount: n)
+        let recent = Array(weekly.suffix(AgeParameters.Microlife.SRI.smoothingWeeks))
+        let standardError = (DeterministicStats.sampleSD(recent) ?? 0) / Double(recent.count).squareRoot()
+        return MetricObservation(value: smoothed, posteriorSD: standardError)
     }
 
     /// 近 8 周里至少有一条步速样本的周数（按 `WeekIndex` 分组）。
@@ -151,9 +219,9 @@ public enum AgeInputsBuilder {
     }
 
     /// 首个打分周期开始的当地日到 `now` 当地日的整天数；没有打分周期为 0。
-    static func daysSinceFirstScored(rows: [FeatureRow], now: Date, calendar: Calendar) -> Int {
-        guard let first = rows.filter(\.isScored).min(by: { $0.cycleStart < $1.cycleStart }) else { return 0 }
-        let start = calendar.startOfDay(for: first.cycleStart)
+    static func daysSinceFirstScored(firstScoredCycleStart: Date?, now: Date, calendar: Calendar) -> Int {
+        guard let firstScoredCycleStart else { return 0 }
+        let start = calendar.startOfDay(for: firstScoredCycleStart)
         let today = calendar.startOfDay(for: now)
         return max(0, calendar.dateComponents([.day], from: start, to: today).day ?? 0)
     }

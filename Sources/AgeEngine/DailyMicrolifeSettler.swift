@@ -2,7 +2,10 @@ import Foundation
 import ModelEngine
 import VitalsCore
 
-/// 每日微生命结算与 28 天滚动均值（规格 6.6「换算」「聚合」）。纯函数、确定性。
+/// 每日微生命结算（规格 6.6「换算」）。纯函数、确定性。
+///
+/// 规格 6.6「聚合」的 28 天滚动均值还没有消费方：接线时按日窗（dayIndex）过滤可评估日，而不是取最后 28 条——
+/// 缺结算的日子会让「最后 28 条」跨出 28 个日历日。
 public enum DailyMicrolifeSettler {
 
     private typealias P = AgeParameters.Microlife
@@ -49,16 +52,5 @@ public enum DailyMicrolifeSettler {
             isEvaluable: labels.isDisjoint(with: P.unevaluableLabels),
             isPartial: steps == nil || totalSleepTime == nil
         )
-    }
-
-    // MARK: - 28 天滚动均值
-
-    /// 输入按日期升序、最多 28 条（多于 28 条只取最近 28 条）；只计可评估日；可评估日 ≥ 14 才给均值，否则 nil。
-    /// 不做求和（Jensen 不等式），也不补零。
-    public static func rollingMean28(_ days: [DailyMicrolives]) -> Double? {
-        let window = days.suffix(P.rollingWindowDays)
-        let evaluable = window.filter(\.isEvaluable)
-        guard evaluable.count >= P.rollingMinimumEvaluable else { return nil }
-        return DeterministicStats.mean(evaluable.map(\.value))
     }
 }

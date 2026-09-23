@@ -110,8 +110,14 @@ public enum BaselineAgeCalculator {
         b: Double = AgeParameters.Gompertz.b,
         retention set: RetentionSet = .mid
     ) -> Double {
-        let sum = contributions(inputs, b: b, retention: set).reduce(0) { $0 + $1.years }
-        let shrunk = shrinkage(ageYears: inputs.profile.ageYears) * sum
+        center(of: contributions(inputs, b: b, retention: set), ageYears: inputs.profile.ageYears)
+    }
+
+    /// 同上，由已经算好的一组贡献出中心值：周更只算一趟 (b 0.09, r mid) 贡献，中心、区间与持久化的贡献出自同一趟。
+    /// 按贡献的顺序求和（`contributions` 固定 `AgeMetric.allCases` 顺序），与 `center(_:b:retention:)` 逐位相同。
+    public static func center(of contributions: [MetricContribution], ageYears: Double) -> Double {
+        let sum = contributions.reduce(0) { $0 + $1.years }
+        let shrunk = shrinkage(ageYears: ageYears) * sum
         let range = AgeParameters.Clamp.totalDeltaYears
         return min(max(shrunk, range.lowerBound), range.upperBound)
     }
