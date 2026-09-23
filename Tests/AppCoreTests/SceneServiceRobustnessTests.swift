@@ -262,4 +262,21 @@ struct SceneServiceRobustnessTests {
         try await harness.service.refreshPosition(reason: .postureOrPosition)
         #expect(try await harness.degradedCount(key: AppCoreConstants.Events.sceneRefreshFailedKey) == 2, "新的当地日再记一行")
     }
+
+    @Test("并发的刷新同时撞上同一个降级（手表一次同步同时交付心率与锻炼）：当日仍只落一行（跨组核验第 8 条）")
+    func concurrentRefreshesRecordOneDegradationPerDay() async throws {
+        for _ in 0..<10 {
+            let harness = try await Harness()
+            try await harness.seedNormalDay()
+            await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50, heartRate: 60)
+            await harness.querying.setBucketError(FakeFailure(message: "未授权"))
+
+            // heartRate 交付走位置刷新，workoutType 交付走 exerciseEnded，两条路径不经场景刷新合并，在场景服务里并发。
+            async let position: Void = harness.service.refreshPosition(reason: .postureOrPosition)
+            async let exercise: Void = harness.service.exerciseEnded(at: Fixture.at(day: 0, hour: 9.5))
+            _ = try await (position, exercise)
+
+            #expect(try await harness.degradedCount(key: AppCoreConstants.Events.sceneRefreshFailedKey) == 1)
+        }
+    }
 }

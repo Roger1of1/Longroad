@@ -27,6 +27,8 @@ public actor SceneService {
     private let budget: ReloadBudget
     private let recognition: ActivityRecognitionStore
     private let degradations: SceneDegradationLedger
+    /// 正在落行的 `degraded`（账本键 @ 当地日键）：见 `recordDegradationOncePerDay`。
+    private var degradationsInFlight: Set<String> = []
     private let protectedDataAvailable: @Sendable () async -> Bool
     private let now: @Sendable () -> Date
     private let calendar: Calendar
@@ -408,15 +410,22 @@ public actor SceneService {
     // MARK: - degraded 事件
 
     /// 同一个 `ledgerKey`（默认就是事件键）每个当地日只落一行 `degraded`；已落过的只记日志。
+    ///
+    /// 检查账本与记入账本之间隔着一次 VitalsStore 的 actor 跳转，而本服务可重入：并发的刷新（workoutType 交付的 `exerciseEnded`
+    /// 不经触发中枢的场景刷新合并、会话服务的 `refreshForSession`）会都看到「今日未记」而各落一行（跨组核验第 8 条）。所以写之前
+    /// 先在内存里占位（账本键 @ 当地日），占着的只记日志；写完无论成败撤占位，成功才进账本——写失败下一次刷新再试。
     private func recordDegradationOncePerDay(
         cycleID: String, key: String, ledgerKey: String? = nil, reason: String, at: Date
     ) async throws {
         let dayKey = ReloadBudget.dayKey(for: at, calendar: calendar)
         let entry = ledgerKey ?? key
-        guard !degradations.isRecorded(entry, dayKey: dayKey) else {
-            logger.debug("degraded \(entry, privacy: .public) 今日已记，这次只记日志")
+        let slot = entry + "@" + dayKey
+        guard !degradations.isRecorded(entry, dayKey: dayKey), !degradationsInFlight.contains(slot) else {
+            logger.debug("degraded \(entry, privacy: .public) 今日已记（或正在记），这次只记日志")
             return
         }
+        degradationsInFlight.insert(slot)
+        defer { degradationsInFlight.remove(slot) }
         try await store.recordDegradation(cycleID: CycleID(cycleID), key: key, reason: reason, at: at)
         degradations.markRecorded(entry, dayKey: dayKey)
     }
