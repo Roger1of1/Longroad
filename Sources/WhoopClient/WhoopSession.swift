@@ -18,15 +18,37 @@ public struct URLSessionTokenTransport: TokenTransport {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        var components = URLComponents()
-        components.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
-        request.httpBody = components.percentEncodedQuery.map { Data($0.utf8) }
+        request.httpBody = Self.formBody(fields)
 
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw WhoopError.http(status: -1)
         }
         return (data, http)
+    }
+
+    /// `application/x-www-form-urlencoded` 正文：`name=value` 按字段名排序后用 `&` 连接（正文确定、便于测试）。
+    ///
+    /// 修复（第二波 D 组）：原先用 `URLComponents.percentEncodedQuery` 生成，它按 URL query 的规则编码——`+` 在 query
+    /// 里是合法字符、原样保留，而表单解码把 `+` 当空格。`client_secret` / `code` / `refresh_token` 任一含 `+` 时，
+    /// 令牌端点读到的就是另一个值：刷新被判 invalid_grant → 清令牌、要求重新授权，且每次授权都再失败一次。
+    /// 现在名与值都只放行 RFC 3986 的非保留字符（ASCII 字母数字与 `-._~`），其余字节一律百分号编码。
+    static func formBody(_ fields: [String: String]) -> Data {
+        let body = fields
+            .sorted { $0.key < $1.key }
+            .map { "\(formEncoded($0.key))=\(formEncoded($0.value))" }
+            .joined(separator: "&")
+        return Data(body.utf8)
+    }
+
+    /// 只列 ASCII：`CharacterSet.alphanumerics` 含非 ASCII 字母，会让它们不经编码直接进正文。
+    private static let formUnreserved = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+    )
+
+    /// `addingPercentEncoding` 只在字符串无法转成 UTF-8 时返回 nil，Swift `String` 不会出现这种情况。
+    private static func formEncoded(_ string: String) -> String {
+        string.addingPercentEncoding(withAllowedCharacters: formUnreserved) ?? ""
     }
 }
 
