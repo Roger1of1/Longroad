@@ -74,22 +74,26 @@ extension StateBlock {
         }
     }
 
-    /// 观测向量 F 中属于该块的分量。
-    func observationComponents(for observation: DLMObservation) -> [Double] {
+    /// 观测向量 F 中属于该块的分量，追加到 `components` 末尾（`DiscountDLM.observationVector` 逐块拼接）。
+    func appendObservationComponents(for observation: DLMObservation, to components: inout [Double]) {
         switch self {
         case .level:
-            return [1]
+            components.append(1)
         case .trend:
-            return [1, 0]
+            components.append(1)
+            components.append(0)
         case .regression(let count, _):
             // R-3-7：长度不符是调用方（Task 6 FeatureFilter）的编程错误，不是数据缺失，立即暴露
             precondition(observation.regressors.count == count,
                          "回归量个数 \(observation.regressors.count) 与回归块维数 \(count) 不符")
-            return observation.regressors
+            components.append(contentsOf: observation.regressors)
         case .indicator:
-            return [observation.indicator]
+            components.append(observation.indicator)
         case .fourier(let harmonics, _, _):
-            return Array(repeating: [1.0, 0.0], count: harmonics).flatMap { $0 }
+            for _ in 0..<harmonics {
+                components.append(1)
+                components.append(0)
+            }
         }
     }
 }

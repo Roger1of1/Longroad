@@ -34,13 +34,26 @@ public enum FeatureFilter {
         regressors: Regressors?,
         cusumFrozen: Bool
     ) -> DLMStep? {
-        let dimension = spec.stateDimension
+        step(&state, key: key, model: DLMModel(spec: spec), row: row, regressors: regressors, cusumFrozen: cusumFrozen)
+    }
+
+    /// 同上，DLM 的派生量（G、回归下标、折扣因子）取自预建的 `DLMModel`（`EngineRunner` 每次运行每个键建一次）。
+    static func step(
+        _ state: inout FeatureFilterState,
+        key: FeatureKey,
+        model: DLMModel,
+        row: FeatureRow,
+        regressors: Regressors?,
+        cusumFrozen: Bool
+    ) -> DLMStep? {
+        let dimension = model.dimension
         guard state.dlm.mean.count == dimension,
               state.dlm.covariance.count == dimension * dimension else { return nil }
 
         // 局部变量不与同名静态方法同名（`var mask = mask(...)` 是「变量在自身初值中使用」的编译错误）。
         var updateMask = mask(key: key, labels: row.labels, cusumFrozen: cusumFrozen)
-        let regressionColumns = regressionCount(in: spec)
+        // regression 块的总列数 = 回归块下标个数。
+        let regressionColumns = model.regressionIndices.count
         let regressorValues: [Double]
         if regressionColumns == 0 {
             // 该特征没有回归块（呼吸率、皮温、SpO2、行为特征等），协变量与它无关，传空向量。
@@ -75,7 +88,7 @@ public enum FeatureFilter {
 
         let result = DiscountDLM.step(
             &state.dlm,
-            spec: spec,
+            model: model,
             observation: observation,
             mask: updateMask,
             processNoiseMultiplier: processNoiseMultiplier
@@ -187,14 +200,6 @@ public enum FeatureFilter {
         case .lnRMSSD: row.hrvNoiseMultiplier
         case .sleepRHR: row.rhrNoiseMultiplier
         default: 1
-        }
-    }
-
-    /// regression 块的总列数；没有回归块返回 0。
-    private static func regressionCount(in spec: DLMSpec) -> Int {
-        spec.blocks.reduce(0) { total, block in
-            if case .regression(let count, _) = block { return total + count }
-            return total
         }
     }
 

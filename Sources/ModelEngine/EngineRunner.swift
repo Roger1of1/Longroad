@@ -26,10 +26,12 @@ public enum EngineRunner {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
         )
+        // 运行内复用的派生量（不进快照）：整段重放只建一次。
+        var context = EngineRunContext(profile: snapshot.profile)
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
-            outputs.append(advance(&snapshot, rows: rows, at: t))
+            outputs.append(advance(&snapshot, rows: rows, at: t, context: &context))
         }
         return (snapshot: snapshot, outputs: outputs)
     }
@@ -38,6 +40,16 @@ public enum EngineRunner {
     /// `rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int
+    ) -> DailyEngineOutput {
+        var context = EngineRunContext(profile: snapshot.profile)
+        return advance(&snapshot, rows: rows, at: t, context: &context)
+    }
+
+    // MARK: - 流水线本体
+
+    /// 一天的流水线。`context` 是运行内复用、不进快照的派生量（`EngineRunContext`），必须按 `snapshot.profile` 建。
+    static func advance(
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, context: inout EngineRunContext
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
@@ -157,14 +169,14 @@ public enum EngineRunner {
                 degradations.append(.layoutMismatch(key))
                 continue
             }
-            let spec = FeatureModelSpecs.spec(for: key, profile: profile)
             if key == .lnRMSSD {
                 replaceLnRMSSDPriorMeanIfDue(
                     &state, rows: rows, at: t, todayRow: todayRow, relabels: snapshot.relabels, profile: profile
                 )
             }
             guard let step = FeatureFilter.step(
-                &state, key: key, spec: spec, row: todayRow, regressors: regressors, cusumFrozen: cusumFrozen
+                &state, key: key, model: context.model(for: key), row: todayRow, regressors: regressors,
+                cusumFrozen: cusumFrozen
             ) else {
                 degradations.append(.layoutMismatch(key))
                 continue
@@ -207,7 +219,7 @@ public enum EngineRunner {
                 if let finding = LongTermChangeTest.evaluate(
                     key: key,
                     state: state.dlm,
-                    spec: FeatureModelSpecs.spec(for: key, profile: profile),
+                    spec: context.model(for: key).spec,
                     sampleCount56Days: sampleCount,
                     dayIndex: t
                 ) {
