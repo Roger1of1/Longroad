@@ -298,6 +298,57 @@ struct EngineResumePropertyTests {
         }
     }
 
+    @Test("编排器按 ingest 结果报得晚了的真实场景：来源把一个已闭合周期的开始往后挪 14 小时，编排器只报新的开始；与前一周期隔了 36 小时以上、它原来的位置插进一条更早的占位行——那一行的检查点被核对挡掉，从再前一份续跑，结果与全量重放逐字节相同")
+    func shiftedCycleStartInsertsEarlierPlaceholder() async throws {
+        let days = SyntheticHistory.days(90, seed: seed &+ 2)
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let engine = RecordingRealEngine(calibrationSimulations: Self.budget)
+        let clock = SteppingClock(Date(timeIntervalSince1970: 1_900_000_000))
+        let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        let world = World(
+            store: store, engine: engine, clock: clock,
+            service: EngineService(store: store, profile: profile, seed: seed, now: { clock.now }, engine: engine),
+            profile: profile
+        )
+        let fetchedAt = Date(timeIntervalSince1970: 1_890_000_000)
+        for (index, day) in days.enumerated() {
+            let end = index + 1 < days.count ? days[index + 1].onset : day.onset.addingTimeInterval(86_400)
+            _ = try await store.ingest(cycle: day.closedCycle(end: end), fetchedAt: fetchedAt)
+            _ = try await store.ingest(appleDaily: day.appleDaily(end: end, fetchedAt: fetchedAt), fetchedAt: fetchedAt)
+            _ = try await store.ingest(sleep: day.sleep(), fetchedAt: fetchedAt)
+            _ = try await store.ingest(recovery: day.recovery(), fetchedAt: fetchedAt)
+        }
+        let target = try #require(days.last)
+        _ = try await world.service.run(upTo: target.cycleID, forceReplay: false)
+        let targetIndex = engine.lastRows.count - 1
+
+        // 挪的是目标前第二个周期（下标 T−2）；它与前一个周期连续（中间没有占位行），挪后间隔 ≈ 38 小时 > 36 小时。
+        let shifted = days[days.count - 3]
+        let before = days[days.count - 4]
+        try #require(shifted.day == before.day + 1)
+        try #require(engine.lastRows[targetIndex - 2].cycleID == shifted.cycleID)
+        let newStart = shifted.onset.addingTimeInterval(14 * 3600)
+        try #require(newStart.timeIntervalSince(before.onset) > FeatureRowBuilder.missingCycleGapThreshold)
+        clock.advance(by: 3_600)
+        let revised = CycleRecord(
+            cycleID: shifted.cycleID, start: newStart, end: days[days.count - 2].onset, timezoneOffset: shifted.offset,
+            strain: shifted.strain, scoreState: .scored, updatedAt: Date(timeIntervalSince1970: 7_000)
+        )
+        #expect(try await store.ingest(cycle: revised, fetchedAt: clock.now).requiresReplay)
+
+        // 编排器的口径：周期取（新的）开始时刻。旧位置上现在是一条开始早于它的占位行（下标 T−2），挪过的周期在 T−1、目标在 T+1。
+        engine.beginRun()
+        let output = try await world.service.run(upTo: target.cycleID, forceReplay: true, earliestChange: newStart)
+        let rows = engine.lastRows
+        #expect(rows.count == targetIndex + 2)
+        #expect(rows[targetIndex - 2].cycleID.rawValue.hasPrefix(FeatureRowBuilder.missingCycleIDPrefix))
+        #expect(rows[targetIndex - 2].cycleStart < newStart)
+        try await verify(world, returned: output)
+        // 上界 = min(c − 1, …) = T−2：检查点 T−2 算的是挪之前的那一行（lastCycleID 与摘要都对不上）被挡掉，从 T−3 续跑。
+        let summary = try #require(try await store.events(kind: EngineService.replayEventKind).last)
+        #expect(try JSONDecoder().decode(EngineReplayEvent.self, from: summary.detail).resumedFromCheckpoint == targetIndex - 3)
+    }
+
     @Test("变化没报（earliestChange 报晚了）：摘要核对不过的检查点被跳过，结果仍与全量重放逐字节相同")
     func unreportedEarlierChangeStillMatches() async throws {
         let days = SyntheticHistory.days(90, seed: seed &+ 1)

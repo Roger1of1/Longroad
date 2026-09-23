@@ -246,6 +246,66 @@ struct EngineCheckpointTests {
         #expect(engine.calls.last == .replay(rows: 11))
     }
 
+    @Test("种子变了：检查点快照里的种子对不上，全量重放（AR(1) 校准取快照里的种子，在旧种子的状态上续跑与全量重放不等）")
+    func seedChangeFallsBackToReplay() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        _ = try await tenDaysThenEleventh(store: store, engine: engine)
+
+        // 同一个库、换一个种子的服务：主快照的档案与版本都对得上，走到 forceReplay 的续跑判定；检查点 5…8 的种子全是旧的。
+        let clock = clock
+        let reseeded = EngineService(store: store, profile: profile, seed: seed &+ 1, now: { clock.tick() }, engine: engine)
+        _ = try await reseeded.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(engine.calls.last == .replay(rows: 11))
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == nil)
+    }
+
+    @Test("校准预算变了：检查点快照里的预算与这个外壳全量重放会用的不同，全量重放")
+    func calibrationBudgetChangeFallsBackToReplay() async throws {
+        let (store, _) = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(10), into: store)
+        let clock = clock
+        // 真实引擎、小预算（十天还到不了校准，跑得很快）；检查点快照里记的是 120。
+        let first = RecordingRealEngine(calibrationSimulations: 120)
+        _ = try await EngineService(store: store, profile: profile, seed: seed, now: { clock.tick() }, engine: first)
+            .run(upTo: CycleID("10"), forceReplay: false)
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 10), into: store)
+        #expect(try await checkpointIndices(in: store) == [0, 5, 6, 7, 8])
+
+        let rebudgeted = RecordingRealEngine(calibrationSimulations: 80)
+        rebudgeted.beginRun()
+        _ = try await EngineService(store: store, profile: profile, seed: seed, now: { clock.tick() }, engine: rebudgeted)
+            .run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == nil)
+        #expect(rebudgeted.computed.count == 11)
+    }
+
+    @Test("续跑上界含上次 lastDayIndex − 1：库里留着晚于上次最后一行、摘要仍对得上的检查点（并发交错的残留）也不从它起跑——否则 R-17-2 要写的那几天没算过，事件缺天")
+    func checkpointsAtOrAfterPreviousLastDayAreNotUsed() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine)
+        // 检查点 {0, 5, 6, 7, 8} 都与当前的行对得上；把主快照退回检查点 5 的快照（lastDayIndex = 5），模拟快照比检查点旧的交错。
+        let five = try #require(try await store.loadState(featureKey: EngineCheckpointPolicy.featureKey(dayIndex: 5)))
+        let rolledBack = try JSONDecoder().decode(EngineCheckpoint.self, from: five.data).snapshot
+        try await store.saveEngineSnapshot(
+            try JSONEncoder().encode(rolledBack), engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 5, hour: 23)
+        )
+
+        // 只报了目标（第 10 天）的变化：c = 10。上界 = min(9, 9, 5 − 1) = 4 → 只剩检查点 0；不看上次最后一行就会挑 8。
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 10, hour: 23))
+        let summary = try #require(try await replayEvents(in: store).last)
+        #expect(summary.resumedFromCheckpoint == 0)
+        #expect(summary.previousLastDayIndex == 5)
+        // 这次写的 engineRun = 下标 5…10（与全量重放按 R-17-2 写的集合相同）：周期 "6"…"10" 各两条（首跑一条 + 这次一条）。
+        let runs = try await store.events(kind: EngineService.engineRunEventKind)
+        for cycle in 6...10 {
+            #expect(runs.filter { $0.cycleID == "\(cycle)" }.count == 2, "周期 \(cycle)")
+        }
+        #expect(runs.filter { $0.cycleID == "11" }.count == 1)
+        #expect(runs.filter { $0.cycleID == "5" }.count == 1)
+    }
+
     @Test("增量路径不记检查点，也不动已有的；全量重放把旧的整组换掉")
     func advanceLeavesCheckpointsAlone() async throws {
         let (store, _) = try makeStore()

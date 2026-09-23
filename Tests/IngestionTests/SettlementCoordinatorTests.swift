@@ -744,9 +744,10 @@ struct SettlementCoordinatorTests {
         #expect(settlement?.isProvisional == false)
         // 正式结算没有被这个中间态覆盖：版本戳仍是打分那一版的 100。
         #expect(settlement?.sourceUpdatedAt == Date(timeIntervalSince1970: 100))
-        // 派生状态没被作废，不会白白触发一次重放。只数那一行：审查第三步 S1 起库里还有「需要重新授权」的标志行
-        //（编排器读标志时自愈写回，updatedAt = distantPast），全表行数不再是这条断言要看的东西。
-        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == "lnRMSSD" })) == 1)
+        // 派生状态没被作废，不会白白触发一次重放。审查第三步 S1 起库里还有「需要重新授权」的标志行（编排器读标志时自愈写回，
+        // updatedAt = distantPast，不是派生状态）：除它之外全表仍只有那一行——与原断言「全表 1 行」同一个意思，不放宽到只数一个键。
+        let reauthKey = EngineStateRecord.whoopReauthFeatureKey
+        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey != reauthKey })) == 1)
     }
 
     @Test("来源重算且仍是 SCORED 时照旧走修正路径")
@@ -782,8 +783,9 @@ struct SettlementCoordinatorTests {
         #expect(try await store.latestSettlement()?.sourceUpdatedAt == Date(timeIntervalSince1970: 900))
         // 阶段 2（Task 17 风险闸裁定）：修正路径不再作废派生状态——重放由引擎的 forceReplay 保证，作废反而让引擎
         // 走 noSnapshot、把全部历史事件重写一遍（见 `correctionRewritesOnlyTargetDayEvents`）。这一行阶段 1 是 `== 0`。
-        // 只数那一行（审查第三步 S1 的重授权标志行也在 EngineStateRecord 里，见上一条测试）。
-        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == "lnRMSSD" })) == 1)
+        // 除重授权标志行之外全表仍只有那一行（审查第三步 S1 的标志行也在 EngineStateRecord 里，见上一条测试）。
+        let reauthKey = EngineStateRecord.whoopReauthFeatureKey
+        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey != reauthKey })) == 1)
     }
 
     // MARK: - 阶段 2 Task 17：引擎接线（R-17-1 / R-17-2 / R-17-5，承接清单 I1、I2）

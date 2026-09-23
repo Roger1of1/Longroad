@@ -121,6 +121,60 @@ struct SettlementEarliestChangeTests {
         #expect(await engine.earliestChanges == [EngineFixtures.cycle(day: 7).start])
     }
 
+    @Test("只有这一页里上一周期被来源修改（劳损重算，replaced）、睡眠与 Apple 日聚合都 unchanged：earliestChange = 那个周期的开始")
+    func revisedPreviousCycleAloneReportsItsStart() async throws {
+        let store = try makeStore()
+        let engine = FakeEngine()
+        let source = await whoop(day: 4)
+        #expect(await coordinator(whoop: source, store: store, engine: engine, now: morning(day: 4)).settle(trigger: .foreground)
+            == .settled(CycleID("5")))
+        // 一小时后同一页再拉：第 3 天周期的劳损被 WHOOP 重算（updatedAt 变新）；白天窗不变，Apple 日聚合原样 unchanged。
+        await source.setCycles([EngineFixtures.cycle(day: 4, isOpen: true), EngineFixtures.cycle(day: 3, strain: 15, updatedAt: 60)])
+        #expect(await coordinator(whoop: source, store: store, engine: engine, now: morning(day: 4).addingTimeInterval(3_600))
+            .settle(trigger: .foreground) == .alreadySettled(CycleID("5")))
+
+        #expect(await engine.calls.last == FakeEngine.Call(cycleID: CycleID("5"), forceReplay: true))
+        #expect(await engine.earliestChanges.last == EngineFixtures.cycle(day: 3).start)
+    }
+
+    /// 追赶夹具（与 `SettlementAgeAndCatchUpTests.gapTriggersPagedCatchUp` 同一形状）：库里第 0–4 天齐全，WHOOP 那边第 5–7 天
+    /// 的周期本地从没拉过，这一页是第 9 天清晨（进行中的第 9 天 + 已闭合的第 8 天）。
+    private func gapSource() async -> FakeWhoopSource {
+        let source = await whoop(day: 9)
+        await source.setHistoryCycles((5..<8).map { EngineFixtures.cycle(day: $0) })
+        await source.setSleeps((5..<10).map { EngineFixtures.sleep(day: $0) })
+        for day in 5..<9 { await source.setRecovery(EngineFixtures.recovery(day: day), for: CycleID("\(day + 1)")) }
+        return source
+    }
+
+    @Test("分页追赶拉回更早的周期与睡眠：earliestChange = 最早那觉的入睡时刻 − onsetTolerance（早于它自己的周期开始）")
+    func pagedCatchUpReportsEarliestSleepMinusTolerance() async throws {
+        let store = try makeStore()
+        try await ingest(days: 0..<5, into: store)
+        let engine = FakeEngine()
+        #expect(await coordinator(whoop: await gapSource(), store: store, engine: engine, now: morning(day: 9)).settle(trigger: .foreground)
+            == .settled(CycleID("10")))
+        #expect(await engine.calls == [FakeEngine.Call(cycleID: CycleID("10"), forceReplay: true)])
+        #expect(await engine.earliestChanges == [EngineFixtures.sleep(day: 5).start.addingTimeInterval(-DayBoundary.onsetTolerance)])
+    }
+
+    @Test("分页追赶只拉回新的周期（那几天的睡眠与 recovery 早已在库里、unchanged）：earliestChange = 最早拉回的周期的开始")
+    func pagedCatchUpReportsEarliestFetchedCycleStart() async throws {
+        let store = try makeStore()
+        try await ingest(days: 0..<5, into: store)
+        // 第 5–7 天的睡眠与 recovery 与 WHOOP 那边逐字段相同地先落库：追赶里只有这三个周期是新的。
+        let fetchedAt = EngineFixtures.date(day: 400)
+        for day in 5..<8 {
+            _ = try await store.ingest(sleep: EngineFixtures.sleep(day: day), fetchedAt: fetchedAt)
+            _ = try await store.ingest(recovery: EngineFixtures.recovery(day: day), fetchedAt: fetchedAt)
+        }
+        let engine = FakeEngine()
+        #expect(await coordinator(whoop: await gapSource(), store: store, engine: engine, now: morning(day: 9)).settle(trigger: .foreground)
+            == .settled(CycleID("10")))
+        #expect(await engine.calls == [FakeEngine.Call(cycleID: CycleID("10"), forceReplay: true)])
+        #expect(await engine.earliestChanges == [EngineFixtures.cycle(day: 5).start])
+    }
+
     @Test("首次结算、历史没变：forceReplay = false；earliestChange 只反映本次新落库的记录（目标周期与它的主睡眠）")
     func firstSettlementReportsOnlyNewRecords() async throws {
         let store = try makeStore()
