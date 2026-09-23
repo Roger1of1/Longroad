@@ -79,6 +79,8 @@ final class FakeEngineDriver: EngineDriving, Sendable {
 /// 可替换的锚点来源：测试里在两次运行之间换锚点，模拟 HealthKit 新记了一次经期。
 actor AnchorBox {
     private(set) var value: MenstrualAnchor?
+    /// 为 true 时 `read()` 抛错（模拟锁屏时 HealthKit 读不到经期记录）。
+    private(set) var failing = false
 
     init(_ value: MenstrualAnchor?) {
         self.value = value
@@ -86,6 +88,17 @@ actor AnchorBox {
 
     func set(_ newValue: MenstrualAnchor?) {
         value = newValue
+    }
+
+    func setFailing(_ failing: Bool) {
+        self.failing = failing
+    }
+
+    struct ReadFailure: Error {}
+
+    func read() throws -> MenstrualAnchor? {
+        if failing { throw ReadFailure() }
+        return value
     }
 }
 

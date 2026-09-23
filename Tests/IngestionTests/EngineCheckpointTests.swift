@@ -246,6 +246,29 @@ struct EngineCheckpointTests {
         #expect(engine.calls.last == .replay(rows: 11))
     }
 
+    @Test("锚点读取失败（锁屏最常见）：沿用快照里上次的锚点——检查点照常续跑，不以无锚点全量重放、不把整组检查点换成无锚点的；解锁后仍续跑")
+    func anchorReadFailureKeepsLastAnchor() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let lastRead = MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0)], cycleLengthDays: 28)
+        let anchor = AnchorBox(lastRead)
+        let service = try await tenDaysThenEleventh(store: store, engine: engine) { try await anchor.read() }
+
+        // 锁屏时的强制运行（N−1 闭合）：读不到锚点。
+        await anchor.setFailing(true)
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(engine.calls == [.replay(rows: 10), .advance(at: 9), .advance(at: 10)])
+        #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == 8)
+        let saved = try #require(try await store.loadEngineSnapshot())
+        #expect(try JSONDecoder().decode(EngineSnapshot.self, from: saved.data).anchor == lastRead)
+
+        // 解锁后 Apple 日聚合补齐又强制一次：锚点读到的仍是它，检查点对得上，照常续跑（不是第二次全量重放）。
+        await anchor.setFailing(false)
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(engine.calls.suffix(2) == [.advance(at: 9), .advance(at: 10)])
+        #expect(engine.calls.filter { if case .replay = $0 { return true } else { return false } }.count == 1)
+    }
+
     @Test("种子变了：检查点快照里的种子对不上，全量重放（AR(1) 校准取快照里的种子，在旧种子的状态上续跑与全量重放不等）")
     func seedChangeFallsBackToReplay() async throws {
         let (store, _) = try makeStore()

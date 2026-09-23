@@ -75,7 +75,10 @@ import VitalsCore
 /// 每次运行在建行前调 `anchorProvider`（组合根给女性且有经期记录的档案注入：HealthKit 最近 180 天经期起点 +
 /// `profile.menstrualCycleLengthDays`）。锚点进标签序列器（LUTEAL）与快照（相位）；**锚点变化不触发重放**——
 /// 增量路径直接把新锚点写进快照再推进，相位项的 β 由折扣 DLM 吸收；LUTEAL 标签在行里、行每次重建，
-/// 分层基线窗自然跟着变。锚点读取失败只记日志、按无锚点运行（相位退回占位、不打 LUTEAL），不让引擎停摆。
+/// 分层基线窗自然跟着变。锚点读取失败（锁屏时 HealthKit 读不到最常见）只记日志、**沿用快照里上次运行用的锚点**，不让引擎停摆；
+/// 没有快照、快照解不开或档案已变时才按无锚点运行（相位退回占位、不打 LUTEAL）。「读不到」不是「没有锚点」（跨组核验第 3 条）：
+/// 检查点的有效性要求锚点相等，按无锚点跑会让带锚点的检查点全部对不上而整段重放，并把整组检查点换成无锚点的；
+/// 解锁后读到锚点又对不上，再整段重放一次——续跑优化对这类用户每天早上失效两次。
 public actor EngineService: EngineRunning {
 
     public static let engineRunEventKind = "engineRun"
@@ -328,15 +331,26 @@ public actor EngineService: EngineRunning {
         index >= firstNewIndex || index == targetIndex
     }
 
-    /// 月经锚点：没有来源或读取失败都是 nil（失败只记日志，引擎照常运行）。
+    /// 月经锚点：没有来源是 nil；读取失败沿用快照里上次运行用的锚点（类型注释「月经锚点」），失败只记日志，引擎照常运行。
     private func loadAnchor() async -> MenstrualAnchor? {
         guard let anchorProvider else { return nil }
         do {
             return try await anchorProvider()
         } catch {
-            logger.notice("读取月经锚点失败，本次按无锚点运行：\(String(describing: error), privacy: .public)")
-            return nil
+            let last = await lastRunAnchor()
+            logger.notice(
+                "读取月经锚点失败，本次\(last == nil ? "按无锚点运行" : "沿用快照里上次的锚点", privacy: .public)：\(String(describing: error), privacy: .public)"
+            )
+            return last
         }
+    }
+
+    /// 快照里上次运行用的锚点。没有快照、读库失败、解不开，或快照的档案与当前不同（周期长度等变了，旧锚点不再对应这份档案）时 nil。
+    private func lastRunAnchor() async -> MenstrualAnchor? {
+        guard let stored = try? await store.loadEngineSnapshot(),
+              let snapshot = try? Self.decoder.decode(EngineSnapshot.self, from: stored.data),
+              snapshot.profile == profile else { return nil }
+        return snapshot.anchor
     }
 
     /// 库里的全部原始观测。四次查询；睡眠与 Apple 日聚合不设下限，配对按 `DayBoundary.mainSleep` 的规则按周期做
