@@ -8,15 +8,18 @@ extension AppCoreConstants {
     /// 相位 = (时刻 × 步频倍率 × 基准频率) mod 1；步频倍率是精神头的 `Spirit.cadenceScale`（规格 10.2 轴二表「步频」列）。
     /// 只影响 app 屏动画的快慢，不进任何数据（阶段 3 计划 Task 15 核心规则）。
     public enum Animation {
-        /// 裁定值，规格未给：走路 1.0 Hz（一秒一个完整步态周期，约 120 步/分的一半——成人自在步频 100–120 步/分，
-        /// 一个周期两步）。阶段 3 计划 Task 15。（2026-09-23）
+        /// 阶段 3 计划 Task 15 裁定值，规格未给：走路 1.0 Hz（一秒一个完整步态周期 = 两步，约 120 步/分，成人自在步频 100–120 步/分
+        /// 的上沿）。（2026-09-23）
         public static let walkingHz: Double = 1.0
-        /// 裁定值，规格未给：跑步 1.5 Hz（约 180 步/分，跑步常见步频）。（2026-09-23）
+        /// 裁定值，规格未给：跑步 1.5 Hz（一周期两步，约 180 步/分，跑步常见步频）。（2026-09-23）
         public static let runningHz: Double = 1.5
         /// 裁定值，规格未给：翻书 0.25 Hz（四秒翻一页的节奏，只为「在动」，不表示阅读速度）。（2026-09-23）
         public static let readingHz: Double = 0.25
         /// 裁定值，规格未给：站着看路与歇着的呼吸帧 0.2 Hz（成人静息呼吸约 12 次/分）。（2026-09-23）
         public static let breathingHz: Double = 0.2
+        /// 裁定值，规格未给：app 屏肢体动画的最短帧间隔 1/30 秒。最快的跑步 1.5 Hz × 1.10 一个周期约 0.6 秒、摊到 18 帧，
+        /// 看起来连续；不跟 ProMotion 跑满 120 帧，省电。（2026-09-23）
+        public static let minimumFrameInterval: Double = 1.0 / 30
     }
 
     // MARK: - 规格 10.6「app 屏」：底部两个入口

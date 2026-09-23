@@ -58,7 +58,7 @@ struct SceneScreen: View {
         let animates = SceneScreenFrame.animatesLimbs(reduceMotion: reduceMotion)
         Group {
             if animates {
-                TimelineView(.animation) { context in
+                TimelineView(.animation(minimumInterval: AppCoreConstants.Animation.minimumFrameInterval)) { context in
                     scene(at: context.date, animates: true)
                 }
             } else {
