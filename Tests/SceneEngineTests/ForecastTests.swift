@@ -533,6 +533,66 @@ struct WeatherForecasterTests {
         #expect(WeatherForecaster.timeline(from: end, until: start, step: step, inputs: inputs, parameters: p).isEmpty)
     }
 
+    @Test("时刻表与逐格 weather(at:) 重放逐位一致：起点带亚秒、跨 2^30 秒指数段、步长等于 / 不等于晴窗栅格")
+    func timelineMatchesPerPointReplayAcrossGrids() {
+        /// 逐格调 `weather(at:previous:)` 重放一张时刻表（每点各自求 19 个晴窗采样，不共用）。
+        func replay(from start: Date, until end: Date, step: TimeInterval, inputs: ForecastInputs) -> [WeatherTransition] {
+            let s0 = TwoProcessModel.homeostaticAtWake(inputs: inputs, parameters: p)
+            var previous: Weather?
+            var result: [WeatherTransition] = []
+            var index = 0
+            while true {
+                let t = start.addingTimeInterval(Double(index) * step)
+                if t > end { break }
+                let w = WeatherForecaster.weather(at: t, previous: previous, inputs: inputs, s0: s0, parameters: p)
+                if w != previous { result.append(WeatherTransition(at: t, weather: w)) }
+                previous = w
+                index += 1
+            }
+            return result
+        }
+        let grid = SceneConstants.Forecast.timelineStep
+        for fraction in [0, 0.456, 133.789] as [TimeInterval] {
+            for lastNight in [5.0, 6.5, 8.0] {
+                let base = GoldenDay.inputs(lastNightHours: lastNight, workoutEnd: GoldenDay.at(day: 0, hour: 15))
+                let wake = base.wakeTime.addingTimeInterval(fraction)
+                let inputs = ForecastInputs(
+                    episodes: base.episodes, wakeTime: wake, habitualWakeSecondsOfDay: base.habitualWakeSecondsOfDay,
+                    lastWorkoutEnd: base.lastWorkoutEnd, timezoneOffset: base.timezoneOffset, usesSteadyStateStart: false
+                )
+                for step in [grid, 2 * grid, 0.5 * grid, 450] {
+                    let end = wake.addingTimeInterval(16 * 3_600)
+                    let timeline = WeatherForecaster.timeline(from: wake, until: end, step: step, inputs: inputs, parameters: p)
+                    #expect(timeline == replay(from: wake, until: end, step: step, inputs: inputs), "fraction \(fraction) night \(lastNight) step \(step)")
+                }
+            }
+        }
+        // 起点在参考日期起 2^30 秒之前 50 分钟：窗口采样跨过二进制指数段边界，末位可能与栅格点不同的那几个采样退回直接求值。
+        let edge = Date(timeIntervalSinceReferenceDate: 1_073_741_824 - 3_000.25)
+        let edgeInputs = ForecastInputs(
+            episodes: [SleepEpisode(start: edge.addingTimeInterval(-8 * 3_600), end: edge)], wakeTime: edge,
+            habitualWakeSecondsOfDay: 25_200, lastWorkoutEnd: nil, timezoneOffset: 0, usesSteadyStateStart: false
+        )
+        let edgeEnd = edge.addingTimeInterval(4 * 3_600)
+        #expect(WeatherForecaster.timeline(from: edge, until: edgeEnd, step: grid, inputs: edgeInputs, parameters: p)
+            == replay(from: edge, until: edgeEnd, step: grid, inputs: edgeInputs))
+    }
+
+    @Test("E 可单独求：exerciseRecovery 与 components(at:).e 逐位相同，与 S₀、相位无关")
+    func exerciseRecoveryMatchesComponent() {
+        let workout = GoldenDay.at(day: 0, hour: 15)
+        let inputs = GoldenDay.inputs(lastNightHours: 6, workoutEnd: workout)
+        for hour in stride(from: 14.0, through: 20.0, by: 0.25) {
+            let t = GoldenDay.at(day: 0, hour: hour)
+            let e = TwoProcessModel.exerciseRecovery(at: t, lastWorkoutEnd: workout, parameters: p)
+            #expect(e == TwoProcessModel.components(at: t, inputs: inputs, s0: 0.3, parameters: p).e)
+            #expect(e == TwoProcessModel.components(at: t, inputs: inputs, s0: 0.9, parameters: p).e)
+        }
+        #expect(TwoProcessModel.exerciseRecovery(at: workout, lastWorkoutEnd: nil, parameters: p) == 0)
+        #expect(TwoProcessModel.exerciseRecovery(at: workout.addingTimeInterval(-1), lastWorkoutEnd: workout, parameters: p) == 0)
+        #expect(TwoProcessModel.exerciseRecovery(at: workout, lastWorkoutEnd: workout, parameters: p) == p.e0)
+    }
+
     @Test("ForecastInputs / Parameters Codable 往返")
     func codableRoundTrip() throws {
         let inputs = GoldenDay.inputs(lastNightHours: 6, nap: SleepEpisode(start: GoldenDay.at(day: -1, hour: 13), end: GoldenDay.at(day: -1, hour: 13.5)), workoutEnd: GoldenDay.at(day: 0, hour: 18))

@@ -59,28 +59,53 @@ public enum TwoProcessModel {
         s0: Double,
         parameters: ForecastParameters
     ) -> (s: Double, c: Double, w: Double, e: Double) {
-        let sinceWake = max(0, t.timeIntervalSince(inputs.wakeTime))
-        let s = 1 - (1 - s0) * exp(-sinceWake / (parameters.tauRiseHours * secondsPerHour))
-        let w = parameters.w0 * exp(-sinceWake / (parameters.tauWHours * secondsPerHour))
-
-        let phi24 = circadianPhase(inputs: inputs)
-        let phi12 = phi24 + parameters.phi12OffsetHours * secondsPerHour
-        let c = parameters.a24 * cos(2 * .pi * (t.timeIntervalSince(phi24)) / secondsPerDay)
-            + parameters.a12 * cos(2 * .pi * (t.timeIntervalSince(phi12)) / (secondsPerDay / 2))
-
-        let e: Double
-        if let workoutEnd = inputs.lastWorkoutEnd, t >= workoutEnd {
-            e = parameters.e0 * exp(-t.timeIntervalSince(workoutEnd) / (parameters.tauEMinutes * 60))
-        } else {
-            e = 0
-        }
-        return (s, c, w, e)
+        Evaluator(inputs: inputs, s0: s0, parameters: parameters).components(at: t)
     }
 
     /// R(t) = S + C + W + E。
     public static func resistance(at t: Date, inputs: ForecastInputs, s0: Double, parameters: ForecastParameters) -> Double {
-        let parts = components(at: t, inputs: inputs, s0: s0, parameters: parameters)
-        return parts.s + parts.c + parts.w + parts.e
+        Evaluator(inputs: inputs, s0: s0, parameters: parameters).resistance(at: t)
+    }
+
+    /// E(t) = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end；无运动或 t 在结束之前为 0。
+    /// 只依赖运动结束时刻与参数，不需要 S₀ 与昼夜相位：只要 E 的调用方（场景合成的 `exerciseRecovery`）不必先递推 S₀、再建日历。
+    public static func exerciseRecovery(at t: Date, lastWorkoutEnd: Date?, parameters: ForecastParameters) -> Double {
+        guard let workoutEnd = lastWorkoutEnd, t >= workoutEnd else { return 0 }
+        return parameters.e0 * exp(-t.timeIntervalSince(workoutEnd) / (parameters.tauEMinutes * 60))
+    }
+
+    /// 同一组输入上反复求 R(t) 的求值器（一张时刻表约 200 个栅格点）。φ₂₄ / φ₁₂ 只依赖输入，在构造时算一次——
+    /// 逐点求值时每次都要建一次 Calendar 求当地零点，那是时刻表的主要开销。各分量的算式与逐点求值一字不差，结果逐位相同。
+    struct Evaluator {
+        let inputs: ForecastInputs
+        let s0: Double
+        let parameters: ForecastParameters
+        let phi24: Date
+        let phi12: Date
+
+        init(inputs: ForecastInputs, s0: Double, parameters: ForecastParameters) {
+            self.inputs = inputs
+            self.s0 = s0
+            self.parameters = parameters
+            phi24 = TwoProcessModel.circadianPhase(inputs: inputs)
+            phi12 = phi24 + parameters.phi12OffsetHours * secondsPerHour
+        }
+
+        func components(at t: Date) -> (s: Double, c: Double, w: Double, e: Double) {
+            let sinceWake = max(0, t.timeIntervalSince(inputs.wakeTime))
+            let s = 1 - (1 - s0) * exp(-sinceWake / (parameters.tauRiseHours * secondsPerHour))
+            let w = parameters.w0 * exp(-sinceWake / (parameters.tauWHours * secondsPerHour))
+            let c = parameters.a24 * cos(2 * .pi * (t.timeIntervalSince(phi24)) / secondsPerDay)
+                + parameters.a12 * cos(2 * .pi * (t.timeIntervalSince(phi12)) / (secondsPerDay / 2))
+            let e = TwoProcessModel.exerciseRecovery(at: t, lastWorkoutEnd: inputs.lastWorkoutEnd, parameters: parameters)
+            return (s, c, w, e)
+        }
+
+        /// R(t) = S + C + W + E（加法顺序固定）。
+        func resistance(at t: Date) -> Double {
+            let parts = components(at: t)
+            return parts.s + parts.c + parts.w + parts.e
+        }
     }
 
     /// φ₂₄ 的绝对时刻：起床当日（当地，固定偏移日历）的 00:00 + 习惯起床钟点 + φ₂₄ 偏移（−2 h）。

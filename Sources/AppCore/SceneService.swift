@@ -272,8 +272,7 @@ public actor SceneService {
     /// E(now)：预报输入存在时按两过程模型算（`lastWorkoutEnd` 已含识别到的运动结束），否则 0。
     private func exerciseRecovery(_ context: Context, at now: Date) -> Double {
         guard let forecast = context.forecast else { return 0 }
-        let s0 = TwoProcessModel.homeostaticAtWake(inputs: forecast, parameters: .initial)
-        return TwoProcessModel.components(at: now, inputs: forecast, s0: s0, parameters: .initial).e
+        return TwoProcessModel.exerciseRecovery(at: now, lastWorkoutEnd: forecast.lastWorkoutEnd, parameters: .initial)
     }
 
     /// 会话的读 / 走交替段 → 姿态区间；走动段 Δu 按节奏表的预期步数（80 步/分）经阶梯换算，逐段累积起点步数。
