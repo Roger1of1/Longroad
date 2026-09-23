@@ -179,21 +179,28 @@ public enum RobustBaseline {
     /// 失败。这不是没测到，是这个 guard 在当前算法结构下本来就不可能被「窗内够、t 自己不够」的场景
     /// 触发；它仍然必须写在这里，因为窗内 <14 时（多在冷启动早期）`trend(t)` 也会不足，此时确实要靠
     /// 它整体短路掉整个通道（否则 `median` 无法把趋势加回原始单位）。
+    ///
+    /// 各夜的 `trend(i)` 与 `trend(t)` 由同一个 `SkinTempTrend` 按终点升序滑动求出（`window` 升序且都 < t），
+    /// 与逐窗调 `rollingMedian(endingAt:)` 逐位相同（`SkinTempTrendTests` 钉住），但每个下标只判一次合格性、
+    /// 不再为 16 个相邻窗各自筛选、分配、排序。
     private static func skinTempBaseline(
         rows: [FeatureRow],
         window: [Int],
         at t: Int,
         overrides: [Int: ContextLabel]
     ) -> (median: Double, mad: Double)? {
-        guard let trendAtT = rollingMedian(rows: rows, endingAt: t, overrides: overrides) else { return nil }
+        var trend = SkinTempTrend(rows: rows, overrides: overrides)
 
         // `window` 已按可用性筛过；趋势（60 日滚动中位数）不分层，见 `assess(… options:)` 的说明。
-        let detrended: [Double] = window.compactMap { i in
+        var detrended: [Double] = []
+        detrended.reserveCapacity(window.count)
+        for i in window {
             guard let x = AcuteChannel.skinTemp.value(in: rows[i]),
-                  let trendAtI = rollingMedian(rows: rows, endingAt: i, overrides: overrides)
-            else { return nil }
-            return x - trendAtI
+                  let trendAtI = trend.median(endingAt: i)
+            else { continue }
+            detrended.append(x - trendAtI)
         }
+        guard let trendAtT = trend.median(endingAt: t) else { return nil }
         guard detrended.count >= EngineParameters.Baseline.minimumValidNights,
               let median = DeterministicStats.median(detrended),
               let mad = DeterministicStats.mad(detrended, center: median),
@@ -214,6 +221,8 @@ public enum RobustBaseline {
     /// 直接调用本函数、配合纯线性序列（中位数是奇偶两种公式，59/61 是单值、60 是两值平均，精确相差
     /// 半步）才能把窗长本身从「有效值门槛」「逐值去趋势」等其余逻辑里摘出来单独钉住，
     /// 见 `RobustBaselineTests.rollingMedianWindowIsSixtyIndices`。
+    ///
+    /// 生产路径用 `SkinTempTrend` 的滑动实现；本函数是单窗参考实现，供上面那条窗长测试与「滑动 == 逐窗」等式测试。
     static func rollingMedian(
         rows: [FeatureRow],
         endingAt end: Int,
@@ -223,5 +232,94 @@ public enum RobustBaseline {
         let values = eligibleValues(.skinTemp, rows: rows, indices: start...end, overrides: overrides)
         guard values.count >= EngineParameters.Baseline.skinTempTrendMinimumValidNights else { return nil }
         return DeterministicStats.median(values)
+    }
+
+    // MARK: - 内部：皮温 60 日趋势的滑动实现
+
+    /// `rollingMedian(endingAt:)` 的滑动版：维护窗 `[max(0, end−59), end]` 内合格皮温值的升序数组，终点每前进一个下标
+    /// 只做「移入 end（若合格）+ 移出 end−60（若合格）」两次二分与一次数组内移动。终点一次跳过 ≥ 60 个下标（或回退）时
+    /// 整窗重建。中位数与 `DeterministicStats.median` 同式（奇数取中间、偶数取中间两数之和 / 2），而中位数只取决于
+    /// 多重集，所以与逐窗「筛选 → 排序 → 取中位」逐位相同。相等值按下标先后排（插在相等值之后、删相等值里最早的），
+    /// 与对按下标排列的值做稳定排序一致；比较相等而位不同的只有 ±0，皮温取不到。
+    struct SkinTempTrend {
+        private let rows: [FeatureRow]
+        private let overrides: [Int: ContextLabel]
+        /// 窗内合格皮温值，升序。
+        private var sorted: [Double] = []
+        /// 已纳入窗的最后一个下标；−1 表示还没有窗。
+        private var end = -1
+
+        init(rows: [FeatureRow], overrides: [Int: ContextLabel]) {
+            self.rows = rows
+            self.overrides = overrides
+            sorted.reserveCapacity(EngineParameters.Baseline.skinTempDetrendWindowDays)
+        }
+
+        /// 以 `newEnd` 为终点的 60 日趋势，等于 `RobustBaseline.rollingMedian(rows:endingAt: newEnd, overrides:)`。
+        /// 按终点升序调用最省；任意顺序都对（跳跃或回退时重建）。
+        mutating func median(endingAt newEnd: Int) -> Double? {
+            let windowDays = EngineParameters.Baseline.skinTempDetrendWindowDays
+            if newEnd < end || newEnd - end >= windowDays {
+                sorted.removeAll(keepingCapacity: true)
+                for index in max(0, newEnd - (windowDays - 1))...newEnd {
+                    if let value = eligibleSkinTemp(at: index) {
+                        insert(value)
+                    }
+                }
+                end = newEnd
+            }
+            while end < newEnd {
+                end += 1
+                if let value = eligibleSkinTemp(at: end) {
+                    insert(value)
+                }
+                let leaving = end - windowDays
+                if leaving >= 0, let value = eligibleSkinTemp(at: leaving) {
+                    remove(value)
+                }
+            }
+            let n = sorted.count
+            guard n >= EngineParameters.Baseline.skinTempTrendMinimumValidNights else { return nil }
+            // 与 `DeterministicStats.median` 同式。
+            if n % 2 == 1 {
+                return sorted[n / 2]
+            }
+            return (sorted[n / 2 - 1] + sorted[n / 2]) / 2
+        }
+
+        /// 第 i 行进趋势窗的皮温值：与 `eligibleValues(.skinTemp, …)` 同一判定（检测器可用、有效标签不含剔除标签、观测非 nil）。
+        private func eligibleSkinTemp(at index: Int) -> Double? {
+            RobustBaseline.isEligible(rows, at: index, overrides: overrides) ? AcuteChannel.skinTemp.value(in: rows[index]) : nil
+        }
+
+        /// 插在所有 ≤ value 的元素之后。
+        private mutating func insert(_ value: Double) {
+            var low = 0
+            var high = sorted.count
+            while low < high {
+                let middle = (low + high) / 2
+                if sorted[middle] <= value {
+                    low = middle + 1
+                } else {
+                    high = middle
+                }
+            }
+            sorted.insert(value, at: low)
+        }
+
+        /// 删掉第一个不小于 value 的元素（窗内必有与它相等的值：它当初以同一判定插入，此后没有别的途径删除）。
+        private mutating func remove(_ value: Double) {
+            var low = 0
+            var high = sorted.count
+            while low < high {
+                let middle = (low + high) / 2
+                if sorted[middle] < value {
+                    low = middle + 1
+                } else {
+                    high = middle
+                }
+            }
+            sorted.remove(at: low)
+        }
     }
 }
