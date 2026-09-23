@@ -6,8 +6,9 @@ import os
 ///
 /// 阶段 3 Task 12：`init` 里注册 BGTask（BGTaskScheduler 要求在启动完成前注册；处理器经 `AppEnvironment.shared()` 拿组合根，
 /// 后台唤醒时没有 UI 场景也能建）；`scenePhase == .active` 走触发 2（`AppEnvironment.appBecameActive`，引导走完之前不做）。
-/// 深链：组件的唯一 `widgetURL`（`dualvitals://scene`）落在场景屏（`SceneScreen.onOpenURL`）；WHOOP 的 OAuth 回调由
-/// `ASWebAuthenticationSession` 在会话内截获，不经这里。
+/// 深链：组件的唯一 `widgetURL`（`dualvitals://scene`）落在场景屏（`SceneScreen.onOpenURL`，按 `AppLink` 分类：回到场景屏并收起
+/// 设置 / 方法页；未知链接记日志忽略）；引导没走完时 `OnboardingScreen` 只记日志。WHOOP 的 OAuth 回调由
+/// `ASWebAuthenticationSession` 在会话内截获，不经 `onOpenURL` 处理。
 @main
 struct DualVitalsApp: App {
     @Environment(\.scenePhase) private var scenePhase

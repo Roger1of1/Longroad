@@ -1,4 +1,5 @@
 import AppCore
+import os
 import SceneRendering
 import SwiftUI
 
@@ -14,6 +15,7 @@ struct SceneScreen: View {
     @State private var model: SceneScreenModel
     @State private var showsSettings = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene-screen")
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -48,9 +50,25 @@ struct SceneScreen: View {
         .onChange(of: environment.sceneRevision) {
             Task { await model.load() }
         }
-        .onOpenURL { _ in
-            // 组件的唯一深链（`dualvitals://scene`）落在这一屏：收起设置，回到画面。
+        .onOpenURL { url in
+            handle(url)
+        }
+    }
+
+    // MARK: - 链接
+
+    /// 组件的唯一深链（`dualvitals://scene`）落在这一屏：收起叠在上面的设置页（方法页在设置页的导航栈里，一起收起），回到画面。
+    /// WHOOP 回调由 `ASWebAuthenticationSession` 在会话内截获，不在这里处理（`AppLink`）；其余链接记日志忽略。
+    private func handle(_ url: URL) {
+        let link = AppLink.parse(url)
+        switch link {
+        case .scene:
             showsSettings = false
+        case .whoopCallback:
+            // 不记 URL：里面带授权码。
+            logger.notice("WHOOP 回调经 onOpenURL 到达（应由授权会话截获），忽略")
+        case .unknown:
+            logger.notice("未知链接，忽略：scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host() ?? "", privacy: .public)")
         }
     }
 

@@ -1,4 +1,5 @@
 import AppCore
+import os
 import SwiftUI
 
 /// 首次启动（规格 10.7：顺序固定——WHOOP 授权 → HealthKit 授权 → 生日、性别、所在地、可选 VO2 校准 → 关掉 WHOOP 步数写入的提示
@@ -7,6 +8,7 @@ struct OnboardingScreen: View {
     let environment: AppEnvironment
     @State private var step: OnboardingStep = DebugLaunchScreen.onboardingStep ?? OnboardingFlow.first
     @State private var isWorking = false
+    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "onboarding")
 
     var body: some View {
         NavigationStack {
@@ -26,6 +28,10 @@ struct OnboardingScreen: View {
                     .background(.bar)
             }
             .navigationTitle(Self.title(step))
+        }
+        .onOpenURL { url in
+            // 引导没走完时没有场景屏可回：组件深链也只是把 app 带到前台，留在引导这一步。WHOOP 回调由授权会话截获，不在这里处理。
+            logger.notice("引导进行中收到链接（\(String(describing: AppLink.parse(url)), privacy: .public)），留在引导")
         }
     }
 
