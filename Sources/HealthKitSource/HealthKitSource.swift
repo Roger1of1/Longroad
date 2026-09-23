@@ -62,18 +62,6 @@ public actor HealthKitSource {
         }
     }
 
-    public func dailySteps(from: Date, to: Date) async throws -> [Date: Double] {
-        try await dailySums(.stepCount, from: from, to: to)
-    }
-
-    public func dailyStandHours(from: Date, to: Date) async throws -> [Date: Double] {
-        try await dailySums(.appleStandTime, from: from, to: to)
-    }
-
-    public func latestWalkingSpeed(on day: Date) async throws -> Double? {
-        try await latestSample(.walkingSpeed, on: day)
-    }
-
     public func appleWorkouts(from: Date, to: Date) async throws -> [WorkoutRecord] {
         guard let allowed = workoutSourceCache else {
             throw HealthSourceError.sourceCacheNotReady
@@ -91,8 +79,10 @@ public actor HealthKitSource {
     /// 这里不读系统时钟。任何一个查询抛错（未授权、缓存未就绪）整体抛出，不吞——
     /// 「读不到」要让编排器落 degraded 事件。
     ///
-    /// - `steps` / `standHours`：按日桶求和再合计，桶按日期排序后相加，保证同样的数据两次
-    ///   合计逐位相同（存储层用内容相等判断「重拉一次、内容没变」）。
+    /// 五个查询互不依赖，并发发出（每个都是一次 healthd 往返，串行只是把延迟相加）；结果按原先的
+    /// 串行顺序（步数、站立、步速、VO2 max、心率桶）逐个取，几个同时抛错时浮出的仍是排在最前的那个。
+    ///
+    /// - `steps` / `standHours`：窗口 `[lowerBound, upperBound)` 内的总和，一条 `.cumulativeSum` 统计查询。
     /// - `walkingSpeed`：窗口内均值（契约 `FeatureRow.walkingSpeed` 是当日均值，不是末次样本）。
     /// - `vo2Max`：窗口起点所在日历日的最新一条估计。VO2 max 由户外走跑徒步产生（规格 4.2），
     ///   不会出现在午夜后到入睡前的那一小段里，按日历日取足够。
@@ -100,12 +90,13 @@ public actor HealthKitSource {
     public func appleDaily(
         for cycleID: CycleID, window: Range<Date>, fetchedAt: Date
     ) async throws -> AppleDailyRecord {
-        let steps = try await windowTotal(.stepCount, window: window)
-        let standMinutes = try await windowTotal(.appleStandTime, window: window)
-        let walkingSpeed = try await windowAverage(.walkingSpeed, window: window)
-        let vo2Max = try await latestSample(.vo2Max, on: window.lowerBound)
-        let heartBuckets = try await heartSampleBucketCount(
-            from: window.lowerBound, to: window.upperBound
+        async let stepsTotal = windowTotal(.stepCount, window: window)
+        async let standTotal = windowTotal(.appleStandTime, window: window)
+        async let speedAverage = windowAverage(.walkingSpeed, window: window)
+        async let vo2Latest = latestSample(.vo2Max, on: window.lowerBound)
+        async let bucketCount = heartSampleBucketCount(from: window.lowerBound, to: window.upperBound)
+        let (steps, standMinutes, walkingSpeed, vo2Max, heartBuckets) = try await (
+            stepsTotal, standTotal, speedAverage, vo2Latest, bucketCount
         )
         return AppleDailyRecord(
             cycleID: cycleID,
@@ -119,21 +110,22 @@ public actor HealthKitSource {
         )
     }
 
-    /// `[from, to)` 内有 Apple Watch 心率样本的 5 分钟桶数（规格 4.4 的佩戴时长代理，R-16-1）。
+    /// `[from, to)` 内有 Apple Watch 心率样本的 5 分钟桶数（规格 4.4 的佩戴时长代理，R-16-1）：
+    /// 心率 5 分钟桶均值表里有样本的桶数（`HealthQuerying.bucketStatistics` 只回有样本的桶）。
     ///
     /// 没有白名单内的手表来源时返回 nil（读不到），有来源但区间内一个桶都没有时返回 0
     /// （没戴或没同步）—— 两者必须分开，否则「根本读不到」会被记成「佩戴不足」
     /// （承接清单第一节第 3 条、第二节隐患 1）。
-    public func heartSampleBucketCount(from: Date, to: Date) async throws -> Int? {
+    private func heartSampleBucketCount(from: Date, to: Date) async throws -> Int? {
         let allowed = try allowedSources(for: .heartRate)
         guard !allowed.isEmpty else {
             logger.notice("heartRate 没有可用来源，桶数不可用")
             return nil
         }
-        return try await querying.occupiedBucketCount(
+        return try await querying.bucketStatistics(
             quantity: .heartRate, from: from, to: to,
             bucketLength: Self.heartRateBucketLength, allowedSources: allowed
-        )
+        ).count
     }
 
     // MARK: - 睡眠观察者过滤（规格 11.4 触发 1；阶段 3 Task 11，承接清单第一节第 7 条）
@@ -185,8 +177,10 @@ public actor HealthKitSource {
         from: Date, to: Date, bucketLength: TimeInterval = HealthKitSource.heartRateBucketLength
     ) async throws -> [ActivityBucket] {
         guard to > from, bucketLength > 0 else { return [] }
-        let steps = try await bucketStatistics(.stepCount, from: from, to: to, bucketLength: bucketLength)
-        let heartRate = try await bucketStatistics(.heartRate, from: from, to: to, bucketLength: bucketLength)
+        // 两个量互不依赖，并发发出；按步数、心率的顺序取结果（同时抛错时浮出步数那个，与串行时一致）。
+        async let stepBuckets = bucketStatistics(.stepCount, from: from, to: to, bucketLength: bucketLength)
+        async let heartRateBuckets = bucketStatistics(.heartRate, from: from, to: to, bucketLength: bucketLength)
+        let (steps, heartRate) = try await (stepBuckets, heartRateBuckets)
         return Self.assembleBuckets(from: from, to: to, bucketLength: bucketLength, steps: steps, heartRate: heartRate)
     }
 
@@ -263,19 +257,6 @@ public actor HealthKitSource {
         return allowed
     }
 
-    private func dailySums(
-        _ quantity: HealthQuantity, from: Date, to: Date
-    ) async throws -> [Date: Double] {
-        let allowed = try allowedSources(for: quantity)
-        guard !allowed.isEmpty else {
-            logger.notice("\(quantity.rawValue, privacy: .public) 没有可用来源，返回空")
-            return [:]
-        }
-        return try await querying.dailySums(
-            quantity: quantity, from: from, to: to, allowedSources: allowed
-        )
-    }
-
     private func latestSample(_ quantity: HealthQuantity, on day: Date) async throws -> Double? {
         let allowed = try allowedSources(for: quantity)
         guard !allowed.isEmpty else { return nil }
@@ -284,12 +265,21 @@ public actor HealthKitSource {
         )
     }
 
-    /// 日桶求和后合计；没有任何桶时 nil（不是 0 —— HealthKit 分不出「0 步」与「没数据」，
+    /// 窗口总和；没有样本时 nil（不是 0 —— HealthKit 分不出「0 步」与「没数据」，
     /// 而带着手机的一天不可能一步都没有，按缺失处理更接近事实）。
+    ///
+    /// 第二波 D 组：原先按当地日历日分桶（`HKStatisticsCollectionQuery`）再排序合计，现在一条
+    /// `HKStatisticsQuery(.cumulativeSum)`。窗口只有一两天，谓词已把样本限定在窗口内，分桶再合是同一批样本；
+    /// 唯一可能的差异是一条样本恰好跨 `upperBound` 时的分摊（裁定接受：首次遇到时触发一次重放，之后稳定）。
     private func windowTotal(_ quantity: HealthQuantity, window: Range<Date>) async throws -> Double? {
-        let byDay = try await dailySums(quantity, from: window.lowerBound, to: window.upperBound)
-        guard !byDay.isEmpty else { return nil }
-        return byDay.sorted { $0.key < $1.key }.map(\.value).reduce(0, +)
+        let allowed = try allowedSources(for: quantity)
+        guard !allowed.isEmpty else {
+            logger.notice("\(quantity.rawValue, privacy: .public) 没有可用来源，总和不可用")
+            return nil
+        }
+        return try await querying.sum(
+            quantity: quantity, from: window.lowerBound, to: window.upperBound, allowedSources: allowed
+        )
     }
 
     private func windowAverage(_ quantity: HealthQuantity, window: Range<Date>) async throws -> Double? {

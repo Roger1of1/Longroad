@@ -21,14 +21,12 @@ struct FakeQueryFailure: Error, Equatable {
 /// 让「传错量」「传错区间」「传错桶长」「漏了来源谓词」四类错误都能被测出来。
 actor FakeHealthQuerying: HealthQuerying {
     let sourcesByQuantity: [HealthQuantity: [SourceDescriptor]]
-    /// 未按量单独设置时，`dailySums` 对所有累计量返回它（兼容修复前就有的测试写法）。
-    var dailyValues: [Date: Double]
-    /// 按量分别设置的日桶，优先于 `dailyValues`。
-    var dailyValuesByQuantity: [HealthQuantity: [Date: Double]] = [:]
+    /// `sum` 的返回值，按量分别设；未设的量返回 nil（没有样本）。
+    var sums: [HealthQuantity: Double] = [:]
+    /// `sum` 按量抛出的错误（第二波 D 组：验证并发后几个查询同时抛错时浮出的是哪一个）。
+    var sumErrors: [HealthQuantity: any Error] = [:]
     var latest: Double?
     var averages: [HealthQuantity: Double] = [:]
-    var bucketCounts: [HealthQuantity: Int] = [:]
-    var bucketCountError: (any Error)?
     var workoutRecords: [WorkoutRecord]
     /// `menstrualFlowDays` 的返回值（阶段 3 Task 2）；调用参数记在 `lastFlowDaysRange`。
     var flowDays: [Date] = []
@@ -41,10 +39,11 @@ actor FakeHealthQuerying: HealthQuerying {
     /// 每个量最近一次被查询时收到的来源列表。`lastAllowedSources` 会被后续调用覆盖，
     /// 一次 `appleDaily` 查五个量，必须按量分开记。
     private(set) var allowedSourcesByQuantity: [HealthQuantity: [SourceDescriptor]] = [:]
-    private(set) var dailySumCallCount = 0
-    private(set) var bucketCountCallCount = 0
-    private(set) var lastBucketCountRange: Range<Date>?
-    private(set) var lastBucketLength: TimeInterval?
+    /// `sources(forQuantity:)` 被调用的次数：来源只在 `refreshSourceCache()` 时枚举，查询不再枚举。
+    private(set) var sourcesCallCount = 0
+    private(set) var sumCallCount = 0
+    /// `sum` 每个量最近一次收到的区间。
+    private(set) var sumRangeByQuantity: [HealthQuantity: Range<Date>] = [:]
     private(set) var lastAverageRange: Range<Date>?
     private(set) var lastLatestDay: Date?
     private(set) var lastFlowDaysRange: Range<Date>?
@@ -55,20 +54,21 @@ actor FakeHealthQuerying: HealthQuerying {
     private(set) var lastSamplesRange: Range<Date>?
     private(set) var lastSamplesSources: [SourceDescriptor]?
     /// `bucketStatistics` 的返回值（阶段 3 Task 12），按量分别设；调用参数记在 `bucketStatisticsCalls`。
+    /// 心率桶数（`AppleDailyRecord.heartSampleCount`）就是心率这张表的条数。
     var bucketStatisticsByQuantity: [HealthQuantity: [Date: Double]] = [:]
+    /// 非 nil 时 `bucketStatistics` 记下参数后抛出它（模拟未授权、查询失败）。
+    var bucketStatisticsError: (any Error)?
     private(set) var bucketStatisticsCalls: [(quantity: HealthQuantity, range: Range<Date>, bucketLength: TimeInterval, sources: [SourceDescriptor])] = []
 
     /// 便利初始化器：所有量返回同一份来源列表，兼容修复前就有的测试写法。
     init(
         availableSources: [SourceDescriptor],
-        dailyValues: [Date: Double] = [:],
         latest: Double? = nil,
         workoutRecords: [WorkoutRecord] = []
     ) {
         self.sourcesByQuantity = Dictionary(
             uniqueKeysWithValues: HealthQuantity.allCases.map { ($0, availableSources) }
         )
-        self.dailyValues = dailyValues
         self.latest = latest
         self.workoutRecords = workoutRecords
     }
@@ -76,30 +76,35 @@ actor FakeHealthQuerying: HealthQuerying {
     /// 按量返回不同来源，用于覆盖「某量有 WHOOP、另一个量没有」这类场景。
     init(
         sourcesByQuantity: [HealthQuantity: [SourceDescriptor]],
-        dailyValues: [Date: Double] = [:],
         latest: Double? = nil,
         workoutRecords: [WorkoutRecord] = []
     ) {
         self.sourcesByQuantity = sourcesByQuantity
-        self.dailyValues = dailyValues
         self.latest = latest
         self.workoutRecords = workoutRecords
     }
 
-    func setDailyValues(_ values: [Date: Double], for quantity: HealthQuantity) {
-        dailyValuesByQuantity[quantity] = values
+    func setSum(_ value: Double?, for quantity: HealthQuantity) {
+        sums[quantity] = value
+    }
+
+    func setSumError(_ error: (any Error)?, for quantity: HealthQuantity) {
+        sumErrors[quantity] = error
     }
 
     func setAverage(_ value: Double?, for quantity: HealthQuantity) {
         averages[quantity] = value
     }
 
-    func setBucketCount(_ count: Int, for quantity: HealthQuantity) {
-        bucketCounts[quantity] = count
+    /// 心率桶数 `count`：在 `[start, start + count × 5 min)` 上铺 `count` 个有样本的 5 分钟心率桶。
+    func setHeartBucketCount(_ count: Int, from start: Date) {
+        bucketStatisticsByQuantity[.heartRate] = Dictionary(uniqueKeysWithValues: (0..<count).map {
+            (start.addingTimeInterval(Double($0) * HealthKitSource.heartRateBucketLength), 60.0)
+        })
     }
 
-    func setBucketCountError(_ error: (any Error)?) {
-        bucketCountError = error
+    func setBucketStatisticsError(_ error: (any Error)?) {
+        bucketStatisticsError = error
     }
 
     func setFlowDays(_ days: [Date]) {
@@ -119,16 +124,19 @@ actor FakeHealthQuerying: HealthQuerying {
     }
 
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
-        sourcesByQuantity[quantity] ?? []
+        sourcesCallCount += 1
+        return sourcesByQuantity[quantity] ?? []
     }
 
-    func dailySums(
+    func sum(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
-    ) async throws -> [Date: Double] {
+    ) async throws -> Double? {
         lastAllowedSources = allowedSources
         allowedSourcesByQuantity[quantity] = allowedSources
-        dailySumCallCount += 1
-        return dailyValuesByQuantity[quantity] ?? dailyValues
+        sumCallCount += 1
+        sumRangeByQuantity[quantity] = from..<to
+        if let error = sumErrors[quantity] { throw error }
+        return sums[quantity]
     }
 
     func latestSample(
@@ -147,19 +155,6 @@ actor FakeHealthQuerying: HealthQuerying {
         return workoutRecords
     }
 
-    func occupiedBucketCount(
-        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
-        allowedSources: [SourceDescriptor]
-    ) async throws -> Int {
-        lastAllowedSources = allowedSources
-        allowedSourcesByQuantity[quantity] = allowedSources
-        bucketCountCallCount += 1
-        lastBucketCountRange = from..<to
-        lastBucketLength = bucketLength
-        if let bucketCountError { throw bucketCountError }
-        return bucketCounts[quantity] ?? 0
-    }
-
     func average(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
     ) async throws -> Double? {
@@ -175,6 +170,7 @@ actor FakeHealthQuerying: HealthQuerying {
     ) async throws -> [Date: Double] {
         allowedSourcesByQuantity[quantity] = allowedSources
         bucketStatisticsCalls.append((quantity, from..<to, bucketLength, allowedSources))
+        if let bucketStatisticsError { throw bucketStatisticsError }
         return bucketStatisticsByQuantity[quantity] ?? [:]
     }
 

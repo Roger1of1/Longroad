@@ -4,6 +4,9 @@ import VitalsCore
 @testable import HealthKitSource
 
 /// 假查询层 `FakeHealthQuerying` 在同目录的 `FakeHealthQuerying.swift`（Task 16 提到文件级，与 `AppleDailyTests` 共用）。
+///
+/// 第二波 D 组：只有测试在用的 `dailySteps` / `dailyStandHours` / `latestWalkingSpeed` 删了，
+/// 来源过滤改从唯一的生产入口 `appleDaily` 验。
 @Suite("日聚合与来源过滤")
 struct DailyAggregateTests {
 
@@ -14,19 +17,18 @@ struct DailyAggregateTests {
     private let phone = SourceDescriptor(bundleIdentifier: "com.apple.Health", name: "iPhone")
     private let whoop = SourceDescriptor(bundleIdentifier: "com.whoop.iphone", name: "WHOOP")
 
+    private let window = Date(timeIntervalSince1970: 0)..<Date(timeIntervalSince1970: 86400)
+
     @Test("步数查询把 WHOOP 排除在允许来源之外")
     func stepsExcludeWhoopSource() async throws {
-        let fake = FakeHealthQuerying(
-            availableSources: [watch, phone, whoop],
-            dailyValues: [Date(timeIntervalSince1970: 0): 8123]
-        )
+        let fake = FakeHealthQuerying(availableSources: [watch, phone, whoop])
+        await fake.setSum(8123, for: .stepCount)
         let source = HealthKitSource(querying: fake)
         try await source.refreshSourceCache()
-        _ = try await source.dailySteps(
-            from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 86400)
-        )
+        let record = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: window.upperBound)
 
-        let allowed = await fake.lastAllowedSources
+        #expect(record.steps == 8123)
+        let allowed = try #require(await fake.allowedSourcesByQuantity[.stepCount])
         #expect(allowed.contains(watch))
         #expect(allowed.contains(phone))
         #expect(!allowed.contains(whoop))
@@ -34,13 +36,14 @@ struct DailyAggregateTests {
 
     @Test("步速查询只允许 iPhone")
     func walkingSpeedOnlyFromPhone() async throws {
-        let fake = FakeHealthQuerying(availableSources: [watch, phone, whoop], latest: 1.32)
+        let fake = FakeHealthQuerying(availableSources: [watch, phone, whoop])
+        await fake.setAverage(1.32, for: .walkingSpeed)
         let source = HealthKitSource(querying: fake)
         try await source.refreshSourceCache()
-        _ = try await source.latestWalkingSpeed(on: Date(timeIntervalSince1970: 0))
+        let record = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: window.upperBound)
 
-        let allowed = await fake.lastAllowedSources
-        #expect(allowed == [phone])
+        #expect(record.walkingSpeed == 1.32)
+        #expect(await fake.allowedSourcesByQuantity[.walkingSpeed] == [phone])
     }
 
     @Test("检测到 WHOOP 写步数时返回 true，供 UI 提示用户关闭")
@@ -79,16 +82,14 @@ struct DailyAggregateTests {
 
     @Test("来源缓存刷新后才查询，避免每次查都枚举一遍")
     func cachesSources() async throws {
-        let fake = FakeHealthQuerying(availableSources: [watch, phone], dailyValues: [:])
+        let fake = FakeHealthQuerying(availableSources: [watch, phone])
         let source = HealthKitSource(querying: fake)
         try await source.refreshSourceCache()
-        _ = try await source.dailySteps(
-            from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 86400)
-        )
-        _ = try await source.dailySteps(
-            from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 86400)
-        )
-        #expect(await fake.dailySumCallCount == 2)
+        _ = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: window.upperBound)
+        _ = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: window.upperBound)
+        // 两次聚合各求一次步数与站立的总和；来源只在刷新时逐量枚举一遍。
+        #expect(await fake.sumCallCount == 4)
+        #expect(await fake.sourcesCallCount == HealthQuantity.allCases.count)
     }
 
     @Test("未刷新缓存就查询会抛出，防止悄悄拿到未过滤的数据")
@@ -96,9 +97,7 @@ struct DailyAggregateTests {
         let fake = FakeHealthQuerying(availableSources: [watch, phone])
         let source = HealthKitSource(querying: fake)
         await #expect(throws: HealthSourceError.sourceCacheNotReady) {
-            _ = try await source.dailySteps(
-                from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 86400)
-            )
+            _ = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: window.upperBound)
         }
     }
 
@@ -116,15 +115,13 @@ struct DailyAggregateTests {
 
     @Test("没有任何允许的来源时返回空结果而不是崩")
     func noAllowedSourcesYieldsEmpty() async throws {
-        let fake = FakeHealthQuerying(
-            availableSources: [whoop], dailyValues: [Date(timeIntervalSince1970: 0): 9999]
-        )
+        let fake = FakeHealthQuerying(availableSources: [whoop])
+        await fake.setSum(9999, for: .stepCount)
         let source = HealthKitSource(querying: fake)
         try await source.refreshSourceCache()
-        let steps = try await source.dailySteps(
-            from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 86400)
-        )
-        #expect(steps.isEmpty)
-        #expect(await fake.dailySumCallCount == 0)
+        let record = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: window.upperBound)
+        #expect(record.steps == nil)
+        #expect(record.standHours == nil)
+        #expect(await fake.sumCallCount == 0)
     }
 }

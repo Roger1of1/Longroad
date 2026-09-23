@@ -259,8 +259,8 @@ actor FakeHealthQuerying: HealthQuerying {
         sourcesByQuantity[quantity] ?? []
     }
 
-    func dailySums(quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [Date: Double] {
-        [:]
+    func sum(quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> Double? {
+        nil
     }
 
     func latestSample(quantity: HealthQuantity, on day: Date, allowedSources: [SourceDescriptor]) async throws -> Double? {
@@ -269,12 +269,6 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func workouts(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [WorkoutRecord] {
         workoutRecords.filter { $0.end >= from && $0.start < to }
-    }
-
-    func occupiedBucketCount(
-        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval, allowedSources: [SourceDescriptor]
-    ) async throws -> Int {
-        0
     }
 
     func average(quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> Double? {

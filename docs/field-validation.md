@@ -169,9 +169,9 @@ v1.1 的 Watch 复杂功能之前要摸清。
 ## 11. 白天心率 5 分钟桶计数的实机行为
 
 阶段 2 计划 R-16-1：佩戴时长代理 = 白天窗口内有 Apple Watch 心率样本的 5 分钟桶数
-（`HealthKitQuerying.occupiedBucketCount`，`HKStatisticsCollectionQuery(.discreteAverage)` +
-数 `averageQuantity() != nil` 的桶——`HKStatisticsOptions` 没有「计数」选项，已对照 iOS 26.2 SDK
-头文件），阈值 ≥120 桶 = 10 小时。单测只有假查询层，下面几条只有真机能答。
+（`HealthKitQuerying.bucketStatistics(.heartRate)` 结果的条数，`HKStatisticsCollectionQuery(.discreteAverage)`
+只回 `averageQuantity() != nil` 的桶——`HKStatisticsOptions` 没有「计数」选项，已对照 iOS 26.2 SDK
+头文件；第二波 D 组起不再有单独的 `occupiedBucketCount`），阈值 ≥120 桶 = 10 小时。单测只有假查询层，下面几条只有真机能答。
 用一个佩戴 ≥14 小时的白天（白天窗口 = 昨夜起床到今晚入睡）跑一次。
 
 - 整天佩戴时白天窗口内的桶数：___（预期接近窗口长度 ÷ 5 分钟，例如 16 小时 ≈ 192；
@@ -181,9 +181,19 @@ v1.1 的 Watch 复杂功能之前要摸清。
   锻炼 / 睡眠时段心率是否被排除：□ 是　□ 否（对照 `HKSourceQuery` 的来源列表）
 - 区间内没有任何匹配样本时（例如把来源谓词换成 iPhone），`initialResultsHandler` 给的是
   `HKError.errorNoData`（code 11）还是空 collection：□ errorNoData　□ 空 collection
-  （`occupiedBucketCount` 两种都按 0 处理，但要确认没有第三种）
+  （`bucketStatistics` 两种都按 0 个桶处理，但要确认没有第三种）
 - 步速 `HKStatisticsQuery(.discreteAverage)` 在无样本区间是否同样回调 `errorNoData`：□ 是　□ 否
-- `appleStandTime` 的单位在 `HKStatisticsCollectionQuery(.cumulativeSum)` 里是否为分钟
+- 步数 / 站立的窗口总和 `HKStatisticsQuery(.cumulativeSum)`（`HealthKitQuerying.sum`，第二波 D 组起取代按日分桶再合计）
+  在无样本区间（例如没戴表那天的站立时长）回调的是：□ `errorNoData`　□ `sumQuantity() == nil`
+  （两种都归 nil、只让该字段缺失；改之前 `errorNoData` 会让整条 `AppleDailyRecord` 抛错、五个量一起丢。单测只钉住了回调分流的纯函数）
+- VO2 max 当日最新样本 `HKSampleQuery(limit: 1)`（`HealthKitQuerying.latestSample`）在当天没有估计时回调的是：
+  □ `errorNoData`　□ 空数组（两种都归 nil，同上一条）
+- 锻炼 `HKSampleQuery`（`HealthKitQuerying.workouts`）在区间内没有锻炼时是否回调 `errorNoData`：□ 是　□ 否
+  （目前仍按错误照抛：`SceneService` 用 `try?` 当作「没有锻炼」，`TriggerHub` 记一条错误日志后忽略，结果上无害；
+  若为「是」，在查询层像 `latestSample` 一样归空，免得错误日志里全是假警报）
+- 一条步数 / 站立样本跨越白天窗口终点（入睡时刻）时，`HKStatisticsQuery(.cumulativeSum)` 是按时长分摊还是整条计入：
+  □ 分摊　□ 整条（整条计入时与改之前的按日分桶结果在这一种情形下差一点，首次遇到会触发一次重放，之后稳定）
+- `appleStandTime` 的单位在 `HKStatisticsQuery(.cumulativeSum)` 里是否为分钟
   （`HKUnit.minute()`），一天 12 个站立小时是否读出约 60–120 分钟（Apple 每小时只记 ≥1 分钟的站立）：
   实际值 ___（决定 R-16-2 的 ÷60 是否要改成「按小时计数」）
 

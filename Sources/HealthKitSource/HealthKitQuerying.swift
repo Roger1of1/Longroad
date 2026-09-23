@@ -9,6 +9,13 @@ public struct HealthKitQuerying: HealthQuerying {
     private let store: HKHealthStore
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "healthkit-query")
+    /// 各样本类型（键为 `HKObjectType.identifier`）的 `HKSource` 对象，供来源谓词复用。
+    ///
+    /// 来源谓词要的是 `HKSource` 对象而不是 bundle id，原先每条数据查询前都先跑一次 `HKSourceQuery` 换对象，
+    /// 全 app 的 HealthKit 往返因此翻倍；来源集合在一次启动内几乎不变，缓存下来即可。`sources(forQuantity:)`
+    ///（`HealthKitSource.refreshSourceCache()` 逐量调用）顺带回填，所以刷新来源缓存就是刷新这一层。
+    /// `HKSource` 是 NS_SWIFT_SENDABLE 的不可变对象；锁是引用语义，结构体的各个副本共享同一份状态。
+    private let liveSources = OSAllocatedUnfairLock<[String: [HKSource]]>(initialState: [:])
 
     public init(store: HKHealthStore = HKHealthStore(), calendar: Calendar = .current) {
         self.store = store
@@ -17,57 +24,26 @@ public struct HealthKitQuerying: HealthQuerying {
 
     public func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
         guard let type = Self.quantityType(quantity) else { return [] }
-        return try await withCheckedThrowingContinuation { continuation in
-            let query = HKSourceQuery(sampleType: type, samplePredicate: nil) { _, sources, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
-                }
-                let descriptors = (sources ?? []).map {
-                    SourceDescriptor(bundleIdentifier: $0.bundleIdentifier, name: $0.name)
-                }
-                continuation.resume(returning: descriptors)
-            }
-            store.execute(query)
-        }
+        let sources = try await querySources(for: type)
+        liveSources.withLock { $0[type.identifier] = sources }
+        return sources.map { SourceDescriptor(bundleIdentifier: $0.bundleIdentifier, name: $0.name) }
     }
 
-    public func dailySums(
+    public func sum(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
-    ) async throws -> [Date: Double] {
+    ) async throws -> Double? {
         guard let type = Self.quantityType(quantity),
-              let unit = Self.unit(quantity) else { return [:] }
-
+              let unit = Self.unit(quantity) else { return nil }
         let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
-        let timePredicate = HKQuery.predicateForSamples(withStart: from, end: to)
         let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            timePredicate, sourcePredicate,
+            HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
         ])
 
-        let anchor = calendar.startOfDay(for: from)
-        var interval = DateComponents()
-        interval.day = 1
-
         return try await withCheckedThrowingContinuation { continuation in
-            let query = HKStatisticsCollectionQuery(
-                quantityType: type,
-                quantitySamplePredicate: combined,
-                options: .cumulativeSum,
-                anchorDate: anchor,
-                intervalComponents: interval
-            )
-            query.initialResultsHandler = { _, collection, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
-                }
-                var result: [Date: Double] = [:]
-                collection?.enumerateStatistics(from: from, to: to) { statistics, _ in
-                    if let sum = statistics.sumQuantity() {
-                        result[statistics.startDate] = sum.doubleValue(for: unit)
-                    }
-                }
-                continuation.resume(returning: result)
+            let query = HKStatisticsQuery(
+                quantityType: type, quantitySamplePredicate: combined, options: .cumulativeSum
+            ) { _, statistics, error in
+                continuation.resume(with: Self.sumOutcome(statistics, error: error, unit: unit))
             }
             store.execute(query)
         }
@@ -92,12 +68,7 @@ public struct HealthKitQuerying: HealthQuerying {
                 // HKSampleQuery 要的是 NSSortDescriptor，不是 Swift 的 SortDescriptor。
                 sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: false)]
             ) { _, samples, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
-                }
-                let value = (samples?.first as? HKQuantitySample)?.quantity.doubleValue(for: unit)
-                continuation.resume(returning: value)
+                continuation.resume(with: Self.latestSampleOutcome(samples, error: error, unit: unit))
             }
             store.execute(query)
         }
@@ -128,69 +99,15 @@ public struct HealthKitQuerying: HealthQuerying {
         }
     }
 
-    /// 有样本的桶数（R-16-1）。
-    ///
-    /// `HKStatisticsOptions` 没有「计数」选项（已核对 iOS 26.2 SDK 的 HKStatistics.h：
-    /// 只有 separateBySource / discreteAverage / discreteMin / discreteMax / cumulativeSum /
-    /// mostRecent / duration），所以用 `HKStatisticsCollectionQuery(.discreteAverage)` 按桶聚合，
-    /// 再数 `averageQuantity()` 非 nil 的桶——空桶的均值是 nil，这正是「有样本的桶」的定义。
-    /// 规格 4.5：所有日间心率派生量都走这条桶聚合路径，不用 `HKSampleQuery` 全量拉取
-    /// （Series 12 每天约 1.7 万条）。
-    ///
-    /// 桶从 `from` 起对齐（`anchorDate: from`）；最后一个桶可能不足 `bucketLength`，有样本照样计。
-    /// 区间内没有匹配样本时 HealthKit 可能回调 `HKError.errorNoData`，归为 0 个桶；其它错误照抛。
-    public func occupiedBucketCount(
-        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
-        allowedSources: [SourceDescriptor]
-    ) async throws -> Int {
-        // 桶长按整分钟交给 DateComponents；不是整分钟属于编程错误。
-        precondition(
-            bucketLength >= 60 && bucketLength.truncatingRemainder(dividingBy: 60) == 0,
-            "桶长必须是整分钟"
-        )
-        guard let type = Self.quantityType(quantity) else { return 0 }
-        let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
-        let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
-        ])
-        var interval = DateComponents()
-        interval.minute = Int(bucketLength / 60)
-
-        return try await withCheckedThrowingContinuation { continuation in
-            let query = HKStatisticsCollectionQuery(
-                quantityType: type,
-                quantitySamplePredicate: combined,
-                options: .discreteAverage,
-                anchorDate: from,
-                intervalComponents: interval
-            )
-            query.initialResultsHandler = { _, collection, error in
-                if let error {
-                    if let healthError = error as? HKError, healthError.code == .errorNoData {
-                        continuation.resume(returning: 0)
-                    } else {
-                        continuation.resume(throwing: error)
-                    }
-                    return
-                }
-                var occupied = 0
-                collection?.enumerateStatistics(from: from, to: to) { statistics, _ in
-                    if statistics.averageQuantity() != nil {
-                        occupied += 1
-                    }
-                }
-                continuation.resume(returning: occupied)
-            }
-            store.execute(query)
-        }
-    }
-
-    /// 有样本的桶的统计值（阶段 3 Task 12，规格 10.4 五分钟桶）。
+    /// 有样本的桶的统计值（阶段 3 Task 12，规格 10.4 五分钟桶；R-16-1 的心率桶数 = 结果的 `count`）。
     ///
     /// 累计量走 `.cumulativeSum`，离散量走 `.discreteAverage`——`HKStatisticsCollectionQuery` 对累计量请求均值会抛
     /// NSException（见 `average` 的注释），所以选项按量分派，调用方不用知道哪种量能求什么。
-    /// 桶从 `from` 起对齐（`anchorDate: from`）；`enumerateStatistics` 给出的空桶（`sumQuantity()` / `averageQuantity()` 为 nil）
-    /// 不进结果。区间内没有任何匹配样本时 HealthKit 可能回调 `HKError.errorNoData`，归空字典；其它错误照抛。
+    /// `HKStatisticsOptions` 没有「计数」选项（已核对 iOS 26.2 SDK 的 HKStatistics.h），所以「有样本的心率桶数」
+    /// 就是这里 `averageQuantity()` 非 nil 的桶数——空桶的均值是 nil。
+    /// 桶从 `from` 起对齐（`anchorDate: from`），最后一个桶可能不足 `bucketLength`，有样本照样出现；
+    /// `enumerateStatistics` 给出的空桶（`sumQuantity()` / `averageQuantity()` 为 nil）不进结果。
+    /// 区间内没有任何匹配样本时 HealthKit 可能回调 `HKError.errorNoData`，归空字典；其它错误照抛。
     public func bucketStatistics(
         quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
         allowedSources: [SourceDescriptor]
@@ -218,22 +135,16 @@ public struct HealthKitQuerying: HealthQuerying {
                 intervalComponents: interval
             )
             query.initialResultsHandler = { _, collection, error in
-                if let error {
-                    if let healthError = error as? HKError, healthError.code == .errorNoData {
-                        continuation.resume(returning: [:])
-                    } else {
-                        continuation.resume(throwing: error)
+                continuation.resume(with: Self.outcome(error: error, empty: [:]) {
+                    var result: [Date: Double] = [:]
+                    collection?.enumerateStatistics(from: from, to: to) { statistics, _ in
+                        let quantity = isCumulative ? statistics.sumQuantity() : statistics.averageQuantity()
+                        if let quantity {
+                            result[statistics.startDate] = quantity.doubleValue(for: unit)
+                        }
                     }
-                    return
-                }
-                var result: [Date: Double] = [:]
-                collection?.enumerateStatistics(from: from, to: to) { statistics, _ in
-                    let quantity = isCumulative ? statistics.sumQuantity() : statistics.averageQuantity()
-                    if let quantity {
-                        result[statistics.startDate] = quantity.doubleValue(for: unit)
-                    }
-                }
-                continuation.resume(returning: result)
+                    return result
+                })
             }
             store.execute(query)
         }
@@ -258,15 +169,9 @@ public struct HealthKitQuerying: HealthQuerying {
             let query = HKStatisticsQuery(
                 quantityType: type, quantitySamplePredicate: combined, options: .discreteAverage
             ) { _, statistics, error in
-                if let error {
-                    if let healthError = error as? HKError, healthError.code == .errorNoData {
-                        continuation.resume(returning: nil)
-                    } else {
-                        continuation.resume(throwing: error)
-                    }
-                    return
-                }
-                continuation.resume(returning: statistics?.averageQuantity()?.doubleValue(for: unit))
+                continuation.resume(with: Self.outcome(error: error, empty: nil) {
+                    statistics?.averageQuantity()?.doubleValue(for: unit)
+                })
             }
             store.execute(query)
         }
@@ -282,15 +187,7 @@ public struct HealthKitQuerying: HealthQuerying {
                 sampleType: type, predicate: sourcePredicate, limit: 1,
                 sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.endDate, ascending: false)]
             ) { _, samples, error in
-                if let error {
-                    if let healthError = error as? HKError, healthError.code == .errorNoData {
-                        continuation.resume(returning: nil)
-                    } else {
-                        continuation.resume(throwing: error)
-                    }
-                    return
-                }
-                continuation.resume(returning: samples?.first?.endDate)
+                continuation.resume(with: Self.outcome(error: error, empty: nil) { samples?.first?.endDate })
             }
             store.execute(query)
         }
@@ -311,18 +208,11 @@ public struct HealthKitQuerying: HealthQuerying {
                 sampleType: type, predicate: combined, limit: HKObjectQueryNoLimit,
                 sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
             ) { _, samples, error in
-                if let error {
-                    if let healthError = error as? HKError, healthError.code == .errorNoData {
-                        continuation.resume(returning: [])
-                    } else {
-                        continuation.resume(throwing: error)
+                continuation.resume(with: Self.outcome(error: error, empty: []) {
+                    (samples as? [HKQuantitySample] ?? []).map {
+                        (date: $0.startDate, value: $0.quantity.doubleValue(for: unit))
                     }
-                    return
-                }
-                let pairs = (samples as? [HKQuantitySample] ?? []).map {
-                    (date: $0.startDate, value: $0.quantity.doubleValue(for: unit))
-                }
-                continuation.resume(returning: pairs)
+                })
             }
             store.execute(query)
         }
@@ -339,16 +229,9 @@ public struct HealthKitQuerying: HealthQuerying {
                 limit: HKObjectQueryNoLimit,
                 sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
             ) { _, samples, error in
-                if let error {
-                    if let healthError = error as? HKError, healthError.code == .errorNoData {
-                        continuation.resume(returning: [])
-                    } else {
-                        continuation.resume(throwing: error)
-                    }
-                    return
-                }
-                let categories = (samples as? [HKCategorySample]) ?? []
-                continuation.resume(returning: categories.map { ($0.startDate, $0.endDate, $0.value) })
+                continuation.resume(with: Self.outcome(error: error, empty: []) {
+                    ((samples as? [HKCategorySample]) ?? []).map { (start: $0.startDate, end: $0.endDate, value: $0.value) }
+                })
             }
             store.execute(query)
         }
@@ -356,6 +239,35 @@ public struct HealthKitQuerying: HealthQuerying {
     }
 
     // MARK: - 纯函数（可单测）
+
+    /// 查询回调的统一分流：没有错误时读结果；`HKError.errorNoData`（区间内没有匹配样本——实机上 `HKStatisticsQuery`
+    /// 无样本时就这样回调，code 11）不是故障，归 `empty`；其它错误（未授权等）照抛。
+    static func outcome<Value>(
+        error: (any Error)?, empty: Value, value: () -> Value
+    ) -> Result<Value, any Error> {
+        guard let error else { return .success(value()) }
+        if let healthError = error as? HKError, healthError.code == .errorNoData { return .success(empty) }
+        return .failure(error)
+    }
+
+    /// `sum` 的回调结果：窗口总和；没有样本（statistics 为空或 `errorNoData`）为 nil。
+    ///
+    /// 修复（第二波 D 组）：原先的日桶求和路径把 `errorNoData` 直接抛出，没戴表的白天（站立零样本）会让整条
+    /// `AppleDailyRecord` 抛错、五个量一起丢；`appleDaily` 的契约是各量独立缺失。
+    static func sumOutcome(
+        _ statistics: HKStatistics?, error: (any Error)?, unit: HKUnit
+    ) -> Result<Double?, any Error> {
+        outcome(error: error, empty: nil) { statistics?.sumQuantity()?.doubleValue(for: unit) }
+    }
+
+    /// `latestSample` 的回调结果：按 `startDate` 降序取到的第一条的值；没有样本（空数组或 `errorNoData`）为 nil。
+    ///
+    /// 修复（第二波 D 组）：原先 `errorNoData` 直接抛出，当天没有 VO2 max 估计就会让整条 `AppleDailyRecord` 抛错。
+    static func latestSampleOutcome(
+        _ samples: [HKSample]?, error: (any Error)?, unit: HKUnit
+    ) -> Result<Double?, any Error> {
+        outcome(error: error, empty: nil) { (samples?.first as? HKQuantitySample)?.quantity.doubleValue(for: unit) }
+    }
 
     /// 把 (start, end, value) 展开成流量非 `.none` 的当地日零点集合，升序。`end` 之后与 `upTo` 之后的日子不计。
     /// 值枚举用 iOS 18 起的 `HKCategoryValueVaginalBleeding`（`HKCategoryValueMenstrualFlow` 已废弃，原始值相同：none = 5）。
@@ -381,7 +293,31 @@ public struct HealthKitQuerying: HealthQuerying {
         for type: HKSampleType, allowing allowed: [SourceDescriptor]
     ) async throws -> NSPredicate {
         let identifiers = Set(allowed.map(\.bundleIdentifier))
-        let live: [HKSource] = try await withCheckedThrowingContinuation { continuation in
+        let live = try await sources(for: type, covering: identifiers)
+        let matched = live.filter { identifiers.contains($0.bundleIdentifier) }
+        guard !matched.isEmpty else { return NSPredicate(value: false) }
+        return HKQuery.predicateForObjects(from: Set(matched))
+    }
+
+    /// `type` 的来源对象：缓存里的来源覆盖了全部 `identifiers` 才算命中，否则现查一次 `HKSourceQuery` 并回填。
+    ///
+    /// 「覆盖」这一条让缓存不会比白名单旧：白名单来自 `refreshSourceCache()` 的枚举，那次枚举已经回填了各个量；
+    /// 锻炼 / 睡眠这类不在枚举里的类型首次查询、或白名单里出现缓存里没有的来源（新配对的手表）时照旧现查，
+    /// 与缓存之前逐次现查的结果一致。
+    private func sources(for type: HKSampleType, covering identifiers: Set<String>) async throws -> [HKSource] {
+        let key = type.identifier
+        if let cached = liveSources.withLock({ $0[key] }),
+           identifiers.isSubset(of: Set(cached.map(\.bundleIdentifier))) {
+            return cached
+        }
+        let fresh = try await querySources(for: type)
+        liveSources.withLock { $0[key] = fresh }
+        return fresh
+    }
+
+    /// 一次 `HKSourceQuery`：写过 `type` 样本的全部来源。
+    private func querySources(for type: HKSampleType) async throws -> [HKSource] {
+        try await withCheckedThrowingContinuation { continuation in
             let query = HKSourceQuery(sampleType: type, samplePredicate: nil) { _, sources, error in
                 if let error {
                     continuation.resume(throwing: error)
@@ -391,9 +327,6 @@ public struct HealthKitQuerying: HealthQuerying {
             }
             store.execute(query)
         }
-        let matched = live.filter { identifiers.contains($0.bundleIdentifier) }
-        guard !matched.isEmpty else { return NSPredicate(value: false) }
-        return HKQuery.predicateForObjects(from: Set(matched))
     }
 
     /// 累计量（求和才有意义）还是离散量（均值才有意义）。HealthKit 的 `HKQuantityType.aggregationStyle` 也能回答，
