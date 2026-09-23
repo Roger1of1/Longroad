@@ -88,14 +88,16 @@ public enum ContextLabeler {
     /// wraparound 本身就实现了「以正午为界分夜」的锚点约定（R-1-13、R-4-7），所以这里不需要再对
     /// `onset` 做 −12 小时位移——`isWeekend` 需要位移是因为它要看**日历日/星期几**，`isLate` 只看
     /// 时钟时间，两者用的是同一个"夜"的概念，只是各自需要的粒度不同。
+    ///
+    /// 时钟时间 = `inputs.calendar` 时区下的时分秒（亚秒截掉）。用 `Calendar.localSecondsOfDay` 按该时区在 `onset`
+    /// 那一刻的偏移做整数算术，与 `calendar.component(.hour / .minute / .second)` 三次取分量换算逐位相同
+    ///（固定偏移日历见 `LocalSecondsOfDayTests` 的对拍；命名时区取的是 `onset` 那一刻含夏令时的偏移，与日历一致），
+    /// 但不做三次日历分解（第二波 D 组）。
     private static func isLate(_ inputs: LabelInputs) -> Bool {
         guard let onset = inputs.mainSleep?.start,
               let median = inputs.medianSleepOnsetSecondsOfDay else { return false }
-        let secondsOfDay = TimeInterval(
-            inputs.calendar.component(.hour, from: onset) * 3600
-                + inputs.calendar.component(.minute, from: onset) * 60
-                + inputs.calendar.component(.second, from: onset)
-        )
+        let offset = TimeInterval(inputs.calendar.timeZone.secondsFromGMT(for: onset))
+        let secondsOfDay = Calendar.localSecondsOfDay(onset, offset: offset)
         // 入睡时刻跨午夜，差值要在环上取最短方向再判断是否"更晚"。
         var delta = secondsOfDay - median
         if delta < -43200 { delta += 86400 }

@@ -37,17 +37,6 @@ public struct WhoopAPI: Sendable {
         return page.records.map { $0.toRecord() }
     }
 
-    /// `start` 最大的那个周期 —— 清晨就是今天这个**进行中**的周期（规格 4.3：
-    /// WHOOP 周期从主睡眠入睡开始，recovery 属周期首）。= `CycleSelection.latest(in: recentCycles())`。
-    /// 空页返回 nil。
-    public func latestCycle() async throws -> CycleRecord? {
-        let cycle = CycleSelection.latest(in: try await recentCycles())
-        if cycle == nil {
-            logger.notice("/v2/cycle 返回空页，没有可结算的周期")
-        }
-        return cycle
-    }
-
     /// 某周期的 recovery。该周期尚无 recovery 时返回 nil（WHOOP 返回 404）。
     public func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
         do {

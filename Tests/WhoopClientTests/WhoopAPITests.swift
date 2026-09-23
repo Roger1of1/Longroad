@@ -165,13 +165,13 @@ struct WhoopAPITests {
     // 规格 4.3 / 阶段 2 计划 R-1-1：WHOOP 周期从主睡眠入睡开始，recovery 属周期首，
     // 所以清晨结算的对象是 `start` 最大的那个周期 —— 今早这个进行中的周期。
     // `limit=2` 保留：WHOOP 没有承诺排列方向，两条一起拿再按 start 挑。
+    //
+    // 第二波 D 组删了无人调用的 `WhoopAPI.latestCycle()`（它就是 `CycleSelection.latest(in: recentCycles())`，
+    // 编排器直接这样用）。下面几条改成对真实页做同一组合：解码 → 挑选，期望不变。
+    // 原先的「最新周期取 limit=2」与 `recentCyclesReturnsWholePage` 的 limit 断言重复，随之删。
 
-    @Test("最新周期取 limit=2")
-    func latestCycleUsesLimitTwo() async throws {
-        let (api, transport) = api([(WhoopFixtures.morningCyclePageDescending, 200, [:])])
-        _ = try await api.latestCycle()
-        let url = try #require(await transport.requestedURLs.first)
-        #expect(url.absoluteString.contains("limit=2"))
+    private func latestCycle(_ api: WhoopAPI) async throws -> CycleRecord? {
+        CycleSelection.latest(in: try await api.recentCycles())
     }
 
     @Test(
@@ -180,7 +180,7 @@ struct WhoopAPITests {
     )
     func latestCyclePicksOpenCycleIgnoringRecordOrder(page: Data) async throws {
         let (api, _) = api([(page, 200, [:])])
-        let cycle = try #require(await api.latestCycle())
+        let cycle = try #require(await latestCycle(api))
         // 93851 是今早（昨夜入睡）开的进行中周期，93850 是前夜到昨夜那个已闭合周期
         #expect(cycle.cycleID == CycleID("93851"))
         #expect(cycle.isOpen == true)
@@ -192,7 +192,7 @@ struct WhoopAPITests {
     )
     func latestCyclePicksLatestStartWhenAllClosed(page: Data) async throws {
         let (api, _) = api([(page, 200, [:])])
-        let cycle = try #require(await api.latestCycle())
+        let cycle = try #require(await latestCycle(api))
         // 93849 是前天到昨天，93850 是昨天到今天
         #expect(cycle.cycleID == CycleID("93850"))
     }
@@ -200,14 +200,14 @@ struct WhoopAPITests {
     @Test("全部进行中时同样挑 start 最大的那条")
     func latestCyclePicksLatestStartWhenAllOpen() async throws {
         let (api, _) = api([(WhoopFixtures.allOpenCyclePage, 200, [:])])
-        let cycle = try #require(await api.latestCycle())
+        let cycle = try #require(await latestCycle(api))
         #expect(cycle.cycleID == CycleID("93852"))
     }
 
     @Test("空页返回 nil")
     func latestCycleReturnsNilOnEmptyPage() async throws {
         let (api, _) = api([(WhoopFixtures.emptyCyclePage, 200, [:])])
-        #expect(try await api.latestCycle() == nil)
+        #expect(try await latestCycle(api) == nil)
     }
 
     @Test("recentCycles 原样返回 limit=2 那一页的两条记录，不挑选、不重排")

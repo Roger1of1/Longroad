@@ -18,15 +18,37 @@ public struct URLSessionTokenTransport: TokenTransport {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        var components = URLComponents()
-        components.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
-        request.httpBody = components.percentEncodedQuery.map { Data($0.utf8) }
+        request.httpBody = Self.formBody(fields)
 
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw WhoopError.http(status: -1)
         }
         return (data, http)
+    }
+
+    /// `application/x-www-form-urlencoded` 正文：`name=value` 按字段名排序后用 `&` 连接（正文确定、便于测试）。
+    ///
+    /// 修复（第二波 D 组）：原先用 `URLComponents.percentEncodedQuery` 生成，它按 URL query 的规则编码——`+` 在 query
+    /// 里是合法字符、原样保留，而表单解码把 `+` 当空格。`client_secret` / `code` / `refresh_token` 任一含 `+` 时，
+    /// 令牌端点读到的就是另一个值：刷新被判 invalid_grant → 清令牌、要求重新授权，且每次授权都再失败一次。
+    /// 现在名与值都只放行 RFC 3986 的非保留字符（ASCII 字母数字与 `-._~`），其余字节一律百分号编码。
+    static func formBody(_ fields: [String: String]) -> Data {
+        let body = fields
+            .sorted { $0.key < $1.key }
+            .map { "\(formEncoded($0.key))=\(formEncoded($0.value))" }
+            .joined(separator: "&")
+        return Data(body.utf8)
+    }
+
+    /// 只列 ASCII：`CharacterSet.alphanumerics` 含非 ASCII 字母，会让它们不经编码直接进正文。
+    private static let formUnreserved = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+    )
+
+    /// `addingPercentEncoding` 只在字符串无法转成 UTF-8 时返回 nil，Swift `String` 不会出现这种情况。
+    private static func formEncoded(_ string: String) -> String {
+        string.addingPercentEncoding(withAllowedCharacters: formUnreserved) ?? ""
     }
 }
 
@@ -46,6 +68,12 @@ public actor WhoopSession {
 
     private var refreshTask: Task<String, any Error>?
     public private(set) var needsReauthorization = false
+    /// 进程内的令牌副本，与 Keychain 保持一致：首次读到后留下，每次成功 `save` 后换成新值，清除令牌时置 nil。
+    ///
+    /// 本 actor 是令牌的唯一写者（widget 永不刷新，见类型注释），缓存不会与 Keychain 分叉；每条 WHOOP 请求因此
+    /// 少一次 Keychain 读取（`SecItemCopyMatching` + JSON 解码），后台任务里也少一次可能撞上
+    /// `errSecInteractionNotAllowed` 的读取。Keychain 里没有令牌时不缓存 nil，下次照常再读。
+    private var cachedTokens: WhoopTokens?
 
     public init(
         credentials: any WhoopCredentialStore,
@@ -61,7 +89,7 @@ public actor WhoopSession {
     public func validAccessToken() async throws -> String {
         if needsReauthorization { throw WhoopError.needsReauthorization }
 
-        guard let existing = try credentials.tokens() else {
+        guard let existing = try storedTokens() else {
             needsReauthorization = true
             throw WhoopError.needsReauthorization
         }
@@ -97,13 +125,13 @@ public actor WhoopSession {
         }
 
         let tokens = try await requestTokens(fields: fields)
-        try credentials.save(tokens)
+        try persist(tokens)
         needsReauthorization = false
     }
 
     public func markNeedsReauthorization() {
         needsReauthorization = true
-        try? credentials.clearTokens()
+        forgetTokens()
     }
 
     public static let redirectURI = "dualvitals://whoop/callback"
@@ -123,7 +151,7 @@ public actor WhoopSession {
 
         do {
             let tokens = try await requestTokens(fields: fields)
-            try credentials.save(tokens)
+            try persist(tokens)
             return tokens.accessToken
         } catch {
             guard Self.isDefinitiveRejection(error) else {
@@ -140,9 +168,28 @@ public actor WhoopSession {
                 "WHOOP 拒绝了令牌刷新，清除令牌并要求重新授权：\(String(describing: error), privacy: .public)"
             )
             needsReauthorization = true
-            try? credentials.clearTokens()
+            forgetTokens()
             throw WhoopError.needsReauthorization
         }
+    }
+
+    /// 当前令牌：先看进程内副本，没有才读 Keychain 并留下。
+    private func storedTokens() throws -> WhoopTokens? {
+        if let cachedTokens { return cachedTokens }
+        let tokens = try credentials.tokens()
+        cachedTokens = tokens
+        return tokens
+    }
+
+    /// 写 Keychain；写成功才换副本，保持与 Keychain 一致（写失败时两边都还是旧值）。
+    private func persist(_ tokens: WhoopTokens) throws {
+        try credentials.save(tokens)
+        cachedTokens = tokens
+    }
+
+    private func forgetTokens() {
+        cachedTokens = nil
+        try? credentials.clearTokens()
     }
 
     /// 只有令牌端点回 400（invalid_request / invalid_grant）或 401 才算服务端明确拒绝。

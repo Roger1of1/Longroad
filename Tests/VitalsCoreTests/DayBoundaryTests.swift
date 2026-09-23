@@ -13,13 +13,12 @@ struct DayBoundaryTests {
     private func minutes(_ m: Double) -> TimeInterval { m * 60 }
     private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970: seconds) }
 
-    private func cycle(_ id: String, start: TimeInterval, end: TimeInterval?,
-                       offset: TimeInterval = 0) -> CycleRecord {
+    private func cycle(_ id: String, start: TimeInterval, end: TimeInterval?) -> CycleRecord {
         CycleRecord(
             cycleID: CycleID(id),
             start: date(start),
             end: end.map(date),
-            timezoneOffset: offset, strain: 10,
+            timezoneOffset: 0, strain: 10,
             scoreState: .scored, updatedAt: date(0)
         )
     }
@@ -41,7 +40,6 @@ struct DayBoundaryTests {
     /// `scoreState` 为 PENDING_SCORE 时还没有分数，四个指标为 nil；`sleepID` 照常存在
     /// （WHOOP 先把 recovery 挂到睡眠上，再打分）。
     private func recovery(cycle: String, sleep: String, hrv: Double = 61,
-                          updatedAt: TimeInterval = 0,
                           scoreState: ScoreState = .scored) -> RecoveryRecord {
         let scored = scoreState.hasScore
         return RecoveryRecord(
@@ -49,7 +47,7 @@ struct DayBoundaryTests {
             scoreState: scoreState, userCalibrating: false,
             restingHeartRate: scored ? 52 : nil, hrvRMSSD: scored ? hrv : nil,
             spo2Percentage: scored ? 96 : nil,
-            skinTempCelsius: scored ? 33.1 : nil, updatedAt: date(updatedAt)
+            skinTempCelsius: scored ? 33.1 : nil, updatedAt: date(0)
         )
     }
 
@@ -170,78 +168,40 @@ struct DayBoundaryTests {
         #expect(DayBoundary.daytimeWindow(for: c, mainSleep: s) == nil)
     }
 
-    // MARK: - assemble
+    // MARK: - mainSleep + daytimeWindow（编排器的用法：先配主睡眠，再取它的白天）
+    //
+    // 第二波 D 组删了无人调用的 `DayBoundary.assemble` 与 `PhysiologicalDay`；原先经 `assemble` 验的两条
+    // 改成直接验 `mainSleep` → `daytimeWindow` 这条组合。只属于 `assemble` 自己的行为（结果排序、
+    // 重复 recovery 取较新、时区偏移随生理日携带）随它一起删。
 
-    @Test("组装时按 recovery.sleepID 配主睡眠，并把 recovery 挂到它自己的周期")
-    func assembleAttachesRecovery() throws {
+    @Test("按 recovery.sleepID 配主睡眠后，白天窗口从配中的那一段的 end 起算；没有 recovery 的周期按入睡时刻配")
+    func daytimeWindowFollowsRecoveryPairedSleep() throws {
         let c1 = cycle("1", start: hours(23), end: hours(47))
         let c2 = cycle("2", start: hours(47), end: hours(71))
         // 第一夜分段：s1a 与 c1.start 重合（入睡时刻回退会选它），recovery 挂在 s1b。
-        // 白天窗口必须从 s1b.end（31）起算而不是 s1a.end（26）——这一条只有 `assemble`
-        // 真的把 recovery 传进 `mainSleep` 才能过。
+        // 白天窗口必须从 s1b.end（31）起算而不是 s1a.end（26）——这一条只有把 recovery
+        // 真的传进 `mainSleep` 才能过。
         let s1a = sleep("s1a", start: hours(23), end: hours(26))
         let s1b = sleep("s1b", start: hours(26.5), end: hours(31))
         let s2 = sleep("s2", start: hours(47), end: hours(55))
         let r1 = recovery(cycle: "1", sleep: "s1b", hrv: 61)
-        let days = DayBoundary.assemble(cycles: [c1, c2], sleeps: [s1a, s1b, s2], recoveries: [r1])
-        // 数量用 #require：不成立时本条到此为止，而不是接着 days[0] 越界把整个测试进程带崩。
-        try #require(days.count == 2)
-        #expect(days[0].cycleID == CycleID("1"))
-        #expect(days[0].morningRecovery?.hrvRMSSD == 61)
-        #expect(days[0].daytimeWindow == date(hours(31))..<date(hours(47)))
-        #expect(days[1].morningRecovery == nil)
-        #expect(days[1].daytimeWindow == date(hours(55))..<date(hours(71)))
+        let sleeps = [s1a, s1b, s2]
+
+        let main1 = try #require(DayBoundary.mainSleep(for: c1, recovery: r1, in: sleeps))
+        #expect(DayBoundary.daytimeWindow(for: c1, mainSleep: main1) == date(hours(31))..<date(hours(47)))
+        let main2 = try #require(DayBoundary.mainSleep(for: c2, recovery: nil, in: sleeps))
+        #expect(DayBoundary.daytimeWindow(for: c2, mainSleep: main2) == date(hours(55))..<date(hours(71)))
     }
 
-    @Test("进行中周期与找不到主睡眠的周期都不进入组装结果")
-    func assembleSkipsOpenAndUnmatchedCycles() {
-        let closed = cycle("1", start: hours(23), end: hours(47))
+    @Test("找不到主睡眠的周期没有可聚合的白天；进行中周期即使配到主睡眠也没有白天窗口")
+    func unmatchedAndOpenCyclesYieldNoDaytime() throws {
         let orphan = cycle("2", start: hours(47), end: hours(71))   // 没有入睡时刻相符的睡眠
         let open = cycle("3", start: hours(71), end: nil)
         let s1 = sleep("s1", start: hours(23), end: hours(31))
         let s3 = sleep("s3", start: hours(71), end: hours(79))
-        let days = DayBoundary.assemble(cycles: [closed, orphan, open], sleeps: [s1, s3], recoveries: [])
-        #expect(days.map(\.cycleID) == [CycleID("1")])
-    }
-
-    @Test("时区偏移随周期携带，跨时区日归属不变")
-    func timezoneOffsetTravelsWithCycle() throws {
-        // 东八区飞到零时区：周期的 offset 从 +8h 变成 0
-        let c1 = cycle("1", start: hours(23), end: hours(47), offset: 8 * 3600)
-        let c2 = cycle("2", start: hours(47), end: hours(71), offset: 0)
-        let s1 = sleep("s1", start: hours(23), end: hours(31))
-        let s2 = sleep("s2", start: hours(47), end: hours(55))
-        let days = DayBoundary.assemble(cycles: [c1, c2], sleeps: [s1, s2], recoveries: [])
-        try #require(days.count == 2)
-        #expect(days[0].timezoneOffset == 8 * 3600)
-        #expect(days[1].timezoneOffset == 0)
-    }
-
-    @Test("组装结果按周期开始时间升序")
-    func assembleIsSorted() {
-        let c1 = cycle("1", start: hours(23), end: hours(47))
-        let c2 = cycle("2", start: hours(47), end: hours(71))
-        let s1 = sleep("s1", start: hours(23), end: hours(31))
-        let s2 = sleep("s2", start: hours(47), end: hours(55))
-        // 故意逆序传入
-        let days = DayBoundary.assemble(cycles: [c2, c1], sleeps: [s2, s1], recoveries: [])
-        #expect(days.map(\.cycleID) == [CycleID("1"), CycleID("2")])
-    }
-
-    @Test("同一周期的重复 recovery 保留较新的一条")
-    func assembleKeepsNewerRecovery() throws {
-        let c1 = cycle("1", start: hours(23), end: hours(47))
-        let s1 = sleep("s1", start: hours(23), end: hours(31))
-        let rOld = recovery(cycle: "1", sleep: "s1", hrv: 50, updatedAt: 0)
-        let rNew = recovery(cycle: "1", sleep: "s1", hrv: 65, updatedAt: 100)
-
-        let days1 = DayBoundary.assemble(cycles: [c1], sleeps: [s1], recoveries: [rOld, rNew])
-        try #require(days1.count == 1)
-        #expect(days1[0].morningRecovery?.hrvRMSSD == 65)
-
-        // 新在前、旧在后，结果必须相同
-        let days2 = DayBoundary.assemble(cycles: [c1], sleeps: [s1], recoveries: [rNew, rOld])
-        try #require(days2.count == 1)
-        #expect(days2[0].morningRecovery?.hrvRMSSD == 65)
+        #expect(DayBoundary.mainSleep(for: orphan, recovery: nil, in: [s1, s3]) == nil)
+        let openMain = try #require(DayBoundary.mainSleep(for: open, recovery: nil, in: [s1, s3]))
+        #expect(openMain.sleepID == SleepID("s3"))
+        #expect(DayBoundary.daytimeWindow(for: open, mainSleep: openMain) == nil)
     }
 }

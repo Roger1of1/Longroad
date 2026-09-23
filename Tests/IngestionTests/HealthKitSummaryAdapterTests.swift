@@ -4,8 +4,9 @@ import VitalsCore
 import HealthKitSource
 @testable import Ingestion
 
-/// 只够 `HealthKitSummaryAdapter` 用的最小假查询层：记录桶计数查询收到的参数。
+/// 只够 `HealthKitSummaryAdapter` 用的最小假查询层：记录心率桶查询收到的参数。
 /// `HealthKitSourceTests` 里那个功能更全的 `FakeHealthQuerying` 不跨测试 target 可见。
+/// 心率桶数 = `bucketStatistics(.heartRate, …)` 的条数（第二波 D 组删了单独的 `occupiedBucketCount`）。
 private actor StubHealthQuerying: HealthQuerying {
     let availableSources: [SourceDescriptor]
     let heartBuckets: Int
@@ -23,9 +24,9 @@ private actor StubHealthQuerying: HealthQuerying {
         availableSources
     }
 
-    func dailySums(
+    func sum(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
-    ) async throws -> [Date: Double] { [:] }
+    ) async throws -> Double? { nil }
 
     func latestSample(
         quantity: HealthQuantity, on day: Date, allowedSources: [SourceDescriptor]
@@ -34,17 +35,6 @@ private actor StubHealthQuerying: HealthQuerying {
     func workouts(
         from: Date, to: Date, allowedSources: [SourceDescriptor]
     ) async throws -> [WorkoutRecord] { [] }
-
-    func occupiedBucketCount(
-        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
-        allowedSources: [SourceDescriptor]
-    ) async throws -> Int {
-        lastBucketQuantity = quantity
-        lastBucketRange = from..<to
-        lastBucketLength = bucketLength
-        lastBucketSources = allowedSources
-        return heartBuckets
-    }
 
     func average(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
@@ -55,7 +45,16 @@ private actor StubHealthQuerying: HealthQuerying {
     func bucketStatistics(
         quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
         allowedSources: [SourceDescriptor]
-    ) async throws -> [Date: Double] { [:] }
+    ) async throws -> [Date: Double] {
+        lastBucketQuantity = quantity
+        lastBucketRange = from..<to
+        lastBucketLength = bucketLength
+        lastBucketSources = allowedSources
+        guard quantity == .heartRate else { return [:] }
+        return Dictionary(uniqueKeysWithValues: (0..<heartBuckets).map {
+            (from.addingTimeInterval(Double($0) * bucketLength), 60.0)
+        })
+    }
 
     func latestSampleEnd(category: HealthCategory, allowedSources: [SourceDescriptor]) async throws -> Date? { nil }
 
