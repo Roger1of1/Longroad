@@ -14,8 +14,13 @@ public enum DeterministicStats {
 
     /// 中位数。偶数个取中间两数的平均。空数组返回 nil。
     public static func median(_ xs: [Double]) -> Double? {
-        guard !xs.isEmpty else { return nil }
-        let sorted = xs.sorted()
+        medianOfSorted(xs.sorted())
+    }
+
+    /// 已升序排好的数组的中位数，与 `median` 同式：奇数取中间，偶数取 `(a + b) / 2`（不是防溢出写法 `a + (b − a) / 2`，两者末位可能不同）。
+    /// 空数组返回 nil。给已经维护着有序窗的调用方（皮温 60 日趋势的滑动窗）省一次拷贝与排序；不检查是否有序。
+    public static func medianOfSorted(_ sorted: [Double]) -> Double? {
+        guard !sorted.isEmpty else { return nil }
         let n = sorted.count
         if n % 2 == 1 {
             return sorted[n / 2]
@@ -30,18 +35,31 @@ public enum DeterministicStats {
         median(xs.map { abs($0 - center) })
     }
 
-    /// 算术平均，顺序累加 `reduce(0, +) / n`。空数组返回 nil。
+    /// 算术平均，从 0 起按迭代顺序（数组与切片即下标顺序）累加 `reduce(0, +) / n`。空集合返回 nil。
     /// 与 Python `functools.reduce(operator.add, xs, 0.0) / n` 逐位一致；Python ≥ 3.12 的内建 `sum()`
     /// 对浮点改用 Neumaier 补偿求和，不逐位等于顺序累加（`sum([0.1]*10) == 1.0` 而顺序累加得 0.9999999999999999），
     /// Task 10 生成参考值不要用它。
-    public static func mean(_ xs: [Double]) -> Double? {
+    ///
+    /// 收任意 `Collection<Double>`：切片（`ArraySlice`）直接传，不必先 `Array(...)` 拷一份；同一串值不论装在数组还是切片里，
+    /// 累加顺序相同、结果逐位相同。`@inlinable` 让调用方按具体类型特化，不走见证表。
+    @inlinable
+    public static func mean(_ xs: some Collection<Double>) -> Double? {
         guard !xs.isEmpty else { return nil }
         return xs.reduce(0, +) / Double(xs.count)
     }
 
-    /// 样本标准差（分母 n − 1）。n < 2 返回 nil。
-    public static func sampleSD(_ xs: [Double]) -> Double? {
+    /// 样本标准差（分母 n − 1）。n < 2 返回 nil。等于 `sampleSD(xs, mean: mean(xs))`。
+    @inlinable
+    public static func sampleSD(_ xs: some Collection<Double>) -> Double? {
         guard xs.count >= 2, let m = mean(xs) else { return nil }
+        return sampleSD(xs, mean: m)
+    }
+
+    /// 样本标准差（分母 n − 1），均值由调用方给：已经为别的用途算过 `mean(xs)` 的调用方不必再算一遍。
+    /// 平方和从 0 起按迭代顺序累加 `(x − m)²`；`m` 取 `mean(xs)` 时与 `sampleSD(xs)` 逐位相同。n < 2 返回 nil。
+    @inlinable
+    public static func sampleSD(_ xs: some Collection<Double>, mean m: Double) -> Double? {
+        guard xs.count >= 2 else { return nil }
         let sumOfSquares = xs.reduce(0) { $0 + ($1 - m) * ($1 - m) }
         return (sumOfSquares / Double(xs.count - 1)).squareRoot()
     }

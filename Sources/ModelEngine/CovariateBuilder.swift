@@ -55,9 +55,9 @@ public enum CovariateBuilder {
     /// z 与量纲无关，所以 TST 直接用秒做 z 化，不必先换成分钟（Task 6 观测值用分钟的裁定 R-4-7 不影响这里）。
     public static func zScore(_ x: Double, history: ArraySlice<Double>, minCount: Int) -> Double? {
         guard x.isFinite, history.count >= minCount else { return nil }
-        let values = Array(history)
-        guard let mean = DeterministicStats.mean(values),
-              let sd = DeterministicStats.sampleSD(values),
+        // 切片直接传，不拷成数组；均值只算一次交给样本 SD（与各自单算逐位相同：同一串值、同一累加顺序）。
+        guard let mean = DeterministicStats.mean(history),
+              let sd = DeterministicStats.sampleSD(history, mean: mean),
               sd > 0 else { return nil }
         return (x - mean) / sd
     }

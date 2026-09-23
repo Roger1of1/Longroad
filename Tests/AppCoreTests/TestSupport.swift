@@ -239,6 +239,10 @@ actor FakeHealthQuerying: HealthQuerying {
     var workoutRecords: [WorkoutRecord] = []
     var latestCategoryEnd: Date?
     var bucketError: (any Error)?
+    /// 非 nil 时 `bucketError` 只对起点早于它的区间生效（例如只让 HR_base 的 14 天桶出错、当日的日内桶照常）。
+    var bucketErrorCutoff: Date?
+    /// 非 nil 时锻炼查询记下调用后抛出它。
+    var workoutError: (any Error)?
     /// 依次给前几次锻炼查询加的延迟（用完即止），用来让调用方挂在这次查询上。
     var workoutDelays: [Duration] = []
     private(set) var workoutsCallCount = 0
@@ -261,8 +265,13 @@ actor FakeHealthQuerying: HealthQuerying {
         latestCategoryEnd = end
     }
 
-    func setBucketError(_ error: (any Error)?) {
+    func setBucketError(_ error: (any Error)?, forRangesStartingBefore cutoff: Date? = nil) {
         bucketError = error
+        bucketErrorCutoff = cutoff
+    }
+
+    func setWorkoutError(_ error: (any Error)?) {
+        workoutError = error
     }
 
     func setWorkoutDelays(_ delays: [Duration]) {
@@ -286,6 +295,7 @@ actor FakeHealthQuerying: HealthQuerying {
         if !workoutDelays.isEmpty {
             try await Task.sleep(for: workoutDelays.removeFirst())
         }
+        if let workoutError { throw workoutError }
         return workoutRecords.filter { $0.end >= from && $0.start < to }
     }
 
@@ -306,7 +316,7 @@ actor FakeHealthQuerying: HealthQuerying {
         quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval, allowedSources: [SourceDescriptor]
     ) async throws -> [Date: Double] {
         bucketStatisticsCalls.append((quantity, from..<to))
-        if let bucketError { throw bucketError }
+        if let bucketError, bucketErrorCutoff.map({ from < $0 }) ?? true { throw bucketError }
         // 只回区间内的桶，模拟 HealthKit 的时间谓词。
         return (bucketStatisticsByQuantity[quantity] ?? [:]).filter { $0.key >= from && $0.key < to }
     }

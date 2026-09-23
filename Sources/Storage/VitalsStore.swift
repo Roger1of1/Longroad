@@ -460,8 +460,9 @@ public actor VitalsStore {
         )
     }
 
-    /// 结算区间查询：`[from, to)` 内按 `settledAt` 升序，供 28 天滚动均值与周更输入
-    /// （Task 11）。与 `settlement(forCycle:)`/`latestSettlement()` 共用同一个 `snapshot(of:)`。
+    /// 结算区间查询：`[from, to)` 内按 `settledAt` 升序。现在的调用方是编排器的追赶计划（`SettlementCoordinator.catchUpPlan`
+    /// 取近几天的结算交给 `CatchUpPlanner`）；规格 6.6 的 28 天滚动均值还没有消费方（`rollingMean28` 已删）。
+    /// 与 `settlement(forCycle:)`/`latestSettlement()` 共用同一个 `snapshot(of:)`。
     public func settlements(from: Date, to: Date) throws -> [DailySettlementSnapshot] {
         let descriptor = FetchDescriptor<DailySettlement>(
             predicate: #Predicate { $0.settledAt >= from && $0.settledAt < to },

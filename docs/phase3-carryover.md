@@ -29,6 +29,7 @@
 - **开放周期的 `updated_at` 是否随 strain 累积变化**：若变，每次触发都走 `targetChanged → forceReplay`，一天 4 次全量重放。加进实机第 0 项；若变，开放周期只看 `timezoneOffset`。
 - **观测噪声「≥30 夜后用一阶差分方差的一半在线重估」**：DLM 已在线估计，是否还要独立重估再评。
 - **`RobustBaseline.assess` 的皮温去趋势**在校准重算 0…t 时重复计算，是测试套 18 秒的主因；给 `assess` 加只算 RHR 的入口可省约 85%。
+- **7 天升级限流归推送层，引擎只输出 `lastRedDay` 与 `cusumIsRed`**（规格 7.1「7 天内最多再报 1 次升级」）。引擎内 `lastRedDay` 只供行为层 14 天屏蔽，`DailyEngineOutput.cusumIsRed` 每夜照实给；接急性推送时由推送层读这两个量自己限流，引擎不压红（检测器输出逐夜照实，才能回放与复核）。
 
 ## 三、小项
 
@@ -48,3 +49,4 @@
 - `labels` 的 JSON 数组顺序随进程变——只要求往返 `==`，不做字节比较。
 - ingest 之后引擎之前抛错丢一次重放信号——次日 N−1 闭合必 `.replaced`，自愈 ≤ 1 天。
 - 一个文件多个顶层类型的模式（阶段 1 已裁定接受）。
+- **Whoop 时间戳解析保留旧解析器**（`WhoopClient` 的 `.iso8601WithFractionalSeconds`，内部用 `ISO8601DateFormatter`）：`ISO8601FormatStyle` 与 `ISO8601DateFormatter` 对 `.203Z` 这类毫秒解出的 `Double` 差 1 ulp，换了之后新拉的时刻与已落库的逐位对不上。若将来要换，需一次性全量重放。

@@ -43,8 +43,8 @@ public enum AppCoreConstants {
 
     // MARK: - 规格 10.4「输入」、10.1「虚线投影」：日内桶
 
-    /// 桶长（5 min）、rate₁₂₀ 窗（120 min）、HR_base 的 14 / 7 天两级窗是规格 10.x 的数值，只在 `SceneConstants` 一处
-    ///（`Activity.bucketLength`、`Scene.Projection.rateWindowMinutes`、`Activity.Baseline.windowDays / fallbackWindowDays`），
+    /// 桶长（5 min）只在 `VitalsCore.HealthBuckets.length` 一处；rate₁₂₀ 窗（120 min）、HR_base 的 14 / 7 天两级窗是规格 10.x 的数值，
+    /// 只在 `SceneConstants` 一处（`Scene.Projection.rateWindowMinutes`、`Activity.Baseline.windowDays / fallbackWindowDays`），
     /// 这里不另抄一份。
     public enum Intraday {
         /// app 打开那一屏「查询最近 15 分钟的心率与步数」（规格 10.4「延迟的诚实说明」）；也是「未知」的判定窗。

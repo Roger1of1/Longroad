@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 专注会话的全部规格常量（规格 10.5、8.2、9.2、15；核对日期 2026-09-19，规格版本 2026-09-12）。
 ///
@@ -53,8 +54,8 @@ public enum FocusConstants {
     // MARK: - 规格 10.5 专注成本四量（不打专注分）
 
     public enum Cost {
-        /// 心率桶长 5 min（规格 4.2 桶粒度，10.4 / 10.5 沿用；与 `SceneConstants.Activity.bucketLength` 同值，不跨包引用）。
-        public static let bucketLength: TimeInterval = 5 * 60
+        /// 心率桶长 5 min（规格 4.2 桶粒度，10.4 / 10.5 沿用；取 `VitalsCore.HealthBuckets.length`，与活动识别桶、HealthKit 查询栅格同一个值）。
+        public static let bucketLength: TimeInterval = HealthBuckets.length
 
         /// 高多少 = 会话内心率桶均值 − HR_base：≤ +5 「跟平时一样」。
         public static let elevationSameMax: Double = 5

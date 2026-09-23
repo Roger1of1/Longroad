@@ -59,6 +59,71 @@ struct SceneServiceRobustnessTests {
         #expect(await harness.reloader.reloadCount == 1)
     }
 
+    @Test("读到一半才锁屏（开头检查时还解锁）：日内桶抛 protectedDataUnavailable，同样按 healthDataLocked 静默退出——不写线稿快照、不 reload、不落 degraded；解锁后照常")
+    func lockedMidReadOfIntradayBucketsSkipsSilently() async throws {
+        let harness = try await Harness()   // 开头检查恒为已解锁
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        await harness.querying.setBucketError(HealthSourceError.protectedDataUnavailable)
+
+        await #expect(throws: AppCoreError.healthDataLocked) {
+            try await harness.service.refreshPosition(reason: .postureOrPosition)
+        }
+        await #expect(throws: AppCoreError.healthDataLocked) {
+            try await harness.service.refreshAfterSettlement()
+        }
+        #expect(try await harness.store.latestSceneSnapshot() == nil, "读不到步数也不画线稿快照")
+        #expect(await harness.reloader.reloadCount == 0)
+        #expect(try await harness.store.events(kind: EventLogEntry.degradedKind).isEmpty)
+        #expect(await harness.service.recognitionState() == .initial)
+
+        await harness.querying.setBucketError(nil)
+        try await harness.service.refreshAfterSettlement()
+        let (_, snapshot) = try await harness.latestSnapshot()
+        #expect(!snapshot.base.sketch.contains(.figureSketch))
+        #expect(await harness.reloader.reloadCount == 1)
+    }
+
+    @Test("读 HR_base 的 14 天桶或 Apple 锻炼时才锁屏：同样静默退出，HR_base 不缓存（解锁后重跑 14 天桶查询）")
+    func lockedMidReadOfBaselineOrWorkoutsSkipsSilently() async throws {
+        let harness = try await Harness()
+        try await Self.seedProvisionalDay(harness, yesterdayRHR: 52)
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
+        let windowFloor = Fixture.at(day: 0, hour: 10).addingTimeInterval(-13 * 86_400)
+        func baselineQueries() async -> Int {
+            await harness.querying.bucketStatisticsCalls.filter { $0.range.lowerBound < windowFloor }.count
+        }
+
+        // 当日日内桶读得到，HR_base 的 14 天桶读到一半锁上。
+        await harness.querying.setBucketError(HealthSourceError.protectedDataUnavailable, forRangesStartingBefore: windowFloor)
+        await #expect(throws: AppCoreError.healthDataLocked) {
+            try await harness.service.refreshPosition(reason: .postureOrPosition)
+        }
+        #expect(await harness.service.heartRateBaseline() == nil, "成本四量现算时撞上锁屏：这次不给")
+        #expect(await baselineQueries() > 0)
+
+        // 锻炼查询时锁上（桶都读得到）。
+        await harness.querying.setBucketError(nil)
+        await harness.querying.setWorkoutError(HealthSourceError.protectedDataUnavailable)
+        let beforeUnlock = await baselineQueries()
+        await #expect(throws: AppCoreError.healthDataLocked) {
+            try await harness.service.refreshPosition(reason: .postureOrPosition)
+        }
+        #expect(await baselineQueries() == beforeUnlock + 2, "锁屏时没缓存 HR_base：这次重跑了 14 天桶（步数、心率两列）")
+        #expect(try await harness.store.latestSceneSnapshot() == nil)
+        #expect(await harness.reloader.reloadCount == 0)
+        #expect(try await harness.store.events(kind: EventLogEntry.degradedKind).isEmpty)
+
+        // 解锁：HR_base 已在上一轮算出并缓存（RHR 52 + 8），刷新照常。
+        await harness.querying.setWorkoutError(nil)
+        let beforeRefresh = await baselineQueries()
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        #expect(await baselineQueries() == beforeRefresh)
+        #expect(await harness.service.heartRateBaseline() == 60)
+        #expect(try await harness.store.latestSceneSnapshot() != nil)
+        #expect(await harness.reloader.reloadCount == 1)
+    }
+
     // MARK: - 起床时刻
 
     @Test("起床已超过 20 小时的主睡眠不当今晨：新一夜没进库时，日内桶从当地零点起、预报从今天首个心率样本起")

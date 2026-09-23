@@ -217,7 +217,8 @@ public actor FocusSessionService {
         lastPresented = content
     }
 
-    /// 拉 `[start, until)` 的心率桶算成本四量；拉桶失败回喂空桶（覆盖 0，只说坐了多久）；HR_base 不可得同样按空桶。
+    /// 拉 `[start, until)` 的心率桶（只查心率一列，栅格锚在会话开始）算成本四量；拉桶失败回喂空桶（覆盖 0，只说坐了多久）；
+    /// HR_base 不可得同样按空桶。
     /// 回喂 `.costComputed` 后用带句的内容真 `end` Live Activity。
     private func computeCost(until: Date, at: Date, upcoming: [UpcomingWeather]) async throws {
         guard let state = current else { return }
@@ -226,9 +227,7 @@ public actor FocusSessionService {
         if let resolved = await scene.heartRateBaseline() {
             baseline = resolved
             do {
-                buckets = try await health.intradayBuckets(from: state.start, to: until).map {
-                    HeartRateBucket(start: $0.start, meanHR: $0.heartRate)
-                }
+                buckets = try await health.heartRateBuckets(from: state.start, to: until)
             } catch {
                 logger.error("成本四量拉桶失败，按空桶回喂：\(String(describing: error), privacy: .public)")
             }
