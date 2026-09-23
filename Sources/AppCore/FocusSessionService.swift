@@ -13,6 +13,12 @@ import VitalsCore
 /// 已结束、无句的内容，`computeCost` 拉桶（失败也回喂空桶）后 `reduce(.costComputed)`，再用带句的内容真 `end`，
 /// `retention` = 到 `dismissLiveActivity(after:)` 的剩余时长（结束 + 15 分钟）。自评在那之后只改记录与事件，Live Activity 不再动。
 /// Live Activity 内容携带未来 3 h 的天气转换（`upcomingWeather`），取自最新场景快照的天气时刻表。
+///
+/// **会话操作串行执行**（跨组核验第 6 条）：开始、结束、自评、兜底检查、运动自动收尾各自在 guard 之后、归约之前都有挂起点
+///（天气取快照、识别状态、载入），收尾的 effects 与成本回喂里还有更多；actor 可重入，两次操作交错时后到的那次会拿挂起前捕获的
+/// 旧状态归约——已收尾的会话被兜底检查的 tick 写回进行中、同一次运动结束收尾两遍、自评与成本回喂互相覆盖。所以每个会改状态的
+/// 入口都经 `exclusively` 排队，前一个完整结束（含成本回喂）后下一个才开始。TriggerHub 的每次场景刷新都带一次兜底检查，且不与
+/// 运动结束路径合并，这种并发在生产里真实存在。只读的 `currentSession()` 不排队。
 public actor FocusSessionService {
     private let store: VitalsStore
     private let scene: SceneService
@@ -35,6 +41,10 @@ public actor FocusSessionService {
     private var pendingDismissal: Date?
     /// 最近一次交给 presenter 的内容；`tick` 刷新按 `==` 去重。
     private var lastPresented: LiveActivityContent?
+    /// 有会话操作在执行（`exclusively`）。
+    private var operationInProgress = false
+    /// 排队等前一个操作结束的会话操作，先来先办。
+    private var operationWaiters: [CheckedContinuation<Void, Never>] = []
 
     public init(
         store: VitalsStore, scene: SceneService, health: HealthKitSource,
@@ -58,7 +68,11 @@ public actor FocusSessionService {
     /// 开始前先做一次时钟检查：已到兜底（或识别已判运动结束）却还没收尾的旧会话走正常收尾路径——ended 事件、成本、Live Activity
     /// 收尾都不丢，库里不留 `end == nil` 的孤儿（状态机的 `.start` 不覆盖未收尾的会话）。
     public func start(kind: FocusKind?, rhythm: Rhythm? = nil) async throws -> FocusSessionState {
-        try await checkTimeout()
+        try await exclusively { try await performStart(kind: kind, rhythm: rhythm) }
+    }
+
+    private func performStart(kind: FocusKind?, rhythm: Rhythm?) async throws -> FocusSessionState {
+        try await performCheckTimeout()
         if let current, !current.isEnded {
             throw AppCoreError.sessionAlreadyActive
         }
@@ -87,6 +101,10 @@ public actor FocusSessionService {
     /// 结束当前会话。`.user` → 本人点结束；`.auto` → 运动收尾；`.timeout` → 时钟检查（只在已到兜底时刻才真结束）。
     /// 返回结束后的状态与成本；没有进行中的会话返回 nil。
     public func end(reason: EndReason) async throws -> (state: FocusSessionState, cost: FocusCost)? {
+        try await exclusively { try await performEnd(reason: reason) }
+    }
+
+    private func performEnd(reason: EndReason) async throws -> (state: FocusSessionState, cost: FocusCost)? {
         try await loadIfNeeded()
         let at = now()
         guard let current, !current.isEnded else { return nil }
@@ -103,6 +121,10 @@ public actor FocusSessionService {
 
     /// 一次点击自评：事件 `selfRating` 是真相，记录列是副本。没有可评的会话抛 `AppCoreError.noSession`。
     public func rate(_ rating: SelfRating) async throws {
+        try await exclusively { try await performRate(rating) }
+    }
+
+    private func performRate(_ rating: SelfRating) async throws {
         try await loadIfNeeded()
         guard let current, current.isEnded else { throw AppCoreError.noSession }
         let at = now()
@@ -112,6 +134,10 @@ public actor FocusSessionService {
 
     /// 前台与后台任务的时钟检查：运动会话看识别是否已判运动结束；到兜底时刻则收尾；否则刷新 Live Activity 内容（按 `==` 去重）。
     public func checkTimeout() async throws {
+        try await exclusively { try await performCheckTimeout() }
+    }
+
+    private func performCheckTimeout() async throws {
         try await loadIfNeeded()
         guard let current, !current.isEnded else { return }
         let at = now()
@@ -131,20 +157,45 @@ public actor FocusSessionService {
     /// 与 `checkTimeout` 的识别路径同一个条件。
     public func exerciseEnded(at end: Date) async {
         do {
-            try await loadIfNeeded()
-            guard let current, !current.isEnded, current.kind == .exercise, end > current.start else { return }
-            let at = now()
-            let upcoming = await upcomingWeather(at: at)
-            try await apply(FocusSessionMachine.reduce(current, event: .exerciseEnded(at: end), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
+            try await exclusively { try await performExerciseEnded(at: end) }
         } catch {
             logger.error("运动会话自动收尾失败：\(String(describing: error), privacy: .public)")
         }
+    }
+
+    private func performExerciseEnded(at end: Date) async throws {
+        try await loadIfNeeded()
+        guard let current, !current.isEnded, current.kind == .exercise, end > current.start else { return }
+        let at = now()
+        let upcoming = await upcomingWeather(at: at)
+        try await apply(FocusSessionMachine.reduce(current, event: .exerciseEnded(at: end), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
     }
 
     /// 当前会话（进行中或保留期内）；没有为 nil。
     public func currentSession() async throws -> FocusSessionState? {
         try await loadIfNeeded()
         return current
+    }
+
+    // MARK: - 串行
+
+    /// 会话操作的互斥（类型注释「会话操作串行执行」）：前一个操作完整结束（含成本回喂）后才执行 `body`，排队先来先办。
+    /// `body` 里不得再调经这里的公开入口（会自等死锁）——内部复用走 `perform…`。
+    private func exclusively<T>(_ body: () async throws -> T) async rethrows -> T {
+        if operationInProgress {
+            await withCheckedContinuation { operationWaiters.append($0) }
+        } else {
+            operationInProgress = true
+        }
+        defer {
+            // 有人排队就把执行权直接交给队首（`operationInProgress` 保持 true），否则放开。
+            if operationWaiters.isEmpty {
+                operationInProgress = false
+            } else {
+                operationWaiters.removeFirst().resume()
+            }
+        }
+        return try await body()
     }
 
     // MARK: - effects

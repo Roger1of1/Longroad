@@ -435,6 +435,85 @@ struct FocusSessionServiceTests {
         #expect(rows.count == 1)
     }
 
+    // MARK: - 并发（跨组核验第 6 条）
+
+    /// 竞态重复次数：交错靠调度，改前单次命中率约 5%–10%，150 次不中的概率约 1e-4；改后每一次都得对。
+    private static let raceRepetitions = 150
+
+    @Test("读书会话：用户结束与一次兜底检查并发——只收尾一次，Live Activity 真 end，库里不复活成进行中")
+    func concurrentUserEndAndTimeoutCheckEndOnce() async throws {
+        for _ in 0..<Self.raceRepetitions {
+            let harness = try await Harness()
+            _ = try await harness.service.start(kind: .reading)
+            harness.scene.clock.advance(by: 20 * 60)
+
+            async let ended = harness.service.end(reason: .user)
+            async let checked: Void = harness.service.checkTimeout()
+            let (result, _) = try await (ended, checked)
+
+            #expect(result?.state.endReason == .user)
+            #expect(try await harness.service.currentSession()?.isEnded == true)
+            #expect(try await harness.scene.store.activeFocusSession() == nil, "结束的会话不能被旧状态写回 end == nil")
+            #expect(await harness.presenter.endCalls.count == 1)
+            #expect(try await harness.events(kind: "focusSession").map(\.payload) == [.started(.reading), .ended(.user)])
+        }
+    }
+
+    @Test("运动会话：锻炼交付的自动收尾与一次兜底检查（识别已判运动结束）并发——只收尾一次：一条 ended 事件、一次成本、一次 end")
+    func concurrentExerciseEndAndTimeoutCheckEndOnce() async throws {
+        for _ in 0..<Self.raceRepetitions {
+            let harness = try await Harness()
+            let state = try await harness.service.start(kind: .exercise)
+            let workoutEnd = state.start.addingTimeInterval(30 * 60)
+            // TriggerHub 的 workoutType 路径：scene.exerciseEnded 先记下结束时刻，再调会话服务；同时一次场景刷新带着兜底检查进来。
+            ActivityRecognitionStore(defaults: harness.scene.defaults).save(ActivityRecognitionSnapshot(
+                state: ActivityRecognizerState(current: .sedentary, candidate: nil, candidateBuckets: 0, exitGraceRemaining: 0,
+                                               stateSince: workoutEnd, lastExerciseEnd: workoutEnd, lastHeartRateAt: workoutEnd)
+            ))
+            harness.scene.clock.advance(by: 40 * 60)
+            let reloadsBefore = await harness.scene.budget.countsToday()[.sessionEnd] ?? 0
+
+            async let delivered: Void = harness.service.exerciseEnded(at: workoutEnd)
+            async let checked: Void = harness.service.checkTimeout()
+            _ = try await (delivered, checked)
+
+            let ended = try #require(try await harness.service.currentSession())
+            #expect(ended.endReason == .auto)
+            #expect(ended.end == workoutEnd)
+            #expect(ended.cost != nil)
+            #expect(try await harness.events(kind: "focusSession").map(\.payload) == [.started(.exercise), .ended(.auto)])
+            #expect(await harness.presenter.endCalls.count == 1)
+            #expect((await harness.scene.budget.countsToday()[.sessionEnd] ?? 0) - reloadsBefore == 1)
+        }
+    }
+
+    @Test("收尾的成本还在拉心率桶时点下自评：自评与成本都留下，不互相用旧状态覆盖")
+    func ratingWhileCostIsComputingKeepsBoth() async throws {
+        let harness = try await Harness()
+        let started = try await harness.service.start(kind: .reading)
+        harness.scene.clock.advance(by: 20 * 60)
+        // 成本四量的心率桶查询（起点 = 会话开始）挂 300 ms：收尾停在这里时状态已是「已结束、无句」，正是可自评的时候。
+        await harness.scene.querying.setBucketDelay(from: started.start, duration: .milliseconds(300))
+        let rating = try #require(SelfRating(rawValue: 4))
+
+        async let ended = harness.service.end(reason: .user)
+        async let rated: Void = {
+            while await !harness.scene.querying.bucketStatisticsCalls.contains(where: { $0.range.lowerBound == started.start }) {
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            try await harness.service.rate(rating)
+        }()
+        _ = try await (ended, rated)
+
+        let current = try #require(try await harness.service.currentSession())
+        #expect(current.cost != nil)
+        #expect(current.selfRating == rating, "自评事件已落，状态也得带着它")
+        let rows = try await harness.scene.store.focusSessions(from: Fixture.at(day: 0, hour: 0), to: Fixture.at(day: 1, hour: 0))
+        #expect(rows.first?.selfRating == 4)
+        #expect(rows.first?.costPayload != nil)
+        #expect(try await harness.events(kind: "selfRating").count == 1)
+    }
+
     @Test("Live Activity 携带未来 3 小时内的天气转换（时刻 + 档位），取自最新场景快照；随时间推移按窗口更新")
     func liveActivityCarriesUpcomingWeather() async throws {
         let harness = try await Harness()

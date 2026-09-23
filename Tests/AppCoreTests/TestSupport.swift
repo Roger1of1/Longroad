@@ -245,6 +245,8 @@ actor FakeHealthQuerying: HealthQuerying {
     var workoutError: (any Error)?
     /// 依次给前几次锻炼查询加的延迟（用完即止），用来让调用方挂在这次查询上。
     var workoutDelays: [Duration] = []
+    /// 非 nil 时起点恰为 `from` 的桶查询先挂起 `duration` 再回（成本四量的查询起点是会话开始，场景与 HR_base 的起点不同）。
+    var bucketDelay: (from: Date, duration: Duration)?
     private(set) var workoutsCallCount = 0
     private(set) var bucketStatisticsCalls: [(quantity: HealthQuantity, range: Range<Date>)] = []
     private(set) var latestSampleEndCalls: [(category: HealthCategory, sources: [SourceDescriptor])] = []
@@ -276,6 +278,10 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func setWorkoutDelays(_ delays: [Duration]) {
         workoutDelays = delays
+    }
+
+    func setBucketDelay(from: Date, duration: Duration) {
+        bucketDelay = (from, duration)
     }
 
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
@@ -316,6 +322,9 @@ actor FakeHealthQuerying: HealthQuerying {
         quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval, allowedSources: [SourceDescriptor]
     ) async throws -> [Date: Double] {
         bucketStatisticsCalls.append((quantity, from..<to))
+        if let bucketDelay, bucketDelay.from == from {
+            try await Task.sleep(for: bucketDelay.duration)
+        }
         if let bucketError, bucketErrorCutoff.map({ from < $0 }) ?? true { throw bucketError }
         // 只回区间内的桶，模拟 HealthKit 的时间谓词。
         return (bucketStatisticsByQuantity[quantity] ?? [:]).filter { $0.key >= from && $0.key < to }
