@@ -15,9 +15,10 @@ public final class SceneSnapshotRecord {
     /// 与 `AppCoreConstants`/`ReloadBudget.Reason` 的 rawValue 对应；Storage 不校验取值）。
     public var reason: String = ""
     /// `SceneEngine.SceneSnapshot` 的 JSON。Storage 不 import SceneEngine，这里的 `payload`
-    /// 是不透明字节——编解码是 AppCore（Task 12 `SceneService`）与 widget 的事。
-    /// 编码方：标准 `JSONEncoder()`（`SceneSnapshot`/`SceneParameters` 的 `Date` 走默认的
-    /// `.deferredToDate` 策略）；格式版本随 `SceneParameters.sceneVersion`
+    /// 是不透明字节，Storage 不自行解码。编解码**只经** `SceneEngine.SceneSnapshotCodec`
+    /// （`.sortedKeys` + 日期 `.secondsSince1970`）：写入方 AppCore（Task 12 `SceneService`）与
+    /// 读取方 widget 都用它——自己 `JSONDecoder()` 会按默认的 `.deferredToDate` 把「自 1970 起的秒数」
+    /// 当成「自 2001 起的秒数」，日期静默偏 31 年、不抛错。格式版本随 `SceneParameters.sceneVersion`
     /// （即 `SceneEngine.version`）走，不另外在这一层加版本号。
     public var payload: Data = Data()
 

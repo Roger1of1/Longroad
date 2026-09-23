@@ -26,9 +26,11 @@ public final class FocusSessionRecord {
     public var readingMinutes: Int = 0
     /// 同上（`Rhythm.walkingMinutes`）。
     public var walkingMinutes: Int = 0
-    /// `[FocusSession.Segment]` 的 JSON（已发生的段，按 `end` 截断；标准 `JSONEncoder()`）。
+    /// `[FocusSession.Segment]` 的 JSON：会话开始时一次排好的**预排段表** `plannedSegments`（不是已发生的段；
+    /// 已发生的段由 `FocusSessionMachine.completedSegments(_:until:)` 按 `end` 截断得到，不另存）。
+    /// 编解码只经 `FocusSession.FocusSessionCodec`（`.sortedKeys` + 日期 `.secondsSince1970`），不用默认 `JSONDecoder()`。
     public var segmentsPayload: Data = Data()
-    /// `FocusCost` 的 JSON；结束前为 `nil`，成本算好后一次性填入（标准 `JSONEncoder()`）。
+    /// `FocusCost` 的 JSON；结束前为 `nil`，成本算好后一次性填入。编解码同上，只经 `FocusSessionCodec`。
     public var costPayload: Data?
     /// `SelfRating.rawValue`（1…5）；缺席（用户没评）为 `nil`。
     public var selfRating: Int?
