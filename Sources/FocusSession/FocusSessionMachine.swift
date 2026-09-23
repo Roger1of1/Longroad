@@ -144,8 +144,10 @@ public enum FocusSessionMachine {
     // MARK: - 归约：(state, event) → (state, effects)
 
     /// 事件驱动的归约。`state == nil` 是空闲。所有时刻来自事件；`upcomingWeather` 是 Live Activity 内容要携带的
-    /// 未来 3 h 天气转换时刻（Task 12 填，默认空）。规则：
-    /// - `.start`：空闲或已结束 → 新会话 + 记事件 + 预约走动通知（读书）+ Live Activity + reload；进行中 → 忽略。
+    /// 未来 3 h 天气转换（会话服务从最新场景快照取，默认空）。规则：
+    /// - `.start`：空闲或已结束（`end` 已写）→ 新会话 + 记事件 + 预约走动通知（读书）+ Live Activity + reload；未结束 → 忽略。
+    ///   已过兜底时刻但还没 `end` 的会话也算未结束：先用 `.tick` 按兜底收尾（ended 事件、成本、Live Activity 收尾都在那条路上），
+    ///   再开始——直接覆盖会留下 `end == nil` 的孤儿记录，旧会话的事件与成本全丢。
     /// - `.tick`：进行中且到兜底 → 兜底收尾；进行中未到 → 刷新 Live Activity 内容（服务按 `==` 去重）；其余忽略。
     /// - `.userEnd`：进行中 → 以 `.user` 收尾（到兜底则为 `.timeout`）。
     /// - `.exerciseEnded`：运动会话进行中 → 以 `.auto` 收尾；读书会话忽略（读书没有自动收尾）。
@@ -153,10 +155,10 @@ public enum FocusSessionMachine {
     /// - `.rate`：已结束且未评 → 填 `selfRating`、记事件、Live Activity 不再等评；已评或未结束忽略（一次点击，首击为准）。
     ///
     /// 收尾 effects 顺序固定：取消通知（读书）→ 记 `ended` 事件 → 算成本 → Live Activity 收尾内容 → 到期撤下 → reload。
-    public static func reduce(_ state: FocusSessionState?, event: FocusEvent, upcomingWeather: [Date] = []) -> FocusTransition {
+    public static func reduce(_ state: FocusSessionState?, event: FocusEvent, upcomingWeather: [UpcomingWeather] = []) -> FocusTransition {
         switch event {
         case .start(let kind, let at, let statusTier, let rhythm, let id):
-            if let current = state, !phase(of: current, at: at).isEnded {
+            if let current = state, !current.isEnded {
                 return FocusTransition(state: current, effects: [])
             }
             let started = start(kind: kind, at: at, statusTier: statusTier, rhythm: rhythm, id: id)
@@ -215,7 +217,7 @@ public enum FocusSessionMachine {
     }
 
     /// 收尾 effects（三条结束路径共用）。前置：`state` 已 `end`。
-    private static func endEffects(_ state: FocusSessionState, upcomingWeather: [Date]) -> [FocusEffect] {
+    private static func endEffects(_ state: FocusSessionState, upcomingWeather: [UpcomingWeather]) -> [FocusEffect] {
         guard let end = state.end, let reason = state.endReason else { return [] }
         var effects: [FocusEffect] = []
         if state.kind == .reading {
@@ -229,7 +231,7 @@ public enum FocusSessionMachine {
         return effects
     }
 
-    private static func content(_ state: FocusSessionState, at now: Date, upcomingWeather: [Date]) -> LiveActivityContent {
+    private static func content(_ state: FocusSessionState, at now: Date, upcomingWeather: [UpcomingWeather]) -> LiveActivityContent {
         LiveActivityContentBuilder.content(for: state, at: now, cost: state.cost, upcomingWeather: upcomingWeather)
     }
 }

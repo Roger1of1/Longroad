@@ -7,7 +7,7 @@ import VitalsCore
 struct ReducerTests {
     let startEvent = FocusEvent.start(kind: .reading, at: FocusFixture.start, statusTier: .go, rhythm: Rhythm.standard(for: .go), id: FocusFixture.id)
 
-    func content(_ state: FocusSessionState, at minutes: Double, weather: [Date] = []) -> LiveActivityContent {
+    func content(_ state: FocusSessionState, at minutes: Double, weather: [UpcomingWeather] = []) -> LiveActivityContent {
         LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(minutes), cost: state.cost, upcomingWeather: weather)
     }
 
@@ -48,8 +48,16 @@ struct ReducerTests {
         #expect(restarted.state?.id == newID)
         #expect(restarted.state?.start == FocusFixture.at(40))
         #expect(restarted.state?.isEnded == false)
-        // 兜底到点未落库的会话也算已结束，可再开始。
-        let timedOut = FocusSessionMachine.reduce(active, event: .start(kind: .reading, at: FocusFixture.at(180), statusTier: .go, rhythm: Rhythm.standard(for: .go), id: newID))
+        // 兜底到点但还没 end 的会话不能被 .start 直接覆盖（会留下 end == nil 的孤儿、丢掉 ended 事件与成本）：忽略；
+        // 先 tick 按兜底收尾，再开始。
+        let restartAt = FocusSessionMachine.reduce(active, event: .start(kind: .reading, at: FocusFixture.at(180), statusTier: .go, rhythm: Rhythm.standard(for: .go), id: newID))
+        #expect(restartAt.state == active)
+        #expect(restartAt.effects.isEmpty)
+        let closed = FocusSessionMachine.reduce(active, event: .tick(at: FocusFixture.at(180)))
+        #expect(closed.state?.end == FocusFixture.at(180))
+        #expect(closed.state?.endReason == .timeout)
+        #expect(closed.effects.contains(.recordEvent(FocusLogEntry(sessionID: FocusFixture.id, at: FocusFixture.at(180), payload: .ended(.timeout)))))
+        let timedOut = FocusSessionMachine.reduce(closed.state, event: .start(kind: .reading, at: FocusFixture.at(180), statusTier: .go, rhythm: Rhythm.standard(for: .go), id: newID))
         #expect(timedOut.state?.id == newID)
     }
 
@@ -165,9 +173,9 @@ struct ReducerTests {
         #expect(second == FocusTransition(state: expected, effects: []))
     }
 
-    @Test("确定性：同一输入两次归约逐位相同；天气时刻原样进内容")
+    @Test("确定性：同一输入两次归约逐位相同；天气转换原样进内容")
     func deterministicAndWeather() {
-        let weather = [FocusFixture.at(60)]
+        let weather = [UpcomingWeather(at: FocusFixture.at(60), weather: "rain")]
         let first = FocusSessionMachine.reduce(nil, event: startEvent, upcomingWeather: weather)
         let second = FocusSessionMachine.reduce(nil, event: startEvent, upcomingWeather: weather)
         #expect(first == second)
