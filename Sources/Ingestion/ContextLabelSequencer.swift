@@ -13,6 +13,8 @@ import VitalsCore
 ///   所以跨过缺失周期到达也能识别；`previousCycle` 只在 rows[t−1] 是真实周期时传入。
 /// - 日历：`Calendar.deterministic(offset: cycle.timezoneOffset)`，LATE / WEEKEND 按周期自身时区判
 ///   （承接清单第四节第 3 条；WEEKEND 的锚点是 `ContextLabeler` 里的 cycleStart − 12h，R-1-13）。
+///   按偏移记忆，一次调用里同一偏移只建一份。
+/// - 主睡眠：`DayBoundary.mainSleep` 的规则，批量版 `MainSleepIndex`（逐项相等）。
 ///
 /// - LUTEAL（阶段 3 Task 2）：传入 `anchor` 时，`anchor.isLuteal(at:)` 对这一夜的日历锚点（`FeatureRow.nightAnchorDate`，
 ///   R-1-13 规则 4：月经相位是夜间特征）为真就加 `.luteal`。锚点只给女性且有经期记录的用户构造，序列器不看档案。
@@ -39,6 +41,20 @@ public enum ContextLabelSequencer {
         rows: [FeatureRow],
         anchor: MenstrualAnchor? = nil
     ) -> [CycleID: Set<ContextLabel>] {
+        labels(
+            cycles: cycles, mainSleeps: MainSleepIndex(sleeps: sleeps), recoveries: recoveries,
+            rows: rows, anchor: anchor
+        )
+    }
+
+    /// 同上，主睡眠用调用方建好的索引配（`EngineService` 与建行共用一份）。
+    public static func labels(
+        cycles: [CycleRecord],
+        mainSleeps: MainSleepIndex,
+        recoveries: [CycleID: RecoveryRecord],
+        rows: [FeatureRow],
+        anchor: MenstrualAnchor? = nil
+    ) -> [CycleID: Set<ContextLabel>] {
         let cyclesByID = Dictionary(
             cycles.map { ($0.cycleID, $0) },
             uniquingKeysWith: { lhs, rhs in lhs.updatedAt >= rhs.updatedAt ? lhs : rhs }
@@ -46,6 +62,8 @@ public enum ContextLabelSequencer {
         var result: [CycleID: Set<ContextLabel>] = [:]
         var travelDaysRemaining: Double = 0
         var lastRealCycle: CycleRecord?
+        // 偏移通常只有一两个取值，日历按偏移记一份（逐位相同，见 `DeterministicCalendarCache`）。
+        var calendars = DeterministicCalendarCache()
 
         for (t, row) in rows.enumerated() {
             guard let cycle = cyclesByID[row.cycleID] else {
@@ -61,9 +79,9 @@ public enum ContextLabelSequencer {
             // 行里没有入睡时刻（配不到主睡眠，或 sleepID 不一致被置 nil）时不给 LATE 任何依据，与行保持一致。
             let mainSleep = row.sleepOnset == nil
                 ? nil
-                : DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps)
+                : mainSleeps.mainSleep(for: cycle, recovery: recovery)
 
-            let calendar = Calendar.deterministic(offset: cycle.timezoneOffset)
+            let calendar = calendars.calendar(offset: cycle.timezoneOffset)
             let inputs = LabelInputs(
                 cycle: cycle,
                 previousCycle: previousCycle,

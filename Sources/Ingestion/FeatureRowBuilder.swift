@@ -4,7 +4,8 @@ import VitalsCore
 
 /// 把存储里的原始 WHOOP / Apple 记录组装成引擎的输入行——规格 11.2「Feature Store → ModelEngine」的接缝。
 ///
-/// 只做三件事：按周期开始时刻排序；用 Task 0 的 `DayBoundary.mainSleep` 配主睡眠；在相邻周期之间的空洞里
+/// 只做三件事：按周期开始时刻排序；按 Task 0 的 `DayBoundary.mainSleep` 规则配主睡眠（批量版 `MainSleepIndex`，
+/// 逐项相等）；在相邻周期之间的空洞里
 /// 插占位行让下标连续（阶段 2 计划全局约束「时间用周期序号」；Task 14 风险闸的调用约定：行从库里第 0 个周期起、
 /// 下标连续、一直到目标周期，`advance` 的 `t` 是绝对下标）。字段落位与量纲换算在 `FeatureRow.init(cycle:…)`。
 /// 标签由调用方传入（`ContextLabelSequencer`），本类型不判定标签。
@@ -31,10 +32,26 @@ public enum FeatureRowBuilder {
         appleDailies: [CycleID: AppleDailyRecord],
         labels: [CycleID: Set<ContextLabel>]
     ) -> [FeatureRow] {
+        rows(
+            cycles: cycles, mainSleeps: MainSleepIndex(sleeps: sleeps), recoveries: recoveries,
+            appleDailies: appleDailies, labels: labels
+        )
+    }
+
+    /// 同上，主睡眠用调用方建好的索引配（`EngineService` 一次运行里建行、配对检查、标签序列器共用一份）。
+    /// 与传 `sleeps:` 的版本逐位相同（`MainSleepIndex` 与 `DayBoundary.mainSleep` 逐项相等）。
+    public static func rows(
+        cycles: [CycleRecord],
+        mainSleeps: MainSleepIndex,
+        recoveries: [CycleID: RecoveryRecord],
+        appleDailies: [CycleID: AppleDailyRecord],
+        labels: [CycleID: Set<ContextLabel>]
+    ) -> [FeatureRow] {
         let sorted = sortedByStart(cycles)
         var rows: [FeatureRow] = []
         rows.reserveCapacity(sorted.count)
         var previous: CycleRecord?
+        var calendars = DeterministicCalendarCache()
 
         for cycle in sorted {
             if let previous {
@@ -42,14 +59,14 @@ public enum FeatureRowBuilder {
                 while cycle.start.timeIntervalSince(cursor) > missingCycleGapThreshold {
                     cursor = cursor.addingTimeInterval(nominalCycleLength)
                     rows.append(FeatureRow.missing(
-                        cycleID: missingCycleID(at: cursor, timezoneOffset: previous.timezoneOffset),
+                        cycleID: missingCycleID(at: cursor, calendar: calendars.calendar(offset: previous.timezoneOffset)),
                         cycleStart: cursor,
                         timezoneOffset: previous.timezoneOffset
                     ))
                 }
             }
             let recovery = recoveries[cycle.cycleID]
-            let mainSleep = DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps)
+            let mainSleep = mainSleeps.mainSleep(for: cycle, recovery: recovery)
             let daily = appleDailies[cycle.cycleID]
             rows.append(FeatureRow(
                 cycle: cycle, mainSleep: mainSleep, recovery: recovery,
@@ -69,7 +86,11 @@ public enum FeatureRowBuilder {
 
     /// `missing-yyyy-MM-dd`，日期取 `start` 在 `timezoneOffset` 下的本地日历日（`Calendar.deterministic`，与引擎同一套日历）。
     public static func missingCycleID(at start: Date, timezoneOffset: TimeInterval) -> CycleID {
-        let calendar = Calendar.deterministic(offset: timezoneOffset)
+        missingCycleID(at: start, calendar: Calendar.deterministic(offset: timezoneOffset))
+    }
+
+    /// 同上，`calendar` 由调用方给（必须是 `Calendar.deterministic(offset: timezoneOffset)`；`rows` 按偏移记忆一份）。
+    static func missingCycleID(at start: Date, calendar: Calendar) -> CycleID {
         let components = calendar.dateComponents([.year, .month, .day], from: start)
         let year = padded(components.year ?? 0, width: 4)
         let month = padded(components.month ?? 0, width: 2)
@@ -83,9 +104,16 @@ public enum FeatureRowBuilder {
     public static func pairingMismatches(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord]
     ) -> [SleepPairingMismatch] {
+        pairingMismatches(cycles: cycles, mainSleeps: MainSleepIndex(sleeps: sleeps), recoveries: recoveries)
+    }
+
+    /// 同上，主睡眠用调用方建好的索引配。
+    public static func pairingMismatches(
+        cycles: [CycleRecord], mainSleeps: MainSleepIndex, recoveries: [CycleID: RecoveryRecord]
+    ) -> [SleepPairingMismatch] {
         sortedByStart(cycles).compactMap { cycle in
             guard let recovery = recoveries[cycle.cycleID],
-                  let mainSleep = DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps),
+                  let mainSleep = mainSleeps.mainSleep(for: cycle, recovery: recovery),
                   recovery.sleepID != mainSleep.sleepID else { return nil }
             return SleepPairingMismatch(
                 cycleID: cycle.cycleID, recoverySleepID: recovery.sleepID, mainSleepID: mainSleep.sleepID

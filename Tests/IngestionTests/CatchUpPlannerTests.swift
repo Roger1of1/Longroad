@@ -73,6 +73,39 @@ struct CatchUpPlannerTests {
         #expect(plan.cycleFetchStart == late.addingTimeInterval(-90 * 86_400))
     }
 
+    @Test("离开 app 超过查询窗：窗内只有这一页、窗外有历史 → 从 now − 90 天起追赶；窗外也没有才是首次运行")
+    func historyBeforeWindowStartsFetchAtFloor() {
+        let late = EngineFixtures.date(day: 200, hour: 7.5)
+        let floor = late.addingTimeInterval(-90 * 86_400)
+        let latePage = [EngineFixtures.cycle(day: 199, isOpen: true), EngineFixtures.cycle(day: 198)]
+        func plan(_ stored: [CycleRecord], history: Bool) -> CatchUpPlan {
+            CatchUpPlanner.plan(
+                storedCycles: stored, storedRecoveries: [:], settlements: [], page: latePage, now: late,
+                refetchesUsedToday: 0, hasHistoryBeforeWindow: history
+            )
+        }
+
+        // 编排器只给近 92 天的周期：窗内只有这一页，要数窗外。
+        #expect(CatchUpPlanner.needsHistoryProbe(storedCycles: latePage, page: latePage))
+        #expect(plan(latePage, history: true).cycleFetchStart == floor)
+        #expect(plan(latePage, history: false).cycleFetchStart == nil)
+
+        // 窗内只多一条陈旧的开放周期（不算已闭合）：同样从下限起拉，把它也拉齐。
+        let withStaleOpen = latePage + [EngineFixtures.cycle(day: 150, isOpen: true)]
+        #expect(CatchUpPlanner.needsHistoryProbe(storedCycles: withStaleOpen, page: latePage))
+        #expect(plan(withStaleOpen, history: true).cycleFetchStart == floor)
+
+        // 平常的一天：窗内有紧挨着的已闭合周期，不必数窗外，标志也不改变结论。
+        let normal = Array(EngineFixtures.consecutiveDays(5, from: 193).cycles) + latePage
+        #expect(!CatchUpPlanner.needsHistoryProbe(storedCycles: normal, page: latePage))
+        #expect(plan(normal, history: true).cycleFetchStart == nil)
+        // 窗内有较早的已闭合周期（缺口在窗内）：照旧从它起拉，不退到下限。
+        let gapInWindow = Array(EngineFixtures.consecutiveDays(3, from: 150).cycles) + latePage
+        #expect(plan(gapInWindow, history: true).cycleFetchStart == EngineFixtures.cycle(day: 152).start)
+        // 空页没有可追的缺口。
+        #expect(!CatchUpPlanner.needsHistoryProbe(storedCycles: [], page: []))
+    }
+
     // MARK: - 补拉 recovery
 
     @Test("临时结算过的周期（recovery 仍 PENDING）与 recovery 缺失的周期都补拉，按 start 升序；目标周期不在内")

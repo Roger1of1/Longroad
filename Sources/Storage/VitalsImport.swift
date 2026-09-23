@@ -30,6 +30,18 @@ private struct ImportTally {
     }
 }
 
+/// 观测的合并键 (kind, externalID)，导入时预取字典用。
+private struct ObservationKey: Hashable {
+    let kind: String
+    let externalID: String
+}
+
+/// Journal 标签的合并键 (cycleStart, question)，导入时预取字典用。
+private struct JournalKey: Hashable {
+    let cycleStart: Date
+    let question: String
+}
+
 /// 事件行的整行键。事件表没有自然键（同一周期同一种事件可以有多条），只能按四个字段全等去重。
 private struct EventRow: Hashable {
     let recordedAt: Date
@@ -76,6 +88,10 @@ extension VitalsStore {
     /// 整份载荷只 `save()` 一次；中途任何一步抛错都 `rollback()`，库里不会留半份备份，
     /// actor 的 context 里也不会残留等着被下一次无关 `save()` 顺手提交的脏数据。
     ///
+    /// 查既有行不逐条 fetch：五张按键合并的表各整表取一次建成字典（`index(_:by:)`），逐条查字典；
+    /// 插入的新行放回字典，同一载荷里同键的下一条看到的就是它——与逐条 fetch 看得到未保存的插入是同一语义，
+    /// `ImportSummary` 的四个计数逐条不变。`RawObservation` 没有索引，逐条 fetch 是 N 次整表扫描。
+    ///
     /// 版本门槛：`schemaVersion` 大于当前 VersionedSchema 的 major（`VitalsSchema.schema.version.major`，
     /// V2 → 2；与 `exportEnvelope()` 写的是同一个表达式，R-15-3）的来自更新的 app，
     /// 抛 `ExportError.unsupportedVersion`，一行都不写；小于等于的都能导。
@@ -88,30 +104,56 @@ extension VitalsStore {
             throw ExportError.unsupportedVersion(envelope.schemaVersion)
         }
 
+        // 事件表可能多了 degraded 行（失败回滚也一样清：清记忆只会多一次重扫）。
+        defer { forgetDegradationReasons() }
+
         var tally = ImportTally()
         do {
-            for observation in envelope.observations {
-                let write = try applyObservation(
-                    kindValue: observation.kind, externalID: observation.externalID,
-                    payload: observation.payload, observedAt: observation.observedAt,
-                    sourceUpdatedAt: observation.sourceUpdatedAt, fetchedAt: observation.fetchedAt
-                )
-                tally.record(write)
+            if !envelope.observations.isEmpty {
+                var observations = try index(RawObservation.self) {
+                    ObservationKey(kind: $0.kind, externalID: $0.externalID)
+                }
+                for observation in envelope.observations {
+                    let key = ObservationKey(kind: observation.kind, externalID: observation.externalID)
+                    let result = applyObservation(
+                        kindValue: observation.kind, externalID: observation.externalID,
+                        payload: observation.payload, observedAt: observation.observedAt,
+                        sourceUpdatedAt: observation.sourceUpdatedAt, fetchedAt: observation.fetchedAt,
+                        existing: observations[key]
+                    )
+                    observations[key] = result.row
+                    tally.record(result.write)
+                }
             }
-            for settlement in envelope.settlements {
-                try importSettlement(settlement, into: &tally)
+            if !envelope.settlements.isEmpty {
+                var settlements = try index(DailySettlement.self) { $0.cycleID }
+                for settlement in envelope.settlements {
+                    try importSettlement(settlement, into: &tally, index: &settlements)
+                }
             }
             try importEvents(envelope.events, into: &tally)
-            for tag in envelope.journalTags {
-                let write = try mergeJournalTag(tag)
-                tally.record(write)
+            if !envelope.journalTags.isEmpty {
+                var tags = try index(JournalTag.self) { JournalKey(cycleStart: $0.cycleStart, question: $0.question) }
+                for tag in envelope.journalTags {
+                    let key = JournalKey(cycleStart: tag.cycleStart, question: tag.question)
+                    let result = mergeJournalTag(tag, existing: tags[key])
+                    tags[key] = result.row
+                    tally.record(result.write)
+                }
             }
-            for sceneSnapshot in envelope.sceneSnapshots {
-                let write = try applySceneSnapshot(SceneSnapshotSnapshot(
-                    cycleID: sceneSnapshot.cycleID, generatedAt: sceneSnapshot.generatedAt,
-                    reason: sceneSnapshot.reason, payload: sceneSnapshot.payload
-                ))
-                tally.record(write)
+            if !envelope.sceneSnapshots.isEmpty {
+                var scenes = try index(SceneSnapshotRecord.self) { $0.generatedAt }
+                for sceneSnapshot in envelope.sceneSnapshots {
+                    let result = applySceneSnapshot(
+                        SceneSnapshotSnapshot(
+                            cycleID: sceneSnapshot.cycleID, generatedAt: sceneSnapshot.generatedAt,
+                            reason: sceneSnapshot.reason, payload: sceneSnapshot.payload
+                        ),
+                        existing: scenes[sceneSnapshot.generatedAt]
+                    )
+                    scenes[sceneSnapshot.generatedAt] = result.row
+                    tally.record(result.write)
+                }
             }
             // 导入可能把本地已经裁剪到 keepSceneSnapshots 行的表重新撑大（备份带来的行 +
             // 本地已有的行），按同一条不变式再裁一次——只保留最近 keepSceneSnapshots 行
@@ -119,20 +161,27 @@ extension VitalsStore {
             if !envelope.sceneSnapshots.isEmpty {
                 try trimSceneSnapshots()
             }
-            for focusSession in envelope.focusSessions {
-                let write = try applyFocusSession(FocusSessionSnapshot(
-                    sessionID: focusSession.sessionID, kind: focusSession.kind,
-                    start: focusSession.start, end: focusSession.end,
-                    endReason: focusSession.endReason, statusTier: focusSession.statusTier,
-                    readingMinutes: focusSession.readingMinutes,
-                    walkingMinutes: focusSession.walkingMinutes,
-                    segmentsPayload: focusSession.segmentsPayload,
-                    costPayload: focusSession.costPayload,
-                    selfRating: focusSession.selfRating,
-                    experimentArm: focusSession.experimentArm,
-                    hrCoverage: focusSession.hrCoverage
-                ))
-                tally.record(write)
+            if !envelope.focusSessions.isEmpty {
+                var sessions = try index(FocusSessionRecord.self) { $0.sessionID }
+                for focusSession in envelope.focusSessions {
+                    let result = applyFocusSession(
+                        FocusSessionSnapshot(
+                            sessionID: focusSession.sessionID, kind: focusSession.kind,
+                            start: focusSession.start, end: focusSession.end,
+                            endReason: focusSession.endReason, statusTier: focusSession.statusTier,
+                            readingMinutes: focusSession.readingMinutes,
+                            walkingMinutes: focusSession.walkingMinutes,
+                            segmentsPayload: focusSession.segmentsPayload,
+                            costPayload: focusSession.costPayload,
+                            selfRating: focusSession.selfRating,
+                            experimentArm: focusSession.experimentArm,
+                            hrCoverage: focusSession.hrCoverage
+                        ),
+                        existing: sessions[focusSession.sessionID]
+                    )
+                    sessions[focusSession.sessionID] = result.row
+                    tally.record(result.write)
+                }
             }
             try modelContext.save()
         } catch {
@@ -145,8 +194,22 @@ extension VitalsStore {
         return tally.summary
     }
 
+    /// 整表取一次建成按键索引。键冲突（正常不会有：各写入路径都先查后写）保留先出现的那行——
+    /// 与逐键 `fetch(...).first` 取到的是同一行：两者都不排序，按同一张表的扫描顺序。
+    private func index<Model: PersistentModel, Key: Hashable>(
+        _ type: Model.Type, by key: (Model) -> Key
+    ) throws -> [Key: Model] {
+        var index: [Key: Model] = [:]
+        for row in try modelContext.fetch(FetchDescriptor<Model>()) {
+            let rowKey = key(row)
+            if index[rowKey] == nil { index[rowKey] = row }
+        }
+        return index
+    }
+
     private func importSettlement(
-        _ row: ExportEnvelope.Settlement, into tally: inout ImportTally
+        _ row: ExportEnvelope.Settlement, into tally: inout ImportTally,
+        index: inout [String: DailySettlement]
     ) throws {
         guard let quality = DataQuality(rawValue: row.dataQuality) else {
             tally.skipped += 1
@@ -162,8 +225,9 @@ extension VitalsStore {
             headline: row.headline, advice: row.advice,
             dataQuality: quality, isProvisional: row.isProvisional
         )
-        let write = try applySettlement(incoming)
-        tally.record(write)
+        let result = applySettlement(incoming, existing: index[row.cycleID])
+        index[row.cycleID] = result.row
+        tally.record(result.write)
     }
 
     private func importEvents(
@@ -191,27 +255,26 @@ extension VitalsStore {
         }
     }
 
-    private func mergeJournalTag(_ tag: ExportEnvelope.JournalTag) throws -> MergeWrite {
-        let cycleStart = tag.cycleStart
-        let question = tag.question
-        let descriptor = FetchDescriptor<JournalTag>(
-            predicate: #Predicate { $0.cycleStart == cycleStart && $0.question == question }
-        )
-        guard let existing = try modelContext.fetch(descriptor).first else {
-            modelContext.insert(JournalTag(
+    /// 按 (cycleStart, question) 合并一条标签；同键的既有行由调用方从预取字典里查好。返回写入结果与写入后的那一行。
+    private func mergeJournalTag(
+        _ tag: ExportEnvelope.JournalTag, existing: JournalTag?
+    ) -> (write: MergeWrite, row: JournalTag) {
+        guard let existing else {
+            let fresh = JournalTag(
                 cycleStart: tag.cycleStart, cycleEnd: tag.cycleEnd,
                 question: tag.question, answeredYes: tag.answeredYes, notes: tag.notes
-            ))
-            return .inserted
+            )
+            modelContext.insert(fresh)
+            return (.inserted, fresh)
         }
         if existing.cycleEnd == tag.cycleEnd
             && existing.answeredYes == tag.answeredYes
             && existing.notes == tag.notes {
-            return .unchanged
+            return (.unchanged, existing)
         }
         existing.cycleEnd = tag.cycleEnd
         existing.answeredYes = tag.answeredYes
         existing.notes = tag.notes
-        return .updated
+        return (.updated, existing)
     }
 }

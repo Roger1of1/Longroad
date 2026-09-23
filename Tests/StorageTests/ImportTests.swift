@@ -345,6 +345,54 @@ struct ImportTests {
         #expect(stored.fetchedAt == Date(timeIntervalSince1970: 950))
     }
 
+    @Test("同一载荷里同键观测出现两次：第一条 inserted，第二条合并到刚插入的那行（新则 updated、旧则 skipped），始终只有一行")
+    func duplicateKeyWithinPayloadMergesIntoTheInsertedRow() async throws {
+        let target = try makeStore()
+        let first = try recoveryObservation(cycle: "1", hrv: 58, sourceUpdatedAt: 100)
+        let newer = try recoveryObservation(cycle: "1", hrv: 61, sourceUpdatedAt: 200)
+        let older = try recoveryObservation(cycle: "1", hrv: 40, sourceUpdatedAt: 50)
+        let summary = try await target.store.importEnvelope(envelope(observations: [first, newer, older]))
+        #expect(summary == ImportSummary(inserted: 1, updated: 1, unchanged: 0, skipped: 1))
+        #expect(try await target.store.exportEnvelope().observations.count == 1)
+        #expect(try await target.store.recovery(forCycle: CycleID("1"))?.hrvRMSSD == 61)
+
+        // 同键的结算、标签、场景快照、会话同理：第二条落到第一条插入的行上。
+        let tagA = journalTag(cycleStart: 1_000, question: "Feel sick?", answeredYes: true, notes: "a")
+        let tagB = journalTag(cycleStart: 1_000, question: "Feel sick?", answeredYes: false, notes: "b")
+        let tags = try await target.store.importEnvelope(envelope(journalTags: [tagA, tagB, tagB]))
+        #expect(tags == ImportSummary(inserted: 1, updated: 1, unchanged: 1, skipped: 0))
+        #expect(try await target.store.exportEnvelope().journalTags.map(\.notes) == ["b"])
+
+        let settlements = try await target.store.importEnvelope(envelope(settlements: [
+            exportSettlement(cycle: "c1", settledAt: 95_000, microlives: 1.0, quality: "complete", provisional: true),
+            exportSettlement(cycle: "c1", settledAt: 95_000, microlives: 2.0, quality: "complete", provisional: true),
+        ]))
+        #expect(settlements == ImportSummary(inserted: 1, updated: 1, unchanged: 0, skipped: 0))
+        #expect(try await target.store.settlementCount() == 1)
+        #expect(try await target.store.settlement(forCycle: CycleID("c1"))?.microlives == 2.0)
+
+        let sessionsAndScenes = try await target.store.importEnvelope(envelope(
+            sceneSnapshots: [sceneSnapshot(cycle: "x", generatedAt: 1), sceneSnapshot(cycle: "y", generatedAt: 1)],
+            focusSessions: [focusSession(id: "s1", start: 0, end: nil), focusSession(id: "s1", start: 0, end: 60)]
+        ))
+        #expect(sessionsAndScenes == ImportSummary(inserted: 2, updated: 2, unchanged: 0, skipped: 0))
+        let exported = try await target.store.exportEnvelope()
+        #expect(exported.sceneSnapshots.map(\.cycleID) == ["y"])
+        #expect(exported.focusSessions.map(\.end) == [Date(timeIntervalSince1970: 60)])
+    }
+
+    @Test("导入带来的 degraded 事件让 latestDegradationReason 的记忆失效：导入前读到 nil，导入后读到备份里的 reason")
+    func importInvalidatesDegradationReasonMemo() async throws {
+        let target = try makeStore()
+        #expect(try await target.store.latestDegradationReason(key: EventLogEntry.whoopReauthKey) == nil)
+        let detail = try JSONEncoder().encode(DegradationDetail(key: EventLogEntry.whoopReauthKey, reason: "需要"))
+        let degraded = ExportEnvelope.Event(
+            recordedAt: Date(timeIntervalSince1970: 100), cycleID: "", kind: EventLogEntry.degradedKind, detail: detail
+        )
+        _ = try await target.store.importEnvelope(envelope(events: [degraded]))
+        #expect(try await target.store.latestDegradationReason(key: EventLogEntry.whoopReauthKey) == "需要")
+    }
+
     @Test("观测的 kind 不在 ObservationKind 里也原样入库、原样导出——备份通道不裁剪它不认识的行")
     func unknownKindRoundTrips() async throws {
         let target = try makeStore()

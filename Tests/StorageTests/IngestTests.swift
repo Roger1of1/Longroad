@@ -130,6 +130,22 @@ struct IngestTests {
         #expect(fetched.map(\.cycleID) == [CycleID("0"), CycleID("1")])
     }
 
+    @Test("observationCount(kind:before:)：只数该种类、observedAt 严格早于界限的行")
+    func observationCountBefore() async throws {
+        let store = try makeStore()
+        for index in 0..<3 {
+            _ = try await store.ingest(
+                cycle: cycle("\(index)", startEpoch: TimeInterval(index) * 86400, updatedAt: 100),
+                fetchedAt: Date(timeIntervalSince1970: 200)
+            )
+        }
+        _ = try await store.ingest(recovery: recovery(cycle: "0", updatedAt: 10, hrv: 61), fetchedAt: Date(timeIntervalSince1970: 200))
+        #expect(try await store.observationCount(kind: .cycle, before: Date(timeIntervalSince1970: 0)) == 0)
+        #expect(try await store.observationCount(kind: .cycle, before: Date(timeIntervalSince1970: 86400)) == 1)
+        #expect(try await store.observationCount(kind: .cycle, before: .distantFuture) == 3)
+        #expect(try await store.observationCount(kind: .recovery, before: .distantFuture) == 1)
+    }
+
     @Test("PENDING 的 recovery 也落盘，供后续覆盖")
     func pendingIsPersisted() async throws {
         let store = try makeStore()

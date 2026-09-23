@@ -13,6 +13,12 @@ public actor VitalsStore {
     private static let encoder = JSONEncoder()
     private static let decoder = JSONDecoder()
 
+    /// `latestDegradationReason(key:)` 的结果记忆，按 key；值 nil 表示「从没有过这个 key」（常态，也要记住）。
+    /// 本 actor 是 app 进程里唯一的写入者（`AppEnvironment` 只建一个），所以失效点就是它自己改 `degraded`
+    /// 事件的两处：`appendEvents` 里有 `degraded` 条目时、`importEnvelope` 结束时（成败都清）。
+    /// 漏掉任何一处写入路径都会读到过期标志——新增写事件表的方法必须同样调 `forgetDegradationReasons()`。
+    private var degradationReasonMemo: [String: String?] = [:]
+
     // MARK: - Ingest
 
     public func ingest(cycle: CycleRecord, fetchedAt: Date) throws -> IngestOutcome {
@@ -60,7 +66,9 @@ public actor VitalsStore {
     /// - `fetchedAt` 参数：我们把它落库的时刻，写进 `RawObservation.fetchedAt`，与其它四类一致。
     public func ingest(appleDaily: AppleDailyRecord, fetchedAt: Date) throws -> IngestOutcome {
         let externalID = appleDaily.cycleID.rawValue
-        if let existing = try findObservation(kind: .appleDaily, externalID: externalID) {
+        // 查一次，内容比较与随后的写入共用这一行（中间只解码、不改库）。
+        let existing = try findObservation(kind: .appleDaily, externalID: externalID)
+        if let existing {
             do {
                 let stored = try Self.decoder.decode(AppleDailyRecord.self, from: existing.payload)
                 if stored.hasSameMeasurements(as: appleDaily) { return .unchanged }
@@ -74,7 +82,8 @@ public actor VitalsStore {
         return try upsertObservation(
             kind: .appleDaily, externalID: externalID,
             record: appleDaily, observedAt: appleDaily.windowStart,
-            sourceUpdatedAt: appleDaily.fetchedAt, fetchedAt: fetchedAt
+            sourceUpdatedAt: appleDaily.fetchedAt, fetchedAt: fetchedAt,
+            existing: existing
         )
     }
 
@@ -95,6 +104,16 @@ public actor VitalsStore {
             return nil
         }
         return try Self.decoder.decode(RecoveryRecord.self, from: stored.payload)
+    }
+
+    /// 某一种观测里 `observedAt < before` 的行数（周期的 `observedAt` 是 `start`）。只数不解码：
+    /// 追赶计划只取近期窗口的周期，窗内没有旧的已闭合周期时靠它分辨「离开 app 超过窗长」与「首次运行」。
+    public func observationCount(kind: ObservationKind, before: Date) throws -> Int {
+        let kindValue = kind.rawValue
+        let descriptor = FetchDescriptor<RawObservation>(
+            predicate: #Predicate { $0.kind == kindValue && $0.observedAt < before }
+        )
+        return try modelContext.fetchCount(descriptor)
     }
 
     /// `[from, to)` 内窗口起点落在其中的 Apple 白天聚合，按窗口起点升序。
@@ -223,7 +242,7 @@ public actor VitalsStore {
     }
 
     /// 结算写入的核心：按 cycleID 先查后写，**不 `save()`**。`upsertSettlement`（结算路径）
-    /// 每条写完就存，`importEnvelope`（导入路径）整份载荷只存一次。
+    /// 每条写完就存，`importEnvelope`（导入路径）整份载荷只存一次、按预取的字典查（`applySettlement(_:existing:)`）。
     ///
     /// 15 字段全等（经 `snapshot(of:)` 镜像比较）就一个字段都不碰、返回 `.unchanged`；否则以传入的
     /// 为准覆盖（结算没有版本戳，`settledAt` 只是结算时刻）。IEEE 754 下微生命若是 NaN 永远不等、
@@ -233,15 +252,22 @@ public actor VitalsStore {
         let descriptor = FetchDescriptor<DailySettlement>(
             predicate: #Predicate { $0.cycleID == cycleID }
         )
-        guard let existing = try modelContext.fetch(descriptor).first else {
+        return applySettlement(incoming, existing: try modelContext.fetch(descriptor).first).write
+    }
+
+    /// 同上，同 cycleID 的既有行由调用方查好。返回写入结果与写入后的那一行（新插入时是新对象）。
+    func applySettlement(
+        _ incoming: DailySettlementSnapshot, existing: DailySettlement?
+    ) -> (write: MergeWrite, row: DailySettlement) {
+        guard let existing else {
             let fresh = DailySettlement()
             modelContext.insert(fresh)
             assign(incoming, to: fresh)
-            return .inserted
+            return (.inserted, fresh)
         }
-        if snapshot(of: existing) == incoming { return .unchanged }
+        if snapshot(of: existing) == incoming { return (.unchanged, existing) }
         assign(incoming, to: existing)
-        return .updated
+        return (.updated, existing)
     }
 
     /// 值类型 → `DailySettlement`。28 个字段的赋值只写这一处，与 `snapshot(of:)` 互为镜像。
@@ -357,6 +383,10 @@ public actor VitalsStore {
                 kind: entry.kind, detail: entry.detail
             ))
         }
+        // 在 save 之前清：save 抛错时插入的行仍挂在 context 里、之后的 fetch 看得到，记忆不能比它旧。
+        if entries.contains(where: { $0.kind == EventLogEntry.degradedKind }) {
+            forgetDegradationReasons()
+        }
         try modelContext.save()
     }
 
@@ -412,29 +442,31 @@ public actor VitalsStore {
     }
 
     /// 最近一条 `degraded` 事件里 `key` 相同的那条的 `reason`；从没有过这个 key → nil。
-    /// 与 `ReadOnlyVitalsStore.latestNeedsReauthorization()` 同一个约定（`EventLogEntry.whoopReauthKey`：
-    /// 追加写的事件表靠「最近一条同 key 事件」表达一个可翻转的布尔标志），写入方（Task 11 编排器）用它做
-    /// 「只在状态翻转时才落一条」，免得每次触发都追加。整表按 kind 取出再在内存里按 key 过滤——谓词够不到
-    /// `detail` 里的 JSON 字段，这张表体量小。
+    /// 与 `ReadOnlyVitalsStore.latestNeedsReauthorization()` 同一个约定、同一段扫描
+    /// （`EventLogEntry.latestDegradationReason(key:in:)`），写入方（Task 11 编排器）用它做
+    /// 「只在状态翻转时才落一条」，场景合成每次也读它。
+    ///
+    /// 结果按 key 记忆（`degradationReasonMemo`）：degraded 事件一年几千条、常查的 key 在正常账号下从没出现过，
+    /// 不记忆的话每次都整表取出、逐条解码到底。记忆只在本 actor 改 `degraded` 事件时失效，返回值与每次重扫逐位相同。
     public func latestDegradationReason(key: String) throws -> String? {
-        let kind = EventLogEntry.degradedKind
-        let descriptor = FetchDescriptor<EventLogEntry>(
-            predicate: #Predicate { $0.kind == kind },
-            sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
-        )
-        for entry in try modelContext.fetch(descriptor) {
-            guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: entry.detail),
-                  detail.key == key else { continue }
-            return detail.reason
-        }
-        return nil
+        if let cached = degradationReasonMemo[key] { return cached }
+        let reason = try EventLogEntry.latestDegradationReason(key: key, in: modelContext)
+        degradationReasonMemo.updateValue(reason, forKey: key)
+        return reason
+    }
+
+    /// 清空 `latestDegradationReason(key:)` 的记忆。`appendEvents`（有 `degraded` 条目时）与 `importEnvelope` 调它。
+    func forgetDegradationReasons() {
+        degradationReasonMemo.removeAll()
     }
 
     /// 某一种事件涉及过的周期号去重集合（Task 11 导入去重：`EngineService.run` 在
     /// `reason == .noSnapshot` 时先取 `cycleIDs(withEventKind: "engineRun")`，这些周期的
     /// `engineRun`/`finding`/`degraded` 不再重复写）。空表返回空集合。
+    /// 只取 `cycleID` 一列：`engineRun` 的 `detail` 是整份 `DailyEngineOutput`（约 10 KB），这里用不到。
     public func cycleIDs(withEventKind kind: String) throws -> Set<String> {
-        let descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind })
+        var descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind })
+        descriptor.propertiesToFetch = [\.cycleID]
         return Set(try modelContext.fetch(descriptor).map(\.cycleID))
     }
 
@@ -471,18 +503,26 @@ public actor VitalsStore {
         let descriptor = FetchDescriptor<SceneSnapshotRecord>(
             predicate: #Predicate { $0.generatedAt == generatedAt }
         )
-        guard let existing = try modelContext.fetch(descriptor).first else {
-            modelContext.insert(SceneSnapshotRecord(
+        return applySceneSnapshot(incoming, existing: try modelContext.fetch(descriptor).first).write
+    }
+
+    /// 同上，同 `generatedAt` 的既有行由调用方查好（导入路径的预取字典）。返回写入结果与写入后的那一行。
+    func applySceneSnapshot(
+        _ incoming: SceneSnapshotSnapshot, existing: SceneSnapshotRecord?
+    ) -> (write: MergeWrite, row: SceneSnapshotRecord) {
+        guard let existing else {
+            let fresh = SceneSnapshotRecord(
                 cycleID: incoming.cycleID, generatedAt: incoming.generatedAt,
                 reason: incoming.reason, payload: incoming.payload
-            ))
-            return .inserted
+            )
+            modelContext.insert(fresh)
+            return (.inserted, fresh)
         }
-        if SceneSnapshotSnapshot(existing) == incoming { return .unchanged }
+        if SceneSnapshotSnapshot(existing) == incoming { return (.unchanged, existing) }
         existing.cycleID = incoming.cycleID
         existing.reason = incoming.reason
         existing.payload = incoming.payload
-        return .updated
+        return (.updated, existing)
     }
 
     /// 只保留最近 `keepSceneSnapshots` 行，其余按 `generatedAt` 从旧到新依次删除。
@@ -491,10 +531,15 @@ public actor VitalsStore {
     /// 访问级别是 internal（不是 `private`）：`VitalsImport.swift` 里的 `importEnvelope`
     /// 导入完场景快照后要复用同一次裁剪，不重复写一份逻辑；`private` 在 Swift 里只在
     /// 同一个文件内对同类型的扩展可见，另一个文件的 `extension VitalsStore` 够不着。
+    ///
+    /// 只取 `generatedAt` 一列（`propertiesToFetch`）：每行的 `payload` 是整份场景快照 JSON，裁剪用不到。
+    /// **不能**改用 `fetchOffset = keepSceneSnapshots` 只取要删的行：两条调用路径都在 `save()` 之前裁剪、
+    /// 表里有未保存的插入，SwiftData 此时的偏移不作数、整表都会被删（实测；`trimAccountsForTheUnsavedRow` 钉住）。
     func trimSceneSnapshots() throws {
-        let descriptor = FetchDescriptor<SceneSnapshotRecord>(
+        var descriptor = FetchDescriptor<SceneSnapshotRecord>(
             sortBy: [SortDescriptor(\.generatedAt, order: .reverse)]
         )
+        descriptor.propertiesToFetch = [\.generatedAt]
         let all = try modelContext.fetch(descriptor)
         guard all.count > Self.keepSceneSnapshots else { return }
         for stale in all[Self.keepSceneSnapshots...] {
@@ -537,15 +582,22 @@ public actor VitalsStore {
         let descriptor = FetchDescriptor<FocusSessionRecord>(
             predicate: #Predicate { $0.sessionID == sessionID }
         )
-        guard let existing = try modelContext.fetch(descriptor).first else {
+        return applyFocusSession(incoming, existing: try modelContext.fetch(descriptor).first).write
+    }
+
+    /// 同上，同 `sessionID` 的既有行由调用方查好（导入路径的预取字典）。返回写入结果与写入后的那一行。
+    func applyFocusSession(
+        _ incoming: FocusSessionSnapshot, existing: FocusSessionRecord?
+    ) -> (write: MergeWrite, row: FocusSessionRecord) {
+        guard let existing else {
             let fresh = FocusSessionRecord()
             modelContext.insert(fresh)
             assign(incoming, to: fresh)
-            return .inserted
+            return (.inserted, fresh)
         }
-        if FocusSessionSnapshot(existing) == incoming { return .unchanged }
+        if FocusSessionSnapshot(existing) == incoming { return (.unchanged, existing) }
         assign(incoming, to: existing)
-        return .updated
+        return (.updated, existing)
     }
 
     /// 值类型 → `FocusSessionRecord`。13 个字段的赋值只写这一处，与 `FocusSessionSnapshot.init(_:)`
@@ -573,11 +625,26 @@ public actor VitalsStore {
         record: some Encodable, observedAt: Date,
         sourceUpdatedAt: Date, fetchedAt: Date
     ) throws -> IngestOutcome {
-        let payload = try Self.encoder.encode(record)
-        let write = try applyObservation(
-            kindValue: kind.rawValue, externalID: externalID, payload: payload,
-            observedAt: observedAt, sourceUpdatedAt: sourceUpdatedAt, fetchedAt: fetchedAt
+        try upsertObservation(
+            kind: kind, externalID: externalID, record: record, observedAt: observedAt,
+            sourceUpdatedAt: sourceUpdatedAt, fetchedAt: fetchedAt,
+            existing: try findObservation(kind: kind, externalID: externalID)
         )
+    }
+
+    /// 同上，(kind, externalID) 的既有行由调用方查好（`ingest(appleDaily:)` 比内容时已经查过一次）。
+    private func upsertObservation(
+        kind: ObservationKind, externalID: String,
+        record: some Encodable, observedAt: Date,
+        sourceUpdatedAt: Date, fetchedAt: Date,
+        existing: RawObservation?
+    ) throws -> IngestOutcome {
+        let payload = try Self.encoder.encode(record)
+        let write = applyObservation(
+            kindValue: kind.rawValue, externalID: externalID, payload: payload,
+            observedAt: observedAt, sourceUpdatedAt: sourceUpdatedAt, fetchedAt: fetchedAt,
+            existing: existing
+        ).write
         switch write {
         case .inserted:
             try modelContext.save()
@@ -592,38 +659,38 @@ public actor VitalsStore {
         }
     }
 
-    /// 观测写入的核心：按 (kind, externalID) 先查后写，**不 `save()`**。`upsertObservation`
-    /// （拉取路径）每条写完就存，`importEnvelope`（导入路径）整份载荷只存一次。
+    /// 观测写入的核心：(kind, externalID) 的既有行由调用方查好，这里只比较与写入，**不 `save()`**。
+    /// `upsertObservation`（拉取路径）逐条 `findObservation` 后每条写完就存；`importEnvelope`（导入路径）
+    /// 整表预取成字典、整份载荷只存一次。返回写入结果与写入后的那一行（新插入时是新对象，导入路径把它放回字典）。
     /// `kindValue` 是原样字符串、不经 `ObservationKind` 校验——导入器要能把它不认识的 kind
     /// 原样带回来（R-18-1；`RawObservation.kind` 用字符串存本来就是为了不被枚举绑死）。
     func applyObservation(
         kindValue: String, externalID: String, payload: Data,
-        observedAt: Date, sourceUpdatedAt: Date, fetchedAt: Date
-    ) throws -> ObservationWrite {
-        guard let existing = try findObservation(kindValue: kindValue, externalID: externalID) else {
-            modelContext.insert(RawObservation(
+        observedAt: Date, sourceUpdatedAt: Date, fetchedAt: Date,
+        existing: RawObservation?
+    ) -> (write: ObservationWrite, row: RawObservation) {
+        guard let existing else {
+            let fresh = RawObservation(
                 kind: kindValue, externalID: externalID, payload: payload,
                 observedAt: observedAt, fetchedAt: fetchedAt,
                 sourceUpdatedAt: sourceUpdatedAt
-            ))
-            return .inserted
+            )
+            modelContext.insert(fresh)
+            return (.inserted, fresh)
         }
-        if sourceUpdatedAt == existing.sourceUpdatedAt { return .unchanged }
-        if sourceUpdatedAt < existing.sourceUpdatedAt { return .stale }
+        if sourceUpdatedAt == existing.sourceUpdatedAt { return (.unchanged, existing) }
+        if sourceUpdatedAt < existing.sourceUpdatedAt { return (.stale, existing) }
 
         let previous = existing.sourceUpdatedAt
         existing.payload = payload
         existing.observedAt = observedAt
         existing.fetchedAt = fetchedAt
         existing.sourceUpdatedAt = sourceUpdatedAt
-        return .replaced(previousUpdatedAt: previous)
+        return (.replaced(previousUpdatedAt: previous), existing)
     }
 
     private func findObservation(kind: ObservationKind, externalID: String) throws -> RawObservation? {
-        try findObservation(kindValue: kind.rawValue, externalID: externalID)
-    }
-
-    private func findObservation(kindValue: String, externalID: String) throws -> RawObservation? {
+        let kindValue = kind.rawValue
         let descriptor = FetchDescriptor<RawObservation>(
             predicate: #Predicate { $0.kind == kindValue && $0.externalID == externalID }
         )

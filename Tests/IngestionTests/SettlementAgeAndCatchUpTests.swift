@@ -156,6 +156,24 @@ struct SettlementAgeAndCatchUpTests {
         #expect(await age.calls == [FakeAge.Call(cycleID: CycleID("10"), sleepID: SleepID("s10"), hasOutput: true, hasRow: true, previousSteps: 8_200, at: now)])
     }
 
+    @Test("编排器的 JSON 共用一个 sortedKeys 编码器：settlement 事件 detail 是固定字节（SettlementEvent），阶梯键按字母序")
+    func settlementJSONUsesSortedKeys() async throws {
+        let store = try makeStore()
+        let whoop = await whoop(day: 9)
+        let coordinator = coordinator(whoop: whoop, store: store, age: FakeAge(), now: morning(day: 9))
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("10")))
+
+        let events = try await store.events(kind: SettlementCoordinator.settlementEventKind)
+        let detail = try #require(events.first?.detail)
+        #expect(detail == Data(#"{"outcome":"settled","trigger":"foreground"}"#.utf8))
+        #expect(try JSONDecoder().decode(SettlementEvent.self, from: detail) == SettlementEvent(trigger: "foreground", outcome: "settled"))
+
+        let sorted = JSONEncoder()
+        sorted.outputFormatting = [.sortedKeys]
+        let settlement = try #require(try await store.settlement(forCycle: CycleID("10")))
+        #expect(settlement.ladderPayload == (try sorted.encode(FakeAge.sample.ladder)))
+    }
+
     @Test("真实 AgeService 接线：冷启动结算写出「校准中」、阶梯可解码、微生命按昨日步数算")
     func realAgeServiceEndToEnd() async throws {
         let store = try makeStore()
@@ -283,6 +301,46 @@ struct SettlementAgeAndCatchUpTests {
         #expect(summary.historyChanged == true)
         #expect(summary.error == nil)
         #expect(events.first?.cycleID == "10")
+    }
+
+    @Test("追赶：离开 app 超过 92 天（查询窗内只有这一页、库里有更早的历史）→ 从 now − 90 天起拉齐周期与睡眠，不当成首次运行")
+    func longAbsenceCatchesUpFromNinetyDayFloor() async throws {
+        let store = try makeStore()
+        try await ingest(days: 0..<3, recoveries: true, into: store)   // 半年前用过三天
+        let day = 199
+        let now = morning(day: day)
+        let floor = now.addingTimeInterval(-TimeInterval(CatchUpPlanner.maxCatchUpDays) * 86_400)
+        let whoop = await whoop(day: day)
+        // WHOOP 那边一直在记（第 105–197 天），本地从没拉过。
+        await whoop.setHistoryCycles((105..<198).map { EngineFixtures.cycle(day: $0) })
+        await whoop.setSleeps((105..<200).map { EngineFixtures.sleep(day: $0) })
+        let engine = FakeEngine()
+        let coordinator = coordinator(whoop: whoop, store: store, engine: engine, age: FakeAge(), now: now)
+
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("200")))
+        let calls = await whoop.cyclesCalls
+        #expect(calls.count == 1)
+        #expect(calls.first?.start == floor)
+        #expect(await whoop.sleepsStarts.contains(floor))
+        // 下限 = 第 110 天 07:30：拉回第 110–197 天的历史 + 页里两条 = 90 条，全部落库。
+        let fetched = try await store.cycles(from: floor, to: .distantFuture)
+        #expect(fetched.map(\.cycleID.rawValue) == (111...200).map(String.init))
+        let events = try await store.events(kind: SettlementCoordinator.catchUpEventKind)
+        let summary = try JSONDecoder().decode(CatchUpEvent.self, from: try #require(events.first?.detail))
+        #expect(summary.cycleFetchStart == floor)
+        #expect(summary.fetchedCycles == 90)
+        #expect(summary.historyChanged == true)
+        #expect(await engine.calls == [FakeEngine.Call(cycleID: CycleID("200"), forceReplay: true)])
+    }
+
+    @Test("追赶：库里只有这一页（真正的首次运行）→ 不分页追赶")
+    func firstRunDoesNotCatchUp() async throws {
+        let store = try makeStore()
+        let whoop = await whoop(day: 199)
+        await whoop.setHistoryCycles((105..<198).map { EngineFixtures.cycle(day: $0) })
+        let coordinator = coordinator(whoop: whoop, store: store, age: FakeAge(), now: morning(day: 199))
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("200")))
+        #expect(await whoop.cyclesCalls.isEmpty)
     }
 
     @Test("追赶：临时结算过的周期次日补拉 recovery，落库后引擎重放")
