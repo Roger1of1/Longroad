@@ -98,9 +98,12 @@ extension SceneTheme {
 
         /// 小人线稿的整体不透明度（线稿态忽略 `figureOpacity`）。
         static let sketchFigureOpacity: Double = 0.55
-        /// 「描完一半」：自上而下只画一半，下一段渐隐。
+        /// 「描完一半」：自上而下描完一半，下一段渐淡到 `sketchLowerOpacity`。
         static let sketchRevealFraction: Double = 0.5
         static let sketchFadeFraction: Double = 0.14
+        /// 线稿下半身留下的淡稿（× 线稿淡度）：只淡、不淡到没有——脚要踩在坡线上。原先淡到全透明，最低可见处停在半身，
+        /// 小人看起来悬在坡线上方（阶段 3 收尾修正）。0.45 × 0.55 ≈ 0.25 的不透明度，比描完的上半身明显淡，仍看得见落脚。
+        static let sketchLowerOpacity: Double = 0.45
         /// 虚线坡面的不透明度。
         static let dashedGroundOpacity: Double = 0.6
 
