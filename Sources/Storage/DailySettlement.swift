@@ -77,7 +77,8 @@ extension VitalsSchema.V3 {
         /// TRAVEL 日为 `false`，数值仍照算）。
         public var microlivesIsEvaluable: Bool = true
         /// 画面版位置阶梯（`AgeEngine.MicrolifeLadder`）的 JSON——SceneEngine 只拿它做插值，
-        /// 不重新计算。编码：标准 `JSONEncoder()`（无自定义日期/浮点策略）；这张表不进
+        /// 不重新计算。编码：`.sortedKeys` 的 `JSONEncoder`（`SettlementCoordinator` 的共享编码器，无自定义
+        /// 日期/浮点策略，标准 `JSONDecoder()` 可直接解）；这张表不进
         /// 加密导出，格式版本随 `ageEngineVersion` 走，不单独开一个版本号。
         public var ladderPayload: Data = Data()
         /// 昨夜是否有 WHOOP 睡眠记录配对（`SettlementFacts.hasSleepRecord` 的落库位）。

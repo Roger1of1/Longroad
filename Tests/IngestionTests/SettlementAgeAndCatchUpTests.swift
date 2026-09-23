@@ -156,6 +156,24 @@ struct SettlementAgeAndCatchUpTests {
         #expect(await age.calls == [FakeAge.Call(cycleID: CycleID("10"), sleepID: SleepID("s10"), hasOutput: true, hasRow: true, previousSteps: 8_200, at: now)])
     }
 
+    @Test("编排器的 JSON 共用一个 sortedKeys 编码器：settlement 事件 detail 是固定字节（SettlementEvent），阶梯键按字母序")
+    func settlementJSONUsesSortedKeys() async throws {
+        let store = try makeStore()
+        let whoop = await whoop(day: 9)
+        let coordinator = coordinator(whoop: whoop, store: store, age: FakeAge(), now: morning(day: 9))
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("10")))
+
+        let events = try await store.events(kind: SettlementCoordinator.settlementEventKind)
+        let detail = try #require(events.first?.detail)
+        #expect(detail == Data(#"{"outcome":"settled","trigger":"foreground"}"#.utf8))
+        #expect(try JSONDecoder().decode(SettlementEvent.self, from: detail) == SettlementEvent(trigger: "foreground", outcome: "settled"))
+
+        let sorted = JSONEncoder()
+        sorted.outputFormatting = [.sortedKeys]
+        let settlement = try #require(try await store.settlement(forCycle: CycleID("10")))
+        #expect(settlement.ladderPayload == (try sorted.encode(FakeAge.sample.ladder)))
+    }
+
     @Test("真实 AgeService 接线：冷启动结算写出「校准中」、阶梯可解码、微生命按昨日步数算")
     func realAgeServiceEndToEnd() async throws {
         let store = try makeStore()

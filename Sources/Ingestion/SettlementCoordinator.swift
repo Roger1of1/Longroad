@@ -78,6 +78,16 @@ public actor SettlementCoordinator {
     public static let lookbackWindow: TimeInterval = 48 * 3600
     /// 追赶事件的种类（阶段 3 计划「命名与版本」表）。
     public static let catchUpEventKind = "catchUp"
+    /// 结算事件的种类（detail = `SettlementEvent`）。
+    public static let settlementEventKind = "settlement"
+
+    /// 编排器写的全部 JSON（阶梯、结算事件、追赶事件）共用一个 `.sortedKeys` 编码器，与 `EngineService` / `AgeService`
+    /// 同一约定：同一内容在任何进程里编出同一串字节。
+    private static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }()
 
     private let whoop: any WhoopReading
     private let store: VitalsStore
@@ -527,7 +537,7 @@ public actor SettlementCoordinator {
         } else {
             statusTier = StatusTier.steady.rawValue
         }
-        let ladderPayload = try JSONEncoder().encode(settlement.ladder)
+        let ladderPayload = try Self.encoder.encode(settlement.ladder)
 
         try await store.upsertSettlement(DailySettlementSnapshot(
             cycleID: cycle.cycleID.rawValue,
@@ -563,12 +573,9 @@ public actor SettlementCoordinator {
     private func logEvent(
         cycle: CycleRecord, trigger: SettlementTrigger, outcome: String, at timestamp: Date
     ) async throws {
-        let detail = try JSONSerialization.data(withJSONObject: [
-            "trigger": trigger.rawValue,
-            "outcome": outcome,
-        ])
+        let detail = try Self.encoder.encode(SettlementEvent(trigger: trigger.rawValue, outcome: outcome))
         try await store.appendEvent(
-            cycleID: cycle.cycleID.rawValue, kind: "settlement",
+            cycleID: cycle.cycleID.rawValue, kind: Self.settlementEventKind,
             detail: detail, at: timestamp
         )
     }
@@ -614,7 +621,7 @@ extension SettlementCoordinator {
     /// 分页追赶 + 补拉 recovery。返回追赶落库是否改变了历史。出错不抛：记日志、写进 `catchUp` 事件，主路径照常。
     ///
     /// 两步各自看预算：分页追赶要 2 次请求（周期 + 睡眠），补拉每个 recovery 1 次且当日 ≤ `CatchUpPlanner.maxRecoveryRefetchesPerDay`。
-    /// 分页拉回的周期可能带来新的补拉候选，所以补拉计划在分页落库**之后**再算一次。
+    /// 分页拉回的周期可能带来新的补拉候选，所以补拉计划在分页落库**之后**再算一次（只在真的分页拉过时）。
     private func performCatchUp(page: [CycleRecord], target: CycleRecord, at timestamp: Date) async -> Bool {
         var historyChanged = false
         var fetchedCycles = 0
@@ -648,8 +655,9 @@ extension SettlementCoordinator {
                 }
             }
 
-            // 分页之后重算补拉候选（新拉回的周期也可能缺 recovery）。
-            let recoveryPlan = try await catchUpPlan(page: page, at: timestamp)
+            // 分页之后重算补拉候选（新拉回的周期也可能缺 recovery）。没分页就没落库、补拉计数也没动，
+            // 第二次计划与第一次逐项相同，不再查三次库。
+            let recoveryPlan = cycleFetchStart == nil ? plan : try await catchUpPlan(page: page, at: timestamp)
             for cycleID in recoveryPlan.recoveryCycleIDs {
                 guard currentBudget(at: timestamp).remainingRecoveryRefetches > 0 else {
                     logger.notice("当日补拉预算用尽，其余 recovery 留到下一次触发")
@@ -676,11 +684,9 @@ extension SettlementCoordinator {
             requestsUsedToday: currentBudget(at: timestamp).requests, error: failure
         )
         do {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.sortedKeys]
             try await store.appendEvent(
                 cycleID: target.cycleID.rawValue, kind: Self.catchUpEventKind,
-                detail: try encoder.encode(summary), at: timestamp
+                detail: try Self.encoder.encode(summary), at: timestamp
             )
         } catch {
             logger.error("追赶事件写入失败：\(String(describing: error), privacy: .public)")
