@@ -70,7 +70,8 @@ struct BackgroundRefreshTests {
         let success = await runner.run()
         #expect(success)
         #expect(scheduler.submissions.count == 1)
-        #expect(try await scene.store.latestSceneSnapshot()?.reason == "postureOrPosition", "结算后刷新场景，再刷位置")
+        #expect(try await scene.store.latestSceneSnapshot()?.reason == "settlement", "新结算只按结算刷一次场景，不再紧跟一次位置刷新")
+        #expect(await scene.reloader.reloadCount == 1)
 
         // 提交失败（模拟器）也不影响返回值；再跑一次处理器仍尝试提交。
         scheduler.setSubmitError(FakeFailure(message: "BGTaskScheduler 拒绝"))

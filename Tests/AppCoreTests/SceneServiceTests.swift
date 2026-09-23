@@ -125,9 +125,9 @@ struct SceneServiceTests {
         // 07:00–10:00 静止：0 步、HR 60（HR_base = RHR 50 + 8 = 58；14 天静止桶不足 24 个 → 走 RHR 回退）。
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
 
-        let first = try await harness.service.refreshPosition(reason: .postureOrPosition)
-        #expect(first.exerciseEnded == false)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         let stored = ActivityRecognitionStore(defaults: harness.defaults).load()
+        #expect(stored.state.lastExerciseEnd == nil)
         #expect(stored.state.current == .sedentary)
         #expect(stored.state.stateSince == Fixture.at(day: 0, hour: 7).addingTimeInterval(300), "第 2 桶确认静坐")
         #expect(stored.lastProcessedBucketStart == Fixture.at(day: 0, hour: 10).addingTimeInterval(-300), "10:00 的桶不完整，最后处理的是 09:55")
@@ -140,7 +140,7 @@ struct SceneServiceTests {
                 .merging(Dictionary(uniqueKeysWithValues: (0..<36).map { (Fixture.at(day: 0, hour: 7).addingTimeInterval(Double($0) * 300), 700.0) })) { new, _ in new },
             for: .stepCount
         )
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         let second = ActivityRecognitionStore(defaults: harness.defaults).load()
         #expect(second.state.current == .sedentary, "历史桶被改写也不重放")
         #expect(second.state.stateSince == Fixture.at(day: 0, hour: 7).addingTimeInterval(300), "重放历史会把 stateSince 挪到 10:00")
@@ -161,9 +161,9 @@ struct SceneServiceTests {
         try await harness.seedNormalDay()
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50, heartRate: 60)
 
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         harness.clock.advance(by: 300)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
 
         #expect(await harness.reloader.reloadCount == 1)
         let degraded = try await harness.store.latestDegradationReason(key: AppCoreConstants.Events.reloadBudgetExceededKey)
@@ -249,7 +249,7 @@ struct SceneServiceTests {
         _ = try await harness.store.ingest(cycle: Fixture.cycle(startDay: 1, id: "cycle-1", isOpen: true), fetchedAt: Fixture.at(day: 1, hour: 7.1))
         _ = try await harness.store.ingest(sleep: Fixture.sleep(endDay: 1), fetchedAt: Fixture.at(day: 1, hour: 7.1))
         await harness.setBuckets(from: Fixture.at(day: 1, hour: 7), count: 2, steps: 30, heartRate: 60)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         let (_, pending) = try await harness.latestSnapshot()
         #expect(pending.base.sketch.contains(.dashedGround))
         #expect(!pending.base.sketch.contains(.emptySky), "主睡眠已在库里，天空照常")
@@ -259,7 +259,7 @@ struct SceneServiceTests {
         // 三天后：结算陈旧。
         harness.clock.set(Fixture.at(day: 3, hour: 10))
         await harness.setBuckets(from: Fixture.at(day: 3, hour: 0), count: 120, steps: 50, heartRate: 60)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         let (_, stale) = try await harness.latestSnapshot()
         #expect(stale.base.sketch.contains(.emptySky))
         #expect(stale.base.sketch.contains(.dashedGround))
@@ -347,7 +347,7 @@ struct SceneServiceTests {
         let harness = try await Harness()
         try await harness.seedNormalDay()
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)   // 静坐 ≥ 10 min → 坐着读书
+        try await harness.service.refreshPosition(reason: .postureOrPosition)   // 静坐 ≥ 10 min → 坐着读书
         let (_, before) = try await harness.latestSnapshot()
         #expect(before.base.posture == .reading)
 
@@ -402,10 +402,11 @@ struct SceneServiceTests {
         )])
         harness.clock.set(Fixture.at(day: 0, hour: 10.3))
 
-        let outcome = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
 
         let state = await harness.service.recognitionState()
         #expect(state.current == .exercising, "断续宽限 20 分钟：3 桶结束量级还没耗尽")
-        #expect(outcome.exerciseEnded == false)
+        #expect(state.lastExerciseEnd == nil)
+        #expect(await harness.querying.workoutsCallCount == 1, "断续与最近运动结束共用一次锻炼查询")
     }
 }

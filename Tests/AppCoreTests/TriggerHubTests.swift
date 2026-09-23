@@ -106,6 +106,65 @@ struct TriggerHubTests {
         #expect(await harness.coordinator.triggers.isEmpty)
     }
 
+    // MARK: - 场景刷新合并
+
+    /// 日内桶查询（步数、心率）的次数：每次场景刷新两次；14 天 HR_base 查询不算。
+    private static func intradayQueries(_ harness: Harness) async -> Int {
+        await harness.scene.querying.bucketStatisticsCalls.filter { $0.range.lowerBound >= Fixture.at(day: 0, hour: 0) }.count
+    }
+
+    @Test("新结算只刷一遍场景：按结算写快照、只扣一次 reload，不再紧跟一次位置刷新")
+    func newSettlementRefreshesSceneOnce() async throws {
+        let harness = try await Harness(result: .settled(CycleID("cycle-0")))
+        await harness.hub.appBecameActive()
+
+        let row = try #require(try await harness.scene.store.latestSceneSnapshot())
+        #expect(row.reason == "settlement")
+        #expect(await harness.scene.reloader.reloadCount == 1)
+        #expect(await harness.scene.budget.countsToday() == [.settlement: 1])
+        #expect(await Self.intradayQueries(harness) == 2, "一次完整刷新")
+    }
+
+    @Test("解锁即回前台：两个触发并发拿到编排器合并后的同一个新结算，场景按结算只刷一次、结算 reload 只扣一次")
+    func concurrentTriggersShareOneSettlementRefresh() async throws {
+        let harness = try await Harness(result: .settled(CycleID("cycle-0")), delay: .milliseconds(200))
+        async let foreground: Void = harness.hub.appBecameActive()
+        async let unlocked: Void = harness.hub.protectedDataAvailable()
+        _ = await (foreground, unlocked)
+
+        #expect(await harness.scene.budget.countsToday()[.settlement] == 1)
+        #expect(await harness.scene.reloader.reloadCount == 1)
+        #expect(await Self.intradayQueries(harness) == 2)
+    }
+
+    @Test("连续的需重授权：只有第一次按结算刷新（扣结算预算、换字幕），之后降为位置刷新")
+    func repeatedReauthorizationDowngradesToPositionRefresh() async throws {
+        let harness = try await Harness(result: .needsReauthorization)
+        await harness.hub.appBecameActive()
+        harness.scene.clock.advance(by: 11 * 60)
+        await harness.hub.appBecameActive()
+
+        let counts = await harness.scene.budget.countsToday()
+        #expect(counts[.settlement] == 1)
+        #expect(counts[.postureOrPosition] == 1)
+        #expect(try await harness.scene.store.latestSceneSnapshot()?.reason == "postureOrPosition")
+    }
+
+    @Test("观察者成批交付（步数与心率同时到）复用在飞的位置刷新，只刷一次；restingHeartRate 交付不刷场景")
+    func batchedDeliveriesShareOneRefresh() async throws {
+        let harness = try await Harness()
+        await harness.hub.healthObserverFired(identifier: "restingHeartRate")
+        #expect(try await harness.scene.store.latestSceneSnapshot() == nil, "静息心率一天一个值、结算时消费，不是场景的输入")
+
+        async let steps: Void = harness.hub.healthObserverFired(identifier: "stepCount")
+        async let heart: Void = harness.hub.healthObserverFired(identifier: "heartRate")
+        _ = await (steps, heart)
+
+        #expect(try await harness.scene.store.latestSceneSnapshot()?.reason == "postureOrPosition")
+        #expect(await Self.intradayQueries(harness) == 2, "两次交付合并成一次刷新")
+        #expect(try await harness.scene.store.events(kind: EventLogEntry.degradedKind).isEmpty, "没有第二次刷新去撞 10 分钟间隔")
+    }
+
     @Test("BG 任务超时 20 秒返回 false —— 慢假编排器；快的返回 true 并以 backgroundRefresh 触发")
     func backgroundRefreshTimesOut() async throws {
         // 用比 20 秒短得多的假延迟验证机制成立需要改常量；这里直接让慢编排器睡 25 秒会让测试太慢。

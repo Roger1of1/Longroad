@@ -69,7 +69,7 @@ struct SceneServiceRobustnessTests {
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 276, steps: 100, heartRate: 60)
         harness.clock.set(Fixture.at(day: 1, hour: 6))
 
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
 
         let starts = await harness.intradayQueryStarts(since: Fixture.at(day: 0, hour: 0))
         #expect(!starts.isEmpty)
@@ -96,7 +96,7 @@ struct SceneServiceRobustnessTests {
         try await harness.store.upsertSettlement(try Fixture.settlement())
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
 
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
 
         let starts = await harness.intradayQueryStarts(since: Fixture.at(day: 0, hour: 0))
         #expect(!starts.isEmpty)
@@ -116,10 +116,10 @@ struct SceneServiceRobustnessTests {
         await harness.querying.setWorkoutDelays([.milliseconds(600)])
         let end = Fixture.at(day: 0, hour: 9.9)
 
-        async let refresh = harness.service.refreshPosition(reason: .postureOrPosition)
+        async let refresh: Void = harness.service.refreshPosition(reason: .postureOrPosition)
         try await Task.sleep(for: .milliseconds(150))
         try await harness.service.exerciseEnded(at: end)
-        _ = try await refresh
+        try await refresh
 
         #expect(await harness.service.recognitionState().lastExerciseEnd == end, "运动结束不被位置刷新挂起前读到的旧状态覆盖")
         let stored = ActivityRecognitionStore(defaults: harness.defaults).load()
@@ -149,10 +149,10 @@ struct SceneServiceRobustnessTests {
             await harness.querying.bucketStatisticsCalls.filter { $0.range.lowerBound < windowFloor }.count
         }
 
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         #expect(await baselineQueries() == 2, "步数、心率两列各一次")
         harness.clock.advance(by: 600)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         #expect(await baselineQueries() == 2, "同一天同一结算：否定结果命中缓存")
         #expect(await harness.service.recognitionState() == .initial, "没有 HR_base，识别不推进")
         #expect(try await harness.degradedCount(key: AppCoreConstants.Events.baselineUnavailableKey) == 1)
@@ -165,7 +165,7 @@ struct SceneServiceRobustnessTests {
         ), fetchedAt: Fixture.at(day: 0, hour: 10.2))
         try await harness.store.upsertSettlement(try Fixture.settlement(cycleID: "cycle-1", settledAt: Fixture.at(day: 0, hour: 10.2)))
         harness.clock.advance(by: 600)
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         #expect(await baselineQueries() == 4)
         #expect(await harness.service.heartRateBaseline() == 58)
     }
@@ -178,10 +178,10 @@ struct SceneServiceRobustnessTests {
         try await harness.seedNormalDay()
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50, heartRate: 60)
 
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)   // 放行
+        try await harness.service.refreshPosition(reason: .postureOrPosition)   // 放行
         for _ in 0..<3 {
             harness.clock.advance(by: 120)
-            _ = try await harness.service.refreshPosition(reason: .postureOrPosition)   // 10 分钟内：被挡
+            try await harness.service.refreshPosition(reason: .postureOrPosition)   // 10 分钟内：被挡
         }
         #expect(await harness.reloader.reloadCount == 1)
         #expect(try await harness.degradedCount(key: AppCoreConstants.Events.reloadBudgetExceededKey) == 1)
@@ -189,12 +189,12 @@ struct SceneServiceRobustnessTests {
         await harness.querying.setBucketError(FakeFailure(message: "未授权"))
         for _ in 0..<3 {
             harness.clock.advance(by: 60)
-            _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+            try await harness.service.refreshPosition(reason: .postureOrPosition)
         }
         #expect(try await harness.degradedCount(key: AppCoreConstants.Events.sceneRefreshFailedKey) == 1)
 
         harness.clock.set(Fixture.at(day: 1, hour: 10))
-        _ = try await harness.service.refreshPosition(reason: .postureOrPosition)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
         #expect(try await harness.degradedCount(key: AppCoreConstants.Events.sceneRefreshFailedKey) == 2, "新的当地日再记一行")
     }
 }

@@ -61,13 +61,12 @@ public actor SceneService {
     }
 
     /// 位置 / 姿态刷新：查日内桶、推进识别状态（只处理新桶、存回）、合成、写快照、按预算 reload。
-    /// 返回本轮是否判定了运动结束（`ActivityRecognizer.advance`），供触发中枢交给会话服务。
-    @discardableResult
-    public func refreshPosition(reason: ReloadBudget.Reason) async throws -> PositionRefreshOutcome {
+    /// 识别判定的运动结束记在识别状态的 `lastExerciseEnd` 里（`ActivityRecognizer.advance`），会话服务的兜底检查读它收尾，
+    /// 这里不另设返回值——两条收尾路径只剩一条，且那一条带「晚于会话开始」守卫。
+    public func refreshPosition(reason: ReloadBudget.Reason) async throws {
         let context = try await loadContext(at: now())
         try await writeSnapshot(context, reason: reason.rawValue, ageLineUntil: nil)
         await reload(reason, cycleID: context.settlement.cycleID)
-        return PositionRefreshOutcome(exerciseEnded: context.exerciseEnded, lastExerciseEnd: context.activity.lastExerciseEnd)
     }
 
     /// 会话开始 / 结束：姿态时刻表 + 走动段 Δu 进快照（reason "session"）。不 reload——会话服务按状态机的 effect 调
@@ -160,7 +159,6 @@ public actor SceneService {
         var habitualBedtime: Date?
         var buckets: [ActivityBucket]
         var activity: ActivityRecognizerState
-        var exerciseEnded: Bool
         var body: BodyShapeState
         var needsReauth: Bool
         var session: FocusSessionState?
@@ -219,7 +217,6 @@ public actor SceneService {
         // 识别状态的读 → 逐桶推进 → 存回之间没有 await：actor 内原子执行，挂起期间并发的 `exerciseEnded(at:)` 或另一次刷新
         // 不会被旧快照覆盖，也不会重复推进同一批桶。没有新桶时不写。
         var activity = recognition.load()
-        var exerciseEnded = false
         if let baseline {
             let intermittent = Self.isIntermittent(workouts, since: lookback)
             var state = activity.state
@@ -230,7 +227,6 @@ public actor SceneService {
             for bucket in completeBuckets {
                 let result = ActivityRecognizer.advance(&state, bucket: bucket, baseline: baseline.value, isIntermittentWorkout: intermittent)
                 if result.exerciseEnded {
-                    exerciseEnded = true
                     logger.info("识别判定运动结束于 \(bucket.start, privacy: .public)")
                 }
                 activity.lastProcessedBucketStart = bucket.start
@@ -283,7 +279,7 @@ public actor SceneService {
 
         return Context(
             settlement: settlement, facts: facts, ladder: ladder, forecast: forecast, weatherTimeline: timeline,
-            habitualBedtime: habitualBedtime, buckets: buckets, activity: activity.state, exerciseEnded: exerciseEnded,
+            habitualBedtime: habitualBedtime, buckets: buckets, activity: activity.state,
             body: body, needsReauth: needsReauth, session: session, now: now
         )
     }
