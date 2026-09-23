@@ -6,9 +6,11 @@ import Foundation
 /// D = 0 时 (−0.5, 0.5)（half away from zero）。Δ 在带内 → 显示不动，且 `lastRounded` 记回 D，出带计数从头来。
 /// Δ 出带（候选 C ≠ D）时，改显示当且仅当下列之一：
 /// - (a) 还没显示过（`displayedDelta == nil`）——首次显示不等待；
-/// - (b) 上一次周更的候选也是 C（`lastRounded == C`，连续 `Display.lagConsecutiveWeeks` = 2 次同侧）；
+/// - (b) 上一次周更的候选也出了带、且与 C 在 D 的同一侧（`lastRounded` 与 C 同为 > D 或同为 < D；规格 6.4「连续 2 次周更
+///   仍在同侧」，`Display.lagConsecutiveWeeks` = 2）——两次候选不必是同一个整数（D = 3 时先 4 后 5 也算），改成本次的 C；
 /// - (c) 任一指标 |level − levelsAtLastChange| > 该指标 MDC95（累计变化超过最小可检测变化，立即改）。
 /// 改后记 `levelsAtLastChange = levels`。每个新周的调用都更新 `lastRounded` 与 `weekIndex`。
+/// 回带的那一周 `lastRounded` 记回 D，所以 Δ 在 x.5 两边来回（出带、回带、出带）永远凑不成连续两次。
 ///
 /// **一周只算一次**：已经显示过、且 `weekIndex` ≤ 上次的调用（结算重试、`AgeEngine.version` 升级让 `_ageWeekly`
 /// 过期后的本周重算、周更估计解不开）不算又一次周更——原样返回当前显示、状态不动。否则同周第二次调用会把本周
@@ -41,7 +43,9 @@ public enum IntegerLag {
             // 带内：不跳，也不重置 levelsAtLastChange（累计变化要跨周累计）
             return displayed
         }
-        let consecutiveSameSide = previousRounded == candidate                       // (b)
+        let consecutiveSameSide = previousRounded.map {                             // (b)
+            $0 != displayed && ($0 > displayed) == (candidate > displayed)
+        } ?? false
         let exceedsMDC = exceedsAnyMDC95(levels, since: state.levelsAtLastChange)   // (c)
         if consecutiveSameSide || exceedsMDC {
             commit(candidate, levels: levels, to: &state)

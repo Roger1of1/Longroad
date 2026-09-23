@@ -6,7 +6,7 @@ import Foundation
 public struct DisplayLagState: Sendable, Equatable, Codable {
     /// 当前显示的整数 Δ；nil = 还没显示过（首次显示不需要等待）。
     public var displayedDelta: Int?
-    /// 上一次周更的 round(Δ)（half away from zero）；与本次候选相同即「连续两次同侧」。
+    /// 上一次周更的 round(Δ)（half away from zero）；与本次候选都出了带且在显示整数同一侧即「连续两次同侧」。
     public var lastRounded: Int?
     /// 上次改显示时各指标的水平；与当前水平之差超过该指标 MDC95 即立即改显示。
     public var levelsAtLastChange: [AgeMetric: Double]

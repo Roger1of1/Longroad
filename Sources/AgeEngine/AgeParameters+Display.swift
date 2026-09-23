@@ -16,7 +16,7 @@ extension AgeParameters {
 
         // MARK: 整数滞后（规格 6.4「后验均值越过 x.5 边界且连续 2 次周更仍在同侧，或累计变化 > 该指标 MDC95，才改显示整数」）
 
-        /// 连续同侧的周更次数。`DisplayLagState` 只存上一次的 round(Δ)，「lastRounded == 候选」恰好编码 2 次；
+        /// 连续同侧的周更次数。`DisplayLagState` 只存上一次的 round(Δ)，「lastRounded 与候选在显示整数同一侧」恰好编码 2 次；
         /// 改这个值必须同时给状态加计数字段（`IntegerLagTests` 钉住 == 2）。
         public static let lagConsecutiveWeeks: Int = 2
 
