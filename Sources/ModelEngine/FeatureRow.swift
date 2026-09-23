@@ -239,7 +239,13 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 不许各自再算。`calendar` 由调用方传入（应为 `Calendar.deterministic(offset: timezoneOffset)`），
     /// 这里不重复构造，避免每行都新建一次 `Calendar`。
     public func nightAnchorDate(calendar: Calendar) -> Date {
-        calendar.startOfDay(for: cycleStart.addingTimeInterval(-12 * 3600))
+        calendar.startOfDay(for: nightAnchorInstant)
+    }
+
+    /// 规则 4 取当地日之前的那个时刻：`cycleStart − 12 小时`；`nightAnchorDate` 就是它所在当地日的零点。
+    /// 行为层周分组的区间缓存用它判「与上一行是否同周」（周界在当地零点，与取零点后的判定等价），不必每行调 `startOfDay`。
+    var nightAnchorInstant: Date {
+        cycleStart.addingTimeInterval(-12 * 3600)
     }
 
     /// 返回并入了给定标签的副本，其余字段逐一相同（R-1-7）。Task 14 用它把急性层追加的

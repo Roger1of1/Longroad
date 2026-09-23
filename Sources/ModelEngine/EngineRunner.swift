@@ -231,10 +231,12 @@ public enum EngineRunner {
                 .map { t - $0 <= EngineParameters.Behavior.suppressionAfterRedDays } ?? false
             if !suppressed {
                 // steps 与睡眠中点都不受标签影响（observationValue 只对 lnRMSSD / sleepRHR 看标签），直接传原始行。
-                let completedWeeks = Array(rows[0..<t])
+                // 只分组 evaluate 用得到的最近 windowWeeks 个合格周（与分组整段 rows[0..<t] 后取最近几周逐位相同）。
                 if let stepsFinding = BehaviorTrendTest.evaluate(
                     key: .steps,
-                    weekly: BehaviorTrendTest.weeklyMeans(rows: completedWeeks, key: .steps, calendar: calendar),
+                    weekly: BehaviorTrendTest.latestWeeklyStatistics(
+                        rows: rows, before: t, channel: .mean(.steps), calendar: calendar
+                    ),
                     practicalThreshold: EngineParameters.Behavior.stepsPracticalThreshold
                 ) {
                     behaviorFindings.append(stepsFinding)
@@ -242,7 +244,9 @@ public enum EngineRunner {
                 // 睡眠中点 SD 通道以 .sleepOnsetShift 作 key（R-13-1）。
                 if let midpointFinding = BehaviorTrendTest.evaluate(
                     key: .sleepOnsetShift,
-                    weekly: BehaviorTrendTest.sleepMidpointSDByWeek(rows: completedWeeks, calendar: calendar),
+                    weekly: BehaviorTrendTest.latestWeeklyStatistics(
+                        rows: rows, before: t, channel: .sleepMidpointSD, calendar: calendar
+                    ),
                     practicalThreshold: EngineParameters.Behavior.sleepMidpointSDPracticalThreshold
                 ) {
                     behaviorFindings.append(midpointFinding)
