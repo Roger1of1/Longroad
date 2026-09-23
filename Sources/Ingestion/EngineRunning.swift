@@ -9,4 +9,15 @@ import VitalsCore
 public protocol EngineRunning: Sendable {
     /// 见 `EngineService.run(upTo:forceReplay:)`。目标周期不在库里时返回 nil。
     func run(upTo cycleID: CycleID, forceReplay: Bool) async throws -> DailyEngineOutput?
+
+    /// 审查第三步 S1：同上，另带「这次触发里最早变化的时刻」——`forceReplay` 或目标已处理时，引擎据此从变化之前的检查点续跑
+    /// 而不是从第 0 行全量重放（`EngineService` 类型注释「从检查点续跑」）。nil = 不知道变在哪（导入、没有变化），照旧全量。
+    /// 必须**不晚于**任何一处变化：拿不准就给更早的时刻。默认实现丢掉它、转发给两参数版本（只实现旧方法的假引擎不用改）。
+    func run(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput?
+}
+
+extension EngineRunning {
+    public func run(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
+        try await run(upTo: cycleID, forceReplay: forceReplay)
+    }
 }

@@ -17,13 +17,34 @@ final class FakeEngineDriver: EngineDriving, Sendable {
 
     private let state = Mutex<(calls: [Call], rows: [FeatureRow])>(([], []))
     private let outputFor: @Sendable (FeatureRow, Int) -> DailyEngineOutput
+    /// 审查第三步 S1：为 true 时全量重放交出请求的检查点（与 `advance` 同一种假状态：只有 lastDayIndex / lastCycleID）。
+    /// 默认 false = 协议的默认实现（不交检查点），既有测试的调用记录与库里的行都不变。
+    private let capturesCheckpoints: Bool
 
     init(
+        capturesCheckpoints: Bool = false,
         outputFor: @escaping @Sendable (FeatureRow, Int) -> DailyEngineOutput = {
             EngineFixtures.output(cycleID: $0.cycleID, dayIndex: $1)
         }
     ) {
+        self.capturesCheckpoints = capturesCheckpoints
         self.outputFor = outputFor
+    }
+
+    func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?,
+        memo: inout CalibrationMemo, capturingAt indices: Set<Int>
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput], checkpoints: [Int: EngineSnapshot]) {
+        let result = replay(rows: rows, profile: profile, seed: seed, anchor: anchor)
+        guard capturesCheckpoints else { return (result.snapshot, result.outputs, [:]) }
+        var checkpoints: [Int: EngineSnapshot] = [:]
+        for index in indices where index >= 0 && index < rows.count - 1 {
+            var snapshot = EngineSnapshot.initial(profile: profile, seed: seed, anchor: anchor)
+            snapshot.lastDayIndex = index
+            snapshot.lastCycleID = rows[index].cycleID
+            checkpoints[index] = snapshot
+        }
+        return (result.snapshot, result.outputs, checkpoints)
     }
 
     var calls: [Call] { state.withLock { $0.calls } }
@@ -601,27 +622,23 @@ struct EngineServiceTests {
         #expect(decoded.previousLastDayIndex == nil)
     }
 
-    @Test("missing 降级只对夜间五键落事件：vo2Max / steps / walkingSpeed / standHours / sleepOnsetShift / totalSleepTime 的 .missing 不落；非特征键（regressors.missing）与非 missing 照落")
-    func missingDegradationsOnlyForNightKeys() async throws {
+    @Test("引擎的降级逐条原样落事件（审查第三步 S1 第 3 条：.missing 的收窄已在引擎一处完成，服务不再按键过滤）：night.unscored、夜间五键的 .missing、regressors.missing 与非 missing 都落")
+    func engineDegradationsAreRecordedVerbatim() async throws {
         let store = try makeStore()
         try await ingest(EngineFixtures.consecutiveDays(1), into: store)
+        // 第二波起引擎只对打分夜的夜间五键发 `<key>.missing`、未打分或占位夜发一条 `night.unscored`；
+        // 服务端原先那张按字符串过滤的名单删了，任何键都照写——包括引擎今天不再发出的白天键（假引擎硬发，证明没有过滤）。
         let keys = [
             "lnRMSSD.missing", "sleepRHR.missing", "respiratoryRate.missing", "skinTemp.missing", "spo2.missing",
-            "vo2Max.missing", "steps.missing", "walkingSpeed.missing", "standHours.missing",
-            "sleepOnsetShift.missing", "totalSleepTime.missing",
+            "night.unscored", "vo2Max.missing", "steps.missing",
             "regressors.missing", "baseline.insufficient", "lnRMSSD.nonFinite", "engine.reset.detectors",
         ]
         let engine = FakeEngineDriver { row, dayIndex in
             EngineFixtures.output(cycleID: row.cycleID, dayIndex: dayIndex, degradations: keys.map { Degradation(key: $0, reason: $0) })
         }
         _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("1"), forceReplay: false)
-        let recorded = Set(try await degradedDetails(in: store).map(\.detail.key))
-        #expect(recorded == [
-            "lnRMSSD.missing", "sleepRHR.missing", "respiratoryRate.missing", "skinTemp.missing", "spo2.missing",
-            "regressors.missing", "baseline.insufficient", "lnRMSSD.nonFinite", "engine.reset.detectors",
-        ])
-        #expect(SettlementDegradation.shouldRecord(degradationKey: "vo2Max.missing") == false)
-        #expect(SettlementDegradation.shouldRecord(degradationKey: "regressors.missing") == true)
-        #expect(SettlementDegradation.missingEventFeatureKeys.count == 5)
+        let recorded = try await degradedDetails(in: store).map(\.detail.key)
+        #expect(recorded.sorted() == keys.sorted())
+        #expect(recorded.contains("night.unscored"))
     }
 }

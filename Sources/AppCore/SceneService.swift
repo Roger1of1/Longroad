@@ -269,8 +269,8 @@ public actor SceneService {
         }
 
         let body = try await loadBodyShape()
-        let needsReauth = try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey)
-            .map { $0 != EventLogEntry.whoopReauthResolvedReason } ?? false
+        // O(1) 读标志行（审查第三步 S1 第 4 条）；旧库没有这一行时 store 回退扫描一次并写回。
+        let needsReauth = try await store.whoopReauthorizationNeeded()
         let session: FocusSessionState?
         switch sessionSource {
         case .stored: session = try await store.activeFocusSession().flatMap(FocusSessionRecordMapper.state)

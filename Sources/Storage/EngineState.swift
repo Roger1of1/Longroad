@@ -37,6 +37,17 @@ extension VitalsSchema.V2 {
         /// 引擎快照那一行的 `featureKey`。下划线开头，避免与任何 `FeatureKey.rawValue` 撞名。
         public static let snapshotFeatureKey = "_snapshot"
 
+        /// 「WHOOP 需要重新授权」标志的状态行（审查第三步 S1 第 4 条）。`payload` = `Bool` 的 JSON（`true` / `false`），
+        /// `updatedAt` = `Date.distantPast`（不是周期状态，`invalidateDerivedState` 永远删不到它）。
+        ///
+        /// 它是事件表里「最近一条 `EventLogEntry.whoopReauthKey` 的 degraded 事件」的**缓存**，真相仍在事件表：
+        /// - 写：编排器在标志翻转时先落 degraded 事件（复盘用）、再写这一行；
+        /// - 失效：任何路径往事件表里加进这个 key 的 degraded 事件（`appendEvents`、`importEnvelope`）都在同一次 `save()` 里删掉
+        ///   这一行——绕过编排器直接写事件的调用方（测试、将来的别处）不会让它读到过期值；
+        /// - 读：`VitalsStore` / `ReadOnlyVitalsStore` 的 `whoopReauthorizationNeeded()` 先取这一行（fetchLimit 1）；没有这一行
+        ///   （旧库、刚被失效）时回退一次事件扫描——可写的 `VitalsStore` 顺手把结果写成这一行（迁移式自愈），只读的 widget 进程不写。
+        public static let whoopReauthFeatureKey = "_whoopReauth"
+
         /// 特征键，如 "lnRMSSD"、"sleepRHR"、"steps"；或 `snapshotFeatureKey`。
         public var featureKey: String = ""
         /// 产出这一行的引擎版本（`ModelEngine.version`）。快照的版本与当前引擎不等时整段重放。

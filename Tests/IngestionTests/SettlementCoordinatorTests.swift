@@ -134,6 +134,8 @@ actor FakeEngine: EngineRunning {
     private let labels: Set<ContextLabel>
     private let error: (any Error)?
     private(set) var calls: [Call] = []
+    /// 审查第三步 S1：每次调用收到的 `earliestChange`，与 `calls` 一一对应（单列一张表，`Call` 的相等比较不变）。
+    private(set) var earliestChanges: [Date?] = []
 
     init(labels: Set<ContextLabel> = [], error: (any Error)? = nil) {
         self.labels = labels
@@ -141,7 +143,12 @@ actor FakeEngine: EngineRunning {
     }
 
     func run(upTo cycleID: CycleID, forceReplay: Bool) async throws -> DailyEngineOutput? {
+        try await run(upTo: cycleID, forceReplay: forceReplay, earliestChange: nil)
+    }
+
+    func run(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
         calls.append(Call(cycleID: cycleID, forceReplay: forceReplay))
+        earliestChanges.append(earliestChange)
         if let error { throw error }
         return DailyEngineOutput(
             cycleID: cycleID, dayIndex: 0,
@@ -737,8 +744,9 @@ struct SettlementCoordinatorTests {
         #expect(settlement?.isProvisional == false)
         // 正式结算没有被这个中间态覆盖：版本戳仍是打分那一版的 100。
         #expect(settlement?.sourceUpdatedAt == Date(timeIntervalSince1970: 100))
-        // 派生状态没被作废，不会白白触发一次重放。
-        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>()) == 1)
+        // 派生状态没被作废，不会白白触发一次重放。只数那一行：审查第三步 S1 起库里还有「需要重新授权」的标志行
+        //（编排器读标志时自愈写回，updatedAt = distantPast），全表行数不再是这条断言要看的东西。
+        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == "lnRMSSD" })) == 1)
     }
 
     @Test("来源重算且仍是 SCORED 时照旧走修正路径")
@@ -774,7 +782,8 @@ struct SettlementCoordinatorTests {
         #expect(try await store.latestSettlement()?.sourceUpdatedAt == Date(timeIntervalSince1970: 900))
         // 阶段 2（Task 17 风险闸裁定）：修正路径不再作废派生状态——重放由引擎的 forceReplay 保证，作废反而让引擎
         // 走 noSnapshot、把全部历史事件重写一遍（见 `correctionRewritesOnlyTargetDayEvents`）。这一行阶段 1 是 `== 0`。
-        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>()) == 1)
+        // 只数那一行（审查第三步 S1 的重授权标志行也在 EngineStateRecord 里，见上一条测试）。
+        #expect(try context.fetchCount(FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == "lnRMSSD" })) == 1)
     }
 
     // MARK: - 阶段 2 Task 17：引擎接线（R-17-1 / R-17-2 / R-17-5，承接清单 I1、I2）

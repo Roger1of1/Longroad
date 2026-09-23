@@ -234,6 +234,106 @@ public actor VitalsStore {
         return try modelContext.fetch(descriptor).first
     }
 
+    // MARK: - 按前缀成组的派生状态行（审查第三步 S1：引擎检查点）
+
+    /// `featureKey` 以 `prefix` 开头的全部状态行，按 `featureKey` 升序。`EngineService` 的检查点
+    /// （`"_checkpoint.<下标>"`）一组若干行，靠它一次取回。`prefix` 必须以下划线开头。
+    public func loadStates(
+        featureKeyPrefix prefix: String
+    ) throws -> [(featureKey: String, data: Data, engineVersion: String, updatedAt: Date)] {
+        precondition(prefix.hasPrefix("_"), "派生状态行的 featureKey 前缀必须以下划线开头")
+        let descriptor = FetchDescriptor<EngineStateRecord>(
+            predicate: #Predicate { $0.featureKey.starts(with: prefix) },
+            sortBy: [SortDescriptor(\.featureKey)]
+        )
+        return try modelContext.fetch(descriptor).map {
+            (featureKey: $0.featureKey, data: $0.payload, engineVersion: $0.engineVersion, updatedAt: $0.updatedAt)
+        }
+    }
+
+    /// 整组替换 `featureKey` 以 `prefix` 开头的状态行：键在 `keeping` 里的行原样不动，`rows` 里的先查后写
+    /// （同一 key 永远只有一行，与 `saveState` 同一约定），组里其余的行删掉；全部改动一次 `save()`。
+    /// `keeping` 里库中没有的键无所谓（不会凭空建行）。每个键都必须以 `prefix` 开头；`at` 写进 `updatedAt`（检查点行 =
+    /// 它最后处理的周期开始时刻，让 `invalidateDerivedState(fromCycleStart:)` 自然删掉变化点之后的检查点）。
+    public func replaceStates(
+        featureKeyPrefix prefix: String,
+        keeping: Set<String>,
+        upserting rows: [(featureKey: String, payload: Data, engineVersion: String, at: Date)]
+    ) throws {
+        precondition(prefix.hasPrefix("_"), "派生状态行的 featureKey 前缀必须以下划线开头")
+        precondition(rows.allSatisfy { $0.featureKey.hasPrefix(prefix) }, "整组替换的每一行都必须带这一组的前缀")
+        let descriptor = FetchDescriptor<EngineStateRecord>(
+            predicate: #Predicate { $0.featureKey.starts(with: prefix) }
+        )
+        var existing: [String: EngineStateRecord] = [:]
+        for row in try modelContext.fetch(descriptor) {
+            // 同 key 多行（不该有）只留第一行，其余删掉：与「同一 key 永远只有一行」的约定对齐。
+            if existing[row.featureKey] == nil {
+                existing[row.featureKey] = row
+            } else {
+                modelContext.delete(row)
+            }
+        }
+        let wanted = Set(rows.map(\.featureKey)).union(keeping)
+        for (key, row) in existing where !wanted.contains(key) {
+            modelContext.delete(row)
+        }
+        for row in rows {
+            let target = existing[row.featureKey] ?? {
+                let fresh = EngineStateRecord(featureKey: row.featureKey)
+                modelContext.insert(fresh)
+                return fresh
+            }()
+            target.payload = row.payload
+            target.engineVersion = row.engineVersion
+            target.updatedAt = row.at
+        }
+        try modelContext.save()
+    }
+
+    // MARK: - 「WHOOP 需要重新授权」标志（审查第三步 S1 第 4 条）
+
+    /// 当前是否需要重新授权：读 `EngineStateRecord.whoopReauthFeatureKey` 那一行（fetchLimit 1），O(1)。
+    /// 没有这一行（旧库、或刚被事件写入失效）时回退一次事件扫描（`latestDegradationReason(key:)`，与旧行为同一约定：
+    /// 最近一条同 key 事件的 `reason` 不是「已解除」就是需要；从没有过这个 key 为 false），并把结果写成这一行（迁移式自愈）。
+    /// 行里的负载解不开同样按「没有这一行」处理。
+    public func whoopReauthorizationNeeded() throws -> Bool {
+        if let row = try findStateRow(featureKey: EngineStateRecord.whoopReauthFeatureKey),
+           let stored = try? Self.decoder.decode(Bool.self, from: row.payload) {
+            return stored
+        }
+        let needed = try latestDegradationReason(key: EventLogEntry.whoopReauthKey)
+            .map { $0 != EventLogEntry.whoopReauthResolvedReason } ?? false
+        try setWhoopReauthorizationNeeded(needed)
+        return needed
+    }
+
+    /// 写标志行（编排器在翻转时、紧跟在那条 degraded 事件之后调）。`updatedAt = .distantPast`：不是周期状态，
+    /// `invalidateDerivedState` 删不到它。
+    public func setWhoopReauthorizationNeeded(_ needed: Bool) throws {
+        try saveState(
+            featureKey: EngineStateRecord.whoopReauthFeatureKey, payload: try Self.encoder.encode(needed),
+            engineVersion: "", at: .distantPast
+        )
+    }
+
+    /// 这一条事件是不是「需要重新授权」标志的 degraded 事件（`appendEvents` / `importEnvelope` 据此让标志行失效）。
+    /// 解不开的 `detail` 不算（与 `EventLogEntry.latestDegradationReason(key:in:)` 的扫描同一口径：解不开就跳过）。
+    static func isWhoopReauthEvent(kind: String, detail: Data) -> Bool {
+        guard kind == EventLogEntry.degradedKind,
+              let decoded = try? decoder.decode(DegradationDetail.self, from: detail) else { return false }
+        return decoded.key == EventLogEntry.whoopReauthKey
+    }
+
+    /// 删掉标志行，**不 `save()`**（调用方与事件插入同一次 save）。下一次读回退扫描、重新写回。
+    func forgetWhoopReauthorizationState() throws {
+        let key = EngineStateRecord.whoopReauthFeatureKey
+        let descriptor = FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == key })
+        for row in try modelContext.fetch(descriptor) {
+            modelContext.delete(row)
+        }
+    }
+
     // MARK: - 结算
 
     public func upsertSettlement(_ snapshot: DailySettlementSnapshot) throws {
@@ -386,6 +486,10 @@ public actor VitalsStore {
         // 在 save 之前清：save 抛错时插入的行仍挂在 context 里、之后的 fetch 看得到，记忆不能比它旧。
         if entries.contains(where: { $0.kind == EventLogEntry.degradedKind }) {
             forgetDegradationReasons()
+            // 「需要重新授权」标志行是这个 key 最近一条事件的缓存：加进了这个 key 的事件就让它失效（同一次 save）。
+            if entries.contains(where: { Self.isWhoopReauthEvent(kind: $0.kind, detail: $0.detail) }) {
+                try forgetWhoopReauthorizationState()
+            }
         }
         try modelContext.save()
     }
@@ -442,9 +546,9 @@ public actor VitalsStore {
     }
 
     /// 最近一条 `degraded` 事件里 `key` 相同的那条的 `reason`；从没有过这个 key → nil。
-    /// 与 `ReadOnlyVitalsStore.latestNeedsReauthorization()` 同一个约定、同一段扫描
-    /// （`EventLogEntry.latestDegradationReason(key:in:)`），写入方（Task 11 编排器）用它做
-    /// 「只在状态翻转时才落一条」，场景合成每次也读它。
+    /// 与 `ReadOnlyVitalsStore.whoopReauthorizationNeeded()` 的回退扫描同一个约定、同一段扫描
+    /// （`EventLogEntry.latestDegradationReason(key:in:)`）。审查第三步 S1 起编排器与场景合成改读 O(1) 的
+    /// `whoopReauthorizationNeeded()`；这里只剩它的回退扫描（旧库没有标志行时一次）与复盘用途。
     ///
     /// 结果按 key 记忆（`degradationReasonMemo`）：degraded 事件一年几千条、常查的 key 在正常账号下从没出现过，
     /// 不记忆的话每次都整表取出、逐条解码到底。记忆只在本 actor 改 `degraded` 事件时失效，返回值与每次重扫逐位相同。

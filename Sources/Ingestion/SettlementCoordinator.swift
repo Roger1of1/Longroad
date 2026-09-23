@@ -55,11 +55,14 @@ public protocol HealthSummarising: Sendable {
 /// - **历史变了**：这一页里**别的**周期 `.replaced`（上一周期 N−1 闭合，第一次带上 `end` 与最终 strain）、
 ///   目标主睡眠**之外**的睡眠 `.replaced`（回看窗内的编辑重算）、Apple 日聚合落库结果 ≠ `.unchanged`
 ///   （N−1 的白天今天才能聚合：首次 `.inserted`；手表晚同步补齐：`.replaced`）→ 每条跑引擎的路径都 `forceReplay`。
-///   WHOOP 模型下「正常的一天」因此就是一次全量重放。
+///   WHOOP 模型下「正常的一天」因此就是一次 `forceReplay`（带 `earliestChange` = N−1 的开始时刻，引擎从检查点续跑）。
 /// - **目标自己变了**：目标周期的 cycle / 主睡眠 / recovery `.replaced`。目标行若还没被引擎处理过
 ///   （正常日更、PENDING → SCORED），它的变化不影响快照，`forceReplay` 只会多一次白重放；若已处理过
 ///   （临时结算之后打分、回填），目标下标 ≤ `lastDayIndex`，引擎自己判「目标已处理」而重放。
 ///   只有 `.alreadySettled`（目标一定已处理、结算记录不动）要把它也算进去——这正是 I1 的失败场景。
+///
+/// 审查第三步 S1：每次跑引擎都另带 `IngestChanges.earliestChange`（这次触发里最早变化的时刻），引擎在 `forceReplay` /
+/// 目标已处理时据此从变化之前的检查点续跑，结果与全量重放逐位相同；正常的一天因此只推进两天而不是整段重放。
 ///
 /// 重放信号只在 ingest 那一刻出现一次（下次再拉就是 `.unchanged`）。不跑引擎到目标周期的两条路径
 /// （PENDING 等重试、找不到主睡眠）若丢掉它，之后的增量会在已变的历史上推进（前置条件 iii 静默失效），
@@ -72,7 +75,8 @@ public protocol HealthSummarising: Sendable {
 ///   补拉未打分的 recovery；任何 `.inserted` / `.replaced` 都进 `historyChanged`。受当地日请求预算约束（`WhoopRequestBudget`）。
 /// - **并发合并**（第 6 条）：`settle` 用 actor 内的在飞 `Task` 复用结果。
 /// - **「需要重新授权」标志**：WHOOP 抛 `needsReauthorization` 时落一条 `EventLogEntry.whoopReauthKey` 的 degraded 事件
-///   （只在翻转时落），令牌恢复后落一条 resolved——widget 靠事件表读它（Task 10 的约定）。
+///   （只在翻转时落），令牌恢复后落一条 resolved；每次翻转随后写标志行 `EngineStateRecord.whoopReauthFeatureKey`
+///   （审查第三步 S1 第 4 条：widget 与场景合成 O(1) 读它，事件照写供复盘）。
 public actor SettlementCoordinator {
     /// 规格 11.3：每次触发拉 `start` = 周期起始（= 主睡眠入睡时刻）− 48 小时，覆盖编辑重算与 nap。
     public static let lookbackWindow: TimeInterval = 48 * 3600
@@ -198,6 +202,20 @@ public actor SettlementCoordinator {
         var appleDailyChanged = false
         /// 追赶落库（周期、睡眠、补拉的 recovery）任一 `.inserted` / `.replaced`——都是目标之前的历史。
         var catchUpChanged = false
+        /// 审查第三步 S1：这次触发里任何落库结果 ≠ `.unchanged` 的记录所在的最早时刻（历史与目标自己的都算），交给引擎
+        /// 决定从哪份检查点续跑。周期取 `start`；睡眠取 `start − DayBoundary.onsetTolerance`（按入睡时刻配对时它可能归到
+        /// 开始时刻比它早半小时的周期）；recovery 与 Apple 日聚合取所属周期的 `start`。宁早勿晚：早了只是多推进几天；
+        /// 晚了（来源改动了周期开始时刻、旧的开始时刻 ingest 结果里没有）由引擎对检查点的行摘要核对兜住——对不上就退到更早的。
+        private(set) var earliestChange: Date?
+
+        mutating func noteChange(at date: Date) {
+            earliestChange = earliestChange.map { min($0, date) } ?? date
+        }
+
+        /// 一条睡眠变了：它最早可能影响开始时刻比它早 `onsetTolerance` 的周期。
+        mutating func noteSleepChange(_ sleep: SleepRecord) {
+            noteChange(at: sleep.start.addingTimeInterval(-DayBoundary.onsetTolerance))
+        }
 
         /// 已处理过的行（目标之前的历史）是否多了新观测。`mainSleepID` 是目标的主睡眠，它的变化不算历史；
         /// 配不到主睡眠时传 nil，所有睡眠变化都按历史算（保守）。
@@ -231,6 +249,7 @@ public actor SettlementCoordinator {
         var changes = IngestChanges()
         for record in page.sorted(by: { $0.start < $1.start }) {
             let outcome = try await store.ingest(cycle: record, fetchedAt: timestamp)
+            if outcome != .unchanged { changes.noteChange(at: record.start) }
             if record.cycleID == cycle.cycleID {
                 changes.targetCycleReplaced = outcome.requiresReplay
             } else {
@@ -248,6 +267,7 @@ public actor SettlementCoordinator {
         for sleepRecord in sleeps {
             let outcome = try await store.ingest(sleep: sleepRecord, fetchedAt: timestamp)
             if outcome.requiresReplay { changes.replacedSleepIDs.insert(sleepRecord.sleepID) }
+            if outcome != .unchanged { changes.noteSleepChange(sleepRecord) }
         }
 
         // recovery 先于主睡眠取：`recovery.sleepID` 是配对主睡眠的第一依据（规格 4.3）。
@@ -256,18 +276,22 @@ public actor SettlementCoordinator {
         if let recovery {
             let outcome = try await store.ingest(recovery: recovery, fetchedAt: timestamp)
             changes.recoveryReplaced = outcome.requiresReplay
+            if outcome != .unchanged { changes.noteChange(at: cycle.start) }
         }
 
         // 追赶（承接清单第一节第 1 条）：这一页落完之后、跑引擎之前——追赶拉回的周期与 recovery 是目标之前的历史，
         // 要进这一次的重放。追赶出错不影响主路径（错误进 catchUp 事件）。
-        changes.catchUpChanged = await performCatchUp(page: page, target: cycle, at: timestamp)
+        let catchUp = await performCatchUp(page: page, target: cycle, at: timestamp)
+        changes.catchUpChanged = catchUp.historyChanged
+        if let earliest = catchUp.earliestChange { changes.noteChange(at: earliest) }
 
         guard let mainSleep = DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps) else {
             // 周期起始那一觉还没同步到，或 recovery 指向的睡眠不在回看窗口里
             // 且没有入睡时刻相符的候选。规格 4.4 不插值。
             logger.notice("周期 \(cycle.cycleID.rawValue, privacy: .public) 找不到主睡眠，本次不写入")
             try await replayHistoryIfRequired(
-                changes.historyChanged(excludingMainSleep: nil), previous: previousCycle, settling: cycle, at: timestamp
+                changes.historyChanged(excludingMainSleep: nil), previous: previousCycle, settling: cycle,
+                earliestChange: changes.earliestChange, at: timestamp
             )
             return .noData
         }
@@ -278,6 +302,7 @@ public actor SettlementCoordinator {
             settling: cycle, previous: previousCycle, sleeps: sleeps, at: timestamp
         )
         changes.appleDailyChanged = daytime.requiresReplay
+        if daytime.requiresReplay, let previousCycle { changes.noteChange(at: previousCycle.start) }
         let historyChanged = changes.historyChanged(excludingMainSleep: mainSleep.sleepID)
 
         // R-17-5：按周期查，不按最新一行（承接清单 I2：回填时先结算 N 再结算 N−1，最新一行是 N−1）。
@@ -291,7 +316,9 @@ public actor SettlementCoordinator {
                     // I1：结算记录不动（它的来源戳没变），但引擎的输入变了（这一夜的睡眠被编辑而 recovery 未变、
                     // 上一周期闭合、Apple 聚合补齐）→ 引擎整段重放，让派生状态与原始观测一致。
                     // 目标已结算 = 引擎已处理过它，所以目标自己的变化在这里也算。
-                    _ = try await runEngine(cycle: cycle, forceReplay: true, at: timestamp)
+                    _ = try await runEngine(
+                        cycle: cycle, forceReplay: true, earliestChange: changes.earliestChange, at: timestamp
+                    )
                 }
                 return .alreadySettled(cycle.cycleID)
             }
@@ -304,7 +331,9 @@ public actor SettlementCoordinator {
                 // 不调 invalidateDerivedState：forceReplay 已保证全量重放、快照会被新的覆盖；作废反而删掉快照，
                 // 让引擎走 noSnapshot、previousLastDayIndex 为 nil，R-17-2「只为新天写事件」退化成把全部历史天的
                 // engineRun / finding / degraded 重写一遍（一次睡眠编辑 → 365 天事件）。风险闸审查裁定（2026-09-18）。
-                let engineOutcome = try await runEngine(cycle: cycle, forceReplay: true, at: timestamp)
+                let engineOutcome = try await runEngine(
+                    cycle: cycle, forceReplay: true, earliestChange: changes.earliestChange, at: timestamp
+                )
                 try await writeSettlement(
                     cycle: cycle, mainSleep: mainSleep, recovery: recovery, engine: engineOutcome,
                     daytime: daytime, isProvisional: false, at: timestamp
@@ -325,7 +354,9 @@ public actor SettlementCoordinator {
             ) {
                 // 临时结算也跑引擎：目标行按未打分处理，标签（TRAVEL / WEEKEND / LATE）仍可得；
                 // 之后拿到 SCORED 时目标下标 ≤ lastDayIndex，引擎自会整段重放。
-                let engineOutcome = try await runEngine(cycle: cycle, forceReplay: historyChanged, at: timestamp)
+                let engineOutcome = try await runEngine(
+                    cycle: cycle, forceReplay: historyChanged, earliestChange: changes.earliestChange, at: timestamp
+                )
                 try await writeSettlement(
                     cycle: cycle, mainSleep: mainSleep, recovery: recovery, engine: engineOutcome,
                     daytime: daytime, isProvisional: true, at: timestamp
@@ -336,7 +367,9 @@ public actor SettlementCoordinator {
             }
             // 等重试：目标行还没打分，现在推进它只会在打分后再重跑一遍同一天——不推进目标；
             // 但历史若已变，先把引擎重放到上一周期，别让这次 ingest 才出现一次的重放信号丢掉。
-            try await replayHistoryIfRequired(historyChanged, previous: previousCycle, settling: cycle, at: timestamp)
+            try await replayHistoryIfRequired(
+                historyChanged, previous: previousCycle, settling: cycle, earliestChange: changes.earliestChange, at: timestamp
+            )
             return .pending(nextAttempt: RetrySchedule.nextAttempt(
                 sleepEnd: mainSleep.end, now: timestamp, calendar: calendar
             ))
@@ -344,7 +377,9 @@ public actor SettlementCoordinator {
 
         // R-17-1：引擎先于结算运行，它的标签进结算记录。目标自己的 recovery 刚从 PENDING 变 SCORED（`.replaced`）
         // 不算历史变化：目标行没处理过就是增量，处理过（临时结算之后）引擎自己判「目标已处理」。
-        let engineOutcome = try await runEngine(cycle: cycle, forceReplay: historyChanged, at: timestamp)
+        let engineOutcome = try await runEngine(
+            cycle: cycle, forceReplay: historyChanged, earliestChange: changes.earliestChange, at: timestamp
+        )
         try await writeSettlement(
             cycle: cycle, mainSleep: mainSleep, recovery: recovery, engine: engineOutcome,
             daytime: daytime, isProvisional: false, at: timestamp
@@ -429,9 +464,12 @@ public actor SettlementCoordinator {
     }
 
     /// R-17-1：引擎失败不改变结算结果——吞错、记日志、落一条 `engine.failed`，返回 `failed = true`（标签为空、质量上限 `.partial`）。
-    private func runEngine(cycle: CycleRecord, forceReplay: Bool, at timestamp: Date) async throws -> EngineOutcome {
+    /// `earliestChange`：这次触发里最早变化的时刻（`IngestChanges.earliestChange`），引擎据此从检查点续跑（审查第三步 S1）。
+    private func runEngine(
+        cycle: CycleRecord, forceReplay: Bool, earliestChange: Date?, at timestamp: Date
+    ) async throws -> EngineOutcome {
         do {
-            let output = try await engine.run(upTo: cycle.cycleID, forceReplay: forceReplay)
+            let output = try await engine.run(upTo: cycle.cycleID, forceReplay: forceReplay, earliestChange: earliestChange)
             if output == nil {
                 logger.notice("引擎没有为周期 \(cycle.cycleID.rawValue, privacy: .public) 产出输出，标签为空")
             }
@@ -453,13 +491,14 @@ public actor SettlementCoordinator {
     /// N−1 的行是完整的（已闭合、白天聚合已落库），重放之后快照停在 N−1，之后 N 打分那次走增量。
     /// 没有上一周期（首日）就没有已处理过的历史，不调。引擎失败同 `runEngine`：吞错、落 `engine.failed`。
     private func replayHistoryIfRequired(
-        _ historyChanged: Bool, previous: CycleRecord?, settling cycle: CycleRecord, at timestamp: Date
+        _ historyChanged: Bool, previous: CycleRecord?, settling cycle: CycleRecord,
+        earliestChange: Date?, at timestamp: Date
     ) async throws {
         guard historyChanged, let previous else { return }
         logger.notice(
             "周期 \(cycle.cycleID.rawValue, privacy: .public) 本次不结算但历史已变，引擎先重放到上一周期 \(previous.cycleID.rawValue, privacy: .public)"
         )
-        _ = try await runEngine(cycle: previous, forceReplay: true, at: timestamp)
+        _ = try await runEngine(cycle: previous, forceReplay: true, earliestChange: earliestChange, at: timestamp)
     }
 
     /// 落一条上一周期白天聚合的 `degraded` 事件并记日志。记在**被降级的那次结算**（进行中周期）名下，
@@ -618,12 +657,20 @@ extension SettlementCoordinator {
 // MARK: - 追赶与补拉（承接清单第一节第 1 条）
 
 extension SettlementCoordinator {
-    /// 分页追赶 + 补拉 recovery。返回追赶落库是否改变了历史。出错不抛：记日志、写进 `catchUp` 事件，主路径照常。
+    /// 分页追赶 + 补拉 recovery。返回追赶落库是否改变了历史，以及变化里最早的时刻（周期取 `start`、睡眠取
+    /// `start − onsetTolerance`、补拉的 recovery 取所属周期的 `start`；审查第三步 S1）。出错不抛：记日志、写进 `catchUp` 事件，主路径照常。
     ///
     /// 两步各自看预算：分页追赶要 2 次请求（周期 + 睡眠），补拉每个 recovery 1 次且当日 ≤ `CatchUpPlanner.maxRecoveryRefetchesPerDay`。
     /// 分页拉回的周期可能带来新的补拉候选，所以补拉计划在分页落库**之后**再算一次（只在真的分页拉过时）。
-    private func performCatchUp(page: [CycleRecord], target: CycleRecord, at timestamp: Date) async -> Bool {
+    private func performCatchUp(
+        page: [CycleRecord], target: CycleRecord, at timestamp: Date
+    ) async -> (historyChanged: Bool, earliestChange: Date?) {
         var historyChanged = false
+        var earliestChange: Date?
+        func noteChange(at date: Date) {
+            historyChanged = true
+            earliestChange = earliestChange.map { min($0, date) } ?? date
+        }
         var fetchedCycles = 0
         var fetchedSleeps = 0
         var refetched: [String] = []
@@ -632,7 +679,7 @@ extension SettlementCoordinator {
         var cycleFetchStart: Date?
 
         do {
-            let plan = try await catchUpPlan(page: page, at: timestamp)
+            let (plan, firstStarts) = try await catchUpPlan(page: page, at: timestamp)
             if let start = plan.cycleFetchStart {
                 if currentBudget(at: timestamp).remainingRequests >= 2 {
                     cycleFetchStart = start
@@ -640,14 +687,14 @@ extension SettlementCoordinator {
                     countRequest(at: timestamp)
                     for record in FeatureRowBuilder.sortedByStart(cycles) {
                         let outcome = try await store.ingest(cycle: record, fetchedAt: timestamp)
-                        if outcome != .unchanged { historyChanged = true }
+                        if outcome != .unchanged { noteChange(at: record.start) }
                     }
                     fetchedCycles = cycles.count
                     let sleeps = try await whoop.sleeps(start: start, end: nil)
                     countRequest(at: timestamp)
                     for record in sleeps.sorted(by: { ($0.start, $0.sleepID.rawValue) < ($1.start, $1.sleepID.rawValue) }) {
                         let outcome = try await store.ingest(sleep: record, fetchedAt: timestamp)
-                        if outcome != .unchanged { historyChanged = true }
+                        if outcome != .unchanged { noteChange(at: record.start.addingTimeInterval(-DayBoundary.onsetTolerance)) }
                     }
                     fetchedSleeps = sleeps.count
                 } else {
@@ -657,7 +704,8 @@ extension SettlementCoordinator {
 
             // 分页之后重算补拉候选（新拉回的周期也可能缺 recovery）。没分页就没落库、补拉计数也没动，
             // 第二次计划与第一次逐项相同，不再查三次库。
-            let recoveryPlan = cycleFetchStart == nil ? plan : try await catchUpPlan(page: page, at: timestamp)
+            let (recoveryPlan, cycleStarts) = cycleFetchStart == nil
+                ? (plan, firstStarts) : try await catchUpPlan(page: page, at: timestamp)
             for cycleID in recoveryPlan.recoveryCycleIDs {
                 guard currentBudget(at: timestamp).remainingRecoveryRefetches > 0 else {
                     logger.notice("当日补拉预算用尽，其余 recovery 留到下一次触发")
@@ -668,7 +716,11 @@ extension SettlementCoordinator {
                 refetched.append(cycleID.rawValue)
                 guard let recovery else { continue }
                 let outcome = try await store.ingest(recovery: recovery, fetchedAt: timestamp)
-                if outcome != .unchanged { historyChanged = true }
+                if outcome != .unchanged {
+                    // 计划里的周期一定在 `cycleStarts` 里（计划就是从这批周期里挑的）；万一不在，按「不知道变在哪」处理：
+                    // 取追赶可能回看的最早时刻，宁早勿晚。
+                    noteChange(at: cycleStarts[cycleID] ?? .distantPast)
+                }
                 if recovery.scoreState.hasScore { scored += 1 }
             }
         } catch {
@@ -677,7 +729,7 @@ extension SettlementCoordinator {
         }
 
         let attempted = cycleFetchStart != nil || !refetched.isEmpty || failure != nil
-        guard attempted else { return historyChanged }
+        guard attempted else { return (historyChanged, earliestChange) }
         let summary = CatchUpEvent(
             cycleFetchStart: cycleFetchStart, fetchedCycles: fetchedCycles, fetchedSleeps: fetchedSleeps,
             recoveryRefetches: refetched, recoveriesScored: scored, historyChanged: historyChanged,
@@ -691,13 +743,16 @@ extension SettlementCoordinator {
         } catch {
             logger.error("追赶事件写入失败：\(String(describing: error), privacy: .public)")
         }
-        return historyChanged
+        return (historyChanged, earliestChange)
     }
 
     /// 从库里取计划所需的三样再交给纯函数 `CatchUpPlanner.plan`。周期只看近 `maxCatchUpDays + 2` 天，结算只看近 `unscoredLookbackDays + 2` 天。
     /// 窗内没有页外的已闭合周期时多数一次窗口之前的周期（`observationCount`，只数不解码）：离开 app 超过 92 天的
     /// 用户窗内只有这一页，不数就会被当成首次运行、永远不追赶（WHOOP 仍能给的近 90 天周期与睡眠永久缺失）。
-    private func catchUpPlan(page: [CycleRecord], at timestamp: Date) async throws -> CatchUpPlan {
+    /// 同时交回计划所看的那批周期的开始时刻（补拉的 recovery 变了时，`earliestChange` 取它所属周期的开始）。
+    private func catchUpPlan(
+        page: [CycleRecord], at timestamp: Date
+    ) async throws -> (plan: CatchUpPlan, cycleStarts: [CycleID: Date]) {
         let cycleStart = timestamp.addingTimeInterval(-TimeInterval(CatchUpPlanner.maxCatchUpDays + 2) * 86_400)
         let storedCycles = try await store.cycles(from: cycleStart, to: .distantFuture)
         let hasHistoryBeforeWindow = CatchUpPlanner.needsHistoryProbe(storedCycles: storedCycles, page: page)
@@ -706,39 +761,43 @@ extension SettlementCoordinator {
         let recoveries = try await store.recoveries(forCycles: storedCycles.map(\.cycleID))
         let settlementStart = timestamp.addingTimeInterval(-TimeInterval(CatchUpPlanner.unscoredLookbackDays + 2) * 86_400)
         let settlements = try await store.settlements(from: settlementStart, to: .distantFuture)
-        return CatchUpPlanner.plan(
+        let plan = CatchUpPlanner.plan(
             storedCycles: storedCycles, storedRecoveries: recoveries, settlements: settlements,
             page: page, now: timestamp, refetchesUsedToday: currentBudget(at: timestamp).recoveryRefetches,
             hasHistoryBeforeWindow: hasHistoryBeforeWindow
         )
+        let starts = Dictionary(storedCycles.map { ($0.cycleID, $0.start) }, uniquingKeysWith: { lhs, _ in lhs })
+        return (plan, starts)
     }
 }
 
 // MARK: - 「需要重新授权」标志（Task 10 的约定：degraded 事件 key = whoopReauthKey）
 
 extension SettlementCoordinator {
-    /// WHOOP 令牌要重新授权：只在状态翻转时落一条（上次已是「需要」就不再追加），widget 靠事件表最近一条同 key 事件读到它。
+    /// WHOOP 令牌要重新授权：只在状态翻转时落一条 degraded 事件（复盘用；上次已是「需要」就不再追加），随后写标志行
+    /// （`EngineStateRecord.whoopReauthFeatureKey`，审查第三步 S1 第 4 条）——widget 与场景合成 O(1) 读那一行，不再扫事件表。
+    /// 翻转判定也读标志行（`whoopReauthorizationNeeded()`；旧库没有这一行时 store 回退扫描一次并写回）。
     private func recordReauthorizationNeeded(at timestamp: Date) async {
         do {
-            let latest = try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey)
-            if let latest, latest != EventLogEntry.whoopReauthResolvedReason { return }
+            if try await store.whoopReauthorizationNeeded() { return }
             try await store.recordDegradation(
                 cycleID: CycleID(""), key: EventLogEntry.whoopReauthKey,
                 reason: "WHOOP 令牌刷新失败，需要在 app 里重新授权；组件第三行显示「WHOOP 需要重新授权」",
                 at: timestamp
             )
+            try await store.setWhoopReauthorizationNeeded(true)
         } catch {
             logger.error("记录需要重新授权失败：\(String(describing: error), privacy: .public)")
         }
     }
 
-    /// 令牌又能用了：最近一条同 key 事件还是「需要」才落一条「已解除」。
+    /// 令牌又能用了：标志还是「需要」才落一条「已解除」的 degraded 事件，再把标志行写成 false。
     private func resolveReauthorizationIfNeeded(at timestamp: Date) async throws {
-        guard let latest = try await store.latestDegradationReason(key: EventLogEntry.whoopReauthKey),
-              latest != EventLogEntry.whoopReauthResolvedReason else { return }
+        guard try await store.whoopReauthorizationNeeded() else { return }
         try await store.recordDegradation(
             cycleID: CycleID(""), key: EventLogEntry.whoopReauthKey,
             reason: EventLogEntry.whoopReauthResolvedReason, at: timestamp
         )
+        try await store.setWhoopReauthorizationNeeded(false)
     }
 }
