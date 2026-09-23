@@ -5,8 +5,6 @@ import Foundation
 public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// 坡度档（accessoryInline 的坡度词由它出）。
     public let slopeTier: SlopeTier
-    /// 坡角（屏幕视角，度）。
-    public let slopeDegrees: Double
     /// 小人位置 u ∈ [0, 1]。
     public let position: Double
     /// 虚线投影 û；仅当 û − u > `SceneConstants.Scene.Projection.minimumGap` 时非 nil。
@@ -31,7 +29,6 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
 
     public init(
         slopeTier: SlopeTier,
-        slopeDegrees: Double,
         position: Double,
         projectedPosition: Double?,
         weather: Weather?,
@@ -46,7 +43,6 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         sceneVersion: String
     ) {
         self.slopeTier = slopeTier
-        self.slopeDegrees = slopeDegrees
         self.position = position
         self.projectedPosition = projectedPosition
         self.weather = weather
@@ -60,4 +56,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         self.ageLine = ageLine
         self.sceneVersion = sceneVersion
     }
+
+    /// 坡角（屏幕视角，度）：坡度档的派生量（`SlopeTier.degrees`，坡度表只在 `SceneConstants.Scene.Slope` 一处），不单独存储、不进编码。
+    public var slopeDegrees: Double { slopeTier.degrees }
 }

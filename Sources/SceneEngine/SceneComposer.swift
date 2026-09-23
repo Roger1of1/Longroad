@@ -78,7 +78,6 @@ public enum SceneComposer {
 
         return SceneParameters(
             slopeTier: slopeTier,
-            slopeDegrees: slopeTier.degrees,
             position: position,
             projectedPosition: projected,
             weather: weather,
@@ -96,9 +95,11 @@ public enum SceneComposer {
 
     // MARK: - 投影
 
-    /// 速率与剩余分钟缺一 → nil；û − u ≤ 0.05 → nil（不画）。
+    /// 速率与习惯入睡时刻缺一 → nil；剩余清醒分钟 = (习惯入睡 − now) / 60，已过入睡按 0（`PositionMapper.projection` 钳）；
+    /// û − u ≤ 0.05 → nil（不画）。
     static func projection(ladder: MicrolifeLadder, steps: Double, position: Double, inputs: SceneInputs) -> Double? {
-        guard let rate = inputs.stepRatePerMinute120, let remaining = inputs.minutesUntilHabitualBedtime else { return nil }
+        guard let rate = inputs.stepRatePerMinute120, let bedtime = inputs.habitualBedtime else { return nil }
+        let remaining = bedtime.timeIntervalSince(inputs.now) / 60
         let projected = PositionMapper.projection(ladder: ladder, steps: steps, ratePerMinute: rate, minutesRemaining: remaining)
         return visibleProjection(projected, position: position)
     }

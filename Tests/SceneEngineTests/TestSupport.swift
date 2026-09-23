@@ -96,7 +96,7 @@ enum SceneFixtures {
 
     /// day 0 10:00（+8 h），与 `GoldenDay` 同一天。
     static let now = GoldenDay.at(day: 0, hour: 10)
-    /// 当日 23:00 入睡。
+    /// 当日 23:00 入睡（距 `now` 13 h）。
     static let bedtime = GoldenDay.at(day: 0, hour: 23)
 
     static func facts(
@@ -139,7 +139,6 @@ enum SceneFixtures {
         ladder: MicrolifeLadder = sleptLadder,
         stepsNow: Double? = 6_000,
         stepRatePerMinute120: Double? = 10,
-        minutesUntilHabitualBedtime: Double? = 13 * 60,
         activity: ActivityRecognizerState = sedentaryActivity(),
         exerciseRecovery: Double = 0,
         weather: Weather? = .clear,
@@ -151,7 +150,7 @@ enum SceneFixtures {
     ) -> SceneInputs {
         SceneInputs(
             facts: facts, ladder: ladder, stepsNow: stepsNow, stepRatePerMinute120: stepRatePerMinute120,
-            minutesUntilHabitualBedtime: minutesUntilHabitualBedtime, activity: activity,
+            activity: activity,
             exerciseRecovery: exerciseRecovery, weather: weather, body: body, session: session,
             subtitle: subtitle, now: now, habitualBedtime: habitualBedtime
         )

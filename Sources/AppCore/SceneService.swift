@@ -242,7 +242,6 @@ public actor SceneService {
             ladder: context.ladder,
             stepsNow: stepsNow,
             stepRatePerMinute120: SceneInputsBuilder.stepRatePerMinute120(buckets: context.buckets, now: now),
-            minutesUntilHabitualBedtime: context.habitualBedtime.map { max(0, $0.timeIntervalSince(now) / 60) },
             activity: context.activity,
             exerciseRecovery: exerciseRecovery(context, at: now),
             weather: context.weatherTimeline.last { $0.at <= now }?.weather,

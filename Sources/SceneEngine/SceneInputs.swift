@@ -10,8 +10,6 @@ public struct SceneInputs: Sendable, Equatable, Codable {
     public let stepsNow: Double?
     /// rate₁₂₀：最近 120 分钟的步数速率（步/分）；nil = 数据不足，不画虚线投影。
     public let stepRatePerMinute120: Double?
-    /// 剩余清醒分钟 = 28 日中位入睡时刻 − 现在；nil = 无入睡数据，不画虚线投影。
-    public let minutesUntilHabitualBedtime: Double?
     /// 活动识别状态（Task 7）。
     public let activity: ActivityRecognizerState
     /// E(now)：10.3 两过程模型的运动后回落项；无运动传 0。
@@ -25,7 +23,8 @@ public struct SceneInputs: Sendable, Equatable, Codable {
     /// 字幕行（第 8 节动作 / 9.2 中性观察句 / 系统状态句），多数日子为空；参数本身不截断。
     public let subtitle: String
     public let now: Date
-    /// 今日的 28 日中位入睡时刻（本地）；nil = 无数据。
+    /// 今日的 28 日中位入睡时刻（本地）；nil = 无数据（不画虚线投影、姿态不按入睡前 30 分钟画歇着）。
+    /// 虚线投影的剩余清醒分钟由它与 `now` 现算，不另存一份。
     public let habitualBedtime: Date?
 
     public init(
@@ -33,7 +32,6 @@ public struct SceneInputs: Sendable, Equatable, Codable {
         ladder: MicrolifeLadder,
         stepsNow: Double?,
         stepRatePerMinute120: Double?,
-        minutesUntilHabitualBedtime: Double?,
         activity: ActivityRecognizerState,
         exerciseRecovery: Double,
         weather: Weather?,
@@ -47,7 +45,6 @@ public struct SceneInputs: Sendable, Equatable, Codable {
         self.ladder = ladder
         self.stepsNow = stepsNow
         self.stepRatePerMinute120 = stepRatePerMinute120
-        self.minutesUntilHabitualBedtime = minutesUntilHabitualBedtime
         self.activity = activity
         self.exerciseRecovery = exerciseRecovery
         self.weather = weather

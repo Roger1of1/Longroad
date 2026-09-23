@@ -106,20 +106,20 @@ struct PositionMapperTests {
         // 6,000 步、10 步/分、13 h 剩余 → 6,000 + 7,800 = 13,800，封顶 10,000 → û = 1.0。
         let capped = PositionMapper.projection(ladder: ladder, steps: 6_000, ratePerMinute: 10, minutesRemaining: 13 * 60)
         #expect(isApproximatelyEqual(capped, 1.0, tolerance: 1e-12))
-        let composedCapped = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 10, minutesUntilHabitualBedtime: 13 * 60))
+        let composedCapped = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 10, habitualBedtime: SceneFixtures.now.addingTimeInterval(13 * 60 * 60)))
         #expect(composedCapped.projectedPosition.map { isApproximatelyEqual($0, 1.0, tolerance: 1e-12) } == true)
 
         // 6,000 步、0.5 步/分、100 min → 6,050 步：û − u ≈ 0.006 ≤ 0.05 → 不画。
-        let tiny = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 0.5, minutesUntilHabitualBedtime: 100))
+        let tiny = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 0.5, habitualBedtime: SceneFixtures.now.addingTimeInterval(100 * 60)))
         #expect(tiny.projectedPosition == nil)
         // 剩余分钟为负 → 按 0 → û = u → 不画。
-        let pastBedtime = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 10, minutesUntilHabitualBedtime: -30))
+        let pastBedtime = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 10, habitualBedtime: SceneFixtures.now.addingTimeInterval(-30 * 60)))
         #expect(pastBedtime.projectedPosition == nil)
         #expect(isApproximatelyEqual(PositionMapper.projection(ladder: ladder, steps: 6_000, ratePerMinute: 10, minutesRemaining: -30), 0.630, tolerance: 0.001))
         // 恰在阈值附近：6,000 → 7,000 步（u 0.630 → 0.742，差 0.11）画；6,000 → 6,300（u 0.664，差 0.034）不画。
-        let shown = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 10, minutesUntilHabitualBedtime: 100))
+        let shown = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 10, habitualBedtime: SceneFixtures.now.addingTimeInterval(100 * 60)))
         #expect(shown.projectedPosition.map { isApproximatelyEqual($0, 0.742, tolerance: 0.001) } == true)
-        let hidden = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 3, minutesUntilHabitualBedtime: 100))
+        let hidden = SceneComposer.compose(SceneFixtures.inputs(stepsNow: 6_000, stepRatePerMinute120: 3, habitualBedtime: SceneFixtures.now.addingTimeInterval(100 * 60)))
         #expect(hidden.projectedPosition == nil)
         // 非有限速率不外推（不让 NaN 推到封顶）。
         #expect(isApproximatelyEqual(PositionMapper.projection(ladder: ladder, steps: 6_000, ratePerMinute: .nan, minutesRemaining: 100), 0.630, tolerance: 0.001))
@@ -127,11 +127,11 @@ struct PositionMapperTests {
 
     @Test("投影需要速率与剩余分钟，缺一为 nil")
     func projectionRequiresBothInputs() {
-        let noRate = SceneComposer.compose(SceneFixtures.inputs(stepRatePerMinute120: nil, minutesUntilHabitualBedtime: 600))
+        let noRate = SceneComposer.compose(SceneFixtures.inputs(stepRatePerMinute120: nil, habitualBedtime: SceneFixtures.now.addingTimeInterval(600 * 60)))
         #expect(noRate.projectedPosition == nil)
-        let noRemaining = SceneComposer.compose(SceneFixtures.inputs(stepRatePerMinute120: 10, minutesUntilHabitualBedtime: nil))
+        let noRemaining = SceneComposer.compose(SceneFixtures.inputs(stepRatePerMinute120: 10, habitualBedtime: nil))
         #expect(noRemaining.projectedPosition == nil)
-        let both = SceneComposer.compose(SceneFixtures.inputs(stepRatePerMinute120: 10, minutesUntilHabitualBedtime: 600))
+        let both = SceneComposer.compose(SceneFixtures.inputs(stepRatePerMinute120: 10, habitualBedtime: SceneFixtures.now.addingTimeInterval(600 * 60)))
         #expect(both.projectedPosition != nil)
     }
 }
@@ -197,7 +197,7 @@ struct SketchStateTests {
     func missingSleepRecordStartsFromRestedOrigin() {
         let parameters = SceneComposer.compose(SceneFixtures.inputs(
             facts: SceneFixtures.facts(hasSleepRecord: false), ladder: SceneFixtures.shortSleepLadder, stepsNow: 0,
-            stepRatePerMinute120: 10, minutesUntilHabitualBedtime: 600
+            stepRatePerMinute120: 10, habitualBedtime: SceneFixtures.now.addingTimeInterval(600 * 60)
         ))
         #expect(isApproximatelyEqual(parameters.position, 0.234, tolerance: 0.001))   // 不是短睡的 0
         #expect(parameters.projectedPosition != nil)
@@ -273,8 +273,9 @@ struct SceneComposerTests {
     func deterministicAndCodable() throws {
         let inputs = SceneFixtures.inputs(
             facts: SceneFixtures.facts(statusTier: .care, ageHalfWidth: 2.1),
-            stepsNow: 5_432, stepRatePerMinute120: 7.5, minutesUntilHabitualBedtime: 400,
-            exerciseRecovery: 0.05, weather: .cloudy, session: nil, subtitle: "走 25 分钟"
+            stepsNow: 5_432, stepRatePerMinute120: 7.5,
+            exerciseRecovery: 0.05, weather: .cloudy, session: nil, subtitle: "走 25 分钟",
+            habitualBedtime: SceneFixtures.now.addingTimeInterval(400 * 60)
         )
         let first = SceneComposer.compose(inputs)
         let second = SceneComposer.compose(inputs)

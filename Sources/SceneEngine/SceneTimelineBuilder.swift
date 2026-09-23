@@ -134,7 +134,6 @@ extension SceneParameters {
     func replacing(weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?) -> SceneParameters {
         SceneParameters(
             slopeTier: slopeTier,
-            slopeDegrees: slopeDegrees,
             position: position,
             projectedPosition: projectedPosition,
             weather: weather,
