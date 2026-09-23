@@ -23,15 +23,32 @@ public enum EngineRunner {
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        var memo = CalibrationMemo()
+        return replay(
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
+            memo: &memo
+        )
+    }
+
+    /// 同上，AR(1) 校准经 `memo` 记忆化（`CalibrationMemo`）：历史不变的重放里，每次旧校准的 φ 与上次逐位相同，直接取回结果，
+    /// 不再生成约 481 万个正态数。结果（快照与逐日输出）与不带备忘的重放逐位相同；`memo` 不进快照，由调用方另存。
+    public static func replay(
+        rows: [FeatureRow],
+        profile: UserProfile,
+        seed: UInt64,
+        calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
+        anchor: MenstrualAnchor? = nil,
+        memo: inout CalibrationMemo
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
         )
-        // 运行内复用的派生量（不进快照）：整段重放只建一次。
+        // 运行内复用的派生量与缓存（不进快照）：整段重放只建一次。
         var context = EngineRunContext(profile: snapshot.profile)
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
-            outputs.append(advance(&snapshot, rows: rows, at: t, context: &context))
+            outputs.append(advance(&snapshot, rows: rows, at: t, context: &context, memo: &memo))
         }
         return (snapshot: snapshot, outputs: outputs)
     }
@@ -41,15 +58,28 @@ public enum EngineRunner {
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int
     ) -> DailyEngineOutput {
+        var memo = CalibrationMemo()
+        return advance(&snapshot, rows: rows, at: t, memo: &memo)
+    }
+
+    /// 同上，AR(1) 校准经 `memo` 记忆化（见带 `memo` 的 `replay`）。结果与不带备忘的 `advance` 逐位相同。
+    public static func advance(
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo
+    ) -> DailyEngineOutput {
         var context = EngineRunContext(profile: snapshot.profile)
-        return advance(&snapshot, rows: rows, at: t, context: &context)
+        return advance(&snapshot, rows: rows, at: t, context: &context, memo: &memo)
     }
 
     // MARK: - 流水线本体
 
-    /// 一天的流水线。`context` 是运行内复用、不进快照的派生量（`EngineRunContext`），必须按 `snapshot.profile` 建。
+    /// 一天的流水线。`context` 是运行内复用、不进快照的派生量与缓存（`EngineRunContext`），必须按 `snapshot.profile`
+    /// 与同一份 `rows` 建；`memo` 是跨运行的校准备忘。
     static func advance(
-        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, context: inout EngineRunContext
+        _ snapshot: inout EngineSnapshot,
+        rows: [FeatureRow],
+        at t: Int,
+        context: inout EngineRunContext,
+        memo: inout CalibrationMemo
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
@@ -111,9 +141,13 @@ public enum EngineRunner {
             acuteStep = inactiveAcuteOutput
         }
         // 事后改标按键升序并入（后写覆盖先写，Task 8 4.5：同键 TRANSIENT_IMMUNE 覆盖 EXOGENOUS）。只进 relabels，
-        // 不回溯重跑 DLM（R-8-4）。
+        // 不回溯重跑 DLM（R-8-4）。改标值有变时，依赖它的校准残差备忘作废（`EngineRunContext`）。
         for day in acuteStep.relabelDays.keys.sorted() {
-            snapshot.relabels[day] = acuteStep.relabelDays[day]
+            let label = acuteStep.relabelDays[day]
+            if snapshot.relabels[day] != label {
+                context.invalidateCalibrationZ(affectedBy: day)
+            }
+            snapshot.relabels[day] = label
         }
         // R3 撤销簇 → 确认层清零（R-9-3；Task 8 4.1：以 relabelDays 里出现 TRANSIENT_IMMUNE 识别）。
         if acuteStep.relabelDays.values.contains(.transientImmune) {
@@ -267,7 +301,10 @@ public enum EngineRunner {
         }
 
         // 第 10 步：校准（今天已计入 scoredNightCount 后）与汇总。校准残差只算 RHR 通道（BaselineOptions.channels）。
-        calibrateIfDue(&snapshot, rows: rows, at: t, todayLabels: labels, options: baselineOptions.restricted(to: [.sleepRHR]))
+        calibrateIfDue(
+            &snapshot, rows: rows, at: t, todayLabels: labels, options: baselineOptions.restricted(to: [.sleepRHR]),
+            context: &context, memo: &memo
+        )
         snapshot.lastDayIndex = t
         snapshot.lastCycleID = row.cycleID
 
@@ -386,9 +423,11 @@ public enum EngineRunner {
     /// scoredNights 首次 ≥56 当日校准；此后 t − lastCalibrationDay ≥ 28 且下标 > lastCalibrationDay 的有效残差夜 ≥ 30 时重做。
     /// 残差 = 第 0…t 天按天序拼接的确认层残差（缺失夜与剔除夜直接跳过）；φ 估不出用 0；种子固定用快照里的 seed。
     /// `.detectors` 重置保留校准（lastCalibrationDay 不动），`.coldStart` 丢弃（两者都在 EngineSnapshot 的重置方法里）。
+    /// 每天的 RHR z 经 `context` 的残差备忘取（运行内只算一次，改标时按依赖足迹作废）；φ 相同的校准经 `memo` 取回上次结果。
+    /// 两者都是纯函数的记忆化，结果与每次从 0 重算、每次重新模拟逐位相同。
     private static func calibrateIfDue(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, todayLabels: Set<ContextLabel>,
-        options: BaselineOptions
+        options: BaselineOptions, context: inout EngineRunContext, memo: inout CalibrationMemo
     ) {
         let scoredNights = snapshot.filters[Runner.gateFeatureKey]?.scoredNightCount ?? 0
         guard scoredNights >= EngineParameters.ColdStart.acuteCUSUMMinimumScoredNights else { return }
@@ -397,16 +436,19 @@ public enum EngineRunner {
         if let last = snapshot.lastCalibrationDay {
             guard t - last >= EngineParameters.LongTerm.evaluationIntervalDays else { return }
             let fresh = calibrationResiduals(
-                rows: rows, in: (last + 1)...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options
+                rows: rows, in: (last + 1)...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
+                context: &context
             )
             guard fresh.count >= EngineParameters.Calibration.minimumResidualCount else { return }
             // 全序列 = 0…last 的残差 + 刚数过的新增部分（同一函数、同一 relabels，拼接与整段重算逐位相同）
             residuals = calibrationResiduals(
-                rows: rows, in: 0...last, relabels: relabels, today: t, todayLabels: todayLabels, options: options
+                rows: rows, in: 0...last, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
+                context: &context
             ) + fresh
         } else {
             residuals = calibrationResiduals(
-                rows: rows, in: 0...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options
+                rows: rows, in: 0...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
+                context: &context
             )
         }
         // R-14-4：φ 估计用裁到 ±residualClip（3，与 DLM 同一常量）的残差——Yule-Walker 不稳健，一个 z ≈ 20 的夜会主导滞后 1
@@ -419,7 +461,8 @@ public enum EngineRunner {
             k: EngineParameters.CUSUM.k,
             simulations: snapshot.calibrationSimulations,
             maxLength: EngineParameters.Calibration.productionSimulationLength,
-            seed: snapshot.seed
+            seed: snapshot.seed,
+            memo: &memo
         )
         snapshot.calibration = result
         snapshot.cusum.threshold = result.threshold
@@ -436,20 +479,24 @@ public enum EngineRunner {
     /// `assess`，且 `options.channels` 只含 RHR（阶段 3 Task 2：省掉皮温 60 日逐值去趋势，那是 `assess` 里最贵的一段）；
     /// R-10-2 的「新增 ≥30」检查在上次校准 28 天后**每天**都要数一遍，长缺失期里不筛会退化成二次方。
     /// 筛掉的夜在 `assess` 下必然没有 RHR z，只算 RHR 通道的 z 与四通道全算时逐位相同（通道之间独立），结果不变。
+    /// 过了筛的夜，z 经 `context.calibrationZ(at:)` 取：同一次运行里每天至多算一次（重放全程由 O(t²/56) 次 `assess` 降为 O(t)）。
     private static func calibrationResiduals(
         rows: [FeatureRow],
         in range: ClosedRange<Int>,
         relabels: [Int: ContextLabel],
         today: Int,
         todayLabels: Set<ContextLabel>,
-        options: BaselineOptions
+        options: BaselineOptions,
+        context: inout EngineRunContext
     ) -> [Double] {
         var residuals: [Double] = []
         for s in range {
             guard s >= EngineParameters.Baseline.lagStartDays, rows[s].isDetectorEligible, rows[s].sleepRHR != nil else { continue }
             let labels = s == today ? todayLabels : effectiveLabels(rows: rows, at: s, relabels: relabels)
             guard labels.isDisjoint(with: Runner.calibrationExcludedLabels),
-                  let z = RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options)?.z[.sleepRHR]
+                  let z = context.calibrationZ(at: s, compute: {
+                      RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options)?.z[.sleepRHR]
+                  })
             else { continue }
             residuals.append(z)
         }

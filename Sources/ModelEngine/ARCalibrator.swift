@@ -91,8 +91,7 @@ public enum ARCalibrator {
         maxLength: Int,
         seed: UInt64
     ) -> ARCalibrationResult {
-        // 非有限 φ 先于裁剪判断：`max(−0.95, .nan)` 返回 −0.95、`min(0.95, +∞)` 返回 0.95，不守卫会静默变成端点。
-        let phi = phi.isFinite ? clampPhi(phi) : 0
+        let phi = effectivePhi(phi)
         let simulations = max(1, simulations)
         let maxLength = max(1, maxLength)
         // ε ~ N(0, 1 − φ²)，使 AR(1) 的边际方差为 1。
@@ -112,6 +111,36 @@ public enum ARCalibrator {
 
         return ARCalibrationResult(
             phi: phi, threshold: bisection.threshold, achievedARL0: bisection.achievedARL0, simulations: simulations)
+    }
+
+    /// 带备忘的校准：`memo` 的配置与本次输入相同、且记过裁剪后的这个 φ（按比特）时直接返回上次的结果，否则照常模拟后记入。
+    /// 结果与不带备忘的 `calibrate` 逐位相同（纯函数的记忆化），见 `CalibrationMemo`。
+    public static func calibrate(
+        phi: Double,
+        targetARL0: Double,
+        k: Double,
+        simulations: Int,
+        maxLength: Int,
+        seed: UInt64,
+        memo: inout CalibrationMemo
+    ) -> ARCalibrationResult {
+        let configuration = CalibrationMemo.Configuration(
+            seed: seed, simulations: simulations, maxLength: maxLength, k: k, targetARL0: targetARL0
+        )
+        if let cached = memo.result(forClampedPhi: effectivePhi(phi), configuration: configuration) {
+            return cached
+        }
+        let result = calibrate(
+            phi: phi, targetARL0: targetARL0, k: k, simulations: simulations, maxLength: maxLength, seed: seed
+        )
+        memo.record(result, configuration: configuration)
+        return result
+    }
+
+    /// 校准实际使用的 φ（也是备忘的键）：非有限按 0（iid），否则裁到 ±phiBound。
+    /// 非有限 φ 先于裁剪判断：`max(−0.95, .nan)` 返回 −0.95、`min(0.95, +∞)` 返回 0.95，不守卫会静默变成端点。
+    static func effectivePhi(_ phi: Double) -> Double {
+        phi.isFinite ? clampPhi(phi) : 0
     }
 
     // MARK: - 内部：二分
