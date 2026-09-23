@@ -17,7 +17,8 @@ import VitalsCore
 ///    三份状态各存一行、落一条 `ageWeekly` 事件；同一周再结算复用上次估计。引擎失败（`output == nil`）时沿用上次估计，
 ///    没有上次才现算。周更要的库读与 HealthKit 查询只在这一支里做，复用上次估计的结算只读 `engineRun` 事件（ρ 要它）。
 ///    `_ageWeekly` 的负载是估计加打分夜账本（`AgeInputsBuilder.ScoredNightsLedger`）：周更只取账本边界之后开始的周期与
-///    它们的 recovery，不再整表取；负载过期（版本不等）或解不开时账本从空重建，等于一次整表。
+///    它们的 recovery，不再整表取；负载过期（版本不等）或解不开时账本从空重建，等于一次整表；库里账本边界之前的周期数与记账时
+///    不同（导入 / 回填把更早的历史并进了库，审查第三步 S1 第 5 条）同样从空重建。
 /// 3. **状态项**：`StatusItem.evaluate(output:row:intraCorrelation:)`；ρ 由最近 90 天的输出估（≥42 对），否则 0.5。
 ///    引擎失败或行缺失 → `.unavailable`。
 ///
@@ -153,11 +154,17 @@ public actor AgeService: AgeSettling {
         let sleeps: [SleepRecord]
     }
 
-    private func loadWeeklySources(at now: Date, ledger: AgeInputsBuilder.ScoredNightsLedger) async throws -> WeeklySources {
-        // 打分夜：只取账本边界之后开始的周期（空账本 = 整表）与它们的 recovery。
+    private func loadWeeklySources(at now: Date, ledger stored: AgeInputsBuilder.ScoredNightsLedger) async throws -> WeeklySources {
+        // 打分夜：只取账本边界之后开始的周期（空账本 = 整表）与它们的 recovery。账本先核对定稿假设（历史没有突然变多）。
+        let ledger = try await verifiedLedger(stored)
         let cycles = try await store.cycles(from: ledger.settledBefore, to: .distantFuture)
         let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
-        let scored = AgeInputsBuilder.scoredNights(ledger: ledger, cycles: cycles, recoveries: recoveries, now: now)
+        let advanced = AgeInputsBuilder.scoredNights(ledger: ledger, cycles: cycles, recoveries: recoveries, now: now)
+        let observed = try await store.observationCount(kind: .cycle, before: advanced.ledger.settledBefore)
+        let scored = (
+            count: advanced.count, firstScoredCycleStart: advanced.firstScoredCycleStart,
+            ledger: advanced.ledger.counting(observedCyclesBefore: observed)
+        )
         // 睡眠只要 SRI 的 35 日窗（多留两天，窗末日按当地日切）。
         let sleepStart = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.sriWindowDays + 2) * 86_400)
         let sleeps = try await store.sleeps(from: sleepStart, to: .distantFuture)
@@ -169,6 +176,21 @@ public actor AgeService: AgeSettling {
             scoredNights: scored.count, firstScoredCycleStart: scored.firstScoredCycleStart, ledger: scored.ledger,
             appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps
         )
+    }
+
+    /// 打分夜账本的定稿假设核对（审查第三步 S1 第 5 条，`AgeInputsBuilder.ScoredNightsLedger` 的类型注释）：库里开始早于
+    /// `settledBefore` 的周期行数与记账时相同才沿用；不同（导入或回填把更早的周期并进了库）、或旧账本没数过，都从空账本整表重建一次。
+    /// 空账本本来就是整表，不数。
+    private func verifiedLedger(_ ledger: AgeInputsBuilder.ScoredNightsLedger) async throws -> AgeInputsBuilder.ScoredNightsLedger {
+        guard ledger.settledBefore > .distantPast else { return ledger }
+        let observed = try await store.observationCount(kind: .cycle, before: ledger.settledBefore)
+        guard let recorded = ledger.observedCyclesBefore, recorded == observed else {
+            logger.notice(
+                "打分夜账本边界之前的周期数 \(ledger.observedCyclesBefore.map(String.init) ?? "未记", privacy: .public) → \(observed, privacy: .public)，账本从空重建"
+            )
+            return .empty
+        }
+        return ledger
     }
 
     /// 近 `outputEventLookbackDays` 天的 `engineRun` 事件 → 每周期 `recordedAt` 最新的一份输出，本次的 `output` 覆盖同周期；
