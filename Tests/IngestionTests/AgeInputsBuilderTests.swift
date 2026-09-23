@@ -159,6 +159,24 @@ struct AgeInputsBuilderTests {
         #expect(gate.sriValidWeeks == 5)
     }
 
+    @Test("SRI 后验 SD 与平滑均值同窗：只用最近 4 个周值的样本 SD ÷ √4")
+    func sleepRegularityStandardErrorUsesSmoothingWindow() throws {
+        // 最老一周是离群的 50、近 4 周恒 80：均值 80，同窗 SE = 0。旧算法用全部 5 个周值：SD 13.416 ÷ √5 = 6.0。
+        let steady = try #require(AgeInputsBuilder.sriObservation(weekly: [50, 80, 80, 80, 80]))
+        #expect(steady.value == 80)
+        #expect(steady.posteriorSD == 0)
+        // 反过来：最老一周贴着均值、近 4 周来回 70 / 90。同窗：SD = √(4 × 10² / 3) = 11.547 → ÷ 2 = 5.7735；
+        // 旧算法 5 个值 SD = √(4 × 10² / 4) = 10 → ÷ √5 = 4.4721（低估）。
+        let dispersed = try #require(AgeInputsBuilder.sriObservation(weekly: [80, 70, 90, 70, 90]))
+        #expect(dispersed.value == 80)
+        #expect(isApproximatelyEqual(dispersed.posteriorSD, (400.0 / 3).squareRoot() / 2, tolerance: 1e-12))
+        #expect(isApproximatelyEqual(dispersed.posteriorSD, 5.7735, tolerance: 1e-4))
+        // 正好 4 个周值时两种算法一致。
+        let four = try #require(AgeInputsBuilder.sriObservation(weekly: [70, 90, 70, 90]))
+        #expect(four.posteriorSD == dispersed.posteriorSD)
+        #expect(AgeInputsBuilder.sriObservation(weekly: [80, 80, 80]) == nil)
+    }
+
     @Test("只有 3 周睡眠 → 3 个有效周、SRI 不出现（平滑要 4 周）")
     func sleepRegularityNeedsFourWeeks() {
         let sleeps = (40..<60).map { EngineFixtures.sleep(day: $0) }

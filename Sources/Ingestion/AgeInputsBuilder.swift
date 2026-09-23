@@ -12,7 +12,7 @@ import VitalsCore
 ///   posteriorSD = `vo2MaxSampleSD` / √n；`isStale` = 近 `AgeParameters.Metric.VO2Max.staleAfterDays` 日无样本；窗内一条都没有则不出现。
 ///   传入的样本可以是全部历史（`AgeService` 传的就是）：观测只用 60 日窗，校准门另数累计合格条数（「窗内 ≥1 且累计 ≥3」）。
 /// - **sleepRegularity**：`SleepRegularityIndex` 从近 `sriWindowDays` 日睡眠算 5 个周值（最近一窗以昨天为末日，逐窗前推 7 天），
-///   `smoothed` 取最近 4 个非 nil 周的均值；posteriorSD = 周间样本 SD ÷ √n；不足 4 个有效周则不出现。
+///   `smoothed` 取最近 4 个非 nil 周的均值；posteriorSD = 同样这 4 个周值的样本 SD ÷ √4（与均值同一窗）；不足 4 个有效周则不出现。
 /// - **systolicBP**：阶段 3 不接（nil）。
 /// 校准偏置：`settings.vo2MaxCalibrationOffset`（设置页填校准值时一次算好）优先；没存但有校准值时按当前 60 日均值临时算——
 /// 只是首周过渡，Task 15 设置页要在写入校准值时调 `vo2MaxCalibrationOffset(calibration:samples:now:)` 存下来。
@@ -197,10 +197,13 @@ public enum AgeInputsBuilder {
         return values
     }
 
+    /// 平滑 SRI 与它的标准误：均值与 SD / √n 用同一窗——`SleepRegularityIndex.smoothed` 取的最近 `smoothingWeeks` 个周值
+    ///（周值最多 5 个，只把均值那 4 个算进 SE；否则最老一周的离散会凭空进统计半宽，反过来也会低估）。
     static func sriObservation(weekly: [Double]) -> MetricObservation? {
         guard let smoothed = SleepRegularityIndex.smoothed(weekly: weekly) else { return nil }
-        let n = weekly.count
-        return MetricObservation(value: smoothed, posteriorSD: (DeterministicStats.sampleSD(weekly) ?? 0) / Double(n).squareRoot())
+        let recent = Array(weekly.suffix(AgeParameters.Microlife.SRI.smoothingWeeks))
+        let standardError = (DeterministicStats.sampleSD(recent) ?? 0) / Double(recent.count).squareRoot()
+        return MetricObservation(value: smoothed, posteriorSD: standardError)
     }
 
     /// 近 8 周里至少有一条步速样本的周数（按 `WeekIndex` 分组）。

@@ -14,6 +14,8 @@ import Foundation
 ///   不再要求两次是同一个整数（显示 3 时候选先 4 后 5，原先要等到 MDC95 才改）。
 ///   同一版：「校准中」锁存——已经显示过年龄的用户（`DisplayLagState.displayedDelta != nil`）不再因窗内计数跌破门槛回到
 ///   校准中（`WeeklyAgeUpdater`）；VO2 max 门改为「近 8 周窗内 ≥1 条且累计 ≥3 条」（`CalibrationGate`）。
+///   同一版（Ingestion 侧，随本版号让 `_ageWeekly` 过期重算）：`AgeInputsBuilder` 的 SRI 后验 SD 与平滑均值同窗
+///  （最近 4 个周值），不再用最多 5 个周值、除以 √5。
 /// 依赖边界：只 import Foundation、VitalsCore、ModelEngine（`UserProfile`、`Sex`）；不读时钟、日历、随机数。
 /// Task 3：`AgeParameters` 常量表、`BaselineAgeCalculator` 中心值、`RetentionConsistencyCheck`；Task 4 区间与周更；Task 5 微生命。
 public enum AgeEngine {
