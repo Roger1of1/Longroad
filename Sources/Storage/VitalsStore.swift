@@ -106,6 +106,16 @@ public actor VitalsStore {
         return try Self.decoder.decode(RecoveryRecord.self, from: stored.payload)
     }
 
+    /// 某一种观测里 `observedAt < before` 的行数（周期的 `observedAt` 是 `start`）。只数不解码：
+    /// 追赶计划只取近期窗口的周期，窗内没有旧的已闭合周期时靠它分辨「离开 app 超过窗长」与「首次运行」。
+    public func observationCount(kind: ObservationKind, before: Date) throws -> Int {
+        let kindValue = kind.rawValue
+        let descriptor = FetchDescriptor<RawObservation>(
+            predicate: #Predicate { $0.kind == kindValue && $0.observedAt < before }
+        )
+        return try modelContext.fetchCount(descriptor)
+    }
+
     /// `[from, to)` 内窗口起点落在其中的 Apple 白天聚合，按窗口起点升序。
     /// Task 17 的 `FeatureRowBuilder` 按 `cycleID` 建字典消费。
     public func appleDailies(from: Date, to: Date) throws -> [AppleDailyRecord] {

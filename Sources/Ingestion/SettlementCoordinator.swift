@@ -695,15 +695,21 @@ extension SettlementCoordinator {
     }
 
     /// 从库里取计划所需的三样再交给纯函数 `CatchUpPlanner.plan`。周期只看近 `maxCatchUpDays + 2` 天，结算只看近 `unscoredLookbackDays + 2` 天。
+    /// 窗内没有页外的已闭合周期时多数一次窗口之前的周期（`observationCount`，只数不解码）：离开 app 超过 92 天的
+    /// 用户窗内只有这一页，不数就会被当成首次运行、永远不追赶（WHOOP 仍能给的近 90 天周期与睡眠永久缺失）。
     private func catchUpPlan(page: [CycleRecord], at timestamp: Date) async throws -> CatchUpPlan {
         let cycleStart = timestamp.addingTimeInterval(-TimeInterval(CatchUpPlanner.maxCatchUpDays + 2) * 86_400)
         let storedCycles = try await store.cycles(from: cycleStart, to: .distantFuture)
+        let hasHistoryBeforeWindow = CatchUpPlanner.needsHistoryProbe(storedCycles: storedCycles, page: page)
+            ? try await store.observationCount(kind: .cycle, before: cycleStart) > 0
+            : false
         let recoveries = try await store.recoveries(forCycles: storedCycles.map(\.cycleID))
         let settlementStart = timestamp.addingTimeInterval(-TimeInterval(CatchUpPlanner.unscoredLookbackDays + 2) * 86_400)
         let settlements = try await store.settlements(from: settlementStart, to: .distantFuture)
         return CatchUpPlanner.plan(
             storedCycles: storedCycles, storedRecoveries: recoveries, settlements: settlements,
-            page: page, now: timestamp, refetchesUsedToday: currentBudget(at: timestamp).recoveryRefetches
+            page: page, now: timestamp, refetchesUsedToday: currentBudget(at: timestamp).recoveryRefetches,
+            hasHistoryBeforeWindow: hasHistoryBeforeWindow
         )
     }
 }
