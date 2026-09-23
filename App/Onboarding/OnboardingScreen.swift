@@ -5,7 +5,7 @@ import SwiftUI
 /// → 通知权限；最后一屏说明冷启动时间线与免责，预告前几周小人是线稿）。每一步都能「稍后」，设置页里能补做。
 struct OnboardingScreen: View {
     let environment: AppEnvironment
-    @State private var step: OnboardingStep = OnboardingFlow.first
+    @State private var step: OnboardingStep = DebugLaunchScreen.onboardingStep ?? OnboardingFlow.first
     @State private var isWorking = false
 
     var body: some View {

@@ -36,6 +36,9 @@ struct SceneScreen: View {
         }
         .task {
             await model.load()
+            #if DEBUG
+            await runDebugLaunch()
+            #endif
             // 每分钟重读一次快照：观察者与后台刷新写的新快照不会通知这一屏（挂起时进程不跑，这个循环也不跑）。
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
@@ -92,6 +95,23 @@ struct SceneScreen: View {
             }
         }
     }
+
+    #if DEBUG
+    /// `-DVScreen` 直达（`DebugLaunchScreen`）：设置页直接弹出；专注中 / 结束弹层经会话服务的公开入口真开（并结束）一场读书。
+    private func runDebugLaunch() async {
+        switch DebugLaunchScreen.current {
+        case .settings:
+            showsSettings = true
+        case .focus:
+            if !model.isSessionActive { await model.start(.reading) }
+        case .sessionEnd:
+            if !model.isSessionActive { await model.start(.reading) }
+            await model.endSession()
+        default:
+            break
+        }
+    }
+    #endif
 
     // MARK: - 场景之外的那几样
 

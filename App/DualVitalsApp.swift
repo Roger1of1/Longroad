@@ -31,11 +31,7 @@ struct DualVitalsApp: App {
         WindowGroup {
             Group {
                 if let environment {
-                    if environment.preferences.onboardingCompleted {
-                        SceneScreen(environment: environment)
-                    } else {
-                        OnboardingScreen(environment: environment)
-                    }
+                    root(environment)
                 } else if let startupFailure {
                     Text(startupFailure)
                         .padding()
@@ -49,6 +45,29 @@ struct DualVitalsApp: App {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active, let environment else { return }
                 Task { await environment.appBecameActive() }
+            }
+        }
+    }
+
+    /// 首启引导没走完先走引导，否则满屏场景。DEBUG 构建的 `-DVScreen` 启动参数可直达某一屏（`DebugLaunchScreen`，Release 恒为 nil）。
+    @ViewBuilder
+    private func root(_ environment: AppEnvironment) -> some View {
+        switch DebugLaunchScreen.current {
+        case .onboarding:
+            OnboardingScreen(environment: environment)
+        case .methods:
+            NavigationStack { MethodsScreen() }
+        #if DEBUG
+        case .debug:
+            NavigationStack { DebugScreen(environment: environment) }
+        #endif
+        case .scene, .settings, .focus, .sessionEnd:
+            SceneScreen(environment: environment)
+        default:
+            if environment.preferences.onboardingCompleted {
+                SceneScreen(environment: environment)
+            } else {
+                OnboardingScreen(environment: environment)
             }
         }
     }
