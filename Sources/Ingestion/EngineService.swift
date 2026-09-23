@@ -100,18 +100,19 @@ public actor EngineService: EngineRunning {
         let anchor = await loadAnchor()
         let inputs = try await loadInputs()
 
-        // 两遍建行：第一遍无标签给序列器算统计量，第二遍带标签喂引擎。
+        // 主睡眠配对索引建一次，建行、标签序列器、配对不一致检查三处共用（与逐周期 `DayBoundary.mainSleep` 逐项相等）。
+        let mainSleeps = MainSleepIndex(sleeps: inputs.sleeps)
+        // 建一遍无标签的行给序列器算统计量，再把标签贴上去喂引擎。`FeatureRow.init(cycle:…)` 对 `labels` 只是原样存储，
+        // 所以贴标签（空集 ∪ labels）与带标签重建逐字段相同；占位行在 `labels` 里没有键，仍是空集——
+        // 占位行号是 `missing-yyyy-MM-dd`，与 WHOOP 的数字周期号不会撞。
         let unlabeled = FeatureRowBuilder.rows(
-            cycles: inputs.cycles, sleeps: inputs.sleeps, recoveries: inputs.recoveries,
+            cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries,
             appleDailies: inputs.appleDailies, labels: [:]
         )
         let labels = ContextLabelSequencer.labels(
-            cycles: inputs.cycles, sleeps: inputs.sleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor
+            cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor
         )
-        let allRows = FeatureRowBuilder.rows(
-            cycles: inputs.cycles, sleeps: inputs.sleeps, recoveries: inputs.recoveries,
-            appleDailies: inputs.appleDailies, labels: labels
-        )
+        let allRows = unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         guard let targetIndex = allRows.firstIndex(where: { $0.cycleID == cycleID }) else {
             logger.notice("周期 \(cycleID.rawValue, privacy: .public) 不在库里，引擎本次不运行")
             return nil
@@ -208,7 +209,7 @@ public actor EngineService: EngineRunning {
             .map { rows[$0].cycleID }
             .filter { !alreadyLogged.contains($0.rawValue) })
         let mismatches = FeatureRowBuilder.pairingMismatches(
-            cycles: inputs.cycles, sleeps: inputs.sleeps, recoveries: inputs.recoveries
+            cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries
         )
         for mismatch in mismatches where loggedCycleIDs.contains(mismatch.cycleID) {
             let detail = DegradationDetail(
@@ -256,7 +257,8 @@ public actor EngineService: EngineRunning {
         }
     }
 
-    /// 库里的全部原始观测。四次查询；睡眠与 Apple 日聚合不设下限，配对由 `DayBoundary.mainSleep` 按周期做。
+    /// 库里的全部原始观测。四次查询；睡眠与 Apple 日聚合不设下限，配对按 `DayBoundary.mainSleep` 的规则按周期做
+    ///（`MainSleepIndex`）。
     private func loadInputs() async throws -> Inputs {
         let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
         let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)

@@ -167,6 +167,19 @@ struct FeatureRowBuilderTests {
         #expect(rows[1].cycleStart == start.addingTimeInterval(24 * 3600))
     }
 
+    @Test("无标签建行再贴标签（EngineService 的单遍建行）与带标签重建逐字段相等，含占位行")
+    func labelingAfterBuildEqualsRebuild() {
+        var set = EngineFixtures.consecutiveDays(4)
+        set.append(EngineFixtures.consecutiveDays(3, from: 6))       // 第 4、5 天缺 → 两条占位行
+        let labels: [CycleID: Set<ContextLabel>] = [
+            CycleID("1"): [.weekend], CycleID("3"): [.late, .travel], CycleID("7"): [.training], CycleID("9"): [],
+        ]
+        let rebuilt = build(set, labels: labels)
+        let relabeled = build(set).map { $0.adding(labels: labels[$0.cycleID] ?? []) }
+        #expect(rebuilt.count == 9)
+        #expect(relabeled == rebuilt)
+    }
+
     @Test("recovery.sleepID 指向不在候选里的睡眠时记为配对不一致，其余周期不记")
     func pairingMismatchOnlyWhenRecoveryPointsElsewhere() {
         var set = EngineFixtures.consecutiveDays(3)
