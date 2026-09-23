@@ -63,15 +63,15 @@ public actor FocusSessionService {
     // MARK: - 公开入口
 
     /// 开始一场会话。`kind == nil` → 当前识别为运动则运动会话，否则读书（规格 10.5 组件按钮）；`rhythm == nil` → 按今晨坡度的默认表。
-    /// 已有会话进行中抛 `AppCoreError.sessionAlreadyActive`。
+    /// 已有会话进行中抛 `AppCoreError.sessionAlreadyActive`。`route`：会话开始的组件 reload 是否计预算（组件按钮不计，规格 10.6）。
     ///
     /// 开始前先做一次时钟检查：已到兜底（或识别已判运动结束）却还没收尾的旧会话走正常收尾路径——ended 事件、成本、Live Activity
     /// 收尾都不丢，库里不留 `end == nil` 的孤儿（状态机的 `.start` 不覆盖未收尾的会话）。
-    public func start(kind: FocusKind?, rhythm: Rhythm? = nil) async throws -> FocusSessionState {
-        try await exclusively { try await performStart(kind: kind, rhythm: rhythm) }
+    public func start(kind: FocusKind?, rhythm: Rhythm? = nil, route: WidgetReloadRoute = .budgeted) async throws -> FocusSessionState {
+        try await exclusively { try await performStart(kind: kind, rhythm: rhythm, route: route) }
     }
 
-    private func performStart(kind: FocusKind?, rhythm: Rhythm?) async throws -> FocusSessionState {
+    private func performStart(kind: FocusKind?, rhythm: Rhythm?, route: WidgetReloadRoute) async throws -> FocusSessionState {
         try await performCheckTimeout()
         if let current, !current.isEnded {
             throw AppCoreError.sessionAlreadyActive
@@ -93,18 +93,18 @@ public actor FocusSessionService {
         activityEnded = false
         pendingDismissal = nil
         lastPresented = nil
-        try await apply(transition, at: at, isStart: true, upcoming: upcoming)
+        try await apply(transition, at: at, isStart: true, upcoming: upcoming, route: route)
         guard let started = current, !started.isEnded else { throw AppCoreError.noSession }
         return started
     }
 
     /// 结束当前会话。`.user` → 本人点结束；`.auto` → 运动收尾；`.timeout` → 时钟检查（只在已到兜底时刻才真结束）。
-    /// 返回结束后的状态与成本；没有进行中的会话返回 nil。
-    public func end(reason: EndReason) async throws -> (state: FocusSessionState, cost: FocusCost)? {
-        try await exclusively { try await performEnd(reason: reason) }
+    /// 返回结束后的状态与成本；没有进行中的会话返回 nil。`route` 同 `start`。
+    public func end(reason: EndReason, route: WidgetReloadRoute = .budgeted) async throws -> (state: FocusSessionState, cost: FocusCost)? {
+        try await exclusively { try await performEnd(reason: reason, route: route) }
     }
 
-    private func performEnd(reason: EndReason) async throws -> (state: FocusSessionState, cost: FocusCost)? {
+    private func performEnd(reason: EndReason, route: WidgetReloadRoute) async throws -> (state: FocusSessionState, cost: FocusCost)? {
         try await loadIfNeeded()
         let at = now()
         guard let current, !current.isEnded else { return nil }
@@ -114,7 +114,9 @@ public actor FocusSessionService {
         case .timeout: .tick(at: at)
         }
         let upcoming = await upcomingWeather(at: at)
-        try await apply(FocusSessionMachine.reduce(current, event: event, upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
+        try await apply(
+            FocusSessionMachine.reduce(current, event: event, upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming, route: route
+        )
         guard let ended = self.current, ended.isEnded, let cost = ended.cost else { return nil }
         return (ended, cost)
     }
@@ -182,6 +184,28 @@ public actor FocusSessionService {
         try await apply(FocusSessionMachine.reduce(current, event: .exerciseEnded(at: end), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
     }
 
+    /// 组件按钮上的字已落后于真实状态、这次按下什么都不改（`FocusToggle.Action.none`）：按真实会话重写一次场景快照
+    ///（会话开始时快照可能没写成，这里补上姿态时刻表），再不计预算地 reload，让组件换到真实状态。写快照失败（锁屏）只 reload。
+    public func refreshWidgetForButton() async {
+        await exclusively {
+            var state: FocusSessionState?
+            do {
+                try await loadIfNeeded()
+                state = current
+            } catch {
+                logger.error("组件按钮刷新时载入会话失败，按没有会话重写快照：\(String(describing: error), privacy: .public)")
+            }
+            var cycleID: String?
+            do {
+                cycleID = try await scene.refreshForSession(state)
+            } catch {
+                logger.error("组件按钮刷新时场景快照写入失败，只 reload：\(String(describing: error), privacy: .public)")
+            }
+            let active = state.map { !$0.isEnded } ?? false
+            await scene.reloadForWidgetButton(active ? .sessionStart : .sessionEnd, cycleID: await resolveCycleID(&cycleID))
+        }
+    }
+
     /// 当前会话（进行中或保留期内）；没有为 nil。
     public func currentSession() async throws -> FocusSessionState? {
         try await loadIfNeeded()
@@ -211,7 +235,10 @@ public actor FocusSessionService {
 
     // MARK: - effects
 
-    private func apply(_ transition: FocusTransition, at: Date, isStart: Bool, upcoming: [UpcomingWeather]) async throws {
+    /// - `route`：`.reloadWidget` 效果走哪条路（组件按钮不计预算）；时钟检查、自评、运动收尾都是 `.budgeted`。
+    private func apply(
+        _ transition: FocusTransition, at: Date, isStart: Bool, upcoming: [UpcomingWeather], route: WidgetReloadRoute = .budgeted
+    ) async throws {
         let changed = transition.state != current
         guard changed || !transition.effects.isEmpty else { return }
         current = transition.state
@@ -250,7 +277,14 @@ public actor FocusSessionService {
             case .computeCost(let until):
                 costUntil = until
             case .reloadWidget(let reason):
-                await scene.reload(reason == .sessionStart ? .sessionStart : .sessionEnd, cycleID: await resolveCycleID(&cycleID))
+                let budgetReason: ReloadBudget.Reason = reason == .sessionStart ? .sessionStart : .sessionEnd
+                let reloadCycleID = await resolveCycleID(&cycleID)
+                switch route {
+                case .budgeted:
+                    await scene.reload(budgetReason, cycleID: reloadCycleID)
+                case .widgetButton:
+                    await scene.reloadForWidgetButton(budgetReason, cycleID: reloadCycleID)
+                }
             }
         }
         // 成本放到最后：状态机要求先呈现「已结束、无句」，再回喂成本句（Task 9 传下）。

@@ -10,7 +10,9 @@ import os
 /// | `sessionStart` / `sessionEnd` / `exerciseEnd` / `ageLine` | 总放行，只计数 |
 ///
 /// 计数按**当地日**重置（注入的日历）；状态持久化在 App Group UserDefaults，进程重启不清零。
-/// `Button(intent:)` 触发的 reload 不经这里（组件侧）。事件 `sceneReload` 由 `SceneService` 在放行后落。
+/// `Button(intent:)` 触发的 reload 不经这里：组件进程的 intent（点小人）根本不唤醒 app；在 app 进程执行的组件按钮 intent
+///（开始 / 结束专注）走 `SceneService.reloadForWidgetButton`，不计数（`WidgetReloadRoute.widgetButton`）。
+/// 事件 `sceneReload` 由 `SceneService` 在放行后落。
 public actor ReloadBudget {
     public enum Reason: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
         case settlement

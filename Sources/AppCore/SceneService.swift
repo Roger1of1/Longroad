@@ -114,8 +114,23 @@ public actor SceneService {
             return
         }
         await reloader.reloadAll()
+        await recordReloadEvent(reason: reason.rawValue, countsToday: countsToday, cycleID: cycleID, at: at)
+    }
+
+    /// 组件按钮（`Button(intent:)`）路径的 reload：WidgetKit 不把按钮 intent 带来的刷新计入它的预算（规格 10.6），所以**不经
+    /// `ReloadBudget`、不计数**。仍显式 reload 一次：`ToggleFocusIntent` 是 `LiveActivityIntent`、在 app 进程执行，系统在它之后是否
+    /// 自动重排组件时间线待实机第 15 项核对，显式这一次保证组件立刻换成会话画面（多出的一次同样在按钮 intent 的豁免里）。
+    /// 事件照落，原因带 `.widgetButton` 后缀，计数是当日原样（不因这次变化）。
+    public func reloadForWidgetButton(_ reason: ReloadBudget.Reason, cycleID: String) async {
+        let at = now()
+        await reloader.reloadAll()
+        let countsToday = await budget.countsToday()
+        await recordReloadEvent(reason: reason.rawValue + ".widgetButton", countsToday: countsToday, cycleID: cycleID, at: at)
+    }
+
+    private func recordReloadEvent(reason: String, countsToday: [ReloadBudget.Reason: Int], cycleID: String, at: Date) async {
         let counts = countsToday.reduce(into: [String: Int]()) { $0[$1.key.rawValue] = $1.value }
-        let event = SceneReloadEvent(reason: reason.rawValue, at: at, countsToday: counts)
+        let event = SceneReloadEvent(reason: reason, at: at, countsToday: counts)
         do {
             try await store.appendEvent(
                 cycleID: cycleID, kind: AppCoreConstants.Events.sceneReloadKind,
