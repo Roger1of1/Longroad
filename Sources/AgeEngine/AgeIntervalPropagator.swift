@@ -3,8 +3,11 @@ import ModelEngine
 
 /// 规格 6.4 区间的五源联合传播（纯函数、确定性）：
 ///
-/// - **系统项**（`AgeInterval.systematic`）：b ∈ {0.085, 0.10} × r ∈ {low, high} 四角上的 `center`，取 [min, max] 并与中心值取凸包。
-///   四角走的是 `BaselineAgeCalculator.center` 本身，所以收缩与 ±10 截断都在里面。
+/// - **系统项**（`AgeInterval.systematic`）：b ∈ {0.085, 0.10} × r 盒子。中心值对每个 r_i 是线性的，所以固定 b 时
+///   Σ r_i · w_i · ln(HR_i) / b · deviation_i 在 r 盒子上的极值在「按贡献符号逐项取端」的顶点上：正项取 r 高端、负项取 r 低端
+///   得最大，反过来得最小。不假设五个 r 完全相关（五个 r 同时推到 low 或 high 的四角在贡献正负混合时互相抵消，会低报
+///   「指标重叠」）。两个 b 的极值各自收缩、截断 ±10 后取 [min, max]。Σ 对 r 线性、与 1/b 成正比，中心 (b 0.09, r mid)
+///   必在其内，不需要再与中心取凸包。
 /// - **统计项**（`statisticalHalfWidth`）：每指标 hw_HRCI = max(|years(HR_hi) − years(HR_mid)|, |years(HR_lo) − years(HR_mid)|)，
 ///   hw_post = 1.96 × posteriorSD × |r · w · yearsPerUnit|（VO2 max 的 yearsPerUnit 先换到 mL/kg/min），
 ///   然后 s(age) × √Σ(hw_HRCI² + hw_post²)。各指标的 HR 抽样误差与后验误差视为独立。
@@ -12,7 +15,8 @@ import ModelEngine
 /// - **高血压事件**：只加上界 +2 岁。
 ///
 /// 统计项在 (b = 0.09, r = mid) 上算，然后与系统项线性相加——系统项是「哪套参数」的不确定，统计项是「数据」的不确定，
-/// 两者不是同一分布的随机量，不做平方和合成。
+/// 两者不是同一分布的随机量，不做平方和合成。整个传播只用一趟 (b 0.09, r mid) 贡献：系统项的每一项由它的偏差、权重
+/// 与 r 表重算（偏差与 b、r 无关）。
 public enum AgeIntervalPropagator {
 
     public static func interval(_ inputs: AgeInputs) -> AgeInterval {
@@ -23,37 +27,53 @@ public enum AgeIntervalPropagator {
     /// `midContributions` 必须是 `BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)`。
     public static func interval(_ inputs: AgeInputs, midContributions: [MetricContribution]) -> AgeInterval {
         precondition(midContributions.map(\.metric) == AgeMetric.allCases, "midContributions 必须按 AgeMetric.allCases 顺序齐全")
-        let center = BaselineAgeCalculator.center(of: midContributions, ageYears: inputs.profile.ageYears)
-        let bRange = AgeParameters.Gompertz.bRange
-        var systematicLower = center
-        var systematicUpper = center
-        for b in [bRange.lowerBound, bRange.upperBound] {
-            for set in [RetentionSet.low, .high] {
-                let corner = BaselineAgeCalculator.center(inputs, b: b, retention: set)
-                systematicLower = min(systematicLower, corner)
-                systematicUpper = max(systematicUpper, corner)
-            }
-        }
+        let shrinkage = BaselineAgeCalculator.shrinkage(ageYears: inputs.profile.ageYears)
 
         var components: [Double] = []
         for contribution in midContributions where !contribution.isGreyed {
             components.append(hrCIHalfWidth(for: contribution))
             components.append(posteriorHalfWidth(for: contribution, inputs: inputs))
         }
-        let statistical = statisticalHalfWidth(
-            components: components,
-            shrinkage: BaselineAgeCalculator.shrinkage(ageYears: inputs.profile.ageYears)
-        )
 
         return AgeInterval(
-            systematic: systematicLower...systematicUpper,
-            statisticalHalfWidth: statistical,
+            systematic: systematicRange(midContributions: midContributions, shrinkage: shrinkage),
+            statisticalHalfWidth: statisticalHalfWidth(components: components, shrinkage: shrinkage),
             biasHalfWidth: biasHalfWidth(inputs),
             hypertensionUpperExtension: inputs.hasRecentHypertensionEvent ? AgeParameters.Hypertension.upperExtensionYears : 0
         )
     }
 
     // MARK: - 分项（测试可见）
+
+    /// 系统项（见类型注释）：每个 b 上逐项取 r 端的 Σ 极小与极大，收缩、截断 ±10，再取两个 b 的 [min, max]。
+    /// 每项按 `BaselineAgeCalculator.contributions` 的同一表达式 r × w × yearsPerUnit(b) × unitDeviation 求值，
+    /// 所以只有一个在算的指标（或各项同号）时，端点与 `center(inputs, b:, retention: .low / .high)` 逐位相同。灰项不计。
+    static func systematicRange(midContributions: [MetricContribution], shrinkage: Double) -> ClosedRange<Double> {
+        let clamp = AgeParameters.Clamp.totalDeltaYears
+        func shrunkAndClamped(_ sum: Double) -> Double {
+            min(max(shrinkage * sum, clamp.lowerBound), clamp.upperBound)
+        }
+        let bRange = AgeParameters.Gompertz.bRange
+        var lower = Double.infinity
+        var upper = -Double.infinity
+        for b in [bRange.lowerBound, bRange.upperBound] {
+            var boxMin = 0.0
+            var boxMax = 0.0
+            for contribution in midContributions where !contribution.isGreyed {
+                let yearsPerUnit = BaselineAgeCalculator.yearsPerUnit(for: contribution.metric, b: b)
+                let deviation = unitDeviation(for: contribution)
+                let rLow = BaselineAgeCalculator.retention(for: contribution.metric, set: .low)
+                let rHigh = BaselineAgeCalculator.retention(for: contribution.metric, set: .high)
+                let atLow = rLow * contribution.weight * yearsPerUnit * deviation
+                let atHigh = rHigh * contribution.weight * yearsPerUnit * deviation
+                boxMin += min(atLow, atHigh)
+                boxMax += max(atLow, atHigh)
+            }
+            lower = min(lower, shrunkAndClamped(boxMin))
+            upper = max(upper, shrunkAndClamped(boxMax))
+        }
+        return lower...upper
+    }
 
     /// s × √Σ components²。`components` 是各指标的 hw_HRCI 与 hw_post 混排，顺序无关。
     static func statisticalHalfWidth(components: [Double], shrinkage: Double) -> Double {

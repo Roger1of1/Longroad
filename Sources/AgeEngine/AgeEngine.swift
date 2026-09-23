@@ -7,8 +7,11 @@ import Foundation
 ///   段内值末位变化（绝对差 ≤ 4.4 × 10⁻¹⁶），`DailyMicrolives.value` 随之在末位变化；节点与两端逐位不变。
 ///   同一版：`IntegerLag.update` 对同一或更早的 `weekIndex` 不再推进（版本升级让 `_ageWeekly` 过期后的同周重算
 ///   原先会把本周候选当成上一周的，一周内就绕过连续两周的滞后）；正常周更节拍下显示逐周不变。
+/// - 3.2.0：区间系统项的 r 由「五个 r 同时取 low / high 的四角 + 与中心取凸包」改为 r 盒子极值（各 r_i 按贡献符号逐项取端）：
+///   贡献正负混合时区间变宽（例：40 岁男 VO2 55、RHR 66、SRI 70 已校准，系统项 [−0.707, −0.568] → [−0.957, −0.355]），
+///   各项同号时逐位不变。
 /// 依赖边界：只 import Foundation、VitalsCore、ModelEngine（`UserProfile`、`Sex`）；不读时钟、日历、随机数。
 /// Task 3：`AgeParameters` 常量表、`BaselineAgeCalculator` 中心值、`RetentionConsistencyCheck`；Task 4 区间与周更；Task 5 微生命。
 public enum AgeEngine {
-    public static let version = "3.1.0"
+    public static let version = "3.2.0"
 }
