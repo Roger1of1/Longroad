@@ -30,15 +30,18 @@ public enum CovariateBuilder {
         rows: [FeatureRow], at t: Int, profile: UserProfile, anchor: MenstrualAnchor?
     ) -> Regressors {
         precondition(rows.indices.contains(t), "CovariateBuilder.regressors: t = \(t) 不在 rows 下标范围内")
+        let row = rows[t]
+        // 星期与月经相位都按本行时区取当地日，共用这一个日历（每天只构造一次）。
+        let calendar = Calendar.deterministic(offset: row.timezoneOffset)
         let phase: Double?
         if let anchor {
-            phase = anchoredMenstrualPhase(row: rows[t], profile: profile, anchor: anchor)
+            phase = anchoredMenstrualPhase(row: row, profile: profile, anchor: anchor, calendar: calendar)
         } else {
             phase = menstrualPhase(dayIndex: t, profile: profile)
         }
         return Regressors(
             values: regressionValues(rows: rows, at: t),
-            indicator: workdayIndicator(row: rows[t]),
+            indicator: workdayIndicator(row: row, calendar: calendar),
             phase: phase
         )
     }
@@ -75,8 +78,8 @@ public enum CovariateBuilder {
         guard validCount >= EngineParameters.Covariates.bedtimeMedianMinimumCount,
               let median = medianSleepOnsetSecondsOfDay(rows: window) else { return nil }
 
-        let current = secondsOfDay(onset, timezoneOffset: rows[t].timezoneOffset)
-        return foldToHalfDay(current - median) / EngineParameters.Covariates.secondsPerHour
+        let current = Calendar.localSecondsOfDay(onset, offset: rows[t].timezoneOffset)
+        return LocalClock.foldToHalfDay(current - median) / EngineParameters.Covariates.secondsPerHour
     }
 
     /// 窗内入睡时刻的**环形**中位数，表示为本地日内秒数 [0, 86400)。窗内没有入睡时刻返回 nil。
@@ -89,7 +92,7 @@ public enum CovariateBuilder {
     /// 本方法不做最少样本数把关（LATE 标签与 bedtimeShift 各自决定门槛）。
     public static func medianSleepOnsetSecondsOfDay(rows: ArraySlice<FeatureRow>) -> TimeInterval? {
         let sorted: [TimeInterval] = rows.compactMap { row in
-            row.sleepOnset.map { secondsOfDay($0, timezoneOffset: row.timezoneOffset) }
+            row.sleepOnset.map { Calendar.localSecondsOfDay($0, offset: row.timezoneOffset) }
         }.sorted()
         guard !sorted.isEmpty else { return nil }
         let count = sorted.count
@@ -127,7 +130,11 @@ public enum CovariateBuilder {
     /// 共用同一个 `indicator`，一律走这一个锚点，不许各自再算 `cycleStart` 的星期。
     /// 这不是规格 5.2 的 WEEKEND 标签（那是周五、周六夜及公共假日，供急性层调阈值）。
     public static func workdayIndicator(row: FeatureRow) -> Double {
-        let calendar = Calendar.deterministic(offset: row.timezoneOffset)
+        workdayIndicator(row: row, calendar: Calendar.deterministic(offset: row.timezoneOffset))
+    }
+
+    /// 同上，日历由调用方传入（`regressors` 每天只建一个）。`calendar` 必须是 `Calendar.deterministic(offset: row.timezoneOffset)`。
+    static func workdayIndicator(row: FeatureRow, calendar: Calendar) -> Double {
         let anchor = row.nightAnchorDate(calendar: calendar)
         // Gregorian：1 = 周日，2 = 周一，…，6 = 周五，7 = 周六
         let weekday = calendar.component(.weekday, from: anchor)
@@ -154,7 +161,16 @@ public enum CovariateBuilder {
     /// 日历用 `Calendar.deterministic(offset: row.timezoneOffset)`；男性档案 nil（R-5-3）。
     public static func anchoredMenstrualPhase(row: FeatureRow, profile: UserProfile, anchor: MenstrualAnchor) -> Double? {
         guard profile.sex == .female else { return nil }
-        let calendar = Calendar.deterministic(offset: row.timezoneOffset)
+        return anchoredMenstrualPhase(
+            row: row, profile: profile, anchor: anchor, calendar: Calendar.deterministic(offset: row.timezoneOffset)
+        )
+    }
+
+    /// 同上，日历由调用方传入。`calendar` 必须是 `Calendar.deterministic(offset: row.timezoneOffset)`。
+    static func anchoredMenstrualPhase(
+        row: FeatureRow, profile: UserProfile, anchor: MenstrualAnchor, calendar: Calendar
+    ) -> Double? {
+        guard profile.sex == .female else { return nil }
         return anchor.phase(at: row.nightAnchorDate(calendar: calendar))
     }
 
@@ -190,30 +206,6 @@ public enum CovariateBuilder {
     ) -> [Double] {
         let start = max(0, t - window)
         return rows[start..<t].compactMap { $0[keyPath: keyPath] }
-    }
-
-    /// 某时刻在给定时区下的本地日内秒数 [0, 86400)。忽略亚秒部分。
-    private static func secondsOfDay(_ date: Date, timezoneOffset: TimeInterval) -> TimeInterval {
-        let calendar = Calendar.deterministic(offset: timezoneOffset)
-        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
-        // 分三步写：三个 `?? 0` 叠在一个表达式里会让类型检查器超时（实测 Swift 6.2.4）。
-        let hours: Int = parts.hour ?? 0
-        let minutes: Int = parts.minute ?? 0
-        let seconds: Int = parts.second ?? 0
-        return TimeInterval(hours * 3600 + minutes * 60 + seconds)
-    }
-
-    /// 把两个日内秒数的差折到 [−43200, +43200]。输入必然在 (−86400, 86400) 内，折一次就够。
-    /// 与阶段 1 `ContextLabeler.isLate` 同一规则。
-    private static func foldToHalfDay(_ delta: TimeInterval) -> TimeInterval {
-        var folded = delta
-        if folded > EngineParameters.Covariates.halfDaySeconds {
-            folded -= EngineParameters.Covariates.secondsPerDay
-        }
-        if folded < -EngineParameters.Covariates.halfDaySeconds {
-            folded += EngineParameters.Covariates.secondsPerDay
-        }
-        return folded
     }
 
     /// 归一到 [0, 86400)。

@@ -37,6 +37,55 @@ struct MatrixTests {
         #expect(m.storage == [10, 2, 30, 4, 5, 6, 70, 8, 90])
     }
 
+    /// 随机 n×n（元素 ±[0, 10)，含正负零之外的一般值），供组合运算与逐个算子的比特对拍。
+    private static func randomMatrix(_ n: Int, generator: inout SeededGenerator) -> Matrix {
+        Matrix(rows: n, cols: n, storage: (0..<(n * n)).map { _ in (generator.nextUnitOpen() - 0.5) * 20 })
+    }
+
+    private static func bits(_ m: Matrix) -> [UInt64] {
+        m.storage.map(\.bitPattern)
+    }
+
+    @Test("DLM 每步用的组合运算与逐个算子逐位相同：夹心乘、I − u vᵀ、原地加缩放外积、原地缩放、行列缩放、原地对称化（1…9 维随机矩阵）")
+    func fusedOperationsMatchComposedOperators() {
+        var generator = SeededGenerator(seed: 2_026_0922)
+        for n in 1...9 {
+            for _ in 0..<20 {
+                let m = Self.randomMatrix(n, generator: &generator)
+                let r = Self.randomMatrix(n, generator: &generator)
+                let u = (0..<n).map { _ in generator.nextUnitOpen() - 0.5 }
+                let v = (0..<n).map { _ in generator.nextUnitOpen() * 3 }
+                let factor = generator.nextUnitOpen() * 2
+                let factors = (0..<n).map { _ in 1 / (0.9 + generator.nextUnitOpen() * 0.1).squareRoot() }
+
+                #expect(Self.bits(Matrix.sandwich(m, r)) == Self.bits(m * r * m.transposed()))
+                #expect(Self.bits(Matrix.identityMinusOuter(u, v)) == Self.bits(Matrix.identity(n) - Matrix.outer(u, v)))
+
+                var added = r
+                added.addScaledOuter(u, by: factor)
+                #expect(Self.bits(added) == Self.bits(r + Matrix.outer(u, u).scaled(by: factor)))
+
+                var scaled = r
+                scaled.scale(by: factor)
+                #expect(Self.bits(scaled) == Self.bits(r.scaled(by: factor)))
+
+                var rescaled = r
+                rescaled.scaleRowsAndColumns(by: factors)
+                var expected = Matrix(rows: n, cols: n)
+                for i in 0..<n {
+                    for j in 0..<n {
+                        expected[i, j] = r[i, j] * factors[i] * factors[j]
+                    }
+                }
+                #expect(Self.bits(rescaled) == Self.bits(expected))
+
+                var symmetric = r
+                symmetric.symmetrize()
+                #expect(Self.bits(symmetric) == Self.bits(r.symmetrized()))
+            }
+        }
+    }
+
     @Test("对称化后逐位对称，对已对称矩阵是恒等")
     func symmetrizeIsIdempotentOnSymmetric() {
         let m = Matrix(rows: 2, cols: 2, storage: [1, 0.1, 0.3, 2]).symmetrized()

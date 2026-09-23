@@ -23,13 +23,32 @@ public enum EngineRunner {
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        var memo = CalibrationMemo()
+        return replay(
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
+            memo: &memo
+        )
+    }
+
+    /// 同上，AR(1) 校准经 `memo` 记忆化（`CalibrationMemo`）：历史不变的重放里，每次旧校准的 φ 与上次逐位相同，直接取回结果，
+    /// 不再生成约 481 万个正态数。结果（快照与逐日输出）与不带备忘的重放逐位相同；`memo` 不进快照，由调用方另存。
+    public static func replay(
+        rows: [FeatureRow],
+        profile: UserProfile,
+        seed: UInt64,
+        calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
+        anchor: MenstrualAnchor? = nil,
+        memo: inout CalibrationMemo
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
         )
+        // 运行内复用的派生量与缓存（不进快照）：整段重放只建一次。
+        var context = EngineRunContext(profile: snapshot.profile)
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
-            outputs.append(advance(&snapshot, rows: rows, at: t))
+            outputs.append(advance(&snapshot, rows: rows, at: t, context: &context, memo: &memo))
         }
         return (snapshot: snapshot, outputs: outputs)
     }
@@ -39,13 +58,38 @@ public enum EngineRunner {
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int
     ) -> DailyEngineOutput {
+        var memo = CalibrationMemo()
+        return advance(&snapshot, rows: rows, at: t, memo: &memo)
+    }
+
+    /// 同上，AR(1) 校准经 `memo` 记忆化（见带 `memo` 的 `replay`）。结果与不带备忘的 `advance` 逐位相同。
+    public static func advance(
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo
+    ) -> DailyEngineOutput {
+        var context = EngineRunContext(profile: snapshot.profile)
+        return advance(&snapshot, rows: rows, at: t, context: &context, memo: &memo)
+    }
+
+    // MARK: - 流水线本体
+
+    /// 一天的流水线。`context` 是运行内复用、不进快照的派生量与缓存（`EngineRunContext`），必须按 `snapshot.profile`
+    /// 与同一份 `rows` 建；`memo` 是跨运行的校准备忘。
+    static func advance(
+        _ snapshot: inout EngineSnapshot,
+        rows: [FeatureRow],
+        at t: Int,
+        context: inout EngineRunContext,
+        memo: inout CalibrationMemo
+    ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
         let baselineOptions = BaselineOptions.forProfile(profile)
         var degradations: [Degradation] = []
 
         // 第 0 步：连续性、连续缺失重置、首个打分日。
-        // 重置看主通道滤波器**到 t−1 为止**的连续缺失；缺失期间每天命中，重置是幂等的。
+        // 重置看主通道滤波器**到 t−1 为止**的连续缺失；缺失期间每天命中，重置是幂等的，照做不误。
+        // 降级只在跨过阈值的那一天记一次（15 天 → detectors、61 天 → coldStart）：门控键的连续缺失每次 advance 恰好 +1，
+        // 所以转换日唯一；缺失 90 天回来是两条 reset 事件，不是 76 条。
         if t != snapshot.lastDayIndex + 1 {
             degradations.append(.dayIndexGap(expected: snapshot.lastDayIndex + 1, actual: t))
         }
@@ -55,10 +99,14 @@ public enum EngineRunner {
             break
         case .detectors:
             snapshot.resetDetectors()
-            degradations.append(.reset(.detectors, consecutiveMissingDays: missingBefore))
+            if missingBefore == EngineParameters.ColdStart.detectorResetMissingDays + 1 {
+                degradations.append(.reset(.detectors, consecutiveMissingDays: missingBefore))
+            }
         case .coldStart:
             snapshot.resetColdStart()
-            degradations.append(.reset(.coldStart, consecutiveMissingDays: missingBefore))
+            if missingBefore == EngineParameters.ColdStart.coldStartResetMissingDays + 1 {
+                degradations.append(.reset(.coldStart, consecutiveMissingDays: missingBefore))
+            }
         }
         if snapshot.firstScoredDay == nil, row.isScored {
             snapshot.firstScoredDay = t
@@ -99,9 +147,13 @@ public enum EngineRunner {
             acuteStep = inactiveAcuteOutput
         }
         // 事后改标按键升序并入（后写覆盖先写，Task 8 4.5：同键 TRANSIENT_IMMUNE 覆盖 EXOGENOUS）。只进 relabels，
-        // 不回溯重跑 DLM（R-8-4）。
+        // 不回溯重跑 DLM（R-8-4）。改标值有变时，依赖它的校准残差备忘作废（`EngineRunContext`）。
         for day in acuteStep.relabelDays.keys.sorted() {
-            snapshot.relabels[day] = acuteStep.relabelDays[day]
+            let label = acuteStep.relabelDays[day]
+            if snapshot.relabels[day] != label {
+                context.invalidateCalibrationZ(affectedBy: day)
+            }
+            snapshot.relabels[day] = label
         }
         // R3 撤销簇 → 确认层清零（R-9-3；Task 8 4.1：以 relabelDays 里出现 TRANSIENT_IMMUNE 识别）。
         if acuteStep.relabelDays.values.contains(.transientImmune) {
@@ -149,22 +201,28 @@ public enum EngineRunner {
         // 同一天里 df 相同的特征共用一次 t 分位数（二分反解约 0.2 ms；天天有观测的特征 n_t 序列完全相同）。
         // 只按精确 df 查表、不遍历，结果与逐个计算逐位相同。
         var quantileByDF: [Double: Double] = [:]
+        // 缺观测降级（策略只在引擎一处）：未打分或占位行记一条 night.unscored；打分夜只对夜间五键
+        //（`Runner.missingDegradationKeys`）记 <key>.missing。白天字段与 vo2Max 的缺失是数据，不是降级。
+        if !row.isScored {
+            degradations.append(.unscoredNight)
+        }
         for key in FeatureKey.allCases {
-            if FeatureFilter.observationValue(key: key, row: todayRow) == nil {
+            if row.isScored, Runner.missingDegradationKeys.contains(key),
+               FeatureFilter.observationValue(key: key, row: todayRow) == nil {
                 degradations.append(.missing(key))
             }
             guard var state = snapshot.filters[key] else {
                 degradations.append(.layoutMismatch(key))
                 continue
             }
-            let spec = FeatureModelSpecs.spec(for: key, profile: profile)
             if key == .lnRMSSD {
                 replaceLnRMSSDPriorMeanIfDue(
                     &state, rows: rows, at: t, todayRow: todayRow, relabels: snapshot.relabels, profile: profile
                 )
             }
             guard let step = FeatureFilter.step(
-                &state, key: key, spec: spec, row: todayRow, regressors: regressors, cusumFrozen: cusumFrozen
+                &state, key: key, model: context.model(for: key), row: todayRow, regressors: regressors,
+                cusumFrozen: cusumFrozen
             ) else {
                 degradations.append(.layoutMismatch(key))
                 continue
@@ -180,13 +238,19 @@ public enum EngineRunner {
 
         // 第 7 步：SWC 带（规格 5.5）。7 日均值含当夜，所以判定夜的临时 EXOGENOUS 也要进 overrides[t]；未激活不调 step。
         // 校准夜由 SWCBand 自己按 isDetectorEligible 剔除（建立窗、重算窗、7 日均值、Kiviniemi 都不看它）。
+        // 7 日均值与 Kiviniemi 日级触发原样进输出（规格 5.5 的日级触发第一次有出口）；未激活为 nil / false。
         var band = BandPosition.unavailable
+        var swcRolling7Mean: Double?
+        var kiviniemiTrigger = false
         if active.swcBand {
             var overrides = snapshot.relabels
             if acuteStep.verdict == .exogenousSingleNight {
                 overrides[t] = .exogenous
             }
-            band = SWCBand.step(&snapshot.swc, rows: rows, at: t, labelOverrides: overrides).position
+            let swcStep = SWCBand.step(&snapshot.swc, rows: rows, at: t, labelOverrides: overrides)
+            band = swcStep.position
+            swcRolling7Mean = swcStep.rolling7Mean
+            kiviniemiTrigger = swcStep.kiviniemiDailyTrigger
         }
 
         // 第 8 步：长期层（规格 7.2，每 28 天；R-12-1）。sampleCount56Days = 56 天窗内按有效标签 observationValue 非 nil 的行数。
@@ -207,7 +271,7 @@ public enum EngineRunner {
                 if let finding = LongTermChangeTest.evaluate(
                     key: key,
                     state: state.dlm,
-                    spec: FeatureModelSpecs.spec(for: key, profile: profile),
+                    spec: context.model(for: key).spec,
                     sampleCount56Days: sampleCount,
                     dayIndex: t
                 ) {
@@ -222,17 +286,21 @@ public enum EngineRunner {
         var behaviorFindings: [BehaviorFinding] = []
         let calendar = Calendar.deterministic(offset: row.timezoneOffset)
         if active.behavior,
-           let weekIndex = weekIndex(of: row.sleepEnd ?? row.cycleStart, calendar: calendar),
+           let weekIndex = BehaviorTrendTest.isoWeekIndex(
+               of: BehaviorTrendTest.calendarAnchor(for: .steps, row: row, calendar: calendar), calendar: calendar
+           ),
            weekIndex != snapshot.lastBehaviorEvalWeek {
             snapshot.lastBehaviorEvalWeek = weekIndex
             let suppressed = snapshot.acute.lastRedDay
                 .map { t - $0 <= EngineParameters.Behavior.suppressionAfterRedDays } ?? false
             if !suppressed {
                 // steps 与睡眠中点都不受标签影响（observationValue 只对 lnRMSSD / sleepRHR 看标签），直接传原始行。
-                let completedWeeks = Array(rows[0..<t])
+                // 只分组 evaluate 用得到的最近 windowWeeks 个合格周（与分组整段 rows[0..<t] 后取最近几周逐位相同）。
                 if let stepsFinding = BehaviorTrendTest.evaluate(
                     key: .steps,
-                    weekly: BehaviorTrendTest.weeklyMeans(rows: completedWeeks, key: .steps, calendar: calendar),
+                    weekly: BehaviorTrendTest.latestWeeklyStatistics(
+                        rows: rows, before: t, channel: .mean(.steps), calendar: calendar
+                    ),
                     practicalThreshold: EngineParameters.Behavior.stepsPracticalThreshold
                 ) {
                     behaviorFindings.append(stepsFinding)
@@ -240,7 +308,9 @@ public enum EngineRunner {
                 // 睡眠中点 SD 通道以 .sleepOnsetShift 作 key（R-13-1）。
                 if let midpointFinding = BehaviorTrendTest.evaluate(
                     key: .sleepOnsetShift,
-                    weekly: BehaviorTrendTest.sleepMidpointSDByWeek(rows: completedWeeks, calendar: calendar),
+                    weekly: BehaviorTrendTest.latestWeeklyStatistics(
+                        rows: rows, before: t, channel: .sleepMidpointSD, calendar: calendar
+                    ),
                     practicalThreshold: EngineParameters.Behavior.sleepMidpointSDPracticalThreshold
                 ) {
                     behaviorFindings.append(midpointFinding)
@@ -249,7 +319,10 @@ public enum EngineRunner {
         }
 
         // 第 10 步：校准（今天已计入 scoredNightCount 后）与汇总。校准残差只算 RHR 通道（BaselineOptions.channels）。
-        calibrateIfDue(&snapshot, rows: rows, at: t, todayLabels: labels, options: baselineOptions.restricted(to: [.sleepRHR]))
+        calibrateIfDue(
+            &snapshot, rows: rows, at: t, todayLabels: labels, options: baselineOptions.restricted(to: [.sleepRHR]),
+            context: &context, memo: &memo
+        )
         snapshot.lastDayIndex = t
         snapshot.lastCycleID = row.cycleID
 
@@ -265,6 +338,8 @@ public enum EngineRunner {
             cusumStatistic: cusumStatistic,
             cusumIsRed: cusumIsRed,
             band: band,
+            swcRolling7Mean: swcRolling7Mean,
+            kiviniemiTrigger: kiviniemiTrigger,
             longTermFindings: longTermFindings,
             behaviorFindings: behaviorFindings,
             degradations: degradations
@@ -368,9 +443,11 @@ public enum EngineRunner {
     /// scoredNights 首次 ≥56 当日校准；此后 t − lastCalibrationDay ≥ 28 且下标 > lastCalibrationDay 的有效残差夜 ≥ 30 时重做。
     /// 残差 = 第 0…t 天按天序拼接的确认层残差（缺失夜与剔除夜直接跳过）；φ 估不出用 0；种子固定用快照里的 seed。
     /// `.detectors` 重置保留校准（lastCalibrationDay 不动），`.coldStart` 丢弃（两者都在 EngineSnapshot 的重置方法里）。
+    /// 每天的 RHR z 经 `context` 的残差备忘取（运行内只算一次，改标时按依赖足迹作废）；φ 相同的校准经 `memo` 取回上次结果。
+    /// 两者都是纯函数的记忆化，结果与每次从 0 重算、每次重新模拟逐位相同。
     private static func calibrateIfDue(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, todayLabels: Set<ContextLabel>,
-        options: BaselineOptions
+        options: BaselineOptions, context: inout EngineRunContext, memo: inout CalibrationMemo
     ) {
         let scoredNights = snapshot.filters[Runner.gateFeatureKey]?.scoredNightCount ?? 0
         guard scoredNights >= EngineParameters.ColdStart.acuteCUSUMMinimumScoredNights else { return }
@@ -379,16 +456,19 @@ public enum EngineRunner {
         if let last = snapshot.lastCalibrationDay {
             guard t - last >= EngineParameters.LongTerm.evaluationIntervalDays else { return }
             let fresh = calibrationResiduals(
-                rows: rows, in: (last + 1)...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options
+                rows: rows, in: (last + 1)...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
+                context: &context
             )
             guard fresh.count >= EngineParameters.Calibration.minimumResidualCount else { return }
             // 全序列 = 0…last 的残差 + 刚数过的新增部分（同一函数、同一 relabels，拼接与整段重算逐位相同）
             residuals = calibrationResiduals(
-                rows: rows, in: 0...last, relabels: relabels, today: t, todayLabels: todayLabels, options: options
+                rows: rows, in: 0...last, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
+                context: &context
             ) + fresh
         } else {
             residuals = calibrationResiduals(
-                rows: rows, in: 0...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options
+                rows: rows, in: 0...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
+                context: &context
             )
         }
         // R-14-4：φ 估计用裁到 ±residualClip（3，与 DLM 同一常量）的残差——Yule-Walker 不稳健，一个 z ≈ 20 的夜会主导滞后 1
@@ -401,7 +481,8 @@ public enum EngineRunner {
             k: EngineParameters.CUSUM.k,
             simulations: snapshot.calibrationSimulations,
             maxLength: EngineParameters.Calibration.productionSimulationLength,
-            seed: snapshot.seed
+            seed: snapshot.seed,
+            memo: &memo
         )
         snapshot.calibration = result
         snapshot.cusum.threshold = result.threshold
@@ -418,20 +499,24 @@ public enum EngineRunner {
     /// `assess`，且 `options.channels` 只含 RHR（阶段 3 Task 2：省掉皮温 60 日逐值去趋势，那是 `assess` 里最贵的一段）；
     /// R-10-2 的「新增 ≥30」检查在上次校准 28 天后**每天**都要数一遍，长缺失期里不筛会退化成二次方。
     /// 筛掉的夜在 `assess` 下必然没有 RHR z，只算 RHR 通道的 z 与四通道全算时逐位相同（通道之间独立），结果不变。
+    /// 过了筛的夜，z 经 `context.calibrationZ(at:)` 取：同一次运行里每天至多算一次（重放全程由 O(t²/56) 次 `assess` 降为 O(t)）。
     private static func calibrationResiduals(
         rows: [FeatureRow],
         in range: ClosedRange<Int>,
         relabels: [Int: ContextLabel],
         today: Int,
         todayLabels: Set<ContextLabel>,
-        options: BaselineOptions
+        options: BaselineOptions,
+        context: inout EngineRunContext
     ) -> [Double] {
         var residuals: [Double] = []
         for s in range {
             guard s >= EngineParameters.Baseline.lagStartDays, rows[s].isDetectorEligible, rows[s].sleepRHR != nil else { continue }
             let labels = s == today ? todayLabels : effectiveLabels(rows: rows, at: s, relabels: relabels)
             guard labels.isDisjoint(with: Runner.calibrationExcludedLabels),
-                  let z = RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options)?.z[.sleepRHR]
+                  let z = context.calibrationZ(at: s, compute: {
+                      RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options)?.z[.sleepRHR]
+                  })
             else { continue }
             residuals.append(z)
         }
@@ -443,15 +528,5 @@ public enum EngineRunner {
         guard z.isFinite else { return z }
         let clip = EngineParameters.FeatureModel.residualClip
         return min(max(z, -clip), clip)
-    }
-
-    // MARK: - 私有：日历
-
-    /// ISO 周序号 = yearForWeekOfYear × 100 + weekOfYear（与 Task 13 `BehaviorTrendTest.weekKey` 同式；`Calendar.deterministic`
-    /// 钉了周一起、首周 ≥4 天，R-2-1）。只用于判断「周变了没有」。
-    private static func weekIndex(of date: Date, calendar: Calendar) -> Int? {
-        let components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
-        guard let year = components.yearForWeekOfYear, let week = components.weekOfYear else { return nil }
-        return year * 100 + week
     }
 }

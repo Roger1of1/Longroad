@@ -21,6 +21,12 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     public let cusumIsRed: Bool
     /// SWC 带位置；未激活为 `.unavailable`。
     public let band: BandPosition
+    /// SWC 带的比较量：`rows[t−6...t]` 有效 ln rMSSD 的均值（规格 5.5，含当夜）。带层未激活或有效夜不足时 nil；
+    /// 带未建立时也可能非 nil（有均值、没有带可比）。
+    public let swcRolling7Mean: Double?
+    /// 规格 5.5 的 Kiviniemi 2007 日级触发：单夜 ln rMSSD < 10 日均值 − 1 SD，或连续 2 天下降。带层未激活时 false。
+    /// 与带是否建立无关（`SWCStep.kiviniemiDailyTrigger` 原样写入）。
+    public let kiviniemiTrigger: Bool
     /// 通常为空，每 28 天可能非空。
     public let longTermFindings: [LongTermFinding]
     /// 每周第一天可能非空。
@@ -39,6 +45,8 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         cusumStatistic: Double,
         cusumIsRed: Bool,
         band: BandPosition,
+        swcRolling7Mean: Double? = nil,
+        kiviniemiTrigger: Bool = false,
         longTermFindings: [LongTermFinding],
         behaviorFindings: [BehaviorFinding],
         degradations: [Degradation]
@@ -54,8 +62,36 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         self.cusumStatistic = cusumStatistic
         self.cusumIsRed = cusumIsRed
         self.band = band
+        self.swcRolling7Mean = swcRolling7Mean
+        self.kiviniemiTrigger = kiviniemiTrigger
         self.longTermFindings = longTermFindings
         self.behaviorFindings = behaviorFindings
         self.degradations = degradations
+    }
+}
+
+// MARK: - Codable
+
+/// 编码走合成实现；解码手写，只为两个后加的键用 `decodeIfPresent`：第二波之前落库的 engineRun 事件 JSON 没有
+/// `swcRolling7Mean` / `kiviniemiTrigger`，解出 nil / false。
+extension DailyEngineOutput {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        cycleID = try container.decode(CycleID.self, forKey: .cycleID)
+        dayIndex = try container.decode(Int.self, forKey: .dayIndex)
+        activeLayers = try container.decode(ActiveLayers.self, forKey: .activeLayers)
+        labels = try container.decode(Set<ContextLabel>.self, forKey: .labels)
+        features = try container.decode([FeatureKey: FeatureDailyOutput].self, forKey: .features)
+        baselineZ = try container.decode([AcuteChannel: Double].self, forKey: .baselineZ)
+        acute = try container.decode(AcuteVerdict.self, forKey: .acute)
+        acuteIsYellow = try container.decode(Bool.self, forKey: .acuteIsYellow)
+        cusumStatistic = try container.decode(Double.self, forKey: .cusumStatistic)
+        cusumIsRed = try container.decode(Bool.self, forKey: .cusumIsRed)
+        band = try container.decode(BandPosition.self, forKey: .band)
+        swcRolling7Mean = try container.decodeIfPresent(Double.self, forKey: .swcRolling7Mean)
+        kiviniemiTrigger = try container.decodeIfPresent(Bool.self, forKey: .kiviniemiTrigger) ?? false
+        longTermFindings = try container.decode([LongTermFinding].self, forKey: .longTermFindings)
+        behaviorFindings = try container.decode([BehaviorFinding].self, forKey: .behaviorFindings)
+        degradations = try container.decode([Degradation].self, forKey: .degradations)
     }
 }

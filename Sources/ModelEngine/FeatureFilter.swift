@@ -34,13 +34,26 @@ public enum FeatureFilter {
         regressors: Regressors?,
         cusumFrozen: Bool
     ) -> DLMStep? {
-        let dimension = spec.stateDimension
+        step(&state, key: key, model: DLMModel(spec: spec), row: row, regressors: regressors, cusumFrozen: cusumFrozen)
+    }
+
+    /// 同上，DLM 的派生量（G、回归下标、折扣因子）取自预建的 `DLMModel`（`EngineRunner` 每次运行每个键建一次）。
+    static func step(
+        _ state: inout FeatureFilterState,
+        key: FeatureKey,
+        model: DLMModel,
+        row: FeatureRow,
+        regressors: Regressors?,
+        cusumFrozen: Bool
+    ) -> DLMStep? {
+        let dimension = model.dimension
         guard state.dlm.mean.count == dimension,
               state.dlm.covariance.count == dimension * dimension else { return nil }
 
         // 局部变量不与同名静态方法同名（`var mask = mask(...)` 是「变量在自身初值中使用」的编译错误）。
         var updateMask = mask(key: key, labels: row.labels, cusumFrozen: cusumFrozen)
-        let regressionColumns = regressionCount(in: spec)
+        // regression 块的总列数 = 回归块下标个数。
+        let regressionColumns = model.regressionIndices.count
         let regressorValues: [Double]
         if regressionColumns == 0 {
             // 该特征没有回归块（呼吸率、皮温、SpO2、行为特征等），协变量与它无关，传空向量。
@@ -75,7 +88,7 @@ public enum FeatureFilter {
 
         let result = DiscountDLM.step(
             &state.dlm,
-            spec: spec,
+            model: model,
             observation: observation,
             mask: updateMask,
             processNoiseMultiplier: processNoiseMultiplier
@@ -190,28 +203,15 @@ public enum FeatureFilter {
         }
     }
 
-    /// regression 块的总列数；没有回归块返回 0。
-    private static func regressionCount(in spec: DLMSpec) -> Int {
-        spec.blocks.reduce(0) { total, block in
-            if case .regression(let count, _) = block { return total + count }
-            return total
-        }
-    }
-
     /// 入睡钟点（小时），以周期时区的**正午**为零点：23:00 → 11.0，00:30 → 12.5，03:00 → 15.0（R-4-7）。
     ///
     /// 规格 5.1 把「入睡时刻」当行为特征建局部水平 + 工作日项；DLM 的水平就是个人典型入睡钟点，
     /// `d_t` 就是当夜带符号的入睡偏移（小时），与 `CovariateBuilder.bedtimeShiftHours` 同单位。
-    /// 用 `Calendar.deterministic(offset:)` 取钟点（全局约束：引擎内不用 `Calendar.current`）；忽略亚秒部分。
+    /// 钟点取周期时区的本地日内秒数（`Calendar.localSecondsOfDay`，与 `Calendar.deterministic(offset:)` 的
+    /// 时/分/秒换算逐位相同、不构造日历；全局约束：引擎内不用 `Calendar.current`）；忽略亚秒部分。
     private static func sleepOnsetHoursFromNoon(row: FeatureRow) -> Double? {
         guard let onset = row.sleepOnset else { return nil }
-        let calendar = Calendar.deterministic(offset: row.timezoneOffset)
-        let parts = calendar.dateComponents([.hour, .minute, .second], from: onset)
-        // 分三步写：三个 `?? 0` 叠在一个表达式里会让类型检查器超时（Task 5 实测 Swift 6.2.4）。
-        let hours: Int = parts.hour ?? 0
-        let minutes: Int = parts.minute ?? 0
-        let seconds: Int = parts.second ?? 0
-        let secondsOfDay = TimeInterval(hours * 3600 + minutes * 60 + seconds)
+        let secondsOfDay = Calendar.localSecondsOfDay(onset, offset: row.timezoneOffset)
         let day = EngineParameters.Covariates.secondsPerDay
         // 先加一整天再取余，保证钟点早于锚点（凌晨到正午）时结果仍落在 [0, 86400)
         let sinceNoon = (secondsOfDay - EngineParameters.FeatureModel.sleepOnsetDayAnchor + day)

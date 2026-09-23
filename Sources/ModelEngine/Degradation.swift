@@ -2,13 +2,16 @@ import Foundation
 
 /// 静默降级记录（阶段 1 承接清单结构性隐患 1；Task 17 写成 `"degraded"` 事件）。
 /// `key` 是机器可过滤的稳定字符串，`reason` 是给事件日志的人读说明。键的命名（Task 16 / 17 按此过滤）：
-/// - `<FeatureKey.rawValue>.missing`：该特征当夜没有可用观测（含未打分、EXOGENOUS / TRANSIENT_IMMUNE 置 nil、占位行）。
+/// - `<FeatureKey.rawValue>.missing`：**打分夜**里夜间五键（`EngineParameters.Runner.missingDegradationKeys`）之一当夜没有
+///   可用观测（含 EXOGENOUS / TRANSIENT_IMMUNE 置 nil）。白天字段、vo2Max、睡眠结构特征的缺失是数据，不记。
+/// - `night.unscored`：本行未打分或是缺失周期的占位行，一条代替逐键 `.missing`。
 /// - `<FeatureKey.rawValue>.layoutMismatch`：快照里该特征的状态缺失或维度与 `FeatureModelSpecs.spec` 不符，本日跳过、状态不动。
 /// - `<FeatureKey.rawValue>.nonFinite`：`DLMStep` 或更新后状态出现非有限值，状态回退到步前、本日无输出（R-2-2）。
 /// - `regressors.missing`：z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 任一缺失，HRV/RHR 当夜不入滤波（R-6-1）。
 /// - `baseline.insufficient`：滞后稳健基线不可用（t−21 < 0 或有效夜 <10）。
 /// - `engine.dayIndexGap`：`advance` 的 t ≠ lastDayIndex + 1（调用方违约，照常处理）。
-/// - `engine.reset.detectors` / `engine.reset.coldStart`：连续缺失触发的重置（规格 5.7）。
+/// - `engine.reset.detectors` / `engine.reset.coldStart`：连续缺失触发的重置（规格 5.7），只在跨过阈值的那一天记一次
+///   （15 天、61 天）；此后重置每天照做（幂等）但不再记。
 public struct Degradation: Sendable, Equatable, Codable {
     public let key: String
     public let reason: String
@@ -31,6 +34,10 @@ extension Degradation {
     static func nonFinite(_ key: FeatureKey) -> Degradation {
         Degradation(key: "\(key.rawValue).nonFinite", reason: "特征 \(key.rawValue) 的滤波结果含非有限值，状态回退到步前（R-2-2）")
     }
+
+    static let unscoredNight = Degradation(
+        key: "night.unscored", reason: "本行未打分或是缺失周期占位行：清晨四字段不入模，各特征按缺失推进"
+    )
 
     static let regressorsMissing = Degradation(
         key: "regressors.missing", reason: "z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 任一缺失，HRV 与 RHR 当夜不入滤波"

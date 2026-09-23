@@ -29,14 +29,29 @@ public enum DiscountDLM {
         mask: UpdateMask,
         processNoiseMultiplier: Double
     ) -> DLMStep {
-        let dim = spec.stateDimension
+        step(&state, model: DLMModel(spec: spec), observation: observation, mask: mask,
+             processNoiseMultiplier: processNoiseMultiplier)
+    }
+
+    /// 同上，G、回归下标与折扣因子取自预建的 `DLMModel`（`EngineRunner` 每次运行每个键建一次）。结果与按 spec 现算逐位相同。
+    /// 矩阵运算走 `Matrix` 的原地 / 组合版本（夹心乘、I − A Fᵀ 一次建成、原地加外积、缩放与对称化），每个内积的求和顺序
+    /// 与逐个算子的写法一致，所以逐位不变，只是每步从约 30 次堆分配降到十来次。
+    static func step(
+        _ state: inout DLMState,
+        model: DLMModel,
+        observation: DLMObservation,
+        mask: UpdateMask,
+        processNoiseMultiplier: Double
+    ) -> DLMStep {
+        let spec = model.spec
+        let dim = model.dimension
         precondition(state.mean.count == dim && state.covariance.count == dim * dim,
                      "DLMState 维度 \(state.mean.count) 与 DLMSpec 维度 \(dim) 不一致")
         precondition(processNoiseMultiplier > 0, "processNoiseMultiplier 必须为正")
         precondition(observation.noiseMultiplier > 0, "noiseMultiplier 必须为正")
 
         // 1. 折扣先验
-        let (a, R) = discountedPrior(state, spec: spec, processNoiseMultiplier: processNoiseMultiplier)
+        let (a, R) = discountedPrior(state, model: model, processNoiseMultiplier: processNoiseMultiplier)
 
         // 2. 一步预测
         let F = observationVector(spec: spec, observation: observation)
@@ -78,15 +93,17 @@ public enum DiscountDLM {
             let A = RF.map { $0 / robustQ }
             let m = zip(a, A).map { $0 + $1 * clippedResidual }
             // Joseph 形式：C = (I − AFᵀ) R (I − AFᵀ)ᵀ + A V′ Aᵀ（全局约束：数值稳定性）
-            let M = Matrix.identity(dim) - Matrix.outer(A, F)
-            let cUnscaled = M * R * M.transposed() + Matrix.outer(A, A).scaled(by: robustV)
+            let M = Matrix.identityMinusOuter(A, F)
+            var C = Matrix.sandwich(M, R)
+            C.addScaledOuter(A, by: robustV)
             // 方差更新（W&H 4.6 + 折扣 δ_v）：n′ = δ_v·n + 1，d′ = δ_v·d + S·z²，d = n·S
             // z 是裁剪后的标准化残差（R-3-2）；|e/√Q| ≤ residualClip 时 S·z² = S·e²/Q
             let nNew = spec.varianceDiscount * n + 1
             let dNew = spec.varianceDiscount * n * S + S * z * z
             let sNew = dNew / nNew
             // C 按 S_new/S_old 缩放（W&H 4.6，得到观测尺度的 C，R-3-8），再对称化（全局约束）
-            let C = cUnscaled.scaled(by: sNew / S).symmetrized()
+            C.scale(by: sNew / S)
+            C.symmetrize()
             state.mean = m
             state.covariance = C.storage
             state.degreesOfFreedom = nNew
@@ -101,7 +118,7 @@ public enum DiscountDLM {
             // 5b. 部分更新：只动回归块（TRAINING / CUSUM 冻结，规格 5.2）。
             // 子模型 y′ = y − Σ_{非回归块} F_bᵀa_b = F_rᵀθ_r + ε，于是 y′ − F_rᵀa_r = y − f = e（R-3-4）。
             // 稳健权重沿用全模型的 z；子块增益用 Q_r = F_rᵀR_rrF_r + V′；均值同样用裁剪残差 e_c（R-3-9）。
-            let regression = regressionIndices(spec: spec)
+            let regression = model.regressionIndices
             var m = a
             var C = R
             if !regression.isEmpty {
@@ -112,15 +129,16 @@ public enum DiscountDLM {
                 let qR = Matrix.dot(FR, RRF) + robustV
                 let AR = RRF.map { $0 / qR }
                 let mR = zip(aR, AR).map { $0 + $1 * clippedResidual }
-                let MR = Matrix.identity(regression.count) - Matrix.outer(AR, FR)
-                let cR = MR * RR * MR.transposed() + Matrix.outer(AR, AR).scaled(by: robustV)
+                let MR = Matrix.identityMinusOuter(AR, FR)
+                var cR = Matrix.sandwich(MR, RR)
+                cR.addScaledOuter(AR, by: robustV)
                 for (k, index) in regression.enumerated() { m[index] = mR[k] }
                 C.setSubmatrix(cR, rows: regression, cols: regression)
             }
             // 水平块与跨块协方差保持先验值（R 已逐位对称，对称化不改变它们）；n、S 不变（R-3-3）
-            let symmetric = C.symmetrized()
+            C.symmetrize()
             state.mean = m
-            state.covariance = symmetric.storage
+            state.covariance = C.storage
             return DLMStep(forecastMean: f, forecastScale: Q, forecastDF: n,
                            innovation: e, standardizedInnovation: z, robustWeight: w,
                            logPredictiveDensity: logDensity,
@@ -139,7 +157,7 @@ public enum DiscountDLM {
         precondition(state.mean.count == dim && state.covariance.count == dim * dim,
                      "DLMState 维度 \(state.mean.count) 与 DLMSpec 维度 \(dim) 不一致")
         precondition(observation.noiseMultiplier > 0, "noiseMultiplier 必须为正")
-        let (a, R) = discountedPrior(state, spec: spec, processNoiseMultiplier: 1)
+        let (a, R) = discountedPrior(state, model: DLMModel(spec: spec), processNoiseMultiplier: 1)
         let F = observationVector(spec: spec, observation: observation)
         let f = Matrix.dot(F, a)
         let RF = R.multiplied(by: F)
@@ -152,27 +170,35 @@ public enum DiscountDLM {
     /// 折扣先验：a = G m，R = D (G C Gᵀ) D，D = diag(1/√δ)。
     /// 第一块的 δ 按 processNoiseMultiplier 折算成等效折扣（R-3-1：放大的是 W = R − P，不是 R）。
     static func discountedPrior(_ state: DLMState, spec: DLMSpec, processNoiseMultiplier: Double) -> (a: [Double], R: Matrix) {
-        let dim = spec.stateDimension
-        let G = evolutionMatrix(spec: spec)
+        discountedPrior(state, model: DLMModel(spec: spec), processNoiseMultiplier: processNoiseMultiplier)
+    }
+
+    /// 同上，G 与折扣因子取自 `model`。P = G C Gᵀ 走 `Matrix.sandwich`（与 `G * C * G.transposed()` 同一求和顺序），
+    /// R 在 P 的存储上原地按行列缩放、原地对称化。
+    static func discountedPrior(_ state: DLMState, model: DLMModel, processNoiseMultiplier: Double) -> (a: [Double], R: Matrix) {
+        let dim = model.dimension
+        let G = model.evolution
         let C = Matrix(rows: dim, cols: dim, storage: state.covariance)
         let a = G.multiplied(by: state.mean)
-        let P = G * C * G.transposed()
+        var R = Matrix.sandwich(G, C)
+        // R[i, j] = P[i, j] · factors[i] · factors[j]
+        R.scaleRowsAndColumns(by: model.discountFactors(processNoiseMultiplier: processNoiseMultiplier))
+        // 对称化：让缺失路径与部分更新路径拿到逐位相同的先验协方差
+        R.symmetrize()
+        return (a, R)
+    }
+
+    /// 折扣因子 D = diag(1/√δ)：每个状态分量取所在块的 δ；第一块的 δ 按 processNoiseMultiplier 折算成等效折扣（R-3-1）。
+    static func discountFactors(spec: DLMSpec, processNoiseMultiplier: Double) -> [Double] {
         var factors: [Double] = []
-        factors.reserveCapacity(dim)
+        factors.reserveCapacity(spec.stateDimension)
         for (index, block) in spec.blocks.enumerated() {
             let delta = index == 0
                 ? effectiveDiscount(block.discount, processNoiseMultiplier: processNoiseMultiplier)
                 : block.discount
             factors.append(contentsOf: repeatElement(1 / delta.squareRoot(), count: block.dimension))
         }
-        var R = Matrix(rows: dim, cols: dim)
-        for i in 0..<dim {
-            for j in 0..<dim {
-                R[i, j] = P[i, j] * factors[i] * factors[j]
-            }
-        }
-        // 对称化：让缺失路径与部分更新路径拿到逐位相同的先验协方差
-        return (a, R.symmetrized())
+        return factors
     }
 
     /// R-3-1：k 倍过程噪声等价于把折扣 δ 换成 δ′，使 (1/δ′ − 1) = k·(1/δ − 1)：
@@ -186,9 +212,14 @@ public enum DiscountDLM {
         Matrix.blockDiagonal(spec.blocks.map(\.evolutionBlock))
     }
 
-    /// F = 各块观测分量的拼接。
+    /// F = 各块观测分量的拼接（各块直接追加进同一个数组，不建每块的临时数组）。
     static func observationVector(spec: DLMSpec, observation: DLMObservation) -> [Double] {
-        spec.blocks.flatMap { $0.observationComponents(for: observation) }
+        var components: [Double] = []
+        components.reserveCapacity(spec.stateDimension)
+        for block in spec.blocks {
+            block.appendObservationComponents(for: observation, to: &components)
+        }
+        return components
     }
 
     /// 回归块在状态向量里的下标（可能为空）。

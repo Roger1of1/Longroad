@@ -7,6 +7,10 @@ import VitalsCore
 /// 男性档案、无校准夜、无 LUTEAL、无锚点的序列，逐日输出与快照状态必须与 2.0.0 逐位相同。
 /// 指纹是 2.0.0（commit a4e5555）在同一夹具上算出的 FNV-1a 64 位散列（本文件在 2.0.0 代码上跑两次、
 /// 两次相同后钉住；ModelEngine 2.x 任何改变无关路径数值的改动都会在这里翻红）。
+///
+/// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
+/// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
+/// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
 @Suite("ModelEngine 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
@@ -14,13 +18,46 @@ struct EngineVersionFingerprintTests {
     private let seed: UInt64 = 20_260_918
     private let simulations = 500
 
-    /// 逐日输出 + 快照里全部影响计算的状态（不含 engineVersion 字符串本身）的 FNV-1a 64 位散列。
+    /// 指纹覆盖的逐日输出字段：`DailyEngineOutput` 除 `degradations` 与 SWC 日级字段以外的全部字段，键名相同。
+    private struct NumericOutput: Encodable {
+        let cycleID: CycleID
+        let dayIndex: Int
+        let activeLayers: ActiveLayers
+        let labels: Set<ContextLabel>
+        let features: [FeatureKey: FeatureDailyOutput]
+        let baselineZ: [AcuteChannel: Double]
+        let acute: AcuteVerdict
+        let acuteIsYellow: Bool
+        let cusumStatistic: Double
+        let cusumIsRed: Bool
+        let band: BandPosition
+        let longTermFindings: [LongTermFinding]
+        let behaviorFindings: [BehaviorFinding]
+
+        init(_ output: DailyEngineOutput) {
+            cycleID = output.cycleID
+            dayIndex = output.dayIndex
+            activeLayers = output.activeLayers
+            labels = output.labels
+            features = output.features
+            baselineZ = output.baselineZ
+            acute = output.acute
+            acuteIsYellow = output.acuteIsYellow
+            cusumStatistic = output.cusumStatistic
+            cusumIsRed = output.cusumIsRed
+            band = output.band
+            longTermFindings = output.longTermFindings
+            behaviorFindings = output.behaviorFindings
+        }
+    }
+
+    /// 逐日输出（数值字段）+ 快照里全部影响计算的状态（不含 engineVersion 字符串本身）的 FNV-1a 64 位散列。
     /// JSON 用 `.sortedKeys`，同一工具链下 Double 的十进制表示稳定。
     private func fingerprint(_ result: (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])) throws -> UInt64 {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         var bytes = Data()
-        bytes.append(try encoder.encode(result.outputs))
+        bytes.append(try encoder.encode(result.outputs.map(NumericOutput.init)))
         bytes.append(try encoder.encode(result.snapshot.filters))
         bytes.append(try encoder.encode(result.snapshot.cusum))
         bytes.append(try encoder.encode(result.snapshot.calibration))
@@ -44,7 +81,7 @@ struct EngineVersionFingerprintTests {
     @Test("2.1.0 与 2.0.0 在平静 120 天男性序列上逐位相同（无校准夜、无 LUTEAL、无锚点）")
     func calmSequenceMatchesTwoPointZero() throws {
         let rows = makeSyntheticRows(days: 120, seed: 7)
-        #expect(try fingerprint(replay(rows)) == 16_893_085_144_803_791_042)
+        #expect(try fingerprint(replay(rows)) == 13_929_576_649_651_018_114)
     }
 
     @Test("2.1.0 与 2.0.0 在带 WEEKEND 标签的感染簇序列（80 天）上逐位相同：R0 ×1.5、CUSUM 红、R2 黄的路径未动")
@@ -54,7 +91,7 @@ struct EngineVersionFingerprintTests {
             rows = SyntheticRows.injectingIllnessNight(rows, at: day)
         }
         rows = rows.editing(70) { $0.labels = [.weekend] }
-        #expect(try fingerprint(replay(rows)) == 2_760_455_745_711_184_329)
+        #expect(try fingerprint(replay(rows)) == 4_270_701_817_020_126_615)
     }
 
     @Test("2.1.0 与 2.0.0 在饮酒夜 + 疫苗簇 + 缺失行序列（120 天）上逐位相同：R1 改标、R3 撤销、缺失重置的路径未动")
@@ -65,6 +102,6 @@ struct EngineVersionFingerprintTests {
             rows = SyntheticRows.injectingIllnessNight(rows, at: day)
         }
         rows = SyntheticRows.replacingWithMissing(rows, at: 100..<103)
-        #expect(try fingerprint(replay(rows)) == 9_713_800_161_575_229_842)
+        #expect(try fingerprint(replay(rows)) == 11_629_962_737_736_026_912)
     }
 }
