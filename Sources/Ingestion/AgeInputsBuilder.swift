@@ -10,6 +10,7 @@ import VitalsCore
 ///   （`AgeParameters.Status.levelPosteriorSD`，与状态项同一换算）。
 /// - **vo2Max**：近 `vo2MaxWindowDays` 日合格 Apple 样本（有限且在 `AgeParameters.Metric.VO2Max.clampRange` 内）的均值；
 ///   posteriorSD = `vo2MaxSampleSD` / √n；`isStale` = 近 `AgeParameters.Metric.VO2Max.staleAfterDays` 日无样本；窗内一条都没有则不出现。
+///   传入的样本可以是全部历史（`AgeService` 传的就是）：观测只用 60 日窗，校准门另数累计合格条数（「窗内 ≥1 且累计 ≥3」）。
 /// - **sleepRegularity**：`SleepRegularityIndex` 从近 `sriWindowDays` 日睡眠算 5 个周值（最近一窗以昨天为末日，逐窗前推 7 天），
 ///   `smoothed` 取最近 4 个非 nil 周的均值；posteriorSD = 周间样本 SD ÷ √n；不足 4 个有效周则不出现。
 /// - **systolicBP**：阶段 3 不接（nil）。
@@ -120,6 +121,7 @@ public enum AgeInputsBuilder {
         )
         let gate = CalibrationGateInputs(
             vo2MaxSamples: recentCount(vo2, since: now.addingTimeInterval(-sampleWindow)),
+            vo2MaxSamplesTotal: cumulativeVO2SampleCount(vo2MaxSamples, now: now),
             scoredNights: scoredNights,
             sriValidWeeks: weekly.count,
             walkingSpeedWeeks: walkingSpeedWeeks(appleDailies: appleDailies, now: now, calendar: calendar),
@@ -161,6 +163,12 @@ public enum AgeInputsBuilder {
         return samples
             .filter { $0.date >= windowStart && $0.date <= now && $0.value.isFinite && range.contains($0.value) }
             .sorted { $0.date < $1.date }
+    }
+
+    /// 校准门的 VO2 max 累计条数：传入样本里不晚于 `now`、有限且在可信范围内的条数（不限 60 日窗）。
+    static func cumulativeVO2SampleCount(_ samples: [(date: Date, value: Double)], now: Date) -> Int {
+        let range = AgeParameters.Metric.VO2Max.clampRange
+        return samples.filter { $0.date <= now && $0.value.isFinite && range.contains($0.value) }.count
     }
 
     static func vo2MaxObservation(_ qualified: [(date: Date, value: Double)], now: Date) -> MetricObservation? {

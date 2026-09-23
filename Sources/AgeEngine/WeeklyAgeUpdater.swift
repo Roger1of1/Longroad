@@ -2,21 +2,25 @@ import Foundation
 
 /// 周更器（规格 6.1「每周一更新，UI 冻结到下次更新」）：算中心、区间、各项贡献，推进整数滞后。
 ///
-/// 周更节拍与 ISO 周序号由 Task 11 决定，本包只收 `weekIndex`。`isCalibrating` 由调用方用 `CalibrationGate` 算好传入：
-/// 校准中时 `displayedDelta = nil` 且**不推进**滞后状态（`lag` 原样），解除后第一次周更按「首次显示」立即显示。
+/// 周更节拍与 ISO 周序号由 Task 11 决定，本包只收 `weekIndex`。`gateIsCalibrating` 是调用方用 `CalibrationGate` 对本周计数
+/// 的判定。「解除校准中」是一次性的（规格 6.4、第 14 节冷启动）：已经显示过年龄（`lag.displayedDelta != nil`，`_ageLag`
+/// 跨版本保留）的用户锁存为已解除，摘表几周、冬季 VO2 估计稀少让窗内计数跌破门槛也不回到校准中。
+/// 生效的校准中 = 门判校准中且从没显示过；此时 `displayedDelta = nil` 且**不推进**滞后状态（`lag` 原样），
+/// 解除后第一次周更按「首次显示」立即显示。返回的 `isCalibrating` 是生效值，调用方据它决定体型是否推进。
 ///
-/// (b 0.09, r mid) 的贡献只算一趟：中心 Δ、区间（中心与统计项）与持久化的 `contributions` 出自同一份。
+/// (b 0.09, r mid) 的贡献只算一趟：中心 Δ、区间与持久化的 `contributions` 出自同一份。
 public enum WeeklyAgeUpdater {
 
     public static func update(
         _ lag: inout DisplayLagState,
         inputs: AgeInputs,
-        isCalibrating: Bool,
+        gateIsCalibrating: Bool,
         weekIndex: Int
     ) -> BaselineAgeEstimate {
         let contributions = BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)
         let delta = BaselineAgeCalculator.center(of: contributions, ageYears: inputs.profile.ageYears)
         let interval = AgeIntervalPropagator.interval(inputs, midContributions: contributions)
+        let isCalibrating = gateIsCalibrating && lag.displayedDelta == nil
         let displayed: Int?
         if isCalibrating {
             displayed = nil

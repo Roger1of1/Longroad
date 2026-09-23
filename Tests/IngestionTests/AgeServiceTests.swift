@@ -281,6 +281,7 @@ struct AgeServiceTests {
         #expect(event.gate.scoredNights == 60)
         #expect(event.gate.sriValidWeeks == 5)
         #expect(event.gate.vo2MaxSamples == 3)
+        #expect(event.gate.vo2MaxSamplesTotal == 3)
         #expect(event.gate.walkingSpeedWeeks >= 4)
         #expect(event.gate.daysSinceFirstScored == 61)
         // RHR 贡献非灰：水平来自事件里的 DLM 输出（52 bpm，参照 60 → 偏年轻）。
@@ -290,8 +291,47 @@ struct AgeServiceTests {
         // 体型平滑：首次推进 = Δ。
         #expect(event.bodyShape.smoothedDelta == settlement.weekly.delta)
         #expect(event.bodyShape.lastWeekIndex == settlement.weekly.weekIndex)
-        // VO2 样本查的是 60 日窗。
-        #expect(await health.lastRange == EngineFixtures.date(day: 61, hour: 7.5).addingTimeInterval(-60 * 86_400)..<EngineFixtures.date(day: 61, hour: 7.5))
+        // VO2 样本查全部历史（观测只用 60 日窗，校准门还要累计条数）。
+        #expect(await health.lastRange == Date.distantPast..<EngineFixtures.date(day: 61, hour: 7.5))
+    }
+
+    @Test("解除是一次性的：解除后 SRI 有效周跌到 3（门又判校准中），年龄行照出、体型照推进")
+    func exitedUserStaysReleasedWhenCountsDrop() async throws {
+        let store = try makeStore()
+        // 第 0–59 天三件套 + Apple 日聚合 + engineRun 事件，之后没有新睡眠（例如摘表）。
+        let history = EngineFixtures.consecutiveDays(60)
+        let fetchedAt = EngineFixtures.date(day: 400)
+        for record in history.cycles { _ = try await store.ingest(cycle: record, fetchedAt: fetchedAt) }
+        for record in history.sleeps { _ = try await store.ingest(sleep: record, fetchedAt: fetchedAt) }
+        for record in history.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+            _ = try await store.ingest(recovery: record, fetchedAt: fetchedAt)
+        }
+        for day in 0..<60 { _ = try await store.ingest(appleDaily: EngineFixtures.appleDaily(day: day), fetchedAt: fetchedAt) }
+        let encoder = JSONEncoder()
+        try await store.appendEvents((0..<60).map { day in
+            (cycleID: "\(day + 1)", kind: EngineService.engineRunEventKind,
+             detail: try encoder.encode(output(day: day)), at: EngineFixtures.date(day: 60, hour: 7))
+        })
+        let health = StubHealth(vo2: [
+            (EngineFixtures.date(day: 20), 44), (EngineFixtures.date(day: 40), 45), (EngineFixtures.date(day: 55), 46),
+        ])
+        let service = try makeService(store: store, health: health)
+
+        let exited = try await settle(service, day: 60, output: output(day: 60))
+        #expect(exited.weekly.isCalibrating == false)
+        let shownDelta = try #require(exited.weekly.displayedDelta)
+
+        // 两周后（第 75 天清晨）：第 60 天之后没有睡眠，5 个周窗里末两个（第 60–67、67–74 天）不足 5 个有效日
+        // → SRI 有效周 3 < 4，门按本周计数判校准中；其余三门仍过。
+        let later = try await settle(service, day: 74, output: output(day: 74))
+        let events = try await weeklyEvents(in: store)
+        #expect(events.count == 2)
+        let second = try #require(events.last)
+        #expect(second.gate.sriValidWeeks == 3)
+        #expect(later.weekly.isCalibrating == false, "已解除过：锁存")
+        #expect(later.weekly.displayedDelta == shownDelta)
+        #expect(later.ageLine.hasPrefix("比实际"))
+        #expect(second.bodyShape.lastWeekIndex == later.weekly.weekIndex, "体型照推进")
     }
 
     @Test("状态行解不开时按空状态处理：不崩、照常周更")

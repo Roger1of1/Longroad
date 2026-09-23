@@ -108,6 +108,36 @@ struct AgeInputsBuilderTests {
         #expect(observation?.isStale == true)
         // 校准门只数近 8 周（56 天）：第 10 天在 50 天前、第 20 天在 40 天前、第 30 天在 30 天前 → 3。
         #expect(gate.vo2MaxSamples == 3)
+        // 累计不限窗：第 0 天那条也算（30 在可信范围内）；第 25 天的 12 不合格 → 4。
+        #expect(gate.vo2MaxSamplesTotal == 4)
+    }
+
+    @Test("CalibrationGateInputs Codable：往返逐字段相同；3.2.0 之前的事件没有累计键时按窗内计数补")
+    func gateInputsCodable() throws {
+        let gate = CalibrationGateInputs(
+            vo2MaxSamples: 2, vo2MaxSamplesTotal: 9, scoredNights: 60, sriValidWeeks: 5, walkingSpeedWeeks: 7, daysSinceFirstScored: 61
+        )
+        #expect(try JSONDecoder().decode(CalibrationGateInputs.self, from: JSONEncoder().encode(gate)) == gate)
+        let legacy = Data(#"{"vo2MaxSamples":2,"scoredNights":60,"sriValidWeeks":5,"walkingSpeedWeeks":7,"daysSinceFirstScored":61}"#.utf8)
+        let decoded = try JSONDecoder().decode(CalibrationGateInputs.self, from: legacy)
+        #expect(decoded.vo2MaxSamplesTotal == 2)
+        #expect(decoded.scoredNights == 60 && decoded.daysSinceFirstScored == 61)
+    }
+
+    @Test("VO2 max 累计条数：不限 60 日窗，只数不晚于 now、有限且在可信范围内的样本；观测仍只用 60 日窗")
+    func vo2MaxCumulativeCount() {
+        let vo2: [(date: Date, value: Double)] = [
+            (EngineFixtures.date(day: -400), 41),   // 一年多以前：只进累计
+            (EngineFixtures.date(day: -200), 90),   // 超出可信范围：不计
+            (EngineFixtures.date(day: -100), .nan), // 非有限：不计
+            (EngineFixtures.date(day: 50), 45),
+            (EngineFixtures.date(day: 61), 47),     // 晚于 now：不计
+        ]
+        let (inputs, gate) = build(vo2: vo2)
+        #expect(gate.vo2MaxSamples == 1)
+        #expect(gate.vo2MaxSamplesTotal == 2)
+        #expect(inputs.metrics[.vo2Max]?.value == 45, "观测只用 60 日窗")
+        #expect(build().gate.vo2MaxSamplesTotal == 0)
     }
 
     @Test("28 日内有样本则不 stale；窗内一条都没有则 VO2 max 不出现在字典里")

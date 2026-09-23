@@ -12,6 +12,8 @@ import Foundation
 ///   各项同号时逐位不变。
 ///   同一版：`IntegerLag` 的「连续两次同侧」按规格 6.4 字面——上周与本周的候选都出了带、在显示整数同一侧即改成本周候选，
 ///   不再要求两次是同一个整数（显示 3 时候选先 4 后 5，原先要等到 MDC95 才改）。
+///   同一版：「校准中」锁存——已经显示过年龄的用户（`DisplayLagState.displayedDelta != nil`）不再因窗内计数跌破门槛回到
+///   校准中（`WeeklyAgeUpdater`）；VO2 max 门改为「近 8 周窗内 ≥1 条且累计 ≥3 条」（`CalibrationGate`）。
 /// 依赖边界：只 import Foundation、VitalsCore、ModelEngine（`UserProfile`、`Sex`）；不读时钟、日历、随机数。
 /// Task 3：`AgeParameters` 常量表、`BaselineAgeCalculator` 中心值、`RetentionConsistencyCheck`；Task 4 区间与周更；Task 5 微生命。
 public enum AgeEngine {

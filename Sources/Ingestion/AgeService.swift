@@ -11,8 +11,9 @@ import VitalsCore
 /// 每次结算做三件事：
 /// 1. **日更**：昨日行为项（上一周期白天的步数 + 昨夜主睡眠 TST）→ `DailyMicrolifeSettler` 的微生命；`MicrolifeLadderBuilder` 的阶梯。
 /// 2. **周更**：`WeekIndex.index(at)` 大于库里 `_ageWeekly` 快照的 `weekIndex` 时算一次——`AgeInputsBuilder` 从近期
-///    `engineRun` 事件、60 日 Apple 日聚合与 VO2 max 样本、37 日睡眠和打分夜账本建 `AgeInputs` 与校准门计数，
-///    `WeeklyAgeUpdater` 推进整数滞后（`_ageLag`），`BodyShapeSmoother` 推进体型（`_bodyShape`，校准中不推进），
+///    `engineRun` 事件、60 日 Apple 日聚合、全部 VO2 max 样本、37 日睡眠和打分夜账本建 `AgeInputs` 与校准门计数，
+///    `WeeklyAgeUpdater` 推进整数滞后（`_ageLag`；解除过校准中的用户锁存为已解除），`BodyShapeSmoother` 推进体型
+///   （`_bodyShape`，生效的校准中不推进），
 ///    三份状态各存一行、落一条 `ageWeekly` 事件；同一周再结算复用上次估计。引擎失败（`output == nil`）时沿用上次估计，
 ///    没有上次才现算。周更要的库读与 HealthKit 查询只在这一支里做，复用上次估计的结算只读 `engineRun` 事件（ρ 要它）。
 ///    `_ageWeekly` 的负载是估计加打分夜账本（`AgeInputsBuilder.ScoredNightsLedger`）：周更只取账本边界之后开始的周期与
@@ -92,13 +93,14 @@ public actor AgeService: AgeSettling {
                 appleDailies: sources.appleDailies, vo2MaxSamples: sources.vo2MaxSamples,
                 sleeps: sources.sleeps, now: timestamp, calendar: calendar
             )
-            let isCalibrating = CalibrationGate.isCalibrating(
-                vo2MaxSamples: gate.vo2MaxSamples, scoredNights: gate.scoredNights,
-                sriValidWeeks: gate.sriValidWeeks, walkingSpeedWeeks: gate.walkingSpeedWeeks,
-                daysSinceFirstScored: gate.daysSinceFirstScored
+            let gateIsCalibrating = CalibrationGate.isCalibrating(
+                vo2MaxSamples: gate.vo2MaxSamples, vo2MaxSamplesTotal: gate.vo2MaxSamplesTotal,
+                scoredNights: gate.scoredNights, sriValidWeeks: gate.sriValidWeeks,
+                walkingSpeedWeeks: gate.walkingSpeedWeeks, daysSinceFirstScored: gate.daysSinceFirstScored
             )
-            weekly = WeeklyAgeUpdater.update(&lag, inputs: inputs, isCalibrating: isCalibrating, weekIndex: weekIndex)
-            if !isCalibrating {
+            // 已经解除过的用户由 WeeklyAgeUpdater 锁存；体型按生效的校准中推进。
+            weekly = WeeklyAgeUpdater.update(&lag, inputs: inputs, gateIsCalibrating: gateIsCalibrating, weekIndex: weekIndex)
+            if !weekly.isCalibrating {
                 BodyShapeSmoother.update(&bodyShape, posteriorDelta: weekly.delta, weekIndex: weekIndex)
             }
             try await persistWeekly(
@@ -106,7 +108,7 @@ public actor AgeService: AgeSettling {
                 lag: lag, bodyShape: bodyShape, gate: gate, cycle: cycle, at: timestamp
             )
             logger.notice(
-                "周更 \(weekIndex, privacy: .public)：Δ \(weekly.delta, privacy: .public)，校准中 \(isCalibrating, privacy: .public)"
+                "周更 \(weekIndex, privacy: .public)：Δ \(weekly.delta, privacy: .public)，校准中 \(weekly.isCalibrating, privacy: .public)（门 \(gateIsCalibrating, privacy: .public)）"
             )
         }
 
@@ -161,7 +163,8 @@ public actor AgeService: AgeSettling {
         let sleeps = try await store.sleeps(from: sleepStart, to: .distantFuture)
         let sampleStart = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.vo2MaxWindowDays) * 86_400)
         let appleDailies = try await store.appleDailies(from: sampleStart, to: .distantFuture)
-        let vo2 = try await health.vo2MaxSamples(from: sampleStart, to: now)
+        // VO2 max 取全部历史：观测只用 60 日窗，校准门还要累计合格条数（「窗内 ≥1 且累计 ≥3」）。估计稀疏（≤ 1 条/天），每周一次。
+        let vo2 = try await health.vo2MaxSamples(from: .distantPast, to: now)
         return WeeklySources(
             scoredNights: scored.count, firstScoredCycleStart: scored.firstScoredCycleStart, ledger: scored.ledger,
             appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps

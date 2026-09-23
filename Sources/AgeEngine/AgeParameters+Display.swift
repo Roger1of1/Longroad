@@ -37,7 +37,9 @@ extension AgeParameters {
         /// 解除条件：VO2 max ≥3 次合格估计、夜间 RHR/HRV ≥21 晚、SRI ≥4 个有效周、步速 ≥4 周。
         /// 计划附录 B 第 6 条裁定：VO2 max 与步速的门只在该指标近 `sampleWindowDays` 内有过 ≥1 个样本时生效——
         /// 无 iPhone 步态数据（或从不出门跑步）的用户否则永远校准中；无样本视为「不可用」并在贡献里标灰。
-        /// 调用方（Task 11）传入的 `vo2MaxSamples` / `walkingSpeedWeeks` 因此是**近 8 周窗内**的计数，不是累计。
+        /// 调用方（Task 11）传入的 `vo2MaxSamples` / `walkingSpeedWeeks` 因此是**近 8 周窗内**的计数；VO2 max 另传累计条数，
+        /// 门是「窗内 ≥1 且累计 ≥3」（每 8 周只有 1–2 条估计的用户否则永远校准中；2026-09-22 第二波裁定）。
+        /// 这些门只判首次解除，解除后由 `WeeklyAgeUpdater` 锁存。
         public enum CalibrationExit {
             public static let vo2MaxSamples: Int = 3
             public static let scoredNights: Int = 21
