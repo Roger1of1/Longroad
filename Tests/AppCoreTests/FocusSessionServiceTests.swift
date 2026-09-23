@@ -191,6 +191,37 @@ struct FocusSessionServiceTests {
         #expect(try await harness.service.end(reason: .user) == nil)
     }
 
+    @Test("成本拉桶只问心率一列（区间 [开始, 结束)），成本与改前「日内桶取心率列」算出的逐项相同")
+    func costQueriesHeartRateColumnOnly() async throws {
+        let harness = try await Harness()
+        let started = try await harness.service.start(kind: .reading)
+        // 与上一条同一套桶：读段心率 70、走动段 90 / 400 步、回落桶 61；中间挖掉一个心率桶，覆盖率不是 1。
+        var hr: [Date: Double] = [:]
+        var steps: [Date: Double] = [:]
+        for index in 0..<10 {
+            let start = started.start.addingTimeInterval(Double(index) * 300)
+            if index != 3 { hr[start] = index == 8 ? 90 : (index == 9 ? 61 : 70) }
+            steps[start] = index == 8 ? 400 : 0
+        }
+        await harness.scene.querying.setBucketStatistics(hr, for: .heartRate)
+        await harness.scene.querying.setBucketStatistics(steps, for: .stepCount)
+        let until = started.start.addingTimeInterval(50 * 60)
+        harness.scene.clock.set(until)
+
+        let result = try #require(try await harness.service.end(reason: .user))
+
+        // 成本那次查询（区间从会话开始起；场景刷新的日内桶从起床栅格起、HR_base 从 14 天前起，不混进来）。
+        let costCalls = await harness.scene.querying.bucketStatisticsCalls.filter { $0.range.lowerBound == started.start }
+        #expect(costCalls.map(\.quantity) == [.heartRate])
+        #expect(costCalls.first?.range == started.start..<until)
+        // 改前的路径：日内桶（步数 + 心率两列）取心率列，喂同一个计算器。
+        let baseline = try #require(await harness.scene.service.heartRateBaseline())
+        let legacyBuckets = try await harness.scene.health.intradayBuckets(from: started.start, to: until)
+            .map { HeartRateBucket(start: $0.start, meanHR: $0.heartRate) }
+        #expect(result.cost == FocusCostCalculator.cost(session: result.state, buckets: legacyBuckets, baseline: baseline, until: until))
+        #expect(result.cost.hrCoverage == 0.9)
+    }
+
     @Test("拉桶失败也回喂空桶：覆盖 0、只说坐了多久，Live Activity 照常 end")
     func costFallsBackToEmptyBucketsOnHealthFailure() async throws {
         let harness = try await Harness()

@@ -174,38 +174,73 @@ public actor HealthKitSource {
     ///
     /// 某个量没有白名单内的来源时该量整列 nil（不抛）：没手表的用户步数照常、心率全空 → 识别恒为未知，与规格 10.4「未知」一致。
     /// 来源缓存未就绪照抛（`HealthSourceError.sourceCacheNotReady`）。`to ≤ from` 或桶长非正给空数组。
+    /// 只要心率时用 `heartRateBuckets(from:to:bucketLength:)`，不陪着拉步数。
     public func intradayBuckets(
         from: Date, to: Date, bucketLength: TimeInterval = HealthKitSource.heartRateBucketLength
     ) async throws -> [ActivityBucket] {
         guard to > from, bucketLength > 0 else { return [] }
         // 两个量互不依赖，并发发出；按步数、心率的顺序取结果（同时抛错时浮出步数那个，与串行时一致）。
-        async let stepBuckets = bucketStatistics(.stepCount, from: from, to: to, bucketLength: bucketLength)
-        async let heartRateBuckets = bucketStatistics(.heartRate, from: from, to: to, bucketLength: bucketLength)
-        let (steps, heartRate) = try await (stepBuckets, heartRateBuckets)
+        async let stepColumn = bucketStatistics(.stepCount, from: from, to: to, bucketLength: bucketLength)
+        async let heartRateColumn = bucketStatistics(.heartRate, from: from, to: to, bucketLength: bucketLength)
+        let (steps, heartRate) = try await (stepColumn, heartRateColumn)
         return Self.assembleBuckets(from: from, to: to, bucketLength: bucketLength, steps: steps, heartRate: heartRate)
     }
 
-    /// 纯函数：把两张「桶起点 → 值」表铺到 `[from, to)` 的完整栅格上。桶起点 = from + k·bucketLength，与 HealthKit
-    /// `anchorDate: from` 的对齐一致；统计表里的起点按同一栅格取整后归桶（防止 HealthKit 返回的起点有亚秒抖动）。
+    /// `[from, to)` 的心率桶均值（只要手表来源），**只查心率一列**：成本四量（规格 10.5）只要心率，不必陪着拉一列步数。
+    ///
+    /// 栅格与 `intradayBuckets` 相同——锚在 `from`、完整栅格、按桶起点升序，没样本的桶 `meanHR` 为 nil——同一区间逐桶等于
+    /// 它的 `heartRate` 列（两者共用 `gridStarts` 与 `heartRateBySlot`）。没有手表来源时整列 nil（不抛）；来源缓存未就绪照抛；
+    /// `to ≤ from` 或桶长非正给空数组。
+    public func heartRateBuckets(
+        from: Date, to: Date, bucketLength: TimeInterval = HealthKitSource.heartRateBucketLength
+    ) async throws -> [HeartRateBucket] {
+        guard to > from, bucketLength > 0 else { return [] }
+        let heartRate = try await bucketStatistics(.heartRate, from: from, to: to, bucketLength: bucketLength)
+        return Self.assembleHeartRateBuckets(from: from, to: to, bucketLength: bucketLength, heartRate: heartRate)
+    }
+
+    /// 纯函数：把两张「桶起点 → 值」表铺到 `[from, to)` 的完整栅格上（`gridStarts`）。步数同格多条相加，心率见 `heartRateBySlot`。
     static func assembleBuckets(
         from: Date, to: Date, bucketLength: TimeInterval, steps: [Date: Double], heartRate: [Date: Double]
     ) -> [ActivityBucket] {
-        func slot(_ date: Date) -> Int {
-            Int((date.timeIntervalSince(from) / bucketLength).rounded(.down))
-        }
         var stepsBySlot: [Int: Double] = [:]
-        for (start, value) in steps { stepsBySlot[slot(start), default: 0] += value }
-        var heartRateBySlot: [Int: Double] = [:]
-        for (start, value) in heartRate { heartRateBySlot[slot(start)] = value }
-
-        let count = Int((to.timeIntervalSince(from) / bucketLength).rounded(.up))
-        return (0..<count).map { index in
-            ActivityBucket(
-                start: from.addingTimeInterval(Double(index) * bucketLength),
-                steps: stepsBySlot[index],
-                heartRate: heartRateBySlot[index]
-            )
+        for (start, value) in steps {
+            stepsBySlot[slot(of: start, from: from, bucketLength: bucketLength), default: 0] += value
         }
+        let heartRates = heartRateBySlot(heartRate, from: from, bucketLength: bucketLength)
+        return gridStarts(from: from, to: to, bucketLength: bucketLength).enumerated().map { index, start in
+            ActivityBucket(start: start, steps: stepsBySlot[index], heartRate: heartRates[index])
+        }
+    }
+
+    /// 纯函数：心率一张表铺到 `[from, to)` 的完整栅格上，与 `assembleBuckets` 的心率列同一栅格、同一归桶。
+    static func assembleHeartRateBuckets(
+        from: Date, to: Date, bucketLength: TimeInterval, heartRate: [Date: Double]
+    ) -> [HeartRateBucket] {
+        let heartRates = heartRateBySlot(heartRate, from: from, bucketLength: bucketLength)
+        return gridStarts(from: from, to: to, bucketLength: bucketLength).enumerated().map { index, start in
+            HeartRateBucket(start: start, meanHR: heartRates[index])
+        }
+    }
+
+    /// 栅格：第 k 桶起点 = from + k·bucketLength，k ∈ [0, ⌈(to − from) / bucketLength⌉)，与 HealthKit `anchorDate: from` 的对齐一致。
+    private static func gridStarts(from: Date, to: Date, bucketLength: TimeInterval) -> [Date] {
+        let count = Int((to.timeIntervalSince(from) / bucketLength).rounded(.up))
+        return (0..<count).map { from.addingTimeInterval(Double($0) * bucketLength) }
+    }
+
+    /// 统计表里的桶起点 → 栅格下标：按同一栅格向下取整（防止 HealthKit 返回的起点有亚秒抖动）。
+    private static func slot(of date: Date, from: Date, bucketLength: TimeInterval) -> Int {
+        Int((date.timeIntervalSince(from) / bucketLength).rounded(.down))
+    }
+
+    /// 心率表按栅格下标归位。HealthKit 每格只回一条均值，只有起点抖动才会两条撞同一格，那时留下后遍历到的一条。
+    private static func heartRateBySlot(_ heartRate: [Date: Double], from: Date, bucketLength: TimeInterval) -> [Int: Double] {
+        var bySlot: [Int: Double] = [:]
+        for (start, value) in heartRate {
+            bySlot[slot(of: start, from: from, bucketLength: bucketLength)] = value
+        }
+        return bySlot
     }
 
     private func bucketStatistics(
