@@ -5,7 +5,8 @@ import VitalsCore
 /// 设置页改过的走动节奏（规格 10.5 节奏表「可在设置页改」）：按今晨状态档四格，没改的格为 nil、用 `Rhythm.standard(for:)`。
 ///
 /// 存四个具名字段而不是 `[StatusTier: Rhythm]`：枚举键的字典在 JSON 里编成扁平数组，读起来与手改都别扭；四格是固定的。
-/// 阶段 4 实验期间由规格 9.2 的随机化覆盖（在 `FocusSessionMachine.start(rhythm:)` 那一层，本类型不知道）。
+/// 阶段 4 实验（规格 9.2）：本人覆盖了今晨那一档时，那场不随机化、用覆盖值（`ExperimentPlanner.skipReason` 的 `userOverride`，
+/// 用户亲手定的节奏优先）；没覆盖的档由实验计划给每对节奏（`FocusSessionMachine.start(rhythms:)` 那一层，本类型不知道）。
 public struct RhythmOverrides: Sendable, Equatable, Codable, Hashable {
     public var go: Rhythm?
     public var steady: Rhythm?

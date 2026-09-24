@@ -23,6 +23,7 @@ struct ExperimentCodecTests {
         full.ratingSource = .sessionEnd
         full.hrElevationBPM = 6.333333333333333
         full.hrCoverage = 0.8
+        full.hrBaselineBPM = 58.5
         full.hrFinalizedAt = ExperimentFixture.at(60 * 30)
         full.walkBeforeSteps = 612
         full.walkAdopted = true

@@ -102,4 +102,46 @@ struct UnitEligibilityTests {
         last.recordSessionEnd(timedOut)
         #expect(last.effectiveMinutes == 20 && last.truncatedByTimeout == true)
     }
+
+    /// 裁定 R4-7-1（2026-09-24）：规格 9.2 字面「会话未被 3 小时兜底截断」是**整场**口径——兜底收尾多半是忘了结束，
+    /// 段内是否真在读书不可信，所以兜底收尾那场的每个读段都不合格，不只是被截的末段；有效分钟照实记（审计用）。
+    @Test("兜底收尾的会话：前面完整的读段也全部不合格（裁定 R4-7-1）")
+    func timeoutDisqualifiesWholeSession() {
+        let rhythms = [Rhythm(readingMinutes: 50, walkingMinutes: 5)]
+        let readings = ExperimentFixture.readingSession(rhythms: rhythms).plannedSegments.filter { $0.kind == .reading }
+        #expect(readings.count == 4)   // 0–50、55–105、110–160、165–180（末段被兜底截断）
+        func recorded(_ k: Int, _ session: FocusSessionState) -> ExperimentUnit {
+            var unit = ExperimentUnit(
+                sessionID: ExperimentFixture.sessionID, readingIndex: k, plannedStart: readings[k].start, plannedEnd: readings[k].end,
+                assignedReadingMinutes: 50, walkBeforeMinutes: k == 0 ? nil : 5,
+                pWalk: nil, pInterval: nil, walkBeforeHigh: nil, intervalHigh: nil, carryWalkHigh: nil, carryIntervalHigh: nil,
+                skipReason: nil, statusTier: .go, cycleID: ExperimentFixture.cycleID, labelsAtStart: [], isRestDay: nil
+            )
+            unit.recordSessionEnd(session)
+            return unit
+        }
+
+        // 兜底收尾（包括 app 睡着后在兜底之后补记的手动结束，状态机一律改记为 timeout）：四段全部带截断原因。
+        for session in [
+            ExperimentFixture.endedReadingSession(rhythms: rhythms, endMinutes: 180, reason: .timeout),
+            ExperimentFixture.endedReadingSession(rhythms: rhythms, endMinutes: 200, reason: .user),
+        ] {
+            #expect(session.endReason == .timeout)
+            let units = readings.indices.map { recorded($0, session) }
+            #expect(units.map(\.effectiveMinutes) == [50, 50, 50, 15])
+            #expect(units.allSatisfy { $0.truncatedByTimeout == true })
+            for unit in units {
+                #expect(UnitEligibility.evaluate(unit: unit, dayLabels: [], acuteCandidateActive: false)
+                    == EligibilityVerdict(eligible: false, reasons: [Reason.truncatedByTimeout]))
+                #expect(!FocusSessionMachine.isEligibleReadingSegment(readings[unit.readingIndex], session: session))
+            }
+        }
+
+        // 对照：兜底前一分钟本人结束——前三段完整合格，末段读了 14 分钟也合格（未被兜底截断）。
+        let userEnded = ExperimentFixture.endedReadingSession(rhythms: rhythms, endMinutes: 179, reason: .user)
+        let units = readings.indices.map { recorded($0, userEnded) }
+        #expect(units.map(\.effectiveMinutes) == [50, 50, 50, 14])
+        #expect(units.allSatisfy { $0.truncatedByTimeout == false })
+        #expect(units.allSatisfy { UnitEligibility.evaluate(unit: $0, dayLabels: [], acuteCandidateActive: false).eligible })
+    }
 }

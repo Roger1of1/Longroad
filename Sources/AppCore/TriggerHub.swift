@@ -28,6 +28,10 @@ import os
 /// 降为位置刷新，不重复扣结算预算。
 /// 运动会话的自动收尾只走会话兜底检查（它读识别状态的 `lastExerciseEnd`，带「晚于会话开始」守卫），与每次场景刷新合在同一个任务里。
 ///
+/// **实验单元的迟到补填**（阶段 4 Task 8，规格 18「手表心率同步延迟」）：每次结算成功（`settled` / `provisional` / `corrected`）后、
+/// 场景刷新之后调一次 `lateOutcomes`（组合根接 `ExperimentUnitService.fillLateOutcomes()`）。结算成功说明设备已解锁、HealthKit 可读，
+/// 且一天至少一次；已结算、待打分、无数据、限流、需重授权都不调。
+///
 /// 任何一步抛错记日志、不向上抛：触发是尽力而为，下一个触发会再来。锁屏读不到 HealthKit（`AppCoreError.healthDataLocked`）只记一条 notice。
 public actor TriggerHub {
     /// 睡眠观察者的第二道过滤：WHOOP 写入的 `endDate` 在最近 12 小时内（规格 11.4 触发 1）。
@@ -41,6 +45,8 @@ public actor TriggerHub {
 
     /// 首次启动回填的一次运行（组合根把 `BackfillService.run(engine:)` 连同当前引擎包进来）。
     public typealias BackfillRun = @Sendable () async -> BackfillRunResult
+    /// 实验单元的迟到补填（组合根把 `ExperimentUnitService.fillLateOutcomes()` 包进来）。
+    public typealias LateOutcomeFill = @Sendable () async -> Void
 
     private let coordinator: any SettlementPerforming
     private let scene: SceneService
@@ -48,6 +54,7 @@ public actor TriggerHub {
     private let focus: FocusSessionService?
     private let now: @Sendable () -> Date
     private let backfill: BackfillRun?
+    private let lateOutcomes: LateOutcomeFill?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "trigger-hub")
 
     private var sceneRefresh: SceneRefresh?
@@ -57,10 +64,12 @@ public actor TriggerHub {
 
     /// - `focus`：会话服务；nil 时不做会话兜底与运动自动收尾（测试或阶段 3 之前的组合）。
     /// - `backfill`：首次启动回填的一次运行；nil 时 `continueBackfill()` 什么也不做（测试或阶段 3 之前的组合）。
+    /// - `lateOutcomes`：实验单元的迟到补填（见类型注释）；nil 时不做（测试或阶段 4 之前的组合）。
     public init(
         coordinator: any SettlementPerforming, scene: SceneService, health: HealthKitSource,
         focus: FocusSessionService? = nil, now: @escaping @Sendable () -> Date,
-        backfill: BackfillRun? = nil
+        backfill: BackfillRun? = nil,
+        lateOutcomes: LateOutcomeFill? = nil
     ) {
         self.coordinator = coordinator
         self.scene = scene
@@ -68,6 +77,7 @@ public actor TriggerHub {
         self.focus = focus
         self.now = now
         self.backfill = backfill
+        self.lateOutcomes = lateOutcomes
     }
 
     // MARK: - 首次启动回填（规格 11.3）
@@ -80,6 +90,7 @@ public actor TriggerHub {
         if result.requiresResettlement {
             let settlement = await coordinator.settle(trigger: .backfill)
             await refreshScene(settlementChanged: takeNewSettlement(settlement))
+            await fillLateOutcomesIfSettled(settlement)
         }
         return result
     }
@@ -90,12 +101,14 @@ public actor TriggerHub {
     public func appBecameActive() async {
         let result = await coordinator.settle(trigger: .foreground)
         await refreshScene(settlementChanged: takeNewSettlement(result))
+        await fillLateOutcomesIfSettled(result)
     }
 
     /// 触发 3（解锁后重跑一次）：结算，并补一次场景刷新——锁屏期间的后台唤醒读不到 HealthKit、场景刷新是静默跳过的。
     public func protectedDataAvailable() async {
         let result = await coordinator.settle(trigger: .protectedDataAvailable)
         await refreshScene(settlementChanged: takeNewSettlement(result))
+        await fillLateOutcomesIfSettled(result)
     }
 
     // MARK: - 触发 1 与其它观察者
@@ -130,6 +143,7 @@ public actor TriggerHub {
         if takeNewSettlement(result) {
             await refreshScene(settlementChanged: true)
         }
+        await fillLateOutcomesIfSettled(result)
     }
 
     /// `workoutType` 交付：最近 1 小时内结束的 Apple Watch 锻炼才算「刚结束」，取最晚一条。
@@ -177,6 +191,7 @@ public actor TriggerHub {
             return false
         }
         await refreshScene(settlementChanged: takeNewSettlement(result))
+        await fillLateOutcomesIfSettled(result)
         if backfill != nil {
             let finished = await withTimeout(seconds: backfillTimeout) { await self.continueBackfill() }
             if finished == nil {
@@ -184,6 +199,19 @@ public actor TriggerHub {
             }
         }
         return true
+    }
+
+    // MARK: - 私有：实验单元的迟到补填
+
+    /// 结算成功（本次写了结算：`settled` / `provisional` / `corrected`）才补填；其余结果不调（见类型注释）。
+    private func fillLateOutcomesIfSettled(_ result: SettlementResult) async {
+        guard let lateOutcomes else { return }
+        switch result {
+        case .settled, .provisional, .corrected:
+            await lateOutcomes()
+        case .alreadySettled, .pending, .noData, .needsReauthorization, .rateLimited:
+            return
+        }
     }
 
     // MARK: - 私有：场景刷新合并

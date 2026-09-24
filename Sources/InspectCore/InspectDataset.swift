@@ -81,7 +81,7 @@ public struct InspectDataset: Sendable {
         public let directory: String?
         public let hasWAL: Bool
         public let hasSHM: Bool
-        /// schema 标记文件的内容（`3.0.0`）；缺失为 nil。
+        /// schema 标记文件的内容（如 `4.0.0`）；缺失为 nil。
         public let schemaMarker: String?
         /// 打开方式的说明（只读容器 / 在临时副本上迁移后打开）。
         public let openMode: String

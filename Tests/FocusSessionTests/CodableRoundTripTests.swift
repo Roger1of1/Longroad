@@ -36,7 +36,11 @@ struct CodableRoundTripTests {
     func eventsAndEffects() throws {
         let rating = try #require(SelfRating(rawValue: 5))
         let events: [FocusEvent] = [
-            .start(kind: .reading, at: FocusFixture.start, statusTier: nil, rhythm: Rhythm.standard(for: nil), id: FocusFixture.id),
+            .start(kind: .reading, at: FocusFixture.start, statusTier: nil, rhythms: [Rhythm.standard(for: nil)], id: FocusFixture.id, experimentTag: nil),
+            .start(
+                kind: .reading, at: FocusFixture.start, statusTier: .care,
+                rhythms: [FocusConstants.Rhythms.go, FocusConstants.Rhythms.recover], id: FocusFixture.id, experimentTag: "rhythm-2x2-v1"
+            ),
             .tick(at: FocusFixture.at(1)),
             .userEnd(at: FocusFixture.at(2)),
             .exerciseEnded(at: FocusFixture.at(3)),

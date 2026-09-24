@@ -51,6 +51,8 @@ struct MethodsContentTests {
         let benign = try body(.acuteBenignCauses)
         #expect(["饮酒", "旅行", "大强度训练", "疫苗", "月经周期", "卧室过热"].allSatisfy { benign.contains($0) })
         #expect(try body(.forecastModel).contains("不是测量"))
+        #expect(try body(.experimentPower).contains("关掉自评"))
+        #expect(try body(.experimentPower).contains("兜底自动收尾"))
         #expect(try body(.sleepRegularityApproximation).contains("高估"))
         #expect(MethodsContent.disclaimer.contains("非医疗器械"))
         #expect(MethodsContent.disclaimer.contains("咨询医生"))

@@ -24,6 +24,34 @@ struct NotificationTests {
         #expect(NotificationPlan.requests(for: exercise).isEmpty)
     }
 
+    @Test("走动通知正文用该段自己的分钟数（实验会话每对节奏不同；兜底截短的末段按截短后的长度）")
+    func walkNotificationBodyUsesOwnSegmentMinutes() {
+        let id = UUID()
+        let start = Fixture.at(day: 0, hour: 10)
+        // 读 25 走 10 | 读 50 走 5 | 读 25 走 5 | 读 50 走 10：第 4 对的走动段 170–180 止于兜底（完整 10 分钟）。
+        let rhythms = [
+            Rhythm(readingMinutes: 25, walkingMinutes: 10), Rhythm(readingMinutes: 50, walkingMinutes: 5),
+            Rhythm(readingMinutes: 25, walkingMinutes: 5), Rhythm(readingMinutes: 50, walkingMinutes: 10),
+        ]
+        let session = FocusSessionMachine.start(
+            kind: .reading, at: start, statusTier: .steady, rhythms: rhythms, id: id, experimentTag: "rhythm-2x2-v1"
+        )
+        let specs = NotificationPlan.requests(for: session)
+        #expect(specs.map(\.body) == ["走 10 分钟", "走 5 分钟", "走 5 分钟", "走 10 分钟"])
+        #expect(specs.map(\.at) == FocusSessionMachine.transitionTimes(session))
+        #expect(specs.map(\.id) == (0..<4).map { "focus.walk.\(id.uuidString).\($0)" })
+        // 第一对节奏不代表后面各对：3.1.0 按 `rhythm.walkingMinutes` 会把后面三条都写成 10。
+        #expect(session.rhythm.walkingMinutes == 10)
+
+        // 末段走动被兜底截短：读 25 走 5 ×5 之后读 25 走 10，走动 175–180 只剩 5 分钟。
+        let cut = FocusSessionMachine.start(
+            kind: .reading, at: start, statusTier: .steady,
+            rhythms: Array(repeating: Rhythm(readingMinutes: 25, walkingMinutes: 5), count: 5) + [Rhythm(readingMinutes: 25, walkingMinutes: 10)],
+            id: id, experimentTag: nil
+        )
+        #expect(NotificationPlan.requests(for: cut).map(\.body) == Array(repeating: "走 5 分钟", count: 6))
+    }
+
     @Test("急性红色通知每日 ≤ 1：第二条拒绝，跨当地日重置，计数持久化")
     func acuteRedCapPerDay() async {
         let clock = TestClock(Fixture.at(day: 0, hour: 22))

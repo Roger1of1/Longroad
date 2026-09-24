@@ -68,7 +68,7 @@ extension VitalsStore {
     /// 把 `exportEnvelope()` 产出的载荷写回库里——换机与恢复备份的唯一入口
     /// （规格 11.1：存储文件不进 iCloud Backup，加密 JSON 导出是唯一备份路径；承接清单第五节）。
     ///
-    /// 幂等：同一份载荷导两次，第二次每一行都计入 `unchanged`，不产生重复行。四张表各按自己的键合并：
+    /// 幂等：同一份载荷导两次，第二次每一行都计入 `unchanged`，不产生重复行。各表按自己的键合并：
     /// - 观测：键 (kind, externalID)，用 `sourceUpdatedAt` 判新旧——备份更新则覆盖（`updated`），
     ///   相同则不动（`unchanged`），备份更旧则以本地为准（`skipped`）。`kind` 原样写入、不校验
     ///   是否在 `ObservationKind` 里（R-18-1）：备份通道的首要性质是 export → import → export 逐字节相同。
@@ -78,6 +78,9 @@ extension VitalsStore {
     /// - 事件：追加写，从不改已有行。与本地逐字节相同（recordedAt, cycleID, kind, detail）的行不重复
     ///   插入；按多重集合做差：载荷里出现两次、本地一次，就补插一次。
     /// - Journal 标签：键 (cycleStart, question)，其余三个字段全等则 `unchanged`，否则覆盖。
+    /// - 场景快照：键 generatedAt；专注会话：键 sessionID（阶段 3）。内容全等则 `unchanged`，否则以备份为准覆盖。
+    /// - 实验单元（V4，阶段 4 Task 8）：键 unitID。7 字段全等则 `unchanged`；备份的 `updatedAt` 早于本地则以本地为准
+    ///  （`skipped`——结束、自评、迟到补填都只让单元往前走，旧备份不该把已定稿的结局退回去）；否则以备份为准覆盖（`updated`）。
     ///
     /// **不碰 `EngineStateRecord`**（唯一例外：插入了 `EventLogEntry.whoopReauthKey` 的 degraded 事件时删掉
     /// `EngineStateRecord.whoopReauthFeatureKey` 那一行——它是事件表的缓存，不是派生状态）：与 `exportEnvelope()` 对称，派生状态不进备份、也不从备份来；
@@ -86,10 +89,15 @@ extension VitalsStore {
     /// `EngineService.run(upTo:forceReplay: true)` 整段重放**，不能只在旧快照上推进增量。
     /// 不追加 import 事件（R-18-1）。
     ///
-    /// 整份载荷只 `save()` 一次；中途任何一步抛错都 `rollback()`，库里不会留半份备份，
-    /// actor 的 context 里也不会残留等着被下一次无关 `save()` 顺手提交的脏数据。
+    /// 整份载荷在一个**导入专用的 `ModelContext`** 里写、只 `save()` 一次；中途任何一步抛错（含最后的 save）就把这个
+    /// 上下文整个丢掉，库里不会留半份备份，actor 自己的 `modelContext` 从头到尾没碰过这份载荷，也就不会残留脏数据。
+    /// 不在 actor 的上下文里写再 `rollback()`：实测（2026-09-24，Xcode 26.3 / macOS 15）`save()` 失败后 `rollback()`
+    /// 并不可靠——有一种实体（V4 schema 下是 `RawObservation`）的未保存插入与改动会留在上下文里（`hasChanges` 已是 false，
+    /// fetch 却照样读得到），这个 actor 之后的每次读都会看到并不存在于库里的观测。成功时导入上下文的 save 会合并进
+    /// actor 的上下文（SwiftData 同一容器的上下文之间自动合并，已登记的对象也换成新值；同一实测）。
+    /// `ImportTests.failedImportLeavesStoreUnchanged` 钉住「失败后各表与导入前逐字段相同」。
     ///
-    /// 查既有行不逐条 fetch：五张按键合并的表各整表取一次建成字典（`index(_:by:)`），逐条查字典；
+    /// 查既有行不逐条 fetch：六张按键合并的表各整表取一次建成字典（`index(_:by:)`），逐条查字典；
     /// 插入的新行放回字典，同一载荷里同键的下一条看到的就是它——与逐条 fetch 看得到未保存的插入是同一语义，
     /// `ImportSummary` 的四个计数逐条不变。`RawObservation` 没有索引，逐条 fetch 是 N 次整表扫描。
     ///
@@ -108,10 +116,12 @@ extension VitalsStore {
         // 事件表可能多了 degraded 行（失败回滚也一样清：清记忆只会多一次重扫）。
         defer { forgetDegradationReasons() }
 
+        let context = ModelContext(modelContainer)
+        context.autosaveEnabled = false
         var tally = ImportTally()
         do {
             if !envelope.observations.isEmpty {
-                var observations = try index(RawObservation.self) {
+                var observations = try index(RawObservation.self, in: context) {
                     ObservationKey(kind: $0.kind, externalID: $0.externalID)
                 }
                 for observation in envelope.observations {
@@ -120,37 +130,37 @@ extension VitalsStore {
                         kindValue: observation.kind, externalID: observation.externalID,
                         payload: observation.payload, observedAt: observation.observedAt,
                         sourceUpdatedAt: observation.sourceUpdatedAt, fetchedAt: observation.fetchedAt,
-                        existing: observations[key]
+                        existing: observations[key], in: context
                     )
                     observations[key] = result.row
                     tally.record(result.write)
                 }
             }
             if !envelope.settlements.isEmpty {
-                var settlements = try index(DailySettlement.self) { $0.cycleID }
+                var settlements = try index(DailySettlement.self, in: context) { $0.cycleID }
                 for settlement in envelope.settlements {
-                    try importSettlement(settlement, into: &tally, index: &settlements)
+                    importSettlement(settlement, into: &tally, index: &settlements, in: context)
                 }
             }
-            try importEvents(envelope.events, into: &tally)
+            try importEvents(envelope.events, into: &tally, in: context)
             if !envelope.journalTags.isEmpty {
-                var tags = try index(JournalTag.self) { JournalKey(cycleStart: $0.cycleStart, question: $0.question) }
+                var tags = try index(JournalTag.self, in: context) { JournalKey(cycleStart: $0.cycleStart, question: $0.question) }
                 for tag in envelope.journalTags {
                     let key = JournalKey(cycleStart: tag.cycleStart, question: tag.question)
-                    let result = mergeJournalTag(tag, existing: tags[key])
+                    let result = mergeJournalTag(tag, existing: tags[key], in: context)
                     tags[key] = result.row
                     tally.record(result.write)
                 }
             }
             if !envelope.sceneSnapshots.isEmpty {
-                var scenes = try index(SceneSnapshotRecord.self) { $0.generatedAt }
+                var scenes = try index(SceneSnapshotRecord.self, in: context) { $0.generatedAt }
                 for sceneSnapshot in envelope.sceneSnapshots {
                     let result = applySceneSnapshot(
                         SceneSnapshotSnapshot(
                             cycleID: sceneSnapshot.cycleID, generatedAt: sceneSnapshot.generatedAt,
                             reason: sceneSnapshot.reason, payload: sceneSnapshot.payload
                         ),
-                        existing: scenes[sceneSnapshot.generatedAt]
+                        existing: scenes[sceneSnapshot.generatedAt], in: context
                     )
                     scenes[sceneSnapshot.generatedAt] = result.row
                     tally.record(result.write)
@@ -160,10 +170,10 @@ extension VitalsStore {
             // 本地已有的行），按同一条不变式再裁一次——只保留最近 keepSceneSnapshots 行
             // 这件事任何时候查询都必须成立，不只是 `saveSceneSnapshot` 那条路径上。
             if !envelope.sceneSnapshots.isEmpty {
-                try trimSceneSnapshots()
+                try trimSceneSnapshots(in: context)
             }
             if !envelope.focusSessions.isEmpty {
-                var sessions = try index(FocusSessionRecord.self) { $0.sessionID }
+                var sessions = try index(FocusSessionRecord.self, in: context) { $0.sessionID }
                 for focusSession in envelope.focusSessions {
                     let result = applyFocusSession(
                         FocusSessionSnapshot(
@@ -178,18 +188,36 @@ extension VitalsStore {
                             experimentArm: focusSession.experimentArm,
                             hrCoverage: focusSession.hrCoverage
                         ),
-                        existing: sessions[focusSession.sessionID]
+                        existing: sessions[focusSession.sessionID], in: context
                     )
                     sessions[focusSession.sessionID] = result.row
                     tally.record(result.write)
                 }
             }
-            try modelContext.save()
+            if !envelope.experimentUnits.isEmpty {
+                var units = try index(ExperimentUnitRecord.self, in: context) { $0.unitID }
+                for unit in envelope.experimentUnits {
+                    let incoming = ExperimentUnitSnapshot(
+                        unitID: unit.unitID, sessionID: unit.sessionID, readingIndex: unit.readingIndex,
+                        cycleID: unit.cycleID, plannedStart: unit.plannedStart, payload: unit.payload,
+                        updatedAt: unit.updatedAt
+                    )
+                    if let existing = units[unit.unitID], ExperimentUnitSnapshot(existing) != incoming,
+                       unit.updatedAt < existing.updatedAt {
+                        tally.skipped += 1
+                        continue
+                    }
+                    let result = applyExperimentUnit(incoming, existing: units[unit.unitID], in: context)
+                    units[unit.unitID] = result.row
+                    tally.record(result.write)
+                }
+            }
+            try context.save()
         } catch {
-            // 这一支没有独立测试：能在这里抛的只有 SwiftData 自己的 fetch/save 错误，没有可注入的
-            // 失败点。留着它是因为不 rollback 的后果很具体——半份载荷会被下一次无关的 save()
-            // 顺手提交，而且没人知道。
-            modelContext.rollback()
+            // 能在这里抛的只有 SwiftData 自己的 fetch/save 错误。导入上下文随这次调用一起丢掉（见上方文档：不靠 rollback）；
+            // rollback 只是让它在释放前不再挂着待写的对象。`ImportTests.failedImportLeavesStoreUnchanged` 用只读容器造出
+            // 真实的 save() 失败，断言各表（含改写过的既有行）在 actor 的上下文里与导入前逐字段相同。
+            context.rollback()
             throw error
         }
         return tally.summary
@@ -198,10 +226,10 @@ extension VitalsStore {
     /// 整表取一次建成按键索引。键冲突（正常不会有：各写入路径都先查后写）保留先出现的那行——
     /// 与逐键 `fetch(...).first` 取到的是同一行：两者都不排序，按同一张表的扫描顺序。
     private func index<Model: PersistentModel, Key: Hashable>(
-        _ type: Model.Type, by key: (Model) -> Key
+        _ type: Model.Type, in context: ModelContext, by key: (Model) -> Key
     ) throws -> [Key: Model] {
         var index: [Key: Model] = [:]
-        for row in try modelContext.fetch(FetchDescriptor<Model>()) {
+        for row in try context.fetch(FetchDescriptor<Model>()) {
             let rowKey = key(row)
             if index[rowKey] == nil { index[rowKey] = row }
         }
@@ -210,8 +238,8 @@ extension VitalsStore {
 
     private func importSettlement(
         _ row: ExportEnvelope.Settlement, into tally: inout ImportTally,
-        index: inout [String: DailySettlement]
-    ) throws {
+        index: inout [String: DailySettlement], in context: ModelContext
+    ) {
         guard let quality = DataQuality(rawValue: row.dataQuality) else {
             tally.skipped += 1
             return
@@ -226,20 +254,20 @@ extension VitalsStore {
             headline: row.headline, advice: row.advice,
             dataQuality: quality, isProvisional: row.isProvisional
         )
-        let result = applySettlement(incoming, existing: index[row.cycleID])
+        let result = applySettlement(incoming, existing: index[row.cycleID], in: context)
         index[row.cycleID] = result.row
         tally.record(result.write)
     }
 
     private func importEvents(
-        _ events: [ExportEnvelope.Event], into tally: inout ImportTally
+        _ events: [ExportEnvelope.Event], into tally: inout ImportTally, in context: ModelContext
     ) throws {
         // 先把本地事件表整张读成多重集合（导出也是整张读，量级相同）。载荷里每一行能抵消一条
         // 本地相同行就计 unchanged，抵消不了的才插。这样：载荷里两条逐字节相同的事件、本地零条
         // → 插两条；再导一次 → 两条都被抵消。「存在即跳过」的朴素去重会把前者错成一条。
         var remaining: [EventRow: Int] = [:]
         var reauthorizationTouched = false
-        for entry in try modelContext.fetch(FetchDescriptor<EventLogEntry>()) {
+        for entry in try context.fetch(FetchDescriptor<EventLogEntry>()) {
             remaining[EventRow(entry), default: 0] += 1
         }
         for event in events {
@@ -249,7 +277,7 @@ extension VitalsStore {
                 tally.unchanged += 1
                 continue
             }
-            modelContext.insert(EventLogEntry(
+            context.insert(EventLogEntry(
                 recordedAt: event.recordedAt, cycleID: event.cycleID,
                 kind: event.kind, detail: event.detail
             ))
@@ -260,20 +288,20 @@ extension VitalsStore {
         }
         // 备份带进了「需要重新授权」的事件：标志行（事件表的缓存）失效，下次读回退扫描。与插入同一次 save（整份导入只存一次）。
         if reauthorizationTouched {
-            try forgetWhoopReauthorizationState()
+            try forgetWhoopReauthorizationState(in: context)
         }
     }
 
     /// 按 (cycleStart, question) 合并一条标签；同键的既有行由调用方从预取字典里查好。返回写入结果与写入后的那一行。
     private func mergeJournalTag(
-        _ tag: ExportEnvelope.JournalTag, existing: JournalTag?
+        _ tag: ExportEnvelope.JournalTag, existing: JournalTag?, in context: ModelContext
     ) -> (write: MergeWrite, row: JournalTag) {
         guard let existing else {
             let fresh = JournalTag(
                 cycleStart: tag.cycleStart, cycleEnd: tag.cycleEnd,
                 question: tag.question, answeredYes: tag.answeredYes, notes: tag.notes
             )
-            modelContext.insert(fresh)
+            context.insert(fresh)
             return (.inserted, fresh)
         }
         if existing.cycleEnd == tag.cycleEnd

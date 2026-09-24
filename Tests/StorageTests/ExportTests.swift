@@ -408,14 +408,15 @@ struct ExportTests {
 
         // 字面量而不是拿 VitalsSchema.schema.version.major 自己和自己比——
         // 后者哪怕改回写死的字面量也照样能过，起不到断言作用。
-        // R-15-3：导出的 schemaVersion 跟随 VersionedSchema 的 major，V3 起是 3
-        // （阶段 3 Task 10；换下一个版本时这里会先红，逼着一并决定导入门槛）。
-        #expect(envelope.schemaVersion == 3)
+        // R-15-3：导出的 schemaVersion 跟随 VersionedSchema 的 major，V4 起是 4
+        // （阶段 4 Task 8；换下一个版本时这里会先红，逼着一并决定导入门槛）。
+        #expect(envelope.schemaVersion == 4)
 
-        // 阶段 3 Task 10 新增的两张表：这份夹具没有写任何场景快照或专注会话，
+        // 阶段 3 Task 10 与阶段 4 Task 8 新增的表：这份夹具没有写任何场景快照、专注会话或实验单元，
         // 导出应当是空数组，不是缺键或崩溃。
         #expect(envelope.sceneSnapshots.isEmpty)
         #expect(envelope.focusSessions.isEmpty)
+        #expect(envelope.experimentUnits.isEmpty)
     }
 
     @Test("导出的 engineVersion 来自 _snapshot 行：没有快照是空串，有快照就是快照的版本，不是别的引擎状态行的版本")

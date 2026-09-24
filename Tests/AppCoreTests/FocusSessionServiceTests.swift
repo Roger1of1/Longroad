@@ -110,6 +110,28 @@ struct FocusSessionServiceTests {
         }
     }
 
+    /// 阶段 4 Task 8 回归：不注入 `planner` 时会话服务与 3.1.0 逐位相同——单一节奏、无实验标签、不写实验单元，
+    /// 结束与自评照旧（状态与 3.1.0 的单一节奏原语产出的逐位相同）。
+    @Test("planner 为 nil 时会话行为与 3.1.0 相同（AppCore 回归）")
+    func withoutPlannerMatchesLegacy() async throws {
+        let harness = try await Harness()
+        let state = try await harness.service.start(kind: .reading)
+        let legacy = FocusSessionMachine.start(
+            kind: .reading, at: Fixture.at(day: 0, hour: 10), statusTier: .steady, rhythm: FocusConstants.Rhythms.steady, id: harness.sessionID
+        )
+        #expect(state == legacy)
+        #expect(try CanonicalJSON.encode(state) == CanonicalJSON.encode(legacy))
+        #expect(state.experimentArm == nil)
+        #expect(await harness.notifications.scheduled.allSatisfy { $0.body == "走 5 分钟" })
+        #expect(try await harness.scene.store.activeFocusSession()?.experimentArm == nil)
+
+        harness.scene.clock.set(Fixture.at(day: 0, hour: 10.9))
+        _ = try await harness.service.end(reason: .user)
+        try await harness.service.rate(try #require(SelfRating(rawValue: 3)))
+        #expect(try await harness.service.currentSession()?.selfRating?.rawValue == 3)
+        #expect(try await harness.scene.store.experimentUnits(from: .distantPast, to: .distantFuture).isEmpty)
+    }
+
     @Test("Recover 档读 25 走 10，8 个走动段封顶 8 条通知；kind nil 时按识别选（静坐 → 读书）")
     func rhythmFollowsTierAndNotificationCap() async throws {
         let harness = try await Harness()

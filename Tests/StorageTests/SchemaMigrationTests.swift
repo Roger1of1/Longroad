@@ -59,14 +59,14 @@ struct SchemaMigrationTests {
 
     // MARK: - 版本与计划
 
-    @Test("迁移计划按序含 V1、V2、V3，V1→V2 那一段是轻量迁移（当前生产 schema 是 V3，见 SchemaMigrationV3Tests）")
+    @Test("迁移计划按序含 V1、V2、V3、V4，V1→V2 那一段是轻量迁移（当前生产 schema 是 V4，见 SchemaMigrationV4Tests）")
     func planDeclaresV1ToV2() throws {
         #expect(VitalsSchema.V2.versionIdentifier == Schema.Version(2, 0, 0))
         #expect(
             VitalsSchema.MigrationPlan.schemas.map { $0.versionIdentifier }
-                == [Schema.Version(1, 0, 0), Schema.Version(2, 0, 0), Schema.Version(3, 0, 0)]
+                == [Schema.Version(1, 0, 0), Schema.Version(2, 0, 0), Schema.Version(3, 0, 0), Schema.Version(4, 0, 0)]
         )
-        #expect(VitalsSchema.MigrationPlan.stages.count == 2)
+        #expect(VitalsSchema.MigrationPlan.stages.count == 3)
         let stage = try #require(VitalsSchema.MigrationPlan.stages.first)
         guard case .lightweight(let fromVersion, let toVersion) = stage else {
             Issue.record("V1 → V2 应当是轻量迁移，实际是 \(stage)")

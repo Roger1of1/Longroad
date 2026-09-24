@@ -19,6 +19,9 @@ public struct AppPreferences: Sendable, Equatable, Codable {
     public var onboardingCompleted: Bool
     /// 本人对通知授权做过的选择（引导第五步或设置页）；nil = 没有记录。决定引导结束后是否补申请（`NotificationConsent`）。
     public var notificationChoice: NotificationChoice?
+    /// 规格 9.2 个人随机化实验（读书专注的走动长短 × 间隔）开着。默认开（规格 9.2 前 12 个月固定 p = 0.5）；关掉后会话用
+    /// 节奏表 / 覆盖值，实验单元照样落库、记 `SkipReason.disabled`（规格 13 每个读段一条）。阶段 4 Task 8 新增，旧 JSON 缺键为 true。
+    public var experimentEnabled: Bool
 
     public init(
         hidesAgeLine: Bool = false,
@@ -26,7 +29,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         defersAcuteAlertsToWhoop: Bool = false,
         rhythmOverrides: RhythmOverrides = RhythmOverrides(),
         onboardingCompleted: Bool = false,
-        notificationChoice: NotificationChoice? = nil
+        notificationChoice: NotificationChoice? = nil,
+        experimentEnabled: Bool = true
     ) {
         self.hidesAgeLine = hidesAgeLine
         self.selfRatingEnabled = selfRatingEnabled
@@ -34,10 +38,12 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         self.rhythmOverrides = rhythmOverrides
         self.onboardingCompleted = onboardingCompleted
         self.notificationChoice = notificationChoice
+        self.experimentEnabled = experimentEnabled
     }
 
     private enum CodingKeys: String, CodingKey {
         case hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, onboardingCompleted, notificationChoice
+        case experimentEnabled
     }
 
     public init(from decoder: any Decoder) throws {
@@ -51,6 +57,7 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         onboardingCompleted = try container.decodeIfPresent(Bool.self, forKey: .onboardingCompleted) ?? defaults.onboardingCompleted
         // 解不开的值（以后加了新的选择、旧版本读到）按没有记录，不让整份偏好退回默认。
         notificationChoice = (try? container.decodeIfPresent(NotificationChoice.self, forKey: .notificationChoice)) ?? nil
+        experimentEnabled = try container.decodeIfPresent(Bool.self, forKey: .experimentEnabled) ?? defaults.experimentEnabled
     }
 
     /// 没存过、或存的内容解不开 → 默认值（与 `ProfileSettings.load` 同一取舍：解不开不是用户能修的错）。

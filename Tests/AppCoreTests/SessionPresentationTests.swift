@@ -10,7 +10,7 @@ struct SessionPresentationTests {
 
     private static func started(_ kind: FocusKind, rhythm: Rhythm = FocusConstants.Rhythms.steady) throws -> FocusSessionState {
         let transition = FocusSessionMachine.reduce(
-            nil, event: .start(kind: kind, at: start, statusTier: .steady, rhythm: rhythm, id: UUID())
+            nil, event: .start(kind: kind, at: start, statusTier: .steady, rhythms: [rhythm], id: UUID(), experimentTag: nil)
         )
         return try #require(transition.state)
     }

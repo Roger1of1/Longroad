@@ -4,9 +4,9 @@ import VitalsCore
 /// 合格读段判定（规格 9.2「合格条件」），**在分析时做**：EXOGENOUS 要到次夜才改标，所以标签与急性候选都用分析时的最新值，
 /// 单元里的 `labelsAtStart` 只留作审计。
 ///
-/// 条件（全部满足才合格）：会话已结束并写了结束字段；读段未被 3 小时兜底截断；读段有效 ≥ 10 分钟；
-/// 当日不带 EXOGENOUS / TRAVEL / TRANSIENT_IMMUNE；当日急性候选（R2）未激活。
-/// 前两条的口径由 `ExperimentUnit.recordSessionEnd` 定，与 `FocusSessionMachine.isEligibleReadingSegment` 相同。
+/// 条件（全部满足才合格）：会话已结束并写了结束字段；会话未被 3 小时兜底截断（整场口径，裁定 R4-7-1：兜底收尾那场的读段
+/// 全部不合格）；读段有效 ≥ 10 分钟；当日不带 EXOGENOUS / TRAVEL / TRANSIENT_IMMUNE；当日急性候选（R2）未激活。
+/// 前三条的口径由 `ExperimentUnit.recordSessionEnd` 定，与 `FocusSessionMachine.isEligibleReadingSegment` 相同。
 public enum UnitEligibility {
 
     /// 不合格原因的词表；`reasons` 按这里的顺序列出（截断 → 过短 → 排除标签按 rawValue → 急性候选），全部成立的都列。

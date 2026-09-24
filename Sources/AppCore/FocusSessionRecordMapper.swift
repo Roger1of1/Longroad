@@ -6,6 +6,9 @@ import VitalsCore
 /// `FocusSessionState` ↔ Storage `FocusSessionSnapshot`（规格 10.5「记录」的 13 列）。
 /// 列是状态的完整投影：`segmentsPayload` = 预排段表、`costPayload` = 成本四量（`FocusSessionCodec`），
 /// 其余逐字段对应；`selfRating` 列是事件 `selfRating` 的副本（事件是真相，Task 12 规则）。
+///
+/// 阶段 4 Task 8（FocusSession 3.2.0）：实验会话每对节奏可以不同，记录列 `readingMinutes` / `walkingMinutes` 只存第一对（`rhythm`）；
+/// 每对节奏不另存列——`pairRhythms` 由段表反推，重启恢复后不变。`experimentArm` 列存实验的协议标签（不做实验为 nil）。
 public enum FocusSessionRecordMapper {
 
     public static func snapshot(_ state: FocusSessionState) throws -> FocusSessionSnapshot {

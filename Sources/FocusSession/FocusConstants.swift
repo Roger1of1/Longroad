@@ -4,7 +4,7 @@ import VitalsCore
 /// 专注会话的全部规格常量（规格 10.5、8.2、9.2、15；核对日期 2026-09-19，规格版本 2026-09-12）。
 ///
 /// 规则（阶段 3 计划 Global Constraints「常量集中」）：每条带规格章节号；规格没给数值的加 `// 裁定值，规格未给：<理由>`。
-/// 阶段 4 的随机化（规格 9.2）不改这里：节奏由调用方经 `FocusSessionMachine.start(rhythm:)` /
+/// 阶段 4 的随机化（规格 9.2）不改这里：节奏由调用方经 `FocusSessionMachine.start(rhythms:)` /
 /// `plannedSegments(kind:start:rhythms:)` 注入，这里只是默认表。
 public enum FocusConstants {
 

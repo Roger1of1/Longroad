@@ -77,8 +77,27 @@ public enum VitalsSchema {
         }
     }
 
+    /// 阶段 4 Task 8 布局：V3 全部 7 个模型原样共用（布局都没变），另加 `ExperimentUnitRecord`（规格 9.2 实验单元，
+    /// 每个读段一行）。新表只在 V4 出现，是普通顶层 `@Model` 类；V3 的类都没改列，所以不需要为任何模型再嵌套一个冻结版本
+    ///（R-15-1 只禁止「同一个类的**布局**跨版本变化还同时列在两版里」）。
+    public enum V4: VersionedSchema {
+        public static var versionIdentifier: Schema.Version { .init(4, 0, 0) }
+        public static var models: [any PersistentModel.Type] {
+            [
+                RawObservation.self,
+                V2.EngineStateRecord.self,
+                EventLogEntry.self,
+                V3.DailySettlement.self,
+                JournalTag.self,
+                SceneSnapshotRecord.self,
+                FocusSessionRecord.self,
+                ExperimentUnitRecord.self,
+            ]
+        }
+    }
+
     public enum MigrationPlan: SchemaMigrationPlan {
-        public static var schemas: [any VersionedSchema.Type] { [V1.self, V2.self, V3.self] }
+        public static var schemas: [any VersionedSchema.Type] { [V1.self, V2.self, V3.self, V4.self] }
 
         /// V1 → V2 只加了一列且带默认值，轻量迁移即可：旧行的 `payload` 补成空 `Data()`。
         ///
@@ -101,17 +120,21 @@ public enum VitalsSchema {
         /// 这一步報错退出：`Cannot use staged migration with an unknown coordinator model
         /// version.`（`SwiftDataError.loadIssueModelContainer`）——一旦声明了多段式的
         /// `schemas`，中间断的那一段就必须显式声明，不能再指望隐式推断兜底。
+        ///
+        /// V3 → V4（阶段 4 Task 8）只加一张新表 `ExperimentUnitRecord`，旧表一列不动，轻量迁移：旧行原样保留、新表为空
+        ///（`SchemaMigrationV4Tests.v3StoreMigratesToV4` 用 V3 落盘的库钉住）。
         public static var stages: [MigrationStage] {
             [
                 .lightweight(fromVersion: V1.self, toVersion: V2.self),
                 .lightweight(fromVersion: V2.self, toVersion: V3.self),
+                .lightweight(fromVersion: V3.self, toVersion: V4.self),
             ]
         }
     }
 
     /// 当前 schema。**永远指向最新版本**——落盘容器与内存容器都用它；
     /// `exportEnvelope()` 的 `schemaVersion` 取它的 `version.major`（R-15-3）。
-    public static var schema: Schema { Schema(versionedSchema: V3.self) }
+    public static var schema: Schema { Schema(versionedSchema: V4.self) }
 
     public static func configuration(inMemory: Bool) throws -> ModelConfiguration {
         if inMemory {

@@ -5,17 +5,21 @@ import VitalsCore
 
 @Suite("合格读段与走动段位移（规格 9.2、10.5）")
 struct EligibilityAndWalkTests {
-    @Test("合格读段：≥10 分钟且未被超时截断")
+    @Test("合格读段：≥10 分钟且会话未被兜底截断（整场口径，裁定 R4-7-1）")
     func eligibleReadingSegment() {
         let state = FocusFixture.reading(tier: .go)
         let segments = state.plannedSegments
-        #expect(FocusSessionMachine.isEligibleReadingSegment(segments[0], session: state))
-        #expect(!FocusSessionMachine.isEligibleReadingSegment(segments[1], session: state))   // 走动段
-        // 末段 165 → 180 有 15 min，但被兜底截断。
-        #expect(!FocusSessionMachine.isEligibleReadingSegment(segments[6], session: state))
-        // 用户在 176 min 结束：末段实际 11 min 且早于兜底 → 合格；在 172 结束：7 min → 不合格。
+        // 会话尚未结束：按「将在兜底截断」判，整场都不合格（结局未定）。
+        #expect(segments.allSatisfy { !FocusSessionMachine.isEligibleReadingSegment($0, session: state) })
+        // 兜底收尾：末段 165 → 180 有 15 min 被截断，前面三个完整的 50 分钟读段也不合格（兜底多半是忘了结束）。
+        var timedOut = state
+        FocusSessionMachine.end(&timedOut, at: FocusFixture.at(180), reason: .timeout)
+        #expect(segments.allSatisfy { !FocusSessionMachine.isEligibleReadingSegment($0, session: timedOut) })
+        // 用户在 176 min 结束：末段实际 11 min 且早于兜底 → 合格；前面的完整读段合格，走动段恒不合格；在 172 结束：7 min → 不合格。
         var endedLate = state
         FocusSessionMachine.end(&endedLate, at: FocusFixture.at(176), reason: .user)
+        #expect(FocusSessionMachine.isEligibleReadingSegment(segments[0], session: endedLate))
+        #expect(!FocusSessionMachine.isEligibleReadingSegment(segments[1], session: endedLate))   // 走动段
         #expect(FocusSessionMachine.isEligibleReadingSegment(segments[6], session: endedLate))
         var endedEarly = state
         FocusSessionMachine.end(&endedEarly, at: FocusFixture.at(172), reason: .user)

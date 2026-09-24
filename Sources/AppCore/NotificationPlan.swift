@@ -2,19 +2,28 @@ import FocusSession
 import Foundation
 
 /// 会话的「起身走走」通知计划（规格 10.5「按转换时刻预约本地通知，时间敏感级别；一次会话 ≤ 8 条」）：
-/// 每个走动段起点一条，按时间序取前 8（`FocusSessionMachine.transitionTimes`）；运动会话没有。文案是占位（Task 15 定）。
+/// 每个走动段起点一条，按时间序取前 8（与 `FocusSessionMachine.transitionTimes` 同一组时刻）；运动会话没有。文案是占位（Task 15 定）。
+///
+/// 正文「走 N 分钟」的 N 是**该走动段自己的**分钟数（阶段 4 Task 8）：实验会话每对节奏可以不同（规格 9.2），不能再用会话的
+/// 第一对节奏；被 3 小时兜底截短的末段按截短后的长度（那一刻真正要走的）。段长是整分钟（预排边界都在「起点 + 整分钟」上）。
 public enum NotificationPlan {
 
     public static func requests(for state: FocusSessionState) -> [NotificationRequestSpec] {
-        FocusSessionMachine.transitionTimes(state).enumerated().map { index, at in
+        let walks = state.plannedSegments.filter { $0.kind == .walking }.prefix(FocusConstants.notificationCap)
+        return walks.enumerated().map { index, walk in
             NotificationRequestSpec(
                 id: id(sessionID: state.id, index: index),
-                at: at,
+                at: walk.start,
                 title: AppCoreConstants.Notification.walkTitle,
-                body: AppCoreConstants.Notification.walkBodyPrefix + String(state.rhythm.walkingMinutes) + AppCoreConstants.Notification.walkBodySuffix,
+                body: AppCoreConstants.Notification.walkBodyPrefix + String(minutes(walk)) + AppCoreConstants.Notification.walkBodySuffix,
                 isTimeSensitive: true
             )
         }
+    }
+
+    /// 走动段的整分钟数（至少 1）。
+    private static func minutes(_ walk: Segment) -> Int {
+        max(1, Int(walk.minutes.rounded()))
     }
 
     /// 结束时取消用：与 `requests(for:)` 同一批 id。

@@ -37,11 +37,12 @@ struct AppPreferencesTests {
         #expect(AppPreferences.load(from: defaults) == AppPreferences())
         #expect(AppPreferences().selfRatingEnabled, "自评默认开（规格 10.5）")
         #expect(!AppPreferences().hidesAgeLine)
+        #expect(AppPreferences().experimentEnabled, "节奏实验默认开（规格 9.2）")
 
         let stored = AppPreferences(
             hidesAgeLine: true, selfRatingEnabled: false, defersAcuteAlertsToWhoop: true,
             rhythmOverrides: RhythmOverrides(go: Rhythm(readingMinutes: 55, walkingMinutes: 5), recover: Rhythm(readingMinutes: 20, walkingMinutes: 12)),
-            onboardingCompleted: true
+            onboardingCompleted: true, experimentEnabled: false
         )
         stored.save(to: defaults)
         #expect(AppPreferences.load(from: defaults) == stored)
@@ -54,6 +55,9 @@ struct AppPreferencesTests {
         let loaded = AppPreferences.load(from: defaults)
         #expect(loaded.hidesAgeLine)
         #expect(loaded.selfRatingEnabled && loaded.rhythmOverrides.isEmpty && !loaded.onboardingCompleted)
+        #expect(loaded.experimentEnabled, "阶段 4 之前存的偏好没有 experimentEnabled 键 → 开")
+        defaults.defaults.set(Data(#"{"experimentEnabled":false}"#.utf8), forKey: AppCoreConstants.Settings.preferencesDefaultsKey)
+        #expect(!AppPreferences.load(from: defaults).experimentEnabled)
 
         defaults.defaults.set(Data("not json".utf8), forKey: AppCoreConstants.Settings.preferencesDefaultsKey)
         #expect(AppPreferences.load(from: defaults) == AppPreferences())

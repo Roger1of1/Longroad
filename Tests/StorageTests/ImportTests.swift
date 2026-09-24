@@ -177,6 +177,7 @@ struct ImportTests {
         journalTags: [ExportEnvelope.JournalTag] = [],
         sceneSnapshots: [ExportEnvelope.SceneSnapshot] = [],
         focusSessions: [ExportEnvelope.FocusSession] = [],
+        experimentUnits: [ExportEnvelope.ExperimentUnit] = [],
         schemaVersion: Int = VitalsSchema.schema.version.major
     ) -> ExportEnvelope {
         ExportEnvelope(
@@ -184,8 +185,57 @@ struct ImportTests {
             exportedAt: Date(timeIntervalSince1970: 1_757_000_000),
             observations: observations, settlements: settlements,
             events: events, journalTags: journalTags,
-            sceneSnapshots: sceneSnapshots, focusSessions: focusSessions
+            sceneSnapshots: sceneSnapshots, focusSessions: focusSessions,
+            experimentUnits: experimentUnits
         )
+    }
+
+    /// 载荷侧的实验单元行（会话 `session` 的第 `k` 个读段）。
+    private func experimentUnit(
+        _ session: String, _ k: Int, start: TimeInterval, payload: String = "planned", updatedAt: TimeInterval
+    ) -> ExportEnvelope.ExperimentUnit {
+        ExportEnvelope.ExperimentUnit(
+            unitID: "\(session)#\(k)", sessionID: session, readingIndex: k, cycleID: "c1",
+            plannedStart: Date(timeIntervalSince1970: start), payload: Data(payload.utf8),
+            updatedAt: Date(timeIntervalSince1970: updatedAt)
+        )
+    }
+
+    /// 全表版的「除 exportedAt 外」：`stripTimestamps` 只带阶段 2 的四张表，这里七张表都带上。
+    private func withoutExportedAt(_ envelope: ExportEnvelope) -> ExportEnvelope {
+        ExportEnvelope(
+            schemaVersion: envelope.schemaVersion, engineVersion: envelope.engineVersion,
+            exportedAt: Date(timeIntervalSince1970: 0),
+            observations: envelope.observations, settlements: envelope.settlements,
+            events: envelope.events, journalTags: envelope.journalTags,
+            sceneSnapshots: envelope.sceneSnapshots, focusSessions: envelope.focusSessions,
+            experimentUnits: envelope.experimentUnits
+        )
+    }
+
+    /// `populate` 之外再写一场专注会话与它的三个实验单元（V4 的表），七张表里六张有数据（场景快照不写）。
+    private func populateWithExperiment(_ store: VitalsStore, container: ModelContainer) async throws {
+        try await populate(store, container: container)
+        try await store.upsertFocusSession(FocusSessionSnapshot(
+            sessionID: "S", kind: "reading", start: Date(timeIntervalSince1970: 96_000),
+            end: Date(timeIntervalSince1970: 101_000), endReason: "user", statusTier: 2,
+            readingMinutes: 25, walkingMinutes: 10, segmentsPayload: Data("segments-S".utf8),
+            costPayload: Data("cost-S".utf8), selfRating: 3, experimentArm: "rhythm-2x2-v1", hrCoverage: 0.7
+        ))
+        try await store.upsertExperimentUnits([
+            ExperimentUnitSnapshot(
+                unitID: "S#2", sessionID: "S", readingIndex: 2, cycleID: "c1", plannedStart: Date(timeIntervalSince1970: 100_200),
+                payload: Data("unit-2".utf8), updatedAt: Date(timeIntervalSince1970: 101_100)
+            ),
+            ExperimentUnitSnapshot(
+                unitID: "S#0", sessionID: "S", readingIndex: 0, cycleID: "c1", plannedStart: Date(timeIntervalSince1970: 96_000),
+                payload: Data("unit-0".utf8), updatedAt: Date(timeIntervalSince1970: 101_100)
+            ),
+            ExperimentUnitSnapshot(
+                unitID: "S#1", sessionID: "S", readingIndex: 1, cycleID: "c1", plannedStart: Date(timeIntervalSince1970: 98_100),
+                payload: Data("unit-1".utf8), updatedAt: Date(timeIntervalSince1970: 101_200)
+            ),
+        ])
     }
 
     private func sceneSnapshot(
@@ -652,5 +702,131 @@ struct ImportTests {
         // 而是"这个 actor 自己的上下文里也不再有一条悬着的、可能被下一次无关 save() 顺手提交的脏数据"。
         let reexported = try await store.exportEnvelope()
         #expect(reexported.journalTags.isEmpty)
+    }
+
+    // MARK: - 阶段 4 Task 8：实验单元（V4）
+
+    @Test("导出导入往返含 experimentUnits；旧导出无该键解出空表")
+    func experimentUnitsRoundTripAndOldExportsDecodeEmpty() async throws {
+        let source = try makeStore()
+        try await populateWithExperiment(source.store, container: source.container)
+        let exported = try await source.store.exportEnvelope()
+        // 全量导出、按 plannedStart 升序（写入顺序是 2、0、1）。
+        #expect(exported.experimentUnits.map(\.unitID) == ["S#0", "S#1", "S#2"])
+        #expect(exported.experimentUnits[1] == ExportEnvelope.ExperimentUnit(
+            unitID: "S#1", sessionID: "S", readingIndex: 1, cycleID: "c1", plannedStart: Date(timeIntervalSince1970: 98_100),
+            payload: Data("unit-1".utf8), updatedAt: Date(timeIntervalSince1970: 101_200)
+        ))
+
+        // 经加密文件往返（Codable 键与日期、Data 编码），再导进新库：各表逐字段相同，首次全 inserted。
+        let file = try VitalsExport.encrypt(exported, passphrase: "pw", iterations: 1_000)
+        let decrypted = try VitalsExport.decrypt(file, passphrase: "pw")
+        #expect(withoutExportedAt(decrypted) == withoutExportedAt(exported))   // exportedAt 是带小数的 Date()，秒数往返不保证逐位
+        let target = try makeStore()
+        let summary = try await target.store.importEnvelope(decrypted)
+        #expect(summary == ImportSummary(inserted: populatedRowCount + 1 + 3, updated: 0, unchanged: 0, skipped: 0))
+        #expect(withoutExportedAt(try await target.store.exportEnvelope()) == withoutExportedAt(exported))
+        #expect(try await target.store.experimentUnits(sessionID: "S").map(\.payload) == ["unit-0", "unit-1", "unit-2"].map { Data($0.utf8) })
+        // 再导一次全 unchanged。
+        #expect(try await target.store.importEnvelope(decrypted)
+            == ImportSummary(inserted: 0, updated: 0, unchanged: populatedRowCount + 1 + 3, skipped: 0))
+
+        // 旧导出（阶段 3 及更早，JSON 里没有 experimentUnits 键）解出空表：去掉键后按归档口径解码。
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        encoder.dataEncodingStrategy = .base64
+        var object = try #require(try JSONSerialization.jsonObject(with: encoder.encode(exported)) as? [String: Any])
+        #expect(object["experimentUnits"] != nil)
+        object.removeValue(forKey: "experimentUnits")
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        decoder.dataDecodingStrategy = .base64
+        let old = try decoder.decode(ExportEnvelope.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(old.experimentUnits.isEmpty)
+        #expect(old.focusSessions == exported.focusSessions)
+        // 黄金向量（阶段 1 的文件）照样解得开，新表为空。
+        let golden = try VitalsExport.decrypt(GoldenVector.ciphertext, passphrase: GoldenVector.passphrase)
+        #expect(golden.experimentUnits.isEmpty)
+        #expect(golden == GoldenVector.envelope())
+    }
+
+    @Test("实验单元按 unitID 合并：备份更新则覆盖（updated），备份更旧以本地为准（skipped），同内容 unchanged")
+    func experimentUnitsMergeByUpdatedAt() async throws {
+        let target = try makeStore()
+        _ = try await target.store.importEnvelope(envelope(experimentUnits: [
+            experimentUnit("S", 0, start: 1_000, payload: "ended", updatedAt: 500),
+        ]))
+        // 备份里的同一单元更旧（只有计划、没有结局）：不把本地已写的结局退回去。
+        let stale = try await target.store.importEnvelope(envelope(experimentUnits: [
+            experimentUnit("S", 0, start: 1_000, payload: "planned", updatedAt: 100),
+        ]))
+        #expect(stale == ImportSummary(inserted: 0, updated: 0, unchanged: 0, skipped: 1))
+        #expect(try await target.store.experimentUnits(sessionID: "S").map(\.payload) == [Data("ended".utf8)])
+        // 同内容：unchanged。
+        let same = try await target.store.importEnvelope(envelope(experimentUnits: [
+            experimentUnit("S", 0, start: 1_000, payload: "ended", updatedAt: 500),
+        ]))
+        #expect(same == ImportSummary(inserted: 0, updated: 0, unchanged: 1, skipped: 0))
+        // 备份更新（多了自评）：覆盖，仍一行；另一个读段新插。
+        let newer = try await target.store.importEnvelope(envelope(experimentUnits: [
+            experimentUnit("S", 0, start: 1_000, payload: "rated", updatedAt: 900),
+            experimentUnit("S", 1, start: 2_000, payload: "planned", updatedAt: 100),
+        ]))
+        #expect(newer == ImportSummary(inserted: 1, updated: 1, unchanged: 0, skipped: 0))
+        #expect(try await target.store.experimentUnits(sessionID: "S").map(\.payload) == ["rated", "planned"].map { Data($0.utf8) })
+    }
+
+    /// 承接清单第三节「`importEnvelope` 的 rollback 分支无独立测试」：原有的只读容器测试只导了一条新标签、库本来是空的，
+    /// 验不到「改过的既有行也要退回」。这里库里各表都有数据，载荷在每张按键合并的表上都既改既有行、又插新行，
+    /// 最后的 `save()` 因 `allowsSave: false` 抛错——同一个 actor 的上下文里各表必须与导入前逐字段相同。
+    @Test("importEnvelope 中途失败回滚，库不变")
+    func failedImportLeavesStoreUnchanged() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ImportRollbackV4Tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appendingPathComponent(VitalsStoreLocation.storeFileName)
+        do {
+            let writer = try VitalsSchema.container(at: storeURL)
+            try await populateWithExperiment(VitalsStore(modelContainer: writer), container: writer)
+        }
+
+        let readOnly = try ModelContainer(
+            for: VitalsSchema.schema,
+            configurations: [ModelConfiguration(schema: VitalsSchema.schema, url: storeURL, allowsSave: false, cloudKitDatabase: .none)]
+        )
+        let store = VitalsStore(modelContainer: readOnly)
+        let before = try await store.exportEnvelope()
+        #expect(before.experimentUnits.count == 3 && before.focusSessions.count == 1 && before.observations.count == 4)
+
+        let payload = envelope(
+            observations: [
+                try recoveryObservation(cycle: "c1", hrv: 99, sourceUpdatedAt: 99_999),    // 改既有行（备份更新）
+                try recoveryObservation(cycle: "c9", hrv: 70, sourceUpdatedAt: 99_000),    // 新行
+            ],
+            settlements: [
+                exportSettlement(cycle: "c0", settledAt: 94_000, microlives: -1, quality: "complete", provisional: false),
+                exportSettlement(cycle: "c9", settledAt: 99_000, microlives: 3, quality: "complete", provisional: false),
+            ],
+            events: [event(recordedAt: 99_100, kind: "settlement", detail: "new")],
+            journalTags: [
+                journalTag(cycleStart: 1_000, question: "Have any alcoholic drinks?", answeredYes: false, notes: "改了"),
+                journalTag(cycleStart: 200_000, question: "Feel sick?", answeredYes: true, notes: "新"),
+            ],
+            sceneSnapshots: [sceneSnapshot(cycle: "c9", generatedAt: 99_200)],
+            focusSessions: [focusSession(id: "S", start: 96_000, end: 102_000), focusSession(id: "T", start: 110_000, end: nil)],
+            experimentUnits: [
+                experimentUnit("S", 1, start: 98_100, payload: "rated", updatedAt: 200_000),
+                experimentUnit("T", 0, start: 110_000, updatedAt: 110_000),
+            ]
+        )
+        await #expect(throws: (any Error).self) {
+            _ = try await store.importEnvelope(payload)
+        }
+
+        let after = try await store.exportEnvelope()
+        #expect(withoutExportedAt(after) == withoutExportedAt(before))
+        #expect(try await store.experimentUnits(sessionID: "S").map(\.payload) == ["unit-0", "unit-1", "unit-2"].map { Data($0.utf8) })
+        #expect(try await store.experimentUnits(sessionID: "T").isEmpty)
     }
 }

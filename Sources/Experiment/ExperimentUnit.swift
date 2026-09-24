@@ -47,7 +47,7 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
 
     /// 读段实际读了多少分钟（按会话结束与兜底截断；没开始为 0）。
     public var effectiveMinutes: Double?
-    /// 读段是否被 3 小时兜底截断（实际终点 ≥ 兜底时刻）。
+    /// 本单元所在的会话是否被 3 小时兜底截断（**整场口径**，裁定 R4-7-1）：兜底收尾那场的每个读段都记 true，不只是被截的末段。
     public var truncatedByTimeout: Bool?
     /// 自评 1–5（`SelfRating.rawValue`）。
     public var rating: Int?
@@ -59,6 +59,8 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
     public var hrElevationBPM: Double?
     /// 段心率桶覆盖率 [0, 1]。
     public var hrCoverage: Double?
+    /// 算 `hrElevationBPM` 用的 HR_base（bpm，Task 8）：结束时取一次，迟到补填沿用同一个值，抬升前后可比；不可得为 nil。
+    public var hrBaselineBPM: Double?
     /// 心率结局定稿时刻（覆盖 ≥ 60% 或迟到补填窗口到期）。
     public var hrFinalizedAt: Date?
     /// 前一走动段的步数。
@@ -92,6 +94,7 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
         ratingSource: RatingSource? = nil,
         hrElevationBPM: Double? = nil,
         hrCoverage: Double? = nil,
+        hrBaselineBPM: Double? = nil,
         hrFinalizedAt: Date? = nil,
         walkBeforeSteps: Double? = nil,
         walkAdopted: Bool? = nil
@@ -121,6 +124,7 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
         self.ratingSource = ratingSource
         self.hrElevationBPM = hrElevationBPM
         self.hrCoverage = hrCoverage
+        self.hrBaselineBPM = hrBaselineBPM
         self.hrFinalizedAt = hrFinalizedAt
         self.walkBeforeSteps = walkBeforeSteps
         self.walkAdopted = walkAdopted
@@ -133,13 +137,14 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
 
     /// 会话结束后写 `effectiveMinutes` 与 `truncatedByTimeout`（Task 8 在各结束路径调）。口径与
     /// `FocusSessionMachine.isEligibleReadingSegment` 相同：截止 = min(end ?? 兜底, 兜底)，有效终点 = min(plannedEnd, 截止)，
-    /// 有效分钟 = max(0, 有效终点 − plannedStart)，被兜底截断 ⇔ 有效终点 ≥ 兜底时刻。会话未结束时按「将在兜底截断」写，
-    /// 所以只在结束后调。`session` 必须是本单元的会话（违反是调用方编程错误）。
+    /// 有效分钟 = max(0, 有效终点 − plannedStart)；被兜底截断是**整场**的事（裁定 R4-7-1，规格 9.2「会话未被 3 小时兜底截断」）
+    /// ⇔ 截止 ≥ 兜底时刻或结束原因是 `.timeout`——兜底收尾多半是忘了结束，段内是否真在读书不可信，前面完整的读段一样不合格。
+    /// 会话未结束时按「将在兜底截断」写，所以只在结束后调。`session` 必须是本单元的会话（违反是调用方编程错误）。
     public mutating func recordSessionEnd(_ session: FocusSessionState) {
         precondition(session.id == sessionID, "单元与会话不匹配")
         let cutoff = min(session.end ?? session.timeoutDate, session.timeoutDate)
         let effectiveEnd = min(plannedEnd, cutoff)
         effectiveMinutes = max(0, effectiveEnd.timeIntervalSince(plannedStart) / 60)
-        truncatedByTimeout = effectiveEnd >= session.timeoutDate
+        truncatedByTimeout = FocusSessionMachine.endedByTimeout(session)
     }
 }
