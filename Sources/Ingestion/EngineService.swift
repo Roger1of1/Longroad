@@ -94,7 +94,7 @@ import VitalsCore
 /// # 跨源静息心率一致性（阶段 4 Task 6）
 ///
 /// 每次运行在引擎算完之后、落事件之前，用到目标为止的行与库里的 Apple 日聚合算一次 `CrossSourceRHRCheck` 的状态
-/// （无状态判定，几十到上千天的数据微秒级；不进引擎、不影响快照与检查点），`latestCrossSourceStatus()` 读它
+/// （登记过换设备日期时从最后一个换设备行起取，裁定 R4-C-2；无状态判定，几十到上千天的数据微秒级；不进引擎、不影响快照与检查点），`latestCrossSourceStatus()` 读它
 /// （本实例还没跑过时回退到库里最近一条事件的状态——进程重启后到下一次运行之间抑制状态不丢）。
 /// `crossSourceRHR` 事件（`detail` = `CrossSourceRHRStatus`，记在目标周期名下、与其余事件同一个 `recordedAt`、同一批写入）
 /// 只在两种时候落：`isInconsistent` 与库里最近一条这种事件不同（翻转），或本次运行时刻所在的 ISO 周（`WeekIndex`，按目标周期的
