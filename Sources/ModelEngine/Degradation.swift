@@ -7,6 +7,11 @@ import Foundation
 /// - `night.unscored`：本行未打分或是缺失周期的占位行，一条代替逐键 `.missing`。
 /// - `<FeatureKey.rawValue>.layoutMismatch`：快照里该特征的状态缺失或维度与 `FeatureModelSpecs.spec` 不符，本日跳过、状态不动。
 /// - `<FeatureKey.rawValue>.nonFinite`：`DLMStep` 或更新后状态出现非有限值，状态回退到步前、本日无输出（R-2-2）。
+/// - `<FeatureKey.rawValue>.notPositiveDefinite`：一步有限但更新后的协方差不正定，同样回退到步前、本日无输出（规格 12，ModelEngine 2.9.0）。
+/// - `<FeatureKey.rawValue>.restored`：连续 3 天一步被拒（上两条），状态回退到至少一周前的一份健康状态、中间的天按缺失推进
+///   （规格 12「回退到上一周快照」，2.9.0；`FeatureStateGuard`）。
+/// - `<FeatureKey.rawValue>.reinitialized`：同上但没有至少一周前的健康状态，DLM 重新初始化为先验，此后 56 天「校准中」
+///   （`DailyEngineOutput.recalibratingFeatures`，长期层不评估它；规格 12，2.9.0）。
 /// - `regressors.missing`：z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 任一缺失，HRV/RHR 当夜不入滤波（R-6-1）。
 /// - `baseline.insufficient`：滞后稳健基线不可用（t−21 < 0 或有效夜 <10）。
 /// - `engine.dayIndexGap`：`advance` 的 t ≠ lastDayIndex + 1（调用方违约，照常处理）。
@@ -37,6 +42,29 @@ extension Degradation {
 
     static func nonFinite(_ key: FeatureKey) -> Degradation {
         Degradation(key: "\(key.rawValue).nonFinite", reason: "特征 \(key.rawValue) 的滤波结果含非有限值，状态回退到步前（R-2-2）")
+    }
+
+    static func notPositiveDefinite(_ key: FeatureKey) -> Degradation {
+        Degradation(
+            key: "\(key.rawValue).notPositiveDefinite",
+            reason: "特征 \(key.rawValue) 的滤波结果协方差非正定，状态回退到步前（规格 12，与 R-2-2 同一处理）"
+        )
+    }
+
+    static func restoredFromCheckpoint(_ key: FeatureKey, checkpointDay: Int, skippedDays: Int) -> Degradation {
+        Degradation(
+            key: "\(key.rawValue).restored",
+            reason: "特征 \(key.rawValue) 连续 \(EngineParameters.StateGuard.corruptionStreakDays) 天滤波被拒（模型状态损坏），"
+                + "回退到第 \(checkpointDay) 天的状态，其后 \(skippedDays) 天按缺失推进（规格 12）"
+        )
+    }
+
+    static func reinitialized(_ key: FeatureKey) -> Degradation {
+        Degradation(
+            key: "\(key.rawValue).reinitialized",
+            reason: "特征 \(key.rawValue) 连续 \(EngineParameters.StateGuard.corruptionStreakDays) 天滤波被拒（模型状态损坏）且没有一周前的状态，"
+                + "重新初始化为先验，校准中 \(EngineParameters.StateGuard.recalibrationDays) 天、期间长期层不评估它（规格 12）"
+        )
     }
 
     static let unscoredNight = Degradation(

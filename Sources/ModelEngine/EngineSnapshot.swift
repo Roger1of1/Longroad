@@ -59,6 +59,11 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     /// 选定后是各键选定的 δ。2.5.0 的 JSON 没有这个键，解出 `DiscountSelectionState.initial(filters:)`（引擎版本一变 `EngineService`
     /// 即全量重放，缺省值只为「解得开」）。冷启动重置回初值（`resetColdStart`）；硬件更换同时置影子的倒计时（`applyHardwareChange`）。
     public var discountSelection: DiscountSelectionState
+    /// 规格 12「模型状态损坏」兜底（ModelEngine 2.9.0，阶段 4 收口）：每个特征的连续被拒天数、每周一份的健康 DLM 状态、
+    /// 重新初始化的日子（`FeatureStateGuard`）。第 6 步每天更新，所以正常序列里 11 个键都在（各至多两份状态）。
+    /// 2.8.0 的 JSON 没有这个键，解出空字典（引擎版本一变 `EngineService` 即全量重放，缺省值只为「解得开」）。
+    /// 是历史与检测器之外的数值状态：两种重置、硬件更换都**不**清它（重置不动 DLM 状态，这里的记录仍对得上）。
+    public var stateGuards: [FeatureKey: FeatureStateGuard]
 
     public init(
         engineVersion: String,
@@ -81,7 +86,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         lastSecondaryElevatedDay: Int? = nil,
         lastSecondaryAssessedDay: Int? = nil,
         hardwareChangeDays: [Int]? = nil,
-        discountSelection: DiscountSelectionState? = nil
+        discountSelection: DiscountSelectionState? = nil,
+        stateGuards: [FeatureKey: FeatureStateGuard] = [:]
     ) {
         self.engineVersion = engineVersion
         self.seed = seed
@@ -104,6 +110,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         self.lastSecondaryAssessedDay = lastSecondaryAssessedDay
         self.hardwareChangeDays = hardwareChangeDays
         self.discountSelection = discountSelection ?? .initial(filters: filters)
+        self.stateGuards = stateGuards
     }
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
@@ -195,8 +202,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
 
 // MARK: - Codable
 
-/// 编码走合成实现；解码手写，只为 2.6.0 新加的非可选字段 `discountSelection` 用 `decodeIfPresent`（缺键 → 按解出的 `filters` 建初值）。
-/// 其余字段与合成解码相同：可选字段缺键解出 nil。
+/// 编码走合成实现；解码手写，只为后加的非可选字段用 `decodeIfPresent`：2.6.0 的 `discountSelection`（缺键 → 按解出的 `filters` 建初值）、
+/// 2.9.0 的 `stateGuards`（缺键 → 空字典）。其余字段与合成解码相同：可选字段缺键解出 nil。
 extension EngineSnapshot {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -222,5 +229,6 @@ extension EngineSnapshot {
         hardwareChangeDays = try container.decodeIfPresent([Int].self, forKey: .hardwareChangeDays)
         discountSelection = try container.decodeIfPresent(DiscountSelectionState.self, forKey: .discountSelection)
             ?? .initial(filters: filters)
+        stateGuards = try container.decodeIfPresent([FeatureKey: FeatureStateGuard].self, forKey: .stateGuards) ?? [:]
     }
 }
