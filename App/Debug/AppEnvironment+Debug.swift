@@ -36,14 +36,21 @@ extension AppEnvironment {
         } catch {
             failure = String(describing: error)
         }
+        let backfillRow = DebugDigest.backfillRow(await backfill.progress(), timeZone: zone)
         let counts = await reloadBudget.countsToday()
         let reloadRows = ReloadBudget.Reason.allCases.map { reason in
             DebugRow(label: reason.rawValue, value: String(counts[reason] ?? 0))
         } + [DebugRow(label: "合计", value: String(counts.values.reduce(0, +)))]
         return DebugReport(
-            generatedAt: at, whoopState: whoopState, settlement: settlementRows, scene: sceneRows,
+            generatedAt: at, whoopState: whoopState, backfill: backfillRow, settlement: settlementRows, scene: sceneRows,
             cycleModel: cycleRows, reloads: reloadRows, events: eventRows, failure: failure
         )
+    }
+
+    /// 手动接着回填一次（与触发 2 之后的那一次同一路径：完成且历史变了就按 `.backfill` 重结算并刷新场景）；返回一句结果。
+    func runManualBackfill() async -> String {
+        await continueBackfill()
+        return "回填：" + DebugDigest.backfillRow(await backfill.progress(), timeZone: calendar.timeZone).value
     }
 
     /// 手动结算一次（触发源记 `foreground`，与打开 app 同一路径）并刷新场景；返回一句结果。

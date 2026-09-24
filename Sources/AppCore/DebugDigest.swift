@@ -80,6 +80,85 @@ public enum DebugDigest {
         ]
     }
 
+    // MARK: - 首次启动回填（规格 11.3）
+
+    /// 调试页的一行回填状态：未开始 / 不需要 / 进行中 x/90（WHOOP 按当前资源的天数，HealthKit 按已落的日聚合数）/ 停下的原因 /
+    /// 已完成的摘要。有停下的原因标红（`verdict == false`），完成与不需要标绿，进行中不标。
+    public static func backfillRow(_ progress: BackfillProgress?, timeZone: TimeZone) -> DebugRow {
+        let label = "首次回填"
+        guard let progress else { return DebugRow(label: label, value: "未开始") }
+        let days = BackfillPlanner.windowDays
+        let requests = "请求 \(progress.requestsUsed)/\(BackfillPlanner.requestAllotment)"
+        switch progress.phase {
+        case .notNeeded:
+            return DebugRow(label: label, value: "不需要（库里已有覆盖近 \(days) 天的历史）", verdict: true)
+        case .completed:
+            var parts = [
+                "已完成",
+                "周期 \(progress.cycles.records)",
+                "睡眠 \(progress.sleeps.records)（小睡 \(progress.sleeps.naps)）",
+                "recovery \(progress.recoveries.records)",
+                dailySummary(progress),
+                requests,
+            ]
+            let truncated = BackfillResource.allCases.filter { progress[$0].isTruncated }.map(\.displayName)
+            if !truncated.isEmpty { parts.append("截断：\(truncated.joined(separator: "、"))") }
+            let elapsed = progress.completedAt.map { $0.timeIntervalSince(progress.startedAt) } ?? 0
+            parts.append("用时 \(duration(progress.activeSeconds))（历时 \(duration(elapsed))）")
+            return DebugRow(label: label, value: parts.joined(separator: " · "), verdict: true)
+        case .whoop, .health, .replay:
+            var parts = ["进行中"]
+            switch progress.phase {
+            case .whoop:
+                let resource = progress.currentResource ?? .cycles
+                let covered = progress[resource].daysCovered(windowEnd: progress.windowEnd, windowDays: days)
+                parts.append("WHOOP \(resource.displayName) \(covered)/\(days) 天")
+            case .health:
+                parts.append("Apple 日聚合 \(progress.dailiesIngested)/\(days)")
+            default:
+                parts.append("等待引擎全量重放")
+            }
+            parts.append(requests)
+            if let issue = progress.issue {
+                parts.append(issueText(issue, progress: progress, timeZone: timeZone))
+            }
+            return DebugRow(label: label, value: parts.joined(separator: " · "), verdict: progress.issue == nil ? nil : false)
+        }
+    }
+
+    private static func dailySummary(_ progress: BackfillProgress) -> String {
+        var text = "日聚合 \(progress.dailiesIngested)"
+        var notes: [String] = []
+        if progress.dailiesUnavailable > 0 { notes.append("不可用 \(progress.dailiesUnavailable)") }
+        if progress.dailiesFailed > 0 { notes.append("失败 \(progress.dailiesFailed)") }
+        if !notes.isEmpty { text += "（\(notes.joined(separator: "，"))）" }
+        return text
+    }
+
+    private static func issueText(_ issue: BackfillIssue, progress: BackfillProgress, timeZone: TimeZone) -> String {
+        let detail = progress.issueDetail.map { "（\($0)）" } ?? ""
+        return switch issue {
+        case .whoopRateLimited:
+            "暂停：WHOOP 限流" + (progress.pausedUntil.map { "，至 \(clock($0, timeZone: timeZone))" } ?? "")
+        case .whoopNotConnected: "暂停：等 WHOOP 连接"
+        case .whoopNeedsReauthorization: "暂停：WHOOP 需要重新授权"
+        case .whoopTransient: "暂停：WHOOP 请求失败，下次触发重试"
+        case .healthLocked: "暂停：锁屏读不到 HealthKit，解锁后继续"
+        case .healthNotReady: "暂停：HealthKit 来源缓存未就绪"
+        case .engineUnavailable: "暂停：档案未就绪，还没有引擎"
+        case .replayFailed: "失败：引擎重放失败\(detail)"
+        case .storeFailed: "失败：读写库失败\(detail)"
+        }
+    }
+
+    /// 秒数的粗读法：两分钟内按秒，两小时内按分钟，再长按小时（一位小数）。
+    static func duration(_ seconds: TimeInterval) -> String {
+        guard seconds.isFinite else { return "—" }
+        if seconds < 120 { return "\(Int(seconds.rounded())) s" }
+        if seconds < 7_200 { return "\(Int((seconds / 60).rounded())) min" }
+        return "\(number(seconds / 3_600, 1)) h"
+    }
+
     // MARK: - 事件
 
     /// `events` 按任意顺序传入；输出最新在前。
@@ -106,6 +185,11 @@ public enum DebugDigest {
         case SettlementCoordinator.settlementEventKind:
             if let detail = try? decoder.decode(SettlementEvent.self, from: event.detail) {
                 return "\(detail.trigger) → \(detail.outcome)"
+            }
+        case BackfillService.eventKind:
+            if let detail = try? decoder.decode(BackfillEvent.self, from: event.detail) {
+                return "周期 \(detail.cycles) · 睡眠 \(detail.sleeps) · recovery \(detail.recoveries) · 日聚合 \(detail.appleDailies)"
+                    + " · 请求 \(detail.requestsUsed)/\(detail.requestAllotment) · 重放到 \(detail.replayedUpTo ?? "—")"
             }
         default:
             break

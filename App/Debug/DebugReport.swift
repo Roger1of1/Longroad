@@ -6,6 +6,8 @@ import Foundation
 struct DebugReport: Sendable {
     let generatedAt: Date
     let whoopState: WhoopConnectionState
+    /// 首次启动回填（规格 11.3）的一行状态：进行中 x/90、已完成、停下的原因。
+    let backfill: DebugRow
     let settlement: [DebugRow]
     let scene: [DebugRow]
     let cycleModel: [DebugRow]

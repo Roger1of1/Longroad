@@ -28,6 +28,11 @@ import WhoopClient
 /// `VitalsSchema.container(at:)` → schema 标记（Task 10）→ `VitalsStore`。`init` 只收现成的依赖，
 /// 便于以后注入假对象。阶段 3 Task 12：`AgeService` / `LifeTableRegion.table` / `UserDefaultsRequestBudgetStore` 接进编排器，
 /// `SceneService` + `ReloadBudget`、`TriggerHub`、`FocusSessionService`、`BackgroundRefreshRunner` 与五个框架适配器在这里组合。
+///
+/// 首次启动回填（规格 11.3，`BackfillService`）只建一次、不随档案重建：它的 WHOOP 与 HealthKit 两步不依赖档案，进度在库里；
+/// 只有最后的全量重放要引擎，由每次运行时传入当前的引擎（档案缺失时停在那一步等）。WHOOP 连接成功后、每次触发 2 / 3 之后
+/// 另起任务接着做（`startBackfill()`，不挡首屏），触发 4 由 `TriggerHub.backgroundRefresh` 在结算之后限时做；它同时是编排器的
+/// 追赶闸（未完成时不追赶、不补拉）。
 @Observable @MainActor
 final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
@@ -86,8 +91,10 @@ final class AppEnvironment {
     @ObservationIgnored private(set) var coordinator: SettlementCoordinator?
     @ObservationIgnored private(set) var hub: TriggerHub?
     @ObservationIgnored private(set) var backgroundRefresh: BackgroundRefreshRunner?
+    /// 首次启动回填：只建一次（见类型注释）。
+    @ObservationIgnored let backfill: BackfillService
 
-    @ObservationIgnored private let whoop: any WhoopReading
+    @ObservationIgnored private let whoop: any WhoopReading & WhoopBackfillReading
     @ObservationIgnored let profileReader: HealthKitProfileReader
     @ObservationIgnored let healthStore: HKHealthStore?
     @ObservationIgnored let defaults: SharedDefaults
@@ -106,7 +113,7 @@ final class AppEnvironment {
         store: VitalsStore,
         health: HealthKitSource,
         healthStore: HKHealthStore?,
-        whoop: any WhoopReading,
+        whoop: any WhoopReading & WhoopBackfillReading,
         whoopSession: WhoopSession,
         credentials: KeychainCredentialStore,
         profileReader: HealthKitProfileReader,
@@ -132,6 +139,9 @@ final class AppEnvironment {
         self.calendar = calendar
         preferences = AppPreferences.load(from: defaults)
         profileSettings = ProfileSettings.load(from: defaults.defaults)
+        backfill = BackfillService(
+            whoop: whoop, store: store, health: HealthKitSummaryAdapter(source: health, now: now), now: now
+        )
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
         let scene = SceneService(
             store: store, health: health, reloader: reloader, budget: reloadBudget,
@@ -206,6 +216,7 @@ final class AppEnvironment {
         await refreshWhoopState()
         await hub?.appBecameActive()
         sceneRevision += 1
+        startBackfill()
     }
 
     /// BGTask 处理器入口（`DualVitalsApp` 注册时绑定）。不申请权限；锁屏冷启动读不到 HealthKit 时引擎未就绪，也要提交下一次，链不能断。
@@ -384,12 +395,14 @@ final class AppEnvironment {
 
     /// 走一次 OAuth（`WebAuthenticator`：`ASWebAuthenticationSession` + `dualvitals://whoop/callback`，ephemeral 会话），
     /// 换到的令牌由同一个 `WhoopSession` 存 Keychain 并清掉「需要重新授权」。成功后立即结算一次：编排器拿到可用令牌就把库里的
-    /// 标志行写回 false（`SettlementCoordinator.resolveReauthorizationIfNeeded`），组件字幕随下一次场景刷新恢复。
+    /// 标志行写回 false（`SettlementCoordinator.resolveReauthorizationIfNeeded`），组件字幕随下一次场景刷新恢复；同时开始首次回填。
     func connectWhoop() async throws {
         guard let window = Self.presentationWindow() else { throw WhoopError.needsReauthorization }
         let authenticator = WebAuthenticator()
         try await authenticator.authorize(credentials: credentials, session: whoopSession) { window }
         await refreshWhoopState()
+        // 首次启动回填立即开始（规格 11.3）：首启引导中 `appBecameActive` 什么也不做，回填不能等引导走完才开始拉 WHOOP。
+        startBackfill()
         Task { await self.appBecameActive() }
     }
 
@@ -407,6 +420,28 @@ final class AppEnvironment {
         }
         await refreshWhoopState()
         Task { await self.appBecameActive() }
+    }
+
+    // MARK: - 首次启动回填（规格 11.3）
+
+    /// 回填未完成就接着做。有触发中枢时经它跑：完成且改变了历史的那一次，中枢按 `.backfill` 重结算并刷新场景，app 屏随之重读。
+    /// 档案或 HealthKit 还没就绪（首启引导中刚连上 WHOOP）时直接跑：WHOOP 一步照拉，做到需要 HealthKit 或引擎的那一步停下，
+    /// 就绪之后的触发接着做。并发进来的由回填服务合并成一次。
+    func continueBackfill() async {
+        let result: BackfillRunResult
+        if let hub, let viaHub = await hub.continueBackfill() {
+            result = viaHub
+        } else {
+            result = await backfill.run(engine: engine)
+        }
+        if result.requiresResettlement {
+            sceneRevision += 1
+        }
+    }
+
+    /// 另起任务接着回填，不挡调用方（首屏、设置页的连接按钮）。
+    func startBackfill() {
+        Task { await self.continueBackfill() }
     }
 
     /// 授权页的呈现锚点：前台场景的 key window。
@@ -588,13 +623,18 @@ final class AppEnvironment {
             logger.error("寿命表加载失败，年龄结算退回骨架：\(String(describing: error), privacy: .public)")
             age = nil
         }
+        let backfill = self.backfill
         let coordinator = SettlementCoordinator(
             whoop: whoop, store: store, health: summaries, engine: engine, age: age,
             budgetStore: UserDefaultsRequestBudgetStore(defaults: defaults.defaults),
+            backfill: backfill,
             now: now, calendar: calendar
         )
         self.coordinator = coordinator
-        let hub = TriggerHub(coordinator: coordinator, scene: scene, health: health, focus: focus, now: now)
+        let hub = TriggerHub(
+            coordinator: coordinator, scene: scene, health: health, focus: focus, now: now,
+            backfill: { await backfill.run(engine: engine) }
+        )
         self.hub = hub
         backgroundRefresh = BackgroundRefreshRunner(scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar)
         // 性别与年龄是个人健康信息，按 os_log 默认的 private 落日志。
@@ -610,6 +650,8 @@ final class AppEnvironment {
                 guard let self else { return }
                 await self.ensureHealthReady()
                 await self.hub?.protectedDataAvailable()
+                // 锁屏时延后的回填 HealthKit 一步，解锁后接着做。
+                self.startBackfill()
             }
         }
     }
