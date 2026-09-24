@@ -145,6 +145,36 @@ public actor BackfillService: BackfillGating {
         }
     }
 
+    /// 解锁补齐（阶段 5 B 线，裁定 R-P5-B7）：锁定一天以上之后放行时，把**已完成**（或判为不需要）的回填重新打开，窗口
+    /// [`BackfillPlanner.catchUpWindowStart`, now)——回到锁定开始时那个周期（库里开始早于 `lockedSince` 的最后一个周期）的开始 − 48 h，
+    /// 至多 93 天。按锁定起点而不是库里最新的周期找：放行之后、重开之前若已有一次结算落了今天的周期，最新的周期就不是缺口的起点。
+    /// 之后与首次回填完全同一条路径：未完成时挡住追赶、逐页拉 WHOOP（落库幂等，已有的是 `.unchanged`）、聚合缺的 Apple 日聚合、
+    /// 历史变了就全量重放并按 `.backfill` 重结算。日聚合两项修订的版本号带过去（已做过的不重做）。回填还没判定过或没完成时什么也不做
+    ///（它本来就会拉这段），返回 false。在飞的运行先等它结束。幂等：重开之后、第一页之前再调一次，只是把同一个窗口再写一遍。
+    @discardableResult
+    public func rearm(lockedSince: Date?) async -> Bool {
+        if let inFlight { _ = await inFlight.value }
+        do {
+            guard let previous = try await loadProgress(), previous.isFinished else { return false }
+            let at = now()
+            let floor = try await store.latestCycle(before: lockedSince ?? at).map {
+                $0.start.addingTimeInterval(-BackfillPlanner.catchUpLookback)
+            }
+            var progress = BackfillProgress(
+                window: BackfillPlanner.catchUpWindowStart(floor: floor, now: at)..<at, startedAt: at
+            )
+            progress.catchUpFloor = floor
+            progress.dailyWindowRevision = previous.dailyWindowRevision
+            progress.restingHeartRateRevision = previous.restingHeartRateRevision
+            try await save(progress)
+            logger.notice("解锁补齐：回填重开，窗口起点 \(progress.windowStart.formatted(.iso8601), privacy: .public)")
+            return true
+        } catch {
+            logger.error("解锁补齐时重开回填失败：\(String(describing: error), privacy: .public)")
+            return false
+        }
+    }
+
     // MARK: - 运行
 
     private func runUnmerged(engine: (any EngineRunning)?) async -> BackfillRunResult {
@@ -179,8 +209,9 @@ public actor BackfillService: BackfillGating {
             }
             if progress.hasNotFetchedAnyPage, progress.windowEnd != started {
                 // 一页都还没拉到（在等 WHOOP 连接、或第一页就失败）：没有游标，窗口对齐到这次运行（类型注释「三个阶段」第 1 步）。
+                // 解锁补齐重开的回填保留它的起点下限（`rearm()`）。
                 let window = BackfillPlanner.window(endingAt: started)
-                progress.windowStart = window.lowerBound
+                progress.windowStart = BackfillPlanner.catchUpWindowStart(floor: progress.catchUpFloor, now: started)
                 progress.windowEnd = window.upperBound
                 progress.startedAt = started
             }

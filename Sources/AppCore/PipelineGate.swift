@@ -19,6 +19,11 @@ import Synchronization
 ///   （之后的进入也不再等它们）——退回重建之前的行为，而不是让新一代永远不结算。
 ///
 /// 放在 AppCore 是为了能单测；组合根（app target）只持有一个实例。
+///
+/// **准入**（阶段 5 B 线，R-P5-B5、B12）：组合根装一个准入判定（`installAdmission`：权益放行、且没有数据删除在进行），每次进入先问它；
+/// 拒绝时不发通行证（`admit` 返回 `.paused`），与「被取代」一样入口什么也不做。等交接醒来的进入再问一次（等的时候可能锁了）。
+/// 只刷场景的入口经 `admits(generation:)` 问同一个判定。**排空**（`drain`）：数据删除先让准入拒绝，再等全部在飞的通行证交还（含
+/// 通行证持有的限时任务），有上限。没装准入 = 恒放行，与之前逐位相同。
 public actor PipelineGate {
     /// 一个在等交接的进入。
     private struct Waiter {
@@ -36,6 +41,10 @@ public actor PipelineGate {
     private var abandonedBelow: UInt64 = 0
     private var waiters: [UInt64: Waiter] = [:]
     private var nextWaiterID: UInt64 = 0
+    /// 准入判定（见类型注释「准入」）；nil = 恒放行。组合根在构造时装，不走 actor。
+    private let admission = Mutex<(@Sendable () async -> Bool)?>(nil)
+    /// 在等排空的（`drain`）。
+    private var drainWaiters: [UInt64: (continuation: CheckedContinuation<Bool, Never>, timer: Task<Void, Never>)] = [:]
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "pipeline-gate")
 
     /// - `handoverTimeout`：新一代最多等旧一代多久（秒，默认 `AppCoreConstants.Pipeline.handoverTimeout`）；测试可缩短。
@@ -51,14 +60,73 @@ public actor PipelineGate {
         }
     }
 
-    /// 拿一张通行证：`generation` 已被更新的代取代 → nil（调用方不跑）；更早的代还有在飞的通行证 → 等它们交还（最多 `handoverTimeout`）；
-    /// 否则立即放行。同一代的并发进入互不等待。
+    /// 装准入判定（见类型注释「准入」）。组合根只装一次；再装覆盖。
+    public nonisolated func installAdmission(_ check: @escaping @Sendable () async -> Bool) {
+        admission.withLock { $0 = check }
+    }
+
+    /// 拿一张通行证：被取代或准入拒绝 → nil（调用方不跑）。见 `admit(generation:)`。
     func enter(generation: UInt64) async -> PipelinePass? {
+        if case .pass(let pass) = await admit(generation: generation) { return pass }
+        return nil
+    }
+
+    /// 准入拒绝 → `.paused`；`generation` 已被更新的代取代 → `.superseded`；更早的代还有在飞的通行证 → 等它们交还
+    ///（最多 `handoverTimeout`），醒来再问一次准入；否则立即放行。同一代的并发进入互不等待。
+    func admit(generation: UInt64) async -> PipelineAdmission {
+        guard await admissionAllows() else { return .paused }
+        guard let (pass, waited) = await takePass(generation: generation) else { return .superseded }
+        if waited, await !admissionAllows() {
+            // 等交接的时候准入变了（锁定、开始删数据）：通行证当场交还，不跑。
+            leave(generation: generation)
+            return .paused
+        }
+        return .pass(pass)
+    }
+
+    /// 只刷场景的入口（不拿通行证）问的：本代没被取代，且准入放行。
+    func admits(generation: UInt64) async -> Bool {
+        guard generation >= latestIssued else { return false }
+        return await admissionAllows()
+    }
+
+    /// 在当前这一代里跑一段不属于任何触发中枢的流水线（组合根里没有中枢时的首次回填）：与中枢的进入同一套准入、交接与排空。
+    /// 准入拒绝或被取代时不跑，返回 nil。
+    public func perform<Value: Sendable>(_ body: @Sendable () async -> Value) async -> Value? {
+        guard case .pass(let pass) = await admit(generation: latestIssued) else { return nil }
+        let value = await body()
+        release(pass)
+        return value
+    }
+
+    /// 等全部在飞的通行证交还（含它们持有的限时任务）；`timeout` 秒内排空返回 true，否则 false（不再等，调用方自己决定怎么补）。
+    /// 调用方先让准入拒绝，排空之后才不会有新的进来。
+    public func drain(timeout: TimeInterval) async -> Bool {
+        guard !active.isEmpty else { return true }
+        let id = nextWaiterID
+        nextWaiterID &+= 1
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            let timer = Task {
+                try? await Task.sleep(for: .seconds(timeout))
+                guard !Task.isCancelled else { return }
+                self.drainTimedOut(id)
+            }
+            drainWaiters[id] = (continuation, timer)
+        }
+    }
+
+    private func admissionAllows() async -> Bool {
+        guard let check = admission.withLock({ $0 }) else { return true }
+        return await check()
+    }
+
+    /// 代际部分（R-A27）：被取代 → nil；要等交接就等（`waited`），醒来被取代 → nil。
+    private func takePass(generation: UInt64) async -> (pass: PipelinePass, waited: Bool)? {
         wakeWaiters()
         guard generation >= latestIssued else { return nil }
         guard isBlocked(generation) else {
-            admit(generation)
-            return PipelinePass(generation: generation)
+            recordActive(generation)
+            return (PipelinePass(generation: generation), false)
         }
         let id = nextWaiterID
         nextWaiterID &+= 1
@@ -71,7 +139,7 @@ public actor PipelineGate {
             }
             waiters[id] = Waiter(generation: generation, continuation: continuation, timer: timer)
         }
-        return admitted ? PipelinePass(generation: generation) : nil
+        return admitted ? (PipelinePass(generation: generation), true) : nil
     }
 
     /// 交还通行证：它持有的在飞工作全部结束之后才算交还（见 `PipelinePass`），调用方不等这一步。
@@ -92,6 +160,18 @@ public actor PipelineGate {
         let remaining = (active[generation] ?? 0) - 1
         active[generation] = remaining > 0 ? remaining : nil
         wakeWaiters()
+        if active.isEmpty {
+            for (_, waiter) in drainWaiters {
+                waiter.timer.cancel()
+                waiter.continuation.resume(returning: true)
+            }
+            drainWaiters.removeAll()
+        }
+    }
+
+    /// 排空超时：这一个等待者按没排空返回。
+    private func drainTimedOut(_ id: UInt64) {
+        drainWaiters.removeValue(forKey: id)?.continuation.resume(returning: false)
     }
 
     /// 等交接超时：不再等更早的代（记下上界），放行这一代的全部等待者。等待者自己已被取代时只把它拒掉。
@@ -118,7 +198,7 @@ public actor PipelineGate {
             } else if !isBlocked(waiter.generation) {
                 waiters[id] = nil
                 waiter.timer.cancel()
-                admit(waiter.generation)
+                recordActive(waiter.generation)
                 waiter.continuation.resume(returning: true)
             }
         }
@@ -129,7 +209,7 @@ public actor PipelineGate {
         active.contains { $0.key < generation && $0.key >= abandonedBelow }
     }
 
-    private func admit(_ generation: UInt64) {
+    private func recordActive(_ generation: UInt64) {
         active[generation, default: 0] += 1
     }
 }

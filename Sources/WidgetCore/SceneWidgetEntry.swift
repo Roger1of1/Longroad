@@ -18,6 +18,8 @@ public struct SceneWidgetEntry: Sendable, Equatable {
     public let focusTimer: SceneFocusTimer?
     /// 非 nil = 画的是占位线稿。
     public let placeholder: SceneWidgetPlaceholder?
+    /// 权益锁定（阶段 5 B 线 R-P5-B6）：画的是占位线稿（绝不显示上次的场景），UI 阶段据此画锁。
+    public let isLocked: Bool
 
     public init(
         date: Date,
@@ -25,7 +27,8 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         showsAgeLine: Bool,
         focusActive: Bool,
         focusTimer: SceneFocusTimer?,
-        placeholder: SceneWidgetPlaceholder?
+        placeholder: SceneWidgetPlaceholder?,
+        isLocked: Bool = false
     ) {
         self.date = date
         self.parameters = parameters
@@ -33,6 +36,15 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         self.focusActive = focusActive
         self.focusTimer = focusTimer
         self.placeholder = placeholder
+        self.isLocked = isLocked
+    }
+
+    /// 锁定条目：线稿 + 「打开 app」、没有专注按钮、不能点小人，`isLocked = true`。
+    public static func locked(at date: Date) -> SceneWidgetEntry {
+        SceneWidgetEntry(
+            date: date, parameters: SceneWidgetPlaceholder.parameters, showsAgeLine: false, focusActive: false,
+            focusTimer: nil, placeholder: .noScene, isLocked: true
+        )
     }
 
     /// 一条占位条目：线稿 + 「打开 app」。只有快照过期时保留会话状态（按钮还在）。

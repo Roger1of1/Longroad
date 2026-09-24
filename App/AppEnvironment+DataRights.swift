@@ -1,0 +1,20 @@
+import AppCore
+import Foundation
+
+/// 阶段 5 B 线：删除全部数据（设置页「删除全部数据」；裁定 R-P5-B11、B12）。断开 WHOOP 的两种方式在 `disconnectWhoop(mode:)`。
+extension AppEnvironment {
+
+    /// 删除这台手机上 DualVitals 存的一切：库、App Group、Keychain、导出过的备份文件、通知、Live Activity、BG 请求，组件 reload；
+    /// 然后内存状态回到首启（引导）。苹果健康、WHOOP 账户、App Store 的购买记录不动。某一步失败（Keychain 锁着）时已删的照样生效、
+    /// 内存照样复位，错误抛给设置页；墓碑留着，下次启动续做。加密导出是另一个显式动作，这里不自动导出。
+    func deleteAllData() async throws {
+        do {
+            try await erasure.perform(.deleteAllData)
+        } catch {
+            logger.error("删除全部数据没做完（下次启动续做）：\(String(describing: error), privacy: .public)")
+            await resetAfterErasure()
+            throw error
+        }
+        await resetAfterErasure()
+    }
+}

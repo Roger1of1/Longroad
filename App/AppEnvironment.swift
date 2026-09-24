@@ -59,6 +59,11 @@ import WhoopClient
 /// 阶段 4b 收口尾项：代际闸（`PipelineGate`）只建一次、交给每一代触发中枢。档案重建时旧一代只是被换掉引用，它在飞的流水线（后台刷新
 /// 结算到一半、引擎重放到一半、首次回填）照样跑完；闸让新一代的第一段流水线等它交还（有上限，见 `AppCoreConstants.Pipeline`），
 /// 旧一代在新一代建好之后不再开始新的流水线——两个 `EngineService` / `SettlementCoordinator` 实例不会交错写引擎状态与结算。
+///
+/// 阶段 5 B 线（购买与数据权利）：权益服务（`EntitlementService`，StoreKit 2）与数据删除服务（`DataErasureService`）只建一次；代际闸的
+/// 准入 = 权益放行（试用中或已解锁）且没有删除在做（墓碑）——锁定时 WHOOP 拉取、结算、引擎、回填、场景刷新全停（R-P5-B5），入口只有闸这一处
+///（中枢的各入口，与没有中枢时的回填经 `PipelineGate.perform`）。转换回调（`entitlementChanged`）做锁定与放行的副作用；删除之后内存状态
+/// 回到首启（`resetAfterErasure`）。接线与入口在 `AppEnvironment+Entitlement.swift` / `AppEnvironment+DataRights.swift`。
 @Observable @MainActor
 final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
@@ -77,6 +82,7 @@ final class AppEnvironment {
         if let sharedInstance { return sharedInstance }
         let built = try production()
         built.startLifecycleObservation()
+        built.startEntitlementsAndDataRights()
         sharedInstance = built
         return built
     }
@@ -128,8 +134,17 @@ final class AppEnvironment {
     @ObservationIgnored private(set) var notificationCoordinator: NotificationCoordinator?
     /// 急性红色的日上限（规格 7.4 ≤ 1 条 / 日）：只建一次，计数在 App Group。
     @ObservationIgnored let acuteGate: AcuteNotificationGate
-    /// 触发流水线的代际闸：只建一次，每一代触发中枢构造时在它上面签发新的一代（见类型注释）。
-    @ObservationIgnored let pipelineGate = PipelineGate()
+    /// 触发流水线的代际闸：只建一次，每一代触发中枢构造时在它上面签发新的一代（见类型注释）；准入见类型注释「阶段 5」。
+    @ObservationIgnored let pipelineGate: PipelineGate
+    /// 一次性购买的权益（阶段 5 B 线）：只建一次，StoreKit 的更新流在启动时开一次（`startEntitlementsAndDataRights`）。
+    @ObservationIgnored let entitlements: EntitlementService
+    /// 最近一次判定的权益（app 屏与付费墙读；nil = 本进程还没判定过）。只由转换回调写。
+    private(set) var entitlement: EntitlementState?
+    /// 数据权利：断开 WHOOP、删除全部数据（阶段 5 B 线）。只建一次。
+    @ObservationIgnored let erasure: DataErasureService
+    /// 系统里由 app 留下的通知、Live Activity、BG 请求、组件时间线（锁定与删除时清）。
+    @ObservationIgnored let systemCleaner: any SystemDataClearing
+    @ObservationIgnored var entitlementUpdates: Task<Void, Never>?
     /// app 此刻是否在前台（通知协调器选横幅通道）。
     @ObservationIgnored let foreground = ForegroundFlag()
 
@@ -161,6 +176,9 @@ final class AppEnvironment {
         activityPresenter: any LiveActivityPresenting,
         notifications: UserNotificationScheduler,
         backgroundScheduler: any BackgroundTaskScheduling,
+        purchases: any PurchaseStoreProviding,
+        systemCleaner: any SystemDataClearing,
+        privateDefaults: UserDefaults,
         now: @escaping @Sendable () -> Date,
         calendar: Calendar
     ) {
@@ -207,7 +225,7 @@ final class AppEnvironment {
             now: now, calendar: calendar, locale: .current
         )
         self.experiments = experiments
-        focus = FocusSessionService(
+        let focus = FocusSessionService(
             store: store, scene: scene, health: health, activity: activityPresenter,
             notifications: notifications, now: now, idGenerator: { UUID() },
             // 每档节奏（阶段 4 Task 10）：设置页的覆盖（规格 10.5「可在设置页改」）优先，否则规格表 + 实验已定案因子的赢家
@@ -221,6 +239,33 @@ final class AppEnvironment {
             },
             planner: experiments
         )
+        self.focus = focus
+        // 阶段 5 B 线：权益与数据删除只建一次；闸的准入 = 没有删除在做且权益放行（类型注释「阶段 5」）。
+        let gate = PipelineGate()
+        pipelineGate = gate
+        self.systemCleaner = systemCleaner
+        let entitlements = EntitlementService(store: purchases, defaults: defaults, now: now, override: DebugEntitlementOverride.current)
+        self.entitlements = entitlements
+        let revoker = WhoopAccessRevoker(
+            tokenProvider: whoopSession,
+            transport: URLSessionAPIDeleteTransport(timeout: AppCoreConstants.DataRights.revokeTimeout)
+        )
+        let erasure = DataErasureService(
+            store: store, appGroup: defaults, appGroupSuiteName: VitalsSchema.appGroupIdentifier,
+            tombstone: ErasureTombstone(defaults: privateDefaults), system: systemCleaner,
+            exportDirectory: FileManager.default.temporaryDirectory,
+            hooks: DataErasureService.Hooks(
+                drainPipelines: { await gate.drain(timeout: AppCoreConstants.Pipeline.handoverTimeout) },
+                revokeWhoopAccess: { _ = await revoker.revoke() },
+                deleteWhoopCredentials: { try await whoopSession.disconnect() },
+                forgetFocusSession: { await focus.forgetAfterErasure() }
+            )
+        )
+        self.erasure = erasure
+        gate.installAdmission {
+            guard !erasure.isPending else { return false }
+            return await entitlements.admitsPipelines()
+        }
     }
 
     /// 生产组合。App Group 容器拿不到（entitlement 缺失或标识符配错）直接抛错，不退回无保护路径
@@ -248,6 +293,13 @@ final class AppEnvironment {
 
         let healthStore = HKHealthStore()
         let credentials = KeychainCredentialStore()
+        // 阶段 5 R-P5-B13：全新安装先删上一次安装留在 Keychain 里的 WHOOP 凭据（iOS 删 app 不删 Keychain），在任何读凭据的代码之前。
+        let sharedDefaults = SharedDefaults(groupDefaults)
+        let marker = InstallMarker.run(
+            defaults: sharedDefaults, onboardingCompleted: AppPreferences.load(from: sharedDefaults).onboardingCompleted, at: now()
+        ) { try credentials.removeAll() }
+        Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
+            .info("安装标记：\(String(describing: marker), privacy: .public)")
         let session = WhoopSession(credentials: credentials, now: now)
         return AppEnvironment(
             store: VitalsStore(modelContainer: container),
@@ -257,11 +309,14 @@ final class AppEnvironment {
             whoopSession: session,
             credentials: credentials,
             profileReader: HealthKitProfileReader(store: healthStore, now: now, calendar: calendar),
-            defaults: SharedDefaults(groupDefaults),
+            defaults: sharedDefaults,
             reloader: WidgetCenterReloader(),
             activityPresenter: ActivityKitPresenter(now: now),
             notifications: UserNotificationScheduler(calendar: calendar),
             backgroundScheduler: BackgroundTaskAdapter(),
+            purchases: StoreKitPurchaseStore(),
+            systemCleaner: SystemDataCleaner(),
+            privateDefaults: .standard,
             now: now,
             calendar: calendar
         )
@@ -273,6 +328,8 @@ final class AppEnvironment {
     /// 然后结算与刷新；通知授权与后台刷新提交放到独立任务里，不挡首屏与首次结算。
     func appBecameActive() async {
         foreground.set(true)
+        // 阶段 5：回前台重读一次交易（在别处退款、别的设备上买了、家长批准），闸的准入与付费墙随之更新。本机缓存，很快。
+        await entitlements.refresh()
         // 首启引导（规格 10.7）走完之前不自动弹 HealthKit 与通知授权：两张授权页由引导的第二、五步按顺序请求。
         guard preferences.onboardingCompleted else { return }
         await requestHealthAuthorizationOnce()
@@ -292,6 +349,11 @@ final class AppEnvironment {
     /// 却在刷来源缓存时撞上锁屏而返回 false——带着空的来源缓存照跑结算，Apple 日聚合抛 `sourceCacheNotReady`，落下一条降级结算。
     /// 已就绪的热进程在锁屏时唤醒，由 `TriggerHub.backgroundRefresh` 静默退出。
     func runBackgroundRefresh() async -> Bool {
+        // 阶段 5 R-P5-B5：锁定或删除进行中时不跑、也不续链（锁定转换已取消 BG 请求；放行时重新提交）。
+        guard !erasure.isPending, await entitlements.admitsPipelines() else {
+            logger.notice("权益锁定或删除进行中，后台刷新不跑、不续链")
+            return false
+        }
         // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
         if let authorization { await authorization.value }
         let ready = await ensureHealthReady()
@@ -500,20 +562,31 @@ final class AppEnvironment {
         Task { await self.appBecameActive() }
     }
 
-    /// 断开 WHOOP（设置页「断开 WHOOP」；隐私政策承诺「在设置里断开 WHOOP 会删除手机上的 WHOOP 凭据」）：令牌 actor 删掉 Keychain 里的
-    /// 令牌与 client ID / secret、清进程内令牌副本与「需要重新授权」，连接状态回到未连接。已落库的历史数据不删（政策只承诺删凭据）。
-    /// 随后走一次触发 2：编排器读到「未连接」（`WhoopReadError.notConnected`）会把库里挂着的「需要重新授权」标志解除，
-    /// 场景刷新据此把组件字幕里的「需要重新连接 WHOOP」换掉。Keychain 删不掉时照样重读状态再抛出，设置页如实说没删干净。
-    func disconnectWhoop() async throws {
+    /// 断开 WHOOP（设置页「断开 WHOOP」；隐私政策承诺「在设置里断开 WHOOP 会删除手机上的 WHOOP 凭据」）。阶段 5 B 线起经数据删除服务
+    ///（`DataErasureService`，墓碑 + 先停流水线）：尽力撤销 WHOOP 授权（`DELETE /v2/user/access`）→ 令牌 actor 删掉 Keychain 里的令牌与
+    /// client ID / secret、清进程内令牌副本与「需要重新授权」→ `deleteWhoopData` 时再删 WHOOP 来源的记录与由它算出的一切（R-P5-B10）。
+    /// `keepHistory`（缺省，设置页原来的按钮）不删历史。删了 WHOOP 数据时按同一档案重建引擎一侧（新的一代，内存里不留旧状态）。
+    /// 随后走一次触发 2：编排器读到「未连接」（`WhoopReadError.notConnected`）会把库里挂着的「需要重新授权」标志解除，场景刷新据此把组件
+    /// 字幕里的「需要重新连接 WHOOP」换掉。某一步失败（Keychain 删不掉）照样重读状态再抛出，设置页如实说没删干净；墓碑留着，下次启动续做。
+    func disconnectWhoop(mode: WhoopDisconnectMode = .keepHistory) async throws {
         do {
-            try await whoopSession.disconnect()
+            try await erasure.perform(mode.request)
         } catch {
-            logger.error("断开 WHOOP 时 Keychain 删除失败：\(String(describing: error), privacy: .public)")
+            logger.error("断开 WHOOP 没做完（下次启动续做）：\(String(describing: error), privacy: .public)")
             await refreshWhoopState()
             throw error
         }
-        await refreshWhoopState()
+        await afterWhoopDisconnect(deletedData: mode == .deleteWhoopData)
         Task { await self.appBecameActive() }
+    }
+
+    /// 断开之后的内存状态（设置页与启动续做共用；不触发流水线——设置页之后自己走一次触发 2，启动续做由正常的启动流程接着走）。
+    func afterWhoopDisconnect(deletedData: Bool) async {
+        await refreshWhoopState()
+        if deletedData, let healthFacts {
+            rebuildEngine(facts: healthFacts, force: true)
+        }
+        sceneRevision += 1
     }
 
     // MARK: - 首次启动回填（规格 11.3）
@@ -527,7 +600,9 @@ final class AppEnvironment {
         if let hub {
             result = await hub.continueBackfill()
         } else {
-            result = await backfill.run(engine: nil)
+            // 阶段 5：没有中枢时也经代际闸（锁定、删除进行中不拉 WHOOP；删除的排空也等得到它）。
+            let backfill = self.backfill
+            result = await pipelineGate.perform { await backfill.run(engine: nil) }
         }
         if result?.requiresResettlement == true {
             sceneRevision += 1
@@ -683,6 +758,65 @@ final class AppEnvironment {
             }
             await backgroundRefresh?.submitNext()
         }
+    }
+
+    // MARK: - 阶段 5 B 线：权益转换与删除之后的内存状态
+
+    /// 权益的转换回调（`EntitlementService` 串行调）。锁定：撤未发出的通知（结算不跑，不会有新的；预约着的周报也撤）、取消 BG 请求、
+    /// reload 组件（组件读 App Group 的访问缓存换成锁定条目）。放行：锁定一天以上就重开首次回填（R-P5-B7，按锁定起点定窗口），重新提交 BG、
+    /// reload 组件，结算、刷新场景并接着回填。本进程的第一次判定（`from == nil`）只做幂等的那部分：锁定的清理、需要时重开回填（之后的
+    /// 流水线由正常的启动流程走）。
+    func entitlementChanged(_ transition: EntitlementTransition) async {
+        entitlement = transition.to
+        if transition.becameLocked {
+            logger.notice("权益锁定：流水线暂停，撤未发出的通知、取消后台刷新")
+            await systemCleaner.removePendingNotifications()
+            await systemCleaner.cancelBackgroundTasks()
+            if transition.from != nil {
+                await systemCleaner.reloadWidgets()
+            }
+        } else if transition.becameAdmitted {
+            if transition.requiresCatchUpBackfill {
+                let rearmed = await backfill.rearm(lockedSince: transition.lockedSince)
+                logger.notice("锁定一天以上后放行：\(rearmed ? "重开回填补齐缺口" : "回填本来就没完成，照常接着做", privacy: .public)")
+            }
+            guard transition.from != nil else { return }
+            await systemCleaner.reloadWidgets()
+            await backgroundRefresh?.submitNext()
+            // 不走 `appBecameActive`：转换可能在后台到达（家长批准经更新流），不能把前台标志置真。按触发 3 的语义「重跑一次」结算与刷新，
+            // 再接着回填（重开的回填从这里开始拉）。
+            Task {
+                await self.hub?.protectedDataAvailable()
+                self.startBackfill()
+                self.sceneRevision += 1
+            }
+        }
+    }
+
+    /// 删除全部数据之后（设置页与启动续做共用，R-P5-B11）：签发新的一代让旧中枢全部失效，清掉引擎一侧、档案与 HealthKit 就绪状态，
+    /// 偏好与档案项的内存副本重读（已清空 → 引导）；下一次建引擎生成新种子。权益重读（访问缓存随 App Group 一起清了）。
+    ///
+    /// 已知的余量（与导入备份同一类，见 `importEncryptedBackup`）：实验单元服务只建一次、持有启动时的种子，删除之后到下次启动之前的会话
+    /// 仍按旧种子抽签——种子是随机数不是用户数据，抽签与结局独立，不影响实验的有效性。
+    func resetAfterErasure() async {
+        _ = pipelineGate.issueGeneration()
+        engine = nil
+        coordinator = nil
+        notificationCoordinator = nil
+        hub = nil
+        backgroundRefresh = nil
+        profile = nil
+        healthFacts = nil
+        healthReady = false
+        healthGate.reset()
+        hasWhoopStepWrites = false
+        deferredStartupScheduled = false
+        preferences = AppPreferences.load(from: defaults)
+        profileSettings = ProfileSettings.load(from: defaults.defaults)
+        await refreshWhoopState()
+        await entitlements.refresh()
+        sceneRevision += 1
+        logger.notice("删除全部数据之后：内存状态回到首启")
     }
 
     // MARK: - 私有

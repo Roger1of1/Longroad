@@ -256,6 +256,19 @@ public actor FocusSessionService {
         return current
     }
 
+    /// 删除全部数据（阶段 5 B 线 R-P5-B11）：忘掉内存里的会话与 Live Activity 的呈现状态，下次用到时从（已清空的）库重新载入。
+    /// 排在在飞的会话操作之后执行：它们写完之后库才被清，之后不会再有写回删掉的会话行的操作。Live Activity 本身由系统清理一步结束。
+    public func forgetAfterErasure() async {
+        await exclusively {
+            current = nil
+            loaded = false
+            loading = nil
+            activityEnded = false
+            pendingDismissal = nil
+            lastPresented = nil
+        }
+    }
+
     // MARK: - 串行
 
     /// 会话操作的互斥（类型注释「会话操作串行执行」）：前一个操作完整结束（含成本回喂）后才执行 `body`，排队先来先办。
