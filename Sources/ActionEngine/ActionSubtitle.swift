@@ -57,7 +57,8 @@ public enum ActionSubtitle {
     }
 
     /// `date` 所在当地日往后 `daysAfter` 天的当地 `hour`:00（按当地钟点；日历算不出时退回「零点 + 天数 + 小时」的秒级算术）。
-    private static func localTime(hour: Int, daysAfter: Int, of date: Date, calendar: Calendar) -> Date {
+    /// 采纳窗口（`AdoptionJudge.window`）也用它，两处的「当地 20:00」是同一种算法。
+    static func localTime(hour: Int, daysAfter: Int, of date: Date, calendar: Calendar) -> Date {
         let start = calendar.startOfDay(for: date)
         let day = calendar.date(byAdding: .day, value: daysAfter, to: start)
             ?? start.addingTimeInterval(TimeInterval(daysAfter) * 86_400)

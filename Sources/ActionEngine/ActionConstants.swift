@@ -4,8 +4,8 @@ import Foundation
 ///
 /// 规则（阶段 4b 计划 Global Constraints「常量集中」）：
 /// - 分子枚举，一个子枚举一个文件：`Triggers`（触发源判定）、`Parameters`（N / X / M）、`ColdStart`（冷启动开放）、
-///   `Priority`（D > A > B > C）、`Cooldown`（反习惯化与措辞轮换）、`Subtitle`（字幕时窗）、`Weekly`（W 的周冷却）、`Copy`（文案）；
-///   Task 15 另加 `Adoption`、`Calibration`。
+///   `Priority`（D > A > B > C）、`Cooldown`（反习惯化与措辞轮换）、`Subtitle`（字幕时窗）、`Weekly`（W 的周冷却）、`Copy`（文案）、
+///   `Adoption`（采纳判据与窗口，Task 15）、`Calibration`（派生触发校准，Task 15）。
 /// - 每条带规格章节号；规格没给数值的写 `// 裁定值，规格未给：<理由>（裁定 R-A<n>）`，并列入计划文末「需要真实数据校准的参数清单」。
 /// - 与别的包同义的常量**引用**原常量（本包看得见 VitalsCore、ModelEngine、AgeEngine）；引用不到的（Ingestion、SceneEngine、
 ///   AppCore 里的）在 Task 16 的 `AppCoreTests` 里写相等测试钉住。

@@ -45,3 +45,8 @@ public enum TriggerSource: String, Sendable, Codable, CaseIterable, Hashable {
         action == .weeklyAerobic
     }
 }
+
+/// 让 `[TriggerSource: …]`（Task 15 的 `TriggerCalibrationState.outcomes`、`TriggerCalibrationRun.outcomes`）编码为以 `rawValue`
+/// 为键的 JSON 对象（配 `.sortedKeys` 逐字节稳定），而不是顺序随进程哈希种子变的 `[键, 值, 键, 值…]` 数组。
+/// `RawValue == String` 的枚举有默认实现，只需声明遵从（与 `FeatureKey`、`ExperimentFactor` 同一做法）。
+extension TriggerSource: CodingKeyRepresentable {}

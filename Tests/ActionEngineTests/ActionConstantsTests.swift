@@ -55,4 +55,34 @@ struct ActionConstantsTests {
         // 周报读长期层发现的窗 = 周报候选作废的 4 周（`AppCoreConstants.Weekly.candidateMaxAgeDays`，Task 16 钉相等）。
         #expect(ActionConstants.Weekly.aerobicDeclineLookbackDays == 28)
     }
+
+    @Test("采纳与校准常量：规格值；网格升序、首项即规格值、θ₂ 最严值即表口径上界")
+    func adoptionAndCalibrationConstants() {
+        typealias A = ActionConstants.Adoption
+        typealias C = ActionConstants.Calibration
+
+        // 规格 8.2 采纳信号列：A 12:00–20:00、100 步 / 分（与 N 的换算同一个 100）；B +15 分钟；C 0.6 M；D 70%、< 5 分钟；W 7 日、20 分钟、15 分钟。
+        #expect(A.walkStepsWindowStartHour == 12 && A.walkStepsWindowEndHour == 20)
+        #expect(A.walkStepsPerMinute == 100 && A.walkStepsPerMinute == ActionConstants.Parameters.walkStepsPerMinute)
+        #expect(A.bedtimeToleranceMinutes == 15 && A.extraSleepFraction == 0.6)
+        #expect(A.easyDayLowZones == [1, 2] && A.easyDayHighZones == [4, 5])
+        #expect(A.easyDayMinimumLowFraction == 0.7 && A.easyDayMaximumHighSeconds == 5 * 60)
+        #expect(A.weeklyWindowDays == 7 && A.weeklyMinimumWorkoutMinutes == 20 && A.weeklyMinimumHighZoneMinutes == 15)
+        #expect(A.weeklySports == ["walking", "running", "hiking"] && A.weeklyHighZones == [4, 5])
+        #expect(A.closingGraceSeconds == 2 * 3_600)
+
+        // 规格 8.1：≤ 1 次 / 30 天、前 60 天；计数日下限 = 一个目标周期。
+        #expect(C.targetEpisodesPerPeriod == 1 && C.targetPeriodDays == 30 && C.windowDays == 60)
+        #expect(C.minimumCountedDays == C.targetPeriodDays)
+        // 网格升序（由灵敏到严格）、不重复，首项即规格值：校准只会收紧、不会放松。
+        for grid in [C.behaviorAgeGrid, C.microlifeMarginGrid] {
+            #expect(grid == grid.sorted() && Set(grid).count == grid.count)
+        }
+        #expect(C.behaviorAgeGrid == [1.5, 2.0, 2.5, 3.0, 3.5] && C.microlifeMarginGrid == [1.0, 1.25, 1.5, 2.0])
+        #expect(C.behaviorAgeGrid.first == TriggerThresholds.spec.behaviorAgeYears)
+        #expect(C.microlifeMarginGrid.first == TriggerThresholds.spec.microlifeMargin)
+        // θ₂ 最严值 3.5 = 表口径上界（≤ 4,000 步且短睡 2.2 + 1.3），而且可达：最严的网格值不是死触发。
+        let tableMax = TriggerEvaluator.behaviorTableYears(steps: 4_000, totalSleepTime: 5 * 3_600, ageYears: 40)
+        #expect(isApproximatelyEqual(tableMax, 3.5) && (tableMax ?? 0) >= (C.behaviorAgeGrid.last ?? .infinity))
+    }
 }

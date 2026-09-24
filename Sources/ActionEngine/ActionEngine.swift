@@ -13,6 +13,8 @@ import Foundation
 ///   措辞轮换、E 巩固句；每个周期恰好一条 `DailyActionDecision`，`replay` 与逐日生产路径逐位相同。
 /// - **字幕行**（`ActionSubtitle`、`ActionCopy`、`WalkProgress`）：早窗 / 晚窗 / 次日 04:00，A 的走动段进度只读会话。
 /// - **周动作**（`WeeklyActionSelector`）：W 的两个来源、急性、周冷却与措辞轮换。
+/// - **采纳判定**（Task 15，`AdoptionJudge`）：规格 8.2 的被动采纳信号，窗口关闭后事后判定，输入缺失判「不可判」。
+/// - **派生触发校准**（Task 15，`TriggerCalibrator`）：触发 2、3 的阈值在首 60 天上回放、按「≤ 1 次 / 30 天」一次性校准。
 ///
 /// 依赖边界：Foundation、VitalsCore、ModelEngine、AgeEngine、FocusSession（Task 14 的走动进度只读会话段）；不 import SwiftData / HealthKit / os。
 /// 包内禁止 `Date()`、`Calendar.current`、`TimeZone.current`、系统随机数、`Hasher`、`Task`（阶段 4b 计划 Global Constraints「确定性」）。
