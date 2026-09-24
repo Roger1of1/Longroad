@@ -117,9 +117,14 @@ public enum SceneInputsBuilder {
         return dayStart.addingTimeInterval(offset)
     }
 
-    /// 当地 20:00 晚间条目时刻（规格 10.6「20:00 晚间动作条目」）。
+    /// 当地 20:00 晚间条目时刻（规格 10.6「20:00 晚间动作条目」）：`now` 所在当地日的**钟面** 20:00（按 `calendar` 的日期分量），
+    /// 不是「零点 + 20 小时」——夏令时切换日两者差一小时（阶段 4b Task 16，与动作引擎的字幕时窗 `ActionSubtitle` 同一算法：
+    /// 晚间动作的晚窗从当地 20:00 起，条目时刻必须与它对齐）。日历算不出时（不该发生）退回秒级算术。
     public static func eveningEntry(on now: Date, calendar: Calendar) -> Date {
-        calendar.startOfDay(for: now).addingTimeInterval(TimeInterval(SceneConstants.Scene.eveningEntryHour) * 3_600)
+        let day = calendar.startOfDay(for: now)
+        let hour = SceneConstants.Scene.eveningEntryHour
+        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day)
+            ?? day.addingTimeInterval(TimeInterval(hour) * 3_600)
     }
 
     // MARK: - 日内桶的派生量

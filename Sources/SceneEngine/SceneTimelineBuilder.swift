@@ -5,6 +5,8 @@ import Foundation
 ///
 /// 条目时刻 = {from} ∪ 天气转换 ∪ 姿态区间端点 ∪ eveningEntryAt ∪ ageLineUntil，裁到 [from, until]，升序；
 /// 每条的参数由 `base` 替换 weather / posture / position（+Δu）得到，`showsAgeLine` 只在 [from, ageLineUntil) 内为真。
+/// 3.3.0（阶段 4b Task 16）：≥ `eveningEntryAt` 的条目字幕行用 `eveningSubtitle ?? base.subtitle`（"" 即清空）；
+/// `eveningSubtitle` 为 nil（旧快照）时与 3.2.0 逐位相同。
 /// 相邻两条参数与标志都相同的后一条去掉（WidgetKit 重画同一张画没有意义），总数封顶 `SceneConstants.Scene.Timeline.maxEntries`。
 public enum SceneTimelineBuilder {
 
@@ -29,7 +31,7 @@ public enum SceneTimelineBuilder {
         return entries
     }
 
-    /// 时刻 `t` 的画面：基参数替换天气、姿态、位置（会话走动段的 Δu 累积）。
+    /// 时刻 `t` 的画面：基参数替换天气、姿态、位置（会话走动段的 Δu 累积）与 20:00 起的字幕行。
     public static func parameters(at time: Date, snapshot: SceneSnapshot) -> SceneParameters {
         parameters(at: time, snapshot: snapshot, sortedIntervals: sortedIntervals(snapshot))
     }
@@ -42,8 +44,17 @@ public enum SceneTimelineBuilder {
             weather: weather(at: time, base: base, transitions: snapshot.weatherTimeline),
             posture: posture(at: time, base: base, intervals: intervals),
             position: position,
-            projectedPosition: SceneComposer.visibleProjection(base.projectedPosition, position: position)
+            projectedPosition: SceneComposer.visibleProjection(base.projectedPosition, position: position),
+            subtitle: subtitle(at: time, snapshot: snapshot)
         )
+    }
+
+    /// 字幕行：`eveningEntryAt` 起（含）用 `eveningSubtitle`，它为 nil 或还没到 20:00 时沿用基参数的。
+    static func subtitle(at time: Date, snapshot: SceneSnapshot) -> String {
+        guard let evening = snapshot.eveningEntryAt, time >= evening, let text = snapshot.eveningSubtitle else {
+            return snapshot.base.subtitle
+        }
+        return text
     }
 
     static func sortedIntervals(_ snapshot: SceneSnapshot) -> [PostureInterval] {
@@ -130,8 +141,10 @@ public enum SceneTimelineBuilder {
 
 extension SceneParameters {
 
-    /// 时间线展开用：只换天气、姿态、位置与投影，其余字段原样。
-    func replacing(weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?) -> SceneParameters {
+    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样。
+    func replacing(
+        weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String
+    ) -> SceneParameters {
         SceneParameters(
             slopeTier: slopeTier,
             position: position,

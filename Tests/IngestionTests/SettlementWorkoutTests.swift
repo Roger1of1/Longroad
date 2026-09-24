@@ -160,7 +160,40 @@ struct SettlementWorkoutTests {
         #expect(run.strain == 10.5 && run.whoopZoneDurations == sameAsApple.zoneDurations)
         #expect(MergedWorkoutReader.whoopLookback == 24 * 3_600)
     }
+
+    @Test("MergedWorkoutReader.records：两个来源的原始记录都给、不合并（Apple 在前，WHOOP 带 whoop: 前缀）；workouts 即它的合并；HealthKit 读不到原样抛")
+    func recordsGiveBothRawSourcesForTheAdoptionJudge() async throws {
+        let store = try await makeStore()
+        let fetchedAt = EngineFixtures.date(day: 20)
+        let from = EngineFixtures.date(day: 10)
+        let to = EngineFixtures.date(day: 11)
+        let spansMidnight = BackfillDataset.workout(day: 9, hour: 23.5, id: "w-night", minutes: 60)
+        let endedBefore = BackfillDataset.workout(day: 9, hour: 22, id: "w-before", minutes: 60)
+        let sameAsApple = BackfillDataset.workout(day: 10, hour: 18, id: "w-run")
+        for record in [spansMidnight, endedBefore, sameAsApple] {
+            _ = try await store.ingest(whoopWorkout: record, fetchedAt: fetchedAt)
+        }
+        let appleRun = WorkoutRecord(
+            workoutID: WorkoutID("apple:run"), start: EngineFixtures.date(day: 10, hour: 17.95),
+            end: EngineFixtures.date(day: 10, hour: 18.7), sport: "running", strain: nil, zoneDurations: [], source: .appleWatch
+        )
+        let reader = MergedWorkoutReader(store: store) { _, _ in [appleRun] }
+
+        let records = try await reader.records(from: from, to: to)
+        #expect(records == [appleRun, spansMidnight.workoutRecord, sameAsApple.workoutRecord], "同一次训练两边都在：判据自己合并、回退 WHOOP 区间")
+        #expect(records.last?.zoneDurations == sameAsApple.zoneDurations)
+        let merged = try await reader.workouts(from: from, to: to)
+        #expect(merged == WorkoutDeduplicator.merge(apple: [appleRun], whoop: [spansMidnight.workoutRecord, sameAsApple.workoutRecord]))
+
+        // 「读不到」不是「没有锻炼」：HealthKit 的错误原样抛出，不给空数组。
+        let locked = MergedWorkoutReader(store: store) { _, _ in throw LockedHealthRead() }
+        await #expect(throws: LockedHealthRead.self) { try await locked.records(from: from, to: to) }
+        await #expect(throws: LockedHealthRead.self) { try await locked.workouts(from: from, to: to) }
+    }
 }
+
+/// HealthKit 锁屏读不到（测试用的错误）。
+private struct LockedHealthRead: Error {}
 
 /// 记下 Apple 锻炼查询收到的区间（阶段 1 教训：假对象要记下实际参数）。
 private actor AppleCallLog {

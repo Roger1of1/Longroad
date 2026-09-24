@@ -128,8 +128,10 @@ struct WeeklyDigestPolicyTests {
         #expect(try #require(Self.select([behavior])).facts.featureKey == "steps")
         let actionOnly = try #require(Self.select([], weeklyAction: action))
         #expect(actionOnly.facts == NotificationFacts(
-            layer: .behavior, featureKey: nil, worsening: nil, consecutiveNights: nil, windowWeeks: nil, cause: nil, action: action.text
+            layer: .behavior, featureKey: nil, worsening: nil, consecutiveNights: nil, windowWeeks: nil, cause: nil, action: action.text,
+            actionID: action.actionID
         ))
+        #expect(first.facts.actionID == action.actionID, "动作码跟着一件事一起记（阶段 4b Task 16）")
         #expect(Self.select([]) == nil)
 
         #expect(first.id == "weekly.\(Self.weekIndex)")

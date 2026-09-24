@@ -182,8 +182,9 @@ public enum AgeInputsBuilder {
         return MetricObservation(value: feature.level, posteriorSD: sd.isFinite ? sd : 0)
     }
 
-    /// 窗内、有限、在可信范围内的样本，按时刻升序。
-    static func qualifiedVO2Samples(_ samples: [(date: Date, value: Double)], now: Date) -> [(date: Date, value: Double)] {
+    /// 窗内（`now` 前 60 天，含两端）、有限、在可信范围内的样本，按时刻升序。
+    /// 阶段 4b Task 16 提为 `public`：动作引擎的 W（VO2 max 超 4 周无合格样本、W 的采纳要窗内合格样本）用同一合格口径，不另写。
+    public static func qualifiedVO2Samples(_ samples: [(date: Date, value: Double)], now: Date) -> [(date: Date, value: Double)] {
         let windowStart = now.addingTimeInterval(-TimeInterval(vo2MaxWindowDays) * 86_400)
         let range = AgeParameters.Metric.VO2Max.clampRange
         return samples

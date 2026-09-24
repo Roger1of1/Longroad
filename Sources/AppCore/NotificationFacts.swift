@@ -14,12 +14,17 @@ public struct NotificationFacts: Sendable, Equatable, Codable {
     public let windowWeeks: Int?
     /// 最可能的原因；长期 / 行为发现找不到方向相符的协变量时为 nil。
     public let cause: CauseHint?
-    /// 一件事（周动作的文本，ActionEngine 以后给；现在恒 nil）。
+    /// 一件事（周动作的文本，`WeeklyActionCandidate.text`；没有周动作为 nil）。
     public let action: String?
+    /// 一件事是哪条动作（`ActionID.rawValue`，周动作为 "W"；阶段 4b Task 16）：W 的周冷却与措辞轮换只数送出的周报里带它的那些，
+    /// 只有 W 的周报的反馈据它改落 `actionFeedback`（裁定 R-A18）。没有周动作为 nil；这一版之前落的记录没有这个键，解出 nil
+    ///（合成的解码对可选属性走 `decodeIfPresent`）。
+    public let actionID: String?
 
+    /// `actionID` 放在最后且缺省 nil：急性与没有周动作的周报不必改调用点；写它的只有 `WeeklyDigestPolicy.select`。
     public init(
         layer: NotificationLayer, featureKey: String?, worsening: Bool?, consecutiveNights: Int?, windowWeeks: Int?,
-        cause: CauseHint?, action: String?
+        cause: CauseHint?, action: String?, actionID: String? = nil
     ) {
         self.layer = layer
         self.featureKey = featureKey
@@ -28,5 +33,6 @@ public struct NotificationFacts: Sendable, Equatable, Codable {
         self.windowWeeks = windowWeeks
         self.cause = cause
         self.action = action
+        self.actionID = actionID
     }
 }

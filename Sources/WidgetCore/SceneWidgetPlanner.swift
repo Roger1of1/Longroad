@@ -131,7 +131,8 @@ public enum SceneWidgetPlanner {
             weatherTimeline: snapshot.weatherTimeline,
             postureTimeline: snapshot.postureTimeline,
             eveningEntryAt: snapshot.eveningEntryAt,
-            ageLineUntil: until
+            ageLineUntil: until,
+            eveningSubtitle: snapshot.eveningSubtitle
         )
     }
 
@@ -178,7 +179,8 @@ public enum SceneWidgetPlanner {
             weatherTimeline: snapshot.weatherTimeline,
             postureTimeline: snapshot.postureTimeline,
             eveningEntryAt: snapshot.eveningEntryAt,
-            ageLineUntil: nil
+            ageLineUntil: nil,
+            eveningSubtitle: snapshot.eveningSubtitle
         )
     }
 

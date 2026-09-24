@@ -25,7 +25,8 @@ struct SceneFocusTimerTests {
             weatherTimeline: [],
             postureTimeline: postures,
             eveningEntryAt: nil,
-            ageLineUntil: nil
+            ageLineUntil: nil,
+            eveningSubtitle: nil
         )
     }
 

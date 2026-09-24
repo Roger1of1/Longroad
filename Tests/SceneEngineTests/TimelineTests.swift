@@ -21,9 +21,13 @@ struct TimelineTests {
         weather: [WeatherTransition] = [],
         postures: [PostureInterval] = [],
         eveningEntryAt: Date? = nil,
-        ageLineUntil: Date? = nil
+        ageLineUntil: Date? = nil,
+        eveningSubtitle: String? = nil
     ) -> SceneSnapshot {
-        SceneSnapshot(base: base, generatedAt: at(7), weatherTimeline: weather, postureTimeline: postures, eveningEntryAt: eveningEntryAt, ageLineUntil: ageLineUntil)
+        SceneSnapshot(
+            base: base, generatedAt: at(7), weatherTimeline: weather, postureTimeline: postures, eveningEntryAt: eveningEntryAt,
+            ageLineUntil: ageLineUntil, eveningSubtitle: eveningSubtitle
+        )
     }
 
     private static func with(_ base: SceneParameters, sketch: SketchFlags, weather: Weather?) -> SceneParameters {
@@ -155,7 +159,7 @@ struct TimelineTests {
         // 10:40 写的快照：base.u 已含走 A 的实走步数。
         let midway = SceneSnapshot(
             base: Self.base, generatedAt: Self.afterTen(40), weatherTimeline: [], postureTimeline: postures,
-            eveningEntryAt: nil, ageLineUntil: nil
+            eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil
         )
         let entries = SceneTimelineBuilder.entries(snapshot: midway, from: Self.afterTen(40), until: Self.at(12))
         #expect(entries.first?.parameters.position == Self.base.position, "首条与基参数一致：走 A 已在 base.u 里，不再加一遍")
@@ -168,7 +172,7 @@ struct TimelineTests {
         // 走 B 进行到一半（11:05）写的快照：只累积 11:05 之后的那一半。
         let inWalk = SceneSnapshot(
             base: Self.base, generatedAt: Self.afterTen(65), weatherTimeline: [], postureTimeline: postures,
-            eveningEntryAt: nil, ageLineUntil: nil
+            eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil
         )
         #expect(SceneTimelineBuilder.parameters(at: Self.afterTen(65), snapshot: inWalk).position == Self.base.position)
         #expect(isApproximatelyEqual(SceneTimelineBuilder.parameters(at: Self.at(12), snapshot: inWalk).position, 0.515, tolerance: 1e-12))

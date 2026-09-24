@@ -28,7 +28,7 @@ struct NotificationCoordinatorTests {
         let coordinator: NotificationCoordinator
 
         init(now: Date = NotificationCoordinatorTests.friday, store: VitalsStore? = nil, defaults: SharedDefaults? = nil,
-             clock: TestClock? = nil) throws {
+             clock: TestClock? = nil, weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)? = nil) throws {
             let store = try store ?? Fixture.makeStore()
             let defaults = defaults ?? makeDefaults()
             let clock = clock ?? TestClock(now)
@@ -42,7 +42,7 @@ struct NotificationCoordinatorTests {
             gate = AcuteNotificationGate(defaults: defaults, now: clock.closure, calendar: Fixture.calendar)
             coordinator = NotificationCoordinator(
                 store: store, engine: engine, scheduler: scheduler, gate: gate, defaults: defaults,
-                now: clock.closure, calendar: Fixture.calendar, isForeground: { foreground.isOn }
+                now: clock.closure, calendar: Fixture.calendar, isForeground: { foreground.isOn }, weeklyAction: weeklyAction
             )
         }
 

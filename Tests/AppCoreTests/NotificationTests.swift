@@ -82,7 +82,8 @@ struct NotificationTests {
             base: base, generatedAt: Fixture.at(day: 0, hour: 10),
             weatherTimeline: [WeatherTransition(at: Fixture.at(day: 0, hour: 7), weather: .rain)],
             postureTimeline: [PostureInterval(start: Fixture.at(day: 0, hour: 10), end: Fixture.at(day: 0, hour: 10.5), posture: .walking, positionDelta: 0.02)],
-            eveningEntryAt: Fixture.at(day: 0, hour: 20), ageLineUntil: nil
+            eveningEntryAt: Fixture.at(day: 0, hour: 20), ageLineUntil: nil,
+            eveningSubtitle: nil
         )
         let data = try SceneSnapshotCodec.encode(snapshot)
         #expect(try SceneSnapshotCodec.decode(data) == snapshot)

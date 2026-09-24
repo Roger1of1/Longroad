@@ -1,3 +1,4 @@
+import ActionEngine
 import FocusSession
 import Foundation
 import HealthKitSource
@@ -22,6 +23,9 @@ import VitalsCore
 ///  （`SceneDegradationLedger`），其余只记日志：条件持续时每次刷新都会成立，逐次落行会让 `degraded` 表每天多几十行。
 /// - 精神预报的参数（阶段 4 Task 11）：每次刷新从注入的 `forecastParameters` 读一次个人参数（组合根读 App Group 里校准后的
 ///   `ForecastCalibrationState`），天气时刻表与 E(t) 都用它；没注入时是规格初值，与 SceneEngine 3.1.0 逐位相同。
+/// - 字幕行上的动作（阶段 4b Task 16 规则 D）：每次写快照调一次注入的 `actionLines(now)`（组合根接 `ActionLineReader`）：
+///   `base.subtitle` = 系统状态句优先、否则此刻的动作行；`eveningSubtitle`（20:00 晚间条目起）= 有系统状态句时 nil（沿用基准），
+///   否则动作的晚间行（"" = 20:00 清空）。没注入时字幕与 SceneEngine 3.2.0 逐位相同、`eveningSubtitle` 恒 nil。
 public actor SceneService {
     private let store: VitalsStore
     private let health: HealthKitSource
@@ -34,6 +38,8 @@ public actor SceneService {
     private let protectedDataAvailable: @Sendable () async -> Bool
     /// 精神预报的个人参数（类型注释）；每次刷新读一次。
     private let forecastParameters: @Sendable () -> ForecastParameters
+    /// 字幕行上的动作（类型注释）；nil = 没有动作引擎（测试、旧组合）。
+    private let actionLines: (@Sendable (Date) async -> ActionLines)?
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene")
@@ -44,11 +50,14 @@ public actor SceneService {
     ///   默认恒为 true（测试与没有锁屏概念的组合）。
     /// - `forecastParameters`：精神预报的个人参数（阶段 4 Task 11）。生产由组合根传「读 App Group 里的 `ForecastCalibrationState`」；
     ///   默认规格初值。
+    /// - `actionLines`：此刻的动作行与 20:00 起的行（阶段 4b Task 16）。生产由组合根传 `ActionLineReader.lines(at:)`；缺省 nil，
+    ///   nil 时字幕与快照与 SceneEngine 3.2.0 逐位相同（`eveningSubtitle` 恒 nil）。
     public init(
         store: VitalsStore, health: HealthKitSource, reloader: any WidgetReloading, budget: ReloadBudget,
         defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
         protectedDataAvailable: @escaping @Sendable () async -> Bool = { true },
-        forecastParameters: @escaping @Sendable () -> ForecastParameters = { .initial }
+        forecastParameters: @escaping @Sendable () -> ForecastParameters = { .initial },
+        actionLines: (@Sendable (Date) async -> ActionLines)? = nil
     ) {
         self.store = store
         self.health = health
@@ -58,6 +67,7 @@ public actor SceneService {
         self.degradations = SceneDegradationLedger(defaults: defaults)
         self.protectedDataAvailable = protectedDataAvailable
         self.forecastParameters = forecastParameters
+        self.actionLines = actionLines
         self.now = now
         self.calendar = calendar
     }
@@ -416,6 +426,9 @@ public actor SceneService {
         let stepsNow = SceneInputsBuilder.stepsNow(buckets: context.buckets)
         let sessionPhase = context.session.map { FocusSessionMachine.phase(of: $0, at: now) }
         let override = sessionPhase.flatMap(SessionOverride.init(phase:))
+        // 字幕行（类型注释「字幕行上的动作」）：系统状态句优先；有它时 20:00 条目沿用基准，否则换成动作的晚间行。
+        let lines = await actionLines?(now)
+        let systemState = SubtitleComposer.systemState(isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth)
         let inputs = SceneInputs(
             facts: context.facts,
             ladder: context.ladder,
@@ -426,7 +439,9 @@ public actor SceneService {
             weather: context.weatherTimeline.last { $0.at <= now }?.weather,
             body: context.body,
             session: override,
-            subtitle: SubtitleComposer.subtitle(isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth),
+            subtitle: SubtitleComposer.subtitle(
+                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, action: lines?.now
+            ),
             now: now,
             habitualBedtime: context.habitualBedtime
         )
@@ -439,7 +454,8 @@ public actor SceneService {
                 session: context.session, ended: sessionPhase?.isEnded ?? true, ladder: context.ladder, stepsNow: stepsNow, now: now
             ),
             eveningEntryAt: SceneInputsBuilder.eveningEntry(on: now, calendar: calendar),
-            ageLineUntil: ageLineUntil
+            ageLineUntil: ageLineUntil,
+            eveningSubtitle: systemState == nil ? lines?.fromEvening : nil
         )
         try await store.saveSceneSnapshot(SceneSnapshotSnapshot(
             cycleID: context.settlement.cycleID, generatedAt: now, reason: reason,

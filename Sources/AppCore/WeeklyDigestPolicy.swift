@@ -12,7 +12,8 @@ import ModelEngine
 /// - **过滤**：层不在 readiness 里 → 丢；设备不一致 → 丢睡眠 RHR 长期发现（规格 4.4 / 12）；同 (层, 键, 方向) 56 天内送过 → 丢
 ///   （`EngineParameters.Reporting.findingDedupDays`）；收紧：长期 L → |Δ| ≥ (1 + 0.5 L) × MCID，行为 L → P ≥ [0.95, 0.975, 0.99][L]。
 /// - **优先级**：长期恶化 > 长期好转 > 行为下降 > 周动作。同类按幅度比降序，并列按 `FeatureKey.allCases` 顺序（再并列按记录时刻）。只选一条。
-/// - **四要素**：8 周累计；原因 = 同窗（候选窗内，不看去重与收紧）方向相符的步数 / TST 行为发现，没有则空；一件事 = 周动作文本。
+/// - **四要素**：8 周累计；原因 = 同窗（候选窗内，不看去重与收紧）方向相符的步数 / TST 行为发现，没有则空；一件事 = 周动作文本，
+///   连同它的动作码（`NotificationFacts.actionID`，阶段 4b Task 16）。
 public enum WeeklyDigestPolicy {
 
     /// `after` 之后（严格）的第一个周日 20:00 当地。
@@ -77,12 +78,13 @@ public enum WeeklyDigestPolicy {
         let id = id(weekIndex: weekIndex)
         guard let chosen = eligible.min(by: precedes) else {
             guard let weeklyAction else { return nil }
-            // 只有周动作：不是检测器的发现，层记在行为层（规格 7.3「只供动作引擎与周通知」）。ActionEngine 接入时再定它的反馈归属。
+            // 只有周动作：不是检测器的发现，层记在行为层（规格 7.3「只供动作引擎与周通知」）。它的反馈改落 `actionFeedback`、
+            // 不进检测器 PPV（阶段 4b Task 16，裁定 R-A18；`NotificationCoordinator.recordFeedback` 按 `actionID` 认）。
             return NotificationRecord(
                 id: id, kind: .weekly, cycleID: nil, dayIndex: nil, deliverAt: deliverAt, channel: .push,
                 facts: NotificationFacts(
                     layer: .behavior, featureKey: nil, worsening: nil, consecutiveNights: nil, windowWeeks: nil, cause: nil,
-                    action: weeklyAction.text
+                    action: weeklyAction.text, actionID: weeklyAction.actionID
                 )
             )
         }
@@ -91,7 +93,7 @@ public enum WeeklyDigestPolicy {
             facts: NotificationFacts(
                 layer: chosen.layer, featureKey: chosen.featureKey, worsening: chosen.worsening, consecutiveNights: nil,
                 windowWeeks: AppCoreConstants.Weekly.windowWeeks, cause: covariate(for: chosen, in: window),
-                action: weeklyAction?.text
+                action: weeklyAction?.text, actionID: weeklyAction?.actionID
             )
         )
     }

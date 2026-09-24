@@ -40,7 +40,7 @@ struct DebugDigestTests {
         )
         let snapshot = SceneSnapshot(
             base: base, generatedAt: Fixture.at(day: 0, hour: 9), weatherTimeline: [], postureTimeline: [],
-            eveningEntryAt: nil, ageLineUntil: nil
+            eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil
         )
         let rows = DebugDigest.sceneRows(snapshot, timeZone: zone)
         #expect(value(rows, "坡度") == "uphill（11°）")
