@@ -32,5 +32,11 @@ extension AppCoreConstants {
         /// 裁定值，规格未给：14 天覆盖「两周没结算却照常读书」；更旧的结算周期取不到输出时按无标签、非急性处理（与 `ExperimentUnitService`
         /// 取不到今晨输出时同一口径）。（2026-09-24）
         public static let analysisContextLookback: TimeInterval = 14 * 86_400
+        /// journal 标签对齐到库里周期的容差（规格 11.7「按 cycle 起止时间与 API 的 cycle.id 对齐」；阶段 4 收口）：标签的 `cycleStart`
+        /// 取起点最近的周期，两者相差不超过它才算同一个周期。
+        /// 裁定值，规格未给：导出 CSV 的时刻到秒、API 到毫秒，同一周期正常只差不到 1 秒；留到 1 小时是给「导出之后 WHOOP 又改了
+        /// 入睡时刻、库里是改前的周期」这类事后编辑。周期之间相隔一整夜到一天，1 小时内不会有第二个周期，取最近者不会配错；
+        /// 对不上的标签（库里没有那个周期）丢掉，不猜。（2026-09-24）
+        public static let journalCycleMatchTolerance: TimeInterval = 3_600
     }
 }
