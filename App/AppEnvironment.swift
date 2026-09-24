@@ -1,5 +1,6 @@
 import AgeEngine
 import AppCore
+import Experiment
 import Foundation
 import HealthKit
 import HealthKitSource
@@ -33,6 +34,11 @@ import WhoopClient
 /// 只有最后的全量重放要引擎，由每次运行时传入当前的引擎（档案缺失时停在那一步等）。WHOOP 连接成功后、每次触发 2 / 3 之后
 /// 另起任务接着做（`startBackfill()`，不挡首屏），触发 4 由 `TriggerHub.backgroundRefresh` 在结算之后限时做；它同时是编排器的
 /// 追赶闸（未完成时不追赶、不补拉）。
+///
+/// 阶段 4 Task 10：周任务运行器（`WeeklyJobRunner`，注册实验周分析 `ExperimentAnalysisJob`）只建一次、交给每次重建的触发中枢，
+/// 结算成功后按周跑；会话的每档节奏走 `PersonalRhythm.resolve`（设置页覆盖优先，否则表节奏 + 实验已定案的赢家）。
+/// 实验数据通路本身（`ExperimentUnitService` 作会话服务的 `planner`、迟到补填、休息日与 HR_base 闭包）是阶段 4 Task 8 的收口接线，
+/// 还没接：接上时它的 `lifecycle` 传 `{ ExperimentLifecycleState.load(from: defaults).modes }`。
 @Observable @MainActor
 final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
@@ -93,6 +99,9 @@ final class AppEnvironment {
     @ObservationIgnored private(set) var backgroundRefresh: BackgroundRefreshRunner?
     /// 首次启动回填：只建一次（见类型注释）。
     @ObservationIgnored let backfill: BackfillService
+    /// 周任务（阶段 4 Task 10：实验周分析与生命周期）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
+    /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。
+    @ObservationIgnored let weeklyJobs: WeeklyJobRunner
 
     @ObservationIgnored private let whoop: any WhoopReading & WhoopBackfillReading
     @ObservationIgnored let profileReader: HealthKitProfileReader
@@ -143,6 +152,10 @@ final class AppEnvironment {
             whoop: whoop, store: store, health: HealthKitSummaryAdapter(source: health, now: now), now: now
         )
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
+        weeklyJobs = WeeklyJobRunner(
+            defaults: defaults, now: now, calendar: calendar,
+            jobs: [ExperimentAnalysisJob(store: store, defaults: defaults, calendar: calendar, now: now)]
+        )
         let scene = SceneService(
             store: store, health: health, reloader: reloader, budget: reloadBudget,
             defaults: defaults, now: now, calendar: calendar,
@@ -152,8 +165,15 @@ final class AppEnvironment {
         focus = FocusSessionService(
             store: store, scene: scene, health: health, activity: activityPresenter,
             notifications: notifications, now: now, idGenerator: { UUID() },
-            // 设置页的节奏表覆盖（规格 10.5「可在设置页改」）：每次开会话时读，改了下一场就生效。
-            rhythmForTier: { tier in AppPreferences.load(from: defaults).rhythmOverrides.rhythm(for: tier) }
+            // 每档节奏（阶段 4 Task 10）：设置页的覆盖（规格 10.5「可在设置页改」）优先，否则规格表 + 实验已定案因子的赢家
+            //（`PersonalRhythm.resolve`）。每次开会话时读，改了设置或周任务定了案，下一场就生效。
+            rhythmForTier: { tier in
+                PersonalRhythm.resolve(
+                    tier: tier,
+                    userOverrides: AppPreferences.load(from: defaults).rhythmOverrides,
+                    modes: ExperimentLifecycleState.load(from: defaults).modes
+                )
+            }
         )
     }
 
@@ -633,7 +653,8 @@ final class AppEnvironment {
         self.coordinator = coordinator
         let hub = TriggerHub(
             coordinator: coordinator, scene: scene, health: health, focus: focus, now: now,
-            backfill: { await backfill.run(engine: engine) }
+            backfill: { await backfill.run(engine: engine) },
+            weeklyJobs: weeklyJobs
         )
         self.hub = hub
         backgroundRefresh = BackgroundRefreshRunner(scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar)

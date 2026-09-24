@@ -1288,6 +1288,8 @@ Mac 工具（`dv-inspect`，devicectl 从 App Group 容器拷库）能读到的�
 | 15 | 急性基线最少有效夜 10 | `EngineParameters.Baseline` | 夜缺失率与 15 夜窗内有效夜分布 | 不可用率 > 5% → 降到 9 并重跑 Task 1 |
 | 16 | TRAINING 当夜 strain 两种取法 | `ContextLabelSequencer` | 逐夜比较 `previousCycle.strain` 与 `rows[t−1].strain` | 出现差异 → 开任务统一为 `rows[t−1]` |
 | 17 | PPV 收紧：窗口 10、最少 6、间隔 56 天、两级 | `DetectorTightening` | 上线后反馈条数 / 月 | 每月反馈 < 2 条 → 最少条数降到 4 |
+| 18 | 实验：`minimumClaimDays = 56`（回归里有单元的日历日 ≥ 56 才出结论态与次要结局方向；裁定 R4-9-1） | `ExperimentConstants.Analysis` | 自评残差的日内相关（同日单元）与方差、每周有单元的日数；在真实单元上重放每周分析，看 56 天之前 CS 越界的次数 | 依据：零效应模拟（每日约 3 个单元）只用 n ≥ 60 一道门时误报间隔 11.1% / 走动 7.5%，加 56 天门后 3.3% / 4.3%。真实数据的日内相关明显低于模拟（< 0.1）→ 可降到 42 天（先重跑零假设测试确认 ≤ 5%）；明显更高（> 0.4）或每周有单元的日数 < 4 → 维持或升到 84 天 |
+| 19 | 实验：定案要连续两次周分析同号（`requiredStreak = 2`） | `ExperimentConstants.Lifecycle` | 在真实单元上逐周重放分析：结论态相邻两周翻转（有帮助 ↔ 还在观察）的次数 | 翻转一年 > 2 次 → 升到 3；从不翻转 → 维持（置信序列本身已任意时刻有效，这一条只是抗抖动，不降到 1） |
 
 ---
 

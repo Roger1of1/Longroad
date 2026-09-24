@@ -1,3 +1,4 @@
+import FocusSession
 import Foundation
 
 /// 设置页里与引擎无关的偏好（规格 10.6「设置页」；阶段 3 计划 Task 15）。存 App Group 的 UserDefaults，主 app 写。

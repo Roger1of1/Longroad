@@ -18,5 +18,19 @@ extension AppCoreConstants {
         /// 找「今晨引擎输出」时回看的 `engineRun` 事件记录时刻深度（急性候选与当日标签用它）。
         /// 裁定值，规格未给：结算每天一次、重放也写同一周期的事件，两天足够取到最新结算周期的最新一条；取不到按没有输出（非急性、无标签）。（2026-09-24）
         public static let engineOutputLookback: TimeInterval = 2 * 86_400
+
+        // MARK: - 规格 9.2–9.4：周分析与生命周期（阶段 4 Task 10）
+
+        /// 生命周期状态（`ExperimentLifecycleState`，`ExperimentCodec` 编码）在 App Group defaults 里的键（阶段 4 计划「SharedDefaults 新键」）。
+        public static let lifecycleDefaultsKey = "experiment.lifecycle"
+        /// 每周一次的分析结果事件（detail = `ExperimentAnalysis`，`ExperimentCodec` 编码；阶段 4 计划「新事件种类」）。
+        public static let analysisEventKind = "experimentAnalysis"
+        /// 生命周期模式变化时的事件（detail = 变化后的 `ExperimentLifecycleState`，`ExperimentCodec` 编码）。
+        public static let lifecycleEventKind = "experimentLifecycle"
+        /// 周分析读引擎输出与周期记录时，从最早单元的 `plannedStart` 再往前回看多久（按事件记录时刻与周期起点）。
+        /// 单元的周期 = 会话开始时最新结算的周期，它的 `engineRun` 在那次结算时写（记录时刻 ≥ 周期起点，早于会话）。
+        /// 裁定值，规格未给：14 天覆盖「两周没结算却照常读书」；更旧的结算周期取不到输出时按无标签、非急性处理（与 `ExperimentUnitService`
+        /// 取不到今晨输出时同一口径）。（2026-09-24）
+        public static let analysisContextLookback: TimeInterval = 14 * 86_400
     }
 }

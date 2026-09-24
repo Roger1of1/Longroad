@@ -1,4 +1,3 @@
-import FocusSession
 import Foundation
 import VitalsCore
 
@@ -7,6 +6,12 @@ import VitalsCore
 /// 存四个具名字段而不是 `[StatusTier: Rhythm]`：枚举键的字典在 JSON 里编成扁平数组，读起来与手改都别扭；四格是固定的。
 /// 阶段 4 实验（规格 9.2）：本人覆盖了今晨那一档时，那场不随机化、用覆盖值（`ExperimentPlanner.skipReason` 的 `userOverride`，
 /// 用户亲手定的节奏优先）；没覆盖的档由实验计划给每对节奏（`FocusSessionMachine.start(rhythms:)` 那一层，本类型不知道）。
+/// 实验结论回写成个人节奏默认值（阶段 4 Task 10 `Experiment.PersonalRhythm.resolve`）**不写进**这里：这里只存用户亲手改的，
+/// 「用户改的」与「实验得出的」因此始终分得开，解析时用户覆盖优先。
+///
+/// 住在 FocusSession 而不是 AppCore（阶段 4 Task 10 从 AppCore 移来）：`PersonalRhythm.resolve(tier:userOverrides:modes:)`
+/// 在 `Experiment` 包里，而 `Experiment` 只依赖 {Foundation, VitalsCore, FocusSession}。它是节奏表的覆盖，与 `Rhythm` 同层；
+/// 编码不变（AppPreferences 里存的 JSON 逐字节相同）。
 public struct RhythmOverrides: Sendable, Equatable, Codable, Hashable {
     public var go: Rhythm?
     public var steady: Rhythm?

@@ -1,0 +1,13 @@
+import Foundation
+
+extension AppCoreConstants {
+
+    // MARK: - 周任务（阶段 4 Task 10；Task 11 的精神预报校准等后续周期作业共用）
+
+    /// 周任务运行器（`WeeklyJobRunner`）的持久量。命名避开 Task 12 留给周通知时刻的 `AppCoreConstants.Weekly`。
+    public enum WeeklyJobs {
+        /// 每个作业上次**成功**时的周序号（`WeekIndex`，周一起）存在 App Group defaults 的「前缀 + 作业 id」下
+        ///（阶段 4 计划「SharedDefaults 新键」：`"weeklyJobs.lastWeek.<jobID>"`）。
+        public static let lastWeekKeyPrefix = "weeklyJobs.lastWeek."
+    }
+}

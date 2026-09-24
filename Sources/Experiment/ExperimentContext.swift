@@ -17,7 +17,9 @@ public struct ExperimentContext: Sendable, Equatable {
     public let userOverride: Rhythm?
     /// `start(kind:rhythm:)` 显式传入的节奏（快捷指令）；nil = 没传。
     public let explicitRhythm: Rhythm?
-    /// 该档的表节奏（`Rhythm.standard(for: tier)`）：跳过时的兜底，也是 `tableDefault` 因子的取值来源。
+    /// 该档的个人默认节奏（`PersonalRhythm.personalDefault(tier:modes:)`：规格 10.5 的表节奏，已定案的因子换成赢家；不含用户覆盖）：
+    /// 跳过时的兜底，也是 `tableDefault` 因子的取值来源（回表的因子在个人默认里就是表值）。阶段 4 Task 10 之前是 `Rhythm.standard(for: tier)`，
+    /// 没有定案的因子时两者相同。
     public let tableRhythm: Rhythm
     /// 各因子的处理方式（Task 10 的生命周期给）；缺键 = `randomized`。
     public let factorModes: [ExperimentFactor: FactorMode]
