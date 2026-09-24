@@ -19,6 +19,8 @@ let package = Package(
         .library(name: "SceneRendering", targets: ["SceneRendering"]),
         .library(name: "AppCore", targets: ["AppCore"]),
         .library(name: "WidgetCore", targets: ["WidgetCore"]),
+        // Mac 端真实数据核对工具：`swift run -c release dv-inspect <store 目录>`。不进 app / widget 的链接集合（project.yml 不列它）。
+        .executable(name: "dv-inspect", targets: ["dv-inspect"]),
     ],
     targets: [
         .target(name: "VitalsCore"),
@@ -72,5 +74,17 @@ let package = Package(
             // AppCore 只进测试 target：核对组件读「隐藏年龄行」与主 app 写偏好是同一份 JSON（widget target 本身不链接 AppCore）。
             dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore", "AppCore"]
         ),
+        // Mac 端真实数据核对（dv-inspect）：把手机上拷下来的库只读打开、在真实历史上跑引擎、出 Markdown 核对报告。
+        // 报告逻辑全在 InspectCore（可测）；可执行 target 只做参数解析与打印。两者都只依赖现有的计算与存储库，
+        // 不依赖 AppCore / HealthKitSource 的查询路径，也**不**进 app 与 widget 的链接集合（project.yml 不列它们）。
+        .target(
+            name: "InspectCore",
+            dependencies: ["Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore"]
+        ),
+        .testTarget(
+            name: "InspectCoreTests",
+            dependencies: ["InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore"]
+        ),
+        .executableTarget(name: "dv-inspect", dependencies: ["InspectCore"]),
     ]
 )

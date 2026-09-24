@@ -1,0 +1,102 @@
+import Foundation
+import ModelEngine
+import Storage
+import VitalsCore
+
+/// 从一份库里读出来的全部东西（值类型，读完即与容器脱钩）。报告只看它，不再碰库。
+public struct InspectDataset: Sendable {
+    /// 库里的全部周期，按 `start` 升序。
+    public let cycles: [CycleRecord]
+    /// 库里的全部睡眠（含小睡），按 `start` 升序。
+    public let sleeps: [SleepRecord]
+    /// 库里周期的 recovery，按 cycleID 键控（没有周期的孤儿 recovery 不在这里，只计入 `rawCounts`）。
+    public let recoveries: [CycleID: RecoveryRecord]
+    /// Apple 白天聚合，按窗口起点升序。
+    public let appleDailies: [AppleDailyRecord]
+    /// 结算行，按结算时刻升序。
+    public let settlements: [DailySettlementSnapshot]
+    /// `degraded` 事件（`DegradationDetail` 解码后），按记录时刻升序；解不开的只计数。
+    public let degradedEvents: [DegradedEvent]
+    /// `degraded` 事件里 `detail` 解不开的条数。
+    public let undecodableDegradedEvents: Int
+    /// 事件表总行数。
+    public let eventCount: Int
+    /// 各种原始观测的行数（按 `ObservationKind.rawValue`，含解不开载荷的行）。
+    public let rawCounts: [String: Int]
+    /// 库里的引擎快照（`_snapshot` 行）。没有这一行时 nil。
+    public let storedSnapshot: StoredSnapshot?
+    /// 库文件本身的情况（WAL 是否在、schema 标记、怎么打开的）。测试直接喂 `VitalsStore` 时是 `.inMemory`。
+    public let source: StoreSource
+
+    public init(
+        cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
+        appleDailies: [AppleDailyRecord], settlements: [DailySettlementSnapshot],
+        degradedEvents: [DegradedEvent], undecodableDegradedEvents: Int, eventCount: Int,
+        rawCounts: [String: Int], storedSnapshot: StoredSnapshot?, source: StoreSource
+    ) {
+        self.cycles = cycles
+        self.sleeps = sleeps
+        self.recoveries = recoveries
+        self.appleDailies = appleDailies
+        self.settlements = settlements
+        self.degradedEvents = degradedEvents
+        self.undecodableDegradedEvents = undecodableDegradedEvents
+        self.eventCount = eventCount
+        self.rawCounts = rawCounts
+        self.storedSnapshot = storedSnapshot
+        self.source = source
+    }
+
+    /// 一条 `degraded` 事件。
+    public struct DegradedEvent: Sendable, Equatable {
+        public let recordedAt: Date
+        public let cycleID: String
+        public let key: String
+        public let reason: String
+
+        public init(recordedAt: Date, cycleID: String, key: String, reason: String) {
+            self.recordedAt = recordedAt
+            self.cycleID = cycleID
+            self.key = key
+            self.reason = reason
+        }
+    }
+
+    /// 库里 `_snapshot` 行：引擎版本与解码结果（解不开时 `snapshot` 为 nil、`decodeError` 给原因）。
+    public struct StoredSnapshot: Sendable {
+        public let engineVersion: String
+        public let snapshot: EngineSnapshot?
+        public let decodeError: String?
+
+        public init(engineVersion: String, snapshot: EngineSnapshot?, decodeError: String?) {
+            self.engineVersion = engineVersion
+            self.snapshot = snapshot
+            self.decodeError = decodeError
+        }
+    }
+
+    /// 库文件的来源与打开方式。
+    public struct StoreSource: Sendable, Equatable {
+        /// 用户给的目录（报告里原样显示）；内存库为 nil。
+        public let directory: String?
+        public let hasWAL: Bool
+        public let hasSHM: Bool
+        /// schema 标记文件的内容（`3.0.0`）；缺失为 nil。
+        public let schemaMarker: String?
+        /// 打开方式的说明（只读容器 / 在临时副本上迁移后打开）。
+        public let openMode: String
+
+        public init(directory: String?, hasWAL: Bool, hasSHM: Bool, schemaMarker: String?, openMode: String) {
+            self.directory = directory
+            self.hasWAL = hasWAL
+            self.hasSHM = hasSHM
+            self.schemaMarker = schemaMarker
+            self.openMode = openMode
+        }
+
+        /// 测试直接喂 `VitalsStore`（内存库）时的来源。
+        public static let inMemory = StoreSource(
+            directory: nil, hasWAL: true, hasSHM: true, schemaMarker: nil, openMode: "直接读 VitalsStore（内存库）"
+        )
+    }
+}

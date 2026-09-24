@@ -1,0 +1,232 @@
+import AgeEngine
+import Foundation
+import Ingestion
+import ModelEngine
+import SceneEngine
+import Storage
+import VitalsCore
+
+/// 第 3 节「引擎全量重放」：库里全部行跑一遍 `EngineRunner.replay`（生产校准预算），逐日列坡度档、急性判定、CUSUM 统计量、
+/// SWC 位置与降级计数，汇总红 / 黄次数并与规格 7.1「ARL0 = 120 天 ≈ 每年约三次无意义红色」对照。
+///
+/// 坡度档与结算同一条链：`StatusItem.tier`（`AgeEngine`）→ `SlopeTier(tier:)`（`SceneEngine`）；四档缺失（TRAVEL、未打分、
+/// 带未建立）时坡度取缓坡，表里标「缺档」。「库存档」是库里这个周期结算行的 `statusTier`——缺档日结算沿用上次的值，对不上不一定是错。
+enum EngineReplaySection {
+
+    /// 一天的重放摘要。
+    struct Day: Sendable, Equatable {
+        let index: Int
+        let row: FeatureRow
+        let output: DailyEngineOutput
+        let tier: StatusTier?
+        var slope: SlopeTier { SlopeTier(tier: tier) }
+        var isPlaceholder: Bool { row.cycleID.rawValue.hasPrefix(FeatureRowBuilder.missingCycleIDPrefix) }
+    }
+
+    /// 红 / 黄的汇总。
+    struct Summary: Sendable, Equatable {
+        let days: Int
+        let scoredNights: Int
+        let redNights: Int
+        /// 红色事件：相邻红色夜间隔 > `EngineParameters.AcuteRules.redEscalationWindowDays` 才算新事件。
+        let redEvents: Int
+        let yellowNights: Int
+        /// 确认层（CUSUM）激活的天数——年化的分母。
+        let cusumActiveDays: Int
+        /// 急性规则激活的天数。
+        let acuteActiveDays: Int
+    }
+
+    static func days(_ analysis: InspectAnalysis) -> [Day] {
+        guard let outputs = analysis.outputs else { return [] }
+        return zip(analysis.rows, outputs).enumerated().map { index, pair in
+            let (row, output) = pair
+            let tier = StatusItem.tier(
+                band: output.band, acuteIsYellow: output.acuteIsYellow, cusumIsRed: output.cusumIsRed,
+                labels: output.labels, isScored: row.isScored
+            )
+            return Day(index: index, row: row, output: output, tier: tier)
+        }
+    }
+
+    static func summary(_ days: [Day]) -> Summary {
+        var redEvents = 0
+        var lastRed: Int?
+        for day in days where day.output.cusumIsRed {
+            if let lastRed, day.index - lastRed <= EngineParameters.AcuteRules.redEscalationWindowDays {
+                // 同一事件的升级，不算新事件
+            } else {
+                redEvents += 1
+            }
+            lastRed = day.index
+        }
+        return Summary(
+            days: days.count,
+            scoredNights: days.filter(\.row.isScored).count,
+            redNights: days.filter(\.output.cusumIsRed).count,
+            redEvents: redEvents,
+            yellowNights: days.filter(\.output.acuteIsYellow).count,
+            cusumActiveDays: days.filter(\.output.activeLayers.acuteCUSUM).count,
+            acuteActiveDays: days.filter(\.output.activeLayers.acuteRules).count
+        )
+    }
+
+    static func render(_ analysis: InspectAnalysis) -> String {
+        var lines = ["## 3. 引擎全量重放", ""]
+        guard analysis.profile != nil else {
+            lines.append("跳过：\(analysis.profileNote)。")
+            return lines.joined(separator: "\n")
+        }
+        let days = days(analysis)
+        guard !days.isEmpty else {
+            lines.append("库里没有周期，没有可重放的行。")
+            return lines.joined(separator: "\n")
+        }
+        let summary = summary(days)
+        lines.append(
+            "`EngineRunner.replay`：\(days.count) 行（其中占位 \(days.filter(\.isPlaceholder).count)），引擎 \(ModelEngine.version)，"
+                + "校准预算 \(analysis.options.calibrationSimulations) 条 AR(1) 路径"
+                + (analysis.options.calibrationSimulations == EngineParameters.CUSUM.calibrationSimulations ? "（生产值）" : "（**非生产值**）")
+                + "，种子来源：\(analysis.seedNote)。"
+        )
+        lines.append("")
+        lines.append(contentsOf: summaryLines(summary, days: days))
+        lines.append("")
+        lines.append(tierDistribution(days).render())
+        lines.append("")
+        lines.append("### 逐日")
+        lines.append("")
+        lines.append(dayTable(days, settlements: analysis.dataset.settlements).render())
+        return lines.joined(separator: "\n")
+    }
+
+    static func summaryLines(_ summary: Summary, days: [Day]) -> [String] {
+        var lines: [String] = []
+        lines.append("- 打分夜 \(summary.scoredNights) / \(summary.days)。")
+        lines.append("- 各层首次激活：" + activationText(days))
+        lines.append(
+            "- 红色（确认层越阈且次夜仍越阈）\(summary.redNights) 夜，合并 \(EngineParameters.AcuteRules.redEscalationWindowDays) 天内的升级后 "
+                + "\(summary.redEvents) 个事件；黄色（R2 疑病候选）\(summary.yellowNights) 夜。"
+        )
+        let target = 365.25 / EngineParameters.CUSUM.targetARL0Days
+        if summary.cusumActiveDays >= EngineParameters.ColdStart.acuteCUSUMMinimumScoredNights {
+            let perYear = Double(summary.redEvents) * 365.25 / Double(summary.cusumActiveDays)
+            lines.append(
+                "- 年化红色事件 = \(InspectFormat.number(perYear, 1)) 次 / 年（确认层激活 \(summary.cusumActiveDays) 天）；规格 7.1 目标 ARL0 = "
+                    + "\(InspectFormat.number(EngineParameters.CUSUM.targetARL0Days, 0)) 天 ≈ 每年 \(InspectFormat.number(target, 1)) 次无意义报警"
+                    + "（健康期；真实生病夜应在其上另计）。"
+                    + (summary.cusumActiveDays < 365 ? "激活不足一年，年化只作量级参考（一个事件就差 \(InspectFormat.number(365.25 / Double(summary.cusumActiveDays), 1)) 次 / 年）。" : "")
+                    + redRateVerdict(perYear: perYear, target: target)
+            )
+        } else {
+            lines.append(
+                "- 确认层只激活了 \(summary.cusumActiveDays) 天（< \(EngineParameters.ColdStart.acuteCUSUMMinimumScoredNights)），"
+                    + "年化红色事件没有意义；规格 7.1 目标约每年 \(InspectFormat.number(target, 1)) 次。"
+            )
+        }
+        if summary.acuteActiveDays > 0 {
+            let yellowPerYear = Double(summary.yellowNights) * 365.25 / Double(summary.acuteActiveDays)
+            lines.append("- 年化黄色夜 = \(InspectFormat.number(yellowPerYear, 1)) 夜 / 年（急性规则激活 \(summary.acuteActiveDays) 天）。")
+        }
+        return lines
+    }
+
+    /// 年化红色对目标的粗判：超过两倍才提示。裁定值：两倍（6 次）约是 Poisson(3) 一年计数的 P97。
+    static func redRateVerdict(perYear: Double, target: Double) -> String {
+        if perYear > 2 * target { return " ⚠ 明显多于目标：确认层对该用户偏敏感，先看红色夜是否集中在饮酒 / 旅行 / 经期。" }
+        return ""
+    }
+
+    static func activationText(_ days: [Day]) -> String {
+        let layers: [(String, (ActiveLayers) -> Bool)] = [
+            ("SWC 带", { $0.swcBand }),
+            ("急性规则", { $0.acuteRules }),
+            ("确认层 CUSUM", { $0.acuteCUSUM }),
+            ("行为层", { $0.behavior }),
+            ("长期层", { $0.longTerm }),
+        ]
+        return layers.map { name, isActive in
+            guard let day = days.first(where: { isActive($0.output.activeLayers) }) else { return "\(name) 未激活" }
+            return "\(name) 第 \(day.index) 行（\(nightLabel(day.row))）"
+        }.joined(separator: "；") + "。"
+    }
+
+    static func tierDistribution(_ days: [Day]) -> MarkdownTable {
+        var table = MarkdownTable(["坡度档", "天数"])
+        for slope in SlopeTier.allCases {
+            let matching = days.filter { $0.slope == slope }
+            let missing = matching.filter { $0.tier == nil }.count
+            table.append([slopeName(slope), missing > 0 ? "\(matching.count)（其中缺档 \(missing)）" : String(matching.count)])
+        }
+        return table
+    }
+
+    static func dayTable(_ days: [Day], settlements: [DailySettlementSnapshot]) -> MarkdownTable {
+        var settled: [String: DailySettlementSnapshot] = [:]
+        for settlement in settlements { settled[settlement.cycleID] = settlement }
+        var table = MarkdownTable([
+            "行", "夜", "周期", "打分", "标签", "坡度档", "急性", "黄", "CUSUM", "红", "SWC", "7 日均值", "降级", "库存档",
+        ])
+        for day in days {
+            let output = day.output
+            table.append([
+                String(day.index),
+                nightLabel(day.row),
+                day.isPlaceholder ? "占位" : day.row.cycleID.rawValue,
+                day.row.isScored ? (day.row.isCalibrating ? "校准中" : "是") : "否",
+                output.labels.map(\.rawValue).sorted().joined(separator: " "),
+                slopeName(day.slope) + (day.tier == nil ? "（缺档）" : "（\(tierName(day.tier))）"),
+                acuteName(output.acute),
+                output.acuteIsYellow ? "黄" : "",
+                output.activeLayers.acuteCUSUM ? InspectFormat.number(output.cusumStatistic, 2) : "—",
+                output.cusumIsRed ? "红" : "",
+                bandName(output.band),
+                InspectFormat.optional(output.swcRolling7Mean, 3),
+                output.degradations.isEmpty ? "" : String(output.degradations.count),
+                settled[day.row.cycleID.rawValue].map { tierName(StatusTier(rawValue: $0.statusTier)) + ($0.isProvisional ? "（临时）" : "") } ?? "",
+            ])
+        }
+        return table
+    }
+
+    static func nightLabel(_ row: FeatureRow) -> String {
+        InspectFormat.dateWithWeekday(row.cycleStart.addingTimeInterval(-12 * 3_600), offset: row.timezoneOffset)
+    }
+
+    static func slopeName(_ slope: SlopeTier) -> String {
+        switch slope {
+        case .flat: "平地"
+        case .gentle: "缓坡"
+        case .uphill: "上坡"
+        case .steep: "陡坡"
+        }
+    }
+
+    static func tierName(_ tier: StatusTier?) -> String {
+        switch tier {
+        case .recover: "Recover"
+        case .care: "Care"
+        case .steady: "Steady"
+        case .go: "Go"
+        case nil: "—"
+        }
+    }
+
+    static func acuteName(_ verdict: AcuteVerdict) -> String {
+        switch verdict {
+        case .none: ""
+        case .exogenousSingleNight: "R1 外源"
+        case .illnessCandidate: "R2 疑病"
+        case .hotNight: "R4 热夜"
+        }
+    }
+
+    static func bandName(_ band: BandPosition) -> String {
+        switch band {
+        case .above: "带上"
+        case .within: "带内"
+        case .below: "带下"
+        case .unavailable: "—"
+        }
+    }
+}
