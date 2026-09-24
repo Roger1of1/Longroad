@@ -55,13 +55,14 @@ struct ExperimentUnitServiceTests {
         let lifecycle: [ExperimentFactor: FactorMode]
 
         /// - `recordsForecastLabels`：分段自评是否落精神预报标签（阶段 4 Task 11；组合根传场景服务的预报输入）。
+        /// - `settlement`：库里的结算（缺省今晨 cycle-0 的，`Fixture.settlement()`）。
         init(
             lifecycle: [ExperimentFactor: FactorMode] = [:], baseline: Double? = 58, preferences: AppPreferences? = nil,
             sessionID: UUID = UUID(uuidString: "0E5E7A10-0000-4000-8000-000000002026") ?? UUID(),
-            recordsForecastLabels: Bool = false
+            recordsForecastLabels: Bool = false, settlement: DailySettlementSnapshot? = nil
         ) async throws {
             scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
-            try await scene.seedNormalDay()
+            try await scene.seedNormalDay(settlement: settlement)
             await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
             preferences?.save(to: scene.defaults)
             let box = BaselineBox(baseline)
@@ -73,13 +74,14 @@ struct ExperimentUnitServiceTests {
                 experiment = ExperimentUnitService(
                     store: scene.store, health: scene.health, seed: ExperimentUnitServiceTests.seed, defaults: scene.defaults,
                     lifecycle: { lifecycle }, isRestDay: { _ in false }, heartRateBaseline: { box.current },
-                    now: scene.clock.closure, forecastInputs: { await sceneService.currentForecastInputs() }
+                    now: scene.clock.closure, timeZone: Fixture.calendar.timeZone,
+                    forecastInputs: { await sceneService.currentForecastInputs() }
                 )
             } else {
                 experiment = ExperimentUnitService(
                     store: scene.store, health: scene.health, seed: ExperimentUnitServiceTests.seed, defaults: scene.defaults,
                     lifecycle: { lifecycle }, isRestDay: { _ in false }, heartRateBaseline: { box.current },
-                    now: scene.clock.closure
+                    now: scene.clock.closure, timeZone: Fixture.calendar.timeZone
                 )
             }
             let notifications = FakeNotificationScheduler()
@@ -143,10 +145,10 @@ struct ExperimentUnitServiceTests {
         let harness = try await Harness()
         let state = try await harness.service.start(kind: .reading)
 
-        // 与直接调用计划器（同一上下文：缓坡、周期 cycle-0、无引擎输出、实验开）逐位相同。
+        // 与直接调用计划器（同一上下文：缓坡、周期 cycle-0、无引擎输出、实验开、+08:00）逐位相同。
         let context = ExperimentContextBuilder.context(
             kind: .reading, tier: .steady, explicitRhythm: nil, preferences: AppPreferences(), latestOutput: nil,
-            cycleID: "cycle-0", seed: Self.seed, factorModes: [:], isRestDay: false
+            cycleID: "cycle-0", seed: Self.seed, factorModes: [:], isRestDay: false, timezoneOffset: 8 * 3_600
         )
         let expected = ExperimentPlanner.plan(sessionID: harness.sessionID, start: harness.at(0), context: context)
         #expect(expected.experimentTag == Experiment.protocolTag)
@@ -163,6 +165,7 @@ struct ExperimentUnitServiceTests {
         #expect(units.map(\.plannedEnd) == readings.map(\.end))
         #expect(Set(units.map(\.unitID)).count == units.count)
         #expect(units.allSatisfy { $0.skipReason == nil && $0.cycleID == "cycle-0" && $0.isRestDay == false && $0.statusTier == .steady })
+        #expect(units.allSatisfy { $0.timezoneOffset == 8 * 3_600 }, "记下 app 日历的时区偏移（分析按它归日、归周）")
         #expect(units.dropFirst().allSatisfy { $0.pWalk == 0.5 } && units.allSatisfy { $0.pInterval == 0.5 || $0.readingIndex >= 6 })
         // 结局在开始时全空；行的键列是单元字段的副本。
         #expect(units.allSatisfy { $0.effectiveMinutes == nil && $0.rating == nil && $0.hrCoverage == nil })
@@ -515,5 +518,168 @@ struct ExperimentUnitServiceTests {
         }
         #expect(await hub.backgroundRefresh(timeout: 5, backfillTimeout: 1))
         #expect(calls.count == 4)
+    }
+
+    // MARK: - 阶段 4 收口的接缝
+
+    /// `cycle` 周期的一份引擎输出（R2 黄与否、当日标签）。
+    static func engineOutput(cycle: String, yellow: Bool, labels: Set<ContextLabel>) -> DailyEngineOutput {
+        DailyEngineOutput(
+            cycleID: CycleID(cycle), dayIndex: 30,
+            activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: false, behavior: false, swcBand: false),
+            labels: labels, features: [:], baselineZ: [:], acute: yellow ? .illnessCandidate : .none, acuteIsYellow: yellow,
+            cusumStatistic: 0, cusumIsRed: false, band: .unavailable, longTermFindings: [], behaviorFindings: [], degradations: []
+        )
+    }
+
+    @Test("结算前开的会话（M1）：单元挂库里当天的开放周期，急性候选与标签取当天周期的输出，不取昨天结算的")
+    func sessionBeforeSettlementBelongsToTodaysCycle() async throws {
+        // 最新结算是昨天的（cycle-y，day −1 07:30）；今天的开放周期 cycle-0（day −1 23:00 起）已落库，还没结算、还没有引擎输出。
+        let yesterday = try Fixture.settlement(cycleID: "cycle-y", sleepID: "sleep--1", settledAt: Fixture.at(day: -1, hour: 7.5))
+        let harness = try await Harness(settlement: yesterday)
+        _ = try await harness.scene.store.ingest(
+            cycle: Fixture.cycle(startDay: -1, id: "cycle-y"), fetchedAt: Fixture.at(day: -1, hour: 7.5)
+        )
+        // 昨天周期的输出：R2 黄、带 TRAVEL。误取它时这场整场跳过（acuteCandidate）、单元带 TRAVEL。
+        try await harness.scene.store.appendEvent(
+            cycleID: "cycle-y", kind: EngineService.engineRunEventKind,
+            detail: JSONEncoder().encode(Self.engineOutput(cycle: "cycle-y", yellow: true, labels: [.travel])),
+            at: Fixture.at(day: -1, hour: 7.5)
+        )
+        #expect(try await harness.scene.store.latestSettlement()?.cycleID == "cycle-y", "前提：最新结算是昨天的")
+
+        let state = try await harness.service.start(kind: .reading)
+        let units = try await harness.units()
+        #expect(!units.isEmpty)
+        #expect(units.allSatisfy { $0.cycleID == "cycle-0" }, "单元挂会话开始时库里起点 ≤ 开始的最后一个周期")
+        #expect(units.allSatisfy { $0.skipReason == nil && $0.labelsAtStart.isEmpty }, "昨天的急性候选与标签不算今天的")
+        #expect(state.experimentArm == Experiment.protocolTag)
+
+        // 今天周期结算后有了输出（R2 黄）：下一场按它判——整场跳过、单元带当天的标签。
+        try await harness.scene.store.appendEvent(
+            cycleID: "cycle-0", kind: EngineService.engineRunEventKind,
+            detail: JSONEncoder().encode(Self.engineOutput(cycle: "cycle-0", yellow: true, labels: [.late])),
+            at: Fixture.at(day: 0, hour: 10.5)
+        )
+        let later = await harness.experiment.plan(
+            sessionID: UUID(), start: Fixture.at(day: 0, hour: 15), kind: .reading, tier: .steady, explicitRhythm: nil
+        )
+        #expect(!later.units.isEmpty)
+        #expect(later.units.allSatisfy { $0.cycleID == "cycle-0" && $0.skipReason == .acuteCandidate && $0.labelsAtStart == ["LATE"] })
+    }
+
+    @Test("收尾落库后进程被杀、sessionEnded 没跑：迟到补填按库里的会话记录补上有效时长与结局；进行中的会话不动")
+    func lateFillRecoversInterruptedSessionEnd() async throws {
+        let harness = try await Harness(lifecycle: Self.fixed)
+        _ = try await harness.service.start(kind: .reading)
+        await harness.standardBuckets()
+        harness.scene.clock.set(harness.at(80))
+        // 没有 planner 的会话服务收尾：会话记录落库，实验单元的收尾没跑——与「收尾落库之后进程被杀」对库的效果相同。
+        _ = try await Self.servicelessOfPlanner(harness).end(reason: .user)
+        #expect(try await harness.units().allSatisfy { $0.effectiveMinutes == nil }, "前提：单元停在未结束")
+
+        harness.scene.clock.set(harness.at(140))
+        await harness.experiment.fillLateOutcomes()
+        let units = try await harness.units()
+        try #require(units.count == 3)
+        // 与收尾当时跑完的结果相同（`endFillsEffectiveMinutesAndSegmentHeartRate`、`walkStepsAndAdoption`），写入时刻是补填这一刻。
+        #expect(units.map(\.effectiveMinutes) == [50, 20, 0])
+        #expect(units.allSatisfy { $0.truncatedByTimeout == false })
+        #expect(units[0].hrCoverage == 1 && units[0].hrElevationBPM == 12 && units[0].hrBaselineBPM == 58)
+        #expect(units[0].hrFinalizedAt == harness.at(140))
+        #expect(units[1].hrCoverage == 0.25 && units[1].hrElevationBPM == 14 && units[1].hrFinalizedAt == nil)
+        #expect(units[1].walkBeforeSteps == 900 && units[1].walkAdopted == true)
+        #expect(units[2].hrFinalizedAt == harness.at(140))
+        let rows = try await harness.scene.store.experimentUnits(sessionID: harness.sessionID.uuidString)
+        #expect(rows.allSatisfy { $0.updatedAt == harness.at(140) })
+
+        // 进行中的会话：单元没有有效时长是正常的，补填不动它。
+        let active = try await Harness(lifecycle: Self.fixed)
+        _ = try await active.service.start(kind: .reading)
+        let before = try await active.units()
+        active.scene.clock.set(active.at(80))
+        await active.experiment.fillLateOutcomes()
+        #expect(try await active.units() == before)
+    }
+
+    @Test("收尾没跑完、发现时已过 48 h：读一次日内桶填完即定稿；这次读不到（锁屏）只补有效时长、留到下次再读")
+    func lateFillRecoversStaleInterruptedSessionEnd() async throws {
+        let harness = try await Harness(lifecycle: Self.fixed)
+        _ = try await harness.service.start(kind: .reading)
+        await harness.standardBuckets()
+        harness.scene.clock.set(harness.at(80))
+        _ = try await Self.servicelessOfPlanner(harness).end(reason: .user)
+
+        // 49 h 后第一次补填时 HealthKit 读不到：有效时长照补；读段 0、1 从没读到过心率，不定稿；读段 2 没开始，当即定稿。
+        let first = harness.at(80).addingTimeInterval(AppCoreConstants.ExperimentData.lateFillWindow + 3_600)
+        harness.scene.clock.set(first)
+        await harness.scene.querying.setBucketError(HealthSourceError.protectedDataUnavailable)
+        await harness.experiment.fillLateOutcomes()
+        var units = try await harness.units()
+        try #require(units.count == 3)
+        #expect(units.map(\.effectiveMinutes) == [50, 20, 0])
+        #expect(units[0].hrCoverage == nil && units[0].hrFinalizedAt == nil)
+        #expect(units[1].hrCoverage == nil && units[1].hrFinalizedAt == nil)
+        #expect(units[2].hrFinalizedAt == first)
+
+        // 解锁后的下一次补填：读到即定稿（覆盖不足的读段 1 也定稿——已过窗口，数据不会再多）。
+        await harness.scene.querying.setBucketError(nil)
+        let second = first.addingTimeInterval(3_600)
+        harness.scene.clock.set(second)
+        await harness.experiment.fillLateOutcomes()
+        units = try await harness.units()
+        #expect(units[0].hrCoverage == 1 && units[0].hrElevationBPM == 12 && units[0].hrFinalizedAt == second)
+        #expect(units[1].hrCoverage == 0.25 && units[1].hrFinalizedAt == second)
+        #expect(units[2].hrFinalizedAt == first)
+
+        // 之后不再动。
+        harness.scene.clock.advance(by: 3_600)
+        await harness.experiment.fillLateOutcomes()
+        #expect(try await harness.units() == units)
+    }
+
+    @Test("同一读段先分段自评、再会话结束自评：精神预报标签只落一条；结束自评归到别的读段照落")
+    func forecastLabelOncePerSegment() async throws {
+        let two = try #require(SelfRating(rawValue: 2))
+        let four = try #require(SelfRating(rawValue: 4))
+        func labels(_ harness: Harness) async throws -> [ForecastLabel] {
+            try await harness.scene.store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind).map {
+                try CanonicalJSON.decode(ForecastLabel.self, from: $0.detail)
+            }
+        }
+
+        // 读段 0 结束后起身点了 2；会话在走动 0 里结束（结束自评归读段 0）又点了 4：读段 0 只一条标签（分段那一条）。
+        let same = try await Harness(lifecycle: Self.fixed, recordsForecastLabels: true)
+        _ = try await same.service.start(kind: .reading)
+        same.scene.clock.set(same.at(52))
+        await same.experiment.segmentRated(sessionID: same.sessionID, readingIndex: 0, rating: two, at: same.at(52))
+        same.scene.clock.set(same.at(54))
+        _ = try await same.service.end(reason: .user)
+        try await same.service.rate(four)
+        let once = try await labels(same)
+        try #require(once.count == 1)
+        #expect(once[0].rating == 2 && once[0].referenceTime == same.at(50))
+        #expect(try await same.service.currentSession()?.selfRating == four, "会话自评本身照落")
+
+        // 对照：读段 0 分段自评后在读段 1 里结束（归读段 1）：两个读段各一条。
+        let other = try await Harness(lifecycle: Self.fixed, recordsForecastLabels: true)
+        _ = try await other.service.start(kind: .reading)
+        other.scene.clock.set(other.at(52))
+        await other.experiment.segmentRated(sessionID: other.sessionID, readingIndex: 0, rating: two, at: other.at(52))
+        other.scene.clock.set(other.at(80))
+        _ = try await other.service.end(reason: .user)
+        try await other.service.rate(four)
+        let twice = try await labels(other)
+        try #require(twice.count == 2)
+        #expect(twice[1].rating == 4 && twice[1].referenceTime == other.at(80))
+    }
+
+    /// 与 `harness` 共用库、场景服务与时钟、但**没有** planner 的会话服务：用它收尾，实验单元的收尾不会跑。
+    static func servicelessOfPlanner(_ harness: Harness) -> FocusSessionService {
+        FocusSessionService(
+            store: harness.scene.store, scene: harness.scene.service, health: harness.scene.health,
+            activity: FakeLiveActivityPresenter(), notifications: harness.notifications,
+            now: harness.scene.clock.closure, idGenerator: { harness.sessionID }
+        )
     }
 }

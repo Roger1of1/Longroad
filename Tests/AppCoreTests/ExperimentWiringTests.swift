@@ -77,6 +77,7 @@ struct ExperimentWiringTests {
         )
         #expect(!holidayPlan.units.isEmpty)
         #expect(holidayPlan.units.allSatisfy { $0.isRestDay == true })
+        #expect(holidayPlan.units.allSatisfy { $0.timezoneOffset == 8 * 3_600 }, "记下 app 日历的时区偏移")
         // 两因子都已定案：走动 10（高）、读段 50（低），不随机化。
         #expect(holidayPlan.units.allSatisfy { $0.assignedReadingMinutes == 50 && $0.pInterval == 0 })
         #expect(holidayPlan.units.dropFirst().allSatisfy { $0.walkBeforeMinutes == 10 && $0.pWalk == 1 })

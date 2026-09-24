@@ -16,8 +16,9 @@ import VitalsCore
 /// - `now`：app 的时钟。
 public enum ExperimentWiring {
 
-    /// 生产的实验单元服务。`seed` 是装机种子（`EngineSeed`，与引擎同一个）；`calendar` 是 app 的日历（跨时区旅行按手机当前时区归日，
-    /// 与周分析的 `unitDayIndex` 同一口径）；`locale` 给假日表解析的「设备地区」一环（设置页没选地区时用）。
+    /// 生产的实验单元服务。`seed` 是装机种子（`EngineSeed`，与引擎同一个）；`calendar` 是 app 的日历（休息日按它的时区判；
+    /// 它的时区在会话开始时刻的偏移记进单元，周分析按记下的偏移归日、归周，之后换时区不改历史单元）；`locale` 给假日表解析的
+    /// 「设备地区」一环（设置页没选地区时用）。
     public static func unitService(
         store: VitalsStore, health: HealthKitSource, scene: SceneService, defaults: SharedDefaults, seed: UInt64,
         now: @escaping @Sendable () -> Date, calendar: Calendar, locale: Locale
@@ -28,6 +29,7 @@ public enum ExperimentWiring {
             isRestDay: restDay(defaults: defaults, locale: locale, calendar: calendar),
             heartRateBaseline: { await scene.heartRateBaseline() },
             now: now,
+            timeZone: calendar.timeZone,
             forecastInputs: { await scene.currentForecastInputs() }
         )
     }

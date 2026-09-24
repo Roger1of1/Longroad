@@ -367,6 +367,49 @@ struct ExperimentAnalyzerTests {
         #expect(try #require(Self.analyze(simulation).distal).n == groups.count - 5)
     }
 
+    @Test("周期键按单元的分析周期（unitCycleID）查：单元计划时记下的 cycleID 只作审计（阶段 4 收口 M1）")
+    func cycleKeysFollowUnitCycleMapping() throws {
+        var simulation = Self.withHeartRate(ExperimentSimulator.run(ExperimentSimulator.Configuration(seed: 0xC1C1), outcomeUnits: 200))
+        // 让每一种周期键都有分量：每 5 个周期一个 EXOGENOUS（排除）、每 7 个一个急性候选、每 3 个一个饮酒。
+        let cycles = Set(simulation.units.map(\.cycleID)).sorted()
+        for (offset, cycle) in cycles.enumerated() where offset % 5 == 0 {
+            simulation.dayLabels[cycle, default: []].insert(.exogenous)
+        }
+        let acute = Set(cycles.enumerated().filter { $0.offset % 7 == 3 }.map(\.element))
+        let alcohol = Set(cycles.enumerated().filter { $0.offset % 3 == 1 }.map(\.element))
+        let truth = simulation.inputs(acuteCandidateCycles: acute, alcoholCycles: alcohol)
+        let expected = ExperimentAnalyzer.analyze(truth, asOf: Self.asOf)
+
+        // 单元记下的周期全是「前一天的」（结算前开的会话），分析周期由 unitCycleID 给回真的：分析逐位相同。
+        func previous(_ cycle: String) throws -> String {
+            let day = try #require(Int(cycle.dropFirst("sim-".count)))
+            return ExperimentSimulator.cycleID(day: day - 1)
+        }
+        let stale = try simulation.units.map { try Self.replacingCycleID($0, with: try previous($0.cycleID)) }
+        let mapping = Dictionary(uniqueKeysWithValues: simulation.units.map { ($0.unitID, $0.cycleID) })
+        func inputs(units: [ExperimentUnit], unitCycleID: [String: String]) -> AnalysisInputs {
+            AnalysisInputs(
+                units: units, unitCycleID: unitCycleID, dayLabels: truth.dayLabels, acuteCandidateCycles: truth.acuteCandidateCycles,
+                nextCycleDeviation: truth.nextCycleDeviation, morningDeviation: truth.morningDeviation,
+                alcoholCycles: truth.alcoholCycles, unitDayIndex: truth.unitDayIndex
+            )
+        }
+        #expect(ExperimentAnalyzer.analyze(inputs(units: stale, unitCycleID: mapping), asOf: Self.asOf) == expected)
+        // 没有映射：退回记下的（错一天的）周期，结果不同。
+        let unmapped = ExperimentAnalyzer.analyze(inputs(units: stale, unitCycleID: [:]), asOf: Self.asOf)
+        #expect(unmapped != expected)
+        #expect(unmapped.eligibleUnits != expected.eligibleUnits)
+    }
+
+    /// 只换 `cycleID` 的副本（其余字段逐位不变；单元的计划字段是 `let`，经编码改键）。
+    static func replacingCycleID(_ unit: ExperimentUnit, with cycleID: String) throws -> ExperimentUnit {
+        var object = try #require(try JSONSerialization.jsonObject(with: ExperimentCodec.encodeUnit(unit)) as? [String: Any])
+        object["cycleID"] = cycleID
+        let replaced = try ExperimentCodec.decodeUnit(JSONSerialization.data(withJSONObject: object))
+        #expect(replaced.cycleID == cycleID && replaced.unitID == unit.unitID)
+        return replaced
+    }
+
     // MARK: - 调节
 
     @Test("调节：n < 150 不出；journal 未导入时无 alcohol")

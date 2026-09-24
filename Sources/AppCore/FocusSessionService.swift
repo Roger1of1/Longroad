@@ -26,7 +26,8 @@ import VitalsCore
 /// 自评落定后调 `sessionRated`。`planner == nil` 时一切与 3.1.0 逐位相同（单一节奏 `rhythm ?? rhythmForTier(tier)`、无标签）。
 ///
 /// **精神预报标签**（阶段 4 Task 11，规格 10.3「校准」）：本人结束的读书会话，自评首击落定后落一条 `forecastLabel`
-///（参考时刻 = 会话结束，预报输入取场景服务此刻的；`ForecastLabelRecorder`）。写失败只记日志，不挡自评。
+///（参考时刻 = 会话结束，预报输入取场景服务此刻的；`ForecastLabelRecorder`）。自评归到的读段已有分段自评时不落（那一击已为
+/// 这一读段落过，`ExperimentPlanning.sessionRated` 的返回值）。写失败只记日志，不挡自评。
 public actor FocusSessionService {
     private let store: VitalsStore
     private let scene: SceneService
@@ -165,10 +166,11 @@ public actor FocusSessionService {
         let at = now()
         let upcoming = await upcomingWeather(at: at)
         try await apply(FocusSessionMachine.reduce(current, event: .rate(rating, at: at), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
-        // 首击落定（状态机对已评的会话忽略第二次点击）才进实验单元与精神预报标签。
+        // 首击落定（状态机对已评的会话忽略第二次点击）才进实验单元与精神预报标签。归到的读段已有分段自评时，那一击已落过
+        // 这一读段的标签，这里不再落（同一读段只一条）。
         if current.selfRating == nil, let rated = self.current, rated.selfRating == rating {
-            await planner?.sessionRated(rated, rating: rating, at: at)
-            if let reference = ForecastLabelRecorder.referenceTime(forSession: rated) {
+            let segmentAlreadyRated = await planner?.sessionRated(rated, rating: rating, at: at) ?? false
+            if !segmentAlreadyRated, let reference = ForecastLabelRecorder.referenceTime(forSession: rated) {
                 await forecastLabels.record(rating: rating, referenceTime: reference, at: at)
             }
         }

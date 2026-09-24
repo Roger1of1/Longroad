@@ -291,4 +291,38 @@ struct ExperimentAnalysisJobTests {
         defaults.defaults.set(Data("坏".utf8), forKey: "experiment.lifecycle")
         #expect(ExperimentLifecycleState.load(from: defaults) == .initial)
     }
+
+    @Test("单元按计划时记下的时区归周：进程换了时区重跑同一周，分析的单元集合不变")
+    func unitsJoinWeeksByRecordedTimezone() async throws {
+        let minus5 = Calendar.deterministic(offset: -5 * 3_600)
+        // 本周 = 第 71 天（周一）起。在纽约（−05:00）的周日 20:00 开的会话 = +08:00 的周一 09:00：属于上一周。
+        // 回到 +08:00 后周一 07:00 开的会话：属于本周。
+        func session(_ start: Date, offset: TimeInterval, id: UInt8) -> [ExperimentUnit] {
+            let context = ExperimentContextBuilder.context(
+                kind: .reading, tier: .steady, explicitRhythm: nil, preferences: AppPreferences(), latestOutput: nil,
+                cycleID: "", seed: Self.seed, factorModes: [:], isRestDay: false, timezoneOffset: offset
+            )
+            let sessionID = UUID(uuid: (0x0E, 0x5E, 0x7A, 0x77, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, id))
+            return ExperimentPlanner.plan(sessionID: sessionID, start: start, context: context).units
+        }
+        let sundayInNewYork = session(Fixture.at(day: 71, hour: 9), offset: -5 * 3_600, id: 1)
+        let mondayAtHome = session(Fixture.at(day: 71, hour: 7), offset: 8 * 3_600, id: 2)
+        let earlier = Self.units(days: 60..<70)
+        let expected = earlier.count + sundayInNewYork.count
+
+        let home = try await Harness(units: earlier + sundayInNewYork + mondayAtHome)
+        try await home.job.run(weekIndex: Self.week)
+        // 进程在纽约重启：app 日历 −05:00，同一周序号。
+        let awayDefaults = makeDefaults()
+        let away = ExperimentAnalysisJob(store: home.store, defaults: awayDefaults, calendar: minus5, now: home.clock.closure)
+        try await away.run(weekIndex: Self.week)
+
+        let events = try await home.events(AppCoreConstants.ExperimentData.analysisEventKind)
+        try #require(events.count == 2)
+        let atHome = try ExperimentCodec.decode(ExperimentAnalysis.self, from: events[0].detail)
+        let inNewYork = try ExperimentCodec.decode(ExperimentAnalysis.self, from: events[1].detail)
+        #expect(atHome.totalUnits == expected, "纽约周日的会话属于上一周（按 +08:00 的截止它在截止之后）")
+        #expect(inNewYork.totalUnits == expected, "+08:00 周一的会话属于本周（按 −05:00 的截止它在截止之前）")
+        #expect(atHome.eligibleUnits == inNewYork.eligibleUnits)
+    }
 }
