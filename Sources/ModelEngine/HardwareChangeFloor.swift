@@ -8,8 +8,6 @@ import Foundation
 /// 下标 < c 的夜对它们不可用。代价与冷启动同理：更换后约 17 夜（7 夜滞后 + 10 个合格夜）滞后基线不可用、急性层静默，
 /// SWC 带要等 c 之后凑满 14 个合格夜才重新建立。
 ///
-/// 长期层（规格 7.2）另用 `latest` 判「更换行起 70 天内」的静默期（`EngineParameters.hardwareChangeLongTermQuietDays`）。
-///
 /// 下界纯由 `rows[0...t]` 算出、**不进快照**，「增量 = 全量」的构造性保证不变：从 t 往回找 `hardwareChanged` 的行，
 /// 第一个找到的（最晚的）就是 c；只找到调用方会读到的最远下标为止——更早的更换不影响任何一个会被读到的夜。
 enum HardwareChangeFloor {
@@ -21,8 +19,8 @@ enum HardwareChangeFloor {
         latest(rows: rows, at: t, lookback: lookback) ?? 0
     }
 
-    /// 同上，没有时 nil（长期层的静默期要区分「第 0 行是更换行」与「没有更换」）。
-    static func latest(rows: [FeatureRow], at t: Int, lookback: Int) -> Int? {
+    /// 同上，没有时 nil。
+    private static func latest(rows: [FeatureRow], at t: Int, lookback: Int) -> Int? {
         guard rows.indices.contains(t) else { return nil }
         let lowest = max(0, t - lookback)
         var s = t

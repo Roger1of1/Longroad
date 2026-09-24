@@ -63,7 +63,7 @@ extension Degradation {
     static let hardwareChange = Degradation(
         key: "engine.hardwareChange",
         reason: "WHOOP 硬件更换（设置里登记的日期）：五个 WHOOP 生理特征水平过程噪声 ×10 持续 14 天，急性检测器与 SWC 带重置，"
-            + "滞后基线与 SWC 带只取本夜及之后的夜，长期层 70 天内不评估睡眠 RHR（规格 5.7）"
+            + "滞后基线与 SWC 带只取本夜及之后的夜（规格 5.7）"
     )
 
     static func reset(_ kind: ResetKind, consecutiveMissingDays: Int) -> Degradation {

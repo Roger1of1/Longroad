@@ -43,8 +43,8 @@ public enum EngineRunner {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
         )
-        // 运行内复用的派生量与缓存（不进快照）：整段重放只建一次。
-        var context = EngineRunContext(profile: snapshot.profile)
+        // 运行内复用的派生量与缓存（不进快照）：整段重放只建一次；δ_level 选定或冷启动重置后由第 6 步就地重建模型。
+        var context = EngineRunContext(profile: snapshot.profile, discountSelection: snapshot.discountSelection)
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
@@ -66,7 +66,7 @@ public enum EngineRunner {
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo
     ) -> DailyEngineOutput {
-        var context = EngineRunContext(profile: snapshot.profile)
+        var context = EngineRunContext(profile: snapshot.profile, discountSelection: snapshot.discountSelection)
         return advance(&snapshot, rows: rows, at: t, context: &context, memo: &memo)
     }
 
@@ -217,6 +217,8 @@ public enum EngineRunner {
 
         // 第 6 步：各特征 DLM（规格 5.1 / 5.2）。冻结信号先于 DLM 生效；对 11 个键传同一个 cusumFrozen，
         // 键的区分在 FeatureFilter.mask 里（R-6-1）。遍历按 FeatureKey.allCases 固定顺序，结果只写字典值。
+        // 主滤波器按各键当前的 δ_level 建模型（2.6.0）：选定日的次日、冷启动重置当天在这里就地重建。
+        context.synchronize(with: snapshot.discountSelection)
         var features: [FeatureKey: FeatureDailyOutput] = [:]
         // 同一天里 df 相同的特征共用一次 t 分位数（二分反解约 0.2 ms；天天有观测的特征 n_t 序列完全相同）。
         // 只按精确 df 查表、不遍历，结果与逐个计算逐位相同。
@@ -254,7 +256,15 @@ public enum EngineRunner {
             }
             snapshot.filters[key] = state
             features[key] = output
+            snapshot.discountSelection.recordMain(step.logPredictiveDensity, for: key)
         }
+        // 第 6b 步：δ_level 重选（规格 5.1 / 14，ModelEngine 2.6.0）。收集期里影子与主滤波器同输入步进；首个打分日 + 84 天那天判定，
+        // 选中的影子整体换入主滤波器（当天输出仍是 0.97 的，次日起按选定 δ）。
+        stepShadows(
+            &snapshot, rows: rows, at: t, todayRow: todayRow, regressors: regressors, cusumFrozen: cusumFrozen,
+            context: context, quantileByDF: &quantileByDF
+        )
+        let discountReselection = reselectIfDue(&snapshot, at: t)
 
         // 第 7 步：SWC 带（规格 5.5）。7 日均值含当夜，所以判定夜的临时 EXOGENOUS 也要进 overrides[t]；未激活不调 step。
         // 校准夜由 SWCBand 自己按 isDetectorEligible 剔除（建立窗、重算窗、7 日均值、Kiviniemi 都不看它）。
@@ -279,16 +289,11 @@ public enum EngineRunner {
             .map { t - $0 >= EngineParameters.LongTerm.evaluationIntervalDays } ?? true
         if active.longTerm, longTermDue {
             let windowStart = max(0, t - (EngineParameters.LongTerm.cumulativeWindowDays - 1))
-            // 阶段 4 Task 4：WHOOP 硬件更换行起 `hardwareChangeLongTermQuietDays`（70）天内不评估 WHOOP 键（睡眠 RHR）——设备阶跃被
-            // 趋势块斜率吸收，56 日累计变化会把它报成长期变化。节拍照走（`lastLongTermEvalDay` 照记），vo2Max / walkingSpeed 照常评估。
-            let recentHardwareChange = HardwareChangeFloor.latest(
-                rows: rows, at: t, lookback: EngineParameters.hardwareChangeLongTermQuietDays - 1
-            ) != nil
+            // WHOOP 硬件更换后不另设静默期（2.6.0 撤掉 Task 4 的 70 天补丁）：×10 只加在水平那一格（R4-4-1），趋势斜率不吸收设备阶跃，
+            // +8 / +12 / −8 bpm 的阶跃在更换后 120 天内不被报成 8 周累计变化（−12 bpm 在真实量级噪声下处于 MCID 边缘，见 2.6.0 版本说明与
+            // `HardwareChangeEngineTests`）。
             for key in Runner.longTermKeys {
                 guard let state = snapshot.filters[key] else { continue }
-                if recentHardwareChange, EngineParameters.hardwareChangeFeatureKeys.contains(key) {
-                    continue
-                }
                 var sampleCount = 0
                 for s in windowStart...t {
                     let candidate = s == t ? todayRow : relabelledRow(rows: rows, at: s, relabels: snapshot.relabels)
@@ -371,7 +376,8 @@ public enum EngineRunner {
             kiviniemiTrigger: kiviniemiTrigger,
             longTermFindings: longTermFindings,
             behaviorFindings: behaviorFindings,
-            degradations: degradations
+            degradations: degradations,
+            discountReselection: discountReselection
         )
     }
 
@@ -438,7 +444,7 @@ public enum EngineRunner {
     /// 规格 5.6 / R-4-6：第 15 个 SCORED 夜（滤波器计数已到 14 且今夜将计入）用前 14 个计数夜的均值替换 lnRMSSD 先验均值，
     /// 只换 `dlm.mean[0]`，协方差与 n、S 保留。前 14 夜从 t−1 往前按有效标签收集「打分且观测非 nil」的夜；
     /// 凑不满 14 个（只在改标把已计数夜事后隐藏时发生）不替换：`prior(warmup:)` 对 <14 个值会退回表值，反而倒退。
-    private static func replaceLnRMSSDPriorMeanIfDue(
+    static func replaceLnRMSSDPriorMeanIfDue(
         _ state: inout FeatureFilterState,
         rows: [FeatureRow],
         at t: Int,
@@ -469,7 +475,7 @@ public enum EngineRunner {
     /// R-2-2：`DLMStep` 的每个数、更新后状态的每个数、以及区间半宽都必须有限，否则返回 nil（调用方回退状态、记 nonFinite）。
     /// 半宽 = t_{(1+0.90)/2, n_t} · √levelVariance；df ≤ 0 时 `studentTQuantile` 返回 NaN，同样被挡下。
     /// `ClosedRange` 对 NaN 端点会 trap，所以有限性必须先判。`quantileByDF` 是当天按 df 去重的分位数缓存。
-    private static func finiteOutput(
+    static func finiteOutput(
         step: DLMStep, state: FeatureFilterState, quantileByDF: inout [Double: Double]
     ) -> FeatureDailyOutput? {
         let optionals: [Double?] = [

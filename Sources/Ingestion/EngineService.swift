@@ -32,6 +32,8 @@ import VitalsCore
 /// - `finding`：每条 `LongTermFinding` / `BehaviorFinding` 一条（`EngineFindingEvent`）。
 /// - `degraded`：`DailyEngineOutput.degradations` 逐条，以及同一集合的行里 recovery.sleepID ≠ 主睡眠 sleepID 的周期（R-17-4）。
 /// - `engineReplay`：每次全量重放（或从检查点续跑）一条摘要（`EngineReplayEvent`），记在目标周期名下。
+/// - `discountReselection`（ModelEngine 2.6.0）：δ_level 第 12 周重选的结果（detail = `DiscountReselection`），记在选定日的周期名下。
+///   这次算过的天里有选定日、且库里没有内容相同的一条才落（见「δ_level 重选」）。
 /// 同一次运行的全部事件共用一个 `recordedAt`（注入的时钟），一次 `appendEvents`；先写事件再存快照——
 /// 快照没存成会在下次重放里把事件再写一遍（可去重），事件没写成而快照存了就永远丢了那几天。
 ///
@@ -105,11 +107,20 @@ import VitalsCore
 /// `hardwareChangeDays` 不同（设置页改了日期、删了一条、补登一条过去的）→ 直接全量重放（`hardwareChangesChanged`），不试检查点，
 /// 整组检查点随之换掉；标记落在未处理的新行上（登记的是今天或将来）不算变化，增量照常推进。检查点的核对同样比这一项
 /// （行摘要 v3 也覆盖 `hardwareChanged`）。时刻是输入、不读时钟：同一组时刻与同一份库，全量重放与逐日推进逐位相同。
+///
+/// # δ_level 重选（阶段 4 Task 5）
+///
+/// 引擎在首个打分日 + 84 天那天把 `DailyEngineOutput.discountReselection` 置上（一次；冷启动重置后再一次）。它是诊断事件，
+/// 不按 R-17-2 的「新天」集合写，而按内容去重：这次逐日算过的输出里每个非 nil 的结果，与库里已记的 `discountReselection`
+/// 逐条比，都不同才落。于是日常增量走到选定日落一条；强制重放、续跑、导入后的 `noSnapshot` 重放重算出同一结果不再落；
+/// 引擎版本或档案变了、重放选出不同结果时补落一条——包括升级到 2.6.0 时已过第 12 周的用户（升级那次全量重放落第一条）。
+/// 读已记事件失败只记日志、照落（重复一条无害，消费方取最新；漏掉则要等下次全量重放）。
 public actor EngineService: EngineRunning {
 
     public static let engineRunEventKind = "engineRun"
     public static let findingEventKind = "finding"
     public static let replayEventKind = "engineReplay"
+    public static let discountReselectionEventKind = "discountReselection"
 
     /// 读取月经锚点的闭包；nil = 该档案没有锚点（男性、或无经期记录）。
     public typealias AnchorProvider = @Sendable () async throws -> MenstrualAnchor?
@@ -334,6 +345,9 @@ public actor EngineService: EngineRunning {
             }
         }
 
+        // δ_level 重选（类型注释「δ_level 重选」）：这次算过的天里的选定结果，按内容去重。
+        entries += await discountReselectionEntries(computed, at: timestamp)
+
         // R-17-4：recovery 与主睡眠配对不一致，只对本次写了事件的行记（新处理的行 ∪ 目标）。
         let loggedCycleIDs = Set(rows.indices
             .filter { Self.isLogged($0, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
@@ -418,6 +432,39 @@ public actor EngineService: EngineRunning {
             logger.error("假日表覆盖检查失败，这次不落 degraded：\(String(describing: error), privacy: .public)")
             return []
         }
+    }
+
+    /// 类型注释「δ_level 重选」：`outputs` 里每个非 nil 的 `discountReselection`，库里（含本次已排的）没有内容相同的一条才落。
+    private func discountReselectionEntries(
+        _ outputs: [DailyEngineOutput], at timestamp: Date
+    ) async -> [(cycleID: String, kind: String, detail: Data, at: Date)] {
+        let found = outputs.compactMap { output in output.discountReselection.map { (cycleID: output.cycleID, reselection: $0) } }
+        guard !found.isEmpty else { return [] }
+        var recorded: [DiscountReselection] = []
+        do {
+            recorded = try await store.events(kind: Self.discountReselectionEventKind).compactMap {
+                try? Self.decoder.decode(DiscountReselection.self, from: $0.detail)
+            }
+        } catch {
+            logger.error("读取 discountReselection 事件失败，本次照落：\(String(describing: error), privacy: .public)")
+        }
+        var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
+        for item in found where !recorded.contains(item.reselection) {
+            guard let detail = try? Self.encoder.encode(item.reselection) else { continue }
+            entries.append((cycleID: item.cycleID.rawValue, kind: Self.discountReselectionEventKind, detail: detail, at: timestamp))
+            recorded.append(item.reselection)
+            logger.notice(
+                "δ_level 重选（第 \(item.reselection.dayIndex, privacy: .public) 天）：\(Self.describe(item.reselection), privacy: .public)"
+            )
+        }
+        return entries
+    }
+
+    /// 日志用的一句话：各键「键=选定 δ（理由）」，按 `FeatureKey.allCases` 的顺序。
+    private static func describe(_ reselection: DiscountReselection) -> String {
+        FeatureKey.allCases.compactMap { key in
+            reselection.choices[key].map { "\(key.rawValue)=\($0.chosen)（\($0.reason.rawValue)）" }
+        }.joined(separator: "，")
     }
 
     /// 月经锚点：没有来源是 nil；读取失败沿用快照里上次运行用的锚点（类型注释「月经锚点」），失败只记日志，引擎照常运行。

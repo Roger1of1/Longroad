@@ -5,6 +5,7 @@ import VitalsCore
 
 /// 阶段 4 Task 4（ModelEngine 2.5.0）：WHOOP 硬件更换的触发。规格 5.7 的 ×10 / 14 天、同日重置急性检测器与 SWC 带、
 /// 滞后基线与 SWC 带只取更换行及之后的夜（`HardwareChangeFloor`），以及「增量 = 全量」与「没有更换行时与 2.4.0 同形」。
+/// 2.6.0（控制者裁定 R4-4-1）：×10 只加在水平那一格，设备阶跃不再被报成长期变化，70 天静默期撤掉（本文件「长期层」两条）。
 @Suite("硬件更换：引擎")
 struct HardwareChangeEngineTests {
 
@@ -44,12 +45,36 @@ struct HardwareChangeEngineTests {
         return copy
     }
 
+    /// 第 r 行起（含）睡眠 RHR 每天多加 `perDay`（第 r 行 +perDay，第 r + k 行 +(k + 1)·perDay）：真实的持续变化。
+    private func ramping(_ rows: [FeatureRow], from r: Int, perDay: Double) -> [FeatureRow] {
+        var copy = rows
+        for index in r..<rows.count {
+            copy = copy.editing(index) { row in
+                row.sleepRHR = row.sleepRHR.map { $0 + perDay * Double(index - r + 1) }
+            }
+        }
+        return copy
+    }
+
+    /// 睡眠 RHR 相对夹具均值的残差放大 `factor` 倍（夹具 SD ≈ 0.55 bpm；×5 ≈ 2.8 bpm，WHOOP 夜间 RHR 的实际量级）。
+    private func scalingRHRNoise(_ rows: [FeatureRow], by factor: Double) -> [FeatureRow] {
+        let mean = SyntheticRows.Channels.sleepRHR.mean
+        var copy = rows
+        for index in rows.indices {
+            copy = copy.editing(index) { row in
+                row.sleepRHR = row.sleepRHR.map { mean + ($0 - mean) * factor }
+            }
+        }
+        return copy
+    }
+
     // MARK: - 过程噪声
 
     @Test("更换后 14 天水平过程噪声 ×10，第 15 天回到 ×1：从逐日输出反推一步预测方差 Q，与步前状态按 k = 10 / 1 算出的逐日相等")
     func processNoiseInflatedForFourteenDays() throws {
         // 呼吸率是单水平块（无回归、观测噪声倍数 1）：d_t = e_t，standardizedInnovation = e_t / √Q，
-        // Q = C·(δ + k(1 − δ))/δ + S（R-3-1 的等效折扣；k = 1 时即 C/δ + S，与 FeatureFilterTests 同式）。
+        // Q = C/δ + (k − 1)·C(1/δ − 1) + S = C·(δ + k(1 − δ))/δ + S（R4-4-1：水平那一格加 (k − 1)·W_level；单水平块与 R-3-1 的
+        // 等效折扣数学上相同，只差舍入；k = 1 时即 C/δ + S，与 FeatureFilterTests 同式）。
         // 更换当天 CUSUM 清零、之后 16 夜没有基线 z，统计量一直为 0，不冻结水平。
         let c = 60
         let rows = marking(makeSyntheticRows(days: 80, seed: 7), at: c)
@@ -224,24 +249,75 @@ struct HardwareChangeEngineTests {
         #expect(unmarked[window].contains { $0.cusumIsRed })
     }
 
-    @Test("长期层在更换行起 70 天内不评估睡眠 RHR：±8 bpm 设备偏差不被报成「8 周累计变化」，节拍照走，vo2Max / walkingSpeed 照常评估")
-    func longTermQuietAfterChange() {
-        // 长期层第 27 周（第 182 天）起每 28 天评估：182、210、238、266、294、322。更换在第 200 天，210 / 238 / 266 在静默期内。
-        // 没有静默期时 ±8 bpm 的阶跃在更换后第 10–56 天让 RHR 的 56 日累计变化判定逐日成立（斜率吸收了阶跃，见常量注释）。
-        #expect(EngineParameters.hardwareChangeLongTermQuietDays == 70)
+    @Test("R4-4-1：睡眠 RHR 在更换日 +8 / +12 bpm（及 −8 / −12）的设备阶跃，更换后 0–120 天长期层不产生发现；夹具噪声与真实量级噪声都是；不靠静默期")
+    func deviceStepIsNotALongTermChange() throws {
+        // ×10 只加在水平那一格（R4-4-1）：水平在 14 天内吸收阶跃，趋势斜率不跟着放大。2.5.0 按 R-3-1 放大整个趋势块，±8 bpm 就让
+        // 「56 日累计变化」在更换后第 10–56 天逐日成立，只能靠 70 天静默期挡住（已撤）。
+        // 两种噪声：夹具本身（RHR 夜间 SD ≈ 0.55 bpm，可信区间最窄）与放大 5 倍（SD ≈ 2.8 bpm，WHOOP 实际量级）。
+        // 两道检查：(1) 引擎排程上的评估日（210、238、266、294）一条睡眠 RHR 发现都没有；(2) 逐日探针——每天拿当天的滤波器状态直接做
+        // 规格 7.2 的三道门（样本数取满窗 56，门槛最松），等于把 28 天评估节拍的所有相位都试一遍；同时记 |Δ̂| = |56·斜率| 的峰值。
+        // 实测峰值（种子 7 / 11 / 23 一致到 ±0.1）：夹具噪声 +8 0.89、+12 1.64、−8 0.94、−12 1.66；×5 噪声 +8 1.45、+12 1.79、−8 1.67、
+        // −12 2.10。唯一越过 MCID 2 bpm 的是「真实量级噪声 + −12 bpm」：峰值 2.1、逐日探针在更换后第 23–30 天里成立 0–5 天
+        //（本种子第 29、30 天）——评估日恰好落在这几天才会报一次「静息心率 8 周下降」，属边际情形，记在 2.6.0 版本说明里。
         let c = 200
-        for shift in [8.0, -8.0] {
-            let shifted = shifting(makeSyntheticRows(days: 330, seed: 7), from: c, rhr: shift)
-            let marked = replay(marking(shifted, at: c))
-            #expect(marked.outputs.flatMap(\.longTermFindings).filter { $0.key == .sleepRHR }.isEmpty, "偏差 \(shift)")
-            #expect(marked.snapshot.lastLongTermEvalDay == 322, "偏差 \(shift)")
-            let unmarked = replay(shifted)
-            #expect(
-                marked.outputs.map { $0.longTermFindings.filter { $0.key != .sleepRHR } }
-                    == unmarked.outputs.map { $0.longTermFindings.filter { $0.key != .sleepRHR } },
-                "偏差 \(shift)"
-            )
+        let horizon = 120
+        let spec = FeatureModelSpecs.spec(for: .sleepRHR, profile: profile)
+        let mcid = try #require(EngineParameters.LongTerm.mcid[.sleepRHR])
+        for noise in [1.0, 5.0] {
+            let base = scalingRHRNoise(makeSyntheticRows(days: c + horizon + 1, seed: 7), by: noise)
+            let prefix = replay(Array(base[0..<c])).snapshot
+            for shift in [8.0, 12.0, -8.0, -12.0] {
+                let rows = marking(shifting(base, from: c, rhr: shift), at: c)
+                var snapshot = prefix
+                var scheduled: [Int] = []
+                var probed: [Int] = []
+                var peak = 0.0
+                for t in c...(c + horizon) {
+                    let output = EngineRunner.advance(&snapshot, rows: rows, at: t)
+                    if output.longTermFindings.contains(where: { $0.key == .sleepRHR }) {
+                        scheduled.append(t - c)
+                    }
+                    let state = try #require(snapshot.filters[.sleepRHR])
+                    peak = max(peak, abs(Double(EngineParameters.LongTerm.cumulativeWindowDays) * state.dlm.mean[1]))
+                    if LongTermChangeTest.evaluate(
+                        key: .sleepRHR, state: state.dlm, spec: spec, sampleCount56Days: 56, dayIndex: t
+                    ) != nil {
+                        probed.append(t - c)
+                    }
+                }
+                let label = "噪声 ×\(noise) 偏差 \(shift)"
+                #expect(scheduled.isEmpty, "\(label)：评估日报了长期变化（更换后第 \(scheduled) 天）")
+                // 长期层确实在评估（第 27 周起每 28 天：210、238、266、294 天都在更换后 120 天内）。
+                #expect(snapshot.lastLongTermEvalDay == 294, "\(label)")
+                if noise > 1, shift == -12 {
+                    // 边际情形（见上）：钉住它有多边际——峰值不到 MCID 的 1.25 倍、成立的日子只在第 20–35 天里。
+                    #expect(peak < 1.25 * mcid, "\(label)：|Δ̂| 峰值 \(peak)")
+                    #expect(probed.allSatisfy { (20...35).contains($0) }, "\(label)：逐日探针在更换后第 \(probed) 天成立")
+                } else {
+                    #expect(peak < mcid, "\(label)：|Δ̂| 峰值 \(peak)")
+                    #expect(probed.isEmpty, "\(label)：逐日探针在更换后第 \(probed) 天成立")
+                }
+            }
         }
+    }
+
+    @Test("撤掉 70 天静默期后长期层照常检出真实的 8 周持续变化（真实量级噪声）：不换设备时 +0.1 bpm/日的持续上升报「升高」；更换（+8 bpm 阶跃）60 天后开始的同样上升也报，阶跃本身不报")
+    func sustainedChangeIsStillDetected() {
+        // 第 r 天起每天 +0.1 bpm（56 天累计 +5.6 bpm，远大于 MCID 2 与 MDC95_week ≈ 1.8）。评估日 182 + 28k。
+        // 噪声取真实量级（夹具 RHR 残差放大 5 倍，SD ≈ 2.8 bpm）：夹具原噪声（SD ≈ 0.55）下，0.1 bpm/日的上升让滞后基线的
+        // RHR z 一直 > k，确认层统计量持续 > 0 冻结 DLM 水平（门没开时不清零），趋势学不到这段上升——与更换无关、2.5.0 同样如此。
+        let base = scalingRHRNoise(makeSyntheticRows(days: 330, seed: 7), by: 5)
+        let plain = replay(ramping(base, from: 214, perDay: 0.1)).outputs
+        let plainFindings = plain.flatMap(\.longTermFindings).filter { $0.key == .sleepRHR }
+        #expect(!plainFindings.isEmpty)
+        #expect(plainFindings.allSatisfy { $0.cumulativeChange > 0 && !$0.isImprovement && $0.evaluatedAtDay > 214 })
+
+        // 更换在第 200 天（+8 bpm 阶跃），上升从第 260 天起——早已过了 14 天 ×10 期。
+        let c = 200
+        let changed = replay(marking(ramping(shifting(base, from: c, rhr: 8), from: 260, perDay: 0.1), at: c)).outputs
+        let changedFindings = changed.flatMap(\.longTermFindings).filter { $0.key == .sleepRHR }
+        #expect(!changedFindings.isEmpty)
+        #expect(changedFindings.allSatisfy { $0.cumulativeChange > 0 && $0.evaluatedAtDay > 260 })
     }
 
     @Test("同一更换行在全量重放与逐日推进里逐位相同：在更换前、更换当天、更换后切开续跑，快照与逐日输出都与整段重放一致；两次更换取最近的下界")

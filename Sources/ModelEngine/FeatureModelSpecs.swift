@@ -23,12 +23,19 @@ public enum FeatureModelSpecs {
     // MARK: - 状态布局
 
     public static func spec(for key: FeatureKey, profile: UserProfile) -> DLMSpec {
+        spec(for: key, profile: profile, levelDiscount: P.levelDiscount)
+    }
+
+    /// 同上，只把 `.level` 块的折扣换成 `levelDiscount`（阶段 4 Task 5 的 δ_level 重选：影子滤波器与选定后的主滤波器）；
+    /// trend / regression / indicator / fourier 块不变，所以对趋势键（sleepRHR、vo2Max、walkingSpeed）`levelDiscount` 不起作用。
+    /// `levelDiscount` = 0.97 时与 `spec(for:profile:)` 相等。
+    public static func spec(for key: FeatureKey, profile: UserProfile, levelDiscount: Double) -> DLMSpec {
         var blocks: [StateBlock]
         switch key {
         case .lnRMSSD:
             // 规格 5.1：局部水平 + 回归项，不含周内季节项（夜间 HRV 周内周期无发表证据）
             blocks = [
-                .level(discount: P.levelDiscount),
+                .level(discount: levelDiscount),
                 .regression(count: P.regressorCount, discount: P.regressionDiscount),
             ]
         case .sleepRHR:
@@ -42,11 +49,11 @@ public enum FeatureModelSpecs {
             blocks = [.trend(discount: P.trendDiscount)]
         case .respiratoryRate, .skinTemp, .spo2:
             // 规格 5.1：生理特征局部水平。无协变量（规格 5.3：皮温是急性层独立通道，不能同时当解释变量）
-            blocks = [.level(discount: P.levelDiscount)]
+            blocks = [.level(discount: levelDiscount)]
         case .steps, .standHours, .sleepOnsetShift, .totalSleepTime:
             // 规格 5.1：行为特征局部水平 + 工作日/非工作日二值项
             blocks = [
-                .level(discount: P.levelDiscount),
+                .level(discount: levelDiscount),
                 .indicator(discount: P.indicatorDiscount),
             ]
         }

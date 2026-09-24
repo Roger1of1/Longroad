@@ -115,7 +115,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 每个日期标记 `cycleStart ≥ 该日期` 的第一行；那一行若是库里第一行（日期不晚于第一行的开始）则不标：库里没有旧设备的夜，
     /// 没有要适应的阶跃。
     /// 引擎第 0 步据此把 WHOOP 五个生理特征的水平过程噪声 ×10 持续 14 天、重置急性检测器与 SWC 带；滞后基线与 SWC 带的回看窗
-    /// 以最近一个标记行为下界（`HardwareChangeFloor`），长期层 70 天内不评估睡眠 RHR。缺省 false：测试直接构造的行、2.4.0 及以前编码的行（没有这个键）都是 false，
+    /// 以最近一个标记行为下界（`HardwareChangeFloor`）（2.5.0 另有的「长期层 70 天内不评估睡眠 RHR」已在 2.6.0 随 R4-4-1 撤掉）。
+    /// 缺省 false：测试直接构造的行、2.4.0 及以前编码的行（没有这个键）都是 false，
     /// 与 2.4.0 逐位相同。
     public let hardwareChanged: Bool
 

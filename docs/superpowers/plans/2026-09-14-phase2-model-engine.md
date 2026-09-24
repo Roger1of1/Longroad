@@ -536,6 +536,7 @@ WHOOP 周期 N = [主睡眠 N 入睡 ──────────────�
 ### 折扣 DLM（Task 3）——六条契约修订全部采纳
 
 **R-3-1** `processNoiseMultiplier` 放大的是过程噪声 W 而非整个 R，且只作用于第一块；实现为等效折扣 δ′ = δ/(δ + k(1−δ))。
+> **2026-09-24 被 R4-4-1 修订（阶段 4 Task 5，ModelEngine 2.6.0）**：规格 5.7 原文是「水平项」过程噪声，倍数只作用于**水平分量**——先验 R 上只给水平那一格加 (k − 1)·W_level（W_level = R₀₀ − P₀₀，由该块折扣定义），斜率与跨项不动；k = 1 与本条逐位相同。等效折扣作用于整个首块时，睡眠 RHR 趋势块的斜率方差一起放大、斜率吸收设备阶跃。`effectiveDiscount` 已删除。
 **R-3-2** 方差更新用裁剪后的 z²。
 **R-3-3** `regressionOnly` 下 n、S 不变。
 **R-3-4** `regressionOnly` 的 y′ = y − Σ_{非回归块} F_bᵀa_b。
@@ -5186,7 +5187,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
   下游依赖的约定（Task 4 的先验、Task 12 的趋势检验、Task 14 的区间）：
   - 状态向量按 `blocks` 顺序拼接；第一块的第一个分量是水平 `mean[0]`，其方差是 `covariance[0]`；`.trend` 块布局 `[level, slope]`，斜率是 `mean[1]`、方差 `covariance[1·dim + 1]`。
   - **R-3-8**：`covariance` 是观测尺度的 C（已乘 S，W&H 4.6 约定），θ | D ~ T_n(m, C)，90% 可信区间半宽 = t_{n, 0.95} · √covariance[i·dim + i]，n = `degreesOfFreedom`。
-  - **R-3-1**：`processNoiseMultiplier` 只作用于第一块，实现为等效折扣 δ′ = δ/(δ + k(1 − δ))；`forecast` 按 k = 1 算。
+  - **R-3-1**：`processNoiseMultiplier` 只作用于第一块，实现为等效折扣 δ′ = δ/(δ + k(1 − δ))；`forecast` 按 k = 1 算。（2026-09-24 被 R4-4-1 修订：只加在先验的水平那一格，见「起草期裁定 › 折扣 DLM」R-3-1 条下的注。）
   - **R-3-6**：`forecastMean / forecastScale / forecastDF` 与掩码无关；`.none` 与缺失同形（`innovation`、`standardizedInnovation`、`logPredictiveDensity`、`deviationFromLevel` 为 nil，`robustWeight` = 1）。
   - **R-3-7**：状态维度与 spec 不符、回归量个数与回归块不符、倍数 ≤ 0，一律 `precondition`（编程错误）；本任务不为它们写测试（Swift Testing 的退出测试在 iOS 目标上不可用，与 `swift test` 的 macOS 跑法不一致）。
   - 内部构件（`@testable` 可见，不公开）：`DiscountDLM.observationVector(spec:observation:)`、`evolutionMatrix(spec:)`、`discountedPrior(_:spec:processNoiseMultiplier:)`、`effectiveDiscount(_:processNoiseMultiplier:)`、`regressionIndices(spec:)`、`studentTLogDensity(residual:scale:df:)`；`Matrix`。

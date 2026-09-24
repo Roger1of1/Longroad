@@ -275,6 +275,7 @@ struct EngineParametersTests {
         // 同日：R4 热夜的皮温不计入门（回放报告第 9.4 节，控制者裁定）改变数值结果 → 2.3.0。
         // 阶段 4 Task 3：公共假日进 WEEKEND 与工作日二值项（按地区静态休息日表）改变数值结果 → 2.4.0。
         // 阶段 4 Task 4：WHOOP 硬件更换的触发（×10 / 14 天、检测器与 SWC 重置、基线下界）改变有更换行的序列 → 2.5.0。
-        #expect(ModelEngine.version == "2.5.0")
+        // 阶段 4 Task 5：δ_level 第 12 周重选（快照新增 discountSelection）与 R4-4-1（×10 只加在水平那一格）→ 2.6.0。
+        #expect(ModelEngine.version == "2.6.0")
     }
 }

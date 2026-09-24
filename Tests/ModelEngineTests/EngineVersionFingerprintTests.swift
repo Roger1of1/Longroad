@@ -20,10 +20,16 @@ import VitalsCore
 /// 2.5.0（WHOOP 硬件更换的触发）同样不得改动这三条序列：夹具的行没有 `hardwareChanged`（缺省 false），第 0 步不触发，
 /// 滞后基线与 SWC 带的下界是 0。常量未动即是证据；每条序列另断言没有更换行、快照的 `hardwareChangeDays` 为 nil。
 ///
+/// 2.6.0（δ_level 第 12 周重选；R4-4-1 硬件更换的 ×10 只加在水平那一格）：R4-4-1 只在更换期起作用，这些序列没有更换行。
+/// 重选在第 84 天判定：两条 120 天序列跨过了它，但在这两条平稳夹具上八个键都保持 0.97（ℓ 的领先都不到 1 nat），换入的是主滤波器
+/// 自己，数值路径不变——三个常量未动即是证据；两条长序列另断言第 84 天确实判定过、且全部保持 0.97，免得常量碰巧不变而前提已失。
+/// 80 天的感染簇序列到不了第 84 天。「选定日之前与 2.5.0 逐位相同」另由前 84 行的两个 2.5.0 指纹钉住（选中非 0.97 的序列
+/// 在第 84 天之后本来就该变，见 `DiscountReselectionTests`）。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
@@ -98,6 +104,7 @@ struct EngineVersionFingerprintTests {
         let result = replay(rows)
         #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
+        try expectReselectionKeptReference(result)
         #expect(try fingerprint(result) == 13_929_576_649_651_018_114)
     }
 
@@ -115,6 +122,42 @@ struct EngineVersionFingerprintTests {
         #expect(try fingerprint(result) == 4_270_701_817_020_126_615)
     }
 
+    // MARK: - 2.6.0：选定日之前与 2.5.0 逐位相同
+
+    /// 2.6.0 的 δ_level 重选在首个打分日 + 84 天（这些夹具是第 84 天）第 6 步之后才判定；之前影子只在旁边步进、不碰主滤波器，
+    /// R4-4-1 只在硬件更换期（k ≠ 1）起作用。所以截到前 84 行（下标 0…83）的重放与 2.5.0 逐位相同。
+    /// 两个常量是 7610d5b（2.5.0）源码在同一夹具、同一截断上算出的（本任务在 2.5.0 源码上跑出后钉住）。
+    @Test("2.6.0 在选定日之前与 2.5.0 逐位相同：平静序列与饮酒夜 + 疫苗簇序列各截到前 84 行，指纹等于 2.5.0 的；没有一天带 discountReselection")
+    func prefixBeforeReselectionMatchesTwoPointFive() throws {
+        let calm = Array(makeSyntheticRows(days: 120, seed: 7)[0..<84])
+        let calmResult = replay(calm)
+        #expect(calmResult.outputs.allSatisfy { $0.discountReselection == nil })
+        #expect(calmResult.snapshot.discountSelection.phase == .collecting)
+        #expect(try fingerprint(calmResult) == 13_082_355_080_442_329_123)
+
+        let mixed = Array(mixedRows()[0..<84])
+        let mixedResult = replay(mixed)
+        #expect(mixedResult.outputs.allSatisfy { $0.discountReselection == nil })
+        #expect(try fingerprint(mixedResult) == 5_774_045_925_996_528_578)
+    }
+
+    /// 2.6.0 的前提：第 84 天判定过一次，八个重选键全部保持 0.97。
+    private func expectReselectionKeptReference(_ result: (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])) throws {
+        #expect(result.outputs.compactMap(\.discountReselection).map(\.dayIndex) == [84])
+        let reselection = try #require(result.outputs[84].discountReselection)
+        #expect(reselection.choices.count == EngineParameters.FeatureModel.reselectedFeatureKeys.count)
+        #expect(reselection.choices.values.allSatisfy { $0.chosen == EngineParameters.FeatureModel.levelDiscount })
+    }
+
+    private func mixedRows() -> [FeatureRow] {
+        var rows = makeSyntheticRows(days: 120, seed: 11)
+        rows = SyntheticRows.injectingDrinkingNight(rows, at: 30)
+        for day in 80...81 {
+            rows = SyntheticRows.injectingIllnessNight(rows, at: day)
+        }
+        return SyntheticRows.replacingWithMissing(rows, at: 100..<103)
+    }
+
     @Test("2.1.0 与 2.0.0 在饮酒夜 + 疫苗簇 + 缺失行序列（120 天）上逐位相同：R1 改标、R3 撤销、缺失重置的路径未动")
     func mixedSequenceMatchesTwoPointZero() throws {
         var rows = makeSyntheticRows(days: 120, seed: 11)
@@ -127,6 +170,7 @@ struct EngineVersionFingerprintTests {
         let result = replay(rows)
         #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
+        try expectReselectionKeptReference(result)
         #expect(try fingerprint(result) == 11_629_962_737_736_026_912)
     }
 }

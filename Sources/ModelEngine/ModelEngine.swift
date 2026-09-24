@@ -38,8 +38,23 @@ public enum ModelEngine {
     /// 接上触发：行新增 `hardwareChanged`（Ingestion 按设置里登记的更换日期标「日期之后的第一行」；缺省 false，旧 JSON 缺键解出 false）。
     /// 更换行当天第 0 步：五个 WHOOP 生理特征（`hardwareChangeFeatureKeys`）水平过程噪声 ×10 持续 14 天，急性检测器与 SWC 带重置，
     /// 记 `engine.hardwareChange`；此后滞后基线（含皮温 60 日趋势）与 SWC 带只取更换行及之后的夜（`HardwareChangeFloor`，每天从
-    /// rows 算，不进快照），长期层 70 天内不评估睡眠 RHR（设备阶跃被趋势斜率吸收，否则会报成 8 周累计变化）。快照新增可选字段 `hardwareChangeDays`（老 JSON 解出 nil），供 `EngineService` 发现换设备日期变了而全量重放。
+    /// rows 算，不进快照），长期层 70 天内不评估睡眠 RHR（设备阶跃被趋势斜率吸收，否则会报成 8 周累计变化；2.6.0 撤掉）。快照新增可选字段 `hardwareChangeDays`（老 JSON 解出 nil），供 `EngineService` 发现换设备日期变了而全量重放。
     /// 有更换行的序列数值结果有变，故升 minor、全量重放一次。没有更换行时与 2.4.0 逐位相同：`EngineVersionFingerprintTests` 三个常量
     /// 未动，快照的 `hardwareChangeDays` 恒为 nil（`HardwareChangeEngineTests`）。
-    public static let version = "2.5.0"
+    ///
+    /// 2.6.0（阶段 4 Task 5，2026-09-24）两件事：
+    /// 1. δ_level 第 12 周重选（规格 5.1 / 14）。八个首块为 `.level` 的键（`EngineParameters.FeatureModel.reselectedFeatureKeys`；趋势块
+    ///    不重选）从第 0 天起各带三个影子滤波器（δ ∈ {0.95, 0.96, 0.98}），与主滤波器（0.97）同输入步进，累计燃烧期（前 14 个贡献步）后的
+    ///    一步预测对数似然 ℓ。首个打分日 + 84 天那天（第 6 步之后）逐键判定：燃烧期后 ≥ 42 步、且 argmax 领先 0.97 ≥ 1 nat（对数贝叶斯
+    ///    因子）才换，换即把选中的影子状态整体换入——该键此后与「从第 0 天起就用选定 δ」逐位相同。只选一次；冷启动重置回收集期。
+    ///    快照新增 `discountSelection`（2.5.0 的 JSON 缺键解出收集期初值），输出新增 `discountReselection`（只在选定日非 nil，
+    ///    `EngineService` 另落 `discountReselection` 事件）。选定日之前与 2.5.0 逐位相同（`EngineVersionFingerprintTests` 的前 84 行指纹）；
+    ///    选定后换了 δ 的键数值有变。
+    /// 2. 控制者裁定 R4-4-1（修订阶段 2 的 R-3-1）：硬件更换期的过程噪声倍数 ×10 只加在先验的**水平那一格**（R₀₀ += 9·W_level，
+    ///    W_level = R₀₀ − P₀₀），不再以等效折扣作用于整个首块——规格 5.7 原文是「水平项」。睡眠 RHR 的趋势斜率因此不再吸收设备阶跃，
+    ///    Task 4 的「更换后 70 天不评估睡眠 RHR 长期层」撤掉。合成验证：+8 / +12 / −8 bpm 阶跃在更换后 0–120 天里没有一天构成长期层发现
+    ///   （逐日探针，夹具噪声与真实量级噪声都是）；−12 bpm 在真实量级噪声下 |Δ̂| 峰值 2.1（MCID 2.0），第 23–30 天里最多 5 天成立，
+    ///    评估日恰好落在这几天会报一次；偏差 ≥ 14 bpm（夹具噪声）在第 38–70 天前后成立。真实的 8 周持续变化照常检出。
+    ///    k = 1 不进这段，平日路径与 2.5.0 逐位相同；首块只有水平的键 R₀₀ 与等效折扣数学上相同，只差水平与其它块的跨项。
+    public static let version = "2.6.0"
 }

@@ -538,7 +538,7 @@ struct FeatureFilterTests {
 
     // MARK: - step：硬件更换
 
-    @Test("硬件更换期过程噪声 ×10：一步预测尺度按等效折扣增加，倒计时随之减一")
+    @Test("硬件更换期过程噪声 ×10：一步预测尺度按水平过程噪声 ×10 增加，倒计时随之减一")
     func hardwareChangeInflatesForecastScale() throws {
         var plain = lnRMSSDLevelState()
         var changed = lnRMSSDLevelState()
@@ -550,7 +550,7 @@ struct FeatureFilterTests {
         let stepChanged = try #require(FeatureFilter.step(
             &changed, key: .lnRMSSD, spec: levelOnlySpec, row: r, regressors: nil, cusumFrozen: false
         ))
-        // R-3-1：k 倍过程噪声 = 等效折扣 δ′ = δ/(δ + k(1−δ))，于是 R = C·(1 + k(1−δ)/δ)，
+        // R4-4-1：k 倍过程噪声只加在水平那一格，R₀₀ = C/δ + (k − 1)·W_level，W_level = C/δ − C，
         // ΔQ = C·(k − 1)(1 − δ)/δ = 0.36 × 9 × 0.03 / 0.97。容差 1e-9（若倍数没生效，ΔQ = 0，差 0.1）
         let expectedDelta = 0.36 * (EngineParameters.hardwareChangeProcessNoiseMultiplier - 1)
             * (1 - Self.levelDiscount) / Self.levelDiscount

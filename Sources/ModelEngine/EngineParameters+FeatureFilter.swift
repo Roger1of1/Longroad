@@ -36,12 +36,6 @@ extension EngineParameters {
     /// Apple，与 WHOOP 无关。与 `cusumFrozenFeatureKeys` 同一组键（CUSUM 冻结的也正是这五个 WHOOP 生理通道）。
     /// 顺序按 `FeatureKey.allCases`。录入 2026-09-24。
     public static let hardwareChangeFeatureKeys: [FeatureKey] = [.lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2]
-
-    /// 更换行起这么多天内，长期层（规格 7.2）不评估 `hardwareChangeFeatureKeys` 里的键（长期层对象里只有睡眠 RHR）。
-    /// 裁定值，规格未给：长期层用趋势块斜率推 56 日累计变化，而 ×10（R-3-1 施加在整个首块上，趋势块的斜率方差一并放大）让斜率
-    /// 吸收了一部分阶跃——合成平静序列上 ±8 bpm 的设备偏差会让「56 日累计变化」判定在更换后第 10–56 天逐日成立（±4 bpm 到第 34 天、
-    /// ±15 bpm 到第 83 天），用户会在换设备后收到「静息心率 8 周升高 8 bpm」。取「56 日累计窗整个落在 14 天 ×10 期之后」：
-    /// 56 + 14 = 70 天。设备偏差超过约 10 bpm 时第 70 天后仍可能漏一次（见 `HardwareChangeEngineTests`）。录入 2026-09-24。
-    public static let hardwareChangeLongTermQuietDays: Int =
-        EngineParameters.LongTerm.cumulativeWindowDays + hardwareChangeDurationDays
+    // 2.5.0 的 `hardwareChangeLongTermQuietDays`（更换后 70 天长期层不评估睡眠 RHR）已在 2.6.0 撤掉：R4-4-1 让 ×10 只加在水平那一格，
+    // 趋势斜率不再吸收设备阶跃，+8 / +12 / −8 bpm 的阶跃在更换后 120 天内不被报成 8 周累计变化（`HardwareChangeEngineTests`）。
 }

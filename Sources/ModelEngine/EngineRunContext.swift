@@ -2,28 +2,67 @@ import Foundation
 
 /// `EngineRunner` 一次运行（`replay` 的整个循环，或一次单独的 `advance`）内复用、但**不进快照**的派生量与缓存。
 ///
-/// 全部由快照里的档案与本次的 `rows` 纯函数派生，丢掉重建与一直复用的结果逐位相同，所以不属于状态：放进 `EngineSnapshot`
-/// 会让快照布局与版本无端变化。`replay` 在循环外建一次、逐日传入；公开的单日 `advance` 每次调用现建一份。
+/// 全部由快照里的档案、δ_level 选择状态（`discountSelection`）与本次的 `rows` 纯函数派生，丢掉重建与一直复用的结果逐位相同，
+/// 所以不属于状态：放进 `EngineSnapshot` 会让快照布局与版本无端变化。`replay` 在循环外建一次、逐日传入（选择状态变了由
+/// `synchronize(with:)` 就地重建模型）；公开的单日 `advance` 每次调用按快照现建一份。
 /// 同一个 context 只能配同一份 `rows` 与同一个档案（`replay` 的循环天然如此）。
 struct EngineRunContext {
-    /// 每个特征的 DLM 派生量（G、回归下标、折扣因子），按档案每个键建一次，不再每天每键重建。
-    private let models: [FeatureKey: DLMModel]
+    /// 每个特征主滤波器的 DLM 派生量（G、回归下标、折扣因子），按档案与各键当前的 δ_level 建，不再每天每键重建。
+    private var models: [FeatureKey: DLMModel]
+    /// 建 `models` 时各键用的 δ_level（`DiscountSelectionState.levelDiscount(for:)`，阶段 4 Task 5）。
+    private var levelDiscounts: [FeatureKey: Double]
+    /// 收集期影子滤波器的 DLM 派生量：键 → δ → 模型。只为 `discountSelection.shadows` 里出现的 (键, δ) 建。
+    private var shadowModels: [FeatureKey: [Double: DLMModel]] = [:]
     private let profile: UserProfile
     /// 校准残差备忘：第 s 天只算 RHR 通道的基线 z（nil 也记）。见 `calibrationZ(at:compute:)`。
     private var calibrationZ: [Int: Double?] = [:]
 
-    init(profile: UserProfile) {
+    /// `discountSelection` 为 nil 时全部键按 δ_level = 0.97 建（与 2.5.0 相同，测试用）。引擎按快照的选择状态建：
+    /// 已选定的键用选定的 δ，收集期的影子各建一份。
+    init(profile: UserProfile, discountSelection: DiscountSelectionState? = nil) {
         self.profile = profile
         var models: [FeatureKey: DLMModel] = [:]
+        var levelDiscounts: [FeatureKey: Double] = [:]
         for key in FeatureKey.allCases {
-            models[key] = DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile))
+            let delta = discountSelection?.levelDiscount(for: key) ?? EngineParameters.FeatureModel.levelDiscount
+            levelDiscounts[key] = delta
+            models[key] = DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: delta))
         }
         self.models = models
+        self.levelDiscounts = levelDiscounts
+        if let discountSelection {
+            synchronize(with: discountSelection)
+        }
     }
 
-    /// 该键的 DLM 派生量。`init` 已建齐 11 个键；取不到（不会发生）时按档案现建，结果相同。
+    /// 该键主滤波器的 DLM 派生量。`init` 已建齐 11 个键；取不到（不会发生）时按档案现建，结果相同。
     func model(for key: FeatureKey) -> DLMModel {
-        models[key] ?? DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile))
+        models[key] ?? DLMModel(spec: FeatureModelSpecs.spec(
+            for: key, profile: profile, levelDiscount: levelDiscounts[key] ?? EngineParameters.FeatureModel.levelDiscount
+        ))
+    }
+
+    /// 该键 δ_level = `levelDiscount` 的影子的 DLM 派生量。`synchronize` 已为快照里的影子建好；取不到时现建，结果相同。
+    func shadowModel(for key: FeatureKey, levelDiscount: Double) -> DLMModel {
+        shadowModels[key]?[levelDiscount]
+            ?? DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: levelDiscount))
+    }
+
+    /// 让模型跟上快照的选择状态（`EngineRunner` 每天第 6 步前调）：δ_level 变了的键就地重建主模型——选定日之后的第一天、
+    /// 冷启动重置把已选 δ 清空的那天；收集期的影子缺模型的补建。模型是 spec 的纯函数，重建与从头按新 δ 建逐位相同。
+    mutating func synchronize(with selection: DiscountSelectionState) {
+        for key in FeatureKey.allCases {
+            let delta = selection.levelDiscount(for: key)
+            if levelDiscounts[key] != delta {
+                levelDiscounts[key] = delta
+                models[key] = DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: delta))
+            }
+            for shadow in selection.shadows[key] ?? [] where shadowModels[key]?[shadow.levelDiscount] == nil {
+                shadowModels[key, default: [:]][shadow.levelDiscount] = DLMModel(
+                    spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: shadow.levelDiscount)
+                )
+            }
+        }
     }
 
     // MARK: - 校准残差备忘

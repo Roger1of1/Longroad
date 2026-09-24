@@ -55,6 +55,10 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     /// 输入核对：用户改了换设备日期，已处理过的行 `rows[0...lastDayIndex]` 上的标记就与这里对不上，那是档案级的变化，必须全量重放
     ///（增量路径只推进新行，看不见旧行的标记变了）。是历史事实而不是检测器状态：两种重置都**不**清它。
     public var hardwareChangeDays: [Int]?
+    /// δ_level 第 12 周重选（ModelEngine 2.6.0，阶段 4 Task 5；规格 5.1 / 14）：收集期的影子滤波器与累计的一步预测对数似然，
+    /// 选定后是各键选定的 δ。2.5.0 的 JSON 没有这个键，解出 `DiscountSelectionState.initial(filters:)`（引擎版本一变 `EngineService`
+    /// 即全量重放，缺省值只为「解得开」）。冷启动重置回初值（`resetColdStart`）；硬件更换同时置影子的倒计时（`applyHardwareChange`）。
+    public var discountSelection: DiscountSelectionState
 
     public init(
         engineVersion: String,
@@ -76,7 +80,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         anchor: MenstrualAnchor? = nil,
         lastSecondaryElevatedDay: Int? = nil,
         lastSecondaryAssessedDay: Int? = nil,
-        hardwareChangeDays: [Int]? = nil
+        hardwareChangeDays: [Int]? = nil,
+        discountSelection: DiscountSelectionState? = nil
     ) {
         self.engineVersion = engineVersion
         self.seed = seed
@@ -98,10 +103,11 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         self.lastSecondaryElevatedDay = lastSecondaryElevatedDay
         self.lastSecondaryAssessedDay = lastSecondaryAssessedDay
         self.hardwareChangeDays = hardwareChangeDays
+        self.discountSelection = discountSelection ?? .initial(filters: filters)
     }
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
-    /// 其余全部为空。`profile` 与 `calibrationSimulations` 从此固定在快照里；`anchor` 可随后由调用方更新。
+    /// δ_level 重选处在收集期（影子从同一份先验起步，2.6.0），其余全部为空。`profile` 与 `calibrationSimulations` 从此固定在快照里；`anchor` 可随后由调用方更新。
     /// warmup 空是阶段 4 Task 2 的明文裁定（接受宽先验，不实现规格 5.6 的 RHR / VO2 max / 步速 / 呼吸率窗口中心），
     /// 理由见 `FeatureModelSpecs.prior(for:profile:warmup:)`，测试 `WarmupPriorRulingTests`、`CalibrationGateCoversWarmupTests`。
     public static func initial(
@@ -157,6 +163,10 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         for key in EngineParameters.hardwareChangeFeatureKeys {
             filters[key]?.hardwareChangeDaysRemaining = EngineParameters.hardwareChangeDurationDays
         }
+        // 收集期的影子与主滤波器同输入步进（2.6.0）：倒计时一起置，否则影子的 ℓ 与「从头用这个 δ」对不上。
+        discountSelection.startHardwareChange(
+            for: EngineParameters.hardwareChangeFeatureKeys, days: EngineParameters.hardwareChangeDurationDays
+        )
         resetDetectors()
         swc = SWCState()
         hardwareChangeDays = (hardwareChangeDays ?? []) + [t]
@@ -165,6 +175,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     /// 连续缺失 >60 天：重新进入冷启动。在 `resetDetectors()` 之上再丢弃校准（阈值回到 iid 起点）、SWC 带、
     /// 首个打分日、长期层与行为层的节拍，各滤波器的打分夜计数归零（R-13-1：`scoredNights` 与 `daysSinceFirstScored` 都归零）。
     /// DLM 状态与 `relabels` 保留：折扣已让协方差随缺失膨胀，先验不必重建；改标是历史事实。
+    /// δ_level 重选回到收集期初值（2.6.0）：已选的 δ 清空（主滤波器回到 0.97，`EngineRunContext` 当天重建模型）、影子从此刻的
+    /// 主滤波器重新复制，新的首个打分日 + 84 天再选。缺失期间每天命中，与其它重置一样是幂等的。
     mutating func resetColdStart() {
         resetDetectors()
         cusum = CUSUMState.initial()
@@ -177,5 +189,38 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         for key in FeatureKey.allCases {
             filters[key]?.scoredNightCount = 0
         }
+        discountSelection = .initial(filters: filters)
+    }
+}
+
+// MARK: - Codable
+
+/// 编码走合成实现；解码手写，只为 2.6.0 新加的非可选字段 `discountSelection` 用 `decodeIfPresent`（缺键 → 按解出的 `filters` 建初值）。
+/// 其余字段与合成解码相同：可选字段缺键解出 nil。
+extension EngineSnapshot {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        engineVersion = try container.decode(String.self, forKey: .engineVersion)
+        seed = try container.decode(UInt64.self, forKey: .seed)
+        profile = try container.decode(UserProfile.self, forKey: .profile)
+        calibrationSimulations = try container.decode(Int.self, forKey: .calibrationSimulations)
+        lastDayIndex = try container.decode(Int.self, forKey: .lastDayIndex)
+        lastCycleID = try container.decodeIfPresent(CycleID.self, forKey: .lastCycleID)
+        firstScoredDay = try container.decodeIfPresent(Int.self, forKey: .firstScoredDay)
+        filters = try container.decode([FeatureKey: FeatureFilterState].self, forKey: .filters)
+        acute = try container.decode(AcuteRuleState.self, forKey: .acute)
+        cusum = try container.decode(CUSUMState.self, forKey: .cusum)
+        swc = try container.decode(SWCState.self, forKey: .swc)
+        calibration = try container.decodeIfPresent(ARCalibrationResult.self, forKey: .calibration)
+        lastCalibrationDay = try container.decodeIfPresent(Int.self, forKey: .lastCalibrationDay)
+        relabels = try container.decode([Int: ContextLabel].self, forKey: .relabels)
+        lastLongTermEvalDay = try container.decodeIfPresent(Int.self, forKey: .lastLongTermEvalDay)
+        lastBehaviorEvalWeek = try container.decodeIfPresent(Int.self, forKey: .lastBehaviorEvalWeek)
+        anchor = try container.decodeIfPresent(MenstrualAnchor.self, forKey: .anchor)
+        lastSecondaryElevatedDay = try container.decodeIfPresent(Int.self, forKey: .lastSecondaryElevatedDay)
+        lastSecondaryAssessedDay = try container.decodeIfPresent(Int.self, forKey: .lastSecondaryAssessedDay)
+        hardwareChangeDays = try container.decodeIfPresent([Int].self, forKey: .hardwareChangeDays)
+        discountSelection = try container.decodeIfPresent(DiscountSelectionState.self, forKey: .discountSelection)
+            ?? .initial(filters: filters)
     }
 }

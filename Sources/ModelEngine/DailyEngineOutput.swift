@@ -36,6 +36,9 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     /// 每周第一天可能非空。
     public let behaviorFindings: [BehaviorFinding]
     public let degradations: [Degradation]
+    /// δ_level 第 12 周重选的结果（ModelEngine 2.6.0，阶段 4 Task 5）：只在选定日（首个打分日 + 84 天）非 nil。
+    /// 当天的 `features` 仍是 0.97 主滤波器算的（重选在第 6 步之后判定），次日起按选定 δ。`EngineService` 另落一条事件。
+    public let discountReselection: DiscountReselection?
 
     public init(
         cycleID: CycleID,
@@ -54,7 +57,8 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         kiviniemiTrigger: Bool = false,
         longTermFindings: [LongTermFinding],
         behaviorFindings: [BehaviorFinding],
-        degradations: [Degradation]
+        degradations: [Degradation],
+        discountReselection: DiscountReselection? = nil
     ) {
         self.cycleID = cycleID
         self.dayIndex = dayIndex
@@ -73,13 +77,15 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         self.longTermFindings = longTermFindings
         self.behaviorFindings = behaviorFindings
         self.degradations = degradations
+        self.discountReselection = discountReselection
     }
 }
 
 // MARK: - Codable
 
 /// 编码走合成实现；解码手写，只为后加的键用 `decodeIfPresent`：第二波之前落库的 engineRun 事件 JSON 没有
-/// `swcRolling7Mean` / `kiviniemiTrigger`，解出 nil / false；2.2.0 之前的没有 `cusumGateWithheld`，解出 false。
+/// `swcRolling7Mean` / `kiviniemiTrigger`，解出 nil / false；2.2.0 之前的没有 `cusumGateWithheld`，解出 false；
+/// 2.6.0 之前的没有 `discountReselection`，解出 nil（合成编码对 nil 不写键，非选定日的 JSON 与 2.5.0 同形）。
 extension DailyEngineOutput {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -100,5 +106,6 @@ extension DailyEngineOutput {
         longTermFindings = try container.decode([LongTermFinding].self, forKey: .longTermFindings)
         behaviorFindings = try container.decode([BehaviorFinding].self, forKey: .behaviorFindings)
         degradations = try container.decode([Degradation].self, forKey: .degradations)
+        discountReselection = try container.decodeIfPresent(DiscountReselection.self, forKey: .discountReselection)
     }
 }

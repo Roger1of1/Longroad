@@ -81,7 +81,7 @@ public enum FeatureFilter {
             phase: regressors?.phase,
             noiseMultiplier: noiseMultiplier(key: key, row: row)
         )
-        // 规格 5.7：硬件更换后水平项过程噪声临时 ×10 持续 14 天。倍数由 DiscountDLM 施加到第一块（R-3-1）。
+        // 规格 5.7：硬件更换后水平项过程噪声临时 ×10 持续 14 天。倍数由 DiscountDLM 只加在先验的水平那一格上（R4-4-1）。
         let processNoiseMultiplier = state.hardwareChangeDaysRemaining > 0
             ? EngineParameters.hardwareChangeProcessNoiseMultiplier
             : 1.0

@@ -10,7 +10,7 @@ import Foundation
 /// `innovation` 与 `logPredictiveDensity` 是诊断量，仍用原始 e。
 ///
 /// 一步的顺序（对应 `step` 里的编号段）：
-///   1. 折扣先验   a = G m，R = D (G C Gᵀ) D；第一块的 δ 按 processNoiseMultiplier 折算成等效折扣（R-3-1）
+///   1. 折扣先验   a = G m，R = D (G C Gᵀ) D；processNoiseMultiplier k ≠ 1 时只给水平那一格加 (k − 1)·W_level（R4-4-1）
 ///   2. 一步预测   f = Fᵀa，Q = FᵀRF + S·k_obs，自由度 n（R-3-6：与掩码无关）
 ///   3. 缺失       m = a，C = R，n、S 不变
 ///   4. 残差       e = y − f，z = clip(e/√Q, ±residualClip)，e_c = z·√Q，w，ln p(y)，d_t = y − a[0]
@@ -167,44 +167,49 @@ public enum DiscountDLM {
 
     // MARK: - 内部构件（@testable 可见）
 
-    /// 折扣先验：a = G m，R = D (G C Gᵀ) D，D = diag(1/√δ)。
-    /// 第一块的 δ 按 processNoiseMultiplier 折算成等效折扣（R-3-1：放大的是 W = R − P，不是 R）。
+    /// 折扣先验：a = G m，R = D (G C Gᵀ) D，D = diag(1/√δ)；k = processNoiseMultiplier ≠ 1 时再给水平那一格加 (k − 1)·W_level。
     static func discountedPrior(_ state: DLMState, spec: DLMSpec, processNoiseMultiplier: Double) -> (a: [Double], R: Matrix) {
         discountedPrior(state, model: DLMModel(spec: spec), processNoiseMultiplier: processNoiseMultiplier)
     }
 
     /// 同上，G 与折扣因子取自 `model`。P = G C Gᵀ 走 `Matrix.sandwich`（与 `G * C * G.transposed()` 同一求和顺序），
     /// R 在 P 的存储上原地按行列缩放、原地对称化。
+    ///
+    /// 过程噪声倍数（规格 5.7「水平项过程噪声临时 ×10」；控制者裁定 R4-4-1，2026-09-24，修订阶段 2 的 R-3-1）：
+    /// 块折扣定义的过程噪声是 W = R − P（W&H 6.3）。k ≠ 1 时只把**水平那一格**的过程噪声放大 k 倍：
+    /// R₀₀ ← R₀₀ + (k − 1)·W_level，W_level = R₀₀ − P₀₀；斜率、跨块项与其余各格不动。
+    /// - 首块是趋势块（睡眠 RHR、VO2 max、步速）：斜率方差与水平—斜率协方差不放大，斜率不再跟着吸收设备阶跃
+    ///  （R-3-1 把整个首块换成等效折扣 δ′ = δ/(δ + k(1 − δ))，斜率一起放大，长期层会把 ±8 bpm 的设备差报成 8 周累计变化）。
+    /// - 首块只有水平：R₀₀ 与 R-3-1 的 P₀₀/δ′ 数学上相同（1/δ′ = 1 + k(1/δ − 1)），差别只在水平与其它块的跨项——R-3-1 把它们
+    ///   多乘了 √(δ/δ′)，R4-4-1 保持 P₀ⱼ/√(δδⱼ)。只有单个水平块的特征（呼吸率、皮温、SpO2）两者只差舍入。
+    /// - k = 1 不进这一段：R 与 2.5.0 逐位相同（2.5.0 的首块因子 1/√δ′ 在 k = 1 时逐位等于 1/√δ，见 `DiscountDLMTests`）。
+    /// 加在对角线上的量 (k − 1)·W_level ≥ 0（δ ≤ 1 时 W_level ≥ 0），R 仍对称半正定。
     static func discountedPrior(_ state: DLMState, model: DLMModel, processNoiseMultiplier: Double) -> (a: [Double], R: Matrix) {
         let dim = model.dimension
         let G = model.evolution
         let C = Matrix(rows: dim, cols: dim, storage: state.covariance)
         let a = G.multiplied(by: state.mean)
         var R = Matrix.sandwich(G, C)
+        let levelPrior = R[0, 0]   // P₀₀
         // R[i, j] = P[i, j] · factors[i] · factors[j]
-        R.scaleRowsAndColumns(by: model.discountFactors(processNoiseMultiplier: processNoiseMultiplier))
-        // 对称化：让缺失路径与部分更新路径拿到逐位相同的先验协方差
+        R.scaleRowsAndColumns(by: model.discountFactors)
+        // 对称化：让缺失路径与部分更新路径拿到逐位相同的先验协方差（对角线原样不变）
         R.symmetrize()
+        if processNoiseMultiplier != 1 {
+            let levelProcessNoise = R[0, 0] - levelPrior   // W_level = R₀₀ − P₀₀
+            R[0, 0] += (processNoiseMultiplier - 1) * levelProcessNoise
+        }
         return (a, R)
     }
 
-    /// 折扣因子 D = diag(1/√δ)：每个状态分量取所在块的 δ；第一块的 δ 按 processNoiseMultiplier 折算成等效折扣（R-3-1）。
-    static func discountFactors(spec: DLMSpec, processNoiseMultiplier: Double) -> [Double] {
+    /// 折扣因子 D = diag(1/√δ)：每个状态分量取所在块的 δ。与过程噪声倍数无关（倍数在 `discountedPrior` 里只加在水平那一格，R4-4-1）。
+    static func discountFactors(spec: DLMSpec) -> [Double] {
         var factors: [Double] = []
         factors.reserveCapacity(spec.stateDimension)
-        for (index, block) in spec.blocks.enumerated() {
-            let delta = index == 0
-                ? effectiveDiscount(block.discount, processNoiseMultiplier: processNoiseMultiplier)
-                : block.discount
-            factors.append(contentsOf: repeatElement(1 / delta.squareRoot(), count: block.dimension))
+        for block in spec.blocks {
+            factors.append(contentsOf: repeatElement(1 / block.discount.squareRoot(), count: block.dimension))
         }
         return factors
-    }
-
-    /// R-3-1：k 倍过程噪声等价于把折扣 δ 换成 δ′，使 (1/δ′ − 1) = k·(1/δ − 1)：
-    /// δ′ = δ / (δ + k(1 − δ))。k = 1 → δ′ = δ；δ = 1 → δ′ = 1（没有过程噪声就无从放大）。
-    static func effectiveDiscount(_ delta: Double, processNoiseMultiplier k: Double) -> Double {
-        delta / (delta + k * (1 - delta))
     }
 
     /// G = blockdiag(各块的演化块)。
