@@ -822,6 +822,22 @@ public actor VitalsStore {
         target.updatedAt = snapshot.updatedAt
     }
 
+    // MARK: - Journal 标签（规格 11.7；阶段 4 收口：实验调节分析的 alcohol 一项）
+
+    /// `cycleStart` 落在 `[from, to)` 的 journal 标签（WHOOP 数据导出导入的，五问原文原样），按 (`cycleStart`, `question`) 升序，
+    /// 两次查询顺序恒定。值类型与导出信封同一个（`ExportEnvelope.JournalTag`），调用方拿不到模型对象。没有为空数组。
+    public func journalTags(from: Date, to: Date) throws -> [ExportEnvelope.JournalTag] {
+        let descriptor = FetchDescriptor<JournalTag>(
+            predicate: #Predicate { $0.cycleStart >= from && $0.cycleStart < to },
+            sortBy: [SortDescriptor(\.cycleStart), SortDescriptor(\.question)]
+        )
+        return try modelContext.fetch(descriptor).map {
+            ExportEnvelope.JournalTag(
+                cycleStart: $0.cycleStart, cycleEnd: $0.cycleEnd, question: $0.question, answeredYes: $0.answeredYes, notes: $0.notes
+            )
+        }
+    }
+
     // MARK: - 私有
 
     private func upsertObservation(

@@ -22,7 +22,8 @@ import VitalsCore
 ///       （上一周期闭合、回看窗内别的睡眠被编辑）或 Apple 日聚合有新内容时传 `forceReplay`（承接清单 I1）；
 ///       目标自己的记录变了不必 `forceReplay`：目标没处理过就是增量，处理过由 (ii) 兜住；
 /// (iv) app 当前 `UserProfile` 与 `snapshot.profile` 相等（R-14-2：周期长度 28 → 30 改变状态布局，别处没有任何降级信号）；
-/// (v) 已处理过的行上的硬件更换标记与 `snapshot.hardwareChangeDays` 相同（阶段 4 Task 4，见「硬件更换」）。
+/// (v) 已处理过的行上的硬件更换标记与 `snapshot.hardwareChangeDays` 相同（阶段 4 Task 4，见「硬件更换」）；
+/// (vi) 这次的假日表与上次运行用的相同（阶段 4 收口 R4-C-1，见「公共假日」）。
 /// 另外 `engineVersion != ModelEngine.version`、没有快照、快照解不开也重放。多天推进：`for t in (lastDayIndex+1)...target`。
 ///
 /// # 事件（R-17-2、契约修订第 7 条）
@@ -104,8 +105,13 @@ import VitalsCore
 ///
 /// 每次运行建行前调 `holidays`（组合根注入 `HolidayRegion.calendar(settings:locale:)`：居住地的内置静态表；默认只判星期）。
 /// 同一张表进建行（`FeatureRow.isWorkday`，规格 5.1 工作日二值项）与标签序列器（WEEKEND ⇔ 夜锚点日的次日休息，规格 5.2）。
-/// 行里的 `isWorkday` 与标签进 `FeatureRowDigest`：换表（设置页改了地区）让检查点对不上而整段重放，增量路径则与月经锚点一样
-/// 只对新行生效。表不覆盖本次写了事件的行的年份（或 12 月起不覆盖次年）时落 `holiday.yearNotCovered`（reason `"<区域>:<年>"`），
+/// **换表即全量重放**（裁定 R4-C-1，与换设备日期同口径）：每次运行后把用的表的身份（`HolidayTableIdentity`：区域 + 覆盖年份 +
+/// 休息日与调休日的摘要）存进 `"_holidayTable"` 一行（`updatedAt = .distantPast`，`invalidateDerivedState` 删不到），下一次运行
+/// 比对，不同（设置页改了居住地、发版更新了 `Holidays.json`）→ 直接全量重放（`holidayTableChanged`），不试检查点、整组检查点
+/// 随之换掉——原先增量路径只让新行用新表，已处理过的行的 WEEKEND 与工作日二值项停在旧表上。没有这一行（这一版之前的库）按「不同」
+/// 处理，重放一次；解不开同样。身份行写在快照之后、写失败只记日志（下次运行再重放一次，不会错）。行里的 `isWorkday` 与标签也进
+/// `FeatureRowDigest`：检查点的核对照旧兜着。
+/// 表不覆盖本次写了事件的行的年份（或 12 月起不覆盖次年）时落 `holiday.yearNotCovered`（reason `"<区域>:<年>"`），
 /// 每个 (区域, 年) 一条：先比 `latestDegradationReason`，不同再整查这个 key 记过的 reason（一次运行落多条时它们共用 recordedAt，
 /// 「最近一条」不唯一）。这笔账读库失败只记日志，不挡引擎。
 ///
@@ -131,6 +137,11 @@ public actor EngineService: EngineRunning {
     public static let findingEventKind = "finding"
     public static let replayEventKind = "engineReplay"
     public static let discountReselectionEventKind = "discountReselection"
+    /// 上次运行用的假日表身份（`HolidayTableIdentity` 的 JSON，`.sortedKeys`）所在的状态行（类型注释「公共假日」）。
+    /// 下划线开头，不与 `FeatureKey.rawValue` 撞名；`updatedAt = .distantPast`，不是周期状态。
+    public static let holidayTableFeatureKey = "_holidayTable"
+    /// 身份行布局的版本（写进行的 `engineVersion`）。不等按「没有这一行」处理（全量重放一次）。
+    static let holidayTableLayoutVersion = "holiday-table-1"
 
     /// 读取月经锚点的闭包；nil = 该档案没有锚点（男性、或无经期记录）。
     public typealias AnchorProvider = @Sendable () async throws -> MenstrualAnchor?
@@ -206,6 +217,8 @@ public actor EngineService: EngineRunning {
         let timestamp = now()
         let anchor = await loadAnchor()
         let holidays = self.holidays()
+        let holidayTable = HolidayTableIdentity(holidays)
+        let lastHolidayTable = try await loadHolidayTable()
         let hardwareChanges = self.hardwareChanges()
         let inputs = try await loadInputs()
 
@@ -232,7 +245,7 @@ public actor EngineService: EngineRunning {
 
         let mode = try await resolveMode(
             history: allRows, rows: rows, targetIndex: targetIndex, forceReplay: forceReplay,
-            earliestChange: earliestChange, anchor: anchor
+            earliestChange: earliestChange, anchor: anchor, holidayTableUnchanged: lastHolidayTable == holidayTable
         )
         let storedMemo = await loadCalibrationMemo()
         var memo = storedMemo.store
@@ -406,6 +419,9 @@ public actor EngineService: EngineRunning {
         if let checkpointUpdate {
             await persistCheckpoints(checkpointUpdate, rows: rows, targetIndex: targetIndex)
         }
+        if lastHolidayTable != holidayTable {
+            await persistHolidayTable(holidayTable)
+        }
         memo.absorbRun(previousConfiguration: memoConfiguration)
         await persistCalibrationMemo(memo, stored: storedMemo.payload)
         crossSourceStatus = crossSource
@@ -565,6 +581,31 @@ public actor EngineService: EngineRunning {
         }.joined(separator: "，")
     }
 
+    /// 上次运行用的假日表身份（类型注释「公共假日」）。没有这一行、布局版本不认识、解不开 → nil（按「不同」处理，重放一次）；
+    /// 读库失败照抛（与读快照同一处理：这次运行失败，下次触发重试）。
+    private func loadHolidayTable() async throws -> HolidayTableIdentity? {
+        guard let stored = try await store.loadState(featureKey: Self.holidayTableFeatureKey),
+              stored.engineVersion == Self.holidayTableLayoutVersion else { return nil }
+        do {
+            return try Self.decoder.decode(HolidayTableIdentity.self, from: stored.data)
+        } catch {
+            logger.error("假日表身份行解不开，按没有记录处理：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// 写在快照之后；失败只记日志——下次运行读到旧身份会再全量重放一次，结果不会错。
+    private func persistHolidayTable(_ identity: HolidayTableIdentity) async {
+        do {
+            try await store.saveState(
+                featureKey: Self.holidayTableFeatureKey, payload: try Self.encoder.encode(identity),
+                engineVersion: Self.holidayTableLayoutVersion, at: .distantPast
+            )
+        } catch {
+            logger.error("假日表身份写库失败，下次运行会再全量重放一次：\(String(describing: error), privacy: .public)")
+        }
+    }
+
     /// 月经锚点：没有来源是 nil；读取失败沿用快照里上次运行用的锚点（类型注释「月经锚点」），失败只记日志，引擎照常运行。
     private func loadAnchor() async -> MenstrualAnchor? {
         guard let anchorProvider else { return nil }
@@ -598,13 +639,13 @@ public actor EngineService: EngineRunning {
         return Inputs(cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: appleDailies)
     }
 
-    /// 重放、续跑还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → 硬件更换标记 → forceReplay → 历史错位 → 目标已处理 → 推进。
+    /// 重放、续跑还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → 硬件更换标记 → 假日表 → forceReplay → 历史错位 → 目标已处理 → 推进。
     /// `forceReplay` 与「目标已处理」两处先试从检查点续跑（`resumableCheckpoint`），不成再全量重放。
     /// `history` 是库里的**全部**行（含目标之后的），快照的 `lastCycleID` 要在整段历史里找——重跑更早的一天时
     /// 目标之前的切片里根本没有它，那是「目标已处理」而不是「历史错位」。`rows` 是到目标为止的那一段。
     private func resolveMode(
         history: [FeatureRow], rows: [FeatureRow], targetIndex: Int, forceReplay: Bool,
-        earliestChange: Date?, anchor: MenstrualAnchor?
+        earliestChange: Date?, anchor: MenstrualAnchor?, holidayTableUnchanged: Bool
     ) async throws -> EngineRunMode {
         guard let stored = try await store.loadEngineSnapshot() else {
             return .replay(reason: .noSnapshot, previousLastDayIndex: nil)
@@ -634,6 +675,11 @@ public actor EngineService: EngineRunning {
         guard Self.hardwareChangeDays(in: history, through: snapshot.lastDayIndex) == (snapshot.hardwareChangeDays ?? []) else {
             logger.notice("WHOOP 换设备日期与快照不一致，全量重放")
             return .replay(reason: .hardwareChangesChanged, previousLastDayIndex: snapshot.lastDayIndex)
+        }
+        // 前置条件 (vi)（R4-C-1）：假日表换了（或没有记录）。与硬件更换同理，直接全量重放、整组换掉检查点。
+        guard holidayTableUnchanged else {
+            logger.notice("假日表与上次运行用的不同（或没有记录），全量重放")
+            return .replay(reason: .holidayTableChanged, previousLastDayIndex: snapshot.lastDayIndex)
         }
         // 前置条件 (iii)：调用方发现历史观测变了。
         if forceReplay {

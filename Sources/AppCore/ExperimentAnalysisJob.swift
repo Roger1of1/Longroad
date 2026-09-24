@@ -13,7 +13,8 @@ import Storage
 /// 2. 状态里已记过第 w 周（或更晚）→ 返回（幂等：同一周重跑不重复写）。
 /// 3. 截止 = 第 w 周周一 00:00（`calendar` 的当地时间）。只读 `plannedStart` 早于截止的单元，`asOf` 与生命周期的 `now` 都取截止——
 ///    分析与状态只取决于库里的数据与周序号，同一库同一周重跑逐位相同，与哪一刻跑无关。
-/// 4. 引擎输出（最新的 `engineRun`，含次夜改标）与周期记录整理成 `AnalysisInputs`（`ExperimentAnalysisInputsBuilder`）→
+/// 4. 引擎输出（最新的 `engineRun`，含次夜改标）、周期记录与 journal 标签（饮酒，调节分析用）整理成 `AnalysisInputs`
+///   （`ExperimentAnalysisInputsBuilder`）→
 ///    `ExperimentAnalyzer.analyze` → 记起点（首个随机化单元）→ `ExperimentLifecycle.advance`。
 /// 5. 一批写事件（单次 save）：有单元时一条 `experimentAnalysis`（detail = 分析，`ExperimentCodec`）；模式变了再加一条
 ///    `experimentLifecycle`（detail = 新状态）。事件挂在最新结算的周期上（库里没有为 ""），记录时刻取注入的 `now`。
@@ -99,7 +100,14 @@ public struct ExperimentAnalysisJob: WeeklyJob {
         let needed = ExperimentAnalysisInputsBuilder.neededCycles(units: units, cycles: cycles)
         let events = try await store.events(kind: EngineService.engineRunEventKind, from: from, to: .distantFuture)
         let outputs = ExperimentAnalysisInputsBuilder.latestOutputs(events, cycles: needed)
-        return ExperimentAnalysisInputsBuilder.inputs(units: units, outputs: outputs, cycles: cycles, calendar: calendar)
+        // journal 标签（规格 11.7，调节分析的 alcohol 一项）：与周期同一回看起点，再放宽对齐容差——起点最早的那个周期的标签
+        // 可以比它早一点点。
+        let tags = try await store.journalTags(
+            from: from.addingTimeInterval(-AppCoreConstants.ExperimentData.journalCycleMatchTolerance), to: .distantFuture
+        )
+        return ExperimentAnalysisInputsBuilder.inputs(
+            units: units, outputs: outputs, cycles: cycles, calendar: calendar, journalTags: tags
+        )
     }
 
     private static func decode(_ row: ExperimentUnitSnapshot) -> ExperimentUnit? {

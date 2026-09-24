@@ -1,0 +1,130 @@
+import Experiment
+import FocusSession
+import Foundation
+import Ingestion
+import SceneEngine
+import Storage
+import Testing
+import VitalsCore
+@testable import AppCore
+
+/// 组合根的实验通路装配（阶段 4 收口）：休息日按居住地假日表、生命周期每场现读、HR_base 与预报输入取自场景服务。
+/// 真实内存库 + 真场景服务 + 真会话服务（`ExperimentWiring.unitService` 作 planner），假 HealthKit。
+@Suite("实验通路装配：休息日、生命周期、HR_base、分段自评标签", .serialized)
+struct ExperimentWiringTests {
+
+    /// 当地（+08:00）某日某时。
+    private static func local(_ year: Int, _ month: Int, _ day: Int, hour: Int = 10, minute: Int = 0) throws -> Date {
+        try #require(Fixture.calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)))
+    }
+
+    private static func save(_ settings: ProfileSettings, to defaults: SharedDefaults) {
+        settings.save(to: defaults.defaults)
+    }
+
+    @Test("isRestDay：按居住地假日表判会话当地日——CN 国庆（周四）休、调休上班的周六不休；只判星期时反过来；设置每次现读；日界按 app 日历的时区；手机用和历也按公历查表")
+    func restDayFollowsResidenceHolidayTable() throws {
+        let defaults = makeDefaults()
+        let restDay = ExperimentWiring.restDay(defaults: defaults, locale: Locale(identifier: "en_US"), calendar: Fixture.calendar)
+        let nationalDay = try Self.local(2026, 10, 1)
+        let makeUpSaturday = try Self.local(2026, 10, 10)
+        let wednesday = try Self.local(2026, 9, 30)
+
+        Self.save(ProfileSettings(lifeTableRegion: "CN"), to: defaults)
+        #expect(restDay(nationalDay) == true)
+        #expect(restDay(makeUpSaturday) == false)
+        #expect(restDay(wednesday) == false)
+
+        // 设置页改成只判星期（WORLD）：同一个闭包下一次调用就换表。
+        Self.save(ProfileSettings(lifeTableRegion: "WORLD"), to: defaults)
+        #expect(restDay(nationalDay) == false)
+        #expect(restDay(makeUpSaturday) == true)
+
+        // 设置页没选地区：跟设备地区（zh_CN → CN）。
+        Self.save(ProfileSettings(), to: defaults)
+        let byLocale = ExperimentWiring.restDay(defaults: defaults, locale: Locale(identifier: "zh_CN"), calendar: Fixture.calendar)
+        #expect(byLocale(nationalDay) == true)
+
+        // 日界：+08:00 的 10-01 00:30 是国庆当天；同一时刻在 UTC 日历里还是 9-30（周三）。
+        Self.save(ProfileSettings(lifeTableRegion: "CN"), to: defaults)
+        let justAfterMidnight = try Self.local(2026, 10, 1, hour: 0, minute: 30)
+        #expect(restDay(justAfterMidnight) == true)
+        let utc = ExperimentWiring.restDay(defaults: defaults, locale: Locale(identifier: "en_US"), calendar: Calendar.deterministic(offset: 0))
+        #expect(utc(justAfterMidnight) == false)
+
+        // 手机日历设成和历（令和 8 年）：时区照用，年月日按公历取——否则查的是「0008-10-01」，表外、退回只判星期（周四 = 工作日）。
+        var japanese = Calendar(identifier: .japanese)
+        japanese.timeZone = Fixture.calendar.timeZone
+        let imperial = ExperimentWiring.restDay(defaults: defaults, locale: Locale(identifier: "en_US"), calendar: japanese)
+        #expect(imperial(nationalDay) == true)
+    }
+
+    @Test("生产装配的计划：休息日与因子模式都在开会话那一刻现读（改了设置、周任务定了案，下一场就生效）")
+    func plannedUnitsReadSettingsAndLifecyclePerSession() async throws {
+        let scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
+        try await scene.seedNormalDay()
+        Self.save(ProfileSettings(lifeTableRegion: "CN"), to: scene.defaults)
+        var concluded = ExperimentLifecycleState.initial
+        concluded.modes = [.walkLength: .fixedHigh, .readingInterval: .fixedLow]
+        try concluded.save(to: scene.defaults)
+        let experiment = ExperimentWiring.unitService(
+            store: scene.store, health: scene.health, scene: scene.service, defaults: scene.defaults, seed: 7,
+            now: scene.clock.closure, calendar: Fixture.calendar, locale: Locale(identifier: "en_US")
+        )
+
+        let holidayPlan = await experiment.plan(
+            sessionID: UUID(), start: try Self.local(2026, 10, 1), kind: .reading, tier: .steady, explicitRhythm: nil
+        )
+        #expect(!holidayPlan.units.isEmpty)
+        #expect(holidayPlan.units.allSatisfy { $0.isRestDay == true })
+        // 两因子都已定案：走动 10（高）、读段 50（低），不随机化。
+        #expect(holidayPlan.units.allSatisfy { $0.assignedReadingMinutes == 50 && $0.pInterval == 0 })
+        #expect(holidayPlan.units.dropFirst().allSatisfy { $0.walkBeforeMinutes == 10 && $0.pWalk == 1 })
+
+        // 周任务把状态改回随机（例如回表之后重新开始）：下一场按新状态。
+        try ExperimentLifecycleState.initial.save(to: scene.defaults)
+        let workdayPlan = await experiment.plan(
+            sessionID: UUID(), start: try Self.local(2026, 9, 30), kind: .reading, tier: .steady, explicitRhythm: nil
+        )
+        #expect(workdayPlan.units.allSatisfy { $0.isRestDay == false })
+        #expect(workdayPlan.units.allSatisfy { $0.pInterval == 0.5 || $0.readingIndex >= 6 })
+    }
+
+    @Test("生产装配的收尾与分段自评：单元记下的 HR_base 就是场景服务的（与成本四量同源）；分段自评落精神预报标签、输入是场景服务此刻的")
+    func sessionEndUsesSceneBaselineAndSegmentRatingRecordsLabel() async throws {
+        let scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
+        try await scene.seedNormalDay()
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
+        let experiment = ExperimentWiring.unitService(
+            store: scene.store, health: scene.health, scene: scene.service, defaults: scene.defaults, seed: 7,
+            now: scene.clock.closure, calendar: Fixture.calendar, locale: Locale(identifier: "en_US")
+        )
+        let sessionID = UUID()
+        let focus = FocusSessionService(
+            store: scene.store, scene: scene.service, health: scene.health,
+            activity: FakeLiveActivityPresenter(), notifications: FakeNotificationScheduler(),
+            now: scene.clock.closure, idGenerator: { sessionID }, planner: experiment
+        )
+        _ = try await focus.start(kind: .reading)
+        scene.clock.set(Fixture.at(day: 0, hour: 10).addingTimeInterval(20 * 60))
+        _ = try await focus.end(reason: .user)
+
+        let baseline = await scene.service.heartRateBaseline()
+        #expect(baseline != nil, "夹具的场景服务算得出 HR_base，比较才有意义")
+        let units = try await scene.store.experimentUnits(sessionID: sessionID.uuidString).map { try ExperimentCodec.decodeUnit($0.payload) }
+        let first = try #require(units.first)
+        #expect(first.effectiveMinutes == 20)
+        #expect(first.hrBaselineBPM == baseline)
+
+        let rating = try #require(SelfRating(rawValue: 4))
+        let at = Fixture.at(day: 0, hour: 10).addingTimeInterval(25 * 60)
+        scene.clock.set(at)
+        await experiment.segmentRated(sessionID: sessionID, readingIndex: 0, rating: rating, at: at)
+        let events = try await scene.store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind)
+        try #require(events.count == 1)
+        let label = try CanonicalJSON.decode(ForecastLabel.self, from: events[0].detail)
+        #expect(label.rating == 4)
+        #expect(label.referenceTime == Fixture.at(day: 0, hour: 10).addingTimeInterval(20 * 60), "参考时刻 = 读段实际终点")
+        #expect(label.inputs == (await scene.service.currentForecastInputs()))
+    }
+}

@@ -31,6 +31,25 @@ public enum BackfillPlanner {
     /// 已完成回填的库会在下一次触发按新口径重拉窗口不同的日聚合一次。
     public static let dailyWindowRevision = 2
 
+    /// 日间静息心率补拉的版本（`BackfillProgress.restingHeartRateRevision`）。1 = 阶段 4 Task 6 起日聚合带 `restingHeartRate`
+    ///（窗起点所在当地日的 Apple 日间 RHR 终值）；之前的版本落库的记录没有这个量（解出 nil），跨源一致性检查（`CrossSourceRHRCheck`）
+    /// 在已装机的库上要攒满 28 天才出第一个判定。已完成回填（或不需要回填）的库在下一次触发把窗内缺它的日聚合按原窗口重拉一次。
+    public static let restingHeartRateRevision = 1
+
+    /// 日间 RHR 补拉的目标：`restingHeartRate == nil`、窗起点落在回填窗 [now − 90 天, now) 内的日聚合，按它**自己的**窗口重拉
+    ///（窗口口径的修订在它之前做完，见 `BackfillService`），按窗起点、周期号升序。
+    /// 窗外的不补：跨源一致性只看最近 14 天各自的 28 日窗（至多回看 41 天），90 天已绰绰有余，更早的补了也不改变任何判定。
+    /// 真的没有 Apple RHR 的日子（没戴表、当天还没定稿）重拉仍是 nil、落库 `.unchanged`——只做一次，不反复查。
+    public static func restingHeartRateTargets(
+        dailies: [AppleDailyRecord], now: Date
+    ) -> [(cycleID: CycleID, window: Range<Date>)] {
+        let backfillWindow = Self.window(endingAt: now)
+        return dailies
+            .filter { $0.restingHeartRate == nil && backfillWindow.contains($0.windowStart) && $0.windowStart < $0.windowEnd }
+            .sorted { ($0.windowStart, $0.cycleID.rawValue) < ($1.windowStart, $1.cycleID.rawValue) }
+            .map { ($0.cycleID, $0.windowStart..<$0.windowEnd) }
+    }
+
     /// 回填自己的一次性 WHOOP 请求额度 = 三类资源页数上限之和（16，规格 11.3「约 16 次」）。不计入日常 12 次。
     public static var requestAllotment: Int {
         BackfillResource.allCases.map(\.pageCap).reduce(0, +)

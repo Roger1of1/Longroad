@@ -61,10 +61,16 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
     /// 库里的日聚合已按哪一版白天窗口径核对过（`BackfillPlanner.dailyWindowRevision`）；nil = 还没核对
     ///（2026-09-24 之前的进度行没有这个键）。回填完成或不需要之后，版本不等就做一次修订（`BackfillService` 类型注释）。
     public var dailyWindowRevision: Int?
-    /// 修订重拉的日聚合有变化、还欠一次全量重放（没有引擎或重放抛错时留到下次）。nil 与 false 同义。
+    /// 修订（白天窗口径、日间 RHR 补拉，两者共用）重拉的日聚合有变化、还欠一次全量重放（没有引擎或重放抛错时留到下次）。
+    /// nil 与 false 同义。键名沿用白天窗修订时的（进度行已在真机上落过）。
     public var dailyWindowReplayPending: Bool?
     /// 修订累计重拉且内容有变的日聚合条数。
     public var dailyWindowsRevised: Int?
+    /// 窗内缺日间静息心率的日聚合已按哪一版补拉过（`BackfillPlanner.restingHeartRateRevision`）；nil = 还没补过
+    ///（这一版之前的进度行没有这个键）。回填完成或不需要之后，版本不等就补拉一次（`BackfillService` 类型注释）。
+    public var restingHeartRateRevision: Int?
+    /// 日间 RHR 补拉累计重拉且内容有变的日聚合条数。
+    public var restingHeartRatesRevised: Int?
 
     /// 新开的一次回填：窗口定下，从 WHOOP 阶段开始。
     public init(window: Range<Date>, startedAt: Date) {
