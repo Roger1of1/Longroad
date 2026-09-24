@@ -7,21 +7,37 @@ struct ReplayReportTests {
 
     private typealias Section = ReplayReport.Section
 
-    @Test("有标记时只替换该节两个标记之间，标记外的人写分析与别的节不动")
+    /// 冻结的两节：第 8 节（2.1.0）与第 9 节（2.2.0）。
+    private static let frozen = "\(Section.preAdoption.beginMarker)\n2.1.0 的表\n\(Section.preAdoption.endMarker)\n"
+        + "\n9.4 人写的核验\n\n\(Section.adopted.beginMarker)\n2.2.0 的表\n\(Section.adopted.endMarker)\n"
+
+    @Test("有标记时只替换第 10 节两个标记之间，标记外的人写分析与冻结的第 8、9 节不动")
     func embedReplacesBetweenMarkers() {
-        let frozen = "\(Section.preAdoption.beginMarker)\n2.1.0 的表\n\(Section.preAdoption.endMarker)\n"
-        let document = "# 标题\n\n\(frozen)\n人写的分析\n\n\(Section.adopted.beginMarker)\n旧表\n\(Section.adopted.endMarker)\n\n结尾的建议\n"
+        let latest = Section.r4Aligned
+        let document = "# 标题\n\n\(Self.frozen)\n人写的分析\n\n\(latest.beginMarker)\n旧表\n\(latest.endMarker)\n\n结尾的建议\n"
         let updated = ReplayReport.embed("新表\n", into: document)
-        #expect(updated == "# 标题\n\n\(frozen)\n人写的分析\n\n\(Section.adopted.beginMarker)\n新表\n\(Section.adopted.endMarker)\n\n结尾的建议\n")
+        #expect(updated == "# 标题\n\n\(Self.frozen)\n人写的分析\n\n\(latest.beginMarker)\n新表\n\(latest.endMarker)\n\n结尾的建议\n")
         // 再嵌一次结果不变（幂等）。
         #expect(ReplayReport.embed("新表\n", into: updated) == updated)
     }
 
-    @Test("没有该节的标记时追加在末尾（已有的第 8 节不当成它）")
+    @Test("没有第 10 节的标记时追加在末尾（已有的第 8、9 节不当成它）")
     func embedAppendsWithoutMarkers() {
-        let frozen = "# 标题\n\(Section.preAdoption.beginMarker)\n旧\n\(Section.preAdoption.endMarker)\n"
-        let updated = ReplayReport.embed("表\n", into: frozen)
-        #expect(updated == frozen + "\n\(Section.adopted.beginMarker)\n表\n\(Section.adopted.endMarker)\n")
+        let document = "# 标题\n" + Self.frozen
+        let updated = ReplayReport.embed("表\n", into: document)
+        #expect(updated == document + "\n\(Section.r4Aligned.beginMarker)\n表\n\(Section.r4Aligned.endMarker)\n")
+    }
+
+    @Test("三节的标记互不包含（按子串定位不会认错节），小标题前缀各不相同")
+    func sectionMarkersAreDistinct() {
+        let sections = Section.allCases
+        #expect(sections == [.preAdoption, .adopted, .r4Aligned])
+        for a in sections {
+            for b in sections where a != b {
+                #expect(!a.beginMarker.contains(b.beginMarker) && !a.endMarker.contains(b.endMarker))
+            }
+        }
+        #expect(Set(sections.map(\.headingPrefix)) == ["", "9.", "10."])
     }
 
     @Test("数字排版固定小数位、不分组；分位数线性插值")

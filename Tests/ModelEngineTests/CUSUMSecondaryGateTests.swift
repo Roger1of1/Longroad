@@ -7,10 +7,13 @@ import VitalsCore
 /// 连续两夜越阈（确认成立）时，还要当夜或前 2 夜里呼吸率或皮温的基线 z ≥ 2 才报红；门不开就不报、不清零，统计量照常累积，
 /// 输出 `cusumGateWithheld` 记下这一夜；两个通道在这 3 夜里都没有 z 时另记一条 `cusum.secondaryGateUnassessable` 降级。
 ///
+/// 2.3.0（控制者 2026-09-24 按第 9.4 节裁定）：急性层判为 R4 热夜（`AcuteVerdict.hotNight`）的那一夜，皮温 z 不算门证据
+///（规格 7.1 R4「不视为发热」，与 R2 的次要通道同一口径）；呼吸率照常计入。最后四个测试。
+///
 /// 夹具：`makeSyntheticRows(days: 120, seed: 13)` 第 100 夜只抬 RHR 到 70 bpm（z ≈ 20；与 `phiEstimateUsesClippedResidualsButCUSUMDoesNot`
 /// 同一夹具：睡眠结构不变 → 不进 R1、无标签、无改标）。S₁₀₀ ≈ 19.5 当夜首次越阈，此后残差 |z| ≈ 1 以内，S 每夜至多降 ≈ 1.5，
 /// 到第 110 夜仍远在 h（≈ 2）之上——每一夜都是「确认成立」，报不报红只看门。
-@Suite("确认层次要通道门（ModelEngine 2.2.0）")
+@Suite("确认层次要通道门（ModelEngine 2.2.0；2.3.0 起 R4 热夜的皮温不算）")
 struct CUSUMSecondaryGateTests {
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
@@ -29,6 +32,20 @@ struct CUSUMSecondaryGateTests {
     /// 第 `day` 夜呼吸率 +2.0 rpm（z ≈ 7.5 ≥ 2），其余通道不动：单夜不构成 R2（RHR 未升高）也不是热夜（皮温未升高）。
     private func elevatingRespiratoryRate(_ rows: [FeatureRow], at day: Int) -> [FeatureRow] {
         rows.editing(day) { $0.respiratoryRate = $0.respiratoryRate.map { $0 + 2.0 } }
+    }
+
+    /// 第 `day` 夜皮温 +0.6 °C（z ≥ 3，≥ 门阈 2），其余通道不动：RHR 未升高、HRV 未降 → 不是热夜（R4 要 RHR↑ 或 HRV↓），也不是 R2。
+    private func elevatingSkinTemp(_ rows: [FeatureRow], at day: Int) -> [FeatureRow] {
+        rows.editing(day) { $0.skinTemp = $0.skinTemp.map { $0 + 0.6 } }
+    }
+
+    /// 第 `day` 夜做成规格 7.1 R4 热夜：皮温 +0.6 °C（z ≥ 3）、ln rMSSD −0.5（z ≤ −4，HRV↓）、呼吸率 −0.3 rpm（RR_z < 0 < 1）。
+    /// RHR 不动：不进 R2；皮温_z ≥ 1.5：不是 R1。
+    private func makingHotNight(_ rows: [FeatureRow], at day: Int) -> [FeatureRow] {
+        elevatingSkinTemp(rows, at: day).editing(day) { row in
+            row.lnRMSSD = row.lnRMSSD.map { $0 - 0.5 }
+            row.respiratoryRate = row.respiratoryRate.map { $0 - 0.3 }
+        }
     }
 
     @Test("RHR 单通道升高、呼吸率与皮温平静：确认成立但门关——不报红、不写 lastRedDay、统计量不清零、逐夜记 cusumGateWithheld")
@@ -177,5 +194,92 @@ struct CUSUMSecondaryGateTests {
             DailyEngineOutput.self, from: JSONSerialization.data(withJSONObject: outputJSON)
         )
         #expect(output.cusumGateWithheld == false)
+    }
+
+    // MARK: - 2.3.0：R4 热夜的皮温不算门证据
+
+    @Test("R4 热夜（皮温 z ≥ 2、HRV↓、RR_z < 1）的皮温不开门：第 105…107 夜挡下、不写 lastRedDay、门的记忆不记这一夜")
+    func hotNightSkinTempDoesNotOpenGate() throws {
+        let rows = makingHotNight(spikedRows(), at: 105)
+        let result = replay(rows)
+        let outputs = result.outputs
+
+        #expect(outputs[105].acute == .hotNight)
+        #expect(outputs[105].baselineZ[.skinTemp].map { $0 >= 2 } == true)
+        #expect(outputs[105].baselineZ[.respiratoryRate].map { $0 < 1 } == true)
+        for day in 105...107 {
+            #expect(outputs[day].cusumIsRed == false, "第 \(day) 夜")
+            #expect(outputs[day].cusumGateWithheld == true, "第 \(day) 夜")
+        }
+        #expect(outputs.allSatisfy { !$0.cusumIsRed })
+        #expect(result.snapshot.acute.lastRedDay == nil)
+        #expect(result.snapshot.lastSecondaryElevatedDay == nil)
+        #expect(result.snapshot.lastSecondaryAssessedDay == rows.count - 1)
+
+        // 增量路径（逐日编码 → 解码 → advance）与全量逐位相同：热夜的判定与门的记忆在同一天定稿，不需要回看。
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        var snapshot = replay(Array(rows[0...103])).snapshot
+        var tail: [DailyEngineOutput] = []
+        for t in 104..<rows.count {
+            snapshot = try decoder.decode(EngineSnapshot.self, from: encoder.encode(snapshot))
+            tail.append(EngineRunner.advance(&snapshot, rows: rows, at: t))
+        }
+        #expect(tail == Array(outputs[104...]))
+        #expect(snapshot == result.snapshot)
+    }
+
+    @Test("不是热夜的皮温照样开门：只抬皮温（无 RHR↑ / HRV↓）、或皮温↑ HRV↓ 但 1 ≤ RR_z < 2（R4 要 RR_z < 1）→ 第 105 夜红")
+    func skinTempOnNonHotNightStillOpensGate() throws {
+        let skinOnly = replay(elevatingSkinTemp(spikedRows(), at: 105))
+        #expect(skinOnly.outputs[105].acute == .none)
+        #expect(skinOnly.outputs[105].baselineZ[.skinTemp].map { $0 >= 2 } == true)
+        #expect(skinOnly.outputs[105].baselineZ[.respiratoryRate].map { $0 < 2 } == true)
+        #expect(skinOnly.outputs[105].cusumIsRed == true)
+        #expect(skinOnly.snapshot.lastSecondaryElevatedDay == 105)
+
+        // 热夜的组合，但呼吸率抬到基线 z = 1.5：R4 的「RR_z < 1」不成立 → 不是热夜，皮温照算（呼吸率本身 < 2，开不了门）。
+        var rows = makingHotNight(spikedRows(), at: 105)
+        let baseline = try #require(
+            RobustBaseline.assess(rows: rows, at: 105, options: BaselineOptions.forProfile(profile))
+        )
+        let median = try #require(baseline.median[.respiratoryRate])
+        let mad = try #require(baseline.mad[.respiratoryRate])
+        rows = rows.editing(105) { $0.respiratoryRate = median + 1.5 * EngineParameters.Baseline.madToSigma * mad }
+        let warm = replay(rows)
+        let respiratoryZ = try #require(warm.outputs[105].baselineZ[.respiratoryRate])
+        #expect(abs(respiratoryZ - 1.5) < 1e-9)
+        #expect(warm.outputs[105].baselineZ[.lnRMSSD].map { $0 <= -2 } == true)
+        #expect(warm.outputs[105].acute == .none)
+        #expect(warm.outputs[105].cusumIsRed == true)
+    }
+
+    @Test("热夜的呼吸率照常计入：前两夜呼吸率与皮温都缺观测、第 105 夜热夜 → 挡下，但呼吸率有 z，不记 cusum.secondaryGateUnassessable")
+    func hotNightRespiratoryRateStillCounts() {
+        var rows = makingHotNight(spikedRows(), at: 105)
+        for day in 103...104 {
+            rows = rows.editing(day) { row in
+                row.respiratoryRate = nil
+                row.skinTemp = nil
+            }
+        }
+        let outputs = replay(rows).outputs
+        #expect(outputs[105].acute == .hotNight)
+        #expect(outputs[105].cusumIsRed == false)
+        #expect(outputs[105].cusumGateWithheld == true)
+        #expect(!outputs[105].degradations.map(\.key).contains("cusum.secondaryGateUnassessable"))
+        // 对照：第 104 夜的窗 102…104 里第 102 夜有 z，同样不记；两夜缺观测本身不构成「无从判定」。
+        #expect(!outputs[104].degradations.map(\.key).contains("cusum.secondaryGateUnassessable"))
+    }
+
+    @Test("热夜只免掉自己那一夜的皮温：第 99 夜呼吸率 z ≥ 2、第 101 夜（确认成立）是热夜 → 窗 99…101 仍有证据，照报红")
+    func hotNightDoesNotMaskOtherEvidence() {
+        let rows = makingHotNight(elevatingRespiratoryRate(spikedRows(), at: 99), at: 101)
+        let result = replay(rows)
+        #expect(result.outputs[101].acute == .hotNight)
+        #expect(result.outputs[100].cusumIsRed == false)           // 首次越阈
+        #expect(result.outputs[101].cusumIsRed == true)
+        #expect(result.snapshot.acute.lastRedDay == 101)
+        #expect(result.snapshot.lastSecondaryElevatedDay == 99)    // 热夜的皮温没有记成证据
     }
 }

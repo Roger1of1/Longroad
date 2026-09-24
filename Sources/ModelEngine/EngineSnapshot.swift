@@ -37,10 +37,13 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     /// 解出 nil。锚点变化**不**触发重放：`EngineService` 每次运行前刷新它再推进，相位项的 β 由折扣 DLM 自然吸收
     ///（当前 Fourier 块以 G 的旋转承担相位，`phase` 只透传，见 `StateBlock.fourier`）。
     public var anchor: MenstrualAnchor?
-    /// 确认层次要通道门的记忆（ModelEngine 2.2.0）：最近一次呼吸率或皮温基线 z ≥ `EngineParameters.CUSUM.secondaryGateZ` 的行下标。
-    /// 门在第 t 天开 ⇔ 它 ≥ t − (`secondaryGateNights` − 1)。每天第 3 步之后记，不看层是否激活——与回放实验室
-    /// `CUSUMVariant` 读逐日 `baselineZ` 同一来源（测试钉住两者逐夜一致）。
+    /// 确认层次要通道门的记忆（ModelEngine 2.2.0）：最近一夜门证据的行下标——呼吸率基线 z ≥ `EngineParameters.CUSUM.secondaryGateZ`，
+    /// 或皮温基线 z ≥ 该值且当夜不是急性层判定的 R4 热夜（2.3.0 起；2.2.0 热夜的皮温也算）。
+    /// 门在第 t 天开 ⇔ 它 ≥ t − (`secondaryGateNights` − 1)。每天第 4 步（急性规则）之后记，不看确认层是否激活——与回放实验室
+    /// `CUSUMVariant` 读逐日 `baselineZ` 与 `acute` 同一来源（测试钉住两者逐夜一致）。
     /// 是日历上的事实而不是检测器的统计量：两种重置都**不**清它（门只回看 3 夜，自己会过期）。2.1.0 的 JSON 没有这个键，解出 nil。
+    /// 2.3.0 只改了「什么算证据」、没改布局：热夜判定当夜定稿，记忆不需要分通道；2.2.0 的快照照样解得开，而引擎版本一变
+    /// `EngineService` 即全量重放（检查点也按版本作废），按 2.2.0 口径记下的值不会被 2.3.0 续用。
     public var lastSecondaryElevatedDay: Int?
     /// 最近一次呼吸率或皮温**有**基线 z（不论大小）的行下标。门关且它早于回看窗 → 两个通道都无从判定，记
     /// `cusum.secondaryGateUnassessable` 降级（R-8-8：无基线的通道跳过；两个都跳过时门按「没有正向证据」关着）。

@@ -15,25 +15,27 @@ public struct ReplayBundle: Sendable, Hashable {
         self.behavior = behavior
     }
 
-    /// 2.2.0 采纳后以现行为基准：现行（门 + 无月份项）、只去掉门的对照（量门对推送的贡献）、核验提出的两个 R4 热夜候选、
-    /// 再收紧的两个候选。
-    /// 采纳前（2.1.0）的组合（无门 + 含月份项）无法在 2.2.0 上重算——月份项已从引擎删除；它的数字见报告第 8 节（2.1.0 的生成段）。
-    public static let catalog: [ReplayBundle] = [
-        ReplayBundle(name: "现行（门 z ≥ 2；无月份项）", acute: .current, behavior: .current),
-        ReplayBundle(name: "去掉门；无月份项", acute: .ungated, behavior: .current),
-        ReplayBundle(name: "现行 + 热夜皮温不算", acute: .hotNightSkinExcluded, behavior: .current),
-        ReplayBundle(name: "现行 + 皮温夜要 RR z ≥ 1", acute: .skinRequiresRespiratory, behavior: .current),
-        ReplayBundle(
-            name: "现行 + h × 1.25",
-            acute: CUSUMVariant(name: "门 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: EngineParameters.CUSUM.secondaryGateZ),
-            behavior: .current
-        ),
-        ReplayBundle(
-            name: "现行 + h × 1.25；行为层连续两周",
-            acute: CUSUMVariant(name: "门 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: EngineParameters.CUSUM.secondaryGateZ),
-            behavior: BehaviorVariant(name: "连续两周", requiresConsecutiveWeeks: true)
-        ),
-    ]
+    /// 2.3.0 采纳后以现行为基准：现行（门 + 热夜皮温不算 + 无月份项）、换回 2.2.0 的门（量「热夜皮温不算」的贡献）、
+    /// 去掉门的对照（量门本身的贡献）、核验提出的另一个 R4 候选、再收紧的两个候选。
+    /// 采纳门之前（2.1.0）的组合（无门 + 含月份项）无法在现行引擎上重算——月份项已从引擎删除；它的数字见报告第 8 节（2.1.0 的生成段）。
+    public static let catalog: [ReplayBundle] = {
+        let tightened = CUSUMVariant(
+            name: "门 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: EngineParameters.CUSUM.secondaryGateZ,
+            excludesHotNightSkinTemp: true
+        )
+        return [
+            ReplayBundle(name: "现行（门 z ≥ 2，热夜皮温不算；无月份项）", acute: .current, behavior: .current),
+            ReplayBundle(name: "2.2.0 的门（热夜皮温也算）；无月份项", acute: .hotNightSkinCounted, behavior: .current),
+            ReplayBundle(name: "去掉门；无月份项", acute: .ungated, behavior: .current),
+            ReplayBundle(name: "现行 + 皮温夜要 RR z ≥ 1", acute: .skinRequiresRespiratory, behavior: .current),
+            ReplayBundle(name: "现行 + h × 1.25", acute: tightened, behavior: .current),
+            ReplayBundle(
+                name: "现行 + h × 1.25；行为层连续两周",
+                acute: tightened,
+                behavior: BehaviorVariant(name: "连续两周", requiresConsecutiveWeeks: true)
+            ),
+        ]
+    }()
 }
 
 /// 一组参数在空跑上的推送计数与在注入跑上的检出（可跨用户相加）。
