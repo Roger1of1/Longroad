@@ -7,10 +7,11 @@ import VitalsCore
 /// 节拍与引擎逐条对应：层已激活、第 t 行起床日所在 ISO 周（第 t 行自己时区的日历）与上次评估周不同 → 记为新评估周；
 /// 距最近一次红色 ≤ 14 行则屏蔽（屏蔽周也推进周序号）；否则用 `rows[0..<t]` 的最近 8 个合格周评估步数与睡眠中点 SD。
 /// `current` 与引擎逐位一致（测试钉住），其它变体的差别只来自被改的那一项。
+///
+/// 2.2.0 起引擎的回归去掉了月份哑变量（控制者 2026-09-24 采纳本实验「去掉月份项」的推荐）；本类型原先靠把各周月份统一成 1
+/// 来模拟这一变体，现在它就是 `current`，那个开关随之删除。
 public struct BehaviorVariant: Sendable, Hashable {
     public let name: String
-    /// 把窗内各周的月份统一，`evaluate` 就不加月份哑变量（规格 7.3「模型含星期与月份效应」的反事实）。
-    public let dropsMonthDummies: Bool
     /// P(朝坏方向) 的门（规格 0.95）。只能收紧：`evaluate` 内部固定 0.95，这里在它之后再筛。
     public let probabilityThreshold: Double
     /// 相邻两个评估周同通道都报才算。
@@ -19,26 +20,24 @@ public struct BehaviorVariant: Sendable, Hashable {
     public let excludesTravelNights: Bool
 
     public init(
-        name: String, dropsMonthDummies: Bool = false,
+        name: String,
         probabilityThreshold: Double = EngineParameters.Behavior.probabilityThreshold,
         requiresConsecutiveWeeks: Bool = false, excludesTravelNights: Bool = false
     ) {
         self.name = name
-        self.dropsMonthDummies = dropsMonthDummies
         self.probabilityThreshold = probabilityThreshold
         self.requiresConsecutiveWeeks = requiresConsecutiveWeeks
         self.excludesTravelNights = excludesTravelNights
     }
 
-    public static let current = BehaviorVariant(name: "现行")
+    /// 现行（2.2.0：回归只有截距与周序斜率）。
+    public static let current = BehaviorVariant(name: "现行（无月份项）")
 
     public static let catalog: [BehaviorVariant] = [
         .current,
         BehaviorVariant(name: "P > 0.99", probabilityThreshold: 0.99),
-        BehaviorVariant(name: "去掉月份项", dropsMonthDummies: true),
-        BehaviorVariant(name: "去掉月份项 + P > 0.99", dropsMonthDummies: true, probabilityThreshold: 0.99),
-        BehaviorVariant(name: "去掉月份项 + 连续两周", dropsMonthDummies: true, requiresConsecutiveWeeks: true),
-        BehaviorVariant(name: "去掉月份项 + 剔除旅行夜", dropsMonthDummies: true, excludesTravelNights: true),
+        BehaviorVariant(name: "连续两周", requiresConsecutiveWeeks: true),
+        BehaviorVariant(name: "剔除旅行夜", excludesTravelNights: true),
     ]
 
     /// 周聚合回看的行数：最近 8 个合格周一定落在里面（本实验的缺口 ≤ 25 夜）；凑不满 8 周时退回全量，结果与全量逐位相同。
@@ -87,7 +86,7 @@ public struct BehaviorVariant: Sendable, Hashable {
         return events
     }
 
-    /// `rows[0..<t]` 的最近 8 个合格周（与引擎 `latestWeeklyStatistics` 相同），月份按变体统一。
+    /// `rows[0..<t]` 的最近 8 个合格周（与引擎 `latestWeeklyStatistics` 相同）。
     func latestWeeks(key: FeatureKey, rows: [FeatureRow], before t: Int, calendar: Calendar) -> [WeeklyMean] {
         let window = EngineParameters.Behavior.windowWeeks
         func aggregate(from start: Int) -> [WeeklyMean] {
@@ -102,14 +101,9 @@ public struct BehaviorVariant: Sendable, Hashable {
             return Array(weekly.suffix(window))
         }
         let start = max(0, t - Self.lookbackRows)
-        var weeks = aggregate(from: start)
-        if weeks.count < window, start > 0 {
-            weeks = aggregate(from: 0)
-        }
-        guard dropsMonthDummies else { return weeks }
-        return weeks.map {
-            WeeklyMean(weekIndex: $0.weekIndex, value: $0.value, sampleCount: $0.sampleCount, month: 1, standardError: $0.standardError)
-        }
+        let weeks = aggregate(from: start)
+        guard weeks.count < window, start > 0 else { return weeks }
+        return aggregate(from: 0)
     }
 
     /// 与 `BehaviorTrendTest.isoWeekIndex` 同一公式：yearForWeekOfYear × 100 + weekOfYear。

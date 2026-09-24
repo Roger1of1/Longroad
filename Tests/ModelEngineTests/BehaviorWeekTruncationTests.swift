@@ -4,7 +4,7 @@ import VitalsCore
 @testable import ModelEngine
 
 /// 行为层周分组的两处优化与原算法逐位相同：
-/// - `WeekLookup` 的周区间缓存（`weeklyStatistics`）== 逐行 `weekKey(of: calendarAnchor)` 的原分组；
+/// - `WeekLookup` 的周区间缓存（`weeklyStatistics`）== 逐行 `isoWeekIndex(of: calendarAnchor)` 的原分组；
 /// - `latestWeeklyStatistics(rows:before:t)`（往回扫定起点，只分组最近几个合格周）== 原分组 `rows[0..<t]` 后取 `suffix(windowWeeks)`。
 /// 参照实现（`referenceWeekly`）是改动前 `weeklyMeans` / `sleepMidpointSDByWeek` 的逐行算法，原样抄在这里当判官。
 @Suite("行为层周分组：截断版 == 全量版、区间缓存 == 逐行日历")
@@ -14,25 +14,23 @@ struct BehaviorWeekTruncationTests {
 
     private typealias Channel = BehaviorTrendTest.WeeklyChannel
 
-    /// 逐行按原式取周：白天特征 `weekKey(of: sleepEnd ?? cycleStart)`，夜间特征与中点 `weekKey(of: nightAnchorDate)`。
-    private static func referenceWeekKey(
-        row: FeatureRow, channel: Channel, calendar: Calendar
-    ) -> BehaviorTrendTest.WeekKey? {
+    /// 逐行按原式取周：白天特征 `isoWeekIndex(of: sleepEnd ?? cycleStart)`，夜间特征与中点 `isoWeekIndex(of: nightAnchorDate)`。
+    private static func referenceWeekIndex(row: FeatureRow, channel: Channel, calendar: Calendar) -> Int? {
         switch channel {
         case .mean(let key):
-            BehaviorTrendTest.weekKey(
+            BehaviorTrendTest.isoWeekIndex(
                 of: BehaviorTrendTest.calendarAnchor(for: key, row: row, calendar: calendar), calendar: calendar
             )
         case .sleepMidpointSD:
-            BehaviorTrendTest.weekKey(of: row.nightAnchorDate(calendar: calendar), calendar: calendar)
+            BehaviorTrendTest.isoWeekIndex(of: row.nightAnchorDate(calendar: calendar), calendar: calendar)
         }
     }
 
-    /// 改动前的分组与周统计量，逐字对应原 `weeklyMeans` / `sleepMidpointSDByWeek`。`keys[i]` 是第 i 行的原式周键。
+    /// 改动前的分组与周统计量，逐字对应原 `weeklyMeans` / `sleepMidpointSDByWeek`。`keys[i]` 是第 i 行的原式周序号。
     private static func referenceWeekly(
-        rows: ArraySlice<FeatureRow>, keys: [BehaviorTrendTest.WeekKey?], channel: Channel
+        rows: ArraySlice<FeatureRow>, keys: [Int?], channel: Channel
     ) -> [WeeklyMean] {
-        var buckets: [Int: (month: Int, values: [Double])] = [:]
+        var buckets: [Int: [Double]] = [:]
         for index in rows.indices {
             let row = rows[index]
             let sample: Double?
@@ -43,25 +41,22 @@ struct BehaviorWeekTruncationTests {
                 sample = BehaviorTrendTest.foldedSleepMidpoint(row: row)
             }
             guard let value = sample, let week = keys[index] else { continue }
-            buckets[week.index, default: (month: week.month, values: [])].values.append(value)
+            buckets[week, default: []].append(value)
         }
         return buckets.keys.sorted().compactMap { index -> WeeklyMean? in
-            guard let bucket = buckets[index] else { return nil }
-            let n = bucket.values.count
+            guard let values = buckets[index] else { return nil }
+            let n = values.count
             switch channel {
             case .mean:
                 guard n >= EngineParameters.Behavior.minimumDaysPerWeek,
-                      let mean = DeterministicStats.mean(bucket.values),
-                      let sd = DeterministicStats.sampleSD(bucket.values) else { return nil }
-                return WeeklyMean(
-                    weekIndex: index, value: mean, sampleCount: n, month: bucket.month,
-                    standardError: sd / Double(n).squareRoot()
-                )
+                      let mean = DeterministicStats.mean(values),
+                      let sd = DeterministicStats.sampleSD(values) else { return nil }
+                return WeeklyMean(weekIndex: index, value: mean, sampleCount: n, standardError: sd / Double(n).squareRoot())
             case .sleepMidpointSD:
                 guard n >= EngineParameters.Behavior.minimumDaysPerWeek,
-                      let sd = DeterministicStats.sampleSD(bucket.values) else { return nil }
+                      let sd = DeterministicStats.sampleSD(values) else { return nil }
                 let standardError = sd / (2 * Double(n - 1)).squareRoot()
-                return WeeklyMean(weekIndex: index, value: sd, sampleCount: n, month: bucket.month, standardError: standardError)
+                return WeeklyMean(weekIndex: index, value: sd, sampleCount: n, standardError: standardError)
             }
         }
     }
@@ -79,7 +74,7 @@ struct BehaviorWeekTruncationTests {
     /// 区间缓存分组 == 参照分组；截断版 == 参照分组的 suffix(windowWeeks)；两者喂 `evaluate` 结果相同。
     /// 返回 (截断发生次数, 退回全量次数)，供调用方断言两条路径都走到了。
     private func assertTruncationMatchesReference(_ rows: [FeatureRow]) -> (truncated: Int, fullScan: Int) {
-        var referenceKeys: [String: [BehaviorTrendTest.WeekKey?]] = [:]
+        var referenceKeys: [String: [Int?]] = [:]
         var truncated = 0
         var fullScan = 0
         for t in 0...rows.count {
@@ -88,7 +83,7 @@ struct BehaviorWeekTruncationTests {
             for channel in Self.channels {
                 let cacheKey = "\(offsetRow.timezoneOffset)|\(channel)"
                 if referenceKeys[cacheKey] == nil {
-                    referenceKeys[cacheKey] = rows.map { Self.referenceWeekKey(row: $0, channel: channel, calendar: calendar) }
+                    referenceKeys[cacheKey] = rows.map { Self.referenceWeekIndex(row: $0, channel: channel, calendar: calendar) }
                 }
                 let keys = referenceKeys[cacheKey] ?? []
                 let reference = Self.referenceWeekly(rows: rows[0..<t], keys: keys, channel: channel)

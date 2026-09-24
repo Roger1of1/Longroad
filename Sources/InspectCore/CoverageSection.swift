@@ -10,7 +10,8 @@ import VitalsCore
 /// - `C` 周期在库里；
 /// - `S` 配到了主睡眠（`MainSleepIndex`，与引擎同一套配对）；
 /// - `R` recovery 已打分（`r` = 有 recovery 但未打分）；
-/// - `A` 这个周期白天的 Apple 日聚合有步数（`a` = 有聚合行但步数缺）；进行中周期的白天还没结束，恒为 `·`；
+/// - `A` 这个周期白天的 Apple 日聚合有步数（`a` = 有聚合行但步数缺，或窗长 > 18 h 的旧口径多日窗——建行按缺失）；
+///   进行中周期的白天还没结束，恒为 `·`；
 /// - `J` 有结算（`j` = 临时结算）。
 enum CoverageSection {
 
@@ -67,13 +68,15 @@ enum CoverageSection {
         ])
 
         let dailies = dataset.appleDailies
+        let multiDay = dailies.filter { !$0.coversSingleWakingDay }.count
         table.append([
             "Apple 日聚合", String(dailies.count),
             dailies.first.map { InspectFormat.timestamp($0.windowStart, offset: offset) } ?? "—",
             dailies.last.map { InspectFormat.timestamp($0.windowStart, offset: offset) } ?? "—",
             "有步数 \(dailies.filter { $0.steps != nil }.count)、步速 \(dailies.filter { $0.walkingSpeed != nil }.count)、"
                 + "VO2 max \(dailies.filter { $0.vo2Max != nil }.count)、站立 \(dailies.filter { $0.standHours != nil }.count)、"
-                + "心率桶数 \(dailies.filter { $0.heartSampleCount != nil }.count)；时间取窗口起点（睡醒）",
+                + "心率桶数 \(dailies.filter { $0.heartSampleCount != nil }.count)；时间取窗口起点（睡醒）"
+                + multiDayNote(multiDay),
         ])
 
         let settlements = dataset.settlements
@@ -98,6 +101,14 @@ enum CoverageSection {
                 + (dataset.undecodableDegradedEvents > 0 ? "（\(dataset.undecodableDegradedEvents) 条解不开）" : ""),
         ])
         return table
+    }
+
+    /// 窗长超过一个清醒日（> 18 h，2026-09-24 之前的口径：没戴 WHOOP 的夜让周期延长、窗跨两三个白天）的日聚合条数。
+    /// 引擎建行对它们按缺失处理步数与站立；回填服务的白天窗口径修订会按现行窗重拉。
+    static func multiDayNote(_ count: Int) -> String {
+        count > 0
+            ? "；⚠ 窗长 > \(InspectFormat.number(DayBoundary.maximumDaytimeLength / 3_600, 0)) h 的旧口径多日窗 \(count) 条（建行按缺失步数与站立，等回填的口径修订重拉）"
+            : ""
     }
 
     /// recovery 原始行比挂上周期的多时注明（孤儿行：库里没有对应周期）。
@@ -129,7 +140,7 @@ enum CoverageSection {
             var cell = "C"
             cell += sleep == nil ? "·" : "S"
             cell += recovery.map { $0.scoreState.hasScore ? "R" : "r" } ?? "·"
-            cell += daily.map { $0.steps == nil ? "a" : "A" } ?? "·"
+            cell += daily.map { $0.steps == nil || !$0.coversSingleWakingDay ? "a" : "A" } ?? "·"
             cell += settlement.map { $0.isProvisional ? "j" : "J" } ?? "·"
             cells[nightKey(cycle)] = cell
         }
@@ -157,7 +168,7 @@ enum CoverageSection {
         var lines = [
             "### 逐日缺失图",
             "",
-            "每格 = 一个夜（周期的夜锚点日）：`C` 周期、`S` 主睡眠、`R` recovery 已打分（`r` 未打分）、`A` 白天 Apple 步数（`a` 有行无步数）、"
+            "每格 = 一个夜（周期的夜锚点日）：`C` 周期、`S` 主睡眠、`R` recovery 已打分（`r` 未打分）、`A` 白天 Apple 步数（`a` 有行无步数，或窗长 > 18 h 的旧口径多日窗）、"
                 + "`J` 结算（`j` 临时）；缺的那一项是 `·`，整夜没有周期是 `·····`。",
             "",
             "```",

@@ -3,9 +3,16 @@ import VitalsCore
 
 /// 逐夜观测 → WHOOP 周期 / 睡眠 / recovery 与 Apple 日聚合记录（WHOOP 周期模型，`FeatureRow` 顶部的对齐图）。
 ///
-/// - 只有 WHOOP 记录到的夜才开一个周期；没戴的夜不产生周期，前一周期一直延到下一次记录到的入睡（WHOOP 的真实行为），
-///   生产的 `FeatureRowBuilder` 据此插占位行。被跨过的白天的 strain 按「最大值 + 每多一天 1.5」合并（上限 21），
-///   Apple 窗 `[sleepEnd, cycle.end)` 覆盖几个白天就累计几个白天的步数与站立、步速取均值、VO2 max 取最后一次估计。
+/// - 只有 WHOOP 记录到的夜才开一个周期；没戴的夜不产生周期，前一周期一直延到下一次记录到的入睡（WHOOP 的真实行为，
+///   实机第 0 项待核的假设），生产的 `FeatureRowBuilder` 据此插占位行。被跨过的白天的 strain 按「最大值 + 每多一天 1.5」合并（上限 21）。
+/// - Apple 窗与生产同一规则（`DayBoundary.daytimeWindow`，2026-09-24 起）：[sleepEnd, min(cycle.end, sleepEnd + 18 h))，
+///   只含起床那一个白天——步数、站立、步速、VO2 max 都取那一天的；被截掉的白天不归任何行（占位行不承接）。
+///   `.legacyAppleWindows` 复现 2026-09-24 之前的**行值**：延长的周期覆盖几个白天就累计几个白天的步数与站立、步速取均值、
+///   VO2 max 取最后一次估计（建出的行与第 8 节那次回放逐位相同，供对照）。步数、站立与当时的生产路径同口径；VO2 max 当时的
+///   生产路径取的是窗起点那天的估计（`HealthKitSource.appleDaily`），「最后一次」是那次回放的模拟偏差，照原样保留才对得上。
+///   窗口字段仍取现行的截短窗：
+///   生产建行对 > 18 h 的窗按缺失步数与站立（那是真机上旧口径记录的处理），若窗口也照旧，对照量到的就成了「旧记录 + 缺失」，
+///   不是修正前的行为。
 /// - 前 4 个记录到的夜 `user_calibrating`（WHOOP 首几天的校准期，规格 5.7）。
 /// - 最后一个周期按闭合处理（结束 = 起床后 16 小时）：回放的是历史，不是进行中的一天。
 /// - 周期号 `sim-<用户>-<夜>`，与占位行的 `missing-` 前缀不会撞。
@@ -14,7 +21,7 @@ public enum RecordAssembler {
     /// WHOOP 校准期的夜数。
     static let calibratingNights = 4
 
-    /// `data == .perDayAppleWindows` 时 Apple 窗内的步数与站立按覆盖的白天数均摊（敏感性对照：假设接入层按天归一）。
+    /// `data == .legacyAppleWindows` 时 Apple 窗按旧口径跨多个白天累加（对照：修正前的生产行为）。
     public static func assemble(
         user: SyntheticUser, observations: [NightObservation], data: ReplayScenario.DataVariant = .production
     ) -> SyntheticRecords {
@@ -80,17 +87,18 @@ public enum RecordAssembler {
                     updatedAt: observation.sleepEnd.addingTimeInterval(300)
                 )
 
-            let covered = coveredDays.map { observations[$0] }
+            // 生产口径只含起床那一天（窗长 ≤ 18 h）；旧口径的行值覆盖到 cycle.end 的全部白天（窗口字段见类型注释）。
+            let covered = data == .legacyAppleWindows ? coveredDays.map { observations[$0] } : [observation]
+            let windowEnd = min(cycleEnd, observation.sleepEnd.addingTimeInterval(DayBoundary.maximumDaytimeLength))
             let steps = covered.compactMap(\.steps)
             let speeds = covered.compactMap(\.walkingSpeed)
             let stands = covered.compactMap(\.standHours)
-            let perDay = data == .perDayAppleWindows
             dailies[cycleID] = AppleDailyRecord(
-                cycleID: cycleID, windowStart: observation.sleepEnd, windowEnd: cycleEnd,
-                steps: steps.isEmpty ? nil : steps.reduce(0, +) / (perDay ? Double(steps.count) : 1),
+                cycleID: cycleID, windowStart: observation.sleepEnd, windowEnd: windowEnd,
+                steps: steps.isEmpty ? nil : steps.reduce(0, +),
                 walkingSpeed: speeds.isEmpty ? nil : speeds.reduce(0, +) / Double(speeds.count),
                 vo2Max: covered.compactMap(\.vo2Max).last,
-                standHours: stands.isEmpty ? nil : stands.reduce(0, +) / (perDay ? Double(stands.count) : 1),
+                standHours: stands.isEmpty ? nil : stands.reduce(0, +),
                 heartSampleCount: 120 * covered.count,
                 fetchedAt: cycleEnd.addingTimeInterval(3_600)
             )

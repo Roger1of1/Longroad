@@ -133,6 +133,8 @@ public enum EngineRunner {
         if baseline == nil {
             degradations.append(.baselineInsufficient)
         }
+        // 确认层次要通道门的记忆（2.2.0）：每天都记，不看层是否激活——门回看的是日历上的当夜与前 2 夜。
+        rememberSecondaryChannels(&snapshot, z: baseline?.z ?? [:], at: t)
 
         // 第 4 步：急性规则 R0–R4（规格 7.1）。未激活不调 step（R-9-5 同理），输出默认值、状态不推进。
         // 校准夜给状态机看四个清晨字段置 nil 的副本（`detectorRow`，规格 5.7：状态机看到「缺观测」，R2 的连续夜计数断开、
@@ -175,9 +177,12 @@ public enum EngineRunner {
         // TRANSIENT_IMMUNE 夜传 nil（R-9-1）；R0 标签夜照常喂真实残差，当夜阈值由 acuteStep.thresholdMultiplier ×1.5（R-14-3：
         // 规格 7.1 R0 原文；「剔除 R0 夜」只针对校准，见 calibrationResiduals）。校准夜传 nil（规格 5.7，阶段 3 Task 2；
         // 第 3 步已不给 z，这里再显式写一遍让规则成文）。未激活不调 step（R-9-5）。
-        // 确认红色当夜：写 lastRedDay、清零（一次事件报一次）；输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。
+        // 确认成立（连续两夜越阈）还要过次要通道门（2.2.0，`secondaryGateOpen`）才是红：写 lastRedDay、清零（一次事件报一次）；
+        // 输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。门没开：不报、不清零——`alarmDay` 留在当夜，统计量照常
+        // 累积，次夜仍越阈就再确认一次、再看一次门（与回放实验室 `CUSUMVariant` 的连续计数 ≥ 2 同一语义）。
         var cusumStatistic = 0.0
         var cusumIsRed = false
+        var cusumGateWithheld = false
         var cusumFrozen = false
         if active.acuteCUSUM {
             let residual: Double? = row.isDetectorEligible && labels.isDisjoint(with: Runner.cusumExcludedLabels)
@@ -187,11 +192,18 @@ public enum EngineRunner {
                 &snapshot.cusum, residual: residual, thresholdMultiplier: acuteStep.thresholdMultiplier, dayIndex: t
             )
             cusumStatistic = step.statistic
-            cusumIsRed = step.isConfirmedRed
             cusumFrozen = step.freezesLevel
             if step.isConfirmedRed {
-                snapshot.acute.lastRedDay = t
-                snapshot.cusum.resetDetector()
+                if secondaryGateOpen(snapshot, at: t) {
+                    cusumIsRed = true
+                    snapshot.acute.lastRedDay = t
+                    snapshot.cusum.resetDetector()
+                } else {
+                    cusumGateWithheld = true
+                    if !secondaryGateAssessable(snapshot, at: t) {
+                        degradations.append(.secondaryGateUnassessable)
+                    }
+                }
             }
         }
 
@@ -337,6 +349,7 @@ public enum EngineRunner {
             acuteIsYellow: acuteStep.isYellow,
             cusumStatistic: cusumStatistic,
             cusumIsRed: cusumIsRed,
+            cusumGateWithheld: cusumGateWithheld,
             band: band,
             swcRolling7Mean: swcRolling7Mean,
             kiviniemiTrigger: kiviniemiTrigger,
@@ -367,6 +380,30 @@ public enum EngineRunner {
     private static func relabelledRow(rows: [FeatureRow], at s: Int, relabels: [Int: ContextLabel]) -> FeatureRow {
         guard let relabel = relabels[s] else { return rows[s] }
         return rows[s].adding(labels: [relabel])
+    }
+
+    // MARK: - 私有：确认层次要通道门（规格 7.1，ModelEngine 2.2.0）
+
+    /// 记下当天呼吸率、皮温的基线 z：有 z 就更新「最近有 z 的日子」，≥ 门阈再更新「最近升高的日子」。
+    /// 缺基线或缺观测的通道没有 z，跳过（R-8-8）；非有限的 z 比较为假，不算升高。
+    private static func rememberSecondaryChannels(_ snapshot: inout EngineSnapshot, z: [AcuteChannel: Double], at t: Int) {
+        let values = [z[.respiratoryRate], z[.skinTemp]].compactMap { $0 }
+        guard !values.isEmpty else { return }
+        snapshot.lastSecondaryAssessedDay = t
+        if values.contains(where: { $0 >= EngineParameters.CUSUM.secondaryGateZ }) {
+            snapshot.lastSecondaryElevatedDay = t
+        }
+    }
+
+    /// 门开 ⇔ 当夜或前 `secondaryGateNights − 1` 夜有一夜呼吸率或皮温升高。两个通道在窗里都没有 z 时门关着
+    ///（规格 7.1 R2 的次要通道同样要正向证据；R-8-8 的「跳过」只让缺席的那个通道不参与，不把门打开）。
+    private static func secondaryGateOpen(_ snapshot: EngineSnapshot, at t: Int) -> Bool {
+        snapshot.lastSecondaryElevatedDay.map { t - $0 < EngineParameters.CUSUM.secondaryGateNights } ?? false
+    }
+
+    /// 窗里至少有一夜、至少一个次要通道有 z。门关而这里为假 → 记 `cusum.secondaryGateUnassessable`。
+    private static func secondaryGateAssessable(_ snapshot: EngineSnapshot, at t: Int) -> Bool {
+        snapshot.lastSecondaryAssessedDay.map { t - $0 < EngineParameters.CUSUM.secondaryGateNights } ?? false
     }
 
     // MARK: - 私有：R-4-6 与 R-2-2

@@ -7,7 +7,7 @@ import VitalsCore
 ///
 /// 睡眠两份一样：第 d 夜在 `epoch + d 天` 的 22:40–00:10 之间入睡、睡 6.0–8.6 小时（偶有短觉，让欠觉日存在）。
 /// - **文档模型**（`documented`）：周期 d = [第 d 夜入睡, 第 d+1 夜入睡)，最后一个进行中；recovery d 指向第 d 夜（周期首那一觉）；
-///   闭合周期带 strain，Apple 日聚合窗 = [第 d 夜醒来, 周期 end)，步数与 strain 同向。
+///   闭合周期带 strain，Apple 日聚合窗 = [第 d 夜醒来, min(周期 end, 醒来 + 18 h))，步数与 strain 同向。
 /// - **相反模型**（`reversed`）：周期 d = [第 d−1 夜醒来, 第 d 夜醒来)，最后一个从最后一次醒来开始、进行中且没有 recovery；
 ///   recovery d 指向第 d 夜（周期末那一觉）。按实现的配对，白天窗是空的，所以不落 Apple 日聚合。
 struct SyntheticWhoop {
@@ -84,8 +84,10 @@ struct SyntheticWhoop {
             ))
             recoveries.append(recovery(cycleID: cycleID, night: night))
             if let next {
+                // 白天窗与生产同一规则（`DayBoundary.daytimeWindow`：起床后最长 18 h）：短觉之后的长白天会被截在 18 h。
                 dailies.append(AppleDailyRecord(
-                    cycleID: cycleID, windowStart: night.end, windowEnd: next.start,
+                    cycleID: cycleID, windowStart: night.end,
+                    windowEnd: min(next.start, night.end.addingTimeInterval(DayBoundary.maximumDaytimeLength)),
                     steps: night.steps, walkingSpeed: 1.25 + (night.steps - 9_000) / 40_000,
                     vo2Max: night.index % 10 == 3 ? 44 : nil, standHours: 10, heartSampleCount: 160,
                     fetchedAt: next.start

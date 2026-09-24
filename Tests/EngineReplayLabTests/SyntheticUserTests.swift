@@ -155,7 +155,7 @@ struct SyntheticUserTests {
         }
     }
 
-    @Test("数据口径：只有噪声时饮酒不改 RHR、没有缺失；RHR 不取整时保留小数；Apple 窗按天均摊")
+    @Test("数据口径：只有噪声时饮酒不改 RHR、没有缺失；RHR 不取整时保留小数；Apple 窗生产口径只含起床那一天（≤ 18 h），旧口径跨多天累加")
     func dataVariants() {
         let u = user(0)
         let production = PhysiologyModel.observe(user: u, effects: [])
@@ -169,21 +169,37 @@ struct SyntheticUserTests {
             let expected = (p.rhrMean + p.rhrSD * u.nights[night].noise.rhr).rounded()
             #expect(observation.restingHeartRate == expected)
         }
-        let summed = RecordAssembler.assemble(user: u, observations: production)
-        let perDay = RecordAssembler.assemble(user: u, observations: production, data: .perDayAppleWindows)
-        let cycleOfNight = Dictionary(uniqueKeysWithValues: summed.nightByCycle.map { ($0.value, $0.key) })
-        let recordedNights = summed.nightByCycle.values.sorted()
+        // 生产口径（2026-09-24 起，与 `DayBoundary.daytimeWindow` 同一规则）：窗 ≤ 18 h，步数只是起床那一天的；
+        // 旧口径：行值把延长周期跨过的白天累加进来（窗口字段仍是截短窗，建行才不会把累加值当旧记录丢掉）。
+        let current = RecordAssembler.assemble(user: u, observations: production)
+        let legacy = RecordAssembler.assemble(user: u, observations: production, data: .legacyAppleWindows)
+        let cycleOfNight = Dictionary(uniqueKeysWithValues: current.nightByCycle.map { ($0.value, $0.key) })
+        let recordedNights = current.nightByCycle.values.sorted()
         var sawMultiDayWindow = false
         for (index, night) in recordedNights.enumerated() {
             let next = index + 1 < recordedNights.count ? recordedNights[index + 1] : night + 1
             let covered = (night..<next).compactMap { production[$0].steps }
-            guard let cycleID = cycleOfNight[night], !covered.isEmpty,
-                  let total = summed.appleDailies[cycleID]?.steps,
-                  let averaged = perDay.appleDailies[cycleID]?.steps else { continue }
-            sawMultiDayWindow = sawMultiDayWindow || next - night > 1
-            #expect(abs(total - covered.reduce(0, +)) < 1e-6)
-            #expect(abs(averaged - covered.reduce(0, +) / Double(covered.count)) < 1e-6)
+            guard let cycleID = cycleOfNight[night], let daily = current.appleDailies[cycleID],
+                  let old = legacy.appleDailies[cycleID] else { continue }
+            #expect(daily.coversSingleWakingDay)
+            #expect(daily.windowEnd.timeIntervalSince(daily.windowStart) <= DayBoundary.maximumDaytimeLength)
+            #expect(daily.steps == production[night].steps)
+            if !covered.isEmpty, let total = old.steps {
+                #expect(abs(total - covered.reduce(0, +)) < 1e-6)
+            }
+            #expect(old.coversSingleWakingDay)
+            if next - night > 1, covered.count > 1 {
+                sawMultiDayWindow = true
+            }
         }
         #expect(sawMultiDayWindow)
+        // 旧口径的累加值原样进行（与第 8 节那次回放同一行值）：生产建行不会把它当旧记录按缺失处理。
+        let legacyRows = UserReplay.rows(records: legacy, anchor: u.anchor)
+        let legacyDailies = legacy.appleDailies
+        for row in legacyRows {
+            guard let daily = legacyDailies[row.cycleID] else { continue }
+            #expect(row.steps == daily.steps)
+            #expect(row.standHours == daily.standHours)
+        }
     }
 }

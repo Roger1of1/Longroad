@@ -2,8 +2,8 @@ import Foundation
 
 /// 一个生理周期的 Apple 白天聚合（规格 4.2 来源表、4.3 日边界、4.4 回退规则）。
 ///
-/// 窗口 `[windowStart, windowEnd)` 是该周期自己的白天 = [主睡眠 end, cycle.end)
-/// （`DayBoundary.daytimeWindow`，规格 4.3 的 WHOOP 模型）。清晨结算进行中周期 N 时，
+/// 窗口 `[windowStart, windowEnd)` 是该周期自己的白天 = [主睡眠 end, min(cycle.end, 主睡眠 end + 18 h))
+/// （`DayBoundary.daytimeWindow`，规格 4.3 的 WHOOP 模型；18 h 上限 2026-09-24 起）。清晨结算进行中周期 N 时，
 /// N 的白天还没发生，编排器聚合的是 N−1 的白天——「昨天的行为」。
 ///
 /// 五个量各自独立缺失：缺失即 nil，绝不插值、绝不用 0 冒充（规格 4.4）。
@@ -46,6 +46,13 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
         self.standHours = standHours
         self.heartSampleCount = heartSampleCount
         self.fetchedAt = fetchedAt
+    }
+
+    /// 窗长不超过 `DayBoundary.maximumDaytimeLength`：只含一个清醒日。2026-09-24 之前的口径落库的窗可以跨两三个白天
+    ///（没戴 WHOOP 的夜让周期延长），这样的记录按窗累加的步数、站立不代表一天，建行时按缺失（`FeatureRowBuilder`）；
+    /// 回填的日聚合一步会按现行窗重拉它们（`BackfillPlanner.dailyTargets`）。
+    public var coversSingleWakingDay: Bool {
+        windowEnd.timeIntervalSince(windowStart) <= DayBoundary.maximumDaytimeLength
     }
 
     /// 除 `fetchedAt` 之外的全部字段是否相同。

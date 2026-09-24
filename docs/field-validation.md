@@ -6,14 +6,14 @@
 ## 0. 核实 WHOOP 周期模型：周期 = 入睡 → 下次入睡，recovery 属周期首
 
 **最该先验的一项。这项的结果直接决定 `CycleSelection.latest`、`DayBoundary.mainSleep`、
-`DayBoundary.daytimeWindow` 三处逻辑的方向对不对。**
+`DayBoundary.daytimeWindow` 三处逻辑的方向对不对；0d 核「没戴 WHOOP 的夜让前一周期延长」这条假设（白天窗 18 h 上限与占位行的前提）。**
 
 前提（2026-09-17 按 developer.whoop.com 三处原文核对，见阶段 2 计划 R-1-1 与规格 4.3）：
 按 WHOOP 官方文档，周期 = 主睡眠入睡 → 下一次主睡眠入睡，recovery 由周期**首**那一觉算出、
 属于该周期。因此清晨结算的对象是**进行中**周期（`end` 为 null）：它的 recovery 是今早这份、
 主睡眠是昨夜那觉。当前实现取 `limit=2`，按 `start` 最大挑一条（不看开闭）；主睡眠优先按
 `recovery.sleep_id` 配对，否则取入睡时刻与 `cycle.start` 相差 ≤ 30 分钟的非小睡；白天窗口 =
-[主睡眠 `end`, `cycle.end`)。
+[主睡眠 `end`, min(`cycle.end`, 主睡眠 `end` + 18 h))（18 h 上限 2026-09-24 起，见 0d）。
 
 命令（起床后 10 分钟内、且在触发结算之前跑；`raw` 复用 `WHOOP_TOKEN_JSON` 里的令牌，必要时自动刷新）：
 
@@ -83,6 +83,34 @@
 
 它只核入库之后的关系，`/v2/cycle` 的排列顺序与开放周期 `updated_at` 是否在变仍按 0 / 0b 看。连续 ≥ 3 个清晨都是「方向对」且反例清单为空，
 与 0b 的结论一致，才在上面的二选一里勾「文档模型成立」。
+
+### 0d. 没戴 WHOOP 的夜是否让前一周期延长（2026-09-24 追加）
+
+**假设**（回放实验室与 2026-09-24 的白天窗修正都建立在它上面，至今未验证）：WHOOP 没记录到主睡眠的那一夜**不**开新周期，
+前一周期一直延到下一次记录到的入睡，跨两三个白天；它的 strain 也跨这几个白天累积。据此：
+- `FeatureRowBuilder` 在相邻周期开始相差 > 36 h 时插占位行（`missing-yyyy-MM-dd`，字段全空）；
+- `DayBoundary.daytimeWindow` 把白天窗截到起床后 18 h（`maximumDaytimeLength`），一行的 Apple 步数、站立只代表起床那一天，
+  被截掉的白天不归任何行（占位行不承接）。修正前窗到 `cycle.end`，那一行的步数会翻倍（`docs/replay-results.md` 4.4）。
+
+做法：挑一个晚上**不戴** WHOOP 睡觉（其余照常，Apple Watch 白天照戴），第二天晚上照常戴。第三天起床后：
+
+    python3 tools/whoop_probe.py raw "/v2/cycle?limit=5"
+    python3 tools/whoop_probe.py raw "/v2/activity/sleep?limit=5"
+
+- 没戴的那一夜（日期 ___）：`/v2/activity/sleep` 里 □ 没有这一夜的非小睡记录　□ 有（WHOOP 事后自动识别了，`start` ___、`end` ___）
+- 那一夜前后的周期：□ 前一周期的 `end` = 再下一夜的入睡（跨约 48 h，实际 ___ h）——**假设成立**
+  □ 另有一个覆盖没戴那一夜的周期（`id` ___、`start` ___、`end` ___）——假设不成立　□ 其它 ___
+- 延长周期的 `score.strain`：___（与前后几天的单日 strain 比：□ 明显更高，跨天累积　□ 与单日相当）
+- app 入库之后（`dv-inspect` 第 1 节缺失图、第 3 节逐日表）：延长周期那一格 □ `CSRA·`/`CSRAJ`，没戴的那一夜 □ `·····`（整夜没有周期），
+  第 3 节该处 □ 一行「占位」；
+  它的 Apple 日聚合窗长 ___ h（应 ≤ 18 h；> 18 h 说明是修正前落的旧口径记录，第 1 节会标「旧口径多日窗」，
+  回填服务的白天窗口径修订会按现行窗重拉）。
+- 结论：
+  - □ **假设成立**：现有实现（占位行 + 18 h 白天窗）无需改动。
+  - □ **不成立**（WHOOP 为没戴的夜另开周期）：占位行不会出现，18 h 上限对正常周期基本不起作用（清醒 > 18 h 才截），保留无害；
+    回放实验室 `RecordAssembler`「没戴的夜不开周期」的模型要改成实测的样子，重跑 `EngineReplayCLI` 复核第 9 节的数字。
+  - □ **WHOOP 事后自动识别了那一夜的睡眠**：记下它把周期怎样重新切分（是否改写前一周期的 `end`、`updated_at` 是否变），
+    这决定追赶补拉能不能把占位行换成真实周期（`CatchUpPlanner` 的回看深度）。
 
 ## 1. WHOOP 令牌端点是否接受纯 PKCE
 

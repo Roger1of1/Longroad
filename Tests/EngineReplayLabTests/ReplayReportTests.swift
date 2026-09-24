@@ -5,19 +5,23 @@ import Testing
 @Suite("ReplayReport：嵌入、排版")
 struct ReplayReportTests {
 
-    @Test("有标记时只替换两个标记之间，标记外的人写分析不动")
+    private typealias Section = ReplayReport.Section
+
+    @Test("有标记时只替换该节两个标记之间，标记外的人写分析与别的节不动")
     func embedReplacesBetweenMarkers() {
-        let document = "# 标题\n\n人写的分析\n\n\(ReplayReport.beginMarker)\n旧表\n\(ReplayReport.endMarker)\n\n结尾的建议\n"
+        let frozen = "\(Section.preAdoption.beginMarker)\n2.1.0 的表\n\(Section.preAdoption.endMarker)\n"
+        let document = "# 标题\n\n\(frozen)\n人写的分析\n\n\(Section.adopted.beginMarker)\n旧表\n\(Section.adopted.endMarker)\n\n结尾的建议\n"
         let updated = ReplayReport.embed("新表\n", into: document)
-        #expect(updated == "# 标题\n\n人写的分析\n\n\(ReplayReport.beginMarker)\n新表\n\(ReplayReport.endMarker)\n\n结尾的建议\n")
+        #expect(updated == "# 标题\n\n\(frozen)\n人写的分析\n\n\(Section.adopted.beginMarker)\n新表\n\(Section.adopted.endMarker)\n\n结尾的建议\n")
         // 再嵌一次结果不变（幂等）。
         #expect(ReplayReport.embed("新表\n", into: updated) == updated)
     }
 
-    @Test("没有标记时追加在末尾")
+    @Test("没有该节的标记时追加在末尾（已有的第 8 节不当成它）")
     func embedAppendsWithoutMarkers() {
-        let updated = ReplayReport.embed("表\n", into: "# 标题\n")
-        #expect(updated == "# 标题\n\n\(ReplayReport.beginMarker)\n表\n\(ReplayReport.endMarker)\n")
+        let frozen = "# 标题\n\(Section.preAdoption.beginMarker)\n旧\n\(Section.preAdoption.endMarker)\n"
+        let updated = ReplayReport.embed("表\n", into: frozen)
+        #expect(updated == frozen + "\n\(Section.adopted.beginMarker)\n表\n\(Section.adopted.endMarker)\n")
     }
 
     @Test("数字排版固定小数位、不分组；分位数线性插值")

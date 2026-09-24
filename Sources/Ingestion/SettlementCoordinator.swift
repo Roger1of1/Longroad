@@ -38,7 +38,7 @@ public enum WhoopReadError: Error, Sendable, Equatable {
 /// 「读不到」（未授权、来源缓存未就绪、查询失败）原样抛出，由编排器落 `degraded` 事件；
 /// 实现不得把错误压成 0 或 nil（承接清单第一节第 3 条的失败场景）。
 public protocol HealthSummarising: Sendable {
-    /// 一个周期白天窗口 [主睡眠 end, cycle.end) 的 Apple 日聚合。`heartSampleCount` 是窗口内
+    /// 一个周期白天窗口 [主睡眠 end, min(cycle.end, 主睡眠 end + 18 h))（`DayBoundary.daytimeWindow`）的 Apple 日聚合。`heartSampleCount` 是窗口内
     /// 有 Apple Watch 心率样本的 5 分钟桶数（R-16-1），没有手表来源时为 nil、有来源但没样本时为 0。
     func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord
 
@@ -50,7 +50,7 @@ public protocol HealthSummarising: Sendable {
 /// 把四级触发收敛成一次幂等的结算。
 ///
 /// 结算对象是清晨的**进行中**周期 N（规格 4.3 / R-1-1）：它的 recovery 是今早这份、主睡眠是昨夜那觉。
-/// 「昨天的白天」是上一个周期 N−1 的 [主睡眠 end, cycle.end)，Apple 行为项在那里聚合。
+/// 「昨天的白天」是上一个周期 N−1 的白天窗（`DayBoundary.daytimeWindow`：起床到下一次入睡，最长 18 h），Apple 行为项在那里聚合。
 ///
 /// 阶段 2（Task 17）起，每次结算前先让引擎推进到周期 N（R-17-1）；引擎输出的标签写进
 /// `DailySettlement.contextLabels`；引擎失败不影响结算。
@@ -466,7 +466,7 @@ public actor SettlementCoordinator {
         return .settled(cycle.cycleID)
     }
 
-    /// 上一周期 N−1 的白天窗口 [主睡眠 end, cycle.end)：查 Apple 日聚合、落库、按三分法给出桶数与降级。
+    /// 上一周期 N−1 的白天窗口（`DayBoundary.daytimeWindow`，起床后最长 18 h）：查 Apple 日聚合、落库、按三分法给出桶数与降级。
     ///
     /// 四种情况——前三种数据质量都判 `partial`，且各给一条 `degraded`、key 不同
     /// （承接清单第二节隐患 1：缺失与故障不能同形，复盘时按 key 分组）：
@@ -503,7 +503,7 @@ public actor SettlementCoordinator {
                 heartBuckets: nil,
                 degradation: (
                     key: SettlementDegradation.previousDaytimeUnavailable,
-                    reason: "上一个周期 \(previous.cycleID.rawValue) 在回看窗口里配不到主睡眠、或没有白天窗口 [主睡眠 end, cycle.end)；心率桶数不可用，数据质量按 partial 处理"
+                    reason: "上一个周期 \(previous.cycleID.rawValue) 在回看窗口里配不到主睡眠、或没有白天窗口（起床到下一次入睡、最长 18 h）；心率桶数不可用，数据质量按 partial 处理"
                 ),
                 requiresReplay: false
             )

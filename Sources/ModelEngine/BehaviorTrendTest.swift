@@ -4,8 +4,11 @@ import VitalsCore
 /// 规格 7.3 行为层：非重叠日历周统计量上的贝叶斯斜率检验。纯函数，不看日历「今天」、不产生随机数。
 ///
 /// 流程：`weeklyMeans` / `sleepMidpointSDByWeek` 把每日行聚合成周统计量；`evaluate` 对最近
-/// `EngineParameters.Behavior.windowWeeks` 周做 value ~ 截距 + 斜率·周序 + 月份哑变量 的回归，
+/// `EngineParameters.Behavior.windowWeeks` 周做 value ~ 截距 + 斜率·周序 的回归，
 /// 由斜率的后验 t 分布算 P(朝坏方向)，并要求累计变化同时超过统计 MDC 与实际意义阈。
+/// 月份效应不进模型（ModelEngine 2.2.0，控制者 2026-09-24 按 `docs/replay-results.md` 4.4 / 第 5 节第 2 条裁定）：
+/// 8 周窗通常跨 2–3 个月，月份哑变量吸收的是**任何**趋势（持续下降被「这个月整体比上个月低」吃掉），8 个点拟 4 个参数还把
+/// 残差压小、空跑里冒出假斜率；季节漂移在 8 周内最多约 0.93 × 振幅，交给实际意义阈与 MDC 门去挡。
 /// 星期效应不进模型：周均值本身把星期平均掉，但这只在一周 7 天齐全时精确成立；`minimumDaysPerWeek`
 /// 允许 4–6 天的周进入回归，这些周的均值保留星期构成偏差，属已知近似（审查发现 7，记入方法页推迟项）。
 public enum BehaviorTrendTest {
@@ -64,19 +67,19 @@ public enum BehaviorTrendTest {
         while index >= 0 {
             defer { index -= 1 }
             let row = rows[index]
-            guard channel.sample(of: row) != nil, let week = lookup.weekKey(for: row, channel: channel) else { continue }
+            guard channel.sample(of: row) != nil, let week = lookup.weekIndex(for: row, channel: channel) else { continue }
             guard let current = runWeek else {
-                runWeek = week.index
+                runWeek = week
                 runCount = 1
                 runStart = lookup.weekStart
                 continue
             }
-            if week.index == current {
+            if week == current {
                 runCount += 1
                 continue
             }
             // 往回扫遇到更晚的周：锚点不单调，截断的前提不成立。
-            guard week.index < current else { return 0 }
+            guard week < current else { return 0 }
             if isQualifyingWeek(sampleCount: runCount) {
                 qualified += 1
                 if qualified == windowWeeks {
@@ -85,7 +88,7 @@ public enum BehaviorTrendTest {
                     return index + 1
                 }
             }
-            runWeek = week.index
+            runWeek = week
             runCount = 1
             runStart = lookup.weekStart
         }
@@ -108,34 +111,31 @@ public enum BehaviorTrendTest {
     }
 
     /// 周聚合本体（`weeklyMeans` / `sleepMidpointSDByWeek` / `latestWeeklyStatistics` 共用）。
-    /// 行按下标顺序进桶，桶按周序号升序输出；周归属走 `WeekLookup` 的区间缓存（与逐行 `weekKey` 逐位相同）。
+    /// 行按下标顺序进桶，桶按周序号升序输出；周归属走 `WeekLookup` 的区间缓存（与逐行 `isoWeekIndex` 逐位相同）。
     static func weeklyStatistics(
         _ rows: ArraySlice<FeatureRow>, channel: WeeklyChannel, calendar: Calendar
     ) -> [WeeklyMean] {
         var lookup = WeekLookup(calendar: calendar)
-        var buckets: [Int: WeekBucket] = [:]
+        var buckets: [Int: [Double]] = [:]
         for row in rows {
-            guard let value = channel.sample(of: row), let week = lookup.weekKey(for: row, channel: channel) else { continue }
-            buckets[week.index, default: WeekBucket(month: week.month)].values.append(value)
+            guard let value = channel.sample(of: row), let week = lookup.weekIndex(for: row, channel: channel) else { continue }
+            buckets[week, default: []].append(value)
         }
         // 字典无序：先按周序号排序再遍历，保证结果确定
         return buckets.keys.sorted().compactMap { index -> WeeklyMean? in
-            guard let bucket = buckets[index] else { return nil }
-            let n = bucket.values.count
+            guard let values = buckets[index] else { return nil }
+            let n = values.count
             guard n >= EngineParameters.Behavior.minimumDaysPerWeek else { return nil }
             switch channel {
             case .mean:
-                guard let mean = DeterministicStats.mean(bucket.values),
-                      let sd = DeterministicStats.sampleSD(bucket.values) else { return nil }
-                return WeeklyMean(
-                    weekIndex: index, value: mean, sampleCount: n, month: bucket.month,
-                    standardError: sd / Double(n).squareRoot()
-                )
+                guard let mean = DeterministicStats.mean(values),
+                      let sd = DeterministicStats.sampleSD(values) else { return nil }
+                return WeeklyMean(weekIndex: index, value: mean, sampleCount: n, standardError: sd / Double(n).squareRoot())
             case .sleepMidpointSD:
-                guard let sd = DeterministicStats.sampleSD(bucket.values) else { return nil }
+                guard let sd = DeterministicStats.sampleSD(values) else { return nil }
                 // 样本 SD 的标准误 ≈ s / √(2(n−1))（正态近似）
                 let standardError = sd / (2 * Double(n - 1)).squareRoot()
-                return WeeklyMean(weekIndex: index, value: sd, sampleCount: n, month: bucket.month, standardError: standardError)
+                return WeeklyMean(weekIndex: index, value: sd, sampleCount: n, standardError: standardError)
             }
         }
     }
@@ -144,9 +144,8 @@ public enum BehaviorTrendTest {
 
     /// 规格 7.3：≥4 个独立周，P(斜率朝坏方向) > 0.95，且 |累计变化| > max(MDC, 实际意义阈)。
     ///
-    /// 模型：value_t = a + b·t + Σ_m c_m·[month_t == m]，t = 0…n−1 是窗内周序（被丢弃的周会被压缩，斜率单位是
-    /// 「每个保留下来的周」）。月份哑变量只对窗内出现的月份加（最早周的月份为参照），且只在残差自由度
-    /// n − p ≥ `minimumResidualDegreesOfFreedom` 时加（R-13-1）。
+    /// 模型：value_t = a + b·t，t = 0…n−1 是窗内周序（被丢弃的周会被压缩，斜率单位是「每个保留下来的周」）。
+    /// 没有月份项（2.2.0，见类型注释；R-13-1 原先的月份哑变量与「残差自由度 ≥ 2」门槛一并删除）；p = 2，n ≥ 4 时 df = n − 2 ≥ 2。
     /// 先验为参考先验（β 平坦、σ² ∝ 1/σ²，R-13-1）：后验 b | y ~ t_{n−p}(b̂, s²·(XᵀX)⁻¹_bb)，s² = RSS/(n−p)
     /// （Gelman 等 BDA3 §14.2），与 OLS t 检验一致。
     /// 累计变化 = b̂·(n − 1)。MDC = `LongTerm.mdcMultiplier` × 窗内各周 `standardError` 的均值（R-13-2）。
@@ -160,17 +159,13 @@ public enum BehaviorTrendTest {
         guard n >= EngineParameters.Behavior.minimumWeeks,
               window.allSatisfy({ $0.value.isFinite && $0.standardError.isFinite }) else { return nil }
 
-        let dummyMonths = monthDummies(for: window)
-        let p = 2 + dummyMonths.count
-        // 设计矩阵 X（n×p，行优先）：[1, t, d_1 … d_m]
+        let p = 2
+        // 设计矩阵 X（n×2，行优先）：[1, t]
         var design: [Double] = []
         design.reserveCapacity(n * p)
-        for (t, week) in window.enumerated() {
+        for t in window.indices {
             design.append(1)
             design.append(Double(t))
-            for month in dummyMonths {
-                design.append(week.month == month ? 1 : 0)
-            }
         }
         guard let posterior = slopePosterior(design: design, rows: n, columns: p, y: window.map(\.value)),
               posterior.slope.isFinite, posterior.scale.isFinite else { return nil }
@@ -216,11 +211,6 @@ public enum BehaviorTrendTest {
 
     // MARK: - 内部（@testable 可见）
 
-    struct WeekKey: Equatable {
-        let index: Int
-        let month: Int
-    }
-
     /// 周聚合的两种通道：某特征的周均值（`weeklyMeans`），或睡眠中点的周样本 SD（`sleepMidpointSDByWeek`）。
     enum WeeklyChannel: Equatable {
         case mean(FeatureKey)
@@ -252,35 +242,33 @@ public enum BehaviorTrendTest {
         }
     }
 
-    /// 周归属的单元素区间缓存：记住上一次算出的 ISO 周区间 [start, end) 与它的 `WeekKey`，锚点时刻落在区间里的行
-    /// 不再调日历；没落进去才按 `weekKey(of: 日历锚点)` 原式重算并换区间。区间由 `dateInterval(of: .weekOfYear)`
-    /// 给出，同一区间内所有时刻的 (yearForWeekOfYear, weekOfYear) 与周一的月份都相同，所以与逐行 `weekKey` 逐位相同。
+    /// 周归属的单元素区间缓存：记住上一次算出的 ISO 周区间 [start, end) 与它的周序号，锚点时刻落在区间里的行
+    /// 不再调日历；没落进去才按 `isoWeekIndex(of: 日历锚点)` 原式重算并换区间。区间由 `dateInterval(of: .weekOfYear)`
+    /// 给出，同一区间内所有时刻的 (yearForWeekOfYear, weekOfYear) 都相同，所以与逐行 `isoWeekIndex` 逐位相同。
     /// 区间的起止是当地零点：夜间锚点用 `cycleStart − 12h` 判归属，与取零点后的 `nightAnchorDate` 判定等价。
     struct WeekLookup {
         let calendar: Calendar
-        private var span: (start: Date, end: Date, key: WeekKey)?
+        private var span: (start: Date, end: Date, index: Int)?
 
         init(calendar: Calendar) {
             self.calendar = calendar
         }
 
-        /// 最近一次 `weekKey(for:channel:)` 所在周的起始时刻；该周的区间取不到时为 nil。
+        /// 最近一次 `weekIndex(for:channel:)` 所在周的起始时刻；该周的区间取不到时为 nil。
         var weekStart: Date? { span?.start }
 
-        mutating func weekKey(for row: FeatureRow, channel: WeeklyChannel) -> WeekKey? {
+        mutating func weekIndex(for row: FeatureRow, channel: WeeklyChannel) -> Int? {
             let instant = channel.anchorInstant(of: row)
             if let span, instant >= span.start, instant < span.end {
-                return span.key
+                return span.index
             }
             let date = channel.usesNightAnchor ? row.nightAnchorDate(calendar: calendar) : instant
             guard let index = BehaviorTrendTest.isoWeekIndex(of: date, calendar: calendar) else {
                 span = nil
                 return nil
             }
-            let interval = calendar.dateInterval(of: .weekOfYear, for: date)
-            let key = WeekKey(index: index, month: calendar.component(.month, from: interval?.start ?? date))
-            span = interval.map { (start: $0.start, end: $0.end, key: key) }
-            return key
+            span = calendar.dateInterval(of: .weekOfYear, for: date).map { (start: $0.start, end: $0.end, index: index) }
+            return index
         }
     }
 
@@ -302,20 +290,12 @@ public enum BehaviorTrendTest {
     }
 
     /// ISO 周序号 = yearForWeekOfYear × 100 + weekOfYear（`Calendar.deterministic` 钉了周一起、首周 ≥4 天，R-2-1）。
-    /// 周分组（`weekKey`）与 `EngineRunner` 第 9 步的「新周」判定共用这一个公式，改周规则只改这里。
+    /// 周分组（`WeekLookup`）与 `EngineRunner` 第 9 步的「新周」判定共用这一个公式，改周规则只改这里。
     /// 同一个固定偏移日历下它随时刻单调不减（年×100 保持 (年, 周) 的字典序）。
     static func isoWeekIndex(of date: Date, calendar: Calendar) -> Int? {
         let components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
         guard let year = components.yearForWeekOfYear, let week = components.weekOfYear else { return nil }
         return year * 100 + week
-    }
-
-    /// 某时刻所在的 ISO 周序号与该周第一天（周一）的月份。
-    /// `dateInterval(of: .weekOfYear)` 对 gregorian 日历不会为 nil；万一为 nil 就退回该时刻自己的月份。
-    static func weekKey(of date: Date, calendar: Calendar) -> WeekKey? {
-        guard let index = isoWeekIndex(of: date, calendar: calendar) else { return nil }
-        let firstDay = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date
-        return WeekKey(index: index, month: calendar.component(.month, from: firstDay))
     }
 
     /// 睡眠中点相对 03:00 锚点的折返偏移（秒），范围 [−43200, +43200]（`LocalClock.foldToHalfDay`）。缺 onset/end 或 end ≤ onset 返回 nil。
@@ -324,18 +304,6 @@ public enum BehaviorTrendTest {
         let midpoint = onset.addingTimeInterval(end.timeIntervalSince(onset) / 2)
         let seconds = Calendar.localSecondsOfDay(midpoint, offset: row.timezoneOffset)
         return LocalClock.foldToHalfDay(seconds - EngineParameters.Behavior.midpointAnchorSecondsOfDay)
-    }
-
-    /// 窗内出现的月份按首次出现顺序，去掉最早周的月份（参照）后就是哑变量列表；
-    /// 若加入后残差自由度不足 `minimumResidualDegreesOfFreedom`，返回空（不加月份项）。
-    static func monthDummies(for window: [WeeklyMean]) -> [Int] {
-        var months: [Int] = []
-        for week in window where !months.contains(week.month) {
-            months.append(week.month)
-        }
-        let dummies = Array(months.dropFirst())
-        let residualDF = window.count - 2 - dummies.count
-        return residualDF >= EngineParameters.Behavior.minimumResidualDegreesOfFreedom ? dummies : []
     }
 
     /// 参考先验下的线性回归后验（Gelman 等 BDA3 §14.2）：
@@ -412,10 +380,4 @@ public enum BehaviorTrendTest {
         return solution
     }
 
-    // MARK: - 私有
-
-    private struct WeekBucket {
-        let month: Int
-        var values: [Double] = []
-    }
 }

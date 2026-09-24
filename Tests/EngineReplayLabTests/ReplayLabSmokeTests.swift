@@ -78,7 +78,7 @@ struct ReplayLabSmokeTests {
         #expect(results.diagnostics(.null)?.cleanSD != nil)
         #expect(results.diagnostics(ReplayScenario(effects: .none, data: .noiseOnly)) == nil)
 
-        let report = ReplayReport.markdown(results, command: "test")
+        let report = ReplayReport.markdown(results, command: "test", section: .preAdoption)
         // 候选组合的「现行」就是结论表：红色事件与含误报周报与空跑合计相同。
         let currentBundle = try #require(ReplayBundle.catalog.first)
         #expect(results.bundle(currentBundle).redEvents == null.redEvents)
@@ -89,5 +89,9 @@ struct ReplayLabSmokeTests {
             #expect(report.contains(heading))
         }
         #expect(report.contains("达标"))
+        // 第 9 节的小标题带「9.」前缀，与第 8 节分开。
+        let adopted = ReplayReport.markdown(results, command: "test")
+        #expect(adopted.contains("### 9.A. 运行信息"))
+        #expect(!adopted.contains("\n### A."))
     }
 }

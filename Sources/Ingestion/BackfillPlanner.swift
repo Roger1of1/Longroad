@@ -26,6 +26,11 @@ public enum BackfillPlanner {
     /// 下一次结算的引擎运行会因快照的行错位自己全量重放）。（2026-09-23）
     public static let replayAttempts = 3
 
+    /// 白天窗口径的版本（`BackfillProgress.dailyWindowRevision`）。1 = [主睡眠 end, cycle.end)；
+    /// 2 = 加起床后 18 h 上限（`DayBoundary.maximumDaytimeLength`，2026-09-24）。改 `DayBoundary.daytimeWindow` 时加一，
+    /// 已完成回填的库会在下一次触发按新口径重拉窗口不同的日聚合一次。
+    public static let dailyWindowRevision = 2
+
     /// 回填自己的一次性 WHOOP 请求额度 = 三类资源页数上限之和（16，规格 11.3「约 16 次」）。不计入日常 12 次。
     public static var requestAllotment: Int {
         BackfillResource.allCases.map(\.pageCap).reduce(0, +)
@@ -41,21 +46,26 @@ public enum BackfillPlanner {
         now.addingTimeInterval(-TimeInterval(windowDays - coverageToleranceDays) * 86_400)
     }
 
-    /// 要聚合 Apple 白天窗的周期：已闭合（白天结束了）、库里还没有它的日聚合、配得到主睡眠且白天窗合法（`DayBoundary.daytimeWindow`），
-    /// 按开始时刻升序。主睡眠按 recovery 指向的睡眠优先配（WHOOP 自己给的答案），其次按入睡时刻（`MainSleepIndex`，与引擎建行同一规则）。
-    /// 已闭合却算不出白天窗的计入 `unavailable`（截断掉的最早几天、主睡眠缺失的夜）。
+    /// 要聚合 Apple 白天窗的周期：已闭合（白天结束了）、配得到主睡眠且白天窗合法（`DayBoundary.daytimeWindow`）、库里还没有它的
+    /// 日聚合**或已有的窗口与现行白天窗不同**，按开始时刻升序。主睡眠按 recovery 指向的睡眠优先配（WHOOP 自己给的答案），其次按
+    /// 入睡时刻（`MainSleepIndex`，与引擎建行同一规则）。已闭合却算不出白天窗的计入 `unavailable`（截断掉的最早几天、主睡眠缺失的夜）；
+    /// 已有日聚合的周期算不出窗时不计（它的记录照旧）。
+    /// `existingWindows`：库里已有日聚合的周期 → 它落库时的窗口。窗口不同的来源：2026-09-24 白天窗加 18 h 上限之前落库的多日窗，
+    /// 或 WHOOP 事后改了主睡眠的起床时刻——都按现行窗重拉（落库是 `.replaced`，回填据此要求重放）。
     public static func dailyTargets(
-        cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord], existingDailies: Set<CycleID>
+        cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord], existingWindows: [CycleID: Range<Date>]
     ) -> (targets: [(cycleID: CycleID, window: Range<Date>)], unavailable: Int) {
         let index = MainSleepIndex(sleeps: sleeps)
         var targets: [(cycleID: CycleID, start: Date, window: Range<Date>)] = []
         var unavailable = 0
-        for cycle in cycles where cycle.end != nil && !existingDailies.contains(cycle.cycleID) {
+        for cycle in cycles where cycle.end != nil {
+            let existing = existingWindows[cycle.cycleID]
             guard let mainSleep = index.mainSleep(for: cycle, recovery: recoveries[cycle.cycleID]),
                   let window = DayBoundary.daytimeWindow(for: cycle, mainSleep: mainSleep) else {
-                unavailable += 1
+                if existing == nil { unavailable += 1 }
                 continue
             }
+            guard existing != window else { continue }
             targets.append((cycle.cycleID, cycle.start, window))
         }
         let ordered = targets.sorted { ($0.start, $0.cycleID.rawValue) < ($1.start, $1.cycleID.rawValue) }

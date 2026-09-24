@@ -6,7 +6,9 @@ public struct CUSUMStep: Sendable, Equatable {
     public let statistic: Double
     /// S_t > threshold × thresholdMultiplier（严格大于，与 Task 10 模拟里的判定一致）。缺失夜恒为 false——没有观测就没有判定（R-9-1）。
     public let isOverThreshold: Bool
-    /// 规格 7.1 推送规则：「确认层越阈且次夜仍越阈为红」。当夜越阈且上一夜（dayIndex − 1）也是越阈观测夜。
+    /// 规格 7.1 推送规则的前半：「确认层越阈且次夜仍越阈」——确认成立。当夜越阈且上一夜（dayIndex − 1）也是越阈观测夜。
+    /// 2.2.0 起确认成立还要过次要通道门才是红，门由 `EngineRunner` 第 5 步判（本类型不看呼吸率与皮温）；门没开时调用方
+    /// 不清零，`alarmDay` 留在当夜，次夜仍越阈就再确认一次。
     /// `step` 在红色后不清零统计量；Task 14 在红色当夜调 `resetDetector()` 并写 `AcuteRuleState.lastRedDay`（引擎内只有行为层的
     /// 14 天屏蔽读它）。规格 7.1「红色后 7 天内最多再报 1 次升级」的限流**引擎不做**：清零后持续 z ≈ 3 的病程每 3–4 天会再出一次
     /// 红，限流留给推送层读 `lastRedDay` 与 `EngineParameters.AcuteRules.redEscalationWindowDays` 实现（尚未接线）。

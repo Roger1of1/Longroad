@@ -12,6 +12,8 @@ import Foundation
 /// - `engine.dayIndexGap`：`advance` 的 t ≠ lastDayIndex + 1（调用方违约，照常处理）。
 /// - `engine.reset.detectors` / `engine.reset.coldStart`：连续缺失触发的重置（规格 5.7），只在跨过阈值的那一天记一次
 ///   （15 天、61 天）；此后重置每天照做（幂等）但不再记。
+/// - `cusum.secondaryGateUnassessable`：确认层确认成立，但当夜与前 2 夜呼吸率、皮温都没有基线 z（无基线或缺观测），
+///   次要通道门无从打开、当夜不报红（ModelEngine 2.2.0；门被「证据不足」挡下只进 `DailyEngineOutput.cusumGateWithheld`，不记降级）。
 public struct Degradation: Sendable, Equatable, Codable {
     public let key: String
     public let reason: String
@@ -50,6 +52,11 @@ extension Degradation {
     static func dayIndexGap(expected: Int, actual: Int) -> Degradation {
         Degradation(key: "engine.dayIndexGap", reason: "advance 期望 t = \(expected)，实际 t = \(actual)；照常处理")
     }
+
+    static let secondaryGateUnassessable = Degradation(
+        key: "cusum.secondaryGateUnassessable",
+        reason: "确认层连续两夜越阈，但当夜与前 2 夜呼吸率、皮温都没有基线 z（无基线或缺观测），次要通道门无从打开，不报红；统计量照常累积"
+    )
 
     static func reset(_ kind: ResetKind, consecutiveMissingDays: Int) -> Degradation {
         Degradation(

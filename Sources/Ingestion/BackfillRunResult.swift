@@ -12,11 +12,17 @@ public enum BackfillRunResult: Sendable, Equatable {
     case inProgress(BackfillProgress)
     /// 读写进度行失败（库故障），下次触发重试。
     case failed(String)
+    /// 回填早已完成（或不需要），本次按现行白天窗口径（2026-09-24 的 18 h 上限）重拉了这么多条旧口径的日聚合并全量重放
+    ///（`BackfillService` 类型注释「白天窗口径修订」）。只在确有变化、且重放做完时返回。
+    case revisedDailyWindows(Int)
 
-    /// 本次完成且改变了历史：触发中枢要按 `.backfill` 重结算当天一次（`TriggerHub.continueBackfill`），
+    /// 本次完成且改变了历史（或修订改了旧日聚合）：触发中枢要按 `.backfill` 重结算当天一次（`TriggerHub.continueBackfill`），
     /// 让今天的年龄、状态项用上回填后的历史，而不是等明天。
     public var requiresResettlement: Bool {
-        if case .completed(let event) = self { return event.historyChanged }
-        return false
+        switch self {
+        case .completed(let event): event.historyChanged
+        case .revisedDailyWindows(let count): count > 0
+        case .notNeeded, .alreadyCompleted, .inProgress, .failed: false
+        }
     }
 }

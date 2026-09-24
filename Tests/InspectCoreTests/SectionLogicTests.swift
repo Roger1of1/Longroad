@@ -11,7 +11,9 @@ struct SectionLogicTests {
 
     // MARK: - 引擎重放：红色事件
 
-    private static func day(_ index: Int, red: Bool, cusumActive: Bool = true) -> EngineReplaySection.Day {
+    private static func day(
+        _ index: Int, red: Bool, cusumActive: Bool = true, withheld: Bool = false, degradations: [Degradation] = []
+    ) -> EngineReplaySection.Day {
         let row = FeatureRow.missing(
             cycleID: CycleID("c\(index)"), cycleStart: Date(timeIntervalSince1970: Double(index) * 86_400), timezoneOffset: 0
         )
@@ -19,8 +21,8 @@ struct SectionLogicTests {
             cycleID: row.cycleID, dayIndex: index,
             activeLayers: ActiveLayers(acuteRules: cusumActive, acuteCUSUM: cusumActive, longTerm: false, behavior: false, swcBand: false),
             labels: [], features: [:], baselineZ: [:], acute: .none, acuteIsYellow: false,
-            cusumStatistic: red ? 5 : 0, cusumIsRed: red, band: .unavailable,
-            longTermFindings: [], behaviorFindings: [], degradations: []
+            cusumStatistic: red || withheld ? 5 : 0, cusumIsRed: red, cusumGateWithheld: withheld, band: .unavailable,
+            longTermFindings: [], behaviorFindings: [], degradations: degradations
         )
         return EngineReplaySection.Day(index: index, row: row, output: output, tier: nil)
     }
@@ -34,6 +36,31 @@ struct SectionLogicTests {
         // 10、11、17 一个事件（17 − 11 = 6）；25 − 17 = 8 另起；40 另起。
         #expect(summary.redEvents == 3)
         #expect(summary.cusumActiveDays == 60)
+    }
+
+    @Test("次要通道门挡下的夜单独计数（2.2.0）；两个通道都无 z 的那几夜按降级键另计，报告里写出来")
+    func gateWithheldNightsAreCounted() {
+        let unassessable = Degradation(key: EngineReplaySection.gateUnassessableKey, reason: "测试")
+        let days = [
+            Self.day(0, red: false),
+            Self.day(1, red: false, withheld: true),
+            Self.day(2, red: false, withheld: true, degradations: [unassessable]),
+            Self.day(3, red: true),
+        ]
+        let summary = EngineReplaySection.summary(days)
+        #expect(summary.redNights == 1)
+        #expect(summary.gateWithheldNights == 2)
+        #expect(summary.gateUnassessableNights == 1)
+        let text = EngineReplaySection.summaryLines(summary, days: days).joined(separator: "\n")
+        #expect(text.contains("门没开"))
+        #expect(text.contains("其中 1 夜两个通道都没有 z"))
+    }
+
+    @Test("数据覆盖：窗长 > 18 h 的旧口径多日窗单独点出条数；没有就不写")
+    func multiDayDailiesAreFlagged() {
+        #expect(CoverageSection.multiDayNote(0).isEmpty)
+        #expect(CoverageSection.multiDayNote(3).contains("旧口径多日窗 3 条"))
+        #expect(CoverageSection.multiDayNote(3).contains("> 18 h"))
     }
 
     @Test("年化红色超过目标两倍才提示")

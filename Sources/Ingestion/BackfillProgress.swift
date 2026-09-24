@@ -58,6 +58,13 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
     public var replayedUpTo: String?
     /// 完成时刻。
     public var completedAt: Date?
+    /// 库里的日聚合已按哪一版白天窗口径核对过（`BackfillPlanner.dailyWindowRevision`）；nil = 还没核对
+    ///（2026-09-24 之前的进度行没有这个键）。回填完成或不需要之后，版本不等就做一次修订（`BackfillService` 类型注释）。
+    public var dailyWindowRevision: Int?
+    /// 修订重拉的日聚合有变化、还欠一次全量重放（没有引擎或重放抛错时留到下次）。nil 与 false 同义。
+    public var dailyWindowReplayPending: Bool?
+    /// 修订累计重拉且内容有变的日聚合条数。
+    public var dailyWindowsRevised: Int?
 
     /// 新开的一次回填：窗口定下，从 WHOOP 阶段开始。
     public init(window: Range<Date>, startedAt: Date) {

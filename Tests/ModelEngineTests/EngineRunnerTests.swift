@@ -438,7 +438,7 @@ struct EngineRunnerTests {
         #expect(continued.calibration == calibration)
     }
 
-    @Test("R-14-4：φ 估计用裁剪残差（±3）、运行时残差不裁——第 100 夜 z ≈ 20（无标签、无 R1）：CUSUM 当夜越阈次夜红；校准 φ̂ 与手算裁剪序列逐位相同，与干净序列之差 < 0.25")
+    @Test("R-14-4：φ 估计用裁剪残差（±3）、运行时残差不裁——第 100 夜 z ≈ 20（无标签、无 R1）：CUSUM 当夜越阈、次夜确认成立（呼吸率与皮温平静，2.2.0 的次要通道门挡下不报红）；校准 φ̂ 与手算裁剪序列逐位相同，与干净序列之差 < 0.25")
     func phiEstimateUsesClippedResidualsButCUSUMDoesNot() throws {
         let clean = makeSyntheticRows(days: 120, seed: 13)
         // 只抬 RHR（z ≈ 20），睡眠结构不变 → R1 不成立、无标签、无改标：这一夜进校准残差序列
@@ -448,12 +448,15 @@ struct EngineRunnerTests {
         #expect(spikedResult.outputs[100].acute == .none)
         #expect(spikedResult.outputs[100].labels.isEmpty)
         #expect(spikedResult.snapshot.relabels[100] == nil)
-        // 运行时不裁：z ≈ 20 原样喂入，S_100 = z − 0.5 ≈ 19.5 当夜越阈，第 101 夜确认红——那是它的本职
+        // 运行时不裁：z ≈ 20 原样喂入，S_100 = z − 0.5 ≈ 19.5 当夜越阈，第 101 夜确认成立——那是它的本职。
+        // 2.2.0 起确认成立还要次要通道门：这一夜只有 RHR 升高，门关，不报红（门的行为见 CUSUMSecondaryGateTests）。
         let threshold = try #require(spikedResult.snapshot.calibration).threshold
         #expect(spikedResult.outputs[100].cusumStatistic > 15)
         #expect(spikedResult.outputs[100].cusumStatistic > threshold)
         #expect(spikedResult.outputs[100].cusumIsRed == false)
-        #expect(spikedResult.outputs[101].cusumIsRed == true)
+        #expect(spikedResult.outputs[101].cusumStatistic > threshold)
+        #expect(spikedResult.outputs[101].cusumIsRed == false)
+        #expect(spikedResult.outputs[101].cusumGateWithheld == true)
         // 校准：第 115 天重校准（两条序列同一节拍），序列 0…115 含第 100 夜；φ 用裁到 ±3 的序列估
         #expect(cleanResult.snapshot.lastCalibrationDay == 115)
         #expect(spikedResult.snapshot.lastCalibrationDay == 115)
@@ -782,7 +785,7 @@ struct EngineRunnerTests {
 
     // MARK: - 确认层的喂入规则与常量
 
-    @Test("R-14-3：R0 标签夜残差照常喂 CUSUM、阈值 ×1.5——连续 3 个 WEEKEND 夜 RHR z ≈ 1.6：统计量三夜递增；第 2 夜 h < S ≤ 1.5h 不算越阈，第 3 夜才首次越阈、不是红")
+    @Test("R-14-3：R0 标签夜残差照常喂 CUSUM、阈值 ×1.5——连续 3 个 WEEKEND 夜 RHR z ≈ 1.6：统计量三夜递增；第 2 夜 h < S ≤ 1.5h 不算越阈，第 3 夜才首次越阈、不是红；标签一撤、第 4 夜确认成立（呼吸率同向 → 过次要通道门 → 红）")
     func contextLabelledNightsAreFedWithScaledThreshold() throws {
         var rows = makeSyntheticRows(days: 70, seed: 47)
         for day in 60...62 {
@@ -792,6 +795,10 @@ struct EngineRunnerTests {
                 row.labels = [.weekend]
             }
         }
+        // 第 63 夜呼吸率 +2.0 rpm（z ≈ 7.5）：让 2.2.0 的次要通道门在确认那一夜打开（RHR 未升高，不成 R2；皮温平静，不是热夜）。
+        // 门本身的行为另见 CUSUMSecondaryGateTests；这里只看 R0 夜期间的累积能不能在标签撤掉后确认。
+        let withoutEvidence = rows
+        rows = rows.editing(63) { $0.respiratoryRate = $0.respiratoryRate.map { $0 + 2.0 } }
         let result = replay(rows)
         let outputs = result.outputs
         let threshold = try #require(result.snapshot.calibration).threshold
@@ -817,8 +824,14 @@ struct EngineRunnerTests {
         // 这正是 R-14-3 要恢复的：标签夜期间的累积不丢，标签一撤即可确认；若标签夜传 nil，S_63 只有 0.25 − 0.5 → 0。
         #expect(outputs[63].cusumStatistic > threshold)
         #expect(outputs[63].cusumStatistic < outputs[62].cusumStatistic)
+        #expect(outputs[63].acute == .none)
         #expect(outputs[63].cusumIsRed == true)
         #expect(result.snapshot.acute.lastRedDay == 63)
+        // 对照：同样的累积，第 63 夜没有次要通道证据 → 确认成立但门关，不报红。
+        let withheld = replay(withoutEvidence).outputs[63]
+        #expect(withheld.cusumStatistic == outputs[63].cusumStatistic)
+        #expect(withheld.cusumIsRed == false)
+        #expect(withheld.cusumGateWithheld == true)
     }
 
     @Test("R0 标签夜与感染样偏离：第 70 夜 WEEKEND z ≈ 11 照常入确认层、按 1.5h 首次越阈；第 71 夜无标签仍越阈 → 红（R-14-3）")
@@ -1053,7 +1066,7 @@ struct EngineRunnerTests {
         let second = replay(rows, profile: femaleProfile, anchor: anchor)
         #expect(first.snapshot == second.snapshot)
         #expect(first.outputs == second.outputs)
-        #expect(first.snapshot.engineVersion == "2.1.0")
+        #expect(first.snapshot.engineVersion == ModelEngine.version)
 
         let decoded = try JSONDecoder().decode(EngineSnapshot.self, from: JSONEncoder().encode(first.snapshot))
         #expect(decoded == first.snapshot)
