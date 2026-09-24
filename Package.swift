@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "AgeEngine", targets: ["AgeEngine"]),
         .library(name: "SceneEngine", targets: ["SceneEngine"]),
         .library(name: "FocusSession", targets: ["FocusSession"]),
+        .library(name: "Experiment", targets: ["Experiment"]),
         .library(name: "SceneRendering", targets: ["SceneRendering"]),
         .library(name: "AppCore", targets: ["AppCore"]),
         .library(name: "WidgetCore", targets: ["WidgetCore"]),
@@ -53,6 +54,10 @@ let package = Package(
         .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore"]),
         .target(name: "FocusSession", dependencies: ["VitalsCore"]),
         .testTarget(name: "FocusSessionTests", dependencies: ["FocusSession", "VitalsCore"]),
+        // 阶段 4 规格第 9 节个人随机化实验：纯值语义，依赖 {Foundation, VitalsCore, FocusSession}；不 import SwiftData / HealthKit / os，
+        // 包内不读时钟、不用系统随机源（随机化只经 `ArmRandomizer` 的计数器式 SplitMix64）。widget 不链接它。
+        .target(name: "Experiment", dependencies: ["VitalsCore", "FocusSession"]),
+        .testTarget(name: "ExperimentTests", dependencies: ["Experiment", "FocusSession", "VitalsCore"]),
         // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
         .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore"]),
         .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "VitalsCore"]),

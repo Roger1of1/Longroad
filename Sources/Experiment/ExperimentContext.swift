@@ -1,0 +1,68 @@
+import Foundation
+import FocusSession
+import VitalsCore
+
+/// 规划一场会话所需的全部外部事实（Task 8 的 `ExperimentContextBuilder` 在会话开始时组装）。纯值，计划只读它与会话 id、起点。
+public struct ExperimentContext: Sendable, Equatable {
+    /// 设置里的实验开关（`AppPreferences.experimentEnabled`）。
+    public let enabled: Bool
+    /// 装机种子（`EngineSeed`）：随机化的一部分输入，永不改变。
+    public let seed: UInt64
+    public let kind: FocusKind
+    /// 今晨状态档（坡度）；nil = 缺失（节奏按 Steady）。记入单元作分析的协变量。
+    public let statusTier: StatusTier?
+    /// 今晨急性候选（`DailyEngineOutput.acuteIsYellow`，R2 黄）是否激活。
+    public let acuteCandidateActive: Bool
+    /// 用户在设置里给该档的覆盖节奏（`RhythmOverrides[tier]`）；nil = 没覆盖。
+    public let userOverride: Rhythm?
+    /// `start(kind:rhythm:)` 显式传入的节奏（快捷指令）；nil = 没传。
+    public let explicitRhythm: Rhythm?
+    /// 该档的表节奏（`Rhythm.standard(for: tier)`）：跳过时的兜底，也是 `tableDefault` 因子的取值来源。
+    public let tableRhythm: Rhythm
+    /// 各因子的处理方式（Task 10 的生命周期给）；缺键 = `randomized`。
+    public let factorModes: [ExperimentFactor: FactorMode]
+    /// 会话所在的 WHOOP 周期 id（分析时按它查最新标签与引擎输出）。
+    public let cycleID: String
+    /// 开始时当日的上下文标签（只作审计；合格判定用分析时的最新标签）。
+    public let dayLabels: Set<ContextLabel>
+    /// 会话当地日是否休息日（Task 3 的日历判定）；nil = 不可得。
+    public let isRestDay: Bool?
+
+    public init(
+        enabled: Bool,
+        seed: UInt64,
+        kind: FocusKind,
+        statusTier: StatusTier?,
+        acuteCandidateActive: Bool,
+        userOverride: Rhythm?,
+        explicitRhythm: Rhythm?,
+        tableRhythm: Rhythm,
+        factorModes: [ExperimentFactor: FactorMode] = [:],
+        cycleID: String,
+        dayLabels: Set<ContextLabel>,
+        isRestDay: Bool?
+    ) {
+        self.enabled = enabled
+        self.seed = seed
+        self.kind = kind
+        self.statusTier = statusTier
+        self.acuteCandidateActive = acuteCandidateActive
+        self.userOverride = userOverride
+        self.explicitRhythm = explicitRhythm
+        self.tableRhythm = tableRhythm
+        self.factorModes = factorModes
+        self.cycleID = cycleID
+        self.dayLabels = dayLabels
+        self.isRestDay = isRestDay
+    }
+
+    /// 该因子的处理方式；缺键为 `randomized`。
+    public func mode(for factor: ExperimentFactor) -> FactorMode {
+        factorModes[factor] ?? .randomized
+    }
+
+    /// 跳过随机化时整场用的节奏：显式 > 用户覆盖 > 表。
+    public var fallbackRhythm: Rhythm {
+        explicitRhythm ?? userOverride ?? tableRhythm
+    }
+}

@@ -1,0 +1,106 @@
+import Foundation
+import FocusSession
+import VitalsCore
+
+/// 会话开始时的实验计划（规格 9.2；阶段 4 计划 Task 7「规则」）：纯函数，同一输入逐位同一计划。
+///
+/// - 第 i 对 = (读段：间隔因子的值, 走动：走动因子的值)。每个因子按模式取值：随机 → `ArmRandomizer` 抽（p = 0.5）；
+///   固定赢家 → 高 / 低水平；回表 → 表节奏里该因子的分钟数。一次抽满 `pairsPerSession` 对，与「每个读段开始时抽」等价
+///  （各段独立、p 固定、不看结局）。
+/// - 跳过（`skipReason(for:)` 非 nil）：整对都用 `explicitRhythm ?? userOverride ?? tableRhythm`，单元照出、带原因，p 与水平全为 nil。
+/// - 单元 k 的起止取 `plannedSegments(kind:start:rhythms:)` 的第 k 个读段；W_k 取第 k − 1 对的走动，I_k 取第 k 对的读段；
+///   carry = 上一单元的 (W, I)。段表超出预抽对数的部分复用最后一对的节奏，不是独立抽样：那些位置的 p 与水平记 nil。
+public enum ExperimentPlanner {
+
+    public static func plan(sessionID: UUID, start: Date, context: ExperimentContext) -> SessionPlan {
+        let pairs = ExperimentConstants.pairsPerSession
+        let skip = skipReason(for: context)
+        guard context.kind == .reading else {
+            return SessionPlan(rhythms: Array(repeating: context.fallbackRhythm, count: pairs), units: [], experimentTag: nil)
+        }
+
+        // 逐对逐因子的取值；跳过时整对用兜底节奏、不在实验里。
+        let walks = (0..<pairs).map { pair in
+            skip == nil
+                ? assignment(.walkLength, pair: pair, sessionID: sessionID, context: context, tableMinutes: context.tableRhythm.walkingMinutes)
+                : Assignment(high: nil, probability: nil, minutes: context.fallbackRhythm.walkingMinutes)
+        }
+        let intervals = (0..<pairs).map { pair in
+            skip == nil
+                ? assignment(.readingInterval, pair: pair, sessionID: sessionID, context: context, tableMinutes: context.tableRhythm.readingMinutes)
+                : Assignment(high: nil, probability: nil, minutes: context.fallbackRhythm.readingMinutes)
+        }
+        let rhythms = (0..<pairs).map { Rhythm(readingMinutes: intervals[$0].minutes, walkingMinutes: walks[$0].minutes) }
+
+        let readings = FocusSessionMachine.plannedSegments(kind: .reading, start: start, rhythms: rhythms).filter { $0.kind == .reading }
+        let labels = context.dayLabels.map(\.rawValue).sorted()
+        var units: [ExperimentUnit] = []
+        units.reserveCapacity(readings.count)
+        for (k, segment) in readings.enumerated() {
+            // 读段 k 属于第 k 对；它前面的走动段属于第 k − 1 对。超出预抽对数的位置复用最后一对的节奏、不在实验里。
+            let own: Assignment? = k < pairs ? intervals[k] : nil
+            let before: Assignment? = (k >= 1 && k - 1 < pairs) ? walks[k - 1] : nil
+            let previous = units.last
+            units.append(ExperimentUnit(
+                sessionID: sessionID,
+                readingIndex: k,
+                plannedStart: segment.start,
+                plannedEnd: segment.end,
+                assignedReadingMinutes: rhythms[min(k, pairs - 1)].readingMinutes,
+                walkBeforeMinutes: k == 0 ? nil : rhythms[min(k - 1, pairs - 1)].walkingMinutes,
+                pWalk: before?.probability,
+                pInterval: own?.probability,
+                walkBeforeHigh: before?.high,
+                intervalHigh: own?.high,
+                carryWalkHigh: previous?.walkBeforeHigh,
+                carryIntervalHigh: previous?.intervalHigh,
+                skipReason: skip,
+                statusTier: context.statusTier,
+                cycleID: context.cycleID,
+                labelsAtStart: labels,
+                isRestDay: context.isRestDay
+            ))
+        }
+
+        let randomized = skip == nil && ExperimentFactor.allCases.contains { context.mode(for: $0) == .randomized }
+        return SessionPlan(rhythms: rhythms, units: units, experimentTag: randomized ? Experiment.protocolTag : nil)
+    }
+
+    /// 本场不随机化的原因；nil = 按因子模式规划。多条同时成立时取优先的一条：关闭 → 运动 → 急性候选 → 显式节奏 → 用户覆盖。
+    /// 后两条的先后与节奏的取用顺序（显式 > 覆盖）一致：记下的是实际采用的那个节奏的来源。
+    public static func skipReason(for context: ExperimentContext) -> SkipReason? {
+        if !context.enabled { return .disabled }
+        if context.kind == .exercise { return .exerciseSession }
+        if context.acuteCandidateActive { return .acuteCandidate }
+        if context.explicitRhythm != nil { return .explicitRhythm }
+        if context.userOverride != nil { return .userOverride }
+        return nil
+    }
+
+    // MARK: - 逐因子取值
+
+    /// 一对里一个因子的取值：水平（不在实验里为 nil）、P(high)（记法见 `FactorMode.probability`）、分钟数。
+    struct Assignment: Sendable, Equatable {
+        let high: Bool?
+        let probability: Double?
+        let minutes: Int
+    }
+
+    private static func assignment(
+        _ factor: ExperimentFactor, pair: Int, sessionID: UUID, context: ExperimentContext, tableMinutes: Int
+    ) -> Assignment {
+        let mode = context.mode(for: factor)
+        switch mode {
+        case .randomized:
+            let p = ExperimentConstants.probability
+            let high = ArmRandomizer.isHigh(seed: context.seed, sessionID: sessionID, pairIndex: pair, factor: factor, p: p)
+            return Assignment(high: high, probability: mode.probability, minutes: factor.minutes(high: high))
+        case .fixedHigh:
+            return Assignment(high: true, probability: mode.probability, minutes: factor.minutes(high: true))
+        case .fixedLow:
+            return Assignment(high: false, probability: mode.probability, minutes: factor.minutes(high: false))
+        case .tableDefault:
+            return Assignment(high: nil, probability: mode.probability, minutes: tableMinutes)
+        }
+    }
+}
