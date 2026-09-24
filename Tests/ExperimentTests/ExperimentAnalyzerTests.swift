@@ -491,6 +491,76 @@ struct ExperimentAnalyzerTests {
         #expect(moved.moderators.filter { $0.moderator == "alcohol" } == alcohol)
     }
 
+    /// 按给的顺序挑一组 `count` 之和恰为 `target` 的项（0/1 子集和；同一和先到先得，所以偏向靠前的项）；凑不出为 nil。
+    static func subset(
+        summingTo target: Int, from items: [(day: Int, cycle: String, count: Int)]
+    ) -> [(day: Int, cycle: String, count: Int)]? {
+        // reached[和] = (达到它的项, 前一个和)；每一项只以处理它之前已有的和为底，所以沿前驱回溯时每项至多用一次。
+        var reached: [Int: (item: Int, previous: Int)] = [0: (-1, 0)]
+        for (index, item) in items.enumerated() {
+            for sum in reached.keys.sorted(by: >) where sum + item.count <= target && reached[sum + item.count] == nil {
+                reached[sum + item.count] = (index, sum)
+            }
+        }
+        var picked: [(day: Int, cycle: String, count: Int)] = []
+        var sum = target
+        while sum > 0 {
+            guard let step = reached[sum], step.item >= 0 else { return nil }
+            picked.append(items[step.item])
+            sum = step.previous
+        }
+        return picked.reversed()
+    }
+
+    @Test("调节门槛 n ≥ 150 按「只收有答案的单元」之后的拟合判：有答案的行里间隔因子恰 150 → 出 alcohol 一项，149 → 不出（主拟合里 n 远大于 150）")
+    func alcoholModeratorThresholdCountsAnsweredRowsOnly() throws {
+        let simulation = ExperimentSimulator.run(ExperimentSimulator.Configuration(seed: 0x310), outcomeUnits: 400)
+        let main = try #require(Self.analyze(simulation).rating)
+        let mainN = try #require(main.main[.readingInterval]).n
+        #expect(mainN > 200, "全程拟合里间隔因子远超门槛：门槛若按它判，149 那一份也会出")
+
+        // 进自评拟合的行（合格、有日序号、有自评，与 `unitRows` 同一筛法）里各处理列非 0 的，按分析周期计。
+        var intervalRows: [String: Int] = [:]
+        var walkRows: [String: Int] = [:]
+        for fact in ExperimentAnalyzer.prepare(simulation.inputs())
+        where fact.eligible && fact.dayIndex != nil && ExperimentAnalyzer.outcomeValue(fact.unit, .rating) != nil {
+            if fact.interval != 0 { intervalRows[fact.cycleID, default: 0] += 1 }
+            if fact.walk != 0 { walkRows[fact.cycleID, default: 0] += 1 }
+        }
+        // 挑有答案的周期，让间隔因子的行恰好凑到 150；149 那一份是它去掉一个只有一行的周期（没有这样的周期就另凑一份 149）。
+        let threshold = ExperimentAnalyzer.moderatorThreshold
+        #expect(threshold == 150)
+        let items = (0..<simulation.days).compactMap { day -> (day: Int, cycle: String, count: Int)? in
+            let cycle = ExperimentSimulator.cycleID(day: day)
+            guard let count = intervalRows[cycle], count > 0 else { return nil }
+            return (day, cycle, count)
+        }
+        let answered = try #require(Self.subset(summingTo: threshold, from: items))
+        let below: [(day: Int, cycle: String, count: Int)]
+        if let single = answered.last(where: { $0.count == 1 }) {
+            below = answered.filter { $0.cycle != single.cycle }
+        } else {
+            below = try #require(Self.subset(summingTo: threshold - 1, from: items))
+        }
+        #expect(answered.reduce(0) { $0 + $1.count } == threshold && below.reduce(0) { $0 + $1.count } == threshold - 1)
+        for picked in [answered, below] {
+            let walkKnown = picked.reduce(0) { $0 + (walkRows[$1.cycle] ?? 0) }
+            #expect(walkKnown < threshold, "走动因子在有答案的行里不够 150：两份里都不出，只看间隔因子")
+        }
+        func answers(_ picked: [(day: Int, cycle: String, count: Int)]) -> [String: Bool] {
+            Dictionary(uniqueKeysWithValues: picked.map { ($0.cycle, $0.day % 3 == 0) })
+        }
+        let at150 = Self.analyze(simulation, alcoholAnswers: answers(answered))
+        let at149 = Self.analyze(simulation, alcoholAnswers: answers(below))
+
+        let alcohol150 = at150.moderators.filter { $0.moderator == "alcohol" }
+        #expect(alcohol150.map(\.factor) == [.readingInterval])
+        #expect(at149.moderators.filter { $0.moderator == "alcohol" }.isEmpty)
+        // 其余调节项不看饮酒答案：两份逐位相同；主分析也不变。
+        #expect(at150.moderators.filter { $0.moderator != "alcohol" } == at149.moderators.filter { $0.moderator != "alcohol" })
+        #expect(at150.rating == main && at149.rating == main)
+    }
+
     // MARK: - 确定性与编码
 
     static func richSimulation() -> ExperimentSimulator.Simulation {

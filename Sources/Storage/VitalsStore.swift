@@ -614,6 +614,29 @@ public actor VitalsStore {
         }
     }
 
+    /// 某一种事件里周期号在 `cycleIDs` 之内的那些，按记录时刻升序（阶段 4b 收口尾项：`EngineService` 落每日降级前查这次要写的几个周期
+    /// 已记过哪些 key，日常只有两三个周期）。空集合不查库。周期多（没有快照的全量重放）时整种读出再按周期号筛，结果相同。
+    public func events(kind: String, cycleIDs: Set<String>) throws -> [EventLogSnapshot] {
+        guard !cycleIDs.isEmpty else { return [] }
+        guard cycleIDs.count <= Self.eventCycleFilterLimit else {
+            return try events(kind: kind).filter { cycleIDs.contains($0.cycleID) }
+        }
+        let ids = cycleIDs.sorted()
+        let descriptor = FetchDescriptor<EventLogEntry>(
+            predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) },
+            sortBy: [SortDescriptor(\.recordedAt)]
+        )
+        return try modelContext.fetch(descriptor).map {
+            EventLogSnapshot(
+                recordedAt: $0.recordedAt, cycleID: $0.cycleID,
+                kind: $0.kind, detail: $0.detail
+            )
+        }
+    }
+
+    /// `events(kind:cycleIDs:)` 把周期号列进查询条件的上限；更多时整种读出再筛（不让一条查询带上千个参数）。
+    static let eventCycleFilterLimit = 200
+
     /// 最近 `limit` 条事件（不分种类），按记录时刻**降序**（最新在前）。阶段 3 Task 15 调试页用（实机验证第 0 项）：
     /// 只取前 `limit` 行，不整表读。`limit ≤ 0` 返回空数组。
     public func recentEvents(limit: Int) throws -> [EventLogSnapshot] {

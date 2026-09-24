@@ -183,19 +183,24 @@ struct EngineServiceHardwareChangeTests {
         _ = try await service(changes: []).run(upTo: CycleID("70"), forceReplay: false)
         #expect(try await hardwareChangeEventCycles(in: store).isEmpty)
         let degradedBefore = try await store.events(kind: EventLogEntry.degradedKind).count
+        let targetKeysBefore = Set(try await store.events(kind: EventLogEntry.degradedKind).filter { $0.cycleID == "70" }.map {
+            try JSONDecoder().decode(DegradationDetail.self, from: $0.detail).key
+        })
 
         // 补登第 30 天：第 30 行（周期 "31"）早已处理过，不在 R-17-2 的新天集合里。
         let first = EngineFixtures.date(day: 30, hour: 12)
         _ = try await service(changes: [first]).run(upTo: CycleID("70"), forceReplay: false)
         #expect(try #require(try await replayEvents(in: store).last).reason == .hardwareChangesChanged)
         #expect(try await hardwareChangeEventCycles(in: store) == ["31"])
-        // 其余旧天的降级不重写（降级是当时的事实）：只多了这一条与 R-17-2 集合（目标那一天）的。
+        // 其余旧天的降级不重写（降级是当时的事实）：只多了这一条，与 R-17-2 集合（目标那一天）里上次没记过的 key
+        //（降级按 (周期, key) 去重，阶段 4b 收口尾项：目标那一天上次记过的不重记）。
         let target = try #require(
             EngineRunner.replay(
                 rows: try await referenceRows(days: 70, changes: [first]), profile: profile, seed: seed, calibrationSimulations: 200
             ).outputs.last
         )
-        #expect(try await store.events(kind: EventLogEntry.degradedKind).count == degradedBefore + 1 + target.degradations.count)
+        let newTargetKeys = Set(target.degradations.map(\.key)).subtracting(targetKeysBefore)
+        #expect(try await store.events(kind: EventLogEntry.degradedKind).count == degradedBefore + 1 + newTargetKeys.count)
 
         // 同一份登记再跑（非语义：强制重放）：不补。
         _ = try await service(changes: [first]).run(upTo: CycleID("70"), forceReplay: true)

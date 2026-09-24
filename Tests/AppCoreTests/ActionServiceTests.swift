@@ -419,6 +419,45 @@ struct ActionServiceTests {
         #expect(try await ActionFixtures.decisions(harness.store).count == 2, "上得了屏之后同内容不再追加")
     }
 
+    @Test("R-A26 修订：一整天都上不了屏、从没被替代的决定不算投放——次日的冷却与措辞轮换不数它，也不判采纳")
+    func neverReplacedMaskedDecisionIsNotDelivered() async throws {
+        // 第 43、44、45 天都欠 60 分钟（C 成立）；第 44 天整天要重连 WHOOP：那天的 C 上不了屏，也没有上得了屏的结算来替代它。
+        let harness = try await harness(today: 42)
+        func advance(to day: Int, needsReauth: Bool) async throws {
+            var draft = ActionFixtures.Day()
+            draft.need = 8 * 3_600
+            try await ActionFixtures.seedDay(harness.store, day: day, dayIndex: day, draft: draft, isLast: true)
+            var previous = ActionFixtures.Day()
+            if day - 1 >= 43 { previous.need = 8 * 3_600 }
+            try await ActionFixtures.closeCycle(harness.store, day: day - 1, draft: previous)
+            try await harness.store.setWhoopReauthorizationNeeded(needsReauth)
+            harness.clock.set(Fixture.at(day: day, hour: 7.5))
+            await harness.service.afterSettlement()
+        }
+        try await advance(to: 43, needsReauth: false)
+        try await advance(to: 44, needsReauth: true)
+        harness.clock.advance(by: 6 * 3_600)
+        await harness.service.afterSettlement()   // 当天再结算一次：仍要重连，不替代
+        try await advance(to: 45, needsReauth: false)
+
+        let decisions = try await ActionFixtures.decisions(harness.store)
+        #expect(decisions.map(\.cycleID) == ["c43", "c44", "c45"], "第 44 天那条从没被替代")
+        let delivered = decisions[0]
+        let masked = decisions[1]
+        let today = decisions[2]
+        #expect(delivered.action == .extraSleep && delivered.isIssued && delivered.variant == 0)
+        #expect(masked.action == .extraSleep && masked.isMasked && masked.morning != nil && !masked.isIssued && masked.issued == nil)
+        // 冷却只数已投放：第 43 天投放了、第 44 天没有 → 不是「连续两天」，C 照出；措辞接第 43 天的轮换（0 → 1），不是再往后一格。
+        #expect(today.action == .extraSleep && !today.isMasked)
+        #expect(!today.blocked.contains { $0.action == .extraSleep }, "第 44 天那条若算投放，这里被 cooldownConsecutive 挡下")
+        #expect(today.variant == 1)
+        // 采纳：第 43 天的 C 在第 44 天结算后判；第 44 天那条窗口也已关（第 45 天有了结算）却不判——与 E 一样没有窗口。
+        #expect(try await ActionFixtures.adoptions(harness.store).map(\.cycleID) == ["c43"])
+        harness.clock.advance(by: 3_600)
+        await harness.service.afterSettlement()
+        #expect(try await ActionFixtures.adoptions(harness.store).map(\.cycleID) == ["c43"], "重跑也不判")
+    }
+
     // MARK: - 收口闸：两个实例并发（档案重建后新旧服务并存）
 
     @Test("两个实例并发结算后：同一周期恰好一条决定")

@@ -17,12 +17,15 @@ import VitalsCore
 ///    这个首个打分日已有作数的校准事件（被杀在两步之间、或另一个实例刚校准完）→ 照事件恢复状态，不重算、不再落。R-A25 之前的口径
 ///    两个触发都 `insufficientData` 的那一次（回填窗上的空跑）不作数，到期再按新口径跑一次（`TriggerCalibrationState.isBinding`）。
 /// 2. **窗口已关的采纳**（`ActionService+Adoption`）：近 14 天的有效决定里窗口已关、还没有采纳事件的，各判一次、落一条
-///   `actionAdoption`；E 与没投放的决定没有窗口、不落；W 在送出的 W 周报过 7 天后判，挂最新结算周期。输入暂时取不到时顺延（裁定 R-A19）。
+///   `actionAdoption`；E 与没投放的决定没有窗口、不落（上不了屏、没被替代的决定也不算投放，R-A26 修订）；W 在送出的 W 周报过 7 天后判，
+///   挂最新结算周期。输入暂时取不到时顺延（裁定 R-A19）。
 /// 3. **今天的决定**（规则 B，粘性 + 安全降级）：最新结算的周期还没有决定 → 落 `ActionSelector.decideDay` 的结果；已有决定时，重算的
 ///    显示内容相同 → 不落；不同但不是安全降级 → 保持首条、不落（修正、迟到的 Apple 数据不改已显示的动作，画面不来回跳）；
 ///    是安全降级（重算时急性激活、而首条是 A / B / C）→ 追加重算结果，`supersedesDecidedAt` = 首条的决定时刻。
 ///    粘性只保护**上得了屏**的决定（裁定 R-A26）：决定时字幕行被系统状态句占着（临时结算 / 需要重连，与 `SubtitleComposer` 同一判定）
 ///    的决定记 `maskedBySystemState`，下一次上得了屏的结算的重算替代它（内容相同也替代：替代的这条才是上屏的那条），记 `supersedesDecidedAt`。
+///    一直没被替代的（整天都是临时结算）从没显示过：不算投放（`DailyActionDecision.isIssued`，R-A26 修订）——之后的冷却与措辞轮换不数它，
+///    也不判采纳。
 ///
 /// 周报重算时（`weeklyCandidate`，`ActionService+Weekly`）给 W 候选；HealthKit 读失败回退本周缓存。
 ///

@@ -46,6 +46,14 @@ import os
 /// `AppCoreConstants.Action.stepTimeout`）：它里面有 HealthKit 查询（采纳），挂住时不能让场景刷新与之后各步一起挂住——超时即往下走，
 /// 在飞的那次不取消，决定晚一点照样落（下一次刷新带上字幕）。
 ///
+/// **代际闸**（阶段 4b 收口尾项，`PipelineGate`）：档案变化时组合根重建整代服务（含本中枢），旧一代只是被换掉引用。组合根只建一个闸、
+/// 交给每一代中枢；本中枢凡是会碰引擎或结算的入口——触发 2、3、睡眠观察者的结算、触发 4、首次回填——都先在闸上拿本代的通行证：
+/// 新一代的第一段流水线等旧一代在飞的流水线交还（最多 `AppCoreConstants.Pipeline.handoverTimeout`），旧一代在新一代签发之后不再开始
+/// 新的流水线（入口直接返回，后台刷新返回 false，回填返回 nil）。限时的几步（后台刷新的结算与回填、动作一步）超时后调用方不等，
+/// 但它们的任务由通行证持有（`bounded`）：跑完之前本代不算交还，新一代不会与它们重叠。只刷场景的入口（步数 / 心率 / 锻炼观察者）不经闸：
+/// 场景服务只有一个、不随档案重建。没接闸（`gate` 为 nil：测试、单代组合）时与之前逐位相同。同一代内的并发不受闸影响（仍由编排器的
+/// 在飞合并、场景刷新的合并管）。
+///
 /// 任何一步抛错记日志、不向上抛：触发是尽力而为，下一个触发会再来。锁屏读不到 HealthKit（`AppCoreError.healthDataLocked`）只记一条 notice。
 public actor TriggerHub {
     /// 睡眠观察者的第二道过滤：WHOOP 写入的 `endDate` 在最近 12 小时内（规格 11.4 触发 1）。
@@ -73,6 +81,10 @@ public actor TriggerHub {
     private let notifications: NotificationCoordinator?
     private let actions: ActionService?
     private let actionTimeout: TimeInterval
+    /// 代际闸（类型注释「代际闸」）；nil = 不经闸。
+    private let gate: PipelineGate?
+    /// 本中枢在闸上的代（构造时签发；没接闸为 0，不用）。
+    private let generation: UInt64
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "trigger-hub")
 
     private var sceneRefresh: SceneRefresh?
@@ -87,6 +99,7 @@ public actor TriggerHub {
     /// - `notifications`：检测器通知的协调器（见类型注释）；nil 时不做通知决定（测试或阶段 4 Task 12 之前的组合）。
     /// - `actions`：动作引擎的服务（见类型注释「动作决定」）；nil 时不做动作决定，其余行为与阶段 4 逐位相同。
     /// - `actionTimeout`：动作一步最多等多久（秒，见类型注释「动作决定」）；测试可缩短。
+    /// - `gate`：代际闸（见类型注释「代际闸」）；构造即在闸上签发新的一代，更早的代从此不再开始新的流水线。nil = 不经闸。
     public init(
         coordinator: any SettlementPerforming, scene: SceneService, health: HealthKitSource,
         focus: FocusSessionService? = nil, now: @escaping @Sendable () -> Date,
@@ -95,7 +108,8 @@ public actor TriggerHub {
         weeklyJobs: WeeklyJobRunner? = nil,
         notifications: NotificationCoordinator? = nil,
         actions: ActionService? = nil,
-        actionTimeout: TimeInterval = AppCoreConstants.Action.stepTimeout
+        actionTimeout: TimeInterval = AppCoreConstants.Action.stepTimeout,
+        gate: PipelineGate? = nil
     ) {
         self.coordinator = coordinator
         self.scene = scene
@@ -108,18 +122,27 @@ public actor TriggerHub {
         self.notifications = notifications
         self.actions = actions
         self.actionTimeout = actionTimeout
+        self.gate = gate
+        generation = gate?.issueGeneration() ?? 0
     }
 
     // MARK: - 首次启动回填（规格 11.3）
 
-    /// 回填未完成就接着做；这一次做完且改变了历史 → 按 `.backfill` 重结算一次并刷新场景（见类型注释）。没接回填返回 nil。
+    /// 回填未完成就接着做；这一次做完且改变了历史 → 按 `.backfill` 重结算一次并刷新场景（见类型注释）。没接回填、或本代已被新一代取代
+    ///（类型注释「代际闸」）返回 nil。
     @discardableResult
     public func continueBackfill() async -> BackfillRunResult? {
+        guard backfill != nil else { return nil }
+        return await gated("首次回填") { pass in await self.runBackfill(pass: pass) } ?? nil
+    }
+
+    /// 回填一次（已在闸内）。
+    private func runBackfill(pass: PipelinePass?) async -> BackfillRunResult? {
         guard let backfill else { return nil }
         let result = await backfill()
         if result.requiresResettlement {
             let settlement = await coordinator.settle(trigger: .backfill)
-            await decideActions(after: settlement)
+            await decideActions(after: settlement, pass: pass)
             await refreshScene(settlementChanged: takeNewSettlement(settlement))
             await afterSuccessfulSettlement(settlement)
         }
@@ -130,21 +153,25 @@ public actor TriggerHub {
 
     /// 触发 2（前台）+ 一次场景刷新（新结算按结算、否则按位置 / 姿态）+ 会话兜底；这次没有结算成功时确认与重算周报（类型注释「检测器通知」）。
     public func appBecameActive() async {
-        let result = await coordinator.settle(trigger: .foreground)
-        await decideActions(after: result)
-        await refreshScene(settlementChanged: takeNewSettlement(result))
-        await afterSuccessfulSettlement(result)
-        if !Self.isSuccessfulSettlement(result) {
-            await notifications?.appBecameActive()
+        await gated("前台") { pass in
+            let result = await self.coordinator.settle(trigger: .foreground)
+            await self.decideActions(after: result, pass: pass)
+            await self.refreshScene(settlementChanged: self.takeNewSettlement(result))
+            await self.afterSuccessfulSettlement(result)
+            if !Self.isSuccessfulSettlement(result) {
+                await self.notifications?.appBecameActive()
+            }
         }
     }
 
     /// 触发 3（解锁后重跑一次）：结算，并补一次场景刷新——锁屏期间的后台唤醒读不到 HealthKit、场景刷新是静默跳过的。
     public func protectedDataAvailable() async {
-        let result = await coordinator.settle(trigger: .protectedDataAvailable)
-        await decideActions(after: result)
-        await refreshScene(settlementChanged: takeNewSettlement(result))
-        await afterSuccessfulSettlement(result)
+        await gated("解锁") { pass in
+            let result = await self.coordinator.settle(trigger: .protectedDataAvailable)
+            await self.decideActions(after: result, pass: pass)
+            await self.refreshScene(settlementChanged: self.takeNewSettlement(result))
+            await self.afterSuccessfulSettlement(result)
+        }
     }
 
     // MARK: - 触发 1 与其它观察者
@@ -175,12 +202,14 @@ public actor TriggerHub {
             logger.notice("睡眠观察者交付但 12 小时内无 WHOOP 写入（手表小睡或旧数据），不结算")
             return
         }
-        let result = await coordinator.settle(trigger: .healthKitSleepObserver)
-        await decideActions(after: result)
-        if takeNewSettlement(result) {
-            await refreshScene(settlementChanged: true)
+        await gated("睡眠观察者") { pass in
+            let result = await self.coordinator.settle(trigger: .healthKitSleepObserver)
+            await self.decideActions(after: result, pass: pass)
+            if self.takeNewSettlement(result) {
+                await self.refreshScene(settlementChanged: true)
+            }
+            await self.afterSuccessfulSettlement(result)
         }
-        await afterSuccessfulSettlement(result)
     }
 
     /// `workoutType` 交付：最近 1 小时内结束的 Apple Watch 锻炼才算「刚结束」，取最晚一条。
@@ -204,7 +233,9 @@ public actor TriggerHub {
 
     /// BGAppRefreshTask：网络超时 20 秒（`timeout` 默认 `AppCoreConstants.Background.networkTimeout`，测试可缩短）；
     /// 返回是否成功（调用方据此 `setTaskCompleted`；重新 submit 由 `BackgroundRefreshRunner.run` 在调这里之前做）。
-    /// 超时即返回，不等在飞的结算（`withTimeout` 不等输家）。
+    /// 超时即返回，不等在飞的结算（`withTimeout` 不等输家）；在飞的那次由本代的通行证持有，跑完之前新一代不开始（类型注释「代际闸」）。
+    /// 接了代际闸时，新一代的这次先等旧一代交还（最多 `AppCoreConstants.Pipeline.handoverTimeout`，只在档案刚重建时发生），
+    /// 这段等待不计入 `timeout`；本代已被取代时返回 false。
     ///
     /// 设备锁定时静默退出、返回 false（规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」）：热进程里组合根早已就绪，
     /// `HealthReadinessGate` 不再看锁屏，这里是 BG 路径上唯一的锁屏闸。WHOOP 与存储锁屏时照样可用、HealthKit 读不到——
@@ -220,18 +251,25 @@ public actor TriggerHub {
             logger.notice("设备锁定，后台刷新静默退出（解锁后由触发 3 结算与刷新）")
             return false
         }
+        return await gated("后台刷新") { pass in
+            await self.backgroundPipeline(pass: pass, timeout: timeout, backfillTimeout: backfillTimeout)
+        } ?? false
+    }
+
+    /// 触发 4 的流水线本体（已在闸内）。限时的结算与回填由通行证持有（`bounded`）。
+    private func backgroundPipeline(pass: PipelinePass?, timeout: TimeInterval, backfillTimeout: TimeInterval) async -> Bool {
         let coordinator = self.coordinator
-        guard let result = await withTimeout(seconds: timeout, operation: {
+        guard let result = await bounded(seconds: timeout, pass: pass, {
             await coordinator.settle(trigger: .backgroundRefresh)
         }) else {
             logger.notice("后台刷新超过 \(timeout, privacy: .public) 秒，按失败结束")
             return false
         }
-        await decideActions(after: result)
+        await decideActions(after: result, pass: pass)
         await refreshScene(settlementChanged: takeNewSettlement(result))
         await afterSuccessfulSettlement(result)
         if backfill != nil {
-            let finished = await withTimeout(seconds: backfillTimeout) { await self.continueBackfill() }
+            let finished = await bounded(seconds: backfillTimeout, pass: pass) { await self.runBackfill(pass: pass) }
             if finished == nil {
                 logger.notice("首次回填超过 BG 留给它的 \(backfillTimeout, privacy: .public) 秒，下次触发接着做")
             }
@@ -241,10 +279,10 @@ public actor TriggerHub {
 
     // MARK: - 私有：结算成功之后（动作决定；检测器通知、实验单元的迟到补填、周任务）
 
-    /// 结算成功才做动作决定（见类型注释「动作决定」）；排在场景刷新之前，最多等 `actionTimeout`。
-    private func decideActions(after result: SettlementResult) async {
+    /// 结算成功才做动作决定（见类型注释「动作决定」）；排在场景刷新之前，最多等 `actionTimeout`（超时后在飞的那次由通行证持有）。
+    private func decideActions(after result: SettlementResult, pass: PipelinePass?) async {
         guard Self.isSuccessfulSettlement(result), let actions else { return }
-        let finished: Void? = await withTimeout(seconds: actionTimeout) { await actions.afterSettlement() }
+        let finished: Void? = await bounded(seconds: actionTimeout, pass: pass) { await actions.afterSettlement() }
         if finished == nil {
             logger.notice("动作决定超过 \(self.actionTimeout, privacy: .public) 秒，场景不等它（决定落了之后的刷新带上字幕）")
         }
@@ -265,6 +303,35 @@ public actor TriggerHub {
         case .settled, .provisional, .corrected: true
         case .alreadySettled, .pending, .noData, .needsReauthorization, .rateLimited: false
         }
+    }
+
+    // MARK: - 私有：代际闸
+
+    /// 在代际闸里跑一段流水线（类型注释「代际闸」）：没接闸直接跑（通行证为 nil）；本代已被新一代取代时不跑、返回 nil。
+    /// 流水线跑完即交还通行证，闸等它持有的在飞工作结束才放行下一代（调用方不等）。
+    private func gated<Value: Sendable>(_ entry: String, _ body: (PipelinePass?) async -> Value) async -> Value? {
+        guard let gate else { return await body(nil) }
+        guard let pass = await gate.enter(generation: generation) else {
+            logger.notice("本代触发中枢（\(self.generation, privacy: .public)）已被新一代取代，\(entry, privacy: .public) 不跑")
+            return nil
+        }
+        let value = await body(pass)
+        gate.release(pass)
+        return value
+    }
+
+    /// 限时等一步：`seconds` 内完成给结果，否则返回 nil 并取消它（与 `withTimeout` 同一语义）。这一步的任务由通行证持有——
+    /// 超时后它还在跑时，本代不算交还（新一代不与它重叠）。
+    private func bounded<Value: Sendable>(
+        seconds: TimeInterval, pass: PipelinePass?, _ operation: @escaping @Sendable () async -> Value
+    ) async -> Value? {
+        let task = Task { await operation() }
+        pass?.hold(task)
+        guard let value = await withTimeout(seconds: seconds, operation: { await task.value }) else {
+            task.cancel()
+            return nil
+        }
+        return value
     }
 
     // MARK: - 私有：场景刷新合并

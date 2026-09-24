@@ -187,6 +187,24 @@ struct AdoptionJudgeTests {
         #expect(judge([walk], nil) == .unassessable)
     }
 
+    @Test("上不了屏的决定不算投放（裁定 R-A26 修订）：不进冷却与轮换记录、没有采纳窗口、没有字幕种类；同一条上得了屏时照常")
+    func maskedDecisionIsNotDelivered() {
+        for decision in [S.decide(S.with([.stepsDrift])), S.decide(S.with([.sleepDebt])), S.decide(S.with([.hrvBelowBand]))] {
+            #expect(decision.isIssued && decision.issued != nil && decision.subtitleKind == .action)
+            #expect(AdoptionJudge.window(for: decision, calendar: S.calendar) != nil)
+            let masked = DailyActionDecision(
+                cycleID: decision.cycleID, dayIndex: decision.dayIndex, decidedAt: decision.decidedAt, action: decision.action,
+                chosenSource: decision.chosenSource, parameters: decision.parameters, variant: decision.variant,
+                consolidatedAfter: decision.consolidatedAfter, text: decision.text, morning: decision.morning, evening: decision.evening,
+                evaluation: decision.evaluation, blocked: decision.blocked, deviceInconsistent: decision.deviceInconsistent,
+                engineVersion: decision.engineVersion, libraryTag: decision.libraryTag, supersedesDecidedAt: nil, maskedBySystemState: true
+            )
+            #expect(masked.isMasked && masked.morning == decision.morning && masked.evening == decision.evening, "时窗照旧记着")
+            #expect(!masked.isIssued && masked.issued == nil && masked.subtitleKind == nil)
+            #expect(AdoptionJudge.window(for: masked, calendar: S.calendar) == nil)
+        }
+    }
+
     @Test("窗口关闭时刻：A 20:00 + 2 h、D 24:00 + 2 h、B/C 下一个主睡眠、W 送达 + 7 天、E 无窗口")
     func windows() throws {
         func window(_ decision: DailyActionDecision) -> AdoptionWindow? {

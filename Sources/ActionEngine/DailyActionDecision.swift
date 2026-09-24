@@ -36,7 +36,8 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
     /// 替代决定（安全降级，或替代上不了屏的决定，裁定 R-A26）所替代的那条的 `decidedAt`（Task 16 填）；选择器给的恒为 nil。
     public let supersedesDecidedAt: Date?
     /// 决定时字幕行被系统状态句占着（临时结算 / 需要重新连接 WHOOP，`SubtitleComposer.systemState` 非 nil）：这条决定上不了屏，
-    /// 粘性不保护它，下一次上得了屏的结算的重算替代它（裁定 R-A26，Task 16 的服务填 `true`）。选择器给的、上得了屏的恒为 nil——
+    /// 粘性不保护它，下一次上得了屏的结算的重算替代它（裁定 R-A26，Task 16 的服务填 `true`）；没被替代的不算投放（`isIssued`，
+    /// R-A26 修订）。选择器给的、上得了屏的恒为 nil——
     /// nil 不编码，旧事件与可上屏的决定的 detail 逐位不变；解码缺键为 nil。
     public let maskedBySystemState: Bool?
 
@@ -85,9 +86,14 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
         maskedBySystemState == true
     }
 
-    /// 已投放：早窗或晚窗至少一个非空（时窗只在有文案时给）。冷却与措辞轮换只数这些。
+    /// 已投放：早窗或晚窗至少一个非空（时窗只在有文案时给），且决定时没被系统状态句占着。冷却与措辞轮换只数这些，采纳也只判这些
+    ///（`AdoptionJudge.window`）。
+    ///
+    /// 上不了屏的决定（`isMasked`，裁定 R-A26）不算投放（R-A26 修订，2026-09-24）：它被下一次上得了屏的结算替代时，算的是替代的那条；
+    /// 一直没被替代（整天都是临时结算）的就是从没显示过——不进冷却与措辞轮换、不判采纳（与 E 一样没有窗口）。只看决定自己的标志，
+    /// 同一份事件表逐位同一结论。选择器给的决定恒不带这个标志，`ActionSelector.replay` 与选择器的输出不受影响。
     public var isIssued: Bool {
-        morning != nil || evening != nil
+        !isMasked && (morning != nil || evening != nil)
     }
 
     /// 已投放时的冷却 / 轮换记录；没投放为 nil。
