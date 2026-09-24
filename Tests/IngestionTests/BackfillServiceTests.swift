@@ -148,7 +148,7 @@ struct BackfillServiceTests {
             return
         }
         #expect(await whoop.calls(for: .sleeps).map(\.nextToken) == [nil, "sleeps-25", "sleeps-50", "sleeps-50", "sleeps-75", "sleeps-100"])
-        #expect(await whoop.calls.allSatisfy { $0.start == Self.windowStart && $0.end == Self.now }, "窗口是第一次运行时定下的")
+        #expect(await whoop.calls.allSatisfy { $0.start == Self.windowStart && $0.end == Self.now }, "窗口在拉到第一页时定下，此后不变")
         #expect(event.requestsUsed == 14)
         #expect(event.sleeps == 120)
         #expect(event.runs == 3)
@@ -209,12 +209,43 @@ struct BackfillServiceTests {
         #expect(await whoop.calls(for: .recoveries).map(\.nextToken) == [nil, "recoveries-25", "recoveries-25", "recoveries-50", "recoveries-75"])
     }
 
-    @Test("同一处连续瞬时失败：第 3 次丢掉游标从最新一页重拉；第 6 次放弃 WHOOP 这一步（没拉完的记截断），回填照样完成、放开追赶")
-    func stuckCursorIsResetThenAbandoned() async throws {
+    @Test("网络层失败（离线、超时、5xx）不计入连续失败：离线期间反复触发不丢游标、不放弃，网络恢复后从原游标接着拉完、不截断")
+    func networkFailuresNeverResetOrAbandon() async throws {
         let store = try makeStore()
         let whoop = FakeBackfillWhoop(.days(0..<100))
-        // recovery 第 2 页起一直失败（游标过期、或属于断开前的另一个账号——WHOOP 回 4xx，适配器收敛成瞬时失败）。
-        for call in 2...7 { await whoop.fail(.recoveries, onCall: call, with: .transient) }
+        // recovery 第 2 页起连着 8 次触发都在离线（地铁、航班上每次解锁都是一次触发）。
+        for call in 2...9 { await whoop.fail(.recoveries, onCall: call, with: .transient) }
+        let engine = FakeEngine()
+        let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
+
+        for attempt in 1...8 {
+            guard case .inProgress(let progress) = await service.run(engine: engine) else {
+                Issue.record("离线的第 \(attempt) 次触发应停在进行中")
+                return
+            }
+            #expect(progress.failureStreak == 0, "网络层失败说明不了游标坏了")
+            #expect(progress.recoveries.nextToken == "recoveries-25", "游标一直留着")
+            #expect(progress.recoveries.isTruncated == false)
+            #expect(progress.issue == .whoopTransient)
+        }
+        guard case .completed(let event) = await service.run(engine: engine) else {
+            Issue.record("网络恢复后应接着拉完")
+            return
+        }
+        #expect(event.truncatedResources.isEmpty)
+        #expect(event.recoveries == 90)
+        #expect(event.cycles == 90)
+        #expect(await whoop.calls(for: .recoveries).map(\.nextToken)
+            == [nil] + Array(repeating: "recoveries-25", count: 9) + ["recoveries-50", "recoveries-75"])
+        #expect(await engine.calls.count == 1)
+    }
+
+    @Test("WHOOP 连续拒绝同一处（4xx、解不开）：第 3 次丢掉游标从最新一页重拉；第 6 次只放弃这一类（记截断），后面的资源照拉，回填照样完成并重放")
+    func rejectedCursorIsResetThenResourceAbandoned() async throws {
+        let store = try makeStore()
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        // recovery 第 2 页起一直被拒（游标过期、或属于断开前的另一个账号——WHOOP 回 4xx）。
+        for call in 2...7 { await whoop.fail(.recoveries, onCall: call, with: .rejected) }
         let engine = FakeEngine()
         let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
 
@@ -224,24 +255,58 @@ struct BackfillServiceTests {
                 return
             }
             #expect(progress.failureStreak == attempt)
+            #expect(progress.issue == .whoopRejected)
             #expect(progress.recoveries.nextToken == "recoveries-25", "前两次照原游标重试")
         }
         guard case .inProgress(let reset) = await service.run(engine: engine) else {
             Issue.record("第 3 次应停在进行中")
             return
         }
-        #expect(reset.recoveries.nextToken == nil, "第 3 次失败后丢掉游标")
+        #expect(reset.recoveries.nextToken == nil, "第 3 次被拒后丢掉游标")
         for _ in 4...5 { _ = await service.run(engine: engine) }
         guard case .completed(let event) = await service.run(engine: engine) else {
-            Issue.record("第 6 次失败后应放弃 WHOOP 这一步并完成")
+            Issue.record("第 6 次被拒后应放弃 recovery 这一类、接着拉周期并完成")
             return
         }
-        #expect(event.truncatedResources == ["recoveries", "cycles"])
+        #expect(event.truncatedResources == ["recoveries"], "只截断坏掉的那一类")
         #expect(await whoop.calls(for: .recoveries).map(\.nextToken) == [nil, "recoveries-25", "recoveries-25", "recoveries-25", nil, nil, nil])
-        #expect(await whoop.calls(for: .cycles).isEmpty)
+        #expect(await whoop.calls(for: .cycles).count == 4, "周期照拉：放弃 recovery 不连累后面的资源")
+        #expect(event.cycles == 90)
+        #expect(event.recoveries == 25)
+        #expect(event.replayedUpTo == "99")
+        #expect(await engine.calls == [FakeEngine.Call(cycleID: CycleID("99"), forceReplay: true)])
         #expect(await service.blocksCatchUp() == false)
-        #expect(event.replayedUpTo == nil)
-        #expect(await engine.calls.isEmpty, "周期排在最后、一页都没落：没有已闭合周期可重放，孤儿睡眠与 recovery 引擎看不见")
+    }
+
+    @Test("等 WHOOP 连接的那几天不算进回填窗：一页都还没拉到之前，每次运行把窗口对齐到这次运行的时刻")
+    func windowIsAnchoredWhenFetchingActuallyStarts() async throws {
+        let store = try makeStore()
+        let clock = SteppingClock(Self.now.addingTimeInterval(-10 * 86_400))
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        await whoop.setStandingError(.notConnected)
+        let service = service(whoop: whoop, store: store, health: FakeBackfillHealth(), now: { clock.now })
+
+        // 首启引导里点了「稍后再连」：前台触发照样开了回填，停在等连接。
+        guard case .inProgress(let waiting) = await service.run(engine: FakeEngine()) else {
+            Issue.record("未连接应停在进行中")
+            return
+        }
+        #expect(waiting.windowEnd == clock.now)
+        let callsWhileWaiting = await whoop.calls.count
+
+        // 十天后才连上 WHOOP：窗口 = 连上那一刻往前 90 天，不是第一次判定往前 90 天（否则前 10 天白拉、近 10 天留给追赶）。
+        clock.advance(by: 10 * 86_400)
+        await whoop.setStandingError(nil)
+        guard case .completed(let event) = await service.run(engine: FakeEngine()) else {
+            Issue.record("连上之后应跑完")
+            return
+        }
+        #expect(event.windowStart == Self.windowStart)
+        #expect(event.windowEnd == Self.now)
+        #expect(await whoop.calls.dropFirst(callsWhileWaiting).allSatisfy { $0.start == Self.windowStart && $0.end == Self.now })
+        #expect(event.cycles == 90)
+        #expect(event.elapsedSeconds == 0, "历时从真正开始拉 WHOOP 算起")
+        #expect(event.runs == 2)
     }
 
     @Test("全量重放连续失败 3 次：不再等，按没有重放完成（放开追赶；下一次结算的引擎会因行错位自己全量重放）")

@@ -22,10 +22,11 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
     }
 
     public var phase: Phase
-    /// 回填窗 `[windowStart, windowEnd)`：第一次判定时的 [now − 90 天, now)，此后不变——游标只对同一组查询参数有效。
+    /// 回填窗 `[windowStart, windowEnd)`：[now − 90 天, now)。第一页拉到之前每次运行都重新对齐（在等 WHOOP 连接的那几天不算进窗口），
+    /// 拉到第一页之后不再变——游标只对同一组查询参数有效。
     public var windowStart: Date
     public var windowEnd: Date
-    /// 第一次判定的时刻（= `windowEnd`）。
+    /// 窗口最后一次对齐的时刻（= `windowEnd`）：开始真正拉 WHOOP 的那次运行。
     public var startedAt: Date
     public var sleeps = BackfillResourceProgress()
     public var recoveries = BackfillResourceProgress()
@@ -46,8 +47,8 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
     public var runs = 0
     /// 各次运行的时长之和，秒（注入的时钟量，测试里固定为 0）。
     public var activeSeconds: Double = 0
-    /// 同一处连续失败的次数（WHOOP 瞬时失败、全量重放抛错）；推进一步就清零。到了门槛就换条路走，不让回填永远挡着追赶
-    ///（`BackfillPlanner.cursorResetAfterFailures` / `abandonWhoopAfterFailures` / `replayAttempts`）。
+    /// 同一处连续失败的次数（WHOOP 被拒、全量重放抛错；瞬时失败不计）；推进一步就清零。到了门槛就换条路走，不让回填永远挡着追赶
+    ///（`BackfillPlanner.cursorResetAfterFailures` / `abandonResourceAfterFailures` / `replayAttempts`）。
     public var failureStreak = 0
     /// 最近一次停下的原因；顺利推进时清空。
     public var issue: BackfillIssue?
@@ -68,6 +69,11 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
 
     /// 完成或不需要：不再做任何事，追赶放行。
     public var isFinished: Bool { phase == .completed || phase == .notNeeded }
+
+    /// 还在 WHOOP 阶段、一页都没拉到（也没有哪一类被放弃）：没有游标，窗口可以重新对齐。
+    public var hasNotFetchedAnyPage: Bool {
+        phase == .whoop && BackfillResource.allCases.allSatisfy { self[$0].pages == 0 && !self[$0].isDone }
+    }
 
     /// 按资源取进度。
     public subscript(resource: BackfillResource) -> BackfillResourceProgress {

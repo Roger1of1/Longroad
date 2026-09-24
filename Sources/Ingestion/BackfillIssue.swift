@@ -8,8 +8,10 @@ public enum BackfillIssue: String, Sendable, Codable {
     case whoopNeedsReauthorization
     /// WHOOP 429：暂停到 `pausedUntil`（`X-RateLimit-Reset`）之后。
     case whoopRateLimited
-    /// 网络等瞬时失败：下次触发从同一游标重试。
+    /// 离线、超时、WHOOP 5xx 等没得到答复的失败：下次触发从同一游标重试，不计入连续失败。
     case whoopTransient
+    /// WHOOP 答复了却拒绝（4xx、回包解不开）：下次触发重试；连续 3 次丢掉游标、6 次放弃这一类（`BackfillPlanner`）。
+    case whoopRejected
     /// 设备锁定，HealthKit 读不到（规格 11.5「锁屏读不到就留到下次」）。
     case healthLocked
     /// HealthKit 来源缓存还没刷上（依赖 HealthKit 的一半没补齐，首启引导中常见）。

@@ -146,6 +146,22 @@ struct BackfillTriggerTests {
         #expect(limited.value.hasPrefix("进行中 · WHOOP 睡眠 0/90 天 · 请求 3/16 · 暂停：WHOOP 限流，"))
         #expect(limited.verdict == false)
 
+        let offline = DebugDigest.backfillRow(Self.progress {
+            $0.sleeps.isDone = true
+            $0.requestsUsed = 5
+            $0.issue = .whoopTransient
+        }, timeZone: zone)
+        #expect(offline.value == "进行中 · WHOOP recovery 0/90 天 · 请求 5/16 · 暂停：WHOOP 请求没得到答复（离线、超时或 5xx），下次触发重试")
+
+        let rejected = DebugDigest.backfillRow(Self.progress {
+            $0.sleeps.isDone = true
+            $0.requestsUsed = 6
+            $0.failureStreak = 2
+            $0.issue = .whoopRejected
+        }, timeZone: zone)
+        #expect(rejected.value == "进行中 · WHOOP recovery 0/90 天 · 请求 6/16 · 暂停：WHOOP 拒绝了请求（连续 2 次），下次触发重试")
+        #expect(rejected.verdict == false)
+
         let locked = DebugDigest.backfillRow(Self.progress {
             $0.phase = .health
             $0.dailiesIngested = 42

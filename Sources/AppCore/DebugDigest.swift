@@ -142,7 +142,8 @@ public enum DebugDigest {
             "暂停：WHOOP 限流" + (progress.pausedUntil.map { "，至 \(clock($0, timeZone: timeZone))" } ?? "")
         case .whoopNotConnected: "暂停：等 WHOOP 连接"
         case .whoopNeedsReauthorization: "暂停：WHOOP 需要重新授权"
-        case .whoopTransient: "暂停：WHOOP 请求失败，下次触发重试"
+        case .whoopTransient: "暂停：WHOOP 请求没得到答复（离线、超时或 5xx），下次触发重试"
+        case .whoopRejected: "暂停：WHOOP 拒绝了请求（连续 \(progress.failureStreak) 次），下次触发重试"
         case .healthLocked: "暂停：锁屏读不到 HealthKit，解锁后继续"
         case .healthNotReady: "暂停：HealthKit 来源缓存未就绪"
         case .engineUnavailable: "暂停：档案未就绪，还没有引擎"

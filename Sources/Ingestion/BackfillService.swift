@@ -19,8 +19,10 @@ import WhoopClient
 ///
 /// 1. **WHOOP**：睡眠 → recovery → 周期（顺序的理由见 `BackfillResource`），每类逐页拉（`WhoopBackfillReading`，每页 25 条），
 ///    每页落库之后才把游标写回进度行——进程随时被回收，最坏重拉一页（`.unchanged`），不会漏页。429 → 暂停到
-///    `X-RateLimit-Reset` 之后；未连接、需要重新授权、瞬时失败 → 停在页边界，下次触发同一游标重试。每类有页数上限
+///    `X-RateLimit-Reset` 之后；未连接、需要重新授权、瞬时失败、被拒 → 停在页边界，下次触发同一游标重试。每类有页数上限
 ///   （合计 16 = 规格 11.3「约 16 次」），这是回填自己的一次性额度，不计入日常 12 次（`WhoopRequestBudget` 碰都不碰）。
+///    窗口在**第一页真正拉到之前**每次运行都重新对齐到这次运行的时刻：首启引导里点了「稍后再连」的用户，回填从那时起就开了、
+///    停在等连接，几天后连上时窗口若还停在第一次判定那一刻，最前面几天白拉、最近几天反倒留给追赶。
 /// 2. **HealthKit**：库里窗内每个已闭合、还没有日聚合、算得出白天窗的周期，调 `HealthSummarising.appleDaily`
 ///   （生产是 `HealthKitSource.appleDaily`，与日常结算同一个入口），同时在飞 ≤ `BackfillPlanner.healthConcurrency` 个。
 ///    锁屏（`protectedDataUnavailable`）或来源缓存没刷上 → 已读到的照样落库，其余留到下次（规格 11.5「锁屏读不到就留到下次」）；
@@ -30,9 +32,11 @@ import WhoopClient
 ///    再作废本周的周更估计（`_ageWeekly`：它是回填之前按薄历史算的；`_ageLag` / `_bodyShape` 不动，同一周重算对它们是空操作）。
 ///    没有引擎（档案缺失）→ 停在这一步等档案齐。最后落一条 `backfill` 摘要事件（`BackfillEvent`）并把进度记成完成。
 ///
-/// 不会永远卡住（未完成时追赶被挡着）：同一处 WHOOP 请求连续瞬时失败 3 次丢掉游标从最新一页重拉，6 次放弃 WHOOP 这一步
-///（没拉完的记截断）；全量重放连续失败 3 次按没有重放完成（`BackfillPlanner` 的三个门槛）。未连接、需要重新授权、限流、锁屏、
-/// 档案缺失都是会自己好的状态，不计入。
+/// 不会永远卡住（未完成时追赶被挡着）：同一处 WHOOP 请求连续被拒（`WhoopReadError.rejected`：WHOOP 答复了 4xx 或回包解不开）
+/// 3 次丢掉游标从最新一页重拉，6 次放弃**这一类**（记截断，后面的资源照拉——周期排在最后，放弃 recovery 不能连带丢掉周期）；
+/// 全量重放连续失败 3 次按没有重放完成（`BackfillPlanner` 的三个门槛）。未连接、需要重新授权、限流、瞬时失败（离线、超时、5xx：
+/// 没得到答复，说明不了游标坏了）、锁屏、档案缺失都是会自己好的状态，不计入——离线时每次解锁都是一次触发，计进去的话一趟地铁
+/// 就能把游标丢掉（重拉的页计入页数上限，等于截断）、一次航班就能把整段回填放弃掉。
 ///
 /// 年龄账本：回填把开始早于 `_ageWeekly` 账本边界的周期写进库，下次周更 `AgeService.verifiedLedger` 数行数对不上会自己整表重建；
 /// 这里作废本周估计，是让「下次周更」提前到回填完成后的第一次结算，而不是等到下周一。
@@ -139,6 +143,13 @@ public actor BackfillService: BackfillGating {
             case .completed: return .alreadyCompleted
             case .whoop, .health, .replay: break
             }
+            if progress.hasNotFetchedAnyPage, progress.windowEnd != started {
+                // 一页都还没拉到（在等 WHOOP 连接、或第一页就失败）：没有游标，窗口对齐到这次运行（类型注释「三个阶段」第 1 步）。
+                let window = BackfillPlanner.window(endingAt: started)
+                progress.windowStart = window.lowerBound
+                progress.windowEnd = window.upperBound
+                progress.startedAt = started
+            }
             progress.runs += 1
 
             if progress.phase == .whoop {
@@ -223,8 +234,10 @@ public actor BackfillService: BackfillGating {
                 )
             } catch let error as WhoopReadError {
                 note(error, in: &progress, at: timestamp)
-                guard error == .transient else { return false }
-                return giveUpOnStuckWhoop(&progress, resource: resource)
+                guard error == .rejected, abandonIfStuck(&progress, resource: resource) else { return false }
+                // 这一类放弃了：记截断，接着拉下一类。
+                try await save(progress)
+                continue
             }
             progress.failureStreak = 0
             progress.requestsUsed += 1
@@ -282,23 +295,24 @@ public actor BackfillService: BackfillGating {
         }
     }
 
-    /// 同一处连续瞬时失败的兜底（回填不能永远挡着追赶）：连续 `BackfillPlanner.cursorResetAfterFailures` 次 → 丢掉游标，
+    /// 同一处连续被拒的兜底（回填不能永远挡着追赶）：连续 `BackfillPlanner.cursorResetAfterFailures` 次 → 丢掉游标，
     /// 这一类从最新一页重拉（游标可能过期或属于断开前的另一个账号；重拉的页 `.unchanged`、计入页数上限）；连续
-    /// `abandonWhoopAfterFailures` 次 → 放弃 WHOOP 这一步，没拉完的资源记截断，接着做日聚合与重放。返回 true = 已放弃（这一步算完）。
-    private func giveUpOnStuckWhoop(_ progress: inout BackfillProgress, resource: BackfillResource) -> Bool {
+    /// `abandonResourceAfterFailures` 次 → 放弃这一类，记截断，连续计数清零，后面的资源照拉。返回 true = 这一类已放弃。
+    /// 只由 `.rejected` 调：瞬时失败（离线、超时、5xx）说明不了游标坏了，不计（类型注释「不会永远卡住」）。
+    private func abandonIfStuck(_ progress: inout BackfillProgress, resource: BackfillResource) -> Bool {
         progress.failureStreak += 1
-        if progress.failureStreak >= BackfillPlanner.abandonWhoopAfterFailures {
-            for pending in BackfillResource.allCases where !progress[pending].isDone {
-                progress[pending].isDone = true
-                progress[pending].isTruncated = true
-            }
+        if progress.failureStreak >= BackfillPlanner.abandonResourceAfterFailures {
+            progress[resource].isDone = true
+            progress[resource].isTruncated = true
             progress.failureStreak = 0
-            logger.error("回填的 WHOOP 请求连续失败 \(BackfillPlanner.abandonWhoopAfterFailures, privacy: .public) 次，放弃没拉完的部分")
+            logger.error(
+                "回填 \(resource.rawValue, privacy: .public) 连续被拒 \(BackfillPlanner.abandonResourceAfterFailures, privacy: .public) 次，放弃这一类没拉完的部分"
+            )
             return true
         }
         if progress.failureStreak >= BackfillPlanner.cursorResetAfterFailures, progress[resource].nextToken != nil {
             progress[resource].nextToken = nil
-            logger.notice("回填 \(resource.rawValue, privacy: .public) 的游标连续失败，丢掉游标从最新一页重拉")
+            logger.notice("回填 \(resource.rawValue, privacy: .public) 的游标连续被拒，丢掉游标从最新一页重拉")
         }
         return false
     }
@@ -316,6 +330,8 @@ public actor BackfillService: BackfillGating {
             progress.issue = .whoopNeedsReauthorization
         case .transient:
             progress.issue = .whoopTransient
+        case .rejected:
+            progress.issue = .whoopRejected
         }
         progress.issueDetail = String(describing: error)
     }

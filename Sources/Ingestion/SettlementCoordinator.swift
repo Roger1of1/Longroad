@@ -20,13 +20,17 @@ public protocol WhoopReading: Sendable {
     func cycles(start: Date, end: Date?) async throws -> [CycleRecord]
 }
 
-/// 从 WhoopClient 的错误里只暴露编排器关心的四类。
+/// 从 WhoopClient 的错误里只暴露编排器关心的五类（分类见 `WhoopAPIAdapter`）。
 public enum WhoopReadError: Error, Sendable, Equatable {
     /// 没有 client ID：从没连过，或本人在设置页断开了 WHOOP。与「需要重新授权」分开：它不落标志行、还解除挂着的标志。
     case notConnected
     case needsReauthorization
     case rateLimited(resetAfter: TimeInterval)
+    /// 没得到 WHOOP 的答复（离线、超时、连接中断）或 WHOOP 5xx：过一会儿原样重试就会好。
     case transient
+    /// WHOOP 答复了却拒绝了这次请求（401 / 429 之外的 4xx，含 404）或回包解不开：原样重试多半还是这样。
+    /// 日常结算与 `.transient` 同样处理（等下一个触发）；首次启动回填据此认定游标坏了（`BackfillService`）。
+    case rejected
 }
 
 /// HealthKit 侧的白天聚合（阶段 2 计划 R-16-4）。生产实现是 `HealthKitSummaryAdapter`。
@@ -207,7 +211,7 @@ public actor SettlementCoordinator {
                 return .needsReauthorization
             case .rateLimited(let resetAfter):
                 return .rateLimited(retryAfter: resetAfter)
-            case .transient:
+            case .transient, .rejected:
                 logger.notice("本次拉取失败，等待下一个触发")
                 return .noData
             }
