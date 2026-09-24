@@ -104,7 +104,8 @@ public enum AppCoreConstants {
         public static let walkIDPrefix = "focus.walk."
         /// 文案占位（Task 15 定文案；本任务只做调度器）。
         public static let walkTitle = "起身走走"
-        /// 正文：「走 N 分钟」，N 为节奏表的走动分钟数（规格 10.6：动作参数不是度量，允许出现在字幕 / 通知里）。
+        /// 正文：「走 N 分钟」，N 为该走动段自己的分钟数（阶段 4 Task 8：实验会话每对节奏可以不同；规格 10.6：动作参数不是度量，
+        /// 允许出现在字幕 / 通知里）。
         public static let walkBodyPrefix = "走 "
         public static let walkBodySuffix = " 分钟"
         /// 急性红色通知每日 ≤ 1 条（规格 7.4「急性红色 ≤1 条/日且豁免周预算」）。

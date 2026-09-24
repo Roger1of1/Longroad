@@ -5,7 +5,7 @@ import VitalsCore
 
 @Suite("归约器：(state, event) → (state, effects)")
 struct ReducerTests {
-    let startEvent = FocusEvent.start(kind: .reading, at: FocusFixture.start, statusTier: .go, rhythm: Rhythm.standard(for: .go), id: FocusFixture.id)
+    let startEvent = FocusEvent.start(kind: .reading, at: FocusFixture.start, statusTier: .go, rhythms: [Rhythm.standard(for: .go)], id: FocusFixture.id, experimentTag: nil)
 
     func content(_ state: FocusSessionState, at minutes: Double, weather: [UpcomingWeather] = []) -> LiveActivityContent {
         LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(minutes), cost: state.cost, upcomingWeather: weather)
@@ -27,7 +27,7 @@ struct ReducerTests {
 
     @Test("开始运动会话：没有走动通知")
     func startExerciseHasNoNotifications() {
-        let event = FocusEvent.start(kind: .exercise, at: FocusFixture.start, statusTier: .steady, rhythm: Rhythm.standard(for: .steady), id: FocusFixture.id)
+        let event = FocusEvent.start(kind: .exercise, at: FocusFixture.start, statusTier: .steady, rhythms: [Rhythm.standard(for: .steady)], id: FocusFixture.id, experimentTag: nil)
         let transition = FocusSessionMachine.reduce(nil, event: event)
         #expect(transition.state?.kind == .exercise)
         #expect(!transition.effects.contains { if case .scheduleWalkNotifications = $0 { true } else { false } })
@@ -37,27 +37,27 @@ struct ReducerTests {
     @Test("开始：进行中忽略；结束后可再开始")
     func startWhileActiveIgnored() {
         let active = FocusFixture.reading(tier: .go)
-        let ignored = FocusSessionMachine.reduce(active, event: .start(kind: .exercise, at: FocusFixture.at(20), statusTier: nil, rhythm: Rhythm.standard(for: nil), id: UUID()))
+        let ignored = FocusSessionMachine.reduce(active, event: .start(kind: .exercise, at: FocusFixture.at(20), statusTier: nil, rhythms: [Rhythm.standard(for: nil)], id: UUID(), experimentTag: nil))
         #expect(ignored.state == active)
         #expect(ignored.effects.isEmpty)
 
         var ended = active
         FocusSessionMachine.end(&ended, at: FocusFixture.at(30), reason: .user)
         let newID = UUID()
-        let restarted = FocusSessionMachine.reduce(ended, event: .start(kind: .reading, at: FocusFixture.at(40), statusTier: .care, rhythm: Rhythm.standard(for: .care), id: newID))
+        let restarted = FocusSessionMachine.reduce(ended, event: .start(kind: .reading, at: FocusFixture.at(40), statusTier: .care, rhythms: [Rhythm.standard(for: .care)], id: newID, experimentTag: nil))
         #expect(restarted.state?.id == newID)
         #expect(restarted.state?.start == FocusFixture.at(40))
         #expect(restarted.state?.isEnded == false)
         // 兜底到点但还没 end 的会话不能被 .start 直接覆盖（会留下 end == nil 的孤儿、丢掉 ended 事件与成本）：忽略；
         // 先 tick 按兜底收尾，再开始。
-        let restartAt = FocusSessionMachine.reduce(active, event: .start(kind: .reading, at: FocusFixture.at(180), statusTier: .go, rhythm: Rhythm.standard(for: .go), id: newID))
+        let restartAt = FocusSessionMachine.reduce(active, event: .start(kind: .reading, at: FocusFixture.at(180), statusTier: .go, rhythms: [Rhythm.standard(for: .go)], id: newID, experimentTag: nil))
         #expect(restartAt.state == active)
         #expect(restartAt.effects.isEmpty)
         let closed = FocusSessionMachine.reduce(active, event: .tick(at: FocusFixture.at(180)))
         #expect(closed.state?.end == FocusFixture.at(180))
         #expect(closed.state?.endReason == .timeout)
         #expect(closed.effects.contains(.recordEvent(FocusLogEntry(sessionID: FocusFixture.id, at: FocusFixture.at(180), payload: .ended(.timeout)))))
-        let timedOut = FocusSessionMachine.reduce(closed.state, event: .start(kind: .reading, at: FocusFixture.at(180), statusTier: .go, rhythm: Rhythm.standard(for: .go), id: newID))
+        let timedOut = FocusSessionMachine.reduce(closed.state, event: .start(kind: .reading, at: FocusFixture.at(180), statusTier: .go, rhythms: [Rhythm.standard(for: .go)], id: newID, experimentTag: nil))
         #expect(timedOut.state?.id == newID)
     }
 

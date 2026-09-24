@@ -12,12 +12,24 @@ public enum FocusSessionMachine {
 
     // MARK: - 预排
 
-    /// 开始一段会话：段表一次算到兜底时刻。`rhythm` 是节奏注入点（默认表 `Rhythm.standard(for:)`，设置页或阶段 4 随机化可换）。
-    public static func start(kind: FocusKind, at start: Date, statusTier: StatusTier?, rhythm: Rhythm, id: UUID) -> FocusSessionState {
-        FocusSessionState(
-            id: id, kind: kind, start: start, rhythm: rhythm, statusTier: statusTier,
-            plannedSegments: plannedSegments(kind: kind, start: start, rhythms: [rhythm])
+    /// 开始一段会话：段表按每对节奏一次算到兜底时刻（`plannedSegments(kind:start:rhythms:)`）。
+    /// `rhythms` 必须非空（违反是调用方编程错误）；`rhythm` 记 `rhythms[0]`（记录列的节奏，首对完整时 == `pairRhythms[0]`），
+    /// `experimentArm` 记 `experimentTag`。只给一个节奏、标签 nil 时与 3.1.0 的 `start(kind:at:statusTier:rhythm:id:)` 逐位相同。
+    public static func start(
+        kind: FocusKind, at start: Date, statusTier: StatusTier?, rhythms: [Rhythm], id: UUID, experimentTag: String?
+    ) -> FocusSessionState {
+        precondition(!rhythms.isEmpty, "开始会话至少要一个节奏")
+        return FocusSessionState(
+            id: id, kind: kind, start: start, rhythm: rhythms[0], statusTier: statusTier,
+            plannedSegments: plannedSegments(kind: kind, start: start, rhythms: rhythms),
+            experimentArm: experimentTag
         )
+    }
+
+    /// 单一节奏、不做实验的开始（3.1.0 的原语，默认表 `Rhythm.standard(for:)` 或设置页覆盖）：
+    /// = `start(kind:at:statusTier:rhythms: [rhythm], id:experimentTag: nil)`。
+    public static func start(kind: FocusKind, at start: Date, statusTier: StatusTier?, rhythm: Rhythm, id: UUID) -> FocusSessionState {
+        self.start(kind: kind, at: start, statusTier: statusTier, rhythms: [rhythm], id: id, experimentTag: nil)
     }
 
     /// 预排段表（规格 10.5「按节奏表一次算出整段会话」）。
@@ -136,22 +148,29 @@ public enum FocusSessionMachine {
 
     // MARK: - 合格读段（规格 9.2）
 
-    /// 合格读段：读段、实际长度（按会话结束截断）≥ 10 分钟、且未被 3 小时兜底截断（实际终点早于兜底时刻）。
-    /// 会话尚未结束时按「将在兜底截断」判：预排在兜底时刻结束的读段不合格。
+    /// 合格读段：读段、实际长度（按会话结束截断）≥ 10 分钟、且**会话**未被 3 小时兜底截断（规格 9.2「会话未被 3 小时兜底截断」；
+    /// 裁定 R4-7-1，3.2.0 起为整场口径：兜底收尾多半是忘了结束，段内是否真在读书不可信，前面完整的读段也不合格）。
+    /// 会话尚未结束时按「将在兜底截断」判，整场都不合格（结局未定）。
     public static func isEligibleReadingSegment(_ segment: Segment, session: FocusSessionState) -> Bool {
-        guard segment.kind == .reading else { return false }
+        guard segment.kind == .reading, !endedByTimeout(session) else { return false }
         let cutoff = min(session.end ?? session.timeoutDate, session.timeoutDate)
         let effectiveEnd = min(segment.end, cutoff)
         let minutes = effectiveEnd.timeIntervalSince(segment.start) / 60
-        guard minutes >= Double(FocusConstants.minimumEligibleReadingMinutes) else { return false }
-        return effectiveEnd < session.timeoutDate
+        return minutes >= Double(FocusConstants.minimumEligibleReadingMinutes)
+    }
+
+    /// 会话是否（将）被兜底收尾：结束原因是 `.timeout`，或结束时刻（未结束按兜底时刻）不早于兜底时刻。
+    /// `end(_:at:reason:)` 把兜底之后补记的结束一律改记为 `.timeout`，两个条件在状态机产出的状态上等价；并列写是为了手工构造的状态。
+    public static func endedByTimeout(_ session: FocusSessionState) -> Bool {
+        session.endReason == .timeout || (session.end ?? session.timeoutDate) >= session.timeoutDate
     }
 
     // MARK: - 归约：(state, event) → (state, effects)
 
     /// 事件驱动的归约。`state == nil` 是空闲。所有时刻来自事件；`upcomingWeather` 是 Live Activity 内容要携带的
     /// 未来 3 h 天气转换（会话服务从最新场景快照取，默认空）。规则：
-    /// - `.start`：空闲或已结束（`end` 已写）→ 新会话 + 记事件 + 预约走动通知（读书）+ Live Activity + reload；未结束 → 忽略。
+    /// - `.start`：空闲或已结束（`end` 已写）→ 新会话（每对节奏、实验标签见 `start(kind:at:statusTier:rhythms:id:experimentTag:)`）
+    ///   + 记事件 + 预约走动通知（读书）+ Live Activity + reload；未结束 → 忽略。
     ///   已过兜底时刻但还没 `end` 的会话也算未结束：先用 `.tick` 按兜底收尾（ended 事件、成本、Live Activity 收尾都在那条路上），
     ///   再开始——直接覆盖会留下 `end == nil` 的孤儿记录，旧会话的事件与成本全丢。
     /// - `.tick`：进行中且到兜底 → 兜底收尾；进行中未到 → 刷新 Live Activity 内容（服务按 `==` 去重）；其余忽略。
@@ -163,11 +182,11 @@ public enum FocusSessionMachine {
     /// 收尾 effects 顺序固定：取消通知（读书）→ 记 `ended` 事件 → 算成本 → Live Activity 收尾内容 → 到期撤下 → reload。
     public static func reduce(_ state: FocusSessionState?, event: FocusEvent, upcomingWeather: [UpcomingWeather] = []) -> FocusTransition {
         switch event {
-        case .start(let kind, let at, let statusTier, let rhythm, let id):
+        case .start(let kind, let at, let statusTier, let rhythms, let id, let experimentTag):
             if let current = state, !current.isEnded {
                 return FocusTransition(state: current, effects: [])
             }
-            let started = start(kind: kind, at: at, statusTier: statusTier, rhythm: rhythm, id: id)
+            let started = start(kind: kind, at: at, statusTier: statusTier, rhythms: rhythms, id: id, experimentTag: experimentTag)
             var effects: [FocusEffect] = [
                 .recordEvent(FocusLogEntry(sessionID: id, at: at, payload: .started(kind))),
             ]

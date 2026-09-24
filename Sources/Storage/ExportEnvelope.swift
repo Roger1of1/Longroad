@@ -159,6 +159,31 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         }
     }
 
+    /// 与 `ExperimentUnitRecord` 逐字段对应（阶段 4 Task 8）。规格 9.2 实验的随机化日志与段级结局：自评只有这里有，
+    /// 从原始观测重放不出来，必须进备份。`payload` 是 `Experiment.ExperimentUnit` 的 JSON，原样搬运。
+    public struct ExperimentUnit: Sendable, Codable, Equatable {
+        public let unitID: String
+        public let sessionID: String
+        public let readingIndex: Int
+        public let cycleID: String
+        public let plannedStart: Date
+        public let payload: Data
+        public let updatedAt: Date
+
+        public init(
+            unitID: String, sessionID: String, readingIndex: Int, cycleID: String,
+            plannedStart: Date, payload: Data, updatedAt: Date
+        ) {
+            self.unitID = unitID
+            self.sessionID = sessionID
+            self.readingIndex = readingIndex
+            self.cycleID = cycleID
+            self.plannedStart = plannedStart
+            self.payload = payload
+            self.updatedAt = updatedAt
+        }
+    }
+
     public let schemaVersion: Int
     public let engineVersion: String
     public let exportedAt: Date
@@ -170,13 +195,16 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
     public let sceneSnapshots: [SceneSnapshot]
     /// 阶段 3 Task 10 新增，全量导出（没有行数上限）。
     public let focusSessions: [FocusSession]
+    /// 阶段 4 Task 8 新增（V4），全量导出，按 `plannedStart` 升序。
+    public let experimentUnits: [ExperimentUnit]
 
     public init(
         schemaVersion: Int, engineVersion: String, exportedAt: Date,
         observations: [Observation], settlements: [Settlement], events: [Event],
         journalTags: [JournalTag],
         sceneSnapshots: [SceneSnapshot] = [],
-        focusSessions: [FocusSession] = []
+        focusSessions: [FocusSession] = [],
+        experimentUnits: [ExperimentUnit] = []
     ) {
         self.schemaVersion = schemaVersion
         self.engineVersion = engineVersion
@@ -187,17 +215,19 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         self.journalTags = journalTags
         self.sceneSnapshots = sceneSnapshots
         self.focusSessions = focusSessions
+        self.experimentUnits = experimentUnits
     }
 
-    // MARK: - Codable（新增两张表向后兼容：旧黄金向量的 JSON 里没有这两个键）
+    // MARK: - Codable（新增的表向后兼容：旧黄金向量的 JSON 里没有这些键）
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, engineVersion, exportedAt, observations, settlements, events, journalTags
         case sceneSnapshots, focusSessions
+        case experimentUnits
     }
 
-    /// 手写 `init(from:)`：`sceneSnapshots`/`focusSessions` 用 `decodeIfPresent(...) ?? []`，
-    /// 这样阶段 2 及更早写死的载荷（包括 `GoldenVector`，字段里本来就没有这两个键）
+    /// 手写 `init(from:)`：`sceneSnapshots`/`focusSessions`（阶段 3）与 `experimentUnits`（阶段 4）用
+    /// `decodeIfPresent(...) ?? []`，这样更早写死的载荷（包括 `GoldenVector`，字段里本来就没有这些键）
     /// 仍然能解出来——`ImportTests.goldenVectorImports`/`ExportTests.goldenVectorDecodes`
     /// 守着这一点。`encode(to:)` 不用手写，编译器按上面的 `CodingKeys` 自动合成
     /// （这个仓库里 `Segment.swift`/`Rhythm.swift` 是同款先例）。
@@ -212,6 +242,7 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         journalTags = try container.decode([JournalTag].self, forKey: .journalTags)
         sceneSnapshots = try container.decodeIfPresent([SceneSnapshot].self, forKey: .sceneSnapshots) ?? []
         focusSessions = try container.decodeIfPresent([FocusSession].self, forKey: .focusSessions) ?? []
+        experimentUnits = try container.decodeIfPresent([ExperimentUnit].self, forKey: .experimentUnits) ?? []
     }
 }
 

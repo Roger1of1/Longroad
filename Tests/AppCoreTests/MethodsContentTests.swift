@@ -51,6 +51,14 @@ struct MethodsContentTests {
         let benign = try body(.acuteBenignCauses)
         #expect(["饮酒", "旅行", "大强度训练", "疫苗", "月经周期", "卧室过热"].allSatisfy { benign.contains($0) })
         #expect(try body(.forecastModel).contains("不是测量"))
+        #expect(try body(.experimentPower).contains("关掉自评"))
+        #expect(try body(.experimentPower).contains("兜底自动收尾"))
+        // 阶段 4 Task 10：功效按置信序列（Task 9 的功效表）、56 天门槛、连续两周同号才定案、一年回表、用户覆盖优先。
+        let experiment = try body(.experimentPower)
+        for fact in ["1.0 个标准差", "0.64", "0.42", "0.7 / 0.5 / 0.3", "1.5 倍", "56 天", "连续两周", "没有新的合格读段就不算数", "一年", "设置里改过的节奏优先"] {
+            #expect(experiment.contains(fact), "实验段缺「\(fact)」")
+        }
+        #expect(!experiment.contains("后续版本会"), "实验已在本版")
         #expect(try body(.sleepRegularityApproximation).contains("高估"))
         #expect(MethodsContent.disclaimer.contains("非医疗器械"))
         #expect(MethodsContent.disclaimer.contains("咨询医生"))

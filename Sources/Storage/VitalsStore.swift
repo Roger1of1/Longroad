@@ -339,11 +339,12 @@ public actor VitalsStore {
     }
 
     /// 删掉标志行，**不 `save()`**（调用方与事件插入同一次 save）。下一次读回退扫描、重新写回。
-    func forgetWhoopReauthorizationState() throws {
+    /// `context`：实时路径是本 actor 的 `modelContext`，导入路径是导入专用的上下文（见 `importEnvelope`）。
+    func forgetWhoopReauthorizationState(in context: ModelContext) throws {
         let key = EngineStateRecord.whoopReauthFeatureKey
         let descriptor = FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == key })
-        for row in try modelContext.fetch(descriptor) {
-            modelContext.delete(row)
+        for row in try context.fetch(descriptor) {
+            context.delete(row)
         }
     }
 
@@ -365,16 +366,17 @@ public actor VitalsStore {
         let descriptor = FetchDescriptor<DailySettlement>(
             predicate: #Predicate { $0.cycleID == cycleID }
         )
-        return applySettlement(incoming, existing: try modelContext.fetch(descriptor).first).write
+        return applySettlement(incoming, existing: try modelContext.fetch(descriptor).first, in: modelContext).write
     }
 
     /// 同上，同 cycleID 的既有行由调用方查好。返回写入结果与写入后的那一行（新插入时是新对象）。
+    /// 新行插进 `context`（实时路径 `modelContext`，导入路径是导入专用的上下文），`existing` 必须属于同一个上下文。
     func applySettlement(
-        _ incoming: DailySettlementSnapshot, existing: DailySettlement?
+        _ incoming: DailySettlementSnapshot, existing: DailySettlement?, in context: ModelContext
     ) -> (write: MergeWrite, row: DailySettlement) {
         guard let existing else {
             let fresh = DailySettlement()
-            modelContext.insert(fresh)
+            context.insert(fresh)
             assign(incoming, to: fresh)
             return (.inserted, fresh)
         }
@@ -502,7 +504,7 @@ public actor VitalsStore {
             forgetDegradationReasons()
             // 「需要重新授权」标志行是这个 key 最近一条事件的缓存：加进了这个 key 的事件就让它失效（同一次 save）。
             if entries.contains(where: { Self.isWhoopReauthEvent(kind: $0.kind, detail: $0.detail) }) {
-                try forgetWhoopReauthorizationState()
+                try forgetWhoopReauthorizationState(in: modelContext)
             }
         }
         try modelContext.save()
@@ -612,7 +614,7 @@ public actor VitalsStore {
     /// 追加一行场景快照，随后裁剪到只保留最近 `keepSceneSnapshots` 行，单次 `save()`。
     public func saveSceneSnapshot(_ snapshot: SceneSnapshotSnapshot) throws {
         _ = try applySceneSnapshot(snapshot)
-        try trimSceneSnapshots()
+        try trimSceneSnapshots(in: modelContext)
         try modelContext.save()
     }
 
@@ -635,19 +637,20 @@ public actor VitalsStore {
         let descriptor = FetchDescriptor<SceneSnapshotRecord>(
             predicate: #Predicate { $0.generatedAt == generatedAt }
         )
-        return applySceneSnapshot(incoming, existing: try modelContext.fetch(descriptor).first).write
+        return applySceneSnapshot(incoming, existing: try modelContext.fetch(descriptor).first, in: modelContext).write
     }
 
     /// 同上，同 `generatedAt` 的既有行由调用方查好（导入路径的预取字典）。返回写入结果与写入后的那一行。
+    /// 新行插进 `context`，`existing` 必须属于同一个上下文。
     func applySceneSnapshot(
-        _ incoming: SceneSnapshotSnapshot, existing: SceneSnapshotRecord?
+        _ incoming: SceneSnapshotSnapshot, existing: SceneSnapshotRecord?, in context: ModelContext
     ) -> (write: MergeWrite, row: SceneSnapshotRecord) {
         guard let existing else {
             let fresh = SceneSnapshotRecord(
                 cycleID: incoming.cycleID, generatedAt: incoming.generatedAt,
                 reason: incoming.reason, payload: incoming.payload
             )
-            modelContext.insert(fresh)
+            context.insert(fresh)
             return (.inserted, fresh)
         }
         if SceneSnapshotSnapshot(existing) == incoming { return (.unchanged, existing) }
@@ -667,15 +670,15 @@ public actor VitalsStore {
     /// 只取 `generatedAt` 一列（`propertiesToFetch`）：每行的 `payload` 是整份场景快照 JSON，裁剪用不到。
     /// **不能**改用 `fetchOffset = keepSceneSnapshots` 只取要删的行：两条调用路径都在 `save()` 之前裁剪、
     /// 表里有未保存的插入，SwiftData 此时的偏移不作数、整表都会被删（实测；`trimAccountsForTheUnsavedRow` 钉住）。
-    func trimSceneSnapshots() throws {
+    func trimSceneSnapshots(in context: ModelContext) throws {
         var descriptor = FetchDescriptor<SceneSnapshotRecord>(
             sortBy: [SortDescriptor(\.generatedAt, order: .reverse)]
         )
         descriptor.propertiesToFetch = [\.generatedAt]
-        let all = try modelContext.fetch(descriptor)
+        let all = try context.fetch(descriptor)
         guard all.count > Self.keepSceneSnapshots else { return }
         for stale in all[Self.keepSceneSnapshots...] {
-            modelContext.delete(stale)
+            context.delete(stale)
         }
     }
 
@@ -714,16 +717,17 @@ public actor VitalsStore {
         let descriptor = FetchDescriptor<FocusSessionRecord>(
             predicate: #Predicate { $0.sessionID == sessionID }
         )
-        return applyFocusSession(incoming, existing: try modelContext.fetch(descriptor).first).write
+        return applyFocusSession(incoming, existing: try modelContext.fetch(descriptor).first, in: modelContext).write
     }
 
     /// 同上，同 `sessionID` 的既有行由调用方查好（导入路径的预取字典）。返回写入结果与写入后的那一行。
+    /// 新行插进 `context`，`existing` 必须属于同一个上下文。
     func applyFocusSession(
-        _ incoming: FocusSessionSnapshot, existing: FocusSessionRecord?
+        _ incoming: FocusSessionSnapshot, existing: FocusSessionRecord?, in context: ModelContext
     ) -> (write: MergeWrite, row: FocusSessionRecord) {
         guard let existing else {
             let fresh = FocusSessionRecord()
-            modelContext.insert(fresh)
+            context.insert(fresh)
             assign(incoming, to: fresh)
             return (.inserted, fresh)
         }
@@ -748,6 +752,74 @@ public actor VitalsStore {
         target.selfRating = snapshot.selfRating
         target.experimentArm = snapshot.experimentArm
         target.hrCoverage = snapshot.hrCoverage
+    }
+
+    // MARK: - 实验单元（V4，阶段 4 Task 8）
+
+    /// 按 `unitID` 逐条先查后写（同一个读段只有一行），整批一次 `save()`：会话开始时整场的单元一次写进去，
+    /// 结束 / 自评 / 迟到补填改写其中几条。批内同 `unitID` 出现两次时后一条覆盖前一条（逐条查得到未保存的插入）。
+    /// 空数组什么也不做。
+    public func upsertExperimentUnits(_ units: [ExperimentUnitSnapshot]) throws {
+        guard !units.isEmpty else { return }
+        for unit in units {
+            _ = try applyExperimentUnit(unit)
+        }
+        try modelContext.save()
+    }
+
+    /// `plannedStart` 落在 `[from, to)` 的单元，按 `plannedStart` 升序（同一时刻按 `unitID` 升序，两次查询顺序恒定）。
+    public func experimentUnits(from: Date, to: Date) throws -> [ExperimentUnitSnapshot] {
+        let descriptor = FetchDescriptor<ExperimentUnitRecord>(
+            predicate: #Predicate { $0.plannedStart >= from && $0.plannedStart < to },
+            sortBy: [SortDescriptor(\.plannedStart), SortDescriptor(\.unitID)]
+        )
+        return try modelContext.fetch(descriptor).map(ExperimentUnitSnapshot.init)
+    }
+
+    /// 一场会话的全部单元，按读段序号升序；没有为空数组。
+    public func experimentUnits(sessionID: String) throws -> [ExperimentUnitSnapshot] {
+        let descriptor = FetchDescriptor<ExperimentUnitRecord>(
+            predicate: #Predicate { $0.sessionID == sessionID },
+            sortBy: [SortDescriptor(\.readingIndex)]
+        )
+        return try modelContext.fetch(descriptor).map(ExperimentUnitSnapshot.init)
+    }
+
+    /// 实验单元写入核心：按 `unitID` 先查后写、**不 `save()`**——`upsertExperimentUnits`（实时写入路径）整批写完存一次，
+    /// `importEnvelope`（导入路径）整份载荷只存一次。
+    func applyExperimentUnit(_ incoming: ExperimentUnitSnapshot) throws -> MergeWrite {
+        let unitID = incoming.unitID
+        let descriptor = FetchDescriptor<ExperimentUnitRecord>(
+            predicate: #Predicate { $0.unitID == unitID }
+        )
+        return applyExperimentUnit(incoming, existing: try modelContext.fetch(descriptor).first, in: modelContext).write
+    }
+
+    /// 同上，同 `unitID` 的既有行由调用方查好（导入路径的预取字典）。返回写入结果与写入后的那一行。
+    /// 新行插进 `context`，`existing` 必须属于同一个上下文。
+    func applyExperimentUnit(
+        _ incoming: ExperimentUnitSnapshot, existing: ExperimentUnitRecord?, in context: ModelContext
+    ) -> (write: MergeWrite, row: ExperimentUnitRecord) {
+        guard let existing else {
+            let fresh = ExperimentUnitRecord()
+            context.insert(fresh)
+            assign(incoming, to: fresh)
+            return (.inserted, fresh)
+        }
+        if ExperimentUnitSnapshot(existing) == incoming { return (.unchanged, existing) }
+        assign(incoming, to: existing)
+        return (.updated, existing)
+    }
+
+    /// 值类型 → `ExperimentUnitRecord`。7 个字段的赋值只写这一处，与 `ExperimentUnitSnapshot.init(_:)` 互为镜像。
+    private func assign(_ snapshot: ExperimentUnitSnapshot, to target: ExperimentUnitRecord) {
+        target.unitID = snapshot.unitID
+        target.sessionID = snapshot.sessionID
+        target.readingIndex = snapshot.readingIndex
+        target.cycleID = snapshot.cycleID
+        target.plannedStart = snapshot.plannedStart
+        target.payload = snapshot.payload
+        target.updatedAt = snapshot.updatedAt
     }
 
     // MARK: - 私有
@@ -775,7 +847,7 @@ public actor VitalsStore {
         let write = applyObservation(
             kindValue: kind.rawValue, externalID: externalID, payload: payload,
             observedAt: observedAt, sourceUpdatedAt: sourceUpdatedAt, fetchedAt: fetchedAt,
-            existing: existing
+            existing: existing, in: modelContext
         ).write
         switch write {
         case .inserted:
@@ -796,10 +868,11 @@ public actor VitalsStore {
     /// 整表预取成字典、整份载荷只存一次。返回写入结果与写入后的那一行（新插入时是新对象，导入路径把它放回字典）。
     /// `kindValue` 是原样字符串、不经 `ObservationKind` 校验——导入器要能把它不认识的 kind
     /// 原样带回来（R-18-1；`RawObservation.kind` 用字符串存本来就是为了不被枚举绑死）。
+    /// 新行插进 `context`（实时路径 `modelContext`，导入路径是导入专用的上下文），`existing` 必须属于同一个上下文。
     func applyObservation(
         kindValue: String, externalID: String, payload: Data,
         observedAt: Date, sourceUpdatedAt: Date, fetchedAt: Date,
-        existing: RawObservation?
+        existing: RawObservation?, in context: ModelContext
     ) -> (write: ObservationWrite, row: RawObservation) {
         guard let existing else {
             let fresh = RawObservation(
@@ -807,7 +880,7 @@ public actor VitalsStore {
                 observedAt: observedAt, fetchedAt: fetchedAt,
                 sourceUpdatedAt: sourceUpdatedAt
             )
-            modelContext.insert(fresh)
+            context.insert(fresh)
             return (.inserted, fresh)
         }
         if sourceUpdatedAt == existing.sourceUpdatedAt { return (.unchanged, existing) }

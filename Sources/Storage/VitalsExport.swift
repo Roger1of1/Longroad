@@ -287,8 +287,17 @@ extension VitalsStore {
                 hrCoverage: $0.hrCoverage
             )
         }
+        let experimentUnits = try modelContext.fetch(
+            FetchDescriptor<ExperimentUnitRecord>(sortBy: [SortDescriptor(\.plannedStart), SortDescriptor(\.unitID)])
+        ).map {
+            ExportEnvelope.ExperimentUnit(
+                unitID: $0.unitID, sessionID: $0.sessionID, readingIndex: $0.readingIndex,
+                cycleID: $0.cycleID, plannedStart: $0.plannedStart, payload: $0.payload,
+                updatedAt: $0.updatedAt
+            )
+        }
         return ExportEnvelope(
-            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2，V3 → 3）。写
+            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2，V3 → 3，V4 → 4）。写
             // `schema.version.major` 而不是字面量，换版本时这里自动跟着变、ExportTests 的
             // 字面断言先红，逼着一并决定导入门槛（`importEnvelope` 拒绝 schemaVersion > 当前 major，
             // 用的是同一个表达式）。
@@ -300,7 +309,8 @@ extension VitalsStore {
             exportedAt: Date(),
             observations: observations, settlements: settlements, events: events,
             journalTags: journalTags,
-            sceneSnapshots: sceneSnapshots, focusSessions: focusSessions
+            sceneSnapshots: sceneSnapshots, focusSessions: focusSessions,
+            experimentUnits: experimentUnits
         )
     }
 }

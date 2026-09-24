@@ -1,0 +1,348 @@
+import Experiment
+import FocusSession
+import Foundation
+import HealthKitSource
+import Ingestion
+import ModelEngine
+import os
+import SceneEngine
+import Storage
+import VitalsCore
+
+/// 规格 9.2 个人随机化实验的数据通路（阶段 4 Task 8）：会话开始时按计划把单元写库（规格 13「随机化日志：每个单位恰好一条」），
+/// 结束时填有效时长、段心率与前一走动段的步数，自评按归属写进单元，手表心率迟到时 48 小时内补填。
+///
+/// - **计划**（`plan`）：`ExperimentContextBuilder` 组上下文（设置、今晨引擎输出、生命周期给的因子模式、休息日）→
+///   `ExperimentPlanner.plan` → 单元入库 → 返回。写不进单元时退回不随机化的节奏（`fallbackRhythm`，无标签），
+///   不留一场「随机化了、却没有日志」的会话。
+/// - **结束**（`sessionEnded`）：一次拉 `[会话开始, 结束)` 的日内桶（心率 + 步数，栅格锚在会话开始），每个单元
+///   `recordSessionEnd`（有效分钟、整场兜底截断）+ `SegmentHeartRate.outcome`（HR_base 由组合根注入，与成本四量同一个来源；
+///   不可得则抬升留空）+ 前一走动段 `[走动起点, min(走动终点, 结束))` 内的步数与采纳（步数 ≥ 80 × 走动分钟）。
+///   读段一分钟没读（有效 0）的单元没有心率可补，当即定稿；心率覆盖 ≥ 60% 且抬升可得的当即定稿；其余留给迟到补填。
+///   HealthKit 读不到（锁屏等）时心率与步数都留空，同样留给补填。
+/// - **自评**：会话结束的一次点击按 `RatingAttribution` 归到读段（`.sessionEnd`）；`segmentRated` 给以后「起身时一键自评」的 UI
+///   （`.segmentPrompt`）。都是首击为准，不覆盖已有自评。分段自评落定时另落一条精神预报标签（阶段 4 Task 11，参考时刻 = 该读段结束；
+///   会话结束的自评由会话服务落，不在这里）。
+/// - **迟到补填**（`fillLateOutcomes`，TriggerHub 在每次结算成功后调）：近 `lateFillLookbackDays` 天里未定稿的单元，
+///   会话结束 ≤ 48 h 的重拉日内桶、按结束时记下的 HR_base 重算，覆盖升到 ≥ 60% 即写入并定稿（中途的改善也写入，不定稿）；
+///   结束超过 48 h 的以当时值定稿，此后不再动。
+///
+/// 所有入口经 `exclusively` 串行：结束要等 HealthKit，期间进来的自评或补填若各自读改写同一个单元会互相覆盖。
+/// 任何一步失败只记日志、不抛（实验通路不挡会话本身）。
+public actor ExperimentUnitService: ExperimentPlanning {
+    private let store: VitalsStore
+    private let health: HealthKitSource
+    private let seed: UInt64
+    private let defaults: SharedDefaults
+    private let lifecycle: @Sendable () -> [ExperimentFactor: FactorMode]
+    private let isRestDay: @Sendable (Date) -> Bool?
+    private let heartRateBaseline: @Sendable () async -> Double?
+    private let now: @Sendable () -> Date
+    /// 分段自评的精神预报标签（类型注释「自评」）。
+    private let forecastLabels: ForecastLabelRecorder
+    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "experiment")
+    private static let outputDecoder = JSONDecoder()
+
+    /// 有操作在执行（`exclusively`）。
+    private var operationInProgress = false
+    /// 排队等前一个操作结束的操作，先来先办。
+    private var operationWaiters: [CheckedContinuation<Void, Never>] = []
+
+    /// - `seed`：装机种子（`Ingestion.EngineSeed`），随机化的一部分输入，永不改变。
+    /// - `defaults`：App Group defaults，读 `AppPreferences`（实验开关、节奏覆盖）。
+    /// - `lifecycle`：各因子本场的处理方式（阶段 4 Task 10 的生命周期给；缺键 = 随机）。
+    /// - `isRestDay`：会话开始时刻所在当地日是否休息日（阶段 4 Task 3 的 `HolidayCalendar` 判定；不可得给 nil）。
+    /// - `heartRateBaseline`：当前 HR_base（`HeartRateBaselineResolver` 的三级回退；组合根传 `SceneService.heartRateBaseline()`，
+    ///   与成本四量同一个来源）；不可得给 nil。
+    /// - `forecastInputs`：此刻的精神预报输入（阶段 4 Task 11；组合根传 `SceneService.currentForecastInputs()`）。默认恒为 nil：
+    ///   分段自评不落精神预报标签。
+    public init(
+        store: VitalsStore, health: HealthKitSource, seed: UInt64, defaults: SharedDefaults,
+        lifecycle: @escaping @Sendable () -> [ExperimentFactor: FactorMode],
+        isRestDay: @escaping @Sendable (Date) -> Bool?,
+        heartRateBaseline: @escaping @Sendable () async -> Double?,
+        now: @escaping @Sendable () -> Date,
+        forecastInputs: @escaping @Sendable () async -> ForecastInputs? = { nil }
+    ) {
+        self.store = store
+        self.health = health
+        self.seed = seed
+        self.defaults = defaults
+        self.lifecycle = lifecycle
+        self.isRestDay = isRestDay
+        self.heartRateBaseline = heartRateBaseline
+        self.now = now
+        self.forecastLabels = ForecastLabelRecorder(store: store, inputs: forecastInputs)
+    }
+
+    // MARK: - ExperimentPlanning
+
+    public func plan(sessionID: UUID, start: Date, kind: FocusKind, tier: StatusTier?, explicitRhythm: Rhythm?) async -> SessionPlan {
+        await exclusively {
+            let context = await context(kind: kind, tier: tier, explicitRhythm: explicitRhythm, at: start)
+            let plan = ExperimentPlanner.plan(sessionID: sessionID, start: start, context: context)
+            guard !plan.units.isEmpty else { return plan }
+            do {
+                let at = now()
+                try await store.upsertExperimentUnits(try plan.units.map { try Self.snapshot($0, at: at) })
+                return plan
+            } catch {
+                logger.error("实验单元写库失败，本场不随机化、用表节奏：\(String(describing: error), privacy: .public)")
+                return SessionPlan(
+                    rhythms: Array(repeating: context.fallbackRhythm, count: plan.rhythms.count), units: [], experimentTag: nil
+                )
+            }
+        }
+    }
+
+    public func sessionEnded(_ state: FocusSessionState) async {
+        await exclusively {
+            guard state.kind == .reading, let end = state.end else { return }
+            let units = await loadUnits(sessionID: state.id)
+            guard !units.isEmpty else { return }
+            let at = now()
+            let buckets = await sessionBuckets(from: state.start, to: end)
+            let baseline = await heartRateBaseline()
+            let ended = units.map { unit in
+                var updated = unit
+                updated.recordSessionEnd(state)
+                Self.fillOutcomes(&updated, sessionEnd: end, buckets: buckets, baseline: baseline, at: at)
+                return updated
+            }
+            await write(ended, at: at)
+        }
+    }
+
+    public func sessionRated(_ state: FocusSessionState, rating: SelfRating, at: Date) async {
+        await exclusively {
+            guard let attribution = RatingAttribution.readingIndex(session: state) else {
+                logger.notice("会话自评归不到读段（读段不足 10 分钟、兜底收尾或运动会话），不进实验")
+                return
+            }
+            guard var unit = await loadUnits(sessionID: state.id).first(where: { $0.readingIndex == attribution.index }) else { return }
+            guard unit.rating == nil else { return }
+            unit.rating = rating.rawValue
+            unit.ratingAt = at
+            unit.ratingDelayMinutes = attribution.delayMinutes
+            unit.ratingSource = .sessionEnd
+            await write([unit], at: now())
+        }
+    }
+
+    // MARK: - 分段自评与迟到补填
+
+    /// 给以后「起身时一键自评」的 UI：写读段 k 的自评（首击为准，不覆盖已有自评）。延迟 = 自评时刻 − 读段实际终点
+    ///（会话已结束按有效分钟算终点，否则按预排终点），不为负。单元不存在（该会话没有实验单元）只记日志。
+    /// 写进单元的这一击另落一条精神预报标签，参考时刻 = 读段实际终点（阶段 4 Task 11；早于终点就点的按点的那一刻，不指向未来）。
+    public func segmentRated(sessionID: UUID, readingIndex: Int, rating: SelfRating, at: Date) async {
+        await exclusively {
+            guard var unit = await loadUnits(sessionID: sessionID).first(where: { $0.readingIndex == readingIndex }) else {
+                logger.notice("分段自评找不到对应的实验单元，忽略")
+                return
+            }
+            guard unit.rating == nil else { return }
+            let readingEnd = unit.effectiveMinutes.map { unit.plannedStart.addingTimeInterval($0 * 60) } ?? unit.plannedEnd
+            unit.rating = rating.rawValue
+            unit.ratingAt = at
+            unit.ratingDelayMinutes = max(0, at.timeIntervalSince(readingEnd) / 60)
+            unit.ratingSource = .segmentPrompt
+            await write([unit], at: now())
+            await forecastLabels.record(rating: rating, referenceTime: min(readingEnd, at), at: at)
+        }
+    }
+
+    /// 结束 ≤ 48 h 且心率未定稿（覆盖 < 60% 或 HR_base 当时不可得）的单元重拉日内桶；覆盖升到 ≥ 60% 即写入并定稿；
+    /// 超过 48 h 以当时值定稿（见类型注释）。同一场会话的单元共用一次查询。
+    public func fillLateOutcomes() async {
+        await exclusively {
+            let at = now()
+            let from = at.addingTimeInterval(-Double(AppCoreConstants.ExperimentData.lateFillLookbackDays) * 86_400)
+            let pending: [ExperimentUnit]
+            let sessions: [FocusSessionSnapshot]
+            do {
+                pending = try await store.experimentUnits(from: from, to: at.addingTimeInterval(1))
+                    .compactMap(decode)
+                    .filter { $0.effectiveMinutes != nil && $0.hrFinalizedAt == nil }
+                guard !pending.isEmpty else { return }
+                sessions = try await store.focusSessions(from: from.addingTimeInterval(-FocusConstants.readingTimeout), to: at.addingTimeInterval(1))
+            } catch {
+                logger.error("迟到补填读库失败：\(String(describing: error), privacy: .public)")
+                return
+            }
+            let windows = Dictionary(
+                sessions.compactMap { row in row.end.map { (row.sessionID, (start: row.start, end: $0)) } },
+                uniquingKeysWith: { first, _ in first }
+            )
+            let bySession = Dictionary(grouping: pending, by: \.sessionID)
+            var writes: [ExperimentUnit] = []
+            for sessionID in bySession.keys.sorted(by: { $0.uuidString < $1.uuidString }) {
+                guard let units = bySession[sessionID], let window = windows[sessionID.uuidString] else { continue }
+                if at.timeIntervalSince(window.end) > AppCoreConstants.ExperimentData.lateFillWindow {
+                    writes += units.map { unit in
+                        var finalized = unit
+                        finalized.hrFinalizedAt = at
+                        return finalized
+                    }
+                    continue
+                }
+                guard let buckets = await sessionBuckets(from: window.start, to: window.end) else { continue }
+                // 结束时 HR_base 不可得的单元才现取一次（同一场共用）；取得到的沿用结束时的值，抬升前后可比。
+                var currentBaseline: Double?
+                var resolvedCurrentBaseline = false
+                for unit in units {
+                    var baseline = unit.hrBaselineBPM
+                    if baseline == nil {
+                        if !resolvedCurrentBaseline {
+                            currentBaseline = await heartRateBaseline()
+                            resolvedCurrentBaseline = true
+                        }
+                        baseline = currentBaseline
+                    }
+                    var refilled = unit
+                    Self.fillOutcomes(&refilled, sessionEnd: window.end, buckets: buckets, baseline: baseline, at: at)
+                    if refilled != unit { writes.append(refilled) }
+                }
+            }
+            await write(writes, at: at)
+        }
+    }
+
+    // MARK: - 结局
+
+    /// 结束与补填共用：心率结局（读段有效 > 0 时）、定稿判定、前一走动段的步数与采纳。`buckets` 为 nil（读不到）时不动心率与步数。
+    static func fillOutcomes(_ unit: inout ExperimentUnit, sessionEnd: Date, buckets: [ActivityBucket]?, baseline: Double?, at: Date) {
+        guard let effective = unit.effectiveMinutes else { return }
+        if effective <= 0 {
+            // 读段没开始：没有心率窗口，也就没有可补的，当即定稿（结局为空）。
+            unit.hrElevationBPM = nil
+            unit.hrCoverage = nil
+            unit.hrBaselineBPM = nil
+            unit.hrFinalizedAt = at
+        } else if let buckets {
+            let segment = Segment(kind: .reading, start: unit.plannedStart, end: unit.plannedEnd)
+            let heartRate = buckets.map { HeartRateBucket(start: $0.start, meanHR: $0.heartRate) }
+            let outcome = SegmentHeartRate.outcome(segment: segment, sessionEnd: sessionEnd, buckets: heartRate, baseline: baseline ?? .nan)
+            unit.hrBaselineBPM = baseline
+            unit.hrElevationBPM = outcome.elevationBPM
+            unit.hrCoverage = outcome.coverage
+            if outcome.elevationBPM != nil, outcome.coverage >= ExperimentConstants.minimumHRCoverage {
+                unit.hrFinalizedAt = at
+            }
+        }
+        if let walkMinutes = unit.walkBeforeMinutes, let buckets {
+            let walkStart = unit.plannedStart.addingTimeInterval(-Double(walkMinutes) * 60)
+            let walkEnd = min(unit.plannedStart, sessionEnd)
+            if walkStart < walkEnd {
+                let steps = buckets
+                    .filter { $0.start >= walkStart && $0.start < walkEnd }
+                    .sorted { $0.start < $1.start }
+                    .reduce(0) { $0 + ($1.steps.flatMap { $0.isFinite ? $0 : nil } ?? 0) }
+                unit.walkBeforeSteps = steps
+                unit.walkAdopted = steps >= ExperimentConstants.walkAdoptionStepsPerMinute * Double(walkMinutes)
+            }
+        }
+    }
+
+    // MARK: - 私有
+
+    private func context(kind: FocusKind, tier: StatusTier?, explicitRhythm: Rhythm?, at start: Date) async -> ExperimentContext {
+        let settlement: DailySettlementSnapshot?
+        do {
+            settlement = try await store.latestSettlement()
+        } catch {
+            logger.error("实验上下文读结算失败，按没有结算：\(String(describing: error), privacy: .public)")
+            settlement = nil
+        }
+        let cycleID = settlement?.cycleID ?? ""
+        return ExperimentContextBuilder.context(
+            kind: kind, tier: tier, explicitRhythm: explicitRhythm,
+            preferences: AppPreferences.load(from: defaults),
+            latestOutput: await latestEngineOutput(cycleID: cycleID, at: start),
+            cycleID: cycleID, seed: seed, factorModes: lifecycle(), isRestDay: isRestDay(start)
+        )
+    }
+
+    /// 最新结算周期的最新一份 `engineRun` 输出（今晨的急性候选与当日标签）；没有或解不开为 nil。
+    private func latestEngineOutput(cycleID: String, at: Date) async -> DailyEngineOutput? {
+        guard !cycleID.isEmpty else { return nil }
+        let events: [EventLogSnapshot]
+        do {
+            events = try await store.events(
+                kind: EngineService.engineRunEventKind,
+                from: at.addingTimeInterval(-AppCoreConstants.ExperimentData.engineOutputLookback), to: .distantFuture
+            )
+        } catch {
+            logger.error("实验上下文读引擎输出失败，按没有输出：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+        for event in events.reversed() where event.cycleID == cycleID {
+            if let output = try? Self.outputDecoder.decode(DailyEngineOutput.self, from: event.detail) {
+                return output
+            }
+        }
+        return nil
+    }
+
+    /// `[from, to)` 的日内桶（心率 + 步数，栅格锚在 `from`）；读不到为 nil（记日志）。
+    private func sessionBuckets(from: Date, to: Date) async -> [ActivityBucket]? {
+        do {
+            return try await health.intradayBuckets(from: from, to: to)
+        } catch {
+            logger.notice("实验单元的日内桶读不到，心率与步数留给迟到补填：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    private func loadUnits(sessionID: UUID) async -> [ExperimentUnit] {
+        do {
+            return try await store.experimentUnits(sessionID: sessionID.uuidString).compactMap(decode)
+        } catch {
+            logger.error("读实验单元失败：\(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    private func decode(_ row: ExperimentUnitSnapshot) -> ExperimentUnit? {
+        do {
+            return try ExperimentCodec.decodeUnit(row.payload)
+        } catch {
+            logger.error("实验单元 \(row.unitID, privacy: .public) 解不开，跳过：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    private func write(_ units: [ExperimentUnit], at: Date) async {
+        guard !units.isEmpty else { return }
+        do {
+            try await store.upsertExperimentUnits(try units.map { try Self.snapshot($0, at: at) })
+        } catch {
+            logger.error("实验单元写库失败：\(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// 单元 → 行：键列取单元同名字段的副本，`payload` 只经 `ExperimentCodec`。
+    static func snapshot(_ unit: ExperimentUnit, at: Date) throws -> ExperimentUnitSnapshot {
+        ExperimentUnitSnapshot(
+            unitID: unit.unitID, sessionID: unit.sessionID.uuidString, readingIndex: unit.readingIndex,
+            cycleID: unit.cycleID, plannedStart: unit.plannedStart, payload: try ExperimentCodec.encodeUnit(unit),
+            updatedAt: at
+        )
+    }
+
+    /// 入口互斥（类型注释）：前一个操作完整结束后才执行 `body`，排队先来先办。`body` 里不得再调经这里的公开入口（会自等死锁）。
+    private func exclusively<T>(_ body: () async -> T) async -> T {
+        if operationInProgress {
+            await withCheckedContinuation { operationWaiters.append($0) }
+        } else {
+            operationInProgress = true
+        }
+        defer {
+            if operationWaiters.isEmpty {
+                operationInProgress = false
+            } else {
+                operationWaiters.removeFirst().resume()
+            }
+        }
+        return await body()
+    }
+}

@@ -1,3 +1,4 @@
+import Experiment
 import FocusSession
 import Foundation
 import HealthKitSource
@@ -19,6 +20,13 @@ import VitalsCore
 /// 旧状态归约——已收尾的会话被兜底检查的 tick 写回进行中、同一次运动结束收尾两遍、自评与成本回喂互相覆盖。所以每个会改状态的
 /// 入口都经 `exclusively` 排队，前一个完整结束（含成本回喂）后下一个才开始。TriggerHub 的每次场景刷新都带一次兜底检查，且不与
 /// 运动结束路径合并，这种并发在生产里真实存在。只读的 `currentSession()` 不排队。
+///
+/// **实验数据通路**（阶段 4 Task 8，规格 9.2）：注入了 `planner` 时，开始前先要计划——每对节奏与实验标签喂给
+/// `FocusEvent.start`，单元在计划返回前已写库；会话收尾（本人结束、兜底、运动收尾任一路径）后调 `sessionEnded`，
+/// 自评落定后调 `sessionRated`。`planner == nil` 时一切与 3.1.0 逐位相同（单一节奏 `rhythm ?? rhythmForTier(tier)`、无标签）。
+///
+/// **精神预报标签**（阶段 4 Task 11，规格 10.3「校准」）：本人结束的读书会话，自评首击落定后落一条 `forecastLabel`
+///（参考时刻 = 会话结束，预报输入取场景服务此刻的；`ForecastLabelRecorder`）。写失败只记日志，不挡自评。
 public actor FocusSessionService {
     private let store: VitalsStore
     private let scene: SceneService
@@ -27,8 +35,12 @@ public actor FocusSessionService {
     private let notifications: any NotificationScheduling
     private let now: @Sendable () -> Date
     private let idGenerator: @Sendable () -> UUID
-    /// 今晨状态档 → 节奏（`start(kind:rhythm:)` 没给 `rhythm` 时用）。默认规格表；组合根传设置页覆盖后的表（`RhythmOverrides`）。
+    /// 今晨状态档 → 节奏（`start(kind:rhythm:)` 没给 `rhythm`、也没有 `planner` 时用）。默认规格表；组合根传设置页覆盖后的表（`RhythmOverrides`）。
     private let rhythmForTier: @Sendable (StatusTier?) -> Rhythm
+    /// 实验数据通路（见类型注释）；nil = 不做实验。
+    private let planner: (any ExperimentPlanning)?
+    /// 精神预报标签（见类型注释）。
+    private let forecastLabels: ForecastLabelRecorder
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "focus")
 
     /// 当前会话（进行中或刚结束、还在收尾保留期内可自评）；首次用到时从库里载入。
@@ -52,9 +64,12 @@ public actor FocusSessionService {
         store: VitalsStore, scene: SceneService, health: HealthKitSource,
         activity: any LiveActivityPresenting, notifications: any NotificationScheduling,
         now: @escaping @Sendable () -> Date, idGenerator: @escaping @Sendable () -> UUID,
-        rhythmForTier: @escaping @Sendable (StatusTier?) -> Rhythm = { Rhythm.standard(for: $0) }
+        rhythmForTier: @escaping @Sendable (StatusTier?) -> Rhythm = { Rhythm.standard(for: $0) },
+        planner: (any ExperimentPlanning)? = nil
     ) {
         self.rhythmForTier = rhythmForTier
+        self.planner = planner
+        self.forecastLabels = ForecastLabelRecorder(store: store, inputs: { await scene.currentForecastInputs() })
         self.store = store
         self.scene = scene
         self.health = health
@@ -67,7 +82,8 @@ public actor FocusSessionService {
     // MARK: - 公开入口
 
     /// 开始一场会话。`kind == nil` → 当前识别为运动则运动会话，否则读书（规格 10.5 组件按钮）；`rhythm == nil` → 按今晨坡度查
-    /// `rhythmForTier`（默认规格表，设置页改过的格用改过的值）。
+    /// `rhythmForTier`（默认规格表，设置页改过的格用改过的值）。注入了 `planner` 时节奏由实验计划给（显式 `rhythm` 与设置页覆盖
+    /// 在计划里优先、那场不随机化，见 `ExperimentPlanner.skipReason(for:)`）。
     /// 已有会话进行中抛 `AppCoreError.sessionAlreadyActive`。`route`：会话开始的组件 reload 是否计预算（组件按钮不计，规格 10.6）。
     ///
     /// 开始前先做一次时钟检查：已到兜底（或识别已判运动结束）却还没收尾的旧会话走正常收尾路径——ended 事件、成本、Live Activity
@@ -90,9 +106,21 @@ public actor FocusSessionService {
         }
         let tier = try await statusTierThisMorning()
         let upcoming = await upcomingWeather(at: at)
+        let id = idGenerator()
+        let rhythms: [Rhythm]
+        let experimentTag: String?
+        if let planner {
+            // 计划返回前单元已入库（规格 13「随机化日志：每个单位恰好一条」），再归约 `.start`。
+            let plan = await planner.plan(sessionID: id, start: at, kind: resolvedKind, tier: tier, explicitRhythm: rhythm)
+            rhythms = plan.rhythms.isEmpty ? [rhythm ?? rhythmForTier(tier)] : plan.rhythms
+            experimentTag = plan.experimentTag
+        } else {
+            rhythms = [rhythm ?? rhythmForTier(tier)]
+            experimentTag = nil
+        }
         let transition = FocusSessionMachine.reduce(
             current,
-            event: .start(kind: resolvedKind, at: at, statusTier: tier, rhythm: rhythm ?? rhythmForTier(tier), id: idGenerator()),
+            event: .start(kind: resolvedKind, at: at, statusTier: tier, rhythms: rhythms, id: id, experimentTag: experimentTag),
             upcomingWeather: upcoming
         )
         activityEnded = false
@@ -137,6 +165,13 @@ public actor FocusSessionService {
         let at = now()
         let upcoming = await upcomingWeather(at: at)
         try await apply(FocusSessionMachine.reduce(current, event: .rate(rating, at: at), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
+        // 首击落定（状态机对已评的会话忽略第二次点击）才进实验单元与精神预报标签。
+        if current.selfRating == nil, let rated = self.current, rated.selfRating == rating {
+            await planner?.sessionRated(rated, rating: rating, at: at)
+            if let reference = ForecastLabelRecorder.referenceTime(forSession: rated) {
+                await forecastLabels.record(rating: rating, referenceTime: reference, at: at)
+            }
+        }
     }
 
     /// 前台与后台任务的时钟检查：运动会话看识别是否已判运动结束；到兜底时刻则收尾；否则刷新 Live Activity 内容（按 `==` 去重）。
@@ -248,6 +283,8 @@ public actor FocusSessionService {
     ) async throws {
         let changed = transition.state != current
         guard changed || !transition.effects.isEmpty else { return }
+        // 这次转换是否把进行中的会话收尾（任一结束路径：本人结束、兜底 tick、运动收尾、开始前的兜底检查）。
+        let endsSession = current.map { !$0.isEnded } == true && transition.state?.isEnded == true
         current = transition.state
         // 状态没变（进行中的 tick 只刷新 Live Activity 内容）就不再落库：记录是状态的投影，同一状态重写是一次空事务。
         if changed, let state = current {
@@ -301,6 +338,10 @@ public actor FocusSessionService {
         // 成本放到最后：状态机要求先呈现「已结束、无句」，再回喂成本句（Task 9 传下）。
         if let until = costUntil {
             try await computeCost(until: until, at: at, upcoming: upcoming)
+        }
+        // 实验单元的结束字段与段结局（阶段 4 Task 8）：放在成本与 Live Activity 收尾之后，不拖慢收尾的呈现。
+        if endsSession, let ended = current, ended.isEnded {
+            await planner?.sessionEnded(ended)
         }
     }
 
@@ -381,7 +422,8 @@ public actor FocusSessionService {
         guard let row = try? await store.latestSceneSnapshot(),
               let snapshot = try? SceneSnapshotCodec.decode(row.payload),
               !snapshot.base.sketch.contains(.emptySky) else { return [] }
-        let horizon = at.addingTimeInterval(ForecastParameters.initial.forecastWindow)
+        // 预报窗 3 h 是固定值（规格 10.3 参数表），不随个人参数校准；时刻表本身已按个人参数算进快照。
+        let horizon = at.addingTimeInterval(SceneConstants.Forecast.forecastWindow)
         return snapshot.weatherTimeline
             .filter { $0.at > at && $0.at <= horizon }
             .map { UpcomingWeather(at: $0.at, weather: $0.weather.rawValue) }

@@ -5,7 +5,7 @@ import Testing
 struct SceneEnginePackageTests {
     @Test("版本号按计划「命名与版本」表")
     func versionMatchesPlan() {
-        #expect(SceneEngine.version == "3.1.0")
+        #expect(SceneEngine.version == "3.2.0")
     }
 
     /// FocusSession 不 import SceneEngine，`LiveActivityContent.posture` 用这些字符串（`FocusConstants.Posture`，计划附录 B 第 1 条）；

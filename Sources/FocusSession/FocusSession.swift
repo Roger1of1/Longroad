@@ -6,6 +6,9 @@ import Foundation
 /// 时刻全部由调用方 / 事件携带，包内不读时钟。
 /// 版本：3.0.0 起；3.1.0（阶段 3 第二波优化）：`LiveActivityContent.upcomingWeather` 改为 `[UpcomingWeather]`（ActivityKit 内容状态的
 /// Codable 形状变了，app 与 widget 同源编译一起换）；`.start` 不再覆盖已过兜底但未 `end` 的会话。
+/// 3.2.0（阶段 4 Task 8，规格 9.2 每对节奏）：`FocusEvent.start` 收每对节奏 `rhythms` 与实验标签 `experimentTag`（替换单一 `rhythm`），
+/// `FocusSessionState.pairRhythms` 由段表反推；只给一个节奏、标签 nil 时与 3.1.0 逐位相同。`isEligibleReadingSegment` 改为整场口径
+///（裁定 R4-7-1：兜底收尾那场的读段全部不合格）。
 public enum FocusSession {
-    public static let version = "3.1.0"
+    public static let version = "3.2.0"
 }

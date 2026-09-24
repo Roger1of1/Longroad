@@ -13,8 +13,8 @@ struct SchemaTests {
     @Test("内存容器可以建起来")
     func inMemoryContainer() throws {
         let container = try VitalsSchema.container(inMemory: true)
-        // V3 起 7 个实体：阶段 1/2 的 5 个 + 阶段 3 新增 SceneSnapshotRecord、FocusSessionRecord。
-        #expect(container.schema.entities.count == 7)
+        // V4 起 8 个实体：阶段 1/2 的 5 个 + 阶段 3 新增 SceneSnapshotRecord、FocusSessionRecord + 阶段 4 新增 ExperimentUnitRecord。
+        #expect(container.schema.entities.count == 8)
     }
 
     @Test("原始观测可以写入并读回")

@@ -4,7 +4,7 @@ import VitalsCore
 /// 走动节奏（规格 10.5 节奏表）：读段与走动段的分钟数。
 ///
 /// 默认表由今晨坡度定（`standard(for:)`），可在设置页改（自定义 `init`）；阶段 4 实验期间由规格 9.2 的随机化覆盖——
-/// 覆盖的入口是 `FocusSessionMachine.start(rhythm:)` 与 `plannedSegments(kind:start:rhythms:)`，本类型不知道随机化。
+/// 覆盖的入口是 `FocusSessionMachine.start(rhythms:)`（每对一个）与 `plannedSegments(kind:start:rhythms:)`，本类型不知道随机化。
 public struct Rhythm: Sendable, Equatable, Codable, Hashable {
     public let readingMinutes: Int
     public let walkingMinutes: Int

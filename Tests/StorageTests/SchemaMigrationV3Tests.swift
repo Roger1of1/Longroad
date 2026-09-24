@@ -57,12 +57,11 @@ struct SchemaMigrationV3Tests {
 
     // MARK: - 版本与计划
 
-    @Test("当前 schema 是 V3（3.0.0），迁移计划最后一段是 V2→V3 轻量迁移")
+    @Test("V3 是 3.0.0，迁移计划第二段是 V2→V3 轻量迁移（当前生产 schema 是 V4，见 SchemaMigrationV4Tests）")
     func planDeclaresV2ToV3() throws {
         #expect(VitalsSchema.V3.versionIdentifier == Schema.Version(3, 0, 0))
-        #expect(VitalsSchema.schema.version == Schema.Version(3, 0, 0))
-        #expect(VitalsSchema.MigrationPlan.stages.count == 2)
-        let stage = try #require(VitalsSchema.MigrationPlan.stages.last)
+        #expect(VitalsSchema.MigrationPlan.stages.count == 3)
+        let stage = VitalsSchema.MigrationPlan.stages[1]
         guard case .lightweight(let fromVersion, let toVersion) = stage else {
             Issue.record("V2 → V3 应当是轻量迁移，实际是 \(stage)")
             return
@@ -99,14 +98,14 @@ struct SchemaMigrationV3Tests {
 
     // MARK: - 真实迁移
 
-    @Test("V2 落盘的库用生产工厂（V3 schema + 迁移计划）打开：旧结算行与旧观测都在，新列为默认值")
+    @Test("V2 落盘的库用生产工厂（当前 schema + 迁移计划，经 V3 到 V4）打开：旧结算行与旧观测都在，新列为默认值")
     func v2StoreMigratesToV3() throws {
         let storeURL = try makeStoreURL()
         defer { removeStore(at: storeURL) }
         try seedV2Store(at: storeURL)
 
         let container = try VitalsSchema.container(at: storeURL)
-        #expect(container.schema.version == Schema.Version(3, 0, 0))
+        #expect(container.schema.version == Schema.Version(4, 0, 0))
         let plan = try #require(container.migrationPlan)
         #expect(ObjectIdentifier(plan) == ObjectIdentifier(VitalsSchema.MigrationPlan.self))
         let context = ModelContext(container)

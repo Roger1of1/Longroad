@@ -11,7 +11,7 @@ struct RatingPromptMemoryTests {
     /// 别处结束、成本已出、还没自评的一场（开 app 时会补弹的那种）。
     private static func costedSession(endingAt end: Date) throws -> FocusSessionState {
         let started = try #require(FocusSessionMachine.reduce(
-            nil, event: .start(kind: .reading, at: start, statusTier: .steady, rhythm: FocusConstants.Rhythms.steady, id: UUID())
+            nil, event: .start(kind: .reading, at: start, statusTier: .steady, rhythms: [FocusConstants.Rhythms.steady], id: UUID(), experimentTag: nil)
         ).state)
         let ended = try #require(FocusSessionMachine.reduce(started, event: .userEnd(at: end)).state)
         let cost = FocusCost(elevationBPM: nil, slopePer10Min: nil, recoveryMinutes: nil, seatedMinutes: 30, hrCoverage: 0)

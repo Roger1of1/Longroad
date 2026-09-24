@@ -80,6 +80,7 @@ targets:
           - AgeEngine
           - SceneEngine
           - FocusSession
+          - Experiment
           - SceneRendering
           - WhoopClient
           - VitalsCore
@@ -128,8 +129,9 @@ targets:
 schemes:
   # 阶段 1、2 沿用至今的命令 `xcodebuild build -scheme DualVitalsKit-Package -destination …` 在仓库根有了
   # .xcodeproj 之后会解析到本工程而不是 Package.swift，SwiftPM 自动生成的同名 scheme 就不可见了。
-  # 这条 scheme 让那条命令继续成立：build 段建 app + widget（它们链接全部 12 个库，等于把整个包编一遍）；
-  # test 段列出包的 12 个测试 target——xcodegen 的 build 段只能引用本工程 target，包 target 只能进 test 段。
+  # 这条 scheme 让那条命令继续成立：build 段建 app + widget（它们链接全部 13 个库，等于把整个包编一遍）；
+  # test 段列出包的 13 个测试 target（阶段 4 Task 8 补上 ExperimentTests）——xcodegen 的 build 段只能引用本工程 target，
+  # 包 target 只能进 test 段。
   # `xcodebuild test -scheme DualVitalsKit-Package -destination …` 即在模拟器上跑全部包测试。
   DualVitalsKit-Package:
     build:
@@ -150,6 +152,7 @@ schemes:
         - package: DualVitalsKit/AgeEngineTests
         - package: DualVitalsKit/SceneEngineTests
         - package: DualVitalsKit/FocusSessionTests
+        - package: DualVitalsKit/ExperimentTests
         - package: DualVitalsKit/SceneRenderingTests
         - package: DualVitalsKit/AppCoreTests
         - package: DualVitalsKit/WidgetCoreTests

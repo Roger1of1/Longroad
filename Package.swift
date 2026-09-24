@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "AgeEngine", targets: ["AgeEngine"]),
         .library(name: "SceneEngine", targets: ["SceneEngine"]),
         .library(name: "FocusSession", targets: ["FocusSession"]),
+        .library(name: "Experiment", targets: ["Experiment"]),
         .library(name: "SceneRendering", targets: ["SceneRendering"]),
         .library(name: "AppCore", targets: ["AppCore"]),
         .library(name: "WidgetCore", targets: ["WidgetCore"]),
@@ -53,17 +54,26 @@ let package = Package(
         .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore"]),
         .target(name: "FocusSession", dependencies: ["VitalsCore"]),
         .testTarget(name: "FocusSessionTests", dependencies: ["FocusSession", "VitalsCore"]),
+        // 阶段 4 规格第 9 节个人随机化实验：纯值语义，依赖 {Foundation, VitalsCore, FocusSession}；不 import SwiftData / HealthKit / os，
+        // 包内不读时钟、不用系统随机源（随机化只经 `ArmRandomizer` 的计数器式 SplitMix64）。widget 不链接它。
+        .target(name: "Experiment", dependencies: ["VitalsCore", "FocusSession"]),
+        .testTarget(name: "ExperimentTests", dependencies: ["Experiment", "FocusSession", "VitalsCore"]),
         // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
         .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore"]),
         .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "VitalsCore"]),
         // 主 app 进程的服务层；不 import ActivityKit / WidgetKit / BackgroundTasks / UserNotifications。
+        // 阶段 4 Task 8：加 Experiment（会话按实验计划预排、单元入库）；ModelEngine 原本经 Ingestion 传递可见，
+        // `ExperimentContextBuilder` 直接读 `DailyEngineOutput`，改为显式依赖。
         .target(
             name: "AppCore",
-            dependencies: ["Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Storage", "HealthKitSource"]
+            dependencies: ["Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Experiment", "ModelEngine", "Storage", "HealthKitSource"]
         ),
         .testTarget(
             name: "AppCoreTests",
-            dependencies: ["AppCore", "Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Storage", "HealthKitSource", "WhoopClient"]
+            dependencies: [
+                "AppCore", "Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Experiment", "ModelEngine", "Storage",
+                "HealthKitSource", "WhoopClient",
+            ]
         ),
         // 阶段 3 Task 14：widget 进程的纯逻辑（只读快照 → 时间线条目、占位判定、年龄行标志、会话按钮状态、Live Activity 的呈现选择）。
         // widget 不链接 AppCore（它拖着 Ingestion / WhoopClient / ModelEngine / AgeEngine），这些逻辑又必须有测试，故单独成包；

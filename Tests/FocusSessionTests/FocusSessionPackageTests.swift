@@ -5,6 +5,6 @@ import Testing
 struct FocusSessionPackageTests {
     @Test("版本号按计划「命名与版本」表")
     func versionMatchesPlan() {
-        #expect(FocusSession.version == "3.1.0")
+        #expect(FocusSession.version == "3.2.0")
     }
 }
