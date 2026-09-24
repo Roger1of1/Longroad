@@ -278,6 +278,7 @@ struct EngineParametersTests {
         // 阶段 4 Task 5：δ_level 第 12 周重选（快照新增 discountSelection）与 R4-4-1（×10 只加在水平那一格）→ 2.6.0。
         // 控制者裁定 R4-5-1：确认层冻结上限 28 天（快照 CUSUMState 新增 positiveStreakDays，回放报告第 11 节）→ 2.7.0。
         // 控制者裁定 R4-5-2：`.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（跨块协方差随回归块更新，保持正定）→ 2.8.0。
-        #expect(ModelEngine.version == "2.8.0")
+        // 阶段 4 收口：规格 12 模型状态损坏兜底（协方差正定进采纳条件、每周状态与回退 / 重新初始化；快照新增 stateGuards）→ 2.9.0。
+        #expect(ModelEngine.version == "2.9.0")
     }
 }

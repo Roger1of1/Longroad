@@ -227,11 +227,10 @@ public actor NotificationCoordinator {
             let delivered = try await Self.sentRecords(store: store)
             let since = delivered.filter { $0.kind == .weekly }.map(\.deliverAt).max() ?? .distantPast
             let earliest = max(since, deliverAt.addingTimeInterval(-TimeInterval(AppCoreConstants.Weekly.candidateMaxAgeDays) * 86_400))
-            let findings = try await store.events(kind: EngineService.findingEventKind, from: earliest, to: .distantFuture)
-                .compactMap { event -> (event: EngineFindingEvent, recordedAt: Date)? in
-                    guard let decoded = try? Self.engineRunDecoder.decode(EngineFindingEvent.self, from: event.detail) else { return nil }
-                    return (decoded, event.recordedAt)
-                }
+            // 记录时刻早于 earliest 的发现，所在周期只会更早（周期先于记录），反正作废，库里就不取。
+            let findings = try await Self.datedFindings(
+                try await store.events(kind: EngineService.findingEventKind, from: earliest, to: .distantFuture), store: store
+            )
             let record = WeeklyDigestPolicy.select(
                 candidates: WeeklyDigestPolicy.candidates(findings: findings), delivered: delivered, guards: guards,
                 since: since, weeklyAction: nil, deliverAt: deliverAt, weekIndex: weekIndex
@@ -256,6 +255,35 @@ public actor NotificationCoordinator {
             }
         } catch {
             logger.error("周报重算失败：\(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// `finding` 事件 → 周报候选的输入（解不开的跳过）。周报按发现所在周期判龄（`WeeklyDigestPolicy` 类型注释「候选」）：
+    /// 事件带 `cycleStart` 就用它；这一版之前落的事件没有，按事件的周期号查库里的周期补上——首次回填的全量重放正是在这一版之前
+    /// 把 90 天历史的发现以「此刻」记下的。查不到（占位行、周期被删）留 nil，策略退回记录时刻。全部事件都带 `cycleStart` 时不查库；
+    /// 带旧事件的窗口至多 4 周（记录时刻早于那的不取），这笔查询随之消失。
+    private static func datedFindings(
+        _ events: [EventLogSnapshot], store: VitalsStore
+    ) async throws -> [(event: EngineFindingEvent, recordedAt: Date)] {
+        let decoded = events.compactMap { event -> (event: EngineFindingEvent, recordedAt: Date, cycleID: String)? in
+            guard let finding = try? engineRunDecoder.decode(EngineFindingEvent.self, from: event.detail) else { return nil }
+            return (finding, event.recordedAt, event.cycleID)
+        }
+        let undated = Set(decoded.filter { $0.event.cycleStart == nil }.map(\.cycleID))
+        guard !undated.isEmpty else { return decoded.map { ($0.event, $0.recordedAt) } }
+        let starts = Dictionary(
+            try await store.cycles(from: .distantPast, to: .distantFuture)
+                .filter { undated.contains($0.cycleID.rawValue) }
+                .map { ($0.cycleID.rawValue, $0.start) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return decoded.map { item in
+            guard item.event.cycleStart == nil, let start = starts[item.cycleID] else { return (item.event, item.recordedAt) }
+            let event = EngineFindingEvent(
+                dayIndex: item.event.dayIndex, layer: item.event.layer, longTerm: item.event.longTerm,
+                behavior: item.event.behavior, cycleStart: start
+            )
+            return (event, item.recordedAt)
         }
     }
 

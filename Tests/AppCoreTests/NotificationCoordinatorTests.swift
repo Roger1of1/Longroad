@@ -65,14 +65,16 @@ struct NotificationCoordinatorTests {
             try await store.upsertSettlement(try Fixture.settlement(cycleID: "c\(day)", sleepID: "s\(day)", settledAt: clock.now))
         }
 
-        /// 一条长期层发现事件（记录时刻 = 此刻）。
-        func addLongTermFinding(_ key: FeatureKey, change: Double, improving: Bool) async throws {
+        /// 一条长期层发现事件（记录时刻 = 此刻）。`cycleStart` 为 nil 时与这一版之前落的事件同形（没有这个键）。
+        func addLongTermFinding(
+            _ key: FeatureKey, change: Double, improving: Bool, cycleID: String = "", cycleStart: Date? = nil
+        ) async throws {
             let event = EngineFindingEvent(dayIndex: 0, layer: .longTerm, longTerm: LongTermFinding(
                 key: key, cumulativeChange: change, credibleInterval: min(change, 0)...max(change, 0), isImprovement: improving,
                 exceedsMDC: true, exceedsMCID: true, evaluatedAtDay: 0
-            ), behavior: nil)
+            ), behavior: nil, cycleStart: cycleStart)
             try await store.appendEvent(
-                cycleID: "", kind: EngineService.findingEventKind, detail: try JSONEncoder().encode(event), at: clock.now
+                cycleID: cycleID, kind: EngineService.findingEventKind, detail: try JSONEncoder().encode(event), at: clock.now
             )
         }
 
@@ -224,6 +226,32 @@ struct NotificationCoordinatorTests {
         harness.clock.set(Self.sunday.addingTimeInterval(3_600))
         await harness.coordinator.appBecameActive()
         #expect(try await harness.records(Self.sent).isEmpty, "取消了的周报不算送达")
+    }
+
+    @Test("首次回填：此刻才记下的 9 周前周期的发现不进周报（按发现所在周期判龄）；带 cycleStart 的事件直接用它，旧事件按周期号查库")
+    func backfilledOldFindingsDoNotReachWeekly() async throws {
+        let harness = try Harness()
+        let fetchedAt = Self.friday
+        _ = try await harness.store.ingest(cycle: Fixture.cycle(startDay: -55, id: "old"), fetchedAt: fetchedAt)
+        _ = try await harness.store.ingest(cycle: Fixture.cycle(startDay: 1, id: "recent"), fetchedAt: fetchedAt)
+
+        // 新事件：cycleStart 在 9 周前 → 作废。
+        try await harness.addLongTermFinding(
+            .sleepRHR, change: 4, improving: false, cycleID: "old", cycleStart: Fixture.at(day: -56, hour: 23)
+        )
+        // 旧事件（没有 cycleStart 键）：按周期号 "old" 查到 9 周前 → 作废。
+        try await harness.addLongTermFinding(.vo2Max, change: -2, improving: false, cycleID: "old")
+        await harness.coordinator.appBecameActive()
+        #expect(await harness.scheduler.cancelled == [Self.weeklyID])
+        #expect(await harness.scheduledIDs().isEmpty)
+
+        // 旧事件、周期在 5 天前 → 有效；查不到周期号（占位行、空串）的旧事件退回记录时刻，照旧有效。
+        try await harness.addLongTermFinding(.walkingSpeed, change: -0.2, improving: false, cycleID: "recent")
+        await harness.coordinator.appBecameActive()
+        #expect(try await harness.records(Self.scheduled).map { $0.facts.featureKey } == ["walkingSpeed"])
+        try await harness.addLongTermFinding(.sleepRHR, change: 9, improving: false, cycleID: "missing-2026-03-04")
+        await harness.coordinator.appBecameActive()
+        #expect(try await harness.records(Self.scheduled).map { $0.facts.featureKey } == ["walkingSpeed", "sleepRHR"])
     }
 
     @Test("每次重算覆盖同一 id：更强的发现到来 → 同一 id 改约；内容不变不重复落审计事件")

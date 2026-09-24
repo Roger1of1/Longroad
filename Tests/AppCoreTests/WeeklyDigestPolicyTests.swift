@@ -16,11 +16,11 @@ struct WeeklyDigestPolicyTests {
 
     static func candidate(
         _ layer: NotificationLayer, _ key: FeatureKey, worsening: Bool = true, ratio: Double = 1.5,
-        probability: Double? = nil, recordedAt: Date = deliverAt.addingTimeInterval(-2 * day)
+        probability: Double? = nil, recordedAt: Date = deliverAt.addingTimeInterval(-2 * day), occurredAt: Date? = nil
     ) -> DigestCandidate {
         DigestCandidate(
             layer: layer, featureKey: key.rawValue, worsening: worsening, magnitudeRatio: ratio,
-            probability: probability ?? (layer == .behavior ? 0.97 : nil), recordedAt: recordedAt
+            probability: probability ?? (layer == .behavior ? 0.97 : nil), recordedAt: recordedAt, occurredAt: occurredAt
         )
     }
 
@@ -99,6 +99,19 @@ struct WeeklyDigestPolicyTests {
             DigestCandidate(layer: .behavior, featureKey: "steps", worsening: true, magnitudeRatio: 2.1, probability: 0.97, recordedAt: at),
             DigestCandidate(layer: .behavior, featureKey: "sleepOnsetShift", worsening: true, magnitudeRatio: 1.5, probability: 0.96, recordedAt: at),
         ])
+    }
+
+    @Test("候选的发生时刻取 finding 事件的周期开始（cycleStart）；旧事件没有这个键时退回记录时刻")
+    func candidateOccurredAtIsFindingCycleStart() {
+        let recordedAt = Self.deliverAt.addingTimeInterval(-Self.day)
+        let cycleStart = Self.deliverAt.addingTimeInterval(-40 * Self.day)
+        let finding = BehaviorFinding(key: .steps, slopePerWeek: -300, probabilityDeclining: 0.97, cumulativeChange: -2_100, weeks: 8)
+        let candidates = WeeklyDigestPolicy.candidates(findings: [
+            (EngineFindingEvent(dayIndex: 150, layer: .behavior, longTerm: nil, behavior: finding, cycleStart: cycleStart), recordedAt),
+            (EngineFindingEvent(dayIndex: 150, layer: .behavior, longTerm: nil, behavior: finding), recordedAt),
+        ])
+        #expect(candidates.map(\.occurredAt) == [cycleStart, recordedAt])
+        #expect(candidates.map(\.recordedAt) == [recordedAt, recordedAt])
     }
 
     @Test("优先级：长期恶化 > 长期好转 > 行为下降 > 周动作")
@@ -182,6 +195,31 @@ struct WeeklyDigestPolicyTests {
         let after = Self.candidate(.longTerm, .vo2Max, ratio: 1.2, recordedAt: lastWeekly.addingTimeInterval(3_600))
         #expect(try #require(Self.select([before, after], since: lastWeekly)).facts.featureKey == "vo2Max")
         #expect(Self.select([before], since: lastWeekly) == nil)
+    }
+
+    @Test("4 周作废按发现所在周期的时刻判龄，不按记录时刻：首次回填的全量重放此刻才记下的 5–12 周前的发现不进周报")
+    func stalenessIsJudgedByFindingCycleTime() throws {
+        let justRecorded = Self.deliverAt.addingTimeInterval(-Self.day)
+        // 回填：记录时刻都是一天前，发现所在的周期在 5 周、12 周前 → 作废；27 天前的仍有效。
+        let fiveWeeks = Self.candidate(.longTerm, .sleepRHR, ratio: 3, recordedAt: justRecorded,
+                                       occurredAt: Self.deliverAt.addingTimeInterval(-35 * Self.day))
+        let twelveWeeks = Self.candidate(.behavior, .steps, ratio: 9, recordedAt: justRecorded,
+                                         occurredAt: Self.deliverAt.addingTimeInterval(-84 * Self.day))
+        let recent = Self.candidate(.longTerm, .vo2Max, ratio: 1.2, recordedAt: justRecorded,
+                                    occurredAt: Self.deliverAt.addingTimeInterval(-27 * Self.day))
+        #expect(Self.select([fiveWeeks, twelveWeeks]) == nil)
+        #expect(try #require(Self.select([fiveWeeks, twelveWeeks, recent])).facts.featureKey == "vo2Max")
+        let edge = Self.candidate(.longTerm, .sleepRHR, ratio: 3, recordedAt: justRecorded,
+                                  occurredAt: Self.deliverAt.addingTimeInterval(-28 * Self.day))
+        #expect(try #require(Self.select([edge, recent])).facts.featureKey == "sleepRHR", "恰好 4 周仍有效")
+        // 同窗原因也只看没作废的：12 周前的步数发现不给 4 周内的 VO2 max 当原因。
+        #expect(try #require(Self.select([twelveWeeks, recent])).facts.cause == nil)
+
+        // 「上次周报之后」仍按记录时刻：上次周报之前的周期、之后才记下的发现是新的（没进过任何一期周报）。
+        let lastWeekly = Self.deliverAt.addingTimeInterval(-7 * Self.day)
+        let lateRecorded = Self.candidate(.longTerm, .sleepRHR, ratio: 3, recordedAt: lastWeekly.addingTimeInterval(3_600),
+                                          occurredAt: lastWeekly.addingTimeInterval(-3 * Self.day))
+        #expect(try #require(Self.select([lateRecorded], since: lastWeekly)).facts.featureKey == "sleepRHR")
     }
 
     @Test("收紧一级：长期层要求 |Δ| ≥ 1.5 × MCID；行为层要求 P ≥ 0.975；readiness 关掉的层不选")

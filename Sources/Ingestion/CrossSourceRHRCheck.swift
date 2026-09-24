@@ -17,6 +17,12 @@ import VitalsCore
 /// - 一行落在它的夜锚点日（`FeatureRow.nightAnchorDate`，周期自己的时区——规格 12「时区变化 → 用 cycle 的 timezone_offset」），
 ///   从第一行的日到最后一行的日按日历日连续展开：没有行的日（跨时区跳过的日）两边都 nil，占位行（`FeatureRowBuilder`
 ///   为没记录的夜插的）两边都 nil。同一日有多行时每源取较晚一行的非空值。非有限值按缺失。
+/// - **换设备重起（裁定 R4-C-2）**：行里有 `hardwareChanged`（用户登记的 WHOOP 更换之后的第一行，`FeatureRowBuilder` 标）时，
+///   只取最后一个这样的行及之后的行——28 日窗与「连续 14 天」都从换设备那一夜重新攒。新旧两台 WHOOP 的读数之间常有几 bpm 的
+///   系统差（引擎靠规格 5.7 的 ×10 过程噪声重估水平），两段混在一个窗里，窗均值要 28 天才完全换成新设备的：旧设备判了
+///   「设备不一致」（多半正是换设备的原因）、新设备其实一致时，混窗会让抑制在换设备后再拖一到两周；新设备真不一致时也要等
+///   混窗慢慢越界。重起的代价是换设备后约 27 天（两源各攒 14 个值、再连续 14 天）内判不出新的不一致——与冷启动同一口径，
+///   证据不全时不抑制。
 ///
 /// # 判定（`evaluate(days:)`，无状态）
 ///
@@ -47,13 +53,15 @@ public enum CrossSourceRHRCheck {
     private static let civilCalendar = Calendar.deterministic(offset: 0)
     private static let secondsPerDay: TimeInterval = 86_400
 
-    /// 按日历日连续展开（没有行的日两边都 nil；占位行两边都 nil）。规则见类型注释「取数」。`rows` 为空时空数组。
+    /// 按日历日连续展开（没有行的日两边都 nil；占位行两边都 nil），从最后一个换设备行起（R4-C-2）。规则见类型注释「取数」。
+    /// `rows` 为空时空数组。
     public static func days(rows: [FeatureRow], appleDailies: [CycleID: AppleDailyRecord]) -> [CrossSourceRHRDay] {
         var calendars = DeterministicCalendarCache()
         var apple: [Int: Double] = [:]
         var whoop: [Int: Double] = [:]
         var bounds: ClosedRange<Int>?
-        for row in rows {
+        let segmentStart = rows.lastIndex(where: \.hardwareChanged) ?? rows.startIndex
+        for row in rows[segmentStart...] {
             guard let day = dayNumber(of: row, calendar: calendars.calendar(offset: row.timezoneOffset)) else { continue }
             bounds = bounds.map { min($0.lowerBound, day)...max($0.upperBound, day) } ?? day...day
             guard !row.cycleID.rawValue.hasPrefix(FeatureRowBuilder.missingCycleIDPrefix) else { continue }

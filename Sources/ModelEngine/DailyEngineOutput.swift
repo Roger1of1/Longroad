@@ -10,7 +10,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     public let activeLayers: ActiveLayers
     /// 当夜有效标签：`row.labels` ∪ 急性层追加的（R1 判定夜的临时 EXOGENOUS，R-8-4）∪ `snapshot.relabels[t]`。
     public let labels: Set<ContextLabel>
-    /// 有输出的特征；非有限或布局不符的特征当日缺席（见 `Degradation`）。
+    /// 有输出的特征；非有限、协方差非正定或布局不符的特征当日缺席（见 `Degradation`）。
     public let features: [FeatureKey: FeatureDailyOutput]
     /// 滞后稳健基线的四通道 z（缺基线或缺观测的通道不在字典里）。基线不是层，冷启动期也照常输出。
     public let baselineZ: [AcuteChannel: Double]
@@ -43,6 +43,10 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     /// δ_level 第 12 周重选的结果（ModelEngine 2.6.0，阶段 4 Task 5）：只在选定日（首个打分日 + 84 天）非 nil。
     /// 当天的 `features` 仍是 0.97 主滤波器算的（重选在第 6 步之后判定），次日起按选定 δ。`EngineService` 另落一条事件。
     public let discountReselection: DiscountReselection?
+    /// 规格 12「模型状态损坏」后重新初始化为先验、仍在「校准中」的特征（ModelEngine 2.9.0；`FeatureStateGuard`），按 `FeatureKey.allCases`
+    /// 的顺序。这些特征的 `features` 照常输出，但水平是从先验重新学起的，消费方应按「校准中」对待；长期层期间不评估它们。
+    /// 没有时为 nil（合成编码对 nil 不写键，正常日子的 JSON 与 2.8.0 同形）；2.9.0 之前落库的 engineRun 没有这个键，解出 nil。
+    public let recalibratingFeatures: [FeatureKey]?
 
     public init(
         cycleID: CycleID,
@@ -63,7 +67,8 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         longTermFindings: [LongTermFinding],
         behaviorFindings: [BehaviorFinding],
         degradations: [Degradation],
-        discountReselection: DiscountReselection? = nil
+        discountReselection: DiscountReselection? = nil,
+        recalibratingFeatures: [FeatureKey]? = nil
     ) {
         self.cycleID = cycleID
         self.dayIndex = dayIndex
@@ -84,6 +89,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         self.behaviorFindings = behaviorFindings
         self.degradations = degradations
         self.discountReselection = discountReselection
+        self.recalibratingFeatures = recalibratingFeatures
     }
 }
 
@@ -93,6 +99,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
 /// `swcRolling7Mean` / `kiviniemiTrigger`，解出 nil / false；2.2.0 之前的没有 `cusumGateWithheld`，解出 false；
 /// 阶段 4 Task 12 之前的没有 `cusumThreshold`，解出 nil（合成编码对 nil 不写键，未激活夜的 JSON 同样没有它）。
 /// 2.6.0 之前的没有 `discountReselection`，解出 nil（合成编码对 nil 不写键，非选定日的 JSON 与 2.5.0 同形）。
+/// 2.9.0 之前的没有 `recalibratingFeatures`，解出 nil（同上，没有特征在校准中的日子与 2.8.0 同形）。
 extension DailyEngineOutput {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -115,5 +122,6 @@ extension DailyEngineOutput {
         behaviorFindings = try container.decode([BehaviorFinding].self, forKey: .behaviorFindings)
         degradations = try container.decode([Degradation].self, forKey: .degradations)
         discountReselection = try container.decodeIfPresent(DiscountReselection.self, forKey: .discountReselection)
+        recalibratingFeatures = try container.decodeIfPresent([FeatureKey].self, forKey: .recalibratingFeatures)
     }
 }

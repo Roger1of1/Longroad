@@ -269,15 +269,23 @@ public enum EngineRunner {
                 degradations.append(.layoutMismatch(key))
                 continue
             }
-            guard let output = finiteOutput(step: step, state: state, quantileByDF: &quantileByDF) else {
-                // R-2-2：不写回状态（回退到步前）、本日无该特征输出、绝不传播。
-                degradations.append(.nonFinite(key))
+            // R-2-2：非有限不写回状态（回退到步前）、本日无该特征输出、绝不传播。2.9.0 起协方差不正定同样处理（规格 12）；
+            // 连续被拒到兜底天数，回退到至少一周前的健康状态或重新初始化（`recoverIfCorrupted`，规格 12「模型状态损坏」）。
+            let finite = finiteOutput(step: step, state: state, quantileByDF: &quantileByDF)
+            guard let output = finite, isAdmissible(state) else {
+                degradations.append(finite == nil ? .nonFinite(key) : .notPositiveDefinite(key))
+                if let recovery = recoverIfCorrupted(&snapshot, key: key, at: t, model: context.model(for: key)) {
+                    degradations.append(recovery)
+                }
                 continue
             }
             snapshot.filters[key] = state
             features[key] = output
             snapshot.discountSelection.recordMain(step.logPredictiveDensity, for: key)
+            recordAcceptedStep(&snapshot, key: key, at: t)
         }
+        // 规格 12：重新初始化为先验、还在「校准中」的特征（输出照出、带上名单；第 8 步长期层跳过它们）。
+        let recalibrating = recalibratingFeatures(&snapshot, at: t)
         // 第 6b 步：δ_level 重选（规格 5.1 / 14，ModelEngine 2.6.0）。收集期里影子与主滤波器同输入步进；首个打分日 + 84 天那天判定，
         // 选中的影子整体换入主滤波器（当天输出仍是 0.97 的，次日起按选定 δ）。
         stepShadows(
@@ -311,8 +319,9 @@ public enum EngineRunner {
             let windowStart = max(0, t - (EngineParameters.LongTerm.cumulativeWindowDays - 1))
             // WHOOP 硬件更换后不另设静默期（2.6.0 撤掉 Task 4 的 70 天补丁）：×10 只加在水平那一格（R4-4-1），趋势斜率不吸收设备阶跃，
             // +8 / +12 / −8 bpm 的阶跃在更换后 120 天内不被报成 8 周累计变化（−12 bpm 在真实量级噪声下处于 MCID 边缘，见 2.6.0 版本说明与
-            // `HardwareChangeEngineTests`）。
-            for key in Runner.longTermKeys {
+            // `HardwareChangeEngineTests`）。重新初始化后「校准中」的键不评估（2.9.0，规格 12）：8 周窗要整个落在重新初始化之后，
+            // 窗内样本数（MDC 的依据）才是这份状态真正见过的。
+            for key in Runner.longTermKeys where !(recalibrating?.contains(key) ?? false) {
                 guard let state = snapshot.filters[key] else { continue }
                 var sampleCount = 0
                 for s in windowStart...t {
@@ -398,7 +407,8 @@ public enum EngineRunner {
             longTermFindings: longTermFindings,
             behaviorFindings: behaviorFindings,
             degradations: degradations,
-            discountReselection: discountReselection
+            discountReselection: discountReselection,
+            recalibratingFeatures: recalibrating
         )
     }
 

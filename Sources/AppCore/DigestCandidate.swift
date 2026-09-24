@@ -12,12 +12,16 @@ public struct DigestCandidate: Sendable, Equatable, Codable {
     public let magnitudeRatio: Double
     /// 行为层的 P(坏方向)（`BehaviorFinding.probabilityDeclining`）；长期层为 nil。
     public let probability: Double?
-    /// 发现事件的记录时刻（候选窗与 4 周作废都按它）。
+    /// 发现事件的记录时刻（写库时刻）。「上次周报之后」按它：之后才记下的发现没进过任何一期周报。
     public let recordedAt: Date
+    /// 发现所在周期的开始时刻（`EngineFindingEvent.cycleStart`）——「4 周作废」按它判龄（阶段 4 收口）：首次回填的全量重放
+    /// 此刻才写下 90 天历史里的发现，按记录时刻判龄会把 5–12 周前的发现当成新的推出去。不知道时（旧事件、周期号查不到）等于 `recordedAt`。
+    public let occurredAt: Date
 
+    /// `occurredAt` 缺省 = `recordedAt`（与阶段 4 收口之前的判龄相同）。
     public init(
         layer: NotificationLayer, featureKey: String, worsening: Bool, magnitudeRatio: Double, probability: Double?,
-        recordedAt: Date
+        recordedAt: Date, occurredAt: Date? = nil
     ) {
         self.layer = layer
         self.featureKey = featureKey
@@ -25,5 +29,6 @@ public struct DigestCandidate: Sendable, Equatable, Codable {
         self.magnitudeRatio = magnitudeRatio
         self.probability = probability
         self.recordedAt = recordedAt
+        self.occurredAt = occurredAt ?? recordedAt
     }
 }

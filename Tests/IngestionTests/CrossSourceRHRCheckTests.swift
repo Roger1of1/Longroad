@@ -17,7 +17,7 @@ struct CrossSourceRHRCheckTests {
     /// 一行：`start` 入睡（周期开始），时区偏移 `offsetHours`；`scored == false` 时睡眠 RHR 为 nil（与 `FeatureRow.init(cycle:…)` 同）。
     private func row(
         id: String, start: Date, offsetHours: Double = 0, whoop: Double? = 52,
-        scored: Bool = true, calibrating: Bool = false
+        scored: Bool = true, calibrating: Bool = false, hardwareChanged: Bool = false
     ) -> FeatureRow {
         FeatureRow(
             cycleID: CycleID(id), cycleStart: start, timezoneOffset: offsetHours * 3600, labels: [],
@@ -25,8 +25,27 @@ struct CrossSourceRHRCheckTests {
             isCalibrating: calibrating, isScored: scored,
             totalSleepTime: nil, remTime: nil, slowWaveTime: nil, respiratoryRate: nil,
             sleepOnset: nil, sleepEnd: nil, strain: nil,
-            steps: nil, walkingSpeed: nil, vo2Max: nil, standHours: nil
+            steps: nil, walkingSpeed: nil, vo2Max: nil, standHours: nil,
+            hardwareChanged: hardwareChanged
         )
+    }
+
+    /// 第 0…count−1 天各一行（23:00 UTC 入睡）与它的 Apple 日聚合：Apple 恒 `apple`；WHOOP 在第 `changeDay` 天之前是 `whoopBefore`，
+    /// 起是 `whoopAfter`，第 `changeDay` 行标 `hardwareChanged`（`FeatureRowBuilder` 标「登记时刻之后的第一行」）。
+    private func changedDevice(
+        count: Int, changeDay: Int, apple: Double, whoopBefore: Double, whoopAfter: Double
+    ) -> (rows: [FeatureRow], dailies: [CycleID: AppleDailyRecord]) {
+        var rows: [FeatureRow] = []
+        var dailies: [CycleID: AppleDailyRecord] = [:]
+        for day in 0..<count {
+            let id = "\(day + 1)"
+            rows.append(row(
+                id: id, start: EngineFixtures.date(day: day, hour: 23), whoop: day < changeDay ? whoopBefore : whoopAfter,
+                hardwareChanged: day == changeDay
+            ))
+            dailies[CycleID(id)] = daily(id: id, rhr: apple)
+        }
+        return (rows, dailies)
     }
 
     private func daily(id: String, rhr: Double?) -> AppleDailyRecord {
@@ -119,6 +138,60 @@ struct CrossSourceRHRCheckTests {
         let days = CrossSourceRHRCheck.days(rows: rows, appleDailies: dailies)
 
         #expect(days == [CrossSourceRHRDay(date: "2026-09-01", apple: 62, whoop: 50)])
+    }
+
+    // MARK: - 换设备（裁定 R4-C-2）
+
+    @Test("R4-C-2：days 从最后一个换设备行起展开，之前的行两源都不取")
+    func daysStartAtLastHardwareChange() {
+        let rows = [
+            row(id: "1", start: EngineFixtures.date(day: 0, hour: 23), whoop: 48),
+            row(id: "2", start: EngineFixtures.date(day: 1, hour: 23), whoop: 49, hardwareChanged: true),
+            row(id: "3", start: EngineFixtures.date(day: 2, hour: 23), whoop: 50),
+            row(id: "4", start: EngineFixtures.date(day: 3, hour: 23), whoop: 51, hardwareChanged: true),
+            row(id: "5", start: EngineFixtures.date(day: 4, hour: 23), whoop: 52),
+        ]
+        let dailies = Dictionary(uniqueKeysWithValues: (1...5).map { (CycleID("\($0)"), daily(id: "\($0)", rhr: 60 + Double($0))) })
+
+        #expect(CrossSourceRHRCheck.days(rows: rows, appleDailies: dailies) == [
+            CrossSourceRHRDay(date: "2026-09-04", apple: 64, whoop: 51),
+            CrossSourceRHRDay(date: "2026-09-05", apple: 65, whoop: 52),
+        ])
+    }
+
+    @Test("R4-C-2：旧设备读数偏低（D = 12，已判不一致），换了读数高 5 bpm 的新设备（D = 7）：换设备当天起不再判不一致——新旧段混窗时要再抑制约 11 天")
+    func replacementWithOffsetClearsInconsistencyAtChange() {
+        // Apple 恒 60；旧 WHOOP 48（D = 12，越界）；第 60 天换设备，新 WHOOP 53（+5 bpm，D = 7，带内）。
+        let world = changedDevice(count: 120, changeDay: 60, apple: 60, whoopBefore: 48, whoopAfter: 53)
+        let before = CrossSourceRHRCheck.evaluate(days: CrossSourceRHRCheck.days(
+            rows: Array(world.rows.prefix(60)), appleDailies: world.dailies
+        ))
+        #expect(before.isInconsistent, "换设备前旧设备已判不一致（前提）")
+
+        for last in 60..<120 {
+            let status = CrossSourceRHRCheck.evaluate(days: CrossSourceRHRCheck.days(
+                rows: Array(world.rows.prefix(last + 1)), appleDailies: world.dailies
+            ))
+            #expect(!status.isInconsistent, "第 \(last) 天")
+        }
+        // 新段攒够 14 个值（第 73 天）起 D = 7。
+        let settled = CrossSourceRHRCheck.evaluate(days: CrossSourceRHRCheck.days(rows: world.rows, appleDailies: world.dailies))
+        #expect(settled.recentDifferences == constant(7, count: 14))
+    }
+
+    @Test("R4-C-2：换设备之后真实的不一致照样判出：新段自己攒满 14 个值、再连续 14 天越界（换设备后第 26 天）")
+    func genuineInconsistencyAfterChangeIsStillDetected() {
+        // Apple 恒 60；旧 WHOOP 53（D = 7，带内）；第 60 天换设备，新 WHOOP 48（D = 12，越界）。
+        let world = changedDevice(count: 100, changeDay: 60, apple: 60, whoopBefore: 53, whoopAfter: 48)
+        func status(through last: Int) -> CrossSourceRHRStatus {
+            CrossSourceRHRCheck.evaluate(days: CrossSourceRHRCheck.days(rows: Array(world.rows.prefix(last + 1)), appleDailies: world.dailies))
+        }
+        // 第 73 天新段第一个 D（14 个值）；第 86 天是第 14 个越界的 D。
+        #expect(status(through: 72).recentDifferences.last == .some(nil))
+        #expect(status(through: 73).recentDifferences.last == .some(12))
+        #expect(!status(through: 85).isInconsistent)
+        #expect(status(through: 86).isInconsistent)
+        #expect(status(through: 99).recentDifferences == constant(12, count: 14))
     }
 
     // MARK: - D_d

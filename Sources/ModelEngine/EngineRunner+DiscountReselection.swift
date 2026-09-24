@@ -6,7 +6,9 @@ extension EngineRunner {
 
     /// 收集期里把每个重选键的影子推进一天，输入与主滤波器逐项相同：改标后的当夜行 `todayRow`、协变量、CUSUM 冻结信号、
     /// lnRMSSD 第 15 夜的经验均值替换（影子的 `scoredNightCount` 与主滤波器相同，替换同一天发生）；硬件更换倒计时已由第 0 步
-    /// 一起置位。采纳规则也与主滤波器相同（R-2-2：非有限的一步回退、不计入 ℓ），所以 δ = 0.97 的影子与主滤波器逐位相同。
+    /// 一起置位。采纳规则也与主滤波器相同（R-2-2：非有限的一步回退、不计入 ℓ；2.9.0 起协方差不正定同样回退，规格 12），
+    /// 所以 δ = 0.97 的影子与主滤波器逐位相同。影子没有「模型状态损坏」的周回退（`FeatureStateGuard` 只管主滤波器）：影子停摆时
+    /// 它的贡献步数与主滤波器不一致，选定日按 `.insufficient` 保持 0.97（`DiscountReselector`），不会被换入。
     /// 影子彼此独立、也不影响主滤波器，放在主循环之后逐键按 `FeatureKey.allCases`、每键按 δ 升序推进。
     static func stepShadows(
         _ snapshot: inout EngineSnapshot,
@@ -31,7 +33,7 @@ extension EngineRunner {
                 guard let step = FeatureFilter.step(
                     &state, key: key, model: context.shadowModel(for: key, levelDiscount: shadows[index].levelDiscount),
                     row: todayRow, regressors: regressors, cusumFrozen: cusumFrozen
-                ), finiteOutput(step: step, state: state, quantileByDF: &quantileByDF) != nil else { continue }
+                ), finiteOutput(step: step, state: state, quantileByDF: &quantileByDF) != nil, isAdmissible(state) else { continue }
                 shadows[index].state = state
                 shadows[index].record(step.logPredictiveDensity)
             }

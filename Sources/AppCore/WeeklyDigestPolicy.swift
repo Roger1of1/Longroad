@@ -6,7 +6,9 @@ import ModelEngine
 /// 阶段 4 Task 12 规则 B）。纯函数，时刻与日历由调用方给。
 ///
 /// - **时刻**：下一个周日 20:00 当地（跨夏令时按当地钟点）；id = `"weekly.<WeekIndex>"`。
-/// - **候选**：上次周报送达之后记录的 `finding` 事件——长期层（`exceedsMDC && exceedsMCID`）与行为层；超过 4 周仍未送出的作废。
+/// - **候选**：上次周报送达之后记录的 `finding` 事件——长期层（`exceedsMDC && exceedsMCID`）与行为层；发现所在周期
+///   （`DigestCandidate.occurredAt`）早于送达时刻 4 周以上的作废——按周期判龄而不是按记录时刻（阶段 4 收口：首次回填的全量重放
+///   此刻才记下 90 天历史里的发现，新用户第一个周日会推出 5–12 周前的发现）。
 /// - **过滤**：层不在 readiness 里 → 丢；设备不一致 → 丢睡眠 RHR 长期发现（规格 4.4 / 12）；同 (层, 键, 方向) 56 天内送过 → 丢
 ///   （`EngineParameters.Reporting.findingDedupDays`）；收紧：长期 L → |Δ| ≥ (1 + 0.5 L) × MCID，行为 L → P ≥ [0.95, 0.975, 0.99][L]。
 /// - **优先级**：长期恶化 > 长期好转 > 行为下降 > 周动作。同类按幅度比降序，并列按 `FeatureKey.allCases` 顺序（再并列按记录时刻）。只选一条。
@@ -27,15 +29,18 @@ public enum WeeklyDigestPolicy {
     }
 
     /// `finding` 事件 → 候选。长期层要 MDC 与 MCID 两道门都过、且键有 MCID；行为层要键有实际意义阈。其余跳过。顺序同输入。
+    /// 发生时刻取事件的 `cycleStart`，没有（这一版之前落的事件）退回记录时刻——调用方可先按周期号查库补上（`NotificationCoordinator`）。
     public static func candidates(findings: [(event: EngineFindingEvent, recordedAt: Date)]) -> [DigestCandidate] {
         findings.compactMap { finding in
+            let occurredAt = finding.event.cycleStart ?? finding.recordedAt
             switch finding.event.layer {
             case .longTerm:
                 guard let longTerm = finding.event.longTerm, longTerm.exceedsMDC, longTerm.exceedsMCID,
                       let mcid = EngineParameters.LongTerm.mcid[longTerm.key], mcid > 0 else { return nil }
                 return DigestCandidate(
                     layer: .longTerm, featureKey: longTerm.key.rawValue, worsening: !longTerm.isImprovement,
-                    magnitudeRatio: abs(longTerm.cumulativeChange) / mcid, probability: nil, recordedAt: finding.recordedAt
+                    magnitudeRatio: abs(longTerm.cumulativeChange) / mcid, probability: nil, recordedAt: finding.recordedAt,
+                    occurredAt: occurredAt
                 )
             case .behavior:
                 guard let behavior = finding.event.behavior, let threshold = practicalThreshold(behavior.key), threshold > 0 else {
@@ -44,7 +49,7 @@ public enum WeeklyDigestPolicy {
                 return DigestCandidate(
                     layer: .behavior, featureKey: behavior.key.rawValue, worsening: true,
                     magnitudeRatio: abs(behavior.cumulativeChange) / threshold, probability: behavior.probabilityDeclining,
-                    recordedAt: finding.recordedAt
+                    recordedAt: finding.recordedAt, occurredAt: occurredAt
                 )
             }
         }
@@ -53,13 +58,14 @@ public enum WeeklyDigestPolicy {
     /// 选这周的一条；没有发现也没有周动作时 nil（调用方取消本周 id）。
     /// - `delivered`：已送出的通知（去重只看周报）。
     /// - `since`：上次周报的送达时刻；从没送过传 `.distantPast`。
+    /// 候选窗 = 记录时刻在 [since, deliverAt] 内、且发现所在周期距送达不超过 4 周（`occurredAt`，见类型注释「候选」）。
     public static func select(
         candidates: [DigestCandidate], delivered: [NotificationRecord], guards: NotificationGuards, since: Date,
         weeklyAction: WeeklyActionCandidate?, deliverAt: Date, weekIndex: Int
     ) -> NotificationRecord? {
         let maxAge = TimeInterval(AppCoreConstants.Weekly.candidateMaxAgeDays) * secondsPerDay
         let window = candidates.filter {
-            $0.recordedAt >= since && $0.recordedAt <= deliverAt && deliverAt.timeIntervalSince($0.recordedAt) <= maxAge
+            $0.recordedAt >= since && $0.recordedAt <= deliverAt && deliverAt.timeIntervalSince($0.occurredAt) <= maxAge
         }
         let sentWeekly = delivered.filter { $0.kind == .weekly && $0.deliverAt < deliverAt }
         let eligible = window.filter { candidate in

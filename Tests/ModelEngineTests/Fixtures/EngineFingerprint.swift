@@ -7,7 +7,8 @@ import VitalsCore
 /// `LevelFreezeCapTests`（L = ∞ 与 2.6.0 的冻结规则相同）共用；`featuresWithoutRegression` 是 2.8.0（R4-5-2）起的九特征指纹。
 ///
 /// 只收**旧版本就有**的字段，新增的出口与计数不进指纹——它们不是旧数值路径的一部分，放进来会让「数值未变」的证据被字段增减淹没：
-/// - 逐日输出不含 `degradations`、SWC 日级字段（`swcRolling7Mean` / `kiviniemiTrigger`）、`cusumGateWithheld`、`discountReselection`；
+/// - 逐日输出不含 `degradations`、SWC 日级字段（`swcRolling7Mean` / `kiviniemiTrigger`）、`cusumGateWithheld`、`discountReselection`、
+///   `recalibratingFeatures`（2.9.0）；快照不含 `stateGuards`（2.9.0，规格 12 兜底的记录）；
 /// - 确认层状态按 2.6.0 的形状编码（`statistic`、`threshold`、`consecutiveMissing`、`alarmDay`），不含 2.7.0 新增的
 ///   `positiveStreakDays`（冻结上限的计数，R4-5-1）。2.6.0 的 `CUSUMState` 合成编码恰是这四个键（`alarmDay` 为 nil 时不写），
 ///   所以投影与整值编码在 2.6.0 上逐字节相同，旧常量照样成立。
