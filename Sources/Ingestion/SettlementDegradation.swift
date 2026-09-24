@@ -29,4 +29,9 @@ public enum SettlementDegradation {
     /// 该周期 recovery 指向的睡眠与配到的主睡眠不是同一条：行里六个睡眠字段按 nil 处理（Task 1 规则 3）。
     /// 由 `EngineService` 只对本次新处理的行记（R-17-4）。
     public static let recoverySleepMismatch = "recovery.sleepMismatch"
+
+    /// 居住地假日表不覆盖某一夜的年份（阶段 4 Task 3）：那几夜的 WEEKEND 与工作日二值项退回只判星期。reason = `"<区域>:<年>"`
+    ///（如 `"CN:2027"`），每个 (区域, 年) 一条；夜锚点日到了 12 月 1 日而表仍不覆盖次年时提前落次年那一条（表更新是发布任务，
+    /// `HolidayRegion.renewalReminderMonth`）。WORLD 不落。由 `EngineService` 只对本次写了事件的行查（与 R-17-4 同一集合）。
+    public static let holidayYearNotCovered = "holiday.yearNotCovered"
 }

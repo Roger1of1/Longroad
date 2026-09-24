@@ -34,10 +34,12 @@ struct FeatureRowBuilderTests {
         #expect(rows.count == 4)
         #expect(rows.map(\.cycleID.rawValue) == ["1", "2", "missing-2026-09-03", "4"])
         // 占位 = 前一周期开始 + 24 小时（第 2 天 23:00Z），沿用前一周期的时区，没有任何观测。
+        // isWorkday（阶段 4 Task 3）：夜锚点日 2026-09-03 是周四，缺省只判星期 → 工作日。
         #expect(rows[2] == FeatureRow.missing(
             cycleID: CycleID("missing-2026-09-03"),
             cycleStart: EngineFixtures.date(day: 2, hour: 23),
-            timezoneOffset: 0
+            timezoneOffset: 0,
+            isWorkday: true
         ))
         #expect(rows[3].isScored)
         #expect(rows[3].sleepOnset == EngineFixtures.date(day: 3, hour: 23))

@@ -11,7 +11,13 @@ public enum ContextLabel: String, Sendable, Codable, CaseIterable {
     case training = "TRAINING"
     /// 入睡晚于 28 日中位数 ≥60 分钟。晚睡 1 小时约 RHR +1.1 bpm。
     case late = "LATE"
-    /// 周五、周六夜及公共假日。
+    /// 周五、周六夜及公共假日（规格 5.2）。可执行形式（阶段 4 Task 3，ModelEngine 2.4.0）：**夜 D 打标签 ⇔ D + 1 是休息日**，
+    /// D = 夜锚点日（`FeatureRow.nightAnchorDate`，`cycleStart − 12 h` 的当地日，R-1-13），休息日由居住地假日表判
+    ///（`HolidayCalendar.dayKind`：调休上班日 → 工作日；法定假日 → 休息日；周六日 → 休息日）。推论：
+    /// - 假期前夜打标签（次日放假，与周五夜一致）；
+    /// - 假期最后一夜（次日上班）不打，与周日夜一致；
+    /// - 调休上班的周六之前的周五夜不打（次日上班）。
+    /// 无假日表（`.weekdayOnly`、或年份不在表内）时 D + 1 ∈ {周六, 周日} ⇔ D ∈ {周五, 周六}，与 2.3.0 逐日相同。
     case weekend = "WEEKEND"
     /// 急性层规则 R1 判定的单夜外源扰动（饮酒模式）。
     case exogenous = "EXOGENOUS"

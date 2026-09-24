@@ -25,5 +25,13 @@ public enum ModelEngine {
     /// 门的记忆改在第 4 步（急性规则）之后记，快照布局不变（`lastSecondaryElevatedDay` 只改「什么算证据」，热夜当夜定稿、不需分通道）。
     /// 挡下的确认不清零会延长「统计量 > 0 冻结 DLM 水平」，数值结果有变，故升 minor、全量重放一次。门只在「确认成立」的夜起作用，
     /// 且只对 R4 热夜的皮温：没有热夜的序列逐位不变（`EngineVersionFingerprintTests` 三个常量未动）。
-    public static let version = "2.3.0"
+    ///
+    /// 2.4.0（阶段 4 Task 3，2026-09-24）：公共假日。规格 5.2 WEEKEND「周五、周六夜及公共假日」与规格 5.1 工作日二值项同源于
+    /// 按居住地的静态休息日表（VitalsCore `HolidayCalendar`，CN / GB / JP / US，CN 含调休上班日）：WEEKEND(夜 D) ⇔ D + 1 是休息日，
+    /// 工作日二值项(行 t) = D 是工作日 ? 1 : 0，D = `FeatureRow.nightAnchorDate`。行新增可选字段 `isWorkday`（Ingestion 填；
+    /// nil = 旧规则），快照布局不变。假日前后的 WEEKEND 与行为特征的二值项变了，R0 调阈与行为 DLM 的数值结果有变，故升 minor、
+    /// 全量重放一次。无假日表（WORLD / `.weekdayOnly`、或年份不在表内）时 WEEKEND 与二值项与 2.3.0 逐日相同：`isWorkday == nil`
+    /// 的行与按 `.weekdayOnly` 填了 `isWorkday` 的行整段重放逐位相同（`HolidayEngineEquivalenceTests`），
+    /// `EngineVersionFingerprintTests` 三个常量未动。
+    public static let version = "2.4.0"
 }

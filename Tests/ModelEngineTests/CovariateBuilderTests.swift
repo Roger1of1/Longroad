@@ -337,6 +337,41 @@ struct CovariateBuilderTests {
         #expect(CovariateBuilder.workdayIndicator(row: inPlusOne) == 1)
     }
 
+    @Test("FeatureRow.isWorkday == nil 时二值项与 2.3.0 相同：两年每一天、四个入睡时刻、两个时区，都等于「锚点日为周一至周五」")
+    func workdayIndicatorNilIsLegacyRule() {
+        // 2.3.0 的规则原样写在这里当对照：nightAnchorDate 的星期 ∈ 周一…周五 → 1。
+        for offset in [8 * 3600.0, -7 * 3600.0] {
+            let calendar = Calendar.deterministic(offset: offset)
+            for day in 0..<730 {
+                for onsetHour in [21.0, 23.5, 24.5, 27.0] {
+                    let start = Date(timeIntervalSince1970: Self.dayZero + Double(day) * Self.secondsPerDay + onsetHour * 3600 - offset)
+                    let row = makeRow(id: "d\(day)", cycleStart: start, offset: offset, sleepOnset: start)
+                    #expect(row.isWorkday == nil)
+                    let weekday = calendar.component(.weekday, from: row.nightAnchorDate(calendar: calendar))
+                    let legacy: Double = (2...6).contains(weekday) ? 1 : 0
+                    if CovariateBuilder.workdayIndicator(row: row) != legacy {
+                        Issue.record("offset \(offset) day \(day) onset \(onsetHour)：\(CovariateBuilder.workdayIndicator(row: row)) ≠ \(legacy)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("阶段 4 Task 3：isWorkday 非 nil 时二值项只看它——周三假日（false）为 0、调休周六（true）为 1；withWorkday 只换这一个字段")
+    func workdayIndicatorFollowsIsWorkday() {
+        // index 3：锚点日周三；index 6：锚点日周六（见上面 workdayIndicatorMondayToFriday 的换算）。
+        let wednesday = row(3)
+        let saturday = row(6)
+        #expect(CovariateBuilder.workdayIndicator(row: wednesday) == 1)
+        #expect(CovariateBuilder.workdayIndicator(row: saturday) == 0)
+        #expect(CovariateBuilder.workdayIndicator(row: wednesday.withWorkday(false)) == 0)
+        #expect(CovariateBuilder.workdayIndicator(row: saturday.withWorkday(true)) == 1)
+        #expect(saturday.withWorkday(true).withWorkday(nil) == saturday)
+        // regressors 的 indicator 走同一个来源。
+        let rows = (0...6).map { row($0) }.map { $0.cycleID == saturday.cycleID ? $0.withWorkday(true) : $0 }
+        #expect(CovariateBuilder.regressors(rows: rows, at: 6, profile: maleProfile).indicator == 1)
+    }
+
     // MARK: - 锚点相位（阶段 3 Task 2）
 
     @Test("锚点存在时协变量相位来自锚点：以夜的日历锚点（cycleStart − 12 h 的当地日）对最近一次经期起点算相位，与 dayIndex 占位不同；男性档案仍 nil")

@@ -14,10 +14,13 @@ import VitalsCore
 /// 2.3.0（R4 热夜的皮温不算门证据）同样不得改动这三条序列：它们没有一夜被判 R4 热夜（平静夜 |z| < 2；感染样夜 RR_z ≥ 1；
 /// 饮酒夜皮温下调），门的证据与 2.2.0 逐夜相同。常量未动即是证据；每条序列另断言没有热夜，免得常量碰巧不变而前提已失。
 ///
+/// 2.4.0（公共假日：WEEKEND ⇔ 次日休息、工作日二值项读 `FeatureRow.isWorkday`）同样不得改动这三条序列：夹具直接构造的行
+/// `isWorkday == nil`、标签由夹具给定，走的正是旧规则。常量未动即是证据；另一条断言钉住夹具的行确实没有 `isWorkday`。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
@@ -87,6 +90,7 @@ struct EngineVersionFingerprintTests {
     @Test("2.1.0 与 2.0.0 在平静 120 天男性序列上逐位相同（无校准夜、无 LUTEAL、无锚点）")
     func calmSequenceMatchesTwoPointZero() throws {
         let rows = makeSyntheticRows(days: 120, seed: 7)
+        #expect(rows.allSatisfy { $0.isWorkday == nil })
         let result = replay(rows)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
         #expect(try fingerprint(result) == 13_929_576_649_651_018_114)

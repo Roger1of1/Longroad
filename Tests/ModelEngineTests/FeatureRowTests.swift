@@ -326,6 +326,31 @@ struct FeatureRowTests {
         #expect(full.labels == [.travel, .late])
     }
 
+    @Test("阶段 4 Task 3：isWorkday 往返、没有这个键的旧 JSON 解出 nil；adding / detectorRow / withWorkday 都带着它")
+    func isWorkdayCodableAndCarriedThroughCopies() throws {
+        let base = try FeatureRow(
+            cycle: F.cycle93845(), mainSleep: sleep(), recovery: recovery(calibrating: true),
+            steps: 8_412, labels: [.late], isWorkday: false
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        #expect(try JSONDecoder().decode(FeatureRow.self, from: encoder.encode(base)) == base)
+        // 2.3.0 编码的行（没有 isWorkday 键）：nil = 旧规则。
+        let legacy = base.withWorkday(nil)
+        let legacyJSON = try encoder.encode(legacy)
+        #expect(!String(decoding: legacyJSON, as: UTF8.self).contains("isWorkday"))
+        #expect(try JSONDecoder().decode(FeatureRow.self, from: legacyJSON).isWorkday == nil)
+        // 副本：并标签、检测器视图（校准夜）、换 isWorkday 都不丢这个字段。
+        #expect(base.adding(labels: [.weekend]).isWorkday == false)
+        #expect(base.detectorRow.isWorkday == false)
+        #expect(base.detectorRow != base)
+        #expect(base.withWorkday(true).isWorkday == true)
+        #expect(base.withWorkday(true).withWorkday(false) == base)
+        #expect(FeatureRow.missing(
+            cycleID: CycleID("gap"), cycleStart: try F.iso("2026-09-12T15:00:00Z"), timezoneOffset: 0, isWorkday: true
+        ).isWorkday == true)
+    }
+
     @Test("夜间锚点（R-1-13）：跨午夜的两个入睡时刻落在同一个当地日，不同夜的锚点互不相同")
     func nightAnchorGroupsMidnightCrossingOnsets() throws {
         let calendar = Calendar.deterministic(offset: F.offsetPlus8)

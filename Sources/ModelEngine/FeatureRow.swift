@@ -103,7 +103,15 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 小时（R-16-2）。
     public let standHours: Double?
 
+    // 日历（阶段 4 Task 3，ModelEngine 2.4.0）
+    /// 夜锚点日 D（`nightAnchorDate`，规则 4）是否工作日——规格 5.1 行为特征工作日二值项的来源
+    ///（`CovariateBuilder.workdayIndicator`：true → 1，false → 0）。Ingestion 的 `FeatureRowBuilder` 按居住地假日表
+    ///（`HolidayCalendar.dayKind`：调休上班日算工作日、法定假日算休息日）填；**nil = 旧规则**（D 为周一至周五），
+    /// 与 2.3.0 逐位相同——测试直接构造的行、2.3.0 及以前编码的行都是 nil。与规格 5.2 的 WEEKEND 同源（那一个看 D + 1）。
+    public let isWorkday: Bool?
+
     /// 公开 memberwise 初始化器，参数顺序 = 字段声明顺序。测试与 Ingestion 层的构建器都靠它。
+    /// `isWorkday` 缺省 nil（旧规则），阶段 4 之前的调用点不必改。
     public init(
         cycleID: CycleID,
         cycleStart: Date,
@@ -125,7 +133,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         steps: Double?,
         walkingSpeed: Double?,
         vo2Max: Double?,
-        standHours: Double?
+        standHours: Double?,
+        isWorkday: Bool? = nil
     ) {
         self.cycleID = cycleID
         self.cycleStart = cycleStart
@@ -148,6 +157,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         self.walkingSpeed = walkingSpeed
         self.vo2Max = vo2Max
         self.standHours = standHours
+        self.isWorkday = isWorkday
     }
 
     /// 从一个周期自己的三条 WHOOP 记录落位。只做字段落位与量纲换算，不做任何跨周期推断 ——
@@ -165,6 +175,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     ///   不一致的 degraded 事件由 `EngineService` 记（R-17-4），这里不记日志。
     /// - 主睡眠未打分 → 时长与呼吸率为 nil，但 `sleepOnset` / `sleepEnd` 保留（时间戳不依赖打分）。
     /// - Apple 四个字段原样透传（Task 16 的 `AppleDailyRecord` 由 Ingestion 层拆开传入）。
+    /// - `isWorkday` 原样存（阶段 4 Task 3；缺省 nil = 旧规则）。
     public init(
         cycle: CycleRecord,
         mainSleep: SleepRecord?,
@@ -173,7 +184,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         walkingSpeed: Double? = nil,
         vo2Max: Double? = nil,
         standHours: Double? = nil,
-        labels: Set<ContextLabel>
+        labels: Set<ContextLabel>,
+        isWorkday: Bool? = nil
     ) {
         cycleID = cycle.cycleID
         cycleStart = cycle.start
@@ -211,16 +223,20 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         self.walkingSpeed = walkingSpeed
         self.vo2Max = vo2Max
         self.standHours = standHours
+        self.isWorkday = isWorkday
     }
 
     /// 缺失周期的占位行：没有任何观测、不算已打分、没有标签。调用方用它保证行下标连续。
-    public static func missing(cycleID: CycleID, cycleStart: Date, timezoneOffset: TimeInterval) -> FeatureRow {
+    /// `isWorkday` 与真实行同一口径（夜锚点日是否工作日），缺省 nil = 旧规则。
+    public static func missing(
+        cycleID: CycleID, cycleStart: Date, timezoneOffset: TimeInterval, isWorkday: Bool? = nil
+    ) -> FeatureRow {
         FeatureRow(
             cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: [],
             lnRMSSD: nil, sleepRHR: nil, spo2: nil, skinTemp: nil, isCalibrating: false, isScored: false,
             totalSleepTime: nil, remTime: nil, slowWaveTime: nil, respiratoryRate: nil,
             sleepOnset: nil, sleepEnd: nil, strain: nil,
-            steps: nil, walkingSpeed: nil, vo2Max: nil, standHours: nil
+            steps: nil, walkingSpeed: nil, vo2Max: nil, standHours: nil, isWorkday: isWorkday
         )
     }
 
@@ -258,7 +274,22 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             isCalibrating: isCalibrating, isScored: isScored,
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours
+            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
+            isWorkday: isWorkday
+        )
+    }
+
+    /// 返回 `isWorkday` 换成给定值的副本，其余字段逐一相同（阶段 4 Task 3）。`FeatureRowBuilder` 先按周期落位、
+    /// 再用行自己的 `nightAnchorDate` 查假日表后调它——锚点日只在 `nightAnchorDate` 一处算（R-1-13）。
+    public func withWorkday(_ isWorkday: Bool?) -> FeatureRow {
+        FeatureRow(
+            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
+            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
+            isCalibrating: isCalibrating, isScored: isScored,
+            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
+            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
+            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
+            isWorkday: isWorkday
         )
     }
 
@@ -281,7 +312,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             isCalibrating: isCalibrating, isScored: isScored,
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours
+            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
+            isWorkday: isWorkday
         )
     }
 

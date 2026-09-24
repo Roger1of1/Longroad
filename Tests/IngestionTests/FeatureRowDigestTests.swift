@@ -22,6 +22,15 @@ struct FeatureRowDigestTests {
         #expect(stored == FeatureRowDigest.coveredFields)
     }
 
+    @Test("摘要覆盖 isWorkday（阶段 4 Task 3）：nil / true / false 三者两两不同；域前缀为 v2")
+    func coversIsWorkday() throws {
+        let base = try #require(rows(1).first)
+        let digest: (FeatureRow) -> String? = { FeatureRowDigest.prefixDigests(of: [$0], at: [0])[0] }
+        let variants = [base.withWorkday(nil), base.withWorkday(true), base.withWorkday(false)].map(digest)
+        #expect(Set(variants.compactMap { $0 }).count == 3)
+        #expect(String(decoding: FeatureRowDigest.domain, as: UTF8.self) == "DualVitals.FeatureRowDigest.v2")
+    }
+
     @Test("前缀性质：第 i 个摘要只取决于 rows[0...i]——改第 5 行，0…4 的摘要不变、5 及之后全变；越界下标不出现")
     func prefixProperty() throws {
         let original = rows(8)

@@ -86,6 +86,15 @@ import VitalsCore
 /// 没有快照、快照解不开或档案已变时才按无锚点运行（相位退回占位、不打 LUTEAL）。「读不到」不是「没有锚点」（跨组核验第 3 条）：
 /// 检查点的有效性要求锚点相等，按无锚点跑会让带锚点的检查点全部对不上而整段重放，并把整组检查点换成无锚点的；
 /// 解锁后读到锚点又对不上，再整段重放一次——续跑优化对这类用户每天早上失效两次。
+///
+/// # 公共假日（阶段 4 Task 3）
+///
+/// 每次运行建行前调 `holidays`（组合根注入 `HolidayRegion.calendar(settings:locale:)`：居住地的内置静态表；默认只判星期）。
+/// 同一张表进建行（`FeatureRow.isWorkday`，规格 5.1 工作日二值项）与标签序列器（WEEKEND ⇔ 夜锚点日的次日休息，规格 5.2）。
+/// 行里的 `isWorkday` 与标签进 `FeatureRowDigest`：换表（设置页改了地区）让检查点对不上而整段重放，增量路径则与月经锚点一样
+/// 只对新行生效。表不覆盖本次写了事件的行的年份（或 12 月起不覆盖次年）时落 `holiday.yearNotCovered`（reason `"<区域>:<年>"`），
+/// 每个 (区域, 年) 一条：先比 `latestDegradationReason`，不同再整查这个 key 记过的 reason（一次运行落多条时它们共用 recordedAt，
+/// 「最近一条」不唯一）。这笔账读库失败只记日志，不挡引擎。
 public actor EngineService: EngineRunning {
 
     public static let engineRunEventKind = "engineRun"
@@ -101,6 +110,7 @@ public actor EngineService: EngineRunning {
     private let now: @Sendable () -> Date
     private let engine: any EngineDriving
     private let anchorProvider: AnchorProvider?
+    private let holidays: @Sendable () -> HolidayCalendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "engine")
     /// 串行队列的队尾：最后到达的那次运行（跑完或抛错都算结束）。下一次运行先等它。
     private var runQueueTail: Task<Void, Never>?
@@ -117,11 +127,13 @@ public actor EngineService: EngineRunning {
     /// - `now`：事件 `recordedAt` 的时钟；库代码不读系统时钟。
     /// - `engine`：生产用默认的 `EngineRunnerDriver()`，测试注入假引擎。
     /// - `anchorProvider`：月经锚点来源（见类型注释「月经锚点」）；默认 nil。
+    /// - `holidays`：居住地假日表（见类型注释「公共假日」）；默认只判星期（`.weekdayOnly`，与 ModelEngine 2.3.0 同口径）。
     public init(
         store: VitalsStore, profile: UserProfile, seed: UInt64,
         now: @escaping @Sendable () -> Date,
         engine: any EngineDriving = EngineRunnerDriver(),
-        anchorProvider: AnchorProvider? = nil
+        anchorProvider: AnchorProvider? = nil,
+        holidays: @escaping @Sendable () -> HolidayCalendar = { .weekdayOnly }
     ) {
         self.store = store
         self.profile = profile
@@ -129,6 +141,7 @@ public actor EngineService: EngineRunning {
         self.now = now
         self.engine = engine
         self.anchorProvider = anchorProvider
+        self.holidays = holidays
     }
 
     /// 增量或全量：见类型注释。返回目标周期当天的输出；目标周期不在库里返回 nil（不调引擎、不写任何东西）。
@@ -153,6 +166,7 @@ public actor EngineService: EngineRunning {
     private func runSerially(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
         let timestamp = now()
         let anchor = await loadAnchor()
+        let holidays = self.holidays()
         let inputs = try await loadInputs()
 
         // 主睡眠配对索引建一次，建行、标签序列器、配对不一致检查三处共用（与逐周期 `DayBoundary.mainSleep` 逐项相等）。
@@ -162,10 +176,11 @@ public actor EngineService: EngineRunning {
         // 占位行号是 `missing-yyyy-MM-dd`，与 WHOOP 的数字周期号不会撞。
         let unlabeled = FeatureRowBuilder.rows(
             cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries,
-            appleDailies: inputs.appleDailies, labels: [:]
+            appleDailies: inputs.appleDailies, labels: [:], holidays: holidays
         )
         let labels = ContextLabelSequencer.labels(
-            cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor
+            cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor,
+            holidays: holidays
         )
         let allRows = unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         guard let targetIndex = allRows.firstIndex(where: { $0.cycleID == cycleID }) else {
@@ -323,6 +338,10 @@ public actor EngineService: EngineRunning {
                 detail: try Self.encoder.encode(detail), at: timestamp
             ))
         }
+        // 阶段 4 Task 3：假日表不覆盖的年份，与 R-17-4 同一集合的行里查，每个 (区域, 年) 一条（类型注释「公共假日」）。
+        entries += await holidayCoverageEntries(
+            rows: rows.filter { loggedCycleIDs.contains($0.cycleID) }, holidays: holidays, at: timestamp
+        )
 
         try await store.appendEvents(entries)
         try await store.saveEngineSnapshot(
@@ -350,6 +369,40 @@ public actor EngineService: EngineRunning {
     /// 事件集合的成员判定：{下标 ≥ firstNewIndex} ∪ {目标行}（契约修订第 7 条；firstNewIndex 语义见 run 内注释）。
     private static func isLogged(_ index: Int, firstNewIndex: Int, targetIndex: Int) -> Bool {
         index >= firstNewIndex || index == targetIndex
+    }
+
+    /// 类型注释「公共假日」：`rows` 里表外年份的 degraded 条目（按年升序）。常态（与最近一条相同）只读一次记忆；
+    /// 不同再整查这个 key 记过的全部 reason。读库失败只记日志、这次不落（下次运行再查），不挡引擎。
+    private func holidayCoverageEntries(
+        rows: [FeatureRow], holidays: HolidayCalendar, at timestamp: Date
+    ) async -> [(cycleID: String, kind: String, detail: Data, at: Date)] {
+        let gaps = HolidayRegion.uncoveredYears(rows: rows, holidays: holidays)
+        guard !gaps.isEmpty else { return [] }
+        let key = SettlementDegradation.holidayYearNotCovered
+        do {
+            let latest = try await store.latestDegradationReason(key: key)
+            var pending = gaps.filter { $0.reason != latest }
+            if !pending.isEmpty {
+                let recorded = Set(try await store.events(kind: EventLogEntry.degradedKind).compactMap { event -> String? in
+                    guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: event.detail),
+                          detail.key == key else { return nil }
+                    return detail.reason
+                })
+                pending = pending.filter { !recorded.contains($0.reason) }
+            }
+            for gap in pending {
+                logger.notice("假日表不覆盖 \(gap.reason, privacy: .public)：这些夜的 WEEKEND 与工作日二值项只判星期")
+            }
+            return try pending.map { gap in
+                (
+                    cycleID: gap.cycleID.rawValue, kind: EventLogEntry.degradedKind,
+                    detail: try Self.encoder.encode(DegradationDetail(key: key, reason: gap.reason)), at: timestamp
+                )
+            }
+        } catch {
+            logger.error("假日表覆盖检查失败，这次不落 degraded：\(String(describing: error), privacy: .public)")
+            return []
+        }
     }
 
     /// 月经锚点：没有来源是 nil；读取失败沿用快照里上次运行用的锚点（类型注释「月经锚点」），失败只记日志，引擎照常运行。

@@ -9,6 +9,10 @@ import VitalsCore
 /// 插占位行让下标连续（阶段 2 计划全局约束「时间用周期序号」；Task 14 风险闸的调用约定：行从库里第 0 个周期起、
 /// 下标连续、一直到目标周期，`advance` 的 `t` 是绝对下标）。字段落位与量纲换算在 `FeatureRow.init(cycle:…)`。
 /// 标签由调用方传入（`ContextLabelSequencer`），本类型不判定标签。
+///
+/// 工作日（阶段 4 Task 3）：每一行（含占位行）的 `isWorkday` = 行自己的夜锚点日 D（`FeatureRow.nightAnchorDate`，行自己时区的
+/// `Calendar.deterministic`）在 `holidays` 下是否工作日（`HolidayCalendar.dayKind`）。缺省 `.weekdayOnly`：D 为周一至周五，
+/// 与 `isWorkday == nil` 的旧规则逐日相同。
 public enum FeatureRowBuilder {
 
     /// 相邻周期开始时刻相差超过此值视为中间缺了周期。
@@ -35,11 +39,12 @@ public enum FeatureRowBuilder {
         sleeps: [SleepRecord],
         recoveries: [CycleID: RecoveryRecord],
         appleDailies: [CycleID: AppleDailyRecord],
-        labels: [CycleID: Set<ContextLabel>]
+        labels: [CycleID: Set<ContextLabel>],
+        holidays: HolidayCalendar = .weekdayOnly
     ) -> [FeatureRow] {
         rows(
             cycles: cycles, mainSleeps: MainSleepIndex(sleeps: sleeps), recoveries: recoveries,
-            appleDailies: appleDailies, labels: labels
+            appleDailies: appleDailies, labels: labels, holidays: holidays
         )
     }
 
@@ -50,7 +55,8 @@ public enum FeatureRowBuilder {
         mainSleeps: MainSleepIndex,
         recoveries: [CycleID: RecoveryRecord],
         appleDailies: [CycleID: AppleDailyRecord],
-        labels: [CycleID: Set<ContextLabel>]
+        labels: [CycleID: Set<ContextLabel>],
+        holidays: HolidayCalendar = .weekdayOnly
     ) -> [FeatureRow] {
         let sorted = sortedByStart(cycles)
         var rows: [FeatureRow] = []
@@ -63,11 +69,13 @@ public enum FeatureRowBuilder {
                 var cursor = previous.start
                 while cycle.start.timeIntervalSince(cursor) > missingCycleGapThreshold {
                     cursor = cursor.addingTimeInterval(nominalCycleLength)
-                    rows.append(FeatureRow.missing(
-                        cycleID: missingCycleID(at: cursor, calendar: calendars.calendar(offset: previous.timezoneOffset)),
+                    let calendar = calendars.calendar(offset: previous.timezoneOffset)
+                    let placeholder = FeatureRow.missing(
+                        cycleID: missingCycleID(at: cursor, calendar: calendar),
                         cycleStart: cursor,
                         timezoneOffset: previous.timezoneOffset
-                    ))
+                    )
+                    rows.append(placeholder.withWorkday(isWorkday(placeholder, holidays: holidays, calendar: calendar)))
                 }
             }
             let recovery = recoveries[cycle.cycleID]
@@ -76,15 +84,23 @@ public enum FeatureRowBuilder {
             // 一行的白天字段只代表一个清醒日：跨了多个白天的旧口径窗，按窗累加的量（步数、站立）按缺失；
             // 均值（步速）与窗起点那天的 VO2 max 估计照用。
             let singleDay = daily?.coversSingleWakingDay == true ? daily : nil
-            rows.append(FeatureRow(
+            let row = FeatureRow(
                 cycle: cycle, mainSleep: mainSleep, recovery: recovery,
                 steps: singleDay?.steps, walkingSpeed: daily?.walkingSpeed,
                 vo2Max: daily?.vo2Max, standHours: singleDay?.standHours,
                 labels: labels[cycle.cycleID] ?? []
-            ))
+            )
+            let calendar = calendars.calendar(offset: cycle.timezoneOffset)
+            rows.append(row.withWorkday(isWorkday(row, holidays: holidays, calendar: calendar)))
             previous = cycle
         }
         return rows
+    }
+
+    /// 规格 5.1 工作日二值项的来源：行的夜锚点日（R-1-13，只在 `nightAnchorDate` 一处算）在假日表下是否工作日。
+    /// `calendar` 必须是 `Calendar.deterministic(offset: row.timezoneOffset)`。
+    static func isWorkday(_ row: FeatureRow, holidays: HolidayCalendar, calendar: Calendar) -> Bool {
+        holidays.dayKind(of: row.nightAnchorDate(calendar: calendar), calendar: calendar).kind == .workday
     }
 
     /// 按 `start` 升序；`start` 相同（不该发生）按 `cycleID` 字典序，保证与输入顺序无关。
