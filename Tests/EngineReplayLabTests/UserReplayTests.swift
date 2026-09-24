@@ -1,11 +1,15 @@
 import Foundation
 import ModelEngine
 import Testing
+import TestSupport
 import VitalsCore
 @testable import EngineReplayLab
 
 /// 回放框架对引擎的保真：逐日轨迹 = 一次 `replay`；离线重算的「现行」变体与引擎逐位一致。
 /// 这些相等是反事实表格可信的前提——变体之间的差别只能来自被改的那一项。
+///
+/// 慢测试门控（`TestSupport.SlowTests`）：整个套件共用一份夹具，夹具的人数随模式变、断言不变——默认套件只用 3 号用户
+///（有经期记录的女性：2.7.0 时她的睡眠 RHR 停摆，R4-5-2 的回归必须在默认套件里）；`DV_SLOW_TESTS=1` 用全部 4 个。
 @Suite("UserReplay：轨迹与引擎一致，离线重算的现行规则与引擎逐位一致")
 struct UserReplayTests {
 
@@ -13,27 +17,38 @@ struct UserReplayTests {
     /// 测试校准预算（R-2-4）：只影响 h 的抽样误差，不影响这里的相等断言。
     private static let simulations = 300
     private static let days = 560
+    /// 夹具用户的下标：默认 [3]，全量模式 [0, 1, 2, 3]。
+    private static let userIndices: [Int] = SlowTests.scale(quick: [3], full: [0, 1, 2, 3])
 
-    /// 4 个用户 × 空跑 / 急性注入 / 大幅度慢变化 / 缓慢 RHR 上升，整个套件共用一份（引擎只跑一次）。
-    private static let traces: [(user: SyntheticUser, trace: UserRunTrace)] = (0..<4).flatMap { index in
-        let user = SyntheticUser.generate(populationSeed: seed, userIndex: index, dayRange: days...days)
-        var memo = CalibrationMemo()
-        return [ReplayScenario.null, .acute, .slow(.large), .restingHeartRateRise].map { scenario in
-            let trace = UserReplay.run(
-                user: user, scenario: scenario, effects: EffectSchedule.effects(for: scenario, user: user),
-                calibrationSimulations: simulations, memo: &memo
-            )
-            return (user, trace)
+    /// 夹具用户 × 空跑 / 急性注入 / 大幅度慢变化 / 缓慢 RHR 上升，整个套件共用一份（引擎只跑一次）；连同每个用户跑完四个场景后的
+    /// 校准备忘。备忘给同一用户的冻结上限变体续用：上限只改 DLM，确认层的残差与 φ 不变，AR(1) 校准全部命中——与
+    /// `ReplayLab.freezeCapVariants` 同一做法，结果逐位相同（`CalibrationMemoTests`），只省掉重复的模拟。
+    private static let fixture: (traces: [(user: SyntheticUser, trace: UserRunTrace)], memos: [Int: CalibrationMemo]) = {
+        var traces: [(user: SyntheticUser, trace: UserRunTrace)] = []
+        var memos: [Int: CalibrationMemo] = [:]
+        for index in userIndices {
+            let user = SyntheticUser.generate(populationSeed: seed, userIndex: index, dayRange: days...days)
+            var memo = CalibrationMemo()
+            for scenario in [ReplayScenario.null, .acute, .slow(.large), .restingHeartRateRise] {
+                let trace = UserReplay.run(
+                    user: user, scenario: scenario, effects: EffectSchedule.effects(for: scenario, user: user),
+                    calibrationSimulations: simulations, memo: &memo
+                )
+                traces.append((user, trace))
+            }
+            memos[index] = memo
         }
-    }
+        return (traces, memos)
+    }()
+    private static var traces: [(user: SyntheticUser, trace: UserRunTrace)] { fixture.traces }
 
     /// 生产引擎的冻结上限：报告第 11 节回放后控制者裁定 R4-5-1 采纳的 L = 28 天。写字面量，不引用引擎常量。
     private static let productionCap = LevelFreezeCapVariant(capDays: 28)
-    /// 冻结上限变体 L = 10 天：同样 4 个用户，冻结上限影响的三个场景（`ReplayLab.freezeCapScenarios`）。
+    /// 冻结上限变体 L = 10 天：同样的夹具用户，冻结上限影响的三个场景（`ReplayLab.freezeCapScenarios`）。
     private static let capTen = LevelFreezeCapVariant(capDays: 10)
-    private static let capTenTraces: [(user: SyntheticUser, trace: UserRunTrace)] = (0..<4).flatMap { index in
+    private static let capTenTraces: [(user: SyntheticUser, trace: UserRunTrace)] = userIndices.flatMap { index in
         let user = SyntheticUser.generate(populationSeed: seed, userIndex: index, dayRange: days...days)
-        var memo = CalibrationMemo()
+        var memo = fixture.memos[index] ?? CalibrationMemo()
         return ReplayLab.freezeCapScenarios.map { scenario in
             let trace = UserReplay.run(
                 user: user, scenario: scenario, effects: EffectSchedule.effects(for: scenario, user: user),
@@ -76,7 +91,8 @@ struct UserReplayTests {
                 checked += 1
             }
         }
-        #expect(checked > 500)
+        // 每个夹具用户的空跑约 440 个有残差的夜：门槛按人数算（全量 4 人即 500）。
+        #expect(checked > 125 * Self.userIndices.count)
     }
 
     @Test("CUSUMVariant.current 在全部轨迹上重算出与引擎相同的红色夜")
@@ -184,7 +200,7 @@ struct UserReplayTests {
         let silent = ReplayBundle(
             name: "永不报红", acute: CUSUMVariant(name: "永不报红", thresholdScale: 1e9), behavior: .current
         )
-        for index in 0..<4 {
+        for index in Self.userIndices {
             let group = Self.traces.filter { $0.user.traits.userIndex == index }
             let user = try #require(group.first?.user)
             let traces = Dictionary(uniqueKeysWithValues: group.map { ($0.trace.scenario, $0.trace) })
@@ -226,9 +242,9 @@ struct UserReplayTests {
     func productionMatchesAdoptedFreezeCapVariant() throws {
         let adopted = LevelFreezeCapVariant(capDays: 28)
         var bindingTraces = 0
-        for index in 0..<4 {
+        for index in Self.userIndices {
             let user = SyntheticUser.generate(populationSeed: Self.seed, userIndex: index, dayRange: Self.days...Self.days)
-            var memo = CalibrationMemo()
+            var memo = Self.fixture.memos[index] ?? CalibrationMemo()
             for scenario in [ReplayScenario.null, .restingHeartRateRise] {
                 let lab = UserReplay.run(
                     user: user, scenario: scenario, effects: EffectSchedule.effects(for: scenario, user: user),
@@ -293,13 +309,14 @@ struct UserReplayTests {
                 }
             }
         }
-        #expect(checked > 5_000)
+        // 每个夹具用户约 3,400 个可核对的夜（七条轨迹）：门槛按人数算（全量 4 人即 5,000）。
+        #expect(checked > 1_250 * Self.userIndices.count)
         #expect(released > 20)
     }
 
-    @Test("FreezeCapTally：感染检出与引擎现行的效应结果相同（红色逐夜相同）；空跑的段长与 L 无关；缓慢 RHR 上升在 4 个用户上都注入了；水平抬高只收数值完好的用户")
+    @Test("FreezeCapTally：感染检出与引擎现行的效应结果相同（红色逐夜相同）；空跑的段长与 L 无关；缓慢 RHR 上升在每个夹具用户上都注入了；水平抬高只收数值完好的用户")
     func freezeCapTallyMatchesEffectOutcomes() throws {
-        for index in 0..<4 {
+        for index in Self.userIndices {
             let group = Self.capTenTraces.filter { $0.user.traits.userIndex == index }
             let user = try #require(group.first?.user)
             let traces = Dictionary(uniqueKeysWithValues: group.map { ($0.trace.scenario, $0.trace) })
@@ -338,7 +355,7 @@ struct UserReplayTests {
 
     /// 2.7.0 在这批夹具上：3 号用户（有经期记录的女性）的睡眠 RHR 在空跑第 159 天步前协方差已不正定（第一个回归系数的方差为负），
     /// 此后该特征天天被 R-2-2 拒掉（第 11.3 节）。R4-5-2 的限制增益 Joseph 形式保证正定，所有轨迹每天都有全部特征的输出。
-    @Test("R4-5-2：4 个用户 × 4 个场景的生产引擎轨迹与 L = 10 的变体轨迹，每天 11 个特征都有 DLM 输出（2.7.0 的 3 号用户睡眠 RHR 自第 159 天起停摆）")
+    @Test("R4-5-2：夹具用户（全量 4 个）× 4 个场景的生产引擎轨迹与 L = 10 的变体轨迹，每天 11 个特征都有 DLM 输出（2.7.0 的 3 号用户睡眠 RHR 自第 159 天起停摆）")
     func everyFeatureHasOutputEveryDay() {
         for (user, trace) in Self.traces + Self.capTenTraces {
             let failed = trace.days.filter { !$0.featuresWithoutOutput.isEmpty }

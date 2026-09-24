@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 import VitalsCore
 @testable import SceneEngine
 
@@ -339,8 +340,14 @@ struct ForecastCalibrationStepTests {
 
 /// 有真实标注前只在合成数据上验证（`SyntheticForecastUser`）：已知真参数的用户按两过程模型出天气档、自评带噪声（四分之一的
 /// 自评偏一分），每 28 天跑一次校准（标签累积，26 周窗）。每天约 2.2 条标签，第 1 轮约 60 条。
-@Suite("ForecastCalibrator：合成用户上的多轮校准", .tags(.slow))
+///
+/// 慢测试门控（`TestSupport.SlowTests`）：默认套件每条只跑种子 1（缩小版，同一断言；「朝真值收敛」只跑到第 3 轮——断言从第 3 轮起
+/// 生效）；`DV_SLOW_TESTS=1` 跑种子 1、2、3 与完整轮数。
+@Suite("ForecastCalibrator：合成用户上的多轮校准")
 struct ForecastCalibrationConvergenceTests {
+
+    /// 完整版的种子；缩小版只取第一个。
+    static let seeds: [UInt64] = [1, 2, 3]
 
     /// 每 28 天一轮，返回每轮之后的参数。
     static func simulate(truth: ForecastParameters, seed: UInt64, rounds: Int) -> [ForecastParameters] {
@@ -356,11 +363,24 @@ struct ForecastCalibrationConvergenceTests {
         return trajectory
     }
 
-    @Test("按已知 θ*、A₁₂* 生成的合成标签：多轮后落到真值的邻格内（θ / A₁₂ 每轮只朝真值挪、不越过、不回头）", arguments: [UInt64(1), 2, 3])
+    @Test("缩小版（种子 1、3 轮）：按已知 θ*、A₁₂* 生成的合成标签，第 3 轮落到真值的邻格内，每轮只朝真值挪")
+    func convergesTowardTruthQuick() {
+        Self.convergesTowardTruth(seed: Self.seeds[0], rounds: 3)
+    }
+
+    @Test(
+        "按已知 θ*、A₁₂* 生成的合成标签：多轮后落到真值的邻格内（θ / A₁₂ 每轮只朝真值挪、不越过、不回头）",
+        .slowGate, arguments: ForecastCalibrationConvergenceTests.seeds
+    )
     func convergesTowardTruth(seed: UInt64) {
+        Self.convergesTowardTruth(seed: seed, rounds: 4)
+    }
+
+    /// `rounds` ≥ 3：第 3 轮起的邻格断言至少要看到第 3 轮。
+    static func convergesTowardTruth(seed: UInt64, rounds: Int) {
         // 真值比初值高 3 / 3 / 2 格。
         let truth = parameters(theta: 0.39, a12: 0.14, e0: 0.30)
-        let trajectory = Self.simulate(truth: truth, seed: seed, rounds: 4)
+        let trajectory = Self.simulate(truth: truth, seed: seed, rounds: rounds)
         let path = [ForecastParameters.initial] + trajectory
         for (previous, next) in zip(path, path.dropFirst()) {
             let dTheta = next.theta - previous.theta
@@ -379,8 +399,20 @@ struct ForecastCalibrationConvergenceTests {
         }
     }
 
-    @Test("真值在初值下方（θ* 0.27、A₁₂* 0.04）：θ 不越过真值，第 5 轮起 θ 与 A₁₂ 落在真值邻格内", arguments: [UInt64(1), 2, 3])
+    @Test("缩小版（种子 1）：真值在初值下方，θ 不越过真值，第 5 轮起 θ 与 A₁₂ 落在真值邻格内")
+    func convergesDownwardQuick() throws {
+        try Self.convergesDownward(seed: Self.seeds[0])
+    }
+
+    @Test(
+        "真值在初值下方（θ* 0.27、A₁₂* 0.04）：θ 不越过真值，第 5 轮起 θ 与 A₁₂ 落在真值邻格内",
+        .slowGate, arguments: ForecastCalibrationConvergenceTests.seeds
+    )
     func convergesDownward(seed: UInt64) throws {
+        try Self.convergesDownward(seed: seed)
+    }
+
+    static func convergesDownward(seed: UInt64) throws {
         // 雨多的用户起点 ρ 低（≈ 0.3）：约 60 条时第一步可能先走错一格（种子 3），攒到约 300 条后稳定在真值邻格。
         // E₀ 在这组真值下几乎识别不出（雨档占多数，运动后回落很少改变档位），不断言。
         let truth = parameters(theta: 0.27, a12: 0.04, e0: 0.10)
