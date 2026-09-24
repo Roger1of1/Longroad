@@ -1,0 +1,93 @@
+import Foundation
+
+/// 一个结算周期恰好一条的日动作决定（规格 8.3「每天最多一条日动作（含 E）」），`ActionSelector.decideDay` 的输出；
+/// Task 16 把它整条落进 `actionDecision` 事件的 `detail`（CanonicalJSON）。`rawValue` 类的键（动作码、源、挡法）是事件里的稳定键。
+public struct DailyActionDecision: Sendable, Equatable, Codable {
+    public let cycleID: String
+    public let dayIndex: Int
+    /// 决定时刻（调用方给的时钟；字幕时窗按它所在的当地日算）。
+    public let decidedAt: Date
+    /// A–E（W 只在周选择里出）。
+    public let action: ActionID
+    /// 使选中动作成立的第一个源（`TriggerSource.allCases` 序）；E 为 nil。
+    public let chosenSource: TriggerSource?
+    /// 选中动作的参数（A 的 N、B 的 X、C 的 M）；D、E 为 `.none`。
+    public let parameters: ActionParameters
+    /// 措辞序号（规格 8.3「≥ 2 种等价措辞轮换」）；E 空行为 0。
+    public let variant: Int
+    /// E 巩固句时 = 被巩固的动作（R-A17）；其余 nil。
+    public let consolidatedAfter: ActionID?
+    /// 渲染好的文案；E 空行为 nil。选中但没有时窗（如 12:00 后决定的 A）照样有文案，只是不投放。
+    public let text: String?
+    /// 早窗 [决定, 20:00)（决定早于 12:00 时）。
+    public let morning: SubtitleWindow?
+    /// 晚窗 [max(20:00, 决定), 次日 04:00)（只有 B、C）。
+    public let evening: SubtitleWindow?
+    /// 当天的触发判定（含偏离量，审计用）。
+    public let evaluation: TriggerEvaluation
+    /// 被挡下的候选，按优先级 D、A、B、C 的顺序，每条动作至多一条。
+    public let blocked: [BlockedCandidate]
+    /// 设备不一致（规格 4.4）：只记录、不改选择（裁定 R-A15）。
+    public let deviceInconsistent: Bool
+    /// `ActionEngine.version`。
+    public let engineVersion: String
+    /// `ActionEngine.libraryTag`。
+    public let libraryTag: String
+    /// 安全降级时被替代的那条决定的 `decidedAt`（Task 16 填）；选择器给的恒为 nil。
+    public let supersedesDecidedAt: Date?
+
+    public init(
+        cycleID: String,
+        dayIndex: Int,
+        decidedAt: Date,
+        action: ActionID,
+        chosenSource: TriggerSource?,
+        parameters: ActionParameters,
+        variant: Int,
+        consolidatedAfter: ActionID?,
+        text: String?,
+        morning: SubtitleWindow?,
+        evening: SubtitleWindow?,
+        evaluation: TriggerEvaluation,
+        blocked: [BlockedCandidate],
+        deviceInconsistent: Bool,
+        engineVersion: String,
+        libraryTag: String,
+        supersedesDecidedAt: Date?
+    ) {
+        self.cycleID = cycleID
+        self.dayIndex = dayIndex
+        self.decidedAt = decidedAt
+        self.action = action
+        self.chosenSource = chosenSource
+        self.parameters = parameters
+        self.variant = variant
+        self.consolidatedAfter = consolidatedAfter
+        self.text = text
+        self.morning = morning
+        self.evening = evening
+        self.evaluation = evaluation
+        self.blocked = blocked
+        self.deviceInconsistent = deviceInconsistent
+        self.engineVersion = engineVersion
+        self.libraryTag = libraryTag
+        self.supersedesDecidedAt = supersedesDecidedAt
+    }
+
+    /// 已投放：早窗或晚窗至少一个非空（时窗只在有文案时给）。冷却与措辞轮换只数这些。
+    public var isIssued: Bool {
+        morning != nil || evening != nil
+    }
+
+    /// 已投放时的冷却 / 轮换记录；没投放为 nil。
+    public var issued: IssuedAction? {
+        guard isIssued else { return nil }
+        return IssuedAction(dayIndex: dayIndex, action: action, variant: variant, consolidatedAfter: consolidatedAfter)
+    }
+
+    /// 投放在字幕行上的内容种类：A–D 为 `.action`，E 巩固句为 `.consolidation`；没投放为 nil。
+    public var subtitleKind: SubtitleKind? {
+        guard isIssued else { return nil }
+        return action == .hold ? .consolidation : .action
+    }
+}

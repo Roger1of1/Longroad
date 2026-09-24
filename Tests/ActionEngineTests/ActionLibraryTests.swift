@@ -5,8 +5,6 @@ import Testing
 @Suite("动作库 v1 与源 → 动作映射（规格 8.2、8.3）")
 struct ActionLibraryTests {
 
-    /// 规格 8.5 与 7.4 的禁用词（Task 14 的 `ActionCopy.forbiddenWords` 是正式的那份）。
-    static let forbiddenWords = ["应该", "必须", "风险", "死亡", "疾病", "你的年龄增加了"]
     /// 各参数最宽的渲染（N 45、X 23:30、M 90）。
     static let widestParameters = ["{N}": "45", "{X}": "23:30", "{M}": "90"]
 
@@ -67,9 +65,9 @@ struct ActionLibraryTests {
         let texts = ActionLibrary.v1.flatMap(\.templates) + ActionLibrary.consolidation.values.flatMap { $0 }
         for text in texts {
             #expect(!text.unicodeScalars.contains { CharacterSet.decimalDigits.contains($0) }, "\(text)")
-            #expect(!Self.forbiddenWords.contains { text.contains($0) }, "\(text)")
+            #expect(!ActionCopy.forbiddenWords.contains { text.contains($0) }, "\(text)")
             let rendered = Self.widestParameters.reduce(text) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
-            #expect(rendered.count <= 12, "\(rendered)")
+            #expect(rendered.count <= ActionConstants.Copy.maxCharacters, "\(rendered)")
         }
     }
 

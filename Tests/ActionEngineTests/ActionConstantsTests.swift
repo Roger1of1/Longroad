@@ -40,5 +40,19 @@ struct ActionConstantsTests {
 
         // 规格 8.4、14：第 6 周（42 天）、约 19 有效夜、第 12 周（84 天）。
         #expect(C.dailyActionsOpenDay == 6 * 7 && C.easyDayMinimumHRVNights == 19 && C.vo2StaleOpenDay == 12 * 7)
+
+        // Task 14：回看窗覆盖选择要读的每一个窗（触发判定、参数、冷却、措辞轮换），生产路径按它给历史与投放记录。
+        let windows = [
+            T.onsetMedianWindowDays, T.strainPercentileWindowDays - 1, T.microlifeReferenceWindowDays - 1,
+            T.behaviorAgeChainMaxGapDays, T.acuteRedLookbackDays - 1, T.stepsDriftValidDays - 1,
+            P.bedtimeWindowDays - 1, P.typicalStepsWindowDays - 1,
+            ActionConstants.Cooldown.windowDays - 1, ActionConstants.Cooldown.variantLookbackDays,
+        ]
+        #expect(ActionConstants.decisionLookbackDays == windows.max())
+        // 规格 8.3 反习惯化与 R-A12 的周冷却（5 / 14 ≈ 3 / 8）。
+        #expect(ActionConstants.Cooldown.maxConsecutiveDays == 2 && ActionConstants.Cooldown.maxPerWindow == 5)
+        #expect(ActionConstants.Weekly.maxConsecutiveWeeks == 2 && ActionConstants.Weekly.maxPerWindow == 3)
+        // 周报读长期层发现的窗 = 周报候选作废的 4 周（`AppCoreConstants.Weekly.candidateMaxAgeDays`，Task 16 钉相等）。
+        #expect(ActionConstants.Weekly.aerobicDeclineLookbackDays == 28)
     }
 }

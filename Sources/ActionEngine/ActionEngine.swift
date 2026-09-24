@@ -9,6 +9,10 @@ import Foundation
 ///   偏离量（`TriggerQuantities`，审计用）、不可评估的源与急性是否激活。本任务不做选择（Task 14）。
 /// - **参数**（`ActionParameterCalculator`）：A 的 N、B 的 X、C 的 M（规格 8.2 参数列）。
 /// - **冷启动开放**（`ActionColdStart`）：规格 8.4、14。
+/// - **选择**（Task 14，`ActionSelector`）：急性只留 D / E、优先级 D > A > B > C、连续 2 天与 14 天 5 次冷却（只数已投放）、
+///   措辞轮换、E 巩固句；每个周期恰好一条 `DailyActionDecision`，`replay` 与逐日生产路径逐位相同。
+/// - **字幕行**（`ActionSubtitle`、`ActionCopy`、`WalkProgress`）：早窗 / 晚窗 / 次日 04:00，A 的走动段进度只读会话。
+/// - **周动作**（`WeeklyActionSelector`）：W 的两个来源、急性、周冷却与措辞轮换。
 ///
 /// 依赖边界：Foundation、VitalsCore、ModelEngine、AgeEngine、FocusSession（Task 14 的走动进度只读会话段）；不 import SwiftData / HealthKit / os。
 /// 包内禁止 `Date()`、`Calendar.current`、`TimeZone.current`、系统随机数、`Hasher`、`Task`（阶段 4b 计划 Global Constraints「确定性」）。
