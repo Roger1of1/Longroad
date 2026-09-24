@@ -57,6 +57,10 @@
     约 29 夜皮温通道恢复、SWC 带 14 个合格夜后重建。
   - `dv-inspect` 与回放实验室建行时不读 `ProfileSettings`（与 Task 3 的假日区域同一条收口项）：库里登记过更换的用户，
     Mac 上的全量重放与手机不同。
+    → **阶段 4 收口落地**（2026-09-24）：`tools/pull-device-store.sh` 一并拷 App Group 的 `group.com.thinkspace.dualvitals.plist`，
+    `dv-inspect` 读它（`InspectSettings`），建行与手机同源（`HolidayRegion.calendar(settings:locale:)`、`whoopHardwareChanges`），
+    报告头列出假日区域、换设备日期与设置来源；没有 plist 时按默认并警示。设置页没选区域时手机跟随设备地区，Mac 读不到：
+    默认取这台 Mac 的地区，`--region` 可指定。回放实验室的合成用户故意取默认（只判星期、不换设备），见 `UserReplay.rows` 注释。
 - 夜班用户的睡眠中点折返点、方法页文案；SRI 与 SBP 的长期层通道。
 
 ## 四、已裁定、阶段 3 不要再提

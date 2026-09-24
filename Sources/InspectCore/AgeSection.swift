@@ -9,7 +9,8 @@ import VitalsCore
 ///
 /// 与手机上的差别（报告里写明）：
 /// - 周更时刻 = 每周第一个有主睡眠的周期的起床时刻 + `settlementDelayAfterWake`（手机上是那周第一次结算的时刻）；
-/// - 设置页的自述与校准值（VO2 max 实验室值、RHR 参照）在 App Group 的 UserDefaults 里、不在库里，按默认值（未校准）；
+/// - 设置页的自述与校准值（VO2 max 实验室值、RHR 参照）在 App Group 的 UserDefaults 里、不在库里：取拷下来的设置文件
+///   （`InspectSettings`；没有时按默认值，即未校准，报告头里标明）；
 /// - VO2 max 样本取 Apple 日聚合里每个白天窗起点那天的最新一条（手机上是 HealthKit 全量样本，这里是它的子集），
 ///   与步速周数一样只看周更时刻之前已经过完的白天（`windowEnd ≤ 周更时刻`）；
 /// - 逐日输出取「周更时刻之前 `AgeService.outputEventLookbackDays` 天内开始的周期」的重放输出（手机上是同一窗口内的 engineRun 事件）。
@@ -59,7 +60,7 @@ enum AgeSection {
             let sleepStart = now.addingTimeInterval(-TimeInterval(sleepLookbackDays) * 86_400)
             let sleeps = dataset.sleeps.filter { $0.start >= sleepStart && $0.start < now }
             let (inputs, gate) = AgeInputsBuilder.inputs(
-                profile: profile, settings: ProfileSettings(), outputs: recentOutputs,
+                profile: profile, settings: analysis.settings, outputs: recentOutputs,
                 scoredNights: scoredNights, firstScoredCycleStart: firstScored,
                 appleDailies: dailies, vo2MaxSamples: vo2, sleeps: sleeps, now: now, calendar: calendar
             )
@@ -88,7 +89,7 @@ enum AgeSection {
         lines.append(
             "档案：\(profile.sex == .female ? "女" : "男")，\(InspectFormat.number(profile.ageYears, 0)) 岁（\(analysis.profileNote)）；年龄引擎 \(AgeEngine.version)。"
                 + "周更时刻 = 每周第一个有主睡眠的周期起床后 \(InspectFormat.number(settlementDelayAfterWake / 3_600, 0)) 小时；"
-                + "设置页的 VO2 max 校准与 RHR 参照不在库里，按未设置；VO2 max 样本取 Apple 日聚合里的（HealthKit 全量样本的子集）；收缩压阶段 3 未接。"
+                + "设置页的 VO2 max 校准与 RHR 参照：\(calibrationText(analysis))；VO2 max 样本取 Apple 日聚合里的（HealthKit 全量样本的子集）；收缩压阶段 3 未接。"
         )
         lines.append("")
         guard !weeks.isEmpty else {
@@ -145,6 +146,15 @@ enum AgeSection {
                 + "Δ 与区间已含收缩与 ±10 截断（`BaselineAgeCalculator.center`、`AgeIntervalPropagator`）。"
         )
         return lines.joined(separator: "\n")
+    }
+
+    /// 年龄一节用到的两项设置（取自设置文件；没有设置文件时是默认值「未设置」）。
+    static func calibrationText(_ analysis: InspectAnalysis) -> String {
+        let settings = analysis.settings
+        let vo2 = settings.vo2MaxCalibration.map { "VO2 max 校准 \(InspectFormat.number($0, 1))" } ?? "VO2 max 未校准"
+        let rhr = settings.sleepRHRReferenceOverride.map { "RHR 参照 \(InspectFormat.number($0, 1)) bpm" } ?? "RHR 参照用引擎基线"
+        let source = analysis.dataset.settings.isFromDevice ? "取自设置文件" : "没有读到用户保存的设置，按默认"
+        return "\(vo2)、\(rhr)（\(source)）"
     }
 
     static func metricName(_ metric: AgeMetric) -> String {

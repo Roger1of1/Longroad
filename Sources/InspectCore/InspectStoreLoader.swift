@@ -26,6 +26,8 @@ public enum InspectStoreLoader {
         case notADirectory(String)
         /// 目录（以及它下面的 `VitalsStore/`）里都没有 `default.store`。
         case missingStoreFile(String)
+        /// 命令行 `--settings` 点名的设置文件不存在（点名了就不退回默认，免得悄悄用错设置）。
+        case missingSettingsFile(String)
 
         public var description: String {
             switch self {
@@ -33,18 +35,25 @@ public enum InspectStoreLoader {
                 "不是目录：\(path)"
             case .missingStoreFile(let path):
                 "目录里没有 \(VitalsStoreLocation.storeFileName)（也没有 \(VitalsStoreLocation.storeDirectoryName)/\(VitalsStoreLocation.storeFileName)）：\(path)"
+            case .missingSettingsFile(let path):
+                "--settings 给的设置文件不存在：\(path)"
             }
         }
     }
 
     /// 读一个 store 目录（`default.store` 所在的目录；也接受它的上一级——`devicectl` 把 `VitalsStore` 目录整个拷下来时）。
-    public static func load(storeDirectory: URL) async throws -> InspectDataset {
+    /// 用户设置（App Group 的 plist）按 `InspectSettings.candidates` 的顺序找：`settingsFile`（命令行 `--settings`）给了就只认它，
+    /// 否则找给的目录与 `default.store` 所在目录；plist 只读、不拷副本（`PropertyListSerialization` 不会改它）。
+    public static func load(storeDirectory: URL, settingsFile: URL? = nil) async throws -> InspectDataset {
         let fileManager = FileManager.default
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: storeDirectory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw LoadError.notADirectory(storeDirectory.path)
         }
         let directory = try resolveStoreDirectory(storeDirectory)
+        if let settingsFile, !fileManager.fileExists(atPath: settingsFile.path) {
+            throw LoadError.missingSettingsFile(settingsFile.path)
+        }
         let storeName = VitalsStoreLocation.storeFileName
         let hasWAL = fileManager.fileExists(atPath: directory.appendingPathComponent(storeName + "-wal").path)
         let hasSHM = fileManager.fileExists(atPath: directory.appendingPathComponent(storeName + "-shm").path)
@@ -89,11 +98,16 @@ public enum InspectStoreLoader {
         let source = InspectDataset.StoreSource(
             directory: storeDirectory.path, hasWAL: hasWAL, hasSHM: hasSHM, schemaMarker: markerText, openMode: openMode
         )
-        return try await load(from: VitalsStore(modelContainer: container), source: source)
+        let settings = InspectSettings.load(
+            candidates: InspectSettings.candidates(explicit: settingsFile, givenDirectory: storeDirectory, storeDirectory: directory)
+        )
+        return try await load(from: VitalsStore(modelContainer: container), source: source, settings: settings)
     }
 
-    /// 从一个已经打开的 `VitalsStore` 读全部内容（只调读方法）。测试用内存库直接走这里。
-    public static func load(from store: VitalsStore, source: InspectDataset.StoreSource) async throws -> InspectDataset {
+    /// 从一个已经打开的 `VitalsStore` 读全部内容（只调读方法）。测试用内存库直接走这里；`settings` 缺省为默认设置（「未提供」）。
+    public static func load(
+        from store: VitalsStore, source: InspectDataset.StoreSource, settings: InspectSettings = .notProvided
+    ) async throws -> InspectDataset {
         let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
         let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
         let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
@@ -139,7 +153,8 @@ public enum InspectStoreLoader {
             eventCount: try await store.eventCount(),
             rawCounts: rawCounts,
             storedSnapshot: storedSnapshot,
-            source: source
+            source: source,
+            settings: settings
         )
     }
 
