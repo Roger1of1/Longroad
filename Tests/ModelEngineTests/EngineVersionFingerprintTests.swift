@@ -36,60 +36,9 @@ struct EngineVersionFingerprintTests {
     private let seed: UInt64 = 20_260_918
     private let simulations = 500
 
-    /// 指纹覆盖的逐日输出字段：`DailyEngineOutput` 除 `degradations` 与 SWC 日级字段以外的全部字段，键名相同。
-    private struct NumericOutput: Encodable {
-        let cycleID: CycleID
-        let dayIndex: Int
-        let activeLayers: ActiveLayers
-        let labels: Set<ContextLabel>
-        let features: [FeatureKey: FeatureDailyOutput]
-        let baselineZ: [AcuteChannel: Double]
-        let acute: AcuteVerdict
-        let acuteIsYellow: Bool
-        let cusumStatistic: Double
-        let cusumIsRed: Bool
-        let band: BandPosition
-        let longTermFindings: [LongTermFinding]
-        let behaviorFindings: [BehaviorFinding]
-
-        init(_ output: DailyEngineOutput) {
-            cycleID = output.cycleID
-            dayIndex = output.dayIndex
-            activeLayers = output.activeLayers
-            labels = output.labels
-            features = output.features
-            baselineZ = output.baselineZ
-            acute = output.acute
-            acuteIsYellow = output.acuteIsYellow
-            cusumStatistic = output.cusumStatistic
-            cusumIsRed = output.cusumIsRed
-            band = output.band
-            longTermFindings = output.longTermFindings
-            behaviorFindings = output.behaviorFindings
-        }
-    }
-
-    /// 逐日输出（数值字段）+ 快照里全部影响计算的状态（不含 engineVersion 字符串本身）的 FNV-1a 64 位散列。
-    /// JSON 用 `.sortedKeys`，同一工具链下 Double 的十进制表示稳定。
+    /// 指纹的口径（哪些字段进、哪些不进）见 `EngineFingerprint`。
     private func fingerprint(_ result: (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])) throws -> UInt64 {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        var bytes = Data()
-        bytes.append(try encoder.encode(result.outputs.map(NumericOutput.init)))
-        bytes.append(try encoder.encode(result.snapshot.filters))
-        bytes.append(try encoder.encode(result.snapshot.cusum))
-        bytes.append(try encoder.encode(result.snapshot.calibration))
-        bytes.append(try encoder.encode(result.snapshot.acute))
-        bytes.append(try encoder.encode(result.snapshot.swc))
-        bytes.append(try encoder.encode(result.snapshot.relabels))
-        bytes.append(try encoder.encode(result.snapshot.lastCalibrationDay))
-        bytes.append(try encoder.encode(result.snapshot.firstScoredDay))
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in bytes {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x0000_0100_0000_01b3
-        }
-        return hash
+        try EngineFingerprint.of(result)
     }
 
     private func replay(_ rows: [FeatureRow]) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {

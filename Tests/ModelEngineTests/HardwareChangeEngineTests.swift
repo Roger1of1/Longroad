@@ -45,27 +45,12 @@ struct HardwareChangeEngineTests {
         return copy
     }
 
-    /// 第 r 行起（含）睡眠 RHR 每天多加 `perDay`（第 r 行 +perDay，第 r + k 行 +(k + 1)·perDay）：真实的持续变化。
     private func ramping(_ rows: [FeatureRow], from r: Int, perDay: Double) -> [FeatureRow] {
-        var copy = rows
-        for index in r..<rows.count {
-            copy = copy.editing(index) { row in
-                row.sleepRHR = row.sleepRHR.map { $0 + perDay * Double(index - r + 1) }
-            }
-        }
-        return copy
+        SyntheticRows.rampingRHR(rows, from: r, perDay: perDay)
     }
 
-    /// 睡眠 RHR 相对夹具均值的残差放大 `factor` 倍（夹具 SD ≈ 0.55 bpm；×5 ≈ 2.8 bpm，WHOOP 夜间 RHR 的实际量级）。
     private func scalingRHRNoise(_ rows: [FeatureRow], by factor: Double) -> [FeatureRow] {
-        let mean = SyntheticRows.Channels.sleepRHR.mean
-        var copy = rows
-        for index in rows.indices {
-            copy = copy.editing(index) { row in
-                row.sleepRHR = row.sleepRHR.map { mean + ($0 - mean) * factor }
-            }
-        }
-        return copy
+        SyntheticRows.scalingRHRNoise(rows, by: factor)
     }
 
     // MARK: - 过程噪声

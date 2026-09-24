@@ -17,7 +17,7 @@ struct UnivariateCUSUMTests {
         CUSUMState(statistic: 0, threshold: threshold, consecutiveMissing: 0, alarmDay: nil)
     }
 
-    /// 从 startDay 起逐夜推进，dayIndex 连续；nil 表示缺失夜。返回每夜的 step。
+    /// 从 startDay 起逐夜推进，dayIndex 连续；nil 表示缺失夜。返回每夜的 step。冻结上限取生产默认。
     private func run(
         _ state: inout CUSUMState,
         residuals: [Double?],
@@ -31,6 +31,20 @@ struct UnivariateCUSUMTests {
                 &state, residual: z, thresholdMultiplier: multiplier, dayIndex: startDay + offset))
         }
         return steps
+    }
+
+    /// 同上，冻结上限显式给定（nil = 不设上限）。
+    private func run(
+        _ state: inout CUSUMState,
+        residuals: [Double?],
+        cap: Int?,
+        startDay: Int = 0
+    ) -> [CUSUMStep] {
+        residuals.enumerated().map { offset, z in
+            UnivariateCUSUM.step(
+                &state, residual: z, thresholdMultiplier: 1.0, dayIndex: startDay + offset, levelFreezeCapDays: cap
+            )
+        }
     }
 
     /// 浮点近似相等（全局约束：`abs(a − b) <= tol`）。容差在每处断言旁说明。
@@ -222,11 +236,94 @@ struct UnivariateCUSUMTests {
         #expect(state.consecutiveMissing == 2)
     }
 
-    @Test("resetDetector() 清零统计量与 alarmDay，保留阈值与缺失计数（供 >14 天重置、R3 撤销、红色后共用）")
+    @Test("resetDetector() 清零统计量、alarmDay 与本段连续 > 0 的天数，保留阈值与缺失计数（供 >14 天重置、R3 撤销、红色后共用）")
     func resetDetectorKeepsThresholdAndMissingCount() {
-        var state = CUSUMState(statistic: 4.25, threshold: 2.75, consecutiveMissing: 3, alarmDay: 9)
+        var state = CUSUMState(statistic: 4.25, threshold: 2.75, consecutiveMissing: 3, alarmDay: 9, positiveStreakDays: 12)
         state.resetDetector()
         #expect(state == CUSUMState(statistic: 0, threshold: 2.75, consecutiveMissing: 3, alarmDay: nil))
+        #expect(state.positiveStreakDays == nil)
+    }
+
+    // MARK: - 冻结上限（控制者裁定 R4-5-1）
+
+    @Test("本段天数：统计量 > 0 的日子逐日加一（观测夜与缺失夜都计），回到 0 清成 nil，下一段从 1 重新计；从不存 0")
+    func positiveStreakCountsCalendarDays() {
+        // S: 0.5, 1.0, 1.0（缺失）, 1.0（缺失）, 1.5, 0（−3 压回）, 0.25, 0.25（缺失）
+        let residuals: [Double?] = [1.0, 1.0, nil, nil, 1.0, -3.0, 0.75, nil]
+        var state = freshState(threshold: 100)
+        var streaks: [Int?] = []
+        for (day, z) in residuals.enumerated() {
+            _ = UnivariateCUSUM.step(&state, residual: z, thresholdMultiplier: 1.0, dayIndex: day, levelFreezeCapDays: nil)
+            streaks.append(state.positiveStreakDays)
+        }
+        // 牙齿：缺失夜不计 → [1, 2, 2, 2, 3, …]；回到 0 存 0 而不是 nil → 第 6 夜 0；下一段不重计 → 第 7 夜 6。
+        #expect(streaks == [1, 2, 3, 4, 5, nil, 1, 2])
+    }
+
+    @Test("上限 L：本段第 1…L 天冻结、第 L + 1 天起不冻结；统计量、越阈、确认与不设上限逐夜相同（上限只改冻结信号）")
+    func capReleasesFreezeWithoutTouchingDetection() {
+        // 残差 1.5 × 12：S = 1…12，h = 3 → 第 3 夜起越阈、第 4 夜起确认（调用方没有清零，统计量一直累积）。
+        let residuals: [Double?] = Array(repeating: 1.5, count: 12)
+        var unbounded = freshState()
+        var capped = freshState()
+        var never = freshState()
+        let free = run(&unbounded, residuals: residuals, cap: nil)
+        let five = run(&capped, residuals: residuals, cap: 5)
+        let zero = run(&never, residuals: residuals, cap: 0)
+        for other in [five, zero] {
+            #expect(other.map(\.statistic) == free.map(\.statistic))
+            #expect(other.map(\.isOverThreshold) == free.map(\.isOverThreshold))
+            #expect(other.map(\.isConfirmedRed) == free.map(\.isConfirmedRed))
+        }
+        #expect(free.allSatisfy { $0.freezesLevel })
+        // 牙齿：写成 < L → 只冻 4 天；本段天数从 0 起算 → 冻 6 天。
+        #expect(five.map(\.freezesLevel) == Array(repeating: true, count: 5) + Array(repeating: false, count: 7))
+        #expect(zero.allSatisfy { !$0.freezesLevel })
+        #expect(capped.positiveStreakDays == 12)
+        #expect(unbounded == capped && capped == never)
+    }
+
+    @Test("越过上限落在缺失夜也照样解冻（按日历天，缺失不让冻结多出上限）；缺失 >14 夜的重置连同本段天数清掉")
+    func capCountsMissingNightsAndMissingResetClearsStreak() {
+        var state = freshState(threshold: 100)
+        // 第 0、1 夜观测（S = 1, 2），第 2…16 夜缺失：第 2…3 夜是本段第 3…4 天（L = 4，冻结），第 4 夜起本段第 5 天（解冻）；
+        // 第 16 夜是连续第 15 个缺失夜 → 清零，本段天数清成 nil。
+        let steps = run(&state, residuals: [1.5, 1.5] + Array(repeating: nil, count: 15), cap: 4)
+        #expect(steps.map(\.freezesLevel) == [true, true, true, true] + Array(repeating: false, count: 13))
+        #expect(steps[15].statistic == 2.0 && steps[16].statistic == 0)
+        #expect(state.positiveStreakDays == nil)
+        // 恢复观测：新的一段从 1 起，重新冻结。
+        let back = UnivariateCUSUM.step(&state, residual: 1.5, thresholdMultiplier: 1.0, dayIndex: 17, levelFreezeCapDays: 4)
+        #expect(back.freezesLevel)
+        #expect(state.positiveStreakDays == 1)
+    }
+
+    @Test("调用方清零（红色当夜、R3 撤销、重置）后下一段重新冻结 L 天：冻结信号仍按清零前的统计量与本段天数给")
+    func callerResetRestartsFreezeWindow() {
+        var state = freshState(threshold: 100)
+        let first = run(&state, residuals: Array(repeating: 1.5, count: 6), cap: 3)
+        #expect(first.map(\.freezesLevel) == [true, true, true, false, false, false])
+        #expect(state.positiveStreakDays == 6)
+        state.resetDetector()   // Task 14：红色当夜确认后清零
+        let second = run(&state, residuals: Array(repeating: 1.5, count: 4), cap: 3, startDay: 6)
+        #expect(second.map(\.freezesLevel) == [true, true, true, false])
+        #expect(state.positiveStreakDays == 4)
+    }
+
+    @Test("旧快照（2.6.0，无 positiveStreakDays 键）解得开：解出 nil、下一夜从 1 起算；nil 时不写键，统计量为 0 的状态与 2.6.0 同形")
+    func legacyStateDecodes() throws {
+        let legacy = Data(#"{"alarmDay":7,"consecutiveMissing":0,"statistic":2.5,"threshold":4.25}"#.utf8)
+        var state = try JSONDecoder().decode(CUSUMState.self, from: legacy)
+        #expect(state == CUSUMState(statistic: 2.5, threshold: 4.25, consecutiveMissing: 0, alarmDay: 7))
+        #expect(state.positiveStreakDays == nil)
+        _ = UnivariateCUSUM.step(&state, residual: 1.0, thresholdMultiplier: 1.0, dayIndex: 8, levelFreezeCapDays: 1)
+        #expect(state.positiveStreakDays == 1)
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let calm = String(decoding: try encoder.encode(CUSUMState.initial(threshold: 4.25)), as: UTF8.self)
+        #expect(calm == #"{"consecutiveMissing":0,"statistic":0,"threshold":4.25}"#)
+        #expect(try JSONDecoder().decode(CUSUMState.self, from: encoder.encode(state)) == state)
     }
 
     // MARK: - 红色确认

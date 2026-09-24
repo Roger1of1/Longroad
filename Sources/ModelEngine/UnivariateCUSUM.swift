@@ -14,15 +14,20 @@ public enum UnivariateCUSUM {
     /// - `thresholdMultiplier`：R0 给的当夜阈值倍数（1.0，或带 TRAVEL / TRAINING / LATE / WEEKEND 标签时
     ///   `EngineParameters.AcuteRules.contextThresholdMultiplier` = 1.5）。只作用于当夜判定，不写回 `state.threshold`。必须是正有限数。
     /// - `dayIndex`：行下标。激活期内必须逐周期连续（缺失周期也要调用一次并传 nil），确认红色依赖 `dayIndex − 1`（R-9-5）。
+    /// - `levelFreezeCapDays`：冻结上限 L（规格 7.1，控制者裁定 R4-5-1）。本段统计量连续 > 0 的天数（`CUSUMState.positiveStreakDays`，
+    ///   含当天、按日历天）≤ L 时 `freezesLevel`，> L 起不再冻结、DLM 水平恢复更新；统计量、越阈与确认**不**看它。nil = 不设上限。
+    ///   必须 ≥ 0（0 = 从不冻结）。同一条状态逐夜推进时要始终传同一个值。
     ///
     /// 观测夜：
     /// 1. `consecutiveMissing = 0`
     /// 2. `S_t = max(0, S_{t−1} + z_t − k)`，k = `EngineParameters.CUSUM.k` = 0.5（规格 7.1）
     /// 3. `isOverThreshold = S_t > threshold × thresholdMultiplier`（严格大于）
     /// 4. 越阈：`isConfirmedRed = (alarmDay == dayIndex − 1)`，然后 `alarmDay = dayIndex`；不越阈：`alarmDay = nil`
+    /// 5. 记一天：S_t > 0 则 `positiveStreakDays` 加一，否则清成 nil；`freezesLevel = S_t > 0 且 positiveStreakDays ≤ L`
     ///
     /// 缺失夜（R-9-1）：`consecutiveMissing += 1`，统计量与 `alarmDay` 不动；严格大于 `EngineParameters.ColdStart.detectorResetMissingDays`（14）时
-    /// `resetDetector()`。不判越阈、不确认红色（没有观测就没有「当夜越阈」），但 `freezesLevel` 仍按当前统计量算，冻结继续生效。
+    /// `resetDetector()`。不判越阈、不确认红色（没有观测就没有「当夜越阈」），但照样记一天，`freezesLevel` 仍按当前统计量与本段天数算：
+    /// 缺失不解冻，也不让冻结多出上限——上限按日历天，与「急性病簇平均约 6 天」同一把尺。
     /// 推论：越阈 → 缺失 → 越阈不是红色，第三夜只是重新首次越阈。
     ///
     /// 红色后统计量**不**在这里清零：规格 7.1 没有规定报警后重置。归零只来自残差自然回落、连续缺失 >14 夜、
@@ -31,15 +36,20 @@ public enum UnivariateCUSUM {
         _ state: inout CUSUMState,
         residual: Double?,
         thresholdMultiplier: Double,
-        dayIndex: Int
+        dayIndex: Int,
+        levelFreezeCapDays: Int? = nil
     ) -> CUSUMStep {
         precondition(
             thresholdMultiplier.isFinite && thresholdMultiplier > 0,
             "thresholdMultiplier 必须是正有限数（R0 给 1.0 或 1.5），收到 \(thresholdMultiplier)"
         )
+        precondition(
+            levelFreezeCapDays.map { $0 >= 0 } ?? true,
+            "levelFreezeCapDays 必须 ≥ 0（nil = 不设上限），收到 \(String(describing: levelFreezeCapDays))"
+        )
 
         guard let z = residual, z.isFinite else {
-            return stepMissing(&state)
+            return stepMissing(&state, levelFreezeCapDays: levelFreezeCapDays)
         }
 
         state.consecutiveMissing = 0
@@ -63,27 +73,37 @@ public enum UnivariateCUSUM {
             state.alarmDay = nil
         }
 
+        state.recordStreakDay()
         return CUSUMStep(
             statistic: state.statistic,
             isOverThreshold: isOverThreshold,
             isConfirmedRed: isConfirmedRed,
-            freezesLevel: state.statistic > 0
+            freezesLevel: freezesLevel(state, levelFreezeCapDays: levelFreezeCapDays)
         )
     }
 
     // MARK: - 内部
 
     /// 缺失夜：只累计缺失计数，超过 14 夜清零（规格 7.1「缺失 >14 天重置基线」、规格 5.7「连续缺失 >14 天重置检测器统计量」）。
-    private static func stepMissing(_ state: inout CUSUMState) -> CUSUMStep {
+    private static func stepMissing(_ state: inout CUSUMState, levelFreezeCapDays: Int?) -> CUSUMStep {
         state.consecutiveMissing += 1
         if state.consecutiveMissing > EngineParameters.ColdStart.detectorResetMissingDays {
             state.resetDetector()
         }
+        state.recordStreakDay()
         return CUSUMStep(
             statistic: state.statistic,
             isOverThreshold: false,
             isConfirmedRed: false,
-            freezesLevel: state.statistic > 0
+            freezesLevel: freezesLevel(state, levelFreezeCapDays: levelFreezeCapDays)
         )
+    }
+
+    /// 规格 7.1「统计量 > 0 期间冻结 DLM 水平更新」加冻结上限（R4-5-1）：本段连续 > 0 的第 1…L 天冻结，第 L + 1 天起水平恢复更新，
+    /// 直到统计量回到 0 或被清零、下一段重新计。状态须已记过当天（`recordStreakDay`）。
+    private static func freezesLevel(_ state: CUSUMState, levelFreezeCapDays: Int?) -> Bool {
+        guard state.statistic > 0 else { return false }
+        guard let cap = levelFreezeCapDays else { return true }
+        return (state.positiveStreakDays ?? 0) <= cap
     }
 }

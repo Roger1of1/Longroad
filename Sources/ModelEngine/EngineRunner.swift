@@ -16,17 +16,20 @@ public enum EngineRunner {
 
     /// 从头重放。rows 必须下标连续（缺失周期已占位）。`calibrationSimulations` 只给测试用小预算（线上取默认 10⁴，R-2-4）。
     /// `anchor`：月经锚点（阶段 3 Task 2），存进快照，全程用同一个；nil 时相位走 dayIndex 占位。
+    /// `levelFreezeCapDays`：确认层统计量连续 > 0 期间冻结 DLM 水平的上限天数（规格 7.1，控制者裁定 R4-5-1；语义见
+    /// `UnivariateCUSUM.step`）。只给回放实验室的变体与测试；生产调用方不传。nil = 不设上限。
     public static func replay(
         rows: [FeatureRow],
         profile: UserProfile,
         seed: UInt64,
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
-        anchor: MenstrualAnchor? = nil
+        anchor: MenstrualAnchor? = nil,
+        levelFreezeCapDays: Int? = nil
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var memo = CalibrationMemo()
         return replay(
             rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
-            memo: &memo
+            memo: &memo, levelFreezeCapDays: levelFreezeCapDays
         )
     }
 
@@ -38,7 +41,8 @@ public enum EngineRunner {
         seed: UInt64,
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil,
-        memo: inout CalibrationMemo
+        memo: inout CalibrationMemo,
+        levelFreezeCapDays: Int? = nil
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
@@ -48,38 +52,46 @@ public enum EngineRunner {
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
-            outputs.append(advance(&snapshot, rows: rows, at: t, context: &context, memo: &memo))
+            outputs.append(advance(
+                &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays
+            ))
         }
         return (snapshot: snapshot, outputs: outputs)
     }
 
     /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。档案取 `snapshot.profile`（R-14-2）。
     /// `rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
+    /// `levelFreezeCapDays` 同 `replay`：同一条快照逐日推进时必须始终传同一个值（增量 = 全量只在同一上限下成立）。
     public static func advance(
-        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int,
+        levelFreezeCapDays: Int? = nil
     ) -> DailyEngineOutput {
         var memo = CalibrationMemo()
-        return advance(&snapshot, rows: rows, at: t, memo: &memo)
+        return advance(&snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays)
     }
 
     /// 同上，AR(1) 校准经 `memo` 记忆化（见带 `memo` 的 `replay`）。结果与不带备忘的 `advance` 逐位相同。
     public static func advance(
-        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo,
+        levelFreezeCapDays: Int? = nil
     ) -> DailyEngineOutput {
         var context = EngineRunContext(profile: snapshot.profile, discountSelection: snapshot.discountSelection)
-        return advance(&snapshot, rows: rows, at: t, context: &context, memo: &memo)
+        return advance(
+            &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays
+        )
     }
 
     // MARK: - 流水线本体
 
     /// 一天的流水线。`context` 是运行内复用、不进快照的派生量与缓存（`EngineRunContext`），必须按 `snapshot.profile`
-    /// 与同一份 `rows` 建；`memo` 是跨运行的校准备忘。
+    /// 与同一份 `rows` 建；`memo` 是跨运行的校准备忘；`levelFreezeCapDays` 见 `replay`。
     static func advance(
         _ snapshot: inout EngineSnapshot,
         rows: [FeatureRow],
         at t: Int,
         context: inout EngineRunContext,
-        memo: inout CalibrationMemo
+        memo: inout CalibrationMemo,
+        levelFreezeCapDays: Int?
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
@@ -188,6 +200,8 @@ public enum EngineRunner {
         // 确认成立（连续两夜越阈）还要过次要通道门（2.2.0；2.3.0 起 R4 热夜的皮温不算，`secondaryGateOpen`）才是红：写 lastRedDay、清零（一次事件报一次）；
         // 输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。门没开：不报、不清零——`alarmDay` 留在当夜，统计量照常
         // 累积，次夜仍越阈就再确认一次、再看一次门（与回放实验室 `CUSUMVariant` 的连续计数 ≥ 2 同一语义）。
+        // 冻结上限（R4-5-1）：本段统计量连续 > 0 超过 `levelFreezeCapDays` 天后冻结信号为假、DLM 水平恢复更新；统计量、越阈、
+        // 确认与门都不看它（`UnivariateCUSUM.step`）。清零（红色、R3 撤销、两种重置、硬件更换）连同本段天数一起清。
         var cusumStatistic = 0.0
         var cusumIsRed = false
         var cusumGateWithheld = false
@@ -197,7 +211,8 @@ public enum EngineRunner {
                 ? baseline?.z[.sleepRHR]
                 : nil
             let step = UnivariateCUSUM.step(
-                &snapshot.cusum, residual: residual, thresholdMultiplier: acuteStep.thresholdMultiplier, dayIndex: t
+                &snapshot.cusum, residual: residual, thresholdMultiplier: acuteStep.thresholdMultiplier, dayIndex: t,
+                levelFreezeCapDays: levelFreezeCapDays
             )
             cusumStatistic = step.statistic
             cusumFrozen = step.freezesLevel
