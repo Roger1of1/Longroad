@@ -10,8 +10,10 @@ import VitalsCore
 /// 与手机上的差别（报告里写明）：
 /// - 周更时刻 = 每周第一个有主睡眠的周期的起床时刻 + `settlementDelayAfterWake`（手机上是那周第一次结算的时刻）；
 /// - 设置页的自述与校准值（VO2 max 实验室值、RHR 参照）在 App Group 的 UserDefaults 里、不在库里，按默认值（未校准）；
-/// - VO2 max 样本取 Apple 日聚合里每个白天窗起点那天的最新一条（手机上是 HealthKit 全量样本，这里是它的子集）；
+/// - VO2 max 样本取 Apple 日聚合里每个白天窗起点那天的最新一条（手机上是 HealthKit 全量样本，这里是它的子集），
+///   与步速周数一样只看周更时刻之前已经过完的白天（`windowEnd ≤ 周更时刻`）；
 /// - 逐日输出取「周更时刻之前 `AgeService.outputEventLookbackDays` 天内开始的周期」的重放输出（手机上是同一窗口内的 engineRun 事件）。
+///   全量重放里当周那一行的输出已含它自己白天的行为项（步数、步速），手机上结算那一刻还没有——只差一天的 DLM 更新。
 enum AgeSection {
 
     /// 周更时刻相对起床的延迟。裁定值：1 小时——WHOOP 通常在起床后几十分钟内 SCORED，结算随即发生。
@@ -51,7 +53,8 @@ enum AgeSection {
 
             let lookback = now.addingTimeInterval(-TimeInterval(AgeService.outputEventLookbackDays) * 86_400)
             let recentOutputs = zip(rows[...index], outputs[...index]).filter { $0.0.cycleStart >= lookback }.map(\.1)
-            let dailies = dataset.appleDailies.filter { $0.windowStart <= now }
+            // 只取周更时刻之前已经过完的白天：某个周期白天的聚合要到下一个周期清晨结算才入库，今天这份此刻还不存在。
+            let dailies = dataset.appleDailies.filter { $0.windowEnd <= now }
             let vo2 = dailies.compactMap { daily in daily.vo2Max.map { (date: daily.windowStart, value: $0) } }
             let sleepStart = now.addingTimeInterval(-TimeInterval(sleepLookbackDays) * 86_400)
             let sleeps = dataset.sleeps.filter { $0.start >= sleepStart && $0.start < now }

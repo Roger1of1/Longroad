@@ -155,6 +155,28 @@ struct SectionLogicTests {
         #expect(InspectStatistics.spearman(Array(monotone.prefix(10))) == nil)
     }
 
+    // MARK: - 年龄：周更时刻之前已有的数据
+
+    @Test("年龄周更只看周更时刻之前已经过完的白天聚合（手机上某个白天的聚合要到次日清晨结算才入库）")
+    func ageWeeksDoNotSeeUnfinishedDaytime() throws {
+        let history = SyntheticWhoop.documented(days: 10)
+        let dataset = InspectDataset(
+            cycles: history.cycles, sleeps: history.sleeps,
+            recoveries: Dictionary(uniqueKeysWithValues: history.recoveries.map { ($0.cycleID, $0) }),
+            appleDailies: history.appleDailies, settlements: [], degradedEvents: [], undecodableDegradedEvents: 0,
+            eventCount: 0, rawCounts: [:], storedSnapshot: nil, source: .inMemory
+        )
+        let analysis = InspectAnalysis(
+            dataset: dataset,
+            options: InspectOptions(sex: .male, ageYears: 35, seed: 1, calibrationSimulations: 100, includesForecastSweep: false)
+        )
+        let first = try #require(AgeSection.weeks(analysis).first)
+        // 第一次周更在第 0 夜起床后 1 小时：第 0 个周期的白天刚开始，它的聚合（带步速）此刻不可能在库里。
+        let firstDaily = try #require(history.appleDailies.first)
+        #expect(first.settledAt < firstDaily.windowEnd)
+        #expect(first.gate.walkingSpeedWeeks == 0)
+    }
+
     @Test("时刻按记录自带偏移格式化，不随本机时区")
     func formatting() {
         let date = Date(timeIntervalSince1970: 1_788_220_800)   // 2026-09-01 00:00 UTC
