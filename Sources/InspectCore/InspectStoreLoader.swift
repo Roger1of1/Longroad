@@ -1,0 +1,157 @@
+import Foundation
+import Ingestion
+import ModelEngine
+import Storage
+import SwiftData
+import VitalsCore
+
+/// 把手机上拷下来的库读成 `InspectDataset`。
+///
+/// **原始拷贝一个字节都不动**：先把 `default.store` 与伴生文件整份拷进一个临时目录，只打开那份副本——SQLite 打开 WAL 库时
+/// 会重建 `-shm`、可能 checkpoint `-wal`，直接开用户给的目录会改掉它。副本读完即删。
+///
+/// 打开方式（都只调 `VitalsStore` 的读方法）：
+/// - 副本里的 schema 标记与当前 `VitalsSchema.schema.version` 相等、且 `-wal` 在 → `VitalsSchema.readOnlyContainer(at:)`
+///   （`allowsSave: false`，与 widget 同一条只读路径）；它万一打不开，退回普通容器开同一份副本；
+/// - 标记相等但没有 `-wal`（拷的时候没拷到）→ 普通容器 `VitalsSchema.container(at:)` 开副本：库是 WAL 模式（写在主文件头里），
+///   SQLite 的只读连接建不出 `-wal` / `-shm`，只读容器必然 `SQLITE_CANTOPEN`（`InspectStoreLoaderTests` 实测）。
+///   SQLite 只看主文件，最后一次 checkpoint 之后的写入丢失，报告头里提示；此时连 `-shm` 也不拷——没有 WAL 的 `-shm`
+///   是过期的索引；
+/// - 标记缺失或版本不等（手机上的 app 比这个仓库旧或新）→ 在**副本**上用 `VitalsSchema.container(at:)` 走一遍迁移再读，
+///   报告头里写明。迁移只落在临时副本上。
+public enum InspectStoreLoader {
+
+    public enum LoadError: Error, Equatable, CustomStringConvertible {
+        /// 给的路径不存在或不是目录。
+        case notADirectory(String)
+        /// 目录（以及它下面的 `VitalsStore/`）里都没有 `default.store`。
+        case missingStoreFile(String)
+
+        public var description: String {
+            switch self {
+            case .notADirectory(let path):
+                "不是目录：\(path)"
+            case .missingStoreFile(let path):
+                "目录里没有 \(VitalsStoreLocation.storeFileName)（也没有 \(VitalsStoreLocation.storeDirectoryName)/\(VitalsStoreLocation.storeFileName)）：\(path)"
+            }
+        }
+    }
+
+    /// 读一个 store 目录（`default.store` 所在的目录；也接受它的上一级——`devicectl` 把 `VitalsStore` 目录整个拷下来时）。
+    public static func load(storeDirectory: URL) async throws -> InspectDataset {
+        let fileManager = FileManager.default
+        var isDirectory: ObjCBool = false
+        guard fileManager.fileExists(atPath: storeDirectory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+            throw LoadError.notADirectory(storeDirectory.path)
+        }
+        let directory = try resolveStoreDirectory(storeDirectory)
+        let storeName = VitalsStoreLocation.storeFileName
+        let hasWAL = fileManager.fileExists(atPath: directory.appendingPathComponent(storeName + "-wal").path)
+        let hasSHM = fileManager.fileExists(atPath: directory.appendingPathComponent(storeName + "-shm").path)
+
+        let workDirectory = fileManager.temporaryDirectory
+            .appendingPathComponent("dv-inspect-\(UUID().uuidString)", isDirectory: true)
+        try fileManager.createDirectory(at: workDirectory, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: workDirectory) }
+
+        var names = [storeName, VitalsStoreLocation.schemaMarkerFileName]
+        if hasWAL { names += [storeName + "-wal", storeName + "-shm"] }
+        for name in names {
+            let source = directory.appendingPathComponent(name)
+            guard fileManager.fileExists(atPath: source.path) else { continue }
+            try fileManager.copyItem(at: source, to: workDirectory.appendingPathComponent(name))
+        }
+
+        let marker = try? VitalsStoreLocation.readSchemaMarker(inStoreDirectory: workDirectory)
+        let markerText = marker.map { "\($0.major).\($0.minor).\($0.patch)" }
+        let current = VitalsSchema.schema.version
+        let currentText = "\(current.major).\(current.minor).\(current.patch)"
+        let storeURL = workDirectory.appendingPathComponent(storeName)
+        let container: ModelContainer
+        let openMode: String
+        switch (marker == current, hasWAL) {
+        case (true, true):
+            do {
+                container = try VitalsSchema.readOnlyContainer(at: storeURL)
+                openMode = "只读容器（allowsSave: false；schema \(currentText)），读的是临时副本"
+            } catch {
+                container = try VitalsSchema.container(at: storeURL)
+                openMode = "只读容器打不开（\(error)）：改用普通容器打开临时副本，只调读方法"
+            }
+        case (true, false):
+            // WAL 模式写在主文件头里：没有 -wal / -shm 时 SQLite 的只读连接建不出它们，只读容器必然打不开（SQLITE_CANTOPEN）。
+            container = try VitalsSchema.container(at: storeURL)
+            openMode = "普通容器打开临时副本（缺 -wal 的 WAL 库只读连接打不开），只调读方法；schema \(currentText)"
+        case (false, _):
+            container = try VitalsSchema.container(at: storeURL)
+            openMode = "schema 标记 \(markerText ?? "缺失") ≠ 当前 \(currentText)：在临时副本上迁移后读取（原始拷贝未动）"
+        }
+        let source = InspectDataset.StoreSource(
+            directory: storeDirectory.path, hasWAL: hasWAL, hasSHM: hasSHM, schemaMarker: markerText, openMode: openMode
+        )
+        return try await load(from: VitalsStore(modelContainer: container), source: source)
+    }
+
+    /// 从一个已经打开的 `VitalsStore` 读全部内容（只调读方法）。测试用内存库直接走这里。
+    public static func load(from store: VitalsStore, source: InspectDataset.StoreSource) async throws -> InspectDataset {
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
+        let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
+        let appleDailies = try await store.appleDailies(from: .distantPast, to: .distantFuture)
+        let settlements = try await store.settlements(from: .distantPast, to: .distantFuture)
+
+        let decoder = JSONDecoder()
+        var degraded: [InspectDataset.DegradedEvent] = []
+        var undecodable = 0
+        for event in try await store.events(kind: EventLogEntry.degradedKind) {
+            guard let detail = try? decoder.decode(DegradationDetail.self, from: event.detail) else {
+                undecodable += 1
+                continue
+            }
+            degraded.append(InspectDataset.DegradedEvent(
+                recordedAt: event.recordedAt, cycleID: event.cycleID, key: detail.key, reason: detail.reason
+            ))
+        }
+
+        var rawCounts: [String: Int] = [:]
+        for kind in ObservationKind.allCases {
+            rawCounts[kind.rawValue] = try await store.observationCount(kind: kind, before: .distantFuture)
+        }
+
+        var storedSnapshot: InspectDataset.StoredSnapshot?
+        if let stored = try await store.loadEngineSnapshot() {
+            do {
+                let snapshot = try decoder.decode(EngineSnapshot.self, from: stored.data)
+                storedSnapshot = .init(engineVersion: stored.engineVersion, snapshot: snapshot, decodeError: nil)
+            } catch {
+                storedSnapshot = .init(engineVersion: stored.engineVersion, snapshot: nil, decodeError: String(describing: error))
+            }
+        }
+
+        return InspectDataset(
+            cycles: FeatureRowBuilder.sortedByStart(cycles),
+            sleeps: sleeps,
+            recoveries: recoveries,
+            appleDailies: appleDailies,
+            settlements: settlements,
+            degradedEvents: degraded,
+            undecodableDegradedEvents: undecodable,
+            eventCount: try await store.eventCount(),
+            rawCounts: rawCounts,
+            storedSnapshot: storedSnapshot,
+            source: source
+        )
+    }
+
+    /// `directory/default.store` 或 `directory/VitalsStore/default.store`，取先存在的那个所在目录。
+    static func resolveStoreDirectory(_ directory: URL) throws -> URL {
+        let fileManager = FileManager.default
+        let direct = directory.appendingPathComponent(VitalsStoreLocation.storeFileName)
+        if fileManager.fileExists(atPath: direct.path) { return directory }
+        let nested = directory.appendingPathComponent(VitalsStoreLocation.storeDirectoryName, isDirectory: true)
+        if fileManager.fileExists(atPath: nested.appendingPathComponent(VitalsStoreLocation.storeFileName).path) {
+            return nested
+        }
+        throw LoadError.missingStoreFile(directory.path)
+    }
+}

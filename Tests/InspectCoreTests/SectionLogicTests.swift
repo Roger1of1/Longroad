@@ -1,0 +1,167 @@
+import Foundation
+import ModelEngine
+import SceneEngine
+import Testing
+import VitalsCore
+@testable import InspectCore
+
+/// 各节里自己的判定逻辑（不依赖建库）：红色事件合并、预报「雨过多 / 从不出现」、先验偏离标记、直方图排序、秩相关与格式。
+@Suite("报告各节的判定逻辑")
+struct SectionLogicTests {
+
+    // MARK: - 引擎重放：红色事件
+
+    private static func day(_ index: Int, red: Bool, cusumActive: Bool = true) -> EngineReplaySection.Day {
+        let row = FeatureRow.missing(
+            cycleID: CycleID("c\(index)"), cycleStart: Date(timeIntervalSince1970: Double(index) * 86_400), timezoneOffset: 0
+        )
+        let output = DailyEngineOutput(
+            cycleID: row.cycleID, dayIndex: index,
+            activeLayers: ActiveLayers(acuteRules: cusumActive, acuteCUSUM: cusumActive, longTerm: false, behavior: false, swcBand: false),
+            labels: [], features: [:], baselineZ: [:], acute: .none, acuteIsYellow: false,
+            cusumStatistic: red ? 5 : 0, cusumIsRed: red, band: .unavailable,
+            longTermFindings: [], behaviorFindings: [], degradations: []
+        )
+        return EngineReplaySection.Day(index: index, row: row, output: output, tier: nil)
+    }
+
+    @Test("相邻红色夜相隔 ≤ 7 天算同一事件的升级，> 7 天才算新事件")
+    func redEventsMergeWithinEscalationWindow() {
+        let reds: Set = [10, 11, 17, 25, 40]
+        let days = (0..<60).map { Self.day($0, red: reds.contains($0)) }
+        let summary = EngineReplaySection.summary(days)
+        #expect(summary.redNights == 5)
+        // 10、11、17 一个事件（17 − 11 = 6）；25 − 17 = 8 另起；40 另起。
+        #expect(summary.redEvents == 3)
+        #expect(summary.cusumActiveDays == 60)
+    }
+
+    @Test("年化红色超过目标两倍才提示")
+    func redRateVerdictThreshold() {
+        let target = 365.25 / EngineParameters.CUSUM.targetARL0Days
+        #expect(EngineReplaySection.redRateVerdict(perYear: 2 * target, target: target).isEmpty)
+        #expect(!EngineReplaySection.redRateVerdict(perYear: 2 * target + 0.1, target: target).isEmpty)
+    }
+
+    // MARK: - 精神预报
+
+    private static func forecastDay(wake: String, inBedHours: Double) -> ForecastCalibration.DayInput {
+        // 东八区 2026-09-10 的钟点。
+        let base = Date(timeIntervalSince1970: 1_788_998_400 - 8 * 3_600)   // 2026-09-10 00:00 +08:00
+        func time(_ clock: String, dayOffset: Int) -> Date {
+            let parts = clock.split(separator: ":").compactMap { Double($0) }
+            return base.addingTimeInterval(Double(dayOffset) * 86_400 + parts[0] * 3_600 + parts[1] * 60)
+        }
+        let wakeTime = time(wake, dayOffset: 0)
+        let bedTime = wakeTime.addingTimeInterval(-inBedHours * 3_600)
+        let inputs = ForecastInputs(
+            episodes: [SleepEpisode(start: bedTime, end: wakeTime)], wakeTime: wakeTime,
+            habitualWakeSecondsOfDay: 7 * 3_600, lastWorkoutEnd: nil, timezoneOffset: 8 * 3_600, usesSteadyStateStart: false
+        )
+        let row = FeatureRow.missing(cycleID: CycleID("f"), cycleStart: bedTime, timezoneOffset: 8 * 3_600)
+        return ForecastCalibration.DayInput(
+            row: row, inputs: inputs, until: wakeTime.addingTimeInterval(16 * 3_600), inBed: inBedHours * 3_600
+        )
+    }
+
+    @Test("规格 10.3 算例：睡 8 h（07:00 起）白天不入雨、晚上 20:00 前后入雨；睡 5 h 白天入雨")
+    func specExampleDays() throws {
+        let rested = ForecastCalibration.outcome(Self.forecastDay(wake: "07:00", inBedHours: 8), parameters: .initial)
+        #expect(!rested.rainsInDaytime)
+        #expect(!rested.rainsAtWake)
+        let firstRain = try #require(rested.firstRain)
+        let clock = InspectFormat.clock(firstRain, offset: 8 * 3_600)
+        #expect(clock >= "19:30" && clock <= "20:30")
+
+        let deprived = ForecastCalibration.outcome(Self.forecastDay(wake: "07:00", inBedHours: 5), parameters: .initial)
+        #expect(deprived.rainsInDaytime)
+        #expect(deprived.daytimeRainMinutes > rested.daytimeRainMinutes)
+    }
+
+    @Test("「雨过多 / 雨偏少 / 从不出现」的阈值与天数门槛")
+    func forecastFlags() {
+        func metrics(
+            days: Int = 30, rested: Int = 20, deprived: Int = 5,
+            restedDaytime: Double? = 0, restedWake: Double? = 0, deprivedDaytime: Double? = 0.6, any: Double? = 1
+        ) -> ForecastCalibration.Metrics {
+            ForecastCalibration.Metrics(
+                days: days, restedDays: rested, deprivedDays: deprived,
+                restedDaytimeRainRate: restedDaytime, restedWakeRainRate: restedWake,
+                deprivedDaytimeRainRate: deprivedDaytime, daytimeRainRate: nil, anyRainRate: any
+            )
+        }
+        #expect(metrics().flags.isEmpty)
+        #expect(metrics(restedDaytime: 0.25).flags.isEmpty)
+        #expect(metrics(restedDaytime: 0.26).tooMuchRain)
+        #expect(metrics(restedWake: 0.06).tooMuchRain)
+        #expect(metrics(any: 0).neverRains)
+        #expect(metrics(deprivedDaytime: 0).neverRains)
+        #expect(!metrics(deprived: 2, deprivedDaytime: 0).neverRains)
+        #expect(metrics(deprivedDaytime: 0.49).tooLittleRain)
+        #expect(metrics(deprivedDaytime: 0.5).flags.isEmpty)
+        #expect(metrics(days: 6, any: 0).flags == ["天数不足（6 < 7）"])
+    }
+
+    @Test("扫描网格按下标生成、两位小数，含两端")
+    func sweepGrid() {
+        #expect(ForecastCalibration.grid(0.25...0.45, step: 0.02).count == 11)
+        #expect(ForecastCalibration.grid(0.25...0.45, step: 0.02).last == 0.45)
+        #expect(ForecastCalibration.grid(0.04...0.16, step: 0.02) == [0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16])
+        let parameters = ForecastCalibration.sweepParameters
+        #expect(parameters.map(\.name) == ["θ", "h（滞回）", "A₁₂", "W₀", "τ_r（小时）", "τ_d（小时）", "τ_W（小时）"])
+        for parameter in parameters {
+            #expect(parameter.values.contains { abs($0 - parameter.current) < 1e-9 }, "\(parameter.name) 的扫描值要含当前值")
+        }
+    }
+
+    // MARK: - 特征分布
+
+    @Test("均值偏离先验 > 2 SD 才标记；噪声比在 [0.5, 2] 之外才标记")
+    func featureFlags() throws {
+        let summary = try #require(InspectStatistics.summary([95, 96, 94, 95]))
+        let deviant = FeatureDistributionSection.Row(
+            key: .sleepRHR, summary: summary, prior: (center: 60, sd: 15), noiseSD: 2, differenceNoiseSD: 4.5, outsideFraction: 1
+        )
+        #expect(deviant.isDeviant)
+        #expect(deviant.isNoiseOff)
+        let normal = FeatureDistributionSection.Row(
+            key: .sleepRHR, summary: summary, prior: (center: 66, sd: 15), noiseSD: 2, differenceNoiseSD: 3.9, outsideFraction: 0
+        )
+        #expect(!normal.isDeviant)
+        #expect(!normal.isNoiseOff)
+    }
+
+    @Test("入睡的距正午小时换成钟点")
+    func onsetClock() {
+        #expect(FeatureDistributionSection.onsetClock(11.5) == "23:30")
+        #expect(FeatureDistributionSection.onsetClock(12.5) == "00:30")
+        #expect(FeatureDistributionSection.onsetClock(15) == "03:00")
+    }
+
+    // MARK: - 直方图、统计、格式
+
+    @Test("直方图按次数降序、同次数按 key 升序")
+    func histogramOrder() {
+        let histogram = DegradationSection.histogram(["b", "a", "c", "b", "a", "d", "b"])
+        #expect(histogram.map(\.key) == ["b", "a", "c", "d"])
+        #expect(histogram.map(\.count) == [3, 2, 1, 1])
+    }
+
+    @Test("Spearman：并列取平均秩；单调关系为 1；配对不足为 nil")
+    func spearman() throws {
+        #expect(InspectStatistics.ranks([10, 20, 20, 30]) == [1, 2.5, 2.5, 4])
+        let monotone = (0..<20).map { (Double($0), exp(Double($0) / 5)) }
+        #expect(try #require(InspectStatistics.spearman(monotone)) == 1)
+        #expect(InspectStatistics.spearman(Array(monotone.prefix(10))) == nil)
+    }
+
+    @Test("时刻按记录自带偏移格式化，不随本机时区")
+    func formatting() {
+        let date = Date(timeIntervalSince1970: 1_788_220_800)   // 2026-09-01 00:00 UTC
+        #expect(InspectFormat.timestamp(date, offset: 8 * 3_600) == "2026-09-01 08:00 +08:00")
+        #expect(InspectFormat.timestamp(date, offset: -5.5 * 3_600) == "2026-08-31 18:30 -05:30")
+        #expect(InspectFormat.dateWithWeekday(date, offset: 8 * 3_600) == "2026-09-01 周二")
+        #expect(InspectFormat.duration(-(90 * 60)) == "-1:30")
+        #expect(InspectFormat.number(1234.5, 1) == "1234.5")
+    }
+}
