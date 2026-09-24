@@ -133,8 +133,6 @@ public enum EngineRunner {
         if baseline == nil {
             degradations.append(.baselineInsufficient)
         }
-        // 确认层次要通道门的记忆（2.2.0）：每天都记，不看层是否激活——门回看的是日历上的当夜与前 2 夜。
-        rememberSecondaryChannels(&snapshot, z: baseline?.z ?? [:], at: t)
 
         // 第 4 步：急性规则 R0–R4（规格 7.1）。未激活不调 step（R-9-5 同理），输出默认值、状态不推进。
         // 校准夜给状态机看四个清晨字段置 nil 的副本（`detectorRow`，规格 5.7：状态机看到「缺观测」，R2 的连续夜计数断开、
@@ -148,6 +146,9 @@ public enum EngineRunner {
         } else {
             acuteStep = inactiveAcuteOutput
         }
+        // 确认层次要通道门的记忆（2.2.0）：每天都记，不看确认层是否激活——门回看的是日历上的当夜与前 2 夜。
+        // 2.3.0：急性层判为 R4 热夜的那一夜，皮温 z 不算门证据（`rememberSecondaryChannels`），所以记在第 4 步之后。
+        rememberSecondaryChannels(&snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, at: t)
         // 事后改标按键升序并入（后写覆盖先写，Task 8 4.5：同键 TRANSIENT_IMMUNE 覆盖 EXOGENOUS）。只进 relabels，
         // 不回溯重跑 DLM（R-8-4）。改标值有变时，依赖它的校准残差备忘作废（`EngineRunContext`）。
         for day in acuteStep.relabelDays.keys.sorted() {
@@ -177,7 +178,7 @@ public enum EngineRunner {
         // TRANSIENT_IMMUNE 夜传 nil（R-9-1）；R0 标签夜照常喂真实残差，当夜阈值由 acuteStep.thresholdMultiplier ×1.5（R-14-3：
         // 规格 7.1 R0 原文；「剔除 R0 夜」只针对校准，见 calibrationResiduals）。校准夜传 nil（规格 5.7，阶段 3 Task 2；
         // 第 3 步已不给 z，这里再显式写一遍让规则成文）。未激活不调 step（R-9-5）。
-        // 确认成立（连续两夜越阈）还要过次要通道门（2.2.0，`secondaryGateOpen`）才是红：写 lastRedDay、清零（一次事件报一次）；
+        // 确认成立（连续两夜越阈）还要过次要通道门（2.2.0；2.3.0 起 R4 热夜的皮温不算，`secondaryGateOpen`）才是红：写 lastRedDay、清零（一次事件报一次）；
         // 输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。门没开：不报、不清零——`alarmDay` 留在当夜，统计量照常
         // 累积，次夜仍越阈就再确认一次、再看一次门（与回放实验室 `CUSUMVariant` 的连续计数 ≥ 2 同一语义）。
         var cusumStatistic = 0.0
@@ -382,20 +383,31 @@ public enum EngineRunner {
         return rows[s].adding(labels: [relabel])
     }
 
-    // MARK: - 私有：确认层次要通道门（规格 7.1，ModelEngine 2.2.0）
+    // MARK: - 私有：确认层次要通道门（规格 7.1，ModelEngine 2.2.0；2.3.0 起 R4 热夜的皮温不算）
 
-    /// 记下当天呼吸率、皮温的基线 z：有 z 就更新「最近有 z 的日子」，≥ 门阈再更新「最近升高的日子」。
+    /// 记下当天呼吸率、皮温的基线 z：有 z 就更新「最近有 z 的日子」，门证据 ≥ 门阈再更新「最近升高的日子」。
     /// 缺基线或缺观测的通道没有 z，跳过（R-8-8）；非有限的 z 比较为假，不算升高。
-    private static func rememberSecondaryChannels(_ snapshot: inout EngineSnapshot, z: [AcuteChannel: Double], at t: Int) {
-        let values = [z[.respiratoryRate], z[.skinTemp]].compactMap { $0 }
-        guard !values.isEmpty else { return }
+    ///
+    /// 2.3.0（控制者 2026-09-24 按 `docs/replay-results.md` 第 9.4 节裁定）：`isHotNight`（急性层当夜判为 R4 热夜，
+    /// `AcuteVerdict.hotNight`，判据只在 `AcuteRuleEngine` 一处）时皮温 z 不算门证据——规格 7.1 R4「皮温↑ 而 RR_z < 1
+    /// 不视为发热」，与 R2 的次要通道同一口径（热夜不进 R2）。呼吸率照常计入：它在热夜必有 z（R4 的「RR_z < 1」要正向证据），
+    /// 所以热夜总算「有 z」，不会让门变成无从判定；它 < 1 也就开不了门。急性规则未激活的日子没有判定，皮温照算
+    ///（确认层激活时，门回看的 3 夜急性规则必已激活：56 个打分夜晚于第 5 周）。热夜判定当夜定稿、事后不改标，
+    /// 记忆只需要「最近一夜门证据」，快照布局不变。
+    private static func rememberSecondaryChannels(
+        _ snapshot: inout EngineSnapshot, z: [AcuteChannel: Double], isHotNight: Bool, at t: Int
+    ) {
+        let respiratory = z[.respiratoryRate]
+        let skinTemp = z[.skinTemp]
+        guard respiratory != nil || skinTemp != nil else { return }
         snapshot.lastSecondaryAssessedDay = t
-        if values.contains(where: { $0 >= EngineParameters.CUSUM.secondaryGateZ }) {
+        let evidence = [respiratory, isHotNight ? nil : skinTemp].compactMap { $0 }
+        if evidence.contains(where: { $0 >= EngineParameters.CUSUM.secondaryGateZ }) {
             snapshot.lastSecondaryElevatedDay = t
         }
     }
 
-    /// 门开 ⇔ 当夜或前 `secondaryGateNights − 1` 夜有一夜呼吸率或皮温升高。两个通道在窗里都没有 z 时门关着
+    /// 门开 ⇔ 当夜或前 `secondaryGateNights − 1` 夜有一夜门证据（呼吸率升高，或非热夜的皮温升高）。两个通道在窗里都没有 z 时门关着
     ///（规格 7.1 R2 的次要通道同样要正向证据；R-8-8 的「跳过」只让缺席的那个通道不参与，不把门打开）。
     private static func secondaryGateOpen(_ snapshot: EngineSnapshot, at t: Int) -> Bool {
         snapshot.lastSecondaryElevatedDay.map { t - $0 < EngineParameters.CUSUM.secondaryGateNights } ?? false

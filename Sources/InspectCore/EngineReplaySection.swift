@@ -31,7 +31,7 @@ enum EngineReplaySection {
         /// 红色事件：相邻红色夜间隔 > `EngineParameters.AcuteRules.redEscalationWindowDays` 才算新事件。
         let redEvents: Int
         let yellowNights: Int
-        /// 确认成立（连续两夜越阈）但次要通道门没开、没有报红的夜（ModelEngine 2.2.0，`cusumGateWithheld`）。
+        /// 确认成立（连续两夜越阈）但次要通道门没开、没有报红的夜（ModelEngine 2.2.0；2.3.0 起 R4 热夜的皮温不算门证据；`cusumGateWithheld`）。
         let gateWithheldNights: Int
         /// 其中两个次要通道在门的回看窗里都没有 z 的夜（`cusum.secondaryGateUnassessable` 降级）：不是「证据不足」而是「无从判定」。
         let gateUnassessableNights: Int
@@ -121,7 +121,7 @@ enum EngineReplaySection {
         )
         lines.append(
             "- 确认成立但次要通道门没开（当夜与前 2 夜呼吸率、皮温基线 z 都 < \(InspectFormat.number(EngineParameters.CUSUM.secondaryGateZ, 0))，"
-                + "不报红、统计量不清零）\(summary.gateWithheldNights) 夜"
+                + "R4 热夜的皮温不算；不报红、统计量不清零）\(summary.gateWithheldNights) 夜"
                 + (summary.gateUnassessableNights > 0
                     ? "，其中 \(summary.gateUnassessableNights) 夜两个通道都没有 z（无从判定，看降级 `\(gateUnassessableKey)`）。"
                     : "。")

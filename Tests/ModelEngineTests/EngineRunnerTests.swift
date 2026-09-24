@@ -1008,9 +1008,12 @@ struct EngineRunnerTests {
         #expect(!outputs[60].labels.contains(.luteal))
 
         // 对照：男性档案（不分层）跑同一序列 → 黄体期第 21…27 夜标准窗 = 14 个卵泡夜 + 1 个黄体夜，z ≈ 3.4，
-        // 确认层在第 2 个黄体期后段就红——这就是要修的「每月红一次」
+        // 确认层在第 2 个黄体期后段就确认成立——这就是要修的「每月红一次」。2.2.0 这里是红；2.3.0 起这类夜（皮温↑、RHR↑、
+        // 呼吸率不动）按规格 7.1 R4 判为热夜，皮温不算门证据，确认成立被门挡下——挡下的是门，检测器本身照样每月越阈。
         let unstratified = replay(rows, profile: profile, anchor: nil).outputs
-        #expect(unstratified.contains { $0.cusumIsRed })
+        #expect(unstratified.contains { $0.cusumGateWithheld })
+        #expect(unstratified.contains { $0.acute == .hotNight })
+        #expect(!unstratified.contains { $0.cusumIsRed })
         #expect(unstratified[77].baselineZ[.sleepRHR].map { $0 >= 2 } == true)
     }
 

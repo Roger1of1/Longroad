@@ -4,7 +4,7 @@
 
 **Goal:** 把规格第 9 节（个人随机化实验）做成一个纯值语义的 `Experiment` 包加非 UI 接线；补齐规格 5.1 / 5.6 / 5.7 / 4.4 / 5.2 / 7.4 里阶段 2、3 留下的算法缺口：δ_level 第 12 周重选、warmup 先验裁定、硬件更换触发、跨源静息心率一致性、公共假日、通知的决策逻辑；并认领阶段 3 承接清单里属于算法、尚未落地的各项。
 
-**Architecture:** 新包 `Experiment` → {Foundation, VitalsCore, FocusSession}，不 import SwiftData / HealthKit / os；随机化用计数器式确定性伪随机，分析是单元表的纯函数。`ModelEngine` 三次小版本（2.3.0 假日 → 2.4.0 硬件更换 → 2.5.0 δ 重选；2.2.0 已被 2026-09-24 采纳的回放推荐组合占用——确认层次要通道门、行为层去月份项，见 `docs/replay-results.md` 第 9 节，本计划的版本号因此各顺延一位），每次都保证「增量 = 全量」与检查点续跑逐位相同。通知决策是 `AppCore` 里的纯函数加一个协调器 actor，调度仍经现有 `NotificationScheduling`。**不写任何视图**；需要 UI 的地方只留数据入口（例如 `segmentRated`）。
+**Architecture:** 新包 `Experiment` → {Foundation, VitalsCore, FocusSession}，不 import SwiftData / HealthKit / os；随机化用计数器式确定性伪随机，分析是单元表的纯函数。`ModelEngine` 三次小版本（2.4.0 假日 → 2.5.0 硬件更换 → 2.6.0 δ 重选；2.2.0 已被 2026-09-24 采纳的回放推荐组合占用——确认层次要通道门、行为层去月份项，见 `docs/replay-results.md` 第 9 节；2.3.0 已被同日采纳的「R4 热夜的皮温不计入门」占用，见同文第 10 节；本计划的版本号因此两次各顺延一位），每次都保证「增量 = 全量」与检查点续跑逐位相同。通知决策是 `AppCore` 里的纯函数加一个协调器 actor，调度仍经现有 `NotificationScheduling`。**不写任何视图**；需要 UI 的地方只留数据入口（例如 `segmentRated`）。
 
 **Tech Stack:** Swift 6.2 严格并发，Swift Testing（含 `Attachment` 记录回放报告），SwiftData V4（加一张表），xcodegen。
 
@@ -43,7 +43,7 @@
 
 | 项 | 值 |
 |---|---|
-| `ModelEngine.version` | 起点 `"2.2.0"`（2026-09-24 回放推荐组合，已合入）→ `"2.3.0"`（Task 3）→ `"2.4.0"`（Task 4）→ `"2.5.0"`（Task 5） |
+| `ModelEngine.version` | 起点 `"2.3.0"`（2026-09-24 回放推荐组合 2.2.0 与「R4 热夜的皮温不计入门」2.3.0，均已合入）→ `"2.4.0"`（Task 3）→ `"2.5.0"`（Task 4）→ `"2.6.0"`（Task 5） |
 | `FeatureRowDigest.domain` | `…v2`（Task 3，`isWorkday`）→ `…v3`（Task 4，`hardwareChanged`） |
 | `Experiment.version` / 协议标签 | `"1.0.0"` / `"rhythm-2x2-v1"`（写进 `FocusSessionState.experimentArm`） |
 | `FocusSession.version` | `"3.2.0"`（Task 8：每对节奏） |
@@ -105,9 +105,9 @@
 |---|---|---|---|---|
 | 1 | 误报率回放：合成零假设序列上三层的年发生率（推送前置） | ModelEngine | 7.4, 13 | 8 |
 | 2 | warmup 先验：裁定接受宽先验，测试钉住理由 | ModelEngine, AgeEngine（测试） | 5.6 | 6 |
-| 3 | 公共假日：静态表、休息日、WEEKEND 与工作日二值项（2.3.0） | VitalsCore, ModelEngine, Ingestion | 5.1, 5.2 | 16 |
-| 4 | 硬件更换触发（2.4.0） | ModelEngine, Ingestion | 5.7 | 8 |
-| 5 | δ_level 第 12 周重选（2.5.0） | ModelEngine, Ingestion | 5.1, 14 | 15 |
+| 3 | 公共假日：静态表、休息日、WEEKEND 与工作日二值项（2.4.0） | VitalsCore, ModelEngine, Ingestion | 5.1, 5.2 | 16 |
+| 4 | 硬件更换触发（2.5.0） | ModelEngine, Ingestion | 5.7 | 8 |
+| 5 | δ_level 第 12 周重选（2.6.0） | ModelEngine, Ingestion | 5.1, 14 | 15 |
 | 6 | 跨源静息心率一致性与「设备不一致」 | VitalsCore, HealthKitSource, Ingestion | 4.2, 4.4, 12 | 13 |
 | 7 | Experiment 包：臂、随机化、会话计划、段级结局、合格判定 | Experiment | 9.2 | 16 |
 | 8 | 实验数据通路：Storage V4、每对节奏、单元入库、自评归属、迟到补填 | Storage, FocusSession, AppCore | 9.2, 10.5 | 19 |
@@ -239,14 +239,14 @@ Consumes：`FeatureModelSpecs.prior(for:profile:warmup:)`、`FeatureFilter.step(
 
 ---
 
-## Task 3：公共假日——静态表、休息日判定、WEEKEND 与工作日二值项（ModelEngine 2.3.0）
+## Task 3：公共假日——静态表、休息日判定、WEEKEND 与工作日二值项（ModelEngine 2.4.0）
 
 **目标**：规格 5.2「WEEKEND = 周五、周六夜及公共假日」与 5.1「工作日 / 非工作日二值项」同源于一张按地区的静态休息日表（不联网）；`ContextLabel.weekend` 注释声称的公共假日从此成真。
 
 **Files**
 - `Sources/VitalsCore/HolidayCalendar.swift`（新）、`Sources/VitalsCore/Resources/Holidays.json`（新）、`Package.swift`（VitalsCore 加 `resources: [.process("Resources")]`）
 - `Sources/VitalsCore/ContextLabeler.swift`（`LabelInputs.nextDayIsRestDay`；`isWeekend` 改判）、`ContextLabel.swift`（注释）
-- `Sources/ModelEngine/FeatureRow.swift`（`isWorkday`）、`CovariateBuilder.swift`（`workdayIndicator` 读它）、`ModelEngine.swift`（2.3.0）
+- `Sources/ModelEngine/FeatureRow.swift`（`isWorkday`）、`CovariateBuilder.swift`（`workdayIndicator` 读它）、`ModelEngine.swift`（2.4.0）
 - `Sources/Ingestion/HolidayRegion.swift`（新）、`FeatureRowBuilder.swift`、`ContextLabelSequencer.swift`、`FeatureRowDigest.swift`（域 v2）、`EngineService.swift`（取日历、落 degraded）
 
 **Interfaces**
@@ -295,12 +295,12 @@ extension EngineService { /* init 末尾加 */ holidays: @escaping @Sendable () 
 **规则**
 - 夜锚点日 D = `nightAnchorDate`（`cycleStart − 12 h` 的当地日，周期自己的偏移）。
 - `dayKind` 优先级：`makeUpWorkdays` → 工作日；`restDays` → 休息日；周六日 → 休息日；否则工作日。年份不在 `coveredYears` → 只判星期，`covered == false`。
-- **WEEKEND(夜 D) ⇔ D + 1 是休息日**；**工作日二值项(行 t) = D 是工作日 ? 1 : 0**。在 `.weekdayOnly` 下：D + 1 ∈ {六, 日} ⇔ D ∈ {五, 六}，D 为工作日 ⇔ 周一至周五——与 2.2.0 逐日相同（测试钉住）。
+- **WEEKEND(夜 D) ⇔ D + 1 是休息日**；**工作日二值项(行 t) = D 是工作日 ? 1 : 0**。在 `.weekdayOnly` 下：D + 1 ∈ {六, 日} ⇔ D ∈ {五, 六}，D 为工作日 ⇔ 周一至周五——与 2.3.0 逐日相同（测试钉住）。
 - 这条规则的推论（写进 `ContextLabel.weekend` 注释）：假期前夜打标签；假期最后一夜（次日上班）不打，与周日夜一致；调休上班的周六之前的周五夜不打。
 - 区域是**居住地**：旅行不换表（旅行已有 TRAVEL）。
 - 表内容：实现者**逐条抄录官方原文，不凭记忆**，每个区域每年一条 `HolidaySource`：CN 国务院办公厅年度节假日安排通知（假期日 + 调休上班日）；JP 内閣府「国民の祝日」（含振替休日、国民の休日）；GB gov.uk bank holidays（England and Wales）；US OPM federal holidays（按 observed 日）。覆盖 2024–2026；2027 年的已发布则一并收。表更新是发布任务：当年 12 月 1 日后仍不覆盖次年即落 degraded。
 - degraded：某行的 D 年份不在表内且区域 ≠ WORLD → `holiday.yearNotCovered`，reason `"CN:2027"`，每个 (区域, 年) 一条（先查 `latestDegradationReason`）。
-- 2.3.0；摘要域 v2（`isWorkday` 入摘要）。
+- 2.4.0；摘要域 v2（`isWorkday` 入摘要）。
 
 **测试清单**（判定逻辑用手工构造的 `HolidayCalendar` 夹具，不依赖真实日期；只有最后两条读内置表）
 - `调休上班的周六是工作日`
@@ -312,10 +312,10 @@ extension EngineService { /* init 末尾加 */ holidays: @escaping @Sendable () 
 - `调休上班日前夜不打 WEEKEND`
 - `凌晨 00:30 入睡归前一夜判定`
 - `工作日二值项：假日为 0、调休周六为 1`
-- `FeatureRow.isWorkday == nil 时二值项与 2.2.0 相同`
+- `FeatureRow.isWorkday == nil 时二值项与 2.3.0 相同`
 - `区域解析与 LifeTableRegion 同链；不在表内的区域回退 weekdayOnly`
 - `表外年份每个 (区域, 年) 只落一条 degraded`
-- `引擎 2.3.0 在 weekdayOnly 行上与 isWorkday == nil 行逐位相同`（整段 replay 对拍）
+- `引擎 2.4.0 在 weekdayOnly 行上与 isWorkday == nil 行逐位相同`（整段 replay 对拍）
 - `摘要覆盖 isWorkday`（`Mirror` 覆盖测试随字段更新；域前缀为 v2）
 - `内置表：四个区域都有来源与覆盖年份，可解码`
 - `内置表自洽：同一日期不同时在两个集合；日期都在覆盖年份内；CN 每年休息日（含周末）落在 [110, 125]`
@@ -324,11 +324,11 @@ extension EngineService { /* init 末尾加 */ holidays: @escaping @Sendable () 
 1. `isWeekend` 判 D 而不是 D + 1 → 「假期前夜」「最后一夜」红。
 2. 忽略 `makeUpWorkdays` → 两条调休测试红。
 
-**提交信息**：`feat(calendar): 公共假日静态表——按地区的休息日与调休，WEEKEND 改为「次日休息」、工作日二值项同源（ModelEngine 2.3.0）`
+**提交信息**：`feat(calendar): 公共假日静态表——按地区的休息日与调休，WEEKEND 改为「次日休息」、工作日二值项同源（ModelEngine 2.4.0）`
 
 ---
 
-## Task 4：硬件更换触发（ModelEngine 2.4.0）
+## Task 4：硬件更换触发（ModelEngine 2.5.0）
 
 **目标**：规格 5.7「检测到 WHOOP 硬件更换：水平项过程噪声临时 ×10 持续 14 天」的状态机早在（`FeatureFilterState.hardwareChangeDaysRemaining`），缺的是触发。
 
@@ -338,7 +338,7 @@ extension EngineService { /* init 末尾加 */ holidays: @escaping @Sendable () 
 
 **Files**
 - `Sources/Ingestion/ProfileSettings.swift`（`whoopHardwareChanges`）、`FeatureRowBuilder.swift`、`EngineService.swift`（init 读设置）、`FeatureRowDigest.swift`（域 v3）
-- `Sources/ModelEngine/FeatureRow.swift`（`hardwareChanged`）、`EngineRunner.swift`（第 0 步）、`RobustBaseline.swift`（窗口下界）、`Degradation.swift`、`EngineParameters.swift`、`ModelEngine.swift`（2.4.0）
+- `Sources/ModelEngine/FeatureRow.swift`（`hardwareChanged`）、`EngineRunner.swift`（第 0 步）、`RobustBaseline.swift`（窗口下界）、`Degradation.swift`、`EngineParameters.swift`、`ModelEngine.swift`（2.5.0）
 
 **Interfaces**
 
@@ -362,7 +362,7 @@ extension Degradation { static let hardwareChange: Degradation }   // key "engin
 **规则**
 - `EngineRunner` 第 0 步：`rows[t].hardwareChanged` → 对 `hardwareChangeFeatureKeys` 的滤波器置 `hardwareChangeDaysRemaining = 14`；`snapshot.resetDetectors()`；`snapshot.swc = SWCState()`；输出带 `.hardwareChange`。
 - `RobustBaseline.assess`：窗口 `[t−49, t−7]` 内若有 `hardwareChanged` 的行 c（取最晚者），只保留下标 ≥ c 的夜。下界由 `rows[0...t]` 算出，不进快照（保持「增量 = 全量」）；`EngineRunContext` 的校准 z 缓存键不变（下界只影响 s ≥ c 的评估，而它们都发生在 c 那天之后）。
-- 空列表时 2.4.0 与 2.3.0 逐位相同。
+- 空列表时 2.5.0 与 2.4.0 逐位相同。
 
 **测试清单**
 - `更换后 14 天水平过程噪声 ×10，第 15 天回到 ×1`
@@ -371,18 +371,18 @@ extension Degradation { static let hardwareChange: Degradation }   // key "engin
 - `急性基线不含更换前的夜：更换后第 9 个合格夜 assess 为 nil、第 10 个非 nil`
 - `合成 +8 bpm 设备偏移：有标记时 21 天内无确认红，无标记时出红`
 - `同一日期在全量重放与逐日推进里标在同一行`
-- `hardwareChanges 为空时 2.4.0 与 2.3.0 逐位相同`
+- `hardwareChanges 为空时 2.5.0 与 2.4.0 逐位相同`
 - `ProfileSettings 旧 JSON 无该键解出空列表`
 
 **变异验证**
 1. `assess` 忽略下界 → 「急性基线不含更换前的夜」「+8 bpm」红。
 2. 键列表加上 `.steps` → 「只作用于五个键」红。
 
-**提交信息**：`feat(engine): WHOOP 硬件更换——设置里的更换日期标记行，水平过程噪声 ×10 持续 14 天、检测器与 SWC 重置、急性基线从更换日起算（ModelEngine 2.4.0）`
+**提交信息**：`feat(engine): WHOOP 硬件更换——设置里的更换日期标记行，水平过程噪声 ×10 持续 14 天、检测器与 SWC 重置、急性基线从更换日起算（ModelEngine 2.5.0）`
 
 ---
 
-## Task 5：δ_level 第 12 周重选（ModelEngine 2.5.0）
+## Task 5：δ_level 第 12 周重选（ModelEngine 2.6.0）
 
 **目标**：规格 5.1 / 14「12 周后在 0.95–0.98 网格按一步预测对数似然重选 δ_level」。`EngineParameters.FeatureModel.levelDiscountGrid` 与 `ColdStart.discountReselectionWeek` 已在，`DLMStep.logPredictiveDensity` 无消费方。
 
@@ -396,7 +396,7 @@ extension Degradation { static let hardwareChange: Degradation }   // key "engin
 
 **Files**
 - `Sources/ModelEngine/DiscountSelection.swift`（新：`DiscountSelectionState`、`ShadowFilter`、`DiscountReselector`、`DiscountChoice`、`DiscountReselection`）
-- `FeatureModelSpecs.swift`（`spec(for:profile:levelDiscount:)`）、`EngineRunContext.swift`（按快照的 δ 建模型、选定时重建）、`EngineRunner.swift`（第 6 步影子与选定）、`EngineSnapshot.swift`（字段、`resetColdStart`）、`DailyEngineOutput.swift`（字段）、`EngineParameters+FeatureModel.swift`、`ModelEngine.swift`（2.5.0）
+- `FeatureModelSpecs.swift`（`spec(for:profile:levelDiscount:)`）、`EngineRunContext.swift`（按快照的 δ 建模型、选定时重建）、`EngineRunner.swift`（第 6 步影子与选定）、`EngineSnapshot.swift`（字段、`resetColdStart`）、`DailyEngineOutput.swift`（字段）、`EngineParameters+FeatureModel.swift`、`ModelEngine.swift`（2.6.0）
 - `Sources/Ingestion/EngineService.swift`（选定日落 `discountReselection` 事件）
 
 **Interfaces**
@@ -469,7 +469,7 @@ extension DailyEngineOutput { public let discountReselection: DiscountReselectio
 - `水平随机游走方差大的合成序列选 0.95`
 - `水平静止的合成序列 ℓ(0.98) > ℓ(0.95)，选定 ∈ {0.97, 0.98}`
 - `趋势特征不建影子、δ 不变`
-- `选定日之前的逐日输出与 2.4.0 逐位相同`（用截断到 t* 之前的行对拍）
+- `选定日之前的逐日输出与 2.5.0 逐位相同`（用截断到 t* 之前的行对拍）
 - `增量 = 全量：跨选定日逐日 advance 与 replay 逐位相同`
 - `检查点续跑跨选定日与全量逐位相同`（IngestionTests，经 `EngineService`）
 - `冷启动重置清空已选 δ 并重新收集`
@@ -480,7 +480,7 @@ extension DailyEngineOutput { public let discountReselection: DiscountReselectio
 1. 选定时不换入影子状态（只改之后的 δ）→ 「与从头以选定 δ 全量跑逐位相同」红。
 2. 门槛 1.0 改 0 → 「领先不足 1.0 nat」红。
 
-**提交信息**：`feat(engine): δ_level 第 12 周重选——影子滤波器累计一步预测对数似然，对数贝叶斯因子 ≥ 1 才换，选定即换入影子状态（ModelEngine 2.5.0）`
+**提交信息**：`feat(engine): δ_level 第 12 周重选——影子滤波器累计一步预测对数似然，对数贝叶斯因子 ≥ 1 才换，选定即换入影子状态（ModelEngine 2.6.0）`
 
 ---
 
@@ -1247,7 +1247,7 @@ PPV
 
 **地基闸（Task 5 之后，一次）**：只问方向与结构。
 1. Task 1 的零假设年率：三层是否在预算内；不在预算内的层怎么裁（本计划不调阈值）。
-2. 2.3.0 → 2.5.0 三次升版：「新版本在旧输入上逐位相同」的测试是否真的覆盖了未触及的路径；检查点续跑跨版本是否只全量一次。
+2. 2.4.0 → 2.6.0 三次升版：「新版本在旧输入上逐位相同」的测试是否真的覆盖了未触及的路径；检查点续跑跨版本是否只全量一次。
 3. 影子滤波器的输入是否与主滤波器逐项相同（改标、协变量、冻结、第 15 夜替换、硬件更换）。
 
 **风险名单**（只有这四个任务在各自完成后审一次；名单外实现者自测 + 控制者看一眼 diff）
@@ -1259,7 +1259,7 @@ PPV
 **收口闸（Task 12 之后，唯一一次跨任务审查）**：只看接缝，findings 一轮修完。
 1. 数据链：`plan` → 单元入库 → 结束 / 自评 / 补填 → 分析 → 生命周期 → `PersonalRhythm.resolve` → 下一场会话的 `rhythms`，一条合成的「十周」端到端测试在 AppCore 里走通。
 2. 确定性：同一库两次跑周任务，`experimentAnalysis` 与生命周期状态逐位相同。
-3. 版本：真机库从 2.2.0 升到 2.5.0 只全量重放一次；V3 → V4 迁移在带阶段 3 数据的库上。
+3. 版本：真机库从 2.3.0 升到 2.6.0 只全量重放一次；V3 → V4 迁移在带阶段 3 数据的库上。
 4. 通知抑制链：Task 6 的状态、`defersAcuteAlertsToWhoop`、readiness、收紧四者在 `NotificationGuards` 里一一接上。
 5. 本计划「承接清单逐条判断」表逐条勾；规格同步改动（附录 A）逐条勾。
 

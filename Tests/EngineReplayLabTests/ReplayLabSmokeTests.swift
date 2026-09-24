@@ -89,9 +89,10 @@ struct ReplayLabSmokeTests {
             #expect(report.contains(heading))
         }
         #expect(report.contains("达标"))
-        // 第 9 节的小标题带「9.」前缀，与第 8 节分开。
-        let adopted = ReplayReport.markdown(results, command: "test")
-        #expect(adopted.contains("### 9.A. 运行信息"))
-        #expect(!adopted.contains("\n### A."))
+        // 命令行写第 10 节（2.3.0 起），小标题带「10.」前缀；冻结的第 9 节带「9.」、第 8 节不带前缀。
+        let latest = ReplayReport.markdown(results, command: "test")
+        #expect(latest.contains("### 10.A. 运行信息"))
+        #expect(!latest.contains("\n### A.") && !latest.contains("### 9.A."))
+        #expect(ReplayReport.markdown(results, command: "test", section: .adopted).contains("### 9.A. 运行信息"))
     }
 }

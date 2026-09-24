@@ -5,18 +5,21 @@ import ModelEngine
 /// 原因分析与建议参数是人写的，放在标记之外，重跑命令不会覆盖。
 public enum ReplayReport {
 
-    /// 文档里的生成段。第 8 节是采纳前（ModelEngine 2.1.0）的回放，冻结：现行引擎已经复现不了它（门与去月份项进了引擎），
-    /// 重跑只写第 9 节「采纳后（生产引擎）」。
+    /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，都冻结：现行引擎已经复现不了它们
+    ///（门、去月份项、R4 热夜的皮温不算先后进了引擎）。重跑只写最新一节（第 10 节）。
     public enum Section: Sendable, CaseIterable {
         /// 第 8 节：2026-09-23，ModelEngine 2.1.0。只留作历史，命令行不再写它。
         case preAdoption
-        /// 第 9 节：控制者 2026-09-24 采纳推荐组合之后的生产引擎（2.2.0 起）。命令行的 `--output` 写这里。
+        /// 第 9 节：控制者 2026-09-24 采纳推荐组合之后的生产引擎（2.2.0）。只留作历史，命令行不再写它。
         case adopted
+        /// 第 10 节：控制者 2026-09-24 按第 9.4 节采纳「R4 热夜的皮温不计入门」之后的生产引擎（2.3.0 起）。命令行的 `--output` 写这里。
+        case r4Aligned
 
         public var beginMarker: String {
             switch self {
             case .preAdoption: "<!-- replay-results:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .adopted: "<!-- replay-results-adopted:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .r4Aligned: "<!-- replay-results-r4-aligned:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -24,20 +27,22 @@ public enum ReplayReport {
             switch self {
             case .preAdoption: "<!-- replay-results:end -->"
             case .adopted: "<!-- replay-results-adopted:end -->"
+            case .r4Aligned: "<!-- replay-results-r4-aligned:end -->"
             }
         }
 
-        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…，与第 8 节的「A.」…分开。
+        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…，与第 8 节的「A.」…分开。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
             case .adopted: "9."
+            case .r4Aligned: "10."
             }
         }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
-    public static func embed(_ generated: String, into document: String, section: Section = .adopted) -> String {
+    public static func embed(_ generated: String, into document: String, section: Section = .r4Aligned) -> String {
         guard let begin = document.range(of: section.beginMarker),
               let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
             return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
@@ -46,7 +51,7 @@ public enum ReplayReport {
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String, section: Section = .adopted) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .r4Aligned) -> String {
         let out = sections(results, command: command)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
@@ -318,7 +323,8 @@ public enum ReplayReport {
         return "### H. 反事实：确认层（同一轨迹离线重算，「现行」与引擎逐位一致）\n\n"
             + table(["变体", "空假设红色 / 人年", "红色事件 / 人年", "感染检出", "感染同窗背景", "感染延迟中位", "疫苗簇红色"], rows)
             + "\n红色 = 原始次数；红色事件 = 7 天内合并（结论表的口径）。门 = 确认成立时还要当夜或前 2 夜呼吸率或皮温的基线 z 达到该值，"
-            + "否则不报、不清零；SD 标准化 = 残差除以截至上次校准的干净残差 SD。\n\n"
+            + "否则不报、不清零；除标明「热夜皮温也算（2.2.0）」的一行，急性层判为 R4 热夜的那一夜皮温不算（2.3.0）。"
+            + "SD 标准化 = 残差除以截至上次校准的干净残差 SD。\n\n"
     }
 
     static func longTermVariants(_ results: ReplayResults) -> String {
