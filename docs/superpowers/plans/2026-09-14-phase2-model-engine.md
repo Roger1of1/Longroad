@@ -167,7 +167,7 @@ public struct DLMState: Sendable, Equatable, Codable {
 
 public enum UpdateMask: Sendable, Equatable, Codable {
     case all
-    case regressionOnly      // TRAINING 与 CUSUM 冻结：水平固定在先验均值，只更新 β
+    case regressionOnly      // TRAINING 与 CUSUM 冻结：水平固定在先验均值，只更新 β（协方差按限制增益的全矩阵 Joseph 形式，2026-09-24 R4-5-2 修订，见 R-3-4 条下的注）
     case none                // TRAVEL：跳过，后验 = 折扣后的先验
 }
 
@@ -540,6 +540,7 @@ WHOOP 周期 N = [主睡眠 N 入睡 ──────────────�
 **R-3-2** 方差更新用裁剪后的 z²。
 **R-3-3** `regressionOnly` 下 n、S 不变。
 **R-3-4** `regressionOnly` 的 y′ = y − Σ_{非回归块} F_bᵀa_b。
+> **2026-09-24 被 R4-5-2 修订（ModelEngine 2.8.0）**：本条的 y′ 与子块增益不变，但协方差不能「只换回归子块 C_rr、水平块与跨块留在先验值」——C_rr 收缩而跨块 C_or 不变不是任何增益下的协方差，矩阵会失去正定性（地基审查当时已指出「不是连贯的贝叶斯条件更新」，阶段 2 的五个场景没有复现；阶段 4 回放实验室里 2.7.0 的空跑有 35 / 120 个合成用户的睡眠 RHR DLM 因此停摆，见 `docs/replay-results.md` 第 11.3、12 节）。改为**限制增益的全矩阵 Joseph 形式**：C′ = (I − K F̃ᵀ) R (I − K F̃ᵀ)ᵀ + K V′ Kᵀ，F̃ 只在回归分量上等于 F，K_r = R_rr F_r / q_R（q_R = F_rᵀ R_rr F_r + V′），K 的非回归分量为 0。分块展开：C′_rr 与均值与本条原实现逐位相同；非回归块之间 C′_oo′ = R_oo′（水平均值与方差不动，`levelVariance` 仍是 R[0,0]）；跨块 C′_oj = C′_jo = R_oj − (Σ_{l∈回归} R_ol F_l)·K_j。Joseph 形式对任意增益保持半正定（det(I − K F̃ᵀ) = V′/q_R > 0，R 正定则 C′ 正定）。
 **R-3-5** 补公开初始化器 `DLMSpec.init(blocks:varianceDiscount:robustDF:residualClip:)`、`DLMObservation.init(value:regressors:indicator:phase:noiseMultiplier:)`（后四个有默认值）、`DLMStep` memberwise。`stateDimension` 为计算属性。
 **R-3-6** 预测量与掩码无关；`.none` 与缺失同形（TRAVEL 日 `innovation`/`deviationFromLevel` 为 nil）。
 **R-3-7** 维度不匹配一律 `precondition`（编程错误）。
@@ -5189,6 +5190,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
   - **R-3-8**：`covariance` 是观测尺度的 C（已乘 S，W&H 4.6 约定），θ | D ~ T_n(m, C)，90% 可信区间半宽 = t_{n, 0.95} · √covariance[i·dim + i]，n = `degreesOfFreedom`。
   - **R-3-1**：`processNoiseMultiplier` 只作用于第一块，实现为等效折扣 δ′ = δ/(δ + k(1 − δ))；`forecast` 按 k = 1 算。（2026-09-24 被 R4-4-1 修订：只加在先验的水平那一格，见「起草期裁定 › 折扣 DLM」R-3-1 条下的注。）
   - **R-3-6**：`forecastMean / forecastScale / forecastDF` 与掩码无关；`.none` 与缺失同形（`innovation`、`standardizedInnovation`、`logPredictiveDensity`、`deviationFromLevel` 为 nil，`robustWeight` = 1）。
+  - **R-3-3 / R-3-4**：`.regressionOnly` 只更新回归块均值，n、S 不变，`level` / `levelVariance` 是先验的 a[0] / R[0,0]。（2026-09-24 被 R4-5-2 修订：协方差不再「只换回归子块、跨块留在先验值」，改为限制增益的全矩阵 Joseph 形式，跨块 C′_oj = R_oj − (Σ_{l∈回归} R_ol F_l)·K_j，见「起草期裁定 › 折扣 DLM」R-3-4 条下的注。）
   - **R-3-7**：状态维度与 spec 不符、回归量个数与回归块不符、倍数 ≤ 0，一律 `precondition`（编程错误）；本任务不为它们写测试（Swift Testing 的退出测试在 iOS 目标上不可用，与 `swift test` 的 macOS 跑法不一致）。
   - 内部构件（`@testable` 可见，不公开）：`DiscountDLM.observationVector(spec:observation:)`、`evolutionMatrix(spec:)`、`discountedPrior(_:spec:processNoiseMultiplier:)`、`effectiveDiscount(_:processNoiseMultiplier:)`、`regressionIndices(spec:)`、`studentTLogDensity(residual:scale:df:)`；`Matrix`。
 
@@ -5584,7 +5586,7 @@ struct DiscountDLMTests {
         _ = DiscountDLM.step(&prior, spec: spec, observation: observation(nil, regressors: [1.5]), mask: .all, processNoiseMultiplier: 1)
         var partial = initial
         let step = DiscountDLM.step(&partial, spec: spec, observation: observation(3.5, regressors: [1.5]), mask: .regressionOnly, processNoiseMultiplier: 1)
-        // 水平分量与跨块项逐位等于先验
+        // 水平分量与跨块项逐位等于先验（2026-09-24 R4-5-2 修订：跨块项改为 R_oj − (Σ_l R_ol F_l)·K_j，不再等于先验，见 R-3-4 条下的注）
         #expect(partial.mean[0] == prior.mean[0])
         #expect(partial.covariance[0] == prior.covariance[0])
         #expect(partial.covariance[1] == prior.covariance[1])
@@ -6462,6 +6464,7 @@ public enum DiscountDLM {
                 C.setSubmatrix(cR, rows: regression, cols: regression)
             }
             // 水平块与跨块协方差保持先验值（R 已逐位对称，对称化不改变它们）；n、S 不变（R-3-3）
+            //（2026-09-24 R4-5-2 修订：跨块按限制增益的全矩阵 Joseph 形式更新，不再保持先验值，见 R-3-4 条下的注）
             let symmetric = C.symmetrized()
             state.mean = m
             state.covariance = symmetric.storage

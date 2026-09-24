@@ -277,6 +277,7 @@ struct EngineParametersTests {
         // 阶段 4 Task 4：WHOOP 硬件更换的触发（×10 / 14 天、检测器与 SWC 重置、基线下界）改变有更换行的序列 → 2.5.0。
         // 阶段 4 Task 5：δ_level 第 12 周重选（快照新增 discountSelection）与 R4-4-1（×10 只加在水平那一格）→ 2.6.0。
         // 控制者裁定 R4-5-1：确认层冻结上限 28 天（快照 CUSUMState 新增 positiveStreakDays，回放报告第 11 节）→ 2.7.0。
-        #expect(ModelEngine.version == "2.7.0")
+        // 控制者裁定 R4-5-2：`.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（跨块协方差随回归块更新，保持正定）→ 2.8.0。
+        #expect(ModelEngine.version == "2.8.0")
     }
 }

@@ -15,7 +15,8 @@ import Foundation
 ///   3. 缺失       m = a，C = R，n、S 不变
 ///   4. 残差       e = y − f，z = clip(e/√Q, ±residualClip)，e_c = z·√Q，w，ln p(y)，d_t = y − a[0]
 ///   5. 更新       .none 同缺失（R-3-6）；.all Joseph 形式全量更新（均值用 e_c，R-3-9）+ 方差更新（R-3-2 用裁剪 z²）；
-///                 .regressionOnly 只更新回归子块（R-3-4，均值同用 e_c），n、S 不变（R-3-3）
+///                 .regressionOnly 只更新回归块均值（R-3-4，均值同用 e_c），协方差按非回归增益为 0 的全矩阵 Joseph 形式
+///                 （R4-5-2：回归子块 + 跨块，非回归块之间不动），n、S 不变（R-3-3）
 ///
 /// 维度不匹配一律 `precondition`（R-3-7：编程错误，不是数据问题）。
 public enum DiscountDLM {
@@ -115,9 +116,18 @@ public enum DiscountDLM {
                            deviationFromLevel: deviation)
 
         case .regressionOnly:
-            // 5b. 部分更新：只动回归块（TRAINING / CUSUM 冻结，规格 5.2）。
+            // 5b. 部分更新：只动回归块的均值（TRAINING / CUSUM 冻结，规格 5.2）。
             // 子模型 y′ = y − Σ_{非回归块} F_bᵀa_b = F_rᵀθ_r + ε，于是 y′ − F_rᵀa_r = y − f = e（R-3-4）。
             // 稳健权重沿用全模型的 z；子块增益用 Q_r = F_rᵀR_rrF_r + V′；均值同样用裁剪残差 e_c（R-3-9）。
+            //
+            // 协方差（控制者裁定 R4-5-2，ModelEngine 2.8.0）：全矩阵 Joseph 形式、增益的非回归分量强制为 0——
+            //   C′ = (I − K F̃ᵀ) R (I − K F̃ᵀ)ᵀ + K V′ Kᵀ，K_r = R_rrF_r/Q_r，K_o = 0，F̃ 只在回归分量上等于 F。
+            // I − K F̃ᵀ 按（非回归 o，回归 r）分块是 blockdiag(I, I − K_rF_rᵀ)，行列式 V′/Q_r > 0，R 正定则 C′ 正定（对任意增益成立）。展开：
+            //   C′_rr  = (I − K_rF_rᵀ) R_rr (I − K_rF_rᵀ)ᵀ + K_r V′ K_rᵀ   —— 下面的 cR，与 2.7.0 同式同序，逐位不变；
+            //   C′_oo′ = R_oo′                                              —— 水平均值与方差不动，冻结语义不变；
+            //   C′_oj  = C′_jo = R_oj − (Σ_{l∈回归} R_ol F_l)·K_j           —— 跨块，2.7.0 漏掉的这一项。
+            // 2.0.0–2.7.0 只换 C_rr、跨块留在先验值：C_rr 收缩而 C_or 不变不是任何增益下的协方差，矩阵会失去正定性（回放第 11.3 节：
+            // 睡眠 RHR 在 35 / 120 个合成用户上某天起非有限、此后停摆）。
             let regression = model.regressionIndices
             var m = a
             var C = R
@@ -134,8 +144,18 @@ public enum DiscountDLM {
                 cR.addScaledOuter(AR, by: robustV)
                 for (k, index) in regression.enumerated() { m[index] = mR[k] }
                 C.setSubmatrix(cR, rows: regression, cols: regression)
+                // 跨块：(R F̃)_o = Σ_{l∈回归} R_ol F_l 按回归下标升序累加；两侧写同一个数，C 保持逐位对称。
+                for o in model.nonRegressionIndices {
+                    var rowTimesF = 0.0
+                    for l in regression { rowTimesF += R[o, l] * F[l] }
+                    for (k, j) in regression.enumerated() {
+                        let crossCovariance = R[o, j] - rowTimesF * AR[k]
+                        C[o, j] = crossCovariance
+                        C[j, o] = crossCovariance
+                    }
+                }
             }
-            // 水平块与跨块协方差保持先验值（R 已逐位对称，对称化不改变它们）；n、S 不变（R-3-3）
+            // 非回归块之间保持先验值（R 已逐位对称）、跨块两侧相同，对称化只动回归子块内部；n、S 不变（R-3-3）
             C.symmetrize()
             state.mean = m
             state.covariance = C.storage

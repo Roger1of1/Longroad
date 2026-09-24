@@ -413,7 +413,7 @@ struct DiscountDLMTests {
         #expect(inflated.degreesOfFreedom == plain.degreesOfFreedom)
     }
 
-    @Test("regressionOnly 掩码：只更新回归块，水平分量的均值与方差、跨块协方差与先验逐位相等，n、S 不变")
+    @Test("regressionOnly 掩码：只更新回归块，水平分量的均值与方差与先验逐位相等，跨块协方差 = R_0β·(1 − F_β·K_β)（R4-5-2），n、S 不变")
     func regressionOnlyMaskFreezesLevel() throws {
         let spec = makeSpec([.level(discount: 0.97), .regression(count: 1, discount: 0.995)])
         let initial = DLMState(prior: [4.0, -0.03], covariance: [0.36, 0.01, 0.01, 0.0009], degreesOfFreedom: 10, scale: 0.0225)
@@ -422,11 +422,9 @@ struct DiscountDLMTests {
         _ = DiscountDLM.step(&prior, spec: spec, observation: observation(nil, regressors: [1.5]), mask: .all, processNoiseMultiplier: 1)
         var partial = initial
         let step = DiscountDLM.step(&partial, spec: spec, observation: observation(3.5, regressors: [1.5]), mask: .regressionOnly, processNoiseMultiplier: 1)
-        // 水平分量与跨块项逐位等于先验
+        // 水平分量逐位等于先验
         #expect(partial.mean[0] == prior.mean[0])
         #expect(partial.covariance[0] == prior.covariance[0])
-        #expect(partial.covariance[1] == prior.covariance[1])
-        #expect(partial.covariance[2] == prior.covariance[2])
         #expect(step.level == prior.mean[0])
         #expect(step.levelVariance == prior.covariance[0])
         // n、S 不变（R-3-3）
@@ -447,6 +445,12 @@ struct DiscountDLMTests {
         #expect(isApproximatelyEqual(partial.mean[1], -0.057781675510706, tolerance: 1e-12))
         #expect(isApproximatelyEqual(partial.covariance[3], 0.000821679249126, tolerance: 1e-12))
         #expect(partial.covariance[3] < prior.covariance[3])
+        // 跨块（R4-5-2，限制增益的全矩阵 Joseph 形式）：C′_0β = R_0β − (R_0β·F_β)·K_β，K_β = A_β = 0.061058627496058
+        //   R_0β = 0.01/√(0.97·0.995) = 0.010178940892530，C′_0β = 0.009246672652138；两侧逐位相同。
+        //   2.7.0 把它留在先验值 R_0β：C_ββ 收缩而 C_0β 不变，长串部分更新后协方差失去正定性（`RegressionOnlyJosephTests`）。
+        #expect(isApproximatelyEqual(prior.covariance[1], 0.010178940892530, tolerance: 1e-12))
+        #expect(isApproximatelyEqual(partial.covariance[1], 0.009246672652138, tolerance: 1e-12))
+        #expect(partial.covariance[1] == partial.covariance[2])
     }
 
     @Test("regressionOnly 有 Fourier 块时：y′ 减掉水平与 Fourier 的贡献，β 的更新与只有回归块的等价子模型一致")

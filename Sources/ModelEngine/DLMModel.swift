@@ -13,6 +13,8 @@ struct DLMModel: Sendable {
     let evolution: Matrix
     /// 回归块在状态向量里的下标（可能为空）。
     let regressionIndices: [Int]
+    /// 其余分量（水平、斜率、指示、Fourier）的下标，升序。`.regressionOnly` 的跨块协方差按它逐行更新（R4-5-2）。
+    let nonRegressionIndices: [Int]
     /// 每个状态分量的折扣因子 1/√δ（所在块的 δ）。硬件更换期的过程噪声倍数不改它：倍数只加在先验的水平那一格上（R4-4-1，
     /// 见 `DiscountDLM.discountedPrior`），所以平日与更换期共用这一份。
     let discountFactors: [Double]
@@ -22,6 +24,8 @@ struct DLMModel: Sendable {
         dimension = spec.stateDimension
         evolution = DiscountDLM.evolutionMatrix(spec: spec)
         regressionIndices = DiscountDLM.regressionIndices(spec: spec)
+        let regression = Set(regressionIndices)
+        nonRegressionIndices = (0..<dimension).filter { !regression.contains($0) }
         discountFactors = DiscountDLM.discountFactors(spec: spec)
     }
 }

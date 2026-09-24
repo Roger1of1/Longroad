@@ -28,19 +28,30 @@ struct LevelFreezeCapTests {
         )
     }
 
+    /// 缓慢上升夹具在 L = ∞ 上的整份指纹（2.8.0 源码）与九个无回归块特征的指纹（2.7.0 源码 4f27b38，修法之前），见 `unboundedMatchesTwoPointSix`。
+    private static let unboundedFingerprint: UInt64 = 7_391_842_576_680_021_059
+    private static let unboundedWithoutRegressionTwoPointSeven: UInt64 = 13_078_778_261_321_384_991
+
     private func sleepRHRFindings(_ outputs: [DailyEngineOutput]) -> [LongTermFinding] {
         outputs.flatMap(\.longTermFindings).filter { $0.key == .sleepRHR }
     }
 
     // MARK: - L = ∞ 与 2.6.0
 
-    /// 常量是 2.6.0 源码（2242d25，`EngineRunner` 还没有冻结上限）在同一夹具、同一档案与种子上算出的 `EngineFingerprint`
-    ///（本任务先在 2.6.0 源码上跑出后钉住）。L = ∞ 的每一步都与 2.6.0 同一路径：冻结信号 = 统计量 > 0；新加的本段天数只记不用，
-    /// 不进指纹（`EngineFingerprint` 按 2.6.0 的形状编码确认层状态）。
-    @Test("L = ∞（不设上限）与 2.6.0 逐位相同：缓慢上升夹具的指纹等于 2.6.0 源码算出的值；水平从第 219 天冻到末尾，长期层一次不报")
+    /// L = ∞ 的每一步都与 2.6.0 同一冻结规则：冻结信号 = 统计量 > 0；新加的本段天数只记不用，不进指纹（`EngineFingerprint` 按 2.6.0
+    /// 的形状编码确认层状态）。2.7.0 在这里钉的是 2.6.0 源码（2242d25）算出的整份指纹 11_305_586_125_875_791_958，逐位相等。
+    ///
+    /// 2.8.0（R4-5-2）起整份指纹换成 2.8.0 源码的值：夹具从第 219 天冻到末尾，睡眠 RHR 天天走 `.regressionOnly`，跨块协方差的修法
+    /// 正改了它的数值。「L = ∞ 的冻结规则仍是 2.6.0 的」改由九特征指纹钉住：没有回归块的九个特征（含冻结期不更新水平的呼吸率、皮温、
+    /// SpO2）只读冻结信号、不读有回归块的两个键，它们的指纹等于 2.7.0 源码（4f27b38）在 L = ∞ 上算出的值——而 2.7.0 在 L = ∞ 上与
+    /// 2.6.0 逐位相同（上面的旧常量）。
+    @Test("L = ∞（不设上限）的冻结规则与 2.6.0 相同：九个无回归块特征的指纹等于 2.7.0（= 2.6.0）源码的值，整份指纹是 2.8.0 的；水平从第 219 天冻到末尾，长期层一次不报")
     func unboundedMatchesTwoPointSix() throws {
         let result = replay(slowRise, cap: nil)
-        #expect(try EngineFingerprint.of(result) == 11_305_586_125_875_791_958)
+        let whole = try EngineFingerprint.of(result)
+        #expect(whole == Self.unboundedFingerprint)
+        let withoutRegression = try EngineFingerprint.featuresWithoutRegression(result)
+        #expect(withoutRegression == Self.unboundedWithoutRegressionTwoPointSeven)
         #expect(sleepRHRFindings(result.outputs).isEmpty)
         #expect(result.outputs[streakStart - 1].cusumStatistic == 0)
         #expect(result.outputs[streakStart...].allSatisfy { $0.cusumStatistic > 0 && !$0.cusumIsRed })
@@ -59,7 +70,7 @@ struct LevelFreezeCapTests {
         let explicit = replay(slowRise, cap: 28)
         #expect(production.snapshot == explicit.snapshot)
         #expect(production.outputs == explicit.outputs)
-        #expect(try EngineFingerprint.of(production) != 11_305_586_125_875_791_958)
+        #expect(try EngineFingerprint.of(production) != Self.unboundedFingerprint)
         #expect(sleepRHRFindings(production.outputs).map(\.evaluatedAtDay) == [294, 322])
         // 逐日推进（EngineService 的增量路径）同样取默认上限。
         var snapshot = EngineRunner.replay(

@@ -336,6 +336,19 @@ struct UserReplayTests {
         }
     }
 
+    /// 2.7.0 在这批夹具上：3 号用户（有经期记录的女性）的睡眠 RHR 在空跑第 159 天步前协方差已不正定（第一个回归系数的方差为负），
+    /// 此后该特征天天被 R-2-2 拒掉（第 11.3 节）。R4-5-2 的限制增益 Joseph 形式保证正定，所有轨迹每天都有全部特征的输出。
+    @Test("R4-5-2：4 个用户 × 4 个场景的生产引擎轨迹与 L = 10 的变体轨迹，每天 11 个特征都有 DLM 输出（2.7.0 的 3 号用户睡眠 RHR 自第 159 天起停摆）")
+    func everyFeatureHasOutputEveryDay() {
+        for (user, trace) in Self.traces + Self.capTenTraces {
+            let failed = trace.days.filter { !$0.featuresWithoutOutput.isEmpty }
+            #expect(failed.isEmpty, """
+                用户 \(user.traits.userIndex)·\(trace.scenario.title)：\(failed.count) 天有特征没有输出，\
+                首日第 \(failed.first?.row ?? -1) 行 \(failed.first.map { $0.featuresWithoutOutput.map(\.rawValue).sorted() } ?? [])
+                """)
+        }
+    }
+
     @Test("越阈判据与引擎一致：每个红色夜与它的前一个观测夜都越阈")
     func redNightsAreOverThreshold() {
         for (_, trace) in Self.traces {
