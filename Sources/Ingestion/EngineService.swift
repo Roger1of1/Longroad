@@ -30,7 +30,7 @@ import VitalsCore
 ///
 /// - `engineRun`：detail = `DailyEngineOutput` 的 JSON。重放时只为 dayIndex > 上次 `lastDayIndex` 的天写，
 ///   **加上目标周期那一天**（同日重跑要留下当时的统计量）；正常日更两者集合相同，不多写。
-/// - `finding`：每条 `LongTermFinding` / `BehaviorFinding` 一条（`EngineFindingEvent`）。
+/// - `finding`：每条 `LongTermFinding` / `BehaviorFinding` 一条（`EngineFindingEvent`，带发现所在周期的开始时刻 `cycleStart`）。
 /// - `degraded`：`DailyEngineOutput.degradations` 逐条，以及同一集合的行里 recovery.sleepID ≠ 主睡眠 sleepID 的周期（R-17-4）。
 /// - `engineReplay`：每次全量重放（或从检查点续跑）一条摘要（`EngineReplayEvent`），记在目标周期名下。
 /// - `discountReselection`（ModelEngine 2.6.0）：δ_level 第 12 周重选的结果（detail = `DiscountReselection`），记在选定日的周期名下。
@@ -348,22 +348,26 @@ public actor EngineService: EngineRunning {
         }
 
         // 每日事件：engineRun → finding → degraded，按天序。
-        let loggedOutputs = computed.indices
-            .filter { Self.isLogged(computedFrom + $0, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
-            .map { computed[$0] }
-            .filter { !alreadyLogged.contains($0.cycleID.rawValue) }
-        for output in loggedOutputs {
+        for offset in computed.indices
+        where Self.isLogged(computedFrom + offset, firstNewIndex: firstNewIndex, targetIndex: targetIndex)
+            && !alreadyLogged.contains(computed[offset].cycleID.rawValue) {
+            let output = computed[offset]
             let cycleRaw = output.cycleID.rawValue
+            let cycleStart = rows[computedFrom + offset].cycleStart
             entries.append((
                 cycleID: cycleRaw, kind: Self.engineRunEventKind,
                 detail: try Self.encoder.encode(output), at: timestamp
             ))
             for finding in output.longTermFindings {
-                let event = EngineFindingEvent(dayIndex: output.dayIndex, layer: .longTerm, longTerm: finding, behavior: nil)
+                let event = EngineFindingEvent(
+                    dayIndex: output.dayIndex, layer: .longTerm, longTerm: finding, behavior: nil, cycleStart: cycleStart
+                )
                 entries.append((cycleID: cycleRaw, kind: Self.findingEventKind, detail: try Self.encoder.encode(event), at: timestamp))
             }
             for finding in output.behaviorFindings {
-                let event = EngineFindingEvent(dayIndex: output.dayIndex, layer: .behavior, longTerm: nil, behavior: finding)
+                let event = EngineFindingEvent(
+                    dayIndex: output.dayIndex, layer: .behavior, longTerm: nil, behavior: finding, cycleStart: cycleStart
+                )
                 entries.append((cycleID: cycleRaw, kind: Self.findingEventKind, detail: try Self.encoder.encode(event), at: timestamp))
             }
             for degradation in output.degradations {

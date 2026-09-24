@@ -93,11 +93,18 @@ public struct EngineFindingEvent: Sendable, Equatable, Codable {
     public let layer: EngineFindingLayer
     public let longTerm: LongTermFinding?
     public let behavior: BehaviorFinding?
+    /// 发现所在周期（第 `dayIndex` 行）的开始时刻——发现「发生」的时刻，与事件的 `recordedAt`（写库时刻）不同：
+    /// 首次回填的全量重放此刻才把 90 天历史里的发现一次写进来。周报的「4 周作废」按它判龄（阶段 4 收口，`WeeklyDigestPolicy`）。
+    /// 占位行也有（它的名义开始时刻）。这一版之前落的事件没有这个键，解出 nil（合成编码对 nil 不写键，旧事件字节不变）。
+    public let cycleStart: Date?
 
-    public init(dayIndex: Int, layer: EngineFindingLayer, longTerm: LongTermFinding?, behavior: BehaviorFinding?) {
+    public init(
+        dayIndex: Int, layer: EngineFindingLayer, longTerm: LongTermFinding?, behavior: BehaviorFinding?, cycleStart: Date? = nil
+    ) {
         self.dayIndex = dayIndex
         self.layer = layer
         self.longTerm = longTerm
         self.behavior = behavior
+        self.cycleStart = cycleStart
     }
 }

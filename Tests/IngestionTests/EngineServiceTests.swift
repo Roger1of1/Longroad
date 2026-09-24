@@ -428,10 +428,24 @@ struct EngineServiceTests {
         let decoded = try events
             .map { try JSONDecoder().decode(EngineFindingEvent.self, from: $0.detail) }
             .sorted { $0.layer.rawValue < $1.layer.rawValue }      // "behavior" < "longTerm"
+        // 周报按发现所在周期的时刻判龄：事件带上那一行的周期开始（第 4 行 = 周期 "5"，第 4 天 23:00）。
+        let cycleStart = EngineFixtures.date(day: 4, hour: 23)
         #expect(decoded == [
-            EngineFindingEvent(dayIndex: 4, layer: .behavior, longTerm: nil, behavior: behavior),
-            EngineFindingEvent(dayIndex: 4, layer: .longTerm, longTerm: longTerm, behavior: nil),
+            EngineFindingEvent(dayIndex: 4, layer: .behavior, longTerm: nil, behavior: behavior, cycleStart: cycleStart),
+            EngineFindingEvent(dayIndex: 4, layer: .longTerm, longTerm: longTerm, behavior: nil, cycleStart: cycleStart),
         ])
+    }
+
+    @Test("finding 事件没有 cycleStart 键（这一版之前落的）照样解得开，cycleStart 为 nil；有值时往返相等")
+    func findingEventCycleStartIsOptional() throws {
+        let legacy = Data(#"{"dayIndex":3,"layer":"behavior","behavior":{"key":"steps","slopePerWeek":-300,"probabilityDeclining":0.97,"cumulativeChange":-2100,"weeks":8}}"#.utf8)
+        let decoded = try JSONDecoder().decode(EngineFindingEvent.self, from: legacy)
+        #expect(decoded.cycleStart == nil)
+        #expect(decoded.behavior?.key == .steps)
+        let withStart = EngineFindingEvent(
+            dayIndex: 3, layer: .behavior, longTerm: nil, behavior: decoded.behavior, cycleStart: EngineFixtures.date(day: 3, hour: 23)
+        )
+        #expect(try JSONDecoder().decode(EngineFindingEvent.self, from: try JSONEncoder().encode(withStart)) == withStart)
     }
 
     @Test("输出里的降级与 recovery.sleepID 不一致各落一条 degraded；不一致只在首次处理那一行时记")
