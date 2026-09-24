@@ -1,0 +1,517 @@
+import Foundation
+import HealthKitSource
+import os
+import Storage
+import VitalsCore
+import WhoopClient
+
+/// 规格 11.3 的首次启动回填：WHOOP 近 90 天的周期、睡眠（含小睡）、recovery 分页拉回落库，为每个已闭合周期聚合 Apple 白天窗，
+/// 然后让引擎全量重放一次——引擎不再从零历史起步（急性层第 28 天、确认层第 56 天才启用）。
+///
+/// # 什么时候回填
+///
+/// 第一次 `run` / `blocksCatchUp` 时判定一次并落库（`BackfillProgress`，`"_backfill"` 状态行）：库里有开始早于
+/// `BackfillPlanner.coverageThreshold`（now − 83 天）的周期 = 已有覆盖回填窗的历史（换机导入过）→ `notNeeded`，永不回填；
+/// 否则从 now 往前 90 天开一次回填。不以「库里一个周期都没有」为准：首次连接 WHOOP 时日常结算先落了 `/v2/cycle?limit=2`
+/// 那一页，旧版本装机后也已经跑过几天——这两种库里都有周期，但远没有 90 天。
+///
+/// # 三个阶段，每一步都可断点续做
+///
+/// 1. **WHOOP**：睡眠 → recovery → 周期（顺序的理由见 `BackfillResource`），每类逐页拉（`WhoopBackfillReading`，每页 25 条），
+///    每页落库之后才把游标写回进度行——进程随时被回收，最坏重拉一页（`.unchanged`），不会漏页。429 → 暂停到
+///    `X-RateLimit-Reset` 之后；未连接、需要重新授权、瞬时失败、被拒 → 停在页边界，下次触发同一游标重试。每类有页数上限
+///   （合计 16 = 规格 11.3「约 16 次」），这是回填自己的一次性额度，不计入日常 12 次（`WhoopRequestBudget` 碰都不碰）。
+///    窗口在**第一页真正拉到之前**每次运行都重新对齐到这次运行的时刻：首启引导里点了「稍后再连」的用户，回填从那时起就开了、
+///    停在等连接，几天后连上时窗口若还停在第一次判定那一刻，最前面几天白拉、最近几天反倒留给追赶。
+/// 2. **HealthKit**：库里窗内每个已闭合、还没有日聚合、算得出白天窗的周期，调 `HealthSummarising.appleDaily`
+///   （生产是 `HealthKitSource.appleDaily`，与日常结算同一个入口），同时在飞 ≤ `BackfillPlanner.healthConcurrency` 个。
+///    锁屏（`protectedDataUnavailable`）或来源缓存没刷上 → 已读到的照样落库，其余留到下次（规格 11.5「锁屏读不到就留到下次」）；
+///    其它错误记「失败」，不重试。
+/// 3. **重放**：回填改变了库（任何一次落库 ≠ `.unchanged`）→ 引擎全量重放一次（`forceReplay`、`earliestChange = nil`，
+///    目标 = 库里最后一个**已闭合**周期：进行中的周期是结算的目标，随后的 `.backfill` 重结算只推进一天，不再全量重放），
+///    再作废本周的周更估计（`_ageWeekly`：它是回填之前按薄历史算的；`_ageLag` / `_bodyShape` 不动，同一周重算对它们是空操作）。
+///    没有引擎（档案缺失）→ 停在这一步等档案齐。最后落一条 `backfill` 摘要事件（`BackfillEvent`）并把进度记成完成。
+///
+/// 不会永远卡住（未完成时追赶被挡着）：同一处 WHOOP 请求连续被拒（`WhoopReadError.rejected`：WHOOP 答复了 4xx 或回包解不开）
+/// 3 次丢掉游标从最新一页重拉，6 次放弃**这一类**（记截断，后面的资源照拉——周期排在最后，放弃 recovery 不能连带丢掉周期）；
+/// 全量重放连续失败 3 次按没有重放完成（`BackfillPlanner` 的三个门槛）。未连接、需要重新授权、限流、瞬时失败（离线、超时、5xx：
+/// 没得到答复，说明不了游标坏了）、锁屏、档案缺失都是会自己好的状态，不计入——离线时每次解锁都是一次触发，计进去的话一趟地铁
+/// 就能把游标丢掉（重拉的页计入页数上限，等于截断）、一次航班就能把整段回填放弃掉。
+///
+/// 年龄账本：回填把开始早于 `_ageWeekly` 账本边界的周期写进库，下次周更 `AgeService.verifiedLedger` 数行数对不上会自己整表重建；
+/// 这里作废本周估计，是让「下次周更」提前到回填完成后的第一次结算，而不是等到下周一。
+///
+/// # 与日常路径的关系
+///
+/// - 未完成（含还没判定、判定为需要）时 `blocksCatchUp()` 为 true：编排器不做分页追赶与 recovery 补拉——它们拉的正是回填这段历史。
+///   主路径（这一页、48 小时睡眠、目标 recovery）照常，回填与它重叠的记录落库时是 `.unchanged`。
+/// - 完成或不需要之后日常路径照旧；回填窗的末端到今天之间若有缺口（回填跨了几天才做完），第一次结算的追赶会补上。
+/// - 触发：WHOOP 连接成功后、以及每次前台 / 解锁 / 后台刷新触发时若未完成就接着做（组合根与 `TriggerHub.continueBackfill`），
+///   不挡首屏；并发的两次 `run` 合并成一次。
+///
+/// 回填不读系统时钟（`now` 注入）；HealthKit 读取的并发只影响耗时，落库按周期开始时刻的固定顺序，结果与并发无关。
+public actor BackfillService: BackfillGating {
+    /// 进度行的 `featureKey`（`EngineStateRecord`；下划线开头，不与 `FeatureKey.rawValue` 撞名）。
+    public static let featureKey = "_backfill"
+    /// 摘要事件的种类（detail = `BackfillEvent`）。
+    public static let eventKind = "backfill"
+    /// 进度行布局的版本（写进行的 `engineVersion`）。不等时按「没判定过」重判：已有历史的库会判成不需要，其余从头回填（落库幂等）。
+    static let progressVersion = "backfill-1"
+
+    private static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }()
+    private static let decoder = JSONDecoder()
+
+    private let whoop: any WhoopBackfillReading
+    private let store: VitalsStore
+    private let health: any HealthSummarising
+    private let now: @Sendable () -> Date
+    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "backfill")
+    /// 并发合并：在飞的那次运行。
+    private var inFlight: Task<BackfillRunResult, Never>?
+
+    /// - `whoop`：单页读取（生产 `WhoopAPIAdapter`）。
+    /// - `health`：Apple 日聚合（生产 `HealthKitSummaryAdapter`，与结算同一个实现）。
+    /// - `now`：窗口、`fetchedAt`、事件时刻与耗时的时钟；库代码不读系统时钟。
+    public init(
+        whoop: any WhoopBackfillReading, store: VitalsStore, health: any HealthSummarising,
+        now: @escaping @Sendable () -> Date
+    ) {
+        self.whoop = whoop
+        self.store = store
+        self.health = health
+        self.now = now
+    }
+
+    // MARK: - 入口
+
+    /// 回填未完成就接着做（见类型注释）。`engine`：全量重放用的引擎；nil = 档案缺失，做到重放那一步停下等它。
+    /// 并发进来的调用等同一次运行的结果。
+    public func run(engine: (any EngineRunning)?) async -> BackfillRunResult {
+        if let inFlight { return await inFlight.value }
+        let task = Task { await self.runUnmerged(engine: engine) }
+        inFlight = task
+        let result = await task.value
+        if inFlight == task { inFlight = nil }
+        return result
+    }
+
+    /// 持久的进度；nil = 还没判定过（或进度行解不开）。调试页读它。
+    public func progress() async -> BackfillProgress? {
+        do {
+            return try await loadProgress()
+        } catch {
+            logger.error("读取回填进度失败：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// 回填未完成（含还没判定、判定为需要）时挡住追赶与补拉。读库失败不挡：追赶是日常路径的安全默认。
+    public func blocksCatchUp() async -> Bool {
+        do {
+            if let progress = try await loadProgress() { return !progress.isFinished }
+            return try await !historyCoversWindow(now: now())
+        } catch {
+            logger.error("判定回填状态失败，不挡追赶：\(String(describing: error), privacy: .public)")
+            return false
+        }
+    }
+
+    // MARK: - 运行
+
+    private func runUnmerged(engine: (any EngineRunning)?) async -> BackfillRunResult {
+        let started = now()
+        do {
+            var progress: BackfillProgress
+            if let stored = try await loadProgress() {
+                progress = stored
+            } else if try await historyCoversWindow(now: started) {
+                var skipped = BackfillProgress(window: BackfillPlanner.window(endingAt: started), startedAt: started)
+                skipped.phase = .notNeeded
+                try await save(skipped)
+                logger.notice("库里已有覆盖近 \(BackfillPlanner.windowDays, privacy: .public) 天的历史（换机导入过），不回填")
+                return .notNeeded
+            } else {
+                progress = BackfillProgress(window: BackfillPlanner.window(endingAt: started), startedAt: started)
+                logger.notice("开始首次回填：近 \(BackfillPlanner.windowDays, privacy: .public) 天")
+            }
+            switch progress.phase {
+            case .notNeeded: return .notNeeded
+            case .completed: return .alreadyCompleted
+            case .whoop, .health, .replay: break
+            }
+            if progress.hasNotFetchedAnyPage, progress.windowEnd != started {
+                // 一页都还没拉到（在等 WHOOP 连接、或第一页就失败）：没有游标，窗口对齐到这次运行（类型注释「三个阶段」第 1 步）。
+                let window = BackfillPlanner.window(endingAt: started)
+                progress.windowStart = window.lowerBound
+                progress.windowEnd = window.upperBound
+                progress.startedAt = started
+            }
+            progress.runs += 1
+
+            if progress.phase == .whoop {
+                guard try await fetchWhoop(&progress, at: started) else {
+                    return try await pause(progress, started: started)
+                }
+                advance(&progress, to: .health)
+                try await save(progress)
+            }
+            if progress.phase == .health {
+                guard try await aggregateDailies(&progress, at: started) else {
+                    return try await pause(progress, started: started)
+                }
+                advance(&progress, to: .replay)
+                try await save(progress)
+            }
+            return try await finish(&progress, engine: engine, started: started)
+        } catch {
+            logger.error("回填读写库失败，下次触发重试：\(String(describing: error), privacy: .public)")
+            return .failed(String(describing: error))
+        }
+    }
+
+    private func advance(_ progress: inout BackfillProgress, to phase: BackfillProgress.Phase) {
+        progress.phase = phase
+        progress.issue = nil
+        progress.issueDetail = nil
+        progress.failureStreak = 0
+    }
+
+    /// 停下：记上这次运行的时长，存进度。
+    private func pause(_ progress: BackfillProgress, started: Date) async throws -> BackfillRunResult {
+        var paused = progress
+        paused.activeSeconds += max(0, now().timeIntervalSince(started))
+        try await save(paused)
+        logger.notice(
+            "回填停在 \(paused.phase.rawValue, privacy: .public)：\(paused.issue?.rawValue ?? "—", privacy: .public) \(paused.issueDetail ?? "", privacy: .public)"
+        )
+        return .inProgress(paused)
+    }
+
+    // MARK: - 第 1 步：WHOOP
+
+    /// 一页拉回、落库之后的摘要。
+    private struct FetchedPage {
+        let count: Int
+        let naps: Int
+        let oldestStart: Date?
+        let nextToken: String?
+        let changed: Bool
+    }
+
+    /// 逐类逐页拉，每页落库后写回进度。返回 true = 三类都拉完；false = 停下（原因在 `issue`）。
+    private func fetchWhoop(_ progress: inout BackfillProgress, at timestamp: Date) async throws -> Bool {
+        if let until = progress.pausedUntil, timestamp < until {
+            logger.notice("WHOOP 限流暂停中，\(until.formatted(.iso8601), privacy: .public) 之前不发请求")
+            return false
+        }
+        progress.pausedUntil = nil
+        var sleepStarts: [SleepID: Date]?
+        while let resource = progress.currentResource {
+            var state = progress[resource]
+            if state.pages >= resource.pageCap {
+                // 到了这一类的页数上限而 WHOOP 还有下一页：截断（最早的那些记录不拉了），这一类算拉完。
+                state.isDone = true
+                state.isTruncated = true
+                progress[resource] = state
+                logger.notice("回填 \(resource.rawValue, privacy: .public) 到了 \(resource.pageCap, privacy: .public) 页上限，截断")
+                try await save(progress)
+                continue
+            }
+            let fetched: FetchedPage
+            do {
+                if resource == .recoveries, sleepStarts == nil {
+                    // recovery 没有自己的开始时刻：按它指向的睡眠（上一步已全部落库）换算进度天数，只用于调试页。
+                    let sleeps = try await store.sleeps(from: progress.windowStart.addingTimeInterval(-86_400), to: .distantFuture)
+                    sleepStarts = Dictionary(sleeps.map { ($0.sleepID, $0.start) }, uniquingKeysWith: { first, _ in first })
+                }
+                fetched = try await fetchPage(
+                    resource, start: progress.windowStart, end: progress.windowEnd, nextToken: state.nextToken,
+                    sleepStarts: sleepStarts ?? [:], at: timestamp
+                )
+            } catch let error as WhoopReadError {
+                note(error, in: &progress, at: timestamp)
+                guard error == .rejected, abandonIfStuck(&progress, resource: resource) else { return false }
+                // 这一类放弃了：记截断，接着拉下一类。
+                try await save(progress)
+                continue
+            }
+            progress.failureStreak = 0
+            progress.requestsUsed += 1
+            progress.historyChanged = progress.historyChanged || fetched.changed
+            state.pages += 1
+            state.records += fetched.count
+            state.naps += fetched.naps
+            if let oldest = fetched.oldestStart {
+                state.oldestStart = min(state.oldestStart ?? oldest, oldest)
+            }
+            state.nextToken = fetched.nextToken
+            state.isDone = fetched.nextToken == nil
+            progress[resource] = state
+            progress.issue = nil
+            progress.issueDetail = nil
+            try await save(progress)
+        }
+        return true
+    }
+
+    /// 拉一页并落库（页内按开始时刻升序落，日志顺序稳定）。WHOOP 的错误原样抛出（`WhoopReadError`），落库的错误也原样抛出。
+    private func fetchPage(
+        _ resource: BackfillResource, start: Date, end: Date, nextToken: String?,
+        sleepStarts: [SleepID: Date], at timestamp: Date
+    ) async throws -> FetchedPage {
+        var changed = false
+        switch resource {
+        case .sleeps:
+            let page = try await whoop.sleepPage(start: start, end: end, nextToken: nextToken)
+            for record in page.records.sorted(by: { ($0.start, $0.sleepID.rawValue) < ($1.start, $1.sleepID.rawValue) }) {
+                changed = try await store.ingest(sleep: record, fetchedAt: timestamp) != .unchanged || changed
+            }
+            return FetchedPage(
+                count: page.records.count, naps: page.records.filter(\.isNap).count,
+                oldestStart: page.records.map(\.start).min(), nextToken: page.nextToken, changed: changed
+            )
+        case .recoveries:
+            let page = try await whoop.recoveryPage(start: start, end: end, nextToken: nextToken)
+            for record in page.records.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+                changed = try await store.ingest(recovery: record, fetchedAt: timestamp) != .unchanged || changed
+            }
+            let starts = page.records.compactMap { sleepStarts[$0.sleepID] }
+            return FetchedPage(
+                count: page.records.count, naps: 0, oldestStart: starts.min(), nextToken: page.nextToken, changed: changed
+            )
+        case .cycles:
+            let page = try await whoop.cyclePage(start: start, end: end, nextToken: nextToken)
+            for record in FeatureRowBuilder.sortedByStart(page.records) {
+                changed = try await store.ingest(cycle: record, fetchedAt: timestamp) != .unchanged || changed
+            }
+            return FetchedPage(
+                count: page.records.count, naps: 0, oldestStart: page.records.map(\.start).min(),
+                nextToken: page.nextToken, changed: changed
+            )
+        }
+    }
+
+    /// 同一处连续被拒的兜底（回填不能永远挡着追赶）：连续 `BackfillPlanner.cursorResetAfterFailures` 次 → 丢掉游标，
+    /// 这一类从最新一页重拉（游标可能过期或属于断开前的另一个账号；重拉的页 `.unchanged`、计入页数上限）；连续
+    /// `abandonResourceAfterFailures` 次 → 放弃这一类，记截断，连续计数清零，后面的资源照拉。返回 true = 这一类已放弃。
+    /// 只由 `.rejected` 调：瞬时失败（离线、超时、5xx）说明不了游标坏了，不计（类型注释「不会永远卡住」）。
+    private func abandonIfStuck(_ progress: inout BackfillProgress, resource: BackfillResource) -> Bool {
+        progress.failureStreak += 1
+        if progress.failureStreak >= BackfillPlanner.abandonResourceAfterFailures {
+            progress[resource].isDone = true
+            progress[resource].isTruncated = true
+            progress.failureStreak = 0
+            logger.error(
+                "回填 \(resource.rawValue, privacy: .public) 连续被拒 \(BackfillPlanner.abandonResourceAfterFailures, privacy: .public) 次，放弃这一类没拉完的部分"
+            )
+            return true
+        }
+        if progress.failureStreak >= BackfillPlanner.cursorResetAfterFailures, progress[resource].nextToken != nil {
+            progress[resource].nextToken = nil
+            logger.notice("回填 \(resource.rawValue, privacy: .public) 的游标连续被拒，丢掉游标从最新一页重拉")
+        }
+        return false
+    }
+
+    /// WHOOP 的错误记进进度。429 也算一次请求（它打到了 WHOOP 的限流窗口），暂停到重置之后；其余不计、不暂停。
+    private func note(_ error: WhoopReadError, in progress: inout BackfillProgress, at timestamp: Date) {
+        switch error {
+        case .rateLimited(let resetAfter):
+            progress.requestsUsed += 1
+            progress.pausedUntil = timestamp.addingTimeInterval(max(0, resetAfter))
+            progress.issue = .whoopRateLimited
+        case .notConnected:
+            progress.issue = .whoopNotConnected
+        case .needsReauthorization:
+            progress.issue = .whoopNeedsReauthorization
+        case .transient:
+            progress.issue = .whoopTransient
+        case .rejected:
+            progress.issue = .whoopRejected
+        }
+        progress.issueDetail = String(describing: error)
+    }
+
+    // MARK: - 第 2 步：HealthKit 日聚合
+
+    /// 这一遍读到的日聚合（按目标顺序）、失败数、延后的原因（锁屏 / 来源缓存未就绪）。
+    private struct DailyReads {
+        var records: [AppleDailyRecord] = []
+        var failures = 0
+        var deferral: (issue: BackfillIssue, detail: String)?
+    }
+
+    /// 返回 true = 这一遍跑完（失败的周期计数、不重试）；false = 延后（已读到的照样落库，下一遍只查还没有日聚合的周期）。
+    private func aggregateDailies(_ progress: inout BackfillProgress, at timestamp: Date) async throws -> Bool {
+        // 主睡眠入睡可早于周期开始半小时（`DayBoundary.onsetTolerance`），日聚合的窗口起点是主睡眠 end：多看一天，宁宽勿窄。
+        let lookback = progress.windowStart.addingTimeInterval(-86_400)
+        let cycles = try await store.cycles(from: progress.windowStart, to: .distantFuture)
+        let sleeps = try await store.sleeps(from: lookback, to: .distantFuture)
+        let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
+        let existing = Set(try await store.appleDailies(from: lookback, to: .distantFuture).map(\.cycleID))
+        let plan = BackfillPlanner.dailyTargets(
+            cycles: cycles, sleeps: sleeps, recoveries: recoveries, existingDailies: existing
+        )
+        let reads = await readDailies(plan.targets)
+        for record in reads.records {
+            let outcome = try await store.ingest(appleDaily: record, fetchedAt: timestamp)
+            progress.historyChanged = progress.historyChanged || outcome != .unchanged
+            progress.dailiesIngested += 1
+        }
+        if let deferral = reads.deferral {
+            progress.issue = deferral.issue
+            progress.issueDetail = deferral.detail
+            return false
+        }
+        progress.dailiesUnavailable = plan.unavailable
+        progress.dailiesFailed = reads.failures
+        if reads.failures > 0 {
+            logger.notice("回填日聚合有 \(reads.failures, privacy: .public) 个周期读失败，不重试")
+        }
+        return true
+    }
+
+    /// 并发有界地读日聚合：先发 `healthConcurrency` 个，每回来一个补发一个；第一次撞上锁屏或来源缓存未就绪就不再补发，
+    /// 等在飞的回来。结果按目标顺序排好（落库顺序与并发无关）。
+    private func readDailies(_ targets: [(cycleID: CycleID, window: Range<Date>)]) async -> DailyReads {
+        guard !targets.isEmpty else { return DailyReads() }
+        let health = self.health
+        var results = [Result<AppleDailyRecord, any Error>?](repeating: nil, count: targets.count)
+        var deferral: (issue: BackfillIssue, detail: String)?
+        await withTaskGroup(of: (Int, Result<AppleDailyRecord, any Error>).self) { group in
+            var next = 0
+            func submit(_ index: Int) {
+                let target = targets[index]
+                group.addTask {
+                    do {
+                        return (index, .success(try await health.appleDaily(for: target.cycleID, window: target.window)))
+                    } catch {
+                        return (index, .failure(error))
+                    }
+                }
+            }
+            while next < min(BackfillPlanner.healthConcurrency, targets.count) {
+                submit(next)
+                next += 1
+            }
+            for await (index, result) in group {
+                results[index] = result
+                if case .failure(let error) = result, deferral == nil, let issue = Self.deferral(for: error) {
+                    deferral = (issue, String(describing: error))
+                }
+                if deferral == nil, next < targets.count {
+                    submit(next)
+                    next += 1
+                }
+            }
+        }
+        var reads = DailyReads(deferral: deferral)
+        for result in results {
+            switch result {
+            case .success(let record):
+                reads.records.append(record)
+            case .failure(let error):
+                if Self.deferral(for: error) == nil { reads.failures += 1 }
+            case nil:
+                break
+            }
+        }
+        // 延后的这一遍不计失败：下一遍这些周期还没有日聚合，会再查。
+        if deferral != nil { reads.failures = 0 }
+        return reads
+    }
+
+    /// 锁屏与来源缓存未就绪是「稍后再读」，不是失败。
+    private static func deferral(for error: any Error) -> BackfillIssue? {
+        switch error as? HealthSourceError {
+        case .protectedDataUnavailable: .healthLocked
+        case .sourceCacheNotReady: .healthNotReady
+        case nil: nil
+        }
+    }
+
+    // MARK: - 第 3 步：重放与收尾
+
+    private func finish(
+        _ progress: inout BackfillProgress, engine: (any EngineRunning)?, started: Date
+    ) async throws -> BackfillRunResult {
+        if progress.historyChanged {
+            if let target = try await latestClosedCycle() {
+                guard let engine else {
+                    progress.issue = .engineUnavailable
+                    progress.issueDetail = nil
+                    return try await pause(progress, started: started)
+                }
+                do {
+                    _ = try await engine.run(upTo: target.cycleID, forceReplay: true, earliestChange: nil)
+                    progress.replayedUpTo = target.cycleID.rawValue
+                } catch {
+                    progress.failureStreak += 1
+                    progress.issueDetail = String(describing: error)
+                    guard progress.failureStreak >= BackfillPlanner.replayAttempts else {
+                        progress.issue = .replayFailed
+                        return try await pause(progress, started: started)
+                    }
+                    // 连续几次都重放不了：不再挡着追赶。回填插进了更早的周期，下一次结算的引擎运行会因快照的行错位自己全量重放。
+                    logger.error(
+                        "回填后的全量重放连续失败 \(BackfillPlanner.replayAttempts, privacy: .public) 次，不再等：\(String(describing: error), privacy: .public)"
+                    )
+                }
+            }
+            // 本周的周更估计是回填之前按薄历史算的：作废，下一次结算用回填后的整表账本重算本周（类型注释「年龄账本」）。
+            try await store.deleteState(featureKey: AgeService.weeklyFeatureKey)
+        }
+        let completedAt = now()
+        advance(&progress, to: .completed)
+        progress.completedAt = completedAt
+        progress.activeSeconds += max(0, completedAt.timeIntervalSince(started))
+        let event = BackfillEvent(progress: progress, completedAt: completedAt)
+        // 先落事件、再把进度记成完成：进度存成完成之后就不会再补这条事件。
+        try await store.appendEvent(
+            cycleID: progress.replayedUpTo ?? "", kind: Self.eventKind, detail: try Self.encoder.encode(event), at: completedAt
+        )
+        try await save(progress)
+        logger.notice(
+            "首次回填完成：周期 \(event.cycles, privacy: .public)、睡眠 \(event.sleeps, privacy: .public)、recovery \(event.recoveries, privacy: .public)、日聚合 \(event.appleDailies, privacy: .public)，请求 \(event.requestsUsed, privacy: .public)/\(event.requestAllotment, privacy: .public)"
+        )
+        return .completed(event)
+    }
+
+    /// 全量重放的目标：库里最后一个已闭合周期（按开始时刻）。
+    private func latestClosedCycle() async throws -> CycleRecord? {
+        try await store.cycles(from: .distantPast, to: .distantFuture).last { $0.end != nil }
+    }
+
+    // MARK: - 进度行
+
+    /// 库里有开始早于门槛的周期 → 已有覆盖回填窗的历史。
+    private func historyCoversWindow(now: Date) async throws -> Bool {
+        try await store.observationCount(kind: .cycle, before: BackfillPlanner.coverageThreshold(now: now)) > 0
+    }
+
+    private func loadProgress() async throws -> BackfillProgress? {
+        guard let stored = try await store.loadState(featureKey: Self.featureKey) else { return nil }
+        guard stored.engineVersion == Self.progressVersion else {
+            logger.notice("回填进度行版本 \(stored.engineVersion, privacy: .public) 不认识，按没判定过重判")
+            return nil
+        }
+        do {
+            return try Self.decoder.decode(BackfillProgress.self, from: stored.data)
+        } catch {
+            logger.error("回填进度解不开，按没判定过重判：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// `updatedAt = .distantPast`：不是周期状态，`invalidateDerivedState` 删不到它。
+    private func save(_ progress: BackfillProgress) async throws {
+        try await store.saveState(
+            featureKey: Self.featureKey, payload: try Self.encoder.encode(progress),
+            engineVersion: Self.progressVersion, at: .distantPast
+        )
+    }
+}

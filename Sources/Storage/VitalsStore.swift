@@ -225,6 +225,19 @@ public actor VitalsStore {
         return (data: row.payload, engineVersion: row.engineVersion)
     }
 
+    /// 删掉某 key 的派生状态行（同 key 多行一并删）；没有这一行是空操作。返回删掉的行数。
+    /// 首次启动回填完成时作废本周的周更估计（`"_ageWeekly"`），让下一次结算用回填后的整表账本重算本周。
+    @discardableResult
+    public func deleteState(featureKey key: String) throws -> Int {
+        precondition(key.hasPrefix("_"), "派生状态行的 featureKey 必须以下划线开头")
+        let descriptor = FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == key })
+        let rows = try modelContext.fetch(descriptor)
+        guard !rows.isEmpty else { return 0 }
+        for row in rows { modelContext.delete(row) }
+        try modelContext.save()
+        return rows.count
+    }
+
     private func findStateRow(featureKey key: String) throws -> EngineStateRecord? {
         var descriptor = FetchDescriptor<EngineStateRecord>(
             predicate: #Predicate { $0.featureKey == key },

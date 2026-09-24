@@ -1,0 +1,177 @@
+import Foundation
+import HealthKitSource
+import VitalsCore
+import WhoopClient
+@testable import Ingestion
+
+/// 回填测试的合成历史：`EngineFixtures` 的周期模型（第 d 天 23:00 入睡开周期，次日 23:00 闭合），最后一天的周期进行中；
+/// 每 `napEvery` 天一条次日 14:00 的 30 分钟小睡（落在该周期白天里），另可每天再加 `extraNapsPerDay` 条（撑爆睡眠页数上限用）。
+struct BackfillDataset {
+    var cycles: [CycleRecord] = []
+    var sleeps: [SleepRecord] = []
+    var recoveries: [RecoveryRecord] = []
+
+    static func days(_ range: Range<Int>, napEvery: Int? = 3, extraNapsPerDay: Int = 0) -> BackfillDataset {
+        var set = BackfillDataset()
+        for day in range {
+            let isLast = day == range.upperBound - 1
+            set.cycles.append(EngineFixtures.cycle(day: day, isOpen: isLast))
+            set.sleeps.append(EngineFixtures.sleep(day: day))
+            set.recoveries.append(EngineFixtures.recovery(day: day))
+            if let napEvery, day % napEvery == 0 {
+                set.sleeps.append(EngineFixtures.sleep(day: day + 1, onsetHour: 14, durationHours: 0.5, isNap: true, id: "n\(day + 1)"))
+            }
+            for extra in 0..<extraNapsPerDay {
+                set.sleeps.append(EngineFixtures.sleep(
+                    day: day + 1, onsetHour: 15 + Double(extra), durationHours: 0.4, isNap: true, id: "x\(day + 1)-\(extra)"
+                ))
+            }
+        }
+        return set
+    }
+}
+
+/// 可编排的 WHOOP 单页源：按 `[start, end)` 过滤、按开始时刻**降序**每页 25 条（WHOOP 集合接口的排列），游标 = "资源-偏移"。
+/// 记录每次调用的资源、窗口与游标（阶段 1 教训：假对象要记下实际收到的参数）；可让某资源的第 n 次调用抛错。
+actor FakeBackfillWhoop: WhoopBackfillReading {
+    struct Call: Equatable {
+        let resource: BackfillResource
+        let start: Date
+        let end: Date
+        let nextToken: String?
+    }
+
+    static let pageSize = 25
+
+    private let dataset: BackfillDataset
+    private(set) var calls: [Call] = []
+    private var callCounts: [BackfillResource: Int] = [:]
+    /// 某资源第 n 次（从 1 数）调用抛的错误，只抛一次。
+    private var scheduledFailures: [BackfillResource: [Int: WhoopReadError]] = [:]
+    /// 每次调用都抛（未连接等）。
+    private var standingError: WhoopReadError?
+    /// 某资源第 n 次调用挂起，直到 `release()`（模拟请求在飞时进程被回收）。
+    private var hold: (resource: BackfillResource, call: Int)?
+    private var heldCall: CheckedContinuation<Void, Never>?
+    private(set) var isHolding = false
+
+    init(_ dataset: BackfillDataset) {
+        self.dataset = dataset
+    }
+
+    func fail(_ resource: BackfillResource, onCall number: Int, with error: WhoopReadError) {
+        scheduledFailures[resource, default: [:]][number] = error
+    }
+
+    func setStandingError(_ error: WhoopReadError?) {
+        standingError = error
+    }
+
+    func hold(_ resource: BackfillResource, onCall number: Int) {
+        hold = (resource, number)
+    }
+
+    func release() {
+        isHolding = false
+        heldCall?.resume()
+        heldCall = nil
+    }
+
+    func calls(for resource: BackfillResource) -> [Call] {
+        calls.filter { $0.resource == resource }
+    }
+
+    func cyclePage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<CycleRecord> {
+        try note(.cycles, start: start, end: end, nextToken: nextToken)
+        await holdIfNeeded(.cycles)
+        let items = dataset.cycles.filter { $0.start >= start && $0.start < end }.sorted { $0.start > $1.start }
+        return paginate(items, resource: .cycles, nextToken: nextToken)
+    }
+
+    func sleepPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<SleepRecord> {
+        try note(.sleeps, start: start, end: end, nextToken: nextToken)
+        await holdIfNeeded(.sleeps)
+        let items = dataset.sleeps.filter { $0.start >= start && $0.start < end }.sorted { $0.start > $1.start }
+        return paginate(items, resource: .sleeps, nextToken: nextToken)
+    }
+
+    func recoveryPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<RecoveryRecord> {
+        try note(.recoveries, start: start, end: end, nextToken: nextToken)
+        await holdIfNeeded(.recoveries)
+        let starts = Dictionary(dataset.cycles.map { ($0.cycleID, $0.start) }, uniquingKeysWith: { first, _ in first })
+        let items = dataset.recoveries
+            .compactMap { recovery in starts[recovery.cycleID].map { (recovery, $0) } }
+            .filter { $0.1 >= start && $0.1 < end }
+            .sorted { $0.1 > $1.1 }
+            .map(\.0)
+        return paginate(items, resource: .recoveries, nextToken: nextToken)
+    }
+
+    private func note(_ resource: BackfillResource, start: Date, end: Date, nextToken: String?) throws {
+        calls.append(Call(resource: resource, start: start, end: end, nextToken: nextToken))
+        let number = callCounts[resource, default: 0] + 1
+        callCounts[resource] = number
+        if let standingError { throw standingError }
+        if let error = scheduledFailures[resource]?[number] {
+            scheduledFailures[resource]?[number] = nil
+            throw error
+        }
+    }
+
+    private func holdIfNeeded(_ resource: BackfillResource) async {
+        guard let hold, hold.resource == resource, hold.call == callCounts[resource] else { return }
+        self.hold = nil
+        isHolding = true
+        await withCheckedContinuation { heldCall = $0 }
+    }
+
+    private func paginate<Record: Sendable>(_ items: [Record], resource: BackfillResource, nextToken: String?) -> WhoopPage<Record> {
+        let prefix = "\(resource.rawValue)-"
+        let offset = nextToken.flatMap { token in token.hasPrefix(prefix) ? Int(token.dropFirst(prefix.count)) : nil } ?? 0
+        let slice = Array(items.dropFirst(offset).prefix(Self.pageSize))
+        let next = offset + slice.count < items.count ? "\(prefix)\(offset + slice.count)" : nil
+        return WhoopPage(records: slice, nextToken: next)
+    }
+}
+
+/// 回填的 HealthKit 假源：可拨锁屏（`HealthSourceError.protectedDataUnavailable`）与来源缓存未就绪，可让某些周期读失败；
+/// 每次查询挂起一小段并记录同时在飞的最大数（并发上限的测试靠它）。
+actor FakeBackfillHealth: HealthSummarising {
+    private(set) var locked: Bool
+    private(set) var sourceCacheReady = true
+    private let failing: Set<CycleID>
+    private let delay: Duration
+    private(set) var calls: [CycleID] = []
+    private(set) var inFlight = 0
+    private(set) var maxInFlight = 0
+
+    init(locked: Bool = false, failing: Set<CycleID> = [], delay: Duration = .milliseconds(2)) {
+        self.locked = locked
+        self.failing = failing
+        self.delay = delay
+    }
+
+    func setLocked(_ locked: Bool) { self.locked = locked }
+    func setSourceCacheReady(_ ready: Bool) { sourceCacheReady = ready }
+
+    func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
+        calls.append(cycleID)
+        inFlight += 1
+        maxInFlight = max(maxInFlight, inFlight)
+        defer { inFlight -= 1 }
+        try? await Task.sleep(for: delay)
+        if locked { throw HealthSourceError.protectedDataUnavailable }
+        if !sourceCacheReady { throw HealthSourceError.sourceCacheNotReady }
+        if failing.contains(cycleID) { throw FakeHealthFailure(message: "查询失败 \(cycleID.rawValue)") }
+        return AppleDailyRecord(
+            cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,
+            steps: 8_000, walkingSpeed: 1.3, vo2Max: nil, standHours: 11,
+            heartSampleCount: 140, fetchedAt: window.upperBound
+        )
+    }
+
+    func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+        if locked { throw HealthSourceError.protectedDataUnavailable }
+        return []
+    }
+}

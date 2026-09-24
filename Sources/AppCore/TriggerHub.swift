@@ -10,7 +10,11 @@ import os
 /// | 1 HealthKit `sleepAnalysis` 观察者 | `healthObserverFired("sleepAnalysis")` | 先问 `hasRecentWhoopSleepWrite(12 h)`，true 才 `settle(.healthKitSleepObserver)`，有新结算才刷场景 |
 /// | 2 前台 | `appBecameActive()` | `settle(.foreground)` + 一次场景刷新（app 打开那一屏即时，规格 10.4）+ 会话兜底检查 |
 /// | 3 解锁 | `protectedDataAvailable()` | `settle(.protectedDataAvailable)` + 一次场景刷新（补上锁屏期间静默跳过的刷新） |
-/// | 4 BGAppRefreshTask | `backgroundRefresh()` | 设备锁定 → 静默退出（不结算、不刷新，返回 false）；否则 `withTimeout(20 s)` 包住 `settle(.backgroundRefresh)` + 一次场景刷新；`BackgroundRefreshRunner` 在处理器开头就重新提交 |
+/// | 4 BGAppRefreshTask | `backgroundRefresh()` | 设备锁定 → 静默退出（不结算、不刷新，返回 false）；否则 `withTimeout(20 s)` 包住 `settle(.backgroundRefresh)` + 一次场景刷新，再在 8 秒内接着做未完成的首次回填；`BackgroundRefreshRunner` 在处理器开头就重新提交 |
+///
+/// **首次启动回填**（规格 11.3，`continueBackfill()`）：组合根在 WHOOP 连接成功后、每次触发 2 / 3 之后（不挡首屏，另起任务）调它，
+/// 触发 4 在结算之后调它。回填未完成就接着做；这一次做完且改变了历史 → 按 `.backfill` 重结算一次（当天已结算也重写）并按结算刷新场景，
+/// 今天的年龄与状态项立刻用上回填后的历史。
 ///
 /// 其它观察者：`workoutType` → 最近 1 小时内结束的 Apple 锻炼 → `scene.exerciseEnded` + 会话自动收尾；`stepCount` / `heartRate`
 /// → 位置 / 姿态刷新；`restingHeartRate`（一天一个值，结算时消费，不是场景的输入）、`vo2Max`、`walkingSpeed` 这里不动。
@@ -35,11 +39,15 @@ public actor TriggerHub {
         let task: Task<Void, Never>
     }
 
+    /// 首次启动回填的一次运行（组合根把 `BackfillService.run(engine:)` 连同当前引擎包进来）。
+    public typealias BackfillRun = @Sendable () async -> BackfillRunResult
+
     private let coordinator: any SettlementPerforming
     private let scene: SceneService
     private let health: HealthKitSource
     private let focus: FocusSessionService?
     private let now: @Sendable () -> Date
+    private let backfill: BackfillRun?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "trigger-hub")
 
     private var sceneRefresh: SceneRefresh?
@@ -48,15 +56,32 @@ public actor TriggerHub {
     private var lastSceneSettlement: SettlementResult?
 
     /// - `focus`：会话服务；nil 时不做会话兜底与运动自动收尾（测试或阶段 3 之前的组合）。
+    /// - `backfill`：首次启动回填的一次运行；nil 时 `continueBackfill()` 什么也不做（测试或阶段 3 之前的组合）。
     public init(
         coordinator: any SettlementPerforming, scene: SceneService, health: HealthKitSource,
-        focus: FocusSessionService? = nil, now: @escaping @Sendable () -> Date
+        focus: FocusSessionService? = nil, now: @escaping @Sendable () -> Date,
+        backfill: BackfillRun? = nil
     ) {
         self.coordinator = coordinator
         self.scene = scene
         self.health = health
         self.focus = focus
         self.now = now
+        self.backfill = backfill
+    }
+
+    // MARK: - 首次启动回填（规格 11.3）
+
+    /// 回填未完成就接着做；这一次做完且改变了历史 → 按 `.backfill` 重结算一次并刷新场景（见类型注释）。没接回填返回 nil。
+    @discardableResult
+    public func continueBackfill() async -> BackfillRunResult? {
+        guard let backfill else { return nil }
+        let result = await backfill()
+        if result.requiresResettlement {
+            let settlement = await coordinator.settle(trigger: .backfill)
+            await refreshScene(settlementChanged: takeNewSettlement(settlement))
+        }
+        return result
     }
 
     // MARK: - 触发 2 / 3
@@ -133,7 +158,13 @@ public actor TriggerHub {
     /// 设备锁定时静默退出、返回 false（规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」）：热进程里组合根早已就绪，
     /// `HealthReadinessGate` 不再看锁屏，这里是 BG 路径上唯一的锁屏闸。WHOOP 与存储锁屏时照样可用、HealthKit 读不到——
     /// 照跑结算会把「读不到昨天的 Apple 日聚合」当成没戴表写进当天结算。结算留给解锁后的触发 3。
-    public func backgroundRefresh(timeout: TimeInterval = AppCoreConstants.Background.networkTimeout) async -> Bool {
+    ///
+    /// 结算与场景刷新之后，首次回填未完成就在 `backfillTimeout`（默认 8 秒）内接着做（`continueBackfill()`）；超时不等它，
+    /// 返回值只看结算。
+    public func backgroundRefresh(
+        timeout: TimeInterval = AppCoreConstants.Background.networkTimeout,
+        backfillTimeout: TimeInterval = AppCoreConstants.Background.backfillTimeout
+    ) async -> Bool {
         guard await scene.isProtectedDataAvailable() else {
             logger.notice("设备锁定，后台刷新静默退出（解锁后由触发 3 结算与刷新）")
             return false
@@ -146,6 +177,12 @@ public actor TriggerHub {
             return false
         }
         await refreshScene(settlementChanged: takeNewSettlement(result))
+        if backfill != nil {
+            let finished = await withTimeout(seconds: backfillTimeout) { await self.continueBackfill() }
+            if finished == nil {
+                logger.notice("首次回填超过 BG 留给它的 \(backfillTimeout, privacy: .public) 秒，下次触发接着做")
+            }
+        }
         return true
     }
 

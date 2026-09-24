@@ -5,6 +5,7 @@ import Foundation
 /// 主路径（`recentCycles` / `sleeps` / `recovery`）每次调用都计数但**不受阻**——结算是本 app 的主功能，预算用尽只阻止追赶：
 /// `SettlementCoordinator` 在分页追赶与补拉 recovery 之前看 `remainingRequests` / `remainingRecoveryRefetches`。
 /// 按当地日重置（`rollOver(to:calendar:)`），持久化交给 `WhoopRequestBudgetStoring`（生产是 App Group 的 UserDefaults）。
+/// 首次启动回填（`BackfillService`）有自己的一次性额度（`BackfillPlanner.requestAllotment`，16 页），不计入这里、也不受这里约束。
 public struct WhoopRequestBudget: Sendable, Equatable, Codable {
     /// 规格 11.3：每日 ≤12 次。
     public static let dailyLimit = 12

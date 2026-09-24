@@ -1,0 +1,64 @@
+import Foundation
+import VitalsCore
+
+/// 首次启动回填（规格 11.3）的纯函数部分：窗口、「已有历史」的门槛、请求额度、日聚合的目标挑选。不读时钟、不读库。
+public enum BackfillPlanner {
+    /// 规格 11.3：首次启动回填 90 天。
+    public static let windowDays = 90
+    /// WHOOP 分页每页上限（`limit=25`，与 `WhoopAPI` 同一个数）。
+    public static let pageSize = 25
+    /// 裁定值，规格未给：库里最早的周期早于 now − (90 − 7) 天才算「已有覆盖回填窗的历史」（换机导入过）。
+    /// 容差 7 天：导入的备份停在换机前一两天、或本地已有的最早一天恰好落在窗口边上，都不值得为最前面几天的缺口再拉 13 次；
+    /// 反过来库里只有最近几天（首次连接时日常路径先落的那一页、旧版本装机后跑过的几天）远达不到门槛，照样回填。（2026-09-23）
+    public static let coverageToleranceDays = 7
+    /// 裁定值，规格未给：HealthKit 日聚合同时在飞的周期数上限。每个周期是 5 个并发的统计查询（`HealthKitSource.appleDaily`），
+    /// 4 个周期 = 20 个 healthd 往返在飞，90 个周期约 23 批；再多只是在 healthd 里排队，还会拉高后台唤醒时的内存峰值。（2026-09-23）
+    public static let healthConcurrency = 4
+
+    /// 裁定值，规格未给：同一处 WHOOP 请求连续被拒这么多次（`WhoopReadError.rejected`，每次触发一次）→ 丢掉游标、这一类从最新一页重拉。
+    /// 游标是 WHOOP 的不透明串，可能过期、也可能属于断开前的另一个账号——这时 WHOOP 回 4xx，照原游标重试永远不会好。
+    /// 瞬时失败（离线、超时、5xx）不计：它说明不了游标坏了。（2026-09-23）
+    public static let cursorResetAfterFailures = 3
+    /// 裁定值，规格未给：连续被拒这么多次 → 放弃这一类（没拉完的记截断），接着拉后面的资源。回填未完成时追赶被挡着，
+    /// 回填不能因为一个坏掉的请求永远不完成；只放弃坏掉的那一类，是因为周期排在最后，放弃 recovery 不能连带丢掉周期。（2026-09-23）
+    public static let abandonResourceAfterFailures = 6
+    /// 裁定值，规格未给：回填后的全量重放连续失败这么多次就不再等，按没有重放完成（理由同上；插进更早周期后，
+    /// 下一次结算的引擎运行会因快照的行错位自己全量重放）。（2026-09-23）
+    public static let replayAttempts = 3
+
+    /// 回填自己的一次性 WHOOP 请求额度 = 三类资源页数上限之和（16，规格 11.3「约 16 次」）。不计入日常 12 次。
+    public static var requestAllotment: Int {
+        BackfillResource.allCases.map(\.pageCap).reduce(0, +)
+    }
+
+    /// 回填窗：[now − 90 天, now)。
+    public static func window(endingAt now: Date) -> Range<Date> {
+        now.addingTimeInterval(-TimeInterval(windowDays) * 86_400)..<now
+    }
+
+    /// 库里有开始**早于**这个时刻的周期 → 已有覆盖回填窗的历史，不回填。
+    public static func coverageThreshold(now: Date) -> Date {
+        now.addingTimeInterval(-TimeInterval(windowDays - coverageToleranceDays) * 86_400)
+    }
+
+    /// 要聚合 Apple 白天窗的周期：已闭合（白天结束了）、库里还没有它的日聚合、配得到主睡眠且白天窗合法（`DayBoundary.daytimeWindow`），
+    /// 按开始时刻升序。主睡眠按 recovery 指向的睡眠优先配（WHOOP 自己给的答案），其次按入睡时刻（`MainSleepIndex`，与引擎建行同一规则）。
+    /// 已闭合却算不出白天窗的计入 `unavailable`（截断掉的最早几天、主睡眠缺失的夜）。
+    public static func dailyTargets(
+        cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord], existingDailies: Set<CycleID>
+    ) -> (targets: [(cycleID: CycleID, window: Range<Date>)], unavailable: Int) {
+        let index = MainSleepIndex(sleeps: sleeps)
+        var targets: [(cycleID: CycleID, start: Date, window: Range<Date>)] = []
+        var unavailable = 0
+        for cycle in cycles where cycle.end != nil && !existingDailies.contains(cycle.cycleID) {
+            guard let mainSleep = index.mainSleep(for: cycle, recovery: recoveries[cycle.cycleID]),
+                  let window = DayBoundary.daytimeWindow(for: cycle, mainSleep: mainSleep) else {
+                unavailable += 1
+                continue
+            }
+            targets.append((cycle.cycleID, cycle.start, window))
+        }
+        let ordered = targets.sorted { ($0.start, $0.cycleID.rawValue) < ($1.start, $1.cycleID.rawValue) }
+        return (ordered.map { ($0.cycleID, $0.window) }, unavailable)
+    }
+}

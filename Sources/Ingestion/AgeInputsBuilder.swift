@@ -39,9 +39,11 @@ public enum AgeInputsBuilder {
     ///
     /// 定稿假设不成立的路径（「历史突然变多」）与接线（审查第三步 S1 第 5 条核对后）：
     /// - **备份导入**（`VitalsStore.importEnvelope`，把更早的观测并进已有的库，不碰派生状态行）与规格 11.3 的**首次启动回填
-    ///   90 天**（尚未接线）：都会把开始早于 `settledBefore` 的周期写进库。账本记下记账时库里「开始早于 `settledBefore` 的周期行数」
+    ///   90 天**（`BackfillService`）：都会把开始早于 `settledBefore` 的周期写进库。账本记下记账时库里「开始早于 `settledBefore` 的周期行数」
     ///   （`observedCyclesBefore`，`AgeService` 在周更时数、存）；下次周更先数一遍，对不上就从 `empty` 整表重建一次
-    ///   （`AgeService.verifiedLedger`）。不依赖调用方记得作废，将来接回填也不用另外接线。
+    ///   （`AgeService.verifiedLedger`）。不依赖调用方记得作废。回填另外在完成时作废本周的 `_ageWeekly`（估计连同账本），
+    ///   只是让重建提前到回填完成后的第一次结算，而不是等下一个周更（`SettlementBackfillTests` 的端到端测试钉住：同一周重算、
+    ///   打分夜从薄历史的计数变成整表计数）。
     /// - **追赶**（`CatchUpPlanner`）碰不到账本：分页追赶从库里最后一个已闭合周期的 `start`（或 now − 90 天、此时库里在窗外的
     ///   周期已离开 app 超过 92 天）起拉，而账本边界 = 上次周更时刻 − 60 天，早于那个已闭合周期（它在上次周更前后就在库里）；
     ///   补拉 recovery 只看近 14 天。

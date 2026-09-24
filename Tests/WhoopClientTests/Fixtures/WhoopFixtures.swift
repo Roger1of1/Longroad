@@ -343,6 +343,39 @@ enum WhoopFixtures {
     }
     """.utf8)
 
+    /// `/v2/recovery` 集合接口的一页（规格 11.3 回填按时间范围拉 recovery）：一条 SCORED、一条 PENDING，还有下一页。
+    static let recoveryPage = Data("""
+    {
+      "records": [
+        {
+          "cycle_id": 93845,
+          "sleep_id": "ecfc6a15-4661-442f-a9a4-f160dd7afae8",
+          "user_id": 10129,
+          "created_at": "2026-09-11T14:02:15.203Z",
+          "updated_at": "2026-09-11T14:02:15.203Z",
+          "score_state": "SCORED",
+          "score": {
+            "user_calibrating": false,
+            "recovery_score": 44,
+            "resting_heart_rate": 52,
+            "hrv_rmssd_milli": 61.5,
+            "spo2_percentage": 96.3,
+            "skin_temp_celsius": 33.2
+          }
+        },
+        {
+          "cycle_id": 93847,
+          "sleep_id": "bbbbbbbb-4661-442f-a9a4-f160dd7afae8",
+          "user_id": 10129,
+          "created_at": "2026-09-13T14:02:15.203Z",
+          "updated_at": "2026-09-13T14:02:15.203Z",
+          "score_state": "PENDING_SCORE"
+        }
+      ],
+      "next_token": "R2"
+    }
+    """.utf8)
+
     /// 两页数据，用来验证分页跟随。
     static let cyclePageOne = Data("""
     {

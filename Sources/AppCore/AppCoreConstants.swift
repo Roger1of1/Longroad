@@ -36,6 +36,9 @@ public enum AppCoreConstants {
         public static let medianWindowDays = 14
         /// 任务内网络超时 **20 秒**（规格 11.4 触发 4）；超时按失败结束，末尾照常重新提交。
         public static let networkTimeout: TimeInterval = 20
+        /// 裁定值，规格未给：BG 任务里结算与场景刷新之后，留给首次启动回填（规格 11.3，未完成时）的时限。BGAppRefreshTask 的窗口约 30 秒，
+        /// 结算占 20 秒上限，回填 8 秒，剩 2 秒给场景刷新与收尾。超时不等回填（它在后台接着跑，进度按页落库，进程被挂起也不丢）。（2026-09-23）
+        public static let backfillTimeout: TimeInterval = 8
         /// 裁定值，规格未给：没有任何主睡眠历史（首次运行、回填未完成）时 `earliestBeginDate = now + 8 h`——
         /// 与「早晨起床后」同量级又不至于当天再唤醒一次（阶段 3 计划 Task 12 契约）。
         public static let fallbackLeadTime: TimeInterval = 8 * 3_600
