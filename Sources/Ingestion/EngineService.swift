@@ -173,6 +173,9 @@ public actor EngineService: EngineRunning {
     private var crossSourceStatus: CrossSourceRHRStatus?
     /// 最近一次运行（本实例、成功落库的）快照里的改标；还没跑过为 nil（`currentRelabels()` 回退读库）。
     private var relabels: [Int: ContextLabel]?
+    /// 最近一次运行（本实例、成功落库的）快照里的首个打分日；与 `relabels` 同时写，`relabels != nil` 即本实例跑过
+    ///（`firstScoredDayIndex()` 据此决定用它还是回退读库）。
+    private var runFirstScoredDay: Int?
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -455,6 +458,7 @@ public actor EngineService: EngineRunning {
         memo.absorbRun(previousConfiguration: memoConfiguration)
         await persistCalibrationMemo(memo, stored: storedMemo.payload)
         crossSourceStatus = crossSource
+        runFirstScoredDay = snapshot.firstScoredDay
         relabels = snapshot.relabels
         return targetOutput
     }
@@ -481,6 +485,30 @@ public actor EngineService: EngineRunning {
         }
         // 等库的那一下若有一次运行落完了，以它为准（actor 重入）。
         return relabels ?? stored
+    }
+
+    /// 当前快照里的首个打分日（`EngineSnapshot.firstScoredDay`，绝对行下标，与 `DailyEngineOutput.dayIndex` 同一套；阶段 4b Task 16）：
+    /// 动作引擎的冷启动开放（规格 8.4）与派生触发的一次性校准（规格 8.1，裁定 R-A13）都按它数天，与 `ActiveLayers` 同一个钟。
+    /// 只读，不改任何数值、不升引擎版本。
+    ///
+    /// 与 `currentRelabels()` 同一取舍：本实例跑过就是那次运行存下的快照的值；还没跑过（进程重启后、下一次运行之前）回退读库里的
+    /// `_snapshot` 行（快照版本旧了也照用——首个打分日是历史事实，下一次运行若全量重放会重新得出同一天）。库里没有、读不到或解不开
+    /// 为 nil（还没有打分日可据：动作引擎按冷启动未开放处理，安全方向）。
+    public func firstScoredDayIndex() async -> Int? {
+        if relabels != nil { return runFirstScoredDay }
+        let stored: Int?
+        do {
+            if let row = try await store.loadEngineSnapshot() {
+                stored = try Self.decoder.decode(EngineSnapshot.self, from: row.data).firstScoredDay
+            } else {
+                stored = nil
+            }
+        } catch {
+            logger.error("读取引擎快照的首个打分日失败，按没有处理：\(String(describing: error), privacy: .public)")
+            stored = nil
+        }
+        // 等库的那一下若有一次运行落完了，以它为准（actor 重入）。
+        return relabels != nil ? runFirstScoredDay : stored
     }
 
     /// 最近一次运行算出的跨源静息心率一致性状态（阶段 4 Task 6；Task 12 据 `isInconsistent` 抑制 RHR 相关通知）。

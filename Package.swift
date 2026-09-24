@@ -86,14 +86,18 @@ let package = Package(
         // 主 app 进程的服务层；不 import ActivityKit / WidgetKit / BackgroundTasks / UserNotifications。
         // 阶段 4 Task 8：加 Experiment（会话按实验计划预排、单元入库）；ModelEngine 原本经 Ingestion 传递可见，
         // `ExperimentContextBuilder` 直接读 `DailyEngineOutput`，改为显式依赖。
+        // 阶段 4b Task 16：加 ActionEngine（结算后的日动作决定、采纳与校准落事件、字幕行、W 接周报口；`ActionService` 等）。
         .target(
             name: "AppCore",
-            dependencies: ["Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Experiment", "ModelEngine", "Storage", "HealthKitSource"]
+            dependencies: [
+                "Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Experiment", "ActionEngine", "ModelEngine", "Storage",
+                "HealthKitSource",
+            ]
         ),
         .testTarget(
             name: "AppCoreTests",
             dependencies: [
-                "AppCore", "Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Experiment", "ModelEngine", "Storage",
+                "AppCore", "Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Experiment", "ActionEngine", "ModelEngine", "Storage",
                 "HealthKitSource", "WhoopClient",
             ]
         ),

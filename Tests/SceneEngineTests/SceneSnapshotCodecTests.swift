@@ -23,7 +23,8 @@ struct SceneSnapshotCodecTests {
         weatherTimeline: [WeatherTransition(at: at(7), weather: .cloudy), WeatherTransition(at: at(13.5), weather: .rain)],
         postureTimeline: [PostureInterval(start: at(10), end: at(10.75), posture: .reading, positionDelta: 0)],
         eveningEntryAt: at(20),
-        ageLineUntil: at(10.0625).addingTimeInterval(3)
+        ageLineUntil: at(10.0625).addingTimeInterval(3),
+        eveningSubtitle: nil
     )
 
     @Test("编码与改前的编码器配置（.sortedKeys + .secondsSince1970）逐字节相同；改前的字节照样解得开")

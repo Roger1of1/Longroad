@@ -388,3 +388,8 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
   （起始差 ≤ 10 分钟且重叠 ≥ 50%）合并成一条：□ 是　□ 否
 - 日常请求计数（调试页）：一天正常打开 3–5 次时当日计数 ___（主路径每次 3 次，锻炼只用余量、至多到 12）；锻炼因预算用尽没拉的日子，
   次日清晨的 48 h 回看窗补上了前一天的锻炼：□ 是　□ 否
+- `sport_name` 的词表（阶段 4b Task 16，周动作 W 的采纳）：W 只认种类为 walking / running / hiking 的锻炼（`ActionConstants.Adoption.weeklySports`，
+  与 HealthKit 的 `HKWorkoutActivityType` 名同名，比较前转小写）。只有 WHOOP 记录、没有同一次 Apple 记录的训练用 WHOOP 的 `sport_name`。
+  夹具与文档样例只见过 "running"、"walking"（另有连字符写法 "functional-fitness"）。真实回包里：户外走 = ___　跑步 = ___　徒步 = ___
+  （是否形如 "hiking/rucking"、"hiking-rucking"，大小写 ___）；与 walking / running / hiking 逐字相同：□ 是　□ 否（不同则在读库转通用记录处
+  统一归一，加一条测试钉住，不改判据）

@@ -97,6 +97,12 @@
 | R-A16 | 8.1「急性层 R2 激活期间」 | 激活期的边界 | 当夜 `acuteIsYellow`，或 [t−6, t] 内有未被 R3 撤销的红夜（与 Task 12 急性事件「7 天链式」同一时间尺度） | 常量 |
 | R-A17 | 8.2 E「好转日」 | 未定义 | 昨天投放了 X ∈ {A, B, C, D}、昨天的 X 已判「采纳」、今天 X 的来源全都不成立、今天非急性 → E 巩固句（按 X 选句，如 C 之后「昨晚睡够了，今天照旧」）；其余 E 为空行 | 选择器一处 |
 | R-A18 | Task 12「只有周动作时层记在行为层，ActionEngine 接入时再定反馈归属」 | — | 只有 W 的周报的反馈落 `actionFeedback`，不进检测器 PPV（现状是丢弃） | 协调器一处 |
+| R-A19 | 8.2 采纳信号；Task 15 实现注「读不到传 nil → 不可判」 | 一次锁屏读失败、一次没打分的早晨就把决定永久记成「不可判」，采纳率的分母系统性偏 | **顺延**（Task 16）：窗口已关但输入这次取不到——HealthKit 读失败、读库失败、次夜已结算却仍是临时结算而 C 要的 TST 未打分——不落事件，下一次结算成功后再判；名义关闭时刻（A / D / W 为 `closesAt`，B / C 为决定当地日的次日零点）+ 72 h 仍取不到才落 `unassessable`，证据记原因码（`readFailed` / `inputPending`）与 `deferralExpired`。WHOOP 锻炼没有拉取水位（只在当日预算有余量时拉），「当天的 WHOOP 锻炼还没拉到」判不出、不顺延——已知缺口，记在账本 | `AppCoreConstants.Action.adoptionDeferralLimit` 一个常量 + `ActionService+Adoption` 一处 |
+| R-A20 | 8.4 D「HRV 基线 ≥ 3 周（约 19 有效夜）」 | 累计数要整表解 `engineRun`（每条约 10 KB，三年约 11 MB） | 在读库窗（近 74 天，`AppCoreConstants.Action.historyLookbackDays`）的引擎输出里数：首个打分日后 74 天内即累计值，之后是近 74 天的下界——近 74 天连 19 个有效 HRV 夜都没有，SWC 带与单夜骤降本来也判不出 | `ActionService.decide` 一处 |
+| R-A21 | Task 14 规则 F「措辞按已发 W 的 variant 轮换」 | 送出的周报只记文案与动作码（`NotificationFacts.action` / `actionID`），没有 variant | 按送出的文案对回 W 的模板得 variant；对不上（UI 阶段改了模板）按 0 | `ActionService+Weekly` 一处；或给 `NotificationFacts` 加 `actionVariant` |
+| R-A22 | Task 16 规则 D「`eveningSubtitle` = `lines.fromEvening`」 | 最新结算还是昨天的（今天的周期还没结算）时，昨天 B / C 的晚间行会被挂到今天 20:00 的条目上 | `ActionLineReader` 只在决定的晚窗延伸过今天的 20:00 时给晚间行，否则 ""（20:00 清空）；此刻那一行照时窗（昨晚的晚窗到今晨 04:00） | 读取器一处 |
+| R-A23 | Task 16 规则 B「重算结果相同 → 不落」 | 「相同」的口径：时窗随决定时刻而变，每次重算都不同 | 比显示内容：动作、参数、措辞序号、巩固对象、文案；时窗与判定细节不比（首条显示过的为准） | `ActionService.sameOutcome` 一处 |
+| R-A24 | 「偏离量的来源」表「周期 N − 1 的步数 / strain」 | 没戴 WHOOP 的夜插了占位行时，「N − 1」指上一个真实周期还是上一行 | 指引擎的上一行（`FeatureRowBuilder` 同一套行、同一 Apple 日聚合单日口径）；上一行是占位行 → 昨日步数与前一白天 strain 为 nil（规格 4.4 不插值）；`dayIndex` 用最近一次运行写的 `engineRun` 对齐（回填插入更早的周期后整体平移，投放记录按周期号对回当前下标） | `ActionInputsBuilder` 一处 |
 
 ---
 
@@ -692,6 +698,14 @@ public enum ActionWiring {
 
 **规则 E：周报口**：`NotificationCoordinator.refreshWeekly` 把 `weeklyAction: nil` 换成 `await weeklyAction?(deliverAt, weekIndex)`；`WeeklyDigestPolicy.select` 把 `weeklyAction?.actionID` 写进 `facts.actionID`。`ActionService.weeklyCandidate`：读 (deliverAt − 28 d, deliverAt] 的 `finding` 事件、近 60 天 VO2 样本、最新 `engineRun` 的急性状态、已送出周报里 `facts.actionID == "W"` 的记录（周冷却与轮换）→ `WeeklyActionSelector.decide` → `WeeklyActionCandidate(actionID: "W", text:)`；结果按 weekIndex 缓存在 `"action.weeklyCache"`，HealthKit 读失败回退缓存（周报内容不因一次锁屏读失败而翻动）。
 
+**实现注**（Task 16 落地时补的可执行细节与从 Task 14 / 15、阶段 4 收口接过来的五件事）
+- 20:00 晚间条目（`SceneInputsBuilder.eveningEntry`）改为当地**钟面** 20:00（原「零点 + 20 h」在夏令时切换日与动作的字幕时窗差一小时）。
+- `MergedWorkoutReader.records(from:to:)`：两个来源的原始记录（WHOOP 读库同一 `whoopLookback` 与「结束 > from」、转成通用记录；Apple 现查），`workouts` 即它的合并；采纳判定吃 `records`（判据自己合并、回退 WHOOP 区间）。`ActionService` 经 `ActionSources`（闭包集合）读引擎快照、HealthKit 与锻炼，测试注入假的。
+- 锻炼读不到传 nil、绝不传 []；读不到时顺延（R-A19）。
+- `ActionAdoption.evidence` 填判据实际比较的量（`AdoptionJudge+Evidence`，与判据同一中间量）：A `walkMinutes` / `adoptedWalkMinutes` / `stepsToday` / `stepsYesterday` / `stepsRequired`；B `targetMinute` / `onsetMinute` / `lateMinutes`；C `extraSleepMinutes` / `requiredGainMinutes` / `lastNightSleepMinutes` / `nextNightSleepMinutes` / `gainedMinutes`；D `sessions` / `zonedSessions` / `highZoneSeconds` / `lowZoneFraction`；W `sessions` / `qualifyingSessions` / `vo2Samples`；顺延到期另加原因码。
+- `weeklySports` 与 `HKWorkoutActivityType.name` 的相等在 `AppCoreTests` 钉住（`@testable import HealthKitSource`）；WHOOP 的 `sport_name` 词表（夹具只见 "running"、"walking"，徒步的写法未知）进 `docs/field-validation.md` 第 17 节，行为不变（判据比较前转小写）。
+- 一次结算里决定与采纳事件各读一次（近 74 天的有效决定、全部采纳），判完的采纳并进去再做今天的决定（昨天的采纳当天就用得上）。
+
 **测试清单**
 - `输入组装：周期 N 的昨日步数取 N−1 的 Apple 日聚合、昨夜取 N 的主睡眠（MainSleepIndex 同口径）、strain 取 N−1 的周期`
 - `输入组装：历史标签并入 currentRelabels（次夜改标 EXOGENOUS 后那天变成暂停日）`
@@ -765,6 +779,8 @@ Mac 工具（`dv-inspect`）能读到新事件（`actionDecision`、`actionAdopt
 | 35 | E 巩固句（R-A17） | 选择器 | 巩固句频率、之后次日的动作 | 巩固句 > 每周 2 次 → 只在连续 2 天采纳后出 |
 | 36 | 采纳窗口宽限：A 20:00 + 2 h、D 24:00 + 2 h（裁定值，Task 15） | `ActionConstants.Adoption.closingGraceSeconds` | 判定时刻之后才到库的步数分桶与锻炼（按 `updatedAt`）占比 | 迟到 > 5% → 宽限延到 4 h |
 | 37 | W 采纳：徒步算户外有氧、「户外」由窗内合格 VO2 max 样本兜住、区间在时 zone 4–5 ≥ 15 分钟；D：各次训练合计、有训练缺区间但已知 zone 4–5 ≥ 300 s 判未采纳（裁定值，Task 15） | `ActionConstants.Adoption`、`AdoptionJudge` | 有合格锻炼却没有 VO2 样本（因而判未采纳）的周数；D 有训练缺区间时「已知超限 → 未采纳」的比例 | W 常因「有锻炼没样本」判未采纳 → 交 Roger 裁是否去掉样本条件 |
+| 38 | 采纳顺延上限：名义关闭时刻 + 72 h（R-A19，Task 16） | `AppCoreConstants.Action.adoptionDeferralLimit` | 证据带 `deferralExpired` 的采纳占比、按原因码（`readFailed` / `inputPending`）分；顺延后成功判定的等待时长分布 | 到期占比 > 5% → 延到 120 h；几乎都在 24 h 内判成 → 缩到 48 h |
+| 39 | D 冷启动的 HRV 有效夜在近 74 天的读库窗里数（R-A20，Task 16） | `AppCoreConstants.Action.historyLookbackDays` | 首个打分日 74 天之后「窗内 < 19 夜」而挡下 D 的次数 | 出现过 → 改为整表累计（加一行派生状态计数，不整表解 `engineRun`） |
 
 ---
 

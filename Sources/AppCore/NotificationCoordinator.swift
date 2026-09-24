@@ -1,3 +1,4 @@
+import ActionEngine
 import Foundation
 import Ingestion
 import ModelEngine
@@ -15,6 +16,7 @@ import VitalsCore
 /// | `notificationScheduled` | 周报预约或改约、且内容与当前预约不同 | `NotificationRecord` |
 /// | `notificationRevised` | 已推送的急性红夜后来被改标 TRANSIENT_IMMUNE（规格 7.1 R3），每条一次；不推送 | `NotificationRevision` |
 /// | `notificationFeedback` | 「有用 / 无关」动作 | `NotificationFeedback` |
+/// | `actionFeedback` | 只有周动作 W 的周报收到「有用 / 无关」（阶段 4b Task 16，裁定 R-A18） | `NotificationFeedback`（层 = 行为层） |
 ///
 /// detail 一律 `CanonicalJSON`（`.sortedKeys` + 日期 `.secondsSince1970`）。当前预约着的周报另存一份在 App Group（`weeklyPendingDefaultsKey`）：
 /// 取消时删掉，这样被取消的周报不会在过了送达时刻后被误记成送达。
@@ -28,6 +30,9 @@ import VitalsCore
 /// `crossSourceRHR` 事件）、`AppPreferences.defersAcuteAlertsToWhoop`、`NotificationReadiness`、全部反馈事件折叠出的收紧级、`isForeground()`。
 /// 读反馈失败按不收紧（宁可多推）；读不到跨源状态按一致（Task 6 同一取舍：证据不全不抑制）。
 ///
+/// **周动作**（阶段 4b Task 16 规则 E）：周报重算时经注入的 `weeklyAction(deliverAt, weekIndex)` 取「一件事」候选
+///（组合根接 `ActionService.weeklyCandidate`），交给 `WeeklyDigestPolicy.select`；没注入时恒 nil，与阶段 4 逐位相同。
+///
 /// **串行**：各入口按到达顺序排队（同 `EngineService.run`），前一个完整结束后下一个才读库——并发的两次结算不会各推一遍同一夜。
 /// 读库或落事件失败只记日志、不向上抛（触发是尽力而为，下一次触发会再来）。时刻只经注入的 `now`，日历由组合根给（app 的日历）。
 public actor NotificationCoordinator {
@@ -39,14 +44,18 @@ public actor NotificationCoordinator {
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let isForeground: @Sendable () -> Bool
+    /// 周报的「一件事」候选（类型注释「周动作」）；nil = 没有周动作。
+    private let weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "notification-decisions")
     /// 串行队列的队尾。
     private var queueTail: Task<Void, Never>?
 
+    /// - `weeklyAction`：周报的「一件事」候选（送达时刻、周序号 → 候选）；缺省 nil = 没有周动作，与阶段 4 逐位相同。
     public init(
         store: VitalsStore, engine: EngineService, scheduler: any NotificationScheduling, gate: AcuteNotificationGate,
         defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
-        isForeground: @escaping @Sendable () -> Bool
+        isForeground: @escaping @Sendable () -> Bool,
+        weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)? = nil
     ) {
         self.store = store
         self.engine = engine
@@ -56,6 +65,7 @@ public actor NotificationCoordinator {
         self.now = now
         self.calendar = calendar
         self.isForeground = isForeground
+        self.weeklyAction = weeklyAction
     }
 
     /// 结算成功之后：确认周报送达 → R3 改写 → 急性决定 → 周报重算。
@@ -93,7 +103,11 @@ public actor NotificationCoordinator {
     }
 
     /// 反馈的本体，不需要引擎：组合根还没建好协调器（锁屏时从通知动作冷启动、HealthKit 未就绪）时 app 直接调它，反馈不丢。
-    /// 返回落下的那条；id 找不到、或是只有周动作的周报（不是检测器的发现，不进 PPV）时 nil。
+    /// 返回落下的那条；id 找不到时 nil。
+    ///
+    /// 只有周动作的周报（`featureKey == nil`）不是检测器的发现、不进 PPV：带 W 的（`actionID == "W"`）落 `actionFeedback`
+    ///（阶段 4b Task 16，裁定 R-A18；`DetectorTightening` 只读 `notificationFeedback`，收紧级不变），其余（这一版之前、没有动作码的）
+    /// 照旧忽略、返回 nil。
     @discardableResult
     public static func recordFeedback(
         store: VitalsStore, defaults: SharedDefaults, notificationID: String, useful: Bool, at: Date
@@ -104,14 +118,18 @@ public actor NotificationCoordinator {
             logger.notice("反馈的通知 \(notificationID, privacy: .public) 不在已送出记录里，忽略")
             return nil
         }
-        guard record.facts.featureKey != nil else {
-            logger.notice("只有周动作的周报的反馈不进检测器 PPV，忽略")
+        let kind: String
+        if record.facts.featureKey != nil {
+            kind = AppCoreConstants.Notification.feedbackEventKind
+        } else if record.facts.actionID == ActionID.weeklyAerobic.rawValue {
+            kind = AppCoreConstants.Action.feedbackEventKind
+        } else {
+            logger.notice("只有周动作、又没有动作码的周报的反馈不进检测器 PPV，忽略")
             return nil
         }
         let feedback = NotificationFeedback(notificationID: notificationID, layer: record.facts.layer, useful: useful, at: at)
         try await store.appendEvent(
-            cycleID: record.cycleID ?? "", kind: AppCoreConstants.Notification.feedbackEventKind,
-            detail: try CanonicalJSON.encode(feedback), at: at
+            cycleID: record.cycleID ?? "", kind: kind, detail: try CanonicalJSON.encode(feedback), at: at
         )
         return feedback
     }
@@ -231,9 +249,10 @@ public actor NotificationCoordinator {
             let findings = try await Self.datedFindings(
                 try await store.events(kind: EngineService.findingEventKind, from: earliest, to: .distantFuture), store: store
             )
+            let action = await weeklyAction?(deliverAt, weekIndex)
             let record = WeeklyDigestPolicy.select(
                 candidates: WeeklyDigestPolicy.candidates(findings: findings), delivered: delivered, guards: guards,
-                since: since, weeklyAction: nil, deliverAt: deliverAt, weekIndex: weekIndex
+                since: since, weeklyAction: action, deliverAt: deliverAt, weekIndex: weekIndex
             )
             let pending = Self.loadPending(defaults)
             guard let record else {
@@ -309,8 +328,8 @@ public actor NotificationCoordinator {
 
     // MARK: - 私有：读写
 
-    /// 全部已送出的通知（解不开的跳过）。
-    private static func sentRecords(store: VitalsStore) async throws -> [NotificationRecord] {
+    /// 全部已送出的通知（解不开的跳过）。模块内可见：`ActionService` 的周冷却与 W 采纳读同一份（不另写一份解码）。
+    static func sentRecords(store: VitalsStore) async throws -> [NotificationRecord] {
         try await store.events(kind: AppCoreConstants.Notification.sentEventKind).compactMap {
             try? CanonicalJSON.decode(NotificationRecord.self, from: $0.detail)
         }

@@ -1,3 +1,4 @@
+import ActionEngine
 import AgeEngine
 import AppCore
 import Experiment
@@ -50,6 +51,10 @@ import WhoopClient
 /// 跨源一致性与改标），交给触发中枢；急性日闸（`AcuteNotificationGate`，计数在 App Group）只建一次。「有用 / 无关」动作经
 /// `NotificationResponseAdapter` → `recordNotificationFeedback`：协调器还没建好（锁屏时从通知动作冷启动、档案未就绪）时直接落反馈事件。
 /// 前台与否记在 `ForegroundFlag`（触发 2 置 true，`scenePhase` 离开 `.active` 置 false），协调器据它选横幅通道。
+///
+/// 阶段 4b Task 16：动作引擎（`ActionWiring`）。字幕行的读取器（`ActionLineReader`）随场景服务建一次、不依赖档案，场景服务每次写快照
+/// 经它取此刻的动作行与 20:00 起的行；`ActionService`（结算后的决定、采纳、校准与周候选）随档案重建，交给触发中枢（结算后、场景刷新前
+/// 决定）与通知协调器（周报的「一件事」W）。
 @Observable @MainActor
 final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
@@ -179,12 +184,15 @@ final class AppEnvironment {
                 ForecastCalibrationJob(store: store, defaults: defaults, calendar: calendar, now: now),
             ]
         )
+        // 字幕行上的动作（阶段 4b Task 16）：只读最新结算周期的决定，不依赖档案，随场景服务建一次。
+        let actionLines = ActionWiring.lineReader(store: store, calendar: calendar)
         let scene = SceneService(
             store: store, health: health, reloader: reloader, budget: reloadBudget,
             defaults: defaults, now: now, calendar: calendar,
             protectedDataAvailable: { await MainActor.run { UIApplication.shared.isProtectedDataAvailable } },
             // 精神预报的个人参数（阶段 4 Task 11）：每次刷新读一次，校准周任务改了下一次刷新就生效。
-            forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters }
+            forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters },
+            actionLines: { await actionLines.lines(at: $0) }
         )
         self.scene = scene
         let experiments = ExperimentWiring.unitService(
@@ -721,9 +729,14 @@ final class AppEnvironment {
         self.coordinator = coordinator
         let foreground = self.foreground
         let experiments = self.experiments
+        // 动作引擎（阶段 4b Task 16）：持有档案与引擎服务，随它们重建。
+        let actions = ActionWiring.service(
+            store: store, engine: engine, health: health, defaults: defaults, profile: newProfile, now: now, calendar: calendar
+        )
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
-            now: now, calendar: calendar, isForeground: { foreground.isActive }
+            now: now, calendar: calendar, isForeground: { foreground.isActive },
+            weeklyAction: { await actions.weeklyCandidate(deliverAt: $0, weekIndex: $1) }
         )
         self.notificationCoordinator = notificationCoordinator
         let hub = TriggerHub(
@@ -731,7 +744,8 @@ final class AppEnvironment {
             backfill: { await backfill.run(engine: engine) },
             lateOutcomes: { await experiments.fillLateOutcomes() },
             weeklyJobs: weeklyJobs,
-            notifications: notificationCoordinator
+            notifications: notificationCoordinator,
+            actions: actions
         )
         self.hub = hub
         backgroundRefresh = BackgroundRefreshRunner(scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar)

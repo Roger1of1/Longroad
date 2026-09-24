@@ -47,7 +47,8 @@ enum Fixture {
         weather: [WeatherTransition] = [],
         postures: [PostureInterval] = [],
         eveningEntryAt: Date? = at(hour: 20),
-        ageLineUntil: Date? = nil
+        ageLineUntil: Date? = nil,
+        eveningSubtitle: String? = nil
     ) -> SceneSnapshot {
         SceneSnapshot(
             base: base,
@@ -55,7 +56,8 @@ enum Fixture {
             weatherTimeline: weather,
             postureTimeline: postures,
             eveningEntryAt: eveningEntryAt,
-            ageLineUntil: ageLineUntil
+            ageLineUntil: ageLineUntil,
+            eveningSubtitle: eveningSubtitle
         )
     }
 

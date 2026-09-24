@@ -39,6 +39,11 @@ import os
 ///（急性红色要及时：排在补填与周任务之前；它自己确认周报送达、重算周报）；触发 2（前台）这次没有结算成功（已结算、待打分、
 /// 限流等）时调 `notifications.appBecameActive()`（确认周报送达、重算周报）——结算成功的那次，`afterSettlement` 已做同样的事。
 ///
+/// **动作决定**（阶段 4b Task 16 规则 C）：结算成功（`settled` / `provisional` / `corrected`）后、**场景刷新之前**调
+/// `actions.afterSettlement()`（到期校准 → 窗口已关的采纳 → 今天的决定），结算后的第一张快照就带上字幕行；排在场景刷新之后的话，
+/// 那张快照读不到今天的决定，整天没有字幕直到下一次刷新。完整顺序：结算 → 动作决定 → 场景刷新 → 检测器通知 → 迟到补填 → 周任务。
+/// 其余结果（已结算、待打分、无数据、限流、需重授权）都不决定。
+///
 /// 任何一步抛错记日志、不向上抛：触发是尽力而为，下一个触发会再来。锁屏读不到 HealthKit（`AppCoreError.healthDataLocked`）只记一条 notice。
 public actor TriggerHub {
     /// 睡眠观察者的第二道过滤：WHOOP 写入的 `endDate` 在最近 12 小时内（规格 11.4 触发 1）。
@@ -64,6 +69,7 @@ public actor TriggerHub {
     private let lateOutcomes: LateOutcomeFill?
     private let weeklyJobs: WeeklyJobRunner?
     private let notifications: NotificationCoordinator?
+    private let actions: ActionService?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "trigger-hub")
 
     private var sceneRefresh: SceneRefresh?
@@ -76,13 +82,15 @@ public actor TriggerHub {
     /// - `lateOutcomes`：实验单元的迟到补填（见类型注释）；nil 时不做（测试或阶段 4 之前的组合）。
     /// - `weeklyJobs`：周任务运行器（见类型注释）；nil 时不跑周任务（测试或阶段 4 之前的组合）。
     /// - `notifications`：检测器通知的协调器（见类型注释）；nil 时不做通知决定（测试或阶段 4 Task 12 之前的组合）。
+    /// - `actions`：动作引擎的服务（见类型注释「动作决定」）；nil 时不做动作决定，其余行为与阶段 4 逐位相同。
     public init(
         coordinator: any SettlementPerforming, scene: SceneService, health: HealthKitSource,
         focus: FocusSessionService? = nil, now: @escaping @Sendable () -> Date,
         backfill: BackfillRun? = nil,
         lateOutcomes: LateOutcomeFill? = nil,
         weeklyJobs: WeeklyJobRunner? = nil,
-        notifications: NotificationCoordinator? = nil
+        notifications: NotificationCoordinator? = nil,
+        actions: ActionService? = nil
     ) {
         self.coordinator = coordinator
         self.scene = scene
@@ -93,6 +101,7 @@ public actor TriggerHub {
         self.lateOutcomes = lateOutcomes
         self.weeklyJobs = weeklyJobs
         self.notifications = notifications
+        self.actions = actions
     }
 
     // MARK: - 首次启动回填（规格 11.3）
@@ -104,6 +113,7 @@ public actor TriggerHub {
         let result = await backfill()
         if result.requiresResettlement {
             let settlement = await coordinator.settle(trigger: .backfill)
+            await decideActions(after: settlement)
             await refreshScene(settlementChanged: takeNewSettlement(settlement))
             await afterSuccessfulSettlement(settlement)
         }
@@ -115,6 +125,7 @@ public actor TriggerHub {
     /// 触发 2（前台）+ 一次场景刷新（新结算按结算、否则按位置 / 姿态）+ 会话兜底；这次没有结算成功时确认与重算周报（类型注释「检测器通知」）。
     public func appBecameActive() async {
         let result = await coordinator.settle(trigger: .foreground)
+        await decideActions(after: result)
         await refreshScene(settlementChanged: takeNewSettlement(result))
         await afterSuccessfulSettlement(result)
         if !Self.isSuccessfulSettlement(result) {
@@ -125,6 +136,7 @@ public actor TriggerHub {
     /// 触发 3（解锁后重跑一次）：结算，并补一次场景刷新——锁屏期间的后台唤醒读不到 HealthKit、场景刷新是静默跳过的。
     public func protectedDataAvailable() async {
         let result = await coordinator.settle(trigger: .protectedDataAvailable)
+        await decideActions(after: result)
         await refreshScene(settlementChanged: takeNewSettlement(result))
         await afterSuccessfulSettlement(result)
     }
@@ -158,6 +170,7 @@ public actor TriggerHub {
             return
         }
         let result = await coordinator.settle(trigger: .healthKitSleepObserver)
+        await decideActions(after: result)
         if takeNewSettlement(result) {
             await refreshScene(settlementChanged: true)
         }
@@ -208,6 +221,7 @@ public actor TriggerHub {
             logger.notice("后台刷新超过 \(timeout, privacy: .public) 秒，按失败结束")
             return false
         }
+        await decideActions(after: result)
         await refreshScene(settlementChanged: takeNewSettlement(result))
         await afterSuccessfulSettlement(result)
         if backfill != nil {
@@ -219,7 +233,13 @@ public actor TriggerHub {
         return true
     }
 
-    // MARK: - 私有：结算成功之后（检测器通知、实验单元的迟到补填、周任务）
+    // MARK: - 私有：结算成功之后（动作决定；检测器通知、实验单元的迟到补填、周任务）
+
+    /// 结算成功才做动作决定（见类型注释「动作决定」）；排在场景刷新之前。
+    private func decideActions(after result: SettlementResult) async {
+        guard Self.isSuccessfulSettlement(result) else { return }
+        await actions?.afterSettlement()
+    }
 
     /// 结算成功（本次写了结算：`settled` / `provisional` / `corrected`）才先做通知决定、再补填、再跑到期的周任务；其余结果都不调
     ///（见类型注释）。通知在最前：急性红色要及时，不等补填与周分析。补填在周任务前：周分析读到的是补过心率的单元。

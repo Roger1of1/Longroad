@@ -1,6 +1,6 @@
 import Foundation
 
-/// 周报的「一件事」候选（规格 8.2 的周动作）。ActionEngine（规格第 8 节，本计划范围外）以后给；现在恒 nil，只留入口。
+/// 周报的「一件事」候选（规格 8.2 的周动作）：`ActionService.weeklyCandidate` 给（阶段 4b Task 16），`actionID` = "W"。
 public struct WeeklyActionCandidate: Sendable, Equatable, Codable {
     public let actionID: String
     public let text: String

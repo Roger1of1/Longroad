@@ -21,7 +21,7 @@ struct SceneScreenFrameTests {
     private static func snapshot(base: SceneParameters, generatedAt: Date, postureTimeline: [PostureInterval] = []) -> SceneSnapshot {
         SceneSnapshot(
             base: base, generatedAt: generatedAt, weatherTimeline: [], postureTimeline: postureTimeline,
-            eveningEntryAt: nil, ageLineUntil: nil
+            eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil
         )
     }
 
