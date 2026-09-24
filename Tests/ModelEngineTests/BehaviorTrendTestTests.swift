@@ -414,7 +414,7 @@ struct BehaviorTrendTestTests {
         #expect(BehaviorTrendTest.evaluate(key: .sleepOnsetShift, weekly: weekly, practicalThreshold: 1800) == nil)
     }
 
-    // MARK: - evaluate：月份哑变量、窗口、顺序、非法输入
+    // MARK: - evaluate：跨月、窗口、顺序、非法输入
 
     @Test("回归只有截距与周序斜率（2.2.0 去月份项）：跨 1、2 月的 8 周下降不再被月份哑变量吸收——斜率 −385.71、P = 0.99810、累计 −2700 → 发现")
     func monthBoundaryDoesNotAbsorbDecline() throws {
