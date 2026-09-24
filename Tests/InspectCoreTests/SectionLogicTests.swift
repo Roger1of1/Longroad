@@ -56,6 +56,13 @@ struct SectionLogicTests {
         #expect(text.contains("其中 1 夜两个通道都没有 z"))
     }
 
+    @Test("数据覆盖：窗长 > 18 h 的旧口径多日窗单独点出条数；没有就不写")
+    func multiDayDailiesAreFlagged() {
+        #expect(CoverageSection.multiDayNote(0).isEmpty)
+        #expect(CoverageSection.multiDayNote(3).contains("旧口径多日窗 3 条"))
+        #expect(CoverageSection.multiDayNote(3).contains("> 18 h"))
+    }
+
     @Test("年化红色超过目标两倍才提示")
     func redRateVerdictThreshold() {
         let target = 365.25 / EngineParameters.CUSUM.targetARL0Days

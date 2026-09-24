@@ -34,7 +34,7 @@ import VitalsCore
 ///    （`cycle.end == nil`）还没有它 —— 恒为 nil，即使 API 把 `score_state` 标成了 SCORED（R-1-13：WHOOP
 ///    文档没写开放周期的 score 形态；若实机是 SCORED + 半天累积值，那不是这条规则要的「自己那个完整白天」，
 ///    详见 `init(cycle:mainSleep:recovery:...)` 的 `!cycle.isOpen` 守卫）。
-///    `steps` / `walkingSpeed` / `standHours` / `vo2Max` 同理，Apple 白天窗 = `[sleepEnd, cycle.end)`。
+///    `steps` / `walkingSpeed` / `standHours` / `vo2Max` 同理，Apple 白天窗 = `[sleepEnd, min(cycle.end, sleepEnd + 18 h))`（`DayBoundary.daytimeWindow`，只含一个清醒日）。
 /// 2. **紧挨在 `row[t]` 那一夜之前的白天是 `row[t−1]` 的白天。** 规格 5.3 的 `Strain_{t−1}`、规格 5.2 TRAINING 的
 ///    「当夜」都取 `row[t−1].strain`；TRAINING 的「次夜」取 `row[t−2].strain`（R-17-3）。
 ///    可执行形式是 `precedingDaytimeStrain(rows:at:)`。

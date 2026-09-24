@@ -131,6 +131,27 @@ struct FeatureRowBuilderTests {
         #expect(rows[1].labels.isEmpty)
     }
 
+    @Test("窗长超过一个清醒日（> 18 h，2026-09-24 之前的口径落库的多日窗）的日聚合：步数与站立按缺失，步速与 VO2 max 照用；18 h 以内照用")
+    func multiDayAppleWindowDropsAdditiveFields() throws {
+        let set = EngineFixtures.consecutiveDays(2)
+        func daily(day: Int, hours: Double) -> AppleDailyRecord {
+            let start = EngineFixtures.date(day: day + 1, hour: 7)
+            return AppleDailyRecord(
+                cycleID: CycleID("\(day + 1)"), windowStart: start, windowEnd: start.addingTimeInterval(hours * 3_600),
+                steps: 16_000, walkingSpeed: 1.3, vo2Max: 44, standHours: 22, heartSampleCount: 400, fetchedAt: start
+            )
+        }
+        let rows = build(set, appleDailies: [CycleID("1"): daily(day: 0, hours: 40), CycleID("2"): daily(day: 1, hours: 18)])
+        #expect(rows[0].steps == nil)
+        #expect(rows[0].standHours == nil)
+        #expect(rows[0].walkingSpeed == 1.3)
+        #expect(rows[0].vo2Max == 44)
+        #expect(rows[1].steps == 16_000)
+        #expect(rows[1].standHours == 22)
+        #expect(!daily(day: 0, hours: 40).coversSingleWakingDay)
+        #expect(daily(day: 1, hours: 18).coversSingleWakingDay)
+    }
+
     @Test("间隔恰好 36 小时不算缺周期，超过 36 小时才插占位")
     func gapThresholdIsExclusive() {
         let first = EngineFixtures.cycle(day: 0)

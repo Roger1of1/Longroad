@@ -151,8 +151,13 @@ actor FakeBackfillHealth: HealthSummarising {
         self.delay = delay
     }
 
+    /// 读到的记录的版本戳（`fetchedAt`）；nil = 窗口终点。生产以查询时刻为戳，库按戳拒收乱序的旧版本——
+    /// 测试要「先落一条旧口径记录、再让重拉覆盖它」时，把戳设得比那条记录晚。
+    private(set) var fetchStamp: Date?
+
     func setLocked(_ locked: Bool) { self.locked = locked }
     func setSourceCacheReady(_ ready: Bool) { sourceCacheReady = ready }
+    func setFetchStamp(_ stamp: Date?) { fetchStamp = stamp }
 
     func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
         calls.append(cycleID)
@@ -166,7 +171,7 @@ actor FakeBackfillHealth: HealthSummarising {
         return AppleDailyRecord(
             cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,
             steps: 8_000, walkingSpeed: 1.3, vo2Max: nil, standHours: 11,
-            heartSampleCount: 140, fetchedAt: window.upperBound
+            heartSampleCount: 140, fetchedAt: fetchStamp ?? window.upperBound
         )
     }
 

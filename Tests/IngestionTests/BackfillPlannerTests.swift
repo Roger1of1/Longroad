@@ -52,11 +52,25 @@ struct BackfillPlannerTests {
         recoveries[CycleID("13")] = nil
         let plan = BackfillPlanner.dailyTargets(
             cycles: cycles.reversed(), sleeps: sleeps, recoveries: recoveries,
-            existingDailies: [CycleID("12")]                              // 第 11 天已有日聚合（日常路径落过）
+            existingWindows: [CycleID("12"): EngineFixtures.date(day: 12, hour: 7)..<EngineFixtures.date(day: 12, hour: 23)]  // 第 11 天已有日聚合（日常路径落过）
         )
         #expect(plan.targets.map(\.cycleID) == [CycleID("11"), CycleID("14"), CycleID("15")])
         #expect(plan.targets.first?.window == EngineFixtures.date(day: 11, hour: 7)..<EngineFixtures.date(day: 11, hour: 23))
         #expect(plan.unavailable == 1)
+    }
+
+    @Test("已有日聚合但窗口与现行白天窗不同（2026-09-24 之前的多日窗口径、或主睡眠被 WHOOP 改过）：重新聚合；窗口相同的不重查")
+    func dailyTargetsRefetchStaleWindows() {
+        let set = EngineFixtures.consecutiveDays(3, from: 30)
+        let current = EngineFixtures.date(day: 31, hour: 7)..<EngineFixtures.date(day: 31, hour: 23)
+        let stale = EngineFixtures.date(day: 32, hour: 7)..<EngineFixtures.date(day: 34, hour: 23)   // 旧口径的 64 h 窗
+        let plan = BackfillPlanner.dailyTargets(
+            cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries,
+            existingWindows: [CycleID("31"): current, CycleID("32"): stale]
+        )
+        #expect(plan.targets.map(\.cycleID) == [CycleID("32"), CycleID("33")])
+        #expect(plan.targets.first?.window == EngineFixtures.date(day: 32, hour: 7)..<EngineFixtures.date(day: 32, hour: 23))
+        #expect(plan.unavailable == 0)
     }
 
     @Test("日聚合按 recovery 指向的睡眠配主睡眠（WHOOP 自己给的答案优先于入睡时刻）")
@@ -66,7 +80,7 @@ struct BackfillPlannerTests {
         let alt = EngineFixtures.sleep(day: 20, onsetHour: 22.9, durationHours: 7, id: "alt")
         let plan = BackfillPlanner.dailyTargets(
             cycles: [cycle], sleeps: [EngineFixtures.sleep(day: 20), alt],
-            recoveries: [CycleID("21"): EngineFixtures.recovery(day: 20, sleepID: "alt")], existingDailies: []
+            recoveries: [CycleID("21"): EngineFixtures.recovery(day: 20, sleepID: "alt")], existingWindows: [:]
         )
         #expect(plan.targets.first?.window.lowerBound == alt.end)
     }

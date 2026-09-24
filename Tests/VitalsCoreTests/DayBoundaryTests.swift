@@ -154,6 +154,28 @@ struct DayBoundaryTests {
         #expect(window.upperBound == date(hours(47)))
     }
 
+    @Test("没戴 WHOOP 的夜让周期延长到第三天晚上：白天窗截到起床后 18 h，只含起床那一个清醒日（2026-09-24 口径）")
+    func extendedCycleDaytimeIsCapped() throws {
+        // 23:00 入睡、07:00 起床；次夜没戴 WHOOP，周期到第三天 23:00 才闭合（48 h）。
+        // 旧口径 [07:00, 第三天 23:00) 跨两个白天，步数按窗累加进一行（翻倍）。
+        let c = cycle("1", start: hours(23), end: hours(71))
+        let s = sleep("s1", start: hours(23), end: hours(31))
+        let window = try #require(DayBoundary.daytimeWindow(for: c, mainSleep: s))
+        #expect(window == date(hours(31))..<date(hours(49)))       // 07:00 → 次日 01:00
+        #expect(DayBoundary.maximumDaytimeLength == hours(18))
+    }
+
+    @Test("清醒不到 18 h 的日子不截（窗止于下一次入睡）；恰好 18 h 等于上限；更长的只截掉起床 18 h 之后的尾巴")
+    func daytimeCapOnlyTrimsBeyondEighteenHours() throws {
+        let s = sleep("s1", start: hours(23), end: hours(31))
+        let lateNight = cycle("1", start: hours(23), end: hours(48.5))     // 次日 00:30 入睡：清醒 17.5 h
+        #expect(DayBoundary.daytimeWindow(for: lateNight, mainSleep: s) == date(hours(31))..<date(hours(48.5)))
+        let exact = cycle("2", start: hours(23), end: hours(49))
+        #expect(DayBoundary.daytimeWindow(for: exact, mainSleep: s) == date(hours(31))..<date(hours(49)))
+        let allNighter = cycle("3", start: hours(23), end: hours(53))      // 次日 05:00 才睡：清醒 22 h
+        #expect(DayBoundary.daytimeWindow(for: allNighter, mainSleep: s) == date(hours(31))..<date(hours(49)))
+    }
+
     @Test("进行中周期没有白天窗口：白天还没结束，不能聚合")
     func openCycleHasNoDaytimeWindow() {
         let c = cycle("O", start: hours(23), end: nil)

@@ -16,12 +16,14 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
 
     /// 数据口径。`production` 是生产路径的真实行为；其余是敏感性对照，用来把「算法」与「数据形状」分开。
     public enum DataVariant: String, Hashable, Sendable, CaseIterable {
-        /// 生产口径：RHR 为整数（WHOOP API）、没戴 WHOOP 的夜让前一周期延长、Apple 窗内的步数与站立按窗累加。
+        /// 生产口径：RHR 为整数（WHOOP API）、没戴 WHOOP 的夜让前一周期延长、Apple 窗只含起床那一个白天
+        ///（`DayBoundary.daytimeWindow` 的 18 h 上限，2026-09-24 起）。
         case production
         /// RHR 不取整。
         case unroundedRHR
-        /// Apple 窗覆盖几个白天就把步数与站立除以几（假设接入层按天均摊），其余同生产口径。
-        case perDayAppleWindows
+        /// 2026-09-24 之前的 Apple 窗口径：窗到 cycle.end，延长的周期把两三个白天的步数与站立累加进一行，其余同生产口径。
+        /// 用来单独量出窗口修正对各层的影响（采纳后的第一次回放与采纳前的预测对照）。
+        case legacyAppleWindows
         /// 只留 AR(1) 噪声与 RHR 取整：没有饮酒、训练、晚睡、时差、黄体期、热夜、季节、慢波动的生理效应，也没有缺失。
         /// 日历与标签照旧（周末、训练日、出行仍打标签），量的是方法本身在「理想数据」上的误报。
         case noiseOnly
@@ -117,7 +119,7 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         switch data {
         case .production: return base
         case .unroundedRHR: return base + "·RHR 不取整"
-        case .perDayAppleWindows: return base + "·Apple 窗按天均摊"
+        case .legacyAppleWindows: return base + "·Apple 窗旧口径（多日累加）"
         case .noiseOnly: return base + "·只有噪声"
         }
     }

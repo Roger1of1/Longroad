@@ -37,8 +37,10 @@ public enum UserReplay {
         return result
     }
 
-    /// 每行的 Apple 窗覆盖了几个白天：真实周期 = 到下一个记录到的夜为止的夜数；占位行 0。
-    public static func daytimeSpans(rows: [FeatureRow], records: SyntheticRecords) -> [Int] {
+    /// 每行的 Apple 窗覆盖了几个白天：生产口径真实周期恒为 1（窗只含起床那一天）；旧口径 = 到下一个记录到的夜为止的夜数；占位行 0。
+    public static func daytimeSpans(
+        rows: [FeatureRow], records: SyntheticRecords, data: ReplayScenario.DataVariant = .production
+    ) -> [Int] {
         let recordedNights = records.nightByCycle.values.sorted()
         var next: [Int: Int] = [:]
         for (index, night) in recordedNights.enumerated() {
@@ -46,7 +48,7 @@ public enum UserReplay {
         }
         return rows.map { row in
             guard let night = records.nightByCycle[row.cycleID], let following = next[night] else { return 0 }
-            return following - night
+            return data == .legacyAppleWindows ? following - night : 1
         }
     }
 
@@ -64,7 +66,7 @@ public enum UserReplay {
         let anchor = user.anchor
         let rows = rows(records: records, anchor: anchor)
         let nightOfRow = nights(rows: rows, records: records)
-        let spans = daytimeSpans(rows: rows, records: records)
+        let spans = daytimeSpans(rows: rows, records: records, data: scenario.data)
         let profile = user.profile
         let rhrOptions = BaselineOptions.forProfile(profile).restricted(to: [.sleepRHR])
         let seed = ReplaySeed.derive(population: user.traits.populationSeed, user: user.traits.userIndex, stream: .engine)

@@ -460,6 +460,105 @@ struct BackfillServiceTests {
         #expect(try await all(store).dailies == 89)
     }
 
+    // MARK: - 白天窗口径修订（2026-09-24：18 h 上限）
+
+    /// 第 50 天周期（"51"）在旧口径下的多日窗：[第 51 天 07:00, 第 52 天 23:00)，40 h、两个白天的步数累加。
+    /// 版本戳第 99 天：晚于回填落的那条（窗口终点第 51 天 23:00），才盖得上去（库按戳拒收乱序的旧版本）；
+    /// 随后的重拉把假 HealthKit 的戳设到 now，再盖回来。
+    private static func staleDaily() -> AppleDailyRecord {
+        AppleDailyRecord(
+            cycleID: CycleID("51"),
+            windowStart: EngineFixtures.date(day: 51, hour: 7), windowEnd: EngineFixtures.date(day: 52, hour: 23),
+            steps: 16_000, walkingSpeed: 1.3, vo2Max: nil, standHours: 22, heartSampleCount: 280,
+            fetchedAt: EngineFixtures.date(day: 99)
+        )
+    }
+
+    @Test("白天窗口径修订：回填完成后的下一次触发，把窗口与现行不同的日聚合按现行窗重拉、全量重放一次、作废本周周更、要求重结算；记下修订版本后不再做")
+    func completedBackfillRevisesStaleDailyWindows() async throws {
+        let store = try makeStore()
+        let health = FakeBackfillHealth()
+        let engine = FakeEngine()
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: health)
+        guard case .completed = await service.run(engine: engine) else {
+            Issue.record("应完成")
+            return
+        }
+        // 旧版本落库的多日窗（真机上 2026-09-24 之前跑过的回填与日常结算）。
+        #expect(try await store.ingest(appleDaily: Self.staleDaily(), fetchedAt: Self.now) != .unchanged)
+        await health.setFetchStamp(Self.now)
+        try await store.saveState(featureKey: AgeService.weeklyFeatureKey, payload: Data("{}".utf8), engineVersion: "x", at: Self.now)
+        let queriedBefore = await health.calls.count
+
+        #expect(await service.run(engine: engine) == .revisedDailyWindows(1))
+        #expect(BackfillRunResult.revisedDailyWindows(1).requiresResettlement)
+        #expect(Array(await health.calls.dropFirst(queriedBefore)) == [CycleID("51")], "只重拉窗口不同的那一条")
+        let revised = try #require(try await store.appleDailies(from: .distantPast, to: .distantFuture).first { $0.cycleID == CycleID("51") })
+        #expect(revised.windowStart == EngineFixtures.date(day: 51, hour: 7))
+        #expect(revised.windowEnd == EngineFixtures.date(day: 51, hour: 23))
+        #expect(revised.coversSingleWakingDay)
+        #expect(await engine.calls == [
+            FakeEngine.Call(cycleID: CycleID("99"), forceReplay: true), FakeEngine.Call(cycleID: CycleID("99"), forceReplay: true),
+        ])
+        #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey) == nil)
+        let progress = try #require(await service.progress())
+        #expect(progress.phase == .completed)
+        #expect(progress.dailyWindowRevision == BackfillPlanner.dailyWindowRevision)
+        #expect(progress.dailyWindowsRevised == 1)
+
+        // 修订过了：再触发什么也不做。
+        #expect(await service.run(engine: engine) == .alreadyCompleted)
+        #expect(await health.calls.count == queriedBefore + 1)
+        #expect(await engine.calls.count == 2)
+    }
+
+    @Test("白天窗口径修订遇锁屏或没有引擎：已读到的落库、不写修订版本；解锁、有了引擎后只补没做完的那一步")
+    func dailyWindowRevisionResumes() async throws {
+        let store = try makeStore()
+        let health = FakeBackfillHealth()
+        let engine = FakeEngine()
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: health)
+        guard case .completed = await service.run(engine: engine) else {
+            Issue.record("应完成")
+            return
+        }
+        #expect(try await store.ingest(appleDaily: Self.staleDaily(), fetchedAt: Self.now) != .unchanged)
+        await health.setFetchStamp(Self.now)
+
+        await health.setLocked(true)
+        #expect(await service.run(engine: engine) == .alreadyCompleted)
+        #expect(await service.progress()?.dailyWindowRevision == nil)
+        #expect(await engine.calls.count == 1)
+
+        // 解锁但档案缺失（没有引擎）：重拉落库、记「待重放」，不写修订版本。
+        await health.setLocked(false)
+        #expect(await service.run(engine: nil) == .alreadyCompleted)
+        let pending = try #require(await service.progress())
+        #expect(pending.dailyWindowRevision == nil)
+        #expect(pending.dailyWindowReplayPending == true)
+        let queried = await health.calls.count
+
+        // 有了引擎：不再重拉（窗口已是现行的），只补一次全量重放。
+        #expect(await service.run(engine: engine) == .revisedDailyWindows(1))
+        #expect(await health.calls.count == queried)
+        #expect(await engine.calls.count == 2)
+        #expect(await service.progress()?.dailyWindowRevision == BackfillPlanner.dailyWindowRevision)
+    }
+
+    @Test("2026-09-24 之前的进度行（没有修订字段）照样解得开：修订版本为 nil，下一次触发做一次修订")
+    func legacyProgressDecodes() throws {
+        var progress = BackfillProgress(window: BackfillPlanner.window(endingAt: Self.now), startedAt: Self.now)
+        progress.phase = .completed
+        let encoder = JSONEncoder()
+        var json = try #require(JSONSerialization.jsonObject(with: encoder.encode(progress)) as? [String: Any])
+        json.removeValue(forKey: "dailyWindowRevision")
+        json.removeValue(forKey: "dailyWindowReplayPending")
+        json.removeValue(forKey: "dailyWindowsRevised")
+        let decoded = try JSONDecoder().decode(BackfillProgress.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.dailyWindowRevision == nil)
+        #expect(decoded.phase == .completed)
+    }
+
     @Test("来源缓存未就绪（HealthKit 一半还没补齐）同样延后，不算失败")
     func sourceCacheNotReadyDefers() async throws {
         let store = try makeStore()

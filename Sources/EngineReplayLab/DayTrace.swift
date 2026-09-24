@@ -10,7 +10,8 @@ public struct DayTrace: Sendable, Equatable {
     /// 对应的生活计划夜（占位行取前一行的夜 + 1）。
     public let night: Int
     public let isScored: Bool
-    /// 本行 Apple 日聚合覆盖了几个白天（没戴 WHOOP 的夜让前一周期延长，窗内步数按天累加）；占位行为 0。
+    /// 本行 Apple 日聚合覆盖了几个白天：生产口径恒为 1（窗只含起床那一天）；旧口径下没戴 WHOOP 的夜让前一周期延长、
+    /// 窗内步数按天累加，可以 > 1；占位行为 0。
     public let daytimeSpan: Int
     public let layers: ActiveLayers
     /// 当夜有效标签（行标签 ∪ 急性层追加 ∪ 当时已有的改标）。

@@ -22,6 +22,11 @@ public enum FeatureRowBuilder {
 
     /// 行的顺序 = 周期时间顺序 = 引擎的「第 t 天」。
     /// - `recoveries` / `appleDailies` / `labels` 都按 `cycleID` 键控，没有的周期对应字段为 nil / 空集。
+    /// - 白天字段只代表一个清醒日（2026-09-24）：日聚合的窗长超过 `DayBoundary.maximumDaytimeLength`（旧口径落库的多日窗）时，
+    ///   步数与站立按缺失（`AppleDailyRecord.coversSingleWakingDay`）。
+    /// - 占位行**不**承接被截掉的白天（没戴 WHOOP 的夜之后那一天）：它没有主睡眠，窗口起点无从锚定，只能编一个；
+    ///   它的周期号由前一周期推出，WHOOP 之后补上那一夜时会消失，按它落库的日聚合会成孤儿；规格 4.4 缺失不插值。
+    ///   代价是每个没戴的夜丢一个白天的步数（行为层、微生命都是多日平均，按缺失处理）。
     /// - 缺主睡眠或缺 recovery 的周期仍出一行（字段 nil）。
     /// - 相邻周期开始时刻相差 > `missingCycleGapThreshold` 时，从前一周期开始每隔 `nominalCycleLength`
     ///   插一条 `FeatureRow.missing`，直到与下一周期的距离 ≤ 阈值；占位行沿用前一周期的时区（风险闸约定）。
@@ -68,10 +73,13 @@ public enum FeatureRowBuilder {
             let recovery = recoveries[cycle.cycleID]
             let mainSleep = mainSleeps.mainSleep(for: cycle, recovery: recovery)
             let daily = appleDailies[cycle.cycleID]
+            // 一行的白天字段只代表一个清醒日：跨了多个白天的旧口径窗，按窗累加的量（步数、站立）按缺失；
+            // 均值（步速）与窗起点那天的 VO2 max 估计照用。
+            let singleDay = daily?.coversSingleWakingDay == true ? daily : nil
             rows.append(FeatureRow(
                 cycle: cycle, mainSleep: mainSleep, recovery: recovery,
-                steps: daily?.steps, walkingSpeed: daily?.walkingSpeed,
-                vo2Max: daily?.vo2Max, standHours: daily?.standHours,
+                steps: singleDay?.steps, walkingSpeed: daily?.walkingSpeed,
+                vo2Max: daily?.vo2Max, standHours: singleDay?.standHours,
                 labels: labels[cycle.cycleID] ?? []
             ))
             previous = cycle
