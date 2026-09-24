@@ -67,3 +67,25 @@
 - ingest 之后引擎之前抛错丢一次重放信号——次日 N−1 闭合必 `.replaced`，自愈 ≤ 1 天。
 - 一个文件多个顶层类型的模式（阶段 1 已裁定接受）。
 - **Whoop 时间戳解析保留旧解析器**（`WhoopClient` 的 `.iso8601WithFractionalSeconds`，内部用 `ISO8601DateFormatter`）：`ISO8601FormatStyle` 与 `ISO8601DateFormatter` 对 `.203Z` 这类毫秒解出的 `Double` 差 1 ulp，换了之后新拉的时刻与已落库的逐位对不上。若将来要换，需一次性全量重放。
+
+## 五、阶段 4 收口留下的（2026-09-24）
+
+- **CN 2027 调休安排发布后发版更新 `Holidays.json`**。内置表 CN 只覆盖 2024–2026（GB / JP / US 到 2027）；国务院办公厅通常 10–11 月
+  发布次年安排（2023-10-25、2024-11-12、2025-11-04）。不发版的话，从夜锚点日 2026-12-01 起引擎落 `holiday.yearNotCovered`
+  （reason `CN:2027`，每个 (区域, 年) 一条），2027 年的夜只判星期（WEEKEND 与工作日二值项退回周五、周六夜的旧规则，调休上班日
+  算周末）。发版后表身份变了，手机上下一次引擎运行全量重放一次（裁定 R4-C-1，`EngineReplayReason.holidayTableChanged`），
+  已处理过的 12 月与 2027 年的行按新表重算，不必另做迁移。
+- **UI 待做**（算法与组合根接线都已就绪，只差界面）：
+  - **设置页「换设备日期」入口**：见第三节「硬件更换」一条（`ProfileSettings.whoopHardwareChanges`，只让选日期时存当地当天 12:00，
+    可多条、可删，改完走 `AppEnvironment.updateProfileSettings`，下一次运行全量重放）。
+  - **通知 readiness 切换**（阶段 4 Task 12 规则 D）：三层（急性 / 长期 / 行为）各自能否推送，存 App Group `"notification.readiness"`
+    （`NotificationReadiness.load / save`，没存过即三层全开）。规格 13 的「用户自身 8 周回放」由 `dv-inspect` 出报告，某层不达标时
+    在调试页关掉它——这个开关还没有界面。
+  - **分段自评**（起身时一键自评）：`AppEnvironment.experiments.segmentRated(sessionID:readingIndex:rating:at:)`，首击为准，
+    写进该读段的实验单元（`RatingSource.segmentPrompt`，延迟 = 自评时刻 − 读段实际终点），同时落一条精神预报标签（参考时刻 = 读段终点）。
+    入口可以放在走动提醒通知的动作或 Live Activity 上。
+- **实验自评结局的选择偏倚**（方法页要写明）：没有分段自评 UI 之前，自评只来自会话结束时那一次点击，而它只归属**结束所在的读段**
+  （`RatingAttribution`：结束落在读段 k 内且已读 ≥ 10 分钟 → k；落在走动段内 → 前一个读段；兜底收尾与运动会话不归属）。于是有自评的
+  单元只是「每场的最后一段」，不是随机的一段：最后一段往往是读累了、被打断或正要收工的那一段，而且停在第几段本身受处理影响
+  （走动长短、读段长短改变人在哪一段停下）。周分析只用有自评的单元，自评结局的效应估计可能带这层选择偏倚；心率抬升结局每个读段都有，
+  不受影响。分段自评 UI 上线、每段都能自评之后偏倚才消失；在那之前，自评结局的结论按「会话最后一段的感受」解读。
