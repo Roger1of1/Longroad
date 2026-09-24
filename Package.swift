@@ -72,5 +72,11 @@ let package = Package(
             // AppCore 只进测试 target：核对组件读「隐藏年龄行」与主 app 写偏好是同一份 JSON（widget target 本身不链接 AppCore）。
             dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore", "AppCore"]
         ),
+        // 规格 13 的误报率回放（阶段 3 承接清单第一节第 9 条）。不是 product、project.yml 不链接它：不进 app。
+        // 依赖 Ingestion 是为了走生产的建行（FeatureRowBuilder）与打标签（ContextLabelSequencer）路径，不另写一套。
+        .target(name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion"]),
+        .testTarget(name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion"]),
+        // 完整回放的命令行入口：`swift run -c release EngineReplayCLI --preset full --output <路径>`。
+        .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
     ]
 )

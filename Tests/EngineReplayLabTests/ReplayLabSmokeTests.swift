@@ -1,0 +1,85 @@
+import Foundation
+import ModelEngine
+import Testing
+import VitalsCore
+@testable import EngineReplayLab
+
+/// 缩小版回放（约 20 人年，规格 13 回放测试的常驻部分）：指标落在宽松区间内，框架与引擎的大毛病（全零、爆表、
+/// 检出与背景分不开）会在这里暴露。完整版（约 300 人年、生产校准预算）是 `swift run -c release EngineReplayCLI`，
+/// 结果在 `docs/replay-results.md`。
+@Suite("ReplayLab：缩小版回放、确定性、报告")
+struct ReplayLabSmokeTests {
+
+    /// 两个用户、短回放：只用来钉确定性。
+    private static let tiny = ReplayConfiguration(
+        populationSeeds: [11, 12], usersPerSeed: 1, dayRange: 420...440, calibrationSimulations: 200,
+        scenarios: [.null, .acute, .slow(.large)]
+    )
+
+    @Test("并行与串行逐位相同（两次独立运行、调度顺序不同）")
+    func determinism() async {
+        let parallel = await ReplayLab.run(Self.tiny)
+        let sequential = ReplayLab.runSequentially(Self.tiny)
+        #expect(parallel == sequential)
+        #expect(!sequential.outcomes.isEmpty)
+    }
+
+    @Test("缩小版（约 20 人年）：各层误报率与检出率落在宽松区间内")
+    func smokeRunLandsInWideRanges() async throws {
+        let results = await ReplayLab.run(.smoke)
+        let null = results.nullTally()
+        let personYears = Double(null.days) / 365.25
+        #expect(personYears > 19 && personYears < 21.5)
+
+        // 急性层：红色事件 1–12 / 激活人年；越阈段不少于红色事件（红色要先越阈）。
+        let red = try #require(NullTally.rate(null.redEvents, perDays: null.cusumDays))
+        #expect(red > 1 && red < 12)
+        #expect(null.overThresholdEpisodes >= null.redEvents)
+        #expect(null.reds >= null.redEvents)
+        let yellow = try #require(NullTally.rate(null.yellowClusters, perDays: null.acuteRulesDays))
+        #expect(yellow < 6)
+        // 长期层与行为层。
+        let longTerm = try #require(NullTally.rate(null.longTermTotal, perDays: null.longTermDays))
+        #expect(longTerm < 4)
+        let behavior = try #require(NullTally.rate(null.behaviorTotal, perDays: null.behaviorDays))
+        #expect(behavior > 0.3 && behavior < 12)
+        // SWC 日级触发：占激活日 10–40%。
+        let kiviniemi = Double(null.kiviniemiDays) / Double(max(null.swcDays, 1))
+        #expect(kiviniemi > 0.10 && kiviniemi < 0.40)
+
+        // 感染：检出率明显高于同窗背景，延迟几夜。
+        let infections = results.effectOutcomes.filter { $0.kind == .infection }
+        #expect(infections.count >= 20)
+        let detected = Double(infections.filter(\.detected).count) / Double(infections.count)
+        let background = Double(infections.filter(\.backgroundHit).count) / Double(infections.count)
+        #expect(detected > 0.35 && detected > background + 0.2)
+        let delays = infections.compactMap(\.delay).sorted()
+        #expect(!delays.isEmpty && delays[delays.count / 2] <= 6)
+        // 大幅度 VO2 下降：至少有检出，空跑同窗基本不响。
+        let vo2 = results.effectOutcomes.filter { $0.kind == .vo2MaxDecline }
+        #expect(vo2.contains { $0.detected })
+        #expect(vo2.filter(\.backgroundHit).count <= vo2.count / 4)
+
+        // 反事实的「现行」就是引擎：与空跑的原始红色次数相同。
+        #expect(results.acuteVariant(.current).nullEvents == null.reds)
+        #expect(results.behaviorVariant(.current).nullEvents == null.behaviorTotal)
+        #expect(results.longTermVariant(LongTermVariant(rule: .current)).nullEvents == null.longTermTotal)
+        // 收紧的变体只会更少。
+        for variant in LongTermVariant.catalog {
+            #expect(results.longTermVariant(variant).nullEvents <= null.longTermTotal)
+        }
+        let stricter = try #require(CUSUMVariant.catalog.first { $0.thresholdScale == 1.5 })
+        #expect(results.acuteVariant(stricter).nullEvents < null.reds)
+
+        let report = ReplayReport.markdown(results, command: "test")
+        // 候选组合的「现行」就是结论表：红色事件与含误报周报与空跑合计相同。
+        let currentBundle = try #require(ReplayBundle.catalog.first)
+        #expect(results.bundle(currentBundle).redEvents == null.redEvents)
+        #expect(results.bundle(currentBundle).findingWeeks == null.findingWeeks)
+
+        for heading in ["### A.", "### B.", "### C.", "### D.", "### E.", "### F.", "### G.", "### H.", "### I.", "### J.", "### K."] {
+            #expect(report.contains(heading))
+        }
+        #expect(report.contains("达标"))
+    }
+}

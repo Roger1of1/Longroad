@@ -1,0 +1,127 @@
+import Foundation
+import Ingestion
+import ModelEngine
+import VitalsCore
+
+/// 一个用户的一种回放：原始记录 → 生产建行（`FeatureRowBuilder`）与打标签（`ContextLabelSequencer`，含 LUTEAL）
+/// → 引擎逐日推进（`EngineRunner.advance`，与全量 `replay` 逐位相同），记下每天的 `DayTrace`。
+///
+/// 逐日推进而不是一次 `replay`：确认层当天的 h 与「CUSUM 步之前是否清零」只在快照里，逐日读快照前后才拿得到
+///（越阈统计与反事实重算要用）。结果与 `replay` 相同，只慢在每天重建一次运行内缓存。
+public enum UserReplay {
+
+    /// 建行与打标签，与 `EngineService.run` 的前半段同一顺序：先建无标签行给序列器算统计量，再把标签贴上去。
+    public static func rows(records: SyntheticRecords, anchor: MenstrualAnchor?) -> [FeatureRow] {
+        let mainSleeps = MainSleepIndex(sleeps: records.sleeps)
+        let unlabeled = FeatureRowBuilder.rows(
+            cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries,
+            appleDailies: records.appleDailies, labels: [:]
+        )
+        let labels = ContextLabelSequencer.labels(
+            cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries, rows: unlabeled, anchor: anchor
+        )
+        return unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
+    }
+
+    /// 行 → 生活计划夜。真实周期查表；占位行取前一行的夜 + 1。
+    public static func nights(rows: [FeatureRow], records: SyntheticRecords) -> [Int] {
+        var result: [Int] = []
+        result.reserveCapacity(rows.count)
+        for row in rows {
+            if let night = records.nightByCycle[row.cycleID] {
+                result.append(night)
+            } else {
+                result.append((result.last ?? -1) + 1)
+            }
+        }
+        return result
+    }
+
+    /// 每行的 Apple 窗覆盖了几个白天：真实周期 = 到下一个记录到的夜为止的夜数；占位行 0。
+    public static func daytimeSpans(rows: [FeatureRow], records: SyntheticRecords) -> [Int] {
+        let recordedNights = records.nightByCycle.values.sorted()
+        var next: [Int: Int] = [:]
+        for (index, night) in recordedNights.enumerated() {
+            next[night] = index + 1 < recordedNights.count ? recordedNights[index + 1] : night + 1
+        }
+        return rows.map { row in
+            guard let night = records.nightByCycle[row.cycleID], let following = next[night] else { return 0 }
+            return following - night
+        }
+    }
+
+    /// 跑一种回放。`memo` 在同一用户的几种回放之间共享：注入之前的历史逐位相同，那段时间的校准直接命中备忘。
+    /// 数据口径取 `scenario.data`（`PhysiologyModel` / `RecordAssembler`）。
+    public static func run(
+        user: SyntheticUser,
+        scenario: ReplayScenario,
+        effects: [InjectedEffect],
+        calibrationSimulations: Int,
+        memo: inout CalibrationMemo
+    ) -> UserRunTrace {
+        let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
+        let records = RecordAssembler.assemble(user: user, observations: observations, data: scenario.data)
+        let anchor = user.anchor
+        let rows = rows(records: records, anchor: anchor)
+        let nightOfRow = nights(rows: rows, records: records)
+        let spans = daytimeSpans(rows: rows, records: records)
+        let profile = user.profile
+        let rhrOptions = BaselineOptions.forProfile(profile).restricted(to: [.sleepRHR])
+        let seed = ReplaySeed.derive(population: user.traits.populationSeed, user: user.traits.userIndex, stream: .engine)
+        var snapshot = EngineSnapshot.initial(
+            profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
+        )
+
+        var days: [DayTrace] = []
+        days.reserveCapacity(rows.count)
+        for t in rows.indices {
+            // 第 0 步的重置按主通道滤波器到 t−1 为止的连续缺失判（`EngineRunner` 第 0 步）；冷启动重置把 h 打回起点。
+            let gateMissing = snapshot.filters[EngineParameters.Runner.gateFeatureKey]?.consecutiveMissing ?? 0
+            let reset = ColdStartGate.resetKind(consecutiveMissingDays: gateMissing)
+            let threshold = reset == .coldStart ? EngineParameters.CUSUM.iidInitialThreshold : snapshot.cusum.threshold
+            let relabelsBefore = snapshot.relabels
+            let calibrationDayBefore = snapshot.lastCalibrationDay
+            let activePhi = reset == .coldStart ? nil : snapshot.calibration?.phi
+            // 与引擎第 3 步同一输入（步前的改标、档案选项），只算 RHR 通道：拿中位数与 MAD 做分母下限的反事实。
+            let rhrBaseline = RobustBaseline.assess(rows: rows, at: t, labelOverrides: relabelsBefore, options: rhrOptions)
+
+            let output = EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo)
+
+            let immuneRevoked = snapshot.relabels.contains { entry in
+                entry.value == .transientImmune && relabelsBefore[entry.key] != .transientImmune
+            }
+            let residual = output.labels.isDisjoint(with: EngineParameters.Runner.cusumExcludedLabels)
+                ? output.baselineZ[.sleepRHR]
+                : nil
+            let calibrated = snapshot.lastCalibrationDay != calibrationDayBefore && snapshot.lastCalibrationDay == t
+            days.append(DayTrace(
+                row: t,
+                night: nightOfRow[t],
+                isScored: rows[t].isScored,
+                daytimeSpan: spans[t],
+                layers: output.activeLayers,
+                labels: output.labels,
+                acute: output.acute,
+                isYellow: output.acuteIsYellow,
+                cusumStatistic: output.cusumStatistic,
+                cusumIsRed: output.cusumIsRed,
+                cusumResidual: residual,
+                rhr: rows[t].detectorRow.sleepRHR,
+                rhrMedian: rhrBaseline?.median[.sleepRHR],
+                rhrMAD: rhrBaseline?.mad[.sleepRHR],
+                respiratoryZ: output.baselineZ[.respiratoryRate],
+                skinTempZ: output.baselineZ[.skinTemp],
+                threshold: threshold,
+                hasContextLabel: !rows[t].labels.isDisjoint(with: EngineParameters.AcuteRules.contextLabels),
+                resetBeforeStep: reset != .none || immuneRevoked,
+                kiviniemiTrigger: output.kiviniemiTrigger,
+                band: output.band,
+                longTermFindings: output.longTermFindings,
+                behaviorFindings: output.behaviorFindings,
+                calibration: calibrated ? snapshot.calibration : nil,
+                activePhi: activePhi
+            ))
+        }
+        return UserRunTrace(scenario: scenario, effects: effects, rows: rows, days: days, finalRelabels: snapshot.relabels)
+    }
+}

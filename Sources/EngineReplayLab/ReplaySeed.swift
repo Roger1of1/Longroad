@@ -1,0 +1,37 @@
+import Foundation
+
+/// 回放实验室的种子派生：总体种子 × 用户序号 × 用途流 → 64 位子种子。
+///
+/// 每个用途（特质、生活计划、效应排期、引擎校准）各用一条独立的流：改一处抽样不牵动别处的随机数，
+/// 同一用户在空跑与注入跑里拿到的生活计划逐位相同（成对比较的前提）。
+/// 混合函数取 SplitMix64 的终混（Steele、Lea & Flood 2014；与 `SeededGenerator` 播种同一组常数）。
+public enum ReplaySeed {
+
+    /// 用途流。原始值进混合，改动会改变全部结果——只许追加。
+    public enum Stream: UInt64, Sendable, CaseIterable {
+        /// 用户特质（`UserTraits.sample`）。
+        case traits = 1
+        /// 逐夜生活计划与噪声（`LifePlanner`）。
+        case life = 2
+        /// 引擎快照的种子（AR(1) 校准，`EngineSnapshot.seed`）。
+        case engine = 3
+        /// 注入效应的排期与幅度（`EffectSchedule`）。
+        case effects = 4
+    }
+
+    /// 同一 (population, user, stream) 永远得到同一个子种子；不同用途流之间统计独立。
+    public static func derive(population: UInt64, user: Int, stream: Stream) -> UInt64 {
+        var state = mix(population)
+        state = mix(state ^ (UInt64(truncatingIfNeeded: user) &* 0x9E37_79B9_7F4A_7C15))
+        state = mix(state ^ (stream.rawValue &* 0xD1B5_4A32_D192_ED03))
+        return state
+    }
+
+    /// SplitMix64 的一步（https://prng.di.unimi.it/splitmix64.c）。
+    static func mix(_ value: UInt64) -> UInt64 {
+        var z = value &+ 0x9E37_79B9_7F4A_7C15
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}

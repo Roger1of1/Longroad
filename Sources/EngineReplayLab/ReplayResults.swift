@@ -1,0 +1,63 @@
+import Foundation
+import ModelEngine
+
+/// 一次回放实验的全部结果：配置 + 按 (种子序, 用户序) 排好的逐用户汇总，以及报告要用的合计。
+public struct ReplayResults: Sendable, Equatable {
+    public let configuration: ReplayConfiguration
+    public let outcomes: [UserOutcome]
+
+    public init(configuration: ReplayConfiguration, outcomes: [UserOutcome]) {
+        self.configuration = configuration
+        self.outcomes = outcomes.sorted { ($0.seedIndex, $0.userIndex) < ($1.seedIndex, $1.userIndex) }
+    }
+
+    /// 某场景的空假设合计；`cohort` / `seedIndex` 为 nil 时不筛。
+    public func nullTally(
+        _ scenario: ReplayScenario = .null, cohort: UserTraits.Cohort? = nil, seedIndex: Int? = nil
+    ) -> NullTally {
+        outcomes
+            .filter { cohort == nil || $0.cohort == cohort }
+            .filter { seedIndex == nil || $0.seedIndex == seedIndex }
+            .compactMap { $0.nullTallies[scenario] }
+            .reduce(NullTally(), +)
+    }
+
+    public var diagnostics: ResidualDiagnostics {
+        outcomes.map(\.diagnostics).reduce(ResidualDiagnostics(), +)
+    }
+
+    public var redAttributions: [RedAttribution] {
+        outcomes.flatMap(\.redAttributions)
+    }
+
+    public var calibrations: [ARCalibrationResult] {
+        outcomes.flatMap(\.calibrations)
+    }
+
+    public var effectOutcomes: [EffectOutcome] {
+        outcomes.flatMap(\.effectOutcomes)
+    }
+
+    public func acuteVariant(_ variant: CUSUMVariant) -> VariantTally {
+        outcomes.compactMap { $0.acuteVariants[variant] }.reduce(VariantTally(), +)
+    }
+
+    public func longTermVariant(_ variant: LongTermVariant) -> VariantTally {
+        outcomes.compactMap { $0.longTermVariants[variant] }.reduce(VariantTally(), +)
+    }
+
+    public func behaviorVariant(_ variant: BehaviorVariant) -> VariantTally {
+        outcomes.compactMap { $0.behaviorVariants[variant] }.reduce(VariantTally(), +)
+    }
+
+    public func bundle(_ bundle: ReplayBundle) -> BundleTally {
+        outcomes.compactMap { $0.bundles[bundle] }.reduce(BundleTally(), +)
+    }
+
+    /// 每个用户在某场景下红色事件的率（每激活人年），用来看分布而不只看均值。
+    public func perUserRedEventRates(_ scenario: ReplayScenario = .null) -> [Double] {
+        outcomes.compactMap { outcome in
+            outcome.nullTallies[scenario].flatMap { NullTally.rate($0.redEvents, perDays: $0.cusumDays) }
+        }
+    }
+}

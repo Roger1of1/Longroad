@@ -1,0 +1,237 @@
+import Foundation
+import ModelEngine
+
+/// 回放实验的入口：按配置生成合成人群、逐人逐场景回放、汇总。
+///
+/// 确定性：每个用户的结果只取决于 (总体种子, 序号, 配置)；并行版把用户分给任务组，收齐后按 (种子序, 用户序) 排序，
+/// 与串行版逐位相同（测试钉住）。引擎本身不并发（全局约束）：一个用户的全部回放在同一个任务里串行跑。
+public enum ReplayLab {
+
+    /// 并行跑（命令行完整版）。`progress` 在每个用户完成时回调（已完成数, 总数），只用于显示。
+    public static func run(
+        _ configuration: ReplayConfiguration,
+        progress: (@Sendable (Int, Int) -> Void)? = nil
+    ) async -> ReplayResults {
+        let jobs = jobs(for: configuration)
+        let outcomes = await withTaskGroup(of: UserOutcome.self, returning: [UserOutcome].self) { group in
+            for job in jobs {
+                group.addTask {
+                    evaluateUser(seedIndex: job.seedIndex, seed: job.seed, userIndex: job.userIndex, configuration: configuration)
+                }
+            }
+            var collected: [UserOutcome] = []
+            for await outcome in group {
+                collected.append(outcome)
+                progress?(collected.count, jobs.count)
+            }
+            return collected
+        }
+        return ReplayResults(configuration: configuration, outcomes: outcomes)
+    }
+
+    /// 串行跑（测试与对照）。
+    public static func runSequentially(_ configuration: ReplayConfiguration) -> ReplayResults {
+        let outcomes = jobs(for: configuration).map { job in
+            evaluateUser(seedIndex: job.seedIndex, seed: job.seed, userIndex: job.userIndex, configuration: configuration)
+        }
+        return ReplayResults(configuration: configuration, outcomes: outcomes)
+    }
+
+    struct Job: Sendable {
+        let seedIndex: Int
+        let seed: UInt64
+        let userIndex: Int
+    }
+
+    static func jobs(for configuration: ReplayConfiguration) -> [Job] {
+        configuration.populationSeeds.enumerated().flatMap { seedIndex, seed in
+            (0..<configuration.usersPerSeed).map { Job(seedIndex: seedIndex, seed: seed, userIndex: $0) }
+        }
+    }
+
+    /// 一个用户的全部场景与统计。
+    public static func evaluateUser(
+        seedIndex: Int, seed: UInt64, userIndex: Int, configuration: ReplayConfiguration
+    ) -> UserOutcome {
+        let user = SyntheticUser.generate(populationSeed: seed, userIndex: userIndex, dayRange: configuration.dayRange)
+        var memo = CalibrationMemo()
+        var traces: [ReplayScenario: UserRunTrace] = [:]
+        for scenario in configuration.scenarios {
+            let effects: [InjectedEffect]
+            switch scenario.effects {
+            case .none: effects = []
+            case .acute: effects = EffectSchedule.acute(for: user)
+            case .slow(let magnitude): effects = EffectSchedule.slow(for: user, magnitude: magnitude)
+            }
+            traces[scenario] = UserReplay.run(
+                user: user, scenario: scenario, effects: effects,
+                calibrationSimulations: configuration.calibrationSimulations, memo: &memo
+            )
+        }
+        guard let nullTrace = traces[.null] else {
+            preconditionFailure("配置里必须有 .null（ReplayConfiguration.init 已检查）")
+        }
+
+        var nullTallies: [ReplayScenario: NullTally] = [:]
+        for scenario in configuration.scenarios where scenario.isNull {
+            if let trace = traces[scenario] {
+                nullTallies[scenario] = NullTally(trace: trace, user: user)
+            }
+        }
+        let cohort = user.traits.cohort
+        let effectOutcomes = configuration.scenarios.filter { !$0.isNull }.flatMap { scenario -> [EffectOutcome] in
+            guard let trace = traces[scenario], let paired = traces[scenario.pairedNull] else { return [] }
+            return EffectEvaluator.outcomes(trace: trace, nullTrace: paired, cohort: cohort)
+        }
+        let nullTally = nullTallies[.null] ?? NullTally()
+
+        return UserOutcome(
+            seedIndex: seedIndex,
+            userIndex: userIndex,
+            cohort: cohort,
+            drinkingNightsPerWeek: user.traits.lifestyle.drinkingNightsPerWeek,
+            days: user.nights.count,
+            nullTallies: nullTallies,
+            diagnostics: ResidualDiagnostics(days: nullTrace.days),
+            redAttributions: nullTrace.days.filter(\.cusumIsRed).map { RedAttribution(day: $0, user: user) },
+            calibrations: nullTrace.days.compactMap(\.calibration),
+            effectOutcomes: effectOutcomes,
+            acuteVariants: acuteVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
+            longTermVariants: longTermVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
+            behaviorVariants: behaviorVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
+            bundles: bundles(traces: traces, nullTrace: nullTrace, nullTally: nullTally, user: user)
+        )
+    }
+
+    // MARK: - 反事实
+
+    static func acuteVariants(
+        traces: [ReplayScenario: UserRunTrace], nullTrace: UserRunTrace, nullTally: NullTally
+    ) -> [CUSUMVariant: VariantTally] {
+        var result: [CUSUMVariant: VariantTally] = [:]
+        for variant in CUSUMVariant.catalog {
+            var tally = VariantTally()
+            let nullReds = variant.redRows(in: nullTrace.days)
+            tally.nullEvents = nullReds.count
+            tally.nullMergedEvents = NullTally.mergedCount(rows: nullReds, windowRows: NullTally.redMergeRows)
+            tally.nullExposureDays = nullTally.cusumDays
+            let nullRedNights = nullReds.map { nullTrace.days[$0].night }
+            for (scenario, trace) in traces.sorted(by: { $0.key < $1.key }) where scenario == .acute {
+                let redNights = variant.redRows(in: trace.days).map { trace.days[$0].night }
+                for effect in trace.effects {
+                    let window = EffectEvaluator.window(of: effect)
+                    let group = EffectGroup(kind: EffectEvaluator.kind(of: effect), scenario: scenario)
+                    tally.detections[group, default: DetectionTally()].record(
+                        delay: EffectEvaluator.delay(eventNights: redNights, window: window),
+                        backgroundHit: EffectEvaluator.delay(eventNights: nullRedNights, window: window) != nil
+                    )
+                }
+            }
+            result[variant] = tally
+        }
+        return result
+    }
+
+    static func bundles(
+        traces: [ReplayScenario: UserRunTrace], nullTrace: UserRunTrace, nullTally: NullTally, user: SyntheticUser
+    ) -> [ReplayBundle: BundleTally] {
+        func week(of night: Int) -> Int? {
+            user.nights.indices.contains(night) ? (user.nights[night].dayNumber + 3) / 7 : nil
+        }
+        let longTermWeeks = nullTrace.days.filter { !$0.longTermFindings.isEmpty }.compactMap { week(of: $0.night) }
+        var result: [ReplayBundle: BundleTally] = [:]
+        for bundle in ReplayBundle.catalog {
+            var tally = BundleTally()
+            let nullReds = bundle.acute.redRows(in: nullTrace.days)
+            tally.redEvents = NullTally.mergedCount(rows: nullReds, windowRows: NullTally.redMergeRows)
+            tally.cusumDays = nullTally.cusumDays
+            tally.behaviorDays = nullTally.behaviorDays
+            let nullBehavior = bundle.behavior.events(rows: nullTrace.rows, days: nullTrace.days)
+            tally.findingWeeks = Set(longTermWeeks + nullBehavior.compactMap { week(of: $0.night) }).count
+            let nullRedNights = nullReds.map { nullTrace.days[$0].night }
+            for (scenario, trace) in traces.sorted(by: { $0.key < $1.key }) where !scenario.isNull && scenario.data == .production {
+                let redNights = bundle.acute.redRows(in: trace.days).map { trace.days[$0].night }
+                let behaviorEvents = scenario.effects == .acute ? [] : bundle.behavior.events(rows: trace.rows, days: trace.days)
+                for effect in trace.effects {
+                    let kind = EffectEvaluator.kind(of: effect)
+                    let window = EffectEvaluator.window(of: effect)
+                    let events: [Int]
+                    let background: [Int]
+                    switch kind {
+                    case .infection, .vaccine:
+                        events = redNights
+                        background = nullRedNights
+                    case .stepsDecline, .sleepIrregularity:
+                        events = DetectionEvent.nights(for: kind, in: behaviorEvents)
+                        background = DetectionEvent.nights(for: kind, in: nullBehavior)
+                    case .vo2MaxDecline:
+                        continue
+                    }
+                    tally.detections[EffectGroup(kind: kind, scenario: scenario), default: DetectionTally()].record(
+                        delay: EffectEvaluator.delay(eventNights: events, window: window),
+                        backgroundHit: EffectEvaluator.delay(eventNights: background, window: window) != nil
+                    )
+                }
+            }
+            result[bundle] = tally
+        }
+        return result
+    }
+
+    /// 长期层与行为层的反事实只在生产口径上评估（空跑背景也是生产口径）。
+    static func slowEffectTraces(_ traces: [ReplayScenario: UserRunTrace]) -> [(ReplayScenario, UserRunTrace)] {
+        traces.sorted { $0.key < $1.key }.filter { !$0.key.isNull && $0.key.data == .production }.map { ($0.key, $0.value) }
+    }
+
+    static func longTermVariants(
+        traces: [ReplayScenario: UserRunTrace], nullTrace: UserRunTrace, nullTally: NullTally
+    ) -> [LongTermVariant: VariantTally] {
+        var result: [LongTermVariant: VariantTally] = [:]
+        for variant in LongTermVariant.catalog {
+            result[variant] = tally(
+                nullEvents: variant.events(in: nullTrace.days), exposureDays: nullTally.longTermDays,
+                kinds: [.vo2MaxDecline], traces: slowEffectTraces(traces), events: { variant.events(in: $0.days) }
+            )
+        }
+        return result
+    }
+
+    static func behaviorVariants(
+        traces: [ReplayScenario: UserRunTrace], nullTrace: UserRunTrace, nullTally: NullTally
+    ) -> [BehaviorVariant: VariantTally] {
+        var result: [BehaviorVariant: VariantTally] = [:]
+        for variant in BehaviorVariant.catalog {
+            result[variant] = tally(
+                nullEvents: variant.events(rows: nullTrace.rows, days: nullTrace.days), exposureDays: nullTally.behaviorDays,
+                kinds: [.stepsDecline, .sleepIrregularity], traces: slowEffectTraces(traces),
+                events: { variant.events(rows: $0.rows, days: $0.days) }
+            )
+        }
+        return result
+    }
+
+    /// 空跑事件数 + 注入跑里指定种类效应的检出（背景 = 空跑同窗同判据）。
+    static func tally(
+        nullEvents: [DetectionEvent], exposureDays: Int, kinds: [EffectOutcome.Kind],
+        traces: [(ReplayScenario, UserRunTrace)], events: (UserRunTrace) -> [DetectionEvent]
+    ) -> VariantTally {
+        var tally = VariantTally()
+        tally.nullEvents = nullEvents.count
+        tally.nullExposureDays = exposureDays
+        for (scenario, trace) in traces {
+            let runEvents = events(trace)
+            for effect in trace.effects {
+                let kind = EffectEvaluator.kind(of: effect)
+                guard kinds.contains(kind) else { continue }
+                let window = EffectEvaluator.window(of: effect)
+                tally.detections[EffectGroup(kind: kind, scenario: scenario), default: DetectionTally()].record(
+                    delay: EffectEvaluator.delay(eventNights: DetectionEvent.nights(for: kind, in: runEvents), window: window),
+                    backgroundHit: EffectEvaluator.delay(
+                        eventNights: DetectionEvent.nights(for: kind, in: nullEvents), window: window
+                    ) != nil
+                )
+            }
+        }
+        return tally
+    }
+}

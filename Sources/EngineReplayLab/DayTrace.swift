@@ -1,0 +1,88 @@
+import Foundation
+import ModelEngine
+import VitalsCore
+
+/// 引擎一天的回放记录：`DailyEngineOutput` 里统计要用的部分，加上输出里没有、要从快照前后读的几样
+///（当天生效的决策阈 h、当天有无在确认层之前清零、当天有无完成一次校准、RHR 基线的中位数与 MAD）。
+public struct DayTrace: Sendable, Equatable {
+    /// 行下标（引擎的第 t 天）。
+    public let row: Int
+    /// 对应的生活计划夜（占位行取前一行的夜 + 1）。
+    public let night: Int
+    public let isScored: Bool
+    /// 本行 Apple 日聚合覆盖了几个白天（没戴 WHOOP 的夜让前一周期延长，窗内步数按天累加）；占位行为 0。
+    public let daytimeSpan: Int
+    public let layers: ActiveLayers
+    /// 当夜有效标签（行标签 ∪ 急性层追加 ∪ 当时已有的改标）。
+    public let labels: Set<ContextLabel>
+    public let acute: AcuteVerdict
+    public let isYellow: Bool
+    public let cusumStatistic: Double
+    public let cusumIsRed: Bool
+    /// 喂给确认层的残差：基线 RHR z，EXOGENOUS / TRANSIENT_IMMUNE 夜为 nil（`EngineParameters.Runner.cusumExcludedLabels`）。
+    public let cusumResidual: Double?
+    /// 当夜睡眠 RHR 观测（检测器看到的值；校准夜为 nil）。
+    public let rhr: Double?
+    /// 当天 RHR 滞后基线的中位数与 MAD（与引擎第 3 步同一输入重算，只算 RHR 通道）。
+    public let rhrMedian: Double?
+    public let rhrMAD: Double?
+    /// 当夜呼吸率与皮温的基线 z（引擎第 3 步；缺基线或缺观测为 nil）。R2 的次要通道，确认层门控反事实用。
+    public let respiratoryZ: Double?
+    public let skinTempZ: Double?
+    /// 当天确认层用的决策阈 h（未乘 R0 倍数）。
+    public let threshold: Double
+    /// 当夜带 R0 上下文标签（阈值 ×1.5、不单独触发）。
+    public let hasContextLabel: Bool
+    /// 确认层在当天的 CUSUM 步之前被清零（连续缺失重置或 R3 撤销簇）。
+    public let resetBeforeStep: Bool
+    public let kiviniemiTrigger: Bool
+    public let band: BandPosition
+    public let longTermFindings: [LongTermFinding]
+    public let behaviorFindings: [BehaviorFinding]
+    /// 当天完成的校准（首次或重校准）。
+    public let calibration: ARCalibrationResult?
+    /// 当天确认层所用阈值出自的那次校准的 φ（尚未校准为 nil）。
+    public let activePhi: Double?
+
+    public init(
+        row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
+        acute: AcuteVerdict, isYellow: Bool, cusumStatistic: Double, cusumIsRed: Bool, cusumResidual: Double?,
+        rhr: Double?, rhrMedian: Double?, rhrMAD: Double?, respiratoryZ: Double?, skinTempZ: Double?,
+        threshold: Double, hasContextLabel: Bool, resetBeforeStep: Bool, kiviniemiTrigger: Bool, band: BandPosition,
+        longTermFindings: [LongTermFinding], behaviorFindings: [BehaviorFinding], calibration: ARCalibrationResult?,
+        activePhi: Double?
+    ) {
+        self.row = row
+        self.night = night
+        self.isScored = isScored
+        self.daytimeSpan = daytimeSpan
+        self.layers = layers
+        self.labels = labels
+        self.acute = acute
+        self.isYellow = isYellow
+        self.cusumStatistic = cusumStatistic
+        self.cusumIsRed = cusumIsRed
+        self.cusumResidual = cusumResidual
+        self.rhr = rhr
+        self.rhrMedian = rhrMedian
+        self.rhrMAD = rhrMAD
+        self.respiratoryZ = respiratoryZ
+        self.skinTempZ = skinTempZ
+        self.threshold = threshold
+        self.hasContextLabel = hasContextLabel
+        self.resetBeforeStep = resetBeforeStep
+        self.kiviniemiTrigger = kiviniemiTrigger
+        self.band = band
+        self.longTermFindings = longTermFindings
+        self.behaviorFindings = behaviorFindings
+        self.calibration = calibration
+        self.activePhi = activePhi
+    }
+
+    /// 当夜确认层越阈（有残差、层已激活、统计量 > h × R0 倍数）。与 `UnivariateCUSUM.step` 的 `isOverThreshold` 同一判据。
+    public var isOverThreshold: Bool {
+        guard layers.acuteCUSUM, cusumResidual != nil else { return false }
+        let multiplier = hasContextLabel ? EngineParameters.AcuteRules.contextThresholdMultiplier : 1
+        return cusumStatistic > threshold * multiplier
+    }
+}

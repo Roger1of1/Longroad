@@ -1,0 +1,33 @@
+import Foundation
+
+/// 注入的慢变化：从 `startNight` 起线性爬坡 `rampDays` 天到 `total`，之后保持（持续的真实变化，不回落）。
+public struct SlowChange: Sendable, Equatable {
+
+    public enum Kind: String, Sendable, CaseIterable {
+        /// VO2 max 水平下降，mL/kg/min（长期层 vo2Max 通道，规格 7.2）。`total` 为负。
+        case vo2MaxDecline
+        /// 日步数下降，步/日（行为层步数通道，规格 7.3）。`total` 为负。
+        case stepsDecline
+        /// 作息不规律：入睡与起床同步加一个独立抖动，其 SD 爬升到 `total` 分钟（行为层睡眠中点 SD 通道）。
+        case sleepIrregularity
+    }
+
+    public let kind: Kind
+    public let startNight: Int
+    public let rampDays: Int
+    public let total: Double
+
+    public init(kind: Kind, startNight: Int, rampDays: Int, total: Double) {
+        self.kind = kind
+        self.startNight = startNight
+        self.rampDays = rampDays
+        self.total = total
+    }
+
+    /// 第 `night` 夜的累计量：开始前 0，爬坡期线性，之后恒为 `total`。
+    public func amount(atNight night: Int) -> Double {
+        guard night >= startNight else { return 0 }
+        let progress = min(Double(night - startNight + 1) / Double(max(rampDays, 1)), 1)
+        return total * progress
+    }
+}
