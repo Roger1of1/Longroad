@@ -18,7 +18,8 @@ import VitalsCore
 ///    [它的 end, 下一周期开始（没有则 cycle.end）) 是长度 ≥ `minimumDaytime` 的正区间 → 文档；
 ///    开头对不上、但有一条非小睡的 `end` 与 `cycle.end` 相差 ≤ 30 分钟（周期在醒来时结束、白天在睡眠之前）→ 相反；其余 → 不符。
 ///
-/// 结论：三项里「文档」与「相反」分别计数（「不符」与「不适用」不计）：只有文档 → 方向对；只有相反 → 方向反；都有 → 混合；都没有 → 无法判定。
+/// 结论：三项里「文档」「相反」「不符」分别计数（「不适用」不计）。「不符」多于「文档」与「相反」之和 → 无法判定
+/// （多数核对两种模型都对不上，个别对上的是巧合，不给方向）；否则只有文档 → 方向对；只有相反 → 方向反；都有 → 混合；都没有 → 无法判定。
 /// 另给一条旁证（不进结论）：strain 与同周期白天 Apple 步数的 Spearman 相关，对照与上一周期白天步数的相关——
 /// 文档模型下同窗相关应明显更高。
 enum CycleModelAudit {
@@ -117,11 +118,16 @@ enum CycleModelAudit {
         let documented = outcomes.filter { $0 == .documented }.count
         let reversed = outcomes.filter { $0 == .reversed }.count
         let violated = outcomes.filter { if case .violated = $0 { true } else { false } }.count
-        let verdict: Verdict = switch (documented > 0, reversed > 0) {
-        case (true, false): .documented
-        case (false, true): .reversed
-        case (true, true): .mixed
-        case (false, false): .undetermined
+        let verdict: Verdict = if violated > documented + reversed {
+            // 多数核对两种模型都对不上：个别碰巧对上的不足以给方向（例如时刻整体错位时偶有一条睡眠端点落进 ±30 分钟）。
+            .undetermined
+        } else {
+            switch (documented > 0, reversed > 0) {
+            case (true, false): .documented
+            case (false, true): .reversed
+            case (true, true): .mixed
+            case (false, false): .undetermined
+            }
         }
         let correlation = strainStepsCorrelation(sorted: sorted, appleDailies: appleDailies)
         return Result(

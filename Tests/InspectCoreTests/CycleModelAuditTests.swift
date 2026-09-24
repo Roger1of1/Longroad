@@ -69,6 +69,25 @@ struct CycleModelAuditTests {
         #expect(result.checks[2].onset == .documented)
     }
 
+    @Test("多数核对两种模型都对不上、只有个别周期碰巧符合文档：无法判定，不给「方向对」")
+    func violationsOutweighingEvidenceAreUndetermined() {
+        let base = SyntheticWhoop.documented(days: 10)
+        // 第 1 个周期起整体错后 2 小时（start 与 end 一起挪）：入睡、recovery、strain 三项都两头不靠；只有第 0 个周期原样。
+        let shift: TimeInterval = 2 * 3_600
+        let shifted = base.cycles.enumerated().map { index, cycle -> CycleRecord in
+            guard index >= 1 else { return cycle }
+            return CycleRecord(
+                cycleID: cycle.cycleID, start: cycle.start.addingTimeInterval(shift), end: cycle.end.map { $0.addingTimeInterval(shift) },
+                timezoneOffset: cycle.timezoneOffset, strain: cycle.strain, scoreState: cycle.scoreState, updatedAt: cycle.updatedAt
+            )
+        }
+        let result = Self.audit(SyntheticWhoop(cycles: shifted, sleeps: base.sleeps, recoveries: base.recoveries, appleDailies: base.appleDailies))
+        #expect(result.documentedCount == 3)
+        #expect(result.reversedCount == 0)
+        #expect(result.violatedCount > result.documentedCount)
+        #expect(result.verdict == .undetermined)
+    }
+
     @Test("库里只有周期、没有睡眠与 recovery：无法判定")
     func cyclesWithoutSleepsAreUndetermined() {
         let base = SyntheticWhoop.documented(days: 5)
