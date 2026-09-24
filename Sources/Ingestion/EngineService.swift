@@ -39,6 +39,10 @@ import VitalsCore
 ///   让旧天新得的 `engine.hardwareChange`（去重后补落，见「硬件更换」）。事件量 = 行数（三年约 1,100 条），
 ///   与其余事件同一次 `appendEvents`（一次 save）。
 /// - `finding`：每条 `LongTermFinding` / `BehaviorFinding` 一条（`EngineFindingEvent`，带发现所在周期的开始时刻 `cycleStart`）。
+///   按 (周期, 层, 特征键, 内容) 去重（阶段 5 C 线，裁定 R-P5-C3，`EngineFindingSlot`）：R-17-2 集合里已经记过的行（上次的最后一行、
+///   同日重跑的目标）重算出**内容相同**的发现不再落——原先每次重放都重记一条，副本以新的 recordedAt 把旧发现带进下一周的周报候选窗。
+///   内容变了（上次最后一行的白天字段今天才齐，长期层 walkingSpeed / vo2Max 的精化）照落：不照搬降级的「留第一条」，那会丢掉只有
+///   第二版才过 MDC / MCID 门的发现。行下标不进比较（回填插入更早周期后整体平移）。读已记的发现失败只记日志、照落（多一条无害）。
 /// - `degraded`：`DailyEngineOutput.degradations` 逐条，以及同一集合的行里 recovery.sleepID ≠ 主睡眠 sleepID 的周期（R-17-4）。
 ///   按 (周期, key) 去重（阶段 4b 收口尾项）：这个周期已有同 key 的 degraded 就不再落。R-17-2 的集合里有已经记过的行——重放时上次的
 ///   最后一行（它的白天字段今天才齐，要重算）、同日重跑的目标——原先它们的降级每次重记一遍，Mac 报告的降级直方图、调试页的最近事件
@@ -374,8 +378,9 @@ public actor EngineService: EngineRunning {
             .filter { Self.isLogged($0, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
             .map { rows[$0].cycleID }
             .filter { !alreadyLogged.contains($0.rawValue) })
-        // 降级按 (周期, key) 去重（类型注释「事件」）：这些周期已记过的。
+        // 降级按 (周期, key) 去重、发现按 (周期, 层, 特征键, 内容) 去重（类型注释「事件」）：这些周期已记过的。
         let recordedDegradations = await recordedDegradations(in: Set(loggedCycleIDs.map(\.rawValue)))
+        let recordedFindings = await recordedFindings(in: Set(loggedCycleIDs.map(\.rawValue)))
 
         // 每日事件：engineRun → finding → degraded，按天序。语义性全量重放为全部天重写 engineRun，finding / degraded 仍只写 R-17-2 集合
         //（类型注释「事件」）；唯一例外是旧天新得的 `engine.hardwareChange`（补登了过去的换设备日期，类型注释「硬件更换」），去重后补落。
@@ -396,16 +401,13 @@ public actor EngineService: EngineRunning {
                 }
                 continue
             }
-            for finding in output.longTermFindings {
-                let event = EngineFindingEvent(
-                    dayIndex: output.dayIndex, layer: .longTerm, longTerm: finding, behavior: nil, cycleStart: cycleStart
-                )
-                entries.append((cycleID: cycleRaw, kind: Self.findingEventKind, detail: try Self.encoder.encode(event), at: timestamp))
+            let findings = output.longTermFindings.map {
+                EngineFindingEvent(dayIndex: output.dayIndex, layer: .longTerm, longTerm: $0, behavior: nil, cycleStart: cycleStart)
+            } + output.behaviorFindings.map {
+                EngineFindingEvent(dayIndex: output.dayIndex, layer: .behavior, longTerm: nil, behavior: $0, cycleStart: cycleStart)
             }
-            for finding in output.behaviorFindings {
-                let event = EngineFindingEvent(
-                    dayIndex: output.dayIndex, layer: .behavior, longTerm: nil, behavior: finding, cycleStart: cycleStart
-                )
+            for event in findings {
+                if let slot = EngineFindingSlot(cycleID: cycleRaw, event: event), recordedFindings.contains(slot) { continue }
                 entries.append((cycleID: cycleRaw, kind: Self.findingEventKind, detail: try Self.encoder.encode(event), at: timestamp))
             }
             for degradation in output.degradations
@@ -596,6 +598,22 @@ public actor EngineService: EngineRunning {
             })
         } catch {
             logger.error("读已记的降级失败，这次不去重：\(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    /// `cycleIDs` 这些周期已记过的发现（类型注释「事件」，裁定 R-P5-C3）。读库失败只记日志、按「都没记过」处理：照落，多一条无害；
+    /// 解不开的事件跳过（不拿它去重）。
+    private func recordedFindings(in cycleIDs: Set<String>) async -> Set<EngineFindingSlot> {
+        guard !cycleIDs.isEmpty else { return [] }
+        do {
+            let events = try await store.events(kind: Self.findingEventKind, cycleIDs: cycleIDs)
+            return Set(events.compactMap { event -> EngineFindingSlot? in
+                guard let finding = try? Self.decoder.decode(EngineFindingEvent.self, from: event.detail) else { return nil }
+                return EngineFindingSlot(cycleID: event.cycleID, event: finding)
+            })
+        } catch {
+            logger.error("读已记的发现失败，这次不去重：\(String(describing: error), privacy: .public)")
             return []
         }
     }
