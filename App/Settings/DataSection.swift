@@ -73,8 +73,8 @@ struct DataSection: View {
                 exportedFile = try await environment.exportEncryptedBackup(passphrase: passphrase)
                 message = "备份已生成，点「分享备份文件」存到文件或隔空投送"
             case .importBackup(let url):
-                let summary = try await environment.importEncryptedBackup(from: url, passphrase: passphrase)
-                message = Self.describe(summary)
+                let result = try await environment.importEncryptedBackup(from: url, passphrase: passphrase)
+                message = Self.describe(result.summary, appState: result.appState)
             }
             return nil
         } catch ExportError.wrongPassphrase {
@@ -102,7 +102,12 @@ struct DataSection: View {
         }
     }
 
-    private static func describe(_ summary: ImportSummary) -> String {
-        "已导入：新增 \(summary.inserted)、更新 \(summary.updated)、未变 \(summary.unchanged)、跳过 \(summary.skipped)"
+    /// 表的四个计数；再说 App Group 那一段（种子、档案项、实验与预报的个人状态等）恢复了几项，旧备份说明它不含这一段。
+    private static func describe(_ summary: ImportSummary, appState: AppStateRestore?) -> String {
+        let tables = "已导入：新增 \(summary.inserted)、更新 \(summary.updated)、未变 \(summary.unchanged)、跳过 \(summary.skipped)"
+        guard let appState else {
+            return tables + "。这份备份来自旧版本，不含设置与个人参数"
+        }
+        return tables + "；设置与个人参数恢复 \(appState.restoredCount) 项"
     }
 }

@@ -11,9 +11,14 @@
 
 1. **追赶与补拉路径。** 编排器只拉 `limit=2` 周期与目标周期的 recovery。某天没解锁手机 → 周期 N 永远 `end == nil` 或不存在 → strain 永远 nil、白天窗永远 nil、Apple 日聚合永远不聚 → N+1 夜协变量缺失。N−1 整日 PENDING 转临时结算后 recovery 再不拉 → 该夜永久 unscored。需要「从最后一个已闭合周期起分页追赶 + 补拉未打分 recovery」。
 2. **导入后的首次运行会把全部历史事件再写一遍。** 库里无快照 → `.noSnapshot` 全量重放 → 每天都写 engineRun/finding/degraded，而这些刚从备份导入过。换机恢复后变化收件箱每条 finding 出现两次。导入接线时按 cycleID 已有 engineRun 的天不再写，或改按周期 upsert 的输出表。
+   → 阶段 3 Task 11 落地（`noSnapshot` 时按 cycleID 去重）。**阶段 4 收口**（2026-09-24，备份覆盖面）：导入之后由 `AppCore.ImportReplay`
+   当场 `forceReplay` 整段重放（有快照时事件集合按 R-17-2，不重写历史天）；没有引擎或重放失败才删快照，走上面的 `noSnapshot` 去重路径。
+   原先导入后只走一次触发 2，当天已结算时引擎根本不跑，`importEnvelope` 文档里「调用方必须整段重放」的约定没有兑现。
 3. **user_calibrating 的夜不进检测器**（规格 5.7）。`isCalibrating` 目前只用于噪声倍数；基线窗、CUSUM 喂入、R1–R4、SWC、校准残差都不看它。
 4. **女性用户的急性层**（规格 7.1 皮温放宽下限 ±0.3 °C 的入口无消费方；更大的缺口是规格自身：黄体期 RHR +2.7–3.9 bpm 对卵泡期基线窗 z≈1.5 持续 10+ 夜 → CUSUM 每月一次红色；急性层按 5.4 不用 DLM 残差，相位项对它无效）。与「月经相位真实锚点」合成一条任务：基线按相位分层，或给黄体期一个 R0 式调阈标签。
 5. **组合根构造 `UserProfile`**：HealthKit `biologicalSex`/`dateOfBirth` + 设置项。**`ageYears` 必须量化到整年或固定锚点**，否则逐日小数年龄让 `snapshot.profile != profile` 恒成立、增量路径永远走不到。`seed` 持久化一次。`EngineService.profile`/`seed` 是 `let`，改档案要重建。
+   → **阶段 4 收口**（2026-09-24）：种子随加密备份走（`ExportEnvelope.AppState.engineSeed`），导入是唯一会替换它的路径——换回的是原装机的种子，
+   写回后组合根重建引擎服务并整段重放（见第五节「加密备份覆盖面」）。
 6. **并发 `settle` 合并**：前台 + HealthKit 观察者同时触发时 `settle` 与 `EngineService.run` 在 `await` 处交错，晚存的旧快照覆盖新的（次日自愈）。接触发时把并发调用合并成一次在飞任务。
 7. **规格 11.4 触发 1 的两道过滤**（来源 `com.whoop.iphone` 且 endDate 在 12 小时内）：睡眠观察者仍是无谓词查询。Apple Watch 下午写小睡 → 白烧一轮结算；恢复备份批量写入 → 连续唤醒撞限流。
 8. **规格 11.4 触发 3/4 的注册与三个常量**（最早开始时刻 = 14 天主睡眠结束中位数 + 20 分钟、网络超时 20 秒、末尾重新提交）无落点。
@@ -88,6 +93,22 @@
   - **分段自评**（起身时一键自评）：`AppEnvironment.experiments.segmentRated(sessionID:readingIndex:rating:at:)`，首击为准，
     写进该读段的实验单元（`RatingSource.segmentPrompt`，延迟 = 自评时刻 − 读段实际终点），同时落一条精神预报标签（参考时刻 = 读段终点）。
     入口可以放在走动提醒通知的动作或 Live Activity 上。
+- **加密备份覆盖面**（2026-09-24 落地）：阶段 3/4 存在 App Group 的持久状态原先不在加密导出里，卸载重装再导入会丢。`ExportEnvelope` 加可选段
+  `appState`（`Storage/ExportEnvelope+AppState.swift`，原样字节），取与还在 `AppCore.AppStateBackup`（逐键裁定与理由写在它的类型注释里；规格 11.1
+  「备份」一条列了导出内容）。进备份：`engine.seed`、`profile.settings`（六个字段全带）、`experiment.lifecycle`、`forecast.calibration`、
+  `notification.readiness`、`app.preferences` 的五项（节奏覆盖、实验开关、自评开关、隐藏年龄行、急性交给 WHOOP）。不进：`app.preferences` 的
+  `onboardingCompleted` / `notificationChoice`、`whoop.requestBudget`、`notification.acuteBudget`、`notification.weeklyPending`、
+  `app.ratingPromptDismissals`、`weeklyJobs.lastWeek.*`（写回了对应状态时反而清掉，让作业下一次结算就按恢复的状态判到期）、`scene.*` 四个缓存、
+  `widget.ageLineUntil`。导入：先表后 App Group → 设置的内存副本跟上、种子或档案项变了重建引擎一侧 → `ImportReplay` 整段重放。
+  旧备份（无该段）照样导入，阶段 1 的黄金向量期望未动；新增 `GoldenVectorAppState`（七张表 + App Group 段）。测试 `AppStateBackupTests`
+  （含导出 → 新容器与新 UserDefaults 导入逐字段相等）、`ImportReplayTests`（写回后重放的引擎快照与源设备逐字节相同）。余下四点：
+  - **`EngineService` 判增量的前置条件里没有「种子相同」**（增量路径按快照里的种子推进）。导入路径已由 `ImportReplay` 兜住；建议在 Ingestion 里
+    再加一道 `snapshot.seed == seed`（不同即全量重放，与档案变化同级），把「写回种子之前就在飞、之后才存快照的旧引擎运行」这类竞态也挡住。
+    这一步不在本任务范围（Ingestion 有别的代理在改），留给引擎一侧。
+  - `EngineSeed` 的注释「此后永不改变」需要补一句「导入备份时换回原装机的种子」（同上，Ingestion 文件，未改）。
+  - 实验单元服务只建一次、持有启动时的种子：导入后到下次启动之前的会话仍按旧种子随机化。不影响有效性（臂在开会话时抽定并写进单元，分析只读单元里的臂）。
+  - 同一台设备导入**更早**的备份：档案项、精神预报参数、通知层开关按备份写回（导入即恢复；设置页看得见、改得了），只有实验生命周期在同一场实验
+    本地更新时保留本地。
 - **实验自评结局的选择偏倚**（方法页要写明）：没有分段自评 UI 之前，自评只来自会话结束时那一次点击，而它只归属**结束所在的读段**
   （`RatingAttribution`：结束落在读段 k 内且已读 ≥ 10 分钟 → k；落在走动段内 → 前一个读段；兜底收尾与运动会话不归属）。于是有自评的
   单元只是「每场的最后一段」，不是随机的一段：最后一段往往是读累了、被打断或正要收工的那一段，而且停在第几段本身受处理影响
