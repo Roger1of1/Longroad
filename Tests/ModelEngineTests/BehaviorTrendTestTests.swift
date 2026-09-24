@@ -18,12 +18,10 @@ struct BehaviorTrendTestTests {
     private static let wakeSecondsOfDay: TimeInterval = 7 * 3_600
     /// 周内 7 天相对周均值的固定偏移，和为 0；样本 SD = 216.0246898、标准误 = 81.6496581。
     private static let withinWeekOffsets: [Double] = [200, -200, 100, -100, 300, -300, 0]
-    /// 零和周间抖动：让回归离开零残差、走 t 分布分支。叠在 −300/周上 OLS 斜率为 −348。
+    /// 零和周间抖动：让回归离开零残差、走 t 分布分支。叠在 −300/周上 OLS 斜率为 −300 − 320/42 = −307.619。
     private static let weekJitter: [Double] = [120, -80, 60, -140, 90, -40, 30, -40]
-    /// 零和周间抖动（睡眠中点 SD 用）：叠在 +360/周上 OLS 斜率为 +350。
+    /// 零和周间抖动（睡眠中点 SD 用）：叠在 +360/周上 OLS 斜率为 +360 − 100/42 = +357.619。
     private static let midpointJitter: [Double] = [40, -20, 30, -50, 10, -30, 20, 0]
-    /// 8 周从 1 月 5 日起：前 4 周的周一在 1 月，后 4 周在 2 月。
-    private static let eightWeekMonths = [1, 1, 1, 1, 2, 2, 2, 2]
     /// 周内 7 天的标准误（见 withinWeekOffsets）。
     private static let weeklyStandardError = 81.6496580927726
 
@@ -111,18 +109,16 @@ struct BehaviorTrendTestTests {
         }
     }
 
-    /// 直接构造周统计量（跳过聚合），weekIndex 从 202602 起连续，全部周同一个标准误。
-    private func weeks(values: [Double], months: [Int], standardError: Double) -> [WeeklyMean] {
-        weeks(values: values, months: months, standardErrors: Array(repeating: standardError, count: values.count))
+    /// 直接构造周统计量（跳过聚合），weekIndex 从 202602 起连续（202602…202605 的周一在 1 月、202606 起在 2 月），
+    /// 全部周同一个标准误。
+    private func weeks(values: [Double], standardError: Double) -> [WeeklyMean] {
+        weeks(values: values, standardErrors: Array(repeating: standardError, count: values.count))
     }
 
     /// 直接构造周统计量，每周各自的标准误（审查发现 4：验证 MDC 用「窗内各周标准误的均值」而不是逐位相同的常量）。
-    private func weeks(values: [Double], months: [Int], standardErrors: [Double]) -> [WeeklyMean] {
+    private func weeks(values: [Double], standardErrors: [Double]) -> [WeeklyMean] {
         values.enumerated().map { index, value in
-            WeeklyMean(
-                weekIndex: 202_602 + index, value: value, sampleCount: 7,
-                month: months[index], standardError: standardErrors[index]
-            )
+            WeeklyMean(weekIndex: 202_602 + index, value: value, sampleCount: 7, standardError: standardErrors[index])
         }
     }
 
@@ -132,13 +128,12 @@ struct BehaviorTrendTestTests {
 
     // MARK: - weeklyMeans：周边界、月份、锚点
 
-    @Test("从周一起 56 个起床日恰好 8 个 ISO 周：weekIndex 202602…202609、每周 7 天、月份前 4 周 1 月后 4 周 2 月、均值与标准误等于设计值")
+    @Test("从周一起 56 个起床日恰好 8 个 ISO 周：weekIndex 202602…202609、每周 7 天、均值与标准误等于设计值")
     func eightISOWeeksFromMonday() throws {
         let weekly = BehaviorTrendTest.weeklyMeans(rows: stepRows(weeks: 8, start: 8000, perWeek: -300), key: .steps, calendar: utc)
         #expect(weekly.map(\.weekIndex) == [202_602, 202_603, 202_604, 202_605, 202_606, 202_607, 202_608, 202_609])
         // 错用 cycleStart（前一日 23:00）归周时：第一行落到 202601、最后一周只有 6 天
         #expect(weekly.map(\.sampleCount) == Array(repeating: 7, count: 8))
-        #expect(weekly.map(\.month) == Self.eightWeekMonths)
         for (index, week) in weekly.enumerated() {
             // 偏移和为 0，均值精确；容差 1e-9 只挡浮点求和误差
             #expect(isApproximatelyEqual(week.value, 8000 - 300 * Double(index), tolerance: 1e-9), "第 \(index) 周均值 \(week.value)")
@@ -147,7 +142,7 @@ struct BehaviorTrendTestTests {
         }
     }
 
-    @Test("跨年周：起床日 2025-12-29（周一）起 7 天属 ISO 2026 年第 1 周，weekIndex = 202601 而不是 202553，月份取周一的 12 月")
+    @Test("跨年周：起床日 2025-12-29（周一）起 7 天属 ISO 2026 年第 1 周，weekIndex = 202601 而不是 202553")
     func crossYearWeekUsesISOYear() throws {
         let rows = (0..<7).map { wakeRow(day: $0, start: Self.crossYearMondayEpoch, steps: 7000) }
         let weekly = BehaviorTrendTest.weeklyMeans(rows: rows, key: .steps, calendar: utc)
@@ -155,19 +150,6 @@ struct BehaviorTrendTestTests {
         #expect(weekly.count == 1)
         #expect(week.weekIndex == 202_601)
         #expect(week.sampleCount == 7)
-        #expect(week.month == 12)
-    }
-
-    @Test("month 取该周周一所在月：2026-03-30 那周只有 4 月 1–4 日四天有值，month = 3 不是 4")
-    func monthIsTakenFromMonday() throws {
-        // 第 84 天 = 2026-03-30 周一（ISO 第 14 周）；第 86…89 天 = 4 月 1 日（周三）…4 月 4 日（周六）
-        let rows = (86...89).map { wakeRow(day: $0, steps: 6000) }
-        let weekly = BehaviorTrendTest.weeklyMeans(rows: rows, key: .steps, calendar: utc)
-        let week = try #require(weekly.first)
-        #expect(weekly.count == 1)
-        #expect(week.weekIndex == 202_614)
-        #expect(week.sampleCount == 4)
-        #expect(week.month == 3)
     }
 
     @Test("缺失日与 NaN 不计入 sampleCount；有效天 3 的周被丢弃，有效天 4 的周保留且均值只算这 4 天")
@@ -273,7 +255,6 @@ struct BehaviorTrendTestTests {
         let week = try #require(weekly.first)
         #expect(weekly.count == 1)
         #expect(week.weekIndex == 202_602)
-        #expect(week.month == 1)
         #expect(week.sampleCount == 7)
         // 秒偏移是步数偏移的 9 倍：SD = 9 × 216.0246898 = 1944.2222095
         #expect(isApproximatelyEqual(week.value, 1944.222209522358, tolerance: 1e-6))
@@ -381,7 +362,7 @@ struct BehaviorTrendTestTests {
     func mdcUsesMeanOfWeeklyStandardErrors() throws {
         let values = (0..<8).map { 8000 - 300 * Double($0) }
         let standardErrors = Array(repeating: 100.0, count: 7) + [2_000.0]
-        let weekly = weeks(values: values, months: Self.eightWeekMonths, standardErrors: standardErrors)
+        let weekly = weeks(values: values, standardErrors: standardErrors)
         let finding = try #require(BehaviorTrendTest.evaluate(key: .steps, weekly: weekly, practicalThreshold: 1000))
         #expect(isApproximatelyEqual(finding.slopePerWeek, -300, tolerance: 1e-6))
         #expect(isApproximatelyEqual(finding.cumulativeChange, -2100, tolerance: 1e-6))
@@ -393,66 +374,65 @@ struct BehaviorTrendTestTests {
         #expect(BehaviorTrendTest.evaluate(key: .steps, weekly: weekly, practicalThreshold: 1000) == nil)
     }
 
-    @Test("零和周间抖动叠在 −300/周上：走 t 分布分支，斜率 −348、累计 −2436、P = 0.99998127（df = 5）")
+    @Test("零和周间抖动叠在 −300/周上：走 t 分布分支，斜率 −307.62、累计 −2153.33、P = 0.99999963（df = 6）")
     func jitteredDeclineExercisesPosteriorT() throws {
         let weekly = BehaviorTrendTest.weeklyMeans(
             rows: stepRows(weeks: 8, start: 8000, perWeek: -300, weekJitter: Self.weekJitter), key: .steps, calendar: utc
         )
         let finding = try #require(BehaviorTrendTest.evaluate(key: .steps, weekly: weekly, practicalThreshold: 1000))
-        // 1 月组 Sxy = −320、2 月组 −160，合并 −480/10 = −48 → −348
-        #expect(isApproximatelyEqual(finding.slopePerWeek, -348, tolerance: 1e-6), "斜率 \(finding.slopePerWeek)")
-        #expect(isApproximatelyEqual(finding.cumulativeChange, -2436, tolerance: 1e-6), "累计 \(finding.cumulativeChange)")
-        // RSS = 32360、s² = 6472、Var(b) = 6472/10、t = −13.68、P = T₅(13.68)
-        #expect(isApproximatelyEqual(finding.probabilityDeclining, 0.9999812749569695, tolerance: 1e-8), "P \(finding.probabilityDeclining)")
+        // 只有截距与斜率（2.2.0）：Σ(w − 3.5)·J = −320、Sxx = 42 → −300 − 7.619 = −307.619（2.1.0 的月份项给出 −348）
+        #expect(isApproximatelyEqual(finding.slopePerWeek, -307.6190476190476, tolerance: 1e-6), "斜率 \(finding.slopePerWeek)")
+        #expect(isApproximatelyEqual(finding.cumulativeChange, -2153.333333333333, tolerance: 1e-6), "累计 \(finding.cumulativeChange)")
+        // RSS = 56200 − 320²/42 = 53761.90、s² = 8960.32、Var(b) = s²/42、t = −21.06、P = T₆(21.06)（偶数自由度闭式核对）
+        #expect(isApproximatelyEqual(finding.probabilityDeclining, 0.9999996266668543, tolerance: 1e-8), "P \(finding.probabilityDeclining)")
         #expect(finding.probabilityDeclining < 1)
     }
 
     // MARK: - evaluate：睡眠中点 SD（上升为坏）
 
-    @Test("睡眠中点 SD 每周 +6 分钟叠零和抖动共 8 周：probabilityDeclining 是 P(slope>0)，斜率 +350、累计 +2450 秒 > 1800，返回发现")
+    @Test("睡眠中点 SD 每周 +6 分钟叠零和抖动共 8 周：probabilityDeclining 是 P(slope>0)，斜率 +357.62、累计 +2503.33 秒 > 1800，返回发现")
     func midpointSDRisingIsAdverse() throws {
         let values = (0..<8).map { 1200 + 360 * Double($0) + Self.midpointJitter[$0] }
-        let weekly = weeks(values: values, months: Self.eightWeekMonths, standardError: 60)
+        let weekly = weeks(values: values, standardError: 60)
         let finding = try #require(BehaviorTrendTest.evaluate(
             key: .sleepOnsetShift, weekly: weekly,
             practicalThreshold: EngineParameters.Behavior.sleepMidpointSDPracticalThreshold
         ))
         #expect(finding.key == .sleepOnsetShift)
         #expect(finding.weeks == 8)
-        #expect(isApproximatelyEqual(finding.slopePerWeek, 350, tolerance: 1e-6), "斜率 \(finding.slopePerWeek)")
-        #expect(isApproximatelyEqual(finding.cumulativeChange, 2450, tolerance: 1e-6), "累计 \(finding.cumulativeChange)")
-        // 若算成 P(slope<0) 会是 2.6e-7
-        #expect(isApproximatelyEqual(finding.probabilityDeclining, 0.9999997407716874, tolerance: 1e-8), "P \(finding.probabilityDeclining)")
+        // 只有截距与斜率（2.2.0）：Σ(w − 3.5)·抖动 = −100、Sxx = 42 → 360 − 2.381 = 357.619（2.1.0 的月份项给出 350）
+        #expect(isApproximatelyEqual(finding.slopePerWeek, 357.6190476190476, tolerance: 1e-6), "斜率 \(finding.slopePerWeek)")
+        #expect(isApproximatelyEqual(finding.cumulativeChange, 2503.333333333333, tolerance: 1e-6), "累计 \(finding.cumulativeChange)")
+        // RSS = 6800 − 100²/42 = 6561.90、df = 6、t = 64.6；若算成 P(slope<0) 会是 2.8e-10
+        #expect(isApproximatelyEqual(finding.probabilityDeclining, 0.9999999997160472, tolerance: 1e-8), "P \(finding.probabilityDeclining)")
     }
 
     @Test("睡眠中点 SD 每周 −6 分钟（变规律）：对该键下降是好转，返回 nil")
     func midpointSDFallingIsImprovement() {
         let values = (0..<8).map { 4000 - 360 * Double($0) + Self.midpointJitter[$0] }
-        let weekly = weeks(values: values, months: Self.eightWeekMonths, standardError: 60)
+        let weekly = weeks(values: values, standardError: 60)
         #expect(BehaviorTrendTest.evaluate(key: .sleepOnsetShift, weekly: weekly, practicalThreshold: 1800) == nil)
     }
 
     // MARK: - evaluate：月份哑变量、窗口、顺序、非法输入
 
-    @Test("月份阶跃不被当成斜率：1 月 4 周 8000 上下、2 月 4 周 6000 上下，加哑变量后斜率 −20、P = 0.755 → nil；同一组值全在 1 月则斜率 −385.71、P = 0.99810、累计 −2700 → 发现")
-    func monthStepIsAbsorbedByDummy() throws {
+    @Test("回归只有截距与周序斜率（2.2.0 去月份项）：跨 1、2 月的 8 周下降不再被月份哑变量吸收——斜率 −385.71、P = 0.99810、累计 −2700 → 发现")
+    func monthBoundaryDoesNotAbsorbDecline() throws {
+        // 1 月 4 周 8000 上下、2 月 4 周 6000 上下：2.1.0 给 2 月加哑变量，阶跃被它吃掉（斜率 −20、P = 0.755 → nil），
+        // 同一个持续下降只因跨了月就看不见（docs/replay-results.md 4.4：8 周窗通常跨 2–3 个月）。
         let values: [Double] = [8000, 8100, 7900, 8000, 6000, 6100, 5900, 6000]
-        let twoMonths = weeks(values: values, months: Self.eightWeekMonths, standardError: Self.weeklyStandardError)
-        #expect(BehaviorTrendTest.evaluate(key: .steps, weekly: twoMonths, practicalThreshold: 1000) == nil)
-
-        let oneMonth = weeks(values: values, months: Array(repeating: 1, count: 8), standardError: Self.weeklyStandardError)
-        let finding = try #require(BehaviorTrendTest.evaluate(key: .steps, weekly: oneMonth, practicalThreshold: 1000))
-        // Sxy = −16200、Sxx = 42
+        let weekly = weeks(values: values, standardError: Self.weeklyStandardError)
+        let finding = try #require(BehaviorTrendTest.evaluate(key: .steps, weekly: weekly, practicalThreshold: 1000))
+        // Sxy = −16200、Sxx = 42；RSS = 1791428.57、df = 6
         #expect(isApproximatelyEqual(finding.slopePerWeek, -385.7142857142857, tolerance: 1e-6))
         #expect(isApproximatelyEqual(finding.cumulativeChange, -2700, tolerance: 1e-6))
         #expect(isApproximatelyEqual(finding.probabilityDeclining, 0.9981042553578501, tolerance: 1e-8), "P \(finding.probabilityDeclining)")
     }
 
-    @Test("4 周跨月时不加月份项（残差自由度要 ≥2）：[9000, 8200, 6500, 5200] 斜率 −1310、df = 2、P = 0.99577、累计 −3930 → 发现")
-    func fourWeeksDropMonthDummy() throws {
-        let weekly = weeks(values: [9000, 8200, 6500, 5200], months: [1, 1, 2, 2], standardError: Self.weeklyStandardError)
+    @Test("4 周（最少周数）：[9000, 8200, 6500, 5200] 斜率 −1310、df = 2、P = 0.99577、累计 −3930 → 发现")
+    func fourWeeksMinimum() throws {
+        let weekly = weeks(values: [9000, 8200, 6500, 5200], standardError: Self.weeklyStandardError)
         // 手算：Sxy = −6550、Sxx = 5 → −1310；RSS = 147000、s² = 73500、SE = 121.24、t = −10.80。
-        // 若按「≤ 周数−2」加哑变量（df = 1）：斜率 −1050、P = 0.9256 → nil。
         let finding = try #require(BehaviorTrendTest.evaluate(key: .steps, weekly: weekly, practicalThreshold: 1000))
         #expect(finding.weeks == 4)
         #expect(isApproximatelyEqual(finding.slopePerWeek, -1310, tolerance: 1e-6))
@@ -462,14 +442,14 @@ struct BehaviorTrendTestTests {
 
     @Test("4 周单月边界 (a)：[8000, 7000, 6400, 6500] 斜率 −510、df = 2、P = 0.949728 < 0.95，即使累计 −1530 超阈也返回 nil")
     func fourWeeksSingleMonthBelowProbabilityThreshold() throws {
-        let weekly = weeks(values: [8_000, 7_000, 6_400, 6_500], months: Array(repeating: 1, count: 4), standardError: Self.weeklyStandardError)
+        let weekly = weeks(values: [8_000, 7_000, 6_400, 6_500], standardError: Self.weeklyStandardError)
         // Sxy = −2550、Sxx = 5 → −510；RSS = 307000、s² = 153500、SE = 175.214、t = −2.9107
         #expect(BehaviorTrendTest.evaluate(key: .steps, weekly: weekly, practicalThreshold: 1000) == nil)
     }
 
     @Test("4 周单月边界 (b)：[8000, 7100, 7200, 6700] 斜率 −380、df = 2、P = 0.950343 ≥ 0.95，返回发现，累计 −1140")
     func fourWeeksSingleMonthAboveProbabilityThreshold() throws {
-        let weekly = weeks(values: [8_000, 7_100, 7_200, 6_700], months: Array(repeating: 1, count: 4), standardError: Self.weeklyStandardError)
+        let weekly = weeks(values: [8_000, 7_100, 7_200, 6_700], standardError: Self.weeklyStandardError)
         // Sxy = −1900、Sxx = 5 → −380；RSS = 168000、s² = 84000、SE = 129.615、t = −2.9319
         let finding = try #require(BehaviorTrendTest.evaluate(key: .steps, weekly: weekly, practicalThreshold: 1000))
         #expect(isApproximatelyEqual(finding.slopePerWeek, -380, tolerance: 1e-6), "斜率 \(finding.slopePerWeek)")
@@ -477,35 +457,23 @@ struct BehaviorTrendTestTests {
         #expect(isApproximatelyEqual(finding.probabilityDeclining, 0.9503431899829784, tolerance: 1e-8), "P \(finding.probabilityDeclining)")
     }
 
-    @Test("月份哑变量规则：k 个月给 k−1 个（最早周的月份为参照），只在残差自由度 n−2−(k−1) ≥ 2 时加")
-    func monthDummyRule() {
-        let se = Self.weeklyStandardError
-        #expect(BehaviorTrendTest.monthDummies(for: weeks(values: [1, 2, 3, 4], months: [1, 1, 2, 2], standardError: se)) == [])
-        #expect(BehaviorTrendTest.monthDummies(for: weeks(values: [1, 2, 3, 4, 5], months: [1, 1, 2, 2, 2], standardError: se)) == [2])
-        #expect(BehaviorTrendTest.monthDummies(for: weeks(values: [1, 2, 3, 4, 5], months: [1, 1, 2, 2, 3], standardError: se)) == [])
-        #expect(BehaviorTrendTest.monthDummies(for: weeks(values: [1, 2, 3, 4, 5, 6], months: [1, 1, 2, 2, 3, 3], standardError: se)) == [2, 3])
-        #expect(BehaviorTrendTest.monthDummies(for: weeks(values: Array(repeating: 1, count: 8), months: Self.eightWeekMonths, standardError: se)) == [2])
-        #expect(BehaviorTrendTest.monthDummies(for: weeks(values: Array(repeating: 1, count: 8), months: Array(repeating: 12, count: 8), standardError: se)) == [])
-    }
-
     @Test("输入顺序无关：乱序传入与升序传入的结果逐位相同")
     func orderIndependent() throws {
-        let sorted = weeks(values: (0..<8).map { 8000 - 300 * Double($0) + Self.weekJitter[$0] }, months: Self.eightWeekMonths, standardError: 81.65)
+        let sorted = weeks(values: (0..<8).map { 8000 - 300 * Double($0) + Self.weekJitter[$0] }, standardError: 81.65)
         let shuffled = [sorted[5], sorted[0], sorted[7], sorted[2], sorted[6], sorted[1], sorted[3], sorted[4]]
         let fromSorted = try #require(BehaviorTrendTest.evaluate(key: .steps, weekly: sorted, practicalThreshold: 1000))
         let fromShuffled = try #require(BehaviorTrendTest.evaluate(key: .steps, weekly: shuffled, practicalThreshold: 1000))
         #expect(fromSorted == fromShuffled)
-        // 不排序时序号 t 会被打乱，斜率不再是 −348
-        #expect(isApproximatelyEqual(fromShuffled.slopePerWeek, -348, tolerance: 1e-6))
+        // 不排序时序号 t 会被打乱，斜率不再是 −307.62
+        #expect(isApproximatelyEqual(fromShuffled.slopePerWeek, -307.6190476190476, tolerance: 1e-6))
     }
 
-    @Test("超过 8 周只用最近 8 周：前 4 周上升 + 后 8 周下降，结果与只传后 8 周逐位相同；12 周一起回归会得到 P = 0.064 的 nil")
+    @Test("超过 8 周只用最近 8 周：前 4 周上升 + 后 8 周下降，结果与只传后 8 周逐位相同；12 周一起回归会得到 P = 0.65 的 nil")
     func windowKeepsLastEightWeeks() throws {
         let rising = (0..<4).map { 6000 + 300 * Double($0) }
         let falling = (0..<8).map { 8000 - 300 * Double($0) + Self.weekJitter[$0] }
         let twelve = weeks(
             values: rising + falling,
-            months: [1, 1, 1, 1] + Self.eightWeekMonths,
             standardError: 81.65
         )
         let lastEight = Array(twelve.suffix(8))
@@ -517,19 +485,19 @@ struct BehaviorTrendTestTests {
 
     @Test("重复的 weekIndex 是非法输入：返回 nil")
     func duplicateWeekIndexReturnsNil() {
-        var weekly = weeks(values: (0..<8).map { 8000 - 300 * Double($0) }, months: Self.eightWeekMonths, standardError: 81.65)
-        weekly.append(WeeklyMean(weekIndex: 202_605, value: 7000, sampleCount: 7, month: 1, standardError: 81.65))
+        var weekly = weeks(values: (0..<8).map { 8000 - 300 * Double($0) }, standardError: 81.65)
+        weekly.append(WeeklyMean(weekIndex: 202_605, value: 7000, sampleCount: 7, standardError: 81.65))
         #expect(BehaviorTrendTest.evaluate(key: .steps, weekly: weekly, practicalThreshold: 1000) == nil)
     }
 
     @Test("非有限的周统计量不传播：任一 value 或 standardError 为 NaN / 无穷时返回 nil")
     func nonFiniteInputReturnsNil() {
-        var weekly = weeks(values: (0..<8).map { 8000 - 300 * Double($0) }, months: Self.eightWeekMonths, standardError: 81.65)
-        weekly[3] = WeeklyMean(weekIndex: weekly[3].weekIndex, value: .nan, sampleCount: 7, month: 1, standardError: 81.65)
+        var weekly = weeks(values: (0..<8).map { 8000 - 300 * Double($0) }, standardError: 81.65)
+        weekly[3] = WeeklyMean(weekIndex: weekly[3].weekIndex, value: .nan, sampleCount: 7, standardError: 81.65)
         #expect(BehaviorTrendTest.evaluate(key: .steps, weekly: weekly, practicalThreshold: 1000) == nil)
 
-        var badError = weeks(values: (0..<8).map { 8000 - 300 * Double($0) }, months: Self.eightWeekMonths, standardError: 81.65)
-        badError[0] = WeeklyMean(weekIndex: badError[0].weekIndex, value: 8000, sampleCount: 7, month: 1, standardError: .infinity)
+        var badError = weeks(values: (0..<8).map { 8000 - 300 * Double($0) }, standardError: 81.65)
+        badError[0] = WeeklyMean(weekIndex: badError[0].weekIndex, value: 8000, sampleCount: 7, standardError: .infinity)
         #expect(BehaviorTrendTest.evaluate(key: .steps, weekly: badError, practicalThreshold: 1000) == nil)
     }
 
@@ -545,7 +513,7 @@ struct BehaviorTrendTestTests {
 
     @Test("WeeklyMean 与 BehaviorFinding 的 Codable 往返相等")
     func codableRoundTrip() throws {
-        let week = WeeklyMean(weekIndex: 202_609, value: 7321.5, sampleCount: 6, month: 2, standardError: 81.65)
+        let week = WeeklyMean(weekIndex: 202_609, value: 7321.5, sampleCount: 6, standardError: 81.65)
         let finding = BehaviorFinding(key: .sleepOnsetShift, slopePerWeek: 360, probabilityDeclining: 0.98, cumulativeChange: 2520, weeks: 8)
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()

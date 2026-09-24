@@ -111,6 +111,38 @@ struct UserReplayTests {
         #expect(findings > 3)
     }
 
+    /// 控制者 2026-09-24 采纳的另一半是报告 J / K 表里的「去掉月份项」：它现在就是 `BehaviorVariant.current`（开关随月份项删除）。
+    /// 两边共用 `BehaviorTrendTest.evaluate`，所以这里另用教科书闭式（斜率 = Sxy / Sxx）独立重算每条发现的斜率：
+    /// 引擎的回归若还带任何月份项，斜率就对不上（8 周 = 56 天，窗必然跨月）。
+    @Test("采纳的行为层（去掉月份项）：生产引擎的发现与实验室变体逐周相同；每条斜率 = 最近 8 周的简单线性回归 Sxy / Sxx")
+    func productionBehaviorMatchesAdoptedLabVariant() {
+        var findings = 0
+        for (_, trace) in Self.traces {
+            let engine = trace.days.flatMap { day in day.behaviorFindings.map { (row: day.row, finding: $0) } }
+            let offline = BehaviorVariant.current.events(rows: trace.rows, days: trace.days)
+            #expect(offline.map { "\($0.row)-\($0.key.rawValue)" } == engine.map { "\($0.row)-\($0.finding.key.rawValue)" })
+            for (row, finding) in engine {
+                let calendar = Calendar.deterministic(offset: trace.rows[row].timezoneOffset)
+                let weekly = BehaviorVariant.current.latestWeeks(
+                    key: finding.key, rows: trace.rows, before: row, calendar: calendar
+                )
+                #expect(weekly.count == finding.weeks)
+                let xMean = Double(weekly.count - 1) / 2
+                let yMean = weekly.map(\.value).reduce(0, +) / Double(weekly.count)
+                var sxy = 0.0
+                var sxx = 0.0
+                for (index, week) in weekly.enumerated() {
+                    sxy += (Double(index) - xMean) * (week.value - yMean)
+                    sxx += (Double(index) - xMean) * (Double(index) - xMean)
+                }
+                let slope = sxy / sxx
+                #expect(abs(slope - finding.slopePerWeek) <= 1e-6 * max(1, abs(slope)), "第 \(row) 行 \(finding.key)")
+                findings += 1
+            }
+        }
+        #expect(findings > 3)
+    }
+
     @Test("行为层变体的红色屏蔽可以换成给定的红色：不给跟引擎，给引擎的红色结果相同，给空集只会多出发现")
     func behaviorSuppressionFollowsSuppliedReds() {
         var extra = 0

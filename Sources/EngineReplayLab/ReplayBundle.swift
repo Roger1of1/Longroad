@@ -15,20 +15,20 @@ public struct ReplayBundle: Sendable, Hashable {
         self.behavior = behavior
     }
 
-    static let noMonths = BehaviorVariant(name: "去掉月份项", dropsMonthDummies: true)
-
+    /// 2.2.0 采纳后以现行为基准：现行（门 + 无月份项）、只去掉门的对照（量门对推送的贡献）、再收紧的两个候选。
+    /// 采纳前（2.1.0）的组合（无门 + 含月份项）无法在 2.2.0 上重算——月份项已从引擎删除；它的数字见报告第 8 节（2.1.0 的生成段）。
     public static let catalog: [ReplayBundle] = [
-        ReplayBundle(name: "现行", acute: .current, behavior: .current),
-        ReplayBundle(name: "门 z ≥ 2；行为层去掉月份项", acute: CUSUMVariant(name: "门 z ≥ 2", secondaryGateZ: 2), behavior: noMonths),
+        ReplayBundle(name: "现行（门 z ≥ 2；无月份项）", acute: .current, behavior: .current),
+        ReplayBundle(name: "去掉门；无月份项", acute: .ungated, behavior: .current),
         ReplayBundle(
-            name: "门 z ≥ 2 + h × 1.25；行为层去掉月份项",
-            acute: CUSUMVariant(name: "门 z ≥ 2 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: 2),
-            behavior: noMonths
+            name: "现行 + h × 1.25",
+            acute: CUSUMVariant(name: "门 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: EngineParameters.CUSUM.secondaryGateZ),
+            behavior: .current
         ),
         ReplayBundle(
-            name: "门 z ≥ 2 + h × 1.25；行为层去掉月份项 + 连续两周",
-            acute: CUSUMVariant(name: "门 z ≥ 2 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: 2),
-            behavior: BehaviorVariant(name: "去掉月份项 + 连续两周", dropsMonthDummies: true, requiresConsecutiveWeeks: true)
+            name: "现行 + h × 1.25；行为层连续两周",
+            acute: CUSUMVariant(name: "门 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: EngineParameters.CUSUM.secondaryGateZ),
+            behavior: BehaviorVariant(name: "连续两周", requiresConsecutiveWeeks: true)
         ),
     ]
 }
