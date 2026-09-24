@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import VitalsCore
 
-/// 阶段 4 Task 3：按地区的静态休息日表。判定逻辑用手工构造的夹具（不依赖真实日期）；最后两组读内置表。
+/// 阶段 4 Task 3：按地区的静态休息日表。判定逻辑用手工构造的夹具（不依赖真实日期）；最后几组读内置表（US 自阶段 5 起是规则日历，
+/// 逐日证明在 `USFederalHolidaysTests`）。
 ///
 /// 夹具：2026-09-09 是星期三（2026-09-01 是星期二），当作一个落在周三的法定假日；2026-09-12 是星期六，当作调休上班日。
 @Suite("公共假日表")
@@ -110,26 +111,53 @@ struct HolidayCalendarTests {
 
     // MARK: - 内置表
 
-    @Test("内置表：四个区域都有来源与覆盖年份，可解码")
+    @Test("内置表：四个区域都有来源与覆盖年份，可解码；CN / GB / JP 是静态表，US 是规则日历（阶段 5，R-P5-C1）")
     func bundledCatalogueDecodes() throws {
         #expect(HolidayCalendar.bundledRegions == ["CN", "GB", "JP", "US"])
         for region in HolidayCalendar.bundledRegions {
             let calendar = try HolidayCalendar.bundled(region: region)
             #expect(calendar.region == region)
-            // 计划：覆盖 2024–2026（2027 已发布的一并收）。
-            #expect(Set(2024...2026).isSubset(of: Set(calendar.coveredYears)), "\(region)")
-            // 每个覆盖年份一条来源。
-            #expect(calendar.sources.count == calendar.coveredYears.count, "\(region)")
+            // 计划：覆盖 2024–2026（2027 已发布的一并收）；规则日历覆盖 firstYear 起的每一年。
+            #expect((2024...2026).allSatisfy(calendar.covers(year:)), "\(region)")
             for source in calendar.sources {
                 #expect(!source.title.isEmpty)
                 #expect(source.url.hasPrefix("https://"))
                 #expect(HolidayCalendar.parseDateKey(source.retrievedOn) != nil)
             }
+            guard calendar.rule == nil else {
+                // 规则日历：没有逐年表与逐年出处，出处是法条与官方逐年表。
+                #expect(region == "US")
+                #expect(calendar.coveredYears.isEmpty && calendar.restDays.isEmpty && calendar.makeUpWorkdays.isEmpty)
+                #expect(calendar.sources.contains { $0.url.contains("opm.gov") })
+                #expect(calendar.sources.contains { $0.url.contains("uscode/text/5/6103") })
+                continue
+            }
+            // 静态表：每个覆盖年份一条来源。
+            #expect(calendar.sources.count == calendar.coveredYears.count, "\(region)")
             for year in calendar.coveredYears {
                 #expect(calendar.sources.contains { $0.title.contains(String(year)) }, "\(region) \(year) 缺来源")
             }
         }
         #expect(throws: HolidayCalendarError.regionNotFound("WORLD")) { try HolidayCalendar.bundled(region: "WORLD") }
+        #expect(HolidayCalendar.ruleCalendars.map(\.region) == ["US"])
+    }
+
+    @Test("规则日历：coveredYears 为空也覆盖 firstYear 起的每一年，更早的年份只判星期；编解码往返带上 rule，静态表的编码里没有 rule 键")
+    func ruleCalendarCoverageAndCodable() throws {
+        let us = try HolidayCalendar.bundled(region: "US")
+        #expect(us.covers(year: 1986) && us.covers(year: 2026) && us.covers(year: 2099))
+        #expect(!us.covers(year: 1985))
+        // 1985-12-25 是周三：表外，只判星期 → 工作日、covered == false。
+        #expect(us.dayKind(year: 1985, month: 12, day: 25, weekday: 4) == (.workday, false))
+        // 2099-07-03 是周五：7-4 逢周六的 observed 日。
+        #expect(us.dayKind(year: 2099, month: 7, day: 3, weekday: 6) == (.restDay, true))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(us)
+        #expect(try JSONDecoder().decode(HolidayCalendar.self, from: data) == us)
+        let ruleJSON = #""rule":{"firstYear":1986,"kind":"US-federal-observed","version":1}"#
+        #expect(String(decoding: data, as: UTF8.self).contains(ruleJSON))
+        #expect(!String(decoding: try encoder.encode(fixture), as: UTF8.self).contains("rule"))
     }
 
     @Test("内置表自洽：同一日期不同时在两个集合；日期都在覆盖年份内；调休上班日都是周末；CN 每年休息日（含周末）落在 [110, 125]")
@@ -191,7 +219,7 @@ struct HolidayCalendarTests {
         #expect(us.dayKind(year: 2026, month: 7, day: 3, weekday: 6) == (.restDay, true))
         #expect(us.dayKind(year: 2027, month: 12, day: 24, weekday: 6) == (.restDay, true))
         #expect(us.dayKind(year: 2027, month: 12, day: 31, weekday: 6) == (.restDay, true))
-        #expect(us.restDays.filter { $0.hasPrefix("2026-") }.count == 11)
+        #expect(us.rule?.restDays(year: 2026).count == 11)
     }
 
     /// 覆盖年份内 `dayKind` 判为休息日的天数（含周末）。

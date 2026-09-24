@@ -8,28 +8,33 @@ import Foundation
 /// 内置表（2026-09-24 逐条抄自官方原文，每区每年一条 `HolidaySource`）：
 /// - CN 2024–2026：国务院办公厅年度「部分节假日安排的通知」的放假日与调休上班日（2027 年的通知尚未发布；「鼓励」除夕休息不算放假）；
 /// - JP 2024–2027：内閣府「国民の祝日」CSV（含振替休日、国民の休日；年末年始不是国民の祝日，不收）；
-/// - GB 2024–2027：GOV.UK bank holidays，England and Wales（含 substitute day）；
-/// - US 2024–2027：OPM Federal Holidays 的 observed 日（含 2028 表首行的 2027-12-31；Inauguration Day 只适用华盛顿特区一带，不收）。
-/// 表更新是发布任务：`HolidayRegion.renewalReminderMonth` 起仍不覆盖次年即落 degraded。
+/// - GB 2024–2027：GOV.UK bank holidays，England and Wales（含 substitute day）。
+/// 静态表更新是发布任务：`HolidayRegion.renewalReminderMonth` 起仍不覆盖次年即落 degraded。
+///
+/// **规则日历**（阶段 5 C 线，裁定 R-P5-C1）：US 不再是逐年表，而是 `USFederalHolidays`（OPM observed 日，按法条规则生成）——
+/// `rule` 非 nil、静态集合为空、`coveredYears` 为空，由规则对 `firstYear` 起的每一年负责（`covers(year:)`）。判定时规则的休息日与
+/// `restDays` 同等对待（两者可以并存，内置的只用其一）。
 ///
 /// # 判定（`dayKind`）
 ///
-/// 优先级：`makeUpWorkdays`（调休上班的周末日）→ 工作日；`restDays`（法定假日，含落在工作日的补休 / observed /
-/// substitute day）→ 休息日；周六、周日 → 休息日；否则工作日。年份不在 `coveredYears` → 只判星期，`covered == false`——
-/// 表只对它覆盖的年份负责，表外与 `.weekdayOnly` 逐位相同。
+/// 优先级：`makeUpWorkdays`（调休上班的周末日）→ 工作日；`restDays` 或规则的休息日（法定假日，含落在工作日的补休 / observed /
+/// substitute day）→ 休息日；周六、周日 → 休息日；否则工作日。年份不归这张表管（`covers(year:)` 为 false：不在 `coveredYears`、
+/// 规则也不管）→ 只判星期，`covered == false`——表只对它覆盖的年份负责，表外与 `.weekdayOnly` 逐位相同。
 ///
 /// 日期键是当地日历日 `"yyyy-MM-dd"`（`dateKey`）；传入 `Date` 时由调用方的日历（引擎一律 `Calendar.deterministic(offset:)`）
 /// 取年月日与星期。
 public struct HolidayCalendar: Sendable, Equatable, Codable {
     public let region: String
-    /// 升序、无重复（`init` 归一）；表只对这些年份负责。
+    /// 升序、无重复（`init` 归一）；静态表只对这些年份负责（规则日历为空，覆盖交给 `rule`）。
     public let coveredYears: [Int]
     /// `"yyyy-MM-dd"`，当地日历日：法定假日，含落在工作日的补休。
     public let restDays: Set<String>
     /// `"yyyy-MM-dd"`：调休上班的周末日（目前只有 CN）。
     public let makeUpWorkdays: Set<String>
-    /// 每个覆盖年份一条官方出处。
+    /// 静态表：每个覆盖年份一条官方出处；规则日历：规则的法条与官方表。
     public let sources: [HolidaySource]
+    /// 按规则生成的休息日（nil = 纯静态表）。见类型注释「规则日历」。
+    public let rule: HolidayRule?
 
     /// 规格 5.2「周五、周六夜」= 次日是周六、周日：只判星期时的休息日。Gregorian：1 = 周日，7 = 周六。
     public static let restWeekdays: Set<Int> = [1, 7]
@@ -39,12 +44,16 @@ public struct HolidayCalendar: Sendable, Equatable, Codable {
     /// 内置资源名（`Resources/Holidays.json`）。
     public static let resourceName = "Holidays"
 
-    public init(region: String, coveredYears: [Int], restDays: Set<String>, makeUpWorkdays: Set<String>, sources: [HolidaySource]) {
+    public init(
+        region: String, coveredYears: [Int], restDays: Set<String>, makeUpWorkdays: Set<String>, sources: [HolidaySource],
+        rule: HolidayRule? = nil
+    ) {
         self.region = region
         self.coveredYears = Array(Set(coveredYears)).sorted()
         self.restDays = restDays
         self.makeUpWorkdays = makeUpWorkdays
         self.sources = sources
+        self.rule = rule
     }
 
     /// 无假日表：WORLD、空表，周六日休息。WEEKEND 与工作日二值项在它下面与 ModelEngine 2.3.0 的旧规则逐日相同。
@@ -54,13 +63,18 @@ public struct HolidayCalendar: Sendable, Equatable, Codable {
 
     // MARK: - 判定
 
+    /// 这张表是否对 `year` 负责：静态覆盖年份之一，或规则管这一年。
+    public func covers(year: Int) -> Bool {
+        coveredYears.contains(year) || (rule?.covers(year: year) ?? false)
+    }
+
     /// weekday：Gregorian，1 = 周日 … 7 = 周六。
     public func dayKind(year: Int, month: Int, day: Int, weekday: Int) -> (kind: DayKind, covered: Bool) {
         let weekdayKind: DayKind = Self.restWeekdays.contains(weekday) ? .restDay : .workday
-        guard coveredYears.contains(year) else { return (weekdayKind, false) }
+        guard covers(year: year) else { return (weekdayKind, false) }
         let key = Self.dateKey(year: year, month: month, day: day)
         if makeUpWorkdays.contains(key) { return (.workday, true) }
-        if restDays.contains(key) { return (.restDay, true) }
+        if restDays.contains(key) || (rule?.isRestDay(year: year, month: month, day: day) ?? false) { return (.restDay, true) }
         return (weekdayKind, true)
     }
 
@@ -126,18 +140,31 @@ public struct HolidayCalendar: Sendable, Equatable, Codable {
 
     // MARK: - 内置资源
 
-    /// 内置表的区域名，升序（`["CN", "GB", "JP", "US"]`）。资源坏了是空数组——`HolidayRegion` 于是解析到 WORLD、用 `.weekdayOnly`。
-    public static let bundledRegions: [String] = ((try? catalogue.get()) ?? [:]).keys.sorted()
+    /// 按规则生成的内置日历（不在 `Holidays.json` 里；与资源里的区域不许重名）。
+    public static let ruleCalendars: [HolidayCalendar] = [USFederalHolidays.calendar]
 
-    /// 从包资源 `Holidays.json` 取指定区域；没有这个区域（含 WORLD）抛 `regionNotFound`，资源坏了抛 `resourceUnavailable`。
+    /// 内置表的区域名，升序（`["CN", "GB", "JP", "US"]`）：静态资源 ∪ 规则日历。资源坏了只剩规则日历（资源里的区域解析到 WORLD、
+    /// 用 `.weekdayOnly`）。
+    public static let bundledRegions: [String] = Set(
+        ((try? staticCatalogue.get()) ?? [:]).keys
+    ).union(ruleCalendars.map(\.region)).sorted()
+
+    /// 取指定区域：规则日历优先（资源坏了也照给）、再查包资源 `Holidays.json`；都没有（含 WORLD）抛 `regionNotFound`；要查资源而
+    /// 资源坏了抛 `resourceUnavailable`；资源里出现了与规则日历重名的区域同样抛 `resourceUnavailable`（两份来源必须说清用哪份）。
     public static func bundled(region: String) throws -> HolidayCalendar {
-        let calendars = try catalogue.get()
+        if let ruled = ruleCalendars.first(where: { $0.region == region }) {
+            if case .success(let calendars) = staticCatalogue, calendars[region] != nil {
+                throw HolidayCalendarError.resourceUnavailable("区域 \(region) 同时在 \(resourceName).json 与规则日历里")
+            }
+            return ruled
+        }
+        let calendars = try staticCatalogue.get()
         guard let calendar = calendars[region] else { throw HolidayCalendarError.regionNotFound(region) }
         return calendar
     }
 
     /// 资源只解析一次；失败保留原因，每次 `bundled` 都重新抛出。
-    private static let catalogue: Result<[String: HolidayCalendar], HolidayCalendarError> = {
+    private static let staticCatalogue: Result<[String: HolidayCalendar], HolidayCalendarError> = {
         guard let url = Bundle.module.url(forResource: resourceName, withExtension: "json") else {
             return .failure(.resourceUnavailable("缺少资源 \(resourceName).json"))
         }
@@ -161,10 +188,10 @@ public struct HolidayCalendar: Sendable, Equatable, Codable {
         let calendars: [HolidayCalendar]
     }
 
-    // MARK: - Codable（解码时校验；编码按排序后的数组，字节确定）
+    // MARK: - Codable（解码时校验；编码按排序后的数组，字节确定；`rule` 为 nil 时不写键，静态表的字节与加规则之前相同）
 
     private enum CodingKeys: String, CodingKey {
-        case region, coveredYears, restDays, makeUpWorkdays, sources
+        case region, coveredYears, restDays, makeUpWorkdays, sources, rule
     }
 
     public init(from decoder: any Decoder) throws {
@@ -174,13 +201,15 @@ public struct HolidayCalendar: Sendable, Equatable, Codable {
         let restDays = Set(try container.decode([String].self, forKey: .restDays))
         let makeUpWorkdays = Set(try container.decode([String].self, forKey: .makeUpWorkdays))
         let sources = try container.decode([HolidaySource].self, forKey: .sources)
+        let rule = try container.decodeIfPresent(HolidayRule.self, forKey: .rule)
         if let issue = Self.consistencyIssue(coveredYears: coveredYears, restDays: restDays, makeUpWorkdays: makeUpWorkdays) {
             throw DecodingError.dataCorrupted(
                 DecodingError.Context(codingPath: container.codingPath, debugDescription: "假日表 \(region)：\(issue)")
             )
         }
         self.init(
-            region: region, coveredYears: coveredYears, restDays: restDays, makeUpWorkdays: makeUpWorkdays, sources: sources
+            region: region, coveredYears: coveredYears, restDays: restDays, makeUpWorkdays: makeUpWorkdays, sources: sources,
+            rule: rule
         )
     }
 
@@ -191,5 +220,6 @@ public struct HolidayCalendar: Sendable, Equatable, Codable {
         try container.encode(restDays.sorted(), forKey: .restDays)
         try container.encode(makeUpWorkdays.sorted(), forKey: .makeUpWorkdays)
         try container.encode(sources, forKey: .sources)
+        try container.encodeIfPresent(rule, forKey: .rule)
     }
 }

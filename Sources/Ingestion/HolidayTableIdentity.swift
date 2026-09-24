@@ -10,11 +10,18 @@ import VitalsCore
 /// 内容摘要只覆盖影响行的部分：`restDays` 与 `makeUpWorkdays`（排序后）；出处（`sources`）只是文献，不进摘要——改一条出处链接
 /// 不值得整段重放。摘要 = SHA-256 over 固定域前缀 + 两个集合各自的个数与各日期串（UTF-8 字节数 + 字节，UInt32 小端），与
 /// `FeatureRowDigest` 同一个理由不哈希 JSON：`Set` 的遍历顺序每个进程不同。
+///
+/// **规则日历**（阶段 5 C 线，裁定 R-P5-C1，修订 R4-C-1）：US 改为按规则生成（`HolidayRule`），覆盖所有年份，逐年身份没有意义——
+/// 身份记规则的标识 `rule`（`"<kind>.v<version>"`），摘要在两个集合之后追加 `UInt32(1)` + 标识的 UTF-8 字节数与字节；`coveredYears`
+/// 为空。静态表的 `rule` 为 nil：JSON 里不写这个键、摘要不追加任何字节，身份与加规则之前**逐字节相同**（CN / GB / JP 的用户不重放）。
+/// 于是：旧版 US 静态表的库升级后恰好全量重放一次（身份不同）；规则升版本再恰好一次；平时新的一年到来不改身份、不重放。
 public struct HolidayTableIdentity: Sendable, Equatable, Codable {
     public let region: String
     public let coveredYears: [Int]
-    /// 休息日与调休上班日的摘要（小写十六进制）。
+    /// 休息日与调休上班日（与规则标识）的摘要（小写十六进制）。
     public let contentDigest: String
+    /// 规则日历的标识（`HolidayRule.identifier`）；静态表 nil（编码时不写键）。
+    public let rule: String?
 
     /// 域前缀：字节布局改了就换版本号（旧身份随之全部对不上、全量重放一次）。
     static let domain = Data("DualVitals.HolidayTableIdentity.v1".utf8)
@@ -22,6 +29,7 @@ public struct HolidayTableIdentity: Sendable, Equatable, Codable {
     public init(_ calendar: HolidayCalendar) {
         region = calendar.region
         coveredYears = calendar.coveredYears
+        rule = calendar.rule?.identifier
         var hasher = SHA256()
         hasher.update(data: Self.domain)
         var buffer = Data()
@@ -32,6 +40,12 @@ public struct HolidayTableIdentity: Sendable, Equatable, Codable {
                 Self.append(UInt32(bytes.count), to: &buffer)
                 buffer.append(bytes)
             }
+        }
+        if let rule {
+            let bytes = Data(rule.utf8)
+            Self.append(UInt32(1), to: &buffer)
+            Self.append(UInt32(bytes.count), to: &buffer)
+            buffer.append(bytes)
         }
         hasher.update(data: buffer)
         contentDigest = hasher.finalize().map { byte in

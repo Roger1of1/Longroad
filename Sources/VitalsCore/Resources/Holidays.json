@@ -1,5 +1,5 @@
 {
-  "note": "规格 5.1 / 5.2（阶段 4 Task 3）：按地区的静态休息日表，不联网。restDays = 法定休息日（含落在工作日的补休 / observed / substitute day）；makeUpWorkdays = 调休上班的周末日（只有 CN）。逐条抄自 sources 的官方原文，2026-09-24 取得。表只对 coveredYears 负责；更新是发布任务（HolidayRegion 在当年 12 月 1 日后仍不覆盖次年时落 degraded）。",
+  "note": "规格 5.1 / 5.2（阶段 4 Task 3）：按地区的静态休息日表，不联网。restDays = 法定休息日（含落在工作日的补休 / observed / substitute day）；makeUpWorkdays = 调休上班的周末日（只有 CN）。逐条抄自 sources 的官方原文，2026-09-24 取得。表只对 coveredYears 负责；更新是发布任务（HolidayRegion 在当年 12 月 1 日后仍不覆盖次年时落 degraded）。US 不在这里：阶段 5 起按规则生成（VitalsCore 的 USFederalHolidays，OPM observed 日，裁定 R-P5-C1），与这里重名会让 bundled(region:) 报错。",
   "calendars": [
     {
       "region": "CN",
@@ -309,85 +309,6 @@
         {
           "title": "内閣府「国民の祝日」について：国民の祝日・休日月日（2027年分，含振替休日・国民の休日）",
           "url": "https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv",
-          "retrievedOn": "2026-09-24"
-        }
-      ]
-    },
-    {
-      "region": "US",
-      "coveredYears": [
-        2024,
-        2025,
-        2026,
-        2027
-      ],
-      "restDays": [
-        "2024-01-01",
-        "2024-01-15",
-        "2024-02-19",
-        "2024-05-27",
-        "2024-06-19",
-        "2024-07-04",
-        "2024-09-02",
-        "2024-10-14",
-        "2024-11-11",
-        "2024-11-28",
-        "2024-12-25",
-        "2025-01-01",
-        "2025-01-20",
-        "2025-02-17",
-        "2025-05-26",
-        "2025-06-19",
-        "2025-07-04",
-        "2025-09-01",
-        "2025-10-13",
-        "2025-11-11",
-        "2025-11-27",
-        "2025-12-25",
-        "2026-01-01",
-        "2026-01-19",
-        "2026-02-16",
-        "2026-05-25",
-        "2026-06-19",
-        "2026-07-03",
-        "2026-09-07",
-        "2026-10-12",
-        "2026-11-11",
-        "2026-11-26",
-        "2026-12-25",
-        "2027-01-01",
-        "2027-01-18",
-        "2027-02-15",
-        "2027-05-31",
-        "2027-06-18",
-        "2027-07-05",
-        "2027-09-06",
-        "2027-10-11",
-        "2027-11-11",
-        "2027-11-25",
-        "2027-12-24",
-        "2027-12-31"
-      ],
-      "makeUpWorkdays": [],
-      "sources": [
-        {
-          "title": "OPM「Federal Holidays」2024 Holiday Schedule（observed 日；Inauguration Day 只适用华盛顿特区一带，不收）",
-          "url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/",
-          "retrievedOn": "2026-09-24"
-        },
-        {
-          "title": "OPM「Federal Holidays」2025 Holiday Schedule（observed 日；Inauguration Day 只适用华盛顿特区一带，不收）",
-          "url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/",
-          "retrievedOn": "2026-09-24"
-        },
-        {
-          "title": "OPM「Federal Holidays」2026 Holiday Schedule（observed 日；Inauguration Day 只适用华盛顿特区一带，不收）",
-          "url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/",
-          "retrievedOn": "2026-09-24"
-        },
-        {
-          "title": "OPM「Federal Holidays」2027 Holiday Schedule（observed 日），另含 2028 Holiday Schedule 首行 2027-12-31（New Year's Day 2028 逢周六的 observed 日）",
-          "url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/",
           "retrievedOn": "2026-09-24"
         }
       ]

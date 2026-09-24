@@ -120,6 +120,8 @@ public enum InspectReport {
             table = "只判星期（不认公共假日与调休，与 ModelEngine 2.3.0 同口径）"
         } else if analysis.holidays.region != region {
             table = "⚠ 内置表读取失败，按只判星期"
+        } else if let rule = analysis.holidays.rule {
+            table = "按规则生成（\(rule.identifier)，\(rule.firstYear) 年起每一年）"
         } else {
             let years = analysis.holidays.coveredYears.sorted()
             table = "内置表覆盖 " + (years.first.map { first in "\(first)–\(years.last ?? first)" } ?? "（空）")

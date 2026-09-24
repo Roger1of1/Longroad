@@ -43,16 +43,16 @@ public enum HolidayRegion {
 
     /// 这些行里假日表不负责的 (区域, 年)：`SettlementDegradation.holidayYearNotCovered` 的 reason（`"<区域>:<年>"`），按年升序、
     /// 每个一条，附第一次碰到它的那一行的周期号。每行至多给一个年份：
-    /// - 行的夜锚点日 D（`FeatureRow.nightAnchorDate`，行自己时区的 `Calendar.deterministic`）的年份 Y 不在 `coveredYears` → Y；
-    /// - 否则 D 在 Y 年 `renewalReminderMonth` 月 `renewalReminderDay` 日及以后、而 Y + 1 不在 `coveredYears` → Y + 1（提前提醒发版）。
+    /// - 行的夜锚点日 D（`FeatureRow.nightAnchorDate`，行自己时区的 `Calendar.deterministic`）的年份 Y 表不负责（`covers(year:)`）→ Y；
+    /// - 否则 D 在 Y 年 `renewalReminderMonth` 月 `renewalReminderDay` 日及以后、而 Y + 1 表不负责 → Y + 1（提前提醒发版）。
     ///   Y 本身已不在表内时不再另提 Y + 1：表已过期，那一条已经在了；跨进 Y + 1 的夜自然给 Y + 1。
     /// 每行一个年份、行按时间排，于是逐日推进时 reason 单调不减——`EngineService` 靠「最近一条」去重就够了（见那里的回退）。
-    /// `holidays.region` 是 WORLD（`.weekdayOnly`）时恒为空：没有表就没有「表外」。
+    /// `holidays.region` 是 WORLD（`.weekdayOnly`）时恒为空：没有表就没有「表外」。规则日历（阶段 5 起的 US，裁定 R-P5-C1）对
+    /// `firstYear` 起的每一年负责，实际行上恒为空——不再需要逐年发版。
     public static func uncoveredYears(
         rows: [FeatureRow], holidays: HolidayCalendar
     ) -> [(cycleID: CycleID, reason: String)] {
         guard holidays.region != HolidayCalendar.weekdayOnlyRegion else { return [] }
-        let covered = Set(holidays.coveredYears)
         var firstRow: [Int: CycleID] = [:]
         var calendars = DeterministicCalendarCache()
         for row in rows {
@@ -60,9 +60,9 @@ public enum HolidayRegion {
             let anchor = calendar.dateComponents([.year, .month, .day], from: row.nightAnchorDate(calendar: calendar))
             guard let year = anchor.year, let month = anchor.month, let day = anchor.day else { continue }
             let uncovered: Int
-            if !covered.contains(year) {
+            if !holidays.covers(year: year) {
                 uncovered = year
-            } else if (month, day) >= (renewalReminderMonth, renewalReminderDay), !covered.contains(year + 1) {
+            } else if (month, day) >= (renewalReminderMonth, renewalReminderDay), !holidays.covers(year: year + 1) {
                 uncovered = year + 1
             } else {
                 continue
