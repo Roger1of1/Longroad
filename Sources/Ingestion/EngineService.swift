@@ -26,10 +26,15 @@ import VitalsCore
 /// (vi) 这次的假日表与上次运行用的相同（阶段 4 收口 R4-C-1，见「公共假日」）。
 /// 另外 `engineVersion != ModelEngine.version`、没有快照、快照解不开也重放。多天推进：`for t in (lastDayIndex+1)...target`。
 ///
-/// # 事件（R-17-2、契约修订第 7 条）
+/// # 事件（R-17-2、契约修订第 7 条；阶段 4 收口修订）
 ///
-/// - `engineRun`：detail = `DailyEngineOutput` 的 JSON。重放时只为 dayIndex > 上次 `lastDayIndex` 的天写，
+/// - `engineRun`：detail = `DailyEngineOutput` 的 JSON。重放时只为 dayIndex ≥ 上次 `lastDayIndex` 的天写，
 ///   **加上目标周期那一天**（同日重跑要留下当时的统计量）；正常日更两者集合相同，不多写。
+///   **语义性全量重放例外**（`EngineReplayReason.rewritesAllEngineRuns`：引擎版本、档案、换设备日期、假日表变了）：为**全部天**
+///   重写 engineRun。口径变了，更早的天按新口径的输出也变了；只写新天会让它们「最新的 engineRun」停在旧口径——实验周分析
+///  （`ExperimentAnalysisJob`）与急性事件分段（`NotificationCoordinator`）都按周期取 recordedAt 最新的一条。只重写 engineRun：
+///   finding 与 degraded 仍按下面的 R-17-2 集合写（旧天的发现不重写、不重推；降级是当时的事实）。事件量 = 行数（三年约 1,100 条），
+///   与其余事件同一次 `appendEvents`（一次 save）。
 /// - `finding`：每条 `LongTermFinding` / `BehaviorFinding` 一条（`EngineFindingEvent`，带发现所在周期的开始时刻 `cycleStart`）。
 /// - `degraded`：`DailyEngineOutput.degradations` 逐条，以及同一集合的行里 recovery.sleepID ≠ 主睡眠 sleepID 的周期（R-17-4）。
 /// - `engineReplay`：每次全量重放（或从检查点续跑）一条摘要（`EngineReplayEvent`），记在目标周期名下。
@@ -41,7 +46,8 @@ import VitalsCore
 /// **导入去重（阶段 3 Task 11，承接清单第一节第 2 条）**：换机恢复备份后库里有全部历史事件但没有快照，首次运行走
 /// `noSnapshot` 全量重放；若照 R-17-2 为每一天都写 engineRun / finding / degraded，变化收件箱里每条 finding 就出现两次。
 /// 所以 `noSnapshot` 时先取 `store.cycleIDs(withEventKind: "engineRun")`，这些周期的三种每日事件不再写（含目标周期——
-/// 它的事件也在备份里），`engineReplay` 摘要照写并带 `skippedEventCycles`。其它重放理由不去重：快照在，R-17-2 已保证只写新天。
+/// 它的事件也在备份里），`engineReplay` 摘要照写并带 `skippedEventCycles`。其它重放理由不去重：快照在，finding / degraded 按 R-17-2
+/// 只写新天；语义性重放多写的只是 engineRun，消费方按周期取最新一条，不会重复。
 /// 引擎的降级逐条原样落事件：`.missing` 的收窄（只对打分夜的夜间五键发，未打分或占位夜发一条 `night.unscored`）在引擎里一处完成。
 ///
 /// # 从检查点续跑（审查第三步 S1 第 1 条）
@@ -269,6 +275,8 @@ public actor EngineService: EngineRunning {
 
         /// 导入去重：已有 engineRun 事件的周期（只在 noSnapshot 重放时非空）。
         var alreadyLogged: Set<String> = []
+        /// 语义性全量重放：为全部天重写 engineRun（类型注释「事件」）。
+        var rewritesAllEngineRuns = false
 
         switch mode {
         case .replay(let reason, let previousLastDayIndex):
@@ -280,6 +288,7 @@ public actor EngineService: EngineRunning {
             computed = result.outputs
             computedFrom = 0
             firstNewIndex = previousLastDayIndex ?? 0
+            rewritesAllEngineRuns = reason.rewritesAllEngineRuns
             checkpointUpdate = CheckpointUpdate(keepThrough: -1, captured: result.checkpoints)
             if reason == .noSnapshot {
                 alreadyLogged = try await store.cycleIDs(withEventKind: Self.engineRunEventKind)
@@ -301,7 +310,7 @@ public actor EngineService: EngineRunning {
                 detail: try Self.encoder.encode(summary), at: timestamp
             ))
             logger.notice(
-                "引擎全量重放 \(rows.count, privacy: .public) 行到周期 \(cycleID.rawValue, privacy: .public)，原因 \(reason.rawValue, privacy: .public)"
+                "引擎全量重放 \(rows.count, privacy: .public) 行到周期 \(cycleID.rawValue, privacy: .public)，原因 \(reason.rawValue, privacy: .public)\(reason.rewritesAllEngineRuns ? "，全部天重写 engineRun" : "", privacy: .public)"
             )
 
         case .resume(let checkpoint, let reason, let previousLastDayIndex):
@@ -347,10 +356,11 @@ public actor EngineService: EngineRunning {
             preconditionFailure("引擎必须恰好算到目标这一天")
         }
 
-        // 每日事件：engineRun → finding → degraded，按天序。
-        for offset in computed.indices
-        where Self.isLogged(computedFrom + offset, firstNewIndex: firstNewIndex, targetIndex: targetIndex)
-            && !alreadyLogged.contains(computed[offset].cycleID.rawValue) {
+        // 每日事件：engineRun → finding → degraded，按天序。语义性全量重放为全部天重写 engineRun，finding / degraded 仍只写 R-17-2 集合
+        //（类型注释「事件」）。
+        for offset in computed.indices where !alreadyLogged.contains(computed[offset].cycleID.rawValue) {
+            let isNewDay = Self.isLogged(computedFrom + offset, firstNewIndex: firstNewIndex, targetIndex: targetIndex)
+            guard isNewDay || rewritesAllEngineRuns else { continue }
             let output = computed[offset]
             let cycleRaw = output.cycleID.rawValue
             let cycleStart = rows[computedFrom + offset].cycleStart
@@ -358,6 +368,7 @@ public actor EngineService: EngineRunning {
                 cycleID: cycleRaw, kind: Self.engineRunEventKind,
                 detail: try Self.encoder.encode(output), at: timestamp
             ))
+            guard isNewDay else { continue }
             for finding in output.longTermFindings {
                 let event = EngineFindingEvent(
                     dayIndex: output.dayIndex, layer: .longTerm, longTerm: finding, behavior: nil, cycleStart: cycleStart

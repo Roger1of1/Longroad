@@ -127,6 +127,53 @@ struct EngineServiceHardwareChangeTests {
         #expect(try await savedSnapshot(in: store) == plain)
     }
 
+    @Test("换设备日期改了：更早天的最新 engineRun 反映新口径——每个周期 recordedAt 最新的一条与新库一次重放的输出逐条相同（更换当夜带 engine.hardwareChange）；finding 数不变")
+    func changedDateRewritesEarlierEngineRuns() async throws {
+        let store = try makeStore()
+        let clock = SteppingClock(now)
+        func service(changes: [Date]) -> EngineService {
+            EngineService(
+                store: store, profile: profile, seed: seed, now: { clock.tick() }, engine: engine, hardwareChanges: { changes }
+            )
+        }
+        try await ingest(days(70), into: store)
+        _ = try await service(changes: []).run(upTo: CycleID("70"), forceReplay: false)
+        let findingsBefore = try await store.events(kind: EngineService.findingEventKind).count
+
+        let change = EngineFixtures.date(day: 30, hour: 12)
+        _ = try await service(changes: [change]).run(upTo: CycleID("70"), forceReplay: false)
+        #expect(try #require(try await replayEvents(in: store).last).reason == .hardwareChangesChanged)
+
+        var latest: [String: (at: Date, output: DailyEngineOutput)] = [:]
+        for event in try await store.events(kind: EngineService.engineRunEventKind) {
+            let output = try JSONDecoder().decode(DailyEngineOutput.self, from: event.detail)
+            if let kept = latest[event.cycleID], kept.at >= event.recordedAt { continue }
+            latest[event.cycleID] = (event.recordedAt, output)
+        }
+        let reference = EngineRunner.replay(
+            rows: try await referenceRows(days: 70, changes: [change]), profile: profile, seed: seed, calibrationSimulations: 200
+        ).outputs
+        #expect(latest.count == 70)
+        for output in reference {
+            #expect(latest[output.cycleID.rawValue]?.output == output, "周期 \(output.cycleID.rawValue)")
+        }
+        #expect(latest["31"]?.output.degradations.contains { $0.key == "engine.hardwareChange" } == true)
+        // 更早天不重写 finding（不重复推送）：只有 R-17-2 的新天集合（上次最后一行 = 目标）可能多出发现。
+        let targetFindings = (reference.last?.longTermFindings.count ?? 0) + (reference.last?.behaviorFindings.count ?? 0)
+        #expect(try await store.events(kind: EngineService.findingEventKind).count == findingsBefore + targetFindings)
+    }
+
+    /// 与 `EngineService` 同一套建行（标签、换设备标记）：新库跑一次、从假引擎外壳里拿它喂给引擎的行。
+    private func referenceRows(days count: Int, changes: [Date]) async throws -> [FeatureRow] {
+        let store = try makeStore()
+        try await ingest(days(count), into: store)
+        let recorder = FakeEngineDriver()
+        _ = try await EngineService(
+            store: store, profile: profile, seed: seed, now: { now }, engine: recorder, hardwareChanges: { changes }
+        ).run(upTo: CycleID("\(count)"), forceReplay: false)
+        return recorder.lastRows
+    }
+
     @Test("换设备日期改了之后的第一次日常增量（新的一天、没有 forceReplay）：不是只推进新的一天，而是全量重放，结果与新库全量重放相同")
     func changedDateOnNextDailyAdvance() async throws {
         let store = try makeStore()

@@ -61,6 +61,9 @@ final class FakeEngineDriver: EngineDriving, Sendable {
         var snapshot = EngineSnapshot.initial(profile: profile, seed: seed, anchor: anchor)
         snapshot.lastDayIndex = rows.count - 1
         snapshot.lastCycleID = rows.last?.cycleID
+        // 与真实引擎同一口径记下处理过的换设备行（`EngineService` 的前置条件 (v) 拿它核对）。
+        let changed = rows.indices.filter { rows[$0].hardwareChanged }
+        snapshot.hardwareChangeDays = changed.isEmpty ? nil : changed
         let outputs = rows.enumerated().map { outputFor($0.element, $0.offset) }
         return (snapshot, outputs)
     }
@@ -72,6 +75,9 @@ final class FakeEngineDriver: EngineDriving, Sendable {
         }
         snapshot.lastDayIndex = t
         snapshot.lastCycleID = rows[t].cycleID
+        if rows[t].hardwareChanged {
+            snapshot.hardwareChangeDays = (snapshot.hardwareChangeDays ?? []) + [t]
+        }
         return outputFor(rows[t], t)
     }
 }
@@ -382,6 +388,76 @@ struct EngineServiceTests {
         #expect(afterSameDay.count == 8)
         #expect(afterSameDay.filter { $0.cycleID == "6" }.count == 2)
         #expect(afterSameDay.filter { $0.cycleID == "5" }.count == 2)
+    }
+
+    @Test(
+        "语义性全量重放（引擎版本、档案、换设备日期、假日表变了）为全部天重写 engineRun，每个周期最新的一条来自这次；finding / degraded 仍只写新天，不重复；之后的普通重放与增量照旧",
+        arguments: [EngineReplayReason.versionChanged, .profileChanged, .hardwareChangesChanged, .holidayTableChanged]
+    )
+    func semanticReplayRewritesEveryEngineRun(reason: EngineReplayReason) async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(6), into: store)
+        let clock = SteppingClock(now)
+        let steps = BehaviorFinding(key: .steps, slopePerWeek: -300, probabilityDeclining: 0.97, cumulativeChange: -2_100, weeks: 8)
+        let engine = FakeEngineDriver { row, dayIndex in
+            EngineFixtures.output(
+                cycleID: row.cycleID, dayIndex: dayIndex,
+                behaviorFindings: dayIndex == 2 ? [steps] : [],
+                degradations: dayIndex == 1 ? [Degradation(key: "lnRMSSD.missing", reason: "当夜 lnRMSSD 缺失")] : []
+            )
+        }
+        func service(
+            profile: UserProfile? = nil, holidays: HolidayCalendar = .weekdayOnly, changes: [Date] = []
+        ) -> EngineService {
+            EngineService(
+                store: store, profile: profile ?? self.profile, seed: seed, now: { clock.tick() }, engine: engine,
+                holidays: { holidays }, hardwareChanges: { changes }
+            )
+        }
+        _ = try await service().run(upTo: CycleID("6"), forceReplay: false)
+        let firstRun = try await store.events(kind: EngineService.engineRunEventKind)
+        #expect(firstRun.count == 6)
+        #expect(try await store.events(kind: EngineService.findingEventKind).count == 1)
+        #expect(try await degradedDetails(in: store).count == 1)
+
+        let changed: EngineService
+        switch reason {
+        case .versionChanged:
+            let saved = try #require(try await store.loadEngineSnapshot())
+            try await store.saveEngineSnapshot(saved.data, engineVersion: "2.0.0", at: EngineFixtures.date(day: 5, hour: 23))
+            changed = service()
+        case .profileChanged:
+            changed = service(profile: UserProfile(sex: .male, ageYears: 41, isRegularlyTrained: false, menstrualCycleLengthDays: nil))
+        case .hardwareChangesChanged:
+            changed = service(changes: [EngineFixtures.date(day: 2, hour: 12)])
+        case .holidayTableChanged:
+            changed = service(holidays: HolidayCalendar(
+                region: "CN", coveredYears: [2026], restDays: ["2026-09-03"], makeUpWorkdays: [], sources: []
+            ))
+        case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed:
+            Issue.record("不是语义性重放的理由")
+            return
+        }
+        _ = try await changed.run(upTo: CycleID("6"), forceReplay: false)
+        #expect(try await replayEvents(in: store).last?.reason == reason)
+
+        // 全部 6 天各多一条 engineRun，且都晚于第一次运行的：消费方取每个周期 recordedAt 最新的一条，拿到的全是新口径。
+        let runs = try await store.events(kind: EngineService.engineRunEventKind)
+        #expect(runs.count == 12)
+        let firstRunEnd = try #require(firstRun.map(\.recordedAt).max())
+        let rewritten = runs.filter { $0.recordedAt > firstRunEnd }
+        #expect(rewritten.map(\.cycleID).sorted() == ["1", "2", "3", "4", "5", "6"])
+        // finding 与 degraded 只按 R-17-2 的新天集合（上次最后一行 5 ∪ 目标 5）写：第 2 天的发现、第 1 天的降级不重写、不重推。
+        #expect(try await store.events(kind: EngineService.findingEventKind).count == 1)
+        #expect(try await degradedDetails(in: store).count == 1)
+
+        // 输入不再变：同日强制重放只重写目标一天，第二天增量只写新的一天。
+        _ = try await changed.run(upTo: CycleID("6"), forceReplay: true)
+        #expect(try await replayEvents(in: store).last?.reason == .forced)
+        #expect(try await store.events(kind: EngineService.engineRunEventKind).count == 13)
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 6), into: store)
+        _ = try await changed.run(upTo: CycleID("7"), forceReplay: false)
+        #expect(try await store.events(kind: EngineService.engineRunEventKind).count == 14)
     }
 
     @Test("engineReplay 摘要：rows、from、to、previousLastDayIndex、reason、engineVersion 逐一正确")

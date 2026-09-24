@@ -279,7 +279,8 @@ struct EngineResumePropertyTests {
         let referenceTarget = try Self.canonical(try #require(reference.outputs.last))
         #expect(target == referenceTarget)
 
-        // 这一步写下的 engineRun 事件：内容与全量重放的对应天相同；天集合 = {≥ 上次 lastDayIndex} ∪ {目标}（R-17-2）。
+        // 这一步写下的 engineRun 事件：内容与全量重放的对应天相同；天集合 = {≥ 上次 lastDayIndex} ∪ {目标}（R-17-2），
+        // 语义性全量重放（本测试第 12 步的档案变化）是全部天（阶段 4 收口）。
         let summaries = try await world.store.events(kind: EngineService.replayEventKind)
             .filter { $0.recordedAt == world.clock.now }
             .map { try JSONDecoder().decode(EngineReplayEvent.self, from: $0.detail) }
@@ -292,7 +293,7 @@ struct EngineResumePropertyTests {
             #expect(actual == expected, "第 \(run.dayIndex) 天的 engineRun 事件不同")
         }
         if let summary = summaries.last, summary.reason != .noSnapshot {
-            let firstNew = summary.previousLastDayIndex ?? 0
+            let firstNew = summary.reason.rewritesAllEngineRuns ? 0 : summary.previousLastDayIndex ?? 0
             let expected = Set(rows.indices.filter { $0 >= firstNew || $0 == rows.count - 1 })
             #expect(Set(runs.map(\.dayIndex)) == expected)
         }
