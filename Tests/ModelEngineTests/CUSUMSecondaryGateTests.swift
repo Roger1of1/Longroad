@@ -125,6 +125,35 @@ struct CUSUMSecondaryGateTests {
         #expect(truncated.lastSecondaryElevatedDay == 103)
     }
 
+    /// 核验补充：生产的增量路径每次运行把快照编码落库、下次解码续跑（`EngineService`）。门的记忆两个字段走合成的 Codable，
+    /// 这里逐日「编码 → 解码 → advance」，必须与一次全量逐位相同。两个夹具：
+    /// - 第 103 夜呼吸率升高：跨过门关（101、102 挡下）、门开（103 红、清零）与之后的平静夜；
+    /// - 第 99 夜呼吸率升高：第 101 夜的红**只**靠两次往返之前记下的证据（记忆丢了就是挡下）。
+    @Test("门的记忆经 JSON 往返逐日续跑（跨门关、门开、清零、跨夜的证据）== 全量 replay：输出与终态快照逐位相同")
+    func gateMemorySurvivesJSONRoundTripEachDay() throws {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        for evidenceDay in [103, 99] {
+            let rows = elevatingRespiratoryRate(spikedRows(), at: evidenceDay)
+            let full = replay(rows)
+            var snapshot = replay(Array(rows[0...97])).snapshot
+            var tail: [DailyEngineOutput] = []
+            for t in 98..<rows.count {
+                snapshot = try decoder.decode(EngineSnapshot.self, from: encoder.encode(snapshot))
+                let output = EngineRunner.advance(&snapshot, rows: rows, at: t)
+                tail.append(try decoder.decode(DailyEngineOutput.self, from: encoder.encode(output)))
+            }
+            #expect(tail == Array(full.outputs[98...]), "证据在第 \(evidenceDay) 夜")
+            #expect(snapshot == full.snapshot, "证据在第 \(evidenceDay) 夜")
+            #expect(full.snapshot.lastSecondaryElevatedDay == evidenceDay)
+        }
+        // 夹具确实跨过了这几种夜。
+        let late = replay(elevatingRespiratoryRate(spikedRows(), at: 103)).outputs
+        #expect(late[101].cusumGateWithheld && late[102].cusumGateWithheld && late[103].cusumIsRed)
+        let early = replay(elevatingRespiratoryRate(spikedRows(), at: 99)).outputs
+        #expect(early[101].cusumIsRed && early[101].baselineZ[.respiratoryRate].map { $0 < 2 } == true)
+    }
+
     @Test("2.1.0 的快照与输出 JSON（没有门的键）照样解得开：记忆为 nil、cusumGateWithheld 为 false")
     func legacyJSONDecodes() throws {
         let result = replay(Array(spikedRows()[0..<60]))

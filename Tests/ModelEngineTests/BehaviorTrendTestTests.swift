@@ -403,7 +403,7 @@ struct BehaviorTrendTestTests {
         // 只有截距与斜率（2.2.0）：Σ(w − 3.5)·抖动 = −100、Sxx = 42 → 360 − 2.381 = 357.619（2.1.0 的月份项给出 350）
         #expect(isApproximatelyEqual(finding.slopePerWeek, 357.6190476190476, tolerance: 1e-6), "斜率 \(finding.slopePerWeek)")
         #expect(isApproximatelyEqual(finding.cumulativeChange, 2503.333333333333, tolerance: 1e-6), "累计 \(finding.cumulativeChange)")
-        // RSS = 6800 − 100²/42 = 6561.90、df = 6、t = 64.6；若算成 P(slope<0) 会是 2.8e-10
+        // RSS = 6800 − 100²/42 = 6561.90、df = 6、t = 70.08；若算成 P(slope<0) 会是 2.8e-10
         #expect(isApproximatelyEqual(finding.probabilityDeclining, 0.9999999997160472, tolerance: 1e-8), "P \(finding.probabilityDeclining)")
     }
 

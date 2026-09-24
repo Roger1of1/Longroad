@@ -216,4 +216,70 @@ struct FeatureRowBuilderTests {
         set.recoveries[CycleID("3")] = nil
         #expect(FeatureRowBuilder.pairingMismatches(cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries).isEmpty)
     }
+
+    /// 核验（2026-09-24 白天窗 18 h 上限）：连续两夜不戴 WHOOP，逐个清醒日核对步数去向——每个清醒日至多进一行（不重复计），
+    /// 没戴的夜之后那个清醒日不进任何行（占位行不承接，规格 4.4 缺失不插值），其余清醒日各自完整进自己那一行。
+    /// 窗口走生产的两条路：回填 `BackfillPlanner.dailyTargets` 与结算的「上一周期」（`CycleSelection.previous` + 入睡配对的
+    /// `DayBoundary.mainSleep`），两者必须给出同一个窗；步数由逐小时的 HealthKit 桶按窗求和（模拟 `.cumulativeSum`）。
+    @Test("连续两夜不戴 WHOOP：周期 1 延到第 3 天 23:00，白天窗只含第 1 个清醒日；两条占位行没有步数；每个清醒日至多计一次、合计不重复")
+    func twoUnwornNightsCountEachWakingDayAtMostOnce() throws {
+        // 每夜 23:00 → 次日 07:00 睡（没戴的夜人照样睡）；第 1、2 天夜里没戴 → 没有周期、没有睡眠记录。
+        var set = EngineFixtures.consecutiveDays(1)                     // 周期 "1"：第 0 天 23:00 起
+        set.cycles[0] = bareCycle("1", start: EngineFixtures.date(day: 0, hour: 23), end: EngineFixtures.date(day: 3, hour: 23))
+        set.append(EngineFixtures.consecutiveDays(2, from: 3))           // 周期 "4"、"5"
+        set.cycles.append(EngineFixtures.cycle(day: 5, isOpen: true))    // 周期 "6" 进行中
+        // 清醒日 k = [第 k 天 07:00, 第 k 天 23:00)，步数 10000 + 1000k，16 个整点桶均摊。
+        let wakingDays = 1...5
+        func stepsOfWakingDay(_ k: Int) -> Double { 10_000 + 1_000 * Double(k) }
+        var buckets: [(start: Date, steps: Double, wakingDay: Int)] = []
+        for k in wakingDays {
+            for hour in 7..<23 {
+                buckets.append((EngineFixtures.date(day: k, hour: Double(hour)), stepsOfWakingDay(k) / 16, k))
+            }
+        }
+
+        let plan = BackfillPlanner.dailyTargets(
+            cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, existingWindows: [:]
+        )
+        #expect(plan.targets.map(\.cycleID) == [CycleID("1"), CycleID("4"), CycleID("5")])
+        #expect(plan.unavailable == 0)
+        // 周期 "1"：起床第 1 天 07:00，截到 18 h 后的第 2 天 01:00（旧口径到第 3 天 23:00，含第 1–3 个清醒日）。
+        #expect(plan.targets.first?.window == EngineFixtures.date(day: 1, hour: 7)..<EngineFixtures.date(day: 2, hour: 1))
+
+        // 结算路径（第 4 天清晨结算进行中的 "4"，上一周期 = "1"，不带 recovery 按入睡配对）给出同一个窗。
+        let settling = try #require(set.cycles.first { $0.cycleID == CycleID("4") })
+        let previous = try #require(CycleSelection.previous(in: set.cycles, before: settling))
+        #expect(previous.cycleID == CycleID("1"))
+        let previousSleep = try #require(DayBoundary.mainSleep(for: previous, recovery: nil, in: set.sleeps))
+        #expect(DayBoundary.daytimeWindow(for: previous, mainSleep: previousSleep) == plan.targets.first?.window)
+
+        var dailies: [CycleID: AppleDailyRecord] = [:]
+        var countedWakingDays: [Int: Int] = [:]
+        for target in plan.targets {
+            let inWindow = buckets.filter { target.window.contains($0.start) }
+            for day in Set(inWindow.map(\.wakingDay)) {
+                countedWakingDays[day, default: 0] += 1
+                #expect(inWindow.filter { $0.wakingDay == day }.count == 16, "清醒日 \(day) 被窗 \(target.cycleID.rawValue) 截断")
+            }
+            dailies[target.cycleID] = AppleDailyRecord(
+                cycleID: target.cycleID, windowStart: target.window.lowerBound, windowEnd: target.window.upperBound,
+                steps: inWindow.map(\.steps).reduce(0, +), walkingSpeed: 1.3, vo2Max: nil, standHours: 11,
+                heartSampleCount: 140, fetchedAt: target.window.upperBound
+            )
+        }
+        // 每个清醒日至多进一个窗，且进窗的都是整天（16 个桶全在同一个窗里）。
+        #expect(countedWakingDays == [1: 1, 4: 1, 5: 1])
+        for (cycleID, daily) in dailies {
+            #expect(daily.coversSingleWakingDay, "\(cycleID.rawValue)")
+        }
+
+        let rows = build(set, appleDailies: dailies)
+        #expect(rows.map(\.cycleID.rawValue) == ["1", "missing-2026-09-02", "missing-2026-09-03", "4", "5", "6"])
+        #expect(rows.map(\.steps) == [stepsOfWakingDay(1), nil, nil, stepsOfWakingDay(4), stepsOfWakingDay(5), nil])
+        // 合计：只少了没戴的两夜之后的第 2、3 个清醒日，没有任何一天被计两次。
+        let total = rows.compactMap(\.steps).reduce(0, +)
+        let expected = wakingDays.filter { $0 != 2 && $0 != 3 }.map(stepsOfWakingDay).reduce(0, +)
+        #expect(total == expected)
+        #expect(total < wakingDays.map(stepsOfWakingDay).reduce(0, +))
+    }
 }
