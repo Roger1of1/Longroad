@@ -108,9 +108,22 @@ struct EngineServiceCrossSourceTests {
         let relaunched = EngineService(
             store: store, profile: profile, seed: seed, now: { start.addingTimeInterval(3600) }, engine: FakeEngineDriver()
         )
-        #expect(await relaunched.latestCrossSourceStatus() == nil)
+        // 重启后、下一次运行之前：状态回退到库里最近一条事件（Task 12 进前台重算周报时据它丢 sleepRHR 发现），不是 nil。
+        let persisted = try #require(try await loggedStatuses(in: store).last?.status)
+        #expect(persisted.isInconsistent)
+        #expect(await relaunched.latestCrossSourceStatus() == persisted)
         _ = try await relaunched.run(upTo: cycle(day: 31), forceReplay: false)
         #expect(try await loggedStatuses(in: store).count == 1)
-        #expect(await relaunched.latestCrossSourceStatus()?.isInconsistent == true)
+        // 跑过之后以本次运行为准：最新日前移一天（同一周没翻转，库里那条不动）。
+        let fresh = try #require(await relaunched.latestCrossSourceStatus())
+        #expect(fresh.isInconsistent)
+        #expect(fresh.latestDate != persisted.latestDate)
+    }
+
+    @Test("库里没有跨源事件、本实例也没跑过：状态为 nil（证据不全不抑制）")
+    func noEventAndNoRunGivesNil() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let service = EngineService(store: store, profile: profile, seed: seed, now: { start }, engine: FakeEngineDriver())
+        #expect(await service.latestCrossSourceStatus() == nil)
     }
 }

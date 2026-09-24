@@ -90,7 +90,8 @@ import VitalsCore
 /// # 跨源静息心率一致性（阶段 4 Task 6）
 ///
 /// 每次运行在引擎算完之后、落事件之前，用到目标为止的行与库里的 Apple 日聚合算一次 `CrossSourceRHRCheck` 的状态
-/// （无状态判定，几十到上千天的数据微秒级；不进引擎、不影响快照与检查点），`latestCrossSourceStatus()` 读它。
+/// （无状态判定，几十到上千天的数据微秒级；不进引擎、不影响快照与检查点），`latestCrossSourceStatus()` 读它
+/// （本实例还没跑过时回退到库里最近一条事件的状态——进程重启后到下一次运行之间抑制状态不丢）。
 /// `crossSourceRHR` 事件（`detail` = `CrossSourceRHRStatus`，记在目标周期名下、与其余事件同一个 `recordedAt`、同一批写入）
 /// 只在两种时候落：`isInconsistent` 与库里最近一条这种事件不同（翻转），或本次运行时刻所在的 ISO 周（`WeekIndex`，按目标周期的
 /// 时区）与那条事件的不同（规格 4.4「每周」的审计痕迹）；库里还没有这种事件也落。上一条从事件表读，不存内存——进程重启、
@@ -362,9 +363,21 @@ public actor EngineService: EngineRunning {
     }
 
     /// 最近一次运行算出的跨源静息心率一致性状态（阶段 4 Task 6；Task 12 据 `isInconsistent` 抑制 RHR 相关通知）。
-    /// 本实例还没成功跑过一次时 nil；落过库的状态在 `crossSourceRHR` 事件里（类型注释「跨源静息心率一致性」）。
-    public func latestCrossSourceStatus() -> CrossSourceRHRStatus? {
-        crossSourceStatus
+    ///
+    /// 本实例还没成功跑过一次（进程重启后、下一次运行之前——例如 app 进前台重算周报）时，回退到库里最近一条 `crossSourceRHR`
+    /// 事件的状态：每次翻转都落事件，所以它的 `isInconsistent` 就是最近一次成功运行的判定；`latestDate` 与 `recentDifferences`
+    /// 可能旧到一周（同一周内没翻转的运行不落事件）。库里也没有、读不到或解不开时 nil（证据不全不抑制，与判定的保守方向一致）。
+    public func latestCrossSourceStatus() async -> CrossSourceRHRStatus? {
+        if let crossSourceStatus { return crossSourceStatus }
+        let logged: CrossSourceRHRStatus?
+        do {
+            logged = try await lastLoggedCrossSource()?.status
+        } catch {
+            logger.error("读取最近一条跨源一致性事件失败，状态按没有处理：\(String(describing: error), privacy: .public)")
+            logged = nil
+        }
+        // 等库的那一下若有一次运行落完了，以它为准（actor 重入）。
+        return crossSourceStatus ?? logged
     }
 
     // MARK: - 私有
@@ -383,8 +396,8 @@ public actor EngineService: EngineRunning {
     ) async -> Bool {
         let previous: (status: CrossSourceRHRStatus, recordedAt: Date)
         do {
-            guard let last = try await store.events(kind: CrossSourceRHRCheck.eventKind).last else { return true }
-            previous = (try Self.decoder.decode(CrossSourceRHRStatus.self, from: last.detail), last.recordedAt)
+            guard let last = try await lastLoggedCrossSource() else { return true }
+            previous = last
         } catch {
             logger.error("读取上一条跨源一致性事件失败，本次照落：\(String(describing: error), privacy: .public)")
             return true
@@ -397,6 +410,12 @@ public actor EngineService: EngineRunning {
         }
         let calendar = Calendar.deterministic(offset: timezoneOffset)
         return WeekIndex.index(of: previous.recordedAt, calendar: calendar) != WeekIndex.index(of: timestamp, calendar: calendar)
+    }
+
+    /// 库里最近一条 `crossSourceRHR` 事件（`recordedAt` 最晚）的状态与记录时刻；没有这种事件时 nil。读库或解码失败照抛。
+    private func lastLoggedCrossSource() async throws -> (status: CrossSourceRHRStatus, recordedAt: Date)? {
+        guard let last = try await store.events(kind: CrossSourceRHRCheck.eventKind).last else { return nil }
+        return (try Self.decoder.decode(CrossSourceRHRStatus.self, from: last.detail), last.recordedAt)
     }
 
     /// 事件集合的成员判定：{下标 ≥ firstNewIndex} ∪ {目标行}（契约修订第 7 条；firstNewIndex 语义见 run 内注释）。
