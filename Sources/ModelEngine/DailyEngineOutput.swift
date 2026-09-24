@@ -23,6 +23,10 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     /// 门 = 当夜或前 2 夜里呼吸率或皮温的基线 z ≥ 2（`EngineParameters.CUSUM.secondaryGate…`）。复盘「为什么没红」看这一位；
     /// 两个通道在这 3 夜里都没有 z 时另有一条 `cusum.secondaryGateUnassessable` 降级。未激活或未确认为 false。
     public let cusumGateWithheld: Bool
+    /// 当夜确认层生效的阈值 = h × R0 倍数（`CUSUMState.threshold` × `AcuteStepOutput.thresholdMultiplier`；带 R0 标签的夜 ×1.5）。
+    /// 只读出口，不参与任何计算（阶段 4 Task 12：推送层按 PPV 收紧级比较 `cusumStatistic` 与它，`AcutePushPolicy`）。
+    /// 确认层未激活的夜为 nil；阶段 4 之前落库的 engineRun JSON 没有这个键，解出 nil。
+    public let cusumThreshold: Double?
     /// SWC 带位置；未激活为 `.unavailable`。
     public let band: BandPosition
     /// SWC 带的比较量：`rows[t−6...t]` 有效 ln rMSSD 的均值（规格 5.5，含当夜）。带层未激活或有效夜不足时 nil；
@@ -49,6 +53,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         cusumStatistic: Double,
         cusumIsRed: Bool,
         cusumGateWithheld: Bool = false,
+        cusumThreshold: Double? = nil,
         band: BandPosition,
         swcRolling7Mean: Double? = nil,
         kiviniemiTrigger: Bool = false,
@@ -67,6 +72,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         self.cusumStatistic = cusumStatistic
         self.cusumIsRed = cusumIsRed
         self.cusumGateWithheld = cusumGateWithheld
+        self.cusumThreshold = cusumThreshold
         self.band = band
         self.swcRolling7Mean = swcRolling7Mean
         self.kiviniemiTrigger = kiviniemiTrigger
@@ -79,7 +85,8 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
 // MARK: - Codable
 
 /// 编码走合成实现；解码手写，只为后加的键用 `decodeIfPresent`：第二波之前落库的 engineRun 事件 JSON 没有
-/// `swcRolling7Mean` / `kiviniemiTrigger`，解出 nil / false；2.2.0 之前的没有 `cusumGateWithheld`，解出 false。
+/// `swcRolling7Mean` / `kiviniemiTrigger`，解出 nil / false；2.2.0 之前的没有 `cusumGateWithheld`，解出 false；
+/// 阶段 4 Task 12 之前的没有 `cusumThreshold`，解出 nil（合成编码对 nil 不写键，未激活夜的 JSON 同样没有它）。
 extension DailyEngineOutput {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -94,6 +101,7 @@ extension DailyEngineOutput {
         cusumStatistic = try container.decode(Double.self, forKey: .cusumStatistic)
         cusumIsRed = try container.decode(Bool.self, forKey: .cusumIsRed)
         cusumGateWithheld = try container.decodeIfPresent(Bool.self, forKey: .cusumGateWithheld) ?? false
+        cusumThreshold = try container.decodeIfPresent(Double.self, forKey: .cusumThreshold)
         band = try container.decode(BandPosition.self, forKey: .band)
         swcRolling7Mean = try container.decodeIfPresent(Double.self, forKey: .swcRolling7Mean)
         kiviniemiTrigger = try container.decodeIfPresent(Bool.self, forKey: .kiviniemiTrigger) ?? false

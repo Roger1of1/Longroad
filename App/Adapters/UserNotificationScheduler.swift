@@ -5,6 +5,9 @@ import UserNotifications
 
 /// `NotificationScheduling` 的生产实现（规格 7.4「所有本地通知只由主 app 调度」、10.5「时间敏感级别」）。
 /// 时间敏感级别需要 entitlement `com.apple.developer.usernotifications.time-sensitive`（`App/DualVitals.entitlements`）。
+///
+/// 阶段 4 Task 12：检测器通知带类别（「有用 / 无关」两个动作，`NotificationResponseAdapter` 注册）；送达时刻不晚于此刻的（急性红色
+/// 在 07:00–22:00 内立即送达）不挂日历触发器、立即送达——日历触发器匹配一个已经过去的时刻就永远不会响。
 struct UserNotificationScheduler: NotificationScheduling {
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "notifications")
@@ -40,8 +43,16 @@ struct UserNotificationScheduler: NotificationScheduling {
             content.title = spec.title
             content.body = spec.body
             content.interruptionLevel = spec.isTimeSensitive ? .timeSensitive : .active
-            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: spec.at)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            if let categoryID = spec.categoryID {
+                content.categoryIdentifier = categoryID
+            }
+            let trigger: UNNotificationTrigger?
+            if spec.at.timeIntervalSinceNow <= Self.immediateLeeway {
+                trigger = nil
+            } else {
+                let components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: spec.at)
+                trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            }
             do {
                 try await center.add(UNNotificationRequest(identifier: spec.id, content: content, trigger: trigger))
             } catch {
@@ -49,6 +60,9 @@ struct UserNotificationScheduler: NotificationScheduling {
             }
         }
     }
+
+    /// 送达时刻离此刻不到 1 秒（或已过）就立即送达：日历触发器只到秒，排进同一秒可能已经错过。
+    private static let immediateLeeway: TimeInterval = 1
 
     func cancel(ids: [String]) async {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)

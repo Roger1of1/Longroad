@@ -11,7 +11,8 @@ public struct CUSUMStep: Sendable, Equatable {
     /// 不清零，`alarmDay` 留在当夜，次夜仍越阈就再确认一次。
     /// `step` 在红色后不清零统计量；Task 14 在红色当夜调 `resetDetector()` 并写 `AcuteRuleState.lastRedDay`（引擎内只有行为层的
     /// 14 天屏蔽读它）。规格 7.1「红色后 7 天内最多再报 1 次升级」的限流**引擎不做**：清零后持续 z ≈ 3 的病程每 3–4 天会再出一次
-    /// 红，限流留给推送层读 `lastRedDay` 与 `EngineParameters.AcuteRules.redEscalationWindowDays` 实现（尚未接线）。
+    /// 红，限流在推送层：阶段 4 Task 12 的 `AppCore.AcutePushPolicy` 按逐夜 `cusumIsRed` 把红夜按 7 天链式分事件、以首推日分窗限流升级
+    ///（`EngineParameters.AcuteRules.redEscalationWindowDays`）。
     public let isConfirmedRed: Bool
     /// S_t > 0。规格 7.1：「CUSUM 统计量 > 0 期间冻结第 5 节 DLM 的水平更新」。接 `FeatureFilter.step(..., cusumFrozen:)`，
     /// 按键区分（哪些特征受冻结）在 Task 6 的 `FeatureFilter.mask` 里做。缺失夜也按当前统计量给，缺失不解冻。

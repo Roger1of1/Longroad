@@ -2,7 +2,8 @@ import Foundation
 import os
 
 /// 急性红色通知的日预算（规格 7.4「急性红色 ≤1 条/日且豁免周预算」）：当地日内放行一条，其余拒绝；计数持久化。
-/// 本任务只做闸门；文案与触发（急性层确认红）在阶段 4 开推送时接。
+/// 阶段 4 Task 12：`NotificationCoordinator` 在 `AcutePushPolicy` 决定推送之后按**送达日**过这道闸（22:00 之后的决定顺延到次日 07:00，
+/// 计入次日）。送达日随决定时刻单调不减，所以只记一天的计数就够。
 public actor AcuteNotificationGate {
     private struct State: Codable {
         var dayKey: String
@@ -22,9 +23,14 @@ public actor AcuteNotificationGate {
         self.calendar = calendar
     }
 
-    /// 放行即计数。
+    /// 放行即计数（按此刻的当地日）。
     public func permitAcuteRed() -> Bool {
-        let key = ReloadBudget.dayKey(for: now(), calendar: calendar)
+        permitAcuteRed(on: now())
+    }
+
+    /// 放行即计数，按 `day` 所在的当地日（送达时刻）。
+    public func permitAcuteRed(on day: Date) -> Bool {
+        let key = ReloadBudget.dayKey(for: day, calendar: calendar)
         var state = load(dayKey: key)
         guard state.count < AppCoreConstants.Notification.dailyAcuteRedCap else {
             logger.notice("急性红色通知当日已达上限，跳过")

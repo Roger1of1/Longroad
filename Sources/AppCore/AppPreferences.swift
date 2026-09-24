@@ -12,7 +12,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
     public var hidesAgeLine: Bool
     /// 会话结束的一到五自评（规格 10.5「默认开、可在设置关」）。
     public var selfRatingEnabled: Bool
-    /// 急性预警交给 WHOOP，本 app 只看长期（规格 7.1「与 WHOOP Health Monitor 去重」）。只存设置，阶段 5 开推送时消费。
+    /// 急性预警交给 WHOOP，本 app 只看长期（规格 7.1「与 WHOOP Health Monitor 去重」）。阶段 4 Task 12 起 `NotificationCoordinator`
+    /// 每次决定前读它（`NotificationGuards.acuteDeferredToWhoop`）：开着就不推急性红色。
     public var defersAcuteAlertsToWhoop: Bool
     /// 走动节奏表的覆盖（规格 10.5）。
     public var rhythmOverrides: RhythmOverrides

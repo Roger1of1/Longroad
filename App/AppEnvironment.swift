@@ -44,6 +44,11 @@ import WhoopClient
 ///
 /// 阶段 4 Task 11：周任务运行器另注册精神预报校准（`ForecastCalibrationJob`，每 4 周）；场景服务每次刷新从 App Group 读校准后的
 /// 个人参数（`ForecastCalibrationState`，没校准过即规格初值）。会话服务在自评时落精神预报标签，不需要另接。
+///
+/// 阶段 4 Task 12：检测器通知的协调器（`NotificationCoordinator`：急性红色、周报、R3 改写、PPV 反馈）随引擎服务一起重建（它读引擎的
+/// 跨源一致性与改标），交给触发中枢；急性日闸（`AcuteNotificationGate`，计数在 App Group）只建一次。「有用 / 无关」动作经
+/// `NotificationResponseAdapter` → `recordNotificationFeedback`：协调器还没建好（锁屏时从通知动作冷启动、档案未就绪）时直接落反馈事件。
+/// 前台与否记在 `ForegroundFlag`（触发 2 置 true，`scenePhase` 离开 `.active` 置 false），协调器据它选横幅通道。
 @Observable @MainActor
 final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
@@ -107,6 +112,12 @@ final class AppEnvironment {
     /// 周任务（阶段 4 Task 10：实验周分析与生命周期；Task 11：精神预报校准）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
     /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。
     @ObservationIgnored let weeklyJobs: WeeklyJobRunner
+    /// 检测器通知的协调器（阶段 4 Task 12）：随引擎服务重建；档案缺失时 nil。
+    @ObservationIgnored private(set) var notificationCoordinator: NotificationCoordinator?
+    /// 急性红色的日上限（规格 7.4 ≤ 1 条 / 日）：只建一次，计数在 App Group。
+    @ObservationIgnored let acuteGate: AcuteNotificationGate
+    /// app 此刻是否在前台（通知协调器选横幅通道）。
+    @ObservationIgnored let foreground = ForegroundFlag()
 
     @ObservationIgnored private let whoop: any WhoopReading & WhoopBackfillReading
     @ObservationIgnored let profileReader: HealthKitProfileReader
@@ -157,6 +168,7 @@ final class AppEnvironment {
             whoop: whoop, store: store, health: HealthKitSummaryAdapter(source: health, now: now), now: now
         )
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
+        acuteGate = AcuteNotificationGate(defaults: defaults, now: now, calendar: calendar)
         weeklyJobs = WeeklyJobRunner(
             defaults: defaults, now: now, calendar: calendar,
             jobs: [
@@ -236,6 +248,7 @@ final class AppEnvironment {
     /// 触发 2：前台（`scenePhase == .active`，含首屏）。第一次先申请 HealthKit 读权限（一张授权页），再补齐依赖 HealthKit 的一半，
     /// 然后结算与刷新；通知授权与后台刷新提交放到独立任务里，不挡首屏与首次结算。
     func appBecameActive() async {
+        foreground.set(true)
         // 首启引导（规格 10.7）走完之前不自动弹 HealthKit 与通知授权：两张授权页由引导的第二、五步按顺序请求。
         guard preferences.onboardingCompleted else { return }
         await requestHealthAuthorizationOnce()
@@ -273,6 +286,33 @@ final class AppEnvironment {
     func prepareForIntent() async {
         if let authorization { await authorization.value }
         await ensureHealthReady()
+    }
+
+    // MARK: - 检测器通知的反馈（规格 7.4，阶段 4 Task 12）
+
+    /// 「有用 / 无关」动作（`NotificationResponseAdapter` 转来）。组合根建不起来只记日志。
+    static func recordNotificationFeedback(notificationID: String, useful: Bool) async {
+        do {
+            try await shared().recordNotificationFeedback(notificationID: notificationID, useful: useful)
+        } catch {
+            Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
+                .error("通知反馈到达时组合根启动失败：\(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// 有协调器经它（与结算后的通知决定排队）；还没有（锁屏冷启动、档案缺失）直接落反馈事件——反馈只要库与 App Group，不要引擎。
+    func recordNotificationFeedback(notificationID: String, useful: Bool) async {
+        if let notificationCoordinator {
+            await notificationCoordinator.recordFeedback(notificationID: notificationID, useful: useful)
+            return
+        }
+        do {
+            try await NotificationCoordinator.recordFeedback(
+                store: store, defaults: defaults, notificationID: notificationID, useful: useful, at: now()
+            )
+        } catch {
+            logger.error("记录通知反馈失败：\(String(describing: error), privacy: .public)")
+        }
     }
 
     // MARK: - 设置页与首启引导的入口（规格 10.6「设置页」、10.7、11.3）
@@ -629,6 +669,7 @@ final class AppEnvironment {
         guard let newProfile else {
             engine = nil
             coordinator = nil
+            notificationCoordinator = nil
             hub = nil
             backgroundRefresh = nil
             logger.notice("档案缺性别或生日，引擎不启动")
@@ -661,10 +702,17 @@ final class AppEnvironment {
             now: now, calendar: calendar
         )
         self.coordinator = coordinator
+        let foreground = self.foreground
+        let notificationCoordinator = NotificationCoordinator(
+            store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
+            now: now, calendar: calendar, isForeground: { foreground.isActive }
+        )
+        self.notificationCoordinator = notificationCoordinator
         let hub = TriggerHub(
             coordinator: coordinator, scene: scene, health: health, focus: focus, now: now,
             backfill: { await backfill.run(engine: engine) },
-            weeklyJobs: weeklyJobs
+            weeklyJobs: weeklyJobs,
+            notifications: notificationCoordinator
         )
         self.hub = hub
         backgroundRefresh = BackgroundRefreshRunner(scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar)
