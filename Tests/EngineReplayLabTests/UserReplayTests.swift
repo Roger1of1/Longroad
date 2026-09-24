@@ -323,6 +323,19 @@ struct UserReplayTests {
         }
     }
 
+    // MARK: - DLM 数值完好（R4-5-2）
+
+    @Test("FeatureOutage 是第 11.3 节的口径：睡眠 RHR 失效 ⟺ 某天没有 rhrLevel（FreezeCapTally.isRHRIntact 为假），缺席天数逐条相同")
+    func featureOutageMatchesSection11Criterion() {
+        for (_, trace) in Self.traces + Self.capTenTraces {
+            let outage = FeatureOutage(trace: trace)
+            #expect(outage.engineDays == trace.days.count)
+            #expect(outage.failedUsers(.sleepRHR) == (FreezeCapTally.isRHRIntact(trace) ? 0 : 1))
+            #expect((outage.daysWithoutOutput[.sleepRHR] ?? 0) == trace.days.filter { $0.rhrLevel == nil }.count)
+            #expect((outage.daysWithoutOutput[.spo2] ?? 0) == trace.days.filter { $0.spo2Level == nil }.count)
+        }
+    }
+
     @Test("越阈判据与引擎一致：每个红色夜与它的前一个观测夜都越阈")
     func redNightsAreOverThreshold() {
         for (_, trace) in Self.traces {

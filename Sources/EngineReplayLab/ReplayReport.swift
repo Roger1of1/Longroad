@@ -5,8 +5,9 @@ import ModelEngine
 /// 原因分析与建议参数是人写的，放在标记之外，重跑命令不会覆盖。
 public enum ReplayReport {
 
-    /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，第 10 节是 2.3.0，都冻结：现行引擎已经
-    /// 复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限先后进了引擎）。重跑只写最新一节（第 11 节）。
+    /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，第 10 节是 2.3.0，第 11 节是 2.7.0，都冻结：
+    /// 现行引擎已经复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限、部分更新的修法先后进了引擎）。
+    /// 重跑只写最新一节（第 12 节）。
     public enum Section: Sendable, CaseIterable {
         /// 第 8 节：2026-09-23，ModelEngine 2.1.0。只留作历史，命令行不再写它。
         case preAdoption
@@ -14,8 +15,12 @@ public enum ReplayReport {
         case adopted
         /// 第 10 节：控制者 2026-09-24 按第 9.4 节采纳「R4 热夜的皮温不计入门」之后的生产引擎（2.3.0）。只留作历史，命令行不再写它。
         case r4Aligned
-        /// 第 11 节：确认层冻结上限（控制者裁定 R4-5-1，2.7.0 起）——各 L 的引擎重跑与采纳后的生产引擎。命令行的 `--output` 写这里。
+        /// 第 11 节：确认层冻结上限（控制者裁定 R4-5-1，2.7.0）——各 L 的引擎重跑与采纳后的生产引擎。只留作历史，命令行不再写它
+        ///（它的睡眠 RHR 数字带着 `.regressionOnly` 的数值失效）。
         case freezeCap
+        /// 第 12 节：`.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，2.8.0 起）之后的生产引擎重跑。
+        /// 命令行的 `--output` 写这里。
+        case partialUpdateFix
 
         public var beginMarker: String {
             switch self {
@@ -23,6 +28,7 @@ public enum ReplayReport {
             case .adopted: "<!-- replay-results-adopted:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .r4Aligned: "<!-- replay-results-r4-aligned:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .freezeCap: "<!-- replay-results-freeze-cap:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .partialUpdateFix: "<!-- replay-results-partial-update:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -32,22 +38,24 @@ public enum ReplayReport {
             case .adopted: "<!-- replay-results-adopted:end -->"
             case .r4Aligned: "<!-- replay-results-r4-aligned:end -->"
             case .freezeCap: "<!-- replay-results-freeze-cap:end -->"
+            case .partialUpdateFix: "<!-- replay-results-partial-update:end -->"
             }
         }
 
-        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…，与第 8 节的「A.」…分开。
+        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…，与第 8 节的「A.」…分开。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
             case .adopted: "9."
             case .r4Aligned: "10."
             case .freezeCap: "11."
+            case .partialUpdateFix: "12."
             }
         }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
-    public static func embed(_ generated: String, into document: String, section: Section = .freezeCap) -> String {
+    public static func embed(_ generated: String, into document: String, section: Section = .partialUpdateFix) -> String {
         guard let begin = document.range(of: section.beginMarker),
               let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
             return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
@@ -56,7 +64,7 @@ public enum ReplayReport {
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String, section: Section = .freezeCap) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .partialUpdateFix) -> String {
         let out = sections(results, command: command)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
@@ -77,6 +85,7 @@ public enum ReplayReport {
         out += freezeCapVariants(results)
         out += freezeCapProtection(results)
         out += freezeCapIntact(results)
+        out += featureOutages(results)
         return out
     }
 
@@ -520,6 +529,37 @@ public enum ReplayReport {
             )
             + "\n数值完好 = 在所有评估的 L 下该场景的睡眠 RHR DLM 每天都有输出（空跑按空跑判、缓慢上升按缓慢上升跑判），"
             + "所以各行是同一批用户、成对可比。\n\n"
+    }
+
+    // MARK: - DLM 数值完好（R4-5-2）
+
+    /// 各场景（生产引擎）里 DLM 至少一天没有输出的用户数——第 11.3 节「数值失效」的判定口径。有回归块的两个键单列（`.regressionOnly`
+    /// 部分更新只在它们身上做事），其余九个键合一列（任一键失效即计）。
+    static func featureOutages(_ results: ReplayResults) -> String {
+        let covariateKeys: [FeatureKey] = [.sleepRHR, .lnRMSSD]
+        let others = FeatureKey.allCases.filter { !covariateKeys.contains($0) }
+        let rows = results.configuration.scenarios.map { scenario -> [String] in
+            let outage = results.featureOutage(scenario)
+            let otherUsers = results.outcomes.filter { outcome in
+                others.contains { (outcome.featureOutages[scenario]?.failedUsers($0) ?? 0) > 0 }
+            }.count
+            return [scenario.title, "\(results.outcomes.filter { $0.featureOutages[scenario] != nil }.count)"]
+                + covariateKeys.flatMap { key in
+                    ["\(outage.failedUsers(key))", percent(outage.outageFraction(key))]
+                }
+                + ["\(otherUsers)"]
+        }
+        return "### O. DLM 数值完好：各场景至少一天没有输出的用户数（生产引擎）\n\n"
+            + table(
+                [
+                    "场景", "人数", "睡眠 RHR：失效用户", "睡眠 RHR：缺席天数占比", "ln rMSSD：失效用户", "ln rMSSD：缺席天数占比",
+                    "其余九个特征：失效用户",
+                ],
+                rows
+            )
+            + "\n失效 = 该特征的 DLM 至少一天没有输出（R-2-2 拒掉一步：滤波结果或更新后状态含非有限值、水平方差为负，状态回退到步前）——"
+            + "第 11.3 节的判定口径（L 表最后一列、N 表的「数值完好」同一判据）。缺席天数占比 = 没有输出的天数 ÷ 引擎推进的天数。"
+            + "有回归块的只有睡眠 RHR 与 ln rMSSD，TRAINING 夜与确认层冻结期对它们做 `.regressionOnly` 部分更新（R4-5-2 修的正是这条路）。\n\n"
     }
 
     /// 延迟中位（四分位），单位夜；没有检出为「—」。

@@ -31,6 +31,8 @@ public struct UserOutcome: Sendable, Equatable {
     public let bundles: [ReplayBundle: BundleTally]
     /// 确认层冻结上限的变体（引擎按各 L 重跑，R4-5-1）。
     public let freezeCapVariants: [LevelFreezeCapVariant: FreezeCapTally]
+    /// 各场景（生产引擎）里各特征 DLM 没有输出的天数（第 11.3 节「数值失效」的口径，R4-5-2 的验收计数）。
+    public let featureOutages: [ReplayScenario: FeatureOutage]
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -39,7 +41,8 @@ public struct UserOutcome: Sendable, Equatable {
         calibrations: [ARCalibrationResult], effectOutcomes: [EffectOutcome],
         acuteVariants: [CUSUMVariant: VariantTally], longTermVariants: [LongTermVariant: VariantTally],
         behaviorVariants: [BehaviorVariant: VariantTally], bundles: [ReplayBundle: BundleTally],
-        freezeCapVariants: [LevelFreezeCapVariant: FreezeCapTally] = [:]
+        freezeCapVariants: [LevelFreezeCapVariant: FreezeCapTally] = [:],
+        featureOutages: [ReplayScenario: FeatureOutage] = [:]
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -57,5 +60,6 @@ public struct UserOutcome: Sendable, Equatable {
         self.behaviorVariants = behaviorVariants
         self.bundles = bundles
         self.freezeCapVariants = freezeCapVariants
+        self.featureOutages = featureOutages
     }
 }

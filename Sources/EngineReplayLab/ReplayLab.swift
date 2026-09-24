@@ -104,7 +104,8 @@ public enum ReplayLab {
             longTermVariants: longTermVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
             behaviorVariants: behaviorVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
             bundles: bundles(traces: traces, nullTrace: nullTrace, nullTally: nullTally, user: user),
-            freezeCapVariants: freezeCapVariants(user: user, configuration: configuration, memo: &memo)
+            freezeCapVariants: freezeCapVariants(user: user, configuration: configuration, memo: &memo),
+            featureOutages: traces.mapValues(FeatureOutage.init(trace:))
         )
     }
 
