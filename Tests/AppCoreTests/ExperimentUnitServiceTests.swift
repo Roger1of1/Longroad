@@ -568,6 +568,31 @@ struct ExperimentUnitServiceTests {
         #expect(later.units.allSatisfy { $0.cycleID == "cycle-0" && $0.skipReason == .acuteCandidate && $0.labelsAtStart == ["LATE"] })
     }
 
+    @Test("没戴 WHOOP 那晚之后那天开的会话（R4-C-3）：计划按引擎的行归到占位日，不套用拉长的前一周期的急性候选与标签；离前一周期开始不满 36 h 的那一段拿不准，仍按前一周期")
+    func sessionAfterUnwornNightPlansOnPlaceholderRow() async throws {
+        // 库里只有 cycle-0（第 −1 天 23:00 起，进行中）：第 0 天夜里没戴，WHOOP 的周期一直开着。它的输出是 R2 黄、带 TRAVEL。
+        let harness = try await Harness()
+        try await harness.scene.store.appendEvent(
+            cycleID: "cycle-0", kind: EngineService.engineRunEventKind,
+            detail: JSONEncoder().encode(Self.engineOutput(cycle: "cycle-0", yellow: true, labels: [.travel])),
+            at: Fixture.at(day: 0, hour: 7.5)
+        )
+        // 第 1 天 14:00（离 cycle-0 开始 39 h）：今晚的周期再早也在这之后，引擎一定在第 0 天 23:00 插占位行——会话属于它。
+        let afterGap = await harness.experiment.plan(
+            sessionID: UUID(), start: Fixture.at(day: 1, hour: 14), kind: .reading, tier: .steady, explicitRhythm: nil
+        )
+        #expect(!afterGap.units.isEmpty)
+        #expect(afterGap.units.allSatisfy { $0.cycleID == "missing-2026-03-01" })
+        #expect(afterGap.units.allSatisfy { $0.skipReason == nil && $0.labelsAtStart.isEmpty }, "无信息：不是前一晚的急性候选与 TRAVEL")
+        #expect(afterGap.experimentTag == Experiment.protocolTag)
+
+        // 第 1 天 05:00（离 cycle-0 开始 30 h）：今晚若早早入睡就不插占位，拿不准 → 仍是 cycle-0 的白天。
+        let beforeCertain = await harness.experiment.plan(
+            sessionID: UUID(), start: Fixture.at(day: 1, hour: 5), kind: .reading, tier: .steady, explicitRhythm: nil
+        )
+        #expect(beforeCertain.units.allSatisfy { $0.cycleID == "cycle-0" && $0.skipReason == .acuteCandidate })
+    }
+
     @Test("收尾落库后进程被杀、sessionEnded 没跑：迟到补填按库里的会话记录补上有效时长与结局；进行中的会话不动")
     func lateFillRecoversInterruptedSessionEnd() async throws {
         let harness = try await Harness(lifecycle: Self.fixed)

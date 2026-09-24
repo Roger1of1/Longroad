@@ -98,6 +98,7 @@ public enum DebugDigest {
                 "周期 \(progress.cycles.records)",
                 "睡眠 \(progress.sleeps.records)（小睡 \(progress.sleeps.naps)）",
                 "recovery \(progress.recoveries.records)",
+                "锻炼 \(progress[.workouts].records)\(progress.workoutsPending ? "（补拉中）" : "")",
                 dailySummary(progress),
                 requests,
             ]
@@ -189,7 +190,9 @@ public enum DebugDigest {
             }
         case BackfillService.eventKind:
             if let detail = try? decoder.decode(BackfillEvent.self, from: event.detail) {
-                return "周期 \(detail.cycles) · 睡眠 \(detail.sleeps) · recovery \(detail.recoveries) · 日聚合 \(detail.appleDailies)"
+                // 锻炼（阶段 4 收口）：加锻炼之前落的事件没有这一项，不写。
+                let workouts = detail.workouts.map { " · 锻炼 \($0)" } ?? ""
+                return "周期 \(detail.cycles) · 睡眠 \(detail.sleeps) · recovery \(detail.recoveries)\(workouts) · 日聚合 \(detail.appleDailies)"
                     + " · 请求 \(detail.requestsUsed)/\(detail.requestAllotment) · 重放到 \(detail.replayedUpTo ?? "—")"
             }
         default:

@@ -50,7 +50,8 @@ public enum BackfillPlanner {
             .map { ($0.cycleID, $0.windowStart..<$0.windowEnd) }
     }
 
-    /// 回填自己的一次性 WHOOP 请求额度 = 三类资源页数上限之和（16，规格 11.3「约 16 次」）。不计入日常 12 次。
+    /// 回填自己的一次性 WHOOP 请求额度 = 四类资源页数上限之和（20：睡眠 8 + recovery 4 + 周期 4 + 锻炼 4，规格 11.3「至多 20 次」）。
+    /// 不计入日常 12 次。
     public static var requestAllotment: Int {
         BackfillResource.allCases.map(\.pageCap).reduce(0, +)
     }

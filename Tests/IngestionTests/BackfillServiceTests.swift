@@ -8,7 +8,8 @@ import VitalsCore
 /// 规格 11.3 首次启动回填：假 WHOOP 单页源 + 假 HealthKit 喂 100 天合成历史（窗内 90 天），内存库，假引擎。
 ///
 /// 时刻：now = 第 100 天 07:30，回填窗 = [第 10 天 07:30, now)。窗内周期是第 10–99 天（90 个，第 99 天进行中），
-/// 睡眠是 90 条主睡眠 + 30 条小睡（5 页），recovery 90 条（4 页），周期 4 页 → 13 次请求；已闭合周期 89 个 → 89 条日聚合。
+/// 睡眠是 90 条主睡眠 + 30 条小睡（5 页），recovery 90 条（4 页），周期 4 页，锻炼（阶段 4 收口；合成历史缺省没有锻炼）1 页空页
+/// → 14 次请求；已闭合周期 89 个 → 89 条日聚合。
 @Suite("首次启动回填（规格 11.3）", .serialized)
 struct BackfillServiceTests {
 
@@ -38,10 +39,11 @@ struct BackfillServiceTests {
 
     // MARK: - 一次跑完
 
-    @Test("90 天合成数据一次跑完：三类资源逐页落库、每个已闭合周期一条日聚合（并发 ≤ 4）、引擎全量重放一次、落一条摘要事件")
+    @Test("90 天合成数据一次跑完：四类资源逐页落库（锻炼在周期之后）、每个已闭合周期一条日聚合（并发 ≤ 4）、引擎全量重放一次、落一条摘要事件")
     func completesInOneRun() async throws {
         let store = try makeStore()
-        let whoop = FakeBackfillWhoop(.days(0..<100))
+        // 隔天一次锻炼：窗内第 11、13、…、99 天 18:00，共 45 条（2 页）。
+        let whoop = FakeBackfillWhoop(.days(0..<100, workoutEvery: 2))
         let health = FakeBackfillHealth()
         let engine = FakeEngine()
         let service = service(whoop: whoop, store: store, health: health)
@@ -61,23 +63,26 @@ struct BackfillServiceTests {
         #expect(event.sleeps == 120)
         #expect(event.naps == 30)
         #expect(event.recoveries == 90)
+        #expect(event.workouts == 45)
         #expect(event.appleDailies == 89)
         #expect(event.appleDailiesUnavailable == 0)
         #expect(event.appleDailiesFailed == 0)
-        #expect(event.requestsUsed == 13)
-        #expect(event.requestAllotment == 16)
+        #expect(event.requestsUsed == 15)
+        #expect(event.requestAllotment == 20)
         #expect(event.truncatedResources.isEmpty)
         #expect(event.historyChanged)
         #expect(event.replayedUpTo == "99")
         #expect(event.runs == 1)
 
-        // 请求：先睡眠、再 recovery、最后周期，窗口固定，游标逐页推进。
+        // 请求：先睡眠、再 recovery、再周期、最后锻炼，窗口固定，游标逐页推进。
         let calls = await whoop.calls
         let expectedOrder: [BackfillResource] = Array(repeating: .sleeps, count: 5)
-            + Array(repeating: .recoveries, count: 4) + Array(repeating: .cycles, count: 4)
+            + Array(repeating: .recoveries, count: 4) + Array(repeating: .cycles, count: 4) + Array(repeating: .workouts, count: 2)
         #expect(calls.map(\.resource) == expectedOrder)
         #expect(calls.allSatisfy { $0.start == Self.windowStart && $0.end == Self.now })
         #expect(await whoop.calls(for: .sleeps).map(\.nextToken) == [nil, "sleeps-25", "sleeps-50", "sleeps-75", "sleeps-100"])
+        #expect(await whoop.calls(for: .workouts).map(\.nextToken) == [nil, "workouts-25"])
+        #expect(try await store.whoopWorkouts(from: .distantPast, to: .distantFuture).count == 45)
 
         // 库：90 周期、120 睡眠、90 recovery、89 日聚合。
         let counts = try await all(store)
@@ -103,7 +108,7 @@ struct BackfillServiceTests {
 
         // 完成之后：不再拉、不再重放，追赶放行。
         #expect(await service.run(engine: engine) == .alreadyCompleted)
-        #expect(await whoop.calls.count == 13)
+        #expect(await whoop.calls.count == 15)
         #expect(await engine.calls.count == 1)
         #expect(await service.blocksCatchUp() == false)
     }
@@ -149,7 +154,7 @@ struct BackfillServiceTests {
         }
         #expect(await whoop.calls(for: .sleeps).map(\.nextToken) == [nil, "sleeps-25", "sleeps-50", "sleeps-50", "sleeps-75", "sleeps-100"])
         #expect(await whoop.calls.allSatisfy { $0.start == Self.windowStart && $0.end == Self.now }, "窗口在拉到第一页时定下，此后不变")
-        #expect(event.requestsUsed == 14)
+        #expect(event.requestsUsed == 15)
         #expect(event.sleeps == 120)
         #expect(event.runs == 3)
         #expect(event.elapsedSeconds == 61)
@@ -353,11 +358,13 @@ struct BackfillServiceTests {
 
     // MARK: - 预算
 
-    @Test("预算：每类资源有页数上限；小睡多到超过 8 页时睡眠截断并标记，其余照拉，成功请求 ≤ 16")
+    @Test("预算：每类资源有页数上限；小睡多到超过 8 页时睡眠截断、一天两练超过 4 页时锻炼截断，都标记，其余照拉，成功请求 ≤ 20")
     func pageCapsTruncateAndBoundRequests() async throws {
         let store = try makeStore()
-        // 窗内睡眠 = 90 主睡眠 + 90 小睡 + 90 额外小睡 = 270 条，要 11 页。
-        let whoop = FakeBackfillWhoop(.days(0..<100, napEvery: 1, extraNapsPerDay: 1))
+        // 窗内睡眠 = 90 主睡眠 + 90 小睡 + 90 额外小睡 = 270 条，要 11 页；锻炼每天两次 = 180 条，要 8 页。
+        var dataset = BackfillDataset.days(0..<100, napEvery: 1, extraNapsPerDay: 1, workoutEvery: 1)
+        dataset.workouts += (0..<100).map { BackfillDataset.workout(day: $0 + 1, hour: 7, id: "m\($0 + 1)") }
+        let whoop = FakeBackfillWhoop(dataset)
         let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
 
         guard case .completed(let event) = await service.run(engine: FakeEngine()) else {
@@ -365,8 +372,10 @@ struct BackfillServiceTests {
             return
         }
         #expect(event.requestsUsed == BackfillPlanner.requestAllotment)
-        #expect(event.truncatedResources == ["sleeps"])
+        #expect(event.truncatedResources == ["sleeps", "workouts"])
         #expect(event.sleeps == 200)
+        #expect(event.workouts == 100)
+        #expect(await whoop.calls(for: .workouts).count == 4)
         #expect(event.recoveries == 90)
         #expect(event.cycles == 90)
         #expect(await whoop.calls(for: .sleeps).count == 8)
@@ -377,7 +386,7 @@ struct BackfillServiceTests {
 
     // MARK: - 已有历史
 
-    @Test("换机导入过（库里有开始早于 now − 83 天的周期）：不回填、零请求、不挡追赶，决定落库后不再重判")
+    @Test("换机导入过（库里有开始早于 now − 83 天的周期）：不回填（周期、睡眠、recovery 零请求）、不挡追赶，决定落库后不再重判；锻炼单独补拉一次（窗口对齐到那次运行）")
     func existingHistorySkipsBackfill() async throws {
         let store = try makeStore()
         let fetchedAt = EngineFixtures.date(day: 200)
@@ -389,11 +398,17 @@ struct BackfillServiceTests {
 
         #expect(await service.blocksCatchUp() == false)
         #expect(await service.run(engine: engine) == .notNeeded)
+        #expect(await whoop.calls.isEmpty, "判定那一次不发请求")
+        // 之后的触发：锻炼补拉（导入的备份若出自加锻炼之前，里面没有锻炼），一页空页就拉完；其余三类不碰。
         #expect(await service.run(engine: engine) == .notNeeded)
-        #expect(await whoop.calls.isEmpty)
+        #expect(await service.run(engine: engine) == .notNeeded)
+        #expect(await whoop.calls.map(\.resource) == [.workouts])
+        #expect(await whoop.calls.allSatisfy { $0.start == Self.windowStart && $0.end == Self.now })
         #expect(await engine.calls.isEmpty)
         #expect(await service.progress()?.phase == .notNeeded)
+        #expect(await service.progress()?.workoutsPending == false)
         #expect(try await store.events(kind: BackfillService.eventKind).isEmpty)
+        #expect(await service.blocksCatchUp() == false)
     }
 
     @Test("门槛边界：最早的周期恰好在 now − 83 天（不早于门槛）→ 仍回填")
@@ -455,7 +470,7 @@ struct BackfillServiceTests {
             return
         }
         #expect(event.appleDailies == 89)
-        #expect(await whoop.calls.count == 13, "WHOOP 部分不重拉")
+        #expect(await whoop.calls.count == 14, "WHOOP 部分不重拉")
         #expect(await engine.calls.count == 1)
         #expect(try await all(store).dailies == 89)
     }
@@ -757,7 +772,7 @@ struct BackfillServiceTests {
             return
         }
         #expect(await engine.calls == [FakeEngine.Call(cycleID: CycleID("99"), forceReplay: true)])
-        #expect(await whoop.calls.count == 13)
+        #expect(await whoop.calls.count == 14)
         #expect(await health.calls.count == 89)
     }
 
@@ -781,7 +796,7 @@ struct BackfillServiceTests {
         #expect(await engine.calls.count == 1)
     }
 
-    @Test("WHOOP 账号是空的：三类各拉一页空页就完成，历史没变 → 不重放、不要求重结算")
+    @Test("WHOOP 账号是空的：四类各拉一页空页就完成，历史没变 → 不重放、不要求重结算")
     func emptyAccountCompletesWithoutReplay() async throws {
         let store = try makeStore()
         let engine = FakeEngine()
@@ -791,7 +806,7 @@ struct BackfillServiceTests {
             Issue.record("应完成")
             return
         }
-        #expect(event.requestsUsed == 3)
+        #expect(event.requestsUsed == 4)
         #expect(event.historyChanged == false)
         #expect(event.replayedUpTo == nil)
         #expect(result.requiresResettlement == false)
@@ -833,7 +848,7 @@ struct BackfillServiceTests {
         async let second = service.run(engine: engine)
         let results = await (first, second)
         #expect(results.0 == results.1)
-        #expect(await whoop.calls.count == 13)
+        #expect(await whoop.calls.count == 14)
         #expect(await engine.calls.count == 1)
     }
 }

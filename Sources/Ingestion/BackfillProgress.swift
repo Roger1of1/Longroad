@@ -9,7 +9,7 @@ import Foundation
 public struct BackfillProgress: Sendable, Equatable, Codable {
     /// 回填走到哪一步。
     public enum Phase: String, Sendable, Codable {
-        /// 逐页拉 WHOOP（睡眠 → recovery → 周期）。
+        /// 逐页拉 WHOOP（睡眠 → recovery → 周期 → 锻炼）。
         case whoop
         /// 为已闭合周期聚合 Apple 白天窗（HealthKit）。
         case health
@@ -31,6 +31,13 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
     public var sleeps = BackfillResourceProgress()
     public var recoveries = BackfillResourceProgress()
     public var cycles = BackfillResourceProgress()
+    /// 锻炼一类（阶段 4 收口）；nil = 还没开始——新开的回填与这一类加进来之前落的进度行（没有这个键）都是 nil。经下标读写
+    ///（nil 读作空进度），不直接用。
+    public var workouts: BackfillResourceProgress?
+    /// 锻炼补拉（`BackfillService` 类型注释「锻炼补拉」）的窗口 `[workoutsWindowStart, workoutsWindowEnd)`：回填早已完成（或不需要）、
+    /// 锻炼还没拉时，窗口对齐到补拉时的 [now − 90 天, now)，第一页拉到之后不再变。nil = 锻炼跟回填窗一起拉（新开的回填）。
+    public var workoutsWindowStart: Date?
+    public var workoutsWindowEnd: Date?
     /// 已用的 WHOOP 请求：成功的页 + 被限流（429）的请求。回填自己的一次性额度，不计入日常 12 次（`WhoopRequestBudget`）。
     public var requestsUsed = 0
     /// 429 之后暂停到这个时刻（`X-RateLimit-Reset`）；之前的触发不发请求。
@@ -88,13 +95,14 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
         phase == .whoop && BackfillResource.allCases.allSatisfy { self[$0].pages == 0 && !self[$0].isDone }
     }
 
-    /// 按资源取进度。
+    /// 按资源取进度（锻炼没开始时读作空进度）。
     public subscript(resource: BackfillResource) -> BackfillResourceProgress {
         get {
             switch resource {
             case .sleeps: sleeps
             case .recoveries: recoveries
             case .cycles: cycles
+            case .workouts: workouts ?? BackfillResourceProgress()
             }
         }
         set {
@@ -102,9 +110,21 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
             case .sleeps: sleeps = newValue
             case .recoveries: recoveries = newValue
             case .cycles: cycles = newValue
+            case .workouts: workouts = newValue
             }
         }
     }
+
+    /// 这一类按哪个窗口拉：锻炼有自己的补拉窗口时用它，其余（与没有补拉窗口的锻炼）用回填窗。游标只对同一组查询参数有效。
+    public func window(for resource: BackfillResource) -> Range<Date> {
+        if resource == .workouts, let start = workoutsWindowStart, let end = workoutsWindowEnd {
+            return start..<end
+        }
+        return windowStart..<windowEnd
+    }
+
+    /// 锻炼一类还没拉完（没开始、或停在页边界上）。
+    public var workoutsPending: Bool { !self[.workouts].isDone }
 
     /// 还没拉完的第一类资源（拉取顺序见 `BackfillResource`）；都拉完了 nil。
     public var currentResource: BackfillResource? {

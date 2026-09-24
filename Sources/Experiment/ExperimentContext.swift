@@ -23,7 +23,7 @@ public struct ExperimentContext: Sendable, Equatable {
     public let tableRhythm: Rhythm
     /// 各因子的处理方式（Task 10 的生命周期给）；缺键 = `randomized`。
     public let factorModes: [ExperimentFactor: FactorMode]
-    /// 计划时库里「起点 ≤ 会话开始」的最后一个周期 id（库里没有为 ""）：计划用它的最新引擎输出判急性候选、取当日标签；
+    /// 计划时会话开始所在的引擎行 id（真实周期或占位行，阶段 4 收口 R4-C-3；库里没有为 ""）：计划用它的最新引擎输出判急性候选、取当日标签；
     /// 写进单元只作审计（分析按 `plannedStart` 重新定位周期，见 `ExperimentUnit.cycleID`）。
     public let cycleID: String
     /// 开始时当日的上下文标签（只作审计；合格判定用分析时的最新标签）。

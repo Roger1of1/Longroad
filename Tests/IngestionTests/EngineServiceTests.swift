@@ -243,6 +243,68 @@ struct EngineServiceTests {
         #expect(controlEngine.calls == [.advance(at: 5)])
     }
 
+    @Test("快照的种子与服务的不同（导入备份换回了原装机的种子，导入前在跑的旧引擎事后写回了旧种子的快照）：本可增量的新一天也全量重放，理由 seedChanged，快照换成服务的种子；种子相同时走增量")
+    func seedChangeReplays() async throws {
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(6), into: store)
+        // 快照是本机首装时的种子跑出来的；导入备份后 app 用回原装机的种子（`EngineSeed`）重建了引擎服务。
+        let localSeed: UInt64 = 0xDEAD_BEEF
+        var stored = EngineSnapshot.initial(profile: profile, seed: localSeed)
+        stored.lastDayIndex = 4
+        stored.lastCycleID = CycleID("5")
+        let payload = try JSONEncoder().encode(stored)
+        try await store.saveEngineSnapshot(payload, engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 4, hour: 23))
+        try await EngineFixtures.recordHolidayTable(in: store)
+
+        let engine = FakeEngineDriver()
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("6"), forceReplay: false)
+        #expect(engine.calls == [.replay(rows: 6)])
+        let summaries = try await replayEvents(in: store)
+        #expect(summaries.map(\.reason) == [.seedChanged])
+        #expect(summaries.first?.previousLastDayIndex == 4)
+        #expect(try await savedSnapshot(in: store).seed == seed)
+        #expect(EngineReplayReason.seedChanged.rewritesAllEngineRuns, "种子变了校准阈值就变，已处理的天按新种子的输出都可能不同")
+
+        // 之后种子不再变：下一天照常增量。
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 6), into: store)
+        _ = try await makeService(store: store, engine: engine).run(upTo: CycleID("7"), forceReplay: false)
+        #expect(engine.calls == [.replay(rows: 6), .advance(at: 6)])
+
+        // 对照：同一份快照、服务用同一个种子 → 从第 5 行推进一天。
+        let control = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(6), into: control)
+        try await control.saveEngineSnapshot(payload, engineVersion: ModelEngine.version, at: EngineFixtures.date(day: 4, hour: 23))
+        try await EngineFixtures.recordHolidayTable(in: control)
+        let controlEngine = FakeEngineDriver()
+        let sameSeed = EngineService(store: control, profile: profile, seed: localSeed, now: { now }, engine: controlEngine)
+        _ = try await sameSeed.run(upTo: CycleID("6"), forceReplay: false)
+        #expect(controlEngine.calls == [.advance(at: 5)])
+    }
+
+    @Test("种子变了且调用方带了 earliestChange 的强制重放：不从检查点续跑（检查点是旧种子的），理由记 seedChanged 而不是 forced；真实引擎的结果与新库用新种子全量重放逐位相同")
+    func seedChangeBeatsCheckpointResume() async throws {
+        let engine = EngineRunnerDriver(calibrationSimulations: 200)
+        let store = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(70), into: store)
+        let original = EngineService(store: store, profile: profile, seed: 0xDEAD_BEEF, now: { now }, engine: engine)
+        _ = try await original.run(upTo: CycleID("70"), forceReplay: false)
+        #expect(!(try await store.loadStates(featureKeyPrefix: EngineCheckpointPolicy.featureKeyPrefix)).isEmpty)
+
+        let restored = EngineService(store: store, profile: profile, seed: seed, now: { now }, engine: engine)
+        _ = try await restored.run(upTo: CycleID("70"), forceReplay: true, earliestChange: EngineFixtures.date(day: 69, hour: 23))
+        let replay = try #require(try await replayEvents(in: store).last)
+        #expect(replay.reason == .seedChanged)
+        #expect(replay.from == 0 && replay.resumedFromCheckpoint == nil)
+        // 语义性重放：70 天的 engineRun 全部重写（第一次 70 条 + 这次 70 条）。
+        #expect(try await store.events(kind: EngineService.engineRunEventKind).count == 140)
+
+        let fresh = try makeStore()
+        try await ingest(EngineFixtures.consecutiveDays(70), into: fresh)
+        _ = try await EngineService(store: fresh, profile: profile, seed: seed, now: { now }, engine: engine)
+            .run(upTo: CycleID("70"), forceReplay: false)
+        #expect(try await savedSnapshot(in: store) == (try await savedSnapshot(in: fresh)))
+    }
+
     @Test("第二天在快照上推进一天，不重放；engineRun 累计 6 条")
     func nextDayAdvancesIncrementally() async throws {
         let store = try makeStore()
@@ -391,8 +453,8 @@ struct EngineServiceTests {
     }
 
     @Test(
-        "语义性全量重放（引擎版本、档案、换设备日期、假日表变了）为全部天重写 engineRun，每个周期最新的一条来自这次；finding / degraded 仍只写新天，不重复；之后的普通重放与增量照旧",
-        arguments: [EngineReplayReason.versionChanged, .profileChanged, .hardwareChangesChanged, .holidayTableChanged]
+        "语义性全量重放（引擎版本、档案、种子、换设备日期、假日表变了）为全部天重写 engineRun，每个周期最新的一条来自这次；finding / degraded 仍只写新天，不重复；之后的普通重放与增量照旧",
+        arguments: [EngineReplayReason.versionChanged, .profileChanged, .seedChanged, .hardwareChangesChanged, .holidayTableChanged]
     )
     func semanticReplayRewritesEveryEngineRun(reason: EngineReplayReason) async throws {
         let store = try makeStore()
@@ -407,10 +469,10 @@ struct EngineServiceTests {
             )
         }
         func service(
-            profile: UserProfile? = nil, holidays: HolidayCalendar = .weekdayOnly, changes: [Date] = []
+            profile: UserProfile? = nil, seed: UInt64? = nil, holidays: HolidayCalendar = .weekdayOnly, changes: [Date] = []
         ) -> EngineService {
             EngineService(
-                store: store, profile: profile ?? self.profile, seed: seed, now: { clock.tick() }, engine: engine,
+                store: store, profile: profile ?? self.profile, seed: seed ?? self.seed, now: { clock.tick() }, engine: engine,
                 holidays: { holidays }, hardwareChanges: { changes }
             )
         }
@@ -428,6 +490,8 @@ struct EngineServiceTests {
             changed = service()
         case .profileChanged:
             changed = service(profile: UserProfile(sex: .male, ageYears: 41, isRegularlyTrained: false, menstrualCycleLengthDays: nil))
+        case .seedChanged:
+            changed = service(seed: seed &+ 1)
         case .hardwareChangesChanged:
             changed = service(changes: [EngineFixtures.date(day: 2, hour: 12)])
         case .holidayTableChanged:

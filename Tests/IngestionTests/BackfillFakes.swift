@@ -10,10 +10,17 @@ struct BackfillDataset {
     var cycles: [CycleRecord] = []
     var sleeps: [SleepRecord] = []
     var recoveries: [RecoveryRecord] = []
+    /// 阶段 4 收口：每 `workoutEvery` 天一次次日 18:00 的 45 分钟锻炼（nil = 没有锻炼）。
+    var workouts: [WhoopWorkoutRecord] = []
 
-    static func days(_ range: Range<Int>, napEvery: Int? = 3, extraNapsPerDay: Int = 0) -> BackfillDataset {
+    static func days(
+        _ range: Range<Int>, napEvery: Int? = 3, extraNapsPerDay: Int = 0, workoutEvery: Int? = nil
+    ) -> BackfillDataset {
         var set = BackfillDataset()
         for day in range {
+            if let workoutEvery, day % workoutEvery == 0 {
+                set.workouts.append(Self.workout(day: day + 1, hour: 18, id: "w\(day + 1)"))
+            }
             let isLast = day == range.upperBound - 1
             set.cycles.append(EngineFixtures.cycle(day: day, isOpen: isLast))
             set.sleeps.append(EngineFixtures.sleep(day: day))
@@ -28,6 +35,18 @@ struct BackfillDataset {
             }
         }
         return set
+    }
+
+    /// 第 `day` 天 `hour` 点开始、45 分钟、打过分的 WHOOP 锻炼（`updated_at` = 结束后 10 分钟）。
+    static func workout(day: Int, hour: Double, id: String, minutes: Double = 45) -> WhoopWorkoutRecord {
+        let start = EngineFixtures.date(day: day, hour: hour)
+        let end = start.addingTimeInterval(minutes * 60)
+        return WhoopWorkoutRecord(
+            workoutID: WorkoutID(id), start: start, end: end, timezoneOffset: 0, sportName: "running", sportID: 0,
+            scoreState: .scored, strain: 10.5, averageHeartRate: 138, maxHeartRate: 171, kilojoule: 1_400, percentRecorded: 100,
+            distanceMeter: 7_000, altitudeGainMeter: 30, altitudeChangeMeter: 0,
+            zoneDurations: [200, 700, 900, 600, 250, 50], updatedAt: end.addingTimeInterval(600)
+        )
     }
 }
 
@@ -105,6 +124,13 @@ actor FakeBackfillWhoop: WhoopBackfillReading {
             .sorted { $0.1 > $1.1 }
             .map(\.0)
         return paginate(items, resource: .recoveries, nextToken: nextToken)
+    }
+
+    func workoutPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<WhoopWorkoutRecord> {
+        try note(.workouts, start: start, end: end, nextToken: nextToken)
+        await holdIfNeeded(.workouts)
+        let items = dataset.workouts.filter { $0.start >= start && $0.start < end }.sorted { $0.start > $1.start }
+        return paginate(items, resource: .workouts, nextToken: nextToken)
     }
 
     private func note(_ resource: BackfillResource, start: Date, end: Date, nextToken: String?) throws {

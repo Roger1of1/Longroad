@@ -70,6 +70,24 @@ struct WhoopPageTests {
         #expect(Self.query(url)["nextToken"] == "PAGE2")
     }
 
+    @Test("锻炼单页走 /v2/activity/workout：只发一个请求，带 limit=25、start、end 与传入的游标，下一页游标原样交回")
+    func workoutPageSendsOneRequestAndReturnsCursor() async throws {
+        let (api, transport) = api([(WhoopFixtures.workoutPage, 200, [:])])
+        let page = try await api.workoutPage(start: Self.start, end: Self.end, nextToken: "PREV")
+        #expect(page.records.count == 3)
+        #expect(page.records.first?.workoutID == WorkoutID("ecfc6a15-4661-442f-a9a4-f160dd7afae8"))
+        #expect(page.nextToken == "MTIzOjEyMzEyMw")
+        let urls = await transport.requestedURLs
+        #expect(urls.count == 1, "单页接口不自动翻页")
+        let url = try #require(urls.first)
+        #expect(url.path.hasSuffix("/v2/activity/workout"))
+        let query = Self.query(url)
+        #expect(query["limit"] == "25")
+        #expect(query["start"] == "2026-05-28T20:26:40.000Z")
+        #expect(query["end"] == "2026-08-26T20:26:40.000Z")
+        #expect(query["nextToken"] == "PREV")
+    }
+
     @Test("睡眠单页走 /v2/activity/sleep，小睡照常解出")
     func sleepPageDecodesNaps() async throws {
         let (api, transport) = api([(WhoopFixtures.sleepPage, 200, [:])])

@@ -18,6 +18,8 @@ public protocol WhoopReading: Sendable {
     func sleeps(start: Date, end: Date?) async throws -> [SleepRecord]
     /// `/v2/cycle?start=…` 分页拉齐（阶段 3 Task 11 追赶：库里最后一个已闭合周期之后缺了周期时用）。
     func cycles(start: Date, end: Date?) async throws -> [CycleRecord]
+    /// `/v2/activity/workout?start=…` 分页拉齐（阶段 4 收口：与周期、睡眠同批拉，落为原始观测，动作 D 的采纳判定用）。
+    func workouts(start: Date, end: Date?) async throws -> [WhoopWorkoutRecord]
 }
 
 /// 从 WhoopClient 的错误里只暴露编排器关心的五类（分类见 `WhoopAPIAdapter`）。
@@ -85,6 +87,14 @@ public protocol HealthSummarising: Sendable {
 ///   （只在翻转时落），令牌恢复后落一条 resolved；每次翻转随后写标志行 `EngineStateRecord.whoopReauthFeatureKey`
 ///   （审查第三步 S1 第 4 条：widget 与场景合成 O(1) 读它，事件照写供复盘）。WHOOP 未连接（没填凭据、或在设置里断开，
 ///   `WhoopReadError.notConnected`）不是需要重新授权：不落标志，挂着的标志按「已解除」写回 false，本次 `.noData`。
+///
+/// # 阶段 4 收口：WHOOP 锻炼
+///
+/// 每次触发在追赶之后拉一次 `/v2/activity/workout?start=周期起点 − 48 h`（与睡眠同一个回看窗，覆盖事后编辑与晚同步），逐条按
+/// `updated_at` 幂等落库（`VitalsStore.ingest(whoopWorkout:)`）。锻炼不进引擎，落库结果不进 `IngestChanges`。
+/// 请求预算：计入 `WhoopRequestBudget`，但与分页追赶一样只在当日还有余量时才拉（主路径的周期、睡眠、recovery 不受阻，锻炼受阻）——
+/// 每次触发多 1 次，当日计数因锻炼本身至多到 12（规格 11.3 的 12 次里本来就含锻炼 1 次）；用尽了等次日第一次触发，48 h 的回看窗
+/// 把前一天的锻炼补上。拉取失败（离线、限流、被拒、scope 缺失）只记日志、不影响结算。
 ///
 /// # 首次启动回填（规格 11.3，`BackfillService`）
 ///
@@ -346,6 +356,10 @@ public actor SettlementCoordinator {
         }
         changes.catchUpChanged = catchUp.historyChanged
         if let earliest = catchUp.earliestChange { changes.noteChange(at: earliest) }
+
+        // WHOOP 锻炼（阶段 4 收口）：与睡眠同一个回看窗，落为原始观测。不进引擎，不影响重放信号；排在追赶之后、只在当日预算还有
+        // 余量时拉（类型注释「阶段 4 收口：WHOOP 锻炼」），出错只记日志——它挡不了结算。
+        await ingestWorkouts(since: windowStart, at: timestamp)
 
         guard let mainSleep = DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps) else {
             // 周期起始那一觉还没同步到，或 recovery 指向的睡眠不在回看窗口里
@@ -737,6 +751,39 @@ extension SettlementCoordinator {
     /// 当地日已用的请求数与补拉数（测试与 catchUp 事件用）。
     public func requestBudget(at timestamp: Date) -> WhoopRequestBudget {
         currentBudget(at: timestamp)
+    }
+}
+
+// MARK: - WHOOP 锻炼（阶段 4 收口）
+
+extension SettlementCoordinator {
+    /// 类型注释「阶段 4 收口：WHOOP 锻炼」：当日预算还有余量才拉；拉到的逐条落库（按开始时刻、id 升序，日志顺序稳定）。不抛。
+    private func ingestWorkouts(since start: Date, at timestamp: Date) async {
+        guard currentBudget(at: timestamp).remainingRequests > 0 else {
+            logger.notice("当日请求预算用尽，WHOOP 锻炼留到下一次触发（回看窗 48 h）")
+            return
+        }
+        let workouts: [WhoopWorkoutRecord]
+        do {
+            workouts = try await whoop.workouts(start: start, end: nil)
+            countRequest(at: timestamp)
+        } catch {
+            // 请求发出去了（限流、被拒也打到了 WHOOP）；没得到答复的瞬时失败同样记一次，宁多勿少。
+            countRequest(at: timestamp)
+            logger.notice("WHOOP 锻炼拉取失败，不影响结算：\(String(describing: error), privacy: .public)")
+            return
+        }
+        var changed = 0
+        do {
+            for record in workouts.sorted(by: { ($0.start, $0.workoutID.rawValue) < ($1.start, $1.workoutID.rawValue) }) {
+                if try await store.ingest(whoopWorkout: record, fetchedAt: timestamp) != .unchanged { changed += 1 }
+            }
+        } catch {
+            logger.error("WHOOP 锻炼落库失败：\(String(describing: error), privacy: .public)")
+        }
+        if changed > 0 {
+            logger.info("WHOOP 锻炼 \(workouts.count, privacy: .public) 条，新增或更新 \(changed, privacy: .public) 条")
+        }
     }
 }
 

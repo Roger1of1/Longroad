@@ -11,6 +11,8 @@ public struct BackfillEvent: Sendable, Equatable, Codable {
     public let sleeps: Int
     public let naps: Int
     public let recoveries: Int
+    /// 拉到的 WHOOP 锻炼条数（阶段 4 收口）；这一类加进来之前落的事件没有这个键，解出 nil。
+    public let workouts: Int?
     /// 落库的 Apple 日聚合条数；算不出白天窗的周期数；HealthKit 读失败的周期数。
     public let appleDailies: Int
     public let appleDailiesUnavailable: Int
@@ -18,7 +20,7 @@ public struct BackfillEvent: Sendable, Equatable, Codable {
     /// 用掉的 WHOOP 请求（成功的页 + 429）与一次性额度（`BackfillPlanner.requestAllotment`）。
     public let requestsUsed: Int
     public let requestAllotment: Int
-    /// 被页数上限截断的资源（`BackfillResource.rawValue`）。
+    /// 被页数上限截断（或连续被拒放弃）的资源（`BackfillResource.rawValue`）。
     public let truncatedResources: [String]
     /// 回填有没有改变库（任何一次落库 ≠ `.unchanged`）。
     public let historyChanged: Bool
@@ -37,6 +39,7 @@ public struct BackfillEvent: Sendable, Equatable, Codable {
         sleeps = progress.sleeps.records
         naps = progress.sleeps.naps
         recoveries = progress.recoveries.records
+        workouts = progress[.workouts].records
         appleDailies = progress.dailiesIngested
         appleDailiesUnavailable = progress.dailiesUnavailable
         appleDailiesFailed = progress.dailiesFailed

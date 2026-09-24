@@ -4,7 +4,7 @@ import VitalsCore
 
 /// WHOOP API v2 的只读客户端。
 ///
-/// 速率限制 100 次/分、10,000 次/天；本 app 每日预算 ≤12 次，首次回填 90 天约 16 次（单页接口，调用方逐页推进）。
+/// 速率限制 100 次/分、10,000 次/天；本 app 每日预算 ≤12 次，首次回填 90 天至多 20 次（单页接口，调用方逐页推进）。
 /// 来源：https://developer.whoop.com/docs/developing/rate-limiting
 public struct WhoopAPI: Sendable {
     public static let baseURL = URL(string: "https://api.prod.whoop.com/developer")
@@ -59,7 +59,9 @@ public struct WhoopAPI: Sendable {
         }
     }
 
-    public func workouts(start: Date, end: Date?) async throws -> [WorkoutRecord] {
+    /// `/v2/activity/workout` 在 `[start, end)` 内的全部锻炼（逐页跟随 `next_token`，至多 `maxPages` 页）。日常结算拉周期起点 − 48 h
+    /// 之后的那一段，通常一页。
+    public func workouts(start: Date, end: Date?) async throws -> [WhoopWorkoutRecord] {
         try await fetchAll(path: "/v2/activity/workout", start: start, end: end) { (dto: WorkoutDTO) in
             dto.toRecord()
         }
@@ -86,6 +88,13 @@ public struct WhoopAPI: Sendable {
     /// 不逐周期调 `/v2/cycle/{id}/recovery`：90 天逐周期是 90 次请求，按范围 4 页。其余同 `cyclePage`。
     public func recoveryPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<RecoveryRecord> {
         try await page(path: "/v2/recovery", start: start, end: end, nextToken: nextToken) { (dto: RecoveryDTO) in
+            dto.toRecord()
+        }
+    }
+
+    /// `/v2/activity/workout` 的一页（首次启动回填，阶段 4 收口加锻炼一类）。其余同 `cyclePage`。
+    public func workoutPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<WhoopWorkoutRecord> {
+        try await page(path: "/v2/activity/workout", start: start, end: end, nextToken: nextToken) { (dto: WorkoutDTO) in
             dto.toRecord()
         }
     }

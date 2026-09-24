@@ -137,7 +137,7 @@ struct SettlementBackfillTests {
         #expect(await backfill.blocksCatchUp() == false, "第 0 天的周期早于 now − 83 天")
     }
 
-    @Test("回填有自己的一次性额度：跑完 13 次请求之后，当地日的日常计数只记结算自己的 3 次")
+    @Test("回填有自己的一次性额度：跑完 14 次请求之后，当地日的日常计数只记结算自己的 4 次（主路径 3 + 锻炼 1）")
     func backfillDoesNotSpendDailyBudget() async throws {
         let store = try makeStore()
         let now = morning(day: 99)
@@ -151,9 +151,9 @@ struct SettlementBackfillTests {
             Issue.record("回填应跑完")
             return
         }
-        #expect(event.requestsUsed == 13)
-        #expect(budget.load()?.requests == 3)
-        #expect(await coordinator.requestBudget(at: now).remainingRequests == WhoopRequestBudget.dailyLimit - 3)
+        #expect(event.requestsUsed == 14)
+        #expect(budget.load()?.requests == 4)
+        #expect(await coordinator.requestBudget(at: now).remainingRequests == WhoopRequestBudget.dailyLimit - 4)
     }
 
     // MARK: - 回填后的重结算

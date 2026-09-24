@@ -129,14 +129,55 @@ struct WhoopAPITests {
         #expect(sleeps.first { $0.isNap }?.sleepNeeded == nil)
     }
 
-    @Test("锻炼区间从 milli 转成秒并按 zone 索引排列")
-    func workoutZones() async throws {
-        let (api, _) = api([(WhoopFixtures.workoutPage, 200, [:])])
+    @Test("锻炼（v2，官方文档样例形状）：全部字段解出，区间从 milli 转成秒按 zone 索引排列，版本戳取 updated_at")
+    func decodesWorkoutFromDocumentedShape() async throws {
+        let (api, transport) = api([
+            (WhoopFixtures.workoutPage, 200, [:]),
+            (Data(#"{"records": [], "next_token": null}"#.utf8), 200, [:]),
+        ])
         let workouts = try await api.workouts(start: Date(timeIntervalSince1970: 0), end: nil)
-        let w = try #require(workouts.first)
-        #expect(w.zoneDurations == [600, 900, 1200, 600, 240, 60])
-        #expect(w.source == .whoop)
-        #expect(w.strain == 12.4)
+        #expect(workouts.count == 3)
+        let urls = await transport.requestedURLs
+        #expect(urls.count == 2, "跟随 next_token 拉到最后一页")
+        #expect(urls.first?.path.hasSuffix("/v2/activity/workout") == true)
+        #expect(urls.last?.absoluteString.contains("nextToken=MTIzOjEyMzEyMw") == true)
+
+        let run = try #require(workouts.first)
+        #expect(run.workoutID == WorkoutID("ecfc6a15-4661-442f-a9a4-f160dd7afae8"))
+        #expect(run.start == Date(timeIntervalSince1970: 1_650_767_144.774))
+        #expect(run.end == Date(timeIntervalSince1970: 1_650_795_944.774))
+        #expect(run.updatedAt == Date(timeIntervalSince1970: 1_650_810_344.774))
+        #expect(run.timezoneOffset == -5 * 3_600)
+        #expect(run.sportName == "running" && run.sportID == 1)
+        #expect(run.scoreState == .scored)
+        #expect(run.strain == 8.2463)
+        #expect(run.averageHeartRate == 123 && run.maxHeartRate == 146)
+        #expect(run.kilojoule == 1569.34033203125)
+        #expect(run.percentRecorded == 100)
+        #expect(run.distanceMeter == 1772.77035916)
+        #expect(run.altitudeGainMeter == 46.64384460449 && run.altitudeChangeMeter == -0.781372010707855)
+        #expect(run.zoneDurations == [300, 600, 900, 900, 600, 300])
+        #expect(run.workoutRecord.workoutID == WorkoutID("whoop:ecfc6a15-4661-442f-a9a4-f160dd7afae8"))
+        #expect(run.workoutRecord.source == .whoop)
+    }
+
+    @Test("还没打分的锻炼没有 score：各量 nil、区间为空；缺的区间按 0；缺 updated_at 时版本戳退到 created_at、缺时区按 0")
+    func decodesPendingAndPartialWorkouts() async throws {
+        let (api, _) = api([
+            (WhoopFixtures.workoutPage, 200, [:]),
+            (Data(#"{"records": []}"#.utf8), 200, [:]),
+        ])
+        let workouts = try await api.workouts(start: Date(timeIntervalSince1970: 0), end: nil)
+        let pending = workouts[1]
+        #expect(pending.scoreState == .pendingScore)
+        #expect(pending.strain == nil && pending.averageHeartRate == nil && pending.kilojoule == nil)
+        #expect(pending.zoneDurations.isEmpty)
+        #expect(pending.timezoneOffset == 8 * 3_600 && pending.sportID == 71)
+        let walk = workouts[2]
+        #expect(walk.zoneDurations == [60, 1_500, 240, 0, 0, 0])
+        #expect(walk.distanceMeter == nil && walk.sportID == nil)
+        #expect(walk.updatedAt == Date(timeIntervalSince1970: 1_650_963_600))
+        #expect(walk.timezoneOffset == 0)
     }
 
     @Test("分页自动跟随 next_token")

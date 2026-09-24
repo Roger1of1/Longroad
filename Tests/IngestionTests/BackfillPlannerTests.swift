@@ -24,13 +24,15 @@ struct BackfillPlannerTests {
         #expect(BackfillPlanner.coverageToleranceDays == 7)
     }
 
-    @Test("拉取顺序：睡眠 → recovery → 周期（周期最后落库：半途停下时库里只有整天齐全的周期）；页数上限 8 / 4 / 4，合计 16 = 规格 11.3 的约 16 次")
+    @Test("拉取顺序：睡眠 → recovery → 周期 → 锻炼（进引擎的三类里周期最后落库；锻炼不进引擎排最后）；页数上限 8 / 4 / 4 / 4，合计 20 = 规格 11.3 的至多 20 次")
     func resourceOrderAndPageCaps() {
-        #expect(BackfillResource.allCases == [.sleeps, .recoveries, .cycles])
+        #expect(BackfillResource.allCases == [.sleeps, .recoveries, .cycles, .workouts])
         #expect(BackfillResource.sleeps.pageCap == 8)
         #expect(BackfillResource.recoveries.pageCap == 4)
         #expect(BackfillResource.cycles.pageCap == 4)
-        #expect(BackfillPlanner.requestAllotment == 16)
+        #expect(BackfillResource.workouts.pageCap == 4)
+        #expect(BackfillPlanner.requestAllotment == 20)
+        #expect(BackfillResource.workouts.displayName == "锻炼")
     }
 
     @Test("页数上限装得下 90 天：周期与 recovery 每天约一条（91 条 ≤ 4 × 25），睡眠留出每天一条多的小睡余量")

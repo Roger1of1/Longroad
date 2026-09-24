@@ -2,10 +2,12 @@ import Foundation
 
 /// 当地日内的 WHOOP 请求计数（规格 11.3：每日请求预算 ≤12 次——cycle / recovery / sleep / workout 各 1 + PENDING 重试 ≤4×2）。
 ///
-/// 主路径（`recentCycles` / `sleeps` / `recovery`）每次调用都计数但**不受阻**——结算是本 app 的主功能，预算用尽只阻止追赶：
-/// `SettlementCoordinator` 在分页追赶与补拉 recovery 之前看 `remainingRequests` / `remainingRecoveryRefetches`。
+/// 主路径（`recentCycles` / `sleeps` / `recovery`）每次调用都计数但**不受阻**——结算是本 app 的主功能，预算用尽只阻止追赶与锻炼：
+/// `SettlementCoordinator` 在分页追赶与补拉 recovery 之前看 `remainingRequests` / `remainingRecoveryRefetches`，拉 WHOOP 锻炼
+///（阶段 4 收口，每次触发 1 次，排在追赶之后）之前看 `remainingRequests > 0`。所以每次触发的请求是 3 次主路径 + 至多 1 次锻炼
+/// + 追赶与补拉；锻炼只用余量，当日计数不会因它超过 12（超过 12 的只可能是不受阻的主路径）。
 /// 按当地日重置（`rollOver(to:calendar:)`），持久化交给 `WhoopRequestBudgetStoring`（生产是 App Group 的 UserDefaults）。
-/// 首次启动回填（`BackfillService`）有自己的一次性额度（`BackfillPlanner.requestAllotment`，16 页），不计入这里、也不受这里约束。
+/// 首次启动回填（`BackfillService`）有自己的一次性额度（`BackfillPlanner.requestAllotment`，20 页），不计入这里、也不受这里约束。
 public struct WhoopRequestBudget: Sendable, Equatable, Codable {
     /// 规格 11.3：每日 ≤12 次。
     public static let dailyLimit = 12

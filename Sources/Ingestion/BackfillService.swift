@@ -5,7 +5,7 @@ import Storage
 import VitalsCore
 import WhoopClient
 
-/// 规格 11.3 的首次启动回填：WHOOP 近 90 天的周期、睡眠（含小睡）、recovery 分页拉回落库，为每个已闭合周期聚合 Apple 白天窗，
+/// 规格 11.3 的首次启动回填：WHOOP 近 90 天的周期、睡眠（含小睡）、recovery、锻炼分页拉回落库，为每个已闭合周期聚合 Apple 白天窗，
 /// 然后让引擎全量重放一次——引擎不再从零历史起步（急性层第 28 天、确认层第 56 天才启用）。
 ///
 /// # 什么时候回填
@@ -17,10 +17,11 @@ import WhoopClient
 ///
 /// # 三个阶段，每一步都可断点续做
 ///
-/// 1. **WHOOP**：睡眠 → recovery → 周期（顺序的理由见 `BackfillResource`），每类逐页拉（`WhoopBackfillReading`，每页 25 条），
+/// 1. **WHOOP**：睡眠 → recovery → 周期 → 锻炼（顺序的理由见 `BackfillResource`），每类逐页拉（`WhoopBackfillReading`，每页 25 条），
 ///    每页落库之后才把游标写回进度行——进程随时被回收，最坏重拉一页（`.unchanged`），不会漏页。429 → 暂停到
 ///    `X-RateLimit-Reset` 之后；未连接、需要重新授权、瞬时失败、被拒 → 停在页边界，下次触发同一游标重试。每类有页数上限
-///   （合计 16 = 规格 11.3「约 16 次」），这是回填自己的一次性额度，不计入日常 12 次（`WhoopRequestBudget` 碰都不碰）。
+///   （合计 20，规格 11.3「至多 20 次」），这是回填自己的一次性额度，不计入日常 12 次（`WhoopRequestBudget` 碰都不碰）。
+///    锻炼不进引擎，它的落库不算「改变了历史」（不因它全量重放、重结算）。
 ///    窗口在**第一页真正拉到之前**每次运行都重新对齐到这次运行的时刻：首启引导里点了「稍后再连」的用户，回填从那时起就开了、
 ///    停在等连接，几天后连上时窗口若还停在第一次判定那一刻，最前面几天白拉、最近几天反倒留给追赶。
 /// 2. **HealthKit**：库里窗内每个已闭合、还没有日聚合（或日聚合的窗口与现行白天窗不同）、算得出白天窗的周期，调 `HealthSummarising.appleDaily`
@@ -37,6 +38,14 @@ import WhoopClient
 /// 全量重放连续失败 3 次按没有重放完成（`BackfillPlanner` 的三个门槛）。未连接、需要重新授权、限流、瞬时失败（离线、超时、5xx：
 /// 没得到答复，说明不了游标坏了）、锁屏、档案缺失都是会自己好的状态，不计入——离线时每次解锁都是一次触发，计进去的话一趟地铁
 /// 就能把游标丢掉（重拉的页计入页数上限，等于截断）、一次航班就能把整段回填放弃掉。
+///
+/// # 锻炼补拉（阶段 4 收口）
+///
+/// 锻炼一类加进来之前就已完成（或判为不需要）的回填，进度行里没有锻炼（`BackfillProgress.workoutsPending`）：下一次触发单独把近 90 天的
+/// 锻炼拉一遍（与第 1 步同一个逐页循环、同一套限流 / 被拒 / 放弃规则，页数计入同一份额度），窗口在第一页拉到之前每次对齐到这次运行的
+/// [now − 90 天, now)（`workoutsWindowStart` / `workoutsWindowEnd`；原回填窗停在当初完成那一刻，用它会漏掉之后的锻炼）。
+/// 判为不需要（换机导入过）的库同样补拉：导入的备份若出自这一版之前，里面没有锻炼；出自这一版之后，重拉落库是 `.unchanged`。
+/// 补拉不挡追赶（`isFinished` 不变），停在页边界上时下次触发接着拉；不落事件、不改本次运行的结果（锻炼不需要重结算）。
 ///
 /// # 日聚合修订（白天窗口径 2026-09-24；日间 RHR 补拉，阶段 4 收口）
 ///
@@ -157,6 +166,9 @@ public actor BackfillService: BackfillGating {
             switch progress.phase {
             case .notNeeded, .completed:
                 let idle: BackfillRunResult = progress.phase == .notNeeded ? .notNeeded : .alreadyCompleted
+                if progress.workoutsPending {
+                    try await backfillWorkouts(&progress, at: started)
+                }
                 guard progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision
                         || progress.restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision else { return idle }
                 guard let revised = try await reviseDailies(&progress, engine: engine, at: started) else { return idle }
@@ -175,7 +187,7 @@ public actor BackfillService: BackfillGating {
             progress.runs += 1
 
             if progress.phase == .whoop {
-                guard try await fetchWhoop(&progress, at: started) else {
+                guard try await fetchWhoop(&progress, resources: BackfillResource.allCases, at: started) else {
                     return try await pause(progress, started: started)
                 }
                 advance(&progress, to: .health)
@@ -224,15 +236,18 @@ public actor BackfillService: BackfillGating {
         let changed: Bool
     }
 
-    /// 逐类逐页拉，每页落库后写回进度。返回 true = 三类都拉完；false = 停下（原因在 `issue`）。
-    private func fetchWhoop(_ progress: inout BackfillProgress, at timestamp: Date) async throws -> Bool {
+    /// `resources` 里的各类逐类逐页拉（按给的顺序，每类在 `progress.window(for:)` 里拉），每页落库后写回进度。
+    /// 返回 true = 这几类都拉完；false = 停下（原因在 `issue`）。
+    private func fetchWhoop(
+        _ progress: inout BackfillProgress, resources: [BackfillResource], at timestamp: Date
+    ) async throws -> Bool {
         if let until = progress.pausedUntil, timestamp < until {
             logger.notice("WHOOP 限流暂停中，\(until.formatted(.iso8601), privacy: .public) 之前不发请求")
             return false
         }
         progress.pausedUntil = nil
         var sleepStarts: [SleepID: Date]?
-        while let resource = progress.currentResource {
+        while let resource = resources.first(where: { !progress[$0].isDone }) {
             var state = progress[resource]
             if state.pages >= resource.pageCap {
                 // 到了这一类的页数上限而 WHOOP 还有下一页：截断（最早的那些记录不拉了），这一类算拉完。
@@ -250,8 +265,9 @@ public actor BackfillService: BackfillGating {
                     let sleeps = try await store.sleeps(from: progress.windowStart.addingTimeInterval(-86_400), to: .distantFuture)
                     sleepStarts = Dictionary(sleeps.map { ($0.sleepID, $0.start) }, uniquingKeysWith: { first, _ in first })
                 }
+                let window = progress.window(for: resource)
                 fetched = try await fetchPage(
-                    resource, start: progress.windowStart, end: progress.windowEnd, nextToken: state.nextToken,
+                    resource, start: window.lowerBound, end: window.upperBound, nextToken: state.nextToken,
                     sleepStarts: sleepStarts ?? [:], at: timestamp
                 )
             } catch let error as WhoopReadError {
@@ -314,6 +330,16 @@ public actor BackfillService: BackfillGating {
                 count: page.records.count, naps: 0, oldestStart: page.records.map(\.start).min(),
                 nextToken: page.nextToken, changed: changed
             )
+        case .workouts:
+            let page = try await whoop.workoutPage(start: start, end: end, nextToken: nextToken)
+            for record in page.records.sorted(by: { ($0.start, $0.workoutID.rawValue) < ($1.start, $1.workoutID.rawValue) }) {
+                _ = try await store.ingest(whoopWorkout: record, fetchedAt: timestamp)
+            }
+            // 锻炼不进引擎：落库有变化也不算「改变了历史」（不因它全量重放、重结算）。
+            return FetchedPage(
+                count: page.records.count, naps: 0, oldestStart: page.records.map(\.start).min(),
+                nextToken: page.nextToken, changed: false
+            )
         }
     }
 
@@ -356,6 +382,28 @@ public actor BackfillService: BackfillGating {
             progress.issue = .whoopRejected
         }
         progress.issueDetail = String(describing: error)
+    }
+
+    // MARK: - 锻炼补拉
+
+    /// 类型注释「锻炼补拉」：回填早已完成（或不需要）、锻炼还没拉完时单独拉锻炼一类。一页都没拉到之前窗口对齐到这次运行。
+    /// 停下（限流、未连接、瞬时失败、被拒）时进度已存，下次触发接着拉。
+    private func backfillWorkouts(_ progress: inout BackfillProgress, at timestamp: Date) async throws {
+        if progress[.workouts].pages == 0, progress.workoutsWindowEnd != timestamp {
+            let window = BackfillPlanner.window(endingAt: timestamp)
+            progress.workoutsWindowStart = window.lowerBound
+            progress.workoutsWindowEnd = window.upperBound
+        }
+        let finished = try await fetchWhoop(&progress, resources: [.workouts], at: timestamp)
+        try await save(progress)
+        let state = progress[.workouts]
+        if finished {
+            let note = state.isTruncated ? "（截断）" : ""
+            logger.notice("锻炼补拉完成：\(state.records, privacy: .public) 条、\(state.pages, privacy: .public) 页\(note, privacy: .public)")
+        } else {
+            let issue = progress.issue?.rawValue ?? "—"
+            logger.notice("锻炼补拉停下：\(issue, privacy: .public)，下次触发接着拉")
+        }
     }
 
     // MARK: - 第 2 步：HealthKit 日聚合

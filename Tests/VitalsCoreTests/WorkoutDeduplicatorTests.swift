@@ -127,6 +127,47 @@ struct WorkoutDeduplicatorTests {
         #expect(merged.filter { $0.appleID != nil }.count == 1)
     }
 
+    /// WHOOP 落库的原始锻炼（阶段 4 收口）：`startMin` 起 `durationMin` 分钟，区间 0–5 的秒数给定。
+    private func whoopWorkout(_ id: String, startMin: Double, durationMin: Double, strain: Double?, zones: [TimeInterval]) -> WhoopWorkoutRecord {
+        WhoopWorkoutRecord(
+            workoutID: WorkoutID(id), start: Date(timeIntervalSince1970: startMin * 60),
+            end: Date(timeIntervalSince1970: (startMin + durationMin) * 60), timezoneOffset: 8 * 3_600,
+            sportName: "running", sportID: 0, scoreState: strain == nil ? .pendingScore : .scored, strain: strain,
+            averageHeartRate: 131, maxHeartRate: 168, kilojoule: 1_250, percentRecorded: 100,
+            distanceMeter: 8_100, altitudeGainMeter: 42, altitudeChangeMeter: -1.5,
+            zoneDurations: zones, updatedAt: Date(timeIntervalSince1970: (startMin + durationMin + 5) * 60)
+        )
+    }
+
+    @Test("WHOOP 原始锻炼接进去重（阶段 4 收口）：与 Apple 同一次的合并成一条——区间取 Apple、strain 与 WHOOP 区间另存；没配上的各自保留；id 加 whoop: 前缀")
+    func whoopWorkoutsMergeWithAppleWorkouts() throws {
+        let appleZones: [TimeInterval] = [600, 900, 1_200, 600, 240, 60]
+        let whoopZones: [TimeInterval] = [300, 1_500, 1_200, 400, 200, 0]
+        let apple = workout("apple:run", startMin: 0, durationMin: 60, source: .appleWatch, zones: appleZones)
+        let appleWalk = workout("apple:walk", startMin: 600, durationMin: 30, source: .appleWatch)
+        let sameRun = whoopWorkout("ecfc6a15-4661-442f-a9a4-f160dd7afae8", startMin: 3, durationMin: 58, strain: 12.4, zones: whoopZones)
+        let evening = whoopWorkout("9f3c", startMin: 1_200, durationMin: 45, strain: nil, zones: [])
+
+        #expect(sameRun.workoutRecord.workoutID == WorkoutID("whoop:ecfc6a15-4661-442f-a9a4-f160dd7afae8"))
+        #expect(sameRun.workoutRecord.source == .whoop && sameRun.workoutRecord.zoneDurations == whoopZones)
+
+        let merged = WorkoutDeduplicator.merge(apple: [apple, appleWalk], whoopWorkouts: [evening, sameRun])
+        #expect(merged.count == 3)
+        let run = try #require(merged.first)
+        #expect(run.appleID == WorkoutID("apple:run") && run.whoopID == WorkoutID("whoop:ecfc6a15-4661-442f-a9a4-f160dd7afae8"))
+        #expect(run.zoneDurations == appleZones, "区间先取 Apple 的")
+        #expect(run.whoopZoneDurations == whoopZones, "WHOOP 的区间另存，供动作 D 回退")
+        #expect(run.strain == 12.4)
+        #expect(merged[1].appleID == WorkoutID("apple:walk") && merged[1].whoopID == nil && merged[1].whoopZoneDurations.isEmpty)
+        let whoopOnly = merged[2]
+        #expect(whoopOnly.appleID == nil && whoopOnly.whoopID == WorkoutID("whoop:9f3c"))
+        #expect(!whoopOnly.hasZoneData && whoopOnly.whoopZoneDurations.isEmpty, "还没打分的 WHOOP 锻炼没有区间")
+
+        // 只有 WHOOP 的一次（打过分）：Apple 口径的区间为空，WHOOP 的另存。
+        let solo = try #require(WorkoutDeduplicator.merge(apple: [], whoopWorkouts: [sameRun]).first)
+        #expect(!solo.hasZoneData && solo.whoopZoneDurations == whoopZones)
+    }
+
     @Test("结果按开始时间升序")
     func resultIsSorted() {
         let a1 = workout("a1", startMin: 300, durationMin: 30, source: .appleWatch)

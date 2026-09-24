@@ -54,6 +54,16 @@ public actor VitalsStore {
         )
     }
 
+    /// WHOOP 锻炼（阶段 4 收口）：`externalID` = WHOOP 的 workout id，按 `updated_at` 幂等——同一版本 `.unchanged`、更新的版本覆盖
+    ///（`.replaced`）、乱序拿到的更旧版本不写。锻炼不进引擎：调用方不必据 `.replaced` 重放。
+    public func ingest(whoopWorkout: WhoopWorkoutRecord, fetchedAt: Date) throws -> IngestOutcome {
+        try upsertObservation(
+            kind: .whoopWorkout, externalID: whoopWorkout.workoutID.rawValue,
+            record: whoopWorkout, observedAt: whoopWorkout.start,
+            sourceUpdatedAt: whoopWorkout.updatedAt, fetchedAt: fetchedAt
+        )
+    }
+
     /// Apple 白天聚合。`externalID` = 周期号，每周期一行。
     ///
     /// HealthKit 的聚合没有来源版本戳，能当版本戳的只有 `appleDaily.fetchedAt`。但每次
@@ -97,6 +107,13 @@ public actor VitalsStore {
     public func sleeps(from: Date, to: Date) throws -> [SleepRecord] {
         decode(SleepRecord.self, from: try observations(kind: .sleep, from: from, to: to))
             .sorted { $0.start < $1.start }
+    }
+
+    /// 开始时刻落在 `[from, to)` 的 WHOOP 锻炼（与 `cycles` / `sleeps` 同一口径：按开始时刻取），按 (开始, id) 升序。
+    /// 要「与某段时间重叠」的调用方自己把 `from` 往前放宽（锻炼可以在 `from` 之前开始）。解不开的行记日志跳过（R-16-3）。
+    public func whoopWorkouts(from: Date, to: Date) throws -> [WhoopWorkoutRecord] {
+        decode(WhoopWorkoutRecord.self, from: try observations(kind: .whoopWorkout, from: from, to: to))
+            .sorted { ($0.start, $0.workoutID.rawValue) < ($1.start, $1.workoutID.rawValue) }
     }
 
     public func recovery(forCycle cycleID: CycleID) throws -> RecoveryRecord? {

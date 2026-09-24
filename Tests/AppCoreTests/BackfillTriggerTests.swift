@@ -135,7 +135,7 @@ struct BackfillTriggerTests {
             $0.recoveries.oldestStart = Self.window.upperBound.addingTimeInterval(-63.5 * 86_400)
             $0.requestsUsed = 7
         }, timeZone: zone)
-        #expect(fetching.value == "进行中 · WHOOP recovery 64/90 天 · 请求 7/16")
+        #expect(fetching.value == "进行中 · WHOOP recovery 64/90 天 · 请求 7/20")
         #expect(fetching.verdict == nil)
 
         let limited = DebugDigest.backfillRow(Self.progress {
@@ -143,7 +143,7 @@ struct BackfillTriggerTests {
             $0.issue = .whoopRateLimited
             $0.pausedUntil = Fixture.at(day: 0, hour: 10.25)
         }, timeZone: zone)
-        #expect(limited.value.hasPrefix("进行中 · WHOOP 睡眠 0/90 天 · 请求 3/16 · 暂停：WHOOP 限流，"))
+        #expect(limited.value.hasPrefix("进行中 · WHOOP 睡眠 0/90 天 · 请求 3/20 · 暂停：WHOOP 限流，"))
         #expect(limited.verdict == false)
 
         let offline = DebugDigest.backfillRow(Self.progress {
@@ -151,7 +151,7 @@ struct BackfillTriggerTests {
             $0.requestsUsed = 5
             $0.issue = .whoopTransient
         }, timeZone: zone)
-        #expect(offline.value == "进行中 · WHOOP recovery 0/90 天 · 请求 5/16 · 暂停：WHOOP 请求没得到答复（离线、超时或 5xx），下次触发重试")
+        #expect(offline.value == "进行中 · WHOOP recovery 0/90 天 · 请求 5/20 · 暂停：WHOOP 请求没得到答复（离线、超时或 5xx），下次触发重试")
 
         let rejected = DebugDigest.backfillRow(Self.progress {
             $0.sleeps.isDone = true
@@ -159,7 +159,7 @@ struct BackfillTriggerTests {
             $0.failureStreak = 2
             $0.issue = .whoopRejected
         }, timeZone: zone)
-        #expect(rejected.value == "进行中 · WHOOP recovery 0/90 天 · 请求 6/16 · 暂停：WHOOP 拒绝了请求（连续 2 次），下次触发重试")
+        #expect(rejected.value == "进行中 · WHOOP recovery 0/90 天 · 请求 6/20 · 暂停：WHOOP 拒绝了请求（连续 2 次），下次触发重试")
         #expect(rejected.verdict == false)
 
         let locked = DebugDigest.backfillRow(Self.progress {
@@ -168,7 +168,7 @@ struct BackfillTriggerTests {
             $0.requestsUsed = 13
             $0.issue = .healthLocked
         }, timeZone: zone)
-        #expect(locked.value == "进行中 · Apple 日聚合 42/90 · 请求 13/16 · 暂停：锁屏读不到 HealthKit，解锁后继续")
+        #expect(locked.value == "进行中 · Apple 日聚合 42/90 · 请求 13/20 · 暂停：锁屏读不到 HealthKit，解锁后继续")
 
         let replayFailed = DebugDigest.backfillRow(Self.progress {
             $0.phase = .replay
@@ -176,7 +176,7 @@ struct BackfillTriggerTests {
             $0.issue = .replayFailed
             $0.issueDetail = "boom"
         }, timeZone: zone)
-        #expect(replayFailed.value == "进行中 · 等待引擎全量重放 · 请求 13/16 · 失败：引擎重放失败（boom）")
+        #expect(replayFailed.value == "进行中 · 等待引擎全量重放 · 请求 13/20 · 失败：引擎重放失败（boom）")
 
         let done = DebugDigest.backfillRow(Self.progress {
             $0.phase = .completed
@@ -184,14 +184,24 @@ struct BackfillTriggerTests {
             $0.sleeps.records = 120
             $0.sleeps.naps = 30
             $0.recoveries.records = 90
+            $0.workouts = BackfillResourceProgress()
+            $0.workouts?.records = 45
+            $0.workouts?.isDone = true
             $0.dailiesIngested = 89
-            $0.requestsUsed = 13
+            $0.requestsUsed = 15
             $0.activeSeconds = 14.4
             $0.completedAt = Self.window.upperBound.addingTimeInterval(3_600)
         }, timeZone: zone)
-        #expect(done.value == "已完成 · 周期 90 · 睡眠 120（小睡 30） · recovery 90 · 日聚合 89 · 请求 13/16 · 用时 14 s（历时 60 min）")
+        #expect(done.value == "已完成 · 周期 90 · 睡眠 120（小睡 30） · recovery 90 · 锻炼 45 · 日聚合 89 · 请求 15/20 · 用时 14 s（历时 60 min）")
         #expect(done.verdict == true)
         #expect(done.label == "首次回填")
+        // 加锻炼之前就完成的回填：锻炼还在补拉。
+        let legacy = DebugDigest.backfillRow(Self.progress {
+            $0.phase = .completed
+            $0.requestsUsed = 13
+            $0.completedAt = Self.window.upperBound
+        }, timeZone: zone)
+        #expect(legacy.value.contains(" · 锻炼 0（补拉中） · "))
     }
 
     @Test("调试页事件行：backfill 摘要事件解成一句话")
@@ -201,8 +211,10 @@ struct BackfillTriggerTests {
             $0.cycles.records = 90
             $0.sleeps.records = 120
             $0.recoveries.records = 90
+            $0.workouts = BackfillResourceProgress()
+            $0.workouts?.records = 45
             $0.dailiesIngested = 89
-            $0.requestsUsed = 13
+            $0.requestsUsed = 15
             $0.historyChanged = true
             $0.replayedUpTo = "99"
         }
@@ -212,6 +224,14 @@ struct BackfillTriggerTests {
         let rows = DebugDigest.eventRows([
             EventLogSnapshot(recordedAt: Self.window.upperBound, cycleID: "99", kind: BackfillService.eventKind, detail: detail),
         ])
-        #expect(rows.first?.summary == "周期 90 · 睡眠 120 · recovery 90 · 日聚合 89 · 请求 13/16 · 重放到 99")
+        #expect(rows.first?.summary == "周期 90 · 睡眠 120 · recovery 90 · 锻炼 45 · 日聚合 89 · 请求 15/20 · 重放到 99")
+        // 加锻炼之前落的事件（没有 workouts 键）：照旧解得开，不写锻炼一项。
+        var legacyJSON = try #require(try JSONSerialization.jsonObject(with: detail) as? [String: Any])
+        legacyJSON.removeValue(forKey: "workouts")
+        let legacyDetail = try JSONSerialization.data(withJSONObject: legacyJSON, options: [.sortedKeys])
+        let legacy = DebugDigest.eventRows([
+            EventLogSnapshot(recordedAt: Self.window.upperBound, cycleID: "99", kind: BackfillService.eventKind, detail: legacyDetail),
+        ])
+        #expect(legacy.first?.summary == "周期 90 · 睡眠 120 · recovery 90 · 日聚合 89 · 请求 15/20 · 重放到 99")
     }
 }

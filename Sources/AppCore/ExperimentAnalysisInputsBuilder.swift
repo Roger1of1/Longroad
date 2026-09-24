@@ -8,27 +8,38 @@ import VitalsCore
 /// 周分析的输入整理（阶段 4 Task 10；收口修正 M1、M2 与相邻周期、时区两处接缝）：单元表 + 引擎输出 + 周期记录 + 快照改标
 /// → `AnalysisInputs`。纯函数，同一输入逐位同一结果。
 ///
-/// - **单元的分析周期**（`unitCycleID`，收口 M1）：按单元的 `plannedStart` 在周期表里取「起点 ≤ plannedStart」的最后一个周期
-///   （`owningCycle`；起点早于 plannedStart 超过 `AppCoreConstants.ExperimentData.analysisContextLookback` 的不算）。单元计划时
-///   记下的 `cycleID` 只作审计：那是计划那一刻库里的周期，周期还没落库时开的会话会挂到前一天。分析时周期表里取不到
-///   （库里没有那一段）才退回它。
-/// - **引擎输出**：每个周期取记录时刻最新的一条 `engineRun`（同一周期会有多条：次日清晨的运行会重写前一天，
-///   `EngineService` 的约定「消费方取 recordedAt 最新的一条」）。只解单元用得到的周期（分析周期与它的下一个周期），解不开的跳过。
-/// - `dayLabels`（收口 M2）：分析周期最新输出的**有效标签**（`effectiveLabels`）= `labels` 去掉 R1a 当夜的临时 EXOGENOUS
+/// - **单元的分析行**（`unitCycleID`，收口 M1；R4-C-3 起按引擎的行对齐）：按单元的 `plannedStart` 取它所在的**引擎行**
+///   （`owningRow`：`FeatureRowLocator`，与 `FeatureRowBuilder` 插占位行同一规则——同一 36 h 阈值、同一占位日期口径）。某晚没戴
+///   WHOOP 时 WHOOP 的周期会拉长到下一次入睡，引擎在空洞里插占位行；按「起点 ≤ plannedStart 的最后一个周期」归属会把没戴那晚之后
+///   那天的会话挂到拉长的前一周期上、套用前一晚的标签与急性判定，按行归属则落在占位行（`missing-yyyy-MM-dd`）上。锚定那一行的真实
+///   周期早于 plannedStart 超过 `AppCoreConstants.ExperimentData.analysisContextLookback` 的不算。单元计划时记下的 `cycleID` 只作
+///   审计：那是计划那一刻库里的行，周期还没落库时开的会话会挂到前一天。分析时定位不到（库里没有那一段）才退回它。
+/// - **占位行上的单元**（R4-C-3）：标签与急性按「无信息」——占位行的引擎输出（引擎为每一行都写 `engineRun`，占位行号就是它的
+///   `cycleID`）按构造没有观测来的标签（`ContextLabelSequencer` 不给占位行打标签）、急性恒不黄（R2 要当夜的正向证据，缺观测视为
+///   不成立）、没有当晨偏离；输出还没写（下一个真实周期还没落库、引擎还没跑到这一行）同样按无标签、非急性。所以按规格 9.2 与
+///   `UnitEligibility` 的现有口径（排除要正向证据：当日**带**排除标签、R2 **激活**）**合格**。理由：臂的分配与戴不戴 WHOOP 独立
+///  （p 固定），纳入不引入偏倚；近端结局（自评、Apple Watch 段心率）与 WHOOP 无关；挂到前一周期并不更「知道」这一天，只是把
+///   隔了一夜的急性判定错套过来。唯一照用的是事后改标（`relabels[dayIndex]`）：R3 撤销簇覆盖到簇内没戴的一夜时，引擎把这一行
+///   改标 TRANSIENT_IMMUNE，这一天按规格 9.2 排除——这是引擎对这一行的判定，不是借前一晚的。
+/// - **引擎输出**：每一行取记录时刻最新的一条 `engineRun`（同一周期会有多条：次日清晨的运行会重写前一天，
+///   `EngineService` 的约定「消费方取 recordedAt 最新的一条」）。只解单元用得到的行（分析行与它的下一行），解不开的跳过。
+/// - `dayLabels`（收口 M2）：分析行最新输出的**有效标签**（`effectiveLabels`）= `labels` 去掉 R1a 当夜的临时 EXOGENOUS
 ///   （`acute == .exogenousSingleNight`：次夜确认前只是掩码），再并上快照的事后改标 `relabels[dayIndex]`（R1b 次夜确认的
 ///   EXOGENOUS、R3 撤销簇的 TRANSIENT_IMMUNE；与 `EngineService.currentRelabels()` 同一来源）。只看 `labels` 时 TRANSIENT_IMMUNE
 ///   永不出现（改标是事后的，当天的输出不知道），未被确认的临时 EXOGENOUS 却永久排除。
-/// - `acuteCandidateCycles` / `morningDeviation`：分析周期最新输出的 `acuteIsYellow`、ln rMSSD 的 `deviationFromLevel`
-///   （规格 9.2「急性层 R2 未激活」、远端协变量）。取不到输出的周期按无标签、非急性、无当晨偏离。
-/// - `nextCycleDeviation`：分析周期按起点排序后的**下一个周期**的 ln rMSSD `deviationFromLevel`（规格 9.2 远端次要结局「当夜 d_t」：
-///   会话所在周期之后那一夜）。两者起点相距超过 `FeatureRowBuilder.missingCycleGapThreshold`（36 h，与引擎插占位行同一阈值）
-///   说明中间至少缺了一整夜，下一个周期不是「当夜」→ 缺键；下一个周期还没有、或它没有输出同样缺键（该日不进远端分析）。
+/// - `acuteCandidateCycles` / `morningDeviation`：分析行最新输出的 `acuteIsYellow`、ln rMSSD 的 `deviationFromLevel`
+///   （规格 9.2「急性层 R2 未激活」、远端协变量）。取不到输出的行按无标签、非急性、无当晨偏离。
+/// - `nextCycleDeviation`：分析行在引擎行序列里的**下一行**的 ln rMSSD `deviationFromLevel`（规格 9.2 远端次要结局「当夜 d_t」：
+///   会话所在那一天之后那一夜；`FeatureRowLocator.row(after:)`）。占位行上的单元取占位的下一行。下一行是占位行（那一夜没戴，
+///   与下一个真实周期相距超过 `FeatureRowBuilder.missingCycleGapThreshold`）→ 缺键；下一行还没有、或它没有输出同样缺键
+///  （该日不进远端分析）。
 /// - `unitDayIndex`：会话开始时刻的当地日历日序号（自 `WeekIndex` 纪元 2020-01-06 起的日数；相邻日差 1，空日照样占号）。
 ///   按单元计划时记下的时区偏移归日（`calendar(for:base:)`）：之后换时区、重启，历史单元的日序号不变。本字段之前落库的单元
 ///   没有偏移，用 `calendar`（组合根传 app 的日历）。
 /// - `alcoholCycles`：WHOOP 数据导出导入的 journal 标签（规格 11.7，`VitalsStore.journalTags`）里 Alcohol 一问答「是」的周期
-///   （`alcoholCycles(tags:cycles:unitCycles:)`，规格 9.2「把 Alcohol = yes 作为事后分层变量」）。没有任何单元的分析周期带饮酒一问的
+///   （`alcoholCycles(tags:cycles:unitCycles:)`，规格 9.2「把 Alcohol = yes 作为事后分层变量」）。没有任何单元的分析行带饮酒一问的
 ///   答案（没导入过、或导入的时段与单元不重叠）→ nil，调节分析不出 alcohol 一项；它只是探索性的次要分析，永不驱动回写。
+///   journal 按 WHOOP 的真实周期对齐，占位行没有答案（没戴那一夜 WHOOP 的周期拉长，那一问记在前一周期上），按「没喝」计。
 public enum ExperimentAnalysisInputsBuilder {
 
     /// - `journalTags`：单元所在时段的 journal 标签（任意五问、任意顺序；只看饮酒一问）。缺省空 = 没导入过 journal。
@@ -37,10 +48,11 @@ public enum ExperimentAnalysisInputsBuilder {
         units: [ExperimentUnit], outputs: [String: DailyEngineOutput], cycles: [CycleRecord], calendar: Calendar,
         journalTags: [ExportEnvelope.JournalTag] = [], relabels: [Int: ContextLabel] = [:]
     ) -> AnalysisInputs {
-        let sorted = sortedStarts(cycles)
-        let unitCycle = unitCycles(units: units, sortedStarts: sorted)
+        let locator = FeatureRowLocator(cycles: cycles)
+        let rows = unitRows(units: units, locator: locator)
+        let unitCycle = rows.cycles
         let analysisCycles = Set(unitCycle.values)
-        let next = nextCycle(sorted)
+        let next = nextRealRows(of: rows.slots, locator: locator)
         var dayLabels: [String: Set<ContextLabel>] = [:]
         var acute: Set<String> = []
         var morning: [String: Double] = [:]
@@ -86,11 +98,11 @@ public enum ExperimentAnalysisInputsBuilder {
         return labels
     }
 
-    /// `date` 所属的周期：`cycles` 里起点 ≤ `date` 的最后一个（起点相同按 id 取较大的，确定性），且起点不早于
-    /// `date − analysisContextLookback`；没有为 nil。计划（`ExperimentUnitService`）与分析用同一条规则。
-    public static func owningCycle(of date: Date, in cycles: [CycleRecord]) -> CycleRecord? {
-        let sorted = cycles.sorted { ($0.start, $0.cycleID.rawValue) < ($1.start, $1.cycleID.rawValue) }
-        return owningIndex(of: date, in: sorted.map { (start: $0.start, id: $0.cycleID.rawValue) }).map { sorted[$0] }
+    /// `date` 所在的引擎行（类型注释「单元的分析行」，R4-C-3）：真实周期或占位行，与 `FeatureRowBuilder` 同一规则
+    ///（`FeatureRowLocator.row(containing:)`）；锚定它的真实周期早于 `date − analysisContextLookback` 或早于第一个周期时为 nil。
+    /// 计划（`ExperimentUnitService`）与分析用同一条规则。
+    public static func owningRow(of date: Date, in cycles: [CycleRecord]) -> FeatureRowSlot? {
+        owningRow(of: date, locator: FeatureRowLocator(cycles: cycles))
     }
 
     /// 单元归日与归周用的日历：`base` 的日历体系，时区换成单元记下的偏移（`ExperimentUnit.timezoneOffset`）；
@@ -130,11 +142,12 @@ public enum ExperimentAnalysisInputsBuilder {
         return yes
     }
 
-    /// 需要引擎输出的周期：单元的分析周期（`unitCycles`），及其按起点排序的下一个周期（远端结局，相距 ≤ 36 h 的才算）。
+    /// 需要引擎输出的行：单元的分析行（可为占位行），及其下一行里的真实周期（远端结局；下一行是占位行时没有当夜 d，不取）。
     public static func neededCycles(units: [ExperimentUnit], cycles: [CycleRecord]) -> Set<String> {
-        let sorted = sortedStarts(cycles)
-        let unitCycles = Set(unitCycles(units: units, sortedStarts: sorted).values)
-        let next = nextCycle(sorted)
+        let locator = FeatureRowLocator(cycles: cycles)
+        let rows = unitRows(units: units, locator: locator)
+        let unitCycles = Set(rows.cycles.values)
+        let next = nextRealRows(of: rows.slots, locator: locator)
         return unitCycles.union(unitCycles.compactMap { next[$0] })
     }
 
@@ -194,41 +207,36 @@ public enum ExperimentAnalysisInputsBuilder {
             .sorted { ($0.start, $0.id) < ($1.start, $1.id) }
     }
 
-    /// `starts`（升序）里起点 ≤ `date` 的最后一个的下标，且起点不早于 `date − analysisContextLookback`；没有为 nil。二分找插入点。
-    private static func owningIndex(of date: Date, in starts: [(start: Date, id: String)]) -> Int? {
-        var low = 0
-        var high = starts.count
-        while low < high {
-            let middle = (low + high) / 2
-            if starts[middle].start <= date {
-                low = middle + 1
-            } else {
-                high = middle
-            }
-        }
-        // low = 第一个起点 > date 的下标；所属周期是它前一个。
-        guard low > 0 else { return nil }
-        let index = low - 1
-        guard date.timeIntervalSince(starts[index].start) <= AppCoreConstants.ExperimentData.analysisContextLookback else { return nil }
-        return index
+    /// `date` 所在的引擎行，锚定它的真实周期不早于 `date − analysisContextLookback`（类型注释「单元的分析行」）。
+    private static func owningRow(of date: Date, locator: FeatureRowLocator) -> FeatureRowSlot? {
+        locator.row(containing: date, anchoredWithin: AppCoreConstants.ExperimentData.analysisContextLookback)
     }
 
-    /// unitID → 分析周期：`plannedStart` 所属的周期（`owningIndex`）；周期表里取不到时退回单元记下的 `cycleID`（类型注释）。
-    private static func unitCycles(units: [ExperimentUnit], sortedStarts starts: [(start: Date, id: String)]) -> [String: String] {
-        var result: [String: String] = [:]
+    /// unitID → 分析行的 id（定位不到时退回单元记下的 `cycleID`，类型注释），与定位到的行（id → 行，只含定位到的）。
+    private static func unitRows(
+        units: [ExperimentUnit], locator: FeatureRowLocator
+    ) -> (cycles: [String: String], slots: [String: FeatureRowSlot]) {
+        var cycles: [String: String] = [:]
+        var slots: [String: FeatureRowSlot] = [:]
         for unit in units {
-            result[unit.unitID] = owningIndex(of: unit.plannedStart, in: starts).map { starts[$0].id } ?? unit.cycleID
+            guard let slot = owningRow(of: unit.plannedStart, locator: locator) else {
+                cycles[unit.unitID] = unit.cycleID
+                continue
+            }
+            cycles[unit.unitID] = slot.cycleID.rawValue
+            slots[slot.cycleID.rawValue] = slot
         }
-        return result
+        return (cycles, slots)
     }
 
-    /// 周期 id → 按 (起点, id) 排序的下一个周期 id；两者起点相距超过 `FeatureRowBuilder.missingCycleGapThreshold` 时没有
-    /// （中间缺了至少一夜，下一个周期不是「当夜」）。
-    private static func nextCycle(_ starts: [(start: Date, id: String)]) -> [String: String] {
+    /// 分析行 id → 它在引擎行序列里的下一行的 id，只收真实周期（`FeatureRowLocator.row(after:)`）：下一行是占位行说明那一夜没戴，
+    /// 没有「当夜」；还没有下一行（库里之后没有周期）同样不收。
+    private static func nextRealRows(of slots: [String: FeatureRowSlot], locator: FeatureRowLocator) -> [String: String] {
         var next: [String: String] = [:]
-        for (current, following) in zip(starts, starts.dropFirst())
-        where following.start.timeIntervalSince(current.start) <= FeatureRowBuilder.missingCycleGapThreshold {
-            next[current.id] = following.id
+        for (id, slot) in slots {
+            if let following = locator.row(after: slot), !following.isPlaceholder {
+                next[id] = following.cycleID.rawValue
+            }
         }
         return next
     }

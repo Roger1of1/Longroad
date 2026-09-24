@@ -151,36 +151,79 @@ enum WhoopFixtures {
     }
     """.utf8)
 
+    /// `/v2/activity/workout` 的一页。第一条是官方文档（developer.whoop.com/api，Workout v2，2026-09-24 读）的样例原样
+    ///（含 `v1_id`、`sport_id`、距离与爬升）；第二条是还没打分的锻炼：`PENDING_SCORE`、没有 `score` 对象（按周期、睡眠的惯例推的形状，
+    /// 待实机核对）；第三条缺 `updated_at` 与 `timezone_offset`（容错：版本戳退到 `created_at`）。带下一页游标。
     static let workoutPage = Data("""
     {
       "records": [
         {
-          "id": "cccccccc-4661-442f-a9a4-f160dd7afae8",
-          "user_id": 10129,
-          "created_at": "2026-09-11T11:00:00.000Z",
-          "updated_at": "2026-09-11T11:00:00.000Z",
-          "start": "2026-09-11T09:00:00.000Z",
-          "end": "2026-09-11T10:00:00.000Z",
-          "timezone_offset": "+08:00",
+          "id": "ecfc6a15-4661-442f-a9a4-f160dd7afae8",
+          "v1_id": 1043,
+          "user_id": 9012,
+          "created_at": "2022-04-24T11:25:44.774Z",
+          "updated_at": "2022-04-24T14:25:44.774Z",
+          "start": "2022-04-24T02:25:44.774Z",
+          "end": "2022-04-24T10:25:44.774Z",
+          "timezone_offset": "-05:00",
           "sport_name": "running",
           "score_state": "SCORED",
           "score": {
-            "strain": 12.4,
-            "average_heart_rate": 142,
-            "max_heart_rate": 178,
-            "kilojoule": 2100.0,
+            "strain": 8.2463,
+            "average_heart_rate": 123,
+            "max_heart_rate": 146,
+            "kilojoule": 1569.34033203125,
+            "percent_recorded": 100,
+            "distance_meter": 1772.77035916,
+            "altitude_gain_meter": 46.64384460449,
+            "altitude_change_meter": -0.781372010707855,
             "zone_durations": {
-              "zone_zero_milli": 600000,
-              "zone_one_milli": 900000,
-              "zone_two_milli": 1200000,
-              "zone_three_milli": 600000,
-              "zone_four_milli": 240000,
-              "zone_five_milli": 60000
+              "zone_zero_milli": 300000,
+              "zone_one_milli": 600000,
+              "zone_two_milli": 900000,
+              "zone_three_milli": 900000,
+              "zone_four_milli": 600000,
+              "zone_five_milli": 300000
+            }
+          },
+          "sport_id": 1
+        },
+        {
+          "id": "0b3c6a15-0000-4000-8000-000000000002",
+          "v1_id": 1044,
+          "user_id": 9012,
+          "created_at": "2022-04-25T12:00:00.000Z",
+          "updated_at": "2022-04-25T12:00:00.000Z",
+          "start": "2022-04-25T11:00:00.000Z",
+          "end": "2022-04-25T11:40:00.000Z",
+          "timezone_offset": "+08:00",
+          "sport_name": "functional-fitness",
+          "score_state": "PENDING_SCORE",
+          "sport_id": 71
+        },
+        {
+          "id": "0b3c6a15-0000-4000-8000-000000000003",
+          "user_id": 9012,
+          "created_at": "2022-04-26T09:00:00.000Z",
+          "start": "2022-04-26T08:00:00.000Z",
+          "end": "2022-04-26T08:30:00.000Z",
+          "sport_name": "walking",
+          "score_state": "SCORED",
+          "score": {
+            "strain": 4.1,
+            "average_heart_rate": 101,
+            "max_heart_rate": 118,
+            "kilojoule": 480.5,
+            "percent_recorded": 97,
+            "zone_durations": {
+              "zone_zero_milli": 60000,
+              "zone_one_milli": 1500000,
+              "zone_two_milli": 240000
             }
           }
         }
       ],
-      "next_token": null
+      "next_token": "MTIzOjEyMzEyMw"
     }
     """.utf8)
 
