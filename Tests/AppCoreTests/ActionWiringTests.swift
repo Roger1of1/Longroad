@@ -170,4 +170,41 @@ struct ActionWiringTests {
         #expect(await reader.lines(at: Fixture.at(day: 46, hour: 11)).now == decision.text, "两段 10 分钟 < 25")
         #expect(await reader.lines(at: start.addingTimeInterval(5 * 45 * 60)).now == nil, "五段 25 分钟：投放完成")
     }
+
+    @Test(
+        "TriggerHub：动作一步挂住（HealthKit 查询不返回）时场景不等它——超过时限照常按结算刷新；放开后决定照样落（晚一点）",
+        .timeLimit(.minutes(1))
+    )
+    func hungActionStepDoesNotBlockSceneRefresh() async throws {
+        let store = try Fixture.makeStore()
+        try await ActionFixtures.seed(store, days: -19...0) { day, draft in
+            if day == 0 { draft.band = .below }
+        }
+        let reader = ActionWiring.lineReader(store: store, calendar: Fixture.calendar)
+        let scene = try await SceneServiceTests.Harness(store: store, actionLines: { await reader.lines(at: $0) })
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        let fakes = FakeActionSources()
+        fakes.hangDecisions()
+        let actions = ActionService(
+            store: store, sources: fakes.sources, defaults: scene.defaults, profile: ActionFixtures.profile,
+            now: scene.clock.closure, calendar: Fixture.calendar
+        )
+        let hub = TriggerHub(
+            coordinator: FakeSettlementPerformer(result: .settled(CycleID("c0"))), scene: scene.service, health: scene.health,
+            now: scene.clock.closure, actions: actions, actionTimeout: 0.2
+        )
+        // 外面再套一层 10 秒：退化成「等挂住的一步」时这里判红，而不是整个测试挂住。
+        let returned: Void? = await withTimeout(seconds: 10) { await hub.appBecameActive() }
+        #expect(returned != nil, "触发中枢没有等挂住的动作一步")
+        let written = try? await scene.latestSnapshot()
+        let decisionsWhileHung = try await ActionFixtures.decisions(store)
+        fakes.releaseDecisions()
+
+        let (row, snapshot) = try #require(written)
+        #expect(row.reason == "settlement", "没等挂住的动作一步，照常按结算刷新")
+        #expect(snapshot.base.subtitle == "", "这张快照还没有今天的动作行")
+        #expect(decisionsWhileHung.isEmpty)
+        await actions.afterSettlement()
+        #expect(try await ActionFixtures.decisions(store).map(\.action) == [.easyDay], "在飞的那次没被取消：决定晚一点照样落")
+    }
 }

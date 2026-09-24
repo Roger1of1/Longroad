@@ -15,9 +15,17 @@ import VitalsCore
 /// 读失败而翻动；换了周不用上周的缓存（没有就是这周没有 W）。
 extension ActionService {
 
-    /// 本周的 W 候选；不给 W 为 nil。串行在结算后的队列里（与 `afterSettlement` 不交错）。
+    /// 本周的 W 候选；不给 W 为 nil。串行在结算后的队列里（与 `afterSettlement` 不交错）；排队加计算最多等
+    /// `AppCoreConstants.Action.stepTimeout`，超时回退本周缓存——前面的 `afterSettlement` 挂住时，周报（与检测器通知的串行队列）不跟着挂住。
     public func weeklyCandidate(deliverAt: Date, weekIndex: Int) async -> WeeklyActionCandidate? {
-        await serially { await self.computeWeeklyCandidate(deliverAt: deliverAt, weekIndex: weekIndex) }
+        let computed = await withTimeout(seconds: AppCoreConstants.Action.stepTimeout) {
+            await self.serially { await self.computeWeeklyCandidate(deliverAt: deliverAt, weekIndex: weekIndex) }
+        }
+        guard let computed else {
+            logger.notice("周动作：超过 \(AppCoreConstants.Action.stepTimeout, privacy: .public) 秒，回退本周缓存")
+            return cachedCandidate(weekIndex: weekIndex)
+        }
+        return computed
     }
 
     private func computeWeeklyCandidate(deliverAt: Date, weekIndex: Int) async -> WeeklyActionCandidate? {

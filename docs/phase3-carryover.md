@@ -101,7 +101,8 @@
   `notification.readiness`、`app.preferences` 的五项（节奏覆盖、实验开关、自评开关、隐藏年龄行、急性交给 WHOOP）。不进：`app.preferences` 的
   `onboardingCompleted` / `notificationChoice`、`whoop.requestBudget`、`notification.acuteBudget`、`notification.weeklyPending`、
   `app.ratingPromptDismissals`、`weeklyJobs.lastWeek.*`（写回了对应状态时反而清掉，让作业下一次结算就按恢复的状态判到期）、`scene.*` 四个缓存、
-  `widget.ageLineUntil`。导入：先表后 App Group → 设置的内存副本跟上、种子或档案项变了重建引擎一侧 → `ImportReplay` 整段重放。
+  `widget.ageLineUntil`；阶段 4b 的 `action.triggerCalibration`（照导出的 `actionTriggerCalibration` 事件恢复，收口闸 R-A25）与 `action.weeklyCache`
+  （本周缓存）。导入：先表后 App Group → 设置的内存副本跟上、种子或档案项变了重建引擎一侧 → `ImportReplay` 整段重放。
   旧备份（无该段）照样导入，阶段 1 的黄金向量期望未动；新增 `GoldenVectorAppState`（七张表 + App Group 段）。测试 `AppStateBackupTests`
   （含导出 → 新容器与新 UserDefaults 导入逐字段相等）、`ImportReplayTests`（写回后重放的引擎快照与源设备逐字节相同）。余下四点：
   - **`EngineService` 判增量的前置条件里没有「种子相同」**（增量路径按快照里的种子推进）。导入路径已由 `ImportReplay` 兜住；建议在 Ingestion 里

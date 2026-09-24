@@ -67,6 +67,9 @@ struct AppStateBackupTests {
         AppCoreConstants.Intraday.recognitionDefaultsKey,
         AppCoreConstants.Events.degradationLedgerDefaultsKey,
         "widget.ageLineUntil",
+        // 阶段 4b 收口闸：校准状态照已导出的校准事件恢复（`ActionServiceTests.recordedCalibrationIsTheSourceOfState`）；周候选是缓存。
+        AppCoreConstants.Action.calibrationDefaultsKey,
+        AppCoreConstants.Action.weeklyCacheDefaultsKey,
     ]
 
     private static let allRestored = AppStateRestore(

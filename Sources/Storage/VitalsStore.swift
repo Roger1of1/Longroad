@@ -104,6 +104,18 @@ public actor VitalsStore {
             .sorted { $0.start < $1.start }
     }
 
+    /// 开始早于 `date` 的最后一个周期（按开始时刻；只取一行、不整段解码）；没有为 nil。解不开的那一行记日志、按没有
+    ///（与 `cycles` 同一 R-16-3 口径）。
+    public func latestCycle(before date: Date) throws -> CycleRecord? {
+        let kindValue = ObservationKind.cycle.rawValue
+        var descriptor = FetchDescriptor<RawObservation>(
+            predicate: #Predicate { $0.kind == kindValue && $0.observedAt < date },
+            sortBy: [SortDescriptor(\.observedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        return decode(CycleRecord.self, from: try modelContext.fetch(descriptor)).first
+    }
+
     public func sleeps(from: Date, to: Date) throws -> [SleepRecord] {
         decode(SleepRecord.self, from: try observations(kind: .sleep, from: from, to: to))
             .sorted { $0.start < $1.start }
@@ -530,6 +542,30 @@ public actor VitalsStore {
     /// 单条追加 = 长度为 1 的批。签名与阶段 1 相同。
     public func appendEvent(cycleID: String, kind: String, detail: Data, at: Date) throws {
         try appendEvents([(cycleID: cycleID, kind: kind, detail: detail, at: at)])
+    }
+
+    /// 原子的「读已有 → 决定写不写 → 写」（阶段 4b 收口闸：档案重建后新旧两个服务实例并发，各自读到「还没有」、各落一条）。
+    ///
+    /// 在本 actor 的**一次**调用里：读 `kind` 的已有事件（`sameCycleOnly` 时只读 `cycleID` 这一周期的），按记录时刻升序交给 `decide`，
+    /// 它返回要追加的 detail（nil = 不写），要写就走 `appendEvent` 同一路径（同一次 save、同样处理 `degraded`）。中间没有挂起点：
+    /// 本 actor 是 app 进程里唯一的写入者，并发的调用方因此不可能基于同一份旧读数各写一条——查重与追加之间不会插进别人的写。
+    /// `decide` 在本 actor 上同步执行，只做解码与比较（不读时钟、不做 I/O）。返回写下的 detail；没写为 nil。
+    @discardableResult
+    public func appendEvent(
+        cycleID: String, kind: String, at: Date, sameCycleOnly: Bool,
+        decide: @Sendable (_ existing: [EventLogSnapshot]) throws -> Data?
+    ) throws -> Data? {
+        let descriptor = sameCycleOnly
+            ? FetchDescriptor<EventLogEntry>(
+                predicate: #Predicate { $0.kind == kind && $0.cycleID == cycleID }, sortBy: [SortDescriptor(\.recordedAt)]
+            )
+            : FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind }, sortBy: [SortDescriptor(\.recordedAt)])
+        let existing = try modelContext.fetch(descriptor).map {
+            EventLogSnapshot(recordedAt: $0.recordedAt, cycleID: $0.cycleID, kind: $0.kind, detail: $0.detail)
+        }
+        guard let detail = try decide(existing) else { return nil }
+        try appendEvent(cycleID: cycleID, kind: kind, detail: detail, at: at)
+        return detail
     }
 
     public func eventCount() throws -> Int {

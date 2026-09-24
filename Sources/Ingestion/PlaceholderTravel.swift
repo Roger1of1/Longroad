@@ -17,7 +17,8 @@ import VitalsCore
 /// 与下游（状态项、微生命、动作），改它是引擎输出的变化；实验合格判定只需要知道这一天在不在旅行里。
 ///
 /// 周期表只是库里取到的一段时，倒计时从这一段的第一个周期起算（它之前的偏移变化看不到，按 0）。周分析从最早单元往前回看
-/// `analysisContextLookback`（14 天）取周期，旅行最长 `ContextLabeler.maximumTravelDays`（7 天），单元所在的行因此与整表起算相同。
+/// `analysisContextLookback`（14 天）取周期，**另加这之前的最后一个周期**（`ExperimentAnalysisJob.contextCycles`）：没戴 WHOOP 的空洞
+/// 跨过取数起点时，窗内第一个周期的偏移差要对着它算；旅行最长 `ContextLabeler.maximumTravelDays`（7 天），单元所在的行因此与整表起算相同。
 /// 纯函数，与周期的传入顺序无关（按 `FeatureRowBuilder.sortedByStart` 排）。
 public struct PlaceholderTravel: Sendable {
     /// 按 (开始, 周期号) 升序。

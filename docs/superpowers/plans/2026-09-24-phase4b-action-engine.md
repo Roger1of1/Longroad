@@ -103,6 +103,8 @@
 | R-A22 | Task 16 规则 D「`eveningSubtitle` = `lines.fromEvening`」 | 最新结算还是昨天的（今天的周期还没结算）时，昨天 B / C 的晚间行会被挂到今天 20:00 的条目上 | `ActionLineReader` 只在决定的晚窗延伸过今天的 20:00 时给晚间行，否则 ""（20:00 清空）；此刻那一行照时窗（昨晚的晚窗到今晨 04:00） | 读取器一处 |
 | R-A23 | Task 16 规则 B「重算结果相同 → 不落」 | 「相同」的口径：时窗随决定时刻而变，每次重算都不同 | 比显示内容：动作、参数、措辞序号、巩固对象、文案；时窗与判定细节不比（首条显示过的为准） | `ActionService.sameOutcome` 一处 |
 | R-A24 | 「偏离量的来源」表「周期 N − 1 的步数 / strain」 | 没戴 WHOOP 的夜插了占位行时，「N − 1」指上一个真实周期还是上一行 | 指引擎的上一行（`FeatureRowBuilder` 同一套行、同一 Apple 日聚合单日口径）；上一行是占位行 → 昨日步数与前一白天 strain 为 nil（规格 4.4 不插值）；`dayIndex` 用最近一次运行写的 `engineRun` 对齐（回填插入更早的周期后整体平移，投放记录按周期号对回当前下标） | `ActionInputsBuilder` 一处 |
+| R-A25 | 8.1「用用户自身前 60 天数据回放校准」；R-A13「只校准一次」（收口闸，2026-09-24） | 首次装机的 90 天回填只写周期、睡眠、Apple 日聚合与 `engineRun`，不写结算；校准只数有结算的日子，新用户的首 60 天全是回填来的——两个触发都「计数日 < 30」保持规格值，而 `isDue` 只看首个打分日变没变、永不重跑：第一天就烧掉 | 校准用窗内**每一天**触发输入齐的日子：没有结算、有引擎输出的行也出 `ActionDay`（`ActionInputsBuilder.calibrationDays`，只在校准路径里用；日常决定照旧只用有结算的）。触发 2 的 Y（昨日步数 + 昨夜 TST）回填日本来就有；触发 3 的微生命是结算同一纯函数（`DailyMicrolifeSettler.settle`：同一行的昨日步数、昨夜主睡眠 TST、引擎标签、同一档案与寿命表）的结果，按它重建（寿命表缺时没有，与年龄结算退回骨架一致；与当时真结算的值只在上一行是占位行时不同）。不另设「首个结算日起再跑一次」：那要在状态里多记锚点与一次性标志，新用户还得再等 60 天。仍只校准一次：输入齐了之后的「计数日 < 30」是真的缺数据；唯一的例外是旧口径（只数结算日）两个触发都 `insufficientData` 的那一次——回填窗上的空跑，已经跑过 195d4ed 的设备上会有——不作数（`TriggerCalibrationState.isBinding`），到期按新口径重跑一次，新事件带 `countsUnsettledRows`；旧口径里有一个触发校准出了值的照旧作数、不重跑。同一首个打分日已有作数的校准事件 → 照事件恢复状态，不重算、不再落（被杀在落事件与存状态之间、另一个实例抢先、加密备份恢复——状态键不进备份，事件进）；落事件是库里原子的「没有才落」 | `ActionService.calibrateIfDue` + `ActionInputsBuilder.calibrationDays` + `TriggerCalibrationState.isBinding` |
+| R-A26 | Task 16 规则 B「修正、迟到的 Apple 数据不改已显示的动作」（收口闸，2026-09-24） | 14:30 临时结算（睡眠未打分、TST 缺）决定 E，那时字幕是「等待 WHOOP 打分」，E 从没上过屏；15:00 打分到了（`corrected`），C 该在今晚的晚窗出，粘性却保住了这条没显示过的 E | 粘性只保护**上得了屏**的决定：决定时字幕行被系统状态句占着（`SubtitleComposer.systemState` 非 nil——临时结算或需要重新连接 WHOOP，与场景写快照同一判定）的决定记 `maskedBySystemState = true`；下一次上得了屏的结算的重算替代它，内容相同也替代（替代的这条才是上屏的那条，之后照常粘住；不替代的话它一直带着「上不了屏」，之后的修正会换掉已显示过的动作），`supersedesDecidedAt` = 被替代那条的决定时刻。仍上不了屏的重算照旧（只有安全降级追加，安全降级不变）。`maskedBySystemState` 只在为真时编码，旧事件与可上屏的决定逐位不变。已知余项：一整天都上不了屏、从没被替代的决定照旧计投放与采纳（字幕重连后、下一次结算前可能已经显示过，判不清） | `ActionService.recordable` 一处 |
 
 ---
 
@@ -781,6 +783,7 @@ Mac 工具（`dv-inspect`）能读到新事件（`actionDecision`、`actionAdopt
 | 37 | W 采纳：徒步算户外有氧、「户外」由窗内合格 VO2 max 样本兜住、区间在时 zone 4–5 ≥ 15 分钟；D：各次训练合计、有训练缺区间但已知 zone 4–5 ≥ 300 s 判未采纳（裁定值，Task 15） | `ActionConstants.Adoption`、`AdoptionJudge` | 有合格锻炼却没有 VO2 样本（因而判未采纳）的周数；D 有训练缺区间时「已知超限 → 未采纳」的比例 | W 常因「有锻炼没样本」判未采纳 → 交 Roger 裁是否去掉样本条件 |
 | 38 | 采纳顺延上限：名义关闭时刻 + 72 h（R-A19，Task 16） | `AppCoreConstants.Action.adoptionDeferralLimit` | 证据带 `deferralExpired` 的采纳占比、按原因码（`readFailed` / `inputPending`）分；顺延后成功判定的等待时长分布 | 到期占比 > 5% → 延到 120 h；几乎都在 24 h 内判成 → 缩到 48 h |
 | 39 | D 冷启动的 HRV 有效夜在近 74 天的读库窗里数（R-A20，Task 16） | `AppCoreConstants.Action.historyLookbackDays` | 首个打分日 74 天之后「窗内 < 19 夜」而挡下 D 的次数 | 出现过 → 改为整表累计（加一行派生状态计数，不整表解 `engineRun`） |
+| 40 | 动作一步与周候选的时限 5 s（收口闸，`AppCoreConstants.Action.stepTimeout`） | `AppCoreConstants.Action` | `afterSettlement` / `weeklyCandidate` 的耗时分布（日志「超过 … 秒」的次数） | p99 > 2 s → 先查慢在哪一步；超时每周 > 1 次 → 放宽到 8 s |
 
 ---
 

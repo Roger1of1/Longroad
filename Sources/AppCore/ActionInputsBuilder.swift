@@ -1,4 +1,5 @@
 import ActionEngine
+import AgeEngine
 import Foundation
 import Ingestion
 import ModelEngine
@@ -19,8 +20,9 @@ import VitalsCore
 /// **标签**：该周期最新一条引擎输出的 `labels`（引擎输出缺时退回结算行的 `contextLabels`），并入快照里的事后改标
 ///（`EngineService.currentRelabels()`：R1 次夜确认的 EXOGENOUS、R3 的 TRANSIENT_IMMUNE）——次夜被改标 EXOGENOUS 的那天因此变成暂停日。
 ///
-/// 只为**有结算**的周期出一条（缺结算的周期、占位行没有 `ActionDay`，下标照样占位）；结算与引擎输出同一周期多条时取数组里最后一条
-///（调用方按结算时刻 / 记录时刻升序给）。结果按 `dayIndex` 升序。
+/// `days` 只为**有结算**的周期出一条（缺结算的周期、占位行没有 `ActionDay`，下标照样占位）；结算与引擎输出同一周期多条时取数组里
+/// 最后一条（调用方按结算时刻 / 记录时刻升序给）。结果按 `dayIndex` 升序。派生触发的校准另用 `calibrationDays`（裁定 R-A25）：
+/// 没有结算、但有引擎输出的行也出一条。
 public enum ActionInputsBuilder {
 
     public static func days(
@@ -31,6 +33,50 @@ public enum ActionInputsBuilder {
         recoveries: [CycleID: RecoveryRecord],
         appleDailies: [AppleDailyRecord],
         relabels: [Int: ContextLabel]
+    ) -> [ActionDay] {
+        build(
+            settlements: settlements, engineRuns: engineRuns, cycles: cycles, sleeps: sleeps, recoveries: recoveries,
+            appleDailies: appleDailies, relabels: relabels, unsettled: nil
+        )
+    }
+
+    /// 派生触发校准的逐日输入（裁定 R-A25：校准用窗内**每一天**触发输入齐的日子，不只是有结算的）。首次装机的 90 天回填只写周期、
+    /// 睡眠、Apple 日聚合与 `engineRun`，不写结算；没开 app 的日子也没有结算——只数有结算的日子，新用户的首 60 天全是回填来的，
+    /// 两个触发都会「计数日 < 30」、校准一次就烧掉（它只校准一次）。
+    ///
+    /// 有结算的周期与 `days` 逐位相同。没有结算、但有引擎输出的行也出一条：标签 = 引擎输出的标签（并入事后改标），`isProvisional`
+    /// 按 false（触发判定不读它）；步数、睡眠、strain 与有结算的行同一配对。结算才有的量是微生命：按结算同一纯函数
+    ///（`DailyMicrolifeSettler.settle`，`AgeService` 的日更）从同一行的输入重建——昨日步数（上一行的，R-A24）、昨夜主睡眠 TST（打分后才有）、
+    /// 引擎标签（TRAVEL 不可评估）、同一档案与寿命表；没有主睡眠的行没有（结算要主睡眠），寿命表缺（年龄结算退回骨架，结算里的微生命也是
+    /// 骨架 0）时没有。与当时真结算的值只在上一行是占位行时不同：结算取上一个真实周期的白天，这里按上一行缺（部分）。
+    /// 没有结算也没有引擎输出的行（回填还没重放完）不出——标签不知道，判不了计数日。
+    public static func calibrationDays(
+        settlements: [DailySettlementSnapshot],
+        engineRuns: [DailyEngineOutput],
+        cycles: [CycleRecord],
+        sleeps: [SleepRecord],
+        recoveries: [CycleID: RecoveryRecord],
+        appleDailies: [AppleDailyRecord],
+        relabels: [Int: ContextLabel],
+        profile: UserProfile,
+        lifeTable: LifeTable?
+    ) -> [ActionDay] {
+        build(
+            settlements: settlements, engineRuns: engineRuns, cycles: cycles, sleeps: sleeps, recoveries: recoveries,
+            appleDailies: appleDailies, relabels: relabels, unsettled: (profile, lifeTable)
+        )
+    }
+
+    /// `unsettled` 为 nil：只出有结算的行（`days`）；否则没有结算、有引擎输出的行也出，微生命按它重建（`calibrationDays`）。
+    private static func build(
+        settlements: [DailySettlementSnapshot],
+        engineRuns: [DailyEngineOutput],
+        cycles: [CycleRecord],
+        sleeps: [SleepRecord],
+        recoveries: [CycleID: RecoveryRecord],
+        appleDailies: [AppleDailyRecord],
+        relabels: [Int: ContextLabel],
+        unsettled: (profile: UserProfile, lifeTable: LifeTable?)?
     ) -> [ActionDay] {
         let sortedCycles = FeatureRowBuilder.sortedByStart(cycles)
         let mainSleeps = MainSleepIndex(sleeps: sleeps)
@@ -64,22 +110,47 @@ public enum ActionInputsBuilder {
 
         var days: [ActionDay] = []
         for (number, row) in rows.enumerated() {
-            guard let settlement = settled[row.cycleID.rawValue], let cycle = cyclesByID[row.cycleID] else { continue }
-            let dayIndex = number + offset
+            let settlement = settled[row.cycleID.rawValue]
             let output = outputs[row.cycleID]
-            var labels = output?.labels ?? Set(settlement.contextLabels.compactMap(ContextLabel.init(rawValue:)))
+            guard let cycle = cyclesByID[row.cycleID], settlement != nil || (unsettled != nil && output != nil) else { continue }
+            let dayIndex = number + offset
+            let yesterdaySteps = number > 0 ? rows[number - 1].steps : nil
+            let lastNight = lastNight(row: row, cycle: cycle, recovery: recoveries[cycle.cycleID], mainSleeps: mainSleeps)
+            var labels: Set<ContextLabel>
+            let microlives: Double?
+            let microlivesEvaluable: Bool
+            let isProvisional: Bool
+            if let settlement {
+                labels = output?.labels ?? Set(settlement.contextLabels.compactMap(ContextLabel.init(rawValue:)))
+                microlives = settlement.microlives
+                microlivesEvaluable = settlement.microlivesIsEvaluable
+                isProvisional = settlement.isProvisional
+            } else if let unsettled, let output {
+                labels = output.labels
+                let settledMicrolives = lastNight == nil ? nil : unsettled.lifeTable.map {
+                    DailyMicrolifeSettler.settle(
+                        steps: yesterdaySteps, totalSleepTime: lastNight?.totalSleepTime, labels: output.labels,
+                        profile: unsettled.profile, lifeTable: $0
+                    )
+                }
+                microlives = settledMicrolives?.value
+                microlivesEvaluable = settledMicrolives?.isEvaluable ?? false
+                isProvisional = false
+            } else {
+                continue  // 上面的守卫已排除
+            }
             if let relabel = relabels[dayIndex] { labels.insert(relabel) }
             days.append(ActionDay(
                 cycleID: row.cycleID.rawValue,
                 dayIndex: dayIndex,
                 labels: labels,
-                isProvisional: settlement.isProvisional,
+                isProvisional: isProvisional,
                 engine: output.map(EngineSlice.init(output:)),
-                yesterdaySteps: number > 0 ? rows[number - 1].steps : nil,
-                lastNight: lastNight(row: row, cycle: cycle, recovery: recoveries[cycle.cycleID], mainSleeps: mainSleeps),
+                yesterdaySteps: yesterdaySteps,
+                lastNight: lastNight,
                 precedingDayStrain: FeatureRow.precedingDaytimeStrain(rows: rows, at: number),
-                microlives: settlement.microlives,
-                microlivesEvaluable: settlement.microlivesIsEvaluable
+                microlives: microlives,
+                microlivesEvaluable: microlivesEvaluable
             ))
         }
         return days

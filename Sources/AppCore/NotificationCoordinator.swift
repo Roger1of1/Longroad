@@ -34,6 +34,9 @@ import VitalsCore
 ///（组合根接 `ActionService.weeklyCandidate`），交给 `WeeklyDigestPolicy.select`；没注入时恒 nil，与阶段 4 逐位相同。
 ///
 /// **串行**：各入口按到达顺序排队（同 `EngineService.run`），前一个完整结束后下一个才读库——并发的两次结算不会各推一遍同一夜。
+/// **跨实例**（档案重建时组合根建新协调器，旧的可能还在跑；锁屏冷启动时 app 直接调静态的 `recordFeedback`）：周报的送达确认与 R3 改写
+/// 经 `VitalsStore.appendEvent(…decide:)` 在库的 actor 里一次完成「查已有 → 落」（同 id 的 `notificationSent`、同一通知的
+/// `notificationRevised` 至多一条）；急性推送由共享的 `AcuteNotificationGate`（每日 1 条）兜住。
 /// 读库或落事件失败只记日志、不向上抛（触发是尽力而为，下一次触发会再来）。时刻只经注入的 `now`，日历由组合根给（app 的日历）。
 public actor NotificationCoordinator {
     private let store: VitalsStore
@@ -223,10 +226,14 @@ public actor NotificationCoordinator {
                 let revision = NotificationRevision(
                     notificationID: record.id, dayIndex: day, label: ContextLabel.transientImmune.rawValue, revisedAt: at
                 )
-                try await store.appendEvent(
-                    cycleID: record.cycleID ?? "", kind: AppCoreConstants.Notification.revisedEventKind,
-                    detail: try CanonicalJSON.encode(revision), at: at
-                )
+                let detail = try CanonicalJSON.encode(revision)
+                let id = record.id
+                let written = try await store.appendEvent(
+                    cycleID: record.cycleID ?? "", kind: AppCoreConstants.Notification.revisedEventKind, at: at, sameCycleOnly: false
+                ) { existing in
+                    existing.contains { (try? CanonicalJSON.decode(NotificationRevision.self, from: $0.detail))?.notificationID == id } ? nil : detail
+                }
+                guard written != nil else { continue }
                 logger.notice("急性通知 \(record.id, privacy: .public) 改写为短暂扰动（R3）")
             }
         } catch {
@@ -314,14 +321,16 @@ public actor NotificationCoordinator {
         }
     }
 
-    /// 预约着的周报过了送达时刻 → 落 `notificationSent`（同 id 已有就不再落），清掉预约。
+    /// 预约着的周报过了送达时刻 → 落 `notificationSent`（同 id 已有就不再落；查重与追加在库的 actor 里一次完成，类型注释「跨实例」），
+    /// 清掉预约。
     private static func confirmDeliveredWeekly(store: VitalsStore, defaults: SharedDefaults, at: Date) async throws {
         guard let pending = loadPending(defaults), at >= pending.deliverAt else { return }
-        let alreadySent = try await sentRecords(store: store).contains { $0.id == pending.id }
-        if !alreadySent {
-            try await store.appendEvent(
-                cycleID: "", kind: AppCoreConstants.Notification.sentEventKind, detail: try CanonicalJSON.encode(pending), at: at
-            )
+        let detail = try CanonicalJSON.encode(pending)
+        let id = pending.id
+        try await store.appendEvent(
+            cycleID: "", kind: AppCoreConstants.Notification.sentEventKind, at: at, sameCycleOnly: false
+        ) { existing in
+            existing.contains { (try? CanonicalJSON.decode(NotificationRecord.self, from: $0.detail))?.id == id } ? nil : detail
         }
         savePending(nil, defaults)
     }

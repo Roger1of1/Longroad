@@ -33,8 +33,12 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
     public let engineVersion: String
     /// `ActionEngine.libraryTag`。
     public let libraryTag: String
-    /// 安全降级时被替代的那条决定的 `decidedAt`（Task 16 填）；选择器给的恒为 nil。
+    /// 替代决定（安全降级，或替代上不了屏的决定，裁定 R-A26）所替代的那条的 `decidedAt`（Task 16 填）；选择器给的恒为 nil。
     public let supersedesDecidedAt: Date?
+    /// 决定时字幕行被系统状态句占着（临时结算 / 需要重新连接 WHOOP，`SubtitleComposer.systemState` 非 nil）：这条决定上不了屏，
+    /// 粘性不保护它，下一次上得了屏的结算的重算替代它（裁定 R-A26，Task 16 的服务填 `true`）。选择器给的、上得了屏的恒为 nil——
+    /// nil 不编码，旧事件与可上屏的决定的 detail 逐位不变；解码缺键为 nil。
+    public let maskedBySystemState: Bool?
 
     public init(
         cycleID: String,
@@ -53,7 +57,8 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
         deviceInconsistent: Bool,
         engineVersion: String,
         libraryTag: String,
-        supersedesDecidedAt: Date?
+        supersedesDecidedAt: Date?,
+        maskedBySystemState: Bool?
     ) {
         self.cycleID = cycleID
         self.dayIndex = dayIndex
@@ -72,6 +77,12 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
         self.engineVersion = engineVersion
         self.libraryTag = libraryTag
         self.supersedesDecidedAt = supersedesDecidedAt
+        self.maskedBySystemState = maskedBySystemState
+    }
+
+    /// 决定时上不了屏（`maskedBySystemState == true`，裁定 R-A26）。
+    public var isMasked: Bool {
+        maskedBySystemState == true
     }
 
     /// 已投放：早窗或晚窗至少一个非空（时窗只在有文案时给）。冷却与措辞轮换只数这些。

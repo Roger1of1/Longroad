@@ -1,4 +1,5 @@
 import ActionEngine
+import AgeEngine
 import Foundation
 import HealthKitSource
 import Ingestion
@@ -40,7 +41,7 @@ struct ActionEndToEndTests {
         let engine = EngineService(store: store, profile: ActionFixtures.profile, seed: 1, now: clock.closure)
         let service = ActionWiring.service(
             store: store, engine: engine, health: health, defaults: makeDefaults(), profile: ActionFixtures.profile,
-            now: clock.closure, calendar: Fixture.calendar
+            lifeTable: try LifeTable.bundled(region: "US"), now: clock.closure, calendar: Fixture.calendar
         )
         for day in Self.days {
             var draft = ActionFixtures.Day()
@@ -125,10 +126,10 @@ struct ActionEndToEndTests {
         // 事件逐位可复现：从同一份输入回放出的决定，按事件的编码（CanonicalJSON）逐字节等于库里落下的 detail。
         let details = try await store.events(kind: AppCoreConstants.Action.decisionEventKind).map(\.detail)
         #expect(details == (try replayed.map { try CanonicalJSON.encode($0) }))
-        // 校准事件同理：在同一份输入的首 60 天上重算，逐字节相同。
+        // 校准事件同理：在同一份输入的首 60 天上重算（每天都有结算，全行与结算日是同一组 `ActionDay`），带上 R-A25 的口径标记，逐字节相同。
         let recalibrated = TriggerCalibrator.calibrate(
             days: actionDays, firstScoredDayIndex: 0, ageYears: ActionFixtures.profile.ageYears, revised: []
         )
-        #expect(runs.first?.detail == (try CanonicalJSON.encode(recalibrated.run)))
+        #expect(runs.first?.detail == (try CanonicalJSON.encode(recalibrated.run.countingUnsettledRows())))
     }
 }

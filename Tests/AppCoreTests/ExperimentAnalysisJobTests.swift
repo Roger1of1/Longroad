@@ -265,6 +265,37 @@ struct ExperimentAnalysisJobTests {
         }
     }
 
+    @Test("取数窗前的参照周期（R4-C-4 的边界，收口闸）：没戴 WHOOP 的空洞跨过「最早单元 − 14 天」、换时区后第一个周期的偏移差要对着窗前最后一个周期算——周分析多取它一个，占位日的旅行判定与整表起算相同")
+    func contextCyclesIncludeTheCycleBeforeTheWindow() async throws {
+        // p（UTC+0）之后 12 天没戴 WHOOP；f 起东移 8 小时（引擎：TRAVEL 7 天）；i 之后那一夜又没戴，第 0 天 10:00 的会话落在占位行上，
+        // 那一行仍在倒计时里（f 起第 5 行）。
+        typealias Inputs = ExperimentAnalysisInputsTests
+        let cycles = [
+            Inputs.cycle("p", startDay: -16, hours: 0), Inputs.cycle("f", startDay: -4, hours: 8), Inputs.cycle("g", startDay: -3, hours: 8),
+            Inputs.cycle("h", startDay: -2, hours: 8), Inputs.cycle("i", startDay: -1, hours: 8), Inputs.cycle("j", startDay: 1, hours: 8),
+        ]
+        let start = Fixture.at(day: 0, hour: 10)
+        let units = Inputs.units(start: start, cycleID: "i")
+        func travelling(_ table: [CycleRecord]) -> Bool {
+            let inputs = ExperimentAnalysisInputsBuilder.inputs(units: units, outputs: [:], cycles: table, calendar: Fixture.calendar)
+            return units.allSatisfy { inputs.dayLabels[inputs.cycleID(of: $0)]?.contains(.travel) == true }
+        }
+        let store = try Fixture.makeStore()
+        for cycle in cycles {
+            _ = try await store.ingest(cycle: cycle, fetchedAt: Fixture.day0)
+        }
+        let from = start.addingTimeInterval(-AppCoreConstants.ExperimentData.analysisContextLookback)
+        let windowOnly = try await store.cycles(from: from, to: .distantFuture)
+        #expect(windowOnly.map(\.cycleID.rawValue) == ["f", "g", "h", "i", "j"])
+        let context = try await ExperimentAnalysisJob.contextCycles(store: store, from: from)
+        #expect(context.map(\.cycleID.rawValue) == ["p", "f", "g", "h", "i", "j"])
+
+        #expect(travelling(cycles), "整表起算（与引擎同一个倒计时）：占位日在旅行里")
+        #expect(!travelling(windowOnly), "只取窗内：看不到 p，这次换时区按 0——修正前的缺陷")
+        #expect(travelling(context))
+        #expect(try await store.latestCycle(before: Fixture.at(day: -17, hour: 0)) == nil)
+    }
+
     @Test("规划上下文的表节奏是个人默认值：急性候选日整场用赢家，回表的因子取表值")
     func contextTableRhythmIsPersonalDefault() {
         let modes: [ExperimentFactor: FactorMode] = [.walkLength: .fixedHigh, .readingInterval: .tableDefault]

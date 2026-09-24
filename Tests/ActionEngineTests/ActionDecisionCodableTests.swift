@@ -25,7 +25,8 @@ struct ActionDecisionCodableTests {
             cycleID: bedtime.cycleID, dayIndex: bedtime.dayIndex, decidedAt: S.at(S.t, 9), action: .hold, chosenSource: nil,
             parameters: .none, variant: 0, consolidatedAfter: nil, text: nil, morning: nil, evening: nil,
             evaluation: bedtime.evaluation, blocked: bedtime.blocked, deviceInconsistent: false,
-            engineVersion: ActionEngine.version, libraryTag: ActionEngine.libraryTag, supersedesDecidedAt: bedtime.decidedAt
+            engineVersion: ActionEngine.version, libraryTag: ActionEngine.libraryTag, supersedesDecidedAt: bedtime.decidedAt,
+            maskedBySystemState: true
         )
         #expect(bedtime.morning != nil && bedtime.evening != nil && !bedtime.blocked.isEmpty)
         #expect(consolidation.consolidatedAfter == .extraSleep && acute.text == nil && !late.isIssued)
@@ -38,6 +39,10 @@ struct ActionDecisionCodableTests {
             // 编码逐位稳定（再编一次同一串）。
             #expect(try S.canonicalJSON(decoded) == data)
         }
+        // 裁定 R-A26：「上不了屏」只在为真时编码；选择器给的（nil）不写这个键，旧事件（没有这个键）解出 nil。
+        #expect(superseding.isMasked && !bedtime.isMasked)
+        #expect(!String(decoding: try S.canonicalJSON(bedtime), as: UTF8.self).contains("maskedBySystemState"))
+        #expect(String(decoding: try S.canonicalJSON(superseding), as: UTF8.self).contains(#""maskedBySystemState":true"#))
         for record in [bedtime.issued, consolidation.issued].compactMap({ $0 }) {
             #expect(try S.decoder.decode(IssuedAction.self, from: S.canonicalJSON(record)) == record)
         }
