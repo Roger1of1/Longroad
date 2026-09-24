@@ -68,6 +68,34 @@ struct EventLogTests {
         #expect(try await store.cycleIDs(withEventKind: "degraded").isEmpty)
     }
 
+    @Test("events(kind:cycleIDs:) 只取这些周期的同 kind 事件，按记录时刻升序；空集合为空；周期数超过查询上限时整种读出再筛，结果相同")
+    func eventsForCyclesFiltersByKindAndCycle() async throws {
+        let store = try makeStore()
+        var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = [
+            (cycleID: "c2", kind: "degraded", detail: Data("b".utf8), at: Date(timeIntervalSince1970: 300)),
+            (cycleID: "c1", kind: "degraded", detail: Data("a".utf8), at: Date(timeIntervalSince1970: 200)),
+            (cycleID: "c1", kind: "engineRun", detail: Data("x".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c3", kind: "degraded", detail: Data("c".utf8), at: Date(timeIntervalSince1970: 100)),
+        ]
+        // 查询上限之外的周期：让「很多周期」那条路径真的走到。
+        for index in 0..<VitalsStore.eventCycleFilterLimit {
+            entries.append((cycleID: "bulk\(index)", kind: "degraded", detail: Data(), at: Date(timeIntervalSince1970: 1_000)))
+        }
+        try await store.appendEvents(entries)
+
+        let few = try await store.events(kind: "degraded", cycleIDs: ["c1", "c2", "missing"])
+        #expect(few.map(\.cycleID) == ["c1", "c2"])
+        #expect(few.map(\.detail) == [Data("a".utf8), Data("b".utf8)])
+        #expect(try await store.events(kind: "degraded", cycleIDs: []).isEmpty)
+
+        let many = Set((0..<VitalsStore.eventCycleFilterLimit).map { "bulk\($0)" }).union(["c1", "c2"])
+        #expect(many.count > VitalsStore.eventCycleFilterLimit)
+        let all = try await store.events(kind: "degraded", cycleIDs: many)
+        #expect(all.count == VitalsStore.eventCycleFilterLimit + 2)
+        #expect(Array(all.prefix(2)).map(\.cycleID) == ["c1", "c2"])
+        #expect(!all.contains { $0.cycleID == "c3" })
+    }
+
     @Test("events(kind:from:to:) 只取 recordedAt 落在 [from, to) 的同 kind 事件，按记录时刻升序（阶段 3 Task 11）")
     func eventsInRangeFiltersByKindAndRecordedAt() async throws {
         let store = try makeStore()

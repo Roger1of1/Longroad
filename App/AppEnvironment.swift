@@ -55,6 +55,10 @@ import WhoopClient
 /// 阶段 4b Task 16：动作引擎（`ActionWiring`）。字幕行的读取器（`ActionLineReader`）随场景服务建一次、不依赖档案，场景服务每次写快照
 /// 经它取此刻的动作行与 20:00 起的行；`ActionService`（结算后的决定、采纳、校准与周候选）随档案重建，交给触发中枢（结算后、场景刷新前
 /// 决定）与通知协调器（周报的「一件事」W）。
+///
+/// 阶段 4b 收口尾项：代际闸（`PipelineGate`）只建一次、交给每一代触发中枢。档案重建时旧一代只是被换掉引用，它在飞的流水线（后台刷新
+/// 结算到一半、引擎重放到一半、首次回填）照样跑完；闸让新一代的第一段流水线等它交还（有上限，见 `AppCoreConstants.Pipeline`），
+/// 旧一代在新一代建好之后不再开始新的流水线——两个 `EngineService` / `SettlementCoordinator` 实例不会交错写引擎状态与结算。
 @Observable @MainActor
 final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
@@ -124,6 +128,8 @@ final class AppEnvironment {
     @ObservationIgnored private(set) var notificationCoordinator: NotificationCoordinator?
     /// 急性红色的日上限（规格 7.4 ≤ 1 条 / 日）：只建一次，计数在 App Group。
     @ObservationIgnored let acuteGate: AcuteNotificationGate
+    /// 触发流水线的代际闸：只建一次，每一代触发中枢构造时在它上面签发新的一代（见类型注释）。
+    @ObservationIgnored let pipelineGate = PipelineGate()
     /// app 此刻是否在前台（通知协调器选横幅通道）。
     @ObservationIgnored let foreground = ForegroundFlag()
 
@@ -512,17 +518,18 @@ final class AppEnvironment {
 
     // MARK: - 首次启动回填（规格 11.3）
 
-    /// 回填未完成就接着做。有触发中枢时经它跑：完成且改变了历史的那一次，中枢按 `.backfill` 重结算并刷新场景，app 屏随之重读。
-    /// 档案或 HealthKit 还没就绪（首启引导中刚连上 WHOOP）时直接跑：WHOOP 一步照拉，做到需要 HealthKit 或引擎的那一步停下，
-    /// 就绪之后的触发接着做。并发进来的由回填服务合并成一次。
+    /// 回填未完成就接着做。有触发中枢时经它跑（在代际闸里）：完成且改变了历史的那一次，中枢按 `.backfill` 重结算并刷新场景，
+    /// app 屏随之重读；中枢已被新一代取代时它什么也不做（nil），不在闸外另跑——新一代的触发会接着做。
+    /// 档案或 HealthKit 还没就绪（首启引导中刚连上 WHOOP）时没有中枢、也没有引擎（两者在 `apply` 里一起建、一起清）：直接跑，
+    /// WHOOP 一步照拉，做到需要 HealthKit 或引擎的那一步停下，就绪之后的触发接着做。并发进来的由回填服务合并成一次。
     func continueBackfill() async {
-        let result: BackfillRunResult
-        if let hub, let viaHub = await hub.continueBackfill() {
-            result = viaHub
+        let result: BackfillRunResult?
+        if let hub {
+            result = await hub.continueBackfill()
         } else {
-            result = await backfill.run(engine: engine)
+            result = await backfill.run(engine: nil)
         }
-        if result.requiresResettlement {
+        if result?.requiresResettlement == true {
             sceneRevision += 1
         }
     }
@@ -745,7 +752,8 @@ final class AppEnvironment {
             lateOutcomes: { await experiments.fillLateOutcomes() },
             weeklyJobs: weeklyJobs,
             notifications: notificationCoordinator,
-            actions: actions
+            actions: actions,
+            gate: pipelineGate
         )
         self.hub = hub
         backgroundRefresh = BackgroundRefreshRunner(scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar)

@@ -619,6 +619,46 @@ struct EngineServiceTests {
         #expect(try await degradedDetails(in: store).count == 2)
     }
 
+    @Test("降级按 (周期, key) 去重：同日重跑的目标、次日重放里上次的最后一行不再重记已记过的降级与配对不一致；重算后新出现的 key 照落")
+    func degradationsAreNotRelogged() async throws {
+        let store = try makeStore()
+        var set = EngineFixtures.consecutiveDays(5)
+        set.recoveries[CycleID("5")] = EngineFixtures.recovery(day: 4, sleepID: "ghost")
+        try await ingest(set, into: store)
+        // 第 4 行（周期 5）的降级：前两次运行只有 lnRMSSD 缺失；白天字段到齐之后的重算（第三次）多一条静息心率缺失。
+        let complete = Mutex(false)
+        let engine = FakeEngineDriver { row, dayIndex in
+            var degradations: [Degradation] = []
+            if dayIndex == 4 {
+                degradations.append(Degradation(key: "lnRMSSD.missing", reason: "当夜 lnRMSSD 缺失"))
+                if complete.withLock({ $0 }) {
+                    degradations.append(Degradation(key: "restingHeartRate.missing", reason: "当夜静息心率缺失"))
+                }
+            }
+            return EngineFixtures.output(cycleID: row.cycleID, dayIndex: dayIndex, degradations: degradations)
+        }
+        let service = makeService(store: store, engine: engine)
+        func recorded() async throws -> [String] {
+            try await degradedDetails(in: store).map { "\($0.cycleID):\($0.detail.key)" }.sorted()
+        }
+
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: false)
+        let first = try await recorded()
+        #expect(first == ["5:lnRMSSD.missing", "5:\(SettlementDegradation.recoverySleepMismatch)"])
+
+        // 同日重跑（临时结算之后打分、回填后的重结算）：目标照写 engineRun，降级与配对不一致不再重记。
+        _ = try await service.run(upTo: CycleID("5"), forceReplay: true)
+        #expect(try await store.events(kind: EngineService.engineRunEventKind).filter { $0.cycleID == "5" }.count == 2)
+        #expect(try await recorded() == first)
+
+        // 次日：上次的最后一行（5）在 R-17-2 集合里重算、重写 engineRun；已记过的降级不重记，重算后新出现的 key 落一条。
+        complete.withLock { $0 = true }
+        try await ingest(EngineFixtures.consecutiveDays(1, from: 5), into: store)
+        _ = try await service.run(upTo: CycleID("6"), forceReplay: true)
+        #expect(try await store.events(kind: EngineService.engineRunEventKind).filter { $0.cycleID == "5" }.count == 3)
+        #expect(try await recorded() == (first + ["5:restingHeartRate.missing"]).sorted())
+    }
+
     @Test("序列器的标签进了喂给引擎的行：时区东移那一行带 TRAVEL，前一行不带")
     func sequencerLabelsReachEngineRows() async throws {
         let store = try makeStore()

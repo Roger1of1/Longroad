@@ -40,6 +40,10 @@ import VitalsCore
 ///   与其余事件同一次 `appendEvents`（一次 save）。
 /// - `finding`：每条 `LongTermFinding` / `BehaviorFinding` 一条（`EngineFindingEvent`，带发现所在周期的开始时刻 `cycleStart`）。
 /// - `degraded`：`DailyEngineOutput.degradations` 逐条，以及同一集合的行里 recovery.sleepID ≠ 主睡眠 sleepID 的周期（R-17-4）。
+///   按 (周期, key) 去重（阶段 4b 收口尾项）：这个周期已有同 key 的 degraded 就不再落。R-17-2 的集合里有已经记过的行——重放时上次的
+///   最后一行（它的白天字段今天才齐，要重算）、同日重跑的目标——原先它们的降级每次重记一遍，Mac 报告的降级直方图、调试页的最近事件
+///   与「事件」一栏的 degraded 计数都按条数算，同一件事记成两三条。降级是当时的事实：重算后多出来的新 key 照落，重算后不再出现的 key
+///   旧的那条留着。与「硬件更换」的补落同一种去重。这几个周期记过的读库失败只记日志、照落（多一条诊断无害，漏一条事实不行）。
 /// - `engineReplay`：每次全量重放（或从检查点续跑）一条摘要（`EngineReplayEvent`），记在目标周期名下。
 /// - `discountReselection`（ModelEngine 2.6.0）：δ_level 第 12 周重选的结果（detail = `DiscountReselection`），记在选定日的周期名下。
 ///   这次算过的天里有选定日、且库里没有内容相同的一条才落（见「δ_level 重选」）。
@@ -365,6 +369,14 @@ public actor EngineService: EngineRunning {
             preconditionFailure("引擎必须恰好算到目标这一天")
         }
 
+        // R-17-2 的集合里本次写每日事件的行（新处理的行 ∪ 目标，去掉导入去重的）：finding / degraded 与 R-17-4 都只对它们记。
+        let loggedCycleIDs = Set(rows.indices
+            .filter { Self.isLogged($0, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
+            .map { rows[$0].cycleID }
+            .filter { !alreadyLogged.contains($0.rawValue) })
+        // 降级按 (周期, key) 去重（类型注释「事件」）：这些周期已记过的。
+        let recordedDegradations = await recordedDegradations(in: Set(loggedCycleIDs.map(\.rawValue)))
+
         // 每日事件：engineRun → finding → degraded，按天序。语义性全量重放为全部天重写 engineRun，finding / degraded 仍只写 R-17-2 集合
         //（类型注释「事件」）；唯一例外是旧天新得的 `engine.hardwareChange`（补登了过去的换设备日期，类型注释「硬件更换」），去重后补落。
         var lateHardwareChangeCycles: [String] = []
@@ -396,7 +408,8 @@ public actor EngineService: EngineRunning {
                 )
                 entries.append((cycleID: cycleRaw, kind: Self.findingEventKind, detail: try Self.encoder.encode(event), at: timestamp))
             }
-            for degradation in output.degradations {
+            for degradation in output.degradations
+            where !recordedDegradations.contains(DegradationSlot(cycleID: cycleRaw, key: degradation.key)) {
                 let detail = DegradationDetail(key: degradation.key, reason: degradation.reason)
                 entries.append((cycleID: cycleRaw, kind: EventLogEntry.degradedKind, detail: try Self.encoder.encode(detail), at: timestamp))
             }
@@ -408,15 +421,14 @@ public actor EngineService: EngineRunning {
         // δ_level 重选（类型注释「δ_level 重选」）：这次算过的天里的选定结果，按内容去重。
         entries += await discountReselectionEntries(computed, at: timestamp)
 
-        // R-17-4：recovery 与主睡眠配对不一致，只对本次写了事件的行记（新处理的行 ∪ 目标）。
-        let loggedCycleIDs = Set(rows.indices
-            .filter { Self.isLogged($0, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
-            .map { rows[$0].cycleID }
-            .filter { !alreadyLogged.contains($0.rawValue) })
+        // R-17-4：recovery 与主睡眠配对不一致，只对本次写了事件的行记（新处理的行 ∪ 目标），同样按 (周期, key) 去重。
         let mismatches = FeatureRowBuilder.pairingMismatches(
             cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries
         )
-        for mismatch in mismatches where loggedCycleIDs.contains(mismatch.cycleID) {
+        for mismatch in mismatches where loggedCycleIDs.contains(mismatch.cycleID)
+            && !recordedDegradations.contains(
+                DegradationSlot(cycleID: mismatch.cycleID.rawValue, key: SettlementDegradation.recoverySleepMismatch)
+            ) {
             let detail = DegradationDetail(
                 key: SettlementDegradation.recoverySleepMismatch,
                 reason: "周期 \(mismatch.cycleID.rawValue) 的 recovery 指向睡眠 \(mismatch.recoverySleepID.rawValue)，"
@@ -565,6 +577,27 @@ public actor EngineService: EngineRunning {
     private func lastLoggedCrossSource() async throws -> (status: CrossSourceRHRStatus, recordedAt: Date)? {
         guard let last = try await store.events(kind: CrossSourceRHRCheck.eventKind).last else { return nil }
         return (try Self.decoder.decode(CrossSourceRHRStatus.self, from: last.detail), last.recordedAt)
+    }
+
+    /// 一条已记过的降级：周期号 + key（类型注释「事件」的去重单位）。
+    private struct DegradationSlot: Hashable {
+        let cycleID: String
+        let key: String
+    }
+
+    /// `cycleIDs` 这些周期已记过的降级（类型注释「事件」）。读库失败只记日志、按「都没记过」处理：照落，多一条诊断无害。
+    private func recordedDegradations(in cycleIDs: Set<String>) async -> Set<DegradationSlot> {
+        guard !cycleIDs.isEmpty else { return [] }
+        do {
+            let events = try await store.events(kind: EventLogEntry.degradedKind, cycleIDs: cycleIDs)
+            return Set(events.compactMap { event -> DegradationSlot? in
+                guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: event.detail) else { return nil }
+                return DegradationSlot(cycleID: event.cycleID, key: detail.key)
+            })
+        } catch {
+            logger.error("读已记的降级失败，这次不去重：\(String(describing: error), privacy: .public)")
+            return []
+        }
     }
 
     /// 事件集合的成员判定：{下标 ≥ firstNewIndex} ∪ {目标行}（契约修订第 7 条；firstNewIndex 语义见 run 内注释）。

@@ -8,6 +8,8 @@ extension ActionSelector {
     /// [t − `ActionConstants.decisionLookbackDays`, t − 1] 的生产路径逐位相同（测试钉住）。
     ///
     /// 生产里的决定是「首次显示过的」（Task 16 的粘性），输入事后变了两者会不同；这里只保证输入不变时相同。
+    /// 回放也没有「系统状态句占着字幕」的概念：生产里上不了屏、一直没被替代的决定不算投放（裁定 R-A26 修订，`isIssued`），
+    /// 之后几天的冷却与措辞轮换不数它；这里的决定恒上得了屏。所以逐位相同只对没有这种决定的历史成立（与粘性同一类前提）。
     public static func replay(
         days: [ActionDay],
         decidedAt: (ActionDay) -> Date,
