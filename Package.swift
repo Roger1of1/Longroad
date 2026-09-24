@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "SceneEngine", targets: ["SceneEngine"]),
         .library(name: "FocusSession", targets: ["FocusSession"]),
         .library(name: "Experiment", targets: ["Experiment"]),
+        .library(name: "ActionEngine", targets: ["ActionEngine"]),
         .library(name: "SceneRendering", targets: ["SceneRendering"]),
         .library(name: "AppCore", targets: ["AppCore"]),
         .library(name: "WidgetCore", targets: ["WidgetCore"]),
@@ -71,6 +72,14 @@ let package = Package(
         // 包内不读时钟、不用系统随机源（随机化只经 `ArmRandomizer` 的计数器式 SplitMix64）。widget 不链接它。
         .target(name: "Experiment", dependencies: ["VitalsCore", "FocusSession"]),
         .testTarget(name: "ExperimentTests", dependencies: ["Experiment", "FocusSession", "VitalsCore", "TestSupport"]),
+        // 阶段 4b 规格第 8 节动作引擎：纯值语义，依赖 {Foundation, VitalsCore, ModelEngine, AgeEngine, FocusSession}；不 import SwiftData /
+        // HealthKit / os，包内不读时钟、不用系统随机源，窗口按 dayIndex 取（阶段 4b 计划 Global Constraints）。FocusSession 给 Task 14 的
+        // 走动进度（只读会话段）。Experiment 不依赖它、它也不依赖 Experiment；widget 不链接它（只读快照里的字幕文本）。
+        .target(name: "ActionEngine", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine", "FocusSession"]),
+        .testTarget(
+            name: "ActionEngineTests",
+            dependencies: ["ActionEngine", "ModelEngine", "AgeEngine", "FocusSession", "VitalsCore", "TestSupport"]
+        ),
         // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
         .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore"]),
         .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "VitalsCore"]),

@@ -1,0 +1,21 @@
+import Foundation
+
+/// 动作引擎包的命名空间、版本与动作库标签（规格第 8 节；阶段 4b 计划 Task 13–16）。
+///
+/// 结构（阶段 4b 计划 Task 13）：
+/// - **动作库**（`ActionLibrary`）：规格 8.2 的六条动作（A 走 N 分钟、B X 点前躺下、C 多睡 M 分钟、D 别上强度、E 空动作、
+///   W 本周补一次户外有氧），每条 ≥ 2 种措辞（占位，UI 阶段定稿）。
+/// - **触发源判定**（`TriggerEvaluator`）：给定截至今天的逐日输入（`ActionDay`），确定性地给出今天成立的触发源、每个源的
+///   偏离量（`TriggerQuantities`，审计用）、不可评估的源与急性是否激活。本任务不做选择（Task 14）。
+/// - **参数**（`ActionParameterCalculator`）：A 的 N、B 的 X、C 的 M（规格 8.2 参数列）。
+/// - **冷启动开放**（`ActionColdStart`）：规格 8.4、14。
+///
+/// 依赖边界：Foundation、VitalsCore、ModelEngine、AgeEngine、FocusSession（Task 14 的走动进度只读会话段）；不 import SwiftData / HealthKit / os。
+/// 包内禁止 `Date()`、`Calendar.current`、`TimeZone.current`、系统随机数、`Hasher`、`Task`（阶段 4b 计划 Global Constraints「确定性」）。
+/// 所有窗口按 `dayIndex` 取，不按条数取；历史数组进函数后先按 `dayIndex` 排序、同 `dayIndex` 取最后一个（`DaySeries`）。
+public enum ActionEngine {
+    /// 包版本（阶段 4b 计划「命名与版本」表），写进每条决定。
+    public static let version = "1.0.0"
+    /// 动作库标签：换动作集合、候选条件或参数公式必须换标签（措辞轮换不算）。
+    public static let libraryTag = "actions-v1"
+}
