@@ -11,7 +11,8 @@ import VitalsCore
 /// **分析周期**查：`cycleID(of:)` = `unitCycleID[unitID]`，缺键才退回单元计划时记下的 `ExperimentUnit.cycleID`（阶段 4 收口 M1）。
 public struct AnalysisInputs: Sendable, Equatable {
     public let units: [ExperimentUnit]
-    /// unitID → 分析时该单元所属的周期（调用方按 `plannedStart` 在周期表里定位）；缺键 = 用单元记下的 `cycleID`。
+    /// unitID → 分析时该单元所属的周期（调用方按 `plannedStart` 定位到引擎的行：真实周期，或没戴 WHOOP 那一夜的占位行
+    /// `missing-yyyy-MM-dd`，阶段 4 收口 R4-C-3）；缺键 = 用单元记下的 `cycleID`。
     public let unitCycleID: [String: String]
     /// cycleID → 分析时该周期的最新有效标签（含次夜的改标）；缺键 = 无标签。
     public let dayLabels: [String: Set<ContextLabel>]

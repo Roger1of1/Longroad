@@ -37,7 +37,7 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
     public let skipReason: SkipReason?
     /// 开始时的今晨状态档（坡度，分析的协变量）。
     public let statusTier: StatusTier?
-    /// 计划时库里「起点 ≤ 会话开始」的最后一个周期（阶段 4 收口 M1；库里没有为 ""）。**只作审计**：分析按 `plannedStart`
+    /// 计划时会话开始所在的引擎行（真实周期或占位行，阶段 4 收口 M1、R4-C-3；库里没有为 ""）。**只作审计**：分析按 `plannedStart`
     /// 在分析时的周期表里重新定位（`AnalysisInputs.unitCycleID`）——结算前开的会话、当时还没落库的周期都以分析时为准。
     public let cycleID: String
     /// 开始时当日的上下文标签（排序后的 rawValue）。只作审计：合格判定用分析时的最新标签（EXOGENOUS 次夜才改标）。

@@ -12,11 +12,12 @@ import VitalsCore
 /// 规格 9.2 个人随机化实验的数据通路（阶段 4 Task 8）：会话开始时按计划把单元写库（规格 13「随机化日志：每个单位恰好一条」），
 /// 结束时填有效时长、段心率与前一走动段的步数，自评按归属写进单元，手表心率迟到时 48 小时内补填。
 ///
-/// - **计划**（`plan`）：`ExperimentContextBuilder` 组上下文（设置、会话所属周期的最新引擎输出、生命周期给的因子模式、休息日、
+/// - **计划**（`plan`）：`ExperimentContextBuilder` 组上下文（设置、会话所属引擎行的最新引擎输出、生命周期给的因子模式、休息日、
 ///   app 日历的时区偏移）→ `ExperimentPlanner.plan` → 单元入库 → 返回。写不进单元时退回不随机化的节奏（`fallbackRhythm`，无标签），
-///   不留一场「随机化了、却没有日志」的会话。会话所属周期 = 库里起点 ≤ 会话开始的最后一个周期
-///   （`ExperimentAnalysisInputsBuilder.owningCycle`，与周分析同一条规则；收口 M1）：前台结算时开放周期即使还没打分也已落库，
-///   不看「最新结算」——结算前开的会话不会拿昨天的急性候选与标签。那个周期还没有引擎输出时按非急性、无标签。
+///   不留一场「随机化了、却没有日志」的会话。会话所属 = 会话开始时刻所在的**引擎行**（`ExperimentAnalysisInputsBuilder.owningRow`，
+///   与周分析同一条规则；收口 M1，R4-C-3 起按行对齐）：前台结算时开放周期即使还没打分也已落库，不看「最新结算」——结算前开的会话
+///   不会拿昨天的急性候选与标签；昨夜没戴 WHOOP（开放周期从前天夜里一直开着、离它开始已满 36 h）时会话落在引擎一定会插的占位行上，
+///   不套用前天夜里的急性候选与标签（无信息：按非急性、无标签）。那一行还没有引擎输出时同样按非急性、无标签。
 /// - **结束**（`sessionEnded`）：一次拉 `[会话开始, 结束)` 的日内桶（心率 + 步数，栅格锚在会话开始），每个单元
 ///   `recordSessionEnd`（有效分钟、整场兜底截断）+ `SegmentHeartRate.outcome`（HR_base 由组合根注入，与成本四量同一个来源；
 ///   不可得则抬升留空）+ 前一走动段 `[走动起点, min(走动终点, 结束))` 内的步数与采纳（步数 ≥ 80 × 走动分钟）。
@@ -290,42 +291,43 @@ public actor ExperimentUnitService: ExperimentPlanning {
     // MARK: - 私有
 
     private func context(kind: FocusKind, tier: StatusTier?, explicitRhythm: Rhythm?, at start: Date) async -> ExperimentContext {
-        let cycle = await owningCycle(at: start)
+        let row = await owningRow(at: start)
         return ExperimentContextBuilder.context(
             kind: kind, tier: tier, explicitRhythm: explicitRhythm,
             preferences: AppPreferences.load(from: defaults),
-            latestOutput: await latestEngineOutput(of: cycle),
-            cycleID: cycle?.cycleID.rawValue ?? "", seed: seed, factorModes: lifecycle(), isRestDay: isRestDay(start),
+            latestOutput: await latestEngineOutput(of: row),
+            cycleID: row?.cycleID.rawValue ?? "", seed: seed, factorModes: lifecycle(), isRestDay: isRestDay(start),
             timezoneOffset: TimeInterval(timeZone.secondsFromGMT(for: start))
         )
     }
 
-    /// 会话所属周期：库里起点 ≤ `start` 的最后一个周期（`ExperimentAnalysisInputsBuilder.owningCycle`，与周分析同一条规则；
-    /// 类型注释「计划」）；没有或读不到为 nil（记日志）。
-    private func owningCycle(at start: Date) async -> CycleRecord? {
+    /// 会话所属的引擎行：`start` 所在的真实周期或占位行（`ExperimentAnalysisInputsBuilder.owningRow`，与周分析同一条规则；
+    /// 类型注释「计划」）；没有或读不到为 nil（记日志）。库里只读到 `start` 为止：之后的周期此刻还不存在，最后一个周期之后
+    /// 只认一定会插的占位行（`FeatureRowLocator` 类型注释）。
+    private func owningRow(at start: Date) async -> FeatureRowSlot? {
         do {
             let cycles = try await store.cycles(
                 from: start.addingTimeInterval(-AppCoreConstants.ExperimentData.analysisContextLookback), to: start.addingTimeInterval(1)
             )
-            return ExperimentAnalysisInputsBuilder.owningCycle(of: start, in: cycles)
+            return ExperimentAnalysisInputsBuilder.owningRow(of: start, in: cycles)
         } catch {
             logger.error("实验上下文读周期失败，按没有周期：\(String(describing: error), privacy: .public)")
             return nil
         }
     }
 
-    /// 该周期记录时刻最新的一份 `engineRun` 输出（会话当晨的急性候选与当日标签）；没有周期、没有输出或解不开为 nil。
-    /// 周期的 `engineRun` 都在它开始之后写（结算、重放），所以从周期起点往后找。
-    private func latestEngineOutput(of cycle: CycleRecord?) async -> DailyEngineOutput? {
-        guard let cycle else { return nil }
+    /// 该行记录时刻最新的一份 `engineRun` 输出（会话当晨的急性候选与当日标签）；没有行、没有输出或解不开为 nil。
+    /// 行的 `engineRun` 都在它开始之后写（结算、重放；占位行在下一个真实周期落库后的运行里写），所以从行的开始往后找。
+    private func latestEngineOutput(of row: FeatureRowSlot?) async -> DailyEngineOutput? {
+        guard let row else { return nil }
         let events: [EventLogSnapshot]
         do {
-            events = try await store.events(kind: EngineService.engineRunEventKind, from: cycle.start, to: .distantFuture)
+            events = try await store.events(kind: EngineService.engineRunEventKind, from: row.start, to: .distantFuture)
         } catch {
             logger.error("实验上下文读引擎输出失败，按没有输出：\(String(describing: error), privacy: .public)")
             return nil
         }
-        for event in events.reversed() where event.cycleID == cycle.cycleID.rawValue {
+        for event in events.reversed() where event.cycleID == row.cycleID.rawValue {
             if let output = try? Self.outputDecoder.decode(DailyEngineOutput.self, from: event.detail) {
                 return output
             }

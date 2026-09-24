@@ -77,9 +77,85 @@ struct ExperimentAnalysisInputsTests {
             units: units, outputs: outputs, cycles: [Fixture.cycle(startDay: -20, id: "cycle-old")], calendar: Fixture.calendar
         )
         #expect(units.allSatisfy { far.cycleID(of: $0) == "cycle-0" })
-        #expect(ExperimentAnalysisInputsBuilder.owningCycle(of: Fixture.at(day: 1, hour: 10), in: cycles)?.cycleID == CycleID("cycle-1"))
-        #expect(ExperimentAnalysisInputsBuilder.owningCycle(of: Fixture.at(day: -1, hour: 22), in: cycles) == nil, "早于第一个周期")
-        #expect(ExperimentAnalysisInputsBuilder.owningCycle(of: Fixture.at(day: 1, hour: 23), in: cycles)?.cycleID == CycleID("cycle-2"), "起点当刻属于新周期")
+        #expect(ExperimentAnalysisInputsBuilder.owningRow(of: Fixture.at(day: 1, hour: 10), in: cycles)?.cycleID == CycleID("cycle-1"))
+        #expect(ExperimentAnalysisInputsBuilder.owningRow(of: Fixture.at(day: -1, hour: 22), in: cycles) == nil, "早于第一个周期")
+        #expect(ExperimentAnalysisInputsBuilder.owningRow(of: Fixture.at(day: 1, hour: 23), in: cycles)?.cycleID == CycleID("cycle-2"), "起点当刻属于新周期")
+    }
+
+    // MARK: - R4-C-3：按引擎的行对齐
+
+    /// 第 0 天夜里没戴 WHOOP：a（第 −1 天 23:00 起）拉长到 c（第 1 天 23:00 起），相距 48 h，引擎在第 0 天 23:00 插占位行；
+    /// d 紧接 c。占位行号按前一周期（+08:00）的本地日：2026-03-01。
+    static let unwornNight: [CycleRecord] = [
+        Fixture.cycle(startDay: 0, id: "a"), Fixture.cycle(startDay: 2, id: "c"), Fixture.cycle(startDay: 3, id: "d"),
+    ]
+    static let placeholderID = "missing-2026-03-01"
+
+    @Test("没戴 WHOOP 那晚之后那天的会话归到占位日（R4-C-3）：不套用拉长的前一周期的标签与急性；无信息 → 按现有口径合格；远端取占位的下一行")
+    func sessionAfterUnwornNightBelongsToPlaceholderRow() throws {
+        let cycles = Self.unwornNight
+        #expect(FeatureRowBuilder.rows(cycles: cycles, sleeps: [], recoveries: [:], appleDailies: [:], labels: [:]).map(\.cycleID.rawValue)
+            == ["a", Self.placeholderID, "c", "d"], "前提：与引擎的行表一致")
+        // 第 1 天 10:00 的会话：WHOOP 的周期 a 还没结束（没戴的那一夜没有入睡），按周期归属会挂到 a 上。
+        let units = Self.units(start: Fixture.at(day: 1, hour: 10), cycleID: "a")
+        let outputs = [
+            // 前一晚（a）：R2 黄、带 TRAVEL——挂到 a 上时全不合格。
+            "a": Self.output(cycle: "a", labels: [.travel], acute: .illnessCandidate, deviation: 0.01),
+            "c": Self.output(cycle: "c", labels: [.late], deviation: 0.03),
+            "d": Self.output(cycle: "d", deviation: 0.04),
+        ]
+        #expect(ExperimentAnalysisInputsBuilder.neededCycles(units: units, cycles: cycles) == [Self.placeholderID, "c"])
+
+        let inputs = ExperimentAnalysisInputsBuilder.inputs(units: units, outputs: outputs, cycles: cycles, calendar: Fixture.calendar)
+        #expect(units.allSatisfy { inputs.cycleID(of: $0) == Self.placeholderID })
+        #expect(inputs.dayLabels.isEmpty, "占位行没有引擎输出（或输出没有标签）：无标签，不是前一晚的 TRAVEL")
+        #expect(inputs.acuteCandidateCycles.isEmpty, "无信息 ≠ 急性候选：R2 要当夜的正向证据")
+        #expect(inputs.morningDeviation.isEmpty, "占位夜没有 ln rMSSD")
+        #expect(inputs.nextCycleDeviation == [Self.placeholderID: 0.03], "远端「当夜」= 占位的下一行 c")
+        let analysis = ExperimentAnalyzer.analyze(inputs, asOf: Fixture.at(day: 7, hour: 0))
+        #expect(analysis.eligibleUnits == 3, "读满的 3 个读段合格（按前一周期会因 R2 黄与 TRAVEL 全不合格）")
+        #expect(analysis.distal?.n == 1)
+
+        // 引擎已为占位行写了输出（c 落库之后的运行）：同一条路径取它——没有观测来的标签、不黄；事后改标照样对位（R3 撤销簇覆盖到
+        // 簇内没戴的一夜时，这一天带 TRANSIENT_IMMUNE，按规格 9.2 排除）。
+        let placeholderOutput = Self.output(cycle: Self.placeholderID, dayIndex: 41, deviation: nil)
+        let withOutput = ExperimentAnalysisInputsBuilder.inputs(
+            units: units, outputs: outputs.merging([Self.placeholderID: placeholderOutput]) { $1 }, cycles: cycles, calendar: Fixture.calendar
+        )
+        #expect(withOutput.dayLabels == [Self.placeholderID: []] && withOutput.acuteCandidateCycles.isEmpty)
+        let relabeled = ExperimentAnalysisInputsBuilder.inputs(
+            units: units, outputs: outputs.merging([Self.placeholderID: placeholderOutput]) { $1 }, cycles: cycles,
+            calendar: Fixture.calendar, relabels: [41: .transientImmune]
+        )
+        #expect(relabeled.dayLabels == [Self.placeholderID: [.transientImmune]])
+        #expect(ExperimentAnalyzer.analyze(relabeled, asOf: Fixture.at(day: 7, hour: 0)).eligibleUnits == 0)
+    }
+
+    @Test("占位日之前与之后的真实周期不受影响（R4-C-3）：没戴那一夜之前的会话仍归前一周期、远端缺失（下一行是占位）；之后的会话归新周期")
+    func realCyclesAroundPlaceholderAreUnaffected() throws {
+        let cycles = Self.unwornNight
+        let before = Self.units(start: Fixture.at(day: 0, hour: 10), cycleID: "a", session: 1)
+        let after = Self.units(start: Fixture.at(day: 2, hour: 10), cycleID: "c", session: 2)
+        let outputs = [
+            "a": Self.output(cycle: "a", labels: [.weekend], deviation: 0.01),
+            "c": Self.output(cycle: "c", labels: [.late], acute: .illnessCandidate, deviation: 0.03),
+            "d": Self.output(cycle: "d", deviation: 0.04),
+        ]
+        #expect(ExperimentAnalysisInputsBuilder.neededCycles(units: before + after, cycles: cycles) == ["a", "c", "d"])
+        let inputs = ExperimentAnalysisInputsBuilder.inputs(
+            units: before + after, outputs: outputs, cycles: cycles, calendar: Fixture.calendar
+        )
+        #expect(before.allSatisfy { inputs.cycleID(of: $0) == "a" })
+        #expect(after.allSatisfy { inputs.cycleID(of: $0) == "c" })
+        #expect(inputs.dayLabels == ["a": [.weekend], "c": [.late]])
+        #expect(inputs.acuteCandidateCycles == ["c"])
+        #expect(inputs.morningDeviation == ["a": 0.01, "c": 0.03])
+        #expect(inputs.nextCycleDeviation == ["c": 0.04], "a 的下一行是占位（那一夜没戴），没有当夜 d")
+
+        // 行定位的公开入口与周分析同一条规则（计划时也用它）。
+        #expect(ExperimentAnalysisInputsBuilder.owningRow(of: Fixture.at(day: 1, hour: 10), in: cycles)?.cycleID.rawValue == Self.placeholderID)
+        #expect(ExperimentAnalysisInputsBuilder.owningRow(of: Fixture.at(day: 1, hour: 10), in: cycles)?.isPlaceholder == true)
+        #expect(ExperimentAnalysisInputsBuilder.owningRow(of: Fixture.at(day: 2, hour: 10), in: cycles)?.cycleID.rawValue == "c")
     }
 
     // MARK: - M2
