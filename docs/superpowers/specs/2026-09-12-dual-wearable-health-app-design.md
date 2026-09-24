@@ -903,6 +903,7 @@ HealthKit ─────┘         │
 - Scopes：`read:recovery read:cycles read:sleep read:workout read:profile read:body_measurement offline`。
 - Token：`expires_in` ≈ 3600 s；只在拉取前按需刷新，剩余 <10 分钟时主动刷新；不做定时刷新（app 不常驻）。刷新时旧 access / refresh token 立即失效且并发刷新只有第一个成功，因此**只有主 app 进程内的单一 actor 可调用令牌端点**，串行化、单飞；widget 永不刷新 token、永不调用 WHOOP API。刷新失败 1 次即进入 `needsReauth`（轮换后旧 refresh token 已失效，重试无意义），组件第三行显示"WHOOP 需要重新授权"。
 - 速率：100 次/分、10,000 次/天；每日请求预算 ≤12 次（cycle limit=2、recovery、sleep、workout 各 1 次 + PENDING 重试 ≤4 次 × 2）。首次启动回填 90 天（limit=25/页，至多 20 次请求：睡眠含小睡 8 页，周期、recovery、锻炼各 4 页；锻炼 2026-09-24 阶段 4 收口加入，动作 D 的采纳判定用，落为原始观测、按 `updated_at` 幂等）。日常路径的 workout 只用当日预算的余量（周期、睡眠、recovery 不受阻）。日常每次触发拉 `start` = 结算对象周期（清晨的进行中周期，见 4.3）的 `start` − 48 小时（覆盖编辑重算与 nap）。
+- 限额是**整个 app 共用**的（2026-09-24，阶段 5 C 线，裁定 R-P5-C4 / C5）：每个触发都拉（前台、解锁一天几十次）会让一个普通用户一天上百次请求，10,000 次 / 天只够几十个用户。所以日常结算按「此刻处在哪一段」节制：最新结算已定稿、距它的主睡眠结束不到 16 h 时至多每 4 h 一次更正检查（且当日还剩 ≥ 8 次），16–23 h 不拉，23 h 起每 45 min 一个只拉周期那一页的探针（有新周期才走完整路径），等打分每 5 min、临时结算后每 60 min，睡眠观察者触发隔 5 min 完整地拉；当日预算用尽后任何一段每 60 min 至多一次（涓流，不会整天结算不出来）；锻炼至多 6 h 拉一次。打到了 WHOOP 的失败请求（429、5xx、被拒）与成功的一样计预算。主路径 5xx 在当日预算还有余量时原地重试一次（等 1–1.5 s），追赶、锻炼、回填不原地重试。每日约 8–12 次（每 10 分钟一个触发的压力测试下两天各 ≤ 12）。
 
 **架构约束：分发即需代理。** 一旦超出 WHOOP 未审核 app 的 10 名会员上限或上架，必须切换为无状态令牌交换代理（Cloudflare Worker，几十行，不落任何健康数据），同时接 WHOOP webhook → APNs 静默推送（`apns-priority` 5，每日 1 条），届时"打分那一刻"才真正可观测。第一版不建后端。
 
@@ -953,7 +954,8 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 | 情况 | 处理 |
 |---|---|
 | WHOOP 401 / refresh 失败 | 标记需重新授权；组件第三行"需要重新连接 WHOOP"；不清空历史 |
-| WHOOP 429 | 按 `X-RateLimit-Reset` 退避；当日不再重试 |
+| WHOOP 5xx | 日常主路径当日预算还有余量时原地重试一次（1–1.5 s），仍失败按上一行同样的退避关闸（没有服务端等待）；回填不计入连续被拒（2026-09-24 阶段 5 C 线） |
+| WHOOP 429 | 等待 = max(`Retry-After`（秒数或 HTTP-date，按响应的 `Date` 头换算），`X-RateLimit-Reset`)，夹在 [1 s, 24 h]；在此之上指数退避（60 s·2^(n−1)，封顶 1 h）并加按安装的确定性抖动（≤ 50 %、≤ 15 min，由引擎种子派生）后关闸，闸内结算、追赶、锻炼、回填一个请求都不发（结算返回「限流」，场景按陈旧处理）；成功响应里 `X-RateLimit-Remaining` = 0 时提前闭闸到 Reset。日窗口用尽时 Reset 是小时级，等同当日不再重试（2026-09-24 阶段 5 C 线修订） |
 | WHOOP PENDING_SCORE 超时（14:00） | 临时结算：最近一次 SCORED 的状态项 + 昨日行为项，标"部分"；SCORED 出现后覆盖 |
 | WHOOP UNSCORABLE | 同上，并记录为缺失夜 |
 | 用户编辑睡眠（`updated_at` 变化） | 回滚该夜，重放模型更新，重算微生命，事件日志记"已修正" |

@@ -4,8 +4,12 @@ import VitalsCore
 
 /// WHOOP API v2 的只读客户端。
 ///
-/// 速率限制 100 次/分、10,000 次/天；本 app 每日预算 ≤12 次，首次回填 90 天至多 20 次（单页接口，调用方逐页推进）。
+/// 速率限制 100 次/分、10,000 次/天，**整个 app 共用**；本 app 每日预算 ≤12 次，首次回填 90 天至多 20 次（单页接口，调用方逐页推进）。
 /// 来源：https://developer.whoop.com/docs/developing/rate-limiting
+///
+/// 每个请求只发一次、不在这里重试（阶段 5 C 线）：重试会让请求数翻倍，要不要、能不能重试由持有预算的调用方决定（Ingestion 的
+/// `SettlementCoordinator` 与 `WhoopTrafficGovernor`）。429 的等待取 `Retry-After` 与 `X-RateLimit-Reset` 的大者（`RateLimitHeaders`）；
+/// 每个响应的限流头交给注入的 `observer`。
 public struct WhoopAPI: Sendable {
     public static let baseURL = URL(string: "https://api.prod.whoop.com/developer")
     /// WHOOP 分页每页上限。实现细节，不对外公开。
@@ -15,11 +19,17 @@ public struct WhoopAPI: Sendable {
 
     private let tokenProvider: any AccessTokenProviding
     private let transport: any APITransport
+    private let observer: (any WhoopResponseObserving)?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-api")
 
-    public init(tokenProvider: any AccessTokenProviding, transport: any APITransport = URLSessionAPITransport()) {
+    /// - `observer`：每个响应的状态码与限流头（生产是 `WhoopTrafficGovernor`）；nil = 不观察。
+    public init(
+        tokenProvider: any AccessTokenProviding, transport: any APITransport = URLSessionAPITransport(),
+        observer: (any WhoopResponseObserving)? = nil
+    ) {
         self.tokenProvider = tokenProvider
         self.transport = transport
+        self.observer = observer
     }
 
     // MARK: - 公开端点
@@ -180,6 +190,8 @@ public struct WhoopAPI: Sendable {
 
         let token = try await tokenProvider.validAccessToken()
         let (data, response) = try await transport.get(url: url, bearer: token)
+        let rateLimit = RateLimitHeaders(response: response)
+        observer?.observe(status: response.statusCode, rateLimit: rateLimit)
 
         switch response.statusCode {
         case 200:
@@ -189,9 +201,7 @@ public struct WhoopAPI: Sendable {
         case 401:
             throw WhoopError.needsReauthorization
         case 429:
-            let reset = response.value(forHTTPHeaderField: "X-RateLimit-Reset")
-                .flatMap(TimeInterval.init) ?? 60
-            throw WhoopError.rateLimited(resetAfter: reset)
+            throw WhoopError.rateLimited(resetAfter: rateLimit.rateLimitWait)
         default:
             throw WhoopError.http(status: response.statusCode)
         }

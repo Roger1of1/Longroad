@@ -134,6 +134,8 @@ final class AppEnvironment {
     @ObservationIgnored let foreground = ForegroundFlag()
 
     @ObservationIgnored private let whoop: any WhoopReading & WhoopBackfillReading
+    /// WHOOP 的退避闸与轮询节制（阶段 5 C 线）：结算编排器（每一代）与首次回填共用一个；nil = 不节制（预览、测试组合）。
+    @ObservationIgnored let whoopTraffic: WhoopTrafficGovernor?
     @ObservationIgnored let profileReader: HealthKitProfileReader
     @ObservationIgnored let healthStore: HKHealthStore?
     @ObservationIgnored let defaults: SharedDefaults
@@ -162,12 +164,14 @@ final class AppEnvironment {
         notifications: UserNotificationScheduler,
         backgroundScheduler: any BackgroundTaskScheduling,
         now: @escaping @Sendable () -> Date,
-        calendar: Calendar
+        calendar: Calendar,
+        whoopTraffic: WhoopTrafficGovernor? = nil
     ) {
         self.store = store
         self.health = health
         self.healthStore = healthStore
         self.whoop = whoop
+        self.whoopTraffic = whoopTraffic
         self.whoopSession = whoopSession
         self.credentials = credentials
         self.profileReader = profileReader
@@ -179,7 +183,7 @@ final class AppEnvironment {
         preferences = AppPreferences.load(from: defaults)
         profileSettings = ProfileSettings.load(from: defaults.defaults)
         backfill = BackfillService(
-            whoop: whoop, store: store, health: HealthKitSummaryAdapter(source: health, now: now), now: now
+            whoop: whoop, store: store, health: HealthKitSummaryAdapter(source: health, now: now), now: now, traffic: whoopTraffic
         )
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
         acuteGate = AcuteNotificationGate(defaults: defaults, now: now, calendar: calendar)
@@ -249,11 +253,17 @@ final class AppEnvironment {
         let healthStore = HKHealthStore()
         let credentials = KeychainCredentialStore()
         let session = WhoopSession(credentials: credentials, now: now)
+        // 阶段 5 C 线：WHOOP 限额整个 app 共用——退避闸、轮询节制与限流头观察共用一个，抖动由引擎种子派生（确定、按安装不同）。
+        let whoopTraffic = WhoopTrafficGovernor(
+            store: UserDefaultsWhoopTrafficStore(defaults: groupDefaults),
+            installSeed: EngineSeed.loadOrCreate(defaults: groupDefaults) { UInt64.random(in: .min ... .max) },
+            now: now, calendar: calendar
+        )
         return AppEnvironment(
             store: VitalsStore(modelContainer: container),
             health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar), calendar: calendar),
             healthStore: healthStore,
-            whoop: WhoopAPIAdapter(api: WhoopAPI(tokenProvider: session)),
+            whoop: WhoopAPIAdapter(api: WhoopAPI(tokenProvider: session, observer: whoopTraffic)),
             whoopSession: session,
             credentials: credentials,
             profileReader: HealthKitProfileReader(store: healthStore, now: now, calendar: calendar),
@@ -263,7 +273,8 @@ final class AppEnvironment {
             notifications: UserNotificationScheduler(calendar: calendar),
             backgroundScheduler: BackgroundTaskAdapter(),
             now: now,
-            calendar: calendar
+            calendar: calendar,
+            whoopTraffic: whoopTraffic
         )
     }
 
@@ -730,6 +741,7 @@ final class AppEnvironment {
             whoop: whoop, store: store, health: summaries, engine: engine, age: age,
             budgetStore: UserDefaultsRequestBudgetStore(defaults: defaults.defaults),
             backfill: backfill,
+            traffic: whoopTraffic,
             now: now, calendar: calendar
         )
         self.coordinator = coordinator
