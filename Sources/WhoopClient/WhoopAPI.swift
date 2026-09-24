@@ -4,13 +4,13 @@ import VitalsCore
 
 /// WHOOP API v2 的只读客户端。
 ///
-/// 速率限制 100 次/分、10,000 次/天；本 app 每日预算 ≤12 次，首次回填 90 天约 16 次。
+/// 速率限制 100 次/分、10,000 次/天；本 app 每日预算 ≤12 次，首次回填 90 天约 16 次（单页接口，调用方逐页推进）。
 /// 来源：https://developer.whoop.com/docs/developing/rate-limiting
 public struct WhoopAPI: Sendable {
     public static let baseURL = URL(string: "https://api.prod.whoop.com/developer")
     /// WHOOP 分页每页上限。实现细节，不对外公开。
     static let maxPageSize = 25
-    /// 防止分页失控的硬上限（90 天回填约需 4 页/资源）。实现细节，不对外公开。
+    /// 防止整段拉齐时分页失控的硬上限（单页接口不受它约束：回填的页数上限在调用方）。实现细节，不对外公开。
     static let maxPages = 40
 
     private let tokenProvider: any AccessTokenProviding
@@ -65,6 +65,31 @@ public struct WhoopAPI: Sendable {
         }
     }
 
+    // MARK: - 单页（规格 11.3 首次启动回填：一次调用只发一个请求，游标由调用方持久化）
+
+    /// `/v2/cycle` 的一页：`[start, end)` 内的周期，`limit` = 25（WHOOP 上限）；`nextToken` 传上一页交回的游标，nil 取第一页。
+    /// 不跟随下一页——回填在限流或 BG 窗口到期时要停在页边界上，下次触发拿存下的游标接着拉。
+    public func cyclePage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<CycleRecord> {
+        try await page(path: "/v2/cycle", start: start, end: end, nextToken: nextToken) { (dto: CycleDTO) in
+            dto.toRecord()
+        }
+    }
+
+    /// `/v2/activity/sleep` 的一页（含小睡）。其余同 `cyclePage`。
+    public func sleepPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<SleepRecord> {
+        try await page(path: "/v2/activity/sleep", start: start, end: end, nextToken: nextToken) { (dto: SleepDTO) in
+            dto.toRecord()
+        }
+    }
+
+    /// `/v2/recovery` 集合接口的一页（WHOOP 按关联睡眠的开始时刻降序排列）。回填按时间范围拉 recovery，
+    /// 不逐周期调 `/v2/cycle/{id}/recovery`：90 天逐周期是 90 次请求，按范围 4 页。其余同 `cyclePage`。
+    public func recoveryPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<RecoveryRecord> {
+        try await page(path: "/v2/recovery", start: start, end: end, nextToken: nextToken) { (dto: RecoveryDTO) in
+            dto.toRecord()
+        }
+    }
+
     // MARK: - 私有
 
     private static let decoder: JSONDecoder = {
@@ -85,25 +110,13 @@ public struct WhoopAPI: Sendable {
         path: String, start: Date, end: Date?,
         transform: @Sendable (DTO) -> Record
     ) async throws -> [Record] {
-        var items = [
-            URLQueryItem(name: "limit", value: String(Self.maxPageSize)),
-            URLQueryItem(name: "start", value: Self.isoString(from: start)),
-        ]
-        if let end {
-            items.append(URLQueryItem(name: "end", value: Self.isoString(from: end)))
-        }
-
         var results: [Record] = []
         var nextToken: String?
         var pageCount = 0
 
         repeat {
-            var pageItems = items
-            if let nextToken {
-                pageItems.append(URLQueryItem(name: "nextToken", value: nextToken))
-            }
-            let page: Page<DTO> = try await fetchPage(path: path, queryItems: pageItems)
-            results.append(contentsOf: page.records.map(transform))
+            let page = try await page(path: path, start: start, end: end, nextToken: nextToken, transform: transform)
+            results.append(contentsOf: page.records)
             nextToken = page.nextToken
             pageCount += 1
             if pageCount >= Self.maxPages {
@@ -113,6 +126,25 @@ public struct WhoopAPI: Sendable {
         } while nextToken != nil
 
         return results
+    }
+
+    /// 一页：`limit` → `start` → `end`（有才带）→ `nextToken`（有才带），与整段拉齐时每一页的查询项逐项相同。
+    private func page<DTO: Decodable, Record: Sendable>(
+        path: String, start: Date, end: Date?, nextToken: String?,
+        transform: @Sendable (DTO) -> Record
+    ) async throws -> WhoopPage<Record> {
+        var items = [
+            URLQueryItem(name: "limit", value: String(Self.maxPageSize)),
+            URLQueryItem(name: "start", value: Self.isoString(from: start)),
+        ]
+        if let end {
+            items.append(URLQueryItem(name: "end", value: Self.isoString(from: end)))
+        }
+        if let nextToken {
+            items.append(URLQueryItem(name: "nextToken", value: nextToken))
+        }
+        let page: Page<DTO> = try await fetchPage(path: path, queryItems: items)
+        return WhoopPage(records: page.records.map(transform), nextToken: page.nextToken)
     }
 
     private func fetchPage<DTO: Decodable>(
