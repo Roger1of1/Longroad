@@ -43,7 +43,8 @@ enum ExperimentFixture {
         tableRhythm: Rhythm? = nil,
         factorModes: [ExperimentFactor: FactorMode] = [:],
         dayLabels: Set<ContextLabel> = [.weekend, .late],
-        isRestDay: Bool? = true
+        isRestDay: Bool? = true,
+        timezoneOffset: TimeInterval? = nil
     ) -> ExperimentContext {
         ExperimentContext(
             enabled: enabled,
@@ -57,7 +58,8 @@ enum ExperimentFixture {
             factorModes: factorModes,
             cycleID: cycleID,
             dayLabels: dayLabels,
-            isRestDay: isRestDay
+            isRestDay: isRestDay,
+            timezoneOffset: timezoneOffset
         )
     }
 

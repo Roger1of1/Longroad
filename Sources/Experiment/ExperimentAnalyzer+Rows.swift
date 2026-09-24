@@ -20,9 +20,10 @@ extension ExperimentAnalyzer {
             byID[unit.unitID] = unit
         }
         return sorted.map { unit in
-            let labels = inputs.dayLabels[unit.cycleID] ?? []
+            let cycle = inputs.cycleID(of: unit)
+            let labels = inputs.dayLabels[cycle] ?? []
             let verdict = UnitEligibility.evaluate(
-                unit: unit, dayLabels: labels, acuteCandidateActive: inputs.acuteCandidateCycles.contains(unit.cycleID)
+                unit: unit, dayLabels: labels, acuteCandidateActive: inputs.acuteCandidateCycles.contains(cycle)
             )
             let previous = unit.readingIndex > 0 ? byID["\(unit.sessionID.uuidString)#\(unit.readingIndex - 1)"] : nil
             var moderators: Set<AnalysisModerator> = []
@@ -30,9 +31,10 @@ extension ExperimentAnalyzer {
             if labels.contains(.training) { moderators.insert(.training) }
             if labels.contains(.late) { moderators.insert(.late) }
             if unit.statusTier == .care || unit.statusTier == .recover { moderators.insert(.lowTier) }
-            if inputs.alcoholCycles?.contains(unit.cycleID) == true { moderators.insert(.alcohol) }
+            if inputs.alcoholCycles?.contains(cycle) == true { moderators.insert(.alcohol) }
             return PreparedUnit(
                 unit: unit,
+                cycleID: cycle,
                 eligible: verdict.eligible,
                 dayIndex: inputs.unitDayIndex[unit.unitID],
                 walk: unit.readingIndex == 0 ? 0 : centered(level: unit.walkBeforeHigh, p: unit.pWalk),
@@ -127,14 +129,14 @@ extension ExperimentAnalyzer {
         }
     }
 
-    /// 远端日级回归行（规格 9.2「当夜 d_t」）：按周期把合格单元分组（组序 = 组内首个单元的分析顺序），暴露 = 组内处理列的均值
+    /// 远端日级回归行（规格 9.2「当夜 d_t」）：按分析周期（`AnalysisInputs.cycleID(of:)`）把合格单元分组（组序 = 组内首个单元的分析顺序），暴露 = 组内处理列的均值
     ///（不在实验里的单元记 0），结局 = 其后一个周期的 d（没有则该日不进）；当晨 d 缺失取 0；坡度与休息日取组内首个单元；
     /// 日序号取组内最小值。
     static func distalRows(_ prepared: [PreparedUnit], inputs: AnalysisInputs) -> [AnalysisRow] {
         var order: [String] = []
         var groups: [String: [PreparedUnit]] = [:]
         for fact in prepared where fact.eligible && fact.dayIndex != nil {
-            let cycle = fact.unit.cycleID
+            let cycle = fact.cycleID
             if groups[cycle] == nil { order.append(cycle) }
             groups[cycle, default: []].append(fact)
         }

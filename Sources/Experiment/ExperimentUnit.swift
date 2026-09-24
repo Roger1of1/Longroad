@@ -37,11 +37,16 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
     public let skipReason: SkipReason?
     /// 开始时的今晨状态档（坡度，分析的协变量）。
     public let statusTier: StatusTier?
+    /// 计划时库里「起点 ≤ 会话开始」的最后一个周期（阶段 4 收口 M1；库里没有为 ""）。**只作审计**：分析按 `plannedStart`
+    /// 在分析时的周期表里重新定位（`AnalysisInputs.unitCycleID`）——结算前开的会话、当时还没落库的周期都以分析时为准。
     public let cycleID: String
     /// 开始时当日的上下文标签（排序后的 rawValue）。只作审计：合格判定用分析时的最新标签（EXOGENOUS 次夜才改标）。
     public let labelsAtStart: [String]
     /// 会话当地日是否休息日（分析的协变量）；nil = 不可得。
     public let isRestDay: Bool?
+    /// 计划时 app 日历的时区在会话开始时刻的 UTC 偏移（秒，东为正；阶段 4 收口）。分析按它把单元归到当地日与周，
+    /// 之后换时区、重启都不改变历史单元的日序号。本字段之前落库的单元解出 nil，分析回退到 app 当前的日历。
+    public let timezoneOffset: TimeInterval?
 
     // MARK: - 结束 / 自评 / 补填时写
 
@@ -86,6 +91,7 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
         cycleID: String,
         labelsAtStart: [String],
         isRestDay: Bool?,
+        timezoneOffset: TimeInterval? = nil,
         effectiveMinutes: Double? = nil,
         truncatedByTimeout: Bool? = nil,
         rating: Int? = nil,
@@ -116,6 +122,7 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
         self.cycleID = cycleID
         self.labelsAtStart = labelsAtStart
         self.isRestDay = isRestDay
+        self.timezoneOffset = timezoneOffset
         self.effectiveMinutes = effectiveMinutes
         self.truncatedByTimeout = truncatedByTimeout
         self.rating = rating

@@ -7,11 +7,13 @@ import VitalsCore
 /// 会话开始时组装 `ExperimentContext`（阶段 4 Task 8；规格 9.2）：纯函数，读设置、今晨引擎输出与生命周期给的因子模式。
 ///
 /// - 开关：`preferences.experimentEnabled`。
-/// - 急性候选：今晨引擎输出的 `acuteIsYellow`（规格 9.2「急性层 R2 未激活」）；没有输出按未激活。
+/// - 急性候选：会话所属周期（库里起点 ≤ 会话开始的最后一个周期，收口 M1）最新引擎输出的 `acuteIsYellow`（规格 9.2「急性层 R2
+///   未激活」）；没有输出按未激活。
 /// - 用户覆盖：`preferences.rhythmOverrides[tier]`（nil 档按 Steady，与 `Rhythm.standard(for:)` 同规则）。
 /// - 表节奏：个人默认 `PersonalRhythm.personalDefault(tier:modes:)`（阶段 4 Task 10：规格表 + 已定案因子换成赢家，不含用户覆盖）——
 ///   跳过随机化的会话（急性候选日、实验关闭）整场用它，回表的因子取它的表值；没有定案的因子时就是 `Rhythm.standard(for: tier)`。
-/// - 当日标签：今晨引擎输出的 `labels`（只作审计，合格判定在分析时用最新标签）；没有输出为空。
+/// - 当日标签：同一份输出的 `labels`（只作审计，合格判定在分析时用最新标签）；没有输出为空。
+/// - 时区偏移：app 日历的时区在会话开始时刻的 UTC 偏移（写进单元，分析按它归日、归周）；nil = 不记。
 public enum ExperimentContextBuilder {
     public static func context(
         kind: FocusKind,
@@ -22,7 +24,8 @@ public enum ExperimentContextBuilder {
         cycleID: String,
         seed: UInt64,
         factorModes: [ExperimentFactor: FactorMode],
-        isRestDay: Bool?
+        isRestDay: Bool?,
+        timezoneOffset: TimeInterval? = nil
     ) -> ExperimentContext {
         ExperimentContext(
             enabled: preferences.experimentEnabled,
@@ -36,7 +39,8 @@ public enum ExperimentContextBuilder {
             factorModes: factorModes,
             cycleID: cycleID,
             dayLabels: latestOutput?.labels ?? [],
-            isRestDay: isRestDay
+            isRestDay: isRestDay,
+            timezoneOffset: timezoneOffset
         )
     }
 }

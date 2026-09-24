@@ -47,6 +47,27 @@ struct ExperimentCodecTests {
         #expect(text.hasPrefix("{\"\(try #require(keys.first))\""))
     }
 
+    @Test("时区偏移（阶段 4 收口）：计划时记下、往返不变；这一字段之前落库的单元（没有这个键）解出 nil，其余字段不变")
+    func timezoneOffsetIsOptional() throws {
+        let plan = ExperimentPlanner.plan(
+            sessionID: ExperimentFixture.sessionID, start: ExperimentFixture.start,
+            context: ExperimentFixture.context(timezoneOffset: -5 * 3_600)
+        )
+        let unit = try #require(plan.units.first)
+        #expect(plan.units.allSatisfy { $0.timezoneOffset == -5 * 3_600 })
+        let data = try ExperimentCodec.encodeUnit(unit)
+        #expect(try ExperimentCodec.decodeUnit(data) == unit)
+        #expect(try #require(String(data: data, encoding: .utf8)).contains("\"timezoneOffset\":-18000"))
+
+        var legacy = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        legacy.removeValue(forKey: "timezoneOffset")
+        let decoded = try ExperimentCodec.decodeUnit(JSONSerialization.data(withJSONObject: legacy))
+        #expect(decoded.timezoneOffset == nil)
+        #expect(decoded.unitID == unit.unitID && decoded.plannedStart == unit.plannedStart && decoded.pWalk == unit.pWalk)
+        // 没有偏移的单元编码里不出这个键（旧单元重写后与这一字段之前的编码相同）。
+        #expect(try !#require(String(data: ExperimentCodec.encodeUnit(decoded), encoding: .utf8)).contains("timezoneOffset"))
+    }
+
     @Test("以因子为键的字典编成按键排序的对象（跨进程逐字节稳定）")
     func factorKeyedDictionaries() throws {
         let modes: [ExperimentFactor: FactorMode] = [.walkLength: .fixedHigh, .readingInterval: .randomized]

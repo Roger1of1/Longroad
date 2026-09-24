@@ -23,12 +23,15 @@ public struct ExperimentContext: Sendable, Equatable {
     public let tableRhythm: Rhythm
     /// 各因子的处理方式（Task 10 的生命周期给）；缺键 = `randomized`。
     public let factorModes: [ExperimentFactor: FactorMode]
-    /// 会话所在的 WHOOP 周期 id（分析时按它查最新标签与引擎输出）。
+    /// 计划时库里「起点 ≤ 会话开始」的最后一个周期 id（库里没有为 ""）：计划用它的最新引擎输出判急性候选、取当日标签；
+    /// 写进单元只作审计（分析按 `plannedStart` 重新定位周期，见 `ExperimentUnit.cycleID`）。
     public let cycleID: String
     /// 开始时当日的上下文标签（只作审计；合格判定用分析时的最新标签）。
     public let dayLabels: Set<ContextLabel>
     /// 会话当地日是否休息日（Task 3 的日历判定）；nil = 不可得。
     public let isRestDay: Bool?
+    /// app 日历的时区在会话开始时刻的 UTC 偏移（秒）；写进单元供分析归日（`ExperimentUnit.timezoneOffset`）。nil = 不记。
+    public let timezoneOffset: TimeInterval?
 
     public init(
         enabled: Bool,
@@ -42,7 +45,8 @@ public struct ExperimentContext: Sendable, Equatable {
         factorModes: [ExperimentFactor: FactorMode] = [:],
         cycleID: String,
         dayLabels: Set<ContextLabel>,
-        isRestDay: Bool?
+        isRestDay: Bool?,
+        timezoneOffset: TimeInterval? = nil
     ) {
         self.enabled = enabled
         self.seed = seed
@@ -56,6 +60,7 @@ public struct ExperimentContext: Sendable, Equatable {
         self.cycleID = cycleID
         self.dayLabels = dayLabels
         self.isRestDay = isRestDay
+        self.timezoneOffset = timezoneOffset
     }
 
     /// 该因子的处理方式；缺键为 `randomized`。

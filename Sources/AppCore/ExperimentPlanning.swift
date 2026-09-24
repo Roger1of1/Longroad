@@ -13,6 +13,8 @@ public protocol ExperimentPlanning: Sendable {
     func plan(sessionID: UUID, start: Date, kind: FocusKind, tier: StatusTier?, explicitRhythm: Rhythm?) async -> SessionPlan
     /// 会话已收尾（本人结束、兜底、运动收尾各路径）：写各单元的有效时长、截断、段心率、前一走动段的步数与采纳。
     func sessionEnded(_ state: FocusSessionState) async
-    /// 会话结束时的一次点击自评：按 `RatingAttribution` 归到一个读段。
-    func sessionRated(_ state: FocusSessionState, rating: SelfRating, at: Date) async
+    /// 会话结束时的一次点击自评：按 `RatingAttribution` 归到一个读段。返回归到的读段此前是否已有自评（起身时的分段自评先到，
+    /// 它已为这一读段落过精神预报标签）：true 时会话服务不再落第二条标签。归不到读段、没有单元时为 false。
+    @discardableResult
+    func sessionRated(_ state: FocusSessionState, rating: SelfRating, at: Date) async -> Bool
 }

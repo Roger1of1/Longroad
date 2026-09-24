@@ -58,7 +58,8 @@ public enum ExperimentPlanner {
                 statusTier: context.statusTier,
                 cycleID: context.cycleID,
                 labelsAtStart: labels,
-                isRestDay: context.isRestDay
+                isRestDay: context.isRestDay,
+                timezoneOffset: context.timezoneOffset
             ))
         }
 
