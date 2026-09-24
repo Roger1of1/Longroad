@@ -128,7 +128,7 @@
 > **已完成：见 EngineReplayLab 与 docs/replay-results.md。**（2026-09-23 / 24）回放实验室（`Sources/EngineReplayLab`、
 > `Sources/EngineReplayCLI`、`Tests/EngineReplayLabTests`）在约 300 人年的合成人群上量了三层的年发生率、感染 / 疫苗 / 慢变化的检出与
 > 反事实，比本任务设想的 AR(1) 零假设序列更全（含饮酒、训练、出行、月经、季节、缺失与 WHOOP 周期延长）；推荐组合经控制者裁定已进
-> ModelEngine 2.2.0，并用生产引擎重跑复核（报告第 9 节）。下文的原设计保留作记录，**不再执行**。Task 12 引用的两样东西随 Task 12 落地：
+> ModelEngine 2.2.0，并用生产引擎重跑复核（报告第 9 节）；同日「R4 热夜的皮温不计入门」进 2.3.0（报告第 10 节）。下文的原设计保留作记录，**不再执行**。Task 12 引用的两样东西随 Task 12 落地：
 > `EngineParameters.Reporting.findingDedupDays`（56 天，值与理由照下文）；「用户自身 8 周回放」的报告由 `dv-inspect`（第 3 节引擎全量重放
 > 已给出红色事件年化与门挡下的夜）承担，不另写 `FindingRateReport`。
 
