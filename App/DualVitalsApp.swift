@@ -7,6 +7,7 @@ import os
 ///
 /// 阶段 3 Task 12：`init` 里注册 BGTask（BGTaskScheduler 要求在启动完成前注册；处理器经 `AppEnvironment.shared()` 拿组合根，
 /// 后台唤醒时没有 UI 场景也能建）；`scenePhase == .active` 走触发 2（`AppEnvironment.appBecameActive`，引导走完之前不做）。
+/// 阶段 4 Task 12：`init` 里同样先装通知中心代理（「有用 / 无关」动作）；`scenePhase` 的每次变化记进前台标志（通知的横幅通道）。
 /// 深链：组件的唯一 `widgetURL`（`dualvitals://scene`）落在场景屏（`SceneScreen.onOpenURL`，按 `AppLink` 分类：回到场景屏并收起
 /// 设置 / 方法页；未知链接记日志忽略）；引导没走完时 `OnboardingScreen` 只记日志。WHOOP 的 OAuth 回调由
 /// `ASWebAuthenticationSession` 在会话内截获，不经 `onOpenURL` 处理。
@@ -18,6 +19,8 @@ struct DualVitalsApp: App {
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "app")
 
     init() {
+        // 通知中心代理与「有用 / 无关」类别：要在启动完成前设好，从通知动作冷启动时才收得到回调（阶段 4 Task 12）。
+        NotificationResponseAdapter.shared.install()
         BackgroundTaskAdapter().register(identifier: AppCoreConstants.Background.taskIdentifier) {
             do {
                 return try await AppEnvironment.shared().runBackgroundRefresh()
@@ -46,6 +49,7 @@ struct DualVitalsApp: App {
                 await start()
             }
             .onChange(of: scenePhase) { _, phase in
+                environment?.foreground.set(phase == .active)
                 guard phase == .active, let environment else { return }
                 Task { await environment.appBecameActive() }
             }

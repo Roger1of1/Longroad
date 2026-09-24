@@ -8,12 +8,16 @@ public struct NotificationRequestSpec: Sendable, Equatable, Hashable, Codable {
     public let title: String
     public let body: String
     public let isTimeSensitive: Bool
+    /// 通知类别（`UNNotificationContent.categoryIdentifier`）。检测器通知（急性、周报）是
+    /// `AppCoreConstants.Notification.feedbackCategoryID`，带「有用 / 无关」两个动作（规格 7.4，阶段 4 Task 12）；走动通知为 nil。
+    public let categoryID: String?
 
-    public init(id: String, at: Date, title: String, body: String, isTimeSensitive: Bool) {
+    public init(id: String, at: Date, title: String, body: String, isTimeSensitive: Bool, categoryID: String? = nil) {
         self.id = id
         self.at = at
         self.title = title
         self.body = body
         self.isTimeSensitive = isTimeSensitive
+        self.categoryID = categoryID
     }
 }

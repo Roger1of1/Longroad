@@ -116,6 +116,8 @@ public actor EngineService: EngineRunning {
     private var runQueueTail: Task<Void, Never>?
     /// 最近一次运行（本实例、成功落库的）算出的跨源一致性状态；还没跑过为 nil（类型注释「跨源静息心率一致性」）。
     private var crossSourceStatus: CrossSourceRHRStatus?
+    /// 最近一次运行（本实例、成功落库的）快照里的改标；还没跑过为 nil（`currentRelabels()` 回退读库）。
+    private var relabels: [Int: ContextLabel]?
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -359,7 +361,32 @@ public actor EngineService: EngineRunning {
         memo.absorbRun(previousConfiguration: memoConfiguration)
         await persistCalibrationMemo(memo, stored: storedMemo.payload)
         crossSourceStatus = crossSource
+        relabels = snapshot.relabels
         return targetOutput
+    }
+
+    /// 当前快照里的累积改标（`EngineSnapshot.relabels`：R1 次夜确认的 EXOGENOUS、R3 事后撤销的 TRANSIENT_IMMUNE），键是绝对行下标
+    /// ——与 `DailyEngineOutput.dayIndex` 同一套。阶段 4 Task 12：推送层据它发现已推送的夜后来被改标 TRANSIENT_IMMUNE
+    ///（规格 7.1 R3「通知历史改写为短暂扰动，已恢复」）。
+    ///
+    /// 本实例跑过就是那次运行存下的快照；还没跑过（进程重启后、下一次运行之前）回退读库里的 `_snapshot` 行——改标是历史事实，
+    /// 快照版本旧了也照用（下一次运行会全量重放、重新得出同样的改标）。库里没有、读不到或解不开时为空（没有改标可据，不改写历史）。
+    /// 比简报签名多了 `async`：回退要读库，与 Task 6 核验把 `latestCrossSourceStatus()` 改成 async 同一理由。
+    public func currentRelabels() async -> [Int: ContextLabel] {
+        if let relabels { return relabels }
+        let stored: [Int: ContextLabel]
+        do {
+            if let row = try await store.loadEngineSnapshot() {
+                stored = try Self.decoder.decode(EngineSnapshot.self, from: row.data).relabels
+            } else {
+                stored = [:]
+            }
+        } catch {
+            logger.error("读取引擎快照的改标失败，按没有改标处理：\(String(describing: error), privacy: .public)")
+            stored = [:]
+        }
+        // 等库的那一下若有一次运行落完了，以它为准（actor 重入）。
+        return relabels ?? stored
     }
 
     /// 最近一次运行算出的跨源静息心率一致性状态（阶段 4 Task 6；Task 12 据 `isInconsistent` 抑制 RHR 相关通知）。

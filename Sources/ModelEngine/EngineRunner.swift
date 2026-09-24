@@ -184,8 +184,12 @@ public enum EngineRunner {
         var cusumStatistic = 0.0
         var cusumIsRed = false
         var cusumGateWithheld = false
+        var cusumThreshold: Double?
         var cusumFrozen = false
         if active.acuteCUSUM {
+            // 当夜生效阈值只作输出（阶段 4 Task 12，推送层的收紧比较用）：与 `UnivariateCUSUM.step` 里的 effectiveThreshold 同一乘积，
+            // step 不改 `threshold`，所以在它之前取与之后取相同。
+            cusumThreshold = snapshot.cusum.threshold * acuteStep.thresholdMultiplier
             let residual: Double? = row.isDetectorEligible && labels.isDisjoint(with: Runner.cusumExcludedLabels)
                 ? baseline?.z[.sleepRHR]
                 : nil
@@ -351,6 +355,7 @@ public enum EngineRunner {
             cusumStatistic: cusumStatistic,
             cusumIsRed: cusumIsRed,
             cusumGateWithheld: cusumGateWithheld,
+            cusumThreshold: cusumThreshold,
             band: band,
             swcRolling7Mean: swcRolling7Mean,
             kiviniemiTrigger: kiviniemiTrigger,
