@@ -38,12 +38,13 @@ import WhoopClient
 ///
 /// 阶段 4 Task 10：周任务运行器（`WeeklyJobRunner`，注册实验周分析 `ExperimentAnalysisJob`）只建一次、交给每次重建的触发中枢，
 /// 结算成功后按周跑；会话的每档节奏走 `PersonalRhythm.resolve`（设置页覆盖优先，否则表节奏 + 实验已定案的赢家）。
-/// 实验数据通路本身（`ExperimentUnitService` 作会话服务的 `planner`、迟到补填、休息日与 HR_base 闭包）是阶段 4 Task 8 的收口接线，
-/// 还没接：接上时它的 `lifecycle` 传 `{ ExperimentLifecycleState.load(from: defaults).modes }`、`forecastInputs` 传
-/// `{ await scene.currentForecastInputs() }`（分段自评落精神预报标签）。
+///
+/// 实验数据通路（阶段 4 Task 8 / 10 / 11 的收口接线，装配在 `ExperimentWiring`）：`ExperimentUnitService` 只建一次、不随档案重建，
+/// 作会话服务的 `planner`（开会话前按计划写单元、收尾写段结局、自评按归属写进单元），迟到补填交给每次重建的触发中枢；
+/// 它的生命周期、休息日（居住地假日表，与引擎同一条解析链）、HR_base 与预报输入闭包都每次现读。
 ///
 /// 阶段 4 Task 11：周任务运行器另注册精神预报校准（`ForecastCalibrationJob`，每 4 周）；场景服务每次刷新从 App Group 读校准后的
-/// 个人参数（`ForecastCalibrationState`，没校准过即规格初值）。会话服务在自评时落精神预报标签，不需要另接。
+/// 个人参数（`ForecastCalibrationState`，没校准过即规格初值）。会话结束的自评由会话服务落精神预报标签，分段自评由实验单元服务落。
 ///
 /// 阶段 4 Task 12：检测器通知的协调器（`NotificationCoordinator`：急性红色、周报、R3 改写、PPV 反馈）随引擎服务一起重建（它读引擎的
 /// 跨源一致性与改标），交给触发中枢；急性日闸（`AcuteNotificationGate`，计数在 App Group）只建一次。「有用 / 无关」动作经
@@ -77,6 +78,8 @@ final class AppEnvironment {
     let reloadBudget: ReloadBudget
     /// 会话服务不依赖档案：只建一次，档案重建不丢 Live Activity 与收尾的内存状态。
     let focus: FocusSessionService
+    /// 实验数据通路（规格 9.2）：会话服务的 `planner`；只建一次（种子与闭包都不依赖档案）。分段自评 UI 以后经它 `segmentRated`。
+    @ObservationIgnored let experiments: ExperimentUnitService
     /// 档案；nil = 缺性别或生日，或还没读到（见 `needsProfile`）。
     private(set) var profile: UserProfile?
     /// 依赖 HealthKit 的一半已完成（档案已读、来源缓存已刷、观察者已注册）。
@@ -184,6 +187,12 @@ final class AppEnvironment {
             forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters }
         )
         self.scene = scene
+        let experiments = ExperimentWiring.unitService(
+            store: store, health: health, scene: scene, defaults: defaults,
+            seed: EngineSeed.loadOrCreate(defaults: defaults.defaults) { UInt64.random(in: .min ... .max) },
+            now: now, calendar: calendar, locale: .current
+        )
+        self.experiments = experiments
         focus = FocusSessionService(
             store: store, scene: scene, health: health, activity: activityPresenter,
             notifications: notifications, now: now, idGenerator: { UUID() },
@@ -195,7 +204,8 @@ final class AppEnvironment {
                     userOverrides: AppPreferences.load(from: defaults).rhythmOverrides,
                     modes: ExperimentLifecycleState.load(from: defaults).modes
                 )
-            }
+            },
+            planner: experiments
         )
     }
 
@@ -710,6 +720,7 @@ final class AppEnvironment {
         )
         self.coordinator = coordinator
         let foreground = self.foreground
+        let experiments = self.experiments
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive }
@@ -718,6 +729,7 @@ final class AppEnvironment {
         let hub = TriggerHub(
             coordinator: coordinator, scene: scene, health: health, focus: focus, now: now,
             backfill: { await backfill.run(engine: engine) },
+            lateOutcomes: { await experiments.fillLateOutcomes() },
             weeklyJobs: weeklyJobs,
             notifications: notificationCoordinator
         )
