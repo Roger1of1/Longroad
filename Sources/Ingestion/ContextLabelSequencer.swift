@@ -10,7 +10,8 @@ import VitalsCore
 /// - LATE 的 28 日中位入睡：`rows[t−28..<t]` 里有入睡时刻的行，最少 14 夜（R-5-2 同门槛），环形中位数复用
 ///   `CovariateBuilder.medianSleepOnsetSecondsOfDay`。
 /// - TRAVEL 的余量：逐行递减；占位行没有标签但同样消耗一天。偏移差对着**最近的真实周期**算，
-///   所以跨过缺失周期到达也能识别；`previousCycle` 只在 rows[t−1] 是真实周期时传入。
+///   所以跨过缺失周期到达也能识别；`previousCycle` 只在 rows[t−1] 是真实周期时传入。倒计时是 `TravelCountdown`，
+///   实验周分析判占位行是否在旅行里（`PlaceholderTravel`，裁定 R4-C-4）用同一份。
 /// - 日历：`Calendar.deterministic(offset: cycle.timezoneOffset)`，LATE / WEEKEND 按周期自身时区判
 ///   （承接清单第四节第 3 条；WEEKEND 的锚点是 `ContextLabeler` 里的 cycleStart − 12h，R-1-13）。
 ///   按偏移记忆，一次调用里同一偏移只建一份。
@@ -65,21 +66,18 @@ public enum ContextLabelSequencer {
             uniquingKeysWith: { lhs, rhs in lhs.updatedAt >= rhs.updatedAt ? lhs : rhs }
         )
         var result: [CycleID: Set<ContextLabel>] = [:]
-        var travelDaysRemaining: Double = 0
-        var lastRealCycle: CycleRecord?
+        var travel = TravelCountdown()
         // 偏移通常只有一两个取值，日历按偏移记一份（逐位相同，见 `DeterministicCalendarCache`）。
         var calendars = DeterministicCalendarCache()
 
         for (t, row) in rows.enumerated() {
             guard let cycle = cyclesByID[row.cycleID] else {
                 // 占位行：没有观测也没有标签，但旅行余量照样过一天。
-                travelDaysRemaining = max(travelDaysRemaining - 1, 0)
+                travel.advancePlaceholderRow()
                 continue
             }
             let previousCycle: CycleRecord? = t >= 1 ? cyclesByID[rows[t - 1].cycleID] : nil
-            let offsetChange = lastRealCycle.map { cycle.timezoneOffset - $0.timezoneOffset } ?? 0
-            let newTravelDays = ContextLabeler.travelDurationDays(offsetChangeSeconds: offsetChange)
-            let activeTravelDays = max(travelDaysRemaining, newTravelDays)
+            let activeTravelDays = travel.advanceRealRow(timezoneOffset: cycle.timezoneOffset)
             let recovery = recoveries[cycle.cycleID]
             // 行里没有入睡时刻（配不到主睡眠，或 sleepID 不一致被置 nil）时不给 LATE 任何依据，与行保持一致。
             let mainSleep = row.sleepOnset == nil
@@ -104,8 +102,6 @@ public enum ContextLabelSequencer {
                 labels.insert(.luteal)
             }
             result[cycle.cycleID] = labels
-            travelDaysRemaining = max(activeTravelDays - 1, 0)
-            lastRealCycle = cycle
         }
         return result
     }

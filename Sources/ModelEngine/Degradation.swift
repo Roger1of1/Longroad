@@ -88,7 +88,8 @@ extension Degradation {
         reason: "确认层连续两夜越阈，但当夜与前 2 夜呼吸率、皮温都没有基线 z（无基线或缺观测），次要通道门无从打开，不报红；统计量照常累积"
     )
 
-    static let hardwareChange = Degradation(
+    /// 公开：`EngineService` 在语义性全量重放里为补登的换设备日期补落这条降级事件时按它的 key 认（阶段 4 收口遗留项）。
+    public static let hardwareChange = Degradation(
         key: "engine.hardwareChange",
         reason: "WHOOP 硬件更换（设置里登记的日期）：五个 WHOOP 生理特征水平过程噪声 ×10 持续 14 天，急性检测器与 SWC 带重置，"
             + "滞后基线与 SWC 带只取本夜及之后的夜（规格 5.7）"

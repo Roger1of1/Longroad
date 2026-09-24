@@ -43,7 +43,7 @@ enum AnalysisFixture {
         func inputs(
             nextCycleDeviation: [String: Double] = [:],
             morningDeviation: [String: Double] = [:],
-            alcoholCycles: Set<String>? = nil
+            alcoholAnswers: [String: Bool]? = nil
         ) -> AnalysisInputs {
             AnalysisInputs(
                 units: units,
@@ -51,7 +51,7 @@ enum AnalysisFixture {
                 acuteCandidateCycles: acuteCycles,
                 nextCycleDeviation: nextCycleDeviation,
                 morningDeviation: morningDeviation,
-                alcoholCycles: alcoholCycles,
+                alcoholAnswers: alcoholAnswers,
                 unitDayIndex: dayIndex
             )
         }

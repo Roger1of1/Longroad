@@ -16,4 +16,6 @@ struct PreparedUnit: Sendable, Equatable {
     let tier: Double
     let restDay: Double
     let moderators: Set<AnalysisModerator>
+    /// 取值不可知的调节变量（目前只有 alcohol：导入过 journal、但这个单元的分析周期没有饮酒答案）。这些调节变量的拟合不用本单元。
+    let unknownModerators: Set<AnalysisModerator>
 }

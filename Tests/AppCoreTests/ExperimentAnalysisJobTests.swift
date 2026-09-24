@@ -256,7 +256,7 @@ struct ExperimentAnalysisJobTests {
         #expect(inputs.acuteCandidateCycles == ["cycle-1"])
         #expect(inputs.morningDeviation == ["cycle-0": 0.02, "cycle-1": -0.03])
         #expect(inputs.nextCycleDeviation == ["cycle-0": -0.03, "cycle-2": 0.04])
-        #expect(inputs.alcoholCycles == nil)
+        #expect(inputs.alcoholAnswers == nil)
         let days = units.map { inputs.unitDayIndex[$0.unitID] }
         let firstDay = try #require(days.first ?? nil)
         for (unit, day) in zip(units, days) {

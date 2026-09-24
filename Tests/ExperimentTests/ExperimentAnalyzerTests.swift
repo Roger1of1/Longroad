@@ -22,8 +22,13 @@ struct ExperimentAnalyzerTests {
         return copy
     }
 
-    static func analyze(_ simulation: ExperimentSimulator.Simulation, alcoholCycles: Set<String>? = nil) -> ExperimentAnalysis {
-        ExperimentAnalyzer.analyze(simulation.inputs(alcoholCycles: alcoholCycles), asOf: asOf)
+    static func analyze(_ simulation: ExperimentSimulator.Simulation, alcoholAnswers: [String: Bool]? = nil) -> ExperimentAnalysis {
+        ExperimentAnalyzer.analyze(simulation.inputs(alcoholAnswers: alcoholAnswers), asOf: asOf)
+    }
+
+    /// journal 饮酒答案：`cycles` 里每个周期都答了，`yes` 里的答「是」、其余答「否」。
+    static func answers(yes: Set<String>, over cycles: some Sequence<String>) -> [String: Bool] {
+        Dictionary(uniqueKeysWithValues: cycles.map { ($0, yes.contains($0)) })
     }
 
     static func estimate(n: Int = 80, lower: Double, upper: Double) -> FactorEstimate {
@@ -147,7 +152,7 @@ struct ExperimentAnalyzerTests {
         units[0] = AnalysisFixture.replacingWalk(units[0], pWalk: 0.5, walkBeforeHigh: true)
         let inputs = AnalysisInputs(
             units: units, dayLabels: [:], acuteCandidateCycles: [], nextCycleDeviation: [:], morningDeviation: [:],
-            alcoholCycles: nil, unitDayIndex: built.dayIndex
+            alcoholAnswers: nil, unitDayIndex: built.dayIndex
         )
         let rows = ExperimentAnalyzer.unitRows(ExperimentAnalyzer.prepare(inputs), outcome: .rating)
         #expect(rows.count == 2)
@@ -377,7 +382,7 @@ struct ExperimentAnalyzerTests {
         }
         let acute = Set(cycles.enumerated().filter { $0.offset % 7 == 3 }.map(\.element))
         let alcohol = Set(cycles.enumerated().filter { $0.offset % 3 == 1 }.map(\.element))
-        let truth = simulation.inputs(acuteCandidateCycles: acute, alcoholCycles: alcohol)
+        let truth = simulation.inputs(acuteCandidateCycles: acute, alcoholAnswers: Self.answers(yes: alcohol, over: cycles))
         let expected = ExperimentAnalyzer.analyze(truth, asOf: Self.asOf)
 
         // 单元记下的周期全是「前一天的」（结算前开的会话），分析周期由 unitCycleID 给回真的：分析逐位相同。
@@ -391,7 +396,7 @@ struct ExperimentAnalyzerTests {
             AnalysisInputs(
                 units: units, unitCycleID: unitCycleID, dayLabels: truth.dayLabels, acuteCandidateCycles: truth.acuteCandidateCycles,
                 nextCycleDeviation: truth.nextCycleDeviation, morningDeviation: truth.morningDeviation,
-                alcoholCycles: truth.alcoholCycles, unitDayIndex: truth.unitDayIndex
+                alcoholAnswers: truth.alcoholAnswers, unitDayIndex: truth.unitDayIndex
             )
         }
         #expect(ExperimentAnalyzer.analyze(inputs(units: stale, unitCycleID: mapping), asOf: Self.asOf) == expected)
@@ -430,14 +435,60 @@ struct ExperimentAnalyzerTests {
         }
 
         // 导入过 journal：alcohol 出现在末尾。
-        let alcohol = Set((0..<simulation.days).filter { $0 % 3 == 0 }.map { ExperimentSimulator.cycleID(day: $0) })
-        let withJournal = Self.analyze(simulation, alcoholCycles: alcohol)
+        let everyDay = (0..<simulation.days).map { ExperimentSimulator.cycleID(day: $0) }
+        let alcohol = Self.answers(yes: Set((0..<simulation.days).filter { $0 % 3 == 0 }.map { ExperimentSimulator.cycleID(day: $0) }), over: everyDay)
+        let withJournal = Self.analyze(simulation, alcoholAnswers: alcohol)
         #expect(withJournal.moderators.map(\.moderator) == ["WEEKEND", "TRAINING", "LATE", "lowTier", "alcohol"])
         #expect(withJournal.rating == rating)                               // 调节不改主分析
 
         // 两个因子都 < 150：不出。
-        let small = Self.analyze(ExperimentSimulator.run(ExperimentSimulator.Configuration(seed: 0x30E), outcomeUnits: 120), alcoholCycles: alcohol)
+        let small = Self.analyze(ExperimentSimulator.run(ExperimentSimulator.Configuration(seed: 0x30E), outcomeUnits: 120), alcoholAnswers: alcohol)
         #expect(small.moderators.isEmpty)
+    }
+
+    @Test("调节：journal 没覆盖的单元（占位日、导入时段之外）不进 alcohol 一项的拟合、不按「没喝」计；主分析与其余调节项逐位不变")
+    func alcoholModeratorSkipsUnansweredUnits() throws {
+        let simulation = ExperimentSimulator.run(ExperimentSimulator.Configuration(seed: 0x30F), outcomeUnits: 400)
+        let cutoff = simulation.days * 2 / 3
+        // 导入时段只到 2/3 处；其中每 11 天有一个没有答案的日（没戴 WHOOP 的占位日，journal 配不到周期）。
+        let covered = (0..<cutoff).filter { $0 % 11 != 5 }
+        let answers = Dictionary(uniqueKeysWithValues: covered.map { (ExperimentSimulator.cycleID(day: $0), $0 % 3 == 0) })
+        let partial = Self.analyze(simulation, alcoholAnswers: answers)
+        let without = Self.analyze(simulation)
+        #expect(partial.rating == without.rating, "主效应逐位不变")
+        #expect(partial.moderators.filter { $0.moderator != "alcohol" } == without.moderators)
+        let alcohol = partial.moderators.filter { $0.moderator == "alcohol" }
+        #expect(alcohol.map(\.factor) == [.walkLength, .readingInterval], "答了的单元里两个因子都 ≥ 150")
+
+        // 不可知的单元确实不在拟合里：每个单元的 alcohol 要么 1（答是）、要么 0（答否）、要么不可知（没答案），三者互斥。
+        let prepared = ExperimentAnalyzer.prepare(simulation.inputs(alcoholAnswers: answers))
+        for fact in prepared {
+            let answer = answers[fact.cycleID]
+            #expect(fact.moderators.contains(.alcohol) == (answer == true))
+            #expect(fact.unknownModerators == (answer == nil ? [.alcohol] : []))
+        }
+
+        // 旧口径（没答案按「没喝」）：参照组混进了不知道的日子，估计不同。
+        var asNo = answers
+        for day in 0..<simulation.days where asNo[ExperimentSimulator.cycleID(day: day)] == nil {
+            asNo[ExperimentSimulator.cycleID(day: day)] = false
+        }
+        let legacy = Self.analyze(simulation, alcoholAnswers: asNo)
+        #expect(legacy.rating == partial.rating)
+        #expect(legacy.moderators.filter { $0.moderator == "alcohol" } != alcohol)
+
+        // 导入时段之后的单元换了自评：主效应随之变了，alcohol 一项逐位不变——它们不在这一项的拟合里，
+        // 拟合里的行的 ȳprev 只看更早的日。
+        var perturbed = simulation
+        perturbed.units = simulation.units.map { unit in
+            guard let day = simulation.dayIndex[unit.unitID], day >= cutoff, let rating = unit.rating else { return unit }
+            var flipped = unit
+            flipped.rating = 6 - rating
+            return flipped
+        }
+        let moved = Self.analyze(perturbed, alcoholAnswers: answers)
+        #expect(moved.rating != partial.rating)
+        #expect(moved.moderators.filter { $0.moderator == "alcohol" } == alcohol)
     }
 
     // MARK: - 确定性与编码

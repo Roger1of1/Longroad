@@ -163,6 +163,56 @@ struct EngineServiceHardwareChangeTests {
         #expect(try await store.events(kind: EngineService.findingEventKind).count == findingsBefore + targetFindings)
     }
 
+    /// 库里 `engine.hardwareChange` 的 degraded 事件落在哪些周期（按落库顺序，重复的照列）。
+    private func hardwareChangeEventCycles(in store: VitalsStore) async throws -> [String] {
+        try await store.events(kind: EventLogEntry.degradedKind)
+            .filter { try JSONDecoder().decode(DegradationDetail.self, from: $0.detail).key == Degradation.hardwareChange.key }
+            .map(\.cycleID)
+    }
+
+    @Test("补登过去的换设备日期：语义性全量重放为那个旧天补落一条 engine.hardwareChange 降级事件；再做语义性重放（又补登一条）不重复，非语义的重放不补；删掉登记旧的那条留着")
+    func lateHardwareChangeBackfillsDegradedEvent() async throws {
+        let store = try makeStore()
+        let clock = SteppingClock(now)
+        func service(changes: [Date]) -> EngineService {
+            EngineService(
+                store: store, profile: profile, seed: seed, now: { clock.tick() }, engine: engine, hardwareChanges: { changes }
+            )
+        }
+        try await ingest(days(70), into: store)
+        _ = try await service(changes: []).run(upTo: CycleID("70"), forceReplay: false)
+        #expect(try await hardwareChangeEventCycles(in: store).isEmpty)
+        let degradedBefore = try await store.events(kind: EventLogEntry.degradedKind).count
+
+        // 补登第 30 天：第 30 行（周期 "31"）早已处理过，不在 R-17-2 的新天集合里。
+        let first = EngineFixtures.date(day: 30, hour: 12)
+        _ = try await service(changes: [first]).run(upTo: CycleID("70"), forceReplay: false)
+        #expect(try #require(try await replayEvents(in: store).last).reason == .hardwareChangesChanged)
+        #expect(try await hardwareChangeEventCycles(in: store) == ["31"])
+        // 其余旧天的降级不重写（降级是当时的事实）：只多了这一条与 R-17-2 集合（目标那一天）的。
+        let target = try #require(
+            EngineRunner.replay(
+                rows: try await referenceRows(days: 70, changes: [first]), profile: profile, seed: seed, calibrationSimulations: 200
+            ).outputs.last
+        )
+        #expect(try await store.events(kind: EventLogEntry.degradedKind).count == degradedBefore + 1 + target.degradations.count)
+
+        // 同一份登记再跑（非语义：强制重放）：不补。
+        _ = try await service(changes: [first]).run(upTo: CycleID("70"), forceReplay: true)
+        #expect(try await hardwareChangeEventCycles(in: store) == ["31"])
+
+        // 又补登第 50 天：再一次语义性全量重放，第 30 行那条不重复，第 50 行（周期 "51"）补一条。
+        let second = EngineFixtures.date(day: 50, hour: 12)
+        _ = try await service(changes: [first, second]).run(upTo: CycleID("70"), forceReplay: false)
+        #expect(try #require(try await replayEvents(in: store).last).reason == .hardwareChangesChanged)
+        #expect(try await hardwareChangeEventCycles(in: store) == ["31", "51"])
+
+        // 删掉第 30 天那条：语义性重放，旧的降级留着、不重复第 50 天的。
+        _ = try await service(changes: [second]).run(upTo: CycleID("70"), forceReplay: false)
+        #expect(try #require(try await replayEvents(in: store).last).reason == .hardwareChangesChanged)
+        #expect(try await hardwareChangeEventCycles(in: store) == ["31", "51"])
+    }
+
     /// 与 `EngineService` 同一套建行（标签、换设备标记）：新库跑一次、从假引擎外壳里拿它喂给引擎的行。
     private func referenceRows(days count: Int, changes: [Date]) async throws -> [FeatureRow] {
         let store = try makeStore()

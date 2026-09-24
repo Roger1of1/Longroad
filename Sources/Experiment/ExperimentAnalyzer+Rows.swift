@@ -31,7 +31,16 @@ extension ExperimentAnalyzer {
             if labels.contains(.training) { moderators.insert(.training) }
             if labels.contains(.late) { moderators.insert(.late) }
             if unit.statusTier == .care || unit.statusTier == .recover { moderators.insert(.lowTier) }
-            if inputs.alcoholCycles?.contains(cycle) == true { moderators.insert(.alcohol) }
+            // journal 的饮酒一问：答「是」取 1、答「否」取 0；导入过 journal 但这个周期没有答案（占位日、导入时段之外）不可知——
+            // 不当成「没喝」，alcohol 调节项的拟合不用它（`AnalysisInputs.alcoholAnswers`）。
+            var unknownModerators: Set<AnalysisModerator> = []
+            if let answers = inputs.alcoholAnswers {
+                switch answers[cycle] {
+                case true?: moderators.insert(.alcohol)
+                case false?: break
+                case nil: unknownModerators.insert(.alcohol)
+                }
+            }
             return PreparedUnit(
                 unit: unit,
                 cycleID: cycle,
@@ -44,7 +53,8 @@ extension ExperimentAnalyzer {
                 carryInterval: previous.map { centered(level: unit.carryIntervalHigh, p: $0.pInterval) } ?? 0,
                 tier: ExperimentConstants.Analysis.tierCode(unit.statusTier),
                 restDay: unit.isRestDay == true ? 1 : 0,
-                moderators: moderators
+                moderators: moderators,
+                unknownModerators: unknownModerators
             )
         }
     }
@@ -124,6 +134,7 @@ extension ExperimentAnalyzer {
                 tier: item.fact.tier,
                 restDay: item.fact.restDay,
                 moderators: item.fact.moderators,
+                unknownModerators: item.fact.unknownModerators,
                 latestStart: item.fact.unit.plannedStart
             )
         }

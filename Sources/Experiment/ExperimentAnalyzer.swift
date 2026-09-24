@@ -41,7 +41,7 @@ public enum ExperimentAnalyzer {
         let heartRate = outcomeAnalysis(.heartRate, rows: unitRows(prepared, outcome: .heartRate), columns: unitColumns)
         let distal = outcomeAnalysis(.distalHRV, rows: distalRows(prepared, inputs: inputs), columns: distalColumns)
         let moderators = rating.map {
-            moderatorEstimates(rows: ratingRows, mainFit: $0.fit, alcoholAvailable: inputs.alcoholCycles != nil)
+            moderatorEstimates(rows: ratingRows, mainFit: $0.fit, alcoholAvailable: inputs.alcoholAnswers != nil)
         } ?? []
         return ExperimentAnalysis(
             asOf: asOf,

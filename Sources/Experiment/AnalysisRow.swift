@@ -18,6 +18,8 @@ struct AnalysisRow: Sendable, Equatable {
     var morningDeviation: Double = 0
     /// 取值为 1 的调节变量。
     var moderators: Set<AnalysisModerator> = []
+    /// 取值不可知的调节变量（`PreparedUnit.unknownModerators`）：该调节变量的拟合不用这一行（`moderatorEstimates`），其余拟合照用。
+    var unknownModerators: Set<AnalysisModerator> = []
     /// 这一行数据里最晚的单元起点（单元级：该单元的 `plannedStart`；远端：该日最晚的单元）。不进设计矩阵，
     /// 只汇总成 `OutcomeAnalysis.latestUnitStart`，供生命周期判断这一周有没有新数据（裁定 R4-10-1）。
     var latestStart: Date = .distantPast

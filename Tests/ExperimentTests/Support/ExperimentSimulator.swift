@@ -58,14 +58,14 @@ struct ExperimentSimulator {
         /// 模拟到的日数（最后一日序号 + 1）。
         var days: Int
 
-        func inputs(acuteCandidateCycles: Set<String> = [], alcoholCycles: Set<String>? = nil) -> AnalysisInputs {
+        func inputs(acuteCandidateCycles: Set<String> = [], alcoholAnswers: [String: Bool]? = nil) -> AnalysisInputs {
             AnalysisInputs(
                 units: units,
                 dayLabels: dayLabels,
                 acuteCandidateCycles: acuteCandidateCycles,
                 nextCycleDeviation: nextCycleDeviation,
                 morningDeviation: morningDeviation,
-                alcoholCycles: alcoholCycles,
+                alcoholAnswers: alcoholAnswers,
                 unitDayIndex: dayIndex
             )
         }
