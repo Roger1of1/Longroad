@@ -253,6 +253,24 @@ struct ContextLabelerTests {
         #expect(!labels2.contains(.weekend))
     }
 
+    @Test("阶段 4 Task 3：给了 nextDayIsRestDay 就只看它（次日休息 ⇔ WEEKEND）；nil 时仍是周五、周六夜")
+    func weekendFollowsNextDayIsRestDay() {
+        // 1970-01-05（周一）22:00 UTC：次日是假日 → 打；1970-01-02（周五）22:00：次日调休上班 → 不打。
+        let monday = cycle(id: "m", startEpoch: 4 * 86400 + 22 * 3600, offset: 0, strain: 8)
+        let friday = cycle(id: "f", startEpoch: 86400 + 22 * 3600, offset: 0, strain: 8)
+        func weekend(_ cycle: CycleRecord, _ nextDayIsRestDay: Bool?) -> Bool {
+            ContextLabeler.labels(LabelInputs(
+                cycle: cycle, previousCycle: nil, mainSleep: nil,
+                strainPercentile90: 16, medianSleepOnsetSecondsOfDay: nil,
+                activeTravelDaysRemaining: 0, calendar: utc, nextDayIsRestDay: nextDayIsRestDay
+            )).contains(.weekend)
+        }
+        #expect(weekend(monday, true))
+        #expect(!weekend(friday, false))
+        #expect(!weekend(monday, nil))
+        #expect(weekend(friday, nil))
+    }
+
     @Test("中位入睡在午夜后、当晚更早入睡时不打 LATE")
     func notLateWhenEarlyBeforeMidnightMedian() {
         // 环形折返的第二行触发条件：中位入睡在凌晨，当晚提早入睡（前一晚深夜）

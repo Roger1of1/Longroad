@@ -14,19 +14,30 @@ struct UserReplayTests {
     private static let simulations = 300
     private static let days = 560
 
-    /// 4 个用户 × 空跑 / 急性注入 / 大幅度慢变化，整个套件共用一份（引擎只跑一次）。
+    /// 4 个用户 × 空跑 / 急性注入 / 大幅度慢变化 / 缓慢 RHR 上升，整个套件共用一份（引擎只跑一次）。
     private static let traces: [(user: SyntheticUser, trace: UserRunTrace)] = (0..<4).flatMap { index in
         let user = SyntheticUser.generate(populationSeed: seed, userIndex: index, dayRange: days...days)
         var memo = CalibrationMemo()
-        return [ReplayScenario.null, .acute, .slow(.large)].map { scenario in
-            let effects: [InjectedEffect]
-            switch scenario.effects {
-            case .none: effects = []
-            case .acute: effects = EffectSchedule.acute(for: user)
-            case .slow(let magnitude): effects = EffectSchedule.slow(for: user, magnitude: magnitude)
-            }
+        return [ReplayScenario.null, .acute, .slow(.large), .restingHeartRateRise].map { scenario in
             let trace = UserReplay.run(
-                user: user, scenario: scenario, effects: effects, calibrationSimulations: simulations, memo: &memo
+                user: user, scenario: scenario, effects: EffectSchedule.effects(for: scenario, user: user),
+                calibrationSimulations: simulations, memo: &memo
+            )
+            return (user, trace)
+        }
+    }
+
+    /// 生产引擎的冻结上限：报告第 11 节回放后控制者裁定 R4-5-1 采纳的 L = 28 天。写字面量，不引用引擎常量。
+    private static let productionCap = LevelFreezeCapVariant(capDays: 28)
+    /// 冻结上限变体 L = 10 天：同样 4 个用户，冻结上限影响的三个场景（`ReplayLab.freezeCapScenarios`）。
+    private static let capTen = LevelFreezeCapVariant(capDays: 10)
+    private static let capTenTraces: [(user: SyntheticUser, trace: UserRunTrace)] = (0..<4).flatMap { index in
+        let user = SyntheticUser.generate(populationSeed: seed, userIndex: index, dayRange: days...days)
+        var memo = CalibrationMemo()
+        return ReplayLab.freezeCapScenarios.map { scenario in
+            let trace = UserReplay.run(
+                user: user, scenario: scenario, effects: EffectSchedule.effects(for: scenario, user: user),
+                calibrationSimulations: simulations, memo: &memo, freezeCap: capTen
             )
             return (user, trace)
         }
@@ -200,6 +211,141 @@ struct UserReplayTests {
                 let delays = tally.detections[EffectGroup(kind: kind, scenario: .slow(.large))]?.delays ?? []
                 #expect(delays == (expected.map { [$0] } ?? []))
             }
+        }
+    }
+
+    // MARK: - 冻结上限（R4-5-1）
+
+    private func productionTrace(user: SyntheticUser, scenario: ReplayScenario) -> UserRunTrace? {
+        Self.traces.first { $0.user == user && $0.trace.scenario == scenario }?.trace
+    }
+
+    /// 采纳的冻结上限（ModelEngine 2.7.0）：生产引擎必须逐夜复现报告里的那个实验室变体。变体按报告写法构造（L 字面量 28），
+    /// 引擎常量或 `EngineRunner` 默认任何一边走样都会在这里翻红；「∞」一行在同一批轨迹上确实不同（上限在这里起过作用）。
+    @Test("采纳的冻结上限（2.7.0）：生产引擎的逐日轨迹与实验室变体「L = 28 天」整段逐位相同（空跑与缓慢 RHR 上升）；L = ∞ 的冻结日在这批轨迹上不同")
+    func productionMatchesAdoptedFreezeCapVariant() throws {
+        let adopted = LevelFreezeCapVariant(capDays: 28)
+        var bindingTraces = 0
+        for index in 0..<4 {
+            let user = SyntheticUser.generate(populationSeed: Self.seed, userIndex: index, dayRange: Self.days...Self.days)
+            var memo = CalibrationMemo()
+            for scenario in [ReplayScenario.null, .restingHeartRateRise] {
+                let lab = UserReplay.run(
+                    user: user, scenario: scenario, effects: EffectSchedule.effects(for: scenario, user: user),
+                    calibrationSimulations: Self.simulations, memo: &memo, freezeCap: adopted
+                )
+                let production = try #require(productionTrace(user: user, scenario: scenario))
+                #expect(lab == production, "用户 \(index) \(scenario.title)")
+                if LevelFreezeCapVariant(capDays: nil).frozenDays(in: production.days) != adopted.frozenDays(in: production.days) {
+                    bindingTraces += 1
+                }
+            }
+        }
+        #expect(bindingTraces > 0)
+    }
+
+    @Test("冻结上限变体（L = 10）只改 DLM：确认层统计量、红色、急性判定、标签、次要通道 z、行为层与生产引擎逐夜相同；水平确实不同")
+    func freezeCapLeavesDetectionUntouched() throws {
+        var levelDiffers = 0
+        for (user, variant) in Self.capTenTraces {
+            let production = try #require(productionTrace(user: user, scenario: variant.scenario))
+            #expect(variant.rows == production.rows)
+            #expect(variant.days.map(\.cusumStatistic) == production.days.map(\.cusumStatistic), "\(variant.scenario.title)")
+            #expect(variant.days.map(\.cusumIsRed) == production.days.map(\.cusumIsRed))
+            #expect(variant.days.map(\.acute) == production.days.map(\.acute))
+            #expect(variant.days.map(\.labels) == production.days.map(\.labels))
+            #expect(variant.days.map(\.respiratoryZ) == production.days.map(\.respiratoryZ))
+            #expect(variant.days.map(\.skinTempZ) == production.days.map(\.skinTempZ))
+            #expect(variant.days.map(\.behaviorFindings) == production.days.map(\.behaviorFindings))
+            #expect(variant.finalRelabels == production.finalRelabels)
+            if variant.days.map(\.rhrLevel) != production.days.map(\.rhrLevel) {
+                levelDiffers += 1
+            }
+        }
+        #expect(levelDiffers > 0)
+    }
+
+    /// SpO2 只有水平块（G = I、无回归）：冻结日（`.regressionOnly` 退化为不更新）水平与前一日逐位相同；有观测、不冻结、没有 TRAVEL
+    ///（`.none`）的日子水平必然移动。所以在「当夜有 SpO2 观测且没有 TRAVEL」的夜上，「水平与前一日相同」就是引擎当天的冻结信号——
+    /// 与实验室按轨迹独立重算的冻结日逐夜对照，核对 `LevelFreezeCapVariant.frozenDays` 的规则就是引擎的规则。
+    /// 唯一要跳过的是 δ_level 选定日的次日（首个打分日 + 85）：选定日第 6 步之后换入了影子的状态，次日的「前一日水平」是旧主滤波器的。
+    @Test("实验室按轨迹重算的冻结日与引擎逐夜一致：SpO2 水平与前一日相同 ⟺ 该 L 下冻结（L = 10 与生产引擎两种）；本段超过 10 天而解冻的夜确实出现过")
+    func labFrozenDaysMatchEngine() {
+        var checked = 0
+        var released = 0
+        let runs = Self.capTenTraces.map { (Self.capTen, $0.trace) } + Self.traces.map { (Self.productionCap, $0.trace) }
+        for (variant, trace) in runs {
+            let frozen = variant.frozenDays(in: trace.days)
+            let streaks = LevelFreezeCapVariant.positiveStreaks(in: trace.days)
+            let swapDay = trace.rows.firstIndex(where: \.isScored).map {
+                $0 + EngineParameters.FeatureModel.reselectionDaysAfterFirstScored + 1
+            }
+            for t in 1..<trace.days.count where t != swapDay {
+                let row = trace.rows[t]
+                guard row.isScored, row.spo2 != nil, !trace.days[t].labels.contains(.travel),
+                      let level = trace.days[t].spo2Level, let previous = trace.days[t - 1].spo2Level
+                else { continue }
+                #expect((level == previous) == frozen[t], "\(variant.name) \(trace.scenario.title) 第 \(t) 天")
+                checked += 1
+                if variant.capDays != nil, trace.days[t].cusumStatistic > 0, trace.days[t].layers.acuteCUSUM,
+                   streaks[t] > variant.capDays ?? .max {
+                    released += 1
+                }
+            }
+        }
+        #expect(checked > 5_000)
+        #expect(released > 20)
+    }
+
+    @Test("FreezeCapTally：感染检出与引擎现行的效应结果相同（红色逐夜相同）；空跑的段长与 L 无关；缓慢 RHR 上升在 4 个用户上都注入了；水平抬高只收数值完好的用户")
+    func freezeCapTallyMatchesEffectOutcomes() throws {
+        for index in 0..<4 {
+            let group = Self.capTenTraces.filter { $0.user.traits.userIndex == index }
+            let user = try #require(group.first?.user)
+            let traces = Dictionary(uniqueKeysWithValues: group.map { ($0.trace.scenario, $0.trace) })
+            let tally = FreezeCapTally(variant: Self.capTen, traces: traces, user: user)
+            let acute = try #require(productionTrace(user: user, scenario: .acute))
+            let null = try #require(productionTrace(user: user, scenario: .null))
+            let outcomes = EffectEvaluator.outcomes(trace: acute, nullTrace: null, cohort: user.traits.cohort)
+                .filter { $0.kind == .infection }
+            let infection = try #require(tally.detections[EffectGroup(kind: .infection, scenario: .acute)])
+            #expect(infection.total == outcomes.count && infection.total > 0)
+            #expect(infection.delays == outcomes.compactMap(\.delay))
+            #expect(infection.backgroundHits == outcomes.filter(\.backgroundHit).count)
+            #expect(tally.streakLengths == LevelFreezeCapVariant.streakLengths(in: null.days))
+            #expect(tally.null.redEvents == NullTally(trace: null, user: user).redEvents)
+            #expect(tally.detections[EffectGroup(kind: .restingHeartRateRise, scenario: .restingHeartRateRise)]?.total == 1)
+            // 水平抬高只收空跑与急性注入的睡眠 RHR 都数值完好的用户：完好则每簇一个峰值，否则一个不记。
+            let intact = [ReplayScenario.null, .acute].allSatisfy { traces[$0].map(FreezeCapTally.isRHRIntact) ?? false }
+            #expect(tally.infectionLevelPeaks.count == (intact ? outcomes.count : 0))
+            #expect(tally.nullNonFiniteUsers == (traces[.null].map(FreezeCapTally.isRHRIntact) == true ? 0 : 1))
+            #expect(tally.frozenDays <= tally.positiveDays)
+        }
+    }
+
+    // MARK: - DLM 数值完好（R4-5-2）
+
+    @Test("FeatureOutage 是第 11.3 节的口径：睡眠 RHR 失效 ⟺ 某天没有 rhrLevel（FreezeCapTally.isRHRIntact 为假），缺席天数逐条相同")
+    func featureOutageMatchesSection11Criterion() {
+        for (_, trace) in Self.traces + Self.capTenTraces {
+            let outage = FeatureOutage(trace: trace)
+            #expect(outage.engineDays == trace.days.count)
+            #expect(outage.failedUsers(.sleepRHR) == (FreezeCapTally.isRHRIntact(trace) ? 0 : 1))
+            #expect((outage.daysWithoutOutput[.sleepRHR] ?? 0) == trace.days.filter { $0.rhrLevel == nil }.count)
+            #expect((outage.daysWithoutOutput[.spo2] ?? 0) == trace.days.filter { $0.spo2Level == nil }.count)
+        }
+    }
+
+    /// 2.7.0 在这批夹具上：3 号用户（有经期记录的女性）的睡眠 RHR 在空跑第 159 天步前协方差已不正定（第一个回归系数的方差为负），
+    /// 此后该特征天天被 R-2-2 拒掉（第 11.3 节）。R4-5-2 的限制增益 Joseph 形式保证正定，所有轨迹每天都有全部特征的输出。
+    @Test("R4-5-2：4 个用户 × 4 个场景的生产引擎轨迹与 L = 10 的变体轨迹，每天 11 个特征都有 DLM 输出（2.7.0 的 3 号用户睡眠 RHR 自第 159 天起停摆）")
+    func everyFeatureHasOutputEveryDay() {
+        for (user, trace) in Self.traces + Self.capTenTraces {
+            let failed = trace.days.filter { !$0.featuresWithoutOutput.isEmpty }
+            #expect(failed.isEmpty, """
+                用户 \(user.traits.userIndex)·\(trace.scenario.title)：\(failed.count) 天有特征没有输出，\
+                首日第 \(failed.first?.row ?? -1) 行 \(failed.first.map { $0.featuresWithoutOutput.map(\.rawValue).sorted() } ?? [])
+                """)
         }
     }
 

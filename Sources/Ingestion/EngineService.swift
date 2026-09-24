@@ -21,7 +21,8 @@ import VitalsCore
 /// (iii) `rows[0...lastDayIndex]` 内容与上次一致——引擎自己看不出来，由调用方在目标之前的周期的记录 `.replaced`
 ///       （上一周期闭合、回看窗内别的睡眠被编辑）或 Apple 日聚合有新内容时传 `forceReplay`（承接清单 I1）；
 ///       目标自己的记录变了不必 `forceReplay`：目标没处理过就是增量，处理过由 (ii) 兜住；
-/// (iv) app 当前 `UserProfile` 与 `snapshot.profile` 相等（R-14-2：周期长度 28 → 30 改变状态布局，别处没有任何降级信号）。
+/// (iv) app 当前 `UserProfile` 与 `snapshot.profile` 相等（R-14-2：周期长度 28 → 30 改变状态布局，别处没有任何降级信号）；
+/// (v) 已处理过的行上的硬件更换标记与 `snapshot.hardwareChangeDays` 相同（阶段 4 Task 4，见「硬件更换」）。
 /// 另外 `engineVersion != ModelEngine.version`、没有快照、快照解不开也重放。多天推进：`for t in (lastDayIndex+1)...target`。
 ///
 /// # 事件（R-17-2、契约修订第 7 条）
@@ -31,6 +32,8 @@ import VitalsCore
 /// - `finding`：每条 `LongTermFinding` / `BehaviorFinding` 一条（`EngineFindingEvent`）。
 /// - `degraded`：`DailyEngineOutput.degradations` 逐条，以及同一集合的行里 recovery.sleepID ≠ 主睡眠 sleepID 的周期（R-17-4）。
 /// - `engineReplay`：每次全量重放（或从检查点续跑）一条摘要（`EngineReplayEvent`），记在目标周期名下。
+/// - `discountReselection`（ModelEngine 2.6.0）：δ_level 第 12 周重选的结果（detail = `DiscountReselection`），记在选定日的周期名下。
+///   这次算过的天里有选定日、且库里没有内容相同的一条才落（见「δ_level 重选」）。
 /// 同一次运行的全部事件共用一个 `recordedAt`（注入的时钟），一次 `appendEvents`；先写事件再存快照——
 /// 快照没存成会在下次重放里把事件再写一遍（可去重），事件没写成而快照存了就永远丢了那几天。
 ///
@@ -96,11 +99,38 @@ import VitalsCore
 /// 只在两种时候落：`isInconsistent` 与库里最近一条这种事件不同（翻转），或本次运行时刻所在的 ISO 周（`WeekIndex`，按目标周期的
 /// 时区）与那条事件的不同（规格 4.4「每周」的审计痕迹）；库里还没有这种事件也落。上一条从事件表读，不存内存——进程重启、
 /// 换一个服务实例都按同一份历史判定。读不到或解不开上一条按「没有」处理（多落一条审计，不因它让引擎运行失败）。
+///
+/// # 公共假日（阶段 4 Task 3）
+///
+/// 每次运行建行前调 `holidays`（组合根注入 `HolidayRegion.calendar(settings:locale:)`：居住地的内置静态表；默认只判星期）。
+/// 同一张表进建行（`FeatureRow.isWorkday`，规格 5.1 工作日二值项）与标签序列器（WEEKEND ⇔ 夜锚点日的次日休息，规格 5.2）。
+/// 行里的 `isWorkday` 与标签进 `FeatureRowDigest`：换表（设置页改了地区）让检查点对不上而整段重放，增量路径则与月经锚点一样
+/// 只对新行生效。表不覆盖本次写了事件的行的年份（或 12 月起不覆盖次年）时落 `holiday.yearNotCovered`（reason `"<区域>:<年>"`），
+/// 每个 (区域, 年) 一条：先比 `latestDegradationReason`，不同再整查这个 key 记过的 reason（一次运行落多条时它们共用 recordedAt，
+/// 「最近一条」不唯一）。这笔账读库失败只记日志，不挡引擎。
+///
+/// # 硬件更换（阶段 4 Task 4）
+///
+/// 每次运行建行前调 `hardwareChanges`（组合根注入 `ProfileSettings.whoopHardwareChanges`：用户登记的 WHOOP 更换时刻；默认空），
+/// `FeatureRowBuilder` 把每个时刻之后的第一行标为 `hardwareChanged`，引擎据此放宽过程噪声、重置检测器（规格 5.7，ModelEngine 2.5.0）。
+/// 换设备日期是**档案级**输入，与 `UserProfile` 同等对待：已处理过的行 `rows[0...lastDayIndex]` 上的标记与快照记下的
+/// `hardwareChangeDays` 不同（设置页改了日期、删了一条、补登一条过去的）→ 直接全量重放（`hardwareChangesChanged`），不试检查点，
+/// 整组检查点随之换掉；标记落在未处理的新行上（登记的是今天或将来）不算变化，增量照常推进。检查点的核对同样比这一项
+/// （行摘要 v3 也覆盖 `hardwareChanged`）。时刻是输入、不读时钟：同一组时刻与同一份库，全量重放与逐日推进逐位相同。
+///
+/// # δ_level 重选（阶段 4 Task 5）
+///
+/// 引擎在首个打分日 + 84 天那天把 `DailyEngineOutput.discountReselection` 置上（一次；冷启动重置后再一次）。它是诊断事件，
+/// 不按 R-17-2 的「新天」集合写，而按内容去重：这次逐日算过的输出里每个非 nil 的结果，与库里已记的 `discountReselection`
+/// 逐条比，都不同才落。于是日常增量走到选定日落一条；强制重放、续跑、导入后的 `noSnapshot` 重放重算出同一结果不再落；
+/// 引擎版本或档案变了、重放选出不同结果时补落一条——包括升级到 2.6.0 时已过第 12 周的用户（升级那次全量重放落第一条）。
+/// 读已记事件失败只记日志、照落（重复一条无害，消费方取最新；漏掉则要等下次全量重放）。
 public actor EngineService: EngineRunning {
 
     public static let engineRunEventKind = "engineRun"
     public static let findingEventKind = "finding"
     public static let replayEventKind = "engineReplay"
+    public static let discountReselectionEventKind = "discountReselection"
 
     /// 读取月经锚点的闭包；nil = 该档案没有锚点（男性、或无经期记录）。
     public typealias AnchorProvider = @Sendable () async throws -> MenstrualAnchor?
@@ -111,6 +141,8 @@ public actor EngineService: EngineRunning {
     private let now: @Sendable () -> Date
     private let engine: any EngineDriving
     private let anchorProvider: AnchorProvider?
+    private let holidays: @Sendable () -> HolidayCalendar
+    private let hardwareChanges: @Sendable () -> [Date]
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "engine")
     /// 串行队列的队尾：最后到达的那次运行（跑完或抛错都算结束）。下一次运行先等它。
     private var runQueueTail: Task<Void, Never>?
@@ -131,11 +163,15 @@ public actor EngineService: EngineRunning {
     /// - `now`：事件 `recordedAt` 的时钟；库代码不读系统时钟。
     /// - `engine`：生产用默认的 `EngineRunnerDriver()`，测试注入假引擎。
     /// - `anchorProvider`：月经锚点来源（见类型注释「月经锚点」）；默认 nil。
+    /// - `holidays`：居住地假日表（见类型注释「公共假日」）；默认只判星期（`.weekdayOnly`，与 ModelEngine 2.3.0 同口径）。
+    /// - `hardwareChanges`：用户登记的 WHOOP 硬件更换时刻（见类型注释「硬件更换」）；默认空（没有更换行，与 ModelEngine 2.4.0 同口径）。
     public init(
         store: VitalsStore, profile: UserProfile, seed: UInt64,
         now: @escaping @Sendable () -> Date,
         engine: any EngineDriving = EngineRunnerDriver(),
-        anchorProvider: AnchorProvider? = nil
+        anchorProvider: AnchorProvider? = nil,
+        holidays: @escaping @Sendable () -> HolidayCalendar = { .weekdayOnly },
+        hardwareChanges: @escaping @Sendable () -> [Date] = { [] }
     ) {
         self.store = store
         self.profile = profile
@@ -143,6 +179,8 @@ public actor EngineService: EngineRunning {
         self.now = now
         self.engine = engine
         self.anchorProvider = anchorProvider
+        self.holidays = holidays
+        self.hardwareChanges = hardwareChanges
     }
 
     /// 增量或全量：见类型注释。返回目标周期当天的输出；目标周期不在库里返回 nil（不调引擎、不写任何东西）。
@@ -167,6 +205,8 @@ public actor EngineService: EngineRunning {
     private func runSerially(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
         let timestamp = now()
         let anchor = await loadAnchor()
+        let holidays = self.holidays()
+        let hardwareChanges = self.hardwareChanges()
         let inputs = try await loadInputs()
 
         // 主睡眠配对索引建一次，建行、标签序列器、配对不一致检查三处共用（与逐周期 `DayBoundary.mainSleep` 逐项相等）。
@@ -176,10 +216,11 @@ public actor EngineService: EngineRunning {
         // 占位行号是 `missing-yyyy-MM-dd`，与 WHOOP 的数字周期号不会撞。
         let unlabeled = FeatureRowBuilder.rows(
             cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries,
-            appleDailies: inputs.appleDailies, labels: [:]
+            appleDailies: inputs.appleDailies, labels: [:], holidays: holidays, hardwareChanges: hardwareChanges
         )
         let labels = ContextLabelSequencer.labels(
-            cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor
+            cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor,
+            holidays: holidays
         )
         let allRows = unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         guard let targetIndex = allRows.firstIndex(where: { $0.cycleID == cycleID }) else {
@@ -318,6 +359,9 @@ public actor EngineService: EngineRunning {
             }
         }
 
+        // δ_level 重选（类型注释「δ_level 重选」）：这次算过的天里的选定结果，按内容去重。
+        entries += await discountReselectionEntries(computed, at: timestamp)
+
         // R-17-4：recovery 与主睡眠配对不一致，只对本次写了事件的行记（新处理的行 ∪ 目标）。
         let loggedCycleIDs = Set(rows.indices
             .filter { Self.isLogged($0, firstNewIndex: firstNewIndex, targetIndex: targetIndex) }
@@ -337,6 +381,10 @@ public actor EngineService: EngineRunning {
                 detail: try Self.encoder.encode(detail), at: timestamp
             ))
         }
+        // 阶段 4 Task 3：假日表不覆盖的年份，与 R-17-4 同一集合的行里查，每个 (区域, 年) 一条（类型注释「公共假日」）。
+        entries += await holidayCoverageEntries(
+            rows: rows.filter { loggedCycleIDs.contains($0.cycleID) }, holidays: holidays, at: timestamp
+        )
 
         // 跨源静息心率一致性（类型注释同名一节）：到目标为止的行，翻转或本周第一次运行才落事件。
         let crossSource = CrossSourceRHRCheck.evaluate(
@@ -450,6 +498,73 @@ public actor EngineService: EngineRunning {
         index >= firstNewIndex || index == targetIndex
     }
 
+    /// 类型注释「公共假日」：`rows` 里表外年份的 degraded 条目（按年升序）。常态（与最近一条相同）只读一次记忆；
+    /// 不同再整查这个 key 记过的全部 reason。读库失败只记日志、这次不落（下次运行再查），不挡引擎。
+    private func holidayCoverageEntries(
+        rows: [FeatureRow], holidays: HolidayCalendar, at timestamp: Date
+    ) async -> [(cycleID: String, kind: String, detail: Data, at: Date)] {
+        let gaps = HolidayRegion.uncoveredYears(rows: rows, holidays: holidays)
+        guard !gaps.isEmpty else { return [] }
+        let key = SettlementDegradation.holidayYearNotCovered
+        do {
+            let latest = try await store.latestDegradationReason(key: key)
+            var pending = gaps.filter { $0.reason != latest }
+            if !pending.isEmpty {
+                let recorded = Set(try await store.events(kind: EventLogEntry.degradedKind).compactMap { event -> String? in
+                    guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: event.detail),
+                          detail.key == key else { return nil }
+                    return detail.reason
+                })
+                pending = pending.filter { !recorded.contains($0.reason) }
+            }
+            for gap in pending {
+                logger.notice("假日表不覆盖 \(gap.reason, privacy: .public)：这些夜的 WEEKEND 与工作日二值项只判星期")
+            }
+            return try pending.map { gap in
+                (
+                    cycleID: gap.cycleID.rawValue, kind: EventLogEntry.degradedKind,
+                    detail: try Self.encoder.encode(DegradationDetail(key: key, reason: gap.reason)), at: timestamp
+                )
+            }
+        } catch {
+            logger.error("假日表覆盖检查失败，这次不落 degraded：\(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    /// 类型注释「δ_level 重选」：`outputs` 里每个非 nil 的 `discountReselection`，库里（含本次已排的）没有内容相同的一条才落。
+    private func discountReselectionEntries(
+        _ outputs: [DailyEngineOutput], at timestamp: Date
+    ) async -> [(cycleID: String, kind: String, detail: Data, at: Date)] {
+        let found = outputs.compactMap { output in output.discountReselection.map { (cycleID: output.cycleID, reselection: $0) } }
+        guard !found.isEmpty else { return [] }
+        var recorded: [DiscountReselection] = []
+        do {
+            recorded = try await store.events(kind: Self.discountReselectionEventKind).compactMap {
+                try? Self.decoder.decode(DiscountReselection.self, from: $0.detail)
+            }
+        } catch {
+            logger.error("读取 discountReselection 事件失败，本次照落：\(String(describing: error), privacy: .public)")
+        }
+        var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
+        for item in found where !recorded.contains(item.reselection) {
+            guard let detail = try? Self.encoder.encode(item.reselection) else { continue }
+            entries.append((cycleID: item.cycleID.rawValue, kind: Self.discountReselectionEventKind, detail: detail, at: timestamp))
+            recorded.append(item.reselection)
+            logger.notice(
+                "δ_level 重选（第 \(item.reselection.dayIndex, privacy: .public) 天）：\(Self.describe(item.reselection), privacy: .public)"
+            )
+        }
+        return entries
+    }
+
+    /// 日志用的一句话：各键「键=选定 δ（理由）」，按 `FeatureKey.allCases` 的顺序。
+    private static func describe(_ reselection: DiscountReselection) -> String {
+        FeatureKey.allCases.compactMap { key in
+            reselection.choices[key].map { "\(key.rawValue)=\($0.chosen)（\($0.reason.rawValue)）" }
+        }.joined(separator: "，")
+    }
+
     /// 月经锚点：没有来源是 nil；读取失败沿用快照里上次运行用的锚点（类型注释「月经锚点」），失败只记日志，引擎照常运行。
     private func loadAnchor() async -> MenstrualAnchor? {
         guard let anchorProvider else { return nil }
@@ -483,7 +598,7 @@ public actor EngineService: EngineRunning {
         return Inputs(cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: appleDailies)
     }
 
-    /// 重放、续跑还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → forceReplay → 历史错位 → 目标已处理 → 推进。
+    /// 重放、续跑还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → 硬件更换标记 → forceReplay → 历史错位 → 目标已处理 → 推进。
     /// `forceReplay` 与「目标已处理」两处先试从检查点续跑（`resumableCheckpoint`），不成再全量重放。
     /// `history` 是库里的**全部**行（含目标之后的），快照的 `lastCycleID` 要在整段历史里找——重跑更早的一天时
     /// 目标之前的切片里根本没有它，那是「目标已处理」而不是「历史错位」。`rows` 是到目标为止的那一段。
@@ -514,6 +629,12 @@ public actor EngineService: EngineRunning {
             logger.notice("用户档案与快照不一致，全量重放")
             return .replay(reason: .profileChanged, previousLastDayIndex: snapshot.lastDayIndex)
         }
+        // 前置条件 (v)（阶段 4 Task 4）：换设备日期与档案同级。已处理过的行上的更换标记变了，增量只推进新行，会带着按旧日期
+        // 算出的状态静默错下去；续跑有行摘要兜着不会错，但与档案变化一样直接全量重放、整组换掉检查点。
+        guard Self.hardwareChangeDays(in: history, through: snapshot.lastDayIndex) == (snapshot.hardwareChangeDays ?? []) else {
+            logger.notice("WHOOP 换设备日期与快照不一致，全量重放")
+            return .replay(reason: .hardwareChangesChanged, previousLastDayIndex: snapshot.lastDayIndex)
+        }
         // 前置条件 (iii)：调用方发现历史观测变了。
         if forceReplay {
             return await replayOrResume(
@@ -535,6 +656,12 @@ public actor EngineService: EngineRunning {
             )
         }
         return .advance(from: snapshot)
+    }
+
+    /// `rows[0...last]`（截到行数以内）里 `hardwareChanged` 的下标，升序——与引擎在 `EngineSnapshot.hardwareChangeDays` 里记下的同一口径。
+    private static func hardwareChangeDays(in rows: [FeatureRow], through last: Int) -> [Int] {
+        guard last >= 0, !rows.isEmpty else { return [] }
+        return (0...min(last, rows.count - 1)).filter { rows[$0].hardwareChanged }
     }
 
     /// 能从检查点续跑就续跑，否则全量重放（同一个理由）。
@@ -590,6 +717,7 @@ public actor EngineService: EngineRunning {
                   saved.engineVersion == ModelEngine.version,
                   saved.profile == profile, saved.seed == seed, saved.anchor == anchor,
                   saved.calibrationSimulations == engine.calibrationSimulations,
+                  (saved.hardwareChangeDays ?? []) == Self.hardwareChangeDays(in: rows, through: candidate.index),
                   checkpoint.rowsDigest == digests[candidate.index] else {
                 logger.notice("检查点 \(candidate.index, privacy: .public) 与当前的行或配置对不上，跳过")
                 continue

@@ -18,12 +18,17 @@ public struct LabelInputs: Sendable {
     /// 上一次旅行还剩多少天未消化。由调用方按前一日结果递减后传入。
     public let activeTravelDaysRemaining: Double
     public let calendar: Calendar
+    /// 这一夜的锚点日 D（`FeatureRow.nightAnchorDate`，R-1-13）的**次日** D + 1 是否休息日（阶段 4 Task 3：
+    /// `HolidayCalendar.dayKind`，Ingestion 的 `ContextLabelSequencer` 按居住地假日表算好传入）。
+    /// WEEKEND ⇔ 它为 true。nil = 旧规则（D 是周五或周六），与 ModelEngine 2.3.0 逐位相同。
+    public let nextDayIsRestDay: Bool?
 
     public init(
         cycle: CycleRecord, previousCycle: CycleRecord?, mainSleep: SleepRecord?,
         strainPercentile90: Double?, strainTwoCyclesAgo: Double? = nil,
         medianSleepOnsetSecondsOfDay: TimeInterval?,
-        activeTravelDaysRemaining: Double, calendar: Calendar
+        activeTravelDaysRemaining: Double, calendar: Calendar,
+        nextDayIsRestDay: Bool? = nil
     ) {
         self.cycle = cycle
         self.previousCycle = previousCycle
@@ -33,6 +38,7 @@ public struct LabelInputs: Sendable {
         self.medianSleepOnsetSecondsOfDay = medianSleepOnsetSecondsOfDay
         self.activeTravelDaysRemaining = activeTravelDaysRemaining
         self.calendar = calendar
+        self.nextDayIsRestDay = nextDayIsRestDay
     }
 }
 
@@ -105,7 +111,11 @@ public enum ContextLabeler {
         return delta >= lateOnsetThreshold
     }
 
+    /// 规格 5.2 WEEKEND「周五、周六夜及公共假日」的可执行形式（阶段 4 Task 3）：**夜 D 打标签 ⇔ D + 1 是休息日**。
+    /// `nextDayIsRestDay` 由调用方按假日表算好；nil 时走下面的旧规则（D ∈ {周五, 周六}）——只判星期时
+    /// D + 1 ∈ {周六, 周日} ⇔ D ∈ {周五, 周六}，两条路逐日相同（`HolidayLabelingTests.weekdayOnlyMatchesLegacyRule`）。
     private static func isWeekend(_ inputs: LabelInputs) -> Bool {
+        if let nextDayIsRestDay = inputs.nextDayIsRestDay { return nextDayIsRestDay }
         // R-1-13(2026-09-18 地基闸修正):`cycle.start` 是入睡时刻(WHOOP 模型,周期以主睡眠入睡划界，
         // 不是旧模型里的"醒来")。凌晨入睡时直接取 `cycle.start` 的当地日会把这一夜系统性错记到下一天——
         // 周六 00:30 入睡的当地日期是周日、漏打 WEEKEND；周四 00:30 入睡的当地日期是周五、误打。

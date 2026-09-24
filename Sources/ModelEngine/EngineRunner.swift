@@ -16,17 +16,21 @@ public enum EngineRunner {
 
     /// 从头重放。rows 必须下标连续（缺失周期已占位）。`calibrationSimulations` 只给测试用小预算（线上取默认 10⁴，R-2-4）。
     /// `anchor`：月经锚点（阶段 3 Task 2），存进快照，全程用同一个；nil 时相位走 dayIndex 占位。
+    /// `levelFreezeCapDays`：确认层统计量连续 > 0 期间冻结 DLM 水平的上限天数（规格 7.1，控制者裁定 R4-5-1；语义见
+    /// `UnivariateCUSUM.step`）。生产调用方不传，取 `EngineParameters.CUSUM.levelFreezeCapDays`（28 天，ModelEngine 2.7.0）；
+    /// 别的值只给回放实验室的变体与测试。nil = 不设上限（2.6.0 的规则，逐位相同）。
     public static func replay(
         rows: [FeatureRow],
         profile: UserProfile,
         seed: UInt64,
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
-        anchor: MenstrualAnchor? = nil
+        anchor: MenstrualAnchor? = nil,
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var memo = CalibrationMemo()
         return replay(
             rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
-            memo: &memo
+            memo: &memo, levelFreezeCapDays: levelFreezeCapDays
         )
     }
 
@@ -38,55 +42,64 @@ public enum EngineRunner {
         seed: UInt64,
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil,
-        memo: inout CalibrationMemo
+        memo: inout CalibrationMemo,
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
         )
-        // 运行内复用的派生量与缓存（不进快照）：整段重放只建一次。
-        var context = EngineRunContext(profile: snapshot.profile)
+        // 运行内复用的派生量与缓存（不进快照）：整段重放只建一次；δ_level 选定或冷启动重置后由第 6 步就地重建模型。
+        var context = EngineRunContext(profile: snapshot.profile, discountSelection: snapshot.discountSelection)
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
-            outputs.append(advance(&snapshot, rows: rows, at: t, context: &context, memo: &memo))
+            outputs.append(advance(
+                &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays
+            ))
         }
         return (snapshot: snapshot, outputs: outputs)
     }
 
     /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。档案取 `snapshot.profile`（R-14-2）。
     /// `rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
+    /// `levelFreezeCapDays` 同 `replay`：同一条快照逐日推进时必须始终传同一个值（增量 = 全量只在同一上限下成立）。
     public static func advance(
-        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int,
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
     ) -> DailyEngineOutput {
         var memo = CalibrationMemo()
-        return advance(&snapshot, rows: rows, at: t, memo: &memo)
+        return advance(&snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays)
     }
 
     /// 同上，AR(1) 校准经 `memo` 记忆化（见带 `memo` 的 `replay`）。结果与不带备忘的 `advance` 逐位相同。
     public static func advance(
-        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo,
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
     ) -> DailyEngineOutput {
-        var context = EngineRunContext(profile: snapshot.profile)
-        return advance(&snapshot, rows: rows, at: t, context: &context, memo: &memo)
+        var context = EngineRunContext(profile: snapshot.profile, discountSelection: snapshot.discountSelection)
+        return advance(
+            &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays
+        )
     }
 
     // MARK: - 流水线本体
 
     /// 一天的流水线。`context` 是运行内复用、不进快照的派生量与缓存（`EngineRunContext`），必须按 `snapshot.profile`
-    /// 与同一份 `rows` 建；`memo` 是跨运行的校准备忘。
+    /// 与同一份 `rows` 建；`memo` 是跨运行的校准备忘；`levelFreezeCapDays` 见 `replay`。
     static func advance(
         _ snapshot: inout EngineSnapshot,
         rows: [FeatureRow],
         at t: Int,
         context: inout EngineRunContext,
-        memo: inout CalibrationMemo
+        memo: inout CalibrationMemo,
+        levelFreezeCapDays: Int?
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
         let baselineOptions = BaselineOptions.forProfile(profile)
         var degradations: [Degradation] = []
 
-        // 第 0 步：连续性、连续缺失重置、首个打分日。
+        // 第 0 步：连续性、连续缺失重置、硬件更换、首个打分日。
         // 重置看主通道滤波器**到 t−1 为止**的连续缺失；缺失期间每天命中，重置是幂等的，照做不误。
         // 降级只在跨过阈值的那一天记一次（15 天 → detectors、61 天 → coldStart）：门控键的连续缺失每次 advance 恰好 +1，
         // 所以转换日唯一；缺失 90 天回来是两条 reset 事件，不是 76 条。
@@ -107,6 +120,13 @@ public enum EngineRunner {
             if missingBefore == EngineParameters.ColdStart.coldStartResetMissingDays + 1 {
                 degradations.append(.reset(.coldStart, consecutiveMissingDays: missingBefore))
             }
+        }
+        // WHOOP 硬件更换（规格 5.7，阶段 4 Task 4）：设置里登记的更换日期之后的第一行。五个 WHOOP 生理特征水平过程噪声 ×10
+        // 持续 14 天、急性检测器与 SWC 带重置（`EngineSnapshot.applyHardwareChange`）；滞后基线与 SWC 带的下界不在这里，
+        // 它们每天从 rows 自己找（`HardwareChangeFloor`）。放在连续缺失重置之后：两者同日发生时都照做，互不抵消。
+        if row.hardwareChanged {
+            snapshot.applyHardwareChange(at: t)
+            degradations.append(.hardwareChange)
         }
         if snapshot.firstScoredDay == nil, row.isScored {
             snapshot.firstScoredDay = t
@@ -181,6 +201,8 @@ public enum EngineRunner {
         // 确认成立（连续两夜越阈）还要过次要通道门（2.2.0；2.3.0 起 R4 热夜的皮温不算，`secondaryGateOpen`）才是红：写 lastRedDay、清零（一次事件报一次）；
         // 输出与冻结信号都按归零前的统计量（Task 9 语义澄清第 3 条）。门没开：不报、不清零——`alarmDay` 留在当夜，统计量照常
         // 累积，次夜仍越阈就再确认一次、再看一次门（与回放实验室 `CUSUMVariant` 的连续计数 ≥ 2 同一语义）。
+        // 冻结上限（R4-5-1）：本段统计量连续 > 0 超过 `levelFreezeCapDays` 天后冻结信号为假、DLM 水平恢复更新；统计量、越阈、
+        // 确认与门都不看它（`UnivariateCUSUM.step`）。清零（红色、R3 撤销、两种重置、硬件更换）连同本段天数一起清。
         var cusumStatistic = 0.0
         var cusumIsRed = false
         var cusumGateWithheld = false
@@ -194,7 +216,8 @@ public enum EngineRunner {
                 ? baseline?.z[.sleepRHR]
                 : nil
             let step = UnivariateCUSUM.step(
-                &snapshot.cusum, residual: residual, thresholdMultiplier: acuteStep.thresholdMultiplier, dayIndex: t
+                &snapshot.cusum, residual: residual, thresholdMultiplier: acuteStep.thresholdMultiplier, dayIndex: t,
+                levelFreezeCapDays: levelFreezeCapDays
             )
             cusumStatistic = step.statistic
             cusumFrozen = step.freezesLevel
@@ -214,6 +237,8 @@ public enum EngineRunner {
 
         // 第 6 步：各特征 DLM（规格 5.1 / 5.2）。冻结信号先于 DLM 生效；对 11 个键传同一个 cusumFrozen，
         // 键的区分在 FeatureFilter.mask 里（R-6-1）。遍历按 FeatureKey.allCases 固定顺序，结果只写字典值。
+        // 主滤波器按各键当前的 δ_level 建模型（2.6.0）：选定日的次日、冷启动重置当天在这里就地重建。
+        context.synchronize(with: snapshot.discountSelection)
         var features: [FeatureKey: FeatureDailyOutput] = [:]
         // 同一天里 df 相同的特征共用一次 t 分位数（二分反解约 0.2 ms；天天有观测的特征 n_t 序列完全相同）。
         // 只按精确 df 查表、不遍历，结果与逐个计算逐位相同。
@@ -251,7 +276,15 @@ public enum EngineRunner {
             }
             snapshot.filters[key] = state
             features[key] = output
+            snapshot.discountSelection.recordMain(step.logPredictiveDensity, for: key)
         }
+        // 第 6b 步：δ_level 重选（规格 5.1 / 14，ModelEngine 2.6.0）。收集期里影子与主滤波器同输入步进；首个打分日 + 84 天那天判定，
+        // 选中的影子整体换入主滤波器（当天输出仍是 0.97 的，次日起按选定 δ）。
+        stepShadows(
+            &snapshot, rows: rows, at: t, todayRow: todayRow, regressors: regressors, cusumFrozen: cusumFrozen,
+            context: context, quantileByDF: &quantileByDF
+        )
+        let discountReselection = reselectIfDue(&snapshot, at: t)
 
         // 第 7 步：SWC 带（规格 5.5）。7 日均值含当夜，所以判定夜的临时 EXOGENOUS 也要进 overrides[t]；未激活不调 step。
         // 校准夜由 SWCBand 自己按 isDetectorEligible 剔除（建立窗、重算窗、7 日均值、Kiviniemi 都不看它）。
@@ -276,6 +309,9 @@ public enum EngineRunner {
             .map { t - $0 >= EngineParameters.LongTerm.evaluationIntervalDays } ?? true
         if active.longTerm, longTermDue {
             let windowStart = max(0, t - (EngineParameters.LongTerm.cumulativeWindowDays - 1))
+            // WHOOP 硬件更换后不另设静默期（2.6.0 撤掉 Task 4 的 70 天补丁）：×10 只加在水平那一格（R4-4-1），趋势斜率不吸收设备阶跃，
+            // +8 / +12 / −8 bpm 的阶跃在更换后 120 天内不被报成 8 周累计变化（−12 bpm 在真实量级噪声下处于 MCID 边缘，见 2.6.0 版本说明与
+            // `HardwareChangeEngineTests`）。
             for key in Runner.longTermKeys {
                 guard let state = snapshot.filters[key] else { continue }
                 var sampleCount = 0
@@ -361,7 +397,8 @@ public enum EngineRunner {
             kiviniemiTrigger: kiviniemiTrigger,
             longTermFindings: longTermFindings,
             behaviorFindings: behaviorFindings,
-            degradations: degradations
+            degradations: degradations,
+            discountReselection: discountReselection
         )
     }
 
@@ -428,7 +465,7 @@ public enum EngineRunner {
     /// 规格 5.6 / R-4-6：第 15 个 SCORED 夜（滤波器计数已到 14 且今夜将计入）用前 14 个计数夜的均值替换 lnRMSSD 先验均值，
     /// 只换 `dlm.mean[0]`，协方差与 n、S 保留。前 14 夜从 t−1 往前按有效标签收集「打分且观测非 nil」的夜；
     /// 凑不满 14 个（只在改标把已计数夜事后隐藏时发生）不替换：`prior(warmup:)` 对 <14 个值会退回表值，反而倒退。
-    private static func replaceLnRMSSDPriorMeanIfDue(
+    static func replaceLnRMSSDPriorMeanIfDue(
         _ state: inout FeatureFilterState,
         rows: [FeatureRow],
         at t: Int,
@@ -459,7 +496,7 @@ public enum EngineRunner {
     /// R-2-2：`DLMStep` 的每个数、更新后状态的每个数、以及区间半宽都必须有限，否则返回 nil（调用方回退状态、记 nonFinite）。
     /// 半宽 = t_{(1+0.90)/2, n_t} · √levelVariance；df ≤ 0 时 `studentTQuantile` 返回 NaN，同样被挡下。
     /// `ClosedRange` 对 NaN 端点会 trap，所以有限性必须先判。`quantileByDF` 是当天按 df 去重的分位数缓存。
-    private static func finiteOutput(
+    static func finiteOutput(
         step: DLMStep, state: FeatureFilterState, quantileByDF: inout [Double: Double]
     ) -> FeatureDailyOutput? {
         let optionals: [Double?] = [

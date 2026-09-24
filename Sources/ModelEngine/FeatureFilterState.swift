@@ -16,8 +16,9 @@ public struct FeatureFilterState: Sendable, Equatable, Codable {
     public var scoredNightCount: Int
     /// 规格 5.7：硬件更换后过程噪声 ×10 的剩余天数（日历天，缺失日也计）。
     /// 触发方把它置为 `EngineParameters.hardwareChangeDurationDays`，`FeatureFilter.step` 每推进一天递减一次，到 0 停止。
-    /// 触发判定不在本类型里：R-6-2 把它推迟到阶段 3（需要 WHOOP body measurement 端点），阶段 2 的 `EngineRunner` 永不置位。
-    /// 状态按特征各自一份，触发方只对 WHOOP 来源的特征置位。
+    /// 触发判定不在本类型里：阶段 4 Task 4 起由 `EngineRunner` 第 0 步在 `FeatureRow.hardwareChanged` 的行置位
+    ///（`EngineSnapshot.applyHardwareChange`，用户在设置里登记的更换日期；自动检测不做）。
+    /// 状态按特征各自一份，触发方只对 WHOOP 来源的特征（`EngineParameters.hardwareChangeFeatureKeys`）置位。
     public var hardwareChangeDaysRemaining: Int
     /// 该特征连续多少天没有可用观测（标签把观测置 nil、未打分、占位行都算；TRAVEL 与协变量缺失有观测，不算）。
     /// 供 `ColdStartGate.resetKind(consecutiveMissingDays:)`：>14 天重置检测器，>60 天重新冷启动（规格 5.7）。

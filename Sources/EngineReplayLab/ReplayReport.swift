@@ -5,21 +5,30 @@ import ModelEngine
 /// 原因分析与建议参数是人写的，放在标记之外，重跑命令不会覆盖。
 public enum ReplayReport {
 
-    /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，都冻结：现行引擎已经复现不了它们
-    ///（门、去月份项、R4 热夜的皮温不算先后进了引擎）。重跑只写最新一节（第 10 节）。
+    /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，第 10 节是 2.3.0，第 11 节是 2.7.0，都冻结：
+    /// 现行引擎已经复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限、部分更新的修法先后进了引擎）。
+    /// 重跑只写最新一节（第 12 节）。
     public enum Section: Sendable, CaseIterable {
         /// 第 8 节：2026-09-23，ModelEngine 2.1.0。只留作历史，命令行不再写它。
         case preAdoption
         /// 第 9 节：控制者 2026-09-24 采纳推荐组合之后的生产引擎（2.2.0）。只留作历史，命令行不再写它。
         case adopted
-        /// 第 10 节：控制者 2026-09-24 按第 9.4 节采纳「R4 热夜的皮温不计入门」之后的生产引擎（2.3.0 起）。命令行的 `--output` 写这里。
+        /// 第 10 节：控制者 2026-09-24 按第 9.4 节采纳「R4 热夜的皮温不计入门」之后的生产引擎（2.3.0）。只留作历史，命令行不再写它。
         case r4Aligned
+        /// 第 11 节：确认层冻结上限（控制者裁定 R4-5-1，2.7.0）——各 L 的引擎重跑与采纳后的生产引擎。只留作历史，命令行不再写它
+        ///（它的睡眠 RHR 数字带着 `.regressionOnly` 的数值失效）。
+        case freezeCap
+        /// 第 12 节：`.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，2.8.0 起）之后的生产引擎重跑。
+        /// 命令行的 `--output` 写这里。
+        case partialUpdateFix
 
         public var beginMarker: String {
             switch self {
             case .preAdoption: "<!-- replay-results:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .adopted: "<!-- replay-results-adopted:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .r4Aligned: "<!-- replay-results-r4-aligned:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .freezeCap: "<!-- replay-results-freeze-cap:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .partialUpdateFix: "<!-- replay-results-partial-update:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -28,21 +37,25 @@ public enum ReplayReport {
             case .preAdoption: "<!-- replay-results:end -->"
             case .adopted: "<!-- replay-results-adopted:end -->"
             case .r4Aligned: "<!-- replay-results-r4-aligned:end -->"
+            case .freezeCap: "<!-- replay-results-freeze-cap:end -->"
+            case .partialUpdateFix: "<!-- replay-results-partial-update:end -->"
             }
         }
 
-        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…，与第 8 节的「A.」…分开。
+        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…，与第 8 节的「A.」…分开。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
             case .adopted: "9."
             case .r4Aligned: "10."
+            case .freezeCap: "11."
+            case .partialUpdateFix: "12."
             }
         }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
-    public static func embed(_ generated: String, into document: String, section: Section = .r4Aligned) -> String {
+    public static func embed(_ generated: String, into document: String, section: Section = .partialUpdateFix) -> String {
         guard let begin = document.range(of: section.beginMarker),
               let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
             return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
@@ -51,7 +64,7 @@ public enum ReplayReport {
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String, section: Section = .r4Aligned) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .partialUpdateFix) -> String {
         let out = sections(results, command: command)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
@@ -69,6 +82,10 @@ public enum ReplayReport {
         out += longTermVariants(results)
         out += behaviorVariants(results)
         out += bundles(results)
+        out += freezeCapVariants(results)
+        out += freezeCapProtection(results)
+        out += freezeCapIntact(results)
+        out += featureOutages(results)
         return out
     }
 
@@ -281,7 +298,8 @@ public enum ReplayReport {
         return "### G. 有效应：检出率与检出延迟\n\n"
             + table(["效应", "场景", "次数", "检出率", "95% 区间", "同窗背景", "延迟中位（四分位）", "R2 黄", "R3 撤销"], rows)
             + "\n检出判据：感染 / 疫苗 = 确认层红色（窗 = 簇首夜至簇末 + 2 夜 / 首夜起 6 夜）；VO2 = 长期层 VO2 max 恶化发现；"
-            + "步数 = 行为层步数发现；作息 = 行为层睡眠中点 SD 发现（窗 = 开始后 112 夜）。同窗背景 = 成对空跑在同一窗口同一判据命中的比例；"
+            + "步数 = 行为层步数发现；作息 = 行为层睡眠中点 SD 发现；睡眠 RHR 缓慢上升 = 长期层睡眠 RHR 恶化发现"
+            + "（慢变化的窗 = 开始后 112 夜）。同窗背景 = 成对空跑在同一窗口同一判据命中的比例；"
             + "延迟从效应首夜算，单位夜（0 = 首夜当晚）。95% 区间是 Wilson 区间，把每个效应当独立样本；同一用户的几次效应相关，"
             + "真实区间略宽。\n\n"
     }
@@ -384,6 +402,171 @@ public enum ReplayReport {
             + "\n规格目标：无意义推送 ≤ 6 / 年（规格 2）、≤ 12 / 年（规格 7.4）；感染检出约 70–80%（规格 7.1）。"
             + "无意义推送按红色事件（7 天合并）计；推送上界按原始红色计（规格 7.1 允许同一事件 7 天内再报 1 次升级，"
             + "实际推送介于两者之间）。行为层的「红色后 14 天屏蔽」按该组合自己的红色算。\n\n"
+    }
+
+    // MARK: - 冻结上限（R4-5-1）
+
+    static func freezeCapVariants(_ results: ReplayResults) -> String {
+        let variants = results.configuration.levelFreezeCaps
+        guard !variants.isEmpty else { return "" }
+        let riseGroup = EffectGroup(kind: .restingHeartRateRise, scenario: .restingHeartRateRise)
+        let rows = variants.map { variant -> [String] in
+            let tally = results.freezeCapVariant(variant)
+            let null = tally.null
+            let infection = tally.detections[EffectGroup(kind: .infection, scenario: .acute)] ?? DetectionTally()
+            let rise = tally.detections[riseGroup] ?? DetectionTally()
+            let red = NullTally.rate(null.redEvents, perDays: null.cusumDays)
+            let weeks = NullTally.rate(null.findingWeeks, perDays: null.behaviorDays)
+            let worse = null.longTermFindings[LongTermCategory(key: .sleepRHR, isImprovement: false)] ?? 0
+            let better = null.longTermFindings[LongTermCategory(key: .sleepRHR, isImprovement: true)] ?? 0
+            return [
+                variant.name,
+                fixed(red),
+                percent(infection.rate) + (wilsonInterval(successes: infection.detected, total: infection.total)
+                    .map { "（\(percentRange($0))）" } ?? ""),
+                fixed(NullTally.rate(null.longTermTotal, perDays: null.longTermDays)),
+                fixed(NullTally.rate(worse, perDays: null.longTermDays)) + " / " + fixed(NullTally.rate(better, perDays: null.longTermDays)),
+                fixed(red.flatMap { r in weeks.map { r + $0 } }),
+                percent(null.cusumDays > 0 ? Double(tally.frozenDays) / Double(null.cusumDays) : nil),
+                percent(rise.rate) + (wilsonInterval(successes: rise.detected, total: rise.total).map { "（\(percentRange($0))）" } ?? ""),
+                percent(rise.backgroundRate),
+                delayCell(rise.delays),
+                "+\(tally.riseGainedVersusUnbounded) / −\(tally.riseLostVersusUnbounded)",
+                "\(tally.nullNonFiniteUsers) / \(tally.riseNonFiniteUsers)",
+            ]
+        }
+        let streaks = variants.first.map { results.freezeCapVariant($0).streakLengths.sorted().map(Double.init) } ?? []
+        let totalDays = streaks.reduce(0, +)
+        let beyond = variants.compactMap(\.capDays).map { cap -> String in
+            let longer = streaks.filter { $0 > Double(cap) }.count
+            let released = streaks.reduce(0) { $0 + max(0, $1 - Double(cap)) }
+            return "> \(cap) 天 \(percent(streaks.isEmpty ? nil : Double(longer) / Double(streaks.count)))"
+                + "（段内第 \(cap) 天之后的天数占 \(percent(totalDays > 0 ? released / totalDays : nil))）"
+        }
+        return "### L. 反事实：确认层冻结上限（引擎按各 L 整段重跑）\n\n"
+            + table(
+                [
+                    "变体", "红色事件 / 人年", "感染检出（95% 区间）", "长期层发现 / 人年", "其中 RHR 恶化 / 好转", "无意义推送 / 人年",
+                    "RHR 水平冻结天数占确认层激活日", "缓慢 RHR 上升检出（95% 区间）", "同窗背景", "延迟中位（四分位）",
+                    "对 ∞ 成对：多检出 / 少检出", "睡眠 RHR DLM 出现非有限（空跑 / 上升场景人数）",
+                ],
+                rows
+            )
+            + "\nL = 本段统计量连续 > 0 的第 1…L 天冻结五个 WHOOP 生理特征的 DLM 水平，第 L + 1 天起恢复更新（统计量、越阈、确认、门不变）；"
+            + "∞ = 2.6.0 的规则。每个 L 让引擎在空跑、急性注入、缓慢 RHR 上升三个场景上整段重跑（同一人群、同一噪声、同一种子），"
+            + "不是离线重算。缓慢 RHR 上升 = +0.1 bpm/日爬坡 8 周后保持，检出 = 长期层睡眠 RHR 恶化发现，窗 = 开始后 112 夜，"
+            + "延迟从上升首夜算；同窗背景 = 同一 L 的空跑同窗命中。无意义推送与结论表同一口径（红色事件 + 含误报的周报）。"
+            + "对 ∞ 成对 = 同一次上升注入、这个 L 检出而 ∞ 没检出的次数 / 反过来的次数（McNemar 的两个不一致格）。"
+            + "非有限 = 睡眠 RHR 的 DLM 某天一步算出非有限值被拒（R-2-2），多半从此停摆；只含数值完好用户的对照见 N 表。\n\n"
+            + "空跑里统计量连续 > 0 的段（与 L 无关）：共 \(streaks.count) 段、\(fixed(totalDays, 0)) 天；长度中位 \(fixed(quantile(streaks, 0.5), 0))、"
+            + "P90 \(fixed(quantile(streaks, 0.9), 0))、P99 \(fixed(quantile(streaks, 0.99), 0))、最长 \(fixed(streaks.last, 0)) 天；"
+            + beyond.joined(separator: "、") + "。\n\n"
+    }
+
+    static func freezeCapProtection(_ results: ReplayResults) -> String {
+        let variants = results.configuration.levelFreezeCaps
+        guard !variants.isEmpty else { return "" }
+        let worse = LongTermCategory(key: .sleepRHR, isImprovement: false)
+        let rows = variants.map { variant -> [String] in
+            let tally = results.freezeCapVariant(variant)
+            let peaks = tally.infectionLevelPeaks.sorted()
+            let residuals = tally.infectionLevelResiduals.sorted()
+            return [
+                variant.name,
+                percent(tally.infectionNights > 0 ? Double(tally.infectionPositiveNights) / Double(tally.infectionNights) : nil),
+                percent(tally.infectionPositiveNights > 0
+                    ? Double(tally.infectionReleasedNights) / Double(tally.infectionPositiveNights) : nil),
+                "\(fixed(quantile(peaks, 0.5))) / \(fixed(quantile(peaks, 0.9))) / \(fixed(peaks.last))",
+                "\(fixed(quantile(residuals, 0.5))) / \(fixed(quantile(residuals, 0.9)))",
+                fixed(NullTally.rate(tally.acute.longTermFindings[worse] ?? 0, perDays: tally.acute.longTermDays)),
+                fixed(NullTally.rate(tally.null.longTermFindings[worse] ?? 0, perDays: tally.null.longTermDays)),
+            ]
+        }
+        return "### M. 冻结上限：急性期的基线保护（急性注入对成对空跑，同一 L）\n\n"
+            + table(
+                [
+                    "变体", "感染夜统计量 > 0", "其中因上限解冻", "感染簇 RHR 水平抬高峰值 中位 / P90 / 最大（bpm）",
+                    "簇末后第 2 周残留 中位 / P90（bpm）", "急性注入：长期层 RHR 恶化 / 人年", "空跑：长期层 RHR 恶化 / 人年",
+                ],
+                rows
+            )
+            + "\n感染夜 = 感染簇首夜至簇末、确认层激活的夜；「因上限解冻」= 统计量 > 0 但本段已超过 L 天、水平照常更新的夜。"
+            + "水平抬高 = 同一 L 下急性注入跑的睡眠 RHR DLM 水平减成对空跑（按生活计划夜配对），峰值取簇首夜至簇末 + 14 夜，"
+            + "残留取簇末 + 8…+ 14 夜的平均——冻结要防的正是急性期读数进基线；只收空跑与急性注入在所有 L 下睡眠 RHR 都数值完好的用户"
+            + "（\(variants.first.map { results.freezeCapVariant($0).infectionLevelPeaks.count } ?? 0) 个感染簇）。\n\n"
+    }
+
+    static func freezeCapIntact(_ results: ReplayResults) -> String {
+        let variants = results.configuration.levelFreezeCaps
+        guard !variants.isEmpty else { return "" }
+        let worse = LongTermCategory(key: .sleepRHR, isImprovement: false)
+        let better = LongTermCategory(key: .sleepRHR, isImprovement: true)
+        let rows = variants.map { variant -> [String] in
+            let tally = results.freezeCapVariant(variant)
+            let null = tally.nullIntact
+            let rise = tally.intactRiseDetections
+            let red = NullTally.rate(null.redEvents, perDays: null.cusumDays)
+            let weeks = NullTally.rate(null.findingWeeks, perDays: null.behaviorDays)
+            return [
+                variant.name,
+                "\(null.users)",
+                fixed(NullTally.rate(null.longTermFindings[worse] ?? 0, perDays: null.longTermDays)) + " / "
+                    + fixed(NullTally.rate(null.longTermFindings[better] ?? 0, perDays: null.longTermDays)),
+                fixed(red.flatMap { r in weeks.map { r + $0 } }),
+                "\(rise.total)",
+                percent(rise.rate) + (wilsonInterval(successes: rise.detected, total: rise.total).map { "（\(percentRange($0))）" } ?? ""),
+                percent(rise.backgroundRate),
+                delayCell(rise.delays),
+            ]
+        }
+        return "### N. 冻结上限：睡眠 RHR 数值完好的用户（各 L 同一批）\n\n"
+            + table(
+                [
+                    "变体", "空跑用户", "空跑：长期层 RHR 恶化 / 好转 / 人年", "空跑：无意义推送 / 人年", "缓慢上升次数",
+                    "缓慢 RHR 上升检出（95% 区间）", "同窗背景", "延迟中位（四分位）",
+                ],
+                rows
+            )
+            + "\n数值完好 = 在所有评估的 L 下该场景的睡眠 RHR DLM 每天都有输出（空跑按空跑判、缓慢上升按缓慢上升跑判），"
+            + "所以各行是同一批用户、成对可比。\n\n"
+    }
+
+    // MARK: - DLM 数值完好（R4-5-2）
+
+    /// 各场景（生产引擎）里 DLM 至少一天没有输出的用户数——第 11.3 节「数值失效」的判定口径。有回归块的两个键单列（`.regressionOnly`
+    /// 部分更新只在它们身上做事），其余九个键合一列（任一键失效即计）。
+    static func featureOutages(_ results: ReplayResults) -> String {
+        let covariateKeys: [FeatureKey] = [.sleepRHR, .lnRMSSD]
+        let others = FeatureKey.allCases.filter { !covariateKeys.contains($0) }
+        let rows = results.configuration.scenarios.map { scenario -> [String] in
+            let outage = results.featureOutage(scenario)
+            let otherUsers = results.outcomes.filter { outcome in
+                others.contains { (outcome.featureOutages[scenario]?.failedUsers($0) ?? 0) > 0 }
+            }.count
+            return [scenario.title, "\(results.outcomes.filter { $0.featureOutages[scenario] != nil }.count)"]
+                + covariateKeys.flatMap { key in
+                    ["\(outage.failedUsers(key))", percent(outage.outageFraction(key))]
+                }
+                + ["\(otherUsers)"]
+        }
+        return "### O. DLM 数值完好：各场景至少一天没有输出的用户数（生产引擎）\n\n"
+            + table(
+                [
+                    "场景", "人数", "睡眠 RHR：失效用户", "睡眠 RHR：缺席天数占比", "ln rMSSD：失效用户", "ln rMSSD：缺席天数占比",
+                    "其余九个特征：失效用户",
+                ],
+                rows
+            )
+            + "\n失效 = 该特征的 DLM 至少一天没有输出（R-2-2 拒掉一步：滤波结果或更新后状态含非有限值、水平方差为负，状态回退到步前）——"
+            + "第 11.3 节的判定口径（L 表最后一列、N 表的「数值完好」同一判据）。缺席天数占比 = 没有输出的天数 ÷ 引擎推进的天数。"
+            + "有回归块的只有睡眠 RHR 与 ln rMSSD，TRAINING 夜与确认层冻结期对它们做 `.regressionOnly` 部分更新（R4-5-2 修的正是这条路）。\n\n"
+    }
+
+    /// 延迟中位（四分位），单位夜；没有检出为「—」。
+    static func delayCell(_ delays: [Int]) -> String {
+        let sorted = delays.sorted().map(Double.init)
+        guard !sorted.isEmpty else { return "—" }
+        return "\(fixed(quantile(sorted, 0.5), 0))（\(fixed(quantile(sorted, 0.25), 0))–\(fixed(quantile(sorted, 0.75), 0))）"
     }
 
     // MARK: - 排版

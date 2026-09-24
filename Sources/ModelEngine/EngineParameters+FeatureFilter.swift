@@ -25,3 +25,17 @@ extension EngineParameters.FeatureModel {
     /// vo2Max / walkingSpeed 与它无关。没有回归块的三个键（呼吸率、皮温、SpO2）在 `.regressionOnly` 下退化为不更新。
     public static let cusumFrozenFeatureKeys: Set<FeatureKey> = [.lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2]
 }
+
+// 阶段 4 Task 4（硬件更换触发，ModelEngine 2.5.0）裁定的常量。
+extension EngineParameters {
+
+    /// 规格 5.7：WHOOP 硬件更换时水平过程噪声 ×10 的特征——WHOOP 来源的五个生理特征。行为特征与 Apple 特征不受设备更换影响。
+    /// 裁定值，规格未给：规格 5.7 只说「水平项过程噪声临时 ×10」，没列哪些特征。换的是 WHOOP 传感器，受影响的只有 WHOOP 测的
+    /// 夜间生理量：ln rMSSD、睡眠 RHR、呼吸率、皮温、SpO2（`FeatureRow` 的 recovery 与主睡眠字段）。入睡时刻与睡眠时长虽来自
+    /// WHOOP 睡眠记录，却是行为量（规格 5.1 按行为特征建模），设备只改分期不改作息，不放宽；步数、站立、步速、VO2 max 来自
+    /// Apple，与 WHOOP 无关。与 `cusumFrozenFeatureKeys` 同一组键（CUSUM 冻结的也正是这五个 WHOOP 生理通道）。
+    /// 顺序按 `FeatureKey.allCases`。录入 2026-09-24。
+    public static let hardwareChangeFeatureKeys: [FeatureKey] = [.lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2]
+    // 2.5.0 的 `hardwareChangeLongTermQuietDays`（更换后 70 天长期层不评估睡眠 RHR）已在 2.6.0 撤掉：R4-4-1 让 ×10 只加在水平那一格，
+    // 趋势斜率不再吸收设备阶跃，+8 / +12 / −8 bpm 的阶跃在更换后 120 天内不被报成 8 周累计变化（`HardwareChangeEngineTests`）。
+}

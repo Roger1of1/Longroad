@@ -21,6 +21,11 @@ public enum EffectSchedule {
     public static let slowRampDays = 56
     /// 慢变化之后至少留多少夜：爬坡 8 周 + 再 8 周检出窗。
     static let slowTailNights = 112
+    /// 睡眠 RHR 缓慢上升的开始夜（± 14 夜抖动）：与 VO2 同一时点——长期层启用后约 10 周，趋势 DLM 与重选都已走完。
+    static let restingHeartRateRiseStart = 250
+    /// 睡眠 RHR 缓慢上升的速度，bpm/日（控制者裁定 R4-5-1 的注入：+0.1 bpm/日、持续 8 周，累计 +5.6 bpm，
+    /// 约 2.8 倍 MCID 2 bpm、3 倍真实量级噪声下的 MDC95_week ≈ 1.8）。
+    public static let restingHeartRateRisePerDay = 0.1
 
     /// 急性注入：感染与疫苗交替。感染 4–9 夜，峰值 RHR +4…9 bpm、呼吸率 +0.8…2.0、皮温 +0.3…0.8 °C、ln rMSSD −0.15…−0.40；
     /// 疫苗 3 夜（1、0.75、0.3），峰值 RHR +3.5…6.5、呼吸率 +0.5…1.2、皮温 +0.3…0.7、ln rMSSD −0.15…−0.35。
@@ -79,6 +84,28 @@ public enum EffectSchedule {
             }
         }
         return effects
+    }
+
+    /// 缓慢 RHR 上升注入：一次，+0.1 bpm/日爬坡 8 周后保持（`SlowChange` 的「持续的真实变化，不回落」）。只动 RHR（`EffectLoad`）。
+    /// 抖动与 `slow` 一样从效应流的开头取（各自新建发生器），所以与 VO2 下降同一个开始夜——两者在不同场景里，互不影响。
+    public static func restingHeartRateRise(for user: SyntheticUser) -> [InjectedEffect] {
+        var g = generator(for: user)
+        let jitter = g.integer(-14, 14)
+        let change = SlowChange(
+            kind: .restingHeartRateRise, startNight: restingHeartRateRiseStart + jitter, rampDays: slowRampDays,
+            total: restingHeartRateRisePerDay * Double(slowRampDays)
+        )
+        return change.startNight + slowTailNights < user.nights.count ? [.slow(change)] : []
+    }
+
+    /// 某场景要注入的效应（空跑为空）。
+    public static func effects(for scenario: ReplayScenario, user: SyntheticUser) -> [InjectedEffect] {
+        switch scenario.effects {
+        case .none: []
+        case .acute: acute(for: user)
+        case .slow(let magnitude): slow(for: user, magnitude: magnitude)
+        case .restingHeartRateRise: restingHeartRateRise(for: user)
+        }
     }
 
     private static func generator(for user: SyntheticUser) -> SeededGenerator {

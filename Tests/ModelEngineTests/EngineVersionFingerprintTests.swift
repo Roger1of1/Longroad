@@ -14,82 +14,88 @@ import VitalsCore
 /// 2.3.0（R4 热夜的皮温不算门证据）同样不得改动这三条序列：它们没有一夜被判 R4 热夜（平静夜 |z| < 2；感染样夜 RR_z ≥ 1；
 /// 饮酒夜皮温下调），门的证据与 2.2.0 逐夜相同。常量未动即是证据；每条序列另断言没有热夜，免得常量碰巧不变而前提已失。
 ///
+/// 2.4.0（公共假日：WEEKEND ⇔ 次日休息、工作日二值项读 `FeatureRow.isWorkday`）同样不得改动这三条序列：夹具直接构造的行
+/// `isWorkday == nil`、标签由夹具给定，走的正是旧规则。常量未动即是证据；另一条断言钉住夹具的行确实没有 `isWorkday`。
+///
+/// 2.5.0（WHOOP 硬件更换的触发）同样不得改动这三条序列：夹具的行没有 `hardwareChanged`（缺省 false），第 0 步不触发，
+/// 滞后基线与 SWC 带的下界是 0。常量未动即是证据；每条序列另断言没有更换行、快照的 `hardwareChangeDays` 为 nil。
+///
+/// 2.6.0（δ_level 第 12 周重选；R4-4-1 硬件更换的 ×10 只加在水平那一格）：R4-4-1 只在更换期起作用，这些序列没有更换行。
+/// 重选在第 84 天判定：两条 120 天序列跨过了它，但在这两条平稳夹具上八个键都保持 0.97（ℓ 的领先都不到 1 nat），换入的是主滤波器
+/// 自己，数值路径不变——三个常量未动即是证据；两条长序列另断言第 84 天确实判定过、且全部保持 0.97，免得常量碰巧不变而前提已失。
+/// 80 天的感染簇序列到不了第 84 天。「选定日之前与 2.5.0 逐位相同」另由前 84 行的两个 2.5.0 指纹钉住（选中非 0.97 的序列
+/// 在第 84 天之后本来就该变，见 `DiscountReselectionTests`）。
+///
+/// 2.7.0（确认层冻结上限 L = 28 天，控制者裁定 R4-5-1）同样不得改动这三条序列：上限只在统计量连续 > 0 超过 28 天时起作用，
+/// 这三条序列最长的一段远短于此（每条序列另断言），冻结信号与 2.6.0 逐夜相同。常量未动即是证据。确认层状态新增的
+/// `positiveStreakDays` 不进指纹（`EngineFingerprint` 按 2.6.0 的形状编码）；L = ∞ 在长段上与 2.6.0 逐位相同另由 `LevelFreezeCapTests` 钉住。
+///
+/// 2.8.0（`.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式，控制者裁定 R4-5-2）**改动了这五个常量**：三条序列都有
+/// 确认层统计量 > 0 的冻结日，有回归块的 ln rMSSD 与睡眠 RHR 在这些天走 `.regressionOnly`，跨块协方差不再留在先验值，经下一步的
+/// 折扣先验进水平（与睡眠 RHR 的斜率）的更新——这正是修法要改的路径，所以常量改为 2.8.0 源码的值（在 2.8.0 源码上跑两次、相同后
+/// 钉住；旧值见常量旁的注释）。「只改了这条路径」的证据换成三样：没有回归块的九个特征的逐日输出与滤波器状态与 2.7.0 源码逐位相同
+///（`featuresWithoutRegressionMatchTwoPointSeven`，常量在 2.7.0 源码上算出）；DLM 的 `.all` 路径与没有回归块的布局逐位不变、
+/// 部分更新的均值与回归子块与 2.7.0 的写法逐位相同（`RegressionOnlyJosephTests`）。前面各版本「常量未动」的论证照旧成立：
+/// 它们说的是各自那一版相对前一版没有改动这些序列。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
+
+    // 2.8.0 源码（R4-5-2）在同一夹具上算出的指纹。改动之前的值留作历史：三条整段序列 2.0.0（a4e5555）起到 2.7.0 一直是
+    // 13_929_576_649_651_018_114 / 4_270_701_817_020_126_615 / 11_629_962_737_736_026_912；两条前 84 行 2.5.0（7610d5b）起到 2.7.0 是
+    // 13_082_355_080_442_329_123 / 5_774_045_925_996_528_578。
+    private static let calm: UInt64 = 3_070_788_088_657_289_340
+    private static let illness: UInt64 = 394_093_981_137_914_203
+    private static let mixed: UInt64 = 2_992_132_962_309_274_148
+    private static let calmPrefix: UInt64 = 13_405_596_530_118_082_108
+    private static let mixedPrefix: UInt64 = 4_387_970_311_405_005_650
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
     private let seed: UInt64 = 20_260_918
     private let simulations = 500
 
-    /// 指纹覆盖的逐日输出字段：`DailyEngineOutput` 除 `degradations` 与 SWC 日级字段以外的全部字段，键名相同。
-    private struct NumericOutput: Encodable {
-        let cycleID: CycleID
-        let dayIndex: Int
-        let activeLayers: ActiveLayers
-        let labels: Set<ContextLabel>
-        let features: [FeatureKey: FeatureDailyOutput]
-        let baselineZ: [AcuteChannel: Double]
-        let acute: AcuteVerdict
-        let acuteIsYellow: Bool
-        let cusumStatistic: Double
-        let cusumIsRed: Bool
-        let band: BandPosition
-        let longTermFindings: [LongTermFinding]
-        let behaviorFindings: [BehaviorFinding]
-
-        init(_ output: DailyEngineOutput) {
-            cycleID = output.cycleID
-            dayIndex = output.dayIndex
-            activeLayers = output.activeLayers
-            labels = output.labels
-            features = output.features
-            baselineZ = output.baselineZ
-            acute = output.acute
-            acuteIsYellow = output.acuteIsYellow
-            cusumStatistic = output.cusumStatistic
-            cusumIsRed = output.cusumIsRed
-            band = output.band
-            longTermFindings = output.longTermFindings
-            behaviorFindings = output.behaviorFindings
-        }
-    }
-
-    /// 逐日输出（数值字段）+ 快照里全部影响计算的状态（不含 engineVersion 字符串本身）的 FNV-1a 64 位散列。
-    /// JSON 用 `.sortedKeys`，同一工具链下 Double 的十进制表示稳定。
+    /// 指纹的口径（哪些字段进、哪些不进）见 `EngineFingerprint`。
     private func fingerprint(_ result: (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])) throws -> UInt64 {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        var bytes = Data()
-        bytes.append(try encoder.encode(result.outputs.map(NumericOutput.init)))
-        bytes.append(try encoder.encode(result.snapshot.filters))
-        bytes.append(try encoder.encode(result.snapshot.cusum))
-        bytes.append(try encoder.encode(result.snapshot.calibration))
-        bytes.append(try encoder.encode(result.snapshot.acute))
-        bytes.append(try encoder.encode(result.snapshot.swc))
-        bytes.append(try encoder.encode(result.snapshot.relabels))
-        bytes.append(try encoder.encode(result.snapshot.lastCalibrationDay))
-        bytes.append(try encoder.encode(result.snapshot.firstScoredDay))
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in bytes {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x0000_0100_0000_01b3
-        }
-        return hash
+        try EngineFingerprint.of(result)
     }
 
     private func replay(_ rows: [FeatureRow]) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations)
     }
 
+    /// 2.7.0 的前提：统计量连续 > 0 的段（红色当夜之后另起一段）都不长过冻结上限，冻结信号与 2.6.0 逐夜相同。
+    private func expectNoStreakBeyondCap(_ result: (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])) {
+        var streak = 0
+        var longest = 0
+        for output in result.outputs {
+            streak = output.cusumStatistic > 0 ? streak + 1 : 0
+            longest = max(longest, streak)
+            if output.cusumIsRed { streak = 0 }
+        }
+        #expect(longest <= EngineParameters.CUSUM.levelFreezeCapDays, "最长一段 \(longest) 天")
+    }
+
+    /// 2.8.0 改动常量的前提：序列里有确认层统计量 > 0 的冻结日（有回归块的键当天走 `.regressionOnly`）。
+    private func expectFrozenDays(_ result: (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])) {
+        #expect(result.outputs.contains { $0.activeLayers.acuteCUSUM && $0.cusumStatistic > 0 })
+    }
+
     @Test("2.1.0 与 2.0.0 在平静 120 天男性序列上逐位相同（无校准夜、无 LUTEAL、无锚点）")
     func calmSequenceMatchesTwoPointZero() throws {
         let rows = makeSyntheticRows(days: 120, seed: 7)
+        #expect(rows.allSatisfy { $0.isWorkday == nil })
+        #expect(rows.allSatisfy { !$0.hardwareChanged })
         let result = replay(rows)
+        #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
-        #expect(try fingerprint(result) == 13_929_576_649_651_018_114)
+        try expectReselectionKeptReference(result)
+        expectNoStreakBeyondCap(result)
+        expectFrozenDays(result)
+        let fingerprintValue = try fingerprint(result)
+        #expect(fingerprintValue == Self.calm)
     }
 
     @Test("2.1.0 与 2.0.0 在带 WEEKEND 标签的感染簇序列（80 天）上逐位相同：R0 ×1.5、CUSUM 红、R2 黄的路径未动")
@@ -99,9 +105,78 @@ struct EngineVersionFingerprintTests {
             rows = SyntheticRows.injectingIllnessNight(rows, at: day)
         }
         rows = rows.editing(70) { $0.labels = [.weekend] }
+        #expect(rows.allSatisfy { !$0.hardwareChanged })
         let result = replay(rows)
+        #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
-        #expect(try fingerprint(result) == 4_270_701_817_020_126_615)
+        expectNoStreakBeyondCap(result)
+        expectFrozenDays(result)
+        let fingerprintValue = try fingerprint(result)
+        #expect(fingerprintValue == Self.illness)
+    }
+
+    // MARK: - 2.6.0：选定日之前与 2.5.0 逐位相同
+
+    /// 2.6.0 的 δ_level 重选在首个打分日 + 84 天（这些夹具是第 84 天）第 6 步之后才判定；之前影子只在旁边步进、不碰主滤波器，
+    /// R4-4-1 只在硬件更换期（k ≠ 1）起作用。所以截到前 84 行（下标 0…83）的重放与 2.5.0 逐位相同。
+    /// 两个常量原是 7610d5b（2.5.0）源码在同一夹具、同一截断上算出的（本任务在 2.5.0 源码上跑出后钉住）；2.8.0 起换成 2.8.0 源码的值
+    ///（前 84 行里同样有冻结日，R4-5-2 改了它们的 `.regressionOnly` 路径；旧值见类型开头的常量注释）。
+    @Test("2.6.0 在选定日之前与 2.5.0 逐位相同：平静序列与饮酒夜 + 疫苗簇序列各截到前 84 行，指纹等于 2.5.0 的；没有一天带 discountReselection")
+    func prefixBeforeReselectionMatchesTwoPointFive() throws {
+        let calm = Array(makeSyntheticRows(days: 120, seed: 7)[0..<84])
+        let calmResult = replay(calm)
+        #expect(calmResult.outputs.allSatisfy { $0.discountReselection == nil })
+        #expect(calmResult.snapshot.discountSelection.phase == .collecting)
+        expectFrozenDays(calmResult)
+        let calmPrint = try fingerprint(calmResult)
+        #expect(calmPrint == Self.calmPrefix)
+
+        let mixed = Array(mixedRows()[0..<84])
+        let mixedResult = replay(mixed)
+        #expect(mixedResult.outputs.allSatisfy { $0.discountReselection == nil })
+        expectFrozenDays(mixedResult)
+        let mixedPrint = try fingerprint(mixedResult)
+        #expect(mixedPrint == Self.mixedPrefix)
+    }
+
+    /// 2.6.0 的前提：第 84 天判定过一次，八个重选键全部保持 0.97。
+    private func expectReselectionKeptReference(_ result: (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])) throws {
+        #expect(result.outputs.compactMap(\.discountReselection).map(\.dayIndex) == [84])
+        let reselection = try #require(result.outputs[84].discountReselection)
+        #expect(reselection.choices.count == EngineParameters.FeatureModel.reselectedFeatureKeys.count)
+        #expect(reselection.choices.values.allSatisfy { $0.chosen == EngineParameters.FeatureModel.levelDiscount })
+    }
+
+    // MARK: - 2.8.0：没有回归块的特征逐位不变
+
+    /// 2.8.0（R4-5-2）只改 `.regressionOnly` 在有回归块的键（ln rMSSD、睡眠 RHR）上的跨块协方差；其余九个键没有回归块，
+    /// `.regressionOnly` 对它们仍是「不更新」，它们的 DLM 也不读那两个键的状态。所以三条序列上这九个键的逐日输出与滤波器状态
+    /// 必须与 2.7.0 逐位相同。三个常量是 2.7.0 源码（4f27b38，修法之前）在同一夹具上算出后钉住的。
+    @Test("2.8.0 没有回归块的九个特征逐位不变：三条序列上它们的逐日输出与滤波器状态的指纹等于 2.7.0 源码的值")
+    func featuresWithoutRegressionMatchTwoPointSeven() throws {
+        let covariateKeys = EngineParameters.FeatureModel.covariateFeatureKeys
+        #expect(covariateKeys == [.lnRMSSD, .sleepRHR])
+        var illness = makeSyntheticRows(days: 80, seed: 47)
+        for day in 70...72 {
+            illness = SyntheticRows.injectingIllnessNight(illness, at: day)
+        }
+        illness = illness.editing(70) { $0.labels = [.weekend] }
+        var hashes: [UInt64] = []
+        for rows in [makeSyntheticRows(days: 120, seed: 7), illness, mixedRows()] {
+            let result = replay(rows)
+            #expect(result.outputs.allSatisfy { $0.features.count == FeatureKey.allCases.count })
+            hashes.append(try EngineFingerprint.featuresWithoutRegression(result))
+        }
+        #expect(hashes == [11_860_290_698_387_217_675, 13_834_849_829_519_863_332, 17_473_035_944_799_756_440])
+    }
+
+    private func mixedRows() -> [FeatureRow] {
+        var rows = makeSyntheticRows(days: 120, seed: 11)
+        rows = SyntheticRows.injectingDrinkingNight(rows, at: 30)
+        for day in 80...81 {
+            rows = SyntheticRows.injectingIllnessNight(rows, at: day)
+        }
+        return SyntheticRows.replacingWithMissing(rows, at: 100..<103)
     }
 
     @Test("2.1.0 与 2.0.0 在饮酒夜 + 疫苗簇 + 缺失行序列（120 天）上逐位相同：R1 改标、R3 撤销、缺失重置的路径未动")
@@ -112,8 +187,14 @@ struct EngineVersionFingerprintTests {
             rows = SyntheticRows.injectingIllnessNight(rows, at: day)
         }
         rows = SyntheticRows.replacingWithMissing(rows, at: 100..<103)
+        #expect(rows.allSatisfy { !$0.hardwareChanged })
         let result = replay(rows)
+        #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
-        #expect(try fingerprint(result) == 11_629_962_737_736_026_912)
+        try expectReselectionKeptReference(result)
+        expectNoStreakBeyondCap(result)
+        expectFrozenDays(result)
+        let fingerprintValue = try fingerprint(result)
+        #expect(fingerprintValue == Self.mixed)
     }
 }

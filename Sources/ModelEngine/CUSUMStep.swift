@@ -14,8 +14,10 @@ public struct CUSUMStep: Sendable, Equatable {
     /// 红，限流在推送层：阶段 4 Task 12 的 `AppCore.AcutePushPolicy` 按逐夜 `cusumIsRed` 把红夜按 7 天链式分事件、以首推日分窗限流升级
     ///（`EngineParameters.AcuteRules.redEscalationWindowDays`）。
     public let isConfirmedRed: Bool
-    /// S_t > 0。规格 7.1：「CUSUM 统计量 > 0 期间冻结第 5 节 DLM 的水平更新」。接 `FeatureFilter.step(..., cusumFrozen:)`，
-    /// 按键区分（哪些特征受冻结）在 Task 6 的 `FeatureFilter.mask` 里做。缺失夜也按当前统计量给，缺失不解冻。
+    /// S_t > 0 且本段连续 > 0 的天数不超过冻结上限 L。规格 7.1：「CUSUM 统计量 > 0 期间冻结第 5 节 DLM 的水平更新」，
+    /// 冻结至多 L 天（控制者裁定 R4-5-1：缓慢持续的上升让统计量长期 > 0 时，水平不能被永久冻住）。接
+    /// `FeatureFilter.step(..., cusumFrozen:)`，按键区分（哪些特征受冻结）在 Task 6 的 `FeatureFilter.mask` 里做。
+    /// 缺失夜也按当前统计量与本段天数给：缺失不解冻，本段天数照计。
     public let freezesLevel: Bool
 
     public init(statistic: Double, isOverThreshold: Bool, isConfirmedRed: Bool, freezesLevel: Bool) {

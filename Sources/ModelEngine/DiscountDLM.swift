@@ -10,12 +10,13 @@ import Foundation
 /// `innovation` 与 `logPredictiveDensity` 是诊断量，仍用原始 e。
 ///
 /// 一步的顺序（对应 `step` 里的编号段）：
-///   1. 折扣先验   a = G m，R = D (G C Gᵀ) D；第一块的 δ 按 processNoiseMultiplier 折算成等效折扣（R-3-1）
+///   1. 折扣先验   a = G m，R = D (G C Gᵀ) D；processNoiseMultiplier k ≠ 1 时只给水平那一格加 (k − 1)·W_level（R4-4-1）
 ///   2. 一步预测   f = Fᵀa，Q = FᵀRF + S·k_obs，自由度 n（R-3-6：与掩码无关）
 ///   3. 缺失       m = a，C = R，n、S 不变
 ///   4. 残差       e = y − f，z = clip(e/√Q, ±residualClip)，e_c = z·√Q，w，ln p(y)，d_t = y − a[0]
 ///   5. 更新       .none 同缺失（R-3-6）；.all Joseph 形式全量更新（均值用 e_c，R-3-9）+ 方差更新（R-3-2 用裁剪 z²）；
-///                 .regressionOnly 只更新回归子块（R-3-4，均值同用 e_c），n、S 不变（R-3-3）
+///                 .regressionOnly 只更新回归块均值（R-3-4，均值同用 e_c），协方差按非回归增益为 0 的全矩阵 Joseph 形式
+///                 （R4-5-2：回归子块 + 跨块，非回归块之间不动），n、S 不变（R-3-3）
 ///
 /// 维度不匹配一律 `precondition`（R-3-7：编程错误，不是数据问题）。
 public enum DiscountDLM {
@@ -115,9 +116,18 @@ public enum DiscountDLM {
                            deviationFromLevel: deviation)
 
         case .regressionOnly:
-            // 5b. 部分更新：只动回归块（TRAINING / CUSUM 冻结，规格 5.2）。
+            // 5b. 部分更新：只动回归块的均值（TRAINING / CUSUM 冻结，规格 5.2）。
             // 子模型 y′ = y − Σ_{非回归块} F_bᵀa_b = F_rᵀθ_r + ε，于是 y′ − F_rᵀa_r = y − f = e（R-3-4）。
             // 稳健权重沿用全模型的 z；子块增益用 Q_r = F_rᵀR_rrF_r + V′；均值同样用裁剪残差 e_c（R-3-9）。
+            //
+            // 协方差（控制者裁定 R4-5-2，ModelEngine 2.8.0）：全矩阵 Joseph 形式、增益的非回归分量强制为 0——
+            //   C′ = (I − K F̃ᵀ) R (I − K F̃ᵀ)ᵀ + K V′ Kᵀ，K_r = R_rrF_r/Q_r，K_o = 0，F̃ 只在回归分量上等于 F。
+            // I − K F̃ᵀ 按（非回归 o，回归 r）分块是 blockdiag(I, I − K_rF_rᵀ)，行列式 V′/Q_r > 0，R 正定则 C′ 正定（对任意增益成立）。展开：
+            //   C′_rr  = (I − K_rF_rᵀ) R_rr (I − K_rF_rᵀ)ᵀ + K_r V′ K_rᵀ   —— 下面的 cR，与 2.7.0 同式同序，逐位不变；
+            //   C′_oo′ = R_oo′                                              —— 水平均值与方差不动，冻结语义不变；
+            //   C′_oj  = C′_jo = R_oj − (Σ_{l∈回归} R_ol F_l)·K_j           —— 跨块，2.7.0 漏掉的这一项。
+            // 2.0.0–2.7.0 只换 C_rr、跨块留在先验值：C_rr 收缩而 C_or 不变不是任何增益下的协方差，矩阵会失去正定性（回放第 11.3 节：
+            // 睡眠 RHR 在 35 / 120 个合成用户上某天起非有限、此后停摆）。
             let regression = model.regressionIndices
             var m = a
             var C = R
@@ -134,8 +144,18 @@ public enum DiscountDLM {
                 cR.addScaledOuter(AR, by: robustV)
                 for (k, index) in regression.enumerated() { m[index] = mR[k] }
                 C.setSubmatrix(cR, rows: regression, cols: regression)
+                // 跨块：(R F̃)_o = Σ_{l∈回归} R_ol F_l 按回归下标升序累加；两侧写同一个数，C 保持逐位对称。
+                for o in model.nonRegressionIndices {
+                    var rowTimesF = 0.0
+                    for l in regression { rowTimesF += R[o, l] * F[l] }
+                    for (k, j) in regression.enumerated() {
+                        let crossCovariance = R[o, j] - rowTimesF * AR[k]
+                        C[o, j] = crossCovariance
+                        C[j, o] = crossCovariance
+                    }
+                }
             }
-            // 水平块与跨块协方差保持先验值（R 已逐位对称，对称化不改变它们）；n、S 不变（R-3-3）
+            // 非回归块之间保持先验值（R 已逐位对称）、跨块两侧相同，对称化只动回归子块内部；n、S 不变（R-3-3）
             C.symmetrize()
             state.mean = m
             state.covariance = C.storage
@@ -167,44 +187,49 @@ public enum DiscountDLM {
 
     // MARK: - 内部构件（@testable 可见）
 
-    /// 折扣先验：a = G m，R = D (G C Gᵀ) D，D = diag(1/√δ)。
-    /// 第一块的 δ 按 processNoiseMultiplier 折算成等效折扣（R-3-1：放大的是 W = R − P，不是 R）。
+    /// 折扣先验：a = G m，R = D (G C Gᵀ) D，D = diag(1/√δ)；k = processNoiseMultiplier ≠ 1 时再给水平那一格加 (k − 1)·W_level。
     static func discountedPrior(_ state: DLMState, spec: DLMSpec, processNoiseMultiplier: Double) -> (a: [Double], R: Matrix) {
         discountedPrior(state, model: DLMModel(spec: spec), processNoiseMultiplier: processNoiseMultiplier)
     }
 
     /// 同上，G 与折扣因子取自 `model`。P = G C Gᵀ 走 `Matrix.sandwich`（与 `G * C * G.transposed()` 同一求和顺序），
     /// R 在 P 的存储上原地按行列缩放、原地对称化。
+    ///
+    /// 过程噪声倍数（规格 5.7「水平项过程噪声临时 ×10」；控制者裁定 R4-4-1，2026-09-24，修订阶段 2 的 R-3-1）：
+    /// 块折扣定义的过程噪声是 W = R − P（W&H 6.3）。k ≠ 1 时只把**水平那一格**的过程噪声放大 k 倍：
+    /// R₀₀ ← R₀₀ + (k − 1)·W_level，W_level = R₀₀ − P₀₀；斜率、跨块项与其余各格不动。
+    /// - 首块是趋势块（睡眠 RHR、VO2 max、步速）：斜率方差与水平—斜率协方差不放大，斜率不再跟着吸收设备阶跃
+    ///  （R-3-1 把整个首块换成等效折扣 δ′ = δ/(δ + k(1 − δ))，斜率一起放大，长期层会把 ±8 bpm 的设备差报成 8 周累计变化）。
+    /// - 首块只有水平：R₀₀ 与 R-3-1 的 P₀₀/δ′ 数学上相同（1/δ′ = 1 + k(1/δ − 1)），差别只在水平与其它块的跨项——R-3-1 把它们
+    ///   多乘了 √(δ/δ′)，R4-4-1 保持 P₀ⱼ/√(δδⱼ)。只有单个水平块的特征（呼吸率、皮温、SpO2）两者只差舍入。
+    /// - k = 1 不进这一段：R 与 2.5.0 逐位相同（2.5.0 的首块因子 1/√δ′ 在 k = 1 时逐位等于 1/√δ，见 `DiscountDLMTests`）。
+    /// 加在对角线上的量 (k − 1)·W_level ≥ 0（δ ≤ 1 时 W_level ≥ 0），R 仍对称半正定。
     static func discountedPrior(_ state: DLMState, model: DLMModel, processNoiseMultiplier: Double) -> (a: [Double], R: Matrix) {
         let dim = model.dimension
         let G = model.evolution
         let C = Matrix(rows: dim, cols: dim, storage: state.covariance)
         let a = G.multiplied(by: state.mean)
         var R = Matrix.sandwich(G, C)
+        let levelPrior = R[0, 0]   // P₀₀
         // R[i, j] = P[i, j] · factors[i] · factors[j]
-        R.scaleRowsAndColumns(by: model.discountFactors(processNoiseMultiplier: processNoiseMultiplier))
-        // 对称化：让缺失路径与部分更新路径拿到逐位相同的先验协方差
+        R.scaleRowsAndColumns(by: model.discountFactors)
+        // 对称化：让缺失路径与部分更新路径拿到逐位相同的先验协方差（对角线原样不变）
         R.symmetrize()
+        if processNoiseMultiplier != 1 {
+            let levelProcessNoise = R[0, 0] - levelPrior   // W_level = R₀₀ − P₀₀
+            R[0, 0] += (processNoiseMultiplier - 1) * levelProcessNoise
+        }
         return (a, R)
     }
 
-    /// 折扣因子 D = diag(1/√δ)：每个状态分量取所在块的 δ；第一块的 δ 按 processNoiseMultiplier 折算成等效折扣（R-3-1）。
-    static func discountFactors(spec: DLMSpec, processNoiseMultiplier: Double) -> [Double] {
+    /// 折扣因子 D = diag(1/√δ)：每个状态分量取所在块的 δ。与过程噪声倍数无关（倍数在 `discountedPrior` 里只加在水平那一格，R4-4-1）。
+    static func discountFactors(spec: DLMSpec) -> [Double] {
         var factors: [Double] = []
         factors.reserveCapacity(spec.stateDimension)
-        for (index, block) in spec.blocks.enumerated() {
-            let delta = index == 0
-                ? effectiveDiscount(block.discount, processNoiseMultiplier: processNoiseMultiplier)
-                : block.discount
-            factors.append(contentsOf: repeatElement(1 / delta.squareRoot(), count: block.dimension))
+        for block in spec.blocks {
+            factors.append(contentsOf: repeatElement(1 / block.discount.squareRoot(), count: block.dimension))
         }
         return factors
-    }
-
-    /// R-3-1：k 倍过程噪声等价于把折扣 δ 换成 δ′，使 (1/δ′ − 1) = k·(1/δ − 1)：
-    /// δ′ = δ / (δ + k(1 − δ))。k = 1 → δ′ = δ；δ = 1 → δ′ = 1（没有过程噪声就无从放大）。
-    static func effectiveDiscount(_ delta: Double, processNoiseMultiplier k: Double) -> Double {
-        delta / (delta + k * (1 - delta))
     }
 
     /// G = blockdiag(各块的演化块)。

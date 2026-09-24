@@ -172,7 +172,9 @@ struct MainSleepIndexTests {
                     recovery: recovery, labels: []
                 )
             }
-            #expect(rows == reference)
+            // isWorkday 是建行按日历填的（阶段 4 Task 3），与主睡眠配对无关；参考实现只管配对，比较前去掉它。
+            #expect(rows.allSatisfy { $0.isWorkday != nil })
+            #expect(rows.map { $0.withWorkday(nil) } == reference)
 
             let mismatches = FeatureRowBuilder.pairingMismatches(
                 cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries

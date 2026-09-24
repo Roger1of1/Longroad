@@ -16,6 +16,9 @@ import VitalsCore
 ///   按偏移记忆，一次调用里同一偏移只建一份。
 /// - 主睡眠：`DayBoundary.mainSleep` 的规则，批量版 `MainSleepIndex`（逐项相等）。
 ///
+/// - WEEKEND（阶段 4 Task 3）：`holidays` 下这一夜锚点日 D（`FeatureRow.nightAnchorDate`）的次日 D + 1 是否休息日，作为
+///   `LabelInputs.nextDayIsRestDay` 交给 `ContextLabeler`（WEEKEND ⇔ D + 1 休息）。缺省 `.weekdayOnly`：D + 1 ∈ {周六, 周日}
+///   ⇔ D ∈ {周五, 周六}，与 2.3.0 逐日相同。区域是居住地，旅行不换表。
 /// - LUTEAL（阶段 3 Task 2）：传入 `anchor` 时，`anchor.isLuteal(at:)` 对这一夜的日历锚点（`FeatureRow.nightAnchorDate`，
 ///   R-1-13 规则 4：月经相位是夜间特征）为真就加 `.luteal`。锚点只给女性且有经期记录的用户构造，序列器不看档案。
 ///
@@ -39,11 +42,12 @@ public enum ContextLabelSequencer {
         sleeps: [SleepRecord],
         recoveries: [CycleID: RecoveryRecord],
         rows: [FeatureRow],
-        anchor: MenstrualAnchor? = nil
+        anchor: MenstrualAnchor? = nil,
+        holidays: HolidayCalendar = .weekdayOnly
     ) -> [CycleID: Set<ContextLabel>] {
         labels(
             cycles: cycles, mainSleeps: MainSleepIndex(sleeps: sleeps), recoveries: recoveries,
-            rows: rows, anchor: anchor
+            rows: rows, anchor: anchor, holidays: holidays
         )
     }
 
@@ -53,7 +57,8 @@ public enum ContextLabelSequencer {
         mainSleeps: MainSleepIndex,
         recoveries: [CycleID: RecoveryRecord],
         rows: [FeatureRow],
-        anchor: MenstrualAnchor? = nil
+        anchor: MenstrualAnchor? = nil,
+        holidays: HolidayCalendar = .weekdayOnly
     ) -> [CycleID: Set<ContextLabel>] {
         let cyclesByID = Dictionary(
             cycles.map { ($0.cycleID, $0) },
@@ -82,6 +87,7 @@ public enum ContextLabelSequencer {
                 : mainSleeps.mainSleep(for: cycle, recovery: recovery)
 
             let calendar = calendars.calendar(offset: cycle.timezoneOffset)
+            let anchorDate = row.nightAnchorDate(calendar: calendar)
             let inputs = LabelInputs(
                 cycle: cycle,
                 previousCycle: previousCycle,
@@ -90,10 +96,11 @@ public enum ContextLabelSequencer {
                 strainTwoCyclesAgo: t >= 2 ? rows[t - 2].strain : nil,
                 medianSleepOnsetSecondsOfDay: medianSleepOnset(rows: rows, at: t),
                 activeTravelDaysRemaining: activeTravelDays,
-                calendar: calendar
+                calendar: calendar,
+                nextDayIsRestDay: isRestDay(dayAfter: anchorDate, holidays: holidays, calendar: calendar)
             )
             var labels = ContextLabeler.labels(inputs)
-            if let anchor, anchor.isLuteal(at: row.nightAnchorDate(calendar: calendar)) {
+            if let anchor, anchor.isLuteal(at: anchorDate) {
                 labels.insert(.luteal)
             }
             result[cycle.cycleID] = labels
@@ -101,6 +108,13 @@ public enum ContextLabelSequencer {
             lastRealCycle = cycle
         }
         return result
+    }
+
+    /// 规格 5.2 WEEKEND 的依据：夜锚点日 `anchorDate`（当地零点）的次日在假日表下是否休息日。
+    /// 次日取日历加一天（固定偏移日历没有夏令时，恰是 +24 h 的零点）；日历算不出时退回 +24 h。
+    static func isRestDay(dayAfter anchorDate: Date, holidays: HolidayCalendar, calendar: Calendar) -> Bool {
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: anchorDate) ?? anchorDate.addingTimeInterval(86_400)
+        return holidays.dayKind(of: nextDay, calendar: calendar).kind == .restDay
     }
 
     /// `rows[max(0, t−60) ..< t]` 里非 nil strain 的 90 分位；不足 14 个返回 nil。

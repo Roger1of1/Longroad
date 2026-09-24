@@ -12,6 +12,9 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case acute
         /// VO2 max 8 周下降、步数 8 周下降、作息不规律 8 周上升，错开放在同一次回放里（三条通道互不相干）。
         case slow(SlowMagnitude)
+        /// 睡眠 RHR 缓慢上升 +0.1 bpm/日、持续 8 周（之后保持）：确认层冻结上限（R4-5-1）要让长期层学到的那种变化。
+        /// 单独成一个场景，不混进 `slow`：它会改确认层与急性规则，混进去会连带改动 `slow` 场景里行为层的红色屏蔽。
+        case restingHeartRateRise
     }
 
     /// 数据口径。`production` 是生产路径的真实行为；其余是敏感性对照，用来把「算法」与「数据形状」分开。
@@ -87,6 +90,7 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
     public static func slow(_ magnitude: SlowMagnitude, data: DataVariant = .production) -> ReplayScenario {
         ReplayScenario(effects: .slow(magnitude), data: data)
     }
+    public static let restingHeartRateRise = ReplayScenario(effects: .restingHeartRateRise)
 
     /// 没有注入效应。
     public var isNull: Bool { effects == .none }
@@ -100,6 +104,7 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .none: effectOrder = 0
         case .acute: effectOrder = 1
         case .slow(let magnitude): effectOrder = 2 + (SlowMagnitude.allCases.firstIndex(of: magnitude) ?? 0)
+        case .restingHeartRateRise: effectOrder = 2 + SlowMagnitude.allCases.count
         }
         return (effectOrder, DataVariant.allCases.firstIndex(of: data) ?? 0)
     }
@@ -115,6 +120,7 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .none: base = "空假设"
         case .acute: base = "急性注入"
         case .slow(let magnitude): base = "慢变化注入（\(magnitude.title)）"
+        case .restingHeartRateRise: base = "缓慢 RHR 上升注入（+0.1 bpm/日 × 8 周）"
         }
         switch data {
         case .production: return base

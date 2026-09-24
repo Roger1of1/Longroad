@@ -34,10 +34,12 @@ struct FeatureRowBuilderTests {
         #expect(rows.count == 4)
         #expect(rows.map(\.cycleID.rawValue) == ["1", "2", "missing-2026-09-03", "4"])
         // 占位 = 前一周期开始 + 24 小时（第 2 天 23:00Z），沿用前一周期的时区，没有任何观测。
+        // isWorkday（阶段 4 Task 3）：夜锚点日 2026-09-03 是周四，缺省只判星期 → 工作日。
         #expect(rows[2] == FeatureRow.missing(
             cycleID: CycleID("missing-2026-09-03"),
             cycleStart: EngineFixtures.date(day: 2, hour: 23),
-            timezoneOffset: 0
+            timezoneOffset: 0,
+            isWorkday: true
         ))
         #expect(rows[3].isScored)
         #expect(rows[3].sleepOnset == EngineFixtures.date(day: 3, hour: 23))
@@ -281,5 +283,60 @@ struct FeatureRowBuilderTests {
         let expected = wakingDays.filter { $0 != 2 && $0 != 3 }.map(stepsOfWakingDay).reduce(0, +)
         #expect(total == expected)
         #expect(total < wakingDays.map(stepsOfWakingDay).reduce(0, +))
+    }
+
+    // MARK: - 硬件更换（阶段 4 Task 4）
+
+    /// 按 `changes` 建行后被标为更换行的下标。
+    private func marked(_ set: EngineFixtures.DaySet, changes: [Date]) -> [Int] {
+        let rows = FeatureRowBuilder.rows(
+            cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, appleDailies: [:], labels: [:],
+            hardwareChanges: changes
+        )
+        return rows.indices.filter { rows[$0].hardwareChanged }
+    }
+
+    @Test("硬件更换：每个时刻标 cycleStart ≥ 它的第一行；恰好等于入睡时刻也算；重复时刻只标一行；无序输入结果相同；空列表与缺省逐位相同")
+    func hardwareChangeMarksFirstRowAtOrAfter() {
+        let set = EngineFixtures.consecutiveDays(10)   // 第 d 行 cycleStart = 第 d 天 23:00Z
+        #expect(marked(set, changes: [EngineFixtures.date(day: 4, hour: 12)]) == [4])
+        #expect(marked(set, changes: [EngineFixtures.date(day: 4, hour: 23)]) == [4])
+        #expect(marked(set, changes: [EngineFixtures.date(day: 4, hour: 23.5)]) == [5])
+        #expect(marked(set, changes: [EngineFixtures.date(day: 7, hour: 12), EngineFixtures.date(day: 3, hour: 12)]) == [3, 7])
+        #expect(marked(set, changes: [EngineFixtures.date(day: 3, hour: 12), EngineFixtures.date(day: 3, hour: 20)]) == [3])
+        #expect(build(set) == FeatureRowBuilder.rows(
+            cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, appleDailies: [:], labels: [:], hardwareChanges: []
+        ))
+        #expect(build(set).allSatisfy { !$0.hardwareChanged })
+    }
+
+    @Test("硬件更换：落在第 0 行（不晚于库里第一个周期）的时刻不标——没有旧设备的夜；晚于最后一行的时刻暂不标")
+    func hardwareChangeSkipsFirstRowAndFuture() {
+        let set = EngineFixtures.consecutiveDays(10)
+        #expect(marked(set, changes: [EngineFixtures.date(day: -30)]).isEmpty)
+        #expect(marked(set, changes: [EngineFixtures.date(day: 0, hour: 12)]).isEmpty)
+        #expect(marked(set, changes: [EngineFixtures.date(day: 9, hour: 23.5)]).isEmpty)
+        #expect(marked(set, changes: [EngineFixtures.date(day: 0, hour: 23.5)]) == [1])
+    }
+
+    @Test("硬件更换：同一时刻在逐日建行（库里多一天是一天）与整段建行里标在同一行；落在空洞里时标在占位行上")
+    func hardwareChangeStableAcrossGrowth() {
+        let change = EngineFixtures.date(day: 12, hour: 12)
+        let full = EngineFixtures.consecutiveDays(30)
+        #expect(marked(full, changes: [change]) == [12])
+        for count in 1..<30 {
+            let prefix = EngineFixtures.consecutiveDays(count)
+            #expect(marked(prefix, changes: [change]) == (count > 12 ? [12] : []), "库里 \(count) 天")
+        }
+
+        // 第 12 天没戴（占位行 missing-2026-09-13）：更换标在那一行上，引擎按日历天从那一天起计 14 天。
+        var gap = EngineFixtures.consecutiveDays(12)
+        gap.append(EngineFixtures.consecutiveDays(5, from: 13))
+        let rows = FeatureRowBuilder.rows(
+            cycles: gap.cycles, sleeps: gap.sleeps, recoveries: gap.recoveries, appleDailies: [:], labels: [:],
+            hardwareChanges: [change]
+        )
+        #expect(rows[12].cycleID.rawValue == "missing-2026-09-13")
+        #expect(rows.indices.filter { rows[$0].hardwareChanged } == [12])
     }
 }

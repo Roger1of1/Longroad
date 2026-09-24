@@ -26,6 +26,7 @@
 
 - **δ_level 第 12 周重选**（规格 5.1/14）：常量在、`logPredictiveDensity` 无消费方。要做则 `DLMSpec` 的折扣要从快照来，动快照布局并升版本。
 - **warmup 先验中心**（规格 5.6 的 RHR 前 7 夜中位数、VO2max 前 3 次、步速前 4 周、呼吸率前 14 夜）：`prior(warmup:)` 已实现但永远传空，只有 lnRMSSD 在第 15 夜替换。后果小（三夜内被数据淹没），第一周 `levelInterval` 极宽。明文裁定「接受宽先验」或补。
+  → **阶段 4 Task 2 裁定**（2026-09-24）：接受宽先验，不补。窗口末先验中心的系统权重至多约 1.5%（生产滤波器实测，线性近似 <1%），消费方门控覆盖窗口，斜率先验差到第 27 周已被数据冲掉；测试 `WarmupPriorRulingTests`、`CalibrationGateCoversWarmupTests`，规格 5.6「其他特征」表「实现」列。
 - **`Degradation.missing` 对 11 个键任一 nil 都落事件**：vo2Max 几乎天天、白天字段天天各一条，正常缺失淹没 degraded 表。与 Task 16「佩戴不足是数据不落事件」相反。
 - **引擎失败后 `labels = []` 进数据质量判定**：旅行日引擎失败判 `complete` 而规格要 `unavailable`。`engine.failed` 时质量上限 `partial`。
 - **开放周期的 `updated_at` 是否随 strain 累积变化**：若变，每次触发都走 `targetChanged → forceReplay`，一天 4 次全量重放。加进实机第 0 项；若变，开放周期只看 `timezoneOffset`。
@@ -42,6 +43,20 @@
 - 每周跨源 RHR 一致性检查与「设备不一致 → 抑制通知」（规格 4.4）无落点，`AppleDailyRecord` 无日间 RHR 字段。
 - `importEnvelope` 的 rollback 分支无独立测试。
 - 硬件更换的触发（WHOOP body measurement 端点）。
+  → **阶段 4 Task 4 落地**（2026-09-24，ModelEngine 2.5.0）：触发 = 用户登记的更换时刻（`ProfileSettings.whoopHardwareChanges`，
+  自动检测不做：v2 body measurement 没有设备型号，「HRV 水平突变」与真实生理变化不可区分）。更换行当天五个 WHOOP 生理特征
+  水平过程噪声 ×10 持续 14 天、急性检测器与 SWC 带重置；滞后基线（含皮温 60 日趋势）与 SWC 带只取更换行及之后的夜；
+  换设备日期改了 `EngineService` 全量重放（`hardwareChangesChanged`）。测试 `HardwareChangeEngineTests`、`EngineServiceHardwareChangeTests`。
+  ~~长期层 70 天内不评估睡眠 RHR~~ → **已裁定并撤掉**（控制者 R4-4-1，阶段 4 Task 5，ModelEngine 2.6.0）：×10 只加在先验的水平那一格
+  （规格 5.7「水平项」字面），趋势斜率不再吸收设备阶跃，70 天静默期删除。合成验证：+8 / +12 / −8 bpm 阶跃更换后 120 天内不构成长期层
+  发现；真实量级噪声下 −12 bpm 在 MCID 边缘（|Δ̂| 峰值 2.1），偏差 ≥ 14 bpm 仍可能在更换后第 38–70 天报一次。
+  **还欠两处接线**：
+  - **设置页需要「换设备日期」入口**（Roger 2026-09-24：先做算法、UI 以后做）。存的是时刻：只让选日期时存当地当天 12:00
+    （夜锚点约定：当天凌晨入睡的那一夜仍归旧设备、当晚入睡的是新设备第一夜）；可登记多条、可删；改完走
+    `AppEnvironment.updateProfileSettings`（重建引擎服务，下一次运行全量重放）。文案提示：更换后约 17 夜急性提醒暂停、
+    约 29 夜皮温通道恢复、SWC 带 14 个合格夜后重建。
+  - `dv-inspect` 与回放实验室建行时不读 `ProfileSettings`（与 Task 3 的假日区域同一条收口项）：库里登记过更换的用户，
+    Mac 上的全量重放与手机不同。
 - 夜班用户的睡眠中点折返点、方法页文案；SRI 与 SBP 的长期层通道。
 
 ## 四、已裁定、阶段 3 不要再提

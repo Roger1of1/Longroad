@@ -13,6 +13,7 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
     public var isRegularlyTrained: Bool
     /// 寿命表地区，ISO 3166-1 alpha-2（规格 6.6 微生命换算用）。**nil = 跟随设备「地区」设置**
     ///（`LifeTableRegion.resolve`：`Locale.region`，不是语言；阶段 3 Task 11 裁定），设置页显式选了才非 nil。
+    /// 阶段 4 Task 3 起它也是公共假日表的居住地（`HolidayRegion.resolve` 走同一条链）。
     public var lifeTableRegion: String?
     /// 实验室 / 跑步测试的 VO2 max（mL/kg/min）；nil = 未校准，用 Apple 估计值。
     public var vo2MaxCalibration: Double?
@@ -23,19 +24,29 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
     public var vo2MaxCalibrationOffset: Double?
     /// 规格 16 第 4 条：睡眠 RHR 的参照点可由用户调整；nil = 用引擎基线。
     public var sleepRHRReferenceOverride: Double?
+    /// 规格 5.7：用户登记的 WHOOP 硬件更换时刻（阶段 4 Task 4；设置页入口尚未做，见 `docs/phase3-carryover.md`）。空 = 从没换过。
+    /// 每个时刻让 `FeatureRowBuilder` 把 `cycleStart ≥ 该时刻` 的第一行标为 `FeatureRow.hardwareChanged`（引擎据此放宽水平过程噪声、
+    /// 重置检测器，ModelEngine 2.5.0）。顺序与重复无所谓（同一行只标一次）。
+    /// 存的是时刻而不是日历日：设置页只让选日期时，存当地当天 12:00——与夜锚点（`cycleStart − 12 h` 所在的当地日）同一约定，
+    /// 当天凌晨入睡的那一夜（前一晚的夜）仍归旧设备，当天晚上入睡的那一夜是新设备的第一夜。
+    /// 自动检测不做（阶段 4 计划 Task 4 裁定）：WHOOP v2 的 body measurement 端点没有设备型号，「HRV 水平突变」与真实生理变化不可区分。
+    /// 改了它 `EngineService` 会全量重放（已处理过的行上标记变了，`EngineReplayReason.hardwareChangesChanged`）。
+    public var whoopHardwareChanges: [Date]
 
     public init(
         isRegularlyTrained: Bool = false,
         lifeTableRegion: String? = nil,
         vo2MaxCalibration: Double? = nil,
         vo2MaxCalibrationOffset: Double? = nil,
-        sleepRHRReferenceOverride: Double? = nil
+        sleepRHRReferenceOverride: Double? = nil,
+        whoopHardwareChanges: [Date] = []
     ) {
         self.isRegularlyTrained = isRegularlyTrained
         self.lifeTableRegion = lifeTableRegion
         self.vo2MaxCalibration = vo2MaxCalibration
         self.vo2MaxCalibrationOffset = vo2MaxCalibrationOffset
         self.sleepRHRReferenceOverride = sleepRHRReferenceOverride
+        self.whoopHardwareChanges = whoopHardwareChanges
     }
 
     /// 没存过、或存的内容解不开 → 默认值。解不开不是用户能修的错，退回默认比崩溃或空档案好。
@@ -53,5 +64,21 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
         // 本类型的字段都是 JSON 原生可表示的标量，编码不会失败；万一失败就不写，保留上次的值。
         guard let data = try? encoder.encode(self) else { return }
         defaults.set(data, forKey: Self.defaultsKey)
+    }
+}
+
+extension ProfileSettings {
+    /// 编码用合成的 `encode(to:)`；解码手写只为一件事：阶段 4 之前存的 JSON 没有 `whoopHardwareChanges` 键，解出空列表。
+    /// 可选字段的 `decodeIfPresent` 与合成解码同一语义（缺键与 null 都是 nil）。
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            isRegularlyTrained: try container.decode(Bool.self, forKey: .isRegularlyTrained),
+            lifeTableRegion: try container.decodeIfPresent(String.self, forKey: .lifeTableRegion),
+            vo2MaxCalibration: try container.decodeIfPresent(Double.self, forKey: .vo2MaxCalibration),
+            vo2MaxCalibrationOffset: try container.decodeIfPresent(Double.self, forKey: .vo2MaxCalibrationOffset),
+            sleepRHRReferenceOverride: try container.decodeIfPresent(Double.self, forKey: .sleepRHRReferenceOverride),
+            whoopHardwareChanges: try container.decodeIfPresent([Date].self, forKey: .whoopHardwareChanges) ?? []
+        )
     }
 }

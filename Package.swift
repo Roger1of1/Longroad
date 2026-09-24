@@ -24,7 +24,8 @@ let package = Package(
         .executable(name: "dv-inspect", targets: ["dv-inspect"]),
     ],
     targets: [
-        .target(name: "VitalsCore"),
+        // 阶段 4 Task 3：带 `Resources/Holidays.json`（按地区的静态休息日表，`HolidayCalendar.bundled(region:)` 经 Bundle.module 读）。
+        .target(name: "VitalsCore", resources: [.process("Resources")]),
         .testTarget(name: "VitalsCoreTests", dependencies: ["VitalsCore"]),
         .target(name: "WhoopClient", dependencies: ["VitalsCore"]),
         .testTarget(name: "WhoopClientTests", dependencies: ["WhoopClient"]),

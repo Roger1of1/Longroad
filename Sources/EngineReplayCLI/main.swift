@@ -2,9 +2,10 @@ import EngineReplayLab
 import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
-//   swift run -c release EngineReplayCLI [--preset full|smoke] [--users N] [--output docs/replay-results.md]
-// 不给 --output 时把生成段打到标准输出；给了就嵌进该文件第 10 节「采纳 R4 一致后（生产引擎，2.3.0）」的两个标记之间
-// （没有标记则追加），标记外的人写分析与第 8、9 节（2.1.0、2.2.0 的冻结结果）不动。
+//   swift run -c release EngineReplayCLI [--preset full|smoke] [--users N] [--null-only] [--output docs/replay-results.md]
+// 不给 --output 时把生成段打到标准输出；给了就嵌进该文件第 12 节「部分更新的修法（2.8.0）」的两个标记之间
+// （没有标记则追加），标记外的人写分析与第 8–11 节（2.1.0、2.2.0、2.3.0、2.7.0 的冻结结果）不动。
+// --null-only 只跑空跑（冻结上限的各 L 也只跑空跑）：数值体检用（第 12 节 O 表与 L 表最后一列的空跑人数），约为完整版的四分之一时间。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -29,6 +30,9 @@ case let other:
 }
 if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
     configuration.usersPerSeed = users
+}
+if arguments.contains("--null-only") {
+    configuration.scenarios = [.null]
 }
 let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
 

@@ -413,7 +413,7 @@ struct DiscountDLMTests {
         #expect(inflated.degreesOfFreedom == plain.degreesOfFreedom)
     }
 
-    @Test("regressionOnly 掩码：只更新回归块，水平分量的均值与方差、跨块协方差与先验逐位相等，n、S 不变")
+    @Test("regressionOnly 掩码：只更新回归块，水平分量的均值与方差与先验逐位相等，跨块协方差 = R_0β·(1 − F_β·K_β)（R4-5-2），n、S 不变")
     func regressionOnlyMaskFreezesLevel() throws {
         let spec = makeSpec([.level(discount: 0.97), .regression(count: 1, discount: 0.995)])
         let initial = DLMState(prior: [4.0, -0.03], covariance: [0.36, 0.01, 0.01, 0.0009], degreesOfFreedom: 10, scale: 0.0225)
@@ -422,11 +422,9 @@ struct DiscountDLMTests {
         _ = DiscountDLM.step(&prior, spec: spec, observation: observation(nil, regressors: [1.5]), mask: .all, processNoiseMultiplier: 1)
         var partial = initial
         let step = DiscountDLM.step(&partial, spec: spec, observation: observation(3.5, regressors: [1.5]), mask: .regressionOnly, processNoiseMultiplier: 1)
-        // 水平分量与跨块项逐位等于先验
+        // 水平分量逐位等于先验
         #expect(partial.mean[0] == prior.mean[0])
         #expect(partial.covariance[0] == prior.covariance[0])
-        #expect(partial.covariance[1] == prior.covariance[1])
-        #expect(partial.covariance[2] == prior.covariance[2])
         #expect(step.level == prior.mean[0])
         #expect(step.levelVariance == prior.covariance[0])
         // n、S 不变（R-3-3）
@@ -447,6 +445,12 @@ struct DiscountDLMTests {
         #expect(isApproximatelyEqual(partial.mean[1], -0.057781675510706, tolerance: 1e-12))
         #expect(isApproximatelyEqual(partial.covariance[3], 0.000821679249126, tolerance: 1e-12))
         #expect(partial.covariance[3] < prior.covariance[3])
+        // 跨块（R4-5-2，限制增益的全矩阵 Joseph 形式）：C′_0β = R_0β − (R_0β·F_β)·K_β，K_β = A_β = 0.061058627496058
+        //   R_0β = 0.01/√(0.97·0.995) = 0.010178940892530，C′_0β = 0.009246672652138；两侧逐位相同。
+        //   2.7.0 把它留在先验值 R_0β：C_ββ 收缩而 C_0β 不变，长串部分更新后协方差失去正定性（`RegressionOnlyJosephTests`）。
+        #expect(isApproximatelyEqual(prior.covariance[1], 0.010178940892530, tolerance: 1e-12))
+        #expect(isApproximatelyEqual(partial.covariance[1], 0.009246672652138, tolerance: 1e-12))
+        #expect(partial.covariance[1] == partial.covariance[2])
     }
 
     @Test("regressionOnly 有 Fourier 块时：y′ 减掉水平与 Fourier 的贡献，β 的更新与只有回归块的等价子模型一致")
@@ -536,41 +540,45 @@ struct DiscountDLMTests {
         #expect(isApproximatelyEqual(trendDeviation, 0.5, tolerance: 1e-12))
     }
 
-    @Test("processNoiseMultiplier 只放大第一块的过程噪声 W = R − P，不放大整个 R，回归块不受影响")
-    func processNoiseMultiplierScalesLevelProcessNoiseOnly() {
-        // R-3-1。level(0.97) + regression(1, 0.995)，C = [[1, 0.2], [0.2, 1]]，缺失步，k = 10（规格 5.7 硬件更换）
-        //   δ′ = 0.97/(0.97 + 10·0.03) = 0.763779527559055
-        //   R₀₀ = 1/δ′ = 1 + 10·(1/0.97 − 1) = 1.309278350515464（若整个 R 乘 10 会是 10/0.97 = 10.309）
-        //   R₀₁ = 0.2/√(δ′·0.995) = 0.229421676282692；R₁₁ = 1/0.995 = 1.005025125628141，与 k 无关
+    @Test("R4-4-1：processNoiseMultiplier 只加在水平那一格——R₀₀ += (k − 1)·W_level，W_level = R₀₀ − P₀₀；斜率、跨块项与 k = 1 逐位相同")
+    func processNoiseMultiplierScalesLevelCellOnly() {
+        // 控制者裁定 R4-4-1（2026-09-24，修订阶段 2 的 R-3-1）：规格 5.7「水平项过程噪声 ×10」只作用于水平分量。
+        // level(0.97) + regression(1, 0.995)，C = [[1, 0.2], [0.2, 1]]，G = I，P = C，缺失步，k = 10（规格 5.7 硬件更换）
+        //   R₀₀ = 1/0.97 + 9·(1/0.97 − 1) = 1.309278350515464（首块只有水平：与 R-3-1 的等效折扣 1/δ′ 数学上相同）
+        //   R₀₁ = 0.2/√(0.97·0.995) = 0.203578817850603（R-3-1 会放大成 0.2/√(δ′·0.995) = 0.2294，R4-4-1 不动跨项）
+        //   R₁₁ = 1/0.995 = 1.005025125628141，与 k 无关
         #expect(EngineParameters.hardwareChangeProcessNoiseMultiplier == 10)   // 规格 5.7
         let spec = makeSpec([.level(discount: 0.97), .regression(count: 1, discount: 0.995)])
         var boosted = DLMState(prior: [4, 0], covariance: [1, 0.2, 0.2, 1], degreesOfFreedom: 10, scale: 0.0225)
         _ = DiscountDLM.step(&boosted, spec: spec, observation: observation(nil, regressors: [1]), mask: .all,
                              processNoiseMultiplier: EngineParameters.hardwareChangeProcessNoiseMultiplier)
-        #expect(isApproximatelyEqual(boosted.covariance[0], 1.309278350515464, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(boosted.covariance[1], 0.229421676282692, tolerance: 1e-12))
-        #expect(boosted.covariance[1] == boosted.covariance[2])
-        #expect(isApproximatelyEqual(boosted.covariance[3], 1.005025125628141, tolerance: 1e-12))
-        // k = 1 退回普通块折扣：R₀₀ = 1/0.97，R₀₁ = 0.2/√(0.97·0.995) = 0.203578817850603
         var plain = DLMState(prior: [4, 0], covariance: [1, 0.2, 0.2, 1], degreesOfFreedom: 10, scale: 0.0225)
         _ = DiscountDLM.step(&plain, spec: spec, observation: observation(nil, regressors: [1]), mask: .all, processNoiseMultiplier: 1)
+        #expect(isApproximatelyEqual(boosted.covariance[0], 1.309278350515464, tolerance: 1e-12))
+        #expect(boosted.covariance[1] == plain.covariance[1])
+        #expect(boosted.covariance[2] == plain.covariance[2])
+        #expect(boosted.covariance[3] == plain.covariance[3])
         #expect(isApproximatelyEqual(plain.covariance[0], 1.030927835051547, tolerance: 1e-12))
         #expect(isApproximatelyEqual(plain.covariance[1], 0.203578817850603, tolerance: 1e-12))
-        // δ = 1 没有过程噪声，放大 10 倍仍为零：C 不变
+        #expect(isApproximatelyEqual(plain.covariance[3], 1.005025125628141, tolerance: 1e-12))
+        // δ = 1 没有过程噪声（W_level = R₀₀ − P₀₀ = 0），放大 10 倍仍为零：C 不变
         let noNoise = kalmanSpec([.level(discount: 1)])
         var fixed = DLMState(prior: [4], covariance: [1], degreesOfFreedom: 10, scale: 1)
         _ = DiscountDLM.step(&fixed, spec: noNoise, observation: observation(nil), mask: .all, processNoiseMultiplier: 10)
         #expect(fixed.covariance[0] == 1)
-        // 审查发现 3 / R-3-1「只作用于第一块」：首块是 2 维 trend 时，δ′ 同时作用于水平与斜率两个分量。
-        // C = I，G C Gᵀ = [[2, 1], [1, 1]]，缺失步 k = 10 后 R = [[2, 1], [1, 1]]/δ′：
-        //   R₀₀ = 2/δ′ = 2.618556701030928，R₀₁ = R₁₁ = 1/δ′ = 1.309278350515464
-        // 只放大第一分量的变异会给出 R₁₁ = 1/0.97 = 1.0309、R₀₁ = 1/√(δ′·0.97) ≈ 1.1618
+        // 首块是 2 维 trend（睡眠 RHR）：只有水平那一格变，斜率方差与水平—斜率协方差与 k = 1 逐位相同——
+        // 这正是 R4-4-1 要的：斜率不再跟着放大去吸收设备阶跃。C = I，P = G C Gᵀ = [[2, 1], [1, 1]]，R = P/0.97：
+        //   R₀₀ = 2/0.97 + 9·(2/0.97 − 2) = 2.618556701030928；R₀₁ = R₁₁ = 1/0.97 = 1.030927835051546（R-3-1 是 1/δ′ = 1.3093）
         let trendSpec = makeSpec([.trend(discount: 0.97)])
         var trendBoosted = DLMState(prior: [4, 0], covariance: identity(2), degreesOfFreedom: 10, scale: 4)
+        var trendPlain = trendBoosted
         _ = DiscountDLM.step(&trendBoosted, spec: trendSpec, observation: observation(nil), mask: .all, processNoiseMultiplier: 10)
+        _ = DiscountDLM.step(&trendPlain, spec: trendSpec, observation: observation(nil), mask: .all, processNoiseMultiplier: 1)
         #expect(isApproximatelyEqual(trendBoosted.covariance[0], 2.618556701030928, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(trendBoosted.covariance[1], 1.309278350515464, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(trendBoosted.covariance[3], 1.309278350515464, tolerance: 1e-12))
+        #expect(trendBoosted.covariance[1] == trendPlain.covariance[1])
+        #expect(trendBoosted.covariance[2] == trendPlain.covariance[2])
+        #expect(trendBoosted.covariance[3] == trendPlain.covariance[3])
+        #expect(isApproximatelyEqual(trendPlain.covariance[3], 1.030927835051546, tolerance: 1e-12))
         // 有观测时同样只经 R 生效：k = 10 的一步预测尺度大于 k = 1（Task 6 的硬件更换测试依赖此单调性）
         var observedBoosted = DLMState(prior: [4, 0], covariance: [1, 0.2, 0.2, 1], degreesOfFreedom: 10, scale: 0.0225)
         var observedPlain = observedBoosted
@@ -578,13 +586,55 @@ struct DiscountDLMTests {
         let plainStep = DiscountDLM.step(&observedPlain, spec: spec, observation: observation(4.1, regressors: [1]), mask: .all, processNoiseMultiplier: 1)
         #expect(boostedStep.forecastScale > plainStep.forecastScale)
         // 审查发现 2：精确值 Q = FᵀRF + S = R₀₀ + 2R₀₁ + R₁₁ + 0.0225（F = [1, 1]）。
-        // 若 V 也被 k 放大（S·k），boosted 的 Q 会多出 9·0.0225 = 0.2025。
+        // 若 V 也被 k 放大（S·k），boosted 的 Q 会多出 9·0.0225 = 0.2025；若跨项也放大（R-3-1），会多出 2·0.0258 = 0.0517。
         #expect(isApproximatelyEqual(boostedStep.forecastScale,
-                                     1.309278350515464 + 2 * 0.229421676282692 + 1.005025125628141 + 0.0225,   // 2.795646828708989
+                                     1.309278350515464 + 2 * 0.203578817850603 + 1.005025125628141 + 0.0225,   // 2.721382112597811
                                      tolerance: 1e-12))
         #expect(isApproximatelyEqual(plainStep.forecastScale,
                                      1.030927835051547 + 2 * 0.203578817850603 + 1.005025125628141 + 0.0225,   // 2.465610596380894
                                      tolerance: 1e-12))
+    }
+
+    @Test("R4-4-1：k = 1 的折扣先验与 2.5.0（R-3-1 的等效折扣写法，δ′ = δ/(δ + 1·(1 − δ))）逐位相同——平日路径一位不变")
+    func unitMultiplierMatchesEquivalentDiscountBitwise() {
+        // 2.5.0 的写法：D = diag(1/√δ′ᵢ)，首块 δ′ = δ/(δ + k(1 − δ))，k = 1。δ ∈ [0.5, 1] 时 1 − δ 精确（Sterbenz），
+        // δ + (1 − δ) 恰为 1，所以 δ′ = δ 逐位成立；这里按旧式逐项重算、与新实现比 storage 的每一位。
+        func legacyPrior(_ state: DLMState, spec: DLMSpec) -> [Double] {
+            var factors: [Double] = []
+            for (index, block) in spec.blocks.enumerated() {
+                let delta = index == 0 ? block.discount / (block.discount + 1 * (1 - block.discount)) : block.discount
+                factors.append(contentsOf: repeatElement(1 / delta.squareRoot(), count: block.dimension))
+            }
+            let dim = spec.stateDimension
+            var R = Matrix.sandwich(DiscountDLM.evolutionMatrix(spec: spec), Matrix(rows: dim, cols: dim, storage: state.covariance))
+            R.scaleRowsAndColumns(by: factors)
+            R.symmetrize()
+            return R.storage
+        }
+        let specs: [DLMSpec] = [
+            makeSpec([.level(discount: 0.97)]),
+            makeSpec([.level(discount: 0.95), .regression(count: 3, discount: 0.995)]),
+            makeSpec([.level(discount: 0.98), .indicator(discount: 0.99)]),
+            makeSpec([.trend(discount: 0.97)]),
+            nineDimensionalSpec,
+        ]
+        var generator = SeededGenerator(seed: 41)
+        for spec in specs {
+            let dim = spec.stateDimension
+            // 随机的对称正定 C = A Aᵀ + I
+            let a = (0..<(dim * dim)).map { _ in generator.nextGaussian() }
+            var covariance = [Double](repeating: 0, count: dim * dim)
+            for i in 0..<dim {
+                for j in 0..<dim {
+                    var sum = i == j ? 1.0 : 0.0
+                    for k in 0..<dim { sum += a[i * dim + k] * a[j * dim + k] }
+                    covariance[i * dim + j] = sum
+                }
+            }
+            let state = DLMState(prior: (0..<dim).map(Double.init), covariance: covariance, degreesOfFreedom: 10, scale: 1)
+            let (_, R) = DiscountDLM.discountedPrior(state, spec: spec, processNoiseMultiplier: 1)
+            #expect(R.storage == legacyPrior(state, spec: spec), "\(spec.blocks)")
+        }
     }
 
     @Test("无变化的高斯序列上标准化创新均值≈0、SD≈1，S 从 4 倍错误初值收敛，n → 1/(1−δ_v) = 50，C 为观测尺度")

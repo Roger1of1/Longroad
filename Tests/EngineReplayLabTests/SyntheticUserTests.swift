@@ -151,8 +151,45 @@ struct SyntheticUserTests {
                 }
             case .sleepIrregularity:
                 #expect(null[late].onset != injected[late].onset || u.nights[late].noise.irregularity == 0)
+            case .restingHeartRateRise:
+                Issue.record("慢变化场景不注入 RHR 上升（它单独成场景）")
             }
         }
+    }
+
+    @Test("缓慢 RHR 上升注入（R4-5-1）：一次、第 236–264 夜开始；开始前逐夜相同；RHR 按 +0.1 bpm/日爬坡、8 周后 +5.6 保持（不取整时逐夜精确，取整后差 < 1），其余通道一夜不动")
+    func restingHeartRateRiseRamps() throws {
+        let u = user(2, days: 800)
+        let effects = EffectSchedule.restingHeartRateRise(for: u)
+        #expect(effects.count == 1)
+        guard case .slow(let change) = try #require(effects.first) else {
+            Issue.record("应是慢变化")
+            return
+        }
+        #expect(change.kind == .restingHeartRateRise)
+        #expect((236...264).contains(change.startNight))
+        #expect(change.rampDays == 56 && abs(change.total - 5.6) < 1e-12)
+        #expect(EffectSchedule.effects(for: .restingHeartRateRise, user: u) == effects)
+        let null = PhysiologyModel.observe(user: u, effects: [])
+        let injected = PhysiologyModel.observe(user: u, effects: effects)
+        let nullExact = PhysiologyModel.observe(user: u, effects: [], data: .unroundedRHR)
+        let injectedExact = PhysiologyModel.observe(user: u, effects: effects, data: .unroundedRHR)
+        #expect(Array(null[..<change.startNight]) == Array(injected[..<change.startNight]))
+        for night in change.startNight..<(change.startNight + 120) {
+            let expected = change.amount(atNight: night)
+            let exact = injectedExact[night].restingHeartRate - nullExact[night].restingHeartRate
+            #expect(abs(exact - expected) < 1e-9, "第 \(night) 夜")
+            // 生产口径两边各自取整：差与注入量相差不到 1 bpm。
+            #expect(abs((injected[night].restingHeartRate - null[night].restingHeartRate) - expected) < 1, "第 \(night) 夜")
+            #expect(injected[night].respiratoryRate == null[night].respiratoryRate)
+            #expect(injected[night].skinTemp == null[night].skinTemp)
+            #expect(injected[night].hrvRMSSD == null[night].hrvRMSSD)
+            #expect(injected[night].isRecorded == null[night].isRecorded)
+        }
+        #expect(abs(change.amount(atNight: change.startNight) - 0.1) < 1e-12)
+        #expect(change.amount(atNight: change.startNight + 55) == change.total)
+        // 回放太短放不下（开始 + 112 夜检出窗）就不注入。
+        #expect(EffectSchedule.restingHeartRateRise(for: user(2, days: 300)).isEmpty)
     }
 
     @Test("数据口径：只有噪声时饮酒不改 RHR、没有缺失；RHR 不取整时保留小数；Apple 窗生产口径只含起床那一天（≤ 18 h），旧口径跨多天累加")

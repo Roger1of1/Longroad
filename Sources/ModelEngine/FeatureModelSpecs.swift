@@ -23,12 +23,19 @@ public enum FeatureModelSpecs {
     // MARK: - 状态布局
 
     public static func spec(for key: FeatureKey, profile: UserProfile) -> DLMSpec {
+        spec(for: key, profile: profile, levelDiscount: P.levelDiscount)
+    }
+
+    /// 同上，只把 `.level` 块的折扣换成 `levelDiscount`（阶段 4 Task 5 的 δ_level 重选：影子滤波器与选定后的主滤波器）；
+    /// trend / regression / indicator / fourier 块不变，所以对趋势键（sleepRHR、vo2Max、walkingSpeed）`levelDiscount` 不起作用。
+    /// `levelDiscount` = 0.97 时与 `spec(for:profile:)` 相等。
+    public static func spec(for key: FeatureKey, profile: UserProfile, levelDiscount: Double) -> DLMSpec {
         var blocks: [StateBlock]
         switch key {
         case .lnRMSSD:
             // 规格 5.1：局部水平 + 回归项，不含周内季节项（夜间 HRV 周内周期无发表证据）
             blocks = [
-                .level(discount: P.levelDiscount),
+                .level(discount: levelDiscount),
                 .regression(count: P.regressorCount, discount: P.regressionDiscount),
             ]
         case .sleepRHR:
@@ -42,11 +49,11 @@ public enum FeatureModelSpecs {
             blocks = [.trend(discount: P.trendDiscount)]
         case .respiratoryRate, .skinTemp, .spo2:
             // 规格 5.1：生理特征局部水平。无协变量（规格 5.3：皮温是急性层独立通道，不能同时当解释变量）
-            blocks = [.level(discount: P.levelDiscount)]
+            blocks = [.level(discount: levelDiscount)]
         case .steps, .standHours, .sleepOnsetShift, .totalSleepTime:
             // 规格 5.1：行为特征局部水平 + 工作日/非工作日二值项
             blocks = [
-                .level(discount: P.levelDiscount),
+                .level(discount: levelDiscount),
                 .indicator(discount: P.indicatorDiscount),
             ]
         }
@@ -128,6 +135,13 @@ public enum FeatureModelSpecs {
     ///   SD 取规格给定值；warmup 少于窗口长度时用现有值；
     /// - 其余（skinTemp、spo2、行为类）用 warmup 均值与样本 SD，SD 不低于观测噪声 SD（R-4-5）；单值时 SD 用宽先验 SD；
     /// - warmup 为空时用 `EngineParameters.FeatureModel.fallbackPrior(for:)` 的宽先验（lnRMSSD 除外，它总有表）。
+    ///
+    /// 阶段 4 Task 2 裁定「接受宽先验」：生产路径（`EngineSnapshot.initial`）对全部特征传 `warmup: []`，sleepRHR / vo2Max /
+    /// walkingSpeed / respiratoryRate 的窗口分支**不在引擎里调用**，只留给测试构造规格先验作对照。理由：到规格窗口结束时
+    /// 宽先验中心在后验水平里的系统权重至多约 1.5%（生产滤波器实测），换成窗口统计量等于把同一批观测用两次；窗口内不用水平
+    /// 由消费方门控保证（年龄引擎校准门 ≥ 窗口）；残余的斜率先验 SD 差到长期层启用（第 182 天）时已被数据冲掉。
+    /// 测试：`WarmupPriorRulingTests`（ModelEngineTests）、`CalibrationGateCoversWarmupTests`（AgeEngineTests）。
+    /// lnRMSSD 第 15 夜的经验均值替换（R-4-6）保留，不推广到这四个特征。
     ///
     /// 协方差是对角阵、观测尺度（R-3-8）。观测方差 inverse-gamma 先验：S = 噪声 SD²，n = 1。
     public static func prior(for key: FeatureKey, profile: UserProfile, warmup: [Double]) -> DLMState {

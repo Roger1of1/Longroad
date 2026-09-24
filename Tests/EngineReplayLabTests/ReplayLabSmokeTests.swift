@@ -10,10 +10,11 @@ import VitalsCore
 @Suite("ReplayLab：缩小版回放、确定性、报告")
 struct ReplayLabSmokeTests {
 
-    /// 两个用户、短回放：只用来钉确定性。
+    /// 两个用户、短回放：只用来钉确定性（含冻结上限变体的引擎重跑与缓慢 RHR 上升场景）。
     private static let tiny = ReplayConfiguration(
         populationSeeds: [11, 12], usersPerSeed: 1, dayRange: 420...440, calibrationSimulations: 200,
-        scenarios: [.null, .acute, .slow(.large)]
+        scenarios: [.null, .acute, .slow(.large), .restingHeartRateRise],
+        levelFreezeCaps: [LevelFreezeCapVariant(capDays: 10), LevelFreezeCapVariant(capDays: nil)]
     )
 
     @Test("并行与串行逐位相同（两次独立运行、调度顺序不同）")
@@ -22,6 +23,25 @@ struct ReplayLabSmokeTests {
         let sequential = ReplayLab.runSequentially(Self.tiny)
         #expect(parallel == sequential)
         #expect(!sequential.outcomes.isEmpty)
+        #expect(sequential.outcomes.allSatisfy { Set($0.freezeCapVariants.keys) == Set(Self.tiny.levelFreezeCaps) })
+        // 与 ∞ 成对：∞ 自己没有不一致格；别的 L 的「多检出 − 少检出」= 两边检出数之差。
+        let unbounded = sequential.freezeCapVariant(LevelFreezeCapVariant(capDays: nil))
+        let ten = sequential.freezeCapVariant(LevelFreezeCapVariant(capDays: 10))
+        let rise = EffectGroup(kind: .restingHeartRateRise, scenario: .restingHeartRateRise)
+        #expect(unbounded.riseGainedVersusUnbounded == 0 && unbounded.riseLostVersusUnbounded == 0)
+        #expect(
+            ten.riseGainedVersusUnbounded - ten.riseLostVersusUnbounded
+                == (ten.detections[rise]?.detected ?? 0) - (unbounded.detections[rise]?.detected ?? 0)
+        )
+        #expect((ten.detections[rise]?.total ?? 0) == 2)
+        // 冻结上限的报告段只在配置了变体时出现。
+        let report = ReplayReport.markdown(sequential, command: "test")
+        #expect(report.contains("### 12.L. 反事实：确认层冻结上限") && report.contains("### 12.M. 冻结上限：急性期的基线保护"))
+        #expect(report.contains("### 12.N. 冻结上限：睡眠 RHR 数值完好的用户"))
+        #expect(report.contains("| L = 10 天 |") && report.contains("| L = ∞（2.6.0） |"))
+        // 数值完好的计数（R4-5-2）：每个场景都有、每人一份。
+        #expect(sequential.outcomes.allSatisfy { Set($0.featureOutages.keys) == Set(Self.tiny.scenarios) })
+        #expect(report.contains("### 12.O. DLM 数值完好"))
     }
 
     @Test("缩小版（约 20 人年）：各层误报率与检出率落在宽松区间内")
@@ -89,10 +109,16 @@ struct ReplayLabSmokeTests {
             #expect(report.contains(heading))
         }
         #expect(report.contains("达标"))
-        // 命令行写第 10 节（2.3.0 起），小标题带「10.」前缀；冻结的第 9 节带「9.」、第 8 节不带前缀。
+        // 命令行写第 12 节（2.8.0 起），小标题带「12.」前缀；冻结的第 11 节带「11.」、第 10 节带「10.」、第 9 节带「9.」、第 8 节不带前缀。
         let latest = ReplayReport.markdown(results, command: "test")
-        #expect(latest.contains("### 10.A. 运行信息"))
-        #expect(!latest.contains("\n### A.") && !latest.contains("### 9.A."))
+        #expect(latest.contains("### 12.A. 运行信息"))
+        #expect(!latest.contains("\n### A.") && !latest.contains("### 9.A.") && !latest.contains("### 10.A.") && !latest.contains("### 11.A."))
         #expect(ReplayReport.markdown(results, command: "test", section: .adopted).contains("### 9.A. 运行信息"))
+        #expect(ReplayReport.markdown(results, command: "test", section: .r4Aligned).contains("### 10.A. 运行信息"))
+        #expect(ReplayReport.markdown(results, command: "test", section: .freezeCap).contains("### 11.A. 运行信息"))
+        // 缩小版不配冻结上限变体，报告没有 L、M 两段；数值完好的 O 表按场景给，照样有。
+        #expect(ReplayConfiguration.smoke.levelFreezeCaps.isEmpty && !latest.contains("### 12.L."))
+        #expect(latest.contains("### 12.O. DLM 数值完好"))
+        #expect(results.featureOutage(.null).engineDays == results.outcomes.compactMap { $0.featureOutages[.null]?.engineDays }.reduce(0, +))
     }
 }

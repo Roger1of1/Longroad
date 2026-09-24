@@ -676,9 +676,16 @@ final class AppEnvironment {
             return
         }
         let seed = EngineSeed.loadOrCreate(defaults: defaults.defaults) { UInt64.random(in: .min ... .max) }
+        // 阶段 4 Task 3：居住地假日表，与寿命表同一条解析链（设置页 > 设备「地区」> WORLD）；设置页改地区会走到这里重建。
+        let holidays = HolidayRegion.calendar(settings: settings, locale: .current)
+        // 阶段 4 Task 4：设置里登记的 WHOOP 换设备时刻（规格 5.7）；改了它设置页走 updateProfileSettings 重建到这里，
+        // 下一次运行发现已处理过的行上标记变了即全量重放。
+        let hardwareChanges = settings.whoopHardwareChanges
         let engine = EngineService(
             store: store, profile: newProfile, seed: seed, now: now,
-            anchorProvider: anchorProvider(for: newProfile)
+            anchorProvider: anchorProvider(for: newProfile),
+            holidays: { holidays },
+            hardwareChanges: { hardwareChanges }
         )
         self.engine = engine
         let summaries = HealthKitSummaryAdapter(source: health, now: now)

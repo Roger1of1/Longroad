@@ -23,7 +23,8 @@ public enum EngineParameters {
     /// 规格 5.7：`user_calibrating` 的夜 HRV/RHR 观测噪声**方差**倍数；与慢波不足叠加为 ×16。
     public static let calibratingNoiseVarianceMultiplier: Double = 4
     /// 规格 5.7：检测到 WHOOP 硬件更换后，水平项过程噪声临时 ×10（让基线快速重估而不丢历史）。
-    /// 阶段 2 只实现状态与递减，触发方推迟到阶段 3（R-6-2）。
+    /// 阶段 2 只实现状态与递减（R-6-2）；触发在阶段 4 Task 4（设置里登记的更换日期 → `FeatureRow.hardwareChanged`，
+    /// 作用的键见 `hardwareChangeFeatureKeys`）。
     public static let hardwareChangeProcessNoiseMultiplier: Double = 10
     /// 规格 5.7：×10 持续 14 天。
     public static let hardwareChangeDurationDays: Int = 14

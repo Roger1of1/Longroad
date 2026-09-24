@@ -57,12 +57,7 @@ public enum ReplayLab {
         var memo = CalibrationMemo()
         var traces: [ReplayScenario: UserRunTrace] = [:]
         for scenario in configuration.scenarios {
-            let effects: [InjectedEffect]
-            switch scenario.effects {
-            case .none: effects = []
-            case .acute: effects = EffectSchedule.acute(for: user)
-            case .slow(let magnitude): effects = EffectSchedule.slow(for: user, magnitude: magnitude)
-            }
+            let effects = EffectSchedule.effects(for: scenario, user: user)
             traces[scenario] = UserReplay.run(
                 user: user, scenario: scenario, effects: effects,
                 calibrationSimulations: configuration.calibrationSimulations, memo: &memo
@@ -108,8 +103,51 @@ public enum ReplayLab {
             acuteVariants: acuteVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
             longTermVariants: longTermVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
             behaviorVariants: behaviorVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
-            bundles: bundles(traces: traces, nullTrace: nullTrace, nullTally: nullTally, user: user)
+            bundles: bundles(traces: traces, nullTrace: nullTrace, nullTally: nullTally, user: user),
+            freezeCapVariants: freezeCapVariants(user: user, configuration: configuration, memo: &memo),
+            featureOutages: traces.mapValues(FeatureOutage.init(trace:))
         )
+    }
+
+    // MARK: - 冻结上限（引擎按各 L 重跑）
+
+    /// 冻结上限影响的只有这三个场景的对照：空跑（误报、推送）、急性注入（感染检出与基线保护）、缓慢 RHR 上升（长期层检出）。
+    /// 慢变化场景不跑：上限只动五个 WHOOP 生理特征的水平，VO2 max、步数与作息的 DLM 与行为层都不看它。
+    static let freezeCapScenarios: [ReplayScenario] = [.null, .acute, .restingHeartRateRise]
+
+    static func freezeCapVariants(
+        user: SyntheticUser, configuration: ReplayConfiguration, memo: inout CalibrationMemo
+    ) -> [LevelFreezeCapVariant: FreezeCapTally] {
+        let scenarios = freezeCapScenarios.filter(configuration.scenarios.contains)
+        var tracesByVariant: [LevelFreezeCapVariant: [ReplayScenario: UserRunTrace]] = [:]
+        for variant in configuration.levelFreezeCaps {
+            var traces: [ReplayScenario: UserRunTrace] = [:]
+            for scenario in scenarios {
+                traces[scenario] = UserReplay.run(
+                    user: user, scenario: scenario, effects: EffectSchedule.effects(for: scenario, user: user),
+                    calibrationSimulations: configuration.calibrationSimulations, memo: &memo, freezeCap: variant
+                )
+            }
+            tracesByVariant[variant] = traces
+        }
+        // 数值完好子集：所有评估的 L 下该场景的睡眠 RHR 都一天不缺（见 `FreezeCapTally`）。
+        let intact = Set(scenarios.filter { scenario in
+            tracesByVariant.values.allSatisfy { traces in traces[scenario].map(FreezeCapTally.isRHRIntact) ?? false }
+        })
+        // 与 ∞ 逐个上升效应成对比较（同一用户、同一注入）。
+        let unbounded = tracesByVariant[LevelFreezeCapVariant(capDays: nil)]?[.restingHeartRateRise].map(FreezeCapTally.riseDetected)
+        var result: [LevelFreezeCapVariant: FreezeCapTally] = [:]
+        for (variant, traces) in tracesByVariant {
+            var tally = FreezeCapTally(variant: variant, traces: traces, user: user, intact: intact)
+            if let unbounded, let detected = traces[.restingHeartRateRise].map(FreezeCapTally.riseDetected) {
+                for (mine, reference) in zip(detected, unbounded) {
+                    if mine, !reference { tally.riseGainedVersusUnbounded += 1 }
+                    if !mine, reference { tally.riseLostVersusUnbounded += 1 }
+                }
+            }
+            result[variant] = tally
+        }
+        return result
     }
 
     // MARK: - 反事实
@@ -164,9 +202,13 @@ public enum ReplayLab {
             for (scenario, trace) in traces.sorted(by: { $0.key < $1.key }) where !scenario.isNull && scenario.data == .production {
                 let reds = bundle.acute.redRows(in: trace.days)
                 let redNights = reds.map { trace.days[$0].night }
-                let behaviorEvents = scenario.effects == .acute
-                    ? []
-                    : bundle.behavior.events(rows: trace.rows, days: trace.days, redRows: Set(reds))
+                // 行为层的检出只在慢变化场景里有对象（急性注入、缓慢 RHR 上升都不注入行为变化），其余场景不重评。
+                let behaviorEvents: [DetectionEvent]
+                if case .slow = scenario.effects {
+                    behaviorEvents = bundle.behavior.events(rows: trace.rows, days: trace.days, redRows: Set(reds))
+                } else {
+                    behaviorEvents = []
+                }
                 for effect in trace.effects {
                     let kind = EffectEvaluator.kind(of: effect)
                     let window = EffectEvaluator.window(of: effect)
@@ -179,7 +221,7 @@ public enum ReplayLab {
                     case .stepsDecline, .sleepIrregularity:
                         events = DetectionEvent.nights(for: kind, in: behaviorEvents)
                         background = DetectionEvent.nights(for: kind, in: nullBehavior)
-                    case .vo2MaxDecline:
+                    case .vo2MaxDecline, .restingHeartRateRise:
                         continue
                     }
                     tally.detections[EffectGroup(kind: kind, scenario: scenario), default: DetectionTally()].record(
@@ -234,6 +276,8 @@ public enum ReplayLab {
         tally.nullEvents = nullEvents.count
         tally.nullExposureDays = exposureDays
         for (scenario, trace) in traces {
+            // 没有这几类效应的注入跑不重评（结果相同，只省时间：急性注入、缓慢 RHR 上升对行为层与 VO2 没有注入）。
+            guard trace.effects.contains(where: { kinds.contains(EffectEvaluator.kind(of: $0)) }) else { continue }
             let runEvents = events(trace)
             for effect in trace.effects {
                 let kind = EffectEvaluator.kind(of: effect)

@@ -122,19 +122,23 @@ public enum CovariateBuilder {
 
     // MARK: - 工作日与相位
 
-    /// 规格 5.1 行为特征的二值项：这个周期锚定的本地日是周一至周五返回 1，否则 0。
+    /// 规格 5.1 行为特征的二值项：这个周期锚定的本地日是工作日返回 1，否则 0。
+    ///
+    /// 阶段 4 Task 3（ModelEngine 2.4.0）：`row.isWorkday` 非 nil 时直接取它（Ingestion 按居住地假日表判：法定假日为 0、
+    /// 调休上班的周六为 1）；nil 时是旧规则——锚点日为周一至周五返回 1，与 2.3.0 逐位相同。
     ///
     /// 日历锚点固定为 `FeatureRow.nightAnchorDate(calendar:)`（R-1-13，地基闸裁定）：`cycleStart`
     /// 往回移 12 小时后认定的当地日历日。`cycleStart` 是入睡时刻，直接取其当地日会把凌晨入睡的夜
     /// 系统性错记到下一天；四个带二值项的特征（`steps`、`standHours`、`sleepOnsetShift`、`totalSleepTime`）
     /// 共用同一个 `indicator`，一律走这一个锚点，不许各自再算 `cycleStart` 的星期。
-    /// 这不是规格 5.2 的 WEEKEND 标签（那是周五、周六夜及公共假日，供急性层调阈值）。
+    /// 规格 5.2 的 WEEKEND 标签与它同源（同一张假日表），但看的是锚点日的**次日**是否休息（供急性层调阈值）。
     public static func workdayIndicator(row: FeatureRow) -> Double {
         workdayIndicator(row: row, calendar: Calendar.deterministic(offset: row.timezoneOffset))
     }
 
     /// 同上，日历由调用方传入（`regressors` 每天只建一个）。`calendar` 必须是 `Calendar.deterministic(offset: row.timezoneOffset)`。
     static func workdayIndicator(row: FeatureRow, calendar: Calendar) -> Double {
+        if let isWorkday = row.isWorkday { return isWorkday ? 1 : 0 }
         let anchor = row.nightAnchorDate(calendar: calendar)
         // Gregorian：1 = 周日，2 = 周一，…，6 = 周五，7 = 周六
         let weekday = calendar.component(.weekday, from: anchor)

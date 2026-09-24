@@ -61,6 +61,15 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.compactMap { $0.bundles[bundle] }.reduce(BundleTally(), +)
     }
 
+    /// 某场景（生产引擎）各特征 DLM 没有输出的计数合计（第 11.3 节「数值失效」的口径）。
+    public func featureOutage(_ scenario: ReplayScenario = .null) -> FeatureOutage {
+        outcomes.compactMap { $0.featureOutages[scenario] }.reduce(FeatureOutage(), +)
+    }
+
+    public func freezeCapVariant(_ variant: LevelFreezeCapVariant) -> FreezeCapTally {
+        outcomes.compactMap { $0.freezeCapVariants[variant] }.reduce(FreezeCapTally(), +)
+    }
+
     /// 每个用户在某场景下红色事件的率（每激活人年），用来看分布而不只看均值。
     public func perUserRedEventRates(_ scenario: ReplayScenario = .null) -> [Double] {
         outcomes.compactMap { outcome in

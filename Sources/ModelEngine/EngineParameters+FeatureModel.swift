@@ -112,3 +112,35 @@ extension EngineParameters.FeatureModel {
         }
     }
 }
+
+// 阶段 4 Task 5（δ_level 第 12 周重选，ModelEngine 2.6.0）裁定的常量。规格 5.1 / 14 只给了「12 周后在 0.95–0.98 网格按一步预测
+// 对数似然重选」（区间 `levelDiscountGrid` 与周次 `ColdStart.discountReselectionWeek` 在 Task 1 的本体里），其余由本任务裁定。录入 2026-09-24。
+extension EngineParameters.FeatureModel {
+
+    /// 重选网格，升序。裁定值，规格未给：规格 5.1 只给区间 0.95–0.98，步长取 0.01（与折扣因子的有效数字一致；四个点、三个影子）。
+    public static let levelDiscountGridValues: [Double] = [0.95, 0.96, 0.97, 0.98]
+
+    /// 参与重选的键：首块是 `.level`（规格 5.1 的 δ_level）的八个键，顺序按 `FeatureKey.allCases`。
+    /// 裁定值，规格未给：趋势块（sleepRHR、vo2Max、walkingSpeed）不重选——它们的折扣是阶段 2 裁定的 `trendDiscount`，不是规格的
+    /// δ_level；长期层 8 周检验的误报率（阶段 4 Task 1）是在固定 0.97 下校的，按人改趋势折扣会让那次回放失效。
+    /// 趋势特征的 ℓ(δ) 曲线由 Mac 工具在真实数据上算，供以后裁定（需要真实数据校准的参数清单）。
+    public static let reselectedFeatureKeys: [FeatureKey] = [
+        .lnRMSSD, .respiratoryRate, .skinTemp, .spo2, .steps, .standHours, .sleepOnsetShift, .totalSleepTime,
+    ]
+
+    /// 燃烧期：前这么多个贡献步只计数、不进 ℓ。裁定值，规格未给：先验主导期内各 δ 的差异来自先验而不是动态；
+    /// 取 14 与 lnRMSSD 第 15 夜经验均值替换（规格 5.6）同一个数。
+    public static let reselectionBurnInSteps: Int = 14
+
+    /// 燃烧期后至少这么多个贡献步才重选，否则保持 0.97。裁定值，规格未给：6 周（42 夜）——84 天减去 14 天燃烧期后至少一半的夜有观测。
+    public static let reselectionMinimumSteps: Int = 42
+
+    /// 换的门槛：ℓ(g*) − ℓ(0.97) ≥ 1.0 nat（对数贝叶斯因子）。裁定值，规格未给：Kass & Raftery (1995) 证据分级「positive」档的下界
+    /// 2 ln BF = 2；不到这个量级的领先按噪声处理，保持规格默认 0.97。
+    public static let reselectionLogBayesFactorThreshold: Double = 1.0
+
+    /// 规格 5.1 / 14「12 周后」换成天数：首个打分日 + 12 × 7 = 84 天那天判定（第 6 步之后）。
+    public static var reselectionDaysAfterFirstScored: Int {
+        EngineParameters.ColdStart.discountReselectionWeek * 7
+    }
+}
