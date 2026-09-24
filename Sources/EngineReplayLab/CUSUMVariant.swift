@@ -30,13 +30,18 @@ public struct CUSUMVariant: Sendable, Hashable {
     /// 次要通道门：确认成立时，还要当夜或前 `EngineParameters.CUSUM.secondaryGateNights − 1` 夜里呼吸率或皮温的基线 z ≥ 该值才报红；
     /// 不成立则不报、不清零，统计量继续累积，等门打开（规格 7.1：饮酒不升呼吸率、感染必升，是唯一能被动区分的通道）。
     public let secondaryGateZ: Double?
+    /// 门的皮温证据要同一夜呼吸率 z 也 ≥ 该值（呼吸率没有 z 时照算）：规格 7.1 R4 的判据——皮温↑ 而 RR_z < 1 是卧室过热，
+    /// 不视为发热。nil = 皮温 z 达门阈即算（现行）。只在设了门时起作用。
+    public let skinTempRequiresRespiratoryZ: Double?
+    /// 同一夜被急性层判为 R4 热夜（`AcuteVerdict.hotNight`）时皮温不算门证据——与 R2 的次要通道同一口径（热夜不进 R2）。
+    public let excludesHotNightSkinTemp: Bool
 
     /// `fallbackPhi`：φ 估不出时改用的 φ；阈值按生产预算（10⁴ 条、480 天、k 0.5、ARL0 120）校准一次，种子固定 1。
     public init(
         name: String, thresholdScale: Double = 1, excludesContextNights: Bool = false,
         confirmationNights: Int = EngineParameters.CUSUM.redConfirmationNights,
         standardizesByCleanResidualSD: Bool = false, rhrScaleFloor: Double? = nil, fallbackPhi: Double? = nil,
-        secondaryGateZ: Double? = nil
+        secondaryGateZ: Double? = nil, skinTempRequiresRespiratoryZ: Double? = nil, excludesHotNightSkinTemp: Bool = false
     ) {
         self.name = name
         self.thresholdScale = thresholdScale
@@ -45,6 +50,8 @@ public struct CUSUMVariant: Sendable, Hashable {
         self.standardizesByCleanResidualSD = standardizesByCleanResidualSD
         self.rhrScaleFloor = rhrScaleFloor
         self.secondaryGateZ = secondaryGateZ
+        self.skinTempRequiresRespiratoryZ = skinTempRequiresRespiratoryZ
+        self.excludesHotNightSkinTemp = excludesHotNightSkinTemp
         fallbackThreshold = fallbackPhi.map { phi in
             ARCalibrator.calibrate(
                 phi: phi,
@@ -63,6 +70,17 @@ public struct CUSUMVariant: Sendable, Hashable {
     /// 采纳前（ModelEngine 2.1.0）的确认层：没有次要通道门，确认成立即红。
     public static let ungated = CUSUMVariant(name: "无门（2.1.0）")
 
+    /// 核验（2026-09-24）提出的候选，未采纳：门的皮温证据排除急性层判为 R4 热夜的那一夜（R2 的次要通道本来就不计热夜）。
+    public static let hotNightSkinExcluded = CUSUMVariant(
+        name: "门 + 热夜皮温不算", secondaryGateZ: EngineParameters.CUSUM.secondaryGateZ, excludesHotNightSkinTemp: true
+    )
+
+    /// 核验（2026-09-24）提出的候选，未采纳：门的皮温证据要同一夜 RR_z ≥ 1（规格 7.1 R4 的呼吸率判据），不另看 RHR / HRV。
+    public static let skinRequiresRespiratory = CUSUMVariant(
+        name: "门 + 皮温夜要 RR z ≥ 1", secondaryGateZ: EngineParameters.CUSUM.secondaryGateZ,
+        skinTempRequiresRespiratoryZ: EngineParameters.AcuteRules.hotNightRespiratoryZCeiling
+    )
+
     /// 报告里评估的变体：以现行（带门）为基准，每行只改一项；「无门」给出采纳前的对照。
     public static let catalog: [CUSUMVariant] = {
         let gate = EngineParameters.CUSUM.secondaryGateZ
@@ -70,6 +88,8 @@ public struct CUSUMVariant: Sendable, Hashable {
             .current,
             .ungated,
             CUSUMVariant(name: "门 z ≥ 1.5", secondaryGateZ: 1.5),
+            .hotNightSkinExcluded,
+            .skinRequiresRespiratory,
             CUSUMVariant(name: "门 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: gate),
             CUSUMVariant(name: "门 + h × 1.5", thresholdScale: 1.5, secondaryGateZ: gate),
             CUSUMVariant(name: "门 + 三夜确认", confirmationNights: 3, secondaryGateZ: gate),
@@ -146,8 +166,15 @@ public struct CUSUMVariant: Sendable, Hashable {
         guard let gate = secondaryGateZ else { return true }
         let window = days[max(0, index - EngineParameters.CUSUM.secondaryGateNights + 1)...index]
         return window.contains { day in
-            (day.respiratoryZ.map { $0 >= gate } ?? false) || (day.skinTempZ.map { $0 >= gate } ?? false)
+            (day.respiratoryZ.map { $0 >= gate } ?? false) || (skinTempCounts(day) && (day.skinTempZ.map { $0 >= gate } ?? false))
         }
+    }
+
+    /// 这一夜的皮温能不能当门证据：现行恒能；两个 R4 候选各按自己的条件排除热夜。
+    func skinTempCounts(_ day: DayTrace) -> Bool {
+        if excludesHotNightSkinTemp, day.acute == .hotNight { return false }
+        if let floor = skinTempRequiresRespiratoryZ, let respiratory = day.respiratoryZ, respiratory < floor { return false }
+        return true
     }
 
     /// 变体下当夜喂给确认层的残差；nil = 缺失或剔除。

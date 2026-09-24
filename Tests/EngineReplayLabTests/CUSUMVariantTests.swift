@@ -23,6 +23,31 @@ struct CUSUMVariantTests {
         #expect(CUSUMVariant.ungated.redRows(in: quiet) == [1])
     }
 
+    /// 核验（2026-09-24）的两个未采纳候选：现行的门让 R4 热夜（皮温↑、RR_z < 1）的皮温也能开门。
+    /// k = 0.5，h = 1：第 0、1 夜残差 2 → 第 1 夜确认成立；门的证据只来自第 1 夜的皮温 z 2.5。
+    @Test("R4 候选：热夜的皮温不开门（按急性判定或按同夜 RR_z < 1）；呼吸率没有 z、或 RR_z ≥ 1 的夜皮温照算")
+    func hotNightSkinTempCandidates() {
+        func days(acute: AcuteVerdict = .none, respiratoryZ: Double?) -> [DayTrace] {
+            [
+                F.day(0, residual: 2, threshold: 1),
+                F.day(1, acute: acute, residual: 2, threshold: 1, respiratoryZ: respiratoryZ, skinTempZ: 2.5),
+            ]
+        }
+        let hot = days(acute: .hotNight, respiratoryZ: 0.4)
+        #expect(CUSUMVariant.current.redRows(in: hot) == [1])                     // 现行：热夜皮温开门
+        #expect(CUSUMVariant.hotNightSkinExcluded.redRows(in: hot).isEmpty)
+        #expect(CUSUMVariant.skinRequiresRespiratory.redRows(in: hot).isEmpty)
+        // 没被判热夜（例如 RHR 未过 R2 判据）但 RR_z < 1：只有按 RR 判的候选挡。
+        let coolRR = days(respiratoryZ: 0.4)
+        #expect(CUSUMVariant.hotNightSkinExcluded.redRows(in: coolRR) == [1])
+        #expect(CUSUMVariant.skinRequiresRespiratory.redRows(in: coolRR).isEmpty)
+        // RR_z 恰好 1（R4 要 < 1）或没有呼吸率 z：皮温照算。
+        #expect(CUSUMVariant.skinRequiresRespiratory.redRows(in: days(respiratoryZ: 1)) == [1])
+        #expect(CUSUMVariant.skinRequiresRespiratory.redRows(in: days(respiratoryZ: nil)) == [1])
+        #expect(CUSUMVariant.skinRequiresRespiratory.skinTempRequiresRespiratoryZ == EngineParameters.AcuteRules.hotNightRespiratoryZCeiling)
+        #expect(CUSUMVariant.catalog.contains(.hotNightSkinExcluded) && CUSUMVariant.catalog.contains(.skinRequiresRespiratory))
+    }
+
     /// k = 0.5，h = 1：残差 2 → S = 1.5（越阈）→ 次夜 S = 3（越阈，红）。
     @Test("两个连续越阈观测夜为红，红后清零")
     func twoConsecutiveOverThresholdNightsAreRed() {

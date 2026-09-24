@@ -15,11 +15,14 @@ public struct ReplayBundle: Sendable, Hashable {
         self.behavior = behavior
     }
 
-    /// 2.2.0 采纳后以现行为基准：现行（门 + 无月份项）、只去掉门的对照（量门对推送的贡献）、再收紧的两个候选。
+    /// 2.2.0 采纳后以现行为基准：现行（门 + 无月份项）、只去掉门的对照（量门对推送的贡献）、核验提出的两个 R4 热夜候选、
+    /// 再收紧的两个候选。
     /// 采纳前（2.1.0）的组合（无门 + 含月份项）无法在 2.2.0 上重算——月份项已从引擎删除；它的数字见报告第 8 节（2.1.0 的生成段）。
     public static let catalog: [ReplayBundle] = [
         ReplayBundle(name: "现行（门 z ≥ 2；无月份项）", acute: .current, behavior: .current),
         ReplayBundle(name: "去掉门；无月份项", acute: .ungated, behavior: .current),
+        ReplayBundle(name: "现行 + 热夜皮温不算", acute: .hotNightSkinExcluded, behavior: .current),
+        ReplayBundle(name: "现行 + 皮温夜要 RR z ≥ 1", acute: .skinRequiresRespiratory, behavior: .current),
         ReplayBundle(
             name: "现行 + h × 1.25",
             acute: CUSUMVariant(name: "门 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: EngineParameters.CUSUM.secondaryGateZ),
