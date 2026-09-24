@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestSupport
 @testable import Experiment
 
 /// 置信序列在合成数据上的 α 控制与功效（规格 13「随机化日志测试：… 置信序列在零效应合成数据上 α 控制」）。
@@ -18,16 +19,20 @@ import Testing
 /// 噪声极大，β̂/SE 的 SD 约 1.4–1.6（100 个单元起降到约 1.1）。加 ≥ 56 天后误报 3.3% / 4.3%，「误报有帮助」1.6% / 1.9%。
 ///（同一模拟把 HAC 滞后换成 0：3.2% / 1.6%——随机化下处理列的得分本就序列不相关；规格定的是滞后 7，未改。）
 ///
-/// 规模：缺省 120 条序列（debug 构建约半分钟）；设环境变量 `DV_EXPERIMENT_MC_FULL=1` 跑简报的完整规模 1,000 条。
-/// 判据按实际条数算：误报率 ≤ α + 3·√(α(1−α)/N)（N = 1,000 时 0.0707，即简报的 0.071；N = 120 时 0.110）；
+/// 规模（阶段 4 收口的慢测试门控，`TestSupport.SlowTests`）：默认套件跑缩小版（零效应 12 条、功效 20 条）；
+/// `DV_SLOW_TESTS=1` 跑完整版（零效应 120 条、功效 100 条，debug 构建约半分钟）；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条。
+/// 判据按实际条数算：误报率 ≤ α + 3·√(α(1−α)/N)（N = 1,000 时 0.0707，即简报的 0.071；N = 120 时 0.110；N = 12 时 0.239）；
 /// 「误报有帮助」单侧 ≤ α/2 + 3·√((α/2)(1−α/2)/N)。
-/// 变异验证 2：把 m(n) 换成 1.96，同一口径的误报率到 25–27%，本测试转红。
-@Suite("置信序列的 α 控制与功效（蒙特卡洛）", .tags(.slow))
+/// 变异验证 2：把 m(n) 换成 1.96，同一口径的误报率到 25–27%，本测试转红（缩小版的 12 条只挡得住这类大错：期望 3 条、即 0.25 > 0.239，余量小）。
+@Suite("置信序列的 α 控制与功效（蒙特卡洛）")
 struct ConfidenceSequenceSimulationTests {
     static let alpha = ExperimentConstants.Analysis.alpha
     static var fullScale: Bool {
         ProcessInfo.processInfo.environment["DV_EXPERIMENT_MC_FULL"] == "1"
     }
+    /// 缩小版的条数（默认套件）：判据同一公式，按 N 放宽。
+    static let quickNullSequences = 12
+    static let quickPowerSequences = 20
 
     static func rows(seed: UInt64, walkEffect: Double, intervalEffect: Double, outcomeUnits: Int) -> [AnalysisRow] {
         var config = ExperimentSimulator.Configuration(seed: seed)
@@ -45,9 +50,20 @@ struct ConfidenceSequenceSimulationTests {
         level + 3 * (level * (1 - level) / Double(sequences)).squareRoot()
     }
 
-    @Test("零效应：60–600 单元每 20 个看一次，任一时刻误报（因子 n ≥ 60 且 ≥ 56 个日时 CS 排除 0）的比例 ≤ α + 3 倍 MC 标准误（完整规模 1,000 条 → 0.071）")
+    @Test("零效应（缩小版 12 条）：60–600 单元每 20 个看一次，任一时刻误报的比例 ≤ α + 3 倍 MC 标准误（N = 12 → 0.239）")
+    func nullCoverageQuick() throws {
+        try Self.nullCoverage(sequences: Self.quickNullSequences)
+    }
+
+    @Test(
+        "零效应：60–600 单元每 20 个看一次，任一时刻误报（因子 n ≥ 60 且 ≥ 56 个日时 CS 排除 0）的比例 ≤ α + 3 倍 MC 标准误（完整规模 1,000 条 → 0.071）",
+        .slowGate
+    )
     func nullCoverage() throws {
-        let sequences = Self.fullScale ? 1_000 : 120
+        try Self.nullCoverage(sequences: Self.fullScale ? 1_000 : 120)
+    }
+
+    static func nullCoverage(sequences: Int) throws {
         let looks = Array(stride(from: 60, through: 600, by: 20))
         var claimed: [ExperimentFactor: Int] = [:]
         var claimedHelps: [ExperimentFactor: Int] = [:]
@@ -91,11 +107,19 @@ struct ConfidenceSequenceSimulationTests {
         }
     }
 
-    @Test("0.5 SD 效应：n = 365 时下界 > 0 的比例 ≥ 0.6（功效健全性）")
+    @Test("0.5 SD 效应（缩小版 20 条）：n = 365 时下界 > 0 的比例 ≥ 0.6")
+    func powerAtThreeSixtyFiveQuick() throws {
+        try Self.power(sequences: Self.quickPowerSequences)
+    }
+
+    @Test("0.5 SD 效应：n = 365 时下界 > 0 的比例 ≥ 0.6（功效健全性）", .slowGate)
     func powerAtThreeSixtyFive() throws {
-        // 潜变量总 SD = √(0.5² + 0.85²) ≈ 0.99；两因子各 +0.5。各因子在自己的 n 首次 ≥ 365 的那一刻看。
-        // 预期（连续结局）Φ(0.5 / (2σ/√365) − m(365)) ≈ Φ(4.8 − 3.18) ≈ 0.95；取整与协变量略降，判据 0.6 留足余量。
-        let sequences = Self.fullScale ? 1_000 : 100
+        try Self.power(sequences: Self.fullScale ? 1_000 : 100)
+    }
+
+    /// 潜变量总 SD = √(0.5² + 0.85²) ≈ 0.99；两因子各 +0.5。各因子在自己的 n 首次 ≥ 365 的那一刻看。
+    /// 预期（连续结局）Φ(0.5 / (2σ/√365) − m(365)) ≈ Φ(4.8 − 3.18) ≈ 0.95；取整与协变量略降，判据 0.6 留足余量。
+    static func power(sequences: Int) throws {
         var detected: [ExperimentFactor: Int] = [:]
         for sequence in 0..<sequences {
             let rows = Self.rows(seed: 0x9043_0000 &+ UInt64(sequence), walkEffect: 0.5, intervalEffect: 0.5, outcomeUnits: 640)
@@ -110,7 +134,7 @@ struct ConfidenceSequenceSimulationTests {
                     }
                 }
                 try #require(nonzero == 365, "序列太短")
-                let estimate = try #require(ExperimentAnalyzer.factorEstimate(Self.fit(rows.prefix(cut)), column: .treatment(factor), factor: factor))
+                let estimate = try #require(ExperimentAnalyzer.factorEstimate(fit(rows.prefix(cut)), column: .treatment(factor), factor: factor))
                 #expect(estimate.n == 365)
                 if estimate.csLower > 0 {
                     detected[factor, default: 0] += 1

@@ -6,10 +6,19 @@ import VitalsCore
 /// 报告各节共用的中间结果：档案、建好的行、全量重放的逐日输出。只算一次。
 ///
 /// 建行与 `EngineService.run` 同一条路：`MainSleepIndex` 配主睡眠 → 无标签的行 → `ContextLabelSequencer` 打标签 → 贴上标签。
+/// 假日表与换设备时刻也与手机的组合根同源（`AppEnvironment` 构造 `EngineService` 的那两个闭包）：
+/// `HolidayRegion.calendar(settings:locale:)` 与 `ProfileSettings.whoopHardwareChanges`，`settings` 取拷下来的 App Group 设置
+///（`InspectSettings`），`locale` 只带手机的设备地区（`InspectOptions.deviceRegion`）。
 /// 重放 = `EngineRunner.replay`（库里**全部**行、生产校准预算），不是 `EngineService`：这里不写库、不读检查点、不看快照新旧。
 struct InspectAnalysis: Sendable {
     let dataset: InspectDataset
     let options: InspectOptions
+    /// 建行用的用户设置（`dataset.settings.profile`；没有设置文件时是默认值）。
+    let settings: ProfileSettings
+    /// 解析出的假日区域（`HolidayRegion.resolve`：设置页的选择 > 设备地区 > WORLD）。
+    let holidayRegion: String
+    /// 建行用的假日表（WORLD → `.weekdayOnly`）。
+    let holidays: HolidayCalendar
     let mainSleeps: MainSleepIndex
     /// 从库里第 0 个周期起、下标连续（缺失周期是占位行）的引擎输入行，带标签。
     let rows: [FeatureRow]
@@ -30,6 +39,12 @@ struct InspectAnalysis: Sendable {
         self.dataset = dataset
         self.options = options
         let snapshot = dataset.storedSnapshot?.snapshot
+        let settings = dataset.settings.profile
+        self.settings = settings
+        let locale = options.deviceRegion?.locale ?? Locale(identifier: "und")
+        holidayRegion = HolidayRegion.resolve(settings: settings, locale: locale)
+        let holidays = HolidayRegion.calendar(settings: settings, locale: locale)
+        self.holidays = holidays
 
         let mainSleeps = MainSleepIndex(sleeps: dataset.sleeps)
         self.mainSleeps = mainSleeps
@@ -37,10 +52,12 @@ struct InspectAnalysis: Sendable {
         self.anchor = anchor
         let unlabeled = FeatureRowBuilder.rows(
             cycles: dataset.cycles, mainSleeps: mainSleeps, recoveries: dataset.recoveries,
-            appleDailies: Self.dailiesByCycle(dataset.appleDailies), labels: [:]
+            appleDailies: Self.dailiesByCycle(dataset.appleDailies), labels: [:],
+            holidays: holidays, hardwareChanges: settings.whoopHardwareChanges
         )
         let labels = ContextLabelSequencer.labels(
-            cycles: dataset.cycles, mainSleeps: mainSleeps, recoveries: dataset.recoveries, rows: unlabeled, anchor: anchor
+            cycles: dataset.cycles, mainSleeps: mainSleeps, recoveries: dataset.recoveries, rows: unlabeled, anchor: anchor,
+            holidays: holidays
         )
         let rows = unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         self.rows = rows

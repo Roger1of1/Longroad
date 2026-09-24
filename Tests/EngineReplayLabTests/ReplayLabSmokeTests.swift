@@ -1,12 +1,16 @@
 import Foundation
 import ModelEngine
 import Testing
+import TestSupport
 import VitalsCore
 @testable import EngineReplayLab
 
 /// 缩小版回放（约 20 人年，规格 13 回放测试的常驻部分）：指标落在宽松区间内，框架与引擎的大毛病（全零、爆表、
 /// 检出与背景分不开）会在这里暴露。完整版（约 300 人年、生产校准预算）是 `swift run -c release EngineReplayCLI`，
 /// 结果在 `docs/replay-results.md`。
+///
+/// 慢测试门控（`TestSupport.SlowTests`）：约 20 人年的冒烟与四场景的确定性是完整版（`DV_SLOW_TESTS=1`）；默认套件各跑一个
+/// 更小的配置（同一断言，只有随人数缩放的计数门槛按人数换算）。
 @Suite("ReplayLab：缩小版回放、确定性、报告")
 struct ReplayLabSmokeTests {
 
@@ -16,14 +20,39 @@ struct ReplayLabSmokeTests {
         scenarios: [.null, .acute, .slow(.large), .restingHeartRateRise],
         levelFreezeCaps: [LevelFreezeCapVariant(capDays: 10), LevelFreezeCapVariant(capDays: nil)]
     )
+    /// 确定性的缩小版：同样两个用户（并行与串行的调度才有得比）、同样两个冻结上限变体，只跑空跑、回放缩到约 100 夜
+    ///（确认层第 56 个打分夜起激活，冻结上限的变体确实在跑）、校准预算减半。缓慢 RHR 上升要约 380 夜才放得下，这里没有它——
+    /// 与它有关的断言在这里退化为 0 = 0，实质只在完整版里核。
+    private static let tinyQuick = ReplayConfiguration(
+        populationSeeds: [11, 12], usersPerSeed: 1, dayRange: 100...105, calibrationSimulations: 100,
+        scenarios: [.null],
+        levelFreezeCaps: [LevelFreezeCapVariant(capDays: 10), LevelFreezeCapVariant(capDays: nil)]
+    )
+    /// 冒烟的缩小版：`ReplayConfiguration.smoke` 的同一种子与场景，前 5 人 × 约 14 个月（约 6 人年），校准 200 条（R-2-4 的下限）：
+    /// 放得下前两个感染簇、第一个疫苗簇与 VO2 下降（慢变化里的步数与作息要 500 夜以上，只在完整版里）。大幅度 VO2 下降的检出率
+    /// 约 28%（回放报告第 12 节），这批人里 4 号检出——「至少有检出」这条靠它，人数少于 5 就没有。
+    private static let smokeQuick = ReplayConfiguration(
+        populationSeeds: ReplayConfiguration.smoke.populationSeeds, usersPerSeed: 5,
+        dayRange: 420...440, calibrationSimulations: 200,
+        scenarios: ReplayConfiguration.smoke.scenarios
+    )
 
-    @Test("并行与串行逐位相同（两次独立运行、调度顺序不同）")
+    @Test("缩小版：并行与串行逐位相同（两个用户、空跑、两个冻结上限变体）")
+    func determinismQuick() async {
+        await Self.checkDeterminism(Self.tinyQuick)
+    }
+
+    @Test("并行与串行逐位相同（两次独立运行、调度顺序不同）", .slowGate)
     func determinism() async {
-        let parallel = await ReplayLab.run(Self.tiny)
-        let sequential = ReplayLab.runSequentially(Self.tiny)
+        await Self.checkDeterminism(Self.tiny)
+    }
+
+    static func checkDeterminism(_ configuration: ReplayConfiguration) async {
+        let parallel = await ReplayLab.run(configuration)
+        let sequential = ReplayLab.runSequentially(configuration)
         #expect(parallel == sequential)
         #expect(!sequential.outcomes.isEmpty)
-        #expect(sequential.outcomes.allSatisfy { Set($0.freezeCapVariants.keys) == Set(Self.tiny.levelFreezeCaps) })
+        #expect(sequential.outcomes.allSatisfy { Set($0.freezeCapVariants.keys) == Set(configuration.levelFreezeCaps) })
         // 与 ∞ 成对：∞ 自己没有不一致格；别的 L 的「多检出 − 少检出」= 两边检出数之差。
         let unbounded = sequential.freezeCapVariant(LevelFreezeCapVariant(capDays: nil))
         let ten = sequential.freezeCapVariant(LevelFreezeCapVariant(capDays: 10))
@@ -33,23 +62,39 @@ struct ReplayLabSmokeTests {
             ten.riseGainedVersusUnbounded - ten.riseLostVersusUnbounded
                 == (ten.detections[rise]?.detected ?? 0) - (unbounded.detections[rise]?.detected ?? 0)
         )
-        #expect((ten.detections[rise]?.total ?? 0) == 2)
+        // 缓慢 RHR 上升每人注入一次（配置里有这个场景时）。
+        let expectedRises = configuration.scenarios.contains(.restingHeartRateRise)
+            ? configuration.populationSeeds.count * configuration.usersPerSeed : 0
+        #expect((ten.detections[rise]?.total ?? 0) == expectedRises)
         // 冻结上限的报告段只在配置了变体时出现。
         let report = ReplayReport.markdown(sequential, command: "test")
         #expect(report.contains("### 12.L. 反事实：确认层冻结上限") && report.contains("### 12.M. 冻结上限：急性期的基线保护"))
         #expect(report.contains("### 12.N. 冻结上限：睡眠 RHR 数值完好的用户"))
         #expect(report.contains("| L = 10 天 |") && report.contains("| L = ∞（2.6.0） |"))
         // 数值完好的计数（R4-5-2）：每个场景都有、每人一份。
-        #expect(sequential.outcomes.allSatisfy { Set($0.featureOutages.keys) == Set(Self.tiny.scenarios) })
+        #expect(sequential.outcomes.allSatisfy { Set($0.featureOutages.keys) == Set(configuration.scenarios) })
         #expect(report.contains("### 12.O. DLM 数值完好"))
     }
 
-    @Test("缩小版（约 20 人年）：各层误报率与检出率落在宽松区间内")
+    @Test("冒烟的缩小版（5 人、约 6 人年）：各层误报率与检出率落在同样的宽松区间内")
+    func smokeRunLandsInWideRangesQuick() async throws {
+        try await Self.checkSmoke(Self.smokeQuick)
+    }
+
+    @Test("缩小版（约 20 人年）：各层误报率与检出率落在宽松区间内", .slowGate)
     func smokeRunLandsInWideRanges() async throws {
-        let results = await ReplayLab.run(.smoke)
+        try await Self.checkSmoke(.smoke)
+    }
+
+    /// 比率门槛与规模无关；人年与感染簇数按人数与回放长度换算（`ReplayConfiguration.smoke` 的 8 人 × 900–930 夜时即原来的
+    /// 19–21.5 人年、≥ 20 簇：每人放得下 5 个感染锚点，门槛取一半）。
+    static func checkSmoke(_ configuration: ReplayConfiguration) async throws {
+        let results = await ReplayLab.run(configuration)
         let null = results.nullTally()
         let personYears = Double(null.days) / 365.25
-        #expect(personYears > 19 && personYears < 21.5)
+        let users = Double(configuration.populationSeeds.count * configuration.usersPerSeed)
+        #expect(personYears > users * Double(configuration.dayRange.lowerBound) / 365.25 * 0.96)
+        #expect(personYears < users * Double(configuration.dayRange.upperBound) / 365.25 * 1.05)
 
         // 急性层：红色事件 1–12 / 激活人年；越阈段不少于红色事件（红色要先越阈）。
         let red = try #require(NullTally.rate(null.redEvents, perDays: null.cusumDays))
@@ -69,7 +114,8 @@ struct ReplayLabSmokeTests {
 
         // 感染：检出率明显高于同窗背景，延迟几夜。
         let infections = results.effectOutcomes.filter { $0.kind == .infection }
-        #expect(infections.count >= 20)
+        let anchorsPerUser = EffectSchedule.infectionAnchors.filter { $0 + 30 < configuration.dayRange.lowerBound }.count
+        #expect(Double(infections.count) >= 0.5 * Double(anchorsPerUser) * users)
         let detected = Double(infections.filter(\.detected).count) / Double(infections.count)
         let background = Double(infections.filter(\.backgroundHit).count) / Double(infections.count)
         #expect(detected > 0.35 && detected > background + 0.2)

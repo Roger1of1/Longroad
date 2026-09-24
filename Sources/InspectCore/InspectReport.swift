@@ -1,11 +1,12 @@
 import AgeEngine
 import Foundation
+import Ingestion
 import ModelEngine
 import SceneEngine
 import VitalsCore
 
-/// 核对报告的入口：一份 `InspectDataset` → 一篇 Markdown。纯函数、确定性（不读时钟，不读 Mac 的时区与语言；
-/// 时刻按记录自带的偏移显示），同一份库两次生成逐字相同。
+/// 核对报告的入口：一份 `InspectDataset` → 一篇 Markdown。纯函数、确定性（不读时钟，不读 Mac 的时区、语言与地区；
+/// 时刻按记录自带的偏移显示；设备地区只经 `InspectOptions.deviceRegion` 传入），同一份库与同一组选项两次生成逐字相同。
 ///
 /// 章节（顺序固定，标题是测试断言的锚点）：
 /// 1. 数据覆盖　2. 第 0 项：WHOOP 周期模型方向　3. 引擎全量重放　4. 各特征的真实分布
@@ -72,6 +73,7 @@ public enum InspectReport {
         } else {
             lines.append("- 档案：\(analysis.profileNote)。")
         }
+        lines.append(contentsOf: settingsLines(analysis))
         lines.append("- 种子：\(analysis.seed)（来源：\(analysis.seedNote)）。")
         lines.append(
             "- 月经锚点：" + (analysis.anchor.map { "快照里有（\($0.periodStarts.count) 个经期起点，周期 \(InspectFormat.number($0.cycleLengthDays, 0)) 天）" } ?? "无")
@@ -80,5 +82,75 @@ public enum InspectReport {
         lines.append("- 版本：ModelEngine \(ModelEngine.version)、AgeEngine \(AgeEngine.version)、SceneEngine \(SceneEngine.version)。")
         lines.append("- 第 0 项结论：**\(analysis.cycleAudit.verdict.rawValue)**（详见第 2 节）。")
         return lines.joined(separator: "\n")
+    }
+
+    /// 报告头里「用户设置」三行：设置从哪读的、建行用的假日区域、WHOOP 换设备时刻。
+    static func settingsLines(_ analysis: InspectAnalysis) -> [String] {
+        let fileName = "`\(InspectSettings.plistFileName)`"
+        let settingsLine: String
+        switch analysis.dataset.settings.origin {
+        case .plist(let path):
+            settingsLine = "- 用户设置：读自 `\(path)`（App Group UserDefaults 的 `\(ProfileSettings.defaultsKey)`，与手机同一份）。"
+        case .plistWithoutProfile(let path):
+            settingsLine = "- 用户设置：`\(path)` 里没有 `\(ProfileSettings.defaultsKey)`（设置页从没保存过）：按默认设置，与手机相同。"
+        case .unreadable(let path, let reason):
+            settingsLine = "- ⚠ 用户设置：`\(path)` 读不出（\(reason)）：按默认设置，**可能与手机不同**。重跑 `tools/pull-device-store.sh` 再拷一次。"
+        case .missing(let searched):
+            settingsLine = "- ⚠ 用户设置：**没有** \(fileName)（找过 \(searched.map { "`\($0)`" }.joined(separator: "、"))）："
+                + "按默认设置——假日区域跟随设备地区、没有换设备日期、VO2 max 未校准，**可能与手机不同**。"
+                + "`tools/pull-device-store.sh` 会把它与库一起拷下来；也可用 `--settings <plist>` 指定。"
+        case .notProvided:
+            settingsLine = "- 用户设置：未提供（直接读内存库）：按默认设置。"
+        }
+        return [settingsLine, holidayLine(analysis), hardwareChangeLine(analysis)]
+    }
+
+    static func holidayLine(_ analysis: InspectAnalysis) -> String {
+        let region = analysis.holidayRegion
+        let source: String
+        if let chosen = analysis.settings.lifeTableRegion {
+            source = chosen.uppercased() == region
+                ? "设置页选的"
+                : "设置页选的 \(chosen) 不在可用集合里，按没选处理：" + deviceRegionText(analysis.options.deviceRegion)
+        } else {
+            source = "设置页没选，跟随设备地区：" + deviceRegionText(analysis.options.deviceRegion)
+        }
+        let table: String
+        if region == HolidayCalendar.weekdayOnlyRegion {
+            table = "只判星期（不认公共假日与调休，与 ModelEngine 2.3.0 同口径）"
+        } else if analysis.holidays.region != region {
+            table = "⚠ 内置表读取失败，按只判星期"
+        } else {
+            let years = analysis.holidays.coveredYears.sorted()
+            table = "内置表覆盖 " + (years.first.map { first in "\(first)–\(years.last ?? first)" } ?? "（空）")
+        }
+        return "- 假日区域（工作日二值项与 WEEKEND 标签）：**\(region)**（\(source)）；\(table)。"
+    }
+
+    static func deviceRegionText(_ deviceRegion: InspectOptions.DeviceRegion?) -> String {
+        guard let deviceRegion else {
+            return "没有设备地区（这台 Mac 也没设地区，且没给 `--region`），落到 WORLD"
+        }
+        switch deviceRegion.source {
+        case .commandLine:
+            return "\(deviceRegion.code)（命令行 `--region`）"
+        case .thisMac:
+            return "\(deviceRegion.code)——Mac 读不到手机的地区设置，这里取**这台 Mac** 的地区；手机的地区不同时用 `--region <XX>` 指定"
+        }
+    }
+
+    static func hardwareChangeLine(_ analysis: InspectAnalysis) -> String {
+        let changes = analysis.settings.whoopHardwareChanges.sorted()
+        guard !changes.isEmpty else { return "- WHOOP 换设备日期：无（设置里没有登记）。" }
+        let rows = analysis.rows
+        let items = changes.map { change -> String in
+            let index = rows.firstIndex(where: { $0.cycleStart >= change })
+            let offset = index.map { rows[$0].timezoneOffset } ?? rows.last?.timezoneOffset ?? 0
+            let when = InspectFormat.timestamp(change, offset: offset)
+            guard let index else { return "\(when)（晚于库里最后一行，暂不标）" }
+            guard index > 0 else { return "\(when)（落在第 0 行：库里没有旧设备的夜，不标）" }
+            return "\(when) → 第 \(index) 行（周期 \(rows[index].cycleID.rawValue)）"
+        }
+        return "- WHOOP 换设备日期（建行时标 `hardwareChanged`）：" + items.joined(separator: "；") + "。"
     }
 }

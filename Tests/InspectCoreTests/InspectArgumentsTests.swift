@@ -27,6 +27,22 @@ struct InspectArgumentsTests {
         #expect(parsed.options.seed == UInt64.max)
         #expect(parsed.options.calibrationSimulations == 500)
         #expect(!parsed.options.includesForecastSweep)
+        #expect(parsed.settingsPath == nil)
+        #expect(parsed.options.deviceRegion == nil)
+    }
+
+    @Test("--settings 与 --region：路径原样、地区转大写并记来源为命令行；解析本身不读本机地区（由可执行 target 补）")
+    func settingsAndRegion() throws {
+        let parsed = try InspectArguments.parse(["/tmp/store", "--region", "cn", "--settings", "/tmp/p.plist"])
+        #expect(parsed.settingsPath == "/tmp/p.plist")
+        #expect(parsed.options.deviceRegion == InspectOptions.DeviceRegion(code: "CN", source: .commandLine))
+        #expect(parsed.options.deviceRegion?.locale.region?.identifier == "CN")
+        #expect(InspectOptions.DeviceRegion.of(Locale(identifier: "zh_US"), source: .thisMac)?.code == "US")
+        #expect(InspectOptions.DeviceRegion.of(Locale(identifier: "und"), source: .thisMac) == nil)
+        #expect(throws: InspectArguments.ParseError.invalidValue(option: "--region", value: "USA")) {
+            try InspectArguments.parse(["/tmp/a", "--region", "USA"])
+        }
+        #expect(throws: InspectArguments.ParseError.missingValue("--settings")) { try InspectArguments.parse(["/tmp/a", "--settings"]) }
     }
 
     @Test("错误：缺目录、缺值、非法值、未知选项、多余参数、求助")

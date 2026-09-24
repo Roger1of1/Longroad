@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 把真机上 DualVitals 的库（App Group 容器里的 VitalsStore/：default.store 与 -wal / -shm / schema-version）拷到本机，
-# 给 dv-inspect 做真实数据核对。数据只落在这台 Mac 的本地目录里，不上传任何地方。
+# 连同用户设置（App Group 的 UserDefaults：Library/Preferences/group.com.thinkspace.dualvitals.plist——假日区域、换设备日期、
+# VO2 max 校准都在这里，不在库里）一起，给 dv-inspect 做真实数据核对。数据只落在这台 Mac 的本地目录里，不上传任何地方。
 #
 # 用法：
 #   tools/pull-device-store.sh [-d <设备>] [-o <目标目录>]
@@ -17,6 +18,8 @@
 # - 拷之前在手机上把 DualVitals 从后台划掉（或至少别让它正在结算），拷到的 -wal 与主文件才是同一时刻的一致快照。
 # - 拷不到 default.store-wal 也能用：dv-inspect 只读主文件，SQLite 会丢掉最后一次 checkpoint 之后的写入（通常是最近
 #   几小时到几天），报告头里会提示。
+# - 设置 plist 放在 default.store 旁边，dv-inspect 自动读。拷不到（设置页从没打开过、或刚改完 cfprefsd 还没落盘）也能用：
+#   按默认设置建行，报告头里会提示；刚改过设置的话，把 app 从后台划掉再拷。
 # - 需要手机已与这台 Mac 配对、开着开发者模式、解锁；装的是本仓库构建的 app（App Group group.com.thinkspace.dualvitals）。
 # - 用完删掉拷贝与报告：rm -rf <目标目录>。里面是健康数据。
 set -euo pipefail
@@ -24,9 +27,12 @@ set -euo pipefail
 APP_GROUP="group.com.thinkspace.dualvitals"
 SOURCE_DIR="VitalsStore"
 STORE_FILE="default.store"
+# App Group UserDefaults 在容器里的位置（`UserDefaults(suiteName:)` 的落盘文件，InspectSettings.plistFileName）。
+SETTINGS_PLIST="$APP_GROUP.plist"
+SETTINGS_SOURCE="Library/Preferences/$SETTINGS_PLIST"
 
 usage() {
-    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 DEVICE=""
@@ -136,6 +142,9 @@ if [[ ! -f "$STORE_DIR/$STORE_FILE" ]]; then
     exit 1
 fi
 
+# 用户设置 plist：放在 default.store 旁边（dv-inspect 在 store 目录里找它）。拷不到不算失败。
+copy_from_device "$SETTINGS_SOURCE" "$STORE_DIR/$SETTINGS_PLIST" 2>/dev/null || true
+
 echo
 ls -l "$STORE_DIR"
 echo
@@ -144,6 +153,9 @@ if [[ ! -f "$STORE_DIR/$STORE_FILE-wal" ]]; then
 fi
 if [[ ! -f "$STORE_DIR/schema-version" ]]; then
     echo "⚠ 没拷到 schema-version：dv-inspect 会在临时副本上走一遍迁移再读（原始拷贝不动）。"
+fi
+if [[ ! -f "$STORE_DIR/$SETTINGS_PLIST" ]]; then
+    echo "⚠ 没拷到 $SETTINGS_SOURCE：dv-inspect 按默认设置建行（假日区域跟随设备地区、没有换设备日期），报告头里会提示。"
 fi
 echo "下一步：swift run -c release dv-inspect \"$STORE_DIR\" > report.md"
 echo "用完删掉：rm -rf \"$OUT\""

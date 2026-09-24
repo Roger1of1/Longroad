@@ -24,6 +24,9 @@ let package = Package(
         .executable(name: "dv-inspect", targets: ["dv-inspect"]),
     ],
     targets: [
+        // 阶段 4 收口：各测试 target 共用的慢测试门控（`SlowTests` 与 `.slowGate`，环境变量 DV_SLOW_TESTS=1 跑全量）。
+        // 只被测试 target 依赖，不是 product、不进 app 与 widget 的链接集合；源码放在 Tests/ 下以示它只属于测试。
+        .target(name: "TestSupport", path: "Tests/TestSupport"),
         // 阶段 4 Task 3：带 `Resources/Holidays.json`（按地区的静态休息日表，`HolidayCalendar.bundled(region:)` 经 Bundle.module 读）。
         .target(name: "VitalsCore", resources: [.process("Resources")]),
         .testTarget(name: "VitalsCoreTests", dependencies: ["VitalsCore"]),
@@ -45,20 +48,29 @@ let package = Package(
             dependencies: ["Ingestion", "Storage", "HealthKitSource", "ModelEngine", "AgeEngine", "SceneEngine", "WhoopClient"]
         ),
         // 阶段 2 计算引擎。只依赖 VitalsCore；不 import SwiftData / HealthKit / os(Global Constraints)。
-        .target(name: "ModelEngine", dependencies: ["VitalsCore"]),
+        //
+        // 阶段 4 收口：macOS 上的 debug 构建（`swift test`、`swift build`、Mac 端工具的 debug 版）以 `-O` 编本 target。
+        // 缘由：`swift test --no-parallel` 的时间几乎全花在未优化的引擎逐日推进上（泛型元数据查找、区间迭代），开 `-O` 后默认套件
+        // 从约 180 秒降到约 65 秒，不必再把引擎的长序列性质测试门控掉。不改语义：Swift 的 `-O` 不开 fast-math，溢出与 precondition
+        // 照常陷入；本 target 没有 `assert` / `#if DEBUG`；比特级的版本指纹测试在 `-O` 下同样全过（与 release 构建一致）。
+        // 只作用于 macOS：iOS 上的 app / widget 的 Debug 构建（Xcode）不受影响，仍是 `-Onone`。要在 lldb 里单步引擎测试时临时去掉这一行。
+        .target(
+            name: "ModelEngine", dependencies: ["VitalsCore"],
+            swiftSettings: [.unsafeFlags(["-O"], .when(platforms: [.macOS], configuration: .debug))]
+        ),
         .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),
         // 阶段 3 三个纯值语义引擎包（依赖边界见阶段 3 计划 Global Constraints）。
         // AgeEngine 带 `Resources/LifeTables.json`（阶段 3 Task 5 寿命表，`LifeTable.bundled(region:)` 经 Bundle.module 读）。
         .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"], resources: [.process("Resources")]),
         .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
-        .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore"]),
+        .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore", "TestSupport"]),
         .target(name: "FocusSession", dependencies: ["VitalsCore"]),
         .testTarget(name: "FocusSessionTests", dependencies: ["FocusSession", "VitalsCore"]),
         // 阶段 4 规格第 9 节个人随机化实验：纯值语义，依赖 {Foundation, VitalsCore, FocusSession}；不 import SwiftData / HealthKit / os，
         // 包内不读时钟、不用系统随机源（随机化只经 `ArmRandomizer` 的计数器式 SplitMix64）。widget 不链接它。
         .target(name: "Experiment", dependencies: ["VitalsCore", "FocusSession"]),
-        .testTarget(name: "ExperimentTests", dependencies: ["Experiment", "FocusSession", "VitalsCore"]),
+        .testTarget(name: "ExperimentTests", dependencies: ["Experiment", "FocusSession", "VitalsCore", "TestSupport"]),
         // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
         .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore"]),
         .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "VitalsCore"]),
@@ -100,7 +112,7 @@ let package = Package(
         // 规格 13 的误报率回放（阶段 3 承接清单第一节第 9 条）。不是 product、project.yml 不链接它：不进 app。
         // 依赖 Ingestion 是为了走生产的建行（FeatureRowBuilder）与打标签（ContextLabelSequencer）路径，不另写一套。
         .target(name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion"]),
-        .testTarget(name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion"]),
+        .testTarget(name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "TestSupport"]),
         // 完整回放的命令行入口：`swift run -c release EngineReplayCLI --preset full --output <路径>`。
         .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
     ]

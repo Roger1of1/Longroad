@@ -27,12 +27,15 @@ public struct InspectDataset: Sendable {
     public let storedSnapshot: StoredSnapshot?
     /// 库文件本身的情况（WAL 是否在、schema 标记、怎么打开的）。测试直接喂 `VitalsStore` 时是 `.inMemory`。
     public let source: StoreSource
+    /// 手机上的用户设置（App Group UserDefaults 的 plist，不在库里；与库一起拷下来）。没有时是默认值，`origin` 说明原因。
+    public let settings: InspectSettings
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
         appleDailies: [AppleDailyRecord], settlements: [DailySettlementSnapshot],
         degradedEvents: [DegradedEvent], undecodableDegradedEvents: Int, eventCount: Int,
-        rawCounts: [String: Int], storedSnapshot: StoredSnapshot?, source: StoreSource
+        rawCounts: [String: Int], storedSnapshot: StoredSnapshot?, source: StoreSource,
+        settings: InspectSettings = .notProvided
     ) {
         self.cycles = cycles
         self.sleeps = sleeps
@@ -45,6 +48,7 @@ public struct InspectDataset: Sendable {
         self.rawCounts = rawCounts
         self.storedSnapshot = storedSnapshot
         self.source = source
+        self.settings = settings
     }
 
     /// 一条 `degraded` 事件。
