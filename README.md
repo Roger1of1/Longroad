@@ -18,7 +18,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 | [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，第 0–15 项。第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在；第 12–15 项在阶段 3 工程建成后第一周做。 |
 | [docs/phase2-carryover.md](docs/phase2-carryover.md) | 阶段 1 审查里裁定留到阶段 2 的发现，按后果排序。含三条结构性隐患。 |
 | [docs/phase3-carryover.md](docs/phase3-carryover.md) | 阶段 2 三个审查闸口裁定留到阶段 3 的发现。第一节十条不做就会错。 |
-| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成第 11 节的表（第 8–10 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
+| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成第 12 节的表（第 8–11 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
 
 ## 从哪读起
 
