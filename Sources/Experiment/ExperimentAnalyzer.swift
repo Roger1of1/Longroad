@@ -86,9 +86,20 @@ public enum ExperimentAnalyzer {
             recent: window.recent,
             decaying: window.decaying,
             droppedColumns: fit.dropped.map(\.name),
-            status: fit.status
+            status: fit.status,
+            latestUnitStart: latestUnitStart(rows)
         )
         return (analysis, fit)
+    }
+
+    /// 每个因子：该处理列非 0 的行里最晚的单元起点（`OutcomeAnalysis.latestUnitStart`；没有这样的行缺键）。
+    /// 与处理列的 n 同一口径——处理列为 0 的行（k = 0 的走动、跳过或已固定的单元）对该因子的估计不带新信息。
+    static func latestUnitStart(_ rows: [AnalysisRow]) -> [ExperimentFactor: Date] {
+        var latest: [ExperimentFactor: Date] = [:]
+        for factor in ExperimentFactor.allCases {
+            latest[factor] = rows.filter { $0.treatment(factor) != 0 }.map(\.latestStart).max()
+        }
+        return latest
     }
 
     /// 一个处理系数的估计：β̂、SE = √V_jj、置信序列 β̂ ∓ m(n)·SE（n = 该列非 0 的行数）、固定 n 的 β̂ ∓ 1.96·SE。

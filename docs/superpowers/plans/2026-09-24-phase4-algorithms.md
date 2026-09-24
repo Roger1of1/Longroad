@@ -937,7 +937,8 @@ public enum DayClusteredHAC {
 
 **规则**
 - 周任务：每个 ISO 周（`WeekIndex`，周一起）第一次结算成功后跑一次；读全部单元 → `ExperimentAnalyzer.analyze` → 落 `experimentAnalysis` 事件 → `ExperimentLifecycle.advance` → 状态存 SharedDefaults `"experiment.lifecycle"`，并落 `experimentLifecycle` 事件（只在模式变化时）。
-- **下结论**（每个因子，只看主结局）：状态为 helps 或 noDifferenceOrHarm、n ≥ 60、未 decaying，**连续两次周分析同号**（抗单周抖动）→ 结论：helps → `fixedHigh`，noDifferenceOrHarm → `fixedLow`。中间任一周不满足即清零计数。
+- **下结论**（每个因子，只看主结局）：状态为 helps 或 noDifferenceOrHarm、n ≥ 60、未 decaying，**连续两次有新合格单元的周分析同号**（抗单周抖动）→ 结论：helps → `fixedHigh`，noDifferenceOrHarm → `fixedLow`。中间任一（有新合格单元的）周不满足即清零计数。
+- **没有新合格单元的那一周不投票**（裁定 R4-10-1，2026-09-24 线末核验落地）：该因子在自评回归里处理列非 0 的行中最晚的单元起点（`OutcomeAnalysis.latestUnitStart`）不晚于上次计票时记下的截止（`ExperimentLifecycleState.votedThrough`）——一周没读书，那周的分析只是把同一批数据再看一遍，算作第二票等于同一份证据看两遍就定案。这一周连号计数原样保留（不加、不清零），一年期限照常按时间走。按单元起点（绝对时刻）比，不按日序号；最后一天的单元被次夜改标剔除、截止往回退时同样不算新数据。
 - **一年期限**：首个随机化单元起满 365 天仍未结论的因子 → `tableDefault`（看不出差别，回到表），不再随机。
 - **每档节奏的解析**（开始会话与没有实验时都走它）：用户覆盖（设置页 `RhythmOverrides[tier]`）优先；否则从表节奏出发，走动因子已结论则走动分钟替换为赢家，间隔因子已结论则读段分钟替换为赢家。回写**不写进**用户的 `RhythmOverrides`，保持「用户亲手改的」与「实验得出的」可区分。
 - 已结论的因子不再复评（没有新随机化数据）；第二版的自适应（规格 9.4）不在本计划。
@@ -960,6 +961,7 @@ public struct ExperimentLifecycleState: Sendable, Equatable, Codable {
     public var streak: [ExperimentFactor: Int]                 // 带号：+n 连续 helps，−n 连续 noDifferenceOrHarm
     public var concludedAt: [ExperimentFactor: Date]
     public var lastAnalyzedWeek: Int?
+    public var votedThrough: [ExperimentFactor: Date]          // 上次计票时的数据截止（R4-10-1）；缺键 = 没计过票
     public static let initial: ExperimentLifecycleState
 }
 public enum ExperimentLifecycle {
@@ -987,6 +989,7 @@ public struct ExperimentAnalysisJob: WeeklyJob { /* id "experimentAnalysis"，ev
 
 **测试清单**
 - `连续两周同号才结论；中间一周 observing 计数清零`
+- `没有新合格单元的那一周不投票，连号计数不变（裁定 R4-10-1）`
 - `n < 60 的结论态不计入`
 - `decaying 的因子不结论`
 - `结论后该因子固定、另一因子继续随机`
@@ -1289,7 +1292,7 @@ Mac 工具（`dv-inspect`，devicectl 从 App Group 容器拷库）能读到的�
 | 16 | TRAINING 当夜 strain 两种取法 | `ContextLabelSequencer` | 逐夜比较 `previousCycle.strain` 与 `rows[t−1].strain` | 出现差异 → 开任务统一为 `rows[t−1]` |
 | 17 | PPV 收紧：窗口 10、最少 6、间隔 56 天、两级 | `DetectorTightening` | 上线后反馈条数 / 月 | 每月反馈 < 2 条 → 最少条数降到 4 |
 | 18 | 实验：`minimumClaimDays = 56`（回归里有单元的日历日 ≥ 56 才出结论态与次要结局方向；裁定 R4-9-1） | `ExperimentConstants.Analysis` | 自评残差的日内相关（同日单元）与方差、每周有单元的日数；在真实单元上重放每周分析，看 56 天之前 CS 越界的次数 | 依据：零效应模拟（每日约 3 个单元）只用 n ≥ 60 一道门时误报间隔 11.1% / 走动 7.5%，加 56 天门后 3.3% / 4.3%。真实数据的日内相关明显低于模拟（< 0.1）→ 可降到 42 天（先重跑零假设测试确认 ≤ 5%）；明显更高（> 0.4）或每周有单元的日数 < 4 → 维持或升到 84 天 |
-| 19 | 实验：定案要连续两次周分析同号（`requiredStreak = 2`） | `ExperimentConstants.Lifecycle` | 在真实单元上逐周重放分析：结论态相邻两周翻转（有帮助 ↔ 还在观察）的次数 | 翻转一年 > 2 次 → 升到 3；从不翻转 → 维持（置信序列本身已任意时刻有效，这一条只是抗抖动，不降到 1） |
+| 19 | 实验：定案要连续两次有新合格单元的周分析同号（`requiredStreak = 2`；没有新单元的周不投票，R4-10-1） | `ExperimentConstants.Lifecycle` | 在真实单元上逐周重放分析：结论态相邻两周翻转（有帮助 ↔ 还在观察）的次数 | 翻转一年 > 2 次 → 升到 3；从不翻转 → 维持（置信序列本身已任意时刻有效，这一条只是抗抖动，不降到 1） |
 
 ---
 

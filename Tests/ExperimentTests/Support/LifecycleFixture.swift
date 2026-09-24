@@ -5,12 +5,29 @@ import Foundation
 ///
 /// 估计值与区间按三态给出一致的符号（helps：β̂ = 0.8、区间全在 0 之上；noDifferenceOrHarm：β̂ = −0.8、全在 0 之下；
 /// observing：β̂ = 0.1、区间跨 0），n 取给定值。没列出的因子在分析里完全缺席（等价于还没有该因子的数据）。
+///
+/// 数据截止（`OutcomeAnalysis.latestUnitStart`，裁定 R4-10-1）：缺省每周都有新单元——第 w 周的分析看到的最晚单元是
+/// 第 w 周周一前一小时（上周日 23:00）；`dataWeek` 给了更早的周时，最晚单元停在那一周，模拟「这一周没读书」。
 enum LifecycleFixture {
     struct Verdict: Sendable {
         var state: FactorState
         var n: Int
         /// 近 4 周判定；nil = 未判（键缺席）。
         var decaying: Bool?
+        /// 这份分析的数据截至哪一周（最晚单元 = 该周周一前一小时）；nil = 分析自己的那一周（有新单元）。
+        var dataWeek: Int? = nil
+    }
+
+    /// 第 `week` 周的分析看到的最晚单元起点：该周周一前一小时。
+    static func latestUnit(week: Int) -> Date {
+        weekStart(week).addingTimeInterval(-3_600)
+    }
+
+    /// 同一判定，但数据停在第 `week` 周（这一周之后没有新单元）。
+    static func stale(_ verdict: Verdict, dataWeek week: Int) -> Verdict {
+        var copy = verdict
+        copy.dataWeek = week
+        return copy
     }
 
     /// 一个周一 00:00（+08:00）：第 0 周 = 2026-03-02。第 w 周 = 它加 w · 7 天（秒级算术，不经日历）。
@@ -54,15 +71,17 @@ enum LifecycleFixture {
         var main: [ExperimentFactor: FactorEstimate] = [:]
         var states: [ExperimentFactor: FactorState] = [:]
         var decaying: [ExperimentFactor: Bool] = [:]
+        var latest: [ExperimentFactor: Date] = [:]
         for (factor, verdict) in verdicts {
             main[factor] = estimate(factor, verdict: verdict)
             states[factor] = verdict.state
             decaying[factor] = verdict.decaying
+            latest[factor] = latestUnit(week: verdict.dataWeek ?? week)
         }
         let n = verdicts.values.map(\.n).max() ?? 0
         let rating = OutcomeAnalysis(
             outcome: .rating, n: n, main: main, interaction: nil, states: states, directions: [:],
-            recent: [:], decaying: decaying, droppedColumns: [], status: .fitted
+            recent: [:], decaying: decaying, droppedColumns: [], status: .fitted, latestUnitStart: latest
         )
         return ExperimentAnalysis(
             asOf: weekStart(week), totalUnits: n, eligibleUnits: n,

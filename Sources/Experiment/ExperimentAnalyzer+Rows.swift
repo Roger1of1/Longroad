@@ -121,7 +121,8 @@ extension ExperimentAnalyzer {
                 previousOutcome: previousOutcome[item.day] ?? 0,
                 tier: item.fact.tier,
                 restDay: item.fact.restDay,
-                moderators: item.fact.moderators
+                moderators: item.fact.moderators,
+                latestStart: item.fact.unit.plannedStart
             )
         }
     }
@@ -149,7 +150,8 @@ extension ExperimentAnalyzer {
                 interval: members.reduce(0) { $0 + $1.interval } / count,
                 tier: first.tier,
                 restDay: first.restDay,
-                morningDeviation: morning
+                morningDeviation: morning,
+                latestStart: members.map(\.unit.plannedStart).max() ?? .distantPast
             )
         }
     }

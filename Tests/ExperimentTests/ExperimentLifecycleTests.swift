@@ -44,6 +44,69 @@ struct ExperimentLifecycleTests {
         #expect(ExperimentLifecycle.requiredStreak == 2)
     }
 
+    /// 裁定 R4-10-1（2026-09-24）：一周没读书时，那周的分析与上周看的是同一批数据；把它算作第二票，等于同一份证据看两遍就定案。
+    /// 没有新合格单元（该因子处理列非 0 的行里最晚的单元起点不晚于上次计票时）的那一周不投票，连号计数原样保留、不清零。
+    @Test("没有新合格单元的那一周不投票，连号计数不变（裁定 R4-10-1）")
+    func weekWithoutNewUnitsDoesNotVote() {
+        let first = F.firstWeek
+        // 第 1 周有帮助 → +1；第 2 周没读书（数据停在第 1 周）、同样有帮助 → 不算第二票；第 3 周有新单元、有帮助 → 定案。
+        var state = F.advance(.initial, weeks: [[.walkLength: F.helps()]])
+        #expect(state.streak[.walkLength] == 1)
+        #expect(state.votedThrough[.walkLength] == F.latestUnit(week: first))
+
+        state = F.advance(state, weeks: [[.walkLength: F.stale(F.helps(), dataWeek: first)]], from: first + 1)
+        #expect(state.mode(for: .walkLength) == .randomized, "同一批数据看第二遍不是第二票")
+        #expect(state.streak[.walkLength] == 1, "连号计数不变")
+        #expect(state.votedThrough[.walkLength] == F.latestUnit(week: first))
+        #expect(state.lastAnalyzedWeek == first + 1, "这一周照样记为已分析（同周幂等不受影响）")
+
+        state = F.advance(state, weeks: [[.walkLength: F.helps()]], from: first + 2)
+        #expect(state.modes[.walkLength] == .fixedHigh)
+        #expect(state.concludedAt[.walkLength] == F.weekStart(first + 2))
+
+        // 没有新数据的一周也不清零：+1 之后一周没读书、状态退回还在观察（例如次夜改标），计数照样保留。
+        let kept = F.advance(.initial, weeks: [
+            [.readingInterval: F.harm()],
+            [.readingInterval: F.stale(F.observing(), dataWeek: first)],
+            [.readingInterval: F.harm()],
+        ])
+        #expect(kept.modes[.readingInterval] == .fixedLow)
+
+        // 最晚单元往回退（最后那天被改标剔除）也不算新数据。
+        let receded = F.advance(.initial, weeks: [
+            [.walkLength: F.helps()],
+            [.walkLength: F.stale(F.helps(), dataWeek: first - 1)],
+        ])
+        #expect(receded.mode(for: .walkLength) == .randomized)
+        #expect(receded.streak[.walkLength] == 1)
+
+        // 按因子各自判：第 2 周走动有新单元、间隔没有 → 走动定案，间隔的 +1 原样保留。
+        let perFactor = F.advance(.initial, weeks: [
+            [.walkLength: F.helps(), .readingInterval: F.helps()],
+            [.walkLength: F.helps(), .readingInterval: F.stale(F.helps(), dataWeek: first)],
+        ])
+        #expect(perFactor.modes == [.walkLength: .fixedHigh])
+        #expect(perFactor.streak == [.readingInterval: 1])
+
+        // 自评结局整个缺席（还没有有自评的合格单元）也是没有新数据：不清零已有计数。
+        let absent = F.advance(state, weeks: [[:]], from: first + 3)
+        #expect(absent.modes[.walkLength] == .fixedHigh)
+        let absentStreak = F.advance(.initial, weeks: [[.readingInterval: F.helps()], [:]])
+        #expect(absentStreak.streak[.readingInterval] == 1)
+
+        // 一年期限按时间走，与有没有新数据无关：没有新单元的那周照样回表。
+        var old = ExperimentLifecycleState.initial
+        old.startedAt = F.weekStart(first)
+        old.streak = [.walkLength: 1]
+        old.votedThrough = [.walkLength: F.latestUnit(week: first + 51)]
+        let expired = ExperimentLifecycle.advance(
+            old, analysis: F.analysis([.walkLength: F.stale(F.helps(), dataWeek: first + 51)], week: first + 53),
+            weekIndex: first + 53, now: F.weekStart(first + 53)
+        )
+        #expect(expired.modes[.walkLength] == .tableDefault)
+        #expect(expired.streak.isEmpty && expired.votedThrough.isEmpty)
+    }
+
     @Test("n < 60 的结论态不计入")
     func claimsBelowSixtyUnitsDoNotCount() {
         let below = F.advance(.initial, weeks: [[.walkLength: F.helps(n: 59)], [.walkLength: F.helps(n: 59)]])
@@ -199,7 +262,8 @@ struct ExperimentLifecycleTests {
             modes: [.walkLength: .fixedHigh],
             streak: [.readingInterval: -1],
             concludedAt: [.walkLength: F.weekStart(F.firstWeek + 9)],
-            lastAnalyzedWeek: F.firstWeek + 9
+            lastAnalyzedWeek: F.firstWeek + 9,
+            votedThrough: [.readingInterval: F.latestUnit(week: F.firstWeek + 9)]
         )
         let data = try ExperimentCodec.encode(state)
         #expect(try ExperimentCodec.decode(ExperimentLifecycleState.self, from: data) == state)
@@ -207,6 +271,7 @@ struct ExperimentLifecycleTests {
         let json = String(decoding: data, as: UTF8.self)
         #expect(json.contains("\"modes\":{\"walkLength\":\"fixedHigh\"}"), "因子键编成对象，不是扁平数组")
         #expect(json.contains("\"streak\":{\"readingInterval\":-1}"))
+        #expect(json.contains("\"votedThrough\":{\"readingInterval\":"))
 
         #expect(try ExperimentCodec.decode(ExperimentLifecycleState.self, from: Data("{}".utf8)) == .initial)
         let partial = try ExperimentCodec.decode(ExperimentLifecycleState.self, from: Data("{\"lastAnalyzedWeek\":7}".utf8))

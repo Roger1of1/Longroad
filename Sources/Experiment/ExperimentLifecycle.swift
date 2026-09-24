@@ -9,7 +9,9 @@ import Foundation
 /// 1. **一票**：三态为「看起来有帮助」→ +1，「看不出差别或可能反效果」→ −1，且该因子的 n ≥ 60、近 4 周不在衰减（未判算不衰减）；
 ///    其它（还在观察、n 不足、衰减、自评结局缺席）→ 0。三态本身已要求 n ≥ 60 且回归里有单元的日 ≥ 56（裁定 R4-9-1），
 ///    这里只是再核 n 与衰减。
-/// 2. **计数**：同号累加，0 票或反号即清零 / 从 ∓1 重数。
+/// 2. **计数**：同号累加，0 票或反号即清零 / 从 ∓1 重数。**没有新合格单元的那一周不投票**（裁定 R4-10-1）：该因子在主结局里
+///    处理列非 0 的行中最晚的单元起点不晚于上次计票时（`newDataThrough`）——一周没读书，那周的分析只是把上周的数据再看一遍，
+///    算作第二票等于同一份证据看两遍就定案。这一周计数原样保留（不加、不清零），一年期限照常按时间走。
 /// 3. **定案**：|计数| ≥ `requiredStreak`（2）→ 正号 `fixedHigh`（多动有帮助：走 10 / 读 25），负号 `fixedLow`；记 `concludedAt`。
 /// 4. **一年期限**：没定案、且首个随机化单元起满 `horizonDays`（365）天 → `tableDefault`（看不出差别，回到节奏表），不再随机。
 ///    同一周恰好凑满两周同号时按数据定案，不回表。`startedAt` 为 nil（从没随机化过）时没有期限。
@@ -29,17 +31,28 @@ public enum ExperimentLifecycle {
         for factor in ExperimentFactor.allCases {
             guard next.mode(for: factor) == .randomized else {
                 next.streak[factor] = nil
+                next.votedThrough[factor] = nil
                 continue
             }
-            let count = streak(after: next.streak[factor] ?? 0, vote: vote(analysis.rating, factor: factor))
+            // 没有新合格单元的周不投票，计数原样（裁定 R4-10-1）；有新单元才计这一票并记下数据截止。
+            let previous = next.streak[factor] ?? 0
+            let count: Int
+            if let through = newDataThrough(analysis.rating, factor: factor, since: next.votedThrough[factor]) {
+                count = streak(after: previous, vote: vote(analysis.rating, factor: factor))
+                next.votedThrough[factor] = through
+            } else {
+                count = previous
+            }
             if abs(count) >= requiredStreak {
                 next.modes[factor] = count > 0 ? .fixedHigh : .fixedLow
                 next.concludedAt[factor] = now
                 next.streak[factor] = nil
+                next.votedThrough[factor] = nil
             } else if horizonReached {
                 next.modes[factor] = .tableDefault
                 next.concludedAt[factor] = now
                 next.streak[factor] = nil
+                next.votedThrough[factor] = nil
             } else {
                 next.streak[factor] = count == 0 ? nil : count
             }
@@ -58,6 +71,16 @@ public enum ExperimentLifecycle {
         case .noDifferenceOrHarm: return -1
         case .observing: return 0
         }
+    }
+
+    /// 本周分析在该因子上有没有新合格单元（裁定 R4-10-1）：主结局里该处理列非 0 的行中最晚的单元起点
+    ///（`OutcomeAnalysis.latestUnitStart`）严格晚于上次计票时的截止 `since`（nil = 从没计过票）才算，返回新的截止；否则 nil。
+    /// 自评结局缺席或该因子没有这样的行也是 nil。按单元起点（绝对时刻）比，不按日序号：换时区不会让旧单元看起来像新的；
+    /// 最后那天的单元被次夜改标剔除时截止往回退，同样不算新数据。
+    public static func newDataThrough(_ rating: OutcomeAnalysis?, factor: ExperimentFactor, since: Date?) -> Date? {
+        guard let latest = rating?.latestUnitStart[factor] else { return nil }
+        if let since, latest <= since { return nil }
+        return latest
     }
 
     /// 带号计数的一步：0 票清零；与现计数同号累加；反号从 ±1 重数。

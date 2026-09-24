@@ -9,6 +9,8 @@ import Foundation
 /// - `streak`：带号的连续计数，+n = 连续 n 周「看起来有帮助」，−n = 连续 n 周「看不出差别或可能反效果」；缺键 = 0。
 /// - `concludedAt`：定案或回表的时刻（生命周期推进时传入的 `now`，周任务里是那一周的周一 00:00）。
 /// - `lastAnalyzedWeek`：最近一次计入的周分析的周序号（`WeekIndex`）；同一周（或更早的周）再推进是空操作。
+/// - `votedThrough`：每个还在随机化的因子，上一次计票（含 0 票）时那份分析在该因子上看到的最晚单元起点
+///  （`OutcomeAnalysis.latestUnitStart`）；缺键 = 还没计过票。本周分析的最晚单元不晚于它 = 没有新合格单元，这一周不投票（裁定 R4-10-1）。
 ///
 /// 解码对缺键宽容（每个键 `decodeIfPresent`，缺了取初值）：以后加字段，旧版本存的状态照样解得开。
 public struct ExperimentLifecycleState: Sendable, Equatable, Codable {
@@ -17,19 +19,22 @@ public struct ExperimentLifecycleState: Sendable, Equatable, Codable {
     public var streak: [ExperimentFactor: Int]
     public var concludedAt: [ExperimentFactor: Date]
     public var lastAnalyzedWeek: Int?
+    public var votedThrough: [ExperimentFactor: Date]
 
     public init(
         startedAt: Date? = nil,
         modes: [ExperimentFactor: FactorMode] = [:],
         streak: [ExperimentFactor: Int] = [:],
         concludedAt: [ExperimentFactor: Date] = [:],
-        lastAnalyzedWeek: Int? = nil
+        lastAnalyzedWeek: Int? = nil,
+        votedThrough: [ExperimentFactor: Date] = [:]
     ) {
         self.startedAt = startedAt
         self.modes = modes
         self.streak = streak
         self.concludedAt = concludedAt
         self.lastAnalyzedWeek = lastAnalyzedWeek
+        self.votedThrough = votedThrough
     }
 
     /// 还没开始：两个因子都随机、没有计数、没有起点。
@@ -43,7 +48,7 @@ public struct ExperimentLifecycleState: Sendable, Equatable, Codable {
     // MARK: - Codable（缺键取初值）
 
     private enum CodingKeys: String, CodingKey {
-        case startedAt, modes, streak, concludedAt, lastAnalyzedWeek
+        case startedAt, modes, streak, concludedAt, lastAnalyzedWeek, votedThrough
     }
 
     public init(from decoder: any Decoder) throws {
@@ -54,5 +59,6 @@ public struct ExperimentLifecycleState: Sendable, Equatable, Codable {
         streak = try container.decodeIfPresent([ExperimentFactor: Int].self, forKey: .streak) ?? initial.streak
         concludedAt = try container.decodeIfPresent([ExperimentFactor: Date].self, forKey: .concludedAt) ?? initial.concludedAt
         lastAnalyzedWeek = try container.decodeIfPresent(Int.self, forKey: .lastAnalyzedWeek) ?? initial.lastAnalyzedWeek
+        votedThrough = try container.decodeIfPresent([ExperimentFactor: Date].self, forKey: .votedThrough) ?? initial.votedThrough
     }
 }

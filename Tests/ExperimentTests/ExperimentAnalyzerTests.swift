@@ -406,6 +406,45 @@ struct ExperimentAnalyzerTests {
         return withHeartRate(ExperimentSimulator.run(config, days: 110))
     }
 
+    /// 裁定 R4-10-1 的数据截止：生命周期按它判「这一周有没有新合格单元」。口径与处理列的 n 相同。
+    @Test("数据截止：每个因子取处理列非 0、合格且有该结局的行里最晚的单元起点")
+    func latestUnitStartPerFactor() throws {
+        let h = 0.5
+        let built = AnalysisFixture.build([
+            AnalysisFixture.row(0, 1, 0, nil, nil, h, 1, .steady, false, 3, 4.0, 0.9),
+            AnalysisFixture.row(0, 1, 1, h, 1, h, 0, .steady, false, 4, 5.0, 0.9),
+            // 日 2：只有 k = 0（走动列为 0）——间隔有新行，走动没有。
+            AnalysisFixture.row(2, 2, 0, nil, nil, h, 0, .steady, false, 2, 3.0, 0.9),
+            // 日 3：EXOGENOUS，不合格，不算。
+            AnalysisFixture.row(3, 3, 0, nil, nil, h, 1, .steady, false, 5, 9.0, 0.9, .exogenous),
+            AnalysisFixture.row(3, 3, 1, h, 1, h, 1, .steady, false, 5, 9.0, 0.9, .exogenous),
+            // 日 4：k = 1 没自评（不进自评回归），心率覆盖足（进心率回归）。
+            AnalysisFixture.row(4, 4, 0, nil, nil, nil, nil, .steady, false, 3, 2.0, 0.9),
+            AnalysisFixture.row(4, 4, 1, h, 0, h, 1, .steady, false, nil, 6.0, 0.9),
+        ])
+        let start = { (day: Int, k: Int) in ExperimentFixture.start.addingTimeInterval(Double(day) * 86_400 + Double(k) * 1_800) }
+        let analysis = ExperimentAnalyzer.analyze(built.inputs(), asOf: ExperimentFixture.at(60 * 24 * 10))
+        let rating = try #require(analysis.rating)
+        #expect(rating.latestUnitStart == [.walkLength: start(0, 1), .readingInterval: start(2, 0)])
+        let heartRate = try #require(analysis.heartRate)
+        #expect(heartRate.latestUnitStart == [.walkLength: start(4, 1), .readingInterval: start(4, 1)])
+
+        // 没有任何处理列非 0 的行：缺键（不是 distantPast）。
+        let skipped = AnalysisFixture.build([
+            AnalysisFixture.row(0, 1, 0, nil, nil, nil, nil, .steady, false, 3, nil, nil),
+            AnalysisFixture.row(0, 1, 1, nil, nil, nil, nil, .steady, false, 4, nil, nil),
+        ])
+        let empty = try #require(ExperimentAnalyzer.analyze(skipped.inputs(), asOf: ExperimentFixture.start).rating)
+        #expect(empty.latestUnitStart.isEmpty)
+
+        // 早于这个字段的事件（JSON 里没有 latestUnitStart）照样解得开，缺键取空。
+        var json = try #require(try JSONSerialization.jsonObject(with: ExperimentCodec.encode(rating)) as? [String: Any])
+        #expect(json["latestUnitStart"] != nil)
+        json["latestUnitStart"] = nil
+        let legacy = try ExperimentCodec.decode(OutcomeAnalysis.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(legacy.latestUnitStart.isEmpty && legacy.main == rating.main && legacy.states == rating.states)
+    }
+
     @Test("单元顺序打乱，分析结果逐位相同")
     func orderInvariance() throws {
         let simulation = Self.richSimulation()

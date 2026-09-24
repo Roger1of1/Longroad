@@ -117,13 +117,25 @@ struct ExperimentAnalysisJobTests {
         #expect(try await harness.events(AppCoreConstants.ExperimentData.analysisEventKind).count == 1)
         #expect(ExperimentLifecycleState.load(from: harness.defaults) == state)
 
-        // 下一周：第二次同号 → 走动固定为高水平（10 分钟），落一条生命周期事件。
+        // 下一周没读书（库里没有新单元）：照样分析、落事件，但同一批数据看第二遍不算第二票（裁定 R4-10-1）。
         harness.clock.set(Fixture.at(day: 78, hour: 8))
         try await harness.job.run(weekIndex: Self.week + 1)
         #expect(try await harness.events(AppCoreConstants.ExperimentData.analysisEventKind).count == 2)
         state = ExperimentLifecycleState.load(from: harness.defaults)
+        #expect(state.mode(for: .walkLength) == .randomized, "没有新合格单元的那一周不投票")
+        #expect(state.streak[.walkLength] == 1 && state.lastAnalyzedWeek == Self.week + 1)
+        #expect(try await harness.events(AppCoreConstants.ExperimentData.lifecycleEventKind).isEmpty)
+
+        // 再下一周：这周读了书（第 71–77 天的单元）、第二次同号 → 走动固定为高水平（10 分钟），落一条生命周期事件。
+        try await harness.store.upsertExperimentUnits(
+            try Self.units(days: 71..<78).map { try ExperimentUnitService.snapshot($0, at: Fixture.at(day: 77, hour: 12)) }
+        )
+        harness.clock.set(Fixture.at(day: 85, hour: 8))
+        try await harness.job.run(weekIndex: Self.week + 2)
+        #expect(try await harness.events(AppCoreConstants.ExperimentData.analysisEventKind).count == 3)
+        state = ExperimentLifecycleState.load(from: harness.defaults)
         #expect(state.modes[.walkLength] == .fixedHigh)
-        #expect(state.concludedAt[.walkLength] == Fixture.at(day: 78, hour: 0))
+        #expect(state.concludedAt[.walkLength] == Fixture.at(day: 85, hour: 0))
         #expect(state.mode(for: .readingInterval) == .randomized, "间隔因子无效应，继续随机")
         let lifecycle = try await harness.events(AppCoreConstants.ExperimentData.lifecycleEventKind)
         try #require(lifecycle.count == 1)
