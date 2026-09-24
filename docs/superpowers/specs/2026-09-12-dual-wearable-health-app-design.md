@@ -848,7 +848,11 @@ DualVitals.xcworkspace
   另有 `DailySettlement` 表（cycle_id、sleep_id、recovery.updated_at、结算时间、微生命及其区间、年龄区间、四档状态、上下文标签、显示文案、数据质量、是否临时结算），SceneEngine 从它取坡度档、睡眠项与年龄区间；`SceneSnapshot` 表（cycle_id、坡度档、u、û、天气时刻表、体型参数、精神头档、姿态、线稿态、字幕行、生成时间），主 app 每次场景变化写一行，widget 只读其最新一行；`FocusSession` 表（第 10.5 节字段）；以及可选的 `JournalTag` 表（cycleStart、cycleEnd、question、answeredYes、notes，来自 WHOOP 数据导出）。
 - SwiftData 从第一版就用 `ModelConfiguration(schema:, groupContainer: .identifier(...), cloudKitDatabase: .none)`，避免后期加 App Group 静默换存储路径导致数据"消失"。`VersionedSchema` + `SchemaMigrationPlan`，只允许 app 进程执行迁移。
 - 严格并发：`ModelContainer` 与 `PersistentIdentifier` 跨隔离域传递；app 侧单一 `@ModelActor` 写；widget 只读。
-- 备份：存储文件 `isExcludedFromBackup = true`（不让个人健康信息经 iCloud Backup 上云，规避 5.1.3(ii) 的模糊地带），加密 JSON 导出为唯一备份路径。
+- 备份：存储文件 `isExcludedFromBackup = true`（不让个人健康信息经 iCloud Backup 上云，规避 5.1.3(ii) 的模糊地带），加密 JSON 导出为唯一备份路径。加密导出**只在用户于设置页主动点「加密导出备份」时生成**，没有定时、后台或任何自动导出；文件是 AES-GCM 密文（PBKDF2-HMAC-SHA256 60 万次从口令派生密钥，文件头进 AAD）。内容（`ExportEnvelope`，阶段 4 收口核定）：
+  - **库里七张表**：原始观测、结算（15 个字段，含当时展示的文案）、事件、journal 标签、最近 48 行场景快照、专注会话、实验单元。引擎的派生状态（`EngineStateRecord`：快照、检查点、校准备忘、年龄账本等）不导，导入后整段重放重建。
+  - **App Group 里重放不出来的状态**（`appState` 段）：引擎种子（CUSUM 的 AR(1) 校准用，换了种子重放出的阈值就不同）；档案项全部字段（训练者、寿命表 / 假日地区、VO2 max 校准值与一次算定的偏置、睡眠 RHR 参照、WHOOP 换设备时刻）；实验生命周期（已定案的因子、连续计数、计票截点、一年期起点）；精神预报个人参数；可推送的检测器通知层；设置页偏好中与本机安装无关的五项（走动节奏覆盖、实验开关、自评开关、隐藏年龄行、急性预警交给 WHOOP）。
+  - **不导**：设备本地或时效性的状态——引导是否走完与通知授权的选择（系统授权按安装计）、WHOOP 请求预算与急性通知日计数、本机预约着的周报、周任务调度记号、组件刷新预算与当日缓存；WHOOP 凭据与令牌在 Keychain（仅本机），绝不进备份。
+  - **导入**：表按键合并、不覆盖更新的行；`appState` 按备份写回（缺项与解不开的项不动本地；同一场实验而本地推进得更远时保留本地的实验生命周期），随后按写回的种子与设置重建引擎并整段重放。没有 `appState` 段的旧备份照样能导（只导表）。
 
 ### 11.2 数据流
 

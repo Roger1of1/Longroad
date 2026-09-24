@@ -209,7 +209,7 @@ struct ImportTests {
             observations: envelope.observations, settlements: envelope.settlements,
             events: envelope.events, journalTags: envelope.journalTags,
             sceneSnapshots: envelope.sceneSnapshots, focusSessions: envelope.focusSessions,
-            experimentUnits: envelope.experimentUnits
+            experimentUnits: envelope.experimentUnits, appState: envelope.appState
         )
     }
 
@@ -828,5 +828,29 @@ struct ImportTests {
         #expect(withoutExportedAt(after) == withoutExportedAt(before))
         #expect(try await store.experimentUnits(sessionID: "S").map(\.payload) == ["unit-0", "unit-1", "unit-2"].map { Data($0.utf8) })
         #expect(try await store.experimentUnits(sessionID: "T").isEmpty)
+    }
+
+    // MARK: - 阶段 4 收口：App Group 段
+
+    @Test("新格式黄金向量导入：七张表各 1 行全部 inserted、逐字段一致，再导全 unchanged；App Group 段不经 Storage 落进库")
+    func appStateGoldenVectorImports() async throws {
+        let golden = try VitalsExport.decrypt(GoldenVectorAppState.ciphertext, passphrase: GoldenVectorAppState.passphrase)
+        #expect(golden.appState != nil)
+
+        let target = try makeStore()
+        #expect(try await target.store.importEnvelope(golden) == ImportSummary(inserted: 7, updated: 0, unchanged: 0, skipped: 0))
+        let exported = try await target.store.exportEnvelope()
+        let expected = GoldenVectorAppState.envelope()
+        #expect(exported.observations == expected.observations)
+        #expect(exported.settlements == expected.settlements)
+        #expect(exported.events == expected.events)
+        #expect(exported.journalTags == expected.journalTags)
+        #expect(exported.sceneSnapshots == expected.sceneSnapshots)
+        #expect(exported.focusSessions == expected.focusSessions)
+        #expect(exported.experimentUnits == expected.experimentUnits)
+        // 段是 App Group 的，由 AppCore 写回；库里没有它的落点，不传就导不出来。
+        #expect(exported.appState == nil)
+        // appState 不计进导入摘要：再导一次七行全 unchanged。
+        #expect(try await target.store.importEnvelope(golden) == ImportSummary(inserted: 0, updated: 0, unchanged: 7, skipped: 0))
     }
 }

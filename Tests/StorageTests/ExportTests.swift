@@ -453,4 +453,78 @@ struct ExportTests {
         let decrypted = try VitalsExport.decrypt(GoldenVector.ciphertext, passphrase: GoldenVector.passphrase)
         #expect(decrypted == GoldenVector.envelope())
     }
+
+    // MARK: - 阶段 4 收口：App Group 段（`ExportEnvelope.AppState`）
+
+    @Test(
+        """
+        新格式黄金向量（七张表各一行 + App Group 段六项）：硬编码的密文必须永远解回同样的内容。红了意味着归档格式变了，\
+        先想清楚旧文件怎么办
+        """
+    )
+    func appStateGoldenVectorDecodes() throws {
+        // 向量本体在 GoldenVectorAppState.swift，与 ImportTests.appStateGoldenVectorImports 共用同一份。
+        let decrypted = try VitalsExport.decrypt(GoldenVectorAppState.ciphertext, passphrase: GoldenVectorAppState.passphrase)
+        #expect(decrypted == GoldenVectorAppState.envelope())
+        let appState = try #require(decrypted.appState)
+        // 种子大于 2⁶³：十进制字符串逐位无损。
+        #expect(appState.engineSeed.flatMap { UInt64($0) } == 18_446_744_073_709_551_557)
+        #expect(appState.notificationReadiness == Data(#"["behavior","longTerm"]"#.utf8))
+    }
+
+    @Test("旧备份没有 appState 解出 nil；appState 为 nil 的信封编出来不带这个键，与加这一段之前逐键相同；缺项的段解出缺项为 nil")
+    func appStateIsOptionalAndBackwardCompatible() throws {
+        // 阶段 1 的黄金向量（没有这个键）。
+        #expect(try VitalsExport.decrypt(GoldenVector.ciphertext, passphrase: GoldenVector.passphrase).appState == nil)
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        encoder.dataEncodingStrategy = .base64
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        decoder.dataDecodingStrategy = .base64
+        let tableKeys: Set<String> = [
+            "schemaVersion", "engineVersion", "exportedAt", "observations", "settlements", "events", "journalTags",
+            "sceneSnapshots", "focusSessions", "experimentUnits",
+        ]
+        let withoutState = try #require(try JSONSerialization.jsonObject(with: encoder.encode(sampleEnvelope())) as? [String: Any])
+        #expect(Set(withoutState.keys) == tableKeys)
+
+        // 只有种子一项：段里只出这一个键（合成编码对可选属性 encodeIfPresent），解回来其余五项为 nil。
+        let base = sampleEnvelope()
+        let partial = ExportEnvelope(
+            schemaVersion: base.schemaVersion, engineVersion: base.engineVersion, exportedAt: base.exportedAt,
+            observations: base.observations, settlements: base.settlements, events: base.events, journalTags: base.journalTags,
+            appState: ExportEnvelope.AppState(engineSeed: "7")
+        )
+        let encoded = try encoder.encode(partial)
+        let object = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        #expect(Set(object.keys) == tableKeys.union(["appState"]))
+        let section = try #require(object["appState"] as? [String: Any])
+        #expect(Set(section.keys) == ["engineSeed"])
+        let decoded = try decoder.decode(ExportEnvelope.self, from: encoded)
+        #expect(decoded == partial)
+        #expect(decoded.appState == ExportEnvelope.AppState(engineSeed: "7", profileSettings: nil))
+
+        // 以后加项：旧 app 解新备份时忽略段里认不出的键。
+        var future = object
+        var futureSection = section
+        futureSection["someFutureKey"] = "x"
+        future["appState"] = futureSection
+        let fromFuture = try decoder.decode(ExportEnvelope.self, from: JSONSerialization.data(withJSONObject: future))
+        #expect(fromFuture.appState == ExportEnvelope.AppState(engineSeed: "7"))
+
+        // 经加密文件往返。
+        let file = try VitalsExport.encrypt(partial, passphrase: "pw", iterations: testIterations)
+        #expect(try VitalsExport.decrypt(file, passphrase: "pw") == partial)
+    }
+
+    @Test("exportEnvelope(appState:) 原样带上调用方给的 App Group 段（Storage 不读 UserDefaults）；不给为 nil")
+    func exportEnvelopeCarriesCallerAppState() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        #expect(try await store.exportEnvelope().appState == nil)
+        let state = try #require(GoldenVectorAppState.envelope().appState)
+        #expect(try await store.exportEnvelope(appState: state).appState == state)
+        #expect(try await store.exportEnvelope(appState: ExportEnvelope.AppState()).appState == ExportEnvelope.AppState())
+    }
 }

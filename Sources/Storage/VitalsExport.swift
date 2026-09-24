@@ -221,7 +221,12 @@ extension VitalsStore {
     ///
     /// `EngineStateRecord`（引擎的派生状态）故意不导出：它设计上就应该能从原始观测
     /// 完整重放出来，引擎版本升级后重放本来就该拿到新结果，不属于"需要备份"的数据。
-    public func exportEnvelope() throws -> ExportEnvelope {
+    ///
+    /// `appState`：App Group 里要随备份走的那一段（阶段 4 收口，`ExportEnvelope.AppState`），由调用方读好传进来——
+    /// Storage 不读 UserDefaults。生产的调用方只有设置页的「加密导出备份」（AppCore `AppStateBackup.capture` 取值）；
+    /// 默认 nil 只给不涉及 App Group 的调用（测试、journal CSV 之类只拼表的信封）。本方法只在用户主动导出时被调用，
+    /// 没有任何自动导出（隐私政策承诺）。
+    public func exportEnvelope(appState: ExportEnvelope.AppState? = nil) throws -> ExportEnvelope {
         let observations = try modelContext.fetch(
             FetchDescriptor<RawObservation>(sortBy: [SortDescriptor(\.observedAt)])
         ).map {
@@ -310,7 +315,8 @@ extension VitalsStore {
             observations: observations, settlements: settlements, events: events,
             journalTags: journalTags,
             sceneSnapshots: sceneSnapshots, focusSessions: focusSessions,
-            experimentUnits: experimentUnits
+            experimentUnits: experimentUnits,
+            appState: appState
         )
     }
 }

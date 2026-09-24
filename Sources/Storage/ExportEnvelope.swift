@@ -197,6 +197,9 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
     public let focusSessions: [FocusSession]
     /// 阶段 4 Task 8 新增（V4），全量导出，按 `plannedStart` 升序。
     public let experimentUnits: [ExperimentUnit]
+    /// 阶段 4 收口新增：App Group 里要随备份走的持久状态（见 `AppState`）。nil = 加这一段之前的旧备份，或调用方没有传
+    ///（只含 journal 标签的 CSV 导入信封）；导入时 nil 什么也不写。不是库里的表，`schemaVersion` 不因它变。
+    public let appState: AppState?
 
     public init(
         schemaVersion: Int, engineVersion: String, exportedAt: Date,
@@ -204,7 +207,8 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         journalTags: [JournalTag],
         sceneSnapshots: [SceneSnapshot] = [],
         focusSessions: [FocusSession] = [],
-        experimentUnits: [ExperimentUnit] = []
+        experimentUnits: [ExperimentUnit] = [],
+        appState: AppState? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.engineVersion = engineVersion
@@ -216,6 +220,7 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         self.sceneSnapshots = sceneSnapshots
         self.focusSessions = focusSessions
         self.experimentUnits = experimentUnits
+        self.appState = appState
     }
 
     // MARK: - Codable（新增的表向后兼容：旧黄金向量的 JSON 里没有这些键）
@@ -224,13 +229,15 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         case schemaVersion, engineVersion, exportedAt, observations, settlements, events, journalTags
         case sceneSnapshots, focusSessions
         case experimentUnits
+        case appState
     }
 
     /// 手写 `init(from:)`：`sceneSnapshots`/`focusSessions`（阶段 3）与 `experimentUnits`（阶段 4）用
-    /// `decodeIfPresent(...) ?? []`，这样更早写死的载荷（包括 `GoldenVector`，字段里本来就没有这些键）
-    /// 仍然能解出来——`ImportTests.goldenVectorImports`/`ExportTests.goldenVectorDecodes`
+    /// `decodeIfPresent(...) ?? []`，`appState`（阶段 4 收口）用 `decodeIfPresent`，这样更早写死的载荷（包括 `GoldenVector`，
+    /// 字段里本来就没有这些键）仍然能解出来——`ImportTests.goldenVectorImports`/`ExportTests.goldenVectorDecodes`
     /// 守着这一点。`encode(to:)` 不用手写，编译器按上面的 `CodingKeys` 自动合成
-    /// （这个仓库里 `Segment.swift`/`Rhythm.swift` 是同款先例）。
+    /// （这个仓库里 `Segment.swift`/`Rhythm.swift` 是同款先例）；合成的编码对可选属性用 `encodeIfPresent`，
+    /// `appState == nil` 的信封编出来与加这一段之前逐键相同。
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
@@ -243,6 +250,7 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         sceneSnapshots = try container.decodeIfPresent([SceneSnapshot].self, forKey: .sceneSnapshots) ?? []
         focusSessions = try container.decodeIfPresent([FocusSession].self, forKey: .focusSessions) ?? []
         experimentUnits = try container.decodeIfPresent([ExperimentUnit].self, forKey: .experimentUnits) ?? []
+        appState = try container.decodeIfPresent(AppState.self, forKey: .appState)
     }
 }
 

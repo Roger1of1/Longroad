@@ -89,6 +89,10 @@ extension VitalsStore {
     /// `EngineService.run(upTo:forceReplay: true)` 整段重放**，不能只在旧快照上推进增量。
     /// 不追加 import 事件（R-18-1）。
     ///
+    /// **不碰 `envelope.appState`**（阶段 4 收口）：那一段属于 App Group 的 UserDefaults，Storage 不读写它；调用方在本方法成功之后
+    /// 用 AppCore 的 `AppStateBackup.restore` 写回（先表后 App Group：表导入抛错时 App Group 一项都没动）。写回了引擎种子之后，
+    /// 上面那条「整段重放」尤其不能省：快照里记着旧种子，增量路径按快照里的种子推进（`ImportReplay` 负责这一步）。
+    ///
     /// 整份载荷在一个**导入专用的 `ModelContext`** 里写、只 `save()` 一次；中途任何一步抛错（含最后的 save）就把这个
     /// 上下文整个丢掉，库里不会留半份备份，actor 自己的 `modelContext` 从头到尾没碰过这份载荷，也就不会残留脏数据。
     /// 不在 actor 的上下文里写再 `rollback()`：实测（2026-09-24，Xcode 26.3 / macOS 15）`save()` 失败后 `rollback()`
