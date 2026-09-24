@@ -34,6 +34,7 @@ struct EffectLoad: Sendable {
                 case .vo2MaxDecline: vo2Max += amount
                 case .stepsDecline: steps += amount
                 case .sleepIrregularity: irregularitySD = max(irregularitySD, amount)
+                case .restingHeartRateRise: rhr += amount
                 }
             }
             if let window = effect.forcedWornNights, window.contains(night) {

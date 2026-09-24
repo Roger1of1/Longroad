@@ -44,6 +44,11 @@ public struct DayTrace: Sendable, Equatable {
     public let calibration: ARCalibrationResult?
     /// 当天确认层所用阈值出自的那次校准的 φ（尚未校准为 nil）。
     public let activePhi: Double?
+    /// 当天睡眠 RHR 的 DLM 水平（`features[.sleepRHR].level`；当日无该特征输出为 nil）。冻结上限的反事实用它量急性期的基线污染。
+    public let rhrLevel: Double?
+    /// 当天 SpO2 的 DLM 水平。SpO2 只有水平块（G = I、无回归）：冻结日水平与前一日逐位相同，不冻结且有观测的日子必然移动——
+    /// 引擎当天的冻结信号在输出里的唯一可观测痕迹，用来核对实验室对冻结上限的重算（`LevelFreezeCapVariant.frozenDays`）。
+    public let spo2Level: Double?
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -51,7 +56,7 @@ public struct DayTrace: Sendable, Equatable {
         rhr: Double?, rhrMedian: Double?, rhrMAD: Double?, respiratoryZ: Double?, skinTempZ: Double?,
         threshold: Double, hasContextLabel: Bool, resetBeforeStep: Bool, kiviniemiTrigger: Bool, band: BandPosition,
         longTermFindings: [LongTermFinding], behaviorFindings: [BehaviorFinding], calibration: ARCalibrationResult?,
-        activePhi: Double?
+        activePhi: Double?, rhrLevel: Double? = nil, spo2Level: Double? = nil
     ) {
         self.row = row
         self.night = night
@@ -78,6 +83,8 @@ public struct DayTrace: Sendable, Equatable {
         self.behaviorFindings = behaviorFindings
         self.calibration = calibration
         self.activePhi = activePhi
+        self.rhrLevel = rhrLevel
+        self.spo2Level = spo2Level
     }
 
     /// 当夜确认层越阈（有残差、层已激活、统计量 > h × R0 倍数）。与 `UnivariateCUSUM.step` 的 `isOverThreshold` 同一判据。

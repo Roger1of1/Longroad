@@ -10,6 +10,9 @@ public struct SlowChange: Sendable, Equatable {
         case stepsDecline
         /// 作息不规律：入睡与起床同步加一个独立抖动，其 SD 爬升到 `total` 分钟（行为层睡眠中点 SD 通道）。
         case sleepIrregularity
+        /// 睡眠 RHR 缓慢上升，bpm（长期层 sleepRHR 通道，规格 7.2）。`total` 为正。只动 RHR，其余通道不变——
+        /// 呼吸率与皮温不升，确认层的次要通道门不开：这正是让统计量长期 > 0、DLM 水平被冻住的形态（控制者裁定 R4-5-1）。
+        case restingHeartRateRise
     }
 
     public let kind: Kind

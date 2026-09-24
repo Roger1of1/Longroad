@@ -11,6 +11,7 @@ public struct EffectOutcome: Sendable, Equatable {
         case vo2MaxDecline
         case stepsDecline
         case sleepIrregularity
+        case restingHeartRateRise
 
         public static func < (lhs: Kind, rhs: Kind) -> Bool {
             (allCases.firstIndex(of: lhs) ?? 0) < (allCases.firstIndex(of: rhs) ?? 0)
@@ -23,6 +24,7 @@ public struct EffectOutcome: Sendable, Equatable {
             case .vo2MaxDecline: "VO2 max 8 周下降"
             case .stepsDecline: "步数持续下降"
             case .sleepIrregularity: "睡眠中点 SD 上升"
+            case .restingHeartRateRise: "睡眠 RHR 缓慢上升"
             }
         }
     }

@@ -54,12 +54,15 @@ public enum UserReplay {
 
     /// 跑一种回放。`memo` 在同一用户的几种回放之间共享：注入之前的历史逐位相同，那段时间的校准直接命中备忘。
     /// 数据口径取 `scenario.data`（`PhysiologyModel` / `RecordAssembler`）。
+    /// `freezeCap`：确认层冻结上限的变体（R4-5-1）；nil = 生产引擎（不传上限，取引擎自己的默认）。变体只改 `EngineRunner` 的
+    /// `levelFreezeCapDays`，建行、打标签、种子与校准预算全部相同，所以变体之间的差别只来自上限本身。
     public static func run(
         user: SyntheticUser,
         scenario: ReplayScenario,
         effects: [InjectedEffect],
         calibrationSimulations: Int,
-        memo: inout CalibrationMemo
+        memo: inout CalibrationMemo,
+        freezeCap: LevelFreezeCapVariant? = nil
     ) -> UserRunTrace {
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
         let records = RecordAssembler.assemble(user: user, observations: observations, data: scenario.data)
@@ -87,7 +90,12 @@ public enum UserReplay {
             // 与引擎第 3 步同一输入（步前的改标、档案选项），只算 RHR 通道：拿中位数与 MAD 做分母下限的反事实。
             let rhrBaseline = RobustBaseline.assess(rows: rows, at: t, labelOverrides: relabelsBefore, options: rhrOptions)
 
-            let output = EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo)
+            let output: DailyEngineOutput
+            if let freezeCap {
+                output = EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: freezeCap.capDays)
+            } else {
+                output = EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo)
+            }
 
             let immuneRevoked = snapshot.relabels.contains { entry in
                 entry.value == .transientImmune && relabelsBefore[entry.key] != .transientImmune
@@ -121,7 +129,9 @@ public enum UserReplay {
                 longTermFindings: output.longTermFindings,
                 behaviorFindings: output.behaviorFindings,
                 calibration: calibrated ? snapshot.calibration : nil,
-                activePhi: activePhi
+                activePhi: activePhi,
+                rhrLevel: output.features[.sleepRHR]?.level,
+                spo2Level: output.features[.spo2]?.level
             ))
         }
         return UserRunTrace(scenario: scenario, effects: effects, rows: rows, days: days, finalRelabels: snapshot.relabels)

@@ -12,10 +12,12 @@ public struct ReplayConfiguration: Sendable, Equatable {
     public var calibrationSimulations: Int
     /// 要跑的场景；`.null` 必须在内（注入跑的背景命中与反事实的空跑都靠它）。
     public var scenarios: [ReplayScenario]
+    /// 确认层冻结上限的变体（R4-5-1）：每个 L 让引擎在空跑、急性注入、缓慢 RHR 上升三个场景（配置里有的）上整段重跑。空 = 不评估。
+    public var levelFreezeCaps: [LevelFreezeCapVariant]
 
     public init(
         populationSeeds: [UInt64], usersPerSeed: Int, dayRange: ClosedRange<Int>, calibrationSimulations: Int,
-        scenarios: [ReplayScenario]
+        scenarios: [ReplayScenario], levelFreezeCaps: [LevelFreezeCapVariant] = []
     ) {
         precondition(scenarios.contains(.null), "场景里必须有 .null")
         self.populationSeeds = populationSeeds
@@ -23,10 +25,11 @@ public struct ReplayConfiguration: Sendable, Equatable {
         self.dayRange = dayRange
         self.calibrationSimulations = calibrationSimulations
         self.scenarios = scenarios.sorted()
+        self.levelFreezeCaps = levelFreezeCaps.sorted()
     }
 
     /// 完整版：3 个种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，全部场景（三种空假设对照、急性注入、
-    /// 两档慢变化 × 生产口径与 Apple 窗旧口径两种口径）。
+    /// 两档慢变化 × 生产口径与 Apple 窗旧口径两种口径、缓慢 RHR 上升），与确认层冻结上限的全部候选（R4-5-1）。
     public static let full = ReplayConfiguration(
         populationSeeds: [20_260_923, 20_260_924, 20_260_925],
         usersPerSeed: 40,
@@ -42,7 +45,9 @@ public struct ReplayConfiguration: Sendable, Equatable {
             .slow(.large),
             .slow(.moderate, data: .legacyAppleWindows),
             .slow(.large, data: .legacyAppleWindows),
-        ]
+            .restingHeartRateRise,
+        ],
+        levelFreezeCaps: LevelFreezeCapVariant.catalog
     )
 
     /// 缩小版（测试用）：1 个种子 × 8 人 × 约 2.5 年 ≈ 20 人年，校准 500 条（R-2-4 的测试预算）。

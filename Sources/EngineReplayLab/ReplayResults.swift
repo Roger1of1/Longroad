@@ -61,6 +61,10 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.compactMap { $0.bundles[bundle] }.reduce(BundleTally(), +)
     }
 
+    public func freezeCapVariant(_ variant: LevelFreezeCapVariant) -> FreezeCapTally {
+        outcomes.compactMap { $0.freezeCapVariants[variant] }.reduce(FreezeCapTally(), +)
+    }
+
     /// 每个用户在某场景下红色事件的率（每激活人年），用来看分布而不只看均值。
     public func perUserRedEventRates(_ scenario: ReplayScenario = .null) -> [Double] {
         outcomes.compactMap { outcome in

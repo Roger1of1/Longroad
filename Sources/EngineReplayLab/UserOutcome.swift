@@ -29,6 +29,8 @@ public struct UserOutcome: Sendable, Equatable {
     public let behaviorVariants: [BehaviorVariant: VariantTally]
     /// 候选参数组合的推送合计与检出。
     public let bundles: [ReplayBundle: BundleTally]
+    /// 确认层冻结上限的变体（引擎按各 L 重跑，R4-5-1）。
+    public let freezeCapVariants: [LevelFreezeCapVariant: FreezeCapTally]
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -36,7 +38,8 @@ public struct UserOutcome: Sendable, Equatable {
         redAttributions: [RedAttribution], nightAttributions: AttributionCounts,
         calibrations: [ARCalibrationResult], effectOutcomes: [EffectOutcome],
         acuteVariants: [CUSUMVariant: VariantTally], longTermVariants: [LongTermVariant: VariantTally],
-        behaviorVariants: [BehaviorVariant: VariantTally], bundles: [ReplayBundle: BundleTally]
+        behaviorVariants: [BehaviorVariant: VariantTally], bundles: [ReplayBundle: BundleTally],
+        freezeCapVariants: [LevelFreezeCapVariant: FreezeCapTally] = [:]
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -53,5 +56,6 @@ public struct UserOutcome: Sendable, Equatable {
         self.longTermVariants = longTermVariants
         self.behaviorVariants = behaviorVariants
         self.bundles = bundles
+        self.freezeCapVariants = freezeCapVariants
     }
 }

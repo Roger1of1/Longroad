@@ -21,6 +21,7 @@ public enum EffectEvaluator {
             case .vo2MaxDecline: .vo2MaxDecline
             case .stepsDecline: .stepsDecline
             case .sleepIrregularity: .sleepIrregularity
+            case .restingHeartRateRise: .restingHeartRateRise
             }
         }
     }
@@ -55,6 +56,8 @@ public enum EffectEvaluator {
             days.filter { $0.behaviorFindings.contains { $0.key == .steps } }.map(\.night)
         case .sleepIrregularity:
             days.filter { $0.behaviorFindings.contains { $0.key == .sleepOnsetShift } }.map(\.night)
+        case .restingHeartRateRise:
+            days.filter { $0.longTermFindings.contains { $0.key == .sleepRHR && !$0.isImprovement } }.map(\.night)
         }
     }
 
