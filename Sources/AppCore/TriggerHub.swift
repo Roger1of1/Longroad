@@ -42,7 +42,9 @@ import os
 /// **动作决定**（阶段 4b Task 16 规则 C）：结算成功（`settled` / `provisional` / `corrected`）后、**场景刷新之前**调
 /// `actions.afterSettlement()`（到期校准 → 窗口已关的采纳 → 今天的决定），结算后的第一张快照就带上字幕行；排在场景刷新之后的话，
 /// 那张快照读不到今天的决定，整天没有字幕直到下一次刷新。完整顺序：结算 → 动作决定 → 场景刷新 → 检测器通知 → 迟到补填 → 周任务。
-/// 其余结果（已结算、待打分、无数据、限流、需重授权）都不决定。
+/// 其余结果（已结算、待打分、无数据、限流、需重授权）都不决定。动作一步最多等 `actionTimeout`（缺省
+/// `AppCoreConstants.Action.stepTimeout`）：它里面有 HealthKit 查询（采纳），挂住时不能让场景刷新与之后各步一起挂住——超时即往下走，
+/// 在飞的那次不取消，决定晚一点照样落（下一次刷新带上字幕）。
 ///
 /// 任何一步抛错记日志、不向上抛：触发是尽力而为，下一个触发会再来。锁屏读不到 HealthKit（`AppCoreError.healthDataLocked`）只记一条 notice。
 public actor TriggerHub {
@@ -70,6 +72,7 @@ public actor TriggerHub {
     private let weeklyJobs: WeeklyJobRunner?
     private let notifications: NotificationCoordinator?
     private let actions: ActionService?
+    private let actionTimeout: TimeInterval
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "trigger-hub")
 
     private var sceneRefresh: SceneRefresh?
@@ -83,6 +86,7 @@ public actor TriggerHub {
     /// - `weeklyJobs`：周任务运行器（见类型注释）；nil 时不跑周任务（测试或阶段 4 之前的组合）。
     /// - `notifications`：检测器通知的协调器（见类型注释）；nil 时不做通知决定（测试或阶段 4 Task 12 之前的组合）。
     /// - `actions`：动作引擎的服务（见类型注释「动作决定」）；nil 时不做动作决定，其余行为与阶段 4 逐位相同。
+    /// - `actionTimeout`：动作一步最多等多久（秒，见类型注释「动作决定」）；测试可缩短。
     public init(
         coordinator: any SettlementPerforming, scene: SceneService, health: HealthKitSource,
         focus: FocusSessionService? = nil, now: @escaping @Sendable () -> Date,
@@ -90,7 +94,8 @@ public actor TriggerHub {
         lateOutcomes: LateOutcomeFill? = nil,
         weeklyJobs: WeeklyJobRunner? = nil,
         notifications: NotificationCoordinator? = nil,
-        actions: ActionService? = nil
+        actions: ActionService? = nil,
+        actionTimeout: TimeInterval = AppCoreConstants.Action.stepTimeout
     ) {
         self.coordinator = coordinator
         self.scene = scene
@@ -102,6 +107,7 @@ public actor TriggerHub {
         self.weeklyJobs = weeklyJobs
         self.notifications = notifications
         self.actions = actions
+        self.actionTimeout = actionTimeout
     }
 
     // MARK: - 首次启动回填（规格 11.3）
@@ -235,10 +241,13 @@ public actor TriggerHub {
 
     // MARK: - 私有：结算成功之后（动作决定；检测器通知、实验单元的迟到补填、周任务）
 
-    /// 结算成功才做动作决定（见类型注释「动作决定」）；排在场景刷新之前。
+    /// 结算成功才做动作决定（见类型注释「动作决定」）；排在场景刷新之前，最多等 `actionTimeout`。
     private func decideActions(after result: SettlementResult) async {
-        guard Self.isSuccessfulSettlement(result) else { return }
-        await actions?.afterSettlement()
+        guard Self.isSuccessfulSettlement(result), let actions else { return }
+        let finished: Void? = await withTimeout(seconds: actionTimeout) { await actions.afterSettlement() }
+        if finished == nil {
+            logger.notice("动作决定超过 \(self.actionTimeout, privacy: .public) 秒，场景不等它（决定落了之后的刷新带上字幕）")
+        }
     }
 
     /// 结算成功（本次写了结算：`settled` / `provisional` / `corrected`）才先做通知决定、再补填、再跑到期的周任务；其余结果都不调

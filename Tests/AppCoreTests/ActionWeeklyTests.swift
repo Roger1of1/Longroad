@@ -112,6 +112,53 @@ struct ActionWeeklyTests {
         #expect(await harness.service.weeklyCandidate(deliverAt: deliverAt, weekIndex: week) == nil)
     }
 
+    @Test("周报链（收口闸第 2 条，真实接线）：W 候选 → 周报预约 → 过了送达时刻落 notificationSent（带 actionID）→ 下周读回（措辞轮换、连续两周后挡）→ 送出 7 天后恰好一条 W 采纳")
+    func weeklyChainEndToEnd() async throws {
+        // 第 0…90 天（第 90 天是周六），首个打分日第 0 天、VO2 max 从没有合格样本 → W（vo2Stale，第 84 天起开放）。
+        let harness = try ActionHarness(now: Fixture.at(day: 90, hour: 9))
+        try await ActionFixtures.seed(harness.store, days: 0...90)
+        let service = harness.service
+        let scheduler = FakeNotificationScheduler()
+        let coordinator = NotificationCoordinator(
+            store: harness.store,
+            engine: EngineService(store: harness.store, profile: ActionFixtures.profile, seed: 1, now: harness.clock.closure),
+            scheduler: scheduler, gate: AcuteNotificationGate(defaults: harness.defaults, now: harness.clock.closure, calendar: Fixture.calendar),
+            defaults: harness.defaults, now: harness.clock.closure, calendar: Fixture.calendar, isForeground: { false },
+            weeklyAction: { await service.weeklyCandidate(deliverAt: $0, weekIndex: $1) }
+        )
+        let texts = ActionLibrary.entry(.weeklyAerobic).templates.indices.compactMap {
+            ActionCopy.render(.weeklyAerobic, parameters: .none, variant: $0)
+        }
+        let firstDelivery = Fixture.at(day: 91, hour: 20)
+        let week = WeekIndex.index(of: firstDelivery, calendar: Fixture.calendar)
+        func sentWeekly() async throws -> [NotificationRecord] {
+            try await NotificationCoordinator.sentRecords(store: harness.store).filter(ActionService.carriesWeeklyAction)
+        }
+
+        await coordinator.appBecameActive()
+        harness.clock.set(firstDelivery.addingTimeInterval(3_600))
+        await coordinator.appBecameActive()
+        let first = try await sentWeekly()
+        #expect(first.map(\.id) == [WeeklyDigestPolicy.id(weekIndex: week)])
+        #expect(first.first?.facts.actionID == "W" && first.first?.facts.action == texts[0])
+
+        // 下一周：读回上周送出的 W，措辞轮到 1；送出。
+        harness.clock.set(firstDelivery.addingTimeInterval(7 * 86_400 + 3_600))
+        await coordinator.appBecameActive()
+        let second = try await sentWeekly()
+        #expect(second.map(\.id) == [WeeklyDigestPolicy.id(weekIndex: week), WeeklyDigestPolicy.id(weekIndex: week + 1)])
+        #expect(second.last?.facts.action == texts[1])
+        // 再下一周：连续两周都送过 W → 挡；没有别的候选 → 取消那一周的 id。
+        #expect(await scheduler.cancelled.last == WeeklyDigestPolicy.id(weekIndex: week + 2))
+
+        // 第一条 W 送出满 7 天（此刻）之后的结算：恰好一条 W 采纳（周序号 = 那一周；锻炼与样本都没有 → 未采纳）；重跑不重复。
+        await service.afterSettlement()
+        await service.afterSettlement()
+        let adoptions = try await ActionFixtures.adoptions(harness.store).filter { $0.action == .weeklyAerobic }
+        #expect(adoptions.map(\.weekIndex) == [week])
+        #expect(adoptions.first?.outcome == .notAdopted)
+    }
+
     private func sendWeekly(_ store: VitalsStore, week: Int, deliverAt: Date, text: String) async throws {
         let record = NotificationRecord(
             id: WeeklyDigestPolicy.id(weekIndex: week), kind: .weekly, cycleID: nil, dayIndex: nil, deliverAt: deliverAt, channel: .push,

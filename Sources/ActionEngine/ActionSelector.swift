@@ -84,7 +84,7 @@ public enum ActionSelector {
             deviceInconsistent: inputs.deviceInconsistent,
             engineVersion: ActionEngine.version,
             libraryTag: ActionEngine.libraryTag,
-            supersedesDecidedAt: nil
+            supersedesDecidedAt: nil, maskedBySystemState: nil
         )
     }
 

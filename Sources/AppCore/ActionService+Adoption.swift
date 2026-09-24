@@ -217,7 +217,7 @@ extension ActionService {
     // MARK: - 落事件（含顺延）
 
     /// 判定完成 → 落；顺延 → 未到上限不落，到了落 `unassessable`（证据带原因码与 `deferralExpired`）；未到窗口 → 不落。
-    /// 返回落下的那条（落库失败为 nil：下次结算重判）。
+    /// 返回落下的那条（落库失败为 nil：下次结算重判；这条决定已有采纳——另一个实例刚落——为 nil、不重复落）。
     private func finish(
         _ attempt: ActionAdoptionAttempt, action: ActionID, cycleID: String?, weekIndex: Int?, nominalClose: Date,
         eventCycleID: String, at: Date
@@ -241,10 +241,18 @@ extension ActionService {
             cycleID: cycleID, weekIndex: weekIndex, action: action, outcome: outcome, evidence: evidence, evaluatedAt: at
         )
         do {
-            try await store.appendEvent(
-                cycleID: eventCycleID, kind: AppCoreConstants.Action.adoptionEventKind,
-                detail: try CanonicalJSON.encode(adoption), at: at
-            )
+            // 查重与追加在库的 actor 里一次完成（另一个实例可能刚判完同一条）：日动作的采纳挂在决定的周期上，只查这一周期的；
+            // W 的挂最新结算周期，按周序号查全部。
+            let detail = try CanonicalJSON.encode(adoption)
+            let written = try await store.appendEvent(
+                cycleID: eventCycleID, kind: AppCoreConstants.Action.adoptionEventKind, at: at, sameCycleOnly: cycleID != nil
+            ) { existing in
+                ActionEventLog.alreadyJudged(adoption, in: existing) ? nil : detail
+            }
+            guard written != nil else {
+                logger.notice("采纳已由别的实例落过（周期 \(cycleID ?? "-", privacy: .public)，周 \(weekIndex.map(String.init) ?? "-", privacy: .public)），不重复落")
+                return nil
+            }
             return adoption
         } catch {
             logger.error("actionAdoption 落库失败（下次结算重判）：\(String(describing: error), privacy: .public)")

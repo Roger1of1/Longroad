@@ -707,17 +707,16 @@ final class AppEnvironment {
         )
         self.engine = engine
         let summaries = HealthKitSummaryAdapter(source: health, now: now)
-        let age: (any AgeSettling)?
+        let lifeTable: LifeTable?
         do {
-            age = AgeService(
-                store: store, profile: newProfile, settings: settings,
-                lifeTable: try LifeTableRegion.table(settings: settings, locale: .current),
-                health: summaries, calendar: calendar
-            )
+            lifeTable = try LifeTableRegion.table(settings: settings, locale: .current)
         } catch {
             // 内置寿命表缺失是资源级故障：结算退回骨架（微生命 0、「校准中」），不让 app 起不来。
             logger.error("寿命表加载失败，年龄结算退回骨架：\(String(describing: error), privacy: .public)")
-            age = nil
+            lifeTable = nil
+        }
+        let age: (any AgeSettling)? = lifeTable.map {
+            AgeService(store: store, profile: newProfile, settings: settings, lifeTable: $0, health: summaries, calendar: calendar)
         }
         let backfill = self.backfill
         let coordinator = SettlementCoordinator(
@@ -729,9 +728,10 @@ final class AppEnvironment {
         self.coordinator = coordinator
         let foreground = self.foreground
         let experiments = self.experiments
-        // 动作引擎（阶段 4b Task 16）：持有档案与引擎服务，随它们重建。
+        // 动作引擎（阶段 4b Task 16）：持有档案与引擎服务，随它们重建。寿命表与年龄结算同一张（校准重建回填日的微生命，R-A25）。
         let actions = ActionWiring.service(
-            store: store, engine: engine, health: health, defaults: defaults, profile: newProfile, now: now, calendar: calendar
+            store: store, engine: engine, health: health, defaults: defaults, profile: newProfile, lifeTable: lifeTable, now: now,
+            calendar: calendar
         )
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,

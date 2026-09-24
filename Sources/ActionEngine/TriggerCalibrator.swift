@@ -3,11 +3,12 @@ import Foundation
 /// 派生触发（规格 8.1 触发 2、3）的健康期校准（规格 8.1「派生触发的健康期触发率目标 ≤ 1 次 / 30 天，用用户自身前 60 天数据回放
 /// 校准」；阶段 4b 计划 Task 15 规则 B，裁定 R-A13）。纯函数：同一输入逐位同一输出，`days` 给入的顺序无关。
 ///
-/// - **时机**：首个打分日已知 ∧ 今天 ≥ 首个打分日 + 60 ∧ 状态所依据的首个打分日不是它（没校准过，或重新冷启动）。只校准一次：
-///   滚动重校会让绝对阈值跟着变差的行为上调，正好在最该提醒时变哑。
+/// - **时机**：首个打分日已知 ∧ 今天 ≥ 首个打分日 + 60 ∧（状态所依据的首个打分日不是它（没校准过，或重新冷启动），或状态不作数——
+///   R-A25 之前的口径两个触发都 `insufficientData`，`TriggerCalibrationState.isBinding`）。只校准一次：滚动重校会让绝对阈值跟着变差的行为
+///   上调，正好在最该提醒时变哑。
 /// - **窗**：只用 dayIndex ∈ [first, first + 59] 的 `ActionDay`（之前、之后的数据都不影响结果）；阈值只用来判「成立」，
 ///   冷启动的第 42 天门**不**用（要的是这 60 天里触发会有多频繁）。
-/// - **计数日**（各触发分别数）：有 `ActionDay`、不带暂停标签（`TriggerEvaluator.isCountedDay`）、非急性激活
+/// - **计数日**（各触发分别数）：有 `ActionDay`（Task 16 给窗内每一行，没有结算的回填日也给，裁定 R-A25）、不带暂停标签（`TriggerEvaluator.isCountedDay`）、非急性激活
 ///  （`isAcuteActive`，R-A16；激活期 A 本来就出不来，不属于「健康期」）、该触发的输入齐（触发 2 要 Y，触发 3 要可评估的微生命）
 ///   且判得出。非计数日既不进分母、也不断开一段（从序列里跳过）。
 /// - **率** = 上升沿 × 30 / 计数日；网格升序（由灵敏到严格）上取满足率 ≤ 1 的**最小**值；全超 → 最严值、`cappedAtStrictest`；
@@ -19,7 +20,7 @@ public enum TriggerCalibrator {
     /// 这次结算要不要先校准（Task 16：到期那次结算先校准再决定，当天就用新阈值）。
     public static func isDue(state: TriggerCalibrationState, firstScoredDayIndex: Int?, todayDayIndex: Int) -> Bool {
         guard let first = firstScoredDayIndex else { return false }
-        return todayDayIndex >= first + C.windowDays && state.firstScoredDayIndex != first
+        return todayDayIndex >= first + C.windowDays && (state.firstScoredDayIndex != first || !state.isBinding)
     }
 
     /// 在首 60 天上回放两个派生触发、选阈值。`revised`：被 R3 改标 TRANSIENT_IMMUNE 的下标（这些夜的红不算急性激活）；

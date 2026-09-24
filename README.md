@@ -11,9 +11,11 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 阶段 1–3 已合入；阶段 4 的后端算法全部完成（2026-09-24）：个人随机化实验（按读段抽臂、中心化回归 + 滞后 7 天 Newey–West、置信序列与三态）、
 精神预报自评校准、公共假日（CN / GB / JP / US 静态表）、WHOOP 换设备、δ_level 第 12 周重选、跨源 RHR 一致性检查、通知决策，以及
 确认层冻结上限 28 天（R4-5-1）、`.regressionOnly` 的全矩阵 Joseph 更新（R4-5-2）与规格 12 的模型状态损坏兜底（坏了的特征回退到上一周的
-状态或重新初始化并标「校准中」）——`ModelEngine` 2.9.0。Swift 包 `DualVitalsKit`：
-13 个库（进 app / widget），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-15 个测试 target 共 2,053 个测试（默认快速套件跑其中 2,047 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。回放报告第 12 节
+状态或重新初始化并标「校准中」）——`ModelEngine` 2.9.0。阶段 4b 动作引擎（规格第 8 节，`ActionEngine` 1.0.0）已合入：结算后的日动作
+决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
+回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。Swift 包 `DualVitalsKit`：
+14 个库（进 app / widget），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
+16 个测试 target 共 2,225 个测试（默认快速套件跑其中 2,219 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。回放报告第 12 节
 （约 300 人年合成人群，生产引擎 2.8.0；2.9.0 用 `EngineReplayCLI --null-only` 复核，空跑各数逐项相同、数值失效 0）：急性红色事件 3.00 / 激活人年（目标 ≤ 3）、感染簇检出 67%（95% 区间 63–71%，仍低于规格预期的
 70–80%）、无意义推送 5.29 / 人年（≤ 6）、长期层在「只有噪声」零假设上 0.01 / 人年。剩下的是 app 组合根接线与 UI，以及实机验证清单
 （[docs/field-validation.md](docs/field-validation.md)，实机各项尚未填写）。
@@ -93,4 +95,4 @@ DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 2.5 分
   只在 `DV_SLOW_TESTS=1` 时跑。默认套件里它们显示为 skipped。新加的慢测试照此办理：写一个缩小版，完整版加 `.slowGate`。
 - 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条（debug 构建约 5 分钟）。
 - macOS 上的 debug 构建以 `-O` 编 `ModelEngine`（`Package.swift` 里有缘由），引擎的长序列性质测试因此不必门控；iOS 上的 app 构建不受影响。
-- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `DualVitalsKit-Package` scheme 的 test 段列着全部 15 个测试 target。
+- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `DualVitalsKit-Package` scheme 的 test 段列着全部 16 个测试 target。

@@ -166,6 +166,20 @@ struct TriggerCalibrationTests {
         #expect(!TriggerCalibrator.isDue(state: calibrated, firstScoredDayIndex: 120, todayDayIndex: 179))
         #expect(TriggerCalibrator.isDue(state: calibrated, firstScoredDayIndex: 120, todayDayIndex: 180))
 
+        // 裁定 R-A25：旧口径（只数有结算的日子）两个触发都 insufficientData——回填窗上的空跑——不作数，按新口径重跑一次；
+        // 新口径的、或旧口径里有一个触发校准出了值的，作数（只校准一次）。
+        let burned = TriggerCalibrationState(
+            firstScoredDayIndex: 10, thresholds: .spec, outcomes: [.behaviorAge: .insufficientData, .microlifeDip: .insufficientData]
+        )
+        #expect(!burned.isBinding && TriggerCalibrator.isDue(state: burned, firstScoredDayIndex: 10, todayDayIndex: 400))
+        var rerun = burned
+        rerun.countsUnsettledRows = true
+        #expect(rerun.isBinding && !TriggerCalibrator.isDue(state: rerun, firstScoredDayIndex: 10, todayDayIndex: 400))
+        var partly = burned
+        partly.outcomes[.behaviorAge] = .calibrated
+        #expect(partly.isBinding && !TriggerCalibrator.isDue(state: partly, firstScoredDayIndex: 10, todayDayIndex: 400))
+        #expect(!TriggerCalibrationState.initial.isBinding)
+
         // 重校之前，新的首个打分日下用规格值，不沿用上一次冷启动的校准值。
         let stricter = TriggerCalibrationState(
             firstScoredDayIndex: 10, thresholds: TriggerThresholds(behaviorAgeYears: 3.0, microlifeMargin: 2.0),

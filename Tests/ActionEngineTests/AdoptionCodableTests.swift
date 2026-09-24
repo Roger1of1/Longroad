@@ -40,6 +40,13 @@ struct AdoptionCodableTests {
         #expect(try S.decoder.decode(TriggerCalibrationState.self, from: stateData) == state)
         #expect(try S.decoder.decode(TriggerCalibrationRun.self, from: runData) == run)
         #expect(try S.canonicalJSON(S.decoder.decode(TriggerCalibrationRun.self, from: runData)) == runData)
+        #expect(run.state == state, "落下的事件即状态的来源：被杀在「落事件」与「存状态」之间，照事件恢复")
+        // R-A25 的口径标记：nil 不编码（旧事件与旧状态逐位不变），标上后往返相等、状态跟着带上。
+        #expect(!String(decoding: runData, as: UTF8.self).contains("countsUnsettledRows"))
+        let marked = run.countingUnsettledRows()
+        #expect(try S.decoder.decode(TriggerCalibrationRun.self, from: S.canonicalJSON(marked)) == marked)
+        #expect(marked.state.countsUnsettledRows == true && marked.state.thresholds == state.thresholds)
+        #expect(try S.decoder.decode(TriggerCalibrationState.self, from: S.canonicalJSON(marked.state)) == marked.state)
         // `[TriggerSource: …]` 编成以 rawValue 为键的对象（不是随哈希种子变序的 [键, 值, …] 数组）；窗编成 [首, 末]。
         let stateJSON = String(decoding: stateData, as: UTF8.self)
         #expect(stateJSON.contains(#""outcomes":{"behaviorAge":"calibrated","microlifeDip":"calibrated"}"#))

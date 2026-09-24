@@ -1,4 +1,5 @@
 import ActionEngine
+import AgeEngine
 import Foundation
 import Ingestion
 import ModelEngine
@@ -128,5 +129,43 @@ struct ActionInputsBuilderTests {
         let second = ActionFixtures.output(1, dayIndex: 1, draft: ActionFixtures.Day())
         #expect(ActionInputsBuilder.hrvNights(engineRuns: [first, second]) == 2)
         #expect(ActionInputsBuilder.hrvNights(engineRuns: [first, rerun, second]) == 1, "周期 c0 的重跑没有观测，以它为准")
+    }
+
+    @Test("校准输入（裁定 R-A25）：没有结算、有引擎输出的行也出一条，微生命按结算同一纯函数重建（寿命表缺为 nil）；没有引擎输出的不出；有结算的与 days 逐位相同")
+    func calibrationDaysIncludeUnsettledEngineRows() throws {
+        // 第 0…5 天、下标 = 天；第 0、1、2 天是回填来的（没有结算），第 1 天 TRAVEL；第 3 天既没有结算也没有引擎输出（回填还没重放）。
+        var input = try records(days: [0, 1, 2, 3, 4, 5], engineOn: [0, 1, 2, 4, 5], dayIndex: { $0 }) { day, draft in
+            draft.steps = Double(5_000 + 500 * day)
+            if day == 1 { draft.labels = [.travel] }
+        }
+        input.settlements.removeAll { ["c0", "c1", "c2", "c3"].contains($0.cycleID) }
+        let lifeTable = try LifeTable.bundled(region: "US")
+        func calibrationDays(_ table: LifeTable?) -> [ActionDay] {
+            ActionInputsBuilder.calibrationDays(
+                settlements: input.settlements, engineRuns: input.outputs, cycles: input.cycles, sleeps: input.sleeps,
+                recoveries: input.recoveries, appleDailies: input.dailies, relabels: [:], profile: ActionFixtures.profile, lifeTable: table
+            )
+        }
+        let result = calibrationDays(lifeTable)
+        #expect(result.map(\.cycleID) == ["c0", "c1", "c2", "c4", "c5"])
+        #expect(days(input).map(\.cycleID) == ["c4", "c5"], "日常决定只用有结算的")
+        #expect(Array(result.suffix(2)) == days(input), "有结算的行逐位相同")
+
+        let c2 = try #require(result.first { $0.cycleID == "c2" })
+        #expect(c2.yesterdaySteps == 5_500 && c2.lastNight?.totalSleepTime == 7 * 3_600 && !c2.isProvisional)
+        let expected = DailyMicrolifeSettler.settle(
+            steps: 5_500, totalSleepTime: 7 * 3_600, labels: [], profile: ActionFixtures.profile, lifeTable: lifeTable
+        )
+        #expect(c2.microlives == expected.value && c2.microlivesEvaluable)
+        let c1 = try #require(result.first { $0.cycleID == "c1" })
+        #expect(c1.labels == [.travel] && !c1.microlivesEvaluable, "TRAVEL 日微生命不可评估（与结算同一口径）")
+        let c0 = try #require(result.first { $0.cycleID == "c0" })
+        #expect(c0.yesterdaySteps == nil && c0.microlives == DailyMicrolifeSettler.settle(
+            steps: nil, totalSleepTime: 7 * 3_600, labels: [], profile: ActionFixtures.profile, lifeTable: lifeTable
+        ).value, "第一行没有昨日步数：部分")
+
+        let bare = calibrationDays(nil)
+        #expect(bare.map(\.cycleID) == result.map(\.cycleID))
+        #expect(bare.prefix(3).allSatisfy { $0.microlives == nil && !$0.microlivesEvaluable }, "寿命表缺：回填日没有微生命")
     }
 }

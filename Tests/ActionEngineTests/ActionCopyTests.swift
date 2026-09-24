@@ -202,7 +202,8 @@ extension DailyActionDecision {
             cycleID: cycleID, dayIndex: dayIndex, decidedAt: decidedAt, action: action, chosenSource: chosenSource,
             parameters: parameters, variant: variant, consolidatedAfter: consolidatedAfter, text: text, morning: morning,
             evening: evening, evaluation: evaluation, blocked: blocked, deviceInconsistent: deviceInconsistent,
-            engineVersion: engineVersion, libraryTag: libraryTag, supersedesDecidedAt: supersedesDecidedAt
+            engineVersion: engineVersion, libraryTag: libraryTag, supersedesDecidedAt: supersedesDecidedAt,
+            maskedBySystemState: maskedBySystemState
         )
     }
 }

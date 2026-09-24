@@ -12,11 +12,13 @@ extension AppCoreConstants {
 
         // MARK: 事件种类（detail 一律 `CanonicalJSON`）
 
-        /// 一个结算周期的日动作决定（detail = `DailyActionDecision`）。同周期多条时最后一条为准（安全降级追加的替代决定）。
+        /// 一个结算周期的日动作决定（detail = `DailyActionDecision`）。同周期多条时最后一条为准（安全降级、替代上不了屏的决定时
+        /// 追加的替代决定，裁定 R-A26）。
         public static let decisionEventKind = "actionDecision"
         /// 一条已投放动作的采纳判定（detail = `ActionAdoption`）：每条决定（日动作按 `cycleID`、W 按 `weekIndex`）至多一条。
         public static let adoptionEventKind = "actionAdoption"
-        /// 派生触发的一次性校准（detail = `TriggerCalibrationRun`）：先落事件、再存状态。
+        /// 派生触发的一次性校准（detail = `TriggerCalibrationRun`）：先落事件、再存状态；同一首个打分日至多一条（原子的「没有才落」），
+        /// 状态丢了（被杀在两步之间）照事件恢复。
         public static let calibrationEventKind = "actionTriggerCalibration"
         /// 只有 W 的周报收到的「有用 / 无关」（detail = `NotificationFeedback`，层记行为层）；不进 `DetectorTightening` 的读取（裁定 R-A18）。
         public static let feedbackEventKind = "actionFeedback"
@@ -54,5 +56,15 @@ extension AppCoreConstants {
         /// 周候选读 VO2 max 样本的回看（天）：与年龄引擎的 60 日窗同一个（`AgeInputsBuilder.vo2MaxWindowDays`），
         /// 「超 4 周无合格样本」只看其中最近一个。
         public static let vo2LookbackDays = AgeInputsBuilder.vo2MaxWindowDays
+
+        // MARK: 时限
+
+        /// 触发中枢等「结算后的动作一步」（`ActionService.afterSettlement`）、周报等 W 候选（`weeklyCandidate`）的上限（秒）：超时不等——
+        /// 场景照常刷新（这张快照没有今天的动作行，下一次刷新补上）、周报回退本周缓存；在飞的那次不取消，决定晚一点照样落。
+        /// 一次正常的决定 < 1 s（读库 + 至多几次 HealthKit 统计查询），校准那次多解几十条 `engineRun` 也在 1–2 s。
+        // 裁定值，规格未给：HealthKit 查询锁屏时通常报错返回，但没有「一定返回」的保证；动作一步挂住时，排在它后面的场景刷新、
+        // 检测器通知（急性红色）、迟到补填与周任务都会跟着挂住，且服务的串行队列之后每一次都排在它后面。5 s 是正常耗时的数倍，
+        // 又只占 BG 30 s 窗口的一小段（与 `Background.backfillTimeout` 8 s 同一量级）。
+        public static let stepTimeout: TimeInterval = 5
     }
 }

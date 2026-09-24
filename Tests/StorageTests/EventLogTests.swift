@@ -113,4 +113,40 @@ struct EventLogTests {
         #expect(try await store.recentEvents(limit: 20).map(\.kind) == ["degraded", "settlement", "sceneReload", "engineRun"])
         #expect(try await store.recentEvents(limit: 0).isEmpty)
     }
+
+    @Test("原子追加：decide 只看到本周期（sameCycleOnly）或本种类的已有事件，返回 nil 不写；20 个并发调用「没有才写」恰好落一条")
+    func conditionalAppendIsAtomic() async throws {
+        let store = try makeStore()
+        try await store.appendEvents([
+            (cycleID: "c1", kind: "actionDecision", detail: Data("first".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c2", kind: "actionDecision", detail: Data("other".utf8), at: Date(timeIntervalSince1970: 50)),
+            (cycleID: "c1", kind: "engineRun", detail: Data("run".utf8), at: Date(timeIntervalSince1970: 60)),
+        ])
+        let seen = try await store.appendEvent(
+            cycleID: "c1", kind: "actionDecision", at: Date(timeIntervalSince1970: 200), sameCycleOnly: true
+        ) { existing in
+            existing.map(\.detail) == [Data("first".utf8)] ? Data("second".utf8) : nil
+        }
+        #expect(seen == Data("second".utf8), "只看到 c1 的 actionDecision：别的周期、别的种类都不在")
+        let refused = try await store.appendEvent(
+            cycleID: "c3", kind: "actionDecision", at: Date(timeIntervalSince1970: 300), sameCycleOnly: false
+        ) { existing in
+            existing.map(\.detail) == [Data("other".utf8), Data("first".utf8), Data("second".utf8)] ? nil : Data("wrong".utf8)
+        }
+        #expect(refused == nil, "整种类按记录时刻升序；返回 nil 不写")
+        #expect(try await store.events(kind: "actionDecision").count == 3)
+
+        await withTaskGroup(of: Void.self) { group in
+            for index in 0..<20 {
+                group.addTask {
+                    _ = try? await store.appendEvent(
+                        cycleID: "c9", kind: "actionAdoption", at: Date(timeIntervalSince1970: Double(1_000 + index)), sameCycleOnly: true
+                    ) { existing in
+                        existing.isEmpty ? Data("\(index)".utf8) : nil
+                    }
+                }
+            }
+        }
+        #expect(try await store.events(kind: "actionAdoption").count == 1, "查重与追加之间插不进别人的写")
+    }
 }

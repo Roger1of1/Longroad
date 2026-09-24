@@ -379,4 +379,33 @@ struct NotificationCoordinatorTests {
         await hub.appBecameActive()
         #expect(try await harness.records(Self.sent).map(\.id) == ["acute.c100", Self.weeklyID])
     }
+
+    @Test("两个协调器（档案重建后新旧并存）并发：过了送达时刻的周报只落一条 notificationSent；已推红夜的 R3 改写只落一条")
+    func twoCoordinatorsRecordEachEventOnce() async throws {
+        let harness = try Harness()
+        try await harness.settle(day: 100, red: true)
+        try await harness.addLongTermFinding(.vo2Max, change: -1.5, improving: false)
+        await harness.coordinator.afterSettlement()
+        #expect(await harness.scheduledIDs().contains(Self.weeklyID))
+
+        var snapshot = EngineSnapshot.initial(profile: Self.profile, seed: 1, calibrationSimulations: 10)
+        snapshot.relabels = [100: .transientImmune]
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        try await harness.store.saveEngineSnapshot(try encoder.encode(snapshot), engineVersion: ModelEngine.version, at: Self.friday)
+        harness.clock.set(Self.sunday.addingTimeInterval(3_600))
+        try await harness.settle(day: 103, red: false, statistic: 0)
+
+        let other = NotificationCoordinator(
+            store: harness.store, engine: EngineService(store: harness.store, profile: Self.profile, seed: 1, now: harness.clock.closure),
+            scheduler: harness.scheduler, gate: harness.gate, defaults: harness.defaults, now: harness.clock.closure,
+            calendar: Fixture.calendar, isForeground: { false }
+        )
+        async let first: Void = harness.coordinator.afterSettlement()
+        async let second: Void = other.afterSettlement()
+        _ = await (first, second)
+
+        #expect(try await harness.records(Self.sent).filter { $0.id == Self.weeklyID }.count == 1)
+        #expect(try await harness.revisions().map(\.notificationID) == ["acute.c100"])
+    }
 }

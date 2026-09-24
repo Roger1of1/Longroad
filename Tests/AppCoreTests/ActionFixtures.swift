@@ -1,4 +1,5 @@
 import ActionEngine
+import AgeEngine
 import Foundation
 import Ingestion
 import ModelEngine
@@ -159,6 +160,9 @@ final class FakeActionSources: Sendable {
         var steps: Double? = 3_000
         var stepsError: FakeFailure?
         var workoutCalls: [DateInterval] = []
+        /// 挂住 `deviceInconsistent`（决定前读的最后一个外部量）直到 `releaseDecisions()`：触发中枢的时限测试用。
+        var hangsDecisions = false
+        var hungDecisions: [CheckedContinuation<Void, Never>] = []
     }
 
     private let state = Mutex(State())
@@ -172,12 +176,37 @@ final class FakeActionSources: Sendable {
     func setSteps(_ steps: Double?) { state.withLock { $0.steps = steps } }
     func setStepsError(_ error: FakeFailure?) { state.withLock { $0.stepsError = error } }
     var workoutCalls: [DateInterval] { state.withLock { $0.workoutCalls } }
+    func hangDecisions() { state.withLock { $0.hangsDecisions = true } }
+    /// 放开挂住的（与之后的）决定。
+    func releaseDecisions() {
+        let waiting = state.withLock { state -> [CheckedContinuation<Void, Never>] in
+            state.hangsDecisions = false
+            defer { state.hungDecisions = [] }
+            return state.hungDecisions
+        }
+        for continuation in waiting { continuation.resume() }
+    }
+
+    /// 挂着的开关开着时一直等到 `releaseDecisions()`；判断与登记在同一把锁里（放开之后才到的不挂）。
+    private func waitWhileHung() async {
+        await withCheckedContinuation { continuation in
+            let resumeNow = state.withLock { state -> Bool in
+                guard state.hangsDecisions else { return true }
+                state.hungDecisions.append(continuation)
+                return false
+            }
+            if resumeNow { continuation.resume() }
+        }
+    }
 
     var sources: ActionSources {
         ActionSources(
             firstScoredDayIndex: { self.state.withLock { $0.firstScored } },
             relabels: { self.state.withLock { $0.relabels } },
-            deviceInconsistent: { self.state.withLock { $0.inconsistent } },
+            deviceInconsistent: {
+                await self.waitWhileHung()
+                return self.state.withLock { $0.inconsistent }
+            },
             workoutRecords: { from, to in
                 let (records, error) = self.state.withLock { state -> ([WorkoutRecord], FakeFailure?) in
                     state.workoutCalls.append(DateInterval(start: from, end: to))
@@ -208,7 +237,9 @@ struct ActionHarness {
     let fakes: FakeActionSources
     let service: ActionService
 
-    init(now: Date = Fixture.at(day: 0, hour: 7.5), store: VitalsStore? = nil, defaults: SharedDefaults? = nil) throws {
+    init(
+        now: Date = Fixture.at(day: 0, hour: 7.5), store: VitalsStore? = nil, defaults: SharedDefaults? = nil, lifeTable: LifeTable? = nil
+    ) throws {
         let store = try store ?? Fixture.makeStore()
         self.store = store
         clock = TestClock(now)
@@ -216,8 +247,16 @@ struct ActionHarness {
         self.defaults = defaults
         fakes = FakeActionSources()
         service = ActionService(
-            store: store, sources: fakes.sources, defaults: defaults, profile: ActionFixtures.profile,
+            store: store, sources: fakes.sources, defaults: defaults, profile: ActionFixtures.profile, lifeTable: lifeTable,
             now: clock.closure, calendar: Fixture.calendar
+        )
+    }
+
+    /// 同一个库、同一套外部量与 defaults 上的另一个服务实例（档案重建后新旧两个实例并存）。
+    func secondInstance() -> ActionService {
+        ActionService(
+            store: store, sources: fakes.sources, defaults: defaults, profile: ActionFixtures.profile, now: clock.closure,
+            calendar: Fixture.calendar
         )
     }
 }

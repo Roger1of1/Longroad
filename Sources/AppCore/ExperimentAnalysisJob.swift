@@ -109,7 +109,7 @@ public struct ExperimentAnalysisJob: WeeklyJob {
             return ExperimentAnalysisInputsBuilder.inputs(units: [], outputs: [:], cycles: [], calendar: calendar)
         }
         let from = earliest.addingTimeInterval(-AppCoreConstants.ExperimentData.analysisContextLookback)
-        let cycles = try await store.cycles(from: from, to: .distantFuture)
+        let cycles = try await Self.contextCycles(store: store, from: from)
         let needed = ExperimentAnalysisInputsBuilder.neededCycles(units: units, cycles: cycles)
         let events = try await store.events(kind: EngineService.engineRunEventKind, from: from, to: .distantFuture)
         let outputs = ExperimentAnalysisInputsBuilder.latestOutputs(events, cycles: needed)
@@ -121,6 +121,17 @@ public struct ExperimentAnalysisJob: WeeklyJob {
         return ExperimentAnalysisInputsBuilder.inputs(
             units: units, outputs: outputs, cycles: cycles, calendar: calendar, journalTags: tags, relabels: try await relabels()
         )
+    }
+
+    /// 分析用的周期表：开始不早于 `from` 的全部周期，再加 `from` 之前的最后一个（阶段 4b 收口闸，R4-C-4 的边界）。
+    /// 占位日的旅行倒计时（`PlaceholderTravel`）里，窗内第一个周期的时区偏移差要对着**它之前的最后一个真实周期**算——没戴 WHOOP 的
+    /// 空洞跨过 `from` 时那个周期在窗外，只取窗内会把这次换时区当成 0、倒计时里的占位日判成合格，与引擎的标签序列器不同。多取一个就够：
+    /// 它自己留下的倒计时至多 7 行（每行 ≤ 36 h）后走完，早于最早的单元；单元只锚定 14 天内的周期（`analysisContextLookback`），
+    /// 落不到它上面。
+    static func contextCycles(store: VitalsStore, from: Date) async throws -> [CycleRecord] {
+        let window = try await store.cycles(from: from, to: .distantFuture)
+        guard let reference = try await store.latestCycle(before: from) else { return window }
+        return [reference] + window
     }
 
     /// 引擎快照里的事后改标（收口 M2）。读法与回退同 `EngineService.currentRelabels()` 读库的那一支：库里的 `_snapshot` 行解出

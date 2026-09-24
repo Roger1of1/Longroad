@@ -9,7 +9,7 @@ import VitalsCore
 /// 加密备份里 App Group 那一段（`ExportEnvelope.AppState`）的取与还（阶段 4 收口「备份覆盖面」）。
 ///
 /// SwiftData 库不进 iCloud Backup，加密导出是唯一的备份与换机路径（规格 11.1）；阶段 3/4 有几样持久状态存在 App Group 的
-/// UserDefaults 而不在库里，原先不进备份，卸载重装再导入就丢了。这里逐个裁定 App Group 里的键（2026-09-24 全仓 grep）。
+/// UserDefaults 而不在库里，原先不进备份，卸载重装再导入就丢了。这里逐个裁定 App Group 里的键（2026-09-24 全仓 grep；阶段 4b 收口闸补裁动作引擎的两个键）。
 ///
 /// # 进备份（用户或本人数据决定的、换一台设备仍然成立的状态）
 ///
@@ -41,6 +41,11 @@ import VitalsCore
 /// - `"scene.reloadBudget"`、`"scene.heartRateBaseline"`、`"scene.activityRecognition"`、`"scene.degradationLedger"`、
 ///   `"widget.ageLineUntil"`：组件刷新预算、当日 HR_base 缓存、日内识别状态、降级去重账本、年龄行显示到期——当日缓存或瞬时态，
 ///   新设备第一次刷新就重建。
+/// - `"action.triggerCalibration"`（`TriggerCalibrationState`，阶段 4b Task 16）：可重建——它就是 `actionTriggerCalibration` 事件
+///   （事件表进备份）里那一次校准的结果；状态键没有时 `ActionService` 在下一次结算照这个首个打分日的事件恢复，不重算、不再落
+///  （收口闸，裁定 R-A25）。带进备份反而多一份可能与事件不一致的副本。
+/// - `"action.weeklyCache"`（`WeeklyActionDecision`）：本周周候选的缓存，只在 HealthKit 读失败时回退、且只认同一周；周冷却与措辞轮换
+///   读的是已送出的周报（事件表）。
 /// - Keychain 里的 WHOOP 凭据与令牌不在 App Group，也绝不进备份（`AfterFirstUnlockThisDeviceOnly`，新设备重新连接）。
 ///
 /// # 导出
