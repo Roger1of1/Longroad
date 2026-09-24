@@ -48,7 +48,16 @@ let package = Package(
             dependencies: ["Ingestion", "Storage", "HealthKitSource", "ModelEngine", "AgeEngine", "SceneEngine", "WhoopClient"]
         ),
         // 阶段 2 计算引擎。只依赖 VitalsCore；不 import SwiftData / HealthKit / os(Global Constraints)。
-        .target(name: "ModelEngine", dependencies: ["VitalsCore"]),
+        //
+        // 阶段 4 收口：macOS 上的 debug 构建（`swift test`、`swift build`、Mac 端工具的 debug 版）以 `-O` 编本 target。
+        // 缘由：`swift test --no-parallel` 的时间几乎全花在未优化的引擎逐日推进上（泛型元数据查找、区间迭代），开 `-O` 后默认套件
+        // 从约 180 秒降到约 65 秒，不必再把引擎的长序列性质测试门控掉。不改语义：Swift 的 `-O` 不开 fast-math，溢出与 precondition
+        // 照常陷入；本 target 没有 `assert` / `#if DEBUG`；比特级的版本指纹测试在 `-O` 下同样全过（与 release 构建一致）。
+        // 只作用于 macOS：iOS 上的 app / widget 的 Debug 构建（Xcode）不受影响，仍是 `-Onone`。要在 lldb 里单步引擎测试时临时去掉这一行。
+        .target(
+            name: "ModelEngine", dependencies: ["VitalsCore"],
+            swiftSettings: [.unsafeFlags(["-O"], .when(platforms: [.macOS], configuration: .debug))]
+        ),
         .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),
         // 阶段 3 三个纯值语义引擎包（依赖边界见阶段 3 计划 Global Constraints）。
         // AgeEngine 带 `Resources/LifeTables.json`（阶段 3 Task 5 寿命表，`LifeTable.bundled(region:)` 经 Bundle.module 读）。
