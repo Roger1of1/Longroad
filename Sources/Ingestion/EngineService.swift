@@ -22,6 +22,8 @@ import VitalsCore
 ///       （上一周期闭合、回看窗内别的睡眠被编辑）或 Apple 日聚合有新内容时传 `forceReplay`（承接清单 I1）；
 ///       目标自己的记录变了不必 `forceReplay`：目标没处理过就是增量，处理过由 (ii) 兜住；
 /// (iv) app 当前 `UserProfile` 与 `snapshot.profile` 相等（R-14-2：周期长度 28 → 30 改变状态布局，别处没有任何降级信号）；
+/// (iv′) 服务的 `seed` 与 `snapshot.seed` 相等（阶段 4 收口：导入备份会把装机种子换回原装机的，导入前就在跑的旧引擎可能事后写回旧种子的
+///       快照；`advance` 从快照里取种子，不比对就一直按旧种子推进）；
 /// (v) 已处理过的行上的硬件更换标记与 `snapshot.hardwareChangeDays` 相同（阶段 4 Task 4，见「硬件更换」）；
 /// (vi) 这次的假日表与上次运行用的相同（阶段 4 收口 R4-C-1，见「公共假日」）。
 /// 另外 `engineVersion != ModelEngine.version`、没有快照、快照解不开也重放。多天推进：`for t in (lastDayIndex+1)...target`。
@@ -30,7 +32,7 @@ import VitalsCore
 ///
 /// - `engineRun`：detail = `DailyEngineOutput` 的 JSON。重放时只为 dayIndex ≥ 上次 `lastDayIndex` 的天写，
 ///   **加上目标周期那一天**（同日重跑要留下当时的统计量）；正常日更两者集合相同，不多写。
-///   **语义性全量重放例外**（`EngineReplayReason.rewritesAllEngineRuns`：引擎版本、档案、换设备日期、假日表变了）：为**全部天**
+///   **语义性全量重放例外**（`EngineReplayReason.rewritesAllEngineRuns`：引擎版本、档案、种子、换设备日期、假日表变了）：为**全部天**
 ///   重写 engineRun。口径变了，更早的天按新口径的输出也变了；只写新天会让它们「最新的 engineRun」停在旧口径——实验周分析
 ///  （`ExperimentAnalysisJob`）与急性事件分段（`NotificationCoordinator`）都按周期取 recordedAt 最新的一条。只重写 engineRun：
 ///   finding 与 degraded 仍按下面的 R-17-2 集合写（旧天的发现不重写、不重推；降级是当时的事实）。事件量 = 行数（三年约 1,100 条），
@@ -176,7 +178,7 @@ public actor EngineService: EngineRunning {
     private static let decoder = JSONDecoder()
 
     /// - `profile`：app 当前档案；与快照里的不等即全量重放（前置条件 iv）。
-    /// - `seed`：引擎内一切随机性的种子（AR(1) 校准）；`replay` 用它，`advance` 从快照里取（R-10-2）。
+    /// - `seed`：引擎内一切随机性的种子（AR(1) 校准）；`replay` 用它，`advance` 从快照里取（R-10-2）。与快照里的不等即全量重放（前置条件 iv′）。
     /// - `now`：事件 `recordedAt` 的时钟；库代码不读系统时钟。
     /// - `engine`：生产用默认的 `EngineRunnerDriver()`，测试注入假引擎。
     /// - `anchorProvider`：月经锚点来源（见类型注释「月经锚点」）；默认 nil。
@@ -684,6 +686,12 @@ public actor EngineService: EngineRunning {
         guard snapshot.profile == profile else {
             logger.notice("用户档案与快照不一致，全量重放")
             return .replay(reason: .profileChanged, previousLastDayIndex: snapshot.lastDayIndex)
+        }
+        // 前置条件 (iv′)：种子与档案同级。`advance` 从快照里取种子（R-10-2），不比对就会带着旧种子一直推进；检查点的核对本就比种子，
+        // 但走到那里只会记成 forced、不重写旧天的 engineRun，所以在这里直接判成语义性重放。
+        guard snapshot.seed == seed else {
+            logger.notice("引擎种子与快照不一致（导入备份换回了原装机的种子），全量重放")
+            return .replay(reason: .seedChanged, previousLastDayIndex: snapshot.lastDayIndex)
         }
         // 前置条件 (v)（阶段 4 Task 4）：换设备日期与档案同级。已处理过的行上的更换标记变了，增量只推进新行，会带着按旧日期
         // 算出的状态静默错下去；续跑有行摘要兜着不会错，但与档案变化一样直接全量重放、整组换掉检查点。

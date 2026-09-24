@@ -15,6 +15,9 @@ public enum EngineReplayReason: String, Sendable, Codable {
     case versionChanged
     /// app 当前 `UserProfile` ≠ `snapshot.profile`（R-14-2：周期长度 28 → 30 改变状态布局，别处没有任何降级信号）。
     case profileChanged
+    /// 服务的种子 ≠ `snapshot.seed`：导入备份把装机种子换回了原装机的（`EngineSeed`），或导入前就在跑的旧引擎事后写回了旧种子的快照。
+    /// 与 `profileChanged` 同级——增量路径的 `advance` 从快照里取种子（R-10-2），会带着旧种子一直推进下去，校准阈值与原装机的不再逐位相同。
+    case seedChanged
     /// 已处理过的行（`rows[0...lastDayIndex]`）上的硬件更换标记 ≠ `snapshot.hardwareChangeDays`：用户在设置里改了 WHOOP 换设备日期
     ///（阶段 4 Task 4）。与 `profileChanged` 同级——增量路径只推进新行，看不见旧行的标记变了。
     case hardwareChangesChanged
@@ -29,12 +32,12 @@ public enum EngineReplayReason: String, Sendable, Codable {
     /// 目标周期的下标 ≤ `lastDayIndex`（同日重跑：临时→正式、修正、I1）。
     case targetAlreadyProcessed
 
-    /// 语义性重放（阶段 4 收口裁定）：引擎版本、档案、换设备日期、假日表——计算的**口径**变了，已处理过的每一天按新口径的输出
+    /// 语义性重放（阶段 4 收口裁定）：引擎版本、档案、种子、换设备日期、假日表——计算的**口径**变了，已处理过的每一天按新口径的输出
     /// 都可能与上次不同，所以这次为全部天重写 `engineRun`（`EngineService` 类型注释「事件」）。其余理由是**观测**变了（或没有快照可比），
     /// 变化之前的天输出不变，照 R-17-2 只写新天。
     public var rewritesAllEngineRuns: Bool {
         switch self {
-        case .versionChanged, .profileChanged, .hardwareChangesChanged, .holidayTableChanged:
+        case .versionChanged, .profileChanged, .seedChanged, .hardwareChangesChanged, .holidayTableChanged:
             true
         case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed:
             false
