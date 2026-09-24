@@ -768,7 +768,9 @@ final class AppEnvironment {
             gate: pipelineGate
         )
         self.hub = hub
-        backgroundRefresh = BackgroundRefreshRunner(scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar)
+        backgroundRefresh = BackgroundRefreshRunner(
+            scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar, statsDefaults: defaults
+        )
         // 性别与年龄是个人健康信息，按 os_log 默认的 private 落日志。
         logger.info("引擎已就绪：\(newProfile.sex.rawValue)，\(Int(newProfile.ageYears)) 岁")
     }

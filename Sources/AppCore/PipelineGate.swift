@@ -36,6 +36,8 @@ public actor PipelineGate {
     private var abandonedBelow: UInt64 = 0
     private var waiters: [UInt64: Waiter] = [:]
     private var nextWaiterID: UInt64 = 0
+    /// 交接计数（诊断包，阶段 5 C 线）：进程内、自启动起算。
+    private var counters = PipelineGateStatistics()
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "pipeline-gate")
 
     /// - `handoverTimeout`：新一代最多等旧一代多久（秒，默认 `AppCoreConstants.Pipeline.handoverTimeout`）；测试可缩短。
@@ -55,11 +57,15 @@ public actor PipelineGate {
     /// 否则立即放行。同一代的并发进入互不等待。
     func enter(generation: UInt64) async -> PipelinePass? {
         wakeWaiters()
-        guard generation >= latestIssued else { return nil }
+        guard generation >= latestIssued else {
+            counters.supersededEntries += 1
+            return nil
+        }
         guard isBlocked(generation) else {
             admit(generation)
             return PipelinePass(generation: generation)
         }
+        counters.handoverWaits += 1
         let id = nextWaiterID
         nextWaiterID &+= 1
         let timeout = handoverTimeout
@@ -71,7 +77,15 @@ public actor PipelineGate {
             }
             waiters[id] = Waiter(generation: generation, continuation: continuation, timer: timer)
         }
+        if !admitted { counters.supersededEntries += 1 }
         return admitted ? PipelinePass(generation: generation) : nil
+    }
+
+    /// 交接计数（诊断包）：签发过的代数、等交接、交接超时、被取代的进入。
+    public func statistics() -> PipelineGateStatistics {
+        var snapshot = counters
+        snapshot.generationsIssued = latestIssued
+        return snapshot
     }
 
     /// 交还通行证：它持有的在飞工作全部结束之后才算交还（见 `PipelinePass`），调用方不等这一步。
@@ -99,6 +113,7 @@ public actor PipelineGate {
         guard let waiter = waiters[id] else { return }
         if waiter.generation >= latestIssued, waiter.generation > abandonedBelow {
             abandonedBelow = waiter.generation
+            counters.handoverTimeouts += 1
             logger.notice(
                 "新一代（\(waiter.generation, privacy: .public)）等旧一代交还通行证超过 \(self.handoverTimeout, privacy: .public) 秒，不再等（旧一代可能挂住，之后可能与它重叠）"
             )

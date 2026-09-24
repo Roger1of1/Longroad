@@ -33,6 +33,9 @@ import VitalsCore
 /// # 不进备份（设备本地、时效性、或可重建）
 ///
 /// - `"whoop.requestBudget"`：WHOOP 请求的当地日预算，按天清零，只约束本机的请求节奏。
+/// - `"whoop.traffic"`（`WhoopTrafficState`，阶段 5 C 线）：WHOOP 退避闸、轮询记号与限流计数——本机的请求节奏与运维统计。
+/// - `"diagnostics.backgroundRefresh"`（`BackgroundRefreshStats`）与 App Group 下的 `Diagnostics/` 目录（MetricKit 载荷，
+///   `DiagnosticsArchive`）：本机的运维诊断，带到新设备只会误导（裁定 R-P5-C2；目录另外排除 iCloud 备份）。
 /// - `"notification.acuteBudget"`：急性红色的日上限计数；通知送达的是旧设备，带过来会错压新设备当天该推的一条。
 /// - `"notification.weeklyPending"`：本机通知中心里预约着的那条周报，旧设备的预约在新设备上不存在。
 /// - `"app.ratingPromptDismissals"`：收尾弹层 15 分钟保留期内的「已关掉」记忆。

@@ -1,0 +1,73 @@
+import ActionEngine
+import AgeEngine
+import Foundation
+import Ingestion
+import ModelEngine
+import os
+import SceneEngine
+import Storage
+
+/// 把脱敏诊断报告要的东西从库、App Group 与各服务收拢成 `DiagnosticsInputs`（阶段 5 C 线）。只读：事件表只数 kind、只解 `degraded`
+/// 的 key 与 `settlement` 的（触发, 结果）；不碰引擎输出、结算、原始观测。任何一处读失败只记日志、那一节留空——诊断报告本身不能失败。
+public enum DiagnosticsCollector {
+    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "diagnostics")
+
+    /// - `traffic`：WHOOP 闸的状态（`WhoopTrafficGovernor.snapshot()`）；没接为 nil。
+    /// - `backfill`：首次回填进度（`BackfillService.progress()`）。
+    /// - `pipeline`：代际闸计数（`PipelineGate.statistics()`）。
+    /// - `archive`：MetricKit 载荷的存档；nil = 没有。
+    public static func collect(
+        store: VitalsStore, defaults: SharedDefaults, environment: DiagnosticsEnvironment,
+        traffic: WhoopTrafficState?, backfill: BackfillProgress?, pipeline: PipelineGateStatistics?,
+        archive: DiagnosticsArchive?, now: Date, calendar: Calendar
+    ) async -> DiagnosticsInputs {
+        var inputs = DiagnosticsInputs(
+            environment: environment,
+            generatedOn: WhoopRequestBudget.dayKey(for: now, calendar: calendar),
+            versions: [
+                "AppCore": AppCore.version, "ModelEngine": ModelEngine.version, "AgeEngine": AgeEngine.version,
+                "SceneEngine": SceneEngine.version, "ActionEngine": ActionEngine.version,
+            ],
+            schemaVersion: String(describing: VitalsSchema.schema.version)
+        )
+        do {
+            inputs.eventCounts = try await store.eventCountsByKind()
+        } catch {
+            logger.error("诊断：读事件计数失败：\(String(describing: error), privacy: .public)")
+        }
+        do {
+            let decoder = JSONDecoder()
+            for event in try await store.events(kind: EventLogEntry.degradedKind) {
+                let key = (try? decoder.decode(DegradationDetail.self, from: event.detail))?.key ?? "undecodable"
+                inputs.degradationKeys[key, default: 0] += 1
+            }
+            for event in try await store.events(kind: SettlementCoordinator.settlementEventKind) {
+                let detail = try? decoder.decode(SettlementEvent.self, from: event.detail)
+                let key = SettlementOutcomeKey(trigger: detail?.trigger ?? "undecodable", outcome: detail?.outcome ?? "undecodable")
+                inputs.settlementOutcomes[key, default: 0] += 1
+            }
+        } catch {
+            logger.error("诊断：读降级与结算事件失败：\(String(describing: error), privacy: .public)")
+        }
+        if var budget = UserDefaultsRequestBudgetStore(defaults: defaults.defaults).load() {
+            budget.rollOver(to: now, calendar: calendar)
+            inputs.requestBudget = budget
+        }
+        inputs.traffic = traffic
+        inputs.gateClosed = traffic?.gateUntil.map { $0 > now } ?? false
+        inputs.backfill = backfill
+        inputs.backgroundRefresh = BackgroundRefreshStats.load(from: defaults)
+        inputs.pipeline = pipeline
+        if let archive {
+            do {
+                let payloads = try archive.payloads()
+                inputs.metricKitStored = payloads.count
+                inputs.metricKit = payloads.prefix(AppCoreConstants.Diagnostics.reportedPayloads)
+                    .map { MetricKitSummarizer.summarize($0, calendar: calendar) }
+            } catch {
+                logger.error("诊断：读 MetricKit 存档失败：\(String(describing: error), privacy: .public)")
+            }
+        }
+        return inputs
+    }
+}

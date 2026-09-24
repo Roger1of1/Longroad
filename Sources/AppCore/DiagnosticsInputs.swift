@@ -1,0 +1,43 @@
+import Foundation
+import Ingestion
+
+/// 脱敏诊断报告的全部输入（`DiagnosticsCollector` 从库与 App Group 取来，`DiagnosticsReportBuilder` 只从这里取白名单字段）。
+///
+/// 这里的每一项都已经是「计数、版本、枚举原始值、当地日」这一层的东西：库里的事件只留 kind 的计数、降级只留 key 的计数、结算事件只留
+///（触发, 结果）的计数；WHOOP 的闸状态、回填进度整份带进来，由报告按白名单取（不取闸的时刻、游标、问题详情、周期号）。
+public struct DiagnosticsInputs: Sendable, Equatable {
+    public var environment: DiagnosticsEnvironment
+    /// 生成报告的当地日（`yyyy-MM-dd`）。
+    public var generatedOn: String
+    /// 各包的版本号（包名 → 版本），报告按包名排序。
+    public var versions: [String: String]
+    /// SwiftData 的 schema 版本（如 `4.0.0`）。
+    public var schemaVersion: String
+    /// 事件表按 kind 的条数。
+    public var eventCounts: [String: Int] = [:]
+    /// `degraded` 事件按 key 的条数（解不开的记在「undecodable」）。
+    public var degradationKeys: [String: Int] = [:]
+    /// `settlement` 事件按（触发, 结果）的条数。
+    public var settlementOutcomes: [SettlementOutcomeKey: Int] = [:]
+    /// 当地日的 WHOOP 请求计数。
+    public var requestBudget: WhoopRequestBudget?
+    /// WHOOP 退避闸与计数（没接 governor 为 nil）。
+    public var traffic: WhoopTrafficState?
+    /// 此刻闸是否关着（从 `traffic` 与生成时刻算好，报告不出现闸的时刻）。
+    public var gateClosed = false
+    /// 首次回填进度。
+    public var backfill: BackfillProgress?
+    public var backgroundRefresh = BackgroundRefreshStats()
+    /// 代际闸（进程内，没接为 nil）。
+    public var pipeline: PipelineGateStatistics?
+    /// 最近的 MetricKit 载荷摘要（最新在前）与存着的总数。
+    public var metricKit: [MetricKitPayloadSummary] = []
+    public var metricKitStored = 0
+
+    public init(environment: DiagnosticsEnvironment, generatedOn: String, versions: [String: String], schemaVersion: String) {
+        self.environment = environment
+        self.generatedOn = generatedOn
+        self.versions = versions
+        self.schemaVersion = schemaVersion
+    }
+}

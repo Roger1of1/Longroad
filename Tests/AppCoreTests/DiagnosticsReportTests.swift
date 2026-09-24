@@ -1,0 +1,229 @@
+import Foundation
+import Ingestion
+import Storage
+import Testing
+import VitalsCore
+@testable import AppCore
+
+/// 阶段 5 C 线：脱敏诊断报告。一个装满健康数值、周期号、睡眠号、WHOOP 用户号、令牌与钟点的夹具库（外加回填游标、闸的时刻、
+/// MetricKit 的调用栈与终止原因）出报告，逐一扫描输出：一个都不出现，且 `DiagnosticsRedactor` 一处都没替换（白名单本身就是干净的）。
+/// 串行：SwiftData 内存容器并发创建会段错误。
+@Suite("脱敏诊断报告", .serialized)
+struct DiagnosticsReportTests {
+
+    // MARK: - 夹具里的敏感内容
+
+    static let cycleID = "8391027455"
+    static let sleepID = "5F3C2A1E-9B8D-4C7E-A6F5-1B2C3D4E5F60"
+    static let whoopUser = "whoop-user-8675309"
+    static let token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI4Njc1MzA5In0.c2lnbmF0dXJlLXNlY3JldA"
+    static let cursor = "cursor-8391027455-SECRETPAGE"
+    /// 健康数值（RHR、HRV、SpO2、皮温、步数、微生命、strain）与一天里的钟点。
+    static let healthValues = ["52.3", "61.8", "96.4", "33.27", "12345", "3.14159", "14.62"]
+    static let clockTimes = ["07:31", "23:48"]
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
+    /// 2026-09-24 07:31:12 UTC。
+    private let now = Date(timeIntervalSince1970: 1_790_235_072)
+
+    private func fixtureStore() async throws -> VitalsStore {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let fetchedAt = now
+        let start = now.addingTimeInterval(-8 * 3_600)
+        _ = try await store.ingest(cycle: CycleRecord(
+            cycleID: CycleID(Self.cycleID), start: start, end: nil, timezoneOffset: 0, strain: 14.62, scoreState: .scored, updatedAt: now
+        ), fetchedAt: fetchedAt)
+        _ = try await store.ingest(sleep: SleepRecord(
+            sleepID: SleepID(Self.sleepID), start: start, end: now, timezoneOffset: 0, isNap: false, scoreState: .scored,
+            totalSleepTime: 26_400, remTime: 6_600, slowWaveTime: 5_400, awakeTime: 1_800, respiratoryRate: 14.2,
+            sleepNeeded: 28_800, updatedAt: now
+        ), fetchedAt: fetchedAt)
+        _ = try await store.ingest(recovery: RecoveryRecord(
+            cycleID: CycleID(Self.cycleID), sleepID: SleepID(Self.sleepID), scoreState: .scored, userCalibrating: false,
+            restingHeartRate: 52.3, hrvRMSSD: 61.8, spo2Percentage: 96.4, skinTempCelsius: 33.27, updatedAt: now
+        ), fetchedAt: fetchedAt)
+        let engineRun = #"{"cycleID":"\#(Self.cycleID)","restingHeartRate":52.3,"lnRMSSD":61.8,"steps":12345,"microlives":3.14159}"#
+        let finding = #"{"dayIndex":4,"layer":"longTerm","longTerm":{"key":"sleepRHR","cumulativeChange":52.3}}"#
+        let settlement = try JSONEncoder().encode(SettlementEvent(trigger: "foreground", outcome: "settled"))
+        let reason = "周期 \(Self.cycleID) 的 recovery 指向睡眠 \(Self.sleepID)，\(Self.whoopUser) 令牌 Bearer \(Self.token)，52.3 bpm at 07:31"
+        try await store.appendEvents([
+            (cycleID: Self.cycleID, kind: "engineRun", detail: Data(engineRun.utf8), at: now),
+            (cycleID: Self.cycleID, kind: "engineRun", detail: Data(engineRun.utf8), at: now),
+            (cycleID: Self.cycleID, kind: "finding", detail: Data(finding.utf8), at: now),
+            (cycleID: Self.cycleID, kind: SettlementCoordinator.settlementEventKind, detail: settlement, at: now),
+            (cycleID: Self.cycleID, kind: SettlementCoordinator.settlementEventKind, detail: Data("坏的 52.3".utf8), at: now),
+            (cycleID: Self.cycleID, kind: "weird kind \(Self.whoopUser)", detail: Data(Self.token.utf8), at: now),
+        ])
+        try await store.recordDegradation(
+            cycleID: CycleID(Self.cycleID), key: SettlementDegradation.recoverySleepMismatch, reason: reason, at: now
+        )
+        try await store.recordDegradation(
+            cycleID: CycleID(Self.cycleID), key: SettlementDegradation.recoverySleepMismatch, reason: reason, at: now
+        )
+        try await store.recordDegradation(cycleID: CycleID(Self.cycleID), key: "lnRMSSD.missing", reason: "61.8 ms", at: now)
+        return store
+    }
+
+    private func sensitiveBackfill() -> BackfillProgress {
+        var progress = BackfillProgress(window: now.addingTimeInterval(-90 * 86_400)..<now, startedAt: now)
+        progress.phase = .whoop
+        progress.sleeps.pages = 3
+        progress.sleeps.records = 75
+        progress.sleeps.nextToken = Self.cursor
+        progress.requestsUsed = 4
+        progress.issue = .whoopRateLimited
+        progress.issueDetail = "rateLimited Bearer \(Self.token) \(Self.whoopUser)"
+        progress.replayedUpTo = Self.cycleID
+        progress.pausedUntil = now.addingTimeInterval(120)
+        return progress
+    }
+
+    private func sensitiveTraffic() -> WhoopTrafficState {
+        var state = WhoopTrafficState()
+        state.gateUntil = now.addingTimeInterval(600)
+        state.gateReason = .rateLimited
+        state.consecutiveFailures = 2
+        state.lastPollAt = now
+        state.rateLimitedResponses = 3
+        state.rateLimitedDays = ["2026-09-23", "2026-09-24"]
+        state.lastRemaining = 0
+        state.limitPolicy = "100;window=60, 10000;window=86400, \(Self.whoopUser)"
+        return state
+    }
+
+    /// MetricKit 诊断载荷：调用栈里有二进制 UUID 与地址，终止原因与内存区域信息是自由文本。
+    static let diagnosticPayload = Data(#"""
+    {"timeStampBegin":"2026-09-24 07:31:00","timeStampEnd":"2026-09-24 07:31:00",
+     "crashDiagnostics":[{"version":"1.0.0","diagnosticMetaData":{"appVersion":"1.0","appBuildVersion":"42","exceptionType":1,"signal":11,
+       "exceptionCode":0,"osVersion":"iPhone OS 26.0 (23A341)","deviceType":"iPhone18,1","terminationReason":"Namespace SIGNAL, Code 0xb",
+       "virtualMemoryRegionInfo":"0x0000000102a0c000 is not in any region"},
+       "callStackTree":{"callStacks":[{"threadAttributed":true,"callStackRootFrames":[{"binaryUUID":"5F3C2A1E-9B8D-4C7E-A6F5-1B2C3D4E5F60",
+       "offsetIntoBinaryTextSegment":123456789,"binaryName":"DualVitals","address":4339073024}]}]}}],
+     "hangDiagnostics":[{"diagnosticMetaData":{"hangDuration":"3 sec","appVersion":"1.0","appBuildVersion":"42"}}]}
+    """#.utf8)
+
+    static let metricPayload = Data(#"""
+    {"appVersion":"1.0","timeStampBegin":"2026-09-23 00:00:00","timeStampEnd":"2026-09-23 23:59:00",
+     "metaData":{"appBuildVersion":"42","deviceType":"iPhone18,1","osVersion":"iPhone OS 26.0 (23A341)"},
+     "applicationExitMetrics":{"foregroundExitData":{"cumulativeNormalAppExitCount":4,"cumulativeMemoryResourceLimitExitCount":1},
+       "backgroundExitData":{"cumulativeNormalAppExitCount":9,"cumulativeBackgroundTaskAssertionTimeoutExitCount":2,"cumulativeSuspendedWithLockedFileExitCount":1}},
+     "applicationResponsivenessMetrics":{"histogrammedAppHangTime":{"histogramNumBuckets":2,
+       "histogramValue":{"0":{"bucketCount":5,"bucketStart":"0 ms","bucketEnd":"100 ms"},"1":{"bucketCount":2,"bucketStart":"100 ms","bucketEnd":"400 ms"}}}},
+     "cpuMetrics":{"cumulativeCPUTime":"52.3 sec"}}
+    """#.utf8)
+
+    private func report(archive: DiagnosticsArchive?, defaults: SharedDefaults) async throws -> String {
+        let store = try await fixtureStore()
+        var budget = WhoopRequestBudget(on: now, calendar: calendar)
+        budget.requests = 7
+        UserDefaultsRequestBudgetStore(defaults: defaults.defaults).save(budget)
+        BackgroundRefreshStats.recordStart(in: defaults, at: now, calendar: calendar)
+        BackgroundRefreshStats.recordFinish(in: defaults, success: true)
+        BackgroundRefreshStats.recordStart(in: defaults, at: now, calendar: calendar)
+        var pipeline = PipelineGateStatistics()
+        pipeline.generationsIssued = 2
+        pipeline.handoverWaits = 1
+        let inputs = await DiagnosticsCollector.collect(
+            store: store, defaults: defaults,
+            environment: DiagnosticsEnvironment(appVersion: "1.0", buildNumber: "42", deviceModel: "iPhone18,1", osVersion: "iOS 26.0"),
+            traffic: sensitiveTraffic(), backfill: sensitiveBackfill(), pipeline: pipeline, archive: archive, now: now, calendar: calendar
+        )
+        return DiagnosticsReportBuilder.markdown(inputs)
+    }
+
+    private func withDefaults<T>(_ body: (SharedDefaults) async throws -> T) async throws -> T {
+        let suite = "DiagnosticsReportTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        return try await body(SharedDefaults(defaults))
+    }
+
+    private func withArchive<T>(_ body: (DiagnosticsArchive) async throws -> T) async throws -> T {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("diagnostics-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let archive = try DiagnosticsArchive.prepare(inContainer: directory)
+        try archive.store(Self.metricPayload, kind: .metric, receivedAt: now.addingTimeInterval(-86_400))
+        try archive.store(Self.diagnosticPayload, kind: .diagnostic, receivedAt: now)
+        return try await body(archive)
+    }
+
+    // MARK: - 用例
+
+    @Test("夹具库里的健康数值、周期号、睡眠号、WHOOP 用户号、令牌、回填游标、钟点、调用栈地址与终止原因一个都不出现；纵深防御一处都没替换")
+    func nothingSensitiveLeaks() async throws {
+        let text = try await withDefaults { defaults in try await withArchive { try await report(archive: $0, defaults: defaults) } }
+        let sensitive = [Self.cycleID, Self.sleepID, Self.sleepID.lowercased(), Self.whoopUser, "8675309", "eyJhbGci", "c2lnbmF0dXJl",
+                         Self.cursor, "SECRETPAGE", "0x0000000102a0c000", "0xb", "Namespace", "123456789", "4339073024", "3 sec",
+                         "52.3 sec", "Bearer"]
+            + Self.healthValues + Self.clockTimes
+        for fragment in sensitive {
+            #expect(!text.contains(fragment), "报告里出现了「\(fragment)」")
+        }
+        #expect(text.matches(of: /\d{1,2}:\d{2}/).isEmpty, "报告里不该有钟点")
+        #expect(text.matches(of: /\d{7,}/).isEmpty, "报告里不该有 7 位以上的数字串")
+        #expect(text.hasSuffix("Redactions applied: 0\n"), "白名单本身干净：纵深防御不该替换任何东西")
+        #expect(DiagnosticsRedactor.redact(text).redactions == 0)
+    }
+
+    @Test("报告的内容：事件按 kind 计数（怪 kind 归 (other)）、降级 key 直方图、结算（触发, 结果）、WHOOP 预算与闸、回填页数、后台刷新、代际闸、MetricKit 摘要")
+    func reportContents() async throws {
+        let text = try await withDefaults { defaults in try await withArchive { try await report(archive: $0, defaults: defaults) } }
+        #expect(text.contains("| engineRun | 2 |"))
+        #expect(text.contains("| finding | 1 |"))
+        #expect(text.contains("| degraded | 3 |"))
+        #expect(text.contains("| (other) | 1 |"))
+        #expect(text.contains("| recovery.sleepMismatch | 2 |"))
+        #expect(text.contains("| lnRMSSD.missing | 1 |"))
+        #expect(text.contains("| foreground | settled | 1 |"))
+        #expect(text.contains("| undecodable | undecodable | 1 |"))
+        #expect(text.contains("- Today (2026-09-24): 7 of 12 budgeted requests, recovery refetches 0"))
+        #expect(text.contains("- Backoff gate: closed (rateLimited), consecutive failures: 2"))
+        #expect(text.contains("- 429 responses: 3 on 2 days (last on 2026-09-24)"))
+        #expect(text.contains("limit policy: 100;window=60, 10000;window=86400"))
+        #expect(text.contains("| sleeps | 3 | 75 | no | no |"))
+        #expect(text.contains("last issue: whoopRateLimited"))
+        #expect(text.contains("- Runs: 2, succeeded: 1, failed: 0, unfinished (expired or killed): 1"))
+        #expect(text.contains("- Generations issued: 2, handover waits: 1"))
+        #expect(text.contains("MetricKit (latest 2 of 2 stored)"))
+        #expect(text.contains("| 2026-09-24 | diagnostic | 1.0 42 | 1 (exc 1; sig 11) | 1 | 0 | 0 | 0 | 0 / 0 | 0 |"))
+        #expect(text.contains("| 2026-09-23 | metric | 1.0 42 | 0 | 0 | 0 | 0 | 0 | 1 / 3 | 7 |"))
+        #expect(text.contains("- Device: iPhone18,1, iOS 26.0"))
+        #expect(text.contains("ModelEngine 2.9.0"))
+    }
+
+    @Test("后台刷新计数：开始与成败分记，没记成败的算 unfinished；解不开按初值")
+    func backgroundRefreshStats() async throws {
+        try await withDefaults { defaults in
+            #expect(BackgroundRefreshStats.load(from: defaults) == BackgroundRefreshStats())
+            BackgroundRefreshStats.recordStart(in: defaults, at: now, calendar: calendar)
+            BackgroundRefreshStats.recordFinish(in: defaults, success: false)
+            BackgroundRefreshStats.recordStart(in: defaults, at: now, calendar: calendar)
+            let stats = BackgroundRefreshStats.load(from: defaults)
+            #expect(stats.runs == 2 && stats.failed == 1 && stats.succeeded == 0 && stats.unfinished == 1)
+            #expect(stats.lastRunDay == "2026-09-24")
+            defaults.defaults.set(Data("坏".utf8), forKey: AppCoreConstants.Diagnostics.backgroundRefreshStatsKey)
+            #expect(BackgroundRefreshStats.load(from: defaults) == BackgroundRefreshStats())
+        }
+    }
+
+    @Test("代际闸计数：签发的代数、等交接、被取代的进入")
+    func pipelineGateStatistics() async throws {
+        let gate = PipelineGate(handoverTimeout: 5)
+        let first = gate.issueGeneration()
+        let pass = try #require(await gate.enter(generation: first))
+        let second = gate.issueGeneration()
+        #expect(await gate.enter(generation: first) == nil, "旧一代被取代")
+        let waiting = Task { await gate.enter(generation: second) }
+        try await Task.sleep(for: .milliseconds(50))
+        gate.release(pass)
+        let admitted = await waiting.value
+        #expect(admitted != nil)
+        let stats = await gate.statistics()
+        #expect(stats.generationsIssued == 2 && stats.handoverWaits == 1 && stats.supersededEntries == 1 && stats.handoverTimeouts == 0)
+    }
+}
