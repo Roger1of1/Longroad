@@ -8,6 +8,7 @@ import Ingestion
 import ModelEngine
 import Observation
 import os
+import SceneEngine
 import Storage
 import SwiftData
 import UIKit
@@ -38,7 +39,11 @@ import WhoopClient
 /// 阶段 4 Task 10：周任务运行器（`WeeklyJobRunner`，注册实验周分析 `ExperimentAnalysisJob`）只建一次、交给每次重建的触发中枢，
 /// 结算成功后按周跑；会话的每档节奏走 `PersonalRhythm.resolve`（设置页覆盖优先，否则表节奏 + 实验已定案的赢家）。
 /// 实验数据通路本身（`ExperimentUnitService` 作会话服务的 `planner`、迟到补填、休息日与 HR_base 闭包）是阶段 4 Task 8 的收口接线，
-/// 还没接：接上时它的 `lifecycle` 传 `{ ExperimentLifecycleState.load(from: defaults).modes }`。
+/// 还没接：接上时它的 `lifecycle` 传 `{ ExperimentLifecycleState.load(from: defaults).modes }`、`forecastInputs` 传
+/// `{ await scene.currentForecastInputs() }`（分段自评落精神预报标签）。
+///
+/// 阶段 4 Task 11：周任务运行器另注册精神预报校准（`ForecastCalibrationJob`，每 4 周）；场景服务每次刷新从 App Group 读校准后的
+/// 个人参数（`ForecastCalibrationState`，没校准过即规格初值）。会话服务在自评时落精神预报标签，不需要另接。
 @Observable @MainActor
 final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
@@ -99,7 +104,7 @@ final class AppEnvironment {
     @ObservationIgnored private(set) var backgroundRefresh: BackgroundRefreshRunner?
     /// 首次启动回填：只建一次（见类型注释）。
     @ObservationIgnored let backfill: BackfillService
-    /// 周任务（阶段 4 Task 10：实验周分析与生命周期）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
+    /// 周任务（阶段 4 Task 10：实验周分析与生命周期；Task 11：精神预报校准）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
     /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。
     @ObservationIgnored let weeklyJobs: WeeklyJobRunner
 
@@ -154,12 +159,17 @@ final class AppEnvironment {
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
         weeklyJobs = WeeklyJobRunner(
             defaults: defaults, now: now, calendar: calendar,
-            jobs: [ExperimentAnalysisJob(store: store, defaults: defaults, calendar: calendar, now: now)]
+            jobs: [
+                ExperimentAnalysisJob(store: store, defaults: defaults, calendar: calendar, now: now),
+                ForecastCalibrationJob(store: store, defaults: defaults, calendar: calendar, now: now),
+            ]
         )
         let scene = SceneService(
             store: store, health: health, reloader: reloader, budget: reloadBudget,
             defaults: defaults, now: now, calendar: calendar,
-            protectedDataAvailable: { await MainActor.run { UIApplication.shared.isProtectedDataAvailable } }
+            protectedDataAvailable: { await MainActor.run { UIApplication.shared.isProtectedDataAvailable } },
+            // 精神预报的个人参数（阶段 4 Task 11）：每次刷新读一次，校准周任务改了下一次刷新就生效。
+            forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters }
         )
         self.scene = scene
         focus = FocusSessionService(

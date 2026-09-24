@@ -79,7 +79,7 @@ extension SceneConstants {
         /// 时刻表与晴窗求值的栅格 5 min（裁定：与规格 4.2 的 5 分钟桶一致，取 `VitalsCore.HealthBuckets.length`）。
         public static let timelineStep: TimeInterval = HealthBuckets.length
 
-        // MARK: 校准（规格 10.3「校准」；常量本阶段落地，校准例程阶段 4）
+        // MARK: 校准（规格 10.3「校准」；常量阶段 3 落地，校准例程阶段 4 Task 11 `ForecastCalibrator`）
 
         /// 唯一标签是 10.5 的会话自评（1–5）。≥ 40 条后在三个网格上取与自评 Spearman 相关最高的组合，每 4 周重跑，每次最多移动网格一步。
         public enum Calibration {
@@ -95,6 +95,16 @@ extension SceneConstants {
             public static let intervalWeeks: Int = 4
             /// 参数每次最多移动网格一步。
             public static let maxStepsPerRun: Int = 1
+            /// 标签窗：只用参考时刻在最近 26 周内的标签（阶段 4 计划 Task 11，2026-09-24）。
+            /// 裁定值，规格未给：半年够攒到 40 条以上（每周 2 场即 52 条），又让半年前的作息与季节不再牵着参数走。
+            public static let labelWindowWeeks: Int = 26
+            /// ρ 的并列容差：两组参数的 ρ 相差不超过它按并列处理（并列保持当前参数）。
+            /// 裁定值，规格未给：中位秩上的 Pearson 在秩和、协方差上都是精确的（半整数与四分之一整数的和），只有最后的开方与除法各有一次
+            /// 舍入（相对误差 ~1e-16）；1e-9 远大于舍入、远小于任何有意义的相关差（n = 40 时 ρ 的最小变化量约 1e-4）。（2026-09-24）
+            public static let objectiveTolerance: Double = 1e-9
+            /// 网格点按下标生成后量化到 10⁻⁶（乘 10⁶ 取整再除）：0.25 + 4 × 0.02 这类和带浮点尾差，量化后与十进制字面量（0.33）逐位相同，
+            /// 移动后的参数与规格初值同一口径。三个网格的步长都只有两位小数。
+            public static let gridScale: Double = 1_000_000
         }
     }
 }

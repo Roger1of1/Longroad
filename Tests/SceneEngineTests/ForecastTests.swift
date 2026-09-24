@@ -36,6 +36,7 @@ struct ForecastConstantsTests {
         #expect(F.Calibration.e0Grid.range == 0...0.4 && F.Calibration.e0Grid.step == 0.05)
         #expect(F.Calibration.intervalWeeks == 4)
         #expect(F.Calibration.maxStepsPerRun == 1)
+        #expect(F.Calibration.labelWindowWeeks == 26)   // 裁定值（阶段 4 Task 11），规格未给
 
         let p = ForecastParameters.initial
         #expect(p.tauRiseHours == F.tauRiseHours && p.tauDecayHours == F.tauDecayHours)

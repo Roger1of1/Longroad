@@ -1282,7 +1282,7 @@ Mac 工具（`dv-inspect`，devicectl 从 App Group 容器拷库）能读到的�
 | 9 | 迟到补填窗 48 h、覆盖门 60% | `ExperimentUnitService` | 会话结束时与 +2 h / +24 h / +48 h 的心率覆盖分布 | 48 h 时覆盖仍 < 60% 的比例 > 20% → 延长到 72 h |
 | 10 | 自评归属：走动段内结束归前一读段 | `RatingAttribution` | `ratingDelayMinutes` 分布 | 中位延迟 > 5 分钟 → 改为只收读段内结束的自评 |
 | 11 | 走动采纳 80 步/分 | `FocusConstants.walkAdoptionStepsPerMinute` | 走动段步频分布（按臂分） | 10 分钟臂中位步频 < 60 → 采纳门改 60 |
-| 12 | 精神预报校准：≥ 40 条、26 周窗、每 4 周、一步 | `SceneConstants.Forecast.Calibration`、`ForecastCalibrator` | 在 Roger 标签上的 ρ 曲面（27 邻格与全网格） | 曲面在 ±0.05 内平坦 → 冻结校准（不再移动） |
+| 12 | 精神预报校准：≥ 40 条、26 周窗、每 4 周、一步；标签只收本人结束的读书会话（运动会话、兜底收尾不收；Task 11 裁定） | `SceneConstants.Forecast.Calibration`、`ForecastCalibrator`、`ForecastLabelRecorder` | 在 Roger 标签上的 ρ 曲面（27 邻格与全网格）；`forecastCalibration` 事件的参数轨迹；运动会话自评与天气档的秩相关（另算，不进校准） | 曲面在 ±0.05 内平坦 → 冻结校准（不再移动）；运动会话自评与天气档同向且 ρ 与读书会话相当 → 再议纳入 |
 | 13 | 通知时刻：周日 20:00；急性 07:00–22:00 | `AppCoreConstants.Weekly` / `.Notification` | 主睡眠 end 的 28 日中位数、入睡中位数 | 按 Roger 作息改；属于偏好，也可给设置项 |
 | 14 | 开放周期 `updated_at` 是否随 strain 变（实机第 0 项） | Ingestion 编排器 | 同一开放周期 `RawObservation` 的 `updated_at` 变化序列 | 会变 → 开放周期只看 `timezoneOffset`（承接第二节） |
 | 15 | 急性基线最少有效夜 10 | `EngineParameters.Baseline` | 夜缺失率与 15 夜窗内有效夜分布 | 不可用率 > 5% → 降到 9 并重跑 Task 1 |

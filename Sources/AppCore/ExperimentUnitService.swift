@@ -21,7 +21,8 @@ import VitalsCore
 ///   读段一分钟没读（有效 0）的单元没有心率可补，当即定稿；心率覆盖 ≥ 60% 且抬升可得的当即定稿；其余留给迟到补填。
 ///   HealthKit 读不到（锁屏等）时心率与步数都留空，同样留给补填。
 /// - **自评**：会话结束的一次点击按 `RatingAttribution` 归到读段（`.sessionEnd`）；`segmentRated` 给以后「起身时一键自评」的 UI
-///   （`.segmentPrompt`）。都是首击为准，不覆盖已有自评。
+///   （`.segmentPrompt`）。都是首击为准，不覆盖已有自评。分段自评落定时另落一条精神预报标签（阶段 4 Task 11，参考时刻 = 该读段结束；
+///   会话结束的自评由会话服务落，不在这里）。
 /// - **迟到补填**（`fillLateOutcomes`，TriggerHub 在每次结算成功后调）：近 `lateFillLookbackDays` 天里未定稿的单元，
 ///   会话结束 ≤ 48 h 的重拉日内桶、按结束时记下的 HR_base 重算，覆盖升到 ≥ 60% 即写入并定稿（中途的改善也写入，不定稿）；
 ///   结束超过 48 h 的以当时值定稿，此后不再动。
@@ -37,6 +38,8 @@ public actor ExperimentUnitService: ExperimentPlanning {
     private let isRestDay: @Sendable (Date) -> Bool?
     private let heartRateBaseline: @Sendable () async -> Double?
     private let now: @Sendable () -> Date
+    /// 分段自评的精神预报标签（类型注释「自评」）。
+    private let forecastLabels: ForecastLabelRecorder
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "experiment")
     private static let outputDecoder = JSONDecoder()
 
@@ -51,12 +54,15 @@ public actor ExperimentUnitService: ExperimentPlanning {
     /// - `isRestDay`：会话开始时刻所在当地日是否休息日（阶段 4 Task 3 的 `HolidayCalendar` 判定；不可得给 nil）。
     /// - `heartRateBaseline`：当前 HR_base（`HeartRateBaselineResolver` 的三级回退；组合根传 `SceneService.heartRateBaseline()`，
     ///   与成本四量同一个来源）；不可得给 nil。
+    /// - `forecastInputs`：此刻的精神预报输入（阶段 4 Task 11；组合根传 `SceneService.currentForecastInputs()`）。默认恒为 nil：
+    ///   分段自评不落精神预报标签。
     public init(
         store: VitalsStore, health: HealthKitSource, seed: UInt64, defaults: SharedDefaults,
         lifecycle: @escaping @Sendable () -> [ExperimentFactor: FactorMode],
         isRestDay: @escaping @Sendable (Date) -> Bool?,
         heartRateBaseline: @escaping @Sendable () async -> Double?,
-        now: @escaping @Sendable () -> Date
+        now: @escaping @Sendable () -> Date,
+        forecastInputs: @escaping @Sendable () async -> ForecastInputs? = { nil }
     ) {
         self.store = store
         self.health = health
@@ -66,6 +72,7 @@ public actor ExperimentUnitService: ExperimentPlanning {
         self.isRestDay = isRestDay
         self.heartRateBaseline = heartRateBaseline
         self.now = now
+        self.forecastLabels = ForecastLabelRecorder(store: store, inputs: forecastInputs)
     }
 
     // MARK: - ExperimentPlanning
@@ -126,6 +133,7 @@ public actor ExperimentUnitService: ExperimentPlanning {
 
     /// 给以后「起身时一键自评」的 UI：写读段 k 的自评（首击为准，不覆盖已有自评）。延迟 = 自评时刻 − 读段实际终点
     ///（会话已结束按有效分钟算终点，否则按预排终点），不为负。单元不存在（该会话没有实验单元）只记日志。
+    /// 写进单元的这一击另落一条精神预报标签，参考时刻 = 读段实际终点（阶段 4 Task 11；早于终点就点的按点的那一刻，不指向未来）。
     public func segmentRated(sessionID: UUID, readingIndex: Int, rating: SelfRating, at: Date) async {
         await exclusively {
             guard var unit = await loadUnits(sessionID: sessionID).first(where: { $0.readingIndex == readingIndex }) else {
@@ -139,6 +147,7 @@ public actor ExperimentUnitService: ExperimentPlanning {
             unit.ratingDelayMinutes = max(0, at.timeIntervalSince(readingEnd) / 60)
             unit.ratingSource = .segmentPrompt
             await write([unit], at: now())
+            await forecastLabels.record(rating: rating, referenceTime: min(readingEnd, at), at: at)
         }
     }
 

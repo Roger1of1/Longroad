@@ -1,0 +1,18 @@
+import Foundation
+
+/// 精神预报的个人参数与校准节拍（阶段 4 计划 Task 11）。app 存在 App Group defaults（`"forecast.calibration"`），
+/// 场景服务每次刷新读它的 `parameters` 出天气时刻表；规格表的初值（`SceneConstants.Forecast`、`ForecastParameters.initial`）不动。
+public struct ForecastCalibrationState: Sendable, Equatable, Codable {
+    /// 当前的个人参数：只有 θ / A₁₂ / E₀ 会被校准移动，其余恒为初值。
+    public var parameters: ForecastParameters
+    /// 上次真正运行（有效标签 ≥ 40 条）的时刻；从没跑过为 nil。标签不够时不跑、不改它。
+    public var lastRunAt: Date?
+
+    public init(parameters: ForecastParameters, lastRunAt: Date?) {
+        self.parameters = parameters
+        self.lastRunAt = lastRunAt
+    }
+
+    /// 没有任何校准时：规格初值、从没跑过。
+    public static let initial = ForecastCalibrationState(parameters: .initial, lastRunAt: nil)
+}

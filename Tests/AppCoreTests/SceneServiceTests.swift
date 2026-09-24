@@ -22,23 +22,35 @@ struct SceneServiceTests {
         let clock: TestClock
         let service: SceneService
 
+        /// - `forecastParameters`：精神预报参数的来源（阶段 4 Task 11，读本 harness 的 defaults）；nil = 不注入（服务默认规格初值）。
         init(
             now: Date = Fixture.at(day: 0, hour: 10), sources: [SourceDescriptor] = [Fixture.watch, Fixture.phone],
-            protectedDataAvailable: @escaping @Sendable () async -> Bool = { true }
+            protectedDataAvailable: @escaping @Sendable () async -> Bool = { true },
+            forecastParameters: (@Sendable (SharedDefaults) -> ForecastParameters)? = nil
         ) async throws {
             store = try Fixture.makeStore()
             querying = FakeHealthQuerying(sources: sources)
             health = HealthKitSource(querying: querying)
             try await health.refreshSourceCache()
             reloader = FakeWidgetReloader()
-            defaults = makeDefaults()
+            let defaults = makeDefaults()
+            self.defaults = defaults
             clock = TestClock(now)
             budget = ReloadBudget(defaults: defaults, now: clock.closure, calendar: Fixture.calendar)
-            service = SceneService(
-                store: store, health: health, reloader: reloader, budget: budget,
-                defaults: defaults, now: clock.closure, calendar: Fixture.calendar,
-                protectedDataAvailable: protectedDataAvailable
-            )
+            if let forecastParameters {
+                service = SceneService(
+                    store: store, health: health, reloader: reloader, budget: budget,
+                    defaults: defaults, now: clock.closure, calendar: Fixture.calendar,
+                    protectedDataAvailable: protectedDataAvailable,
+                    forecastParameters: { forecastParameters(defaults) }
+                )
+            } else {
+                service = SceneService(
+                    store: store, health: health, reloader: reloader, budget: budget,
+                    defaults: defaults, now: clock.closure, calendar: Fixture.calendar,
+                    protectedDataAvailable: protectedDataAvailable
+                )
+            }
         }
 
         /// 库里放 7 夜睡眠、周期 cycle-0 与它的 recovery、一份结算。

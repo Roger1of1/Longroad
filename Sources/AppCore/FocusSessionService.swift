@@ -24,6 +24,9 @@ import VitalsCore
 /// **实验数据通路**（阶段 4 Task 8，规格 9.2）：注入了 `planner` 时，开始前先要计划——每对节奏与实验标签喂给
 /// `FocusEvent.start`，单元在计划返回前已写库；会话收尾（本人结束、兜底、运动收尾任一路径）后调 `sessionEnded`，
 /// 自评落定后调 `sessionRated`。`planner == nil` 时一切与 3.1.0 逐位相同（单一节奏 `rhythm ?? rhythmForTier(tier)`、无标签）。
+///
+/// **精神预报标签**（阶段 4 Task 11，规格 10.3「校准」）：本人结束的读书会话，自评首击落定后落一条 `forecastLabel`
+///（参考时刻 = 会话结束，预报输入取场景服务此刻的；`ForecastLabelRecorder`）。写失败只记日志，不挡自评。
 public actor FocusSessionService {
     private let store: VitalsStore
     private let scene: SceneService
@@ -36,6 +39,8 @@ public actor FocusSessionService {
     private let rhythmForTier: @Sendable (StatusTier?) -> Rhythm
     /// 实验数据通路（见类型注释）；nil = 不做实验。
     private let planner: (any ExperimentPlanning)?
+    /// 精神预报标签（见类型注释）。
+    private let forecastLabels: ForecastLabelRecorder
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "focus")
 
     /// 当前会话（进行中或刚结束、还在收尾保留期内可自评）；首次用到时从库里载入。
@@ -64,6 +69,7 @@ public actor FocusSessionService {
     ) {
         self.rhythmForTier = rhythmForTier
         self.planner = planner
+        self.forecastLabels = ForecastLabelRecorder(store: store, inputs: { await scene.currentForecastInputs() })
         self.store = store
         self.scene = scene
         self.health = health
@@ -159,9 +165,12 @@ public actor FocusSessionService {
         let at = now()
         let upcoming = await upcomingWeather(at: at)
         try await apply(FocusSessionMachine.reduce(current, event: .rate(rating, at: at), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
-        // 首击落定（状态机对已评的会话忽略第二次点击）才进实验单元。
+        // 首击落定（状态机对已评的会话忽略第二次点击）才进实验单元与精神预报标签。
         if current.selfRating == nil, let rated = self.current, rated.selfRating == rating {
             await planner?.sessionRated(rated, rating: rating, at: at)
+            if let reference = ForecastLabelRecorder.referenceTime(forSession: rated) {
+                await forecastLabels.record(rating: rating, referenceTime: reference, at: at)
+            }
         }
     }
 
@@ -413,7 +422,8 @@ public actor FocusSessionService {
         guard let row = try? await store.latestSceneSnapshot(),
               let snapshot = try? SceneSnapshotCodec.decode(row.payload),
               !snapshot.base.sketch.contains(.emptySky) else { return [] }
-        let horizon = at.addingTimeInterval(ForecastParameters.initial.forecastWindow)
+        // 预报窗 3 h 是固定值（规格 10.3 参数表），不随个人参数校准；时刻表本身已按个人参数算进快照。
+        let horizon = at.addingTimeInterval(SceneConstants.Forecast.forecastWindow)
         return snapshot.weatherTimeline
             .filter { $0.at > at && $0.at <= horizon }
             .map { UpcomingWeather(at: $0.at, weather: $0.weather.rawValue) }

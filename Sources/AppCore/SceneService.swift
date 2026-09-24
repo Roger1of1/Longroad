@@ -20,6 +20,8 @@ import VitalsCore
 /// - 库里没有任何结算才抛 `AppCoreError.noSettlement`。
 /// - 场景路径的 `degraded` 事件（HealthKit 读不到、HR_base 不可得、reload 超预算）每个键每个当地日只落一行
 ///  （`SceneDegradationLedger`），其余只记日志：条件持续时每次刷新都会成立，逐次落行会让 `degraded` 表每天多几十行。
+/// - 精神预报的参数（阶段 4 Task 11）：每次刷新从注入的 `forecastParameters` 读一次个人参数（组合根读 App Group 里校准后的
+///   `ForecastCalibrationState`），天气时刻表与 E(t) 都用它；没注入时是规格初值，与 SceneEngine 3.1.0 逐位相同。
 public actor SceneService {
     private let store: VitalsStore
     private let health: HealthKitSource
@@ -30,6 +32,8 @@ public actor SceneService {
     /// 正在落行的 `degraded`（账本键 @ 当地日键）：见 `recordDegradationOncePerDay`。
     private var degradationsInFlight: Set<String> = []
     private let protectedDataAvailable: @Sendable () async -> Bool
+    /// 精神预报的个人参数（类型注释）；每次刷新读一次。
+    private let forecastParameters: @Sendable () -> ForecastParameters
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene")
@@ -38,10 +42,13 @@ public actor SceneService {
 
     /// - `protectedDataAvailable`：设备是否已解锁（受保护数据可读）。生产由组合根传 `UIApplication.isProtectedDataAvailable`；
     ///   默认恒为 true（测试与没有锁屏概念的组合）。
+    /// - `forecastParameters`：精神预报的个人参数（阶段 4 Task 11）。生产由组合根传「读 App Group 里的 `ForecastCalibrationState`」；
+    ///   默认规格初值。
     public init(
         store: VitalsStore, health: HealthKitSource, reloader: any WidgetReloading, budget: ReloadBudget,
         defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
-        protectedDataAvailable: @escaping @Sendable () async -> Bool = { true }
+        protectedDataAvailable: @escaping @Sendable () async -> Bool = { true },
+        forecastParameters: @escaping @Sendable () -> ForecastParameters = { .initial }
     ) {
         self.store = store
         self.health = health
@@ -50,6 +57,7 @@ public actor SceneService {
         self.recognition = ActivityRecognitionStore(defaults: defaults)
         self.degradations = SceneDegradationLedger(defaults: defaults)
         self.protectedDataAvailable = protectedDataAvailable
+        self.forecastParameters = forecastParameters
         self.now = now
         self.calendar = calendar
     }
@@ -172,6 +180,46 @@ public actor SceneService {
         return try? await resolveBaseline(settlement: settlement, sleeps: sleeps, at: at)?.value
     }
 
+    /// 此刻的精神预报输入（阶段 4 Task 11：自评落 `forecastLabel` 时带上「当时场景用的」输入）。
+    ///
+    /// 与刷新同一口径（`wakeSleep`、`habitualWakeSecondsOfDay`、`SceneInputsBuilder.forecastInputs` 共用）：今晨主睡眠定起床；
+    /// 没有时用当天第一个有心率的日内桶、S₀ 取稳态。两者都没有 → nil（天空本该空白，规格 10.3「输入缺失」）——刷新时时刻表的
+    /// 06:00 兜底只为画面不空，不是观测，不拿来作标签。最近运动结束 = 识别状态记下的与已结束的 Apple 锻炼取较晚者。
+    ///
+    /// 只读、不落任何东西（不推进识别状态、不落 `degraded`）。锁屏时不读 HealthKit：主睡眠（库里）照样定起床、识别记下的运动结束
+    /// 照样带上，只少了 Apple 锻炼与心率桶——Live Activity 上的自评常在锁屏时点，不能因此丢标签。库里没有结算或读库失败 → nil。
+    public func currentForecastInputs() async -> ForecastInputs? {
+        let at = now()
+        do {
+            guard let settlement = try await store.latestSettlement() else { return nil }
+            let (sleeps, freshness, _) = try await settlementFacts(settlement, at: at)
+            let wakeSleep = Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: at)
+            let intradayStart = wakeSleep?.end ?? calendar.startOfDay(for: at)
+            let unlocked = await protectedDataAvailable()
+            var firstHeartRateAt: Date?
+            if wakeSleep == nil, unlocked {
+                let buckets = (try? await health.intradayBuckets(from: bucketGridStart(for: intradayStart), to: at)) ?? []
+                firstHeartRateAt = buckets.first { $0.heartRate != nil }?.start
+            }
+            var workouts: [WorkoutRecord] = []
+            if unlocked {
+                let lookback = at.addingTimeInterval(-AppCoreConstants.Intraday.intermittentWorkoutLookback)
+                workouts = (try? await health.appleWorkouts(from: min(intradayStart, lookback), to: at)) ?? []
+            }
+            let lastWorkoutEnd = Self.lastWorkoutEnd(
+                workouts, since: intradayStart, until: at, recognized: recognition.load().state.lastExerciseEnd
+            )
+            return SceneInputsBuilder.forecastInputs(
+                sleeps: sleeps, mainSleep: wakeSleep, firstHeartRateAt: firstHeartRateAt,
+                habitualWakeSecondsOfDay: habitualWakeSecondsOfDay(sleeps: sleeps, wakeSleep: wakeSleep, now: at),
+                lastWorkoutEnd: lastWorkoutEnd, timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: at))
+            )
+        } catch {
+            logger.error("预报输入读库失败，按没有：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     // MARK: - 上下文
 
     /// 一次刷新读到的全部东西。
@@ -180,6 +228,8 @@ public actor SceneService {
         var facts: SettlementFacts
         var ladder: MicrolifeLadder
         var forecast: ForecastInputs?
+        /// 这次刷新用的精神预报参数（时刻表与 E(t) 同一份）。
+        var forecastParameters: ForecastParameters
         var weatherTimeline: [WeatherTransition]
         var habitualBedtime: Date?
         var buckets: [ActivityBucket]
@@ -207,19 +257,8 @@ public actor SceneService {
         let (sleeps, freshness, facts) = try await settlementFacts(settlement, at: now)
         let ladder = try SceneInputsBuilder.ladder(settlement: settlement)
 
-        // 今晨主睡眠：结算的那一觉；待打分 / 陈旧时取库里最新的非小睡记录（已结束的）。
-        let settledSleep = sleeps.first { $0.sleepID.rawValue == settlement.sleepID }
-        let latestMainSleep = sleeps.filter { !$0.isNap && $0.end <= now }.max { $0.end < $1.end }
-        let mainSleep: SleepRecord? = {
-            switch freshness {
-            case .current: return settledSleep ?? latestMainSleep
-            case .pendingNewerCycle(let hasSleep): return hasSleep ? latestMainSleep : nil
-            case .stale: return nil
-            }
-        }()
-        // 起床已超过一个清醒日（> 20 h）的主睡眠不当今晨的：新一夜还没进库时，昨天的起床不能让昨天的步数算进今天。
-        // 起床时刻交给首个心率样本，日内桶从当地零点起。
-        let wakeSleep = mainSleep.flatMap { now.timeIntervalSince($0.end) <= AppCoreConstants.Scene.maximumAwakeSpan ? $0 : nil }
+        // 今晨主睡眠（`wakeSleep`）：结算的那一觉，或待打分 / 陈旧时库里最新的；起床超过一个清醒日的不当今晨的。
+        let wakeSleep = Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now)
 
         // 日内桶：从主睡眠 end（或当地日零点）到现在，栅格对齐当地日的 5 分钟格（不随起床时刻平移）。读不到 → 空桶 + degraded，不中断。
         let intradayStart = wakeSleep?.end ?? calendar.startOfDay(for: now)
@@ -279,17 +318,17 @@ public actor SceneService {
             )
         }
 
-        // 预报：起床时刻、习惯起床 / 入睡、最近运动结束。
-        let habitualWake = SceneInputsBuilder.habitualWakeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
-            ?? wakeSleep.map { SceneInputsBuilder.secondsOfDay($0.end, calendar: calendar) }
-            ?? TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600
+        // 预报：起床时刻、习惯起床 / 入睡、最近运动结束。没有主睡眠也没有心率时起床按当地 06:00 兜底（画面不空；不作标签，
+        // 见 `currentForecastInputs`）。参数是个人参数（阶段 4 Task 11），一次刷新只读一次。
         let forecast = SceneInputsBuilder.forecastInputs(
             sleeps: sleeps, mainSleep: wakeSleep,
             firstHeartRateAt: buckets.first { $0.heartRate != nil }?.start
                 ?? calendar.startOfDay(for: now).addingTimeInterval(TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600),
-            habitualWakeSecondsOfDay: habitualWake, lastWorkoutEnd: lastWorkoutEnd,
+            habitualWakeSecondsOfDay: habitualWakeSecondsOfDay(sleeps: sleeps, wakeSleep: wakeSleep, now: now),
+            lastWorkoutEnd: lastWorkoutEnd,
             timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: now))
         )
+        let parameters = forecastParameters()
         let habitualBedtime = SceneInputsBuilder.habitualBedtimeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
             .map { SceneInputsBuilder.habitualBedtime(secondsOfDay: $0, now: now, calendar: calendar) }
         var timeline: [WeatherTransition] = []
@@ -298,7 +337,7 @@ public actor SceneService {
                 ?? forecast.wakeTime.addingTimeInterval(SceneConstants.Forecast.steadyWakeHours * 3_600)
             timeline = WeatherForecaster.timeline(
                 from: forecast.wakeTime, until: end, step: SceneConstants.Forecast.timelineStep,
-                inputs: forecast, parameters: .initial
+                inputs: forecast, parameters: parameters
             )
         }
 
@@ -312,10 +351,36 @@ public actor SceneService {
         }
 
         return Context(
-            settlement: settlement, facts: facts, ladder: ladder, forecast: forecast, weatherTimeline: timeline,
+            settlement: settlement, facts: facts, ladder: ladder, forecast: forecast, forecastParameters: parameters,
+            weatherTimeline: timeline,
             habitualBedtime: habitualBedtime, buckets: buckets, activity: activity.state,
             body: body, needsReauth: needsReauth, session: session, now: now
         )
+    }
+
+    /// 今晨主睡眠（`loadContext` 与 `currentForecastInputs` 共用）：结算的那一觉；待打分 / 陈旧时取库里最新的非小睡记录（已结束的）。
+    /// 起床已超过一个清醒日（> 20 h）的主睡眠不当今晨的：新一夜还没进库时，昨天的起床不能让昨天的步数算进今天——
+    /// 起床时刻交给首个心率样本，日内桶从当地零点起。
+    static func wakeSleep(
+        settlement: DailySettlementSnapshot, sleeps: [SleepRecord], freshness: SettlementFreshness, now: Date
+    ) -> SleepRecord? {
+        let settledSleep = sleeps.first { $0.sleepID.rawValue == settlement.sleepID }
+        let latestMainSleep = sleeps.filter { !$0.isNap && $0.end <= now }.max { $0.end < $1.end }
+        let mainSleep: SleepRecord? = {
+            switch freshness {
+            case .current: return settledSleep ?? latestMainSleep
+            case .pendingNewerCycle(let hasSleep): return hasSleep ? latestMainSleep : nil
+            case .stale: return nil
+            }
+        }()
+        return mainSleep.flatMap { now.timeIntervalSince($0.end) <= AppCoreConstants.Scene.maximumAwakeSpan ? $0 : nil }
+    }
+
+    /// 习惯起床钟点（`loadContext` 与 `currentForecastInputs` 共用）：28 日中位；没有记录时取今晨起床的钟点，再没有取 06:00。
+    private func habitualWakeSecondsOfDay(sleeps: [SleepRecord], wakeSleep: SleepRecord?, now: Date) -> TimeInterval {
+        SceneInputsBuilder.habitualWakeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
+            ?? wakeSleep.map { SceneInputsBuilder.secondsOfDay($0.end, calendar: calendar) }
+            ?? TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600
     }
 
     /// 35 日睡眠 + 最近周期 → 新鲜度 → 改写后的事实位（`loadContext` 与 `currentFacts` 共用）。
@@ -382,10 +447,10 @@ public actor SceneService {
         ))
     }
 
-    /// E(now)：预报输入存在时按两过程模型算（`lastWorkoutEnd` 已含识别到的运动结束），否则 0。
+    /// E(now)：预报输入存在时按两过程模型算（`lastWorkoutEnd` 已含识别到的运动结束；E₀ 是这次刷新的个人参数），否则 0。
     private func exerciseRecovery(_ context: Context, at now: Date) -> Double {
         guard let forecast = context.forecast else { return 0 }
-        return TwoProcessModel.exerciseRecovery(at: now, lastWorkoutEnd: forecast.lastWorkoutEnd, parameters: .initial)
+        return TwoProcessModel.exerciseRecovery(at: now, lastWorkoutEnd: forecast.lastWorkoutEnd, parameters: context.forecastParameters)
     }
 
     /// 会话的读 / 走交替段 → 姿态区间；走动段 Δu 按节奏表的预期步数（80 步/分）经阶梯换算，逐段累积起点步数。

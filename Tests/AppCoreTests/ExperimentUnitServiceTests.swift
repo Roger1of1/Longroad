@@ -4,6 +4,7 @@ import Foundation
 import HealthKitSource
 import Ingestion
 import ModelEngine
+import SceneEngine
 import Storage
 import Synchronization
 import Testing
@@ -53,9 +54,11 @@ struct ExperimentUnitServiceTests {
         let sessionID: UUID
         let lifecycle: [ExperimentFactor: FactorMode]
 
+        /// - `recordsForecastLabels`：分段自评是否落精神预报标签（阶段 4 Task 11；组合根传场景服务的预报输入）。
         init(
             lifecycle: [ExperimentFactor: FactorMode] = [:], baseline: Double? = 58, preferences: AppPreferences? = nil,
-            sessionID: UUID = UUID(uuidString: "0E5E7A10-0000-4000-8000-000000002026") ?? UUID()
+            sessionID: UUID = UUID(uuidString: "0E5E7A10-0000-4000-8000-000000002026") ?? UUID(),
+            recordsForecastLabels: Bool = false
         ) async throws {
             scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
             try await scene.seedNormalDay()
@@ -65,11 +68,20 @@ struct ExperimentUnitServiceTests {
             self.baseline = box
             self.lifecycle = lifecycle
             self.sessionID = sessionID
-            experiment = ExperimentUnitService(
-                store: scene.store, health: scene.health, seed: ExperimentUnitServiceTests.seed, defaults: scene.defaults,
-                lifecycle: { lifecycle }, isRestDay: { _ in false }, heartRateBaseline: { box.current },
-                now: scene.clock.closure
-            )
+            if recordsForecastLabels {
+                let sceneService = scene.service
+                experiment = ExperimentUnitService(
+                    store: scene.store, health: scene.health, seed: ExperimentUnitServiceTests.seed, defaults: scene.defaults,
+                    lifecycle: { lifecycle }, isRestDay: { _ in false }, heartRateBaseline: { box.current },
+                    now: scene.clock.closure, forecastInputs: { await sceneService.currentForecastInputs() }
+                )
+            } else {
+                experiment = ExperimentUnitService(
+                    store: scene.store, health: scene.health, seed: ExperimentUnitServiceTests.seed, defaults: scene.defaults,
+                    lifecycle: { lifecycle }, isRestDay: { _ in false }, heartRateBaseline: { box.current },
+                    now: scene.clock.closure
+                )
+            }
             let notifications = FakeNotificationScheduler()
             self.notifications = notifications
             service = Self.service(scene: scene, notifications: notifications, planner: experiment, sessionID: sessionID)
@@ -376,6 +388,37 @@ struct ExperimentUnitServiceTests {
         #expect(try await harness.units()[1].rating == 5)
         await harness.experiment.segmentRated(sessionID: UUID(), readingIndex: 0, rating: five, at: harness.at(60))
         #expect(try await harness.units().map(\.rating) == [2, 5, nil])
+    }
+
+    @Test("分段自评落精神预报标签：参考时刻 = 该读段结束，首击为准；没接预报输入时不落")
+    func segmentRatingRecordsForecastLabel() async throws {
+        let harness = try await Harness(lifecycle: Self.fixed, recordsForecastLabels: true)
+        _ = try await harness.service.start(kind: .reading)
+        let two = try #require(SelfRating(rawValue: 2))
+        let five = try #require(SelfRating(rawValue: 5))
+
+        // 读段 0（10:00–10:50）结束后 2 分钟点了 2；再点一次不算。
+        harness.scene.clock.set(harness.at(52))
+        await harness.experiment.segmentRated(sessionID: harness.sessionID, readingIndex: 0, rating: two, at: harness.at(52))
+        await harness.experiment.segmentRated(sessionID: harness.sessionID, readingIndex: 0, rating: five, at: harness.at(53))
+        let events = try await harness.scene.store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind)
+        try #require(events.count == 1)
+        let label = try CanonicalJSON.decode(ForecastLabel.self, from: events[0].detail)
+        #expect(label.referenceTime == harness.at(50))
+        #expect(label.rating == 2)
+        #expect(label.inputs == (await harness.scene.service.currentForecastInputs()))
+        #expect(events[0].recordedAt == harness.at(52))
+
+        // 找不到单元的分段自评什么也不落。
+        await harness.experiment.segmentRated(sessionID: UUID(), readingIndex: 0, rating: five, at: harness.at(60))
+        #expect(try await harness.scene.store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind).count == 1)
+
+        // 默认（组合根没接预报输入）：分段自评照写单元，不落标签。
+        let plain = try await Harness(lifecycle: Self.fixed)
+        _ = try await plain.service.start(kind: .reading)
+        await plain.experiment.segmentRated(sessionID: plain.sessionID, readingIndex: 0, rating: two, at: plain.at(52))
+        #expect(try await plain.units()[0].rating == 2)
+        #expect(try await plain.scene.store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind).isEmpty)
     }
 
     // MARK: - 迟到补填
