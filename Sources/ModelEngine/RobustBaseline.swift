@@ -42,6 +42,9 @@ public enum RobustBaseline {
     ///   两个相位都在里面才是「趋势」。
     /// - **皮温下限**：皮温通道 z 的分母 = `max(1.4826 × MAD, options.skinTempScaleFloor)`。`mad` 字典仍报原始 MAD。
     /// - **通道子集**：只算 `options.channels` 里的通道；其它通道不进任何字典，也不做任何计算（校准重算只要 RHR）。
+    /// - **硬件更换下界**（阶段 4 Task 4，规格 5.7）：`rows[t − hardwareChangeLookbackDays ... t]` 里有 `hardwareChanged` 的行时，
+    ///   取最晚的一行 c（`HardwareChangeFloor`），下标 < c 的夜一律不可用——标准窗、分层窗、皮温 60 日趋势窗都一样。c 落在
+    ///   (t−7, t] 时窗里没有可用夜，返回 nil；c 之后凑满 10 个可用夜（t ≥ c + 16）才恢复。窗口长度与「t−21 ≥ 0」的判定不变。
     public static func assess(
         rows: [FeatureRow],
         at t: Int,
@@ -52,9 +55,10 @@ public enum RobustBaseline {
         let windowStart = t - EngineParameters.Baseline.lagStartDays
         let windowEnd = t - EngineParameters.Baseline.lagEndDays
         guard windowStart >= 0 else { return nil }
+        let floor = HardwareChangeFloor.index(rows: rows, at: t, lookback: hardwareChangeLookbackDays)
 
-        let window = lutealWindow(rows: rows, at: t, overrides: labelOverrides, options: options)
-            ?? (windowStart...windowEnd).filter { isEligible(rows, at: $0, overrides: labelOverrides) }
+        let window = lutealWindow(rows: rows, at: t, overrides: labelOverrides, options: options, floor: floor)
+            ?? (windowStart...windowEnd).filter { isEligible(rows, at: $0, overrides: labelOverrides, floor: floor) }
         let validNights = window.count
         // 第 t 行是校准夜时不给 z（规格 5.7）；median / mad 照常。
         let today: FeatureRow? = rows[t].isDetectorEligible ? rows[t] : nil
@@ -66,7 +70,7 @@ public enum RobustBaseline {
         // 按 CaseIterable 固定顺序遍历；结果只写字典值，不依赖任何 Dictionary 遍历顺序。
         for channel in AcuteChannel.allCases where options.channels.contains(channel) {
             guard let baseline = channelBaseline(
-                channel, rows: rows, window: window, at: t, overrides: labelOverrides
+                channel, rows: rows, window: window, at: t, overrides: labelOverrides, floor: floor
             ) else { continue }
             medians[channel] = baseline.median
             mads[channel] = baseline.mad
@@ -85,6 +89,11 @@ public enum RobustBaseline {
         return BaselineAssessment(z: z, median: medians, mad: mads, validNights: validNights)
     }
 
+    /// `assess` 从 t 往回会读到的最远距离：分层窗起点 t−49 那一夜的皮温 60 日趋势窗起点 t−49−59（标准窗 t−21 的趋势窗只到 t−80，
+    /// 当夜的趋势窗到 t−59，都在其内）。硬件更换下界只在这段里找——更早的更换行比任何会被读到的夜都早，设不设下界结果相同。
+    static let hardwareChangeLookbackDays =
+        EngineParameters.Baseline.lutealWindowStartDays + EngineParameters.Baseline.skinTempDetrendWindowDays - 1
+
     // MARK: - 内部：窗口与标签
 
     /// 第 i 行的有效标签 = 自带 ∪ 覆盖（R-8-4）。
@@ -96,16 +105,17 @@ public enum RobustBaseline {
         return labels
     }
 
-    /// 第 i 行是否可用于基线与趋势：检测器可用（已打分且非校准，规格 5.7），且有效标签与 `excludedLabels` 无交集。
-    private static func isEligible(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel]) -> Bool {
-        guard rows[i].isDetectorEligible else { return false }
+    /// 第 i 行是否可用于基线与趋势：不早于硬件更换下界 `floor`（阶段 4 Task 4；0 = 不设），检测器可用（已打分且非校准，
+    /// 规格 5.7），且有效标签与 `excludedLabels` 无交集。
+    private static func isEligible(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel], floor: Int) -> Bool {
+        guard i >= floor, rows[i].isDetectorEligible else { return false }
         return effectiveLabels(rows, at: i, overrides: overrides).isDisjoint(with: EngineParameters.Baseline.excludedLabels)
     }
 
     /// 黄体期分层窗（阶段 3 Task 2）：分层开启且第 t 夜带 LUTEAL 时，`rows[max(0, t−49)...t−7]` 里同为 LUTEAL 的可用夜
     /// （升序下标）；不足 10 夜或不适用返回 nil（调用方退回标准窗）。
     private static func lutealWindow(
-        rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], options: BaselineOptions
+        rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], options: BaselineOptions, floor: Int
     ) -> [Int]? {
         guard options.stratifyByLuteal,
               effectiveLabels(rows, at: t, overrides: overrides).contains(.luteal) else { return nil }
@@ -113,7 +123,7 @@ public enum RobustBaseline {
         let end = t - EngineParameters.Baseline.lagEndDays
         guard start <= end else { return nil }
         let nights = (start...end).filter { i in
-            isEligible(rows, at: i, overrides: overrides)
+            isEligible(rows, at: i, overrides: overrides, floor: floor)
                 && effectiveLabels(rows, at: i, overrides: overrides).contains(.luteal)
         }
         guard nights.count >= EngineParameters.Baseline.lutealMinimumValidNights else { return nil }
@@ -130,10 +140,11 @@ public enum RobustBaseline {
         _ channel: AcuteChannel,
         rows: [FeatureRow],
         indices: ClosedRange<Int>,
-        overrides: [Int: ContextLabel]
+        overrides: [Int: ContextLabel],
+        floor: Int
     ) -> [Double] {
         indices.compactMap { i in
-            isEligible(rows, at: i, overrides: overrides) ? channel.value(in: rows[i]) : nil
+            isEligible(rows, at: i, overrides: overrides, floor: floor) ? channel.value(in: rows[i]) : nil
         }
     }
 
@@ -146,10 +157,11 @@ public enum RobustBaseline {
         rows: [FeatureRow],
         window: [Int],
         at t: Int,
-        overrides: [Int: ContextLabel]
+        overrides: [Int: ContextLabel],
+        floor: Int
     ) -> (median: Double, mad: Double)? {
         if channel == .skinTemp {
-            return skinTempBaseline(rows: rows, window: window, at: t, overrides: overrides)
+            return skinTempBaseline(rows: rows, window: window, at: t, overrides: overrides, floor: floor)
         }
         let raw = values(channel, rows: rows, indices: window)
         guard raw.count >= EngineParameters.Baseline.minimumValidNights else { return nil }
@@ -183,13 +195,18 @@ public enum RobustBaseline {
     /// 各夜的 `trend(i)` 与 `trend(t)` 由同一个 `SkinTempTrend` 按终点升序滑动求出（`window` 升序且都 < t），
     /// 与逐窗调 `rollingMedian(endingAt:)` 逐位相同（`SkinTempTrendTests` 钉住），但每个下标只判一次合格性、
     /// 不再为 16 个相邻窗各自筛选、分配、排序。
+    ///
+    /// 硬件更换下界 `floor` 同样作用于趋势窗（阶段 4 Task 4）：更换前的皮温不进任何一天的 60 日趋势。否则趋势要过约 30 夜才越过
+    /// 阶跃，其间窗内各夜与当夜减去的趋势值不同步，负向的设备偏差会在更换后第 4–5 周凑出正的皮温 z（假的次要通道证据）。
+    /// 代价：更换后第 13 夜起各夜的趋势才可算，皮温通道约 29 夜后恢复（其余三通道约 16 夜）。
     private static func skinTempBaseline(
         rows: [FeatureRow],
         window: [Int],
         at t: Int,
-        overrides: [Int: ContextLabel]
+        overrides: [Int: ContextLabel],
+        floor: Int
     ) -> (median: Double, mad: Double)? {
-        var trend = SkinTempTrend(rows: rows, overrides: overrides)
+        var trend = SkinTempTrend(rows: rows, overrides: overrides, floor: floor)
 
         // `window` 已按可用性筛过；趋势（60 日滚动中位数）不分层，见 `assess(… options:)` 的说明。
         var detrended: [Double] = []
@@ -226,10 +243,11 @@ public enum RobustBaseline {
     static func rollingMedian(
         rows: [FeatureRow],
         endingAt end: Int,
-        overrides: [Int: ContextLabel]
+        overrides: [Int: ContextLabel],
+        floor: Int = 0
     ) -> Double? {
         let start = max(0, end - (EngineParameters.Baseline.skinTempDetrendWindowDays - 1))
-        let values = eligibleValues(.skinTemp, rows: rows, indices: start...end, overrides: overrides)
+        let values = eligibleValues(.skinTemp, rows: rows, indices: start...end, overrides: overrides, floor: floor)
         guard values.count >= EngineParameters.Baseline.skinTempTrendMinimumValidNights else { return nil }
         return DeterministicStats.median(values)
     }
@@ -246,18 +264,21 @@ public enum RobustBaseline {
     struct SkinTempTrend {
         private let rows: [FeatureRow]
         private let overrides: [Int: ContextLabel]
+        /// 硬件更换下界（阶段 4 Task 4）：下标 < floor 的夜不合格；0 = 不设。
+        private let floor: Int
         /// 窗内合格皮温值，升序。
         private var sorted: [Double] = []
         /// 已纳入窗的最后一个下标；−1 表示还没有窗。
         private var end = -1
 
-        init(rows: [FeatureRow], overrides: [Int: ContextLabel]) {
+        init(rows: [FeatureRow], overrides: [Int: ContextLabel], floor: Int = 0) {
             self.rows = rows
             self.overrides = overrides
+            self.floor = floor
             sorted.reserveCapacity(EngineParameters.Baseline.skinTempDetrendWindowDays)
         }
 
-        /// 以 `newEnd` 为终点的 60 日趋势，等于 `RobustBaseline.rollingMedian(rows:endingAt: newEnd, overrides:)`。
+        /// 以 `newEnd` 为终点的 60 日趋势，等于 `RobustBaseline.rollingMedian(rows:endingAt: newEnd, overrides:, floor:)`。
         /// 按终点升序调用最省；任意顺序都对（跳跃或回退时重建）。
         mutating func median(endingAt newEnd: Int) -> Double? {
             let windowDays = EngineParameters.Baseline.skinTempDetrendWindowDays
@@ -282,7 +303,9 @@ public enum RobustBaseline {
 
         /// 第 i 行进趋势窗的皮温值：与 `eligibleValues(.skinTemp, …)` 同一判定（检测器可用、有效标签不含剔除标签、观测非 nil）。
         private func eligibleSkinTemp(at index: Int) -> Double? {
-            RobustBaseline.isEligible(rows, at: index, overrides: overrides) ? AcuteChannel.skinTemp.value(in: rows[index]) : nil
+            RobustBaseline.isEligible(rows, at: index, overrides: overrides, floor: floor)
+                ? AcuteChannel.skinTemp.value(in: rows[index])
+                : nil
         }
 
         /// 插在所有 ≤ value 的元素之后。

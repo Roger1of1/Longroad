@@ -49,6 +49,12 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     /// `cusum.secondaryGateUnassessable` 降级（R-8-8：无基线的通道跳过；两个都跳过时门按「没有正向证据」关着）。
     /// 重置与解码同上。
     public var lastSecondaryAssessedDay: Int?
+    /// 按 WHOOP 硬件更换处理过的行下标，升序（ModelEngine 2.5.0，阶段 4 Task 4）：第 0 步见到 `rows[t].hardwareChanged` 时追加 t
+    ///（`applyHardwareChange(at:)`）。nil = 从没有过（2.4.0 的 JSON 没有这个键，解出 nil；没有更换的序列一直是 nil，快照与 2.4.0 同形）。
+    /// 引擎自己不读它——滞后基线与 SWC 带的下界每天从 `rows` 重算（`HardwareChangeFloor`），不进快照。它是给 `EngineService` 的
+    /// 输入核对：用户改了换设备日期，已处理过的行 `rows[0...lastDayIndex]` 上的标记就与这里对不上，那是档案级的变化，必须全量重放
+    ///（增量路径只推进新行，看不见旧行的标记变了）。是历史事实而不是检测器状态：两种重置都**不**清它。
+    public var hardwareChangeDays: [Int]?
 
     public init(
         engineVersion: String,
@@ -69,7 +75,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         lastBehaviorEvalWeek: Int?,
         anchor: MenstrualAnchor? = nil,
         lastSecondaryElevatedDay: Int? = nil,
-        lastSecondaryAssessedDay: Int? = nil
+        lastSecondaryAssessedDay: Int? = nil,
+        hardwareChangeDays: [Int]? = nil
     ) {
         self.engineVersion = engineVersion
         self.seed = seed
@@ -90,6 +97,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         self.anchor = anchor
         self.lastSecondaryElevatedDay = lastSecondaryElevatedDay
         self.lastSecondaryAssessedDay = lastSecondaryAssessedDay
+        self.hardwareChangeDays = hardwareChangeDays
     }
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
@@ -136,6 +144,22 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     mutating func resetDetectors() {
         acute = AcuteRuleState(lastRedDay: acute.lastRedDay)
         cusum.resetDetector()
+    }
+
+    /// WHOOP 硬件更换（规格 5.7；阶段 4 Task 4，ModelEngine 2.5.0）：第 t 行是用户登记的更换后第一行。
+    /// - `hardwareChangeFeatureKeys` 的滤波器置 `hardwareChangeDaysRemaining = hardwareChangeDurationDays`（14）：当天起 14 个日历天
+    ///   水平过程噪声 ×10（`FeatureFilter.step` 施加并递减），基线快速重估而不丢历史；已在倒计时中的从头再计。
+    /// - 在 `resetDetectors()` 之上再把 SWC 带换成 `SWCState()`：设备间的系统偏差是阶跃，带着更换前的统计量继续，CUSUM 与 R2
+    ///   会把它读成连续多夜的偏离、SWC 带报「低于 / 高于」数周。`lastRedDay`（行为层屏蔽）、校准结果与阈值、事后改标、DLM 状态保留。
+    ///   滞后基线与 SWC 带之后只取 t 及以后的夜（`HardwareChangeFloor`，每天从 rows 算），所以两者要等更换后的夜攒够才恢复。
+    /// - 在 `hardwareChangeDays` 记下 t（给 `EngineService` 核对输入用，见该字段）。
+    mutating func applyHardwareChange(at t: Int) {
+        for key in EngineParameters.hardwareChangeFeatureKeys {
+            filters[key]?.hardwareChangeDaysRemaining = EngineParameters.hardwareChangeDurationDays
+        }
+        resetDetectors()
+        swc = SWCState()
+        hardwareChangeDays = (hardwareChangeDays ?? []) + [t]
     }
 
     /// 连续缺失 >60 天：重新进入冷启动。在 `resetDetectors()` 之上再丢弃校准（阈值回到 iid 起点）、SWC 带、

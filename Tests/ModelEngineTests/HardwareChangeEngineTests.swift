@@ -1,0 +1,286 @@
+import Foundation
+import Testing
+import VitalsCore
+@testable import ModelEngine
+
+/// 阶段 4 Task 4（ModelEngine 2.5.0）：WHOOP 硬件更换的触发。规格 5.7 的 ×10 / 14 天、同日重置急性检测器与 SWC 带、
+/// 滞后基线与 SWC 带只取更换行及之后的夜（`HardwareChangeFloor`），以及「增量 = 全量」与「没有更换行时与 2.4.0 同形」。
+@Suite("硬件更换：引擎")
+struct HardwareChangeEngineTests {
+
+    /// 35 岁男性、非训练者、无月经记录（与 `EngineRunnerTests` 同一档案）。
+    private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+    private let seed: UInt64 = 20_260_924
+    /// 测试用校准预算：只影响 CUSUM 阈值的抽样误差（500 条约 ±0.03），下面的红 / 不红都离阈值很远。
+    private let simulations = 500
+
+    private func replay(_ rows: [FeatureRow]) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations)
+    }
+
+    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
+        abs(a - b) <= tolerance
+    }
+
+    /// 第 c 行标为更换行。
+    private func marking(_ rows: [FeatureRow], at c: Int) -> [FeatureRow] {
+        rows.editing(c) { $0.hardwareChanged = true }
+    }
+
+    /// 第 c 行起（含）的 WHOOP 生理量加上一个设备偏差（新传感器的系统偏移）。
+    private func shifting(
+        _ rows: [FeatureRow], from c: Int,
+        rhr: Double = 0, respiratoryRate: Double = 0, skinTemp: Double = 0, lnRMSSD: Double = 0
+    ) -> [FeatureRow] {
+        var copy = rows
+        for index in c..<rows.count {
+            copy = copy.editing(index) { row in
+                row.sleepRHR = row.sleepRHR.map { $0 + rhr }
+                row.respiratoryRate = row.respiratoryRate.map { $0 + respiratoryRate }
+                row.skinTemp = row.skinTemp.map { $0 + skinTemp }
+                row.lnRMSSD = row.lnRMSSD.map { $0 + lnRMSSD }
+            }
+        }
+        return copy
+    }
+
+    // MARK: - 过程噪声
+
+    @Test("更换后 14 天水平过程噪声 ×10，第 15 天回到 ×1：从逐日输出反推一步预测方差 Q，与步前状态按 k = 10 / 1 算出的逐日相等")
+    func processNoiseInflatedForFourteenDays() throws {
+        // 呼吸率是单水平块（无回归、观测噪声倍数 1）：d_t = e_t，standardizedInnovation = e_t / √Q，
+        // Q = C·(δ + k(1 − δ))/δ + S（R-3-1 的等效折扣；k = 1 时即 C/δ + S，与 FeatureFilterTests 同式）。
+        // 更换当天 CUSUM 清零、之后 16 夜没有基线 z，统计量一直为 0，不冻结水平。
+        let c = 60
+        let rows = marking(makeSyntheticRows(days: 80, seed: 7), at: c)
+        var snapshot = replay(Array(rows[0..<c])).snapshot
+        let delta = EngineParameters.FeatureModel.levelDiscount
+        #expect(EngineParameters.hardwareChangeProcessNoiseMultiplier == 10)   // 规格 5.7
+        #expect(EngineParameters.hardwareChangeDurationDays == 14)             // 规格 5.7
+        for day in c...(c + 14) {
+            let before = try #require(snapshot.filters[.respiratoryRate])
+            let output = EngineRunner.advance(&snapshot, rows: rows, at: day)
+            let feature = try #require(output.features[.respiratoryRate])
+            let e = try #require(feature.deviationFromLevel)
+            let z = try #require(feature.standardizedInnovation)
+            #expect(z != 0 && abs(z) < EngineParameters.FeatureModel.residualClip, "第 \(day) 天 z 未裁剪")
+            let q = (e / z) * (e / z)
+            let k = day < c + EngineParameters.hardwareChangeDurationDays ? EngineParameters.hardwareChangeProcessNoiseMultiplier : 1
+            let expected = before.dlm.covariance[0] * (delta + k * (1 - delta)) / delta + before.dlm.scale
+            // 相对容差 1e-9：(e/z)² 反推 Q 的舍入在 1e-15 量级；k 取错一档差约 27%（第 15 天）到数倍（第 1 天）。
+            #expect(isApproximatelyEqual(q, expected, tolerance: 1e-9 * expected), "第 \(day) 天 k = \(k)")
+            #expect(snapshot.filters[.respiratoryRate]?.hardwareChangeDaysRemaining == max(0, 13 - (day - c)), "第 \(day) 天")
+        }
+    }
+
+    @Test("只作用于五个 WHOOP 生理键，行为键与 Apple 键不变：当天倒计时只在五键上置位，其余六键逐日输出与不标更换时逐位相同")
+    func onlyWhoopPhysiologicalKeys() throws {
+        // 期望的键集合在这里写死（不从常量推）：行为断言要能独立抓住「常量多列了一个键」。
+        let whoopKeys: [FeatureKey] = [.lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2]
+        let untouched: [FeatureKey] = [.vo2Max, .walkingSpeed, .steps, .standHours, .sleepOnsetShift, .totalSleepTime]
+        #expect(Set(whoopKeys).union(untouched) == Set(FeatureKey.allCases))
+        #expect(EngineParameters.hardwareChangeFeatureKeys == whoopKeys)
+        let c = 60
+        let plainRows = makeSyntheticRows(days: 90, seed: 7)
+        let markedRows = marking(plainRows, at: c)
+
+        let throughChange = replay(Array(markedRows[0...c])).snapshot
+        for key in FeatureKey.allCases {
+            let expected = whoopKeys.contains(key) ? EngineParameters.hardwareChangeDurationDays - 1 : 0
+            #expect(throughChange.filters[key]?.hardwareChangeDaysRemaining == expected, "\(key.rawValue)")
+        }
+
+        let marked = replay(markedRows)
+        let plain = replay(plainRows)
+        for day in 0..<plainRows.count {
+            for key in untouched {
+                #expect(marked.outputs[day].features[key] == plain.outputs[day].features[key], "第 \(day) 天 \(key.rawValue)")
+            }
+        }
+        for key in untouched {
+            #expect(marked.snapshot.filters[key] == plain.snapshot.filters[key], "\(key.rawValue)")
+        }
+        // 五个键在更换当天确实变了（×10 进了先验方差）。
+        for key in whoopKeys {
+            #expect(marked.outputs[c].features[key] != plain.outputs[c].features[key], "\(key.rawValue)")
+        }
+    }
+
+    // MARK: - 重置
+
+    @Test("更换日重置检测器：CUSUM 统计量归零、急性状态机回初值、lastRedDay 保留、SWC 回初值；记 engine.hardwareChange 与 hardwareChangeDays")
+    func changeDayResetsDetectors() throws {
+        let c = 70
+        let plainRows = makeSyntheticRows(days: 80, seed: 7)
+        var before = replay(Array(plainRows[0..<c])).snapshot
+        #expect(before.swc != SWCState())          // 带已建立（第 28 夜起）
+        #expect(before.calibration != nil)         // 第 56 个打分夜已校准
+        // 造一份「检测器正忙」的快照：统计量与报警记忆、R1 待确认、R2 连续夜与次要通道、已过窗的簇、20 天前的红色。
+        before.cusum.statistic = 2.5
+        before.cusum.alarmDay = c - 1
+        before.acute = AcuteRuleState(
+            pendingExogenous: c - 1, candidateStreak: 2, lastSecondaryDay: c - 1, clusterStartDay: c - 10, lastRedDay: c - 20
+        )
+
+        var marked = before
+        let output = EngineRunner.advance(&marked, rows: marking(plainRows, at: c), at: c)
+        #expect(marked.cusum.statistic == 0)
+        #expect(marked.cusum.alarmDay == nil)
+        #expect(marked.cusum.threshold == before.cusum.threshold)
+        #expect(marked.calibration == before.calibration)
+        #expect(marked.lastCalibrationDay == before.lastCalibrationDay)
+        #expect(marked.acute == AcuteRuleState(lastRedDay: c - 20))
+        #expect(marked.relabels[c - 1] == nil)     // R1 待确认的前夜随状态机重置作废，没有被次夜确认
+        #expect(marked.swc == SWCState())
+        #expect(marked.hardwareChangeDays == [c])
+        #expect(output.degradations.map(\.key).contains("engine.hardwareChange"))
+        #expect(output.cusumStatistic == 0)
+        #expect(output.band == .unavailable)
+
+        // 对照：同一份快照、不标更换——统计量照常累积、R1 次夜确认改标、带照旧。
+        var control = before
+        let controlOutput = EngineRunner.advance(&control, rows: plainRows, at: c)
+        #expect(control.cusum.statistic > 0)
+        #expect(control.relabels[c - 1] == .exogenous)
+        #expect(control.swc != SWCState())
+        #expect(control.hardwareChangeDays == nil)
+        #expect(!controlOutput.degradations.map(\.key).contains("engine.hardwareChange"))
+    }
+
+    // MARK: - 滞后基线的下界
+
+    @Test("急性基线不含更换前的夜：更换后第 9 个合格夜 assess 为 nil、第 10 个非 nil，且中位数只来自新设备")
+    func baselineStartsAtChange() throws {
+        let c = 60
+        let shifted = shifting(makeSyntheticRows(days: 100, seed: 7), from: c, rhr: 8)
+        let rows = marking(shifted, at: c)
+        // 窗 [t−21, t−7] 里更换后的夜 = t − 7 − c + 1：t ≤ c + 6 时一夜都没有，t = c + 15 时 9 夜。
+        for t in c...(c + 15) {
+            #expect(RobustBaseline.assess(rows: rows, at: t) == nil, "t = c + \(t - c)")
+        }
+        let tenth = try #require(RobustBaseline.assess(rows: rows, at: c + 16))
+        #expect(tenth.validNights == 10)
+        // 夹具 RHR = 52 ± 0.85（文件头），设备偏差 +8：中位数落在新设备的 60 附近，当夜 z 回到平静范围。
+        #expect(abs(try #require(tenth.median[.sleepRHR]) - 60) < 1)
+        #expect(abs(try #require(tenth.z[.sleepRHR])) < 2)
+
+        // 对照：不标更换时，窗里还是旧设备的夜，阶跃被读成大幅偏离（这就是 R2 / CUSUM 会连报的原因）。
+        let unmarked = try #require(RobustBaseline.assess(rows: shifted, at: c + 10))
+        #expect(unmarked.validNights == 15)
+        #expect(try #require(unmarked.z[.sleepRHR]) > 5)
+    }
+
+    @Test("皮温 60 日趋势同样从更换日起算：−0.3 °C 的设备偏差在更换后 90 夜内不凑出 z ≥ 2 的皮温，约 29 夜后皮温通道恢复")
+    func skinTempTrendStartsAtChange() throws {
+        // 趋势窗若仍含更换前的夜：趋势约 30 夜后才越过阶跃，其间窗内各夜减去的是旧趋势、当夜减去的是新趋势，
+        // 负向偏差会在第 4–5 周凑出约 +2.7 的皮温 z（假的次要通道证据）。
+        let c = 70
+        let rows = marking(shifting(makeSyntheticRows(days: 160, seed: 7), from: c, skinTemp: -0.3), at: c)
+        var firstAvailable: Int?
+        for t in c..<rows.count {
+            let z = RobustBaseline.assess(rows: rows, at: t)?.z[.skinTemp]
+            if let z {
+                firstAvailable = firstAvailable ?? t
+                #expect(z < 2, "t = c + \(t - c)：皮温 z = \(z)")
+            }
+        }
+        // 各夜的趋势要 c 之后 14 个值（第 c + 13 夜起），窗内这样的夜凑满 10 个要到 t − 7 ≥ c + 22。
+        #expect(firstAvailable == c + 29)
+    }
+
+    // MARK: - SWC 带的下界
+
+    @Test("SWC 带在更换日回初值、更换后凑满 14 个合格夜才重建（不用更换前的夜）；更换当夜不因旧设备的 10 日均值触发 Kiviniemi")
+    func swcBandRebuildsFromChange() throws {
+        // −0.1 ln：大于带宽下限 0.06、基线 z ≈ −1.2（不到 R1 的 −2，不会被判外源夜而改标出窗）。
+        let c = 60
+        let shifted = shifting(makeSyntheticRows(days: 100, seed: 7), from: c, lnRMSSD: -0.1)
+        let marked = replay(marking(shifted, at: c)).outputs
+        for day in c..<(c + 14) {
+            #expect(marked[day].band == .unavailable, "c + \(day - c)")
+        }
+        #expect(marked[c + 14].band == .within)
+        #expect(!marked[c].kiviniemiTrigger)
+
+        // 对照：不标更换时带一直用旧设备的均值，7 日窗全换成新设备的夜后「低于」；更换当夜 Kiviniemi 触发。
+        let unmarked = replay(shifted).outputs
+        #expect(unmarked[c..<(c + 14)].allSatisfy { $0.band != .unavailable })
+        #expect(unmarked[(c + 6)..<(c + 14)].allSatisfy { $0.band == .below })
+        #expect(unmarked[c].kiviniemiTrigger)
+    }
+
+    // MARK: - 端到端
+
+    @Test("合成 +8 bpm 设备偏移（呼吸率同向 +0.8 rpm，门开）：有标记时 21 天内无确认红、无急性黄，无标记时出红")
+    func deviceOffsetDoesNotAlarm() {
+        let c = 80
+        let shifted = shifting(makeSyntheticRows(days: 120, seed: 7), from: c, rhr: 8, respiratoryRate: 0.8)
+        let window = c..<(c + 21)
+        let marked = replay(marking(shifted, at: c)).outputs
+        #expect(marked[window].allSatisfy { !$0.cusumIsRed && !$0.acuteIsYellow })
+        #expect(marked[window].allSatisfy { $0.activeLayers.acuteCUSUM })   // 确认层一直在跑，只是没有被阶跃骗到
+
+        let unmarked = replay(shifted).outputs
+        #expect(unmarked[window].contains { $0.cusumIsRed })
+    }
+
+    @Test("长期层在更换行起 70 天内不评估睡眠 RHR：±8 bpm 设备偏差不被报成「8 周累计变化」，节拍照走，vo2Max / walkingSpeed 照常评估")
+    func longTermQuietAfterChange() {
+        // 长期层第 27 周（第 182 天）起每 28 天评估：182、210、238、266、294、322。更换在第 200 天，210 / 238 / 266 在静默期内。
+        // 没有静默期时 ±8 bpm 的阶跃在更换后第 10–56 天让 RHR 的 56 日累计变化判定逐日成立（斜率吸收了阶跃，见常量注释）。
+        #expect(EngineParameters.hardwareChangeLongTermQuietDays == 70)
+        let c = 200
+        for shift in [8.0, -8.0] {
+            let shifted = shifting(makeSyntheticRows(days: 330, seed: 7), from: c, rhr: shift)
+            let marked = replay(marking(shifted, at: c))
+            #expect(marked.outputs.flatMap(\.longTermFindings).filter { $0.key == .sleepRHR }.isEmpty, "偏差 \(shift)")
+            #expect(marked.snapshot.lastLongTermEvalDay == 322, "偏差 \(shift)")
+            let unmarked = replay(shifted)
+            #expect(
+                marked.outputs.map { $0.longTermFindings.filter { $0.key != .sleepRHR } }
+                    == unmarked.outputs.map { $0.longTermFindings.filter { $0.key != .sleepRHR } },
+                "偏差 \(shift)"
+            )
+        }
+    }
+
+    @Test("同一更换行在全量重放与逐日推进里逐位相同：在更换前、更换当天、更换后切开续跑，快照与逐日输出都与整段重放一致；两次更换取最近的下界")
+    func incrementalEqualsFullWithChanges() {
+        let base = shifting(makeSyntheticRows(days: 110, seed: 11), from: 40, rhr: 5, lnRMSSD: -0.2)
+        let rows = marking(marking(shifting(base, from: 75, rhr: -3, skinTemp: 0.2), at: 40), at: 75)
+        let full = replay(rows)
+        #expect(full.snapshot.hardwareChangeDays == [40, 75])
+        #expect(full.outputs.filter { $0.degradations.map(\.key).contains("engine.hardwareChange") }.map(\.dayIndex) == [40, 75])
+        for split in [39, 40, 41, 60, 75, 76, 100] {
+            let partial = replay(Array(rows[0..<split]))
+            var snapshot = partial.snapshot
+            var outputs = partial.outputs
+            for t in split..<rows.count {
+                outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t))
+            }
+            #expect(snapshot == full.snapshot, "从第 \(split) 天续跑")
+            #expect(outputs == full.outputs, "从第 \(split) 天续跑")
+        }
+    }
+
+    @Test("没有更换行时与 2.4.0 同形：快照 hardwareChangeDays 为 nil、JSON 不写这个键；2.4.0 形状的快照 JSON 解得开")
+    func noChangesKeepsSnapshotShape() throws {
+        let rows = makeSyntheticRows(days: 60, seed: 7)
+        #expect(rows.allSatisfy { !$0.hardwareChanged })
+        let result = replay(rows)
+        #expect(result.snapshot.hardwareChangeDays == nil)
+        #expect(result.outputs.allSatisfy { !$0.degradations.map(\.key).contains("engine.hardwareChange") })
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let json = try #require(JSONSerialization.jsonObject(with: encoder.encode(result.snapshot)) as? [String: Any])
+        #expect(json["hardwareChangeDays"] == nil)
+        // 2.4.0 的快照就是这个形状：解出来与原值相等（新字段 nil）。
+        #expect(try JSONDecoder().decode(EngineSnapshot.self, from: encoder.encode(result.snapshot)) == result.snapshot)
+
+        // 有更换时写进 JSON，往返相等。
+        let marked = replay(marking(rows, at: 30)).snapshot
+        let markedJSON = try #require(JSONSerialization.jsonObject(with: encoder.encode(marked)) as? [String: Any])
+        #expect(markedJSON["hardwareChangeDays"] as? [Int] == [30])
+        #expect(try JSONDecoder().decode(EngineSnapshot.self, from: encoder.encode(marked)) == marked)
+    }
+}

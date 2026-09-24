@@ -33,5 +33,13 @@ public enum ModelEngine {
     /// 全量重放一次。无假日表（WORLD / `.weekdayOnly`、或年份不在表内）时 WEEKEND 与二值项与 2.3.0 逐日相同：`isWorkday == nil`
     /// 的行与按 `.weekdayOnly` 填了 `isWorkday` 的行整段重放逐位相同（`HolidayEngineEquivalenceTests`），
     /// `EngineVersionFingerprintTests` 三个常量未动。
-    public static let version = "2.4.0"
+    ///
+    /// 2.5.0（阶段 4 Task 4，2026-09-24）：WHOOP 硬件更换的触发。规格 5.7 的状态机（阶段 2 R-6-2 的 `hardwareChangeDaysRemaining`）
+    /// 接上触发：行新增 `hardwareChanged`（Ingestion 按设置里登记的更换日期标「日期之后的第一行」；缺省 false，旧 JSON 缺键解出 false）。
+    /// 更换行当天第 0 步：五个 WHOOP 生理特征（`hardwareChangeFeatureKeys`）水平过程噪声 ×10 持续 14 天，急性检测器与 SWC 带重置，
+    /// 记 `engine.hardwareChange`；此后滞后基线（含皮温 60 日趋势）与 SWC 带只取更换行及之后的夜（`HardwareChangeFloor`，每天从
+    /// rows 算，不进快照），长期层 70 天内不评估睡眠 RHR（设备阶跃被趋势斜率吸收，否则会报成 8 周累计变化）。快照新增可选字段 `hardwareChangeDays`（老 JSON 解出 nil），供 `EngineService` 发现换设备日期变了而全量重放。
+    /// 有更换行的序列数值结果有变，故升 minor、全量重放一次。没有更换行时与 2.4.0 逐位相同：`EngineVersionFingerprintTests` 三个常量
+    /// 未动，快照的 `hardwareChangeDays` 恒为 nil（`HardwareChangeEngineTests`）。
+    public static let version = "2.5.0"
 }

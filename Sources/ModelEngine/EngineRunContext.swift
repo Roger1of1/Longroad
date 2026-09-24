@@ -33,6 +33,8 @@ struct EngineRunContext {
     /// 依赖足迹：`RobustBaseline.assess(rows:at: s, labelOverrides: relabels, options:)` 只读 `rows[max(0, s−49)...s]`
     /// 与这些下标上的改标——标准窗 s−21…s−7、黄体期分层窗 max(0, s−49)…s−7、当夜 s 自己的有效标签（分层开关）。
     /// 同一次运行里 rows 与档案（选项）不变，能让它过期的只有改标，由 `invalidateCalibrationZ(affectedBy:)` 负责。
+    /// 硬件更换下界（阶段 4 Task 4，`HardwareChangeFloor`）也只由 rows 决定：它回看到 s−108 找 `hardwareChanged` 标记，
+    /// 但标记在同一次运行里不变，键仍然只是 s。
     /// 残差序列因此由 O(t) 次 `assess` 降为每天至多一次，与每次从 0 重算逐位相同（同一函数、同一输入）。
     mutating func calibrationZ(at s: Int, compute: () -> Double?) -> Double? {
         if let cached = calibrationZ[s] {

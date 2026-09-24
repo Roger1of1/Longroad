@@ -86,7 +86,7 @@ public enum EngineRunner {
         let baselineOptions = BaselineOptions.forProfile(profile)
         var degradations: [Degradation] = []
 
-        // 第 0 步：连续性、连续缺失重置、首个打分日。
+        // 第 0 步：连续性、连续缺失重置、硬件更换、首个打分日。
         // 重置看主通道滤波器**到 t−1 为止**的连续缺失；缺失期间每天命中，重置是幂等的，照做不误。
         // 降级只在跨过阈值的那一天记一次（15 天 → detectors、61 天 → coldStart）：门控键的连续缺失每次 advance 恰好 +1，
         // 所以转换日唯一；缺失 90 天回来是两条 reset 事件，不是 76 条。
@@ -107,6 +107,13 @@ public enum EngineRunner {
             if missingBefore == EngineParameters.ColdStart.coldStartResetMissingDays + 1 {
                 degradations.append(.reset(.coldStart, consecutiveMissingDays: missingBefore))
             }
+        }
+        // WHOOP 硬件更换（规格 5.7，阶段 4 Task 4）：设置里登记的更换日期之后的第一行。五个 WHOOP 生理特征水平过程噪声 ×10
+        // 持续 14 天、急性检测器与 SWC 带重置（`EngineSnapshot.applyHardwareChange`）；滞后基线与 SWC 带的下界不在这里，
+        // 它们每天从 rows 自己找（`HardwareChangeFloor`）。放在连续缺失重置之后：两者同日发生时都照做，互不抵消。
+        if row.hardwareChanged {
+            snapshot.applyHardwareChange(at: t)
+            degradations.append(.hardwareChange)
         }
         if snapshot.firstScoredDay == nil, row.isScored {
             snapshot.firstScoredDay = t
@@ -272,8 +279,16 @@ public enum EngineRunner {
             .map { t - $0 >= EngineParameters.LongTerm.evaluationIntervalDays } ?? true
         if active.longTerm, longTermDue {
             let windowStart = max(0, t - (EngineParameters.LongTerm.cumulativeWindowDays - 1))
+            // 阶段 4 Task 4：WHOOP 硬件更换行起 `hardwareChangeLongTermQuietDays`（70）天内不评估 WHOOP 键（睡眠 RHR）——设备阶跃被
+            // 趋势块斜率吸收，56 日累计变化会把它报成长期变化。节拍照走（`lastLongTermEvalDay` 照记），vo2Max / walkingSpeed 照常评估。
+            let recentHardwareChange = HardwareChangeFloor.latest(
+                rows: rows, at: t, lookback: EngineParameters.hardwareChangeLongTermQuietDays - 1
+            ) != nil
             for key in Runner.longTermKeys {
                 guard let state = snapshot.filters[key] else { continue }
+                if recentHardwareChange, EngineParameters.hardwareChangeFeatureKeys.contains(key) {
+                    continue
+                }
                 var sampleCount = 0
                 for s in windowStart...t {
                     let candidate = s == t ? todayRow : relabelledRow(rows: rows, at: s, relabels: snapshot.relabels)

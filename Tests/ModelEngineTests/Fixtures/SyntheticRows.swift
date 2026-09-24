@@ -198,6 +198,7 @@ struct MutableRow {
     var vo2Max: Double?
     var standHours: Double?
     var isWorkday: Bool?
+    var hardwareChanged: Bool
 
     init(_ row: FeatureRow) {
         cycleID = row.cycleID
@@ -222,6 +223,7 @@ struct MutableRow {
         vo2Max = row.vo2Max
         standHours = row.standHours
         isWorkday = row.isWorkday
+        hardwareChanged = row.hardwareChanged
     }
 
     var row: FeatureRow {
@@ -232,7 +234,7 @@ struct MutableRow {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged
         )
     }
 }

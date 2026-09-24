@@ -17,10 +17,13 @@ import VitalsCore
 /// 2.4.0（公共假日：WEEKEND ⇔ 次日休息、工作日二值项读 `FeatureRow.isWorkday`）同样不得改动这三条序列：夹具直接构造的行
 /// `isWorkday == nil`、标签由夹具给定，走的正是旧规则。常量未动即是证据；另一条断言钉住夹具的行确实没有 `isWorkday`。
 ///
+/// 2.5.0（WHOOP 硬件更换的触发）同样不得改动这三条序列：夹具的行没有 `hardwareChanged`（缺省 false），第 0 步不触发，
+/// 滞后基线与 SWC 带的下界是 0。常量未动即是证据；每条序列另断言没有更换行、快照的 `hardwareChangeDays` 为 nil。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
@@ -91,7 +94,9 @@ struct EngineVersionFingerprintTests {
     func calmSequenceMatchesTwoPointZero() throws {
         let rows = makeSyntheticRows(days: 120, seed: 7)
         #expect(rows.allSatisfy { $0.isWorkday == nil })
+        #expect(rows.allSatisfy { !$0.hardwareChanged })
         let result = replay(rows)
+        #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
         #expect(try fingerprint(result) == 13_929_576_649_651_018_114)
     }
@@ -103,7 +108,9 @@ struct EngineVersionFingerprintTests {
             rows = SyntheticRows.injectingIllnessNight(rows, at: day)
         }
         rows = rows.editing(70) { $0.labels = [.weekend] }
+        #expect(rows.allSatisfy { !$0.hardwareChanged })
         let result = replay(rows)
+        #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
         #expect(try fingerprint(result) == 4_270_701_817_020_126_615)
     }
@@ -116,7 +123,9 @@ struct EngineVersionFingerprintTests {
             rows = SyntheticRows.injectingIllnessNight(rows, at: day)
         }
         rows = SyntheticRows.replacingWithMissing(rows, at: 100..<103)
+        #expect(rows.allSatisfy { !$0.hardwareChanged })
         let result = replay(rows)
+        #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
         #expect(try fingerprint(result) == 11_629_962_737_736_026_912)
     }

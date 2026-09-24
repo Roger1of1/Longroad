@@ -43,6 +43,20 @@
 - 每周跨源 RHR 一致性检查与「设备不一致 → 抑制通知」（规格 4.4）无落点，`AppleDailyRecord` 无日间 RHR 字段。
 - `importEnvelope` 的 rollback 分支无独立测试。
 - 硬件更换的触发（WHOOP body measurement 端点）。
+  → **阶段 4 Task 4 落地**（2026-09-24，ModelEngine 2.5.0）：触发 = 用户登记的更换时刻（`ProfileSettings.whoopHardwareChanges`，
+  自动检测不做：v2 body measurement 没有设备型号，「HRV 水平突变」与真实生理变化不可区分）。更换行当天五个 WHOOP 生理特征
+  水平过程噪声 ×10 持续 14 天、急性检测器与 SWC 带重置；滞后基线（含皮温 60 日趋势）与 SWC 带只取更换行及之后的夜；
+  长期层 70 天内不评估睡眠 RHR；换设备日期改了 `EngineService` 全量重放（`hardwareChangesChanged`）。
+  **待裁定**：×10 按 R-3-1 施加在整个首块上，睡眠 RHR 的趋势块连斜率方差一起放大，斜率吸收阶跃——70 天静默挡住 ±10 bpm 以内的
+  偏差，更大的偏差第 70 天后仍可能报一次长期变化。规格字面是「水平项」过程噪声，只放大水平分量（改 `DiscountDLM` 对趋势块的
+  倍数语义，只影响有更换行的序列）能从根上去掉；动 DLM 语义，留给控制者。测试 `HardwareChangeEngineTests`、`EngineServiceHardwareChangeTests`。
+  **还欠两处接线**：
+  - **设置页需要「换设备日期」入口**（Roger 2026-09-24：先做算法、UI 以后做）。存的是时刻：只让选日期时存当地当天 12:00
+    （夜锚点约定：当天凌晨入睡的那一夜仍归旧设备、当晚入睡的是新设备第一夜）；可登记多条、可删；改完走
+    `AppEnvironment.updateProfileSettings`（重建引擎服务，下一次运行全量重放）。文案提示：更换后约 17 夜急性提醒暂停、
+    约 29 夜皮温通道恢复、SWC 带 14 个合格夜后重建、静息心率长期趋势 70 天后恢复。
+  - `dv-inspect` 与回放实验室建行时不读 `ProfileSettings`（与 Task 3 的假日区域同一条收口项）：库里登记过更换的用户，
+    Mac 上的全量重放与手机不同。
 - 夜班用户的睡眠中点折返点、方法页文案；SRI 与 SBP 的长期层通道。
 
 ## 四、已裁定、阶段 3 不要再提

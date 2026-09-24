@@ -15,6 +15,9 @@ public enum EngineReplayReason: String, Sendable, Codable {
     case versionChanged
     /// app 当前 `UserProfile` ≠ `snapshot.profile`（R-14-2：周期长度 28 → 30 改变状态布局，别处没有任何降级信号）。
     case profileChanged
+    /// 已处理过的行（`rows[0...lastDayIndex]`）上的硬件更换标记 ≠ `snapshot.hardwareChangeDays`：用户在设置里改了 WHOOP 换设备日期
+    ///（阶段 4 Task 4）。与 `profileChanged` 同级——增量路径只推进新行，看不见旧行的标记变了。
+    case hardwareChangesChanged
     /// 调用方要求：已处理过的行多了新观测（目标之前的周期 `.replaced`、回看窗内别的睡眠被编辑、Apple 日聚合有新内容），
     /// 或目标已结算而它自己的记录被来源重算（承接清单 I1）。
     case forced

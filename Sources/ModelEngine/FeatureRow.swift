@@ -110,8 +110,17 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 与 2.3.0 逐位相同——测试直接构造的行、2.3.0 及以前编码的行都是 nil。与规格 5.2 的 WEEKEND 同源（那一个看 D + 1）。
     public let isWorkday: Bool?
 
+    // 设备（阶段 4 Task 4，ModelEngine 2.5.0）
+    /// 本行是用户登记的 WHOOP 硬件更换后的第一行（规格 5.7）。Ingestion 的 `FeatureRowBuilder` 按设置里的更换日期标记：
+    /// 每个日期标记 `cycleStart ≥ 该日期` 的第一行；那一行若是库里第一行（日期不晚于第一行的开始）则不标：库里没有旧设备的夜，
+    /// 没有要适应的阶跃。
+    /// 引擎第 0 步据此把 WHOOP 五个生理特征的水平过程噪声 ×10 持续 14 天、重置急性检测器与 SWC 带；滞后基线与 SWC 带的回看窗
+    /// 以最近一个标记行为下界（`HardwareChangeFloor`），长期层 70 天内不评估睡眠 RHR。缺省 false：测试直接构造的行、2.4.0 及以前编码的行（没有这个键）都是 false，
+    /// 与 2.4.0 逐位相同。
+    public let hardwareChanged: Bool
+
     /// 公开 memberwise 初始化器，参数顺序 = 字段声明顺序。测试与 Ingestion 层的构建器都靠它。
-    /// `isWorkday` 缺省 nil（旧规则），阶段 4 之前的调用点不必改。
+    /// `isWorkday` 缺省 nil（旧规则）、`hardwareChanged` 缺省 false，阶段 4 之前的调用点不必改。
     public init(
         cycleID: CycleID,
         cycleStart: Date,
@@ -134,7 +143,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         walkingSpeed: Double?,
         vo2Max: Double?,
         standHours: Double?,
-        isWorkday: Bool? = nil
+        isWorkday: Bool? = nil,
+        hardwareChanged: Bool = false
     ) {
         self.cycleID = cycleID
         self.cycleStart = cycleStart
@@ -158,6 +168,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         self.vo2Max = vo2Max
         self.standHours = standHours
         self.isWorkday = isWorkday
+        self.hardwareChanged = hardwareChanged
     }
 
     /// 从一个周期自己的三条 WHOOP 记录落位。只做字段落位与量纲换算，不做任何跨周期推断 ——
@@ -176,6 +187,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// - 主睡眠未打分 → 时长与呼吸率为 nil，但 `sleepOnset` / `sleepEnd` 保留（时间戳不依赖打分）。
     /// - Apple 四个字段原样透传（Task 16 的 `AppleDailyRecord` 由 Ingestion 层拆开传入）。
     /// - `isWorkday` 原样存（阶段 4 Task 3；缺省 nil = 旧规则）。
+    /// - `hardwareChanged` 恒为 false：更换标记跨周期（「日期之后的第一行」），由 `FeatureRowBuilder` 建完行后用
+    ///   `withHardwareChanged(_:)` 打（阶段 4 Task 4）。
     public init(
         cycle: CycleRecord,
         mainSleep: SleepRecord?,
@@ -224,6 +237,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         self.vo2Max = vo2Max
         self.standHours = standHours
         self.isWorkday = isWorkday
+        hardwareChanged = false
     }
 
     /// 缺失周期的占位行：没有任何观测、不算已打分、没有标签。调用方用它保证行下标连续。
@@ -275,7 +289,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged
         )
     }
 
@@ -289,7 +303,21 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged
+        )
+    }
+
+    /// 返回 `hardwareChanged` 换成给定值的副本，其余字段逐一相同（阶段 4 Task 4）。`FeatureRowBuilder` 建完整段行后，
+    /// 按设置里的更换日期给「日期之后的第一行」调它。
+    public func withHardwareChanged(_ hardwareChanged: Bool) -> FeatureRow {
+        FeatureRow(
+            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
+            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
+            isCalibrating: isCalibrating, isScored: isScored,
+            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
+            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
+            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged
         )
     }
 
@@ -313,7 +341,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged
         )
     }
 
@@ -333,5 +361,41 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 规格 5.7：user_calibrating 时 RHR 观测噪声方差 ×4。
     public var rhrNoiseMultiplier: Double {
         isCalibrating ? EngineParameters.calibratingNoiseVarianceMultiplier : 1.0
+    }
+}
+
+// MARK: - Codable（阶段 4 Task 4：`hardwareChanged` 缺键解出 false）
+
+extension FeatureRow {
+    /// 编码用合成的 `encode(to:)`（全部字段、`hardwareChanged` 恒写）；解码手写只为一件事：2.4.0 及以前编码的行没有
+    /// `hardwareChanged` 键，解出 false（计划全局约束「新字段一律可选或带 decodeIfPresent 缺省；旧 JSON 必须能解」）。
+    /// 可选字段的 `decodeIfPresent` 与合成解码同一语义（缺键与 null 都是 nil）。
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            cycleID: try container.decode(CycleID.self, forKey: .cycleID),
+            cycleStart: try container.decode(Date.self, forKey: .cycleStart),
+            timezoneOffset: try container.decode(TimeInterval.self, forKey: .timezoneOffset),
+            labels: try container.decode(Set<ContextLabel>.self, forKey: .labels),
+            lnRMSSD: try container.decodeIfPresent(Double.self, forKey: .lnRMSSD),
+            sleepRHR: try container.decodeIfPresent(Double.self, forKey: .sleepRHR),
+            spo2: try container.decodeIfPresent(Double.self, forKey: .spo2),
+            skinTemp: try container.decodeIfPresent(Double.self, forKey: .skinTemp),
+            isCalibrating: try container.decode(Bool.self, forKey: .isCalibrating),
+            isScored: try container.decode(Bool.self, forKey: .isScored),
+            totalSleepTime: try container.decodeIfPresent(TimeInterval.self, forKey: .totalSleepTime),
+            remTime: try container.decodeIfPresent(TimeInterval.self, forKey: .remTime),
+            slowWaveTime: try container.decodeIfPresent(TimeInterval.self, forKey: .slowWaveTime),
+            respiratoryRate: try container.decodeIfPresent(Double.self, forKey: .respiratoryRate),
+            sleepOnset: try container.decodeIfPresent(Date.self, forKey: .sleepOnset),
+            sleepEnd: try container.decodeIfPresent(Date.self, forKey: .sleepEnd),
+            strain: try container.decodeIfPresent(Double.self, forKey: .strain),
+            steps: try container.decodeIfPresent(Double.self, forKey: .steps),
+            walkingSpeed: try container.decodeIfPresent(Double.self, forKey: .walkingSpeed),
+            vo2Max: try container.decodeIfPresent(Double.self, forKey: .vo2Max),
+            standHours: try container.decodeIfPresent(Double.self, forKey: .standHours),
+            isWorkday: try container.decodeIfPresent(Bool.self, forKey: .isWorkday),
+            hardwareChanged: try container.decodeIfPresent(Bool.self, forKey: .hardwareChanged) ?? false
+        )
     }
 }

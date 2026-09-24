@@ -6,6 +6,10 @@ import VitalsCore
 /// 每天一步,顺序固定:① 建立/重算带 → ② 7 日均值与位置(用①刚算出的带) → ③ Kiviniemi 日级触发。
 /// 纯函数:同一 `(state, rows, t, labelOverrides)` 两次调用得到逐位相同的状态与输出。
 /// 所有窗口按 `rows` 下标取(引擎的「第 t 天」),不看日历。
+///
+/// 硬件更换下界(阶段 4 Task 4,规格 5.7):t 往回 `hardwareChangeLookbackDays` 内有 `hardwareChanged` 的行时,取最晚的一行 c
+///(`HardwareChangeFloor`),下标 < c 的夜对建立窗、重算窗、7 日均值、Kiviniemi 一律不可用。`EngineRunner` 在 c 那天把状态换成
+/// `SWCState()`,带因此要等 c 之后凑满 14 个合格夜才重新建立——否则建立窗当天就会用更换前的 28 夜把带建回去,重置等于没做。
 public enum SWCBand {
 
     /// 第 t 天推进一步。t 越界时不改状态,返回 `.unavailable` / nil / false。
@@ -22,12 +26,17 @@ public enum SWCBand {
         guard rows.indices.contains(t) else {
             return SWCStep(position: .unavailable, rolling7Mean: nil, kiviniemiDailyTrigger: false)
         }
-        maintainBand(&state, rows: rows, at: t, overrides: labelOverrides)
-        let rolling = rolling7Mean(rows: rows, at: t, overrides: labelOverrides)
+        let floor = HardwareChangeFloor.index(rows: rows, at: t, lookback: hardwareChangeLookbackDays)
+        maintainBand(&state, rows: rows, at: t, overrides: labelOverrides, floor: floor)
+        let rolling = rolling7Mean(rows: rows, at: t, overrides: labelOverrides, floor: floor)
         let position = bandPosition(state: state, rolling7Mean: rolling)
-        let trigger = kiviniemiTrigger(rows: rows, at: t, overrides: labelOverrides)
+        let trigger = kiviniemiTrigger(rows: rows, at: t, overrides: labelOverrides, floor: floor)
         return SWCStep(position: position, rolling7Mean: rolling, kiviniemiDailyTrigger: trigger)
     }
+
+    /// 一步从 t 往回会读到的最远距离:重算窗 `rows[max(0, t−60)..<t]`(建立窗 28、Kiviniemi 10、7 日均值、连降 2 天都在其内)。
+    /// 硬件更换下界只在这段里找——更早的更换行比任何会被读到的夜都早。
+    static let hardwareChangeLookbackDays = EngineParameters.SWC.recomputeWindowCycles
 
     // MARK: - ① 建立与重算
 
@@ -35,7 +44,7 @@ public enum SWCBand {
     /// 已建立:距上次 ≥ 28 天时用 `rows[max(0, t−60)..<t]` 重算均值与带宽;有效夜不足则保留旧带、不更新
     /// `lastRecomputeDay`,次日重试(R-11-1)。
     private static func maintainBand(
-        _ state: inout SWCState, rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel]
+        _ state: inout SWCState, rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int
     ) {
         let isEstablished = state.bandHalfWidth != nil && state.baselineMean != nil
         let window: Range<Int>
@@ -49,7 +58,7 @@ public enum SWCBand {
             guard t >= EngineParameters.SWC.establishmentWindowCycles else { return }
             window = (t - EngineParameters.SWC.establishmentWindowCycles)..<t
         }
-        guard let band = computeBand(rows: rows, in: window, overrides: overrides) else { return }
+        guard let band = computeBand(rows: rows, in: window, overrides: overrides, floor: floor) else { return }
         state.bandHalfWidth = band.halfWidth
         state.baselineMean = band.mean
         state.lastRecomputeDay = t
@@ -57,9 +66,9 @@ public enum SWCBand {
 
     /// 窗内有效 ln rMSSD 的均值与 SWC = max(0.5 × 样本 SD, 0.06)。有效夜 < 14 返回 nil。
     private static func computeBand(
-        rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel]
+        rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel], floor: Int
     ) -> (halfWidth: Double, mean: Double)? {
-        let values = eligibleValues(rows: rows, in: window, overrides: overrides)
+        let values = eligibleValues(rows: rows, in: window, overrides: overrides, floor: floor)
         guard values.count >= EngineParameters.SWC.baselineMinimumValidNights,
               let mean = DeterministicStats.mean(values),
               let sd = DeterministicStats.sampleSD(values) else { return nil }
@@ -72,9 +81,11 @@ public enum SWCBand {
 
     /// `rows[max(0, t−6)...t]` 的有效 ln rMSSD 均值(含当夜)。
     /// 有效夜 < 5(t < 56)或 < 3(t ≥ 56)返回 nil。规格 5.5:「7 日窗内有效夜 ≥3 才评估(前 8 周 ≥5)」。
-    private static func rolling7Mean(rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel]) -> Double? {
+    private static func rolling7Mean(
+        rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int
+    ) -> Double? {
         let start = max(0, t - (EngineParameters.SWC.rollingWindowCycles - 1))
-        let values = eligibleValues(rows: rows, in: start..<(t + 1), overrides: overrides)
+        let values = eligibleValues(rows: rows, in: start..<(t + 1), overrides: overrides, floor: floor)
         let minimum = t < EngineParameters.SWC.earlyPhaseCycles
             ? EngineParameters.SWC.earlyRollingMinimumValidNights
             : EngineParameters.SWC.rollingMinimumValidNights
@@ -100,12 +111,14 @@ public enum SWCBand {
     /// 下降分支:`rows[t]`、`rows[t−1]`、`rows[t−2]` 三夜都有效且 x_t < x_{t−1} < x_{t−2};任一夜无效或持平即 false,
     /// 按下标严格判定,不跳过无效夜去找「最近的有效夜」。
     /// 两个分支各自判定,一个分支的有效夜不足不影响另一个(R-11-1)。
-    private static func kiviniemiTrigger(rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel]) -> Bool {
-        guard let today = eligibleValue(rows, at: t, overrides: overrides) else { return false }
+    private static func kiviniemiTrigger(
+        rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int
+    ) -> Bool {
+        guard let today = eligibleValue(rows, at: t, overrides: overrides, floor: floor) else { return false }
 
         var belowMeanMinusSD = false
         let historyStart = max(0, t - EngineParameters.SWC.kiviniemiWindowCycles)
-        let history = eligibleValues(rows: rows, in: historyStart..<t, overrides: overrides)
+        let history = eligibleValues(rows: rows, in: historyStart..<t, overrides: overrides, floor: floor)
         if history.count >= EngineParameters.SWC.kiviniemiMinimumValidNights,
            let mean = DeterministicStats.mean(history),
            let sd = DeterministicStats.sampleSD(history) {
@@ -116,7 +129,7 @@ public enum SWCBand {
         if consecutiveDecline {
             var later = today
             for back in 1...EngineParameters.SWC.kiviniemiDeclineDays {
-                guard let earlier = eligibleValue(rows, at: t - back, overrides: overrides), later < earlier else {
+                guard let earlier = eligibleValue(rows, at: t - back, overrides: overrides, floor: floor), later < earlier else {
                     consecutiveDecline = false
                     break
                 }
@@ -132,10 +145,12 @@ public enum SWCBand {
     /// 第 i 行有效夜的 ln rMSSD:检测器可用(已打分且非 `user_calibrating`,规格 5.7;阶段 3 Task 2 之前只看 isScored)、
     /// 有效标签(自带 ∪ 覆盖)与 `EngineParameters.SWC.excludedLabels` 无交集、观测非 nil;否则 nil。规格 5.5 末条。
     /// TRAINING / LATE / WEEKEND / LUTEAL 不在排除之列。建立窗、60 日重算窗、7 日均值、Kiviniemi 三处都走这里,
-    /// 校准夜因此一律不进带的判定。
-    private static func eligibleValue(_ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel]) -> Double? {
+    /// 校准夜因此一律不进带的判定。下标 < 硬件更换下界 `floor`(阶段 4 Task 4;0 = 不设)的夜同样不可用。
+    private static func eligibleValue(
+        _ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel], floor: Int
+    ) -> Double? {
         let row = rows[i]
-        guard row.isDetectorEligible else { return nil }
+        guard i >= floor, row.isDetectorEligible else { return nil }
         var labels = row.labels
         if let override = overrides[i] {
             labels.insert(override)
@@ -146,8 +161,8 @@ public enum SWCBand {
 
     /// 一段下标里的有效 ln rMSSD,保持行顺序(求和顺序固定,保证逐位可复现)。
     private static func eligibleValues(
-        rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel]
+        rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel], floor: Int
     ) -> [Double] {
-        window.compactMap { eligibleValue(rows, at: $0, overrides: overrides) }
+        window.compactMap { eligibleValue(rows, at: $0, overrides: overrides, floor: floor) }
     }
 }

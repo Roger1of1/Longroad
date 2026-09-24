@@ -10,7 +10,7 @@ import ModelEngine
 /// 它兜住的正是 `earliestChange` 算不准的边角：周期开始时刻被来源改动（旧的开始时刻 ingest 结果里没有）、recovery 按
 /// sleepID 配到很远的睡眠、占位行因相邻周期挪动而换了日期、调用方漏报了变化。
 ///
-/// 摘要 = SHA-256 over 逐行的规范字节：固定的域前缀，之后每行按 `FeatureRow` 的声明顺序写 22 个字段——可选值先写一个有无字节，
+/// 摘要 = SHA-256 over 逐行的规范字节：固定的域前缀，之后每行按 `FeatureRow` 的声明顺序写 23 个字段——可选值先写一个有无字节，
 /// `Double` / `Date` 写 IEEE 754 比特（小端，`Date` 取 `timeIntervalSinceReferenceDate`），`Bool` 一个字节，字符串写 UTF-8
 /// 字节数（UInt32 小端）加字节；`labels` 按 `rawValue` 排序后写个数与各个串。前缀摘要是同一个哈希器在第 i 行之后的
 /// `finalize()`，一次遍历取任意多个下标。
@@ -23,7 +23,8 @@ enum FeatureRowDigest {
 
     /// 域前缀：字节布局改了就换版本号（旧检查点随之全部对不上、退回全量一次）。
     /// v2（阶段 4 Task 3）：行末加 `isWorkday`（可选 Bool：有无字节 + 值字节）。
-    static let domain = Data("DualVitals.FeatureRowDigest.v2".utf8)
+    /// v3（阶段 4 Task 4）：行末再加 `hardwareChanged`（Bool 一个字节）。换设备日期变了 → 标记挪了行 → 覆盖到那一行的检查点全部对不上。
+    static let domain = Data("DualVitals.FeatureRowDigest.v3".utf8)
 
     /// `rows[0...i]` 的摘要（小写十六进制），对 `indices` 里每个 `0 ≤ i < rows.count` 的下标各一个；越界的下标不在结果里。
     static func prefixDigests(of rows: [FeatureRow], at indices: Set<Int>) -> [Int: String] {
@@ -54,7 +55,7 @@ enum FeatureRowDigest {
         "lnRMSSD", "sleepRHR", "spo2", "skinTemp", "isCalibrating", "isScored",
         "totalSleepTime", "remTime", "slowWaveTime", "respiratoryRate", "sleepOnset", "sleepEnd",
         "strain", "steps", "walkingSpeed", "vo2Max", "standHours",
-        "isWorkday",
+        "isWorkday", "hardwareChanged",
     ]
 
     private static func append(_ row: FeatureRow, to buffer: inout Data) {
@@ -82,6 +83,7 @@ enum FeatureRowDigest {
         append(optional: row.vo2Max, to: &buffer)
         append(optional: row.standHours, to: &buffer)
         append(optional: row.isWorkday, to: &buffer)
+        buffer.append(row.hardwareChanged ? 1 : 0)
     }
 
     private static func append(_ value: Double, to buffer: inout Data) {
