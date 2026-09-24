@@ -41,7 +41,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 
 ```sh
 # 1. 手机连上这台 Mac、解锁；先把 DualVitals 从后台划掉（拷到的 -wal 与主文件才是同一时刻的快照）。
-tools/pull-device-store.sh                 # 自动选第一台可用 iPhone，拷到 mktemp 目录；-d <设备> 指定设备，-o <目录> 指定目标
+tools/pull-device-store.sh                 # 自动选第一台可用 iPhone，拷到 mktemp 目录；-d <设备> 指定设备，-o <目录> 指定目标（新的或空的目录）
 # 2. 出报告（release 构建：生产校准预算 10⁴ 条 AR(1) 路径，debug 构建慢十几倍）
 swift run -c release dv-inspect <上一步打印的目录> > report.md
 # 3. 用完删掉（里面是健康数据）

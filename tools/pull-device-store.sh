@@ -7,7 +7,7 @@
 #
 #     -d <设备>      devicectl 认的设备标识（UUID / UDID / 名字）。不给就取 `xcrun devicectl list devices`
 #                    里第一台可用的 iPhone（已连接的优先）。
-#     -o <目标目录>  拷到这里（不存在就建）。不给就 `mktemp -d` 一个临时目录。
+#     -o <目标目录>  拷到这里（不存在就建；已存在则必须是空目录）。不给就 `mktemp -d` 一个临时目录。
 #     -h             显示本说明。
 #
 # 拷完之后：
@@ -45,6 +45,19 @@ if [[ $# -gt 0 ]]; then
     echo "多余的参数：$*" >&2
     usage >&2
     exit 2
+fi
+
+# -o 指向已有内容的目录一律拒绝：上次拷下来的 default.store-wal / -shm 若这次没拷到而残留在那里，会和这次的主文件
+# 拼在一起——SQLite 不校验 WAL 属于哪一版主文件，会把旧的 WAL 帧叠到新主文件上，读出错乱的数据。先于选设备检查，不白拷。
+if [[ -n "$OUT" && -e "$OUT" ]]; then
+    if [[ ! -d "$OUT" ]]; then
+        echo "-o $OUT 已存在且不是目录" >&2
+        exit 2
+    fi
+    if [[ -n "$(ls -A "$OUT")" ]]; then
+        echo "-o $OUT 不是空目录：换一个新目录，或先删掉里面的旧拷贝（残留的 -wal / -shm 会与这次的主文件错配）" >&2
+        exit 2
+    fi
 fi
 
 if ! command -v xcrun >/dev/null 2>&1; then
