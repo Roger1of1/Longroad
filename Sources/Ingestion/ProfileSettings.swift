@@ -13,7 +13,8 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
     public var isRegularlyTrained: Bool
     /// 寿命表地区，ISO 3166-1 alpha-2（规格 6.6 微生命换算用）。**nil = 跟随设备「地区」设置**
     ///（`LifeTableRegion.resolve`：`Locale.region`，不是语言；阶段 3 Task 11 裁定），设置页显式选了才非 nil。
-    /// 阶段 4 Task 3 起它也是公共假日表的居住地（`HolidayRegion.resolve` 走同一条链）。
+    /// 阶段 4 Task 3 起它也是公共假日表的居住地（`HolidayRegion.resolve` 走同一条链）；改了它（假日表随之换了）`EngineService`
+    /// 下一次运行全量重放一次（裁定 R4-C-1，`EngineReplayReason.holidayTableChanged`）。
     public var lifeTableRegion: String?
     /// 实验室 / 跑步测试的 VO2 max（mL/kg/min）；nil = 未校准，用 Apple 估计值。
     public var vo2MaxCalibration: Double?
