@@ -529,7 +529,7 @@ public enum CrossSourceRHRCheck {
     public static func days(rows: [FeatureRow], appleDailies: [CycleID: AppleDailyRecord]) -> [CrossSourceRHRDay]
     public static func evaluate(days: [CrossSourceRHRDay]) -> CrossSourceRHRStatus
 }
-extension EngineService { public func latestCrossSourceStatus() -> CrossSourceRHRStatus? }
+extension EngineService { public func latestCrossSourceStatus() async -> CrossSourceRHRStatus? }   // 本实例未运行时回退到库里最近一条 crossSourceRHR 事件（核验修订 2026-09-24：进程重启后周报重算不丢抑制）
 ```
 
 **公式**：D_d = mean{apple over [d−27, d]} − mean{whoop over [d−27, d]}，两源各需 ≥ 14 个值，否则 nil。

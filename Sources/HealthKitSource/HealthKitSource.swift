@@ -15,6 +15,9 @@ public actor HealthKitSource {
     private static let minutesPerHour = 60.0
 
     private let querying: any HealthQuerying
+    /// 日间静息心率「窗起点所在当地日」与次日 04:00 定稿时刻用的日历（`finalRestingHeartRate(on:now:)`）。
+    /// 生产传 app 的日历，与 `HealthKitQuerying` 取 VO2 max「窗口起点那一天」的是同一个。
+    private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "healthkit")
     private var sourceCache: [HealthQuantity: [SourceDescriptor]] = [:]
     private var workoutSourceCache: [SourceDescriptor]?
@@ -28,8 +31,10 @@ public actor HealthKitSource {
     /// （`SourceAllowlist.isAllowed(_:for: .stepCount)`）过滤掉的那个来源。
     private var rawStepSources: [SourceDescriptor] = []
 
-    public init(querying: any HealthQuerying) {
+    /// - `calendar`：见同名属性。缺省 `.current` 与 `HealthKitQuerying.init` 的缺省一致；测试传固定时区的日历。
+    public init(querying: any HealthQuerying, calendar: Calendar = .current) {
         self.querying = querying
+        self.calendar = calendar
     }
 
     /// 枚举每个量的来源并缓存。app 启动时调用一次。
@@ -74,19 +79,20 @@ public actor HealthKitSource {
 
     /// 一个周期白天窗口 `[window.lowerBound, window.upperBound)` 内的 Apple 聚合。
     ///
-    /// 五个量各自独立缺失（规格 4.4：缺失不插值）：某个量没有白名单内的来源、或区间内
+    /// 六个量各自独立缺失（规格 4.4：缺失不插值）：某个量没有白名单内的来源、或区间内
     /// 没有样本，该字段就是 nil，其余字段照常。`fetchedAt` 由调用方注入（编排器持有 `now`），
     /// 这里不读系统时钟。任何一个查询抛错（未授权、缓存未就绪）整体抛出，不吞——
     /// 「读不到」要让编排器落 degraded 事件。
     ///
-    /// 五个查询互不依赖，并发发出（每个都是一次 healthd 往返，串行只是把延迟相加）；结果按原先的
-    /// 串行顺序（步数、站立、步速、VO2 max、心率桶）逐个取，几个同时抛错时浮出的仍是排在最前的那个。
+    /// 六个查询互不依赖，并发发出（每个都是一次 healthd 往返，串行只是把延迟相加）；结果按原先的
+    /// 串行顺序（步数、站立、步速、VO2 max、心率桶，阶段 4 加的日间 RHR 排最后）逐个取，几个同时抛错时浮出的仍是排在最前的那个。
     ///
     /// - `steps` / `standHours`：窗口 `[lowerBound, upperBound)` 内的总和，一条 `.cumulativeSum` 统计查询。
     /// - `walkingSpeed`：窗口内均值（契约 `FeatureRow.walkingSpeed` 是当日均值，不是末次样本）。
     /// - `vo2Max`：窗口起点所在日历日的最新一条估计。VO2 max 由户外走跑徒步产生（规格 4.2），
     ///   不会出现在午夜后到入睡前的那一小段里，按日历日取足够。
     /// - `heartSampleCount`：见 `heartSampleBucketCount(from:to:)`。
+    /// - `restingHeartRate`：窗口起点所在当地日的日间静息心率终值，`fetchedAt` 当定稿判断的「现在」，见 `finalRestingHeartRate(on:now:)`。
     public func appleDaily(
         for cycleID: CycleID, window: Range<Date>, fetchedAt: Date
     ) async throws -> AppleDailyRecord {
@@ -95,8 +101,9 @@ public actor HealthKitSource {
         async let speedAverage = windowAverage(.walkingSpeed, window: window)
         async let vo2Latest = latestSample(.vo2Max, on: window.lowerBound)
         async let bucketCount = heartSampleBucketCount(from: window.lowerBound, to: window.upperBound)
-        let (steps, standMinutes, walkingSpeed, vo2Max, heartBuckets) = try await (
-            stepsTotal, standTotal, speedAverage, vo2Latest, bucketCount
+        async let restingFinal = finalRestingHeartRate(on: window.lowerBound, now: fetchedAt)
+        let (steps, standMinutes, walkingSpeed, vo2Max, heartBuckets, restingHeartRate) = try await (
+            stepsTotal, standTotal, speedAverage, vo2Latest, bucketCount, restingFinal
         )
         return AppleDailyRecord(
             cycleID: cycleID,
@@ -106,8 +113,49 @@ public actor HealthKitSource {
             vo2Max: vo2Max,
             standHours: standMinutes.map { $0 / Self.minutesPerHour },
             heartSampleCount: heartBuckets,
-            fetchedAt: fetchedAt
+            fetchedAt: fetchedAt,
+            restingHeartRate: restingHeartRate
         )
+    }
+
+    /// `day` 所在当地日 D（`calendar`）的 Apple Watch 日间静息心率终值（规格 4.2 / 4.4；阶段 4 Task 6）。
+    ///
+    /// 取法走 `RestingHeartRateReader.finalValue`：`now` 早于 D+1 04:00 为 nil（Apple 会在当天与前一天内删掉早期估计、换上更好的），
+    /// 之后取 D 当日最晚一条。**不用锚定查询**：规格 4.2 要 `HKAnchoredObjectQuery` 是为增量同步时处理 `deletedObjects`；
+    /// 这里是定稿之后的一次性样本查询，被替换的估计 HealthKit 已经删掉、不会出现在结果里，`deleted` 传空集即可。
+    /// 来源只要 Apple Watch（`SourceAllowlist`：WHOOP 每天写一条睡眠期 RHR，是另一个生理量）；没有手表来源时 nil、不发查询。
+    /// 查询抛错原样抛出（`appleDaily` 整体抛，同其余五个量）。
+    private func finalRestingHeartRate(on day: Date, now: Date) async throws -> Double? {
+        let allowed = try allowedSources(for: .restingHeartRate)
+        guard !allowed.isEmpty else {
+            logger.notice("restingHeartRate 没有可用来源，日间静息心率不可用")
+            return nil
+        }
+        let dayStart = calendar.startOfDay(for: day)
+        guard let nextDay = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return nil }
+        let samples = try await querying.samples(
+            quantity: .restingHeartRate, from: dayStart, to: nextDay, allowedSources: allowed
+        )
+        return RestingHeartRateReader.finalValue(
+            for: day,
+            samples: samples.enumerated().map { index, sample in
+                RestingHeartRateSample(value: sample.value, startDate: sample.date, uuid: Self.sampleUUID(index))
+            },
+            deleted: [], now: now, calendar: calendar
+        )
+    }
+
+    /// 查询层只带回 `(startDate, value)`，不带 HealthKit 的 UUID；删除集为空，`RestingHeartRateSample.uuid` 不参与判定，
+    /// 这里按下标给一个确定的占位值（不用 `UUID()`：同一输入每次构造出同一组样本）。
+    private static func sampleUUID(_ index: Int) -> UUID {
+        let bits = UInt64(truncatingIfNeeded: index)
+        return UUID(uuid: (
+            0, 0, 0, 0, 0, 0, 0, 0,
+            UInt8(truncatingIfNeeded: bits >> 56), UInt8(truncatingIfNeeded: bits >> 48),
+            UInt8(truncatingIfNeeded: bits >> 40), UInt8(truncatingIfNeeded: bits >> 32),
+            UInt8(truncatingIfNeeded: bits >> 24), UInt8(truncatingIfNeeded: bits >> 16),
+            UInt8(truncatingIfNeeded: bits >> 8), UInt8(truncatingIfNeeded: bits)
+        ))
     }
 
     /// `[from, to)` 内有 Apple Watch 心率样本的 5 分钟桶数（规格 4.4 的佩戴时长代理，R-16-1）：

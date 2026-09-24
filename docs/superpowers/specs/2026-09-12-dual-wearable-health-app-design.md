@@ -62,7 +62,7 @@
 | 步数、站立小时、爬楼速度 | HealthKit，来源限定 Apple Watch / iPhone | 用 `predicateForObjects(from:)` 白名单；显式排除 `com.whoop.iphone`；步数用 `HKStatisticsCollectionQuery(.cumulativeSum)` 加来源谓词，禁止无谓词求和 |
 | 步速、步长、双支撑时间 | HealthKit，来源 **iPhone**（手机放腰部口袋时产生，每天 10–30 条） | 不是手表数据；需在健康档案里设置身高 |
 | VO2 max | HealthKit `vo2Max`，来源 Apple Watch，且 `HKMetadataKeyVO2MaxTestType` 非第三方写入 | 稀疏观测：仅户外走/跑/徒步 ≥20 分钟、坡度 <5%、GPS 良好时产生；该类型第三方可写，必须按来源过滤 |
-| 日间 RHR（仅急性层旁证） | HealthKit `restingHeartRate`，来源 Apple Watch | Apple 会在当天与前一天内删除并替换早期估计，须用 `HKAnchoredObjectQuery` 处理 `deletedObjects`，次日只取前一天终值 |
+| 日间 RHR（仅急性层旁证） | HealthKit `restingHeartRate`，来源 Apple Watch | Apple 会在当天与前一天内删除并替换早期估计，须用 `HKAnchoredObjectQuery` 处理 `deletedObjects`，次日只取前一天终值（2026-09-24 实现：随日聚合在次日 04:00 定稿后一次性查询，不订阅，见 4.4） |
 | 心率区间 | HealthKit `HKWorkout.zoneGroupsByType`（iOS 27） | 供动作 D 的采纳信号；缺失时回退 WHOOP `workout.score.zone_durations` |
 | 锻炼记录 | HealthKit `workoutType`，来源 Apple Watch | 与 WHOOP 记录做重叠去重（重叠 ≥50% 且起始差 ≤10 分钟视为同一次，保留 Apple 记录） |
 | 步行稳定性 | HealthKit `appleWalkingSteadiness` | 由 iPhone 计算，约 7 天一个样本，只作展示 |
@@ -98,6 +98,12 @@ WHOOP 周期 N = [主睡眠 N 入睡 ──────────────�
 - 夜间来源缺失（WHOOP 未记录、PENDING、UNSCORABLE）：当天不结算状态相关内容，组件显示占位；行为项照常结算并标"部分"。
 - 白天来源缺失（上一周期白天窗口（4.3：起床到下一次入睡、最长 18 h）内有 Apple Watch 心率样本的 5 分钟桶 <120 个，约 <10 小时佩戴；桶聚合见 4.5，阶段 2 计划 R-16-1）：日间维度缺失不插值；步数自动回退 iPhone（HealthKit 已合并）。「读不到」（HealthKit 未授权、没有 Apple Watch 来源、查询失败）与「算不出昨天的白天窗」（没有上一周期、配不到它的主睡眠）与「佩戴不足」分开：前两者当日仍标"部分"并各落一条 `degraded` 事件写明原因（key 不同），后者只是数据、不落事件。
 - 每周做一次跨源一致性检查：28 日窗内 Apple 日间 RHR 均值减 WHOOP 睡眠 RHR 均值应落在 [0, +10] bpm；连续 14 天越界则标记"设备不一致"，抑制 RHR 相关通知。
+  - 实现（2026-09-24，阶段 4 Task 6；`CrossSourceRHRCheck`）：
+    - **日间 RHR 取法**：每个周期白天窗起点（主睡眠 `end`）所在当地日 D 的 Apple Watch `restingHeartRate` 终值——次日 04:00 之前为缺失（Apple 仍可能替换），之后取 D 当日最晚一条。随 Apple 日聚合一起取、一起落库（`AppleDailyRecord.restingHeartRate`，日常结算与首次回填同一个入口）。不用锚定查询：4.2 要 `HKAnchoredObjectQuery` 是为增量同步处理删除，这里是定稿后的一次性样本查询，被替换的估计 HealthKit 已经删掉。日间 RHR 不进任何基线与引擎（4.2「删除的来源」）。
+    - **WHOOP 侧**：该周期的睡眠 RHR，只收打分且非校准的夜（5.7）。两源按周期的夜锚点日（`cycleStart − 12 h` 的当地日，周期自己的时区）落到日历日上；没有周期或只有占位行的日两边都缺。
+    - **D_d** = mean{Apple over [d − 27, d]} − mean{WHOOP over [d − 27, d]}（日历日），两源各需 ≥ 14 个值，否则 D_d 缺失（裁定值：窗长的一半，校准清单第 2 条）。
+    - **判定（无状态）**：最近 14 个日历日的 D_d 全部存在且全部落在 [0, 10] 之外 → 设备不一致；任一天缺失（对抑制保守）或回到带内 → 一致，回到带内一天即解除。端点 0 与 10 算带内。
+    - **频率**：每次引擎运行都算（比每周更勤，判定不变）；`crossSourceRHR` 事件只在状态翻转、或每个 ISO 周第一次运行时落，作为每周的审计痕迹。
 - 引导用户在 WHOOP app 的 Apple Health 权限里关闭"步数"与"锻炼"写入，避免 HealthKit 里重复计数。首次运行检测 HealthKit 中是否存在 `com.whoop.iphone` 来源的 `stepCount` 样本，存在则在首次启动流程与设置页提示（第 10.7 节）。
 
 ### 4.5 平台事实（2026-09-12 核实）
@@ -877,7 +883,7 @@ HealthKit ─────┘         │
 - 所有 observer 分支都调用 `completionHandler`，否则退避 3 次后永久停止交付。用户强杀 app 后系统不再后台唤醒，直到用户手动打开。
 - 后台被唤醒时读取失败（设备锁定）静默退出，不重试。
 - Watch 到 iPhone 的同步不是实时（最长约 1 小时），日结算读"昨日"即可，不依赖当天上午的 Watch 数据。
-- 日间 RHR 用 `HKAnchoredObjectQuery` 订阅并处理 `deletedObjects`，只在次日 04:00 后把前一天最后一条 Apple Watch 样本入库。
+- 日间 RHR 用 `HKAnchoredObjectQuery` 订阅并处理 `deletedObjects`，只在次日 04:00 后把前一天最后一条 Apple Watch 样本入库。（2026-09-24 实现改为随 Apple 日聚合在定稿后一次性查询，不订阅，见 4.4。）
 - 授权时请求"完整历史"；若用户只给"有限历史"，冷启动期按可得历史长度延长并在组件标"校准中"。
 - 启动时用 `HKSourceQuery` 逐类型枚举来源，把 Apple Watch（`com.apple.health.<uuid>`）、iPhone（`com.apple.Health`）、WHOOP（`com.whoop.iphone`）三类来源缓存，所有统计查询强制携带来源谓词。
 

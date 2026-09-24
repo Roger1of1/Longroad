@@ -185,7 +185,7 @@ final class AppEnvironment {
         let session = WhoopSession(credentials: credentials, now: now)
         return AppEnvironment(
             store: VitalsStore(modelContainer: container),
-            health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar)),
+            health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar), calendar: calendar),
             healthStore: healthStore,
             whoop: WhoopAPIAdapter(api: WhoopAPI(tokenProvider: session)),
             whoopSession: session,

@@ -10,14 +10,17 @@ import HealthKitSource
 private actor StubHealthQuerying: HealthQuerying {
     let availableSources: [SourceDescriptor]
     let heartBuckets: Int
+    /// `samples(.restingHeartRate, …)` 的返回值（阶段 4 Task 6：日间 RHR 终值）。
+    let restingHeartRates: [(date: Date, value: Double)]
     private(set) var lastBucketQuantity: HealthQuantity?
     private(set) var lastBucketRange: Range<Date>?
     private(set) var lastBucketLength: TimeInterval?
     private(set) var lastBucketSources: [SourceDescriptor] = []
 
-    init(availableSources: [SourceDescriptor], heartBuckets: Int = 0) {
+    init(availableSources: [SourceDescriptor], heartBuckets: Int = 0, restingHeartRates: [(date: Date, value: Double)] = []) {
         self.availableSources = availableSources
         self.heartBuckets = heartBuckets
+        self.restingHeartRates = restingHeartRates
     }
 
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
@@ -60,7 +63,9 @@ private actor StubHealthQuerying: HealthQuerying {
 
     func samples(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
-    ) async throws -> [(date: Date, value: Double)] { [] }
+    ) async throws -> [(date: Date, value: Double)] {
+        quantity == .restingHeartRate ? restingHeartRates.filter { $0.date >= from && $0.date < to } : []
+    }
 }
 
 @Suite("HealthKit 摘要适配器")
@@ -121,5 +126,25 @@ struct HealthKitSummaryAdapterTests {
         await #expect(throws: HealthSourceError.sourceCacheNotReady) {
             _ = try await adapter.appleDaily(for: CycleID("P"), window: window)
         }
+    }
+
+    @Test("日间 RHR 终值经适配器落进记录：回填与日常结算共用这一个入口，两条落库路径都带上它")
+    func carriesFinalRestingHeartRate() async throws {
+        // window.lowerBound = 1970-01-02 07:00Z，D = 1970-01-02（UTC）；定稿时刻 = 1970-01-03 04:00 = 第 52 小时。
+        let stub = StubHealthQuerying(
+            availableSources: [watch, phone], heartBuckets: 132,
+            restingHeartRates: [
+                (Date(timeIntervalSince1970: 33 * 3600), 58), (Date(timeIntervalSince1970: 44 * 3600), 55),
+            ]
+        )
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        let source = HealthKitSource(querying: stub, calendar: utc)
+        try await source.refreshSourceCache()
+        let settledNextMorning = HealthKitSummaryAdapter(source: source, now: { Date(timeIntervalSince1970: 55 * 3600) })
+        let tooEarly = HealthKitSummaryAdapter(source: source, now: { Date(timeIntervalSince1970: 51 * 3600) })
+
+        #expect(try await settledNextMorning.appleDaily(for: CycleID("P"), window: window).restingHeartRate == 55)
+        #expect(try await tooEarly.appleDaily(for: CycleID("P"), window: window).restingHeartRate == nil)
     }
 }
