@@ -894,7 +894,7 @@ HealthKit ─────┘         │
 - 授权：`ASWebAuthenticationSession` + `Callback.customScheme`（如 `dualvitals://whoop/callback`，WHOOP 接受自定义 scheme）+ 8 字符随机 `state` + `prefersEphemeralWebBrowserSession`。
 - Scopes：`read:recovery read:cycles read:sleep read:workout read:profile read:body_measurement offline`。
 - Token：`expires_in` ≈ 3600 s；只在拉取前按需刷新，剩余 <10 分钟时主动刷新；不做定时刷新（app 不常驻）。刷新时旧 access / refresh token 立即失效且并发刷新只有第一个成功，因此**只有主 app 进程内的单一 actor 可调用令牌端点**，串行化、单飞；widget 永不刷新 token、永不调用 WHOOP API。刷新失败 1 次即进入 `needsReauth`（轮换后旧 refresh token 已失效，重试无意义），组件第三行显示"WHOOP 需要重新授权"。
-- 速率：100 次/分、10,000 次/天；每日请求预算 ≤12 次（cycle limit=2、recovery、sleep、workout 各 1 次 + PENDING 重试 ≤4 次 × 2）。首次启动回填 90 天（limit=25/页，约 16 次请求）。日常每次触发拉 `start` = 结算对象周期（清晨的进行中周期，见 4.3）的 `start` − 48 小时（覆盖编辑重算与 nap）。
+- 速率：100 次/分、10,000 次/天；每日请求预算 ≤12 次（cycle limit=2、recovery、sleep、workout 各 1 次 + PENDING 重试 ≤4 次 × 2）。首次启动回填 90 天（limit=25/页，至多 20 次请求：睡眠含小睡 8 页，周期、recovery、锻炼各 4 页；锻炼 2026-09-24 阶段 4 收口加入，动作 D 的采纳判定用，落为原始观测、按 `updated_at` 幂等）。日常路径的 workout 只用当日预算的余量（周期、睡眠、recovery 不受阻）。日常每次触发拉 `start` = 结算对象周期（清晨的进行中周期，见 4.3）的 `start` − 48 小时（覆盖编辑重算与 nap）。
 
 **架构约束：分发即需代理。** 一旦超出 WHOOP 未审核 app 的 10 名会员上限或上架，必须切换为无状态令牌交换代理（Cloudflare Worker，几十行，不落任何健康数据），同时接 WHOOP webhook → APNs 静默推送（`apns-priority` 5，每日 1 条），届时"打分那一刻"才真正可观测。第一版不建后端。
 

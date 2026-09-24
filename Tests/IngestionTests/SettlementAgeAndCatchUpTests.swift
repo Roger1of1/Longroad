@@ -407,8 +407,9 @@ struct SettlementAgeAndCatchUpTests {
         let firstDayCalls: [CycleID] = ["11", "1", "2", "3", "4", "5", "6"].map { CycleID($0) }
         #expect(await whoop.recoveryCalls == firstDayCalls)
         #expect(await coordinator.requestBudget(at: morning(day: 10)).recoveryRefetches == 6)
-        // 主路径 3 次 + 补拉 6 次 = 9。
-        #expect(await coordinator.requestBudget(at: morning(day: 10)).requests == 9)
+        // 主路径 3 次 + 补拉 6 次 + 锻炼 1 次（排在追赶之后，还有余量）= 10。
+        #expect(await coordinator.requestBudget(at: morning(day: 10)).requests == 10)
+        #expect(await whoop.workoutsCalls.count == 1)
 
         _ = await coordinator.settle(trigger: .protectedDataAvailable)
         #expect(await whoop.recoveryCalls.count == 8)   // 只多了目标那一次
@@ -435,6 +436,7 @@ struct SettlementAgeAndCatchUpTests {
         #expect(await exhausted.settle(trigger: .foreground) == .settled(CycleID("10")))
         #expect(await whoop.cyclesCalls.isEmpty)
         #expect(await whoop.recoveryCalls == [CycleID("10")])
+        #expect(await whoop.workoutsCalls.isEmpty, "预算用尽：锻炼与追赶一样不拉")
         #expect(budgetStore.load()?.requests == 15)
         #expect(try await store.events(kind: SettlementCoordinator.catchUpEventKind).isEmpty)
 

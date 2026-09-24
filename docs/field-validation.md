@@ -359,9 +359,32 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
 （游标持久化在 `_backfill` 状态行，限流或 BG 到期后接着拉）；90 天窗内睡眠（含小睡）不超过 8 页。调试页顶部有「首次回填」一行与「接着回填一次」按钮。
 
 - 升级到带回填的版本后第一次打开 app：调试页回填行走到「已完成」的用时 ___ 秒（进行中时 WHOOP 段与日聚合段各记一次读数）
-- 摘要事件（事件表 `backfill`）：周期 ___　睡眠 ___（小睡 ___）　recovery ___　日聚合 ___（不可用 ___，失败 ___）　请求 ___/16
+- 摘要事件（事件表 `backfill`）：周期 ___　睡眠 ___（小睡 ___）　recovery ___　锻炼 ___　日聚合 ___（不可用 ___，失败 ___）　请求 ___/20
 - `/v2/recovery?start=…&end=…` 返回的条数与周期条数是否一致：□ 一致　□ 少 ___ 条（少的是窗口哪一端：□ 最早　□ 最新）
 - 睡眠是否被 8 页上限截断（摘要 `truncatedResources` 含 sleeps）：□ 否　□ 是（小睡多，考虑把睡眠上限调到 ___ 页）
 - 回填完成后当天的结算被重写（结算事件 `backfill → rebuilt`），年龄行从「校准中」变成：___；回填之后 `engineReplay` 事件只有一条 `from = 0`：□ 是　□ 否
 - 锁屏时后台触发整个静默退出（不结算、也不回填，`TriggerHub.backgroundRefresh` 的锁屏闸）：□ 是　□ 否；日聚合段跑到一半锁屏时停在「锁屏读不到 HealthKit」、解锁后接着完成：□ 是　□ 否
 - 回填 WHOOP 段中途离线（飞行模式下解锁几次）：回填行显示「没得到答复」、连续失败计数不涨、游标不丢；恢复网络后从原游标接着拉、不截断：□ 是　□ 否
+
+## 17. WHOOP 锻炼端点 `/v2/activity/workout`（阶段 4 收口，动作 D 的采纳判定）
+
+实现按官方文档（developer.whoop.com/api，Workout v2，2026-09-24 读）的样例形状解码（`WorkoutDTO` → `WhoopWorkoutRecord`），
+落为原始观测 `whoopWorkout`（`externalID` = workout id，版本戳 = `updated_at`）。日常结算每次触发拉周期起点 − 48 h 之后的锻炼
+（只用当日预算余量），首次回填在周期之后拉 90 天（至多 4 页）；加锻炼之前就完成回填的库在下一次触发单独补拉一次（调试页回填行
+显示「锻炼 N（补拉中）」直到拉完）。下面几项文档没写清、或是从周期 / 睡眠的惯例推的，要用真实回包核对（调试页或抓包）：
+
+- 授权里确有 `read:workout`（令牌的 `scope`）：□ 是　□ 否；缺 scope 时端点回 ___（401 / 403 / 其它），编排器当「被拒」只记日志、结算照常：□ 是　□ 否
+- `id` 是 UUID 字符串：□ 是　□ 否（形如 ___）；回包里另有 `v1_id`（整数）：□ 有　□ 无
+- 顶层字段齐全（`created_at`、`updated_at`、`start`、`end`、`timezone_offset`、`sport_name`、`score_state`）：□ 是　□ 缺 ___；
+  `sport_id` 还在：□ 在　□ 已去掉
+- 还没打分的锻炼（刚结束几分钟内）：`score_state` = ___；`score` 对象 □ 不出现　□ 出现但各量为 null　□ 其它 ___
+- `score` 各量：`strain`、`average_heart_rate`、`max_heart_rate`、`kilojoule`、`percent_recorded`、`zone_durations` 齐全：□ 是　□ 缺 ___；
+  无 GPS 的运动（力量、室内骑行）`distance_meter` / `altitude_gain_meter` / `altitude_change_meter`：□ 不出现　□ 为 null　□ 为 0
+- `zone_durations` 六个区间都是毫秒整数、之和 ≈ `end − start`：□ 是　□ 否（差 ___ 秒；区间 0 是否含暂停：___）
+- 事后在 WHOOP app 里改运动类型或起止：`updated_at` 变了：□ 是　□ 否；改完后第一次拉到的 `score_state`：___
+- 分页：`limit=25` 生效、`next_token` 与周期 / 睡眠同名同义：□ 是　□ 否；排列方向 □ 按 `start` 降序　□ 升序　□ 其它；
+  `start` 过滤按锻炼的开始时刻（而不是结束或 `updated_at`）：□ 是　□ 否
+- 同一次训练 WHOOP 与 Apple Watch 各记一条时（手表上开了体能训练）：两条的起始差 ___ 分钟、重叠比例 ___，`WorkoutDeduplicator`
+  （起始差 ≤ 10 分钟且重叠 ≥ 50%）合并成一条：□ 是　□ 否
+- 日常请求计数（调试页）：一天正常打开 3–5 次时当日计数 ___（主路径每次 3 次，锻炼只用余量、至多到 12）；锻炼因预算用尽没拉的日子，
+  次日清晨的 48 h 回看窗补上了前一天的锻炼：□ 是　□ 否

@@ -33,6 +33,11 @@ actor FakeWhoopSource: WhoopReading {
     private(set) var sleepsStarts: [Date] = []
     private(set) var recoveryCalls: [CycleID] = []
     private(set) var cyclesCalls: [(start: Date, end: Date?)] = []
+    /// 阶段 4 收口：`workouts(start:end:)` 返回的锻炼（按 start 过滤），与实际收到的参数。
+    var workoutRecords: [WhoopWorkoutRecord] = []
+    /// 只让锻炼这一个端点失败（缺 `read:workout`、离线）；主路径不受影响。
+    var workoutsError: WhoopReadError?
+    private(set) var workoutsCalls: [(start: Date, end: Date?)] = []
 
     init(cycle: CycleRecord?) { self.cycles = cycle.map { [$0] } ?? [] }
     init(cycles: [CycleRecord]) { self.cycles = cycles }
@@ -48,6 +53,8 @@ actor FakeWhoopSource: WhoopReading {
     func setError(_ error: WhoopReadError?) { self.error = error }
     func failNextSleeps(startingBefore cutoff: Date, with error: WhoopReadError) { sleepsFailure = (cutoff, error) }
     func setRecentCyclesDelay(_ delay: Duration?) { recentCyclesDelay = delay }
+    func setWorkouts(_ workouts: [WhoopWorkoutRecord]) { workoutRecords = workouts }
+    func setWorkoutsError(_ error: WhoopReadError?) { workoutsError = error }
 
     /// Task 16：整页原样返回、不挑不排——挑「要结算的」与「上一个」都是编排器的事。
     func recentCycles() async throws -> [CycleRecord] {
@@ -73,6 +80,18 @@ actor FakeWhoopSource: WhoopReading {
             throw failure.error
         }
         return sleepRecords.filter { $0.end >= start }
+    }
+
+    /// `/v2/activity/workout?start=`：开始时刻 ≥ start（且 < end）的锻炼。
+    func workouts(start: Date, end: Date?) async throws -> [WhoopWorkoutRecord] {
+        workoutsCalls.append((start, end))
+        if let error { throw error }
+        if let workoutsError { throw workoutsError }
+        return workoutRecords.filter { record in
+            guard record.start >= start else { return false }
+            guard let end else { return true }
+            return record.start < end
+        }
     }
 
     /// 追赶：`start` 之后（含）的历史周期加这一页里 start ≥ start 的周期，模拟 `/v2/cycle?start=` 的分页结果。

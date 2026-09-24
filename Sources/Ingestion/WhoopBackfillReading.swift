@@ -2,7 +2,7 @@ import Foundation
 import VitalsCore
 import WhoopClient
 
-/// 首次启动回填（规格 11.3）看到的 WHOOP：三类集合接口的**单页**读取，游标由调用方（`BackfillService`）持久化，
+/// 首次启动回填（规格 11.3）看到的 WHOOP：四类集合接口的**单页**读取，游标由调用方（`BackfillService`）持久化，
 /// 限流、BG 窗口到期或进程被回收之后从存下的游标接着拉。生产实现是 `WhoopAPIAdapter`。
 ///
 /// 错误与 `WhoopReading` 同一收敛（`WhoopReadError`）：`rateLimited` 带重置时长，回填据此暂停到重置之后；
@@ -15,4 +15,6 @@ public protocol WhoopBackfillReading: Sendable {
     func sleepPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<SleepRecord>
     /// `/v2/recovery` 集合接口的一页（按时间范围，不逐周期）。
     func recoveryPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<RecoveryRecord>
+    /// `/v2/activity/workout` 的一页（阶段 4 收口加锻炼一类）。
+    func workoutPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<WhoopWorkoutRecord>
 }

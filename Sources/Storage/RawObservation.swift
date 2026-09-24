@@ -6,7 +6,12 @@ public enum ObservationKind: String, Sendable, CaseIterable {
     case cycle
     case sleep
     case recovery
+    /// 阶段 1 预留的通用锻炼（`WorkoutRecord`，`VitalsStore.ingest(workout:)`，以结束时刻当版本戳）：生产路径从没写过这一种。
+    /// WHOOP 锻炼走 `whoopWorkout`（有 `updated_at`、字段全）；Apple 锻炼不落库，用时经 HealthKit 现查。
     case workout
+    /// WHOOP API v2 的锻炼（`WhoopWorkoutRecord`，阶段 4 收口）：`externalID` = WHOOP 的 workout id（UUID），`observedAt` = 开始时刻，
+    /// 版本戳 = `updated_at`。按 kind 存 JSON，加这一种不升 schema 版本。
+    case whoopWorkout
     /// Apple 白天聚合（`AppleDailyRecord`：步数、步速、VO2 max、站立时长、心率桶数）。
     /// 阶段 1 叫 `healthDaily`，从未写入过一行，阶段 2 落地时改名对齐类型名。
     case appleDaily

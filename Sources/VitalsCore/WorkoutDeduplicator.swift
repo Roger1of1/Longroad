@@ -11,10 +11,15 @@ public struct MergedWorkout: Sendable, Equatable {
     public let zoneDurations: [TimeInterval]
     public let appleID: WorkoutID?
     public let whoopID: WorkoutID?
+    /// 配到（或只有）WHOOP 记录时它的 `zone_durations`（秒，下标即区间号）；没有 WHOOP 记录或它没有区间时为空。
+    /// 与 `zoneDurations`（Apple 的）分两个字段放，两种口径不混：规格 8.2 动作 D 先看 Apple 的，没有才回退到这里——回退由动作引擎
+    /// 显式做（阶段 4 收口：WHOOP 锻炼接进来之前这一项一直为空）。
+    public let whoopZoneDurations: [TimeInterval]
 
     public init(
         start: Date, end: Date, sport: String?, strain: Double?,
-        zoneDurations: [TimeInterval], appleID: WorkoutID?, whoopID: WorkoutID?
+        zoneDurations: [TimeInterval], appleID: WorkoutID?, whoopID: WorkoutID?,
+        whoopZoneDurations: [TimeInterval] = []
     ) {
         self.start = start
         self.end = end
@@ -23,9 +28,10 @@ public struct MergedWorkout: Sendable, Equatable {
         self.zoneDurations = zoneDurations
         self.appleID = appleID
         self.whoopID = whoopID
+        self.whoopZoneDurations = whoopZoneDurations
     }
 
-    /// 动作 D 的采纳判据需要区间数据；没有时要回退到 WHOOP 的 zone_durations。
+    /// 动作 D 的采纳判据需要区间数据；没有时要回退到 WHOOP 的 zone_durations（`whoopZoneDurations`）。
     public var hasZoneData: Bool { !zoneDurations.isEmpty }
 }
 
@@ -54,6 +60,11 @@ public enum WorkoutDeduplicator {
         return overlap / shorter >= minimumOverlapFraction
     }
 
+    /// WHOOP 这边给库里落的原始记录（`WhoopWorkoutRecord`，日常结算与首次回填从 `/v2/activity/workout` 拉的）：转成通用记录再合并。
+    public static func merge(apple: [WorkoutRecord], whoopWorkouts: [WhoopWorkoutRecord]) -> [MergedWorkout] {
+        merge(apple: apple, whoop: whoopWorkouts.map(\.workoutRecord))
+    }
+
     public static func merge(apple: [WorkoutRecord], whoop: [WorkoutRecord]) -> [MergedWorkout] {
         // 先到先得：一条 Apple 记录匹配到的第一条 WHOOP 记录即被取走。
         // 多条 Apple 记录竞争同一条 WHOOP 记录时，结果依赖 apple 数组的顺序。
@@ -69,7 +80,8 @@ public enum WorkoutDeduplicator {
                     sport: appleWorkout.sport ?? match.sport,
                     strain: match.strain,
                     zoneDurations: appleWorkout.zoneDurations,
-                    appleID: appleWorkout.workoutID, whoopID: match.workoutID
+                    appleID: appleWorkout.workoutID, whoopID: match.workoutID,
+                    whoopZoneDurations: match.zoneDurations
                 ))
             } else {
                 results.append(MergedWorkout(
@@ -85,10 +97,11 @@ public enum WorkoutDeduplicator {
             results.append(MergedWorkout(
                 start: leftover.start, end: leftover.end,
                 sport: leftover.sport, strain: leftover.strain,
-                // WHOOP 的 zone_durations 在这里不填：动作 D 的判据优先用 Apple 的，
-                // 回退逻辑在动作引擎里显式处理，避免两种口径被悄悄混用。
+                // WHOOP 的 zone_durations 不填进 `zoneDurations`：动作 D 的判据优先用 Apple 的，
+                // 回退逻辑在动作引擎里显式处理（读 `whoopZoneDurations`），避免两种口径被悄悄混用。
                 zoneDurations: [],
-                appleID: nil, whoopID: leftover.workoutID
+                appleID: nil, whoopID: leftover.workoutID,
+                whoopZoneDurations: leftover.zoneDurations
             ))
         }
 

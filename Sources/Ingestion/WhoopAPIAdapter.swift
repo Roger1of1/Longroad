@@ -28,6 +28,10 @@ public struct WhoopAPIAdapter: WhoopReading, WhoopBackfillReading {
         try await mapping { try await api.cycles(start: start, end: end) }
     }
 
+    public func workouts(start: Date, end: Date?) async throws -> [WhoopWorkoutRecord] {
+        try await mapping { try await api.workouts(start: start, end: end) }
+    }
+
     public func cyclePage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<CycleRecord> {
         try await mapping { try await api.cyclePage(start: start, end: end, nextToken: nextToken) }
     }
@@ -38,6 +42,10 @@ public struct WhoopAPIAdapter: WhoopReading, WhoopBackfillReading {
 
     public func recoveryPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<RecoveryRecord> {
         try await mapping { try await api.recoveryPage(start: start, end: end, nextToken: nextToken) }
+    }
+
+    public func workoutPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<WhoopWorkoutRecord> {
+        try await mapping { try await api.workoutPage(start: start, end: end, nextToken: nextToken) }
     }
 
     private func mapping<T>(_ body: () async throws -> T) async throws -> T {

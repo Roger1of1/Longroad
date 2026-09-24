@@ -207,20 +207,41 @@ struct SleepDTO: Decodable {
 
 // MARK: - Workout
 
+/// `/v2/activity/workout` 的一条（WHOOP API v2 Workout，官方文档 developer.whoop.com/api，2026-09-24 读）。
+/// 文档把 `score` 与其中各量都标为必有；按周期、睡眠、recovery 的惯例 `score` 只在 `SCORED` 时出现（锻炼的待实机核对），所以这里除
+/// id / start / end / score_state 外一律按可选解，
+/// 缺哪个记 nil，不让一条记录的缺项让整页解不开（整页解不开 = `WhoopError.decoding`，回填与结算都会把它当作被拒）。
 struct WorkoutDTO: Decodable {
     let id: String
     let start: Date
     let end: Date
+    let createdAt: Date?
+    let updatedAt: Date?
+    let timezoneOffset: String?
     let sportName: String?
+    let sportID: Int?
     let scoreState: String
     let score: Score?
 
     struct Score: Decodable {
         let strain: Double?
+        let averageHeartRate: Double?
+        let maxHeartRate: Double?
+        let kilojoule: Double?
+        let percentRecorded: Double?
+        let distanceMeter: Double?
+        let altitudeGainMeter: Double?
+        let altitudeChangeMeter: Double?
         let zoneDurations: ZoneDurations?
 
         enum CodingKeys: String, CodingKey {
-            case strain
+            case strain, kilojoule
+            case averageHeartRate = "average_heart_rate"
+            case maxHeartRate = "max_heart_rate"
+            case percentRecorded = "percent_recorded"
+            case distanceMeter = "distance_meter"
+            case altitudeGainMeter = "altitude_gain_meter"
+            case altitudeChangeMeter = "altitude_change_meter"
             case zoneDurations = "zone_durations"
         }
     }
@@ -242,6 +263,7 @@ struct WorkoutDTO: Decodable {
             case zoneFiveMilli = "zone_five_milli"
         }
 
+        /// zone 0–5 的秒数，下标即区间号；缺的区间按 0。
         var seconds: [TimeInterval] {
             [zoneZeroMilli, zoneOneMilli, zoneTwoMilli,
              zoneThreeMilli, zoneFourMilli, zoneFiveMilli]
@@ -251,19 +273,35 @@ struct WorkoutDTO: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case id, start, end, score
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case timezoneOffset = "timezone_offset"
         case sportName = "sport_name"
+        case sportID = "sport_id"
         case scoreState = "score_state"
     }
 
-    func toRecord() -> WorkoutRecord {
-        WorkoutRecord(
-            workoutID: WorkoutID("whoop:\(id)"),
+    /// 版本戳取 `updated_at`；文档说必有，万一缺了退到 `created_at`、再退到 `end`（那时来源事后的编辑就看不出来了——实机核对项，
+    /// `docs/field-validation.md`）。
+    func toRecord() -> WhoopWorkoutRecord {
+        WhoopWorkoutRecord(
+            workoutID: WorkoutID(id),
             start: start,
             end: end,
-            sport: sportName,
+            timezoneOffset: TimezoneOffsetParser.seconds(from: timezoneOffset),
+            sportName: sportName,
+            sportID: sportID,
+            scoreState: ScoreState(rawValue: scoreState) ?? .unscorable,
             strain: score?.strain,
+            averageHeartRate: score?.averageHeartRate,
+            maxHeartRate: score?.maxHeartRate,
+            kilojoule: score?.kilojoule,
+            percentRecorded: score?.percentRecorded,
+            distanceMeter: score?.distanceMeter,
+            altitudeGainMeter: score?.altitudeGainMeter,
+            altitudeChangeMeter: score?.altitudeChangeMeter,
             zoneDurations: score?.zoneDurations?.seconds ?? [],
-            source: .whoop
+            updatedAt: updatedAt ?? createdAt ?? end
         )
     }
 }

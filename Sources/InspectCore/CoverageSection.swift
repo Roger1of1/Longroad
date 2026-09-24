@@ -92,8 +92,8 @@ enum CoverageSection {
         ])
 
         table.append([
-            "锻炼（原始行）", String(dataset.rawCounts[ObservationKind.workout.rawValue] ?? 0), "—", "—",
-            "编排器目前不落 WHOOP 锻炼；精神预报的 E 项因此在本报告里恒为 0",
+            "WHOOP 锻炼（原始行）", String(dataset.rawCounts[ObservationKind.whoopWorkout.rawValue] ?? 0), "—", "—",
+            "日常结算与首次回填落库（阶段 4 收口）；精神预报的 E 项在 app 里用 Apple 锻炼（HealthKit），本报告不读，恒为 0",
         ])
         table.append([
             "事件", String(dataset.eventCount), "—", "—",
