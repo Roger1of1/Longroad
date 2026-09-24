@@ -1,0 +1,56 @@
+import Foundation
+import ModelEngine
+
+/// 一次回放实验的规模与场景。结果只由这里的值决定（固定种子、固定取数顺序）。
+public struct ReplayConfiguration: Sendable, Equatable {
+    /// 总体种子；每个种子一组互相独立的用户。
+    public var populationSeeds: [UInt64]
+    public var usersPerSeed: Int
+    /// 每个用户的回放夜数（闭区间内均匀抽）。任务书：每人 2–3 年。
+    public var dayRange: ClosedRange<Int>
+    /// AR(1) 校准的模拟条数（生产 10⁴，规格 7.1）。
+    public var calibrationSimulations: Int
+    /// 要跑的场景；`.null` 必须在内（注入跑的背景命中与反事实的空跑都靠它）。
+    public var scenarios: [ReplayScenario]
+
+    public init(
+        populationSeeds: [UInt64], usersPerSeed: Int, dayRange: ClosedRange<Int>, calibrationSimulations: Int,
+        scenarios: [ReplayScenario]
+    ) {
+        precondition(scenarios.contains(.null), "场景里必须有 .null")
+        self.populationSeeds = populationSeeds
+        self.usersPerSeed = usersPerSeed
+        self.dayRange = dayRange
+        self.calibrationSimulations = calibrationSimulations
+        self.scenarios = scenarios.sorted()
+    }
+
+    /// 完整版：3 个种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，全部场景（三种空假设对照、急性注入、
+    /// 两档慢变化 × 生产口径与 Apple 窗按天均摊两种口径）。
+    public static let full = ReplayConfiguration(
+        populationSeeds: [20_260_923, 20_260_924, 20_260_925],
+        usersPerSeed: 40,
+        dayRange: 730...1_095,
+        calibrationSimulations: EngineParameters.CUSUM.calibrationSimulations,
+        scenarios: [
+            .null,
+            ReplayScenario(effects: .none, data: .unroundedRHR),
+            ReplayScenario(effects: .none, data: .perDayAppleWindows),
+            ReplayScenario(effects: .none, data: .noiseOnly),
+            .acute,
+            .slow(.moderate),
+            .slow(.large),
+            .slow(.moderate, data: .perDayAppleWindows),
+            .slow(.large, data: .perDayAppleWindows),
+        ]
+    )
+
+    /// 缩小版（测试用）：1 个种子 × 8 人 × 约 2.5 年 ≈ 20 人年，校准 500 条（R-2-4 的测试预算）。
+    public static let smoke = ReplayConfiguration(
+        populationSeeds: [20_260_923],
+        usersPerSeed: 8,
+        dayRange: 900...930,
+        calibrationSimulations: 500,
+        scenarios: [.null, .acute, .slow(.large)]
+    )
+}

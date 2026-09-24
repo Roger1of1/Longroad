@@ -1,0 +1,124 @@
+import Foundation
+
+/// 一个用户上跑的一种回放 = 注入什么效应 × 数据按什么口径生成。
+/// 同一用户的所有场景共享同一生活计划与同一组噪声：注入跑与同口径的空跑逐夜成对，差别只来自效应本身。
+public struct ReplayScenario: Hashable, Sendable, Comparable {
+
+    /// 注入的效应。
+    public enum Effects: Hashable, Sendable {
+        /// 空假设：没有疾病、没有长期变化。
+        case none
+        /// 感染簇与疫苗簇交替，间隔约 90 天。
+        case acute
+        /// VO2 max 8 周下降、步数 8 周下降、作息不规律 8 周上升，错开放在同一次回放里（三条通道互不相干）。
+        case slow(SlowMagnitude)
+    }
+
+    /// 数据口径。`production` 是生产路径的真实行为；其余是敏感性对照，用来把「算法」与「数据形状」分开。
+    public enum DataVariant: String, Hashable, Sendable, CaseIterable {
+        /// 生产口径：RHR 为整数（WHOOP API）、没戴 WHOOP 的夜让前一周期延长、Apple 窗内的步数与站立按窗累加。
+        case production
+        /// RHR 不取整。
+        case unroundedRHR
+        /// Apple 窗覆盖几个白天就把步数与站立除以几（假设接入层按天均摊），其余同生产口径。
+        case perDayAppleWindows
+        /// 只留 AR(1) 噪声与 RHR 取整：没有饮酒、训练、晚睡、时差、黄体期、热夜、季节、慢波动的生理效应，也没有缺失。
+        /// 日历与标签照旧（周末、训练日、出行仍打标签），量的是方法本身在「理想数据」上的误报。
+        case noiseOnly
+    }
+
+    /// 慢变化的幅度档。
+    public enum SlowMagnitude: String, Hashable, Sendable, CaseIterable, Comparable {
+        /// 约 2 倍规格的实际意义阈 / MCID。
+        case moderate
+        /// 约 4 倍。
+        case large
+
+        public static func < (lhs: SlowMagnitude, rhs: SlowMagnitude) -> Bool {
+            (allCases.firstIndex(of: lhs) ?? 0) < (allCases.firstIndex(of: rhs) ?? 0)
+        }
+
+        /// VO2 max 8 周总变化，mL/kg/min（MCID 1.0，规格 7.2）。
+        public var vo2MaxTotal: Double {
+            switch self {
+            case .moderate: -2.0
+            case .large: -4.0
+            }
+        }
+
+        /// 日步数 8 周总变化（实际意义阈 −1,000，规格 7.3）。
+        public var stepsTotal: Double {
+            switch self {
+            case .moderate: -2_000
+            case .large: -4_000
+            }
+        }
+
+        /// 作息不规律注入的附加抖动 SD，分钟。周内睡眠中点 SD 基线约 35–55 分钟，75 分钟附加抖动约 +40 分钟、
+        /// 120 分钟约 +80 分钟（实际意义阈 +30，规格 7.3）。
+        public var irregularityAddedSD: Double {
+            switch self {
+            case .moderate: 75
+            case .large: 120
+            }
+        }
+
+        public var title: String {
+            switch self {
+            case .moderate: "中等幅度"
+            case .large: "大幅度"
+            }
+        }
+    }
+
+    public let effects: Effects
+    public let data: DataVariant
+
+    public init(effects: Effects, data: DataVariant = .production) {
+        self.effects = effects
+        self.data = data
+    }
+
+    /// 主空跑（生产口径）。
+    public static let null = ReplayScenario(effects: .none)
+    public static let acute = ReplayScenario(effects: .acute)
+    public static func slow(_ magnitude: SlowMagnitude, data: DataVariant = .production) -> ReplayScenario {
+        ReplayScenario(effects: .slow(magnitude), data: data)
+    }
+
+    /// 没有注入效应。
+    public var isNull: Bool { effects == .none }
+
+    /// 同口径的空跑（注入跑的成对对照）。
+    public var pairedNull: ReplayScenario { ReplayScenario(effects: .none, data: data) }
+
+    private var order: (Int, Int) {
+        let effectOrder: Int
+        switch effects {
+        case .none: effectOrder = 0
+        case .acute: effectOrder = 1
+        case .slow(let magnitude): effectOrder = 2 + (SlowMagnitude.allCases.firstIndex(of: magnitude) ?? 0)
+        }
+        return (effectOrder, DataVariant.allCases.firstIndex(of: data) ?? 0)
+    }
+
+    public static func < (lhs: ReplayScenario, rhs: ReplayScenario) -> Bool {
+        lhs.order < rhs.order
+    }
+
+    /// 报告里用的中文名。
+    public var title: String {
+        let base: String
+        switch effects {
+        case .none: base = "空假设"
+        case .acute: base = "急性注入"
+        case .slow(let magnitude): base = "慢变化注入（\(magnitude.title)）"
+        }
+        switch data {
+        case .production: return base
+        case .unroundedRHR: return base + "·RHR 不取整"
+        case .perDayAppleWindows: return base + "·Apple 窗按天均摊"
+        case .noiseOnly: return base + "·只有噪声"
+        }
+    }
+}

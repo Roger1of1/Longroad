@@ -1,0 +1,57 @@
+import Foundation
+import ModelEngine
+
+/// 一个用户全部回放的汇总（轨迹本身不留，只留统计要用的量）。
+public struct UserOutcome: Sendable, Equatable {
+    public let seedIndex: Int
+    public let userIndex: Int
+    public let cohort: UserTraits.Cohort
+    /// 平均每周饮酒夜数（按饮酒分层看红色率）。
+    public let drinkingNightsPerWeek: Double
+    public let days: Int
+    /// 空假设类场景的计数。
+    public let nullTallies: [ReplayScenario: NullTally]
+    /// 各空假设场景的残差诊断（生产口径与「只有噪声」对照，把方法本身与生活扰动分开）。
+    public let diagnostics: [ReplayScenario: ResidualDiagnostics]
+    /// 空跑里每次红色的成因。
+    public let redAttributions: [RedAttribution]
+    /// 空跑里确认层全部残差夜的成因计数（红色成因的基线占比）。
+    public let nightAttributions: AttributionCounts
+    /// 空跑里的全部校准（φ、h）。
+    public let calibrations: [ARCalibrationResult]
+    /// 注入跑里每个效应的结果（现行规则）。
+    public let effectOutcomes: [EffectOutcome]
+    /// 确认层反事实。
+    public let acuteVariants: [CUSUMVariant: VariantTally]
+    /// 长期层反事实（在引擎发现上收紧）。
+    public let longTermVariants: [LongTermVariant: VariantTally]
+    /// 行为层反事实（离线重评）。
+    public let behaviorVariants: [BehaviorVariant: VariantTally]
+    /// 候选参数组合的推送合计与检出。
+    public let bundles: [ReplayBundle: BundleTally]
+
+    public init(
+        seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
+        nullTallies: [ReplayScenario: NullTally], diagnostics: [ReplayScenario: ResidualDiagnostics],
+        redAttributions: [RedAttribution], nightAttributions: AttributionCounts,
+        calibrations: [ARCalibrationResult], effectOutcomes: [EffectOutcome],
+        acuteVariants: [CUSUMVariant: VariantTally], longTermVariants: [LongTermVariant: VariantTally],
+        behaviorVariants: [BehaviorVariant: VariantTally], bundles: [ReplayBundle: BundleTally]
+    ) {
+        self.seedIndex = seedIndex
+        self.userIndex = userIndex
+        self.cohort = cohort
+        self.drinkingNightsPerWeek = drinkingNightsPerWeek
+        self.days = days
+        self.nullTallies = nullTallies
+        self.diagnostics = diagnostics
+        self.redAttributions = redAttributions
+        self.nightAttributions = nightAttributions
+        self.calibrations = calibrations
+        self.effectOutcomes = effectOutcomes
+        self.acuteVariants = acuteVariants
+        self.longTermVariants = longTermVariants
+        self.behaviorVariants = behaviorVariants
+        self.bundles = bundles
+    }
+}

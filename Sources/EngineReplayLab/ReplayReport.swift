@@ -1,0 +1,398 @@
+import Foundation
+import ModelEngine
+
+/// 把回放结果渲染成 Markdown（`docs/replay-results.md` 里两个标记之间的生成段）。只做排版与对照，不做任何统计之外的判断；
+/// 原因分析与建议参数是人写的，放在标记之外，重跑命令不会覆盖。
+public enum ReplayReport {
+
+    public static let beginMarker = "<!-- replay-results:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+    public static let endMarker = "<!-- replay-results:end -->"
+
+    /// 把生成段嵌进文档：有标记就替换两个标记之间的内容，没有就追加在末尾。
+    public static func embed(_ generated: String, into document: String) -> String {
+        guard let begin = document.range(of: beginMarker),
+              let end = document.range(of: endMarker, range: begin.upperBound..<document.endIndex) else {
+            return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + beginMarker + "\n" + generated + endMarker + "\n"
+        }
+        return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
+    }
+
+    public static func markdown(_ results: ReplayResults, command: String) -> String {
+        var out = ""
+        out += runInfo(results, command: command)
+        out += verdicts(results)
+        out += nullScenarios(results)
+        out += subgroups(results)
+        out += findingBreakdown(results)
+        out += redCauses(results)
+        out += effects(results)
+        out += acuteVariants(results)
+        out += longTermVariants(results)
+        out += behaviorVariants(results)
+        out += bundles(results)
+        return out
+    }
+
+    // MARK: - 运行信息
+
+    static func runInfo(_ results: ReplayResults, command: String) -> String {
+        let configuration = results.configuration
+        let days = results.outcomes.reduce(0) { $0 + $1.days }
+        let null = results.nullTally()
+        let seeds = configuration.populationSeeds.map(String.init).joined(separator: "、")
+        return """
+        ### A. 运行信息
+
+        - 引擎 `ModelEngine` \(ModelEngine.version)；生成命令 `\(command)`
+        - 总体种子 \(seeds)，每个种子 \(configuration.usersPerSeed) 人，共 \(results.outcomes.count) 人；\
+        每人 \(configuration.dayRange.lowerBound)–\(configuration.dayRange.upperBound) 夜，合计 \(fixed(Double(days) / 365.25, 1)) 人年\
+        （确认层激活 \(fixed(Double(null.cusumDays) / 365.25, 1)) 人年）
+        - AR(1) 校准 \(configuration.calibrationSimulations) 条模拟路径；场景 \(configuration.scenarios.map(\.title).joined(separator: "、"))
+        - 率的口径：次数 ÷（该层激活天数 ÷ 365.25），即「每激活人年」。红色事件 = 7 天内的红色并为一次；\
+        含误报的周报 = 长期层或行为层至少一条发现落在该周。
+
+
+        """
+    }
+
+    // MARK: - 结论表
+
+    static func verdicts(_ results: ReplayResults) -> String {
+        let null = results.nullTally()
+        let red = NullTally.rate(null.redEvents, perDays: null.cusumDays)
+        let longTerm = NullTally.rate(null.longTermTotal, perDays: null.longTermDays)
+        let behavior = NullTally.rate(null.behaviorTotal, perDays: null.behaviorDays)
+        let weeks = NullTally.rate(null.findingWeeks, perDays: null.behaviorDays)
+        let pushes = red.flatMap { r in weeks.map { r + $0 } }
+        let infection = results.effectOutcomes.filter { $0.kind == .infection && $0.scenario == .acute }
+        let sensitivity = infection.isEmpty ? nil : Double(infection.filter(\.detected).count) / Double(infection.count)
+        var rows: [[String]] = []
+        func add(_ target: SpecTarget, _ value: Double?, display: String) {
+            let verdict = value.map { target.isMet(by: $0) ? "达标" : "**不达标**" } ?? "未评估"
+            rows.append([target.metric, target.target, target.source, display, verdict])
+        }
+        add(.acuteRed, red, display: fixed(red))
+        add(.longTerm, longTerm, display: fixed(longTerm))
+        add(.behavior, behavior, display: fixed(behavior))
+        add(.pushesSuccess, pushes, display: fixed(pushes))
+        add(.pushesBudget, pushes, display: fixed(pushes))
+        let interval = wilsonInterval(successes: infection.filter(\.detected).count, total: infection.count)
+        add(.infectionSensitivity, sensitivity, display: percent(sensitivity) + (interval.map { "（95% 区间 \(percentRange($0))）" } ?? ""))
+        let yellow = NullTally.rate(null.yellowClusters, perDays: null.acuteRulesDays)
+        rows.append(["急性层黄色簇（R2 候选）/ 激活人年", "规格未给", "规格 7.1「只记录」", fixed(yellow), "—"])
+        let kiviniemi = null.swcDays > 0 ? Double(null.kiviniemiDays) / Double(null.swcDays) : nil
+        rows.append(["SWC 日级触发（Kiviniemi）占激活日", "规格未给", "规格 5.5；动作 D 的触发之一（8.2）", percent(kiviniemi), "—"])
+        return "### B. 结论表（空假设 = 生产口径；感染检出 = 急性注入）\n\n"
+            + table(["指标", "规格目标", "出处", "回放结果", "判定"], rows) + "\n"
+    }
+
+    // MARK: - 空假设场景
+
+    static func nullScenarios(_ results: ReplayResults) -> String {
+        let rows = results.configuration.scenarios.filter(\.isNull).map { scenario -> [String] in
+            let t = results.nullTally(scenario)
+            return [scenario.title] + nullColumns(t)
+        }
+        return "### C. 空假设：各层误报率（四种数据口径）\n\n"
+            + table(nullHeader(first: "场景"), rows)
+            + "\n红色、红色事件、越阈段按确认层激活人年；黄簇按急性规则激活人年；长期、行为按各自激活人年；"
+            + "Kiviniemi 为触发日占 SWC 激活日的比例；周报为含误报发现的周数按行为层激活人年。\n\n"
+    }
+
+    static func nullHeader(first: String) -> [String] {
+        [first, "人数", "确认层人年", "红色", "红色事件", "越阈段", "黄簇", "长期", "长期段", "行为", "行为段", "Kiviniemi", "误报周报"]
+    }
+
+    static func nullColumns(_ t: NullTally) -> [String] {
+        [
+            "\(t.users)",
+            fixed(Double(t.cusumDays) / 365.25, 1),
+            fixed(NullTally.rate(t.reds, perDays: t.cusumDays)),
+            fixed(NullTally.rate(t.redEvents, perDays: t.cusumDays)),
+            fixed(NullTally.rate(t.overThresholdEpisodes, perDays: t.cusumDays)),
+            fixed(NullTally.rate(t.yellowClusters, perDays: t.acuteRulesDays)),
+            fixed(NullTally.rate(t.longTermTotal, perDays: t.longTermDays)),
+            fixed(NullTally.rate(t.longTermEpisodes, perDays: t.longTermDays)),
+            fixed(NullTally.rate(t.behaviorTotal, perDays: t.behaviorDays)),
+            fixed(NullTally.rate(t.behaviorEpisodes, perDays: t.behaviorDays)),
+            percent(t.swcDays > 0 ? Double(t.kiviniemiDays) / Double(t.swcDays) : nil),
+            fixed(NullTally.rate(t.findingWeeks, perDays: t.behaviorDays)),
+        ]
+    }
+
+    // MARK: - 亚组
+
+    static func subgroups(_ results: ReplayResults) -> String {
+        var rows: [[String]] = []
+        let cohortTitles: [UserTraits.Cohort: String] = [
+            .male: "男", .femaleTracked: "女·有经期记录", .femaleUntracked: "女·无经期记录",
+        ]
+        for cohort in UserTraits.Cohort.allCases {
+            rows.append([cohortTitles[cohort] ?? cohort.rawValue] + nullColumns(results.nullTally(cohort: cohort)))
+        }
+        let tiers: [(String, (Double) -> Bool)] = [
+            ("不喝酒", { $0 == 0 }),
+            ("饮酒 ≤1.5 夜/周", { $0 > 0 && $0 <= 1.5 }),
+            ("饮酒 >1.5 夜/周", { $0 > 1.5 }),
+        ]
+        for (title, predicate) in tiers {
+            let tally = results.outcomes.filter { predicate($0.drinkingNightsPerWeek) }
+                .compactMap { $0.nullTallies[.null] }.reduce(NullTally(), +)
+            rows.append([title] + nullColumns(tally))
+        }
+        for (index, seed) in results.configuration.populationSeeds.enumerated() {
+            rows.append(["种子 \(seed)"] + nullColumns(results.nullTally(seedIndex: index)))
+        }
+        let perUser = results.perUserRedEventRates().sorted()
+        let above3 = perUser.filter { $0 > 3 }.count
+        let above6 = perUser.filter { $0 > 6 }.count
+        return "### D. 亚组（生产口径空假设）\n\n" + table(nullHeader(first: "亚组"), rows)
+            + "\n每人红色事件率的分布（每激活人年）：中位 \(fixed(quantile(perUser, 0.5)))、P75 \(fixed(quantile(perUser, 0.75)))、"
+            + "P90 \(fixed(quantile(perUser, 0.9)))、最大 \(fixed(perUser.last))；"
+            + ">3 的用户 \(above3)/\(perUser.count)，>6 的用户 \(above6)/\(perUser.count)。\n\n"
+    }
+
+    // MARK: - 发现分类
+
+    static func findingBreakdown(_ results: ReplayResults) -> String {
+        let null = results.nullTally()
+        let names: [FeatureKey: String] = [.vo2Max: "VO2 max", .walkingSpeed: "步速", .sleepRHR: "睡眠 RHR"]
+        let longTermRows = LongTermCategory.reportOrder.map { category -> [String] in
+            [
+                "\(names[category.key] ?? category.key.rawValue) \(category.isImprovement ? "好转" : "恶化")",
+                "\(null.longTermFindings[category] ?? 0)",
+                fixed(NullTally.rate(null.longTermFindings[category] ?? 0, perDays: null.longTermDays)),
+            ]
+        }
+        let behaviorRows = [(FeatureKey.steps, "步数下降"), (.sleepOnsetShift, "睡眠中点 SD 上升")].map { key, title in
+            [
+                title,
+                "\(null.behaviorFindings[key] ?? 0)",
+                fixed(NullTally.rate(null.behaviorFindings[key] ?? 0, perDays: null.behaviorDays)),
+            ]
+        }
+        return "### E. 长期层与行为层的发现分类（生产口径空假设）\n\n"
+            + table(["长期层", "次数", "每激活人年"], longTermRows) + "\n"
+            + table(["行为层", "次数", "每激活人年"], behaviorRows) + "\n"
+    }
+
+    // MARK: - 红色成因与残差诊断
+
+    static func redCauses(_ results: ReplayResults) -> String {
+        let reds = AttributionCounts(results.redAttributions)
+        let nights = results.nightAttributions
+        let items: [(String, KeyPath<AttributionCounts, Int>)] = [
+            ("窗内饮酒（当夜或前 3 夜）", \.drinking),
+            ("窗内 ≥2 夜饮酒", \.multiNightDrinking),
+            ("大强度训练（白天 d−5…d−1，能影响窗内各夜）", \.heavyTraining),
+            ("当夜黄体期", \.luteal),
+            ("出行跨 ≥2 时区 / 时差反应", \.travel),
+            ("窗内热夜", \.hotNight),
+            ("窗内假期", \.holiday),
+            ("当夜或前夜周末 / 偶发晚睡", \.lateOrWeekend),
+            ("当夜带 R0 标签（红色：×1.5 后仍越阈）", \.hasContextLabel),
+            ("以上生理扰动都不沾（饮酒、训练、黄体期、时差、热夜）", \.unexplained),
+            ("当天的 h 出自 φ 取 0 的校准（残差不足 30）", \.calibratedWithZeroPhi),
+        ]
+        let rows = items.map { title, item -> [String] in
+            let red = reds.share(item)
+            let base = nights.share(item)
+            let ratio = red.flatMap { r in base.flatMap { $0 > 0 ? r / $0 : nil } }
+            return [title, percent(red), percent(base), ratio.map { "×" + fixed($0, 1) } ?? "—"]
+        }
+        let calibrations = results.calibrations
+        let phis = calibrations.map(\.phi).sorted()
+        let thresholds = calibrations.map(\.threshold).sorted()
+        let zeroPhi = calibrations.filter { $0.phi == 0 }.count
+        var out = "### F. 红色成因与确认层残差诊断（生产口径空假设）\n\n"
+            + "共 \(reds.total) 次红色、\(nights.total) 个残差夜。成因不互斥；基线 = 同一判据在确认层全部残差夜上的占比，"
+            + "倍数 = 占红色 ÷ 基线（≈1 说明这类夜并不比平常更容易红）：\n\n"
+            + table(["成因", "占红色", "占全部残差夜", "倍数"], rows)
+            + "\n校准 \(calibrations.count) 次：φ 中位 \(fixed(quantile(phis, 0.5)))（四分位 \(fixed(quantile(phis, 0.25)))–\(fixed(quantile(phis, 0.75)))），"
+            + "h 中位 \(fixed(quantile(thresholds, 0.5)))（四分位 \(fixed(quantile(thresholds, 0.25)))–\(fixed(quantile(thresholds, 0.75)))）；"
+            + "φ 估不出而取 0 的校准 \(zeroPhi) 次。\n\n"
+        let scenarios: [ReplayScenario] = [.null, ReplayScenario(effects: .none, data: .noiseOnly)]
+        for scenario in scenarios {
+            guard let diagnostics = results.diagnostics(scenario) else { continue }
+            out += "确认层残差（RHR 基线 z，\(scenario.title)）：干净夜（无 R0 标签、非外源）z 的 SD = \(fixed(diagnostics.cleanSD))（校准假设 1）；"
+                + "全部残差夜 z ≥ 2 的占 \(percent(diagnostics.fractionAtLeastTwo))（标准正态 2.3%）；"
+                + "基线 MAD ≤ 1 bpm 的夜占 \(percent(diagnostics.fractionMADAtMostOne))。\n\n"
+        }
+        return out
+    }
+
+    // MARK: - 有效应
+
+    static func effects(_ results: ReplayResults) -> String {
+        var rows: [[String]] = []
+        let groups = Dictionary(grouping: results.effectOutcomes) { EffectGroup(kind: $0.kind, scenario: $0.scenario) }
+        for group in groups.keys.sorted() {
+            let outcomes = groups[group] ?? []
+            rows.append(effectRow(title: group.kind.title, scenario: group.scenario.title, outcomes))
+        }
+        let infections = results.effectOutcomes.filter { $0.kind == .infection && $0.scenario == .acute }
+        let acuteTitle = ReplayScenario.acute.title
+        rows.append(effectRow(title: "感染簇·峰值 RHR < 6.5 bpm", scenario: acuteTitle, infections.filter { $0.size < 6.5 }))
+        rows.append(effectRow(title: "感染簇·峰值 RHR ≥ 6.5 bpm", scenario: acuteTitle, infections.filter { $0.size >= 6.5 }))
+        let cohortTitles: [UserTraits.Cohort: String] = [.male: "男", .femaleTracked: "女·有经期记录", .femaleUntracked: "女·无经期记录"]
+        for cohort in UserTraits.Cohort.allCases {
+            let title = "感染簇·\(cohortTitles[cohort] ?? cohort.rawValue)"
+            rows.append(effectRow(title: title, scenario: acuteTitle, infections.filter { $0.cohort == cohort }))
+        }
+        return "### G. 有效应：检出率与检出延迟\n\n"
+            + table(["效应", "场景", "次数", "检出率", "95% 区间", "同窗背景", "延迟中位（四分位）", "R2 黄", "R3 撤销"], rows)
+            + "\n检出判据：感染 / 疫苗 = 确认层红色（窗 = 簇首夜至簇末 + 2 夜 / 首夜起 6 夜）；VO2 = 长期层 VO2 max 恶化发现；"
+            + "步数 = 行为层步数发现；作息 = 行为层睡眠中点 SD 发现（窗 = 开始后 112 夜）。同窗背景 = 成对空跑在同一窗口同一判据命中的比例；"
+            + "延迟从效应首夜算，单位夜（0 = 首夜当晚）。95% 区间是 Wilson 区间，把每个效应当独立样本；同一用户的几次效应相关，"
+            + "真实区间略宽。\n\n"
+    }
+
+    static func effectRow(title: String, scenario: String, _ outcomes: [EffectOutcome]) -> [String] {
+        let n = outcomes.count
+        func share(_ count: Int) -> String { n > 0 ? percent(Double(count) / Double(n)) : "—" }
+        let delays = outcomes.compactMap(\.delay).sorted().map(Double.init)
+        let isAcute = outcomes.first.map { $0.kind == .infection || $0.kind == .vaccine } ?? false
+        return [
+            title, scenario, "\(n)",
+            share(outcomes.filter(\.detected).count),
+            wilsonInterval(successes: outcomes.filter(\.detected).count, total: n).map(percentRange) ?? "—",
+            share(outcomes.filter(\.backgroundHit).count),
+            delays.isEmpty ? "—" : "\(fixed(quantile(delays, 0.5), 0))（\(fixed(quantile(delays, 0.25), 0))–\(fixed(quantile(delays, 0.75), 0))）",
+            isAcute ? share(outcomes.filter { $0.yellowDelay != nil }.count) : "—",
+            outcomes.first?.kind == .vaccine ? share(outcomes.filter(\.revoked).count) : "—",
+        ]
+    }
+
+    // MARK: - 反事实
+
+    static func acuteVariants(_ results: ReplayResults) -> String {
+        let rows = CUSUMVariant.catalog.map { variant -> [String] in
+            let tally = results.acuteVariant(variant)
+            let infection = tally.detections.filter { $0.key.kind == .infection }.values.reduce(DetectionTally(), +)
+            let vaccine = tally.detections.filter { $0.key.kind == .vaccine }.values.reduce(DetectionTally(), +)
+            let delays = infection.delays.sorted().map(Double.init)
+            return [
+                variant.name,
+                fixed(NullTally.rate(tally.nullEvents, perDays: tally.nullExposureDays)),
+                fixed(NullTally.rate(tally.nullMergedEvents, perDays: tally.nullExposureDays)),
+                percent(infection.rate),
+                percent(infection.backgroundRate),
+                delays.isEmpty ? "—" : fixed(quantile(delays, 0.5), 0),
+                percent(vaccine.rate),
+            ]
+        }
+        return "### H. 反事实：确认层（同一轨迹离线重算，「现行」与引擎逐位一致）\n\n"
+            + table(["变体", "空假设红色 / 人年", "红色事件 / 人年", "感染检出", "感染同窗背景", "感染延迟中位", "疫苗簇红色"], rows)
+            + "\n红色 = 原始次数；红色事件 = 7 天内合并（结论表的口径）。门 = 确认成立时还要当夜或前 2 夜呼吸率或皮温的基线 z 达到该值，"
+            + "否则不报、不清零；SD 标准化 = 残差除以截至上次校准的干净残差 SD。\n\n"
+    }
+
+    static func longTermVariants(_ results: ReplayResults) -> String {
+        let magnitudes = ReplayScenario.SlowMagnitude.allCases
+        let rows = LongTermVariant.catalog.map { variant -> [String] in
+            let tally = results.longTermVariant(variant)
+            return [variant.name, fixed(NullTally.rate(tally.nullEvents, perDays: tally.nullExposureDays))]
+                + magnitudes.map { percent(tally.detections[EffectGroup(kind: .vo2MaxDecline, scenario: .slow($0))]?.rate) }
+        }
+        return "### I. 反事实：长期层（在引擎发现上收紧）\n\n"
+            + table(["变体", "空假设发现 / 人年"] + magnitudes.map { "VO2 下降检出（\($0.title)）" }, rows) + "\n"
+    }
+
+    static func behaviorVariants(_ results: ReplayResults) -> String {
+        let magnitudes = ReplayScenario.SlowMagnitude.allCases
+        let kinds: [EffectOutcome.Kind] = [.stepsDecline, .sleepIrregularity]
+        let rows = BehaviorVariant.catalog.map { variant -> [String] in
+            let tally = results.behaviorVariant(variant)
+            var row = [variant.name, fixed(NullTally.rate(tally.nullEvents, perDays: tally.nullExposureDays))]
+            for kind in kinds {
+                for magnitude in magnitudes {
+                    row.append(percent(tally.detections[EffectGroup(kind: kind, scenario: .slow(magnitude))]?.rate))
+                }
+            }
+            return row
+        }
+        var header = ["变体", "空假设发现 / 人年"]
+        for kind in kinds {
+            for magnitude in magnitudes {
+                header.append("\(kind == .stepsDecline ? "步数" : "中点 SD")（\(magnitude.title)）")
+            }
+        }
+        return "### J. 反事实：行为层（按引擎节拍离线重评，「现行」与引擎逐位一致）\n\n" + table(header, rows) + "\n"
+    }
+
+    static func bundles(_ results: ReplayResults) -> String {
+        let magnitude = ReplayScenario.SlowMagnitude.large
+        let rows = ReplayBundle.catalog.map { bundle -> [String] in
+            let tally = results.bundle(bundle)
+            let infection = tally.detections.filter { $0.key.kind == .infection }.values.reduce(DetectionTally(), +)
+            return [
+                bundle.name,
+                fixed(NullTally.rate(tally.redEvents, perDays: tally.cusumDays)),
+                fixed(NullTally.rate(tally.findingWeeks, perDays: tally.behaviorDays)),
+                fixed(tally.pushesPerYear),
+                fixed(tally.pushesUpperBoundPerYear),
+                percent(infection.rate),
+                percent(tally.detections[EffectGroup(kind: .stepsDecline, scenario: .slow(magnitude))]?.rate),
+                percent(tally.detections[EffectGroup(kind: .sleepIrregularity, scenario: .slow(magnitude))]?.rate),
+            ]
+        }
+        return "### K. 候选参数组合：无意义推送合计（长期层保持现行）\n\n"
+            + table(
+                ["组合", "红色事件 / 人年", "误报周报 / 人年", "无意义推送 / 人年", "推送上界 / 人年", "感染检出", "步数（大幅度）", "中点 SD（大幅度）"],
+                rows
+            )
+            + "\n规格目标：无意义推送 ≤ 6 / 年（规格 2）、≤ 12 / 年（规格 7.4）；感染检出约 70–80%（规格 7.1）。"
+            + "无意义推送按红色事件（7 天合并）计；推送上界按原始红色计（规格 7.1 允许同一事件 7 天内再报 1 次升级，"
+            + "实际推送介于两者之间）。行为层的「红色后 14 天屏蔽」按该组合自己的红色算。\n\n"
+    }
+
+    // MARK: - 排版
+
+    static func table(_ header: [String], _ rows: [[String]]) -> String {
+        var out = "| " + header.joined(separator: " | ") + " |\n"
+        out += "|" + header.map { _ in "---" }.joined(separator: "|") + "|\n"
+        for row in rows {
+            out += "| " + row.joined(separator: " | ") + " |\n"
+        }
+        return out
+    }
+
+    /// 固定小数位，POSIX 区域、不分组（报告逐字节可重现，不随系统语言变）。
+    static func fixed(_ value: Double?, _ digits: Int = 2) -> String {
+        guard let value, value.isFinite else { return "—" }
+        return value.formatted(
+            .number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(digits)).grouping(.never)
+        )
+    }
+
+    static func percent(_ value: Double?) -> String {
+        guard let value, value.isFinite else { return "—" }
+        return fixed(value * 100, 0) + "%"
+    }
+
+    /// 比例的 95% Wilson 区间（Wilson 1927）；n = 0 为 nil。
+    static func wilsonInterval(successes: Int, total n: Int) -> ClosedRange<Double>? {
+        guard n > 0 else { return nil }
+        let z = 1.959_964
+        let p = Double(successes) / Double(n)
+        let nd = Double(n)
+        let denominator = 1 + z * z / nd
+        let center = (p + z * z / (2 * nd)) / denominator
+        let halfWidth = z * (p * (1 - p) / nd + z * z / (4 * nd * nd)).squareRoot() / denominator
+        return max(0, center - halfWidth)...min(1, center + halfWidth)
+    }
+
+    static func percentRange(_ range: ClosedRange<Double>) -> String {
+        fixed(range.lowerBound * 100, 0) + "–" + percent(range.upperBound)
+    }
+
+    /// 线性插值分位数（R type 7）；空数组 nil。
+    static func quantile(_ sorted: [Double], _ p: Double) -> Double? {
+        guard !sorted.isEmpty else { return nil }
+        let position = p * Double(sorted.count - 1)
+        let lower = Int(position.rounded(.down))
+        let upper = min(lower + 1, sorted.count - 1)
+        let weight = position - Double(lower)
+        return sorted[lower] * (1 - weight) + sorted[upper] * weight
+    }
+}
