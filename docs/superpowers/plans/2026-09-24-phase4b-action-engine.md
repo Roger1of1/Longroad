@@ -21,7 +21,7 @@
 | 与通知决策的接口（W 候选接 Task 12 的口） | Task 14 规则 F（周选择）、Task 16（`NotificationCoordinator` 接线） |
 | 冷却、去重、抑制（急性、设备不一致、校准中） | Task 13（冷启动开放表、急性激活）、Task 14（冷却、抑制矩阵） |
 | 落库事件与幂等 | Task 16（事件表、粘性决定、安全降级） |
-| 需要真实数据校准的参数清单 | 文末（接阶段 4 清单第 19 条之后，第 20–35 条） |
+| 需要真实数据校准的参数清单 | 文末（接阶段 4 清单第 19 条之后，第 20–37 条；36、37 为 Task 15 补） |
 
 ---
 
@@ -527,12 +527,14 @@ public struct ActionAdoption: Sendable, Equatable, Codable {
 }
 public enum AdoptionWindow: Sendable, Equatable { case closesAt(Date), nextMainSleep }
 public enum AdoptionJudge {
-    public static func window(for decision: DailyActionDecision, calendar: Calendar) -> AdoptionWindow?   // E 为 nil
+    public static func window(for decision: DailyActionDecision, calendar: Calendar) -> AdoptionWindow?   // E 与没投放的决定为 nil
+    public static func window(for decision: WeeklyActionDecision) -> AdoptionWindow?                     // 送达 + 7 天；不给 W 为 nil
+    public static func weeklyInterval(deliverAt: Date) -> DateInterval                                   // [送达, 送达 + 7 天)
     public static func walk(minutes n: Int, adoptedWalkMinutes: Double, stepsWindowToday: Double?, stepsWindowYesterday: Double?) -> AdoptionOutcome
     public static func bedtime(targetMinuteOfDay x: Int, nextNight: SleepNight?) -> AdoptionOutcome
     public static func extraSleep(minutes m: Int, lastNight: SleepNight, nextNight: SleepNight?) -> AdoptionOutcome
-    public static func easyDay(workouts: [WorkoutRecord]) -> AdoptionOutcome
-    public static func weeklyAerobic(workouts: [WorkoutRecord], vo2SampleDates: [Date], window: DateInterval) -> AdoptionOutcome
+    public static func easyDay(workouts: [WorkoutRecord]?) -> AdoptionOutcome                             // nil = 读不到（≠ 没有锻炼）
+    public static func weeklyAerobic(workouts: [WorkoutRecord]?, vo2SampleDates: [Date]?, window: DateInterval) -> AdoptionOutcome  // 任一 nil → 不可判
 }
 public enum CalibrationOutcome: String, Sendable, Codable { case calibrated, cappedAtStrictest, insufficientData }
 public struct GridPoint: Sendable, Equatable, Codable { public let source: TriggerSource; public let value: Double; public let episodes: Int; public let countedDays: Int }
@@ -548,6 +550,7 @@ public struct TriggerCalibrationState: Sendable, Equatable, Codable {
     public var thresholds: TriggerThresholds
     public var outcomes: [TriggerSource: CalibrationOutcome]
     public static let initial: TriggerCalibrationState        // thresholds = .spec
+    public func thresholds(forFirstScoredDayIndex: Int?) -> TriggerThresholds   // 首个打分日对得上用校准值，否则 .spec
 }
 public enum TriggerCalibrator {
     public static func isDue(state: TriggerCalibrationState, firstScoredDayIndex: Int?, todayDayIndex: Int) -> Bool
@@ -566,6 +569,14 @@ public enum TriggerCalibrator {
 | C | 次一个主睡眠出现 | 次夜 TST ≥ 昨夜 TST + 0.6 M | 任一 TST 缺 |
 | D | 决定当地日 24:00 + 2 h | 当日无锻炼 → 采纳（规格原文）；有锻炼且全部带区间：合计 zone 1–2 占比 ≥ 0.7 且 zone 4–5 < 300 s | 有锻炼但缺区间（见附录 B 第 3 条：Apple 区间在 Xcode 27 前为空、WHOOP 锻炼未入库） |
 | W | 送达 + 7 天 | 窗内 ≥ 1 次户外走 / 跑 / 徒步 ≥ 20 分钟，且窗内 ≥ 1 个合格 VO2 max 样本（规格「同时产生 VO2 max 观测」）；区间在时再查「≥ 15 分钟 zone 4 以上」 | HealthKit 读不到 |
+
+实现注（Task 15 落地时补的可执行细节，Task 16 按此取输入）：
+- 没投放的决定（`!isIssued`，如 12:00 后才决定的 A）与 E 巩固句不判采纳（`window` 为 nil）：没显示过的动作谈不上采纳，也不该进采纳率。
+- A 的两条判据是「或」：会话那条不成立而步数那条判不出 → 不可判（不只是「无会话」）。
+- D / W 的锻炼先按规格 4.2 合成「一次训练」（`WorkoutDeduplicator.merge`），区间取 Apple 的，Apple 的不可用时回退同一次训练的 WHOOP `zone_durations`（规格 8.2 D 原文的回退；`MergedWorkout` 的注释把这一步留给动作引擎）。D 按当日各次训练**合计**判；有训练缺区间但已知的 zone 4–5 已 ≥ 300 s → 未采纳（缺的只会更多），否则不可判。
+- D / W 的锻炼与 W 的 VO2 max 样本是可选输入：nil = 读不到（HealthKit 锁屏、当天的 WHOOP 锻炼还没拉取）→ 不可判。**「读不到」不能传空数组**，否则 D 会被判成「无锻炼 → 采纳」。Task 16 只在当天的 Apple 与 WHOOP 锻炼都取到后才给数组。
+- B / C 的「下一个主睡眠」= 周期 t + 1 的主睡眠；周期 t + 1 已结算却没有主睡眠 → 不可判。
+- 窗口的钟点按当地日历（跨夏令时按当地钟面，不是「零点 + n 小时」）；W 的 7 天按秒（与周选择的 28 天同一算术）。
 
 **规则 B：校准**（R-A13）
 - 时机：`isDue` ⇔ 首个打分日已知 ∧ today ≥ first + 60 ∧ `state.firstScoredDayIndex != first`（没校准过，或重新冷启动后首个打分日变了）。
@@ -752,6 +763,8 @@ Mac 工具（`dv-inspect`）能读到新事件（`actionDecision`、`actionAdopt
 | 33 | N：打分夜 < 90 恒 25、典型步数 28 日中位（R-A7） | `ActionConstants.Parameters` | N 的分布；A 采纳与 N 的关系 | N 几乎恒顶格 45 → 目标步数按 Roger 近 90 天中位重设（需 Roger 同意） |
 | 34 | 急性激活 = 黄或 7 天内红（R-A16） | `ActionConstants.Triggers` | 红后第 1–7 天被挡的 A 次数 | — （安全方向，只记录） |
 | 35 | E 巩固句（R-A17） | 选择器 | 巩固句频率、之后次日的动作 | 巩固句 > 每周 2 次 → 只在连续 2 天采纳后出 |
+| 36 | 采纳窗口宽限：A 20:00 + 2 h、D 24:00 + 2 h（裁定值，Task 15） | `ActionConstants.Adoption.closingGraceSeconds` | 判定时刻之后才到库的步数分桶与锻炼（按 `updatedAt`）占比 | 迟到 > 5% → 宽限延到 4 h |
+| 37 | W 采纳：徒步算户外有氧、「户外」由窗内合格 VO2 max 样本兜住、区间在时 zone 4–5 ≥ 15 分钟；D：各次训练合计、有训练缺区间但已知 zone 4–5 ≥ 300 s 判未采纳（裁定值，Task 15） | `ActionConstants.Adoption`、`AdoptionJudge` | 有合格锻炼却没有 VO2 样本（因而判未采纳）的周数；D 有训练缺区间时「已知超限 → 未采纳」的比例 | W 常因「有锻炼没样本」判未采纳 → 交 Roger 裁是否去掉样本条件 |
 
 ---
 
