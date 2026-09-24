@@ -22,8 +22,15 @@ public struct ReplayResults: Sendable, Equatable {
             .reduce(NullTally(), +)
     }
 
-    public var diagnostics: ResidualDiagnostics {
-        outcomes.map(\.diagnostics).reduce(ResidualDiagnostics(), +)
+    /// 某空假设场景的残差诊断合计；配置里没有该场景时为 nil。
+    public func diagnostics(_ scenario: ReplayScenario = .null) -> ResidualDiagnostics? {
+        guard configuration.scenarios.contains(scenario) else { return nil }
+        return outcomes.compactMap { $0.diagnostics[scenario] }.reduce(ResidualDiagnostics(), +)
+    }
+
+    /// 空跑里确认层全部残差夜的成因计数（红色成因的基线占比）。
+    public var nightAttributions: AttributionCounts {
+        outcomes.map(\.nightAttributions).reduce(AttributionCounts(), +)
     }
 
     public var redAttributions: [RedAttribution] {

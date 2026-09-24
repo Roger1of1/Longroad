@@ -11,10 +11,12 @@ public struct UserOutcome: Sendable, Equatable {
     public let days: Int
     /// 空假设类场景的计数。
     public let nullTallies: [ReplayScenario: NullTally]
-    /// 空跑（`.null`）的残差诊断。
-    public let diagnostics: ResidualDiagnostics
+    /// 各空假设场景的残差诊断（生产口径与「只有噪声」对照，把方法本身与生活扰动分开）。
+    public let diagnostics: [ReplayScenario: ResidualDiagnostics]
     /// 空跑里每次红色的成因。
     public let redAttributions: [RedAttribution]
+    /// 空跑里确认层全部残差夜的成因计数（红色成因的基线占比）。
+    public let nightAttributions: AttributionCounts
     /// 空跑里的全部校准（φ、h）。
     public let calibrations: [ARCalibrationResult]
     /// 注入跑里每个效应的结果（现行规则）。
@@ -30,8 +32,9 @@ public struct UserOutcome: Sendable, Equatable {
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
-        nullTallies: [ReplayScenario: NullTally], diagnostics: ResidualDiagnostics,
-        redAttributions: [RedAttribution], calibrations: [ARCalibrationResult], effectOutcomes: [EffectOutcome],
+        nullTallies: [ReplayScenario: NullTally], diagnostics: [ReplayScenario: ResidualDiagnostics],
+        redAttributions: [RedAttribution], nightAttributions: AttributionCounts,
+        calibrations: [ARCalibrationResult], effectOutcomes: [EffectOutcome],
         acuteVariants: [CUSUMVariant: VariantTally], longTermVariants: [LongTermVariant: VariantTally],
         behaviorVariants: [BehaviorVariant: VariantTally], bundles: [ReplayBundle: BundleTally]
     ) {
@@ -43,6 +46,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.nullTallies = nullTallies
         self.diagnostics = diagnostics
         self.redAttributions = redAttributions
+        self.nightAttributions = nightAttributions
         self.calibrations = calibrations
         self.effectOutcomes = effectOutcomes
         self.acuteVariants = acuteVariants

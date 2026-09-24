@@ -76,7 +76,8 @@ public enum ReplayReport {
         add(.behavior, behavior, display: fixed(behavior))
         add(.pushesSuccess, pushes, display: fixed(pushes))
         add(.pushesBudget, pushes, display: fixed(pushes))
-        add(.infectionSensitivity, sensitivity, display: percent(sensitivity))
+        let interval = wilsonInterval(successes: infection.filter(\.detected).count, total: infection.count)
+        add(.infectionSensitivity, sensitivity, display: percent(sensitivity) + (interval.map { "（95% 区间 \(percentRange($0))）" } ?? ""))
         let yellow = NullTally.rate(null.yellowClusters, perDays: null.acuteRulesDays)
         rows.append(["急性层黄色簇（R2 候选）/ 激活人年", "规格未给", "规格 7.1「只记录」", fixed(yellow), "—"])
         let kiviniemi = null.swcDays > 0 ? Double(null.kiviniemiDays) / Double(null.swcDays) : nil
@@ -178,37 +179,46 @@ public enum ReplayReport {
     // MARK: - 红色成因与残差诊断
 
     static func redCauses(_ results: ReplayResults) -> String {
-        let reds = results.redAttributions
-        func share(_ predicate: (RedAttribution) -> Bool) -> String {
-            reds.isEmpty ? "—" : percent(Double(reds.filter(predicate).count) / Double(reds.count))
-        }
-        let rows: [[String]] = [
-            ["窗内饮酒（当夜或前 3 夜）", share(\.drinking)],
-            ["窗内 ≥2 夜饮酒", share(\.multiNightDrinking)],
-            ["窗内大强度训练", share(\.heavyTraining)],
-            ["当夜黄体期", share(\.luteal)],
-            ["出行跨 ≥2 时区 / 时差反应", share(\.travel)],
-            ["窗内热夜", share(\.hotNight)],
-            ["窗内假期", share(\.holiday)],
-            ["当夜或前夜周末 / 偶发晚睡", share(\.lateOrWeekend)],
-            ["红色当夜带 R0 标签（×1.5 后仍越阈）", share(\.hasContextLabel)],
-            ["以上生理扰动都不沾（饮酒、训练、黄体期、时差、热夜）", share(\.unexplained)],
-            ["红色当天的 h 出自 φ 取 0 的校准（残差不足 30）", share(\.calibratedWithZeroPhi)],
+        let reds = AttributionCounts(results.redAttributions)
+        let nights = results.nightAttributions
+        let items: [(String, KeyPath<AttributionCounts, Int>)] = [
+            ("窗内饮酒（当夜或前 3 夜）", \.drinking),
+            ("窗内 ≥2 夜饮酒", \.multiNightDrinking),
+            ("大强度训练（白天 d−5…d−1，能影响窗内各夜）", \.heavyTraining),
+            ("当夜黄体期", \.luteal),
+            ("出行跨 ≥2 时区 / 时差反应", \.travel),
+            ("窗内热夜", \.hotNight),
+            ("窗内假期", \.holiday),
+            ("当夜或前夜周末 / 偶发晚睡", \.lateOrWeekend),
+            ("当夜带 R0 标签（红色：×1.5 后仍越阈）", \.hasContextLabel),
+            ("以上生理扰动都不沾（饮酒、训练、黄体期、时差、热夜）", \.unexplained),
+            ("当天的 h 出自 φ 取 0 的校准（残差不足 30）", \.calibratedWithZeroPhi),
         ]
+        let rows = items.map { title, item -> [String] in
+            let red = reds.share(item)
+            let base = nights.share(item)
+            let ratio = red.flatMap { r in base.flatMap { $0 > 0 ? r / $0 : nil } }
+            return [title, percent(red), percent(base), ratio.map { "×" + fixed($0, 1) } ?? "—"]
+        }
         let calibrations = results.calibrations
         let phis = calibrations.map(\.phi).sorted()
         let thresholds = calibrations.map(\.threshold).sorted()
         let zeroPhi = calibrations.filter { $0.phi == 0 }.count
-        let diagnostics = results.diagnostics
-        return "### F. 红色成因与确认层残差诊断（生产口径空假设）\n\n"
-            + "共 \(reds.count) 次红色。成因不互斥：\n\n"
-            + table(["成因", "占红色"], rows)
+        var out = "### F. 红色成因与确认层残差诊断（生产口径空假设）\n\n"
+            + "共 \(reds.total) 次红色、\(nights.total) 个残差夜。成因不互斥；基线 = 同一判据在确认层全部残差夜上的占比，"
+            + "倍数 = 占红色 ÷ 基线（≈1 说明这类夜并不比平常更容易红）：\n\n"
+            + table(["成因", "占红色", "占全部残差夜", "倍数"], rows)
             + "\n校准 \(calibrations.count) 次：φ 中位 \(fixed(quantile(phis, 0.5)))（四分位 \(fixed(quantile(phis, 0.25)))–\(fixed(quantile(phis, 0.75)))），"
             + "h 中位 \(fixed(quantile(thresholds, 0.5)))（四分位 \(fixed(quantile(thresholds, 0.25)))–\(fixed(quantile(thresholds, 0.75)))）；"
             + "φ 估不出而取 0 的校准 \(zeroPhi) 次。\n\n"
-            + "确认层残差（RHR 基线 z）：干净夜（无 R0 标签、非外源）z 的 SD = \(fixed(diagnostics.cleanSD))（校准假设 1）；"
-            + "全部残差夜 z ≥ 2 的占 \(percent(diagnostics.fractionAtLeastTwo))（标准正态 2.3%）；"
-            + "基线 MAD ≤ 1 bpm 的夜占 \(percent(diagnostics.fractionMADAtMostOne))。\n\n"
+        let scenarios: [ReplayScenario] = [.null, ReplayScenario(effects: .none, data: .noiseOnly)]
+        for scenario in scenarios {
+            guard let diagnostics = results.diagnostics(scenario) else { continue }
+            out += "确认层残差（RHR 基线 z，\(scenario.title)）：干净夜（无 R0 标签、非外源）z 的 SD = \(fixed(diagnostics.cleanSD))（校准假设 1）；"
+                + "全部残差夜 z ≥ 2 的占 \(percent(diagnostics.fractionAtLeastTwo))（标准正态 2.3%）；"
+                + "基线 MAD ≤ 1 bpm 的夜占 \(percent(diagnostics.fractionMADAtMostOne))。\n\n"
+        }
+        return out
     }
 
     // MARK: - 有效应
@@ -230,10 +240,11 @@ public enum ReplayReport {
             rows.append(effectRow(title: title, scenario: acuteTitle, infections.filter { $0.cohort == cohort }))
         }
         return "### G. 有效应：检出率与检出延迟\n\n"
-            + table(["效应", "场景", "次数", "检出率", "同窗背景", "延迟中位（四分位）", "R2 黄", "R3 撤销"], rows)
+            + table(["效应", "场景", "次数", "检出率", "95% 区间", "同窗背景", "延迟中位（四分位）", "R2 黄", "R3 撤销"], rows)
             + "\n检出判据：感染 / 疫苗 = 确认层红色（窗 = 簇首夜至簇末 + 2 夜 / 首夜起 6 夜）；VO2 = 长期层 VO2 max 恶化发现；"
             + "步数 = 行为层步数发现；作息 = 行为层睡眠中点 SD 发现（窗 = 开始后 112 夜）。同窗背景 = 成对空跑在同一窗口同一判据命中的比例；"
-            + "延迟从效应首夜算，单位夜。\n\n"
+            + "延迟从效应首夜算，单位夜（0 = 首夜当晚）。95% 区间是 Wilson 区间，把每个效应当独立样本；同一用户的几次效应相关，"
+            + "真实区间略宽。\n\n"
     }
 
     static func effectRow(title: String, scenario: String, _ outcomes: [EffectOutcome]) -> [String] {
@@ -244,6 +255,7 @@ public enum ReplayReport {
         return [
             title, scenario, "\(n)",
             share(outcomes.filter(\.detected).count),
+            wilsonInterval(successes: outcomes.filter(\.detected).count, total: n).map(percentRange) ?? "—",
             share(outcomes.filter(\.backgroundHit).count),
             delays.isEmpty ? "—" : "\(fixed(quantile(delays, 0.5), 0))（\(fixed(quantile(delays, 0.25), 0))–\(fixed(quantile(delays, 0.75), 0))）",
             isAcute ? share(outcomes.filter { $0.yellowDelay != nil }.count) : "—",
@@ -318,6 +330,7 @@ public enum ReplayReport {
                 fixed(NullTally.rate(tally.redEvents, perDays: tally.cusumDays)),
                 fixed(NullTally.rate(tally.findingWeeks, perDays: tally.behaviorDays)),
                 fixed(tally.pushesPerYear),
+                fixed(tally.pushesUpperBoundPerYear),
                 percent(infection.rate),
                 percent(tally.detections[EffectGroup(kind: .stepsDecline, scenario: .slow(magnitude))]?.rate),
                 percent(tally.detections[EffectGroup(kind: .sleepIrregularity, scenario: .slow(magnitude))]?.rate),
@@ -325,10 +338,12 @@ public enum ReplayReport {
         }
         return "### K. 候选参数组合：无意义推送合计（长期层保持现行）\n\n"
             + table(
-                ["组合", "红色事件 / 人年", "误报周报 / 人年", "无意义推送 / 人年", "感染检出", "步数（大幅度）", "中点 SD（大幅度）"],
+                ["组合", "红色事件 / 人年", "误报周报 / 人年", "无意义推送 / 人年", "推送上界 / 人年", "感染检出", "步数（大幅度）", "中点 SD（大幅度）"],
                 rows
             )
-            + "\n规格目标：无意义推送 ≤ 6 / 年（规格 2）、≤ 12 / 年（规格 7.4）；感染检出约 70–80%（规格 7.1）。\n\n"
+            + "\n规格目标：无意义推送 ≤ 6 / 年（规格 2）、≤ 12 / 年（规格 7.4）；感染检出约 70–80%（规格 7.1）。"
+            + "无意义推送按红色事件（7 天合并）计；推送上界按原始红色计（规格 7.1 允许同一事件 7 天内再报 1 次升级，"
+            + "实际推送介于两者之间）。行为层的「红色后 14 天屏蔽」按该组合自己的红色算。\n\n"
     }
 
     // MARK: - 排版
@@ -353,6 +368,22 @@ public enum ReplayReport {
     static func percent(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "—" }
         return fixed(value * 100, 0) + "%"
+    }
+
+    /// 比例的 95% Wilson 区间（Wilson 1927）；n = 0 为 nil。
+    static func wilsonInterval(successes: Int, total n: Int) -> ClosedRange<Double>? {
+        guard n > 0 else { return nil }
+        let z = 1.959_964
+        let p = Double(successes) / Double(n)
+        let nd = Double(n)
+        let denominator = 1 + z * z / nd
+        let center = (p + z * z / (2 * nd)) / denominator
+        let halfWidth = z * (p * (1 - p) / nd + z * z / (4 * nd * nd)).squareRoot() / denominator
+        return max(0, center - halfWidth)...min(1, center + halfWidth)
+    }
+
+    static func percentRange(_ range: ClosedRange<Double>) -> String {
+        fixed(range.lowerBound * 100, 0) + "–" + percent(range.upperBound)
     }
 
     /// 线性插值分位数（R type 7）；空数组 nil。

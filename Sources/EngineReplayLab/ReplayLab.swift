@@ -84,6 +84,14 @@ public enum ReplayLab {
             return EffectEvaluator.outcomes(trace: trace, nullTrace: paired, cohort: cohort)
         }
         let nullTally = nullTallies[.null] ?? NullTally()
+        var diagnostics: [ReplayScenario: ResidualDiagnostics] = [:]
+        for scenario in configuration.scenarios where scenario.isNull {
+            if let trace = traces[scenario] {
+                diagnostics[scenario] = ResidualDiagnostics(days: trace.days)
+            }
+        }
+        // 基线占比：确认层真正吃进残差的夜（红色只会出在这些夜里）。
+        let residualNights = nullTrace.days.filter { $0.layers.acuteCUSUM && $0.cusumResidual != nil }
 
         return UserOutcome(
             seedIndex: seedIndex,
@@ -92,8 +100,9 @@ public enum ReplayLab {
             drinkingNightsPerWeek: user.traits.lifestyle.drinkingNightsPerWeek,
             days: user.nights.count,
             nullTallies: nullTallies,
-            diagnostics: ResidualDiagnostics(days: nullTrace.days),
+            diagnostics: diagnostics,
             redAttributions: nullTrace.days.filter(\.cusumIsRed).map { RedAttribution(day: $0, user: user) },
+            nightAttributions: AttributionCounts(residualNights.map { RedAttribution(day: $0, user: user) }),
             calibrations: nullTrace.days.compactMap(\.calibration),
             effectOutcomes: effectOutcomes,
             acuteVariants: acuteVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
@@ -133,25 +142,31 @@ public enum ReplayLab {
     }
 
     static func bundles(
-        traces: [ReplayScenario: UserRunTrace], nullTrace: UserRunTrace, nullTally: NullTally, user: SyntheticUser
+        traces: [ReplayScenario: UserRunTrace], nullTrace: UserRunTrace, nullTally: NullTally, user: SyntheticUser,
+        catalog: [ReplayBundle] = ReplayBundle.catalog
     ) -> [ReplayBundle: BundleTally] {
         func week(of night: Int) -> Int? {
             user.nights.indices.contains(night) ? (user.nights[night].dayNumber + 3) / 7 : nil
         }
         let longTermWeeks = nullTrace.days.filter { !$0.longTermFindings.isEmpty }.compactMap { week(of: $0.night) }
         var result: [ReplayBundle: BundleTally] = [:]
-        for bundle in ReplayBundle.catalog {
+        for bundle in catalog {
             var tally = BundleTally()
             let nullReds = bundle.acute.redRows(in: nullTrace.days)
+            tally.reds = nullReds.count
             tally.redEvents = NullTally.mergedCount(rows: nullReds, windowRows: NullTally.redMergeRows)
             tally.cusumDays = nullTally.cusumDays
             tally.behaviorDays = nullTally.behaviorDays
-            let nullBehavior = bundle.behavior.events(rows: nullTrace.rows, days: nullTrace.days)
+            // 行为层「红色后 14 天屏蔽」跟组合自己的红色走（组合少报了红色，被屏蔽的周也跟着少）。
+            let nullBehavior = bundle.behavior.events(rows: nullTrace.rows, days: nullTrace.days, redRows: Set(nullReds))
             tally.findingWeeks = Set(longTermWeeks + nullBehavior.compactMap { week(of: $0.night) }).count
             let nullRedNights = nullReds.map { nullTrace.days[$0].night }
             for (scenario, trace) in traces.sorted(by: { $0.key < $1.key }) where !scenario.isNull && scenario.data == .production {
-                let redNights = bundle.acute.redRows(in: trace.days).map { trace.days[$0].night }
-                let behaviorEvents = scenario.effects == .acute ? [] : bundle.behavior.events(rows: trace.rows, days: trace.days)
+                let reds = bundle.acute.redRows(in: trace.days)
+                let redNights = reds.map { trace.days[$0].night }
+                let behaviorEvents = scenario.effects == .acute
+                    ? []
+                    : bundle.behavior.events(rows: trace.rows, days: trace.days, redRows: Set(reds))
                 for effect in trace.effects {
                     let kind = EffectEvaluator.kind(of: effect)
                     let window = EffectEvaluator.window(of: effect)

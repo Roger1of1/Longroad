@@ -51,6 +51,38 @@ struct SyntheticUserTests {
         #expect(femaleTracked + femaleUntracked > 0)
     }
 
+    /// 空假设不许有系统性的长期变化：季节是周期的、慢波动是平稳 OU、生活扰动按固定概率出现。任何混进来的单调趋势
+    /// 都会在长期层与行为层变成「误报」，抬高误报率、冤枉方法。容差远小于各层的实际意义阈
+    ///（睡眠 RHR MCID 2 bpm / 8 周 ≈ 13 bpm / 年；VO2 max 1.0 / 8 周；步数 1,000 步 / 8 周 ≈ 10% / 8 周）。
+    @Test("空假设没有长期趋势：12 人 × 1,000 夜，RHR、VO2 max、ln 步数对夜序的斜率平均接近 0")
+    func nullHasNoSecularTrend() {
+        var rhr: [Double] = []
+        var vo2: [Double] = []
+        var steps: [Double] = []
+        for index in 0..<12 {
+            let u = user(index, days: 1_000)
+            let observations = Array(PhysiologyModel.observe(user: u, effects: []).enumerated())
+            rhr.append(Self.slopePerYear(observations.map { (Double($0.offset), $0.element.restingHeartRate) }))
+            vo2.append(Self.slopePerYear(observations.compactMap { item in item.element.vo2Max.map { (Double(item.offset), $0) } }))
+            steps.append(Self.slopePerYear(observations.compactMap { item in item.element.steps.map { (Double(item.offset), log($0)) } }))
+        }
+        func mean(_ values: [Double]) -> Double { values.reduce(0, +) / Double(values.count) }
+        // 种子 20260923 的实测：RHR 0.05、VO2 0.03、ln 步数 −0.001（单人 RHR −0.19…0.44，季节相位与 AR 噪声所致）。
+        #expect(abs(mean(rhr)) < 0.3)     // bpm / 年
+        #expect(abs(mean(vo2)) < 0.3)     // mL/kg/min / 年
+        #expect(abs(mean(steps)) < 0.03)  // ln 步数 / 年（约 3%）
+    }
+
+    /// 最小二乘斜率，折成每年。
+    private static func slopePerYear(_ points: [(Double, Double)]) -> Double {
+        let n = Double(points.count)
+        let meanX = points.reduce(0) { $0 + $1.0 } / n
+        let meanY = points.reduce(0) { $0 + $1.1 } / n
+        let sxy = points.reduce(0) { $0 + ($1.0 - meanX) * ($1.1 - meanY) }
+        let sxx = points.reduce(0) { $0 + ($1.0 - meanX) * ($1.0 - meanX) }
+        return sxy / sxx * 365.25
+    }
+
     @Test("生产路径建行：没戴的夜变成占位行、周五六夜打 WEEKEND、有经期记录的女性才打 LUTEAL")
     func productionRows() throws {
         for index in 0..<6 {

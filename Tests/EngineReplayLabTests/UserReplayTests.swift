@@ -91,6 +91,58 @@ struct UserReplayTests {
         #expect(findings > 3)
     }
 
+    @Test("行为层变体的红色屏蔽可以换成给定的红色：不给跟引擎，给引擎的红色结果相同，给空集只会多出发现")
+    func behaviorSuppressionFollowsSuppliedReds() {
+        var extra = 0
+        for (_, trace) in Self.traces {
+            let engineReds = Set(trace.days.filter(\.cusumIsRed).map(\.row))
+            let byDefault = BehaviorVariant.current.events(rows: trace.rows, days: trace.days)
+            #expect(BehaviorVariant.current.events(rows: trace.rows, days: trace.days, redRows: engineReds) == byDefault)
+            let unsuppressed = BehaviorVariant.current.events(rows: trace.rows, days: trace.days, redRows: [])
+            #expect(byDefault.allSatisfy(unsuppressed.contains))
+            extra += unsuppressed.count - byDefault.count
+        }
+        // 屏蔽在这批轨迹上确实挡掉过发现（否则下面组合的测试量不出接线错误）。
+        #expect(extra > 0)
+    }
+
+    /// 候选组合的确认层变体改了红色，行为层「红色后 14 天屏蔽」必须跟着组合自己的红色走，不能沿用引擎的红色。
+    /// 用一个永不报红的确认层变体：组合的误报周与检出应与「完全不屏蔽」的离线重评相同。
+    @Test("候选组合的行为层屏蔽跟随组合自己的红色，而不是引擎的红色")
+    func bundleSuppressionFollowsBundleReds() throws {
+        let silent = ReplayBundle(
+            name: "永不报红", acute: CUSUMVariant(name: "永不报红", thresholdScale: 1e9), behavior: .current
+        )
+        for index in 0..<4 {
+            let group = Self.traces.filter { $0.user.traits.userIndex == index }
+            let user = try #require(group.first?.user)
+            let traces = Dictionary(uniqueKeysWithValues: group.map { ($0.trace.scenario, $0.trace) })
+            let null = try #require(traces[.null])
+            let tally = try #require(
+                ReplayLab.bundles(
+                    traces: traces, nullTrace: null, nullTally: NullTally(trace: null, user: user), user: user, catalog: [silent]
+                )[silent]
+            )
+            #expect(tally.redEvents == 0)
+            func week(_ night: Int) -> Int { (user.nights[night].dayNumber + 3) / 7 }
+            let longTermWeeks = null.days.filter { !$0.longTermFindings.isEmpty }.map { week($0.night) }
+            let behaviorWeeks = BehaviorVariant.current.events(rows: null.rows, days: null.days, redRows: []).map { week($0.night) }
+            #expect(tally.findingWeeks == Set(longTermWeeks + behaviorWeeks).count)
+
+            let slow = try #require(traces[.slow(.large)])
+            let events = BehaviorVariant.current.events(rows: slow.rows, days: slow.days, redRows: [])
+            for effect in slow.effects {
+                let kind = EffectEvaluator.kind(of: effect)
+                guard kind == .stepsDecline || kind == .sleepIrregularity else { continue }
+                let expected = EffectEvaluator.delay(
+                    eventNights: DetectionEvent.nights(for: kind, in: events), window: EffectEvaluator.window(of: effect)
+                )
+                let delays = tally.detections[EffectGroup(kind: kind, scenario: .slow(.large))]?.delays ?? []
+                #expect(delays == (expected.map { [$0] } ?? []))
+            }
+        }
+    }
+
     @Test("越阈判据与引擎一致：每个红色夜与它的前一个观测夜都越阈")
     func redNightsAreOverThreshold() {
         for (_, trace) in Self.traces {

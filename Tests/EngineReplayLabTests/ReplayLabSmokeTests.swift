@@ -71,10 +71,18 @@ struct ReplayLabSmokeTests {
         let stricter = try #require(CUSUMVariant.catalog.first { $0.thresholdScale == 1.5 })
         #expect(results.acuteVariant(stricter).nullEvents < null.reds)
 
+        // 成因基线：残差夜远多于红色夜，红色夜本身也在残差夜里；诊断只对配置里有的空假设场景给出。
+        let nights = results.nightAttributions
+        #expect(nights.total > 10 * results.redAttributions.count)
+        #expect(nights.drinking >= results.redAttributions.filter(\.drinking).count)
+        #expect(results.diagnostics(.null)?.cleanSD != nil)
+        #expect(results.diagnostics(ReplayScenario(effects: .none, data: .noiseOnly)) == nil)
+
         let report = ReplayReport.markdown(results, command: "test")
         // 候选组合的「现行」就是结论表：红色事件与含误报周报与空跑合计相同。
         let currentBundle = try #require(ReplayBundle.catalog.first)
         #expect(results.bundle(currentBundle).redEvents == null.redEvents)
+        #expect(results.bundle(currentBundle).reds == null.reds)
         #expect(results.bundle(currentBundle).findingWeeks == null.findingWeeks)
 
         for heading in ["### A.", "### B.", "### C.", "### D.", "### E.", "### F.", "### G.", "### H.", "### I.", "### J.", "### K."] {

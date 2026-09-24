@@ -31,6 +31,16 @@ struct ReplayReportTests {
         #expect(ReplayReport.table(["a", "b"], [["1", "2"]]) == "| a | b |\n|---|---|\n| 1 | 2 |\n")
     }
 
+    @Test("Wilson 区间：教科书数值（5/10 → 0.237–0.763，0/10 上界 0.278），n = 0 为 nil")
+    func wilsonInterval() throws {
+        let half = try #require(ReplayReport.wilsonInterval(successes: 5, total: 10))
+        #expect(abs(half.lowerBound - 0.2366) < 1e-4 && abs(half.upperBound - 0.7634) < 1e-4)
+        let none = try #require(ReplayReport.wilsonInterval(successes: 0, total: 10))
+        #expect(none.lowerBound == 0 && abs(none.upperBound - 0.2775) < 1e-4)
+        #expect(ReplayReport.wilsonInterval(successes: 0, total: 0) == nil)
+        #expect(ReplayReport.percentRange(0.643...0.716) == "64–72%")
+    }
+
     @Test("规格目标的判定方向")
     func targetComparison() {
         #expect(SpecTarget.acuteRed.isMet(by: 3))

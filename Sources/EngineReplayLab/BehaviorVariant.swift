@@ -44,7 +44,9 @@ public struct BehaviorVariant: Sendable, Hashable {
     /// 周聚合回看的行数：最近 8 个合格周一定落在里面（本实验的缺口 ≤ 25 夜）；凑不满 8 周时退回全量，结果与全量逐位相同。
     static let lookbackRows = 200
 
-    public func events(rows: [FeatureRow], days: [DayTrace]) -> [DetectionEvent] {
+    /// `redRows`：「红色后 14 天屏蔽」用的红色行；nil = 轨迹里引擎的红色（`DayTrace.cusumIsRed`）。
+    /// 候选组合要传它自己确认层变体的红色：屏蔽跟的是实际报出的红色，确认层少报了，行为层被屏蔽的周也跟着少。
+    public func events(rows: [FeatureRow], days: [DayTrace], redRows: Set<Int>? = nil) -> [DetectionEvent] {
         let aggregated = excludesTravelNights
             ? rows.map { row in
                 row.labels.contains(.travel)
@@ -57,7 +59,7 @@ public struct BehaviorVariant: Sendable, Hashable {
         var lastRedRow: Int?
         var previousEvaluationKeys: Set<FeatureKey> = []
         for day in days {
-            if day.cusumIsRed { lastRedRow = day.row }
+            if redRows.map({ $0.contains(day.row) }) ?? day.cusumIsRed { lastRedRow = day.row }
             guard day.layers.behavior else { continue }
             let t = day.row
             let row = rows[t]
