@@ -6,7 +6,7 @@ import Foundation
 /// （`DayBoundary.daytimeWindow`，规格 4.3 的 WHOOP 模型；18 h 上限 2026-09-24 起）。清晨结算进行中周期 N 时，
 /// N 的白天还没发生，编排器聚合的是 N−1 的白天——「昨天的行为」。
 ///
-/// 五个量各自独立缺失：缺失即 nil，绝不插值、绝不用 0 冒充（规格 4.4）。
+/// 六个量各自独立缺失：缺失即 nil，绝不插值、绝不用 0 冒充（规格 4.4）。
 ///
 /// `heartSampleCount` 是佩戴时长的代理。阶段 2 计划 R-16-1：它的语义是**窗口内有 Apple Watch
 /// 心率样本的 5 分钟桶数**（规格 4.5 的桶聚合），不是样本条数——Series 12 每 5 秒一条心率，
@@ -31,11 +31,17 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
     /// 窗口内有 Apple Watch 心率样本的 5 分钟桶数（R-16-1）。
     public let heartSampleCount: Int?
     public let fetchedAt: Date
+    /// 窗口起点（主睡眠 end）所在当地日 D 的 Apple Watch 日间静息心率**终值**，bpm（规格 4.2 / 4.4；阶段 4 Task 6）：
+    /// `RestingHeartRateReader.finalValue`——`fetchedAt` 早于 D+1 04:00 时 Apple 还可能替换估计，为 nil；之后取 D 当日最晚一条。
+    /// 只进跨源一致性检查（`CrossSourceRHRCheck`），不进任何基线、引擎与年龄换算（规格 4.2「删除的来源」）。
+    /// 阶段 4 之前落库的记录没有这个键：合成的 `Decodable` 对可选属性走 `decodeIfPresent`，解出 nil。
+    public let restingHeartRate: Double?
 
+    /// `restingHeartRate` 放在最后且缺省 nil：阶段 4 之前的调用点（测试夹具、回放实验室）不必改。
     public init(
         cycleID: CycleID, windowStart: Date, windowEnd: Date,
         steps: Double?, walkingSpeed: Double?, vo2Max: Double?, standHours: Double?,
-        heartSampleCount: Int?, fetchedAt: Date
+        heartSampleCount: Int?, fetchedAt: Date, restingHeartRate: Double? = nil
     ) {
         self.cycleID = cycleID
         self.windowStart = windowStart
@@ -46,6 +52,7 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
         self.standHours = standHours
         self.heartSampleCount = heartSampleCount
         self.fetchedAt = fetchedAt
+        self.restingHeartRate = restingHeartRate
     }
 
     /// 窗长不超过 `DayBoundary.maximumDaytimeLength`：只含一个清醒日。2026-09-24 之前的口径落库的窗可以跨两三个白天
@@ -59,6 +66,7 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
     ///
     /// 存储层用它判断「重拉一次、内容没变」：HealthKit 没有 `updated_at`，若拿 `fetchedAt`
     /// 当版本戳，每一次触发重拉都会被判成「来源更新」、白白触发一次引擎重放。
+    /// `restingHeartRate` 纳入比较：次日 04:00 之前读到 nil、之后重拉拿到终值，必须落库（`.replaced`）。
     public func hasSameMeasurements(as other: AppleDailyRecord) -> Bool {
         cycleID == other.cycleID
             && windowStart == other.windowStart
@@ -68,5 +76,6 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
             && vo2Max == other.vo2Max
             && standHours == other.standHours
             && heartSampleCount == other.heartSampleCount
+            && restingHeartRate == other.restingHeartRate
     }
 }
