@@ -129,6 +129,13 @@ public enum FeatureModelSpecs {
     /// - 其余（skinTemp、spo2、行为类）用 warmup 均值与样本 SD，SD 不低于观测噪声 SD（R-4-5）；单值时 SD 用宽先验 SD；
     /// - warmup 为空时用 `EngineParameters.FeatureModel.fallbackPrior(for:)` 的宽先验（lnRMSSD 除外，它总有表）。
     ///
+    /// 阶段 4 Task 2 裁定「接受宽先验」：生产路径（`EngineSnapshot.initial`）对全部特征传 `warmup: []`，sleepRHR / vo2Max /
+    /// walkingSpeed / respiratoryRate 的窗口分支**不在引擎里调用**，只留给测试构造规格先验作对照。理由：到规格窗口结束时
+    /// 宽先验中心在后验水平里的系统权重至多约 1.5%（生产滤波器实测），换成窗口统计量等于把同一批观测用两次；窗口内不用水平
+    /// 由消费方门控保证（年龄引擎校准门 ≥ 窗口）；残余的斜率先验 SD 差到长期层启用（第 182 天）时已被数据冲掉。
+    /// 测试：`WarmupPriorRulingTests`（ModelEngineTests）、`CalibrationGateCoversWarmupTests`（AgeEngineTests）。
+    /// lnRMSSD 第 15 夜的经验均值替换（R-4-6）保留，不推广到这四个特征。
+    ///
     /// 协方差是对角阵、观测尺度（R-3-8）。观测方差 inverse-gamma 先验：S = 噪声 SD²，n = 1。
     public static func prior(for key: FeatureKey, profile: UserProfile, warmup: [Double]) -> DLMState {
         let spec = spec(for: key, profile: profile)

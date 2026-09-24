@@ -26,6 +26,7 @@
 
 - **δ_level 第 12 周重选**（规格 5.1/14）：常量在、`logPredictiveDensity` 无消费方。要做则 `DLMSpec` 的折扣要从快照来，动快照布局并升版本。
 - **warmup 先验中心**（规格 5.6 的 RHR 前 7 夜中位数、VO2max 前 3 次、步速前 4 周、呼吸率前 14 夜）：`prior(warmup:)` 已实现但永远传空，只有 lnRMSSD 在第 15 夜替换。后果小（三夜内被数据淹没），第一周 `levelInterval` 极宽。明文裁定「接受宽先验」或补。
+  → **阶段 4 Task 2 裁定**（2026-09-24）：接受宽先验，不补。窗口末先验中心的系统权重至多约 1.5%（生产滤波器实测，线性近似 <1%），消费方门控覆盖窗口，斜率先验差到第 27 周已被数据冲掉；测试 `WarmupPriorRulingTests`、`CalibrationGateCoversWarmupTests`，规格 5.6「其他特征」表「实现」列。
 - **`Degradation.missing` 对 11 个键任一 nil 都落事件**：vo2Max 几乎天天、白天字段天天各一条，正常缺失淹没 degraded 表。与 Task 16「佩戴不足是数据不落事件」相反。
 - **引擎失败后 `labels = []` 进数据质量判定**：旅行日引擎失败判 `complete` 而规格要 `unavailable`。`engine.failed` 时质量上限 `partial`。
 - **开放周期的 `updated_at` 是否随 strain 累积变化**：若变，每次触发都走 `targetChanged → forceReplay`，一天 4 次全量重放。加进实机第 0 项；若变，开放周期只看 `timezoneOffset`。

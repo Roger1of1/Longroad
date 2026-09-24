@@ -94,6 +94,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
     /// 其余全部为空。`profile` 与 `calibrationSimulations` 从此固定在快照里；`anchor` 可随后由调用方更新。
+    /// warmup 空是阶段 4 Task 2 的明文裁定（接受宽先验，不实现规格 5.6 的 RHR / VO2 max / 步速 / 呼吸率窗口中心），
+    /// 理由见 `FeatureModelSpecs.prior(for:profile:warmup:)`，测试 `WarmupPriorRulingTests`、`CalibrationGateCoversWarmupTests`。
     public static func initial(
         profile: UserProfile,
         seed: UInt64,
