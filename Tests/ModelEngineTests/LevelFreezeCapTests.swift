@@ -48,6 +48,31 @@ struct LevelFreezeCapTests {
         #expect(result.snapshot.cusum.positiveStreakDays == 330 - streakStart)
     }
 
+    // MARK: - 生产默认：L = 28（裁定 R4-5-1）
+
+    /// 规格 7.1、15：冻结上限 28 天（`docs/replay-results.md` 第 11 节回放；控制者裁定 R4-5-1，2026-09-24）。写字面量：
+    /// 常量或引擎默认任何一边走样都在这里翻红。
+    @Test("生产默认 L = 28 天：常量是裁定值；不传上限的重放与显式传 28 逐位相同、与 L = ∞（2.6.0）不同；缓慢上升夹具第 294 天起报「睡眠 RHR 升高」")
+    func productionDefaultIsRuledCap() throws {
+        #expect(EngineParameters.CUSUM.levelFreezeCapDays == 28)
+        let production = EngineRunner.replay(rows: slowRise, profile: profile, seed: seed, calibrationSimulations: simulations)
+        let explicit = replay(slowRise, cap: 28)
+        #expect(production.snapshot == explicit.snapshot)
+        #expect(production.outputs == explicit.outputs)
+        #expect(try EngineFingerprint.of(production) != 11_305_586_125_875_791_958)
+        #expect(sleepRHRFindings(production.outputs).map(\.evaluatedAtDay) == [294, 322])
+        // 逐日推进（EngineService 的增量路径）同样取默认上限。
+        var snapshot = EngineRunner.replay(
+            rows: Array(slowRise[0..<(streakStart + 28)]), profile: profile, seed: seed, calibrationSimulations: simulations
+        ).snapshot
+        var outputs: [DailyEngineOutput] = []
+        for t in (streakStart + 28)..<slowRise.count {
+            outputs.append(EngineRunner.advance(&snapshot, rows: slowRise, at: t))
+        }
+        #expect(snapshot == production.snapshot)
+        #expect(outputs == Array(production.outputs[(streakStart + 28)...]))
+    }
+
     // MARK: - 上限只放开冻结
 
     @Test("上限只放开冻结：统计量、越阈、红色、门、急性判定、基线 z 与行为层对任何 L 逐夜相同；DLM 水平与长期层不同")
@@ -111,23 +136,35 @@ struct LevelFreezeCapTests {
 
     // MARK: - 增量 = 全量
 
-    @Test("增量 = 全量：在越过冻结上限的前一天、当天、后一天（与本段第一天）切开、快照经 JSON 往返后续跑，快照与逐日输出与整段重放逐位相同")
-    func incrementalEqualsFullAcrossCap() throws {
-        let cap = 14
+    /// 生产路径（`EngineService` 的检查点续跑）：不传上限，取裁定值 28；另跑一遍显式 L = 14，切点换成它的越限日。
+    @Test("增量 = 全量：在越过冻结上限的前一天、当天、后一天（与本段第一天）切开、快照经 JSON 往返后续跑，快照与逐日输出与整段重放逐位相同（生产默认 28 与显式 14）", arguments: [nil, 14] as [Int?])
+    func incrementalEqualsFullAcrossCap(explicitCap: Int?) throws {
+        let cap = explicitCap ?? EngineParameters.CUSUM.levelFreezeCapDays
         let crossing = streakStart + cap   // 本段第 L + 1 天：第一个不冻结的日子
-        let full = replay(slowRise, cap: cap)
+        func run(_ rows: [FeatureRow]) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+            explicitCap.map { replay(rows, cap: $0) }
+                ?? EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations)
+        }
+        let full = run(slowRise)
+        // 越限日前后冻结信号确实翻转（spo2 单水平块：冻结日水平与前一日相同）。
+        #expect(full.outputs[crossing - 1].features[.spo2]?.level == full.outputs[crossing - 2].features[.spo2]?.level)
+        #expect(full.outputs[crossing].features[.spo2]?.level != full.outputs[crossing - 1].features[.spo2]?.level)
         for split in [streakStart, crossing - 1, crossing, crossing + 1] {
-            let partial = replay(Array(slowRise[0..<split]), cap: cap)
+            let partial = run(Array(slowRise[0..<split]))
             // 切点前一天记下的本段天数：第 219 天开段，所以切在 s 时已有 s − 219 天（切在 219 时为 nil）。
             #expect(partial.snapshot.cusum.positiveStreakDays == (split > streakStart ? split - streakStart : nil))
             var snapshot = try JSONDecoder().decode(EngineSnapshot.self, from: JSONEncoder().encode(partial.snapshot))
             #expect(snapshot == partial.snapshot)
             var outputs = partial.outputs
             for t in split..<slowRise.count {
-                outputs.append(EngineRunner.advance(&snapshot, rows: slowRise, at: t, levelFreezeCapDays: cap))
+                if let explicitCap {
+                    outputs.append(EngineRunner.advance(&snapshot, rows: slowRise, at: t, levelFreezeCapDays: explicitCap))
+                } else {
+                    outputs.append(EngineRunner.advance(&snapshot, rows: slowRise, at: t))
+                }
             }
-            #expect(snapshot == full.snapshot, "从第 \(split) 天续跑")
-            #expect(outputs == full.outputs, "从第 \(split) 天续跑")
+            #expect(snapshot == full.snapshot, "L = \(cap)，从第 \(split) 天续跑")
+            #expect(outputs == full.outputs, "L = \(cap)，从第 \(split) 天续跑")
         }
     }
 

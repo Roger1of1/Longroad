@@ -27,8 +27,8 @@ struct UserReplayTests {
         }
     }
 
-    /// 生产引擎的冻结上限（本提交起引擎默认不设上限）。
-    private static let productionCap = LevelFreezeCapVariant(capDays: nil)
+    /// 生产引擎的冻结上限：报告第 11 节回放后控制者裁定 R4-5-1 采纳的 L = 28 天。写字面量，不引用引擎常量。
+    private static let productionCap = LevelFreezeCapVariant(capDays: 28)
     /// 冻结上限变体 L = 10 天：同样 4 个用户，冻结上限影响的三个场景（`ReplayLab.freezeCapScenarios`）。
     private static let capTen = LevelFreezeCapVariant(capDays: 10)
     private static let capTenTraces: [(user: SyntheticUser, trace: UserRunTrace)] = (0..<4).flatMap { index in
@@ -218,6 +218,30 @@ struct UserReplayTests {
 
     private func productionTrace(user: SyntheticUser, scenario: ReplayScenario) -> UserRunTrace? {
         Self.traces.first { $0.user == user && $0.trace.scenario == scenario }?.trace
+    }
+
+    /// 采纳的冻结上限（ModelEngine 2.7.0）：生产引擎必须逐夜复现报告里的那个实验室变体。变体按报告写法构造（L 字面量 28），
+    /// 引擎常量或 `EngineRunner` 默认任何一边走样都会在这里翻红；「∞」一行在同一批轨迹上确实不同（上限在这里起过作用）。
+    @Test("采纳的冻结上限（2.7.0）：生产引擎的逐日轨迹与实验室变体「L = 28 天」整段逐位相同（空跑与缓慢 RHR 上升）；L = ∞ 的冻结日在这批轨迹上不同")
+    func productionMatchesAdoptedFreezeCapVariant() throws {
+        let adopted = LevelFreezeCapVariant(capDays: 28)
+        var bindingTraces = 0
+        for index in 0..<4 {
+            let user = SyntheticUser.generate(populationSeed: Self.seed, userIndex: index, dayRange: Self.days...Self.days)
+            var memo = CalibrationMemo()
+            for scenario in [ReplayScenario.null, .restingHeartRateRise] {
+                let lab = UserReplay.run(
+                    user: user, scenario: scenario, effects: EffectSchedule.effects(for: scenario, user: user),
+                    calibrationSimulations: Self.simulations, memo: &memo, freezeCap: adopted
+                )
+                let production = try #require(productionTrace(user: user, scenario: scenario))
+                #expect(lab == production, "用户 \(index) \(scenario.title)")
+                if LevelFreezeCapVariant(capDays: nil).frozenDays(in: production.days) != adopted.frozenDays(in: production.days) {
+                    bindingTraces += 1
+                }
+            }
+        }
+        #expect(bindingTraces > 0)
     }
 
     @Test("冻结上限变体（L = 10）只改 DLM：确认层统计量、红色、急性判定、标签、次要通道 z、行为层与生产引擎逐夜相同；水平确实不同")

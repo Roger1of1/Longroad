@@ -17,14 +17,15 @@ public enum EngineRunner {
     /// 从头重放。rows 必须下标连续（缺失周期已占位）。`calibrationSimulations` 只给测试用小预算（线上取默认 10⁴，R-2-4）。
     /// `anchor`：月经锚点（阶段 3 Task 2），存进快照，全程用同一个；nil 时相位走 dayIndex 占位。
     /// `levelFreezeCapDays`：确认层统计量连续 > 0 期间冻结 DLM 水平的上限天数（规格 7.1，控制者裁定 R4-5-1；语义见
-    /// `UnivariateCUSUM.step`）。只给回放实验室的变体与测试；生产调用方不传。nil = 不设上限。
+    /// `UnivariateCUSUM.step`）。生产调用方不传，取 `EngineParameters.CUSUM.levelFreezeCapDays`（28 天，ModelEngine 2.7.0）；
+    /// 别的值只给回放实验室的变体与测试。nil = 不设上限（2.6.0 的规则，逐位相同）。
     public static func replay(
         rows: [FeatureRow],
         profile: UserProfile,
         seed: UInt64,
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil,
-        levelFreezeCapDays: Int? = nil
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var memo = CalibrationMemo()
         return replay(
@@ -42,7 +43,7 @@ public enum EngineRunner {
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil,
         memo: inout CalibrationMemo,
-        levelFreezeCapDays: Int? = nil
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
@@ -64,7 +65,7 @@ public enum EngineRunner {
     /// `levelFreezeCapDays` 同 `replay`：同一条快照逐日推进时必须始终传同一个值（增量 = 全量只在同一上限下成立）。
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int,
-        levelFreezeCapDays: Int? = nil
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
     ) -> DailyEngineOutput {
         var memo = CalibrationMemo()
         return advance(&snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays)
@@ -73,7 +74,7 @@ public enum EngineRunner {
     /// 同上，AR(1) 校准经 `memo` 记忆化（见带 `memo` 的 `replay`）。结果与不带备忘的 `advance` 逐位相同。
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo,
-        levelFreezeCapDays: Int? = nil
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
     ) -> DailyEngineOutput {
         var context = EngineRunContext(profile: snapshot.profile, discountSelection: snapshot.discountSelection)
         return advance(

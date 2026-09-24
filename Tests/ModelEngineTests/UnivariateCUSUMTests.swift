@@ -310,6 +310,13 @@ struct UnivariateCUSUMTests {
         #expect(state.positiveStreakDays == 4)
     }
 
+    @Test("生产默认上限 = 裁定值 28 天（R4-5-1）：不传上限时本段第 1…28 天冻结、第 29 天起不冻结")
+    func defaultCapIsRuledValue() {
+        var state = freshState(threshold: 100)
+        let steps = run(&state, residuals: Array(repeating: 1.5, count: 30))
+        #expect(steps.map(\.freezesLevel) == Array(repeating: true, count: 28) + [false, false])
+    }
+
     @Test("旧快照（2.6.0，无 positiveStreakDays 键）解得开：解出 nil、下一夜从 1 起算；nil 时不写键，统计量为 0 的状态与 2.6.0 同形")
     func legacyStateDecodes() throws {
         let legacy = Data(#"{"alarmDay":7,"consecutiveMissing":0,"statistic":2.5,"threshold":4.25}"#.utf8)

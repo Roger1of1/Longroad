@@ -97,6 +97,16 @@ extension EngineParameters {
         public static let secondaryGateNights: Int = 3
         /// 门的 z 阈 = R2 次要通道的阈（`AcuteRules.secondaryZTrigger`，≈ +1.0 rpm）。回放里 1.5 太松（红色事件 4.07）。
         public static let secondaryGateZ: Double = AcuteRules.secondaryZTrigger
+        /// 规格 7.1、15：统计量 > 0 期间冻结 DLM 水平更新的上限天数 L——本段统计量连续 > 0 的第 1…L 天冻结，第 L + 1 天起水平
+        /// 恢复更新，直到统计量回到 0 或被清零、下一段重新计（`UnivariateCUSUM.step`、`CUSUMState.positiveStreakDays`）；
+        /// 统计量照常累积，越阈、确认、门与报红都不看它。按日历天计（缺失夜照计）。
+        /// 裁定值（控制者裁定 R4-5-1，2026-09-24；依据 `docs/replay-results.md` 第 11 节回放）：规格原文没有上限，
+        /// 2.2.0 的门让「不报红也不清零」成为常态，缓慢持续的 RHR 上升会让统计量长期 > 0、水平被永久冻住。候选 10 / 14 / 21 / 28 / ∞
+        /// 在约 300 人年上红色与感染检出逐夜相同（确认层不读 DLM）；取满足「缓慢上升被学到」的最小改动 28：空跑里统计量 > 0 的段
+        /// 只有 2% 长过 28 天、感染夜只有 1% 因上限解冻，感染簇的水平抬高与 ∞ 无差别，而 +0.1 bpm/日 × 8 周的上升检出由 ∞ 的
+        /// 74% 升到 82%（与 ∞ 成对多检出 10 次、少检出 0 次；睡眠 RHR 数值完好的用户上 82% → 89%）、延迟中位 73 → 65 夜。
+        /// 更小的 L 检出差异在区间内，但各有 2–5 次「∞ 检出、它漏掉」，解冻的感染夜与空跑 RHR 发现随 L 变小递增。
+        public static let levelFreezeCapDays: Int = 28
     }
 
     // MARK: - 规格 7.2 长期层

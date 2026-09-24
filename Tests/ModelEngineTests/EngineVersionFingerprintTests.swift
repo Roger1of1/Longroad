@@ -26,10 +26,14 @@ import VitalsCore
 /// 80 天的感染簇序列到不了第 84 天。「选定日之前与 2.5.0 逐位相同」另由前 84 行的两个 2.5.0 指纹钉住（选中非 0.97 的序列
 /// 在第 84 天之后本来就该变，见 `DiscountReselectionTests`）。
 ///
+/// 2.7.0（确认层冻结上限 L = 28 天，控制者裁定 R4-5-1）同样不得改动这三条序列：上限只在统计量连续 > 0 超过 28 天时起作用，
+/// 这三条序列最长的一段远短于此（每条序列另断言），冻结信号与 2.6.0 逐夜相同。常量未动即是证据。确认层状态新增的
+/// `positiveStreakDays` 不进指纹（`EngineFingerprint` 按 2.6.0 的形状编码）；L = ∞ 在长段上与 2.6.0 逐位相同另由 `LevelFreezeCapTests` 钉住。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
@@ -45,6 +49,18 @@ struct EngineVersionFingerprintTests {
         EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations)
     }
 
+    /// 2.7.0 的前提：统计量连续 > 0 的段（红色当夜之后另起一段）都不长过冻结上限，冻结信号与 2.6.0 逐夜相同。
+    private func expectNoStreakBeyondCap(_ result: (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])) {
+        var streak = 0
+        var longest = 0
+        for output in result.outputs {
+            streak = output.cusumStatistic > 0 ? streak + 1 : 0
+            longest = max(longest, streak)
+            if output.cusumIsRed { streak = 0 }
+        }
+        #expect(longest <= EngineParameters.CUSUM.levelFreezeCapDays, "最长一段 \(longest) 天")
+    }
+
     @Test("2.1.0 与 2.0.0 在平静 120 天男性序列上逐位相同（无校准夜、无 LUTEAL、无锚点）")
     func calmSequenceMatchesTwoPointZero() throws {
         let rows = makeSyntheticRows(days: 120, seed: 7)
@@ -54,6 +70,7 @@ struct EngineVersionFingerprintTests {
         #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
         try expectReselectionKeptReference(result)
+        expectNoStreakBeyondCap(result)
         #expect(try fingerprint(result) == 13_929_576_649_651_018_114)
     }
 
@@ -68,6 +85,7 @@ struct EngineVersionFingerprintTests {
         let result = replay(rows)
         #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
+        expectNoStreakBeyondCap(result)
         #expect(try fingerprint(result) == 4_270_701_817_020_126_615)
     }
 
@@ -120,6 +138,7 @@ struct EngineVersionFingerprintTests {
         #expect(result.snapshot.hardwareChangeDays == nil)
         #expect(result.outputs.allSatisfy { $0.acute != .hotNight })
         try expectReselectionKeptReference(result)
+        expectNoStreakBeyondCap(result)
         #expect(try fingerprint(result) == 11_629_962_737_736_026_912)
     }
 }
