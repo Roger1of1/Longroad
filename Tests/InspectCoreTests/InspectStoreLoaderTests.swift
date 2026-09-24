@@ -55,17 +55,45 @@ struct InspectStoreLoaderTests {
 
     private enum CheckpointError: Error { case open, prepare, step }
 
+    /// 目录下每个文件的全部字节，按名字键控——「一个字节都不动」的直接断言（大小与修改时刻之外）。
+    private static func contents(_ directory: URL) throws -> [String: Data] {
+        var result: [String: Data] = [:]
+        for name in try FileManager.default.contentsOfDirectory(atPath: directory.path) {
+            result[name] = try Data(contentsOf: directory.appendingPathComponent(name))
+        }
+        return result
+    }
+
     @Test("完整拷贝（含 -wal / -shm）：只读容器打开临时副本，条数与写入一致，原目录一个字节不动")
     func fullCopyOpensReadOnlyAndLeavesOriginalUntouched() async throws {
+        let source = try Self.temporaryDirectory("full-source")
         let directory = try Self.temporaryDirectory("full")
-        defer { try? FileManager.default.removeItem(at: directory) }
+        defer {
+            try? FileManager.default.removeItem(at: source)
+            try? FileManager.default.removeItem(at: directory)
+        }
         let history = SyntheticWhoop.documented(days: 12)
-        let writer = try await Self.writeStore(in: directory, history: history)
+        // 与真机拷贝同形：写库的连接还活着时把四个文件原样拷走（-wal 里有未 checkpoint 的帧），
+        // 之后这份拷贝**没有任何别的连接**持有——读库是唯一的连接。写库的连接若一直活着，
+        // 直接打开原目录也不会动 -shm，这条测试就抓不到「没走临时副本」。
+        do {
+            let writer = try await Self.writeStore(in: source, history: history)
+            for name in try FileManager.default.contentsOfDirectory(atPath: source.path) {
+                try FileManager.default.copyItem(at: source.appendingPathComponent(name), to: directory.appendingPathComponent(name))
+            }
+            _ = writer
+        }
+        let walSize = try FileManager.default.attributesOfItem(
+            atPath: directory.appendingPathComponent(VitalsStoreLocation.storeFileName + "-wal").path
+        )[.size] as? NSNumber
+        #expect((walSize?.intValue ?? 0) > 0, "拷贝里的 -wal 应带未 checkpoint 的帧")
         let before = try Self.fingerprint(directory)
+        let bytesBefore = try Self.contents(directory)
 
         let dataset = try await InspectStoreLoader.load(storeDirectory: directory)
 
         #expect(try Self.fingerprint(directory) == before)
+        #expect(try Self.contents(directory) == bytesBefore)
         #expect(dataset.source.hasWAL)
         #expect(dataset.source.schemaMarker == "3.0.0")
         #expect(dataset.source.openMode.hasPrefix("只读容器"))
@@ -74,7 +102,6 @@ struct InspectStoreLoaderTests {
         #expect(dataset.recoveries.count == history.recoveries.count)
         #expect(dataset.appleDailies.count == history.appleDailies.count)
         #expect(dataset.rawCounts[ObservationKind.cycle.rawValue] == history.cycles.count)
-        _ = writer
     }
 
     @Test("拷不到 -wal：照样打开主文件（只读容器打不开 WAL 库，改用普通容器开副本），报告头与数据覆盖一节都提示缺 WAL")
@@ -94,9 +121,11 @@ struct InspectStoreLoaderTests {
             try FileManager.default.copyItem(at: source.appendingPathComponent(name), to: copy.appendingPathComponent(name))
         }
         _ = writer
+        let bytesBefore = try Self.contents(copy)
 
         let dataset = try await InspectStoreLoader.load(storeDirectory: copy)
 
+        #expect(try Self.contents(copy) == bytesBefore)
         #expect(!dataset.source.hasWAL)
         // WAL 模式的库没有 -wal 时只读连接打不开（SQLITE_CANTOPEN），只能用普通容器开临时副本。
         #expect(dataset.source.openMode.hasPrefix("普通容器"))
