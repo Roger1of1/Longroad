@@ -5,9 +5,13 @@ import VitalsCore
 /// 确认层的反事实变体：在同一份逐日轨迹上离线重算 CUSUM，量「改某个参数会怎样」，不改引擎。
 ///
 /// 重算规则与 `UnivariateCUSUM.step` + `EngineRunner` 第 5 步逐条对应：S = max(0, S + z − k)；越阈 = S > h × R0 倍数；
-/// 连续 `confirmationNights` 个观测夜越阈为红（缺失夜打断连续）；红色后清零；缺失夜不动统计量、连续缺失 >14 夜清零；
-/// 当天第 0 步重置或 R3 撤销簇在 CUSUM 步之前清零（`DayTrace.resetBeforeStep`）。`current` 与引擎逐位一致（测试钉住），
-/// 所以其它变体的差别只来自被改的那一项。R3、R1 与确认层无耦合，重算不影响它们。
+/// 连续 `confirmationNights` 个观测夜越阈为确认成立（缺失夜打断连续），再过次要通道门（2.2.0）为红；红色后清零；
+/// 门没开不报、不清零；缺失夜不动统计量、连续缺失 >14 夜清零；当天第 0 步重置或 R3 撤销簇在 CUSUM 步之前清零
+/// （`DayTrace.resetBeforeStep`）。`current` 与引擎逐位一致（测试钉住），所以其它变体的差别只来自被改的那一项。
+/// R3、R1 与确认层无耦合，重算不影响它们。
+///
+/// 2.2.0 起引擎自带次要通道门（控制者 2026-09-24 采纳本实验的推荐），`current` 跟着带门；采纳前的规则是 `ungated`。
+/// 门只看逐日 `baselineZ`（与确认层无关），所以带门引擎的轨迹上照样能离线算出「无门」会怎样，反过来也一样。
 public struct CUSUMVariant: Sendable, Hashable {
     public let name: String
     /// h 的倍数（校准出的 h × 该值）。
@@ -23,7 +27,7 @@ public struct CUSUMVariant: Sendable, Hashable {
     /// 校准的 φ 估不出（残差不足 30，`ARCalibrator.estimatePhi` 返回 nil → 引擎取 0）时，h 不低于这个值。
     /// 首次校准在第 56 个打分夜，此时剔除 R0 夜后的残差常不足 30，φ = 0 给出 h ≈ 3.0，直到下一次重校准。
     public let fallbackThreshold: Double?
-    /// 次要通道门：确认成立时，还要当夜或前 `secondaryGateNights − 1` 夜里呼吸率或皮温的基线 z ≥ 该值才报红；
+    /// 次要通道门：确认成立时，还要当夜或前 `EngineParameters.CUSUM.secondaryGateNights − 1` 夜里呼吸率或皮温的基线 z ≥ 该值才报红；
     /// 不成立则不报、不清零，统计量继续累积，等门打开（规格 7.1：饮酒不升呼吸率、感染必升，是唯一能被动区分的通道）。
     public let secondaryGateZ: Double?
 
@@ -53,31 +57,30 @@ public struct CUSUMVariant: Sendable, Hashable {
         }
     }
 
-    /// 现行规则（规格 7.1 + R-14-3）。
-    public static let current = CUSUMVariant(name: "现行")
+    /// 现行规则（规格 7.1 + R-14-3 + 2.2.0 的次要通道门，阈与窗取引擎常量）。
+    public static let current = CUSUMVariant(name: "现行（门 z ≥ 2）", secondaryGateZ: EngineParameters.CUSUM.secondaryGateZ)
 
-    /// 报告里评估的变体。
-    public static let catalog: [CUSUMVariant] = [
-        .current,
-        CUSUMVariant(name: "h × 1.25", thresholdScale: 1.25),
-        CUSUMVariant(name: "h × 1.5", thresholdScale: 1.5),
-        CUSUMVariant(name: "R0 夜不喂", excludesContextNights: true),
-        CUSUMVariant(name: "三夜确认", confirmationNights: 3),
-        CUSUMVariant(name: "φ 估不出时取 0.35", fallbackPhi: 0.35),
-        CUSUMVariant(name: "RHR 分母下限 2 bpm", rhrScaleFloor: 2),
-        CUSUMVariant(name: "按干净残差 SD 标准化", standardizesByCleanResidualSD: true),
-        CUSUMVariant(name: "SD 标准化 + 分母下限 2", standardizesByCleanResidualSD: true, rhrScaleFloor: 2),
-        CUSUMVariant(name: "次要通道门 z ≥ 1.5", secondaryGateZ: 1.5),
-        CUSUMVariant(name: "次要通道门 z ≥ 2", secondaryGateZ: 2),
-        CUSUMVariant(name: "门 z ≥ 2 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: 2),
-        CUSUMVariant(name: "门 z ≥ 2 + SD 标准化", standardizesByCleanResidualSD: true, secondaryGateZ: 2),
-        CUSUMVariant(
-            name: "门 z ≥ 2 + SD 标准化 + φ 取 0.35", standardizesByCleanResidualSD: true, fallbackPhi: 0.35, secondaryGateZ: 2
-        ),
-    ]
+    /// 采纳前（ModelEngine 2.1.0）的确认层：没有次要通道门，确认成立即红。
+    public static let ungated = CUSUMVariant(name: "无门（2.1.0）")
 
-    /// 次要通道门回看的夜数（含当夜）。
-    static let secondaryGateNights = 3
+    /// 报告里评估的变体：以现行（带门）为基准，每行只改一项；「无门」给出采纳前的对照。
+    public static let catalog: [CUSUMVariant] = {
+        let gate = EngineParameters.CUSUM.secondaryGateZ
+        return [
+            .current,
+            .ungated,
+            CUSUMVariant(name: "门 z ≥ 1.5", secondaryGateZ: 1.5),
+            CUSUMVariant(name: "门 + h × 1.25", thresholdScale: 1.25, secondaryGateZ: gate),
+            CUSUMVariant(name: "门 + h × 1.5", thresholdScale: 1.5, secondaryGateZ: gate),
+            CUSUMVariant(name: "门 + 三夜确认", confirmationNights: 3, secondaryGateZ: gate),
+            CUSUMVariant(name: "门 + φ 估不出时取 0.35", fallbackPhi: 0.35, secondaryGateZ: gate),
+            CUSUMVariant(name: "门 + RHR 分母下限 2 bpm", rhrScaleFloor: 2, secondaryGateZ: gate),
+            CUSUMVariant(name: "门 + 按干净残差 SD 标准化", standardizesByCleanResidualSD: true, secondaryGateZ: gate),
+            CUSUMVariant(
+                name: "门 + SD 标准化 + φ 取 0.35", standardizesByCleanResidualSD: true, fallbackPhi: 0.35, secondaryGateZ: gate
+            ),
+        ]
+    }()
 
     /// 干净残差 SD 的最少样本数；不足时不标准化（除以 1）。
     static let minimumCleanResiduals = 20
@@ -137,10 +140,11 @@ public struct CUSUMVariant: Sendable, Hashable {
         return reds
     }
 
-    /// 次要通道门：没设门恒为开；设了就看当夜与前几夜呼吸率、皮温的 z。
+    /// 次要通道门：没设门恒为开；设了就看当夜与前几夜（`EngineParameters.CUSUM.secondaryGateNights`，含当夜）呼吸率、皮温的 z。
+    /// 没有 z 的通道不参与（R-8-8 的「跳过」）；窗里一个 z 都没有时门关（与引擎同一口径，注释见 `EngineRunner.secondaryGateOpen`）。
     func secondaryGateOpen(_ days: [DayTrace], at index: Int) -> Bool {
         guard let gate = secondaryGateZ else { return true }
-        let window = days[max(0, index - Self.secondaryGateNights + 1)...index]
+        let window = days[max(0, index - EngineParameters.CUSUM.secondaryGateNights + 1)...index]
         return window.contains { day in
             (day.respiratoryZ.map { $0 >= gate } ?? false) || (day.skinTempZ.map { $0 >= gate } ?? false)
         }

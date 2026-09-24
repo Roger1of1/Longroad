@@ -31,6 +31,10 @@ enum EngineReplaySection {
         /// 红色事件：相邻红色夜间隔 > `EngineParameters.AcuteRules.redEscalationWindowDays` 才算新事件。
         let redEvents: Int
         let yellowNights: Int
+        /// 确认成立（连续两夜越阈）但次要通道门没开、没有报红的夜（ModelEngine 2.2.0，`cusumGateWithheld`）。
+        let gateWithheldNights: Int
+        /// 其中两个次要通道在门的回看窗里都没有 z 的夜（`cusum.secondaryGateUnassessable` 降级）：不是「证据不足」而是「无从判定」。
+        let gateUnassessableNights: Int
         /// 确认层（CUSUM）激活的天数——年化的分母。
         let cusumActiveDays: Int
         /// 急性规则激活的天数。
@@ -66,10 +70,17 @@ enum EngineReplaySection {
             redNights: days.filter(\.output.cusumIsRed).count,
             redEvents: redEvents,
             yellowNights: days.filter(\.output.acuteIsYellow).count,
+            gateWithheldNights: days.filter(\.output.cusumGateWithheld).count,
+            gateUnassessableNights: days.filter { day in
+                day.output.degradations.contains { $0.key == Self.gateUnassessableKey }
+            }.count,
             cusumActiveDays: days.filter(\.output.activeLayers.acuteCUSUM).count,
             acuteActiveDays: days.filter(\.output.activeLayers.acuteRules).count
         )
     }
+
+    /// 引擎在门「无从判定」时记的降级键（`ModelEngine.Degradation`，2.2.0）。
+    static let gateUnassessableKey = "cusum.secondaryGateUnassessable"
 
     static func render(_ analysis: InspectAnalysis) -> String {
         var lines = ["## 3. 引擎全量重放", ""]
@@ -105,8 +116,15 @@ enum EngineReplaySection {
         lines.append("- 打分夜 \(summary.scoredNights) / \(summary.days)。")
         lines.append("- 各层首次激活：" + activationText(days))
         lines.append(
-            "- 红色（确认层越阈且次夜仍越阈）\(summary.redNights) 夜，合并 \(EngineParameters.AcuteRules.redEscalationWindowDays) 天内的升级后 "
+            "- 红色（确认层越阈、次夜仍越阈且过次要通道门）\(summary.redNights) 夜，合并 \(EngineParameters.AcuteRules.redEscalationWindowDays) 天内的升级后 "
                 + "\(summary.redEvents) 个事件；黄色（R2 疑病候选）\(summary.yellowNights) 夜。"
+        )
+        lines.append(
+            "- 确认成立但次要通道门没开（当夜与前 2 夜呼吸率、皮温基线 z 都 < \(InspectFormat.number(EngineParameters.CUSUM.secondaryGateZ, 0))，"
+                + "不报红、统计量不清零）\(summary.gateWithheldNights) 夜"
+                + (summary.gateUnassessableNights > 0
+                    ? "，其中 \(summary.gateUnassessableNights) 夜两个通道都没有 z（无从判定，看降级 `\(gateUnassessableKey)`）。"
+                    : "。")
         )
         let target = 365.25 / EngineParameters.CUSUM.targetARL0Days
         if summary.cusumActiveDays >= EngineParameters.ColdStart.acuteCUSUMMinimumScoredNights {
@@ -179,7 +197,7 @@ enum EngineReplaySection {
                 acuteName(output.acute),
                 output.acuteIsYellow ? "黄" : "",
                 output.activeLayers.acuteCUSUM ? InspectFormat.number(output.cusumStatistic, 2) : "—",
-                output.cusumIsRed ? "红" : "",
+                output.cusumIsRed ? "红" : (output.cusumGateWithheld ? "门" : ""),
                 bandName(output.band),
                 InspectFormat.optional(output.swcRolling7Mean, 3),
                 output.degradations.isEmpty ? "" : String(output.degradations.count),

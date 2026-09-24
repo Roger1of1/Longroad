@@ -199,13 +199,16 @@ struct EngineParametersTests {
         #expect(P.AcuteRules.contextLabels.isDisjoint(with: [.exogenous, .transientImmune]))
     }
 
-    @Test("确认层 CUSUM：k 0.5、起始阈值 3.0（R-9-2）、ARL0 120 天、10⁴ 条模拟、次夜确认")
+    @Test("确认层 CUSUM：k 0.5、起始阈值 3.0（R-9-2）、ARL0 120 天、10⁴ 条模拟、次夜确认；次要通道门 3 夜、z ≥ 2（= R2 次要通道阈，2.2.0）")
     func cusum() {
         #expect(P.CUSUM.k == 0.5)
         #expect(P.CUSUM.iidInitialThreshold == 3.0)
         #expect(P.CUSUM.targetARL0Days == 120)
         #expect(P.CUSUM.calibrationSimulations == 10_000)
         #expect(P.CUSUM.redConfirmationNights == 2)
+        #expect(P.CUSUM.secondaryGateNights == 3)
+        #expect(P.CUSUM.secondaryGateZ == 2)
+        #expect(P.CUSUM.secondaryGateZ == P.AcuteRules.secondaryZTrigger)
     }
 
     @Test("长期层：每 28 天检 56 天累计、90% CrI、2.77×SEM、周样本 ≥4、MDC95（TST 以分钟计）与 MCID 表")
@@ -268,6 +271,7 @@ struct EngineParametersTests {
         #expect(P.ColdStart.behaviorStartWeek < P.ColdStart.discountReselectionWeek)
         #expect(P.ColdStart.discountReselectionWeek < P.ColdStart.longTermStartWeek)
         // 阶段 3 Task 2：校准夜不进检测器、黄体期分层改变数值结果 → minor 升到 2.1.0（计划「命名与版本」表）。
-        #expect(ModelEngine.version == "2.1.0")
+        // 2026-09-24：确认层次要通道门、行为层去月份项（回放推荐组合，控制者裁定）改变数值结果 → 2.2.0。
+        #expect(ModelEngine.version == "2.2.0")
     }
 }

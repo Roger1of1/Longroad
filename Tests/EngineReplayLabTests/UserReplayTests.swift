@@ -79,6 +79,26 @@ struct UserReplayTests {
         #expect(reds > 5)
     }
 
+    /// 控制者 2026-09-24 采纳的是报告 H / K 表里的「次要通道门 z ≥ 2」这一个变体：生产引擎（2.2.0）必须逐夜复现它。
+    /// 变体按报告里的写法构造（字面量 2，不引用引擎常量），所以引擎常量或实现任何一边走样都会在这里翻红。
+    @Test("采纳的确认层门：同一批合成用户，生产引擎的红色夜与实验室「次要通道门 z ≥ 2」变体逐夜相同；门确实挡下过确认")
+    func productionGateMatchesAdoptedLabVariant() {
+        let adopted = CUSUMVariant(name: "次要通道门 z ≥ 2", secondaryGateZ: 2)
+        var reds = 0
+        var withheldTraces = 0
+        for (_, trace) in Self.traces {
+            let engine = trace.days.filter(\.cusumIsRed).map(\.row)
+            #expect(adopted.redRows(in: trace.days) == engine, "\(trace.scenario.title)")
+            reds += engine.count
+            if CUSUMVariant.ungated.redRows(in: trace.days) != engine {
+                withheldTraces += 1
+            }
+        }
+        #expect(reds > 5)
+        // 不是空测：至少有几条轨迹上「无门」会多报（门确实起了作用）。
+        #expect(withheldTraces > 2)
+    }
+
     @Test("BehaviorVariant.current 按引擎节拍重评，发现（行、通道）与引擎逐条相同")
     func currentBehaviorVariantMatchesEngine() {
         var findings = 0

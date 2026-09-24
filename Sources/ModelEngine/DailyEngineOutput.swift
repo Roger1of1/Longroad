@@ -19,6 +19,10 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     /// 确认层统计量。确认红色当夜是归零**前**的值；未激活为 0。
     public let cusumStatistic: Double
     public let cusumIsRed: Bool
+    /// 确认层确认成立（连续两夜越阈）但次要通道门没开：当夜**不**报红、统计量不清零（规格 7.1 确认层，ModelEngine 2.2.0）。
+    /// 门 = 当夜或前 2 夜里呼吸率或皮温的基线 z ≥ 2（`EngineParameters.CUSUM.secondaryGate…`）。复盘「为什么没红」看这一位；
+    /// 两个通道在这 3 夜里都没有 z 时另有一条 `cusum.secondaryGateUnassessable` 降级。未激活或未确认为 false。
+    public let cusumGateWithheld: Bool
     /// SWC 带位置；未激活为 `.unavailable`。
     public let band: BandPosition
     /// SWC 带的比较量：`rows[t−6...t]` 有效 ln rMSSD 的均值（规格 5.5，含当夜）。带层未激活或有效夜不足时 nil；
@@ -44,6 +48,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         acuteIsYellow: Bool,
         cusumStatistic: Double,
         cusumIsRed: Bool,
+        cusumGateWithheld: Bool = false,
         band: BandPosition,
         swcRolling7Mean: Double? = nil,
         kiviniemiTrigger: Bool = false,
@@ -61,6 +66,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         self.acuteIsYellow = acuteIsYellow
         self.cusumStatistic = cusumStatistic
         self.cusumIsRed = cusumIsRed
+        self.cusumGateWithheld = cusumGateWithheld
         self.band = band
         self.swcRolling7Mean = swcRolling7Mean
         self.kiviniemiTrigger = kiviniemiTrigger
@@ -72,8 +78,8 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
 
 // MARK: - Codable
 
-/// 编码走合成实现；解码手写，只为两个后加的键用 `decodeIfPresent`：第二波之前落库的 engineRun 事件 JSON 没有
-/// `swcRolling7Mean` / `kiviniemiTrigger`，解出 nil / false。
+/// 编码走合成实现；解码手写，只为后加的键用 `decodeIfPresent`：第二波之前落库的 engineRun 事件 JSON 没有
+/// `swcRolling7Mean` / `kiviniemiTrigger`，解出 nil / false；2.2.0 之前的没有 `cusumGateWithheld`，解出 false。
 extension DailyEngineOutput {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -87,6 +93,7 @@ extension DailyEngineOutput {
         acuteIsYellow = try container.decode(Bool.self, forKey: .acuteIsYellow)
         cusumStatistic = try container.decode(Double.self, forKey: .cusumStatistic)
         cusumIsRed = try container.decode(Bool.self, forKey: .cusumIsRed)
+        cusumGateWithheld = try container.decodeIfPresent(Bool.self, forKey: .cusumGateWithheld) ?? false
         band = try container.decode(BandPosition.self, forKey: .band)
         swcRolling7Mean = try container.decodeIfPresent(Double.self, forKey: .swcRolling7Mean)
         kiviniemiTrigger = try container.decodeIfPresent(Bool.self, forKey: .kiviniemiTrigger) ?? false

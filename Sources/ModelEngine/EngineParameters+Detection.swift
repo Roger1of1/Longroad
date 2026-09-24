@@ -88,6 +88,14 @@ extension EngineParameters {
         public static let calibrationSimulations: Int = 10_000
         /// 规格 7.1 推送规则：确认层越阈且**次夜仍越阈**为红 —— 连续 2 夜。
         public static let redConfirmationNights: Int = 2
+        /// 规格 7.1 确认层的次要通道门（ModelEngine 2.2.0）：确认成立时，当夜或前 `secondaryGateNights − 1` 夜里呼吸率或皮温的
+        /// 基线 z ≥ `secondaryGateZ` 才报红；不成立则不报、不清零，统计量照常累积，等门打开。
+        /// 依据：规格 7.1 自己的论证（饮酒不升呼吸率、感染必升；R2 的次要通道同一阈值）与 `docs/replay-results.md` 第 5 节第 1 条的回放
+        /// （约 300 人年：红色事件 5.02 → 3.39 / 人年，感染检出 68% → 67%）；控制者 2026-09-24 裁定采纳。窗 3 夜 = 回放实验室
+        /// `CUSUMVariant` 评估过的那一个（R2 的「至少 1 夜同向」在 2 夜 streak 内回看，这里多给一夜，容纳感染里呼吸率晚一夜到）。
+        public static let secondaryGateNights: Int = 3
+        /// 门的 z 阈 = R2 次要通道的阈（`AcuteRules.secondaryZTrigger`，≈ +1.0 rpm）。回放里 1.5 太松（红色事件 4.07）。
+        public static let secondaryGateZ: Double = AcuteRules.secondaryZTrigger
     }
 
     // MARK: - 规格 7.2 长期层

@@ -8,10 +8,13 @@ import VitalsCore
 /// 指纹是 2.0.0（commit a4e5555）在同一夹具上算出的 FNV-1a 64 位散列（本文件在 2.0.0 代码上跑两次、
 /// 两次相同后钉住；ModelEngine 2.x 任何改变无关路径数值的改动都会在这里翻红）。
 ///
+/// 2.2.0（确认层次要通道门）同样不得改动这三条序列：它们的红色夜都有呼吸率同向（感染样夜），门是开的；平静序列从不确认。
+/// 常量未动即是证据（门只在「确认成立」的夜起作用）。`cusumGateWithheld` 是新增出口，与 SWC 日级字段一样不进指纹。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
