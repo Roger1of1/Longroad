@@ -6,9 +6,9 @@
 	<true/>
 	<key>com.apple.developer.healthkit.background-delivery</key>
 	<true/>
-	<!-- 规格 10.5：「起身走走」走时间敏感级别（阶段 3 Task 12）。 -->
-	<key>com.apple.developer.usernotifications.time-sensitive</key>
-	<true/>
+	<!-- 规格 10.5：「起身走走」原定走时间敏感级别（阶段 3 Task 12）。免费个人团队（Personal Team）不支持
+	     com.apple.developer.usernotifications.time-sensitive，描述文件会生成失败，所以暂时拿掉：通知照发，系统按 .active 级别投递，
+	     不穿透专注模式。加入付费 Apple Developer Program 后把这一项加回来即可，代码无需改动。 -->
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.com.thinkspace.dualvitals</string>
