@@ -11,7 +11,7 @@ import VitalsCore
 ///   同一个「中间缺了周期」的口径）→ 从那个已闭合周期的 `start` 起分页拉齐，最多回看 `maxCatchUpDays`。
 ///   离开 app 超过调用方的查询窗（编排器只取近 `maxCatchUpDays + 2` 天的周期）时窗内没有这样的周期，
 ///   但库里更早还有历史（`hasHistoryBeforeWindow`）→ 同样是缺口，从 now − `maxCatchUpDays` 起拉齐；
-///   库里完全没有更早的周期才是首次运行（回填的事）。
+///   库里完全没有更早的周期才是首次运行（回填的事，`BackfillService`；回填未完成时编排器整个跳过追赶与补拉）。
 /// - **N−1 整日 PENDING 转临时结算** → 编排器只拉目标周期的 recovery，N−1 的永远不再拉，该夜永久 unscored。
 ///   判定：近 `unscoredLookbackDays` 天里、不是本次结算目标的周期，recovery 缺失或仍 `PENDING_SCORE`，
 ///   且结算缺失或 `isProvisional` → 逐个补拉，按 `start` 升序，每日最多 `maxRecoveryRefetchesPerDay` 次。
@@ -23,7 +23,7 @@ public enum CatchUpPlanner {
     /// 补拉 recovery 只看最近这么多天的周期。裁定值，规格未给：临时结算的夜超过两周仍未打分基本不会再打分。（2026-09-19）
     public static let unscoredLookbackDays = 14
     /// 分页追赶最多回看这么多天（规格 11.3：首次启动回填 90 天，追赶不超过回填深度）。
-    public static let maxCatchUpDays = 90
+    public static let maxCatchUpDays = BackfillPlanner.windowDays
     /// 库里最后一个已闭合周期与页里最早周期的开始时刻相差超过此值视为中间缺了周期（与 `FeatureRowBuilder` 同一口径）。
     public static var cycleGapThreshold: TimeInterval { FeatureRowBuilder.missingCycleGapThreshold }
 

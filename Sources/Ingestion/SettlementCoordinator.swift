@@ -82,6 +82,16 @@ public protocol HealthSummarising: Sendable {
 ///   （审查第三步 S1 第 4 条：widget 与场景合成 O(1) 读它，事件照写供复盘）。WHOOP 未连接（没填凭据、或在设置里断开，
 ///   `WhoopReadError.notConnected`）不是需要重新授权：不落标志，挂着的标志按「已解除」写回 false，本次 `.noData`。
 ///
+/// # 首次启动回填（规格 11.3，`BackfillService`）
+///
+/// - **回填进行中不做追赶与补拉**：`backfill`（`BackfillGating`）说挡就跳过 `performCatchUp`——分页追赶与 recovery 补拉拉的
+///   正是回填这段历史，两边一起拉只是重复请求。主路径（这一页、48 小时睡眠、目标 recovery）照常；回填完成或不需要之后日常路径照旧。
+/// - **回填之后的重结算**（`SettlementTrigger.backfill`）：回填完成、改变了历史之后触发中枢按它结算一次。当天已结算且来源未变时
+///   平常是 `.alreadySettled`，这个触发改为重写（结算事件记 `backfill → rebuilt`，返回 `.corrected`），让今天的年龄（`_ageWeekly`
+///   已被回填作废、本周按整表账本重算）与状态项用上回填后的历史，而不是等到明天。引擎这里只推进：回填已经全量重放到最后一个已闭合
+///   周期，目标（进行中周期）没处理过就是增量；万一处理过（目标本身已闭合），带上目标的开始时刻从检查点续跑——不再全量重放第二次。
+///   这个触发不并进在飞的普通结算（等它跑完再跑自己的一次），否则拿不到重写；普通触发照旧并进在飞的任何一次。
+///
 /// # 设备锁定（规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」）
 ///
 /// 锁屏时 WHOOP（令牌 AfterFirstUnlock、进程内缓存）与存储（默认保护级）都能用，只有 HealthKit 读不到。Apple 日聚合抛
@@ -112,6 +122,8 @@ public actor SettlementCoordinator {
     /// 阶段 3 Task 11：年龄与微生命。nil = 阶段 2 的骨架结算（微生命 0、「校准中」）。
     private let age: (any AgeSettling)?
     private let budgetStore: (any WhoopRequestBudgetStoring)?
+    /// 首次启动回填的闸：未完成时不做追赶与补拉。nil = 没接回填（测试、阶段 3 之前的组合），追赶照旧。
+    private let backfill: (any BackfillGating)?
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "settlement")
@@ -124,10 +136,12 @@ public actor SettlementCoordinator {
     /// 阶段 3 Task 11 的完整版本。
     /// - `age`：年龄引擎入口（生产 `AgeService`）。
     /// - `budgetStore`：当地日请求计数的持久化（生产 App Group UserDefaults）；nil = 只在内存里计（测试）。
+    /// - `backfill`：首次启动回填的闸（生产 `BackfillService`）；nil = 不看回填，追赶照旧。
     public init(
         whoop: any WhoopReading, store: VitalsStore, health: any HealthSummarising,
         engine: any EngineRunning, age: (any AgeSettling)?,
         budgetStore: (any WhoopRequestBudgetStoring)? = nil,
+        backfill: (any BackfillGating)? = nil,
         now: @escaping @Sendable () -> Date, calendar: Calendar
     ) {
         self.whoop = whoop
@@ -136,6 +150,7 @@ public actor SettlementCoordinator {
         self.engine = engine
         self.age = age
         self.budgetStore = budgetStore
+        self.backfill = backfill
         self.now = now
         self.calendar = calendar
     }
@@ -146,20 +161,33 @@ public actor SettlementCoordinator {
         engine: any EngineRunning,
         now: @escaping @Sendable () -> Date, calendar: Calendar
     ) {
-        self.init(whoop: whoop, store: store, health: health, engine: engine, age: nil, budgetStore: nil, now: now, calendar: calendar)
+        self.init(
+            whoop: whoop, store: store, health: health, engine: engine, age: nil, budgetStore: nil, backfill: nil,
+            now: now, calendar: calendar
+        )
     }
 
     /// 并发合并：前台 + HealthKit 观察者同时触发时，第二个调用等第一个的结果而不是再跑一遍——两次交错运行会让
     /// 晚存的旧快照覆盖新的（承接清单第一节第 6 条）。触发源记的是首个触发的。
+    ///
+    /// `.backfill`（回填之后的重结算）例外：它要的是「按回填后的历史重写当天」，并进一次普通结算只会拿到 `.alreadySettled`——
+    /// 所以它等在飞的那次跑完，再跑自己的一次（仍是串行，不交错）。在飞的清理按任务身份比对：等待者醒来之前原来的发起者
+    /// 可能已经起了新的一次，不能把别人的在飞任务清掉。
     public func settle(trigger: SettlementTrigger) async -> SettlementResult {
-        if let inFlight {
+        if trigger == .backfill {
+            while let current = inFlight {
+                logger.notice("已有结算在飞，backfill 重结算等它跑完再跑自己的一次")
+                _ = await current.value
+                if inFlight == current { inFlight = nil }
+            }
+        } else if let inFlight {
             logger.notice("已有结算在飞，\(trigger.rawValue, privacy: .public) 触发合并进去等它的结果")
             return await inFlight.value
         }
         let task = Task { await self.settleUnmerged(trigger: trigger) }
         inFlight = task
         let result = await task.value
-        inFlight = nil
+        if inFlight == task { inFlight = nil }
         return result
     }
 
@@ -304,8 +332,14 @@ public actor SettlementCoordinator {
         }
 
         // 追赶（承接清单第一节第 1 条）：这一页落完之后、跑引擎之前——追赶拉回的周期与 recovery 是目标之前的历史，
-        // 要进这一次的重放。追赶出错不影响主路径（错误进 catchUp 事件）。
-        let catchUp = await performCatchUp(page: page, target: cycle, at: timestamp)
+        // 要进这一次的重放。追赶出错不影响主路径（错误进 catchUp 事件）。首次启动回填未完成时整个跳过（类型注释「首次启动回填」）。
+        let catchUp: (historyChanged: Bool, earliestChange: Date?)
+        if let backfill, await backfill.blocksCatchUp() {
+            logger.notice("首次回填未完成，本次不做追赶与补拉（回填覆盖同一段历史）")
+            catchUp = (false, nil)
+        } else {
+            catchUp = await performCatchUp(page: page, target: cycle, at: timestamp)
+        }
         changes.catchUpChanged = catchUp.historyChanged
         if let earliest = catchUp.earliestChange { changes.noteChange(at: earliest) }
 
@@ -335,6 +369,21 @@ public actor SettlementCoordinator {
         // 已结算且来源未更新：幂等返回。
         if let existing, !existing.isProvisional {
             let sourceStamp = recovery?.updatedAt ?? existing.sourceUpdatedAt
+            if sourceStamp <= existing.sourceUpdatedAt, trigger == .backfill, let recovery, recovery.scoreState.hasScore {
+                // 回填之后的重结算（类型注释「首次启动回填」）：重写当天结算。引擎只推进（或从检查点续跑到目标），
+                // 回填那一次已经是全量重放。
+                let engineOutcome = try await runEngine(
+                    cycle: cycle, forceReplay: historyChanged || changes.targetChanged(mainSleepID: mainSleep.sleepID),
+                    earliestChange: changes.earliestChange ?? cycle.start, at: timestamp
+                )
+                try await writeSettlement(
+                    cycle: cycle, mainSleep: mainSleep, recovery: recovery, engine: engineOutcome,
+                    daytime: daytime, isProvisional: false, at: timestamp
+                )
+                try await recordDaytimeDegradation(daytime, cycle: cycle, at: timestamp)
+                try await logEvent(cycle: cycle, trigger: trigger, outcome: "rebuilt", at: timestamp)
+                return .corrected(cycle.cycleID)
+            }
             if sourceStamp <= existing.sourceUpdatedAt {
                 if historyChanged || changes.targetChanged(mainSleepID: mainSleep.sleepID) {
                     // I1：结算记录不动（它的来源戳没变），但引擎的输入变了（这一夜的睡眠被编辑而 recovery 未变、

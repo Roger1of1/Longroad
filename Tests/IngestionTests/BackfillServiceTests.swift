@@ -1,0 +1,537 @@
+import Foundation
+import HealthKitSource
+import Storage
+import Testing
+import VitalsCore
+@testable import Ingestion
+
+/// 规格 11.3 首次启动回填：假 WHOOP 单页源 + 假 HealthKit 喂 100 天合成历史（窗内 90 天），内存库，假引擎。
+///
+/// 时刻：now = 第 100 天 07:30，回填窗 = [第 10 天 07:30, now)。窗内周期是第 10–99 天（90 个，第 99 天进行中），
+/// 睡眠是 90 条主睡眠 + 30 条小睡（5 页），recovery 90 条（4 页），周期 4 页 → 13 次请求；已闭合周期 89 个 → 89 条日聚合。
+@Suite("首次启动回填（规格 11.3）", .serialized)
+struct BackfillServiceTests {
+
+    static let now = EngineFixtures.date(day: 100, hour: 7.5)
+    static let windowStart = EngineFixtures.date(day: 10, hour: 7.5)
+
+    private func makeStore() throws -> VitalsStore {
+        VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+    }
+
+    private func service(
+        whoop: FakeBackfillWhoop, store: VitalsStore, health: FakeBackfillHealth,
+        now: @escaping @Sendable () -> Date = { BackfillServiceTests.now }
+    ) -> BackfillService {
+        BackfillService(whoop: whoop, store: store, health: health, now: now)
+    }
+
+    private func all(_ store: VitalsStore) async throws -> (cycles: Int, sleeps: Int, recoveries: Int, dailies: Int) {
+        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+        return (
+            cycles.count,
+            try await store.sleeps(from: .distantPast, to: .distantFuture).count,
+            try await store.recoveries(forCycles: cycles.map(\.cycleID)).count,
+            try await store.appleDailies(from: .distantPast, to: .distantFuture).count
+        )
+    }
+
+    // MARK: - 一次跑完
+
+    @Test("90 天合成数据一次跑完：三类资源逐页落库、每个已闭合周期一条日聚合（并发 ≤ 4）、引擎全量重放一次、落一条摘要事件")
+    func completesInOneRun() async throws {
+        let store = try makeStore()
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        let health = FakeBackfillHealth()
+        let engine = FakeEngine()
+        let service = service(whoop: whoop, store: store, health: health)
+
+        #expect(await service.blocksCatchUp(), "空库：回填未完成前挡住追赶")
+        let result = await service.run(engine: engine)
+        guard case .completed(let event) = result else {
+            Issue.record("应一次跑完，实际 \(result)")
+            return
+        }
+        #expect(result.requiresResettlement)
+
+        // 摘要：拉了多少、用了多少请求。
+        #expect(event.windowStart == Self.windowStart)
+        #expect(event.windowEnd == Self.now)
+        #expect(event.cycles == 90)
+        #expect(event.sleeps == 120)
+        #expect(event.naps == 30)
+        #expect(event.recoveries == 90)
+        #expect(event.appleDailies == 89)
+        #expect(event.appleDailiesUnavailable == 0)
+        #expect(event.appleDailiesFailed == 0)
+        #expect(event.requestsUsed == 13)
+        #expect(event.requestAllotment == 16)
+        #expect(event.truncatedResources.isEmpty)
+        #expect(event.historyChanged)
+        #expect(event.replayedUpTo == "99")
+        #expect(event.runs == 1)
+
+        // 请求：先睡眠、再 recovery、最后周期，窗口固定，游标逐页推进。
+        let calls = await whoop.calls
+        let expectedOrder: [BackfillResource] = Array(repeating: .sleeps, count: 5)
+            + Array(repeating: .recoveries, count: 4) + Array(repeating: .cycles, count: 4)
+        #expect(calls.map(\.resource) == expectedOrder)
+        #expect(calls.allSatisfy { $0.start == Self.windowStart && $0.end == Self.now })
+        #expect(await whoop.calls(for: .sleeps).map(\.nextToken) == [nil, "sleeps-25", "sleeps-50", "sleeps-75", "sleeps-100"])
+
+        // 库：90 周期、120 睡眠、90 recovery、89 日聚合。
+        let counts = try await all(store)
+        #expect(counts.cycles == 90)
+        #expect(counts.sleeps == 120)
+        #expect(counts.recoveries == 90)
+        #expect(counts.dailies == 89)
+
+        // HealthKit：每个已闭合周期查一次，同时在飞的不超过 4 个（且确实并发了）。
+        #expect(await health.calls.count == 89)
+        #expect(await health.maxInFlight <= BackfillPlanner.healthConcurrency)
+        #expect(await health.maxInFlight >= 2)
+
+        // 引擎：只全量重放一次，目标 = 最后一个已闭合周期（进行中的周期留给结算），不带 earliestChange。
+        #expect(await engine.calls == [FakeEngine.Call(cycleID: CycleID("99"), forceReplay: true)])
+        #expect(await engine.earliestChanges == [nil])
+
+        // 事件表：一条 backfill 摘要，与返回值同一份。
+        let events = try await store.events(kind: BackfillService.eventKind)
+        #expect(events.count == 1)
+        #expect(try JSONDecoder().decode(BackfillEvent.self, from: try #require(events.first).detail) == event)
+        #expect(await service.progress()?.phase == .completed)
+
+        // 完成之后：不再拉、不再重放，追赶放行。
+        #expect(await service.run(engine: engine) == .alreadyCompleted)
+        #expect(await whoop.calls.count == 13)
+        #expect(await engine.calls.count == 1)
+        #expect(await service.blocksCatchUp() == false)
+    }
+
+    // MARK: - 断点续拉
+
+    @Test("断点续拉：睡眠第 3 页限流 → 停在页边界、存下游标与暂停时刻；重置前再触发不发请求；进程回收后新实例从游标接着拉，不重拉已拉的页")
+    func resumesFromCursorAfterRateLimit() async throws {
+        let store = try makeStore()
+        let clock = SteppingClock(Self.now)
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        await whoop.fail(.sleeps, onCall: 3, with: .rateLimited(resetAfter: 60))
+        let health = FakeBackfillHealth()
+        let engine = FakeEngine()
+        let first = service(whoop: whoop, store: store, health: health, now: { clock.now })
+
+        guard case .inProgress(let paused) = await first.run(engine: engine) else {
+            Issue.record("限流后应停在进行中")
+            return
+        }
+        #expect(paused.phase == .whoop)
+        #expect(paused.sleeps.pages == 2)
+        #expect(paused.sleeps.nextToken == "sleeps-50")
+        #expect(paused.pausedUntil == Self.now.addingTimeInterval(60))
+        #expect(paused.issue == .whoopRateLimited)
+        #expect(paused.requestsUsed == 3, "两页成功 + 一次 429")
+        #expect(try await all(store).sleeps == 50, "拉到的两页已落库")
+        #expect(await engine.calls.isEmpty)
+        #expect(await first.blocksCatchUp())
+
+        clock.advance(by: 30)
+        guard case .inProgress = await first.run(engine: engine) else {
+            Issue.record("重置之前应仍在进行中")
+            return
+        }
+        #expect(await whoop.calls.count == 3, "限流重置之前不发请求")
+
+        clock.advance(by: 31)
+        let second = service(whoop: whoop, store: store, health: health, now: { clock.now })
+        guard case .completed(let event) = await second.run(engine: engine) else {
+            Issue.record("重置之后应接着拉完")
+            return
+        }
+        #expect(await whoop.calls(for: .sleeps).map(\.nextToken) == [nil, "sleeps-25", "sleeps-50", "sleeps-50", "sleeps-75", "sleeps-100"])
+        #expect(await whoop.calls.allSatisfy { $0.start == Self.windowStart && $0.end == Self.now }, "窗口是第一次运行时定下的")
+        #expect(event.requestsUsed == 14)
+        #expect(event.sleeps == 120)
+        #expect(event.runs == 3)
+        #expect(event.elapsedSeconds == 61)
+        #expect(try await all(store).sleeps == 120)
+        #expect(await engine.calls.count == 1)
+    }
+
+    @Test("每页落库之后立即写回进度：请求在飞时进程被回收，库里的进度停在上一页之后，新进程从那里接着拉")
+    func progressIsPersistedAfterEveryPage() async throws {
+        let store = try makeStore()
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        await whoop.hold(.recoveries, onCall: 2)
+        let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
+        let running = Task { await service.run(engine: FakeEngine()) }
+        for _ in 0..<2_000 where !(await whoop.isHolding) {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        #expect(await whoop.isHolding)
+
+        // 「新进程」只看库：睡眠 5 页已拉完，recovery 第 1 页已落、游标指向第 2 页。
+        let stored = try #require(try await store.loadState(featureKey: BackfillService.featureKey))
+        let progress = try JSONDecoder().decode(BackfillProgress.self, from: stored.data)
+        #expect(progress.sleeps.isDone)
+        #expect(progress.sleeps.pages == 5)
+        #expect(progress.recoveries.pages == 1)
+        #expect(progress.recoveries.nextToken == "recoveries-25")
+        #expect(progress.requestsUsed == 6)
+
+        await whoop.release()
+        guard case .completed = await running.value else {
+            Issue.record("放行后应跑完")
+            return
+        }
+    }
+
+    @Test("瞬时失败：不暂停，停在页边界；下一次触发从同一游标重试")
+    func transientFailureRetriesSamePage() async throws {
+        let store = try makeStore()
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        await whoop.fail(.recoveries, onCall: 2, with: .transient)
+        let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
+
+        guard case .inProgress(let progress) = await service.run(engine: FakeEngine()) else {
+            Issue.record("瞬时失败后应停在进行中")
+            return
+        }
+        #expect(progress.issue == .whoopTransient)
+        #expect(progress.pausedUntil == nil)
+        #expect(progress.sleeps.isDone)
+        #expect(progress.recoveries.pages == 1)
+        #expect(progress.requestsUsed == 6, "瞬时失败不计请求")
+
+        guard case .completed = await service.run(engine: FakeEngine()) else {
+            Issue.record("第二次应跑完")
+            return
+        }
+        #expect(await whoop.calls(for: .recoveries).map(\.nextToken) == [nil, "recoveries-25", "recoveries-25", "recoveries-50", "recoveries-75"])
+    }
+
+    @Test("同一处连续瞬时失败：第 3 次丢掉游标从最新一页重拉；第 6 次放弃 WHOOP 这一步（没拉完的记截断），回填照样完成、放开追赶")
+    func stuckCursorIsResetThenAbandoned() async throws {
+        let store = try makeStore()
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        // recovery 第 2 页起一直失败（游标过期、或属于断开前的另一个账号——WHOOP 回 4xx，适配器收敛成瞬时失败）。
+        for call in 2...7 { await whoop.fail(.recoveries, onCall: call, with: .transient) }
+        let engine = FakeEngine()
+        let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
+
+        for attempt in 1...2 {
+            guard case .inProgress(let progress) = await service.run(engine: engine) else {
+                Issue.record("第 \(attempt) 次应停在进行中")
+                return
+            }
+            #expect(progress.failureStreak == attempt)
+            #expect(progress.recoveries.nextToken == "recoveries-25", "前两次照原游标重试")
+        }
+        guard case .inProgress(let reset) = await service.run(engine: engine) else {
+            Issue.record("第 3 次应停在进行中")
+            return
+        }
+        #expect(reset.recoveries.nextToken == nil, "第 3 次失败后丢掉游标")
+        for _ in 4...5 { _ = await service.run(engine: engine) }
+        guard case .completed(let event) = await service.run(engine: engine) else {
+            Issue.record("第 6 次失败后应放弃 WHOOP 这一步并完成")
+            return
+        }
+        #expect(event.truncatedResources == ["recoveries", "cycles"])
+        #expect(await whoop.calls(for: .recoveries).map(\.nextToken) == [nil, "recoveries-25", "recoveries-25", "recoveries-25", nil, nil, nil])
+        #expect(await whoop.calls(for: .cycles).isEmpty)
+        #expect(await service.blocksCatchUp() == false)
+        #expect(event.replayedUpTo == nil)
+        #expect(await engine.calls.isEmpty, "周期排在最后、一页都没落：没有已闭合周期可重放，孤儿睡眠与 recovery 引擎看不见")
+    }
+
+    @Test("全量重放连续失败 3 次：不再等，按没有重放完成（放开追赶；下一次结算的引擎会因行错位自己全量重放）")
+    func replayGivesUpAfterThreeFailures() async throws {
+        let store = try makeStore()
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: FakeBackfillHealth())
+        let broken = FakeEngine(error: FakeHealthFailure(message: "引擎坏了"))
+        for _ in 1...2 {
+            guard case .inProgress = await service.run(engine: broken) else {
+                Issue.record("前两次失败应停在重放阶段")
+                return
+            }
+        }
+        guard case .completed(let event) = await service.run(engine: broken) else {
+            Issue.record("第 3 次失败后应不再等")
+            return
+        }
+        #expect(event.replayedUpTo == nil)
+        #expect(event.historyChanged)
+        #expect(await broken.calls.count == 3)
+        #expect(await service.blocksCatchUp() == false)
+    }
+
+    @Test("WHOOP 未连接：零请求计数，停在 WHOOP 阶段等连接")
+    func notConnectedWaits() async throws {
+        let store = try makeStore()
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        await whoop.setStandingError(.notConnected)
+        let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
+        guard case .inProgress(let progress) = await service.run(engine: FakeEngine()) else {
+            Issue.record("未连接应停在进行中")
+            return
+        }
+        #expect(progress.phase == .whoop)
+        #expect(progress.issue == .whoopNotConnected)
+        #expect(progress.requestsUsed == 0)
+
+        await whoop.setStandingError(nil)
+        guard case .completed = await service.run(engine: FakeEngine()) else {
+            Issue.record("连上之后应跑完")
+            return
+        }
+    }
+
+    // MARK: - 预算
+
+    @Test("预算：每类资源有页数上限；小睡多到超过 8 页时睡眠截断并标记，其余照拉，成功请求 ≤ 16")
+    func pageCapsTruncateAndBoundRequests() async throws {
+        let store = try makeStore()
+        // 窗内睡眠 = 90 主睡眠 + 90 小睡 + 90 额外小睡 = 270 条，要 11 页。
+        let whoop = FakeBackfillWhoop(.days(0..<100, napEvery: 1, extraNapsPerDay: 1))
+        let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
+
+        guard case .completed(let event) = await service.run(engine: FakeEngine()) else {
+            Issue.record("截断也算完成")
+            return
+        }
+        #expect(event.requestsUsed == BackfillPlanner.requestAllotment)
+        #expect(event.truncatedResources == ["sleeps"])
+        #expect(event.sleeps == 200)
+        #expect(event.recoveries == 90)
+        #expect(event.cycles == 90)
+        #expect(await whoop.calls(for: .sleeps).count == 8)
+        // 截掉的是最早的睡眠（降序分页）：最早那些天配不到主睡眠，日聚合记「不可用」，总数不变。
+        #expect(event.appleDailies + event.appleDailiesUnavailable == 89)
+        #expect(event.appleDailiesUnavailable > 0)
+    }
+
+    // MARK: - 已有历史
+
+    @Test("换机导入过（库里有开始早于 now − 83 天的周期）：不回填、零请求、不挡追赶，决定落库后不再重判")
+    func existingHistorySkipsBackfill() async throws {
+        let store = try makeStore()
+        let fetchedAt = EngineFixtures.date(day: 200)
+        // 门槛 = now − 83 天 = 第 17 天 07:30；第 16 天 23:00 开始的周期早于它。
+        _ = try await store.ingest(cycle: EngineFixtures.cycle(day: 16), fetchedAt: fetchedAt)
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        let engine = FakeEngine()
+        let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
+
+        #expect(await service.blocksCatchUp() == false)
+        #expect(await service.run(engine: engine) == .notNeeded)
+        #expect(await service.run(engine: engine) == .notNeeded)
+        #expect(await whoop.calls.isEmpty)
+        #expect(await engine.calls.isEmpty)
+        #expect(await service.progress()?.phase == .notNeeded)
+        #expect(try await store.events(kind: BackfillService.eventKind).isEmpty)
+    }
+
+    @Test("门槛边界：最早的周期恰好在 now − 83 天（不早于门槛）→ 仍回填")
+    func thresholdBoundaryStillBackfills() async throws {
+        let store = try makeStore()
+        let threshold = BackfillPlanner.coverageThreshold(now: Self.now)
+        let boundary = CycleRecord(
+            cycleID: CycleID("edge"), start: threshold, end: threshold.addingTimeInterval(86_400), timezoneOffset: 0,
+            strain: 10, scoreState: .scored, updatedAt: Date(timeIntervalSince1970: 0)
+        )
+        _ = try await store.ingest(cycle: boundary, fetchedAt: Self.now)
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: FakeBackfillHealth())
+        #expect(await service.blocksCatchUp())
+    }
+
+    @Test("库里只有最近几天（日常路径拉进来的页、或旧版本装机后跑了几天）：照样回填，与已有的记录重叠处不算变化")
+    func recentDaysOnlyStillBackfills() async throws {
+        let store = try makeStore()
+        let dataset = BackfillDataset.days(0..<100)
+        let fetchedAt = Self.now
+        for cycle in dataset.cycles where cycle.start >= EngineFixtures.date(day: 95) {
+            _ = try await store.ingest(cycle: cycle, fetchedAt: fetchedAt)
+        }
+        let service = service(whoop: FakeBackfillWhoop(dataset), store: store, health: FakeBackfillHealth())
+        #expect(await service.blocksCatchUp())
+        guard case .completed(let event) = await service.run(engine: FakeEngine()) else {
+            Issue.record("应跑完")
+            return
+        }
+        #expect(event.cycles == 90, "拉到的条数，含库里已有的 5 条")
+        #expect(try await all(store).cycles == 90)
+    }
+
+    // MARK: - HealthKit 部分
+
+    @Test("锁屏：WHOOP 部分照拉完，HealthKit 部分延后（不重放、不完成、仍挡追赶）；解锁后下一次触发只补日聚合，再重放一次并完成")
+    func lockedHealthDefersDailies() async throws {
+        let store = try makeStore()
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        let health = FakeBackfillHealth(locked: true)
+        let engine = FakeEngine()
+        let service = service(whoop: whoop, store: store, health: health)
+
+        guard case .inProgress(let progress) = await service.run(engine: engine) else {
+            Issue.record("锁屏时应停在进行中")
+            return
+        }
+        #expect(progress.phase == .health)
+        #expect(progress.issue == .healthLocked)
+        #expect(try await all(store).cycles == 90)
+        #expect(try await all(store).dailies == 0)
+        #expect(await engine.calls.isEmpty)
+        #expect(await service.blocksCatchUp())
+        #expect(await health.calls.count <= BackfillPlanner.healthConcurrency, "第一批读不到就不再发新的查询")
+
+        await health.setLocked(false)
+        guard case .completed(let event) = await service.run(engine: engine) else {
+            Issue.record("解锁后应跑完")
+            return
+        }
+        #expect(event.appleDailies == 89)
+        #expect(await whoop.calls.count == 13, "WHOOP 部分不重拉")
+        #expect(await engine.calls.count == 1)
+        #expect(try await all(store).dailies == 89)
+    }
+
+    @Test("来源缓存未就绪（HealthKit 一半还没补齐）同样延后，不算失败")
+    func sourceCacheNotReadyDefers() async throws {
+        let store = try makeStore()
+        let health = FakeBackfillHealth()
+        await health.setSourceCacheReady(false)
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: health)
+        guard case .inProgress(let progress) = await service.run(engine: FakeEngine()) else {
+            Issue.record("应延后")
+            return
+        }
+        #expect(progress.phase == .health)
+        #expect(progress.issue == .healthNotReady)
+        #expect(progress.dailiesFailed == 0)
+    }
+
+    @Test("已有日聚合的周期不重查；配不到主睡眠的记「不可用」；单个周期读失败记「失败」不重试")
+    func dailiesSkipExistingAndCountFailures() async throws {
+        let store = try makeStore()
+        _ = try await store.ingest(appleDaily: EngineFixtures.appleDaily(day: 50), fetchedAt: Self.now)
+        var dataset = BackfillDataset.days(0..<100)
+        dataset.sleeps.removeAll { $0.sleepID == SleepID("s61") }
+        let health = FakeBackfillHealth(failing: [CycleID("71")])
+        let service = service(whoop: FakeBackfillWhoop(dataset), store: store, health: health)
+
+        guard case .completed(let event) = await service.run(engine: FakeEngine()) else {
+            Issue.record("应跑完")
+            return
+        }
+        #expect(event.appleDailies == 86)
+        #expect(event.appleDailiesUnavailable == 1)
+        #expect(event.appleDailiesFailed == 1)
+        let queried = await health.calls
+        #expect(!queried.contains(CycleID("51")))
+        #expect(!queried.contains(CycleID("61")))
+        #expect(queried.filter { $0 == CycleID("71") }.count == 1)
+    }
+
+    // MARK: - 引擎重放
+
+    @Test("引擎未就绪（档案缺失）：拉完、聚合完后停在重放阶段；有了引擎只补一次全量重放，不重拉不重查")
+    func waitsForEngine() async throws {
+        let store = try makeStore()
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        let health = FakeBackfillHealth()
+        let service = service(whoop: whoop, store: store, health: health)
+
+        guard case .inProgress(let progress) = await service.run(engine: nil) else {
+            Issue.record("没有引擎应停在重放阶段")
+            return
+        }
+        #expect(progress.phase == .replay)
+        #expect(progress.issue == .engineUnavailable)
+        #expect(await service.blocksCatchUp())
+
+        let engine = FakeEngine()
+        guard case .completed = await service.run(engine: engine) else {
+            Issue.record("有了引擎应完成")
+            return
+        }
+        #expect(await engine.calls == [FakeEngine.Call(cycleID: CycleID("99"), forceReplay: true)])
+        #expect(await whoop.calls.count == 13)
+        #expect(await health.calls.count == 89)
+    }
+
+    @Test("重放抛错：停在重放阶段、记原因；下次触发只重试重放")
+    func replayFailureRetries() async throws {
+        let store = try makeStore()
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: FakeBackfillHealth())
+        guard case .inProgress(let progress) = await service.run(engine: FakeEngine(error: FakeHealthFailure(message: "引擎坏了"))) else {
+            Issue.record("重放失败应停在进行中")
+            return
+        }
+        #expect(progress.phase == .replay)
+        #expect(progress.issue == .replayFailed)
+        #expect(progress.issueDetail?.contains("引擎坏了") == true)
+
+        let engine = FakeEngine()
+        guard case .completed = await service.run(engine: engine) else {
+            Issue.record("第二次应完成")
+            return
+        }
+        #expect(await engine.calls.count == 1)
+    }
+
+    @Test("WHOOP 账号是空的：三类各拉一页空页就完成，历史没变 → 不重放、不要求重结算")
+    func emptyAccountCompletesWithoutReplay() async throws {
+        let store = try makeStore()
+        let engine = FakeEngine()
+        let service = service(whoop: FakeBackfillWhoop(BackfillDataset()), store: store, health: FakeBackfillHealth())
+        let result = await service.run(engine: engine)
+        guard case .completed(let event) = result else {
+            Issue.record("应完成")
+            return
+        }
+        #expect(event.requestsUsed == 3)
+        #expect(event.historyChanged == false)
+        #expect(event.replayedUpTo == nil)
+        #expect(result.requiresResettlement == false)
+        #expect(await engine.calls.isEmpty)
+    }
+
+    @Test("完成时作废本周的周更估计 _ageWeekly（下一次结算用回填后的整表账本重算本周），_ageLag / _bodyShape 不动")
+    func completionInvalidatesWeeklyEstimate() async throws {
+        let store = try makeStore()
+        for key in [AgeService.weeklyFeatureKey, AgeService.ageLagFeatureKey, AgeService.bodyShapeFeatureKey] {
+            try await store.saveState(featureKey: key, payload: Data("{}".utf8), engineVersion: "x", at: Self.now)
+        }
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: FakeBackfillHealth())
+        guard case .completed = await service.run(engine: FakeEngine()) else {
+            Issue.record("应完成")
+            return
+        }
+        #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey) == nil)
+        #expect(try await store.loadState(featureKey: AgeService.ageLagFeatureKey) != nil)
+        #expect(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey) != nil)
+    }
+
+    @Test("进度行不怕派生状态作废：updatedAt = distantPast，invalidateDerivedState 删不到它")
+    func progressSurvivesDerivedStateInvalidation() async throws {
+        let store = try makeStore()
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: FakeBackfillHealth(locked: true))
+        _ = await service.run(engine: FakeEngine())
+        _ = try await store.invalidateDerivedState(fromCycleStart: .distantPast.addingTimeInterval(1))
+        #expect(await service.progress()?.phase == .health)
+    }
+
+    @Test("并发两次 run 合并成一次（前台与解锁同时到）")
+    func concurrentRunsMerge() async throws {
+        let store = try makeStore()
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        let engine = FakeEngine()
+        let service = service(whoop: whoop, store: store, health: FakeBackfillHealth())
+        async let first = service.run(engine: engine)
+        async let second = service.run(engine: engine)
+        let results = await (first, second)
+        #expect(results.0 == results.1)
+        #expect(await whoop.calls.count == 13)
+        #expect(await engine.calls.count == 1)
+    }
+}

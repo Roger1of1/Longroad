@@ -12,4 +12,7 @@ public enum SettlementTrigger: String, Sendable, CaseIterable {
     case protectedDataAvailable
     /// BGAppRefreshTask 兜底。系统不保证执行时间。
     case backgroundRefresh
+    /// 首次启动回填（规格 11.3）完成、改变了历史之后的一次重结算：当天已结算且来源未变也重写，让今天的年龄与状态项用上回填后的历史
+    ///（`SettlementCoordinator` 类型注释「回填之后的重结算」）。不并进在飞的普通结算——并进去就拿不到重写。
+    case backfill
 }

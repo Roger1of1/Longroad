@@ -65,6 +65,13 @@ import VitalsCore
 /// `CalibrationMemo` 存在 `"_calibrationMemo"` 一行（`CalibrationMemoStore`，`updatedAt = .distantPast`，条目上限 256）。每次运行前读、
 /// 以 `memo: &memo` 传给引擎、运行后内容变了才写回；结果与不带备忘逐位相同，全量重放里历史不变的旧校准全部直接命中。
 ///
+/// # 串行（首次启动回填接入时加）
+///
+/// 引擎有两个调用方：结算编排器（它自己的在飞合并保证结算之间不交错）与首次启动回填完成时的全量重放（`BackfillService`）。
+/// 一次运行在 actor 内有多处挂起点（读库、落事件、存快照），两次运行交错会让后到的一次读到先到的一次存之前的快照、
+/// 按旧快照推进或重放，最后晚存的旧状态覆盖新的——所以 `run` 按到达顺序排队，前一次跑完（或抛错）再开始下一次。
+/// 排队只改变时序，不改变任何一次运行的结果；抛错照样交回调用方，不影响队里后面的运行。
+///
 /// # 快照
 ///
 /// `_snapshot` 一行，`payload` = `EngineSnapshot` 的 JSON（`.sortedKeys`），`at` = 目标周期的开始时刻，
@@ -95,6 +102,8 @@ public actor EngineService: EngineRunning {
     private let engine: any EngineDriving
     private let anchorProvider: AnchorProvider?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "engine")
+    /// 串行队列的队尾：最后到达的那次运行（跑完或抛错都算结束）。下一次运行先等它。
+    private var runQueueTail: Task<Void, Never>?
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -129,7 +138,19 @@ public actor EngineService: EngineRunning {
     }
 
     /// 同上；`earliestChange` 非 nil 时 `forceReplay` / 「目标已处理」先试从检查点续跑（类型注释「从检查点续跑」）。
+    /// 运行按到达顺序串行（类型注释「串行」）。
     public func run(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
+        let previous = runQueueTail
+        let task = Task<DailyEngineOutput?, any Error> {
+            await previous?.value
+            return try await self.runSerially(upTo: cycleID, forceReplay: forceReplay, earliestChange: earliestChange)
+        }
+        runQueueTail = Task { _ = try? await task.value }
+        return try await task.value
+    }
+
+    /// 一次运行的本体；只经 `run` 排队进来。
+    private func runSerially(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
         let timestamp = now()
         let anchor = await loadAnchor()
         let inputs = try await loadInputs()

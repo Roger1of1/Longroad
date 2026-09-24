@@ -1,0 +1,99 @@
+import Foundation
+
+/// 首次启动回填（规格 11.3）的持久进度：`EngineStateRecord` 里 `featureKey == BackfillService.featureKey`（`"_backfill"`）的一行，
+/// 负载是它的 JSON（`.sortedKeys`），`updatedAt = .distantPast`——不是周期状态，`invalidateDerivedState` 删不到它；
+/// 也不进导出（派生状态行都不导出），换机导入后新机按库里的历史重新判定要不要回填。
+///
+/// 每拉成一页、每落一批日聚合都写回一次：进程随时被回收（BG 窗口到期、被系统挂起后杀掉），下次触发从这里接着做——
+/// 已落库的记录再拉一遍是 `.unchanged`，游标只在那一页落库之后才前移，所以最坏是重拉一页，不会漏页。
+public struct BackfillProgress: Sendable, Equatable, Codable {
+    /// 回填走到哪一步。
+    public enum Phase: String, Sendable, Codable {
+        /// 逐页拉 WHOOP（睡眠 → recovery → 周期）。
+        case whoop
+        /// 为已闭合周期聚合 Apple 白天窗（HealthKit）。
+        case health
+        /// 数据齐了，等一次全量引擎重放。
+        case replay
+        /// 完成（落过 `backfill` 摘要事件）。
+        case completed
+        /// 库里已有覆盖回填窗的历史（换机导入过），不回填。
+        case notNeeded
+    }
+
+    public var phase: Phase
+    /// 回填窗 `[windowStart, windowEnd)`：第一次判定时的 [now − 90 天, now)，此后不变——游标只对同一组查询参数有效。
+    public var windowStart: Date
+    public var windowEnd: Date
+    /// 第一次判定的时刻（= `windowEnd`）。
+    public var startedAt: Date
+    public var sleeps = BackfillResourceProgress()
+    public var recoveries = BackfillResourceProgress()
+    public var cycles = BackfillResourceProgress()
+    /// 已用的 WHOOP 请求：成功的页 + 被限流（429）的请求。回填自己的一次性额度，不计入日常 12 次（`WhoopRequestBudget`）。
+    public var requestsUsed = 0
+    /// 429 之后暂停到这个时刻（`X-RateLimit-Reset`）；之前的触发不发请求。
+    public var pausedUntil: Date?
+    /// 本次回填落库的 Apple 日聚合条数。
+    public var dailiesIngested = 0
+    /// 已闭合但算不出白天窗（配不到主睡眠、或窗口倒置）的周期数。
+    public var dailiesUnavailable = 0
+    /// HealthKit 读失败（锁屏与来源缓存未就绪之外的错误）的周期数；不重试。
+    public var dailiesFailed = 0
+    /// 任何一次落库 ≠ `.unchanged`：完成时要全量重放、按 `.backfill` 重结算。
+    public var historyChanged = false
+    /// `run` 在回填未完成时被调了几次（含只因限流暂停而什么也没做的那几次）。
+    public var runs = 0
+    /// 各次运行的时长之和，秒（注入的时钟量，测试里固定为 0）。
+    public var activeSeconds: Double = 0
+    /// 同一处连续失败的次数（WHOOP 瞬时失败、全量重放抛错）；推进一步就清零。到了门槛就换条路走，不让回填永远挡着追赶
+    ///（`BackfillPlanner.cursorResetAfterFailures` / `abandonWhoopAfterFailures` / `replayAttempts`）。
+    public var failureStreak = 0
+    /// 最近一次停下的原因；顺利推进时清空。
+    public var issue: BackfillIssue?
+    /// 原因的细节（错误描述）。
+    public var issueDetail: String?
+    /// 全量重放的目标周期（最后一个已闭合周期）；nil = 没有重放（历史没变，或库里没有已闭合周期）。
+    public var replayedUpTo: String?
+    /// 完成时刻。
+    public var completedAt: Date?
+
+    /// 新开的一次回填：窗口定下，从 WHOOP 阶段开始。
+    public init(window: Range<Date>, startedAt: Date) {
+        phase = .whoop
+        windowStart = window.lowerBound
+        windowEnd = window.upperBound
+        self.startedAt = startedAt
+    }
+
+    /// 完成或不需要：不再做任何事，追赶放行。
+    public var isFinished: Bool { phase == .completed || phase == .notNeeded }
+
+    /// 按资源取进度。
+    public subscript(resource: BackfillResource) -> BackfillResourceProgress {
+        get {
+            switch resource {
+            case .sleeps: sleeps
+            case .recoveries: recoveries
+            case .cycles: cycles
+            }
+        }
+        set {
+            switch resource {
+            case .sleeps: sleeps = newValue
+            case .recoveries: recoveries = newValue
+            case .cycles: cycles = newValue
+            }
+        }
+    }
+
+    /// 还没拉完的第一类资源（拉取顺序见 `BackfillResource`）；都拉完了 nil。
+    public var currentResource: BackfillResource? {
+        BackfillResource.allCases.first { !self[$0].isDone }
+    }
+
+    /// 被页数上限截断的资源（`rawValue`，按拉取顺序）。
+    public var truncatedResources: [String] {
+        BackfillResource.allCases.filter { self[$0].isTruncated }.map(\.rawValue)
+    }
+}
