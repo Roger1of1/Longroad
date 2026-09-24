@@ -4,6 +4,7 @@ import HealthKitSource
 import Ingestion
 import ModelEngine
 import Storage
+import VitalsCore
 
 /// 动作引擎的装配（阶段 4b Task 16），组合根（`App/AppEnvironment.swift`）经这里建：
 /// - `lineReader`：字幕行的只读读取器，**随场景服务建一次**（不依赖档案），交给 `SceneService(actionLines:)`；
@@ -12,8 +13,8 @@ import Storage
 ///   年龄结算同一张（校准重建回填日的微生命，裁定 R-A25）；寿命表加载失败时传 nil。
 public enum ActionWiring {
 
-    public static func lineReader(store: VitalsStore, calendar: Calendar) -> ActionLineReader {
-        ActionLineReader(store: store, calendar: calendar)
+    public static func lineReader(store: VitalsStore, calendar: Calendar, language: CopyLanguage) -> ActionLineReader {
+        ActionLineReader(store: store, calendar: calendar, language: language)
     }
 
     public static func service(

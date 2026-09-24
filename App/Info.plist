@@ -6,6 +6,12 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>DualVitals</string>
+	<!-- 阶段 5 copy-en：英文为主、简体中文第二语言；widget 扩展声明同一组（`AppLanguage` / `WidgetLanguage` 按它解析首选本地化）。 -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>zh-Hans</string>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -59,8 +65,9 @@
 	<!-- 规格 10.5：读书专注的 Live Activity。 -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>
-	<!-- 只读 HealthKit（性别、生日、月经记录、心率、步数、睡眠等）；本 app 不往 Health 写任何数据，故无 Update 描述。 -->
+	<!-- 只读 HealthKit（性别、生日、月经记录、心率、步数、睡眠等）；本 app 不往 Health 写任何数据（`toShare: []`），故无 Update 描述。
+	     值是英文源串（开发语言 en）；简体中文在 App/InfoPlist.xcstrings（阶段 5 copy-en）。 -->
 	<key>NSHealthShareUsageDescription</key>
-	<string>DualVitals 读取你的生日、生理性别、睡眠、心率、步数与锻炼记录，在设备端计算身体今天的阻力与精神预报。数据不离开这台设备。</string>
+	<string>DualVitals reads your date of birth, biological sex, sleep, heart rate, steps, and workouts to work out today's resistance and energy forecast on this device. Your data doesn't leave this device.</string>
 </dict>
 </plist>

@@ -1,6 +1,7 @@
 import Foundation
 import SceneEngine
 import SceneRendering
+import VitalsCore
 
 /// 锁屏 accessoryInline 的一行（规格 10.6 家族表：「天气 SF Symbol + 坡度词（平地 / 缓坡 / 上坡 / 陡坡）」）。
 ///
@@ -8,19 +9,22 @@ import SceneRendering
 ///   否则「缓坡」会冒充今日值（规格 10.6「绝不用旧值冒充今日值」）。
 /// - 天空空白时不给天气符号（规格 10.1「天空平时是空的」）。
 /// - 占位时只有「打开 DualVitals」。
+/// - 字按 widget 进程的语言（阶段 5 copy-en）。
 public struct SceneWidgetInline: Sendable, Equatable {
     /// SF Symbol；nil = 只有字。
     public let symbol: String?
     public let text: String
 
-    public init(entry: SceneWidgetEntry) {
+    public init(entry: SceneWidgetEntry, language: CopyLanguage) {
         if let placeholder = entry.placeholder {
             symbol = nil
-            text = placeholder.message
+            text = placeholder.message(language: language)
             return
         }
         let parameters = entry.parameters
-        text = parameters.sketch.contains(.dashedGround) ? "坡还没定" : SceneVocabulary.slopeWord(parameters.slopeTier)
+        text = parameters.sketch.contains(.dashedGround)
+            ? SceneVocabulary.slopeNotSet(language: language)
+            : SceneVocabulary.slopeWord(parameters.slopeTier, language: language)
         if parameters.sketch.contains(.emptySky) {
             symbol = nil
         } else {

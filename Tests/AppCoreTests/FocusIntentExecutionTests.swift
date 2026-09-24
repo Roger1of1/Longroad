@@ -1,6 +1,7 @@
 import FocusSession
 import Foundation
 import Testing
+import VitalsCore
 @testable import AppCore
 
 /// 专注 intent 的唯一执行入口：组件按钮 / Live Activity 的切换与自评，三条快捷指令的开始与结束。
@@ -85,14 +86,23 @@ struct FocusIntentExecutionTests {
         #expect(try await busy.start(.exercise) == .alreadyActive)
     }
 
-    @Test("给 Siri 的话")
+    @Test("给 Siri 的话（两种语言；回话语言中立，文字由 app 按边界上的语言渲染）")
     func replyTexts() {
-        #expect(FocusIntentReply.started(.reading).text == "开始读书专注")
-        #expect(FocusIntentReply.started(.exercise).text == "开始运动专注")
-        #expect(FocusIntentReply.alreadyActive.text == "已经在专注中")
-        #expect(FocusIntentReply.noSession.text == "现在没有在专注")
-        #expect(FocusIntentReply.ended(sentence: "").text == "专注结束")
-        #expect(FocusIntentReply.ended(sentence: "坐了 30 分钟").text == "专注结束。坐了 30 分钟")
+        #expect(FocusIntentReply.started(.reading).text(.zhHans) == "开始读书专注")
+        #expect(FocusIntentReply.started(.exercise).text(.zhHans) == "开始运动专注")
+        #expect(FocusIntentReply.alreadyActive.text(.zhHans) == "已经在专注中")
+        #expect(FocusIntentReply.noSession.text(.zhHans) == "现在没有在专注")
+        let nothing = FocusCost(elevationBPM: nil, slopePer10Min: nil, recoveryMinutes: nil, seatedMinutes: 0, hrCoverage: 0)
+        let seated = FocusCost(elevationBPM: nil, slopePer10Min: nil, recoveryMinutes: nil, seatedMinutes: 30, hrCoverage: 0)
+        #expect(FocusIntentReply.ended(cost: nothing).text(.zhHans) == "专注结束")
+        #expect(FocusIntentReply.ended(cost: seated).text(.zhHans) == "专注结束。坐了 30 分钟")
+        #expect(FocusIntentReply.started(.reading).text(.en) == "Reading focus started")
+        #expect(FocusIntentReply.started(.exercise).text(.en) == "Exercise focus started")
+        #expect(FocusIntentReply.alreadyActive.text(.en) == "A focus session is already running")
+        #expect(FocusIntentReply.noSession.text(.en) == "No focus session is running")
+        #expect(FocusIntentReply.ended(cost: nothing).text(.en) == "Focus ended")
+        #expect(FocusIntentReply.ended(cost: seated).text(.en) == "Focus ended. Sat 30 min")
+        #expect(CopyRules.translationIssues(FocusIntentReply.catalog).isEmpty)
     }
 
     @Test("自评：不做冷启动准备（只写事件与会话行）；越界的值丢弃；没有可评的会话如实返回")

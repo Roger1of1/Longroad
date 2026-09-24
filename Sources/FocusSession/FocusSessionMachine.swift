@@ -180,7 +180,11 @@ public enum FocusSessionMachine {
     /// - `.rate`：已结束且未评 → 填 `selfRating`、记事件、Live Activity 不再等评；已评或未结束忽略（一次点击，首击为准）。
     ///
     /// 收尾 effects 顺序固定：取消通知（读书）→ 记 `ended` 事件 → 算成本 → Live Activity 收尾内容 → 到期撤下 → reload。
-    public static func reduce(_ state: FocusSessionState?, event: FocusEvent, upcomingWeather: [UpcomingWeather] = []) -> FocusTransition {
+    ///
+    /// `language`：Live Activity 内容里成本句的语言（阶段 5 copy-en；由组合根在边界上决定，没有缺省值）。
+    public static func reduce(
+        _ state: FocusSessionState?, event: FocusEvent, upcomingWeather: [UpcomingWeather] = [], language: CopyLanguage
+    ) -> FocusTransition {
         switch event {
         case .start(let kind, let at, let statusTier, let rhythms, let id, let experimentTag):
             if let current = state, !current.isEnded {
@@ -194,7 +198,7 @@ public enum FocusSessionMachine {
             if !notifications.isEmpty {
                 effects.append(.scheduleWalkNotifications(at: notifications))
             }
-            effects.append(.presentLiveActivity(content(started, at: at, upcomingWeather: upcomingWeather)))
+            effects.append(.presentLiveActivity(content(started, at: at, upcomingWeather: upcomingWeather, language: language)))
             effects.append(.reloadWidget(.sessionStart))
             return FocusTransition(state: started, effects: effects)
 
@@ -204,30 +208,30 @@ public enum FocusSessionMachine {
             }
             if at >= current.timeoutDate {
                 end(&current, at: at, reason: .timeout)
-                return FocusTransition(state: current, effects: endEffects(current, upcomingWeather: upcomingWeather))
+                return FocusTransition(state: current, effects: endEffects(current, upcomingWeather: upcomingWeather, language: language))
             }
-            return FocusTransition(state: current, effects: [.presentLiveActivity(content(current, at: at, upcomingWeather: upcomingWeather))])
+            return FocusTransition(state: current, effects: [.presentLiveActivity(content(current, at: at, upcomingWeather: upcomingWeather, language: language))])
 
         case .userEnd(let at):
             guard var current = state, !current.isEnded else {
                 return FocusTransition(state: state, effects: [])
             }
             end(&current, at: at, reason: .user)
-            return FocusTransition(state: current, effects: endEffects(current, upcomingWeather: upcomingWeather))
+            return FocusTransition(state: current, effects: endEffects(current, upcomingWeather: upcomingWeather, language: language))
 
         case .exerciseEnded(let at):
             guard var current = state, !current.isEnded, current.kind == .exercise else {
                 return FocusTransition(state: state, effects: [])
             }
             end(&current, at: at, reason: .auto)
-            return FocusTransition(state: current, effects: endEffects(current, upcomingWeather: upcomingWeather))
+            return FocusTransition(state: current, effects: endEffects(current, upcomingWeather: upcomingWeather, language: language))
 
         case .costComputed(let cost, let at):
             guard var current = state, current.isEnded else {
                 return FocusTransition(state: state, effects: [])
             }
             current.cost = cost
-            return FocusTransition(state: current, effects: [.presentLiveActivity(content(current, at: at, upcomingWeather: upcomingWeather))])
+            return FocusTransition(state: current, effects: [.presentLiveActivity(content(current, at: at, upcomingWeather: upcomingWeather, language: language))])
 
         case .rate(let rating, let at):
             guard var current = state, current.isEnded, current.selfRating == nil else {
@@ -236,13 +240,15 @@ public enum FocusSessionMachine {
             current.selfRating = rating
             return FocusTransition(state: current, effects: [
                 .recordEvent(FocusLogEntry(sessionID: current.id, at: at, payload: .rated(rating))),
-                .presentLiveActivity(content(current, at: at, upcomingWeather: upcomingWeather)),
+                .presentLiveActivity(content(current, at: at, upcomingWeather: upcomingWeather, language: language)),
             ])
         }
     }
 
     /// 收尾 effects（三条结束路径共用）。前置：`state` 已 `end`。
-    private static func endEffects(_ state: FocusSessionState, upcomingWeather: [UpcomingWeather]) -> [FocusEffect] {
+    private static func endEffects(
+        _ state: FocusSessionState, upcomingWeather: [UpcomingWeather], language: CopyLanguage
+    ) -> [FocusEffect] {
         guard let end = state.end, let reason = state.endReason else { return [] }
         var effects: [FocusEffect] = []
         if state.kind == .reading {
@@ -250,13 +256,15 @@ public enum FocusSessionMachine {
         }
         effects.append(.recordEvent(FocusLogEntry(sessionID: state.id, at: end, payload: .ended(reason))))
         effects.append(.computeCost(until: end))
-        effects.append(.presentLiveActivity(content(state, at: end, upcomingWeather: upcomingWeather)))
+        effects.append(.presentLiveActivity(content(state, at: end, upcomingWeather: upcomingWeather, language: language)))
         effects.append(.dismissLiveActivity(after: end.addingTimeInterval(FocusConstants.endStateRetention)))
         effects.append(.reloadWidget(.sessionEnd))
         return effects
     }
 
-    private static func content(_ state: FocusSessionState, at now: Date, upcomingWeather: [UpcomingWeather]) -> LiveActivityContent {
-        LiveActivityContentBuilder.content(for: state, at: now, cost: state.cost, upcomingWeather: upcomingWeather)
+    private static func content(
+        _ state: FocusSessionState, at now: Date, upcomingWeather: [UpcomingWeather], language: CopyLanguage
+    ) -> LiveActivityContent {
+        LiveActivityContentBuilder.content(for: state, at: now, cost: state.cost, upcomingWeather: upcomingWeather, language: language)
     }
 }

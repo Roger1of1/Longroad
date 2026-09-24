@@ -15,7 +15,7 @@ struct RatingButtonsView: View {
                         .background(.quaternary, in: .rect(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(SceneVocabulary.selfRatingWord(value))
+                .accessibilityLabel(SceneVocabulary.selfRatingWord(value, language: WidgetLanguage.current))
             }
         }
     }

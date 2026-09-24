@@ -39,7 +39,8 @@ struct FocusSessionServiceTests {
             service = FocusSessionService(
                 store: scene.store, scene: scene.service, health: scene.health,
                 activity: presenter, notifications: notifications,
-                now: scene.clock.closure, idGenerator: idGenerator
+                now: scene.clock.closure, idGenerator: idGenerator,
+                language: .zhHans
             )
         }
 
@@ -52,7 +53,8 @@ struct FocusSessionServiceTests {
             FocusSessionService(
                 store: scene.store, scene: scene.service, health: scene.health,
                 activity: presenter, notifications: notifications,
-                now: scene.clock.closure, idGenerator: { UUID() }
+                now: scene.clock.closure, idGenerator: { UUID() },
+                language: .zhHans
             )
         }
     }
@@ -180,7 +182,7 @@ struct FocusSessionServiceTests {
         #expect(isApproximatelyEqual(elevation, expectedElevation, tolerance: 1e-9))
         #expect(result.cost.recoveryMinutes == 0)
         #expect(result.cost.hrCoverage == 1)
-        let sentence = FocusCostCalculator.sentence(result.cost)
+        let sentence = FocusCostCalculator.sentence(result.cost, language: .zhHans)
         #expect(sentence == "坐了 45 分钟，心率略高，起身后落得快")
 
         // Live Activity 顺序：start → update(已结束、无句) → end(带句、保留 15 min)。end 只有一次、且在带句之后。
@@ -636,7 +638,8 @@ struct FocusSessionServiceTests {
         let fresh = FocusSessionService(
             store: harness.scene.store, scene: harness.scene.service, health: harness.scene.health,
             activity: presenter, notifications: harness.notifications,
-            now: harness.scene.clock.closure, idGenerator: { UUID() }
+            now: harness.scene.clock.closure, idGenerator: { UUID() },
+            language: .zhHans
         )
         harness.scene.clock.advance(by: 15 * 60)
         let loaded = try #require(try await fresh.currentSession())

@@ -40,7 +40,7 @@ struct SceneWidgetLoaderTests {
         #expect(timeline.entries.count == 1)
         #expect(timeline.entries[0].placeholder == .needsAppUpdate)
         #expect(timeline.entries[0].parameters == SceneWidgetPlaceholder.parameters)
-        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12) == .placeholder("打开 DualVitals 完成更新"))
+        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12, language: .zhHans) == .placeholder("打开 DualVitals 完成更新"))
         #expect(!timeline.entries[0].showsFocusButton)
         #expect(timeline.policy == .never)
     }

@@ -119,17 +119,17 @@ struct WeeklyDigestPolicyTests {
         let worsening = Self.candidate(.longTerm, .vo2Max, worsening: true, ratio: 1.1)
         let improving = Self.candidate(.longTerm, .walkingSpeed, worsening: false, ratio: 5)
         let behavior = Self.candidate(.behavior, .steps, ratio: 9)
-        let action = WeeklyActionCandidate(actionID: "weekly.walk", text: "周末走一次长路")
+        let action = WeeklyActionCandidate(actionID: "weekly.walk", variant: 1)
 
         let first = try #require(Self.select([behavior, improving, worsening], weeklyAction: action))
         #expect(first.facts.featureKey == "vo2Max" && first.facts.worsening == true && first.facts.layer == .longTerm)
-        #expect(first.facts.action == action.text, "一件事跟着发现一起出")
+        #expect(first.facts.actionVariant == action.variant && first.facts.action == nil, "一件事跟着发现一起出（只记措辞序号）")
         #expect(try #require(Self.select([behavior, improving])).facts.featureKey == "walkingSpeed")
         #expect(try #require(Self.select([behavior])).facts.featureKey == "steps")
         let actionOnly = try #require(Self.select([], weeklyAction: action))
         #expect(actionOnly.facts == NotificationFacts(
-            layer: .behavior, featureKey: nil, worsening: nil, consecutiveNights: nil, windowWeeks: nil, cause: nil, action: action.text,
-            actionID: action.actionID
+            layer: .behavior, featureKey: nil, worsening: nil, consecutiveNights: nil, windowWeeks: nil, cause: nil, action: nil,
+            actionID: action.actionID, actionVariant: action.variant
         ))
         #expect(first.facts.actionID == action.actionID, "动作码跟着一件事一起记（阶段 4b Task 16）")
         #expect(Self.select([]) == nil)

@@ -21,14 +21,14 @@ struct CodableRoundTripTests {
         #expect(decodedState == state)
         #expect(decodedState.hashValue == state.hashValue)
 
-        let content = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(95), cost: state.cost, upcomingWeather: [UpcomingWeather(at: FocusFixture.at(120), weather: "rain")])
+        let content = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(95), cost: state.cost, upcomingWeather: [UpcomingWeather(at: FocusFixture.at(120), weather: "rain")], language: .zhHans)
         let decodedContent = try roundTrip(content)
         #expect(decodedContent == content)
         #expect(decodedContent.hashValue == content.hashValue)
         #expect(Set([content, decodedContent]).count == 1)
 
         // 进行中的内容（带 current / next / staleDate）也往返。
-        let active = LiveActivityContentBuilder.content(for: FocusFixture.reading(), at: FocusFixture.at(52), cost: nil, upcomingWeather: [])
+        let active = LiveActivityContentBuilder.content(for: FocusFixture.reading(), at: FocusFixture.at(52), cost: nil, upcomingWeather: [], language: .zhHans)
         #expect(try roundTrip(active) == active)
     }
 
@@ -49,7 +49,7 @@ struct CodableRoundTripTests {
         ]
         #expect(try roundTrip(events) == events)
 
-        let transition = FocusSessionMachine.reduce(FocusFixture.reading(), event: .userEnd(at: FocusFixture.at(95)))
+        let transition = FocusSessionMachine.reduce(FocusFixture.reading(), event: .userEnd(at: FocusFixture.at(95)), language: .zhHans)
         let decoded = try roundTrip(transition)
         #expect(decoded == transition)
         #expect(Set(decoded.effects) == Set(transition.effects))

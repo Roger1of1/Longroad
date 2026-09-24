@@ -32,9 +32,9 @@ struct WeeklyActionTests {
         // VO2 过期：从没有合格样本，第 84 天出 W；第 83 天源成立但冷启动未开放。
         let stale = WeeklyActionSelector.decide(Self.inputs(daysSinceFirstScored: 84, longTermActive: false, lastVO2: nil), issued: [])
         #expect(stale.action == .weeklyAerobic && stale.sources == [.vo2Stale] && stale.blocked.isEmpty)
-        #expect(stale.text == "本周补一次户外有氧" && stale.variant == 0 && stale.weekIndex == 20 && stale.deliverAt == Self.deliverAt)
+        #expect(stale.text(.zhHans) == "本周补一次户外有氧" && stale.variant == 0 && stale.weekIndex == 20 && stale.deliverAt == Self.deliverAt)
         let day83 = WeeklyActionSelector.decide(Self.inputs(daysSinceFirstScored: 83, longTermActive: false, lastVO2: nil), issued: [])
-        #expect(day83.action == nil && day83.text == nil)
+        #expect(day83.action == nil && day83.text(.zhHans) == nil)
         #expect(day83.blocked == [BlockedCandidate(action: .weeklyAerobic, source: .vo2Stale, reason: .coldStart)])
 
         // 28 天的边界（= 年龄引擎的「超 4 周无合格样本」）：恰 28 天前的样本不算过期，再早 1 秒过期。
@@ -66,14 +66,14 @@ struct WeeklyActionTests {
         let slice = F.engine(longTermFindings: [improving])
         #expect(slice.aerobicDeclines.isEmpty)
         let better = WeeklyActionSelector.decide(Self.inputs(declines: slice.aerobicDeclines), issued: [])
-        #expect(better.action == nil && better.sources.isEmpty && better.blocked.isEmpty && better.text == nil)
+        #expect(better.action == nil && better.sources.isEmpty && better.blocked.isEmpty && better.text(.zhHans) == nil)
     }
 
     @Test("急性激活：W 被挡")
     func acuteBlocksWeekly() {
         // 规格 8.1 禁忌「急性层 R2 激活期间……禁用 A 与 W」。
         let blocked = WeeklyActionSelector.decide(Self.inputs(declines: [.vo2Max], lastVO2: nil, acute: true), issued: [])
-        #expect(blocked.action == nil && blocked.text == nil)
+        #expect(blocked.action == nil && blocked.text(.zhHans) == nil)
         #expect(blocked.sources == [.aerobicDecline, .vo2Stale])
         #expect(blocked.blocked == [BlockedCandidate(action: .weeklyAerobic, source: .aerobicDecline, reason: .acuteRestriction)])
     }
@@ -110,7 +110,7 @@ struct WeeklyActionTests {
             #expect(action == .weeklyAerobic)
             issued.append(IssuedWeeklyAction(weekIndex: week, variant: decision.variant))
             variants.append(decision.variant)
-            #expect(decision.text == ActionCopy.render(.weeklyAerobic, parameters: .none, variant: decision.variant))
+            #expect(decision.text(.zhHans) == ActionCopy.render(.weeklyAerobic, parameters: .none, variant: decision.variant, language: .zhHans))
         }
         // 20、21 发，22 挡（连续），23 发，24–27 挡（[w − 7, w − 1] 里已有 20、21、23 三次），28、29 发，30 挡（连续），31 发。
         #expect(issued.map(\.weekIndex) == [20, 21, 23, 28, 29, 31])

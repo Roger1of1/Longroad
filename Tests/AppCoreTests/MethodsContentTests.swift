@@ -1,8 +1,9 @@
 import Foundation
 import Testing
+import VitalsCore
 @testable import AppCore
 
-@Suite("方法页正文（规格 10.6「方法页与免责」、第 16 节）")
+@Suite("方法页正文（规格 10.6「方法页与免责」、第 16 节；阶段 5 copy-en 两种语言）")
 struct MethodsContentTests {
 
     /// 阶段 3 计划 Task 15 方法页清单的 15 个主题（规格 10.6 原文顺序）。
@@ -26,30 +27,49 @@ struct MethodsContentTests {
         #expect(MethodsContent.sections.count == MethodsTopic.allCases.count, "一个主题只写一节")
     }
 
-    @Test("每节有标题与正文；标题不重复")
+    @Test("两种语言：每节有标题与正文、每段都有译文（段数逐节相同、占位符配对）；标题不重复")
     func sectionsAreNonEmpty() {
-        for section in MethodsContent.sections {
-            #expect(!section.title.isEmpty)
-            #expect(!section.paragraphs.isEmpty && section.paragraphs.allSatisfy { !$0.isEmpty }, "\(section.title) 没有正文")
+        for language in CopyLanguage.allCases {
+            for section in MethodsContent.sections {
+                #expect(!section.title(language).isEmpty)
+                let paragraphs = section.paragraphs(language)
+                #expect(!paragraphs.isEmpty && paragraphs.allSatisfy { !$0.isEmpty }, "\(section.title(language)) 没有正文")
+            }
+            let titles = MethodsContent.sections.map { $0.title(language) }
+            #expect(Set(titles).count == titles.count)
         }
-        let titles = MethodsContent.sections.map(\.title)
-        #expect(Set(titles).count == titles.count)
+        #expect(CopyRules.translationIssues(Self.catalog).isEmpty, "\(CopyRules.translationIssues(Self.catalog))")
     }
 
-    @Test("关键事实逐字在：b 的范围、重叠项按贡献符号取端、未校准 VO2 的 ±2.6 岁、六条限制、良性原因清单、免责")
+    @Test("健康框架（裁定 R-P5-A7）：两种语言的方法页正文都不中 wellness 表；「医疗 / medical」只在免责句里")
+    func wellnessFraming() {
+        for entry in Self.catalog where entry.key != "methods.disclaimer" {
+            for language in CopyLanguage.allCases {
+                let hits = CopyRules.forbiddenHits(in: entry.copy.text(language), language: language, lists: [.wellness])
+                #expect(hits.isEmpty, "\(entry.key) \(language.rawValue)：\(hits)")
+                #expect(!entry.copy.text(language).contains("!"), "\(entry.key)")
+            }
+        }
+        // 免责句必须说「非医疗器械」——它是唯一允许的例外，且只中「医疗 / medical」这一个词。
+        #expect(CopyRules.forbiddenHits(in: MethodsContent.disclaimer.zhHans, language: .zhHans, lists: [.wellness]) == ["医疗"])
+        #expect(CopyRules.forbiddenHits(in: MethodsContent.disclaimer.en, language: .en, lists: [.wellness]) == ["medical"])
+    }
+
+    @Test("关键事实逐字在：b 的范围、重叠项按贡献符号取端、未校准 VO2 的 ±2.6 岁、六条限制、日常原因清单、免责（中文）")
     func keyFacts() throws {
         func body(_ topic: MethodsTopic) throws -> String {
-            try #require(MethodsContent.sections.first { $0.topic == topic }).paragraphs.joined()
+            try #require(MethodsContent.sections.first { $0.topic == topic }).paragraphs(.zhHans).joined()
         }
         #expect(try body(.coefficients).contains("b = 0.09"))
         #expect(try body(.coefficients).contains("8.5–10%"))
         #expect(try body(.retentionAndOverlap).contains("正负号各自取端点"))
         #expect(try body(.retentionAndOverlap).contains("3.2.0"))
         #expect(try body(.vo2Calibration).contains("±2.6 岁"))
-        let limits = try #require(MethodsContent.sections.first { $0.topic == .microlifeLimits }).paragraphs
+        let limits = try #require(MethodsContent.sections.first { $0.topic == .microlifeLimits }).paragraphs(.zhHans)
         #expect(["一、", "二、", "三、", "四、", "五、", "六、"].allSatisfy { prefix in limits.contains { $0.hasPrefix(prefix) } })
         let benign = try body(.acuteBenignCauses)
         #expect(["饮酒", "旅行", "大强度训练", "疫苗", "月经周期", "卧室过热"].allSatisfy { benign.contains($0) })
+        #expect(benign.contains("120 晚"), "ARL 按实现写出（`EngineParameters.CUSUM.targetARL0Days`），不再指向内部规格")
         #expect(try body(.forecastModel).contains("不是测量"))
         #expect(try body(.experimentPower).contains("关掉自评"))
         #expect(try body(.experimentPower).contains("兜底自动收尾"))
@@ -60,7 +80,71 @@ struct MethodsContentTests {
         }
         #expect(!experiment.contains("后续版本会"), "实验已在本版")
         #expect(try body(.sleepRegularityApproximation).contains("高估"))
-        #expect(MethodsContent.disclaimer.contains("非医疗器械"))
-        #expect(MethodsContent.disclaimer.contains("咨询医生"))
+        #expect(MethodsContent.disclaimer.zhHans.contains("非医疗器械"))
+        #expect(MethodsContent.disclaimer.zhHans.contains("咨询医生"))
+    }
+
+    @Test("英文版与中文同一组事实：同样的数、同样的文献")
+    func englishCarriesTheSameFacts() throws {
+        func body(_ topic: MethodsTopic) throws -> String {
+            try #require(MethodsContent.sections.first { $0.topic == topic }).paragraphs(.en).joined(separator: " ")
+        }
+        #expect(try body(.coefficients).contains("b = 0.09"))
+        #expect(try body(.coefficients).contains("8.5–10%"))
+        #expect(try body(.vo2Calibration).contains("±2.6 years"))
+        #expect(try body(.acuteBenignCauses).contains("120 nights"))
+        let limits = try #require(MethodsContent.sections.first { $0.topic == .microlifeLimits }).paragraphs(.en)
+        #expect(["1. ", "2. ", "3. ", "4. ", "5. ", "6. "].allSatisfy { prefix in limits.contains { $0.hasPrefix(prefix) } })
+        let experiment = try body(.experimentPower)
+        for fact in ["1.0 standard deviation", "0.64", "0.42", "0.7 / 0.5 / 0.3", "1.5 times", "56 days", "two weeks in a row", "a full year"] {
+            #expect(experiment.contains(fact), "英文实验段缺「\(fact)」")
+        }
+        #expect(MethodsContent.disclaimer.en.contains("Not a medical device"))
+        #expect(MethodsContent.disclaimer.en.contains("doctor"))
+        // 每一处数字两种语言都在：从中文段里取出的每个数（含小数），英文对应段里也出现。
+        for section in MethodsContent.sections {
+            for paragraph in section.paragraphs {
+                for number in Self.numbers(in: paragraph.zhHans) where !Self.chineseOnlyNumbers.contains(number) {
+                    #expect(paragraph.en.contains(number), "\(section.topic.rawValue)：英文缺「\(number)」")
+                }
+            }
+        }
+        // 引的文献两种语言相同。
+        let citations = ["Kodama 2009", "Zhang 2016", "Johansen 2013", "Windred 2024", "Studenski 2011", "Lewington 2002", "Paluch 2022",
+                         "Pang & Hanley 2021", "Loe 2013", "van der Bles 2020", "Spiegelhalter 2012", "Borbély"]
+        let chinese = MethodsContent.sections.flatMap { $0.paragraphs(.zhHans) }.joined()
+        let english = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.joined()
+        for citation in citations {
+            #expect(chinese.contains(citation) && english.contains(citation), "\(citation)")
+        }
+    }
+
+    // MARK: - 夹具
+
+    /// 方法页全部句子（标题、正文、免责）。
+    static var catalog: [CopyEntry] {
+        MethodsContent.sections.flatMap { section in
+            [CopyEntry("methods.\(section.topic.rawValue).title", section.title)]
+                + section.paragraphs.enumerated().map { CopyEntry("methods.\(section.topic.rawValue).\($0.offset)", $0.element) }
+        } + [CopyEntry("methods.disclaimer", MethodsContent.disclaimer)]
+    }
+
+    /// 中文里用阿拉伯数字、英文里按英语习惯写成词或序号的数（「第 3–4 夜」→「third or fourth night」、「连续两次」等不含数字）。
+    static let chineseOnlyNumbers: Set<String> = ["3", "4"]
+
+    /// 段落里的数（连续的数字与小数点，去掉末尾的点）。
+    static func numbers(in text: String) -> [String] {
+        var result: [String] = []
+        var current = ""
+        for character in text {
+            if character.isASCII, character.isNumber || (character == "." && !current.isEmpty) {
+                current.append(character)
+            } else if !current.isEmpty {
+                result.append(current.hasSuffix(".") ? String(current.dropLast()) : current)
+                current = ""
+            }
+        }
+        if !current.isEmpty { result.append(current.hasSuffix(".") ? String(current.dropLast()) : current) }
+        return result
     }
 }

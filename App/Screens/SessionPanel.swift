@@ -10,7 +10,7 @@ struct SessionPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label(progress.title, systemImage: symbol)
+                Label(progress.title(AppLanguage.current), systemImage: symbol)
                     .font(.subheadline.bold())
                 Spacer()
                 Button("结束", action: onEnd)

@@ -14,7 +14,8 @@ import Foundation
 /// 7. 设备不一致（R-A15）：选择不变，只照抄标记。
 ///
 /// 规则 B（措辞轮换）：variant = [t − 60, t − 1] 内该动作最近一次投放的 variant + 1（模措辞数），没有为 0；E 巩固句按
-/// (E, 被巩固的动作) 分别轮换。规则 C（时窗）见 `ActionSubtitle`；规则 D（文案）见 `ActionCopy`。
+/// (E, 被巩固的动作) 分别轮换。规则 C（时窗）见 `ActionSubtitle`；规则 D（文案）见 `ActionCopy`——决定只带语言中立的一行
+/// （`DailyActionDecision.line`），文字在显示时按语言渲染（阶段 5 copy-en）。
 public enum ActionSelector {
 
     public static func decideDay(_ inputs: DayDecisionInputs) -> DailyActionDecision {
@@ -45,27 +46,25 @@ public enum ActionSelector {
         let parameters: ActionParameters
         let consolidatedAfter: ActionID?
         let variant: Int
-        let text: String?
         if let chosen {
             action = chosen.action
             parameters = chosen.parameters
             consolidatedAfter = nil
             variant = nextVariant(action, consolidatedAfter: nil, ledger: ledger, today: today.dayIndex)
-            text = ActionCopy.render(action, parameters: parameters, variant: variant)
         } else if let target = consolidationTarget(inputs, evaluation: evaluation) {
             action = .hold
             parameters = .none
             consolidatedAfter = target
             variant = nextVariant(.hold, consolidatedAfter: target, ledger: ledger, today: today.dayIndex)
-            text = ActionCopy.consolidation(after: target, variant: variant)
         } else {
             action = .hold
             parameters = .none
             consolidatedAfter = nil
             variant = 0
-            text = nil
         }
-        let windows = ActionSubtitle.windows(action: action, text: text, decidedAt: inputs.decidedAt, calendar: inputs.calendar)
+        // 语言中立的一行（阶段 5 copy-en）：有一行才有时窗，与原先「有文案才有时窗」同一条件。
+        let line = ActionCopy.line(action: action, parameters: parameters, variant: variant, consolidatedAfter: consolidatedAfter)
+        let windows = ActionSubtitle.windows(action: action, line: line, decidedAt: inputs.decidedAt, calendar: inputs.calendar)
 
         return DailyActionDecision(
             cycleID: today.cycleID,
@@ -76,7 +75,7 @@ public enum ActionSelector {
             parameters: parameters,
             variant: variant,
             consolidatedAfter: consolidatedAfter,
-            text: text,
+            legacyText: nil,
             morning: windows.morning,
             evening: windows.evening,
             evaluation: evaluation,

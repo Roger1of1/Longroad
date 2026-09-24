@@ -29,6 +29,6 @@ struct FocusButton: View {
     }
 
     private var title: String {
-        focusActive ? "结束专注" : "开始专注"
+        (focusActive ? WidgetCopy.endFocus : WidgetCopy.startFocus).text(WidgetLanguage.current)
     }
 }

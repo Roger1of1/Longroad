@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 主 app 服务层的全部常量（规格 7.4、10.4、10.5、10.6、11.4、11.5、15；核对日期 2026-09-19，规格版本 2026-09-12）。
 ///
@@ -71,9 +72,9 @@ public enum AppCoreConstants {
 
     public enum Subtitle {
         /// 临时结算（recovery 尚未 SCORED）。
-        public static let awaitingScore = "等待 WHOOP 打分"
+        public static let awaitingScore = LocalizedCopy(en: "Awaiting WHOOP score", zhHans: "等待 WHOOP 打分")
         /// WHOOP 令牌需要重新授权（规格 11.3「组件第三行显示"WHOOP 需要重新授权"」）。
-        public static let needsReauth = "需要重新连接 WHOOP"
+        public static let needsReauth = LocalizedCopy(en: "Reconnect WHOOP", zhHans: "需要重新连接 WHOOP")
     }
 
     // MARK: - 规格 10.3 / 10.6：场景刷新的窗口
@@ -102,12 +103,11 @@ public enum AppCoreConstants {
     public enum Notification {
         /// 走动通知的 id 前缀；同一会话的 ≤ 8 条按段序号编号，结束时按 id 取消。
         public static let walkIDPrefix = "focus.walk."
-        /// 文案占位（Task 15 定文案；本任务只做调度器）。
-        public static let walkTitle = "起身走走"
-        /// 正文：「走 N 分钟」，N 为该走动段自己的分钟数（阶段 4 Task 8：实验会话每对节奏可以不同；规格 10.6：动作参数不是度量，
-        /// 允许出现在字幕 / 通知里）。
-        public static let walkBodyPrefix = "走 "
-        public static let walkBodySuffix = " 分钟"
+        /// 文案占位（Task 15 定文案；本任务只做调度器）。两种语言（阶段 5 copy-en）。
+        public static let walkTitle = LocalizedCopy(en: "Time for a walk", zhHans: "起身走走")
+        /// 正文：「走 N 分钟」，N（`{minutes}`）为该走动段自己的分钟数（阶段 4 Task 8：实验会话每对节奏可以不同；规格 10.6：动作参数
+        /// 不是度量，允许出现在字幕 / 通知里）。
+        public static let walkBody = LocalizedCopy(en: "Walk {minutes} min", zhHans: "走 {minutes} 分钟")
         /// 急性红色通知每日 ≤ 1 条（规格 7.4「急性红色 ≤1 条/日且豁免周预算」）。
         public static let dailyAcuteRedCap = 1
         /// App Group UserDefaults 里急性通知计数的键。

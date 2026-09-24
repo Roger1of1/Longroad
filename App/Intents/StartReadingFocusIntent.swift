@@ -2,8 +2,10 @@ import AppIntents
 
 /// 「开始读书专注」（规格 10.5）。`LiveActivityIntent`：从快捷指令、Siri、操作按钮在后台开会话时也能请求 Live Activity。
 struct StartReadingFocusIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "开始读书专注"
-    static let description = IntentDescription("坐着读，到点起身走几分钟，循环到你结束或满三小时。节奏按今晨的坡度。")
+    static let title: LocalizedStringResource = "Start Reading Focus"
+    static let description = IntentDescription(
+        "Read seated, then get up and walk for a few minutes when it's time. Repeats until you end it or three hours pass. The rhythm follows this morning's slope."
+    )
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {

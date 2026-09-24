@@ -47,11 +47,11 @@ enum FocusIntentHandler {
     // MARK: - 快捷指令（返回给 Siri 的话）
 
     static func start(_ kind: FocusKind) async throws -> String {
-        try await execution(forShortcut: true).start(kind).text
+        try await execution(forShortcut: true).start(kind).text(AppLanguage.current)
     }
 
     static func end() async throws -> String {
-        try await execution(forShortcut: true).end().text
+        try await execution(forShortcut: true).end().text(AppLanguage.current)
     }
 
     // MARK: - 私有

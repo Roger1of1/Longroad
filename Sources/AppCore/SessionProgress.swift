@@ -1,5 +1,6 @@
 import FocusSession
 import Foundation
+import VitalsCore
 
 /// app 屏专注中的那一条（规格 10.5 / 10.6）：此刻在哪一段、这一段的计时区间。计时只用形状画（`ProgressView(timerInterval:)`，
 /// 不显示数字，规格 10.6「进度一律用形状」）。纯函数。
@@ -23,12 +24,21 @@ public struct SessionProgress: Sendable, Equatable {
         self.countsDown = countsDown
     }
 
-    /// 屏上的一个词（不是度量，规格 10.6 允许）。
-    public var title: String {
+    /// 屏上的一个词（不是度量，规格 10.6 允许），按 `language`（阶段 5 copy-en）。
+    public func title(_ language: CopyLanguage) -> String {
+        Self.title(of: stage).text(language)
+    }
+
+    /// 三个词（目录测试核对两种语言齐全）。
+    public static var catalog: [CopyEntry] {
+        Stage.allCases.map { CopyEntry("sessionProgress.\($0.rawValue)", title(of: $0)) }
+    }
+
+    private static func title(of stage: Stage) -> LocalizedCopy {
         switch stage {
-        case .reading: "在读书"
-        case .walking: "起身走走"
-        case .exercising: "在运动"
+        case .reading: LocalizedCopy(en: "Reading", zhHans: "在读书")
+        case .walking: LocalizedCopy(en: "Walk break", zhHans: "起身走走")
+        case .exercising: LocalizedCopy(en: "Exercising", zhHans: "在运动")
         }
     }
 

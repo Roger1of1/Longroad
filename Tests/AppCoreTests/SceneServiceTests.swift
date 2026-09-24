@@ -47,14 +47,16 @@ struct SceneServiceTests {
                     defaults: defaults, now: clock.closure, calendar: Fixture.calendar,
                     protectedDataAvailable: protectedDataAvailable,
                     forecastParameters: { forecastParameters(defaults) },
-                    actionLines: actionLines
+                    actionLines: actionLines,
+                    language: .zhHans
                 )
             } else {
                 service = SceneService(
                     store: self.store, health: health, reloader: reloader, budget: budget,
                     defaults: defaults, now: clock.closure, calendar: Fixture.calendar,
                     protectedDataAvailable: protectedDataAvailable,
-                    actionLines: actionLines
+                    actionLines: actionLines,
+                    language: .zhHans
                 )
             }
         }
@@ -229,10 +231,10 @@ struct SceneServiceTests {
 
     @Test("字幕：临时结算 → 等待 WHOOP 打分；需重授权优先")
     func subtitleSystemSentences() {
-        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false) == "")
-        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: false) == "等待 WHOOP 打分")
-        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: true) == "需要重新连接 WHOOP")
-        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: true) == "需要重新连接 WHOOP")
+        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, language: .zhHans) == "")
+        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, language: .zhHans) == "等待 WHOOP 打分")
+        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: true, language: .zhHans) == "需要重新连接 WHOOP")
+        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: true, language: .zhHans) == "需要重新连接 WHOOP")
     }
 
     @Test("临时结算的快照字幕为等待打分且坡面虚线；需重授权事件在库里时字幕换成重新连接")

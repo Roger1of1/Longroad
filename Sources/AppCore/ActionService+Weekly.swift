@@ -87,19 +87,13 @@ extension ActionService {
         )
     }
 
-    /// 本周之前已送出的 W（周冷却与轮换只数这些，R-A12）。措辞序号按送出的文案对回 W 的模板（`NotificationFacts` 只记文案与动作码）；
-    /// 对不上（模板在 UI 阶段定稿后改了）按 0。
+    /// 本周之前已送出的 W（周冷却与轮换只数这些，R-A12）。措辞序号取记录的 `actionVariant`；这一版之前的记录只记了文字，按文字对回
+    /// W 的模板（中英文都试，`NotificationFacts.weeklyActionVariant`，裁定 R-P5-A5 取代 R-A21）；对不上（模板改过）按 0。
     private func issuedWeeklyActions(before weekIndex: Int) async throws -> [IssuedWeeklyAction] {
-        let templates = ActionLibrary.entry(.weeklyAerobic).templates.indices.map {
-            ActionCopy.render(.weeklyAerobic, parameters: .none, variant: $0)
-        }
-        return try await NotificationCoordinator.sentRecords(store: store)
+        try await NotificationCoordinator.sentRecords(store: store)
             .filter(Self.carriesWeeklyAction)
             .map { record in
-                IssuedWeeklyAction(
-                    weekIndex: self.weekIndex(of: record),
-                    variant: templates.firstIndex { $0 != nil && $0 == record.facts.action } ?? 0
-                )
+                IssuedWeeklyAction(weekIndex: self.weekIndex(of: record), variant: record.facts.weeklyActionVariant ?? 0)
             }
             .filter { $0.weekIndex < weekIndex }
     }
@@ -112,9 +106,9 @@ extension ActionService {
         return Self.candidate(cached)
     }
 
-    /// 周决定 → 周报候选（`actionID` = "W"）；不给 W 为 nil。
+    /// 周决定 → 周报候选（`actionID` = "W"，带措辞序号）；不给 W 为 nil。
     static func candidate(_ decision: WeeklyActionDecision) -> WeeklyActionCandidate? {
-        guard let action = decision.action, let text = decision.text else { return nil }
-        return WeeklyActionCandidate(actionID: action.rawValue, text: text)
+        guard let action = decision.action else { return nil }
+        return WeeklyActionCandidate(actionID: action.rawValue, variant: decision.variant)
     }
 }

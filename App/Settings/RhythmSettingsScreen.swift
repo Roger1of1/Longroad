@@ -33,7 +33,7 @@ struct RhythmSettingsScreen: View {
                         }
                     }
                 } header: {
-                    Text(SceneVocabulary.slopeWord(SlopeTier(tier: tier)))
+                    Text(SceneVocabulary.slopeWord(SlopeTier(tier: tier), language: AppLanguage.current))
                 }
             }
         }

@@ -95,7 +95,8 @@ struct ExperimentUnitServiceTests {
             FocusSessionService(
                 store: scene.store, scene: scene.service, health: scene.health,
                 activity: FakeLiveActivityPresenter(), notifications: notifications,
-                now: scene.clock.closure, idGenerator: { sessionID }, planner: planner
+                now: scene.clock.closure, idGenerator: { sessionID }, planner: planner,
+                language: .zhHans
             )
         }
 
@@ -704,7 +705,8 @@ struct ExperimentUnitServiceTests {
         FocusSessionService(
             store: harness.scene.store, scene: harness.scene.service, health: harness.scene.health,
             activity: FakeLiveActivityPresenter(), notifications: harness.notifications,
-            now: harness.scene.clock.closure, idGenerator: { harness.sessionID }
+            now: harness.scene.clock.closure, idGenerator: { harness.sessionID },
+            language: .zhHans
         )
     }
 }

@@ -24,12 +24,12 @@ struct HomeSceneView: View {
                             Color.clear.contentShape(.rect)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("小人")
-                        .accessibilityHint("显示三秒年龄行")
+                        .accessibilityLabel(WidgetCopy.figure.text(WidgetLanguage.current))
+                        .accessibilityHint(WidgetCopy.showAgeLineHint.text(WidgetLanguage.current))
                     }
                 }
             HStack(alignment: .bottom, spacing: 6) {
-                if let caption = entry.caption(maxSubtitleCharacters: maxSubtitleCharacters) {
+                if let caption = entry.caption(maxSubtitleCharacters: maxSubtitleCharacters, language: WidgetLanguage.current) {
                     SceneCaptionView(caption: caption)
                 }
                 Spacer(minLength: 0)

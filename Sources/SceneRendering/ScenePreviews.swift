@@ -23,7 +23,7 @@ import SwiftUI
                 let posture = Posture.allCases[index]
                 let slope = SlopeTier.allCases[index % SlopeTier.allCases.count]
                 ScenePreviewCell(
-                    title: "\(SceneVocabulary.postureWord(posture)) · \(SceneVocabulary.slopeWord(slope))",
+                    title: "\(SceneVocabulary.postureWord(posture, language: .zhHans)) · \(SceneVocabulary.slopeWord(slope, language: .zhHans))",
                     parameters: SceneSamples.parameters(slope: slope, position: 0.55, bodyTier: index, posture: posture),
                     context: .widget(.systemMedium)
                 )
@@ -64,7 +64,7 @@ import SwiftUI
         ForEach(Weather.allCases, id: \.self) { weather in
             HStack(spacing: 12) {
                 ScenePreviewCell(
-                    title: SceneVocabulary.weatherWord(weather),
+                    title: SceneVocabulary.weatherWord(weather, language: .zhHans),
                     parameters: SceneSamples.parameters(slope: .uphill, weather: weather, posture: .standing),
                     context: .widget(.accessoryRectangular)
                 )

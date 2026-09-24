@@ -14,7 +14,7 @@ enum ScenePreviewGallery {
                     GridRow {
                         ForEach(Weather.allCases, id: \.self) { weather in
                             ScenePreviewCell(
-                                title: "\(SceneVocabulary.slopeWord(slope)) · \(SceneVocabulary.weatherWord(weather))",
+                                title: "\(SceneVocabulary.slopeWord(slope, language: .zhHans)) · \(SceneVocabulary.weatherWord(weather, language: .zhHans))",
                                 parameters: SceneSamples.parameters(slope: slope, weather: weather),
                                 context: .widget(.systemSmall)
                             )

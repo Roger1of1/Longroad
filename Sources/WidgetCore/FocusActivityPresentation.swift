@@ -2,6 +2,7 @@ import FocusSession
 import Foundation
 import SceneEngine
 import SceneRendering
+import VitalsCore
 
 /// Live Activity / 灵动岛此刻画什么（规格 10.5「Live Activity」、10.6 家族表最后一行）。纯函数，视图只照着画。
 ///
@@ -68,16 +69,17 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         }
     }
 
-    /// 一行说明：收尾时是成本句（未到时「专注结束」），进行中按姿态。无度量数字（成本句是规格 10.6 的例外之一）。
-    public var caption: String {
+    /// 一行说明：收尾时是成本句（未到时「专注结束」），进行中按姿态。无度量数字（成本句是规格 10.6 的例外之一，app 进程已按同一
+    /// 语言渲染好）。
+    public func caption(language: CopyLanguage) -> String {
         if let ending {
-            return ending.sentence ?? "专注结束"
+            return ending.sentence ?? WidgetCopy.focusEnded.text(language)
         }
         switch posture {
-        case .reading: return "读书中"
-        case .walking: return "起身走走"
-        case .running: return "运动中"
-        case .standing, .resting: return "专注中"
+        case .reading: return WidgetCopy.reading.text(language)
+        case .walking: return WidgetCopy.walkBreak.text(language)
+        case .running: return WidgetCopy.exercising.text(language)
+        case .standing, .resting: return WidgetCopy.focusing.text(language)
         }
     }
 

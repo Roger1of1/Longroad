@@ -23,13 +23,13 @@ struct ActionDecisionCodableTests {
         let late = S.decide(S.with([.stepsDrift]), decidedAt: S.at(S.t, 13))
         let superseding = DailyActionDecision(
             cycleID: bedtime.cycleID, dayIndex: bedtime.dayIndex, decidedAt: S.at(S.t, 9), action: .hold, chosenSource: nil,
-            parameters: .none, variant: 0, consolidatedAfter: nil, text: nil, morning: nil, evening: nil,
+            parameters: .none, variant: 0, consolidatedAfter: nil, legacyText: nil, morning: nil, evening: nil,
             evaluation: bedtime.evaluation, blocked: bedtime.blocked, deviceInconsistent: false,
             engineVersion: ActionEngine.version, libraryTag: ActionEngine.libraryTag, supersedesDecidedAt: bedtime.decidedAt,
             maskedBySystemState: true
         )
         #expect(bedtime.morning != nil && bedtime.evening != nil && !bedtime.blocked.isEmpty)
-        #expect(consolidation.consolidatedAfter == .extraSleep && acute.text == nil && !late.isIssued)
+        #expect(consolidation.consolidatedAfter == .extraSleep && acute.text(.zhHans) == nil && !late.isIssued)
 
         for decision in [bedtime, consolidation, acute, late, superseding] {
             let data = try S.canonicalJSON(decision)

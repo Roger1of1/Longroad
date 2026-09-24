@@ -56,7 +56,7 @@ public struct FocusIntentExecution<Focus: FocusSessionControlling>: Sendable {
     public func end() async throws -> FocusIntentReply {
         await prepare()
         guard let ended = try await focus.end(reason: .user, route: .budgeted) else { return .noSession }
-        return .ended(sentence: FocusCostCalculator.sentence(ended.cost))
+        return .ended(cost: ended.cost)
     }
 
     /// 一次点击自评（1…5）。

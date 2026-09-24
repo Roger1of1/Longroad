@@ -42,6 +42,9 @@ public actor SceneService {
     private let actionLines: (@Sendable (Date) async -> ActionLines)?
     private let now: @Sendable () -> Date
     private let calendar: Calendar
+    /// 快照里的字（字幕系统状态句、年龄行）的语言（阶段 5 copy-en，裁定 R-P5-A3；动作行由 `actionLines` 按同一语言给）。
+    /// 快照存的是渲染好的字，widget 照着显示。
+    private let language: CopyLanguage
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene")
     private static let reloadEventEncoder = JSONEncoder()
     private static let bodyShapeDecoder = JSONDecoder()
@@ -52,12 +55,14 @@ public actor SceneService {
     ///   默认规格初值。
     /// - `actionLines`：此刻的动作行与 20:00 起的行（阶段 4b Task 16）。生产由组合根传 `ActionLineReader.lines(at:)`；缺省 nil，
     ///   nil 时字幕与快照与 SceneEngine 3.2.0 逐位相同（`eveningSubtitle` 恒 nil）。
+    /// - `language`：快照里的字的语言（没有缺省值：漏传是编译错误）。
     public init(
         store: VitalsStore, health: HealthKitSource, reloader: any WidgetReloading, budget: ReloadBudget,
         defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
         protectedDataAvailable: @escaping @Sendable () async -> Bool = { true },
         forecastParameters: @escaping @Sendable () -> ForecastParameters = { .initial },
-        actionLines: (@Sendable (Date) async -> ActionLines)? = nil
+        actionLines: (@Sendable (Date) async -> ActionLines)? = nil,
+        language: CopyLanguage
     ) {
         self.store = store
         self.health = health
@@ -70,6 +75,7 @@ public actor SceneService {
         self.actionLines = actionLines
         self.now = now
         self.calendar = calendar
+        self.language = language
     }
 
     // MARK: - 公开入口
@@ -401,7 +407,7 @@ public actor SceneService {
         let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
         let latestCycle = try await store.cycles(from: now.addingTimeInterval(-3 * 86_400), to: now.addingTimeInterval(86_400)).last
         let freshness = SceneInputsBuilder.freshness(settlement: settlement, latestCycle: latestCycle, sleeps: sleeps, now: now)
-        return (sleeps, freshness, SceneInputsBuilder.facts(settlement: settlement, freshness: freshness))
+        return (sleeps, freshness, SceneInputsBuilder.facts(settlement: settlement, freshness: freshness, language: language))
     }
 
     /// 开头检查时还解锁、读 `what` 时才锁上：与开头就锁着同一条静默退出路径（不写快照、不 reload、不落 degraded、不缓存 HR_base）。
@@ -428,7 +434,9 @@ public actor SceneService {
         let override = sessionPhase.flatMap(SessionOverride.init(phase:))
         // 字幕行（类型注释「字幕行上的动作」）：系统状态句优先；有它时 20:00 条目沿用基准，否则换成动作的晚间行。
         let lines = await actionLines?(now)
-        let systemState = SubtitleComposer.systemState(isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth)
+        let systemState = SubtitleComposer.systemState(
+            isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, language: language
+        )
         let inputs = SceneInputs(
             facts: context.facts,
             ladder: context.ladder,
@@ -440,7 +448,7 @@ public actor SceneService {
             body: context.body,
             session: override,
             subtitle: SubtitleComposer.subtitle(
-                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, action: lines?.now
+                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, action: lines?.now, language: language
             ),
             now: now,
             habitualBedtime: context.habitualBedtime

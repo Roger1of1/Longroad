@@ -14,7 +14,7 @@ import WidgetCore
 /// 计划原稿写的是经 `SceneService.showAgeLine` 写快照：那要把 app 拉起来读 HealthKit 重合成整张画，只为 3 秒的一行字，
 /// 慢到年龄行可能在该收回时才出现，且锁屏（StandBy）时读不到 HealthKit 就根本出不来。规格原文就是「只翻转一个标志」。
 struct ShowAgeLineIntent: AppIntent {
-    static let title: LocalizedStringResource = "显示年龄行"
+    static let title: LocalizedStringResource = "Show Age Line"
     static let isDiscoverable = false
 
     func perform() async throws -> some IntentResult {

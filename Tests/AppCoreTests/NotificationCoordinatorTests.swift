@@ -42,7 +42,8 @@ struct NotificationCoordinatorTests {
             gate = AcuteNotificationGate(defaults: defaults, now: clock.closure, calendar: Fixture.calendar)
             coordinator = NotificationCoordinator(
                 store: store, engine: engine, scheduler: scheduler, gate: gate, defaults: defaults,
-                now: clock.closure, calendar: Fixture.calendar, isForeground: { foreground.isOn }, weeklyAction: weeklyAction
+                now: clock.closure, calendar: Fixture.calendar, isForeground: { foreground.isOn }, weeklyAction: weeklyAction,
+                language: .zhHans
             )
         }
 
@@ -122,7 +123,7 @@ struct NotificationCoordinatorTests {
         let acute = try #require(specs.first { $0.id == "acute.c100" })
         #expect(acute.at == Self.friday && acute.isTimeSensitive)
         #expect(acute.categoryID == AppCoreConstants.Notification.feedbackCategoryID)
-        #expect(acute.body == NotificationCopy.render(try #require(sent.first).facts).body)
+        #expect(acute.body == NotificationCopy.render(try #require(sent.first).facts, language: .zhHans).body)
 
         let weekly = try #require(specs.first { $0.id == Self.weeklyID })
         #expect(weekly.at == Self.sunday && !weekly.isTimeSensitive)
@@ -399,7 +400,8 @@ struct NotificationCoordinatorTests {
         let other = NotificationCoordinator(
             store: harness.store, engine: EngineService(store: harness.store, profile: Self.profile, seed: 1, now: harness.clock.closure),
             scheduler: harness.scheduler, gate: harness.gate, defaults: harness.defaults, now: harness.clock.closure,
-            calendar: Fixture.calendar, isForeground: { false }
+            calendar: Fixture.calendar, isForeground: { false },
+            language: .zhHans
         )
         async let first: Void = harness.coordinator.afterSettlement()
         async let second: Void = other.afterSettlement()

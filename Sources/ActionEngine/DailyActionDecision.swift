@@ -1,7 +1,12 @@
 import Foundation
+import VitalsCore
 
 /// 一个结算周期恰好一条的日动作决定（规格 8.3「每天最多一条日动作（含 E）」），`ActionSelector.decideDay` 的输出；
 /// Task 16 把它整条落进 `actionDecision` 事件的 `detail`（CanonicalJSON）。`rawValue` 类的键（动作码、源、挡法）是事件里的稳定键。
+///
+/// **语言中立**（阶段 5 copy-en，裁定 R-P5-A4；`ActionEngine` 1.1.0）：决定不存文字。字幕上显示的那一行是 `line`（由动作、参数、
+/// 措辞序号、巩固对象算出），文字由 `text(_:)` 按显示时的语言渲染。1.0.0 的旧事件带中文 `"text"`（与两个时窗里的 `"text"`）：
+/// 解码进 `legacyText`，只在库标签对不上、没法重新渲染时显示（见 `text(_:)`）。
 public struct DailyActionDecision: Sendable, Equatable, Codable {
     public let cycleID: String
     public let dayIndex: Int
@@ -17,8 +22,8 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
     public let variant: Int
     /// E 巩固句时 = 被巩固的动作（R-A17）；其余 nil。
     public let consolidatedAfter: ActionID?
-    /// 渲染好的文案；E 空行为 nil。选中但没有时窗（如 12:00 后决定的 A）照样有文案，只是不投放。
-    public let text: String?
+    /// 1.0.0 旧事件里存的文案（当时只有中文）；新决定恒为 nil、不编码（编码键仍是 `"text"`）。只在 `text(_:)` 重渲染不了时显示。
+    public let legacyText: String?
     /// 早窗 [决定, 20:00)（决定早于 12:00 时）。
     public let morning: SubtitleWindow?
     /// 晚窗 [max(20:00, 决定), 次日 04:00)（只有 B、C）。
@@ -50,7 +55,7 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
         parameters: ActionParameters,
         variant: Int,
         consolidatedAfter: ActionID?,
-        text: String?,
+        legacyText: String?,
         morning: SubtitleWindow?,
         evening: SubtitleWindow?,
         evaluation: TriggerEvaluation,
@@ -69,7 +74,7 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
         self.parameters = parameters
         self.variant = variant
         self.consolidatedAfter = consolidatedAfter
-        self.text = text
+        self.legacyText = legacyText
         self.morning = morning
         self.evening = evening
         self.evaluation = evaluation
@@ -79,6 +84,29 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
         self.libraryTag = libraryTag
         self.supersedesDecidedAt = supersedesDecidedAt
         self.maskedBySystemState = maskedBySystemState
+    }
+
+    /// 编码键：`legacyText` 沿用 1.0.0 的 `"text"` 键（旧事件的中文文案解进来；新决定是 nil，合成的编码不写这个键）。
+    enum CodingKeys: String, CodingKey {
+        case cycleID, dayIndex, decidedAt, action, chosenSource, parameters, variant, consolidatedAfter
+        case legacyText = "text"
+        case morning, evening, evaluation, blocked, deviceInconsistent, engineVersion, libraryTag, supersedesDecidedAt
+        case maskedBySystemState
+    }
+
+    /// 字幕行上的那一行（语言中立）；E 空行、或选中的动作缺参数为 nil。选中但没有时窗（如 12:00 后决定的 A）照样有一行，只是不投放。
+    public var line: ActionLine? {
+        ActionCopy.line(action: action, parameters: parameters, variant: variant, consolidatedAfter: consolidatedAfter)
+    }
+
+    /// 这条决定在 `language` 下的文字；没有一行为 nil。
+    ///
+    /// 旧事件怎么显示（裁定 R-P5-A4）：库标签等于当前的 `ActionEngine.libraryTag` → 按（动作、措辞序号、参数、语言）重新渲染——
+    /// 现有的 1.0.0 事件都是 `actions-v1`，中文模板一字未改，中文重渲染与当时存的字逐字相同，英文照样出得来；库标签对不上
+    ///（将来换了动作库，旧的序号与模板不再对应）→ 显示存的旧文字（`legacyText`，不翻译），没有就 nil。
+    public func text(_ language: CopyLanguage) -> String? {
+        guard libraryTag == ActionEngine.libraryTag else { return legacyText }
+        return line.map { ActionCopy.text($0, language: language) }
     }
 
     /// 决定时上不了屏（`maskedBySystemState == true`，裁定 R-A26）。

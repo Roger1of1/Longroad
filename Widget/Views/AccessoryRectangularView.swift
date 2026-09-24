@@ -12,7 +12,7 @@ struct AccessoryRectangularView: View {
         ZStack(alignment: .topTrailing) {
             LayeredSceneView(parameters: entry.parameters, canvas: .accessoryRectangular, focusTimer: entry.focusTimer)
             if let placeholder = entry.placeholder {
-                Text(placeholder.message)
+                Text(placeholder.message(language: WidgetLanguage.current))
                     .font(.caption2)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)

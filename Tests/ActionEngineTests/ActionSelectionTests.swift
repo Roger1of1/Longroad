@@ -15,7 +15,7 @@ struct ActionSelectionTests {
         // 安静日：没有源，E 空行（没有文案、没有时窗、不算投放）。
         let quiet = S.decide(S.quiet())
         #expect(quiet.evaluation.sources.isEmpty && quiet.evaluation.notEvaluable.isEmpty)
-        #expect(quiet.action == .hold && quiet.chosenSource == nil && quiet.text == nil)
+        #expect(quiet.action == .hold && quiet.chosenSource == nil && quiet.text(.zhHans) == nil)
         #expect(quiet.morning == nil && quiet.evening == nil && !quiet.isIssued && quiet.issued == nil)
         #expect(quiet.parameters == .none && quiet.blocked.isEmpty && quiet.consolidatedAfter == nil && quiet.variant == 0)
         #expect(quiet.engineVersion == ActionEngine.version && quiet.libraryTag == ActionEngine.libraryTag)
@@ -38,7 +38,7 @@ struct ActionSelectionTests {
             #expect(decision.evaluation.sources == [source], "\(source)")
             #expect(decision.action == action && decision.chosenSource == source, "\(source)")
             #expect(decision.parameters == parameters, "\(source)")
-            #expect(decision.text == text && decision.variant == 0, "\(source)")
+            #expect(decision.text(.zhHans) == text && decision.variant == 0, "\(source)")
             #expect(decision.blocked.isEmpty && decision.consolidatedAfter == nil, "\(source)")
             #expect(decision.isIssued && decision.issued == IssuedAction(dayIndex: S.t, action: action, variant: 0, consolidatedAfter: nil))
         }
@@ -52,7 +52,7 @@ struct ActionSelectionTests {
         }
         // 打分夜 < 90：N = 25（R-A7）。
         let early = S.decide(S.with([.stepsDrift]), context: F.context(scoredNights: 89))
-        #expect(early.parameters.walkMinutes == 25 && early.text == "今天走 25 分钟，够了")
+        #expect(early.parameters.walkMinutes == 25 && early.text(.zhHans) == "今天走 25 分钟，够了")
     }
 
     @Test("优先级：D、A、B、C 四源同日成立取 D，其余记 lowerPriority")
@@ -85,7 +85,7 @@ struct ActionSelectionTests {
         #expect(coldAll.action == .easyDay)
         #expect(coldAll.blocked.map(\.reason) == [.coldStart, .coldStart, .coldStart])
         let coldD = S.decide(S.with([.hrvBelowBand]), context: F.context(daysSinceFirstScored: 41, hrvNights: 18))
-        #expect(coldD.action == .hold && coldD.text == nil)
+        #expect(coldD.action == .hold && coldD.text(.zhHans) == nil)
         #expect(coldD.blocked == [BlockedCandidate(action: .easyDay, source: .hrvBelowBand, reason: .coldStart)])
     }
 
@@ -94,7 +94,7 @@ struct ActionSelectionTests {
         // A、B、C 的源都在、今夜急性黄：三条都记 acuteRestriction，E 空行（R-A4：急性日字幕留空）。
         let blocked = S.decide(S.with([.acute, .stepsDrift, .lateOnset, .sleepDebt]))
         #expect(blocked.evaluation.acuteActive)
-        #expect(blocked.action == .hold && blocked.text == nil && !blocked.isIssued)
+        #expect(blocked.action == .hold && blocked.text(.zhHans) == nil && !blocked.isIssued)
         #expect(blocked.blocked == [
             BlockedCandidate(action: .walk, source: .stepsDrift, reason: .acuteRestriction),
             BlockedCandidate(action: .bedtime, source: .lateOnset, reason: .acuteRestriction),
@@ -103,13 +103,13 @@ struct ActionSelectionTests {
 
         // D 自己的非急性来源成立 → D（A/B/C 仍记急性，不是「优先级低」）。
         let easy = S.decide(S.with([.acute, .hrvBelowBand, .stepsDrift, .sleepDebt]))
-        #expect(easy.action == .easyDay && easy.chosenSource == .hrvBelowBand && easy.text == "今天别上强度")
+        #expect(easy.action == .easyDay && easy.chosenSource == .hrvBelowBand && easy.text(.zhHans) == "今天别上强度")
         #expect(easy.blocked.map(\.reason) == [.acuteRestriction, .acuteRestriction])
 
         // 只有急性：E 空行，没有被挡的候选（急性本身不映射动作）。
         let only = S.decide(S.with([.acute]))
         #expect(only.evaluation.sources == [.acute])
-        #expect(only.action == .hold && only.text == nil && only.blocked.isEmpty && only.morning == nil)
+        #expect(only.action == .hold && only.text(.zhHans) == nil && only.blocked.isEmpty && only.morning == nil)
 
         // 急性 = 近 7 天内未被 R3 撤销的红（R-A16）：红在 t − 6 仍挡 A；红在 t − 7 不挡；红被 R3 改标后不挡。
         func withRed(at day: Int, revised: Set<Int> = []) -> DailyActionDecision {
@@ -148,7 +148,7 @@ struct ActionSelectionTests {
         #expect(decision.action == .bedtime && decision.chosenSource == .lateOnset)
         // X 是当地钟点：中点中位 02:45（洛杉矶的三夜 04:15 不改中位）、TST 中位 7 h → 23:45 → 并列取早 23:30。
         #expect(decision.parameters == ActionParameters(bedtimeMinuteOfDay: 23 * 60 + 30))
-        #expect(decision.text == "今晚 23:30 前躺下")
+        #expect(decision.text(.zhHans) == "今晚 23:30 前躺下")
     }
 
     @Test("设备不一致：选择逐位不变，只多一位标记")

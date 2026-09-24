@@ -1,13 +1,15 @@
 import Foundation
+import VitalsCore
 
 /// 由会话状态与时刻合成 Live Activity 内容（规则见 `LiveActivityContent`）。
 public enum LiveActivityContentBuilder {
 
-    /// `cost` 只在结束后有意义（成本句）；空句按 nil。`upcomingWeather` 原样携带。
+    /// `cost` 只在结束后有意义（成本句，按 `language` 渲染——内容由 app 进程合成、widget 进程只照着显示）；空句按 nil。
+    /// `upcomingWeather` 原样携带。
     public static func content(
-        for state: FocusSessionState, at now: Date, cost: FocusCost?, upcomingWeather: [UpcomingWeather]
+        for state: FocusSessionState, at now: Date, cost: FocusCost?, upcomingWeather: [UpcomingWeather], language: CopyLanguage
     ) -> LiveActivityContent {
-        let sentence = cost.map(FocusCostCalculator.sentence).flatMap { $0.isEmpty ? nil : $0 }
+        let sentence = cost.map { FocusCostCalculator.sentence($0, language: language) }.flatMap { $0.isEmpty ? nil : $0 }
         switch FocusSessionMachine.phase(of: state, at: now) {
         case .reading(let segment, let index):
             return LiveActivityContent(

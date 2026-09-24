@@ -36,6 +36,8 @@ public actor FocusSessionService {
     private let notifications: any NotificationScheduling
     private let now: @Sendable () -> Date
     private let idGenerator: @Sendable () -> UUID
+    /// 走动通知与 Live Activity 成本句的语言（阶段 5 copy-en）。
+    private let language: CopyLanguage
     /// 今晨状态档 → 节奏（`start(kind:rhythm:)` 没给 `rhythm`、也没有 `planner` 时用）。默认规格表；组合根传设置页覆盖后的表（`RhythmOverrides`）。
     private let rhythmForTier: @Sendable (StatusTier?) -> Rhythm
     /// 实验数据通路（见类型注释）；nil = 不做实验。
@@ -61,12 +63,14 @@ public actor FocusSessionService {
     /// 排队等前一个操作结束的会话操作，先来先办。
     private var operationWaiters: [CheckedContinuation<Void, Never>] = []
 
+    /// `language`：走动通知与 Live Activity 成本句的语言（阶段 5 copy-en；没有缺省值，漏传是编译错误）。
     public init(
         store: VitalsStore, scene: SceneService, health: HealthKitSource,
         activity: any LiveActivityPresenting, notifications: any NotificationScheduling,
         now: @escaping @Sendable () -> Date, idGenerator: @escaping @Sendable () -> UUID,
         rhythmForTier: @escaping @Sendable (StatusTier?) -> Rhythm = { Rhythm.standard(for: $0) },
-        planner: (any ExperimentPlanning)? = nil
+        planner: (any ExperimentPlanning)? = nil,
+        language: CopyLanguage
     ) {
         self.rhythmForTier = rhythmForTier
         self.planner = planner
@@ -78,6 +82,7 @@ public actor FocusSessionService {
         self.notifications = notifications
         self.now = now
         self.idGenerator = idGenerator
+        self.language = language
     }
 
     // MARK: - 公开入口
@@ -122,7 +127,8 @@ public actor FocusSessionService {
         let transition = FocusSessionMachine.reduce(
             current,
             event: .start(kind: resolvedKind, at: at, statusTier: tier, rhythms: rhythms, id: id, experimentTag: experimentTag),
-            upcomingWeather: upcoming
+            upcomingWeather: upcoming,
+            language: language
         )
         activityEnded = false
         pendingDismissal = nil
@@ -149,7 +155,7 @@ public actor FocusSessionService {
         }
         let upcoming = await upcomingWeather(at: at)
         try await apply(
-            FocusSessionMachine.reduce(current, event: event, upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming, route: route
+            FocusSessionMachine.reduce(current, event: event, upcomingWeather: upcoming, language: language), at: at, isStart: false, upcoming: upcoming, route: route
         )
         guard let ended = self.current, ended.isEnded, let cost = ended.cost else { return nil }
         return (ended, cost)
@@ -165,7 +171,7 @@ public actor FocusSessionService {
         guard let current, current.isEnded else { throw AppCoreError.noSession }
         let at = now()
         let upcoming = await upcomingWeather(at: at)
-        try await apply(FocusSessionMachine.reduce(current, event: .rate(rating, at: at), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
+        try await apply(FocusSessionMachine.reduce(current, event: .rate(rating, at: at), upcomingWeather: upcoming, language: language), at: at, isStart: false, upcoming: upcoming)
         // 首击落定（状态机对已评的会话忽略第二次点击）才进实验单元与精神预报标签。归到的读段已有分段自评时，那一击已落过
         // 这一读段的标签，这里不再落（同一读段只一条）。
         if current.selfRating == nil, let rated = self.current, rated.selfRating == rating {
@@ -196,9 +202,11 @@ public actor FocusSessionService {
         if current.kind == .exercise,
            let recognizedEnd = await scene.recognitionState().lastExerciseEnd,
            recognizedEnd > current.start {
-            transition = FocusSessionMachine.reduce(current, event: .exerciseEnded(at: recognizedEnd), upcomingWeather: upcoming)
+            transition = FocusSessionMachine.reduce(
+                current, event: .exerciseEnded(at: recognizedEnd), upcomingWeather: upcoming, language: language
+            )
         } else {
-            transition = FocusSessionMachine.reduce(current, event: .tick(at: at), upcomingWeather: upcoming)
+            transition = FocusSessionMachine.reduce(current, event: .tick(at: at), upcomingWeather: upcoming, language: language)
         }
         if deferEndingWhileLocked, transition.state?.isEnded == true, await !scene.isProtectedDataAvailable() {
             logger.notice("设备锁定，会话收尾推迟到解锁后（成本要读心率桶；结束时刻由状态机钳定，推迟不改变它）")
@@ -223,7 +231,7 @@ public actor FocusSessionService {
         guard let current, !current.isEnded, current.kind == .exercise, end > current.start else { return }
         let at = now()
         let upcoming = await upcomingWeather(at: at)
-        try await apply(FocusSessionMachine.reduce(current, event: .exerciseEnded(at: end), upcomingWeather: upcoming), at: at, isStart: false, upcoming: upcoming)
+        try await apply(FocusSessionMachine.reduce(current, event: .exerciseEnded(at: end), upcomingWeather: upcoming, language: language), at: at, isStart: false, upcoming: upcoming)
     }
 
     /// 组件按钮上的字已落后于真实状态、这次按下什么都不改（`FocusToggle.Action.none`）：按真实会话重写一次场景快照
@@ -314,7 +322,7 @@ public actor FocusSessionService {
                 try await record(entry, cycleID: await resolveCycleID(&cycleID))
             case .scheduleWalkNotifications:
                 if let state = current {
-                    await notifications.schedule(NotificationPlan.requests(for: state))
+                    await notifications.schedule(NotificationPlan.requests(for: state, language: language))
                 }
             case .cancelWalkNotifications:
                 if let state = current {
@@ -385,7 +393,9 @@ public actor FocusSessionService {
             logger.notice("HR_base 不可得，成本四量只说坐了多久")
         }
         let cost = FocusCostCalculator.cost(session: state, buckets: buckets, baseline: baseline, until: until)
-        let transition = FocusSessionMachine.reduce(state, event: .costComputed(cost, at: at), upcomingWeather: upcoming)
+        let transition = FocusSessionMachine.reduce(
+            state, event: .costComputed(cost, at: at), upcomingWeather: upcoming, language: language
+        )
         current = transition.state
         if let updated = current {
             try await store.upsertFocusSession(try FocusSessionRecordMapper.snapshot(updated))

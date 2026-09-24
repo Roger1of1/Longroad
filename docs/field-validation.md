@@ -393,3 +393,28 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
   夹具与文档样例只见过 "running"、"walking"（另有连字符写法 "functional-fitness"）。真实回包里：户外走 = ___　跑步 = ___　徒步 = ___
   （是否形如 "hiking/rucking"、"hiking-rucking"，大小写 ___）；与 walking / running / hiking 逐字相同：□ 是　□ 否（不同则在读库转通用记录处
   统一归一，加一条测试钉住，不改判据）
+
+## 18. 英文字幕宽度与按 app 设语言（阶段 5 copy-en，裁定 R-P5-A1 / R-P5-A3）
+
+英文字幕预算是按宽度换算的：12 个汉字在 SF Pro Bold 11 pt（`caption2` + `.bold()`，默认动态字号）下宽 131.2 pt（macOS CoreText 实测），
+英文字幕小号 ≤ 22 字符、中号 ≤ 36，且每个模板（最坏参数）量出来不宽于 12 个汉字（`ActionCopyTests.subtitleWidth`）；最宽的是
+「Get to bed by 10:30 AM」130.6 pt、「Good walk. Same today」130.4 pt、「Awaiting WHOOP score」130.0 pt。设备上核对：
+
+- iPhone SE（第 3 代，小号组件最窄的一档）与 iPhone 17 Pro 各放一个小号组件，系统语言英文、默认字号：
+  「Get to bed by 10:30 PM」「Good walk. Same today」「Awaiting WHOOP score」各显示一次（改 `ActionConstants.Copy` 临时出这一行）：
+  一行显示全、没有省略号：□ 是　□ 否（被截成 ___）；缩放程度（与同宽的中文「今天走 45 分钟，够了」比）：□ 同　□ 更小 ___
+- 同上换成中号：□ 显示全　□ 截断 ___
+- 辅助功能里把字号调到最大一档（组件的动态字号上限），英文字幕：□ 仍一行（缩小）　□ 截断 ___；与中文一样处理：□ 是　□ 否
+- 年龄行英文「Your age −3 yrs (35–39)」（最长如「Your age +10 yrs (46–53)」）在小号里：□ 一行显示全　□ 缩小到 ___　□ 截断
+- Live Activity 锁屏收尾的英文成本句（最长「Sat 180 min, HR kept rising, usual drop after walks」）：□ 两行内显示全　□ 截断
+
+按 app 设语言（`AppLanguage` / `WidgetLanguage` 都读各自 bundle 的 `preferredLocalizations`）：
+
+- 系统语言英文、「设置 → DualVitals → 语言」改简体中文：app 重启后字幕、通知、方法页是中文：□ 是　□ 否；
+  桌面组件自己的字（坡度词、占位「打开 DualVitals」、专注按钮、组件库里的名字）也是中文：□ 是　□ 否（否 = 扩展没跟随 app 的语言设置，
+  改为快照里记渲染语言、widget 照它出字）
+- 系统语言中文、app 改英文：同上反向：□ 一致　□ 不一致 ___
+- 改语言后、app 还没重新打开之前，组件字幕仍是旧语言：□ 是（预期）　□ 否；打开 app 一次后换成新语言：□ 是　□ 否
+- Siri / 快捷指令：英文 "Start reading focus in DualVitals"、中文「用 DualVitals 开始读书专注」都能唤起：□ 是　□ 否；
+  快捷指令 app 里三条短标题跟随语言：□ 是　□ 否
+- HealthKit 授权页的用途说明跟随语言（`InfoPlist.xcstrings`）：□ 是　□ 否

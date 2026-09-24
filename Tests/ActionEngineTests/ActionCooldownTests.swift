@@ -28,7 +28,7 @@ struct ActionCooldownTests {
 
         // 只有 B 一个候选：挡了就是 E 空行（B 的来源仍成立，不是好转日）。
         let alone = S.decide(S.with([.lateOnset]), issued: [S.issued(.bedtime, on: S.t - 1), S.issued(.bedtime, on: S.t - 2)])
-        #expect(alone.action == .hold && alone.text == nil && alone.blocked.map(\.reason) == [.cooldownConsecutive])
+        #expect(alone.action == .hold && alone.text(.zhHans) == nil && alone.blocked.map(\.reason) == [.cooldownConsecutive])
     }
 
     @Test("冷却：[t−13, t−1] 内第 6 次被挡（按 dayIndex 窗，不按条数）")
@@ -74,7 +74,7 @@ struct ActionCooldownTests {
 
         // 昨天 13:00 才决定：A 选中、有文案，但没有任何时窗 → 没投放，不进冷却也不进轮换。
         let late = decision(t - 1, hour: 13, issued: [dayBefore].compactMap(\.issued))
-        #expect(late.action == .walk && late.text != nil)
+        #expect(late.action == .walk && late.text(.zhHans) != nil)
         #expect(late.morning == nil && late.evening == nil && !late.isIssued && late.issued == nil)
 
         let today = decision(t, hour: 8, issued: [dayBefore, late].compactMap(\.issued))
@@ -111,7 +111,7 @@ struct ActionCooldownTests {
         // 第 3 天：D 记连续冷却；D 的来源仍成立 → 不是好转日，E 空行（即便昨天的 D 已采纳）。
         let third = tail[2]
         #expect(third.blocked == [BlockedCandidate(action: .easyDay, source: .hrvBelowBand, reason: .cooldownConsecutive)])
-        #expect(third.text == nil && third.consolidatedAfter == nil && !third.isIssued)
+        #expect(third.text(.zhHans) == nil && third.consolidatedAfter == nil && !third.isIssued)
 
         // 第 3 天有别的候选（入睡晚）→ 换成它。
         let withBedtime = S.with([.hrvBelowBand, .lateOnset])

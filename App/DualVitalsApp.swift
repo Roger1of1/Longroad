@@ -45,6 +45,8 @@ struct DualVitalsApp: App {
                 }
             }
             .sceneTint()
+            // 场景旁白的语言（阶段 5 copy-en）：`SceneView` 从环境取。
+            .environment(\.copyLanguage, AppLanguage.current)
             .task {
                 await start()
             }

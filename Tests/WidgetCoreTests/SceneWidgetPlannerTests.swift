@@ -156,10 +156,10 @@ struct SceneWidgetPlannerTests {
         #expect(timeline.entries.count == 3)
         #expect(timeline.entries[0].date == now)
         #expect(timeline.entries[0].showsAgeLine)
-        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12) == .ageLine("比实际 −3 岁 (35–39)"))
+        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12, language: .zhHans) == .ageLine("比实际 −3 岁 (35–39)"))
         #expect(timeline.entries[1].date == now.addingTimeInterval(3))
         #expect(!timeline.entries[1].showsAgeLine)
-        #expect(timeline.entries[1].caption(maxSubtitleCharacters: 12) == nil)
+        #expect(timeline.entries[1].caption(maxSubtitleCharacters: 12, language: .zhHans) == nil)
     }
 
     @Test("年龄行文案为空不出；已过去的标志忽略；快照里的与标志取较晚者")
@@ -182,7 +182,7 @@ struct SceneWidgetPlannerTests {
     func calibratingAgeLine() {
         let now = Fixture.at(hour: 10.1)
         let timeline = plan(Fixture.snapshot(base: Fixture.base(ageLine: "校准中")), flag: now.addingTimeInterval(3), now: now)
-        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12) == .ageLine("校准中"))
+        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12, language: .zhHans) == .ageLine("校准中"))
     }
 
     @Test("同一快照两次展开逐条相同（确定性）")

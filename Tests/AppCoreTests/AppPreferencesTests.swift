@@ -72,7 +72,8 @@ struct AppPreferencesTests {
             store: harness.scene.store, scene: harness.scene.service, health: harness.scene.health,
             activity: FakeLiveActivityPresenter(), notifications: FakeNotificationScheduler(),
             now: harness.scene.clock.closure, idGenerator: { UUID() },
-            rhythmForTier: { overrides.rhythm(for: $0) }
+            rhythmForTier: { overrides.rhythm(for: $0) },
+            language: .zhHans
         )
         let state = try await service.start(kind: .reading)
         #expect(state.statusTier == .steady)

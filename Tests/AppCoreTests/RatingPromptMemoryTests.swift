@@ -11,11 +11,12 @@ struct RatingPromptMemoryTests {
     /// 别处结束、成本已出、还没自评的一场（开 app 时会补弹的那种）。
     private static func costedSession(endingAt end: Date) throws -> FocusSessionState {
         let started = try #require(FocusSessionMachine.reduce(
-            nil, event: .start(kind: .reading, at: start, statusTier: .steady, rhythms: [FocusConstants.Rhythms.steady], id: UUID(), experimentTag: nil)
+            nil, event: .start(kind: .reading, at: start, statusTier: .steady, rhythms: [FocusConstants.Rhythms.steady], id: UUID(), experimentTag: nil),
+            language: .zhHans
         ).state)
-        let ended = try #require(FocusSessionMachine.reduce(started, event: .userEnd(at: end)).state)
+        let ended = try #require(FocusSessionMachine.reduce(started, event: .userEnd(at: end), language: .zhHans).state)
         let cost = FocusCost(elevationBPM: nil, slopePer10Min: nil, recoveryMinutes: nil, seatedMinutes: 30, hrCoverage: 0)
-        return try #require(FocusSessionMachine.reduce(ended, event: .costComputed(cost, at: end)).state)
+        return try #require(FocusSessionMachine.reduce(ended, event: .costComputed(cost, at: end), language: .zhHans).state)
     }
 
     @Test("关掉弹层后「重启」（同一 App Group、新实例）：保留期内不再补弹；没关过的照弹")
@@ -28,7 +29,8 @@ struct RatingPromptMemoryTests {
         // 第一个进程：补弹，本人点「跳过」。
         let first = RatingPromptMemory(defaults: defaults)
         let summary = try #require(SessionEndSummary.pending(
-            state: session, at: shownAt, selfRatingEnabled: true, dismissed: first.dismissedSessionIDs(at: shownAt)
+            state: session, at: shownAt, selfRatingEnabled: true, dismissed: first.dismissedSessionIDs(at: shownAt),
+            language: .zhHans
         ))
         first.rememberDismissal(of: summary.sessionID, at: shownAt.addingTimeInterval(5))
 
@@ -37,13 +39,15 @@ struct RatingPromptMemoryTests {
         let later = end.addingTimeInterval(8 * 60)
         #expect(relaunched.dismissedSessionIDs(at: later).contains(session.id))
         #expect(SessionEndSummary.pending(
-            state: session, at: later, selfRatingEnabled: true, dismissed: relaunched.dismissedSessionIDs(at: later)
+            state: session, at: later, selfRatingEnabled: true, dismissed: relaunched.dismissedSessionIDs(at: later),
+            language: .zhHans
         ) == nil)
 
         // 另一场没关过：照弹。
         let other = try Self.costedSession(endingAt: end)
         #expect(SessionEndSummary.pending(
-            state: other, at: later, selfRatingEnabled: true, dismissed: relaunched.dismissedSessionIDs(at: later)
+            state: other, at: later, selfRatingEnabled: true, dismissed: relaunched.dismissedSessionIDs(at: later),
+            language: .zhHans
         ) != nil)
     }
 
