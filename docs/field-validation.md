@@ -84,6 +84,11 @@
 它只核入库之后的关系，`/v2/cycle` 的排列顺序与开放周期 `updated_at` 是否在变仍按 0 / 0b 看。连续 ≥ 3 个清晨都是「方向对」且反例清单为空，
 与 0b 的结论一致，才在上面的二选一里勾「文档模型成立」。
 
+拷库脚本同时拷 App Group 的用户设置（`Library/Preferences/group.com.thinkspace.dualvitals.plist`：假日区域、换设备日期、VO2 max 校准），
+`dv-inspect` 按它建行（阶段 4 收口）。报告头的「用户设置 / 假日区域 / WHOOP 换设备日期」三行要与手机设置页一致；设置页没选区域时手机跟随
+iPhone 的「地区」，Mac 读不到，报告默认取这台 Mac 的地区——两者不同就加 `--region <XX>` 重出报告。头里出现「⚠ 用户设置：没有」说明 plist 没拷到
+（刚改过设置的话先把 app 从后台划掉再拷）。
+
 ### 0d. 没戴 WHOOP 的夜是否让前一周期延长（2026-09-24 追加）
 
 **假设**（回放实验室与 2026-09-24 的白天窗修正都建立在它上面，至今未验证）：WHOOP 没记录到主睡眠的那一夜**不**开新周期，
@@ -340,7 +345,7 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
   - Live Activity 收尾（`end` 之后）点自评：`RateFocusIntent` 是否执行、`selfRating` 事件是否落库：□ 是　□ 否；
     再点另一个是否被忽略（首击为准）：□ 是　□ 否
 
-## 14. iOS 上备份排除是否覆盖 SQLite 重建的 -wal/-shm
+## 14b. iOS 上备份排除是否覆盖 SQLite 重建的 -wal/-shm
 
 阶段 2 假设「对目录设 `isExcludedFromBackup` 后，之后新建的文件继承排除」；阶段 3 Task 1 在 iOS 模拟器实测**不继承**（macOS 继承）。现在的保护是开库后对主库与 `-wal`/`-shm` 逐文件排除，但 SQLite checkpoint 后重建的 WAL 在下次开库前没有标志。
 

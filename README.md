@@ -6,6 +6,17 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 
 一眼产品，不是数据产品：打开 app 或看一眼组件，只有一个卡通小人在山坡上——坡度是身体今天的阻力，小人走到哪是今天走到哪，天空是接下来一到三小时的精神预报，点一下他才给你一行精确的年龄差值。底下跑的是基准年龄、微生命、急性变化检测、两过程精神预报与活动识别，全部在设备端、全部规则可审计，但画面上不出现任何度量数字；要深挖数据，去 WHOOP 与健康 app。
 
+## 项目状态
+
+阶段 1–3 已合入；阶段 4 的后端算法全部完成（2026-09-24）：个人随机化实验（按读段抽臂、中心化回归 + 滞后 7 天 Newey–West、置信序列与三态）、
+精神预报自评校准、公共假日（CN / GB / JP / US 静态表）、WHOOP 换设备、δ_level 第 12 周重选、跨源 RHR 一致性检查、通知决策，以及
+确认层冻结上限 28 天（R4-5-1）与 `.regressionOnly` 的全矩阵 Joseph 更新（R4-5-2）——`ModelEngine` 2.8.0。Swift 包 `DualVitalsKit`：
+13 个库（进 app / widget），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
+15 个测试 target 共 2,021 个测试（默认快速套件跑其中 2,015 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。回放报告第 12 节
+（约 300 人年合成人群，生产引擎 2.8.0）：急性红色事件 3.00 / 激活人年（目标 ≤ 3）、感染簇检出 67%（95% 区间 63–71%，仍低于规格预期的
+70–80%）、无意义推送 5.29 / 人年（≤ 6）、长期层在「只有噪声」零假设上 0.01 / 人年。剩下的是 app 组合根接线与 UI，以及实机验证清单
+（[docs/field-validation.md](docs/field-validation.md)，实机各项尚未填写）。
+
 ## 目录
 
 | 路径 | 内容 |
@@ -15,7 +26,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 | [project.yml](project.yml) / [tools/generate-project.sh](tools/generate-project.sh) | Xcode 工程声明（xcodegen）：app + widget extension 两个 target。`DualVitals.xcodeproj` 是生成物、不进仓库；改工程只改 `project.yml` 再跑脚本。 |
 | [tools/whoop_probe.py](tools/whoop_probe.py) | WHOOP API v2 运行时行为实测脚本（PKCE 裁定、SCORED 延迟分布）。实现前第一周跑。 |
 | [tools/pull-device-store.sh](tools/pull-device-store.sh) / `dv-inspect` | Mac 端真实数据核对：把手机上的库拷到本机，在全部历史上跑引擎、出 Markdown 核对报告。用法见下文「真实数据核对」。 |
-| [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，第 0–15 项。第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在；第 12–15 项在阶段 3 工程建成后第一周做。 |
+| [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，第 0–16 项（含 0b–0d、3b、5b、14b）。第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在；第 12–15 项在阶段 3 工程建成后第一周做。 |
 | [docs/phase2-carryover.md](docs/phase2-carryover.md) | 阶段 1 审查里裁定留到阶段 2 的发现，按后果排序。含三条结构性隐患。 |
 | [docs/phase3-carryover.md](docs/phase3-carryover.md) | 阶段 2 三个审查闸口裁定留到阶段 3 的发现。第一节十条不做就会错。 |
 | [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成第 12 节的表（第 8–11 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
@@ -51,9 +62,27 @@ rm -rf <那个目录> report.md
 
 - 拷的是 App Group `group.com.thinkspace.dualvitals` 下的 `VitalsStore/`（`default.store` 与 `-wal` / `-shm` / `schema-version`），
   用 `xcrun devicectl device copy from --domain-type appGroupDataContainer`。拷不到 `-wal` 也能读，只是最后一次 checkpoint 之后的写入会丢，报告头里提示。
+- 用户设置（假日区域、WHOOP 换设备日期、VO2 max 校准）存在 App Group 的 UserDefaults 里、不在库里：脚本把
+  `Library/Preferences/group.com.thinkspace.dualvitals.plist` 一并拷到 `default.store` 旁边，`dv-inspect` 自动读（`--settings <plist>` 可指定），
+  建行用与手机相同的 `HolidayRegion.calendar(settings:locale:)` 与换设备时刻；报告头列出用到的区域与日期，没有 plist 时按默认并警示。
+  设置页没选区域时手机跟随 iPhone 的「地区」，Mac 读不到：默认取这台 Mac 的地区，不同时加 `--region <XX>`。
 - 档案（性别、年龄）与种子默认取库里的引擎快照——与手机上的重放同一口径；手机上还没跑过引擎时用 `--sex male|female --age <年>` 给。
   `dv-inspect --help` 列出全部选项（`--simulations` 调小校准预算只为快速试跑，报告里会标「非生产值」；`--no-sweep` 跳过最慢的预报常量扫描）。
 - 报告七节：数据覆盖（条数、时间范围、逐日缺失图）；第 0 项 WHOOP 周期模型方向（`docs/field-validation.md` 第 0 项，逐周期核对 + 反例清单）；
   引擎全量重放（逐日坡度档、急性判定、CUSUM、SWC、降级，红 / 黄年化对照规格「每年约三次」）；各特征的真实分布对照冷启动先验；
   按周重算的基准年龄与各指标贡献；精神预报逐日时刻表与 θ / h / A₁₂ / W₀ / τ 的敏感度（活动识别缺日内桶，报告里写明要什么数据、怎么采）；降级事件直方图。
 - 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/dv-inspect` 只做参数解析与打印；两者都不进 app / widget 的链接集合。
+
+## 测试
+
+```sh
+swift test --no-parallel                      # 日常：快速套件（约 1 分钟）
+DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 2.5 分钟）
+```
+
+- **慢测试门控**（`Tests/TestSupport`，各测试 target 共用一处）：规模本身就是目的的测试——实验分析的置信序列蒙特卡洛、精神预报校准的多种子收敛、
+  回放实验室的冒烟与确定性、`UserReplay` 的多用户夹具——默认跑缩小版（同一断言，更少序列 / 种子 / 人 / 天），完整版带 `.slowGate`、
+  只在 `DV_SLOW_TESTS=1` 时跑。默认套件里它们显示为 skipped。新加的慢测试照此办理：写一个缩小版，完整版加 `.slowGate`。
+- 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条（debug 构建约 5 分钟）。
+- macOS 上的 debug 构建以 `-O` 编 `ModelEngine`（`Package.swift` 里有缘由），引擎的长序列性质测试因此不必门控；iOS 上的 app 构建不受影响。
+- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `DualVitalsKit-Package` scheme 的 test 段列着全部 15 个测试 target。
