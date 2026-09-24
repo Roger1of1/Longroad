@@ -5,19 +5,53 @@ import ModelEngine
 /// 原因分析与建议参数是人写的，放在标记之外，重跑命令不会覆盖。
 public enum ReplayReport {
 
-    public static let beginMarker = "<!-- replay-results:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
-    public static let endMarker = "<!-- replay-results:end -->"
+    /// 文档里的生成段。第 8 节是采纳前（ModelEngine 2.1.0）的回放，冻结：现行引擎已经复现不了它（门与去月份项进了引擎），
+    /// 重跑只写第 9 节「采纳后（生产引擎）」。
+    public enum Section: Sendable, CaseIterable {
+        /// 第 8 节：2026-09-23，ModelEngine 2.1.0。只留作历史，命令行不再写它。
+        case preAdoption
+        /// 第 9 节：控制者 2026-09-24 采纳推荐组合之后的生产引擎（2.2.0 起）。命令行的 `--output` 写这里。
+        case adopted
 
-    /// 把生成段嵌进文档：有标记就替换两个标记之间的内容，没有就追加在末尾。
-    public static func embed(_ generated: String, into document: String) -> String {
-        guard let begin = document.range(of: beginMarker),
-              let end = document.range(of: endMarker, range: begin.upperBound..<document.endIndex) else {
-            return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + beginMarker + "\n" + generated + endMarker + "\n"
+        public var beginMarker: String {
+            switch self {
+            case .preAdoption: "<!-- replay-results:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .adopted: "<!-- replay-results-adopted:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            }
+        }
+
+        public var endMarker: String {
+            switch self {
+            case .preAdoption: "<!-- replay-results:end -->"
+            case .adopted: "<!-- replay-results-adopted:end -->"
+            }
+        }
+
+        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…，与第 8 节的「A.」…分开。
+        public var headingPrefix: String {
+            switch self {
+            case .preAdoption: ""
+            case .adopted: "9."
+            }
+        }
+    }
+
+    /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
+    public static func embed(_ generated: String, into document: String, section: Section = .adopted) -> String {
+        guard let begin = document.range(of: section.beginMarker),
+              let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
+            return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
+                + section.endMarker + "\n"
         }
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .adopted) -> String {
+        let out = sections(results, command: command)
+        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+    }
+
+    static func sections(_ results: ReplayResults, command: String) -> String {
         var out = ""
         out += runInfo(results, command: command)
         out += verdicts(results)

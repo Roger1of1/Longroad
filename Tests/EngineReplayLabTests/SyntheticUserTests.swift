@@ -170,7 +170,7 @@ struct SyntheticUserTests {
             #expect(observation.restingHeartRate == expected)
         }
         // 生产口径（2026-09-24 起，与 `DayBoundary.daytimeWindow` 同一规则）：窗 ≤ 18 h，步数只是起床那一天的；
-        // 旧口径：窗到下一个记录到的入睡，延长的周期把被跨过的白天累加进来。
+        // 旧口径：行值把延长周期跨过的白天累加进来（窗口字段仍是截短窗，建行才不会把累加值当旧记录丢掉）。
         let current = RecordAssembler.assemble(user: u, observations: production)
         let legacy = RecordAssembler.assemble(user: u, observations: production, data: .legacyAppleWindows)
         let cycleOfNight = Dictionary(uniqueKeysWithValues: current.nightByCycle.map { ($0.value, $0.key) })
@@ -187,11 +187,19 @@ struct SyntheticUserTests {
             if !covered.isEmpty, let total = old.steps {
                 #expect(abs(total - covered.reduce(0, +)) < 1e-6)
             }
-            if next - night > 1 {
+            #expect(old.coversSingleWakingDay)
+            if next - night > 1, covered.count > 1 {
                 sawMultiDayWindow = true
-                #expect(!old.coversSingleWakingDay)
             }
         }
         #expect(sawMultiDayWindow)
+        // 旧口径的累加值原样进行（与第 8 节那次回放同一行值）：生产建行不会把它当旧记录按缺失处理。
+        let legacyRows = UserReplay.rows(records: legacy, anchor: u.anchor)
+        let legacyDailies = legacy.appleDailies
+        for row in legacyRows {
+            guard let daily = legacyDailies[row.cycleID] else { continue }
+            #expect(row.steps == daily.steps)
+            #expect(row.standHours == daily.standHours)
+        }
     }
 }
