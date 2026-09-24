@@ -73,6 +73,30 @@ struct BackfillPlannerTests {
         #expect(plan.unavailable == 0)
     }
 
+    @Test("日间 RHR 补拉的目标：窗起点落在回填窗内、缺 RHR 的日聚合，按它自己的窗口、窗起点升序；有 RHR 的、窗外的（早于窗起点、晚于 now）都不拉")
+    func restingHeartRateTargetsInWindowOnly() {
+        func daily(_ cycle: String, day: Int, rhr: Double?) -> AppleDailyRecord {
+            AppleDailyRecord(
+                cycleID: CycleID(cycle), windowStart: EngineFixtures.date(day: day, hour: 7), windowEnd: EngineFixtures.date(day: day, hour: 23),
+                steps: 8_000, walkingSpeed: nil, vo2Max: nil, standHours: nil, heartSampleCount: nil,
+                fetchedAt: EngineFixtures.date(day: day + 1), restingHeartRate: rhr
+            )
+        }
+        // 回填窗 = [第 10 天 07:30, 第 100 天 07:30)。
+        let dailies = [
+            daily("61", day: 61, rhr: nil),
+            daily("60", day: 60, rhr: 57),
+            daily("11", day: 11, rhr: nil),          // 窗内：第 11 天 07:00 ≥ 第 10 天 07:30
+            daily("10", day: 10, rhr: nil),          // 窗外：第 10 天 07:00 早于窗起点半小时
+            daily("100", day: 100, rhr: nil),        // 窗内：第 100 天 07:00 早于 now（07:30）
+            daily("101", day: 101, rhr: nil),        // 窗外：晚于 now（时钟回拨后库里有未来的记录）
+        ]
+        let targets = BackfillPlanner.restingHeartRateTargets(dailies: dailies, now: Self.now)
+        #expect(targets.map(\.cycleID) == [CycleID("11"), CycleID("61"), CycleID("100")])
+        #expect(targets.first?.window == EngineFixtures.date(day: 11, hour: 7)..<EngineFixtures.date(day: 11, hour: 23))
+        #expect(BackfillPlanner.restingHeartRateTargets(dailies: [daily("60", day: 60, rhr: 57)], now: Self.now).isEmpty)
+    }
+
     @Test("日聚合按 recovery 指向的睡眠配主睡眠（WHOOP 自己给的答案优先于入睡时刻）")
     func dailyTargetsPreferRecoveryPairing() {
         let cycle = EngineFixtures.cycle(day: 20)

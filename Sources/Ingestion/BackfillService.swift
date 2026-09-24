@@ -38,13 +38,21 @@ import WhoopClient
 /// 没得到答复，说明不了游标坏了）、锁屏、档案缺失都是会自己好的状态，不计入——离线时每次解锁都是一次触发，计进去的话一趟地铁
 /// 就能把游标丢掉（重拉的页计入页数上限，等于截断）、一次航班就能把整段回填放弃掉。
 ///
-/// # 白天窗口径修订（2026-09-24）
+/// # 日聚合修订（白天窗口径 2026-09-24；日间 RHR 补拉，阶段 4 收口）
 ///
-/// `DayBoundary.daytimeWindow` 加了起床后 18 h 上限（没戴 WHOOP 的夜让周期延长，旧窗跨两三个白天、步数翻倍）。旧口径落库的
-/// 日聚合要按新窗重拉：回填第 2 步本来就按「窗口与现行不同」重拉（`BackfillPlanner.dailyTargets`）；已经完成（或判为不需要）的
-/// 回填在下一次触发做一次修订——库里全部已闭合周期里窗口不同的日聚合重拉（锁屏、来源缓存未就绪 → 已读到的落库，下次接着做），
-/// 有变化就全量重放一次、作废本周周更估计（与第 3 步同一个入口：日常的增量推进看不见更早行的变化），最后记下修订版本
-///（`BackfillProgress.dailyWindowRevision`）。修订不挡追赶（`isFinished` 不变），没有引擎或重放抛错时记「待重放」、下次只补重放。
+/// 已经完成（或判为不需要）的回填，在下一次触发对库里的旧日聚合做一次性修订，两项各有版本号、按顺序做：
+///
+/// 1. **白天窗口径**：`DayBoundary.daytimeWindow` 加了起床后 18 h 上限（没戴 WHOOP 的夜让周期延长，旧窗跨两三个白天、步数翻倍）。
+///    回填第 2 步本来就按「窗口与现行不同」重拉（`BackfillPlanner.dailyTargets`）；修订把库里全部已闭合周期里窗口不同的日聚合
+///    按现行窗重拉（`BackfillProgress.dailyWindowRevision`）。
+/// 2. **日间静息心率**：阶段 4 Task 6 起日聚合带 Apple 日间 RHR 终值（跨源一致性检查用），之前落库的记录没有。回填窗内缺它的
+///    日聚合按原窗口重拉一次（`BackfillPlanner.restingHeartRateTargets`，`BackfillProgress.restingHeartRateRevision`），
+///    跨源一致性不必再等 28 天攒数。在第 1 项之后做：窗口改过的记录重拉时已经带上了 RHR，不再拉第二遍。
+///
+/// 锁屏、来源缓存未就绪 → 已读到的落库、不记版本，下次接着做（只重拉仍不合现行的）。任一项重拉有变化就记「待重放」，两项都读完后
+/// 全量重放**一次**、作废本周周更估计（与第 3 步同一个入口：日常的增量推进看不见更早行的变化；只有 RHR 变了时重放本身不必要——
+/// RHR 不进行、不进引擎——但顺带让下一次结算用上新的跨源判定，一次性的代价可以接受），最后记下两项的版本。
+/// 修订不挡追赶（`isFinished` 不变），没有引擎或重放抛错时留着「待重放」、下次只补重放。
 ///
 /// 年龄账本：回填把开始早于 `_ageWeekly` 账本边界的周期写进库，下次周更 `AgeService.verifiedLedger` 数行数对不上会自己整表重建；
 /// 这里作废本周估计，是让「下次周更」提前到回填完成后的第一次结算，而不是等到下周一。
@@ -149,9 +157,12 @@ public actor BackfillService: BackfillGating {
             switch progress.phase {
             case .notNeeded, .completed:
                 let idle: BackfillRunResult = progress.phase == .notNeeded ? .notNeeded : .alreadyCompleted
-                guard progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision else { return idle }
-                let revised = try await reviseDailyWindows(&progress, engine: engine, at: started)
-                return revised.map { $0 > 0 ? .revisedDailyWindows($0) : idle } ?? idle
+                guard progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision
+                        || progress.restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision else { return idle }
+                guard let revised = try await reviseDailies(&progress, engine: engine, at: started) else { return idle }
+                return revised.windows + revised.restingHeartRates > 0
+                    ? .revisedDailies(windows: revised.windows, restingHeartRates: revised.restingHeartRates)
+                    : idle
             case .whoop, .health, .replay: break
             }
             if progress.hasNotFetchedAnyPage, progress.windowEnd != started {
@@ -492,37 +503,34 @@ public actor BackfillService: BackfillGating {
         return .completed(event)
     }
 
-    // MARK: - 白天窗口径修订
+    // MARK: - 日聚合修订
 
-    /// 类型注释「白天窗口径修订」。返回累计重拉且有变化的条数；nil = 这次没做完（锁屏、来源缓存未就绪、没有引擎、重放抛错），
-    /// 已做的部分存进进度，下次触发接着做。
-    private func reviseDailyWindows(
+    /// 类型注释「日聚合修订」。返回这次完成的各项累计重拉且有变化的条数（早已做过的那一项记 0）；nil = 这次没做完（锁屏、来源缓存
+    /// 未就绪、没有引擎、重放抛错），已做的部分存进进度，下次触发接着做。
+    private func reviseDailies(
         _ progress: inout BackfillProgress, engine: (any EngineRunning)?, at timestamp: Date
-    ) async throws -> Int? {
-        let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
-        let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
-        let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
-        let existing = Self.windows(of: try await store.appleDailies(from: .distantPast, to: .distantFuture))
-        // 只修订已有的记录；库里没有日聚合的周期归日常结算与回填第 2 步，这里不补。
-        let stale = BackfillPlanner.dailyTargets(
-            cycles: cycles, sleeps: sleeps, recoveries: recoveries, existingWindows: existing
-        ).targets.filter { existing[$0.cycleID] != nil }
-        if !stale.isEmpty {
-            let reads = await readDailies(stale)
-            var changed = 0
-            for record in reads.records where try await store.ingest(appleDaily: record, fetchedAt: timestamp) != .unchanged {
-                changed += 1
+    ) async throws -> (windows: Int, restingHeartRates: Int)? {
+        let windowsPending = progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision
+        let restingPending = progress.restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision
+        if windowsPending {
+            let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
+            let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
+            let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
+            let existing = Self.windows(of: try await store.appleDailies(from: .distantPast, to: .distantFuture))
+            // 只修订已有的记录；库里没有日聚合的周期归日常结算与回填第 2 步，这里不补。
+            let stale = BackfillPlanner.dailyTargets(
+                cycles: cycles, sleeps: sleeps, recoveries: recoveries, existingWindows: existing
+            ).targets.filter { existing[$0.cycleID] != nil }
+            guard try await refetch(stale, into: &progress, counter: \.dailyWindowsRevised, label: "白天窗口径修订", at: timestamp) else {
+                return nil
             }
-            if changed > 0 {
-                progress.dailyWindowsRevised = (progress.dailyWindowsRevised ?? 0) + changed
-                progress.dailyWindowReplayPending = true
-            }
-            logger.notice(
-                "白天窗口径修订：\(stale.count, privacy: .public) 条日聚合窗口与现行不同，重拉 \(reads.records.count, privacy: .public) 条、有变化 \(changed, privacy: .public) 条"
+        }
+        if restingPending {
+            let window = BackfillPlanner.window(endingAt: timestamp)
+            let missing = BackfillPlanner.restingHeartRateTargets(
+                dailies: try await store.appleDailies(from: window.lowerBound, to: .distantFuture), now: timestamp
             )
-            if let deferral = reads.deferral {
-                try await save(progress)
-                logger.notice("白天窗口径修订延后：\(deferral.issue.rawValue, privacy: .public)")
+            guard try await refetch(missing, into: &progress, counter: \.restingHeartRatesRevised, label: "日间静息心率补拉", at: timestamp) else {
                 return nil
             }
         }
@@ -536,16 +544,47 @@ public actor BackfillService: BackfillGating {
                     _ = try await engine.run(upTo: target.cycleID, forceReplay: true, earliestChange: nil)
                 } catch {
                     try await save(progress)
-                    logger.error("白天窗口径修订后的全量重放失败，下次重试：\(String(describing: error), privacy: .public)")
+                    logger.error("日聚合修订后的全量重放失败，下次重试：\(String(describing: error), privacy: .public)")
                     return nil
                 }
             }
             try await store.deleteState(featureKey: AgeService.weeklyFeatureKey)
             progress.dailyWindowReplayPending = nil
         }
-        progress.dailyWindowRevision = BackfillPlanner.dailyWindowRevision
+        if windowsPending { progress.dailyWindowRevision = BackfillPlanner.dailyWindowRevision }
+        if restingPending { progress.restingHeartRateRevision = BackfillPlanner.restingHeartRateRevision }
         try await save(progress)
-        return progress.dailyWindowsRevised ?? 0
+        return (
+            windows: windowsPending ? progress.dailyWindowsRevised ?? 0 : 0,
+            restingHeartRates: restingPending ? progress.restingHeartRatesRevised ?? 0 : 0
+        )
+    }
+
+    /// 修订的一项：重拉 `targets`、落库，有变化的条数累加进 `counter` 并记「待重放」。返回 false = 延后（锁屏、来源缓存未就绪；
+    /// 已读到的照样落库、进度已存）。读失败的周期不重试（与回填第 2 步同一处理）。
+    private func refetch(
+        _ targets: [(cycleID: CycleID, window: Range<Date>)], into progress: inout BackfillProgress,
+        counter: WritableKeyPath<BackfillProgress, Int?>, label: String, at timestamp: Date
+    ) async throws -> Bool {
+        guard !targets.isEmpty else { return true }
+        let reads = await readDailies(targets)
+        var changed = 0
+        for record in reads.records where try await store.ingest(appleDaily: record, fetchedAt: timestamp) != .unchanged {
+            changed += 1
+        }
+        if changed > 0 {
+            progress[keyPath: counter] = (progress[keyPath: counter] ?? 0) + changed
+            progress.dailyWindowReplayPending = true
+        }
+        logger.notice(
+            "\(label, privacy: .public)：\(targets.count, privacy: .public) 条日聚合待重拉，读到 \(reads.records.count, privacy: .public) 条、有变化 \(changed, privacy: .public) 条"
+        )
+        if let deferral = reads.deferral {
+            try await save(progress)
+            logger.notice("\(label, privacy: .public)延后：\(deferral.issue.rawValue, privacy: .public)")
+            return false
+        }
+        return true
     }
 
     /// 库里日聚合的窗口，按周期号键控（同一周期只有一行；万一重复取第一条）。

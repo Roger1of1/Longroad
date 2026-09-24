@@ -154,8 +154,12 @@ actor FakeBackfillHealth: HealthSummarising {
     /// 读到的记录的版本戳（`fetchedAt`）；nil = 窗口终点。生产以查询时刻为戳，库按戳拒收乱序的旧版本——
     /// 测试要「先落一条旧口径记录、再让重拉覆盖它」时，把戳设得比那条记录晚。
     private(set) var fetchStamp: Date?
+    /// 读到的日间静息心率终值（阶段 4 Task 6）。缺省 58：戴 Apple Watch、HealthKit 有 RHR；设为 nil 模拟阶段 4 之前的版本落库的记录
+    ///（没有这个量）。
+    private(set) var restingHeartRate: Double? = 58
 
     func setLocked(_ locked: Bool) { self.locked = locked }
+    func setRestingHeartRate(_ value: Double?) { restingHeartRate = value }
     func setSourceCacheReady(_ ready: Bool) { sourceCacheReady = ready }
     func setFetchStamp(_ stamp: Date?) { fetchStamp = stamp }
 
@@ -171,7 +175,7 @@ actor FakeBackfillHealth: HealthSummarising {
         return AppleDailyRecord(
             cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,
             steps: 8_000, walkingSpeed: 1.3, vo2Max: nil, standHours: 11,
-            heartSampleCount: 140, fetchedAt: fetchStamp ?? window.upperBound
+            heartSampleCount: 140, fetchedAt: fetchStamp ?? window.upperBound, restingHeartRate: restingHeartRate
         )
     }
 
