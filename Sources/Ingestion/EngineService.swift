@@ -35,7 +35,8 @@ import VitalsCore
 ///   **语义性全量重放例外**（`EngineReplayReason.rewritesAllEngineRuns`：引擎版本、档案、种子、换设备日期、假日表变了）：为**全部天**
 ///   重写 engineRun。口径变了，更早的天按新口径的输出也变了；只写新天会让它们「最新的 engineRun」停在旧口径——实验周分析
 ///  （`ExperimentAnalysisJob`）与急性事件分段（`NotificationCoordinator`）都按周期取 recordedAt 最新的一条。只重写 engineRun：
-///   finding 与 degraded 仍按下面的 R-17-2 集合写（旧天的发现不重写、不重推；降级是当时的事实）。事件量 = 行数（三年约 1,100 条），
+///   finding 与 degraded 仍按下面的 R-17-2 集合写（旧天的发现不重写、不重推；降级是当时的事实），唯一例外是补登过去的换设备日期
+///   让旧天新得的 `engine.hardwareChange`（去重后补落，见「硬件更换」）。事件量 = 行数（三年约 1,100 条），
 ///   与其余事件同一次 `appendEvents`（一次 save）。
 /// - `finding`：每条 `LongTermFinding` / `BehaviorFinding` 一条（`EngineFindingEvent`，带发现所在周期的开始时刻 `cycleStart`）。
 /// - `degraded`：`DailyEngineOutput.degradations` 逐条，以及同一集合的行里 recovery.sleepID ≠ 主睡眠 sleepID 的周期（R-17-4）。
@@ -131,6 +132,9 @@ import VitalsCore
 /// `hardwareChangeDays` 不同（设置页改了日期、删了一条、补登一条过去的）→ 直接全量重放（`hardwareChangesChanged`），不试检查点，
 /// 整组检查点随之换掉；标记落在未处理的新行上（登记的是今天或将来）不算变化，增量照常推进。检查点的核对同样比这一项
 /// （行摘要 v3 也覆盖 `hardwareChanged`）。时刻是输入、不读时钟：同一组时刻与同一份库，全量重放与逐日推进逐位相同。
+/// 补登的是**过去**的日期时，更换行是已处理过的旧天：语义性全量重放为它重写了 engineRun（输出带 `engine.hardwareChange`），
+/// 而 degraded 只按 R-17-2 的新天集合写——于是这一天的降级事件额外补落一条（阶段 4 收口遗留项）：只看旧天输出里的这一个 key，
+/// 库里这个周期已有同 key 的 degraded 就不落（去重同「公共假日」）。删掉或改掉一条登记时，旧的那条降级留着（降级是当时的事实）。
 ///
 /// # δ_level 重选（阶段 4 Task 5）
 ///
@@ -359,7 +363,8 @@ public actor EngineService: EngineRunning {
         }
 
         // 每日事件：engineRun → finding → degraded，按天序。语义性全量重放为全部天重写 engineRun，finding / degraded 仍只写 R-17-2 集合
-        //（类型注释「事件」）。
+        //（类型注释「事件」）；唯一例外是旧天新得的 `engine.hardwareChange`（补登了过去的换设备日期，类型注释「硬件更换」），去重后补落。
+        var lateHardwareChangeCycles: [String] = []
         for offset in computed.indices where !alreadyLogged.contains(computed[offset].cycleID.rawValue) {
             let isNewDay = Self.isLogged(computedFrom + offset, firstNewIndex: firstNewIndex, targetIndex: targetIndex)
             guard isNewDay || rewritesAllEngineRuns else { continue }
@@ -370,7 +375,12 @@ public actor EngineService: EngineRunning {
                 cycleID: cycleRaw, kind: Self.engineRunEventKind,
                 detail: try Self.encoder.encode(output), at: timestamp
             ))
-            guard isNewDay else { continue }
+            guard isNewDay else {
+                if output.degradations.contains(where: { $0.key == Degradation.hardwareChange.key }) {
+                    lateHardwareChangeCycles.append(cycleRaw)
+                }
+                continue
+            }
             for finding in output.longTermFindings {
                 let event = EngineFindingEvent(
                     dayIndex: output.dayIndex, layer: .longTerm, longTerm: finding, behavior: nil, cycleStart: cycleStart
@@ -388,6 +398,9 @@ public actor EngineService: EngineRunning {
                 entries.append((cycleID: cycleRaw, kind: EventLogEntry.degradedKind, detail: try Self.encoder.encode(detail), at: timestamp))
             }
         }
+
+        // 补登的换设备日期落在旧天（类型注释「硬件更换」）：库里这个周期还没有这条降级才落。
+        entries += await lateHardwareChangeEntries(lateHardwareChangeCycles, at: timestamp)
 
         // δ_level 重选（类型注释「δ_level 重选」）：这次算过的天里的选定结果，按内容去重。
         entries += await discountReselectionEntries(computed, at: timestamp)
@@ -561,6 +574,36 @@ public actor EngineService: EngineRunning {
             }
         } catch {
             logger.error("假日表覆盖检查失败，这次不落 degraded：\(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    /// 类型注释「硬件更换」：语义性全量重放里旧天（不在 R-17-2 集合）的 `engine.hardwareChange`，库里这个周期还没有同 key 的
+    /// degraded 才落（同一份登记再做语义性重放、或又补登一条时不重复）。与「公共假日」那笔账同一种去重：常态（这个 key 从没记过）
+    /// 只读一次记忆，记过再整查这个 key 落过的周期。读库失败只记日志、这次不落（下一次语义性重放再补），不挡引擎。
+    private func lateHardwareChangeEntries(
+        _ cycleIDs: [String], at timestamp: Date
+    ) async -> [(cycleID: String, kind: String, detail: Data, at: Date)] {
+        guard !cycleIDs.isEmpty else { return [] }
+        let degradation = Degradation.hardwareChange
+        do {
+            var pending = cycleIDs
+            if try await store.latestDegradationReason(key: degradation.key) != nil {
+                let recorded = Set(try await store.events(kind: EventLogEntry.degradedKind).compactMap { event -> String? in
+                    guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: event.detail),
+                          detail.key == degradation.key else { return nil }
+                    return event.cycleID
+                })
+                pending = pending.filter { !recorded.contains($0) }
+            }
+            guard !pending.isEmpty else { return [] }
+            let detail = try Self.encoder.encode(DegradationDetail(key: degradation.key, reason: degradation.reason))
+            logger.notice(
+                "补登的换设备日期落在已处理过的周期 \(pending.joined(separator: ", "), privacy: .public)：补落 engine.hardwareChange"
+            )
+            return pending.map { (cycleID: $0, kind: EventLogEntry.degradedKind, detail: detail, at: timestamp) }
+        } catch {
+            logger.error("换设备降级的补落检查失败，这次不落：\(String(describing: error), privacy: .public)")
             return []
         }
     }

@@ -158,6 +158,61 @@ struct ExperimentAnalysisInputsTests {
         #expect(ExperimentAnalysisInputsBuilder.owningRow(of: Fixture.at(day: 2, hour: 10), in: cycles)?.cycleID.rawValue == "c")
     }
 
+    // MARK: - R4-C-4：旅行途中没戴 WHOOP 的占位日
+
+    /// 第 `startDay` 天前一晚 23:00（夹具时刻）开始、时区偏移 `hours` 小时的周期（开始时刻与偏移无关，行序只由开始定）。
+    static func cycle(_ id: String, startDay: Int, hours: Double) -> CycleRecord {
+        let start = Fixture.at(day: startDay - 1, hour: 23)
+        return CycleRecord(
+            cycleID: CycleID(id), start: start, end: start.addingTimeInterval(86_400), timezoneOffset: hours * 3_600,
+            strain: 8, scoreState: .scored, updatedAt: start
+        )
+    }
+
+    @Test("旅行途中没戴 WHOOP 的占位日按 TRAVEL 排除（R4-C-4）：倒计时还没走完，或空洞两端的时区偏移差足以触发 TRAVEL；倒计时已走完、1 小时的夏令时照旧合格")
+    func placeholderDuringTravelIsExcluded() throws {
+        let start = Fixture.at(day: 2, hour: 10)
+        // 第 2 天 10:00 的会话：b 之后那一夜（第 1 天 23:00 起）没戴，会话落在占位行上。
+        func verdict(_ cycles: [CycleRecord]) throws -> (labels: Set<ContextLabel>, eligible: Int) {
+            let units = Self.units(start: start, cycleID: "b")
+            let slot = try #require(ExperimentAnalysisInputsBuilder.owningRow(of: start, in: cycles))
+            #expect(slot.isPlaceholder)
+            let inputs = ExperimentAnalysisInputsBuilder.inputs(units: units, outputs: [:], cycles: cycles, calendar: Fixture.calendar)
+            #expect(units.allSatisfy { inputs.cycleID(of: $0) == slot.cycleID.rawValue })
+            let analysis = ExperimentAnalyzer.analyze(inputs, asOf: Fixture.at(day: 7, hour: 0))
+            return (inputs.dayLabels[slot.cycleID.rawValue] ?? [], analysis.eligibleUnits)
+        }
+
+        // (a) b 那一夜刚东移 3 小时（b 起 3 行 TRAVEL），第二夜没戴：占位行是倒计时的第 2 行。
+        let countdown = try verdict([
+            Self.cycle("a", startDay: 0, hours: 8), Self.cycle("b", startDay: 1, hours: 11), Self.cycle("d", startDay: 3, hours: 11),
+        ])
+        #expect(countdown.labels == [.travel])
+        #expect(countdown.eligible == 0, "读满的 3 个读段按 TRAVEL 排除")
+
+        // 倒计时已走完：a 那一夜东移 2 小时（a、b 两行 TRAVEL），占位行不在。
+        let expired = try verdict([
+            Self.cycle("z", startDay: -1, hours: 8), Self.cycle("a", startDay: 0, hours: 10),
+            Self.cycle("b", startDay: 1, hours: 10), Self.cycle("d", startDay: 3, hours: 10),
+        ])
+        #expect(expired.labels.isEmpty)
+        #expect(expired.eligible == 3)
+
+        // (b) 没戴的那一夜里飞走了：空洞之后的周期西移 9 小时——不知道哪天出发，空洞里的占位行都按 TRAVEL。
+        let inGap = try verdict([
+            Self.cycle("a", startDay: 0, hours: 8), Self.cycle("b", startDay: 1, hours: 8), Self.cycle("d", startDay: 3, hours: -1),
+        ])
+        #expect(inGap.labels == [.travel])
+        #expect(inGap.eligible == 0)
+
+        // 只差 1 小时（夏令时切换）：不是旅行，与 R4-C-3 的口径相同（合格）。
+        let summerTime = try verdict([
+            Self.cycle("a", startDay: 0, hours: 8), Self.cycle("b", startDay: 1, hours: 8), Self.cycle("d", startDay: 3, hours: 9),
+        ])
+        #expect(summerTime.labels.isEmpty)
+        #expect(summerTime.eligible == 3)
+    }
+
     // MARK: - M2
 
     @Test("有效标签（M2）：去掉 R1a 当夜未确认的临时 EXOGENOUS，并上快照的事后改标")

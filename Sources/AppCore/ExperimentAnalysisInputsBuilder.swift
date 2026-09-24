@@ -20,7 +20,8 @@ import VitalsCore
 ///   `UnitEligibility` 的现有口径（排除要正向证据：当日**带**排除标签、R2 **激活**）**合格**。理由：臂的分配与戴不戴 WHOOP 独立
 ///  （p 固定），纳入不引入偏倚；近端结局（自评、Apple Watch 段心率）与 WHOOP 无关；挂到前一周期并不更「知道」这一天，只是把
 ///   隔了一夜的急性判定错套过来。唯一照用的是事后改标（`relabels[dayIndex]`）：R3 撤销簇覆盖到簇内没戴的一夜时，引擎把这一行
-///   改标 TRANSIENT_IMMUNE，这一天按规格 9.2 排除——这是引擎对这一行的判定，不是借前一晚的。
+///   改标 TRANSIENT_IMMUNE，这一天按规格 9.2 排除——这是引擎对这一行的判定，不是借前一晚的。另一个例外是 TRAVEL（R4-C-4，
+///   见下面「占位行上的 TRAVEL」）：旅行不需要当夜的观测。
 /// - **引擎输出**：每一行取记录时刻最新的一条 `engineRun`（同一周期会有多条：次日清晨的运行会重写前一天，
 ///   `EngineService` 的约定「消费方取 recordedAt 最新的一条」）。只解单元用得到的行（分析行与它的下一行），解不开的跳过。
 /// - `dayLabels`（收口 M2）：分析行最新输出的**有效标签**（`effectiveLabels`）= `labels` 去掉 R1a 当夜的临时 EXOGENOUS
@@ -36,10 +37,14 @@ import VitalsCore
 /// - `unitDayIndex`：会话开始时刻的当地日历日序号（自 `WeekIndex` 纪元 2020-01-06 起的日数；相邻日差 1，空日照样占号）。
 ///   按单元计划时记下的时区偏移归日（`calendar(for:base:)`）：之后换时区、重启，历史单元的日序号不变。本字段之前落库的单元
 ///   没有偏移，用 `calendar`（组合根传 app 的日历）。
-/// - `alcoholCycles`：WHOOP 数据导出导入的 journal 标签（规格 11.7，`VitalsStore.journalTags`）里 Alcohol 一问答「是」的周期
-///   （`alcoholCycles(tags:cycles:unitCycles:)`，规格 9.2「把 Alcohol = yes 作为事后分层变量」）。没有任何单元的分析行带饮酒一问的
+/// - `alcoholAnswers`：WHOOP 数据导出导入的 journal 标签（规格 11.7，`VitalsStore.journalTags`）里 Alcohol 一问的答案，按周期
+///   （`alcoholAnswers(tags:cycles:unitCycles:)`，规格 9.2「把 Alcohol = yes 作为事后分层变量」）。没有任何单元的分析行带饮酒一问的
 ///   答案（没导入过、或导入的时段与单元不重叠）→ nil，调节分析不出 alcohol 一项；它只是探索性的次要分析，永不驱动回写。
-///   journal 按 WHOOP 的真实周期对齐，占位行没有答案（没戴那一夜 WHOOP 的周期拉长，那一问记在前一周期上），按「没喝」计。
+///   journal 按 WHOOP 的真实周期对齐，占位行没有答案（没戴那一夜 WHOOP 的周期拉长，那一问记在前一周期上）；导入时段之外的周期同样
+///   没有。没有答案的单元不进 alcohol 调节项的拟合（阶段 4 收口遗留项：原先按「没喝」计，把不知道的日子并进了参照组）。
+/// - 占位行上的 TRAVEL（裁定 R4-C-4）：占位行本身没有引擎标签，但旅行倒计时在这一行仍未走完、或空洞两端的时区偏移变化足以触发 TRAVEL
+///  （旅行发生在没戴的那几天里）时，这一行的 `dayLabels` 并上 TRAVEL，该日单元按规格 9.2 排除（`PlaceholderTravel`，与引擎的
+///   标签序列器同一个倒计时）。只在这里判，不改引擎的标签表。
 public enum ExperimentAnalysisInputsBuilder {
 
     /// - `journalTags`：单元所在时段的 journal 标签（任意五问、任意顺序；只看饮酒一问）。缺省空 = 没导入过 journal。
@@ -67,6 +72,14 @@ public enum ExperimentAnalysisInputsBuilder {
                 nextDeviation[cycle] = deviation
             }
         }
+        // R4-C-4：旅行途中没戴 WHOOP 的占位日按 TRAVEL（类型注释）。只有单元落在占位行上时才建倒计时。
+        let placeholders = rows.slots.values.filter(\.isPlaceholder)
+        if !placeholders.isEmpty {
+            let travel = PlaceholderTravel(cycles: cycles)
+            for slot in placeholders where travel.isTravelling(slot) {
+                dayLabels[slot.cycleID.rawValue, default: []].insert(.travel)
+            }
+        }
         var dayIndex: [String: Int] = [:]
         for unit in units {
             if let days = localDayIndex(unit, calendar: calendar) {
@@ -80,7 +93,7 @@ public enum ExperimentAnalysisInputsBuilder {
             acuteCandidateCycles: acute,
             nextCycleDeviation: nextDeviation,
             morningDeviation: morning,
-            alcoholCycles: alcoholCycles(tags: journalTags, cycles: cycles, unitCycles: analysisCycles),
+            alcoholAnswers: alcoholAnswers(tags: journalTags, cycles: cycles, unitCycles: analysisCycles),
             unitDayIndex: dayIndex
         )
     }
@@ -115,31 +128,28 @@ public enum ExperimentAnalysisInputsBuilder {
         return calendar
     }
 
-    /// journal 标签 → Alcohol = yes 的周期号（`AnalysisInputs.alcoholCycles`）。
+    /// journal 标签 → 饮酒一问的答案，按周期（`AnalysisInputs.alcoholAnswers`：cycleID → 是否答「是」）。
     ///
     /// - 只看饮酒一问（`JournalQuestion.classify == .alcohol`，按关键词认，措辞改版不丢）。
     /// - 对齐（规格 11.7「按 cycle 起止时间与 API 的 cycle.id 对齐」）：每条标签配 `cycles` 里起点离它的 `cycleStart` 最近的周期，
     ///   相差超过 `AppCoreConstants.ExperimentData.journalCycleMatchTolerance` 的丢掉（库里没有那个周期）；等距取起点较早的（确定性）。
     /// - 同一周期有多条饮酒答案（问题改版前后各一条）时任一为「是」即是。
-    /// - 返回 nil ⇔ 没有一个 `unitCycles` 里的周期配到了饮酒答案（是或否）：没导入过 journal、或导入的时段与单元不重叠——这时调节列
-    ///   全是 0，与「导入过、都没喝」分不开，按不可得处理。否则返回配到「是」的全部周期（可为空集：导入过、单元日都没喝）。
-    ///   有单元配到了答案、别的单元没配到时，没配到的按「没喝」计（分析器只问「在不在集合里」）——导入的时段只覆盖一部分单元时
-    ///   会低估调节效应，这是探索性一项的已知局限。
-    public static func alcoholCycles(
+    /// - 返回 nil ⇔ 没有一个 `unitCycles` 里的周期配到了饮酒答案（是或否）：没导入过 journal、或导入的时段与单元不重叠——这时调节项
+    ///   没有一个可知的单元，按不可得处理。否则返回全部配到答案的周期（导入过、单元日都没喝时全是 false）。配不到答案的周期
+    ///  （占位行、导入时段之外）不在字典里：分析器把这些单元排除在 alcohol 调节项的拟合之外，不按「没喝」计。
+    public static func alcoholAnswers(
         tags: [ExportEnvelope.JournalTag], cycles: [CycleRecord], unitCycles: Set<String>
-    ) -> Set<String>? {
+    ) -> [String: Bool]? {
         let starts = sortedStarts(cycles)
         guard !starts.isEmpty else { return nil }
         let tolerance = AppCoreConstants.ExperimentData.journalCycleMatchTolerance
-        var answered: Set<String> = []
-        var yes: Set<String> = []
+        var answers: [String: Bool] = [:]
         for tag in tags where JournalQuestion.classify(tag.question) == .alcohol {
             guard let cycle = nearestCycle(to: tag.cycleStart, in: starts, tolerance: tolerance) else { continue }
-            answered.insert(cycle)
-            if tag.answeredYes { yes.insert(cycle) }
+            answers[cycle] = (answers[cycle] ?? false) || tag.answeredYes
         }
-        guard !answered.isDisjoint(with: unitCycles) else { return nil }
-        return yes
+        guard unitCycles.contains(where: { answers[$0] != nil }) else { return nil }
+        return answers
     }
 
     /// 需要引擎输出的行：单元的分析行（可为占位行），及其下一行里的真实周期（远端结局；下一行是占位行时没有当夜 d，不取）。

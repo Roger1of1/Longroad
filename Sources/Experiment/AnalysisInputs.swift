@@ -7,7 +7,7 @@ import VitalsCore
 /// 约定：`units` 的 `unitID` 互不相同（Storage 按它 upsert）；每个单元都应在 `unitDayIndex` 里有日序号——缺的单元
 /// 无法定位到日，不进任何回归（不崩、不猜）。
 ///
-/// 周期键（`dayLabels`、`acuteCandidateCycles`、`nextCycleDeviation`、`morningDeviation`、`alcoholCycles`）都按单元的
+/// 周期键（`dayLabels`、`acuteCandidateCycles`、`nextCycleDeviation`、`morningDeviation`、`alcoholAnswers`）都按单元的
 /// **分析周期**查：`cycleID(of:)` = `unitCycleID[unitID]`，缺键才退回单元计划时记下的 `ExperimentUnit.cycleID`（阶段 4 收口 M1）。
 public struct AnalysisInputs: Sendable, Equatable {
     public let units: [ExperimentUnit]
@@ -22,8 +22,10 @@ public struct AnalysisInputs: Sendable, Equatable {
     public let nextCycleDeviation: [String: Double]
     /// cycleID → 该周期当晨的 ln rMSSD `deviationFromLevel`（远端协变量；缺键取 0）。
     public let morningDeviation: [String: Double]
-    /// Alcohol = yes 的周期；只在导入过 WHOOP journal（规格 11.7）时非 nil。
-    public let alcoholCycles: Set<String>?
+    /// WHOOP journal（规格 11.7）饮酒一问的答案：cycleID → 是否答「是」。nil = 没有任何单元的分析周期配到答案（没导入过、或导入的
+    /// 时段与单元不重叠），调节分析不出 alcohol 一项。非 nil 时缺键 = 这个周期没有答案（占位日、导入时段之外的日）：该单元**不进**
+    /// alcohol 调节项的拟合（不按「没喝」计）；主效应与其余调节项照常用它（阶段 4 收口遗留项）。
+    public let alcoholAnswers: [String: Bool]?
     /// unitID → 会话当地日历日序号（调用方用确定性日历算好；相邻日差 1，空日照样占号）。
     public let unitDayIndex: [String: Int]
 
@@ -34,7 +36,7 @@ public struct AnalysisInputs: Sendable, Equatable {
         acuteCandidateCycles: Set<String>,
         nextCycleDeviation: [String: Double],
         morningDeviation: [String: Double],
-        alcoholCycles: Set<String>?,
+        alcoholAnswers: [String: Bool]?,
         unitDayIndex: [String: Int]
     ) {
         self.units = units
@@ -43,7 +45,7 @@ public struct AnalysisInputs: Sendable, Equatable {
         self.acuteCandidateCycles = acuteCandidateCycles
         self.nextCycleDeviation = nextCycleDeviation
         self.morningDeviation = morningDeviation
-        self.alcoholCycles = alcoholCycles
+        self.alcoholAnswers = alcoholAnswers
         self.unitDayIndex = unitDayIndex
     }
 
