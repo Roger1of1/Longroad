@@ -55,6 +55,11 @@ packages:
   DualVitalsKit:
     path: .
 
+# 阶段 5 B 线：本地 StoreKit 配置（两件非消耗型商品：$8.99 解锁、$0 的 14 天试用）只进工程导航、不进任何 target 的资源，
+# 由 DualVitals scheme 的运行动作挂上（`storeKitConfiguration`）。商品号与 AppCore `EntitlementProduct` 逐字相同。
+fileGroups:
+  - App/StoreKit
+
 targets:
   DualVitals:
     type: application
@@ -64,6 +69,7 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
+          - "StoreKit/**"
       # Live Activity 的 ActivityAttributes：同一份源文件编进 app 与 widget（ActivityKit 按类型名匹配）。
       - path: Shared
     dependencies:
@@ -171,6 +177,11 @@ schemes:
         DualVitalsWidget: all
     run:
       config: Debug
+      # 阶段 5 B 线：从 Xcode 运行即用本地 StoreKit 配置（不需要 App Store Connect）；`-DVEntitlement storekit` 让 DEBUG 构建走真实的
+      # 权益流程（不带它的 DEBUG 构建按已解锁，裁定 R-P5-B14——个人团队设备上从主屏幕启动的开发版不被锁住）。
+      storeKitConfiguration: App/StoreKit/DualVitals.storekit
+      commandLineArguments:
+        "-DVEntitlement storekit": true
     test:
       config: Debug
       # app / widget target 本任务没有测试；包测试走 `swift test --no-parallel` 与 DualVitalsKit-Package scheme。

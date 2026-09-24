@@ -14,6 +14,7 @@ struct SettingsScreen: View {
                 SceneFocusSection(environment: environment)
                 NotificationSection(environment: environment)
                 DataSection(environment: environment)
+                DataRightsSection(environment: environment)
                 Section {
                     NavigationLink("方法与免责") {
                         MethodsScreen()

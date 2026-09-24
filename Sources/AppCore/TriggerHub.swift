@@ -50,9 +50,10 @@ import os
 /// 交给每一代中枢；本中枢凡是会碰引擎或结算的入口——触发 2、3、睡眠观察者的结算、触发 4、首次回填——都先在闸上拿本代的通行证：
 /// 新一代的第一段流水线等旧一代在飞的流水线交还（最多 `AppCoreConstants.Pipeline.handoverTimeout`），旧一代在新一代签发之后不再开始
 /// 新的流水线（入口直接返回，后台刷新返回 false，回填返回 nil）。限时的几步（后台刷新的结算与回填、动作一步）超时后调用方不等，
-/// 但它们的任务由通行证持有（`bounded`）：跑完之前本代不算交还，新一代不会与它们重叠。只刷场景的入口（步数 / 心率 / 锻炼观察者）不经闸：
-/// 场景服务只有一个、不随档案重建。没接闸（`gate` 为 nil：测试、单代组合）时与之前逐位相同。同一代内的并发不受闸影响（仍由编排器的
-/// 在飞合并、场景刷新的合并管）。
+/// 但它们的任务由通行证持有（`bounded`）：跑完之前本代不算交还，新一代不会与它们重叠。只刷场景的入口（步数 / 心率 / 锻炼观察者）不拿
+/// 通行证（场景服务只有一个、不随档案重建），但同样先问闸的准入（阶段 5：权益锁定、数据删除进行中、本代被取代时都不刷，R-P5-B5）。
+/// 没接闸（`gate` 为 nil：测试、单代组合）时与之前逐位相同。同一代内的并发不受闸影响（仍由编排器的在飞合并、场景刷新的合并管）。
+/// 准入拒绝的入口与被取代一样直接返回（后台刷新返回 false，回填返回 nil）。
 ///
 /// 任何一步抛错记日志、不向上抛：触发是尽力而为，下一个触发会再来。锁屏读不到 HealthKit（`AppCoreError.healthDataLocked`）只记一条 notice。
 public actor TriggerHub {
@@ -176,7 +177,12 @@ public actor TriggerHub {
 
     // MARK: - 触发 1 与其它观察者
 
+    /// 接了代际闸时先问准入（阶段 5 R-P5-B5：权益锁定或数据删除进行中，只刷场景的步数 / 心率 / 锻炼也不跑；本代被取代同样不跑）。
     public func healthObserverFired(identifier: String) async {
+        if let gate, await !gate.admits(generation: generation) {
+            logger.notice("流水线暂停或本代已被取代，观察者 \(identifier, privacy: .public) 的交付不处理")
+            return
+        }
         switch identifier {
         case "sleepAnalysis":
             await sleepObserverFired()
@@ -311,13 +317,18 @@ public actor TriggerHub {
     /// 流水线跑完即交还通行证，闸等它持有的在飞工作结束才放行下一代（调用方不等）。
     private func gated<Value: Sendable>(_ entry: String, _ body: (PipelinePass?) async -> Value) async -> Value? {
         guard let gate else { return await body(nil) }
-        guard let pass = await gate.enter(generation: generation) else {
+        switch await gate.admit(generation: generation) {
+        case .pass(let pass):
+            let value = await body(pass)
+            gate.release(pass)
+            return value
+        case .superseded:
             logger.notice("本代触发中枢（\(self.generation, privacy: .public)）已被新一代取代，\(entry, privacy: .public) 不跑")
             return nil
+        case .paused:
+            logger.notice("流水线暂停（权益锁定或数据删除进行中，阶段 5 R-P5-B5 / B12），\(entry, privacy: .public) 不跑")
+            return nil
         }
-        let value = await body(pass)
-        gate.release(pass)
-        return value
     }
 
     /// 限时等一步：`seconds` 内完成给结果，否则返回 nil 并取消它（与 `withTimeout` 同一语义）。这一步的任务由通行证持有——

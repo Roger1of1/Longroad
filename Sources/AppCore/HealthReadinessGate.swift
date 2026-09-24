@@ -14,11 +14,21 @@ public final class HealthReadinessGate {
     /// 已就绪（`prepare` 成功过一次）。
     public private(set) var isReady = false
     private var inFlight: Task<Bool, Never>?
+    /// `reset()` 的次数（复位之前开始的准备不再记为就绪）。
+    private var epoch: UInt64 = 0
     private let isProtectedDataAvailable: @MainActor () -> Bool
 
     /// - `isProtectedDataAvailable`：设备是否已解锁（生产传 `UIApplication.shared.isProtectedDataAvailable`）。
     public init(isProtectedDataAvailable: @escaping @MainActor () -> Bool) {
         self.isProtectedDataAvailable = isProtectedDataAvailable
+    }
+
+    /// 删除全部数据之后（阶段 5 B 线 R-P5-B11）：回到没就绪，下一次 `ensureReady` 重读档案、重建引擎一侧（新种子）。在飞的准备不取消，
+    /// 它的结果照常交回给等它的调用方，但不再记为就绪。
+    public func reset() {
+        isReady = false
+        inFlight = nil
+        epoch &+= 1
     }
 
     /// 确保就绪；返回此刻是否就绪。
@@ -29,7 +39,10 @@ public final class HealthReadinessGate {
         guard isProtectedDataAvailable() else { return false }
         let task = Task { await prepare() }
         inFlight = task
+        let started = epoch
         let ready = await task.value
+        // 准备期间被 `reset()` 复位过：这次的结果照常交回，但不记为就绪、也不清掉复位之后新开的那一次。
+        guard started == epoch else { return ready }
         inFlight = nil
         if ready { isReady = true }
         return ready

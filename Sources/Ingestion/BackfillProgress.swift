@@ -78,6 +78,9 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
     public var restingHeartRateRevision: Int?
     /// 日间 RHR 补拉累计重拉且内容有变的日聚合条数。
     public var restingHeartRatesRevised: Int?
+    /// 解锁补齐（阶段 5 R-P5-B7，`BackfillService.rearm()`）重开的回填：窗口起点至少回到这个时刻（库里最新周期开始 − 48 h），
+    /// 窗口在第一页之前重新对齐时也保留它（`BackfillPlanner.catchUpWindowStart`）。nil = 首次回填（窗口就是近 90 天）。
+    public var catchUpFloor: Date?
 
     /// 新开的一次回填：窗口定下，从 WHOOP 阶段开始。
     public init(window: Range<Date>, startedAt: Date) {

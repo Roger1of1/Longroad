@@ -1,0 +1,59 @@
+import AppCore
+import Foundation
+
+/// 阶段 5 B 线：一次性购买的权益与启动时的数据权利续做（接线；判定与删除的逻辑在 AppCore，有测试）。
+extension AppEnvironment {
+
+    /// 启动时一次（`shared()`）：先续做上次没做完的删除（墓碑在时闸一直拒绝），再装权益的转换回调、判定一次，开 StoreKit 的更新流。
+    func startEntitlementsAndDataRights() {
+        guard entitlementUpdates == nil else { return }
+        let entitlements = self.entitlements
+        entitlementUpdates = Task { [weak self] in
+            await self?.resumePendingErasure()
+            await entitlements.setTransitionHandler { [weak self] transition in
+                await self?.entitlementChanged(transition)
+            }
+            await entitlements.refresh()
+            await entitlements.listenForUpdates()
+        }
+    }
+
+    /// 付费墙上的两件商品（显示名与本地化价格来自 App Store）。
+    func entitlementProducts() async throws -> [EntitlementProductInfo] {
+        try await entitlements.products()
+    }
+
+    /// 开始 14 天试用或买解锁；之后的状态经转换回调到 `entitlement`。
+    func purchase(_ product: EntitlementProduct) async throws -> EntitlementPurchaseOutcome {
+        try await entitlements.purchase(product)
+    }
+
+    /// 恢复购买（`AppStore.sync()`，可能弹 Apple ID 登录）。
+    func restorePurchases() async throws {
+        try await entitlements.restore()
+    }
+
+    /// 此刻能不能开始新的专注会话（组件按钮与快捷指令，R-P5-B6）：锁定或删除进行中时不能；进行中的照样能结束、自评。
+    func allowsNewFocusSessions() async -> Bool {
+        guard !erasure.isPending else { return false }
+        return await entitlements.admitsPipelines()
+    }
+
+    /// 墓碑里有没做完的删除：续做，然后按它回到对应的内存状态。续做失败只记日志（墓碑留着，闸继续拒绝，下次启动再续）。
+    private func resumePendingErasure() async {
+        do {
+            switch try await erasure.resumePending() {
+            case .deleteAllData:
+                await resetAfterErasure()
+            case .disconnectWhoopDeletingData:
+                await afterWhoopDisconnect(deletedData: true)
+            case .disconnectWhoopKeepingHistory:
+                await afterWhoopDisconnect(deletedData: false)
+            case nil:
+                break
+            }
+        } catch {
+            logger.error("续做上次没做完的删除失败，下次启动再试：\(String(describing: error), privacy: .public)")
+        }
+    }
+}

@@ -21,6 +21,11 @@ enum FocusIntentHandler {
     // MARK: - 组件按钮与 Live Activity
 
     static func toggle(buttonShowsEnd: Bool) async {
+        // 阶段 5 R-P5-B6：锁定（或删除进行中）时不开新的会话；结束照常。
+        if !buttonShowsEnd, await !startsAllowed() {
+            logger.notice("权益锁定或删除进行中，组件的开始专注不执行")
+            return
+        }
         do {
             let action = try await execution().toggle(buttonShowsEnd: buttonShowsEnd)
             logger.info("组件专注按钮（显示\(buttonShowsEnd ? "结束" : "开始", privacy: .public)）：\(String(describing: action), privacy: .public)")
@@ -47,7 +52,9 @@ enum FocusIntentHandler {
     // MARK: - 快捷指令（返回给 Siri 的话）
 
     static func start(_ kind: FocusKind) async throws -> String {
-        try await execution(forShortcut: true).start(kind).text
+        // 锁定时让 Siri 说「请先打开一次 app」：打开就是付费墙。
+        guard await startsAllowed() else { throw FocusIntentError.appUnavailable }
+        return try await execution(forShortcut: true).start(kind).text
     }
 
     static func end() async throws -> String {
@@ -55,6 +62,12 @@ enum FocusIntentHandler {
     }
 
     // MARK: - 私有
+
+    /// 权益放行且没有删除在做（组合根拿不到时交给执行入口按原样报错）。
+    private static func startsAllowed() async -> Bool {
+        guard let environment = try? AppEnvironment.shared() else { return true }
+        return await environment.allowsNewFocusSessions()
+    }
 
     /// 组合根 → 执行入口。准备 = `prepareForIntent`（不申请权限、不结算、不刷新场景；前台正在等授权页时先等它）。
     private static func execution(forShortcut: Bool = false) throws -> FocusIntentExecution<FocusSessionService> {
