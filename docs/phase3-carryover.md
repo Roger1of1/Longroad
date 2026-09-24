@@ -95,6 +95,9 @@
   - **分段自评**（起身时一键自评）：`AppEnvironment.experiments.segmentRated(sessionID:readingIndex:rating:at:)`，首击为准，
     写进该读段的实验单元（`RatingSource.segmentPrompt`，延迟 = 自评时刻 − 读段实际终点），同时落一条精神预报标签（参考时刻 = 读段终点）。
     入口可以放在走动提醒通知的动作或 Live Activity 上。
+  - **横竖屏声明**（2026-09-24 真机构建唯一一条警告：「All interface orientations must be supported unless the app requires full screen」；
+    模拟器构建没有）。app 只做 iPhone（`TARGETED_DEVICE_FAMILY: "1"`）、只竖屏：UI 阶段在 `App/Info.plist` 定横竖屏支持，只竖屏就加
+    `UIRequiresFullScreen`，真机构建回到零警告。
 - **加密备份覆盖面**（2026-09-24 落地）：阶段 3/4 存在 App Group 的持久状态原先不在加密导出里，卸载重装再导入会丢。`ExportEnvelope` 加可选段
   `appState`（`Storage/ExportEnvelope+AppState.swift`，原样字节），取与还在 `AppCore.AppStateBackup`（逐键裁定与理由写在它的类型注释里；规格 11.1
   「备份」一条列了导出内容）。进备份：`engine.seed`、`profile.settings`（六个字段全带）、`experiment.lifecycle`、`forecast.calibration`、
