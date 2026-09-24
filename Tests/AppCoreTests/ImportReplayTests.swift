@@ -89,7 +89,7 @@ struct ImportReplayTests {
         #expect(snapshot.hardwareChangeDays?.count == 2)
     }
 
-    @Test("只有种子不同（档案、换设备日期、假日表都相同）：引擎自己的前置条件抓不住，整段重放靠 ImportReplay（理由 forced、从第 0 行）")
+    @Test("只有种子不同（档案、换设备日期、假日表都相同）：引擎服务比对快照种子（前置条件 iv′），ImportReplay 的整段重放理由记 seedChanged、从第 0 行、不续跑")
     func seedOnlyChangeIsReplayedByForce() async throws {
         let store = try Fixture.makeStore()
         let defaults = makeDefaults()
@@ -113,7 +113,7 @@ struct ImportReplayTests {
         #expect(before.calibration != nil && after.calibration != nil)
         #expect(after.cusum.threshold != before.cusum.threshold)
         let replay = try #require(try await Self.lastReplay(in: store))
-        #expect(replay.reason == .forced)
+        #expect(replay.reason == .seedChanged)
         #expect(replay.from == 0)
         #expect(replay.resumedFromCheckpoint == nil)
     }
