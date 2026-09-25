@@ -126,7 +126,7 @@ struct ExperimentAnalyzerTests {
         let analysis = Self.analyze(simulation)
         let rating = try #require(analysis.rating)
         let randomizedRated = simulation.units.filter {
-            $0.pWalk == 0.5 && $0.readingIndex >= 1 && $0.rating != nil && ($0.effectiveMinutes ?? 0) >= 10
+            $0.pWalk == 0.5 && $0.readingIndex >= 1 && $0.answeredPrompt && ($0.effectiveMinutes ?? 0) >= 10
         }
         #expect(try #require(rating.main[.walkLength]).n == randomizedRated.count)
 
@@ -212,15 +212,19 @@ struct ExperimentAnalyzerTests {
             let start = ExperimentFixture.start.addingTimeInterval(Double(placement.day) * 86_400 + 6 * 3_600)
             let plan = ExperimentPlanner.plan(sessionID: ExperimentFixture.sessionID(90_000 + index), start: start, context: context)
             for planned in plan.units.prefix(3) {
-                let unit = ExperimentUnit(
+                var unit = ExperimentUnit(
                     sessionID: planned.sessionID, readingIndex: planned.readingIndex, plannedStart: planned.plannedStart,
                     plannedEnd: planned.plannedEnd, assignedReadingMinutes: planned.assignedReadingMinutes,
                     walkBeforeMinutes: planned.walkBeforeMinutes, pWalk: planned.pWalk, pInterval: planned.pInterval,
                     walkBeforeHigh: planned.walkBeforeHigh, intervalHigh: planned.intervalHigh, carryWalkHigh: planned.carryWalkHigh,
                     carryIntervalHigh: planned.carryIntervalHigh, skipReason: nil, statusTier: .go, cycleID: cycle,
-                    labelsAtStart: [], isRestDay: false, effectiveMinutes: 25, truncatedByTimeout: placement.kind == .truncated,
-                    rating: planned.walkBeforeHigh == true ? 5 : 1, hrElevationBPM: 99, hrCoverage: 1
+                    labelsAtStart: [], isRestDay: false, promptDecision: planned.promptDecision, effectiveMinutes: 25,
+                    truncatedByTimeout: placement.kind == .truncated, hrElevationBPM: 99, hrCoverage: 1, readingCompleted: true
                 )
+                // 被提示且窗内应答（阶段 7 主分析集）：排除它们的只能是合格判定。
+                let walkStart = try #require(planned.promptDecision).walkStart
+                unit.recordRating(planned.walkBeforeHigh == true ? 5 : 1, source: .segmentPrompt, at: walkStart.addingTimeInterval(60), delayMinutes: 1)
+                #expect(unit.answeredPrompt)
                 extended.units.append(unit)
                 extended.dayIndex[unit.unitID] = placement.day
             }

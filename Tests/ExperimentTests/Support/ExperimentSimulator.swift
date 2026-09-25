@@ -14,6 +14,10 @@ import VitalsCore
 /// W、I 取**实际执行**的分钟数（走动 10、读段 25 记 1），u_d 是日效应 AR(1)（系数 `dayAR`、边际 SD `daySD`，按日历日推进，
 /// 空日也推进），日内相关 = daySD² / (daySD² + σ_ε²)。自评 = round(y) 截到 1–5；心率 = y 原值、覆盖 1。
 /// 全部随机性来自 `SimulationRNG(seed:)` 与 `ArmRandomizer`（种子 = `seed`），同一配置逐位同一输出。
+///
+/// 阶段 7 Task 8（主分析集）：读过的读段在走动段开始时仍在进行（`readingCompleted`）；有提示决定且抽中的单元在走动段开始后 1 分钟
+/// 以 `.segmentPrompt` 应答（进主分析集），后面没有走动段的末段（兜底截断）只有会话结束的自评（只进敏感性分析）。
+/// `outcomeUnits` 数的是进主分析集的单元（心率结局数全部有结局的单元）。
 struct ExperimentSimulator {
     enum Outcome: Sendable {
         case rating
@@ -126,6 +130,7 @@ struct ExperimentSimulator {
                         continue
                     }
                     unit.effectiveMinutes = length
+                    unit.readingCompleted = unit.promptDecision != nil
                     let walk: Double = k >= 1 && unit.walkBeforeMinutes == ExperimentConstants.walkMinutes.high ? 1 : 0
                     let interval: Double = unit.assignedReadingMinutes == ExperimentConstants.readingMinutes.high ? 1 : 0
                     let walkEffect = config.lateWalkEffect.map { day >= $0.fromDay ? $0.effect : config.walkEffect } ?? config.walkEffect
@@ -136,12 +141,18 @@ struct ExperimentSimulator {
                         + dayEffect + config.noiseSD * rng.gaussian()
                     switch config.outcome {
                     case .rating:
-                        unit.rating = Int(min(5, max(1, latent.rounded())))
+                        let value = Int(min(5, max(1, latent.rounded())))
+                        if let prompt = unit.promptDecision, prompt.prompted {
+                            unit.recordRating(value, source: .segmentPrompt, at: prompt.walkStart.addingTimeInterval(60), delayMinutes: 1)
+                        } else {
+                            unit.recordRating(value, source: .sessionEnd, at: unit.plannedEnd, delayMinutes: 0)
+                        }
+                        if unit.answeredPrompt { withOutcome += 1 }
                     case .heartRate:
                         unit.hrElevationBPM = latent
                         unit.hrCoverage = 1
+                        withOutcome += 1
                     }
-                    withOutcome += 1
                     simulation.units.append(unit)
                 }
             }

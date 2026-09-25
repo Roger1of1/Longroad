@@ -50,6 +50,8 @@ public actor FocusSessionService {
     private var current: FocusSessionState?
     /// 已从库里载入过（成功才置位；失败下次再试）。
     private var loaded = false
+    /// 本场计划里提示决定抽中的读段序号（阶段 7 Task 8）：开会话时从计划的单元取，走动通知据它带一键自评类别。只在开始那次转换里用。
+    private var promptedReadings: Set<Int> = []
     /// 在飞的载入：并发进来的调用等它，不各自读库、也不在载入完成前看到空的 `current`。
     private var loading: Task<Void, any Error>?
     /// Live Activity 是否已 `end`（之后的 `presentLiveActivity` 效果不再执行）。
@@ -120,9 +122,11 @@ public actor FocusSessionService {
             let plan = await planner.plan(sessionID: id, start: at, kind: resolvedKind, tier: tier, explicitRhythm: rhythm)
             rhythms = plan.rhythms.isEmpty ? [rhythm ?? rhythmForTier(tier)] : plan.rhythms
             experimentTag = plan.experimentTag
+            promptedReadings = NotificationPlan.promptedReadings(plan.units)
         } else {
             rhythms = [rhythm ?? rhythmForTier(tier)]
             experimentTag = nil
+            promptedReadings = []
         }
         let transition = FocusSessionMachine.reduce(
             current,
@@ -340,7 +344,9 @@ public actor FocusSessionService {
                 try await record(entry, cycleID: await resolveCycleID(&cycleID))
             case .scheduleWalkNotifications:
                 if let state = current {
-                    await notifications.schedule(NotificationPlan.requests(for: state, language: language))
+                    await notifications.schedule(
+                        NotificationPlan.requests(for: state, language: language, promptedReadings: promptedReadings)
+                    )
                 }
             case .cancelWalkNotifications:
                 if let state = current {

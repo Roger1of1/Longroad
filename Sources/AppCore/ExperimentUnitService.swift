@@ -23,10 +23,14 @@ import VitalsCore
 ///   不可得则抬升留空）+ 前一走动段 `[走动起点, min(走动终点, 结束))` 内的步数与采纳（步数 ≥ 80 × 走动分钟）。
 ///   读段一分钟没读（有效 0）的单元没有心率可补，当即定稿；心率覆盖 ≥ 60% 且抬升可得的当即定稿；其余留给迟到补填。
 ///   HealthKit 读不到（锁屏等）时心率与步数都留空，同样留给补填。
-/// - **自评**：会话结束的一次点击按 `RatingAttribution` 归到读段（`.sessionEnd`）；`segmentRated` 给以后「起身时一键自评」的 UI
-///   （`.segmentPrompt`）。都是首击为准，不覆盖已有自评。分段自评落定时另落一条精神预报标签（阶段 4 Task 11，参考时刻 = 该读段结束；
-///   会话结束的自评由会话服务落，不在这里）。`sessionRated` 告诉会话服务归到的读段是否已有自评：有就是分段自评已为它落过标签，
-///   会话服务不再落第二条（同一读段只一条标签）。
+/// - **提示**（阶段 7 Task 8，裁定 R-P7-9）：计划器在每个后面有走动段的读段上写好提示决定（`PromptDecision`，与臂独立的提示流）；
+///   单元入库后另落一条 `segmentPrompt` 事件（detail = 本场的提示决定，同一会话只落一次）。`promptPlan(sessionID:)` 给通知与
+///   Live Activity 的一键自评入口读（阶段 6 裁定 R-P6-11 的三个入口）。
+/// - **自评**：会话结束的一次点击按 `RatingAttribution` 归到读段（`.sessionEnd`）；`segmentRated` 接走动段的一键自评
+///   （`.segmentPrompt`：走动通知的五个动作、app 内的自评条、Live Activity 的按钮）。都是首击为准，不覆盖已有自评；写下时一并记这一击
+///   是不是对提示的窗内应答（`ExperimentUnit.recordRating` → `promptAnswered`）。分段自评落定时另落一条精神预报标签（阶段 4 Task 11，
+///   参考时刻 = 该读段结束；会话结束的自评由会话服务落，不在这里）。`sessionRated` 告诉会话服务归到的读段是否已有自评：有就是分段自评
+///   已为它落过标签，会话服务不再落第二条（同一读段只一条标签）。
 /// - **迟到补填**（`fillLateOutcomes`，TriggerHub 在每次结算成功后调）：近 `lateFillLookbackDays` 天里未定稿的单元，
 ///   会话结束 ≤ 48 h 的重拉日内桶、按结束时记下的 HR_base 重算，覆盖升到 ≥ 60% 即写入并定稿（中途的改善也写入，不定稿）；
 ///   结束超过 48 h 的以当时值定稿，此后不再动。会话已收尾落库、单元却还没有有效时长的（收尾落库之后、`sessionEnded` 跑完之前
@@ -96,6 +100,7 @@ public actor ExperimentUnitService: ExperimentPlanning {
             do {
                 let at = now()
                 try await store.upsertExperimentUnits(try plan.units.map { try Self.snapshot($0, at: at) })
+                await recordPrompts(plan.units, sessionID: sessionID, cycleID: context.cycleID, at: at)
                 return plan
             } catch {
                 logger.error("实验单元写库失败，本场不随机化、用表节奏：\(String(describing: error), privacy: .public)")
@@ -133,11 +138,9 @@ public actor ExperimentUnitService: ExperimentPlanning {
             }
             guard var unit = await loadUnits(sessionID: state.id).first(where: { $0.readingIndex == attribution.index }) else { return false }
             // 已有自评（起身时的分段自评先到）：首击为准，不覆盖；告诉会话服务这一读段已落过精神预报标签。
-            guard unit.rating == nil else { return true }
-            unit.rating = rating.rawValue
-            unit.ratingAt = at
-            unit.ratingDelayMinutes = attribution.delayMinutes
-            unit.ratingSource = .sessionEnd
+            guard unit.recordRating(rating.rawValue, source: .sessionEnd, at: at, delayMinutes: attribution.delayMinutes) else {
+                return true
+            }
             await write([unit], at: now())
             return false
         }
@@ -145,8 +148,9 @@ public actor ExperimentUnitService: ExperimentPlanning {
 
     // MARK: - 分段自评与迟到补填
 
-    /// 给以后「起身时一键自评」的 UI：写读段 k 的自评（首击为准，不覆盖已有自评）。延迟 = 自评时刻 − 读段实际终点
-    ///（会话已结束按有效分钟算终点，否则按预排终点），不为负。单元不存在（该会话没有实验单元）只记日志。
+    /// 走动段的一键自评（通知动作、app 内自评条、Live Activity 按钮；阶段 6 裁定 R-P6-11）：写读段 k 的自评（首击为准，不覆盖已有自评）。
+    /// 延迟 = 自评时刻 − 读段实际终点（会话已结束按有效分钟算终点，否则按预排终点），不为负。单元不存在（该会话没有实验单元）只记日志。
+    /// 被提示的单元同时记下这一击是不是窗内应答（阶段 7 Task 8：走动段开始后 30 分钟内，`SegmentPromptPolicy.isResponse`）。
     /// 写进单元的这一击另落一条精神预报标签，参考时刻 = 读段实际终点（阶段 4 Task 11；早于终点就点的按点的那一刻，不指向未来）。
     public func segmentRated(sessionID: UUID, readingIndex: Int, rating: SelfRating, at: Date) async {
         await exclusively {
@@ -154,14 +158,21 @@ public actor ExperimentUnitService: ExperimentPlanning {
                 logger.notice("分段自评找不到对应的实验单元，忽略")
                 return
             }
-            guard unit.rating == nil else { return }
             let readingEnd = unit.effectiveMinutes.map { unit.plannedStart.addingTimeInterval($0 * 60) } ?? unit.plannedEnd
-            unit.rating = rating.rawValue
-            unit.ratingAt = at
-            unit.ratingDelayMinutes = max(0, at.timeIntervalSince(readingEnd) / 60)
-            unit.ratingSource = .segmentPrompt
+            let delay = max(0, at.timeIntervalSince(readingEnd) / 60)
+            guard unit.recordRating(rating.rawValue, source: .segmentPrompt, at: at, delayMinutes: delay) else { return }
             await write([unit], at: now())
             await forecastLabels.record(rating: rating, referenceTime: min(readingEnd, at), at: at)
+        }
+    }
+
+    /// 本场各读段的提示决定（阶段 7 Task 8；读段序号升序）：通知与 Live Activity 据它决定是否带一键自评（阶段 6 裁定 R-P6-11 的入口读这个口）。
+    /// 没有提示决定的读段（后面没有发通知的走动段）不列；会话没有单元（运动会话、写库失败退回表节奏）为空。
+    public func promptPlan(sessionID: UUID) async -> [PromptDecision] {
+        await exclusively {
+            await loadUnits(sessionID: sessionID)
+                .sorted { $0.readingIndex < $1.readingIndex }
+                .compactMap(\.promptDecision)
         }
     }
 
@@ -289,6 +300,28 @@ public actor ExperimentUnitService: ExperimentPlanning {
     }
 
     // MARK: - 私有
+
+    /// 本场的提示决定落一条 `segmentPrompt` 事件（阶段 7 Task 8；detail = 读段序号升序的 `[PromptDecision]`，`ExperimentCodec` 编码），
+    /// 挂在会话所属的周期上。同一会话只落一次：查重与追加在库的一次调用里完成（`appendEvent(…decide:)`），同一会话再计划（同一 id）
+    /// 不再写。没有任何提示决定时不落。写失败只记日志（单元里已有同一份决定，事件是审计副本）。
+    private func recordPrompts(_ units: [ExperimentUnit], sessionID: UUID, cycleID: String, at: Date) async {
+        let decisions = units.sorted { $0.readingIndex < $1.readingIndex }.compactMap(\.promptDecision)
+        guard !decisions.isEmpty else { return }
+        do {
+            let detail = try ExperimentCodec.encode(decisions)
+            let prefix = sessionID.uuidString + "#"
+            try await store.appendEvent(
+                cycleID: cycleID, kind: AppCoreConstants.ExperimentData.segmentPromptEventKind, at: at, sameCycleOnly: true
+            ) { existing in
+                let logged = existing.contains { event in
+                    (try? ExperimentCodec.decode([PromptDecision].self, from: event.detail))?.first?.unitID.hasPrefix(prefix) == true
+                }
+                return logged ? nil : detail
+            }
+        } catch {
+            logger.error("提示决定事件写库失败（单元里已有同一份决定）：\(String(describing: error), privacy: .public)")
+        }
+    }
 
     private func context(kind: FocusKind, tier: StatusTier?, explicitRhythm: Rhythm?, at start: Date) async -> ExperimentContext {
         let row = await owningRow(at: start)

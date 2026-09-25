@@ -45,6 +45,7 @@ extension ExperimentAnalyzer {
                 unit: unit,
                 cycleID: cycle,
                 eligible: verdict.eligible,
+                eligibleExceptDuration: verdict.reasons.allSatisfy { $0 == UnitEligibility.Reason.tooShort },
                 dayIndex: inputs.unitDayIndex[unit.unitID],
                 walk: unit.readingIndex == 0 ? 0 : centered(level: unit.walkBeforeHigh, p: unit.pWalk),
                 interval: centered(level: unit.intervalHigh, p: unit.pInterval),
@@ -66,10 +67,16 @@ extension ExperimentAnalyzer {
     }
 
     /// 单元的结局值：自评 1–5；心率抬升只收覆盖 ≥ 60%（规格 10.5 同一门槛）。远端不是单元级（`distalRows`）。
+    ///
+    /// 主结局自评只收主分析集（阶段 7 Task 8，`analysis-v2`，裁定 R-P7-9）：被提示（抽中且会话在走动段开始时仍在进行）且那一击是
+    /// 来源 `.segmentPrompt` 的窗内应答（`ExperimentUnit.answeredPrompt`）；合格判定照旧在建行时做。会话结束的自评、窗外的分段自评、
+    /// 没有提示决定的旧单元只进敏感性分析（`.ratingSensitivity`，即 `analysis-v1` 的口径：任何自评）。
     static func outcomeValue(_ unit: ExperimentUnit, _ kind: OutcomeKind) -> Double? {
         let value: Double?
         switch kind {
         case .rating:
+            value = unit.answeredPrompt ? unit.rating.map(Double.init) : nil
+        case .ratingSensitivity:
             value = unit.rating.map(Double.init)
         case .heartRate:
             guard let coverage = unit.hrCoverage, coverage >= ExperimentConstants.minimumHRCoverage else { return nil }

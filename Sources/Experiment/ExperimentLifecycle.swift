@@ -18,6 +18,9 @@ import Foundation
 ///
 /// 已定案或回表的因子不再复评（它不再有新的随机化数据；第二版的自适应见规格 9.4，不在本版）。同一周或更早的周再推进是空操作，
 /// 所以周任务在同一周重跑不会多计一票。
+///
+/// **口径变化**（阶段 7 Task 8）：本周分析的 `analysisTag` 与状态里记的不同（含阶段 7 之前存的、没有记口径的状态）时，先把所有因子的
+/// 连号与计票截止清零，再照常计本周这一票——不同口径的票不累加；已定案、已回表的因子与一年期限的起点都不动（不在用户那里来回改节奏）。
 public enum ExperimentLifecycle {
     public static let requiredStreak = ExperimentConstants.Lifecycle.requiredStreak
     public static let horizonDays = ExperimentConstants.Lifecycle.horizonDays
@@ -27,6 +30,11 @@ public enum ExperimentLifecycle {
     ) -> ExperimentLifecycleState {
         if let last = state.lastAnalyzedWeek, weekIndex <= last { return state }
         var next = state
+        if next.analysisTag != analysis.analysisTag {
+            next.streak = [:]
+            next.votedThrough = [:]
+            next.analysisTag = analysis.analysisTag
+        }
         let horizonReached = state.startedAt.map { now.timeIntervalSince($0) >= ExperimentConstants.Lifecycle.horizon } ?? false
         for factor in ExperimentFactor.allCases {
             guard next.mode(for: factor) == .randomized else {

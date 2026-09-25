@@ -7,6 +7,8 @@ struct PreparedUnit: Sendable, Equatable {
     let cycleID: String
     /// 按 `UnitEligibility`（分析时的最新标签与急性候选）合格。
     let eligible: Bool
+    /// 除「过短」外合格（不合格原因至多只有 `tooShort`）：有效性门数完成率的单元（阶段 7 Task 8，`AttritionDiagnostics`）。
+    let eligibleExceptDuration: Bool
     /// 会话当地日历日序号；调用方没给时为 nil（该单元不进任何回归）。
     let dayIndex: Int?
     let walk: Double

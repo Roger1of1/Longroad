@@ -40,6 +40,9 @@ public enum ExperimentAnalyzer {
         let rating = outcomeAnalysis(.rating, rows: ratingRows, columns: unitColumns)
         let heartRate = outcomeAnalysis(.heartRate, rows: unitRows(prepared, outcome: .heartRate), columns: unitColumns)
         let distal = outcomeAnalysis(.distalHRV, rows: distalRows(prepared, inputs: inputs), columns: distalColumns)
+        let sensitivity = outcomeAnalysis(
+            .ratingSensitivity, rows: unitRows(prepared, outcome: .ratingSensitivity), columns: unitColumns
+        )
         let moderators = rating.map {
             moderatorEstimates(rows: ratingRows, mainFit: $0.fit, alcoholAvailable: inputs.alcoholAnswers != nil)
         } ?? []
@@ -50,7 +53,10 @@ public enum ExperimentAnalyzer {
             rating: rating?.analysis,
             heartRate: heartRate?.analysis,
             distal: distal?.analysis,
-            moderators: moderators
+            moderators: moderators,
+            ratingSensitivity: sensitivity?.analysis,
+            attrition: attritionDiagnostics(prepared),
+            analysisTag: Experiment.analysisTag
         )
     }
 
@@ -71,7 +77,7 @@ public enum ExperimentAnalyzer {
             let n = fit.nonzeroCount(.treatment(factor))
             switch kind {
             case .rating: states[factor] = state(estimate: estimate, n: n, days: fit.dayCount)
-            case .heartRate, .distalHRV: directions[factor] = direction(estimate: estimate, n: n, days: fit.dayCount)
+            case .heartRate, .distalHRV, .ratingSensitivity: directions[factor] = direction(estimate: estimate, n: n, days: fit.dayCount)
             }
         }
         let interaction = columns.contains(.interaction) ? factorEstimate(fit, column: .interaction, factor: nil) : nil

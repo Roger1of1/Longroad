@@ -47,6 +47,10 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
     /// 计划时 app 日历的时区在会话开始时刻的 UTC 偏移（秒，东为正；阶段 4 收口）。分析按它把单元归到当地日与周，
     /// 之后换时区、重启都不改变历史单元的日序号。本字段之前落库的单元解出 nil，分析回退到 app 当前的日历。
     public let timezoneOffset: TimeInterval?
+    /// 走动段开始时的一键自评提示决定（阶段 7 Task 8，裁定 R-P7-9）：计划时按与臂无关的独立流一次算好（`SegmentPromptPolicy`）。
+    /// nil = 这个读段后面没有发通知的走动段（兜底截断的末段、超出通知上限的段；裁定 R-P7-B1），或本字段之前落库的单元——都不可能被提示，
+    /// 不进主分析集。
+    public let promptDecision: PromptDecision?
 
     // MARK: - 结束 / 自评 / 补填时写
 
@@ -72,6 +76,12 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
     public var walkBeforeSteps: Double?
     /// 前一走动段是否采纳（步数 ≥ 80 × 段长分钟）。
     public var walkAdopted: Bool?
+    /// 会话在本读段的计划终点（= 走动段开始、提示时刻）时是否仍在进行（阶段 7 Task 8）：截止 = min(结束 ?? 兜底, 兜底)，完成 ⇔ 截止 > 计划终点。
+    /// 结束时由 `recordSessionEnd` 写；nil = 会话还没结束（或本字段之前落库）。会话在读段中结束 → false，该单元没被提示到。
+    public var readingCompleted: Bool?
+    /// 被抽中提示的单元，写下的第一次自评是不是对提示的窗内应答（`SegmentPromptPolicy.isResponse`，阶段 7 Task 8）；由 `recordRating` 写。
+    /// nil = 没被抽中提示（或没有提示决定）、或还没有自评。
+    public var promptAnswered: Bool?
 
     public init(
         sessionID: UUID,
@@ -92,6 +102,7 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
         labelsAtStart: [String],
         isRestDay: Bool?,
         timezoneOffset: TimeInterval? = nil,
+        promptDecision: PromptDecision? = nil,
         effectiveMinutes: Double? = nil,
         truncatedByTimeout: Bool? = nil,
         rating: Int? = nil,
@@ -103,7 +114,9 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
         hrBaselineBPM: Double? = nil,
         hrFinalizedAt: Date? = nil,
         walkBeforeSteps: Double? = nil,
-        walkAdopted: Bool? = nil
+        walkAdopted: Bool? = nil,
+        readingCompleted: Bool? = nil,
+        promptAnswered: Bool? = nil
     ) {
         self.sessionID = sessionID
         self.readingIndex = readingIndex
@@ -123,6 +136,7 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
         self.labelsAtStart = labelsAtStart
         self.isRestDay = isRestDay
         self.timezoneOffset = timezoneOffset
+        self.promptDecision = promptDecision
         self.effectiveMinutes = effectiveMinutes
         self.truncatedByTimeout = truncatedByTimeout
         self.rating = rating
@@ -135,6 +149,8 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
         self.hrFinalizedAt = hrFinalizedAt
         self.walkBeforeSteps = walkBeforeSteps
         self.walkAdopted = walkAdopted
+        self.readingCompleted = readingCompleted
+        self.promptAnswered = promptAnswered
     }
 
     /// 单元主键 `"<sessionID>#<readingIndex>"`（Storage 按它 upsert）。
@@ -147,11 +163,38 @@ public struct ExperimentUnit: Sendable, Equatable, Codable {
     /// 有效分钟 = max(0, 有效终点 − plannedStart)；被兜底截断是**整场**的事（裁定 R4-7-1，规格 9.2「会话未被 3 小时兜底截断」）
     /// ⇔ 截止 ≥ 兜底时刻或结束原因是 `.timeout`——兜底收尾多半是忘了结束，段内是否真在读书不可信，前面完整的读段一样不合格。
     /// 会话未结束时按「将在兜底截断」写，所以只在结束后调。`session` 必须是本单元的会话（违反是调用方编程错误）。
+    /// 同时写 `readingCompleted`（阶段 7 Task 8）：截止严格晚于计划终点，即会话在走动段开始（提示时刻）时仍在进行。
     public mutating func recordSessionEnd(_ session: FocusSessionState) {
         precondition(session.id == sessionID, "单元与会话不匹配")
         let cutoff = min(session.end ?? session.timeoutDate, session.timeoutDate)
         let effectiveEnd = min(plannedEnd, cutoff)
         effectiveMinutes = max(0, effectiveEnd.timeIntervalSince(plannedStart) / 60)
         truncatedByTimeout = FocusSessionMachine.endedByTimeout(session)
+        readingCompleted = cutoff > plannedEnd
+    }
+
+    /// 写下一次自评（会话结束的一击与走动段的一键自评共用；阶段 7 Task 8）。首击为准：已有自评时什么也不写、返回 false。
+    /// 被抽中提示的单元同时记下这一击是不是窗内应答（`promptAnswered`，`SegmentPromptPolicy.isResponse`）；没被抽中的留 nil。
+    @discardableResult
+    public mutating func recordRating(_ value: Int, source: RatingSource, at: Date, delayMinutes: Double) -> Bool {
+        guard rating == nil else { return false }
+        rating = value
+        ratingAt = at
+        ratingDelayMinutes = delayMinutes
+        ratingSource = source
+        promptAnswered = promptDecision?.prompted == true
+            ? SegmentPromptPolicy.isResponse(decision: promptDecision, source: source, at: at)
+            : nil
+        return true
+    }
+
+    /// 被提示的单元（阶段 7 Task 8）：抽中提示，且会话在走动段开始时仍在进行（提示真的发到了）。
+    public var wasPrompted: Bool {
+        promptDecision?.prompted == true && readingCompleted == true
+    }
+
+    /// 主分析集的成员资格（合格判定之外的部分，阶段 7 Task 8）：被提示、有自评、且那一击是来源 `.segmentPrompt` 的窗内应答。
+    public var answeredPrompt: Bool {
+        wasPrompted && rating != nil && ratingSource == .segmentPrompt && promptAnswered == true
     }
 }

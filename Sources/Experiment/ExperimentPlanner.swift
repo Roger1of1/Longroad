@@ -10,6 +10,9 @@ import VitalsCore
 /// - 跳过（`skipReason(for:)` 非 nil）：整对都用 `explicitRhythm ?? userOverride ?? tableRhythm`，单元照出、带原因，p 与水平全为 nil。
 /// - 单元 k 的起止取 `plannedSegments(kind:start:rhythms:)` 的第 k 个读段；W_k 取第 k − 1 对的走动，I_k 取第 k 对的读段；
 ///   carry = 上一单元的 (W, I)。段表超出预抽对数的部分复用最后一对的节奏，不是独立抽样：那些位置的 p 与水平记 nil。
+/// - 提示决定（阶段 7 Task 8，裁定 R-P7-9）：读段 k 后面有发通知的走动段 k（段表里紧跟它、且在通知上限内）时，按
+///   `SegmentPromptPolicy.decide` 在走动段 k 的开始抽一次（与臂独立的提示流）；自评关掉时 π 记 0（裁定 R-P7-B2）。跳过随机化的
+///   会话照样有提示决定（提示与实验与否无关，分段自评也喂精神预报标签）；后面没有走动段的末段没有（裁定 R-P7-B1）。
 public enum ExperimentPlanner {
 
     public static func plan(sessionID: UUID, start: Date, context: ExperimentContext) -> SessionPlan {
@@ -32,7 +35,10 @@ public enum ExperimentPlanner {
         }
         let rhythms = (0..<pairs).map { Rhythm(readingMinutes: intervals[$0].minutes, walkingMinutes: walks[$0].minutes) }
 
-        let readings = FocusSessionMachine.plannedSegments(kind: .reading, start: start, rhythms: rhythms).filter { $0.kind == .reading }
+        let segments = FocusSessionMachine.plannedSegments(kind: .reading, start: start, rhythms: rhythms)
+        let readings = segments.filter { $0.kind == .reading }
+        let walkSegments = segments.filter { $0.kind == .walking }
+        let promptProbability = context.segmentPromptsEnabled ? ExperimentConstants.Prompt.probability : 0
         let labels = context.dayLabels.map(\.rawValue).sorted()
         var units: [ExperimentUnit] = []
         units.reserveCapacity(readings.count)
@@ -41,6 +47,12 @@ public enum ExperimentPlanner {
             let own: Assignment? = k < pairs ? intervals[k] : nil
             let before: Assignment? = (k >= 1 && k - 1 < pairs) ? walks[k - 1] : nil
             let previous = units.last
+            // 段表读走交替：走动段 k 紧跟读段 k，起点 = 读段 k 的计划终点（「起身走走」通知的时刻）。
+            let prompt: PromptDecision? = k < walkSegments.count && k < ExperimentConstants.Prompt.maximumPromptedWalks
+                ? SegmentPromptPolicy.decide(
+                    sessionID: sessionID, readingIndex: k, walkStart: walkSegments[k].start, seed: context.seed, probability: promptProbability
+                )
+                : nil
             units.append(ExperimentUnit(
                 sessionID: sessionID,
                 readingIndex: k,
@@ -59,7 +71,8 @@ public enum ExperimentPlanner {
                 cycleID: context.cycleID,
                 labelsAtStart: labels,
                 isRestDay: context.isRestDay,
-                timezoneOffset: context.timezoneOffset
+                timezoneOffset: context.timezoneOffset,
+                promptDecision: prompt
             ))
         }
 

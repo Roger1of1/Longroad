@@ -13,8 +13,11 @@ import Foundation
 /// 依赖边界：只 import Foundation、VitalsCore、FocusSession。包内禁止 `Date()`、`Calendar.current`、`TimeZone.current`、
 /// 系统随机数、`Hasher`、`Task`（阶段 4 计划 Global Constraints「确定性」）。
 public enum Experiment {
-    /// 包版本（阶段 4 计划「命名与版本」表）。
-    public static let version = "1.0.0"
+    /// 包版本（阶段 4 计划「命名与版本」表；阶段 7 计划第 2 节：1.1.0 = Task 8 走动段开始的提示与主分析集）。
+    public static let version = "1.1.0"
     /// 协议标签：有任一因子随机化的会话把它写进 `FocusSessionState.experimentArm`（Task 8）。换设计（因子、水平、p、单元定义）必须换标签。
     public static let protocolTag = "rhythm-2x2-v1"
+    /// 分析口径标签（阶段 7 计划第 2 节）：写进 `experimentAnalysis` 事件（`ExperimentAnalysis.analysisTag`）。`analysis-v2` = 主结局只用
+    /// 被提示且窗内应答的单元（Task 8）。口径变了，生命周期的连号清零（不同口径的票不累加），已定案的因子保持定案。随机化协议不变。
+    public static let analysisTag = "analysis-v2"
 }

@@ -42,6 +42,14 @@ extension AppCoreConstants.Notification {
     /// 「无关」动作的 identifier。
     public static let irrelevantActionID = "notification.feedback.irrelevant"
 
+    // MARK: - 走动提醒的一键自评（阶段 6 裁定 R-P6-11；阶段 7 Task 8，裁定 R-P7-9）
+
+    /// 带五个自评动作的走动提醒类别（`UNNotificationCategory` 的 identifier；app target 注册，动作都是后台动作、不需要解锁）。
+    /// 只挂在提示决定抽中的那些走动通知上（`NotificationPlan.requests(promptedReadings:)`）。
+    public static let walkCategoryID = "notification.walk"
+    /// 自评动作的 identifier 前缀：`"notification.walk.rate.<1…5>"`（`SegmentRatingTarget.actionID(for:)`）。
+    public static let walkRateActionIDPrefix = "notification.walk.rate."
+
     // MARK: - 事件种类与 App Group 键（阶段 4 计划「命名与版本」表）
 
     /// 一条通知已送出（detail = `NotificationRecord`，`CanonicalJSON`）：急性在决定时落，周报在过了送达时刻后的下一次运行落。

@@ -29,7 +29,8 @@ struct ExperimentAnalysisJobTests {
     }
 
     /// day `days` 里每天 10:00 一场读书会话（缓坡、周期 `cycle-<日>`），生产计划器随机化两因子；前 3 个读段读满、其余没读。
-    /// 自评 = round(2.5 + walkEffect · W + 0.9 · 噪声) 截到 1–5（间隔因子无效应）。
+    /// 自评 = round(2.5 + walkEffect · W + 0.9 · 噪声) 截到 1–5（间隔因子无效应）。前 3 个读段后面都有走动段、都被提示（π = 1），
+    /// 自评是走动段开始后 1 分钟的一键自评（阶段 7 Task 8 的主分析集）。
     static func units(days: Range<Int>, walkEffect: Double = 1.5) -> [ExperimentUnit] {
         var noise = Noise(state: seed)
         var all: [ExperimentUnit] = []
@@ -52,10 +53,12 @@ struct ExperimentAnalysisJobTests {
                     continue
                 }
                 unit.effectiveMinutes = unit.plannedEnd.timeIntervalSince(unit.plannedStart) / 60
+                unit.readingCompleted = true
                 let walk: Double = unit.walkBeforeHigh == true ? 1 : 0
                 let latent = 2.5 + walkEffect * walk + 0.9 * noise.next()
-                unit.rating = Int(min(5, max(1, latent.rounded())))
-                unit.ratingSource = .sessionEnd
+                unit.recordRating(
+                    Int(min(5, max(1, latent.rounded()))), source: .segmentPrompt, at: unit.plannedEnd.addingTimeInterval(60), delayMinutes: 1
+                )
                 all.append(unit)
             }
         }
