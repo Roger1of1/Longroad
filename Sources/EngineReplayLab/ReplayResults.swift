@@ -81,6 +81,16 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.compactMap { $0.hrvVariants[variant] }.reduce(HRVVariantTally(), +)
     }
 
+    /// 裁定 R-F3 网格上一个设置的合计。
+    public func hrvTuning(_ settings: LongTermTrendSettings) -> HRVTuningTally {
+        outcomes.compactMap { $0.hrvTuning[settings] }.reduce(HRVTuningTally(), +)
+    }
+
+    /// 一种 ln rMSSD 慢波动本身的合计（U 表）。
+    public func hrvWander(_ shape: HRVWander.Shape) -> HRVWanderTally {
+        outcomes.compactMap { $0.hrvWander[shape] }.reduce(HRVWanderTally(), +)
+    }
+
     public func featureOutage(_ scenario: ReplayScenario = .null) -> FeatureOutage {
         outcomes.compactMap { $0.featureOutages[scenario] }.reduce(FeatureOutage(), +)
     }

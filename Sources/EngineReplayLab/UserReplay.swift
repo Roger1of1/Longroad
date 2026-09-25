@@ -62,13 +62,16 @@ public enum UserReplay {
     /// 数据口径取 `scenario.data`（`PhysiologyModel` / `RecordAssembler`）。
     /// `freezeCap`：确认层冻结上限的变体（R4-5-1）；nil = 生产引擎（不传上限，取引擎自己的默认）。变体只改 `EngineRunner` 的
     /// `levelFreezeCapDays`，建行、打标签、种子与校准预算全部相同，所以变体之间的差别只来自上限本身。
+    /// `longTermTrend`：长期层专用趋势滤波器的设置（裁定 R-F3 的网格）；nil = 生产设置。它只动 ln rMSSD 的长期发现与 `hrvTrend`，
+    /// 别的逐日输出与生产引擎逐位相同。
     public static func run(
         user: SyntheticUser,
         scenario: ReplayScenario,
         effects: [InjectedEffect],
         calibrationSimulations: Int,
         memo: inout CalibrationMemo,
-        freezeCap: LevelFreezeCapVariant? = nil
+        freezeCap: LevelFreezeCapVariant? = nil,
+        longTermTrend: LongTermTrendSettings? = nil
     ) -> UserRunTrace {
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
         let records = RecordAssembler.assemble(user: user, observations: observations, data: scenario.data)
@@ -82,6 +85,16 @@ public enum UserReplay {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
         )
+        let trendSettings = longTermTrend ?? .production
+        let capDays: Int?
+        if let freezeCap {
+            capDays = freezeCap.capDays
+        } else {
+            capDays = EngineParameters.CUSUM.levelFreezeCapDays
+        }
+        let trendDimension = FeatureModelSpecs.longTermTrendSpec(
+            for: .lnRMSSD, profile: profile, trendDiscount: trendSettings.trendDiscount
+        ).stateDimension
 
         var days: [DayTrace] = []
         days.reserveCapacity(rows.count)
@@ -96,12 +109,9 @@ public enum UserReplay {
             // 与引擎第 3 步同一输入（步前的改标、档案选项），只算 RHR 通道：拿中位数与 MAD 做分母下限的反事实。
             let rhrBaseline = RobustBaseline.assess(rows: rows, at: t, labelOverrides: relabelsBefore, options: rhrOptions)
 
-            let output: DailyEngineOutput
-            if let freezeCap {
-                output = EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: freezeCap.capDays)
-            } else {
-                output = EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo)
-            }
+            let output = EngineRunner.advance(
+                &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: capDays, longTermTrend: trendSettings
+            )
 
             let immuneRevoked = snapshot.relabels.contains { entry in
                 entry.value == .transientImmune && relabelsBefore[entry.key] != .transientImmune
@@ -139,7 +149,10 @@ public enum UserReplay {
                 rhrLevel: output.features[.sleepRHR]?.level,
                 spo2Level: output.features[.spo2]?.level,
                 featuresWithoutOutput: Set(FeatureKey.allCases.filter { output.features[$0] == nil }),
-                lnRMSSDDeviation: output.features[.lnRMSSD]?.deviationFromLevel
+                lnRMSSDDeviation: output.features[.lnRMSSD]?.deviationFromLevel,
+                hrvTrend: output.activeLayers.longTerm
+                    ? HRVTrendSample(snapshot: snapshot, rows: rows, at: t, todayLabels: output.labels, stateDimension: trendDimension)
+                    : nil
             ))
         }
         return UserRunTrace(scenario: scenario, effects: effects, rows: rows, days: days, finalRelabels: snapshot.relabels)

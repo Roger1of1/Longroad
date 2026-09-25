@@ -17,6 +17,8 @@ public enum ReplaySeed {
         case engine = 3
         /// 注入效应的排期与幅度（`EffectSchedule`）。
         case effects = 4
+        /// ln rMSSD 月尺度慢波动（`HRVWander`，裁定 R-F3 的慢波动空跑）。单独一条流：加它不动任何既有场景的随机数。
+        case hrvWander = 5
     }
 
     /// 同一 (population, user, stream) 永远得到同一个子种子；不同用途流之间统计独立。

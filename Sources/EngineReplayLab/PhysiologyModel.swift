@@ -13,19 +13,24 @@ import Foundation
 ///
 /// 数据口径（`ReplayScenario.DataVariant`）：WHOOP API 的 `resting_heart_rate` 是整数 bpm（仓库里的 WHOOP fixtures 也是 52、54），
 /// 生产口径按整数给；`unroundedRHR` 不取整。`noiseOnly` 关掉上面全部已知扰动与季节、慢波动的**生理**效应、也不缺数据，
-/// 只留 AR(1) 噪声与取整；作息与白天行为的日程（周末推迟、出行步数）照旧，标签照打。
+/// 只留 AR(1) 噪声与取整；作息与白天行为的日程（周末推迟、出行步数）照旧，标签照打。`hrvWander` / `hrvWanderSinusoid` 在生产口径上
+/// 给 ln rMSSD 加月尺度慢波动（`HRVWander`，裁定 R-F3 的慢波动空跑），其余一切同生产口径。
 public enum PhysiologyModel {
 
     public static func observe(
         user: SyntheticUser, effects: [InjectedEffect], data: ReplayScenario.DataVariant = .production
     ) -> [NightObservation] {
-        user.nights.indices.map { night in
-            observe(night: night, user: user, load: EffectLoad(effects: effects, night: night), data: data)
+        let wander = HRVWander.values(for: user, data: data)
+        return user.nights.indices.map { night in
+            observe(
+                night: night, user: user, load: EffectLoad(effects: effects, night: night), data: data,
+                hrvWander: wander?[night]
+            )
         }
     }
 
     private static func observe(
-        night d: Int, user: SyntheticUser, load: EffectLoad, data: ReplayScenario.DataVariant
+        night d: Int, user: SyntheticUser, load: EffectLoad, data: ReplayScenario.DataVariant, hrvWander: Double?
     ) -> NightObservation {
         let traits = user.traits
         let plan = user.nights[d]
@@ -98,7 +103,7 @@ public enum PhysiologyModel {
             + luteal * (menstrual?.lutealRHR ?? 0)
             + hot * p.hotNightRHR
             + load.rhr
-        let lnRMSSD = p.lnRMSSDMean
+        let lnRMSSDWithoutWander = p.lnRMSSDMean
             - season * seasonal.lnRMSSD
             + p.lnRMSSDSD * noise.lnRMSSD
             - drinkLnRMSSD(drinks) - 0.25 * drinkLnRMSSD(previousDrinks)
@@ -108,6 +113,8 @@ public enum PhysiologyModel {
             - luteal * (menstrual?.lutealLnRMSSD ?? 0)
             - 0.08 * hot
             - load.lnRMSSDDrop
+        // 慢波动只在两个慢波动口径上加；别的口径不做这次加法，逐位与加它之前相同。
+        let lnRMSSD = hrvWander.map { lnRMSSDWithoutWander + $0 } ?? lnRMSSDWithoutWander
         let respiratory = p.respiratoryMean
             + p.respiratorySD * noise.respiratoryRate
             + luteal * (menstrual?.lutealRespiratoryRate ?? 0)

@@ -37,6 +37,12 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         /// 只留 AR(1) 噪声与 RHR 取整：没有饮酒、训练、晚睡、时差、黄体期、热夜、季节、慢波动的生理效应，也没有缺失。
         /// 日历与标签照旧（周末、训练日、出行仍打标签），量的是方法本身在「理想数据」上的误报。
         case noiseOnly
+        /// 生产口径 + ln rMSSD 的月尺度慢波动（裁定 R-F3 的「慢波动空跑」，`HRVWander.Shape.weeklyAR1`）：周节点上的平稳 AR(1)，
+        /// 节点间线性插值。合成人群的 ln rMSSD 原本只有季节项与夜间 AR(1)，真人的压力期、训练周期、作息阶段会让 HRV 按月起伏；
+        /// 这是一个空假设（没有持续的变化），长期层在它上面报的都算误报。
+        case hrvWander
+        /// 同上，慢波动换成正弦（`HRVWander.Shape.sinusoid`）：振幅 0.03–0.05 ln、周期 6–12 周、相位随机。敏感性对照，不进约束。
+        case hrvWanderSinusoid
     }
 
     /// 慢变化的幅度档。
@@ -143,6 +149,8 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .unroundedRHR: return base + "·RHR 不取整"
         case .legacyAppleWindows: return base + "·Apple 窗旧口径（多日累加）"
         case .noiseOnly: return base + "·只有噪声"
+        case .hrvWander: return base + "·ln rMSSD 月尺度慢波动"
+        case .hrvWanderSinusoid: return base + "·ln rMSSD 正弦慢波动"
         }
     }
 }

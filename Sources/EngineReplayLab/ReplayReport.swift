@@ -6,8 +6,8 @@ import ModelEngine
 public enum ReplayReport {
 
     /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，第 10 节是 2.3.0，第 11 节是 2.7.0，第 12 节是 2.8.0，
-    /// 第 13 节是 2.10.0，都冻结：现行引擎已经复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限、部分更新的修法、
-    /// SWC 带每日 28 日滚动、长期层 ln rMSSD 先后进了引擎）。重跑只写最新一节（第 14 节）。
+    /// 第 13 节是 2.10.0，第 14 节是 2.11.0，都冻结：现行引擎已经复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限、
+    /// 部分更新的修法、SWC 带每日 28 日滚动、长期层 ln rMSSD、它的调参先后进了引擎）。重跑只写最新一节（第 15 节）。
     public enum Section: Sendable, CaseIterable {
         /// 第 8 节：2026-09-23，ModelEngine 2.1.0。只留作历史，命令行不再写它。
         case preAdoption
@@ -24,8 +24,11 @@ public enum ReplayReport {
         /// 第 13 节：SWC 带建立后每天以最近 28 行重算（实地核对 1，裁定 R-F1，2.10.0 起）之后的生产引擎重跑。只留作历史，命令行不再写它
         ///（它的长期层没有 ln rMSSD）。
         case swcDailyRolling
-        /// 第 14 节：长期层加 ln rMSSD（裁定 R-F2，2.11.0 起）之后的生产引擎重跑。命令行的 `--output` 写这里。
+        /// 第 14 节：长期层加 ln rMSSD（裁定 R-F2，2.11.0 起）之后的生产引擎重跑。只留作历史，命令行不再写它（它没有慢波动空跑与网格）。
         case hrvLongTerm
+        /// 第 15 节：长期层 ln rMSSD 的调参（裁定 R-F3，2026-09-25）——慢波动空跑与四个旋钮的网格；生产引擎仍是 2.11.0 的设定。
+        /// 命令行的 `--output` 写这里。
+        case hrvTuning
 
         public var beginMarker: String {
             switch self {
@@ -36,6 +39,7 @@ public enum ReplayReport {
             case .partialUpdateFix: "<!-- replay-results-partial-update:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .swcDailyRolling: "<!-- replay-results-swc-rolling:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .hrvLongTerm: "<!-- replay-results-hrv-longterm:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .hrvTuning: "<!-- replay-results-hrv-tuning:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -48,11 +52,12 @@ public enum ReplayReport {
             case .partialUpdateFix: "<!-- replay-results-partial-update:end -->"
             case .swcDailyRolling: "<!-- replay-results-swc-rolling:end -->"
             case .hrvLongTerm: "<!-- replay-results-hrv-longterm:end -->"
+            case .hrvTuning: "<!-- replay-results-hrv-tuning:end -->"
             }
         }
 
         /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…、第 13 节「13.A.」…、
-        /// 第 14 节「14.A.」…，与第 8 节的「A.」…分开。
+        /// 第 14 节「14.A.」…、第 15 节「15.A.」…，与第 8 节的「A.」…分开。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
@@ -62,12 +67,13 @@ public enum ReplayReport {
             case .partialUpdateFix: "12."
             case .swcDailyRolling: "13."
             case .hrvLongTerm: "14."
+            case .hrvTuning: "15."
             }
         }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
-    public static func embed(_ generated: String, into document: String, section: Section = .hrvLongTerm) -> String {
+    public static func embed(_ generated: String, into document: String, section: Section = .hrvTuning) -> String {
         guard let begin = document.range(of: section.beginMarker),
               let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
             return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
@@ -76,7 +82,7 @@ public enum ReplayReport {
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String, section: Section = .hrvLongTerm) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .hrvTuning) -> String {
         let out = sections(results, command: command)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
@@ -103,6 +109,10 @@ public enum ReplayReport {
         out += hrvLongTermDetection(results)
         out += hrvAcuteInteraction(results)
         out += hrvVariants(results)
+        out += hrvWander(results)
+        out += hrvTuningGrid(results)
+        out += hrvTuningFrontier(results, deduplicated: false)
+        out += hrvTuningFrontier(results, deduplicated: true, count: 5)
         return out
     }
 
@@ -723,6 +733,174 @@ public enum ReplayReport {
             )
             + "\n只能收紧：比 0.087 低的 MCID 不起作用（n_week ≤ 7 时 MDC95_week = 0.23 / √n_week ≥ 0.087），更宽的门离线得不到。"
             + "红色后屏蔽 = 发现当天或之前 14 天内有确认层红色则不报。延迟单位夜，从效应首夜算。\n\n"
+    }
+
+    /// U 表（裁定 R-F3）：两种慢波动空跑的波动本身——幅度、时间尺度，以及波动自己在 8 周里走过 MCID / −0.12 那么远的夜占比。
+    static func hrvWander(_ results: ReplayResults) -> String {
+        let rows = HRVWander.Shape.allCases.compactMap { shape -> [String]? in
+            let tally = results.hrvWander(shape)
+            guard tally.users > 0 else { return nil }
+            let amplitudes = tally.amplitudes.sorted()
+            let timescales = tally.timescales.sorted()
+            let timescaleCell: String
+            switch shape {
+            case .weeklyAR1:
+                timescaleCell = "φ_w 中位 \(fixed(quantile(timescales, 0.5)))（\(fixed(timescales.first))–\(fixed(timescales.last))）"
+            case .sinusoid:
+                timescaleCell = "周期中位 \(fixed(quantile(timescales, 0.5), 0)) 天（\(fixed(timescales.first, 0))–\(fixed(timescales.last, 0))）"
+            }
+            let share = { (count: Int) in percent(tally.nights > 0 ? Double(count) / Double(tally.nights) : nil) }
+            return [
+                ReplayScenario(effects: .none, data: shape.dataVariant).title, "\(tally.users)",
+                "\(fixed(quantile(amplitudes, 0.5), 3))（\(fixed(amplitudes.first, 3))–\(fixed(amplitudes.last, 3))）", timescaleCell,
+                fixed(tally.eightWeekChangeSD, 3), share(tally.nightsAboveMCID), share(tally.nightsAboveTarget),
+            ]
+        }
+        guard !rows.isEmpty else { return "" }
+        return "### U. ln rMSSD 慢波动空跑（裁定 R-F3）：波动本身有多大\n\n"
+            + table(
+                [
+                    "空假设口径", "人数", "幅度 ln：中位（范围）", "时间尺度", "8 周前后差的 SD（ln）", "8 周前后差的绝对值 > 0.075（MCID）的夜",
+                    "绝对值 > 0.12 的夜",
+                ],
+                rows
+            )
+            + "\n幅度：月尺度慢波动 = 周节点 AR(1) 的平稳 SD，正弦 = 振幅；8 周前后差 = 波动值 w(d) − w(d − 56)，按回放的全部夜（d ≥ 56）统计，"
+            + "只量波动本身（不含夜间噪声与其余生理成分）。两种口径都是空假设：波动均值回归，没有持续的变化。\n\n"
+    }
+
+    /// V 表（裁定 R-F3）：长期层 ln rMSSD 四个旋钮的网格。每个折扣让引擎整段重跑，另三个旋钮在同一轨迹上离线重评（与引擎第 8 步同一段代码）。
+    static func hrvTuningGrid(_ results: ReplayResults) -> String {
+        let grid = results.configuration.hrvTuningGrid
+        guard !grid.isEmpty else { return "" }
+        var compared = 0
+        var mismatches = 0
+        let rows = grid.map { settings -> [String] in
+            let tally = results.hrvTuning(settings)
+            compared += tally.engineComparedDays
+            mismatches += tally.engineMismatches
+            let standard = tally.nullRate(.production)
+            let wander = tally.nullRate(.hrvWander)
+            let longTerm = tally.longTermTotalRate
+            let pushes = tally.falsePushRate
+            var violations: [String] = []
+            if let standard, standard > HRVTuningConstraints.standardNullMaximum { violations.append("标准空跑") }
+            if let wander, wander > HRVTuningConstraints.wanderNullMaximum { violations.append("慢波动") }
+            if let longTerm, longTerm > HRVTuningConstraints.longTermTotalMaximum { violations.append("长期层合计") }
+            if let pushes, pushes > HRVTuningConstraints.falsePushMaximum { violations.append("推送") }
+            let dedup = { (variant: ReplayScenario.DataVariant) in tally.deduplicatedNullRate(variant) }
+            return [
+                settingsName(settings),
+                fixed(standard), fixed(wander), fixed(tally.nullRate(.hrvWanderSinusoid)), fixed(tally.nullRate(.noiseOnly)),
+                "\(fixed(dedup(.production))) / \(fixed(dedup(.hrvWander)))",
+                fixed(longTerm), fixed(pushes),
+                detectionCell(tally.detections[.hrvDecline], withInterval: true),
+                detectionCell(tally.detections[.hrvFastDecline], withInterval: false),
+                detectionCell(tally.detections[.hrvRise], withInterval: false),
+                violations.isEmpty ? "✓" : "✗ " + violations.joined(separator: "、"),
+            ]
+        }
+        return "### V. 长期层 ln rMSSD 的网格（裁定 R-F3）：趋势折扣 × 可信水平 × 节拍 × 幅度门\n\n"
+            + table(
+                [
+                    "设定（折扣 · 可信水平 · 节拍 · 幅度门）", "ln rMSSD 误报 / 激活人年：生产口径", "月尺度慢波动", "正弦慢波动", "只有噪声",
+                    "周报去重后：生产口径 / 月尺度慢波动", "长期层合计 / 激活人年", "无意义推送 / 人年", "−0.12 下降：检出（95% 区间）· 背景 · 延迟中位",
+                    "−0.24 下降：检出 · 背景 · 延迟中位", "+0.12 回升：检出 · 背景 · 延迟中位", "约束",
+                ],
+                rows
+            )
+            + "\n主网格 = 折扣 {0.96, 0.97, 0.98, 0.985, 0.99} × 可信水平 {90%, 85%, 80%} × 节拍 {28, 14, 7} 天 × 幅度门两种；加密 = 折扣 0.975 "
+            + "× 三个可信水平 × 节拍 {28, 14} × 两种门，与可信水平 87.5% × 折扣 {0.97, 0.98} × 节拍 {28, 14} × 两种门。"
+            + "约束（任务书）：ln rMSSD 误报生产口径 ≤ \(fixed(HRVTuningConstraints.standardNullMaximum))、月尺度慢波动 ≤ "
+            + "\(fixed(HRVTuningConstraints.wanderNullMaximum)) / 激活人年，长期层合计 ≤ \(fixed(HRVTuningConstraints.longTermTotalMaximum, 0)) / 激活人年，"
+            + "无意义推送 ≤ \(fixed(HRVTuningConstraints.falsePushMaximum, 1)) / 人年；正弦慢波动与只有噪声只作对照。"
+            + "误报按发现条数计（节拍越密，同一段起伏报的条数越多）；「周报去重后」= 同方向的上一条计入的在 56 天内则不计（规格 7.4 周报去重同一窗）。"
+            + "长期层合计 = 另三个特征（与设定无关）+ 该设定的 ln rMSSD；无意义推送 = 红色事件（与设定无关）+ 含误报的周（ln rMSSD 换成该设定的发现）。"
+            + "检出 = 窗内（开始后 112 夜）同方向 ln rMSSD 发现，背景 = 同折扣、同设定的生产口径空跑同窗命中，延迟单位夜、从效应首夜算。"
+            + "2.11.0 = 裁定 R-F2 的设定；生产 = 本次运行的引擎（\(ModelEngine.version)）的设定。"
+            + "每个折扣的引擎设定（该折扣 + 生产的另三个旋钮）上逐日比对离线重评与引擎自己报的 ln rMSSD 长期发现：比了 \(compared) 天，"
+            + "不一致 \(mismatches) 天。\n\n"
+    }
+
+    /// W / X 表（裁定 R-F3）：满足约束的设定里 −0.12 缓慢下降检出最高的几个，与 2.11.0 成对比较（同一批注入逐个比）。只排序、不裁定。
+    /// W 按任务书的口径（误报按发现条数）；X 是敏感性读法（两条 ln rMSSD 误报按周报去重口径）。
+    static func hrvTuningFrontier(_ results: ReplayResults, deduplicated: Bool, count: Int = 8) -> String {
+        let grid = results.configuration.hrvTuningGrid
+        guard grid.contains(.rulingF2) else { return "" }
+        let reference = results.hrvTuning(.rulingF2)
+        guard let referenceDecline = reference.detections[.hrvDecline], referenceDecline.total > 0 else { return "" }
+        let feasible = grid.map { ($0, results.hrvTuning($0)) }.filter {
+            HRVTuningConstraints.isSatisfied(by: $0.1, deduplicated: deduplicated)
+        }
+        let ranked = feasible.sorted { lhs, rhs in
+            let a = lhs.1.detections[.hrvDecline]?.detected ?? 0
+            let b = rhs.1.detections[.hrvDecline]?.detected ?? 0
+            return a != b ? a > b : lhs.0 < rhs.0
+        }
+        let rows = ranked.prefix(count).map { settings, tally -> [String] in
+            let decline = tally.detections[.hrvDecline] ?? DetectionTally()
+            let points = { (a: Double?, b: Double?) -> String in
+                guard let a, let b else { return "—" }
+                let value = (a - b) * 100
+                return (value >= 0 ? "+" : "−") + fixed(abs(value), 0)
+            }
+            let discordance = tally.discordance(versus: reference, kind: .hrvDecline).map { "+\($0.gained) / −\($0.lost)" } ?? "—"
+            let net = decline.rate.flatMap { r in decline.backgroundRate.map { r - $0 } }
+            let referenceNet = referenceDecline.rate.flatMap { r in referenceDecline.backgroundRate.map { r - $0 } }
+            let rate = { (variant: ReplayScenario.DataVariant) in
+                "\(fixed(tally.nullRate(variant))) / \(fixed(tally.deduplicatedNullRate(variant)))"
+            }
+            return [
+                settingsName(settings), percent(decline.rate), points(decline.rate, referenceDecline.rate), percent(decline.backgroundRate),
+                points(net, referenceNet), discordance, rate(.production), rate(.hrvWander),
+                fixed(tally.longTermTotalRate), fixed(tally.falsePushRate),
+            ]
+        }
+        let title = deduplicated
+            ? "### X. 敏感性：两条 ln rMSSD 误报按周报去重口径算约束时，−0.12 检出最高的设定\n\n"
+            : "### W. 约束内 −0.12 缓慢下降检出最高的设定（与 2.11.0 成对比较）\n\n"
+        let reading = deduplicated
+            ? "两条 ln rMSSD 误报约束按周报去重口径（同方向 56 天内的第二条不计）、长期层合计与推送两条不变时"
+            : "满足 V 表四条约束（误报按发现条数）"
+        return title
+            + table(
+                [
+                    "设定", "−0.12 检出", "对 2.11.0（百分点）", "同窗背景", "检出 − 背景 对 2.11.0（百分点）", "成对：多检出 / 少检出",
+                    "生产口径误报：条数 / 去重", "月尺度慢波动误报：条数 / 去重", "长期层合计", "无意义推送",
+                ],
+                rows
+            )
+            + "\n\(reading)的 \(feasible.count) 个设定按 −0.12 检出数降序（并列按设定顺序）取前 \(count) 个。成对 = 同一用户同一次 −0.12 注入，"
+            + "本设定检出而 2.11.0 没检出 / 反过来的次数（McNemar 的两个不一致格，共 \(referenceDecline.total) 次注入）。"
+            + "检出 − 背景：检出率减去同窗背景率（背景 = 同设定的空跑同窗命中，设定越松背景越高）。\n\n"
+    }
+
+    /// 网格设定的名字：「δ 0.97 · 90% · 28 天 · MDC 与 MCID」，2.11.0 与生产设定加标注。
+    static func settingsName(_ settings: LongTermTrendSettings) -> String {
+        let gate: String
+        switch settings.magnitudeGate {
+        case .mdcAndMCID: gate = "MDC 与 MCID"
+        case .mcidOnly: gate = "只 MCID"
+        }
+        let level = settings.credibleLevel * 100
+        let levelText = fixed(level, level.rounded() == level ? 0 : 1) + "%"
+        var name = "δ \(fixed(settings.trendDiscount, 3)) · \(levelText) · \(settings.evaluationIntervalDays) 天 · \(gate)"
+        var tags: [String] = []
+        if settings == .rulingF2 { tags.append("2.11.0") }
+        if settings == .production { tags.append("**生产**") }
+        if !tags.isEmpty { name += "（" + tags.joined(separator: "、") + "）" }
+        return name
+    }
+
+    /// 检出 · 背景 · 延迟中位；`withInterval` 时检出后附 95% Wilson 区间。
+    static func detectionCell(_ tally: DetectionTally?, withInterval: Bool) -> String {
+        guard let tally, tally.total > 0 else { return "—" }
+        let interval = withInterval
+            ? wilsonInterval(successes: tally.detected, total: tally.total).map { "（" + percentRange($0) + "）" } ?? ""
+            : ""
+        let delays = tally.delays.sorted().map(Double.init)
+        let median = delays.isEmpty ? "—" : fixed(quantile(delays, 0.5), 0)
+        return "\(percent(tally.rate))\(interval) · \(percent(tally.backgroundRate)) · \(median)"
     }
 
     /// 延迟中位（四分位），单位夜；没有检出为「—」。

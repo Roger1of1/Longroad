@@ -12,7 +12,8 @@ import VitalsCore
 public enum LongTermChangeTest {
     private typealias P = EngineParameters.LongTerm
 
-    /// 每 28 天调用一次。用 trend block 的 slope 后验估计 56 天累计变化：Δ̂ = 56·β̂，Var = 56²·Var(β̂)。
+    /// 每 28 天调用一次（`EngineParameters.LongTerm.trendFilterKeys` 按 `LongTermTrendSettings` 的节拍，裁定 R-F3）。
+    /// 用 trend block 的 slope 后验估计 56 天累计变化：Δ̂ = 56·β̂，Var = 56²·Var(β̂)。
     ///
     /// - Parameters:
     ///   - key: 特征。只有长期层对象（vo2Max / walkingSpeed / sleepRHR / lnRMSSD，三张表齐全；lnRMSSD 自 2.11.0 起，R-F2）会被评估。
@@ -21,39 +22,65 @@ public enum LongTermChangeTest {
     ///   - sampleCount56Days: 过去 56 天窗内该特征的有效观测数（由 Task 14 计算：`FeatureFilter.observationValue` 非 nil 的行数）。
     ///     R-12-1：vo2Max 要求总数 ≥ 4，n_week = max(1, n/8)；walkingSpeed / sleepRHR / lnRMSSD 要求 n/8 ≥ 4，n_week = n/8。实数除。
     ///   - dayIndex: 当前周期序号，原样写进 `LongTermFinding.evaluatedAtDay`。
+    ///   - credibleLevel: 可信区间水平。缺省为规格 7.2 的 0.90；引擎给 `trendFilterKeys` 传 `LongTermTrendSettings.credibleLevel`（R-F3）。
+    ///   - magnitudeGate: 幅度门。缺省为规格 7.2 的 |Δ̂| > max(MDC95_week, MCID)；引擎给 `trendFilterKeys` 传设置里的门（R-F3）。
     /// - Returns: 三道门全过时的发现；否则 nil。返回 nil 的全部情形按检查顺序：
-    ///   首块非 trend；key 不在三张表里；样本门槛不过；维度不符；df ≤ 0、斜率或方差非有限、方差 < 0（状态损坏，不 precondition）；
-    ///   CrI 含 0（闭区间）；|Δ̂| ≤ MDC95_week 或 |Δ̂| ≤ MCID（严格大于才过）。
+    ///   首块非 trend；维度不符或 df ≤ 0（状态损坏，不 precondition）；key 不在三张表里；样本门槛不过；斜率或方差非有限、方差 < 0；
+    ///   CrI 含 0（闭区间）；幅度不过门（严格大于才过）。
     public static func evaluate(
         key: FeatureKey,
         state: DLMState,
         spec: DLMSpec,
         sampleCount56Days: Int,
-        dayIndex: Int
+        dayIndex: Int,
+        credibleLevel: Double = EngineParameters.LongTerm.credibleLevel,
+        magnitudeGate: LongTermTrendSettings.MagnitudeGate = .mdcAndMCID
     ) -> LongTermFinding? {
         // 1. 只评估趋势块在首位的特征（规格 7.2「第 5 节 DLM 加局部线性趋势状态」的慢指标）。
         guard case .trend? = spec.blocks.first else { return nil }
 
-        // 2. 三张表齐全才是长期层对象：MDC95 单次（规格 15）、MCID（规格 7.2）、方向（本任务裁定）。
+        // 2. 取斜率后验。趋势块布局固定 [level, slope]，slope 是状态向量第 2 个分量（下标 1）；
+        //    协方差行优先扁平，(1,1) 元的下标是 1·dim + 1。维度不符即状态损坏，返回 nil。
+        let dimension = spec.stateDimension
+        guard dimension >= 2,
+              state.mean.count == dimension,
+              state.covariance.count == dimension * dimension
+        else { return nil }
+        return evaluate(
+            key: key,
+            slope: state.mean[1],
+            slopeVariance: state.covariance[1 * dimension + 1],
+            degreesOfFreedom: state.degreesOfFreedom,
+            sampleCount56Days: sampleCount56Days,
+            dayIndex: dayIndex,
+            credibleLevel: credibleLevel,
+            magnitudeGate: magnitudeGate
+        )
+    }
+
+    /// 同上，直接给斜率后验（β̂、Var(β̂)、自由度）。回放实验室按逐日记下的专用滤波器斜率离线重评网格上的设置（裁定 R-F3）时用它，
+    /// 与引擎第 8 步经 `evaluate(key:state:spec:…)` 走的是同一段判定。
+    public static func evaluate(
+        key: FeatureKey,
+        slope: Double,
+        slopeVariance: Double,
+        degreesOfFreedom: Double,
+        sampleCount56Days: Int,
+        dayIndex: Int,
+        credibleLevel: Double = EngineParameters.LongTerm.credibleLevel,
+        magnitudeGate: LongTermTrendSettings.MagnitudeGate = .mdcAndMCID
+    ) -> LongTermFinding? {
+        guard degreesOfFreedom > 0 else { return nil }
+
+        // 3. 三张表齐全才是长期层对象：MDC95 单次（规格 15）、MCID（规格 7.2）、方向（本任务裁定）。
         guard let mdc95Single = P.mdc95Single[key],
               let mcid = P.mcid[key],
               let higherIsBetter = P.higherIsBetter(for: key)
         else { return nil }
 
-        // 3. 样本门槛与周折算（R-12-1，按特征）。不过门就不评估，不钳制。
+        // 4. 样本门槛与周折算（R-12-1，按特征）。不过门就不评估，不钳制。
         guard let weeklySamples = effectiveWeeklySampleCount(key: key, sampleCount56Days: sampleCount56Days)
         else { return nil }
-
-        // 4. 取斜率后验。趋势块布局固定 [level, slope]，slope 是状态向量第 2 个分量（下标 1）；
-        //    协方差行优先扁平，(1,1) 元的下标是 1·dim + 1。维度不符即状态损坏，返回 nil。
-        let dimension = spec.stateDimension
-        guard dimension >= 2,
-              state.mean.count == dimension,
-              state.covariance.count == dimension * dimension,
-              state.degreesOfFreedom > 0
-        else { return nil }
-        let slope = state.mean[1]
-        let slopeVariance = state.covariance[1 * dimension + 1]
         guard slope.isFinite, slopeVariance.isFinite, slopeVariance >= 0 else { return nil }
 
         // 5. 56 天累计变化及其后验 SD（线性变换：Var(h·β) = h²·Var(β)）。
@@ -62,23 +89,29 @@ public enum LongTermChangeTest {
         let cumulativeChange = horizon * slope
         let cumulativeSD = horizon * slopeVariance.squareRoot()
 
-        // 6. 90% 可信区间：斜率边缘后验是自由度 n_t 的 Student-t，取 0.95 分位（规格 7.2「90% 可信区间不含 0」）。
+        // 6. 可信区间：斜率边缘后验是自由度 n_t 的 Student-t，取 0.5 + 水平 / 2 分位（规格 7.2「90% 可信区间不含 0」，90% → 0.95）。
         //    df 很小时（冷启动末期 n_t ≈ 4–10）比正态宽得多，这是刻意的。
-        let quantile = DeterministicStats.studentTQuantile(P.credibleUpperTailProbability, df: state.degreesOfFreedom)
+        let quantile = DeterministicStats.studentTQuantile(0.5 + credibleLevel / 2, df: degreesOfFreedom)
         let halfWidth = quantile * cumulativeSD
         // ClosedRange 要求 lower ≤ upper；NaN 会触发前置条件崩溃，所以先保证有限且半宽非负。
         guard cumulativeChange.isFinite, halfWidth.isFinite, halfWidth >= 0 else { return nil }
         let credibleInterval = (cumulativeChange - halfWidth)...(cumulativeChange + halfWidth)
         guard !credibleInterval.contains(0) else { return nil }
 
-        // 7. 幅度双门（规格 7.2「|Δ| > max(MDC95_week, MCID)」，两个都要严格超过）：
+        // 7. 幅度门。规格 7.2「|Δ| > max(MDC95_week, MCID)」，两个都要严格超过：
         //    SEM_single = MDC95_single / 2.77；MDC95_week = 2.77 × SEM_single / √n_week。
+        //    `.mcidOnly`（R-F3 的候选）只要 |Δ̂| > MCID；`exceedsMDC` 照实记比较结果（可以为 false）。
         let semSingle = mdc95Single / P.mdcMultiplier
         let mdcWeek = P.mdcMultiplier * semSingle / weeklySamples.squareRoot()
         let magnitude = abs(cumulativeChange)
         let exceedsMDC = magnitude > mdcWeek
         let exceedsMCID = magnitude > mcid
-        guard exceedsMDC, exceedsMCID else { return nil }
+        switch magnitudeGate {
+        case .mdcAndMCID:
+            guard exceedsMDC, exceedsMCID else { return nil }
+        case .mcidOnly:
+            guard exceedsMCID else { return nil }
+        }
 
         // 8. 方向：vo2Max / walkingSpeed / lnRMSSD 升高为好，sleepRHR 降低为好（规格 7.2「双向」；lnRMSSD 为 R-F2）。
         //    CrI 不含 0 且 |Δ̂| > MCID > 0，所以 Δ̂ ≠ 0，不会有方向未定义的情形。
