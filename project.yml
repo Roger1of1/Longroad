@@ -97,6 +97,8 @@ targets:
           - VitalsCore
           # 阶段 6：呈现层（视图模型与呈现判定，裁定 R-P6-1）。只进 app，widget 不链接。
           - AppPresentation
+          # 阶段 7 Task 3：数据产品（纯值；裁定 R-P7-2）。只进 app，widget 不链接（组件只读快照里渲染好的字与档位）。
+          - Insights
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.longroad.app
@@ -167,10 +169,10 @@ targets:
 schemes:
   # 阶段 1、2 沿用至今的命令 `xcodebuild build -scheme LongroadKit-Package -destination …` 在仓库根有了
   # .xcodeproj 之后会解析到本工程而不是 Package.swift，SwiftPM 自动生成的同名 scheme 就不可见了。
-  # 这条 scheme 让那条命令继续成立：build 段建 app + widget（它们链接全部 15 个库，等于把整个包编一遍）；
-  # test 段列出包的全部 17 个测试 target，与 Package.swift 的 testTarget 逐个对应（阶段 4 Task 8 补上 ExperimentTests；
+  # 这条 scheme 让那条命令继续成立：build 段建 app + widget（它们链接全部 16 个库，等于把整个包编一遍）；
+  # test 段列出包的全部 18 个测试 target，与 Package.swift 的 testTarget 逐个对应（阶段 4 Task 8 补上 ExperimentTests；
   # 阶段 4 收口补上 InspectCoreTests、EngineReplayLabTests——它们测的 InspectCore / EngineReplayLab 不进 app，但测试照样在这里跑；
-  # 阶段 4b Task 13 补上 ActionEngineTests；阶段 6 Task 1 补上 AppPresentationTests）。
+  # 阶段 4b Task 13 补上 ActionEngineTests；阶段 6 Task 1 补上 AppPresentationTests；阶段 7 Task 3 补上 InsightsTests）。
   # xcodegen 的 build 段只能引用本工程 target，包 target 只能进 test 段。TestSupport（慢测试门控）是测试 target 的依赖，不是测试 target。
   # `xcodebuild test -scheme LongroadKit-Package -destination …` 即在模拟器上跑全部包测试（默认快速套件；环境变量
   # DV_SLOW_TESTS=1 的全量模式走 `swift test`，见 README「测试」）。
@@ -201,6 +203,7 @@ schemes:
         - package: LongroadKit/InspectCoreTests
         - package: LongroadKit/EngineReplayLabTests
         - package: LongroadKit/AppPresentationTests
+        - package: LongroadKit/InsightsTests
 
   Longroad:
     build:

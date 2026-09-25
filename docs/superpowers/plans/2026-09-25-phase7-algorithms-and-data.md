@@ -164,6 +164,13 @@
 | R-P7-51 | AB 表的 φ 与实际 ARL0 怎么量 | 干净夜 = 有效标签与 `calibrationExcludedLabels` 不相交、有 RHR 基线 z（与校准残差同一口径），z 裁 ±3；拼接 = 生产的 `ARCalibrator.estimatePhi`；相邻对 = 日历相邻且两夜都干净的对的合并均值相关。另在同一掩码下对生成用的 AR(1) 噪声本身估一遍，把估计器偏差与滞后基线带来的相关分开。实际 ARL0 = 校准日次日起到第一次越阈的暴露天数 ÷ 越阈次数（截尾到下一次校准，右删失指数模型） | 实施时定（T2）。计划的测试「相邻对偏差 < 0.05」在引擎 z 与噪声本身上都成立 |
 | R-P7-52 | X 表的零步心率 z 与跨源参考学习器 | 零步心率的滞后基线取与夜间同一窗形（第 d−21…d−7 天，≥ 8 个值，1.4826 × MAD，暂无下限——T13 加 1.5 bpm）；「首夜前 1–2 天」= 簇首夜前两个白天任一 z ≥ 2；学到的偏移用 R-P7-22 的学习期作参考学习器（前 56 个有 D 的日的中位），对照长程真值（全程中位）与结构真值（个人偏移 − Apple 差） | 实施时定（T2）；T5 实现后替换参考学习器 |
 | R-P7-53 | 「感染用户 50% 标身体不适」按人还是按簇 | 按簇：每个感染簇独立 50%，同一个人有标的簇也有不标的簇（T15 / T21 两种情形都要）；空跑的无效应标签在急性注入里照样在 | 实施时定（T2） |
+| R-P7-54 | `BodyAgePresentation` 放哪（第 4.2 节的 `BodyAgeSummary` 要它，第 4.7 节说它属于 AgeEngine / T7） | T3 在 **AgeEngine** 先立这个纯枚举（三个 case，rawValue 是契约），不带任何规则、不改 AgeEngine 数值与版本；T7 在同一处加分类规则与 ±4 / 5 的阈值。`Insights` → AgeEngine 本来就有依赖，不会重名 | 实施时定（T3）。翻转：搬进 `Insights`（T7 就得依赖 Insights，方向反了） |
+| R-P7-55 | `UserStateTag`（第 4.6 节代码块里有，注明「VitalsCore（引擎要读）」；第 4.8 节归 T15） | T3 不建它，由 T15 在 VitalsCore 建（引擎要读、`Insights` 只消费）；第 4.6 节的形状照旧是冻结的草图 | 实施时定（T3） |
+| R-P7-56 | 覆盖的「桶 ≥ 120（`DataQualityAssessor.minimumHeartBuckets`，引用不复制）」 | `Insights` 不能依赖 Ingestion（Ingestion 结算时要调 `Insights`，会成环），`InsightsConstants.Coverage.minimumHeartBuckets = 120` 写字面量，`AppCoreTests` 对拍两处相等；不去动车道 G 正在改的 VitalsCore 文件 | 实施时发现（T3） |
+| R-P7-57 | `ExportAudience` 的 `self` 是 Swift 关键字 | case 名叫 `personal`，rawValue 仍是 `"self"`（编码契约不变）；不用反引号的 `` `self` ``（`ExportAudience.self` 会变成元类型，易错） | 实施时发现（T3） |
+| R-P7-58 | 谁给 Ingestion / AppCore / InspectCore / EngineReplayLab 加 `Insights` 依赖（Package.swift 只归 T3、T4） | T3 一次加齐（加上 `AppCoreTests`，haze 对拍用）；project.yml 给 app 加 `Insights` 产品、`LongroadKit-Package` scheme 加 `InsightsTests`（18 个测试 target），widget 不链接 | 实施时定（T3） |
+| R-P7-59 | 第 4 节只点了名、没给字段的中立类型 | T3 给出最小形状并随地基闸冻结：`ActionLineFact`（actionKey、variant、sourceKey、parameter、basisDays）、`ExperimentStatusFact`（factorKey、verdict、units、estimatedUnitsNeeded）+ `ExperimentVerdict` 四态、`SuggestionFact`（weeklyAction(actionKey, variant) / tryAssociation / keepGoing）、`DataNote`（kind、value、unit、since）+ `DataNoteKind`、`TierChange`（from、to、evaluableDaysHeld）、`MonthSummary`、`TrendStatement` + `TrendKind`、`EpisodeSummary` + `EpisodeKind`、`ExperimentBlock`（days、withBehavior）、`HazeFacts`（与 `SettlementFacts` 同义的十个事实位）。`ForecastFact`、`SeriesInputs`、`MetricSeriesBuilder` 不在第 4.1–4.6 节的类型里，留给 T26 / T23 | 实施时定（T3） |
+| R-P7-60 | 第 4.3 节表没写死的样式 | 步数与活动当量的来源记 Apple Watch（HealthKit 已合并手表与手机）；皮温「0 ± 2 × 刻度」、SpO₂「辅助通道滞后范围」、白天零步心率「滞后范围」都用 `laggedTypicalRange`；VO2 `higherIsBetter = true` 且 `directionOnly = true`；显示小数位 HRV / RHR / 步数 0、呼吸率 / 皮温 / SpO₂ / 睡眠时长 / VO2 1、步速 2。置信里「昨夜没有 HRV」按「不是好」归 medium（R-P7-5 只列了降低） | 实施时定（T3）；T23 复核 |
 
 ---
 

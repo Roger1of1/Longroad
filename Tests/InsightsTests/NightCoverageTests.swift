@@ -1,0 +1,86 @@
+import Foundation
+import ModelEngine
+import Testing
+import VitalsCore
+@testable import Insights
+
+/// 每夜覆盖（计划 Task 3「覆盖」）。
+@Suite("NightCoverageAssessor：HRV 质量、佩戴时长、通道")
+struct NightCoverageTests {
+
+    private static let start = Date(timeIntervalSince1970: 1_790_000_000)
+
+    private static func row(
+        lnRMSSD: Double? = 4.0, isScored: Bool = true, isCalibrating: Bool = false, slowWaveMinutes: Double? = 60,
+        sleepRHR: Double? = 55, spo2: Double? = 96, skinTemp: Double? = 33.5, respiratoryRate: Double? = 14.5
+    ) -> FeatureRow {
+        FeatureRow(
+            cycleID: CycleID("1"), cycleStart: start, timezoneOffset: 0, labels: [], lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2,
+            skinTemp: skinTemp, isCalibrating: isCalibrating, isScored: isScored, totalSleepTime: 7 * 3_600, remTime: 90 * 60,
+            slowWaveTime: slowWaveMinutes.map { $0 * 60 }, respiratoryRate: respiratoryRate, sleepOnset: start, sleepEnd: start.addingTimeInterval(8 * 3_600),
+            strain: 10, steps: 8_000, walkingSpeed: 1.3, vo2Max: nil, standHours: 10
+        )
+    }
+
+    private static let sleep = SleepRecord(
+        sleepID: SleepID("s"), start: start, end: start.addingTimeInterval(8 * 3_600), timezoneOffset: 0, isNap: false, scoreState: .scored,
+        totalSleepTime: 7 * 3_600, remTime: 90 * 60, slowWaveTime: 60 * 60, awakeTime: 3_600, respiratoryRate: 14.5, sleepNeeded: nil,
+        updatedAt: start
+    )
+
+    private static func apple(buckets: Int?) -> AppleDailyRecord {
+        AppleDailyRecord(
+            cycleID: CycleID("1"), windowStart: start, windowEnd: start.addingTimeInterval(16 * 3_600), steps: 8_000, walkingSpeed: 1.3,
+            vo2Max: nil, standHours: 10, heartSampleCount: buckets, fetchedAt: start
+        )
+    }
+
+    @Test("覆盖：未打分 → hrvQuality missing（recovery 没打分或 lnRMSSD 为 nil）")
+    func unscoredIsMissing() {
+        let apple = Self.apple(buckets: 150)
+        #expect(NightCoverageAssessor.assess(row: Self.row(isScored: false), mainSleep: Self.sleep, recoveryScored: false, apple: apple).hrvQuality == .missing)
+        #expect(NightCoverageAssessor.assess(row: Self.row(lnRMSSD: nil), mainSleep: Self.sleep, recoveryScored: true, apple: apple).hrvQuality == .missing)
+        let full = NightCoverageAssessor.assess(row: Self.row(), mainSleep: Self.sleep, recoveryScored: true, apple: apple)
+        #expect(full.hrvQuality == .good && full.channelsPresent == Set(NightChannel.allCases))
+        #expect(full.sleepDetected && full.inBedHours == 8 && full.asleepHours == 7)
+        let bare = NightCoverageAssessor.assess(
+            row: Self.row(lnRMSSD: nil, sleepRHR: nil, spo2: nil, skinTemp: nil, respiratoryRate: nil), mainSleep: nil,
+            recoveryScored: false, apple: apple
+        )
+        #expect(bare.channelsPresent.isEmpty && !bare.sleepDetected && bare.inBedHours == nil && bare.asleepHours == nil)
+    }
+
+    @Test("覆盖：校准夜 → reduced；SWS 29 分 → reduced；30 分 → good；慢波未知按不足（与 hrvNoiseMultiplier 同一判据）")
+    func reducedQualityBoundaries() {
+        func quality(_ row: FeatureRow) -> SignalQuality {
+            NightCoverageAssessor.assess(row: row, mainSleep: Self.sleep, recoveryScored: true, apple: nil).hrvQuality
+        }
+        #expect(quality(Self.row(isCalibrating: true)) == .reduced)
+        #expect(quality(Self.row(slowWaveMinutes: 29)) == .reduced)
+        #expect(quality(Self.row(slowWaveMinutes: 30)) == .good)
+        #expect(quality(Self.row(slowWaveMinutes: nil)) == .reduced)
+        for minutes in [nil, 10, 29.9, 30, 45] as [Double?] {
+            let row = Self.row(slowWaveMinutes: minutes)
+            #expect((quality(row) == .reduced) == (row.hrvNoiseMultiplier > 1))
+        }
+    }
+
+    @Test("覆盖：桶 119 → watchWearAdequate false，120 → true；佩戴时长 = 桶 × 5 / 60")
+    func wearBucketBoundary() {
+        let low = NightCoverageAssessor.assess(row: Self.row(), mainSleep: Self.sleep, recoveryScored: true, apple: Self.apple(buckets: 119))
+        let enough = NightCoverageAssessor.assess(row: Self.row(), mainSleep: Self.sleep, recoveryScored: true, apple: Self.apple(buckets: 120))
+        #expect(!low.watchWearAdequate && enough.watchWearAdequate)
+        #expect(enough.watchWearHours == 10 && low.watchWearHours == 119.0 * 5 / 60)
+        #expect(InsightsConstants.Coverage.minimumHeartBuckets == 120)
+    }
+
+    @Test("覆盖：没有 Apple 日聚合 → watchWearHours nil（桶字段读不到同样 nil，都不算佩戴充分）")
+    func noAppleMeansNoWearHours() {
+        let none = NightCoverageAssessor.assess(row: Self.row(), mainSleep: Self.sleep, recoveryScored: true, apple: nil)
+        #expect(none.watchWearHours == nil && !none.watchWearAdequate)
+        let unreadable = NightCoverageAssessor.assess(row: Self.row(), mainSleep: Self.sleep, recoveryScored: true, apple: Self.apple(buckets: nil))
+        #expect(unreadable.watchWearHours == nil && !unreadable.watchWearAdequate)
+        let zero = NightCoverageAssessor.assess(row: Self.row(), mainSleep: Self.sleep, recoveryScored: true, apple: Self.apple(buckets: 0))
+        #expect(zero.watchWearHours == 0 && !zero.watchWearAdequate)
+    }
+}
