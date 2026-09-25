@@ -14,6 +14,8 @@ import Foundation
 // 嵌进第 17 节（`full` → 调参子表 17.，`holdout` → 留出子表 17h.）；第 16 节不动。
 // --sri-only（阶段 7 Task 6）只跑 SRI 通道（不跑引擎）：两个变体（现行 V₀ 与覆盖感知 3.4.0）的 U 表、作息不规律响应、身体年龄 SRI 项的
 // 新旧之差与预注册判定，嵌进第 18 节（`full` → 18.，`holdout` → 18h.）；第 16 节不动。约 3 秒。
+// --acute-grid（阶段 7 Task 10）：A3 的预注册网格（AE 表，第 20 节）——在调参种子（full）上逐阶段选，再把全部格在留出种子（holdout）上
+// 原样重跑；只跑空跑与急性注入，--preset 只决定规模（full = 完整版、smoke = 缩小版的两组种子）。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -26,6 +28,10 @@ func value(after flag: String, in arguments: [String]) -> String? {
 }
 
 let arguments = CommandLine.arguments
+if arguments.contains("--acute-grid") {
+    await runAcuteGrid(arguments: arguments)
+    exit(0)
+}
 var configuration: ReplayConfiguration
 let section: ReplayReport.Section
 let preset = value(after: "--preset", in: arguments) ?? "full"
@@ -115,4 +121,50 @@ do {
 } catch {
     writeLine("写入 \(output) 失败：\(error)")
     exit(1)
+}
+
+/// `--acute-grid`：AE 表（阶段 7 Task 10）。
+func runAcuteGrid(arguments: [String]) async {
+    var tuning: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full", "holdout":
+        tuning = .full
+    case "smoke":
+        tuning = .smoke
+    case let other:
+        writeLine("--acute-grid 只接受 full、smoke（收到 \(other)）")
+        exit(2)
+    }
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        tuning.usersPerSeed = users
+    }
+    tuning.scenarios = AcuteVariantGrid.scenarios
+    var holdout = tuning
+    holdout.populationSeeds = tuning.populationSeeds == ReplayConfiguration.tuningSeeds
+        ? ReplayConfiguration.holdoutSeeds
+        : tuning.populationSeeds.map { $0 + 3 }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("A3 网格：每组 \(tuning.populationSeeds.count * tuning.usersPerSeed) 人，校准 \(tuning.calibrationSimulations) 条……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await AcuteVariantGrid.run(tuning: tuning, holdout: holdout) { label, done, all in
+        if done % 10 == 0 || done == all {
+            writeLine("  \(label) \(done)/\(all)")
+        }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.acuteVariantGrid(result, command: command)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: .p7AcuteGrid).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
 }

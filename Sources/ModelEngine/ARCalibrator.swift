@@ -91,6 +91,69 @@ public enum ARCalibrator {
         maxLength: Int,
         seed: UInt64
     ) -> ARCalibrationResult {
+        simulate(phi: phi, scale: 1, targetARL0: targetARL0, k: k, simulations: simulations, maxLength: maxLength, seed: seed)
+    }
+
+    /// 边际 SD 不为 1 的 AR(1) 校准（阶段 7 Task 10，`AcuteTuning.Calibration.empiricalVarianceAR1`，裁定 R-P7-14）：
+    /// x₁ ~ N(0, σ²)、x_t = φ·x_{t−1} + ε_t、ε_t ~ N(0, σ²(1 − φ²))——与单位方差的路径逐个乘 σ 相同（同一批正态数、同一取数顺序），
+    /// 二分与截断照旧。残差的真实边际 SD 是 1.3 左右（回放 AB 表）时，单位方差的模拟把 ARL0 高估，校准出的 h 偏低；这里让模拟的
+    /// 尺度等于用户自己的干净残差（`EngineRunner` 传校准残差的 Qn）。`marginalSD` 非有限或 ≤ 0 按 1 处理；
+    /// 恰为 1 时与 `calibrate(phi:…)` 逐位相同，结果不记 `marginalSD`。
+    public static func calibrate(
+        phi: Double,
+        marginalSD: Double,
+        targetARL0: Double,
+        k: Double,
+        simulations: Int,
+        maxLength: Int,
+        seed: UInt64
+    ) -> ARCalibrationResult {
+        simulate(
+            phi: phi, scale: effectiveScale(marginalSD), targetARL0: targetARL0, k: k, simulations: simulations,
+            maxLength: maxLength, seed: seed
+        )
+    }
+
+    /// 带备忘的边际 SD 版：备忘键 = (裁剪后的 φ, 有效 σ) 的位模式（`CalibrationMemo`）。结果与不带备忘的逐位相同。
+    public static func calibrate(
+        phi: Double,
+        marginalSD: Double,
+        targetARL0: Double,
+        k: Double,
+        simulations: Int,
+        maxLength: Int,
+        seed: UInt64,
+        memo: inout CalibrationMemo
+    ) -> ARCalibrationResult {
+        let scale = effectiveScale(marginalSD)
+        guard scale != 1 else {
+            return calibrate(
+                phi: phi, targetARL0: targetARL0, k: k, simulations: simulations, maxLength: maxLength, seed: seed, memo: &memo
+            )
+        }
+        let configuration = CalibrationMemo.Configuration(
+            seed: seed, simulations: simulations, maxLength: maxLength, k: k, targetARL0: targetARL0
+        )
+        if let cached = memo.result(forClampedPhi: effectivePhi(phi), marginalSD: scale, configuration: configuration) {
+            return cached
+        }
+        let result = simulate(
+            phi: phi, scale: scale, targetARL0: targetARL0, k: k, simulations: simulations, maxLength: maxLength, seed: seed
+        )
+        memo.record(result, marginalSD: scale, configuration: configuration)
+        return result
+    }
+
+    /// 模拟本体。`scale` = 边际 SD；1 时每个 x 乘 1.0（IEEE 下精确），与改动前逐位相同。
+    private static func simulate(
+        phi: Double,
+        scale: Double,
+        targetARL0: Double,
+        k: Double,
+        simulations: Int,
+        maxLength: Int,
+        seed: UInt64
+    ) -> ARCalibrationResult {
         let phi = effectivePhi(phi)
         let simulations = max(1, simulations)
         let maxLength = max(1, maxLength)
@@ -103,14 +166,21 @@ public enum ARCalibrator {
         profiles.reserveCapacity(simulations)
         for _ in 0..<simulations {
             profiles.append(simulateRunLengthProfile(
-                generator: &generator, phi: phi, innovationSD: innovationSD, k: k, maxLength: maxLength))
+                generator: &generator, phi: phi, innovationSD: innovationSD, scale: scale, k: k, maxLength: maxLength))
         }
 
         // 阶段 2：二分 h。
         let bisection = bisectThreshold(profiles: profiles, targetARL0: targetARL0, maxLength: maxLength)
 
         return ARCalibrationResult(
-            phi: phi, threshold: bisection.threshold, achievedARL0: bisection.achievedARL0, simulations: simulations)
+            phi: phi, threshold: bisection.threshold, achievedARL0: bisection.achievedARL0, simulations: simulations,
+            marginalSD: scale == 1 ? nil : scale
+        )
+    }
+
+    /// 边际 SD 的有效值：非有限或 ≤ 0 按 1。
+    static func effectiveScale(_ marginalSD: Double) -> Double {
+        marginalSD.isFinite && marginalSD > 0 ? marginalSD : 1
     }
 
     /// 带备忘的校准：`memo` 的配置与本次输入（及当前 `ModelEngine.version`）相同、且记过裁剪后的这个 φ（按比特）时
@@ -223,17 +293,19 @@ public enum ARCalibrator {
     /// 生成一条 AR(1) 路径并即时喂给 CUSUM，只返回轮廓，不保存路径本身。
     /// 每条路径恰消耗 maxLength + 1 个正态数（最后一个为不存在的第 maxLength+1 天准备，不使用），
     /// 让路径之间的取数边界与 h 无关。
+    /// `scale`：边际 SD（喂给 CUSUM 的是 scale · x；单位方差时为 1，乘 1.0 精确不变）。
     private static func simulateRunLengthProfile(
         generator: inout SeededGenerator,
         phi: Double,
         innovationSD: Double,
+        scale: Double,
         k: Double,
         maxLength: Int
     ) -> RunLengthProfile {
         var profile = RunLengthProfile()
         var x = generator.nextGaussian()                      // x₁ ~ N(0, 1)：平稳分布起点
         for _ in 1...maxLength {
-            profile.observe(x, k: k)
+            profile.observe(x * scale, k: k)
             x = phi * x + innovationSD * generator.nextGaussian()   // x_{t+1}
         }
         return profile

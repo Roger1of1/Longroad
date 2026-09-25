@@ -21,6 +21,7 @@ public enum EngineRunner {
     /// 别的值只给回放实验室的变体与测试。nil = 不设上限（2.6.0 的规则，逐位相同）。
     /// `longTermTrend`：长期层专用趋势滤波器所评估的键（ln rMSSD）的四个旋钮（规格 7.2，裁定 R-F3，`LongTermTrendSettings`）。
     /// 生产调用方不传，取 `.production`；别的值只给回放实验室的网格与测试。`.rulingF2` 与 2.11.0 逐位相同。
+    /// `tuning`：急性层 A3 的变体（阶段 7 Task 10，`AcuteTuning`）。生产调用方不传，取 `.production`；别的值只给回放实验室的预注册网格与测试。
     public static func replay(
         rows: [FeatureRow],
         profile: UserProfile,
@@ -28,12 +29,13 @@ public enum EngineRunner {
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        tuning: AcuteTuning = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var memo = CalibrationMemo()
         return replay(
             rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
-            memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend
+            memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend, tuning: tuning
         )
     }
 
@@ -47,7 +49,8 @@ public enum EngineRunner {
         anchor: MenstrualAnchor? = nil,
         memo: inout CalibrationMemo,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        tuning: AcuteTuning = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
@@ -55,14 +58,14 @@ public enum EngineRunner {
         // 运行内复用的派生量与缓存（不进快照）：整段重放只建一次；δ_level 选定或冷启动重置后由第 6 步就地重建模型。
         var context = EngineRunContext(
             profile: snapshot.profile, discountSelection: snapshot.discountSelection,
-            longTermTrendDiscount: longTermTrend.trendDiscount
+            longTermTrendDiscount: longTermTrend.trendDiscount, baselineReach: tuning.baselineReach
         )
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
             outputs.append(advance(
                 &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays,
-                longTermTrend: longTermTrend
+                longTermTrend: longTermTrend, tuning: tuning
             ))
         }
         return (snapshot: snapshot, outputs: outputs)
@@ -70,15 +73,17 @@ public enum EngineRunner {
 
     /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。档案取 `snapshot.profile`（R-14-2）。
     /// `rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
-    /// `levelFreezeCapDays` 与 `longTermTrend` 同 `replay`：同一条快照逐日推进时必须始终传同一个值（增量 = 全量只在同一设置下成立）。
+    /// `levelFreezeCapDays`、`longTermTrend` 与 `tuning` 同 `replay`：同一条快照逐日推进时必须始终传同一个值（增量 = 全量只在同一设置下成立）。
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        tuning: AcuteTuning = .production
     ) -> DailyEngineOutput {
         var memo = CalibrationMemo()
         return advance(
-            &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend
+            &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend,
+            tuning: tuning
         )
     }
 
@@ -86,15 +91,16 @@ public enum EngineRunner {
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        tuning: AcuteTuning = .production
     ) -> DailyEngineOutput {
         var context = EngineRunContext(
             profile: snapshot.profile, discountSelection: snapshot.discountSelection,
-            longTermTrendDiscount: longTermTrend.trendDiscount
+            longTermTrendDiscount: longTermTrend.trendDiscount, baselineReach: tuning.baselineReach
         )
         return advance(
             &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays,
-            longTermTrend: longTermTrend
+            longTermTrend: longTermTrend, tuning: tuning
         )
     }
 
@@ -110,7 +116,8 @@ public enum EngineRunner {
         context: inout EngineRunContext,
         memo: inout CalibrationMemo,
         levelFreezeCapDays: Int?,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        tuning: AcuteTuning = .production
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
@@ -170,7 +177,11 @@ public enum EngineRunner {
         // 第 3 步：滞后稳健基线（规格 7.1）。事后改标以 labelOverrides 叠加（R-8-4）。基线不是层，冷启动期也算。
         // 档案选项（阶段 3 Task 2）：女性皮温 z 分母下限 0.3 °C、女性且有经期记录时黄体期分层窗；男性等于 2.0.0。
         // 校准夜（!isDetectorEligible）不进窗，当夜也不给 z（规格 5.7）。
-        let baseline = RobustBaseline.assess(rows: rows, at: t, labelOverrides: snapshot.relabels, options: baselineOptions)
+        // 阶段 7 Task 10：刻度来源、逐通道下限与辅助通道取 `tuning`（`.production` = 2.11.0 的 15 夜 MAD，走原路径）。
+        let baseline = RobustBaseline.assess(
+            rows: rows, at: t, labelOverrides: snapshot.relabels, options: baselineOptions,
+            scale: baselineScale(snapshot, tuning: tuning)
+        )
         if baseline == nil {
             degradations.append(.baselineInsufficient)
         }
@@ -178,11 +189,14 @@ public enum EngineRunner {
         // 第 4 步：急性规则 R0–R4（规格 7.1）。未激活不调 step（R-9-5 同理），输出默认值、状态不推进。
         // 校准夜给状态机看四个清晨字段置 nil 的副本（`detectorRow`，规格 5.7：状态机看到「缺观测」，R2 的连续夜计数断开、
         // R1b 无法确认前夜）；前一夜同样处理，R1 的睡眠结构比较不拿校准夜的 SpO2 当证据。基线的 z 已在第 3 步为空。
+        // 阶段 7 Task 10：R1 的待定夜在这一步被确认或作废，补喂要知道步前待定的是不是昨夜。
+        let pendingExogenousBefore = snapshot.acute.pendingExogenous
         let acuteStep: AcuteStepOutput
         if active.acuteRules {
             acuteStep = AcuteRuleEngine.step(
                 &snapshot.acute, dayIndex: t, baseline: baseline,
-                row: row.detectorRow, previousRow: t > 0 ? rows[t - 1].detectorRow : nil
+                row: row.detectorRow, previousRow: t > 0 ? rows[t - 1].detectorRow : nil,
+                sleepWorsened: tuning.sleepWorsened
             )
         } else {
             acuteStep = inactiveAcuteOutput
@@ -190,6 +204,11 @@ public enum EngineRunner {
         // 确认层次要通道门的记忆（2.2.0）：每天都记，不看确认层是否激活——门回看的是日历上的当夜与前 2 夜。
         // 2.3.0：急性层判为 R4 热夜的那一夜，皮温 z 不算门证据（`rememberSecondaryChannels`），所以记在第 4 步之后。
         rememberSecondaryChannels(&snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, at: t)
+        if case .skinNightsNeedRespiratory(let supportZ) = tuning.gate {
+            rememberGateVariantChannels(
+                &snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, supportZ: supportZ, at: t
+            )
+        }
         // 事后改标按键升序并入（后写覆盖先写，Task 8 4.5：同键 TRANSIENT_IMMUNE 覆盖 EXOGENOUS）。只进 relabels，
         // 不回溯重跑 DLM（R-8-4）。改标值有变时，依赖它的校准残差备忘作废（`EngineRunContext`）。
         for day in acuteStep.relabelDays.keys.sorted() {
@@ -236,14 +255,26 @@ public enum EngineRunner {
             let residual: Double? = row.isDetectorEligible && labels.isDisjoint(with: Runner.cusumExcludedLabels)
                 ? baseline?.z[.sleepRHR]
                 : nil
+            // 阶段 7 Task 10（`tuning.feedUnconfirmedR1`，裁定 R-P7-15）：昨夜 R1 判定、今夜 R1b 不成立 → 先补喂昨夜的残差。
+            if tuning.feedUnconfirmedR1 {
+                feedUnconfirmedR1IfDue(
+                    &snapshot, rows: rows, at: t, pendingExogenousBefore: pendingExogenousBefore,
+                    todayHasRHRResidual: row.isDetectorEligible && baseline?.z[.sleepRHR] != nil
+                )
+            }
             let step = UnivariateCUSUM.step(
                 &snapshot.cusum, residual: residual, thresholdMultiplier: acuteStep.thresholdMultiplier, dayIndex: t,
                 levelFreezeCapDays: levelFreezeCapDays
             )
+            if tuning.feedUnconfirmedR1 {
+                snapshot.pendingR1Residual = unconfirmedR1Residual(
+                    row: row, relabel: snapshot.relabels[t], verdict: acuteStep.verdict, baseline: baseline
+                )
+            }
             cusumStatistic = step.statistic
             cusumFrozen = step.freezesLevel
             if step.isConfirmedRed {
-                if secondaryGateOpen(snapshot, at: t) {
+                if secondaryGateOpen(snapshot, at: t, gate: tuning.gate) {
                     cusumIsRed = true
                     snapshot.acute.lastRedDay = t
                     snapshot.cusum.resetDetector()
@@ -254,6 +285,12 @@ public enum EngineRunner {
                     }
                 }
             }
+        }
+        // 阶段 7 Task 10：Qn 干净窗要排除的急性激活夜（当天的黄与红；窗止于 t−7，当天的基线看不到它们）。
+        if tuning.recordsAcuteActivity {
+            var activity = snapshot.acuteActivity ?? AcuteActivityRecord()
+            activity.record(day: t, isYellow: acuteStep.isYellow, isRed: cusumIsRed)
+            snapshot.acuteActivity = activity
         }
 
         // 第 6 步：各特征 DLM（规格 5.1 / 5.2）。冻结信号先于 DLM 生效；对 11 个键传同一个 cusumFrozen，
@@ -438,7 +475,7 @@ public enum EngineRunner {
         // 第 10 步：校准（今天已计入 scoredNightCount 后）与汇总。校准残差只算 RHR 通道（BaselineOptions.channels）。
         calibrateIfDue(
             &snapshot, rows: rows, at: t, todayLabels: labels, options: baselineOptions.restricted(to: [.sleepRHR]),
-            context: &context, memo: &memo
+            context: &context, memo: &memo, tuning: tuning
         )
         snapshot.lastDayIndex = t
         snapshot.lastCycleID = row.cycleID
@@ -549,6 +586,80 @@ public enum EngineRunner {
     /// 窗里至少有一夜、至少一个次要通道有 z。门关而这里为假 → 记 `cusum.secondaryGateUnassessable`。
     private static func secondaryGateAssessable(_ snapshot: EngineSnapshot, at t: Int) -> Bool {
         snapshot.lastSecondaryAssessedDay.map { t - $0 < EngineParameters.CUSUM.secondaryGateNights } ?? false
+    }
+
+    /// 门变体（阶段 7 Task 10）：`.current` 走上面的现行门；`.skinNightsNeedRespiratory` 读逐通道记忆（`SecondaryGateMemory`）。
+    private static func secondaryGateOpen(_ snapshot: EngineSnapshot, at t: Int, gate: AcuteTuning.GateVariant) -> Bool {
+        switch gate {
+        case .current:
+            return secondaryGateOpen(snapshot, at: t)
+        case .skinNightsNeedRespiratory:
+            return snapshot.gateMemory?.isOpen(at: t, nights: EngineParameters.CUSUM.secondaryGateNights) ?? false
+        }
+    }
+
+    /// 门变体的逐通道记忆：呼吸率 z ≥ 门阈、呼吸率 z ≥ 支持阈、非热夜皮温 z ≥ 门阈各记最近一夜（与现行记忆同一时点、同一热夜口径）。
+    private static func rememberGateVariantChannels(
+        _ snapshot: inout EngineSnapshot, z: [AcuteChannel: Double], isHotNight: Bool, supportZ: Double, at t: Int
+    ) {
+        var memory = snapshot.gateMemory ?? SecondaryGateMemory()
+        let gateZ = EngineParameters.CUSUM.secondaryGateZ
+        if let respiratory = z[.respiratoryRate] {
+            if respiratory >= gateZ { memory.lastRespiratoryElevatedDay = t }
+            if respiratory >= supportZ { memory.lastRespiratorySupportDay = t }
+        }
+        if !isHotNight, let skinTemp = z[.skinTemp], skinTemp >= gateZ {
+            memory.lastSkinElevatedDay = t
+        }
+        snapshot.gateMemory = memory
+    }
+
+    // MARK: - 私有：急性层变体（阶段 7 Task 10）
+
+    /// 当天 `RobustBaseline.assess` 的刻度参数：`.production`（Task 10 = `.legacy`）是 `.mad15`，走原路径。
+    /// Qn 刻度时急性激活夜由快照的记录与当前改标算出（`AcuteActivityRecord.activeDays`）。
+    private static func baselineScale(_ snapshot: EngineSnapshot, tuning: AcuteTuning) -> BaselineScale {
+        let active = tuning.recordsAcuteActivity
+            ? snapshot.acuteActivity?.activeDays(relabels: snapshot.relabels) ?? []
+            : []
+        return tuning.baselineScale(profile: snapshot.profile, acuteActiveDays: active)
+    }
+
+    /// 校准重算用的刻度参数：与第 3 步同一来源与下限，不算辅助通道（校准只要 RHR 的 z）。
+    private static func calibrationScale(_ snapshot: EngineSnapshot, tuning: AcuteTuning) -> BaselineScale {
+        let scale = baselineScale(snapshot, tuning: tuning)
+        return BaselineScale(source: scale.source, floors: scale.floors, acuteActiveDays: scale.acuteActiveDays)
+    }
+
+    /// 昨夜 R1 判定（`pendingR1Residual`）、今夜 R1b 不成立时，在今夜的 CUSUM 步之前补喂昨夜的残差（裁定 R-P7-15）。
+    /// 补喂的条件：步前待定的正是昨夜（`AcuteRuleState.pendingExogenous == t − 1`），昨夜没被确认为 EXOGENOUS（也没被 R3 改标
+    /// TRANSIENT_IMMUNE），今夜不是缺失夜（检测器可用且有 RHR 基线 z——「不跨缺失补」）。今夜自己又是 R1 夜时照样补昨夜
+    ///（昨夜 RHR 没回落，R1b 不成立），今夜的残差另行暂存（裁定 R-P7-C3）。不论补不补，待补残差都在这里清空。
+    private static func feedUnconfirmedR1IfDue(
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, pendingExogenousBefore: Int?, todayHasRHRResidual: Bool
+    ) {
+        guard let pending = snapshot.pendingR1Residual else { return }
+        snapshot.pendingR1Residual = nil
+        guard t > 0, pendingExogenousBefore == t - 1, todayHasRHRResidual,
+              snapshot.relabels[t - 1].map({ !Runner.cusumExcludedLabels.contains($0) }) ?? true
+        else { return }
+        let multiplier = rows[t - 1].labels.isDisjoint(with: EngineParameters.AcuteRules.contextLabels)
+            ? 1.0
+            : EngineParameters.AcuteRules.contextThresholdMultiplier
+        UnivariateCUSUM.feedLate(&snapshot.cusum, residual: pending, thresholdMultiplier: multiplier, dayIndex: t - 1)
+    }
+
+    /// R1 判定夜本该喂给确认层的残差（去掉临时 EXOGENOUS 后照常喂的那个 z）；不是 R1 夜、校准夜、或有效标签里另有剔除标签时 nil。
+    private static func unconfirmedR1Residual(
+        row: FeatureRow, relabel: ContextLabel?, verdict: AcuteVerdict, baseline: BaselineAssessment?
+    ) -> Double? {
+        guard verdict == .exogenousSingleNight, row.isDetectorEligible else { return nil }
+        var labels = row.labels
+        if let relabel {
+            labels.insert(relabel)
+        }
+        guard labels.isDisjoint(with: Runner.cusumExcludedLabels) else { return nil }
+        return baseline?.z[.sleepRHR]
     }
 
     // MARK: - 私有：长期层专用趋势滤波器（裁定 R-F2，ModelEngine 2.11.0）
@@ -676,38 +787,100 @@ public enum EngineRunner {
     /// `.detectors` 重置保留校准（lastCalibrationDay 不动），`.coldStart` 丢弃（两者都在 EngineSnapshot 的重置方法里）。
     /// 每天的 RHR z 经 `context` 的残差备忘取（运行内只算一次，改标时按依赖足迹作废）；φ 相同的校准经 `memo` 取回上次结果。
     /// 两者都是纯函数的记忆化，结果与每次从 0 重算、每次重新模拟逐位相同。
+    ///
+    /// 阶段 7 Task 10（`tuning`）：φ 的估计（拼接 Yule–Walker / 相邻对收缩）与 h 的校准方法（单位方差 / 经验方差 AR(1) / 块自助法）
+    /// 可换；重校准的节拍与「新增 ≥ 30」的门槛不变。基线 z 用与第 3 步同一刻度来源（`baselineScale`，只算 RHR 通道）。
     private static func calibrateIfDue(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, todayLabels: Set<ContextLabel>,
-        options: BaselineOptions, context: inout EngineRunContext, memo: inout CalibrationMemo
+        options: BaselineOptions, context: inout EngineRunContext, memo: inout CalibrationMemo,
+        tuning: AcuteTuning = .production
     ) {
         let scoredNights = snapshot.filters[Runner.gateFeatureKey]?.scoredNightCount ?? 0
         guard scoredNights >= EngineParameters.ColdStart.acuteCUSUMMinimumScoredNights else { return }
         let relabels = snapshot.relabels
-        let residuals: [Double]
+        let scale = calibrationScale(snapshot, tuning: tuning)
+        let residuals: [(day: Int, value: Double)]
         if let last = snapshot.lastCalibrationDay {
             guard t - last >= EngineParameters.LongTerm.evaluationIntervalDays else { return }
             let fresh = calibrationResiduals(
                 rows: rows, in: (last + 1)...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
-                context: &context
+                scale: scale, context: &context
             )
             guard fresh.count >= EngineParameters.Calibration.minimumResidualCount else { return }
             // 全序列 = 0…last 的残差 + 刚数过的新增部分（同一函数、同一 relabels，拼接与整段重算逐位相同）
             residuals = calibrationResiduals(
                 rows: rows, in: 0...last, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
-                context: &context
+                scale: scale, context: &context
             ) + fresh
         } else {
             residuals = calibrationResiduals(
                 rows: rows, in: 0...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
-                context: &context
+                scale: scale, context: &context
             )
         }
         // R-14-4：φ 估计用裁到 ±residualClip（3，与 DLM 同一常量）的残差——Yule-Walker 不稳健，一个 z ≈ 20 的夜会主导滞后 1
         // 自协方差把 φ̂ 拉到 ≈ 0，校准出的 h 偏低、真实自相关下误报变多。只影响 φ 估计：第 5 步喂 CUSUM 的残差不裁
         //（z = 20 应该立刻越阈，那是它的本职）；裁剪放在这里而不是 ARCalibrator 内部，校准器保持通用。
-        let phi = ARCalibrator.estimatePhi(residuals: residuals.map(clippedForPhiEstimate)) ?? 0
-        let result = ARCalibrator.calibrate(
+        // 阶段 7 Task 10：经验方差与块自助法用同一份裁过的残差（稳健量，裁剪只动 |z| > 3 的尾巴）。
+        let clipped = residuals.map { (day: $0.day, value: clippedForPhiEstimate($0.value)) }
+        let phi: Double
+        switch tuning.phi {
+        case .splicedYuleWalkerZeroFallback:
+            phi = ARCalibrator.estimatePhi(residuals: clipped.map(\.value)) ?? 0
+        case .adjacentPairs(let target, let priorPairs, let minimumPairs, let bounds):
+            phi = AdjacentPairPhi.estimate(
+                z: clipped, shrinkTarget: target, priorPairs: priorPairs, minimumPairs: minimumPairs, bounds: bounds
+            )
+        }
+        let result: ARCalibrationResult
+        switch tuning.calibration {
+        case .unitVarianceAR1:
+            result = ARCalibrator.calibrate(
+                phi: phi,
+                targetARL0: EngineParameters.CUSUM.targetARL0Days,
+                k: EngineParameters.CUSUM.k,
+                simulations: snapshot.calibrationSimulations,
+                maxLength: EngineParameters.Calibration.productionSimulationLength,
+                seed: snapshot.seed,
+                memo: &memo
+            )
+        case .empiricalVarianceAR1:
+            result = empiricalVarianceCalibration(phi: phi, residuals: clipped.map(\.value), snapshot: snapshot, memo: &memo)
+        case .blockBootstrap(let meanBlockLength, let r0Scale):
+            let pool = bootstrapPool(
+                rows: rows, through: t, relabels: relabels, todayLabels: todayLabels, options: options, scale: scale,
+                r0Scale: r0Scale, context: &context
+            )
+            if pool.count >= EngineParameters.AcuteScale.bootstrapMinimumResiduals {
+                result = BlockBootstrap.calibrate(
+                    residuals: pool,
+                    meanBlockLength: meanBlockLength,
+                    targetARL0: EngineParameters.CUSUM.targetARL0Days,
+                    k: EngineParameters.CUSUM.k,
+                    simulations: snapshot.calibrationSimulations,
+                    maxLength: EngineParameters.Calibration.productionSimulationLength,
+                    seed: snapshot.seed,
+                    phi: phi
+                )
+            } else {
+                result = empiricalVarianceCalibration(phi: phi, residuals: clipped.map(\.value), snapshot: snapshot, memo: &memo)
+            }
+        }
+        snapshot.calibration = result
+        snapshot.cusum.threshold = result.threshold
+        snapshot.lastCalibrationDay = t
+    }
+
+    /// 经验方差 AR(1) 校准（裁定 R-P7-14 主方案）：边际 SD = 校准残差的 Qn（≥ 30 个；不足或无定义取 1）。
+    private static func empiricalVarianceCalibration(
+        phi: Double, residuals: [Double], snapshot: EngineSnapshot, memo: inout CalibrationMemo
+    ) -> ARCalibrationResult {
+        let sd = residuals.count >= EngineParameters.AcuteScale.empiricalVarianceMinimumResiduals
+            ? QnScale.qn(residuals) ?? 1
+            : 1
+        return ARCalibrator.calibrate(
             phi: phi,
+            marginalSD: sd,
             targetARL0: EngineParameters.CUSUM.targetARL0Days,
             k: EngineParameters.CUSUM.k,
             simulations: snapshot.calibrationSimulations,
@@ -715,9 +888,28 @@ public enum EngineRunner {
             seed: snapshot.seed,
             memo: &memo
         )
-        snapshot.calibration = result
-        snapshot.cusum.threshold = result.threshold
-        snapshot.lastCalibrationDay = t
+    }
+
+    /// 块自助法的残差池（裁定 R-P7-14 变体）：第 0…t 天里确认层照常喂残差的夜（检测器可用、有效标签不含 EXOGENOUS /
+    /// TRANSIENT_IMMUNE、有 RHR 基线 z），按天序；z 裁到 ±3，带 R0 标签的夜再除以 `r0Scale`（运行时它们的阈值 ×1.5）。
+    /// z 经同一份运行内备忘取（与校准残差同一个 z）。
+    private static func bootstrapPool(
+        rows: [FeatureRow], through t: Int, relabels: [Int: ContextLabel], todayLabels: Set<ContextLabel>,
+        options: BaselineOptions, scale: BaselineScale, r0Scale: Double, context: inout EngineRunContext
+    ) -> [Double] {
+        var pool: [Double] = []
+        for s in 0...t {
+            guard s >= EngineParameters.Baseline.lagStartDays, rows[s].isDetectorEligible, rows[s].sleepRHR != nil else { continue }
+            let labels = s == t ? todayLabels : effectiveLabels(rows: rows, at: s, relabels: relabels)
+            guard labels.isDisjoint(with: Runner.cusumExcludedLabels),
+                  let z = context.calibrationZ(at: s, compute: {
+                      RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options, scale: scale)?.z[.sleepRHR]
+                  })
+            else { continue }
+            let clipped = clippedForPhiEstimate(z)
+            pool.append(labels.isDisjoint(with: EngineParameters.AcuteRules.contextLabels) ? clipped : clipped / r0Scale)
+        }
+        return pool
     }
 
     /// `range` 内按天序拼接的**校准**残差：有效标签与 `calibrationExcludedLabels`（R0 标签 ∪ EXOGENOUS ∪ TRANSIENT_IMMUNE）
@@ -731,6 +923,7 @@ public enum EngineRunner {
     /// R-10-2 的「新增 ≥30」检查在上次校准 28 天后**每天**都要数一遍，长缺失期里不筛会退化成二次方。
     /// 筛掉的夜在 `assess` 下必然没有 RHR z，只算 RHR 通道的 z 与四通道全算时逐位相同（通道之间独立），结果不变。
     /// 过了筛的夜，z 经 `context.calibrationZ(at:)` 取：同一次运行里每天至多算一次（重放全程由 O(t²/56) 次 `assess` 降为 O(t)）。
+    /// 阶段 7 Task 10：带上行下标（相邻对 φ 要日历相邻），z 按 `scale`（与第 3 步同一刻度来源）算。
     private static func calibrationResiduals(
         rows: [FeatureRow],
         in range: ClosedRange<Int>,
@@ -738,18 +931,19 @@ public enum EngineRunner {
         today: Int,
         todayLabels: Set<ContextLabel>,
         options: BaselineOptions,
+        scale: BaselineScale,
         context: inout EngineRunContext
-    ) -> [Double] {
-        var residuals: [Double] = []
+    ) -> [(day: Int, value: Double)] {
+        var residuals: [(day: Int, value: Double)] = []
         for s in range {
             guard s >= EngineParameters.Baseline.lagStartDays, rows[s].isDetectorEligible, rows[s].sleepRHR != nil else { continue }
             let labels = s == today ? todayLabels : effectiveLabels(rows: rows, at: s, relabels: relabels)
             guard labels.isDisjoint(with: Runner.calibrationExcludedLabels),
                   let z = context.calibrationZ(at: s, compute: {
-                      RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options)?.z[.sleepRHR]
+                      RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options, scale: scale)?.z[.sleepRHR]
                   })
             else { continue }
-            residuals.append(z)
+            residuals.append((day: s, value: z))
         }
         return residuals
     }

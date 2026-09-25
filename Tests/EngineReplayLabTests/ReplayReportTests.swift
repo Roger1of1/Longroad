@@ -49,8 +49,7 @@ struct ReplayReportTests {
         let sections = Section.allCases
         #expect(sections == [
             .preAdoption, .adopted, .r4Aligned, .freezeCap, .partialUpdateFix, .swcDailyRolling, .hrvLongTerm, .hrvTuning,
-            .p7Baseline, .p7BaselineHoldout, .p7CrossSource, .p7CrossSourceHoldout, .p7SRI, .p7SRIHoldout,
-            .p7Covariates, .p7CovariatesHoldout, .p7Hysteresis, .p7HysteresisHoldout,
+            .p7Baseline, .p7BaselineHoldout, .p7CrossSource, .p7CrossSourceHoldout, .p7SRI, .p7SRIHoldout, .p7Covariates, .p7CovariatesHoldout, .p7Hysteresis, .p7HysteresisHoldout, .p7AcuteGrid,
         ])
         for a in sections {
             for b in sections where a != b {
@@ -58,8 +57,9 @@ struct ReplayReportTests {
             }
         }
         #expect(Set(sections.map(\.headingPrefix)) == [
-            "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.", "22.", "22h.",
+            "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.", "22.", "22h.", "20.",
         ])
+        #expect(Set(sections.map(\.headingPrefix)).count == sections.count)
         // 阶段 7 的节标记按计划「replay-results-p7-<任务号>」命名。
         #expect(Section.p7Baseline.beginMarker.contains("replay-results-p7-2:begin"))
         #expect(Section.p7BaselineHoldout.beginMarker.contains("replay-results-p7-2-holdout:begin"))
@@ -71,6 +71,7 @@ struct ReplayReportTests {
         #expect(Section.p7CovariatesHoldout.beginMarker.contains("replay-results-p7-14-holdout:begin"))
         #expect(Section.p7Hysteresis.beginMarker.contains("replay-results-p7-16:begin"))
         #expect(Section.p7HysteresisHoldout.beginMarker.contains("replay-results-p7-16-holdout:begin"))
+        #expect(Section.p7AcuteGrid.beginMarker.contains("replay-results-p7-10:begin"))
     }
 
     @Test("第 22 节的生成段有 begin / end 标记且重跑不覆盖人写的节：调参与留出两段各自替换，人写的第 22 节正文与冻结的第 8–19 节不动")

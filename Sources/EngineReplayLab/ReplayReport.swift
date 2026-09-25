@@ -53,6 +53,8 @@ public enum ReplayReport {
         case p7Hysteresis
         /// 第 22 节的留出子表（`--preset holdout`）。
         case p7HysteresisHoldout
+        /// 第 20 节（第 17 节归车道 G 的 T5、第 18 节归车道 A 的 T6、第 19 节归车道 D 的 T14，裁定 R-P7-C10）：A3 预注册网格（AE 表，阶段 7 Task 10；`--acute-grid`）。引擎默认未改。
+        case p7AcuteGrid
 
         public var beginMarker: String {
             switch self {
@@ -74,6 +76,7 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7Hysteresis: "<!-- replay-results-p7-16:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AcuteGrid: "<!-- replay-results-p7-10:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -97,6 +100,7 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:end -->"
             case .p7Hysteresis: "<!-- replay-results-p7-16:end -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:end -->"
+            case .p7AcuteGrid: "<!-- replay-results-p7-10:end -->"
             }
         }
 
@@ -124,6 +128,7 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "19h."
             case .p7Hysteresis: "22."
             case .p7HysteresisHoldout: "22h."
+            case .p7AcuteGrid: "20."
             }
         }
     }

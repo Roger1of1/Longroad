@@ -1,0 +1,201 @@
+import Foundation
+import VitalsCore
+
+/// 急性层 A3 的七个部件（阶段 7 Task 10，计划第 4.7 节；裁定 R-P7-12…16）做成可注入的变体。`EngineRunner.replay` / `advance`
+/// 的 `tuning:` 缺省 `.production`；别的值只给回放实验室的预注册网格（AE 表）与测试。
+///
+/// `.production` 是唯一的生产值。Task 10 时它等于 `.legacy`（ModelEngine 2.11.0 的现行规则）：全部输出、快照 JSON 与改动前逐位相同
+///（`AcuteTuningParityTests`）；Task 11 按预注册的选择把它换成采纳的组合并升版。
+///
+/// 同一条快照逐日推进时必须始终传同一个 `tuning`（增量 = 全量只在同一设置下成立，与 `levelFreezeCapDays` 同一约定）。
+public struct AcuteTuning: Sendable, Hashable {
+
+    /// z 的分母从哪来（位置恒为 15 夜滞后中位）。
+    public enum ScaleSource: Sendable, Hashable {
+        /// 15 夜滞后窗的 1.4826 × MAD（2.11.0）。
+        case mad15
+        /// t−`windowStart`…t−`windowEnd` 的干净夜（有效标签不含基线剔除集、检测器可用、不在急性激活期）的 Qn；
+        /// 某通道干净夜 < `minimumNights` 时该通道退回 15 夜 MAD（裁定 R-P7-12）。
+        case qnClean(windowStart: Int, windowEnd: Int, minimumNights: Int)
+    }
+
+    /// 逐通道的 z 分母绝对下限：z = (x − 中位) / max(刻度, 下限)。nil = 不设。女性皮温下限 0.3 °C 照旧由
+    /// `BaselineOptions.skinTempScaleFloor` 给（规格 7.1），`skinTempMale` 只对男性档案生效。
+    public struct Floors: Sendable, Hashable {
+        public let sleepRHR: Double?
+        public let respiratoryRate: Double?
+        public let skinTempMale: Double?
+        public let lnRMSSD: Double?
+
+        public init(sleepRHR: Double? = nil, respiratoryRate: Double? = nil, skinTempMale: Double? = nil, lnRMSSD: Double? = nil) {
+            self.sleepRHR = sleepRHR
+            self.respiratoryRate = respiratoryRate
+            self.skinTempMale = skinTempMale
+            self.lnRMSSD = lnRMSSD
+        }
+
+        /// 不设任何下限（2.11.0）。
+        public static let none = Floors()
+
+        /// 按档案解析成逐通道的下限（只含设了的通道）。
+        public func resolved(for profile: UserProfile) -> [AcuteChannel: Double] {
+            var floors: [AcuteChannel: Double] = [:]
+            if let sleepRHR { floors[.sleepRHR] = sleepRHR }
+            if let respiratoryRate { floors[.respiratoryRate] = respiratoryRate }
+            if let skinTempMale, profile.sex != .female { floors[.skinTemp] = skinTempMale }
+            if let lnRMSSD { floors[.lnRMSSD] = lnRMSSD }
+            return floors
+        }
+
+        /// 设了下限的通道数（离 `.none` 的改动数）。
+        var count: Int {
+            [sleepRHR, respiratoryRate, skinTempMale, lnRMSSD].compactMap { $0 }.count
+        }
+    }
+
+    /// 校准用的 AR(1) 系数怎么估。
+    public enum PhiEstimator: Sendable, Hashable {
+        /// 剔除后按天序拼接的残差上做 Yule–Walker，< 30 个估不出取 0（2.11.0；缺陷 4）。
+        case splicedYuleWalkerZeroFallback
+        /// 日历相邻的干净对估 r₁，按 `priorPairs` 对向 `shrinkTarget` 收缩，裁到 `bounds`；< `minimumPairs` 对取目标值
+        ///（`AdjacentPairPhi`，裁定 R-P7-13）。
+        case adjacentPairs(shrinkTarget: Double, priorPairs: Double, minimumPairs: Int, bounds: ClosedRange<Double>)
+    }
+
+    /// 阈值 h 怎么校准（目标 ARL0、k、模拟条数、路径长度、二分与截断不变）。
+    public enum Calibration: Sendable, Hashable {
+        /// AR(1) 模拟、边际方差 1（2.11.0）。
+        case unitVarianceAR1
+        /// AR(1) 模拟、边际 SD = 校准残差的 Qn（≥ 30 个，否则 1）（裁定 R-P7-14 主方案）。
+        case empiricalVarianceAR1
+        /// 平稳块自助法重采用户自己的残差（R0 夜除以 `r0Scale` 后纳入；≥ 60 个才用，否则退回经验方差）（R-P7-14 变体）。
+        case blockBootstrap(meanBlockLength: Double, r0Scale: Double)
+    }
+
+    /// R1「睡眠结构较前一夜变差」的判据。
+    public enum SleepWorsenedCriteria: Sendable, Hashable {
+        /// REM −15 分、TST −30 分、SpO₂ −0.5 点三选一，与前一夜比（2.11.0）。
+        case fixedDeltas
+        /// REM 或 SpO₂ 的滞后基线 z ≤ `threshold` 之一（辅助通道，同一窗与刻度来源），或 TST 比前夜短 ≥ 30 分（裁定 R-P7-16）。
+        case zBased(threshold: Double)
+    }
+
+    /// 确认层次要通道门。
+    public enum GateVariant: Sendable, Hashable {
+        /// 当夜或前 2 夜呼吸率 z ≥ 2，或非 R4 热夜的皮温 z ≥ 2（2.3.0 起）。
+        case current
+        /// 同上，但窗里只有皮温证据时，还要窗里（当夜或前 2 夜）有一夜呼吸率 z ≥ `z`（第 14.H / 16.H 表「门 + 皮温夜要 RR z ≥ 1」）。
+        case skinNightsNeedRespiratory(z: Double)
+    }
+
+    public let scale: ScaleSource
+    public let floors: Floors
+    public let phi: PhiEstimator
+    public let calibration: Calibration
+    /// 未确认的 R1 夜补喂（裁定 R-P7-15）：R1 夜的残差暂存进快照，次夜 R1b 不成立 → 先喂昨夜再喂今夜；成立 → 丢弃。
+    public let feedUnconfirmedR1: Bool
+    public let sleepWorsened: SleepWorsenedCriteria
+    public let gate: GateVariant
+
+    public init(
+        scale: ScaleSource = .mad15,
+        floors: Floors = .none,
+        phi: PhiEstimator = .splicedYuleWalkerZeroFallback,
+        calibration: Calibration = .unitVarianceAR1,
+        feedUnconfirmedR1: Bool = false,
+        sleepWorsened: SleepWorsenedCriteria = .fixedDeltas,
+        gate: GateVariant = .current
+    ) {
+        self.scale = scale
+        self.floors = floors
+        self.phi = phi
+        self.calibration = calibration
+        self.feedUnconfirmedR1 = feedUnconfirmedR1
+        self.sleepWorsened = sleepWorsened
+        self.gate = gate
+    }
+
+    /// ModelEngine 2.11.0 的急性层（A3 之前）。
+    public static let legacy = AcuteTuning()
+
+    /// 唯一的生产值。Task 10：等于 `.legacy`（不改默认值、不升版）。
+    public static let production = legacy
+
+    // MARK: - 预注册网格的候选部件（计划 Task 10；常量在 `EngineParameters.AcuteScale`）
+
+    /// 刻度候选 `qnClean(67, 7, 30)`。
+    public static let qnCleanScale = ScaleSource.qnClean(
+        windowStart: EngineParameters.AcuteScale.cleanWindowStartDays,
+        windowEnd: EngineParameters.AcuteScale.cleanWindowEndDays,
+        minimumNights: EngineParameters.AcuteScale.cleanMinimumNights
+    )
+
+    /// φ 候选：相邻对（0.4, 30, 10, [0, 0.8]）。
+    public static let adjacentPairPhi = PhiEstimator.adjacentPairs(
+        shrinkTarget: EngineParameters.AcuteScale.phiShrinkTarget,
+        priorPairs: EngineParameters.AcuteScale.phiPriorPairs,
+        minimumPairs: EngineParameters.AcuteScale.phiMinimumPairs,
+        bounds: EngineParameters.AcuteScale.phiBounds
+    )
+
+    /// 校准候选：块自助法（均块长 7、R0 ÷ 1.5）。
+    public static let blockBootstrapCalibration = Calibration.blockBootstrap(
+        meanBlockLength: EngineParameters.AcuteScale.bootstrapMeanBlockLength,
+        r0Scale: EngineParameters.AcuteScale.bootstrapR0Scale
+    )
+
+    /// R1 判据候选：z ≤ −1.5。
+    public static let zBasedSleepWorsened = SleepWorsenedCriteria.zBased(
+        threshold: EngineParameters.AcuteScale.sleepWorsenedZThreshold
+    )
+
+    /// 门候选：皮温夜要 RR z ≥ 1。
+    public static let skinNeedsRespiratoryGate = GateVariant.skinNightsNeedRespiratory(
+        z: EngineParameters.AcuteScale.gateSkinRespiratorySupportZ
+    )
+
+    // MARK: - 派生
+
+    /// 相对 `.legacy` 改了几处（预注册平局规则「取改动更少的」：刻度、每个设了的下限、φ、校准、R1 补喂、R1 判据、门各算一处）。
+    public var changesFromLegacy: Int {
+        var changes = floors.count
+        if scale != .mad15 { changes += 1 }
+        if phi != .splicedYuleWalkerZeroFallback { changes += 1 }
+        if calibration != .unitVarianceAR1 { changes += 1 }
+        if feedUnconfirmedR1 { changes += 1 }
+        if sleepWorsened != .fixedDeltas { changes += 1 }
+        if gate != .current { changes += 1 }
+        return changes
+    }
+
+    /// 干净窗要排除急性激活夜：只有 Qn 刻度用它，快照只在这时记黄夜与红夜（`EngineSnapshot.acuteActivity`）。
+    var recordsAcuteActivity: Bool {
+        if case .qnClean = scale { return true }
+        return false
+    }
+
+    /// z 基 R1 判据要的辅助通道。
+    var auxiliaryChannels: Set<AuxiliaryChannel> {
+        if case .zBased = sleepWorsened { return Set(AuxiliaryChannel.allCases) }
+        return []
+    }
+
+    /// `RobustBaseline.assess` 从 t 往回读到的最远的滞后夜（不含皮温 60 日趋势）：Qn 干净窗的起点、或分层窗 49 / 标准窗 21。
+    /// 急性激活的红事件期还要再往前 6 夜（红夜在窗前、事件期伸进窗里）。校准残差备忘按它作废（`EngineRunContext`）。
+    var baselineReach: Int {
+        let standard = max(EngineParameters.Baseline.lutealWindowStartDays, EngineParameters.Baseline.lagStartDays)
+        guard case .qnClean(let windowStart, _, _) = scale else { return standard }
+        return max(standard, windowStart + EngineParameters.AcuteScale.redActivityNights - 1)
+    }
+
+    /// 本设置下 `RobustBaseline.assess` 的刻度参数：`acuteActiveDays` 由调用方按快照的记录与改标算出（只在 Qn 刻度时有用）。
+    /// 公开给 `lr-inspect` 第 9 节按同一口径重算诊断。
+    public func baselineScale(profile: UserProfile, acuteActiveDays: Set<Int>) -> BaselineScale {
+        BaselineScale(
+            source: scale,
+            floors: floors.resolved(for: profile),
+            acuteActiveDays: recordsAcuteActivity ? acuteActiveDays : [],
+            auxiliary: auxiliaryChannels
+        )
+    }
+}

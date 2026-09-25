@@ -37,12 +37,15 @@ public enum AcuteRuleEngine {
 
     private typealias Rules = EngineParameters.AcuteRules
 
+    /// `sleepWorsened`：R1「睡眠结构较前一夜变差」的判据（阶段 7 Task 10，`AcuteTuning`）；缺省 `.fixedDeltas` 即 2.11.0 的规则。
+    /// `.zBased` 读 `baseline.auxiliaryZ`（调用方须让 `RobustBaseline.assess` 算辅助通道）。
     public static func step(
         _ state: inout AcuteRuleState,
         dayIndex: Int,
         baseline: BaselineAssessment?,
         row: FeatureRow,
-        previousRow: FeatureRow?
+        previousRow: FeatureRow?,
+        sleepWorsened criteria: AcuteTuning.SleepWorsenedCriteria = .fixedDeltas
     ) -> AcuteStepOutput {
         // R0 上下文调阈：只看当夜标签，与基线是否存在无关。
         let hasContextLabel = !row.labels.isDisjoint(with: Rules.contextLabels)
@@ -111,7 +114,7 @@ public enum AcuteRuleEngine {
             && (meets(rhrZ, atLeast: Rules.rhrZTrigger) || hrvDepressed)
             && belowCeilingOrUnassessable(.respiratoryRate, baseline: baseline, ceiling: Rules.exogenousRespiratoryZCeiling)
             && belowCeilingOrUnassessable(.skinTemp, baseline: baseline, ceiling: Rules.exogenousSkinTempZCeiling)
-            && sleepWorsened(row: row, previousRow: previousRow)
+            && sleepWorsened(row: row, previousRow: previousRow, baseline: baseline, criteria: criteria)
         if r1Fires {
             state.pendingExogenous = dayIndex
         }
@@ -211,7 +214,27 @@ public enum AcuteRuleEngine {
         return meets(rhrZ, atLeast: Rules.rhrZTrigger)
     }
 
-    /// R1：REM 缩短 ≥ 900 s、总睡眠缩短 ≥ 1800 s、SpO2 下降 ≥ 0.5 点之一，与前一夜比。
+    /// R1 的「睡眠变差」。
+    /// - `.fixedDeltas`（2.11.0）：REM 缩短 ≥ 900 s、总睡眠缩短 ≥ 1800 s、SpO2 下降 ≥ 0.5 点之一，与前一夜比。
+    ///   无前一夜、或任一侧字段缺失（含 `FeatureRow.missing` 占位行）视为该条不成立。
+    /// - `.zBased(threshold)`（阶段 7 Task 10，裁定 R-P7-16）：REM 或 SpO₂ 的滞后基线 z（`baseline.auxiliaryZ`）≤ threshold 之一，
+    ///   或总睡眠比前一夜短 ≥ 1800 s（TST 的夜间噪声约 33 分，与 30 分同量级，保留）。没有辅助 z（缺基线或当夜缺观测）即该条不成立。
+    private static func sleepWorsened(
+        row: FeatureRow, previousRow: FeatureRow?, baseline: BaselineAssessment, criteria: AcuteTuning.SleepWorsenedCriteria
+    ) -> Bool {
+        switch criteria {
+        case .fixedDeltas:
+            return sleepWorsened(row: row, previousRow: previousRow)
+        case .zBased(let threshold):
+            if AuxiliaryChannel.allCases.contains(where: { meets(baseline.auxiliaryZ[$0], atMost: threshold) }) {
+                return true
+            }
+            guard let previousRow, let tst = row.totalSleepTime, let previousTST = previousRow.totalSleepTime else { return false }
+            return previousTST - tst >= Rules.tstReductionMinimum
+        }
+    }
+
+    /// 2.11.0 的判据：REM 缩短 ≥ 900 s、总睡眠缩短 ≥ 1800 s、SpO2 下降 ≥ 0.5 点之一，与前一夜比。
     /// 无前一夜、或任一侧字段缺失（含 `FeatureRow.missing` 占位行）视为该条不成立。
     private static func sleepWorsened(row: FeatureRow, previousRow: FeatureRow?) -> Bool {
         guard let previousRow else { return false }
