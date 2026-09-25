@@ -14,10 +14,16 @@ public protocol EngineRunning: Sendable {
     /// 而不是从第 0 行全量重放（`EngineService` 类型注释「从检查点续跑」）。nil = 不知道变在哪（导入、没有变化），照旧全量。
     /// 必须**不晚于**任何一处变化：拿不准就给更早的时刻。默认实现丢掉它、转发给两参数版本（只实现旧方法的假引擎不用改）。
     func run(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput?
+
+    /// 阶段 7 Task 19：引擎此刻的事后改标（`EngineService.currentRelabels()`，键是绝对行下标）。当天的报告数 7 日窗的有效夜要并上它
+    /// （与 SWC 带同一口径）。默认实现返回空（只实现 `run` 的假引擎不用改）。
+    func currentRelabels() async -> [Int: ContextLabel]
 }
 
 extension EngineRunning {
     public func run(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
         try await run(upTo: cycleID, forceReplay: forceReplay)
     }
+
+    public func currentRelabels() async -> [Int: ContextLabel] { [:] }
 }

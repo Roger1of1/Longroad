@@ -51,9 +51,10 @@ let package = Package(
                 "VitalsCore", "WhoopClient", "Storage", "HealthKitSource", "ModelEngine", "AgeEngine", "SceneEngine", "Insights",
             ]
         ),
+        // 阶段 7 Task 19：加 Insights（结算写的 `dailyReport` 事件解回报告、按库重建的报告与结算时的逐位相同）。
         .testTarget(
             name: "IngestionTests",
-            dependencies: ["Ingestion", "Storage", "HealthKitSource", "ModelEngine", "AgeEngine", "SceneEngine", "WhoopClient"]
+            dependencies: ["Ingestion", "Storage", "HealthKitSource", "ModelEngine", "AgeEngine", "SceneEngine", "WhoopClient", "Insights"]
         ),
         // 阶段 2 计算引擎。只依赖 VitalsCore；不 import SwiftData / HealthKit / os(Global Constraints)。
         //
@@ -154,7 +155,8 @@ let package = Package(
         ),
         .testTarget(
             name: "InspectCoreTests",
-            dependencies: ["InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore"]
+            // 阶段 7 Task 19：加 Insights（第 12 节「数据产品分布」的样本报告）。
+            dependencies: ["InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights"]
         ),
         .executableTarget(name: "lr-inspect", dependencies: ["InspectCore"]),
         // 规格 13 的误报率回放（阶段 3 承接清单第一节第 9 条）。不是 product、project.yml 不链接它：不进 app。

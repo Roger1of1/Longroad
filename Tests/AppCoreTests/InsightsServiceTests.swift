@@ -1,0 +1,274 @@
+import ActionEngine
+import AgeEngine
+import Foundation
+import Ingestion
+import Insights
+import ModelEngine
+import SceneEngine
+import Storage
+import Synchronization
+import Testing
+import VitalsCore
+@testable import AppCore
+
+/// `InsightsService`（阶段 7 Task 19）：补齐当天的报告（动作行、数据说明）、升版后按库重算历史报告并标注、详情读口，以及触发中枢里的顺序与时限。
+@Suite("InsightsService：补齐、升版重算、读口与触发中枢里的位置", .serialized)
+struct InsightsServiceTests {
+
+    /// 可拨的外部量：跨源状态、换设备时刻；`crossSource` 被调时顺手记下「那一刻库里有没有动作决定 / 场景快照」（触发中枢的顺序测试用）。
+    final class Sources: Sendable {
+        struct Observation: Equatable {
+            let decisions: Int
+            let snapshots: Bool
+        }
+
+        private let state = Mutex<(inconsistent: Bool, changes: [Date], hang: Bool, observations: [Observation])>((false, [], false, []))
+        private let store: VitalsStore
+
+        init(store: VitalsStore) { self.store = store }
+
+        func set(inconsistent: Bool = false, changes: [Date] = [], hang: Bool = false) {
+            state.withLock { $0 = (inconsistent, changes, hang, $0.observations) }
+        }
+
+        var observations: [Observation] { state.withLock { $0.observations } }
+
+        var sources: InsightsSources {
+            InsightsSources(
+                relabels: { [:] },
+                crossSource: {
+                    let decisions = (try? await self.store.events(kind: AppCoreConstants.Action.decisionEventKind).count) ?? -1
+                    let snapshots = ((try? await self.store.latestSceneSnapshot()) ?? nil) != nil
+                    let (inconsistent, hang) = self.state.withLock { state in
+                        state.observations.append(Observation(decisions: decisions, snapshots: snapshots))
+                        return (state.inconsistent, state.hang)
+                    }
+                    if hang { try? await Task.sleep(for: .seconds(30)) }
+                    let state: CrossSourceRHRState = inconsistent
+                        ? .shifted(since: "2026-02-20", offset: 4, band: -1...9, recentMedian: 12)
+                        : .consistent(offset: 4, band: -1...9)
+                    return CrossSourceRHRStatus(latestDate: nil, recentDifferences: [], state: state, unusualOffset: false)
+                },
+                hardwareChanges: { self.state.withLock { $0.changes } }
+            )
+        }
+    }
+
+    private static let oldVersions = EngineVersions(
+        model: "0.0.1", age: AgeEngine.version, scene: SceneEngine.version, action: "1.0.0", insights: Insights.version
+    )
+
+    /// 按库重建第 `day` 天的报告输入（`ActionFixtures` 的库）；`output` 给了就换掉引擎输出（行的标签随之）。
+    private func inputs(
+        _ store: VitalsStore, day: Int, generatedAt: Date, versions: EngineVersions, output: DailyEngineOutput? = nil
+    ) async throws -> ReportInputs {
+        let history = try await ReportHistory.load(store: store)
+        let base = try #require(DailyReportAssembler.rebuiltInputs(
+            cycleID: CycleID(ActionFixtures.cycleID(day)), history: history, settlementKind: .final, generatedAt: generatedAt,
+            versions: versions, relabels: [:]
+        ))
+        guard let output else { return base }
+        return ReportInputs(
+            settlementKind: base.settlementKind, generatedAt: base.generatedAt, versions: base.versions,
+            row: FeatureRow(
+                cycle: ActionFixtures.cycle(day, draft: ActionFixtures.Day(), isOpen: day == 0), mainSleep: base.mainSleep,
+                recovery: RecoveryRecord(
+                    cycleID: output.cycleID, sleepID: SleepID("s\(day)"), scoreState: .scored, userCalibrating: false, restingHeartRate: 50,
+                    hrvRMSSD: 60, spo2Percentage: nil, skinTempCelsius: nil, updatedAt: generatedAt
+                ),
+                labels: output.labels
+            ),
+            output: output, mainSleep: base.mainSleep, apple: base.apple, isAgeCalibrating: base.isAgeCalibrating,
+            validHRVNights: base.validHRVNights, validNightsInWeek: base.validNightsInWeek
+        )
+    }
+
+    private static func output(day: Int, dayIndex: Int, band: BandPosition, rolling: Double?) -> DailyEngineOutput {
+        DailyEngineOutput(
+            cycleID: CycleID(ActionFixtures.cycleID(day)), dayIndex: dayIndex, activeLayers: ActionFixtures.allLayers, labels: [],
+            features: [:], baselineZ: [:], acute: .none, acuteIsYellow: false, cusumStatistic: 0, cusumIsRed: false, band: band,
+            swcRolling7Mean: rolling, longTermFindings: [], behaviorFindings: [], degradations: []
+        )
+    }
+
+    // MARK: - 补齐
+
+    @Test("补齐：今天的动作行（最后一条决定）、数据说明（跨源偏了、28 天内换过设备）、动作版本；决定画面的字段不动；同内容不再落")
+    func enrichmentAddsActionAndNotes() async throws {
+        let store = try Fixture.makeStore()
+        try await ActionFixtures.seed(store, days: -29...0) { day, draft in
+            if day == 0 { draft.band = .below }
+        }
+        let now = Fixture.at(day: 0, hour: 8)
+        let actions = ActionService(
+            store: store, sources: FakeActionSources().sources, defaults: makeDefaults(), profile: ActionFixtures.profile, now: { now },
+            calendar: Fixture.calendar
+        )
+        await actions.afterSettlement()
+        let decision = try #require(try await ActionFixtures.decisions(store).last)
+        let core = DailyReportBuilder.build(
+            try await inputs(store, day: 0, generatedAt: Fixture.at(day: 0, hour: 7.5), versions: DailyReportAssembler.coreVersions)
+        )
+        try await DailyReportLog.append(core, at: Fixture.at(day: 0, hour: 7.5), store: store)
+
+        let sources = Sources(store: store)
+        sources.set(inconsistent: true, changes: [Fixture.at(day: -3, hour: 12), Fixture.at(day: -40, hour: 12)])
+        let service = InsightsService(store: store, sources: sources.sources, preferences: makeDefaults(), now: { now })
+        let report = try #require(await service.afterSettlement(cycleID: CycleID("c0")))
+        #expect(report.action == InsightsInputsBuilder.actionLine(decision))
+        #expect(report.action?.actionKey == ActionID.easyDay.rawValue && report.action?.parameter == nil)
+        #expect(report.dataNotes == [
+            DataNote(kind: .crossSourceShifted), DataNote(kind: .deviceChanged, since: LocalDay(date: Fixture.at(day: -3, hour: 12), calendar: Fixture.calendar)),
+        ])
+        #expect(report.versions == InsightsService.currentVersions)
+        #expect(report.haze == core.haze && report.readiness == core.readiness && report.confidence == core.confidence)
+        #expect(report.generatedAt == core.generatedAt && report.revision == nil)
+        #expect(await service.report(for: CycleID("c0")) == report)
+
+        #expect(await service.afterSettlement(cycleID: CycleID("c0")) == report)
+        #expect(try await store.events(kind: DailyReport.eventKind).count == 2, "核心一条 + 补齐一条；同内容不再落")
+    }
+
+    @Test("补齐：这个周期没有报告（旧周期、报告核心没建成）→ nil、什么都不落")
+    func noReportNoEnrichment() async throws {
+        let store = try Fixture.makeStore()
+        let service = InsightsService(store: store, sources: Sources(store: store).sources, preferences: makeDefaults(), now: { Date() })
+        #expect(await service.afterSettlement(cycleID: CycleID("c0")) == nil)
+        #expect(try await store.events(kind: DailyReport.eventKind).isEmpty)
+    }
+
+    @Test("数据说明：跨源一致、没换设备 → 空；换设备早于 28 天 → 不说；恰在第 28 天 → 说")
+    func dataNotesWindow() {
+        let day = LocalDay(year: 2026, month: 3, day: 1)
+        let calendar = Calendar.deterministic(offset: 0)
+        func at(_ local: LocalDay) -> Date { Date(timeIntervalSince1970: TimeInterval(local.dayNumber) * 86_400 + 3_600) }
+        #expect(InsightsInputsBuilder.dataNotes(crossSource: nil, hardwareChanges: [], day: day, calendar: calendar).isEmpty)
+        #expect(InsightsInputsBuilder.dataNotes(
+            crossSource: CrossSourceRHRStatus(
+                latestDate: nil, recentDifferences: [], state: .consistent(offset: 4, band: -1...9), unusualOffset: false
+            ),
+            hardwareChanges: [at(day.adding(days: -28))], day: day, calendar: calendar
+        ).isEmpty)
+        #expect(InsightsInputsBuilder.dataNotes(crossSource: nil, hardwareChanges: [at(day.adding(days: -27))], day: day, calendar: calendar)
+            == [DataNote(kind: .deviceChanged, since: day.adding(days: -27))])
+    }
+
+    // MARK: - 升版重算
+
+    @Test("升版：旧版本的历史报告按库重算、全部带 engineUpgraded；上过屏的档粘住，没上过屏的换成新档；同一进程只查一次")
+    func engineUpgradeRecomputesHistory() async throws {
+        let store = try Fixture.makeStore()
+        try await ActionFixtures.seed(store, days: -29...0)
+        // 旧引擎：第 −3…−1 天带上（Go），第 −2 天上过屏。
+        for day in -3 ... -1 {
+            let settledAt = Fixture.at(day: day, hour: 7.5)
+            let old = DailyReportBuilder.build(try await inputs(
+                store, day: day, generatedAt: settledAt, versions: Self.oldVersions,
+                output: Self.output(day: day, dayIndex: day + 29, band: .above, rolling: 4.3)
+            )).enriched(bodyAge: nil, action: ActionLineFact(actionKey: "E", variant: 0, sourceKey: nil, parameter: nil, basisDays: nil),
+                        feel: nil, dataNotes: [DataNote(kind: .deviceChanged)], actionVersion: "1.0.0")
+            #expect(old.displayTier == .go)
+            try await DailyReportLog.append(old, at: settledAt, store: store)
+            if day == -2 { try await DailyReportLog.markShown(old, at: settledAt.addingTimeInterval(60), store: store) }
+        }
+        // 新引擎的全量重放：每天的 engineRun 重写（带下）。
+        let upgradeAt = Fixture.at(day: 0, hour: 7.4)
+        for day in -29...0 {
+            try await store.appendEvent(
+                cycleID: ActionFixtures.cycleID(day), kind: EngineService.engineRunEventKind,
+                detail: try JSONEncoder().encode(Self.output(day: day, dayIndex: day + 29, band: .below, rolling: 4.0)), at: upgradeAt
+            )
+        }
+        let today = DailyReportBuilder.build(
+            try await inputs(store, day: 0, generatedAt: Fixture.at(day: 0, hour: 7.5), versions: DailyReportAssembler.coreVersions)
+        )
+        try await DailyReportLog.append(today, at: Fixture.at(day: 0, hour: 7.5), store: store)
+
+        let now = Fixture.at(day: 0, hour: 8)
+        let service = InsightsService(store: store, sources: Sources(store: store).sources, preferences: makeDefaults(), now: { now })
+        _ = await service.afterSettlement(cycleID: CycleID("c0"))
+
+        for day in -3 ... -1 {
+            let report = try #require(try await DailyReportLog.latest(store: store, cycleID: CycleID(ActionFixtures.cycleID(day))))
+            #expect(report.versions == InsightsService.currentVersions)
+            #expect(report.readiness?.sustainedTier == .care)
+            #expect(report.action?.actionKey == "E" && report.dataNotes == [DataNote(kind: .deviceChanged)], "补齐的字段沿用旧报告")
+            if day == -2 {
+                #expect(report.displayTier == .go)
+                #expect(report.revision == ReportRevision(shownTier: .go, recomputedTier: .care, reason: .engineUpgraded, at: now))
+            } else {
+                #expect(report.displayTier == .care)
+                #expect(report.revision == ReportRevision(shownTier: nil, recomputedTier: .care, reason: .engineUpgraded, at: now))
+            }
+        }
+        let count = try await store.events(kind: DailyReport.eventKind).count
+        #expect(count == 3 + 1 + 3 + 1, "旧 3 + 今天核心 1 + 重算 3 + 今天补齐 1")
+        _ = await service.afterSettlement(cycleID: CycleID("c0"))
+        let fresh = InsightsService(store: store, sources: Sources(store: store).sources, preferences: makeDefaults(), now: { now })
+        _ = await fresh.afterSettlement(cycleID: CycleID("c0"))
+        #expect(try await store.events(kind: DailyReport.eventKind).count == count, "重算过的已是当前版本，不再重算")
+
+        let range = LocalDay(date: Fixture.at(day: -3, hour: 0), calendar: Fixture.calendar)...LocalDay(date: Fixture.at(day: -2, hour: 0), calendar: Fixture.calendar)
+        #expect(await service.reports(days: range).map(\.cycleID) == [CycleID("c-2"), CycleID("c-1")])
+    }
+
+    // MARK: - 触发中枢
+
+    @Test("TriggerHub 调用顺序：报告一步在动作决定之后、场景刷新之前；非成功结算不调")
+    func triggerHubOrder() async throws {
+        let store = try Fixture.makeStore()
+        try await ActionFixtures.seed(store, days: -19...0) { day, draft in
+            if day == 0 { draft.band = .below }
+        }
+        let core = DailyReportBuilder.build(
+            try await inputs(store, day: 0, generatedAt: Fixture.at(day: 0, hour: 7.5), versions: DailyReportAssembler.coreVersions)
+        )
+        try await DailyReportLog.append(core, at: Fixture.at(day: 0, hour: 7.5), store: store)
+        let scene = try await SceneServiceTests.Harness(store: store)
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        let actions = ActionService(
+            store: store, sources: FakeActionSources().sources, defaults: scene.defaults, profile: ActionFixtures.profile,
+            now: scene.clock.closure, calendar: Fixture.calendar
+        )
+        let sources = Sources(store: store)
+        let insights = InsightsService(store: store, sources: sources.sources, preferences: scene.defaults, now: scene.clock.closure)
+        let coordinator = FakeSettlementPerformer(result: .settled(CycleID("c0")))
+        let hub = TriggerHub(
+            coordinator: coordinator, scene: scene.service, health: scene.health, now: scene.clock.closure, actions: actions,
+            insights: insights
+        )
+        await hub.appBecameActive()
+        #expect(sources.observations == [Sources.Observation(decisions: 1, snapshots: false)], "动作已决定、场景还没刷")
+        #expect(try await store.latestSceneSnapshot() != nil)
+        #expect(try await DailyReportLog.latest(store: store, cycleID: CycleID("c0"))?.action?.actionKey == ActionID.easyDay.rawValue)
+
+        for result in [SettlementResult.alreadySettled(CycleID("c0")), .pending(nextAttempt: nil), .noData, .needsReauthorization] {
+            await coordinator.setResult(result)
+            await hub.protectedDataAvailable()
+        }
+        #expect(sources.observations.count == 1, "非成功结算不调报告一步")
+    }
+
+    @Test("TriggerHub：报告一步超时不挡场景（在飞的那次不等）", .timeLimit(.minutes(1)))
+    func triggerHubTimeout() async throws {
+        let store = try Fixture.makeStore()
+        let scene = try await SceneServiceTests.Harness(store: store)
+        try await scene.seedNormalDay()
+        await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        try await DailyReportLog.append(
+            ReportSceneConsistencyTests.report(haze: .complete, tier: .go), at: Fixture.at(day: 0, hour: 7.5), store: store
+        )
+        let sources = Sources(store: store)
+        sources.set(hang: true)
+        let insights = InsightsService(store: store, sources: sources.sources, preferences: scene.defaults, now: scene.clock.closure)
+        let hub = TriggerHub(
+            coordinator: FakeSettlementPerformer(result: .settled(CycleID("cycle-0"))), scene: scene.service, health: scene.health,
+            now: scene.clock.closure, insights: insights, insightsTimeout: 0.2
+        )
+        let started = Date()
+        await hub.appBecameActive()
+        #expect(Date().timeIntervalSince(started) < 10)
+        #expect(sources.observations.count == 1)
+        #expect(try await scene.latestSnapshot().snapshot.base.slopeTier == .flat, "场景照刷，按结算写下的报告画")
+    }
+}

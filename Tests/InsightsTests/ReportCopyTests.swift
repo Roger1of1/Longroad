@@ -51,7 +51,7 @@ struct ReportCopyTests {
         #expect(ReportCopy.genericEverydayReasons.zhHans.hasPrefix("常见的日常原因"))
     }
 
-    @Test("渲染：同一报告两次渲染逐字相同（确定性）；顺序是 haze 原因、置信、暂定、没有明显原因、身体不适、常见原因；数字只来自占位符")
+    @Test("渲染：同一报告两次渲染逐字相同（确定性）；顺序是 haze 原因、置信、暂定、身体不适、常见原因、修订（T19）；数字只来自占位符")
     func renderingIsDeterministic() {
         let report = ContractFixtures.report
         for language in CopyLanguage.allCases {
@@ -59,7 +59,7 @@ struct ReportCopyTests {
         }
         #expect(ReportRenderer.lines(for: report, language: .en) == [
             ReportCopy.hazeWatchWearLow.en, ReportCopy.hazeBodyAgeCalibrating.en, ReportCopy.confidenceHigh.en,
-            ReportCopy.userMarkedUnwell.en, ReportCopy.genericEverydayReasons.en,
+            ReportCopy.userMarkedUnwell.en, ReportCopy.genericEverydayReasons.en, ReportCopy.revisionEngineUpgraded.en,
         ])
         let tentative = ReportRenderer.lines(for: ContractFixtures.reportEmpty, language: .zhHans)
         #expect(tentative == [ReportCopy.hazeAwaitingScore.zhHans, "还在认识你的范围：已有 0 夜，需要 21 夜"])

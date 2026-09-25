@@ -34,4 +34,9 @@ public enum SettlementDegradation {
     ///（如 `"CN:2027"`），每个 (区域, 年) 一条；夜锚点日到了 12 月 1 日而表仍不覆盖次年时提前落次年那一条（表更新是发布任务，
     /// `HolidayRegion.renewalReminderMonth`）。WORLD 不落。由 `EngineService` 只对本次写了事件的行查（与 R-17-4 同一集合）。
     public static let holidayYearNotCovered = "holiday.yearNotCovered"
+
+    /// 当天的报告核心没建成（阶段 7 Task 19，计划「命名与版本」的新 degraded key）：引擎没有当夜输出、数夜数或读上屏记号的库读失败、
+    /// 编码失败。结算照写，`statusTier` 退回持续档（年龄引擎的状态项），不落 `dailyReport`；画面没有这行结算自己的报告，按结算画——
+    /// 两边都是持续档（裁定 R-P7-3 的失败隔离）。记在被结算的周期名下。
+    public static let reportFailed = "insights.reportFailed"
 }

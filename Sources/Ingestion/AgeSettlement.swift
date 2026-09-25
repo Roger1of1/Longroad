@@ -16,6 +16,10 @@ public struct AgeSettlement: Sendable, Equatable {
     /// `AgeLineFormatter.line(...)` 的结果；校准中为「校准中」。
     public let ageLine: String
 
+    /// 持续档（阶段 7 Task 19：年龄引擎交出、不再直接决定 `DailySettlement.statusTier`——那一列写报告的显示档，裁定 R-P7-3）。
+    /// T16 之前没有滞回，就是状态项的四档；报告核心没建成时结算退回它。
+    public var sustainedTier: StatusTier? { status.tier }
+
     public init(daily: DailyMicrolives, ladder: MicrolifeLadder, weekly: BaselineAgeEstimate, status: StatusAdjustment, ageLine: String) {
         self.daily = daily
         self.ladder = ladder

@@ -1,5 +1,6 @@
 import Foundation
 import Ingestion
+import Insights
 import ModelEngine
 import Storage
 import VitalsCore
@@ -35,6 +36,12 @@ public struct InspectDataset: Sendable {
     public let ageWeeklyEvents: [AgeWeeklyEvent]
     /// `activityEquivalents` 事件（按记录时刻升序；解不开的跳过）。第 5 节的非步数当量天数占比（阶段 7 Task 7）。
     public let activityEvents: [ActivityEquivalentsEvent]
+    /// 阶段 7 Task 19：每个周期此刻有效的每日报告（`dailyReport` 事件的最后一条，`DailyReportLog`），按当地日升序。
+    public let dailyReports: [DailyReport]
+    /// 每个周期的 `dailyReport` 事件条数（修正、补齐、升版重算都会多一条），键是周期号。
+    public let dailyReportEventCounts: [String: Int]
+    /// 记过「档上过屏」的周期数（`dailyReportShown`）。
+    public let reportShownCycles: Int
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -42,8 +49,12 @@ public struct InspectDataset: Sendable {
         degradedEvents: [DegradedEvent], undecodableDegradedEvents: Int, eventCount: Int,
         rawCounts: [String: Int], storedSnapshot: StoredSnapshot?, source: StoreSource,
         settings: InspectSettings = .notProvided,
-        ageWeeklyEvents: [AgeWeeklyEvent] = [], activityEvents: [ActivityEquivalentsEvent] = []
+        ageWeeklyEvents: [AgeWeeklyEvent] = [], activityEvents: [ActivityEquivalentsEvent] = [],
+        dailyReports: [DailyReport] = [], dailyReportEventCounts: [String: Int] = [:], reportShownCycles: Int = 0
     ) {
+        self.dailyReports = dailyReports
+        self.dailyReportEventCounts = dailyReportEventCounts
+        self.reportShownCycles = reportShownCycles
         self.cycles = cycles
         self.sleeps = sleeps
         self.recoveries = recoveries

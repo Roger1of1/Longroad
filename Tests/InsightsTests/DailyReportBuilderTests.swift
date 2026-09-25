@@ -1,0 +1,188 @@
+import Foundation
+import ModelEngine
+import Testing
+import VitalsCore
+@testable import Insights
+
+/// 每日报告的组装（Task 19，裁定 R-P7-3…6）。
+@Suite("DailyReportBuilder：覆盖、haze、置信、暂定基线、显示档与唯一来源的不变式")
+struct DailyReportBuilderTests {
+
+    typealias F = ReportFixtures
+
+    @Test("组装：一切正常的带上 → haze 清、置信 high、显示档 = 持续档 = Go，7 日均值照填，贡献因素留给 T20")
+    func completeDay() throws {
+        let report = DailyReportBuilder.build(F.inputs(output: F.output(band: .above, rolling: 4.3)))
+        #expect(report.haze == .clear)
+        #expect(report.confidence == .high)
+        let readiness = try #require(report.readiness)
+        #expect(readiness.displayTier == .go)
+        #expect(readiness.sustainedTier == .go)
+        #expect(readiness.rawTier == .go)
+        #expect(readiness.displayAdjustment == nil)
+        #expect(readiness.rolling7LnRMSSD == 4.3)
+        #expect(readiness.contributors.isEmpty && readiness.bandPosition == nil && readiness.band == nil && readiness.tierChange == nil)
+        #expect(readiness.driver == .noClearDriver)
+        #expect(report.baseline == BaselineDepth(validHRVNights: 60, bandEstablished: true))
+        #expect(report.settlementKind == .final && report.revision == nil && report.offSignal == .none)
+        #expect(report.cycleID == CycleID("c1") && report.generatedAt == F.settledAt)
+    }
+
+    @Test("组装：未打分 → haze 全（unscorable）、readiness nil、confidence nil")
+    func unscoredNight() {
+        let report = DailyReportBuilder.build(F.inputs(recovery: F.recovery(scored: false)))
+        #expect(report.haze == .full([.unscorable]))
+        #expect(report.readiness == nil)
+        #expect(report.confidence == nil)
+        #expect(report.coverage.hrvQuality == .missing)
+    }
+
+    @Test("组装：佩戴不足 → haze 部分（watchWearLow）、readiness 照出；HealthKit 读不到 → appleDataUnavailable；身体年龄校准中 → bodyAgeCalibrating")
+    func partialHaze() {
+        let low = DailyReportBuilder.build(F.inputs(output: F.output(band: .above), apple: F.apple(buckets: 119)))
+        #expect(low.haze == .partial([.watchWearLow]))
+        #expect(low.coverage.watchWearHours == 119 * 5.0 / 60)
+        let unread = DailyReportBuilder.build(F.inputs(output: F.output(band: .below), apple: nil))
+        #expect(unread.haze == .partial([.appleDataUnavailable]))
+        let calibrating = DailyReportBuilder.build(F.inputs(output: F.output(band: .above), calibrating: true))
+        #expect(calibrating.haze == .partial([.bodyAgeCalibrating]))
+        // 裁定 R-P7-E4：这三个部分原因只关小人，坡度照常——置信不因它们降，显示档不向 Steady 收。
+        #expect(low.confidence == .high && low.readiness?.displayTier == .go && low.readiness?.displayAdjustment == nil)
+        #expect(unread.confidence == .high && unread.readiness?.displayTier == .care)
+        #expect(calibrating.confidence == .high && calibrating.readiness?.displayTier == .go)
+    }
+
+    @Test("置信看的 haze（R-P7-E4）：全的原样；部分的只留关系到 HRV 读数的原因（目前没有 → 清）")
+    func readinessHaze() {
+        #expect(DailyReportBuilder.readinessHaze(.full([.unscorable, .watchWearLow])) == .full([.unscorable, .watchWearLow]))
+        #expect(DailyReportBuilder.readinessHaze(.partial([.watchWearLow, .appleDataUnavailable, .bodyAgeCalibrating])) == .clear)
+        #expect(DailyReportBuilder.readinessHaze(.clear) == .clear)
+        #expect(InsightsConstants.Confidence.readinessPartialReasons.isEmpty)
+    }
+
+    @Test("组装：暂定基线（累计有效夜 20）→ baseline.isTentative、置信 low；21 → 不暂定")
+    func tentativeBaseline() {
+        let tentative = DailyReportBuilder.build(F.inputs(output: F.output(band: .below), hrvNights: 20))
+        #expect(tentative.baseline.isTentative)
+        #expect(tentative.confidence == .low)
+        #expect(tentative.readiness?.displayTier == .steady)
+        #expect(tentative.readiness?.displayAdjustment == .lowConfidence)
+        let settled = DailyReportBuilder.build(F.inputs(output: F.output(band: .below), hrvNights: 21))
+        #expect(!settled.baseline.isTentative)
+        #expect(settled.readiness?.displayTier == .care)
+    }
+
+    @Test("组装：临时结算 → settlementKind provisional、haze 全（awaitingScore），与「基线暂定」分开（R-P7-4）")
+    func provisionalIsNotTentative() {
+        let report = DailyReportBuilder.build(F.inputs(kind: .provisional, recovery: F.recovery(scored: false)))
+        #expect(report.settlementKind == .provisional)
+        #expect(report.haze == .full([.awaitingScore]))
+        #expect(!report.baseline.isTentative)
+        #expect(report.readiness == nil)
+    }
+
+    @Test("组装：带层未激活 → bandNotEstablished；有 7 日均值却没有带 → bandNotEstablished；带在、7 日均值缺 → weekWindowThin")
+    func bandAndWeekWindow() {
+        let inactive = DailyReportBuilder.build(F.inputs(output: F.output(band: .unavailable, swcBand: false, rolling: nil)))
+        #expect(inactive.haze == .full([.bandNotEstablished]))
+        #expect(!inactive.baseline.bandEstablished)
+        let noBand = DailyReportBuilder.build(F.inputs(output: F.output(band: .unavailable, rolling: 4.1)))
+        #expect(noBand.haze == .full([.bandNotEstablished]))
+        let thin = DailyReportBuilder.build(F.inputs(output: F.output(band: .unavailable, rolling: nil), weekNights: 2))
+        #expect(thin.haze == .full([.weekWindowThin]))
+        #expect(thin.baseline.bandEstablished)
+        #expect(thin.readiness == nil && thin.confidence == nil)
+    }
+
+    @Test("组装：TRAVEL → travelNotAssessed；急性黄 → 持续档 Recover；7 日窗 4 夜 → medium；慢波 29 分 → medium")
+    func travelAcuteAndMedium() {
+        #expect(DailyReportBuilder.build(F.inputs(output: F.output(labels: [.travel]))).haze == .full([.travelNotAssessed]))
+        let yellow = DailyReportBuilder.build(F.inputs(output: F.output(band: .above, yellow: true)))
+        #expect(yellow.readiness?.sustainedTier == .recover && yellow.readiness?.displayTier == .recover)
+        #expect(DailyReportBuilder.build(F.inputs(weekNights: 4)).confidence == .medium)
+        #expect(DailyReportBuilder.build(F.inputs(mainSleep: F.sleep(slowWave: 29 * 60))).confidence == .medium)
+    }
+
+    @Test("组装：引擎说 7 日均值可评估时，计数按至少 3 夜算（「够不够」以引擎为准，计数只再分 3–4 与 ≥ 5）")
+    func weekNightsFloorWhenEvaluable() {
+        #expect(DailyReportBuilder.build(F.inputs(weekNights: 1)).confidence == .medium)
+    }
+
+    @Test("组装：报告的当地日 = 行的夜锚点日（周期开始 − 12 h，按周期自己的时区）")
+    func reportDay() {
+        // 周期开始于 2026-09-21T14:13:20Z：UTC 夜锚点 02:13 → 09-21；+10 h 下开始于当地 09-22 00:13、锚点 09-21 12:13 → 09-21；
+        // −15 h 下开始于当地 09-20 23:13、锚点 09-20 11:13 → 09-20。
+        #expect(DailyReportBuilder.build(F.inputs()).day == LocalDay(year: 2026, month: 9, day: 21))
+        #expect(DailyReportBuilder.build(F.inputs(offset: 10 * 3_600)).day == LocalDay(year: 2026, month: 9, day: 21))
+        #expect(DailyReportBuilder.build(F.inputs(offset: -15 * 3_600)).day == LocalDay(year: 2026, month: 9, day: 20))
+    }
+
+    @Test("确定性：同一输入两次组装逐位相同（含编码字节）")
+    func deterministic() throws {
+        let inputs = F.inputs(output: F.output(band: .below, rolling: 3.9), apple: F.apple(buckets: 80), hrvNights: 18)
+        let first = DailyReportBuilder.build(inputs)
+        let second = DailyReportBuilder.build(inputs)
+        #expect(first == second)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        #expect(try encoder.encode(first) == encoder.encode(second))
+    }
+
+    @Test("唯一来源的不变式（性质测试）：显示档为 nil ⇔ haze 全 ⇔ 置信 nil；持续档 nil 时 haze 必有一个「全」的原因")
+    func displayTierNilIffHazeFull() {
+        var generator = SplitMix(seed: 20260925)
+        for _ in 0..<2_000 {
+            let bands: [BandPosition] = [.above, .within, .below, .unavailable]
+            let labels: Set<ContextLabel> = generator.next() % 5 == 0 ? [.travel] : (generator.next() % 4 == 0 ? [.weekend] : [])
+            let output = F.output(
+                band: bands[Int(generator.next() % 4)], swcBand: generator.next() % 5 != 0,
+                rolling: generator.next() % 4 == 0 ? nil : 4.1, labels: labels, yellow: generator.next() % 9 == 0,
+                red: generator.next() % 13 == 0
+            )
+            let kind: SettlementKind = [.final, .provisional, .corrected][Int(generator.next() % 3)]
+            let inputs = F.inputs(
+                kind: kind, output: output, recovery: F.recovery(scored: generator.next() % 6 != 0, calibrating: generator.next() % 8 == 0),
+                mainSleep: generator.next() % 10 == 0 ? nil : F.sleep(slowWave: generator.next() % 3 == 0 ? 600 : 5_400),
+                apple: generator.next() % 5 == 0 ? nil : F.apple(buckets: Int(generator.next() % 200)),
+                calibrating: generator.next() % 6 == 0, hrvNights: Int(generator.next() % 60), weekNights: Int(generator.next() % 8)
+            )
+            let report = DailyReportBuilder.build(inputs)
+            #expect((report.readiness == nil) == report.haze.isFull)
+            #expect((report.confidence == nil) == report.haze.isFull)
+            if DailyReportBuilder.sustainedTier(output: output, row: inputs.row) == nil {
+                #expect(report.haze.isFull)
+            }
+        }
+    }
+
+    @Test("夜数：7 日窗只数最后 7 行里检测器可用、有 ln rMSSD、标签不在带的排除集里的夜；累计有效 HRV 夜不看标签")
+    func nightCounter() {
+        func row(scored: Bool = true, calibrating: Bool = false, hrv: Double? = 60, labels: Set<ContextLabel> = []) -> FeatureRow {
+            FeatureRow(
+                cycle: F.cycle(), mainSleep: nil, recovery: F.recovery(scored: scored, calibrating: calibrating, hrv: hrv), labels: labels
+            )
+        }
+        let rows = [row(), row(), row(labels: [.travel]), row(labels: [.exogenous]), row(labels: [.weekend, .training]),
+                    row(scored: false), row(calibrating: true), row(hrv: 0), row()]
+        // 最后 7 行：travel、exogenous 排除；weekend + training 算；未打分、校准、HRV 0 不算；最后一行算。
+        #expect(ReportNightCounter.validNightsInWeek(rows: rows) == 2)
+        #expect(ReportNightCounter.validNightsInWeek(rows: Array(rows.prefix(2))) == 2)
+        let recoveries = [F.recovery(), F.recovery(scored: false), F.recovery(calibrating: true), F.recovery(hrv: 0), F.recovery(hrv: nil)]
+        #expect(ReportNightCounter.validHRVNights(recoveries: recoveries) == 1)
+    }
+}
+
+/// 测试用的确定性伪随机（SplitMix64）。
+struct SplitMix {
+    private var state: UInt64
+
+    init(seed: UInt64) { state = seed }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}

@@ -7,10 +7,13 @@ public enum ReportRenderer {
 
     /// 目录（T19–T25 往里加句子）。
     public static func catalog() -> [CopyEntry] {
-        ReportCopy.catalog
+        ReportCopy.catalog + ReportCopy.revisionCatalog
     }
 
-    /// 一份报告的骨架句，按固定顺序：haze 原因、置信、基线暂定、没有明显原因、身体不适、常见的日常原因。
+    /// 一份报告的句子，按固定顺序：haze 原因、置信、基线暂定、身体不适、常见的日常原因、修订（Task 19）。
+    ///
+    /// 「今天没有明显原因」由 T20 的贡献因素排序给出：T19 的报告还没排过贡献因素（`contributors` 为空、`driver` 取 `.noClearDriver`），
+    /// 这时说「没有明显原因」就是没看就下结论，所以 T20 之前不渲染这一句（裁定 R-P7-E1）。
     public static func lines(for report: DailyReport, language: CopyLanguage) -> [String] {
         var lines = report.haze.reasons.map { ReportCopy.haze($0).text(language) }
         if let confidence = report.confidence {
@@ -22,14 +25,14 @@ public enum ReportRenderer {
                 "needed": String(InsightsConstants.Readiness.tentativeBelowValidNights),
             ]))
         }
-        if report.readiness?.driver == .noClearDriver {
-            lines.append(ReportCopy.noClearDriver.text(language))
-        }
         if report.offSignal.userMarkedUnwell {
             lines.append(ReportCopy.userMarkedUnwell.text(language))
         }
         if report.offSignal.showsGenericReasons {
             lines.append(ReportCopy.genericEverydayReasons.text(language))
+        }
+        if let revision = report.revision {
+            lines.append(ReportCopy.revision(revision).text(language))
         }
         return lines
     }

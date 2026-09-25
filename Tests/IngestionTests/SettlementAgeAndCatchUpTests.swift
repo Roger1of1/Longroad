@@ -132,7 +132,9 @@ struct SettlementAgeAndCatchUpTests {
         #expect(settlement.microlivesUpper == 2.5)
         #expect(settlement.baselineAgeLower == -4)
         #expect(settlement.baselineAgeUpper == -1)
-        #expect(settlement.statusTier == StatusTier.go.rawValue)
+        // 阶段 7 Task 19：列写报告的显示档，不再照抄年龄引擎的四档。假引擎的带层未激活 → 报告 haze 全（带未建立）、没有显示档 →
+        // 列取缺省 steady（没有上一行可保持）；年龄引擎给的 .go 不进这一列（它是持续档，只在报告核心没建成时才退回它）。
+        #expect(settlement.statusTier == StatusTier.steady.rawValue)
         #expect(settlement.contextLabels == ["WEEKEND"])
         #expect(settlement.headline == "比实际 −2 岁 (36–40)")
         #expect(settlement.advice == "")
@@ -231,18 +233,27 @@ struct SettlementAgeAndCatchUpTests {
         #expect(settlement.statusAdjustmentYears == 0)
     }
 
-    @Test("四档缺失时 statusTier 列保持最新一行的值")
+    @Test("显示档缺失时 statusTier 列保持最新一行的值（阶段 7 Task 19：列是报告的显示档）")
     func missingTierKeepsPreviousColumn() async throws {
         let store = try makeStore()
-        let whoop = await whoop(day: 9)
-        let go = coordinator(whoop: whoop, store: store, age: FakeAge(), now: morning(day: 9))
+        // 25 个有效 HRV 夜的历史：基线不暂定、7 日窗 7 夜 → 置信 high，带上 → 显示档 Go。
+        try await ingest(days: 0..<25, recoveries: true, into: store)
+        let whoop = await whoop(day: 25)
+        let go = coordinator(
+            whoop: whoop, store: store, engine: FakeEngine(band: .above, swcBand: true, rolling7Mean: 4.2), age: FakeAge(),
+            now: morning(day: 25)
+        )
         _ = await go.settle(trigger: .foreground)
-        #expect(try await store.settlement(forCycle: CycleID("10"))?.statusTier == StatusTier.go.rawValue)
+        #expect(try await store.settlement(forCycle: CycleID("26"))?.statusTier == StatusTier.go.rawValue)
 
-        let whoopNext = await self.whoop(day: 10)
-        let tierless = coordinator(whoop: whoopNext, store: store, age: FakeAge(settlement: FakeAge.tierless), now: morning(day: 10))
+        // 次日带层照旧激活、却没有 7 日均值（窗太薄）→ haze 全、没有显示档 → 列保持上一行的 Go；年龄引擎的持续档（nil）不进列。
+        let whoopNext = await self.whoop(day: 26)
+        let tierless = coordinator(
+            whoop: whoopNext, store: store, engine: FakeEngine(swcBand: true), age: FakeAge(settlement: FakeAge.tierless),
+            now: morning(day: 26)
+        )
         _ = await tierless.settle(trigger: .foreground)
-        #expect(try await store.settlement(forCycle: CycleID("11"))?.statusTier == StatusTier.go.rawValue)
+        #expect(try await store.settlement(forCycle: CycleID("27"))?.statusTier == StatusTier.go.rawValue)
     }
 
     @Test("临时结算也调年龄引擎（昨日行为项照算），质量 partial")

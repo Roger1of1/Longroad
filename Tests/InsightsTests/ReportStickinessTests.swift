@@ -1,0 +1,119 @@
+import Foundation
+import ModelEngine
+import Testing
+import VitalsCore
+@testable import Insights
+
+/// 已上屏的判定粘住（Task 19，裁定 R-P7-3）。
+@Suite("ReportStickiness：上过屏的显示档粘住，修正与升版只追加修订")
+struct ReportStickinessTests {
+
+    typealias F = ReportFixtures
+
+    private let first = F.report(tier: .above)
+    private var shown: Date { first.generatedAt.addingTimeInterval(60) }
+    private var later: Date { first.generatedAt.addingTimeInterval(3_600) }
+
+    @Test("粘性：上屏后修正档变 → 显示档不变、revision 记新档（WHOOP 事后重算 → whoopRescored）；其余字段取新的")
+    func correctionAfterShownSticks() throws {
+        let corrected = F.report(tier: .below, kind: .corrected, generatedAt: later)
+        let resolved = ReportStickiness.resolve(new: corrected, previous: [first], shownAt: shown)
+        let readiness = try #require(resolved.readiness)
+        #expect(readiness.displayTier == .go)
+        #expect(readiness.sustainedTier == .care)
+        #expect(resolved.revision == ReportRevision(shownTier: .go, recomputedTier: .care, reason: .whoopRescored, at: later))
+        #expect(resolved.generatedAt == later && resolved.settlementKind == .corrected && resolved.coverage == corrected.coverage)
+    }
+
+    @Test("粘性：没上过屏（系统状态句占位 / 从没画过）→ 直接替换，不记修订")
+    func notShownIsReplaced() {
+        let corrected = F.report(tier: .below, kind: .corrected, generatedAt: later)
+        #expect(ReportStickiness.resolve(new: corrected, previous: [first], shownAt: nil) == corrected)
+        // 上过屏的只有临时结算的虚线占位（没有档）→ 也算没画过档。
+        let provisional = DailyReportBuilder.build(F.inputs(kind: .provisional, recovery: F.recovery(scored: false)))
+        let final = F.report(tier: .above, generatedAt: later)
+        #expect(ReportStickiness.resolve(new: final, previous: [provisional], shownAt: provisional.generatedAt.addingTimeInterval(1)) == final)
+        // 上屏时刻早于报告生成（画的是更早的东西）→ 没有锚点。
+        #expect(ReportStickiness.resolve(new: corrected, previous: [first], shownAt: first.generatedAt.addingTimeInterval(-1)) == corrected)
+    }
+
+    @Test("粘性：上过屏、新算的档相同 → 取新报告、不记修订；迟到的数据改了档 → inputsLate")
+    func sameTierOrLateInputs() {
+        let same = F.report(tier: .above, generatedAt: later)
+        #expect(ReportStickiness.resolve(new: same, previous: [first], shownAt: shown) == same)
+        let late = F.report(tier: .within, generatedAt: later)
+        #expect(ReportStickiness.resolve(new: late, previous: [first], shownAt: shown).revision?.reason == .inputsLate)
+    }
+
+    @Test("粘性：锚点是上屏时最新的一份；之后多次修正都对照它（多次修正显示档始终是首次上屏的）")
+    func anchorIsTheShownOne() {
+        let second = ReportStickiness.resolve(new: F.report(tier: .below, generatedAt: later), previous: [first], shownAt: shown)
+        let third = ReportStickiness.resolve(
+            new: F.report(tier: .within, generatedAt: later.addingTimeInterval(60)), previous: [first, second], shownAt: shown
+        )
+        #expect(third.displayTier == .go)
+        #expect(third.revision?.shownTier == .go && third.revision?.recomputedTier == .steady)
+    }
+
+    @Test("粘性：新算的报告没有档了（haze 变全）→ 准备度、haze、置信都保持上屏的，修订记新档 nil")
+    func hazeFullRecomputeKeepsShown() {
+        let unscorable = DailyReportBuilder.build(F.inputs(kind: .corrected, recovery: F.recovery(scored: false), generatedAt: later))
+        #expect(unscorable.readiness == nil)
+        let resolved = ReportStickiness.resolve(new: unscorable, previous: [first], shownAt: shown)
+        #expect(resolved.readiness == first.readiness)
+        #expect(resolved.haze == first.haze && resolved.confidence == first.confidence)
+        #expect(resolved.revision == ReportRevision(shownTier: .go, recomputedTier: nil, reason: .whoopRescored, at: later))
+        #expect(resolved.coverage == unscorable.coverage)
+    }
+
+    @Test("粘性：引擎升版全量重算 → 历史报告带 engineUpgraded（上过屏的档照样粘住；没上过屏、档没变也标注）")
+    func engineUpgrade() {
+        let upgraded = EngineVersions(model: "2.12.0", age: "3.3.0", scene: "3.3.0", action: "", insights: Insights.version)
+        let recomputed = F.report(tier: .within, generatedAt: later, versions: upgraded)
+        let shownResolved = ReportStickiness.resolve(new: recomputed, previous: [first], shownAt: shown)
+        #expect(shownResolved.displayTier == .go)
+        #expect(shownResolved.revision == ReportRevision(shownTier: .go, recomputedTier: .steady, reason: .engineUpgraded, at: later))
+        let unchanged = F.report(tier: .above, generatedAt: later, versions: upgraded)
+        #expect(ReportStickiness.resolve(new: unchanged, previous: [first], shownAt: shown).revision?.reason == .engineUpgraded)
+        let neverShown = ReportStickiness.resolve(new: recomputed, previous: [first], shownAt: nil)
+        #expect(neverShown.displayTier == .steady)
+        #expect(neverShown.revision == ReportRevision(shownTier: nil, recomputedTier: .steady, reason: .engineUpgraded, at: later))
+        // 只换了动作 / 场景的版本不算升版。
+        let actionOnly = EngineVersions(model: "2.11.0", age: "3.3.0", scene: "3.9.0", action: "1.1.0", insights: Insights.version)
+        #expect(!ReportStickiness.versionsDiffer(F.versions, actionOnly))
+    }
+
+    @Test("粘性：「身体不适」标签的有无变了 → userTagged")
+    func userTagged() {
+        let unwell = OffSignalSummary(
+            grade: .none, channelsOutOfRange: [], consecutiveNights: 0, everydayReasons: [], showsGenericReasons: false,
+            userMarkedUnwell: true, alignedWithAlert: true
+        )
+        let tagged = DailyReportBuilder.build(F.inputs(output: F.output(band: .within), offSignal: unwell, generatedAt: later))
+        #expect(ReportStickiness.resolve(new: tagged, previous: [first], shownAt: shown).revision?.reason == .userTagged)
+    }
+
+    @Test("dailyReport 事件 JSON 往返（CanonicalJSON，含修订）逐位相同")
+    func eventRoundTrip() throws {
+        let resolved = ReportStickiness.resolve(new: F.report(tier: .below, kind: .corrected, generatedAt: later), previous: [first], shownAt: shown)
+        let data = try CanonicalJSON.encode(resolved)
+        #expect(try CanonicalJSON.decode(DailyReport.self, from: data) == resolved)
+        #expect(try CanonicalJSON.encode(CanonicalJSON.decode(DailyReport.self, from: data)) == data)
+        let mark = ReportShown(reportGeneratedAt: first.generatedAt, displayTier: .go)
+        #expect(try CanonicalJSON.decode(ReportShown.self, from: CanonicalJSON.encode(mark)) == mark)
+        #expect(DailyReport.eventKind == "dailyReport" && ReportShown.eventKind == "dailyReportShown")
+    }
+
+    @Test("补齐（enriched）只换动作行、打卡、身体年龄、数据说明与动作版本；决定画面的字段与生成时刻原样")
+    func enrichmentKeepsDisplay() {
+        let resolved = ReportStickiness.resolve(new: F.report(tier: .below, kind: .corrected, generatedAt: later), previous: [first], shownAt: shown)
+        let action = ActionLineFact(actionKey: "A", variant: 1, sourceKey: "stepsBelow", parameter: 20, basisDays: nil)
+        let enriched = resolved.enriched(
+            bodyAge: nil, action: action, feel: nil, dataNotes: [DataNote(kind: .crossSourceShifted)], actionVersion: "1.1.0"
+        )
+        #expect(enriched.readiness == resolved.readiness && enriched.haze == resolved.haze && enriched.confidence == resolved.confidence)
+        #expect(enriched.revision == resolved.revision && enriched.generatedAt == resolved.generatedAt)
+        #expect(enriched.action == action && enriched.dataNotes.map(\.kind) == [.crossSourceShifted])
+        #expect(enriched.versions.action == "1.1.0" && enriched.versions.model == resolved.versions.model)
+    }
+}

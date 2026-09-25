@@ -2,6 +2,7 @@ import Foundation
 import HealthKitSource
 import Ingestion
 import os
+import VitalsCore
 
 /// 四级触发的中枢（规格 11.4「拉取触发」、11.5「HealthKit 后台交付」；承接清单第一节第 7、8 条）。
 ///
@@ -46,6 +47,11 @@ import os
 /// `AppCoreConstants.Action.stepTimeout`）：它里面有 HealthKit 查询（采纳），挂住时不能让场景刷新与之后各步一起挂住——超时即往下走，
 /// 在飞的那次不取消，决定晚一点照样落（下一次刷新带上字幕）。
 ///
+/// **当天的报告**（阶段 7 Task 19，裁定 R-P7-3）：结算成功后、动作决定**之后**、场景刷新**之前**调 `insights.afterSettlement(cycleID:)`
+///（补齐今天的动作行与数据说明，需要时升版重算历史报告）——报告的档在结算时已写好，这一步不改档，排在场景之前只为结算后的第一张快照
+/// 就读到补齐后的那一份。与动作一步同一时限模式：最多等 `insightsTimeout`（缺省 `AppCoreConstants.Reports.stepTimeout`），超时即往下走，
+/// 在飞的那次由通行证持有、跑完为止。完整顺序：结算 → 动作决定 → 报告 → 场景刷新 → 检测器通知 → 迟到补填 → 周任务。
+///
 /// **代际闸**（阶段 4b 收口尾项，`PipelineGate`）：档案变化时组合根重建整代服务（含本中枢），旧一代只是被换掉引用。组合根只建一个闸、
 /// 交给每一代中枢；本中枢凡是会碰引擎或结算的入口——触发 2、3、睡眠观察者的结算、触发 4、首次回填——都先在闸上拿本代的通行证：
 /// 新一代的第一段流水线等旧一代在飞的流水线交还（最多 `AppCoreConstants.Pipeline.handoverTimeout`），旧一代在新一代签发之后不再开始
@@ -84,6 +90,8 @@ public actor TriggerHub {
     private let notifications: NotificationCoordinator?
     private let actions: ActionService?
     private let actionTimeout: TimeInterval
+    private let insights: InsightsService?
+    private let insightsTimeout: TimeInterval
     /// 代际闸（类型注释「代际闸」）；nil = 不经闸。
     private let gate: PipelineGate?
     /// 本中枢在闸上的代（构造时签发；没接闸为 0，不用）。
@@ -102,6 +110,8 @@ public actor TriggerHub {
     /// - `notifications`：检测器通知的协调器（见类型注释）；nil 时不做通知决定（测试或阶段 4 Task 12 之前的组合）。
     /// - `actions`：动作引擎的服务（见类型注释「动作决定」）；nil 时不做动作决定，其余行为与阶段 4 逐位相同。
     /// - `actionTimeout`：动作一步最多等多久（秒，见类型注释「动作决定」）；测试可缩短。
+    /// - `insights`：数据产品的服务（见类型注释「当天的报告」）；nil 时不补齐报告，其余行为与阶段 6 逐位相同。
+    /// - `insightsTimeout`：报告一步最多等多久（秒）；测试可缩短。
     /// - `gate`：代际闸（见类型注释「代际闸」）；构造即在闸上签发新的一代，更早的代从此不再开始新的流水线。nil = 不经闸。
     public init(
         coordinator: any SettlementPerforming, scene: SceneService, health: HealthKitSource,
@@ -112,6 +122,8 @@ public actor TriggerHub {
         notifications: NotificationCoordinator? = nil,
         actions: ActionService? = nil,
         actionTimeout: TimeInterval = AppCoreConstants.Action.stepTimeout,
+        insights: InsightsService? = nil,
+        insightsTimeout: TimeInterval = AppCoreConstants.Reports.stepTimeout,
         gate: PipelineGate? = nil
     ) {
         self.coordinator = coordinator
@@ -125,6 +137,8 @@ public actor TriggerHub {
         self.notifications = notifications
         self.actions = actions
         self.actionTimeout = actionTimeout
+        self.insights = insights
+        self.insightsTimeout = insightsTimeout
         self.gate = gate
         generation = gate?.issueGeneration() ?? 0
     }
@@ -146,6 +160,7 @@ public actor TriggerHub {
         if result.requiresResettlement {
             let settlement = await coordinator.settle(trigger: .backfill)
             await decideActions(after: settlement, pass: pass)
+            await assembleReport(after: settlement, pass: pass)
             await refreshScene(settlementChanged: takeNewSettlement(settlement))
             await afterSuccessfulSettlement(settlement)
         }
@@ -159,6 +174,7 @@ public actor TriggerHub {
         await gated("前台") { pass in
             let result = await self.coordinator.settle(trigger: .foreground)
             await self.decideActions(after: result, pass: pass)
+            await self.assembleReport(after: result, pass: pass)
             await self.refreshScene(settlementChanged: self.takeNewSettlement(result))
             await self.afterSuccessfulSettlement(result)
             if !Self.isSuccessfulSettlement(result) {
@@ -172,6 +188,7 @@ public actor TriggerHub {
         await gated("解锁") { pass in
             let result = await self.coordinator.settle(trigger: .protectedDataAvailable)
             await self.decideActions(after: result, pass: pass)
+            await self.assembleReport(after: result, pass: pass)
             await self.refreshScene(settlementChanged: self.takeNewSettlement(result))
             await self.afterSuccessfulSettlement(result)
         }
@@ -216,6 +233,7 @@ public actor TriggerHub {
         await gated("睡眠观察者") { pass in
             let result = await self.coordinator.settle(trigger: .healthKitSleepObserver)
             await self.decideActions(after: result, pass: pass)
+            await self.assembleReport(after: result, pass: pass)
             if self.takeNewSettlement(result) {
                 await self.refreshScene(settlementChanged: true)
             }
@@ -277,6 +295,7 @@ public actor TriggerHub {
             return false
         }
         await decideActions(after: result, pass: pass)
+        await assembleReport(after: result, pass: pass)
         await refreshScene(settlementChanged: takeNewSettlement(result))
         await afterSuccessfulSettlement(result)
         if backfill != nil {
@@ -296,6 +315,23 @@ public actor TriggerHub {
         let finished: Void? = await bounded(seconds: actionTimeout, pass: pass) { await actions.afterSettlement() }
         if finished == nil {
             logger.notice("动作决定超过 \(self.actionTimeout, privacy: .public) 秒，场景不等它（决定落了之后的刷新带上字幕）")
+        }
+    }
+
+    /// 结算成功才补齐当天的报告（见类型注释「当天的报告」）；排在动作决定之后、场景刷新之前，最多等 `insightsTimeout`。
+    private func assembleReport(after result: SettlementResult, pass: PipelinePass?) async {
+        guard let insights, let cycleID = Self.settledCycle(result) else { return }
+        let finished: Void? = await bounded(seconds: insightsTimeout, pass: pass) { _ = await insights.afterSettlement(cycleID: cycleID) }
+        if finished == nil {
+            logger.notice("报告一步超过 \(self.insightsTimeout, privacy: .public) 秒，场景不等它（报告落了之后的刷新读到补齐的那一份）")
+        }
+    }
+
+    /// 本次写了结算的周期（`settled` / `provisional` / `corrected`）；其余为 nil。
+    private static func settledCycle(_ result: SettlementResult) -> CycleID? {
+        switch result {
+        case .settled(let cycleID), .provisional(let cycleID), .corrected(let cycleID): cycleID
+        case .alreadySettled, .pending, .noData, .needsReauthorization, .rateLimited: nil
         }
     }
 

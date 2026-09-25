@@ -920,6 +920,8 @@ final class AppEnvironment {
             store: store, engine: engine, health: health, defaults: defaults, profile: newProfile, lifeTable: lifeTable, now: now,
             calendar: calendar
         )
+        // 阶段 7 Task 19：数据产品的服务（补齐当天的报告、升版重算历史报告、详情层读口）。持有引擎服务，随它重建。
+        let insights = InsightsService(store: store, engine: engine, preferences: defaults, now: now)
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },
@@ -934,6 +936,7 @@ final class AppEnvironment {
             weeklyJobs: weeklyJobs,
             notifications: notificationCoordinator,
             actions: actions,
+            insights: insights,
             gate: pipelineGate
         )
         self.hub = hub
