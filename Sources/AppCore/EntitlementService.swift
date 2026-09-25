@@ -219,7 +219,10 @@ public actor EntitlementService {
             from: reported, to: state, lockedSince: state.admitsPipelines ? lockedSince : nil, at: at
         )
         reported = state
-        logger.notice("权益：\(String(describing: transition.from), privacy: .public) → \(String(describing: state), privacy: .public)")
+        // 种类公开；带的时刻（试用到期 = 购买时刻 + 14 天、撤销时刻）是购买记录的精确时刻，不公开（裁定 R-P5-B17）。
+        logger.notice(
+            "权益：\(Self.kind(of: transition.from), privacy: .public) → \(Self.kind(of: state), privacy: .public)（\(String(describing: state), privacy: .private)）"
+        )
         // 还没装回调（启动时流水线先进了闸）：不排队、不清锁定起点，装回调时补报（`setTransitionHandler`）。
         guard transitionHandler != nil else { return }
         enqueue(transition)
@@ -255,5 +258,17 @@ public actor EntitlementService {
     private func storedDate(_ key: String) -> Date? {
         guard defaults.defaults.object(forKey: key) != nil else { return nil }
         return Date(timeIntervalSince1970: defaults.defaults.double(forKey: key))
+    }
+
+    /// 日志里公开的那一半：只有种类，不带时刻（R-P5-B17）。
+    private static func kind(of state: EntitlementState?) -> String {
+        switch state {
+        case nil: "none"
+        case .trialAvailable: "trialAvailable"
+        case .trialActive: "trialActive"
+        case .trialExpired: "trialExpired"
+        case .unlocked: "unlocked"
+        case .revoked: "revoked"
+        }
     }
 }

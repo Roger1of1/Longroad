@@ -16,6 +16,9 @@ import Synchronization
 /// **排空没排完**：在飞的流水线挂住超过上限时照删（用户点了删除，不能无限等）；做完后再等一次排空，再删一遍库与 App Group
 ///（挂住的那条流水线若在删完之后写回了什么，第二遍删掉），然后才清墓碑。
 ///
+/// **不经闸的写入**（专注会话的场景快照、HR_base 缓存）：排空等不到它们；删除开始与结束各推进一次写入栅栏的纪元（`ErasureWriteFence`，
+/// R-P5-B16），读过删除之前的库、删除开始之后才写的那一次被栅栏丢掉。
+///
 /// 内存里的状态（引擎、编排器、中枢、档案、偏好副本）不归这里管：组合根在删完之后重建或复位（`AppEnvironment`）。
 public actor DataErasureService {
 
@@ -51,6 +54,7 @@ public actor DataErasureService {
     private let exportDirectory: URL
     private let diagnostics: DiagnosticsArchive?
     private let whoopTraffic: WhoopTrafficGovernor?
+    private let writeFence: ErasureWriteFence?
     private let now: @Sendable () -> Date
     private let hooks: Hooks
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "data-rights")
@@ -63,10 +67,12 @@ public actor DataErasureService {
     /// - `now`：删除全部数据之后写回的安装标记的时刻（`InstallMarker.markAfterErasure`）。
     /// - `whoopTraffic`：WHOOP 流量闸（C 线；状态在内存、每次变动整份写回 App Group）。删除全部数据时先让它忘掉内存里的状态
     ///  （`forgetAfterErasure`），再清域——否则它下一次变动就把删掉的时刻与计数写回来。断开 WHOOP 不动（R-P5-B10：请求计数留着）。
+    /// - `writeFence`：不经闸的场景写入的栅栏（类型注释「不经闸的写入」）；组合根与场景服务共用一个。nil = 不推进（测试）。
     public init(
         store: VitalsStore, appGroup: SharedDefaults, appGroupSuiteName: String, tombstone: ErasureTombstone,
         system: any SystemDataClearing, exportDirectory: URL, diagnostics: DiagnosticsArchive? = nil,
-        whoopTraffic: WhoopTrafficGovernor? = nil, now: @escaping @Sendable () -> Date = { Date() }, hooks: Hooks
+        whoopTraffic: WhoopTrafficGovernor? = nil, writeFence: ErasureWriteFence? = nil,
+        now: @escaping @Sendable () -> Date = { Date() }, hooks: Hooks
     ) {
         self.store = store
         self.appGroup = appGroup
@@ -76,6 +82,7 @@ public actor DataErasureService {
         self.exportDirectory = exportDirectory
         self.diagnostics = diagnostics
         self.whoopTraffic = whoopTraffic
+        self.writeFence = writeFence
         self.now = now
         self.hooks = hooks
     }
@@ -127,6 +134,12 @@ public actor DataErasureService {
 
     private func runPending(stoppingAfter stop: ErasureStep?) async throws {
         guard let request = tombstone.pending else { return }
+        // 写入栅栏：删数据的请求在动任何东西之前推进纪元，做完（或中途抛错、测试里停在某步）再推进一次（`ErasureWriteFence`）。
+        let fenced = request.purgesData
+        if fenced { writeFence?.begin() }
+        defer {
+            if fenced { writeFence?.end() }
+        }
         logger.notice("开始删除：\(request.rawValue, privacy: .public)")
         var drained = true
         var firstError: (any Error)?
@@ -168,6 +181,12 @@ public actor DataErasureService {
             purgeAppGroup(for: request)
         }
         if let firstError { throw firstError }
+        // 只清自己做完的那一个：做的时候墓碑可能已被合并成更强的请求（断开进行中又点了删除全部数据、启动续做与设置页同时），
+        // 那一个排在后面、按墓碑做——这里清掉它，后面那次就读不到墓碑、什么也不做，删除全部数据悄悄落空（阶段 5 收尾补）。
+        guard tombstone.pending == request else {
+            logger.notice("删除完成：\(request.rawValue, privacy: .public)；墓碑已换成更强的请求，留给排在后面的那次")
+            return
+        }
         tombstone.clear()
         logger.notice("删除完成：\(request.rawValue, privacy: .public)")
     }

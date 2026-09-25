@@ -64,6 +64,9 @@ import WhoopClient
 /// 准入 = 权益放行（试用中或已解锁）且没有删除在做（墓碑）——锁定时 WHOOP 拉取、结算、引擎、回填、场景刷新全停（R-P5-B5），入口只有闸这一处
 ///（中枢的各入口，与没有中枢时的回填经 `PipelineGate.perform`）。转换回调（`entitlementChanged`）做锁定与放行的副作用；删除之后内存状态
 /// 回到首启（`resetAfterErasure`）。接线与入口在 `AppEnvironment+Entitlement.swift` / `AppEnvironment+DataRights.swift`。
+///
+/// 阶段 5 收尾：备份与 journal 导入经闸的本机维护（`PipelineGate.performLocalMaintenance`，R-P5-B15：独占、删除排空等它、墓碑在时拒绝、
+/// 锁定不拦）；不经闸的场景写入（专注会话、组件按钮）经数据删除的写入栅栏（`ErasureWriteFence`，R-P5-B16）。
 @Observable @MainActor
 final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
@@ -212,6 +215,9 @@ final class AppEnvironment {
                 ForecastCalibrationJob(store: store, defaults: defaults, calendar: calendar, now: now),
             ]
         )
+        // 阶段 5 收尾（R-P5-B16）：数据删除的墓碑与写入栅栏先建——场景服务（不经闸的会话写入）与数据删除服务共用这一个栅栏。
+        let tombstone = ErasureTombstone(defaults: privateDefaults)
+        let writeFence = ErasureWriteFence { tombstone.pending?.purgesData ?? false }
         // 字幕行上的动作（阶段 4b Task 16）：只读最新结算周期的决定，不依赖档案，随场景服务建一次。
         let actionLines = ActionWiring.lineReader(store: store, calendar: calendar, language: AppLanguage.current)
         let scene = SceneService(
@@ -221,6 +227,7 @@ final class AppEnvironment {
             // 精神预报的个人参数（阶段 4 Task 11）：每次刷新读一次，校准周任务改了下一次刷新就生效。
             forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters },
             actionLines: { await actionLines.lines(at: $0) },
+            writeFence: writeFence,
             language: AppLanguage.current
         )
         self.scene = scene
@@ -258,12 +265,12 @@ final class AppEnvironment {
         )
         let erasure = DataErasureService(
             store: store, appGroup: defaults, appGroupSuiteName: VitalsSchema.appGroupIdentifier,
-            tombstone: ErasureTombstone(defaults: privateDefaults), system: systemCleaner,
+            tombstone: tombstone, system: systemCleaner,
             exportDirectory: FileManager.default.temporaryDirectory,
             diagnostics: (try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier)).map {
                 DiagnosticsArchive(directory: $0.appendingPathComponent(AppCoreConstants.Diagnostics.directoryName, isDirectory: true))
             },
-            whoopTraffic: whoopTraffic, now: now,
+            whoopTraffic: whoopTraffic, writeFence: writeFence, now: now,
             hooks: DataErasureService.Hooks(
                 drainPipelines: { await gate.drain(timeout: AppCoreConstants.Pipeline.handoverTimeout) },
                 revokeWhoopAccess: { _ = await revoker.revoke() },
@@ -276,6 +283,8 @@ final class AppEnvironment {
             guard !erasure.isPending else { return false }
             return await entitlements.admitsPipelines()
         }
+        // 本机维护（备份与 journal 导入，R-P5-B15）只认删除、不认权益：锁定时照导入、照重放（不产出呈现，解锁时引擎状态已对）。
+        gate.installLocalMaintenanceAdmission { !erasure.isPending }
     }
 
     /// 生产组合。App Group 容器拿不到（entitlement 缺失或标识符配错）直接抛错，不退回无保护路径

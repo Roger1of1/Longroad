@@ -170,7 +170,7 @@ public actor ActionService {
             history: history, decisions: decisions, adoptions: adoptions, latestCycleID: latest.cycleID, at: at
         )
         guard let today else {
-            logger.notice("最新结算的周期 \(latest.cycleID, privacy: .public) 对不上引擎行（还没有引擎输出），今天不决定")
+            logger.notice("最新结算的周期 \(latest.cycleID, privacy: .private(mask: .hash)) 对不上引擎行（还没有引擎输出），今天不决定")
             return
         }
         await decide(
@@ -219,7 +219,7 @@ public actor ActionService {
             let calibrated = run.state
             defaults.set(try CanonicalJSON.encode(calibrated), forKey: AppCoreConstants.Action.calibrationDefaultsKey)
             logger.notice(
-                "派生触发已校准（首个打分日 \(first, privacy: .public)）：θ₂ = \(calibrated.thresholds.behaviorAgeYears, privacy: .public)，m₃ = \(calibrated.thresholds.microlifeMargin, privacy: .public)"
+                "派生触发已校准（首个打分日 \(first, privacy: .public)）：θ₂ = \(calibrated.thresholds.behaviorAgeYears, privacy: .private)，m₃ = \(calibrated.thresholds.microlifeMargin, privacy: .private)"
             )
             return calibrated
         } catch {
@@ -291,7 +291,7 @@ public actor ActionService {
             }
             guard written != nil else { return }
             logger.info(
-                "周期 \(today.cycleID, privacy: .public) 的动作：\(recomputed.action.rawValue, privacy: .public)\(recomputed.isMasked ? "（字幕被系统状态句占着）" : "", privacy: .public)"
+                "周期 \(today.cycleID, privacy: .private(mask: .hash)) 的动作：\(recomputed.action.rawValue, privacy: .public)\(recomputed.isMasked ? "（字幕被系统状态句占着）" : "", privacy: .public)"
             )
         } catch {
             logger.error("今天的动作决定失败：\(String(describing: error), privacy: .public)")
@@ -375,7 +375,7 @@ public actor ActionService {
         var engineRuns: [DailyEngineOutput] = []
         for event in try await store.events(kind: EngineService.engineRunEventKind, from: from, to: .distantFuture) {
             guard let output = try? Self.engineRunDecoder.decode(DailyEngineOutput.self, from: event.detail) else {
-                logger.notice("engineRun 事件解不开，跳过（周期 \(event.cycleID, privacy: .public)）")
+                logger.notice("engineRun 事件解不开，跳过（周期 \(event.cycleID, privacy: .private(mask: .hash))）")
                 continue
             }
             engineRuns.append(output)

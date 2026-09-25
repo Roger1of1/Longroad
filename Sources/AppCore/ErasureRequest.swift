@@ -14,6 +14,12 @@ public enum ErasureRequest: String, Sendable, CaseIterable, Comparable, Codable 
         allCases.firstIndex(of: lhs) ?? 0 < allCases.firstIndex(of: rhs) ?? 0
     }
 
+    /// 删不删库里的数据（有 `purgeStore` 一步）：只有这样的删除推进写入栅栏（`ErasureWriteFence`，R-P5-B16）——保留历史的断开不删任何行，
+    /// 与它同时的会话写入照写。
+    public var purgesData: Bool {
+        steps.contains(.purgeStore)
+    }
+
     /// 按顺序执行的步骤（`DataErasureService`）。撤销在删凭据之前（要用令牌）；删全部时先让会话服务忘掉内存里的会话，
     /// 它之后的任何写入都不会把删掉的会话行写回来。
     public var steps: [ErasureStep] {

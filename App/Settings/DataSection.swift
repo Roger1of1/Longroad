@@ -83,6 +83,8 @@ struct DataSection: View {
             return "文件已损坏"
         } catch ExportError.unsupportedVersion {
             return "备份来自更新版本的 app，先升级再导入"
+        } catch let refusal as PipelineMaintenanceRefusal {
+            return Self.describe(refusal)
         } catch {
             return "失败：\(String(describing: error))"
         }
@@ -97,8 +99,18 @@ struct DataSection: View {
             message = "列头对不上，缺：\(columns.joined(separator: "、"))"
         } catch JournalCSVError.empty {
             message = "文件是空的"
+        } catch let refusal as PipelineMaintenanceRefusal {
+            message = Self.describe(refusal)
         } catch {
             message = "导入失败：\(String(describing: error))"
+        }
+    }
+
+    /// 导入没做（本机维护被拒，R-P5-B15）：什么都没写。
+    private static func describe(_ refusal: PipelineMaintenanceRefusal) -> String {
+        switch refusal {
+        case .erasurePending: "数据删除还没做完，删完之后再导入"
+        case .pipelinesBusy: "正在同步数据，稍后再试"
         }
     }
 

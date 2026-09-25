@@ -26,6 +26,9 @@ import VitalsCore
 /// - 字幕行上的动作（阶段 4b Task 16 规则 D）：每次写快照调一次注入的 `actionLines(now)`（组合根接 `ActionLineReader`）：
 ///   `base.subtitle` = 系统状态句优先、否则此刻的动作行；`eveningSubtitle`（20:00 晚间条目起）= 有系统状态句时 nil（沿用基准），
 ///   否则动作的晚间行（"" = 20:00 清空）。没注入时字幕与 SceneEngine 3.2.0 逐位相同、`eveningSubtitle` 恒 nil。
+/// - 数据删除的写入栅栏（阶段 5 收尾，R-P5-B16，`ErasureWriteFence`）：每个会写的入口在读任何东西之前取票，场景快照与 HR_base 缓存
+///   只在票还有效时写——读过删除之前的库、删除开始之后才写的那一次丢掉（抛 `AppCoreError.erasureFenced`，不 reload）。专注会话的写入
+///   不经代际闸，删除的排空等不到它们，靠这一道。没注入时的栅栏没人推进，恒放行。
 public actor SceneService {
     private let store: VitalsStore
     private let health: HealthKitSource
@@ -45,6 +48,8 @@ public actor SceneService {
     /// 快照里的字（字幕系统状态句、年龄行）的语言（阶段 5 copy-en，裁定 R-P5-A3；动作行由 `actionLines` 按同一语言给）。
     /// 快照存的是渲染好的字，widget 照着显示。
     private let language: CopyLanguage
+    /// 数据删除的写入栅栏（类型注释）。
+    private let writeFence: ErasureWriteFence
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene")
     private static let reloadEventEncoder = JSONEncoder()
     private static let bodyShapeDecoder = JSONDecoder()
@@ -55,6 +60,7 @@ public actor SceneService {
     ///   默认规格初值。
     /// - `actionLines`：此刻的动作行与 20:00 起的行（阶段 4b Task 16）。生产由组合根传 `ActionLineReader.lines(at:)`；缺省 nil，
     ///   nil 时字幕与快照与 SceneEngine 3.2.0 逐位相同（`eveningSubtitle` 恒 nil）。
+    /// - `writeFence`：数据删除的写入栅栏（类型注释）；生产由组合根与数据删除服务共用一个。缺省一个没人推进的（恒放行）。
     /// - `language`：快照里的字的语言（没有缺省值：漏传是编译错误）。
     public init(
         store: VitalsStore, health: HealthKitSource, reloader: any WidgetReloading, budget: ReloadBudget,
@@ -62,6 +68,7 @@ public actor SceneService {
         protectedDataAvailable: @escaping @Sendable () async -> Bool = { true },
         forecastParameters: @escaping @Sendable () -> ForecastParameters = { .initial },
         actionLines: (@Sendable (Date) async -> ActionLines)? = nil,
+        writeFence: ErasureWriteFence = ErasureWriteFence(),
         language: CopyLanguage
     ) {
         self.store = store
@@ -75,6 +82,7 @@ public actor SceneService {
         self.actionLines = actionLines
         self.now = now
         self.calendar = calendar
+        self.writeFence = writeFence
         self.language = language
     }
 
@@ -82,8 +90,9 @@ public actor SceneService {
 
     /// 结算后：算天气时刻表、合成基参数、写 `SceneSnapshot`（reason "settlement"）、reload(.settlement)。
     public func refreshAfterSettlement() async throws {
-        let context = try await loadContext(at: now())
-        try await writeSnapshot(context, reason: ReloadBudget.Reason.settlement.rawValue, ageLineUntil: nil)
+        let ticket = writeFence.ticket()
+        let context = try await loadContext(at: now(), ticket: ticket)
+        try await writeSnapshot(context, reason: ReloadBudget.Reason.settlement.rawValue, ageLineUntil: nil, ticket: ticket)
         await reload(.settlement, cycleID: context.settlement.cycleID)
     }
 
@@ -91,8 +100,9 @@ public actor SceneService {
     /// 识别判定的运动结束记在识别状态的 `lastExerciseEnd` 里（`ActivityRecognizer.advance`），会话服务的兜底检查读它收尾，
     /// 这里不另设返回值——两条收尾路径只剩一条，且那一条带「晚于会话开始」守卫。
     public func refreshPosition(reason: ReloadBudget.Reason) async throws {
-        let context = try await loadContext(at: now())
-        try await writeSnapshot(context, reason: reason.rawValue, ageLineUntil: nil)
+        let ticket = writeFence.ticket()
+        let context = try await loadContext(at: now(), ticket: ticket)
+        try await writeSnapshot(context, reason: reason.rawValue, ageLineUntil: nil, ticket: ticket)
         await reload(reason, cycleID: context.settlement.cycleID)
     }
 
@@ -100,27 +110,30 @@ public actor SceneService {
     /// `reload(_:cycleID:)`。返回合成所用结算的周期号，会话服务记事件、reload 时直接用，不再各取一次最新结算。
     @discardableResult
     public func refreshForSession(_ session: FocusSessionState?) async throws -> String {
-        let context = try await loadContext(at: now(), session: .given(session))
-        try await writeSnapshot(context, reason: "session", ageLineUntil: nil)
+        let ticket = writeFence.ticket()
+        let context = try await loadContext(at: now(), session: .given(session), ticket: ticket)
+        try await writeSnapshot(context, reason: "session", ageLineUntil: nil, ticket: ticket)
         return context.settlement.cycleID
     }
 
     /// 运动结束（HealthKit `workoutType` 交付或识别判定）：记下结束时刻让 E(t) 从这一刻回落，重算、写快照、reload(.exerciseEnd)。
     public func exerciseEnded(at end: Date) async throws {
+        let ticket = writeFence.ticket()
         var snapshot = recognition.load()
         if snapshot.state.lastExerciseEnd.map({ end > $0 }) ?? true {
             snapshot.state.lastExerciseEnd = end
             recognition.save(snapshot)
         }
-        let context = try await loadContext(at: now())
-        try await writeSnapshot(context, reason: ReloadBudget.Reason.exerciseEnd.rawValue, ageLineUntil: nil)
+        let context = try await loadContext(at: now(), ticket: ticket)
+        try await writeSnapshot(context, reason: ReloadBudget.Reason.exerciseEnd.rawValue, ageLineUntil: nil, ticket: ticket)
         await reload(.exerciseEnd, cycleID: context.settlement.cycleID)
     }
 
     /// 点小人：年龄行显示到 `until`（3 秒收回条目由时间线展开自补），写快照、reload(.ageLine)。
     public func showAgeLine(until: Date) async throws {
-        let context = try await loadContext(at: now())
-        try await writeSnapshot(context, reason: ReloadBudget.Reason.ageLine.rawValue, ageLineUntil: until)
+        let ticket = writeFence.ticket()
+        let context = try await loadContext(at: now(), ticket: ticket)
+        try await writeSnapshot(context, reason: ReloadBudget.Reason.ageLine.rawValue, ageLineUntil: until, ticket: ticket)
         await reload(.ageLine, cycleID: context.settlement.cycleID)
     }
 
@@ -186,6 +199,7 @@ public actor SceneService {
 
     /// 当前 HR_base（成本四量用）；今日尚未算出 → 现算（走三级回退），都不可得 → nil。现算时撞上锁屏也给 nil（不缓存，解锁后再算）。
     public func heartRateBaseline() async -> Double? {
+        let ticket = writeFence.ticket()
         let at = now()
         if case .resolved(let cached) = recognition.loadBaseline(dayKey: ReloadBudget.dayKey(for: at, calendar: calendar), cycleID: nil) {
             return cached.value
@@ -193,7 +207,7 @@ public actor SceneService {
         guard let settlement = try? await store.latestSettlement() else { return nil }
         let sleeps = (try? await store.sleeps(from: at.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400), to: at.addingTimeInterval(86_400))) ?? []
         // `resolveBaseline` 只在读到一半锁屏时抛（已记日志、没缓存）：这次给 nil，解锁后再算。
-        return try? await resolveBaseline(settlement: settlement, sleeps: sleeps, at: at)?.value
+        return try? await resolveBaseline(settlement: settlement, sleeps: sleeps, at: at, ticket: ticket)?.value
     }
 
     /// 此刻的精神预报输入（阶段 4 Task 11：自评落 `forecastLabel` 时带上「当时场景用的」输入）。
@@ -262,7 +276,10 @@ public actor SceneService {
         case given(FocusSessionState?)
     }
 
-    private func loadContext(at now: Date, session sessionSource: SessionSource = .stored) async throws -> Context {
+    /// `ticket`：调用方在读任何东西之前取的写入栅栏票（HR_base 缓存按它写）。
+    private func loadContext(
+        at now: Date, session sessionSource: SessionSource = .stored, ticket: ErasureWriteFence.Ticket
+    ) async throws -> Context {
         guard await protectedDataAvailable() else {
             logger.notice("设备锁定，HealthKit 读不到：场景刷新静默跳过")
             throw AppCoreError.healthDataLocked
@@ -292,7 +309,7 @@ public actor SceneService {
         }
 
         // 识别要的外部读数先取齐：HR_base（当日缓存）与 Apple 锻炼（一次查询同时答「断续」与「最近结束」）。
-        let baseline = try await resolveBaseline(settlement: settlement, sleeps: sleeps, at: now)
+        let baseline = try await resolveBaseline(settlement: settlement, sleeps: sleeps, at: now, ticket: ticket)
         let lookback = now.addingTimeInterval(-AppCoreConstants.Intraday.intermittentWorkoutLookback)
         let workouts: [WorkoutRecord]
         do {
@@ -316,7 +333,7 @@ public actor SceneService {
             for bucket in completeBuckets {
                 let result = ActivityRecognizer.advance(&state, bucket: bucket, baseline: baseline.value, isIntermittentWorkout: intermittent)
                 if result.exerciseEnded {
-                    logger.info("识别判定运动结束于 \(bucket.start, privacy: .public)")
+                    logger.info("识别判定运动结束于 \(bucket.start, privacy: .private)")
                 }
                 activity.lastProcessedBucketStart = bucket.start
             }
@@ -427,7 +444,8 @@ public actor SceneService {
 
     // MARK: - 合成与写入
 
-    private func writeSnapshot(_ context: Context, reason: String, ageLineUntil: Date?) async throws {
+    /// 写入栅栏（类型注释）：票已失效就不写、抛 `AppCoreError.erasureFenced`（调用方不 reload）。
+    private func writeSnapshot(_ context: Context, reason: String, ageLineUntil: Date?, ticket: ErasureWriteFence.Ticket) async throws {
         let now = context.now
         let stepsNow = SceneInputsBuilder.stepsNow(buckets: context.buckets)
         let sessionPhase = context.session.map { FocusSessionMachine.phase(of: $0, at: now) }
@@ -465,10 +483,15 @@ public actor SceneService {
             ageLineUntil: ageLineUntil,
             eveningSubtitle: systemState == nil ? lines?.fromEvening : nil
         )
-        try await store.saveSceneSnapshot(SceneSnapshotSnapshot(
+        let row = SceneSnapshotSnapshot(
             cycleID: context.settlement.cycleID, generatedAt: now, reason: reason,
             payload: try SceneSnapshotCodec.encode(snapshot)
-        ))
+        )
+        let fence = writeFence
+        guard try await store.saveSceneSnapshot(row, admittedBy: { fence.admits(ticket) }) else {
+            logger.notice("数据删除在这次刷新读库之后开始过（或正在做）：场景快照不写（写入栅栏，R-P5-B16）")
+            throw AppCoreError.erasureFenced
+        }
     }
 
     /// E(now)：预报输入存在时按两过程模型算（`lastWorkoutEnd` 已含识别到的运动结束；E₀ 是这次刷新的个人参数），否则 0。
@@ -534,8 +557,10 @@ public actor SceneService {
     ///
     /// 桶读不到按空桶走回退链（照旧）；但读到一半锁屏时抛 `AppCoreError.healthDataLocked`、**不缓存**：空桶会把回退链推到睡眠 RHR
     /// 并把这个结果记一整天（或把「不可得」记到结算换了为止），解锁后本该算得出的桶基线就再也用不上。
+    ///
+    /// 缓存经写入栅栏写（`ticket`，类型注释）：票失效时这次照样返回算出的值、不缓存。
     private func resolveBaseline(
-        settlement: DailySettlementSnapshot, sleeps: [SleepRecord], at now: Date
+        settlement: DailySettlementSnapshot, sleeps: [SleepRecord], at now: Date, ticket: ErasureWriteFence.Ticket
     ) async throws -> HeartRateBaselineResolver.Resolution? {
         let dayKey = ReloadBudget.dayKey(for: now, calendar: calendar)
         switch recognition.loadBaseline(dayKey: dayKey, cycleID: settlement.cycleID) {
@@ -556,9 +581,14 @@ public actor SceneService {
         let resolution = HeartRateBaselineResolver.resolve(
             buckets: buckets, sleeps: sleeps, now: now, sleepRestingHeartRate: rhr, calendar: calendar
         )
-        recognition.saveBaseline(resolution, dayKey: dayKey, cycleID: settlement.cycleID)
+        let cached = writeFence.write(ifAdmitted: ticket) {
+            recognition.saveBaseline(resolution, dayKey: dayKey, cycleID: settlement.cycleID)
+        }
+        if !cached {
+            logger.notice("数据删除在这次读库之后开始过（或正在做）：HR_base 不缓存（写入栅栏）")
+        }
         if let resolution {
-            logger.info("HR_base = \(resolution.value, privacy: .public)（\(resolution.source.rawValue, privacy: .public)）")
+            logger.info("HR_base = \(resolution.value, privacy: .private)（\(resolution.source.rawValue, privacy: .public)）")
         }
         return resolution
     }

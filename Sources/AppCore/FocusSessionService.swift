@@ -250,6 +250,8 @@ public actor FocusSessionService {
                 cycleID = try await scene.refreshForSession(state)
             } catch AppCoreError.noSettlement {
                 logger.notice("还没有结算，会话快照不写；app 屏与组件按会话姿态画线稿，只 reload")
+            } catch AppCoreError.erasureFenced {
+                logger.notice("数据删除开始过，组件按钮的会话快照不写（写入栅栏），只 reload")
             } catch {
                 logger.error("组件按钮刷新时场景快照写入失败，只 reload：\(String(describing: error), privacy: .public)")
             }
@@ -323,6 +325,9 @@ public actor FocusSessionService {
                 // 还没结算过：快照写不成是预期的。app 屏（`SceneScreenFrame.noDataParameters`）与组件
                 //（`SceneWidgetPlanner.sessionWithoutSceneTimeline`）直接按会话行画线稿 + 会话姿态，reload 照做。
                 logger.notice("还没有结算，会话快照不写；app 屏与组件按会话姿态画线稿")
+            } catch AppCoreError.erasureFenced {
+                // 会话读到的是删除之前的结算：快照不写（R-P5-B16）。删除之后的库没有结算时，app 屏与组件照「还没有结算」画线稿 + 会话姿态。
+                logger.notice("数据删除开始过，会话快照不写（写入栅栏）")
             } catch {
                 logger.error("会话场景快照写入失败：\(String(describing: error), privacy: .public)")
             }

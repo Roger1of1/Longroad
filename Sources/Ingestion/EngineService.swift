@@ -260,7 +260,7 @@ public actor EngineService: EngineRunning {
         )
         let allRows = unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         guard let targetIndex = allRows.firstIndex(where: { $0.cycleID == cycleID }) else {
-            logger.notice("周期 \(cycleID.rawValue, privacy: .public) 不在库里，引擎本次不运行")
+            logger.notice("周期 \(cycleID.rawValue, privacy: .private(mask: .hash)) 不在库里，引擎本次不运行")
             return nil
         }
         // 目标之后的周期（回填乱序时可能有）不参与本次运行；目标就是最后一行。前面的行一行不少。
@@ -327,7 +327,7 @@ public actor EngineService: EngineRunning {
                 detail: try Self.encoder.encode(summary), at: timestamp
             ))
             logger.notice(
-                "引擎全量重放 \(rows.count, privacy: .public) 行到周期 \(cycleID.rawValue, privacy: .public)，原因 \(reason.rawValue, privacy: .public)\(reason.rewritesAllEngineRuns ? "，全部天重写 engineRun" : "", privacy: .public)"
+                "引擎全量重放 \(rows.count, privacy: .public) 行到周期 \(cycleID.rawValue, privacy: .private(mask: .hash))，原因 \(reason.rawValue, privacy: .public)\(reason.rewritesAllEngineRuns ? "，全部天重写 engineRun" : "", privacy: .public)"
             )
 
         case .resume(let checkpoint, let reason, let previousLastDayIndex):
@@ -354,7 +354,7 @@ public actor EngineService: EngineRunning {
                 detail: try Self.encoder.encode(summary), at: timestamp
             ))
             logger.notice(
-                "引擎从检查点 \(start - 1, privacy: .public) 续跑 \(targetIndex - start + 1, privacy: .public) 天到周期 \(cycleID.rawValue, privacy: .public)，原因 \(reason.rawValue, privacy: .public)"
+                "引擎从检查点 \(start - 1, privacy: .public) 续跑 \(targetIndex - start + 1, privacy: .public) 天到周期 \(cycleID.rawValue, privacy: .private(mask: .hash))，原因 \(reason.rawValue, privacy: .public)"
             )
 
         case .advance(let stored):
@@ -678,7 +678,7 @@ public actor EngineService: EngineRunning {
             guard !pending.isEmpty else { return [] }
             let detail = try Self.encoder.encode(DegradationDetail(key: degradation.key, reason: degradation.reason))
             logger.notice(
-                "补登的换设备日期落在已处理过的周期 \(pending.joined(separator: ", "), privacy: .public)：补落 engine.hardwareChange"
+                "补登的换设备日期落在已处理过的周期 \(pending.joined(separator: ", "), privacy: .private(mask: .hash))：补落 engine.hardwareChange"
             )
             return pending.map { (cycleID: $0, kind: EventLogEntry.degradedKind, detail: detail, at: timestamp) }
         } catch {

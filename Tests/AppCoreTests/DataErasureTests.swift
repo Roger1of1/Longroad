@@ -315,6 +315,32 @@ struct DataErasureTests {
         #expect(rig.tombstone.pending == nil)
     }
 
+    /// 阶段 5 收尾：做完的那次原先无条件清墓碑。断开（保留历史）进行中又点了删除全部数据：墓碑合并成 `deleteAllData`、第二次排在后面；
+    /// 第一次做完把合并后的墓碑清掉，第二次读不到墓碑、什么也不做——设置页报「已删除」，库一行没删。
+    @Test("做的时候墓碑被合并成更强的请求：只清自己做完的那一个，排在后面的那次照做更强的")
+    func upgradedTombstoneSurvivesTheWeakerRun() async throws {
+        let rig = try await ErasureRig()
+        let service = rig.service()
+        let second = Mutex<Task<Void, any Error>?>(nil)
+        rig.straggler.withLock {
+            $0 = {
+                // 第一次（保留历史）排空的这一刻：设置页又点了删除全部数据。
+                second.withLock { $0 = Task { try await service.perform(.deleteAllData) } }
+                for _ in 0..<200 where rig.tombstone.pending != .deleteAllData {
+                    try? await Task.sleep(for: .milliseconds(5))
+                }
+            }
+        }
+
+        try await service.perform(.disconnectWhoopKeepingHistory)
+        #expect(rig.tombstone.pending == .deleteAllData, "第一次做完不清合并后的墓碑")
+        try await #require(second.withLock { $0 }).value
+
+        let after = try await rig.state()
+        #expect(after.rows.values.allSatisfy { $0 == 0 }, "删除全部数据真的做了")
+        #expect(after.pending == nil)
+    }
+
     @Test("墓碑在时代际闸的准入拒绝（组合根的装法）")
     func pendingErasurePausesPipelines() async throws {
         let rig = try await ErasureRig()

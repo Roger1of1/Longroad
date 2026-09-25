@@ -1,0 +1,58 @@
+import Foundation
+import Ingestion
+import os
+import Storage
+
+/// 加密备份的导入（设置页「导入备份」；规格 11.1）——解密之后的全部写入，**整段持有一张本机维护通行证**
+///（`PipelineGate.performLocalMaintenance`，阶段 5 收尾，裁定 R-P5-B15）：
+///
+/// 表（`importEnvelope`，按键合并）→ App Group 那一段写回（`AppStateBackup.restore`；表导入抛错时一项都没动）→ 组合根按写回后的
+/// 状态重建引擎一侧（`adoptRestoredState`：偏好与档案项的内存副本、种子或档案项变了就重建，会签发新的一代）→ 整段重放（`ImportReplay`，
+/// 用**重建之后**的引擎，`engine` 此刻才取）。
+///
+/// 为什么要维护通行证：这几步原先在闸外。后台刷新的结算、引擎的续跑与它交错时，两边交替写引擎快照、检查点与 `engineRun` 事件（同一代
+/// 的通行证互不排斥，挡不住）；删除进行中时导入照写，删除的排空不等它，删完再写回。维护独占：等在飞的流水线交还才开始、进行中不放行
+/// 任何流水线、删除的排空等它做完、墓碑在时一步不做（`PipelineMaintenanceRefusal`）。**权益锁定不拦**：导入是本人的本机操作、从不调
+/// WHOOP；锁定时照写照重放，只是之后的结算与场景刷新照旧被准入挡住（没有呈现），解锁时引擎状态已与未锁定时导入的逐字节相同。
+///
+/// 维护结束之后的那次触发 2（结算、场景刷新、回填）由调用方另起（它要进闸，不能在维护里跑）。
+public enum BackupImport {
+    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "backup")
+
+    /// 见类型注释。拒绝时（删除进行中、在飞的流水线挂住）什么都没写，抛 `PipelineMaintenanceRefusal`；表导入的错误原样抛出。
+    /// 重放失败不让整次导入失败（`ImportReplay` 自己退回删快照；连删快照也失败只记日志）。
+    public static func run(
+        _ envelope: ExportEnvelope,
+        store: VitalsStore,
+        defaults: SharedDefaults,
+        gate: PipelineGate,
+        adoptRestoredState: @Sendable (AppStateRestore) async -> Void,
+        engine: @Sendable () async -> (any EngineRunning)?
+    ) async throws -> (summary: ImportSummary, appState: AppStateRestore?) {
+        try await gate.performLocalMaintenance {
+            let summary = try await store.importEnvelope(envelope)
+            let restore = envelope.appState.map { AppStateBackup.restore($0, into: defaults) }
+            if let restore {
+                let outcomes = restore.outcomes.map(\.rawValue).joined(separator: ",")
+                logger.notice("备份的 App Group 段写回 \(restore.restoredCount, privacy: .public) 项（\(outcomes, privacy: .public)）")
+                await adoptRestoredState(restore)
+            }
+            do {
+                _ = try await ImportReplay.run(store: store, engine: await engine())
+            } catch {
+                // 只有删快照行也失败才到这里；表与 App Group 都已导入，不让整次导入报失败。
+                logger.error("备份导入后既没能重放、也没能删掉快照：\(String(describing: error), privacy: .public)")
+            }
+            return (summary, restore)
+        }
+    }
+
+    /// WHOOP 数据导出的 journal 标签（规格 11.7，已解析成信封）同样经本机维护写库：删除 WHOOP 数据会删 journal 标签（R-P5-B10），
+    /// 删除进行中导入会把它们写回。与流水线串行的代价只是几毫秒（一次 `save`）：结算之后的周任务（实验分析）读 journal 标签。
+    /// 拒绝时抛 `PipelineMaintenanceRefusal`。
+    public static func journal(_ envelope: ExportEnvelope, store: VitalsStore, gate: PipelineGate) async throws -> ImportSummary {
+        try await gate.performLocalMaintenance {
+            try await store.importEnvelope(envelope)
+        }
+    }
+}

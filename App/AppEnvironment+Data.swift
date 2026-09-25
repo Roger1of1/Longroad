@@ -18,33 +18,28 @@ extension AppEnvironment {
         return url
     }
 
-    /// 加密导入：解密 → `importEnvelope`（按键合并，不覆盖更新的行）→ App Group 那一段写回（`AppStateBackup.restore`；
+    /// 加密导入：解密（PBKDF2，在闸外）→ 其余全部写入经本机维护通行证（`BackupImport`，裁定 R-P5-B15：与流水线串行、删除的排空等它、
+    /// 墓碑在时拒绝，权益锁定不拦）：`importEnvelope`（按键合并，不覆盖更新的行）→ App Group 那一段写回（`AppStateBackup.restore`；
     /// 先表后 App Group，表导入抛错时 App Group 一项都没动；旧备份没有这一段，返回的 `appState` 为 nil）→ 设置的内存副本跟上、
-    /// 种子或档案项变了就重建引擎一侧 → 整段重放（`ImportReplay`，导入的调用约定）→ 触发一次结算与场景刷新。
+    /// 种子或档案项变了就重建引擎一侧 → 整段重放（`ImportReplay`，导入的调用约定）。维护交还之后触发一次结算与场景刷新（锁定时被准入挡住）。
+    /// 删除进行中或在飞的流水线挂住时抛 `PipelineMaintenanceRefusal`，什么都没写。
     ///
     /// 已知的余量：实验单元服务（会话的随机化）只建一次、持有启动时读到的种子，写回种子之后到下次启动之前的会话仍按旧种子随机化。
     /// 不影响实验的有效性——臂在开会话时抽定、写进单元，分析只读单元里的臂，任何固定种子下的抽签都与结局独立。
     func importEncryptedBackup(from url: URL, passphrase: String) async throws -> (summary: ImportSummary, appState: AppStateRestore?) {
         let data = try Self.readSecurityScoped(url)
         let envelope = try await Self.decrypt(data, passphrase: passphrase)
-        let summary = try await store.importEnvelope(envelope)
-        let restore = envelope.appState.map { AppStateBackup.restore($0, into: defaults) }
-        if let restore {
-            let outcomes = restore.outcomes.map(\.rawValue).joined(separator: ",")
-            logger.notice("备份的 App Group 段写回 \(restore.restoredCount, privacy: .public) 项（\(outcomes, privacy: .public)）")
-            adoptRestoredAppState(restore)
-        }
-        do {
-            _ = try await ImportReplay.run(store: store, engine: engine)
-        } catch {
-            // 只有删快照行也失败才到这里；表与 App Group 都已导入，不让整次导入报失败。
-            logger.error("备份导入后既没能重放、也没能删掉快照：\(String(describing: error), privacy: .public)")
-        }
+        let result = try await BackupImport.run(
+            envelope, store: store, defaults: defaults, gate: pipelineGate,
+            adoptRestoredState: { @MainActor restore in self.adoptRestoredAppState(restore) },
+            engine: { @MainActor in self.engine }
+        )
         Task { await self.appBecameActive() }
-        return (summary, restore)
+        return result
     }
 
     /// WHOOP 数据导出的 `journal_entries.csv`（规格 11.7）：只取五问，存成 `JournalTag`（经导入信封，按 (cycleStart, question) 合并）。
+    /// 写库经本机维护通行证（`BackupImport.journal`，R-P5-B15）。
     func importJournal(from url: URL) async throws -> (parse: JournalImportParse, summary: ImportSummary) {
         let data = try Self.readSecurityScoped(url)
         let parse = try JournalEntriesCSV.parse(String(decoding: data, as: UTF8.self))
@@ -52,7 +47,7 @@ extension AppEnvironment {
             schemaVersion: VitalsSchema.schema.version.major, engineVersion: "", exportedAt: now(),
             observations: [], settlements: [], events: [], journalTags: parse.tags
         )
-        let summary = try await store.importEnvelope(envelope)
+        let summary = try await BackupImport.journal(envelope, store: store, gate: pipelineGate)
         return (parse, summary)
     }
 
