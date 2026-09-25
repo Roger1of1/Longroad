@@ -13,6 +13,7 @@ import VitalsCore
 /// | vo2Max、walkingSpeed | trend | 2 | — |
 /// | respiratoryRate、skinTemp、spo2 | level | 1 | — |
 /// | steps、standHours、sleepOnsetShift、totalSleepTime | level + indicator | 2 | — |
+/// | lnRMSSD 的长期层专用滤波器（R-F2，`longTermTrendSpec`） | trend + regression(3) | 5 | + fourier(2 阶) → 9 |
 ///
 /// 单位（R-4-7）：totalSleepTime 以分钟、sleepOnsetShift 以距正午的小时数为观测值，先验与噪声同单位。
 /// 纯函数，无状态，同一输入永远得到相同输出。
@@ -145,7 +146,34 @@ public enum FeatureModelSpecs {
     ///
     /// 协方差是对角阵、观测尺度（R-3-8）。观测方差 inverse-gamma 先验：S = 噪声 SD²，n = 1。
     public static func prior(for key: FeatureKey, profile: UserProfile, warmup: [Double]) -> DLMState {
-        let spec = spec(for: key, profile: profile)
+        prior(for: key, spec: spec(for: key, profile: profile), profile: profile, warmup: warmup)
+    }
+
+    // MARK: - 长期层专用趋势滤波器（裁定 R-F2，ModelEngine 2.11.0）
+
+    /// `EngineParameters.LongTerm.trendFilterKeys` 的长期层专用滤波器布局：日常布局的首块 `.level` 换成
+    /// `.trend(discount: trendDiscount)`（规格 7.2「第 5 节 DLM 加局部线性趋势状态」，与睡眠 RHR 同一折扣），回归块、月经 Fourier 块、
+    /// 观测方差折扣、稳健自由度与裁剪都与日常布局相同。ln rMSSD：trend + regression(3) = 5 维，女性有经期记录 + fourier(2 阶) = 9 维
+    ///（与睡眠 RHR 同形）。首块本来就是趋势的键原样返回日常布局。
+    public static func longTermTrendSpec(for key: FeatureKey, profile: UserProfile) -> DLMSpec {
+        let daily = spec(for: key, profile: profile)
+        guard case .level? = daily.blocks.first else { return daily }
+        var blocks = daily.blocks
+        blocks[0] = .trend(discount: P.trendDiscount)
+        return DLMSpec(
+            blocks: blocks, varianceDiscount: daily.varianceDiscount, robustDF: daily.robustDF, residualClip: daily.residualClip
+        )
+    }
+
+    /// 长期层专用滤波器的冷启动先验：水平、β、Fourier 系数、观测噪声与日常滤波器的先验逐项相同（同一张 Natarajan 表、同一 β 先验），
+    /// 斜率先验 N(0, (水平 SD / 56)²)（R-4-4，与睡眠 RHR 同一规则）。warmup 空（与 `EngineSnapshot.initial` 同一裁定）；
+    /// 第 15 个打分夜的经验均值替换由 `EngineRunner` 对两份滤波器各做一次（R-4-6，只换 `mean[0]`，两种布局的第 0 分量都是水平）。
+    public static func longTermTrendPrior(for key: FeatureKey, profile: UserProfile) -> DLMState {
+        prior(for: key, spec: longTermTrendSpec(for: key, profile: profile), profile: profile, warmup: [])
+    }
+
+    /// 按给定布局装配先验：逐块取水平、斜率、β、工作日项、Fourier 系数的 (中心, SD)，对角协方差，观测方差 S = 噪声 SD²、n = 1。
+    private static func prior(for key: FeatureKey, spec: DLMSpec, profile: UserProfile, warmup: [Double]) -> DLMState {
         let level = levelPrior(for: key, profile: profile, warmup: warmup)
         var means: [Double] = []
         var variances: [Double] = []

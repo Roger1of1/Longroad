@@ -221,7 +221,8 @@ struct EngineParametersTests {
         #expect(P.LongTerm.mdc95Single == [
             .vo2Max: 3.3, .walkingSpeed: 0.22, .sleepRHR: 4.7, .lnRMSSD: 0.23, .respiratoryRate: 1.4, .totalSleepTime: 91,
         ])
-        #expect(P.LongTerm.mcid == [.vo2Max: 1.0, .walkingSpeed: 0.05, .sleepRHR: 2.0])
+        // ln rMSSD 0.075：裁定 R-F2（ModelEngine 2.11.0）。
+        #expect(P.LongTerm.mcid == [.vo2Max: 1.0, .walkingSpeed: 0.05, .sleepRHR: 2.0, .lnRMSSD: 0.075])
         // 文献里 MCID 一律小于单次 MDC95；相反就是把两列抄反了
         for (key, value) in P.LongTerm.mcid {
             let mdc = try #require(P.LongTerm.mdc95Single[key])
@@ -279,6 +280,7 @@ struct EngineParametersTests {
         // 控制者裁定 R4-5-2：`.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（跨块协方差随回归块更新，保持正定）→ 2.8.0。
         // 阶段 4 收口：规格 12 模型状态损坏兜底（协方差正定进采纳条件、每周状态与回退 / 重新初始化；快照新增 stateGuards）→ 2.9.0。
         // 实地核对 1，裁定 R-F1：SWC 带建立后每天以最近 28 行重算（取代 R-1-4 的每 28 天以 60 日窗）→ 2.10.0。
-        #expect(ModelEngine.version == "2.10.0")
+        // 裁定 R-F2：长期层加 ln rMSSD（专用趋势滤波器，快照新增 longTermTrends；MCID 0.075）→ 2.11.0。
+        #expect(ModelEngine.version == "2.11.0")
     }
 }

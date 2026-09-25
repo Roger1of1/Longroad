@@ -133,12 +133,20 @@ extension EngineParameters {
             .respiratoryRate: 1.4,     // rpm
             .totalSleepTime: 91,       // 分钟（规格 91 min）
         ]
-        /// 规格 7.2、15「MCID」。SRI 5 分与 SBP 5 mmHg 不对应任何 `FeatureKey`，记为第二版（R-12-2）；
-        /// 表里没有的键按 MCID = 0 处理，即只受 MDC95 约束。
+        /// 规格 7.2、15「MCID」。SRI 5 分与 SBP 5 mmHg 不对应任何 `FeatureKey`，记为第二版（R-12-2）。
+        /// 不在表里的键不是长期层对象（`LongTermChangeTest.evaluate` 要方向表、本表与 `mdc95Single` 三张表齐全）。
+        ///
+        /// ln rMSSD 0.075 ln（裁定 R-F2，2026-09-24，ModelEngine 2.11.0；规格 7.2 同步）：运动科学里 HRV 的「最小有意义变化」
+        /// SWC = 0.5 × 个体日间 SD（Plews 2013、Buchheit 2014；规格 5.5 的 SWC 带同一定义），取规格 5.6 的 ln rMSSD 观测噪声初值 0.15
+        /// 作典型个体日间 SD → 0.075；它高于 WHOOP 对 ECG 的一致性界 ±5.9%（ln 0.057，规格 5.5 的带宽下限 0.06），约等于规格 5.6
+        /// 先验表 30–50 岁横断面 4 年的年龄差（每年约 −0.02 ln）。与步速的 0.05 m/s（Perera 2006「小有意义变化」）同一档含义。
+        /// MDC95_week = 0.23 / √n_week 在 n_week ≤ 7 时 ≥ 0.087 > 0.075，所以实际的幅度门由 MDC 决定（佩戴越满门越低，0.087–0.115）；
+        /// MCID 只在周报的幅度比与 PPV 收紧（(1 + 0.5 L) × MCID）里单独起作用。回放：`docs/replay-results.md` 第 14 节。
         public static let mcid: [FeatureKey: Double] = [
             .vo2Max: 1.0,          // mL/kg/min
             .walkingSpeed: 0.05,   // m/s（Perera 2006 小有意义变化）
             .sleepRHR: 2.0,        // bpm
+            .lnRMSSD: 0.075,       // ln ms（R-F2：SWC = 0.5 × 典型日间 SD 0.15）
         ]
     }
 

@@ -13,6 +13,8 @@ public struct EffectOutcome: Sendable, Equatable {
         case sleepIrregularity
         case restingHeartRateRise
         case hrvDecline
+        case hrvFastDecline
+        case hrvRise
 
         public static func < (lhs: Kind, rhs: Kind) -> Bool {
             (allCases.firstIndex(of: lhs) ?? 0) < (allCases.firstIndex(of: rhs) ?? 0)
@@ -26,7 +28,9 @@ public struct EffectOutcome: Sendable, Equatable {
             case .stepsDecline: "步数持续下降"
             case .sleepIrregularity: "睡眠中点 SD 上升"
             case .restingHeartRateRise: "睡眠 RHR 缓慢上升"
-            case .hrvDecline: "ln rMSSD 缓慢下降（长期层或周报）"
+            case .hrvDecline: "ln rMSSD 缓慢下降（长期层）"
+            case .hrvFastDecline: "ln rMSSD 较快下降（长期层）"
+            case .hrvRise: "ln rMSSD 回升（长期层）"
             }
         }
     }

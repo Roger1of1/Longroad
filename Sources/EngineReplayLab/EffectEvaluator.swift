@@ -23,6 +23,8 @@ public enum EffectEvaluator {
             case .sleepIrregularity: .sleepIrregularity
             case .restingHeartRateRise: .restingHeartRateRise
             case .hrvDecline: .hrvDecline
+            case .hrvFastDecline: .hrvFastDecline
+            case .hrvRise: .hrvRise
             }
         }
     }
@@ -59,8 +61,22 @@ public enum EffectEvaluator {
             days.filter { $0.behaviorFindings.contains { $0.key == .sleepOnsetShift } }.map(\.night)
         case .restingHeartRateRise:
             days.filter { $0.longTermFindings.contains { $0.key == .sleepRHR && !$0.isImprovement } }.map(\.night)
-        case .hrvDecline:
-            // 长期层与行为层都没有 ln rMSSD 这条通道：「接住」只能是周报里出现任何一条发现（长期层恶化或行为层，`WeeklyDigestPolicy` 的候选）。
+        case .hrvDecline, .hrvFastDecline:
+            // 2.11.0 起长期层有 ln rMSSD 通道（裁定 R-F2）：检出 = 长期层 ln rMSSD 恶化发现。第 13 节 Q 表的「周报候选」口径见
+            // `digestCandidateNights`（`HRVChangeOutcome` 仍按它记，与 2.10.0 对照）。
+            days.filter { $0.longTermFindings.contains { $0.key == .lnRMSSD && !$0.isImprovement } }.map(\.night)
+        case .hrvRise:
+            days.filter { $0.longTermFindings.contains { $0.key == .lnRMSSD && $0.isImprovement } }.map(\.night)
+        }
+    }
+
+    /// 周报候选口径（第 13 节 Q 表）：下降类 = 窗内任何一条长期层恶化或行为层发现；回升 = 任何一条长期层好转。
+    /// 比「对应通道的发现」宽：不管是哪个特征、方向对就算，量的是「这周的周报里有没有一条方向相符的东西」。
+    public static func digestCandidateNights(for kind: EffectOutcome.Kind, in days: [DayTrace]) -> [Int] {
+        switch kind {
+        case .hrvRise:
+            days.filter { $0.longTermFindings.contains(where: \.isImprovement) }.map(\.night)
+        default:
             days.filter { day in
                 day.longTermFindings.contains { !$0.isImprovement } || !day.behaviorFindings.isEmpty
             }.map(\.night)

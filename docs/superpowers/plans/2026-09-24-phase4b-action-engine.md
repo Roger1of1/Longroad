@@ -790,6 +790,7 @@ Mac 工具（`dv-inspect`）能读到新事件（`actionDecision`、`actionAdopt
 | 42 | DLM 观测噪声初值（规格 5.6 / 15；SpO2 1.0 %、呼吸率 1.0 rpm 等） | `EngineParameters.FeatureModel.observationNoiseSD` | `dv-inspect` 第 4 节的差分噪声 √(Var(Δx)/2) 对初值的倍数 | 实地核对 1（n = 1，约 90 夜）：SpO2 ×2.3、呼吸率 ×0.17，其余 ×0.8–1.8。观测方差本来就在线学习（逆伽马、δ_v = 0.98、初值自由度 1）：初值在 14 个观测夜后的权重约 6%、28 夜后约 3%，只影响头两周的增益——**不改**，攒到 ≥ 5 个用户同向偏离 ×2 以上再议 |
 | 43 | SWC 带建立后每天以最近 28 行重算（R-F1，实地核对 1） | `EngineParameters.SWC.recomputeWindowCycles` | 真实用户的档位分布（`dv-inspect` 第 3 节）、最长 Care 段、Care 直接跳 Go 的次数；体感对照（机主自述） | Care > 30% 或最长段 > 7 天 → 先查数据（标签、校准夜）再议窗长；Go 几乎为 0 → 交 Roger 裁 |
 | 44 | DLM 水平进年龄要有观测：步速近 8 周 ≥ 4 周、睡眠 RHR 近 28 行（实地核对 1，AgeEngine 3.3.0） | `AgeInputsBuilder.sleepRHRStaleAfterRows`、`AgeParameters.Display.CalibrationExit.walkingSpeedWeeks` | 步速有样本的周数分布（iPhone 步速每天 10–30 条是规格 4.2 的假设）、睡眠 RHR 连续缺失的最长段 | 常见用户步速周数 < 4 → 查来源分类（`docs/field-validation.md` 第 5b 项）而不是降门槛 |
+| 45 | 长期层 ln rMSSD（R-F2，ModelEngine 2.11.0）：MCID 0.075 ln（= 0.5 × 典型日间 SD 0.15）、MDC95 单次 0.23、样本门槛同睡眠 RHR（56 天 ≥ 32 夜）、专用趋势滤波器折扣 0.97、不加红色后屏蔽 | `EngineParameters.LongTerm.mcid`、`EngineParameters.LongTerm.trendFilterKeys`、`FeatureModelSpecs.longTermTrendSpec` | 真实用户 ln rMSSD 的日间 SD（`dv-inspect` 第 4 节差分噪声 √(Var(Δx)/2)）；专用滤波器 56·β̂ 的逐月分布与 ln rMSSD 长期发现的频率；这类周报的「有用 / 无关」反馈；季节相位（冬 / 夏）与发现的关系 | 常见用户日间 SD 中位 > 0.2（MCID 远低于个人 SWC）→ 交 Roger 裁 MCID 按 0.5 × 个人 SD 个体化；ln rMSSD 发现 > 1 / 人年或 PPV < 50% → 先查季节与标签（TRAVEL / EXOGENOUS 是否漏打），再议 MCID 0.10（回放第 14 节 T 表的代价）；发现集中在急性红色之后 → 再议红色后 14 天屏蔽 |
 
 ---
 

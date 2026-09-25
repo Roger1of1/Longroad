@@ -6,8 +6,8 @@ import ModelEngine
 public enum ReplayReport {
 
     /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，第 10 节是 2.3.0，第 11 节是 2.7.0，第 12 节是 2.8.0，
-    /// 都冻结：现行引擎已经复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限、部分更新的修法、
-    /// SWC 带每日 28 日滚动先后进了引擎）。重跑只写最新一节（第 13 节）。
+    /// 第 13 节是 2.10.0，都冻结：现行引擎已经复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限、部分更新的修法、
+    /// SWC 带每日 28 日滚动、长期层 ln rMSSD 先后进了引擎）。重跑只写最新一节（第 14 节）。
     public enum Section: Sendable, CaseIterable {
         /// 第 8 节：2026-09-23，ModelEngine 2.1.0。只留作历史，命令行不再写它。
         case preAdoption
@@ -21,8 +21,11 @@ public enum ReplayReport {
         /// 第 12 节：`.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，2.8.0 起）之后的生产引擎重跑。
         /// 只留作历史，命令行不再写它（它的 SWC 带是每 28 天以 60 日窗重算一次）。
         case partialUpdateFix
-        /// 第 13 节：SWC 带建立后每天以最近 28 行重算（实地核对 1，裁定 R-F1，2.10.0 起）之后的生产引擎重跑。命令行的 `--output` 写这里。
+        /// 第 13 节：SWC 带建立后每天以最近 28 行重算（实地核对 1，裁定 R-F1，2.10.0 起）之后的生产引擎重跑。只留作历史，命令行不再写它
+        ///（它的长期层没有 ln rMSSD）。
         case swcDailyRolling
+        /// 第 14 节：长期层加 ln rMSSD（裁定 R-F2，2.11.0 起）之后的生产引擎重跑。命令行的 `--output` 写这里。
+        case hrvLongTerm
 
         public var beginMarker: String {
             switch self {
@@ -32,6 +35,7 @@ public enum ReplayReport {
             case .freezeCap: "<!-- replay-results-freeze-cap:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .partialUpdateFix: "<!-- replay-results-partial-update:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .swcDailyRolling: "<!-- replay-results-swc-rolling:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .hrvLongTerm: "<!-- replay-results-hrv-longterm:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -43,11 +47,12 @@ public enum ReplayReport {
             case .freezeCap: "<!-- replay-results-freeze-cap:end -->"
             case .partialUpdateFix: "<!-- replay-results-partial-update:end -->"
             case .swcDailyRolling: "<!-- replay-results-swc-rolling:end -->"
+            case .hrvLongTerm: "<!-- replay-results-hrv-longterm:end -->"
             }
         }
 
-        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…、第 13 节「13.A.」…，
-        /// 与第 8 节的「A.」…分开。
+        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…、第 13 节「13.A.」…、
+        /// 第 14 节「14.A.」…，与第 8 节的「A.」…分开。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
@@ -56,12 +61,13 @@ public enum ReplayReport {
             case .freezeCap: "11."
             case .partialUpdateFix: "12."
             case .swcDailyRolling: "13."
+            case .hrvLongTerm: "14."
             }
         }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
-    public static func embed(_ generated: String, into document: String, section: Section = .swcDailyRolling) -> String {
+    public static func embed(_ generated: String, into document: String, section: Section = .hrvLongTerm) -> String {
         guard let begin = document.range(of: section.beginMarker),
               let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
             return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
@@ -70,7 +76,7 @@ public enum ReplayReport {
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String, section: Section = .swcDailyRolling) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .hrvLongTerm) -> String {
         let out = sections(results, command: command)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
@@ -93,7 +99,10 @@ public enum ReplayReport {
         out += freezeCapIntact(results)
         out += featureOutages(results)
         out += slopeTiers(results)
-        out += hrvDecline(results)
+        out += hrvBand(results)
+        out += hrvLongTermDetection(results)
+        out += hrvAcuteInteraction(results)
+        out += hrvVariants(results)
         return out
     }
 
@@ -220,7 +229,7 @@ public enum ReplayReport {
 
     static func findingBreakdown(_ results: ReplayResults) -> String {
         let null = results.nullTally()
-        let names: [FeatureKey: String] = [.vo2Max: "VO2 max", .walkingSpeed: "步速", .sleepRHR: "睡眠 RHR"]
+        let names: [FeatureKey: String] = [.vo2Max: "VO2 max", .walkingSpeed: "步速", .sleepRHR: "睡眠 RHR", .lnRMSSD: "ln rMSSD"]
         let longTermRows = LongTermCategory.reportOrder.map { category -> [String] in
             [
                 "\(names[category.key] ?? category.key.rawValue) \(category.isImprovement ? "好转" : "恶化")",
@@ -307,7 +316,7 @@ public enum ReplayReport {
             + table(["效应", "场景", "次数", "检出率", "95% 区间", "同窗背景", "延迟中位（四分位）", "R2 黄", "R3 撤销"], rows)
             + "\n检出判据：感染 / 疫苗 = 确认层红色（窗 = 簇首夜至簇末 + 2 夜 / 首夜起 6 夜）；VO2 = 长期层 VO2 max 恶化发现；"
             + "步数 = 行为层步数发现；作息 = 行为层睡眠中点 SD 发现；睡眠 RHR 缓慢上升 = 长期层睡眠 RHR 恶化发现；"
-            + "ln rMSSD 缓慢下降 = 周报里出现任何一条发现（长期层恶化或行为层；两层都没有 ln rMSSD 通道，见 Q 表）"
+            + "ln rMSSD 下降 / 回升 = 长期层 ln rMSSD 恶化 / 好转发现（2.11.0 起，裁定 R-F2；第 13 节的「周报候选」口径见 R 表）"
             + "（慢变化的窗 = 开始后 112 夜）。同窗背景 = 成对空跑在同一窗口同一判据命中的比例；"
             + "延迟从效应首夜算，单位夜（0 = 首夜当晚）。95% 区间是 Wilson 区间，把每个效应当独立样本；同一用户的几次效应相关，"
             + "真实区间略宽。\n\n"
@@ -604,28 +613,116 @@ public enum ReplayReport {
             + "第三个来源（前两天 strain ≥ 个人 P90）与带无关，不在表里。D 真正出现还要过急性限制与冷却（规格 8.3），这里是来源成立的天数。\n\n"
     }
 
-    /// Q 表（实地核对 1 的追加验证 (b)）：ln rMSSD 缓慢下降 −0.12 × 8 周，带这一路还剩多少 Care、长期层或周报接没接住。
-    static func hrvDecline(_ results: ReplayResults) -> String {
-        let declines = results.hrvDeclines
-        guard !declines.isEmpty else { return "" }
-        let ramp = declines.map(\.ramp).reduce(HRVDeclineOutcome.Share(), +)
-        let hold = declines.map(\.hold).reduce(HRVDeclineOutcome.Share(), +)
-        let nullRamp = declines.map(\.nullRamp).reduce(HRVDeclineOutcome.Share(), +)
-        let nullHold = declines.map(\.nullHold).reduce(HRVDeclineOutcome.Share(), +)
-        let outcomes = results.effectOutcomes.filter { $0.kind == .hrvDecline }
-        let caught = outcomes.filter(\.detected).count
-        let background = outcomes.filter(\.backgroundHit).count
-        let interval = wilsonInterval(successes: caught, total: outcomes.count)
-        let rows: [[String]] = [
-            ["爬坡 8 周（开始后第 0–55 夜）", percent(ramp.fraction), percent(nullRamp.fraction), "\(ramp.swcDays)"],
-            ["保持 8 周（第 56–111 夜）", percent(hold.fraction), percent(nullHold.fraction), "\(hold.swcDays)"],
+    /// Q 表（实地核对 1 的追加验证 (b)；2.11.0 起三个 ln rMSSD 场景）：注入的爬坡与保持两段里，带这一路还剩多少 Care。
+    static func hrvBand(_ results: ReplayResults) -> String {
+        let changes = results.hrvChanges
+        guard !changes.isEmpty else { return "" }
+        var rows: [[String]] = []
+        for kind in [EffectOutcome.Kind.hrvDecline, .hrvFastDecline, .hrvRise] {
+            let group = changes.filter { $0.kind == kind }
+            guard !group.isEmpty else { continue }
+            let ramp = group.map(\.ramp).reduce(HRVChangeOutcome.Share(), +)
+            let hold = group.map(\.hold).reduce(HRVChangeOutcome.Share(), +)
+            let nullRamp = group.map(\.nullRamp).reduce(HRVChangeOutcome.Share(), +)
+            let nullHold = group.map(\.nullHold).reduce(HRVChangeOutcome.Share(), +)
+            rows.append([kind.title, "爬坡 8 周（开始后第 0–55 夜）", percent(ramp.fraction), percent(nullRamp.fraction), "\(ramp.swcDays)"])
+            rows.append([kind.title, "保持 8 周（第 56–111 夜）", percent(hold.fraction), percent(nullHold.fraction), "\(hold.swcDays)"])
+        }
+        return "### Q. ln rMSSD 慢变化：一眼坡度还看得见多少（R-F1 的 28 日滚动带）\n\n"
+            + table(["效应", "窗口", "注入跑：Care 占 SWC 激活日", "成对空跑：Care 占比", "SWC 激活日数"], rows)
+            + "\n只数 SWC 带层激活的天；档位口径同 P 表。回升注入的 Care 比空跑少是预期的（7 日均值在带的上方）。\n\n"
+    }
+
+    /// R 表（裁定 R-F2）：长期层 ln rMSSD 对三个注入场景的检出、反方向发现、周报候选口径，以及各空假设口径下的 ln rMSSD 误报率。
+    static func hrvLongTermDetection(_ results: ReplayResults) -> String {
+        var rows: [[String]] = []
+        for kind in [EffectOutcome.Kind.hrvDecline, .hrvFastDecline, .hrvRise] {
+            let outcomes = results.effectOutcomes.filter { $0.kind == kind }
+            guard !outcomes.isEmpty else { continue }
+            let changes = results.hrvChanges.filter { $0.kind == kind }
+            let n = outcomes.count
+            let detected = outcomes.filter(\.detected).count
+            let interval = wilsonInterval(successes: detected, total: n)
+            let share = { (count: Int) in percent(n > 0 ? Double(count) / Double(n) : nil) }
+            rows.append([
+                kind.title, "\(n)", share(detected), interval.map(percentRange) ?? "—", share(outcomes.filter(\.backgroundHit).count),
+                delayCell(outcomes.compactMap(\.delay)), share(changes.filter(\.oppositeDirectionHit).count),
+                "\(share(changes.filter(\.digestCandidateHit).count)) / \(share(changes.filter(\.digestCandidateBackground).count))",
+            ])
+        }
+        var nullRows: [[String]] = []
+        for scenario in results.configuration.scenarios.filter(\.isNull) {
+            let tally = results.nullTally(scenario)
+            let worse = tally.longTermFindings[LongTermCategory(key: .lnRMSSD, isImprovement: false)] ?? 0
+            let better = tally.longTermFindings[LongTermCategory(key: .lnRMSSD, isImprovement: true)] ?? 0
+            nullRows.append([
+                scenario.title, "\(worse)", "\(better)",
+                fixed(NullTally.rate(worse, perDays: tally.longTermDays)), fixed(NullTally.rate(better, perDays: tally.longTermDays)),
+                fixed(NullTally.rate(worse + better, perDays: tally.longTermDays)),
+                fixed(NullTally.rate(tally.longTermTotal - worse - better, perDays: tally.longTermDays)),
+            ])
+        }
+        return "### R. 长期层 ln rMSSD（裁定 R-F2）：检出、延迟与误报\n\n"
+            + (rows.isEmpty ? "" : table(
+                ["效应", "次数", "检出（同方向 ln rMSSD 发现）", "95% 区间", "同窗背景", "延迟中位（四分位）", "窗内反方向发现", "周报候选口径：注入 / 背景"],
+                rows
+            ) + "\n")
+            + table(
+                ["空假设口径", "ln rMSSD 恶化（次）", "好转（次）", "恶化 / 激活人年", "好转 / 激活人年", "合计 / 激活人年", "其余三个特征 / 激活人年"],
+                nullRows
+            )
+            + "\n检出窗 = 效应开始后 112 夜（爬坡 8 周 + 保持 8 周），延迟从效应首夜算；同窗背景 = 成对空跑同窗同判据命中。"
+            + "反方向 = 窗内长期层报了 ln rMSSD 的相反方向（下降报好转、回升报恶化）。周报候选口径 = 第 13 节 Q 表的判据"
+            + "（下降：窗内任何一条长期层恶化或行为层发现；回升：任何一条长期层好转），不区分特征，与 2.10.0 的 37 / 120 = 背景 37 / 120 对照。"
+            + "误报率按长期层激活人年（第 27 周起）；「其余三个特征」= VO2 max、步速、睡眠 RHR，应与 2.10.0 逐项相同。\n\n"
+    }
+
+    /// S 表（裁定 R-F2）：急性注入会不会让 ln rMSSD 长期层多报，多报的是否集中在确认层红色之后 14 天内（行为层屏蔽窗）。
+    static func hrvAcuteInteraction(_ results: ReplayResults) -> String {
+        let tally = results.hrvLongTerm
+        guard tally.acute.longTermDays > 0 else { return "" }
+        let rows = [("空跑（生产口径）", tally.null), ("急性注入", tally.acute)].map { title, counts -> [String] in
+            [
+                title, fixed(Double(counts.longTermDays) / 365.25, 1),
+                fixed(NullTally.rate(counts.worsening, perDays: counts.longTermDays)),
+                fixed(NullTally.rate(counts.improving, perDays: counts.longTermDays)),
+                "\(counts.worseningAfterRed) / \(counts.worsening)", "\(counts.improvingAfterRed) / \(counts.improving)",
+            ]
+        }
+        return "### S. 长期层 ln rMSSD 与急性层：感染簇会不会被读成 8 周变化\n\n"
+            + table(
+                ["场景", "长期层激活人年", "ln rMSSD 恶化 / 人年", "好转 / 人年", "恶化里红色后 14 天内（次 / 总）", "好转里红色后 14 天内（次 / 总）"],
+                rows
+            )
+            + "\n急性注入与空跑是同一人群、同一噪声，差别只来自约每 90 夜一次的感染或疫苗簇（感染簇 ln rMSSD 峰值 −0.15…−0.40）。"
+            + "「红色后 14 天内」= 发现当天或之前 14 天内同一次回放有确认层红色（行为层的屏蔽窗，规格 7.3）。\n\n"
+    }
+
+    /// T 表（裁定 R-F2）：长期层 ln rMSSD 的反事实——更高的 MCID、行为层同款的红色后屏蔽。
+    static func hrvVariants(_ results: ReplayResults) -> String {
+        let kinds: [(EffectOutcome.Kind, ReplayScenario)] = [
+            (.hrvDecline, .hrvDecline), (.hrvFastDecline, .hrvFastDecline), (.hrvRise, .hrvRise),
         ]
-        return "### Q. ln rMSSD 缓慢下降（−0.12 × 8 周）：带还看得见多少、长期层或周报接没接住\n\n"
-            + table(["窗口", "注入跑：Care 占 SWC 激活日", "成对空跑：Care 占比", "SWC 激活日数"], rows)
-            + "\n长期层或周报接住（窗内任何一条长期层恶化或行为层发现，即周报的候选）：\(caught) / \(outcomes.count) = \(percent(outcomes.isEmpty ? nil : Double(caught) / Double(outcomes.count)))"
-            + (interval.map { "（95% 区间 \(percentRange($0))）" } ?? "")
-            + "；成对空跑同窗同判据 \(background) / \(outcomes.count) = \(percent(outcomes.isEmpty ? nil : Double(background) / Double(outcomes.count)))。"
-            + "长期层只评估 VO2 max、步速、睡眠 RHR，行为层只看步数与睡眠中点 SD，都没有 ln rMSSD 通道：接住的比例要对照成对空跑的背景看（两者相当 = 只是背景发现碰巧落在窗里）。\n\n"
+        let present = kinds.filter { results.configuration.scenarios.contains($0.1) }
+        let rows = HRVLongTermVariant.catalog.map { variant -> [String] in
+            let tally = results.hrvVariant(variant)
+            return [
+                variant.name,
+                fixed(NullTally.rate(tally.nullEvents, perDays: tally.nullExposureDays)),
+                fixed(NullTally.rate(tally.acuteEvents, perDays: tally.acuteExposureDays)),
+            ] + present.map { kind, scenario in
+                let detection = tally.detections[EffectGroup(kind: kind, scenario: scenario)]
+                return "\(percent(detection?.rate))，\(delayCell(detection?.delays ?? []))"
+            }
+        }
+        return "### T. 反事实：长期层 ln rMSSD（在引擎发现上收紧）\n\n"
+            + table(
+                ["变体", "空跑 ln rMSSD 发现 / 人年", "急性注入 ln rMSSD 发现 / 人年"]
+                    + present.map { "\($0.0.title)：检出，延迟中位（四分位）" },
+                rows
+            )
+            + "\n只能收紧：比 0.087 低的 MCID 不起作用（n_week ≤ 7 时 MDC95_week = 0.23 / √n_week ≥ 0.087），更宽的门离线得不到。"
+            + "红色后屏蔽 = 发现当天或之前 14 天内有确认层红色则不报。延迟单位夜，从效应首夜算。\n\n"
     }
 
     /// 延迟中位（四分位），单位夜；没有检出为「—」。

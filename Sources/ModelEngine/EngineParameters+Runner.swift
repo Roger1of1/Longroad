@@ -15,8 +15,9 @@ extension EngineParameters {
         public static let gateFeatureKey: FeatureKey = .sleepRHR
 
         /// 长期层每 28 天评估的特征及其固定顺序（也是 `DailyEngineOutput.longTermFindings` 的顺序）。
-        // 裁定值，规格未给顺序：规格 7.2 的三个慢指标按规格 15 表的出现顺序。（2026-09-18）
-        public static let longTermKeys: [FeatureKey] = [.vo2Max, .walkingSpeed, .sleepRHR]
+        // 裁定值，规格未给顺序：规格 7.2 的三个慢指标按规格 15 表的出现顺序（2026-09-18）；ln rMSSD 由裁定 R-F2 追加在末尾
+        //（2026-09-24，ModelEngine 2.11.0），前三个的相对顺序与输出不变。
+        public static let longTermKeys: [FeatureKey] = [.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD]
 
         /// AR(1) **校准**的残差序列里剔除的夜：R0 四标签 ∪ {EXOGENOUS, TRANSIENT_IMMUNE}。只管校准，不管运行时喂入。
         // 裁定值：规格 7.1「校准在剔除 R0/R1 标记夜后的残差上做」；TRANSIENT_IMMUNE 是 R3 事后撤销的簇，与 EXOGENOUS 同等剔除。

@@ -244,6 +244,29 @@ struct WeeklyDigestPolicyTests {
             .facts.layer == .behavior)
     }
 
+    @Test("夜间 HRV 的长期发现（裁定 R-F2）进周报：幅度比 = |Δ| / 0.075；走低与同窗的步数下降方向相符就指名步数；走高不指名；与睡眠 RHR 恶化同类按幅度比排")
+    func hrvLongTermFindingReachesDigest() throws {
+        let at = Self.deliverAt.addingTimeInterval(-Self.day)
+        let event = EngineFindingEvent(dayIndex: 238, layer: .longTerm, longTerm: LongTermFinding(
+            key: .lnRMSSD, cumulativeChange: -0.12, credibleInterval: -0.2 ... -0.04, isImprovement: false,
+            exceedsMDC: true, exceedsMCID: true, evaluatedAtDay: 238
+        ), behavior: nil)
+        let candidates = WeeklyDigestPolicy.candidates(findings: [(event, at)])
+        let candidate = try #require(candidates.first)
+        #expect(candidate.layer == .longTerm && candidate.featureKey == "lnRMSSD" && candidate.worsening)
+        #expect(abs(candidate.magnitudeRatio - 0.12 / 0.075) < 1e-12)
+
+        let steps = Self.candidate(.behavior, .steps, ratio: 2)
+        let chosen = try #require(Self.select([candidate, steps]))
+        #expect(chosen.facts.featureKey == "lnRMSSD" && chosen.facts.worsening == true)
+        #expect(chosen.facts.cause == .covariate("steps"))
+        let rising = Self.candidate(.longTerm, .lnRMSSD, worsening: false, ratio: 1.6)
+        #expect(try #require(Self.select([rising, steps])).facts.cause == nil, "走高与步数下降方向不符")
+        // 同类（长期恶化）按幅度比：HRV 1.6 > 睡眠 RHR 1.5。
+        let rhr = Self.candidate(.longTerm, .sleepRHR, ratio: 1.5)
+        #expect(try #require(Self.select([rhr, candidate])).facts.featureKey == "lnRMSSD")
+    }
+
     @Test("原因：同窗有方向相符的步数行为发现就指名，否则空；发现自己不当自己的原因")
     func covariateCauseNamesMatchingStepsFinding() throws {
         let vo2Down = Self.candidate(.longTerm, .vo2Max, worsening: true, ratio: 1.5)
