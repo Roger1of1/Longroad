@@ -67,15 +67,14 @@ import WhoopClient
 ///
 /// 阶段 5 收尾：备份与 journal 导入经闸的本机维护（`PipelineGate.performLocalMaintenance`，R-P5-B15：独占、删除排空等它、墓碑在时拒绝、
 /// 锁定不拦）；不经闸的场景写入（专注会话、组件按钮）经数据删除的写入栅栏（`ErasureWriteFence`，R-P5-B16）。
+///
+/// 阶段 6 Task 3（裁定 R-P6-17、R-P6-30）：凭据、档案读取、通知授权、WHOOP 与 HealthKit 的授权一步、撤销授权的网络、DEBUG 权益覆盖、
+/// App Group 的 suite 名与诊断目录都经 `init` 注入——`production()` 传与改前逐一相同的实现，DEBUG 的 `uiTest(_:)`（`App/Debug/UITest/`）
+/// 传桩与临时目录，UI 测试碰不到 App Group 真数据与真钥匙串。`shared()` 在 DEBUG 且带 `-DVUITest` 时建后者。
 @Observable @MainActor
 final class AppEnvironment {
     /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
     static let menstrualLookbackDays = 180
-
-    /// 一张授权页申请的全部 HealthKit 读权限：档案三项 + 场景与结算读的类型。
-    static var healthReadTypes: Set<HKObjectType> {
-        HealthKitProfileReader.readTypes.union(HealthObserverAdapter.readTypes)
-    }
 
     /// 进程内唯一实例：前台 `.task` 与 BGTask 处理器都经这里拿，谁先到谁建（BG 唤醒时 UI 场景可能根本不存在）。
     private static var sharedInstance: AppEnvironment?
@@ -83,7 +82,11 @@ final class AppEnvironment {
     /// 进程内唯一实例。只做不碰 HealthKit 的装配与解锁监听；建不起来（App Group 缺失）抛错且不缓存失败，下一次调用重试。
     static func shared() throws -> AppEnvironment {
         if let sharedInstance { return sharedInstance }
+        #if DEBUG
+        let built = try UITestScenario.current.map { try uiTest($0) } ?? production()
+        #else
         let built = try production()
+        #endif
         built.startLifecycleObservation()
         built.startEntitlementsAndDataRights()
         sharedInstance = built
@@ -108,8 +111,8 @@ final class AppEnvironment {
     /// WHOOP 令牌的唯一持有者（规格 11.3「只有主 app 进程内的单一 actor 可调用令牌端点」）：API 读取与设置页的授权共用这一个实例——
     /// 授权换来的令牌与「需要重新授权」标志都记在它身上，另建一个实例会让 API 那边一直以为要重新授权。
     let whoopSession: WhoopSession
-    /// Keychain 里的 client ID / secret / 令牌（设置页粘贴凭据、判断连接状态）。
-    @ObservationIgnored let credentials: KeychainCredentialStore
+    /// client ID / secret / 令牌（设置页粘贴凭据、判断连接状态）：生产是 Keychain，UI 测试是内存。
+    @ObservationIgnored let credentials: any WhoopCredentialStore & WhoopClientCredentialWriting
     /// 设置页与引擎无关的偏好（隐藏年龄行、自评、节奏表覆盖、首启完成）。
     private(set) var preferences: AppPreferences
     /// 设置页的档案项（训练者、寿命表地区、VO2 校准、RHR 参照）；改了要重建引擎服务（`updateProfileSettings`）。
@@ -154,10 +157,16 @@ final class AppEnvironment {
     @ObservationIgnored private let whoop: any WhoopReading & WhoopBackfillReading
     /// WHOOP 的退避闸与轮询节制（阶段 5 C 线）：结算编排器（每一代）与首次回填共用一个；nil = 不节制（预览、测试组合）。
     @ObservationIgnored let whoopTraffic: WhoopTrafficGovernor?
-    @ObservationIgnored let profileReader: HealthKitProfileReader
+    @ObservationIgnored let profileReader: any HealthProfileReading
     @ObservationIgnored let healthStore: HKHealthStore?
     @ObservationIgnored let defaults: SharedDefaults
-    @ObservationIgnored let notifications: UserNotificationScheduler
+    @ObservationIgnored let notifications: any NotificationScheduling & NotificationAuthorizing
+    /// WHOOP 的 OAuth 一步（生产：系统浏览器）。
+    @ObservationIgnored let whoopAuthorizer: any WhoopAuthorizing
+    /// HealthKit 读权限的申请与「请求过没有」（生产：`HKHealthStore`）。
+    @ObservationIgnored let healthAuthorizer: any HealthAuthorizing
+    /// MetricKit 载荷存档（诊断报告读它；生产是 App Group 下的 `MetricKitAdapter.shared.archive`，UI 测试没有）。
+    @ObservationIgnored let metricKitArchive: DiagnosticsArchive?
     @ObservationIgnored private let backgroundScheduler: any BackgroundTaskScheduling
     @ObservationIgnored let now: @Sendable () -> Date
     @ObservationIgnored let calendar: Calendar
@@ -174,16 +183,24 @@ final class AppEnvironment {
         healthStore: HKHealthStore?,
         whoop: any WhoopReading & WhoopBackfillReading,
         whoopSession: WhoopSession,
-        credentials: KeychainCredentialStore,
-        profileReader: HealthKitProfileReader,
+        credentials: any WhoopCredentialStore & WhoopClientCredentialWriting,
+        profileReader: any HealthProfileReading,
         defaults: SharedDefaults,
         reloader: any WidgetReloading,
         activityPresenter: any LiveActivityPresenting,
-        notifications: UserNotificationScheduler,
+        notifications: any NotificationScheduling & NotificationAuthorizing,
         backgroundScheduler: any BackgroundTaskScheduling,
         purchases: any PurchaseStoreProviding,
         systemCleaner: any SystemDataClearing,
         privateDefaults: UserDefaults,
+        whoopAuthorizer: any WhoopAuthorizing,
+        healthAuthorizer: any HealthAuthorizing,
+        revokeTransport: any APIDeleteTransport,
+        entitlementOverride: EntitlementState?,
+        appGroupSuiteName: String,
+        exportDirectory: URL,
+        diagnosticsDirectory: URL?,
+        metricKitArchive: DiagnosticsArchive?,
         now: @escaping @Sendable () -> Date,
         calendar: Calendar,
         whoopTraffic: WhoopTrafficGovernor? = nil
@@ -199,6 +216,9 @@ final class AppEnvironment {
         self.defaults = defaults
         self.notifications = notifications
         self.backgroundScheduler = backgroundScheduler
+        self.whoopAuthorizer = whoopAuthorizer
+        self.healthAuthorizer = healthAuthorizer
+        self.metricKitArchive = metricKitArchive
         self.now = now
         self.calendar = calendar
         preferences = AppPreferences.load(from: defaults)
@@ -257,19 +277,14 @@ final class AppEnvironment {
         let gate = PipelineGate()
         pipelineGate = gate
         self.systemCleaner = systemCleaner
-        let entitlements = EntitlementService(store: purchases, defaults: defaults, now: now, override: DebugEntitlementOverride.current)
+        let entitlements = EntitlementService(store: purchases, defaults: defaults, now: now, override: entitlementOverride)
         self.entitlements = entitlements
-        let revoker = WhoopAccessRevoker(
-            tokenProvider: whoopSession,
-            transport: URLSessionAPIDeleteTransport(timeout: AppCoreConstants.DataRights.revokeTimeout)
-        )
+        let revoker = WhoopAccessRevoker(tokenProvider: whoopSession, transport: revokeTransport)
         let erasure = DataErasureService(
-            store: store, appGroup: defaults, appGroupSuiteName: VitalsSchema.appGroupIdentifier,
+            store: store, appGroup: defaults, appGroupSuiteName: appGroupSuiteName,
             tombstone: tombstone, system: systemCleaner,
-            exportDirectory: FileManager.default.temporaryDirectory,
-            diagnostics: (try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier)).map {
-                DiagnosticsArchive(directory: $0.appendingPathComponent(AppCoreConstants.Diagnostics.directoryName, isDirectory: true))
-            },
+            exportDirectory: exportDirectory,
+            diagnostics: diagnosticsDirectory.map(DiagnosticsArchive.init(directory:)),
             whoopTraffic: whoopTraffic, writeFence: writeFence, now: now,
             hooks: DataErasureService.Hooks(
                 drainPipelines: { await gate.drain(timeout: AppCoreConstants.Pipeline.handoverTimeout) },
@@ -342,6 +357,14 @@ final class AppEnvironment {
             purchases: StoreKitPurchaseStore(),
             systemCleaner: SystemDataCleaner(),
             privateDefaults: .standard,
+            whoopAuthorizer: WebWhoopAuthorizer(),
+            healthAuthorizer: HealthKitAuthorizer(store: healthStore),
+            revokeTransport: URLSessionAPIDeleteTransport(timeout: AppCoreConstants.DataRights.revokeTimeout),
+            entitlementOverride: DebugEntitlementOverride.current,
+            appGroupSuiteName: VitalsSchema.appGroupIdentifier,
+            exportDirectory: FileManager.default.temporaryDirectory,
+            diagnosticsDirectory: containerURL.appendingPathComponent(AppCoreConstants.Diagnostics.directoryName, isDirectory: true),
+            metricKitArchive: MetricKitAdapter.shared.archive,
             now: now,
             calendar: calendar,
             whoopTraffic: whoopTraffic
@@ -528,14 +551,7 @@ final class AppEnvironment {
     /// HealthKit 读权限是否已经请求过（读权限的授予与否 HealthKit 不告诉 app，只能知道「请求过没有」）。
     /// nil = 设备不支持健康数据。
     func healthAuthorizationRequested() async -> Bool? {
-        guard let healthStore else { return nil }
-        do {
-            let status = try await healthStore.statusForAuthorizationRequest(toShare: [], read: Self.healthReadTypes)
-            return status == .unnecessary
-        } catch {
-            logger.notice("查询 HealthKit 授权请求状态失败：\(String(describing: error), privacy: .public)")
-            return nil
-        }
+        await healthAuthorizer.authorizationRequested()
     }
 
     // MARK: - WHOOP 连接（规格 11.3：凭据粘贴一次存 Keychain，授权走 ASWebAuthenticationSession）
@@ -579,9 +595,7 @@ final class AppEnvironment {
     /// 换到的令牌由同一个 `WhoopSession` 存 Keychain 并清掉「需要重新授权」。成功后立即结算一次：编排器拿到可用令牌就把库里的
     /// 标志行写回 false（`SettlementCoordinator.resolveReauthorizationIfNeeded`），组件字幕随下一次场景刷新恢复；同时开始首次回填。
     func connectWhoop() async throws {
-        guard let window = Self.presentationWindow() else { throw WhoopError.needsReauthorization }
-        let authenticator = WebAuthenticator()
-        try await authenticator.authorize(credentials: credentials, session: whoopSession) { window }
+        try await whoopAuthorizer.authorize(credentials: credentials, session: whoopSession)
         await refreshWhoopState()
         // 首次启动回填立即开始（规格 11.3）：首启引导中 `appBecameActive` 什么也不做，回填不能等引导走完才开始拉 WHOOP。
         startBackfill()
@@ -640,18 +654,6 @@ final class AppEnvironment {
         Task { await self.continueBackfill() }
     }
 
-    /// 授权页的呈现锚点：前台场景的 key window。
-    private static func presentationWindow() -> UIWindow? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let foreground = scenes.filter { $0.activationState == .foregroundActive }
-        for scene in foreground + scenes {
-            if let window = scene.keyWindow ?? scene.windows.first {
-                return window
-            }
-        }
-        return nil
-    }
-
     // MARK: - 依赖 HealthKit 的一半
 
     /// 一张授权页申请全部读权限（每个进程只在前台申请一次；已授权过系统直接返回）。并发进来的等同一个请求。
@@ -660,15 +662,8 @@ final class AppEnvironment {
             await authorization.value
             return
         }
-        guard let healthStore else { return }
-        let logger = self.logger
-        let task = Task {
-            do {
-                try await healthStore.requestAuthorization(toShare: [], read: Self.healthReadTypes)
-            } catch {
-                logger.error("HealthKit 读权限申请失败：\(String(describing: error), privacy: .public)")
-            }
-        }
+        let healthAuthorizer = self.healthAuthorizer
+        let task = Task { await healthAuthorizer.requestAuthorization() }
         authorization = task
         await task.value
     }

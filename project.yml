@@ -93,6 +93,8 @@ targets:
           - SceneRendering
           - WhoopClient
           - VitalsCore
+          # 阶段 6：呈现层（视图模型与呈现判定，裁定 R-P6-1）。只进 app，widget 不链接。
+          - AppPresentation
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.thinkspace.dualvitals
@@ -135,13 +137,34 @@ targets:
         SKIP_INSTALL: YES
         ENABLE_PREVIEWS: YES
 
+  # 阶段 6 Task 3：关键流程的 XCUITest（裁定 R-P6-17、R-P6-18）。app 以 `-DVUITest <场景>` 启动（DEBUG 专用组合：临时库、易失 defaults、
+  # 内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权），只按 `AccessibilityID` 定位——所以这个 target 也编
+  # `App/Chrome/AccessibilityID.swift`（纯常量，只依赖标准库）。命令：
+  #   xcodebuild test -project DualVitals.xcodeproj -scheme DualVitals -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  #     -only-testing:DualVitalsUITests
+  DualVitalsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+      - path: App/Chrome/AccessibilityID.swift
+    dependencies:
+      - target: DualVitals
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.thinkspace.dualvitals.uitests
+        PRODUCT_NAME: DualVitalsUITests
+        TEST_TARGET_NAME: DualVitals
+        # 测试 bundle 的 Info.plist 没有要手写的键，交给 Xcode 生成（工程级缺省是 NO）。
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   # 阶段 1、2 沿用至今的命令 `xcodebuild build -scheme DualVitalsKit-Package -destination …` 在仓库根有了
   # .xcodeproj 之后会解析到本工程而不是 Package.swift，SwiftPM 自动生成的同名 scheme 就不可见了。
-  # 这条 scheme 让那条命令继续成立：build 段建 app + widget（它们链接全部 14 个库，等于把整个包编一遍）；
-  # test 段列出包的全部 16 个测试 target，与 Package.swift 的 testTarget 逐个对应（阶段 4 Task 8 补上 ExperimentTests；
+  # 这条 scheme 让那条命令继续成立：build 段建 app + widget（它们链接全部 15 个库，等于把整个包编一遍）；
+  # test 段列出包的全部 17 个测试 target，与 Package.swift 的 testTarget 逐个对应（阶段 4 Task 8 补上 ExperimentTests；
   # 阶段 4 收口补上 InspectCoreTests、EngineReplayLabTests——它们测的 InspectCore / EngineReplayLab 不进 app，但测试照样在这里跑；
-  # 阶段 4b Task 13 补上 ActionEngineTests）。
+  # 阶段 4b Task 13 补上 ActionEngineTests；阶段 6 Task 1 补上 AppPresentationTests）。
   # xcodegen 的 build 段只能引用本工程 target，包 target 只能进 test 段。TestSupport（慢测试门控）是测试 target 的依赖，不是测试 target。
   # `xcodebuild test -scheme DualVitalsKit-Package -destination …` 即在模拟器上跑全部包测试（默认快速套件；环境变量
   # DV_SLOW_TESTS=1 的全量模式走 `swift test`，见 README「测试」）。
@@ -171,6 +194,7 @@ schemes:
         - package: DualVitalsKit/WidgetCoreTests
         - package: DualVitalsKit/InspectCoreTests
         - package: DualVitalsKit/EngineReplayLabTests
+        - package: DualVitalsKit/AppPresentationTests
 
   DualVitals:
     build:
@@ -186,8 +210,9 @@ schemes:
         "-DVEntitlement storekit": true
     test:
       config: Debug
-      # app / widget target 本任务没有测试；包测试走 `swift test --no-parallel` 与 DualVitalsKit-Package scheme。
-      targets: []
+      # 阶段 6 Task 3：app 的关键流程 UI 测试（`DualVitalsUITests`）；包测试走 `swift test --no-parallel` 与 DualVitalsKit-Package scheme。
+      targets:
+        - DualVitalsUITests
     profile:
       config: Release
     analyze:

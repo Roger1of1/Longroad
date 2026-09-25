@@ -71,6 +71,25 @@ public enum CopyRules {
         return false
     }
 
+    // MARK: - 视图字（String Catalog，阶段 6 Task 2）
+
+    /// 值里的 printf 式格式说明符（`%@`、`%lld`、`%1$@`、`%2$lld`、`%.1f`……；`%%` 是字面百分号，不算），按出现顺序。
+    /// SwiftUI 的插值 `Text("key \(x)")` 在目录里就是这种占位符（裁定 R-P6-27）。
+    public static func formatSpecifiers(in text: String) -> [String] {
+        text.matches(of: formatSpecifierPattern).map { String($0.output) }.filter { $0 != "%%" }
+    }
+
+    /// 去掉所有格式说明符（与字面 `%%`）之后是否还含数字（十进制数字，Unicode Nd）——视图字的无数字区域（`scene.*`、`focus.*`……）用：
+    /// 「%lld min」不算有数字，「25 min」算；`%1$@` 里的 1 是位置，不是度量。与 `containsDigitsOutsidePlaceholders`（后端 `{N}` 模板）并列。
+    public static func containsDigitsOutsideFormatSpecifiers(_ text: String) -> Bool {
+        text.replacing(formatSpecifierPattern, with: "").unicodeScalars.contains { CharacterSet.decimalDigits.contains($0) }
+    }
+
+    /// printf 式说明符：可选位置（`n$`）、标志、宽度、精度、长度修饰、转换字符；或字面 `%%`。
+    private static var formatSpecifierPattern: Regex<Substring> {
+        /%%|%(?:\d+\$)?[-+#0]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|L|z|t|j)?[@dDuUxXoOfFeEgGcCsSaAp]/
+    }
+
     // MARK: - 内部
 
     private static func contains(_ term: String, in text: String, language: CopyLanguage) -> Bool {

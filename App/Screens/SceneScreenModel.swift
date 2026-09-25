@@ -107,6 +107,20 @@ final class SceneScreenModel {
         )
     }
 
+    /// 权益锁定时的画面（阶段 6 R-P6-31 过渡接线）：线稿，绝不画上次的场景（R-P5-B6）；小人不跟会话。
+    func lockedFrame(at date: Date, animatesLimbs: Bool) -> SceneParameters {
+        SceneScreenFrame.noDataParameters(at: date, animatesLimbs: animatesLimbs, session: nil, pendingReadingStart: false)
+    }
+
+    /// 锁定叠层的「恢复购买」（阶段 6 R-P6-31 过渡接线）：结果经权益的转换回调到 `AppEnvironment.entitlement`，叠层随之消失。
+    func restorePurchases() async {
+        do {
+            try await environment.restorePurchases()
+        } catch {
+            logger.error("恢复购买失败：\(String(describing: error), privacy: .public)")
+        }
+    }
+
     /// 专注中此刻所在段的计时（渲染器画坡上的细线与走动段的连续位移）。
     func focusTimer(at date: Date) -> SceneFocusTimer? {
         snapshot.flatMap { SceneFocusTimer.current(in: $0, at: date) }

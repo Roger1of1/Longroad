@@ -1,0 +1,46 @@
+import AppCore
+import AppPresentation
+import Foundation
+import Observation
+
+/// 假 WHOOP 连接端口：状态与连接方式可改；存凭据、连接、断开的结果可编排；收到的凭据记下（Secret 空串 = 公共客户端）。
+@Observable @MainActor
+final class FakeWhoopConnectionPort: WhoopConnectionPort {
+    var whoopState: WhoopConnectionState
+    var whoopConnectMethod: WhoopConnectMethod
+    var saveResult: Result<Void, any Error> = .success(())
+    var connectResult: Result<Void, any Error> = .success(())
+    var disconnectResult: Result<Void, any Error> = .success(())
+    /// 连接成功后的状态（模拟令牌存上）。
+    var stateAfterConnect: WhoopConnectionState = .connected
+    private(set) var savedCredentials: [(clientID: String, clientSecret: String)] = []
+    private(set) var calls: [String] = []
+
+    init(state: WhoopConnectionState = .notConfigured, method: WhoopConnectMethod = .developerCredentials) {
+        whoopState = state
+        whoopConnectMethod = method
+    }
+
+    func refreshWhoopState() async {
+        calls.append("refreshWhoopState")
+    }
+
+    func saveWhoopCredentials(clientID: String, clientSecret: String) async throws {
+        calls.append("saveWhoopCredentials")
+        savedCredentials.append((clientID, clientSecret))
+        try saveResult.get()
+        if whoopState == .notConfigured { whoopState = .credentialsSaved }
+    }
+
+    func connectWhoop() async throws {
+        calls.append("connectWhoop")
+        try connectResult.get()
+        whoopState = stateAfterConnect
+    }
+
+    func disconnectWhoop(mode: WhoopDisconnectMode) async throws {
+        calls.append("disconnectWhoop(\(mode.rawValue))")
+        try disconnectResult.get()
+        whoopState = .notConfigured
+    }
+}

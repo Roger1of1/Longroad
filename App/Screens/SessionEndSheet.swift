@@ -23,7 +23,7 @@ struct SessionEndSheet: View {
                 Button("跳过") { dismiss() }
                     .font(.footnote)
             } else {
-                Button("好") { dismiss() }
+                Button("common.ok") { dismiss() }
                     .buttonStyle(.borderedProminent)
             }
         }

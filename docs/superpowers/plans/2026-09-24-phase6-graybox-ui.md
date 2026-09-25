@@ -72,7 +72,7 @@
 | 33 | 通知「有用 / 无关」 | `recordNotificationFeedback` | ◐ 动作标题写死中文 | → T9 |
 | 34 | 语言说明（跟随系统 / 按 app 设语言） | `AppLanguage.current` | ✗ | → T7 |
 | 35 | 隐私政策链接 | — | ✗ | → T7 |
-| 36 | 只竖屏与全屏声明（真机构建唯一警告） | `App/Info.plist` | ✗（承接清单第五节） | `UIRequiresFullScreen` → T1 |
+| 36 | 只竖屏与全屏声明（真机构建唯一警告） | `App/Info.plist` | ✗（承接清单第五节） | `UISupportedInterfaceOrientations~ipad`（四个方向，R-P6-26）→ T1 |
 | 37 | 调试页（DEBUG） | `debugReport`、`runManualSettlement`、`runManualBackfill` | ✓ | 不动（中文允许，裁定 R-P6-2） |
 
 ### 0.2 现有 app 代码：保留 / 重建
@@ -126,7 +126,7 @@
 | 新 App Group 键 / 新事件种类 | **无** |
 | 新通知类别 | `notification.walk`（动作 `notification.walk.rate.1` … `.5`）；原 `notification.feedback` 不变 |
 | 新 intent | `RateSegmentIntent`（`Shared/Intents/`，`isDiscoverable = false`） |
-| 新 Info.plist 键 | `UIRequiresFullScreen = true`（app；只竖屏已声明） |
+| 新 Info.plist 键 | `UISupportedInterfaceOrientations~ipad` = 四个方向（app；iPhone 只竖屏已声明；原写 `UIRequiresFullScreen`，iOS 26 SDK 已弃用，R-P6-26） |
 | 新启动参数（DEBUG） | `-DVUITest <场景>`、`-DVWhoopConnect oneTap`；`-DVScreen` 增值（见 T3） |
 | 视图字串键前缀（按车道分区） | `common.` `root.`（地基）、`onboarding.` `paywall.` `locked.`（A）、`settings.`（B）、`scene.` `focus.` `landing.`（C）、`widget.`（D）、`methods.`（E） |
 
@@ -263,6 +263,14 @@ Settings
 | R-P6-22 | 场景屏叠层 | 第 3.3 节表，纯函数 `SceneChrome.resolve`；锁定独占 | 叠层互相遮挡是静默失败，只有表驱动测试看得见 |
 | R-P6-23 | 权益未判定 | `entitlement == nil`（本进程冷启动 ≤ `firstLoadTimeout` 5 s）时不提示、不开会话；画面按访问缓存预判：缓存锁定或没有缓存 → 线稿，否则最近快照 | 不在判定出来之前闪一下锁定叠层，也不在锁定判定之前放出会话或上次的画（R-P5-B6「绝不显示上次的场景」） |
 | R-P6-24 | 首跑状态 | 两句定性（回填中 / 等明早第一张），不给进度与数字 | 无数字原则；回填只要几分钟，没必要进度条 |
+| R-P6-25 | 冻结桩的签名引用了车道才建的类型（实现时补，T1） | 冻结的视图桩签名里出现的类型在 T1 以**最终名字、最终文件位置**先建最小壳：`PaywallEntryPoint`、`LockReason`（`AppPresentation/Paywall/`，完整形状）；`WhoopConnectionModel`、`HealthAccessModel`（`AppPresentation/Connect/`，只有 `init(port:)` 与持有的端口）。车道只在同一文件里补全，不另建、不改 init。`AccessibilityID` 同理在 T1 先放根与桩的标识符，T2 补齐 | 第 7.2 节把这四个类型记在 T4 / T5，但 `PaywallSheet(entryPoint:)`、`LockedOverlay(reason:…)`、`WhoopConnectView(model:)`、`HealthAccessView(model:)` 在 T1 就要编译；与 `NotificationLanding` / `ExperimentDisplay`「先以最小形状占位」同一做法 |
+| R-P6-26 | 只竖屏的全屏声明（实现时补，T1） | 不用 `UIRequiresFullScreen`，改为 `UISupportedInterfaceOrientations~ipad` 声明四个方向；iPhone 的 `UISupportedInterfaceOrientations` 仍只有竖屏 | 实测 Xcode 26.3：`UIRequiresFullScreen` 在 iOS 26 SDK 弃用，模拟器与真机构建各报一条弃用警告（将来被忽略），违反零 warning；iPad 键声明四个方向后真机构建原先的「All interface orientations must be supported…」消失，模拟器与真机都零 warning。本 app 只做 iPhone（`TARGETED_DEVICE_FAMILY 1`），iPad 键不改 iPhone 行为；iPad 不在本阶段 |
+| R-P6-27 | 带插值的视图字的键（实现时补，T2） | 语义键 = 规则里的前缀与点分段，**可跟若干个「空格 + 格式说明符」**：`Text("paywall.price \(price)")` 的键就是 `paywall.price %@`（SwiftUI 插值生成的形状），值里带同型的说明符（位置形 `%1$@` 允许换序）。键的正则相应放宽；目录测试核对「键的说明符与 en 值同型」「en / zh-Hans 说明符多重集合相同」，死键与源码扫描按「`%…` ↔ `\(…)`」对。`FootnoteText(` 也算本地化初始化器 | Task 2 的键正则不允许空格与 `%`，但 T4 的试用条款要 `%@` 价格占位；不用 `String(format:)`（全局 CLAUDE.md）就只能走 SwiftUI 插值。翻转：改成 `String(localized:defaultValue:)` 手工拼，键保持无空格 |
+| R-P6-28 | 「字面量无中日韩字符」对日志的口径（实现时补，T2） | Logger 级别方法（`.trace/.debug/.info/.notice/.warning/.error/.fault/.critical/.log(`）的第一个参数，连同嵌在它插值里的字面量，与注释、`#Preview`、`App/Debug/` 同样豁免 | 日志不是界面字（给开发者看、按 R-P5-B17 分级脱敏），全仓库的日志都是中文；不豁免的话保留不重建的 `AppEnvironment` 等文件永远出不了 legacy 清单，收口闸「清单为空」做不到。只看调用形状、不看变量名：`logger.error("…")` 与跨行的 `Logger(…)\n.notice("…")` 都认 |
+| R-P6-29 | 目录合并驱动的删除语义（实现时补，T2） | `strings.py merge` 按键**三方**合并：一边加的收下（两边都加取并集）；只有一边改了值取改的那边；一边删了、另一边没动就删；两边改成不同的值取 ours 并在 stderr 报出；一边删、另一边改则保留改的并报出 | 计划写「两边键取并集，同键不同值以 ours 为准」；纯并集会把车道删掉的键（重建后弃用的旧键）在合并时复活成死键，让目录测试红；只有 theirs 改了值（T13 定稿改英文）时取 ours 会静默丢掉那次修改。冲突仍以 ours 为准（`selftest` 断言，变异 4 红） |
+| R-P6-30 | UI 测试组合要多注入的几处（实现时补，T3） | `AppEnvironment.init` 除计划列的六个参数外，另收 `entitlementOverride`（生产传 `DebugEntitlementOverride.current`，UI 测试传 nil 走脚本化购买）、`appGroupSuiteName` / `exportDirectory` / `diagnosticsDirectory`（数据删除服务用）与 `metricKitArchive`（诊断报告读）；`production()` 传的值与改前逐一相同。UI 测试启动时不订阅 MetricKit（`DualVitalsApp.init`），夹具由根视图在第一次画场景前写（`seedUITestFixturesIfNeeded`，`uiTest(_:)` 保持同步）。`WhoopAuthorizing` / `HealthAuthorizing` 的协议与生产实现各一个文件（全局 CLAUDE.md「一个文件一个类型」） | 实测：DEBUG 不带参数时权益覆盖为「已解锁」，UI 测试的锁定与恢复流程测不到；数据删除服务按 suite 名 `removePersistentDomain`、按目录删诊断存档，UI 测试里点「删除全部数据」会清掉 App Group 真数据；`MetricKitAdapter.shared` 一初始化就在 App Group 里建目录。跑完冒烟后模拟器上 App Group 容器的修改时刻不变（核对过） |
+| R-P6-31 | 锁定叠层在 T9 之前怎么上屏（实现时补，T3） | 旧的 `SceneScreenContent`（T9 整体替换）加过渡接线：权益锁定时画线稿（不画上次的场景）、叠 `LockedOverlay`、单击场景开 `PaywallSheet(entryPoint: .locked)`、不开会话、字幕行与会话面板不显示、设置按钮照常；「恢复购买」经旧模型转给组合根。原因的映射与 T4 `LockPresentation.reason(for:)` 同一张表，T9 换成它。未判定（nil）按不锁（R-P6-23 的预判归 T9） | 冒烟 `lockedLaunchShowsLockedOverlay` 与 T4 的 `lockedUserRestoresPurchase` 都要在 T9 合并之前看到叠层；`AppRootView` 只管路由，把叠层放进根视图会与 T9 的 `SceneChrome` 重复。此前 app 屏完全不看权益（第 0.1 节第 28 行），锁定时仍画上次的场景 |
+| R-P6-32 | 冒烟测试认什么（实现时补，T3） | 三条冒烟只认屏级标识符：`onboarding.screen`（旧引导屏已挂上）、`scene.canvas` 与 `scene.settingsButton`、`locked.overlay`；车道重建这些屏时保留它们。`freshLaunchShowsTour` 在 T5 之前只认引导屏（`OnboardingStep.tour` 在 T5 才有），T5 在自己的 UI 测试里认价值说明页 | 计划的测试名先于 T5 的步骤存在；按文字定位违反第 8 节 |
 
 ---
 
@@ -422,7 +430,7 @@ Settings
 - `App/Ports/AppEnvironment+EntitlementPort.swift` … 十个；`App/Root/AppRootView.swift`；`App/DualVitalsApp.swift`（瘦身：只建组合根、注册 BG / 通知代理 / MetricKit，根视图交给 `AppRootView`）
 - 顶层屏幕改签名为无参 + `@Environment(AppEnvironment.self)`：`SceneScreen()`、`OnboardingScreen()`、`SettingsScreen()`（内部照旧把 environment 传给各节，行为不变）
 - 视图桩（最终 init 签名，body 只放一个带 `AccessibilityID` 的占位 `ContentUnavailableView`）：`App/Paywall/PaywallSheet.swift`、`LockedOverlay.swift`、`PurchaseSection.swift`；`App/Onboarding/WhoopConnectView.swift`、`HealthAccessView.swift`；`App/Settings/RegionPicker.swift`、`ProfileFactsView.swift`、`NotificationPermissionRow.swift`；`App/Screens/NotificationLandingCard.swift`；`App/Focus/SegmentRatingStrip.swift`；`App/Methods/ExperimentStatusSection.swift`
-- `App/Info.plist`：`UIRequiresFullScreen` = true
+- `App/Info.plist`：~~`UIRequiresFullScreen` = true~~ → `UISupportedInterfaceOrientations~ipad` = 四个方向（R-P6-26）
 - `Tests/AppPresentationTests/RootRouteTests.swift`、`Tests/AppPresentationTests/Fakes/`（十个假端口）、`Tests/VitalsCoreTests/CopyLanguageLocaleTests.swift`
 
 **Interfaces**
@@ -1288,7 +1296,7 @@ public struct ExperimentStatusReader: Sendable {
 | 通知 readiness 切换 | T7（Alert Layers (Advanced)，R-P6-10） |
 | 分段自评 | T10（R-P6-11） |
 | 分享诊断 | T8（先预览后分享） |
-| 横竖屏声明 | T1（`UIRequiresFullScreen`） |
+| 横竖屏声明 | T1（`UISupportedInterfaceOrientations~ipad`，R-P6-26） |
 | 实验自评的选择偏倚（方法页要写明） | T12 方法页实验一节保留说明；T10 上线后由实机数据判断是否可删 |
 | 阶段 5 B 线余量：付费墙、引导试用、锁定画面、组件锁画法 | T4、T5、T9、T11 |
 | 阶段 5 A 线余量：屏幕上的布局字 | T2 棘轮 + 各车道 + T13 |

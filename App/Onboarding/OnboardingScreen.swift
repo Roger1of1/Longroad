@@ -4,8 +4,10 @@ import SwiftUI
 
 /// 首次启动（规格 10.7：顺序固定——WHOOP 授权 → HealthKit 授权 → 生日、性别、所在地、可选 VO2 校准 → 关掉 WHOOP 步数写入的提示
 /// → 通知权限；最后一屏说明冷启动时间线与免责，预告前几周小人是线稿）。每一步都能「稍后」，设置页里能补做。
+///
+/// 阶段 6 Task 1：无参，从环境取组合根（`AppRootView` 注入）；Task 5 重建。
 struct OnboardingScreen: View {
-    let environment: AppEnvironment
+    @Environment(AppEnvironment.self) private var environment
     @State private var step: OnboardingStep = DebugLaunchScreen.onboardingStep ?? OnboardingFlow.first
     @State private var isWorking = false
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "onboarding")
@@ -29,6 +31,7 @@ struct OnboardingScreen: View {
             }
             .navigationTitle(Self.title(step))
         }
+        .accessibilityIdentifier(AccessibilityID.Onboarding.screen)
         .onOpenURL { url in
             // 引导没走完时没有场景屏可回：组件深链也只是把 app 带到前台，留在引导这一步。WHOOP 回调由授权会话截获，不在这里处理。
             logger.notice("引导进行中收到链接（\(String(describing: AppLink.parse(url)), privacy: .public)），留在引导")
@@ -73,7 +76,7 @@ struct OnboardingScreen: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(isWorking)
-                Button("稍后") {
+                Button("common.notNow") {
                     // 只记下选择：引导结束时不再申请（设置页「通知」一节可手动开启）。
                     environment.deferNotificationAuthorization()
                     advance()
@@ -101,10 +104,10 @@ struct OnboardingScreen: View {
         }
     }
 
-    private var nextTitle: String {
+    private var nextTitle: LocalizedStringKey {
         switch step {
-        case .whoop: environment.whoopState == .connected ? "下一步" : "稍后再连"
-        case .health, .profile, .whoopWrites, .notifications, .finale: "下一步"
+        case .whoop: environment.whoopState == .connected ? "common.continue" : "common.notNow"
+        case .health, .profile, .whoopWrites, .notifications, .finale: "common.continue"
         }
     }
 

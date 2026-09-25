@@ -20,7 +20,7 @@ struct DataRightsSection: View {
                         Button("断开并删除", role: .destructive) {
                             Task { await run(done: "WHOOP 已断开，WHOOP 数据已从这台手机删除") { try await environment.disconnectWhoop(mode: .deleteWhoopData) } }
                         }
-                        Button("取消", role: .cancel) {}
+                        Button("common.cancel", role: .cancel) {}
                     } message: {
                         Text(Self.whoopPurgeExplanation)
                     }
@@ -31,7 +31,7 @@ struct DataRightsSection: View {
                     Button("全部删除", role: .destructive) {
                         Task { await run(done: "已删除这台手机上 DualVitals 的全部数据") { try await environment.deleteAllData() } }
                     }
-                    Button("取消", role: .cancel) {}
+                    Button("common.cancel", role: .cancel) {}
                 } message: {
                     Text(Self.deleteAllExplanation)
                 }

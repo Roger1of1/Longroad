@@ -14,8 +14,8 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 状态或重新初始化并标「校准中」）；实地核对 1 之后 SWC 带建立后每天以最近 28 行重算（R-F1）——`ModelEngine` 2.10.0。阶段 4b 动作引擎（规格第 8 节，`ActionEngine` 1.0.0）已合入：结算后的日动作
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `DualVitalsKit`：
-14 个库（进 app / widget），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-16 个测试 target 共 2,464 个测试（默认快速套件跑其中 2,458 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
+15 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
+17 个测试 target 共 2,489 个测试（默认快速套件跑其中 2,483 个，6 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`DualVitalsUITests`）。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；
@@ -39,7 +39,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 |---|---|
 | [docs/superpowers/specs/](docs/superpowers/specs/) | 设计规格。唯一的真相来源。 |
 | [research/](research/) | 支撑规格的调研原始材料：六角度文献与行业调研、18 份对抗验证裁定、完整性批评、5 份补漏调研。每条结论带来源 URL。 |
-| [project.yml](project.yml) / [tools/generate-project.sh](tools/generate-project.sh) | Xcode 工程声明（xcodegen）：app + widget extension 两个 target。`DualVitals.xcodeproj` 是生成物、不进仓库；改工程只改 `project.yml` 再跑脚本。 |
+| [project.yml](project.yml) / [tools/generate-project.sh](tools/generate-project.sh) | Xcode 工程声明（xcodegen）：app、widget extension 与 UI 测试（`DualVitalsUITests`）三个 target。`DualVitals.xcodeproj` 是生成物、不进仓库；改工程只改 `project.yml` 再跑脚本。 |
 | [tools/whoop_probe.py](tools/whoop_probe.py) | WHOOP API v2 运行时行为实测脚本（PKCE 裁定、SCORED 延迟分布）。实现前第一周跑。 |
 | [tools/pull-device-store.sh](tools/pull-device-store.sh) / `dv-inspect` | Mac 端真实数据核对：把手机上的库拷到本机，在全部历史上跑引擎、出 Markdown 核对报告。用法见下文「真实数据核对」。 |
 | [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，第 0–19 项（含 0b–0d、3b、5b、5c、14b）。第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在；第 12–15 项在阶段 3 工程建成后第一周做。 |
@@ -96,6 +96,26 @@ rm -rf <那个目录> report.md
   按周重算的基准年龄与各指标贡献；精神预报逐日时刻表与 θ / h / A₁₂ / W₀ / τ 的敏感度（活动识别缺日内桶，报告里写明要什么数据、怎么采）；降级事件直方图。
 - 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/dv-inspect` 只做参数解析与打印；两者都不进 app / widget 的链接集合。
 
+## 本地化
+
+英文为主、简体中文第二语言（阶段 5 A 线、阶段 6 第 4 节）。两套字，一种语言：
+
+- **后端句子**（动作、通知、会话句、方法页正文、场景词汇、组件句）是 Swift 源码里的双语目录 `VitalsCore.LocalizedCopy`，由服务按
+  `AppLanguage.current` 渲染。
+- **视图字**（按钮、标题、说明、提示）走 String Catalog `Shared/Localizable.xcstrings`（app 与 widget 共用一张表），一律用**语义键**
+  （`settings.whoop.disconnect.title`，前缀按车道分区：`common.` `root.` `onboarding.` `paywall.` `locked.` `settings.` `scene.` `focus.`
+  `landing.` `widget.` `methods.`），英文在目录里显式给值；插值写成 `Text("paywall.price \(price)")`，目录键是 `paywall.price %@`。
+  App Intents 的英文句子键（阶段 5）照旧。根视图注入 `\.locale`（语言取 `CopyLanguage`、地区取设备地区），两套字同一种语言。
+- 目录只经 `tools/strings.py` 改：`add <键> --en … --zh …`、`remove`、`format`（Xcode 的写法，幂等）、`check`（与测试同规则的快速版）、
+  `selftest`。守门测试在 `VitalsCoreTests`（`UIStringCatalogTests`、`XcodeCatalogTests`）：两种语言齐全、占位符成对、没有死键、禁用词、
+  无数字区域、源码里的本地化字面量都是语义键、界面字面量无中文（调试页、注释、`#Preview`、日志除外）。尚未重建的旧文件列在
+  `tools/ui-strings-legacy.txt`（棘轮：重建一个删一行，收口时为空）。
+- 并行车道合并目录走合并驱动（`.gitattributes` 已声明），每个克隆配置一次（worktree 共用仓库配置）：
+
+```sh
+git config merge.xcstrings.driver "python3 tools/strings.py merge %O %A %B"
+```
+
 ## 测试
 
 ```sh
@@ -108,4 +128,14 @@ DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 2.5 分
   只在 `DV_SLOW_TESTS=1` 时跑。默认套件里它们显示为 skipped。新加的慢测试照此办理：写一个缩小版，完整版加 `.slowGate`。
 - 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条（debug 构建约 5 分钟）。
 - macOS 上的 debug 构建以 `-O` 编 `ModelEngine`（`Package.swift` 里有缘由），引擎的长序列性质测试因此不必门控；iOS 上的 app 构建不受影响。
-- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `DualVitalsKit-Package` scheme 的 test 段列着全部 16 个测试 target。
+- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `DualVitalsKit-Package` scheme 的 test 段列着全部 17 个测试 target。
+- **UI 测试**（阶段 6，`UITests/`，XCUITest，现有 3 条冒烟）：app 以 `-DVUITest <场景>`（`fresh` / `lockedExpired` / `unlocked` /
+  `unlockedWithHistory`）启动 DEBUG 专用组合——临时库、易失的 defaults 域、内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权，
+  不碰 App Group 真数据与真钥匙串；只按 `AccessibilityID` 定位。发布构建里不许有这套工装：`tools/check-release-harness.sh`。
+
+```sh
+tools/generate-project.sh
+xcodebuild test -project DualVitals.xcodeproj -scheme DualVitals \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:DualVitalsUITests
+tools/check-release-harness.sh                # Release 构建里找不到 DVUITest / UITestComposition / ScriptedPurchaseStore
+```
