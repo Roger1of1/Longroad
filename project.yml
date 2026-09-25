@@ -35,7 +35,9 @@ settings:
     # Swift 6 语言模式 + 完整严格并发，与 Package.swift 的 swift-tools-version 6.2 同一口径。
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    SWIFT_EMIT_LOC_STRINGS: YES
+    # 关掉编译器抽取字串：开着时在 Xcode 界面里构建会把视图字面量自动写进 xcstrings（没有中文翻译，目录完整性测试即红）。
+    # 视图字串按阶段 6 计划用语义键手工维护（tools/strings.py 管合并），不靠自动抽取。（2026-09-25）
+    SWIFT_EMIT_LOC_STRINGS: NO
     # Info.plist 与 entitlements 都是仓库里的手写文件（App/、Widget/），不让 Xcode 生成。
     GENERATE_INFOPLIST_FILE: NO
     # 由 tools/generate-project.sh 注入；两个 target 同一份。
