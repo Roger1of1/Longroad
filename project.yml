@@ -137,6 +137,27 @@ targets:
         SKIP_INSTALL: YES
         ENABLE_PREVIEWS: YES
 
+  # 阶段 6 Task 3：关键流程的 XCUITest（裁定 R-P6-17、R-P6-18）。app 以 `-DVUITest <场景>` 启动（DEBUG 专用组合：临时库、易失 defaults、
+  # 内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权），只按 `AccessibilityID` 定位——所以这个 target 也编
+  # `App/Chrome/AccessibilityID.swift`（纯常量，只依赖标准库）。命令：
+  #   xcodebuild test -project DualVitals.xcodeproj -scheme DualVitals -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  #     -only-testing:DualVitalsUITests
+  DualVitalsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+      - path: App/Chrome/AccessibilityID.swift
+    dependencies:
+      - target: DualVitals
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.thinkspace.dualvitals.uitests
+        PRODUCT_NAME: DualVitalsUITests
+        TEST_TARGET_NAME: DualVitals
+        # 测试 bundle 的 Info.plist 没有要手写的键，交给 Xcode 生成（工程级缺省是 NO）。
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   # 阶段 1、2 沿用至今的命令 `xcodebuild build -scheme DualVitalsKit-Package -destination …` 在仓库根有了
   # .xcodeproj 之后会解析到本工程而不是 Package.swift，SwiftPM 自动生成的同名 scheme 就不可见了。
@@ -189,8 +210,9 @@ schemes:
         "-DVEntitlement storekit": true
     test:
       config: Debug
-      # app / widget target 本任务没有测试；包测试走 `swift test --no-parallel` 与 DualVitalsKit-Package scheme。
-      targets: []
+      # 阶段 6 Task 3：app 的关键流程 UI 测试（`DualVitalsUITests`）；包测试走 `swift test --no-parallel` 与 DualVitalsKit-Package scheme。
+      targets:
+        - DualVitalsUITests
     profile:
       config: Release
     analyze:

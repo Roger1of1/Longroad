@@ -15,8 +15,11 @@ struct DualVitalsApp: App {
     init() {
         // 通知中心代理与「有用 / 无关」类别：要在启动完成前设好，从通知动作冷启动时才收得到回调（阶段 4 Task 12）。
         NotificationResponseAdapter.shared.install()
-        // 诊断包（阶段 5 C 线）：MetricKit 要尽早订阅，积压的载荷在订阅之后才交付。
-        MetricKitAdapter.shared.start()
+        // 诊断包（阶段 5 C 线）：MetricKit 要尽早订阅，积压的载荷在订阅之后才交付。UI 测试（DEBUG 的 `-DVUITest`）不订阅：
+        // 存档在 App Group 里，UI 测试不碰 App Group（裁定 R-P6-17）。Release 里 `UITestScenario.current` 恒为 nil。
+        if UITestScenario.current == nil {
+            MetricKitAdapter.shared.start()
+        }
         BackgroundTaskAdapter().register(identifier: AppCoreConstants.Background.taskIdentifier) {
             do {
                 return try await AppEnvironment.shared().runBackgroundRefresh()

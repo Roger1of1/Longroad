@@ -4,7 +4,7 @@ import os
 
 /// Keychain 实现。可访问性为 `AfterFirstUnlockThisDeviceOnly`：
 /// 后台唤醒时（首次解锁之后）可读，但不随备份或 iCloud 钥匙串离开这台设备。
-public struct KeychainCredentialStore: WhoopCredentialStore {
+public struct KeychainCredentialStore: WhoopCredentialStore, WhoopClientCredentialWriting {
     private let service: String
     private let accessGroup: String?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "keychain")

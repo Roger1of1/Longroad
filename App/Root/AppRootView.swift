@@ -24,6 +24,7 @@ struct AppRootView: View {
             .environment(\.copyLanguage, AppLanguage.current)
             .environment(\.locale, AppLanguage.current.displayLocale(region: Locale.current.region))
             .sceneTint()
+            .preferredColorScheme(DebugLaunchScreen.colorScheme)
             .task {
                 await start()
             }
@@ -57,19 +58,33 @@ struct AppRootView: View {
         }
     }
 
-    /// 引导或场景；DEBUG 的 `-DVScreen` 直达覆盖路由（`onboarding` 强制走引导，其余跳过引导、不写任何偏好）。
+    /// 引导或场景；DEBUG 的 `-DVScreen` 直达覆盖路由（`onboarding` 强制走引导，其余跳过引导、不写任何偏好）。跨车道视图桩直达桩本身
+    ///（叠在场景上的叠在场景上）；设置的子页经场景屏弹出设置（设置页据 `DebugLaunchScreen.current` 推到子页）；实验一节在方法页。
     @ViewBuilder
     private func screen(for route: RootRoute, environment: AppEnvironment) -> some View {
         switch DebugLaunchScreen.current {
         case .onboarding:
             OnboardingScreen()
-        case .methods:
+        case .methods, .experiment:
             NavigationStack { MethodsScreen() }
         #if DEBUG
         case .debug:
             NavigationStack { DebugScreen(environment: environment) }
         #endif
-        case .scene, .settings, .focus, .sessionEnd:
+        case .paywall:
+            PaywallSheet(entryPoint: .settings)
+        case .locked:
+            SceneScreen()
+                .overlay { LockedOverlay(reason: .trialEnded, onUnlock: {}, onRestore: {}) }
+        case .landing:
+            SceneScreen()
+                .overlay(alignment: .top) {
+                    NotificationLandingCard(landing: DebugLaunchScreen.sampleLanding, onFeedback: { _ in }, onDismiss: {})
+                }
+        case .segmentRating:
+            SceneScreen()
+                .overlay(alignment: .bottom) { SegmentRatingStrip(onRate: { _ in }) }
+        case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase:
             SceneScreen()
         default:
             if route == .main {
@@ -103,6 +118,10 @@ struct AppRootView: View {
         guard environment == nil, startupFailure == nil else { return }
         do {
             let built = try AppEnvironment.shared()
+            #if DEBUG
+            // UI 测试（`-DVUITest`）：第一次画场景之前把夹具写进临时库。
+            await built.seedUITestFixturesIfNeeded()
+            #endif
             environment = built
             await built.refreshWhoopState()
             await built.appBecameActive()

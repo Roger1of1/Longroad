@@ -18,7 +18,7 @@ extension AppEnvironment {
         let inputs = await DiagnosticsCollector.collect(
             store: store, defaults: defaults, environment: environment,
             traffic: whoopTraffic?.snapshot(), backfill: await backfill.progress(), pipeline: await pipelineGate.statistics(),
-            archive: MetricKitAdapter.shared.archive, now: now(), calendar: calendar
+            archive: metricKitArchive, now: now(), calendar: calendar
         )
         return DiagnosticsReportBuilder.markdown(inputs)
     }

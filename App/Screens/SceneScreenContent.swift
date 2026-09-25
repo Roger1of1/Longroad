@@ -1,4 +1,5 @@
 import AppCore
+import AppPresentation
 import os
 import SceneRendering
 import SwiftUI
@@ -12,10 +13,14 @@ import SwiftUI
 /// - 屏上文字只有：字幕行、点小人的年龄行（唯一的度量数字，`privacySensitive`）、专注中的段名与「结束」、底部两个入口。
 ///
 /// 阶段 6 Task 1：`SceneScreen()` 改为无参（从环境取组合根），本体搬到这里、由它带着组合根构造；模型仍在 app target，Task 9 重建。
+///
+/// 阶段 6 Task 3 的过渡接线（裁定 R-P6-31，Task 9 用 `SceneChrome` 与 `LockPresentation` 整体替换）：权益锁定时画线稿（绝不画上次的场景，
+/// R-P5-B6）、叠上 `LockedOverlay`、单击场景开付费墙、不开会话，字幕行与会话面板不显示；设置按钮照常（R-P6-9）。
 struct SceneScreenContent: View {
     let environment: AppEnvironment
     @State private var model: SceneScreenModel
     @State private var showsSettings = false
+    @State private var showsPaywall = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene-screen")
 
@@ -28,7 +33,16 @@ struct SceneScreenContent: View {
         ZStack {
             sceneLayer
                 .ignoresSafeArea()
+            if let lockReason {
+                LockedOverlay(
+                    reason: lockReason, onUnlock: { showsPaywall = true },
+                    onRestore: { Task { await model.restorePurchases() } }
+                )
+            }
             chrome
+        }
+        .sheet(isPresented: $showsPaywall) {
+            PaywallSheet(entryPoint: .locked)
         }
         .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
             SessionEndSheet(summary: summary) { rating in
@@ -92,12 +106,18 @@ struct SceneScreenContent: View {
         }
         .contentShape(.rect)
         .onTapGesture(count: 2) {
+            guard lockReason == nil else { return }
             Task { await model.tap(.double, onFigure: false) }
         }
         .onTapGesture {
+            guard lockReason == nil else {
+                showsPaywall = true
+                return
+            }
             Task { await model.tap(.single, onFigure: false) }
         }
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Scene.canvas)
         .accessibilityAction(named: "开始读书专注") { Task { await model.start(.reading) } }
         .accessibilityAction(named: "开始运动专注") { Task { await model.start(.exercise) } }
         .accessibilityAction(named: "结束专注") { Task { await model.endSession() } }
@@ -105,7 +125,7 @@ struct SceneScreenContent: View {
 
     private func scene(at date: Date, animates: Bool) -> some View {
         SceneView(
-            parameters: model.frame(at: date, animatesLimbs: animates),
+            parameters: lockReason == nil ? model.frame(at: date, animatesLimbs: animates) : model.lockedFrame(at: date, animatesLimbs: animates),
             context: .appScreen(focusTimer: model.focusTimer(at: date))
         )
         .sceneFigureOverlay { _ in
@@ -121,7 +141,7 @@ struct SceneScreenContent: View {
     /// `-DVScreen` 直达（`DebugLaunchScreen`）：设置页直接弹出；专注中 / 结束弹层经会话服务的公开入口真开（并结束）一场读书。
     private func runDebugLaunch() async {
         switch DebugLaunchScreen.current {
-        case .settings:
+        case let screen? where screen.opensSettings:
             showsSettings = true
         case .focus:
             if !model.isSessionActive { await model.start(.reading) }
@@ -133,6 +153,18 @@ struct SceneScreenContent: View {
         }
     }
     #endif
+
+    // MARK: - 权益锁定（过渡接线，R-P6-31）
+
+    /// 锁定的原因；放行或还没判定为 nil。映射与 Task 4 的 `LockPresentation.reason(for:)` 同一张表，Task 9 换成它。
+    private var lockReason: LockReason? {
+        switch environment.entitlement {
+        case .trialAvailable: .trialAvailable
+        case .trialExpired: .trialEnded
+        case .revoked: .refunded
+        case .trialActive, .unlocked, nil: nil
+        }
+    }
 
     // MARK: - 场景之外的那几样
 
@@ -149,17 +181,20 @@ struct SceneScreenContent: View {
                         .background(.ultraThinMaterial, in: .circle)
                 }
                 .accessibilityLabel("common.settings")
+                .accessibilityIdentifier(AccessibilityID.Scene.settingsButton)
                 Spacer()
             }
             Spacer()
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                if let progress = model.progress(at: context.date) {
-                    SessionPanel(progress: progress) {
-                        Task { await model.endSession() }
+            if lockReason == nil {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    if let progress = model.progress(at: context.date) {
+                        SessionPanel(progress: progress) {
+                            Task { await model.endSession() }
+                        }
                     }
                 }
+                statusLine
             }
-            statusLine
             BottomLinks()
         }
         .padding(.horizontal, 20)

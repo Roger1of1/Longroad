@@ -31,6 +31,7 @@ struct OnboardingScreen: View {
             }
             .navigationTitle(Self.title(step))
         }
+        .accessibilityIdentifier(AccessibilityID.Onboarding.screen)
         .onOpenURL { url in
             // 引导没走完时没有场景屏可回：组件深链也只是把 app 带到前台，留在引导这一步。WHOOP 回调由授权会话截获，不在这里处理。
             logger.notice("引导进行中收到链接（\(String(describing: AppLink.parse(url)), privacy: .public)），留在引导")
