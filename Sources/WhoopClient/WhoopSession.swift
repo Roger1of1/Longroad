@@ -259,6 +259,10 @@ public actor WhoopSession {
         guard let endpoint = Self.tokenEndpoint else { throw WhoopError.http(status: -1) }
         let issuedAt = now()
         let (data, response) = try await transport.postForm(url: endpoint, fields: fields)
+        // 令牌端点的 429 与数据端点同一种错误（阶段 5 C 线）：调用方据此退避，而不是当成「被拒」；它不是明确拒绝，令牌照留。
+        if response.statusCode == 429 {
+            throw WhoopError.rateLimited(resetAfter: RateLimitHeaders(response: response).rateLimitWait)
+        }
         guard response.statusCode == 200 else {
             throw WhoopError.http(status: response.statusCode)
         }

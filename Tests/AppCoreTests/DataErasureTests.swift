@@ -22,6 +22,8 @@ final class ErasureRig: Sendable {
     let appGroup: SharedDefaults
     let tombstone: ErasureTombstone
     let exportDirectory: URL
+    /// App Group 下的诊断存档（R-P5-C2），放了一个载荷。
+    let diagnostics: DiagnosticsArchive
     let system = FakeSystemClearing()
     /// 组合根几步的调用顺序（revoke / credentials / focus / drain）。
     let log = Mutex<[String]>([])
@@ -46,6 +48,11 @@ final class ErasureRig: Sendable {
         try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
         try Data([1]).write(to: exportDirectory.appendingPathComponent("DualVitals-20260924.dvbackup"))
         try Data([2]).write(to: exportDirectory.appendingPathComponent("unrelated.txt"))
+        let diagnosticsDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("DataErasureTests-Diagnostics-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: diagnosticsDirectory, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: diagnosticsDirectory.appendingPathComponent("diagnostic-1.json"))
+        diagnostics = DiagnosticsArchive(directory: diagnosticsDirectory)
         try await populate()
     }
 
@@ -95,7 +102,7 @@ final class ErasureRig: Sendable {
     func service() -> DataErasureService {
         DataErasureService(
             store: store, appGroup: appGroup, appGroupSuiteName: appGroupName, tombstone: tombstone, system: system,
-            exportDirectory: exportDirectory,
+            exportDirectory: exportDirectory, diagnostics: diagnostics,
             hooks: DataErasureService.Hooks(
                 drainPipelines: {
                     self.log.withLock { $0.append("drain") }
@@ -200,6 +207,7 @@ struct DataErasureTests {
         ])
         #expect(await rig.system.calls == ["pending", "delivered", "widgets"])
         #expect(after.exportFiles.count == 2, "导出文件不属于 WHOOP 清除")
+        #expect(FileManager.default.fileExists(atPath: rig.diagnostics.directory.path), "诊断存档不含 WHOOP 数据，断开时不动")
         #expect(after.pending == nil)
     }
 
@@ -213,6 +221,7 @@ struct DataErasureTests {
         #expect(after.appGroupKeys.isEmpty)
         #expect(after.hasCredentials == false)
         #expect(after.exportFiles == ["unrelated.txt"])
+        #expect(!FileManager.default.fileExists(atPath: rig.diagnostics.directory.path), "诊断存档（R-P5-C2）整目录删掉")
         #expect(await rig.system.calls == ["pending", "delivered", "liveActivities", "bgTasks", "widgets"])
         #expect(after.pending == nil)
     }

@@ -296,9 +296,9 @@ public actor NotificationCoordinator {
     private static func datedFindings(
         _ events: [EventLogSnapshot], store: VitalsStore
     ) async throws -> [(event: EngineFindingEvent, recordedAt: Date)] {
-        let decoded = events.compactMap { event -> (event: EngineFindingEvent, recordedAt: Date, cycleID: String)? in
-            guard let finding = try? engineRunDecoder.decode(EngineFindingEvent.self, from: event.detail) else { return nil }
-            return (finding, event.recordedAt, event.cycleID)
+        // 同一条发现被细化过时只留最后一版（R-P5-C6）。
+        let decoded = LatestFindings.reduce(events, decoder: engineRunDecoder).map {
+            (event: $0.event, recordedAt: $0.recordedAt, cycleID: $0.cycleID)
         }
         let undated = Set(decoded.filter { $0.event.cycleStart == nil }.map(\.cycleID))
         guard !undated.isEmpty else { return decoded.map { ($0.event, $0.recordedAt) } }

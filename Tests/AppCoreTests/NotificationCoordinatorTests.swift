@@ -255,6 +255,21 @@ struct NotificationCoordinatorTests {
         #expect(try await harness.records(Self.scheduled).map { $0.facts.featureKey } == ["walkingSpeed", "sleepRHR"])
     }
 
+    @Test("同一周期的发现被细化（恶化 → 改善）：周报只看最后一版，不再按旧版的「恶化」挑（R-P5-C6）")
+    func refinedFindingSupersedesEarlierVersion() async throws {
+        let harness = try Harness()
+        try await harness.addLongTermFinding(.sleepRHR, change: 4, improving: false, cycleID: "c1")
+        await harness.coordinator.appBecameActive()
+        #expect(try await harness.records(Self.scheduled).last?.facts.worsening == true)
+
+        harness.clock.advance(by: 3_600)
+        try await harness.addLongTermFinding(.sleepRHR, change: -2, improving: true, cycleID: "c1")
+        await harness.coordinator.appBecameActive()
+        let last = try #require(try await harness.records(Self.scheduled).last)
+        #expect(last.facts.featureKey == "sleepRHR")
+        #expect(last.facts.worsening == false, "两版都当候选时排序会挑恶化的旧版")
+    }
+
     @Test("每次重算覆盖同一 id：更强的发现到来 → 同一 id 改约；内容不变不重复落审计事件")
     func recomputeOverwritesSameID() async throws {
         let harness = try Harness()

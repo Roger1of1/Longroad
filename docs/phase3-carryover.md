@@ -81,11 +81,13 @@
 
 ## 五、阶段 4 收口留下的（2026-09-24）
 
-- **CN 2027 调休安排发布后发版更新 `Holidays.json`**。内置表 CN 只覆盖 2024–2026（GB / JP / US 到 2027）；国务院办公厅通常 10–11 月
+- **CN 2027 调休安排发布后发版更新 `Holidays.json`**。内置表 CN 只覆盖 2024–2026（GB / JP 到 2027；**US 自阶段 5 起按 OPM 规则生成**，
+  `USFederalHolidays`，1986 年起每一年都覆盖、不再过期，裁定 R-P5-C1——US 用户升级后恰好全量重放一次）；国务院办公厅通常 10–11 月
   发布次年安排（2023-10-25、2024-11-12、2025-11-04）。不发版的话，从夜锚点日 2026-12-01 起引擎落 `holiday.yearNotCovered`
   （reason `CN:2027`，每个 (区域, 年) 一条），2027 年的夜只判星期（WEEKEND 与工作日二值项退回周五、周六夜的旧规则，调休上班日
   算周末）。发版后表身份变了，手机上下一次引擎运行全量重放一次（裁定 R4-C-1，`EngineReplayReason.holidayTableChanged`），
-  已处理过的 12 月与 2027 年的行按新表重算，不必另做迁移。
+  已处理过的 12 月与 2027 年的行按新表重算，不必另做迁移。GB / JP 同理要在 2027 年 12 月之前补上 2028（夜锚点日 2027-12-01 起落
+  `holiday.yearNotCovered`，reason `GB:2028` / `JP:2028`）。
 - **UI 待做**（算法与组合根接线都已就绪，只差界面）：
   - **设置页「换设备日期」入口**：见第三节「硬件更换」一条（`ProfileSettings.whoopHardwareChanges`，只让选日期时存当地当天 12:00，
     可多条、可删，改完走 `AppEnvironment.updateProfileSettings`，下一次运行全量重放）。
@@ -95,9 +97,18 @@
   - **分段自评**（起身时一键自评）：`AppEnvironment.experiments.segmentRated(sessionID:readingIndex:rating:at:)`，首击为准，
     写进该读段的实验单元（`RatingSource.segmentPrompt`，延迟 = 自评时刻 − 读段实际终点），同时落一条精神预报标签（参考时刻 = 读段终点）。
     入口可以放在走动提醒通知的动作或 Live Activity 上。
+  - **分享诊断**（阶段 5 C 线）：设置页「分享诊断」按钮 → `AppEnvironment.diagnosticsReport()`（脱敏的 Markdown 文本：版本、机型、
+    事件与降级计数、结算结果、WHOOP 预算与限流统计、回填、后台刷新、代际闸、最近 MetricKit 摘要；不含健康数值、标识符与细于「日」的
+    时刻）→ 系统分享面板。只在用户点按时生成，本 app 不上传。
   - **横竖屏声明**（2026-09-24 真机构建唯一一条警告：「All interface orientations must be supported unless the app requires full screen」；
     模拟器构建没有）。app 只做 iPhone（`TARGETED_DEVICE_FAMILY: "1"`）、只竖屏：UI 阶段在 `App/Info.plist` 定横竖屏支持，只竖屏就加
     `UIRequiresFullScreen`，真机构建回到零警告。
+- **阶段 5 C 线留给 B 线与上架的**（2026-09-24）：
+  - **删除全部数据**要一并删 MetricKit 存档（`DiagnosticsArchive.removeAll()`，App Group 下 `Diagnostics/`）与 App Group 里的
+    `whoop.traffic`、`diagnostics.backgroundRefresh` 两个键（都不进加密备份，裁定 R-P5-C2）。
+  - **向 WHOOP 申请提高限额**：限额是整个 app 共用的 10,000 次 / 天；轮询节制之后每台装机每天约 8–12 次（R-P5-C4），即日活上限约
+    800–1,200 台。上架前在 developer-dashboard 申请提高（需要 Roger 的账号）。被限流时 app 按 `Retry-After` / `X-RateLimit-Reset`
+    关闸退避（带按安装的确定性抖动），不会越限越打。
 - **加密备份覆盖面**（2026-09-24 落地）：阶段 3/4 存在 App Group 的持久状态原先不在加密导出里，卸载重装再导入会丢。`ExportEnvelope` 加可选段
   `appState`（`Storage/ExportEnvelope+AppState.swift`，原样字节），取与还在 `AppCore.AppStateBackup`（逐键裁定与理由写在它的类型注释里；规格 11.1
   「备份」一条列了导出内容）。进备份：`engine.seed`、`profile.settings`（六个字段全带）、`experiment.lifecycle`、`forecast.calibration`、

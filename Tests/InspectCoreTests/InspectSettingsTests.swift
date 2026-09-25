@@ -147,7 +147,7 @@ struct InspectSettingsTests {
 
         let header = InspectReport.header(analysis)
         #expect(header.contains("- 用户设置：读自 `\(directory.appendingPathComponent(InspectSettings.plistFileName).path)`"))
-        #expect(header.contains("- 假日区域（工作日二值项与 WEEKEND 标签）：**US**（设置页选的）；内置表覆盖 2024–2027。"))
+        #expect(header.contains("- 假日区域（工作日二值项与 WEEKEND 标签）：**US**（设置页选的）；按规则生成（US-federal-observed.v1，1986 年起每一年）。"))
         #expect(header.contains("- WHOOP 换设备日期（建行时标 `hardwareChanged`）：2026-10-01 12:00 +08:00 → 第 30 行（周期 c30）。"))
     }
 

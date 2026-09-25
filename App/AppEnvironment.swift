@@ -149,6 +149,8 @@ final class AppEnvironment {
     @ObservationIgnored let foreground = ForegroundFlag()
 
     @ObservationIgnored private let whoop: any WhoopReading & WhoopBackfillReading
+    /// WHOOP 的退避闸与轮询节制（阶段 5 C 线）：结算编排器（每一代）与首次回填共用一个；nil = 不节制（预览、测试组合）。
+    @ObservationIgnored let whoopTraffic: WhoopTrafficGovernor?
     @ObservationIgnored let profileReader: HealthKitProfileReader
     @ObservationIgnored let healthStore: HKHealthStore?
     @ObservationIgnored let defaults: SharedDefaults
@@ -180,12 +182,14 @@ final class AppEnvironment {
         systemCleaner: any SystemDataClearing,
         privateDefaults: UserDefaults,
         now: @escaping @Sendable () -> Date,
-        calendar: Calendar
+        calendar: Calendar,
+        whoopTraffic: WhoopTrafficGovernor? = nil
     ) {
         self.store = store
         self.health = health
         self.healthStore = healthStore
         self.whoop = whoop
+        self.whoopTraffic = whoopTraffic
         self.whoopSession = whoopSession
         self.credentials = credentials
         self.profileReader = profileReader
@@ -197,7 +201,7 @@ final class AppEnvironment {
         preferences = AppPreferences.load(from: defaults)
         profileSettings = ProfileSettings.load(from: defaults.defaults)
         backfill = BackfillService(
-            whoop: whoop, store: store, health: HealthKitSummaryAdapter(source: health, now: now), now: now
+            whoop: whoop, store: store, health: HealthKitSummaryAdapter(source: health, now: now), now: now, traffic: whoopTraffic
         )
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
         acuteGate = AcuteNotificationGate(defaults: defaults, now: now, calendar: calendar)
@@ -256,6 +260,9 @@ final class AppEnvironment {
             store: store, appGroup: defaults, appGroupSuiteName: VitalsSchema.appGroupIdentifier,
             tombstone: ErasureTombstone(defaults: privateDefaults), system: systemCleaner,
             exportDirectory: FileManager.default.temporaryDirectory,
+            diagnostics: (try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier)).map {
+                DiagnosticsArchive(directory: $0.appendingPathComponent(AppCoreConstants.Diagnostics.directoryName, isDirectory: true))
+            },
             hooks: DataErasureService.Hooks(
                 drainPipelines: { await gate.drain(timeout: AppCoreConstants.Pipeline.handoverTimeout) },
                 revokeWhoopAccess: { _ = await revoker.revoke() },
@@ -303,11 +310,17 @@ final class AppEnvironment {
         Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
             .info("安装标记：\(String(describing: marker), privacy: .public)")
         let session = WhoopSession(credentials: credentials, now: now)
+        // 阶段 5 C 线：WHOOP 限额整个 app 共用——退避闸、轮询节制与限流头观察共用一个，抖动由引擎种子派生（确定、按安装不同）。
+        let whoopTraffic = WhoopTrafficGovernor(
+            store: UserDefaultsWhoopTrafficStore(defaults: groupDefaults),
+            installSeed: EngineSeed.loadOrCreate(defaults: groupDefaults) { UInt64.random(in: .min ... .max) },
+            now: now, calendar: calendar
+        )
         return AppEnvironment(
             store: VitalsStore(modelContainer: container),
             health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar), calendar: calendar),
             healthStore: healthStore,
-            whoop: WhoopAPIAdapter(api: WhoopAPI(tokenProvider: session)),
+            whoop: WhoopAPIAdapter(api: WhoopAPI(tokenProvider: session, observer: whoopTraffic)),
             whoopSession: session,
             credentials: credentials,
             profileReader: HealthKitProfileReader(store: healthStore, now: now, calendar: calendar),
@@ -320,7 +333,8 @@ final class AppEnvironment {
             systemCleaner: SystemDataCleaner(),
             privateDefaults: .standard,
             now: now,
-            calendar: calendar
+            calendar: calendar,
+            whoopTraffic: whoopTraffic
         )
     }
 
@@ -866,6 +880,7 @@ final class AppEnvironment {
             whoop: whoop, store: store, health: summaries, engine: engine, age: age,
             budgetStore: UserDefaultsRequestBudgetStore(defaults: defaults.defaults),
             backfill: backfill,
+            traffic: whoopTraffic,
             now: now, calendar: calendar
         )
         self.coordinator = coordinator
@@ -893,7 +908,9 @@ final class AppEnvironment {
             gate: pipelineGate
         )
         self.hub = hub
-        backgroundRefresh = BackgroundRefreshRunner(scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar)
+        backgroundRefresh = BackgroundRefreshRunner(
+            scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar, statsDefaults: defaults
+        )
         // 性别与年龄是个人健康信息，按 os_log 默认的 private 落日志。
         logger.info("引擎已就绪：\(newProfile.sex.rawValue)，\(Int(newProfile.ageYears)) 岁")
     }

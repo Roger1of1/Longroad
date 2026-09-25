@@ -572,6 +572,13 @@ public actor VitalsStore {
         try modelContext.fetchCount(FetchDescriptor<EventLogEntry>())
     }
 
+    /// 每种事件各有多少条（阶段 5 C 线：脱敏诊断报告）。只取 `kind` 一列：`engineRun` 的 `detail` 约 10 KB，这里用不到。空表为空字典。
+    public func eventCountsByKind() throws -> [String: Int] {
+        var descriptor = FetchDescriptor<EventLogEntry>()
+        descriptor.propertiesToFetch = [\.kind]
+        return try modelContext.fetch(descriptor).reduce(into: [:]) { counts, entry in counts[entry.kind, default: 0] += 1 }
+    }
+
     /// 记录一次静默降级（承接清单第二节隐患 1）。
     ///
     /// 写一条 `kind == "degraded"` 的事件，`detail` 是 `DegradationDetail(key:reason:)` 的 JSON。

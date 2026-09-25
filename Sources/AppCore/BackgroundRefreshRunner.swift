@@ -18,13 +18,17 @@ public actor BackgroundRefreshRunner {
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let timeout: TimeInterval
+    /// 运维计数（诊断包，阶段 5 C 线）写到这里；nil = 不记。
+    private let statsDefaults: SharedDefaults?
     private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "background-refresh")
 
     /// - `timeout`：任务内网络超时，默认 `AppCoreConstants.Background.networkTimeout`（20 秒）；测试可缩短。
+    /// - `statsDefaults`：后台刷新计数（`BackgroundRefreshStats`）写进的 App Group defaults；nil = 不记。
     public init(
         scheduler: any BackgroundTaskScheduling, hub: TriggerHub, store: VitalsStore,
         now: @escaping @Sendable () -> Date, calendar: Calendar,
-        timeout: TimeInterval = AppCoreConstants.Background.networkTimeout
+        timeout: TimeInterval = AppCoreConstants.Background.networkTimeout,
+        statsDefaults: SharedDefaults? = nil
     ) {
         self.scheduler = scheduler
         self.hub = hub
@@ -32,13 +36,17 @@ public actor BackgroundRefreshRunner {
         self.now = now
         self.calendar = calendar
         self.timeout = timeout
+        self.statsDefaults = statsDefaults
     }
 
-    /// 处理器本体。返回给 `BGTask.setTaskCompleted(success:)` 的值。
+    /// 处理器本体。返回给 `BGTask.setTaskCompleted(success:)` 的值。开始与成败记进 `BackgroundRefreshStats`（被到期取消的只有「开始」）。
     public func run() async -> Bool {
+        if let statsDefaults { BackgroundRefreshStats.recordStart(in: statsDefaults, at: now(), calendar: calendar) }
         // 先提交（规格 11.4 触发 4「必须重新 submit」）：否则处理器一旦被系统到期取消，系统不会再唤醒。
         await submitNext()
-        return await hub.backgroundRefresh(timeout: timeout)
+        let success = await hub.backgroundRefresh(timeout: timeout)
+        if let statsDefaults { BackgroundRefreshStats.recordFinish(in: statsDefaults, success: success) }
+        return success
     }
 
     /// 按近 14 天主睡眠结束中位数 + 20 分钟的下一次提交（无历史 → now + 8 h）。

@@ -74,11 +74,13 @@ extension ActionService {
         // (deliverAt − 28 d, deliverAt] 内（按发现所在周期）的有氧恶化；记录时刻不早于发现所在周期，所以从窗口起点起读。
         let windowStart = deliverAt.addingTimeInterval(-lookback)
         var declined = Set<FeatureKey>()
-        for event in try await store.events(kind: EngineService.findingEventKind, from: windowStart, to: .distantFuture) {
-            guard let finding = try? Self.engineRunDecoder.decode(EngineFindingEvent.self, from: event.detail),
-                  finding.layer == .longTerm, let longTerm = finding.longTerm, !longTerm.isImprovement,
+        // 同一条发现被细化过时只看最后一版（R-P5-C6）：细化成「改善」的不再算恶化。
+        let events = try await store.events(kind: EngineService.findingEventKind, from: windowStart, to: .distantFuture)
+        for latest in LatestFindings.reduce(events, decoder: Self.engineRunDecoder) {
+            let finding = latest.event
+            guard finding.layer == .longTerm, let longTerm = finding.longTerm, !longTerm.isImprovement,
                   ActionConstants.Triggers.aerobicDeclineKeys.contains(longTerm.key) else { continue }
-            let occurredAt = finding.cycleStart ?? event.recordedAt
+            let occurredAt = finding.cycleStart ?? latest.recordedAt
             if occurredAt > windowStart && occurredAt <= deliverAt { declined.insert(longTerm.key) }
         }
         return WeeklyActionInputs(

@@ -22,14 +22,19 @@ public protocol WhoopReading: Sendable {
     func workouts(start: Date, end: Date?) async throws -> [WhoopWorkoutRecord]
 }
 
-/// 从 WhoopClient 的错误里只暴露编排器关心的五类（分类见 `WhoopAPIAdapter`）。
+/// 从 WhoopClient 的错误里只暴露编排器关心的六类（分类见 `WhoopAPIAdapter`）。
 public enum WhoopReadError: Error, Sendable, Equatable {
     /// 没有 client ID：从没连过，或本人在设置页断开了 WHOOP。与「需要重新授权」分开：它不落标志行、还解除挂着的标志。
     case notConnected
     case needsReauthorization
+    /// 429（数据端点或令牌端点）；`resetAfter` = 服务端要求的等待（`RateLimitHeaders.rateLimitWait`），经 `WhoopTrafficGovernor` 后
+    /// 是闸关多久（含退避与抖动）。
     case rateLimited(resetAfter: TimeInterval)
-    /// 没得到 WHOOP 的答复（离线、超时、连接中断）或 WHOOP 5xx：过一会儿原样重试就会好。
+    /// 没得到 WHOOP 的答复（离线、超时、连接中断、Keychain 读不到）：过一会儿原样重试就会好。请求没到 WHOOP，不计预算。
     case transient
+    /// WHOOP 5xx（阶段 5 C 线从 `.transient` 里分出）：请求到了 WHOOP、计预算；日常主路径原地重试一次（预算有余量时），仍失败按退避关闸。
+    /// 首次回填与 `.transient` 一样不计入连续被拒。
+    case serverError(status: Int)
     /// WHOOP 答复了却拒绝了这次请求（401 / 429 之外的 4xx，含 404）或回包解不开：原样重试多半还是这样。
     /// 日常结算与 `.transient` 同样处理（等下一个触发）；首次启动回填据此认定游标坏了（`BackfillService`）。
     case rejected
@@ -113,6 +118,17 @@ public protocol HealthSummarising: Sendable {
 /// 本次返回 `.noData`：写下去的话，「读不到」会被当成「昨天没戴表」定稿（`watchWornYesterday = false`、缺昨日步数、`partial`），
 /// 解锁后来源戳没变走 `.alreadySettled`，这一天再也补不上。ingest 与引擎照常：这一次 ingest 才出现一次的重放信号不能丢，
 /// 引擎只读库。`.alreadySettled` 与等打分两条路径本来就不写，照旧。解锁后的触发 3 按完整数据结算。
+///
+/// # 退避闸与轮询节制（阶段 5 C 线，裁定 R-P5-C4；只在注入了 `traffic` 时生效，测试缺省不注入、行为与之前逐位相同）
+///
+/// WHOOP 的限额是整个 app 共用的 100 次 / 分、10,000 次 / 天，所以每台装机都要守住规格 11.3 的日预算、并在被限流时真的停下：
+/// - **闸**（`WhoopTrafficGovernor`）：闸内一个请求都不发，本次返回 `.rateLimited(retryAfter: 闸还关多久)`。429 → 关闸
+///  （≥ 服务端要求的等待，指数退避 + 按安装的确定性抖动）；追赶、锻炼里遇到 429 / 5xx 同样关闸，本次余下的请求随之跳过。
+/// - **轮询节制**（`WhoopPollPolicy`）：先按库里的最新周期与结算判这次要不要拉。不拉时直接返回（已结算 / 等打分 / 无数据）；
+///   最新结算已定稿的「静默期」里，另用库里的记录重聚合上一周期的 Apple 白天（手表晚同步补齐，I1），变了就让引擎续跑——不发请求。
+/// - **主路径 5xx 原地重试一次**（等 1–1.5 s），**只在当日预算还有余量时**；仍失败按退避关闸、本次 `.noData`。追赶、锻炼、回填
+///   不原地重试（下一个触发 + 闸就是重试）。
+/// - **计数**：打到了 WHOOP 的失败请求（429、5xx、被拒）与成功的一样计入当日预算；离线、未连接不计（`WhoopReadError.reachedWhoop`）。
 public actor SettlementCoordinator {
     /// 规格 11.3：每次触发拉 `start` = 周期起始（= 主睡眠入睡时刻）− 48 小时，覆盖编辑重算与 nap。
     public static let lookbackWindow: TimeInterval = 48 * 3600
@@ -138,6 +154,8 @@ public actor SettlementCoordinator {
     private let budgetStore: (any WhoopRequestBudgetStoring)?
     /// 首次启动回填的闸：未完成时不做追赶与补拉。nil = 没接回填（测试、阶段 3 之前的组合），追赶照旧。
     private let backfill: (any BackfillGating)?
+    /// WHOOP 的退避闸与轮询节制（类型注释「退避闸与轮询节制」）。nil = 不节制、不退避（测试、阶段 5 之前的组合）。
+    private let traffic: WhoopTrafficGovernor?
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "settlement")
@@ -151,11 +169,13 @@ public actor SettlementCoordinator {
     /// - `age`：年龄引擎入口（生产 `AgeService`）。
     /// - `budgetStore`：当地日请求计数的持久化（生产 App Group UserDefaults）；nil = 只在内存里计（测试）。
     /// - `backfill`：首次启动回填的闸（生产 `BackfillService`）；nil = 不看回填，追赶照旧。
+    /// - `traffic`：WHOOP 的退避闸与轮询节制（生产与回填共用一个 `WhoopTrafficGovernor`）；nil = 不节制。
     public init(
         whoop: any WhoopReading, store: VitalsStore, health: any HealthSummarising,
         engine: any EngineRunning, age: (any AgeSettling)?,
         budgetStore: (any WhoopRequestBudgetStoring)? = nil,
         backfill: (any BackfillGating)? = nil,
+        traffic: WhoopTrafficGovernor? = nil,
         now: @escaping @Sendable () -> Date, calendar: Calendar
     ) {
         self.whoop = whoop
@@ -165,6 +185,7 @@ public actor SettlementCoordinator {
         self.age = age
         self.budgetStore = budgetStore
         self.backfill = backfill
+        self.traffic = traffic
         self.now = now
         self.calendar = calendar
     }
@@ -206,8 +227,11 @@ public actor SettlementCoordinator {
     }
 
     private func settleUnmerged(trigger: SettlementTrigger) async -> SettlementResult {
+        let governed = await governedDecision(trigger: trigger)
+        if case .skip(let skipped) = governed { return skipped }
+        let probe: CycleID? = if case .probe(let settled) = governed { settled } else { nil }
         do {
-            return try await performSettlement(trigger: trigger)
+            return try await performSettlement(trigger: trigger, probe: probe)
         } catch let error as WhoopReadError {
             switch error {
             case .notConnected:
@@ -221,7 +245,7 @@ public actor SettlementCoordinator {
                 return .needsReauthorization
             case .rateLimited(let resetAfter):
                 return .rateLimited(retryAfter: resetAfter)
-            case .transient, .rejected:
+            case .transient, .rejected, .serverError:
                 logger.notice("本次拉取失败，等待下一个触发")
                 return .noData
             }
@@ -296,11 +320,12 @@ public actor SettlementCoordinator {
         }
     }
 
-    private func performSettlement(trigger: SettlementTrigger) async throws -> SettlementResult {
+    /// `probe`：轮询节制的「找新周期」探针（类型注释「退避闸与轮询节制」）——那个已结算的周期号；这一页最新的还是它、页里什么都没变时
+    /// 到此为止。nil = 完整路径。
+    private func performSettlement(trigger: SettlementTrigger, probe: CycleID? = nil) async throws -> SettlementResult {
         let timestamp = now()
 
-        let page = try await whoop.recentCycles()
-        countRequest(at: timestamp)
+        let page = try await mainPathRequest(at: timestamp) { try await whoop.recentCycles() }
         // 令牌能用：上次记下的「需要重新授权」若还挂着，解除它（widget 读的是事件表里最近一条）。
         try await resolveReauthorizationIfNeeded(at: timestamp)
         guard let cycle = CycleSelection.latest(in: page) else {
@@ -323,13 +348,18 @@ public actor SettlementCoordinator {
             }
         }
         let previousCycle = CycleSelection.previous(in: page, before: cycle)
+        if let probe, cycle.cycleID == probe, changes.earliestChange == nil {
+            // 探针：还是那个已结算的周期、这一页没有任何变化——不拉睡眠、recovery 与锻炼（1 个请求），照旧本地重聚合上一周期的白天。
+            logger.info("找新周期的探针：WHOOP 还没有新周期，到此为止")
+            await refreshPreviousDaytimeLocally(at: timestamp)
+            return .alreadySettled(probe)
+        }
 
         // 拉取覆盖编辑重算与 nap 的窗口：周期起始（= 主睡眠入睡时刻）往前 48 小时。
         // 周期自己的主睡眠 start == cycle.start，必在窗口里；上一个周期的主睡眠
         // （start ≈ cycle.start − 24 h）也在窗口里，它的白天窗口靠这份配对。
         let windowStart = cycle.start.addingTimeInterval(-Self.lookbackWindow)
-        let sleeps = try await whoop.sleeps(start: windowStart, end: nil)
-        countRequest(at: timestamp)
+        let sleeps = try await mainPathRequest(at: timestamp) { try await whoop.sleeps(start: windowStart, end: nil) }
         for sleepRecord in sleeps {
             let outcome = try await store.ingest(sleep: sleepRecord, fetchedAt: timestamp)
             if outcome.requiresReplay { changes.replacedSleepIDs.insert(sleepRecord.sleepID) }
@@ -337,8 +367,7 @@ public actor SettlementCoordinator {
         }
 
         // recovery 先于主睡眠取：`recovery.sleepID` 是配对主睡眠的第一依据（规格 4.3）。
-        let recovery = try await whoop.recovery(forCycle: cycle.cycleID)
-        countRequest(at: timestamp)
+        let recovery = try await mainPathRequest(at: timestamp) { try await whoop.recovery(forCycle: cycle.cycleID) }
         if let recovery {
             let outcome = try await store.ingest(recovery: recovery, fetchedAt: timestamp)
             changes.recoveryReplaced = outcome.requiresReplay
@@ -735,6 +764,67 @@ extension SettlementCoordinator {
         budgetStore?.save(updated)
     }
 
+    /// 主路径的一次 WHOOP 调用（类型注释「退避闸与轮询节制」）：成功与打到了 WHOOP 的失败都计数、不因预算阻断。注入了 `traffic` 时：
+    /// 429 → 关闸，抛出的等待换成闸关多久；5xx → 当日预算还有余量就原地重试一次（`WhoopBackoff.inlineDelay`），仍失败按退避关闸；
+    /// 成功清零连续失败。
+    private func mainPathRequest<T: Sendable>(at timestamp: Date, _ body: () async throws -> T) async throws -> T {
+        var attempt = 1
+        while true {
+            do {
+                let value = try await body()
+                countRequest(at: timestamp)
+                traffic?.noteSuccess()
+                return value
+            } catch let error as WhoopReadError {
+                if error.reachedWhoop { countRequest(at: timestamp) }
+                guard let traffic else { throw error }
+                switch error {
+                case .rateLimited(let serverWait):
+                    throw WhoopReadError.rateLimited(resetAfter: traffic.noteRateLimited(serverWait: serverWait))
+                case .serverError(let status):
+                    if attempt < WhoopBackoff.maxAttemptsPerCall, currentBudget(at: timestamp).remainingRequests > 0 {
+                        let delay = traffic.backoff.inlineDelay(retry: attempt)
+                        logger.notice("WHOOP \(status, privacy: .public)：\(delay, privacy: .public) 秒后原地重试一次")
+                        traffic.noteInlineRetry()
+                        try await traffic.pause(for: delay)
+                        attempt += 1
+                        continue
+                    }
+                    traffic.noteServerError()
+                    throw error
+                case .notConnected, .needsReauthorization, .transient, .rejected:
+                    throw error
+                }
+            }
+        }
+    }
+
+    /// 追赶、补拉与锻炼的一次 WHOOP 调用：闸关着就不发（抛 `.rateLimited(闸还关多久)`，不计数）；成功与打到了 WHOOP 的失败都计数
+    ///（`refetch` = 计入 recovery 补拉份额）；429 / 5xx 关闸，不原地重试。
+    private func discretionaryRequest<T: Sendable>(
+        at timestamp: Date, refetch: Bool = false, _ body: () async throws -> T
+    ) async throws -> T {
+        if let remaining = traffic?.gateRemaining() { throw WhoopReadError.rateLimited(resetAfter: remaining) }
+        let count = { refetch ? self.countRecoveryRefetch(at: timestamp) : self.countRequest(at: timestamp) }
+        do {
+            let value = try await body()
+            count()
+            traffic?.noteSuccess()
+            return value
+        } catch let error as WhoopReadError {
+            if error.reachedWhoop { count() }
+            switch error {
+            case .rateLimited(let serverWait):
+                if let traffic { throw WhoopReadError.rateLimited(resetAfter: traffic.noteRateLimited(serverWait: serverWait)) }
+            case .serverError:
+                traffic?.noteServerError()
+            case .notConnected, .needsReauthorization, .transient, .rejected:
+                break
+            }
+            throw error
+        }
+    }
+
     /// 主路径的一次 WHOOP 请求：只计数、不阻断。
     private func countRequest(at timestamp: Date) {
         var current = currentBudget(at: timestamp)
@@ -754,6 +844,73 @@ extension SettlementCoordinator {
     }
 }
 
+// MARK: - 退避闸与轮询节制（阶段 5 C 线，裁定 R-P5-C4）
+
+extension SettlementCoordinator {
+    /// 类型注释「退避闸与轮询节制」：闸关着、或节制说这次不拉 → `.skip`（一个请求都不发）；要拉（或探针）→ 记一次轮询、照给。
+    /// 没注入 `traffic` 恒为 `.poll`。判段读库失败照拉（节制是省请求，不能让读库故障挡住结算）。
+    private func governedDecision(trigger: SettlementTrigger) async -> WhoopPollPolicy.Decision {
+        guard let traffic else { return .poll }
+        let timestamp = now()
+        if let remaining = traffic.gateRemaining() {
+            traffic.noteSkippedWhileGated()
+            logger.notice("WHOOP 退避闸还关 \(Int(remaining.rounded()), privacy: .public) 秒，\(trigger.rawValue, privacy: .public) 本次不拉")
+            return .skip(.rateLimited(retryAfter: remaining))
+        }
+        let phase: WhoopPollPhase
+        do {
+            phase = try await pollPhase()
+        } catch {
+            logger.error("轮询节制判段读库失败，照拉：\(String(describing: error), privacy: .public)")
+            traffic.notePoll()
+            return .poll
+        }
+        let decision = WhoopPollPolicy.decide(
+            trigger: trigger, phase: phase, now: timestamp, lastPollAt: traffic.lastPollAt, budget: currentBudget(at: timestamp)
+        )
+        switch decision {
+        case .poll, .probe:
+            traffic.notePoll()
+            return decision
+        case .skip(let result):
+            traffic.noteSkippedByPolicy()
+            logger.info("轮询节制：\(trigger.rawValue, privacy: .public) 本次不拉 WHOOP（\(String(describing: phase), privacy: .public)）")
+            if case .settled = phase { await refreshPreviousDaytimeLocally(at: timestamp) }
+            return .skip(result)
+        }
+    }
+
+    /// 从库里判这次触发处在哪一段（`WhoopPollPhase`）：库里最新的周期、它的结算、结算配的主睡眠的结束时刻。
+    private func pollPhase() async throws -> WhoopPollPhase {
+        guard let latest = try await store.latestCycle(before: .distantFuture) else { return .bootstrap }
+        guard let settlement = try await store.settlement(forCycle: latest.cycleID) else {
+            return try await store.latestSettlement() == nil ? .bootstrap : .awaitingSettlement(latest.cycleID)
+        }
+        if settlement.isProvisional { return .provisional(latest.cycleID) }
+        let sleeps = try await store.sleeps(
+            from: latest.start.addingTimeInterval(-DayBoundary.onsetTolerance - 3_600), to: latest.start.addingTimeInterval(86_400)
+        )
+        let mainSleepEnd = sleeps.first { $0.sleepID.rawValue == settlement.sleepID }?.end
+        return .settled(latest.cycleID, mainSleepEnd: mainSleepEnd)
+    }
+
+    /// 静默期不拉 WHOOP，但照旧按库里的记录重聚合上一周期的 Apple 白天（与每条结算路径同一个 `ingestPreviousDaytime`）：手表晚同步
+    /// 补齐了就落库、让引擎从上一周期起续跑（承接清单 I1）。锁屏读不到、没有上一周期都是什么也不做；出错只记日志。
+    private func refreshPreviousDaytimeLocally(at timestamp: Date) async {
+        do {
+            guard let cycle = try await store.latestCycle(before: .distantFuture) else { return }
+            let previous = try await store.latestCycle(before: cycle.start)
+            let sleeps = try await store.sleeps(from: cycle.start.addingTimeInterval(-Self.lookbackWindow), to: .distantFuture)
+            let daytime = try await ingestPreviousDaytime(settling: cycle, previous: previous, sleeps: sleeps, at: timestamp)
+            guard daytime.requiresReplay, let previous else { return }
+            logger.notice("静默期：上一周期 \(previous.cycleID.rawValue, privacy: .public) 的 Apple 白天补齐了，引擎续跑")
+            _ = try await runEngine(cycle: cycle, forceReplay: true, earliestChange: previous.start, at: timestamp)
+        } catch {
+            logger.error("静默期本地重聚合失败：\(String(describing: error), privacy: .public)")
+        }
+    }
+}
+
 // MARK: - WHOOP 锻炼（阶段 4 收口）
 
 extension SettlementCoordinator {
@@ -763,13 +920,17 @@ extension SettlementCoordinator {
             logger.notice("当日请求预算用尽，WHOOP 锻炼留到下一次触发（回看窗 48 h）")
             return
         }
+        // 注入了闸时至多 `WhoopPollPolicy.workoutsSpacing` 拉一次（阶段 5 C 线）：48 h 回看窗，一天一两次足够。
+        if let traffic, let last = traffic.lastWorkoutsAt, timestamp.timeIntervalSince(last) >= 0,
+           timestamp.timeIntervalSince(last) < WhoopPollPolicy.workoutsSpacing {
+            return
+        }
+        traffic?.noteWorkoutsFetched()
         let workouts: [WhoopWorkoutRecord]
         do {
-            workouts = try await whoop.workouts(start: start, end: nil)
-            countRequest(at: timestamp)
+            // 闸关着不发；限流、5xx、被拒打到了 WHOOP 照计数（离线、未连接不计，阶段 5 C 线统一口径 `WhoopReadError.reachedWhoop`）。
+            workouts = try await discretionaryRequest(at: timestamp) { try await whoop.workouts(start: start, end: nil) }
         } catch {
-            // 请求发出去了（限流、被拒也打到了 WHOOP）；没得到答复的瞬时失败同样记一次，宁多勿少。
-            countRequest(at: timestamp)
             logger.notice("WHOOP 锻炼拉取失败，不影响结算：\(String(describing: error), privacy: .public)")
             return
         }
@@ -823,11 +984,9 @@ extension SettlementCoordinator {
                 if currentBudget(at: timestamp).remainingRequests >= 2 {
                     cycleFetchStart = start
                     // 先把两页都拉回来，再落库：睡眠在前、周期在后（见上方注释）。
-                    let cycles = try await whoop.cycles(start: start, end: nil)
-                    countRequest(at: timestamp)
+                    let cycles = try await discretionaryRequest(at: timestamp) { try await whoop.cycles(start: start, end: nil) }
                     fetchedCycles = cycles.count
-                    let sleeps = try await whoop.sleeps(start: start, end: nil)
-                    countRequest(at: timestamp)
+                    let sleeps = try await discretionaryRequest(at: timestamp) { try await whoop.sleeps(start: start, end: nil) }
                     fetchedSleeps = sleeps.count
                     for record in sleeps.sorted(by: { ($0.start, $0.sleepID.rawValue) < ($1.start, $1.sleepID.rawValue) }) {
                         let outcome = try await store.ingest(sleep: record, fetchedAt: timestamp)
@@ -851,8 +1010,9 @@ extension SettlementCoordinator {
                     logger.notice("当日补拉预算用尽，其余 recovery 留到下一次触发")
                     break
                 }
-                let recovery = try await whoop.recovery(forCycle: cycleID)
-                countRecoveryRefetch(at: timestamp)
+                let recovery = try await discretionaryRequest(at: timestamp, refetch: true) {
+                    try await whoop.recovery(forCycle: cycleID)
+                }
                 refetched.append(cycleID.rawValue)
                 guard let recovery else { continue }
                 let outcome = try await store.ingest(recovery: recovery, fetchedAt: timestamp)

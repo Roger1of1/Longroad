@@ -298,6 +298,20 @@ struct TokenRefreshTests {
         #expect(await transport.callCount == 2)
     }
 
+    @Test("令牌端点的 429 是限流（阶段 5 C 线）：抛 rateLimited（没有限流头按 60 s），不是「被拒」；令牌照留、不要求重新授权")
+    func tokenEndpointRateLimitIsRateLimited() async throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = MemoryCredentialStore(tokens: WhoopTokens(
+            accessToken: "stale", refreshToken: "r1", expiresAt: now.addingTimeInterval(60)
+        ))
+        let session = WhoopSession(credentials: store, transport: ScriptedTokenTransport(statusCode: 429), now: { now })
+        await #expect(throws: WhoopError.rateLimited(resetAfter: RateLimitHeaders.fallbackWait)) {
+            _ = try await session.validAccessToken()
+        }
+        #expect(try store.tokens()?.refreshToken == "r1")
+        #expect(await session.needsReauthorization == false)
+    }
+
     @Test("解码失败也算瞬时故障，保留令牌")
     func undecodableRefreshResponseKeepsTokens() async throws {
         let now = Date(timeIntervalSince1970: 1_000_000)

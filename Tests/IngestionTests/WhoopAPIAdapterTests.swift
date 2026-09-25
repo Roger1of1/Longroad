@@ -1,5 +1,5 @@
 import Foundation
-import Ingestion
+@testable import Ingestion
 import Testing
 import WhoopClient
 
@@ -40,10 +40,10 @@ struct WhoopAPIAdapterTests {
     }
 
     @Test(
-        "网络层失败（离线、超时、连接中断）与 WHOOP 5xx 仍是「瞬时」：请求没得到答复，与游标无关",
+        "网络层失败（离线、超时、连接中断）、Keychain 读失败、取消仍是「瞬时」：请求没得到答复，与游标无关、不计预算",
         arguments: [
             URLError(.notConnectedToInternet) as any Error, URLError(.timedOut), URLError(.networkConnectionLost),
-            WhoopError.http(status: 500), WhoopError.http(status: 503), WhoopError.keychain(status: -25308), CancellationError(),
+            WhoopError.keychain(status: -25308), CancellationError(),
         ]
     )
     func unansweredIsTransient(error: any Error) async {
@@ -51,5 +51,17 @@ struct WhoopAPIAdapterTests {
         await #expect(throws: WhoopReadError.transient) {
             _ = try await adapter.sleepPage(start: .distantPast, end: .distantFuture, nextToken: nil)
         }
+        #expect(!WhoopReadError.transient.reachedWhoop)
+    }
+
+    @Test("WHOOP 5xx 收敛成「服务端出错」（阶段 5 C 线从「瞬时」分出）：它打到了 WHOOP、计预算、要退避", arguments: [500, 502, 503, 504, 599])
+    func serverErrorsAreDistinct(status: Int) async {
+        let adapter = WhoopAPIAdapter(api: WhoopAPI(tokenProvider: ThrowingTokenProvider(error: WhoopError.http(status: status))))
+        await #expect(throws: WhoopReadError.serverError(status: status)) {
+            _ = try await adapter.recentCycles()
+        }
+        #expect(WhoopReadError.serverError(status: status).reachedWhoop)
+        #expect(WhoopReadError.rateLimited(resetAfter: 1).reachedWhoop && WhoopReadError.rejected.reachedWhoop)
+        #expect(!WhoopReadError.notConnected.reachedWhoop && !WhoopReadError.needsReauthorization.reachedWhoop)
     }
 }

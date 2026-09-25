@@ -75,6 +75,13 @@ import WhoopClient
 ///   不挡首屏；并发的两次 `run` 合并成一次。
 ///
 /// 回填不读系统时钟（`now` 注入）；HealthKit 读取的并发只影响耗时，落库按周期开始时刻的固定顺序，结果与并发无关。
+///
+/// # 退避闸（阶段 5 C 线；注入了 `traffic` 时）
+///
+/// 与日常结算共用一个 `WhoopTrafficGovernor`（限额是整个 app 共用的）：闸关着 → 这次一页都不拉，暂停到闸开（`pausedUntil`，
+/// 问题记 `whoopRateLimited`）；429 → 暂停到闸开（≥ 服务端要求的等待，指数退避 + 按安装的确定性抖动），5xx → 同样按退避暂停
+///（问题记 `whoopTransient`，不计入连续被拒）。回填**不原地重试**：暂停之后的下一个触发就是重试，停在页边界上、游标不丢。
+/// 429 与 5xx 都打到了 WHOOP，计入 `requestsUsed`；20 页的上限只数成功的页，重试同一页不多占页数。
 public actor BackfillService: BackfillGating {
     /// 进度行的 `featureKey`（`EngineStateRecord`；下划线开头，不与 `FeatureKey.rawValue` 撞名）。
     public static let featureKey = "_backfill"
@@ -94,6 +101,8 @@ public actor BackfillService: BackfillGating {
     private let store: VitalsStore
     private let health: any HealthSummarising
     private let now: @Sendable () -> Date
+    /// WHOOP 的退避闸（类型注释「退避闸」）；nil = 只按 429 的 `resetAfter` 暂停（阶段 5 之前的行为）。
+    private let traffic: WhoopTrafficGovernor?
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "backfill")
     /// 并发合并：在飞的那次运行。
     private var inFlight: Task<BackfillRunResult, Never>?
@@ -101,14 +110,16 @@ public actor BackfillService: BackfillGating {
     /// - `whoop`：单页读取（生产 `WhoopAPIAdapter`）。
     /// - `health`：Apple 日聚合（生产 `HealthKitSummaryAdapter`，与结算同一个实现）。
     /// - `now`：窗口、`fetchedAt`、事件时刻与耗时的时钟；库代码不读系统时钟。
+    /// - `traffic`：与日常结算共用的退避闸（生产 `WhoopTrafficGovernor`）；nil = 不看闸。
     public init(
         whoop: any WhoopBackfillReading, store: VitalsStore, health: any HealthSummarising,
-        now: @escaping @Sendable () -> Date
+        now: @escaping @Sendable () -> Date, traffic: WhoopTrafficGovernor? = nil
     ) {
         self.whoop = whoop
         self.store = store
         self.health = health
         self.now = now
+        self.traffic = traffic
     }
 
     // MARK: - 入口
@@ -277,6 +288,15 @@ public actor BackfillService: BackfillGating {
             return false
         }
         progress.pausedUntil = nil
+        if let remaining = traffic?.gateRemaining() {
+            // 日常结算那边刚被限流（或提前闭闸）：限额是整个 app 共用的，回填同样停下。
+            traffic?.noteSkippedWhileGated()
+            progress.pausedUntil = timestamp.addingTimeInterval(remaining)
+            progress.issue = .whoopRateLimited
+            progress.issueDetail = "WHOOP 退避闸还关 \(Int(remaining.rounded())) 秒"
+            logger.notice("WHOOP 退避闸关着，回填这次不拉")
+            return false
+        }
         var sleepStarts: [SleepID: Date]?
         while let resource = resources.first(where: { !progress[$0].isDone }) {
             var state = progress[resource]
@@ -308,6 +328,7 @@ public actor BackfillService: BackfillGating {
                 try await save(progress)
                 continue
             }
+            traffic?.noteSuccess()
             progress.failureStreak = 0
             progress.requestsUsed += 1
             progress.historyChanged = progress.historyChanged || fetched.changed
@@ -396,13 +417,19 @@ public actor BackfillService: BackfillGating {
         return false
     }
 
-    /// WHOOP 的错误记进进度。429 也算一次请求（它打到了 WHOOP 的限流窗口），暂停到重置之后；其余不计、不暂停。
+    /// WHOOP 的错误记进进度。429 与 5xx 也算一次请求（打到了 WHOOP），429 暂停到重置之后（注入了闸时按闸：含退避与抖动）；5xx 在注入了
+    /// 闸时按退避暂停、否则下次触发就重试；其余不计、不暂停。
     private func note(_ error: WhoopReadError, in progress: inout BackfillProgress, at timestamp: Date) {
         switch error {
         case .rateLimited(let resetAfter):
             progress.requestsUsed += 1
-            progress.pausedUntil = timestamp.addingTimeInterval(max(0, resetAfter))
+            let wait = traffic?.noteRateLimited(serverWait: resetAfter) ?? resetAfter
+            progress.pausedUntil = timestamp.addingTimeInterval(max(0, wait))
             progress.issue = .whoopRateLimited
+        case .serverError:
+            progress.requestsUsed += 1
+            if let wait = traffic?.noteServerError() { progress.pausedUntil = timestamp.addingTimeInterval(wait) }
+            progress.issue = .whoopTransient
         case .notConnected:
             progress.issue = .whoopNotConnected
         case .needsReauthorization:
