@@ -80,7 +80,7 @@ struct WhoopConnectionSection: View {
                     Button("断开并删除凭据", role: .destructive) {
                         Task { await disconnect() }
                     }
-                    Button("取消", role: .cancel) {}
+                    Button("common.cancel", role: .cancel) {}
                 } message: {
                     Text(Self.disconnectExplanation)
                 }

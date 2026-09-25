@@ -69,11 +69,57 @@ struct SceneVocabularyTests {
         #expect(SceneVocabulary.selfRatingWord(-1, language: .en) == SceneVocabulary.selfRatingWord(1, language: .en))
     }
 
+    @Test("场景旁白：加位置与精神头词后两种语言各档齐全、无数字、过禁用表；位置三档按 1/3、2/3 分，精神头按四档")
+    func positionAndSpiritWords() {
+        for language in CopyLanguage.allCases {
+            let positions = [0, 0.2, 0.34, 0.5, 0.7, 1].map { SceneVocabulary.positionWord($0, language: language) }
+            #expect(positions[0] == positions[1] && positions[2] == positions[3] && positions[4] == positions[5])
+            #expect(Set(positions).count == 3, "\(positions)")
+            #expect(SceneVocabulary.positionWord(-0.5, language: language) == positions[0], "越界钳到起点一档")
+            #expect(SceneVocabulary.positionWord(1.5, language: language) == positions[5], "越界钳到坡顶一档")
+            let tiers = [
+                SceneConstants.Scene.SpiritByTier.go, SceneConstants.Scene.SpiritByTier.steady,
+                SceneConstants.Scene.SpiritByTier.care, SceneConstants.Scene.SpiritByTier.recover,
+            ]
+            let spirits = tiers.map { SceneVocabulary.spiritWord($0, language: language) }
+            #expect(Set(spirits).count == 4, "\(spirits)")
+            for word in positions + spirits {
+                #expect(!CopyRules.containsDigitsOutsidePlaceholders(word), "\(word)")
+                #expect(CopyRules.forbiddenHits(in: word, language: language, lists: CopyRules.allLists).isEmpty, "\(word)")
+            }
+        }
+        #expect(SceneVocabulary.positionWord(0.5, language: .en) == "halfway up")
+        #expect(SceneVocabulary.spiritWord(SceneConstants.Scene.SpiritByTier.care, language: .zhHans) == "精神头有点低")
+        let english = SceneVocabulary.accessibilityLabel(
+            for: SceneSamples.parameters(slope: .uphill, position: 0.8, weather: .cloudy, posture: .walking), language: .en
+        )
+        #expect(english.hasPrefix("Uphill, Cloudy, Figure walking, near the top, spirits a bit low"), "\(english)")
+        let chinese = SceneVocabulary.accessibilityLabel(
+            for: SceneSamples.parameters(slope: .steep, position: 0.1, weather: .rain, posture: .walking), language: .zhHans
+        )
+        #expect(chinese.hasPrefix("陡坡，下雨，小人在走路，刚出发，精神头很低"), "\(chinese)")
+    }
+
+    @Test("场景旁白：线稿态时不读位置档（位置停在起点不是数据），精神头照读")
+    func sketchSkipsPosition() {
+        for language in CopyLanguage.allCases {
+            let sketch = SceneVocabulary.accessibilityLabel(
+                for: SceneSamples.parameters(position: 0, projectedPosition: nil, sketch: [.figureSketch]), language: language
+            )
+            for position in [0, 0.5, 1.0] {
+                #expect(!sketch.contains(SceneVocabulary.positionWord(position, language: language)), "\(sketch)")
+            }
+            #expect(sketch.contains(SceneVocabulary.spiritWord(SceneSamples.spirit(for: .gentle), language: language)))
+            let drawn = SceneVocabulary.accessibilityLabel(for: SceneSamples.parameters(position: 0, projectedPosition: nil), language: language)
+            #expect(drawn.contains(SceneVocabulary.positionWord(0, language: language)), "\(drawn)")
+        }
+    }
+
     @Test("词表目录：两种语言齐全、占位符配对、无数字、三张禁用表都不中")
     func catalog() {
         let catalog = SceneVocabulary.catalog
         #expect(CopyRules.translationIssues(catalog).isEmpty, "\(CopyRules.translationIssues(catalog))")
-        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 5)
+        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 3 + 4 + 5)
         for entry in catalog {
             for language in CopyLanguage.allCases {
                 let text = entry.copy.text(language)

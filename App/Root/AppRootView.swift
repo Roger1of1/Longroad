@@ -80,17 +80,22 @@ struct AppRootView: View {
         }
     }
 
-    /// 一句话 + 诊断信息，不崩（第 3.1 节）。Task 1 是英文占位（`Text(verbatim:)`），Task 2 换成目录键。
+    /// 一句话 + 诊断信息，不崩（第 3.1 节）；「重试」再建一次组合根（`shared()` 不缓存失败）。
     private var startupFailed: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: "DualVitals couldn't start.")
+        VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing) {
+            Text("root.startupFailed")
                 .font(.headline)
             Text(verbatim: startupFailure ?? "")
                 .font(.footnote.monospaced())
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
+            Button("common.retry") {
+                startupFailure = nil
+                Task { await start() }
+            }
+            .accessibilityIdentifier(AccessibilityID.Root.startupRetry)
         }
-        .padding()
+        .padding(ChromeMetrics.screenPadding)
         .accessibilityIdentifier(AccessibilityID.Root.startupFailed)
     }
 

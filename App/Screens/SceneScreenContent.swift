@@ -148,7 +148,7 @@ struct SceneScreenContent: View {
                         .padding(10)
                         .background(.ultraThinMaterial, in: .circle)
                 }
-                .accessibilityLabel("设置")
+                .accessibilityLabel("common.settings")
                 Spacer()
             }
             Spacer()

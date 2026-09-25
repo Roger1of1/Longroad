@@ -4,6 +4,9 @@ import VitalsCore
 /// 场景的文字说法：accessoryInline 的坡度词（规格 10.6「平地 / 缓坡 / 上坡 / 陡坡」）、旁白标签与自评五档的读法。
 /// 只有词，没有度量数字（规格 10.6「无数字原则」；测试逐字核对）。每个词两种语言（阶段 5 copy-en），语言由调用方给
 ///（视图里取 `EnvironmentValues.copyLanguage`）。
+///
+/// 阶段 6 Task 2（第 5 节「场景旁白」）：旁白补位置三档与精神头四档，读屏用户得到与看图同样的信息（不多不少）。体型不读
+///（它是年龄差的画法，年龄只在「显示年龄」动作里给）。
 public enum SceneVocabulary {
 
     public static func slopeWord(_ tier: SlopeTier, language: CopyLanguage) -> String {
@@ -24,13 +27,29 @@ public enum SceneVocabulary {
         Words.figure.text(language, ["posture": postureWord(posture, language: language)])
     }
 
-    /// 旁白读整张画：坡度词、天气、小人在做什么、前方有无虚线、线稿态。
+    /// 小人走到坡上哪一段（旁白）：与 `SceneParameters.position` 同一尺度 u ∈ [0, 1]，不从步数重算。
+    /// [0, 1/3) 刚出发、[1/3, 2/3) 走到半路、[2/3, 1] 快到坡顶；越界钳到两端（NaN 按刚出发）。
+    public static func positionWord(_ position: Double, language: CopyLanguage) -> String {
+        self.position(PositionBand(position)).text(language)
+    }
+
+    /// 精神头（旁白）：按四档（规格 10.2 轴二，`SceneConstants.Scene.SpiritByTier`）。参数总是四档之一；万一不是，按眼睛高光最近的一档。
+    public static func spiritWord(_ spirit: Spirit, language: CopyLanguage) -> String {
+        self.spirit(SpiritBand(spirit)).text(language)
+    }
+
+    /// 旁白读整张画：坡度词、天气、小人在做什么、走到哪一段、精神头、前方有无虚线、线稿态。
+    /// 小人线稿（`figureSketch`：手表佩戴不足、校准中）时不读位置——小人停在起点不是数据。
     public static func accessibilityLabel(for parameters: SceneParameters, language: CopyLanguage) -> String {
         var parts = [slopeWord(parameters.slopeTier, language: language)]
         if let weather = parameters.weather, !parameters.sketch.contains(.emptySky) {
             parts.append(weatherWord(weather, language: language))
         }
         parts.append(figureLabel(parameters.posture, language: language))
+        if !parameters.sketch.contains(.figureSketch) {
+            parts.append(positionWord(parameters.position, language: language))
+        }
+        parts.append(spiritWord(parameters.spirit, language: language))
         if parameters.projectedPosition != nil {
             parts.append(Words.projection.text(language))
         }
@@ -55,17 +74,19 @@ public enum SceneVocabulary {
 
     /// 全部词（目录测试逐条核对两种语言齐全、无数字、无禁用词）。
     public static var catalog: [CopyEntry] {
-        SlopeTier.allCases.map { CopyEntry("scene.slope.\($0.rawValue)", slope($0)) }
-            + Weather.allCases.map { CopyEntry("scene.weather.\($0.rawValue)", weather($0)) }
-            + Posture.allCases.map { CopyEntry("scene.posture.\($0.rawValue)", posture($0)) }
-            + (1...5).map { CopyEntry("scene.rating.\($0)", rating($0)) }
-            + [
-                CopyEntry("scene.figure", Words.figure),
-                CopyEntry("scene.projection", Words.projection),
-                CopyEntry("scene.slopeNotSet", Words.slopeNotSet),
-                CopyEntry("scene.figureSketch", Words.figureSketch),
-                CopyEntry("scene.separator", Words.separator),
-            ]
+        var entries: [CopyEntry] = SlopeTier.allCases.map { CopyEntry("scene.slope.\($0.rawValue)", slope($0)) }
+        entries += Weather.allCases.map { CopyEntry("scene.weather.\($0.rawValue)", weather($0)) }
+        entries += Posture.allCases.map { CopyEntry("scene.posture.\($0.rawValue)", posture($0)) }
+        entries += (1...5).map { CopyEntry("scene.rating.\($0)", rating($0)) }
+        entries += PositionBand.allCases.map { CopyEntry("scene.position.\($0.rawValue)", position($0)) }
+        entries += SpiritBand.allCases.map { CopyEntry("scene.spirit.\($0.rawValue)", spirit($0)) }
+        return entries + [
+            CopyEntry("scene.figure", Words.figure),
+            CopyEntry("scene.projection", Words.projection),
+            CopyEntry("scene.slopeNotSet", Words.slopeNotSet),
+            CopyEntry("scene.figureSketch", Words.figureSketch),
+            CopyEntry("scene.separator", Words.separator),
+        ]
     }
 
     // MARK: - 词表
@@ -104,6 +125,63 @@ public enum SceneVocabulary {
         case 3: LocalizedCopy(en: "Okay", zhHans: "还行")
         case 4: LocalizedCopy(en: "Good", zhHans: "挺好")
         default: LocalizedCopy(en: "Full of energy", zhHans: "精神抖擞")
+        }
+    }
+
+    /// 位置三档（旁白）。
+    private enum PositionBand: String, CaseIterable {
+        case settingOut
+        case halfway
+        case nearTop
+
+        /// 档界 1/3、2/3（裁定值，规格未给：三等分坡面；与 `ProgressBucket` 同一分法）。
+        init(_ position: Double) {
+            if !(position >= 1.0 / 3.0) {
+                self = .settingOut
+            } else {
+                self = position < 2.0 / 3.0 ? .halfway : .nearTop
+            }
+        }
+    }
+
+    /// 精神头四档（旁白）：与坡度同出今晨状态档（规格 10.2 轴二）。
+    private enum SpiritBand: String, CaseIterable {
+        case high
+        case steady
+        case low
+        case drained
+
+        static let table: [(band: SpiritBand, spirit: Spirit)] = [
+            (.high, SceneConstants.Scene.SpiritByTier.go),
+            (.steady, SceneConstants.Scene.SpiritByTier.steady),
+            (.low, SceneConstants.Scene.SpiritByTier.care),
+            (.drained, SceneConstants.Scene.SpiritByTier.recover),
+        ]
+
+        init(_ spirit: Spirit) {
+            if let exact = Self.table.first(where: { $0.spirit == spirit }) {
+                self = exact.band
+            } else {
+                self = Self.table.min { abs($0.spirit.eyeBrightness - spirit.eyeBrightness) < abs($1.spirit.eyeBrightness - spirit.eyeBrightness) }?
+                    .band ?? .steady
+            }
+        }
+    }
+
+    private static func position(_ band: PositionBand) -> LocalizedCopy {
+        switch band {
+        case .settingOut: LocalizedCopy(en: "just setting out", zhHans: "刚出发")
+        case .halfway: LocalizedCopy(en: "halfway up", zhHans: "走到半路")
+        case .nearTop: LocalizedCopy(en: "near the top", zhHans: "快到坡顶")
+        }
+    }
+
+    private static func spirit(_ band: SpiritBand) -> LocalizedCopy {
+        switch band {
+        case .high: LocalizedCopy(en: "spirits high", zhHans: "精神头足")
+        case .steady: LocalizedCopy(en: "spirits steady", zhHans: "精神头平稳")
+        case .low: LocalizedCopy(en: "spirits a bit low", zhHans: "精神头有点低")
+        case .drained: LocalizedCopy(en: "spirits low", zhHans: "精神头很低")
         }
     }
 

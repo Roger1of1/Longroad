@@ -15,7 +15,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `DualVitalsKit`：
 15 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-17 个测试 target 共 2,449 个测试（默认快速套件跑其中 2,443 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
+17 个测试 target 共 2,463 个测试（默认快速套件跑其中 2,457 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
 阶段 5 A 线（英文文案与本地化，[计划](docs/superpowers/plans/2026-09-24-phase5-copy-en.md)）：后端产生的每句话英文为主、简体中文为第二语言
 （Swift 源码里的双语目录 `LocalizedCopy`，语言在 app / widget 边界上决定一次），动作决定改为语言中立（`ActionEngine` 1.1.0），
 通知与方法页按 FDA 一般健康口径改写，Info.plist、Siri 短语与 App Intents 走 Xcode 目录（规格 8.5 英文部分、8.6、11.8）。阶段 5 B 线（[计划](docs/superpowers/plans/2026-09-24-phase5-purchase-rights.md)）：
@@ -90,6 +90,26 @@ rm -rf <那个目录> report.md
   引擎全量重放（逐日坡度档、急性判定、CUSUM、SWC、降级，红 / 黄年化对照规格「每年约三次」）；各特征的真实分布对照冷启动先验；
   按周重算的基准年龄与各指标贡献；精神预报逐日时刻表与 θ / h / A₁₂ / W₀ / τ 的敏感度（活动识别缺日内桶，报告里写明要什么数据、怎么采）；降级事件直方图。
 - 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/dv-inspect` 只做参数解析与打印；两者都不进 app / widget 的链接集合。
+
+## 本地化
+
+英文为主、简体中文第二语言（阶段 5 A 线、阶段 6 第 4 节）。两套字，一种语言：
+
+- **后端句子**（动作、通知、会话句、方法页正文、场景词汇、组件句）是 Swift 源码里的双语目录 `VitalsCore.LocalizedCopy`，由服务按
+  `AppLanguage.current` 渲染。
+- **视图字**（按钮、标题、说明、提示）走 String Catalog `Shared/Localizable.xcstrings`（app 与 widget 共用一张表），一律用**语义键**
+  （`settings.whoop.disconnect.title`，前缀按车道分区：`common.` `root.` `onboarding.` `paywall.` `locked.` `settings.` `scene.` `focus.`
+  `landing.` `widget.` `methods.`），英文在目录里显式给值；插值写成 `Text("paywall.price \(price)")`，目录键是 `paywall.price %@`。
+  App Intents 的英文句子键（阶段 5）照旧。根视图注入 `\.locale`（语言取 `CopyLanguage`、地区取设备地区），两套字同一种语言。
+- 目录只经 `tools/strings.py` 改：`add <键> --en … --zh …`、`remove`、`format`（Xcode 的写法，幂等）、`check`（与测试同规则的快速版）、
+  `selftest`。守门测试在 `VitalsCoreTests`（`UIStringCatalogTests`、`XcodeCatalogTests`）：两种语言齐全、占位符成对、没有死键、禁用词、
+  无数字区域、源码里的本地化字面量都是语义键、界面字面量无中文（调试页、注释、`#Preview`、日志除外）。尚未重建的旧文件列在
+  `tools/ui-strings-legacy.txt`（棘轮：重建一个删一行，收口时为空）。
+- 并行车道合并目录走合并驱动（`.gitattributes` 已声明），每个克隆配置一次（worktree 共用仓库配置）：
+
+```sh
+git config merge.xcstrings.driver "python3 tools/strings.py merge %O %A %B"
+```
 
 ## 测试
 

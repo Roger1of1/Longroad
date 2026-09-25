@@ -28,11 +28,11 @@ struct SettingsScreen: View {
                     #endif
                 }
             }
-            .navigationTitle("设置")
+            .navigationTitle("common.settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("common.done") { dismiss() }
                 }
             }
             .task {

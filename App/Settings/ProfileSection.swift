@@ -52,7 +52,7 @@ struct ProfileSection: View {
     private var keyboardDone: some ToolbarContent {
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()
-            Button("完成") { editingNumber = false }
+            Button("common.done") { editingNumber = false }
         }
     }
 

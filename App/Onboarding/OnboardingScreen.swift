@@ -75,7 +75,7 @@ struct OnboardingScreen: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(isWorking)
-                Button("稍后") {
+                Button("common.notNow") {
                     // 只记下选择：引导结束时不再申请（设置页「通知」一节可手动开启）。
                     environment.deferNotificationAuthorization()
                     advance()
@@ -103,10 +103,10 @@ struct OnboardingScreen: View {
         }
     }
 
-    private var nextTitle: String {
+    private var nextTitle: LocalizedStringKey {
         switch step {
-        case .whoop: environment.whoopState == .connected ? "下一步" : "稍后再连"
-        case .health, .profile, .whoopWrites, .notifications, .finale: "下一步"
+        case .whoop: environment.whoopState == .connected ? "common.continue" : "common.notNow"
+        case .health, .profile, .whoopWrites, .notifications, .finale: "common.continue"
         }
     }
 

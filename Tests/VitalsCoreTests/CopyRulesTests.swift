@@ -75,4 +75,16 @@ struct CopyRulesTests {
         #expect(!CopyRules.containsDigitsOutsidePlaceholders("一路往上，前方有一段虚线"))
         #expect(CopyRules.containsDigitsOutsidePlaceholders("连续 ３ 晚"), "全角数字也是 Nd")
     }
+
+    @Test("CopyRules：格式说明符不算数字；「%lld min」过、「25 min」不过；位置占位符里的数字不算；%% 是字面百分号")
+    func digitsOutsideFormatSpecifiers() {
+        #expect(!CopyRules.containsDigitsOutsideFormatSpecifiers("%lld min"))
+        #expect(CopyRules.containsDigitsOutsideFormatSpecifiers("25 min"))
+        #expect(!CopyRules.containsDigitsOutsideFormatSpecifiers("%1$@ and %2$lld"))
+        #expect(!CopyRules.containsDigitsOutsideFormatSpecifiers("Then %@ once, %.1f%% done"))
+        #expect(CopyRules.containsDigitsOutsideFormatSpecifiers("%@ in 3 steps"))
+        #expect(CopyRules.containsDigitsOutsideFormatSpecifiers("连续 ３ 晚"), "全角数字也是 Nd")
+        #expect(CopyRules.formatSpecifiers(in: "%2$lld 与 %1$@，%%") == ["%2$lld", "%1$@"])
+        #expect(CopyRules.formatSpecifiers(in: "Walk {N} min").isEmpty, "后端 {N} 占位符不是格式说明符")
+    }
 }
