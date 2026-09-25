@@ -14,17 +14,23 @@ public struct DLMObservation: Sendable, Equatable {
     public let phase: Double?
     /// 观测噪声方差倍数（规格 5.6/5.7：慢波不足 ×4、校准中 ×4，可叠加为 ×16），默认 1。
     public let noiseMultiplier: Double
+    /// 被边缘化的回归量的方差（阶段 7 Task 14，裁定 R-P7-23）：与 `regressors` 逐列对应，缺列 j 为该列的经验方差 σ_j²、已知列为 0；
+    /// 空 = 没有缺列（默认，与 2.11.0 逐位相同）。非空时 `DiscountDLM.step` 在观测方差上加 Σ_j σ_j²·(a_j² + R_jj)，
+    /// a、R 为该步折扣后的先验（缺列的 `regressors` 分量此时是该列的经验均值）。
+    public let regressorVariances: [Double]
 
-    /// R-3-5 采纳的公开初始化器，后四个参数有默认值。
+    /// R-3-5 采纳的公开初始化器，后五个参数有默认值。
     public init(value: Double?,
                 regressors: [Double] = [],
                 indicator: Double = 0,
                 phase: Double? = nil,
-                noiseMultiplier: Double = 1) {
+                noiseMultiplier: Double = 1,
+                regressorVariances: [Double] = []) {
         self.value = value
         self.regressors = regressors
         self.indicator = indicator
         self.phase = phase
         self.noiseMultiplier = noiseMultiplier
+        self.regressorVariances = regressorVariances
     }
 }

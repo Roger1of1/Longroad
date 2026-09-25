@@ -66,6 +66,6 @@ struct HoldoutPresetTests {
         #expect(!sequential.cyclePhases.cells.isEmpty)
         #expect(sequential.cyclePhases.cusumDays == sequential.nullTally().cusumDays)
         let report = ReplayReport.markdown(sequential, command: "test")
-        #expect(report.contains("### 16.U. SRI 通道") && report.contains("### 16.V. 月经周期"))
+        #expect(report.contains("### 19.U. SRI 通道") && report.contains("### 19.V. 月经周期"))
     }
 }

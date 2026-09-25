@@ -39,6 +39,12 @@ enum EngineReplaySection {
         let cusumActiveDays: Int
         /// 急性规则激活的天数。
         let acuteActiveDays: Int
+        /// ln rMSSD / 睡眠 RHR 的观测进了主滤波器更新的夜，与其中协变量缺列、经高斯边缘化才进的夜（阶段 7 Task 14，
+        /// 降级 `regressors.marginalized`；ModelEngine 2.11.0 在这些夜整条不入滤波）。
+        let hrvUpdates: Int
+        let hrvMarginalizedUpdates: Int
+        let rhrUpdates: Int
+        let rhrMarginalizedUpdates: Int
     }
 
     static func days(_ analysis: InspectAnalysis) -> [Day] {
@@ -75,8 +81,22 @@ enum EngineReplaySection {
                 day.output.degradations.contains { $0.key == Self.gateUnassessableKey }
             }.count,
             cusumActiveDays: days.filter(\.output.activeLayers.acuteCUSUM).count,
-            acuteActiveDays: days.filter(\.output.activeLayers.acuteRules).count
+            acuteActiveDays: days.filter(\.output.activeLayers.acuteRules).count,
+            hrvUpdates: days.filter { updated($0, .lnRMSSD) }.count,
+            hrvMarginalizedUpdates: days.filter { updated($0, .lnRMSSD) && marginalized($0) }.count,
+            rhrUpdates: days.filter { updated($0, .sleepRHR) }.count,
+            rhrMarginalizedUpdates: days.filter { updated($0, .sleepRHR) && marginalized($0) }.count
         )
+    }
+
+    /// 当夜该特征的观测进了主滤波器的更新（有标准化创新）。
+    static func updated(_ day: Day, _ key: FeatureKey) -> Bool {
+        day.output.features[key]?.standardizedInnovation != nil
+    }
+
+    /// 当夜协变量缺列、做了高斯边缘化（引擎记的降级，阶段 7 Task 14）。
+    static func marginalized(_ day: Day) -> Bool {
+        day.output.degradations.contains { $0.key == Degradation.regressorsMarginalized.key }
     }
 
     /// 引擎在门「无从判定」时记的降级键（`ModelEngine.Degradation`，2.2.0）。
@@ -146,7 +166,20 @@ enum EngineReplaySection {
             let yellowPerYear = Double(summary.yellowNights) * 365.25 / Double(summary.acuteActiveDays)
             lines.append("- 年化黄色夜 = \(InspectFormat.number(yellowPerYear, 1)) 夜 / 年（急性规则激活 \(summary.acuteActiveDays) 天）。")
         }
+        lines.append(marginalizationLine(summary))
         return lines
+    }
+
+    /// 因协变量缺失而被边缘化的夜占比（阶段 7 Task 14，计划 T14 的 lr-inspect 项）：前一白天 strain、当夜 TST 或入睡时刻缺了、
+    /// 统计量已建立的夜，观测照常入滤波（ModelEngine 2.11.0 整条丢掉）。只列比例。
+    static func marginalizationLine(_ summary: Summary) -> String {
+        func share(_ part: Int, of whole: Int) -> String {
+            whole > 0 ? "\(part) / \(whole)（\(InspectFormat.number(100 * Double(part) / Double(whole), 1))%）" : "—"
+        }
+        return "- 因协变量缺失（前一白天 strain、当夜 TST 或入睡时刻）而被边缘化后入滤波的夜：ln rMSSD "
+            + share(summary.hrvMarginalizedUpdates, of: summary.hrvUpdates) + "，睡眠 RHR "
+            + share(summary.rhrMarginalizedUpdates, of: summary.rhrUpdates)
+            + "（占入滤波夜；ModelEngine 2.11.0 在这些夜整条不入滤波，看降级 `\(Degradation.regressorsMarginalized.key)`）。"
     }
 
     /// 年化红色对目标的粗判：超过两倍才提示。裁定值：两倍（6 次）约是 Poisson(3) 一年计数的 P97。

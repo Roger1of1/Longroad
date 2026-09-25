@@ -53,10 +53,18 @@ import VitalsCore
 /// 专用滤波器不进 `EngineFingerprint` 的快照字段，主滤波器与各层也不读它。常量未动即是证据；长期层启用后的整段（300 天）逐位不变由
 /// `LongTermHRVTests.everythingButHRVLongTermMatchesTwoPointTen` 钉住（去掉 ln rMSSD 长期发现后的指纹等于 2.10.0 源码的值）。
 ///
+/// 2.12.0（阶段 7 Task 14，裁定 R-P7-23：协变量统计量已建立而当夜缺列时对缺列做高斯边缘化，不再整条丢掉 HRV / 睡眠 RHR 观测）
+/// **改动了一个常量**：`mixed` 的第 100–102 行是占位行，第 103 夜缺 z(strain_{t−1})——2.11.0 在这一夜对 ln rMSSD 与睡眠 RHR 走 `.none`，
+/// 新版边缘化后入滤波，这两个 DLM 此后的数值变了，所以整份指纹与它不收带的指纹（`everythingButTheBandMatchesTwoPointNine` 的第三个）
+/// 改为 2.12.0 源码的值（跑两次相同后钉住；旧值见常量旁的注释）。平静与感染簇两条序列、两条前 84 行没有缺列夜，常量未动。
+/// 「只改了这两个 DLM」的证据：没有回归块的九个特征的指纹未动（`featuresWithoutRegressionMatchTwoPointSeven`）；去掉这两个键的 DLM 与长期发现后，
+/// `mixed` 与另一条散着挖掉三列的 240 天序列（男、女档案）的指纹等于 2.11.0 源码的值
+///（`CovariateMarginalizationTests.everythingButTheCovariateFiltersMatchesTwoPointEleven`）——急性层、确认层、SWC 带、行为层都不读它们。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.11.0 / 2.10.0 / 2.9.0 / 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.12.0 / 2.11.0 / 2.10.0 / 2.9.0 / 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
     // 2.10.0 源码（R-F1）在同一夹具上算出的指纹。改动之前的值留作历史：三条整段序列 2.0.0（a4e5555）起到 2.7.0 一直是
@@ -65,7 +73,8 @@ struct EngineVersionFingerprintTests {
     // 13_082_355_080_442_329_123 / 5_774_045_925_996_528_578，2.8.0 起到 2.9.0 是 13_405_596_530_118_082_108 / 4_387_970_311_405_005_650。
     private static let calm: UInt64 = 13_340_903_636_682_895_095
     private static let illness: UInt64 = 6_882_573_618_201_695_775
-    private static let mixed: UInt64 = 3_426_165_825_820_578_265
+    /// 2.12.0（阶段 7 Task 14）起：第 103 夜缺 z(strain_{t−1}) 的边缘化；2.10.0 起到 2.11.0 是 3_426_165_825_820_578_265。
+    private static let mixed: UInt64 = 8_454_866_643_008_992_265
     private static let calmPrefix: UInt64 = 13_720_355_785_339_920_329
     private static let mixedPrefix: UInt64 = 16_656_338_726_788_645_655
 
@@ -184,7 +193,8 @@ struct EngineVersionFingerprintTests {
             hashes.append(try EngineFingerprint.withoutSWC(result))
         }
         #expect(hashes == [
-            13_536_252_355_823_368_879, 12_241_901_915_409_435_345, 1_923_231_991_704_245_953,
+            // 第三个（`mixed`）2.12.0 起是边缘化之后的值（第 103 夜，阶段 7 Task 14）；2.9.0 源码的值是 1_923_231_991_704_245_953。
+            13_536_252_355_823_368_879, 12_241_901_915_409_435_345, 2_695_727_905_259_063_857,
             5_558_821_195_281_172_049, 14_747_192_043_055_039_692,
         ])
     }

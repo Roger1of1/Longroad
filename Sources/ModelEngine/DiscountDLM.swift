@@ -11,7 +11,8 @@ import Foundation
 ///
 /// 一步的顺序（对应 `step` 里的编号段）：
 ///   1. 折扣先验   a = G m，R = D (G C Gᵀ) D；processNoiseMultiplier k ≠ 1 时只给水平那一格加 (k − 1)·W_level（R4-4-1）
-///   2. 一步预测   f = Fᵀa，Q = FᵀRF + S·k_obs，自由度 n（R-3-6：与掩码无关）
+///   2. 一步预测   f = Fᵀa，Q = FᵀRF + V，V = S·k_obs（+ 缺失回归量的边缘化项 Σ σ_j²(a_j² + R_jj)，阶段 7 Task 14），
+///                 自由度 n（R-3-6：与掩码无关）
 ///   3. 缺失       m = a，C = R，n、S 不变
 ///   4. 残差       e = y − f，z = clip(e/√Q, ±residualClip)，e_c = z·√Q，w，ln p(y)，d_t = y − a[0]
 ///   5. 更新       .none 同缺失（R-3-6）；.all Joseph 形式全量更新（均值用 e_c，R-3-9）+ 方差更新（R-3-2 用裁剪 z²）；
@@ -61,7 +62,12 @@ public enum DiscountDLM {
         let FRF = Matrix.dot(F, RF)
         let n = state.degreesOfFreedom
         let S = state.scale
-        let V = S * observation.noiseMultiplier
+        // 观测方差 V = S·k_obs；有缺列的回归量时再加边缘化项（阶段 7 Task 14，裁定 R-P7-23），此后 V 一律指加过的 V′：
+        // 一步预测、Student-t 稳健权重（V′/w）、Joseph 形式与方差学习都照常用它。没有缺列时不进这一加法，与 2.11.0 逐位相同。
+        var V = S * observation.noiseMultiplier
+        if !observation.regressorVariances.isEmpty {
+            V += marginalizedRegressorVariance(a: a, R: R, model: model, observation: observation)
+        }
         let Q = FRF + V
 
         // 3. 缺失：后验 = 折扣后的先验（规格 5.1「缺失日跳过更新、后验等于先验」）
@@ -81,7 +87,7 @@ public enum DiscountDLM {
         let clippedResidual = abs(rawZ) <= spec.residualClip ? e : z * sqrtQ
         let logDensity = studentTLogDensity(residual: e, scale: Q, df: n)   // 诊断量：原始 e、原始 Q
         let deviation = y - a[0]                       // 规格 5.4：d_t = y − 先验水平
-        let robustV = V / w                            // 稳健化后的观测方差 S·k_obs/w
+        let robustV = V / w                            // 稳健化后的观测方差 V′/w（V′ = S·k_obs + 边缘化项）
 
         switch mask {
         case .none:
@@ -181,11 +187,29 @@ public enum DiscountDLM {
         let F = observationVector(spec: spec, observation: observation)
         let f = Matrix.dot(F, a)
         let RF = R.multiplied(by: F)
-        let Q = Matrix.dot(F, RF) + state.scale * observation.noiseMultiplier
+        var V = state.scale * observation.noiseMultiplier
+        if !observation.regressorVariances.isEmpty {
+            V += marginalizedRegressorVariance(a: a, R: R, model: DLMModel(spec: spec), observation: observation)
+        }
+        let Q = Matrix.dot(F, RF) + V
         return (mean: f, scale: Q, df: state.degreesOfFreedom)
     }
 
     // MARK: - 内部构件（@testable 可见）
+
+    /// 缺失回归量的高斯边缘化给观测方差的加项（阶段 7 Task 14，裁定 R-P7-23；West & Harrison 第 17 章缺失回归量的矩匹配）：
+    /// Σ_j σ_j²·E[β_j²] = Σ_j σ_j²·(a_j² + R_jj)，j 走回归块的列，σ_j² = `observation.regressorVariances[j]`（已知列为 0，跳过），
+    /// a、R 为折扣后的先验（过程噪声倍数已加过）。按列序累加，确定性。列数与回归块不符是编程错误（R-3-7）。
+    static func marginalizedRegressorVariance(a: [Double], R: Matrix, model: DLMModel, observation: DLMObservation) -> Double {
+        let variances = observation.regressorVariances
+        precondition(variances.count == model.regressionIndices.count,
+                     "被边缘化的回归量方差个数 \(variances.count) 与回归块维数 \(model.regressionIndices.count) 不符")
+        var total = 0.0
+        for (column, index) in model.regressionIndices.enumerated() where variances[column] > 0 {
+            total += variances[column] * (a[index] * a[index] + R[index, index])
+        }
+        return total
+    }
 
     /// 折扣先验：a = G m，R = D (G C Gᵀ) D，D = diag(1/√δ)；k = processNoiseMultiplier ≠ 1 时再给水平那一格加 (k − 1)·W_level。
     static func discountedPrior(_ state: DLMState, spec: DLMSpec, processNoiseMultiplier: Double) -> (a: [Double], R: Matrix) {

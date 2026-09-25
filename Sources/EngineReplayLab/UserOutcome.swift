@@ -59,6 +59,8 @@ public struct UserOutcome: Sendable, Equatable {
     public let behaviorTruth: BehaviorTruthTally
     public let acuteDiagnostics: AcuteDiagnostics
     public let cardio: CardioTally
+    /// 各场景（生产引擎）协变量缺列的夜与 ln rMSSD / 睡眠 RHR 入滤波的夜（阶段 7 Task 14 的 AF 表）。
+    public let covariates: [ReplayScenario: CovariateTally]
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -76,7 +78,7 @@ public struct UserOutcome: Sendable, Equatable {
         confounders: ConfounderTally = ConfounderTally(), daytimeHeart: DaytimeHeartTally = DaytimeHeartTally(),
         crossSource: CrossSourceTally = CrossSourceTally(),
         behaviorTruth: BehaviorTruthTally = BehaviorTruthTally(), acuteDiagnostics: AcuteDiagnostics = AcuteDiagnostics(),
-        cardio: CardioTally = CardioTally()
+        cardio: CardioTally = CardioTally(), covariates: [ReplayScenario: CovariateTally] = [:]
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -116,5 +118,6 @@ public struct UserOutcome: Sendable, Equatable {
         self.behaviorTruth = behaviorTruth
         self.acuteDiagnostics = acuteDiagnostics
         self.cardio = cardio
+        self.covariates = covariates
     }
 }

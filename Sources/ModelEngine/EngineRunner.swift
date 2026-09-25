@@ -157,11 +157,14 @@ public enum EngineRunner {
             scoredNights: scoredNightsBefore, daysSinceFirstScored: daysSinceFirstScored
         )
 
-        // 第 2 步：协变量（规格 5.3）。values == nil 由 FeatureFilter 自己降为 .none（R-6-1），这里只记降级。
+        // 第 2 步：协变量（规格 5.3）。统计量未建立由 FeatureFilter 自己降为 .none（R-6-1）；已建立而当夜缺列由 FeatureFilter
+        // 对缺列做高斯边缘化（阶段 7 Task 14，裁定 R-P7-23）。这里只记降级。
         // 相位：快照里有月经锚点就用锚点，否则 dayIndex 占位（阶段 3 Task 2）。
         let regressors = CovariateBuilder.regressors(rows: rows, at: t, profile: profile, anchor: snapshot.anchor)
-        if regressors.values == nil {
+        if !regressors.isEstablished {
             degradations.append(.regressorsMissing)
+        } else if regressors.isMarginalized {
+            degradations.append(.regressorsMarginalized)
         }
 
         // 第 3 步：滞后稳健基线（规格 7.1）。事后改标以 labelOverrides 叠加（R-8-4）。基线不是层，冷启动期也算。

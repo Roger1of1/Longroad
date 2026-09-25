@@ -138,5 +138,16 @@ public enum ModelEngine {
     /// （规格 7.4 ≤ 2），无意义推送 5.29 → 5.42（≤ 6）；红色、感染检出、行为层与另三个特征的长期发现逐项不变。−0.12 ln / 8 周的缓慢下降
     /// 长期层检出 20%（同窗背景 3%，延迟中位 78 夜），−0.24 为 59%，+0.12 回升 18%；急性注入不增加 ln rMSSD 恶化（0.10 = 0.10 / 人年），
     /// 不加红色后屏蔽。
-    public static let version = "2.11.0"
+    ///
+    /// 2.12.0（2026-09-25，阶段 7 Task 14，裁定 R-P7-23，缺陷 9）：协变量缺失改为高斯边缘化。2.11.0 在第 5.3 节三个协变量
+    /// （z(strain_{t−1})、z(TST_t)、bedtimeShift_t）任一缺失的夜对 ln rMSSD 与睡眠 RHR 走 `UpdateMask.none`——整条丢掉观测（没戴那晚
+    /// 之后的一夜、TST 或入睡时刻缺的夜）。现在：历史统计量未建立（冷启动约 14 夜）照旧不入滤波；已建立而缺列时，缺列的回归量取经验均值
+    ///（z 化列 0，入睡偏移为近 28 夜对同一中位的偏移均值），观测方差加 Σ_缺 Var(x_j)·(a_j² + R_jj)（a、R 为折扣后的先验；
+    /// `Regressors` 逐列给值与矩，`DLMObservation.regressorVariances`，`DiscountDLM.marginalizedRegressorVariance`），掩码照标签与冻结信号定，
+    /// Student-t 权重与方差学习照常用加过的 V′。长期层专用趋势滤波器与 δ 重选的影子共用 `FeatureFilter.step`，同一规则自动生效。
+    /// 降级：`regressors.missing` 收窄为「未建立」，新增 `regressors.marginalized`。快照布局不变（`Regressors` 不是状态）。
+    /// 只改这两个 DLM 在缺列夜的更新：急性层、确认层、SWC 带、行为层与其余九个特征不读它们，逐位不变（`EngineVersionFingerprintTests`、
+    /// `CovariateMarginalizationTests` 钉住 2.11.0 源码的指纹；回放全人群逐夜核对，见 `docs/replay-results.md` 第 19 节）。
+    /// 版本号按合入先后（R-P7-37、R-P7-D6）：T14 先于车道 C 的 T11（A3）合入，取 2.12.0；T11 取下一个号。
+    public static let version = "2.12.0"
 }

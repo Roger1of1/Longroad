@@ -281,6 +281,8 @@ struct EngineParametersTests {
         // 阶段 4 收口：规格 12 模型状态损坏兜底（协方差正定进采纳条件、每周状态与回退 / 重新初始化；快照新增 stateGuards）→ 2.9.0。
         // 实地核对 1，裁定 R-F1：SWC 带建立后每天以最近 28 行重算（取代 R-1-4 的每 28 天以 60 日窗）→ 2.10.0。
         // 裁定 R-F2：长期层加 ln rMSSD（专用趋势滤波器，快照新增 longTermTrends；MCID 0.075）→ 2.11.0。
-        #expect(ModelEngine.version == "2.11.0")
+        // 阶段 7 Task 14，裁定 R-P7-23：协变量缺失改为高斯边缘化（统计量已建立时缺列不再整条丢掉 HRV / 睡眠 RHR 观测）→ 2.12.0
+        //（版本按合入先后，R-P7-37 / R-P7-D6：T14 先于 T11 合入）。
+        #expect(ModelEngine.version == "2.12.0")
     }
 }

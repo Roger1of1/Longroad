@@ -354,6 +354,44 @@ extension ReplayReport {
             + "系数 1 bpm / (mL/kg/min)。\n\n"
     }
 
+    // MARK: - AF：协变量缺失的高斯边缘化（阶段 7 Task 14）
+
+    static func covariateMarginalization(_ results: ReplayResults) -> String {
+        let rows = results.configuration.scenarios.compactMap { scenario -> [String]? in
+            let tally = results.covariates(scenario)
+            guard tally.engineDays > 0 else { return nil }
+            func updates(before: Int, now: Int, gain: Double?) -> String {
+                "\(before) → \(now)（+\(percent1(gain))）"
+            }
+            return [
+                scenario.title,
+                percent1(share(tally.marginalizedDays, of: tally.engineDays)),
+                "\(percent1(share(tally.missingStrainDays, of: tally.engineDays))) / \(percent1(share(tally.missingSleepDays, of: tally.engineDays))) / "
+                    + percent1(share(tally.missingOnsetDays, of: tally.engineDays)),
+                percent1(share(tally.unestablishedDays, of: tally.engineDays)),
+                updates(before: tally.hrvUpdatesBefore, now: tally.hrvUpdates, gain: tally.hrvGain),
+                updates(before: tally.rhrUpdatesBefore, now: tally.rhrUpdates, gain: tally.rhrGain),
+            ]
+        }
+        guard !rows.isEmpty else { return "" }
+        return "### AF. 协变量缺失的高斯边缘化：缺列的夜与 ln rMSSD / 睡眠 RHR 入滤波的夜（生产引擎；阶段 7 Task 14，裁定 R-P7-23）\n\n"
+            + table(
+                [
+                    "场景", "已建立而缺列的天", "其中缺 strain / TST / 入睡", "统计量未建立的天",
+                    "ln rMSSD 入滤波夜：2.11.0 口径 → 现在", "睡眠 RHR 入滤波夜：2.11.0 口径 → 现在",
+                ],
+                rows
+            )
+            + "\n占引擎推进的天（行，含占位行）。缺 strain = 前一周期白天的 strain 缺（含占位行之后的一夜）；缺 TST / 入睡 = 当夜的主睡眠没有时长 / "
+            + "入睡时刻（含占位行本身）。入滤波 = 当夜观测进了主滤波器的更新（有标准化创新：有观测、不是 TRAVEL、统计量已建立）；"
+            + "2.11.0 口径 = 现在的入滤波夜减去「已建立而缺列」的入滤波夜——2.11.0 在这些夜整条不入滤波，其余夜两版的掩码逐位相同"
+            + "（冻结信号来自确认层，确认层不读 DLM）。\n\n"
+    }
+
+    static func percent1(_ value: Double?) -> String {
+        value.map { fixed(100 * $0, 1) + "%" } ?? "—"
+    }
+
     // MARK: - 小工具
 
     static func share(_ part: Int, of whole: Int) -> Double? {

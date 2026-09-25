@@ -19,7 +19,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `LongroadKit`：
 16 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`，阶段 7 起再多一个只进 app 的数据产品包 `Insights`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-18 个测试 target 共 2,749 个测试（默认快速套件跑其中 2,742 个，7 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
+18 个测试 target 共 2,766 个测试（默认快速套件跑其中 2,759 个，7 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
 **阶段 7 地基**（算法与数据，[计划](docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md) Task 1–3，分支 `p7-foundation`）：回放实验室换成阶段 7 人群
 （Bull 2019 水平的周期变异、激素避孕与宫内节育器、晚登记与漏登的逐日锚点、夏令时、晚间咖啡因与晚锻炼、白天零步心率；新场景高原行与 WHOOP 读数阶跃），
 V₀ 引擎（2.11.0，未改）在它上面的「现行」与新表（SRI 漏戴、按相位分表、高原与夏令时、白天心率与跨源、急性诊断、行为与心肺真值）在回放报告第 16 节，
@@ -36,6 +36,11 @@ V₀ 引擎（2.11.0，未改）在它上面的「现行」与新表（SRI 漏�
 Task 7（`AgeEngine` 3.5.0、`SceneEngine` 3.4.0）：微生命步数项与动作触发 2 读「活动步数」（骑行、游泳等非步数锻炼按 MET 折步当量、扣去锻炼窗内已计的步；
 轮椅使用者以推动次数代替），身体年龄 |显示 Δ| ≤ 4 呈现为「与同龄人持平」、拐杖 ≥ 5 才出现，可在偏好里关闭（数据面已做，设置页开关随 UI 阶段），
 VO2 max 高温锻炼后的估计剔除并留痕、单样本 SD 按人估。
+**阶段 7 车道 D · Task 14**（协变量缺失的高斯边缘化，分支 `p7-longterm`，裁定 R-P7-23、R-P7-D1…D8，缺陷 9；`ModelEngine` 2.11.0 → **2.12.0**）：
+第 5.3 节三个协变量（前一白天 strain、当夜 TST、入睡偏移）的历史统计量已建立而当夜缺了某一列时，ln rMSSD 与睡眠 RHR 的观测不再整条丢掉——
+缺列的回归量取经验均值、观测方差加 Var(x_j)·(a_j² + R_jj) 后照常入滤波（冷启动约 14 夜照旧只累积）；降级 `regressors.marginalized`，
+`lr-inspect` 第 3 节列边缘化夜占比。回放第 19 节（新表 AF）：入滤波的 HRV / RHR 夜 +8.4%（调参）/ +8.6%（留出）；红、黄、行为层与感染检出
+与 2.11.0 逐夜相同（4,080 条轨迹核对），长期层 +0.04 / +0.02 每激活人年，DLM 失效 0。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；
@@ -67,7 +72,7 @@ ln rMSSD 8 周缓慢下降 −0.12 的长期层检出 20%（同窗背景 3%）�
 | [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，第 0–19 项（含 0b–0d、3b、5b、5c、14b）。第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在；第 12–15 项在阶段 3 工程建成后第一周做。 |
 | [docs/phase2-carryover.md](docs/phase2-carryover.md) | 阶段 1 审查里裁定留到阶段 2 的发现，按后果排序。含三条结构性隐患。 |
 | [docs/phase3-carryover.md](docs/phase3-carryover.md) | 阶段 2 三个审查闸口裁定留到阶段 3 的发现。第一节十条不做就会错。 |
-| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数，第 13 节是 SWC 带每日 28 日滚动（实地核对 1，裁定 R-F1，ModelEngine 2.10.0）的前后对照、坡度档分布与 ln rMSSD 缓慢下降注入，第 14 节是长期层加 ln rMSSD（裁定 R-F2，ModelEngine 2.11.0）的检出、误报、急性交互与 MCID 反事实，第 15 节是长期层 ln rMSSD 四个旋钮的调参（裁定 R-F3：ln rMSSD 月尺度慢波动空跑、110 个设定的网格与约束内的前沿，保留 2.11.0 的值），第 16 节是阶段 7 实验室人群上的现行基线（计划 Task 1、Task 2：调参种子与留出种子两份，新表 U–X、AA、AB、AD），第 17 节是跨源 RHR 个人偏移（计划 Task 5：X 表的跨源行三列对照，`--cross-source`，各约 2 分钟）。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成 16.1、`--preset holdout` 生成 16.2（各约 8 分钟，10 核；Task 5 之后 X 表的跨源行是三列表，第 16 节冻结）；`--preset rf3` 逐位复现第 15 节（第 8–15 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
+| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数，第 13 节是 SWC 带每日 28 日滚动（实地核对 1，裁定 R-F1，ModelEngine 2.10.0）的前后对照、坡度档分布与 ln rMSSD 缓慢下降注入，第 14 节是长期层加 ln rMSSD（裁定 R-F2，ModelEngine 2.11.0）的检出、误报、急性交互与 MCID 反事实，第 15 节是长期层 ln rMSSD 四个旋钮的调参（裁定 R-F3：ln rMSSD 月尺度慢波动空跑、110 个设定的网格与约束内的前沿，保留 2.11.0 的值），第 16 节是阶段 7 实验室人群上的现行基线（计划 Task 1、Task 2：调参种子与留出种子两份，新表 U–X、AA、AB、AD），第 17 节是跨源 RHR 个人偏移（计划 Task 5：X 表的跨源行三列对照，`--cross-source`，各约 2 分钟），第 18 节是 SRI 覆盖感知与剂量曲线（计划 Task 6：`--sri-only`，只跑 SRI 通道），第 19 节是协变量缺失的高斯边缘化（计划 Task 14，ModelEngine 2.12.0：入滤波夜的 AF 表与对第 16 节的成对比较）。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成 19.1、`--preset holdout` 生成 19.2（各约 12–15 分钟，10 核；第 16 节冻结）；`--preset rf3` 逐位复现第 15 节（第 8–15 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
 
 ## 从哪读起
 

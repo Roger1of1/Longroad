@@ -5,7 +5,8 @@ import VitalsCore
 ///
 /// 职责（规格 5.2、5.6、5.7）：
 /// 1. 从 `FeatureRow` 取该特征的观测（标签与打分状态可把它置 nil）；
-/// 2. 按键、标签与 CUSUM 冻结信号决定更新掩码（R-6-1），协变量缺失时对有回归块的特征降为不入滤波；
+/// 2. 按键、标签与 CUSUM 冻结信号决定更新掩码（R-6-1）；协变量统计量未建立时对有回归块的特征降为不入滤波，已建立而当夜缺列时
+///    对缺列做高斯边缘化（阶段 7 Task 14，裁定 R-P7-23）；
 /// 3. 按行取观测噪声倍数（HRV / RHR 的 ×4）；
 /// 4. 硬件更换期给过程噪声倍数并递减倒计时；
 /// 5. 维护冷启动门控需要的两个计数。
@@ -20,12 +21,13 @@ public enum FeatureFilter {
     /// 返回 `nil` **只**发生在状态布局与 `spec` 不匹配时（状态维数 ≠ `spec.stateDimension`、协方差长度 ≠ 维数²、
     /// 或传入的回归项个数 ≠ regression 块的 count），此时状态不变。这是 `DiscountDLM.step` 的 `precondition`（R-3-7）
     /// 之前的防御层：旧快照与新档案布局不符（例如用户档案新增 Fourier 块）是数据问题，不能让引擎崩溃。
-    /// 观测缺失、TRAVEL、未打分、协变量缺失都返回非 nil 的 `DLMStep`（缺失时 `innovation == nil`），
+    /// 观测缺失、TRAVEL、未打分、协变量未建立都返回非 nil 的 `DLMStep`（缺失时 `innovation == nil`），
     /// 因为 DLM 仍要按日历推进（后验 = 折扣后的先验，规格 5.1「缺失日跳过更新、后验等于先验、保留日历索引」）。
     ///
-    /// `regressors` 为 nil 等同于 `Regressors(values: nil, indicator: 0, phase: nil)`：
+    /// `regressors` 为 nil 等同于 `Regressors(values: nil, indicator: 0, phase: nil)`（未建立）：
     /// Task 14 总是传 `CovariateBuilder.regressors(rows:at:profile:)` 的返回值（R-5-1 后不再是 Optional），
     /// nil 只给没有协变量构建器的调用方（测试）用。
+    /// 已建立时三列的个数、均值个数、方差个数都必须等于回归块的列数，否则按布局不符返回 nil。
     public static func step(
         _ state: inout FeatureFilterState,
         key: FeatureKey,
@@ -55,20 +57,36 @@ public enum FeatureFilter {
         // regression 块的总列数 = 回归块下标个数。
         let regressionColumns = model.regressionIndices.count
         let regressorValues: [Double]
+        var regressorVariances: [Double] = []
         if regressionColumns == 0 {
             // 该特征没有回归块（呼吸率、皮温、SpO2、行为特征等），协变量与它无关，传空向量。
-            // 即使 `regressors.values` 非 nil 也走这一分支：Task 14 把同一份 Regressors「原样」传给全部
-            // 11 个键（契约修订第 5 条），values 是否可用只对有回归块的特征有意义（审查发现 1）。
+            // 即使协变量已建立也走这一分支：Task 14 把同一份 Regressors「原样」传给全部
+            // 11 个键（契约修订第 5 条），协变量是否可用只对有回归块的特征有意义（审查发现 1）。
             regressorValues = []
-        } else if let values = regressors?.values {
-            guard values.count == regressionColumns else { return nil }
-            regressorValues = values
+        } else if let regressors, regressors.isEstablished {
+            guard regressors.values.count == regressionColumns,
+                  regressors.columnMeans.count == regressionColumns,
+                  regressors.columnVariances.count == regressionColumns else { return nil }
+            if let complete = regressors.completeValues {
+                regressorValues = complete
+            } else {
+                // 阶段 7 Task 14（裁定 R-P7-23，缺陷 9）：统计量已建立、当夜缺了某几列 → 高斯边缘化，不再整条不入滤波。
+                // 缺列 j 的回归量看作与状态独立的随机量 x_j ~ (μ_j, σ_j²)：y = F̄ᵀθ + Σ_缺 (x_j − μ_j)β_j + v，F̄_j = μ_j。
+                // 矩匹配（West & Harrison 第 17 章缺失回归量的标准做法）：一步预测均值用 F̄，观测方差加
+                // Σ_缺 σ_j²·E[β_j²] = Σ_缺 σ_j²·(a_j² + R_jj)（a、R 为折扣后的先验，由 `DiscountDLM.step` 按 `regressorVariances` 加）。
+                // Cov(θ, y) = R F̄ 恰好成立（x_j 与 θ 独立），所以按 F̄ 与加大后的 V′ 做一次普通的更新就是线性最小均方误差更新：
+                // 水平与已知列的 β 照常更新，缺列的 β 只经它与其它分量的协方差（z 化的列 μ_j = 0）联动。掩码照标签与冻结信号定。
+                regressorValues = zip(regressors.values, regressors.columnMeans).map { value, mean in value ?? mean }
+                regressorVariances = zip(regressors.values, regressors.columnVariances).map { value, variance in
+                    value == nil ? variance : 0
+                }
+            }
         } else {
-            // R-6-1 第四条：协变量缺失（前一日 strain、当夜 TST 或 bedtimeShift 任一缺失，R-5-1 让 values 整体为 nil）
+            // R-6-1 第四条：协变量的历史统计量未建立（冷启动前约 14 夜：60 日 z 化与 28 日中位入睡都要 ≥ 14 个值，R-5-2）
             // 且特征有回归块 → 该夜不入滤波（.none），后验 = 折扣后的先验。零向量只为满足 DLM 对回归项长度的要求，
             // 让一步预测 f = 水平 + 其它块、Q 不含 β 的不确定性。
-            // 与规格 5.6「前 14 个 SCORED 夜只累积；第 15 夜起用前 14 夜经验均值替换先验均值」一致：
-            // 60 日 z 化与 28 日中位入睡都要 ≥14 个值（R-5-2），前 14 夜协变量天然缺失。
+            // 与规格 5.6「前 14 个 SCORED 夜只累积；第 15 夜起用前 14 夜经验均值替换先验均值」一致。
+            // 2.11.0 以前「已建立但缺一列」也走这里、整条丢掉 HRV / RHR 观测（缺陷 9）；阶段 7 Task 14 起改为上面的边缘化。
             regressorValues = Array(repeating: 0, count: regressionColumns)
             updateMask = UpdateMask.none
         }
@@ -79,7 +97,8 @@ public enum FeatureFilter {
             regressors: regressorValues,
             indicator: regressors?.indicator ?? 0,
             phase: regressors?.phase,
-            noiseMultiplier: noiseMultiplier(key: key, row: row)
+            noiseMultiplier: noiseMultiplier(key: key, row: row),
+            regressorVariances: regressorVariances
         )
         // 规格 5.7：硬件更换后水平项过程噪声临时 ×10 持续 14 天。倍数由 DiscountDLM 只加在先验的水平那一格上（R4-4-1）。
         let processNoiseMultiplier = state.hardwareChangeDaysRemaining > 0
@@ -99,7 +118,7 @@ public enum FeatureFilter {
             state.hardwareChangeDaysRemaining -= 1
         }
         // 连续缺失以「该特征本行有没有可用观测」计：EXOGENOUS 把 HRV 置 nil、未打分、占位行都算缺失；
-        // TRAVEL 与协变量缺失的夜观测在、只是不入滤波，不算缺失。供 ColdStartGate.resetKind(consecutiveMissingDays:)。
+        // TRAVEL 与协变量未建立的夜观测在、只是不入滤波，不算缺失。供 ColdStartGate.resetKind(consecutiveMissingDays:)。
         if value == nil {
             state.consecutiveMissing += 1
         } else {
@@ -125,7 +144,7 @@ public enum FeatureFilter {
     /// - LATE / WEEKEND：「正常更新」→ `.all`。
     /// - EXOGENOUS / TRANSIENT_IMMUNE 不改掩码：它们通过 `observationValue` 把 HRV/RHR 置 nil 起作用，
     ///   缺失观测自然不更新 β（规格 5.2「HRV/RHR 观测视为缺失，不更新 β」）。
-    /// - 协变量缺失 → `.none` 的规则在 `step` 里（本方法没有 `regressors` 参数）。
+    /// - 协变量统计量未建立 → `.none` 的规则在 `step` 里（本方法没有 `regressors` 参数）；已建立而缺列时掩码不变、在 `step` 里边缘化。
     public static func mask(key: FeatureKey, labels: Set<ContextLabel>, cusumFrozen: Bool) -> UpdateMask {
         if labels.contains(.travel) { return UpdateMask.none }
         var result: UpdateMask = .all

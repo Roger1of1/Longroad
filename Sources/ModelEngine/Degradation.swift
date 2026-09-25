@@ -14,7 +14,10 @@ import Foundation
 ///   （`DailyEngineOutput.recalibratingFeatures`，长期层不评估它；规格 12，2.9.0）。
 /// - `<FeatureKey.rawValue>.longTermTrend.<layoutMismatch | nonFinite | notPositiveDefinite | restored | reinitialized>`：同上五条，
 ///   但对象是长期层专用趋势滤波器（裁定 R-F2，ModelEngine 2.11.0，`LongTermTrendFilter`）；只影响长期层，日常输出不受牵连。
-/// - `regressors.missing`：z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 任一缺失，HRV/RHR 当夜不入滤波（R-6-1）。
+/// - `regressors.missing`：协变量的历史统计量未建立（冷启动前约 14 夜，R-5-2），HRV/RHR 当夜不入滤波（R-6-1）。2.11.0 以前
+///   「已建立但 z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 任一缺失」也记这条且同样不入滤波（缺陷 9）。
+/// - `regressors.marginalized`（阶段 7 Task 14，裁定 R-P7-23）：统计量已建立、当夜缺了至少一列，缺列按经验均值与方差做高斯边缘化，
+///   HRV/RHR 照常入滤波（一步预测方差加大）。只说协变量的状态：占位行与未打分夜照记，那几夜本来就没有观测入滤波。
 /// - `baseline.insufficient`：滞后稳健基线不可用（t−21 < 0 或有效夜 <10）。
 /// - `engine.dayIndexGap`：`advance` 的 t ≠ lastDayIndex + 1（调用方违约，照常处理）。
 /// - `engine.reset.detectors` / `engine.reset.coldStart`：连续缺失触发的重置（规格 5.7），只在跨过阈值的那一天记一次
@@ -81,7 +84,13 @@ extension Degradation {
     )
 
     static let regressorsMissing = Degradation(
-        key: "regressors.missing", reason: "z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 任一缺失，HRV 与 RHR 当夜不入滤波"
+        key: "regressors.missing", reason: "协变量的历史统计量未建立（冷启动），HRV 与 RHR 当夜不入滤波（规格 5.6 只累积）"
+    )
+
+    /// 公开：`lr-inspect` 第 3 节按它的 key 数「因协变量缺失而被边缘化的夜」（阶段 7 Task 14）。
+    public static let regressorsMarginalized = Degradation(
+        key: "regressors.marginalized",
+        reason: "z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 当夜有缺列，按该列的经验均值与方差边缘化，HRV 与 RHR 照常入滤波（观测方差加大）"
     )
 
     static let baselineInsufficient = Degradation(
