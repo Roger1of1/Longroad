@@ -24,6 +24,9 @@ public struct WhoopBackoff: Sendable, Equatable {
     public static let inlineRetryBase: TimeInterval = 1
     /// 一次调用至多发几次请求（含第一次）：日常主路径的 5xx 原地重试一次。
     public static let maxAttemptsPerCall = 2
+    /// 闸可能关的最长时长：服务端等待的上限（`RateLimitHeaders.maximumWait`，24 h）+ 抖动上限。`gateDelay` 与提前闭闸都在它之内；
+    /// 持久化的截止离此刻比它还远，只能是设备时钟拨回过（`WhoopTrafficGovernor` 据此重锚，阶段 5 收口闸）。
+    public static let maximumGateClosure: TimeInterval = RateLimitHeaders.maximumWait + jitterCap
 
     /// 派生安装盐的域常量（"WHOOPBOF"），与引擎的校准随机性去相关。
     static let saltDomain: UInt64 = 0x5748_4F4F_5042_4F46

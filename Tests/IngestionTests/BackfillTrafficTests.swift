@@ -42,6 +42,37 @@ struct BackfillTrafficTests {
         #expect(governor.snapshot().skippedWhileGated == 1)
     }
 
+    /// 阶段 5 收口闸：回填进度行里的 `pausedUntil` 与闸的截止一样是持久化的绝对时刻。时钟拨快时被限流、之后拨回，暂停不能跟着拨回的
+    /// 天数一起拉长（解锁补齐 R-P5-B7 与首次回填都挂在这里，未完成时还挡着日常追赶）。
+    @Test("时钟拨回：回填的暂停至多再等闸可能关的最长时长，之后接着拉")
+    func pauseSurvivesClockRollback() async throws {
+        let clock = WhoopTrafficFixtures.Clock(now.addingTimeInterval(30 * 86_400))
+        let governor = WhoopTrafficFixtures.governor(clock: clock)
+        let whoop = FakeBackfillWhoop(.days(0..<100))
+        await whoop.fail(.sleeps, onCall: 1, with: .rateLimited(resetAfter: 300))
+        let service = BackfillService(
+            whoop: whoop, store: try makeStore(), health: FakeBackfillHealth(), now: { clock.now }, traffic: governor
+        )
+        guard case .inProgress = await service.run(engine: FakeEngine()) else {
+            Issue.record("429 后应停在进行中")
+            return
+        }
+        // 拨回之后的第一次触发：仍暂停（闸宁可多等），但截止重锚到此刻起的上限之内。
+        clock.set(now)
+        guard case .inProgress(let paused) = await service.run(engine: FakeEngine()) else {
+            Issue.record("拨回之后的第一次触发仍在暂停")
+            return
+        }
+        let pause = try #require(paused.pausedUntil).timeIntervalSince(now)
+        #expect(pause <= WhoopBackoff.maximumGateClosure + 1e-6, "暂停 \(pause) 秒，不该跟着拨回的 30 天")
+        #expect(await whoop.calls(for: .sleeps).count == 1)
+        clock.advance(WhoopBackoff.maximumGateClosure + 1)
+        guard case .completed = await service.run(engine: FakeEngine()) else {
+            Issue.record("拨回之后等满上限就该接着拉完，而不是再停 30 天")
+            return
+        }
+    }
+
     @Test("5xx：计入 requestsUsed、按退避暂停（不计入连续被拒、不原地重试）；闸开后同一游标接着拉；429 的暂停 ≥ 服务端要求的等待")
     func serverErrorAndRateLimitBackOff() async throws {
         let clock = WhoopTrafficFixtures.Clock(now)

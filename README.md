@@ -15,7 +15,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `DualVitalsKit`：
 14 个库（进 app / widget），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-16 个测试 target 共 2,413 个测试（默认快速套件跑其中 2,407 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
+16 个测试 target 共 2,424 个测试（默认快速套件跑其中 2,418 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
 阶段 5 A 线（英文文案与本地化，[计划](docs/superpowers/plans/2026-09-24-phase5-copy-en.md)）：后端产生的每句话英文为主、简体中文为第二语言
 （Swift 源码里的双语目录 `LocalizedCopy`，语言在 app / widget 边界上决定一次），动作决定改为语言中立（`ActionEngine` 1.1.0），
 通知与方法页按 FDA 一般健康口径改写，Info.plist、Siri 短语与 App Intents 走 Xcode 目录（规格 8.5 英文部分、8.6、11.8）。阶段 5 B 线（[计划](docs/superpowers/plans/2026-09-24-phase5-purchase-rights.md)）：

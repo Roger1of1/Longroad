@@ -1,4 +1,5 @@
 import Foundation
+import Ingestion
 import Storage
 import Synchronization
 import Testing
@@ -98,11 +99,11 @@ final class ErasureRig: Sendable {
         defaults.set(Data([6]), forKey: AppCoreConstants.ExperimentData.lifecycleDefaultsKey)
     }
 
-    /// 一个进程里的服务（重启 = 再建一个）。
-    func service() -> DataErasureService {
+    /// 一个进程里的服务（重启 = 再建一个）。`traffic`：组合根交给它的 WHOOP 流量闸（阶段 5 C 线；nil = 不接）。
+    func service(traffic: WhoopTrafficGovernor? = nil) -> DataErasureService {
         DataErasureService(
             store: store, appGroup: appGroup, appGroupSuiteName: appGroupName, tombstone: tombstone, system: system,
-            exportDirectory: exportDirectory, diagnostics: diagnostics,
+            exportDirectory: exportDirectory, diagnostics: diagnostics, whoopTraffic: traffic, now: { ErasureRig.at },
             hooks: DataErasureService.Hooks(
                 drainPipelines: {
                     self.log.withLock { $0.append("drain") }
@@ -211,14 +212,14 @@ struct DataErasureTests {
         #expect(after.pending == nil)
     }
 
-    @Test("删除全部数据：库空、App Group 空、Keychain 空、导出文件删掉（别的文件不碰）、通知 / Live Activity / BG / 组件全清")
+    @Test("删除全部数据：库空、App Group 空（只写回安装标记）、Keychain 空、导出文件删掉（别的文件不碰）、通知 / Live Activity / BG / 组件全清")
     func deleteAll() async throws {
         let rig = try await ErasureRig()
         try await rig.service().perform(.deleteAllData)
         let after = try await rig.state()
         #expect(rig.log.withLock { $0 } == ["drain", "focus", "revoke", "credentials"])
         #expect(after.rows.values.allSatisfy { $0 == 0 })
-        #expect(after.appGroupKeys.isEmpty)
+        #expect(after.appGroupKeys == [AppCoreConstants.DataRights.installMarkerDefaultsKey])
         #expect(after.hasCredentials == false)
         #expect(after.exportFiles == ["unrelated.txt"])
         #expect(!FileManager.default.fileExists(atPath: rig.diagnostics.directory.path), "诊断存档（R-P5-C2）整目录删掉")
@@ -332,6 +333,90 @@ struct DataErasureTests {
             return
         }
         gate.release(pass)
+    }
+
+    /// 阶段 5 收口闸（B 线删除 × C 线流量闸）：`WhoopTrafficGovernor` 把状态放在内存里（`Mutex`），每次变动整份写回 App Group。
+    /// 删除全部数据清掉了整个 App Group 域，内存里那份没动：下一次变动（重连之后的第一个触发）就把删除之前的轮询时刻、锻炼时刻、
+    /// 429 的日子与计数原样写回——「删除全部数据」之后手机上又出现了删除之前的记录；删除之前的轮询记号还让重连后的第一次结算按
+    /// 「刚拉过」跳过。
+    @Test("删除全部数据：流量闸的内存状态随之复位，之后的变动不把删除之前的时刻与计数写回 App Group")
+    func deleteAllForgetsWhoopTraffic() async throws {
+        let rig = try await ErasureRig()
+        let clock = TestClock(ErasureRig.at)
+        let traffic = WhoopTrafficGovernor(
+            store: UserDefaultsWhoopTrafficStore(defaults: rig.appGroup.defaults), installSeed: 42, now: clock.closure,
+            calendar: Fixture.calendar, sleeper: { _ in }
+        )
+        traffic.notePoll()
+        traffic.noteWorkoutsFetched()
+        traffic.noteRateLimited(serverWait: 30)
+        traffic.noteSkippedByPolicy()
+        clock.advance(by: 3_600)
+        #expect(traffic.gateRemaining() == nil, "闸早已打开")
+
+        try await rig.service(traffic: traffic).perform(.deleteAllData)
+        #expect(try await rig.state().appGroupKeys == [AppCoreConstants.DataRights.installMarkerDefaultsKey])
+
+        // 重连之后的第一个触发。
+        clock.advance(by: 60)
+        traffic.noteSkippedByPolicy()
+        let stored = try #require(UserDefaultsWhoopTrafficStore(defaults: rig.appGroup.defaults).load())
+        #expect(stored.lastPollAt == nil, "删除之前的轮询时刻不能写回")
+        #expect(stored.lastWorkoutsAt == nil)
+        #expect(stored.rateLimitedResponses == 0)
+        #expect(stored.rateLimitedDays.isEmpty)
+        #expect(stored.consecutiveFailures == 0)
+        #expect(stored.skippedByPollPolicy == 1, "只有删除之后的这一次")
+        #expect(traffic.lastPollAt == nil, "重连后的第一次结算不被删除之前的轮询记号挡住")
+    }
+
+    @Test("删除全部数据时闸还关着：闸留在内存里（整个 app 共用的限额），App Group 里照样不留它")
+    func deleteAllKeepsLiveGateInMemoryOnly() async throws {
+        let rig = try await ErasureRig()
+        let clock = TestClock(ErasureRig.at)
+        let traffic = WhoopTrafficGovernor(
+            store: UserDefaultsWhoopTrafficStore(defaults: rig.appGroup.defaults), installSeed: 42, now: clock.closure,
+            calendar: Fixture.calendar, sleeper: { _ in }
+        )
+        traffic.notePoll()
+        let closedFor = traffic.noteRateLimited(serverWait: 600)
+        try await rig.service(traffic: traffic).perform(.deleteAllData)
+        #expect(try await rig.state().appGroupKeys == [AppCoreConstants.DataRights.installMarkerDefaultsKey])
+        let remaining = try #require(traffic.gateRemaining())
+        #expect(abs(remaining - closedFor) < 1e-6, "WHOOP 要求的等待不因删除而作废")
+        #expect(traffic.lastPollAt == nil)
+        #expect(traffic.snapshot().rateLimitedResponses == 0)
+    }
+
+    @Test("断开并删除 WHOOP 数据：流量闸不动（R-P5-B10：WHOOP 请求计数留着）")
+    func disconnectDeletingDataKeepsWhoopTraffic() async throws {
+        let rig = try await ErasureRig()
+        let traffic = WhoopTrafficGovernor(
+            store: UserDefaultsWhoopTrafficStore(defaults: rig.appGroup.defaults), installSeed: 42, now: { ErasureRig.at },
+            calendar: Fixture.calendar, sleeper: { _ in }
+        )
+        traffic.notePoll()
+        let before = traffic.snapshot()
+        try await rig.service(traffic: traffic).perform(.disconnectWhoopDeletingData)
+        #expect(traffic.snapshot() == before)
+        #expect(UserDefaultsWhoopTrafficStore(defaults: rig.appGroup.defaults).load() == before)
+    }
+
+    /// 阶段 5 收口闸（R-P5-B11 × B13）：删除全部数据清掉整个 App Group 域，安装标记也在里面。之后在同一个进程里重新走引导、连上 WHOOP，
+    /// 引导走完之前进程被回收（切去别的 app 之后被系统收掉），下次启动时「没有标记 + 引导没走完」= 全新安装，刚连上的凭据被当成
+    /// 上一次安装的残留删掉，WHOOP 悄悄断开。删除这一步自己已经清了 Keychain（或由墓碑续做清掉），标记要跟着写回。
+    @Test("删除全部数据之后安装标记还在：之后新连的 WHOOP 凭据不会在下次启动被当成残留删掉")
+    func deleteAllKeepsInstallMarker() async throws {
+        let rig = try await ErasureRig()
+        _ = InstallMarker.run(defaults: rig.appGroup, onboardingCompleted: true, at: ErasureRig.at) {}
+        try await rig.service().perform(.deleteAllData)
+        #expect(try await rig.state().appGroupKeys == [AppCoreConstants.DataRights.installMarkerDefaultsKey])
+        let sweeps = Mutex(0)
+        let outcome = InstallMarker.run(defaults: rig.appGroup, onboardingCompleted: false, at: ErasureRig.at) {
+            sweeps.withLock { $0 += 1 }
+        }
+        #expect(outcome == .alreadyMarked)
+        #expect(sweeps.withLock { $0 } == 0)
     }
 
     @Test("导出文件名的判定")

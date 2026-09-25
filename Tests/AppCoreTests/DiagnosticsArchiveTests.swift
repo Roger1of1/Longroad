@@ -58,6 +58,21 @@ struct DiagnosticsArchiveTests {
         }
     }
 
+    /// 阶段 5 收口闸（B 线删除全部数据 × C 线诊断存档）：删除全部数据连目录一起删（`removeAll`），目录级的「排除 iCloud 备份」随目录
+    /// 一起没了。MetricKit 订阅器是进程内的单例，只在启动时 `prepare` 一次；删除之后同一进程里下一次交来的载荷由 `store` 重建目录——
+    /// 原先是个普通目录，直到下次启动之前存进去的诊断都进 iCloud 备份（R-P5-C2 承诺目录级排除）。
+    @Test("删除全部数据之后再存：重建的目录照样排除 iCloud 备份")
+    func recreatedDirectoryStaysExcludedFromBackup() throws {
+        try withArchive { archive, _ in
+            try archive.store(payload, kind: .metric, receivedAt: now)
+            try archive.removeAll()
+            try archive.store(payload, kind: .diagnostic, receivedAt: now.addingTimeInterval(86_400))
+            let values = try archive.directory.resourceValues(forKeys: [.isExcludedFromBackupKey])
+            #expect(values.isExcludedFromBackup == true, "重建的诊断目录要排除 iCloud 备份")
+            #expect(try archive.payloads().count == 1)
+        }
+    }
+
     @Test("拒收：不是 JSON 对象、超过大小上限；目录里认不出的文件跳过；删除全部数据后目录不在")
     func rejectsAndRemoves() throws {
         try withArchive { archive, _ in

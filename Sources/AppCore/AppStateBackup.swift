@@ -9,7 +9,8 @@ import VitalsCore
 /// 加密备份里 App Group 那一段（`ExportEnvelope.AppState`）的取与还（阶段 4 收口「备份覆盖面」）。
 ///
 /// SwiftData 库不进 iCloud Backup，加密导出是唯一的备份与换机路径（规格 11.1）；阶段 3/4 有几样持久状态存在 App Group 的
-/// UserDefaults 而不在库里，原先不进备份，卸载重装再导入就丢了。这里逐个裁定 App Group 里的键（2026-09-24 全仓 grep；阶段 4b 收口闸补裁动作引擎的两个键）。
+/// UserDefaults 而不在库里，原先不进备份，卸载重装再导入就丢了。这里逐个裁定 App Group 里的键（2026-09-24 全仓 grep；阶段 4b 收口闸补裁动作引擎的两个键；
+/// 阶段 5 收口闸补裁 B 线的四个键，C 线的两个已在；阶段 5 的六个键全部不进）。
 ///
 /// # 进备份（用户或本人数据决定的、换一台设备仍然成立的状态）
 ///
@@ -36,6 +37,12 @@ import VitalsCore
 /// - `"whoop.traffic"`（`WhoopTrafficState`，阶段 5 C 线）：WHOOP 退避闸、轮询记号与限流计数——本机的请求节奏与运维统计。
 /// - `"diagnostics.backgroundRefresh"`（`BackgroundRefreshStats`）与 App Group 下的 `Diagnostics/` 目录（MetricKit 载荷，
 ///   `DiagnosticsArchive`）：本机的运维诊断，带到新设备只会误导（裁定 R-P5-C2；目录另外排除 iCloud 备份）。
+/// - `"entitlement.access"`（`EntitlementAccessCache`）、`"entitlement.highWaterMark"`、`"entitlement.lockedSince"`（阶段 5 B 线，
+///   裁定 R-P5-B8）：权益的真相在 App Store，访问缓存每次判定都重写；本机见过的最晚时刻是这台设备时钟的下限，带到新设备没有意义；
+///   锁定起点只在本机判断要不要重开回填。
+/// - `"install.marker"`（`InstallMarker`，R-P5-B13）：这一次安装清过 Keychain 残留的记号。带进备份、写回到一台新装机上，会让它跳过
+///   清残留——写回的一侧必须以本机为准。
+/// - 数据删除的墓碑（`"dataRights.pendingErasure"`）在 app 私有的 `UserDefaults.standard`、不在 App Group，本来就不在这里的取舍范围。
 /// - `"notification.acuteBudget"`：急性红色的日上限计数；通知送达的是旧设备，带过来会错压新设备当天该推的一条。
 /// - `"notification.weeklyPending"`：本机通知中心里预约着的那条周报，旧设备的预约在新设备上不存在。
 /// - `"app.ratingPromptDismissals"`：收尾弹层 15 分钟保留期内的「已关掉」记忆。

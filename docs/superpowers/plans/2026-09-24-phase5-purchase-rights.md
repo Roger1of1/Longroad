@@ -106,3 +106,23 @@ Storage `VitalsStore.purgeWhoopData` / `deleteAllRows`；WhoopClient `WhoopAcces
 实机待核（进 `docs/field-validation.md` 的下一版）：本地 StoreKit 配置里开始试用 → 14 天（StoreKit 测试的加速时钟）→ 锁定 → 买解锁 →
 补齐；在 Xcode 的交易管理器里退款 → `Transaction.updates` 到达 → 锁定；恢复购买；重装后试用时钟不重置；个人团队设备从主屏幕启动开发版
 不被锁（R-P5-B14）；断开时 WHOOP 撤销请求返回 204（真实 client）；删除全部数据后组件立即换成占位、Live Activity 消失、引导重新出现。
+
+## 7. 收口闸修订（2026-09-24，分支 `p5-closing`）
+
+- **R-P5-B12 补（准入 × 排空）**：`PipelineGate.admit` 拿到通行证（记进在飞）之后**总是**再问一次准入，拒绝即交还。原先只有等过交接的
+  进入才再问：准入判定会挂起（跳到权益服务的 actor），删除在这段时间里写墓碑、排空——此刻没有在飞的通行证，排空报告排完，判定带着
+  墓碑之前读到的「放行」回来照发通行证，流水线在「已排空」之后开跑、删完再写回。测试 `PipelineGateAdmissionTests.admissionInFlightDuringDrainIsRefused`。
+- **R-P5-B5 / B12 补（只刷场景的观察者）**：步数 / 心率 / 锻炼观察者由「只问准入」改为**拿通行证**（`TriggerHub.healthObserverFired`）。
+  它们写场景快照（由结算算出的画面），原先不算在飞：删除排空不等它们，读过结算的那次刷新删完库之后才写回快照，组件就把删掉的画面
+  画出来，且没有结算之后不会再被覆盖。测试 `ErasureDrainTests`。
+- **R-P5-B11 修订（安装标记）**：删除全部数据清掉 App Group 之后写回安装标记（`InstallMarker.markAfterErasure`；Keychain 已由删除本身
+  清掉，墓碑续做兜底）。原先删除之后同一进程里重新走引导、连上 WHOOP，引导走完之前进程被回收，下次启动按「全新安装」把刚连上的凭据
+  当残留删掉。App Group 域里删完只剩这一个键（值是删除那一刻）。测试 `DataErasureTests.deleteAllKeepsInstallMarker`。
+- **B11 × C 线（内存里整份写回的状态）**：`WhoopTrafficGovernor` 的状态在内存、每次变动整份写回 App Group；删除全部数据时先
+  `forgetAfterErasure()`（只留此刻还关着的闸：WHOOP 对整个 app 的要求，只在内存），再清域——原先下一次变动就把删除之前的轮询时刻、
+  锻炼时刻、429 的日子与计数写回，删除之前的轮询记号还让重连后的第一次结算按「刚拉过」跳过。断开 WHOOP 不动它（B10：请求计数留着）。
+  诊断存档（`DiagnosticsArchive`）被 `removeAll()` 连目录删掉之后，`store` 重建目录时照样设目录级排除 iCloud 备份（原先到下次启动
+  之前的 MetricKit 载荷进备份）。测试 `DataErasureTests.deleteAllForgetsWhoopTraffic` 等三条、`DiagnosticsArchiveTests.recreatedDirectoryStaysExcludedFromBackup`。
+- **备份裁定补齐**：`AppStateBackup` 的「不进备份」补上 `entitlement.access` / `entitlement.highWaterMark` / `entitlement.lockedSince`、
+  `install.marker`（带进备份写回到新装机会让它跳过清残留），键表测试随之补上。
+

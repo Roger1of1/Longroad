@@ -283,12 +283,21 @@ public actor BackfillService: BackfillGating {
     private func fetchWhoop(
         _ progress: inout BackfillProgress, resources: [BackfillResource], at timestamp: Date
     ) async throws -> Bool {
-        if let until = progress.pausedUntil, timestamp < until {
+        // 先问闸（每次都问：它顺带把设备时钟拨回过的截止重锚，见 `WhoopTrafficGovernor.gateRemaining`）。
+        let gateRemaining = traffic?.gateRemaining()
+        if var until = progress.pausedUntil, timestamp < until {
+            // 暂停离此刻超过闸可能关的最长时长 = 暂停时设备时钟比现在快（拨回过）：按此刻重锚到那个上限，不跟着拨回的天数一起停
+            //（与闸同一条底线，阶段 5 收口闸）。调用方停下时存进度。
+            let ceiling = timestamp.addingTimeInterval(WhoopBackoff.maximumGateClosure)
+            if until > ceiling {
+                until = ceiling
+                progress.pausedUntil = ceiling
+            }
             logger.notice("WHOOP 限流暂停中，\(until.formatted(.iso8601), privacy: .public) 之前不发请求")
             return false
         }
         progress.pausedUntil = nil
-        if let remaining = traffic?.gateRemaining() {
+        if let remaining = gateRemaining {
             // 日常结算那边刚被限流（或提前闭闸）：限额是整个 app 共用的，回填同样停下。
             traffic?.noteSkippedWhileGated()
             progress.pausedUntil = timestamp.addingTimeInterval(remaining)

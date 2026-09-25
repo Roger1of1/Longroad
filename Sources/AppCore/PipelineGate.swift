@@ -21,9 +21,10 @@ import Synchronization
 /// 放在 AppCore 是为了能单测；组合根（app target）只持有一个实例。
 ///
 /// **准入**（阶段 5 B 线，R-P5-B5、B12）：组合根装一个准入判定（`installAdmission`：权益放行、且没有数据删除在进行），每次进入先问它；
-/// 拒绝时不发通行证（`admit` 返回 `.paused`），与「被取代」一样入口什么也不做。等交接醒来的进入再问一次（等的时候可能锁了）。
-/// 只刷场景的入口经 `admits(generation:)` 问同一个判定。**排空**（`drain`）：数据删除先让准入拒绝，再等全部在飞的通行证交还（含
-/// 通行证持有的限时任务），有上限。没装准入 = 恒放行，与之前逐位相同。
+/// 拒绝时不发通行证（`admit` 返回 `.paused`），与「被取代」一样入口什么也不做。拿到通行证（记进在飞）之后再问一次（判定本身会挂起，
+/// 挂起时可能锁了或开始删除——见 `admit`）。**排空**（`drain`）：数据删除先让准入拒绝，再等全部在飞的通行证交还（含通行证持有的
+/// 限时任务），有上限。中枢里会写库的入口都拿通行证（含只刷场景的观察者，阶段 5 收口闸），排空因此等得到每一个。
+/// `admits(generation:)` 只答「此刻放不放行」、不拿通行证（入口在做昂贵的前置检查之前先问一声）。没装准入 = 恒放行，与之前逐位相同。
 public actor PipelineGate {
     /// 一个在等交接的进入。
     private struct Waiter {
@@ -74,19 +75,25 @@ public actor PipelineGate {
     }
 
     /// 准入拒绝 → `.paused`；`generation` 已被更新的代取代 → `.superseded`；更早的代还有在飞的通行证 → 等它们交还
-    ///（最多 `handoverTimeout`），醒来再问一次准入；否则立即放行。同一代的并发进入互不等待。
+    ///（最多 `handoverTimeout`）；否则立即放行。同一代的并发进入互不等待。
+    ///
+    /// **拿到通行证（已记在飞）之后再问一次准入**，拒绝就当场交还（阶段 5 收口闸）。准入判定会挂起（生产的判定要跳到权益服务的 actor），
+    /// 闸在等它时什么都不持有：第一次判定读到「放行」之后、回到闸上之前，删除可能已经写了墓碑并排空——那一刻没有在飞的通行证，排空
+    /// 立刻报告排完，这次进入若照发通行证，流水线就在删除认定「已排空」之后开跑、删完再写回。先记在飞再问：第二次判定若在墓碑之前读，
+    /// 墓碑之后的排空看得见这张通行证、会等它；若在之后读，它拒绝、通行证交还。等交接的进入同样靠这一次（等的时候可能锁了）。
+    /// 第一次判定仍保留：拒绝时不必等交接，也不计交接。
     func admit(generation: UInt64) async -> PipelineAdmission {
         guard await admissionAllows() else { return .paused }
-        guard let (pass, waited) = await takePass(generation: generation) else { return .superseded }
-        if waited, await !admissionAllows() {
-            // 等交接的时候准入变了（锁定、开始删数据）：通行证当场交还，不跑。
+        guard let (pass, _) = await takePass(generation: generation) else { return .superseded }
+        if await !admissionAllows() {
+            // 判定之后准入变了（锁定、开始删数据）：通行证当场交还，不跑。
             leave(generation: generation)
             return .paused
         }
         return .pass(pass)
     }
 
-    /// 只刷场景的入口（不拿通行证）问的：本代没被取代，且准入放行。
+    /// 此刻放不放行（不拿通行证）：本代没被取代，且准入放行。入口在昂贵的前置检查之前先问一声；真正跑之前仍要 `admit`。
     func admits(generation: UInt64) async -> Bool {
         guard generation >= latestIssued else { return false }
         return await admissionAllows()

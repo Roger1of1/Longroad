@@ -263,6 +263,7 @@ final class AppEnvironment {
             diagnostics: (try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier)).map {
                 DiagnosticsArchive(directory: $0.appendingPathComponent(AppCoreConstants.Diagnostics.directoryName, isDirectory: true))
             },
+            whoopTraffic: whoopTraffic, now: now,
             hooks: DataErasureService.Hooks(
                 drainPipelines: { await gate.drain(timeout: AppCoreConstants.Pipeline.handoverTimeout) },
                 revokeWhoopAccess: { _ = await revoker.revoke() },
