@@ -24,7 +24,10 @@ public struct HolidayTableIdentity: Sendable, Equatable, Codable {
     public let rule: String?
 
     /// 域前缀：字节布局改了就换版本号（旧身份随之全部对不上、全量重放一次）。
-    static let domain = Data("DualVitals.HolidayTableIdentity.v1".utf8)
+    /// 改名 Longroad（裁定 R-P6-33，上架前）：前缀里的产品名随之换，字节布局不变、版本号不变；钉住的摘要（`EngineServiceHolidayReplayTests`、
+    /// `USHolidayRuleTests`）按新前缀用 Python hashlib 重算。改名前写下的身份行与新身份不等、全量重放一次——新 bundle id 下旧行只可能
+    /// 经备份导入进来，而导入本来就整段重放（`ImportReplay`）。
+    static let domain = Data("Longroad.HolidayTableIdentity.v1".utf8)
 
     public init(_ calendar: HolidayCalendar) {
         region = calendar.region

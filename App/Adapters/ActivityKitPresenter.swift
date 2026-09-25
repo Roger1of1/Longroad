@@ -15,7 +15,7 @@ import os
 /// - `staleDate` 直接取内容里的：读段 / 走动段结束时刻，视图在 `isStale` 时改画下一段（规格 10.5）。
 struct ActivityKitPresenter: LiveActivityPresenting {
     private let now: @Sendable () -> Date
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "live-activity")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "live-activity")
 
     init(now: @escaping @Sendable () -> Date) {
         self.now = now

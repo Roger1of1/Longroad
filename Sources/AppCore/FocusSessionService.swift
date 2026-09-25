@@ -44,7 +44,7 @@ public actor FocusSessionService {
     private let planner: (any ExperimentPlanning)?
     /// 精神预报标签（见类型注释）。
     private let forecastLabels: ForecastLabelRecorder
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "focus")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "focus")
 
     /// 当前会话（进行中或刚结束、还在收尾保留期内可自评）；首次用到时从库里载入。
     private var current: FocusSessionState?

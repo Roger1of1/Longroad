@@ -1,5 +1,7 @@
 # 美国市场与同类 app 定价调研（2026-09-24）
 
+> **2026-09-25 注**：产品改名 **Longroad**，App Store 名「Longroad: Daily Readiness」（阶段 6 计划裁定 R-P6-33，已过商标与 App Store 重名筛查）；应用内购买商品号改为 `com.longroad.app.unlock` / `com.longroad.app.trial14`。本调研的结论不受影响。
+
 目的：给「美国 App Store、一次性买断 5.99 美元、免费下载 + 一次性解锁 + 14 天试用」的定价与上架路线提供依据。
 方法：同类价格一律读美区 App Store 页面（2026-09-24 当天核对）；市场数字标明来源与可信度（H 一手 / M 可靠二手 / L 推算或假设）。
 

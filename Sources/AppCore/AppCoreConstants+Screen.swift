@@ -29,11 +29,11 @@ extension AppCoreConstants {
         public static let whoop = "https://app.whoop.com"
         /// 「去健康看」（规格 10.6）。
         public static let health = "x-apple-health://"
-        /// 本 app 的 URL scheme（`App/Info.plist` 的 `CFBundleURLTypes`；WHOOP OAuth 回调 `dualvitals://whoop/callback` 用同一个）。
-        public static let appScheme = "dualvitals"
+        /// 本 app 的 URL scheme（`App/Info.plist` 的 `CFBundleURLTypes`；WHOOP OAuth 回调 `longroad://whoop/callback` 用同一个）。
+        public static let appScheme = "longroad"
         /// 组件的唯一深链目标：app 屏（规格 10.6「全组件只放一个 `widgetURL`」）。与 `WidgetCoreConstants.sceneURLString` 同值，
         /// WidgetCoreTests 核对。
-        public static let scene = "dualvitals://scene"
+        public static let scene = "longroad://scene"
     }
 
     // MARK: - 规格 10.6「设置页」

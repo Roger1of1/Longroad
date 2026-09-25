@@ -50,7 +50,8 @@ extension AppCoreConstants {
             ]
         }
         /// 加密导出写在临时目录里的文件名前后缀（`AppEnvironment.exportEncryptedBackup`）；删除全部数据时一并删掉。
-        public static let exportFilePrefix = "DualVitals-"
-        public static let exportFileExtension = "dvbackup"
+        /// 改名 Longroad 时前后缀随之换（裁定 R-P6-33）。导入不看后缀（文件选择器收 `.data`），改名前导出的备份照样能导入。
+        public static let exportFilePrefix = "Longroad-"
+        public static let exportFileExtension = "lrbackup"
     }
 }

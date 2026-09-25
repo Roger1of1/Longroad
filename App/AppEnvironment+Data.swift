@@ -13,7 +13,8 @@ extension AppEnvironment {
         let envelope = try await store.exportEnvelope(appState: AppStateBackup.capture(from: defaults))
         let data = try await Self.encrypt(envelope, passphrase: passphrase)
         let stamp = now().formatted(.iso8601.year().month().day().dateSeparator(.omitted))
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("DualVitals-\(stamp).dvbackup")
+        let name = AppCoreConstants.DataRights.exportFilePrefix + stamp + "." + AppCoreConstants.DataRights.exportFileExtension
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try data.write(to: url, options: [.atomic, .completeFileProtection])
         return url
     }

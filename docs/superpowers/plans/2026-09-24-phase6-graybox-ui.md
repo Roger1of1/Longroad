@@ -1,5 +1,7 @@
 # 阶段 6：灰盒 UI 实现计划（精简简报格式）
 
+> **2026-09-25 改名 Longroad（裁定 R-P6-33）**：下文写到的 `DualVitals*` target / scheme / 工程 / 包名、`dv-inspect` 等按该裁定的对照表读（`Longroad`、`LongroadWidget`、`LongroadUITests`、`Longroad.xcodeproj`、`LongroadKit`、`lr-inspect`）；反向域名已直接替换，「测试命令」一条已改为新名；其余文字是历史记录，原样保留。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. 本计划只给签名、规则与测试名，**不给代码**；实现者自己写。每个任务先写测试再写实现（红 → 绿），完成后跑本任务的变异验证再提交。
 
 **Goal:** 把后端（阶段 1–5，已全部完成）已经支撑、但界面还没有或只是中文占位壳的全部用户可见面，做成一个**可上架的灰盒 UI**：英文为主、简体中文第二语言，美区 App Store（$8.99 一次性解锁 + $0 的 14 天试用，指南 3.1.1），VoiceOver / 动态字体 / 减弱动态效果完整，关键流程有 XCUITest。画面仍用现有占位渲染器（`Sources/SceneRendering`，`SceneRendererRegistry`）；最终美术（日式插画、手绘、动态、Rive 类骨骼动画，尚未定）以后只改渲染层，**屏幕一行不改**。
@@ -112,7 +114,7 @@
 - **无数字原则**（规格 10.6）：场景屏、组件、Live Activity 上不出现度量数字；例外只有点小人的年龄行、会话结束的成本句；动作参数（字幕里的「25 min」「11 PM」）与价格不是度量。设置页、付费墙、方法页可以有数字（节奏分钟、价格、试用天数、换设备日期、实验 n/60）。
 - **文案标准**：阶段 5 的英文标准（美式、平静、第二人称、无感叹号、无 emoji、FDA 一般健康口径，三张禁用表见规格 8.6）同样约束视图字；大小写按 HIG：标题、按钮、分节头 Title Case，正文、脚注、说明 sentence case。所有视图文案是**灰盒占位**，定稿只改目录里的值（语义键不变，裁定 R-P6-2）。
 - **工程**：`.pbxproj` 永不手改；只改 `project.yml` 后跑 `tools/generate-project.sh`。本阶段只有 T1、T3 改 `project.yml` 与 `Package.swift`。
-- **测试命令**：包 `swift test --no-parallel`（含新 `AppPresentationTests`）；app 与 widget `xcodebuild build -scheme DualVitals -destination 'generic/platform=iOS Simulator'` 零 `warning:`；UI 测试 `xcodebuild test -scheme DualVitals -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:DualVitalsUITests`。每个任务提交前三者都跑（UI 测试只跑本任务新增的类 + 冒烟）。
+- **测试命令**：包 `swift test --no-parallel`（含新 `AppPresentationTests`）；app 与 widget `xcodebuild build -project Longroad.xcodeproj -scheme Longroad -destination 'generic/platform=iOS Simulator'` 零 `warning:`；UI 测试 `xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:LongroadUITests`（R-P6-33 改名后的名字）。每个任务提交前三者都跑（UI 测试只跑本任务新增的类 + 冒烟）。
 - **审查节奏**：地基闸（T3 后）+ 风险名单（T3、T4、T8、T9、T10 各审一次）+ 收口闸（T14 后），见第 11 节。findings 一轮修完。
 
 ## 2. 命名与版本
@@ -120,7 +122,7 @@
 | 项 | 值 |
 |---|---|
 | 新包 / product | `AppPresentation`（`AppPresentation.version = "1.0.0"`）；测试 target `AppPresentationTests`（第 17 个） |
-| 新 Xcode target | `DualVitalsUITests`（`bundle.ui-testing`，bundle id `com.thinkspace.dualvitals.uitests`，源码目录 `UITests/`） |
+| 新 Xcode target | `DualVitalsUITests`（`bundle.ui-testing`，bundle id `com.longroad.app.uitests`，源码目录 `UITests/`） |
 | `SceneRendering.version` | `"3.0.0"` → `"3.1.0"`（T2 旁白加位置与精神头；T9 动画时钟下沉） |
 | `SceneEngine` / `AgeEngine` / `ModelEngine` / `ActionEngine` / `FocusSession` / `Experiment` / Storage schema | **不变**（本阶段不改任何数值与落库形状） |
 | 新 App Group 键 / 新事件种类 | **无** |
@@ -271,6 +273,7 @@ Settings
 | R-P6-30 | UI 测试组合要多注入的几处（实现时补，T3） | `AppEnvironment.init` 除计划列的六个参数外，另收 `entitlementOverride`（生产传 `DebugEntitlementOverride.current`，UI 测试传 nil 走脚本化购买）、`appGroupSuiteName` / `exportDirectory` / `diagnosticsDirectory`（数据删除服务用）与 `metricKitArchive`（诊断报告读）；`production()` 传的值与改前逐一相同。UI 测试启动时不订阅 MetricKit（`DualVitalsApp.init`），夹具由根视图在第一次画场景前写（`seedUITestFixturesIfNeeded`，`uiTest(_:)` 保持同步）。`WhoopAuthorizing` / `HealthAuthorizing` 的协议与生产实现各一个文件（全局 CLAUDE.md「一个文件一个类型」） | 实测：DEBUG 不带参数时权益覆盖为「已解锁」，UI 测试的锁定与恢复流程测不到；数据删除服务按 suite 名 `removePersistentDomain`、按目录删诊断存档，UI 测试里点「删除全部数据」会清掉 App Group 真数据；`MetricKitAdapter.shared` 一初始化就在 App Group 里建目录。跑完冒烟后模拟器上 App Group 容器的修改时刻不变（核对过） |
 | R-P6-31 | 锁定叠层在 T9 之前怎么上屏（实现时补，T3） | 旧的 `SceneScreenContent`（T9 整体替换）加过渡接线：权益锁定时画线稿（不画上次的场景）、叠 `LockedOverlay`、单击场景开 `PaywallSheet(entryPoint: .locked)`、不开会话、字幕行与会话面板不显示、设置按钮照常；「恢复购买」经旧模型转给组合根。原因的映射与 T4 `LockPresentation.reason(for:)` 同一张表，T9 换成它。未判定（nil）按不锁（R-P6-23 的预判归 T9） | 冒烟 `lockedLaunchShowsLockedOverlay` 与 T4 的 `lockedUserRestoresPurchase` 都要在 T9 合并之前看到叠层；`AppRootView` 只管路由，把叠层放进根视图会与 T9 的 `SceneChrome` 重复。此前 app 屏完全不看权益（第 0.1 节第 28 行），锁定时仍画上次的场景 |
 | R-P6-32 | 冒烟测试认什么（实现时补，T3） | 三条冒烟只认屏级标识符：`onboarding.screen`（旧引导屏已挂上）、`scene.canvas` 与 `scene.settingsButton`、`locked.overlay`；车道重建这些屏时保留它们。`freshLaunchShowsTour` 在 T5 之前只认引导屏（`OnboardingStep.tour` 在 T5 才有），T5 在自己的 UI 测试里认价值说明页 | 计划的测试名先于 T5 的步骤存在；按文字定位违反第 8 节 |
+| R-P6-33 | 产品改名与全部标识符（2026-09-25，Roger 裁定；阶段 6 进行中、上架前） | 产品名 **Longroad**（App Store 名「Longroad: Daily Readiness」；中文界面同样写 Longroad，品牌名不译）。反向域名前缀 `com.thinkspace.dualvitals` → `com.longroad.app`，后缀结构不变：app `com.longroad.app`、widget `com.longroad.app.widget`、UI 测试 `com.longroad.app.uitests`、App Group `group.com.longroad.app`、BGTask `com.longroad.app.refresh`、Keychain service `com.longroad.app.whoop`、Logger subsystem `com.longroad.app`（widget 进程 `com.longroad.app.widget`）、组件 kind `com.longroad.app.widget.scene`、内购 `com.longroad.app.unlock`（$8.99 非消耗型）/ `com.longroad.app.trial14`（$0「14-Day Free Trial」）、UI 测试的易失 defaults 域 `com.longroad.app.uitest.<UUID>`（原 `dv.uitest.<UUID>`）。URL scheme `longroad://`：组件与 Live Activity 深链 `longroad://scene`，WHOOP 回调 `longroad://whoop/callback`（`WhoopSession.redirectURI` / `callbackScheme`，`AppLinkTests` 钉住三处同一个 scheme）。工程与代码名：包 `LongroadKit`（scheme `LongroadKit-Package`）、target `Longroad` / `LongroadWidget` / `LongroadUITests`、工程 `Longroad.xcodeproj`、`App/Longroad.entitlements` / `Widget/LongroadWidget.entitlements` / `App/StoreKit/Longroad.storekit`、`LongroadApp` / `LongroadWidgetBundle` / `LongroadShortcuts`、编译条件 `LONGROAD_APP`、Mac 工具 `lr-inspect`（原 `dv-inspect`，入口类型 `LRInspect`）、加密导出文件 `Longroad-<日期>.lrbackup`、摘要域前缀 `Longroad.FeatureRowDigest.v3` / `Longroad.HolidayTableIdentity.v1`（字节布局与版本号不变）。不改：库名（VitalsCore、AppCore、ModelEngine…）、`EngineReplayCLI`、通知类别 `notification.*`、DEBUG 启动参数 `-DV…` 与环境变量 `DV_SLOW_TESTS` / `DV_EXPERIMENT_MC_FULL`。方法页页头加题记「路漫漫其修远兮，吾将上下而求索」（屈原《离骚》；英文 "The road ahead is long and winding; I will keep searching, high and low."，`MethodsContent.epigraph` / `epigraphSource`，T12 重建方法页时保留）。应用图标同一提交加入：`App/Assets.xcassets/AppIcon.appiconset`（单张 1024×1024、无 alpha，Xcode 14+ 单尺寸形式；山坡上走的小人与一颗心），`ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` 只设在 app target，深色 / 着色变体以后再做 | 离开 ThinkSpace 组织，旧前缀不能再用；新名过了 USPTO 商标与 App Store 重名筛查；「Longroad」取健康是一条长路之意，呼应屈原这一句。上架前改：bundle id 与内购商品号上架后改不了。新 bundle id 是另一个 app：改名前装在手机上的那个的库、App Group、钥匙串都带不过来——要么重新连 WHOOP 回填，要么旧 app 加密导出、新 app 导入（导入不看后缀）；WHOOP 凭据重新粘贴。摘要域前缀随名换：改名前的检查点与假日表身份全部失配、全量重放一次（旧行只可能经导入进来，导入本来就整段重放），钉住的摘要按新前缀用 Python hashlib 重算。DEBUG 开关不改名：外部脚本若还带 `DV_SLOW_TESTS=1`，改名会让慢测试静默不跑。外部待办（owner）：App ID 与 App Group 经 Xcode 自动签名登记、ASC 两件商品按新商品号建、WHOOP Dashboard 登记新回调并改 app 名。翻转：成本全在外部登记，代码侧是机械替换 |
 
 ---
 

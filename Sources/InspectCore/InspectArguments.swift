@@ -1,7 +1,7 @@
 import Foundation
 import ModelEngine
 
-/// `dv-inspect` 的命令行参数。解析放在库里是为了能测；可执行 target 只调 `parse` 与打印。
+/// `lr-inspect` 的命令行参数。解析放在库里是为了能测；可执行 target 只调 `parse` 与打印。
 public struct InspectArguments: Sendable, Equatable {
     /// 拷下来的 store 目录（`default.store` 所在目录，或它的上一级）。
     public var storeDirectory: String
@@ -16,7 +16,7 @@ public struct InspectArguments: Sendable, Equatable {
     }
 
     public static let usage = """
-    用法：dv-inspect <store 目录> [选项]
+    用法：lr-inspect <store 目录> [选项]
 
     把 tools/pull-device-store.sh 拷下来的库只读打开，在全部历史上跑引擎，Markdown 报告写到标准输出。
     数据只在本机处理；原始拷贝不会被改动（程序先拷一份临时副本再打开）。
@@ -24,7 +24,7 @@ public struct InspectArguments: Sendable, Equatable {
     <store 目录>          default.store 所在的目录（也接受它的上一级，即含 VitalsStore/ 的目录）
 
     用户设置（假日区域、换设备日期、VO2 max 校准）在 App Group 的 UserDefaults 里、不在库里：拷库脚本把
-    group.com.thinkspace.dualvitals.plist 拷到 default.store 旁边，这里自动读；没有时按默认设置，报告头里标明。
+    group.com.longroad.app.plist 拷到 default.store 旁边，这里自动读；没有时按默认设置，报告头里标明。
 
     选项（默认取库里引擎快照的档案与种子；手机上还没跑过引擎时必须给 --sex 与 --age）：
       --sex male|female     覆盖性别
@@ -34,12 +34,12 @@ public struct InspectArguments: Sendable, Equatable {
       --seed <整数>         覆盖 CUSUM 校准种子（UInt64）
       --simulations <条>    AR(1) 校准的模拟路径数（默认生产值 10000；调小只为快速试跑，报告里会标「非生产值」）
       --no-sweep            跳过精神预报的常量扫描（最耗时的一段）
-      --settings <plist>    用户设置文件的路径（默认在 <store 目录> 里找 group.com.thinkspace.dualvitals.plist）
+      --settings <plist>    用户设置文件的路径（默认在 <store 目录> 里找 group.com.longroad.app.plist）
       --region <XX>         手机的设备地区（ISO 3166-1 两位字母，如 US、CN）。设置页没选区域时假日表跟随它；
                             Mac 读不到手机的地区设置，不给时取这台 Mac 的地区
       -h, --help            显示本说明
 
-    例：swift run -c release dv-inspect /tmp/dv-store > report.md
+    例：swift run -c release lr-inspect /tmp/lr-store > report.md
     """
 
     public enum ParseError: Error, Equatable, CustomStringConvertible {

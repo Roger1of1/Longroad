@@ -8,7 +8,7 @@ import VitalsCore
 public struct HealthKitQuerying: HealthQuerying {
     private let store: HKHealthStore
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "healthkit-query")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "healthkit-query")
     /// 各样本类型（键为 `HKObjectType.identifier`）的 `HKSource` 对象，供来源谓词复用。
     ///
     /// 来源谓词要的是 `HKSource` 对象而不是 bundle id，原先每条数据查询前都先跑一次 `HKSourceQuery` 换对象，

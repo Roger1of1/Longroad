@@ -62,10 +62,10 @@
     （夜锚点约定：当天凌晨入睡的那一夜仍归旧设备、当晚入睡的是新设备第一夜）；可登记多条、可删；改完走
     `AppEnvironment.updateProfileSettings`（重建引擎服务，下一次运行全量重放）。文案提示：更换后约 17 夜急性提醒暂停、
     约 29 夜皮温通道恢复、SWC 带 14 个合格夜后重建。
-  - `dv-inspect` 与回放实验室建行时不读 `ProfileSettings`（与 Task 3 的假日区域同一条收口项）：库里登记过更换的用户，
+  - `lr-inspect` 与回放实验室建行时不读 `ProfileSettings`（与 Task 3 的假日区域同一条收口项）：库里登记过更换的用户，
     Mac 上的全量重放与手机不同。
-    → **阶段 4 收口落地**（2026-09-24）：`tools/pull-device-store.sh` 一并拷 App Group 的 `group.com.thinkspace.dualvitals.plist`，
-    `dv-inspect` 读它（`InspectSettings`），建行与手机同源（`HolidayRegion.calendar(settings:locale:)`、`whoopHardwareChanges`），
+    → **阶段 4 收口落地**（2026-09-24）：`tools/pull-device-store.sh` 一并拷 App Group 的 `group.com.longroad.app.plist`，
+    `lr-inspect` 读它（`InspectSettings`），建行与手机同源（`HolidayRegion.calendar(settings:locale:)`、`whoopHardwareChanges`），
     报告头列出假日区域、换设备日期与设置来源；没有 plist 时按默认并警示。设置页没选区域时手机跟随设备地区，Mac 读不到：
     默认取这台 Mac 的地区，`--region` 可指定。回放实验室的合成用户故意取默认（只判星期、不换设备），见 `UserReplay.rows` 注释。
 - 夜班用户的睡眠中点折返点、方法页文案；SRI 与 SBP 的长期层通道。
@@ -92,7 +92,7 @@
   - **设置页「换设备日期」入口**：见第三节「硬件更换」一条（`ProfileSettings.whoopHardwareChanges`，只让选日期时存当地当天 12:00，
     可多条、可删，改完走 `AppEnvironment.updateProfileSettings`，下一次运行全量重放）。
   - **通知 readiness 切换**（阶段 4 Task 12 规则 D）：三层（急性 / 长期 / 行为）各自能否推送，存 App Group `"notification.readiness"`
-    （`NotificationReadiness.load / save`，没存过即三层全开）。规格 13 的「用户自身 8 周回放」由 `dv-inspect` 出报告，某层不达标时
+    （`NotificationReadiness.load / save`，没存过即三层全开）。规格 13 的「用户自身 8 周回放」由 `lr-inspect` 出报告，某层不达标时
     在调试页关掉它——这个开关还没有界面。
   - **分段自评**（起身时一键自评）：`AppEnvironment.experiments.segmentRated(sessionID:readingIndex:rating:at:)`，首击为准，
     写进该读段的实验单元（`RatingSource.segmentPrompt`，延迟 = 自评时刻 − 读段实际终点），同时落一条精神预报标签（参考时刻 = 读段终点）。

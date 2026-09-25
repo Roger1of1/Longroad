@@ -108,7 +108,7 @@ public actor BackfillService: BackfillGating {
     private let now: @Sendable () -> Date
     /// WHOOP 的退避闸（类型注释「退避闸」）；nil = 只按 429 的 `resetAfter` 暂停（阶段 5 之前的行为）。
     private let traffic: WhoopTrafficGovernor?
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "backfill")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "backfill")
     /// 并发合并：在飞的那次运行。
     private var inFlight: Task<BackfillRunResult, Never>?
 

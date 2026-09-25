@@ -175,7 +175,7 @@ final class AppEnvironment {
     @ObservationIgnored private var authorization: Task<Void, Never>?
     @ObservationIgnored private var deferredStartupScheduled = false
     @ObservationIgnored private var lifecycleTask: Task<Void, Never>?
-    @ObservationIgnored let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
+    @ObservationIgnored let logger = Logger(subsystem: "com.longroad.app", category: "app-environment")
 
     init(
         store: VitalsStore,
@@ -332,7 +332,7 @@ final class AppEnvironment {
         let marker = InstallMarker.run(
             defaults: sharedDefaults, onboardingCompleted: AppPreferences.load(from: sharedDefaults).onboardingCompleted, at: now()
         ) { try credentials.removeAll() }
-        Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
+        Logger(subsystem: "com.longroad.app", category: "app-environment")
             .info("安装标记：\(String(describing: marker), privacy: .public)")
         let session = WhoopSession(credentials: credentials, now: now)
         // 阶段 5 C 线：WHOOP 限额整个 app 共用——退避闸、轮询节制与限流头观察共用一个，抖动由引擎种子派生（确定、按安装不同）。
@@ -392,7 +392,7 @@ final class AppEnvironment {
         startBackfill()
     }
 
-    /// BGTask 处理器入口（`DualVitalsApp` 注册时绑定）。不申请权限；锁屏冷启动读不到 HealthKit 时引擎未就绪，也要提交下一次，链不能断。
+    /// BGTask 处理器入口（`LongroadApp` 注册时绑定）。不申请权限；锁屏冷启动读不到 HealthKit 时引擎未就绪，也要提交下一次，链不能断。
     ///
     /// 以闸门此刻是否就绪为准，不只看 `backgroundRefresh` 在不在：`prepareHealth` 可能已 `apply`（中枢与后台刷新都建好了）、
     /// 却在刷来源缓存时撞上锁屏而返回 false——带着空的来源缓存照跑结算，Apple 日聚合抛 `sourceCacheNotReady`，落下一条降级结算。
@@ -430,7 +430,7 @@ final class AppEnvironment {
         do {
             try await shared().recordNotificationFeedback(notificationID: notificationID, useful: useful)
         } catch {
-            Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
+            Logger(subsystem: "com.longroad.app", category: "app-environment")
                 .error("通知反馈到达时组合根启动失败：\(String(describing: error), privacy: .public)")
         }
     }
@@ -591,7 +591,7 @@ final class AppEnvironment {
         await refreshWhoopState()
     }
 
-    /// 走一次 OAuth（`WebAuthenticator`：`ASWebAuthenticationSession` + `dualvitals://whoop/callback`，ephemeral 会话），
+    /// 走一次 OAuth（`WebAuthenticator`：`ASWebAuthenticationSession` + `longroad://whoop/callback`，ephemeral 会话），
     /// 换到的令牌由同一个 `WhoopSession` 存 Keychain 并清掉「需要重新授权」。成功后立即结算一次：编排器拿到可用令牌就把库里的
     /// 标志行写回 false（`SettlementCoordinator.resolveReauthorizationIfNeeded`），组件字幕随下一次场景刷新恢复；同时开始首次回填。
     func connectWhoop() async throws {

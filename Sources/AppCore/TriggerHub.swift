@@ -88,7 +88,7 @@ public actor TriggerHub {
     private let gate: PipelineGate?
     /// 本中枢在闸上的代（构造时签发；没接闸为 0，不用）。
     private let generation: UInt64
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "trigger-hub")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "trigger-hub")
 
     private var sceneRefresh: SceneRefresh?
     private var nextSceneRefreshID: UInt64 = 0

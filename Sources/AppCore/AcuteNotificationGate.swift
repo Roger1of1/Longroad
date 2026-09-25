@@ -13,7 +13,7 @@ public actor AcuteNotificationGate {
     private let defaults: SharedDefaults
     private let now: @Sendable () -> Date
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "notification-gate")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "notification-gate")
     private static let encoder = JSONEncoder()
     private static let decoder = JSONDecoder()
 

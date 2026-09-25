@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 import WhoopClient
 
-/// `WhoopAuthorizing` 的生产实现：`WebAuthenticator`（`ASWebAuthenticationSession` + `dualvitals://whoop/callback`，ephemeral 会话），
+/// `WhoopAuthorizing` 的生产实现：`WebAuthenticator`（`ASWebAuthenticationSession` + `longroad://whoop/callback`，ephemeral 会话），
 /// 以前台场景的 key window 为呈现锚点。阶段 6 Task 3 由 `AppEnvironment.connectWhoop` 原样搬出，行为不变。
 struct WebWhoopAuthorizer: WhoopAuthorizing {
 

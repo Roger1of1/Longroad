@@ -6,8 +6,8 @@ import Foundation
 /// - `trial`：$0 的「14-Day Free Trial」——App Store 审核指南 3.1.1 允许非订阅 app 用一件 0 元的非消耗型商品提供限时免费试用；
 ///   试用窗口从第一次已验证的购买起 14 天（`AppCoreConstants.Entitlement.trialLength`），到期不自动扣费。
 ///
-/// 商品号与 App Store Connect、`App/StoreKit/DualVitals.storekit` 三处必须逐字相同（`EntitlementPolicyTests` 钉住字面量）。
+/// 商品号与 App Store Connect、`App/StoreKit/Longroad.storekit` 三处必须逐字相同（`EntitlementPolicyTests` 钉住字面量）。
 public enum EntitlementProduct: String, Sendable, CaseIterable, Codable {
-    case unlock = "com.thinkspace.dualvitals.unlock"
-    case trial = "com.thinkspace.dualvitals.trial14"
+    case unlock = "com.longroad.app.unlock"
+    case trial = "com.longroad.app.trial14"
 }

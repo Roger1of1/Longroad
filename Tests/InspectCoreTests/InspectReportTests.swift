@@ -28,7 +28,7 @@ struct InspectReportTests {
             let range = try #require(report.range(of: heading, range: cursor..<report.endIndex), "缺章节或顺序不对：\(title)")
             cursor = range.upperBound
         }
-        #expect(report.hasPrefix("# DualVitals 真实数据核对报告"))
+        #expect(report.hasPrefix("# Longroad 真实数据核对报告"))
     }
 
     @Test("文档模型的历史：第 0 项结论为「方向对」，没有反例")

@@ -49,10 +49,10 @@ struct XcodeCatalogTests {
         }
     }
 
-    @Test("Siri 短语：每条两种语言都带 ${applicationName}，且与 DualVitalsShortcuts.swift 里的英文短语一一对应")
+    @Test("Siri 短语：每条两种语言都带 ${applicationName}，且与 LongroadShortcuts.swift 里的英文短语一一对应")
     func shortcutPhrases() throws {
         let catalog = try Self.load("App/AppShortcuts.xcstrings")
-        let source = try String(contentsOf: Self.root.appendingPathComponent("App/Intents/DualVitalsShortcuts.swift"), encoding: .utf8)
+        let source = try String(contentsOf: Self.root.appendingPathComponent("App/Intents/LongroadShortcuts.swift"), encoding: .utf8)
         for (key, value) in catalog.entries {
             #expect(key.contains("${applicationName}") && (value.zhHans ?? "").contains("${applicationName}"), "\(key)")
             let literal = "\"" + key.replacingOccurrences(of: "${applicationName}", with: "\\(.applicationName)") + "\""

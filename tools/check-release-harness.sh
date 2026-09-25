@@ -23,11 +23,11 @@ trap 'if [[ -n "$CLEANUP" ]]; then rm -rf "$CLEANUP"; fi' EXIT
 
 tools/generate-project.sh
 echo "Release 构建（通用 iOS 模拟器，不签名）……"
-xcodebuild -project DualVitals.xcodeproj -scheme DualVitals -configuration Release \
+xcodebuild -project Longroad.xcodeproj -scheme Longroad -configuration Release \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED_DATA" \
     CODE_SIGNING_ALLOWED=NO build -quiet
 
-APP="$DERIVED_DATA/Build/Products/Release-iphonesimulator/DualVitals.app"
+APP="$DERIVED_DATA/Build/Products/Release-iphonesimulator/Longroad.app"
 if [[ ! -d "$APP" ]]; then
     echo "没找到 Release 产物：$APP" >&2
     exit 1

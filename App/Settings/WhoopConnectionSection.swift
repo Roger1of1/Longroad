@@ -4,7 +4,7 @@ import WhoopClient
 
 /// WHOOP 凭据与连接（规格 11.3 第一版方案：secret 不进二进制，用户在设置页粘贴一次，存 Keychain）。
 ///
-/// 授权走 `ASWebAuthenticationSession`（`WebAuthenticator`），回调 `dualvitals://whoop/callback`：会话自己截获回调，
+/// 授权走 `ASWebAuthenticationSession`（`WebAuthenticator`），回调 `longroad://whoop/callback`：会话自己截获回调，
 /// 不需要在 Info.plist 登记 URL scheme；WHOOP Developer Dashboard 里的 Redirect URI 要登记同一个地址。
 /// 首启引导第一步复用这一节（`embedded` 时不包 `Section`）。
 struct WhoopConnectionSection: View {

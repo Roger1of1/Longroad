@@ -30,7 +30,7 @@ public enum AppCoreConstants {
 
     public enum Background {
         /// BGTask 标识（阶段 3 计划「命名与版本」表；`App/Info.plist` 的 `BGTaskSchedulerPermittedIdentifiers` 同值）。
-        public static let taskIdentifier = "com.thinkspace.dualvitals.refresh"
+        public static let taskIdentifier = "com.longroad.app.refresh"
         /// `earliestBeginDate` = 近 14 天主睡眠结束时刻中位数 **+ 20 分钟**（规格 11.4 触发 4、15「BGAppRefresh」；承接清单第一节第 8 条）。
         public static let earliestBeginLeadTime: TimeInterval = 20 * 60
         /// 中位数取近 **14 天**的主睡眠结束时刻（规格 11.4 触发 4）。

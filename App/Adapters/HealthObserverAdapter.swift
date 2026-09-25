@@ -29,7 +29,7 @@ actor HealthObserverAdapter {
     private var queries: [HKObserverQuery] = []
     /// 已开始注册：`start` 在开后台交付时会挂起，重入的调用不能再建一套查询。
     private var started = false
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "hk-observer")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "hk-observer")
 
     init(store: HKHealthStore, onUpdate: @escaping @Sendable (String) async -> Void) {
         self.store = store

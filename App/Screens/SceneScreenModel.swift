@@ -36,7 +36,7 @@ final class SceneScreenModel {
     @ObservationIgnored private let ratingMemory: RatingPromptMemory
     /// 此刻弹着的那一场（弹层关掉时记进 `ratingMemory`）。
     @ObservationIgnored private var presentedSummaryID: UUID?
-    @ObservationIgnored private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene-screen")
+    @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
     init(environment: AppEnvironment) {
         self.environment = environment

@@ -86,7 +86,7 @@ public enum SceneWidgetPlanner {
     }
 
     /// 库里还没有场景快照（还没结算过）、却有进行中的会话：线稿态参数（与占位同一张），姿态取会话此刻的姿态（读段坐着读书、
-    /// 走动段走、运动跑），按钮给「结束」、不能点小人（没有年龄行）。条目放在现在与之后每个段起点，兜底时刻换回「打开 DualVitals」
+    /// 走动段走、运动跑），按钮给「结束」、不能点小人（没有年龄行）。条目放在现在与之后每个段起点，兜底时刻换回「打开 Longroad」
     /// 占位。不自己再要：会话结束（按钮或 app）与第一次结算都会让 app 显式 reload。会话此刻不在进行中 → 与没有会话相同。
     public static func sessionWithoutSceneTimeline(focus: SceneWidgetFocus, now: Date) -> SceneWidgetTimeline {
         guard focus.isActive(at: now) else {

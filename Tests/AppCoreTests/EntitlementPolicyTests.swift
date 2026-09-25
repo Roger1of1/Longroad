@@ -26,8 +26,8 @@ struct EntitlementPolicyTests {
 
     @Test("商品号与 App Store Connect、StoreKit 配置逐字相同；试用 14 天")
     func productIdentifiers() {
-        #expect(EntitlementProduct.unlock.rawValue == "com.thinkspace.dualvitals.unlock")
-        #expect(EntitlementProduct.trial.rawValue == "com.thinkspace.dualvitals.trial14")
+        #expect(EntitlementProduct.unlock.rawValue == "com.longroad.app.unlock")
+        #expect(EntitlementProduct.trial.rawValue == "com.longroad.app.trial14")
         #expect(Self.trialLength == 1_209_600)
     }
 
@@ -128,7 +128,7 @@ struct EntitlementPolicyTests {
     @Test("不认识的商品号不看")
     func unknownProductsIgnored() {
         let other = EntitlementTransaction(
-            id: 7, productID: "com.thinkspace.dualvitals.tip", purchaseDate: Self.t0, isVerified: true, signedDate: Self.t0
+            id: 7, productID: "com.longroad.app.tip", purchaseDate: Self.t0, isVerified: true, signedDate: Self.t0
         )
         #expect(evaluate([other], at: Self.t0) == .trialAvailable)
     }

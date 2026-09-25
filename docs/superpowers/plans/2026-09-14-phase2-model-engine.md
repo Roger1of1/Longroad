@@ -1,5 +1,7 @@
 # 阶段 2：模型与检测 实现计划
 
+> **2026-09-25 注（阶段 6 计划裁定 R-P6-33，产品改名 Longroad）**：本计划里的反向域名标识符已直接替换为改名后的值（`com.thinkspace.dualvitals…` → `com.longroad.app…`，App Group `group.com.longroad.app`）；其余文字是历史记录，原样保留。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 建一个纯值语义、确定性、可从原始观测重放到任意日期的 `ModelEngine` 包，实现规格第 5 节的个体化状态模型与第 7 节的三层变化检测，并把它接进阶段 1 的结算编排器。
@@ -1971,7 +1973,7 @@ public actor SettlementCoordinator {
     private let health: any HealthSummarising
     private let now: @Sendable () -> Date
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "settlement")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "settlement")
 
     public init(
         whoop: any WhoopReading, store: VitalsStore, health: any HealthSummarising,
@@ -18623,7 +18625,7 @@ import SwiftData
 /// "消失"，所以现在一次定死，不要再改。CloudKit 必须关闭 —— App Store 5.1.3(ii)
 /// 禁止把个人健康信息存进 iCloud。
 public enum VitalsSchema {
-    public static let appGroupIdentifier = "group.com.thinkspace.dualvitals"
+    public static let appGroupIdentifier = "group.com.longroad.app"
     /// 阶段 1 的引擎版本常量，只剩 `exportEnvelope()` 在用。阶段 2 的引擎版本是
     /// `ModelEngine.version`；Storage 不依赖 ModelEngine，快照的版本号由调用方经
     /// `VitalsStore.saveEngineSnapshot(_:engineVersion:at:)` 传入。
@@ -18740,7 +18742,7 @@ import VitalsCore
 @ModelActor
 public actor VitalsStore {
     private var logger: Logger {
-        Logger(subsystem: "com.thinkspace.dualvitals", category: "store")
+        Logger(subsystem: "com.longroad.app", category: "store")
     }
 
     private static let encoder = JSONEncoder()
@@ -21048,7 +21050,7 @@ public actor HealthKitSource {
     private static let minutesPerHour = 60.0
 
     private let querying: any HealthQuerying
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "healthkit")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "healthkit")
     private var sourceCache: [HealthQuantity: [SourceDescriptor]] = [:]
     private var workoutSourceCache: [SourceDescriptor]?
     /// 步数这一个量、白名单过滤前的原始来源列表。
@@ -21543,7 +21545,7 @@ public actor SettlementCoordinator {
     private let health: any HealthSummarising
     private let now: @Sendable () -> Date
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "settlement")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "settlement")
 
     public init(
         whoop: any WhoopReading, store: VitalsStore, health: any HealthSummarising,
@@ -23776,7 +23778,7 @@ public actor EngineService: EngineRunning {
     private let seed: UInt64
     private let now: @Sendable () -> Date
     private let engine: any EngineDriving
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "engine")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "engine")
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -24021,7 +24023,7 @@ public actor SettlementCoordinator {
     private let engine: any EngineRunning
     private let now: @Sendable () -> Date
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "settlement")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "settlement")
 
     public init(
         whoop: any WhoopReading, store: VitalsStore, health: any HealthSummarising,

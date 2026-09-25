@@ -29,7 +29,7 @@ struct DataRightsSection: View {
                 .disabled(isWorking)
                 .confirmationDialog("删除全部数据？", isPresented: $confirmsDeleteAll, titleVisibility: .visible) {
                     Button("全部删除", role: .destructive) {
-                        Task { await run(done: "已删除这台手机上 DualVitals 的全部数据") { try await environment.deleteAllData() } }
+                        Task { await run(done: "已删除这台手机上 Longroad 的全部数据") { try await environment.deleteAllData() } }
                     }
                     Button("common.cancel", role: .cancel) {}
                 } message: {
@@ -50,7 +50,7 @@ struct DataRightsSection: View {
     static let whoopPurgeExplanation =
         "请 WHOOP 撤销本 app 的授权，删除手机上的 WHOOP 凭据、从 WHOOP 同步来的全部记录以及由它们算出的结果。专注会话与个人实验记录保留。"
     static let deleteAllExplanation =
-        "删除这台手机上 DualVitals 存的一切（包括 WHOOP 凭据与设置），app 回到第一次打开的状态。"
+        "删除这台手机上 Longroad 存的一切（包括 WHOOP 凭据与设置），app 回到第一次打开的状态。"
 
     private func run(done: String, _ action: () async throws -> Void) async {
         isWorking = true

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>DualVitals</string>
+	<string>Longroad</string>
 	<!-- 阶段 5 copy-en：与主 app 同一组本地化（`WidgetLanguage` 按它解析首选本地化）。 -->
 	<key>CFBundleLocalizations</key>
 	<array>

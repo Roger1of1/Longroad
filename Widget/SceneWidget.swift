@@ -5,11 +5,12 @@ import WidgetKit
 
 /// 山坡小人组件（规格 10.6）：五个家族 + StandBy（沿用 systemSmall）。
 ///
-/// - kind 沿用 Task 1 占位组件的字符串：已加到桌面的组件升级后原地换成场景，不用重新添加。
+/// - kind 从 Task 1 占位组件起一直沿用，只在改名 Longroad 时随 bundle id 换过一次（裁定 R-P6-33；新 bundle id 本来就是新组件）。
+///   此后不再改：已加到桌面的组件升级后原地更新，不用重新添加。
 /// - 全组件只有一个 `widgetURL`，指向 app 屏；可点的只有专注按钮与小人（`Button(intent:)`）。
 /// - `contentMarginsDisabled`：场景铺满，天空画到边（StandBy 移除容器背景后仍完整）。
 struct SceneWidget: Widget {
-    static let kind = "com.thinkspace.dualvitals.widget.scene"
+    static let kind = "com.longroad.app.widget.scene"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: SceneTimelineProvider()) { entry in

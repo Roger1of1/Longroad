@@ -17,7 +17,7 @@ import Storage
 ///
 /// 维护结束之后的那次触发 2（结算、场景刷新、回填）由调用方另起（它要进闸，不能在维护里跑）。
 public enum BackupImport {
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "backup")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "backup")
 
     /// 见类型注释。拒绝时（删除进行中、在飞的流水线挂住）什么都没写，抛 `PipelineMaintenanceRefusal`；表导入的错误原样抛出。
     /// 重放失败不让整次导入失败（`ImportReplay` 自己退回删快照；连删快照也失败只记日志）。

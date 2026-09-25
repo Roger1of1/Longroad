@@ -4,7 +4,7 @@ import AppIntents
 ///
 /// 短语的源语言是英文（开发语言 en，阶段 5 copy-en），简体中文短语在 `App/AppShortcuts.xcstrings`（沿用阶段 3 的中文说法），
 /// 短标题在 `Shared/Localizable.xcstrings`。
-struct DualVitalsShortcuts: AppShortcutsProvider {
+struct LongroadShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: StartReadingFocusIntent(),

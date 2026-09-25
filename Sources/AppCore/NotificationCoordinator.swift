@@ -51,7 +51,7 @@ public actor NotificationCoordinator {
     private let weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)?
     /// 通知文案的语言（阶段 5 copy-en；组合根在边界上决定）。记录里只存结构化的四要素，调度时按它渲染。
     private let language: CopyLanguage
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "notification-decisions")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "notification-decisions")
     /// 串行队列的队尾。
     private var queueTail: Task<Void, Never>?
 
@@ -120,7 +120,7 @@ public actor NotificationCoordinator {
     public static func recordFeedback(
         store: VitalsStore, defaults: SharedDefaults, notificationID: String, useful: Bool, at: Date
     ) async throws -> NotificationFeedback? {
-        let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "notification-decisions")
+        let logger = Logger(subsystem: "com.longroad.app", category: "notification-decisions")
         try await confirmDeliveredWeekly(store: store, defaults: defaults, at: at)
         guard let record = try await sentRecords(store: store).last(where: { $0.id == notificationID }) else {
             logger.notice("反馈的通知 \(notificationID, privacy: .private(mask: .hash)) 不在已送出记录里，忽略")

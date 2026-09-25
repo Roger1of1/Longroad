@@ -11,7 +11,7 @@ struct KeychainClientCredentialTests {
 
     @Test("KeychainCredentialStore 遵守 WhoopClientCredentialWriting、存取往返（secret 为空按公共客户端删掉旧 secret）")
     func conformsAndRoundTrips() throws {
-        let store = KeychainCredentialStore(service: "com.thinkspace.dualvitals.tests.\(UUID().uuidString)")
+        let store = KeychainCredentialStore(service: "com.longroad.app.tests.\(UUID().uuidString)")
         let writer: any WhoopClientCredentialWriting = store
         let credentials: any WhoopCredentialStore = store
         defer { try? store.removeAll() }

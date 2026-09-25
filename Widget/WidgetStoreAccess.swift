@@ -6,7 +6,7 @@ import WidgetCore
 /// widget 进程读库的生产装配（规格 11.6）：App Group 容器 → 存储 URL（只拼路径，不建目录）→ schema 标记比对 →
 /// `VitalsSchema.readOnlyContainer` → `ReadOnlyVitalsStore`。编排与全部分支在 `WidgetCore.SceneWidgetLoader`（有测试），这里只接线。
 enum WidgetStoreAccess {
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals.widget", category: "store")
+    private static let logger = Logger(subsystem: "com.longroad.app.widget", category: "store")
 
     static func loader() -> SceneWidgetLoader {
         SceneWidgetLoader(

@@ -4,12 +4,12 @@ import Foundation
 import os
 
 /// `BackgroundTaskScheduling` 的生产实现（规格 11.4 触发 4）。`register` 不在协议里：必须在 app 启动完成前调用
-///（`DualVitalsApp.init`），处理器绑到组合根 `AppEnvironment.runBackgroundRefresh()`。
+///（`LongroadApp.init`），处理器绑到组合根 `AppEnvironment.runBackgroundRefresh()`。
 ///
 /// 处理器在一个 `Task` 里跑 AppCore 的 `BackgroundRefreshRunner.run()`（开头重新提交、内含 20 秒网络超时且超时即返回）；
 /// 系统的 expiration handler 取消这个 Task 并以失败结束——`setTaskCompleted` 只调一次（`BackgroundTaskBox` 守着）。
 struct BackgroundTaskAdapter: BackgroundTaskScheduling {
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "bg-task")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "bg-task")
 
     func register(identifier: String, handler: @escaping @Sendable () async -> Bool) {
         let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in

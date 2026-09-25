@@ -22,7 +22,7 @@ public struct ActionLineReader: Sendable {
     private let calendar: Calendar
     /// 字幕行的语言（阶段 5 copy-en；决定只带语言中立的一行，这里按它渲染）。
     private let language: CopyLanguage
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "action")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "action")
 
     public init(store: VitalsStore, calendar: Calendar, language: CopyLanguage) {
         self.store = store

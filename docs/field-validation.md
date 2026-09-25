@@ -3,6 +3,11 @@
 规格第 18 节的清单。每项做完后把结果写在这里 —— 这些数字会回头改动规格里的
 参数（重试间隔、CUSUM 的 AR(1) 系数、后台交付频率），所以必须留痕。
 
+> **2026-09-25 改名 Longroad（阶段 6 计划裁定 R-P6-33）**：下文的 app 名、bundle id、App Group、URL scheme 与 Mac 端工具
+> 已按新名写（`com.longroad.app`、`group.com.longroad.app`、`longroad://whoop/callback`、`lr-inspect`）；已填的记录是改名前在
+> 旧 app 上做的，结论不受影响。新 bundle id 是另一个 app：手机上改名前装的那个的数据不会自动过来，要么从头连 WHOOP 回填，要么在旧 app
+> 里「加密导出备份」、在新 app 里导入（导入不看文件后缀）。WHOOP Developer Dashboard 要先登记新的 Redirect URI。
+
 ## 0. 核实 WHOOP 周期模型：周期 = 入睡 → 下次入睡，recovery 属周期首
 
 **最该先验的一项。这项的结果直接决定 `CycleSelection.latest`、`DayBoundary.mainSleep`、
@@ -53,7 +58,7 @@
 两边对上才算第 0 项做完。装 Debug 构建到真机（`DEVELOPMENT_TEAM=… ./tools/generate-project.sh` 后 Xcode 选真机运行）。
 
 1. 首启引导里连上 WHOOP（设置页「WHOOP」一节：粘贴 Client ID / Secret →「保存并连接 WHOOP」→ 登录授权；Developer Dashboard 的
-   Redirect URI 登记 `dualvitals://whoop/callback`），并允许读取健康数据。
+   Redirect URI 登记 `longroad://whoop/callback`），并允许读取健康数据。
 2. 起床后 10 分钟内、打开 app **之前**先跑上面的 `whoop_probe.py raw` 几条（打开 app 会触发结算）。
 3. 打开 app → 左上角齿轮 → 设置页最下面「调试（仅开发构建）」。先点「手动结算一次并刷新场景」，记下它回的那句
    （`settled` / `pending` / `provisional` / `noData` / `needsReauthorization`）。
@@ -72,20 +77,20 @@
    等的原因原样在摘要里，连续三个清晨都没有意外的 `degraded` 才算稳定。「今天的 reload 计数」核对第 13 项的预算。
 7. 连续 ≥3 个清晨重复 2–6，结论填上面的二选一。
 
-### 0c. 在 Mac 上对全部入库历史逐周期核对（`dv-inspect`）
+### 0c. 在 Mac 上对全部入库历史逐周期核对（`lr-inspect`）
 
-调试页只看最新两个周期；`dv-inspect` 把手机上的库拷到 Mac，在**全部**入库周期上逐条核三件事——`cycle.start` 与最近一次非小睡入睡相差
+调试页只看最新两个周期；`lr-inspect` 把手机上的库拷到 Mac，在**全部**入库周期上逐条核三件事——`cycle.start` 与最近一次非小睡入睡相差
 是否 ≤ 30 分钟、recovery 的 `sleep_id` 指向周期首还是周期末那一觉、strain 是否属于 [主睡眠结束, 下一周期开始) 的白天——给出
 「方向对 / 方向反 / 混合 / 无法判定」与反例清单（报告第 2 节）。用法见 README「真实数据核对」：
 
     tools/pull-device-store.sh
-    swift run -c release dv-inspect <脚本打印的目录> > report.md
+    swift run -c release lr-inspect <脚本打印的目录> > report.md
 
 它只核入库之后的关系，`/v2/cycle` 的排列顺序与开放周期 `updated_at` 是否在变仍按 0 / 0b 看。连续 ≥ 3 个清晨都是「方向对」且反例清单为空，
 与 0b 的结论一致，才在上面的二选一里勾「文档模型成立」。
 
-拷库脚本同时拷 App Group 的用户设置（`Library/Preferences/group.com.thinkspace.dualvitals.plist`：假日区域、换设备日期、VO2 max 校准），
-`dv-inspect` 按它建行（阶段 4 收口）。报告头的「用户设置 / 假日区域 / WHOOP 换设备日期」三行要与手机设置页一致；设置页没选区域时手机跟随
+拷库脚本同时拷 App Group 的用户设置（`Library/Preferences/group.com.longroad.app.plist`：假日区域、换设备日期、VO2 max 校准），
+`lr-inspect` 按它建行（阶段 4 收口）。报告头的「用户设置 / 假日区域 / WHOOP 换设备日期」三行要与手机设置页一致；设置页没选区域时手机跟随
 iPhone 的「地区」，Mac 读不到，报告默认取这台 Mac 的地区——两者不同就加 `--region <XX>` 重出报告。头里出现「⚠ 用户设置：没有」说明 plist 没拷到
 （刚改过设置的话先把 app 从后台划掉再拷）。
 
@@ -106,7 +111,7 @@ iPhone 的「地区」，Mac 读不到，报告默认取这台 Mac 的地区—�
 - 那一夜前后的周期：□ 前一周期的 `end` = 再下一夜的入睡（跨约 48 h，实际 ___ h）——**假设成立**
   □ 另有一个覆盖没戴那一夜的周期（`id` ___、`start` ___、`end` ___）——假设不成立　□ 其它 ___
 - 延长周期的 `score.strain`：___（与前后几天的单日 strain 比：□ 明显更高，跨天累积　□ 与单日相当）
-- app 入库之后（`dv-inspect` 第 1 节缺失图、第 3 节逐日表）：延长周期那一格 □ `CSRA·`/`CSRAJ`，没戴的那一夜 □ `·····`（整夜没有周期），
+- app 入库之后（`lr-inspect` 第 1 节缺失图、第 3 节逐日表）：延长周期那一格 □ `CSRA·`/`CSRAJ`，没戴的那一夜 □ `·····`（整夜没有周期），
   第 3 节该处 □ 一行「占位」；
   它的 Apple 日聚合窗长 ___ h（应 ≤ 18 h；> 18 h 说明是修正前落的旧口径记录，第 1 节会标「旧口径多日窗」，
   回填服务的白天窗口径修订会按现行窗重拉）。
@@ -122,7 +127,7 @@ iPhone 的「地区」，Mac 读不到，报告默认取这台 Mac 的地区—�
 命令：
 
     export WHOOP_CLIENT_ID=...
-    export WHOOP_REDIRECT_URI="dualvitals://whoop/callback"
+    export WHOOP_REDIRECT_URI="longroad://whoop/callback"
     python3 tools/whoop_probe.py pkce-test
 
 - 日期：
@@ -206,12 +211,12 @@ iPhone 的「地区」，Mac 读不到，报告默认取这台 Mac 的地区—�
 - 有没有被判为 `otherAppleDevice` 的来源（日志另有一条 notice）：□ 没有　□ 有，是 ___（耳机测的心率？）
 - `restingHeartRate`、`vo2Max` 这类派生量的样本是否带 `productType`（不带又没有 `device` 会判不出设备而被挡掉）：□ 带　□ 不带
 - WHOOP 写入的来源标识形态（规格假设 `com.whoop.iphone`）：___
-- 升级后第一次回填触发的来源分类重读：日志「来源分类重读：… 条日聚合待重拉，读到 … 条、有变化 … 条」；之后 `dv-inspect` 第 1 节步速有值的天数 ___ / ___
+- 升级后第一次回填触发的来源分类重读：日志「来源分类重读：… 条日聚合待重拉，读到 … 条、有变化 … 条」；之后 `lr-inspect` 第 1 节步速有值的天数 ___ / ___
 
 ## 5c. Apple 日间静息心率的样本时刻与「手表有没有记心率」
 
 实地核对 1 里日间 RHR 只有 10 / 88 天有值。**核对下来不是取值规则的问题**：这 10 天正是白天窗里手表心率桶数 > 0 的 10 天（10 / 10），
-其余 78 天心率桶数都是 0（字段非空、值为 0——`dv-inspect` 旧的「心率桶数 88」数的是字段非空，已改成分开写「> 0 的天数」「≥ 120 桶的天数」
+其余 78 天心率桶数都是 0（字段非空、值为 0——`lr-inspect` 旧的「心率桶数 88」数的是字段非空，已改成分开写「> 0 的天数」「≥ 120 桶的天数」
 「日间 RHR 天数」）；同期站立时长 79 / 88 天有值。也就是说那 78 天手表没有记下白天心率（没戴、只戴了很短时间，或省电模式 / 关了心率测量——
 省电模式下手表不做后台心率，站立照记），Apple 当天也就算不出 RHR。跨源 RHR 一致性检查（两源各需 28 日窗内 ≥ 14 个值）因此一直判不出；
 这要等手表真的每天记心率，改不了取值规则。
@@ -437,19 +442,19 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
 
 按 app 设语言（`AppLanguage` / `WidgetLanguage` 都读各自 bundle 的 `preferredLocalizations`）：
 
-- 系统语言英文、「设置 → DualVitals → 语言」改简体中文：app 重启后字幕、通知、方法页是中文：□ 是　□ 否；
-  桌面组件自己的字（坡度词、占位「打开 DualVitals」、专注按钮、组件库里的名字）也是中文：□ 是　□ 否（否 = 扩展没跟随 app 的语言设置，
+- 系统语言英文、「设置 → Longroad → 语言」改简体中文：app 重启后字幕、通知、方法页是中文：□ 是　□ 否；
+  桌面组件自己的字（坡度词、占位「打开 Longroad」、专注按钮、组件库里的名字）也是中文：□ 是　□ 否（否 = 扩展没跟随 app 的语言设置，
   改为快照里记渲染语言、widget 照它出字）
 - 系统语言中文、app 改英文：同上反向：□ 一致　□ 不一致 ___
 - 改语言后、app 还没重新打开之前，组件字幕仍是旧语言：□ 是（预期）　□ 否；打开 app 一次后换成新语言：□ 是　□ 否
-- Siri / 快捷指令：英文 "Start reading focus in DualVitals"、中文「用 DualVitals 开始读书专注」都能唤起：□ 是　□ 否；
+- Siri / 快捷指令：英文 "Start reading focus in Longroad"、中文「用 Longroad 开始读书专注」都能唤起：□ 是　□ 否；
   快捷指令 app 里三条短标题跟随语言：□ 是　□ 否
 - HealthKit 授权页的用途说明跟随语言（`InfoPlist.xcstrings`）：□ 是　□ 否
 
 ## 19. 一眼坡度与体感（实地核对 1，裁定 R-F1：SWC 带每日 28 日滚动）
 
 R-F1 之后（`ModelEngine` 2.10.0），同一份真机数据上 7 日均值落在带下的可评估日从六成降到一成多、最长带下段从 10 天降到 3 天
-（`docs/replay-results.md` 13.3）。再攒四周以后用 `dv-inspect` 第 3 节核对：
+（`docs/replay-results.md` 13.3）。再攒四周以后用 `lr-inspect` 第 3 节核对：
 
 - 可评估日的带下 / 带内 / 带上：___ / ___ / ___；最长带下段 ___ 天
 - 坡度档 平地 / 缓坡 / 上坡 / 陡坡 / 缺档：___ / ___ / ___ / ___ / ___

@@ -47,7 +47,7 @@ final class ErasureRig: Sendable {
         tombstone = ErasureTombstone(defaults: UserDefaults(suiteName: tombstoneName) ?? .standard)
         exportDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("DataErasureTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
-        try Data([1]).write(to: exportDirectory.appendingPathComponent("DualVitals-20260924.dvbackup"))
+        try Data([1]).write(to: exportDirectory.appendingPathComponent("Longroad-20260924.lrbackup"))
         try Data([2]).write(to: exportDirectory.appendingPathComponent("unrelated.txt"))
         let diagnosticsDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("DataErasureTests-Diagnostics-\(UUID().uuidString)", isDirectory: true)
@@ -447,9 +447,11 @@ struct DataErasureTests {
 
     @Test("导出文件名的判定")
     func exportFileNames() {
-        #expect(DataErasureService.isExportFile("DualVitals-20260924.dvbackup"))
-        #expect(!DataErasureService.isExportFile("DualVitals-20260924.txt"))
-        #expect(!DataErasureService.isExportFile("backup.dvbackup"))
+        #expect(AppCoreConstants.DataRights.exportFilePrefix == "Longroad-")
+        #expect(AppCoreConstants.DataRights.exportFileExtension == "lrbackup")
+        #expect(DataErasureService.isExportFile("Longroad-20260924.lrbackup"))
+        #expect(!DataErasureService.isExportFile("Longroad-20260924.txt"))
+        #expect(!DataErasureService.isExportFile("backup.lrbackup"))
     }
 }
 

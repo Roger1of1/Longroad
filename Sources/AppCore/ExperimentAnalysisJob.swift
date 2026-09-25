@@ -36,7 +36,7 @@ public struct ExperimentAnalysisJob: WeeklyJob {
     private let defaults: SharedDefaults
     private let calendar: Calendar
     private let now: @Sendable () -> Date
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "experiment")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "experiment")
 
     /// 周序号换不成日期（不可能的公历配置）。
     public struct WeekStartUnavailable: Error, Equatable {

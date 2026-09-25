@@ -24,7 +24,7 @@ public struct WhoopAccessRevoker: Sendable {
 
     private let tokenProvider: any AccessTokenProviding
     private let transport: any APIDeleteTransport
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-revoke")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "whoop-revoke")
 
     public init(tokenProvider: any AccessTokenProviding, transport: any APIDeleteTransport) {
         self.tokenProvider = tokenProvider

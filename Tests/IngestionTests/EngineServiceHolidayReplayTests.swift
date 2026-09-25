@@ -47,8 +47,8 @@ struct EngineServiceHolidayReplayTests {
         let base = HolidayCalendar(region: "CN", coveredYears: [2026], restDays: ["2026-10-01"], makeUpWorkdays: [], sources: [])
         let identity = HolidayTableIdentity(base)
         #expect(identity.region == "CN" && identity.coveredYears == [2026])
-        #expect(identity.contentDigest == "8aaec32865ad42ac376feee905f3cc031bb1d0e58522b13a8b255f8ced78ed1b")
-        #expect(HolidayTableIdentity(.weekdayOnly).contentDigest == "d82d28dbb80af3f9a47a310fd40951da219e294e96247a92b104c5ccf2b4c271")
+        #expect(identity.contentDigest == "ecafa98a239d3172022140447d75de0f6fa553ebe9f210024ba75a8c8a166582")
+        #expect(HolidayTableIdentity(.weekdayOnly).contentDigest == "baca5731e1b1b0f4d1f418b08ec55d3585274e21c01d290e9048ecafe1860d54")
 
         let cited = HolidayCalendar(
             region: "CN", coveredYears: [2026], restDays: ["2026-10-01"], makeUpWorkdays: [],
@@ -67,7 +67,7 @@ struct EngineServiceHolidayReplayTests {
             #expect(HolidayTableIdentity(variant) != identity, "\(variant.region) \(variant.coveredYears)")
         }
         #expect(
-            HolidayTableIdentity(variants[3]).contentDigest == "612516cb5ad03fc2aa7dde9b3811cfda971e6727424f83f15079d3d81bcf5b73"
+            HolidayTableIdentity(variants[3]).contentDigest == "835c8790467183882964415991ded9e92a2d05b277e94aab78ab4284ef1e7f80"
         )
     }
 

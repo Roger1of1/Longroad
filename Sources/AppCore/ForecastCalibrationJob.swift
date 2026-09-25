@@ -26,7 +26,7 @@ public struct ForecastCalibrationJob: WeeklyJob {
     private let defaults: SharedDefaults
     private let calendar: Calendar
     private let now: @Sendable () -> Date
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "forecast")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "forecast")
     private static let secondsPerWeek: TimeInterval = 7 * 86_400
 
     /// - `calendar`：与运行器同一个日历（周一换周）；组合根传 app 的日历。

@@ -10,7 +10,7 @@ struct OnboardingScreen: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var step: OnboardingStep = DebugLaunchScreen.onboardingStep ?? OnboardingFlow.first
     @State private var isWorking = false
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "onboarding")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "onboarding")
 
     var body: some View {
         NavigationStack {

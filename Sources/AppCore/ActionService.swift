@@ -92,7 +92,7 @@ public actor ActionService {
     let lifeTable: LifeTable?
     let now: @Sendable () -> Date
     let calendar: Calendar
-    let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "action")
+    let logger = Logger(subsystem: "com.longroad.app", category: "action")
     /// `engineRun` 的 detail 是 `EngineService` 的默认日期口径（其中没有日期），用普通解码器。
     static let engineRunDecoder = JSONDecoder()
     /// 串行队列的队尾。

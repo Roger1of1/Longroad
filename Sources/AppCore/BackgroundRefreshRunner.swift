@@ -20,7 +20,7 @@ public actor BackgroundRefreshRunner {
     private let timeout: TimeInterval
     /// 运维计数（诊断包，阶段 5 C 线）写到这里；nil = 不记。
     private let statsDefaults: SharedDefaults?
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "background-refresh")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "background-refresh")
 
     /// - `timeout`：任务内网络超时，默认 `AppCoreConstants.Background.networkTimeout`（20 秒）；测试可缩短。
     /// - `statsDefaults`：后台刷新计数（`BackgroundRefreshStats`）写进的 App Group defaults；nil = 不记。

@@ -43,7 +43,7 @@ struct AuthorizationTests {
     func stateLength() {
         let request = AuthorizationRequest(
             clientID: "abc", scopes: AuthorizationRequest.defaultScopes,
-            redirectURI: "dualvitals://whoop/callback",
+            redirectURI: "longroad://whoop/callback",
             state: AuthorizationRequest.generateState(), pkce: PKCE.generate()
         )
         #expect(request.state.count == 8)
@@ -54,7 +54,7 @@ struct AuthorizationTests {
         let pkce = PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
         let request = AuthorizationRequest(
             clientID: "client-1", scopes: ["read:recovery", "offline"],
-            redirectURI: "dualvitals://whoop/callback", state: "abcd1234", pkce: pkce
+            redirectURI: "longroad://whoop/callback", state: "abcd1234", pkce: pkce
         )
         let url = try #require(request.url)
         let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
@@ -66,7 +66,7 @@ struct AuthorizationTests {
         #expect(components.path == "/oauth/oauth2/auth")
         #expect(items["response_type"] == "code")
         #expect(items["client_id"] == "client-1")
-        #expect(items["redirect_uri"] == "dualvitals://whoop/callback")
+        #expect(items["redirect_uri"] == "longroad://whoop/callback")
         #expect(items["state"] == "abcd1234")
         #expect(items["code_challenge"] == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
         #expect(items["code_challenge_method"] == "S256")
@@ -85,14 +85,14 @@ struct AuthorizationTests {
     @Test("回调解析出授权码")
     func parsesCode() throws {
         // swiftlint:disable:next force_unwrapping — 测试内的字面量 URL
-        let url = try #require(URL(string: "dualvitals://whoop/callback?code=THE_CODE&state=abcd1234"))
+        let url = try #require(URL(string: "longroad://whoop/callback?code=THE_CODE&state=abcd1234"))
         let code = try AuthorizationCallback.parse(url, expectedState: "abcd1234")
         #expect(code == "THE_CODE")
     }
 
     @Test("state 不匹配即拒绝，防 CSRF")
     func rejectsStateMismatch() throws {
-        let url = try #require(URL(string: "dualvitals://whoop/callback?code=X&state=WRONG"))
+        let url = try #require(URL(string: "longroad://whoop/callback?code=X&state=WRONG"))
         #expect(throws: WhoopError.needsReauthorization) {
             _ = try AuthorizationCallback.parse(url, expectedState: "abcd1234")
         }
@@ -100,7 +100,7 @@ struct AuthorizationTests {
 
     @Test("回调里带 error 时抛出")
     func rejectsErrorCallback() throws {
-        let url = try #require(URL(string: "dualvitals://whoop/callback?error=access_denied&state=abcd1234"))
+        let url = try #require(URL(string: "longroad://whoop/callback?error=access_denied&state=abcd1234"))
         #expect(throws: WhoopError.needsReauthorization) {
             _ = try AuthorizationCallback.parse(url, expectedState: "abcd1234")
         }
@@ -108,7 +108,7 @@ struct AuthorizationTests {
 
     @Test("没有 code 时抛出")
     func rejectsMissingCode() throws {
-        let url = try #require(URL(string: "dualvitals://whoop/callback?state=abcd1234"))
+        let url = try #require(URL(string: "longroad://whoop/callback?state=abcd1234"))
         #expect(throws: WhoopError.needsReauthorization) {
             _ = try AuthorizationCallback.parse(url, expectedState: "abcd1234")
         }

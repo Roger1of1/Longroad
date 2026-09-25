@@ -17,7 +17,7 @@ public enum HolidayRegion {
     /// 同上，当月第几日。
     public static let renewalReminderDay = 1
 
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "holiday")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "holiday")
 
     /// 解析出的区域一定是 `HolidayCalendar.bundledRegions` 之一，或 WORLD。
     /// 可用集合里带上 WORLD：设置页显式选了 WORLD（寿命表用世界表）时假日表也只判星期，不越过设置去用设备地区——

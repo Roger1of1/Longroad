@@ -64,7 +64,7 @@ public actor WhoopSession {
     private let credentials: any WhoopCredentialStore
     private let transport: any TokenTransport
     private let now: @Sendable () -> Date
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-session")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "whoop-session")
 
     private var refreshTask: Task<String, any Error>?
     public private(set) var needsReauthorization = false
@@ -158,7 +158,11 @@ public actor WhoopSession {
         logger.info("WHOOP 已断开：Keychain 里的令牌与 client 凭据已删除")
     }
 
-    public static let redirectURI = "dualvitals://whoop/callback"
+    /// OAuth 回调：与 WHOOP Developer Dashboard 登记的 Redirect URI 逐字相同（改名 Longroad 时换过，裁定 R-P6-33）。
+    /// scheme 与 app 的 URL scheme（`App/Info.plist`、`AppCoreConstants.Links.appScheme`）同一个，`AppLinkTests` 核对。
+    public static let redirectURI = "longroad://whoop/callback"
+    /// `ASWebAuthenticationSession` 截获回调用的 scheme（`WebAuthenticator`）：`redirectURI` 的 scheme。
+    public static let callbackScheme = "longroad"
 
     // MARK: - 私有
 

@@ -42,7 +42,7 @@ public enum FocusToggle {
             do {
                 _ = try await focus.start(kind: nil, rhythm: nil, route: .widgetButton)
             } catch AppCoreError.sessionAlreadyActive {
-                Logger(subsystem: "com.thinkspace.dualvitals", category: "focus")
+                Logger(subsystem: "com.longroad.app", category: "focus")
                     .notice("组件按钮开始专注时已有会话进行中（并发开始），只刷新组件")
                 await focus.refreshWidgetForButton()
                 return .none

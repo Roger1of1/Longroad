@@ -39,7 +39,7 @@ struct FeatureRowDigestTests {
         let after = FeatureRowDigest.prefixDigests(of: marked, at: [0, 1, 2, 3])
         #expect(before[0] == after[0] && before[1] == after[1])
         #expect(before[2] != after[2] && before[3] != after[3])
-        #expect(String(decoding: FeatureRowDigest.domain, as: UTF8.self) == "DualVitals.FeatureRowDigest.v3")
+        #expect(String(decoding: FeatureRowDigest.domain, as: UTF8.self) == "Longroad.FeatureRowDigest.v3")
     }
 
     @Test("前缀性质：第 i 个摘要只取决于 rows[0...i]——改第 5 行，0…4 的摘要不变、5 及之后全变；越界下标不出现")

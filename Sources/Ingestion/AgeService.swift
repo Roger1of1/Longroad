@@ -42,7 +42,7 @@ public actor AgeService: AgeSettling {
     private let lifeTable: LifeTable
     private let health: any HealthSummarising
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "age")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "age")
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()

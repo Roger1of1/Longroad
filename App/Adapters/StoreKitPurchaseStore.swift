@@ -11,10 +11,10 @@ import StoreKit
 /// - `updates`：`Transaction.updates`，已验证的 `finish()` 后交出一次（组合根在启动时开一次，`EntitlementService.listenForUpdates`）。
 ///   启动时先把 `Transaction.unfinished` 里已验证的 finish 掉（上次进程在 finish 之前被杀）。
 ///
-/// 本地测试：DualVitals scheme 的运行动作挂着 `App/StoreKit/DualVitals.storekit`（`project.yml`），从 Xcode 运行即用本地商品，
+/// 本地测试：Longroad scheme 的运行动作挂着 `App/StoreKit/Longroad.storekit`（`project.yml`），从 Xcode 运行即用本地商品，
 /// 不需要 App Store Connect。
 struct StoreKitPurchaseStore: PurchaseStoreProviding {
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "storekit")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "storekit")
 
     func transactions() async throws -> [EntitlementTransaction] {
         var mapped: [EntitlementTransaction] = []

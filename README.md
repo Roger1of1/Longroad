@@ -1,4 +1,6 @@
-# DualVitals
+# Longroad
+
+Longroad (codename during development: DualVitals)
 
 Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备端，iOS 27 / watchOS 27，Swift 6.2 + SwiftUI + SwiftData。
 
@@ -8,14 +10,16 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 
 ## 项目状态
 
+**改名**（2026-09-25，[阶段 6 计划](docs/superpowers/plans/2026-09-24-phase6-graybox-ui.md)裁定 R-P6-33）：产品名 Longroad（App Store 名「Longroad: Daily Readiness」），标识符前缀 `com.longroad.app`（App Group `group.com.longroad.app`，URL scheme `longroad://`，WHOOP 回调 `longroad://whoop/callback`，内购 `com.longroad.app.unlock` / `.trial14`），包 `LongroadKit`，Mac 工具 `lr-inspect`；同时加入应用图标（`App/Assets.xcassets`）。新 bundle id 是另一个 app：改名前装在手机上的那个的数据要经加密导出 / 导入迁移。
+
 阶段 1–3 已合入；阶段 4 的后端算法全部完成（2026-09-24）：个人随机化实验（按读段抽臂、中心化回归 + 滞后 7 天 Newey–West、置信序列与三态）、
 精神预报自评校准、公共假日（CN / GB / JP 静态表，US 按 OPM 规则生成、不过期）、WHOOP 换设备、δ_level 第 12 周重选、跨源 RHR 一致性检查、通知决策，以及
 确认层冻结上限 28 天（R4-5-1）、`.regressionOnly` 的全矩阵 Joseph 更新（R4-5-2）与规格 12 的模型状态损坏兜底（坏了的特征回退到上一周的
 状态或重新初始化并标「校准中」）；实地核对 1 之后 SWC 带建立后每天以最近 28 行重算（R-F1），长期层加夜间 ln rMSSD（R-F2：专用趋势滤波器、MCID 0.075，比 4 周更长的 HRV 趋势进周报）——`ModelEngine` 2.11.0。阶段 4b 动作引擎（规格第 8 节，`ActionEngine` 1.0.0）已合入：结算后的日动作
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
-回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `DualVitalsKit`：
-15 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-17 个测试 target 共 2,514 个测试（默认快速套件跑其中 2,508 个，6 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`DualVitalsUITests`）。
+回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `LongroadKit`：
+15 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
+17 个测试 target 共 2,516 个测试（默认快速套件跑其中 2,510 个，6 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；
@@ -40,9 +44,9 @@ ln rMSSD 8 周缓慢下降 −0.12 的长期层检出 20%（同窗背景 3%）�
 |---|---|
 | [docs/superpowers/specs/](docs/superpowers/specs/) | 设计规格。唯一的真相来源。 |
 | [research/](research/) | 支撑规格的调研原始材料：六角度文献与行业调研、18 份对抗验证裁定、完整性批评、5 份补漏调研。每条结论带来源 URL。 |
-| [project.yml](project.yml) / [tools/generate-project.sh](tools/generate-project.sh) | Xcode 工程声明（xcodegen）：app、widget extension 与 UI 测试（`DualVitalsUITests`）三个 target。`DualVitals.xcodeproj` 是生成物、不进仓库；改工程只改 `project.yml` 再跑脚本。 |
+| [project.yml](project.yml) / [tools/generate-project.sh](tools/generate-project.sh) | Xcode 工程声明（xcodegen）：app、widget extension 与 UI 测试（`LongroadUITests`）三个 target。`Longroad.xcodeproj` 是生成物、不进仓库；改工程只改 `project.yml` 再跑脚本。 |
 | [tools/whoop_probe.py](tools/whoop_probe.py) | WHOOP API v2 运行时行为实测脚本（PKCE 裁定、SCORED 延迟分布）。实现前第一周跑。 |
-| [tools/pull-device-store.sh](tools/pull-device-store.sh) / `dv-inspect` | Mac 端真实数据核对：把手机上的库拷到本机，在全部历史上跑引擎、出 Markdown 核对报告。用法见下文「真实数据核对」。 |
+| [tools/pull-device-store.sh](tools/pull-device-store.sh) / `lr-inspect` | Mac 端真实数据核对：把手机上的库拷到本机，在全部历史上跑引擎、出 Markdown 核对报告。用法见下文「真实数据核对」。 |
 | [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，第 0–19 项（含 0b–0d、3b、5b、5c、14b）。第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在；第 12–15 项在阶段 3 工程建成后第一周做。 |
 | [docs/phase2-carryover.md](docs/phase2-carryover.md) | 阶段 1 审查里裁定留到阶段 2 的发现，按后果排序。含三条结构性隐患。 |
 | [docs/phase3-carryover.md](docs/phase3-carryover.md) | 阶段 2 三个审查闸口裁定留到阶段 3 的发现。第一节十条不做就会错。 |
@@ -70,32 +74,32 @@ ln rMSSD 8 周缓慢下降 −0.12 的长期层检出 20%（同窗背景 3%）�
 全量重放——引擎版本、档案、WHOOP 换设备日期、假日表——为全部天重写 `engineRun`，让更早的天也换成新口径（阶段 4 收口），`finding` 与
 `degraded` 仍只写新天，不重复推送；新天里重算的「上次最后一行」与同日重跑的目标不重记已记过的：`degraded` 按 (周期, key)（R-A28），`finding` 按 (周期, 层, 特征键, 内容；忽略行下标)——内容变了的精化照落（R-P5-C3）。`finding` 带发现所在周期的开始时刻，周报的「4 周作废」按它判龄。
 
-## 真实数据核对（Mac 端 `dv-inspect`）
+## 真实数据核对（Mac 端 `lr-inspect`）
 
 把手机上 app 的库拷到这台 Mac，在真实历史上跑一遍引擎，出一份核对报告。**数据只在本机处理**：拷贝落在本地临时目录，
-`dv-inspect` 先把它再拷一份临时副本才打开（原始拷贝一个字节不动），报告写标准输出。
+`lr-inspect` 先把它再拷一份临时副本才打开（原始拷贝一个字节不动），报告写标准输出。
 
 ```sh
-# 1. 手机连上这台 Mac、解锁；先把 DualVitals 从后台划掉（拷到的 -wal 与主文件才是同一时刻的快照）。
+# 1. 手机连上这台 Mac、解锁；先把 Longroad 从后台划掉（拷到的 -wal 与主文件才是同一时刻的快照）。
 tools/pull-device-store.sh                 # 自动选第一台可用 iPhone，拷到 mktemp 目录；-d <设备> 指定设备，-o <目录> 指定目标（新的或空的目录）
 # 2. 出报告（release 构建：生产校准预算 10⁴ 条 AR(1) 路径，debug 构建慢十几倍）
-swift run -c release dv-inspect <上一步打印的目录> > report.md
+swift run -c release lr-inspect <上一步打印的目录> > report.md
 # 3. 用完删掉（里面是健康数据）
 rm -rf <那个目录> report.md
 ```
 
-- 拷的是 App Group `group.com.thinkspace.dualvitals` 下的 `VitalsStore/`（`default.store` 与 `-wal` / `-shm` / `schema-version`），
+- 拷的是 App Group `group.com.longroad.app` 下的 `VitalsStore/`（`default.store` 与 `-wal` / `-shm` / `schema-version`），
   用 `xcrun devicectl device copy from --domain-type appGroupDataContainer`。拷不到 `-wal` 也能读，只是最后一次 checkpoint 之后的写入会丢，报告头里提示。
 - 用户设置（假日区域、WHOOP 换设备日期、VO2 max 校准）存在 App Group 的 UserDefaults 里、不在库里：脚本把
-  `Library/Preferences/group.com.thinkspace.dualvitals.plist` 一并拷到 `default.store` 旁边，`dv-inspect` 自动读（`--settings <plist>` 可指定），
+  `Library/Preferences/group.com.longroad.app.plist` 一并拷到 `default.store` 旁边，`lr-inspect` 自动读（`--settings <plist>` 可指定），
   建行用与手机相同的 `HolidayRegion.calendar(settings:locale:)` 与换设备时刻；报告头列出用到的区域与日期，没有 plist 时按默认并警示。
   设置页没选区域时手机跟随 iPhone 的「地区」，Mac 读不到：默认取这台 Mac 的地区，不同时加 `--region <XX>`。
 - 档案（性别、年龄）与种子默认取库里的引擎快照——与手机上的重放同一口径；手机上还没跑过引擎时用 `--sex male|female --age <年>` 给。
-  `dv-inspect --help` 列出全部选项（`--simulations` 调小校准预算只为快速试跑，报告里会标「非生产值」；`--no-sweep` 跳过最慢的预报常量扫描）。
+  `lr-inspect --help` 列出全部选项（`--simulations` 调小校准预算只为快速试跑，报告里会标「非生产值」；`--no-sweep` 跳过最慢的预报常量扫描）。
 - 报告七节：数据覆盖（条数、时间范围、逐日缺失图）；第 0 项 WHOOP 周期模型方向（`docs/field-validation.md` 第 0 项，逐周期核对 + 反例清单）；
   引擎全量重放（逐日坡度档、急性判定、CUSUM、SWC、降级，红 / 黄年化对照规格「每年约三次」）；各特征的真实分布对照冷启动先验；
   按周重算的基准年龄与各指标贡献；精神预报逐日时刻表与 θ / h / A₁₂ / W₀ / τ 的敏感度（活动识别缺日内桶，报告里写明要什么数据、怎么采）；降级事件直方图。
-- 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/dv-inspect` 只做参数解析与打印；两者都不进 app / widget 的链接集合。
+- 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/lr-inspect` 只做参数解析与打印；两者都不进 app / widget 的链接集合。
 
 ## 本地化
 
@@ -129,14 +133,14 @@ DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 2.5 分
   只在 `DV_SLOW_TESTS=1` 时跑。默认套件里它们显示为 skipped。新加的慢测试照此办理：写一个缩小版，完整版加 `.slowGate`。
 - 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条（debug 构建约 5 分钟）。
 - macOS 上的 debug 构建以 `-O` 编 `ModelEngine`（`Package.swift` 里有缘由），引擎的长序列性质测试因此不必门控；iOS 上的 app 构建不受影响。
-- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `DualVitalsKit-Package` scheme 的 test 段列着全部 17 个测试 target。
+- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `LongroadKit-Package` scheme 的 test 段列着全部 17 个测试 target。
 - **UI 测试**（阶段 6，`UITests/`，XCUITest，现有 3 条冒烟）：app 以 `-DVUITest <场景>`（`fresh` / `lockedExpired` / `unlocked` /
   `unlockedWithHistory`）启动 DEBUG 专用组合——临时库、易失的 defaults 域、内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权，
   不碰 App Group 真数据与真钥匙串；只按 `AccessibilityID` 定位。发布构建里不许有这套工装：`tools/check-release-harness.sh`。
 
 ```sh
 tools/generate-project.sh
-xcodebuild test -project DualVitals.xcodeproj -scheme DualVitals \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:DualVitalsUITests
+xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:LongroadUITests
 tools/check-release-harness.sh                # Release 构建里找不到 DVUITest / UITestComposition / ScriptedPurchaseStore
 ```

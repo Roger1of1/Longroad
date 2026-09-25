@@ -29,7 +29,7 @@ public enum ImportReplay {
         case snapshotDropped
     }
 
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "backup")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "backup")
 
     /// 见类型注释。只有删快照行本身失败（SwiftData 写失败）才抛。
     public static func run(store: VitalsStore, engine: (any EngineRunning)?) async throws -> Outcome {

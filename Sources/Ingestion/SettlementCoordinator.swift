@@ -158,7 +158,7 @@ public actor SettlementCoordinator {
     private let traffic: WhoopTrafficGovernor?
     private let now: @Sendable () -> Date
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "settlement")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "settlement")
 
     /// 当地日的 WHOOP 请求计数；首次用到时从 `budgetStore` 读，之后每次记数都写回。
     private var budget: WhoopRequestBudget?

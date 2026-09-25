@@ -119,6 +119,21 @@ struct MethodsContentTests {
         }
     }
 
+    @Test("题记（裁定 R-P6-33）：两种语言都在——中文原句、英文意译与出处；不带数字（进 catalog，同样过禁用词与译文配对）")
+    func epigraphInBothLanguages() {
+        #expect(MethodsContent.epigraph.zhHans == "路漫漫其修远兮，吾将上下而求索")
+        #expect(MethodsContent.epigraph.en == "The road ahead is long and winding; I will keep searching, high and low.")
+        #expect(MethodsContent.epigraphSource.zhHans.contains("屈原") && MethodsContent.epigraphSource.zhHans.contains("《离骚》"))
+        #expect(MethodsContent.epigraphSource.en.contains("Qu Yuan") && MethodsContent.epigraphSource.en.contains("Li Sao"))
+        for copy in [MethodsContent.epigraph, MethodsContent.epigraphSource] {
+            for language in CopyLanguage.allCases {
+                #expect(!copy.text(language).isEmpty)
+                #expect(!CopyRules.containsDigitsOutsidePlaceholders(copy.text(language)), "\(copy.text(language))")
+            }
+        }
+        #expect(Self.catalog.contains { $0.key == "methods.epigraph" } && Self.catalog.contains { $0.key == "methods.epigraphSource" })
+    }
+
     // MARK: - 夹具
 
     /// 方法页全部句子（标题、正文、免责）。
@@ -126,7 +141,11 @@ struct MethodsContentTests {
         MethodsContent.sections.flatMap { section in
             [CopyEntry("methods.\(section.topic.rawValue).title", section.title)]
                 + section.paragraphs.enumerated().map { CopyEntry("methods.\(section.topic.rawValue).\($0.offset)", $0.element) }
-        } + [CopyEntry("methods.disclaimer", MethodsContent.disclaimer)]
+        } + [
+            CopyEntry("methods.epigraph", MethodsContent.epigraph),
+            CopyEntry("methods.epigraphSource", MethodsContent.epigraphSource),
+            CopyEntry("methods.disclaimer", MethodsContent.disclaimer),
+        ]
     }
 
     /// 中文里用阿拉伯数字、英文里按英语习惯写成词或序号的数（「第 3–4 夜」→「third or fourth night」、「连续两次」等不含数字）。

@@ -8,7 +8,7 @@ import VitalsCore
 /// - 坡面虚线（今晨未打分、临时结算、TRAVEL）时坡度词换成「坡还没定」：虚线在画里是形状，一行字里只能直说，
 ///   否则「缓坡」会冒充今日值（规格 10.6「绝不用旧值冒充今日值」）。
 /// - 天空空白时不给天气符号（规格 10.1「天空平时是空的」）。
-/// - 占位时只有「打开 DualVitals」。
+/// - 占位时只有「打开 Longroad」。
 /// - 字按 widget 进程的语言（阶段 5 copy-en）。
 public struct SceneWidgetInline: Sendable, Equatable {
     /// SF Symbol；nil = 只有字。

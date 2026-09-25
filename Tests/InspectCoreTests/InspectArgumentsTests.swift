@@ -3,7 +3,7 @@ import ModelEngine
 import Testing
 @testable import InspectCore
 
-@Suite("dv-inspect 参数解析")
+@Suite("lr-inspect 参数解析")
 struct InspectArgumentsTests {
 
     @Test("只给目录：默认生产口径（快照档案、生产校准预算、做扫描）")

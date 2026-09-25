@@ -37,7 +37,7 @@ actor ScriptedPurchaseStore: PurchaseStoreProviding {
 
     func products() async throws -> [EntitlementProductInfo] {
         [
-            EntitlementProductInfo(product: .unlock, displayName: "Unlock DualVitals", displayPrice: "$8.99"),
+            EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$8.99"),
             EntitlementProductInfo(product: .trial, displayName: "14-Day Free Trial", displayPrice: "Free"),
         ]
     }

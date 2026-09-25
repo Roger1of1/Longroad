@@ -20,7 +20,7 @@ public struct WhoopAPI: Sendable {
     private let tokenProvider: any AccessTokenProviding
     private let transport: any APITransport
     private let observer: (any WhoopResponseObserving)?
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-api")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "whoop-api")
 
     /// - `observer`：每个响应的状态码与限流头（生产是 `WhoopTrafficGovernor`）；nil = 不观察。
     public init(

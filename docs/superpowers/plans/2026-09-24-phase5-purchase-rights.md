@@ -1,5 +1,7 @@
 # 阶段 5 · B 线：一次性购买的权益与用户数据权利（purchase-rights）
 
+> **2026-09-25 注（阶段 6 计划裁定 R-P6-33，产品改名 Longroad）**：本计划里的反向域名标识符已直接替换为改名后的值（`com.thinkspace.dualvitals…` → `com.longroad.app…`，App Group `group.com.longroad.app`）；其余文字是历史记录，原样保留。
+
 **目标**：美区 App Store，$8.99 一次性解锁 + $0 的 14 天试用（非消耗型，规格指南 3.1.1 允许的非订阅 app 限时免费试用）；
 试用到期、退款后锁定（呈现锁、WHOOP 拉取与引擎暂停）；解锁后自动补齐锁定期间的数据。数据权利：断开 WHOOP（撤销 + 删凭据 + 可选删
 WHOOP 数据）、删除全部数据；两者都经代际闸先停流水线、可断点续做（墓碑）。
@@ -61,24 +63,24 @@ BackgroundTasks / WidgetKit；StoreKit 与系统清理的适配器在 app target
 - `EntitlementAccessTests`（WidgetCoreTests）：与 AppCore 写的是同一份 JSON；锁定时加载器不开库、给 `isLocked` 占位；试用中的时间线截到 `trialEndsAt`。
 - `InstallMarkerTests`：首启删残留凭据、升级（引导已走完）不删、只做一次。
 
-## 4. 隐私政策需要补的句子（提议稿，未发布）
+## 4. 隐私政策需要补的句子（提议稿，未发布；2026-09-25 按改名 Longroad 改了产品名，R-P6-33）
 
 现有承诺逐条核对：无服务器 ✓（撤销请求直接发给 WHOOP，与数据拉取同一条路）；数据只在手机 ✓；只有本人主动操作才导出 ✓；设置里断开 WHOOP 删除手机上的 WHOOP 凭据 ✓（现在另外请 WHOOP 撤销授权）；删除 app 即删除全部数据——Keychain 例外，已由 R-P5-B13 补上。建议补：
 
-> **Purchases and free trial.** DualVitals is a one-time purchase. The 14-day free trial and the unlock are handled entirely by Apple through the App Store. We never see your payment details or Apple ID; the app only receives Apple's signed record of which of the two products you obtained and when, and it checks that record on your phone.
+> **Purchases and free trial.** Longroad is a one-time purchase. The 14-day free trial and the unlock are handled entirely by Apple through the App Store. We never see your payment details or Apple ID; the app only receives Apple's signed record of which of the two products you obtained and when, and it checks that record on your phone.
 >
 > **Disconnecting WHOOP.** When you disconnect WHOOP in Settings, the app asks WHOOP to revoke its access to your WHOOP account and deletes the WHOOP credentials from your phone. You can keep the WHOOP history already on your phone, or choose to delete it together with everything the app calculated from it. Your focus sessions and personal experiment records stay.
 >
-> **Deleting your data.** Settings › Delete All Data removes everything DualVitals stored on your phone, including WHOOP credentials. It does not change data in Apple Health or in your WHOOP account, and it does not cancel your App Store purchase (you can restore it). Deleting the app also deletes its data; if any WHOOP credentials remain in the iOS Keychain after the app is deleted, the app removes them the next time it is installed.
+> **Deleting your data.** Settings › Delete All Data removes everything Longroad stored on your phone, including WHOOP credentials. It does not change data in Apple Health or in your WHOOP account, and it does not cancel your App Store purchase (you can restore it). Deleting the app also deletes its data; if any WHOOP credentials remain in the iOS Keychain after the app is deleted, the app removes them the next time it is installed.
 >
 > **When access ends.** If the trial ends or a purchase is refunded, the app stops fetching WHOOP data and stops analysis until you unlock it; the data already on your phone stays there until you delete it.
 
-## 5. App Store Connect 要配的（owner）
+## 5. App Store Connect 要配的（owner；商品号与显示名已按改名 Longroad 更新，R-P6-33）
 
 | Product ID | 类型 | 价格 | 参考名 / 显示名（en-US） | 家庭共享 |
 |---|---|---|---|---|
-| `com.thinkspace.dualvitals.unlock` | Non-Consumable | $8.99（Tier 对应美区 8.99） | Full Unlock / “Unlock DualVitals” | 关（R-P5-B1） |
-| `com.thinkspace.dualvitals.trial14` | Non-Consumable | Free（$0） | 14-Day Free Trial / “14-Day Free Trial” | 关（不可开） |
+| `com.longroad.app.unlock` | Non-Consumable | $8.99（Tier 对应美区 8.99） | Full Unlock / “Unlock Longroad” | 关（R-P5-B1） |
+| `com.longroad.app.trial14` | Non-Consumable | Free（$0） | 14-Day Free Trial / “14-Day Free Trial” | 关（不可开） |
 
 另：付费开发者账号（个人团队没有 App 内购买能力）；签署付费 app 协议与税务 / 银行；两件商品的审核截图与说明（试用说明写明「14 天后需 $8.99 一次性解锁，不自动扣费」，指南 3.1.1 / 3.1.2）；隐私营养标签「购买」一项（Apple 处理，不与身份关联）。
 

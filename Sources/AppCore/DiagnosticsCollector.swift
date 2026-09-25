@@ -11,7 +11,7 @@ import Storage
 /// 把脱敏诊断报告要的东西从库、App Group 与各服务收拢成 `DiagnosticsInputs`（阶段 5 C 线）。只读：事件表只数 kind、只解 `degraded`
 /// 的 key 与 `settlement` 的（触发, 结果）；不碰引擎输出、结算、原始观测。任何一处读失败只记日志、那一节留空——诊断报告本身不能失败。
 public enum DiagnosticsCollector {
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "diagnostics")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "diagnostics")
 
     /// - `traffic`：WHOOP 闸的状态（`WhoopTrafficGovernor.snapshot()`）；没接为 nil。
     /// - `backfill`：首次回填进度（`BackfillService.progress()`）。

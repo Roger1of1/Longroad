@@ -82,7 +82,7 @@ public actor PipelineGate {
     private var maintenanceDrain: (continuation: CheckedContinuation<Bool, Never>, timer: Task<Void, Never>)?
     /// 交接计数（诊断包，阶段 5 C 线）：进程内、自启动起算。
     private var counters = PipelineGateStatistics()
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "pipeline-gate")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "pipeline-gate")
 
     /// - `handoverTimeout`：新一代最多等旧一代多久（秒，默认 `AppCoreConstants.Pipeline.handoverTimeout`）；测试可缩短。
     public init(handoverTimeout: TimeInterval = AppCoreConstants.Pipeline.handoverTimeout) {
