@@ -9,7 +9,7 @@ import os
 /// 每次授权都要求用户显式登录，避免误用别人的会话。
 @MainActor
 public final class WebAuthenticator: NSObject {
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-auth")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "whoop-auth")
     private var anchorProvider: (@MainActor @Sendable () -> ASPresentationAnchor)?
 
     public override init() { super.init() }
@@ -35,7 +35,7 @@ public final class WebAuthenticator: NSObject {
         let callbackURL: URL = try await withCheckedThrowingContinuation { continuation in
             let authSession = ASWebAuthenticationSession(
                 url: url,
-                callback: .customScheme("dualvitals")
+                callback: .customScheme(WhoopSession.callbackScheme)
             ) { url, error in
                 if let url {
                     continuation.resume(returning: url)

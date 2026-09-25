@@ -7,7 +7,7 @@ import WidgetKit
 /// 只链接 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore 与它们之上的 WidgetCore（见 project.yml）。
 /// 会改状态的按钮（开始 / 结束专注、自评）是 `LiveActivityIntent`，在主 app 进程执行；点小人的年龄行只在本进程写一个标志。
 @main
-struct DualVitalsWidgetBundle: WidgetBundle {
+struct LongroadWidgetBundle: WidgetBundle {
     var body: some Widget {
         SceneWidget()
         FocusLiveActivity()

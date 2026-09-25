@@ -7,7 +7,7 @@ import VitalsCore
 @ModelActor
 public actor VitalsStore {
     private var logger: Logger {
-        Logger(subsystem: "com.thinkspace.dualvitals", category: "store")
+        Logger(subsystem: "com.longroad.app", category: "store")
     }
 
     private static let encoder = JSONEncoder()

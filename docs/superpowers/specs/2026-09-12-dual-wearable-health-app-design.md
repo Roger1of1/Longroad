@@ -1,9 +1,10 @@
-# 双持机能 app 设计规格（代号 DualVitals）
+# Longroad 设计规格（双持机能 app）
 
 - 日期：2026-09-12
 - 状态：草稿，待用户审阅
 - 目标平台：iOS 27 / watchOS 27，Swift 6.2，SwiftUI，SwiftData，纯设备端
 - 设备：Apple Watch Series 12（白天佩戴，不戴睡）+ WHOOP 5.0/MG（全天佩戴）
+- 产品名：**Longroad**（App Store 名「Longroad: Daily Readiness」）。2026-09-25 由开发期代号改名，标识符前缀 `com.longroad.app`；缘由与新旧标识符对照见阶段 6 计划裁定 R-P6-33
 
 本文档是头脑风暴的产出，经过六个角度的文献与行业调研、九项决策各两个视角的对抗性反驳、以及最终综合。每个参数都标注来源与置信度；证据薄弱的地方在第 16 节明说。
 
@@ -732,7 +733,7 @@ E：运动后回落  E(t) = E₀ · exp(−(t − t_end) / τ_E)，t ≥ t_end  
 | 组件按钮（`Button(intent:)`，一个按钮） | 单击 | 当前识别为运动或 HealthKit 有进行中锻炼 → 运动会话；否则读书会话 |
 | app 满屏小人 | 单击场景（非小人） | 读书会话（小人走向岩台坐下需 1.5 秒，其间再点一下即取消） |
 | app 满屏小人 | 双击 | 运动会话（组件收不到双击） |
-| 快捷指令 / Siri / 操作按钮 | App Shortcut | "开始读书专注""开始运动专注""结束专注"三条（英文 "Start Reading Focus" "Start Exercise Focus" "End Focus"；短语 "Start reading focus in DualVitals" 等，中文短语沿用「用 DualVitals 开始读书专注」，第 11.8 节）；用户可在快捷指令里把它与系统专注模式串成自动化 |
+| 快捷指令 / Siri / 操作按钮 | App Shortcut | "开始读书专注""开始运动专注""结束专注"三条（英文 "Start Reading Focus" "Start Exercise Focus" "End Focus"；短语 "Start reading focus in Longroad" 等，中文短语沿用「用 Longroad 开始读书专注」，第 11.8 节）；用户可在快捷指令里把它与系统专注模式串成自动化 |
 
 开始 intent 是 `LiveActivityIntent`，在主 app 进程执行：写 `FocusSession` 行、请求 Live Activity、按节奏表一次算出整段会话的组件 timeline 条目（读段 / 走动段交替，直到 3 小时兜底）、按转换时刻预约本地通知（"起身走走"，时间敏感级别；一次会话 ≤ 8 条，远低于 64 条待发上限）、reload 组件。
 
@@ -842,7 +843,7 @@ E：运动后回落  E(t) = E₀ · exp(−(t − t_end) / τ_E)，t ≥ t_end  
 
 **设置页**（静态）：隐藏年龄行；急性预警交给 WHOOP（第 7.1 节）；自评开关；走动节奏表；导入 WHOOP 数据导出（第 11.7 节）；加密 JSON 导出（唯一备份路径，第 11.1 节）；WHOOP 凭据（第 11.3 节）；跨源不一致与 WHOOP 步数写入的提示也在这里。
 
-**方法页与免责**（静态，原 10.5 保留下来的部分）：每个系数的文献、b、收缩 s(age)、保留比 r 与指标重叠说明、参照人群、RLE、Spiegelhalter 六条限制的通俗版、急性层的良性原因清单、R3 撤销的代价、饮酒未记录、精神预报是人群模型经个人睡眠调制、活动识别在手机端有分钟级延迟、"换机需手动导入"、实验的功效预期（第 9.3 节）与三态显示。免责：仅供健康参考，非医疗器械，医疗决定请咨询医生（首启页与方法页底部各一次）。ARL、后验概率、置信序列等统计术语只在这一页出现。
+**方法页与免责**（静态，原 10.5 保留下来的部分）：每个系数的文献、b、收缩 s(age)、保留比 r 与指标重叠说明、参照人群、RLE、Spiegelhalter 六条限制的通俗版、急性层的良性原因清单、R3 撤销的代价、饮酒未记录、精神预报是人群模型经个人睡眠调制、活动识别在手机端有分钟级延迟、"换机需手动导入"、实验的功效预期（第 9.3 节）与三态显示。免责：仅供健康参考，非医疗器械，医疗决定请咨询医生（首启页与方法页底部各一次）。ARL、后验概率、置信序列等统计术语只在这一页出现。页头一句题记（2026-09-25，裁定 R-P6-33；产品名的来处）：「路漫漫其修远兮，吾将上下而求索」（屈原《离骚》），英文意译 "The road ahead is long and winding; I will keep searching, high and low."，不带数字（`MethodsContent.epigraph`）。
 
 ### 10.8 美术方向（2026-09-18 定调，样张见设计记录）
 
@@ -864,11 +865,11 @@ E：运动后回落  E(t) = E₀ · exp(−(t − t_end) / τ_E)，t ≥ t_end  
 ### 11.1 Targets 与 Packages
 
 ```
-DualVitals.xcworkspace
-├── DualVitals (iOS app)                 — app 屏、拉取、引擎运行、结算、活动识别、专注会话、Live Activity、通知调度、OAuth
-├── DualVitalsWidget (WidgetKit ext)     — 只读 SceneSnapshot 最新一行与进行中的 FocusSession；不跑引擎、不调 WHOOP API；Button(intent:) 的 intent 在主 app 进程执行
-├── [阶段 4] DualVitalsWatch (watchOS app) — 专注中的连续心率（每秒一条）与步数经 WCSession 送手机；运动会话的收尾判定在表上做；表侧无界面
-├── [v1.1] DualVitalsWatchWidget         — 表盘复杂功能
+Longroad.xcworkspace
+├── Longroad (iOS app)                   — app 屏、拉取、引擎运行、结算、活动识别、专注会话、Live Activity、通知调度、OAuth
+├── LongroadWidget (WidgetKit ext)       — 只读 SceneSnapshot 最新一行与进行中的 FocusSession；不跑引擎、不调 WHOOP API；Button(intent:) 的 intent 在主 app 进程执行
+├── [阶段 4] LongroadWatch (watchOS app)   — 专注中的连续心率（每秒一条）与步数经 WCSession 送手机；运动会话的收尾判定在表上做；表侧无界面
+├── [v1.1] LongroadWatchWidget           — 表盘复杂功能
 └── Packages/
     ├── VitalsCore        — 领域模型、DTO、日历/周期工具，全部 Sendable
     ├── WhoopClient       — OAuth、token actor、v2 端点、分页、429 处理、fixtures
@@ -942,7 +943,7 @@ HealthKit ─────┘         │
 
 **第一版方案：secret 不进二进制，PKCE 并行。** 用户（即开发者）在设置页粘贴一次 `client_id` / `client_secret`，存 Keychain（`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`，App Group access group）；代码库与 IPA 不含 secret。交换与 refresh 都带 secret，同时附 S256 `code_verifier`（无害）。并行动作：在 WHOOP Developer Dashboard 提交 Open Request 请求把 client 改为 `token_endpoint_auth_method = none`；一旦实机测试（第 18 节）证明无 secret 交换返回 200，secret 字段改为可选并移除粘贴 UI。这在 n = 1 的个人使用下可接受，本文档记录它与 WHOOP 文档的冲突。
 
-- 授权：`ASWebAuthenticationSession` + `Callback.customScheme`（如 `dualvitals://whoop/callback`，WHOOP 接受自定义 scheme）+ 8 字符随机 `state` + `prefersEphemeralWebBrowserSession`。
+- 授权：`ASWebAuthenticationSession` + `Callback.customScheme`（如 `longroad://whoop/callback`，WHOOP 接受自定义 scheme）+ 8 字符随机 `state` + `prefersEphemeralWebBrowserSession`。
 - Scopes：`read:recovery read:cycles read:sleep read:workout read:profile read:body_measurement offline`。
 - Token：`expires_in` ≈ 3600 s；只在拉取前按需刷新，剩余 <10 分钟时主动刷新；不做定时刷新（app 不常驻）。刷新时旧 access / refresh token 立即失效且并发刷新只有第一个成功，因此**只有主 app 进程内的单一 actor 可调用令牌端点**，串行化、单飞；widget 永不刷新 token、永不调用 WHOOP API。刷新失败 1 次即进入 `needsReauth`（轮换后旧 refresh token 已失效，重试无意义），组件第三行显示"WHOOP 需要重新授权"。
 - 速率：100 次/分、10,000 次/天；每日请求预算 ≤12 次（cycle limit=2、recovery、sleep、workout 各 1 次 + PENDING 重试 ≤4 次 × 2）。首次启动回填 90 天（limit=25/页，至多 20 次请求：睡眠含小睡 8 页，周期、recovery、锻炼各 4 页；锻炼 2026-09-24 阶段 4 收口加入，动作 D 的采纳判定用，落为原始观测、按 `updated_at` 幂等）。日常路径的 workout 只用当日预算的余量（周期、睡眠、recovery 不受阻）。日常每次触发拉 `start` = 结算对象周期（清晨的进行中周期，见 4.3）的 `start` − 48 小时（覆盖编辑重算与 nap）。
@@ -1025,7 +1026,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 ## 13. 测试策略
 
 - 框架：Swift Testing（`@Test / @Suite`），Domain 层目标 100%，整体 ≥75%。
-- **回放测试**：用合成序列与注入式偏移（synthetic shift）验证急性层 CUSUM 在 AR(1) 残差下的 ARL0 与检出延迟、长期层 8 周累计变化检验的假阳性率、行为层斜率检验的假阳性率；用户自身冷启动 8 周数据上线前回放、核对误报率——推送的开关按 7.4 的实现走「默认三层全开、不达标再关」，不是「达标才开」（2026-09-24，阶段 4 收口按实现同步）：各层 readiness 默认全开，用户自己的回放（`dv-inspect` 引擎全量重放一节）不达标时在调试页关掉该层（校准清单第 5 条）。依据：(i) 合成人群回放已达标——`docs/replay-results.md` 第 12 节（约 300 人年，生产引擎 2.8.0）急性红色 3.00 / 激活人年（≤ 3）、无意义推送 5.29 / 人年（≤ 6）；(ii) 急性确认层的阈值 h 本来就在用户自己的残差上按 ARL0 120 天校准（7.1），与人群无关；(iii) 上线后按 7.4 的「有用 / 无关」反馈滚动估计 PPV，< 50% 自动收紧（阶段 4 Task 12），对个人超预算有在线兜底。反过来「达标才开」要等 8 周数据攒齐再人工核对，冷启动期（第 9 周起确认层可推送，7.5）会白白沉默。合成人群的误报率回放实验室（`EngineReplayLab` / `EngineReplayCLI`，约 300 人年，含饮酒、训练、晚睡、出行、月经周期、季节、热夜、缺失与 WHOOP 周期延长）量三层的年发生率与感染、疫苗、慢变化的检出；参数改动先在同一轨迹上离线评估（实验室变体），采纳进引擎后用生产引擎重跑复核，并由常驻测试钉住生产引擎与所采纳的实验室变体逐夜 / 逐周一致（2026-09-24：确认层次要通道门、行为层去月份项，结果见 `docs/replay-results.md` 第 9 节；同日 R4 热夜的皮温不计入门，结果见第 10 节）。
+- **回放测试**：用合成序列与注入式偏移（synthetic shift）验证急性层 CUSUM 在 AR(1) 残差下的 ARL0 与检出延迟、长期层 8 周累计变化检验的假阳性率、行为层斜率检验的假阳性率；用户自身冷启动 8 周数据上线前回放、核对误报率——推送的开关按 7.4 的实现走「默认三层全开、不达标再关」，不是「达标才开」（2026-09-24，阶段 4 收口按实现同步）：各层 readiness 默认全开，用户自己的回放（`lr-inspect` 引擎全量重放一节）不达标时在调试页关掉该层（校准清单第 5 条）。依据：(i) 合成人群回放已达标——`docs/replay-results.md` 第 12 节（约 300 人年，生产引擎 2.8.0）急性红色 3.00 / 激活人年（≤ 3）、无意义推送 5.29 / 人年（≤ 6）；(ii) 急性确认层的阈值 h 本来就在用户自己的残差上按 ARL0 120 天校准（7.1），与人群无关；(iii) 上线后按 7.4 的「有用 / 无关」反馈滚动估计 PPV，< 50% 自动收紧（阶段 4 Task 12），对个人超预算有在线兜底。反过来「达标才开」要等 8 周数据攒齐再人工核对，冷启动期（第 9 周起确认层可推送，7.5）会白白沉默。合成人群的误报率回放实验室（`EngineReplayLab` / `EngineReplayCLI`，约 300 人年，含饮酒、训练、晚睡、出行、月经周期、季节、热夜、缺失与 WHOOP 周期延长）量三层的年发生率与感染、疫苗、慢变化的检出；参数改动先在同一轨迹上离线评估（实验室变体），采纳进引擎后用生产引擎重跑复核，并由常驻测试钉住生产引擎与所采纳的实验室变体逐夜 / 逐周一致（2026-09-24：确认层次要通道门、行为层去月份项，结果见 `docs/replay-results.md` 第 9 节；同日 R4 热夜的皮温不计入门，结果见第 10 节）。
 - **DLM 性质测试**：缺失日不改变后验；折扣因子 1.0 退化为静态回归；Student-t 残差在无变化时近似标准分布；CUSUM > 0 期间水平冻结生效（至多 28 天，第 29 天起恢复更新）；只更新 β 的部分更新（TRAINING 夜、冻结期）在任意正定先验上连续数百步后协方差仍正定（Cholesky 成功），一步结果与独立的全矩阵 Joseph 计算对拍到 1e-12（R4-5-2）。
 - **重放确定性测试**：同一原始观测序列两次重放得到逐位相同的引擎状态与结算结果。
 - **换算金标准测试**：HR 表 → 年数 → 微生命的每一步与 Spiegelhalter 2012 表值、Pang & Hanley 2021 示例对拍（如 b = 0.10 时 HR 1.3 → 2.62 岁；35 岁男 k ≈ 1.07）。

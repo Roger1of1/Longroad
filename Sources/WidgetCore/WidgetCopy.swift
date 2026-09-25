@@ -32,8 +32,8 @@ public enum WidgetCopy {
     public static let focusing = LocalizedCopy(en: "Focusing", zhHans: "专注中")
 
     /// 占位时的那句「打开 app」（`SceneWidgetPlaceholder.message`）。
-    public static let openToUpdate = LocalizedCopy(en: "Open DualVitals to update", zhHans: "打开 DualVitals 完成更新")
-    public static let openApp = LocalizedCopy(en: "Open DualVitals", zhHans: "打开 DualVitals")
+    public static let openToUpdate = LocalizedCopy(en: "Open Longroad to update", zhHans: "打开 Longroad 完成更新")
+    public static let openApp = LocalizedCopy(en: "Open Longroad", zhHans: "打开 Longroad")
 
     /// Live Activity 上的未来天气转换（`FocusActivityWeather.word`）：英文词在钟点前（「Rain at 3:30 PM」），中文在钟点后
     ///（「15:30 转雨」）。天空是精神预报的比喻，不是真实天气（规格 10.3）。

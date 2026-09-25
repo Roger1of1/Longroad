@@ -8,7 +8,7 @@ import os
 struct HealthKitAuthorizer: HealthAuthorizing {
     /// nil = 设备不支持健康数据。
     let store: HKHealthStore?
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "app-environment")
 
     init(store: HKHealthStore?) {
         self.store = store

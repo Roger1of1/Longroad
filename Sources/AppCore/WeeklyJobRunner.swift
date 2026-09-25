@@ -17,7 +17,7 @@ public actor WeeklyJobRunner {
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private var jobs: [any WeeklyJob]
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "weekly-jobs")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "weekly-jobs")
 
     /// 有一轮在执行（`exclusively`）。
     private var runInProgress = false

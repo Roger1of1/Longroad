@@ -30,9 +30,9 @@ struct WidgetCopyTests {
         #expect(SceneWidgetInline(entry: gallery, language: .en).text == "Gentle slope")
         #expect(SceneWidgetInline(entry: gallery, language: .zhHans).text == "缓坡")
         let placeholder = SceneWidgetEntry.placeholder(.noScene, at: Fixture.at(hour: 10))
-        #expect(SceneWidgetInline(entry: placeholder, language: .en).text == "Open DualVitals")
+        #expect(SceneWidgetInline(entry: placeholder, language: .en).text == "Open Longroad")
         #expect(SceneWidgetInline(entry: placeholder, language: .en).symbol == nil)
-        #expect(SceneWidgetPlaceholder.needsAppUpdate.message(language: .en) == "Open DualVitals to update")
+        #expect(SceneWidgetPlaceholder.needsAppUpdate.message(language: .en) == "Open Longroad to update")
     }
 
     @Test("Live Activity 说明行：进行中按姿态、收尾是 app 渲染好的成本句（未到时「Focus ended」）")

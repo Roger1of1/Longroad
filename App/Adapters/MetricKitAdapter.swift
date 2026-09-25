@@ -8,13 +8,13 @@ import Storage
 /// `jsonRepresentation()` 原样交给 AppCore 的 `DiagnosticsArchive`（App Group 下 `Diagnostics/`，排除 iCloud 备份、保留 30 个 / 60 天）。
 /// 载荷不含健康数据；脱敏报告只取其中的计数与异常码（`MetricKitSummarizer`），不上传任何东西。
 ///
-/// `DualVitalsApp.init` 里 `start()`：MetricKit 要求尽早订阅，积压的载荷在订阅之后才交付。无可变状态，回调在系统的任意队列上。
+/// `LongroadApp.init` 里 `start()`：MetricKit 要求尽早订阅，积压的载荷在订阅之后才交付。无可变状态，回调在系统的任意队列上。
 final class MetricKitAdapter: NSObject, MXMetricManagerSubscriber, Sendable {
     static let shared = MetricKitAdapter()
 
     /// App Group 容器拿不到（entitlement 缺失）时为 nil：不订阅，诊断包里 MetricKit 一节为空。
     let archive: DiagnosticsArchive?
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "metrickit")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "metrickit")
 
     override private init() {
         let container = try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier)

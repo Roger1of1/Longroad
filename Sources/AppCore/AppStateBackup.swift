@@ -76,7 +76,7 @@ import VitalsCore
 /// 写回之后组合根的事（`AppEnvironment.importEncryptedBackup`）：`requiresEngineRebuild` 时重读设置并重建引擎一侧，然后
 /// `ImportReplay` 整段重放。
 public enum AppStateBackup {
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "backup")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "backup")
 
     // MARK: - 导出
 

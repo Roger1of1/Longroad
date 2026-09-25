@@ -42,13 +42,13 @@ public enum InspectReport {
     static func header(_ analysis: InspectAnalysis) -> String {
         let dataset = analysis.dataset
         let source = dataset.source
-        var lines = ["# DualVitals 真实数据核对报告", ""]
+        var lines = ["# Longroad 真实数据核对报告", ""]
         lines.append("- 库：\(source.directory.map { "`\($0)`" } ?? "（内存库）")；\(source.openMode)。")
         lines.append(
             source.hasWAL
                 ? "- WAL：在（`default.store-wal`\(source.hasSHM ? " 与 `-shm`" : "")一并读入）。"
                 : "- ⚠ WAL：**缺**。拷贝时没拿到 `default.store-wal`，SQLite 只读主文件：最后一次 checkpoint 之后的写入不在本报告里。"
-                    + "手机上先把 DualVitals 从后台划掉再拷，或重跑 `tools/pull-device-store.sh`。"
+                    + "手机上先把 Longroad 从后台划掉再拷，或重跑 `tools/pull-device-store.sh`。"
         )
         lines.append("- schema 标记：\(source.schemaMarker ?? "缺")。")
         if let stored = dataset.storedSnapshot {

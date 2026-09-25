@@ -62,11 +62,11 @@ struct USHolidayRuleTests {
         encoder.outputFormatting = [.sortedKeys]
         let legacy = HolidayTableIdentity(Self.legacyUS)
         #expect(legacy.rule == nil)
-        #expect(legacy.contentDigest == "28ccede4c21ea5c1b627a01871ee407ba1d0edfc9d021e06af36fc430ae9cbc8")
+        #expect(legacy.contentDigest == "2a9a56f22429c164f4a350995042a37e554cd43fc50fb059b0ff6654310fb161")
         let legacyJSON = String(decoding: try encoder.encode(legacy), as: UTF8.self)
         #expect(!legacyJSON.contains("rule"))
         // 旧版本写下的身份行（没有 rule 键）解出来与现在按同一张静态表算的身份相等：CN / GB / JP 的库不会因为这一版重放。
-        let stored = Data(#"{"contentDigest":"28ccede4c21ea5c1b627a01871ee407ba1d0edfc9d021e06af36fc430ae9cbc8","coveredYears":[2024,2025,2026,2027],"region":"US"}"#.utf8)
+        let stored = Data(#"{"contentDigest":"2a9a56f22429c164f4a350995042a37e554cd43fc50fb059b0ff6654310fb161","coveredYears":[2024,2025,2026,2027],"region":"US"}"#.utf8)
         #expect(try JSONDecoder().decode(HolidayTableIdentity.self, from: stored) == legacy)
         for region in ["CN", "GB", "JP"] {
             let calendar = try HolidayCalendar.bundled(region: region)
@@ -78,7 +78,7 @@ struct USHolidayRuleTests {
         let ruled = HolidayTableIdentity(try HolidayCalendar.bundled(region: "US"))
         #expect(ruled.region == "US" && ruled.coveredYears.isEmpty)
         #expect(ruled.rule == "US-federal-observed.v1")
-        #expect(ruled.contentDigest == "1fa459d85581a5ad0d94e0a35a2a2d9ba92b3ee66e478e600829b5bbc39c3449")
+        #expect(ruled.contentDigest == "442c292bf3f39381b5c3aad64b9576b1081f565e2f2248d809abfc29b118baba")
         #expect(ruled != legacy)
         #expect(try JSONDecoder().decode(HolidayTableIdentity.self, from: try encoder.encode(ruled)) == ruled)
 

@@ -7,7 +7,7 @@ enum FocusIntentError: Error, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .appUnavailable: "DualVitals can't open right now. Open the app once first."
+        case .appUnavailable: "Longroad can't open right now. Open the app once first."
         }
     }
 }

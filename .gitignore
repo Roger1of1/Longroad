@@ -25,8 +25,9 @@ exports/
 # SDD 工作区（账本、简报、审查包）
 .superpowers/
 
-# xcodegen 生成物：project.yml 与 tools/generate-project.sh 才是真相，pbxproj 永不手改
-DualVitals.xcodeproj/
+# xcodegen 生成物：project.yml 与 tools/generate-project.sh 才是真相，pbxproj 永不手改。
+# 按通配忽略：改名 Longroad（裁定 R-P6-33）之前生成的旧工程留在已有的检出里，也不出现在未跟踪文件中。
+/*.xcodeproj/
 
 # Claude Code 的工作树与本地设置
 .claude/worktrees/

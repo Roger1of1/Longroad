@@ -4,7 +4,7 @@ import SwiftUI
 
 /// 仅 DEBUG 构建：启动参数 `-DVScreen <名字>` 直达某一屏（模拟器上没有点按手段时截图核对、UI 测试与截图巡览用；Release 恒为 nil）。
 ///
-///     xcrun simctl launch booted com.thinkspace.dualvitals -DVScreen settings
+///     xcrun simctl launch booted com.longroad.app -DVScreen settings
 ///
 /// `onboarding` 强制走引导；其余都跳过引导、不改「首启完成」标志（不写任何偏好）。`focus` / `sessionEnd` 经会话服务的公开入口
 /// 真开（并结束）一场读书会话——走的是与点按同一条路径，不是注入假数据。

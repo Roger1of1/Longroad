@@ -11,12 +11,12 @@ struct AppLinkTests {
         AppLink.parse(try #require(URL(string: string)))
     }
 
-    @Test("组件的唯一深链 dualvitals://scene → 回到场景屏；大小写与结尾斜杠不影响")
+    @Test("组件的唯一深链 longroad://scene → 回到场景屏；大小写与结尾斜杠不影响")
     func sceneLink() throws {
         #expect(try parse(AppCoreConstants.Links.scene) == .scene)
-        #expect(try parse("dualvitals://scene") == .scene)
-        #expect(try parse("DualVitals://scene/") == .scene)
-        #expect(try parse("dualvitals://scene").dismissesOverlays)
+        #expect(try parse("longroad://scene") == .scene)
+        #expect(try parse("Longroad://scene/") == .scene)
+        #expect(try parse("longroad://scene").dismissesOverlays)
     }
 
     @Test("WHOOP 回调（ASWebAuthenticationSession 在会话内截获）认得出来，但不关设置页、不做任何事")
@@ -27,12 +27,21 @@ struct AppLinkTests {
                 "授权进行中设置页不能被关掉：那样会把授权结果的提示一起收掉")
     }
 
+    @Test("改名 Longroad（裁定 R-P6-33）：scheme、组件深链与 WHOOP 回调逐字钉住，三处是同一个 scheme")
+    func schemeIsLongroad() throws {
+        #expect(AppCoreConstants.Links.appScheme == "longroad")
+        #expect(AppCoreConstants.Links.scene == "longroad://scene")
+        #expect(WhoopSession.redirectURI == "longroad://whoop/callback", "WHOOP Developer Dashboard 登记的回调地址")
+        #expect(WhoopSession.callbackScheme == AppCoreConstants.Links.appScheme)
+        #expect(try #require(URL(string: WhoopSession.redirectURI)).scheme == WhoopSession.callbackScheme)
+    }
+
     @Test("未知链接：别的 scheme、别的 host、scene 下的多余路径 → 忽略")
     func unknownLinks() throws {
         #expect(try parse("https://example.com/scene") == .unknown)
-        #expect(try parse("dualvitals://settings") == .unknown)
-        #expect(try parse("dualvitals://scene/extra") == .unknown)
-        #expect(try parse("dualvitals://whoop/other") == .unknown)
-        #expect(try !parse("dualvitals://settings").dismissesOverlays)
+        #expect(try parse("longroad://settings") == .unknown)
+        #expect(try parse("longroad://scene/extra") == .unknown)
+        #expect(try parse("longroad://whoop/other") == .unknown)
+        #expect(try !parse("longroad://settings").dismissesOverlays)
     }
 }

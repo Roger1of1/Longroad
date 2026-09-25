@@ -174,7 +174,7 @@ public actor EngineService: EngineRunning {
     private let anchorProvider: AnchorProvider?
     private let holidays: @Sendable () -> HolidayCalendar
     private let hardwareChanges: @Sendable () -> [Date]
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "engine")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "engine")
     /// 串行队列的队尾：最后到达的那次运行（跑完或抛错都算结束）。下一次运行先等它。
     private var runQueueTail: Task<Void, Never>?
     /// 最近一次运行（本实例、成功落库的）算出的跨源一致性状态；还没跑过为 nil（类型注释「跨源静息心率一致性」）。

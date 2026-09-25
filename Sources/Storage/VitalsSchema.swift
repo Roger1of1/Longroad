@@ -12,7 +12,7 @@ import SwiftData
 /// "消失"，所以现在一次定死，不要再改。CloudKit 必须关闭 —— App Store 5.1.3(ii)
 /// 禁止把个人健康信息存进 iCloud。
 public enum VitalsSchema {
-    public static let appGroupIdentifier = "group.com.thinkspace.dualvitals"
+    public static let appGroupIdentifier = "group.com.longroad.app"
 
     /// 阶段 1 定稿的布局，**冻结**。
     ///
@@ -173,7 +173,7 @@ public enum VitalsSchema {
     ///
     /// 打开前必须先比对 `storeURL` 同目录下的 schema 标记文件（`ReadOnlyVitalsStore.canOpen`）：
     /// 版本不等或标记缺失一律拒绝，抛 `VitalsSchemaError.needsMigrationByApp`——widget 显示
-    /// "打开 DualVitals 完成更新" 占位，不尝试打开这个容器。
+    /// "打开 Longroad 完成更新" 占位，不尝试打开这个容器。
     ///
     /// 版本一致时才用 `allowsSave: false` 的配置打开，且**不传 `migrationPlan`**：
     /// 版本一致意味着压根没有迁移可做，`allowsSave: false` 是即便如此仍然生效的第二道

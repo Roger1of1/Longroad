@@ -25,7 +25,7 @@ public actor EntitlementService {
     private let now: @Sendable () -> Date
     private let override: EntitlementState?
     private let firstLoadTimeout: TimeInterval
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "entitlement")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "entitlement")
 
     /// 已载入的交易；nil = 还没成功读过。
     private var transactions: [EntitlementTransaction]?

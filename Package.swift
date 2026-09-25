@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "DualVitalsKit",
+    name: "LongroadKit",
     // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控；
     // `project.yml` 的 deploymentTarget 与这里保持同一个值（阶段 3 Task 1）。
     platforms: [.iOS(.v26), .macOS(.v15)],
@@ -23,8 +23,8 @@ let package = Package(
         .library(name: "WidgetCore", targets: ["WidgetCore"]),
         // 阶段 6 灰盒 UI：呈现层（`@Observable @MainActor` 视图模型 + 纯函数判定，经端口协议读写组合根）。只进 app，widget 不链接。
         .library(name: "AppPresentation", targets: ["AppPresentation"]),
-        // Mac 端真实数据核对工具：`swift run -c release dv-inspect <store 目录>`。不进 app / widget 的链接集合（project.yml 不列它）。
-        .executable(name: "dv-inspect", targets: ["dv-inspect"]),
+        // Mac 端真实数据核对工具：`swift run -c release lr-inspect <store 目录>`。不进 app / widget 的链接集合（project.yml 不列它）。
+        .executable(name: "lr-inspect", targets: ["lr-inspect"]),
     ],
     targets: [
         // 阶段 4 收口：各测试 target 共用的慢测试门控（`SlowTests` 与 `.slowGate`，环境变量 DV_SLOW_TESTS=1 跑全量）。
@@ -126,7 +126,7 @@ let package = Package(
                 "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "TestSupport",
             ]
         ),
-        // Mac 端真实数据核对（dv-inspect）：把手机上拷下来的库只读打开、在真实历史上跑引擎、出 Markdown 核对报告。
+        // Mac 端真实数据核对（lr-inspect）：把手机上拷下来的库只读打开、在真实历史上跑引擎、出 Markdown 核对报告。
         // 报告逻辑全在 InspectCore（可测）；可执行 target 只做参数解析与打印。两者都只依赖现有的计算与存储库，
         // 不依赖 AppCore / HealthKitSource 的查询路径，也**不**进 app 与 widget 的链接集合（project.yml 不列它们）。
         .target(
@@ -137,7 +137,7 @@ let package = Package(
             name: "InspectCoreTests",
             dependencies: ["InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore"]
         ),
-        .executableTarget(name: "dv-inspect", dependencies: ["InspectCore"]),
+        .executableTarget(name: "lr-inspect", dependencies: ["InspectCore"]),
         // 规格 13 的误报率回放（阶段 3 承接清单第一节第 9 条）。不是 product、project.yml 不链接它：不进 app。
         // 依赖 Ingestion 是为了走生产的建行（FeatureRowBuilder）与打标签（ContextLabelSequencer）路径，不另写一套。
         // 实地核对 1（裁定 R-F1 的回放对照）：加 AgeEngine（坡度档 `StatusItem.tier`）与 ActionEngine（动作 D 单夜骤降的阈值），只读常量与纯函数。

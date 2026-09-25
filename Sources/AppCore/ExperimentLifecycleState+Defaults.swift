@@ -7,7 +7,7 @@ import os
 /// 写方只有周任务（`ExperimentAnalysisJob`）；读方是组合根的节奏解析（`PersonalRhythm.resolve` 的 `modes`）与实验计划
 ///（`ExperimentUnitService.lifecycle`）。编码只经 `ExperimentCodec`（规范 JSON），同一状态两次存入逐字节相同。
 extension ExperimentLifecycleState {
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "experiment")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "experiment")
 
     /// 没存过 → 初值（两个因子都随机）。存的内容解不开 → 初值并记错误日志（与 `AppPreferences.load` 同一取舍）：
     /// 这份状态只有本 app 写，解不开只可能是跨不兼容版本；此时退回随机化，下一次周任务照常推进并覆盖写回。

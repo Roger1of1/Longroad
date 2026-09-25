@@ -16,7 +16,7 @@ public enum UserReplay {
     /// 合成用户没有居住地也不换设备：`LifePlanner` 的周末按星期排（年末与暑假是生活计划里的作息 / 饮酒成分，不是哪国的公共假日表），
     /// 给它套某国假日表反而让「工作日」二值项与生成模型对不上；硬件更换的效应由 ModelEngine 的设备阶跃测试单独验证（R4-4-1），
     /// 不混进人群回放。要改这两项先重跑回放、对照 `docs/replay-results.md` 第 12 节。手机上的这两项由组合根从 App Group 设置注入
-    ///（`HolidayRegion.calendar(settings:locale:)`、`ProfileSettings.whoopHardwareChanges`），`dv-inspect` 读拷下来的设置文件走同一条路。
+    ///（`HolidayRegion.calendar(settings:locale:)`、`ProfileSettings.whoopHardwareChanges`），`lr-inspect` 读拷下来的设置文件走同一条路。
     public static func rows(records: SyntheticRecords, anchor: MenstrualAnchor?) -> [FeatureRow] {
         let mainSleeps = MainSleepIndex(sleeps: records.sleeps)
         let unlabeled = FeatureRowBuilder.rows(

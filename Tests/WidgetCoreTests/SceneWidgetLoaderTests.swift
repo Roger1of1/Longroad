@@ -30,7 +30,7 @@ struct SceneWidgetLoaderTests {
         )
     }
 
-    @Test("标记不一致时只产生占位条目且不打开容器（「打开 DualVitals 完成更新」，不自己再要）")
+    @Test("标记不一致时只产生占位条目且不打开容器（「打开 Longroad 完成更新」，不自己再要）")
     func mismatchNeverOpens() async throws {
         let opens = Counter()
         let row = try Fixture.row(Fixture.snapshot())
@@ -40,12 +40,12 @@ struct SceneWidgetLoaderTests {
         #expect(timeline.entries.count == 1)
         #expect(timeline.entries[0].placeholder == .needsAppUpdate)
         #expect(timeline.entries[0].parameters == SceneWidgetPlaceholder.parameters)
-        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12, language: .zhHans) == .placeholder("打开 DualVitals 完成更新"))
+        #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12, language: .zhHans) == .placeholder("打开 Longroad 完成更新"))
         #expect(!timeline.entries[0].showsFocusButton)
         #expect(timeline.policy == .never)
     }
 
-    @Test("标记缺失（从没打开过 app）同样不打开容器，给「打开 DualVitals」")
+    @Test("标记缺失（从没打开过 app）同样不打开容器，给「打开 Longroad」")
     func missingMarkerNeverOpens() async {
         let opens = Counter()
         let timeline = await loader(gate: .missing, opens: opens) { FakeSource() }.timeline()
@@ -65,7 +65,7 @@ struct SceneWidgetLoaderTests {
         #expect(other.policy == .after(now.addingTimeInterval(WidgetCoreConstants.unavailableRetryInterval)))
     }
 
-    @Test("快照读失败 → 暂时打不开；没有快照 → 「打开 DualVitals」")
+    @Test("快照读失败 → 暂时打不开；没有快照 → 「打开 Longroad」")
     func snapshotReadOutcomes() async {
         let failing = await loader { FakeSource(snapshotRow: .failure(TestError())) }.timeline()
         #expect(failing.entries.map(\.placeholder) == [.unavailable])

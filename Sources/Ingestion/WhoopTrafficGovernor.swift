@@ -22,7 +22,7 @@ public final class WhoopTrafficGovernor: WhoopResponseObserving, Sendable {
     private let calendar: Calendar
     private let sleeper: @Sendable (TimeInterval) async throws -> Void
     private let state: Mutex<WhoopTrafficState>
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-traffic")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "whoop-traffic")
 
     /// - `installSeed`：本装机的引擎种子（`EngineSeed`），派生抖动的安装盐（裁定 R-P5-C5）。
     /// - `sleeper`：原地重试前的等待；默认 `Task.sleep`（可被取消：BG 超时取消结算时一并停下）。

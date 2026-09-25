@@ -16,7 +16,7 @@ public enum DiagnosticsReportBuilder {
     public static func markdown(_ inputs: DiagnosticsInputs) -> String {
         var lines: [String] = []
         let env = inputs.environment
-        lines.append("# DualVitals diagnostics (redacted)")
+        lines.append("# Longroad diagnostics (redacted)")
         lines.append("")
         lines.append("- Generated on: \(safe(inputs.generatedOn))")
         lines.append("- App: \(safe(env.appVersion)) (build \(safe(env.buildNumber)))")

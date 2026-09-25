@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 生成 DualVitals.xcodeproj（xcodegen）。
+# 生成 Longroad.xcodeproj（xcodegen）。
 #
 # `.xcodeproj` 是生成物（.gitignore），pbxproj 永不手改；改工程只改 project.yml 然后重跑本脚本。
 # 注入三个环境变量供 project.yml 的 ${…} 替换：
@@ -25,4 +25,4 @@ export MARKETING_VERSION CURRENT_PROJECT_VERSION
 export DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-}"
 
 xcodegen generate --spec project.yml --quiet
-echo "已生成 DualVitals.xcodeproj（MARKETING_VERSION=$MARKETING_VERSION CURRENT_PROJECT_VERSION=$CURRENT_PROJECT_VERSION）"
+echo "已生成 Longroad.xcodeproj（MARKETING_VERSION=$MARKETING_VERSION CURRENT_PROJECT_VERSION=$CURRENT_PROJECT_VERSION）"

@@ -7,7 +7,7 @@ import UserNotifications
 ///（规格 7.4「app 前台时改为 in-app 横幅」——定制的 app 内横幅属 UI 阶段，在那之前用系统横幅）。薄适配器，不是界面。
 ///
 /// `UNUserNotificationCenter.delegate` 必须在 `application(_:didFinishLaunchingWithOptions:)` 返回前设好——从通知动作冷启动时才收得到
-/// 回调——所以 `DualVitalsApp.init` 里 `install()`。代理是弱引用，由 `shared` 持有。点开通知本身、划掉通知不是反馈，忽略。
+/// 回调——所以 `LongroadApp.init` 里 `install()`。代理是弱引用，由 `shared` 持有。点开通知本身、划掉通知不是反馈，忽略。
 final class NotificationResponseAdapter: NSObject, UNUserNotificationCenterDelegate, Sendable {
     static let shared = NotificationResponseAdapter()
 

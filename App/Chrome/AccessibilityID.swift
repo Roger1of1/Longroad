@@ -1,6 +1,6 @@
 /// 界面元素的无障碍标识符（阶段 6 第 8 节）：XCUITest 只按它定位，不按文字——双语与伪语言都能跑。
 ///
-/// 纯常量、只依赖标准库：UI 测试 target 也编这个文件（`project.yml` 的 `DualVitalsUITests` 源码列着它）。Task 2 一次列齐全部屏幕，
+/// 纯常量、只依赖标准库：UI 测试 target 也编这个文件（`project.yml` 的 `LongroadUITests` 源码列着它）。Task 2 一次列齐全部屏幕，
 /// 车道只取用、不改名（要加新的就在对应的命名空间里追加一行，按字母排，冲突至多相邻行）。标识符的值不进目录、不给人看。
 enum AccessibilityID {
 

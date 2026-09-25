@@ -16,7 +16,7 @@ import os
 /// 库忙——不是本人能处理的事）；快捷指令拿不到组合根时抛 `FocusIntentError.appUnavailable`，Siri 如实说一句，其余错误原样抛出。
 @MainActor
 enum FocusIntentHandler {
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "focus-intent")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "focus-intent")
 
     // MARK: - 组件按钮与 Live Activity
 

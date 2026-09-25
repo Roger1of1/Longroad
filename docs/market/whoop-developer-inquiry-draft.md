@@ -1,5 +1,9 @@
 # WHOOP 开发者支持询问信（Roger 发送）
 
+> **2026-09-25 注**：本信已按改名前的产品名发出，下文原样保留。产品改名 **Longroad**（阶段 6 计划裁定 R-P6-33），
+> OAuth 回调改为 `longroad://whoop/callback`，要在 Developer Dashboard 登记；Dashboard 里的 app 名（WHOOP 授权页上用户看到的名字）
+> 也改为 Longroad。后续往来与审批材料用新名，并说明是同一个 app 改名。
+
 发送方式：登录 WHOOP 开发者后台 → [Support](https://developer-dashboard.whoop.com/support) → 提交问题，关联 app 选 **DualVitals**。
 目的：提交 App 审批前确认会改变架构的几件事（本地数据保留、无密钥登录、「竞争」条款下的定位），同时铺垫审批与提高限额。
 写法（2026-09-24 第二版，Roger 要求「说法灵活、讲清重点、有说服力」）：以会员身份开头，先讲对 WHOOP 的好处（离不开 WHOOP 的夜间数据、互补不替代、隐私、省接口），再问四个问题，最后给出可提供的材料。所有陈述都与已实现的行为一致。

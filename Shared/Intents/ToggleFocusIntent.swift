@@ -6,7 +6,7 @@ import Foundation
 /// `LiveActivityIntent`：系统在**主 app 进程**执行 `perform()`（app 未运行时在后台拉起），因为开始会话要写 `FocusSession` 行、
 /// 请求 Live Activity、预约通知、重写场景快照——这些只有 app 进程能做（widget 的容器是只读的）。同一份源文件编进 app 与 widget
 ///（`project.yml` 两边都列了 `Shared/`）：widget 要这个类型来建 `Button(intent:)`，app 要它来执行。
-/// 真正的执行在 `App/Intents/FocusIntentHandler.swift`，只在 app target 编译（`DUALVITALS_APP` 编译条件）；widget 里的副本
+/// 真正的执行在 `App/Intents/FocusIntentHandler.swift`，只在 app target 编译（`LONGROAD_APP` 编译条件）；widget 里的副本
 /// 永远不会被执行，`perform()` 在那里是空的。
 ///
 /// `buttonShowsEnd`：按下那一刻按钮上的字。按它决定做什么，状态已变则只刷新（`AppCore.FocusToggle` 的决策表）。
@@ -26,7 +26,7 @@ struct ToggleFocusIntent: LiveActivityIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        #if DUALVITALS_APP
+        #if LONGROAD_APP
         await FocusIntentHandler.toggle(buttonShowsEnd: buttonShowsEnd)
         #endif
         return .result()

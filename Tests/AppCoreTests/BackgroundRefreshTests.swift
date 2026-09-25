@@ -32,7 +32,7 @@ struct BackgroundRefreshTests {
         #expect(none == Fixture.at(day: 0, hour: 18))
         #expect(AppCoreConstants.Background.earliestBeginLeadTime == 20 * 60)
         #expect(AppCoreConstants.Background.medianWindowDays == 14)
-        #expect(AppCoreConstants.Background.taskIdentifier == "com.thinkspace.dualvitals.refresh")
+        #expect(AppCoreConstants.Background.taskIdentifier == "com.longroad.app.refresh")
     }
 
     @Test("提交经协议：submitNext 按库里 14 天主睡眠算最早时刻（小睡不算）；不依赖 runner 实例的静态入口同值")
@@ -47,7 +47,7 @@ struct BackgroundRefreshTests {
         await runner.submitNext()
         let submissions = scheduler.submissions
         #expect(submissions.count == 1)
-        #expect(submissions.first?.identifier == "com.thinkspace.dualvitals.refresh")
+        #expect(submissions.first?.identifier == "com.longroad.app.refresh")
         // 7 夜都是 07:00 起床 → 明天 07:20（现在 10:00）。
         #expect(submissions.first?.earliestBeginDate == Fixture.at(day: 1, hour: 7).addingTimeInterval(20 * 60))
 

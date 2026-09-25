@@ -22,7 +22,7 @@ struct SceneScreenContent: View {
     @State private var showsSettings = false
     @State private var showsPaywall = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene-screen")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -73,7 +73,7 @@ struct SceneScreenContent: View {
 
     // MARK: - 链接
 
-    /// 组件的唯一深链（`dualvitals://scene`）落在这一屏：收起叠在上面的设置页（方法页在设置页的导航栈里，一起收起），回到画面。
+    /// 组件的唯一深链（`longroad://scene`）落在这一屏：收起叠在上面的设置页（方法页在设置页的导航栈里，一起收起），回到画面。
     /// WHOOP 回调由 `ASWebAuthenticationSession` 在会话内截获，不在这里处理（`AppLink`）；其余链接记日志忽略。
     private func handle(_ url: URL) {
         let link = AppLink.parse(url)

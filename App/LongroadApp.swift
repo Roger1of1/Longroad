@@ -7,10 +7,10 @@ import os
 ///
 /// 阶段 3 Task 12：`init` 里注册 BGTask（BGTaskScheduler 要求在启动完成前注册；处理器经 `AppEnvironment.shared()` 拿组合根，
 /// 后台唤醒时没有 UI 场景也能建）。阶段 4 Task 12：`init` 里同样先装通知中心代理（「有用 / 无关」动作）。阶段 5 C 线：MetricKit 尽早订阅。
-/// 深链：组件的唯一 `widgetURL`（`dualvitals://scene`）落在场景屏（`SceneScreen` 的 `onOpenURL`）；引导没走完时 `OnboardingScreen`
+/// 深链：组件的唯一 `widgetURL`（`longroad://scene`）落在场景屏（`SceneScreen` 的 `onOpenURL`）；引导没走完时 `OnboardingScreen`
 /// 只记日志。WHOOP 的 OAuth 回调由 `ASWebAuthenticationSession` 在会话内截获，不经 `onOpenURL` 处理。
 @main
-struct DualVitalsApp: App {
+struct LongroadApp: App {
 
     init() {
         // 通知中心代理与「有用 / 无关」类别：要在启动完成前设好，从通知动作冷启动时才收得到回调（阶段 4 Task 12）。
@@ -24,7 +24,7 @@ struct DualVitalsApp: App {
             do {
                 return try await AppEnvironment.shared().runBackgroundRefresh()
             } catch {
-                Logger(subsystem: "com.thinkspace.dualvitals", category: "app")
+                Logger(subsystem: "com.longroad.app", category: "app")
                     .error("后台刷新时组合根启动失败：\(String(describing: error), privacy: .public)")
                 return false
             }

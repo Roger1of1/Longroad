@@ -7,7 +7,7 @@ import os
 public struct KeychainCredentialStore: WhoopCredentialStore, WhoopClientCredentialWriting {
     private let service: String
     private let accessGroup: String?
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "keychain")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "keychain")
 
     /// Keychain 里的三项。`internal`：测试核对「断开」逐项删到了每一项。
     enum Account: String, CaseIterable {
@@ -17,7 +17,7 @@ public struct KeychainCredentialStore: WhoopCredentialStore, WhoopClientCredenti
     }
 
     public init(
-        service: String = "com.thinkspace.dualvitals.whoop",
+        service: String = "com.longroad.app.whoop",
         accessGroup: String? = nil
     ) {
         self.service = service

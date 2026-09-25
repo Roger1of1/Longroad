@@ -16,7 +16,7 @@ struct AppRootView: View {
     @State private var environment: AppEnvironment?
     /// 组合根建不起来的原因（诊断信息，原样显示在启动失败页上）。
     @State private var startupFailure: String?
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "app")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "app")
 
     var body: some View {
         content

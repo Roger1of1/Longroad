@@ -11,7 +11,7 @@ import VitalsCore
 /// 带 `in:` 的几个是纯函数，给 `VitalsStore.appendEvent(…decide:)` 在库的 actor 里查重用（收口闸：跨实例原子追加）。
 enum ActionEventLog {
 
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "action")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "action")
 
     /// 记录时刻在 `[from, ∞)` 的决定，按周期号取最后一条（事件按记录时刻升序，后到的覆盖先到的）。
     static func effectiveDecisions(store: VitalsStore, since from: Date) async throws -> [String: DailyActionDecision] {

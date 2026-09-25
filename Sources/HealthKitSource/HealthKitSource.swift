@@ -18,7 +18,7 @@ public actor HealthKitSource {
     /// 日间静息心率「窗起点所在当地日」与次日 04:00 定稿时刻用的日历（`finalRestingHeartRate(on:now:)`）。
     /// 生产传 app 的日历，与 `HealthKitQuerying` 取 VO2 max「窗口起点那一天」的是同一个。
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "healthkit")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "healthkit")
     private var sourceCache: [HealthQuantity: [SourceDescriptor]] = [:]
     private var workoutSourceCache: [SourceDescriptor]?
     /// 每个量白名单过滤前的原始来源列表（来源诊断 `sourceReport` 与 `hasWhoopStepWrites()` 用）。

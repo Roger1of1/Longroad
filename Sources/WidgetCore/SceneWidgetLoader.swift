@@ -8,10 +8,10 @@ import Storage
 /// 顺序与分支：
 /// 0. 权益（阶段 5 B 线 R-P5-B6，`EntitlementAccess`）：锁定 → 一条锁定条目（`isLocked`），不打开库；试用中 → 下面算出的时间线截到试用结束。
 /// 1. 标记比对（`SceneWidgetStoreGate`）。不是 `.ready` 就**不打开容器**——SwiftData 打开旧库会自行推断迁移（承接清单第 10 条），
-///    标记缺失给「打开 DualVitals」，版本不符给「打开 DualVitals 完成更新」。
+///    标记缺失给「打开 Longroad」，版本不符给「打开 Longroad 完成更新」。
 /// 2. 只读打开；打开时仍抛 `needsMigrationByApp`（标记在比对后被改）同样按版本不符，其它错误按暂时打不开、30 分钟后再要。
 /// 3. 读最新快照与进行中的会话行。会话行读失败不影响画面（按没有会话；按钮显示「开始」，本人点了由 app 侧按真实状态处理）。
-/// 4. 没有快照 → 「打开 DualVitals」（有进行中的会话时改为线稿 + 会话姿态，`SceneWidgetPlanner.sessionWithoutSceneTimeline`）；载荷经 `SceneSnapshotCodec` 解不开（app 已更新、还没打开过）→ 「完成更新」。
+/// 4. 没有快照 → 「打开 Longroad」（有进行中的会话时改为线稿 + 会话姿态，`SceneWidgetPlanner.sessionWithoutSceneTimeline`）；载荷经 `SceneSnapshotCodec` 解不开（app 已更新、还没打开过）→ 「完成更新」。
 ///    **只用 `SceneSnapshotCodec` 解**：日期口径 secondsSince1970、键序 sortedKeys，自己 `JSONDecoder()` 会静默解错。
 /// 5. `SceneWidgetPlanner.timeline` 展开（带上设置里的「隐藏年龄行」，`AgeLinePreference`）。
 ///
@@ -24,7 +24,7 @@ public struct SceneWidgetLoader: Sendable {
     private let access: @Sendable () -> EntitlementAccess?
     private let now: @Sendable () -> Date
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals.widget", category: "timeline")
+    private let logger = Logger(subsystem: "com.longroad.app.widget", category: "timeline")
 
     /// - `access`：主 app 最近一次判定的权益（阶段 5 B 线 R-P5-B6，`EntitlementAccess.load`）；nil = 没判定过，按没锁。
     public init(

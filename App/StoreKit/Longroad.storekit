@@ -10,12 +10,12 @@
       "internalID" : "6740000001",
       "localizations" : [
         {
-          "description" : "Unlock DualVitals permanently. One-time purchase, no subscription.",
-          "displayName" : "Unlock DualVitals",
+          "description" : "Unlock Longroad permanently. One-time purchase, no subscription.",
+          "displayName" : "Unlock Longroad",
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.thinkspace.dualvitals.unlock",
+      "productID" : "com.longroad.app.unlock",
       "referenceName" : "Full Unlock",
       "type" : "NonConsumable"
     },
@@ -30,7 +30,7 @@
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.thinkspace.dualvitals.trial14",
+      "productID" : "com.longroad.app.trial14",
       "referenceName" : "14-Day Free Trial",
       "type" : "NonConsumable"
     }

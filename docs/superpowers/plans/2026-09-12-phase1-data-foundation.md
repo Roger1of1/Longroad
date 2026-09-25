@@ -1,5 +1,7 @@
 # 阶段 1：数据底座 实现计划
 
+> **2026-09-25 注（阶段 6 计划裁定 R-P6-33，产品改名 Longroad）**：本计划里的反向域名标识符已直接替换为改名后的值（`com.thinkspace.dualvitals…` → `com.longroad.app…`，App Group `group.com.longroad.app`）；其余文字是历史记录，原样保留。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 让 WHOOP API v2 与 HealthKit 的每日观测稳定、幂等、可重放地落进本地 SwiftData，并由四级触发在每天首个 SCORED 出现时自动结算。
@@ -20,7 +22,7 @@
 - 只用 async/await，不用 `DispatchQueue`。
 - SwiftData `@Model`：所有属性必须有默认值或为 optional；所有 relationship 为 optional；**禁止 `@Attribute(.unique)`**（幂等靠先查后写，见 Task 8）。
 - 不同类型放不同文件。
-- `ModelConfiguration` 的落盘分支必须用**显式 `url:`**，指向 App Group 容器（`group.com.thinkspace.dualvitals`）内 `VitalsStoreLocation` 专用子目录里的 `default.store`，且 `cloudKitDatabase: .none`。App Store 5.1.3(ii) 禁止个人健康信息进 iCloud。
+- `ModelConfiguration` 的落盘分支必须用**显式 `url:`**，指向 App Group 容器（`group.com.longroad.app`）内 `VitalsStoreLocation` 专用子目录里的 `default.store`，且 `cloudKitDatabase: .none`。App Store 5.1.3(ii) 禁止个人健康信息进 iCloud。
   **不要用 `groupContainer:`** —— 它把最终路径交给 SwiftData 自己解析，调用方拿不到真实路径，就没法对着目录设 `isExcludedFromBackup`；而目录级排除是保护 `-wal`/`-shm` 伴生文件的唯一可靠手段（逐文件打标志守不住：SQLite 干净关闭会删掉 WAL，下次打开重建的是新文件，标志随之丢失）。见 Task 15 的修正说明。
 - `VitalsCore` 与 `WhoopClient` **不得** import SwiftData 或 HealthKit。
 - WHOOP `client_id` / `client_secret` 只存 Keychain，绝不进二进制、绝不进仓库。
@@ -33,11 +35,11 @@
 
 | 项 | 值 |
 |---|---|
-| Bundle id | `com.thinkspace.dualvitals` |
-| App Group | `group.com.thinkspace.dualvitals` |
+| Bundle id | `com.longroad.app` |
+| App Group | `group.com.longroad.app` |
 | OAuth 回调 scheme | `dualvitals://whoop/callback` |
-| Keychain service | `com.thinkspace.dualvitals.whoop` |
-| Logger subsystem | `com.thinkspace.dualvitals` |
+| Keychain service | `com.longroad.app.whoop` |
+| Logger subsystem | `com.longroad.app` |
 
 ### 测试命令
 
@@ -1321,7 +1323,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 - Produces:
   - `struct WhoopTokens(accessToken:refreshToken:expiresAt:)`，`Sendable, Codable, Equatable`
   - `protocol WhoopCredentialStore: Sendable` — `clientID() throws -> String`、`clientSecret() throws -> String?`、`tokens() throws -> WhoopTokens?`、`save(_:) throws`、`clearTokens() throws`
-  - `struct KeychainCredentialStore: WhoopCredentialStore`，`init(service: String = "com.thinkspace.dualvitals.whoop", accessGroup: String? = nil)` —— 无可变存储属性，Keychain API 本身线程安全，因此 struct 即可；写成 actor 而把协议方法全标 `nonisolated` 得不到任何隔离保护，只多一次分配
+  - `struct KeychainCredentialStore: WhoopCredentialStore`，`init(service: String = "com.longroad.app.whoop", accessGroup: String? = nil)` —— 无可变存储属性，Keychain API 本身线程安全，因此 struct 即可；写成 actor 而把协议方法全标 `nonisolated` 得不到任何隔离保护，只多一次分配
   - `enum WhoopError: Error, Sendable, Equatable` — `.needsReauthorization`、`.rateLimited(resetAfter: TimeInterval)`、`.notFound`、`.http(status: Int)`、`.decoding(String)`、`.missingCredentials`、`.keychain(status: Int32)`（Keychain 的 OSStatus 单列一个 case，不要塞进 `.http`）
   - `actor WhoopSession(credentials:transport:now:)` — `validAccessToken() async throws -> String`、`exchangeAuthorizationCode(_:verifier:) async throws`、`markNeedsReauthorization()`、`var needsReauthorization: Bool`
   - `protocol TokenTransport: Sendable` — `postForm(url: URL, fields: [String: String]) async throws -> (Data, HTTPURLResponse)`
@@ -1661,7 +1663,7 @@ import os
 public struct KeychainCredentialStore: WhoopCredentialStore {
     private let service: String
     private let accessGroup: String?
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "keychain")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "keychain")
 
     private enum Account: String {
         case clientID = "client_id"
@@ -1670,7 +1672,7 @@ public struct KeychainCredentialStore: WhoopCredentialStore {
     }
 
     public init(
-        service: String = "com.thinkspace.dualvitals.whoop",
+        service: String = "com.longroad.app.whoop",
         accessGroup: String? = nil
     ) {
         self.service = service
@@ -1815,7 +1817,7 @@ public actor WhoopSession {
     private let credentials: any WhoopCredentialStore
     private let transport: any TokenTransport
     private let now: @Sendable () -> Date
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-session")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "whoop-session")
 
     private var refreshTask: Task<String, any Error>?
     public private(set) var needsReauthorization = false
@@ -2725,7 +2727,7 @@ public struct WhoopAPI: Sendable {
 
     private let tokenProvider: any AccessTokenProviding
     private let transport: any APITransport
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-api")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "whoop-api")
 
     public init(tokenProvider: any AccessTokenProviding, transport: any APITransport = URLSessionAPITransport()) {
         self.tokenProvider = tokenProvider
@@ -3197,7 +3199,7 @@ import os
 /// 每次授权都要求用户显式登录，避免误用别人的会话。
 @MainActor
 public final class WebAuthenticator: NSObject {
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "whoop-auth")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "whoop-auth")
     private var anchorProvider: (@MainActor @Sendable () -> ASPresentationAnchor)?
 
     public override init() { super.init() }
@@ -3730,7 +3732,7 @@ import SwiftData
 /// 旧数据看起来"消失"。CloudKit 必须关闭 —— App Store 5.1.3(ii)
 /// 禁止把个人健康信息存进 iCloud。
 public enum VitalsSchema {
-    public static let appGroupIdentifier = "group.com.thinkspace.dualvitals"
+    public static let appGroupIdentifier = "group.com.longroad.app"
     public static let engineVersion = "1.0.0"
 
     public enum V1: VersionedSchema {
@@ -4127,7 +4129,7 @@ import VitalsCore
 @ModelActor
 public actor VitalsStore {
     private var logger: Logger {
-        Logger(subsystem: "com.thinkspace.dualvitals", category: "store")
+        Logger(subsystem: "com.longroad.app", category: "store")
     }
 
     private static let encoder = JSONEncoder()
@@ -5063,7 +5065,7 @@ import VitalsCore
 /// HealthKit 侧的唯一入口。所有查询都带来源谓词。
 public actor HealthKitSource {
     private let querying: any HealthQuerying
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "healthkit")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "healthkit")
     private var sourceCache: [HealthQuantity: [SourceDescriptor]] = [:]
     private var workoutSourceCache: [SourceDescriptor]?
     private var allSourcesSeen: Set<SourceDescriptor> = []
@@ -5156,7 +5158,7 @@ import VitalsCore
 public struct HealthKitQuerying: HealthQuerying {
     private let store: HKHealthStore
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "healthkit-query")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "healthkit-query")
 
     public init(store: HKHealthStore = HKHealthStore(), calendar: Calendar = .current) {
         self.store = store
@@ -5709,7 +5711,7 @@ import os
 /// 2. 设备锁定时 HealthKit 存储加密，后台被唤醒也可能读不到，此时静默退出不重试。
 /// 3. 用户强杀 app 后系统不再后台唤醒，直到用户手动打开 app。
 public struct HealthKitBackgroundDelivery: Sendable {
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "hk-background")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "hk-background")
 
     public init() {}
 
@@ -6549,7 +6551,7 @@ public actor SettlementCoordinator {
     private let health: any HealthSummarising
     private let now: @Sendable () -> Date
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "settlement")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "settlement")
 
     public init(
         whoop: any WhoopReading, store: VitalsStore, health: any HealthSummarising,

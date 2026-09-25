@@ -59,7 +59,7 @@ public enum InspectStoreLoader {
         let hasSHM = fileManager.fileExists(atPath: directory.appendingPathComponent(storeName + "-shm").path)
 
         let workDirectory = fileManager.temporaryDirectory
-            .appendingPathComponent("dv-inspect-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("lr-inspect-\(UUID().uuidString)", isDirectory: true)
         try fileManager.createDirectory(at: workDirectory, withIntermediateDirectories: true)
         defer { try? fileManager.removeItem(at: workDirectory) }
 

@@ -11,6 +11,15 @@ import VitalsCore
 ///（`MethodsContentTests`）。
 public enum MethodsContent {
 
+    /// 页头的题记（裁定 R-P6-33）：产品名 Longroad 的来处——健康是一条长路，屈原《离骚》的这一句。只是题记、不是方法正文，
+    /// 不带数字；中文用原句，英文是意译。
+    public static let epigraph = LocalizedCopy(
+        en: "The road ahead is long and winding; I will keep searching, high and low.",
+        zhHans: "路漫漫其修远兮，吾将上下而求索"
+    )
+    /// 题记的出处（两种语言各按自己的破折号写法）。
+    public static let epigraphSource = LocalizedCopy(en: "— Qu Yuan, Li Sao", zhHans: "——屈原《离骚》")
+
     /// 免责（规格 10.6：首启页与方法页底部各一次）。
     public static let disclaimer = LocalizedCopy(
         en: "For general wellness only. Not a medical device. Talk with your doctor about medical decisions.",

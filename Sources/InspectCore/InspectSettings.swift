@@ -3,7 +3,7 @@ import Ingestion
 import Storage
 
 /// 手机上的用户设置（`ProfileSettings`）——它存在 App Group 的 UserDefaults 里，**不在** SQLite 库里：
-/// 设备上的文件是 App Group 容器的 `Library/Preferences/group.com.thinkspace.dualvitals.plist`，
+/// 设备上的文件是 App Group 容器的 `Library/Preferences/group.com.longroad.app.plist`，
 /// `tools/pull-device-store.sh` 把它与库一起拷到 `default.store` 旁边。
 ///
 /// 建行要用其中两项，与手机同一条路：假日区域（`HolidayRegion.calendar(settings:locale:)`）与 WHOOP 换设备时刻

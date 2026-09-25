@@ -35,23 +35,6 @@
         }
       }
     },
-    "DualVitals can't open right now. Open the app once first." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DualVitals can't open right now. Open the app once first."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DualVitals 现在打不开，请先打开一次 app"
-          }
-        }
-      }
-    },
     "End Focus" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -82,6 +65,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "结束当前的读书或运动专注。"
+          }
+        }
+      }
+    },
+    "Longroad can't open right now. Open the app once first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad can't open right now. Open the app once first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 现在打不开，请先打开一次 app"
           }
         }
       }
@@ -462,13 +462,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DualVitals couldn't start"
+            "value" : "Longroad couldn't start"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DualVitals 没能启动"
+            "value" : "Longroad 没能启动"
           }
         }
       }

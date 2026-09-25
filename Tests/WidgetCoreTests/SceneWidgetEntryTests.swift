@@ -50,9 +50,9 @@ struct SceneWidgetEntryTests {
         #expect(age?.isPrivacySensitive == true)
 
         let placeholder = SceneWidgetEntry.placeholder(.noScene, at: Fixture.at(hour: 10)).caption(maxSubtitleCharacters: 12, language: .zhHans)
-        #expect(placeholder == .placeholder("打开 DualVitals"))
+        #expect(placeholder == .placeholder("打开 Longroad"))
         let english = SceneWidgetEntry.placeholder(.needsAppUpdate, at: Fixture.at(hour: 10)).caption(maxSubtitleCharacters: 22, language: .en)
-        #expect(english == .placeholder("Open DualVitals to update"), "占位句按 widget 的语言，不截断")
+        #expect(english == .placeholder("Open Longroad to update"), "占位句按 widget 的语言，不截断")
         #expect(placeholder?.isPrivacySensitive == false)
     }
 
@@ -106,7 +106,7 @@ struct SceneWidgetEntryTests {
 
     @Test("深链只有一个，指向 app 屏")
     func deepLink() {
-        #expect(WidgetCoreConstants.sceneURL?.absoluteString == "dualvitals://scene")
+        #expect(WidgetCoreConstants.sceneURL?.absoluteString == "longroad://scene")
     }
 
     @Test("锁屏一行：天气符号 + 坡度词；坡面虚线说「坡还没定」、天空空白不给符号、占位只说打开；都无数字")
@@ -131,7 +131,7 @@ struct SceneWidgetEntryTests {
 
         let placeholder = SceneWidgetInline(entry: .placeholder(.noScene, at: Fixture.at(hour: 10)), language: .zhHans)
         #expect(placeholder == SceneWidgetInline(entry: .placeholder(.noScene, at: Fixture.at(hour: 11)), language: .zhHans))
-        #expect(placeholder.symbol == nil && placeholder.text == "打开 DualVitals")
+        #expect(placeholder.symbol == nil && placeholder.text == "打开 Longroad")
 
         for slope in SlopeTier.allCases {
             let line = SceneWidgetInline(entry: SceneWidgetEntry(

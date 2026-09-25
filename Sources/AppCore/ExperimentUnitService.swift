@@ -48,7 +48,7 @@ public actor ExperimentUnitService: ExperimentPlanning {
     private let timeZone: TimeZone
     /// 分段自评的精神预报标签（类型注释「自评」）。
     private let forecastLabels: ForecastLabelRecorder
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "experiment")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "experiment")
     private static let outputDecoder = JSONDecoder()
 
     /// 有操作在执行（`exclusively`）。

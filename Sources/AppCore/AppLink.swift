@@ -2,8 +2,8 @@ import Foundation
 
 /// app 收到的链接（`onOpenURL`）归哪一类（规格 10.6「全组件只放一个 `widgetURL`，目标是 app 屏」、11.3 WHOOP 授权）。纯函数。
 ///
-/// - `dualvitals://scene`：组件的唯一深链 → 回到场景屏，关掉叠在上面的设置 / 方法页。
-/// - `dualvitals://whoop/callback`：WHOOP OAuth 回调由 `ASWebAuthenticationSession` 在会话内截获（`WebAuthenticator`），
+/// - `longroad://scene`：组件的唯一深链 → 回到场景屏，关掉叠在上面的设置 / 方法页。
+/// - `longroad://whoop/callback`：WHOOP OAuth 回调由 `ASWebAuthenticationSession` 在会话内截获（`WebAuthenticator`），
 ///   不经 `onOpenURL`。万一经系统落到这里（会话外、例如从浏览器打开），**不处理**：不关设置页（授权结果的提示在那里）、
 ///   不解析 code / state，也不记 URL（里面带授权码）。
 /// - 其余：记日志忽略。

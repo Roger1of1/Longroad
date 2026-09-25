@@ -18,8 +18,8 @@ public enum WidgetCoreConstants {
     public static let unavailableRetryInterval: TimeInterval = 30 * 60
 
     /// 全组件唯一的深链目标：app 屏（规格 10.6「全组件只放一个 `widgetURL`，目标是 app 屏」）。
-    /// scheme 与 WHOOP 回调 `dualvitals://whoop/callback` 同一个，在 `App/Info.plist` 的 `CFBundleURLTypes` 注册。
-    public static let sceneURLString = "dualvitals://scene"
+    /// scheme 与 WHOOP 回调 `longroad://whoop/callback` 同一个，在 `App/Info.plist` 的 `CFBundleURLTypes` 注册。
+    public static let sceneURLString = "longroad://scene"
 
     /// `sceneURLString` 的 URL；字面量固定，解析不会失败，失败时组件退回系统默认（打开 app）。
     public static var sceneURL: URL? { URL(string: sceneURLString) }

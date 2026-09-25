@@ -26,7 +26,7 @@ public actor ReloadBudget {
     private let defaults: SharedDefaults
     private let now: @Sendable () -> Date
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "reload-budget")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "reload-budget")
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]

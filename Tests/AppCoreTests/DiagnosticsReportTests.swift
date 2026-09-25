@@ -105,7 +105,7 @@ struct DiagnosticsReportTests {
        "exceptionCode":0,"osVersion":"iPhone OS 26.0 (23A341)","deviceType":"iPhone18,1","terminationReason":"Namespace SIGNAL, Code 0xb",
        "virtualMemoryRegionInfo":"0x0000000102a0c000 is not in any region"},
        "callStackTree":{"callStacks":[{"threadAttributed":true,"callStackRootFrames":[{"binaryUUID":"5F3C2A1E-9B8D-4C7E-A6F5-1B2C3D4E5F60",
-       "offsetIntoBinaryTextSegment":123456789,"binaryName":"DualVitals","address":4339073024}]}]}}],
+       "offsetIntoBinaryTextSegment":123456789,"binaryName":"Longroad","address":4339073024}]}]}}],
      "hangDiagnostics":[{"diagnosticMetaData":{"hangDuration":"3 sec","appVersion":"1.0","appBuildVersion":"42"}}]}
     """#.utf8)
 

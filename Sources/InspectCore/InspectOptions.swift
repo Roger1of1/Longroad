@@ -17,7 +17,7 @@ public struct InspectOptions: Sendable, Equatable {
     public var includesForecastSweep: Bool
     /// 手机的「设备地区」。设置页没显式选区域时，手机上的假日表跟随它（`HolidayRegion.resolve` 的第二级），
     /// 而它在手机的系统设置里、不在拷下来的文件里。nil = 按没有地区处理（解析落到 WORLD，只判星期）。
-    /// `dv-inspect` 不给 `--region` 时填这台 Mac 的地区（报告头写明来源）；本类型与报告本身不读本机设置。
+    /// `lr-inspect` 不给 `--region` 时填这台 Mac 的地区（报告头写明来源）；本类型与报告本身不读本机设置。
     public var deviceRegion: DeviceRegion?
 
     public init(

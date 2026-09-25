@@ -8,7 +8,7 @@ import WhoopClient
 
 /// DEBUG 专用组合（阶段 6 Task 3，裁定 R-P6-17）：XCUITest 在没有 WHOOP、HealthKit 授权页、App Store 确认页、真钥匙串的前提下确定地
 /// 跑关键流程。隔离：库在 `temporaryDirectory/uitest-<UUID>/`；App Group 那一份 defaults 与私有 defaults（墓碑）都是这次运行独有的
-/// `dv.uitest.<UUID>` 域（删除全部数据清的也是它）；凭据在内存；不打开 App Group 容器、不碰 `KeychainCredentialStore`、不订阅 MetricKit。
+/// `com.longroad.app.uitest.<UUID>` 域（删除全部数据清的也是它）；凭据在内存；不打开 App Group 容器、不碰 `KeychainCredentialStore`、不订阅 MetricKit。
 /// Release 编译不进（整个文件在 `#if DEBUG` 里；`tools/check-release-harness.sh` 核对）。
 extension AppEnvironment {
 
@@ -21,7 +21,7 @@ extension AppEnvironment {
         let container = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-" + run, isDirectory: true)
         let storeURL = try VitalsStoreLocation.prepareStoreDirectory(inContainer: container)
         let modelContainer = try VitalsSchema.container(at: storeURL)
-        let suiteName = "dv.uitest." + run
+        let suiteName = "com.longroad.app.uitest." + run
         guard let groupDefaults = UserDefaults(suiteName: suiteName),
               let privateDefaults = UserDefaults(suiteName: suiteName + ".private") else {
             throw AppEnvironmentError.appGroupDefaultsUnavailable(identifier: suiteName)
@@ -34,7 +34,7 @@ extension AppEnvironment {
         let credentials = scenario.whoopConnected
             ? InMemoryCredentialStore(clientID: "uitest-client", tokens: StubWhoopAuthorizer.tokens(at: at))
             : InMemoryCredentialStore()
-        Logger(subsystem: "com.thinkspace.dualvitals", category: "app-environment")
+        Logger(subsystem: "com.longroad.app", category: "app-environment")
             .notice("UI 测试组合：\(scenario.rawValue, privacy: .public)")
         return AppEnvironment(
             store: VitalsStore(modelContainer: modelContainer),

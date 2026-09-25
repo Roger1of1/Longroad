@@ -5,7 +5,7 @@ import Testing
 import VitalsCore
 @testable import InspectCore
 
-/// 用户设置（App Group UserDefaults 的 plist）：dv-inspect 找到它、解出 `ProfileSettings`，建行时的假日区域与换设备时刻与手机同源
+/// 用户设置（App Group UserDefaults 的 plist）：lr-inspect 找到它、解出 `ProfileSettings`，建行时的假日区域与换设备时刻与手机同源
 ///（`HolidayRegion.calendar(settings:locale:)`、`ProfileSettings.whoopHardwareChanges`）；没有时退回默认并在报告头标明。
 ///
 /// 合成历史从 2026-09-01（周二，东八区）起每夜一行，第 d 行的夜锚点日是 9 月 1 日 + d 天：第 6 行 = 9 月 7 日（周一，美国劳动节），
@@ -98,12 +98,12 @@ struct InspectSettingsTests {
 
     @Test("找 plist 的顺序：--settings 点名的只认它；否则给的目录、default.store 所在目录、给的目录下的 Library/Preferences；都没有记下找过哪些")
     func candidateOrder() throws {
-        let given = URL(fileURLWithPath: "/tmp/dv-store", isDirectory: true)
+        let given = URL(fileURLWithPath: "/tmp/lr-store", isDirectory: true)
         let nested = given.appendingPathComponent("VitalsStore", isDirectory: true)
-        let name = "group.com.thinkspace.dualvitals.plist"
+        let name = "group.com.longroad.app.plist"
         #expect(InspectSettings.plistFileName == name)
         #expect(InspectSettings.candidates(explicit: nil, givenDirectory: given, storeDirectory: nested).map(\.path) == [
-            "/tmp/dv-store/\(name)", "/tmp/dv-store/VitalsStore/\(name)", "/tmp/dv-store/Library/Preferences/\(name)",
+            "/tmp/lr-store/\(name)", "/tmp/lr-store/VitalsStore/\(name)", "/tmp/lr-store/Library/Preferences/\(name)",
         ])
         // 给的就是 store 目录时不重复。
         #expect(InspectSettings.candidates(explicit: nil, givenDirectory: given, storeDirectory: given).count == 2)
@@ -199,7 +199,7 @@ struct InspectSettingsTests {
         #expect(!analysis.rows.contains { $0.hardwareChanged })
         #expect(analysis.holidayRegion == "US")
         let header = InspectReport.header(analysis)
-        #expect(header.contains("- ⚠ 用户设置：**没有** `group.com.thinkspace.dualvitals.plist`"))
+        #expect(header.contains("- ⚠ 用户设置：**没有** `group.com.longroad.app.plist`"))
         #expect(header.contains("`tools/pull-device-store.sh` 会把它与库一起拷下来"))
         #expect(header.contains("- WHOOP 换设备日期：无（设置里没有登记）。"))
 

@@ -1,5 +1,7 @@
 # 阶段 3：年龄引擎、场景引擎、组件与读书专注 实现计划（精简简报格式）
 
+> **2026-09-25 注（阶段 6 计划裁定 R-P6-33，产品改名 Longroad）**：本计划里的反向域名标识符已直接替换为改名后的值（`com.thinkspace.dualvitals…` → `com.longroad.app…`，App Group `group.com.longroad.app`）；其余文字是历史记录，原样保留。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. 本计划只给签名、规则与测试名，**不给代码**；实现者自己写。每个任务先写测试再写实现（红 → 绿），完成后跑本任务的变异验证再提交。
 
 **Goal:** 把规格第 6 节（基准年龄与微生命）、第 10 节（山坡小人）、第 10.5 节（读书专注）落成三个纯值语义的包（`AgeEngine`、`SceneEngine`、`FocusSession`）、一个 Xcode 工程（app + widget）、Storage V3，以及规格 11.2 数据流里 Settlement → SceneEngine → WidgetKit / app 屏 / Live Activity 那一段；同时认领 `docs/phase3-carryover.md` 第一节十条。
@@ -32,9 +34,9 @@
 | `SceneEngine.version` | `"3.0.0"` |
 | `ModelEngine.version` | `"2.1.0"`（Task 2 改变数值结果：校准夜剔除、黄体期分层） |
 | Storage schema | `VitalsSchema.V3` |
-| Bundle id | `com.thinkspace.dualvitals` / widget `com.thinkspace.dualvitals.widget` |
-| App Group | `group.com.thinkspace.dualvitals`（不变） |
-| BGTask id | `com.thinkspace.dualvitals.refresh` |
+| Bundle id | `com.longroad.app` / widget `com.longroad.app.widget` |
+| App Group | `group.com.longroad.app`（不变） |
+| BGTask id | `com.longroad.app.refresh` |
 | 事件种类新增 | `"ageWeekly"`、`"selfRating"`、`"focusSession"`、`"sceneReload"`、`"catchUp"` |
 | 快照行新增 | `EngineStateRecord.featureKey == "_ageLag"`（`DisplayLagState` JSON）、`"_bodyShape"`（`BodyShapeState` JSON） |
 
@@ -175,7 +177,7 @@ public enum EngineSeed {
 
 **核心规则**
 - `ageYears` 量化到整年：`floor`，只在生日当天变化；一年最多触发一次 `snapshot.profile != profile` 的全量重放（可接受，注释写明）。
-- `project.yml`：两个 target；app 的 capabilities：HealthKit（含 background delivery entitlement）、App Groups、Background Modes（fetch, processing）、`NSSupportsLiveActivities = YES`、`NSHealthShareUsageDescription`、`BGTaskSchedulerPermittedIdentifiers = [com.thinkspace.dualvitals.refresh]`；widget：App Groups、`NSExtensionPointIdentifier = com.apple.widgetkit-extension`。两 target 的 `MARKETING_VERSION` 与包版本同步由脚本注入。
+- `project.yml`：两个 target；app 的 capabilities：HealthKit（含 background delivery entitlement）、App Groups、Background Modes（fetch, processing）、`NSSupportsLiveActivities = YES`、`NSHealthShareUsageDescription`、`BGTaskSchedulerPermittedIdentifiers = [com.longroad.app.refresh]`；widget：App Groups、`NSExtensionPointIdentifier = com.apple.widgetkit-extension`。两 target 的 `MARKETING_VERSION` 与包版本同步由脚本注入。
 - `AppEnvironment.bootstrap()`：`VitalsStoreLocation` 三步（容器 URL → 目录 → 排除备份）→ `VitalsSchema.container(at:)` → 写 schema 标记（Task 10 的 `writeSchemaMarker`，本任务先留 TODO 占位调用点）→ 读档案 → 建 `EngineService` / `SettlementCoordinator`。
 - `menstrualCycleLengthDays`：≥2 次经期起点、中位间隔在 [20, 45] 天之外归 nil（承接清单第三节第 1 条一并处理）。
 - 本任务 app 屏只有一个占位 `Text`；widget 只有占位视图。目的是能装机、能跑实机清单。
@@ -1269,7 +1271,7 @@ Produces：
 ```swift
 public enum AppCoreConstants {
     public enum Reload { public static let minimumIntervalForPostureOrPosition: TimeInterval = 600; public static let dailyPostureOrPositionCap = 24; public static let dailyTotalTarget = 30 }
-    public enum Background { public static let taskIdentifier = "com.thinkspace.dualvitals.refresh"; public static let earliestBeginLeadTime: TimeInterval = 20 * 60; public static let medianWindowDays = 14; public static let networkTimeout: TimeInterval = 20 }
+    public enum Background { public static let taskIdentifier = "com.longroad.app.refresh"; public static let earliestBeginLeadTime: TimeInterval = 20 * 60; public static let medianWindowDays = 14; public static let networkTimeout: TimeInterval = 20 }
     public enum Intraday { public static let bucketLength: TimeInterval = 300; public static let recentWindow: TimeInterval = 900; public static let rateWindow: TimeInterval = 7200 }
     public enum Subtitle { public static let awaitingScore = "等待 WHOOP 打分"; public static let needsReauth = "需要重新连接 WHOOP" }
 }

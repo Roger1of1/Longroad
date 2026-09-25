@@ -24,7 +24,9 @@ enum FeatureRowDigest {
     /// 域前缀：字节布局改了就换版本号（旧检查点随之全部对不上、退回全量一次）。
     /// v2（阶段 4 Task 3）：行末加 `isWorkday`（可选 Bool：有无字节 + 值字节）。
     /// v3（阶段 4 Task 4）：行末再加 `hardwareChanged`（Bool 一个字节）。换设备日期变了 → 标记挪了行 → 覆盖到那一行的检查点全部对不上。
-    static let domain = Data("DualVitals.FeatureRowDigest.v3".utf8)
+    /// 改名 Longroad（裁定 R-P6-33，上架前）：前缀里的产品名随之换，字节布局不变、版本号不变。改名前写下的检查点因此全部对不上、
+    /// 退回全量一次——新 bundle id 下旧行只可能经备份导入进来，而导入本来就整段重放（`ImportReplay`）。
+    static let domain = Data("Longroad.FeatureRowDigest.v3".utf8)
 
     /// `rows[0...i]` 的摘要（小写十六进制），对 `indices` 里每个 `0 ≤ i < rows.count` 的下标各一个；越界的下标不在结果里。
     static func prefixDigests(of rows: [FeatureRow], at indices: Set<Int>) -> [Int: String] {

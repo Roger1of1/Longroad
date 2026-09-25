@@ -8,7 +8,7 @@ import VitalsCore
 /// 写方只有周任务（`ForecastCalibrationJob`）；读方是场景服务（组合根注入的 `forecastParameters`，每次刷新读一次）。
 /// 编码只经 `CanonicalJSON`，同一状态两次存入逐字节相同。widget 不读它：天气时刻表由 app 预算进快照。
 extension ForecastCalibrationState {
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "forecast")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "forecast")
 
     /// 没存过 → 初值（规格初值、从没跑过）。存的内容解不开 → 初值并记错误日志（与 `ExperimentLifecycleState.load` 同一取舍）：
     /// 这份状态只有本 app 写，解不开只可能是跨不兼容版本；此时退回规格初值，下一次校准从初值重新攒。

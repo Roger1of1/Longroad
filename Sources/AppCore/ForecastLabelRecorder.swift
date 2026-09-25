@@ -17,7 +17,7 @@ import VitalsCore
 public struct ForecastLabelRecorder: Sendable {
     private let store: VitalsStore
     private let inputs: @Sendable () async -> ForecastInputs?
-    private static let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "forecast")
+    private static let logger = Logger(subsystem: "com.longroad.app", category: "forecast")
 
     /// - `inputs`：此刻的预报输入（生产传 `SceneService.currentForecastInputs()`）；nil = 没有预报输入，不落。
     public init(store: VitalsStore, inputs: @escaping @Sendable () async -> ForecastInputs?) {

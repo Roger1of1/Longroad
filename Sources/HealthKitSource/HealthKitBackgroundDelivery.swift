@@ -11,7 +11,7 @@ import os
 /// 2. 设备锁定时 HealthKit 存储加密，后台被唤醒也可能读不到，此时静默退出不重试。
 /// 3. 用户强杀 app 后系统不再后台唤醒，直到用户手动打开 app。
 public struct HealthKitBackgroundDelivery: Sendable {
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "hk-background")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "hk-background")
 
     public init() {}
 

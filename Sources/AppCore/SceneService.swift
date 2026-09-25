@@ -50,7 +50,7 @@ public actor SceneService {
     private let language: CopyLanguage
     /// 数据删除的写入栅栏（类型注释）。
     private let writeFence: ErasureWriteFence
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "scene")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "scene")
     private static let reloadEventEncoder = JSONEncoder()
     private static let bodyShapeDecoder = JSONDecoder()
 

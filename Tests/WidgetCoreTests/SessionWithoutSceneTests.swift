@@ -76,7 +76,7 @@ struct SessionWithoutSceneTests {
         #expect(timeline.policy == .never)
     }
 
-    @Test("没有快照、有进行中的运动会话：跑；没有会话照旧是「打开 DualVitals」")
+    @Test("没有快照、有进行中的运动会话：跑；没有会话照旧是「打开 Longroad」")
     func exerciseAndNoSession() async throws {
         let exercise = await loader(focusRow: try row(.exercise, start: Fixture.at(hour: 9.5))).timeline()
         #expect(exercise.entries.first?.parameters.posture == .running)

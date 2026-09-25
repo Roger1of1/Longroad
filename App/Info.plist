@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>DualVitals</string>
+	<string>Longroad</string>
 	<!-- 阶段 5 copy-en：英文为主、简体中文第二语言；widget 扩展声明同一组（`AppLanguage` / `WidgetLanguage` 按它解析首选本地化）。 -->
 	<key>CFBundleLocalizations</key>
 	<array>
@@ -26,16 +26,16 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<!-- dualvitals://：组件与 Live Activity 的唯一深链 dualvitals://scene（规格 10.6，阶段 3 Task 14）；WHOOP 授权回调
-	     dualvitals://whoop/callback 由 ASWebAuthenticationSession 自己截获，不经这里。 -->
+	<!-- longroad://：组件与 Live Activity 的唯一深链 longroad://scene（规格 10.6，阶段 3 Task 14）；WHOOP 授权回调
+	     longroad://whoop/callback 由 ASWebAuthenticationSession 自己截获，不经这里。 -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.thinkspace.dualvitals</string>
+			<string>com.longroad.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>dualvitals</string>
+				<string>longroad</string>
 			</array>
 		</dict>
 	</array>
@@ -71,7 +71,7 @@
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.thinkspace.dualvitals.refresh</string>
+		<string>com.longroad.app.refresh</string>
 	</array>
 	<!-- 规格 10.5：读书专注的 Live Activity。 -->
 	<key>NSSupportsLiveActivities</key>
@@ -79,6 +79,6 @@
 	<!-- 只读 HealthKit（性别、生日、月经记录、心率、步数、睡眠等）；本 app 不往 Health 写任何数据（`toShare: []`），故无 Update 描述。
 	     值是英文源串（开发语言 en）；简体中文在 App/InfoPlist.xcstrings（阶段 5 copy-en）。 -->
 	<key>NSHealthShareUsageDescription</key>
-	<string>DualVitals reads your date of birth, biological sex, sleep, heart rate, steps, and workouts to work out today's resistance and energy forecast on this device. Your data doesn't leave this device.</string>
+	<string>Longroad reads your date of birth, biological sex, sleep, heart rate, steps, and workouts to work out today's resistance and energy forecast on this device. Your data doesn't leave this device.</string>
 </dict>
 </plist>

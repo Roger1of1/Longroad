@@ -57,7 +57,7 @@ public actor DataErasureService {
     private let writeFence: ErasureWriteFence?
     private let now: @Sendable () -> Date
     private let hooks: Hooks
-    private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "data-rights")
+    private let logger = Logger(subsystem: "com.longroad.app", category: "data-rights")
     /// 在飞的删除：并发进来的排在它后面（用户连点两次、启动续做与设置页同时）。
     private var queueTail: Task<Void, Never>?
 
@@ -244,7 +244,7 @@ public actor DataErasureService {
         }
     }
 
-    /// 加密导出写的文件名（`AppEnvironment.exportEncryptedBackup`：`DualVitals-<日期>.dvbackup`）。
+    /// 加密导出写的文件名（`AppEnvironment.exportEncryptedBackup`：`Longroad-<日期>.lrbackup`）。
     static func isExportFile(_ name: String) -> Bool {
         name.hasPrefix(AppCoreConstants.DataRights.exportFilePrefix)
             && name.hasSuffix("." + AppCoreConstants.DataRights.exportFileExtension)
