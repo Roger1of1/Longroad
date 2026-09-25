@@ -7,8 +7,11 @@ import VitalsCore
 /// 阶段 3 Task 12：`HealthKitSource.intradayBuckets`——步数与心率各自带来源谓词、铺成完整 5 分钟栅格。
 @Suite("日内桶（规格 10.4 输入）")
 struct IntradayBucketTests {
-    private let watch = SourceDescriptor(bundleIdentifier: "com.apple.health.ABC", name: "Apple Watch")
-    private let phone = SourceDescriptor(bundleIdentifier: "com.apple.Health", name: "iPhone")
+    private let watch = SourceDescriptor(bundleIdentifier: "com.apple.health.ABC", name: "Apple Watch", productType: "Watch7,5", deviceModel: "Watch")
+    private let phone = SourceDescriptor(
+        bundleIdentifier: "com.apple.health.F0E1D2C3-4444-5555-6666-777788889999", name: "Roger 的 iPhone",
+        productType: "iPhone17,1", deviceModel: "iPhone"
+    )
     private let whoop = SourceDescriptor(bundleIdentifier: "com.whoop.iphone", name: "WHOOP")
     private let from = Date(timeIntervalSince1970: 1_772_320_000)   // 任意整 5 分钟锚点
 

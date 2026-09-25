@@ -1,50 +1,60 @@
 import Foundation
 
-/// 我们关心的 HealthKit 数量类型。
-public enum HealthQuantity: String, Sendable, CaseIterable {
-    case stepCount
-    case appleStandTime
-    case walkingSpeed
-    case vo2Max
-    case restingHeartRate
-    /// 白天心率。阶段 2 只用它「有样本的 5 分钟桶数」做佩戴时长代理（规格 4.4 / 4.5、R-16-1），
-    /// 不用它的数值。
-    case heartRate
-}
-
-/// 一个 HealthKit 数据来源。
-public struct SourceDescriptor: Sendable, Hashable {
-    public let bundleIdentifier: String
-    public let name: String
-
-    public init(bundleIdentifier: String, name: String) {
-        self.bundleIdentifier = bundleIdentifier
-        self.name = name
-    }
-}
-
-public enum SourceCategory: Sendable, Hashable {
-    case appleWatch
-    case iPhone
-    case whoop
-    case other
-}
-
 /// 来源白名单。
 ///
 /// 规格 4.5：`HKStatisticsQuery` 默认按 Apple 私有算法合并多来源重叠样本，
 /// 且受用户在健康 app 里的数据源排序影响。不能依赖它剔除 WHOOP 的整批写入，
 /// 必须显式带来源谓词。
+///
+/// # 分类（实地核对 1，2026-09-24）
+///
+/// 原先按 bundle id 判：`com.apple.Health` 为 iPhone、`com.apple.health.` 前缀为手表。真机上 iPhone 与手表自己记录的样本来源**都是**
+/// `com.apple.health.<设备 UUID>`（`docs/field-validation.md` 第 5b 项的预判），iPhone 的步速因此被判成手表、而步速只收 iPhone——
+/// 实地数据 88 / 88 天没有步速，年龄引擎的步速项对所有用户恒缺。现在分两步：
+/// 1. **谁写的**（bundle id）：只有 `com.apple.health.` 前缀的来源是 Apple 设备自己记录的传感器数据。`com.apple.Health` 是健康 app
+///    本身（用户手动添加）、`com.whoop.` 是 WHOOP、其余是第三方 app——这一步不看设备，所以第三方 app 在 iPhone 上用 `HKDevice.local()`
+///    写入的样本（设备看起来就是这台 iPhone、`productType` 也是）照样判为 `.other`，进不了任何量。
+/// 2. **哪台设备**（只对第 1 步的 Apple 设备来源）：`productType` 前缀 `Watch` / `iPhone` 优先，没有时看 `deviceModel`
+///    （`Watch` / `iPhone`，Apple 的 `HKDevice.model` 写法）；都认不出（iPad、AirPods、Vision Pro，或探不到样本）→ `.otherAppleDevice`，不进任何量。
+///    两个字段的确切取值待实机确认（第 5b 项）：DEBUG 构建的来源日志与诊断报告的「HealthKit sources」一节会列出来。
 public enum SourceAllowlist {
-    public static let appleWatchPrefix = "com.apple.health."
-    public static let iPhoneBundle = "com.apple.Health"
+    /// Apple 设备（iPhone、Apple Watch……）自己记录的样本的来源 bundle id 前缀：`com.apple.health.<设备 UUID>`。
+    public static let appleDevicePrefix = "com.apple.health."
+    /// 健康 app 本身（用户手动添加的数据）。
+    public static let healthAppBundle = "com.apple.Health"
     public static let whoopBundle = "com.whoop.iphone"
+    /// WHOOP 各 app 的 bundle id 前缀。
+    public static let whoopPrefix = "com.whoop."
+    /// `productType` 的前缀（`Watch7,5`、`iPhone17,1`）与 `HKDevice.model` 的取值。
+    static let watchModel = "Watch"
+    static let iPhoneModel = "iPhone"
 
-    public static func classify(_ bundleIdentifier: String) -> SourceCategory {
-        if bundleIdentifier == iPhoneBundle { return .iPhone }
-        if bundleIdentifier.hasPrefix(appleWatchPrefix) { return .appleWatch }
-        if bundleIdentifier.hasPrefix("com.whoop.") { return .whoop }
-        return .other
+    /// 是不是 Apple 设备自己记录的来源（`com.apple.health.<UUID>`）。查询层只对这类来源探设备。区分大小写：健康 app 的
+    /// `com.apple.Health` 不算。
+    public static func isAppleDeviceBundle(_ bundleIdentifier: String) -> Bool {
+        bundleIdentifier.hasPrefix(appleDevicePrefix)
+    }
+
+    /// 见类型注释「分类」。
+    public static func classify(_ source: SourceDescriptor) -> SourceCategory {
+        let bundle = source.bundleIdentifier
+        if bundle.hasPrefix(whoopPrefix) { return .whoop }
+        if bundle == healthAppBundle { return .healthApp }
+        guard isAppleDeviceBundle(bundle) else { return .other }
+        return appleDevice(productType: source.productType, deviceModel: source.deviceModel)
+    }
+
+    /// Apple 设备来源的设备：`productType` 前缀优先，其次 `deviceModel`；都认不出为 `.otherAppleDevice`。
+    static func appleDevice(productType: String?, deviceModel: String?) -> SourceCategory {
+        if let productType {
+            if productType.hasPrefix(watchModel) { return .appleWatch }
+            if productType.hasPrefix(iPhoneModel) { return .iPhone }
+        }
+        switch deviceModel {
+        case watchModel: return .appleWatch
+        case iPhoneModel: return .iPhone
+        default: return .otherAppleDevice
+        }
     }
 
     /// 每个量的合法来源。依据规格 4.2 的来源表。
@@ -54,6 +64,7 @@ public enum SourceAllowlist {
             // 手表与手机都会写步数，HealthKit 自己会去重；WHOOP 的整批写入必须排除。
             return category == .appleWatch || category == .iPhone
         case .appleStandTime:
+            // 规格 4.2 的来源表写「Apple Watch / iPhone」，但 iPhone 不产生站立时长（站立环只在手表上）；只收手表是同一口径里更严的读法。
             return category == .appleWatch
         case .walkingSpeed:
             // 步速由 iPhone 在腰部口袋时产生，不是手表数据。
@@ -66,7 +77,8 @@ public enum SourceAllowlist {
             return category == .appleWatch
         case .heartRate:
             // 规格 4.5：WHOOP 往 Health 写锻炼与睡眠时段的心率。桶数是「手表戴了多久」
-            // 的代理，混进 WHOOP 的样本会让没戴手表的日子也显得佩戴充足。iPhone 不产生心率。
+            // 的代理，混进 WHOOP 的样本会让没戴手表的日子也显得佩戴充足。iPhone 自己不测心率
+            //（耳机测的心率经 iPhone 写入，同样不算手表佩戴）。
             return category == .appleWatch
         }
     }
@@ -74,12 +86,20 @@ public enum SourceAllowlist {
     public static func filter(
         _ sources: [SourceDescriptor], for quantity: HealthQuantity
     ) -> [SourceDescriptor] {
-        sources.filter { isAllowed(classify($0.bundleIdentifier), for: quantity) }
+        sources.filter { isAllowed(classify($0), for: quantity) }
     }
 
     /// 锻炼不是数量型，单列一个白名单：只要 Apple Watch 的记录。
-    /// WHOOP 也向 Health 写 HKWorkout，同一次训练会出现两条。
+    /// WHOOP 也向 Health 写 HKWorkout，同一次训练会出现两条；iPhone 上记录的锻炼（手机的健身 app）也不收（规格 4.2「锻炼记录：来源 Apple Watch」）。
     public static func workoutSources(_ sources: [SourceDescriptor]) -> [SourceDescriptor] {
-        sources.filter { classify($0.bundleIdentifier) == .appleWatch }
+        sources.filter { classify($0) == .appleWatch }
+    }
+
+    /// 日志与诊断报告里的来源写法：不出现设备 UUID，也不出现用户装了哪些第三方 app。
+    /// Apple 设备来源 → `com.apple.health.<device>`；健康 app 与 WHOOP 照写（公开的 bundle id）；第三方 app → `(third-party app)`。
+    public static func redactedBundle(_ bundleIdentifier: String) -> String {
+        if isAppleDeviceBundle(bundleIdentifier) { return appleDevicePrefix + "<device>" }
+        if bundleIdentifier == healthAppBundle || bundleIdentifier.hasPrefix(whoopPrefix) { return bundleIdentifier }
+        return "(third-party app)"
     }
 }

@@ -9,7 +9,8 @@ public struct MetricObservation: Sendable, Equatable, Codable {
     public let value: Double
     /// 与 `value` 同单位的后验 SD；SRI 传周间样本 SD/√n，SBP 传 30 日样本 SD/√n（Task 4 区间传播用）。
     public let posteriorSD: Double
-    /// 规格 6.4：VO2 max ≥4 周（`AgeParameters.Metric.VO2Max.staleAfterDays`）无合格样本 → 贡献标灰、years = 0。
+    /// 规格 6.4：VO2 max ≥4 周（`AgeParameters.Metric.VO2Max.staleAfterDays`）无合格样本 → 贡献标灰、years = 0、不进区间。
+    /// 3.3.0 起（实地核对 1，Ingestion 的 `AgeInputsBuilder`）同样用于观测不够的 DLM 水平：步速近 8 周不足 4 周有样本、睡眠 RHR 近 28 行无观测。
     public let isStale: Bool
 
     /// 非有限值是调用方编程错误（与 `UserProfile` 同一原则）。

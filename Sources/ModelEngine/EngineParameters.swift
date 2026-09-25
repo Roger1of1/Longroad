@@ -173,10 +173,13 @@ public enum EngineParameters {
         /// 规格 14「第 4 周（WHOOP 校准期已过）SWC 带初版」指的就是满 28 个周期，即第 5 周首日下标 28；
         /// 带的门槛只有这一个常量，`ColdStart` 不另设 `swcBandStartWeek`（第 4 周首日是 21，不是带的起点）。
         public static let establishmentWindowCycles: Int = 28
-        /// 规格 5.5「此后 60 日滚动或每 4 周重算」：每 28 天重算一次（R-1-4）。
-        public static let recomputeIntervalCycles: Int = 28
-        /// 规格 5.5：重算时用最近 60 日窗（R-1-4）。
-        public static let recomputeWindowCycles: Int = 60
+        /// 规格 5.5「此后 60 日滚动或每 4 周重算」→ 裁定 R-F1（实地核对 1，2026-09-24，取代 R-1-4 的「每 28 天以最近 60 日窗重算」）：
+        /// 建立之后**每天**用最近 28 行重算中心与半宽（`rows[t−28..<t]`，不含当夜，≥ 14 个合格夜，下限 0.06、标签剔除与硬件更换下界不变）。
+        /// 一眼坡度量「今天相对最近 4 周的常态」（规格 5.5「4 周基线」；Vesterinen 2016、Javaloyes 2019 的 4 周基线）；更长的趋势是长期层与
+        /// 行为层的事，在周报里温和地出现。依据：机主的真实数据上旧口径 7 日均值有 56% 的可评估日落在带下、最长连续 11 天，重算当天从 Care
+        /// 直接跳 Go 连续 5 天，而机主自述 8 月起没察觉到变化（急性红色那几夜与他记得的作息对得上）；每日 60 日窗仍有 40% 带下，每日 28 日窗 16% / 76% / 8%、最长 2 天，
+        /// 是唯一仍有 Go 日、段又短的选项（`docs/replay-results.md` 第 13 节是合成人群上的前后对照）。
+        public static let recomputeWindowCycles: Int = 28
         /// 规格 5.5：比较量 = 7 日滚动 ln rMSSD 均值。
         public static let rollingWindowCycles: Int = 7
         /// 规格 5.5、15「7 日窗有效夜 ≥3」。

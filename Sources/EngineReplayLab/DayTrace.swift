@@ -52,6 +52,8 @@ public struct DayTrace: Sendable, Equatable {
     /// 当天没有输出的特征：R-2-2 拒掉了该特征的一步（滤波结果或更新后状态含非有限值、水平方差为负），状态回退到步前。
     /// 第 11.3 节的「DLM 数值失效」按它判（某特征至少一天在这里）；布局不符同样没有输出，回放里不会发生。
     public let featuresWithoutOutput: Set<FeatureKey>
+    /// 当天 ln rMSSD 的 d_t（`features[.lnRMSSD].deviationFromLevel`；无观测为 nil）。动作 D 的「单夜骤降」来源用（`SlopeTierTally`）。
+    public let lnRMSSDDeviation: Double?
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -59,7 +61,8 @@ public struct DayTrace: Sendable, Equatable {
         rhr: Double?, rhrMedian: Double?, rhrMAD: Double?, respiratoryZ: Double?, skinTempZ: Double?,
         threshold: Double, hasContextLabel: Bool, resetBeforeStep: Bool, kiviniemiTrigger: Bool, band: BandPosition,
         longTermFindings: [LongTermFinding], behaviorFindings: [BehaviorFinding], calibration: ARCalibrationResult?,
-        activePhi: Double?, rhrLevel: Double? = nil, spo2Level: Double? = nil, featuresWithoutOutput: Set<FeatureKey> = []
+        activePhi: Double?, rhrLevel: Double? = nil, spo2Level: Double? = nil, featuresWithoutOutput: Set<FeatureKey> = [],
+        lnRMSSDDeviation: Double? = nil
     ) {
         self.row = row
         self.night = night
@@ -89,6 +92,7 @@ public struct DayTrace: Sendable, Equatable {
         self.rhrLevel = rhrLevel
         self.spo2Level = spo2Level
         self.featuresWithoutOutput = featuresWithoutOutput
+        self.lnRMSSDDeviation = lnRMSSDDeviation
     }
 
     /// 当夜确认层越阈（有残差、层已激活、统计量 > h × R0 倍数）。与 `UnivariateCUSUM.step` 的 `isOverThreshold` 同一判据。

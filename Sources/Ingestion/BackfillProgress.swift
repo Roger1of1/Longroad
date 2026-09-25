@@ -78,6 +78,13 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
     public var restingHeartRateRevision: Int?
     /// 日间 RHR 补拉累计重拉且内容有变的日聚合条数。
     public var restingHeartRatesRevised: Int?
+    /// 库里的日聚合已按哪一版来源分类重读过（`BackfillPlanner.appleSourceRevision`，实地核对 1）；nil = 还没重读
+    ///（这一版之前的进度行没有这个键）。回填完成或不需要之后，版本不等就把全部日聚合重读一次（`BackfillService` 类型注释）。
+    public var appleSourceRevision: Int?
+    /// 来源分类重读累计重拉且内容有变的日聚合条数。
+    public var appleSourcesRevised: Int?
+    /// 来源分类重读的断点（锁屏打断后从这里接着读）；nil = 从头。记下版本时清空。
+    public var appleSourceCursor: BackfillDailyCursor?
     /// 解锁补齐（阶段 5 R-P5-B7，`BackfillService.rearm()`）重开的回填：窗口起点至少回到这个时刻（库里最新周期开始 − 48 h），
     /// 窗口在第一页之前重新对齐时也保留它（`BackfillPlanner.catchUpWindowStart`）。nil = 首次回填（窗口就是近 90 天）。
     public var catchUpFloor: Date?

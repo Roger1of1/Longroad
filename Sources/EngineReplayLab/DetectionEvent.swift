@@ -27,6 +27,8 @@ public struct DetectionEvent: Sendable, Equatable {
             events.filter { $0.key == .sleepOnsetShift }.map(\.night)
         case .restingHeartRateRise:
             events.filter { $0.key == .sleepRHR && !$0.isImprovement }.map(\.night)
+        case .hrvDecline:
+            events.filter { !$0.isImprovement }.map(\.night)
         case .infection, .vaccine:
             []
         }

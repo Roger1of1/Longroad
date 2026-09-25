@@ -21,15 +21,15 @@ public actor HealthKitSource {
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "healthkit")
     private var sourceCache: [HealthQuantity: [SourceDescriptor]] = [:]
     private var workoutSourceCache: [SourceDescriptor]?
-    /// 步数这一个量、白名单过滤前的原始来源列表。
+    /// 每个量白名单过滤前的原始来源列表（来源诊断 `sourceReport` 与 `hasWhoopStepWrites()` 用）。
     ///
     /// 修复轮次 1：`hasWhoopStepWrites()` 曾经用跨全部五个量的并集
     /// （`allSourcesSeen`）判断，导致 WHOOP 只要在任意一个被跟踪的量里出现
     /// 就会被判定成"在写步数"——而规格 4.5 说 WHOOP 本来就每天写一条睡眠期
     /// 静息心率，这会让用户被反复提示去关一个他根本没开的步数写入权限。
-    /// 这里必须存"过滤前"的原始列表，因为 WHOOP 恰恰是会被步数白名单
+    /// 所以它只看步数那一个量，而且必须是"过滤前"的原始列表，因为 WHOOP 恰恰是会被步数白名单
     /// （`SourceAllowlist.isAllowed(_:for: .stepCount)`）过滤掉的那个来源。
-    private var rawStepSources: [SourceDescriptor] = []
+    private var rawSources: [HealthQuantity: [SourceDescriptor]] = [:]
 
     /// - `calendar`：见同名属性。缺省 `.current` 与 `HealthKitQuerying.init` 的缺省一致；测试传固定时区的日历。
     public init(querying: any HealthQuerying, calendar: Calendar = .current) {
@@ -38,32 +38,90 @@ public actor HealthKitSource {
     }
 
     /// 枚举每个量的来源并缓存。app 启动时调用一次。
+    ///
+    /// 认不出设备的 Apple 设备来源（`SourceCategory.otherAppleDevice`）照常被白名单挡掉，但记一条 notice——实地核对 1 之前步速来源
+    /// 就是这样无声消失的。DEBUG 构建另把每个量的来源分类逐条记下（`HealthSourceReportRow.logLine`，不含健康数值与设备 UUID），
+    /// 供实机核对 `docs/field-validation.md` 第 5b 项。
     public func refreshSourceCache() async throws {
         var cache: [HealthQuantity: [SourceDescriptor]] = [:]
+        var raw: [HealthQuantity: [SourceDescriptor]] = [:]
         var seen: Set<SourceDescriptor> = []
-        var stepSources: [SourceDescriptor] = []
         for quantity in HealthQuantity.allCases {
             let sources = try await querying.sources(forQuantity: quantity)
             seen.formUnion(sources)
+            raw[quantity] = sources
             cache[quantity] = SourceAllowlist.filter(sources, for: quantity)
-            if quantity == .stepCount {
-                stepSources = sources
-            }
         }
         sourceCache = cache
+        rawSources = raw
         workoutSourceCache = SourceAllowlist.workoutSources(Array(seen))
-        rawStepSources = stepSources
+        let unidentified = seen.filter { SourceAllowlist.classify($0) == .otherAppleDevice }.count
+        if unidentified > 0 {
+            logger.notice("有 \(unidentified, privacy: .public) 个 Apple 设备来源认不出是 iPhone 还是手表，不进任何量")
+        }
         logger.info("来源缓存刷新完成，共 \(seen.count) 个来源")
+        #if DEBUG
+        for row in Self.reportRows(rawSources: raw, daysWithSamples: [:]) {
+            logger.debug("来源：\(row.logLine, privacy: .public)")
+        }
+        #endif
     }
 
     /// WHOOP 是否在往 Health 写步数。规格 4.4：存在则在长期页提示用户关闭。
     ///
     /// 只看步数这一个量的原始来源，不看其它量——否则 WHOOP 写的睡眠期静息
-    /// 心率会被误判成步数写入（修复轮次 1，详见 `rawStepSources` 的注释）。
+    /// 心率会被误判成步数写入（修复轮次 1，详见 `rawSources` 的注释）。
     public func hasWhoopStepWrites() throws -> Bool {
         guard !sourceCache.isEmpty else { throw HealthSourceError.sourceCacheNotReady }
-        return rawStepSources.contains {
-            SourceAllowlist.classify($0.bundleIdentifier) == .whoop
+        return (rawSources[.stepCount] ?? []).contains { SourceAllowlist.classify($0) == .whoop }
+    }
+
+    // MARK: - 来源诊断（实地核对 1）
+
+    /// 每个量的每个原始来源一行：分类、是否进白名单、设备字段，以及近 `days` 个当地日里有样本的天数（按该来源单独查一张日桶统计表，
+    /// 只数有样本的桶，不读数值）。只给计数，不含健康数值；来源写法经 `SourceAllowlist.redactedBundle`（没有设备 UUID、没有第三方 app 名）。
+    /// 用户主动分享的诊断报告（`DiagnosticsReportBuilder` 的「HealthKit sources」一节）用它核对第 5b 项（哪台设备写了哪个量）与「手表是不是每天都在记心率」。
+    /// 来源缓存未就绪照抛；某个来源的日桶查询抛错时该行的天数为 nil，其余照常（诊断不能因为一个量失败）。
+    public func sourceReport(now: Date, days: Int = 7) async throws -> [HealthSourceReportRow] {
+        guard !sourceCache.isEmpty else { throw HealthSourceError.sourceCacheNotReady }
+        let today = calendar.startOfDay(for: now)
+        guard days > 0, let start = calendar.date(byAdding: .day, value: -(days - 1), to: today) else {
+            return Self.reportRows(rawSources: rawSources, daysWithSamples: [:])
+        }
+        var counts: [HealthSourceReportRow.Key: Int] = [:]
+        for quantity in HealthQuantity.allCases {
+            for source in rawSources[quantity] ?? [] {
+                let buckets = try? await querying.bucketStatistics(
+                    quantity: quantity, from: start, to: now, bucketLength: Self.dayBucketLength, allowedSources: [source]
+                )
+                if let buckets {
+                    counts[HealthSourceReportRow.Key(quantity: quantity, bundleIdentifier: source.bundleIdentifier)] = buckets.count
+                }
+            }
+        }
+        return Self.reportRows(rawSources: rawSources, daysWithSamples: counts)
+    }
+
+    /// 来源诊断的日桶长（秒）。按 `from` 起的 24 小时切，跨夏令时那天差一小时，对「有没有样本」无碍。
+    static let dayBucketLength: TimeInterval = 86_400
+
+    /// 纯函数：原始来源 → 诊断行，按 `HealthQuantity.allCases` 的顺序，同一量内按来源的原始顺序。
+    static func reportRows(
+        rawSources: [HealthQuantity: [SourceDescriptor]], daysWithSamples: [HealthSourceReportRow.Key: Int]
+    ) -> [HealthSourceReportRow] {
+        HealthQuantity.allCases.flatMap { quantity in
+            (rawSources[quantity] ?? []).map { source in
+                let category = SourceAllowlist.classify(source)
+                return HealthSourceReportRow(
+                    quantity: quantity,
+                    source: SourceAllowlist.redactedBundle(source.bundleIdentifier),
+                    category: category,
+                    isAllowed: SourceAllowlist.isAllowed(category, for: quantity),
+                    productType: source.productType,
+                    deviceModel: source.deviceModel,
+                    daysWithSamples: daysWithSamples[HealthSourceReportRow.Key(quantity: quantity, bundleIdentifier: source.bundleIdentifier)]
+                )
+            }
         }
     }
 

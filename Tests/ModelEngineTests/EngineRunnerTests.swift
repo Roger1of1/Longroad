@@ -310,7 +310,8 @@ struct EngineRunnerTests {
         #expect(day28.activeLayers.acuteRules == true)
         #expect(day28.activeLayers.swcBand == true)
         #expect(day28.band != .unavailable)
-        #expect(result.snapshot.swc.lastRecomputeDay == 28)
+        // R-F1：建立之后每天以最近 28 行重算，最后一次重算就是最后一天
+        #expect(result.snapshot.swc.lastRecomputeDay == rows.count - 1)
     }
 
     @Test("门控按打分夜数与首个打分日：前 5 行缺失时 SWC 带与急性规则到第 33 天才激活，firstScoredDay = 5")

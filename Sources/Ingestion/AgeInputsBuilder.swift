@@ -7,7 +7,10 @@ import VitalsCore
 ///
 /// 五指标的来源（阶段 3 Task 11 契约）：
 /// - **sleepRHR / walkingSpeed**：最新一份带该特征的 `DailyEngineOutput` 的 DLM 水平；posteriorSD = 90% 可信区间半宽 ÷ 1.645
-///   （`AgeParameters.Status.levelPosteriorSD`，与状态项同一换算）。
+///   （`AgeParameters.Status.levelPosteriorSD`，与状态项同一换算）。**要有观测**（实地核对 1，AgeEngine 3.3.0）：DLM 对从没观测过的
+///   特征照样逐日输出水平（就是冷启动先验，每周同一个偏离），不能当成测量。输出里一次观测都没有（`deviationFromLevel` 全 nil）→ 不出现
+///   （标灰，不进中心与区间）；有过观测但不够 → `isStale`（标灰、years = 0、不进区间，偏离只作信息）：步速要近 8 周里 ≥4 周有样本
+///   （规格 6.3「样本 ≥4 周」，与校准门同一个数 `walkingSpeedWeeks`）；睡眠 RHR 要近 `sleepRHRStaleAfterRows` 行里有观测。
 /// - **vo2Max**：近 `vo2MaxWindowDays` 日合格 Apple 样本（有限且在 `AgeParameters.Metric.VO2Max.clampRange` 内）的均值；
 ///   posteriorSD = `vo2MaxSampleSD` / √n；`isStale` = 近 `AgeParameters.Metric.VO2Max.staleAfterDays` 日无样本；窗内一条都没有则不出现。
 ///   传入的样本可以是全部历史（`AgeService` 传的就是）：观测只用 60 日窗，校准门另数累计合格条数（「窗内 ≥1 且累计 ≥3」）。
@@ -28,6 +31,9 @@ public enum AgeInputsBuilder {
     public static let sriWeekCount = 5
     /// 规格 6.5 末条：个体内相关用最近 90 天的日级 d_t。
     public static let correlationWindowDays = 90
+    /// 裁定值，规格未给（实地核对 1，2026-09-24）：睡眠 RHR 的 DLM 水平近这么多行（引擎的天）里没有一次观测 → 标灰（`isStale`）。
+    /// 与规格 6.4「VO2 max 超过 4 周无合格样本时该项贡献标灰」同一时长；README 设计原则「绝不用旧值冒充今日值」。
+    public static let sleepRHRStaleAfterRows = 28
     /// 裁定值，规格未给：周期开始这么多天后，它的 recovery 打分状态视为定稿，记进 `ScoredNightsLedger` 不再重读。
     /// WHOOP 打分在数小时内完成，补拉与重评在数天内；取 60 天（与 VO2 max 窗同长）留足余量。（2026-09-22）
     public static let scoredNightsSettleDays = 60
@@ -125,9 +131,15 @@ public enum AgeInputsBuilder {
     ) -> (inputs: AgeInputs, gate: CalibrationGateInputs) {
         var metrics: [AgeMetric: MetricObservation] = [:]
         let ordered = outputs.sorted { $0.dayIndex < $1.dayIndex }
+        let speedWeeks = walkingSpeedWeeks(appleDailies: appleDailies, now: now, calendar: calendar)
 
-        if let rhr = levelObservation(.sleepRHR, outputs: ordered) { metrics[.sleepRHR] = rhr }
-        if let speed = levelObservation(.walkingSpeed, outputs: ordered) { metrics[.walkingSpeed] = speed }
+        if let rhr = observedLevel(.sleepRHR, outputs: ordered, isSufficient: hasRecentObservation(.sleepRHR, outputs: ordered)) {
+            metrics[.sleepRHR] = rhr
+        }
+        let speedSufficient = speedWeeks >= AgeParameters.Display.CalibrationExit.walkingSpeedWeeks
+        if let speed = observedLevel(.walkingSpeed, outputs: ordered, isSufficient: speedSufficient) {
+            metrics[.walkingSpeed] = speed
+        }
 
         let vo2 = qualifiedVO2Samples(vo2MaxSamples, now: now)
         if let observation = vo2MaxObservation(vo2, now: now) { metrics[.vo2Max] = observation }
@@ -150,7 +162,7 @@ public enum AgeInputsBuilder {
             vo2MaxSamplesTotal: cumulativeVO2SampleCount(vo2MaxSamples, now: now),
             scoredNights: scoredNights,
             sriValidWeeks: weekly.count,
-            walkingSpeedWeeks: walkingSpeedWeeks(appleDailies: appleDailies, now: now, calendar: calendar),
+            walkingSpeedWeeks: speedWeeks,
             daysSinceFirstScored: daysSinceFirstScored(firstScoredCycleStart: firstScoredCycleStart, now: now, calendar: calendar)
         )
         return (inputs, gate)
@@ -172,6 +184,22 @@ public enum AgeInputsBuilder {
 
     private static var sampleWindow: TimeInterval {
         TimeInterval(AgeParameters.Display.CalibrationExit.sampleWindowDays) * 86_400
+    }
+
+    /// DLM 水平进年龄的观测摘要（类型注释「要有观测」）：`outputs`（按 dayIndex 升序）里该特征一次观测都没有 → nil；
+    /// 有过但 `isSufficient` 为 false → `isStale`；否则照 `levelObservation`。
+    static func observedLevel(_ key: FeatureKey, outputs: [DailyEngineOutput], isSufficient: Bool) -> MetricObservation? {
+        guard outputs.contains(where: { $0.features[key]?.deviationFromLevel != nil }),
+              let level = levelObservation(key, outputs: outputs) else { return nil }
+        guard !isSufficient else { return level }
+        return MetricObservation(value: level.value, posteriorSD: level.posteriorSD, isStale: true)
+    }
+
+    /// 最新一行往回 `sleepRHRStaleAfterRows` 行（含最新一行）里有该特征的观测。`outputs` 按 dayIndex 升序。
+    static func hasRecentObservation(_ key: FeatureKey, outputs: [DailyEngineOutput]) -> Bool {
+        guard let latest = outputs.last?.dayIndex,
+              let observed = outputs.last(where: { $0.features[key]?.deviationFromLevel != nil })?.dayIndex else { return false }
+        return latest - observed < sleepRHRStaleAfterRows
     }
 
     /// 最新一份带该特征的输出的水平与水平后验 SD（`AgeParameters.Status.levelPosteriorSD`，负数或非有限按 0）。

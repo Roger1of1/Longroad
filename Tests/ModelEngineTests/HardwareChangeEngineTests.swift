@@ -212,10 +212,13 @@ struct HardwareChangeEngineTests {
         #expect(marked[c + 14].band == .within)
         #expect(!marked[c].kiviniemiTrigger)
 
-        // 对照：不标更换时带一直用旧设备的均值，7 日窗全换成新设备的夜后「低于」；更换当夜 Kiviniemi 触发。
+        // 对照：不标更换时带从更换当夜起一直可用、窗里混着旧设备的夜，7 日窗换成新设备的夜后「低于」；更换当夜 Kiviniemi 触发。
         let unmarked = replay(shifted).outputs
         #expect(unmarked[c..<(c + 14)].allSatisfy { $0.band != .unavailable })
-        #expect(unmarked[(c + 6)..<(c + 14)].allSatisfy { $0.band == .below })
+        // R-F1 起带的中心每天吸收最近 28 行：7 日窗换满新设备的夜之后先「低于」，约一周后中心跟上、回到带内——
+        // 没有标记时读成一周多的「HRV 下降」，这正是标记更换要避免的；标记之后这段是不可用而不是带下。
+        #expect(unmarked[(c + 5)..<(c + 11)].allSatisfy { $0.band == .below })
+        #expect(unmarked[(c + 13)..<(c + 20)].allSatisfy { $0.band == .within })
         #expect(unmarked[c].kiviniemiTrigger)
     }
 

@@ -138,7 +138,8 @@ public enum UserReplay {
                 activePhi: activePhi,
                 rhrLevel: output.features[.sleepRHR]?.level,
                 spo2Level: output.features[.spo2]?.level,
-                featuresWithoutOutput: Set(FeatureKey.allCases.filter { output.features[$0] == nil })
+                featuresWithoutOutput: Set(FeatureKey.allCases.filter { output.features[$0] == nil }),
+                lnRMSSDDeviation: output.features[.lnRMSSD]?.deviationFromLevel
             ))
         }
         return UserRunTrace(scenario: scenario, effects: effects, rows: rows, days: days, finalRelabels: snapshot.relabels)

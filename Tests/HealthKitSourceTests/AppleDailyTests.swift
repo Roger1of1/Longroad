@@ -12,9 +12,12 @@ struct AppleDailyTests {
 
     private let watch = SourceDescriptor(
         bundleIdentifier: "com.apple.health.A1B2C3D4-0000-1111-2222-333344445555",
-        name: "Roger 的 Apple Watch"
+        name: "Roger 的 Apple Watch", productType: "Watch7,5", deviceModel: "Watch"
     )
-    private let phone = SourceDescriptor(bundleIdentifier: "com.apple.Health", name: "iPhone")
+    private let phone = SourceDescriptor(
+        bundleIdentifier: "com.apple.health.F0E1D2C3-4444-5555-6666-777788889999", name: "Roger 的 iPhone",
+        productType: "iPhone17,1", deviceModel: "iPhone"
+    )
     private let whoop = SourceDescriptor(bundleIdentifier: "com.whoop.iphone", name: "WHOOP")
 
     /// 06:30 起床到 23:00 入睡的白天窗口（epoch 小时数，UTC）。

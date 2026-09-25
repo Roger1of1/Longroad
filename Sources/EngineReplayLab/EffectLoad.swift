@@ -35,6 +35,7 @@ struct EffectLoad: Sendable {
                 case .stepsDecline: steps += amount
                 case .sleepIrregularity: irregularitySD = max(irregularitySD, amount)
                 case .restingHeartRateRise: rhr += amount
+                case .hrvDecline: lnRMSSDDrop -= amount   // amount ≤ 0：下降量记成正的 drop
                 }
             }
             if let window = effect.forcedWornNights, window.contains(night) {

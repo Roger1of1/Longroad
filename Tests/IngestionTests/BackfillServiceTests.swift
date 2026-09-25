@@ -475,6 +475,19 @@ struct BackfillServiceTests {
         #expect(try await all(store).dailies == 89)
     }
 
+    /// 实地核对 1 之后的库：来源分类重读已经做过。只测另外两项修订时用它隔离开——否则下一次触发先把全部日聚合整条重读一遍，
+    /// 调用次数与返回的计数都混进这一项（它自己的行为见「来源分类重读」几个用例）。
+    private func markAppleSourcesRevised(_ store: VitalsStore) async throws {
+        let stored = try #require(try await store.loadState(featureKey: BackfillService.featureKey))
+        var progress = try JSONDecoder().decode(BackfillProgress.self, from: stored.data)
+        progress.appleSourceRevision = BackfillPlanner.appleSourceRevision
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        try await store.saveState(
+            featureKey: BackfillService.featureKey, payload: encoder.encode(progress), engineVersion: stored.engineVersion, at: .distantPast
+        )
+    }
+
     // MARK: - 白天窗口径修订（2026-09-24：18 h 上限）
 
     /// 第 50 天周期（"51"）在旧口径下的多日窗：[第 51 天 07:00, 第 52 天 23:00)，40 h、两个白天的步数累加。
@@ -499,6 +512,7 @@ struct BackfillServiceTests {
             Issue.record("应完成")
             return
         }
+        try await markAppleSourcesRevised(store)
         // 旧版本落库的多日窗（真机上 2026-09-24 之前跑过的回填与日常结算）。
         #expect(try await store.ingest(appleDaily: Self.staleDaily(), fetchedAt: Self.now) != .unchanged)
         await health.setFetchStamp(Self.now)
@@ -537,6 +551,7 @@ struct BackfillServiceTests {
             Issue.record("应完成")
             return
         }
+        try await markAppleSourcesRevised(store)
         #expect(try await store.ingest(appleDaily: Self.staleDaily(), fetchedAt: Self.now) != .unchanged)
         await health.setFetchStamp(Self.now)
 
@@ -591,6 +606,7 @@ struct BackfillServiceTests {
             Issue.record("应完成")
             return
         }
+        try await markAppleSourcesRevised(store)
         #expect(try await dailies(store).values.allSatisfy { $0.restingHeartRate == nil })
         // 升级到阶段 4：读得到 RHR 终值；重拉的版本戳是此刻。
         await health.setRestingHeartRate(58)
@@ -631,6 +647,7 @@ struct BackfillServiceTests {
             Issue.record("应完成")
             return
         }
+        try await markAppleSourcesRevised(store)
         // 回填落的 89 条都有 RHR；另有三条旧记录：窗内一条旧口径多日窗、窗内一条缺 RHR、窗外（第 5 天）一条缺 RHR。
         #expect(try await store.ingest(appleDaily: Self.staleDaily(), fetchedAt: Self.now) != .unchanged)
         #expect(try await store.ingest(appleDaily: Self.legacyDaily(day: 60), fetchedAt: Self.now) != .unchanged)
@@ -664,6 +681,7 @@ struct BackfillServiceTests {
             Issue.record("应完成")
             return
         }
+        try await markAppleSourcesRevised(store)
         #expect(try await store.ingest(appleDaily: Self.legacyDaily(day: 60), fetchedAt: Self.now) != .unchanged)
         await health.setFetchStamp(Self.now)
 
@@ -688,6 +706,7 @@ struct BackfillServiceTests {
             Issue.record("应完成")
             return
         }
+        try await markAppleSourcesRevised(quietStore)
         let queried = await quietHealth.calls.count
         #expect(await quiet.run(engine: quietEngine) == .alreadyCompleted)
         #expect(await quietHealth.calls.count == queried + 89)
@@ -695,6 +714,131 @@ struct BackfillServiceTests {
         #expect(await quiet.progress()?.restingHeartRateRevision == BackfillPlanner.restingHeartRateRevision)
         #expect(await quiet.run(engine: quietEngine) == .alreadyCompleted)
         #expect(await quietHealth.calls.count == queried + 89)
+    }
+
+    // MARK: - 来源分类重读（实地核对 1）
+
+    /// 修好之前落库的一条回填窗外的旧记录（第 5 天，没有步速）：重读不限回填窗。
+    private static func unclassifiedOldDaily() -> AppleDailyRecord {
+        AppleDailyRecord(
+            cycleID: CycleID("5"),
+            windowStart: EngineFixtures.date(day: 5, hour: 7), windowEnd: EngineFixtures.date(day: 5, hour: 23),
+            steps: 8_000, walkingSpeed: nil, vo2Max: nil, standHours: 11, heartSampleCount: 140,
+            fetchedAt: EngineFixtures.date(day: 99), restingHeartRate: 58
+        )
+    }
+
+    @Test("来源分类重读：修好之前装机回填的库（日聚合全没有步速），下一次触发把库里全部日聚合（含回填窗外的）按原窗口各重读一次、全量重放一次、作废本周周更、要求重结算；同一趟的 RHR 补拉被它涵盖、不拉第二遍；记下版本后不再读")
+    func appleSourceRevisionRereadsAllDailies() async throws {
+        let store = try makeStore()
+        let health = FakeBackfillHealth()
+        let engine = FakeEngine()
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: health)
+        // 修好之前：iPhone 的步速被判成手表、被只收 iPhone 的白名单挡掉。
+        await health.setWalkingSpeed(nil)
+        guard case .completed = await service.run(engine: engine) else {
+            Issue.record("应完成")
+            return
+        }
+        #expect(try await store.ingest(appleDaily: Self.unclassifiedOldDaily(), fetchedAt: Self.now) == .inserted)
+        #expect(try await dailies(store).values.allSatisfy { $0.walkingSpeed == nil })
+        // 升级：按样本上的设备分类，读得到 iPhone 的步速；重读的版本戳是此刻。
+        await health.setWalkingSpeed(1.3)
+        await health.setFetchStamp(Self.now)
+        try await store.saveState(featureKey: AgeService.weeklyFeatureKey, payload: Data("{}".utf8), engineVersion: "x", at: Self.now)
+        let windowsBefore = try await dailies(store).mapValues { $0.windowStart..<$0.windowEnd }
+        let queriedBefore = await health.calls.count
+
+        #expect(await service.run(engine: engine) == .revisedDailies(windows: 0, restingHeartRates: 0, appleSources: 90))
+        #expect(BackfillRunResult.revisedDailies(windows: 0, restingHeartRates: 0, appleSources: 90).requiresResettlement)
+        let reread = Array(await health.calls.dropFirst(queriedBefore))
+        #expect(reread.count == 90 && Set(reread).count == 90, "每条（含窗外第 5 天那条）只读一次；RHR 补拉不再拉第二遍")
+        let after = try await dailies(store)
+        #expect(after.values.allSatisfy { $0.walkingSpeed == 1.3 })
+        #expect(after.mapValues { $0.windowStart..<$0.windowEnd } == windowsBefore, "按原窗口重读")
+        #expect(await engine.calls == [
+            FakeEngine.Call(cycleID: CycleID("99"), forceReplay: true), FakeEngine.Call(cycleID: CycleID("99"), forceReplay: true),
+        ])
+        #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey) == nil)
+        let progress = try #require(await service.progress())
+        #expect(progress.appleSourceRevision == BackfillPlanner.appleSourceRevision)
+        #expect(progress.appleSourcesRevised == 90)
+        #expect(progress.appleSourceCursor == nil)
+        #expect(progress.restingHeartRateRevision == BackfillPlanner.restingHeartRateRevision)
+        #expect(progress.dailyWindowRevision == BackfillPlanner.dailyWindowRevision)
+        #expect(progress.dailyWindowReplayPending == nil)
+
+        // 只做一次。
+        #expect(await service.run(engine: engine) == .alreadyCompleted)
+        #expect(await health.calls.count == queriedBefore + 90)
+        #expect(await engine.calls.count == 2)
+    }
+
+    @Test("来源分类重读读到一半锁屏：已读到的落库、断点记在从头连续读完的最后一条，不写版本、不重放；解锁后从断点之后接着读，不从头再来，读完重放一次")
+    func appleSourceRevisionResumesFromCursor() async throws {
+        let store = try makeStore()
+        let health = FakeBackfillHealth()
+        let engine = FakeEngine()
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: health)
+        await health.setWalkingSpeed(nil)
+        guard case .completed = await service.run(engine: engine) else {
+            Issue.record("应完成")
+            return
+        }
+        await health.setWalkingSpeed(1.3)
+        await health.setFetchStamp(Self.now)
+        let targets = BackfillPlanner.appleSourceTargets(
+            dailies: try await store.appleDailies(from: .distantPast, to: .distantFuture), after: nil
+        )
+        #expect(targets.count == 89)
+        // 读到第 11 条（下标 10）时锁屏。
+        await health.setLockedCycles([targets[10].cycleID])
+        let queriedBefore = await health.calls.count
+
+        #expect(await service.run(engine: engine) == .alreadyCompleted)
+        let paused = try #require(await service.progress())
+        #expect(paused.appleSourceRevision == nil)
+        #expect(paused.appleSourceCursor == BackfillDailyCursor(windowStart: targets[9].window.lowerBound, cycleID: targets[9].cycleID))
+        #expect(paused.dailyWindowReplayPending == true)
+        #expect(await engine.calls.count == 1, "没读完不重放")
+        let firstPass = Array(await health.calls.dropFirst(queriedBefore))
+        #expect(Set(targets.prefix(10).map(\.cycleID)).isSubset(of: Set(firstPass)))
+        #expect(firstPass.count < 20, "锁屏之后不再发新的查询（只等在飞的回来）")
+
+        await health.setLockedCycles([])
+        let queriedMid = await health.calls.count
+        #expect(await service.run(engine: engine) == .revisedDailies(windows: 0, restingHeartRates: 0, appleSources: 89))
+        let secondPass = Array(await health.calls.dropFirst(queriedMid))
+        #expect(Set(secondPass) == Set(targets.dropFirst(10).map(\.cycleID)), "只读断点之后的")
+        #expect(secondPass.count == 79)
+        #expect(try await dailies(store).values.allSatisfy { $0.walkingSpeed == 1.3 })
+        #expect(await engine.calls.count == 2)
+        let done = try #require(await service.progress())
+        #expect(done.appleSourceRevision == BackfillPlanner.appleSourceRevision)
+        #expect(done.appleSourceCursor == nil)
+        #expect(done.appleSourcesRevised == 89)
+    }
+
+    @Test("来源分类重读没有变化（这个库本来就读得到步速）：不重放、不要求重结算，照样记版本、不再读；解锁补齐重开的回填带着版本")
+    func appleSourceRevisionWithoutChangesIsQuiet() async throws {
+        let store = try makeStore()
+        let health = FakeBackfillHealth()
+        let engine = FakeEngine()
+        let service = service(whoop: FakeBackfillWhoop(.days(0..<100)), store: store, health: health)
+        guard case .completed = await service.run(engine: engine) else {
+            Issue.record("应完成")
+            return
+        }
+        let queried = await health.calls.count
+        #expect(await service.run(engine: engine) == .alreadyCompleted)
+        #expect(await health.calls.count == queried + 89)
+        #expect(await engine.calls.count == 1)
+        #expect(await service.progress()?.appleSourceRevision == BackfillPlanner.appleSourceRevision)
+        #expect(await service.run(engine: engine) == .alreadyCompleted)
+        #expect(await health.calls.count == queried + 89)
+
+        #expect(await service.rearm(lockedSince: EngineFixtures.date(day: 95)))
+        #expect(await service.progress()?.appleSourceRevision == BackfillPlanner.appleSourceRevision)
     }
 
     @Test("2026-09-24 之前的进度行（没有修订字段）照样解得开：修订版本为 nil，下一次触发做一次修订")
@@ -709,6 +853,8 @@ struct BackfillServiceTests {
         let decoded = try JSONDecoder().decode(BackfillProgress.self, from: JSONSerialization.data(withJSONObject: json))
         #expect(decoded.dailyWindowRevision == nil)
         #expect(decoded.restingHeartRateRevision == nil)
+        #expect(decoded.appleSourceRevision == nil)
+        #expect(decoded.appleSourceCursor == nil)
         #expect(decoded.phase == .completed)
     }
 

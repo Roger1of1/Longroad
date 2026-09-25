@@ -117,6 +117,13 @@ struct SWCBandTests {
         }
     }
 
+    /// 以 9.0 哨兵为底的 `0...53`(给「位置与 7 日窗」几条用):R-F1 起建立之后每天重算,若底全是有效哨兵,第 60 天的重算窗
+    /// rows[32..<60] 就有 20 多个 9.0,种子带会被换掉。所以 rows 32...52 改成未打分(不进任何窗),只留 row 53 一个紧挨着 7 日窗的有效
+    /// 哨兵——7 日窗多取一格照样被它拉高;重算窗里有效夜 < 14,种子带原样保留。
+    private func sentinelBase() -> [FeatureRow] {
+        (0...53).map { i in (32...52).contains(i) ? row(i, ln: 9.0, isScored: false) : row(i, ln: 9.0) }
+    }
+
     /// 从未建立状态把第 0 到第 t 天逐日推进,返回最终状态与每日输出。
     private func run(
         _ rows: [FeatureRow],
@@ -140,6 +147,8 @@ struct SWCBandTests {
         // 门槛不能超过窗长,否则带永远建不起来 / 均值分支永远 false
         #expect(EngineParameters.SWC.baselineMinimumValidNights <= EngineParameters.SWC.establishmentWindowCycles)
         #expect(EngineParameters.SWC.baselineMinimumValidNights <= EngineParameters.SWC.recomputeWindowCycles)
+        // R-F1:重算窗与建立窗同为 28 行
+        #expect(EngineParameters.SWC.recomputeWindowCycles == EngineParameters.SWC.establishmentWindowCycles)
         #expect(EngineParameters.SWC.kiviniemiMinimumValidNights <= EngineParameters.SWC.kiviniemiWindowCycles)
     }
 
@@ -289,76 +298,71 @@ struct SWCBandTests {
         #expect(isApproximatelyEqual(at30HalfWidth, 0.15566235649883117, tolerance: 1e-9))
     }
 
-    // MARK: - 重算
+    // MARK: - 重算（R-F1：建立之后每天以最近 28 行）
 
-    @Test("每 28 天重算:第 55 天不动,第 56 天用 rows[0..<56] 重算均值与带宽,不含当夜;当日位置用新带")
-    func recomputeEvery28Days() throws {
-        // rows[0..<28] = 夹具 A(δ = 0.3),rows[28..<56] = 4.2,row 56 = 2.8(当夜;审查发现 4 改小,使新旧带给出不同位置)
+    @Test("建立之后每天重算:第 29 天就用 rows[1..<29] 重算,不含当夜;距上次只隔 1 天也重算,当日位置用新带(R-F1,取代每 28 天一次)")
+    func recomputesEveryDayAfterEstablishment() throws {
+        // rows[0..<28] = 夹具 A(δ = 0.3,mean 3.8、SD 0.2 → 带 3.8 ± 0.10),row 28 = 4.2,row 29 = 9.0(当夜哨兵)。
         var rows = fixtureA(delta: 0.30, today: 4.2)   // row 28 = 4.2
-        for i in 29..<56 { rows.append(row(i, ln: 4.2)) }
-        rows.append(row(56, ln: 2.8))
+        rows.append(row(29, ln: 9.0))
 
-        let (at55, steps55) = run(rows, upTo: 55)
-        #expect(at55.lastRecomputeDay == 28)
-        let at55HalfWidth = try #require(at55.bandHalfWidth)
-        #expect(isApproximatelyEqual(at55HalfWidth, 0.10, tolerance: 1e-9))
-        let at55Mean = try #require(at55.baselineMean)
-        #expect(isApproximatelyEqual(at55Mean, 3.8, tolerance: 1e-9))
-        #expect(steps55[55].position == .above)   // rows 49...55 = 4.2 > 3.9
+        let (at28, _) = run(rows, upTo: 28)
+        #expect(at28.lastRecomputeDay == 28)
+        let at28Mean = try #require(at28.baselineMean)
+        #expect(isApproximatelyEqual(at28Mean, 3.8, tolerance: 1e-9))
 
-        let (at56, steps56) = run(rows, upTo: 56)
-        #expect(at56.lastRecomputeDay == 56)
-        // 56 个值:mean = (28·3.8 + 28·4.2)/56 = 4.0(若错误含当夜 2.8 → 3.9789…)
-        let at56Mean = try #require(at56.baselineMean)
-        #expect(isApproximatelyEqual(at56Mean, 4.0, tolerance: 1e-9))
-        // 偏差平方和 = 6·0.1² + 6·0.5² + 16·0.2² + 28·0.2² = 3.32;
-        // sampleSD = √(3.32/55) = 0.24569012264158363 → SWC = 0.12284506132079182
-        let at56HalfWidth = try #require(at56.bandHalfWidth)
-        #expect(isApproximatelyEqual(at56HalfWidth, 0.12284506132079182, tolerance: 1e-9))
-        // rows 50...56 均值 (6·4.2 + 2.8)/7 = 4.0:对新带 4.0 ± 0.12285 是 .within;
-        // 对旧带 3.8 ± 0.10 会是 .above(4.0 > 3.9)——本断言证明当日位置用的是刚重算出的新带,不是旧带。
-        let steps5656Rolling = try #require(steps56[56].rolling7Mean)
-        #expect(isApproximatelyEqual(steps5656Rolling, 4.0, tolerance: 1e-9))
-        #expect(steps56[56].position == .within)
+        let (at29, _) = run(rows, upTo: 29)
+        #expect(at29.lastRecomputeDay == 29)
+        // 窗 rows[1..<29]:去掉 row 0(3.8 + 0.3),加上 row 28(4.2)。28·3.8 − 4.1 + 4.2 = 106.5 → 106.5 / 28
+        //(若错误含当夜 9.0 → 远高于 3.9;若还是旧带 → 3.8)。
+        let at29Mean = try #require(at29.baselineMean)
+        #expect(isApproximatelyEqual(at29Mean, 106.5 / 28, tolerance: 1e-9))
+
+        // 当日位置用刚重算出的带:种子带 5.0 ± 0.1(上次重算在第 28 天)。7 日窗 rows[23...29] = 5 × 3.8 + 4.2 + 9.0 → 4.6:
+        // 对新带(中心 3.8036)是 above,对种子带 [4.9, 5.1] 会是 below。
+        var seeded = SWCState(bandHalfWidth: 0.1, baselineMean: 5.0, lastRecomputeDay: 28)
+        let step = SWCBand.step(&seeded, rows: rows, at: 29)
+        #expect(seeded.lastRecomputeDay == 29)
+        let seededMean = try #require(seeded.baselineMean)
+        #expect(isApproximatelyEqual(seededMean, 106.5 / 28, tolerance: 1e-9))
+        let rolling = try #require(step.rolling7Mean)
+        #expect(isApproximatelyEqual(rolling, 4.6, tolerance: 1e-9))
+        #expect(step.position == .above)
     }
 
-    @Test("重算窗最多 60 天且不含当夜:第 88 天用 rows[28..<88];第 87 天距上次 27 天不重算")
-    func recomputeWindowIsCappedAt60() throws {
-        // rows 0...27 = 9.0(窗外哨兵),row 28 = 4.7,rows 29...87 = 4.1,row 88 = 9.0(当夜哨兵)
-        var rows = (0...27).map { row($0, ln: 9.0) }
-        rows.append(row(28, ln: 4.7))
-        for i in 29...87 { rows.append(row(i, ln: 4.1)) }
+    @Test("重算窗是最近 28 行且不含当夜:第 88 天用 rows[60..<88];更早的行与当夜都不进")
+    func recomputeWindowIsLast28Rows() throws {
+        // rows 0...59 = 9.0(窗外哨兵),row 60 = 4.66,rows 61...87 = 4.1,row 88 = 9.0(当夜哨兵)。
+        var rows = (0...59).map { row($0, ln: 9.0) }
+        rows.append(row(60, ln: 4.66))
+        for i in 61...87 { rows.append(row(i, ln: 4.1)) }
         rows.append(row(88, ln: 9.0))
 
-        let seeded = SWCState(bandHalfWidth: 0.1, baselineMean: 3.8, lastRecomputeDay: 60)
+        let seeded = SWCState(bandHalfWidth: 0.1, baselineMean: 3.8, lastRecomputeDay: 87)
         var state = seeded
-        _ = SWCBand.step(&state, rows: rows, at: 87)   // 87 − 60 = 27 < 28
-        #expect(state == seeded)
-
-        let step = SWCBand.step(&state, rows: rows, at: 88)   // 88 − 60 = 28 → 到期
+        let step = SWCBand.step(&state, rows: rows, at: 88)
         #expect(state.lastRecomputeDay == 88)
-        // 60 个值:59 × 4.1 + 1 × 4.7 → mean = 4.11;少取 row 28 → 4.1,多取 row 27 或 row 88 → ≥ 4.19
+        // 28 个值:27 × 4.1 + 4.66 → mean = 4.12;少取 row 60 → 4.1,多取 row 59 或 row 88 → ≥ 4.29
         let stateMean = try #require(state.baselineMean)
-        #expect(isApproximatelyEqual(stateMean, 4.11, tolerance: 1e-9))
-        // sampleSD = √((59·0.01² + 0.59²)/59) = 0.0774596669…,0.5·SD = 0.0387 < 0.06 → 下限
+        #expect(isApproximatelyEqual(stateMean, 4.12, tolerance: 1e-9))
+        // sampleSD = √((27·0.02² + 0.54²)/27) = 0.10583…,0.5·SD = 0.0529 < 0.06 → 下限
         let stateHalfWidth = try #require(state.bandHalfWidth)
         #expect(isApproximatelyEqual(stateHalfWidth, 0.06, tolerance: 1e-9))
-        // rows 82...88 = 6 × 4.1 + 9.0 → 4.8 > 4.17 → .above
+        // rows 82...88 = 6 × 4.1 + 9.0 → 4.8 > 4.18 → .above
         let stepRolling = try #require(step.rolling7Mean)
         #expect(isApproximatelyEqual(stepRolling, 4.8, tolerance: 1e-9))
         #expect(step.position == .above)
     }
 
-    @Test("重算窗有效夜不足 14:保留旧带、lastRecomputeDay 不变、位置仍用旧带;次日够 14 才重算")
+    @Test("重算窗有效夜不足 14:保留旧带、lastRecomputeDay 不变、位置仍用旧带;次日窗滑进第 14 个有效夜才重算")
     func failedRecomputeKeepsOldBandAndRetries() throws {
-        // rows 0...6 有效 3.85(7 个),rows 7...21 未打分(9.0 哨兵),rows 22...29 有效 3.85。
-        // 第 28 天窗 rows[0..<28] 有效 13 个 → 不够;第 29 天窗 rows[0..<29] 有效 14 个 → 够。
+        // rows 0...14 未打分(9.0 哨兵),rows 15...28 有效 3.85。
+        // 第 28 天窗 rows[0..<28] 有效 13 个(15...27)→ 不够;第 29 天窗 rows[1..<29] 有效 14 个(15...28)→ 够。
         var rows: [FeatureRow] = []
-        for i in 0...6 { rows.append(row(i, ln: 3.85)) }
-        for i in 7...21 { rows.append(row(i, ln: 9.0, isScored: false)) }
-        for i in 22...29 { rows.append(row(i, ln: 3.85)) }
+        for i in 0...14 { rows.append(row(i, ln: 9.0, isScored: false)) }
+        for i in 15...28 { rows.append(row(i, ln: 3.85)) }
 
-        let seeded = SWCState(bandHalfWidth: 0.1, baselineMean: 3.8, lastRecomputeDay: 0)
+        let seeded = SWCState(bandHalfWidth: 0.1, baselineMean: 3.8, lastRecomputeDay: 27)
         var state = seeded
         let step28 = SWCBand.step(&state, rows: rows, at: 28)
         #expect(state == seeded)
@@ -366,6 +370,7 @@ struct SWCBandTests {
         #expect(isApproximatelyEqual(step28Rolling, 3.85, tolerance: 1e-9))
         #expect(step28.position == .within)   // 3.85 ∈ [3.7, 3.9]
 
+        rows.append(row(29, ln: 3.85))
         let step29 = SWCBand.step(&state, rows: rows, at: 29)
         #expect(state.lastRecomputeDay == 29)
         // 14 个 3.85:mean = 3.85,sampleSD = 0 → 0.5·0 = 0 被下限抬到 0.06
@@ -374,6 +379,21 @@ struct SWCBandTests {
         let stateHalfWidth = try #require(state.bandHalfWidth)
         #expect(isApproximatelyEqual(stateHalfWidth, 0.06, tolerance: 1e-9))
         #expect(step29.position == .within)
+    }
+
+    @Test("中心跟着最近 4 周走:−0.2 的阶跃之后 7 日均值先落到带下,约三周内回到带内;四周后稳定在带内(旧口径要等两次重算、七周以上)")
+    func centerTracksLastFourWeeks() throws {
+        // rows 0...59 在 3.8 ± 0.05 交替(SD ≈ 0.05 → 带宽取下限 0.06),第 60 夜起整体 −0.2。
+        let rows = (0..<120).map { i in row(i, ln: (i % 2 == 0 ? 3.85 : 3.75) - (i >= 60 ? 0.2 : 0)) }
+        let (_, steps) = run(rows, upTo: 119)
+        // 阶跃后一周:7 日窗全是新水平,中心只吸收了 7/28 → 带下。
+        #expect(steps[66].position == .below)
+        // 阶跃后四周:28 行窗全是新水平,中心已跟上 → 带内。
+        #expect(steps[88...].allSatisfy { $0.position == .within })
+        // 落在带下的天数有限:中心每天吸收 1/28 的新水平,约 20 夜后 7 日均值回到下沿之上。旧口径(第 56、84、112 天以 60 日窗重算)
+        // 第 84 天的中心还有 40% 是旧水平,要到第 112 天才跟上,带下会待五十来夜。
+        let below = steps[60...].filter { $0.position == .below }.count
+        #expect(below > 7 && below <= 25)
     }
 
     // MARK: - 位置与 7 日窗
@@ -386,7 +406,7 @@ struct SWCBandTests {
         ]
         for (value, expected) in cases {
             // rows 0...53 = 9.0(窗外哨兵;窗多取一格均值就被拉到 4.6 以上),rows 54...60 = value
-            var rows = (0...53).map { row($0, ln: 9.0) }
+            var rows = sentinelBase()
             for i in 54...60 { rows.append(row(i, ln: value)) }
             var state = SWCState(bandHalfWidth: 0.125, baselineMean: 4.0, lastRecomputeDay: 59)
             let step = SWCBand.step(&state, rows: rows, at: 60)
@@ -445,7 +465,7 @@ struct SWCBandTests {
     func excludedLabelsLeaveRollingWindow(label: ContextLabel) throws {
         let seeded = SWCState(bandHalfWidth: 0.125, baselineMean: 4.0, lastRecomputeDay: 59)
         // rows 54...56 带标签、值 9.0;rows 57...60 = 3.9(4 个有效夜 ≥ 3)。若纳入 → 均值 6.09 → .above
-        var rows = (0...53).map { row($0, ln: 9.0) }
+        var rows = sentinelBase()
         for i in 54...56 { rows.append(row(i, ln: 9.0, labels: [label])) }
         for i in 57...60 { rows.append(row(i, ln: 3.9)) }
         var state = seeded
@@ -455,7 +475,7 @@ struct SWCBandTests {
         #expect(step.position == .within)
 
         // rows 54...58 带标签(5 个)、rows 59...60 = 3.9(只有 2 个有效夜):若带标签的夜被算作有效 → 7 ≥ 3 会给出位置
-        var sparse = (0...53).map { row($0, ln: 9.0) }
+        var sparse = sentinelBase()
         for i in 54...58 { sparse.append(row(i, ln: 9.0, labels: [label])) }
         for i in 59...60 { sparse.append(row(i, ln: 3.9)) }
         var sparseState = seeded
@@ -468,7 +488,7 @@ struct SWCBandTests {
     func calibratingNightsLeaveRollingWindow() throws {
         let seeded = SWCState(bandHalfWidth: 0.125, baselineMean: 4.0, lastRecomputeDay: 59)
         // rows 54...56 校准夜、值 9.0;rows 57...60 = 3.9(4 个有效夜 ≥ 3)。若按 isScored 纳入 → 均值 6.09 → .above
-        var rows = (0...53).map { row($0, ln: 9.0) }
+        var rows = sentinelBase()
         for i in 54...56 { rows.append(row(i, ln: 9.0, isCalibrating: true)) }
         for i in 57...60 { rows.append(row(i, ln: 3.9)) }
         var state = seeded
@@ -478,7 +498,7 @@ struct SWCBandTests {
         #expect(step.position == .within)
 
         // 有效夜数少一:rows 54...58 校准(5 个)、rows 59...60 = 3.9(只有 2 个有效夜 < 3)→ 不可用
-        var sparse = (0...53).map { row($0, ln: 9.0) }
+        var sparse = sentinelBase()
         for i in 54...58 { sparse.append(row(i, ln: 9.0, isCalibrating: true)) }
         for i in 59...60 { sparse.append(row(i, ln: 3.9)) }
         var sparseState = seeded
@@ -510,7 +530,7 @@ struct SWCBandTests {
     func trainingStaysInRollingWindow() throws {
         // rows 54...56 TRAINING 值 4.5,rows 57...60 = 3.9:均值 (3·4.5 + 4·3.9)/7 = 4.1571… > 4.125 → .above;
         // 若被错误剔除 → 3.9 → .within
-        var rows = (0...53).map { row($0, ln: 9.0) }
+        var rows = sentinelBase()
         for i in 54...56 { rows.append(row(i, ln: 4.5, labels: [.training])) }
         for i in 57...60 { rows.append(row(i, ln: 3.9)) }
         var state = SWCState(bandHalfWidth: 0.125, baselineMean: 4.0, lastRecomputeDay: 59)
@@ -524,7 +544,7 @@ struct SWCBandTests {
     func overrideOnTonightLeavesRollingWindow() throws {
         // rows 54...59 = 3.9(6 个有效夜),row 60 = 9.0 无标签。
         // 不覆盖:(6·3.9 + 9)/7 = 4.628571… → .above;覆盖 [60: .exogenous]:6 个 3.9 → 3.9 → .within
-        var rows = (0...53).map { row($0, ln: 9.0) }
+        var rows = sentinelBase()
         for i in 54...59 { rows.append(row(i, ln: 3.9)) }
         rows.append(row(60, ln: 9.0))
         let seeded = SWCState(bandHalfWidth: 0.125, baselineMean: 4.0, lastRecomputeDay: 59)
@@ -665,8 +685,8 @@ struct SWCBandTests {
         #expect(first.state == second.state)
         #expect(first.steps == second.steps)
         #expect(first.steps.count == 84)
-        // 第 28 天建立(rows[0..<28] 有效 23 夜)、第 56 天重算(rows[0..<56] 有效 45 夜);第 83 天距上次 27 天未到期
-        #expect(first.state.lastRecomputeDay == 56)
+        // 第 28 天建立(rows[0..<28] 有效 23 夜),此后每天以最近 28 行重算(R-F1),最后一次就是第 83 天
+        #expect(first.state.lastRecomputeDay == 83)
         #expect(first.state.bandHalfWidth != nil)
         // 序列有起伏:既有触发也有非 unavailable 的位置,往返测试不是在比较空状态
         #expect(first.steps.contains { $0.kiviniemiDailyTrigger })

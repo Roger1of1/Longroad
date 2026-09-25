@@ -62,6 +62,16 @@ public struct ReplayResults: Sendable, Equatable {
     }
 
     /// 某场景（生产引擎）各特征 DLM 没有输出的计数合计（第 11.3 节「数值失效」的口径）。
+    /// 某空假设场景的坡度档与动作 D 的 HRV 来源合计（实地核对 1，R-F1）。
+    public func slopeTiers(_ scenario: ReplayScenario = .null) -> SlopeTierTally {
+        outcomes.compactMap { $0.slopeTiers[scenario] }.reduce(SlopeTierTally(), +)
+    }
+
+    /// 全部 ln rMSSD 缓慢下降注入的坡度痕迹。
+    public var hrvDeclines: [HRVDeclineOutcome] {
+        outcomes.flatMap(\.hrvDeclines)
+    }
+
     public func featureOutage(_ scenario: ReplayScenario = .null) -> FeatureOutage {
         outcomes.compactMap { $0.featureOutages[scenario] }.reduce(FeatureOutage(), +)
     }

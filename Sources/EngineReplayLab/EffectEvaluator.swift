@@ -22,6 +22,7 @@ public enum EffectEvaluator {
             case .stepsDecline: .stepsDecline
             case .sleepIrregularity: .sleepIrregularity
             case .restingHeartRateRise: .restingHeartRateRise
+            case .hrvDecline: .hrvDecline
             }
         }
     }
@@ -58,6 +59,11 @@ public enum EffectEvaluator {
             days.filter { $0.behaviorFindings.contains { $0.key == .sleepOnsetShift } }.map(\.night)
         case .restingHeartRateRise:
             days.filter { $0.longTermFindings.contains { $0.key == .sleepRHR && !$0.isImprovement } }.map(\.night)
+        case .hrvDecline:
+            // 长期层与行为层都没有 ln rMSSD 这条通道：「接住」只能是周报里出现任何一条发现（长期层恶化或行为层，`WeeklyDigestPolicy` 的候选）。
+            days.filter { day in
+                day.longTermFindings.contains { !$0.isImprovement } || !day.behaviorFindings.isEmpty
+            }.map(\.night)
         }
     }
 

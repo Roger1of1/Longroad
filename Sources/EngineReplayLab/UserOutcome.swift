@@ -33,6 +33,10 @@ public struct UserOutcome: Sendable, Equatable {
     public let freezeCapVariants: [LevelFreezeCapVariant: FreezeCapTally]
     /// 各场景（生产引擎）里各特征 DLM 没有输出的天数（第 11.3 节「数值失效」的口径，R4-5-2 的验收计数）。
     public let featureOutages: [ReplayScenario: FeatureOutage]
+    /// 空假设类场景的坡度档分布与动作 D 的 HRV 来源（实地核对 1，R-F1）。
+    public let slopeTiers: [ReplayScenario: SlopeTierTally]
+    /// ln rMSSD 缓慢下降注入的坡度痕迹（配置里有 `.hrvDecline` 时）。
+    public let hrvDeclines: [HRVDeclineOutcome]
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -42,7 +46,8 @@ public struct UserOutcome: Sendable, Equatable {
         acuteVariants: [CUSUMVariant: VariantTally], longTermVariants: [LongTermVariant: VariantTally],
         behaviorVariants: [BehaviorVariant: VariantTally], bundles: [ReplayBundle: BundleTally],
         freezeCapVariants: [LevelFreezeCapVariant: FreezeCapTally] = [:],
-        featureOutages: [ReplayScenario: FeatureOutage] = [:]
+        featureOutages: [ReplayScenario: FeatureOutage] = [:],
+        slopeTiers: [ReplayScenario: SlopeTierTally] = [:], hrvDeclines: [HRVDeclineOutcome] = []
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -61,5 +66,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.bundles = bundles
         self.freezeCapVariants = freezeCapVariants
         self.featureOutages = featureOutages
+        self.slopeTiers = slopeTiers
+        self.hrvDeclines = hrvDeclines
     }
 }

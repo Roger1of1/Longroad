@@ -29,7 +29,7 @@ public struct ReplayConfiguration: Sendable, Equatable {
     }
 
     /// 完整版：3 个种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，全部场景（三种空假设对照、急性注入、
-    /// 两档慢变化 × 生产口径与 Apple 窗旧口径两种口径、缓慢 RHR 上升），与确认层冻结上限的全部候选（R4-5-1）。
+    /// 两档慢变化 × 生产口径与 Apple 窗旧口径两种口径、缓慢 RHR 上升、缓慢 HRV 下降），与确认层冻结上限的全部候选（R4-5-1）。
     public static let full = ReplayConfiguration(
         populationSeeds: [20_260_923, 20_260_924, 20_260_925],
         usersPerSeed: 40,
@@ -46,6 +46,7 @@ public struct ReplayConfiguration: Sendable, Equatable {
             .slow(.moderate, data: .legacyAppleWindows),
             .slow(.large, data: .legacyAppleWindows),
             .restingHeartRateRise,
+            .hrvDecline,
         ],
         levelFreezeCaps: LevelFreezeCapVariant.catalog
     )

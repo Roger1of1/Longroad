@@ -16,8 +16,12 @@ import Foundation
 ///   校准中（`WeeklyAgeUpdater`）；VO2 max 门改为「近 8 周窗内 ≥1 条且累计 ≥3 条」（`CalibrationGate`）。
 ///   同一版（Ingestion 侧，随本版号让 `_ageWeekly` 过期重算）：`AgeInputsBuilder` 的 SRI 后验 SD 与平滑均值同窗
 ///  （最近 4 个周值），不再用最多 5 个周值、除以 √5。
+/// - 3.3.0（实地核对 1，2026-09-24；Ingestion 侧，随本版号让 `_ageWeekly` 过期重算）：`AgeInputsBuilder` 只把**观测过**的 DLM 水平交给年龄。
+///   实地数据上步速从没观测过（来源分类错了，见 `HealthKitSource.SourceAllowlist`），DLM 照样逐日输出它的水平——那只是冷启动先验，
+///   却以「未标灰、贡献 0 年」进了年龄。现在：一次观测都没有 → 不出现（标灰，不进中心与区间）；有过但不够（步速近 8 周不足 4 周有样本，
+///   规格 6.3「样本 ≥4 周」；睡眠 RHR 近 28 行无观测）→ `isStale`（标灰、years = 0、不进区间）。观测充足的用户逐位不变。
 /// 依赖边界：只 import Foundation、VitalsCore、ModelEngine（`UserProfile`、`Sex`）；不读时钟、日历、随机数。
 /// Task 3：`AgeParameters` 常量表、`BaselineAgeCalculator` 中心值、`RetentionConsistencyCheck`；Task 4 区间与周更；Task 5 微生命。
 public enum AgeEngine {
-    public static let version = "3.2.0"
+    public static let version = "3.3.0"
 }

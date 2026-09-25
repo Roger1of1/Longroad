@@ -10,7 +10,7 @@ public struct SWCState: Sendable, Equatable, Codable {
     public var bandHalfWidth: Double?
     /// 带中心 = 基线窗有效 ln rMSSD 的均值。
     public var baselineMean: Double?
-    /// 上次建立或重算的周期下标;下一次重算在 `t − lastRecomputeDay ≥ 28` 时。
+    /// 上次建立或重算成功的周期下标。R-F1 起建立之后每天都重算,它就是最近一个重算成功(窗内合格夜 ≥ 14)的日子;只作诊断,不再决定何时重算。
     public var lastRecomputeDay: Int?
 
     public init(bandHalfWidth: Double? = nil, baselineMean: Double? = nil, lastRecomputeDay: Int? = nil) {
