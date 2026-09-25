@@ -91,6 +91,37 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.compactMap { $0.hrvWander[shape] }.reduce(HRVWanderTally(), +)
     }
 
+    /// SRI 通道的合计（阶段 7 Task 1 的 U 表）。
+    public var sri: SRITally {
+        outcomes.map(\.sri).reduce(SRITally(), +)
+    }
+
+    /// 记录状态 × 真实相位的合计（阶段 7 Task 1 的 V 表）。
+    public var cyclePhases: CyclePhaseTally {
+        outcomes.map(\.cyclePhases).reduce(CyclePhaseTally(), +)
+    }
+
+    /// 阶段 7 Task 2 的合计：W、X、AA（真值）、AB、AD（模型）。
+    public var confounders: ConfounderTally {
+        outcomes.map(\.confounders).reduce(ConfounderTally(), +)
+    }
+
+    public var daytimeHeart: DaytimeHeartTally {
+        outcomes.map(\.daytimeHeart).reduce(DaytimeHeartTally(), +)
+    }
+
+    public var behaviorTruth: BehaviorTruthTally {
+        outcomes.map(\.behaviorTruth).reduce(BehaviorTruthTally(), +)
+    }
+
+    public var acuteDiagnostics: AcuteDiagnostics {
+        outcomes.map(\.acuteDiagnostics).reduce(AcuteDiagnostics(), +)
+    }
+
+    public var cardio: CardioTally {
+        outcomes.map(\.cardio).reduce(CardioTally(), +)
+    }
+
     public func featureOutage(_ scenario: ReplayScenario = .null) -> FeatureOutage {
         outcomes.compactMap { $0.featureOutages[scenario] }.reduce(FeatureOutage(), +)
     }

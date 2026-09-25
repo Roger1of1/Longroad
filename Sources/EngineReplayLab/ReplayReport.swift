@@ -27,8 +27,12 @@ public enum ReplayReport {
         /// 第 14 节：长期层加 ln rMSSD（裁定 R-F2，2.11.0 起）之后的生产引擎重跑。只留作历史，命令行不再写它（它没有慢波动空跑与网格）。
         case hrvLongTerm
         /// 第 15 节：长期层 ln rMSSD 的调参（裁定 R-F3，2026-09-25）——慢波动空跑与四个旋钮的网格；生产引擎仍是 2.11.0 的设定。
-        /// 命令行的 `--output` 写这里。
+        /// 只留作历史（阶段 6 人群）；`--preset rf3` 逐位复现它。
         case hrvTuning
+        /// 第 16 节：阶段 7 实验室人群上的现行基线（计划 Task 1、Task 2；调参种子，`--preset full`）。之后各任务的「现行」取自这里。
+        case p7Baseline
+        /// 第 16 节的留出子表（`--preset holdout`，留出种子 20260926–28）。
+        case p7BaselineHoldout
 
         public var beginMarker: String {
             switch self {
@@ -40,6 +44,8 @@ public enum ReplayReport {
             case .swcDailyRolling: "<!-- replay-results-swc-rolling:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .hrvLongTerm: "<!-- replay-results-hrv-longterm:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .hrvTuning: "<!-- replay-results-hrv-tuning:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7Baseline: "<!-- replay-results-p7-2:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7BaselineHoldout: "<!-- replay-results-p7-2-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -53,11 +59,13 @@ public enum ReplayReport {
             case .swcDailyRolling: "<!-- replay-results-swc-rolling:end -->"
             case .hrvLongTerm: "<!-- replay-results-hrv-longterm:end -->"
             case .hrvTuning: "<!-- replay-results-hrv-tuning:end -->"
+            case .p7Baseline: "<!-- replay-results-p7-2:end -->"
+            case .p7BaselineHoldout: "<!-- replay-results-p7-2-holdout:end -->"
             }
         }
 
         /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…、第 13 节「13.A.」…、
-        /// 第 14 节「14.A.」…、第 15 节「15.A.」…，与第 8 节的「A.」…分开。
+        /// 第 14 节「14.A.」…、第 15 节「15.A.」…，与第 8 节的「A.」…分开。第 16 节调参种子「16.A.」…、留出种子「16h.A.」…。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
@@ -68,12 +76,14 @@ public enum ReplayReport {
             case .swcDailyRolling: "13."
             case .hrvLongTerm: "14."
             case .hrvTuning: "15."
+            case .p7Baseline: "16."
+            case .p7BaselineHoldout: "16h."
             }
         }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
-    public static func embed(_ generated: String, into document: String, section: Section = .hrvTuning) -> String {
+    public static func embed(_ generated: String, into document: String, section: Section = .p7Baseline) -> String {
         guard let begin = document.range(of: section.beginMarker),
               let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
             return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
@@ -82,7 +92,7 @@ public enum ReplayReport {
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String, section: Section = .hrvTuning) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .p7Baseline) -> String {
         let out = sections(results, command: command)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
@@ -109,10 +119,23 @@ public enum ReplayReport {
         out += hrvLongTermDetection(results)
         out += hrvAcuteInteraction(results)
         out += hrvVariants(results)
-        out += hrvWander(results)
-        out += hrvTuningGrid(results)
-        out += hrvTuningFrontier(results, deduplicated: false)
-        out += hrvTuningFrontier(results, deduplicated: true, count: 5)
+        // 裁定 R-F3 的慢波动幅度与网格（第 15 节的 U–X）：只在配了网格时（`--preset rf3`）出现。阶段 7 的完整版不跑网格，
+        // U 起的字母归阶段 7 的新表（计划第 6.1 节；裁定 R-P7-42）。
+        if !results.configuration.hrvTuningGrid.isEmpty {
+            out += hrvWander(results)
+            out += hrvTuningGrid(results)
+            out += hrvTuningFrontier(results, deduplicated: false)
+            out += hrvTuningFrontier(results, deduplicated: true, count: 5)
+        }
+        if results.configuration.population == .phase7 {
+            out += sriChannel(results)
+            out += cyclePhases(results)
+            out += confounders(results)
+            out += daytimeHeart(results)
+            out += behaviorTruth(results)
+            out += acuteDiagnostics(results)
+            out += cardio(results)
+        }
         return out
     }
 
@@ -130,7 +153,8 @@ public enum ReplayReport {
         - 总体种子 \(seeds)，每个种子 \(configuration.usersPerSeed) 人，共 \(results.outcomes.count) 人；\
         每人 \(configuration.dayRange.lowerBound)–\(configuration.dayRange.upperBound) 夜，合计 \(fixed(Double(days) / 365.25, 1)) 人年\
         （确认层激活 \(fixed(Double(null.cusumDays) / 365.25, 1)) 人年）
-        - AR(1) 校准 \(configuration.calibrationSimulations) 条模拟路径；场景 \(configuration.scenarios.map(\.title).joined(separator: "、"))
+        - AR(1) 校准 \(configuration.calibrationSimulations) 条模拟路径；场景 \(configuration.scenarios.map(\.title).joined(separator: "、"))\
+        \(configuration.population == .phase7 ? "\n- 人群：" + configuration.population.title : "")
         - 率的口径：次数 ÷（该层激活天数 ÷ 365.25），即「每激活人年」。红色事件 = 7 天内的红色并为一次；\
         含误报的周报 = 长期层或行为层至少一条发现落在该周。
 

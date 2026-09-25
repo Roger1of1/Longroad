@@ -23,6 +23,8 @@ let package = Package(
         .library(name: "WidgetCore", targets: ["WidgetCore"]),
         // 阶段 6 灰盒 UI：呈现层（`@Observable @MainActor` 视图模型 + 纯函数判定，经端口协议读写组合根）。只进 app，widget 不链接。
         .library(name: "AppPresentation", targets: ["AppPresentation"]),
+        // 阶段 7 Task 3：数据产品（纯值、确定性；裁定 R-P7-2）。app 链接它，widget 不链接（组件只读快照里渲染好的字与档位）。
+        .library(name: "Insights", targets: ["Insights"]),
         // Mac 端真实数据核对工具：`swift run -c release lr-inspect <store 目录>`。不进 app / widget 的链接集合（project.yml 不列它）。
         .executable(name: "lr-inspect", targets: ["lr-inspect"]),
     ],
@@ -42,9 +44,12 @@ let package = Package(
         .target(name: "HealthKitSource", dependencies: ["VitalsCore", "ModelEngine", "SceneEngine"]),
         .testTarget(name: "HealthKitSourceTests", dependencies: ["HealthKitSource", "ModelEngine", "SceneEngine"]),
         // 阶段 3 Task 11：结算接进年龄引擎（AgeEngine）与体型平滑状态（SceneEngine 的 BodyShapeState / BodyShapeSmoother）。
+        // 阶段 7 Task 3：加 Insights（结算写 `DailySettlement` 前调它的准备度核心——显示档、haze、置信、「有点不对劲」三级，T19 / T21 接线）。
         .target(
             name: "Ingestion",
-            dependencies: ["VitalsCore", "WhoopClient", "Storage", "HealthKitSource", "ModelEngine", "AgeEngine", "SceneEngine"]
+            dependencies: [
+                "VitalsCore", "WhoopClient", "Storage", "HealthKitSource", "ModelEngine", "AgeEngine", "SceneEngine", "Insights",
+            ]
         ),
         .testTarget(
             name: "IngestionTests",
@@ -67,6 +72,11 @@ let package = Package(
         .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"], resources: [.process("Resources")]),
         .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
+        // 阶段 7 Task 3 数据产品包（裁定 R-P7-2）：纯值语义，依赖 {Foundation, VitalsCore, ModelEngine, AgeEngine}；不 import SwiftData /
+        // HealthKit / os / SwiftUI，包内不读时钟、不用 `Calendar.current` / `TimeZone.current`、不用系统随机源（`InsightsSourceGuardTests` 扫源码）。
+        // 不依赖 Experiment / ActionEngine / SceneEngine：它们的状态由 AppCore 映射成中立的输入事实。
+        .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
+        .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore", "TestSupport"]),
         .target(name: "FocusSession", dependencies: ["VitalsCore"]),
         .testTarget(name: "FocusSessionTests", dependencies: ["FocusSession", "VitalsCore"]),
@@ -89,19 +99,21 @@ let package = Package(
         // 阶段 4 Task 8：加 Experiment（会话按实验计划预排、单元入库）；ModelEngine 原本经 Ingestion 传递可见，
         // `ExperimentContextBuilder` 直接读 `DailyEngineOutput`，改为显式依赖。
         // 阶段 4b Task 16：加 ActionEngine（结算后的日动作决定、采纳与校准落事件、字幕行、W 接周报口；`ActionService` 等）。
+        // 阶段 7 Task 3：加 Insights（`InsightsService` 组装完整报告、周报、序列、关联并落事件，T19 起）。
         .target(
             name: "AppCore",
             dependencies: [
                 "Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Experiment", "ActionEngine", "ModelEngine", "Storage",
-                "HealthKitSource",
+                "HealthKitSource", "Insights",
             ]
         ),
         // 阶段 5 copy-en：加 TestSupport（字幕宽度量尺 `SubtitleWidth`，系统状态句的宽度测试用）。
+        // 阶段 7 Task 3：加 Insights（haze 与 `SceneComposer` 线稿态的对拍、心率桶门槛与 `DataQualityAssessor` 的对拍放这里）。
         .testTarget(
             name: "AppCoreTests",
             dependencies: [
                 "AppCore", "Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Experiment", "ActionEngine", "ModelEngine", "Storage",
-                "HealthKitSource", "WhoopClient", "TestSupport",
+                "HealthKitSource", "WhoopClient", "TestSupport", "Insights",
             ]
         ),
         // 阶段 3 Task 14：widget 进程的纯逻辑（只读快照 → 时间线条目、占位判定、年龄行标志、会话按钮状态、Live Activity 的呈现选择）。
@@ -129,9 +141,10 @@ let package = Package(
         // Mac 端真实数据核对（lr-inspect）：把手机上拷下来的库只读打开、在真实历史上跑引擎、出 Markdown 核对报告。
         // 报告逻辑全在 InspectCore（可测）；可执行 target 只做参数解析与打印。两者都只依赖现有的计算与存储库，
         // 不依赖 AppCore / HealthKitSource 的查询路径，也**不**进 app 与 widget 的链接集合（project.yml 不列它们）。
+        // 阶段 7 Task 3：加 Insights（`lr-inspect` 第 12 节数据产品分布，T19 起）。
         .target(
             name: "InspectCore",
-            dependencies: ["Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore"]
+            dependencies: ["Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights"]
         ),
         .testTarget(
             name: "InspectCoreTests",
@@ -141,7 +154,10 @@ let package = Package(
         // 规格 13 的误报率回放（阶段 3 承接清单第一节第 9 条）。不是 product、project.yml 不链接它：不进 app。
         // 依赖 Ingestion 是为了走生产的建行（FeatureRowBuilder）与打标签（ContextLabelSequencer）路径，不另写一套。
         // 实地核对 1（裁定 R-F1 的回放对照）：加 AgeEngine（坡度档 `StatusItem.tier`）与 ActionEngine（动作 D 单夜骤降的阈值），只读常量与纯函数。
-        .target(name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion", "AgeEngine", "ActionEngine"]),
+        // 阶段 7 Task 3：加 Insights（T21 的「有点不对劲」Y 表等在实验室里直接调它的纯函数）。
+        .target(
+            name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion", "AgeEngine", "ActionEngine", "Insights"]
+        ),
         .testTarget(name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "TestSupport"]),
         // 完整回放的命令行入口：`swift run -c release EngineReplayCLI --preset full --output <路径>`。
         .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),

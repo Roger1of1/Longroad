@@ -18,7 +18,8 @@ public struct UserTraits: Sendable, Equatable {
         }
     }
 
-    /// 月经周期（只对女性）。
+    /// 月经周期（只对女性）。阶段 7 人群的周期长短与排卵改由 `ReproductiveProfile` 的 Bull 参数决定（`BullCycleModel`）；
+    /// 这里的 `meanCycleLength`、`cycleLengthSD` 照抽（特质流的取数不变）但只用于阶段 6 人群，记不记经期与四个黄体幅度两个人群共用。
     public struct Menstrual: Sendable, Equatable {
         /// 个人平均周期长度，天。健康成人 26–32（Bull 2019，npj Digit Med，61 万周期）。
         public let meanCycleLength: Double
@@ -167,12 +168,16 @@ public struct UserTraits: Sendable, Equatable {
 
     public let populationSeed: UInt64
     public let userIndex: Int
+    /// 人群版本（阶段 7 Task 1）。`phase6` 与加阶段 7 成分之前逐位相同。
+    public let population: ReplayPopulation
     /// 回放天数（夜数）。
     public let days: Int
     public let sex: Sex
     public let ageYears: Int
     public let isRegularlyTrained: Bool
     public let menstrual: Menstrual?
+    /// 生殖档案（阶段 7 Task 1）：只对 `phase7` 人群的女性，来自 `ReplaySeed.Stream.reproductive`。`phase6` 与男性为 nil。
+    public let reproductive: ReproductiveProfile?
     /// 家所在时区的标准偏移，小时。
     public let homeOffsetHours: Int
     /// 北半球夏令时（3 月底到 10 月底 +1 小时）。
@@ -192,6 +197,13 @@ public struct UserTraits: Sendable, Equatable {
         return menstrual.isTracked ? .femaleTracked : .femaleUntracked
     }
 
+    /// V 表的记录状态（阶段 7 Task 1）：激素避孕单列，其余女性按记不记经期分。
+    public var recordStatus: CycleRecordStatus {
+        guard let menstrual else { return .male }
+        if reproductive?.kind == .hormonalContraception { return .femaleHormonal }
+        return menstrual.isTracked ? .femaleTracked : .femaleUntracked
+    }
+
     /// 2023-01-01 的日序号。起点在 [2023-01-01, 2024-12-31) 内均匀。
     static let earliestStartDayNumber = 19_358
 
@@ -201,7 +213,10 @@ public struct UserTraits: Sendable, Equatable {
     ]
 
     /// 按 (总体种子, 序号) 抽一个用户。`dayRange` 是回放天数的闭区间（任务书：每人 2–3 年）。
-    public static func sample(populationSeed: UInt64, userIndex: Int, dayRange: ClosedRange<Int>) -> UserTraits {
+    /// `population == .phase7` 时女性另从 `ReplaySeed.Stream.reproductive` 抽生殖档案；特质流的取数与 `phase6` 一处不差。
+    public static func sample(
+        populationSeed: UInt64, userIndex: Int, dayRange: ClosedRange<Int>, population: ReplayPopulation = .phase7
+    ) -> UserTraits {
         var g = SeededGenerator(seed: ReplaySeed.derive(population: populationSeed, user: userIndex, stream: .traits))
         let days = g.integer(dayRange.lowerBound, dayRange.upperBound)
         let isFemale = g.bernoulli(0.5)
@@ -326,14 +341,22 @@ public struct UserTraits: Sendable, Equatable {
             stepsRelative: g.uniform(0.02, 0.05)
         )
 
+        var reproductive: ReproductiveProfile?
+        if population == .phase7, let menstrual {
+            var r = SeededGenerator(seed: ReplaySeed.derive(population: populationSeed, user: userIndex, stream: .reproductive))
+            reproductive = ReproductiveProfile.sample(isTracked: menstrual.isTracked, generator: &r)
+        }
+
         return UserTraits(
             populationSeed: populationSeed,
             userIndex: userIndex,
+            population: population,
             days: days,
             sex: sex,
             ageYears: age,
             isRegularlyTrained: trained,
             menstrual: menstrual,
+            reproductive: reproductive,
             homeOffsetHours: zone.offset,
             observesDST: zone.dst,
             firstNightDayNumber: firstNight,

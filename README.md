@@ -18,8 +18,12 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 状态或重新初始化并标「校准中」）；实地核对 1 之后 SWC 带建立后每天以最近 28 行重算（R-F1），长期层加夜间 ln rMSSD（R-F2：专用趋势滤波器、MCID 0.075，比 4 周更长的 HRV 趋势进周报）——`ModelEngine` 2.11.0；它的四个旋钮（趋势折扣、可信水平、节拍、幅度门）在 ln rMSSD 月尺度慢波动空跑与 110 个设定的网格上回放后保留 R-F2 的值（R-F3：约束内最好只多检出 8 个百分点，版本不变）。阶段 4b 动作引擎（规格第 8 节，`ActionEngine` 1.0.0）已合入：结算后的日动作
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `LongroadKit`：
-15 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-17 个测试 target 共 2,569 个测试（默认快速套件跑其中 2,563 个，6 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
+16 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`，阶段 7 起再多一个只进 app 的数据产品包 `Insights`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
+18 个测试 target 共 2,639 个测试（默认快速套件跑其中 2,633 个，6 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
+**阶段 7 地基**（算法与数据，[计划](docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md) Task 1–3，分支 `p7-foundation`）：回放实验室换成阶段 7 人群
+（Bull 2019 水平的周期变异、激素避孕与宫内节育器、晚登记与漏登的逐日锚点、夏令时、晚间咖啡因与晚锻炼、白天零步心率；新场景高原行与 WHOOP 读数阶跃），
+V₀ 引擎（2.11.0，未改）在它上面的「现行」与新表（SRI 漏戴、按相位分表、高原与夏令时、白天心率与跨源、急性诊断、行为与心肺真值）在回放报告第 16 节，
+调参种子与留出种子各一份；新包 `Insights` 冻结数据产品契约（`DailyReport`、每夜覆盖、置信三档、与线稿态同源的 haze、统一样式目录、周报 v2 与导出、关联、打卡）。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；
@@ -51,7 +55,7 @@ ln rMSSD 8 周缓慢下降 −0.12 的长期层检出 20%（同窗背景 3%）�
 | [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，第 0–19 项（含 0b–0d、3b、5b、5c、14b）。第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在；第 12–15 项在阶段 3 工程建成后第一周做。 |
 | [docs/phase2-carryover.md](docs/phase2-carryover.md) | 阶段 1 审查里裁定留到阶段 2 的发现，按后果排序。含三条结构性隐患。 |
 | [docs/phase3-carryover.md](docs/phase3-carryover.md) | 阶段 2 三个审查闸口裁定留到阶段 3 的发现。第一节十条不做就会错。 |
-| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数，第 13 节是 SWC 带每日 28 日滚动（实地核对 1，裁定 R-F1，ModelEngine 2.10.0）的前后对照、坡度档分布与 ln rMSSD 缓慢下降注入，第 14 节是长期层加 ln rMSSD（裁定 R-F2，ModelEngine 2.11.0）的检出、误报、急性交互与 MCID 反事实，第 15 节是长期层 ln rMSSD 四个旋钮的调参（裁定 R-F3：ln rMSSD 月尺度慢波动空跑、110 个设定的网格与约束内的前沿，保留 2.11.0 的值）。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成第 15 节的表（约 9 分钟，10 核；第 8–14 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
+| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数，第 13 节是 SWC 带每日 28 日滚动（实地核对 1，裁定 R-F1，ModelEngine 2.10.0）的前后对照、坡度档分布与 ln rMSSD 缓慢下降注入，第 14 节是长期层加 ln rMSSD（裁定 R-F2，ModelEngine 2.11.0）的检出、误报、急性交互与 MCID 反事实，第 15 节是长期层 ln rMSSD 四个旋钮的调参（裁定 R-F3：ln rMSSD 月尺度慢波动空跑、110 个设定的网格与约束内的前沿，保留 2.11.0 的值），第 16 节是阶段 7 实验室人群上的现行基线（计划 Task 1、Task 2：调参种子与留出种子两份，新表 U–X、AA、AB、AD）。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成 16.1、`--preset holdout` 生成 16.2（各约 8 分钟，10 核）；`--preset rf3` 逐位复现第 15 节（第 8–15 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
 
 ## 从哪读起
 
@@ -134,7 +138,7 @@ DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 2.5 分
   只在 `DV_SLOW_TESTS=1` 时跑。默认套件里它们显示为 skipped。新加的慢测试照此办理：写一个缩小版，完整版加 `.slowGate`。
 - 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条（debug 构建约 5 分钟）。
 - macOS 上的 debug 构建以 `-O` 编 `ModelEngine`（`Package.swift` 里有缘由），引擎的长序列性质测试因此不必门控；iOS 上的 app 构建不受影响。
-- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `LongroadKit-Package` scheme 的 test 段列着全部 17 个测试 target。
+- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `LongroadKit-Package` scheme 的 test 段列着全部 18 个测试 target。
 - **UI 测试**（阶段 6，`UITests/`，XCUITest，现有 3 条冒烟）：app 以 `-DVUITest <场景>`（`fresh` / `lockedExpired` / `unlocked` /
   `unlockedWithHistory`）启动 DEBUG 专用组合——临时库、易失的 defaults 域、内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权，
   不碰 App Group 真数据与真钥匙串；只按 `AccessibilityID` 定位。发布构建里不许有这套工装：`tools/check-release-harness.sh`。

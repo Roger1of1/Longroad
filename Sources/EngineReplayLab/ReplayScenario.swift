@@ -22,6 +22,10 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case hrvFastDecline
         /// ln rMSSD 回升 +0.12 ln / 8 周（裁定 R-F2 的验证：「好转」方向，缓慢下降的镜像）。单独成一个场景，理由同上。
         case hrvRise
+        /// 高原行（阶段 7 Task 2，`AltitudeTrip`）：30% 的用户每年 1–2 次 3–10 夜，与空跑成对（W 表）。
+        case altitudeTrips
+        /// WHOOP 睡眠 RHR 读数第 300 ± 30 夜起 +6 bpm（阶段 7 Task 2，`WhoopStepChange`；X 表）。
+        case whoopStep
     }
 
     /// 数据口径。`production` 是生产路径的真实行为；其余是敏感性对照，用来把「算法」与「数据形状」分开。
@@ -107,6 +111,8 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
     public static let hrvDecline = ReplayScenario(effects: .hrvDecline)
     public static let hrvFastDecline = ReplayScenario(effects: .hrvFastDecline)
     public static let hrvRise = ReplayScenario(effects: .hrvRise)
+    public static let altitudeTrips = ReplayScenario(effects: .altitudeTrips)
+    public static let whoopStep = ReplayScenario(effects: .whoopStep)
 
     /// 没有注入效应。
     public var isNull: Bool { effects == .none }
@@ -124,6 +130,8 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .hrvDecline: effectOrder = 3 + SlowMagnitude.allCases.count
         case .hrvFastDecline: effectOrder = 4 + SlowMagnitude.allCases.count
         case .hrvRise: effectOrder = 5 + SlowMagnitude.allCases.count
+        case .altitudeTrips: effectOrder = 6 + SlowMagnitude.allCases.count
+        case .whoopStep: effectOrder = 7 + SlowMagnitude.allCases.count
         }
         return (effectOrder, DataVariant.allCases.firstIndex(of: data) ?? 0)
     }
@@ -143,6 +151,8 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .hrvDecline: base = "缓慢 HRV 下降注入（ln rMSSD −0.12 × 8 周）"
         case .hrvFastDecline: base = "较快 HRV 下降注入（ln rMSSD −0.24 × 8 周）"
         case .hrvRise: base = "HRV 回升注入（ln rMSSD +0.12 × 8 周）"
+        case .altitudeTrips: base = "高原行（2000–3500 m，3–10 夜）"
+        case .whoopStep: base = "WHOOP 睡眠 RHR 读数阶跃（+6 bpm）"
         }
         switch data {
         case .production: return base

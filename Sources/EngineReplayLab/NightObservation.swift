@@ -25,4 +25,6 @@ public struct NightObservation: Sendable, Equatable {
     public let vo2Max: Double?
     public let standHours: Double?
     public let hasNap: Bool
+    /// 当夜所在时区的偏移，秒（生活计划的时区；阶段 7 的高原行跨时区时另加偏移）。周期与睡眠记录的 `timezoneOffset` 取它。
+    public let timezoneOffsetSeconds: Int
 }

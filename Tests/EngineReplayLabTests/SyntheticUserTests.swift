@@ -39,11 +39,12 @@ struct SyntheticUserTests {
                 #expect(u.anchor == nil && u.profile.menstrualCycleLengthDays == nil)
             case .femaleTracked:
                 femaleTracked += 1
-                #expect(u.nights.contains { $0.lutealWeight == 1 })
+                // 阶段 7 人群：激素避孕没有黄体生理（撤退性出血照样登记，锚点照有）。
+                #expect(u.nights.contains { $0.lutealWeight == 1 } == (u.traits.reproductive?.hasCyclePhysiology ?? true))
                 #expect(u.anchor != nil && u.profile.menstrualCycleLengthDays != nil)
             case .femaleUntracked:
                 femaleUntracked += 1
-                #expect(u.nights.contains { $0.lutealWeight == 1 })
+                #expect(u.nights.contains { $0.lutealWeight == 1 } == (u.traits.reproductive?.hasCyclePhysiology ?? true))
                 #expect(u.anchor == nil && u.profile.menstrualCycleLengthDays == nil)
             }
             #expect(u.profile.ageYears == u.profile.ageYears.rounded())

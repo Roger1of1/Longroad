@@ -1,5 +1,7 @@
+import AgeEngine
 import Foundation
 import ModelEngine
+import VitalsCore
 
 /// 回放实验的入口：按配置生成合成人群、逐人逐场景回放、汇总。
 ///
@@ -53,7 +55,9 @@ public enum ReplayLab {
     public static func evaluateUser(
         seedIndex: Int, seed: UInt64, userIndex: Int, configuration: ReplayConfiguration
     ) -> UserOutcome {
-        let user = SyntheticUser.generate(populationSeed: seed, userIndex: userIndex, dayRange: configuration.dayRange)
+        let user = SyntheticUser.generate(
+            populationSeed: seed, userIndex: userIndex, dayRange: configuration.dayRange, population: configuration.population
+        )
         var memo = CalibrationMemo()
         var traces: [ReplayScenario: UserRunTrace] = [:]
         for scenario in configuration.scenarios {
@@ -96,6 +100,8 @@ public enum ReplayLab {
         }
         // 基线占比：确认层真正吃进残差的夜（红色只会出在这些夜里）。
         let residualNights = nullTrace.days.filter { $0.layers.acuteCUSUM && $0.cusumResidual != nil }
+        // 阶段 7 的新表只在阶段 7 人群里算（阶段 6 人群的 `--preset rf3` 与改动前逐位相同）。
+        let phase7 = user.traits.population == .phase7
 
         return UserOutcome(
             seedIndex: seedIndex,
@@ -124,8 +130,67 @@ public enum ReplayLab {
                 configuration.scenarios.contains(ReplayScenario(effects: .none, data: shape.dataVariant))
                     ? (shape, HRVWanderTally(wander: HRVWander.generate(for: user, shape: shape)))
                     : nil
-            })
+            }),
+            recordStatus: user.traits.recordStatus,
+            sri: phase7 ? sriTally(user: user, configuration: configuration) : SRITally(),
+            cyclePhases: phase7
+                ? CyclePhaseTally(
+                    status: user.traits.recordStatus, phase: user.cyclePhase(night:), nullTrace: nullTrace, acuteTrace: traces[.acute]
+                )
+                : CyclePhaseTally(),
+            confounders: phase7
+                ? ConfounderTally(user: user, nullTrace: nullTrace, altitudeTrace: traces[.altitudeTrips])
+                : ConfounderTally(),
+            daytimeHeart: phase7
+                ? DaytimeHeartTally(user: user, nullTrace: nullTrace, acuteTrace: traces[.acute], whoopStepTrace: traces[.whoopStep])
+                : DaytimeHeartTally(),
+            behaviorTruth: phase7 ? BehaviorTruthTally(user: user, acuteEffects: traces[.acute]?.effects) : BehaviorTruthTally(),
+            acuteDiagnostics: phase7 ? AcuteDiagnostics(user: user, traces: traces) : AcuteDiagnostics(),
+            cardio: phase7 ? CardioTally(user: user, largeSlowEffects: traces[.slow(.large)]?.effects) : CardioTally()
         )
+    }
+
+    // MARK: - SRI 通道（阶段 7 Task 1）
+
+    /// 一个用户的 SRI 周行（生产口径空跑）与作息不规律注入的周值响应。观测与记录用同一组纯函数重算（与回放里喂给引擎的逐位相同），
+    /// 日历取家庭时区的固定偏移（周更的周界不随出行与夏令时移动；1 小时的夏令时差对 8 日窗可忽略）。
+    static func sriTally(user: SyntheticUser, configuration: ReplayConfiguration) -> SRITally {
+        let calendar = Calendar.deterministic(offset: TimeInterval(user.traits.homeOffsetHours * 3600))
+        func rows(effects: [InjectedEffect]) -> [SRIWeekRow] {
+            let observations = PhysiologyModel.observe(user: user, effects: effects)
+            let records = RecordAssembler.assemble(user: user, observations: observations)
+            return SRITally.rows(
+                truth: SleepTruth.truths(user: user, observations: observations), observed: records.sleeps, calendar: calendar,
+                variant: .production
+            )
+        }
+        let null = rows(effects: [])
+        var tally = SRITally(users: [null])
+        let nullByWeek = Dictionary(uniqueKeysWithValues: null.map { ($0.weekEndingDayNumber, $0) })
+        for magnitude in ReplayScenario.SlowMagnitude.allCases where configuration.scenarios.contains(.slow(magnitude)) {
+            let effects = EffectSchedule.slow(for: user, magnitude: magnitude)
+            let irregularity = effects.compactMap { effect -> SlowChange? in
+                guard case .slow(let change) = effect, change.kind == .sleepIrregularity else { return nil }
+                return change
+            }.first
+            guard let irregularity else { continue }
+            // 保持段：爬坡结束后的 8 周（开始后第 56–111 夜），周值的 9 夜整段落在里面。
+            let hold = (irregularity.startNight + EffectSchedule.slowRampDays)...(irregularity.startNight + EffectEvaluator.slowWindowNights - 1)
+            let first = user.traits.firstNightDayNumber
+            var truth: [Double] = []
+            var observed: [Double] = []
+            for row in rows(effects: effects) {
+                let nights = (row.weekEndingDayNumber - AgeParameters.Microlife.SRI.windowDays - 1 - first)...(row.weekEndingDayNumber - first)
+                guard hold.contains(nights.lowerBound), hold.contains(nights.upperBound), let paired = nullByWeek[row.weekEndingDayNumber] else {
+                    continue
+                }
+                if let injected = row.truthWeekly, let reference = paired.truthWeekly { truth.append(injected - reference) }
+                if let injected = row.observedWeekly, let reference = paired.observedWeekly { observed.append(injected - reference) }
+            }
+            tally.irregularityTruthDeltas[magnitude] = truth
+            tally.irregularityObservedDeltas[magnitude] = observed
+        }
+        return tally
     }
 
     // MARK: - 冻结上限（引擎按各 L 重跑）
@@ -185,8 +250,9 @@ public enum ReplayLab {
             for (scenario, trace) in traces.sorted(by: { $0.key < $1.key }) where scenario == .acute {
                 let redNights = variant.redRows(in: trace.days).map { trace.days[$0].night }
                 for effect in trace.effects {
+                    guard let kind = EffectEvaluator.kind(of: effect) else { continue }
                     let window = EffectEvaluator.window(of: effect)
-                    let group = EffectGroup(kind: EffectEvaluator.kind(of: effect), scenario: scenario)
+                    let group = EffectGroup(kind: kind, scenario: scenario)
                     tally.detections[group, default: DetectionTally()].record(
                         delay: EffectEvaluator.delay(eventNights: redNights, window: window),
                         backgroundHit: EffectEvaluator.delay(eventNights: nullRedNights, window: window) != nil
@@ -229,7 +295,7 @@ public enum ReplayLab {
                     behaviorEvents = []
                 }
                 for effect in trace.effects {
-                    let kind = EffectEvaluator.kind(of: effect)
+                    guard let kind = EffectEvaluator.kind(of: effect) else { continue }
                     let window = EffectEvaluator.window(of: effect)
                     let events: [Int]
                     let background: [Int]
@@ -319,11 +385,14 @@ public enum ReplayLab {
         tally.nullExposureDays = exposureDays
         for (scenario, trace) in traces {
             // 没有这几类效应的注入跑不重评（结果相同，只省时间：急性注入、缓慢 RHR 上升对行为层与 VO2 没有注入）。
-            guard trace.effects.contains(where: { kinds.contains(EffectEvaluator.kind(of: $0)) }) else { continue }
+            let hasKind = trace.effects.contains { effect in
+                guard let kind = EffectEvaluator.kind(of: effect) else { return false }
+                return kinds.contains(kind)
+            }
+            guard hasKind else { continue }
             let runEvents = events(trace)
             for effect in trace.effects {
-                let kind = EffectEvaluator.kind(of: effect)
-                guard kinds.contains(kind) else { continue }
+                guard let kind = EffectEvaluator.kind(of: effect), kinds.contains(kind) else { continue }
                 let window = EffectEvaluator.window(of: effect)
                 tally.detections[EffectGroup(kind: kind, scenario: scenario), default: DetectionTally()].record(
                     delay: EffectEvaluator.delay(eventNights: DetectionEvent.nights(for: kind, in: runEvents), window: window),

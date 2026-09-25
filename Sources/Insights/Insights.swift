@@ -1,0 +1,13 @@
+import Foundation
+
+/// 数据产品包（阶段 7 Task 3，裁定 R-P7-2）：纯值、确定性、可编码的数据产品——每天一份 `DailyReport`（画面与详情的唯一来源，R-P7-3）、
+/// 准备度解释、「有点不对劲」三级、感觉打卡、周报 v2 与导出、行为关联、统一样式契约的图表序列。
+///
+/// 约束（计划 Global Constraints）：依赖只有 {Foundation, VitalsCore, ModelEngine, AgeEngine}；不 import SwiftData / HealthKit / os / SwiftUI；
+/// 不读时钟、不用 `Calendar.current` / `TimeZone.current`、不用系统随机源与 `Hasher`、不开 `Task`（`InsightsSourceGuardTests` 扫源码钉住）。
+/// 类型里只放枚举、数与键，**不存文字**：句子由 `ReportRenderer` 按 `CopyLanguage` 从 `LocalizedCopy` 目录渲染。
+/// 数字只在详情层（这里的类型）；场景快照与组件只取其中的类别字段（显示档、haze、身体年龄的呈现类别）。
+public enum Insights {
+    /// 包版本（`EngineVersions.insights`）。改任何数据产品的数值或判定升 minor。
+    public static let version = "1.0.0"
+}

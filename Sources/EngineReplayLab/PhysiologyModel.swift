@@ -20,17 +20,25 @@ public enum PhysiologyModel {
     public static func observe(
         user: SyntheticUser, effects: [InjectedEffect], data: ReplayScenario.DataVariant = .production
     ) -> [NightObservation] {
+        observe(user: user, effects: effects, data: data, lifestyle: LifestyleNightEffects.of(user: user))
+    }
+
+    /// 同上，阶段 7 人群的逐夜生活成分（夏令时、晚间咖啡因、晚锻炼）由调用方给（测试用它换掉成分）；nil = 没有（阶段 6 人群）。
+    public static func observe(
+        user: SyntheticUser, effects: [InjectedEffect], data: ReplayScenario.DataVariant, lifestyle: LifestyleNightEffects?
+    ) -> [NightObservation] {
         let wander = HRVWander.values(for: user, data: data)
         return user.nights.indices.map { night in
             observe(
                 night: night, user: user, load: EffectLoad(effects: effects, night: night), data: data,
-                hrvWander: wander?[night]
+                hrvWander: wander?[night], lifestyle: lifestyle
             )
         }
     }
 
     private static func observe(
-        night d: Int, user: SyntheticUser, load: EffectLoad, data: ReplayScenario.DataVariant, hrvWander: Double?
+        night d: Int, user: SyntheticUser, load: EffectLoad, data: ReplayScenario.DataVariant, hrvWander: Double?,
+        lifestyle: LifestyleNightEffects?
     ) -> NightObservation {
         let traits = user.traits
         let plan = user.nights[d]
@@ -49,6 +57,12 @@ public enum PhysiologyModel {
         let jetlag = plan.jetlag * physiologyOn
         let luteal = plan.lutealWeight * physiologyOn
         let hot: Double = plan.isHotNight ? physiologyOn : 0
+        // 阶段 7 人群的逐夜生活成分（`LifestyleNightEffects`）；阶段 6 人群为 0，下面几处都是加在式子最后，逐位与加它之前相同。
+        let extraSleep = (lifestyle?.totalSleepMinutes[d] ?? 0) * physiologyOn
+        let extraLnRMSSD = (lifestyle?.lnRMSSD[d] ?? 0) * physiologyOn
+        let extraRHR = (lifestyle?.restingHeartRate[d] ?? 0) * physiologyOn
+        // 高原行跨时区时当夜的时区（阶段 7 Task 2）；其余场景为 0。
+        let offsetSeconds = plan.offsetSeconds + load.timezoneShiftHours * 3600
 
         // —— 入睡与睡眠结构 ——
         let isWeekendNight = plan.nightWeekday == 4 || plan.nightWeekday == 5
@@ -70,7 +84,8 @@ public enum PhysiologyModel {
                 - compression * max(0, plannedDelay + onsetNoise)
                 - 8 * drinksCapped
                 - 45 * jetlag
-                + sleepTraits.totalSleepSD * noise.totalSleep,
+                + sleepTraits.totalSleepSD * noise.totalSleep
+                + extraSleep,
             180, 660
         )
         let awake = clamp(sleepTraits.awakeMean + 8 * noise.awake, 5, 120)
@@ -82,7 +97,7 @@ public enum PhysiologyModel {
             sleepTraits.slowWaveMean * totalSleep / sleepTraits.totalSleepMean + sleepTraits.slowWaveSD * noise.slowWave,
             5, 0.35 * totalSleep
         )
-        let localMidnight = TimeInterval(plan.dayNumber * 86_400 - plan.offsetSeconds)
+        let localMidnight = TimeInterval(plan.dayNumber * 86_400 - offsetSeconds)
         let onset = Date(timeIntervalSince1970: localMidnight + (23 * 60 + onsetMinutes) * 60)
         let sleepEnd = onset.addingTimeInterval((totalSleep + awake) * 60)
 
@@ -103,6 +118,7 @@ public enum PhysiologyModel {
             + luteal * (menstrual?.lutealRHR ?? 0)
             + hot * p.hotNightRHR
             + load.rhr
+            + extraRHR
         let lnRMSSDWithoutWander = p.lnRMSSDMean
             - season * seasonal.lnRMSSD
             + p.lnRMSSDSD * noise.lnRMSSD
@@ -113,6 +129,7 @@ public enum PhysiologyModel {
             - luteal * (menstrual?.lutealLnRMSSD ?? 0)
             - 0.08 * hot
             - load.lnRMSSDDrop
+            + extraLnRMSSD
         // 慢波动只在两个慢波动口径上加；别的口径不做这次加法，逐位与加它之前相同。
         let lnRMSSD = hrvWander.map { lnRMSSDWithoutWander + $0 } ?? lnRMSSDWithoutWander
         let respiratory = p.respiratoryMean
@@ -127,7 +144,7 @@ public enum PhysiologyModel {
             + 0.04 * drinks
             + hot * p.hotNightSkinTemp
             + load.skinTemp
-        let spo2 = min(100, p.spo2Mean + p.spo2SD * noise.spo2 - 0.1 * drinks - 0.8 * load.shape)
+        let spo2 = min(100, p.spo2Mean + p.spo2SD * noise.spo2 - 0.1 * drinks - 0.8 * load.shape - load.spo2Drop)
 
         // —— 醒来之后的白天 ——
         let daytimeWeekday = (plan.nightWeekday + 1) % 7
@@ -169,7 +186,8 @@ public enum PhysiologyModel {
             slowWaveMinutes: slowWave,
             awakeMinutes: awake,
             respiratoryRate: respiratory,
-            restingHeartRate: data == .unroundedRHR ? rhr : rhr.rounded(),
+            // WHOOP 读数的系统差（`.whoopStep`）只进读数，不进生理（阶段 7 Task 2）。
+            restingHeartRate: data == .unroundedRHR ? rhr + load.whoopRHROffset : (rhr + load.whoopRHROffset).rounded(),
             hrvRMSSD: exp(lnRMSSD),
             spo2: plan.isSpO2Missing && !complete ? nil : spo2,
             skinTemp: plan.isSkinTempMissing && !complete ? nil : skinTemp,
@@ -178,7 +196,8 @@ public enum PhysiologyModel {
             walkingSpeed: plan.isWalkingSpeedMissing && data != .noiseOnly ? nil : walkingSpeed,
             vo2Max: plan.hasVO2MaxEstimate && !watchMissing ? vo2Max : nil,
             standHours: watchMissing ? nil : stand,
-            hasNap: plan.hasNap
+            hasNap: plan.hasNap,
+            timezoneOffsetSeconds: offsetSeconds
         )
     }
 

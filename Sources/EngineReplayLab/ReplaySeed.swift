@@ -19,6 +19,26 @@ public enum ReplaySeed {
         case effects = 4
         /// ln rMSSD 月尺度慢波动（`HRVWander`，裁定 R-F3 的慢波动空跑）。单独一条流：加它不动任何既有场景的随机数。
         case hrvWander = 5
+        /// 生殖档案（阶段 7 Task 1，`ReproductiveProfile.sample`）：避孕 / 宫内节育器、Bull 周期的个人参数。只在 `phase7` 人群里取。
+        case reproductive = 6
+        /// 逐个月经周期（阶段 7 Task 1，`BullCycleModel.cycles`）：卵泡与黄体长度、无排卵、登记延迟。只在 `phase7` 人群里取。
+        case menstrualCycles = 7
+        /// 白天零步心率与 Apple 日间 RHR（阶段 7 Task 2，`DaytimeHeartModel`）。
+        case daytimeHeart = 8
+        /// 夏令时切换后的睡眠与生理（阶段 7 Task 2，`ClockShift`）。
+        case clockShift = 9
+        /// 行为真值：journal、登记、晚间咖啡因、晚锻炼、掷币（阶段 7 Task 2，`BehaviorTruth`）。
+        case behavior = 10
+        /// 感觉打卡（阶段 7 Task 2，`FeelCheckInModel`）。
+        case checkIn = 11
+        /// 身体不适标签（阶段 7 Task 2，`UnwellTagBehavior`）。
+        case unwellTags = 12
+        /// 心肺通道：步行平均心率与心率恢复（阶段 7 Task 2，`CardioChannels`）。
+        case cardio = 13
+        /// 高原行的排期与幅度（阶段 7 Task 2 的 `.altitudeTrips` 场景，`AltitudeTrip`）。
+        case altitude = 14
+        /// WHOOP 睡眠 RHR 读数阶跃的开始夜（阶段 7 Task 2 的 `.whoopStep` 场景）。
+        case whoopStep = 15
     }
 
     /// 同一 (population, user, stream) 永远得到同一个子种子；不同用途流之间统计独立。
