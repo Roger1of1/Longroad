@@ -81,4 +81,18 @@ struct AppPreferencesTests {
         let active = try #require(try await harness.scene.store.activeFocusSession())
         #expect(active.readingMinutes == 33 && active.walkingMinutes == 8)
     }
+
+    @Test("关闭身体年龄（阶段 7 Task 7）：旧 JSON 解码 bodyAgeOptOut = false；打开时隐含隐藏年龄行；往返与备份合并都带上它")
+    func bodyAgeOptOut() throws {
+        let legacy = Data(#"{"hidesAgeLine":false,"selfRatingEnabled":true,"defersAcuteAlertsToWhoop":false,"onboardingCompleted":true,"experimentEnabled":true}"#.utf8)
+        let decoded = try JSONDecoder().decode(AppPreferences.self, from: legacy)
+        #expect(decoded.bodyAgeOptOut == false)
+        #expect(!decoded.effectivelyHidesAgeLine)
+        var optedOut = decoded
+        optedOut.bodyAgeOptOut = true
+        #expect(optedOut.effectivelyHidesAgeLine && !optedOut.hidesAgeLine)
+        #expect(try JSONDecoder().decode(AppPreferences.self, from: JSONEncoder().encode(optedOut)) == optedOut)
+        let merged = AppStateBackup.mergedPreferences(local: AppPreferences(), backup: optedOut)
+        #expect(merged.bodyAgeOptOut)
+    }
 }

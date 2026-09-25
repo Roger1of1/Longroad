@@ -90,16 +90,27 @@ extension AgeParameters {
         // MARK: 睡眠规律性 SRI（规格 6.3 SRI 行；Phillips 2017, Sci Rep 7:3216 定义；Windred 2024 换算）
 
         public enum SRI {
-            /// 7 天窗（8 个连续当地日、7 对相邻日）。
+            /// 7 天窗（8 个连续睡眠日、7 对相邻日）。
             public static let windowDays: Int = 7
-            /// 窗内有效日 ≥ 5 才给周值。
-            public static let minimumValidDays: Int = 5
+            /// 窗内两日都覆盖的相邻对 ≥ 4 才给周值（阶段 7 Task 6，裁定 R-P7-7：原「有效日 ≥ 5」按对数改写——意义等价，且不再被「隔天戴」钻空子，
+            /// 隔天戴有 4 个有效日却一对可比的都没有）。
+            public static let minimumComparablePairs: Int = 4
+            /// 睡眠日从当地正午起（到次日正午）：与 `FeatureRow.nightAnchorDate`（`cycleStart − 12 h` 的当地日）同一口径，一个睡眠日恰好装下一觉主睡眠
+            ///（裁定 R-P7-7）。
+            public static let sleepDayStartHour: Int = 12
             /// 最近 4 个非 nil 周的均值。
             public static let smoothingWeeks: Int = 4
-            /// 平滑后截断 [60, 95]：就是 HR 表 SRI 行的输入截断（`AgeParameters.Metric.SleepRegularity.clampRange`）。
+            /// 平滑后截断 [60, 95]：就是 HR 表 SRI 行的输入截断（`AgeParameters.Metric.SleepRegularity.clampRange`）。3.4.0 起只是展示护栏：
+            /// 剂量曲线两端本来就平坦（`SleepRegularityDose`）。
             public static let clamp: ClosedRange<Double> = Metric.SleepRegularity.clampRange
-            /// 一天的分钟数（按 1440 分钟/日取样；引擎日历是固定偏移，没有夏令时）。
+            /// 一个睡眠日的分钟数（按 1440 分钟/日取样；引擎日历是固定偏移，没有夏令时）。
             public static let minutesPerDay: Int = 1_440
+
+            /// AgeEngine 3.3.0 的口径（`SleepRegularityIndex.legacyCalendarDayWeekly`，只供对照）。
+            public enum Legacy {
+                /// 窗内有效日 ≥ 5 才给周值（有效日 = 有非小睡记录与该当地日历日相交）。
+                public static let minimumValidDays: Int = 5
+            }
         }
 
         // MARK: 寿命表（规格 6.6「RLE 取用户所在地寿命表按性别/年龄的剩余寿命期望」）

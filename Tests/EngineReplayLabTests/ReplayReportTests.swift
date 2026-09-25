@@ -40,7 +40,7 @@ struct ReplayReportTests {
         let sections = Section.allCases
         #expect(sections == [
             .preAdoption, .adopted, .r4Aligned, .freezeCap, .partialUpdateFix, .swcDailyRolling, .hrvLongTerm, .hrvTuning,
-            .p7Baseline, .p7BaselineHoldout, .p7CrossSource, .p7CrossSourceHoldout,
+            .p7Baseline, .p7BaselineHoldout, .p7CrossSource, .p7CrossSourceHoldout, .p7SRI, .p7SRIHoldout,
         ])
         for a in sections {
             for b in sections where a != b {
@@ -48,13 +48,15 @@ struct ReplayReportTests {
             }
         }
         #expect(Set(sections.map(\.headingPrefix)) == [
-            "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.",
+            "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.",
         ])
         // 阶段 7 的节标记按计划「replay-results-p7-<任务号>」命名。
         #expect(Section.p7Baseline.beginMarker.contains("replay-results-p7-2:begin"))
         #expect(Section.p7BaselineHoldout.beginMarker.contains("replay-results-p7-2-holdout:begin"))
         #expect(Section.p7CrossSource.beginMarker.contains("replay-results-p7-5:begin"))
         #expect(Section.p7CrossSourceHoldout.beginMarker.contains("replay-results-p7-5-holdout:begin"))
+        #expect(Section.p7SRI.beginMarker.contains("replay-results-p7-6:begin"))
+        #expect(Section.p7SRIHoldout.beginMarker.contains("replay-results-p7-6-holdout:begin"))
     }
 
     @Test("U、V 表的生成段有 begin / end 标记且重跑不覆盖人写的节：调参与留出两段各自替换，人写的第 16 节正文与冻结的第 8–15 节不动")

@@ -25,6 +25,15 @@ struct AgeLinePreferenceTests {
         #expect(WidgetCoreConstants.Defaults.appPreferencesKey == AppCoreConstants.Settings.preferencesDefaultsKey)
     }
 
+    @Test("关闭身体年龄（阶段 7 Task 7）隐含隐藏年龄行：组件读得出来")
+    func bodyAgeOptOutHidesAgeLine() {
+        let defaults = Fixture.makeDefaults()
+        AppPreferences(hidesAgeLine: false, bodyAgeOptOut: true).save(to: SharedDefaults(defaults))
+        #expect(AgeLinePreference.hidesAgeLine(in: defaults))
+        AppPreferences(hidesAgeLine: false, bodyAgeOptOut: false).save(to: SharedDefaults(defaults))
+        #expect(!AgeLinePreference.hidesAgeLine(in: defaults))
+    }
+
     @Test("隐藏时点小人不写标志（ShowAgeLineIntent 经 AgeLineFlag.show）")
     func hiddenTapWritesNoFlag() {
         let defaults = Fixture.makeDefaults()

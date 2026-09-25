@@ -73,21 +73,24 @@ struct AgeIntervalPropagatorTests {
 
     @Test("r 盒子按贡献符号逐项取端：VO2 好、RHR 与 SRI 差时「指标重叠」不再被四角互相抵消（3.2.0）")
     func systematicBoxTakesPerTermExtremes() {
-        // 40 岁男（s = 1），VO2 55（已校准，HUNT 参照 48.15 → +6.85 mL = +1.95714 MET，偏年轻）、RHR 66（+6 bpm，偏老）、SRI 70（−10 分，偏老）。
-        // 每项 = r × w × ln(HR) / b / unit × 偏差：
-        //   b 0.085：VO2 r 0.85 → −1.63533、r 1.0 → −1.92392；RHR r 0.65 → +0.31199、r 1.0 → +0.47998；SRI r 0.80 → +0.65535、r 0.90 → +0.73727
-        //   b 0.10 ：VO2 −1.39003 / −1.63533；RHR +0.26519 / +0.40798；SRI +0.55705 / +0.62668
-        // 最小 = 负项取高端 + 正项取低端：b 0.085 → −1.92392 + 0.31199 + 0.65535 = −0.95658；b 0.10 → −0.81310
-        // 最大 = 负项取低端 + 正项取高端：b 0.085 → −1.63533 + 0.47998 + 0.73727 = −0.41808；b 0.10 → −0.35537
-        // → 系统项 [−0.95658, −0.35537]，宽 0.601。3.1.0 的四角（五个 r 同时取 low / high）只有 [−0.70667, −0.56780]，宽 0.139。
+        // 40 岁男（s = 1），VO2 55（已校准，HUNT 参照 48.15 → +6.85 mL = +1.95714 MET，偏年轻）、RHR 66（+6 bpm，偏老）、SRI 70（偏老）。
+        // 线性两项 = r × w × ln(HR) / b / unit × 偏差：
+        //   b 0.085：VO2 r 0.85 → −1.63533、r 1.0 → −1.92392；RHR r 0.65 → +0.31199、r 1.0 → +0.47998
+        //   b 0.10 ：VO2 −1.39003 / −1.63533；RHR +0.26519 / +0.40798
+        // SRI（3.4.0 曲线）= r × 0.5 × (ln HR(70 − s) − ln HR(81)) / b，r ∈ {0.80, 0.90} × 处理方式平移 s ∈ {−5, 0, +5}：
+        //   b 0.085：[+0.36605（r 0.80、s +5，求值在 65 → Q1 平坦）, +1.52353（r 0.90、s −5，求值在 75）]
+        //   b 0.10 ：[+0.31114, +1.29500]
+        // 最小 = 负项取高端 + 正项取低端：b 0.085 → −1.92392 + 0.31199 + 0.36605 = −1.24588；b 0.10 → −1.05900
+        // 最大 = 负项取低端 + 正项取高端：b 0.085 → −1.63533 + 0.47998 + 1.52353 = +0.36818；b 0.10 → +0.31295
+        // → 系统项 [−1.245884, +0.368179]（全精度）。3.1.0 的四角（五个 r 同时取 low / high、不含平移）严格在里面。
         let inputs = AgeInputs(
             profile: makeProfile(),
             metrics: [.vo2Max: observation(55), .sleepRHR: observation(66), .sleepRegularity: observation(70)],
             vo2MaxCalibrationOffset: 0
         )
         let interval = AgeIntervalPropagator.interval(inputs)
-        #expect(isApproximatelyEqual(interval.systematic.lowerBound, -0.956585, tolerance: 1e-6))
-        #expect(isApproximatelyEqual(interval.systematic.upperBound, -0.355372, tolerance: 1e-6))
+        #expect(isApproximatelyEqual(interval.systematic.lowerBound, -1.245884, tolerance: 1e-6))
+        #expect(isApproximatelyEqual(interval.systematic.upperBound, 0.368179, tolerance: 1e-6))
         // 端点就是逐项取端的和（同一表达式重算），且严格宽于四角。
         var corners: [Double] = []
         for bEnd in [0.085, 0.10] {
@@ -98,7 +101,8 @@ struct AgeIntervalPropagatorTests {
         #expect(interval.systematic.lowerBound < (corners.min() ?? 0) - 0.2)
         #expect(interval.systematic.upperBound > (corners.max() ?? 0) + 0.2)
         let center = BaselineAgeCalculator.center(inputs)
-        #expect(isApproximatelyEqual(center, -0.637722, tolerance: 1e-6))
+        // 中心：VO2 −1.635335 + RHR +0.339986 + SRI 0.85 × 0.5 × (ln HR(70) − ln HR(81)) / 0.09 = +0.868147 → −0.427202
+        #expect(isApproximatelyEqual(center, -0.427202, tolerance: 1e-6))
         #expect(interval.systematic.contains(center))
     }
 
@@ -111,15 +115,16 @@ struct AgeIntervalPropagatorTests {
         #expect(isApproximatelyEqual(AgeIntervalPropagator.statisticalHalfWidth(components: [3, 0, 4, 0], shrinkage: 1.0), 5, tolerance: 1e-12))
         #expect(AgeIntervalPropagator.statisticalHalfWidth(components: [], shrinkage: 0.7) == 0)
 
-        // 再从输入端走一遍：70 岁男（s 0.7），RHR 与 SRI 都在参照点（偏差 0 → hw_HRCI = 0），后验 SD 配成 hw_post 恰为 3 与 4。
-        // hw_post = 1.96 × SD × |r · w · yearsPerUnit|：RHR r 0.75 w 0.6，SRI r 0.85 w 0.5。
+        // 再从输入端走一遍：70 岁男（s 0.7），RHR 与步速都在参照点（偏差 0 → hw_HRCI = 0），后验 SD 配成 hw_post 恰为 3 与 4。
+        // hw_post = 1.96 × SD × |r · w · yearsPerUnit|：RHR r 0.75 w 0.6，步速（≥ 65 岁）r 0.55 w 0.5。
+        //（SRI 3.4.0 起在参照点也有处理方式平移的系统项，不再用它做「系统项为 0」的例子。）
         let rhrScale = abs(0.75 * 0.6 * BaselineAgeCalculator.yearsPerUnit(for: .sleepRHR, b: b))
-        let sriScale = abs(0.85 * 0.5 * BaselineAgeCalculator.yearsPerUnit(for: .sleepRegularity, b: b))
+        let speedScale = abs(0.55 * 0.5 * BaselineAgeCalculator.yearsPerUnit(for: .walkingSpeed, b: b))
         let inputs = AgeInputs(
             profile: makeProfile(ageYears: 70),
             metrics: [
                 .sleepRHR: MetricObservation(value: 60, posteriorSD: 3 / (1.96 * rhrScale)),
-                .sleepRegularity: MetricObservation(value: 80, posteriorSD: 4 / (1.96 * sriScale)),
+                .walkingSpeed: MetricObservation(value: 1.3, posteriorSD: 4 / (1.96 * speedScale)),
             ]
         )
         let interval = AgeIntervalPropagator.interval(inputs)
@@ -194,31 +199,32 @@ struct AgeIntervalPropagatorTests {
 
     // MARK: - 回归夹具
 
-    @Test("典型输入的半宽落在 2–3 岁（规格 6.4 回归夹具）")
+    @Test("典型输入的半宽落在 2–3 岁（规格 6.4 回归夹具；AgeEngine 3.4.0）")
     func typicalInputsHalfWidth() {
         // 40 岁男、VO2 max 55（校准偏置 0）、RHR 52、SRI 88、步速 1.4（w 0）、SBP 112；后验 SD 2.0 / 1.5 / 3.0 / 0.05 / 5.0。
-        // 中心 −3.36247；系统 [−3.94541, −2.86220]；统计 1.49711；偏置 0 → [−5.44252, −1.36510]，半宽 2.03871。
-        // 3.2.0 按 r 盒子重算：四个在算的项全是负贡献（偏年轻），逐项取端的最小 = 全取 r 高端、最大 = 全取 r 低端，
-        // 与 3.1.0 的四角逐位相同（Python 按同一表达式复算，位模式一致），所以夹具数值不变。
+        // 3.3.0：中心 −3.36247；系统 [−3.94541, −2.86220]；统计 1.49711 → [−5.44252, −1.36510]，半宽 2.03871。
+        // 3.4.0（SRI 走 Windred 五分位曲线、参照 81）：SRI 88 的年数 −0.526 → −0.273（Q4–Q5 段更平、参照 81），中心 −3.10943；
+        // 系统项多了 SRI 的处理方式平移 ±5（88 + 5 落进 Q5 以上的平坦段）→ [−3.72034, −2.49377]；统计 1.45322（SRI 的 CI 曲线与有限差分）
+        // → [−5.17356, −1.04055]，半宽 2.06651，仍在规格「典型 ±2–3」内。
         let interval = AgeIntervalPropagator.interval(makeTypicalInputs())
         #expect((2.0...3.0).contains(interval.halfWidth))
-        #expect(isApproximatelyEqual(interval.halfWidth, 2.03871, tolerance: 1e-3))
-        #expect(isApproximatelyEqual(interval.lower, -5.44252, tolerance: 1e-3))
-        #expect(isApproximatelyEqual(interval.upper, -1.36510, tolerance: 1e-3))
-        #expect(isApproximatelyEqual(interval.systematic.lowerBound, -3.94541, tolerance: 1e-3))
-        #expect(isApproximatelyEqual(interval.systematic.upperBound, -2.86220, tolerance: 1e-3))
-        #expect(isApproximatelyEqual(interval.statisticalHalfWidth, 1.49711, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(interval.halfWidth, 2.06651, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(interval.lower, -5.17356, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(interval.upper, -1.04055, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(interval.systematic.lowerBound, -3.72034, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(interval.systematic.upperBound, -2.49377, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(interval.statisticalHalfWidth, 1.45322, tolerance: 1e-3))
         #expect(interval.biasHalfWidth == 0)
-        #expect(isApproximatelyEqual(BaselineAgeCalculator.center(makeTypicalInputs()), -3.36247, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(BaselineAgeCalculator.center(makeTypicalInputs()), -3.10943, tolerance: 1e-3))
     }
 
-    @Test("同一典型输入未校准 VO2 max 时半宽 4.64（= 2.03871 + 2.6）：偏置线性相加把典型用户推出 2–3（记录事实，见报告）")
+    @Test("同一典型输入未校准 VO2 max 时半宽 4.67（= 2.06651 + 2.6）：偏置线性相加把典型用户推出 2–3（记录事实，见报告）")
     func typicalInputsUncalibratedHalfWidth() {
-        // 3.2.0 重算：系统项与统计项同上（五项同号，r 盒子与四角重合），只多 ±2.6 偏置；旧标题的「3.55」与断言不符，按断言改正。
+        // 系统项与统计项同上，只多 ±2.6 偏置。
         let calibrated = makeTypicalInputs()
         let uncalibrated = AgeInputs(profile: calibrated.profile, metrics: calibrated.metrics)
         let interval = AgeIntervalPropagator.interval(uncalibrated)
-        #expect(isApproximatelyEqual(interval.halfWidth, 2.03871 + 2.6, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(interval.halfWidth, 2.06651 + 2.6, tolerance: 1e-3))
     }
 
     @Test("确定性：同一输入两次传播逐位相同")

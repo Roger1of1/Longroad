@@ -44,7 +44,7 @@ struct AgeParametersTests {
         #expect(V.uncalibratedBiasYears == 2.6)
         #expect(V.staleAfterDays == 28)
         let spec = AgeParameters.Metric.spec(for: .vo2Max)
-        #expect(spec.hazardRatioPerUnit == 0.87 && spec.unitSize == 1 && spec.baseWeight == 0.6)
+        #expect(spec.logLinear?.hazardRatioPerUnit == 0.87 && spec.logLinear?.unitSize == 1 && spec.baseWeight == 0.6)
     }
 
     @Test("睡眠 RHR 行：HR 1.12/10 bpm（裁定 CI 1.09–1.17）、w 0.6、r 0.65/0.75/1.0、参照 60 男 / 64 女、截断 [40, 90]")
@@ -59,21 +59,23 @@ struct AgeParametersTests {
         #expect(S.reference(for: .male) == 60 && S.reference(for: .female) == 64)
         #expect(S.clampRange == 40...90)
         let spec = AgeParameters.Metric.spec(for: .sleepRHR)
-        #expect(spec.hazardRatioPerUnit == 1.12 && spec.unitSize == 10 && spec.baseWeight == 0.6)
+        #expect(spec.logLinear?.hazardRatioPerUnit == 1.12 && spec.logLinear?.unitSize == 10 && spec.baseWeight == 0.6)
     }
 
-    @Test("SRI 行：HR 0.87/10 分（裁定 CI 0.83–0.91）、w 0.5、r 0.80/0.85/0.90、参照 80、截断 [60, 95]")
+    @Test("SRI 行（3.4.0 起分段曲线）：剂量 `.sleepRegularityCurve`、w 0.5、r 0.80/0.85/0.90、参照 81.0、截断 [60, 95]（展示护栏）、平移 ±5")
     func sleepRegularityRow() {
         typealias R = AgeParameters.Metric.SleepRegularity
-        #expect(R.hazardRatioPer10Points == 0.87)
-        #expect(R.hazardRatioCI == 0.83...0.91)
-        #expect(R.unitPoints == 10)
         #expect(R.weight == 0.5)
         #expect(R.retention == RetentionTriple(low: 0.80, mid: 0.85, high: 0.90))
-        #expect(R.reference == 80)
+        #expect(R.reference == 81.0)
         #expect(R.clampRange == 60...95)
+        #expect(R.processingShift == 5)
         let spec = AgeParameters.Metric.spec(for: .sleepRegularity)
-        #expect(spec.hazardRatioPerUnit == 0.87 && spec.unitSize == 10 && spec.baseWeight == 0.5)
+        #expect(spec.dose == .sleepRegularityCurve && spec.logLinear == nil && spec.baseWeight == 0.5)
+        // 3.3.0 的线性只留作对照。
+        #expect(R.Legacy.hazardRatioPer10Points == 0.87 && R.Legacy.unitPoints == 10 && R.Legacy.reference == 80)
+        // 一致性检查的端到端斜率：ln(0.70) / (89.80 − 65.10)。
+        #expect(isApproximatelyEqual(R.linearisedLnHazardRatioPerPoint, log(0.70) / 24.7, tolerance: 1e-15))
     }
 
     @Test("步速行：HR 0.88/0.1 m/s（CI 0.87–0.90）、w 0/0.3/0.5 按 50、65 分段、r 0.50/0.55/0.70、参照 1.3、截断 [0.8, 1.6]")
@@ -88,7 +90,7 @@ struct AgeParametersTests {
         #expect(W.reference == 1.3)
         #expect(W.clampRange == 0.8...1.6)
         let spec = AgeParameters.Metric.spec(for: .walkingSpeed)
-        #expect(spec.hazardRatioPerUnit == 0.88 && spec.unitSize == 0.1 && spec.baseWeight == 0.5)
+        #expect(spec.logLinear?.hazardRatioPerUnit == 0.88 && spec.logLinear?.unitSize == 0.1 && spec.baseWeight == 0.5)
     }
 
     @Test("血压行：HR 1.4/20 mmHg（裁定 CI 1.2–1.6）、w 0.5、≥60 岁 ×0.75、r 1.0/1.0/1.0、参照 120、截断 [90, 200]")
@@ -103,17 +105,20 @@ struct AgeParametersTests {
         #expect(B.reference == 120)
         #expect(B.clampRange == 90...200)
         let spec = AgeParameters.Metric.spec(for: .systolicBP)
-        #expect(spec.hazardRatioPerUnit == 1.4 && spec.unitSize == 20 && spec.baseWeight == 0.5)
+        #expect(spec.logLinear?.hazardRatioPerUnit == 1.4 && spec.logLinear?.unitSize == 20 && spec.baseWeight == 0.5)
     }
 
     @Test("每行 HR 点估计落在自己的 CI 内，截断区间包含参照点")
     func rowsAreInternallyConsistent() {
         for metric in AgeMetric.allCases {
-            let spec = AgeParameters.Metric.spec(for: metric)
-            #expect(spec.hazardRatioCI.contains(spec.hazardRatioPerUnit), "\(metric)")
+            guard let linear = AgeParameters.Metric.spec(for: metric).logLinear else {
+                #expect(metric == .sleepRegularity, "只有 SRI 是曲线剂量")
+                continue
+            }
+            #expect(linear.hazardRatioCI.contains(linear.hazardRatioPerUnit), "\(metric)")
         }
         #expect(AgeParameters.Metric.SleepRHR.clampRange.contains(60) && AgeParameters.Metric.SleepRHR.clampRange.contains(64))
-        #expect(AgeParameters.Metric.SleepRegularity.clampRange.contains(80))
+        #expect(AgeParameters.Metric.SleepRegularity.clampRange.contains(81))
         #expect(AgeParameters.Metric.WalkingSpeed.clampRange.contains(1.3))
         #expect(AgeParameters.Metric.SystolicBP.clampRange.contains(120))
         // HUNT 常模全部落在 VO2 max 截断区间内
@@ -148,7 +153,7 @@ struct AgeParametersTests {
         #expect(C.Axis.allCases.map(\.rawValue) == [0, 1, 2, 3, 4])
     }
 
-    @Test("边际 ln HR/SD 按有利方向对齐（全负）：−0.27852、−0.09066、−0.2625、−0.25567、−0.16711")
+    @Test("边际 ln HR/SD 按有利方向对齐（全负）：−0.27852、−0.09066、−0.2625、−0.25567、−0.17328（SRI 3.4.0 起取曲线端到端斜率）")
     func marginalLnHRPerSD() {
         typealias C = AgeParameters.Correlation
         #expect(C.populationSD == [7.0, 8, 3_500, 0.2, 12])
@@ -156,12 +161,13 @@ struct AgeParametersTests {
         let beta = C.marginalLnHRPerSD
         #expect(beta.count == 5)
         #expect(beta.allSatisfy { $0 < 0 })
-        // ln(0.87) × 2 = −0.278524；−ln(1.12) × 0.8 = −0.090663；−0.075 × 3.5 = −0.2625；ln(0.88) × 2 = −0.255667；ln(0.87) × 1.2 = −0.167114
+        // ln(0.87) × 2 = −0.278524；−ln(1.12) × 0.8 = −0.090663；−0.075 × 3.5 = −0.2625；ln(0.88) × 2 = −0.255667；
+        // ln(0.70) / (89.80 − 65.10) × 12 = −0.173283（3.3.0 的线性 ln(0.87) × 1.2 = −0.167114）
         #expect(isApproximatelyEqual(beta[0], -0.278524, tolerance: 1e-5))
         #expect(isApproximatelyEqual(beta[1], -0.090663, tolerance: 1e-5))
         #expect(isApproximatelyEqual(beta[2], -0.2625, tolerance: 1e-12))
         #expect(isApproximatelyEqual(beta[3], -0.255667, tolerance: 1e-5))
-        #expect(isApproximatelyEqual(beta[4], -0.167114, tolerance: 1e-5))
+        #expect(isApproximatelyEqual(beta[4], -0.173283, tolerance: 1e-5))
     }
 
     @Test("经验保留比向量 [0.90, 0.75, 0.50, 0.55, 0.85]、容差 0.2、钳制 [0.3, 1.0]")

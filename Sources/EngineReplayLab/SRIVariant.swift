@@ -2,21 +2,49 @@ import AgeEngine
 import Foundation
 import VitalsCore
 
-/// 观测侧 SRI 的算法变体（阶段 7 Task 1 的 U 表；Task 6 加覆盖感知的 `.coverageAware`）。
+/// SRI 的算法变体（阶段 7 Task 1 的 U 表；Task 6 加覆盖感知的 `.coverageAware`）。真值与观测用同一变体算（真值 = 全部计划睡眠、全覆盖），
+/// 偏差只剩漏戴造成的那一部分，不混进栅格的差别；身体年龄 SRI 项的年数也用该变体所在版本的剂量。
 public enum SRIVariant: String, Sendable, CaseIterable {
-    /// 现行 `SleepRegularityIndex.weekly`：有效日 = 有非小睡记录与该日相交，没戴的夜在相邻两日里被算成清醒。
+    /// 「现行」= V₀（AgeEngine 3.3.0，计划第 6.2 节第 3 条）：日历日栅格，有效日 = 有非小睡记录与该日相交，没戴的夜在相邻两日里被算成清醒；
+    /// 剂量是每 +10 分 HR 0.87、参照 80 的线性（`SleepRegularityIndex.legacyCalendarDayWeekly`、`SleepRegularityDose.legacyLinearYears`）。
     case production
+    /// AgeEngine 3.4.0 的生产口径（Task 6，裁定 R-P7-7、R-P7-8）：睡眠日栅格、只比较两日都覆盖的分钟（`SleepRegularityIndex.weekly`），
+    /// Windred 2024 五分位的分段剂量、参照 81（`SleepRegularityDose.years`）。
+    case coverageAware
 
-    /// 以 `weekEnding` 所在当地日为最后一日的 8 日窗周值；nil = 有效日不足。
+    /// 以 `weekEnding` 所在当地日为最后一日的 8 日窗周值；nil = 有效日 / 可比对不足。
     public func weekly(sleeps: [SleepRecord], weekEnding: Date, calendar: Calendar) -> Double? {
         switch self {
-        case .production: SleepRegularityIndex.weekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar)
+        case .production: SleepRegularityIndex.legacyCalendarDayWeekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar)
+        case .coverageAware: SleepRegularityIndex.weekly(sleeps: sleeps, weekEnding: weekEnding, calendar: calendar)
+        }
+    }
+
+    /// 身体年龄 SRI 项（收缩之前）的年数：r_mid · w · 剂量(平滑 SRI) / b。SRI 偏低 → 正（偏老）。与该版本 `BaselineAgeCalculator` 同一式子、同一组常量。
+    public func itemYears(smoothed: Double) -> Double {
+        typealias R = AgeParameters.Metric.SleepRegularity
+        let b = AgeParameters.Gompertz.b
+        switch self {
+        case .production:
+            return SleepRegularityDose.legacyLinearYears(sri: smoothed, retention: R.retention.mid, weight: R.weight, b: b)
+        case .coverageAware:
+            let clamped = BaselineAgeCalculator.clampedValue(for: .sleepRegularity, smoothed)
+            return SleepRegularityDose.years(sri: clamped, retention: R.retention.mid, weight: R.weight, b: b)
         }
     }
 
     public var title: String {
         switch self {
-        case .production: "现行（有效日 = 有非小睡记录）"
+        case .production: "现行 V₀（AgeEngine 3.3.0：日历日、有效日 = 有非小睡记录；线性剂量、参照 80）"
+        case .coverageAware: "覆盖感知（AgeEngine 3.4.0：睡眠日、只比两日都覆盖的分钟；Windred 五分位剂量、参照 81）"
+        }
+    }
+
+    /// 表里的短名。
+    public var shortTitle: String {
+        switch self {
+        case .production: "现行 V₀（3.3.0）"
+        case .coverageAware: "覆盖感知（3.4.0）"
         }
     }
 }

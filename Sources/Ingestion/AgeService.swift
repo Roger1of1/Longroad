@@ -22,6 +22,13 @@ import VitalsCore
 /// 3. **状态项**：`StatusItem.evaluate(output:row:intraCorrelation:)`；ρ 由最近 90 天的输出估（≥42 对），否则 0.5。
 ///    引擎失败或行缺失 → `.unavailable`。
 ///
+/// 阶段 7 Task 7（AgeEngine 3.5.0，裁定 R-P7-33、R-P7-34）：
+/// - 日更的步数项读「活动步数」（`ActivityEquivalents`）：上一周期白天窗里折当量的 Apple 锻炼（骑行、游泳、划船、椭圆机、滑雪、手摇车、轮椅）
+///   按 MET 折步当量，扣去锻炼窗内已计的步（轮椅使用者扣推动、底数是推动次数）。锻炼经 `activity`（`DaytimeActivityReading`）现查；
+///   没有这个依赖、或读不到时不折（= 只看步数，与 3.4.0 相同），记日志不让结算失败。与只看步数不同时落一条 `activityEquivalents` 事件，
+///   动作引擎的触发 2 读同一个数。
+/// - 周更的 VO2 max：近 180 天的 Apple 锻炼进 `AgeInputsBuilder`（高温剔除与个体 SD），证据随 `ageWeekly` 事件留痕。读不到按没有锻炼。
+///
 /// 状态行的 `updatedAt` 是结算时刻；`engineVersion` 是 `AgeEngine.version`——版本不等时 `_ageWeekly` 视为过期
 ///（本周重算），`_ageLag` / `_bodyShape` 保留（显示连续性）；本周已推进过的话，重算对两者是空操作（`IntegerLag` 与
 /// `BodyShapeSmoother` 对同一 `weekIndex` 只算一次），显示不会因重算提前改。解不开的状态行按空状态处理、记日志，不让结算停摆。
@@ -41,6 +48,8 @@ public actor AgeService: AgeSettling {
     private let settings: ProfileSettings
     private let lifeTable: LifeTable
     private let health: any HealthSummarising
+    private let activity: (any DaytimeActivityReading)?
+    private let usesWheelchair: Bool
     private let calendar: Calendar
     private let logger = Logger(subsystem: "com.longroad.app", category: "age")
 
@@ -56,15 +65,20 @@ public actor AgeService: AgeSettling {
     /// - `lifeTable`：`LifeTableRegion.table(settings:locale:)` 解析好的区域表。
     /// - `health`：VO2 max 样本的来源（生产 `HealthKitSummaryAdapter`）。
     /// - `calendar`：周序号与当地日的日历（R-2-1 同款，周一起）。
+    /// - `activity`：Apple 锻炼与锻炼窗内的步数 / 推动（阶段 7 Task 7；生产 `HealthKitSummaryAdapter`）。nil = 没有锻炼可读（不折当量、不剔除）。
+    /// - `usesWheelchair`：HealthKit `wheelchairUse`（`UserProfileBuilder.usesWheelchair` 解读后；阶段 7 Task 4 读进 `HealthProfileFacts`）。
     public init(
         store: VitalsStore, profile: UserProfile, settings: ProfileSettings,
-        lifeTable: LifeTable, health: any HealthSummarising, calendar: Calendar
+        lifeTable: LifeTable, health: any HealthSummarising, calendar: Calendar,
+        activity: (any DaytimeActivityReading)? = nil, usesWheelchair: Bool = false
     ) {
         self.store = store
         self.profile = profile
         self.settings = settings
         self.lifeTable = lifeTable
         self.health = health
+        self.activity = activity
+        self.usesWheelchair = usesWheelchair
         self.calendar = calendar
     }
 
@@ -92,8 +106,9 @@ public actor AgeService: AgeSettling {
                 profile: profile, settings: settings, outputs: outputs,
                 scoredNights: sources.scoredNights, firstScoredCycleStart: sources.firstScoredCycleStart,
                 appleDailies: sources.appleDailies, vo2MaxSamples: sources.vo2MaxSamples,
-                sleeps: sources.sleeps, now: timestamp, calendar: calendar
+                sleeps: sources.sleeps, workouts: sources.workouts, now: timestamp, calendar: calendar
             )
+            let vo2 = AgeInputsBuilder.vo2Evidence(samples: sources.vo2MaxSamples, workouts: sources.workouts, now: timestamp)
             let gateIsCalibrating = CalibrationGate.isCalibrating(
                 vo2MaxSamples: gate.vo2MaxSamples, vo2MaxSamplesTotal: gate.vo2MaxSamplesTotal,
                 scoredNights: gate.scoredNights, sriValidWeeks: gate.sriValidWeeks,
@@ -106,7 +121,7 @@ public actor AgeService: AgeSettling {
             }
             try await persistWeekly(
                 WeeklyRecord(estimate: weekly, scoredNights: sources.ledger),
-                lag: lag, bodyShape: bodyShape, gate: gate, cycle: cycle, at: timestamp
+                lag: lag, bodyShape: bodyShape, gate: gate, vo2: vo2, cycle: cycle, at: timestamp
             )
             logger.notice(
                 "周更 \(weekIndex, privacy: .public)：Δ \(weekly.delta, privacy: .private)，校准中 \(weekly.isCalibrating, privacy: .public)（门 \(gateIsCalibrating, privacy: .public)）"
@@ -124,15 +139,58 @@ public actor AgeService: AgeSettling {
 
         let totalSleepTime = mainSleep.scoreState.hasScore ? mainSleep.totalSleepTime : nil
         let labels = output?.labels ?? row?.labels ?? []
+        let activityDay = await activityEquivalents(previousDaytime)
         let daily = DailyMicrolifeSettler.settle(
-            steps: previousDaytime?.steps, totalSleepTime: totalSleepTime,
+            activity: activityDay?.equivalents, totalSleepTime: totalSleepTime,
             labels: labels, profile: profile, lifeTable: lifeTable
         )
+        if let activityDay, let previousDaytime, activityDay.equivalents != .stepsOnly(previousDaytime.steps) {
+            let event = ActivityEquivalentsEvent(
+                ageEngineVersion: AgeEngine.version, daytimeCycleID: previousDaytime.cycleID,
+                windowStart: previousDaytime.windowStart, windowEnd: previousDaytime.windowEnd,
+                equivalents: activityDay.equivalents, creditedWorkouts: activityDay.creditedWorkouts
+            )
+            try await store.appendEvent(
+                cycleID: cycle.cycleID.rawValue, kind: ActivityEquivalentsEvent.kind, detail: try Self.encoder.encode(event), at: timestamp
+            )
+        }
         let ladder = MicrolifeLadderBuilder.ladder(profile: profile, lifeTable: lifeTable, totalSleepTime: totalSleepTime)
         let ageLine = AgeLineFormatter.line(
             actualAgeYears: Int(profile.ageYears.rounded(.down)), estimate: weekly, statusAdjustment: status.years
         )
         return AgeSettlement(daily: daily, ladder: ladder, weekly: weekly, status: status, ageLine: ageLine)
+    }
+
+    // MARK: - 活动步数（阶段 7 Task 7）
+
+    /// 上一周期白天的活动步数与折了当量的锻炼条数；没有白天聚合为 nil（步数项缺失）。锻炼或窗内计数读不到 → 不折（只看步数 / 推动），
+    /// 记日志：扣不掉窗内已计的步就可能重复计，宁可少折。
+    private func activityEquivalents(_ daytime: AppleDailyRecord?) async -> (equivalents: ActivityEquivalents, creditedWorkouts: Int)? {
+        guard let daytime else { return nil }
+        let plain = ActivityEquivalents.compute(
+            steps: daytime.steps, stepsDuringWorkouts: 0, workouts: [], pushCount: daytime.pushCount, usesWheelchair: usesWheelchair
+        )
+        guard let activity, daytime.windowEnd > daytime.windowStart else { return (plain, 0) }
+        let window = daytime.windowStart..<daytime.windowEnd
+        do {
+            let credited = ActivityEquivalents.credited(
+                try await activity.appleWorkouts(from: window.lowerBound, to: window.upperBound), within: window
+            )
+            guard !credited.isEmpty else { return (plain, 0) }
+            let quantity: CountedActivityQuantity = usesWheelchair ? .pushes : .steps
+            var counted = 0.0
+            for workout in credited {
+                counted += try await activity.countedTotal(quantity, from: workout.start, to: workout.end) ?? 0
+            }
+            let equivalents = ActivityEquivalents.compute(
+                steps: daytime.steps, stepsDuringWorkouts: counted, workouts: credited,
+                pushCount: daytime.pushCount, usesWheelchair: usesWheelchair
+            )
+            return (equivalents, credited.count)
+        } catch {
+            logger.notice("锻炼或锻炼窗内的步数读不到，活动步数按只看步数：\(String(describing: error), privacy: .public)")
+            return (plain, 0)
+        }
     }
 
     // MARK: - 私有
@@ -152,6 +210,8 @@ public actor AgeService: AgeSettling {
         let appleDailies: [AppleDailyRecord]
         let vo2MaxSamples: [(date: Date, value: Double)]
         let sleeps: [SleepRecord]
+        /// 近 180 天的 Apple 锻炼（VO2 max 高温剔除；阶段 7 Task 7）。读不到为空。
+        let workouts: [WorkoutRecord]
     }
 
     private func loadWeeklySources(at now: Date, ledger stored: AgeInputsBuilder.ScoredNightsLedger) async throws -> WeeklySources {
@@ -172,10 +232,23 @@ public actor AgeService: AgeSettling {
         let appleDailies = try await store.appleDailies(from: sampleStart, to: .distantFuture)
         // VO2 max 取全部历史：观测只用 60 日窗，校准门还要累计合格条数（「窗内 ≥1 且累计 ≥3」）。估计稀疏（≤ 1 条/天），每周一次。
         let vo2 = try await health.vo2MaxSamples(from: .distantPast, to: now)
+        let workouts = await heatWindowWorkouts(now: now)
         return WeeklySources(
             scoredNights: scored.count, firstScoredCycleStart: scored.firstScoredCycleStart, ledger: scored.ledger,
-            appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps
+            appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps, workouts: workouts
         )
+    }
+
+    /// VO2 max 个体 SD 窗（180 天，多留 1 天给窗首样本前结束的锻炼）里的 Apple 锻炼；没有依赖或读不到为空（不剔除，记日志）。
+    private func heatWindowWorkouts(now: Date) async -> [WorkoutRecord] {
+        guard let activity else { return [] }
+        let from = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.vo2SampleSDWindowDays + 1) * 86_400)
+        do {
+            return try await activity.appleWorkouts(from: from, to: now)
+        } catch {
+            logger.notice("锻炼读不到，本周 VO2 max 不做高温剔除：\(String(describing: error), privacy: .public)")
+            return []
+        }
     }
 
     /// 打分夜账本的定稿假设核对（审查第三步 S1 第 5 条，`AgeInputsBuilder.ScoredNightsLedger` 的类型注释）：库里开始早于
@@ -240,7 +313,7 @@ public actor AgeService: AgeSettling {
 
     private func persistWeekly(
         _ record: WeeklyRecord, lag: DisplayLagState, bodyShape: BodyShapeState,
-        gate: CalibrationGateInputs, cycle: CycleRecord, at timestamp: Date
+        gate: CalibrationGateInputs, vo2: AgeInputsBuilder.VO2Evidence, cycle: CycleRecord, at timestamp: Date
     ) async throws {
         let version = AgeEngine.version
         let estimate = record.estimate
@@ -248,7 +321,7 @@ public actor AgeService: AgeSettling {
         try await store.saveState(featureKey: Self.bodyShapeFeatureKey, payload: try Self.encoder.encode(bodyShape), engineVersion: version, at: timestamp)
         try await store.saveState(featureKey: Self.weeklyFeatureKey, payload: try Self.encoder.encode(record), engineVersion: version, at: timestamp)
         let event = AgeWeeklyEvent(
-            ageEngineVersion: version, weekIndex: estimate.weekIndex, estimate: estimate, gate: gate, bodyShape: bodyShape
+            ageEngineVersion: version, weekIndex: estimate.weekIndex, estimate: estimate, gate: gate, bodyShape: bodyShape, vo2: vo2
         )
         try await store.appendEvent(
             cycleID: cycle.cycleID.rawValue, kind: Self.weeklyEventKind, detail: try Self.encoder.encode(event), at: timestamp

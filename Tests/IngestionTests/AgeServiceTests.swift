@@ -29,6 +29,32 @@ private actor StubHealth: HealthSummarising {
     }
 }
 
+/// 锻炼与窗内计数的替身（阶段 7 Task 7）：锻炼按 [from, to) 重叠筛；窗内计数按请求的量给固定值；`failing` 时一律抛。
+private actor StubActivity: DaytimeActivityReading {
+    struct Failure: Error {}
+    private let workouts: [WorkoutRecord]
+    private let countedPerWorkout: [CountedActivityQuantity: Double]
+    private let failing: Bool
+    private(set) var countedRequests: [CountedActivityQuantity] = []
+
+    init(workouts: [WorkoutRecord], countedPerWorkout: [CountedActivityQuantity: Double] = [:], failing: Bool = false) {
+        self.workouts = workouts
+        self.countedPerWorkout = countedPerWorkout
+        self.failing = failing
+    }
+
+    func appleWorkouts(from: Date, to: Date) async throws -> [WorkoutRecord] {
+        if failing { throw Failure() }
+        return workouts.filter { $0.end > from && $0.start < to }
+    }
+
+    func countedTotal(_ quantity: CountedActivityQuantity, from: Date, to: Date) async throws -> Double? {
+        if failing { throw Failure() }
+        countedRequests.append(quantity)
+        return countedPerWorkout[quantity]
+    }
+}
+
 /// `_ageWeekly` 负载的形状（`AgeService.WeeklyRecord` 是私有的，这里按键解）。
 private struct WeeklyPayload: Decodable {
     let estimate: BaselineAgeEstimate
@@ -48,10 +74,14 @@ struct AgeServiceTests {
         VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
     }
 
-    private func makeService(store: VitalsStore, health: StubHealth = StubHealth(), settings: ProfileSettings = ProfileSettings()) throws -> AgeService {
+    private func makeService(
+        store: VitalsStore, health: StubHealth = StubHealth(), settings: ProfileSettings = ProfileSettings(),
+        activity: (any DaytimeActivityReading)? = nil, usesWheelchair: Bool = false
+    ) throws -> AgeService {
         AgeService(
             store: store, profile: profile, settings: settings,
-            lifeTable: try LifeTable.bundled(region: "US"), health: health, calendar: calendar
+            lifeTable: try LifeTable.bundled(region: "US"), health: health, calendar: calendar,
+            activity: activity, usesWheelchair: usesWheelchair
         )
     }
 
@@ -372,6 +402,194 @@ struct AgeServiceTests {
         #expect(later.weekly.displayedDelta == shownDelta)
         #expect(later.ageLine.hasPrefix("比实际"))
         #expect(second.bodyShape.lastWeekIndex == later.weekly.weekIndex, "体型照推进")
+    }
+
+    /// 第 0–59 天三件套 + Apple 日聚合 + engineRun 事件（与 `exitsCalibrationWithEnoughHistory` 同一份库）。
+    private func seededStore(days: Int = 60) async throws -> VitalsStore {
+        let store = try makeStore()
+        let history = EngineFixtures.consecutiveDays(days)
+        let fetchedAt = EngineFixtures.date(day: 400)
+        for record in history.cycles { _ = try await store.ingest(cycle: record, fetchedAt: fetchedAt) }
+        for record in history.sleeps { _ = try await store.ingest(sleep: record, fetchedAt: fetchedAt) }
+        for record in history.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+            _ = try await store.ingest(recovery: record, fetchedAt: fetchedAt)
+        }
+        for day in 0..<days { _ = try await store.ingest(appleDaily: EngineFixtures.appleDaily(day: day), fetchedAt: fetchedAt) }
+        let encoder = JSONEncoder()
+        try await store.appendEvents((0..<days).map { day in
+            (cycleID: "\(day + 1)", kind: EngineService.engineRunEventKind,
+             detail: try encoder.encode(output(day: day)), at: EngineFixtures.date(day: days, hour: 7))
+        })
+        return store
+    }
+
+    @Test("年龄账本在版本变化后重算一次、之后增量 = 全量（阶段 7 Task 6：AgeEngine 3.3.0 → 3.4.0）")
+    func ledgerRecomputedOnceAfterVersionChange() async throws {
+        let health = StubHealth(vo2: [
+            (EngineFixtures.date(day: 20), 44), (EngineFixtures.date(day: 40), 45), (EngineFixtures.date(day: 55), 46),
+        ])
+        let store = try await seededStore()
+        let service = try makeService(store: store, health: health)
+        let first = try await settle(service, day: 60, output: output(day: 60))
+        #expect(try await weeklyEvents(in: store).count == 1)
+
+        // 把本周的 `_ageWeekly` 标成旧版本（升级前存下的）：同一周再结算 → 版本不等、整行作废，重算一次（账本从空重建）。
+        let stored = try #require(try await store.loadState(featureKey: AgeService.weeklyFeatureKey))
+        try await store.saveState(featureKey: AgeService.weeklyFeatureKey, payload: stored.data, engineVersion: "3.3.0", at: .distantPast)
+        let lagBefore = try #require(try await store.loadState(featureKey: AgeService.ageLagFeatureKey)).data
+        let shapeBefore = try #require(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey)).data
+        let recomputed = try await settle(service, day: 60, output: output(day: 60))
+        let events = try await weeklyEvents(in: store)
+        #expect(events.count == 2, "版本变了：重算一次、落一条事件")
+        #expect(events.last?.ageEngineVersion == AgeEngine.version)
+        #expect(recomputed.weekly == first.weekly, "同一份输入：重算 = 原估计")
+        // 滞后与体型同一周不推进第二次（显示不会因重算提前改）。
+        #expect(try await store.loadState(featureKey: AgeService.ageLagFeatureKey)?.data == lagBefore)
+        #expect(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey)?.data == shapeBefore)
+
+        // 同一周第三次结算（纪元 2026-09-01 周二：第 61 天清晨是周日）：新版本的记录照常复用，不再重算。
+        _ = try await settle(service, day: 60, output: output(day: 60))
+        #expect(try await weeklyEvents(in: store).count == 2)
+
+        // 下一周（第 62 天清晨，周一）的增量周更（账本续用）= 一份全新库在同一时刻的全量周更（账本从空整表）。
+        let nextWeek = try await settle(service, day: 61, output: output(day: 61))
+        #expect(try await weeklyEvents(in: store).count == 3)
+        let freshStore = try await seededStore()
+        let freshService = try makeService(store: freshStore, health: health)
+        let full = try await settle(freshService, day: 61, output: output(day: 61))
+        #expect(nextWeek.weekly.delta == full.weekly.delta)
+        #expect(nextWeek.weekly.interval == full.weekly.interval)
+        #expect(nextWeek.weekly.contributions == full.weekly.contributions)
+        let incrementalGate = try #require(try await weeklyEvents(in: store).last?.gate)
+        let fullGate = try #require(try await weeklyEvents(in: freshStore).last?.gate)
+        #expect(incrementalGate == fullGate)
+    }
+
+    // MARK: - 阶段 7 Task 7：活动步数与 VO2 max 高温剔除
+
+    /// 第 d 天白天（07:00–23:00，与 `settle` 的上一周期白天同一窗）里的一次锻炼。
+    private func workout(
+        day: Int, fromHour: Double, minutes: Double, kind: WorkoutActivityKind, mets: Double? = nil, celsius: Double? = nil
+    ) -> WorkoutRecord {
+        let start = EngineFixtures.date(day: day, hour: fromHour)
+        return WorkoutRecord(
+            workoutID: WorkoutID("w\(day)-\(fromHour)"), start: start, end: start.addingTimeInterval(minutes * 60), sport: nil,
+            strain: nil, zoneDurations: [], source: .appleWatch, activityKind: kind, averageMETs: mets, weatherTemperatureCelsius: celsius
+        )
+    }
+
+    private func activityEvents(in store: VitalsStore) async throws -> [ActivityEquivalentsEvent] {
+        try await store.events(kind: ActivityEquivalentsEvent.kind).map {
+            try JSONDecoder().decode(ActivityEquivalentsEvent.self, from: $0.detail)
+        }
+    }
+
+    @Test("骑行日：微生命步数项读活动步数（步数 + 净当量），落一条 activityEquivalents 事件；步行锻炼不折、不落")
+    func settlementUsesActivityTotal() async throws {
+        let store = try makeStore()
+        let activity = StubActivity(
+            workouts: [
+                workout(day: 3, fromHour: 9, minutes: 60, kind: .nonAmbulatory, mets: 8),     // 7800
+                workout(day: 3, fromHour: 18, minutes: 40, kind: .ambulatory, mets: 4),       // 不折
+            ],
+            countedPerWorkout: [.steps: 300]
+        )
+        let service = try makeService(store: store, activity: activity)
+        let settled = try await settle(service, day: 3, output: output(day: 3), previousSteps: 4_000)
+        let expected = ActivityEquivalents.compute(
+            steps: 4_000, stepsDuringWorkouts: 300, workouts: [workout(day: 3, fromHour: 9, minutes: 60, kind: .nonAmbulatory, mets: 8)],
+            pushCount: nil, usesWheelchair: false
+        )
+        #expect(expected.total == 11_500)
+        let reference = DailyMicrolifeSettler.settle(
+            steps: 11_500, totalSleepTime: EngineFixtures.sleep(day: 3).totalSleepTime, labels: [], profile: profile,
+            lifeTable: try LifeTable.bundled(region: "US")
+        )
+        #expect(settled.daily == reference)
+        let events = try await activityEvents(in: store)
+        #expect(events.count == 1)
+        #expect(events.first?.equivalents == expected)
+        #expect(events.first?.daytimeCycleID == CycleID("3"))
+        #expect(events.first?.creditedWorkouts == 1)
+        #expect(await activity.countedRequests == [.steps])
+
+        // 只有步行锻炼的一天：活动步数 = 步数，与没有锻炼源逐位相同，不落事件。
+        let walkStore = try makeStore()
+        let walkOnly = StubActivity(workouts: [workout(day: 3, fromHour: 18, minutes: 40, kind: .ambulatory, mets: 4)])
+        let walked = try await settle(try makeService(store: walkStore, activity: walkOnly), day: 3, output: output(day: 3), previousSteps: 4_000)
+        let plain = try await settle(try makeService(store: try makeStore()), day: 3, output: output(day: 3), previousSteps: 4_000)
+        #expect(walked.daily == plain.daily)
+        #expect(try await activityEvents(in: walkStore).isEmpty)
+    }
+
+    @Test("锻炼读不到：不折（只看步数）、结算照常；轮椅使用者：推动 + 当量、扣窗内推动、每天落事件")
+    func unreadableWorkoutsAndWheelchair() async throws {
+        let failing = try makeService(store: try makeStore(), activity: StubActivity(workouts: [], failing: true))
+        let failed = try await settle(failing, day: 3, output: output(day: 3), previousSteps: 4_000)
+        let plain = try await settle(try makeService(store: try makeStore()), day: 3, output: output(day: 3), previousSteps: 4_000)
+        #expect(failed.daily == plain.daily)
+
+        let store = try makeStore()
+        let activity = StubActivity(
+            workouts: [workout(day: 3, fromHour: 10, minutes: 30, kind: .wheelchair, mets: 6.5)],   // 3900
+            countedPerWorkout: [.pushes: 900, .steps: 50]
+        )
+        let service = try makeService(store: store, activity: activity, usesWheelchair: true)
+        let cycle = EngineFixtures.cycle(day: 3, isOpen: true)
+        let daytime = AppleDailyRecord(
+            cycleID: CycleID("3"), windowStart: EngineFixtures.date(day: 3, hour: 7), windowEnd: EngineFixtures.date(day: 3, hour: 23),
+            steps: 150, walkingSpeed: nil, vo2Max: nil, standHours: 9, heartSampleCount: 140,
+            fetchedAt: EngineFixtures.date(day: 3, hour: 23), pushCount: 4_000
+        )
+        _ = try await service.settle(
+            cycle: cycle, mainSleep: EngineFixtures.sleep(day: 3), output: output(day: 3), row: nil,
+            previousDaytime: daytime, at: EngineFixtures.date(day: 4, hour: 7.5)
+        )
+        let event = try #require(try await activityEvents(in: store).first)
+        #expect(event.equivalents.total == 7_000, "\(String(describing: event.equivalents))")
+        #expect(event.equivalents.pushEquivalents == 4_000 && event.equivalents.lowConfidence)
+        #expect(await activity.countedRequests == [.pushes])
+    }
+
+    @Test("周更：近 180 天高温锻炼后的 VO2 样本剔除、个体 SD 进区间，证据随 ageWeekly 事件留痕；没有锻炼源时不剔除")
+    func weeklyVO2EvidenceIsRecorded() async throws {
+        let hotEnd = EngineFixtures.date(day: 50, hour: 19)
+        let health = StubHealth(vo2: [
+            (EngineFixtures.date(day: 20), 44), (EngineFixtures.date(day: 40), 45), (EngineFixtures.date(day: 55), 46),
+            (hotEnd.addingTimeInterval(1_800), 39),
+        ])
+        let hot = WorkoutRecord(
+            workoutID: WorkoutID("hot"), start: hotEnd.addingTimeInterval(-3_600), end: hotEnd, sport: "running", strain: nil,
+            zoneDurations: [], source: .appleWatch, activityKind: .ambulatory, averageMETs: 9, weatherTemperatureCelsius: 33
+        )
+        let store = try await seededStore()
+        let service = try makeService(store: store, health: health, activity: StubActivity(workouts: [hot]))
+        _ = try await settle(service, day: 60, output: output(day: 60))
+        let event = try #require(try await weeklyEvents(in: store).last)
+        let vo2 = try #require(event.vo2)
+        #expect(vo2.exclusions.map(\.sampleDate) == [hotEnd.addingTimeInterval(1_800)])
+        #expect(vo2.consideredSamples == 4 && vo2.sdSamples == 3 && vo2.sampleSD == 1.2)
+        let contribution = try #require(event.estimate.contributions.first { $0.metric == .vo2Max })
+        // 均值只含三条：45（HUNT 40 岁参照 48.15 → 偏差 −3.15）。
+        #expect(abs(contribution.deviation - (45 - 48.15)) < 1e-9)
+        #expect(event.gate.vo2MaxSamplesTotal == 4, "校准门不看剔除")
+
+        let plainStore = try await seededStore()
+        _ = try await settle(try makeService(store: plainStore, health: health), day: 60, output: output(day: 60))
+        let plainEvent = try #require(try await weeklyEvents(in: plainStore).last)
+        #expect(plainEvent.vo2?.exclusions.isEmpty == true)
+        #expect(plainEvent.estimate.contributions.first { $0.metric == .vo2Max }?.deviation != contribution.deviation)
+    }
+
+    @Test("旧 ageWeekly 事件（没有 vo2 键）照样解得开")
+    func legacyWeeklyEventDecodes() async throws {
+        let store = try makeStore()
+        _ = try await settle(try makeService(store: store), day: 1, output: output(day: 1))
+        let stored = try #require(try await store.events(kind: AgeService.weeklyEventKind).first)
+        var object = try #require(try JSONSerialization.jsonObject(with: stored.detail) as? [String: Any])
+        object.removeValue(forKey: "vo2")
+        let legacy = try JSONSerialization.data(withJSONObject: object)
+        #expect(try JSONDecoder().decode(AgeWeeklyEvent.self, from: legacy).vo2 == nil)
     }
 
     @Test("状态行解不开时按空状态处理：不崩、照常周更")

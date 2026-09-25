@@ -19,7 +19,7 @@ struct InspectReportTests {
         return try await InspectStoreLoader.load(from: store, source: .inMemory)
     }
 
-    @Test("七个章节都在，且按规定顺序出现")
+    @Test("各章节都在，且按规定顺序出现")
     func allSectionsPresentInOrder() async throws {
         let report = InspectReport.markdown(dataset: try await Self.dataset(.documented(days: 70)), options: Self.options)
         var cursor = report.startIndex

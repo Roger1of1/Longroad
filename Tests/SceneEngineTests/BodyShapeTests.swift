@@ -15,8 +15,8 @@ struct BodyShapeTests {
         #expect(Body.spineCurvature == [0, 0.05, 0.15, 0.35, 0.50])
         #expect(Body.strideScale == [1.15, 1.05, 1.00, 0.85, 0.70])
         #expect(Body.backpackWeight == [0.3, 0.5, 0.7, 0.9, 1.0])
-        #expect(Body.caneOnDelta == 4)
-        #expect(Body.caneOffDelta == 3.5)
+        #expect(Body.caneOnDelta == 5)
+        #expect(Body.caneOffDelta == 4.5)
         #expect(Body.spineMaxDegrees == 40)
         #expect(Body.halfLifeWeeks == 4)
         #expect(isApproximatelyEqual(Body.weeklyAlpha, 0.15910, tolerance: 0.00001))
@@ -113,29 +113,46 @@ struct BodyShapeTests {
         #expect(BodyShapeSmoother.blend(delta: 9).lower == 3 && BodyShapeSmoother.blend(delta: 9).weight == 1)
     }
 
-    @Test("拄杖滞回 4.0 上 / 3.5 下：平滑后 Δ ≥ 4 拄杖，降到 3.5 以下才收；3.5–4 之间保持原状")
+    @Test("拄杖滞回 5.0 上 / 4.5 下（SceneEngine 3.4.0，与「±4 持平」对齐）：Δ 5.0 出现、4.6 仍在、4.4 收起；4.5–5 之间保持原状")
     func caneHysteresis() {
         // 纯判定
-        #expect(BodyShapeSmoother.caneState(previous: false, smoothedDelta: 3.9) == false)
-        #expect(BodyShapeSmoother.caneState(previous: false, smoothedDelta: 4.0) == true)
-        #expect(BodyShapeSmoother.caneState(previous: true, smoothedDelta: 3.9) == true)
-        #expect(BodyShapeSmoother.caneState(previous: true, smoothedDelta: 3.5) == true)
-        #expect(BodyShapeSmoother.caneState(previous: true, smoothedDelta: 3.49) == false)
+        #expect(BodyShapeSmoother.caneState(previous: false, smoothedDelta: 4.0) == false, "持平带里的人不拄杖（3.3.0 这里会拄）")
+        #expect(BodyShapeSmoother.caneState(previous: false, smoothedDelta: 4.9) == false)
+        #expect(BodyShapeSmoother.caneState(previous: false, smoothedDelta: 5.0) == true)
+        #expect(BodyShapeSmoother.caneState(previous: true, smoothedDelta: 4.6) == true)
+        #expect(BodyShapeSmoother.caneState(previous: true, smoothedDelta: 4.5) == true)
+        #expect(BodyShapeSmoother.caneState(previous: true, smoothedDelta: 4.4) == false)
 
-        // 经周更推进：4.0 → 3.841（保持）→ 3.230（收杖）→ 4.31（再上杖）。
+        // 经周更推进：5.0（上杖）→ 4.841（保持）→ 4.071（收杖）→ 5.014（再上杖）。
         var state = BodyShapeState()
-        BodyShapeSmoother.update(&state, posteriorDelta: 4.0, weekIndex: 1)
+        BodyShapeSmoother.update(&state, posteriorDelta: 5.0, weekIndex: 1)
         #expect(state.caneOn)
-        BodyShapeSmoother.update(&state, posteriorDelta: 3.0, weekIndex: 2)
-        #expect(isApproximatelyEqual(state.smoothedDelta ?? .nan, 3.841, tolerance: 0.001))
+        BodyShapeSmoother.update(&state, posteriorDelta: 4.0, weekIndex: 2)
+        #expect(isApproximatelyEqual(state.smoothedDelta ?? .nan, 4.841, tolerance: 0.001))
         #expect(state.caneOn)
         BodyShapeSmoother.update(&state, posteriorDelta: 0, weekIndex: 3)
-        #expect(isApproximatelyEqual(state.smoothedDelta ?? .nan, 3.230, tolerance: 0.001))
+        #expect(isApproximatelyEqual(state.smoothedDelta ?? .nan, 4.071, tolerance: 0.001))
         #expect(!state.caneOn)
         BodyShapeSmoother.update(&state, posteriorDelta: 10, weekIndex: 4)
-        #expect(isApproximatelyEqual(state.smoothedDelta ?? .nan, 4.307, tolerance: 0.001))
+        #expect(isApproximatelyEqual(state.smoothedDelta ?? .nan, 5.014, tolerance: 0.001))
         #expect(state.caneOn)
         #expect(BodyShapeSmoother.shape(for: state, isCalibrating: false).usesCane)
+    }
+
+    @Test("体型平滑：4 周半衰期的均龄 ≈ 5.3 周（钉住「约 3 个月窗」的等价：同均龄的等权窗 ≈ 11.6 周）")
+    func smoothingMeanAgeMatchesThreeMonthWindow() {
+        let alpha = Body.weeklyAlpha
+        // 逐项求和 Σ k·α(1 − α)^k（截到 400 周，尾项 < 1e-25）。
+        var meanAge = 0.0
+        var weight = alpha
+        for k in 0..<400 {
+            meanAge += Double(k) * weight
+            weight *= 1 - alpha
+        }
+        #expect(isApproximatelyEqual(meanAge, Body.meanAgeWeeks, tolerance: 1e-9))
+        #expect(isApproximatelyEqual(Body.meanAgeWeeks, 5.285, tolerance: 0.001))
+        let equivalentWindow = 2 * Body.meanAgeWeeks + 1
+        #expect((11...12).contains(equivalentWindow), "等权窗 \(equivalentWindow) 周 ≈ 3 个月")
     }
 
     @Test("校准中体型锁持平；尚无周更也持平")

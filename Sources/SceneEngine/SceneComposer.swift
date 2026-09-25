@@ -12,6 +12,7 @@ import VitalsCore
 /// | 睡眠记录缺失 | `dashedGround` + `emptySky` | 睡眠项按睡够 = 0 出发，天气置 nil |
 /// | 昨日手表佩戴不足 / HealthKit 读不到 | `figureSketch` | u = 0，无投影 |
 /// | 基准年龄校准中 | `figureSketch` + `lockedBody` | 体型持平 |
+/// | 用户关闭身体年龄（阶段 7 Task 7） | `lockedBody`（不画年龄的线稿，压过「校准中」） | 体型持平、不透明度全实、年龄行空 |
 /// | 天气缺失 | `emptySky` | |
 ///
 /// 不透明度按半宽照算（线稿态时渲染忽略）。
@@ -58,11 +59,13 @@ public enum SceneComposer {
             projected = nil
         }
 
-        // 体型：校准中锁持平 + 线稿。
-        if facts.isAgeCalibrating {
+        // 体型：关闭身体年龄 → 锁持平、不画线稿（用户不要这个维度，不是「还在校准」）；否则校准中锁持平 + 线稿。
+        if facts.bodyAgeOptOut {
+            sketch.insert(.lockedBody)
+        } else if facts.isAgeCalibrating {
             sketch.insert([.figureSketch, .lockedBody])
         }
-        let body = BodyShapeSmoother.shape(for: inputs.body, isCalibrating: facts.isAgeCalibrating)
+        let body = BodyShapeSmoother.shape(for: inputs.body, isCalibrating: facts.isAgeCalibrating || facts.bodyAgeOptOut)
 
         // 姿态。
         let stateDuration = inputs.activity.stateSince.map { Swift.max(0, inputs.now.timeIntervalSince($0)) } ?? 0
@@ -86,9 +89,9 @@ public enum SceneComposer {
             posture: posture,
             keyframePhase: 0,
             sketch: sketch,
-            figureOpacity: figureOpacity(halfWidth: facts.ageHalfWidth),
+            figureOpacity: facts.bodyAgeOptOut ? 1 : figureOpacity(halfWidth: facts.ageHalfWidth),
             subtitle: inputs.subtitle,
-            ageLine: facts.ageLine,
+            ageLine: facts.bodyAgeOptOut ? "" : facts.ageLine,
             sceneVersion: SceneEngine.version
         )
     }

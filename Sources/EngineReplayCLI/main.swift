@@ -2,7 +2,8 @@ import EngineReplayLab
 import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
-//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke] [--users N] [--null-only] [--cross-source] [--output docs/replay-results.md]
+//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke] [--users N] [--null-only] [--cross-source] [--sri-only]
+//                                        [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写第 16 节的调参子表）；holdout = 同构成、留出种子 20260926–28
 // （写第 16 节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
 // 不给 --output 时把生成段打到标准输出；给了就嵌进该文件对应节的两个标记之间（没有标记则追加），标记外的人写分析与别的节不动。
@@ -11,6 +12,8 @@ import Foundation
 // `--preset full --null-only` 逐字节相同（除命令行一行），用来核对实验室改动没有动引擎。
 // --cross-source（阶段 7 Task 5）只跑空跑、急性注入与 WHOOP 阶跃（不跑冻结上限的重跑），只写运行信息与 X 表的跨源行，
 // 嵌进第 17 节（`full` → 调参子表 17.，`holdout` → 留出子表 17h.）；第 16 节不动。
+// --sri-only（阶段 7 Task 6）只跑 SRI 通道（不跑引擎）：两个变体（现行 V₀ 与覆盖感知 3.4.0）的 U 表、作息不规律响应、身体年龄 SRI 项的
+// 新旧之差与预注册判定，嵌进第 18 节（`full` → 18.，`holdout` → 18h.）；第 16 节不动。约 3 秒。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -49,33 +52,56 @@ if arguments.contains("--null-only") {
     configuration.scenarios = [.null]
 }
 let crossSourceOnly = arguments.contains("--cross-source")
-if crossSourceOnly {
+let sriOnly = arguments.contains("--sri-only")
+if crossSourceOnly && sriOnly {
+    writeLine("--cross-source 与 --sri-only 二选一")
+    exit(2)
+}
+if crossSourceOnly || sriOnly {
     guard section == .p7Baseline || section == .p7BaselineHoldout else {
-        writeLine("--cross-source 只配 full 或 holdout")
+        writeLine("\(crossSourceOnly ? "--cross-source" : "--sri-only") 只配 full、holdout 或 smoke")
         exit(2)
     }
+}
+if crossSourceOnly {
     configuration.scenarios = [.null, .acute, .whoopStep]
     configuration.levelFreezeCaps = []
 }
-let outputSection: ReplayReport.Section = crossSourceOnly
-    ? (section == .p7BaselineHoldout ? .p7CrossSourceHoldout : .p7CrossSource)
-    : section
+let outputSection: ReplayReport.Section
+if crossSourceOnly {
+    outputSection = section == .p7BaselineHoldout ? .p7CrossSourceHoldout : .p7CrossSource
+} else if sriOnly {
+    outputSection = section == .p7BaselineHoldout ? .p7SRIHoldout : .p7SRI
+} else {
+    outputSection = section
+}
 let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
 
 let total = configuration.populationSeeds.count * configuration.usersPerSeed
-writeLine("回放 \(total) 人 × \(configuration.scenarios.count) 个场景，校准 \(configuration.calibrationSimulations) 条……")
 let clock = ContinuousClock()
 let start = clock.now
-let results = await ReplayLab.run(configuration) { done, all in
-    if done % 10 == 0 || done == all {
-        writeLine("  \(done)/\(all)")
+let generated: String
+if sriOnly {
+    writeLine("SRI 通道 \(total) 人（不跑引擎）……")
+    let tally = await ReplayLab.runSRI(configuration) { done, all in
+        if done % 30 == 0 || done == all {
+            writeLine("  \(done)/\(all)")
+        }
     }
+    writeLine("完成，用时 \(clock.now - start)")
+    generated = ReplayReport.sriMarkdown(tally, configuration: configuration, command: command, section: outputSection)
+} else {
+    writeLine("回放 \(total) 人 × \(configuration.scenarios.count) 个场景，校准 \(configuration.calibrationSimulations) 条……")
+    let results = await ReplayLab.run(configuration) { done, all in
+        if done % 10 == 0 || done == all {
+            writeLine("  \(done)/\(all)")
+        }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    generated = crossSourceOnly
+        ? ReplayReport.crossSourceMarkdown(results, command: command, section: outputSection)
+        : ReplayReport.markdown(results, command: command, section: outputSection)
 }
-writeLine("完成，用时 \(clock.now - start)")
-
-let generated = crossSourceOnly
-    ? ReplayReport.crossSourceMarkdown(results, command: command, section: outputSection)
-    : ReplayReport.markdown(results, command: command, section: outputSection)
 guard let output = value(after: "--output", in: arguments) else {
     writeLine(generated, to: .standardOutput)
     exit(0)

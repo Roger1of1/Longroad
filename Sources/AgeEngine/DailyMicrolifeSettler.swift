@@ -12,7 +12,20 @@ public enum DailyMicrolifeSettler {
 
     // MARK: - 单日结算
 
-    /// 昨日行为项 → 微生命中心值、四角区间、分项、可评估与部分标志。
+    /// 阶段 7 Task 7（AgeEngine 3.5.0，裁定 R-P7-33）：步数项读「活动步数」`activity.total`（步数 + 非步数锻炼的净当量；轮椅使用者是推动 + 净当量），
+    /// 与动作触发 2 的表岁当量同一个数。`activity` 为 nil 或 `total` 为 nil → 步数项缺失（`isPartial`）。没有可折锻炼的日子 `total == steps`，
+    /// 与只传步数逐位相同。
+    public static func settle(
+        activity: ActivityEquivalents?,
+        totalSleepTime: TimeInterval?,
+        labels: Set<ContextLabel>,
+        profile: UserProfile,
+        lifeTable: LifeTable
+    ) -> DailyMicrolives {
+        settle(steps: activity?.total, totalSleepTime: totalSleepTime, labels: labels, profile: profile, lifeTable: lifeTable)
+    }
+
+    /// 昨日行为项 → 微生命中心值、四角区间、分项、可评估与部分标志。`steps` 是步数项的输入（3.5.0 起调用方传活动步数，见上）。
     ///
     /// 岁当量表是按 b = 0.09 换算的（years = ln(HR)/b），换 b 时整体乘 0.09/b；四角 = r ∈ {low, high} × b ∈ {0.085, 0.10}。
     /// 对每个 b，Δ 在 r 上线性；对每个 r，Δ 在 b 上单调——矩形上的极值必在角上，中心 (r mid, b 0.09) 必在 [min, max] 内。

@@ -12,10 +12,14 @@ import VitalsCore
 ///   （标灰，不进中心与区间）；有过观测但不够 → `isStale`（标灰、years = 0、不进区间，偏离只作信息）：步速要近 8 周里 ≥4 周有样本
 ///   （规格 6.3「样本 ≥4 周」，与校准门同一个数 `walkingSpeedWeeks`）；睡眠 RHR 要近 `sleepRHRStaleAfterRows` 行里有观测。
 /// - **vo2Max**：近 `vo2MaxWindowDays` 日合格 Apple 样本（有限且在 `AgeParameters.Metric.VO2Max.clampRange` 内）的均值；
-///   posteriorSD = `vo2MaxSampleSD` / √n；`isStale` = 近 `AgeParameters.Metric.VO2Max.staleAfterDays` 日无样本；窗内一条都没有则不出现。
+///   posteriorSD = 单样本 SD / √n；`isStale` = 近 `AgeParameters.Metric.VO2Max.staleAfterDays` 日无样本；窗内一条都没有则不出现。
+///   阶段 7 Task 7（AgeEngine 3.5.0）：高温锻炼后的样本不进均值（`heatExcluded`，留痕、不改样本值），单样本 SD 按人估（`vo2SampleSD`，
+///   不足 8 个样本时仍是 `vo2MaxSampleSD` 1.2）——见 `AgeInputsBuilder+VO2.swift`。校准门的计数不看剔除。
 ///   传入的样本可以是全部历史（`AgeService` 传的就是）：观测只用 60 日窗，校准门另数累计合格条数（「窗内 ≥1 且累计 ≥3」）。
 /// - **sleepRegularity**：`SleepRegularityIndex` 从近 `sriWindowDays` 日睡眠算 5 个周值（最近一窗以昨天为末日，逐窗前推 7 天），
 ///   `smoothed` 取最近 4 个非 nil 周的均值；posteriorSD = 同样这 4 个周值的样本 SD ÷ √4（与均值同一窗）；不足 4 个有效周则不出现。
+///   阶段 7 Task 6（AgeEngine 3.4.0）起周值是覆盖感知的（睡眠日栅格、只比两日都覆盖的分钟、可比对 ≥ 4，裁定 R-P7-7）：周界、传入的睡眠与
+///   校准门的「SRI 有效周」口径都不变，只是函数语义换了——没戴的夜不再被算成清醒，漏戴较多的周可能 nil（可比对不足）。
 /// - **systolicBP**：阶段 3 不接（nil）。
 /// 校准偏置：`settings.vo2MaxCalibrationOffset`（设置页填校准值时一次算好）优先；没存但有校准值时按当前 60 日均值临时算——
 /// 只是首周过渡，Task 15 设置页要在写入校准值时调 `vo2MaxCalibrationOffset(calibration:samples:now:)` 存下来。
@@ -24,6 +28,7 @@ public enum AgeInputsBuilder {
     /// 规格 6.3：VO2 max 取 60 日均值。
     public static let vo2MaxWindowDays = 60
     /// 裁定值，规格未给：单条 Apple VO2 max 估计的观测 SD（简报「posteriorSD = 1.2/√n」）。（2026-09-19）
+    /// 阶段 7 Task 7 起是个体 SD 的缺省值与下界（样本不足 8 个时用它；`vo2SampleSD`）。
     public static let vo2MaxSampleSD: Double = 1.2
     /// 规格 6.3 SRI 行：7 天窗后 4 周平滑 → 5 个连续窗覆盖 35 天。
     public static let sriWindowDays = 35
@@ -126,6 +131,7 @@ public enum AgeInputsBuilder {
         appleDailies: [AppleDailyRecord],
         vo2MaxSamples: [(date: Date, value: Double)],
         sleeps: [SleepRecord],
+        workouts: [WorkoutRecord] = [],
         now: Date,
         calendar: Calendar
     ) -> (inputs: AgeInputs, gate: CalibrationGateInputs) {
@@ -142,13 +148,16 @@ public enum AgeInputsBuilder {
         }
 
         let vo2 = qualifiedVO2Samples(vo2MaxSamples, now: now)
-        if let observation = vo2MaxObservation(vo2, now: now) { metrics[.vo2Max] = observation }
+        // 阶段 7 Task 7：高温剔除只动均值的样本集；个体 SD 用剔除后的近 180 天样本。
+        let evidence = vo2Evidence(samples: vo2MaxSamples, workouts: workouts, now: now)
+        let vo2ForMean = removingExcluded(vo2, exclusions: evidence.exclusions)
+        if let observation = vo2MaxObservation(vo2ForMean, now: now, sampleSD: evidence.sampleSD) { metrics[.vo2Max] = observation }
 
         let weekly = sriWeeklyValues(sleeps: sleeps, now: now, calendar: calendar)
         if let sri = sriObservation(weekly: weekly) { metrics[.sleepRegularity] = sri }
 
         let offset = settings.vo2MaxCalibrationOffset
-            ?? settings.vo2MaxCalibration.flatMap { vo2MaxCalibrationOffset(calibration: $0, samples: vo2, now: now) }
+            ?? settings.vo2MaxCalibration.flatMap { vo2MaxCalibrationOffset(calibration: $0, samples: vo2ForMean, now: now) }
 
         let inputs = AgeInputs(
             profile: profile,
@@ -226,12 +235,14 @@ public enum AgeInputsBuilder {
         return samples.filter { $0.date <= now && $0.value.isFinite && range.contains($0.value) }.count
     }
 
-    static func vo2MaxObservation(_ qualified: [(date: Date, value: Double)], now: Date) -> MetricObservation? {
+    static func vo2MaxObservation(
+        _ qualified: [(date: Date, value: Double)], now: Date, sampleSD: Double = vo2MaxSampleSD
+    ) -> MetricObservation? {
         guard let mean = DeterministicStats.mean(qualified.map(\.value)) else { return nil }
         let staleStart = now.addingTimeInterval(-TimeInterval(AgeParameters.Metric.VO2Max.staleAfterDays) * 86_400)
         return MetricObservation(
             value: mean,
-            posteriorSD: vo2MaxSampleSD / Double(qualified.count).squareRoot(),
+            posteriorSD: sampleSD / Double(qualified.count).squareRoot(),
             isStale: recentCount(qualified, since: staleStart) == 0
         )
     }

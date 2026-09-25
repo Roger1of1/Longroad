@@ -26,7 +26,8 @@ import VitalsCore
 ///   从标签重算不出来。
 /// - `"notification.readiness"`（`NotificationReadiness`）：哪些检测器层可以推送。依据是本人数据的回放（规格 13），不是设备；
 ///   不带的话重装会把回放不达标、已经关掉的层悄悄重新打开。
-/// - `"app.preferences"`（`AppPreferences`）**只取五项**：走动节奏覆盖、实验开关、自评开关、隐藏年龄行、急性预警交给 WHOOP——
+/// - `"app.preferences"`（`AppPreferences`）**只取六项**：走动节奏覆盖、实验开关、自评开关、隐藏年龄行、急性预警交给 WHOOP、
+///   关闭身体年龄（阶段 7 Task 7）——
 ///   都是本人的选择，其中实验开关与「急性交给 WHOOP」不带会在重装后悄悄恢复随机化与急性推送。
 ///   **不取两项**：`onboardingCompleted` 与 `notificationChoice` 记的是本机这次安装走过的引导与系统通知授权（授权按安装计），
 ///   新设备上以本地为准。备份里带的是整份 JSON（源设备上存的原样字节），取舍在写回时做。
@@ -119,7 +120,7 @@ public enum AppStateBackup {
         return result
     }
 
-    /// 偏好的合并：五项取备份，引导完成与通知授权选择两项留本地（类型注释「进备份」）。
+    /// 偏好的合并：六项取备份，引导完成与通知授权选择两项留本地（类型注释「进备份」）。
     static func mergedPreferences(local: AppPreferences, backup: AppPreferences) -> AppPreferences {
         var merged = local
         merged.hidesAgeLine = backup.hidesAgeLine
@@ -127,6 +128,7 @@ public enum AppStateBackup {
         merged.defersAcuteAlertsToWhoop = backup.defersAcuteAlertsToWhoop
         merged.rhythmOverrides = backup.rhythmOverrides
         merged.experimentEnabled = backup.experimentEnabled
+        merged.bodyAgeOptOut = backup.bodyAgeOptOut
         return merged
     }
 

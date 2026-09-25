@@ -14,6 +14,11 @@ import ModelEngine
 /// - **偏置项**：VO2 max 在算且未校准 → ±2.6 岁。
 /// - **高血压事件**：只加上界 +2 岁。
 ///
+/// **SRI 一项**（3.4.0 起分段曲线，`SleepRegularityDose`；裁定 R-P7-8、R-P7-A3）：系统项的盒子多一维处理方式平移 s ∈ {−5, 0, +5}
+///（节点横坐标整体平移，R-P7-8），与 r 端一起逐项取极值；hw_HRCI 用 Table 2 的 95% CI 下沿 / 上沿逐节点连成的两条曲线；
+/// hw_post 用有限差分 max(|years(SRI ± 1.96·SD) − years(SRI)|)——曲线在两端平坦，局部斜率会把 Q5 以上的后验不确定性算成 0。
+/// 其余四项的式子与 3.3.0 逐位相同。
+///
 /// 统计项在 (b = 0.09, r = mid) 上算，然后与系统项线性相加——系统项是「哪套参数」的不确定，统计项是「数据」的不确定，
 /// 两者不是同一分布的随机量，不做平方和合成。整个传播只用一趟 (b 0.09, r mid) 贡献：系统项的每一项由它的偏差、权重
 /// 与 r 表重算（偏差与 b、r 无关）。
@@ -60,10 +65,16 @@ public enum AgeIntervalPropagator {
             var boxMin = 0.0
             var boxMax = 0.0
             for contribution in midContributions where !contribution.isGreyed {
-                let yearsPerUnit = BaselineAgeCalculator.yearsPerUnit(for: contribution.metric, b: b)
-                let deviation = unitDeviation(for: contribution)
                 let rLow = BaselineAgeCalculator.retention(for: contribution.metric, set: .low)
                 let rHigh = BaselineAgeCalculator.retention(for: contribution.metric, set: .high)
+                if contribution.metric == .sleepRegularity {
+                    let corners = sleepRegularityCorners(contribution, retentions: [rLow, rHigh], b: b)
+                    boxMin += corners.min
+                    boxMax += corners.max
+                    continue
+                }
+                let yearsPerUnit = BaselineAgeCalculator.yearsPerUnit(for: contribution.metric, b: b)
+                let deviation = unitDeviation(for: contribution)
                 let atLow = rLow * contribution.weight * yearsPerUnit * deviation
                 let atHigh = rHigh * contribution.weight * yearsPerUnit * deviation
                 boxMin += min(atLow, atHigh)
@@ -84,7 +95,18 @@ public enum AgeIntervalPropagator {
     /// 灰项为 0（`years` 已是 0，偏差也不该进区间）。
     static func hrCIHalfWidth(for contribution: MetricContribution) -> Double {
         guard !contribution.isGreyed else { return 0 }
-        let spec = AgeParameters.Metric.spec(for: contribution.metric)
+        let mid = contribution.years
+        guard let spec = AgeParameters.Metric.spec(for: contribution.metric).logLinear else {
+            // SRI：Table 2 的 CI 下沿 / 上沿两条曲线，同一 r、w、b 0.09。
+            let sri = BaselineAgeCalculator.sleepRegularityValue(of: contribution)
+            func years(_ curve: SleepRegularityDose.Curve) -> Double {
+                SleepRegularityDose.years(
+                    sri: sri, retention: contribution.retention, weight: contribution.weight, b: AgeParameters.Gompertz.b,
+                    curve: curve, shift: 0
+                )
+            }
+            return max(abs(years(.lowerConfidence) - mid), abs(years(.upperConfidence) - mid))
+        }
         let unitDeviation = unitDeviation(for: contribution)
         // years(HR) = r · w · ln(HR) / b / unitSize · unitDeviation；HR_mid 处恰为 contribution.years。
         func years(atHazardRatio hazardRatio: Double) -> Double {
@@ -92,7 +114,6 @@ public enum AgeIntervalPropagator {
                 * BaselineAgeCalculator.equivalentYears(hazardRatio: hazardRatio, b: AgeParameters.Gompertz.b)
                 / spec.unitSize * unitDeviation
         }
-        let mid = contribution.years
         let upperSide = abs(years(atHazardRatio: spec.hazardRatioCI.upperBound) - mid)
         let lowerSide = abs(years(atHazardRatio: spec.hazardRatioCI.lowerBound) - mid)
         return max(upperSide, lowerSide)
@@ -101,6 +122,17 @@ public enum AgeIntervalPropagator {
     /// 1.96 × posteriorSD × |r · w · yearsPerUnit|；VO2 max 的 yearsPerUnit（每 MET）先乘 `metPerMLKgMin` 换到每 mL/kg/min。
     static func posteriorHalfWidth(for contribution: MetricContribution, inputs: AgeInputs) -> Double {
         guard !contribution.isGreyed, let observation = inputs.metrics[contribution.metric] else { return 0 }
+        if contribution.metric == .sleepRegularity {
+            // 有限差分：曲线两端平坦，局部斜率会把 Q5 中位以上的后验不确定性算成 0。
+            let sri = BaselineAgeCalculator.sleepRegularityValue(of: contribution)
+            let step = AgeParameters.Display.posteriorZ * observation.posteriorSD
+            func years(_ value: Double) -> Double {
+                SleepRegularityDose.years(
+                    sri: value, retention: contribution.retention, weight: contribution.weight, b: AgeParameters.Gompertz.b
+                )
+            }
+            return max(abs(years(sri + step) - contribution.years), abs(years(sri - step) - contribution.years))
+        }
         var yearsPerUnit = BaselineAgeCalculator.yearsPerUnit(for: contribution.metric, b: AgeParameters.Gompertz.b)
         if contribution.metric == .vo2Max {
             yearsPerUnit *= AgeParameters.Metric.VO2Max.metPerMLKgMin
@@ -113,6 +145,27 @@ public enum AgeIntervalPropagator {
     static func biasHalfWidth(_ inputs: AgeInputs) -> Double {
         guard let vo2 = inputs.metrics[.vo2Max], !vo2.isStale, inputs.vo2MaxCalibrationOffset == nil else { return 0 }
         return AgeParameters.Metric.VO2Max.uncalibratedBiasYears
+    }
+
+    /// SRI 一项在 r ∈ `retentions` × 处理方式平移 s ∈ {−5, 0, +5} 上的年数极值（同一 w、给定 b）。曲线单调，s 的极值在两端；
+    /// s = 0 一并算上，保证中心那一项落在盒子里。
+    static func sleepRegularityCorners(
+        _ contribution: MetricContribution, retentions: [Double], b: Double
+    ) -> (min: Double, max: Double) {
+        let sri = BaselineAgeCalculator.sleepRegularityValue(of: contribution)
+        let shift = AgeParameters.Metric.SleepRegularity.processingShift
+        var lower = Double.infinity
+        var upper = -Double.infinity
+        for retention in retentions {
+            for s in [-shift, 0, shift] {
+                let years = SleepRegularityDose.years(
+                    sri: sri, retention: retention, weight: contribution.weight, b: b, curve: .point, shift: s
+                )
+                lower = min(lower, years)
+                upper = max(upper, years)
+            }
+        }
+        return (lower, upper)
     }
 
     private static func unitDeviation(for contribution: MetricContribution) -> Double {

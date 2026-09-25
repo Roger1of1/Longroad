@@ -151,23 +151,20 @@ public enum ReplayLab {
         )
     }
 
-    // MARK: - SRI 通道（阶段 7 Task 1）
+    // MARK: - SRI 通道（阶段 7 Task 1；Task 6 加覆盖感知的变体）
 
-    /// 一个用户的 SRI 周行（生产口径空跑）与作息不规律注入的周值响应。观测与记录用同一组纯函数重算（与回放里喂给引擎的逐位相同），
-    /// 日历取家庭时区的固定偏移（周更的周界不随出行与夏令时移动；1 小时的夏令时差对 8 日窗可忽略）。
+    /// 一个用户的 SRI 周行（生产口径空跑）与作息不规律注入的周值响应，每个 `SRIVariant` 一份。观测与记录用同一组纯函数重算
+    ///（与回放里喂给引擎的逐位相同），日历取家庭时区的固定偏移（周更的周界不随出行与夏令时移动；1 小时的夏令时差对 8 日窗可忽略）。
+    /// 不跑引擎（SRI 不在 `ModelEngine` 里）。
     static func sriTally(user: SyntheticUser, configuration: ReplayConfiguration) -> SRITally {
         let calendar = Calendar.deterministic(offset: TimeInterval(user.traits.homeOffsetHours * 3600))
-        func rows(effects: [InjectedEffect]) -> [SRIWeekRow] {
+        func inputs(effects: [InjectedEffect]) -> (truth: [SleepTruth], observed: [SleepRecord]) {
             let observations = PhysiologyModel.observe(user: user, effects: effects)
             let records = RecordAssembler.assemble(user: user, observations: observations)
-            return SRITally.rows(
-                truth: SleepTruth.truths(user: user, observations: observations), observed: records.sleeps, calendar: calendar,
-                variant: .production
-            )
+            return (SleepTruth.truths(user: user, observations: observations), records.sleeps)
         }
-        let null = rows(effects: [])
-        var tally = SRITally(users: [null])
-        let nullByWeek = Dictionary(uniqueKeysWithValues: null.map { ($0.weekEndingDayNumber, $0) })
+        let null = inputs(effects: [])
+        var injected: [ReplayScenario.SlowMagnitude: (inputs: (truth: [SleepTruth], observed: [SleepRecord]), hold: ClosedRange<Int>)] = [:]
         for magnitude in ReplayScenario.SlowMagnitude.allCases where configuration.scenarios.contains(.slow(magnitude)) {
             let effects = EffectSchedule.slow(for: user, magnitude: magnitude)
             let irregularity = effects.compactMap { effect -> SlowChange? in
@@ -177,21 +174,66 @@ public enum ReplayLab {
             guard let irregularity else { continue }
             // 保持段：爬坡结束后的 8 周（开始后第 56–111 夜），周值的 9 夜整段落在里面。
             let hold = (irregularity.startNight + EffectSchedule.slowRampDays)...(irregularity.startNight + EffectEvaluator.slowWindowNights - 1)
-            let first = user.traits.firstNightDayNumber
-            var truth: [Double] = []
-            var observed: [Double] = []
-            for row in rows(effects: effects) {
-                let nights = (row.weekEndingDayNumber - AgeParameters.Microlife.SRI.windowDays - 1 - first)...(row.weekEndingDayNumber - first)
-                guard hold.contains(nights.lowerBound), hold.contains(nights.upperBound), let paired = nullByWeek[row.weekEndingDayNumber] else {
-                    continue
+            injected[magnitude] = (inputs(effects: effects), hold)
+        }
+
+        var tally = SRITally()
+        let first = user.traits.firstNightDayNumber
+        for variant in SRIVariant.allCases {
+            let nullRows = SRITally.rows(truth: null.truth, observed: null.observed, calendar: calendar, variant: variant)
+            tally.usersByVariant[variant] = [nullRows]
+            let nullByWeek = Dictionary(uniqueKeysWithValues: nullRows.map { ($0.weekEndingDayNumber, $0) })
+            for magnitude in ReplayScenario.SlowMagnitude.allCases {
+                guard let (effectInputs, hold) = injected[magnitude] else { continue }
+                var truth: [Double] = []
+                var observed: [Double] = []
+                let rows = SRITally.rows(truth: effectInputs.truth, observed: effectInputs.observed, calendar: calendar, variant: variant)
+                for row in rows {
+                    let nights = (row.weekEndingDayNumber - AgeParameters.Microlife.SRI.windowDays - 1 - first)...(row.weekEndingDayNumber - first)
+                    guard hold.contains(nights.lowerBound), hold.contains(nights.upperBound), let paired = nullByWeek[row.weekEndingDayNumber] else {
+                        continue
+                    }
+                    if let value = row.truthWeekly, let reference = paired.truthWeekly { truth.append(value - reference) }
+                    if let value = row.observedWeekly, let reference = paired.observedWeekly { observed.append(value - reference) }
                 }
-                if let injected = row.truthWeekly, let reference = paired.truthWeekly { truth.append(injected - reference) }
-                if let injected = row.observedWeekly, let reference = paired.observedWeekly { observed.append(injected - reference) }
+                tally.irregularityTruthDeltasByVariant[variant, default: [:]][magnitude] = truth
+                tally.irregularityObservedDeltasByVariant[variant, default: [:]][magnitude] = observed
             }
-            tally.irregularityTruthDeltas[magnitude] = truth
-            tally.irregularityObservedDeltas[magnitude] = observed
         }
         return tally
+    }
+
+    /// 只跑 SRI 通道（阶段 7 Task 6 的 `--sri-only`）：按配置生成同一批合成用户、逐人算 `sriTally`，不跑引擎。并行，按 (种子序, 用户序) 拼接，
+    /// 与 `runSRISequentially` 逐位相同。
+    public static func runSRI(
+        _ configuration: ReplayConfiguration,
+        progress: (@Sendable (Int, Int) -> Void)? = nil
+    ) async -> SRITally {
+        let jobs = jobs(for: configuration)
+        let tallies = await withTaskGroup(of: (Int, SRITally).self, returning: [SRITally].self) { group in
+            for (index, job) in jobs.enumerated() {
+                group.addTask { (index, sriTally(job: job, configuration: configuration)) }
+            }
+            var collected: [(Int, SRITally)] = []
+            for await result in group {
+                collected.append(result)
+                progress?(collected.count, jobs.count)
+            }
+            return collected.sorted { $0.0 < $1.0 }.map(\.1)
+        }
+        return tallies.reduce(SRITally(), +)
+    }
+
+    /// 串行版（测试与对照）。
+    public static func runSRISequentially(_ configuration: ReplayConfiguration) -> SRITally {
+        jobs(for: configuration).map { sriTally(job: $0, configuration: configuration) }.reduce(SRITally(), +)
+    }
+
+    private static func sriTally(job: Job, configuration: ReplayConfiguration) -> SRITally {
+        let user = SyntheticUser.generate(
+            populationSeed: job.seed, userIndex: job.userIndex, dayRange: configuration.dayRange, population: configuration.population
+        )
+        return sriTally(user: user, configuration: configuration)
     }
 
     // MARK: - 冻结上限（引擎按各 L 重跑）

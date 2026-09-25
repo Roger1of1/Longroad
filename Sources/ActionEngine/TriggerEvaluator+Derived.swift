@@ -25,9 +25,10 @@ extension TriggerEvaluator {
 
     // MARK: - 内部（按 DaySeries）
 
-    /// 一天的 Y（表岁当量）；输入缺为 nil。
+    /// 一天的 Y（表岁当量）；输入缺为 nil。步数项读「活动步数」`yesterdayActivitySteps`（阶段 7 Task 7：与微生命步数项同一口径，
+    /// 只在非步数锻炼日与轮椅使用者上与只读步数不同；决定逻辑不变，ActionEngine 不升版）。
     static func behaviorYears(_ day: ActionDay, ageYears: Double) -> Double? {
-        behaviorTableYears(steps: day.yesterdaySteps, totalSleepTime: day.lastNight?.totalSleepTime, ageYears: ageYears)
+        behaviorTableYears(steps: day.yesterdayActivitySteps, totalSleepTime: day.lastNight?.totalSleepTime, ageYears: ageYears)
     }
 
     static func behaviorAgeActive(_ series: DaySeries, threshold: Double, ageYears: Double) -> Bool? {

@@ -90,16 +90,72 @@ struct SRITallyTests {
 
     @Test("U 表：年数偏差的符号与 SRI 偏差相反（SRI 偏低 → 偏老）")
     func yearsBiasOpposesSRIBias() {
-        #expect(SRITally.itemYears(smoothed: 70) > 0)
-        #expect(SRITally.itemYears(smoothed: 80) == 0)
-        #expect(SRITally.itemYears(smoothed: 90) < 0)
+        #expect(SRIVariant.production.itemYears(smoothed: 70) > 0)
+        #expect(SRIVariant.production.itemYears(smoothed: 80) == 0)
+        #expect(SRIVariant.production.itemYears(smoothed: 90) < 0)
+        #expect(SRIVariant.coverageAware.itemYears(smoothed: 70) > 0)
+        #expect(SRIVariant.coverageAware.itemYears(smoothed: 81) == 0)
+        #expect(SRIVariant.coverageAware.itemYears(smoothed: 90) < 0)
         var checked = 0
-        for row in Self.syntheticTally.users.flatMap({ $0 }) {
+        for row in SRIVariant.allCases.flatMap({ Self.syntheticTally.users($0).flatMap { $0 } }) {
             guard let sri = row.smoothedBias, let years = row.yearsBias, abs(sri) > 1e-9 else { continue }
             // 截断 [60, 95] 两侧都在界外时年数差为 0，不算反例。
             if years != 0 { #expect((sri < 0) == (years > 0)) }
             checked += 1
         }
         #expect(checked > 0)
+    }
+
+    // MARK: - 阶段 7 Task 6：覆盖感知（AgeEngine 3.4.0）
+
+    private static func coverageRows(_ truth: [SleepTruth]) -> [SRIWeekRow] {
+        SRITally.rows(
+            truth: truth, observed: truth.filter(\.worn).flatMap(\.records), calendar: calendar, variant: .coverageAware
+        )
+    }
+
+    @Test("覆盖感知：规律者漏 1 晚、漏 2 晚（不相邻、剩 ≥ 4 对）的那一周仍是 100（现行 81 / 62）")
+    func coverageAwareIgnoresMissedNights() throws {
+        let end = try Self.firstWindowEnd()
+        let one = try #require(Self.coverageRows(Self.regularSleeper(unworn: [end - 4 - Self.firstDay])).first { $0.weekEndingDayNumber == end })
+        #expect(one.truthWeekly == 100 && one.observedWeekly == 100 && one.unwornNightsInWeek == 1)
+        let two: Set<Int> = [end - 7 - Self.firstDay, end - 4 - Self.firstDay]
+        let row = try #require(Self.coverageRows(Self.regularSleeper(unworn: two)).first { $0.weekEndingDayNumber == end })
+        #expect(row.unwornNightsInWeek == 2 && row.observedWeekly == 100)
+    }
+
+    /// 缩小版人群（8 人 × 约 2.5 年，含作息不规律的大幅度注入）只跑 SRI 通道。
+    private static let smokeTally = ReplayLab.runSRISequentially(.smoke)
+
+    @Test("U 表：coverageAware 在各漏戴率箱 |偏差| < 1 分、5–10% 箱年数 |偏差| < 0.1 岁（实验室，缩小版）")
+    func coverageAwareBiasBelowOnePoint() {
+        let verdict = SRIPreregistration(tally: Self.smokeTally)
+        #expect(verdict.smoothedBias.compactMap { $0 }.count >= 3, "\(verdict.smoothedBias)")
+        #expect(verdict.biasPasses, "\(verdict.smoothedBias)")
+        #expect(verdict.yearsPasses, "\(String(describing: verdict.yearsBias))")
+        // 周值的箱也一样（1 夜、2 夜、≥ 3 夜）。
+        let rows = Self.smokeTally.users(.coverageAware).flatMap { $0 }
+        for bin in SRITally.weekBinTitles.indices {
+            let biases = rows.filter { SRITally.weekBin($0) == bin }.compactMap(\.weeklyBias)
+            guard !biases.isEmpty else { continue }
+            #expect(abs(biases.reduce(0, +) / Double(biases.count)) < SRIPreregistration.maximumSmoothedBias, "周值箱 \(bin)")
+        }
+        // 现行在同一批人上漏戴的箱明显偏低（对照，说明缩小版的漏戴够多）。
+        let legacy = SRIPreregistration(tally: Self.smokeTally, variant: .production)
+        #expect(!legacy.biasPasses)
+    }
+
+    @Test("U 表：注入作息不规律时 coverageAware 的 SRI 下降 ≥ 真值下降的 90%")
+    func coverageAwareKeepsIrregularityResponse() throws {
+        let verdict = SRIPreregistration(tally: Self.smokeTally)
+        let response = try #require(verdict.irregularityResponse[.large])
+        #expect(response >= SRIPreregistration.minimumIrregularityResponse, "\(response)")
+        #expect(verdict.responsePasses)
+    }
+
+    @Test("SRI 通道（--sri-only）并行与串行逐位相同")
+    func parallelEqualsSequential() async {
+        let parallel = await ReplayLab.runSRI(.smoke)
+        #expect(parallel == Self.smokeTally)
     }
 }
