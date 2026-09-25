@@ -83,13 +83,14 @@ extension AgeParameters {
 
         /// β_marg = ln(HR_unit) × SD / unit，按有利方向对齐（全为负）。
         /// VO2 ln(0.87)×7/3.5 = −0.27852；RHR −ln(1.12)×8/10 = −0.09066；步数 −0.075×3.5 = −0.2625；
-        /// 步速 ln(0.88)×0.2/0.1 = −0.25567；SRI ln(0.87)×12/10 = −0.16711。
+        /// 步速 ln(0.88)×0.2/0.1 = −0.25567；SRI（3.4.0 起分段曲线，取 Q1→Q5 中位的端到端斜率）ln(0.70)/24.7×12 = −0.17328
+        ///（3.3.0 的线性 ln(0.87)×12/10 = −0.16711）。
         public static let marginalLnHRPerSD: [Double] = [
             log(Metric.VO2Max.hazardRatioPerMET) * populationSD[0] * Metric.VO2Max.metPerMLKgMin,
             -log(Metric.SleepRHR.hazardRatioPer10bpm) * populationSD[1] / Metric.SleepRHR.unitBPM,
             stepsLnHRPer1000Steps * populationSD[2] / 1_000,
             log(Metric.WalkingSpeed.hazardRatioPer0_1MPS) * populationSD[3] / Metric.WalkingSpeed.unitMetersPerSecond,
-            log(Metric.SleepRegularity.hazardRatioPer10Points) * populationSD[4] / Metric.SleepRegularity.unitPoints,
+            Metric.SleepRegularity.linearisedLnHazardRatioPerPoint * populationSD[4],
         ]
 
         /// 经验保留比（规格 15「保留比 r」，与 `Axis` 同序）：VO2 max 0.90；RHR 0.75；步数 0.50；步速 0.55；SRI 0.85。

@@ -52,7 +52,7 @@ struct MicrolifeParametersTests {
     @Test("SRI：7 天窗、≥5 有效日、4 周平滑、截断 [60, 95]（与 HR 表 SRI 行同值）、1440 分钟/日")
     func sri() {
         #expect(P.SRI.windowDays == 7)
-        #expect(P.SRI.minimumValidDays == 5)
+        #expect(P.SRI.minimumComparablePairs == 4 && P.SRI.sleepDayStartHour == 12 && P.SRI.Legacy.minimumValidDays == 5)
         #expect(P.SRI.smoothingWeeks == 4)
         #expect(P.SRI.clamp == 60...95, "引用 HR 表 SRI 行的截断")
         #expect(P.SRI.minutesPerDay == 1_440)

@@ -9,18 +9,16 @@ struct BaselineAgeCalculatorTests {
 
     // MARK: - 换算金标准
 
-    @Test("换算列黄金值（b = 0.09）：VO2 −1.5474/MET、RHR +0.12592/bpm、SRI −0.15474/分、步速 −14.204/(m/s)、SBP +0.18693/mmHg")
+    @Test("换算列黄金值（b = 0.09）：VO2 −1.5474/MET、RHR +0.12592/bpm、步速 −14.204/(m/s)、SBP +0.18693/mmHg（SRI 3.4.0 起是曲线，没有每分常数）")
     func yearsPerUnitGoldenValues() {
         // 推导（b = 0.09）：
         // VO2   ln(0.87) / 0.09        = −0.139262 / 0.09        = −1.547356 岁/MET
         // RHR   ln(1.12) / 0.09 / 10   = 0.113329 / 0.09 / 10    = +0.125921 岁/bpm（+1.2592 岁/10 bpm，规格 6.3 写 +1.3）
-        // SRI   ln(0.87) / 0.09 / 10   = −1.547356 / 10          = −0.154736 岁/分
         // 步速  ln(0.88) / 0.09 / 0.1  = −0.127833 / 0.09 / 0.1  = −14.203708 岁/(m/s)（−1.42 岁/0.1 m/s，规格写 −1.4）
         // SBP   ln(1.4) / 0.09 / 20    = 0.336472 / 0.09 / 20    = +0.186929 岁/mmHg（+3.74 岁/20 mmHg，规格写 +3.7）
         let b = AgeParameters.Gompertz.b
         #expect(isApproximatelyEqual(BaselineAgeCalculator.yearsPerUnit(for: .vo2Max, b: b), -1.5474, tolerance: 1e-3))
         #expect(isApproximatelyEqual(BaselineAgeCalculator.yearsPerUnit(for: .sleepRHR, b: b), 0.12592, tolerance: 1e-3))
-        #expect(isApproximatelyEqual(BaselineAgeCalculator.yearsPerUnit(for: .sleepRegularity, b: b), -0.15474, tolerance: 1e-3))
         #expect(isApproximatelyEqual(BaselineAgeCalculator.yearsPerUnit(for: .walkingSpeed, b: b), -14.204, tolerance: 1e-3))
         #expect(isApproximatelyEqual(BaselineAgeCalculator.yearsPerUnit(for: .systolicBP, b: b), 0.18693, tolerance: 1e-3))
     }
@@ -118,7 +116,7 @@ struct BaselineAgeCalculatorTests {
         }
     }
 
-    @Test("参照点：VO2 max 取 HUNT 同龄同性别、RHR 按性别 60/64、SRI 80、步速 1.3、SBP 120；RHR 覆盖只影响 RHR")
+    @Test("参照点：VO2 max 取 HUNT 同龄同性别、RHR 按性别 60/64、SRI 81（3.4.0 起队列中位）、步速 1.3、SBP 120；RHR 覆盖只影响 RHR")
     func references() {
         let male40 = makeProfile(sex: .male, ageYears: 40)
         let female40 = makeProfile(sex: .female, ageYears: 40)
@@ -126,7 +124,7 @@ struct BaselineAgeCalculatorTests {
         #expect(isApproximatelyEqual(BaselineAgeCalculator.reference(for: .vo2Max, profile: female40), 39.2, tolerance: 1e-12))
         #expect(BaselineAgeCalculator.reference(for: .sleepRHR, profile: male40) == 60)
         #expect(BaselineAgeCalculator.reference(for: .sleepRHR, profile: female40) == 64)
-        #expect(BaselineAgeCalculator.reference(for: .sleepRegularity, profile: male40) == 80)
+        #expect(BaselineAgeCalculator.reference(for: .sleepRegularity, profile: male40) == 81)
         #expect(BaselineAgeCalculator.reference(for: .walkingSpeed, profile: male40) == 1.3)
         #expect(BaselineAgeCalculator.reference(for: .systolicBP, profile: male40) == 120)
 
@@ -190,20 +188,21 @@ struct BaselineAgeCalculatorTests {
         #expect(isApproximatelyEqual(BaselineAgeCalculator.contributions(overflow, b: 0.09, retention: .mid)[0].deviation, 31.85, tolerance: 1e-12))
     }
 
-    @Test("全部指标处于有利 1 SD 时总偏移落在预先计算的区间：40 岁男 [−4.35, −4.28]，70 岁男 [−3.35, −3.30]")
+    @Test("全部指标处于有利 1 SD 时总偏移落在预先计算的区间：40 岁男 [−3.90, −3.80]，70 岁男 [−3.05, −2.95]（AgeEngine 3.4.0）")
     func allMetricsOneSDFavourable() {
         // 有利 1 SD（Correlation.populationSD；SBP 裁定 15 mmHg）：VO2 +7.0、RHR −8、SRI +12、步速 +0.2、SBP −15。
         // 40 岁男（s 1.0、步速 w 0、SBP w 0.5），mid 集合，b 0.09：
         //   VO2  0.90 × 0.6 × (−1.547356) × 2      = −1.671145
         //   RHR  0.75 × 0.6 × 0.125921 × (−8)      = −0.453315
-        //   SRI  0.85 × 0.5 × (−0.154736) × 12     = −0.789152
+        //   SRI  81 + 12 = 93 在 Q5 中位 89.80 以上（平坦）：0.85 × 0.5 × (ln 0.70 − ln HR(81)) / 0.09 = −0.325344
+        //        ln HR(81) = ln 0.75 + (ln 0.72 − ln 0.75) × 0.01 / 4.23（3.3.0 的线性给 −0.789152）
         //   步速 w = 0                             =  0
         //   SBP  1.0 × 0.5 × 0.186929 × (−15)      = −1.401968
-        //   Σ = −4.315579；× s(40) 1.0 = −4.3156
+        //   Σ = −3.851772；× s(40) 1.0 = −3.8518
         // 70 岁男（s 0.7、步速 w 0.5、SBP w 0.375）：
         //   步速 0.55 × 0.5 × (−14.203708) × 0.2   = −0.781204
         //   SBP  1.0 × 0.375 × 0.186929 × (−15)    = −1.051476
-        //   Σ = −4.746291；× 0.7 = −3.3224
+        //   Σ = −4.282484；× 0.7 = −2.9977
         let sd = AgeParameters.Correlation.populationSD
         let sbpSD = 15.0
         func inputs(age: Double) -> AgeInputs {
@@ -212,31 +211,31 @@ struct BaselineAgeCalculatorTests {
             return AgeInputs(profile: profile, metrics: [
                 .vo2Max: observation(vo2Reference + sd[0]),
                 .sleepRHR: observation(60 - sd[1]),
-                .sleepRegularity: observation(80 + sd[4]),
+                .sleepRegularity: observation(AgeParameters.Metric.SleepRegularity.reference + sd[4]),
                 .walkingSpeed: observation(1.3 + sd[3]),
                 .systolicBP: observation(120 - sbpSD),
             ])
         }
         let at40 = BaselineAgeCalculator.center(inputs(age: 40))
-        #expect((-4.35...(-4.28)).contains(at40), "\(at40)")
-        #expect(isApproximatelyEqual(at40, -4.315579, tolerance: 1e-5))
+        #expect((-3.90...(-3.80)).contains(at40), "\(at40)")
+        #expect(isApproximatelyEqual(at40, -3.851772, tolerance: 1e-5))
         let at70 = BaselineAgeCalculator.center(inputs(age: 70))
-        #expect((-3.35...(-3.30)).contains(at70), "\(at70)")
-        #expect(isApproximatelyEqual(at70, -3.322404, tolerance: 1e-5))
+        #expect((-3.05...(-2.95)).contains(at70), "\(at70)")
+        #expect(isApproximatelyEqual(at70, -2.997739, tolerance: 1e-5))
     }
 
     @Test("总偏移截断 ±10：极端输入两端各钉一次；收缩在截断之前")
     func totalClamp() {
         // 70 岁男全部不利极端（VO2 15、RHR 90、SRI 60、步速 0.8、SBP 200）：
-        //   VO2 (15 − 37.25)/3.5 = −6.357 MET → +5.311853；RHR +1.699930；SRI +1.315253；步速 +1.953010；SBP +5.607871
-        //   Σ = +15.887917；× 0.7 = 11.12 → 截断 10。若先截断再收缩会得到 7.0。
+        //   VO2 (15 − 37.25)/3.5 = −6.357 MET → +5.311853；RHR +1.699930；SRI（Q1 以下平坦）+1.358954；步速 +1.953010；SBP +5.607871
+        //   Σ = +15.931618；× 0.7 = 11.15 → 截断 10。若先截断再收缩会得到 7.0。
         let profile70 = makeProfile(ageYears: 70)
         let worst = AgeInputs(profile: profile70, metrics: [
             .vo2Max: observation(15), .sleepRHR: observation(90), .sleepRegularity: observation(60),
             .walkingSpeed: observation(0.8), .systolicBP: observation(200),
         ])
         #expect(BaselineAgeCalculator.center(worst) == 10)
-        // 全部有利极端（VO2 80、RHR 40、SRI 95、步速 1.6、SBP 90）：Σ = −15.600404；× 0.7 = −10.92 → −10
+        // 全部有利极端（VO2 80、RHR 40、SRI 95（Q5 以上平坦 −0.325344）、步速 1.6、SBP 90）：Σ = −14.939308；× 0.7 = −10.46 → −10
         let best = AgeInputs(profile: profile70, metrics: [
             .vo2Max: observation(80), .sleepRHR: observation(40), .sleepRegularity: observation(95),
             .walkingSpeed: observation(1.6), .systolicBP: observation(90),
@@ -246,7 +245,7 @@ struct BaselineAgeCalculatorTests {
         let below = AgeInputs(profile: profile70, metrics: [.vo2Max: observation(5)])
         let floor = AgeInputs(profile: profile70, metrics: [.vo2Max: observation(15)])
         #expect(BaselineAgeCalculator.center(below) == BaselineAgeCalculator.center(floor))
-        // 40 岁男不利极端（s = 1.0，步速 w 0）：Σ = 8.797 + 1.700 + 1.315 + 7.477 = 18.406 → 10
+        // 40 岁男不利极端（s = 1.0，步速 w 0）：Σ = 8.797 + 1.700 + 1.359 + 7.477 = 19.333 → 10
         let worst40 = AgeInputs(profile: makeProfile(ageYears: 40), metrics: [
             .vo2Max: observation(15), .sleepRHR: observation(90), .sleepRegularity: observation(60), .systolicBP: observation(200),
         ])

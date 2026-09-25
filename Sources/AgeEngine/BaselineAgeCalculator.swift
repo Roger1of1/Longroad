@@ -5,6 +5,8 @@ import ModelEngine
 ///
 /// Δ_base = clamp( s(age) × Σ_i r_i · w_i · ln(HR_i) / b · deviation_i , ±10 )
 ///
+/// SRI 一项 3.4.0 起不是线性：r · w · (ln HR(SRI) − ln HR(参照)) / b（`SleepRegularityDose`，分段对数线性、两端平坦）。
+///
 /// 区间（HR CI ⊕ r 低/高集合 ⊕ b 区间 ⊕ 后验 SD ⊕ 偏置）、整数滞后、校准中、状态项在 Task 4；这里只算中心值与各项贡献。
 public enum BaselineAgeCalculator {
 
@@ -17,16 +19,20 @@ public enum BaselineAgeCalculator {
         return log(hazardRatio) / b
     }
 
-    /// 每指标单位的年数：ln(HR_unit) / b / unitSize。
+    /// 每指标单位的年数：ln(HR_unit) / b / unitSize。只对线性剂量的四项有意义（SRI 3.4.0 起是分段曲线，走 `SleepRegularityDose`；
+    /// 拿 SRI 调这里是编程错误）。
     /// VO2 max 的单位是 MET（`unitSize` = 1），调用方把 mL/kg/min 的偏差乘 `metPerMLKgMin` 后再乘本值。
     public static func yearsPerUnit(for metric: AgeMetric, b: Double) -> Double {
-        let spec = AgeParameters.Metric.spec(for: metric)
-        return equivalentYears(hazardRatio: spec.hazardRatioPerUnit, b: b) / spec.unitSize
+        guard let linear = AgeParameters.Metric.spec(for: metric).logLinear else {
+            preconditionFailure("\(metric) 不是线性剂量，年数走它自己的曲线")
+        }
+        return equivalentYears(hazardRatio: linear.hazardRatioPerUnit, b: b) / linear.unitSize
     }
 
     // MARK: - 参照、权重、保留比、收缩、截断
 
-    /// 参照个体 = 同龄同性别人群中位数（规格 6.2）。VO2 max 取 HUNT 常模，睡眠 RHR 按性别（可被 `AgeInputs` 覆盖，见 `reference(for:inputs:)`）。
+    /// 参照个体 = 同龄同性别人群中位数（规格 6.2）。VO2 max 取 HUNT 常模，睡眠 RHR 按性别（可被 `AgeInputs` 覆盖，见 `reference(for:inputs:)`），
+    /// SRI 取 Windred 2024 的队列中位 81.0（3.4.0 起；3.3.0 是 80）。
     public static func reference(for metric: AgeMetric, profile: UserProfile) -> Double {
         switch metric {
         case .vo2Max: AgeParameters.Norms.vo2Max(sex: profile.sex, ageYears: profile.ageYears)
@@ -98,10 +104,23 @@ public enum BaselineAgeCalculator {
             if observation.isStale {
                 return MetricContribution(metric: metric, deviation: deviation, years: 0, weight: w, retention: r, isGreyed: true)
             }
-            let unitDeviation = metric == .vo2Max ? deviation * AgeParameters.Metric.VO2Max.metPerMLKgMin : deviation
-            let years = r * w * yearsPerUnit(for: metric, b: b) * unitDeviation
+            let years: Double
+            switch AgeParameters.Metric.spec(for: metric).dose {
+            case .logLinear:
+                let unitDeviation = metric == .vo2Max ? deviation * AgeParameters.Metric.VO2Max.metPerMLKgMin : deviation
+                years = r * w * yearsPerUnit(for: metric, b: b) * unitDeviation
+            case .sleepRegularityCurve:
+                years = SleepRegularityDose.years(sri: clampedValue(for: metric, calibrated), retention: r, weight: w, b: b)
+            }
             return MetricContribution(metric: metric, deviation: deviation, years: years, weight: w, retention: r, isGreyed: false)
         }
+    }
+
+    /// 曲线剂量那一项（SRI）的输入值：截断后的 SRI = 偏离 + 参照。偏离是 `截断值 − 81` 在 [60, 95] 上的差，两次运算都精确
+    ///（Sterbenz），所以与 `contributions` 里求值用的截断值逐位相同。
+    static func sleepRegularityValue(of contribution: MetricContribution) -> Double {
+        precondition(contribution.metric == .sleepRegularity, "只对 SRI 一项")
+        return contribution.deviation + AgeParameters.Metric.SleepRegularity.reference
     }
 
     /// 中心值：clamp( s(age) × Σ years , ±10 )。收缩作用在总和上（规格 6.2 公式），截断在收缩之后。

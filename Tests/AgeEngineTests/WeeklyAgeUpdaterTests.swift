@@ -31,7 +31,7 @@ struct WeeklyAgeUpdaterTests {
         #expect(calibrating.isCalibrating)
         #expect(calibrating.displayedDelta == nil)
         #expect(lag == DisplayLagState(), "校准中不动滞后状态")
-        #expect(isApproximatelyEqual(calibrating.delta, -3.36247, tolerance: 1e-3), "中心与区间照算，只是不显示")
+        #expect(isApproximatelyEqual(calibrating.delta, -3.10943, tolerance: 1e-3), "中心与区间照算，只是不显示（AgeEngine 3.4.0）")
         #expect(calibrating.interval.halfWidth > 2)
 
         // 解除：首次显示不等待
@@ -53,9 +53,9 @@ struct WeeklyAgeUpdaterTests {
         #expect(dropped.displayedDelta == -3)
         #expect(lag.weekIndex == 11, "滞后状态照常推进")
 
-        // 锁存之后的滞后规则不变：中心漂到 −3.6 一次不改、两次改。
+        // 锁存之后的滞后规则不变：中心漂过 −3.5 一次不改、两次改。
         var drifted = makeTypicalInputs().metrics
-        drifted[.systolicBP] = MetricObservation(value: 110.2, posteriorSD: 5.0)
+        drifted[.systolicBP] = MetricObservation(value: 107.5, posteriorSD: 5.0)
         let driftedInputs = AgeInputs(profile: makeProfile(), metrics: drifted, vo2MaxCalibrationOffset: 0)
         #expect(WeeklyAgeUpdater.update(&lag, inputs: driftedInputs, gateIsCalibrating: true, weekIndex: 12).displayedDelta == -3)
         #expect(WeeklyAgeUpdater.update(&lag, inputs: driftedInputs, gateIsCalibrating: true, weekIndex: 13).displayedDelta == -4)
@@ -67,11 +67,11 @@ struct WeeklyAgeUpdaterTests {
         #expect(fresh == DisplayLagState())
     }
 
-    @Test("连续周更走滞后规则：中心从 −3.36 漂到 −3.6 一次不改，两次改")
+    @Test("连续周更走滞后规则：中心从 −3.11 漂到 −3.53 一次不改，两次改")
     func consecutiveUpdatesFollowLag() {
         var lag = DisplayLagState()
         _ = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), gateIsCalibrating: false, weekIndex: 1)
-        // 把 SBP 112 → 110.2（变化 1.8 < MDC95 5）让中心跨过 −3.5
+        // 把 SBP 112 → 107.5（变化 4.5 < MDC95 5）让中心跨过 −3.5：−3.10943 − 4.5 × 0.5 × 0.186929 = −3.53002
         let drifted = AgeInputs(
             profile: makeProfile(),
             metrics: [
@@ -79,7 +79,7 @@ struct WeeklyAgeUpdaterTests {
                 .sleepRHR: MetricObservation(value: 52, posteriorSD: 1.5),
                 .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0),
                 .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05),
-                .systolicBP: MetricObservation(value: 110.2, posteriorSD: 5.0),
+                .systolicBP: MetricObservation(value: 107.5, posteriorSD: 5.0),
             ],
             vo2MaxCalibrationOffset: 0
         )

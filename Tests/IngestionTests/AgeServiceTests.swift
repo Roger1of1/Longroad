@@ -374,6 +374,67 @@ struct AgeServiceTests {
         #expect(second.bodyShape.lastWeekIndex == later.weekly.weekIndex, "体型照推进")
     }
 
+    /// 第 0–59 天三件套 + Apple 日聚合 + engineRun 事件（与 `exitsCalibrationWithEnoughHistory` 同一份库）。
+    private func seededStore(days: Int = 60) async throws -> VitalsStore {
+        let store = try makeStore()
+        let history = EngineFixtures.consecutiveDays(days)
+        let fetchedAt = EngineFixtures.date(day: 400)
+        for record in history.cycles { _ = try await store.ingest(cycle: record, fetchedAt: fetchedAt) }
+        for record in history.sleeps { _ = try await store.ingest(sleep: record, fetchedAt: fetchedAt) }
+        for record in history.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+            _ = try await store.ingest(recovery: record, fetchedAt: fetchedAt)
+        }
+        for day in 0..<days { _ = try await store.ingest(appleDaily: EngineFixtures.appleDaily(day: day), fetchedAt: fetchedAt) }
+        let encoder = JSONEncoder()
+        try await store.appendEvents((0..<days).map { day in
+            (cycleID: "\(day + 1)", kind: EngineService.engineRunEventKind,
+             detail: try encoder.encode(output(day: day)), at: EngineFixtures.date(day: days, hour: 7))
+        })
+        return store
+    }
+
+    @Test("年龄账本在版本变化后重算一次、之后增量 = 全量（阶段 7 Task 6：AgeEngine 3.3.0 → 3.4.0）")
+    func ledgerRecomputedOnceAfterVersionChange() async throws {
+        let health = StubHealth(vo2: [
+            (EngineFixtures.date(day: 20), 44), (EngineFixtures.date(day: 40), 45), (EngineFixtures.date(day: 55), 46),
+        ])
+        let store = try await seededStore()
+        let service = try makeService(store: store, health: health)
+        let first = try await settle(service, day: 60, output: output(day: 60))
+        #expect(try await weeklyEvents(in: store).count == 1)
+
+        // 把本周的 `_ageWeekly` 标成旧版本（升级前存下的）：同一周再结算 → 版本不等、整行作废，重算一次（账本从空重建）。
+        let stored = try #require(try await store.loadState(featureKey: AgeService.weeklyFeatureKey))
+        try await store.saveState(featureKey: AgeService.weeklyFeatureKey, payload: stored.data, engineVersion: "3.3.0", at: .distantPast)
+        let lagBefore = try #require(try await store.loadState(featureKey: AgeService.ageLagFeatureKey)).data
+        let shapeBefore = try #require(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey)).data
+        let recomputed = try await settle(service, day: 60, output: output(day: 60))
+        let events = try await weeklyEvents(in: store)
+        #expect(events.count == 2, "版本变了：重算一次、落一条事件")
+        #expect(events.last?.ageEngineVersion == AgeEngine.version)
+        #expect(recomputed.weekly == first.weekly, "同一份输入：重算 = 原估计")
+        // 滞后与体型同一周不推进第二次（显示不会因重算提前改）。
+        #expect(try await store.loadState(featureKey: AgeService.ageLagFeatureKey)?.data == lagBefore)
+        #expect(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey)?.data == shapeBefore)
+
+        // 同一周第三次结算（纪元 2026-09-01 周二：第 61 天清晨是周日）：新版本的记录照常复用，不再重算。
+        _ = try await settle(service, day: 60, output: output(day: 60))
+        #expect(try await weeklyEvents(in: store).count == 2)
+
+        // 下一周（第 62 天清晨，周一）的增量周更（账本续用）= 一份全新库在同一时刻的全量周更（账本从空整表）。
+        let nextWeek = try await settle(service, day: 61, output: output(day: 61))
+        #expect(try await weeklyEvents(in: store).count == 3)
+        let freshStore = try await seededStore()
+        let freshService = try makeService(store: freshStore, health: health)
+        let full = try await settle(freshService, day: 61, output: output(day: 61))
+        #expect(nextWeek.weekly.delta == full.weekly.delta)
+        #expect(nextWeek.weekly.interval == full.weekly.interval)
+        #expect(nextWeek.weekly.contributions == full.weekly.contributions)
+        let incrementalGate = try #require(try await weeklyEvents(in: store).last?.gate)
+        let fullGate = try #require(try await weeklyEvents(in: freshStore).last?.gate)
+        #expect(incrementalGate == fullGate)
+    }
+
     @Test("状态行解不开时按空状态处理：不崩、照常周更")
     func corruptStateRowsAreIgnored() async throws {
         let store = try makeStore()

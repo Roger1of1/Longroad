@@ -16,6 +16,8 @@ import VitalsCore
 ///   传入的样本可以是全部历史（`AgeService` 传的就是）：观测只用 60 日窗，校准门另数累计合格条数（「窗内 ≥1 且累计 ≥3」）。
 /// - **sleepRegularity**：`SleepRegularityIndex` 从近 `sriWindowDays` 日睡眠算 5 个周值（最近一窗以昨天为末日，逐窗前推 7 天），
 ///   `smoothed` 取最近 4 个非 nil 周的均值；posteriorSD = 同样这 4 个周值的样本 SD ÷ √4（与均值同一窗）；不足 4 个有效周则不出现。
+///   阶段 7 Task 6（AgeEngine 3.4.0）起周值是覆盖感知的（睡眠日栅格、只比两日都覆盖的分钟、可比对 ≥ 4，裁定 R-P7-7）：周界、传入的睡眠与
+///   校准门的「SRI 有效周」口径都不变，只是函数语义换了——没戴的夜不再被算成清醒，漏戴较多的周可能 nil（可比对不足）。
 /// - **systolicBP**：阶段 3 不接（nil）。
 /// 校准偏置：`settings.vo2MaxCalibrationOffset`（设置页填校准值时一次算好）优先；没存但有校准值时按当前 60 日均值临时算——
 /// 只是首周过渡，Task 15 设置页要在写入校准值时调 `vo2MaxCalibrationOffset(calibration:samples:now:)` 存下来。

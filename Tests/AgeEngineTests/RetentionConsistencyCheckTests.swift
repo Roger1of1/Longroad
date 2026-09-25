@@ -21,22 +21,23 @@ struct RetentionConsistencyCheckTests {
         #expect(RetentionConsistencyCheck.solve(pivoting, [5, 7]) == [7, 5])
     }
 
-    @Test("R⁻¹ 一致性检查回归夹具：sleepRHR 符号翻转被钳到 0.3；VO2 max 被步速/步数吸收到 0.55（偏差 −0.35，记录）；其余偏差 ≤ 0.2")
+    @Test("R⁻¹ 一致性检查回归夹具：sleepRHR 符号翻转被钳到 0.3；VO2 max 被步速/步数吸收到 0.55（偏差 −0.35，记录）；其余偏差 ≤ 0.2（SRI 3.4.0 曲线的端到端斜率）")
     func jointRetentionFixture() {
-        // β_marg（有利方向）= [−0.278524, −0.090663, −0.2625, −0.255667, −0.167114]
-        // β_joint = R⁻¹ β_marg = [−0.152490, +0.017938, −0.155337, −0.129317, −0.123893]
-        // r_joint = β_joint / β_marg = [0.5475, −0.1979, 0.5918, 0.5058, 0.7414] → 钳制 [0.3, 1.0] → [0.5475, 0.3, 0.5918, 0.5058, 0.7414]
-        // 与经验 [0.90, 0.75, 0.50, 0.55, 0.85] 的偏差 = [−0.3525, −0.45, +0.0918, −0.0442, −0.1086]
+        // β_marg（有利方向）= [−0.278524, −0.090663, −0.2625, −0.255667, −0.173283]
+        //（SRI 3.4.0 起取五分位曲线 Q1→Q5 中位的端到端斜率 ln(0.70)/24.7 × SD 12；3.3.0 的线性给 −0.167114）
+        // β_joint = R⁻¹ β_marg = [−0.152191, +0.018343, −0.154529, −0.129451, −0.130247]
+        // r_joint = β_joint / β_marg = [0.5464, −0.2023, 0.5887, 0.5063, 0.7516] → 钳制 [0.3, 1.0] → [0.5464, 0.3, 0.5887, 0.5063, 0.7516]
+        // 与经验 [0.90, 0.75, 0.50, 0.55, 0.85] 的偏差 = [−0.3536, −0.45, +0.0887, −0.0437, −0.0984]
         // 规格 6.2 明说 RHR 会翻转；VO2 max 的偏差是 R⁻¹ 对称去重的固有结果（它与步速 0.50、步数 0.35 相关最强），
         // 经验证据里是 VO2 max 吸收别人而不是被吸收，故两者都「以经验 r 为准并记录」。
         typealias C = AgeParameters.Correlation
         let joint = RetentionConsistencyCheck.jointRetention(correlation: C.matrix, marginalLnHRPerSD: C.marginalLnHRPerSD)
         #expect(joint.count == 5)
-        #expect(isApproximatelyEqual(joint[C.Axis.vo2Max.rawValue], 0.5475, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(joint[C.Axis.vo2Max.rawValue], 0.5464, tolerance: 1e-3))
         #expect(joint[C.Axis.sleepRHR.rawValue] == C.jointRetentionClamp.lowerBound)
-        #expect(isApproximatelyEqual(joint[C.Axis.steps.rawValue], 0.5918, tolerance: 1e-3))
-        #expect(isApproximatelyEqual(joint[C.Axis.walkingSpeed.rawValue], 0.5058, tolerance: 1e-3))
-        #expect(isApproximatelyEqual(joint[C.Axis.sleepRegularity.rawValue], 0.7414, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(joint[C.Axis.steps.rawValue], 0.5887, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(joint[C.Axis.walkingSpeed.rawValue], 0.5063, tolerance: 1e-3))
+        #expect(isApproximatelyEqual(joint[C.Axis.sleepRegularity.rawValue], 0.7516, tolerance: 1e-3))
         #expect(joint.allSatisfy { C.jointRetentionClamp.contains($0) })
 
         // 未钳制的 RHR 比值确实为负（符号翻转），不是恰好落在 0.3

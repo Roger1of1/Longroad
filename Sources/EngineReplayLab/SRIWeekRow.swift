@@ -3,6 +3,8 @@ import Foundation
 /// 一次周更（周一清晨）的 SRI：真值（全部计划睡眠，含没戴的夜，全覆盖）与观测（生产口径的记录）。与 `AgeInputsBuilder` 同一周界：
 /// 最近一窗以昨天（周日）为末日、逐窗前推 7 天共 5 窗，4 周平滑取最近 4 个非 nil 周值（`SleepRegularityIndex.smoothed`）。
 public struct SRIWeekRow: Sendable, Equatable {
+    /// 真值与观测用的 SRI 变体（年数也按它的剂量）。
+    public let variant: SRIVariant
     /// 最近一窗末日（周日）的当地日序号。
     public let weekEndingDayNumber: Int
     /// 最近一窗（8 日）的周值。
@@ -17,9 +19,11 @@ public struct SRIWeekRow: Sendable, Equatable {
     public let unwornNightsInSmoothingWindow: Int
 
     public init(
+        variant: SRIVariant = .production,
         weekEndingDayNumber: Int, truthWeekly: Double?, observedWeekly: Double?, unwornNightsInWeek: Int,
         truthSmoothed: Double?, observedSmoothed: Double?, unwornNightsInSmoothingWindow: Int
     ) {
+        self.variant = variant
         self.weekEndingDayNumber = weekEndingDayNumber
         self.truthWeekly = truthWeekly
         self.observedWeekly = observedWeekly
@@ -44,10 +48,15 @@ public struct SRIWeekRow: Sendable, Equatable {
         return observedSmoothed - truthSmoothed
     }
 
-    /// 身体年龄 SRI 项的年数偏差（观测 − 真值，收缩之前；`SRITally.itemYears`）。
+    /// 身体年龄 SRI 项的年数偏差（观测 − 真值，收缩之前；按本行变体的剂量，`SRIVariant.itemYears`）。
     public var yearsBias: Double? {
         guard let observedSmoothed, let truthSmoothed else { return nil }
-        return SRITally.itemYears(smoothed: observedSmoothed) - SRITally.itemYears(smoothed: truthSmoothed)
+        return variant.itemYears(smoothed: observedSmoothed) - variant.itemYears(smoothed: truthSmoothed)
+    }
+
+    /// 观测侧的 SRI 项年数（收缩之前）；平滑值为 nil 时 nil。
+    public var observedItemYears: Double? {
+        observedSmoothed.map(variant.itemYears(smoothed:))
     }
 
     /// 平滑窗的漏戴率。

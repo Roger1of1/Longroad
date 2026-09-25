@@ -8,7 +8,8 @@ extension AgeParameters {
     /// 五个指标的 HR、CI、单位、权重、保留比、参照与截断。规格第 15 节置信：VO2 max 高、RHR 中、SRI 中、步速 中、血压 低。
     ///
     /// 换算列黄金值（b = 0.09，见 `BaselineAgeCalculator.yearsPerUnit`）：
-    /// VO2 −1.5474 岁/MET；RHR +0.12592 岁/bpm；SRI −0.15474 岁/分；步速 −14.204 岁/(m/s)；SBP +0.18693 岁/mmHg。
+    /// VO2 −1.5474 岁/MET；RHR +0.12592 岁/bpm；步速 −14.204 岁/(m/s)；SBP +0.18693 岁/mmHg。SRI 3.4.0 起是分段曲线（`SleepRegularityDose`），
+    /// 没有「每分」的常数（3.3.0 的线性是 −0.15474 岁/分）。
     public enum Metric {
 
         /// 按指标取 HR 表行。
@@ -90,30 +91,66 @@ extension AgeParameters {
 
         // MARK: 睡眠规律性 SRI
 
-        /// 来源：Windred 2024（Sleep 47:zsad253，UK Biobank 60,977 人）五分位全因死亡线性化为每 +10 分 HR 0.87。
-        /// 单队列、62 岁人群。置信 中。
+        /// 来源：Windred DP, Burns AC, Lane JM, et al. Sleep regularity is a stronger predictor of mortality risk than sleep duration:
+        /// A prospective cohort study. Sleep 2024;47(1):zsad253. doi:10.1093/sleep/zsad253（UK Biobank 60,977 人加速度计，62 岁）。
+        /// 置信 中（单队列；SRI 的绝对刻度依赖处理方式——Cribb 2023 同一队列中位 60、Fischer 2021 最多偏量程 16%）。
+        ///
+        /// 阶段 7 Task 6（AgeEngine 3.4.0，裁定 R-P7-8，审计第 1 项）：剂量由「每 +10 分 HR 0.87、参照 80」的线性改为**五分位节点的
+        /// 分段对数线性**，Q1 中位以下与 Q5 中位以上平坦（不外推：原文 Q4→Q5 已变平，线性在中位以上高估「年轻」）。求值在 `SleepRegularityDose`。
+        /// 原文数字 2026-09-25 从期刊 PDF 逐项抄录、两次核对（Table 1 第 5 页、Table 2 第 6 页、正文第 4 页）。
         public enum SleepRegularity {
-            /// 每 +10 分的 HR。
-            public static let hazardRatioPer10Points: Double = 0.87
-            /// 裁定值，规格未给：对称 ±0.04，与 VO2 max 的 CI 半宽同量级。
-            public static let hazardRatioCI: ClosedRange<Double> = 0.83...0.91
-            public static let unitPoints: Double = 10
+            /// 节点：Table 1（p. 5）「SRI · Median (IQR)」按 SRI 百分位组 0–20% … 80–100% 的中位——65.10、75.62、80.99、85.22、89.80；
+            /// HR：Table 2（p. 6）全因死亡、**Full** 模型（调年龄、性别、族裔、体力活动、社会经济、社交、吸烟、城乡、轮班、降脂 / 降压药；N = 46,721）
+            /// 各组对 0–20% 组——0.80、0.75、0.72、0.70（Q1 = 1）。
+            public static let knots: [(sri: Double, hazardRatio: Double)] = [
+                (65.10, 1.00),
+                (75.62, 0.80),
+                (80.99, 0.75),
+                (85.22, 0.72),
+                (89.80, 0.70),
+            ]
+            /// 同一张表的 95% CI（Table 2 Full 模型，p. 6）：Q2 0.69–0.93、Q3 0.64–0.88、Q4 0.61–0.84、Q5 0.59–0.83；Q1 是参照组（恒 1）。
+            /// 区间的「HR CI」一项用它们连成的下沿 / 上沿两条曲线（裁定 R-P7-A3）。
+            public static let knotHazardRatioCI: [ClosedRange<Double>] = [
+                1.00...1.00,
+                0.69...0.93,
+                0.64...0.88,
+                0.61...0.84,
+                0.59...0.83,
+            ]
+            /// 参照点 = 队列中位 SRI（正文 p. 4「median (IQR) of 81.0 (73.8–86.3)」；R-P7-8：Δ = 0 处）。
+            public static let reference: Double = 81.0
+            /// 区间的处理方式项：节点横坐标整体平移 ±5 分的两条曲线取端（计划裁定 R-P7-8 的值；Fischer 2021 入睡后清醒可让 SRI 偏移达量程 16%、
+            /// Cribb 2023 同一队列不同处理中位 60 vs 81——我们的 SRI 与 Windred 的刻度之间有未知的平移）。参照点跟着节点一起平移，
+            /// 所以等价于「在 SRI ∓ 5 处求值、参照不动」（`SleepRegularityDose.years(sri:retention:weight:b:shift:)`）。
+            public static let processingShift: Double = 5
             public static let weight: Double = 0.5
             /// 规格 6.3：0.85（0.80–0.90）。Windred 2024 调时长后保留 83%，SRI 与时长 r = 0.13。
             public static let retention = RetentionTriple(low: 0.80, mid: 0.85, high: 0.90)
-            /// 规格 6.3 参照 80。
-            public static let reference: Double = 80
-            /// 规格 6.3：截断 [60, 95]。
+            /// 规格 6.3：截断 [60, 95]。3.4.0 起只作展示护栏（4 周平滑值的截断，`AgeParameters.Microlife.SRI.clamp`）：剂量曲线在 65.10 以下与
+            /// 89.80 以上本来就平坦，截断不改年数。
             public static let clampRange: ClosedRange<Double> = 60...95
+            /// 规格 6.2 一致性检查（引擎测试、不是运行时路径）要的「每分 ln HR」：Q1 中位到 Q5 中位的端到端斜率 ln(0.70) / (89.80 − 65.10)
+            /// = −0.014440 / 分（旧线性 ln 0.87 / 10 = −0.013926 / 分）。年龄换算不读它。
+            public static var linearisedLnHazardRatioPerPoint: Double {
+                let first = knots[0], last = knots[knots.count - 1]
+                return (log(last.hazardRatio) - log(first.hazardRatio)) / (last.sri - first.sri)
+            }
 
             public static let spec = MetricHazardSpec(
-                hazardRatioPerUnit: hazardRatioPer10Points,
-                hazardRatioCI: hazardRatioCI,
-                unitSize: unitPoints,
+                dose: .sleepRegularityCurve,
                 baseWeight: weight,
                 retention: retention,
                 clampRange: clampRange
             )
+
+            /// AgeEngine 3.3.0 的线性剂量（每 +10 分 HR 0.87、裁定 CI 0.83–0.91、参照 80）。**只供对照**：回放实验室 U 表的「现行」行与
+            /// lr-inspect 第 8 节的新旧之差（`SleepRegularityDose.legacyLinearYears`）；年龄换算不读它。
+            public enum Legacy {
+                public static let hazardRatioPer10Points: Double = 0.87
+                public static let unitPoints: Double = 10
+                public static let reference: Double = 80
+            }
         }
 
         // MARK: 步速
