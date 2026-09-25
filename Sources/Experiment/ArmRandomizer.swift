@@ -37,6 +37,20 @@ public enum ArmRandomizer {
         return splitMix64(seed ^ fnv1a64(sessionID) ^ (counter &* gamma))
     }
 
+    // MARK: - 提示流（阶段 7 Task 8，裁定 R-P7-9）
+
+    /// 提示流的计数器位：最高位为 1。臂流的计数器是 pairIndex · 2 + factorIndex + 1（实际 ≤ 2 · 6 + 2，远小于 2⁶³），
+    /// 提示流取 2⁶³ + readingIndex，两条流的计数器位置永不重合，经 SplitMix64 混合后输出互不相关——提示与臂在设计上独立。
+    static let promptStreamBit: UInt64 = 1 << 63
+
+    /// 读段 `readingIndex`（0 起）走动段开始时的提示均匀数 u ∈ [0, 1)：x = seed ⊕ fnv1a64(sessionID) ⊕ ((2⁶³ + k) · γ)，
+    /// u = (splitmix64(x) >> 11) · 2⁻⁵³。只看种子、会话号与读段号，不看任何臂（`SegmentPromptPolicy`）。`readingIndex` 必须 ≥ 0。
+    public static func promptUniform(seed: UInt64, sessionID: UUID, readingIndex: Int) -> Double {
+        precondition(readingIndex >= 0, "读段序号必须 ≥ 0")
+        let counter = promptStreamBit | UInt64(readingIndex)
+        return Double(splitMix64(seed ^ fnv1a64(sessionID) ^ (counter &* gamma)) >> 11) * 0x1p-53
+    }
+
     /// SplitMix64 的输出函数：z ← (z ⊕ z≫30)·0xBF58476D1CE4E5B9；z ← (z ⊕ z≫27)·0x94D049BB133111EB；z ⊕ z≫31。
     static func splitMix64(_ x: UInt64) -> UInt64 {
         var z = x

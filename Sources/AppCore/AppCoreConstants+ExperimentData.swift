@@ -36,5 +36,11 @@ extension AppCoreConstants {
         /// 入睡时刻、库里是改前的周期」这类事后编辑。周期之间相隔一整夜到一天，1 小时内不会有第二个周期，取最近者不会配错；
         /// 对不上的标签（库里没有那个周期）丢掉，不猜。（2026-09-24）
         public static let journalCycleMatchTolerance: TimeInterval = 3_600
+
+        // MARK: - 阶段 7 Task 8：走动段开始的提示（裁定 R-P7-9）
+
+        /// 一场会话的提示决定（detail = 读段序号升序的 `[PromptDecision]`，`ExperimentCodec` 编码；阶段 7 计划「新事件种类」）。
+        /// 会话开始、单元入库后落一条，同一会话只落一次；挂在会话所属的周期上。
+        public static let segmentPromptEventKind = "segmentPrompt"
     }
 }

@@ -8,6 +8,9 @@ import VitalsCore
 /// 构造口径与 `ExperimentPlanner` 一致：k = 0 没有走动（`walkBeforeMinutes` nil）；carry = 同会话上一行的水平；
 /// p 与水平全 nil 的会话记 `skipReason = .userOverride`。起点 = 夹具起点 + 日 · 24 h + 同日第几场 · 4 h + k · 30 min，
 /// 所以按 (plannedStart, sessionID, k) 排序与按 (日, 会话, k) 排序一致（Python 参考实现按后者排）。
+///
+/// 阶段 7 Task 8：每个单元都被提示（π = 1、走动段开始 = 计划终点）、读到了走动段开始，自评都是走动段开始后 1 分钟的 `.segmentPrompt`
+/// 窗内应答——主分析集 = 全部合格且有自评的单元，与 `analysis-v1` 的口径逐位相同（金标准不变）。
 enum AnalysisFixture {
     enum Exclusion: Sendable {
         /// 当日周期带 EXOGENOUS。
@@ -104,11 +107,18 @@ enum AnalysisFixture {
                 statusTier: row.tier,
                 cycleID: cycle,
                 labelsAtStart: [],
-                isRestDay: row.rest
+                isRestDay: row.rest,
+                promptDecision: PromptDecision(
+                    unitID: "\(ExperimentFixture.sessionID(row.session).uuidString)#\(row.k)",
+                    walkStart: start.addingTimeInterval(25 * 60), probability: 1, prompted: true
+                )
             )
             unit.effectiveMinutes = 25
             unit.truncatedByTimeout = row.exclusion == .truncated
-            unit.rating = row.rating
+            unit.readingCompleted = true
+            if let rating = row.rating {
+                unit.recordRating(rating, source: .segmentPrompt, at: start.addingTimeInterval(26 * 60), delayMinutes: 1)
+            }
             unit.hrElevationBPM = row.hr
             unit.hrCoverage = row.coverage
             built.units.append(unit)
@@ -130,9 +140,12 @@ enum AnalysisFixture {
             assignedReadingMinutes: unit.assignedReadingMinutes, walkBeforeMinutes: unit.walkBeforeMinutes,
             pWalk: pWalk, pInterval: unit.pInterval, walkBeforeHigh: walkBeforeHigh, intervalHigh: unit.intervalHigh,
             carryWalkHigh: unit.carryWalkHigh, carryIntervalHigh: unit.carryIntervalHigh, skipReason: unit.skipReason,
-            statusTier: unit.statusTier, cycleID: unit.cycleID, labelsAtStart: unit.labelsAtStart, isRestDay: unit.isRestDay
+            statusTier: unit.statusTier, cycleID: unit.cycleID, labelsAtStart: unit.labelsAtStart, isRestDay: unit.isRestDay,
+            timezoneOffset: unit.timezoneOffset, promptDecision: unit.promptDecision
         )
         copy.effectiveMinutes = unit.effectiveMinutes
+        copy.readingCompleted = unit.readingCompleted
+        copy.promptAnswered = unit.promptAnswered
         copy.truncatedByTimeout = unit.truncatedByTimeout
         copy.rating = unit.rating
         copy.ratingAt = unit.ratingAt

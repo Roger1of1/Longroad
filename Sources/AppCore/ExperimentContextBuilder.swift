@@ -14,6 +14,7 @@ import VitalsCore
 ///   跳过随机化的会话（急性候选日、实验关闭）整场用它，回表的因子取它的表值；没有定案的因子时就是 `Rhythm.standard(for: tier)`。
 /// - 当日标签：同一份输出的 `labels`（只作审计，合格判定在分析时用最新标签）；没有输出为空。
 /// - 时区偏移：app 日历的时区在会话开始时刻的 UTC 偏移（写进单元，分析按它归日、归周）；nil = 不记。
+/// - 走动段的一键自评提示：`preferences.selfRatingEnabled`（阶段 7 Task 8；关掉时提示决定的 π 记 0，裁定 R-P7-B2）。
 public enum ExperimentContextBuilder {
     public static func context(
         kind: FocusKind,
@@ -40,7 +41,8 @@ public enum ExperimentContextBuilder {
             cycleID: cycleID,
             dayLabels: latestOutput?.labels ?? [],
             isRestDay: isRestDay,
-            timezoneOffset: timezoneOffset
+            timezoneOffset: timezoneOffset,
+            segmentPromptsEnabled: preferences.selfRatingEnabled
         )
     }
 }

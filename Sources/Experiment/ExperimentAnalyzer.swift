@@ -14,7 +14,8 @@ import Foundation
 ///   它们进 g 是为了精度；「调节」是异质性问题，放次要分析、因子 n ≥ 150 才出、永不驱动回写。
 /// - 估计与方差见 `CenteredRegression`（OLS + 按日聚合 Newey–West 滞后 7 天 + n/(n−q)）；区间见 `ConfidenceSequence`（n* = 60）。
 ///
-/// **输出**：自评出三态（`FactorState`），心率与远端只报方向（`EffectDirection`）；交互只报告。「近 4 周」重拟见 `recentWindow`。
+/// **输出**：自评出四态（`FactorState`：有帮助、可能反效果、大概没差别、还在观察，阶段 7 Task 9），心率、远端与自评的敏感性分析只报方向
+///（`EffectDirection`）；交互只报告。「近 4 周」重拟见 `recentWindow`；有效性门见 `AttritionDiagnostics`（阶段 7 Task 8）。
 /// 远端（日级）：按周期聚合合格单元，暴露 = 当日各单元处理列的均值，结局 = 其后一个周期的 ln rMSSD `deviationFromLevel`，
 /// g = [1, 当晨 d, tier, rest]，同一 HAC 与置信序列（n = 暴露非 0 的日数）。
 public enum ExperimentAnalyzer {
@@ -37,9 +38,13 @@ public enum ExperimentAnalyzer {
     public static func analyze(_ inputs: AnalysisInputs, asOf: Date) -> ExperimentAnalysis {
         let prepared = prepare(inputs)
         let ratingRows = unitRows(prepared, outcome: .rating)
-        let rating = outcomeAnalysis(.rating, rows: ratingRows, columns: unitColumns)
+        let attrition = attritionDiagnostics(prepared)
+        let rating = outcomeAnalysis(.rating, rows: ratingRows, columns: unitColumns, attrition: attrition)
         let heartRate = outcomeAnalysis(.heartRate, rows: unitRows(prepared, outcome: .heartRate), columns: unitColumns)
         let distal = outcomeAnalysis(.distalHRV, rows: distalRows(prepared, inputs: inputs), columns: distalColumns)
+        let sensitivity = outcomeAnalysis(
+            .ratingSensitivity, rows: unitRows(prepared, outcome: .ratingSensitivity), columns: unitColumns
+        )
         let moderators = rating.map {
             moderatorEstimates(rows: ratingRows, mainFit: $0.fit, alcoholAvailable: inputs.alcoholAnswers != nil)
         } ?? []
@@ -50,32 +55,44 @@ public enum ExperimentAnalyzer {
             rating: rating?.analysis,
             heartRate: heartRate?.analysis,
             distal: distal?.analysis,
-            moderators: moderators
+            moderators: moderators,
+            ratingSensitivity: sensitivity?.analysis,
+            attrition: attrition,
+            analysisTag: Experiment.analysisTag
         )
     }
 
     // MARK: - 一个结局
 
     /// 一个结局的分析与它的全程拟合（调节分析要复用全程拟合里的因子 n）。没有任何行时为 nil。
+    /// `attrition`：有效性门（只有主结局自评用它出态；缺键 = 不挡）。
     static func outcomeAnalysis(
-        _ kind: OutcomeKind, rows: [AnalysisRow], columns: [DesignColumn]
+        _ kind: OutcomeKind, rows: [AnalysisRow], columns: [DesignColumn],
+        attrition: [ExperimentFactor: AttritionDiagnostics] = [:]
     ) -> (analysis: OutcomeAnalysis, fit: CenteredRegression.Fit)? {
         guard !rows.isEmpty else { return nil }
         let fit = CenteredRegression.fit(rows: rows[...], columns: columns, lag: hacLagDays)
         var main: [ExperimentFactor: FactorEstimate] = [:]
+        for factor in ExperimentFactor.allCases {
+            main[factor] = factorEstimate(fit, column: .treatment(factor), factor: factor)
+        }
+        let interaction = columns.contains(.interaction) ? factorEstimate(fit, column: .interaction, factor: nil) : nil
+        // 近 4 周先算：四态的方向性结论要看它（阶段 7 Task 9）。
+        let window = recentWindow(rows: rows, columns: columns, main: main)
         var states: [ExperimentFactor: FactorState] = [:]
         var directions: [ExperimentFactor: EffectDirection] = [:]
         for factor in ExperimentFactor.allCases {
-            let estimate = factorEstimate(fit, column: .treatment(factor), factor: factor)
-            main[factor] = estimate
             let n = fit.nonzeroCount(.treatment(factor))
             switch kind {
-            case .rating: states[factor] = state(estimate: estimate, n: n, days: fit.dayCount)
-            case .heartRate, .distalHRV: directions[factor] = direction(estimate: estimate, n: n, days: fit.dayCount)
+            case .rating:
+                states[factor] = state(
+                    estimate: main[factor], n: n, days: fit.dayCount,
+                    attrition: attrition[factor], decaying: window.decaying[factor] == true
+                )
+            case .heartRate, .distalHRV, .ratingSensitivity:
+                directions[factor] = direction(estimate: main[factor], n: n, days: fit.dayCount)
             }
         }
-        let interaction = columns.contains(.interaction) ? factorEstimate(fit, column: .interaction, factor: nil) : nil
-        let window = recentWindow(rows: rows, columns: columns, main: main)
         let analysis = OutcomeAnalysis(
             outcome: kind,
             n: rows.count,
@@ -123,16 +140,28 @@ public enum ExperimentAnalyzer {
         return values.allSatisfy(\.isFinite) ? estimate : nil
     }
 
-    /// 三态（规格 9.3）：n < 60 → 还在观察；置信序列下界 > 0 → 有帮助；上界 < 0 → 看不出差别或可能反效果；否则还在观察。
-    /// 另加一道门槛：回归里有单元的日历日 < 56 时一律还在观察（`ExperimentConstants.Analysis.minimumClaimDays`：簇太少时
-    /// 滞后 7 天的 Newey–West 严重低估方差，零假设模拟里误报到 11%）。此时 `observing` 的 n 可能已 ≥ 60（显示「n/60」照旧）。
-    static func state(estimate: FactorEstimate?, n: Int, days: Int) -> FactorState {
+    /// 四态（规格 9.3；阶段 7 Task 9，裁定 R-P7-11）。门：n < 60 或没有估计 → 还在观察（不带原因）；回归里有单元的日历日 < 56 →
+    /// 还在观察（`.notEnoughDays`：簇太少时滞后 7 天的 Newey–West 严重低估方差，零假设模拟里误报到 11%，裁定 R4-9-1）；
+    /// 有效性门挡下 → 还在观察（`.attrition`，裁定 R-P7-10）。之后：置信序列下界 > 0 → 有帮助；上界 < 0 → 可能反效果；近 4 周在衰减时
+    /// 这两个方向性结论改为还在观察（`.decaying`）；整个落在 (−0.5, +0.5) 内 → 大概没差别（衰减不挡它：零效应下「近窗反号或不到一半」
+    /// 本身就是常态，裁定 R-P7-B7）；否则还在观察。helps 与「在 (0, 0.5) 内」同时成立时取 helps（正向优先，规格 9.3 三态原意）。
+    static func state(
+        estimate: FactorEstimate?, n: Int, days: Int, attrition: AttritionDiagnostics? = nil, decaying: Bool = false
+    ) -> FactorState {
         let needed = displayThreshold
-        guard n >= needed, days >= ExperimentConstants.Analysis.minimumClaimDays, let estimate else {
-            return .observing(n: n, needed: needed)
+        guard n >= needed, let estimate else { return .observing(n: n, needed: needed) }
+        guard days >= ExperimentConstants.Analysis.minimumClaimDays else {
+            return .observing(n: n, needed: needed, reason: .notEnoughDays)
         }
-        if estimate.csLower > 0 { return .helps }
-        if estimate.csUpper < 0 { return .noDifferenceOrHarm }
+        if attrition?.blocksConclusion == true {
+            return .observing(n: n, needed: needed, reason: .attrition)
+        }
+        if estimate.csLower > 0 || estimate.csUpper < 0 {
+            if decaying { return .observing(n: n, needed: needed, reason: .decaying) }
+            return estimate.csLower > 0 ? .helps : .noDifferenceOrHarm
+        }
+        let margin = ExperimentConstants.Equivalence.margin
+        if estimate.csLower > -margin && estimate.csUpper < margin { return .probablyNoDifference }
         return .observing(n: n, needed: needed)
     }
 

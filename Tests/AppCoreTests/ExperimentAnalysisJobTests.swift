@@ -29,7 +29,8 @@ struct ExperimentAnalysisJobTests {
     }
 
     /// day `days` 里每天 10:00 一场读书会话（缓坡、周期 `cycle-<日>`），生产计划器随机化两因子；前 3 个读段读满、其余没读。
-    /// 自评 = round(2.5 + walkEffect · W + 0.9 · 噪声) 截到 1–5（间隔因子无效应）。
+    /// 自评 = round(2.5 + walkEffect · W + 0.9 · 噪声) 截到 1–5（间隔因子无效应）。前 3 个读段后面都有走动段、都被提示（π = 1），
+    /// 自评是走动段开始后 1 分钟的一键自评（阶段 7 Task 8 的主分析集）。
     static func units(days: Range<Int>, walkEffect: Double = 1.5) -> [ExperimentUnit] {
         var noise = Noise(state: seed)
         var all: [ExperimentUnit] = []
@@ -52,10 +53,12 @@ struct ExperimentAnalysisJobTests {
                     continue
                 }
                 unit.effectiveMinutes = unit.plannedEnd.timeIntervalSince(unit.plannedStart) / 60
+                unit.readingCompleted = true
                 let walk: Double = unit.walkBeforeHigh == true ? 1 : 0
                 let latent = 2.5 + walkEffect * walk + 0.9 * noise.next()
-                unit.rating = Int(min(5, max(1, latent.rounded())))
-                unit.ratingSource = .sessionEnd
+                unit.recordRating(
+                    Int(min(5, max(1, latent.rounded()))), source: .segmentPrompt, at: unit.plannedEnd.addingTimeInterval(60), delayMinutes: 1
+                )
                 all.append(unit)
             }
         }
@@ -136,17 +139,18 @@ struct ExperimentAnalysisJobTests {
         state = ExperimentLifecycleState.load(from: harness.defaults)
         #expect(state.modes[.walkLength] == .fixedHigh)
         #expect(state.concludedAt[.walkLength] == Fixture.at(day: 85, hour: 0))
-        #expect(state.mode(for: .readingInterval) == .randomized, "间隔因子无效应，继续随机")
+        // 间隔因子无效应：阶段 7 Task 9 起置信序列落进 ±0.5 即「大概没差别」，同样两周定案、固定少动的水平（读 50）。
+        #expect(state.modes[.readingInterval] == .fixedLow, "间隔因子无效应 → 大概没差别 → 固定少动")
         let lifecycle = try await harness.events(AppCoreConstants.ExperimentData.lifecycleEventKind)
         try #require(lifecycle.count == 1)
         #expect(try ExperimentCodec.decode(ExperimentLifecycleState.self, from: lifecycle[0].detail) == state)
 
-        // 回写：没有用户覆盖的档，走动都为 10、读段保留表值；用户覆盖不被改写。
+        // 回写：没有用户覆盖的档，走动都为 10（有帮助）、读段都为 50（大概没差别 → 少动）；用户覆盖不被改写。
         let preferences = AppPreferences.load(from: harness.defaults)
         #expect(preferences.rhythmOverrides.isEmpty, "结论不写进用户的覆盖")
         for tier in [StatusTier.go, .steady, .care, .recover] {
             let resolved = PersonalRhythm.resolve(tier: tier, userOverrides: preferences.rhythmOverrides, modes: state.modes)
-            #expect(resolved == Rhythm(readingMinutes: Rhythm.standard(for: tier).readingMinutes, walkingMinutes: 10))
+            #expect(resolved == Rhythm(readingMinutes: 50, walkingMinutes: 10))
         }
     }
 

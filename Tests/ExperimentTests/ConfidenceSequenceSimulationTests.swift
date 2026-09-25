@@ -87,7 +87,8 @@ struct ConfidenceSequenceSimulationTests {
                         helped.insert(factor)
                     case .noDifferenceOrHarm:
                         crossed.insert(factor)
-                    case .observing:
+                    case .observing, .probablyNoDifference:
+                        // 大概没差别（阶段 7 Task 9）在零效应下是正确结论，不是误报。
                         break
                     }
                 }

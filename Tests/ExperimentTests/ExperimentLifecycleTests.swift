@@ -175,6 +175,7 @@ struct ExperimentLifecycleTests {
         state.startedAt = start
         state.modes = [.walkLength: .fixedHigh]
         state.streak = [.readingInterval: 1]
+        state.analysisTag = Experiment.analysisTag                         // 同一口径下攒的连号（口径变化另测）
         let day: TimeInterval = 86_400
 
         let before = ExperimentLifecycle.advance(

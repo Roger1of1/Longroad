@@ -32,6 +32,9 @@ public struct ExperimentContext: Sendable, Equatable {
     public let isRestDay: Bool?
     /// app 日历的时区在会话开始时刻的 UTC 偏移（秒）；写进单元供分析归日（`ExperimentUnit.timezoneOffset`）。nil = 不记。
     public let timezoneOffset: TimeInterval?
+    /// 走动段开始时是否提示一键自评（阶段 7 Task 8）：设置里的自评开关（`AppPreferences.selfRatingEnabled`）。关掉时提示决定照样写进
+    /// 单元，但 π 记 0、不提示（裁定 R-P7-B2：与臂无关的会话级事实，不破坏 MCAR）。
+    public let segmentPromptsEnabled: Bool
 
     public init(
         enabled: Bool,
@@ -46,7 +49,8 @@ public struct ExperimentContext: Sendable, Equatable {
         cycleID: String,
         dayLabels: Set<ContextLabel>,
         isRestDay: Bool?,
-        timezoneOffset: TimeInterval? = nil
+        timezoneOffset: TimeInterval? = nil,
+        segmentPromptsEnabled: Bool = true
     ) {
         self.enabled = enabled
         self.seed = seed
@@ -61,6 +65,7 @@ public struct ExperimentContext: Sendable, Equatable {
         self.dayLabels = dayLabels
         self.isRestDay = isRestDay
         self.timezoneOffset = timezoneOffset
+        self.segmentPromptsEnabled = segmentPromptsEnabled
     }
 
     /// 该因子的处理方式；缺键为 `randomized`。
