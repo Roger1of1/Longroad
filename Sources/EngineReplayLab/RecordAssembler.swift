@@ -20,6 +20,9 @@ public enum RecordAssembler {
 
     /// WHOOP 校准期的夜数。
     static let calibratingNights = 4
+    /// 小睡：起床后 6 小时开始、30 分钟（`SleepTruth` 用同一组常量记真值）。
+    static let napOffset: TimeInterval = 6 * 3600
+    static let napDuration: TimeInterval = 1_800
 
     /// `data == .legacyAppleWindows` 时 Apple 窗按旧口径跨多个白天累加（对照：修正前的生产行为）。
     public static func assemble(
@@ -63,10 +66,10 @@ public enum RecordAssembler {
                 updatedAt: observation.sleepEnd.addingTimeInterval(600)
             ))
             if observation.hasNap {
-                let napStart = observation.sleepEnd.addingTimeInterval(6 * 3600)
+                let napStart = observation.sleepEnd.addingTimeInterval(napOffset)
                 sleeps.append(SleepRecord(
                     sleepID: SleepID("sim-nap-\(user.traits.userIndex)-\(night)"), start: napStart,
-                    end: napStart.addingTimeInterval(1_800), timezoneOffset: TimeInterval(plan.offsetSeconds),
+                    end: napStart.addingTimeInterval(napDuration), timezoneOffset: TimeInterval(plan.offsetSeconds),
                     isNap: true, scoreState: .scored, totalSleepTime: 1_500, remTime: 0, slowWaveTime: 300,
                     awakeTime: 300, respiratoryRate: observation.respiratoryRate, sleepNeeded: nil,
                     updatedAt: napStart.addingTimeInterval(2_400)

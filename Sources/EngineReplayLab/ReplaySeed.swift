@@ -19,6 +19,10 @@ public enum ReplaySeed {
         case effects = 4
         /// ln rMSSD 月尺度慢波动（`HRVWander`，裁定 R-F3 的慢波动空跑）。单独一条流：加它不动任何既有场景的随机数。
         case hrvWander = 5
+        /// 生殖档案（阶段 7 Task 1，`ReproductiveProfile.sample`）：避孕 / 宫内节育器、Bull 周期的个人参数。只在 `phase7` 人群里取。
+        case reproductive = 6
+        /// 逐个月经周期（阶段 7 Task 1，`BullCycleModel.cycles`）：卵泡与黄体长度、无排卵、登记延迟。只在 `phase7` 人群里取。
+        case menstrualCycles = 7
     }
 
     /// 同一 (population, user, stream) 永远得到同一个子种子；不同用途流之间统计独立。

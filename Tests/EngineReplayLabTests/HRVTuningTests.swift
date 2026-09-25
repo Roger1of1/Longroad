@@ -130,11 +130,15 @@ struct HRVTuningTests {
         #expect(Set(grid).count == 110)
         #expect(grid == grid.sorted())
         #expect(grid.contains(.rulingF2) && grid.contains(.production))
-        #expect(ReplayConfiguration.full.hrvTuningGrid == grid)
+        #expect(ReplayConfiguration.rf3.hrvTuningGrid == grid && ReplayConfiguration.rf3.population == .phase6)
+        #expect(ReplayConfiguration.rf3.scenarios.contains(ReplayScenario(effects: .none, data: .hrvWander)))
+        // 阶段 7 的完整版不再跑网格（裁定 R-P7-42），慢波动空跑照留。
+        #expect(ReplayConfiguration.full.hrvTuningGrid.isEmpty)
         #expect(ReplayConfiguration.full.scenarios.contains(ReplayScenario(effects: .none, data: .hrvWander)))
     }
 
     /// 两个用户、约 390 夜：空跑、月尺度慢波动空跑、缓慢下降；网格取生产设定、同折扣的另一设定、2.11.0 与另一折扣（走重跑路径）。
+    /// 阶段 6 人群（网格是第 15 节 R-F3 的工具，`--preset rf3` 用它）。
     private static let gridConfiguration = ReplayConfiguration(
         populationSeeds: [seed], usersPerSeed: 2, dayRange: 390...395, calibrationSimulations: simulations,
         scenarios: [.null, ReplayScenario(effects: .none, data: .hrvWander), .hrvDecline],
@@ -145,7 +149,8 @@ struct HRVTuningTests {
                 magnitudeGate: .mcidOnly
             ),
             LongTermTrendSettings(trendDiscount: 0.96, credibleLevel: 0.90, evaluationIntervalDays: 28, magnitudeGate: .mdcAndMCID),
-        ]
+        ],
+        population: .phase6
     )
 
     @Test("网格的生产设定与主回放同一口径：ln rMSSD 空跑发现、含误报的周、红色事件、缓慢下降的检出与背景逐项相同；离线与引擎不一致 0 天")
@@ -182,7 +187,7 @@ struct HRVTuningTests {
             #expect(other.nulls[.production]?.longTermDays == tally.nulls[.production]?.longTermDays)
         }
 
-        let report = ReplayReport.markdown(results, command: "test")
+        let report = ReplayReport.markdown(results, command: "test", section: .hrvTuning)
         #expect(report.contains("### 15.U. ln rMSSD 慢波动空跑") && report.contains("### 15.V. 长期层 ln rMSSD 的网格"))
         #expect(report.contains("不一致 0 天"))
     }

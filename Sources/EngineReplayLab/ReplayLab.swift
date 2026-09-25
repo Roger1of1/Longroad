@@ -1,5 +1,7 @@
+import AgeEngine
 import Foundation
 import ModelEngine
+import VitalsCore
 
 /// 回放实验的入口：按配置生成合成人群、逐人逐场景回放、汇总。
 ///
@@ -53,7 +55,9 @@ public enum ReplayLab {
     public static func evaluateUser(
         seedIndex: Int, seed: UInt64, userIndex: Int, configuration: ReplayConfiguration
     ) -> UserOutcome {
-        let user = SyntheticUser.generate(populationSeed: seed, userIndex: userIndex, dayRange: configuration.dayRange)
+        let user = SyntheticUser.generate(
+            populationSeed: seed, userIndex: userIndex, dayRange: configuration.dayRange, population: configuration.population
+        )
         var memo = CalibrationMemo()
         var traces: [ReplayScenario: UserRunTrace] = [:]
         for scenario in configuration.scenarios {
@@ -124,8 +128,58 @@ public enum ReplayLab {
                 configuration.scenarios.contains(ReplayScenario(effects: .none, data: shape.dataVariant))
                     ? (shape, HRVWanderTally(wander: HRVWander.generate(for: user, shape: shape)))
                     : nil
-            })
+            }),
+            recordStatus: user.traits.recordStatus,
+            sri: user.traits.population == .phase7 ? sriTally(user: user, configuration: configuration) : SRITally(),
+            cyclePhases: user.traits.population == .phase7
+                ? CyclePhaseTally(
+                    status: user.traits.recordStatus, phase: user.cyclePhase(night:), nullTrace: nullTrace, acuteTrace: traces[.acute]
+                )
+                : CyclePhaseTally()
         )
+    }
+
+    // MARK: - SRI 通道（阶段 7 Task 1）
+
+    /// 一个用户的 SRI 周行（生产口径空跑）与作息不规律注入的周值响应。观测与记录用同一组纯函数重算（与回放里喂给引擎的逐位相同），
+    /// 日历取家庭时区的固定偏移（周更的周界不随出行与夏令时移动；1 小时的夏令时差对 8 日窗可忽略）。
+    static func sriTally(user: SyntheticUser, configuration: ReplayConfiguration) -> SRITally {
+        let calendar = Calendar.deterministic(offset: TimeInterval(user.traits.homeOffsetHours * 3600))
+        func rows(effects: [InjectedEffect]) -> [SRIWeekRow] {
+            let observations = PhysiologyModel.observe(user: user, effects: effects)
+            let records = RecordAssembler.assemble(user: user, observations: observations)
+            return SRITally.rows(
+                truth: SleepTruth.truths(user: user, observations: observations), observed: records.sleeps, calendar: calendar,
+                variant: .production
+            )
+        }
+        let null = rows(effects: [])
+        var tally = SRITally(users: [null])
+        let nullByWeek = Dictionary(uniqueKeysWithValues: null.map { ($0.weekEndingDayNumber, $0) })
+        for magnitude in ReplayScenario.SlowMagnitude.allCases where configuration.scenarios.contains(.slow(magnitude)) {
+            let effects = EffectSchedule.slow(for: user, magnitude: magnitude)
+            let irregularity = effects.compactMap { effect -> SlowChange? in
+                guard case .slow(let change) = effect, change.kind == .sleepIrregularity else { return nil }
+                return change
+            }.first
+            guard let irregularity else { continue }
+            // 保持段：爬坡结束后的 8 周（开始后第 56–111 夜），周值的 9 夜整段落在里面。
+            let hold = (irregularity.startNight + EffectSchedule.slowRampDays)...(irregularity.startNight + EffectEvaluator.slowWindowNights - 1)
+            let first = user.traits.firstNightDayNumber
+            var truth: [Double] = []
+            var observed: [Double] = []
+            for row in rows(effects: effects) {
+                let nights = (row.weekEndingDayNumber - AgeParameters.Microlife.SRI.windowDays - 1 - first)...(row.weekEndingDayNumber - first)
+                guard hold.contains(nights.lowerBound), hold.contains(nights.upperBound), let paired = nullByWeek[row.weekEndingDayNumber] else {
+                    continue
+                }
+                if let injected = row.truthWeekly, let reference = paired.truthWeekly { truth.append(injected - reference) }
+                if let injected = row.observedWeekly, let reference = paired.observedWeekly { observed.append(injected - reference) }
+            }
+            tally.irregularityTruthDeltas[magnitude] = truth
+            tally.irregularityObservedDeltas[magnitude] = observed
+        }
+        return tally
     }
 
     // MARK: - 冻结上限（引擎按各 L 重跑）

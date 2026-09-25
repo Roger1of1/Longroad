@@ -58,9 +58,18 @@ struct UserReplayTests {
         }
     }
 
-    @Test("逐日推进的轨迹与一次全量 replay 的输出逐日相同")
+    @Test("逐日推进的轨迹与一次全量 replay 的输出逐日相同（整段一个锚点时；阶段 7 的逐日锚点见下一条）")
     func traceMatchesReplay() throws {
-        let (user, trace) = try #require(Self.traces.first { $0.trace.scenario == .acute })
+        let (user, fixture) = try #require(Self.traces.first { $0.trace.scenario == .acute })
+        // 夹具用户是有经期记录的女性：阶段 7 人群里她的锚点逐日在变（全量 replay 只能拿一个锚点），这里用全知锚点单跑一次急性注入。
+        var memo = CalibrationMemo()
+        let trace = fixture.anchorChanges == 0
+            ? fixture
+            : UserReplay.run(
+                user: user, scenario: .acute, effects: fixture.effects, calibrationSimulations: Self.simulations, memo: &memo,
+                anchors: .fixed(user.anchor)
+            )
+        #expect(trace.anchorChanges == 0)
         let seed = ReplaySeed.derive(population: Self.seed, user: user.traits.userIndex, stream: .engine)
         let replay = EngineRunner.replay(
             rows: trace.rows, profile: user.profile, seed: seed, calibrationSimulations: Self.simulations, anchor: user.anchor
@@ -76,6 +85,39 @@ struct UserReplayTests {
             #expect(output.kiviniemiTrigger == day.kiviniemiTrigger)
         }
         #expect(replay.snapshot.relabels == trace.finalRelabels)
+    }
+
+    @Test("生产引擎与实验室逐夜对拍（阶段 7 逐日锚点）：每天引擎看到的 LUTEAL = 当天锚点下生产序列器打的标签；没有锚点的用户与全知跑逐位相同")
+    func perDayAnchorsFollowEngineServiceSemantics() throws {
+        let tracked = Self.traces.first { $0.trace.scenario == .null && $0.user.traits.menstrual?.isTracked == true }
+        let (user, trace) = try #require(tracked)
+        #expect(user.traits.population == .phase7)
+        #expect(trace.anchorChanges > 5)
+        // 每一天引擎看到的 LUTEAL = 当天的锚点下生产序列器打的标签（行里的标签，外加急性层当夜追加的不含 LUTEAL）。
+        let schedule = user.anchorSchedule
+        let records = RecordAssembler.assemble(user: user, observations: PhysiologyModel.observe(user: user, effects: []))
+        let labeler = UserReplay.RowLabeler(records: records)
+        var cached: (anchor: MenstrualAnchor?, rows: [FeatureRow])?
+        var lutealDays = 0
+        for day in trace.days {
+            let anchor = schedule.anchor(night: day.night, nights: user.nights)
+            let rows = cached.flatMap { $0.anchor == anchor ? $0.rows : nil } ?? labeler.rows(anchor: anchor)
+            cached = (anchor, rows)
+            #expect(day.labels.contains(.luteal) == rows[day.row].labels.contains(.luteal), "第 \(day.row) 行")
+            if day.labels.contains(.luteal) { lutealDays += 1 }
+        }
+        #expect(lutealDays > 0)
+        // 男性：整段没有锚点，逐日锚点的跑法与全知跑法逐位相同。
+        let candidates = (0..<20).lazy.map {
+            SyntheticUser.generate(populationSeed: Self.seed, userIndex: $0, dayRange: 150...150)
+        }
+        let firstMale = candidates.first { $0.traits.sex == .male }
+        let male = try #require(firstMale)
+        var memoA = CalibrationMemo()
+        var memoB = CalibrationMemo()
+        let a = UserReplay.run(user: male, scenario: .null, effects: [], calibrationSimulations: 100, memo: &memoA)
+        let b = UserReplay.run(user: male, scenario: .null, effects: [], calibrationSimulations: 100, memo: &memoB, anchors: .fixed(nil))
+        #expect(a == b && a.anchorChanges == 0)
     }
 
     @Test("DayTrace 的 RHR 中位数与 MAD 复原出引擎喂给确认层的残差")
@@ -129,8 +171,10 @@ struct UserReplayTests {
             }
         }
         #expect(reds > 5)
-        // 不是空测：有轨迹上 2.2.0 的门（热夜皮温也算）会多报，也有轨迹上「无门」会多报。
-        #expect(hotNightWithheldTraces > 0)
+        // 不是空测：有轨迹上 2.2.0 的门（热夜皮温也算）会多报，也有轨迹上「无门」会多报。阶段 7 人群里默认套件唯一的 3 号用户
+        // 没有「热夜皮温单独开门」的夜（她的周期换成了 Bull 口径），这一条只在全量夹具（4 人）里核；规则本身由 `CUSUMVariantTests`
+        // 的手搭轨迹钉住（「R4 热夜：现行（2.3.0）不让急性层判为热夜的那一夜皮温开门，2.2.0 的门让」）。
+        #expect(hotNightWithheldTraces >= SlowTests.scale(quick: 0, full: 1))
         #expect(gateWithheldTraces > 2)
     }
 

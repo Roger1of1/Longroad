@@ -6,6 +6,8 @@ public struct UserOutcome: Sendable, Equatable {
     public let seedIndex: Int
     public let userIndex: Int
     public let cohort: UserTraits.Cohort
+    /// V 表的记录状态（阶段 7 Task 1；阶段 6 人群没有避孕这一类）。
+    public let recordStatus: CycleRecordStatus
     /// 平均每周饮酒夜数（按饮酒分层看红色率）。
     public let drinkingNightsPerWeek: Double
     public let days: Int
@@ -45,6 +47,10 @@ public struct UserOutcome: Sendable, Equatable {
     public let hrvTuning: [LongTermTrendSettings: HRVTuningTally]
     /// 两种 ln rMSSD 慢波动本身的幅度、时间尺度与 8 周前后差（配置里有对应空跑时）。
     public let hrvWander: [HRVWander.Shape: HRVWanderTally]
+    /// SRI 通道（阶段 7 Task 1 的 U 表；只在阶段 7 人群里算）。
+    public let sri: SRITally
+    /// 按记录状态 × 真实相位分格（阶段 7 Task 1 的 V 表；只在阶段 7 人群里算）。
+    public let cyclePhases: CyclePhaseTally
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -57,11 +63,19 @@ public struct UserOutcome: Sendable, Equatable {
         featureOutages: [ReplayScenario: FeatureOutage] = [:],
         slopeTiers: [ReplayScenario: SlopeTierTally] = [:], hrvChanges: [HRVChangeOutcome] = [],
         hrvLongTerm: HRVLongTermTally = HRVLongTermTally(), hrvVariants: [HRVLongTermVariant: HRVVariantTally] = [:],
-        hrvTuning: [LongTermTrendSettings: HRVTuningTally] = [:], hrvWander: [HRVWander.Shape: HRVWanderTally] = [:]
+        hrvTuning: [LongTermTrendSettings: HRVTuningTally] = [:], hrvWander: [HRVWander.Shape: HRVWanderTally] = [:],
+        recordStatus: CycleRecordStatus? = nil, sri: SRITally = SRITally(), cyclePhases: CyclePhaseTally = CyclePhaseTally()
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
         self.cohort = cohort
+        self.recordStatus = recordStatus ?? {
+            switch cohort {
+            case .male: .male
+            case .femaleTracked: .femaleTracked
+            case .femaleUntracked: .femaleUntracked
+            }
+        }()
         self.drinkingNightsPerWeek = drinkingNightsPerWeek
         self.days = days
         self.nullTallies = nullTallies
@@ -82,5 +96,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.hrvVariants = hrvVariants
         self.hrvTuning = hrvTuning
         self.hrvWander = hrvWander
+        self.sri = sri
+        self.cyclePhases = cyclePhases
     }
 }

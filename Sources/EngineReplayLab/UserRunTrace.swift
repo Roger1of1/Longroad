@@ -9,15 +9,18 @@ public struct UserRunTrace: Sendable, Equatable {
     public let rows: [FeatureRow]
     public let days: [DayTrace]
     public let finalRelabels: [Int: ContextLabel]
+    /// 回放过程中引擎锚点换了几次（阶段 7 的逐日锚点；阶段 6 人群恒为 0）。
+    public let anchorChanges: Int
 
     public init(
         scenario: ReplayScenario, effects: [InjectedEffect], rows: [FeatureRow], days: [DayTrace],
-        finalRelabels: [Int: ContextLabel]
+        finalRelabels: [Int: ContextLabel], anchorChanges: Int = 0
     ) {
         self.scenario = scenario
         self.effects = effects
         self.rows = rows
         self.days = days
         self.finalRelabels = finalRelabels
+        self.anchorChanges = anchorChanges
     }
 }

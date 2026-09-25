@@ -12,6 +12,8 @@ import VitalsCore
 /// - 饮酒：周末夜概率 ×2–4、假期 ×2.5（假期里的连续多夜饮酒正是规格 7.1 点名的残余误报来源）。
 /// - 训练：固定星期的白天 80% 概率训练、其余 5%；大强度课 strain ≈ 16，普通 ≈ 11.5，休息 ≈ 7。
 /// - 缺失：单夜随机缺、每年 1–6 次 1–3 夜的短缺口、每年 30% 概率一段 8–25 夜的长缺口；前 7 夜总是戴着。
+/// - 月经周期：阶段 6 人群按「均值 + 周期间 SD」、排卵固定在经期前 14 天；阶段 7 人群用 `BullCycleModel`（Bull 2019 的卵泡 / 黄体变异、
+///   无排卵、激素避孕、登记延迟，各自的随机流）。
 public enum LifePlanner {
 
     public static func plan(_ traits: UserTraits) -> SyntheticUser {
@@ -25,7 +27,18 @@ public enum LifePlanner {
         // —— 整段：暑假、出行、经期 ——
         let vacations = drawVacations(dates: dates, southern: traits.seasonal.southernHemisphere, generator: &g)
         let trips = drawTrips(days: days, years: years, perYear: traits.lifestyle.tripsPerYear, generator: &g)
-        let menstrualCycles = traits.menstrual.map { drawMenstrualCycles(days: days, traits: $0, generator: &g) } ?? []
+        // 旧口径的周期总是照抽（生活流的取数次数与人群版本无关，后面逐夜的噪声两个人群逐位相同）；阶段 7 人群改用
+        // `BullCycleModel` 从自己的流抽的周期（计划 Task 1），旧口径的这些数就不用了。
+        let legacyCycles = traits.menstrual.map { drawMenstrualCycles(days: days, traits: $0, generator: &g) } ?? []
+        let menstrualCycles: [MenstrualCycle]
+        if traits.population == .phase7, let reproductive = traits.reproductive {
+            var cycleGenerator = SeededGenerator(seed: ReplaySeed.derive(
+                population: traits.populationSeed, user: traits.userIndex, stream: .menstrualCycles
+            ))
+            menstrualCycles = BullCycleModel.cycles(days: days, profile: reproductive, generator: &cycleGenerator)
+        } else {
+            menstrualCycles = legacyCycles
+        }
 
         // —— 逐夜：行为与噪声（每夜取数次数固定）——
         var draws: [NightDraws] = []
@@ -134,13 +147,7 @@ public enum LifePlanner {
             ))
         }
 
-        let periodStarts = menstrualCycles.map { traits.firstNightDayNumber + $0.start }
-        return SyntheticUser(
-            traits: traits,
-            nights: plans,
-            periodStartDayNumbers: periodStarts,
-            cycleLengths: menstrualCycles.map(\.length)
-        )
+        return SyntheticUser(traits: traits, nights: plans, cycles: menstrualCycles)
     }
 
     /// 前几夜总是戴着：WHOOP 的首夜就是周期序列的起点（`FeatureRowBuilder` 从第一个周期开始建行）。
@@ -234,11 +241,12 @@ public enum LifePlanner {
         return cycles
     }
 
-    /// 黄体期权重：排卵（经期前 14 天）后 3 天爬升到 1，维持到经期前 2 天，最后两天 0.6、0.3，经期开始归 0。
+    /// 黄体期权重：排卵夜起 3 天爬升到 1，维持到经期前 2 天，最后两天 0.6、0.3，经期开始归 0；无排卵周期恒 0。
+    /// 排卵夜 = `MenstrualCycle.ovulationDay`：阶段 7 人群是开始 + 卵泡长（Bull 2019），阶段 6 人群是旧口径的经期前 14 天。
     static func lutealWeight(night: Int, cycles: [MenstrualCycle]) -> Double {
-        guard let cycle = cycles.last(where: { $0.start <= night }) else { return 0 }
+        guard let cycle = cycles.last(where: { $0.start <= night }), cycle.isOvulatory else { return 0 }
         let day = night - cycle.start
-        let ovulation = cycle.length - 14
+        let ovulation = cycle.ovulationDay
         switch day {
         case ..<ovulation:
             return 0

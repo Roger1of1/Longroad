@@ -18,15 +18,30 @@ public enum UserReplay {
     /// 不混进人群回放。要改这两项先重跑回放、对照 `docs/replay-results.md` 第 12 节。手机上的这两项由组合根从 App Group 设置注入
     ///（`HolidayRegion.calendar(settings:locale:)`、`ProfileSettings.whoopHardwareChanges`），`lr-inspect` 读拷下来的设置文件走同一条路。
     public static func rows(records: SyntheticRecords, anchor: MenstrualAnchor?) -> [FeatureRow] {
-        let mainSleeps = MainSleepIndex(sleeps: records.sleeps)
-        let unlabeled = FeatureRowBuilder.rows(
-            cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries,
-            appleDailies: records.appleDailies, labels: [:]
-        )
-        let labels = ContextLabelSequencer.labels(
-            cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries, rows: unlabeled, anchor: anchor
-        )
-        return unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
+        RowLabeler(records: records).rows(anchor: anchor)
+    }
+
+    /// 建一次无标签行与主睡眠索引，按锚点贴标签（阶段 7 的逐日锚点每换一次锚点重贴一次，走同一个生产序列器）。
+    struct RowLabeler {
+        let records: SyntheticRecords
+        let mainSleeps: MainSleepIndex
+        let unlabeled: [FeatureRow]
+
+        init(records: SyntheticRecords) {
+            self.records = records
+            mainSleeps = MainSleepIndex(sleeps: records.sleeps)
+            unlabeled = FeatureRowBuilder.rows(
+                cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries,
+                appleDailies: records.appleDailies, labels: [:]
+            )
+        }
+
+        func rows(anchor: MenstrualAnchor?) -> [FeatureRow] {
+            let labels = ContextLabelSequencer.labels(
+                cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries, rows: unlabeled, anchor: anchor
+            )
+            return unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
+        }
     }
 
     /// 行 → 生活计划夜。真实周期查表；占位行取前一行的夜 + 1。
@@ -64,6 +79,9 @@ public enum UserReplay {
     /// `levelFreezeCapDays`，建行、打标签、种子与校准预算全部相同，所以变体之间的差别只来自上限本身。
     /// `longTermTrend`：长期层专用趋势滤波器的设置（裁定 R-F3 的网格）；nil = 生产设置。它只动 ln rMSSD 的长期发现与 `hrvTrend`，
     /// 别的逐日输出与生产引擎逐位相同。
+    /// 锚点（阶段 7 Task 1）：`anchors` nil = 用户自己的 `anchorSchedule`（阶段 6 人群整段一个全知锚点，与改动前逐位相同；
+    /// 阶段 7 人群逐日按已登记的起点）。锚点一变就用生产序列器按新锚点重贴全部行的标签、写进快照，再推进当天——与 `EngineService`
+    /// 的增量路径同一语义（已处理过的天不重算）。`UserRunTrace.rows` 是最后一天的行。
     public static func run(
         user: SyntheticUser,
         scenario: ReplayScenario,
@@ -71,19 +89,27 @@ public enum UserReplay {
         calibrationSimulations: Int,
         memo: inout CalibrationMemo,
         freezeCap: LevelFreezeCapVariant? = nil,
-        longTermTrend: LongTermTrendSettings? = nil
+        longTermTrend: LongTermTrendSettings? = nil,
+        anchors: AnchorSchedule? = nil
     ) -> UserRunTrace {
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
         let records = RecordAssembler.assemble(user: user, observations: observations, data: scenario.data)
-        let anchor = user.anchor
-        let rows = rows(records: records, anchor: anchor)
-        let nightOfRow = nights(rows: rows, records: records)
-        let spans = daytimeSpans(rows: rows, records: records, data: scenario.data)
+        let schedule = anchors ?? user.anchorSchedule
+        let labeler = RowLabeler(records: records)
+        // 行与生活计划夜的对应、Apple 窗覆盖的白天只看周期号，与标签无关：按无标签行算一次。
+        let nightOfRow = nights(rows: labeler.unlabeled, records: records)
+        let spans = daytimeSpans(rows: labeler.unlabeled, records: records, data: scenario.data)
+        func anchor(atRow t: Int) -> MenstrualAnchor? {
+            schedule.anchor(night: nightOfRow.indices.contains(t) ? nightOfRow[t] : 0, nights: user.nights)
+        }
+        var currentAnchor = anchor(atRow: 0)
+        var rows = labeler.rows(anchor: currentAnchor)
+        var anchorChanges = 0
         let profile = user.profile
         let rhrOptions = BaselineOptions.forProfile(profile).restricted(to: [.sleepRHR])
         let seed = ReplaySeed.derive(population: user.traits.populationSeed, user: user.traits.userIndex, stream: .engine)
         var snapshot = EngineSnapshot.initial(
-            profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
+            profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: currentAnchor
         )
         let trendSettings = longTermTrend ?? .production
         let capDays: Int?
@@ -99,6 +125,16 @@ public enum UserReplay {
         var days: [DayTrace] = []
         days.reserveCapacity(rows.count)
         for t in rows.indices {
+            // 逐日锚点：变了就按新锚点重贴标签、写进快照（`EngineService` 增量路径的 `snapshot.anchor = anchor`）。
+            if !schedule.isFixed {
+                let today = anchor(atRow: t)
+                if today != currentAnchor {
+                    currentAnchor = today
+                    rows = labeler.rows(anchor: today)
+                    snapshot.anchor = today
+                    anchorChanges += 1
+                }
+            }
             // 第 0 步的重置按主通道滤波器到 t−1 为止的连续缺失判（`EngineRunner` 第 0 步）；冷启动重置把 h 打回起点。
             let gateMissing = snapshot.filters[EngineParameters.Runner.gateFeatureKey]?.consecutiveMissing ?? 0
             let reset = ColdStartGate.resetKind(consecutiveMissingDays: gateMissing)
@@ -155,6 +191,8 @@ public enum UserReplay {
                     : nil
             ))
         }
-        return UserRunTrace(scenario: scenario, effects: effects, rows: rows, days: days, finalRelabels: snapshot.relabels)
+        return UserRunTrace(
+            scenario: scenario, effects: effects, rows: rows, days: days, finalRelabels: snapshot.relabels, anchorChanges: anchorChanges
+        )
     }
 }
