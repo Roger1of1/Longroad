@@ -118,7 +118,8 @@ struct InsightsServiceTests {
         #expect(report.action == InsightsInputsBuilder.actionLine(decision))
         #expect(report.action?.actionKey == ActionID.easyDay.rawValue && report.action?.parameter == nil)
         #expect(report.dataNotes == [
-            DataNote(kind: .crossSourceShifted), DataNote(kind: .deviceChanged, since: LocalDay(date: Fixture.at(day: -3, hour: 12), calendar: Fixture.calendar)),
+            DataNote(kind: .crossSourceShifted, value: 8, unit: .beatsPerMinute, since: LocalDay(year: 2026, month: 2, day: 20)),
+            DataNote(kind: .deviceChanged, since: LocalDay(date: Fixture.at(day: -3, hour: 12), calendar: Fixture.calendar)),
         ])
         #expect(report.versions == InsightsService.currentVersions)
         #expect(report.haze == core.haze && report.readiness == core.readiness && report.confidence == core.confidence)
@@ -135,6 +136,50 @@ struct InsightsServiceTests {
         let service = InsightsService(store: store, sources: Sources(store: store).sources, preferences: makeDefaults(), now: { Date() })
         #expect(await service.afterSettlement(cycleID: CycleID("c0")) == nil)
         #expect(try await store.events(kind: DailyReport.eventKind).isEmpty)
+    }
+
+    /// 跨源状态（阶段 7 Task 5）。
+    private static func crossSource(_ state: CrossSourceRHRState, unusual: Bool = false) -> CrossSourceRHRStatus {
+        CrossSourceRHRStatus(latestDate: "2026-03-01", recentDifferences: [], state: state, unusualOffset: unusual)
+    }
+
+    private static func notes(_ status: CrossSourceRHRStatus?) -> [DataNote] {
+        InsightsInputsBuilder.dataNotes(
+            crossSource: status, hardwareChanges: [], day: LocalDay(year: 2026, month: 3, day: 1), calendar: Calendar.deterministic(offset: 0)
+        )
+    }
+
+    @Test("数据说明 · 跨源学习期：learning → crossSourceLearning（不填日子）")
+    func crossSourceLearning() {
+        #expect(Self.notes(Self.crossSource(.learning(daysWithDifference: 12))) == [DataNote(kind: .crossSourceLearning)])
+    }
+
+    @Test("数据说明 · 跨源重学：relearning 按学习期说，since = 重学的第一天；日期解不开不填")
+    func crossSourceRelearning() {
+        #expect(Self.notes(Self.crossSource(.relearning(since: "2026-02-10")))
+            == [DataNote(kind: .crossSourceLearning, since: LocalDay(year: 2026, month: 2, day: 10))])
+        #expect(Self.notes(Self.crossSource(.relearning(since: "2026-02-30"))) == [DataNote(kind: .crossSourceLearning)])
+    }
+
+    @Test("数据说明 · 跨源偏了：shifted → crossSourceShifted，value = 近 14 天中位差 − 学到的偏移（bpm），since = 成立的第一天")
+    func crossSourceShifted() {
+        let status = Self.crossSource(.shifted(since: "2026-02-15", offset: 5, band: 0...10, recentMedian: 13.5))
+        #expect(Self.notes(status) == [
+            DataNote(kind: .crossSourceShifted, value: 8.5, unit: .beatsPerMinute, since: LocalDay(year: 2026, month: 2, day: 15)),
+        ])
+        #expect(status.suppressesRHRAlerts)
+    }
+
+    @Test("数据说明 · 跨源一致 → 不说；偏移不寻常 → 另加 crossSourceUnusualOffset（value = 学到的偏移），与偏了可以同时出现")
+    func crossSourceUnusualOffset() {
+        #expect(Self.notes(Self.crossSource(.consistent(offset: 4, band: -1...9))).isEmpty)
+        #expect(Self.notes(Self.crossSource(.consistent(offset: 28, band: 23...33), unusual: true))
+            == [DataNote(kind: .crossSourceUnusualOffset, value: 28, unit: .beatsPerMinute)])
+        #expect(Self.notes(Self.crossSource(.shifted(since: "2026-02-15", offset: 28, band: 23...33, recentMedian: 40), unusual: true)) == [
+            DataNote(kind: .crossSourceShifted, value: 12, unit: .beatsPerMinute, since: LocalDay(year: 2026, month: 2, day: 15)),
+            DataNote(kind: .crossSourceUnusualOffset, value: 28, unit: .beatsPerMinute),
+        ])
+        #expect(Self.notes(nil).isEmpty, "读不到跨源状态 → 不说")
     }
 
     @Test("数据说明：跨源一致、没换设备 → 空；换设备早于 28 天 → 不说；恰在第 28 天 → 说")
