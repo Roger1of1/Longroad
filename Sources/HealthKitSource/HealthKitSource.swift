@@ -42,12 +42,15 @@ public actor HealthKitSource {
     /// 认不出设备的 Apple 设备来源（`SourceCategory.otherAppleDevice`）照常被白名单挡掉，但记一条 notice——实地核对 1 之前步速来源
     /// 就是这样无声消失的。DEBUG 构建另把每个量的来源分类逐条记下（`HealthSourceReportRow.logLine`，不含健康数值与设备 UUID），
     /// 供实机核对 `docs/field-validation.md` 第 5b 项。
+    ///
+    /// 阶段 7 Task 4 的补充量（`HealthQuantity.isSupplementary`）枚举来源出错时按「没有来源」处理、记一条 notice，不让整次刷新失败
+    ///（裁定 R-P7-G3：升级后还没弹过新读项的授权页、或用户没允许，原有的量照常）；锁屏照抛。
     public func refreshSourceCache() async throws {
         var cache: [HealthQuantity: [SourceDescriptor]] = [:]
         var raw: [HealthQuantity: [SourceDescriptor]] = [:]
         var seen: Set<SourceDescriptor> = []
         for quantity in HealthQuantity.allCases {
-            let sources = try await querying.sources(forQuantity: quantity)
+            let sources = try await enumerateSources(quantity)
             seen.formUnion(sources)
             raw[quantity] = sources
             cache[quantity] = SourceAllowlist.filter(sources, for: quantity)
@@ -65,6 +68,21 @@ public actor HealthKitSource {
             logger.debug("来源：\(row.logLine, privacy: .public)")
         }
         #endif
+    }
+
+    /// 一个量的原始来源。补充量出错（锁屏除外）归空列表，见 `refreshSourceCache()`。
+    private func enumerateSources(_ quantity: HealthQuantity) async throws -> [SourceDescriptor] {
+        guard quantity.isSupplementary else { return try await querying.sources(forQuantity: quantity) }
+        do {
+            return try await querying.sources(forQuantity: quantity)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
+        } catch {
+            logger.notice(
+                "\(quantity.rawValue, privacy: .public) 的来源枚举失败，按没有来源处理（只影响这个补充量）：\(String(describing: error), privacy: .public)"
+            )
+            return []
+        }
     }
 
     /// WHOOP 是否在往 Health 写步数。规格 4.4：存在则在长期页提示用户关闭。
@@ -125,12 +143,22 @@ public actor HealthKitSource {
         }
     }
 
+    /// 阶段 7 Task 4 起每条带元数据（活动类别、平均 METs、气温、活动能量；只读出来，不进引擎）。DEBUG 构建逐条记下哪几项读到了
+    ///（只写有 / 无与类别，不写数值），供实机核对 `docs/field-validation.md` 第 5d 项。
     public func appleWorkouts(from: Date, to: Date) async throws -> [WorkoutRecord] {
         guard let allowed = workoutSourceCache else {
             throw HealthSourceError.sourceCacheNotReady
         }
         guard !allowed.isEmpty else { return [] }
-        return try await querying.workouts(from: from, to: to, allowedSources: allowed)
+        let records = try await querying.workouts(from: from, to: to, allowedSources: allowed)
+        #if DEBUG
+        for record in records {
+            logger.debug(
+                "锻炼元数据：\(record.sport ?? "—", privacy: .public) → \(record.activityKind?.rawValue ?? "—", privacy: .public)，METs \(record.averageMETs == nil ? "无" : "有", privacy: .public)、气温 \(record.weatherTemperatureCelsius == nil ? "无" : "有", privacy: .public)、活动能量 \(record.activeEnergyKilocalories == nil ? "无" : "有", privacy: .public)"
+            )
+        }
+        #endif
+        return records
     }
 
     // MARK: - Apple 日聚合（规格 4.2 / 4.3 / 4.4）
@@ -149,8 +177,14 @@ public actor HealthKitSource {
     /// - `walkingSpeed`：窗口内均值（契约 `FeatureRow.walkingSpeed` 是当日均值，不是末次样本）。
     /// - `vo2Max`：窗口起点所在日历日的最新一条估计。VO2 max 由户外走跑徒步产生（规格 4.2），
     ///   不会出现在午夜后到入睡前的那一小段里，按日历日取足够。
-    /// - `heartSampleCount`：见 `heartSampleBucketCount(from:to:)`。
+    /// - `heartSampleCount`：见 `heartRateBucketTable(from:to:)`。
     /// - `restingHeartRate`：窗口起点所在当地日的日间静息心率终值，`fetchedAt` 当定稿判断的「现在」，见 `finalRestingHeartRate(on:now:)`。
+    ///
+    /// 阶段 7 Task 4 的五个补充字段（只落库，不进引擎）与上面六个一起并发发出、排在它们之后取：
+    /// - `zeroStepHeartRate` / `zeroStepBucketCount`：**复用**心率桶数的那张 5 分钟心率桶表（不再多查一次心率），另查一张同栅格的
+    ///   步数桶表，交 `ZeroStepHeartRate.aggregate`。没有手表心率来源时不查步数桶、两者都是 nil。
+    /// - `walkingHeartRateAverage` / `heartRateRecovery`：窗内手表样本的均值；`pushCount`：窗内手表推动次数的总和。
+    /// 补充字段的查询出错只让它自己为 nil（记 notice），不让整条记录抛错（裁定 R-P7-G3）；锁屏照抛，整条留到下次。
     public func appleDaily(
         for cycleID: CycleID, window: Range<Date>, fetchedAt: Date
     ) async throws -> AppleDailyRecord {
@@ -158,11 +192,21 @@ public actor HealthKitSource {
         async let standTotal = windowTotal(.appleStandTime, window: window)
         async let speedAverage = windowAverage(.walkingSpeed, window: window)
         async let vo2Latest = latestSample(.vo2Max, on: window.lowerBound)
-        async let bucketCount = heartSampleBucketCount(from: window.lowerBound, to: window.upperBound)
+        async let heartTable = heartRateBucketTable(from: window.lowerBound, to: window.upperBound)
         async let restingFinal = finalRestingHeartRate(on: window.lowerBound, now: fetchedAt)
+        async let zeroStepSteps = zeroStepStepTable(window: window)
+        async let walkingHeartRate = supplementary(.walkingHeartRateAverage, window: window, summing: false)
+        async let recovery = supplementary(.heartRateRecoveryOneMinute, window: window, summing: false)
+        async let pushes = supplementary(.pushCount, window: window, summing: true)
         let (steps, standMinutes, walkingSpeed, vo2Max, heartBuckets, restingHeartRate) = try await (
-            stepsTotal, standTotal, speedAverage, vo2Latest, bucketCount, restingFinal
+            stepsTotal, standTotal, speedAverage, vo2Latest, heartTable, restingFinal
         )
+        let (stepBuckets, walkingHeartRateAverage, heartRateRecovery, pushCount) = try await (
+            zeroStepSteps, walkingHeartRate, recovery, pushes
+        )
+        let zeroStep = heartBuckets.flatMap { heart in
+            stepBuckets.map { ZeroStepHeartRate.aggregate(heartRate: heart, steps: $0, window: window) }
+        }
         return AppleDailyRecord(
             cycleID: cycleID,
             windowStart: window.lowerBound, windowEnd: window.upperBound,
@@ -170,10 +214,52 @@ public actor HealthKitSource {
             walkingSpeed: walkingSpeed,
             vo2Max: vo2Max,
             standHours: standMinutes.map { $0 / Self.minutesPerHour },
-            heartSampleCount: heartBuckets,
+            heartSampleCount: heartBuckets?.count,
             fetchedAt: fetchedAt,
-            restingHeartRate: restingHeartRate
+            restingHeartRate: restingHeartRate,
+            zeroStepHeartRate: zeroStep?.heartRate,
+            zeroStepBucketCount: zeroStep?.bucketCount,
+            walkingHeartRateAverage: walkingHeartRateAverage,
+            heartRateRecovery: heartRateRecovery,
+            pushCount: pushCount
         )
+    }
+
+    /// 零步心率要的步数桶表（与心率桶同一栅格：锚在窗起点、5 分钟）。没有手表心率来源（零步心率本来就算不出，不白查）或没有步数来源
+    ///（分不出零步与没数据）时 nil。它是补充字段的输入：出错同 `supplementary` 归 nil，锁屏照抛。
+    private func zeroStepStepTable(window: Range<Date>) async throws -> [Date: Double]? {
+        guard try !allowedSources(for: .heartRate).isEmpty else { return nil }
+        let allowed = try allowedSources(for: .stepCount)
+        guard !allowed.isEmpty else { return nil }
+        do {
+            return try await querying.bucketStatistics(
+                quantity: .stepCount, from: window.lowerBound, to: window.upperBound,
+                bucketLength: Self.heartRateBucketLength, allowedSources: allowed
+            )
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
+        } catch {
+            logger.notice("零步心率的步数桶查询失败，零步心率按缺失：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// 补充量（`HealthQuantity.isSupplementary`）在窗内的一次统计：`summing` 为真取总和（累计量：推动次数），否则取均值（离散量）。
+    /// 没有白名单内的来源时 nil、不发查询（不记 notice：多数人没有推动次数，每天记一条只是噪声）；查询出错记 notice、归 nil；
+    /// 锁屏照抛（裁定 R-P7-G3）。
+    private func supplementary(_ quantity: HealthQuantity, window: Range<Date>, summing: Bool) async throws -> Double? {
+        let allowed = try allowedSources(for: quantity)
+        guard !allowed.isEmpty else { return nil }
+        do {
+            return summing
+                ? try await querying.sum(quantity: quantity, from: window.lowerBound, to: window.upperBound, allowedSources: allowed)
+                : try await querying.average(quantity: quantity, from: window.lowerBound, to: window.upperBound, allowedSources: allowed)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
+        } catch {
+            logger.notice("\(quantity.rawValue, privacy: .public) 查询失败，这个补充字段按缺失：\(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// `day` 所在当地日 D（`calendar`）的 Apple Watch 日间静息心率终值（规格 4.2 / 4.4；阶段 4 Task 6）。
@@ -216,13 +302,12 @@ public actor HealthKitSource {
         ))
     }
 
-    /// `[from, to)` 内有 Apple Watch 心率样本的 5 分钟桶数（规格 4.4 的佩戴时长代理，R-16-1）：
-    /// 心率 5 分钟桶均值表里有样本的桶数（`HealthQuerying.bucketStatistics` 只回有样本的桶）。
+    /// `[from, to)` 内 Apple Watch 心率的 5 分钟桶均值表（只含有样本的桶，`HealthQuerying.bucketStatistics`）。
+    /// 它的条数就是佩戴时长代理 `heartSampleCount`（规格 4.4，R-16-1）；阶段 7 Task 4 起同一张表还给零步心率用，不再多查一次。
     ///
-    /// 没有白名单内的手表来源时返回 nil（读不到），有来源但区间内一个桶都没有时返回 0
-    /// （没戴或没同步）—— 两者必须分开，否则「根本读不到」会被记成「佩戴不足」
-    /// （承接清单第一节第 3 条、第二节隐患 1）。
-    private func heartSampleBucketCount(from: Date, to: Date) async throws -> Int? {
+    /// 没有白名单内的手表来源时返回 nil（读不到），有来源但区间内一个桶都没有时返回空表（桶数 0：没戴或没同步）——
+    /// 两者必须分开，否则「根本读不到」会被记成「佩戴不足」（承接清单第一节第 3 条、第二节隐患 1）。
+    private func heartRateBucketTable(from: Date, to: Date) async throws -> [Date: Double]? {
         let allowed = try allowedSources(for: .heartRate)
         guard !allowed.isEmpty else {
             logger.notice("heartRate 没有可用来源，桶数不可用")
@@ -231,7 +316,7 @@ public actor HealthKitSource {
         return try await querying.bucketStatistics(
             quantity: .heartRate, from: from, to: to,
             bucketLength: Self.heartRateBucketLength, allowedSources: allowed
-        ).count
+        )
     }
 
     // MARK: - 睡眠观察者过滤（规格 11.4 触发 1；阶段 3 Task 11，承接清单第一节第 7 条）

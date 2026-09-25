@@ -22,23 +22,15 @@ public struct HealthKitProfileReader: HealthProfileReading {
         self.calendar = calendar
     }
 
-    /// 读档案三项要申请的读权限。特征类型（性别、生日）与月经记录都是只读。
-    public static var readTypes: Set<HKObjectType> {
-        [
-            HKCharacteristicType(.biologicalSex),
-            HKCharacteristicType(.dateOfBirth),
-            HKCategoryType(.menstrualFlow),
-        ]
-    }
-
-    /// 申请 `readTypes` 的读权限。HealthKit 对特征类型不隐藏「拒绝」——之后读性别 / 生日会抛授权错误，
-    /// 组合根把它当「档案缺失」处理。
-    public func requestAuthorization() async throws {
-        try await store.requestAuthorization(toShare: [], read: Self.readTypes)
-    }
+    // 读权限不在这里申请：授权页的全部读项在 `HealthReadItem`（阶段 7 Task 4，裁定 R-P7-G1），app 的授权器一次申请。
+    // HealthKit 对特征类型不隐藏「拒绝」——之后读性别 / 生日会抛授权错误，组合根把它当「档案缺失」处理。
 
     public func biologicalSex() throws -> Sex? {
         Self.sex(from: try store.biologicalSex().biologicalSex)
+    }
+
+    public func wheelchairUse() throws -> Bool? {
+        Self.usesWheelchair(from: try store.wheelchairUse().wheelchairUse)
     }
 
     /// 未填生日时 HealthKit 抛 `HKError.errorNoData`，归 nil；授权错误等其它错误照抛。
@@ -93,6 +85,16 @@ public struct HealthKitProfileReader: HealthProfileReading {
         case .female: .female
         case .male: .male
         case .notSet, .other: nil
+        @unknown default: nil
+        }
+    }
+
+    /// HealthKit 的三值轮椅使用 → 可选布尔。`.notSet` 是 nil（没填不等于不用轮椅；怎么解读由 `UserProfileBuilder.usesWheelchair` 定）。
+    static func usesWheelchair(from value: HKWheelchairUse) -> Bool? {
+        switch value {
+        case .yes: true
+        case .no: false
+        case .notSet: nil
         @unknown default: nil
         }
     }

@@ -71,6 +71,11 @@
 | 血压数值 | HealthKit `bloodPressureSystolic/Diastolic` | 仅当用户有袖带且 30 日内 ≥3 次读数 |
 | 月经周期（可选） | HealthKit `menstrualFlow` | 仅用于状态模型的周期相位项 |
 | 日间 HRV（iOS 27 起 Apple 每 5 分钟采样） | HealthKit `heartRateVariabilityRMSSD`，来源 Apple Watch | 第一版**不入模**，只记录；第二版作为协变量候选 |
+| 步行平均心率、一分钟心率恢复（阶段 7） | HealthKit `walkingHeartRateAverage` / `heartRateRecoveryOneMinute`，来源 Apple Watch | 白天窗内样本均值，随 Apple 日聚合落库；**只落库、不入模**，心肺长期通道（阶段 7 T18）才用 |
+| 轮椅使用、推动次数（阶段 7） | HealthKit 特征 `wheelchairUse`；`pushCount`，来源 Apple Watch | 轮椅使用只进档案事实、不进引擎档案；推动次数为白天窗内总和，随日聚合落库；身体年龄（阶段 7 T7）才用 |
+| 白天零步心率（阶段 7） | HealthKit `heartRate` 与 `stepCount` 的 5 分钟桶（与佩戴时长代理共用那张心率桶表） | 白天窗内有手表心率、没有步数（或步数和为 0）的桶的心率中位，≥ 24 桶才给值，桶数照记；随日聚合落库、不入模，「只确认」通道（阶段 7 T13）才用 |
+| 锻炼元数据（阶段 7） | Apple Watch 锻炼的 `HKMetadataKeyAverageMETs`、`HKMetadataKeyWeatherTemperature`（换算 °C）、活动能量、活动类型查表 | 随锻炼记录现查、不落库；身体年龄的非步数当量与 VO2 max 高温剔除（阶段 7 T7）才用 |
+| 生殖健康（避孕、妊娠、哺乳） | —（推迟：owner 尚未批准读取，阶段 7 计划裁定 R-P7-G1） | 批准后只在本机、不落库、不进导出与诊断；与 `menstrualFlow` 一样不过来源白名单 |
 
 **删除的来源**：Apple 腕温（不戴睡永远为空）、Apple SDNN（MAPE 约 29%，LoA ±45 ms，不可作基线）、Apple 日间 RHR（不进入任何基线与年龄换算，仅作急性预警的"只确认不触发"旁证通道）、HealthKit 里 WHOOP 写入的睡眠/RHR/呼吸率/SpO2 副本（一律忽略，从 API 取）。
 

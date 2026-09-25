@@ -7,22 +7,8 @@ import os
 ///
 /// 不直接捕获某个 `TriggerHub`：档案变化时组合根会重建中枢，捕获旧中枢会让交付继续进旧的编排器与会话服务、并发结算的合并失效。
 /// `HealthKitBackgroundDelivery.observers` 已保证每条路径都调 `completionHandler`（`defer`）；本类型只负责持有查询对象
-///（`HKObserverQuery` 不持有就会被释放、停止交付）。读权限由组合根与档案三项合在一张授权页里申请。
+///（`HKObserverQuery` 不持有就会被释放、停止交付）。读权限由组合根按 `HealthReadItem` 一张授权页申请（`HealthKitAuthorizer`）。
 actor HealthObserverAdapter {
-    /// 场景与结算读的全部类型（档案三项在 `HealthKitProfileReader.readTypes`）。
-    static var readTypes: Set<HKObjectType> {
-        [
-            HKQuantityType(.heartRate),
-            HKQuantityType(.stepCount),
-            HKQuantityType(.appleStandTime),
-            HKQuantityType(.walkingSpeed),
-            HKQuantityType(.vo2Max),
-            HKQuantityType(.restingHeartRate),
-            HKCategoryType(.sleepAnalysis),
-            HKObjectType.workoutType(),
-        ]
-    }
-
     private let store: HKHealthStore
     private let onUpdate: @Sendable (String) async -> Void
     private let delivery = HealthKitBackgroundDelivery()

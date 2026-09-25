@@ -57,7 +57,10 @@ public enum SourceAllowlist {
         }
     }
 
-    /// 每个量的合法来源。依据规格 4.2 的来源表。
+    /// 每个量的合法来源。依据规格 4.2 的来源表（阶段 7 Task 4 的三个新量按同一设备口径：手表）。
+    ///
+    /// 类别类型不在这里：月经记录（`menstrualFlow`）本来就是用户在健康 app 手记或经期 app 写入，**不过**白名单
+    ///（`HealthQuerying.menstrualFlowDays`）；以后加的生殖健康三类（裁定 R-P7-G1 推迟）同一处理。
     public static func isAllowed(_ category: SourceCategory, for quantity: HealthQuantity) -> Bool {
         switch quantity {
         case .stepCount:
@@ -79,6 +82,12 @@ public enum SourceAllowlist {
             // 规格 4.5：WHOOP 往 Health 写锻炼与睡眠时段的心率。桶数是「手表戴了多久」
             // 的代理，混进 WHOOP 的样本会让没戴手表的日子也显得佩戴充足。iPhone 自己不测心率
             //（耳机测的心率经 iPhone 写入，同样不算手表佩戴）。
+            return category == .appleWatch
+        case .walkingHeartRateAverage, .heartRateRecoveryOneMinute:
+            // 阶段 7 Task 4：两者都由手表在走路 / 锻炼时算出；第三方 app 可写同名类型（口径不明），WHOOP 不写。锁死在手表。
+            return category == .appleWatch
+        case .pushCount:
+            // 阶段 7 Task 4：轮椅推动只有手表在轮椅模式下计（iPhone 不计）；第三方 app 的写入不收。
             return category == .appleWatch
         }
     }

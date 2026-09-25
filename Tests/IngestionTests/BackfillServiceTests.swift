@@ -475,12 +475,25 @@ struct BackfillServiceTests {
         #expect(try await all(store).dailies == 89)
     }
 
-    /// 实地核对 1 之后的库：来源分类重读已经做过。只测另外两项修订时用它隔离开——否则下一次触发先把全部日聚合整条重读一遍，
-    /// 调用次数与返回的计数都混进这一项（它自己的行为见「来源分类重读」几个用例）。
+    /// 实地核对 1 之后的库：来源分类重读已经做过（阶段 7 Task 4 起连同补充字段重读）。只测另外两项修订时用它隔离开——否则下一次触发
+    /// 先把全部日聚合整条重读一遍，调用次数与返回的计数都混进这一项（它们自己的行为见「来源分类重读」「补充字段重读」几个用例）。
     private func markAppleSourcesRevised(_ store: VitalsStore) async throws {
         let stored = try #require(try await store.loadState(featureKey: BackfillService.featureKey))
         var progress = try JSONDecoder().decode(BackfillProgress.self, from: stored.data)
         progress.appleSourceRevision = BackfillPlanner.appleSourceRevision
+        progress.appleFieldsRevision = BackfillPlanner.appleFieldsRevision
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        try await store.saveState(
+            featureKey: BackfillService.featureKey, payload: encoder.encode(progress), engineVersion: stored.engineVersion, at: .distantPast
+        )
+    }
+
+    /// 补充字段重读（阶段 7 Task 4）已经做过：只测来源分类重读的断点时用它隔离开。
+    private func markAppleFieldsRevised(_ store: VitalsStore) async throws {
+        let stored = try #require(try await store.loadState(featureKey: BackfillService.featureKey))
+        var progress = try JSONDecoder().decode(BackfillProgress.self, from: stored.data)
+        progress.appleFieldsRevision = BackfillPlanner.appleFieldsRevision
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         try await store.saveState(
@@ -787,6 +800,8 @@ struct BackfillServiceTests {
         }
         await health.setWalkingSpeed(1.3)
         await health.setFetchStamp(Self.now)
+        // 只看来源分类重读的断点：补充字段重读（阶段 7 Task 4）在来源分类重读被打断过之后不跳过，会再把全部读一遍，这里先记成已做。
+        try await markAppleFieldsRevised(store)
         let targets = BackfillPlanner.appleSourceTargets(
             dailies: try await store.appleDailies(from: .distantPast, to: .distantFuture), after: nil
         )
@@ -855,6 +870,8 @@ struct BackfillServiceTests {
         #expect(decoded.restingHeartRateRevision == nil)
         #expect(decoded.appleSourceRevision == nil)
         #expect(decoded.appleSourceCursor == nil)
+        #expect(decoded.appleFieldsRevision == nil)
+        #expect(decoded.appleFieldsCursor == nil)
         #expect(decoded.phase == .completed)
     }
 

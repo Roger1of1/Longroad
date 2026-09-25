@@ -187,6 +187,8 @@ actor FakeBackfillHealth: HealthSummarising {
     private(set) var walkingSpeed: Double? = 1.3
     /// 读这几个周期时像锁屏一样抛 `protectedDataUnavailable`（模拟重读读到一半锁屏；按周期而不是按调用次数，与并发的先后无关）。
     private(set) var lockedCycles: Set<CycleID> = []
+    /// 读到的步行平均心率（阶段 7 Task 4 的补充字段之一，代表五个）。缺省 nil：模拟这一版之前读的记录（没有补充字段）。
+    private(set) var walkingHeartRateAverage: Double?
 
     func setLocked(_ locked: Bool) { self.locked = locked }
     func setWalkingSpeed(_ value: Double?) { walkingSpeed = value }
@@ -194,6 +196,7 @@ actor FakeBackfillHealth: HealthSummarising {
     func setRestingHeartRate(_ value: Double?) { restingHeartRate = value }
     func setSourceCacheReady(_ ready: Bool) { sourceCacheReady = ready }
     func setFetchStamp(_ stamp: Date?) { fetchStamp = stamp }
+    func setWalkingHeartRateAverage(_ value: Double?) { walkingHeartRateAverage = value }
 
     func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
         calls.append(cycleID)
@@ -207,7 +210,8 @@ actor FakeBackfillHealth: HealthSummarising {
         return AppleDailyRecord(
             cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,
             steps: 8_000, walkingSpeed: walkingSpeed, vo2Max: nil, standHours: 11,
-            heartSampleCount: 140, fetchedAt: fetchStamp ?? window.upperBound, restingHeartRate: restingHeartRate
+            heartSampleCount: 140, fetchedAt: fetchStamp ?? window.upperBound, restingHeartRate: restingHeartRate,
+            walkingHeartRateAverage: walkingHeartRateAverage
         )
     }
 

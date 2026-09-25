@@ -80,6 +80,13 @@ struct UserProfileBuilderTests {
         #expect(profile.menstrualCycleLengthDays == nil)
     }
 
+    @Test("轮椅使用（阶段 7 Task 4）：只有明确设了「是」才按轮椅用户算；没设置 / 未授权（nil）与「否」都按步数照常")
+    func wheelchairOnlyWhenExplicitlySet() {
+        #expect(UserProfileBuilder.usesWheelchair(true))
+        #expect(!UserProfileBuilder.usesWheelchair(false))
+        #expect(!UserProfileBuilder.usesWheelchair(nil))
+    }
+
     @Test("周期长度越界归 nil", arguments: [(15.0, nil), (60.0, nil), (28.0, 28.0), (20.0, 20.0), (45.0, 45.0)] as [(Double, Double?)])
     func cycleLengthOutOfRangeIsNil(input: Double, expected: Double?) throws {
         let date = try noon(2026, 6, 15, in: utc)

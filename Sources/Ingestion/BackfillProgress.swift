@@ -85,6 +85,13 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
     public var appleSourcesRevised: Int?
     /// 来源分类重读的断点（锁屏打断后从这里接着读）；nil = 从头。记下版本时清空。
     public var appleSourceCursor: BackfillDailyCursor?
+    /// 库里的日聚合已按哪一版补过补充字段（`BackfillPlanner.appleFieldsRevision`，阶段 7 Task 4）；nil = 还没补过
+    ///（这一版之前的进度行没有这个键）。回填完成或不需要之后，版本不等就把全部日聚合重读一次、只写补充字段。
+    public var appleFieldsRevision: Int?
+    /// 补充字段重读累计写入（补充字段有变化）的日聚合条数。
+    public var appleFieldsRevised: Int?
+    /// 补充字段重读的断点（同 `appleSourceCursor`）；nil = 从头。记下版本时清空。
+    public var appleFieldsCursor: BackfillDailyCursor?
     /// 解锁补齐（阶段 5 R-P5-B7，`BackfillService.rearm()`）重开的回填：窗口起点至少回到这个时刻（库里最新周期开始 − 48 h），
     /// 窗口在第一页之前重新对齐时也保留它（`BackfillPlanner.catchUpWindowStart`）。nil = 首次回填（窗口就是近 90 天）。
     public var catchUpFloor: Date?

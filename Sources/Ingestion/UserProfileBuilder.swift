@@ -36,6 +36,13 @@ public enum UserProfileBuilder {
         return age >= 0 ? age : nil
     }
 
+    /// 健康 app 的轮椅使用（`HealthProfileReading.wheelchairUse`，阶段 7 Task 4）→ 身体年龄按不按轮椅用户算（T7 才消费）。
+    /// 只有明确设了「是」才算；没设置、未授权或读失败（nil）按不用轮椅——步数照常是活动量，这正是没有这项读取之前的行为，
+    /// 不会因为一个空着的设置把走路的人改按推动次数算。`UserProfile` 不加字段：引擎档案不变，增量路径不受影响。
+    public static func usesWheelchair(_ reading: Bool?) -> Bool {
+        reading == true
+    }
+
     /// sex 或 dob 缺失 → nil（组合根显示「请在健康 app 设置生日与性别」，不用默认值冒充）。
     /// `ageYears` 传 `Double(整年)`；周期长度越出 `menstrualCycleLengthRange` 归 nil。
     public static func profile(

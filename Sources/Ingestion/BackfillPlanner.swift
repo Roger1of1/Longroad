@@ -13,6 +13,8 @@ public enum BackfillPlanner {
     public static let coverageToleranceDays = 7
     /// 裁定值，规格未给：HealthKit 日聚合同时在飞的周期数上限。每个周期是 5 个并发的统计查询（`HealthKitSource.appleDaily`），
     /// 4 个周期 = 20 个 healthd 往返在飞，90 个周期约 23 批；再多只是在 healthd 里排队，还会拉高后台唤醒时的内存峰值。（2026-09-23）
+    /// 阶段 7 Task 4 起每个周期另有至多 4 个补充字段的查询（零步心率的步数桶、步行心率、心率恢复；推动次数没有手表来源时不发），
+    /// 都是轻量的统计查询，上限不变；实机回填耗时见 `docs/field-validation.md` 第 16 项。
     public static let healthConcurrency = 4
 
     /// 裁定值，规格未给：同一处 WHOOP 请求连续被拒这么多次（`WhoopReadError.rejected`，每次触发一次）→ 丢掉游标、这一类从最新一页重拉。
@@ -42,6 +44,12 @@ public enum BackfillPlanner {
     ///（`appleSourceTargets`）；HealthKit 在本机，不发 WHOOP 请求。改 `SourceAllowlist` 的分类口径时加一。
     public static let appleSourceRevision = 1
 
+    /// 日聚合补充字段重读的版本（`BackfillProgress.appleFieldsRevision`）。1 = 阶段 7 Task 4：日聚合加了五个只落库的补充字段
+    ///（零步心率与桶数、步行平均心率、心率恢复、推动次数），之前落库的记录没有。库里**全部**日聚合按原窗口重读一次、**只写补充字段**
+    ///（`AppleDailyRecord.withSupplementaryFields(from:)`，原有六个量不动）——引擎不读它们，不重放、不要求重结算（裁定 R-P7-G5）。
+    /// 只读本机 HealthKit，不发 WHOOP 请求；断点续做同来源分类重读。加新的补充字段时加一。
+    public static let appleFieldsRevision = 1
+
     /// 日间 RHR 补拉的目标：`restingHeartRate == nil`、窗起点落在回填窗 [now − 90 天, now) 内的日聚合，按它**自己的**窗口重拉
     ///（窗口口径的修订在它之前做完，见 `BackfillService`），按窗起点、周期号升序。
     /// 窗外的不补：跨源一致性只看最近 14 天各自的 28 日窗（至多回看 41 天），90 天已绰绰有余，更早的补了也不改变任何判定。
@@ -67,6 +75,14 @@ public enum BackfillPlanner {
             .filter { cursor?.precedes(windowStart: $0.windowStart, cycleID: $0.cycleID) ?? true }
             .sorted { ($0.windowStart, $0.cycleID.rawValue) < ($1.windowStart, $1.cycleID.rawValue) }
             .map { ($0.cycleID, $0.windowStart..<$0.windowEnd) }
+    }
+
+    /// 补充字段重读的目标：与来源分类重读同一批（库里全部窗口合法的日聚合、按各自的窗口、按（窗起点, 周期号）升序、断点之后）。
+    /// 不限回填窗：T13 的白天心率基线与 T18 的心肺长期通道都要长历史（计划 Task 4「一次性重读历史日聚合」）。
+    public static func appleFieldsTargets(
+        dailies: [AppleDailyRecord], after cursor: BackfillDailyCursor?
+    ) -> [(cycleID: CycleID, window: Range<Date>)] {
+        appleSourceTargets(dailies: dailies, after: cursor)
     }
 
     /// 回填自己的一次性 WHOOP 请求额度 = 四类资源页数上限之和（20：睡眠 8 + recovery 4 + 周期 4 + 锻炼 4，规格 11.3「至多 20 次」）。

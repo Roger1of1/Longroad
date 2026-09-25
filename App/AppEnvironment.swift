@@ -517,7 +517,9 @@ final class AppEnvironment {
             return
         }
         let cycleLength = try? await profileReader.menstrualCycleLengthDays(lookbackDays: Self.menstrualLookbackDays)
-        let facts = HealthProfileFacts(sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength)
+        let facts = HealthProfileFacts(
+            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
+        )
         healthFacts = facts
         rebuildEngine(facts: facts, force: false)
         await refreshWhoopStepWrites()
@@ -708,7 +710,9 @@ final class AppEnvironment {
             logger.notice("读取经期记录失败，周期项按无记录处理：\(String(describing: error), privacy: .public)")
         }
 
-        let facts = HealthProfileFacts(sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength)
+        let facts = HealthProfileFacts(
+            sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
+        )
         healthFacts = facts
         rebuildEngine(facts: facts, force: false)
 
@@ -722,6 +726,17 @@ final class AppEnvironment {
         Task { await self.startObserversIfNeeded() }
         Task { await self.resolvePendingVO2Offset() }
         return true
+    }
+
+    /// 健康 app 里的轮椅使用（阶段 7 Task 4）。只进档案事实、不进引擎档案；读不到（未授权、没设置、锁屏）就是 nil，
+    /// 不挡档案的其余部分。
+    private func readWheelchairUse() -> Bool? {
+        do {
+            return try profileReader.wheelchairUse()
+        } catch {
+            logger.notice("读取轮椅使用失败，按没设置处理：\(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// 按 HealthKit 读数 + 当前设置合成档案并装配引擎一侧（`force`：设置变了但档案没变时也重建——年龄服务持有设置）。
