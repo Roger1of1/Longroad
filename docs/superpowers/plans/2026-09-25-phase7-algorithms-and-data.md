@@ -1,0 +1,2118 @@
+# 阶段 7：算法与数据（Algorithms & Data）实现计划（精简简报格式）
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. 本计划只给签名、规则与测试名，**不给代码**；实现者自己写。每个任务先写测试再写实现（红 → 绿），完成后跑本任务的变异验证再提交。
+
+**Goal:** 把 2026-09-25 两份调研（`docs/research/2026-09-25-algorithm-audit.md` 的 15 项改进与 18 条缺陷、`docs/research/2026-09-25-user-needs.md` 的 P0 / P1 / P2 数据产品）落成代码：先修真实的正确性缺陷（SRI 把漏戴当清醒、实验结局的选择偏差、急性刻度太吵与 ARL0 失准、月经周期按日历取模、跨源 RHR 悄悄静音、协变量缺失丢观测），再把引擎的输出做成**可直接渲染的数据产品**：每天一份 `DailyReport`（画面与详情的唯一来源，不会互相矛盾）、带解释的准备度、分级的「有点不对劲」、一键感觉打卡、周报 v2 与导出、行为关联、统一样式契约的图表序列；最后做证据支持的科学升级（精神 / 精力预报、新情境标签、白天零步心率佐证、心肺适能通道、长期层推断、动作采纳、身体年龄）。
+
+**Owner 的方向（原话）：** 「UI 先不要你管，你把算法和逻辑搞透搞到顶尖，把数据做的漂亮要是用户想看到的就行」。本阶段**不写任何视图**；数据产品是纯值、确定性、可编码、句子经 `LocalizedCopy` 双语渲染，将来的 UI 只排版。
+
+**Architecture:** 新包 `Insights`（纯值、确定性，→ {Foundation, VitalsCore, ModelEngine, AgeEngine}，不 import SwiftData / HealthKit / os / SwiftUI）承载全部数据产品的类型与计算；`Ingestion` 的结算在写 `DailySettlement` 前调用它的准备度核心（显示档、haze、置信、「有点不对劲」三级），`AppCore` 的 `InsightsService` 组装完整报告、周报、序列、关联并落事件。引擎侧改动按包分车道：`AgeEngine`（SRI、身体年龄）、`Experiment`（提示与等价）、`ModelEngine` 急性（刻度、校准、周期、白天心率）、`ModelEngine` 长期与标签（协变量、标签、坡度滞回、长期推断、心肺通道）、`SceneEngine`（预报）、`ActionEngine`（采纳）、`HealthKitSource` / `Ingestion`（新读项、跨源偏移）。每个改数值的任务先在回放实验室离线评估（按**预注册**的目标与约束、在调参种子上选、在留出种子上确认），再进生产引擎并用生产引擎重跑复核。
+
+**Tech Stack:** Swift 6.2 严格并发，SwiftPM `LongroadKit` + xcodegen，Swift Testing（`Attachment` 记录回放报告），`EngineReplayLab` / `EngineReplayCLI`，`lr-inspect`（`InspectCore`）。
+
+**基线：** main `4ac4b31`（17 个测试 target、2,516 个测试全过；`ModelEngine` 2.11.0、`AgeEngine` 3.3.0、`SceneEngine` 3.3.0、`ActionEngine` 1.1.0、`Experiment` 1.0.0）。本计划在分支 `p7-plan`；实现按车道各开 worktree（`claude -w p7-<车道>`）。
+
+**编号：** 本阶段任务从 Task 1 起（新工作流）。若用 Workflow 工具执行：续跑前只能**追加**任务、不能插入（缓存按下标）；本计划 28 个任务，按车道并行时建议每条车道一个工作流。
+
+**范围（owner 的裁定 → 落点）**
+
+| 委托项 | 落点 |
+|---|---|
+| A1 SRI：漏戴按缺失、只比覆盖的分钟；剂量曲线中位以上变平；回放加 SRI 通道；AgeEngine 升版 | T1（通道）、T6 |
+| A2 实验结局：走动段开始一键提示、固定与臂无关的概率（设计上 MCAR）、只分析被提示单元；等价态；臂依赖停止的零假设模拟；只做后端 | T8、T9 |
+| A3 急性刻度：更长干净窗的 Qn / Sn、逐通道绝对下限、相邻对 φ 向 0.4 收缩、经验方差或块自助法校准 ARL0、未确认 R1 夜补喂、SpO₂ / REM 改 z 基、重调门；硬指标红 ≤ 3 / 年、感染检出 ≥ 现行、无意义推送 ≤ 6；在 `hrv-tuning` 合入之后 | T2（诊断）、T10、T11 |
+| A4 月经周期：从预测下次往回数、不取模、超期变未知；避孕 / 妊娠 / 哺乳门控；显式相位偏移代替 R0；锚定的 Fourier 项与锚点变化续跑；Bull 水平回放、P 表按性别与相位分 | T1（Bull）、T4（读项）、T12 |
+| A5 跨源 RHR：学个人偏移、检测偏移变化、设置可见、不静默 | T2（Apple RHR 模型）、T5 |
+| A6 协变量缺失边缘化 | T14 |
+| 缺陷 11、13、14、15、16 | T9、T17、T27、T26、T7 |
+| B1 统一 `DailyReport`（覆盖、置信、暂定、haze） | T3（契约与覆盖）、T19 |
+| B2 准备度解释（带位置、2–3 个贡献因素、没有明显原因、滞回） | T16（引擎滞回）、T20 |
+| B3「有点不对劲」三级、良性原因、「身体不适」标签保护基线、与急性层对齐 | T15（标签与基线保护）、T21 |
+| B4 感觉打卡数据模型与一致性 | T22 |
+| B5 周报 v2、12 个月序列与标注、给医生 / 教练的导出结构 | T24 |
+| B6 行为关联（每态 ≥ 5 天、调星期与前日负荷、FDR、「关联，未证实」、转自我实验的钩子） | T25 |
+| B7 图表序列 API 与统一样式契约 | T3（契约）、T23 |
+| C1 精神 / 精力预报（E₀ 可负、网格 [−0.2, 0.4]、慢性睡眠债、打卡校准、命中率） | T26 |
+| C2 新标签（高原、轻度夏令时、良性原因文案） | T2（场景）、T15 |
+| C3 白天零步心率佐证（实验室先建模） | T2、T4、T13 |
+| C4 心肺适能融合（步行平均心率、心率恢复、VO2 高温剔除、VO2 单样本 SD） | T4、T7、T18 |
+| C5 HRV + RHR 联合解读（回放把关） | T16 |
+| C6 长期层推断（AR(1) GLS / HAC、满 52 周同比；协调 `hrv-tuning`） | T17 |
+| C7 动作引擎（采纳对照个人 28 天基线、「提前 M 分钟上床」、线索） | T27 |
+| C8 身体年龄（非步数活动、±5 岁持平、3 个月平滑、可关闭） | T7 |
+| 推迟：夜内心率区分酒精（需实机核对样本密度）；一切需要 UI 的 | 附录 B |
+
+**不在本阶段：** 任何视图、组件画法、方法页排版（只给数据与双语句子）；PDF 渲染（只给导出数据结构与 CSV 行）；夜内心率的前后半夜对比（审计第 14 项，等实机第 25 项之后）；BOCPD；自适应随机化；缺陷 17（行为层丢周压缩时间轴，记录在案、低）；把行为关联真正跑成分块自我实验的分析器（本阶段只给钩子与排程）。
+
+---
+
+## 0. 依据与现状（一页）
+
+- **审计总判断**：架构达到或超过现有水平；要修的是 SRI 的漏戴偏差（每周漏 1 晚长期如此 ≈ 身体年龄老 1.2 岁）、CUSUM 的 ARL0 失准（φ 拼接估计偏低约 40%、干净夜 z-SD 1.31–1.38 → 实际 ARL0 约 33–80 天，假阳靠次要门兜住）、月经周期按日历取模、实验结局的碰撞因子。**不要改的**（审计第二节）：滞后稳健基线的结构、R1–R4 与次要通道门、DLM 的 Student-t 与 Joseph 更新、SWC 带与 R-F1、行为层去月份项、回放实验室的成对设计、分层误报预算、实验的中心化回归 + 按日 HAC + 置信序列、身体年龄的收缩与保留比、微生命口径、情境标签的东西向不对称。本计划对这些只加不改。
+- **用户需求的 P0**：数据质量与来源层（永不填补、低质量变朦胧、已显示的判定固定）、准备度 = 在个人范围里的位置（暂定、滞回、一键感觉）、「为什么」只引用测到或记下的原因、「有点不对劲」分级且坦白会有误报。
+- **现状要点**（本计划依赖的事实，逐条核过代码）：
+  - `SleepRegularityIndex.weekly` 的有效日 = 有非小睡记录与该日相交，没戴的夜在相邻两日里被算成清醒；剂量为线性 HR 0.87 / 10 分、参照 80、截断 [60, 95]（`AgeParameters.Metric.SleepRegularity`）。
+  - `ExperimentAnalyzer.state(estimate:n:days:)`：上界 < 0 才「看不出差别或反效果」，零效应最长 365 天停在「还在观察」；`RatingSource` 已有 `.segmentPrompt`，`ExperimentUnitService.segmentRated` 已能收段级自评，但**没有**任何提示机制，UI 也还没调它（阶段 6 车道 C 的 T10 在做入口）。
+  - `ARCalibrator.estimatePhi` 在剔除 R0 / R1 / 缺失后**拼接**的残差上做 Yule–Walker，估不出取 0；模拟假设单位方差（`EngineRunner.calibrateIfDue`）。
+  - `RobustBaseline.assess` 的刻度 = 15 夜窗的 1.4826 × MAD，只有女性皮温有下限 0.3 °C（`femaleSkinTempScaleFloor`）。
+  - R1 夜残差在确认层恒为 nil（`Runner.cusumExcludedLabels` 含临时 EXOGENOUS），次夜未确认也不补；R1 的「睡眠变差」是 REM −15 分、TST −30 分、SpO₂ −0.5 点三选一（`AcuteRuleEngine.sleepWorsened`）。
+  - `MenstrualAnchor.phase` 按 L 取模、黄体 = 相位 ≥ π；`StateBlock.fourier` 是从 dayIndex 0 转的旋转块，锚点相位**不进** F（`CovariateBuilder` 送进 `DLMObservation.phase` 但没人用）；锚点变化只写 `snapshot.anchor`、不重放（`EngineService` `.advance` 路径）；锚点取 180 天回看（`AppEnvironment.anchorProvider`）。LUTEAL 在 R0 集合里（×1.5、不单独触发）。
+  - `CrossSourceRHRCheck`：固定带 [0, 10] bpm，最近 14 天全越界即 `isInconsistent`，抑制急性推送（`NotificationGuards.deviceInconsistent`）；`CrossSourceRHRStatus` 是结构体，设置页还没显示它（`SettingsPort.crossSourceStatus()` 已有、没有视图调）。
+  - `CovariateBuilder` 三个协变量全有或全无，缺一个 → `FeatureFilter.step` 走 `UpdateMask.none`。
+  - `LongTermChangeTest.evaluate` 用趋势块斜率后验的 90% 区间，假设残差独立。
+  - 回放实验室**没有**白天心率、没有高原、没有避孕、周期的黄体长度固定为 14 天且全部变异落在卵泡期、SRI 与身体年龄不在实验室里；有睡眠起止时刻与小睡（`NightObservation.onset` / `sleepEnd` / `hasNap`），有夏令时近似（`CivilDate.isNorthernDST`）。
+  - `DataQualityAssessor` 只给 complete / partial / unavailable；没有每夜覆盖（WHOOP 佩戴、有效 HRV）的显式记录；`SettlementFacts` → `SceneComposer` 的 `SketchFlags`（`dashedGround`、`emptySky`、`figureSketch`、`lockedBody`）就是现在的线稿态。
+  - `JournalQuestion` 有 `.sick` 但没人读；英文 wellness 禁用表含 sick / ill / illness（规格 8.6）——本阶段所有「不适」相关文案用 feeling unwell / 身体不适。
+
+---
+
+## 1. Global Constraints
+
+阶段 4、4b、6 计划的 Global Constraints 全部沿用（依赖边界、确定性、引擎版本纪律、布局变更、常量集中、公开类型 `Sendable + Equatable`、持久化加 `Codable`、事件 `CanonicalJSON`、禁用 API、一个文件一个类型、测试命令、浮点断言、慢测试门控）。本阶段新增与加强：
+
+- **依赖边界**：`Insights` → {Foundation, VitalsCore, ModelEngine, AgeEngine}。`Ingestion` 新增依赖 `Insights`（结算时算准备度核心）；`AppCore` 新增依赖 `Insights`；`EngineReplayLab` 新增依赖 `Insights`、`Experiment`（后者只为 T9 的零假设模拟共用单元生成器时需要，可选）；`InspectCore` 新增依赖 `Insights`。widget target **不**链接 `Insights`（它只读快照里渲染好的字与档位）。`Insights` 不依赖 `Experiment` / `ActionEngine` / `SceneEngine`：这些包的状态由 `AppCore` 映射成 `Insights` 的中立输入事实（`ExperimentStatusFact`、`ActionLineFact`、`ForecastFact`）。
+- **确定性**（`Insights` 与各引擎包）：禁止 `Date()`、`Calendar.current`、`TimeZone.current`、系统随机数、`Hasher`、`Task`；`LocalDay` 由调用方用 `Calendar.deterministic(offset:)` 从周期自己的时区算出；字典遍历前按键排序；所有窗口按 `dayIndex` / `LocalDay` 取，不按条数取。
+- **增量 = 全量**：凡新增状态（R1 待补残差、坡度滞回、锚点续跑、跨源学习期、粘性报告）都必须是「从原始输入全量重放」与「逐日推进 / 检查点续跑」逐位相同，每个任务各写一条这样的测试。
+- **永不改数据**：不插值、不填补、不「校正」测量值。剔除（VO2 高温样本、离群夜排出基线）要带原因留痕；缺数据时数据产品给 haze / 「数据不够」，不猜。原始观测表一行不改。
+- **数字只在详情层**：`DailyReport`、序列、周报、导出可以有数字；场景快照与组件只取其中的**类别**字段（显示档、haze、身体年龄的呈现类别），`scene.*` 与 `widget.*` 文案仍不含度量数字（阶段 6 守门测试不放宽）。
+- **健康框架**（规格 8.6，FDA 一般健康）：新增的每句文案过 wellness / tone / statistics 三张禁用表；「不适」一律 feeling unwell / 身体不适，「良性原因」一律 common everyday reasons / 常见的日常原因；不点病名、不下判断。英文为主、简体中文第二，经 `LocalizedCopy`，句子里的数字只来自占位符。
+- **只在设备端**：没有服务器；新读的 HealthKit 类型（T4）只在本机，不进诊断报告的数值（诊断只写有 / 无与天数）。
+- **引擎版本纪律（加强）**：每个改 `ModelEngine` / `AgeEngine` / `SceneEngine` / `ActionEngine` / `Experiment` 数值或决定的任务各升一次 minor，并写「新版本在改动触及不到的输入上与旧版本逐位相同」的测试。`ModelEngine` 的版本号**按合入先后分配**（两条引擎车道并行开发、串行合入），每次合入在合并后的 main 上重跑 `EngineReplayCLI --preset full` 与 `--preset holdout`，在 `docs/replay-results.md` 追加一节（第 15 节起，一个任务一节，旧节冻结），并由常驻测试钉住生产引擎与所采纳的实验室变体逐夜 / 逐周一致。
+- **预注册（新）**：凡由回放实验室决定取值的改动，任务正文先写死**目标、约束、候选网格、平局规则**，再跑；在调参种子（20260923–25，现有）上选，在留出种子（20260926–28，T1 新增 `--preset holdout`）上确认；留出种子的点估计须满足预算（容差见各任务），不满足就不采纳、停在风险名单审查裁定，**不许**换网格重跑到过为止。「现行」一律指 V₀ 引擎在 P7 实验室人群（T1、T2 扩展后的人群）上的值，不是第 14 节的旧数。
+- **常量集中**：`InsightsConstants`（子枚举一个文件一个：`Coverage`、`Confidence`、`Readiness`、`OffSignal`、`Series`、`Digest`、`Associations`、`CheckIn`、`Export`）；`EngineParameters` 新文件（`+AcuteScale`、`+Menstrual`、`+Labels`、`+SustainedBand`、`+LongTermInference`、`+Cardio`、`+Daytime`）；`AgeParameters`、`ExperimentConstants`（`+Prompt`、`+Equivalence`）、`SceneConstants.Forecast`、`ActionConstants`。每条带规格章节号、文献与日期；规格没给的写 `// 裁定值，规格未给：<理由>（裁定 R-P7-<n>）` 并进文末校准清单。
+- **车道与共享文件的所有权**：`Package.swift`、`project.yml` 只有 T3（加 `Insights`）与 T4（HealthKit 类型若需 entitlement / Info.plist 键）改；`EngineRunner.swift` 的急性段（第 3–5 步、校准）归车道 C，长期段与 SWC 段归车道 D，两边只在各自 `// MARK:` 区块里改、合入时按区块合并；`EngineParameters+Detection.swift` 只由车道 C 改，车道 D 的新常量放新文件；`SettlementCoordinator.swift` 只由车道 E（T19、T21）改（T5 只改 `CrossSourceRHRCheck*`）；`EngineService.swift` 的续跑机制由 T12 建、T15 复用；`docs/replay-results.md` 各任务只追加自己的节。
+- **与并行车道的协调**：`hrv-tuning`（在跑，改长期层）——车道 C、D 的**合入**都排在它之后，T17 以它合入后的长期层为「现行」（开放问题 Q1）。阶段 6：T5 的 `CrossSourceRHRStatus` 加字段要在阶段 6 T6（设置 · 连接）合入之后或在其上 rebase；T8、T9 要在阶段 6 T10（分段自评入口）与 T12（方法页与实验三态）之后合入，只在 `ExperimentDisplay` 的映射加一个态。
+- **测试命令**：包 `swift test --no-parallel`；T3、T4 另要 `xcodebuild build` 零 warning；慢测试（完整规模的回放、实验零假设蒙特卡洛）打 `.slowGate`，缩小版在默认套件里。
+- **审查节奏**（owner 的三个闸）：地基闸（T1–T3 之后）、风险名单（A3 = T11、A4 = T12、B1 = T19、B3 = T21，各自完成后审一次）、收口闸（T28 之后）。名单外实现者自测 + 变异验证 + 控制者看一眼 diff。
+
+## 2. 命名与版本
+
+| 项 | 值 |
+|---|---|
+| `ModelEngine.version` | 起点 **V₀** = `hrv-tuning` 合入后的版本（它升版则预计 2.12.0，不升则 2.11.0）。本计划按合入先后各 +1 minor，预计顺序：T11 A3 → T14 A6 → T12 A4 → T15 标签 → T16 持续带 → T17 长期推断 → T18 心肺通道 → T13 白天心率（达标才有），即 V₀+1 … V₀+8。T10 只加注入口、不改数值，不升版 |
+| `AgeEngine.version` | 3.3.0 → 3.4.0（T6 SRI）→ 3.5.0（T7 身体年龄）→ 3.6.0（T16 档位读持续带） |
+| `Experiment.version` / 标签 | 1.0.0 → 1.1.0（T8 提示与分析集）→ 1.2.0（T9 等价与四态）；随机化协议 `rhythm-2x2-v1` **不变**；分析口径新标签 `analysis-v2`（写进 `experimentAnalysis` 事件） |
+| `SceneEngine.version` | 3.3.0 → 3.4.0（T7 拐杖阈值）→ 3.5.0（T26 预报） |
+| `ActionEngine.version` / 库标签 | 1.1.0 → 1.2.0 / `actions-v1` → `actions-v2`（T27；C 的语义与措辞变了） |
+| `Insights.version` / `DailyReport.schema` | `"1.0.0"` / `1`（T3） |
+| `FeatureRowDigest.domain` | `Longroad.FeatureRowDigest.v3` → v4 → v5（按给 `FeatureRow` 加字段的任务合入顺序：T18 心肺通道、T13 白天心率） |
+| Storage schema | **不变**（新数据走事件表与现有原始观测；`AppleDailyRecord`、`WorkoutRecord` 加可选字段、`decodeIfPresent`） |
+| 新事件种类 | `"dailyReport"`、`"feelCheckIn"`、`"userStateTag"`、`"segmentPrompt"`、`"weeklyDigest"`、`"behaviorAssociations"`、`"forecastScorecard"`（`crossSourceRHR` 沿用，detail 加字段） |
+| 新 degraded key | `menstrual.anchorStale`、`menstrual.gatedByStatus`、`apple.zeroStepHeartRateUnavailable`、`insights.reportFailed` |
+| `AppPreferences` 新字段 | `bodyAgeOptOut: Bool`（缺省 false，`decodeIfPresent`；为真时隐含 `hidesAgeLine`） |
+| `ContextLabel` 新 case | `altitude = "ALTITUDE"`、`clockShift = "CLOCK_SHIFT"`（夏令时）、`feelingUnwell = "FEELING_UNWELL"`（用户标签；rawValue 不含禁用词） |
+| `FeatureKey` 新 case | `walkingHeartRate`、`heartRateRecovery`（T18，只进长期层） |
+| `EngineReplayCLI` | 新预设 `holdout`（种子 20260926、20260927、20260928）；新节标记 `replay-results-p7-<任务号>:begin/end`；新表 U–Z、AA–AD（第 6 节） |
+| `lr-inspect` 新节 | 第 8 节 SRI 与漏戴、第 9 节急性刻度诊断、第 10 节周期相位与门控、第 11 节跨源偏移与白天心率、第 12 节数据产品分布（全部只列比例） |
+| 实机清单 | `docs/field-validation.md` 第 25–35 项（接阶段 6 计划的 19–24 之后） |
+| 校准清单 | 第 46 条起（接阶段 4b 清单第 45 条之后） |
+
+## 3. 设计裁定总表（地基闸请 Roger 过目带 ★ 的七条）
+
+| # | 问题 | 裁定 | 理由 / 证据强度 / 翻转成本 |
+|---|---|---|---|
+| ★R-P7-1 | 规格第 3 节「不做数据深挖页」、10.6「无数字」与 owner 新方向的关系 | 数据层按「可选的详情层」做全：数字只在 `DailyReport` / 序列 / 周报 / 导出里；主画面与组件仍无数字、只读类别字段；本阶段不做任何视图。规格第 3 节改为「深挖**视图**不在第一版，数据产品在」 | owner 原话；用户需求第一、二、三条都是「放在我的范围里看」「为什么」「长期趋势」。翻转：数据产品照样服务周报与导出，零作废 |
+| ★R-P7-2 | 数据产品放哪 | 新包 `Insights`（纯值）+ `AppCore.InsightsService`（组装、落事件）；结算时的准备度核心由 `Ingestion` 直接调 `Insights` 的纯函数 | AppCore 已 164 个文件、依赖 SwiftData，测不到确定性；与阶段 4b ActionEngine、阶段 6 AppPresentation 同一做法。翻转：整包搬家 |
+| ★R-P7-3 | 画面与详情「永不矛盾」怎么保证 | `DailyReport` 是唯一来源：`DailySettlement.statusTier` 写报告的**显示档**，场景的线稿态由报告的 haze 映射；不变式测试逐日断言快照档位 = 报告显示档、`SketchFlags` = haze 映射。报告落事件 `dailyReport`（同周期最后一条为准）；同一周期正式结算后首次显示的档位**粘住**，之后的修正与引擎升版只追加 `revision`（原档、新档、原因），不改当天已显示的 | 用户需求第三「矛盾」、P0「已显示的当日判定固定；模型版本变化时重算历史并标注」；与动作决定的粘性（R-A23、R-A26）同一模式。翻转：粘性一个开关 |
+| R-P7-4 | 两种「暂定」 | 分开命名：`settlementKind == .provisional`（14:00 超时的临时结算，已有）与 `baseline.isTentative`（累计有效 HRV 夜 < 21，用户需求「暂定」） | 同名会让详情把「WHOOP 还没打分」说成「基线还在建」。零成本 |
+| R-P7-5 | 置信三档 | high：7 日窗有效 HRV 夜 ≥ 5、昨夜 HRV 质量好、累计有效夜 ≥ 21；medium：7 日窗 3–4 夜，或昨夜 HRV 质量降低（SWS < 30 分、校准夜）或结算为部分；low：基线暂定、或 haze 为部分。带未建立或 7 日窗 < 3 夜 → 没有档（haze 全） | Plews 2014「一周至少 3 天、理想 5 天」；规格 5.5 的 ≥ 3 夜门。证据中。常量三处 |
+| R-P7-6 | 把握低、或「可能不对劲」时画面怎么办 | 显示档 = 持续档（T16）经两道**只朝 Steady 收**的规则：置信 low → 向 Steady 收一档（Go→Steady、Care→Steady，Recover 不动）；「有点不对劲」= possible → 上限 Steady（不给 Go）；= likely（红事件期）→ Recover（已有） | 用户需求 P0-2「把握低时坡度变缓」、第三「矛盾」；Padilla 2021、Joslyn & LeClerc 2012：表达不确定比给单值好。只动显示档，不动引擎档与动作来源。翻转：`ReadinessPolicy.displayTier` 返回持续档 |
+| R-P7-7 | SRI 的漏戴 | 栅格改「睡眠日」（当地正午到次日正午，与 `nightAnchorDate` 同一口径）；某睡眠日有非小睡记录开始才算覆盖；只比较两日都覆盖的分钟；窗 8 个睡眠日内可比对 ≥ 4 才给周值 | Phillips 2017 只比较两日都有效的时段；审计复现：规律者漏 1 晚 100 → 81。证据强。AgeEngine 一处 |
+| R-P7-8 | SRI 剂量曲线 | 分段对数线性：节点 = Windred 2024 五分位的中位 SRI（实现者从原文 Table 1 抄录并注页码，本计划不写数）× 全调整 HR 1.00 / 0.80 / 0.75 / 0.72 / 0.70；Q1 中位以下、Q5 中位以上**平坦**（不外推）；参照点 = 队列中位 SRI（Δ = 0）；区间按「节点横坐标 ±5 分」（处理方式差，Fischer 2021、Cribb 2023）盒子取端 | Windred 2024 Q4→Q5 变平、Cribb 2023 同队列不同处理中位 60 vs 81；现行线性在中位以上高估「年轻」。证据中（单队列、62 岁）。翻转：常量表 |
+| ★R-P7-9 | 实验提示的概率 | 每个走动段开始都提示（π = 1，固定、与臂无关），提示即现有的「起身走走」通知 + 阶段 6 的一键自评入口；π 是常量，可降到 0.5（仍 MCAR）；主分析只用「被提示且在提示窗内应答」的单元，自愿（未提示）自评与会话结束自评只进敏感性分析 | 审计第 6 项；Intille 2016 μEMA、Silvia 2014 计划缺失设计。走动通知本来每段都发，π = 1 零额外打扰。翻转：一个常量 |
+| R-P7-10 | 提示消除不了的选择 | 单元能否被提示取决于是否读到走动段开始（25 vs 50 分钟），这是**完成**的选择；加有效性门：按臂的完成率、应答率之差的置信序列不含 0 且 |差| > 0.10 → 该因子停在「还在观察」并记原因 `armDependentAttrition` | 把碰撞因子从「只剩会话末一段」降到「读没读完这一段」，剩下的用门挡、用零假设模拟量；证据强（设计推理 + 模拟）。常量两个 |
+| R-P7-11 | 「没有差别」怎么可达 | 等价态：置信序列 ⊂ (−0.5, +0.5) 分 → `probablyNoDifference`（Lakens 2017，±0.5 = 五点量表半档，规格 9.2 效应先验同一尺度）；σ ≈ 1 时约 150 个单元可达。四态：helps / probablyNoDifference / possiblyWorse（沿用 `.noDifferenceOrHarm` 的编码）/ observing。定案：possiblyWorse 与 probablyNoDifference 都投 −1（固定少动的水平，规格 9.3 原意） | 缺陷 11。翻转：一个区间常量 |
+| ★R-P7-12 | 急性刻度 | 位置仍用 15 夜滞后中位；刻度改用 t−67…t−7 的「干净夜」（有效标签不含基线剔除集、非急性激活、检测器可用）的 **Qn**（Rousseeuw & Croux 1993，高斯效率 82%），干净夜 ≥ 30 才用、否则退回 15 夜 MAD；每通道绝对下限（候选网格见 T10，预注册选取）；皮温女性下限 0.3 °C 保留 | 审计第 2 项：MAD 效率 37%、干净夜 z-SD 1.31–1.38、RR z ≥ 2 仅 +0.35 rpm。证据强（统计）、下限取值中（回放选）。翻转：`AcuteTuning` 默认值 |
+| R-P7-13 | φ 的估计 | 只用日历上**相邻**且两夜都干净的对估 r₁，按 n₀ = 30 对向 0.4 收缩：φ̃ = (n·r₁ + 30·0.4)/(n + 30)，裁到 [0, 0.8]；< 10 对取 0.4（不再取 0） | 审计模拟：拼接 φ̂ 0.28（真 0.45），相邻对无偏 0.44；0.4 = 规格 7.1「健康人 0.3–0.6」中点。证据强（模拟）、0.4 与 n₀ 中。常量两个 |
+| R-P7-14 | ARL0 校准 | 主方案：AR(1) 模拟的边际 SD 取用户干净夜 z 的经验 SD（Qn），不再假设 1；变体：带种子的平稳块自助法（Politis & Romano 1994，均块长 7）重采用户自己的干净 z，R0 夜残差除以 1.5 后纳入；两者由实验室预注册比较后二选一 | 审计第 4 项。证据强（原理）、二选一交回放。翻转：`AcuteTuning.calibration` 一个枚举 |
+| R-P7-15 | 未确认 R1 夜 | R1 夜的残差暂存；次夜 R1b（RHR 回到 < 基线 + 2）不成立 → 按确定顺序先喂昨夜再喂今夜：S = max(0, max(0, S + z₍t−1₎ − k) + z_t − k)；成立 → 丢弃（EXOGENOUS 照旧） | 审计第 7 项（Mishra 2020：RR 常晚一天升）。暂存进快照，增量 = 全量。证据中 |
+| R-P7-16 | R1 的「睡眠变差」 | 改 z 基：REM 与 SpO₂ 各自的 15 夜滞后基线（辅助通道，不做检测）z ≤ −1.5 之一，或 TST 比前夜短 ≥ 30 分（保留，TST 噪声约 33 分可比）；SpO₂ −0.5 点与 REM −15 分删去 | SpO₂ 实测噪声约 2.3 点，−0.5 点约 44% 的夜偶然满足。证据中（n = 1 的噪声）。翻转：常量 |
+| R-P7-17 | 黄体窗 | 预测下次开始 = 最近一次开始 + 个人中位周期（≥ 3 个已登记周期，否则档案值）；黄体 = [预测下次 − 13 天, 预测下次)，**不取模**；超期 ≤ 7 天仍算黄体，> 7 天或最近一次开始早于 60 天 → 相位**未知**（不打 LUTEAL、Fourier 该夜不贡献） | Bull 2019：黄体 12.4 ± 2.4、卵泡 16.9 ± 5.3，周期长度变化主要来自卵泡期 → 从下次往回数；13 = 12.4 取整并含排卵夜。证据中–强。常量三个 |
+| ★R-P7-18 | 避孕 / 妊娠 / 哺乳 | HealthKit `contraceptive` 为口服 / 贴片 / 环 / 植入 / 注射 → 不建周期（没有 LUTEAL、没有 Fourier、没有相位偏移；撤退性出血不是月经周期）；宫内节育器（HealthKit 不分铜 / 激素）→ 只在已登记周期规律（≥ 3 个、周期长 CV < 20%）时建；`pregnancy` 与 `lactation` 区间内及结束后 12 周 → 不建周期，且睡眠 RHR、ln rMSSD 的长期层不评估、身体年龄的 RHR 项标灰；急性层照常 | 周期生理被激素避孕抑制；孕期 RHR 渐进升高会被长期层读成「变差」。证据：避孕抑制排卵（强）、孕期 RHR 变化（强）、「12 周」为裁定值（弱）。需扩大 HealthKit 读取（开放问题 Q2）。翻转：门控表 |
+| R-P7-19 | 周期效应怎么扣 | 显式相位偏移：每人对 RHR、皮温、呼吸率、ln rMSSD 估「黄体 − 卵泡」的稳健差（近 ≥ 3 个周期，向人群先验收缩 n₀ = 2 个周期：RHR +2.5 bpm、皮温 +0.3 °C、RR +0.2 rpm、ln rMSSD −0.05），黄体夜先扣偏移再进基线与 z；LUTEAL 移出 R0 集合；分层窗保留为变体。取舍由 V 表预注册决定 | 审计第 3 项；Schmalenberger 2019（迷走 d = −0.39）、规格 5.1（RHR +2.7–3.9、皮温 +0.5）。证据中。翻转：`AcuteTuning.menstrual` 一个枚举 |
+| R-P7-20 | Fourier 项 | 改回归形式：F_j = [cos(jφ_t), sin(jφ_t)]、G_j = I，φ_t 取锚点相位；相位未知的夜 F_j = 0（该块不贡献、不学） | 规格 5.1 的「周期项」本意；现形式与锚点无关（`StateBlock` 注释记载的待裁定）。所有女性序列数值会变 → 升版全量重放 |
+| R-P7-21 | 锚点变化 | 锚点（经期起点、门控区间）变化时找最早受影响的夜 d，从 ≤ d 的最近检查点续跑；没有检查点 → 全量 | 缺陷 10：晚登记月经的女性增量 ≠ 全量。机制复用检查点 |
+| R-P7-22 | 跨源 RHR | 前 56 天学个人偏移 = median(D_d)，带 = 偏移 ± max(5, 3 × 1.4826 × MAD)；学完前**不抑制**；最近 14 天全在带外 → `shifted`（抑制 RHR 急性推送，但状态在设置与报告里可见）；持续 28 天 → 以新偏移重学；偏移本身在 [−5, +25] 之外 → `unusualOffset` 提示、不抑制 | 审计第 5 项：Fenland 坐位 − 睡眠 +10.7 bpm，固定 [0, 10] 的人群中心就在上界。证据中。无状态纯函数（从全部 D_d 算） |
+| R-P7-23 | 协变量缺失 | 高斯边缘化：缺失的回归量 F_j = 该回归量的经验均值（z 化量为 0，入睡偏移为 28 日均值），观测方差加 Var(x_j)·(a_j² + R_jj)；其它量照常更新；冷启动前 14 夜（统计量未建立）仍按规格 5.6 只累积 | 缺陷 9；矩匹配的标准做法（West & Harrison 第 17 章缺失回归量）。证据强。一处 |
+| R-P7-24 | 高原与夏令时 | ALTITUDE：连续 ≥ 2 夜 SpO₂ 相对滞后基线中位降 ≥ 3 点（辅助通道）且 RHR z ≥ 1 → 打标签至 SpO₂ 回到降幅 < 1.5 点后再 1 夜；按 R0 处理（×1.5、不单独触发）并排出基线与校准。CLOCK_SHIFT：时区偏移变化恰为 ±1 小时 → 3 夜轻度 R0（阈值 ×1.25），不排出基线 | Boos 2018（ECG、非可穿戴，弱）；Harrison 2013（弱）。滑雪旅行易收红色推送是审计推断，交 W 表量。翻转：常量 |
+| R-P7-25 | 用户「身体不适」标签 | 用户一键标「身体不适」（开始日、可选结束日）→ 这些夜打 FEELING_UNWELL：排出滞后基线、校准残差、SWC 带、长期层与 β 更新（同 TRANSIENT_IMMUNE），急性规则照常评估（供「有点不对劲」），急性推送在标签期内抑制（用户已知道）；可事后补标，按 R-P7-21 续跑 | 用户需求 P0-4「用户『我生病了』标签保护基线」；阶段 4 已有 journal `.sick` 没人读——导入的 sick = yes 也映射到这个标签。证据：设计推理 |
+| R-P7-26 | 坡度档滞回放哪 | 引擎 SWC 状态里加「持续带位置」：进入带下 / 带上要 7 日均值越过带沿外 m × 半宽、连续 n 个可评估日；回带内同理对称；急性 Recover 不滞回。m、n 由 Z 表预注册选（候选 m ∈ {0, 0.1, 0.2, 0.3}、n ∈ {1, 2, 3}） | 滞回需要记忆，放进引擎快照才有检查点与增量 = 全量；AgeEngine 与实验室都只读输出。档位数保持 4（与 Apple Readiness 同，owner 的 3–5 之内） |
+| R-P7-27 | C5 联合解读 | 默认**不**改档：只在报告的贡献因素里给「睡眠静息心率 vs 你的范围」；「高负荷期 HRV 上 + RHR 下 → Steady」与「HRV 带内 + RHR 带上持续 ≥ 3 夜 → Care」作实验室变体，达到 T16 的预注册条件才在收口闸另裁 | Buchheit 2014、Le Meur 2013 证据弱–中，实验室没有「过度训练」的真值可对。零成本 |
+| ★R-P7-28 | 「有点不对劲」三级与急性层 | 只读急性层现有输出、不另设检测：likely ⇔ 当夜在未被 R3 撤销的红事件期（红夜及其后 6 天，与 R-A16 同口径，= 推送的那一件事）；possible ⇔ 非 likely 且（黄、或确认成立但门没开、或当夜 ≥ 2 个通道超出典型范围、或同一通道连续 2 夜超出）；「超出」= 基线 z 过 ±2（T11 的刻度与下限之后）；R4 热夜的皮温不算；none 其余。**不推送**；显示档规则见 R-P7-6 | 用户需求 P0-4；Quer 2021：单看 RHR 几乎分不出、多信号可达 AUC 0.80；苹果两项及以上才提醒。空跑 possible ≤ 12 天 / 年由 Y 表预注册核。翻转：判据常量 |
+| R-P7-29 | 贡献因素 | 候选 = 测到的（7 日 HRV vs 带、睡眠 RHR vs 典型范围、昨夜睡眠 vs WHOOP 睡眠需求、入睡 vs 28 日环形中位、前一白天负荷 ≥ P90、呼吸率、皮温）+ 记下的（感觉打卡、身体不适标签、导入的饮酒 / 晚间咖啡因）+ 标签（出行、高原、夏令时）；偏离 = (值 − 中心) / 个人范围半宽，|偏离| ≥ 1 且方向与档一致者按 |偏离| 降序取 ≤ 3；没有 → `noClearDriver`。WHOOP 的 Recovery / Strain / 睡眠表现分不出现在任何数据产品里 | 用户需求第二条（只引用测到或记下的；Oura 咖啡指控反例）；WHOOP 条款与规格 5.7「recovery_score 在任何地方都不使用」。零成本 |
+| R-P7-30 | 周报 v2 与周日推送 | 推送仍是规格 7.4 的一条（`WeeklyDigestPolicy` 不改）；v2 是同一周的 ≤ 5 句结构化报告（落 `weeklyDigest` 事件），第二句必须包含推送的那条发现（不变式测试）；每句低于门槛说「变化不够判断」 | 不搅动已校准的推送与 PPV 收紧；详情与通知不矛盾 |
+| R-P7-31 | 行为关联的统计 | 每个（行为，结局）对在近 120 天的日序列上做 OLS：结局 ~ 行为 + 休息日指示 + z(前一白天负荷)，Newey–West（滞后 7）标准误；每态 ≥ 5 天；全部对一起做 Benjamini–Hochberg q = 0.10；再过实际意义门；标「关联，未证实」；高度共现（φ 系数 > 0.5）的行为合并说「常一起出现」 | 用户需求第四条（天天都记的习惯没有对照、Bearable 误导）；BH 在正相关检验下有效（PRDS）。AA 表用实验室的行为真值核 FDR 与检出。翻转：q 常量 |
+| R-P7-32 | 预报的运动项与睡眠债 | 运动后 E₀：一般锻炼缺省 0、校准网格 [−0.2, 0.4]（可学到「提神」）；长（≥ 60 分）或高强度（zone 4–5 ≥ 10 分）锻炼固定 +0.20；慢性睡眠债项 D = 近 14 天「清醒超过 15.84 小时」的漏积（时间常数 7 天），R += κ·D，κ 缺省使「连续两周每晚 6 小时」+0.10，网格 {0, 0.003, 0.006, 0.012}；标签 = 会话自评 ∪ 感觉打卡的精力，≥ 30 条启用校准；命中率对照「总报多云」与「照抄昨天」两个基线 | Loy 2013（一次运动提升精力 Δ 0.47）；Van Dongen 2003（临界清醒 15.84 h、慢性限睡累积）；McCauley 2009。κ、时间常数弱。翻转：常量 |
+| R-P7-33 | 身体年龄的呈现与活动 | 非步数锻炼（骑行、游泳、划船、椭圆机、轮椅等）按 METs 折步当量：中等（3–6 MET）100 步 / 分、剧烈（≥ 6 MET）130 步 / 分（Tudor-Locke 2018），扣去锻炼窗内已计的步；轮椅用户（HealthKit `wheelchairUse`）以推动次数 + 锻炼当量代替步数并标低置信；数据产品的呈现类别：|显示 Δ| ≤ 4 为「与同龄人持平」，≥ 5 才说年轻 / 偏老（Oura ±5）；画面拐杖阈值 4 → 5（离开 < 4.5）与之对齐；体型平滑维持 4 周半衰期（均龄 ≈ 5.3 周 ≈ 11–12 周滑动窗，即约 3 个月，数学等价、不改）；可关闭 | 用户需求第八条（WHOOP Age 罚骑行者、轮椅）、P2-10；Bonner 2022（年龄框架的负面情绪）。换算为模型假设（弱）。翻转：常量 |
+| R-P7-34 | VO2 的样本 | 高温锻炼（HealthKit 锻炼气温 ≥ 30 °C）后的 VO2 样本**剔除**（不校正：永不改数据），留痕；单样本 SD 按人估：近 180 天相邻样本差的 1.4826 × MAD / √2，≥ 8 个样本才用，夹在 [1.2, 3.0] | Arngrímsson 2004（35 °C VO2max −4%，对可穿戴是推断，弱）；Lambe 2025 一致性界宽。缺陷 16 |
+| R-P7-35 | 长期层推断 | 每 4 周对 56 天的「协变量调整后残差」（趋势滤波器的 y − β̂′x − 周期项；无回归块的特征就是 y）做 OLS 斜率 + Newey–West 标准误（Bartlett，滞后 = min(7, ⌊n/4⌋)），t₍n−2₎ 分位；AR(1) GLS（Prais–Winsten，φ 用相邻对）作变体；两者预注册二选一；Δ̂ = 56·b̂，判定其余不变。满 52 周后加同比：近 56 天 vs 去年同期 56 天，同一设备才比，HAC 标准误，进周报、计入长期层预算 | 审计第 8 项、缺陷 13；Quer 2020 RHR 季节 2 bpm 与 MCID 同量级 → 同比最干净。以 `hrv-tuning` 合入后的规则为「现行」（Q1） |
+| R-P7-36 | 动作采纳 | 采纳的对照改为个人近 28 天（非 TRAVEL、同一时段）的中位，不再是触发日（Barnett 2005 均值回归）；C 改说「提前 M 分钟上床」（以 60 日环形中位入睡为锚），采纳 = 入睡早于中位 − M/2 + 15 分；A 的措辞绑到读书会话的走动段（Lally 2010 稳定线索）；库标签升 `actions-v2` | 审计第 15 项、缺陷 14；Tasali 2022（多睡可行）。证据中 |
+| R-P7-37 | 版本号与回放节 | 引擎版本按合入先后分配；每次合入在合并后的 main 上重跑 full + holdout，追加一节；两条引擎车道不预留版本号 | 两车道并行开发、串行合入，预留号会在合入顺序变化时撒谎 |
+| R-P7-38 | 白天零步心率 | 只确认不触发：作为次要通道门的第三个 OR 通道——**前一白天与再前一白天**（夜 t 之前的 t−1、t−2 白天，结算时已定稿）零步心率的滞后基线 z ≥ 2；不进 R2、不单独报红；默认不采纳，X 表预注册条件达标才采纳 | 规格 4.2 原意；Mishra 2020。用「夜前的白天」区分饮酒（次日才升）与感染前驱（夜前已升）。证据弱（实验室模型本身是推断） |
+| R-P7-39 | 数据产品的单位与刻度 | 一张样式契约（第 4.3 节）：HRV 存 ms 并给 ln、对数刻度；其余 SI 单位；显示单位制（英制）由 UI 用 `Measurement` 转，数据层不转；每个点带来源设备与设备代次；离群只标不删 | 用户需求第八条（每个数来自哪台设备）、「每个指标一种图表风格」的批评 |
+| R-P7-40 | 感觉打卡 | 一键 1–5「现在感觉怎样」，可选同一张卡的「精力」1–5；早（< 12:00）/ 午 / 晚三个时段，同时段后写覆盖前写（事件全留）；与数据的一致性按「感觉档 vs 显示档」相邻即算一致；≥ 60 条后每 4 周出一致率，只记录与报告，不自动改阈值 | 用户需求 P0-2「一键你感觉怎样」、第九条「尊重我的感觉」；Ibrahim 2024。阈值个体化交真实数据（校准清单） |
+
+---
+
+## 4. 接口契约（数据产品；各任务 Produces 的签名是唯一真相，这里是冻结前的草图，地基闸定稿）
+
+共同规则：全部 `Sendable + Equatable`；持久化或进事件的加 `Codable`（合成编码、后加字段 `decodeIfPresent`）；**不存文字**——类型里只放枚举、数与键，句子由 `ReportRenderer` 按 `CopyLanguage` 从 `LocalizedCopy` 目录渲染（`LocalizedCopy` 本身不 `Codable`）；没有视图代码、不 import SwiftUI。数值单位一律按第 4.3 节样式契约。
+
+### 4.1 基础类型（`Sources/Insights/`，T3）
+
+```swift
+public enum Insights {
+    public static let version = "1.0.0"
+}
+
+/// 当地日（周期自己的时区；夜的日 = `FeatureRow.nightAnchorDate`，白天的日 = 起床所在日）。调用方算，包内不碰 Calendar.current。
+public struct LocalDay: Sendable, Hashable, Comparable, Codable {
+    public let year: Int, month: Int, day: Int
+    public func adding(days: Int) -> LocalDay            // 纯公历算术
+    public static func days(from: LocalDay, to: LocalDay) -> Int
+}
+
+public enum SourceDevice: String, Sendable, Codable, CaseIterable { case whoop, appleWatch, iPhone, userLogged, derived }
+
+public enum ConfidenceLevel: Int, Sendable, Codable, Comparable, CaseIterable { case low = 0, medium = 1, high = 2 }
+
+public enum SignalQuality: String, Sendable, Codable { case good, reduced, missing }   // reduced = SWS < 30 分或校准夜
+
+/// 每夜覆盖（B1 的「数据质量」，T3 计算）。全部来自已有记录，不另测。
+public struct NightCoverage: Sendable, Equatable, Codable {
+    public let sleepDetected: Bool            // 配到主睡眠（`DayBoundary.mainSleep`）
+    public let recoveryScored: Bool
+    public let inBedHours: Double?            // 主睡眠 end − start
+    public let asleepHours: Double?           // TST
+    public let hrvQuality: SignalQuality
+    public let channelsPresent: Set<NightChannel>   // restingHeartRate, hrv, respiratoryRate, skinTemperature, bloodOxygen
+    public let watchWearHours: Double?        // 上一白天窗的心率 5 分钟桶 × 5 / 60
+    public let watchWearAdequate: Bool        // 桶 ≥ 120（规格 4.4）
+}
+public enum NightChannel: String, Sendable, Codable, CaseIterable { case restingHeartRate, hrv, respiratoryRate, skinTemperature, bloodOxygen }
+
+/// haze：数据不全时画面变朦胧而不是猜。原因一一对应规格 10.6 线稿态表（T3 钉映射）。
+public enum HazeReason: String, Sendable, Codable, CaseIterable {
+    case awaitingScore, unscorable, noSleepRecord, travelNotAssessed, weekWindowThin, bandNotEstablished,
+         watchWearLow, appleDataUnavailable, bodyAgeCalibrating, stale
+}
+public enum Haze: Sendable, Equatable, Codable {
+    case clear
+    case partial([HazeReason])    // 小人线稿 / 体型锁，坡度照常
+    case full([HazeReason])       // 坡面虚线、档位不评估
+}
+```
+
+### 4.2 `DailyReport`（T3 定义，T19–T22 填充）
+
+```swift
+public struct DailyReport: Sendable, Equatable, Codable {
+    public static let schema = 1
+    public let schemaVersion: Int
+    public let cycleID: CycleID
+    public let day: LocalDay
+    public let generatedAt: Date
+    public let versions: EngineVersions                 // ModelEngine / AgeEngine / SceneEngine / ActionEngine / Insights
+    public let settlementKind: SettlementKind           // final, provisional, corrected
+    public let coverage: NightCoverage
+    public let baseline: BaselineDepth
+    public let confidence: ConfidenceLevel?             // haze 全时 nil
+    public let haze: Haze
+    public let readiness: ReadinessSummary?             // haze 全时 nil
+    public let offSignal: OffSignalSummary
+    public let bodyAge: BodyAgeSummary?                 // 关闭或校准中 nil
+    public let action: ActionLineFact?                  // 今天的一行（语言中立，AppCore 映射自 ActionEngine）
+    public let feel: FeelSummary?                       // 当天最近一次打卡与一致性
+    public let dataNotes: [DataNote]                    // 跨源偏移、周期门控、VO2 剔除、设备更换……（只陈述，不判断）
+    public let revision: ReportRevision?                // 修正或引擎升版后的重算：原显示档、新档、原因
+}
+public enum SettlementKind: String, Sendable, Codable { case final, provisional, corrected }
+public struct EngineVersions: Sendable, Equatable, Codable { public let model, age, scene, action, insights: String }
+public struct BaselineDepth: Sendable, Equatable, Codable {
+    public let validHRVNights: Int          // 累计（封顶 999）
+    public let isTentative: Bool            // < 21（R-P7-4）
+    public let bandEstablished: Bool
+}
+public struct ReportRevision: Sendable, Equatable, Codable {
+    public let shownTier: StatusTier?; public let recomputedTier: StatusTier?
+    public let reason: RevisionReason       // whoopRescored, engineUpgraded, inputsLate, userTagged
+    public let at: Date
+}
+
+// —— 准备度（B2；T16 引擎持续带 + T20 解释）——
+public struct ReadinessSummary: Sendable, Equatable, Codable {
+    public let displayTier: StatusTier      // 画面用的那一个（R-P7-6）
+    public let sustainedTier: StatusTier    // 引擎持续带 + 急性（T16），未经显示规则
+    public let rawTier: StatusTier          // 无滞回的逐日档（审计用）
+    public let displayAdjustment: DisplayAdjustment?   // lowConfidence, possibleOffSignal
+    public let bandPosition: Double?        // (7 日 ln 均值 − 带中心) / 半宽，裁到 ±3
+    public let rolling7LnRMSSD: Double?
+    public let band: ClosedRange<Double>?   // ln
+    public let contributors: [Contributor]  // ≤ 3，|偏离| 降序
+    public let driver: DriverVerdict        // contributors, noClearDriver
+    public let tierChange: TierChange?      // 与前一个可评估日不同时：from、to、持续可评估日数
+}
+public struct Contributor: Sendable, Equatable, Codable {
+    public let signal: ContributorSignal    // hrvWeek, sleepingHeartRate, sleepVersusNeed, bedtime, priorDayLoad,
+                                            // respiratoryRate, skinTemperature, feelCheckIn, feelingUnwellTag,
+                                            // loggedAlcohol, loggedLateCaffeine, travel, altitude, clockShift
+    public let evidence: EvidenceKind       // measured, logged, label
+    public let direction: Direction         // towardRest, towardGo
+    public let deviation: Double?           // (值 − 中心) / 个人范围半宽；logged / label 为 nil
+    public let value: Double?; public let range: ClosedRange<Double>?; public let unit: MetricUnit?
+}
+
+// —— 「有点不对劲」（B3；T21）——
+public enum OffSignalGrade: Int, Sendable, Codable, Comparable { case none = 0, possible = 1, likely = 2 }
+public struct OffSignalSummary: Sendable, Equatable, Codable {
+    public let grade: OffSignalGrade
+    public let channelsOutOfRange: [OffSignalChannel]   // restingHeartRateUp, respiratoryRateUp, skinTemperatureUp, hrvDown, daytimeHeartRateUp
+    public let consecutiveNights: Int
+    public let everydayReasons: [EverydayReason]        // 只列测到或记下的：travel, altitude, clockShift, lateWorkout, hardTrainingDay,
+                                                        // warmNight, lateBedtime, loggedAlcohol, lutealPhase
+    public let showsGenericReasons: Bool                // 没有可指名者时给常见日常原因的通用句
+    public let userMarkedUnwell: Bool
+    public let alignedWithAlert: Bool                   // likely ⇔ 红事件期（不变式）
+}
+
+// —— 身体年龄（C8；T7）——
+public struct BodyAgeSummary: Sendable, Equatable, Codable {
+    public let displayDelta: Int; public let interval: ClosedRange<Double>
+    public let presentation: BodyAgePresentation        // onParWithPeers（|Δ| ≤ 4）、youngerThanPeers、olderThanPeers
+    public let weekIndex: Int; public let lowConfidenceItems: [String]   // 如 activityEquivalentsForWheelchair
+}
+
+// —— 感觉（B4；T22）——
+public struct FeelSummary: Sendable, Equatable, Codable {
+    public let latest: FeelCheckIn; public let agreement: FeelAgreement
+}
+```
+
+### 4.3 序列与统一样式契约（B7；T3 定义，T23 实现）
+
+一张表管全部指标（`MetricStyleCatalog.style(for:)`，测试逐项钉住）：
+
+| `MetricID` | 来源 | 存储单位（`MetricUnit`） | 刻度 | 节奏 | 每日值 | 7 日线 | 个人带（`BandKind`） | 不确定度 | 离群标记 | 方向 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `hrv` | WHOOP | ms（另给 ln） | 对数 | 每夜 | rMSSD | 7 日 ln 均值（≥ 3 夜） | `swc28`：SWC 带（R-F1） | DLM 水平 90% 区间 | |标准化新息| = 3 或带基线剔除标签 | 高为好（文案说走高 / 走低） |
+| `sleepingHeartRate` | WHOOP | bpm | 线性 | 每夜 | 睡眠 RHR | 7 日均 | `laggedTypicalRange`：15 夜滞后中位 ± 2 × 刻度（T11 后） | DLM 水平 90% 区间 | 基线 z ≥ 3 或剔除标签 | 低为好 |
+| `respiratoryRate` | WHOOP | 次 / 分 | 线性 | 每夜 | RR | 7 日均 | 同上 | — | 同上 | 无 |
+| `skinTemperature` | WHOOP | °C（相对 60 日趋势的偏离） | 线性 | 每夜 | x − 趋势 | 7 日均 | 0 ± 2 × 刻度 | — | 同上 | 无 |
+| `bloodOxygen` | WHOOP | % | 线性 | 每夜 | SpO₂ | 7 日均 | 辅助通道滞后范围（T11） | — | 同上 | 无 |
+| `sleepDuration` | WHOOP | 小时 | 线性 | 每夜 | TST | 7 日均 | `personalNeed`：WHOOP 睡眠需求 ± 0.5 h | — | 小睡不计 | 无（对照需求） |
+| `sleepRegularity` | WHOOP | SRI 分 | 线性 | 每周 | 周 SRI（T6） | — | `rollingMedian8Weeks` ± 5（MCID） | — | — | 高为好 |
+| `bedtime` | WHOOP | 当地钟面分钟 | 24 h 环形 | 每夜 | 入睡 | 7 日环形均 | 28 日环形中位 ± 60 分（LATE 口径） | — | — | 无 |
+| `steps` | Apple Watch + iPhone | 步 | 线性 | 每日 | 步数 | 7 日均 | `rollingMedianIQR28` | — | — | 高为好 |
+| `activityEquivalents` | Apple Watch | 步当量 | 线性 | 每日 | 步 + 非步数锻炼当量（T7） | 7 日均 | 同上 | — | — | 高为好 |
+| `cardioFitness` | Apple Watch | mL/kg/min | 线性 | 稀疏 | VO2 样本 | 60 日均（年龄口径） | — | ± 个人单样本 SD | 高温剔除（标出不画） | 只看方向（Lambe 2025） |
+| `walkingSpeed` | iPhone | m/s | 线性 | 每日 | 日均 | 7 日均 | `rollingMedianIQR28` | DLM 水平 90% 区间 | — | 高为好 |
+| `walkingHeartRate` | Apple Watch | bpm | 线性 | 每日 | 步行平均心率（T4） | 7 日均 | `rollingMedianIQR28` | — | 高温日标注 | 低为好 |
+| `heartRateRecovery` | Apple Watch | bpm | 线性 | 稀疏 | 一分钟恢复 | 28 日均 | — | — | — | 高为好 |
+| `daytimeRestingHeartRate` | Apple Watch | bpm | 线性 | 每日 | 零步白天心率（T4） | 7 日均 | 滞后范围（T13） | — | — | 无 |
+| `bodyAge` | 派生 | 年（Δ） | 线性 | 每周 | 显示 Δ | — | 持平带 ±4 | 年龄区间 | — | 无（文案只说持平 / 年轻 / 偏老） |
+
+```swift
+public enum MetricID: String, Sendable, Codable, CaseIterable { /* 上表顺序 */ }
+public enum MetricUnit: String, Sendable, Codable { case milliseconds, beatsPerMinute, breathsPerMinute, degreesCelsiusDelta, percent,
+                                                   hours, sriPoints, minuteOfDay, steps, stepEquivalents, mlPerKgPerMin,
+                                                   metersPerSecond, years }
+public enum AxisScale: String, Sendable, Codable { case linear, logarithmic, circular24h }
+public enum Cadence: String, Sendable, Codable { case nightly, daily, weekly, sparse }
+public enum BandKind: String, Sendable, Codable { case swc28, laggedTypicalRange, personalNeed, rollingMedian8Weeks,
+                                                  rollingMedianIQR28, circularMedian28, onParBand, none }
+public struct MetricStyle: Sendable, Equatable, Codable {
+    public let metric: MetricID, source: SourceDevice, unit: MetricUnit, scale: AxisScale, cadence: Cadence, band: BandKind
+    public let displayFractionDigits: Int          // UI 用 `Text(n, format: .number.precision(...))`
+    public let higherIsBetter: Bool?               // nil = 不评价方向
+    public let directionOnly: Bool                 // VO2：只说方向
+}
+public enum OutlierReason: String, Sendable, Codable { case extremeInnovation, baselineZ, excludedLabel, heatExcluded, userTagged }
+public enum AnnotationKind: String, Sendable, Codable { case deviceChange, travel, feelingUnwell, altitude, holiday,
+                                                        clockShift, engineRevision, reproductiveStatus, experimentLocked }
+public struct SeriesPoint: Sendable, Equatable, Codable {
+    public let day: LocalDay
+    public let value: Double?, rolling7: Double?          // 存储单位；HRV 另有 lnValue
+    public let lnValue: Double?
+    public let band: ClosedRange<Double>?
+    public let uncertainty: ClosedRange<Double>?
+    public let outlier: OutlierReason?
+    public let excludedFromBaseline: Bool
+    public let source: SourceDevice?, deviceEpoch: Int     // 换设备次数（WHOOP 更换登记、Apple 来源 bundle 变化）
+    public let annotationIDs: [String]
+}
+public struct SeriesAnnotation: Sendable, Equatable, Codable {
+    public let id: String, kind: AnnotationKind, days: ClosedRange<LocalDay>, detailKey: String?   // 渲染用键，不存文字
+}
+public struct SeriesSummary: Sendable, Equatable, Codable {
+    public let latestWeekMean: Double?, previousFourWeekMean: Double?, change: Double?
+    public let verdict: ChangeVerdict     // higher, lower, notEnoughChangeToCall, insufficientData
+    public let validDays: Int, coverage: Double
+}
+public struct MetricSeries: Sendable, Equatable, Codable {
+    public let metric: MetricID, style: MetricStyle, days: ClosedRange<LocalDay>
+    public let points: [SeriesPoint], annotations: [SeriesAnnotation], summary: SeriesSummary
+}
+public enum MetricSeriesBuilder {
+    public static func series(_ metric: MetricID, inputs: SeriesInputs, days: ClosedRange<LocalDay>) -> MetricSeries
+}
+```
+
+### 4.4 周报 v2 与导出（B5；T24）
+
+```swift
+public enum DigestTopic: String, Sendable, Codable, CaseIterable { case weekVersusMonth, meaningfulTrends, sleepRegularity, experiment, oneSuggestion }
+public enum DigestVerdict: Sendable, Equatable, Codable {
+    case changed(metric: MetricID, direction: ChangeVerdict, magnitude: Double, unit: MetricUnit, weeks: Int)
+    case notEnoughChangeToCall(metric: MetricID)
+    case insufficientData(metric: MetricID)
+    case experiment(ExperimentStatusFact)
+    case suggestion(SuggestionFact)                  // weeklyAction(id, variant) / tryAssociation(behavior) / keepGoing
+}
+public struct DigestSentence: Sendable, Equatable, Codable { public let topic: DigestTopic; public let verdict: DigestVerdict }
+public struct WeeklyDigest: Sendable, Equatable, Codable {
+    public let weekIndex: Int, days: ClosedRange<LocalDay>
+    public let sentences: [DigestSentence]            // ≤ 5，按 DigestTopic 顺序
+    public let pushedFindingKey: String?              // 周日推送的那条（R-P7-30 不变式）
+    public let charts: [MetricID]                     // 建议配的 12 个月图
+}
+public struct WellnessExport: Sendable, Equatable, Codable {
+    public let generatedAt: Date, days: ClosedRange<LocalDay>, audience: ExportAudience   // doctor, coach, self
+    public let monthly: [MetricID: [MonthSummary]]    // 中位、四分位、有效天数、来源设备
+    public let trends: [TrendStatement]               // 长期层与同比发现（自然单位与 90% 区间）
+    public let episodes: [EpisodeSummary]             // 负荷提醒次数、身体不适标签、出行、高原
+    public let coverage: [MetricID: Double]
+    public let methodNotes: [String]                  // 键，渲染时取句子
+    public let excludesBodyAge: Bool                  // 用户关闭或受众为医生时 true
+}
+public struct ExportCSVRow: Sendable, Equatable, Codable { public let day: LocalDay; public let values: [MetricID: Double?] }
+```
+
+### 4.5 行为关联与自我实验钩子（B6；T25）
+
+```swift
+public enum BehaviorKey: String, Sendable, Codable, CaseIterable {
+    case highStepDay, workoutDay, lateWorkout, lateBedtime, shortSleep, hardTrainingDay, napDay, loggedAlcohol, loggedLateCaffeine
+}
+public enum AssociationOutcome: String, Sendable, Codable, CaseIterable { case nextNightHRV, nextNightSleepingHeartRate, nextNightSleepDuration, nextMorningFeel }
+public struct BehaviorAssociation: Sendable, Equatable, Codable {
+    public let behavior: BehaviorKey, outcome: AssociationOutcome
+    public let daysWith: Int, daysWithout: Int
+    public let effect: Double, interval95: ClosedRange<Double>, unit: MetricUnit
+    public let qValue: Double
+    public let strength: AssociationStrength         // clear（q ≤ 0.05 且过实际意义门）、suggestive（q ≤ 0.10 且过门）
+    public let coOccursWith: [BehaviorKey]           // φ > 0.5
+    public let label: AssociationLabel               // 恒为 associationNotProven
+    public let proposal: SelfExperimentProposal?
+}
+public struct SelfExperimentProposal: Sendable, Equatable, Codable {
+    public let behavior: BehaviorKey, outcome: AssociationOutcome
+    public let blockLengthDays: Int                  // 2–4（SleepBandits 2020：越短越多人做完）
+    public let estimatedDaysNeeded: Int              // 按本人结局 SD 与效应估
+    public let schedule: [ExperimentBlock]           // 带种子的随机块（提前显示接下来的条件）
+}
+```
+
+### 4.6 感觉打卡与用户标签（B4、B3；T22、T15）
+
+```swift
+public struct FeelCheckIn: Sendable, Equatable, Codable {
+    public let id: String                 // "feel.<秒>"
+    public let recordedAt: Date, timezoneOffset: TimeInterval
+    public let slot: CheckInSlot          // morning (< 12:00)、afternoon、evening
+    public let feel: Int                  // 1…5
+    public let energy: Int?               // 1…5，可选
+    public let entry: CheckInEntry        // app, widget, notification, liveActivity
+}
+public enum FeelAgreement: String, Sendable, Codable { case agrees, feelsBetterThanData, feelsWorseThanData, noData }
+public struct FeelAgreementStats: Sendable, Equatable, Codable {
+    public let count: Int, agreeRate: Double, betterRate: Double, worseRate: Double
+    public let agreeInterval95: ClosedRange<Double>          // Wilson
+}
+public struct UserStateTag: Sendable, Equatable, Codable {  // VitalsCore（引擎要读）
+    public let id: String, kind: UserStateKind               // feelingUnwell
+    public let firstDay: Date, lastDay: Date?                // 当地日零点；lastDay nil = 仍在进行（至多 14 天自动收）
+    public let createdAt: Date, source: UserStateSource      // userTag, importedJournal
+}
+```
+
+### 4.7 引擎与服务侧新增的公开类型（摘要；签名以各任务为准）
+
+| 类型 | 定义于 | 用途 |
+|---|---|---|
+| `AcuteTuning`（`scale`、`floors`、`phi`、`calibration`、`r1Feed`、`r1SleepCriteria`、`gate`、`menstrual`、`daytimeChannel`） | ModelEngine，T10 | 急性层变体的注入口；`.production` 是唯一生产值 |
+| `QnScale`、`AdjacentPairPhi`、`BlockBootstrap` | ModelEngine，T10 | 刻度、φ、自助法的纯函数 |
+| `AuxiliaryChannel`（`bloodOxygen`、`remMinutes`、`daytimeRestingHeartRate`） | ModelEngine，T10 / T13 | 只进判据与标签的辅助基线 |
+| `MenstrualPhase`（`follicular`、`luteal`、`unknown`、`suppressed(ReproductiveGate)`）、`CycleModel`、`PhaseOffsets` | ModelEngine，T12 | 周期相位与偏移 |
+| `ReproductiveStatusInterval`、`ReproductiveGate` | VitalsCore，T4 / T12 | 避孕、妊娠、哺乳区间 |
+| `SustainedBandState`、`DailyEngineOutput.sustainedBand` | ModelEngine，T16 | 坡度滞回 |
+| `LongTermInference`（`dlmPosterior`、`hacOLS`、`ar1GLS`）、`YearOverYearFinding` | ModelEngine，T17 | 长期层推断 |
+| `CrossSourceRHRState`、`CrossSourceRHRStatus`（加字段） | Ingestion，T5 | 跨源偏移 |
+| `SegmentPromptPolicy`、`PromptDecision`、`AttritionDiagnostics` | Experiment，T8 | 提示与完成率 |
+| `FactorState.probablyNoDifference`、`ExperimentForecast` | Experiment，T9 | 等价与所需单元 |
+| `ForecastScorecard`、`SleepDebtTerm` | SceneEngine，T26 | 预报命中率与睡眠债 |
+| `ActivityEquivalents`、`BodyAgePresentation` | AgeEngine，T7 | 非步数活动与呈现 |
+
+### 4.8 接口契约总览（定义于 → 消费于）
+
+| 类型 | 定义于 | 消费于 |
+|---|---|---|
+| `LocalDay`、`SourceDevice`、`NightCoverage`、`Haze`、`HazeReason`、`ConfidenceLevel`、`DailyReport` 及其组成、`MetricStyle` 目录、`MetricSeries` 骨架、`ReportRenderer` 骨架 | T3 | T19–T25、T28、InspectCore |
+| `ReproductiveStatusInterval`、`WorkoutRecord` 新字段、`AppleDailyRecord` 新字段、`HealthKitSource.reproductiveStatus` | T4 | T7、T12、T13、T18 |
+| `CrossSourceRHRStatus` 新字段 | T5 | T19、阶段 6 设置页 |
+| `SleepRegularityIndex.weekly`（覆盖感知）、SRI 剂量表 | T6 | T23、T24 |
+| `ActivityEquivalents`、`BodyAgePresentation`、`AppPreferences.bodyAgeOptOut` | T7 | T19、T23、T24 |
+| `SegmentPromptPolicy`、`PromptDecision`、`AttritionDiagnostics` | T8 | T9 |
+| `FactorState.probablyNoDifference`、`ExperimentForecast` | T9 | T24、阶段 6 `ExperimentDisplay` |
+| `AcuteTuning` 及变体 | T10 | T11、T12、T13、实验室 |
+| `ContextLabel.altitude / clockShift / feelingUnwell`、`UserStateTag` | T15 | T19、T21、T23 |
+| `DailyEngineOutput.sustainedBand` | T16 | T19、T20、实验室 |
+| `ReadinessPolicy`、`OffSignalGrader`（纯函数） | T19、T21 | Ingestion 结算、实验室 |
+| `FeelCheckIn`、`FeelAgreement` | T22 | T24、T25、T26 |
+| `MetricSeriesBuilder` | T23 | T24、T25、InspectCore |
+
+---
+
+## 5. 车道、依赖与任务索引
+
+| 车道 | worktree | 主要包 | 任务 | 开工条件 | 合入条件 |
+|---|---|---|---|---|---|
+| 0 地基 | `p7-foundation` | EngineReplayLab、Insights | T1 → T2；T3 | 立即 | — |
+| G HealthKit / Ingestion 融合 | `p7-ingest` | HealthKitSource、VitalsCore、Ingestion | T4；T5（需 T2） | T4 立即 | T5 在阶段 6 T6 之后 |
+| A AgeEngine | `p7-age` | AgeEngine、Ingestion（年龄输入） | T6 → T7（需 T4） | 地基闸 | — |
+| B Experiment | `p7-experiment` | Experiment、AppCore（实验服务） | T8 → T9 | 立即（不依赖地基） | 阶段 6 T10、T12 之后 |
+| C ModelEngine 急性 | `p7-acute` | ModelEngine（急性段）、Ingestion | T10 → T11 → T12 → T13 | 地基闸 | **`hrv-tuning` 合入之后** |
+| D ModelEngine 长期与标签 | `p7-longterm` | ModelEngine（长期段、SWC、标签）、VitalsCore、AgeEngine | T14 → T15 → T16 → T17 → T18 | **`hrv-tuning` 合入之后** | 同左 |
+| E Insights 数据产品 | `p7-insights` | Insights、AppCore、Ingestion（结算） | T19 → T20、T21、T22；T23 → T24、T25 | 地基闸 | 见下 |
+| F SceneEngine 预报 | `p7-forecast` | SceneEngine、AppCore（校准作业） | T26（需 T22） | 地基闸 | — |
+| H ActionEngine | `p7-action` | ActionEngine、AppCore（动作服务） | T27 | 地基闸 | W 的新来源部分在 T18 之后 |
+| 收口 | main | 全部 | T28 | 全部合入 | — |
+
+```
+                  ┌── T1 ─→ T2 ──┐                     (hrv-tuning 合入) ──┬──────────────────────────────┐
+立即 ─────────────┤              ├─→【地基闸】─┬─ T6 ─→ T7 ◄── T4          │                              │
+                  └── T3 ────────┘             │                          ▼                              ▼
+立即 ── T4 ─────────────────────────────────── │ ─→ T5(需 T2)      T10 ─→ T11★ ─→ T12★ ─→ T13     T14 ─→ T15 ─→ T16 ─→ T17 ─→ T18
+立即 ── T8 ─→ T9                               │                   (C 急性；T12 需 T4，T13 需 T4)   (D 长期与标签)
+                                               ├─ T19★ ─┬─ T20 (需 T16)
+                                               │        ├─ T21★ (需 T11、T15)
+                                               │        └─ T22 ─→ T26 (F)
+                                               ├─ T23 ─┬─ T24 (需 T6、T9；T17 可选)
+                                               │       └─ T25 (需 T22)
+                                               └─ T27 (H；W 新来源需 T18)
+全部 ─→ T28 ─→【收口闸】                                                           ★ = 风险名单
+```
+
+**ModelEngine 版本线**：车道 C 与 D 串行合入，版本号按合入先后分配（R-P7-37）；预计 V₀ → T11 → T14 → T12 → T15 → T16 → T17 → T18 → T13。后合入的车道先 rebase、在合并结果上跑本任务的全部测试与 full + holdout 回放，再合入。**实验室改动**（T1、T2 与各任务加的变体表）只进 `EngineReplayLab`，不改引擎，可随时合入。
+
+| # | 任务 | 车道 | 包 / target | 规格 / 调研 | 预计测试 |
+|---|---|---|---|---|---|
+| 1 | 回放实验室 A：睡眠真值与 SRI 通道、Bull 周期、激素避孕与晚登记、按性别 × 相位分表、留出种子 | 0 | EngineReplayLab、EngineReplayCLI | 审计 1、3；13 | 20 |
+| 2 | 回放实验室 B：白天零步心率与 Apple 日间 RHR、高原与夏令时、身体不适标签、行为真值与打卡、步行心率与心率恢复、急性诊断 | 0 | EngineReplayLab | 审计 2、4、5、10、11、12 | 22 |
+| 3 | `Insights` 包与数据产品契约、每夜覆盖、置信、haze 映射、样式目录、双语目录骨架 | 0 | Insights、Package.swift | 用户需求 P0-1、第三节 | 26 |
+| — | **地基闸** | | | | |
+| 4 | HealthKit 新读项：生殖健康三类、轮椅与推动、步行平均心率、心率恢复、锻炼元数据、白天零步心率日聚合 | G | HealthKitSource、VitalsCore、Ingestion | 4.2；审计 3、11、12 | 20 |
+| 5 | 跨源 RHR：个人偏移与偏移变化、可见而不静默 | G | Ingestion | 4.4；审计 5、缺陷 3 | 14 |
+| 6 | SRI：覆盖感知与剂量曲线（AgeEngine 3.4.0） | A | AgeEngine、Ingestion、InspectCore | 6.3；审计 1、缺陷 1 | 16 |
+| 7 | 身体年龄：非步数活动、持平呈现与关闭、VO2 个体 SD 与高温剔除（AgeEngine 3.5.0、SceneEngine 3.4.0） | A | AgeEngine、Ingestion、SceneEngine、AppCore | 6.3–6.6；C8、C4；缺陷 16 | 20 |
+| 8 | 走动段开始的提示与 MCAR 分析集（Experiment 1.1.0） | B | Experiment、AppCore、FocusSession | 9.2；审计 6、缺陷 2 | 16 |
+| 9 | 等价判定、四态、臂依赖停止的零假设模拟、所需单元估算（Experiment 1.2.0） | B | Experiment、AppCore | 9.3；缺陷 11 | 18 |
+| 10 | 急性变体注入口与实验室变体（不改默认值） | C | ModelEngine、EngineReplayLab | 7.1；审计 2、4、7 | 18 |
+| 11 | **采纳 A3**：刻度、下限、φ、校准、R1 补喂、z 基判据、门（V₀+k）★ | C | ModelEngine、InspectCore | 7.1；缺陷 4、5、7、8 | 16 |
+| 12 | **月经周期**：黄体窗、门控、相位偏移、回归 Fourier、锚点续跑 ★ | C | ModelEngine、Ingestion、AppCore | 5.1、7.1；审计 3；缺陷 6、10、12 | 26 |
+| 13 | 白天零步心率只确认通道（达标才采纳） | C | ModelEngine、Ingestion | 4.2；审计 11；缺陷 18 | 12 |
+| 14 | 协变量缺失的高斯边缘化 | D | ModelEngine | 5.3；缺陷 9 | 12 |
+| 15 | 标签：高原、夏令时、身体不适（基线保护） | D | VitalsCore、ModelEngine、Ingestion、AppCore | 5.2、7.1；审计 10；B3 | 22 |
+| 16 | 坡度档滞回（持续带位置）与 C5 联合解读变体（AgeEngine 3.6.0） | D | ModelEngine、AgeEngine、EngineReplayLab | 5.5、6.5；B2、C5 | 16 |
+| 17 | 长期层推断：HAC / AR(1) GLS 与同比 | D | ModelEngine、EngineReplayLab | 7.2；审计 8；缺陷 13 | 18 |
+| 18 | 心肺适能长期通道：步行平均心率、心率恢复 | D | ModelEngine、Ingestion | 7.2；审计 12 | 14 |
+| 19 | **`DailyReport` 组装**、显示档、粘性与修订、画面一致性 ★ | E | Insights、Ingestion、AppCore、SceneEngine（输入） | 10.1、10.6；B1 | 24 |
+| 20 | 准备度解释：带位置、贡献因素、没有明显原因 | E | Insights、AppCore | 6.5；B2 | 18 |
+| 21 | **「有点不对劲」三级** ★ | E | Insights、Ingestion、EngineReplayLab | 7.1；B3 | 20 |
+| 22 | 感觉打卡的数据模型与一致性 | E | Insights、AppCore | B4 | 14 |
+| 23 | 图表序列 API 与样式契约实现 | E | Insights、AppCore、InspectCore | B7 | 22 |
+| 24 | 周报 v2、12 个月序列与标注、导出结构 | E | Insights、AppCore | 7.4；B5 | 22 |
+| 25 | 行为关联与自我实验钩子 | E | Insights、AppCore、EngineReplayLab | B6 | 20 |
+| 26 | 精神 / 精力预报：运动项可负、慢性睡眠债、打卡校准、命中率（SceneEngine 3.5.0） | F | SceneEngine、AppCore | 10.3；审计 9；缺陷 15 | 18 |
+| 27 | 动作引擎：采纳对照个人基线、提前上床、线索、W 新来源（ActionEngine 1.2.0） | H | ActionEngine、AppCore | 8.2；审计 15；缺陷 14 | 14 |
+| 28 | 收口：合并后全量回放（调参 + 留出）、端到端、规格与文档同步 | 收口 | 全部 | — | 6 |
+| | **合计** | | | | **约 504** |
+
+---
+
+## 6. 回放实验室：扩展、新表与预注册协议
+
+### 6.1 新表（T1、T2 建表与基线值；各任务加变体行）
+
+| 表 | 内容 | 建于 | 用于 |
+|---|---|---|---|
+| U | SRI：真值（全部计划睡眠，含没戴的夜）vs 观测（生产 `weekly`）的偏差，按漏戴率分箱（0、0–5%、5–10%、> 10%）；可评估周占比；身体年龄 SRI 项的年数偏差；注入「作息不规律」时 SRI 的响应 | T1 | T6 |
+| V | 按性别 × 记录状态（有记录 / 未记录 / 激素避孕）× 真实相位（卵泡 / 黄体 / 未知）：红色事件、黄簇、感染检出（按簇首夜相位）、坡度档占比、LUTEAL 标签对真黄体的精确率与召回率 | T1 | T12 |
+| W | 高原与夏令时：段内红色 / 黄 / 无意义推送，ALTITUDE 标签的灵敏度（段内第 2 夜）与空跑误标段数 / 人年 | T2 | T15 |
+| X | 白天零步心率：有效天数占比、z-SD、感染簇前 1–2 天 z ≥ 2 的比例 vs 饮酒次日；跨源偏移：学到的偏移 vs 真值、空跑「偏移变化」段数 / 人年、注入 WHOOP 阶跃（+6 bpm）的识别与被挡红色 | T2 | T5、T13 |
+| Y | 「有点不对劲」：空跑 possible / likely 天数 / 人年，likely 与红事件的一致率（应为 100%），感染簇到第 2 夜 ≥ possible 的比例，疫苗、热夜、高原段的 possible 天数与被指名的日常原因 | T21 | T21 |
+| Z | 坡度档稳定性：翻档次数 / 激活人年、档段长度中位 / P90、Care 直接跳 Go、缓慢 HRV 下降爬坡期的 Care 占比与进入延迟；显示档规则（R-P7-6）改变的天数占比 | T16 | T16、T19 |
+| AA | 行为关联：零效应行为（掷币）被报出的比例、报出里零效应行为的占比（FDR）、真效应（登记的饮酒 → HRV）的检出率与效应估计偏差 | T2（真值）、T25 | T25 |
+| AB | 急性诊断：逐人真 φ vs 拼接估计 vs 相邻对估计；逐通道干净夜 z-SD 与 z ≥ 2 占比；逐人红色事件率分布；逐次校准的实际 ARL0（空跑首次越阈的夜数） | T2 | T10、T11 |
+| AC | 长期层推断变体（CrI / HAC / GLS）：四个特征的空跑发现率（含「只有噪声」）、慢变化检出与延迟、同比发现率 | T17 | T17 |
+| AD | 心肺通道：步行心率、心率恢复的空跑发现率与注入（8 周 +4 bpm / −4 bpm）检出 | T2（模型）、T18 | T18 |
+
+### 6.2 预注册协议（所有「由回放决定取值」的任务共用）
+
+1. **写死再跑**：任务正文里的目标函数、约束、候选网格与平局规则就是预注册；实现者不得在看到结果后改网格或约束（要改，停在风险名单审查、由 Roger 裁定并在计划里留痕）。
+2. **调参种子**：20260923、20260924、20260925（`--preset full`）；**留出种子**：20260926、20260927、20260928（`--preset holdout`，T1 新增，人群构成与 full 相同）。
+3. **「现行」**：V₀ 引擎在 P7 实验室人群上的值（T2 合入后在第 15 节记下）。第 14 节的 3.00 / 67% / 5.42 不再作为比较基准——人群变了（Bull 周期、避孕、白天心率、高原、夏令时）。
+4. **硬预算**（owner）：红色事件 ≤ 3.00 / 激活人年；感染检出 ≥ 现行（点估计）；无意义推送 ≤ 6.0 / 人年；长期层 ≤ 2 / 激活人年；行为层 ≤ 4。调参种子上是点估计；留出种子上容差：红色 ≤ 3.15（约一个整群自助标准误）、感染检出 ≥ 现行 − 2 个百分点、推送 ≤ 6.0（不放宽）。
+5. **平局**：目标相差 < 0.5 个百分点（检出）或 < 0.05 / 人年（率）视为并列，取改动更少的（离生产值更近的网格点）。
+6. **记录**：每次选择在 `docs/replay-results.md` 本任务节里列出全部候选行（不只列赢家），并写明「预注册于计划 T<n>，未改动」。
+
+### 6.3 各层预算的计数口径（与第 14 节相同）
+
+红色事件 = 7 天内合并；无意义推送 = 红色事件 + 含误报的周报（第 14.B 表口径）；长期 / 行为按各自激活人年；「有点不对劲」不推送，不进推送预算，按 Y 表单列。
+
+---
+
+## 7. 任务
+
+### Task 1：回放实验室 A——睡眠真值与 SRI 通道、Bull 周期、激素避孕与晚登记、按性别 × 相位分表、留出种子（引擎未改）
+
+**目标**：让实验室能回答 A1（SRI 的漏戴偏差）与 A4（周期）的问题，并给整个阶段一套留出种子。人群变了，所以同时产出「现行」基线（第 15 节）。
+
+**Files**
+- `Sources/EngineReplayLab/`：`SleepTruth.swift`（新）、`SRIVariant.swift`（新）、`SRITally.swift`（新）、`ReproductiveProfile.swift`（新）、`CyclePhaseTally.swift`（新）、`MenstrualCycle.swift`、`UserTraits.swift`、`LifePlanner.swift`、`SyntheticUser.swift`、`UserReplay.swift`（逐日锚点）、`ReplayConfiguration.swift`（`holdout`）、`ReplayReport.swift`（U、V 表与新节标记）、`ReplayResults.swift`
+- `Sources/EngineReplayCLI/main.swift`（`--preset holdout`）
+- `Tests/EngineReplayLabTests/`：`SleepTruthTests.swift`、`SRITallyTests.swift`、`BullCycleTests.swift`、`ReproductiveProfileTests.swift`、`HoldoutPresetTests.swift`（新）
+- `docs/replay-results.md`（第 15 节「P7 实验室人群上的现行基线」，T2 合入时一并生成）
+
+**Interfaces**
+
+Consumes：`LifePlanner.plan`、`NightPlan`、`NightObservation.{onset, sleepEnd, hasNap}`、`RecordAssembler.assemble`、`SyntheticUser.anchor`、`UserTraits.Menstrual`、`SleepRegularityIndex.weekly(sleeps:weekEnding:calendar:)`、`AgeParameters.Metric.SleepRegularity.spec`、`UserReplay.rows / run`、`EngineRunner.advance(&snapshot, rows:at:memo:levelFreezeCapDays:)`、`StatusItem.tier`、`ReplayReport.Section`。
+
+Produces：
+```swift
+struct SleepTruth: Sendable { let night: Int; let onset: Date; let end: Date; let napStarts: [Date]; let worn: Bool }
+enum SRIVariant: Sendable, CaseIterable { case production /* 现行 weekly */ /* T6 加 .coverageAware */ }
+struct SRITally: Sendable { static func rows(truth: [SleepTruth], observed: [SleepRecord], calendar: Calendar, variant: SRIVariant) -> [SRIWeekRow] }
+struct ReproductiveProfile: Sendable { enum Kind { case natural, hormonalContraception, intrauterineCopper, intrauterineHormonal }; let kind: Kind; let logging: LoggingBehavior }
+struct CyclePhaseTally: Sendable { /* V 表 */ }
+extension ReplayConfiguration { static let holdout: ReplayConfiguration }
+```
+
+**规则**
+- **睡眠真值**：每一夜（含没戴的夜）都记计划的入睡、起床与小睡，`worn` 标戴没戴；没戴的夜人照样睡（规格 4.3 的假设）。观测侧（给引擎的 `SleepRecord`）不变。
+- **SRI 通道（U 表）**：每人每周（与 `AgeInputsBuilder` 同一周界）算真值 SRI（全部真值，Phillips 2017 定义，全覆盖）与观测 SRI（`SRIVariant.production` = 现行 `weekly`）；按该周漏戴率分箱报均值偏差与 95% 自助区间；再按 `AgeParameters.Metric.SleepRegularity.spec` 把 4 周平滑值换成年数，报年数偏差。注入场景「作息不规律」（已有 `SlowChange` 的中点 SD 爬升）也报 SRI 下降量，供 T6 核「覆盖修正不钝化真实变化」。
+- **Bull 周期**：每人卵泡期均值 μ_F 与黄体期均值 μ_L（μ_L ~ U(11, 14)，μ_F 使 μ_F + μ_L ~ U(26, 32)）；每个周期卵泡 ~ N(μ_F, σ_F)、σ_F ~ U(1.5, 5.0)，黄体 ~ N(μ_L, σ_L)、σ_L ~ U(0.8, 2.0)；周期长裁到 [21, 45]；5% 无排卵周期（无黄体效应，长度按卵泡 + 14 抽）。黄体效应从排卵（开始 + 卵泡长）起，不再是固定的 `length − 14`。出处写进代码注释：Bull 2019 人群黄体 12.4 ± 2.4、卵泡 16.9 ± 5.3（含人间变异；个体内区间为裁定，弱）。
+- **激素避孕**：女性的 25% 为激素避孕（无黄体生理、每 28 天一次撤退性出血，有记录者会登记为「经期」）；5% 铜 IUD（自然周期）、5% 激素 IUD（50% 周期无排卵）。其余自然周期。
+- **登记行为**：有记录者（70%）80% 当天登记、15% 晚 1–3 天、5% 整个周期漏登；实验室按「第 t 天为止已登记的起点」逐日给引擎锚点（生产 `.advance` 每次运行取当时的 HealthKit 状态，同一语义），于是晚登记会让锚点在事后变化——现行引擎不续跑，这正是 T12 要修的缺陷 10，V 表如实量出。
+- **V 表**：按第 6.1 节。真实相位由实验室真值给；「未知」= 无记录或无排卵。
+- **留出种子**：`holdout` 与 `full` 同构成、同场景，只换三个种子。`--preset holdout --output` 写本任务之后各节的「留出」子表。
+- **不改引擎**：本任务只动实验室；已有常驻测试（生产与实验室逐夜对拍、并行 = 串行）必须照绿。
+
+**测试清单**
+- `睡眠真值：没戴的夜也有计划入睡与起床，worn = false`
+- `真值 SRI：每天同一时刻入睡起床（含小睡规律）→ 100`
+- `现行观测 SRI：规律者漏 1 晚的那一周 ≈ 81（审计复现，±1）`
+- `现行观测 SRI：规律者漏 2 晚 ≈ 62（±1）`
+- `U 表：漏戴率 0 的箱偏差 < 0.5`
+- `U 表：年数偏差的符号与 SRI 偏差相反（SRI 偏低 → 偏老）`
+- `Bull：1000 个周期的黄体长均值 ≈ μ_L（±0.3）、SD ≈ σ_L（±0.2）`
+- `Bull：周期长的方差主要来自卵泡期（卵泡方差 / 总方差 > 0.7，σ_F ≥ 2σ_L 时）`
+- `黄体效应从排卵夜起、到下次开始前止`
+- `无排卵周期没有黄体效应`
+- `激素避孕：没有黄体效应、登记的「经期」每 28 天一次`
+- `晚登记：第 t 天的锚点只含 t 之前已登记的起点`
+- `漏登的周期不出现在任何一天的锚点里`
+- `V 表：相位 × 性别 × 记录状态各格人年之和 = 总激活人年`
+- `V 表：LUTEAL 精确率与召回率在「按真相位打标签」的替身上 = 1`
+- `holdout 的种子是 20260926–28，人数与夜数分布与 full 相同`
+- `新组件并行与串行逐位相同`
+- `生产引擎与实验室逐夜对拍（原有测试在新人群上照绿）`
+- `U、V 表的生成段有 begin / end 标记且重跑不覆盖人写的节`
+- `smoke 预设含一名激素避孕用户与一名晚登记用户（缩小版能覆盖到）`
+
+**回放实验室验证**：本任务就是实验室。产出第 15 节：P7 人群上的 A–T 表 + U、V 表（T2 合入后一起生成），作为全阶段的「现行」。
+
+**变异验证**
+1. `SRITally` 的观测侧误用真值 → 「漏 1 晚 ≈ 81」红。
+2. 黄体起点改回 `length − 14` → 「黄体效应从排卵夜起」红。
+
+**提交信息**：`test(replay-lab): 阶段 7 实验室扩展 A——睡眠真值与 SRI 通道、Bull 水平的周期变异、激素避孕与晚登记、按性别 × 相位分表、留出种子预设（引擎未改）`
+
+---
+
+### Task 2：回放实验室 B——白天零步心率与 Apple 日间 RHR、高原与夏令时、身体不适标签、行为真值与打卡、步行心率与心率恢复、急性诊断（引擎未改）
+
+**目标**：给 A3、A5、B3、B6、C2、C3、C4 的离线评估备齐模型与诊断；产出 W、X、AA（真值部分）、AB、AD（模型部分）表的现行基线。
+
+**Files**
+- `Sources/EngineReplayLab/`：`DaytimeHeartModel.swift`、`AltitudeTrip.swift`、`ClockShift.swift`、`UnwellTagBehavior.swift`、`BehaviorTruth.swift`、`FeelCheckInModel.swift`、`CardioChannels.swift`、`AcuteDiagnostics.swift`（新）；`UserTraits.swift`、`LifePlanner.swift`、`PhysiologyModel.swift`、`RecordAssembler.swift`（`AppleDailyRecord` 新字段、`restingHeartRate`）、`TripSchedule.swift`、`ReplayScenario.swift`（`.altitudeTrips`、`.whoopStep`）、`EffectSchedule.swift`、`ReplayReport.swift`
+- `Tests/EngineReplayLabTests/`：对应各一个测试文件
+
+**Interfaces**
+
+Consumes：T1 全部；`TripSchedule`、`CivilDate.isNorthernDST`、`EffectLoad`、`AcuteCluster`、`CUSUMVariant`、`ResidualDiagnostics`、`ARCalibrator.estimatePhi`；T4 的 `AppleDailyRecord` 新字段名（T2 先按本计划第 4.7 节的名字写，T4 合入时对齐；若 T4 未合入，实验室里的字段放在实验室自己的 `SyntheticAppleDay` 里，由 `RecordAssembler` 在 T4 合入后改为写入正式字段）。
+
+Produces：
+```swift
+struct DaytimeHeartModel: Sendable { /* 每人偏移、日噪声、效应 */ func zeroStepHeartRate(day: Int) -> Double?; func appleRestingHeartRate(day: Int) -> Double? }
+struct AltitudeTrip: Sendable { let nights: ClosedRange<Int>; let meters: Double }
+struct BehaviorTruth: Sendable { let night: Int; let drinks: Double; let alcoholLogged: Bool; let lateCaffeine: Bool; let lateCaffeineLogged: Bool; let lateWorkout: Bool; let coinFlip: Bool }
+struct AcuteDiagnostics: Sendable { /* AB 表 */ }
+```
+
+**规则**（区间逐人均匀抽；出处与证据强度写进代码注释）
+- **白天零步心率**：每人偏移 ~ N(+9, 3) bpm（相对睡眠 RHR 基线；Fenland 坐位 − 睡眠 +10.7，审计建议 N(+9, 3)）；日噪声 AR(1)，SD ~ U(1.5, 3.0)、φ ~ U(0.2, 0.5)；季节同睡眠 RHR。效应：感染簇首夜前 U(1, 2) 天起 +U(2, 6) bpm 并随簇形（Mishra 2020 前驱，弱）；饮酒夜**次日** +U(2, 5) × √(杯/2)（宿醉心动过速，推断）；大强度训练次日 +U(0, 2)；热天 +U(0.5, 2)。Apple 日间 RHR = 零步心率 − U(1, 3)。**手表不记心率的人群**：20% 的用户 60–90% 的天没有白天心率（实地核对 1：78 / 88 天为 0），其余按现有的 1–6% 缺失。
+- **高原**：30% 的用户每年 1–2 次高原行 3–10 夜、海拔 U(2000, 3500) m、70% 不跨时区。第 k 夜效应 × 0.8^k（习服）：SpO₂ −3.5 点 / 每 1000 m（1500 m 以上部分）、RHR +12 bpm / 每 1000 m、呼吸率 +U(0.3, 1.2) rpm、ln rMSSD U(−0.05, 0)、皮温 0（Boos 2018：2840 m 处夜 HR 53 → 69、SpO₂ 96.8 → 92.2；ECG 数据，可穿戴为推断，弱）。场景 `.altitudeTrips` 与空跑成对。
+- **夏令时**：`observesDST` 的用户在春季切换后 U(3, 5) 夜 TST −U(10, 40) 分、ln rMSSD −U(0.02, 0.05)、RHR +U(0.5, 1.5)；秋季切换 1 夜 TST +U(0, 30) 分（Harrison 2013，弱）。
+- **身体不适标签**：急性注入场景里感染用户 50% 在簇第 2–3 夜开始标、到簇末 + 1；空跑里每人每年 0.3 次「只是觉得不舒服」的 2–4 天标签（无生理效应）。
+- **行为真值**：饮酒（已有）；50% 用户「用 journal」，其中饮酒夜 60% 被登记；晚间咖啡因 10% 的夜（TST −U(10, 30) 分、ln rMSSD −0.02，弱）、同样按 journal 登记；晚锻炼 = 训练日里锻炼结束到入睡 < 3 h 的 20%（额外 RHR +1、ln rMSSD −0.03）；**掷币行为** 30% 的夜、零效应、全部「登记」（AA 表的零假设）。
+- **感觉打卡**：每天 40% 的早上打卡，feel = clamp(round(3 + ℓ), 1, 5)，ℓ = −0.8·(睡眠欠债小时 / 2) − 0.6·(前夜饮酒杯数 / 2) − 1.2·(感染簇内) + N(0, 0.8)（产品假设，只供 B4 的一致率与 B6 的结局测试用，不做任何参数的依据）。
+- **心肺通道**：步行平均心率（当日步数 ≥ 3000 才有）每人 U(95, 115)、SD U(3, 5)、热天 +U(2, 4)，随慢变化 VO2 −4 同步 +3；心率恢复（训练日 50% 有）每人 U(20, 40)、SD U(4, 7)。注入场景：8 周步行心率 +4（与 VO2 大幅度下降同一用户同一时点）。
+- **WHOOP 阶跃**（A5 用）：场景 `.whoopStep`：第 300 ± 30 夜起 WHOOP 睡眠 RHR 读数 +6 bpm（传感器 / 固件），Apple 不变。
+- **急性诊断（AB 表）**：每人真 φ（特质里有）、生产拼接估计、相邻对估计（用 T10 的公式先在实验室里实现一份参考版）；每通道干净夜 z-SD、z ≥ 2 占比；逐人红色事件率分布；每次校准后的实际 ARL0（空跑里从校准日到下一次越阈的夜数，截尾到下一次校准）。
+- **不改引擎**；第 15 节的生成段在本任务合入时连同 T1 一起生成。
+
+**测试清单**
+- `零步心率偏移的人群均值 ≈ +9（±0.5，120 人）`
+- `感染前驱：簇首夜前 1–2 天零步心率已升`
+- `饮酒只让次日白天升，不让当天白天升`
+- `不记心率的人群：该天 zeroStepHeartRate 为 nil`
+- `Apple 日间 RHR 低于零步心率`
+- `高原：SpO₂ 降幅随海拔单调、随夜数按 0.8^k 衰减`
+- `高原段 70% 不改时区（不会被 TRAVEL 吃掉）`
+- `夏令时：只在切换后的夜、只对 observesDST 的用户`
+- `身体不适标签：感染用户在簇第 2–3 夜起标，空跑有零星无效应标签`
+- `journal 登记率：用 journal 的饮酒者约 60%`
+- `掷币行为对任何通道没有效应（成对比较逐夜相同）`
+- `晚锻炼只出现在训练日`
+- `打卡：40% 的早上有，1–5 取整`
+- `步行心率只在步数 ≥ 3000 的天有`
+- `VO2 大幅度下降的用户步行心率同步上升`
+- `WHOOP 阶跃只改 WHOOP 的 RHR`
+- `AB 表：拼接 φ̂ 的中位低于真 φ（复现审计方向）`
+- `AB 表：相邻对 φ̂ 的中位偏差 < 0.05`
+- `AB 表：干净夜 z-SD 在「只有噪声」下 > 1.2（复现 1.31 的方向）`
+- `W、X 表的列与成对空跑对齐`
+- `新组件并行与串行逐位相同`
+- `生产引擎与实验室逐夜对拍照绿`
+
+**回放实验室验证**：与 T1 一起生成第 15 节（A–T 与 U、V、W、X、AB 的现行值、full 与 holdout 各一份）。之后所有任务的「现行」取自这一节。
+
+**变异验证**
+1. 饮酒效应改到当天白天 → 「饮酒只让次日白天升」红。
+2. 相邻对估计误用拼接序列 → 「相邻对 φ̂ 偏差 < 0.05」红。
+
+**提交信息**：`test(replay-lab): 阶段 7 实验室扩展 B——白天零步心率与 Apple 日间 RHR、高原与夏令时、身体不适标签、行为真值与打卡、心肺通道、急性诊断表（引擎未改）；第 15 节 P7 人群现行基线`
+
+---
+
+### Task 3：`Insights` 包与数据产品契约、每夜覆盖、置信、haze 映射、样式目录、双语目录骨架
+
+**目标**：冻结第 4 节的类型（地基闸审的就是它），实现其中不依赖后续任务的三件：每夜覆盖（B1 前半）、置信三档（R-P7-5）、haze 与现行线稿态的一一映射；样式目录（第 4.3 节表）；`ReportRenderer` 的目录骨架与守门测试。
+
+**Files**
+- `Package.swift`：新 target `Insights`（→ VitalsCore、ModelEngine、AgeEngine）与 `InsightsTests`
+- `Sources/Insights/`：第 4.1–4.6 节全部类型（一个文件一个类型）、`NightCoverageAssessor.swift`、`ConfidenceAssessor.swift`、`HazeResolver.swift`、`MetricStyleCatalog.swift`、`ReportRenderer.swift`、`ReportCopy.swift`（`LocalizedCopy` 目录）、`InsightsConstants.swift` 与子枚举文件
+- `Tests/InsightsTests/`：`ContractCodableTests.swift`、`NightCoverageTests.swift`、`ConfidenceTests.swift`、`HazeMappingTests.swift`、`MetricStyleCatalogTests.swift`、`ReportCopyTests.swift`、`LocalDayTests.swift`
+
+**Interfaces**
+
+Consumes：`FeatureRow`（`isScored`、`isCalibrating`、`lnRMSSD`、`slowWaveTime`、`hrvNoiseMultiplier` 等）、`SleepRecord`、`RecoveryRecord.userCalibrating`、`AppleDailyRecord.heartSampleCount`、`DailyEngineOutput.{band, swcRolling7Mean, labels}`、`StatusTier`、`ContextLabel`、`LocalizedCopy`、`CopyLanguage`、`CopyRules`、`ForbiddenList`、`SceneEngine.SettlementFacts` 的字段语义（只在测试里对拍，`Insights` 不依赖 SceneEngine——对拍测试放 `AppCoreTests`，见下）。
+
+Produces：第 4 节 4.1–4.6 的类型；以及
+```swift
+public enum NightCoverageAssessor { public static func assess(row: FeatureRow, mainSleep: SleepRecord?, recoveryScored: Bool, apple: AppleDailyRecord?) -> NightCoverage }
+public enum ConfidenceAssessor { public static func level(coverage: NightCoverage, baseline: BaselineDepth, validNightsInWeek: Int, settlementKind: SettlementKind, haze: Haze) -> ConfidenceLevel? }
+public enum HazeResolver { public static func haze(from facts: HazeFacts) -> Haze }   // HazeFacts = 与 SettlementFacts 同义的中立输入
+public enum MetricStyleCatalog { public static func style(for metric: MetricID) -> MetricStyle }
+public enum ReportRenderer { public static func catalog() -> [CopyEntry] }   // T19–T25 往里加句子
+```
+
+**规则**
+- **覆盖**：`hrvQuality` = missing（未打分或 `lnRMSSD` nil）/ reduced（`isCalibrating` 或 SWS < 30 分，与 `hrvNoiseMultiplier` 同一判据）/ good；`watchWearHours` = 桶 × 5 / 60；`watchWearAdequate` = 桶 ≥ 120（`DataQualityAssessor.minimumHeartBuckets`，引用不复制）。
+- **置信**：R-P7-5 的表逐字实现；haze 为全 → nil。
+- **haze 映射**（与规格 10.6 线稿态表逐行对应，是「画面与详情同源」的地基）：awaitingScore / unscorable / travelNotAssessed / weekWindowThin / bandNotEstablished → `.full`（坡面虚线）；noSleepRecord → `.full` 且带 emptySky 语义；watchWearLow / appleDataUnavailable / bodyAgeCalibrating → `.partial`；stale（快照超过 36 h，`SettlementFreshness.stale`）→ `.full`。
+- **样式目录**：第 4.3 节表逐项；HRV 对数刻度且 `lnValue` 必给；VO2 `directionOnly`；WHOOP 的 Recovery / Strain / 睡眠表现分**不是** `MetricID`（R-P7-29）。
+- **文案目录**：键前缀 `report.`、`readiness.`、`offsignal.`、`contributor.`、`digest.`、`series.`、`association.`、`export.`、`feel.`；本任务只放骨架句（haze 原因、置信三档、「数据不够」「变化不够判断」「没有明显原因」），每句过三张禁用表、中英占位符成对、除占位符外无数字。
+- **编码**：全部可编码类型合成编码，往返 `==`；`Haze` 的关联值编码为 `{kind, reasons}`；枚举 rawValue 是契约（写测试钉住，不许重排）。
+
+**测试清单**
+- `全部 Codable 类型往返相等（含空数组、nil、极值）`
+- `枚举 rawValue 钉住（MetricID、HazeReason、ContributorSignal、OffSignalGrade、BehaviorKey…）`
+- `LocalDay：跨月、跨年、闰年加减与间隔`
+- `覆盖：未打分 → hrvQuality missing`
+- `覆盖：校准夜 → reduced；SWS 29 分 → reduced；30 分 → good`
+- `覆盖：桶 119 → watchWearAdequate false，120 → true`
+- `覆盖：没有 Apple 日聚合 → watchWearHours nil`
+- `置信：7 日窗 5 夜 + 好 + 累计 21 → high`
+- `置信：7 日窗 4 夜 → medium；累计 20 → low`
+- `置信：haze 全 → nil`
+- `haze：规格 10.6 每一行情况各一条（8 条，参数化）`
+- `haze：多个原因并存时取最重（full 压过 partial）且原因全列`
+- `样式：每个 MetricID 都有样式、单位与第 4.3 节表一致（参数化）`
+- `样式：HRV 为对数刻度，VO2 为只看方向`
+- `样式：没有任何 WHOOP 专有分数的 MetricID`
+- `文案：全部句子过 wellness / tone / statistics 三张表（两种语言）`
+- `文案：中英占位符集合相同；去掉占位符后无数字`
+- `文案：「身体不适」相关句不含 sick / ill / illness`
+- `渲染：同一报告两次渲染逐字相同（确定性）`
+- `包内不引用 Date()、Calendar.current、TimeZone.current（源码扫描，沿用阶段 4 的守门写法）`
+- `AppCoreTests：HazeResolver 与 SceneComposer 的 SketchFlags 在 10.6 八种情况上一一对应`（对拍放 AppCore，`Insights` 不依赖 SceneEngine）
+- 其余 5 条：`BaselineDepth` 的暂定边界 21、`DisplayAdjustment` 编码、`ReportRevision` 编码、`SeriesPoint` 的 `lnValue` 与 `value` 一致、`DailyReport.schema == 1`
+
+**回放实验室验证**：不改数值；无。
+
+**变异验证**
+1. haze 映射里把 watchWearLow 放进 `.full` → 10.6 对拍测试红。
+2. 置信把「7 日窗 ≥ 5」改成 ≥ 4 → 置信边界测试红。
+
+**提交信息**：`feat(insights): 新包 Insights——数据产品契约（DailyReport、序列与样式、周报、导出、关联、打卡）、每夜覆盖、置信三档、与线稿态同源的 haze、双语目录骨架`
+
+---
+
+### 地基闸（T1–T3 之后，一次）
+
+见第 8 节。
+
+---
+
+### Task 4：HealthKit 新读项——生殖健康三类、轮椅与推动、步行平均心率、心率恢复、锻炼元数据、白天零步心率日聚合（只落库，不进引擎）
+
+**目标**：给 A4、C3、C4、C8 备齐输入；本任务不改任何数值（引擎不消费新字段）。
+
+**Files**
+- `Sources/HealthKitSource/`：`HealthCategory.swift`（`contraceptive`、`pregnancy`、`lactation`）、`HealthQuantity.swift`（`walkingHeartRateAverage`、`heartRateRecoveryOneMinute`、`pushCount`）、`HealthKitProfileReader.swift`（`wheelchairUse`、读类型清单）、`HealthKitQuerying.swift`（生殖区间、零步心率聚合）、`HealthKitSource.swift`（`reproductiveStatus(from:to:)`、`appleDaily` 扩字段、`appleWorkouts` 带元数据）、`SourceAllowlist.swift`
+- `Sources/VitalsCore/`：`ReproductiveStatusInterval.swift`（新）、`AppleDailyRecord.swift`、`WorkoutRecord.swift`、`WorkoutActivityKind.swift`（新）
+- `Sources/Ingestion/`：`BackfillPlanner.swift`（`appleFieldsRevision`：一次性按原窗口重读日聚合补新字段，不发 WHOOP 请求，照 `appleSourceRevision` 的做法）、`UserProfileBuilder.swift`（`usesWheelchair`）
+- `App/InfoPlist.xcstrings`（HealthKit 用途说明补一句「周期与生殖健康记录只在本机用来理解你的周期」，中英；以开放问题 Q2 的回答为准）
+- 测试：`Tests/HealthKitSourceTests/`、`Tests/VitalsCoreTests/`、`Tests/IngestionTests/` 各加文件
+
+**Interfaces**
+
+Produces：
+```swift
+// VitalsCore
+public struct ReproductiveStatusInterval: Sendable, Equatable, Codable {
+    public enum Kind: String, Sendable, Codable { case contraceptionOral, contraceptionPatch, contraceptionRing, contraceptionImplant,
+                                                  contraceptionInjection, contraceptionIntrauterine, contraceptionUnspecified, pregnancy, lactation }
+    public let kind: Kind; public let start: Date; public let end: Date?
+}
+public enum WorkoutActivityKind: String, Sendable, Codable { case ambulatory, nonAmbulatory, wheelchair, lowIntensity, other }
+extension AppleDailyRecord { /* 新增可选字段 */ zeroStepHeartRate: Double?, zeroStepBucketCount: Int?, walkingHeartRateAverage: Double?, heartRateRecovery: Double?, pushCount: Double? }
+extension WorkoutRecord { /* 新增可选字段 */ activityKind: WorkoutActivityKind?, averageMETs: Double?, weatherTemperatureCelsius: Double?, activeEnergyKilocalories: Double? }
+// HealthKitSource
+extension HealthKitSource { public func reproductiveStatus(from: Date, to: Date) async throws -> [ReproductiveStatusInterval] }
+```
+
+**规则**
+- **零步心率**：白天窗（`DayBoundary.daytimeWindow`，≤ 18 h）内 5 分钟桶，步数和 = 0 且有心率均值的桶取心率中位；这类桶 < 24 个（2 h）→ nil；桶数照记。与现有 `heartSampleCount` 同一次统计集合查询（不多拉）。
+- **步行平均心率 / 心率恢复**：窗内样本均值；来源白名单 = 手表（`SourceAllowlist`）。
+- **生殖区间**：`contraceptive` 的枚举值映射到 `Kind`；`pregnancy`、`lactation` 取样本区间；这三类只有健康 app 手动记录（Cycle Tracking），**不过**来源白名单（与 `menstrualFlow` 同一处理，注释写明理由）；每次运行实时读（与经期同一模式，`loadAnchor` 失败时沿用快照），**不落库**、不进导出（隐私面最小；引擎快照里的锚点会带上它，T12）。
+- **锻炼元数据**：`HKMetadataKeyAverageMETs`、`HKMetadataKeyWeatherTemperature`（换算 °C）、活动能量；`activityKind` 由 `HKWorkoutActivityType` 查表（步行、跑、徒步 → ambulatory；骑行、游泳、划船、椭圆机、滑雪 → nonAmbulatory；轮椅走 / 跑 → wheelchair；瑜伽、拉伸 → lowIntensity），表写成常量并测穷举。
+- **轮椅**：`HKCharacteristicTypeIdentifier.wheelchairUse` 读一次进 `UserProfileBuilder`（`UserProfile` 不加字段，放 `AgeEngine` 输入，T7）。
+- **回填**：`appleFieldsRevision` 一次性重读历史日聚合，只写新字段（旧字段不变 → 不触发引擎重放，因为引擎还不读它们）。
+- **授权**：读类型清单扩展；首启流程的系统授权页会多出几行（不改任何视图）。女性以外不请求生殖三类。
+
+**测试清单**（约 20）
+- `零步心率：步数 > 0 的桶不计；只取有心率的零步桶的中位`
+- `零步心率：23 个桶 → nil，24 个 → 有值`
+- `零步心率只在白天窗内（窗外的夜间桶不计）`
+- `步行心率与心率恢复只收手表来源`
+- `生殖区间：六种避孕值与 unspecified 的映射（参数化）`
+- `生殖区间：pregnancy / lactation 开区间（进行中）end = nil`
+- `生殖三类不过来源白名单（健康 app 手动记录能读到）`
+- `男性档案不请求生殖三类`
+- `锻炼：METs 与气温元数据读出（°F 样本换 °C）`
+- `锻炼：activityKind 查表穷举 HKWorkoutActivityType（新类型落 other）`
+- `AppleDailyRecord / WorkoutRecord 旧 JSON（无新键）解码为 nil`
+- `回填：appleFieldsRevision 只写新字段、不改旧字段、不发 WHOOP 请求`
+- `回填：锁屏打断后从断点接着读`
+- `引擎行（FeatureRow）不因新字段变化——FeatureRowDigest 不变`
+- `诊断报告的 HealthKit 来源节只写有无与天数，不写数值`
+- 其余 5 条：`wheelchairUse` 读取、推动次数白名单、零步心率与 `heartSampleCount` 同一查询、`InfoPlist.xcstrings` 两种语言齐全（`XcodeCatalogTests`）、`xcodebuild build` 零 warning
+
+**回放实验室验证**：不改数值。**lr-inspect**：第 11 节加「零步心率有值的天数占比、步行心率有值占比、心率恢复样本 / 周」（只列比例）。
+
+**变异验证**：零步心率门槛 24 → 0 → 「23 个桶 → nil」红。
+
+**提交信息**：`feat(healthkit): 新读项——生殖健康区间（只在本机、不落库）、轮椅与推动、步行平均心率、心率恢复、锻炼 METs 与气温、白天零步心率日聚合与一次性回填（引擎未读）`
+
+---
+
+### Task 5：跨源 RHR——个人偏移与偏移变化、可见而不静默
+
+**目标**：审计第 5 项、缺陷 3：固定带 [0, 10] 换成个人偏移；学完前不抑制；偏移变化才抑制且状态可见；持续变化 28 天后重学（R-P7-22）。
+
+**Files**
+- `Sources/Ingestion/`：`CrossSourceRHRCheck.swift`、`CrossSourceRHRStatus.swift`、`CrossSourceRHRState.swift`（新）、`CrossSourceRHRDay.swift`
+- `Sources/AppCore/`：`NotificationGuards` 读 `suppressesRHRAlerts`（语义同旧 `isInconsistent`）、`ActionSources` 同
+- `Sources/EngineReplayLab/CrossSourceTally.swift`（新，X 表行）
+- `Sources/InspectCore/`：第 11 节「跨源偏移」
+
+**Interfaces**
+
+Consumes：`CrossSourceRHRDay`（D_d 的日序列）、`ProfileSettings.whoopHardwareChanges`（重起点）、T2 的 `DaytimeHeartModel.appleRestingHeartRate`。
+
+Produces：
+```swift
+public enum CrossSourceRHRState: Sendable, Equatable, Codable {
+    case learning(daysWithDifference: Int)
+    case consistent(offset: Double, band: ClosedRange<Double>)
+    case shifted(since: Date, offset: Double, band: ClosedRange<Double>, recentMedian: Double)
+    case relearning(since: Date)
+}
+public struct CrossSourceRHRStatus: Sendable, Equatable, Codable {
+    public let latestDate: Date?; public let recentDifferences: [Double?]      // 原有
+    public let state: CrossSourceRHRState
+    public let unusualOffset: Bool
+    public var suppressesRHRAlerts: Bool { get }    // 仅 .shifted
+    public var isInconsistent: Bool { get }          // = suppressesRHRAlerts（旧消费方兼容）
+}
+extension CrossSourceRHRCheck { public static func status(days: [CrossSourceRHRDay], restarts: [Date]) -> CrossSourceRHRStatus }   // 纯函数，全部历史
+```
+
+**规则**：R-P7-22 逐条；D_d 的算法不变（28 日窗、每源 ≥ 14）。学习期 = 重起点起 56 个日历日内 ≥ 28 个 D_d；偏移 = 中位；刻度 = 1.4826 × MAD。`shifted` 判据 = 最近 14 个日历日 D_d 全在且全在带外；任一天缺失 → 不判（对抑制保守，沿用）。`shifted` 持续 28 天 → `relearning`（从那天起按学习期重学，期间不抑制）。`crossSourceRHR` 事件在状态翻转与每 ISO 周首次运行时落（沿用），detail 加 `state`、`offset`、`band`。
+
+**测试清单**（约 14）
+- `学习期：D_d 不足 28 个 → learning，不抑制`
+- `学完：偏移 = 中位；带 = ± max(5, 3 × 1.4826 × MAD)`
+- `人群中心 +10.7 的用户（D_d ≈ 11 ± 2）不被判 shifted（旧带会判）`
+- `最近 14 天全在带外 → shifted、抑制`
+- `14 天里缺 1 天 → 不判`
+- `shifted 28 天 → relearning，不再抑制；学完回 consistent（新偏移）`
+- `换设备登记日 → 从该日重学`
+- `偏移 −8 或 +27 → unusualOffset，不抑制`
+- `纯函数：同一历史两次逐位相同；逐日推进 = 全量`
+- `旧事件 JSON（无 state）解码`
+- `NotificationGuards 与 ActionSources 读 suppressesRHRAlerts`
+- `设置端口 crossSourceStatus() 返回新字段（AppPresentation 端口测试的假实现同步）`
+- `X 表：空跑 shifted 段数 / 人年 ≤ 0.5（预注册，见下）`
+- `X 表：WHOOP 阶跃在 21 天内判 shifted ≥ 80%`
+
+**回放实验室验证**
+- 场景：空假设、`.whoopStep`（T2）。预注册：空跑「偏移变化」段 ≤ 0.5 / 人年，阶跃 21 天内识别 ≥ 80%，阶跃期间被挡的红色事件记录在 X 表（红色本身不变，推送层之外离线算）。不达标 → 带宽 max(5, 3·s) 改 max(6, 3.5·s) 一档再评一次（预注册的唯一备选），仍不达标停在收口闸裁定。
+- 预算：不影响引擎红色、长期、行为（引擎未改）；无意义推送的计数里扣掉被挡的红色事件，报「挡掉的无意义推送 / 人年」。
+- **lr-inspect**：第 11 节「学到的偏移、带宽、学习期是否结束、shifted 天数占比」。
+- 版本：`ModelEngine` 不变；无版本号（Ingestion 无版本常量），事件 detail 加字段。
+
+**变异验证**：学习期内也按固定 [0, 10] 抑制 → 「学习期不抑制」红。
+
+**提交信息**：`fix(cross-source): 跨源静息心率改为个人偏移——学完前不抑制、偏移变化才抑制且状态可见、持续 28 天重学（裁定 R-P7-22，审计第 5 项）`
+
+---
+
+### Task 6：SRI——覆盖感知与剂量曲线（AgeEngine 3.4.0）
+
+**目标**：审计第 1 项、缺陷 1。漏戴的夜按缺失（R-P7-7）；剂量曲线中位以上变平（R-P7-8）。
+
+**Files**
+- `Sources/AgeEngine/`：`SleepRegularityIndex.swift`（睡眠日栅格与覆盖）、`SleepRegularityDose.swift`（新：分段对数线性）、`AgeParameters+Metrics.swift`（`SleepRegularity` 改为节点表；删 `clampRange` 的剂量用途，平滑截断保留为展示护栏）、`AgeParameters+Microlife.swift`（`SRI.minimumComparablePairs`）、`MetricHazardSpec.swift`（支持分段曲线，或 SRI 走专用路径）、`AgeIntervalPropagator.swift`（节点横坐标 ±5 的盒子）、`AgeEngine.swift`（3.4.0）
+- `Sources/Ingestion/AgeInputsBuilder.swift`（周界与传入不变，只换函数语义；`SleepRecord` 过滤不变）
+- `Sources/EngineReplayLab/SRIVariant.swift`（加 `.coverageAware`，U 表多一行）
+- `Sources/InspectCore/`：第 8 节「SRI 与漏戴」
+
+**Interfaces**
+
+Consumes：`SleepRecord.{start, end, isNap, timezoneOffset}`、`Calendar.deterministic(offset:)`、`AgeParameters.Metric.SleepRegularity`、`AgeIntervalPropagator`、`AgeService`（版本不等时 `_ageWeekly` 视为过期 → 重算，现有机制）。
+
+Produces：
+```swift
+extension SleepRegularityIndex {
+    /// 8 个睡眠日（当地正午到次日正午），覆盖 = 该睡眠日有非小睡记录开始；只比较两日都覆盖的分钟；可比对 < 4 → nil。
+    public static func weekly(sleeps: [SleepRecord], weekEnding: Date, calendar: Calendar) -> Double?
+    public static func coverage(sleeps: [SleepRecord], weekEnding: Date, calendar: Calendar) -> (coveredDays: Int, comparablePairs: Int)
+}
+public enum SleepRegularityDose {
+    public static let knots: [(sri: Double, hazardRatio: Double)]   // Windred 2024 Table 1 五分位中位 × 1.00/0.80/0.75/0.72/0.70
+    public static let referenceSRI: Double                          // 队列中位
+    public static func lnHazardRatio(sri: Double) -> Double         // 分段线性（对 ln HR），节点外平坦
+    public static func years(sri: Double, retention: Double, weight: Double, b: Double) -> Double
+}
+```
+
+**规则**
+- 栅格：睡眠日 k = [D_k 12:00, D_{k+1} 12:00)（当地，与 `nightAnchorDate` 同口径；轮班者以主睡眠开始落在哪个睡眠日为准）；小睡贡献 asleep 分钟但不定义覆盖（WHOOP 在没戴的夜也不会有小睡记录，覆盖以主睡眠为准）。可比对 = 相邻两睡眠日都覆盖的对；< 4 对 → nil（原「有效日 ≥ 5」按对数改写，意义等价且不再被「隔天戴」钻空子）。
+- 剂量：`lnHazardRatio` 在 Q1 中位以下与 Q5 中位以上平坦；参照点 = 队列中位，所以参照处年数为 0；年数 = −(ln HR(SRI) − ln HR(参照)) / b × r × w（b、r、w 不变）。**节点的 SRI 值由实现者从 Windred 2024 原文 Table 1 抄录并在常量注释写页码与 DOI**；抄不到原文时停下问控制者，不凭记忆填。
+- 区间：节点横坐标整体 ±5 分平移的两条曲线取端（Fischer 2021：处理方式可让 SRI 偏移达量程 16%；Cribb 2023 同队列中位 60 vs 81），与现有 r / b / CI 的盒子一起传播。
+- 4 周平滑不变；平滑值的 [60, 95] 截断保留（只作展示护栏，剂量曲线本身已平坦）。
+- 版本：AgeEngine 3.4.0；`AgeService` 按现有机制在版本变化后重算年龄账本（`_ageWeekly` 过期）。周更年龄与区间会变，显示整数受整数滞后保护（规格 6.4）。
+
+**测试清单**
+- `完全规律、全覆盖 → 100`
+- `完全规律、漏 1 晚 → 100（旧实现 81）`
+- `完全规律、漏 2 晚（不相邻）→ 100`
+- `可比对 3 对 → nil；4 对 → 有值`
+- `小睡：规律的午睡计入 asleep、不改变覆盖`
+- `轮班：凌晨 06:00 入睡的主睡眠归到它开始所在的睡眠日`
+- `跨时区：用各自记录的 timezoneOffset，窗口按周期时区（沿用）`
+- `剂量：Q5 中位以上 ln HR 不再下降（平坦）`
+- `剂量：参照 SRI 处年数为 0`
+- `剂量：Q1–Q5 之间单调、分段线性（节点处连续）`
+- `区间：节点 ±5 平移后区间变宽、中心不变`
+- `U 表：coverageAware 在各漏戴率箱 |偏差| < 1 分（实验室，缩小版）`
+- `U 表：注入作息不规律时 coverageAware 的 SRI 下降 ≥ 真值下降的 90%`
+- `AgeEngine 3.4.0 在无漏戴、SRI 恰为参照值的输入上与 3.3.0 的年龄逐位相同`
+- `年龄账本在版本变化后重算一次、之后增量 = 全量`
+- `InspectCore 第 8 节：漏戴夜占比、新旧 SRI 周值之差的分布（只写比例与分）`
+
+**回放实验室验证**
+- 场景：空假设（全部数据口径）、慢变化注入（中等 / 大幅度，含作息不规律）。U 表加 `.coverageAware` 行。
+- 预注册：coverageAware 在 0 / 0–5% / 5–10% / > 10% 四箱的 |均值偏差| 全部 < 1 分，身体年龄 SRI 项的年数偏差在 5–10% 箱 |·| < 0.1 岁；不规律注入的 SRI 响应 ≥ 真值的 90%。不达标 → 不采纳、停在收口闸。
+- 预算：不涉及急性 / 长期 / 行为（SRI 不在 `ModelEngine`）。
+- **lr-inspect**：第 8 节（`docs/field-validation.md` 第 25 项只记比例：漏戴夜占比、周 SRI 新旧之差的中位与 P90、身体年龄 SRI 项的年数变化）。
+- 版本：AgeEngine 3.3.0 → 3.4.0。
+
+**变异验证**
+1. 覆盖判据改回「有记录相交」→ 「漏 1 晚 → 100」红。
+2. 剂量在 Q5 以上继续外推 → 「平坦」红。
+
+**提交信息**：`fix(age): SRI 以睡眠日为栅格只比较两日都覆盖的分钟、剂量按 Windred 2024 五分位分段且中位以上变平（AgeEngine 3.4.0，裁定 R-P7-7、R-P7-8，审计第 1 项）`
+
+---
+
+### Task 7：身体年龄——非步数活动、持平呈现与关闭、VO2 个体 SD 与高温剔除（AgeEngine 3.5.0、SceneEngine 3.4.0）
+
+**目标**：C8、C4 的 VO2 部分、缺陷 16（R-P7-33、R-P7-34）。
+
+**Files**
+- `Sources/AgeEngine/`：`ActivityEquivalents.swift`（新）、`MicrolifeConverter.swift`（步数项改读 `activitySteps`）、`DailyMicrolifeSettler.swift`、`BodyAgePresentation.swift`（新）、`AgeParameters+Activity.swift`（新）、`AgeEngine.swift`（3.5.0）
+- `Sources/Ingestion/`：`AgeInputsBuilder.swift`（`vo2MaxSampleSD` 改为按人估；高温剔除；读 T4 的锻炼元数据）、`AgeService.swift`
+- `Sources/SceneEngine/`：`BodyShapeSmoother.swift`（拐杖阈值 4 → 5、离开 < 4.5）、`SceneEngine.swift`（3.4.0）
+- `Sources/AppCore/`：`AppPreferences.swift`（`bodyAgeOptOut`）、`SceneInputsBuilder.swift`（关闭 → `lockedBody` 不画线稿）
+- `Sources/ActionEngine/`：`TriggerEvaluator+Derived.swift` 的表岁当量改读同一 `activitySteps`（只换输入口径，不升 ActionEngine 版本：决定逻辑不变；测试钉住只对非步数锻炼日不同）
+
+**Interfaces**
+
+Consumes：T4 `WorkoutRecord.{activityKind, averageMETs, weatherTemperatureCelsius}`、`AppleDailyRecord.pushCount`、`MergedWorkoutReader.records(from:to:)`、`MicrolifeConverter.stepsYears(steps:ageYears:)`、`BodyShapeSmoother`、`SketchFlags.lockedBody`。
+
+Produces：
+```swift
+public struct ActivityEquivalents: Sendable, Equatable, Codable {
+    public let steps: Double?, workoutEquivalents: Double, pushEquivalents: Double?
+    public let total: Double?                       // steps + 当量（扣去锻炼窗内已计的步）；轮椅用户 = 推动 + 当量
+    public let lowConfidence: Bool                  // 轮椅用户、或当量占比 > 50%
+    public static func compute(steps: Double?, stepsDuringWorkouts: Double, workouts: [WorkoutRecord], pushCount: Double?, usesWheelchair: Bool) -> ActivityEquivalents
+}
+public enum BodyAgePresentation: String, Sendable, Codable { case onParWithPeers, youngerThanPeers, olderThanPeers
+    public static func classify(displayDelta: Int) -> BodyAgePresentation }
+extension AgeInputsBuilder { static func vo2SampleSD(samples: [(date: Date, value: Double)]) -> Double; static func heatExcluded(...) -> [VO2Exclusion] }
+```
+
+**规则**
+- **当量**（R-P7-33）：`nonAmbulatory` 与 `wheelchair` 锻炼的分钟 × 每分钟步当量：METs（元数据；缺时按 `activityKind` 的 Compendium 缺省值表，常量）< 3 → 0；3–6 → 100；≥ 6 → 130（Tudor-Locke 2018）；扣去锻炼窗内手表已计的步；`ambulatory` 锻炼不加（步数已计）；`lowIntensity` 不加。日总量进微生命步数项与动作触发 2（同一口径），**不进基准年龄**（基准年龄本来不含步数）。
+- **轮椅**：`wheelchairUse = yes` → 步数项输入 = 推动次数 + 锻炼当量（1 次推动按 1 步，无剂量证据，`lowConfidence`，方法页写明）。
+- **呈现**：`BodyAgePresentation.classify`：|显示 Δ| ≤ 4 → 持平；≤ −5 → 年轻；≥ +5 → 偏老。拐杖 ≥ 5 出现、< 4.5 收起（与「偏老」同阈）。体型插值与 4 周半衰期平滑不变（R-P7-33 的数学等价写进 `BodyShapeSmoother` 注释并测试钉住）。
+- **关闭**：`bodyAgeOptOut` → 年龄行隐藏、体型锁持平（`lockedBody`，不画线稿）、`DailyReport.bodyAge = nil`、周报与导出不含身体年龄；年龄照常在后台算（关了再开不丢历史）。
+- **VO2**：高温（锻炼气温 ≥ 30 °C，VO2 样本时间落在该锻炼结束 ± 2 h 内）剔除并记 `VO2Exclusion`（原因、日期）；单样本 SD = 近 180 天相邻样本差的 1.4826 × MAD / √2，样本 ≥ 8 才用、夹 [1.2, 3.0]，否则 1.2。只影响区间，不改中心。
+- 版本：AgeEngine 3.5.0（微生命与区间变）；SceneEngine 3.4.0（拐杖阈值）。
+
+**测试清单**（约 20）
+- `骑行 60 分、8 MET → +7800 步当量（130 × 60）`
+- `游泳 30 分、缺 METs → Compendium 缺省`
+- `瑜伽不加；步行锻炼不加（步已计）`
+- `锻炼窗内手表已计的步从当量里扣掉（不重复）`
+- `当量占比 > 50% → lowConfidence`
+- `轮椅：推动 + 当量，lowConfidence`
+- `微生命步数项与触发 2 的表岁当量读同一 total（对拍）`
+- `纯步行的日子与 3.4.0 逐位相同`
+- `呈现：Δ = −4 / −5 / +4 / +5 的分类（参数化）`
+- `拐杖：Δ 5.0 出现、4.6 仍在、4.4 收起`
+- `体型平滑：4 周半衰期的均龄 ≈ 5.3 周（钉住「约 3 个月窗」的等价）`
+- `关闭：年龄行隐藏、lockedBody 为真、figureSketch 为假、报告无 bodyAge`
+- `关闭再打开：历史年龄照在`
+- `VO2 高温：31 °C 锻炼后 1 h 的样本剔除；29 °C 保留；无气温元数据保留`
+- `VO2 SD：7 个样本 → 1.2；相邻差 MAD 大 → 夹 3.0`
+- `VO2 剔除只影响 60 日均值的样本集，不改任何样本值（永不改数据）`
+- `AppPreferences 旧 JSON 解码 bodyAgeOptOut = false`
+- 其余 3 条：`年龄账本升版重算`、`InspectCore 第 5 节加 VO2 剔除比例与个体 SD`、`增量 = 全量`
+
+**回放实验室验证**：身体年龄与微生命不在推送预算里；实验室不模拟年龄。以单元测试的合成序列为准。**lr-inspect**：第 5 节（第 33 项：VO2 高温剔除占比、个体 SD、非步数当量天数占比）。版本：AgeEngine 3.5.0、SceneEngine 3.4.0。
+
+**变异验证**：当量不扣锻炼窗内的步 → 「不重复」红；拐杖阈值留 4 → 「Δ 4.4 收起」红。
+
+**提交信息**：`feat(age): 身体年龄计入骑行游泳等非步数活动与轮椅、±5 岁以内呈现为持平且可关闭、拐杖阈值对齐、VO2 高温样本剔除与个体单样本 SD（AgeEngine 3.5.0、SceneEngine 3.4.0，裁定 R-P7-33、R-P7-34）`
+
+---
+
+### Task 8：走动段开始的提示与 MCAR 分析集（Experiment 1.1.0）
+
+**目标**：审计第 6 项、缺陷 2 的设计修正（R-P7-9、R-P7-10）；只做后端与数据接口，入口画法归阶段 6 T10。
+
+**Files**
+- `Sources/Experiment/`：`SegmentPromptPolicy.swift`、`PromptDecision.swift`、`AttritionDiagnostics.swift`、`ExperimentConstants+Prompt.swift`（新）、`ExperimentUnit.swift`（新字段）、`ArmRandomizer.swift`（独立的提示流）、`ExperimentAnalyzer+Rows.swift`（主分析集）、`ExperimentAnalysis.swift`（诊断与分析标签）、`Experiment.swift`（1.1.0、`analysisTag = "analysis-v2"`）
+- `Sources/AppCore/`：`ExperimentUnitService.swift`（`plan` 时算提示决定、`promptPlan(sessionID:)`、`segmentRated` 判提示窗、`segmentPrompt` 事件）、`AppCoreConstants+ExperimentData.swift`（事件种类）、`ExperimentLifecycleState+Defaults.swift`（分析标签变更时清零连号）
+- 测试：`Tests/ExperimentTests/`、`Tests/AppCoreTests/`
+
+**Interfaces**
+
+Consumes：`ExperimentUnit`、`ArmRandomizer`（SplitMix64 计数器）、`FocusSessionMachine.plannedSegments(kind:start:rhythms:)`、`FocusSessionMachine.transitionTimes`、`ExperimentUnitService.{plan, sessionRated, segmentRated, sessionEnded}`、`RatingSource.segmentPrompt`。
+
+Produces：
+```swift
+public struct PromptDecision: Sendable, Equatable, Codable {
+    public let unitID: String, walkStart: Date, probability: Double, prompted: Bool
+}
+public enum SegmentPromptPolicy {
+    /// 与臂无关：只用会话号、读段号与种子派生的独立流；π 固定（ExperimentConstants.Prompt.probability = 1.0）。
+    public static func decide(sessionID: UUID, readingIndex: Int, walkStart: Date, seed: UInt64) -> PromptDecision
+}
+public struct AttritionDiagnostics: Sendable, Equatable, Codable {
+    public let factor: ExperimentFactor
+    public let completionByArm: (high: Proportion, low: Proportion)   // 读到走动段开始 / 开始的读段
+    public let responseByArm: (high: Proportion, low: Proportion)     // 窗内应答 / 被提示
+    public let completionDifferenceCS: ClosedRange<Double>, responseDifferenceCS: ClosedRange<Double>
+    public let blocksConclusion: Bool
+}
+extension ExperimentUnit { promptDecision: PromptDecision?; readingCompleted: Bool?; promptAnswered: Bool? }
+extension ExperimentUnitService { public func promptPlan(sessionID: UUID) async -> [PromptDecision] }
+```
+
+**规则**
+- 提示的时刻 = 读段 k 的计划终点（= 走动段 k 开始，正是现有「起身走走」通知的时刻）；决定在 `plan` 时一次算好（与臂独立，所以提前算不改变分布），通知与 Live Activity 据 `promptPlan` 决定是否带一键自评（阶段 6 T10 读这个口）。
+- 被提示单元 = `prompted` 且会话在走动段开始时仍在进行（`readingCompleted`）。
+- 应答 = 来源 `.segmentPrompt`、落到该读段、且在走动段开始后 `ExperimentConstants.Prompt.responseWindow`（30 分）内；之后到的自评照记但不进主分析。
+- **主分析集**（近端主结局）= 合格（原规则）∩ 被提示 ∩ 应答；会话结束自评（`.sessionEnd`）与窗外自评只进敏感性分析 `OutcomeKind.ratingSensitivity`（新，只报方向）。
+- 诊断：每个因子按臂的完成率与应答率；差的置信序列用 Bernoulli 方差的同一 `ConfidenceSequence.multiplier`；`blocksConclusion` = 任一差的 CS 不含 0 且 |差| > `ExperimentConstants.Prompt.attritionTolerance`（0.10）。门挡下的因子在 T9 的状态里显示「还在观察」并带原因。
+- 分析标签 `analysis-v1` → `analysis-v2`：生命周期的连号在标签变化时清零（不同口径的票不累加）；已定案的因子保持定案（不在用户那里来回改节奏）。
+- 随机化协议与臂分布不变（`rhythm-2x2-v1`）。
+
+**测试清单**（约 16）
+- `提示决定与臂无关：同一会话号与读段号，换臂决定不变`
+- `π = 1：每个读段都 prompted；π = 0.5：10⁴ 个读段的比例 ≈ 0.5（±3 SE）`
+- `提示流与臂流独立（相关 ≈ 0）`
+- `提示时刻 = 走动段开始`
+- `会话在读段中结束 → 该单元不被提示、readingCompleted = false`
+- `窗内 .segmentPrompt 自评进主分析；窗外与 .sessionEnd 不进`
+- `首击为准（沿用）`
+- `主分析集 = 合格 ∩ 被提示 ∩ 应答（表驱动）`
+- `敏感性分析含会话结束自评，只报方向`
+- `诊断：完成率与应答率按臂正确计数`
+- `诊断：差 0.2 且 n 足够 → blocksConclusion`
+- `分析标签变化 → 连号清零、定案保留`
+- `segmentPrompt 事件：plan 时落、同一会话幂等`
+- `promptPlan 与通知的走动时刻一一对应`
+- `旧 ExperimentUnit JSON 解码（新字段 nil）`
+- `Experiment 1.1.0 在全部单元都被提示且应答的数据上与 1.0.0 的点估计逐位相同`
+
+**回放实验室验证**：不涉及引擎。零假设模拟在 T9。**lr-inspect**：无（实验单元在 `ExperimentUnitRecord`；第 32 项实机记应答率与按臂完成率）。版本：Experiment 1.1.0。
+
+**变异验证**：提示决定改为读臂（如只在走动 10 分钟臂提示）→ 「与臂无关」红。
+
+**提交信息**：`fix(experiment): 走动段开始按固定概率提示一键自评、主结局只用被提示且窗内应答的单元、按臂完成率与应答率的有效性门（Experiment 1.1.0，裁定 R-P7-9、R-P7-10，审计第 6 项）`
+
+---
+
+### Task 9：等价判定、四态、臂依赖停止的零假设模拟、所需单元估算（Experiment 1.2.0）
+
+**目标**：缺陷 11（R-P7-11）；用模拟证明 T8 + 本任务的分析在「停在哪依赖臂」时不产生假结论；给「开始前要多少天」。
+
+**Files**
+- `Sources/Experiment/`：`FactorState.swift`（`.probablyNoDifference`）、`ExperimentAnalyzer.swift`（`state(estimate:n:days:attrition:)`）、`ExperimentConstants+Equivalence.swift`（新）、`ExperimentLifecycle.swift`（投票）、`ExperimentForecast.swift`（新）、`Experiment.swift`（1.2.0）
+- `Sources/AppCore/`：`ExperimentDisplay.swift`（映射一个新态；与阶段 6 T12 协调）、`ExperimentStatusFact` 映射（给 Insights）
+- `Tests/ExperimentTests/`：`EquivalenceStateTests.swift`、`AttritionNullSimulationTests.swift`（新）、`ExperimentForecastTests.swift`；`Support/ExperimentSimulator.swift`（加停止与应答模型）
+
+**Interfaces**
+
+Produces：
+```swift
+public enum FactorState: Sendable, Equatable, Codable {
+    case observing(n: Int, needed: Int, reason: ObservingReason?)   // reason: attrition, decaying, notEnoughDays
+    case helps
+    case noDifferenceOrHarm          // 编码不变；语义 = 可能反效果（上界 < 0）
+    case probablyNoDifference        // 新：CS ⊂ (−0.5, +0.5)
+}
+public enum ExperimentForecast {
+    /// 置信序列下达到「等价」或「检出 δ」所需的单元数（σ 为本人自评残差 SD，未知时 1.0）。
+    public static func unitsNeeded(sd: Double, goal: ForecastGoal, power: Double) -> Int?
+    public static func daysNeeded(units: Int, unitsPerDay: Double) -> Int?
+}
+```
+
+**规则**
+- 判定顺序：门（n ≥ 60、日 ≥ 56、T8 诊断不挡、非衰减）→ 下界 > 0：helps → 上界 < 0：noDifferenceOrHarm → 下界 > −0.5 且上界 < +0.5：probablyNoDifference → 否则 observing。helps 与「在 (0, 0.5) 内」同时成立时取 helps（正向结论优先，规格 9.3 三态原意）。
+- 只对近端主结局（自评）判等价；心率次要结局与远端 d 只报方向（不变）。
+- 生命周期：helps +1；noDifferenceOrHarm 与 probablyNoDifference 都 −1（固定少动的水平，规格 9.3）；其余不变（连续两次有新单元的周同号才定案）。
+- 所需单元：对 n = 60…2000 找最小 n 使 m(n)·2σ/√n < 0.5（等价，真效应 0）或 (m(n) + z₀.₈)·2σ/√n ≤ δ（检出），与规格 9.3 功效段同一式。
+- **零假设模拟**（`ExperimentSimulator` 扩展，预注册）：
+  1. 停止依赖臂、与状态无关（50 分钟臂读段内每分钟停止风险 ×1.5）：假结论（helps 或 noDifferenceOrHarm）率 ≤ α + 3 SE（沿用现有界）；
+  2. 停止依赖臂 × 潜在状态（状态差时停止风险 ×2，且 50 分钟臂再 ×1.5）：**有门**时假结论率 ≤ α + 3 SE；无门的率用 `Attachment` 记录（证明门有牙）；
+  3. 应答依赖状态（状态差时应答率 0.5，否则 0.9）、与臂无关：假结论率 ≤ α + 3 SE；
+  4. 真效应 0.6 分：probablyNoDifference 的误判率 ≤ α；
+  5. 真效应 0、σ ≈ 1：到 n = 365 时达到 probablyNoDifference 的比例 ≥ 80%。
+  缩小版在默认套件（12–20 条序列），完整版 `.slowGate`（120 条；`DV_EXPERIMENT_MC_FULL=1` 时 1000 条）。
+- 版本：Experiment 1.2.0。
+
+**测试清单**（约 18）
+- `CS (−0.3, 0.4) 且门过 → probablyNoDifference`
+- `CS (0.1, 0.4) → helps（优先）`
+- `CS (−0.4, −0.1) → noDifferenceOrHarm`
+- `CS (−0.6, 0.2) → observing`
+- `n = 59 → observing(needed 60)`
+- `T8 诊断挡 → observing(reason: attrition)`
+- `生命周期：probablyNoDifference 连续两周 → fixedLow`
+- `旧 experimentAnalysis 事件（无新态）解码`
+- `unitsNeeded：σ = 1 等价 ≈ 150（±10）`
+- `unitsNeeded：σ = 1、δ = 0.5、power 0.8 与规格 9.3 功效段一致`
+- 零假设模拟 1–5 的缩小版各一条（5 条）
+- 零假设模拟完整版（`.slowGate`，1 条参数化）
+- `ExperimentDisplay 映射四态（AppCore）`
+- `ExperimentStatusFact 映射（给 Insights）`
+
+**回放实验室验证**：不涉及引擎回放；本任务的「回放」是上述零假设模拟，结果写进 `docs/replay-results.md` 的第 15 节后的一个短节「实验：臂依赖停止的零假设模拟」（缩小版与完整版的假结论率表）。**lr-inspect**：无。版本：Experiment 1.2.0。
+
+**变异验证**：去掉 T8 的门 → 模拟 2（有门）红；等价区间改成 ±1.0 → 「真效应 0.6 误判 ≤ α」红。
+
+**提交信息**：`feat(experiment): 等价判定（置信序列落在 ±0.5 分内即「大概没差别」）、四态与投票、臂依赖停止与应答的零假设模拟、按本人变异估所需单元（Experiment 1.2.0，裁定 R-P7-11，缺陷 11）`
+
+---
+
+### Task 10：急性变体注入口与实验室变体（A3 前半；不改默认值、不升版）
+
+**目标**：把 A3 的七个部件做成**可注入的变体**（生产默认 = 现行，逐位不变），实验室按变体整段重跑引擎，得到预注册网格的全部行（AE 表）。选择与采纳在 T11。
+
+**Files**
+- `Sources/ModelEngine/`：`AcuteTuning.swift`（新）、`QnScale.swift`、`AdjacentPairPhi.swift`、`BlockBootstrap.swift`、`AuxiliaryChannel.swift`（新）、`EngineParameters+AcuteScale.swift`（新：候选常量与生产值）、`RobustBaseline.swift`（刻度来源、下限、辅助通道）、`BaselineAssessment.swift`（`auxiliaryZ`、`auxiliaryMedian`，可选）、`ARCalibrator.swift`（边际 SD 参数；自助法路径）、`AcuteRuleEngine.swift`（睡眠变差判据变体）、`EngineRunner.swift`（`tuning:` 参数贯穿 `replay` / `advance`，缺省 `.production`；R1 待补残差、门变体）、`EngineSnapshot.swift`（`pendingR1Residual: Double?`，只在变体开启时写，缺省不写键）
+- `Sources/EngineReplayLab/`：`AcuteVariant.swift`（新：网格）、`AcuteVariantTally.swift`（新：AE 表）、`UserReplay.swift`（按变体重跑）、`ReplayReport.swift`
+- 测试：`Tests/ModelEngineTests/`（`QnScaleTests`、`AdjacentPairPhiTests`、`BlockBootstrapTests`、`AcuteTuningParityTests`）、`Tests/EngineReplayLabTests/AcuteVariantTests.swift`
+
+**Interfaces**
+
+Consumes：`RobustBaseline.assess(rows:at:labelOverrides:options:)`、`BaselineOptions`、`ARCalibrator.{estimatePhi, calibrate}`、`EngineRunner.calibrateIfDue`、`calibrationResiduals`、`UnivariateCUSUM.step`、`secondaryGateOpen`、`AcuteRuleEngine.sleepWorsened`、`CalibrationMemo`、T2 的 `AcuteDiagnostics`。
+
+Produces：
+```swift
+public struct AcuteTuning: Sendable, Equatable {
+    public enum ScaleSource: Sendable, Equatable { case mad15, qnClean(windowStart: Int, windowEnd: Int, minimumNights: Int) }
+    public struct Floors: Sendable, Equatable { public let sleepRHR: Double?; public let respiratoryRate: Double?; public let skinTempMale: Double?; public let lnRMSSD: Double? }
+    public enum PhiEstimator: Sendable, Equatable { case splicedYuleWalkerZeroFallback, adjacentPairs(shrinkTarget: Double, priorPairs: Double, minimumPairs: Int, bounds: ClosedRange<Double>) }
+    public enum Calibration: Sendable, Equatable { case unitVarianceAR1, empiricalVarianceAR1, blockBootstrap(meanBlockLength: Double, r0Scale: Double) }
+    public enum SleepWorsenedCriteria: Sendable, Equatable { case fixedDeltas, zBased(threshold: Double) }
+    public enum GateVariant: Sendable, Equatable { case current, skinNightsNeedRespiratory(z: Double) }
+    public let scale: ScaleSource, floors: Floors, phi: PhiEstimator, calibration: Calibration
+    public let feedUnconfirmedR1: Bool, sleepWorsened: SleepWorsenedCriteria, gate: GateVariant
+    public static let production: AcuteTuning          // = 现行，逐位不变
+}
+public enum QnScale { public static func qn(_ values: [Double]) -> Double? }            // Rousseeuw & Croux 1993，含有限样本修正 d_n
+public enum AdjacentPairPhi { public static func estimate(z: [(day: Int, value: Double)], shrinkTarget: Double, priorPairs: Double, minimumPairs: Int, bounds: ClosedRange<Double>) -> Double }
+public enum BlockBootstrap { public static func calibrate(residuals: [Double], meanBlockLength: Double, targetARL0: Double, k: Double, simulations: Int, maxLength: Int, seed: UInt64) -> ARCalibrationResult }
+public enum AuxiliaryChannel: String, Sendable, Codable, CaseIterable { case bloodOxygen, remMinutes }   // T13 加 daytimeRestingHeartRate
+```
+
+**规则**
+- **Qn**：Qn = d_n · 2.2219 · {|x_i − x_j|; i < j} 的第 C(h, 2) 个次序统计量，h = ⌊n/2⌋ + 1；d_n 用 Croux & Rousseeuw 1992 的有限样本修正（n ≤ 9 查表，否则 n 奇 n/(n + 1.4)、n 偶 n/(n + 3.8)）；n ≤ 61，O(n²) 直接算，确定性排序。
+- **干净窗**：t−67…t−7 中有效标签与基线剔除集无交集、检测器可用、且非急性激活（当夜不黄、不在未撤销红事件的 7 天内）的夜；≥ 30 夜用 Qn，否则退回 15 夜 MAD（冷启动第 5–9 周）。位置仍为 15 夜滞后中位（不变）。
+- **下限**：z 的分母 = max(刻度, 下限)；女性皮温下限 0.3 保留（`femaleSkinTempScaleFloor`）。
+- **φ**：相邻对 = 日历上相差 1 天、两夜都是校准残差夜；估计 r₁ 后按 R-P7-13 收缩；< 10 对取目标值。
+- **校准**：`empiricalVarianceAR1` = AR(1) 的边际 SD 取用户校准残差的 Qn（≥ 30 个），不足取 1；`blockBootstrap` = Politis–Romano 平稳块自助法（几何块长、均 7），R0 夜残差除以 `r0Scale`（1.5）后纳入，≥ 60 个残差才用，否则退回 `empiricalVarianceAR1`；两种都与现行同一套二分与截断（`ARCalibrator` 的契约不变），种子来自快照。
+- **R1 补喂**：R-P7-15；待补残差进快照（`pendingR1Residual`），次夜判定后清空；缺失夜 → 丢弃（不跨缺失补）。
+- **z 基判据**：R-P7-16；辅助通道 REM、SpO₂ 用同一滞后窗与同一刻度来源；阈值候选 −1.5。
+- **门变体**：`skinNightsNeedRespiratory(z: 1)` = 仅由皮温开门的夜，还要当夜或前 2 夜 RR z ≥ 1（第 14.H 表「门 + 皮温夜要 RR z ≥ 1」）。
+- **不变式**：`AcuteTuning.production` 下 V₀ 的全部输出、快照 JSON 与现行逐位相同（常驻测试：固定合成行 + 实验室 smoke 人群）。
+
+**预注册网格（AE 表；只在 `--preset full` 的空假设 + 急性注入上筛，入围者跑全场景）**
+- 阶段 1（18 格）：刻度 {mad15, qnClean(67, 7, 30)} × RHR 下限 {无, 1.0, 1.5} bpm × RR 下限 {无, 0.3, 0.5} rpm（男性皮温下限固定 0.2、ln rMSSD 下限固定 0.05，理由：WHOOP 对 ECG 的 LoA ln 0.057，皮温无男性证据取女性值的 2/3）。
+- 阶段 2（6 格）：阶段 1 的赢家 × φ {现行, 相邻对（0.4, 30, 10, [0, 0.8]）} × 校准 {单位方差, 经验方差, 块自助}。
+- 阶段 3（8 格）：阶段 2 的赢家 × R1 补喂 {关, 开} × 睡眠判据 {固定, z ≤ −1.5} × 门 {现行, 皮温夜要 RR z ≥ 1}。
+- **目标**：感染检出最大；**约束**：红色事件 ≤ 3.00、无意义推送 ≤ 6.0（阶段 3 的入围者跑全场景后才能算推送，阶段 1、2 用「红色事件 + 现行周报误报」近似并在表里注明）；平局按第 6.2 节。每阶段只把赢家带到下一阶段（交互作用的风险写进 T11 的节里）。
+- 同表另报：干净夜 z-SD（目标 ≈ 1.1，只报告不作约束）、逐人红色事件率 P90、φ̂ 相对真 φ 的偏差、实际 ARL0 中位。
+
+**测试清单**（约 18）
+- `Qn：已知样本对拍 R robustbase::Qn 的参考值（手算表，n = 5、10、31、61）`
+- `Qn：常数序列 → nil；单个离群值影响有界`
+- `干净窗：剔除标签、急性激活与校准夜；< 30 → 退回 MAD`
+- `下限：刻度低于下限时 z 用下限`
+- `相邻对：不相邻的夜不配对（拼接序列的 φ 与相邻对不同）`
+- `相邻对：收缩公式与边界；< 10 对 → 0.4`
+- `块自助：同种子逐位相同；块长均值 ≈ 7`
+- `块自助：iid 残差上的 h 与单位方差 AR(1)(φ = 0) 的 h 相差 < 5%`
+- `经验方差：残差 SD 1.35 时 h 高于单位方差时`
+- `R1 补喂：次夜未确认 → S 按两步递推；确认 → 丢弃`
+- `R1 补喂：逐日推进 = 全量重放（待补残差跨检查点）`
+- `z 基判据：SpO₂ 下降 0.6 点但 z > −1.5 → 不算变差`
+- `门变体：只有皮温 z ≥ 2 且 RR z < 1 的三夜 → 门关`
+- `AcuteTuning.production：V₀ 输出与快照逐位相同（合成行）`
+- `AcuteTuning.production：实验室 smoke 人群逐夜相同`
+- `实验室按变体整段重跑（不是离线重算）`
+- `AE 表三阶段的行数与预注册网格一致`
+- `AE 表「现行」行与第 15 节的现行值相同`
+
+**回放实验室验证**：本任务产出 AE 表（full 调参种子），写进 `docs/replay-results.md` 第 16 节（「A3 变体网格，引擎默认未改」）。**lr-inspect**：第 9 节「急性刻度诊断」（现行与各入围变体下：逐通道干净夜 z-SD、z ≥ 2 夜占比、相邻对 vs 拼接的 φ̂）——实机第 26 项只记比例。版本：不升。
+
+**变异验证**
+1. `AcuteTuning.production` 的刻度误设为 Qn → 「逐位相同」两条红。
+2. 相邻对判据改成「残差序列里相邻」→ 「不相邻的夜不配对」红。
+
+**提交信息**：`feat(acute): 急性层变体注入口（Qn 干净窗刻度、逐通道下限、相邻对 φ 收缩、经验方差与块自助校准、未确认 R1 补喂、z 基睡眠判据、皮温门）与实验室三阶段预注册网格（生产默认逐位不变）`
+
+---
+
+### Task 11：采纳 A3（ModelEngine 升版）★ 风险名单
+
+**目标**：按 T10 的预注册选出的组合设为 `AcuteTuning.production`，生产引擎重跑（full + holdout）复核；达不到硬预算就**不采纳**。
+
+**Files**
+- `Sources/ModelEngine/`：`EngineParameters+AcuteScale.swift`（生产值）、`AcuteTuning.swift`（`production` 指向赢家）、`ModelEngine.swift`（升版）、`EngineParameters+Detection.swift`（R1 的 SpO₂ / REM 常量若被取代则标弃用并注明）
+- `Sources/EngineReplayLab/`：常驻测试钉住「生产 = 所采纳变体」逐夜一致
+- `Sources/InspectCore/`：第 9 节切到生产值
+- `docs/replay-results.md`：第 17 节（生产引擎 V₀+k，full 与 holdout）
+- 规格：7.1 基线、确认层、R1；15 参数表（附录 A）
+
+**Interfaces**：Consumes T10 全部；Produces：无新类型（`AcuteTuning.production` 换值）。
+
+**规则**
+- 采纳条件（预注册，第 6.2 节）：调参种子上红色事件 ≤ 3.00、感染检出 ≥ 现行、无意义推送 ≤ 6.0、长期 ≤ 2、行为 ≤ 4；留出种子上红色 ≤ 3.15、感染检出 ≥ 现行 − 2 个百分点、推送 ≤ 6.0。
+- 生产引擎整段重跑结果须与 AE 表赢家行逐夜一致（红色夜、黄簇）；长期层与周报允许有二阶差（冻结上限的连锁），在节里写出差值。
+- 不达标：本任务不合入数值，只合入「为什么」的节与风险名单审查材料；A3 的其余部件（如只采纳门变体）是否单独进，由审查裁定——**不许**在审查前自行缩小组合。
+- 女性皮温下限、R2、R3、R4 不动（审计第二节「不要改」）。
+
+**测试清单**（约 16）
+- `新版本在「急性层未激活」的输入上与 V₀ 逐位相同（前 8 周）`
+- `新版本在只有 DLM 相关的输出（features、band）上与 V₀ 逐位相同（刻度不进 DLM）`
+- `校准：同一残差序列 φ̃ 与 h 的黄金值（手算）`
+- `R1 补喂的黄金序列（两夜、三夜、跨缺失）`
+- `检查点跨版本只全量一次`
+- `实验室：生产 = 采纳变体，逐夜对拍（smoke）`
+- `EngineService：升版后首次运行全量重放、之后增量`
+- 其余 9 条：各部件在生产值下的边界（Qn 退回、下限生效、门变体、z 基判据）与 `engineRun` JSON 旧键兼容
+
+**回放实验室验证**
+- 场景：全部现有场景 + T1、T2 新增（`.altitudeTrips`、`.whoopStep`），full 与 holdout。
+- 预算：红 ≤ 3.00（holdout ≤ 3.15）、推送 ≤ 6.0、长期 ≤ 2、行为 ≤ 4、感染检出 ≥ 现行（holdout − 2）。另报：男 / 女有记录 / 女无记录的红色与检出（V 表）、干净夜 z-SD、逐人红色事件率 P90。
+- **lr-inspect**：第 9 节（实机第 26 项：逐通道干净夜 z-SD、z ≥ 2 夜占比，新旧版本的红色夜数之比）。
+- 版本：ModelEngine V₀ → V₀+1（若先于 T14 合入）。
+
+**变异验证**：把生产值的 RHR 下限改为 0 → 「生产 = 采纳变体逐夜对拍」红。
+
+**提交信息**：`feat(acute): 采纳 A3——Qn 干净窗刻度与逐通道下限、相邻对 φ 向 0.4 收缩、<经验方差 / 块自助>校准、未确认 R1 补喂、z 基睡眠判据<、皮温门>（ModelEngine V₀+k；回放第 17 节，调参与留出种子均达硬预算）`
+
+---
+
+### Task 12：月经周期——黄体窗、门控、相位偏移、回归 Fourier、锚点续跑 ★ 风险名单
+
+**目标**：审计第 3 项；缺陷 6、10、12（R-P7-17 … R-P7-21）。
+
+**Files**
+- `Sources/ModelEngine/`：`MenstrualAnchor.swift`（预测下次、往回数、未知、门控区间）、`MenstrualPhase.swift`、`CycleModel.swift`、`PhaseOffsets.swift`（新）、`EngineParameters+Menstrual.swift`（新）、`StateBlock.swift`（`fourier` 改回归形式；旧形式保留为解码兼容的 case、生产不再构造）、`DiscountDLM.swift`（F 由相位给）、`CovariateBuilder.swift`（`anchoredMenstrualPhase` 用新相位；未知 → nil）、`RobustBaseline.swift`（黄体夜扣偏移的变体、分层窗变体）、`AcuteTuning.swift`（`menstrual: MenstrualHandling`）、`FeatureModelSpecs.swift`、`EngineSnapshot.swift`（锚点带门控区间与偏移估计）、`ModelEngine.swift`（升版）
+- `Sources/Ingestion/`：`EngineService.swift`（锚点变化 → 找最早受影响的夜 → 从 ≤ 它的检查点续跑；删去 `.advance` 路径「锚点变化不重放」的例外与注释）、`ContextLabelSequencer.swift`（LUTEAL 用新相位）、`EngineCheckpointPolicy.swift`、`UserProfileBuilder.swift`（周期长 = 已登记周期的中位，≥ 3 个）
+- `App/AppEnvironment.swift`（`anchorProvider(for:)`：回看 180 → 400 天；并读 T4 的生殖区间）
+- `Sources/EngineReplayLab/`：`MenstrualVariant.swift`（新）、V 表变体行
+- 测试：`Tests/ModelEngineTests/`（`MenstrualAnchorTests`、`PhaseOffsetsTests`、`FourierRegressionTests`）、`Tests/IngestionTests/`（`AnchorResumeTests`）、`Tests/EngineReplayLabTests/`
+
+**Interfaces**
+
+Consumes：T1 的 Bull 人群与晚登记、T4 的 `ReproductiveStatusInterval`、`HealthKitSource.menstrualPeriodStarts`、`EngineCheckpoint`、`FeatureRowDigest`、`BaselineOptions.stratifyByLuteal`、`EngineParameters.AcuteRules.contextLabels`。
+
+Produces：
+```swift
+public enum MenstrualPhase: Sendable, Equatable, Codable { case follicular(day: Int), luteal(daysToNext: Int), unknown(UnknownReason), suppressed(ReproductiveGate) }
+public enum ReproductiveGate: String, Sendable, Codable { case hormonalContraception, irregularIntrauterine, pregnancy, lactation, postpartum }
+public struct CycleModel: Sendable, Equatable, Codable {
+    public let periodStarts: [Date], loggedCycleLengths: [Double], medianCycleLength: Double?, gates: [ReproductiveStatusInterval]
+    public func phase(at: Date) -> MenstrualPhase
+    public func phaseAngle(at: Date) -> Double?      // 回归 Fourier 用；未知 / 抑制 nil
+}
+public struct PhaseOffsets: Sendable, Equatable, Codable {
+    public let sleepRHR: Double, skinTemp: Double, respiratoryRate: Double, lnRMSSD: Double, cyclesUsed: Int
+    public static func estimate(rows: [FeatureRow], phases: [MenstrualPhase], through t: Int) -> PhaseOffsets
+}
+public enum MenstrualHandling: Sendable, Equatable { case stratifiedR0 /* 现行 */, stratifiedNoR0, offsetNoR0, offsetR0 }
+extension EngineService { /* 内部：earliestAffectedDay(old: CycleModel?, new: CycleModel, rows:) -> Int? */ }
+```
+
+**规则**
+- 相位（R-P7-17）：黄体 = [预测下次 − 13, 预测下次)；超期 1–7 天仍黄体；> 7 天、或最近一次开始 > 60 天、或周期长未知 → `unknown`；门控区间内 → `suppressed`（R-P7-18：激素避孕五类；宫内节育器且已登记周期 < 3 个或周期长 CV ≥ 20%；妊娠、哺乳与其后 12 周）。
+- 门控的下游：`suppressed` / `unknown` 的夜不打 LUTEAL、回归 Fourier 该夜 F = 0、不扣偏移；妊娠 / 哺乳 / 产后区间内 sleepRHR 与 ln rMSSD 的长期层不评估（`LongTermChangeTest` 前置条件）、身体年龄 RHR 项标灰（`AgeInputsBuilder` 读同一门控，`dataNotes` 记一条）。
+- 偏移（R-P7-19）：每人按已完成周期估「黄体中位 − 卵泡中位」（每通道），向人群先验收缩 n₀ = 2 个周期；< 1 个完整周期用先验；只在 `offset*` 变体下使用；黄体夜的基线值与当夜值都先扣偏移（位置与刻度都在扣后的值上算）。
+- 回归 Fourier（R-P7-20）：`StateBlock.fourier(harmonics:period:discount:)` 的观测向量改为 [cos(jφ_t), sin(jφ_t)]、演化 = 单位阵；φ_t = `phaseAngle`；nil → 该块 F = 0（先验只折扣不学）。所有女性序列数值会变 → 升版全量。
+- 续跑（R-P7-21）：`EngineService` 每次运行比较新旧 `CycleModel`：最早受影响的夜 = 两者相位不同的第一夜（含门控变化）；从 ≤ 它的最近检查点续跑；没有 → 全量。检查点复用条件里的 `saved.anchor == anchor` 改为「≤ 最早受影响夜的检查点」。
+- **预注册选择（V 表，full 调参种子）**：候选 = `MenstrualHandling` 四种（都在新相位与回归 Fourier 之上）+ 现行（旧相位、旧 Fourier、`stratifiedR0`）作对照。目标：有记录女性的感染检出最大；约束：全人群红色 ≤ 3.00、有记录女性的红色 ≤ 男性红色、无意义推送 ≤ 6.0、全人群感染检出 ≥ T11 之后的值、激素避孕组 LUTEAL 误标（精确率）≥ 0.9；平局取 `stratifiedR0`（改动最少）。holdout 确认同第 6.2 节。
+- 可选的皮温再锚定（审计「可用 WHOOP 皮温升温重新锚定」）：本任务**不做**，写进附录 B 的推迟项（皮温同时受热夜与感染影响，需要先有 V 表的真值对照再议）。
+
+**测试清单**（约 26）
+- 相位：`按时开始的周期：黄体 = 下次前 13 天`、`周期拉长 5 天（卵泡延长）：黄体仍是下次前 13 天，不绕回卵泡`（缺陷 6）、`超期 3 天 → 黄体`、`超期 8 天 → unknown`、`最近一次开始 61 天前 → unknown`（旧外推 180 天）、`已登记周期 < 3 → 用档案周期长`、`周期长取已登记周期中位`
+- 门控：`口服避孕区间内 → suppressed，无 LUTEAL`、`宫内节育器 + 规律周期 → 照常建`、`宫内节育器 + 周期 CV 25% → suppressed`、`妊娠区间及其后 12 周 → suppressed、长期层 RHR / HRV 不评估`、`门控区间外恢复`
+- 偏移：`三个周期的稳健差`、`向先验收缩（n₀ = 2）`、`扣偏移后黄体夜的 z 不再系统性偏高（合成序列）`
+- Fourier：`回归形式的 F 与相位对拍`、`相位未知的夜 F = 0、状态只折扣`、`男性档案不建 Fourier（不变）`
+- 续跑：`晚 3 天登记一次开始 → 从受影响夜之前的检查点续跑，结果 = 全量重放`（缺陷 10）、`门控区间新增 → 同上`、`锚点不变 → 不重放`、`没有更早检查点 → 全量`
+- 版本：`男性档案的全部输出与上一版逐位相同`、`无经期记录的女性（没有锚点）逐位相同`
+- 实验室：`V 表四种处理各一行、现行对照一行`、`生产 = 采纳处理，逐夜对拍（smoke）`
+
+**回放实验室验证**
+- 场景：全部 + 晚登记与避孕人群（T1），full 与 holdout；V 表按性别 × 记录状态 × 相位。
+- 预算：同 T11 的硬预算；另：有记录女性的红色 ≤ 男性、避孕组 LUTEAL 精确率 ≥ 0.9。
+- **lr-inspect**：第 10 节「周期相位与门控」（有女性用户数据时；实机第 27 项只记比例：黄体 / 卵泡 / 未知 / 抑制的夜占比、超期天数分布、续跑次数）。
+- 版本：ModelEngine +1（按合入顺序）。
+
+**变异验证**
+1. 相位恢复取模 → 「周期拉长 5 天不绕回」红。
+2. 续跑的最早受影响夜 +1（晚一夜）→ 「续跑 = 全量」红。
+
+**提交信息**：`fix(menstrual): 黄体窗从预测下次往回数且超期变未知、激素避孕 / 妊娠 / 哺乳门控、<相位偏移 / 分层>代替 R0 放大、锚定的回归 Fourier、锚点变化从检查点续跑（ModelEngine +1，裁定 R-P7-17…21，审计第 3 项，缺陷 6、10、12）`
+
+---
+
+### Task 13：白天零步心率只确认通道（C3；达标才采纳）
+
+**目标**：审计第 11 项、缺陷 18（R-P7-38）。先作为辅助通道**输出**（不参与任何决定），再按预注册看门的第三通道能不能进。
+
+**Files**
+- `Sources/ModelEngine/`：`FeatureRow.swift`（`precedingDaytimeZeroStepHR: Double?`，与 `precedingDaytimeStrain` 同一配对）、`AuxiliaryChannel.swift`（`daytimeRestingHeartRate`）、`RobustBaseline.swift`（辅助基线）、`AcuteTuning.swift`（`gate: .withDaytimeHeartRate(z:)`）、`EngineRunner.swift`（门的第三通道，变体下）
+- `Sources/Ingestion/`：`FeatureRowBuilder.swift`、`FeatureRowDigest.swift`（域升一版）
+- `Sources/EngineReplayLab/`：X 表变体行
+- 测试
+
+**规则**
+- 行 t 的白天值 = 夜 t 之前那个白天（上一周期白天窗）的零步心率（T4）；门在夜 t 查行 t 与行 t−1 的白天值（即夜前的 t−1、t−2 白天），滞后基线同 t−21…t−7、刻度同 T11 的生产刻度，下限 1.5 bpm。
+- 只确认：只作为次要通道门的第三个 OR 通道；不进 R2、R1、CUSUM 残差、黄；不单独报红。
+- **不采纳时**：辅助 z 仍输出（`baselineAuxiliaryZ[.daytimeRestingHeartRate]`），只供 T21 作「有点不对劲」的一个通道；决定逐位不变 → 不升 ModelEngine 版本，只升 `FeatureRowDigest` 域（行变了，全量一次）。
+- **预注册采纳条件**（X 表，full）：门加第三通道后感染检出 ≥ T11 / T12 之后的值 + 2 个百分点，且红色 ≤ 3.00、推送 ≤ 6.0；「手表不记心率」人群单列（他们应与不采纳时逐位相同）；holdout 确认。达标 → 采纳并升 ModelEngine。
+
+**测试清单**（约 12）
+- `行 t 的白天值取上一周期白天窗（与 precedingDaytimeStrain 同配对）`
+- `占位行（没戴 WHOOP 的夜）之后：白天值 nil（规格 4.4 不插值）`
+- `辅助基线：有效天 < 10 → 无 z`
+- `门第三通道：只有白天 z ≥ 2、RR / 皮温都不够 → 门开（变体下）`
+- `门第三通道：当夜之后的白天（饮酒次日）不参与`
+- `不采纳：决定与上一版逐位相同、只多辅助 z 输出`
+- `FeatureRowDigest 域升一版、旧检查点失配全量一次`
+- `手表不记心率的用户：采纳与否逐位相同`
+- 其余 4 条：变体注入、实验室 X 表行、`engineRun` 旧 JSON 解码、增量 = 全量
+
+**回放实验室验证**：场景：空假设、急性注入（含前驱与宿醉模型）、full 与 holdout；预算同 T11；另报饮酒多夜的红色富集倍数（F 表那一行）是否上升。**lr-inspect**：第 11 节（实机第 29 项：零步心率可用天数占比、辅助 z 的 SD）。版本：采纳则 ModelEngine +1，否则只升摘要域。
+
+**变异验证**：门取「夜后」的白天 → 「饮酒次日不参与」红。
+
+**提交信息**：`feat(acute): 白天零步心率作辅助通道（只确认不触发）<并进入次要通道门 / 未达预注册条件、只输出>（裁定 R-P7-38，审计第 11 项，缺陷 18）`
+
+---
+
+### Task 14：协变量缺失的高斯边缘化（A6）
+
+**目标**：缺陷 9（R-P7-23）：任一协变量缺失不再整条丢掉 HRV / 睡眠 RHR 的观测。
+
+**Files**
+- `Sources/ModelEngine/`：`Regressors.swift`（`values: [Double?]`、每列的经验均值与方差、`isEstablished`）、`CovariateBuilder.swift`（逐列给值与矩；统计量未建立时仍整体 nil）、`FeatureFilter.swift`（R-6-1 分支改为边缘化）、`DiscountDLM.swift`（观测方差加项）、`EngineParameters+FeatureFilter.swift`、`ModelEngine.swift`（升版）
+- 测试：`Tests/ModelEngineTests/CovariateMarginalizationTests.swift`
+
+**Interfaces**
+```swift
+public struct Regressors: Sendable, Equatable {
+    public let values: [Double?]                  // 列：z(strain_{t−1})、z(TST_t)、bedtimeShift_t
+    public let columnMeans: [Double]              // z 化列为 0；入睡偏移为近 28 夜均值
+    public let columnVariances: [Double]          // z 化列为 1；入睡偏移为近 28 夜方差
+    public let isEstablished: Bool                // 三列的历史统计量都已建立（各 ≥ 14 个值）
+    public let indicator: Double; public let phase: Double?
+}
+```
+
+**规则**
+- 统计量未建立（冷启动前约 14 夜）→ 与现行相同，整条不入滤波（规格 5.6「只累积」）。
+- 已建立、某列当夜缺（前一白天是占位行、TST 缺、入睡缺）→ F_j = 该列均值；观测方差 V′ = V + Σ_缺 Var(x_j)·(a_j² + R_jj)（a、R 为该步折扣后先验的均值与协方差）；更新掩码 = 水平 + 已知列的 β（缺列的 β 只经协方差联动）；Student-t 稳健权重照常。
+- 全缺（三列都缺）且已建立 → 同上（等于只用水平更新、方差加大），不再跳过。
+- 长期层专用趋势滤波器共用 `FeatureFilter.step`，同一规则自动生效。
+
+**测试清单**（约 12）
+- `统计量未建立 → UpdateMask.none（与现行逐位相同）`
+- `全部齐全 → 与现行逐位相同`
+- `缺 strain：F = 0、V′ 加 (a² + R)，水平照常更新`
+- `缺入睡偏移：F = 28 夜均值`
+- `边缘化后的一步预测方差 ≥ 不缺时（单调）`
+- `β 的方差只经协方差变化；Joseph 形式下协方差正定（数百步）`
+- `占位行之后的那一夜：现在入滤波（缺陷 9 的原场景）`
+- `趋势滤波器同样生效`
+- `增量 = 全量；检查点跨版本全量一次`
+- 其余 3 条：`Regressors` 编码兼容、`FeatureStateGuard` 在边缘化步上照常、观测方差学习（δ_v）照常
+
+**回放实验室验证**
+- 场景：全部（full + holdout）。
+- 预注册验收：长期层空跑 ≤ 现行 + 0.05 / 人年；O 表 DLM 失效 0；缓慢 RHR 上升与 ln rMSSD 下降的长期检出 ≥ 现行 − 2 个百分点；红色、黄、行为层逐夜相同（急性不读 DLM；冻结信号不变）——若红色有差，说明 DLM 泄漏进了急性，停下查。另报：入滤波的 HRV / RHR 夜数增加的比例。
+- **lr-inspect**：第 3 节加「因协变量缺失而被边缘化的夜占比」。
+- 版本：ModelEngine +1。
+
+**变异验证**：V′ 不加方差项 → 「一步预测方差单调」红。
+
+**提交信息**：`fix(dlm): 协变量缺失改为高斯边缘化——冷启动外不再整条丢掉 HRV / 睡眠 RHR 观测（ModelEngine +1，裁定 R-P7-23，缺陷 9）`
+
+---
+
+### Task 15：标签——高原、夏令时、身体不适（基线保护）
+
+**目标**：C2、B3 的基线保护（R-P7-24、R-P7-25）；「常见的日常原因」文案加高原。
+
+**Files**
+- `Sources/VitalsCore/`：`ContextLabel.swift`（`altitude`、`clockShift`、`feelingUnwell` 与两个谓词的表态）、`ContextLabeler.swift`（`clockShift`：时区偏移变化恰为 ±3600 s）、`UserStateTag.swift`（新）
+- `Sources/Ingestion/`：`ContextLabelSequencer.swift`（ALTITUDE：调 `RobustBaseline.assess` 取 SpO₂ 辅助基线与 RHR z；FEELING_UNWELL 来自标签）、`EngineService.swift`（标签或事后改标让某行摘要变 → 从 ≤ 该行的检查点续跑，复用 T12 的机制）
+- `Sources/ModelEngine/`：`EngineParameters+Labels.swift`（新：每标签的 R0 倍数表、剔除集）、`AcuteRuleEngine.swift`（R0 倍数取当夜标签里最大的）、`EngineParameters+Baseline.swift`（剔除集加 `altitude`、`feelingUnwell`）、`FeatureFilter.swift`（`feelingUnwell` 同 `transientImmune` 的掩码）、`SWCStep.swift`（带的剔除集加 `feelingUnwell`、`altitude`）、`ModelEngine.swift`（升版）
+- `Sources/AppCore/`：`UserStateTagService.swift`（新：开始 / 结束 / 删除 → `userStateTag` 事件）、`JournalImport`（`.sick = yes` → `UserStateTag(source: .importedJournal)`）、`NotificationGuards`（`userMarkedUnwell`）、`AcutePushPolicy`（事件起于标签期内则整件不推）、`NotificationCopy`（常见日常原因列表加「高原 / high altitude」）
+- `Sources/EngineReplayLab/`：W 表变体行、Y 表的基线保护列
+- 测试
+
+**Interfaces**
+```swift
+public enum UserStateKind: String, Sendable, Codable { case feelingUnwell }
+public enum UserStateSource: String, Sendable, Codable { case userTag, importedJournal }
+extension EngineParameters { public enum Labels {
+    public static let thresholdMultipliers: [ContextLabel: Double]    // travel/training/late/weekend/luteal/altitude 1.5；clockShift 1.25
+    public static let altitudeSpO2Drop: Double; static let altitudeConsecutiveNights: Int; static let altitudeRHRZ: Double
+    public static let clockShiftNights: Int                           // 3
+} }
+public actor UserStateTagService { public func begin(kind: UserStateKind, on: Date) async; public func end(id: String, on: Date) async; public func remove(id: String) async; public func tags() async -> [UserStateTag] }
+```
+
+**规则**
+- ALTITUDE（R-P7-24）：候选网格（预注册）SpO₂ 降幅 {3, 4} 点 × 连续 {2, 3} 夜 × RHR z {≥ 1, ≥ 0.5}；满足的连续段从第一夜起全部打标签（事后改标第一夜 → 续跑），到 SpO₂ 降幅 < 1.5 点后再 1 夜结束；按 R0（×1.5、不单独触发），排出基线、校准、SWC 带与水平更新。SpO₂ 缺失的夜不判（不打）。
+- CLOCK_SHIFT：偏移变化恰为 ±1 h 的周期起 3 夜，R0 ×1.25；不排出基线（轻度）；与 TRAVEL（≥ 2 h）互斥。
+- FEELING_UNWELL（R-P7-25）：标签覆盖的夜；进行中的标签 14 天自动收（防忘关）；排出滞后基线、校准残差、SWC 带；长期层与 β 按缺失；急性规则照常评估；推送：标签期内的红夜不推，起于标签期内的整个红事件不推（7 天链）。
+- 良性原因句（规格 7.1 文案）加「高原」；「身体不适」相关句不含 sick / ill / illness（禁用表测试）。
+
+**测试清单**（约 22）
+- ALTITUDE：`连续 2 夜 SpO₂ 降 3.5 且 RHR z 1.2 → 两夜都打`、`只 1 夜 → 不打`、`SpO₂ 缺 → 不打`、`回落后再 1 夜结束`、`第一夜事后改标 → 续跑 = 全量`、`R0 ×1.5 且不单独触发`、`排出基线`
+- CLOCK_SHIFT：`+1 h → 3 夜、×1.25`、`+2 h → TRAVEL 不是 CLOCK_SHIFT`、`不排出基线`
+- 倍数：`同夜 LATE 与 CLOCK_SHIFT → 取 1.5`
+- FEELING_UNWELL：`标签夜排出基线与 SWC 带`、`长期层视为缺失、β 不更新`、`急性规则照常出黄`、`进行中 14 天自动收`、`事后补标 → 续跑 = 全量`、`导入 journal sick = yes → 同一标签`、`标签期内红夜不推、起于标签期的事件整件不推`
+- 文案：`常见日常原因含高原（两种语言）`、`「身体不适」句过禁用表`
+- 版本：`无新标签的行逐位相同`、`ContextLabel 旧 rawValue 不变、谓词表态穷举`
+
+**回放实验室验证**
+- 场景：空假设、`.altitudeTrips`、夏令时人群、急性注入（含不适标签行为），full 与 holdout。
+- 预注册：ALTITUDE 网格的目标 = 高原段内红色事件减少最多；约束 = 空跑误标段 ≤ 0.5 / 人年、全人群感染检出 ≥ 现行 − 1 个百分点、红 ≤ 3.00、推送 ≤ 6.0；平局取阈值更严的。FEELING_UNWELL：M 表同式的「簇末后第 2 周基线残留」在打了标签的簇上 ≤ 未打标签的一半（只报告，不作采纳条件——标签是用户输入，不是可调参数）。
+- **lr-inspect**：第 3 节标签列出现新三类；实机第 30 项记 ALTITUDE / CLOCK_SHIFT / FEELING_UNWELL 的夜占比。
+- 版本：ModelEngine +1。
+
+**变异验证**：FEELING_UNWELL 不进基线剔除集 → 「标签夜排出基线」红；CLOCK_SHIFT 误判 ±2 h → 「+2 h 是 TRAVEL」红。
+
+**提交信息**：`feat(labels): 高原、夏令时（轻度 R0）与用户「身体不适」标签——排出基线与长期层、标签期内不推负荷提醒、日常原因加高原（ModelEngine +1，裁定 R-P7-24、R-P7-25）`
+
+---
+
+### Task 16：坡度档滞回（持续带位置）与 C5 联合解读变体（AgeEngine 3.6.0）
+
+**目标**：B2 的「只在明确、持续的变化后才换档」（R-P7-26）；C5 在实验室里评估、默认不改档（R-P7-27）。
+
+**Files**
+- `Sources/ModelEngine/`：`SustainedBandState.swift`（新）、`SWCState.swift`（带上它）、`SWCStep.swift`（算持续带）、`DailyEngineOutput.swift`（`sustainedBand: BandPosition?`，`decodeIfPresent`）、`EngineParameters+SustainedBand.swift`（新：m、n）、`RollingPersonalRange.swift`（新：纯函数，28 行滚动中位 ± 0.5 × SD、下限，供 C5 变体与 T20 的睡眠 RHR 范围共用）、`ModelEngine.swift`（升版）
+- `Sources/AgeEngine/`：`StatusItem.swift`（`tier` 读 `sustainedBand`，nil 时退回 `band`，旧输出兼容）、`AgeEngine.swift`（3.6.0）
+- `Sources/EngineReplayLab/`：`SlopeTierTally.swift`（Z 表：翻档次数、段长、进入延迟）、`TierPolicyVariant.swift`（新：滞回网格 + C5 两个变体）
+- 测试
+
+**Interfaces**
+```swift
+public struct SustainedBandState: Sendable, Equatable, Codable { public var current: BandPosition; public var pendingPosition: BandPosition?; public var pendingDays: Int }
+public enum RollingPersonalRange { public static func range(values: [Double?], halfWidthSDMultiplier: Double, floor: Double, minimumCount: Int) -> (center: Double, range: ClosedRange<Double>)? }
+```
+
+**规则**
+- 持续带：7 日均值越过带沿外 m × 半宽 → 候选位置；同一候选连续 n 个可评估日 → 换档；回带内要进入带沿内 m × 半宽、同样 n 日；不可评估日（7 日窗不足、带未建立）不推进也不清零；SWC 带重建日（硬件更换）清零为 `within`。急性（黄、红事件）不经滞回：`StatusItem` 直接 Recover（不变）。
+- **预注册网格（Z 表，full 空假设 + 三个 HRV 注入）**：m ∈ {0, 0.1, 0.2, 0.3} × n ∈ {1, 2, 3}；(0, 1) = 现行。目标：翻档次数 / 激活人年最少；约束：(i) 缓慢下降 −0.12 爬坡期的 Care 占比 − 空跑 Care 占比 ≥ 现行差 − 1 个百分点；(ii) 爬坡期首次进入 Care 的延迟中位 ≤ 现行 + 3 天；(iii) Care 直接跳 Go 仍为 0；平局取更小的 m、n。
+- C5 变体（只报告）：J1「近 7 天 ≥ 3 个 TRAINING 夜时 HRV 带上 + 睡眠 RHR 低于其范围 → Steady」；J2「HRV 带内 + 睡眠 RHR 高于其范围（`RollingPersonalRange`）连续 ≥ 3 夜 → Care」。J2 的预注册「可提请采纳」条件：缓慢 RHR 上升期 Care 占比比空跑多 ≥ 5 个百分点、空跑 Care 占比增加 ≤ 2 个百分点、holdout 确认；满足也只在收口闸提请 Roger 裁（改一眼画面的语义），不在本任务合入。J1 只报告（实验室没有「过度训练」真值）。
+
+**测试清单**（约 16）
+- `m = 0.2、n = 2：越沿 0.25 半宽一天 → 不换；两天 → 换`
+- `回带内同样对称`
+- `不可评估日不推进也不清零`
+- `带重建日清零`
+- `急性黄 → Recover 立即（不滞回）`
+- `(m, n) = (0, 1) 与现行 band 逐日相同`
+- `StatusItem：sustainedBand nil（旧输出）退回 band`
+- `持续带进快照：检查点续跑 = 全量`
+- `RollingPersonalRange：不足最少个数 → nil；下限生效`
+- `Z 表：翻档次数的计数口径（手算序列）`
+- `C5 变体在实验室离线计算、不改生产`
+- 其余 5 条：`DailyEngineOutput` 旧 JSON 解码、AgeEngine 3.6.0 在 (0,1) 下逐位相同、P 表与 Z 表一致、`engineRun` 体积增量、`SlopeTierTally` 并行 = 串行
+
+**回放实验室验证**
+- 场景：空假设（全部口径）、缓慢 / 较快 HRV 下降、HRV 回升、缓慢 RHR 上升，full 与 holdout。
+- 预算：不影响红色、长期、行为（持续带只进档位）——测试钉住这三层逐夜相同；Z 表与 P 表更新。
+- **lr-inspect**：第 3 节加「持续带」列与翻档次数；实机第 30 项（与 19 项合并看）：翻档次数 / 月、最长 Care 段、体感对照。
+- 版本：ModelEngine +1；AgeEngine 3.6.0。
+
+**变异验证**：不可评估日清零 pending → 「不推进也不清零」红。
+
+**提交信息**：`feat(readiness): 坡度档滞回——SWC 持续带位置进引擎状态（越沿 m 个半宽且连续 n 日才换档，预注册网格选定）、档位读持续带、C5 联合解读作实验室变体（ModelEngine +1、AgeEngine 3.6.0，裁定 R-P7-26、R-P7-27）`
+
+---
+
+### Task 17：长期层推断——HAC / AR(1) GLS 与同比（C6、缺陷 13）
+
+**目标**：审计第 8 项、缺陷 13（R-P7-35）；在 `hrv-tuning` 合入后的长期层之上做（开放问题 Q1）。
+
+**Files**
+- `Sources/ModelEngine/`：`LongTermInference.swift`（新：`dlmPosterior` / `hacOLS` / `ar1GLS`）、`HACSlope.swift`、`AR1GLSSlope.swift`、`AdjustedResidualSeries.swift`（新：从行与趋势滤波器当前 β̂、周期项算 56 天调整后序列）、`YearOverYear.swift`（新）、`LongTermChangeTest.swift`（推断方法注入）、`LongTermFinding.swift`（`method`、`kind: .eightWeek / .yearOverYear`，`decodeIfPresent`）、`EngineParameters+LongTermInference.swift`（新）、`EngineRunner.swift`（长期段）、`ModelEngine.swift`（升版）
+- `Sources/AppCore/`：`WeeklyDigestPolicy.candidates` 认同比发现（优先级排在「长期好转」之后；幅度比同式）
+- `Sources/EngineReplayLab/`：`LongTermInferenceVariant.swift`（新，AC 表）
+- 测试
+
+**规则**
+- 调整后序列：r_t = y_t − β̂′x_t − 周期项_t（β̂、周期状态取评估日的滤波器状态，应用到窗内全部天；无回归块的特征 r = y）；只收入滤波的夜（标签剔除同滤波器）；56 天内 ≥ 32 个（与现行样本门同）。
+- `hacOLS`：r_t = a + b·t（t = 日下标），OLS；Newey–West Bartlett 核，滞后 L = min(7, ⌊n/4⌋)，按日历间隔算（空日计入间隔，与实验的 HAC 同一写法），小样本因子 n/(n − 2)；90% 区间用 t₍n−2₎。
+- `ar1GLS`：Prais–Winsten，φ 用相邻对估计（同 T10 的相邻对，不收缩），迭代一次。
+- Δ̂ = 56·b̂；判定：区间不含 0 且 |Δ̂| > max(MDC95_week, MCID)（不变）；方向与周报文案不变。
+- 同比：首个打分日 + 365 + 56 天起，每 4 周：近 56 天调整后均值 − 去年同期 56 天调整后均值（两段都 ≥ 32 夜、中间没有硬件更换登记、门控区间外）；差的标准误 = 两段各自 HAC 方差之和的平方根；判定同上幅度门；`kind = .yearOverYear`；进周报、计入长期层预算。
+- **预注册（AC 表，full）**：候选 {现行（`hrv-tuning` 合入后的规则）, hacOLS, ar1GLS}；目标：五个慢变化注入（缓慢 RHR 上升、ln rMSSD −0.12 / −0.24 / +0.12、VO2 大幅度）的检出均值最大；约束：长期层空跑 ≤ 现行、「只有噪声」下 ln rMSSD ≤ 0.05 / 人年（AR 忽略的症状）、长期 ≤ 2、推送 ≤ 6.0；同比另要空跑同比发现 ≤ 0.3 / 人年，不达标则同比只记录不进周报。holdout 确认。
+
+**测试清单**（约 18）
+- `HAC：iid 残差时标准误 ≈ OLS 标准误（±10%）`
+- `HAC：AR(1) φ = 0.5 残差时标准误大于 OLS（覆盖率模拟 ≥ 0.87，名义 0.90，2000 次）`
+- `AR(1) GLS：已知 φ 的合成序列恢复斜率`
+- `调整后序列：β̂ 与周期项扣除正确（手算）`
+- `标签剔除与滤波器一致`
+- `样本门 < 32 → 不评估`
+- `同比：不足 365 + 56 天 → 不评估`
+- `同比：中间有硬件更换 → 不评估`
+- `同比：季节项相同的两段 → 差 ≈ 0`
+- `LongTermFinding 旧 JSON 解码（method nil = dlmPosterior）`
+- `周报候选认同比发现、优先级在长期好转之后`
+- `现行方法下与上一版逐位相同`
+- 其余 6 条：各方法在 VO2（稀疏）与步速上的样本门、方向、幅度门、增量 = 全量、AC 表行数、`FindingRates` 的同比计数
+
+**回放实验室验证**：场景：全部（空假设各口径、慢变化注入、HRV 三注入、缓慢 RHR 上升），full 与 holdout；预算如上。**lr-inspect**：第 3 节长期层发现列加 `method` 与同比；实机第 31 项记长期层发现 / 人年。版本：ModelEngine +1。
+
+**变异验证**：HAC 滞后固定为 0 → 「AR(1) 残差时标准误大于 OLS」红。
+
+**提交信息**：`feat(long-term): 长期层推断改为调整后残差的<HAC / AR(1) GLS>斜率区间、满 52 周加同比对照（ModelEngine +1，裁定 R-P7-35，审计第 8 项，缺陷 13）`
+
+---
+
+### Task 18：心肺适能长期通道——步行平均心率、心率恢复（C4 余下）
+
+**目标**：审计第 12 项：把 T4 读到的两个量作为长期层通道（不进年龄、不进急性、不进动作 D），给周报与周动作 W 的新来源。
+
+**Files**
+- `Sources/ModelEngine/`：`FeatureKey.swift`（`walkingHeartRate`、`heartRateRecovery`，追加在末尾）、`FeatureRow.swift`（两字段）、`FeatureModelSpecs.swift`（局部线性趋势、宽先验）、`EngineParameters+Cardio.swift`（新：先验、观测噪声、MDC95 单次、MCID、方向、样本门）、`EngineParameters+LongTerm.swift`（两键表态）、`LongTermChangeTest.effectiveWeeklySampleCount`（两键：步行心率同步速门槛、心率恢复同 VO2 稀疏口径）、`ModelEngine.swift`（升版）
+- `Sources/Ingestion/`：`FeatureRowBuilder.swift`、`FeatureRowDigest.swift`（域升一版）
+- `Sources/AppCore/`：`NotificationCopy`（两个特征名，中英）
+- `Sources/EngineReplayLab/`：AD 表
+- 测试
+
+**规则**
+- 步行平均心率：MCID 3 bpm、MDC95 单次 6 bpm、低为好；心率恢复：MCID 3 bpm、MDC95 单次 10 bpm、高为好。**这四个数是裁定值（证据弱：Apple 估计的重测变异未发表）**，进校准清单，规则是用本人数据的差分噪声重估。
+- 高温日（锻炼气温 ≥ 30 °C 或当日 Apple 记录的最高气温元数据 ≥ 30 °C）的步行心率不入滤波（剔除、留痕，同 VO2）。
+- 周报文案：「走低 / 走高」式的中性说法，不说变好变差（与 HRV 同一处理）；恶化（步行心率升、恢复降）且同窗 VO2 或步速也恶化 → 周动作 W 的候选来源（T27 接）。
+- **预注册验收（AD 表）**：每个新通道空跑发现 ≤ 0.2 / 人年、长期层合计 ≤ 2、推送 ≤ 6.0；不达标的通道照算、照记 `finding` 事件，但 `readiness` 里该键默认不进周报（`WeeklyDigestPolicy` 的键白名单），待真实数据。
+
+**测试清单**（约 14）
+- `FeatureKey 追加在末尾、旧 rawValue 不变、快照解码兼容`
+- `两特征只有长期层消费（急性、年龄、动作 D 不读）`
+- `高温日剔除`
+- `样本门：心率恢复稀疏口径`
+- `方向：步行心率低为好、恢复高为好`
+- `周报文案两种语言、过禁用表`
+- `FeatureRowDigest 域升一版`
+- `其余特征输出与上一版逐位相同`
+- 其余 6 条：先验、观测噪声、检查点全量一次、增量 = 全量、AD 表行、白名单开关
+
+**回放实验室验证**：场景：空假设、慢变化（含步行心率 +4）、full 与 holdout；预算如上。**lr-inspect**：第 4 节特征分布加两特征；实机第 33 项记有值的周占比与差分噪声（倍数，不记数值）。版本：ModelEngine +1。
+
+**变异验证**：方向写反 → 「方向」红。
+
+**提交信息**：`feat(cardio): 长期层加步行平均心率与一分钟心率恢复（只进长期层与周报，高温日剔除；ModelEngine +1，审计第 12 项）`
+
+---
+
+### Task 19：`DailyReport` 组装、显示档、粘性与修订、画面一致性 ★ 风险名单
+
+**目标**：B1（R-P7-3、R-P7-4、R-P7-6）：每个结算周期恰好一份当前有效的报告；画面（快照）与报告逐日不矛盾；已上屏的当日判定不被修正悄悄改掉。
+
+**Files**
+- `Sources/Insights/`：`ReadinessPolicy.swift`（显示档规则）、`DailyReportBuilder.swift`、`ReportStickiness.swift`、`ReportInputs.swift`（中立输入：行、引擎输出、覆盖、年龄、动作行、打卡、标签、跨源状态、门控）
+- `Sources/Ingestion/`：`SettlementCoordinator.swift`（写 `DailySettlement.statusTier` = 报告显示档；`dataQuality` 不变；报告核心失败 → 退回持续档并落 `insights.reportFailed` 降级）、`AgeService.swift`（交出 `sustainedTier` / `rawTier`，不再直接决定 `statusTier`）
+- `Sources/AppCore/`：`InsightsService.swift`（actor：结算后组装完整报告、粘性、落 `dailyReport` 事件）、`InsightsInputsBuilder.swift`、`SceneInputsBuilder.swift`（`SettlementFacts` 的档位与 haze 类别从报告取；无报告的旧周期照旧从结算取）、`TriggerHub.swift`（结算成功后、场景刷新前调 `InsightsService`，与动作一步同一时限模式）
+- 测试：`Tests/InsightsTests/`、`Tests/AppCoreTests/ReportSceneConsistencyTests.swift`、`Tests/IngestionTests/`
+
+**Interfaces**
+```swift
+public enum ReadinessPolicy {
+    /// R-P7-6：持续档经「置信 low 向 Steady 收一档」「possible 上限 Steady」「likely → Recover」三条规则，只朝 Steady 收。
+    public static func displayTier(sustained: StatusTier, confidence: ConfidenceLevel?, offSignal: OffSignalGrade) -> (tier: StatusTier, adjustment: DisplayAdjustment?)
+}
+public enum DailyReportBuilder { public static func build(_ inputs: ReportInputs) -> DailyReport }
+public enum ReportStickiness {
+    /// 同周期已有「上过屏」的报告时：显示档保持首条，新算的档记进 revision；否则取新报告。
+    public static func resolve(new: DailyReport, previous: [DailyReport], shownAt: Date?) -> DailyReport
+}
+public actor InsightsService {
+    public init(store: VitalsStore, engine: EngineService, preferences: SharedDefaults, now: @escaping @Sendable () -> Date)
+    public func afterSettlement(cycleID: CycleID) async -> DailyReport?
+    public func report(for cycleID: CycleID) async -> DailyReport?          // 详情层的读口
+    public func reports(days: ClosedRange<LocalDay>) async -> [DailyReport]
+}
+```
+
+**规则**
+- 组装顺序（确定性）：覆盖 → 基线深度 → haze → 置信 → 持续档（引擎 `sustainedBand` + 急性，AgeEngine `StatusItem`）→「有点不对劲」（T21 之前恒 none）→ 显示档 → 贡献因素（T20 之前为空、`driver = .noClearDriver` 不写，字段 nil）→ 身体年龄 → 动作行 → 打卡（T22 之前 nil）→ 数据说明。
+- 结算写 `statusTier` 用显示档 → 场景坡度、精神头、实验协变量「今晨坡度档」都读它（实验的协变量本来就是「显示的档」，语义不变）。**动作引擎的来源不读显示档**（它读引擎带位置，R-A5 等不变）。
+- 粘性（R-P7-3）：「上过屏」= 该报告对应的快照被写出且当时不是系统状态句占位（与 R-A26 同一判定）；同周期后续报告（修正、迟到的 Apple 数据、引擎升版的全量重放）若显示档不同 → 保持首条的显示档、`revision = (shown, recomputed, reason)`；报告其余字段（贡献因素、覆盖）取新的。引擎升版后的历史报告按新引擎重算、全部带 `revision(reason: .engineUpgraded)`（「模型版本变化时重算历史并标注」）。
+- 一致性不变式（常驻测试）：每个周期 `SceneSnapshot` 的坡度档 = 报告显示档（有报告时）；`SketchFlags` = `HazeResolver` 的映射；显示档为 nil（haze 全）时快照为虚线坡、Steady。
+- 失败隔离：报告组装抛错不挡结算（结算照写持续档，落降级），画面仍一致（两边都退回持续档）。
+- 不改 `DataQualityAssessor`（`dataQuality` 列保留，作旧读者兼容）。
+
+**测试清单**（约 24）
+- 显示档：`low 置信的 Go → Steady`、`low 置信的 Care → Steady`、`low 置信的 Recover 不动`、`possible 的 Go → Steady`、`likely → Recover`、`high 置信 + none → 持续档原样`、`规则只朝 Steady 收（性质测试：显示档与持续档同侧或为 Steady）`
+- 组装：`未打分 → haze 全、readiness nil、confidence nil`、`佩戴不足 → haze 部分、readiness 照出`、`暂定基线 → baseline.isTentative、置信 low`、`临时结算 → settlementKind provisional（与暂定分开）`
+- 粘性：`上屏后修正档变 → 显示档不变、revision 记新档`、`没上过屏（系统状态句占位）→ 直接替换`、`引擎升版全量重算 → 历史报告带 engineUpgraded`、`同周期多条事件 → 最后一条为准`
+- 一致性：`全部 10.6 情况 × 四档：快照档 = 报告显示档`、`SketchFlags = haze 映射`、`报告失败 → 两边都退回持续档`
+- 确定性：`同一输入两次组装逐位相同`、`重放全部结算得到同一串报告（增量 = 全量）`
+- 其余 4 条：`dailyReport` 事件 JSON 往返、旧周期（无报告）场景照旧、`TriggerHub` 调用顺序（动作一步之后、场景之前）、时限超时不挡场景
+
+**回放实验室验证**：显示档不影响引擎；Z 表加「显示档规则改变的天数占比」（空假设 ≤ 15%，预注册的只报告项，超出在风险名单审查看分布）。**lr-inspect**：第 12 节「数据产品分布」：haze 全 / 部分 / 清的天数占比、置信三档占比、显示档 vs 持续档不同的天数占比、revision 次数（实机第 34 项）。版本：`Insights` 1.0.0（本任务起有产出）。
+
+**变异验证**
+1. `SceneInputsBuilder` 改回读结算的旧档 → 一致性测试红。
+2. 粘性判定忽略「上过屏」→ 「没上过屏直接替换」红。
+
+**提交信息**：`feat(insights): 每日报告——覆盖、置信、haze、暂定基线、显示档（低把握与可能不对劲只朝 Steady 收），结算与画面读同一份，已上屏的判定粘住、修正与升版只追加修订（裁定 R-P7-3…6）`
+
+---
+
+### Task 20：准备度解释——带位置、贡献因素、没有明显原因
+
+**目标**：B2 的详情层（R-P7-29）。
+
+**Files**
+- `Sources/Insights/`：`ContributorRanker.swift`、`PersonalRanges.swift`（睡眠 RHR 用 T16 的 `RollingPersonalRange`；睡眠 vs 需求、入睡 vs 环形中位、前一白天负荷 vs P90、呼吸率 / 皮温用急性基线的典型范围）、`ReportCopy+Readiness.swift`
+- `Sources/AppCore/InsightsInputsBuilder.swift`（导入 journal 的饮酒 / 晚间咖啡因、身体不适标签、打卡）
+- 测试
+
+**规则**
+- 偏离 = (值 − 中心) / 半宽；只收 |偏离| ≥ 1 且方向与显示档一致者（档低于 Steady 收 `towardRest`；Go 收 `towardGo`；Steady 只在 |偏离| ≥ 1.5 时给一条「值得注意」、不作解释）；按 |偏离| 降序取 ≤ 3；logged / label 类排在 measured 之后、至多 1 条；没有 → `noClearDriver`（句子「今天没有明显的原因」）。
+- 只引用测到或记下的：饮酒只在导入 journal 且当夜答「是」时出现；咖啡因同；绝不出现「可能喝了酒」一类推测（Oura 反例）。
+- 带位置：(7 日 ln 均值 − 带中心) / 半宽，裁 ±3；`tierChange` 在显示档与前一可评估日不同时给出持续日数。
+- 句子：「你的 {signal} 为 {value}{unit}，你的范围是 {low}–{high}」式（详情层允许数字；单位按样式契约，UI 负责本地化单位）。
+
+**测试清单**（约 18）
+- `Care：7 日 HRV 偏离 −1.4、睡眠 RHR +1.2 → 两条、按 |偏离| 排`
+- `只有 |偏离| < 1 → noClearDriver`
+- `方向不一致的不收（Care 日的「睡得比需要多」不作原因）`
+- `≤ 3 条`
+- `logged 至多 1 条且排在 measured 后`
+- `饮酒只在 journal 答是时出现；没导入 → 永不出现`
+- `TRAVEL / ALTITUDE / CLOCK_SHIFT 以 label 出现`
+- `WHOOP Recovery / Strain 分从不出现（源码与输出双检）`
+- `Steady 日 |偏离| ≥ 1.5 → 一条「值得注意」，driver 仍为 noClearDriver`
+- `带位置裁 ±3`
+- `tierChange 的持续日数`
+- `句子两种语言、过禁用表、占位符成对`
+- 其余 6 条：各范围的缺数据退化（没有范围的信号不参与）、确定性、编码、打卡作为 logged、身体不适标签作为 logged、并列按 `ContributorSignal` 声明顺序
+
+**回放实验室验证**：不改数值；实验室里「贡献因素」无真值可对（不做预算）。**lr-inspect**：第 12 节加「noClearDriver 的天数占比、各信号作为首因的频率」（实机第 34 项）。
+
+**变异验证**：去掉方向一致性 → 「方向不一致的不收」红。
+
+**提交信息**：`feat(insights): 准备度解释——7 日 HRV 在个人带里的位置、按偏离排的至多三个测到或记下的因素、允许「没有明显原因」（裁定 R-P7-29）`
+
+---
+
+### Task 21：「有点不对劲」三级 ★ 风险名单
+
+**目标**：B3（R-P7-28）：只读急性层输出、与推送对齐、列出测到或记下的日常原因、尊重「身体不适」标签；空跑误报率由回放把关。
+
+**Files**
+- `Sources/Insights/`：`OffSignalGrader.swift`、`EverydayReasonFinder.swift`、`ReportCopy+OffSignal.swift`
+- `Sources/Ingestion/SettlementCoordinator.swift`（结算时算三级，供显示档；同一纯函数）
+- `Sources/EngineReplayLab/OffSignalTally.swift`（新，Y 表；实验室调同一个 `OffSignalGrader`）
+- 测试
+
+**Interfaces**
+```swift
+public struct OffSignalNight: Sendable, Equatable, Codable {   // 从 DailyEngineOutput 映射的中立输入
+    public let dayIndex: Int, baselineZ: [String: Double], auxiliaryZ: [String: Double], acuteIsYellow: Bool, cusumIsRed: Bool,
+               cusumGateWithheld: Bool, isHotNight: Bool, labels: Set<ContextLabel>, redRevoked: Bool
+}
+public enum OffSignalGrader {
+    public static func grade(tonight: OffSignalNight, history: [OffSignalNight], userTags: [UserStateTag], workouts: [WorkoutRecord], sleepOnset: Date?, journal: [JournalFact]) -> OffSignalSummary
+}
+```
+
+**规则**
+- likely ⇔ 当夜在未被 R3 撤销的红事件期内（红夜 + 其后 6 天；= `ActionSources` 的急性激活口径里的「红」部分，也就是推送的那件事）。
+- possible ⇔ 非 likely 且：黄；或 `cusumGateWithheld`；或当夜 ≥ 2 个通道「超出」；或同一通道当夜与前一夜都「超出」。「超出」：RHR z ≥ 2、RR z ≥ 2、皮温 z ≥ 2（R4 热夜不算）、ln rMSSD z ≤ −2、白天零步心率 z ≥ 2（T13 的辅助通道，存在时）。候选网格（预注册，Y 表）：阈值 {2.0, 2.25, 2.5} × 连续夜规则 {同一通道 2 夜, 任意通道 2 夜}。
+- none 其余；haze 全的夜仍评估（有观测的通道照算），缺观测的通道不算「正常」也不算「超出」。
+- 日常原因（只列测到或记下的）：TRAVEL / ALTITUDE / CLOCK_SHIFT 标签；手表锻炼结束到入睡 < 3 h（`lateWorkout`）；TRAINING；R4 热夜形态（`warmNight`）；LATE；导入 journal 的饮酒（当夜或前夜答是）；LUTEAL（有记录且相位已知）。都没有 → `showsGenericReasons`（通用句沿用规格 7.4 的常见日常原因列表）。
+- 身体不适标签期内：`userMarkedUnwell = true`，分级照算（用户能看到身体在恢复），句子改为「你标了身体不适，这几天的数不会进你的基线」。
+- 不推送；显示档规则见 T19；`alignedWithAlert` 恒 = (grade == .likely) 与「该事件推送了或被抑制」一致（被跨源 shifted 或不适标签抑制时仍 likely，报告写明「提醒已暂停」的原因）。
+- **预注册（Y 表，full）**：目标 = 感染簇在第 2 夜及之前达到 ≥ possible 的比例最大；约束：空跑 possible 天数 ≤ 12 / 激活人年（约每月一天）、likely 与红事件一致率 100%、疫苗簇 possible 不作约束只报告；平局取阈值更严的。holdout：possible ≤ 13 / 人年。
+
+**测试清单**（约 20）
+- `红夜 → likely；红后第 6 天 → likely；第 7 天 → 不是`
+- `R3 撤销的红 → 不 likely`
+- `黄 → possible`、`门挡下 → possible`
+- `当夜 RHR z 2.3 与 RR z 2.1 → possible`
+- `RHR z 2.3 两夜 → possible；只一夜 → none`
+- `R4 热夜的皮温不算超出`
+- `缺观测的通道既不算正常也不算超出`
+- `日常原因：跨时区 → travel；锻炼结束 2 小时后入睡 → lateWorkout`
+- `饮酒只在 journal 答是时列出`
+- `没有可指名者 → showsGenericReasons`
+- `身体不适标签期：userMarkedUnwell、句子换`
+- `跨源 shifted 抑制推送时仍 likely、说明提醒已暂停`
+- `alignedWithAlert 不变式（性质测试，随机引擎输出序列）`
+- `实验室与生产调同一纯函数（Y 表对拍）`
+- `句子两种语言、过禁用表（不含 infection、sick、fever…）`
+- 其余 5 条：确定性、编码、history 按 dayIndex 排序去重、白天通道缺失时退化、网格常量钉住
+
+**回放实验室验证**：场景：空假设（全部口径）、急性注入、`.altitudeTrips`、夏令时，full 与 holdout；Y 表。**lr-inspect**：第 12 节「三级天数占比、possible 的首要通道、likely 与红一致」（实机第 35 项，体感对照：possible 的日子自己觉得怎样）。版本：不涉及引擎。
+
+**变异验证**：likely 窗改为红后 7 天 → 「第 7 天不是」红；热夜皮温计入 → 「R4 热夜不算」红。
+
+**提交信息**：`feat(insights): 「有点不对劲」三级——只读急性层、likely 即推送的那件事、多信号或连续两夜为 possible、只列测到或记下的日常原因、身体不适标签期说明基线已保护（裁定 R-P7-28；回放 Y 表）`
+
+---
+
+### Task 22：感觉打卡的数据模型与一致性
+
+**目标**：B4（R-P7-40）：一键打卡的数据、与数据的一致 / 分歧、给预报校准与将来个体化的输入。
+
+**Files**
+- `Sources/Insights/`：`FeelCheckIn*`（T3 已定义）、`FeelAgreementClassifier.swift`、`FeelAgreementStats.swift`、`ReportCopy+Feel.swift`
+- `Sources/AppCore/`：`FeelCheckInService.swift`（actor：`record(feel:energy:entry:at:)` → `feelCheckIn` 事件；`latest(for:)`；`stats(through:)`）、`ForecastLabelRecorder.swift`（打卡的精力 → 预报标签，T26 用；本任务只落标签、不改校准）
+- 测试
+
+**规则**
+- 时段：当地 < 12:00 早、< 18:00 午、其余晚；同一当地日同一时段后写覆盖前写（报告取最后一条），事件全留。
+- 一致性：感觉档 = {1, 2} → 低、3 → 中、{4, 5} → 高；显示档 Recover / Care → 低、Steady → 中、Go → 高；相同或相邻（低–中、中–高）→ `agrees`；低 vs 高 → 感觉更好 / 更差；显示档 nil → `noData`。只用**早上**的打卡算一致性（坡度是今晨的判定）。
+- 统计：近 60 条早上打卡的一致率、更好率、更差率与 Wilson 95% 区间；< 20 条不出统计。
+- 预报标签：精力（没有精力时用感觉）作为 1–5 标签、参考时刻 = 打卡时刻，与会话自评同一 `ForecastLabel` 结构。
+- 永不据打卡改任何阈值（只记录与报告；校准清单第 57 条是将来的规则）。
+
+**测试清单**（约 14）
+- `时段划分与覆盖`、`事件全留`、`一致性映射（3 × 4 表驱动）`、`午 / 晚打卡不进一致性`、`noData`、`< 20 条不出统计`、`Wilson 区间`、`精力 → 预报标签；没有精力用感觉`、`打卡超出 1…5 被拒`、`句子两种语言与禁用表`、其余 4 条：编码、确定性、`latest(for:)` 取最后一条、备份导出含 `feelCheckIn` 事件（事件表本来就导）
+
+**回放实验室验证**：不改数值；T2 的合成打卡只用于测试一致率的计算。**lr-inspect**：第 12 节「打卡条数、一致率」（实机第 34 项）。
+
+**变异验证**：相邻不算一致 → 映射表测试红。
+
+**提交信息**：`feat(insights): 一键感觉打卡——早中晚时段、与今晨显示档的一致与分歧、滚动一致率、精力作为预报标签（只记录，不改阈值；裁定 R-P7-40）`
+
+---
+
+### Task 23：图表序列 API 与样式契约实现
+
+**目标**：B7：每个指标的日值、7 日线、个人带、离群标记、来源设备、不确定度、统一单位与对数 HRV（第 4.3 节表）。
+
+**Files**
+- `Sources/Insights/`：`MetricSeriesBuilder.swift`、`SeriesInputs.swift`、`SeriesAnnotator.swift`、`SeriesSummarizer.swift`、`BandCalculator.swift`（每种 `BandKind` 一个纯函数）
+- `Sources/AppCore/`：`InsightsService+Series.swift`（`series(_:days:)`；读 `engineRun` 事件、行与 Apple 日聚合；窗 ≤ 400 天）、`InsightsInputsBuilder.swift`
+- `Sources/InspectCore/`：第 12 节用序列摘要出比例
+- 测试
+
+**规则**
+- 每点：值（存储单位）、`lnValue`（仅 HRV）、7 日线（按样式：均值 / 环形均值，窗内有效 ≥ 3，否则 nil）、带（按 `BandKind`：SWC 带取引擎当日带；滞后典型范围取急性基线中位 ± 2 × 刻度；滚动中位 ± IQR 取近 28 天有效值 ≥ 14）、不确定度（DLM 水平 90% 区间；VO2 为 ± 个人单样本 SD）、离群（|标准化新息| = 3 或基线 z 过 ±3 或带剔除标签；VO2 高温剔除；用户标签）、`excludedFromBaseline`、来源与设备代次。
+- 缺的天就是 nil，**不插值**；序列覆盖率 = 有值天数 / 窗长。
+- 标注：设备更换（WHOOP 更换登记、Apple 来源设备变化）、出行、身体不适、高原、夏令时、公共假日（假日表）、引擎修订（报告的 `revision` 汇总到日）、生殖状态区间（只标「周期建模暂停」，不写原因细节）、实验定案日。
+- 摘要：近 7 天均值 vs 前 28 天均值；变化判「更高 / 更低」要 |差| > max(该指标门槛, 1.96 × 差的标准误（两段各自 SD / √n））；否则「变化不够判断」；有效天 < 4 → 「数据不够」。门槛：HRV 0.075 ln（SWC）、睡眠 RHR 2 bpm、TST 0.5 h、步数 1,000、SRI 5、其余取各自 MCID（进 `InsightsConstants.Series`）。
+- 同一设备才比较：摘要窗内若有设备更换标注 → 只用更换后的点，不足 → 「数据不够」（用户需求 P1-8）。
+
+**测试清单**（约 22）
+- 每个 `MetricID` 一条端到端小序列（参数化，16 条中合并为 4 组测试）
+- `HRV：value 为 ms、lnValue = ln(value)、刻度对数`
+- `缺失天为 nil、不插值`
+- `7 日线有效 < 3 → nil`
+- `SWC 带取引擎当日带`
+- `离群三种原因各一条`
+- `VO2 高温剔除的点标 heatExcluded 且不进 7 日线`
+- `标注：出行段、身体不适段、设备更换日`
+- `摘要：|差| 在噪声内 → notEnoughChangeToCall`
+- `摘要：有效 3 天 → insufficientData`
+- `摘要：窗内换设备 → 只用更换后`
+- `入睡的环形均值跨午夜`
+- `400 天窗的构建在 release 下 < 200 ms（性能测试，打 .slowGate）`
+- 其余 6 条：确定性、编码、`MetricStyle` 与目录一致、来源设备、设备代次递增、HealthKit 读失败时 Apple 指标整段 nil 并有数据说明
+
+**回放实验室验证**：不改数值。**lr-inspect**：第 12 节「各指标 12 个月覆盖率、摘要判定的分布」（实机第 34 项）。
+
+**变异验证**：7 日线门槛 3 → 1 → 「有效 < 3 → nil」红；缺失插值 → 「不插值」红。
+
+**提交信息**：`feat(insights): 图表序列——每个指标的日值、7 日线、个人带、离群与剔除、来源设备、不确定度与标注，统一样式契约（HRV 对数刻度，缺失不插值，同设备才比较）`
+
+---
+
+### Task 24：周报 v2、12 个月序列与标注、导出结构
+
+**目标**：B5（R-P7-30）。
+
+**Files**
+- `Sources/Insights/`：`WeeklyDigestBuilder.swift`、`SuggestionPicker.swift`、`WellnessExportBuilder.swift`、`ExportCSV.swift`、`ReportCopy+Digest.swift`、`ReportCopy+Export.swift`
+- `Sources/AppCore/`：`InsightsService+Weekly.swift`（每周日与周报推送同一时刻组装，落 `weeklyDigest` 事件；`export(audience:days:)`）、`WeeklyJob` 注册
+- 测试
+
+**规则**
+- 五句（按 `DigestTopic` 顺序，缺的跳过，≤ 5）：
+  1. 本周 vs 前 4 周：HRV、睡眠 RHR、睡眠时长、步数里**过门槛且幅度比最大**的一项（T23 的摘要口径）；都不过 → 「这周和前四周比，变化不够判断」。
+  2. 有意义的趋势：周日推送选中的那条（`WeeklyDigestPolicy.select` 的结果）必须在这里（不变式）；另可加一条同窗的长期 / 同比 / 行为发现（去重规则同推送）；没有 → 省略该句。
+  3. 规律性：本周 SRI（T6）vs 近 8 周中位，|差| ≥ 5 分才说高 / 低，否则「和平常差不多」；本周 SRI 为 nil → 「这周戴得不够，算不出规律性」。
+  4. 实验：每个因子的四态与 n / 所需单元（T9）；关闭或未开始 → 省略。
+  5. 一条建议：周动作 W（有则优先）> 过实际意义门、strength = clear 的行为关联的「试一试」提议（T25）> 「照这样保持」。
+- 句子写清多少、持续多久（「比前四周平均高 4 bpm」「连续 3 周」），数字只来自占位符。
+- 12 个月图：`charts` 列出本周有句子的指标，UI 用 T23 的 `series(_:days:)` 取近 365 天。
+- 导出：`WellnessExport` 按受众：医生（不含身体年龄、不含微生命、不含行为关联）、教练（含训练负荷与 HRV 细节、不含生殖区间）、自己（全部）；按月摘要、趋势（自然单位与 90% 区间）、事件（负荷提醒次数、身体不适标签、出行、高原）、覆盖率、方法说明键、免责（「仅供健康参考，非医疗器械」，免责句是 wellness 表唯一例外，沿用）；另给 CSV 行（每日一行、每指标一列、缺失为空）。PDF 渲染不在本阶段。
+- 周报不推送（推送仍是规格 7.4 那一条）；报告只在详情层。
+
+**测试清单**（约 22）
+- `五句的顺序与 ≤ 5`
+- `推送选中的发现一定在第二句（性质测试）`
+- `第一句：都不过门槛 → 变化不够判断`
+- `第一句：取幅度比最大的一项`
+- `SRI：差 4 → 和平常差不多；差 6 → 说高 / 低；nil → 戴得不够`
+- `实验：关闭 → 省略；四态各一条`
+- `建议：W > 关联 > 保持`
+- `只有 suggestive 的关联不进建议`
+- `数字只来自占位符、两种语言、禁用表`
+- 导出：`医生受众不含身体年龄与关联`、`教练受众不含生殖区间`、`月摘要的中位与四分位`、`趋势带 90% 区间`、`CSV：缺失为空、列顺序 = MetricID 顺序`、`免责句存在且只此一处含「医疗」字样`
+- 其余 7 条：`weeklyDigest` 事件幂等（同周覆盖）、确定性、编码、周界与周报推送同一 `WeekIndex`、跨夏令时、没有任何数据的新用户周报 = 「数据还不够」一句、同一设备才比较
+
+**回放实验室验证**：不改数值（推送选择不变）。**lr-inspect**：第 12 节「周报各句的出现率、变化不够判断的比例」。
+
+**变异验证**：第二句不强制包含推送那条 → 性质测试红。
+
+**提交信息**：`feat(insights): 周报 v2（至多五句：本周对前四周、有意义的趋势、规律性、实验、一条建议；门槛以下说变化不够判断）与按受众的导出结构和 CSV（裁定 R-P7-30）`
+
+---
+
+### Task 25：行为关联与自我实验钩子
+
+**目标**：B6（R-P7-31）。
+
+**Files**
+- `Sources/Insights/`：`BehaviorDays.swift`（每日行为与结局的中立表）、`DailyNeweyWest.swift`、`BenjaminiHochberg.swift`、`BehaviorAssociationRunner.swift`、`SelfExperimentPlanner.swift`、`ReportCopy+Associations.swift`
+- `Sources/AppCore/`：`InsightsService+Associations.swift`（每周一次，落 `behaviorAssociations` 事件）
+- `Sources/EngineReplayLab/AssociationTally.swift`（新，AA 表）
+- 测试
+
+**规则**
+- 行为定义（每日二值，全部来自测到或记下的数据）：`highStepDay` = 步当量 ≥ 个人近 60 天中位 + 2000；`workoutDay`；`lateWorkout` = 锻炼结束到入睡 < 3 h；`lateBedtime` = LATE；`shortSleep` = TST < 6 h；`hardTrainingDay` = strain ≥ 个人 P90；`napDay` = WHOOP 小睡；`loggedAlcohol` / `loggedLateCaffeine` = 导入 journal 答是（只在有答案的日子里比，没答案的日子不当「否」）。
+- 结局：次夜 ln rMSSD 的 d_t、次夜睡眠 RHR 的 d_t、次夜 TST、次晨感觉（≥ 20 条打卡才评）。
+- 模型：近 120 天，y ~ 1 + B + 休息日 + z(前一白天负荷)；OLS；Newey–West 滞后 7（按日历，空日计间隔）；每态 ≥ 5 天且总日 ≥ 30；p 用 t₍n−4₎。
+- 多重比较：本次运行全部可评估的（行为，结局）对一起 BH，q = 0.10；报出 = q ≤ 0.10 且 |效应| ≥ 实际意义门（HRV 0.075 ln、RHR 1.5 bpm、TST 20 分、感觉 0.5 分）；strength：q ≤ 0.05 为 clear，否则 suggestive。
+- 共现：两行为日序列的 φ 系数 > 0.5 → 互相列在 `coOccursWith`，句子说「这两件事常一起出现，分不开」。
+- 标签恒为「关联，未证实」；句子写「在 {n} 个 {behavior} 的日子，你次夜的 {outcome} 平均 {更高 / 更低} {effect}」。
+- 钩子：每条 clear 的关联给 `SelfExperimentProposal`：块长 3 天（SleepBandits 2020），所需天数 = 按本人结局残差 SD 与观测效应，用配对块设计的正态近似 n = 2(z₀.₉₇₅ + z₀.₈)²σ²/δ² 天、再乘 1.2 容忍漏天；排程 = 带种子（引擎种子派生）的随机块序列（每两块一对、对内随机先后）。**本阶段不做块实验的分析器**（附录 B）。
+- **预注册（AA 表，full）**：零效应掷币行为被报出的比例 ≤ 10%（BH 在每人每次运行上的 FDR 目标 0.10，按人年汇总）；登记饮酒 → 次夜 HRV 的检出 ≥ 50%（在「用 journal 且登记饮酒 ≥ 10 夜」的用户里）、效应估计的中位偏差 < 30%。不达标 → q 改 0.05 再评一次（预注册的唯一备选），仍不达标只记录、不进周报建议。
+
+**测试清单**（约 20）
+- `每态 < 5 天 → 不评`、`没答案的日子不当否`、`OLS + 休息日 + 前日负荷的系数（手算）`、`Newey–West 与 Experiment 的 DayClusteredHAC 在「每日一个单元」时逐位相同`、`BH：已知 p 列的 q 值（手算）`、`实际意义门`、`clear / suggestive`、`共现 φ > 0.5`、`标签恒为未证实`、`句子两种语言、禁用表、不出现「导致」「因为」类因果词（新加的 causal 词表，只用于本目录）`、`提议：所需天数公式`、`排程：同种子逐位相同、对内平衡`、`AA 表：掷币报出率`、`AA 表：饮酒检出`、其余 6 条：确定性、编码、120 天窗、打卡结局门 20 条、事件幂等、没有任何行为可评时返回空
+
+**回放实验室验证**：AA 表（full 与 holdout）如上。**lr-inspect**：第 12 节「可评估的对数、报出条数」（实机第 34 项）。
+
+**变异验证**：去掉 BH → 「掷币报出率」红；不按日历算 HAC 间隔 → 与 DayClusteredHAC 对拍红。
+
+**提交信息**：`feat(insights): 行为关联——每态 ≥ 5 天、调休息日与前日负荷、Newey–West、BH 控制错误发现、实际意义门、标「关联，未证实」，附自我实验提议与带种子的块排程（裁定 R-P7-31）`
+
+---
+
+### Task 26：精神 / 精力预报——运动项可负、慢性睡眠债、打卡校准、命中率（SceneEngine 3.5.0）
+
+**目标**：C1、审计第 9 项、缺陷 15（R-P7-32）。
+
+**Files**
+- `Sources/SceneEngine/`：`SceneConstants+Forecast.swift`（E₀ 分两类、网格、κ、时间常数、`minimumLabels = 30`）、`TwoProcessModel.swift`（E 按锻炼类别；D 项）、`SleepDebtTerm.swift`（新）、`ForecastInputs.swift`（`lastWorkoutIntensity`、`recentSleepEpisodes` 已有 → 14 天）、`ForecastCalibrator.swift`（网格含 E₀ 与 κ；四维时「一步」的邻格 ≤ 81）、`ForecastScorecard.swift`（新）、`SceneEngine.swift`（3.5.0）
+- `Sources/AppCore/`：`ForecastCalibrationJob.swift`（标签 = 会话自评 ∪ 打卡；落 `forecastScorecard` 事件）、`ForecastLabelRecorder.swift`
+- 测试
+
+**规则**
+- E：锻炼 ≥ 60 分或 zone 4–5 ≥ 10 分 → E₀ = +0.20（固定、不校准）；其它锻炼 → E₀_general，缺省 0，校准网格 [−0.2, 0.4] 步长 0.05。
+- D（慢性睡眠债）：每个清醒段超过 15.84 h 的部分（小时）按时间常数 7 天指数漏积，取近 14 天；R += κ·D；κ 缺省 0.006（「两周每晚 6 小时」≈ +0.10），网格 {0, 0.003, 0.006, 0.012}。S 过程与其余项不变。
+- 校准：≥ 30 条标签启用；目标仍是 ρ(评分, −天气档)；每 4 周、一步；网格维度 θ、A₁₂、E₀_general、κ。
+- 记分卡：近 26 周每条标签的天气档 vs 评分三分档（1–2 低、3 中、4–5 高；雨 ↔ 低、多云 ↔ 中、晴 ↔ 高）的命中率，与两个基线（恒报多云；照抄前一条标签的档）的命中率并列；< 20 条不出。
+- 典型日与算例（规格 10.3）的黄金值在 κ = 0.006、E₀_general = 0 下重算并更新（D 在稳态 8 h 睡眠下为 0，所以算例不变——测试钉住）。
+
+**测试清单**（约 18）
+- `稳态 8 h 睡眠：D = 0，算例黄金值不变`、`连续两周每晚 6 h：D·κ ≈ 0.10`、`D 的 7 天漏积`、`一般锻炼 E₀ = 0 → 运动后不加阻力`、`长锻炼 E₀ = +0.20`、`zone 4–5 ≥ 10 分算高强度`、`网格可取负 E₀，负值时运动后更晴`、`校准 < 30 条 → 初值`、`标签含打卡`、`四维一步邻格 ≤ 81`、`记分卡三分档映射`、`两个基线的命中率`、`< 20 条不出记分卡`、`规格 13 的精神预报性质测试全部照绿（睡得少低谷早、起床晚右移、滞回不抖）`、其余 4 条：确定性、`ForecastCalibrationState` 旧 JSON 解码、`forecastScorecard` 事件、SceneEngine 3.5.0 在无锻炼、稳态睡眠下与 3.4.0 逐位相同
+
+**回放实验室验证**：预报不在引擎回放里；以性质测试与多种子收敛慢测试为准（现有 `.slowGate` 测试扩到四维网格）。**lr-inspect**：第 6 节加「记分卡：命中率与两个基线、当前参数」（实机第 32 项）。版本：SceneEngine 3.5.0。
+
+**变异验证**：D 不漏积（只累加）→ 「7 天漏积」红；一般锻炼仍 +0.20 → 「运动后不加阻力」红。
+
+**提交信息**：`feat(forecast): 精神预报——一般锻炼不再默认加阻力且可学成提神、长或高强度锻炼保留回落、慢性睡眠债项（临界清醒 15.84 h 漏积）、打卡并入标签（≥ 30 条启用）、命中率对照两个基线（SceneEngine 3.5.0，裁定 R-P7-32，缺陷 15）`
+
+---
+
+### Task 27：动作引擎——采纳对照个人基线、提前上床、线索、W 新来源（ActionEngine 1.2.0）
+
+**目标**：审计第 15 项、缺陷 14（R-P7-36）。
+
+**Files**
+- `Sources/ActionEngine/`：`AdoptionJudge.swift`（A、C 的对照改个人 28 天基线）、`AdoptionJudge+Evidence.swift`、`ActionConstants+Adoption.swift`、`ActionConstants+Copy.swift`（C 改「提前 M 分钟上床」、A 绑读书走动段的等价措辞）、`ActionParameterCalculator.swift`（C 的钟点 = 60 日环形中位入睡 − M）、`TriggerSource.swift` / `WeeklyActionSelector.swift`（W 加「步行心率或心率恢复长期恶化」来源，需 T18）、`ActionEngine.swift`（1.2.0、`actions-v2`）
+- `Sources/AppCore/`：`ActionService+Adoption.swift`（取近 28 天同一时段的步数：一次小时桶统计查询）
+- 测试
+
+**规则**
+- A 采纳：当日 12:00–20:00 步数 ≥ 近 28 天（非 TRAVEL、有数据 ≥ 14 天）同时段中位 + 0.8 × N × 100；会话内的走动段采纳不变。
+- C：措辞「今晚提前 {M} 分钟上床 / In bed {M} min earlier tonight」；参数 M 不变（WHOOP 睡眠需求缺口）；采纳 = 次夜入睡早于 60 日环形中位 − M/2 + 15 分。
+- B、D、E、W 的采纳不变；`actions-v1` 的旧决定照旧渲染（库标签不同 → 显示存的旧文字，R-P5-A4 机制）。
+- W 的新来源（T18 合入后）：长期层步行心率恶化或心率恢复恶化 → W 候选（与 VO2 / 步速同一优先级）。
+- 措辞仍过 12 字 / 22 字符宽度与禁用表（规格 8.5、10.6）。
+
+**测试清单**（约 14）
+- `A：触发日很低、今天只回到平常 → 不算采纳（均值回归不再被夸）`、`A：今天 ≥ 基线 + 0.8N×100 → 采纳`、`A：基线样本 < 14 天 → 不可判`、`C：新措辞两种语言、宽度`、`C：钟点 = 环形中位 − M（跨午夜）`、`C：采纳判据`、`actions-v1 旧决定渲染旧文字`、`W 新来源（有 T18 发现时）`、`W 新来源缺席时与 1.1.0 逐位相同`、`回放的选择器 replay 与生产逐位相同`、其余 4 条：证据记对照量、顺延规则不变（R-A19）、库标签、`ActionLine` 编码
+
+**回放实验室验证**：动作不在引擎回放里；P 表的 D 来源不变（不改来源）。**lr-inspect**：无（`actionAdoption` 事件的采纳率在调试页）；实机第 32 项顺带记 A / C 的采纳率新旧口径。版本：ActionEngine 1.2.0。
+
+**变异验证**：A 对照改回昨日 → 「均值回归不再被夸」红。
+
+**提交信息**：`feat(action): 采纳对照个人近 28 天同时段基线（不再以触发日为对照）、「提前 M 分钟上床」保护规律、走动绑读书线索、W 加步行心率与心率恢复来源（ActionEngine 1.2.0，裁定 R-P7-36，审计第 15 项，缺陷 14）`
+
+---
+
+### Task 28：收口——合并后全量回放（调参 + 留出）、端到端、规格与文档同步
+
+**目标**：全部车道合入后，在 main 上一次性核对：数值（引擎终版的 full + holdout 回放，一节）、接缝（端到端）、文档。
+
+**Files**：`docs/replay-results.md`（终节）、`docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md`（附录 A 逐条）、`docs/field-validation.md`（第 25–35 项）、`README.md`（状态、测试数、新包）、`Tests/AppCoreTests/Phase7EndToEndTests.swift`（新）
+
+**端到端测试**（6）
+- `十二周合成库：结算 → 报告 → 快照 → 周报 → 序列 → 导出，每一步确定、两次运行逐位相同`
+- `报告与快照在十二周里每天一致；修正与升版只追加修订`
+- `身体不适标签事后补标 → 引擎续跑 = 全量、报告与序列同步更新`
+- `晚登记月经 → 续跑 = 全量`
+- `跨源 shifted 期间：likely 仍显示、推送被挡、原因可见`
+- `实验：提示 → 应答 → 四态 → 周报第四句`
+
+**回放**：终版引擎在 full 与 holdout 上的 A–AD 全表；与第 15 节现行逐项对照；硬预算逐条勾。
+
+**提交信息**：`docs(p7): 阶段 7 收口——终版引擎全量回放（调参与留出种子）、十二周端到端、规格与实机清单同步`
+
+---
+
+## 8. 闸口（owner 的三个闸，只在这三处审）
+
+**地基闸（T1–T3 之后，一次）**：只问方向与结构。
+1. 裁定表带 ★ 的七条（R-P7-1、2、3、9、12、18、28）请 Roger 过目；第 11 节开放问题 Q1、Q2 要么回答、要么按推荐缺省执行。
+2. **契约冻结**：第 4 节全部类型、枚举 rawValue、`BandKind` / `MetricStyle` 目录（第 4.3 节表）、文案键前缀；`DailyReport` 的「唯一来源」不变式（报告显示档 = 快照档、haze = 线稿态映射）；冻结后只加字段、不改名。
+3. **实验室**：第 15 节（P7 人群的现行值，full 与 holdout）；生产引擎与实验室逐夜对拍在新人群上照绿；T1 的 U 表是否复现审计（漏 1 晚 ≈ 81）、T2 的 AB 表是否复现拼接 φ 偏低与干净夜 z-SD > 1.2——复现不了说明实验室模型与审计不符，先查再往下走。
+4. **预注册冻结**：T10、T12、T13、T15、T16、T17、T21、T25 正文里的网格、目标、约束与平局规则在这一闸定稿，之后不改（第 6.2 节）。
+5. `hrv-tuning` 的状态：已合入 → 车道 C、D 开工；未合入 → C、D 只做不改默认值的部分（T10）与测试，合入排队。
+
+**风险名单**（只有这四个任务在各自完成后审一次；名单外实现者自测 + 变异验证 + 控制者看一眼 diff）
+- **T11（A3）**：阈值与校准错了照样出红、只是频率不对，只有回放看得见。审：预注册是否逐字执行（全部候选行都在节里）、留出种子是否过预算、生产 = 采纳变体逐夜对拍、R1 待补残差跨检查点、男女亚组。
+- **T12（A4）**：续跑算错最早受影响夜是静默的（增量 ≠ 全量却不报错）；所有女性序列数值都变。审：续跑 = 全量的测试覆盖晚登记与门控变化、V 表按相位的红色与检出、激素避孕组不再被打 LUTEAL、生殖区间不落库不进导出与诊断（隐私面）。
+- **T19（B1）**：`statusTier` 的语义从「持续档」变成「显示档」，场景、实验协变量都跟着变；粘性错了会让画面与详情分叉或把修正藏起来。审：一致性不变式、粘性的「上过屏」判定、报告失败时两边一起退回、引擎升版后的历史修订。
+- **T21（B3）**：「可能不对劲」说多了就是 Oura 式的误报焦虑，说少了没用；与推送不一致会直接矛盾。审：Y 表的空跑 possible 天数、likely 与红事件 100% 一致、日常原因只列测到或记下的、文案过 wellness 表。
+
+**收口闸（T28 之后，唯一一次跨任务审查）**：只看接缝，findings 一轮修完。
+1. **数值**：终版引擎 full + holdout 的 A–AD 全表对第 15 节现行；硬预算（红 ≤ 3、感染检出 ≥ 现行、推送 ≤ 6、长期 ≤ 2、行为 ≤ 4）逐条勾；「有点不对劲」possible ≤ 12 / 人年。
+2. **接缝**：报告 ↔ 快照（每天一致）；周报第二句 ↔ 周日推送；序列的带 ↔ 引擎当日带；「有点不对劲」likely ↔ 急性推送事件；实验四态 ↔ 阶段 6 `ExperimentDisplay`；跨源状态 ↔ 设置端口与报告数据说明；身体年龄关闭 ↔ 场景、报告、周报、导出四处。
+3. **确定性**：全部新状态（R1 待补、持续带、锚点续跑、跨源学习、报告粘性、打卡覆盖、预报记分卡）增量 = 全量；十二周端到端两次逐位相同。
+4. **版本**：真机库从 V₀ 升到终版，每次升版只全量重放一次（`lr-inspect` 核）；AgeEngine、SceneEngine、ActionEngine、Experiment 的升版在真机库上各重算一次。
+5. **待裁的两项**：C5 的 J2 若达到 T16 的「可提请采纳」条件，请 Roger 裁是否改一眼画面的语义；C3 若 T13 未达标，确认「只输出、不进门」。
+6. 附录 A 规格同步逐条勾；附录 B 调研落点逐条勾；第 9 节校准清单逐条有 `lr-inspect` 的量。
+
+---
+
+## 9. 需要真实数据校准的参数清单（接阶段 4b 清单第 45 条之后，第 46 条起）
+
+`lr-inspect` 能读：原始观测、事件（含新增的 `dailyReport`、`feelCheckIn`、`userStateTag`、`segmentPrompt`、`weeklyDigest`、`behaviorAssociations`、`forecastScorecard`）、实验单元、专注会话，并链接各引擎包与 `Insights` 直接重算。报告只列比例与倍数，不列健康数值（R-P6 以来的口径）。
+
+| # | 参数（现值） | 所在 | `lr-inspect` 要算的量 | 改值规则 |
+|---|---|---|---|---|
+| 46 | SRI 覆盖：睡眠日正午边界、可比对 ≥ 4 对（R-P7-7） | `AgeParameters.Microlife.SRI` | 第 8 节：可评估周占比、漏戴夜占比、新旧周值差 | 可评估周 < 70% 且漏戴夜 < 10% → 查睡眠日边界（轮班）再议 3 对 |
+| 47 | SRI 剂量节点（Windred 五分位）与处理方式带 ±5（R-P7-8） | `SleepRegularityDose` | 用户周 SRI 的中位与分布 | ≥ 5 个用户的中位比 Windred 中位高 > 10 分（WHOOP 整段在床偏高，Fischer 2021）→ 交 Roger 裁改用个人内变化或百分位映射 |
+| 48 | 置信：7 日窗 ≥ 5 / 3–4 夜、累计 21 夜（R-P7-5） | `InsightsConstants.Confidence` | 第 12 节：三档占比 | low 占可评估日 > 25% → 先查佩戴率；high < 30% → 交 Roger 裁把 5 改 4 |
+| 49 | 显示档规则：low → 向 Steady 收一档、possible 上限 Steady（R-P7-6） | `ReadinessPolicy` | 显示档 ≠ 持续档的天数占比；那些天的早上打卡 | 占比 > 15% 或这些天打卡与持续档更一致（一致率高 10 个百分点以上）→ 只保留 possible 一条 |
+| 50 | 提示 π = 1、应答窗 30 分、完成 / 应答差容差 0.10（R-P7-9、10） | `ExperimentConstants.Prompt` | 应答率（按臂）、应答延迟分布、完成率（按臂） | 应答率 < 50% 持续 4 周 → π 可降到 0.5（仍 MCAR）；延迟中位 > 15 分 → 窗改 45 分（改前重跑 T9 模拟） |
+| 51 | 等价界 ±0.5 分（R-P7-11） | `ExperimentConstants.Equivalence` | 自评残差 SD | SD 中位 > 1.3 → 界不变、所需单元随之增加（写进方法页）；不因 SD 改界 |
+| 52 | 急性刻度：Qn 干净窗 t−67…t−7、≥ 30 夜；逐通道下限（T11 选定值） | `EngineParameters+AcuteScale` | 第 9 节：逐通道干净夜 z-SD、z ≥ 2 夜占比、下限生效的夜占比 | z-SD 中位 > 1.25 或 < 0.9 → 查窗；下限生效 > 50% 的通道 → 下限可能过高，重跑 AE 表该通道一行（先实验室） |
+| 53 | φ 收缩目标 0.4、n₀ = 30 对、< 10 对取目标、界 [0, 0.8]（R-P7-13） | 同上 | 相邻对 r₁ 与对数（实机第 4 项） | 用户 r₁ 稳定落在 0.4 ± 0.2 之外且对数 ≥ 60 → n₀ 可降到 15 |
+| 54 | 校准方法（T11 选定）、块长 7、R0 缩放 1.5（R-P7-14） | 同上 | 校准后的实际 ARL0（空跑首次越阈夜数） | 实际中位 < 90 天 → 查残差尾部，考虑块自助法；> 180 → 灵敏度可能损失 |
+| 55 | R1 z 基判据 −1.5、TST −30 分（R-P7-16） | `EngineParameters+AcuteScale` | R1 判定率、EXOGENOUS 确认率 | R1 > 10% 的夜 → 阈值改 −2 |
+| 56 | 周期：黄体 13 天、超期 7 天、锚点过期 60 天、IUD CV 20%、产后 12 周、偏移先验与 n₀ = 2（R-P7-17…19） | `EngineParameters+Menstrual` | 第 10 节：相位占比、超期天数分布、个人偏移 vs 先验 | 个人 RHR 偏移中位 ≥ 5 个用户偏离先验 > 1.5 bpm → 先验改为用户中位；超期 > 7 天的周期 > 20% → 查登记习惯再议 |
+| 57 | 感觉打卡一致性映射（相邻即一致）、统计门 20 条（R-P7-40） | `FeelAgreementClassifier` | 一致率与方向性分歧率（Wilson） | ≥ 60 条且同一方向分歧 > 40%（区间下界 > 30%）→ 交 Roger 裁是否按人收窄 / 放宽 SWC 带（先在实验室模拟，**不自动改**） |
+| 58 | 跨源：学习 56 天 / 28 值、带 max(5, 3s)、重学 28 天、异常偏移 [−5, 25]（R-P7-22） | `CrossSourceRHRCheck` | 第 11 节：偏移、带宽、shifted 天数占比 | shifted > 10% 的天且无设备更换 → 带宽改 max(6, 3.5s)；偏移落在 [−5, 25] 外的用户 > 1 个 → 查 Apple RHR 取值 |
+| 59 | ALTITUDE（T15 选定的降幅 / 夜数 / RHR z）、CLOCK_SHIFT 3 夜 ×1.25（R-P7-24） | `EngineParameters+Labels` | 标签夜占比；高原标签夜的 SpO₂ 降幅分布（倍数） | 用户自述没去高原却被标 → 降幅 +1 点；夏令时周前后红色富集 > ×2 → 夜数改 5 |
+| 60 | 身体不适标签自动收 14 天（R-P7-25） | `UserStateTagService` | 标签时长分布、被自动收的比例 | 自动收 > 30% → 改 21 天 |
+| 61 | 持续带 m、n（T16 选定） | `EngineParameters+SustainedBand` | 翻档次数 / 月、最长 Care 段、体感对照（实机第 19、30 项） | 翻档 > 4 次 / 月 → n + 1；Roger 觉得「转档太慢」→ n − 1（先重跑 Z 表） |
+| 62 | 睡眠 RHR 个人范围 0.5 SD、下限 1 bpm | `RollingPersonalRange` 调用处 | 睡眠 RHR 作为首要贡献因素的频率 | > 30% 的非 Steady 日都是它 → 下限改 1.5 |
+| 63 | 长期推断（T17 选定）、HAC 滞后 min(7, n/4)、同比 365 + 56 天 | `EngineParameters+LongTermInference` | 长期层发现 / 人年、同比发现 / 人年、有用 / 无关反馈 | 发现 > 1 / 人年或 PPV < 50% → 先查季节与标签，再议 1.5 × MCID |
+| 64 | 心肺通道：步行心率 MCID 3 / MDC 6、心率恢复 MCID 3 / MDC 10、高温 30 °C（证据弱） | `EngineParameters+Cardio` | 第 4 节：差分噪声 √(Var(Δx)/2) 对 MDC 的倍数 | 倍数偏离 > 2 → 按本人噪声重设 MDC（MDC95 = 2.77 × 噪声）；MCID 不按个人改 |
+| 65 | VO2 高温剔除 30 °C、± 2 h；个体 SD 门 8 样本、夹 [1.2, 3.0]（R-P7-34） | `AgeInputsBuilder` | 剔除样本占比、个体 SD 的分布 | 剔除 > 30% 的样本 → 阈值改 32 °C；个体 SD 常触顶 3.0 → 查来源（第三方写入） |
+| 66 | 非步数当量 100 / 130 步每分、MET 分界 3 / 6、轮椅推动 = 1 步（R-P7-33，模型假设） | `AgeParameters+Activity` | 当量占日总量的比例、当量日与自评精力 | 当量占比 > 50% 的用户的微生命分布与纯步行用户明显不同（中位差 > 1）→ 交 Roger 裁换算 |
+| 67 | 身体年龄持平带 ±4、拐杖 5 / 4.5 | `BodyAgePresentation`、`BodyShapeSmoother` | 呈现类别占比 | 不按数据改（呈现口径）；只随规格裁定改 |
+| 68 | 「有点不对劲」阈值与连续夜规则（T21 选定）、目标 possible ≤ 12 天 / 年 | `OffSignalGrader` | 第 12 节：possible / likely 天数、首要通道、体感对照（实机第 35 项） | possible > 2 天 / 月 → 阈值升一格（先重跑 Y 表）；体感对照「possible 的日子多半觉得没事」> 70% → 同 |
+| 69 | 贡献因素：|偏离| ≥ 1、Steady 注意 1.5、≤ 3 条 | `ContributorRanker` | noClearDriver 占比、首因频率 | noClearDriver > 60% 的非 Steady 日 → 门改 0.8 |
+| 70 | 序列摘要：门槛表 + 1.96 SE、7 日线 ≥ 3 | `InsightsConstants.Series` | 「变化不够判断」占比 | > 80% 的周都「不够判断」→ 门槛表不改（是诚实的结果），在周报第一句改为只说最接近门槛的一项 |
+| 71 | 周报 SRI ±5、第一句的候选指标 | `InsightsConstants.Digest` | 各句出现率 | 第三句「差不多」> 90% → 不改（规律稳定是好事） |
+| 72 | 关联：q 0.10、120 天窗、每态 ≥ 5、实际意义门、φ 0.5、块长 3（R-P7-31） | `InsightsConstants.Associations` | 可评估对数、报出条数、提议被采纳的比例 | 报出 > 3 条 / 月 → q 改 0.05；可评估对 < 5 → 窗改 180 天 |
+| 73 | 预报：长 / 高强度界 60 分 / zone 4–5 10 分、E₀ 0.20；κ 0.006、漏积 7 天；启用 30 条；记分卡 20 条（R-P7-32） | `SceneConstants.Forecast` | 第 6 节：记分卡命中率 vs 两个基线；校准参数轨迹 | 命中率不高于「照抄昨天」→ 方法页如实写「预报目前不比简单规则好」，并停止校准移动（冻结）；κ 轨迹一直在 0 → 保留项但默认 0 |
+| 74 | 动作采纳：A 0.8 × N × 100 对 28 天同时段中位（≥ 14 天）；C 早于中位 − M/2 + 15 分（R-P7-36） | `ActionConstants.Adoption` | A / C 采纳率新旧口径对照 | A 采纳率 < 10% → 系数改 0.6；> 70% → 改 1.0 |
+| 75 | 白天零步心率：≥ 24 个桶、下限 1.5 bpm、门的采纳条件（R-P7-38） | `HealthKitSource`、`EngineParameters+Daytime` | 第 11 节：有值天数占比、辅助 z-SD | 有值天 < 50% → 该通道对这个用户不起作用（不改参数，报告里说明）；桶门槛 24 → 12 仅在手表常开省电模式时议 |
+| 76 | 留出种子容差：红 3.15、检出 − 2 个百分点 | 本计划第 6.2 节 | — | 只随 Roger 裁定改 |
+
+---
+
+## 10. 实机清单追加（`docs/field-validation.md` 第 25–35 项，T28 写入；只记比例与是 / 否）
+
+| # | 项 | 通过标准 | 不通过的退路 |
+|---|---|---|---|
+| 25 | SRI 与漏戴（T6）：漏戴夜占比、新旧周 SRI 差、身体年龄 SRI 项的年数变化 | 新口径下漏戴周与未漏戴周的 SRI 无系统差 | 查睡眠日边界（轮班、跨时区） |
+| 26 | 急性刻度（T10、T11）：逐通道干净夜 z-SD、z ≥ 2 夜占比、升版前后红色夜之比 | z-SD 在 0.9–1.25；RR z ≥ 2 所需的 rpm 升幅接近 +0.6–1.0 | 清单第 52 条 |
+| 27 | 周期（T12，有女性用户数据时）：相位占比、超期分布、续跑次数 | 晚登记后增量 = 全量（`lr-inspect` 全量重放对拍） | 清单第 56 条 |
+| 28 | 生殖健康类型可读（T4）：避孕、妊娠、哺乳样本能读、授权页文字两种语言 | 读得到且不出现在诊断报告与导出里 | 类型读不到 → 门控只按周期规律性（R-P7-18 的 IUD 规则对所有人） |
+| 29 | 跨源偏移与白天零步心率（T5、T13）：学到的偏移、shifted 天数、零步心率有值天数、省电模式下的桶数 | 偏移在 [−5, 25]；零步心率有值 ≥ 50% 的天 | 清单第 58、75 条 |
+| 30 | 标签与坡度（T15、T16）：高原 / 夏令时 / 身体不适夜占比；翻档次数 / 月、最长 Care 段、体感对照 | 翻档 ≤ 4 / 月、上坡的日子大多对得上体感 | 清单第 59–61 条 |
+| 31 | 长期层（T17、T18）：发现 / 人年、同比出现与否、有用 / 无关 | ≤ 1 / 人年、PPV ≥ 50% | 清单第 63、64 条 |
+| 32 | 实验、预报、动作（T8、T26、T27）：提示应答率（按臂）、记分卡对两个基线、A / C 采纳率 | 应答 ≥ 50%；记分卡不低于「恒报多云」 | 清单第 50、73、74 条 |
+| 33 | 心肺与活动（T7、T18）：VO2 高温剔除占比、个体 SD、步行心率与心率恢复有值周占比、非步数当量天占比 | 数据在、剔除 < 30% | 清单第 64–66 条 |
+| 34 | 数据产品分布（T19–T25）：haze / 置信占比、显示档 ≠ 持续档占比、修订次数、noClearDriver 占比、打卡一致率、序列覆盖、周报各句出现率、关联报出条数 | 显示档 ≠ 持续档 ≤ 15%；修订只出现在修正与升版日 | 清单第 48、49、57、69–72 条 |
+| 35 | 「有点不对劲」（T21）：possible / likely 天数、首要通道、那几天自己觉得怎样 | possible ≤ 2 天 / 月；likely 只在推送的那几天 | 清单第 68 条 |
+
+---
+
+## 11. 待 Roger 定的开放问题（只有真需要 owner 的；地基闸前不回答即按推荐缺省执行）
+
+| # | 问题 | 为什么需要你 | 推荐缺省 |
+|---|---|---|---|
+| Q1 | `hrv-tuning` 车道改了长期层的什么、会升到哪个版本？ | 它在另一个工作区、还没有提交，我读不到。车道 C、D 的合入、T17 的「现行」对照、版本号的起点都取决于它 | 车道 C、D 等它合入再合；T17 把它合入后的长期层规则当「现行」，C6 的 HAC / GLS 在 AC 表里与它公平比较，谁赢用谁（可能就是它） |
+| Q2 | 同意扩大 HealthKit 读取范围吗：避孕、妊娠、哺乳（生殖健康，只对女性档案请求）、轮椅使用与推动次数、步行平均心率、心率恢复、锻炼的 METs 与气温元数据？连带：妊娠 / 哺乳期（及其后 12 周）暂停睡眠 RHR 与 HRV 的长期层发现、身体年龄 RHR 项标灰 | 这是隐私面与 App Store 隐私标签的扩大（生殖健康属敏感数据），也是一个对孕期用户的产品立场，不是算法能自己定的 | **同意**：只在本机、不落库（只进引擎快照）、不进导出与诊断；只在档案为女性时请求生殖三类；孕期处理按 R-P7-18。不同意 → T4 去掉生殖三类，A4 的门控只按周期规律性（宫内节育器规则对所有人适用），孕期不特殊处理 |
+
+---
+
+## 附录 A：规格同步改动（随任务提交）
+
+| 任务 | 规格位置 | 改动 |
+|---|---|---|
+| T3 / R-P7-1 | 3 非目标、10.6 无数字原则 | 「深挖**视图**不在第一版」；数据产品（详情层）在；数字只在详情层 |
+| T3 | 11.1 包表、11.8 本地化 | 加 `Insights`（纯值）与文案键前缀 |
+| T1 | 13 测试策略 | 预注册协议与留出种子（第 6.2 节） |
+| T4 | 4.2 来源表 | 加生殖健康三类、轮椅与推动、步行平均心率、心率恢复、锻炼元数据、白天零步心率日聚合 |
+| T5 | 4.4 一致性检查 | 个人偏移、偏移变化、学习期不抑制、状态可见（R-P7-22） |
+| T6 | 6.3 SRI 行、16 | 睡眠日栅格与覆盖；Windred 五分位分段剂量、中位以上平坦、处理方式带 |
+| T7 | 6.4、6.6、10.2 体型表 | 呈现类别（±4 持平）、拐杖 5 / 4.5、非步数当量与轮椅、可关闭；平滑等价说明 |
+| T8、T9 | 9.2 结局、9.3 显示 | 走动段开始的提示与分析集、有效性门；四态与等价界、投票 |
+| T10、T11 | 7.1 基线、R1、确认层、15 参数表 | Qn 干净窗刻度与下限、相邻对 φ、校准方法、R1 补喂与 z 基判据、门变体（按采纳结果写） |
+| T12 | 5.1 周期项、7.1 R0 与女性用户、16 | 黄体窗、门控、偏移（或分层）、回归 Fourier、锚点续跑；LUTEAL 是否留在 R0 按采纳结果写 |
+| T13 | 4.2 日间 RHR 行、7.1 门 | 白天零步心率只确认（按采纳结果写） |
+| T14 | 5.3 协变量 | 缺失边缘化 |
+| T15 | 5.2 标签表、7.1 文案、7.4 抑制 | ALTITUDE、CLOCK_SHIFT、FEELING_UNWELL；日常原因加高原；标签期不推 |
+| T16 | 5.5、6.5 四档 | 持续带位置；档位读持续带；C5 结论 |
+| T17、T18 | 7.2 长期层、15 | 推断方法、同比；两个心肺通道与其 MCID（标低置信） |
+| T19 | 10.1 坡度行、10.6 线稿态、14 | 显示档与报告唯一来源、粘性与修订；基线暂定 < 21 夜 |
+| T21 | 7.1、7.4、10.6 | 「有点不对劲」三级只在详情层、与推送对齐、不改画面以外的任何东西 |
+| T24 | 7.4 周报 | 周报 v2 与推送的关系 |
+| T26 | 10.3 模型与参数表 | E 分两类、慢性睡眠债项、标签含打卡、30 条启用、记分卡 |
+| T27 | 8.2、8.5 | A / C 采纳口径、C 的新措辞、W 新来源 |
+
+## 附录 B：调研落点（审计 15 项 + 18 条缺陷 + 用户需求 P0–P2）与推迟项
+
+**审计 15 项**：1 → T1、T6；2 → T10、T11；3 → T1、T4、T12；4 → T10、T11；5 → T5；6 → T8、T9；7 → T10、T11；8 → T17；9 → T26；10 → T2、T15；11 → T2、T4、T13；12 → T4、T7、T18；13 → T16（变体）；14 → **推迟**；15 → T27。
+
+**18 条缺陷**：1 → T6；2 → T8；3 → T5；4 → T10、T11；5 → T10、T11；6 → T12；7 → T10、T11；8 → T10、T11；9 → T14；10 → T12；11 → T9；12 → T12；13 → T17；14 → T27；15 → T26；16 → T7；17 → **推迟**（记录在案，低）；18 → T13。
+
+**用户需求**：P0-1 数据质量与来源层 → T3、T19、T23；P0-2 准备度在个人范围里的位置（暂定、一键感觉、低把握变缓、滞回）→ T16、T19、T20、T22；P0-3「为什么」→ T20；P0-4「有点不对劲」→ T15、T21；P1-5 周报与导出 → T24；P1-6 个人实验（四态、所需天数）→ T8、T9；P1-7 行为关联 → 提议 → T25；P1-8 长期趋势（同设备、VO2 只看方向、设备标注）→ T17、T23；P1-9 每天一件事 → T27（「依据是 N 个相似的日子」只在动作证据里记数，不写字幕）；P2-10 身体年龄 → T7；P2-11 精力预报 → T26；P2-12 睡眠规律性与需求 → T6、T23（睡眠对照 WHOOP 个体化需求）。「WHOOP 缺失时用手表夜间数据兜底」不适用（用户夜里不戴手表，规格 4.2）。
+
+**推迟**
+- 夜内心率的前后半夜对比区分酒精（审计第 14 项）：等实机核对 WHOOP 写进 HealthKit 的睡眠期心率样本密度（新实机项，收口闸后排）。
+- 行为层丢周压缩时间轴（缺陷 17）：记录在案、低；行为层下一次改动时一并处理。
+- 皮温升温再锚定排卵（审计第 3 项的可选部分）：皮温同时受热夜与感染影响，先看 V 表真值对照。
+- 分块自我实验的分析器：本阶段只给提议与排程（T25），分析与界面在 UI 阶段。
+- PDF 渲染、全部视图、组件画法、方法页排版：UI 阶段（数据与双语句子已备）。
+- BOCPD、自适应随机化：规格第二版。
+
+## 附录 C：自审记录（起草后）
+
+1. **签名引用核对**：计划引用的现有签名逐个对过代码——`DailyEngineOutput`（`band`、`swcRolling7Mean`、`cusumGateWithheld`、`baselineZ`、`recalibratingFeatures`）、`FeatureDailyOutput`、`RobustBaseline.assess(rows:at:labelOverrides:options:)`、`ARCalibrator.{estimatePhi, calibrate}`、`EngineRunner.calibrateIfDue` / `calibrationResiduals`、`AcuteRuleEngine.sleepWorsened`、`MenstrualAnchor.{phase, isLuteal}`、`StateBlock.fourier`、`FeatureFilter.step` 的 R-6-1 分支、`LongTermChangeTest.evaluate` / `effectiveWeeklySampleCount`、`SleepRegularityIndex.{weekly, smoothed}`、`StatusItem.tier`、`ExperimentAnalyzer.state(estimate:n:days:)`、`RatingSource.segmentPrompt`、`ExperimentUnitService.segmentRated`、`CrossSourceRHRCheck` 常量与 `CrossSourceRHRStatus`（结构体）、`DataQualityAssessor`、`SettlementFacts` / `SketchFlags`、`JournalQuestion.sick`、`AppPreferences`、`ForbiddenList`、`LocalizedCopy`、回放实验室的 `ReplayScenario` / `EffectSchedule` / `ReplayReport.Section`。新类型的名字在第 4 节，地基闸冻结。
+2. **「现行」换了人群**：T1、T2 改了实验室人群（Bull 周期、避孕、白天心率、高原、夏令时），第 14 节的 3.00 / 67% / 5.42 不能再当基准；第 15 节是新基准。这一点必须在风险名单审查时反复提醒，否则「感染检出 ≥ 现行」会被拿错的数比。
+3. **预注册与留出种子**是本计划唯一新增的方法纪律：回放实验室的变体越来越多，在同一批种子上反复挑最好的，终会「挑」出一个只对这批合成人群好的组合。三阶段网格（T10）也有交互作用的风险（只把赢家带到下一阶段），T11 的节里要写明；这是用计算量换的近似，留出种子兜底。
+4. **证据弱的地方**（已在各裁定里标）：高原效应来自 ECG 研究；白天零步心率的感染前驱与宿醉模型是推断；夏令时效应量；心肺通道的 MCID / MDC；非步数当量与轮椅换算；慢性睡眠债的 κ 与时间常数；孕期 12 周；SRI 剂量的单队列与处理方式依赖；感觉打卡的合成模型（只用于测试，不作任何参数依据）。凡是这些，都有「只报告 / 达标才采纳 / 进校准清单」三道护栏之一。
+5. **`statusTier` 的语义变化**（T19）：从「持续档」变成「显示档」。消费方逐个核过：场景（坡度、精神头）——正是要它；实验协变量「今晨坡度档」——本来就是显示给用户的档，语义不变；动作引擎——读引擎带位置、不读 `statusTier`，不受影响；Mac 工具第 3 节——列名改为「显示档」并加「持续档」列。
+6. **不改的东西**（审计第二节）：R1–R4 与次要通道门的结构、DLM 的 Student-t 与 Joseph 更新、SWC 带与 R-F1、行为层、实验的中心化回归与置信序列、身体年龄的收缩与保留比、微生命口径、周日推送与 PPV 收紧——本计划只在其外加东西或换其中一个可注入的部件，并逐个写「逐位相同」的测试。
+7. **与阶段 6 的冲突面**：`CrossSourceRHRStatus` 加字段（阶段 6 T6 的设置页读它）、`FactorState` 加一个态（阶段 6 T12 的方法页显示它）、`promptPlan` 给阶段 6 T10 的入口读——三处都只加不改，合入排在对应的阶段 6 任务之后。
+8. **隐私面**：生殖健康区间只进引擎快照（`EngineStateRecord` 不导出、不进诊断）；`feelCheckIn`、`userStateTag` 是事件，随加密备份导出（与自评同一待遇）；导出结构按受众裁剪。
+9. **测试数**：20 + 22 + 26 + 20 + 14 + 16 + 20 + 16 + 18 + 18 + 16 + 26 + 12 + 12 + 22 + 16 + 18 + 14 + 24 + 18 + 20 + 14 + 22 + 22 + 20 + 18 + 14 + 6 = **504**（新增；现有 2,516 条不计；慢测试的完整版计在内、默认套件跑缩小版）。
