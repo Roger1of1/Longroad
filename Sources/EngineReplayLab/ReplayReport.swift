@@ -33,6 +33,10 @@ public enum ReplayReport {
         case p7Baseline
         /// 第 16 节的留出子表（`--preset holdout`，留出种子 20260926–28）。
         case p7BaselineHoldout
+        /// 第 17 节：计划 Task 5 的跨源 RHR 个人偏移（`--cross-source`，调参种子；只有运行信息与 X 表的跨源行）。
+        case p7CrossSource
+        /// 第 17 节的留出子表（`--preset holdout --cross-source`）。
+        case p7CrossSourceHoldout
 
         public var beginMarker: String {
             switch self {
@@ -46,6 +50,8 @@ public enum ReplayReport {
             case .hrvTuning: "<!-- replay-results-hrv-tuning:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7Baseline: "<!-- replay-results-p7-2:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7BaselineHoldout: "<!-- replay-results-p7-2-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7CrossSource: "<!-- replay-results-p7-5:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7CrossSourceHoldout: "<!-- replay-results-p7-5-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -61,11 +67,14 @@ public enum ReplayReport {
             case .hrvTuning: "<!-- replay-results-hrv-tuning:end -->"
             case .p7Baseline: "<!-- replay-results-p7-2:end -->"
             case .p7BaselineHoldout: "<!-- replay-results-p7-2-holdout:end -->"
+            case .p7CrossSource: "<!-- replay-results-p7-5:end -->"
+            case .p7CrossSourceHoldout: "<!-- replay-results-p7-5-holdout:end -->"
             }
         }
 
         /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…、第 13 节「13.A.」…、
-        /// 第 14 节「14.A.」…、第 15 节「15.A.」…，与第 8 节的「A.」…分开。第 16 节调参种子「16.A.」…、留出种子「16h.A.」…。
+        /// 第 14 节「14.A.」…、第 15 节「15.A.」…，与第 8 节的「A.」…分开。第 16 节调参种子「16.A.」…、留出种子「16h.A.」…；
+        /// 第 17 节（Task 5）「17.A.」「17.X.」与「17h.A.」「17h.X.」。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
@@ -78,6 +87,8 @@ public enum ReplayReport {
             case .hrvTuning: "15."
             case .p7Baseline: "16."
             case .p7BaselineHoldout: "16h."
+            case .p7CrossSource: "17."
+            case .p7CrossSourceHoldout: "17h."
             }
         }
     }

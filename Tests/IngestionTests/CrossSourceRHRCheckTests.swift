@@ -4,12 +4,12 @@ import Testing
 import VitalsCore
 @testable import Ingestion
 
-/// 规格 4.4 / 12 的跨源静息心率一致性（阶段 4 Task 6）：`days` 按夜锚点日展开两源的日值，`evaluate` 算 28 日窗均值差 D_d，
-/// 最近 14 个日历日的 D_d 全部存在且全部越出 [0, 10] 判「设备不一致」。
+/// 规格 4.4 / 12 的跨源静息心率（阶段 4 Task 6；阶段 7 Task 5 改为个人偏移，裁定 R-P7-22）：`days` 按夜锚点日展开两源的日值，
+/// `differences` 算 28 日窗均值差 D_d（窗不跨换设备的重起点），`status` / `timeline` 走学习 → consistent / shifted → relearning 的状态机。
 ///
-/// 序列用整数与 .5 构造，均值是精确的二进制数（例如 28 个值里 m 个 83、其余 55：和 = 1540 + 28m，÷ 28 = 55 + m），
-/// D_d 逐位确定，断言用 `==`；非精确处写 `isApproximatelyEqual` 与容差。
-@Suite("跨源静息心率一致性")
+/// 序列用整数构造，均值是精确的二进制数（例如 Apple 前段 60、第 100 天起 88，WHOOP 恒 50：阶跃后第 k 天
+/// D = (60(27 − k) + 88(k + 1)) / 28 − 50 = 11 + k），D_d 与中位逐位确定，断言用 `==`；非精确处写 `isApproximatelyEqual` 与容差。
+@Suite("跨源静息心率：个人偏移")
 struct CrossSourceRHRCheckTests {
 
     // MARK: - 夹具
@@ -56,7 +56,7 @@ struct CrossSourceRHRCheckTests {
         )
     }
 
-    /// 连续日历日的序列（evaluate 只看下标顺序；日期串只为可读）。
+    /// 连续日历日的序列（判定只看下标顺序；日期串只为可读，也是 `restarts` 与 `since` 的键）。
     private func series(apple: [Double?], whoop: [Double?]) -> [CrossSourceRHRDay] {
         precondition(apple.count == whoop.count)
         return apple.indices.map { index in
@@ -140,58 +140,66 @@ struct CrossSourceRHRCheckTests {
         #expect(days == [CrossSourceRHRDay(date: "2026-09-01", apple: 62, whoop: 50)])
     }
 
-    // MARK: - 换设备（裁定 R4-C-2）
+    // MARK: - 换设备的重起点（裁定 R4-C-2、R-P7-22）
 
-    @Test("R4-C-2：days 从最后一个换设备行起展开，之前的行两源都不取")
-    func daysStartAtLastHardwareChange() {
+    @Test("days 展开全部行（阶段 7 起不在换设备处截断）；restartDays 给换设备行（含占位行）的夜锚点日")
+    func daysKeepAllRowsAndRestartDaysListHardwareChanges() {
+        let placeholder = FeatureRowBuilder.missingCycleID(at: EngineFixtures.date(day: 3, hour: 23), timezoneOffset: 0)
         let rows = [
             row(id: "1", start: EngineFixtures.date(day: 0, hour: 23), whoop: 48),
             row(id: "2", start: EngineFixtures.date(day: 1, hour: 23), whoop: 49, hardwareChanged: true),
             row(id: "3", start: EngineFixtures.date(day: 2, hour: 23), whoop: 50),
-            row(id: "4", start: EngineFixtures.date(day: 3, hour: 23), whoop: 51, hardwareChanged: true),
+            FeatureRow.missing(cycleID: placeholder, cycleStart: EngineFixtures.date(day: 3, hour: 23), timezoneOffset: 0)
+                .withHardwareChanged(true),
             row(id: "5", start: EngineFixtures.date(day: 4, hour: 23), whoop: 52),
         ]
-        let dailies = Dictionary(uniqueKeysWithValues: (1...5).map { (CycleID("\($0)"), daily(id: "\($0)", rhr: 60 + Double($0))) })
+        let dailies = Dictionary(uniqueKeysWithValues: [1, 2, 3, 5].map { (CycleID("\($0)"), daily(id: "\($0)", rhr: 60 + Double($0))) })
 
         #expect(CrossSourceRHRCheck.days(rows: rows, appleDailies: dailies) == [
-            CrossSourceRHRDay(date: "2026-09-04", apple: 64, whoop: 51),
+            CrossSourceRHRDay(date: "2026-09-01", apple: 61, whoop: 48),
+            CrossSourceRHRDay(date: "2026-09-02", apple: 62, whoop: 49),
+            CrossSourceRHRDay(date: "2026-09-03", apple: 63, whoop: 50),
+            CrossSourceRHRDay(date: "2026-09-04", apple: nil, whoop: nil),
             CrossSourceRHRDay(date: "2026-09-05", apple: 65, whoop: 52),
         ])
+        #expect(CrossSourceRHRCheck.restartDays(rows: rows) == ["2026-09-02", "2026-09-04"])
     }
 
-    @Test("R4-C-2：旧设备读数偏低（D = 12，已判不一致），换了读数高 5 bpm 的新设备（D = 7）：换设备当天起不再判不一致——新旧段混窗时要再抑制约 11 天")
-    func replacementWithOffsetClearsInconsistencyAtChange() {
-        // Apple 恒 60；旧 WHOOP 48（D = 12，越界）；第 60 天换设备，新 WHOOP 53（+5 bpm，D = 7，带内）。
-        let world = changedDevice(count: 120, changeDay: 60, apple: 60, whoopBefore: 48, whoopAfter: 53)
-        let before = CrossSourceRHRCheck.evaluate(days: CrossSourceRHRCheck.days(
-            rows: Array(world.rows.prefix(60)), appleDailies: world.dailies
-        ))
-        #expect(before.isInconsistent, "换设备前旧设备已判不一致（前提）")
-
-        for last in 60..<120 {
-            let status = CrossSourceRHRCheck.evaluate(days: CrossSourceRHRCheck.days(
-                rows: Array(world.rows.prefix(last + 1)), appleDailies: world.dailies
-            ))
-            #expect(!status.isInconsistent, "第 \(last) 天")
-        }
-        // 新段攒够 14 个值（第 73 天）起 D = 7。
-        let settled = CrossSourceRHRCheck.evaluate(days: CrossSourceRHRCheck.days(rows: world.rows, appleDailies: world.dailies))
-        #expect(settled.recentDifferences == constant(7, count: 14))
+    @Test("D_d 的窗不跨重起点（R4-C-2）：换设备当天起两源重新各攒 14 个值")
+    func differenceWindowDoesNotCrossRestart() {
+        // Apple 恒 60；WHOOP 第 0–59 天 48（D = 12），第 60 天起 56（新设备读数高 8）。
+        let days = series(apple: constant(60, count: 90), whoop: constant(48, count: 60) + constant(56, count: 30))
+        let clipped = CrossSourceRHRCheck.differences(days: days, restarts: [dateKey(60)])
+        #expect(clipped[59] == 12)
+        #expect(clipped[60...72].allSatisfy { $0 == nil }, "新段第 14 个值（第 73 天）之前没有 D")
+        #expect(clipped[73...].allSatisfy { $0 == 4 })
+        // 对照：不给重起点时新旧读数混窗，第 73 天 D = 60 − (14 × 48 + 14 × 56) / 28 = 8。
+        let mixed = CrossSourceRHRCheck.differences(days: days, restarts: [])
+        #expect(mixed[73] == 8)
     }
 
-    @Test("R4-C-2：换设备之后真实的不一致照样判出：新段自己攒满 14 个值、再连续 14 天越界（换设备后第 26 天）")
-    func genuineInconsistencyAfterChangeIsStillDetected() {
-        // Apple 恒 60；旧 WHOOP 53（D = 7，带内）；第 60 天换设备，新 WHOOP 48（D = 12，越界）。
-        let world = changedDevice(count: 100, changeDay: 60, apple: 60, whoopBefore: 53, whoopAfter: 48)
-        func status(through last: Int) -> CrossSourceRHRStatus {
-            CrossSourceRHRCheck.evaluate(days: CrossSourceRHRCheck.days(rows: Array(world.rows.prefix(last + 1)), appleDailies: world.dailies))
-        }
-        // 第 73 天新段第一个 D（14 个值）；第 86 天是第 14 个越界的 D。
-        #expect(status(through: 72).recentDifferences.last == .some(nil))
-        #expect(status(through: 73).recentDifferences.last == .some(12))
-        #expect(!status(through: 85).isInconsistent)
-        #expect(status(through: 86).isInconsistent)
-        #expect(status(through: 99).recentDifferences == constant(12, count: 14))
+    @Test("换设备登记日 → 从该日重学：旧设备学到的偏移作废、学习期不抑制、新段学完得新偏移")
+    func hardwareChangeRestartsLearning() {
+        // 同上：旧设备 D = 12（第 55 天学完），第 60 天换设备，新设备 D = 4。
+        let days = series(apple: constant(60, count: 200), whoop: constant(48, count: 60) + constant(56, count: 140))
+        let restarted = CrossSourceRHRCheck.timeline(days: days, restarts: [dateKey(60)])
+        #expect(restarted[59].state == .consistent(offset: 12, band: 7...17))
+        #expect(restarted[60].state == .learning(daysWithDifference: 0))
+        #expect(restarted[114].state == .learning(daysWithDifference: 42))
+        #expect(restarted[115].state == .consistent(offset: 4, band: -1...9), "重起点起满 56 天（第 60 + 55 天）学完")
+        #expect(restarted.allSatisfy { !$0.suppressesRHRAlerts })
+
+        // 对照：不登记换设备，D 从 12 落到 4（带 [7, 17] 之外）→ 连续 14 天带外判 shifted、抑制。
+        let unregistered = CrossSourceRHRCheck.timeline(days: days, restarts: [])
+        #expect(unregistered.contains { $0.suppressesRHRAlerts })
+
+        // 生产取数：rows 上的换设备标记经 restartDays 进 status，与直接给日期串相同。
+        let world = changedDevice(count: 200, changeDay: 60, apple: 60, whoopBefore: 48, whoopAfter: 56)
+        let fromRows = CrossSourceRHRCheck.status(
+            days: CrossSourceRHRCheck.days(rows: world.rows, appleDailies: world.dailies),
+            restarts: CrossSourceRHRCheck.restartDays(rows: world.rows)
+        )
+        #expect(fromRows == restarted.last)
     }
 
     // MARK: - D_d
@@ -200,141 +208,261 @@ struct CrossSourceRHRCheckTests {
     func differenceNeedsFourteenValuesPerSource() {
         // 28 天，Apple 每天 60；WHOOP 只有最后 13 天是 50 → 窗内 WHOOP 13 个值，D 缺失。
         var whoop: [Double?] = constant(nil, count: 15) + constant(50, count: 13)
-        let short = CrossSourceRHRCheck.evaluate(days: series(apple: constant(60, count: 28), whoop: whoop))
-        #expect(short.recentDifferences.last == .some(nil))
+        #expect(lastDifference(apple: constant(60, count: 28), whoop: whoop) == .some(nil))
 
         // 再补一个 → 14 个，D = 60 − 50 = 10。
         whoop[14] = 50
-        let enough = CrossSourceRHRCheck.evaluate(days: series(apple: constant(60, count: 28), whoop: whoop))
-        #expect(enough.recentDifferences.last == .some(10))
+        #expect(lastDifference(apple: constant(60, count: 28), whoop: whoop) == .some(10))
 
         // Apple 一侧同一门槛：WHOOP 满、Apple 只有 13 个值。
-        let appleShort = CrossSourceRHRCheck.evaluate(days: series(
-            apple: constant(nil, count: 15) + constant(60, count: 13), whoop: constant(50, count: 28)
-        ))
-        #expect(appleShort.recentDifferences.last == .some(nil))
+        #expect(lastDifference(apple: constant(nil, count: 15) + constant(60, count: 13), whoop: constant(50, count: 28)) == .some(nil))
     }
 
     @Test("D_d 只看 [d − 27, d]：第 d − 28 天的值已经出窗")
     func differenceWindowIsTwentyEightCalendarDays() {
         // 第 0 天 Apple 是 90，之后 28 天都是 60；WHOOP 恒 50。第 28 天的窗 = [1, 28]，90 不在里面。
         let apple: [Double?] = [90] + constant(60, count: 28)
-        let status = CrossSourceRHRCheck.evaluate(days: series(apple: apple, whoop: constant(50, count: 29)))
-        #expect(status.recentDifferences.last == .some(10))
+        let differences = CrossSourceRHRCheck.differences(days: series(apple: apple, whoop: constant(50, count: 29)), restarts: [])
+        #expect(differences[28] == 10)
         // 第 27 天的窗 = [0, 27]：(90 + 27 × 60) / 28 − 50 = 1710 / 28 − 50 ≈ 11.071。
-        let previous = status.recentDifferences[status.recentDifferences.count - 2]
-        #expect(previous.map { isApproximatelyEqual($0, 1710.0 / 28 - 50, tolerance: 1e-12) } == true)
+        #expect(differences[27].map { isApproximatelyEqual($0, 1710.0 / 28 - 50, tolerance: 1e-12) } == true)
     }
 
-    // MARK: - 判定
+    // MARK: - 学习
 
-    @Test("14 天全部越界 → 不一致")
-    func fourteenOutOfBandDaysAreInconsistent() {
-        // Apple 70、WHOOP 50：第 13 天起两源各有 14 个值，D = 20。第 26 天是第 14 个 D。
-        let days = series(apple: constant(70, count: 27), whoop: constant(50, count: 27))
-
-        let status = CrossSourceRHRCheck.evaluate(days: days)
-        #expect(status.isInconsistent)
-        #expect(status.latestDate == "2026-09-27")
-        #expect(status.recentDifferences == constant(20, count: 14))
-
-        // 少一天：最近 14 天里最早那天（第 12 天）D 还缺 → 一致。
-        let oneShort = CrossSourceRHRCheck.evaluate(days: Array(days.dropLast()))
-        #expect(!oneShort.isInconsistent)
-        #expect(oneShort.recentDifferences.first == .some(nil))
+    @Test("学习期：学习窗里的 D_d 不足 28 个 → learning，不抑制；满 56 天且够 28 个才学完")
+    func learningNeedsTwentyEightDifferences() {
+        // Apple 恒 70；WHOOP（50）只在第 30–119 天有：第 43 天起才有 D = 20（窗内 14 个 WHOOP 值）。D = 20 在旧固定带 [0, 10] 之外：
+        // 第 56–69 天已是 14 个连续的带外 D，学习期照样不抑制（旧判据在这里会抑制）。
+        let whoop = constant(nil, count: 30) + constant(50, count: 90)
+        let timeline = CrossSourceRHRCheck.timeline(days: series(apple: constant(70, count: 120), whoop: whoop), restarts: [])
+        #expect(timeline[42].state == .learning(daysWithDifference: 0))
+        // 第 55 天已满 56 天，但窗里只有第 43–55 天 13 个 D；窗随日子前滑，第 70 天第 43–70 天 28 个 → 学完。
+        #expect(timeline[55].state == .learning(daysWithDifference: 13))
+        #expect(timeline[69].state == .learning(daysWithDifference: 27))
+        #expect(timeline[69].recentDifferences == constant(20, count: 14))
+        #expect(timeline[70].state == .consistent(offset: 20, band: 15...25))
+        #expect(timeline[..<70].allSatisfy { !$0.suppressesRHRAlerts && $0.offset == nil && $0.band == nil && !$0.unusualOffset })
     }
 
-    @Test("越界两个方向都算：Apple 日间比睡眠低（D < 0）同样判不一致")
-    func negativeDifferenceIsAlsoOutOfBand() {
-        let status = CrossSourceRHRCheck.evaluate(days: series(apple: constant(45, count: 27), whoop: constant(50, count: 27)))
-        #expect(status.isInconsistent)
-        #expect(status.recentDifferences == constant(-5, count: 14))
+    @Test("学完：偏移 = 学习窗 D_d 的中位；带 = 偏移 ± max(5, 3 × 1.4826 × MAD)")
+    func learnedOffsetAndBand() throws {
+        // 1. D 恒 10：MAD = 0 → 半宽取下限 5。从头学：满 56 天（第 55 天）时第 13–55 天 43 个 D。
+        let flat = CrossSourceRHRCheck.timeline(days: series(apple: constant(60, count: 60), whoop: constant(50, count: 60)), restarts: [])
+        #expect(flat[54].state == .learning(daysWithDifference: 42))
+        #expect(flat[55].state == .consistent(offset: 10, band: 5...15))
+
+        // 2. D 在学习窗里大幅变动：Apple 60 与 90 各 20 天交替 → 半宽由 3 × 1.4826 × MAD 定（> 5）。
+        let apple: [Double?] = (0..<60).map { ($0 / 20).isMultiple(of: 2) ? 60 : 90 }
+        let days = series(apple: apple, whoop: constant(50, count: 60))
+        let differences = CrossSourceRHRCheck.differences(days: days, restarts: [])
+        let window = differences[0...55].compactMap { $0 }
+        #expect(window.count == 43)
+        let median = try #require(DeterministicStats.median(window))
+        let mad = try #require(DeterministicStats.mad(window, center: median))
+        let half = 3 * 1.4826 * mad
+        #expect(half > 5, "前提：稳健刻度那一项比下限宽")
+        let status = CrossSourceRHRCheck.timeline(days: days, restarts: [])[55]
+        #expect(status.state == .consistent(offset: median, band: (median - half)...(median + half)))
+        #expect(status.offset == median && status.band == (median - half)...(median + half))
     }
 
-    @Test("13 天越界 + 1 天带内 → 一致")
-    func thirteenOutPlusOneInIsConsistent() {
-        // WHOOP 恒 50.5；Apple 前 30 天 55，第 30 天起 83。第 d ≥ 30 天窗内 m = d − 29 个 83：D = 4.5 + m。
-        // m = 5（第 34 天）D = 9.5 在带内；m = 6（第 35 天）起 10.5 越界。
-        let apple: [Double?] = constant(55, count: 30) + constant(83, count: 19)
-        let whoop = constant(50.5, count: 49)
-
-        // 第 47 天：最近 14 天 = 第 34–47 天，第 34 天在带内、其余 13 天越界。
-        let thirteen = CrossSourceRHRCheck.evaluate(days: Array(series(apple: apple, whoop: whoop).prefix(48)))
-        #expect(thirteen.recentDifferences.first == .some(9.5))
-        #expect(thirteen.recentDifferences.dropFirst().allSatisfy { ($0 ?? 0) > 10 })
-        #expect(!thirteen.isInconsistent)
-
-        // 第 48 天：第 35–48 天 14 天全部越界。
-        let fourteen = CrossSourceRHRCheck.evaluate(days: series(apple: apple, whoop: whoop))
-        #expect(fourteen.recentDifferences.first == .some(10.5))
-        #expect(fourteen.isInconsistent)
-    }
-
-    @Test("中间一天 D 缺失打断连续 → 一致")
-    func missingDifferenceInTheMiddleBreaksTheRun() {
-        // Apple 每天 70。WHOOP（值 50）在第 0 天、第 2–14 天、第 29 天起有值：第 27 天窗 [0, 27] 恰 14 个；
-        // 第 28 天第 0 天出窗、第 28 天没有值 → 13 个，D 缺；第 29 天起每天进一个、出的是空日或第 2–14 天之一，恒 14 个。
-        var whoop: [Double?] = constant(nil, count: 35)
-        whoop[0] = 50
-        for day in 2...14 { whoop[day] = 50 }
-        for day in 29..<35 { whoop[day] = 50 }
-        let apple = constant(70, count: 35)
-
-        // 第 34 天：最近 14 天 = 第 21–34 天，第 28 天 D 缺，其余 13 天 D = 20。
-        let broken = CrossSourceRHRCheck.evaluate(days: series(apple: apple, whoop: whoop))
-        #expect(broken.recentDifferences[7] == nil)
-        #expect(broken.recentDifferences.compactMap { $0 } == Array(repeating: 20.0, count: 13))
-        #expect(!broken.isInconsistent)
-
-        // 对照：第 28 天补上 WHOOP 值 → 窗内 14 个，D = 20，14 天全越界 → 不一致。只差这一个值。
-        whoop[28] = 50
-        let unbroken = CrossSourceRHRCheck.evaluate(days: series(apple: apple, whoop: whoop))
-        #expect(unbroken.recentDifferences == constant(20, count: 14))
-        #expect(unbroken.isInconsistent)
-    }
-
-    @Test("回到带内一天立即解除")
-    func singleInBandDayClearsImmediately() {
-        // WHOOP 恒 50.5；Apple 前 30 天 83，第 30 天起 55。第 d ≥ 30 天窗内 m = d − 29 个 55：D = 32.5 − m。
-        // 第 51 天 m = 22 → D = 10.5（越界）；第 52 天 m = 23 → D = 9.5（带内）。
-        let apple: [Double?] = constant(83, count: 30) + constant(55, count: 23)
-        let whoop = constant(50.5, count: 53)
+    @Test("人群中心 +10.7 的用户（D_d ≈ 11 ± 2）不被判 shifted；旧的固定带 [0, 10] 会判")
+    func populationCentreIsNotShifted() {
+        // 两源各自的日噪声 ±2 bpm（确定性的伪随机），Apple 61 附近、WHOOP 50 附近：D_d 在 11 上下。
+        var generator = LinearCongruential(seed: 20_260_925)
+        let apple: [Double?] = (0..<365).map { _ in 61 + generator.uniform(-2, 2) }
+        let whoop: [Double?] = (0..<365).map { _ in 50 + generator.uniform(-2, 2) }
         let days = series(apple: apple, whoop: whoop)
+        let timeline = CrossSourceRHRCheck.timeline(days: days, restarts: [])
+        #expect(timeline.allSatisfy { !$0.suppressesRHRAlerts })
+        let offset = timeline.last?.offset ?? 0
+        #expect(offset > 10 && offset < 12)
+        #expect(!(timeline.last?.unusualOffset ?? true))
 
-        let before = CrossSourceRHRCheck.evaluate(days: Array(days.prefix(52)))
-        #expect(before.recentDifferences.last == .some(10.5))
-        #expect(before.isInconsistent)
-
-        let after = CrossSourceRHRCheck.evaluate(days: days)
-        #expect(after.recentDifferences.last == .some(9.5))
-        #expect(!after.isInconsistent)
+        // 旧判据（阶段 4：最近 14 天 D_d 全在且全在 [0, 10] 之外）在同一序列上判出「不一致」。
+        let differences = CrossSourceRHRCheck.differences(days: days, restarts: [])
+        let legacyFlags = differences.indices.map { index in
+            index >= 13 && differences[(index - 13)...index].allSatisfy { value in value.map { !(0...10).contains($0) } ?? false }
+        }
+        #expect(legacyFlags.contains(true))
     }
 
-    @Test("0 与 10 本身算带内")
-    func bandEndpointsAreInside() {
-        let atUpper = CrossSourceRHRCheck.evaluate(days: series(apple: constant(60, count: 27), whoop: constant(50, count: 27)))
-        #expect(atUpper.recentDifferences == constant(10, count: 14))
-        #expect(!atUpper.isInconsistent)
+    // MARK: - 偏移变化
 
-        let atLower = CrossSourceRHRCheck.evaluate(days: series(apple: constant(50, count: 27), whoop: constant(50, count: 27)))
-        #expect(atLower.recentDifferences == constant(0, count: 14))
-        #expect(!atLower.isInconsistent)
-
-        // 对照：刚出界半拍就判不一致。
-        let justAbove = CrossSourceRHRCheck.evaluate(days: series(apple: constant(60.5, count: 27), whoop: constant(50, count: 27)))
-        #expect(justAbove.isInconsistent)
-        let justBelow = CrossSourceRHRCheck.evaluate(days: series(apple: constant(49.5, count: 27), whoop: constant(50, count: 27)))
-        #expect(justBelow.isInconsistent)
+    @Test("学完后最近 14 天全在带外 → shifted、抑制；since = 成立那天，recentMedian = 这 14 个 D 的中位")
+    func fourteenOutOfBandDaysShift() {
+        // 偏移 10（第 55 天学完，带 [5, 15]）；第 100 天起 Apple 60 → 88：第 100 + k 天 D = 11 + k，k ≥ 5 起 > 15。
+        let timeline = CrossSourceRHRCheck.timeline(days: jumpSeries(count: 150), restarts: [])
+        #expect(timeline[117].state == .consistent(offset: 10, band: 5...15))
+        #expect(!timeline[117].suppressesRHRAlerts)
+        // 第 105–118 天 D = 16…29，14 天全在带外。
+        let shifted = timeline[118]
+        #expect(shifted.recentDifferences == (16...29).map { Double($0) })
+        #expect(shifted.state == .shifted(since: dateKey(118), offset: 10, band: 5...15, recentMedian: 22.5))
+        #expect(shifted.suppressesRHRAlerts && shifted.isInconsistent)
+        // 第 117–130 天 D = 28…38（第 127 天起恒 38）：中位 (34 + 35) / 2。
+        #expect(timeline[130].state == .shifted(since: dateKey(118), offset: 10, band: 5...15, recentMedian: 34.5))
     }
 
-    @Test("没有日子时状态为空、一致；状态 Codable 往返后相等")
+    @Test("14 天里 D_d 缺 1 天 → 不判（对抑制保守）；缺的那天出窗后再攒满 14 天才判")
+    func missingDifferenceBreaksTheRun() {
+        // 偏移 10（带 [5, 15]）。第 120 天起 Apple 90：第 120 + k 天 D = 10 + 30(k + 1)/28，第 124 天起 > 15。WHOOP 第 101、115–128 天
+        // 不戴 → 只有第 128 天的窗里 WHOOP 值不足 14 个（第 102–114 天 13 个），D 缺这一天。
+        let apple = constant(60, count: 120) + constant(90, count: 40)
+        var whoop = constant(50, count: 160)
+        whoop[101] = nil
+        for day in 115...128 { whoop[day] = nil }
+        let days = series(apple: apple, whoop: whoop)
+        let differences = CrossSourceRHRCheck.differences(days: days, restarts: [])
+        #expect(differences[128] == nil)
+        #expect((differences[123] ?? 99) <= 15)
+        #expect((124..<160).allSatisfy { $0 == 128 || (differences[$0] ?? 0) > 15 })
+
+        let timeline = CrossSourceRHRCheck.timeline(days: days, restarts: [])
+        #expect(timeline[137].recentDifferences.contains(nil))
+        #expect(timeline[124...141].allSatisfy { !$0.suppressesRHRAlerts })
+        #expect(timeline[142].state.kind == .shifted, "第 129–142 天 14 个 D 全在带外")
+
+        // 对照：WHOOP 全戴 → 第 124–137 天就是 14 个带外的 D。
+        let full = CrossSourceRHRCheck.timeline(days: series(apple: apple, whoop: constant(50, count: 160)), restarts: [])
+        #expect(full[137].state.kind == .shifted && !full[136].suppressesRHRAlerts)
+    }
+
+    @Test("回到带内一天即回 consistent（同一偏移）")
+    func singleInBandDayClearsShift() {
+        // 偏移 10；第 100–109 天 Apple 88，其后回 60：D 先升后降，回到 ≤ 15 那天即解除（不必等 14 天）。
+        let apple = constant(60, count: 100) + constant(88, count: 20) + constant(60, count: 40)
+        let days = series(apple: apple, whoop: constant(50, count: 160))
+        let differences = CrossSourceRHRCheck.differences(days: days, restarts: [])
+        let backIn = (121..<160).first { (differences[$0] ?? 99) <= 15 } ?? 0
+        let timeline = CrossSourceRHRCheck.timeline(days: days, restarts: [])
+        #expect(timeline[backIn - 1].state.kind == .shifted)
+        #expect(timeline[backIn].state == .consistent(offset: 10, band: 5...15))
+    }
+
+    @Test("shifted 满 28 天 → relearning，不再抑制；学完回 consistent（新偏移）")
+    func shiftedForTwentyEightDaysRelearns() {
+        let timeline = CrossSourceRHRCheck.timeline(days: jumpSeries(count: 230), restarts: [])
+        // 第 118–145 天 shifted（28 天），第 146 天起重学。
+        #expect(timeline[118...145].allSatisfy { $0.state.kind == .shifted && $0.suppressesRHRAlerts })
+        #expect(timeline[146].state == .relearning(since: dateKey(146)))
+        #expect(timeline[146...200].allSatisfy { $0.state == .relearning(since: dateKey(146)) && !$0.suppressesRHRAlerts })
+        // 第 127 天起 Apple 窗全是 88：D = 38。重学窗第 146–201 天 56 个 D 全是 38 → 新偏移 38、带 [33, 43]。
+        #expect(timeline[201].state == .consistent(offset: 38, band: 33...43))
+        #expect(timeline[201...].allSatisfy { !$0.suppressesRHRAlerts })
+        // 38 在 [−5, 25] 之外：只提示、不抑制。
+        #expect(timeline[201].unusualOffset)
+    }
+
+    @Test("偏移 −8 或 +27 → unusualOffset，不抑制；−5 与 +25 算正常")
+    func unusualOffsetIsFlaggedNotSuppressed() {
+        for (apple, expected) in [(42.0, true), (77.0, true), (45.0, false), (75.0, false)] {
+            let status = CrossSourceRHRCheck.status(
+                days: series(apple: constant(apple, count: 120), whoop: constant(50, count: 120)), restarts: []
+            )
+            #expect(status.state == .consistent(offset: apple - 50, band: (apple - 55)...(apple - 45)), "Apple \(apple)")
+            #expect(status.unusualOffset == expected, "Apple \(apple)")
+            #expect(!status.suppressesRHRAlerts)
+        }
+        // 学习期间不给异常偏移（还没有偏移）。
+        let learning = CrossSourceRHRCheck.status(days: series(apple: constant(42, count: 40), whoop: constant(50, count: 40)), restarts: [])
+        #expect(learning.state.kind == .learning && !learning.unusualOffset)
+    }
+
+    // MARK: - 纯函数与编码
+
+    @Test("纯函数：同一历史两次逐位相同；逐日推进 = 全量（任一天只给到那天的日子，与全量的逐日结果相同）")
+    func incrementalEqualsFull() {
+        // 400 天：噪声、第 150 天一次阶跃、第 180–200 天 WHOOP 不戴、第 260 天换设备。
+        var generator = LinearCongruential(seed: 7)
+        let apple: [Double?] = (0..<400).map { day in day % 23 == 5 ? nil : 62 + generator.uniform(-3, 3) }
+        let whoop: [Double?] = (0..<400).map { day in
+            (180...200).contains(day) ? nil : 50 + (day >= 150 ? -7 : 0) + generator.uniform(-3, 3)
+        }
+        let days = series(apple: apple, whoop: whoop)
+        let restarts = [dateKey(260)]
+        let full = CrossSourceRHRCheck.timeline(days: days, restarts: restarts)
+        #expect(full == CrossSourceRHRCheck.timeline(days: days, restarts: restarts))
+        #expect(full.count == days.count)
+        for index in days.indices {
+            #expect(CrossSourceRHRCheck.status(days: Array(days[...index]), restarts: restarts) == full[index], "第 \(index) 天")
+        }
+        #expect(Set(full.map(\.state.kind)).isSuperset(of: [.learning, .consistent, .shifted]), "前提：这段历史走过三种状态")
+    }
+
+    @Test("没有日子时 learning(0)、不抑制；四种状态 Codable 往返相等（sortedKeys 逐字节确定）")
     func emptyAndCodable() throws {
-        let empty = CrossSourceRHRCheck.evaluate(days: [])
-        #expect(empty == CrossSourceRHRStatus(latestDate: nil, recentDifferences: [], isInconsistent: false))
+        let empty = CrossSourceRHRCheck.status(days: [], restarts: [])
+        #expect(empty == CrossSourceRHRStatus(
+            latestDate: nil, recentDifferences: [], state: .learning(daysWithDifference: 0), unusualOffset: false
+        ))
+        #expect(CrossSourceRHRCheck.timeline(days: [], restarts: []).isEmpty)
 
-        let status = CrossSourceRHRCheck.evaluate(days: series(apple: constant(70, count: 20), whoop: constant(50, count: 20)))
-        #expect(status.recentDifferences.count == CrossSourceRHRCheck.runDays)
-        let decoded = try JSONDecoder().decode(CrossSourceRHRStatus.self, from: try JSONEncoder().encode(status))
-        #expect(decoded == status)
+        let states: [CrossSourceRHRState] = [
+            .learning(daysWithDifference: 12),
+            .consistent(offset: 9.25, band: 4.25...14.25),
+            .shifted(since: "2026-10-03", offset: 9.25, band: 4.25...14.25, recentMedian: 2.5),
+            .relearning(since: "2026-10-31"),
+        ]
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        for (index, state) in states.enumerated() {
+            let status = CrossSourceRHRStatus(
+                latestDate: "2026-11-01", recentDifferences: [nil, 3.5], state: state, unusualOffset: index == 1
+            )
+            let data = try encoder.encode(status)
+            let decoded = try JSONDecoder().decode(CrossSourceRHRStatus.self, from: data)
+            #expect(decoded == status)
+            #expect(try encoder.encode(decoded) == data)
+        }
+        let consistent = String(decoding: try encoder.encode(CrossSourceRHRStatus(
+            latestDate: "2026-11-01", recentDifferences: [], state: states[1], unusualOffset: false
+        )), as: UTF8.self)
+        #expect(consistent.contains(#""state":{"consistent":{"band":[4.25,14.25],"offset":9.25}}"#))
+    }
+
+    @Test("旧事件 JSON（阶段 7 之前，无 state）解码为 learning(0)、不抑制（裁定 R-P7-G11）")
+    func legacyEventDecodes() throws {
+        let legacy = #"{"isInconsistent":true,"latestDate":"2026-03-06","recentDifferences":[12.5,null,11]}"#
+        let status = try JSONDecoder().decode(CrossSourceRHRStatus.self, from: Data(legacy.utf8))
+        #expect(status.latestDate == "2026-03-06")
+        #expect(status.recentDifferences == [12.5, nil, 11])
+        #expect(status.state == .learning(daysWithDifference: 0))
+        #expect(!status.unusualOffset && !status.suppressesRHRAlerts && !status.isInconsistent)
+        // 没有任何日子时旧版也不写 latestDate。
+        let bare = try JSONDecoder().decode(CrossSourceRHRStatus.self, from: Data(#"{"isInconsistent":false,"recentDifferences":[]}"#.utf8))
+        #expect(bare.latestDate == nil && bare.state == .learning(daysWithDifference: 0))
+    }
+
+    // MARK: - 夹具（判定）
+
+    /// 第 `day` 天的日期串（`series` 的第 0 天 = 2026-09-01）。
+    private func dateKey(_ day: Int) -> String {
+        WhoopRequestBudget.dayKey(for: EngineFixtures.date(day: day), calendar: Calendar.deterministic(offset: 0))
+    }
+
+    private func lastDifference(apple: [Double?], whoop: [Double?]) -> Double?? {
+        CrossSourceRHRCheck.differences(days: series(apple: apple, whoop: whoop), restarts: []).last
+    }
+
+    /// WHOOP 恒 50；Apple 第 0–99 天 60、第 100 天起 88：偏移 10（第 55 天学完，带 [5, 15]），第 100 + k 天 D = 11 + k（k ≤ 27），
+    /// 第 127 天起 D = 38。
+    private func jumpSeries(count: Int) -> [CrossSourceRHRDay] {
+        series(apple: constant(60, count: 100) + constant(88, count: count - 100), whoop: constant(50, count: count))
+    }
+}
+
+/// 测试里的确定性伪随机（Knuth MMIX 线性同余）：不用系统随机数。
+private struct LinearCongruential {
+    private var state: UInt64
+
+    init(seed: UInt64) {
+        state = seed
+    }
+
+    mutating func uniform(_ low: Double, _ high: Double) -> Double {
+        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+        return low + (high - low) * Double(state >> 11) / Double(UInt64(1) << 53)
     }
 }

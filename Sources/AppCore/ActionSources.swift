@@ -14,7 +14,8 @@ public struct ActionSources: Sendable {
     public let firstScoredDayIndex: @Sendable () async -> Int?
     /// `EngineService.currentRelabels()`：历史标签的事后改标（R1 EXOGENOUS、R3 TRANSIENT_IMMUNE），键为绝对行下标。
     public let relabels: @Sendable () async -> [Int: ContextLabel]
-    /// 跨源静息心率不一致（`EngineService.latestCrossSourceStatus()?.isInconsistent`，读不到按一致）：只记进决定（裁定 R-A15）。
+    /// 跨源静息心率的偏移变了、RHR 推送被抑制（`EngineService.latestCrossSourceStatus()?.suppressesRHRAlerts`——阶段 7 Task 5 起只有
+    /// `shifted` 为真，语义同旧的 `isInconsistent`；读不到按一致）：只记进决定（裁定 R-A15）。
     public let deviceInconsistent: @Sendable () async -> Bool
     /// 与 `[from, to)` 重叠的原始锻炼记录，Apple 与 WHOOP 两个来源都给、不合并（`MergedWorkoutReader.records`）。
     public let workoutRecords: @Sendable (Date, Date) async throws -> [WorkoutRecord]
@@ -44,7 +45,7 @@ public struct ActionSources: Sendable {
         ActionSources(
             firstScoredDayIndex: { await engine.firstScoredDayIndex() },
             relabels: { await engine.currentRelabels() },
-            deviceInconsistent: { await engine.latestCrossSourceStatus()?.isInconsistent ?? false },
+            deviceInconsistent: { await engine.latestCrossSourceStatus()?.suppressesRHRAlerts ?? false },
             workoutRecords: { try await workouts.records(from: $0, to: $1) },
             vo2MaxSamples: { try await health.vo2MaxSamples(from: $0, to: $1) },
             steps: { from, to in

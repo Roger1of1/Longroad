@@ -1,10 +1,11 @@
 import Foundation
 
 /// 通知决定时的抑制与收紧条件（阶段 4 Task 12）。由 `NotificationCoordinator` 每次从库与 App Group 读出：
-/// 跨源一致性（Task 6 `EngineService.latestCrossSourceStatus()`）、`AppPreferences.defersAcuteAlertsToWhoop`、
+/// 跨源偏移变化（Task 6 `EngineService.latestCrossSourceStatus()?.suppressesRHRAlerts`，阶段 7 Task 5）、`AppPreferences.defersAcuteAlertsToWhoop`、
 /// `NotificationReadiness`、`DetectorTightening.levels(feedback:)`、app 是否在前台。纯值，决策函数只读它。
 public struct NotificationGuards: Sendable, Equatable {
     /// 「设备不一致」（规格 4.4 / 12）：抑制睡眠 RHR 相关通知——急性红色（主通道是睡眠 RHR）与睡眠 RHR 的长期发现。
+    /// 取 `CrossSourceRHRStatus.suppressesRHRAlerts`：阶段 7 Task 5 起只在两源之差偏离个人偏移（`shifted`）时为真（裁定 R-P7-22）。
     public let deviceInconsistent: Bool
     /// 「急性预警交给 WHOOP，本 app 只看长期」（规格 7.1）。
     public let acuteDeferredToWhoop: Bool

@@ -35,22 +35,26 @@ struct ReplayReportTests {
         #expect(updated == document + "\n\(Section.p7Baseline.beginMarker)\n表\n\(Section.p7Baseline.endMarker)\n")
     }
 
-    @Test("十节的标记互不包含（按子串定位不会认错节），小标题前缀各不相同")
+    @Test("各节的标记互不包含（按子串定位不会认错节），小标题前缀各不相同")
     func sectionMarkersAreDistinct() {
         let sections = Section.allCases
         #expect(sections == [
             .preAdoption, .adopted, .r4Aligned, .freezeCap, .partialUpdateFix, .swcDailyRolling, .hrvLongTerm, .hrvTuning,
-            .p7Baseline, .p7BaselineHoldout,
+            .p7Baseline, .p7BaselineHoldout, .p7CrossSource, .p7CrossSourceHoldout,
         ])
         for a in sections {
             for b in sections where a != b {
                 #expect(!a.beginMarker.contains(b.beginMarker) && !a.endMarker.contains(b.endMarker))
             }
         }
-        #expect(Set(sections.map(\.headingPrefix)) == ["", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h."])
+        #expect(Set(sections.map(\.headingPrefix)) == [
+            "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.",
+        ])
         // 阶段 7 的节标记按计划「replay-results-p7-<任务号>」命名。
         #expect(Section.p7Baseline.beginMarker.contains("replay-results-p7-2:begin"))
         #expect(Section.p7BaselineHoldout.beginMarker.contains("replay-results-p7-2-holdout:begin"))
+        #expect(Section.p7CrossSource.beginMarker.contains("replay-results-p7-5:begin"))
+        #expect(Section.p7CrossSourceHoldout.beginMarker.contains("replay-results-p7-5-holdout:begin"))
     }
 
     @Test("U、V 表的生成段有 begin / end 标记且重跑不覆盖人写的节：调参与留出两段各自替换，人写的第 16 节正文与冻结的第 8–15 节不动")

@@ -1,4 +1,5 @@
 import Foundation
+import Ingestion
 import ModelEngine
 import Testing
 import TestSupport
@@ -48,14 +49,24 @@ struct Phase7TablesTests {
             scenario: .whoopStep, effects: stepEffects, rows: null.rows, days: null.days, finalRelabels: null.finalRelabels,
             appleDailies: null.appleDailies
         )
-        let heart = DaytimeHeartTally(user: user, nullTrace: null, acuteTrace: nil, whoopStepTrace: pseudoStep)
-        #expect(heart.steps == 1 && heart.postStepRedEvents == heart.pairedNullPostStepRedEvents)
-        let nullHeart = DaytimeHeartTally(user: user, nullTrace: null, acuteTrace: nil, whoopStepTrace: nil)
-        #expect(heart.inconsistentDays == nullHeart.inconsistentDays && heart.crossSourceDays > 0)
+        let cross = CrossSourceTally(user: user, nullTrace: null, acuteTrace: nil, whoopStepTrace: pseudoStep)
+        let nullCross = CrossSourceTally(user: user, nullTrace: null, acuteTrace: nil, whoopStepTrace: nil)
+        for rule in CrossSourceRule.allCases {
+            let counts = try #require(cross.rules[rule])
+            #expect(counts.steps == 1 && counts.postStepRedEvents == counts.pairedNullPostStepRedEvents, "\(rule)")
+            // 把空跑当阶跃喂：阶跃窗里的抑制与红色事件的被挡数就是空跑同窗的（成对对齐）。
+            #expect(counts.postStepRedEventsBlocked <= counts.postStepRedEvents)
+            #expect(counts.suppressedDays == nullCross.rules[rule]?.suppressedDays && counts.days > 0, "\(rule)")
+        }
         // 真的阶跃：WHOOP 读数 +6 让两源之差（Apple − WHOOP）在阶跃之后变小。
         let step = UserReplay.run(user: user, scenario: .whoopStep, effects: stepEffects, calibrationSimulations: 100, memo: &memo)
-        let stepDifferences = DaytimeHeartTally.crossSource(step).differences
-        let nullDifferences = DaytimeHeartTally.crossSource(null).differences
+        func differences(_ trace: UserRunTrace) -> [Double?] {
+            CrossSourceRHRCheck.differences(
+                days: CrossSourceRHRCheck.days(rows: trace.rows, appleDailies: trace.appleDailies), restarts: []
+            )
+        }
+        let stepDifferences = differences(step)
+        let nullDifferences = differences(null)
         let paired = zip(stepDifferences, nullDifferences).compactMap { pair -> Double? in
             guard let a = pair.0, let b = pair.1 else { return nil }
             return a - b
@@ -82,7 +93,8 @@ struct Phase7TablesTests {
         let parallel = await ReplayLab.run(Self.configuration)
         let sequential = ReplayLab.runSequentially(Self.configuration)
         #expect(parallel == sequential)
-        #expect(sequential.daytimeHeart.users == sequential.outcomes.count && sequential.daytimeHeart.steps > 0)
+        #expect(sequential.daytimeHeart.users == sequential.outcomes.count)
+        #expect(sequential.crossSource.users == sequential.outcomes.count && (sequential.crossSource.rules[.production]?.steps ?? 0) > 0)
         #expect(sequential.behaviorTruth.users == sequential.outcomes.count && sequential.behaviorTruth.checkIns > 0)
         #expect(sequential.acuteDiagnostics.phi.count == sequential.outcomes.count)
         #expect(sequential.acuteDiagnostics.channels[.noiseOnly] != nil)

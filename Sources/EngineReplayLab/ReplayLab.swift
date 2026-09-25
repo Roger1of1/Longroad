@@ -141,9 +141,10 @@ public enum ReplayLab {
             confounders: phase7
                 ? ConfounderTally(user: user, nullTrace: nullTrace, altitudeTrace: traces[.altitudeTrips])
                 : ConfounderTally(),
-            daytimeHeart: phase7
-                ? DaytimeHeartTally(user: user, nullTrace: nullTrace, acuteTrace: traces[.acute], whoopStepTrace: traces[.whoopStep])
-                : DaytimeHeartTally(),
+            daytimeHeart: phase7 ? DaytimeHeartTally(user: user, acuteTrace: traces[.acute]) : DaytimeHeartTally(),
+            crossSource: phase7
+                ? CrossSourceTally(user: user, nullTrace: nullTrace, acuteTrace: traces[.acute], whoopStepTrace: traces[.whoopStep])
+                : CrossSourceTally(),
             behaviorTruth: phase7 ? BehaviorTruthTally(user: user, acuteEffects: traces[.acute]?.effects) : BehaviorTruthTally(),
             acuteDiagnostics: phase7 ? AcuteDiagnostics(user: user, traces: traces) : AcuteDiagnostics(),
             cardio: phase7 ? CardioTally(user: user, largeSlowEffects: traces[.slow(.large)]?.effects) : CardioTally()

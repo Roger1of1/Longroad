@@ -79,11 +79,22 @@ struct NotificationCoordinatorTests {
             )
         }
 
+        /// 「设备不一致」= 阶段 7 的 `shifted`（唯一抑制的状态）；一致 = 学完的 `consistent`。
         func setCrossSource(inconsistent: Bool) async throws {
-            let status = CrossSourceRHRStatus(latestDate: "2026-03-06", recentDifferences: [], isInconsistent: inconsistent)
-            try await store.appendEvent(
-                cycleID: "", kind: CrossSourceRHRCheck.eventKind, detail: try JSONEncoder().encode(status), at: clock.now
+            try await setCrossSource(
+                inconsistent
+                    ? .shifted(since: "2026-03-01", offset: 9, band: 4...14, recentMedian: 1.5)
+                    : .consistent(offset: 9, band: 4...14)
             )
+        }
+
+        func setCrossSource(_ state: CrossSourceRHRState, unusualOffset: Bool = false) async throws {
+            let status = CrossSourceRHRStatus(latestDate: "2026-03-06", recentDifferences: [], state: state, unusualOffset: unusualOffset)
+            try await setCrossSource(detail: try JSONEncoder().encode(status))
+        }
+
+        func setCrossSource(detail: Data) async throws {
+            try await store.appendEvent(cycleID: "", kind: CrossSourceRHRCheck.eventKind, detail: detail, at: clock.now)
         }
 
         func records(_ kind: String) async throws -> [NotificationRecord] {
@@ -361,6 +372,31 @@ struct NotificationCoordinatorTests {
         #expect(sent.map(\.id) == ["acute.c124"])
         #expect(sent.first?.kind == .acuteInitial, "此前 100 / 110 / 120 都没送出：同一事件里第一个实际送出的是首推")
         #expect(sent.first?.channel == .banner, "前台")
+    }
+
+    @Test("抑制读 suppressesRHRAlerts（阶段 7 Task 5）：只有 shifted 挡急性红色；学习、重学、异常偏移的 consistent 与阶段 7 之前的旧事件都不挡")
+    func onlyShiftedSuppressesAcute() async throws {
+        let harness = try Harness(now: Fixture.at(day: 1, hour: 9))
+        let cases: [(label: String, set: () async throws -> Void, suppressed: Bool)] = [
+            ("learning", { try await harness.setCrossSource(.learning(daysWithDifference: 20)) }, false),
+            ("shifted", { try await harness.setCrossSource(.shifted(since: "2026-03-01", offset: 9, band: 4...14, recentMedian: 1.5)) }, true),
+            ("relearning", { try await harness.setCrossSource(.relearning(since: "2026-03-02")) }, false),
+            ("unusual offset", { try await harness.setCrossSource(.consistent(offset: -8, band: -13 ... -3), unusualOffset: true) }, false),
+            // 阶段 7 之前的事件：固定带判的「不一致」不再抑制（裁定 R-P7-G11）。
+            ("legacy", {
+                try await harness.setCrossSource(detail: Data(#"{"isInconsistent":true,"latestDate":"2026-03-06","recentDifferences":[]}"#.utf8))
+            }, false),
+        ]
+        var expectedSent = 0
+        for (index, item) in cases.enumerated() {
+            // 相邻两例隔 8 天以上的红色夜：各自是新事件的首推（不被 7 天内的升级合并）。
+            harness.clock.set(Fixture.at(day: 1 + index, hour: 9))
+            try await item.set()
+            try await harness.settle(day: 100 + 10 * index, red: true)
+            await harness.coordinator.afterSettlement()
+            if !item.suppressed { expectedSent += 1 }
+            #expect(try await harness.records(Self.sent).count == expectedSent, "\(item.label)")
+        }
     }
 
     @Test("readiness：没存过是三层全开；存的内容解不开也按全开；往返相等")
