@@ -151,6 +151,8 @@ public enum UserReplay {
             let activePhi = reset == .coldStart ? nil : snapshot.calibration?.phi
             // 与引擎第 3 步同一输入（步前的改标、档案选项），只算 RHR 通道：拿中位数与 MAD 做分母下限的反事实。
             let rhrBaseline = RobustBaseline.assess(rows: rows, at: t, labelOverrides: relabelsBefore, options: rhrOptions)
+            // 协变量的状态（阶段 7 Task 14 的 AF 表）：列与锚点无关，与引擎第 2 步同一输入。
+            let covariates = CovariateBuilder.regressors(rows: rows, at: t, profile: profile)
 
             let output = EngineRunner.advance(
                 &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: capDays, longTermTrend: trendSettings
@@ -197,7 +199,10 @@ public enum UserReplay {
                     ? HRVTrendSample(snapshot: snapshot, rows: rows, at: t, todayLabels: output.labels, stateDimension: trendDimension)
                     : nil,
                 rhrZ: output.baselineZ[.sleepRHR],
-                lnRMSSDZ: output.baselineZ[.lnRMSSD]
+                lnRMSSDZ: output.baselineZ[.lnRMSSD],
+                missingCovariateColumns: covariates.isEstablished ? covariates.missingColumns : nil,
+                lnRMSSDUpdated: output.features[.lnRMSSD]?.standardizedInnovation != nil,
+                rhrUpdated: output.features[.sleepRHR]?.standardizedInnovation != nil
             ))
         }
         return UserRunTrace(

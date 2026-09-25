@@ -60,6 +60,12 @@ public struct DayTrace: Sendable, Equatable {
     /// 当夜睡眠 RHR 与 ln rMSSD 的基线 z（引擎第 3 步，不论标签；阶段 7 Task 2 的急性诊断 AB 表用）。
     public let rhrZ: Double?
     public let lnRMSSDZ: Double?
+    /// 当夜协变量的状态（阶段 7 Task 14 的 AF 表，`CovariateBuilder.regressors` 同一输入）：nil = 历史统计量未建立（冷启动，
+    /// HRV / 睡眠 RHR 不入滤波）；空 = 三列齐全；非空 = 已建立而当夜缺的列（0 strain、1 TST、2 入睡），新版对它们边缘化。
+    public let missingCovariateColumns: [Int]?
+    /// 当夜 ln rMSSD / 睡眠 RHR 的观测真的进了主滤波器的更新（`features[key].standardizedInnovation` 非 nil：有观测、掩码不是 `.none`）。
+    public let lnRMSSDUpdated: Bool
+    public let rhrUpdated: Bool
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -68,7 +74,8 @@ public struct DayTrace: Sendable, Equatable {
         threshold: Double, hasContextLabel: Bool, resetBeforeStep: Bool, kiviniemiTrigger: Bool, band: BandPosition,
         longTermFindings: [LongTermFinding], behaviorFindings: [BehaviorFinding], calibration: ARCalibrationResult?,
         activePhi: Double?, rhrLevel: Double? = nil, spo2Level: Double? = nil, featuresWithoutOutput: Set<FeatureKey> = [],
-        lnRMSSDDeviation: Double? = nil, hrvTrend: HRVTrendSample? = nil, rhrZ: Double? = nil, lnRMSSDZ: Double? = nil
+        lnRMSSDDeviation: Double? = nil, hrvTrend: HRVTrendSample? = nil, rhrZ: Double? = nil, lnRMSSDZ: Double? = nil,
+        missingCovariateColumns: [Int]? = [], lnRMSSDUpdated: Bool = false, rhrUpdated: Bool = false
     ) {
         self.row = row
         self.night = night
@@ -102,6 +109,9 @@ public struct DayTrace: Sendable, Equatable {
         self.hrvTrend = hrvTrend
         self.rhrZ = rhrZ
         self.lnRMSSDZ = lnRMSSDZ
+        self.missingCovariateColumns = missingCovariateColumns
+        self.lnRMSSDUpdated = lnRMSSDUpdated
+        self.rhrUpdated = rhrUpdated
     }
 
     /// 当夜确认层越阈（有残差、层已激活、统计量 > h × R0 倍数）。与 `UnivariateCUSUM.step` 的 `isOverThreshold` 同一判据。

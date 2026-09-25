@@ -272,3 +272,31 @@ extension Array where Element == FeatureRow {
         return copy
     }
 }
+
+extension SyntheticRows {
+    /// 阶段 7 Task 14（协变量缺失的高斯边缘化，裁定 R-P7-23）的夹具：240 天平静序列（长期层在第 182 天启用），第 45 夜饮酒、
+    /// 第 150–152 夜感染样（确认层统计量 > 0 的冻结日，有回归块的两个键走 `.regressionOnly`），另把三个协变量散着挖掉：
+    /// - 前一白天 strain 缺（行在、strain 为 nil）：第 40、90、150、219 行 → 第 41、91、151、220 夜缺 z(strain_{t−1})；
+    ///   第 151 夜正在冻结期里；
+    /// - 当夜 TST 缺：第 60、130、180、220 夜；
+    /// - 当夜入睡时刻缺：第 75、170、180、220 夜（第 180 夜缺两列、第 220 夜三列全缺）；
+    /// - 第 110–112 行是缺失周期的占位行 → 第 113 夜缺 z(strain_{t−1})（缺陷 9 的原场景：没戴那晚之后的一夜）。
+    /// 2.11.0 在这些夜整条丢掉 ln rMSSD 与睡眠 RHR 的观测（`UpdateMask.none`），新版对缺列做边缘化后照常入滤波。
+    static func covariateGaps() -> [FeatureRow] {
+        var rows = makeSyntheticRows(days: 240, seed: 29)
+        rows = injectingDrinkingNight(rows, at: 45)
+        for day in 150...152 {
+            rows = injectingIllnessNight(rows, at: day)
+        }
+        for day in [40, 90, 150, 219] {
+            rows = rows.editing(day) { $0.strain = nil }
+        }
+        for day in [60, 130, 180, 220] {
+            rows = rows.editing(day) { $0.totalSleepTime = nil }
+        }
+        for day in [75, 170, 180, 220] {
+            rows = rows.editing(day) { $0.sleepOnset = nil }
+        }
+        return replacingWithMissing(rows, at: 110..<113)
+    }
+}

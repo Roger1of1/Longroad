@@ -11,8 +11,10 @@ public enum CovariateBuilder {
     // MARK: - 汇总
 
     /// 第 t 行的全部协变量。总是返回（R-5-1）：
-    /// - `values`：三个回归项任一缺失（t = 0 无前一周期、前一周期 strain 缺失、当夜 TST 缺失、
-    ///   历史有效值不足、当夜入睡时刻缺失或中位数窗不足）即为 nil；
+    /// - `values` / `columnMeans` / `columnVariances` / `isEstablished`（阶段 7 Task 14，裁定 R-P7-23）：三列的历史统计量
+    ///   （strain 与 TST 的 60 日窗、入睡时刻的 28 日窗）任一不足 → 未建立、三个数组为空（2.11.0 的「values 为 nil」）；
+    ///   都已建立 → 恒为三列，当夜缺的列（前一周期 strain 缺失或是占位行、当夜 TST 缺失、当夜入睡时刻缺失）
+    ///   为 nil，由 `FeatureFilter` 按该列的经验矩边缘化；
     /// - `indicator`：总能算出，取自 `rows[t]`；
     /// - `phase`：取自 `t`（dayIndex 占位）；非女性或无有限正周期长度时 nil。
     ///
@@ -39,10 +41,13 @@ public enum CovariateBuilder {
         } else {
             phase = menstrualPhase(dayIndex: t, profile: profile)
         }
+        let indicator = workdayIndicator(row: row, calendar: calendar)
+        guard let columns = regressionColumns(rows: rows, at: t) else {
+            return Regressors(values: [], columnMeans: [], columnVariances: [], isEstablished: false, indicator: indicator, phase: phase)
+        }
         return Regressors(
-            values: regressionValues(rows: rows, at: t),
-            indicator: workdayIndicator(row: row, calendar: calendar),
-            phase: phase
+            values: columns.values, columnMeans: columns.means, columnVariances: columns.variances, isEstablished: true,
+            indicator: indicator, phase: phase
         )
     }
 
@@ -54,12 +59,19 @@ public enum CovariateBuilder {
     /// `sd > 0` 一个条件同时挡住除零与 NaN（NaN 与任何数比较都是 false）。
     /// z 与量纲无关，所以 TST 直接用秒做 z 化，不必先换成分钟（Task 6 观测值用分钟的裁定 R-4-7 不影响这里）。
     public static func zScore(_ x: Double, history: ArraySlice<Double>, minCount: Int) -> Double? {
-        guard x.isFinite, history.count >= minCount else { return nil }
+        guard x.isFinite, let moments = zMoments(history: history, minCount: minCount) else { return nil }
+        return (x - moments.mean) / moments.sd
+    }
+
+    /// z 化的历史统计量（均值、样本 SD）：`history.count ≥ minCount` 且样本 SD > 0 才算「已建立」，否则 nil。
+    /// `zScore` 与协变量逐列的「已建立」判定（阶段 7 Task 14）共用这一份，所以同一历史给出逐位相同的 z。
+    static func zMoments(history: ArraySlice<Double>, minCount: Int) -> (mean: Double, sd: Double)? {
+        guard history.count >= minCount else { return nil }
         // 切片直接传，不拷成数组；均值只算一次交给样本 SD（与各自单算逐位相同：同一串值、同一累加顺序）。
         guard let mean = DeterministicStats.mean(history),
               let sd = DeterministicStats.sampleSD(history, mean: mean),
               sd > 0 else { return nil }
-        return (x - mean) / sd
+        return (mean, sd)
     }
 
     // MARK: - 入睡时刻
@@ -70,16 +82,9 @@ public enum CovariateBuilder {
     /// 差值在环上折到 [−12, +12] 小时：中位 23:30、当夜 00:30 得 +1.0 而不是 −23.0。
     /// `t` 越界返回 nil。
     public static func bedtimeShiftHours(rows: [FeatureRow], at t: Int) -> Double? {
-        guard rows.indices.contains(t), let onset = rows[t].sleepOnset else { return nil }
-
-        let windowStart = max(0, t - EngineParameters.Covariates.bedtimeMedianWindowCycles)
-        let window = rows[windowStart..<t]
-        let validCount = window.reduce(0) { $0 + ($1.sleepOnset == nil ? 0 : 1) }
-        guard validCount >= EngineParameters.Covariates.bedtimeMedianMinimumCount,
-              let median = medianSleepOnsetSecondsOfDay(rows: window) else { return nil }
-
-        let current = Calendar.localSecondsOfDay(onset, offset: rows[t].timezoneOffset)
-        return LocalClock.foldToHalfDay(current - median) / EngineParameters.Covariates.secondsPerHour
+        guard rows.indices.contains(t), let onset = rows[t].sleepOnset,
+              let reference = bedtimeReference(rows: rows, at: t) else { return nil }
+        return shiftHours(onset, offset: rows[t].timezoneOffset, median: reference.median)
     }
 
     /// 窗内入睡时刻的**环形**中位数，表示为本地日内秒数 [0, 86400)。窗内没有入睡时刻返回 nil。
@@ -180,28 +185,68 @@ public enum CovariateBuilder {
 
     // MARK: - 私有
 
-    /// `[z(strain_{t−1}), z(TST_t), bedtimeShift_t]`；任一缺失返回 nil，不用 0 填缺失项。
-    private static func regressionValues(rows: [FeatureRow], at t: Int) -> [Double]? {
+    /// 三列的值与经验矩（阶段 7 Task 14，裁定 R-P7-23）。任一列的历史统计量未建立（strain 或 TST 的 60 日窗 < 14 个有效值或样本 SD
+    /// 为 0、28 日窗入睡时刻 < 14）返回 nil——与 2.11.0 同样整条不入滤波（冷启动，规格 5.6）。已建立时恒返回三列，当夜缺的列为 nil、
+    /// 不用 0 填：z(strain_{t−1}) 缺于 t = 0 或前一周期 strain 缺（含占位行）；z(TST_t) 缺于当夜 TST 缺；bedtimeShift_t 缺于当夜
+    /// 入睡时刻缺。齐全的列与 2.11.0 的 z 与偏移逐位相同（同一历史、同一 `zMoments` / 同一环形中位与折叠）。
+    private static func regressionColumns(
+        rows: [FeatureRow], at t: Int
+    ) -> (values: [Double?], means: [Double], variances: [Double])? {
+        let window = EngineParameters.Covariates.zScoreWindowCycles
+        let minimum = EngineParameters.Covariates.zScoreMinimumCount
+
         // 规格 5.3：z(Strain_{t−1})。当夜的劳损协变量是前一周期白天的 strain，
         // 统一走 Task 1 的单一事实来源 `precedingDaytimeStrain`（R-1-1）。
         // 历史窗 rows[t−60..<t] 同样是前 60 个周期的 strain，所以这个值本身也在窗内。
-        guard let previousStrain = FeatureRow.precedingDaytimeStrain(rows: rows, at: t) else { return nil }
-        let strainHistory = history(rows, before: t, window: EngineParameters.Covariates.zScoreWindowCycles, \.strain)
-        guard let strainZ = zScore(
-            previousStrain, history: strainHistory[...], minCount: EngineParameters.Covariates.zScoreMinimumCount
-        ) else { return nil }
-
+        let strainHistory = history(rows, before: t, window: window, \.strain)
+        guard let strainMoments = zMoments(history: strainHistory[...], minCount: minimum) else { return nil }
         // 规格 5.3：z(TST_t)。当夜主睡眠时长对前 60 个周期 z 化；当夜不在窗内。
-        guard let totalSleepTime = rows[t].totalSleepTime else { return nil }
-        let sleepHistory = history(rows, before: t, window: EngineParameters.Covariates.zScoreWindowCycles, \.totalSleepTime)
-        guard let sleepZ = zScore(
-            totalSleepTime, history: sleepHistory[...], minCount: EngineParameters.Covariates.zScoreMinimumCount
-        ) else { return nil }
+        let sleepHistory = history(rows, before: t, window: window, \.totalSleepTime)
+        guard let sleepMoments = zMoments(history: sleepHistory[...], minCount: minimum) else { return nil }
+        // 规格 5.3：bedtimeShift_t，小时，带符号；参照 = 28 日环形中位入睡时刻。
+        guard let bedtime = bedtimeReference(rows: rows, at: t) else { return nil }
 
-        // 规格 5.3：bedtimeShift_t，小时，带符号。缺失时整体 nil（R-5-1），Task 6 据此对 HRV/RHR 按 `.none` 更新。
-        guard let shift = bedtimeShiftHours(rows: rows, at: t) else { return nil }
+        let strainZ = FeatureRow.precedingDaytimeStrain(rows: rows, at: t)
+            .flatMap { $0.isFinite ? ($0 - strainMoments.mean) / strainMoments.sd : nil }
+        let sleepZ = rows[t].totalSleepTime
+            .flatMap { $0.isFinite ? ($0 - sleepMoments.mean) / sleepMoments.sd : nil }
+        let shift = rows[t].sleepOnset.map { shiftHours($0, offset: rows[t].timezoneOffset, median: bedtime.median) }
 
-        return [strainZ, sleepZ, shift]
+        // 经验矩：z 化的列按定义是均值 0、样本方差 1（历史窗用的正是自己的均值与样本 SD）；入睡偏移取窗内每个入睡时刻对同一中位的
+        // 偏移——当夜 bedtimeShift 的参照分布——的均值与样本方差。
+        let deviations = bedtime.window.compactMap { row in
+            row.sleepOnset.map { shiftHours($0, offset: row.timezoneOffset, median: bedtime.median) }
+        }
+        guard let shiftMean = DeterministicStats.mean(deviations),
+              let shiftVariance = sampleVariance(deviations, mean: shiftMean) else { return nil }
+        return (
+            values: [strainZ, sleepZ, shift],
+            means: [0, 0, shiftMean],
+            variances: [1, 1, shiftVariance]
+        )
+    }
+
+    /// 28 日窗（`rows[max(0, t−28)..<t]`，不含当夜）与窗内入睡时刻的环形中位（本地日内秒数）；有效入睡时刻 < 14（R-5-2）为 nil。
+    /// `bedtimeShiftHours` 与第三列的经验矩共用。
+    private static func bedtimeReference(rows: [FeatureRow], at t: Int) -> (window: ArraySlice<FeatureRow>, median: TimeInterval)? {
+        let windowStart = max(0, t - EngineParameters.Covariates.bedtimeMedianWindowCycles)
+        let window = rows[windowStart..<t]
+        let validCount = window.reduce(0) { $0 + ($1.sleepOnset == nil ? 0 : 1) }
+        guard validCount >= EngineParameters.Covariates.bedtimeMedianMinimumCount,
+              let median = medianSleepOnsetSecondsOfDay(rows: window) else { return nil }
+        return (window, median)
+    }
+
+    /// 入睡时刻相对中位的偏移，小时，在环上折到 [−12, +12]（与 2.11.0 的 `bedtimeShiftHours` 同一算式）。
+    private static func shiftHours(_ onset: Date, offset: TimeInterval, median: TimeInterval) -> Double {
+        let current = Calendar.localSecondsOfDay(onset, offset: offset)
+        return LocalClock.foldToHalfDay(current - median) / EngineParameters.Covariates.secondsPerHour
+    }
+
+    /// 样本方差（分母 n − 1），平方和从 0 起按迭代顺序累加；n < 2 为 nil。不开方再平方（那样多一次舍入）。
+    private static func sampleVariance(_ xs: [Double], mean m: Double) -> Double? {
+        guard xs.count >= 2 else { return nil }
+        return xs.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(xs.count - 1)
     }
 
     /// `rows[max(0, t−window)..<t]` 里某个可选字段的非 nil 值，保持周期顺序。不看标签（R-5-2）。

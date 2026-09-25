@@ -68,18 +68,18 @@ struct ReplayLabSmokeTests {
         #expect((ten.detections[rise]?.total ?? 0) == expectedRises)
         // 冻结上限的报告段只在配置了变体时出现。
         let report = ReplayReport.markdown(sequential, command: "test")
-        #expect(report.contains("### 16.L. 反事实：确认层冻结上限") && report.contains("### 16.M. 冻结上限：急性期的基线保护"))
-        #expect(report.contains("### 16.N. 冻结上限：睡眠 RHR 数值完好的用户"))
+        #expect(report.contains("### 19.L. 反事实：确认层冻结上限") && report.contains("### 19.M. 冻结上限：急性期的基线保护"))
+        #expect(report.contains("### 19.N. 冻结上限：睡眠 RHR 数值完好的用户"))
         #expect(report.contains("| L = 10 天 |") && report.contains("| L = ∞（2.6.0） |"))
         // 数值完好的计数（R4-5-2）：每个场景都有、每人一份。
         #expect(sequential.outcomes.allSatisfy { Set($0.featureOutages.keys) == Set(configuration.scenarios) })
-        #expect(report.contains("### 16.O. DLM 数值完好"))
+        #expect(report.contains("### 19.O. DLM 数值完好"))
         // 坡度档与 D 的 HRV 来源（实地核对 1，R-F1）：每个空假设场景每人一份，P 表照样有。
         #expect(sequential.outcomes.allSatisfy { Set($0.slopeTiers.keys) == Set(configuration.scenarios.filter(\.isNull)) })
-        #expect(report.contains("### 16.P. 一眼坡度的档位与动作 D 的 HRV 来源"))
+        #expect(report.contains("### 19.P. 一眼坡度的档位与动作 D 的 HRV 来源"))
         // 长期层 ln rMSSD（裁定 R-F2）：R 表的空跑误报率照样有；S、T 两表要急性注入 / ln rMSSD 注入场景，配置里有才出现。
-        #expect(report.contains("### 16.R. 长期层 ln rMSSD（裁定 R-F2）"))
-        #expect(report.contains("### 16.S.") == configuration.scenarios.contains(.acute))
+        #expect(report.contains("### 19.R. 长期层 ln rMSSD（裁定 R-F2）"))
+        #expect(report.contains("### 19.S.") == configuration.scenarios.contains(.acute))
     }
 
     @Test("冒烟的缩小版（5 人、约 6 人年）：各层误报率与检出率落在同样的宽松区间内")
@@ -161,15 +161,24 @@ struct ReplayLabSmokeTests {
             #expect(report.contains(heading))
         }
         #expect(report.contains("达标"))
-        // 命令行写第 16 节（阶段 7 Task 1 起），小标题带「16.」前缀（留出种子「16h.」）；冻结的第 15 节带「15.」、第 14 节带「14.」、
-        // 第 13 节带「13.」、第 12 节带「12.」、第 11 节带「11.」、第 10 节带「10.」、第 9 节带「9.」、第 8 节不带前缀。
+        // 命令行写第 19 节（阶段 7 Task 14 起），小标题带「19.」前缀（留出种子「19h.」）；第 17 节是 T5 的跨源行（「17.」，`--cross-source`）、
+        // 第 18 节是 T6 的 SRI 通道（「18.」，`--sri-only`）；
+        // 冻结的第 16 节带「16.」（留出「16h.」）、
+        // 第 15 节带「15.」、第 14 节带「14.」、第 13 节带「13.」、第 12 节带「12.」、第 11 节带「11.」、第 10 节带「10.」、第 9 节带「9.」、第 8 节不带前缀。
         let latest = ReplayReport.markdown(results, command: "test")
-        #expect(latest.contains("### 16.A. 运行信息") && latest.contains("- 人群：阶段 7 人群"))
+        #expect(latest.contains("### 19.A. 运行信息") && latest.contains("- 人群：阶段 7 人群"))
         #expect(
             !latest.contains("\n### A.") && !latest.contains("### 9.A.") && !latest.contains("### 10.A.") && !latest.contains("### 11.A.")
                 && !latest.contains("### 12.A.") && !latest.contains("### 13.A.") && !latest.contains("### 14.A.")
-                && !latest.contains("### 15.A.")
+                && !latest.contains("### 15.A.") && !latest.contains("### 16.A.") && !latest.contains("### 17.A.") && !latest.contains("### 18.A.")
         )
+        #expect(ReplayReport.markdown(results, command: "test", section: .p7Baseline).contains("### 16.A. 运行信息"))
+        #expect(ReplayReport.markdown(results, command: "test", section: .p7CovariatesHoldout).contains("### 19h.A. 运行信息"))
+        // AF 表（阶段 7 Task 14）：合计与逐人相加一致；「2.11.0 口径」= 现在 − 边缘化后才入的。
+        #expect(latest.contains("### 19.AF. 协变量缺失的高斯边缘化"))
+        let covariates = results.covariates(.null)
+        #expect(covariates.engineDays == results.outcomes.compactMap { $0.covariates[.null]?.engineDays }.reduce(0, +))
+        #expect(covariates.hrvUpdatesBefore + covariates.hrvMarginalizedUpdates == covariates.hrvUpdates)
         #expect(ReplayReport.markdown(results, command: "test", section: .hrvTuning).contains("### 15.A. 运行信息"))
         #expect(ReplayReport.markdown(results, command: "test", section: .p7BaselineHoldout).contains("### 16h.A. 运行信息"))
         #expect(ReplayReport.markdown(results, command: "test", section: .hrvLongTerm).contains("### 14.A. 运行信息"))
@@ -179,14 +188,14 @@ struct ReplayLabSmokeTests {
         #expect(ReplayReport.markdown(results, command: "test", section: .r4Aligned).contains("### 10.A. 运行信息"))
         #expect(ReplayReport.markdown(results, command: "test", section: .freezeCap).contains("### 11.A. 运行信息"))
         // 缩小版不配冻结上限变体，报告没有 L、M 两段；数值完好的 O 表按场景给，照样有。
-        #expect(ReplayConfiguration.smoke.levelFreezeCaps.isEmpty && !latest.contains("### 16.L."))
-        #expect(latest.contains("### 16.O. DLM 数值完好"))
+        #expect(ReplayConfiguration.smoke.levelFreezeCaps.isEmpty && !latest.contains("### 19.L."))
+        #expect(latest.contains("### 19.O. DLM 数值完好"))
         // 缩小版没有 ln rMSSD 注入场景：P 表有、Q 表没有；R 表（空跑的 ln rMSSD 误报率）照样有，T 表的检出列为空。
-        #expect(latest.contains("### 16.P. 一眼坡度的档位") && !latest.contains("### 16.Q."))
-        #expect(latest.contains("### 16.R. 长期层 ln rMSSD") && latest.contains("### 16.T. 反事实：长期层 ln rMSSD"))
+        #expect(latest.contains("### 19.P. 一眼坡度的档位") && !latest.contains("### 19.Q."))
+        #expect(latest.contains("### 19.R. 长期层 ln rMSSD") && latest.contains("### 19.T. 反事实：长期层 ln rMSSD"))
         // 缩小版不配网格（R-F3）：第 15 节的慢波动与网格表没有；U、V 两个字母归阶段 7 的 SRI 通道与月经周期表（计划第 6.1 节）。
         #expect(ReplayConfiguration.smoke.hrvTuningGrid.isEmpty && !latest.contains("ln rMSSD 慢波动空跑") && !latest.contains("的网格"))
-        #expect(latest.contains("### 16.U. SRI 通道") && latest.contains("### 16.V. 月经周期"))
+        #expect(latest.contains("### 19.U. SRI 通道") && latest.contains("### 19.V. 月经周期"))
         // T 表「现行」与 R 表同一口径：空跑的 ln rMSSD 发现数相同。
         let current = results.hrvVariant(HRVLongTermVariant(rule: .current))
         let lnCategories = [LongTermCategory(key: .lnRMSSD, isImprovement: false), LongTermCategory(key: .lnRMSSD, isImprovement: true)]

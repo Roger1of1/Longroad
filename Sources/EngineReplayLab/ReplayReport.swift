@@ -30,8 +30,9 @@ public enum ReplayReport {
         /// 只留作历史（阶段 6 人群）；`--preset rf3` 逐位复现它。
         case hrvTuning
         /// 第 16 节：阶段 7 实验室人群上的现行基线（计划 Task 1、Task 2；调参种子，`--preset full`）。之后各任务的「现行」取自这里。
+        /// 只留作历史（V₀ = 2.11.0），命令行不再写它。
         case p7Baseline
-        /// 第 16 节的留出子表（`--preset holdout`，留出种子 20260926–28）。
+        /// 第 16 节的留出子表（`--preset holdout`，留出种子 20260926–28）。只留作历史。
         case p7BaselineHoldout
         /// 第 17 节：计划 Task 5 的跨源 RHR 个人偏移（`--cross-source`，调参种子；只有运行信息与 X 表的跨源行）。
         case p7CrossSource
@@ -42,6 +43,11 @@ public enum ReplayReport {
         case p7SRI
         /// 第 18 节的留出子表（`--preset holdout --sri-only`）。
         case p7SRIHoldout
+        /// 第 19 节：协变量缺失的高斯边缘化（阶段 7 Task 14，裁定 R-P7-23）之后的生产引擎重跑（调参种子，`--preset full`）。
+        /// 节号按合入先后，与并行车道的节同号时合入时重编（标记按任务号，不撞）。
+        case p7Covariates
+        /// 第 19 节的留出子表（`--preset holdout`）。
+        case p7CovariatesHoldout
 
         public var beginMarker: String {
             switch self {
@@ -59,6 +65,8 @@ public enum ReplayReport {
             case .p7CrossSourceHoldout: "<!-- replay-results-p7-5-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7SRI: "<!-- replay-results-p7-6:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7SRIHoldout: "<!-- replay-results-p7-6-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7Covariates: "<!-- replay-results-p7-14:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -78,12 +86,15 @@ public enum ReplayReport {
             case .p7CrossSourceHoldout: "<!-- replay-results-p7-5-holdout:end -->"
             case .p7SRI: "<!-- replay-results-p7-6:end -->"
             case .p7SRIHoldout: "<!-- replay-results-p7-6-holdout:end -->"
+            case .p7Covariates: "<!-- replay-results-p7-14:end -->"
+            case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:end -->"
             }
         }
 
         /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…、第 13 节「13.A.」…、
         /// 第 14 节「14.A.」…、第 15 节「15.A.」…，与第 8 节的「A.」…分开。第 16 节调参种子「16.A.」…、留出种子「16h.A.」…；
-        /// 第 17 节（Task 5）「17.A.」「17.X.」与「17h.A.」「17h.X.」；第 18 节（Task 6，SRI）「18.A.」…与「18h.A.」…。
+        /// 第 17 节（Task 5）「17.A.」「17.X.」与「17h.A.」「17h.X.」；第 18 节（Task 6，SRI）「18.A.」…与「18h.A.」…；
+        /// 第 19 节（Task 14）「19.A.」… / 「19h.A.」…。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
@@ -100,12 +111,14 @@ public enum ReplayReport {
             case .p7CrossSourceHoldout: "17h."
             case .p7SRI: "18."
             case .p7SRIHoldout: "18h."
+            case .p7Covariates: "19."
+            case .p7CovariatesHoldout: "19h."
             }
         }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
-    public static func embed(_ generated: String, into document: String, section: Section = .p7Baseline) -> String {
+    public static func embed(_ generated: String, into document: String, section: Section = .p7Covariates) -> String {
         guard let begin = document.range(of: section.beginMarker),
               let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
             return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
@@ -114,7 +127,7 @@ public enum ReplayReport {
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String, section: Section = .p7Baseline) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .p7Covariates) -> String {
         let out = sections(results, command: command)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
@@ -157,6 +170,7 @@ public enum ReplayReport {
             out += behaviorTruth(results)
             out += acuteDiagnostics(results)
             out += cardio(results)
+            out += covariateMarginalization(results)
         }
         return out
     }

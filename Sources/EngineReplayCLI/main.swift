@@ -4,8 +4,8 @@ import Foundation
 // 规格 13 的误报率回放（完整版）。用法：
 //   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke] [--users N] [--null-only] [--cross-source] [--sri-only]
 //                                        [--output docs/replay-results.md]
-// 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写第 16 节的调参子表）；holdout = 同构成、留出种子 20260926–28
-// （写第 16 节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
+// 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 14 起第 19 节，第 16 节冻结）；
+// holdout = 同构成、留出种子 20260926–28（写最新一节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
 // 不给 --output 时把生成段打到标准输出；给了就嵌进该文件对应节的两个标记之间（没有标记则追加），标记外的人写分析与别的节不动。
 // --null-only 只跑空跑（冻结上限的各 L 也只跑空跑；配了 ln rMSSD 网格时只剩生产口径的空跑，检出列为空）：数值体检用
 // （O 表与 L 表最后一列的空跑人数、P 表），约为完整版的五分之一时间。`--preset rf3 --null-only` 与阶段 7 之前的
@@ -28,19 +28,20 @@ func value(after flag: String, in arguments: [String]) -> String? {
 let arguments = CommandLine.arguments
 var configuration: ReplayConfiguration
 let section: ReplayReport.Section
-switch value(after: "--preset", in: arguments) ?? "full" {
+let preset = value(after: "--preset", in: arguments) ?? "full"
+switch preset {
 case "full":
     configuration = .full
-    section = .p7Baseline
+    section = .p7Covariates
 case "holdout":
     configuration = .holdout
-    section = .p7BaselineHoldout
+    section = .p7CovariatesHoldout
 case "rf3":
     configuration = .rf3
     section = .hrvTuning
 case "smoke":
     configuration = .smoke
-    section = .p7Baseline
+    section = .p7Covariates
 case let other:
     writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke）")
     exit(2)
@@ -58,7 +59,7 @@ if crossSourceOnly && sriOnly {
     exit(2)
 }
 if crossSourceOnly || sriOnly {
-    guard section == .p7Baseline || section == .p7BaselineHoldout else {
+    guard preset == "full" || preset == "holdout" || preset == "smoke" else {
         writeLine("\(crossSourceOnly ? "--cross-source" : "--sri-only") 只配 full、holdout 或 smoke")
         exit(2)
     }
@@ -69,9 +70,9 @@ if crossSourceOnly {
 }
 let outputSection: ReplayReport.Section
 if crossSourceOnly {
-    outputSection = section == .p7BaselineHoldout ? .p7CrossSourceHoldout : .p7CrossSource
+    outputSection = preset == "holdout" ? .p7CrossSourceHoldout : .p7CrossSource
 } else if sriOnly {
-    outputSection = section == .p7BaselineHoldout ? .p7SRIHoldout : .p7SRI
+    outputSection = preset == "holdout" ? .p7SRIHoldout : .p7SRI
 } else {
     outputSection = section
 }

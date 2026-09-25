@@ -57,6 +57,38 @@ struct SectionLogicTests {
         #expect(text.contains("其中 1 夜两个通道都没有 z"))
     }
 
+    @Test("第 3 节「因协变量缺失而被边缘化的夜占比」（阶段 7 Task 14）：只数入了滤波的夜，分子按降级 regressors.marginalized，只列比例")
+    func marginalizedNightShareIsReported() {
+        let feature = FeatureDailyOutput(
+            level: 4, levelInterval: 3.9...4.1, deviationFromLevel: 0.1, standardizedInnovation: 0.5, logPredictiveDensity: -1
+        )
+        let missing = FeatureDailyOutput(
+            level: 4, levelInterval: 3.9...4.1, deviationFromLevel: nil, standardizedInnovation: nil, logPredictiveDensity: nil
+        )
+        func day(_ index: Int, hrv: FeatureDailyOutput, marginalized: Bool) -> EngineReplaySection.Day {
+            let base = Self.day(index, red: false, degradations: marginalized ? [Degradation.regressorsMarginalized] : [])
+            let output = DailyEngineOutput(
+                cycleID: base.output.cycleID, dayIndex: index, activeLayers: base.output.activeLayers, labels: [],
+                features: [.lnRMSSD: hrv, .sleepRHR: feature], baselineZ: [:], acute: .none, acuteIsYellow: false,
+                cusumStatistic: 0, cusumIsRed: false, band: .unavailable, longTermFindings: [], behaviorFindings: [],
+                degradations: base.output.degradations
+            )
+            return EngineReplaySection.Day(index: index, row: base.row, output: output, tier: nil)
+        }
+        let days = [
+            day(0, hrv: feature, marginalized: false),
+            day(1, hrv: feature, marginalized: true),
+            day(2, hrv: missing, marginalized: true),   // 占位行：边缘化了但没有观测，不进分子分母
+            day(3, hrv: feature, marginalized: false),
+        ]
+        let summary = EngineReplaySection.summary(days)
+        #expect(summary.hrvUpdates == 3 && summary.hrvMarginalizedUpdates == 1)
+        #expect(summary.rhrUpdates == 4 && summary.rhrMarginalizedUpdates == 2)
+        let text = EngineReplaySection.summaryLines(summary, days: days).joined(separator: "\n")
+        #expect(text.contains("被边缘化后入滤波的夜：ln rMSSD 1 / 3（33.3%），睡眠 RHR 2 / 4（50.0%）"))
+        #expect(text.contains("regressors.marginalized"))
+    }
+
     @Test("数据覆盖：窗长 > 18 h 的旧口径多日窗单独点出条数；没有就不写")
     func multiDayDailiesAreFlagged() {
         #expect(CoverageSection.multiDayNote(0).isEmpty)

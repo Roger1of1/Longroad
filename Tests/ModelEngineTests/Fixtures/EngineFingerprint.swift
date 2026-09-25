@@ -34,12 +34,15 @@ enum EngineFingerprint {
         let longTermFindings: [LongTermFinding]
         let behaviorFindings: [BehaviorFinding]
 
-        init(_ output: DailyEngineOutput, includingBand: Bool = true, excludingLongTermKeys: Set<FeatureKey> = []) {
+        init(
+            _ output: DailyEngineOutput, includingBand: Bool = true, excludingLongTermKeys: Set<FeatureKey> = [],
+            excludingFeatureKeys: Set<FeatureKey> = []
+        ) {
             cycleID = output.cycleID
             dayIndex = output.dayIndex
             activeLayers = output.activeLayers
             labels = output.labels
-            features = output.features
+            features = output.features.filter { !excludingFeatureKeys.contains($0.key) }
             baselineZ = output.baselineZ
             acute = output.acute
             acuteIsYellow = output.acuteIsYellow
@@ -113,16 +116,29 @@ enum EngineFingerprint {
         return fnv1a(bytes)
     }
 
+    /// 同 `of`，但不收有回归块的两个特征（ln rMSSD、睡眠 RHR）：逐日输出里去掉它们的 `features` 与长期层发现，快照里去掉它们的滤波器。
+    /// ModelEngine 阶段 7 Task 14（裁定 R-P7-23，协变量缺失的高斯边缘化）只改这两个键在「协变量缺了一列」那一夜的 DLM 更新；急性层、
+    /// 确认层、SWC 带、行为层与其余九个特征都不读这两个 DLM，所以这份指纹跨 2.11.0 → 新版应逐位不变
+    ///（`CovariateMarginalizationTests.everythingButTheCovariateFiltersMatchesTwoPointEleven`，常量在 2.11.0 源码上算出）。
+    static func withoutCovariateFilters(_ result: Result) throws -> UInt64 {
+        let keys = EngineParameters.FeatureModel.covariateFeatureKeys
+        return try fingerprint(result, includingSWC: true, excludingLongTermKeys: keys, excludingFeatureKeys: keys)
+    }
+
     private static func fingerprint(
-        _ result: Result, includingSWC: Bool, excludingLongTermKeys: Set<FeatureKey> = []
+        _ result: Result, includingSWC: Bool, excludingLongTermKeys: Set<FeatureKey> = [],
+        excludingFeatureKeys: Set<FeatureKey> = []
     ) throws -> UInt64 {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         var bytes = Data()
         bytes.append(try encoder.encode(result.outputs.map {
-            NumericOutput($0, includingBand: includingSWC, excludingLongTermKeys: excludingLongTermKeys)
+            NumericOutput(
+                $0, includingBand: includingSWC, excludingLongTermKeys: excludingLongTermKeys,
+                excludingFeatureKeys: excludingFeatureKeys
+            )
         }))
-        bytes.append(try encoder.encode(result.snapshot.filters))
+        bytes.append(try encoder.encode(result.snapshot.filters.filter { !excludingFeatureKeys.contains($0.key) }))
         bytes.append(try encoder.encode(CUSUMShape(result.snapshot.cusum)))
         bytes.append(try encoder.encode(result.snapshot.calibration))
         bytes.append(try encoder.encode(result.snapshot.acute))

@@ -91,8 +91,9 @@ struct EngineRunnerTests {
         let second = replay(rows)
         #expect(first.snapshot == second.snapshot)
         #expect(first.outputs == second.outputs)
-        #expect(degradationKeys(first.outputs[40]) == ["regressors.missing", "night.unscored"])
-        #expect(degradationKeys(first.outputs[61]) == ["regressors.missing", "night.unscored"])
+        // 占位行：协变量的统计量已建立、当夜缺 TST 与入睡 → regressors.marginalized（阶段 7 Task 14；2.11.0 记 regressors.missing）。
+        #expect(degradationKeys(first.outputs[40]) == ["regressors.marginalized", "night.unscored"])
+        #expect(degradationKeys(first.outputs[61]) == ["regressors.marginalized", "night.unscored"])
         #expect(
             degradationKeys(first.outputs[50])
                 == EngineParameters.Runner.missingDegradationKeys.map { "\($0.rawValue).missing" }
@@ -597,7 +598,7 @@ struct EngineRunnerTests {
         #expect(snapshot.lastLongTermEvalDay == 210)
     }
 
-    @Test("缺失行：占位行记一条 night.unscored（不逐键记 .missing）、回归项记 regressors.missing；基线不足记 baseline.insufficient；次日只剩回归项缺失；打分夜只对夜间五键记 .missing，白天字段与 vo2Max 缺失不记")
+    @Test("缺失行：占位行记一条 night.unscored（不逐键记 .missing）、回归项记 regressors.marginalized（冷启动前才是 regressors.missing）；基线不足记 baseline.insufficient；次日只剩回归项缺列；打分夜只对夜间五键记 .missing，白天字段与 vo2Max 缺失不记")
     func degradationsAreRecorded() {
         var rows = SyntheticRows.replacingWithMissing(makeSyntheticRows(days: 50, seed: 19), at: 40..<41)
         // 第 45 夜打分：SpO2 缺（夜间键 → 记），步数与站立缺（白天字段 → 不记）
@@ -613,20 +614,23 @@ struct EngineRunnerTests {
         for key in FeatureKey.allCases {
             #expect(!keys40.contains("\(key.rawValue).missing"), Comment(rawValue: key.rawValue))
         }
-        #expect(keys40.contains("regressors.missing"))
+        #expect(keys40.contains("regressors.marginalized"))   // 统计量已建立、缺 TST 与入睡（阶段 7 Task 14）
+        #expect(!keys40.contains("regressors.missing"))
         #expect(!keys40.contains("baseline.insufficient"))   // t = 40 ≥ 21，窗内 15 夜齐全
         #expect(result.outputs[40].features[.sleepRHR]?.deviationFromLevel == nil)
         #expect(result.outputs[40].features[.sleepRHR]?.level != nil)   // 规格 5.1：缺失日 DLM 仍按日历推进
 
         let keys41 = degradationKeys(result.outputs[41])
-        #expect(keys41.contains("regressors.missing"))   // z(strain_{t−1})：第 40 天的 strain 缺失
+        #expect(keys41 == ["regressors.marginalized"])   // z(strain_{t−1})：第 40 天的 strain 缺失；边缘化后照常入滤波
+        #expect(result.outputs[41].features[.sleepRHR]?.standardizedInnovation != nil)
         #expect(!keys41.contains("sleepRHR.missing"))
 
         #expect(degradationKeys(result.outputs[10]).contains("baseline.insufficient"))   // t < 21
-        #expect(degradationKeys(result.outputs[5]).contains("regressors.missing"))        // 60 日 z 化历史 < 14
+        #expect(degradationKeys(result.outputs[5]).contains("regressors.missing"))        // 60 日 z 化历史 < 14：未建立
+        #expect(!degradationKeys(result.outputs[5]).contains("regressors.marginalized"))
         let keys30 = degradationKeys(result.outputs[30])
         #expect(!keys30.contains("baseline.insufficient"))
-        #expect(!keys30.contains("regressors.missing"))
+        #expect(!keys30.contains("regressors.missing") && !keys30.contains("regressors.marginalized"))
         #expect(!keys30.contains("vo2Max.missing"))          // 30 % 7 ≠ 0：当日无估计，但 vo2Max 缺失是数据不是降级
         #expect(!keys30.contains("sleepRHR.missing"))
         #expect(!keys30.contains("night.unscored"))

@@ -456,8 +456,12 @@ struct CovariateBuilderTests {
     func regressorsWiring() throws {
         let rows = wiringRows()
         let regressors = CovariateBuilder.regressors(rows: rows, at: 61, profile: femaleProfile)
-        let values = try #require(regressors.values)
+        let values = try #require(regressors.completeValues)
         #expect(values.count == 3)
+        // 阶段 7 Task 14：齐全时经验矩照给（z 化两列 0 / 1；窗 rows[33..<61] 的入睡全是 23:00 → 偏移全 0，均值 0、方差 0）。
+        #expect(regressors.isEstablished && !regressors.isMarginalized)
+        #expect(regressors.columnMeans == [0, 0, 0])
+        #expect(regressors.columnVariances == [1, 1, 0])
         // strain：rows[60] = 15 = 窗 rows[1..<61] 均值 → 0。若误用 rows[61] = 100 得 17.1；
         // 若把 rows[61] 算进历史得 −0.117；若窗多取一行（rows[0..<61]，含离群 100）均值变 16.4，z ≈ −0.12。
         #expect(values[0] == 0)
@@ -472,47 +476,62 @@ struct CovariateBuilderTests {
         #expect(isApproximatelyEqual(phase, 2 * .pi * 5 / 28, tolerance: 1e-12))
     }
 
-    @Test("regressors：t−1 的 strain 缺失时 values 为 nil，但工作日项与相位照常返回")
-    func regressorsValuesNilWhenPreviousStrainMissing() {
+    @Test("regressors：t−1 的 strain 缺失（统计量已建立）→ 只有第一列为 nil、其余两列照给，要边缘化；工作日项与相位照常返回")
+    func regressorsFirstColumnNilWhenPreviousStrainMissing() throws {
         let rows = wiringRows(strainAtPrevious: nil)
         // 历史仍有 59 个有效 strain；若实现误取 rows[61].strain = 100 会得到非 nil
         let regressors = CovariateBuilder.regressors(rows: rows, at: 61, profile: femaleProfile)
-        #expect(regressors.values == nil)
+        #expect(regressors.isEstablished)
+        #expect(regressors.values == [nil, 0, 1.0])
+        #expect(regressors.completeValues == nil)   // 2.11.0 的「values 为 nil」
+        #expect(regressors.missingColumns == [0])
+        #expect(regressors.isMarginalized)
         #expect(regressors.indicator == 1)
         #expect(regressors.phase != nil)
     }
 
-    @Test("regressors：当夜 TST 缺失时 values 为 nil")
-    func regressorsValuesNilWhenCurrentTSTMissing() {
+    @Test("regressors：当夜 TST 缺失（统计量已建立）→ 只有第二列为 nil")
+    func regressorsSecondColumnNilWhenCurrentTSTMissing() {
         let rows = wiringRows(totalSleepTimeAtCurrent: nil)
-        #expect(CovariateBuilder.regressors(rows: rows, at: 61, profile: femaleProfile).values == nil)
+        let regressors = CovariateBuilder.regressors(rows: rows, at: 61, profile: femaleProfile)
+        #expect(regressors.values == [0, nil, 1.0])
+        #expect(regressors.completeValues == nil)
+        #expect(regressors.missingColumns == [1])
     }
 
-    @Test("regressors：strain 与 TST 有效但 bedtimeShift 缺失时 values 为 nil")
-    func regressorsValuesNilWhenBedtimeShiftMissing() {
+    @Test("regressors：入睡时刻不足 14 夜 → 未建立（三个数组为空）；历史齐全只缺当夜入睡 → 只有第三列为 nil")
+    func regressorsBedtimeShiftMissing() {
         // 例一：t = 28，strain 历史 28 个有效、rows[27].strain = 20 有效、TST 当夜与历史全有效；
-        // 入睡只有 13 夜（< 14）→ 只有第三项缺失。若实现把缺失的 shift 填 0 而不是整体 nil，这里会得到非 nil。
+        // 入睡只有 13 夜（< 14）→ 第三列的统计量未建立：整体未建立，与 2.11.0 同样整条不入滤波。
         var tooFewOnsets = (0..<28).map {
             row($0, strain: $0 % 2 == 0 ? 10 : 20, totalSleepTime: $0 % 2 == 0 ? 21_600 : 28_800,
                 onsetSecondsOfDay: $0 < 13 ? 82_800 : nil)
         }
         tooFewOnsets.append(row(28, strain: 15, totalSleepTime: 25_200, onsetSecondsOfDay: 3_600))
-        #expect(CovariateBuilder.regressors(rows: tooFewOnsets, at: 28, profile: maleProfile).values == nil)
+        let unestablished = CovariateBuilder.regressors(rows: tooFewOnsets, at: 28, profile: maleProfile)
+        #expect(!unestablished.isEstablished)
+        #expect(unestablished.values.isEmpty && unestablished.columnMeans.isEmpty && unestablished.columnVariances.isEmpty)
+        #expect(unestablished.completeValues == nil)
+        #expect(unestablished.missingColumns.isEmpty)   // 未建立不是边缘化
 
-        // 例二：历史 28 夜入睡齐全，只有当夜没有入睡时刻。
+        // 例二：历史 28 夜入睡齐全，只有当夜没有入睡时刻。若实现把缺失的 shift 填 0，这里会得到 0 而不是 nil。
         var noCurrentOnset = (0..<28).map {
             row($0, strain: $0 % 2 == 0 ? 10 : 20, totalSleepTime: $0 % 2 == 0 ? 21_600 : 28_800,
                 onsetSecondsOfDay: 82_800)
         }
         noCurrentOnset.append(row(28, strain: 15, totalSleepTime: 25_200, onsetSecondsOfDay: nil))
-        #expect(CovariateBuilder.regressors(rows: noCurrentOnset, at: 28, profile: maleProfile).values == nil)
+        let regressors = CovariateBuilder.regressors(rows: noCurrentOnset, at: 28, profile: maleProfile)
+        #expect(regressors.isEstablished)
+        #expect(regressors.values.count == 3 && regressors.values[2] == nil)
+        #expect(regressors.values[0] != nil && regressors.values[1] != nil)
+        #expect(regressors.missingColumns == [2])
     }
 
     @Test("regressors：t = 0 没有前一周期、t = 1 历史不足，values 都为 nil；工作日项与相位仍按各自的行与 t 算出")
     func regressorsAtDayZeroAndOne() throws {
         let rows = wiringRows()
         let dayZero = CovariateBuilder.regressors(rows: rows, at: 0, profile: femaleProfile)
-        #expect(dayZero.values == nil)
+        #expect(!dayZero.isEstablished && dayZero.values.isEmpty)
         // rows[0] 是离群占位行（入睡 12:00），夜间锚点是 2026-09-13（周日）→ 非工作日。
         // 若实现对 indicator 取常量 1，这里会变红。
         #expect(dayZero.indicator == 0)
@@ -520,7 +539,7 @@ struct CovariateBuilderTests {
 
         // t = 1：rows[0].strain = 100 有效，但历史 rows[0..<1] 只有 1 个值 < 14 → nil
         let dayOne = CovariateBuilder.regressors(rows: rows, at: 1, profile: femaleProfile)
-        #expect(dayOne.values == nil)
+        #expect(!dayOne.isEstablished && dayOne.values.isEmpty)
         // rows[1] 的夜间锚点是 2026-09-14（周一）→ 工作日；与 t = 0 的 0 相对，
         // 若实现误取 rows[t−1] 而不是 rows[t] 会在这里得到 0 而不是 1。
         #expect(dayOne.indicator == 1)
@@ -533,11 +552,11 @@ struct CovariateBuilderTests {
         let rows = wiringRows()
         let regressors = CovariateBuilder.regressors(rows: rows, at: 61, profile: maleProfile)
         #expect(regressors.phase == nil)
-        #expect(try #require(regressors.values) == [0, 0, 1.0])
+        #expect(try #require(regressors.completeValues) == [0, 0, 1.0])
         #expect(regressors.indicator == 1)
     }
 
-    @Test("regressors：strain 历史有效值不足 14 时 values 为 nil，恰好 14 可用")
+    @Test("regressors：strain 历史有效值不足 14 时统计量未建立，恰好 14 可用")
     func regressorsRequire14StrainHistory() {
         // t = 20：TST 与入睡在 rows[0..<20] 全部有效；strain 只在 rows[first..<20] 有效，rows[20] 另给一个值
         func rows(strainFrom first: Int) -> [FeatureRow] {
@@ -555,12 +574,12 @@ struct CovariateBuilderTests {
             }
         }
         // rows[7..<20] → 13 个有效 strain
-        #expect(CovariateBuilder.regressors(rows: rows(strainFrom: 7), at: 20, profile: maleProfile).values == nil)
+        #expect(!CovariateBuilder.regressors(rows: rows(strainFrom: 7), at: 20, profile: maleProfile).isEstablished)
         // rows[6..<20] → 14 个有效 strain
-        #expect(CovariateBuilder.regressors(rows: rows(strainFrom: 6), at: 20, profile: maleProfile).values != nil)
+        #expect(CovariateBuilder.regressors(rows: rows(strainFrom: 6), at: 20, profile: maleProfile).completeValues != nil)
     }
 
-    @Test("regressors：TST 历史有效值不足 14 时 values 为 nil，恰好 14 可用")
+    @Test("regressors：TST 历史有效值不足 14 时统计量未建立，恰好 14 可用")
     func regressorsRequire14TotalSleepHistory() {
         // t = 20：strain 与入睡在 rows[0..<20] 全部有效；TST 只在 rows[first..<20] 有效，rows[20] 另给一个值
         func rows(tstFrom first: Int) -> [FeatureRow] {
@@ -577,19 +596,19 @@ struct CovariateBuilderTests {
                 return row(i, strain: strain, totalSleepTime: tst, onsetSecondsOfDay: 82_800)
             }
         }
-        #expect(CovariateBuilder.regressors(rows: rows(tstFrom: 7), at: 20, profile: maleProfile).values == nil)
-        #expect(CovariateBuilder.regressors(rows: rows(tstFrom: 6), at: 20, profile: maleProfile).values != nil)
+        #expect(!CovariateBuilder.regressors(rows: rows(tstFrom: 7), at: 20, profile: maleProfile).isEstablished)
+        #expect(CovariateBuilder.regressors(rows: rows(tstFrom: 6), at: 20, profile: maleProfile).completeValues != nil)
     }
 
     @Test("regressors：历史窗不剔除带标签的夜——恰好 14 个全带 TRAVEL/EXOGENOUS 的历史仍能算出 values")
     func regressorsHistoryKeepsLabeledNights() throws {
-        // rows[0..<14] 全部带标签；若实现按标签剔除，三个历史窗都只剩 0 个有效值 → values 为 nil
+        // rows[0..<14] 全部带标签；若实现按标签剔除，三个历史窗都只剩 0 个有效值 → 未建立
         var rows = (0..<14).map { i in
             row(i, strain: i % 2 == 0 ? 10 : 20, totalSleepTime: i % 2 == 0 ? 21_600 : 28_800,
                 onsetSecondsOfDay: 82_800, labels: i % 2 == 0 ? [.travel] : [.exogenous, .training])
         }
         rows.append(row(14, strain: nil, totalSleepTime: 25_200, onsetSecondsOfDay: 0))
-        let values = try #require(CovariateBuilder.regressors(rows: rows, at: 14, profile: maleProfile).values)
+        let values = try #require(CovariateBuilder.regressors(rows: rows, at: 14, profile: maleProfile).completeValues)
         // strain：rows[13] = 20，历史均值 15、样本 SD = sqrt(14/13·25) ≈ 5.19 → z ≈ 0.963
         #expect(isApproximatelyEqual(values[0], 5 / (25 * 14 / 13).squareRoot(), tolerance: 1e-12))
         #expect(values[1] == 0)
