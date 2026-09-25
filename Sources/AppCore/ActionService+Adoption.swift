@@ -251,7 +251,7 @@ extension ActionService {
                 ActionEventLog.alreadyJudged(adoption, in: existing) ? nil : detail
             }
             guard written != nil else {
-                logger.notice("采纳已由别的实例落过（周期 \(cycleID ?? "-", privacy: .public)，周 \(weekIndex.map(String.init) ?? "-", privacy: .public)），不重复落")
+                logger.notice("采纳已由别的实例落过（周期 \(cycleID ?? "-", privacy: .private(mask: .hash))，周 \(weekIndex.map(String.init) ?? "-", privacy: .public)），不重复落")
                 return nil
             }
             return adoption

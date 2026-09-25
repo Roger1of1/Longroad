@@ -53,7 +53,7 @@ enum ActionEventLog {
                 let run = try CanonicalJSON.decode(TriggerCalibrationRun.self, from: event.detail)
                 if run.firstScoredDayIndex == first, run.isBinding { return run }
             } catch {
-                logger.error("actionTriggerCalibration 事件解不开，跳过（周期 \(event.cycleID, privacy: .public)）：\(String(describing: error), privacy: .public)")
+                logger.error("actionTriggerCalibration 事件解不开，跳过（周期 \(event.cycleID, privacy: .private(mask: .hash))）：\(String(describing: error), privacy: .public)")
             }
         }
         return nil
@@ -65,7 +65,7 @@ enum ActionEventLog {
         do {
             return try CanonicalJSON.decode(DailyActionDecision.self, from: event.detail)
         } catch {
-            logger.error("actionDecision 事件解不开，跳过（周期 \(event.cycleID, privacy: .public)）：\(String(describing: error), privacy: .public)")
+            logger.error("actionDecision 事件解不开，跳过（周期 \(event.cycleID, privacy: .private(mask: .hash))）：\(String(describing: error), privacy: .public)")
             return nil
         }
     }
@@ -74,7 +74,7 @@ enum ActionEventLog {
         do {
             return try CanonicalJSON.decode(ActionAdoption.self, from: event.detail)
         } catch {
-            logger.error("actionAdoption 事件解不开，跳过（周期 \(event.cycleID, privacy: .public)）：\(String(describing: error), privacy: .public)")
+            logger.error("actionAdoption 事件解不开，跳过（周期 \(event.cycleID, privacy: .private(mask: .hash))）：\(String(describing: error), privacy: .public)")
             return nil
         }
     }

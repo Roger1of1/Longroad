@@ -109,7 +109,7 @@ public actor AgeService: AgeSettling {
                 lag: lag, bodyShape: bodyShape, gate: gate, cycle: cycle, at: timestamp
             )
             logger.notice(
-                "周更 \(weekIndex, privacy: .public)：Δ \(weekly.delta, privacy: .public)，校准中 \(weekly.isCalibrating, privacy: .public)（门 \(gateIsCalibrating, privacy: .public)）"
+                "周更 \(weekIndex, privacy: .public)：Δ \(weekly.delta, privacy: .private)，校准中 \(weekly.isCalibrating, privacy: .public)（门 \(gateIsCalibrating, privacy: .public)）"
             )
         }
 

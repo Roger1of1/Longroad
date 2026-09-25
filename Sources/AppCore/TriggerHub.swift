@@ -54,7 +54,8 @@ import os
 /// 同样拿通行证（阶段 5：权益锁定、数据删除进行中、本代被取代时都不刷，R-P5-B5；收口闸起拿通行证而不只问准入——它们写场景快照，
 /// 数据删除的排空要等得到在飞的那次）。
 /// 没接闸（`gate` 为 nil：测试、单代组合）时与之前逐位相同。同一代内的并发不受闸影响（仍由编排器的在飞合并、场景刷新的合并管）。
-/// 准入拒绝的入口与被取代一样直接返回（后台刷新返回 false，回填返回 nil）。
+/// 准入拒绝的入口与被取代一样直接返回（后台刷新返回 false，回填返回 nil）；本机维护（备份 / journal 导入，R-P5-B15）登记着时同样
+/// 直接返回——导入独占，结束后组合根自己走一次触发 2。
 ///
 /// 任何一步抛错记日志、不向上抛：触发是尽力而为，下一个触发会再来。锁屏读不到 HealthKit（`AppCoreError.healthDataLocked`）只记一条 notice。
 public actor TriggerHub {
@@ -332,6 +333,9 @@ public actor TriggerHub {
         case .paused:
             logger.notice("流水线暂停（权益锁定或数据删除进行中，阶段 5 R-P5-B5 / B12），\(entry, privacy: .public) 不跑")
             return nil
+        case .maintenance:
+            logger.notice("本机维护（备份 / journal 导入，R-P5-B15）进行中，\(entry, privacy: .public) 不跑（导入结束后走一次触发 2）")
+            return nil
         }
     }
 
@@ -389,6 +393,8 @@ public actor TriggerHub {
             logger.notice("还没有结算，场景不刷新")
         } catch AppCoreError.healthDataLocked {
             logger.notice("设备锁定，场景刷新跳过（解锁后补）")
+        } catch AppCoreError.erasureFenced {
+            logger.notice("数据删除开始过，这次场景刷新读到的是删除之前的库：不写（写入栅栏）")
         } catch {
             logger.error("场景刷新失败：\(String(describing: error), privacy: .public)")
         }
@@ -404,6 +410,8 @@ public actor TriggerHub {
             try await scene.exerciseEnded(at: end)
         } catch AppCoreError.healthDataLocked {
             logger.notice("设备锁定，运动结束的场景刷新跳过（结束时刻已记下）")
+        } catch AppCoreError.erasureFenced {
+            logger.notice("数据删除开始过，运动结束的场景刷新不写（写入栅栏）")
         } catch {
             logger.error("运动结束刷新失败：\(String(describing: error), privacy: .public)")
         }

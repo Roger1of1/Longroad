@@ -56,7 +56,7 @@ struct UserNotificationScheduler: NotificationScheduling {
             do {
                 try await center.add(UNNotificationRequest(identifier: spec.id, content: content, trigger: trigger))
             } catch {
-                logger.error("预约通知失败 \(spec.id, privacy: .public)：\(String(describing: error), privacy: .public)")
+                logger.error("预约通知失败 \(spec.id, privacy: .private(mask: .hash))：\(String(describing: error), privacy: .public)")
             }
         }
     }

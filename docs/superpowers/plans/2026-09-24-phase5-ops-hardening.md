@@ -82,6 +82,7 @@
 | R-P5-C6 | 细化过的发现两版都进周报 / W 候选（合并时控制者补） | 读的一侧按 (周期, 层, 指标) 只留最后记录的一版（`LatestFindings.reduce`；同刻按写入顺序）。周报 `NotificationCoordinator.datedFindings` 与周动作 `ActionService+Weekly` 都走它；细化成「改善」的不再算恶化。测试 `LatestFindingsTests` 与 `refinedFindingSupersedesEarlierVersion`，变异（去掉分组）红 |
 | R-P5-C4 | 主路径不受 12 次预算约束 | 轮询节制 + 预算用尽后涓流（≥ 60 min）；原地重试只在预算有余量时 |
 | R-P5-C5 | 退避抖动的来源 | 引擎种子经 SplitMix64 派生的安装盐（确定、按安装不同），不读系统随机源 |
+| R-P5-B17（交叉引用，p5-tail） | 系统日志里的标识符 | 与 C2 同口径：WHOOP 周期 / 睡眠 / 锻炼号、观测外部 id、嵌周期号的通知 id、StoreKit 交易号 → `.private(mask: .hash)`；健康数值与细于日的健康时刻 → `.private`；全文见购买与数据权利计划第 2 节 |
 
 ## 收口闸修订（2026-09-24，分支 `p5-closing`）
 
@@ -92,3 +93,10 @@
   测试 `WhoopTrafficGovernorTests.gateSurvivesClockRollback` / `maximumGateClosureBoundsEveryGate`、`BackfillTrafficTests.pauseSurvivesClockRollback`。
 - 删除全部数据与流量闸、诊断存档的衔接见购买与数据权利计划第 7 节。
 
+## 收尾（2026-09-24，分支 `p5-tail`）
+
+- **系统日志与诊断报告同一口径**（裁定见购买与数据权利计划 R-P5-B17）：诊断报告（R-P5-C2）不含周期号、睡眠号、WHOOP 用户号、令牌；
+  系统日志原先把 WHOOP 周期号、观测外部 id、嵌周期号的通知 id、StoreKit 交易号按 `.public` 记——用户分享的 sysdiagnose 与诊断报告一样
+  离开手机。本线的文件里改了：`SettlementCoordinator`（九处周期号 → `.private(mask: .hash)`，降级原因含白天窗口 → `.private`）、
+  `EngineService`（四处）、`VitalsStore`（三处外部 id）。计数、时长、429 / 5xx 的闸关秒数照旧 public。
+- 备份导入经代际闸（R-P5-B15）不碰本线的限流闸：导入从不调 WHOOP，维护期间来的触发不跑、也就不发请求。

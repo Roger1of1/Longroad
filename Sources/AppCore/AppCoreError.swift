@@ -13,4 +13,7 @@ public enum AppCoreError: Error, Sendable, Equatable {
     /// 设备锁定，受保护数据（HealthKit）读不到：场景刷新静默跳过——不写快照、不 reload、不落 `degraded`
     ///（规格 11.5、第 12 节故障表「设备锁定时后台唤醒 → 静默退出」）。解锁后由触发 3 补一次。
     case healthDataLocked
+    /// 数据删除在这次场景写入读库之后开始过、或正在做（写入栅栏，`ErasureWriteFence`，R-P5-B16）：快照没写、不 reload——
+    /// 删除之后的第一次刷新按删过的库重来。
+    case erasureFenced
 }

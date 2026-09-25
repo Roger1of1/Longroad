@@ -25,12 +25,14 @@ struct SceneServiceTests {
 
         /// - `forecastParameters`：精神预报参数的来源（阶段 4 Task 11，读本 harness 的 defaults）；nil = 不注入（服务默认规格初值）。
         /// - `actionLines`：字幕行上的动作（阶段 4b Task 16）；nil = 不注入（与 3.2.0 逐位相同）。`store` 给了就共用它（动作服务与场景服务同一个库）。
+        /// - `writeFence`：数据删除的写入栅栏（R-P5-B16）；nil = 服务缺省的（没人推进，恒放行）。
         init(
             now: Date = Fixture.at(day: 0, hour: 10), sources: [SourceDescriptor] = [Fixture.watch, Fixture.phone],
             protectedDataAvailable: @escaping @Sendable () async -> Bool = { true },
             forecastParameters: (@Sendable (SharedDefaults) -> ForecastParameters)? = nil,
             store: VitalsStore? = nil,
-            actionLines: (@Sendable (Date) async -> ActionLines)? = nil
+            actionLines: (@Sendable (Date) async -> ActionLines)? = nil,
+            writeFence: ErasureWriteFence? = nil
         ) async throws {
             self.store = try store ?? Fixture.makeStore()
             querying = FakeHealthQuerying(sources: sources)
@@ -48,6 +50,7 @@ struct SceneServiceTests {
                     protectedDataAvailable: protectedDataAvailable,
                     forecastParameters: { forecastParameters(defaults) },
                     actionLines: actionLines,
+                    writeFence: writeFence ?? ErasureWriteFence(),
                     language: .zhHans
                 )
             } else {
@@ -56,6 +59,7 @@ struct SceneServiceTests {
                     defaults: defaults, now: clock.closure, calendar: Fixture.calendar,
                     protectedDataAvailable: protectedDataAvailable,
                     actionLines: actionLines,
+                    writeFence: writeFence ?? ErasureWriteFence(),
                     language: .zhHans
                 )
             }

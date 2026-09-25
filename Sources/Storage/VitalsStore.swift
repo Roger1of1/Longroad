@@ -85,7 +85,7 @@ public actor VitalsStore {
             } catch {
                 // 既有载荷坏了：记日志、按新内容覆盖，而不是永远卡住这一周期（R-16-3 的同款处理）。
                 logger.error(
-                    "appleDaily \(externalID, privacy: .public) 的既有载荷无法解码，按新内容覆盖：\(String(describing: error), privacy: .public)"
+                    "appleDaily \(externalID, privacy: .private(mask: .hash)) 的既有载荷无法解码，按新内容覆盖：\(String(describing: error), privacy: .public)"
                 )
             }
         }
@@ -701,6 +701,15 @@ public actor VitalsStore {
         try modelContext.save()
     }
 
+    /// 同上，但写之前在本 actor 上问一次 `admit`（数据删除的写入栅栏，`AppCore.ErasureWriteFence`）：判定与写入之间没有挂起点，
+    /// 与删除的 purge（同在本 actor 上）全序——判定在 purge 之后就看得见删除已开始。`admit` 答 false 时什么都不写，返回 false。
+    @discardableResult
+    public func saveSceneSnapshot(_ snapshot: SceneSnapshotSnapshot, admittedBy admit: @Sendable () -> Bool) throws -> Bool {
+        guard admit() else { return false }
+        try saveSceneSnapshot(snapshot)
+        return true
+    }
+
     /// 最新一行场景快照（按 `generatedAt` 降序取第一条）。widget 只读这一行。
     public func latestSceneSnapshot() throws -> SceneSnapshotSnapshot? {
         var descriptor = FetchDescriptor<SceneSnapshotRecord>(
@@ -954,7 +963,7 @@ public actor VitalsStore {
             return .inserted
         case .replaced(let previous):
             try modelContext.save()
-            logger.info("\(kind.rawValue, privacy: .public) \(externalID, privacy: .public) 被来源重算，已覆盖")
+            logger.info("\(kind.rawValue, privacy: .public) \(externalID, privacy: .private(mask: .hash)) 被来源重算，已覆盖")
             return .replaced(previousUpdatedAt: previous)
         case .unchanged, .stale:
             // 来源未更新，或响应乱序拿到了更旧的版本，都不写。拉取路径不区分这两种。
@@ -1022,7 +1031,7 @@ public actor VitalsStore {
                 records.append(try Self.decoder.decode(Record.self, from: row.payload))
             } catch {
                 logger.error(
-                    "\(row.kind, privacy: .public) \(row.externalID, privacy: .public) 载荷无法解码，已跳过：\(String(describing: error), privacy: .public)"
+                    "\(row.kind, privacy: .public) \(row.externalID, privacy: .private(mask: .hash)) 载荷无法解码，已跳过：\(String(describing: error), privacy: .public)"
                 )
             }
         }

@@ -83,7 +83,7 @@ struct StoreKitPurchaseStore: PurchaseStoreProviding {
                     case .verified(let transaction):
                         await transaction.finish()
                     case .unverified(let transaction, let error):
-                        logger.error("更新流里的交易 \(transaction.id, privacy: .public) 验证不过：\(String(describing: error), privacy: .public)")
+                        logger.error("更新流里的交易 \(transaction.id, privacy: .private(mask: .hash)) 验证不过：\(String(describing: error), privacy: .public)")
                     }
                     continuation.yield()
                 }

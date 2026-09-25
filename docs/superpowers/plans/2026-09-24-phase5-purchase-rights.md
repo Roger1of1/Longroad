@@ -44,6 +44,9 @@ BackgroundTasks / WidgetKit；StoreKit 与系统清理的适配器在 app target
 | R-P5-B12 | 崩溃安全 | 墓碑在 app 私有的 `UserDefaults.standard`（不在 App Group：删全部数据时不会把它自己一并删掉；删 app 时随之删除），**先写墓碑、再动任何东西**；墓碑在时准入一律拒绝；每一步幂等；下次启动组合根建好后先续做完再放行。流水线排空有上限（`handoverTimeout`）：没排空也照删，等在飞的做完再删一遍才清墓碑 | 被杀在任何一步之后，续做的结果与一次做完逐项相同（测试逐步模拟） |
 | R-P5-B13 | 删 app 后的 Keychain | iOS 删 app 不删 Keychain 项：隐私政策「删除 app 即删除全部数据」对 WHOOP 凭据不成立。首启（App Group 里没有安装标记、且引导没走完）先把残留的 WHOOP Keychain 项删掉再写标记 | 残留凭据只有同一开发者的同一 app 读得到，但承诺要与代码一致；政策加一句说明（见第 4 节） |
 | R-P5-B14 | 开发机 | DEBUG 构建不带 `-DVEntitlement storekit` 启动时按已解锁（Roger 的个人团队设备没有 App Store Connect 商品，锁住等于停掉真实数据核对）；DualVitals scheme 的运行参数带 `-DVEntitlement storekit`，从 Xcode 运行即走本地 StoreKit 配置的真流程；另有 `unlocked` / `locked` 两个值给 UI 阶段直达。Release 编译不进这段 | 只在 DEBUG；Release 永远只认 StoreKit |
+| R-P5-B15 | 备份导入（与 journal 导入）与流水线、删除、权益锁定 | 解密之后的全部写入（表 → App Group 写回 → 组合根重建 → 整段重放）经闸的**本机维护**（`PipelineGate.performLocalMaintenance`，`BackupImport`）：**独占**——登记后不再发任何通行证（进入答 `.maintenance`，等交接的进入就地拒绝），先等全部在飞的通行证（每一代、含持有的限时任务）交还，上限 `handoverTimeout`，到时拒绝（`pipelinesBusy`）、绝不重叠；维护之间先来先办；删除的排空等它做完；墓碑在时拒绝（`erasurePending`；登记前、登记后、开跑前三次同步判定），一步不写。**权益锁定不拦**：维护有自己的准入（`installLocalMaintenanceAdmission`，组合根只装「没有删除在做」），流水线的准入一个字不改。维护交还之后组合根走一次触发 2（锁定时照旧被准入挡住）。解密（PBKDF2）在维护之外 | 导入是本人的本机操作、从不调 WHOOP。锁定时拒绝它只会让解锁那一刻引擎状态是旧的（种子、档案项、导入的观测都没重放）；允许它不产出呈现（结算、场景、通知都在准入之后），解锁后引擎状态与未锁定时导入的逐字节相同（测试）。独占而不是「拿一张本代通行证」：同一代的通行证互不排斥，挡不住后台结算、引擎续跑与导入交错写快照与检查点；导入中途写回档案项还会重建一代。维护期间来的触发不等而是不跑：导入之后的那次触发 2 补上 |
+| R-P5-B16 | 不经闸的场景写入与删除（「断开 WHOOP 并删除数据」时结束会话） | 数据删除的写入栅栏 `ErasureWriteFence`（乐观并发）：场景服务每个会写的入口在读任何东西之前取票；场景快照的判定在 `VitalsStore` 的 actor 上紧挨着写（`saveSceneSnapshot(_:admittedBy:)`，与 purge 全序），HR_base 缓存的判定与写在栅栏的锁里（与删除开始互斥）；删数据的删除开始与结束各推进一次纪元，墓碑里有删数据的请求时一律拒绝。票失效 → 不写、不 reload（`AppCoreError.erasureFenced`），会话本身照常收尾。保留历史的断开不删行，不推进 | 全部写入路径（`SceneService.writeSnapshot` 的调用方）：经闸的——结算后刷新、触发 2 / 3 / 4、步数 / 心率 / 锻炼观察者、回填重结算、中枢里的会话兜底；**不经闸的**——专注会话开始 / 结束 / 自评 / 兜底（app 屏、快捷指令、Live Activity 与组件按钮）、组件按钮补写、调试页手动结算（DEBUG）。选栅栏，不选「每次写都拿通行证」：会话写入锁定时也要做（R-P5-B6），不能等代际交接（30 s）或导入；也不选「删除末尾再清一遍快照」：读了旧结算的那次写可以落在删除整个做完之后（没有令牌的 WHOOP 删除只要几毫秒），末尾清一遍挡不住。删除全部数据原由 `forgetFocusSession`（排在在飞的会话操作之后）兜住，栅栏对它同样生效 |
+| R-P5-B17 | 系统日志里的标识符与健康数值 | 外部签发、与账户相连的标识符一律 `privacy: .private(mask: .hash)`（同一值在日志里可按哈希对照，读不出原值）：StoreKit 交易号（原始交易号、app account token 代码里没有读）、WHOOP 周期 / 睡眠 / 锻炼号、观测的外部 id、嵌着周期号的通知 id（`acute.<周期号>`）。WHOOP 用户号与令牌从不进日志（代码里没有读用户号的路径，令牌只在 Keychain 与令牌 actor 里）。权益转换只公开种类，带的时刻（试用到期、撤销）private。健康数值与细于日的健康时刻（HR_base、识别的运动结束时刻、周更 Δ、派生触发阈值、降级原因里的白天窗口）→ `.private`。本机随机生成的（会话 UUID、实验单元号、周序号、代号）、计数、时长、枚举、HTTP 状态保持 public | 与诊断报告（R-P5-C2：不含周期号、睡眠号、WHOOP 用户号、令牌）同一口径：用户分享的 sysdiagnose 与诊断报告一样离开手机。周期号本身不含健康数值，但它是 WHOOP 服务端与这名会员相连的记录键，属于可关联的假名标识符；哈希掩码保住排查时「这几行说的是同一个周期」的用处 |
 
 ## 3. 测试清单
 
@@ -126,3 +129,38 @@ Storage `VitalsStore.purgeWhoopData` / `deleteAllRows`；WhoopClient `WhoopAcces
 - **备份裁定补齐**：`AppStateBackup` 的「不进备份」补上 `entitlement.access` / `entitlement.highWaterMark` / `entitlement.lockedSince`、
   `install.marker`（带进备份写回到新装机会让它跳过清残留），键表测试随之补上。
 
+
+## 8. 收尾（2026-09-24，分支 `p5-tail`）
+
+- **备份导入经闸（R-P5-B15）**：原先 `importEncryptedBackup` 写表、写回 App Group、`ImportReplay` 整段重放都在闸外——与同一代的后台结算 /
+  引擎续跑交错写引擎快照与检查点，删除进行中照写、删除的排空不等它。现在解密之后的一切经 `BackupImport.run` 持有一张独占的本机维护
+  通行证（`PipelineGate.performLocalMaintenance`）；journal 导入同样经它（`BackupImport.journal`：删除 WHOOP 数据会删 journal 标签）。
+  设置页对 `PipelineMaintenanceRefusal` 两种拒绝各给一句（删完再导入 / 稍后再试）。`TriggerHub` 的进入多一种答复 `.maintenance`（不跑）。
+  测试 `LocalMaintenanceTests`（插桩的编排器与引擎：导入与结算从不同时在里面、结算进出之间库的行数不变；导入期间的前台 / 解锁 / BG /
+  观察者 / 回填一个都不跑；8 种先后的并发交错；在飞的挂住 → `pipelinesBusy` 一行不写；墓碑在 → `erasurePending` 库、App Group、
+  引擎都没碰；导入在飞时开始删除 → 排空等它做完；导入等排空时开始删除 → 拒绝；锁定时导入、解锁后与未锁定时导入的引擎状态逐字节相同；
+  两个维护先来先办；等交接的进入被维护拒掉）。
+- **不经闸的场景写入（R-P5-B16）**：先复现——结束会话的场景写入读过结算后挂住，「断开 WHOOP 并删除数据」整个做完，再放开：删除之后
+  库里有一行由删掉的结算算出的快照（没有栅栏时 `ErasureWriteFenceTests` 红）；同一处的 HR_base 缓存也会写回 App Group。修法见裁定。
+  测试 `ErasureWriteFenceTests`（写入落在删除做完之后 / 删除进行中（库已删、墓碑在）都丢掉；保留历史的断开照写；删除全部数据时
+  `forgetFocusSession` 与栅栏一起、库里一行不剩；HR_base 缓存不写回；票的语义）。
+- **R-P5-B12 补（墓碑只清自己做完的）**：做的时候墓碑被合并成更强的请求（断开进行中又点了删除全部数据、启动续做与设置页同时），原先
+  做完的那次无条件清墓碑，排在后面的那次读不到墓碑、什么也不做——设置页报「已删除」，库一行没删。改为只在墓碑仍是自己那个请求时清。
+  测试 `DataErasureTests.upgradedTombstoneSurvivesTheWeakerRun`。
+- **日志隐私（R-P5-B17）**：改动逐条——`StoreKitPurchaseStore` 更新流的交易号；`EntitlementService` 权益转换（种类公开、时刻 private）；
+  `UserNotificationScheduler` 预约失败的通知 id；`NotificationCoordinator` 反馈的通知 id、急性通知 id ×2、最新结算周期、红夜周期 ×2、
+  解不开的 engineRun 周期；`ActionService` 最新结算周期、今天的动作的周期、解不开的 engineRun 周期、派生触发阈值 θ₂ / m₃（→ private）；
+  `ActionService+Adoption` 采纳的周期；`ActionEventLog` 三处解不开事件的周期；`ImportReplay` 重放到的周期；`EngineService` 不在库里的周期、
+  全量重放 / 检查点续跑到的周期、补登换设备落在的周期；`SettlementCoordinator` 九处周期号、降级原因（含白天窗口 → private）；
+  `VitalsStore` 三处观测外部 id；`SceneService` 识别的运动结束时刻与 HR_base 值（→ private）；`AgeService` 周更 Δ（→ private）。
+  其余 `.public` 逐条核过：计数、时长、枚举、HTTP 状态、Keychain 账户名、BG 标识符、代号、会话 UUID 与实验单元号（本机随机）。
+
+变异验证（每条单独打上、跑对应 suite、再还原）：(1) 维护不等在飞的通行证 → `LocalMaintenanceTests` 5 个测试红；(2) 进入不理会维护
+（`takePass`、`admit` 的复查、等交接的唤醒、`admits` 四处一起去掉）→ 3 个红（只去掉 `takePass` 那一处时不红：`admit` 拿到通行证之后的
+复查兜住，记为冗余防线）；(3) 维护不问删除 → 2 个红；(4) 维护也认权益 → 锁定导入的测试红；(5) 排空不等维护 → 1 个红；
+(6) 场景快照不经栅栏（原先的行为）→ 删数据的断开那一例红（复现）；(7) HR_base 缓存不经栅栏 → 1 个红；(8) 删除结束不推进纪元 →
+票的语义测试红；(9) 删除开始不推进纪元 → 「删除进行中落下」那一例红；(10) 无条件清墓碑 → 合并墓碑的测试红。
+
+余量：调试页（DEBUG）的「手动结算」直接调编排器与场景服务、不经闸（只在调试构建；场景写入已受栅栏约束）。栅栏之外，不经闸的会话写入
+在删除之后仍可能落一条 `focusSession` / `sceneReload` 事件（挂着删除之前的周期号字符串）：它们记的是此刻发生的事（会话结束、组件
+reload），不是删掉的内容的写回；删除全部数据时由 `forgetFocusSession` 兜住。

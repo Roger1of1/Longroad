@@ -37,7 +37,7 @@ public enum ImportReplay {
             do {
                 if let target = try await store.cycles(from: .distantPast, to: .distantFuture).last {
                     _ = try await engine.run(upTo: target.cycleID, forceReplay: true, earliestChange: nil)
-                    logger.notice("备份导入后已全量重放到周期 \(target.cycleID.rawValue, privacy: .public)")
+                    logger.notice("备份导入后已全量重放到周期 \(target.cycleID.rawValue, privacy: .private(mask: .hash))")
                     return .replayed(target.cycleID)
                 }
             } catch {

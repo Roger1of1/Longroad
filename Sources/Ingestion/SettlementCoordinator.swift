@@ -393,7 +393,7 @@ public actor SettlementCoordinator {
         guard let mainSleep = DayBoundary.mainSleep(for: cycle, recovery: recovery, in: sleeps) else {
             // 周期起始那一觉还没同步到，或 recovery 指向的睡眠不在回看窗口里
             // 且没有入睡时刻相符的候选。规格 4.4 不插值。
-            logger.notice("周期 \(cycle.cycleID.rawValue, privacy: .public) 找不到主睡眠，本次不写入")
+            logger.notice("周期 \(cycle.cycleID.rawValue, privacy: .private(mask: .hash)) 找不到主睡眠，本次不写入")
             try await replayHistoryIfRequired(
                 changes.historyChanged(excludingMainSleep: nil), previous: previousCycle, settling: cycle,
                 earliestChange: changes.earliestChange, at: timestamp
@@ -463,7 +463,7 @@ public actor SettlementCoordinator {
                 return .corrected(cycle.cycleID)
             }
             logger.notice(
-                "周期 \(cycle.cycleID.rawValue, privacy: .public) 的来源已重算但尚未打分，保留既有结算等待下一次触发"
+                "周期 \(cycle.cycleID.rawValue, privacy: .private(mask: .hash)) 的来源已重算但尚未打分，保留既有结算等待下一次触发"
             )
         }
 
@@ -557,12 +557,12 @@ public actor SettlementCoordinator {
             record = try await health.appleDaily(for: previous.cycleID, window: window)
         } catch HealthSourceError.protectedDataUnavailable {
             logger.notice(
-                "周期 \(previous.cycleID.rawValue, privacy: .public) 的 Apple 白天聚合读不到：设备锁定，本次不写结算"
+                "周期 \(previous.cycleID.rawValue, privacy: .private(mask: .hash)) 的 Apple 白天聚合读不到：设备锁定，本次不写结算"
             )
             return DaytimeSummary(heartBuckets: nil, degradation: nil, requiresReplay: false, protectedDataLocked: true)
         } catch {
             logger.error(
-                "周期 \(previous.cycleID.rawValue, privacy: .public) 的 Apple 白天聚合读取失败：\(String(describing: error), privacy: .public)"
+                "周期 \(previous.cycleID.rawValue, privacy: .private(mask: .hash)) 的 Apple 白天聚合读取失败：\(String(describing: error), privacy: .public)"
             )
             return DaytimeSummary(
                 heartBuckets: nil,
@@ -598,12 +598,12 @@ public actor SettlementCoordinator {
         do {
             let output = try await engine.run(upTo: cycle.cycleID, forceReplay: forceReplay, earliestChange: earliestChange)
             if output == nil {
-                logger.notice("引擎没有为周期 \(cycle.cycleID.rawValue, privacy: .public) 产出输出，标签为空")
+                logger.notice("引擎没有为周期 \(cycle.cycleID.rawValue, privacy: .private(mask: .hash)) 产出输出，标签为空")
             }
             return EngineOutcome(output: output, failed: false)
         } catch {
             logger.error(
-                "周期 \(cycle.cycleID.rawValue, privacy: .public) 的引擎运行失败：\(String(describing: error), privacy: .public)"
+                "周期 \(cycle.cycleID.rawValue, privacy: .private(mask: .hash)) 的引擎运行失败：\(String(describing: error), privacy: .public)"
             )
             try await store.recordDegradation(
                 cycleID: cycle.cycleID, key: SettlementDegradation.engineFailed,
@@ -623,7 +623,7 @@ public actor SettlementCoordinator {
     ) async throws {
         guard historyChanged, let previous else { return }
         logger.notice(
-            "周期 \(cycle.cycleID.rawValue, privacy: .public) 本次不结算但历史已变，引擎先重放到上一周期 \(previous.cycleID.rawValue, privacy: .public)"
+            "周期 \(cycle.cycleID.rawValue, privacy: .private(mask: .hash)) 本次不结算但历史已变，引擎先重放到上一周期 \(previous.cycleID.rawValue, privacy: .private(mask: .hash))"
         )
         _ = try await runEngine(cycle: previous, forceReplay: true, earliestChange: earliestChange, at: timestamp)
     }
@@ -635,7 +635,7 @@ public actor SettlementCoordinator {
         try await store.recordDegradation(
             cycleID: cycle.cycleID, key: degradation.key, reason: degradation.reason, at: timestamp
         )
-        logger.notice("[\(degradation.key, privacy: .public)] \(degradation.reason, privacy: .public)")
+        logger.notice("[\(degradation.key, privacy: .public)] \(degradation.reason, privacy: .private)")
     }
 
     /// 写结算（28 字段）。阶段 2 只落骨架；阶段 3 Task 11 起先让年龄引擎结算（`age`），把 `AgeSettlement` 展开：
@@ -903,7 +903,7 @@ extension SettlementCoordinator {
             let sleeps = try await store.sleeps(from: cycle.start.addingTimeInterval(-Self.lookbackWindow), to: .distantFuture)
             let daytime = try await ingestPreviousDaytime(settling: cycle, previous: previous, sleeps: sleeps, at: timestamp)
             guard daytime.requiresReplay, let previous else { return }
-            logger.notice("静默期：上一周期 \(previous.cycleID.rawValue, privacy: .public) 的 Apple 白天补齐了，引擎续跑")
+            logger.notice("静默期：上一周期 \(previous.cycleID.rawValue, privacy: .private(mask: .hash)) 的 Apple 白天补齐了，引擎续跑")
             _ = try await runEngine(cycle: cycle, forceReplay: true, earliestChange: previous.start, at: timestamp)
         } catch {
             logger.error("静默期本地重聚合失败：\(String(describing: error), privacy: .public)")

@@ -123,7 +123,7 @@ public actor NotificationCoordinator {
         let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "notification-decisions")
         try await confirmDeliveredWeekly(store: store, defaults: defaults, at: at)
         guard let record = try await sentRecords(store: store).last(where: { $0.id == notificationID }) else {
-            logger.notice("反馈的通知 \(notificationID, privacy: .public) 不在已送出记录里，忽略")
+            logger.notice("反馈的通知 \(notificationID, privacy: .private(mask: .hash)) 不在已送出记录里，忽略")
             return nil
         }
         let kind: String
@@ -172,7 +172,7 @@ public actor NotificationCoordinator {
             guard let settled = try await store.latestSettlement()?.cycleID else { return }
             let nights = try await recentNights(at: at)
             guard let tonight = nights.first(where: { $0.cycleID == settled }) else {
-                logger.notice("最新结算的周期 \(settled, privacy: .public) 没有引擎输出，急性不决定")
+                logger.notice("最新结算的周期 \(settled, privacy: .private(mask: .hash)) 没有引擎输出，急性不决定")
                 return
             }
             let delivered = try await Self.sentRecords(store: store)
@@ -181,12 +181,12 @@ public actor NotificationCoordinator {
             )
             guard case .deliver(let record) = decision else {
                 if case .none(let reason) = decision, tonight.isRed {
-                    logger.notice("红夜 \(tonight.cycleID, privacy: .public) 不推送：\(reason, privacy: .public)")
+                    logger.notice("红夜 \(tonight.cycleID, privacy: .private(mask: .hash)) 不推送：\(reason, privacy: .public)")
                 }
                 return
             }
             guard await gate.permitAcuteRed(on: record.deliverAt) else {
-                logger.notice("红夜 \(tonight.cycleID, privacy: .public) 被急性日上限挡下")
+                logger.notice("红夜 \(tonight.cycleID, privacy: .private(mask: .hash)) 被急性日上限挡下")
                 return
             }
             try await store.appendEvent(
@@ -194,7 +194,7 @@ public actor NotificationCoordinator {
                 detail: try CanonicalJSON.encode(record), at: at
             )
             await scheduler.schedule([Self.requestSpec(record, isTimeSensitive: true, language: language)])
-            logger.notice("急性通知 \(record.id, privacy: .public)（\(record.kind.rawValue, privacy: .public)）已预约")
+            logger.notice("急性通知 \(record.id, privacy: .private(mask: .hash))（\(record.kind.rawValue, privacy: .public)）已预约")
         } catch {
             logger.error("急性通知决定失败：\(String(describing: error), privacy: .public)")
         }
@@ -207,7 +207,7 @@ public actor NotificationCoordinator {
         var latest: [String: AcuteNight] = [:]
         for event in events {
             guard let digest = try? Self.engineRunDecoder.decode(EngineRunDigest.self, from: event.detail) else {
-                logger.notice("engineRun 事件解不开，跳过（周期 \(event.cycleID, privacy: .public)）")
+                logger.notice("engineRun 事件解不开，跳过（周期 \(event.cycleID, privacy: .private(mask: .hash))）")
                 continue
             }
             latest[digest.cycleID.rawValue] = AcuteNight(
@@ -239,7 +239,7 @@ public actor NotificationCoordinator {
                     existing.contains { (try? CanonicalJSON.decode(NotificationRevision.self, from: $0.detail))?.notificationID == id } ? nil : detail
                 }
                 guard written != nil else { continue }
-                logger.notice("急性通知 \(record.id, privacy: .public) 改写为短暂扰动（R3）")
+                logger.notice("急性通知 \(record.id, privacy: .private(mask: .hash)) 改写为短暂扰动（R3）")
             }
         } catch {
             logger.error("R3 通知改写失败：\(String(describing: error), privacy: .public)")
