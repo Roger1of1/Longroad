@@ -920,8 +920,12 @@ final class AppEnvironment {
             store: store, engine: engine, health: health, defaults: defaults, profile: newProfile, lifeTable: lifeTable, now: now,
             calendar: calendar
         )
-        // 阶段 7 Task 19：数据产品的服务（补齐当天的报告、升版重算历史报告、详情层读口）。持有引擎服务，随它重建。
-        let insights = InsightsService(store: store, engine: engine, preferences: defaults, now: now)
+        // 阶段 7 Task 19：数据产品的服务（补齐当天的报告、升版重算历史报告、详情层读口；Task 23 的图表序列按档案的基线选项与居住地假日表）。
+        // 持有引擎服务，随它重建。
+        let insights = InsightsService(
+            store: store, engine: engine, preferences: defaults, now: now,
+            baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
+        )
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },

@@ -77,7 +77,8 @@ let package = Package(
         // HealthKit / os / SwiftUI，包内不读时钟、不用 `Calendar.current` / `TimeZone.current`、不用系统随机源（`InsightsSourceGuardTests` 扫源码）。
         // 不依赖 Experiment / ActionEngine / SceneEngine：它们的状态由 AppCore 映射成中立的输入事实。
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
-        .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine"]),
+        // 阶段 7 Task 23：加 TestSupport（400 天图表序列的性能测试打 `.slowGate`）。
+        .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
         .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore", "TestSupport"]),
         .target(name: "FocusSession", dependencies: ["VitalsCore"]),
         .testTarget(name: "FocusSessionTests", dependencies: ["FocusSession", "VitalsCore"]),

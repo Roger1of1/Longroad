@@ -68,6 +68,23 @@ struct DataProductSectionTests {
         #expect(!section.contains("rMSSD") && !section.contains("bpm"), "只列比例与次数")
     }
 
+    @Test("第 12 节：各指标近 12 个月的图表序列——16 个指标各一行，覆盖率与摘要判定（本机全量重放的输出按库重建），只列比例与类别")
+    func seriesCoverage() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        try await SyntheticWhoop.documented(days: 70).ingest(into: store)
+        let dataset = try await InspectStoreLoader.load(from: store, source: .inMemory)
+        let analysis = InspectAnalysis(
+            dataset: dataset, options: InspectOptions(sex: .male, ageYears: 35, seed: 7, calibrationSimulations: 200, includesForecastSweep: false)
+        )
+        let section = DataProductSection.render(analysis)
+        #expect(section.contains("### 图表序列：近 12 个月的覆盖率与摘要判定"))
+        for metric in MetricID.allCases {
+            #expect(section.contains("| \(metric.rawValue) | "), "\(metric)")
+        }
+        let hrvRow = try #require(section.split(separator: "\n").first { $0.hasPrefix("| hrv | ") })
+        #expect(hrvRow.contains("（") && hrvRow.contains("%"), "覆盖率只列天数与占比")
+    }
+
     @Test("第 12 节：库里没有报告（阶段 7 之前的库）→ 一句说明")
     func noReports() async throws {
         let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))

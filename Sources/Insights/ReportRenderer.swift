@@ -7,7 +7,7 @@ public enum ReportRenderer {
 
     /// 目录（T19–T25 往里加句子）。
     public static func catalog() -> [CopyEntry] {
-        ReportCopy.catalog + ReportCopy.revisionCatalog + ReportCopy.feelCatalog
+        ReportCopy.catalog + ReportCopy.revisionCatalog + ReportCopy.feelCatalog + ReportCopy.seriesCatalog
     }
 
     /// 一份报告的句子，按固定顺序：haze 原因、置信、基线暂定、身体不适、常见的日常原因、感觉与今晨判断的对照（Task 22）、修订（Task 19）。

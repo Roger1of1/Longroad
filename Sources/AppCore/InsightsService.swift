@@ -23,18 +23,25 @@ import VitalsCore
 /// 读库或落事件失败只记日志、不向上抛（触发是尽力而为，下一次结算会再来）。时刻只经注入的 `now`。
 public actor InsightsService {
 
-    private let store: VitalsStore
-    private let sources: InsightsSources
+    let store: VitalsStore
+    let sources: InsightsSources
     /// App Group 偏好（T7 的「关闭身体年龄」等在这里读；Task 19 只随签名带着）。
     private let preferences: SharedDefaults
     private let now: @Sendable () -> Date
-    private let logger = Logger(subsystem: "com.longroad.app", category: "insights")
+    let logger = Logger(subsystem: "com.longroad.app", category: "insights")
     /// 本进程查过升版重算没有（类型注释第 2 条）。
     private var historyChecked = false
 
-    /// 生产装配（计划 Task 19 的签名）：外部量走 `InsightsSources.live`。
-    public init(store: VitalsStore, engine: EngineService, preferences: SharedDefaults, now: @escaping @Sendable () -> Date) {
-        self.init(store: store, sources: .live(engine: engine, preferences: preferences), preferences: preferences, now: now)
+    /// 生产装配（计划 Task 19 的签名；Task 23 加档案的基线选项与假日表，缺省与男性档案、只判星期相同）：外部量走 `InsightsSources.live`。
+    public init(
+        store: VitalsStore, engine: EngineService, preferences: SharedDefaults, now: @escaping @Sendable () -> Date,
+        baselineOptions: BaselineOptions = .standard, holidays: HolidayCalendar = .weekdayOnly
+    ) {
+        self.init(
+            store: store,
+            sources: .live(engine: engine, preferences: preferences, baselineOptions: baselineOptions, holidays: holidays),
+            preferences: preferences, now: now
+        )
     }
 
     /// 外部量由调用方给（测试注入假的）。
