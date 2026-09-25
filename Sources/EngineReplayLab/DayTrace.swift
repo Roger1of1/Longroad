@@ -54,6 +54,9 @@ public struct DayTrace: Sendable, Equatable {
     public let featuresWithoutOutput: Set<FeatureKey>
     /// 当天 ln rMSSD 的 d_t（`features[.lnRMSSD].deviationFromLevel`；无观测为 nil）。动作 D 的「单夜骤降」来源用（`SlopeTierTally`）。
     public let lnRMSSDDeviation: Double?
+    /// 长期层激活的日子里，ln rMSSD 专用趋势滤波器当天的斜率后验与长期层评估的其余输入（裁定 R-F3 的网格离线重评用，`HRVTrendSample`）。
+    /// 未激活或状态布局不符为 nil。
+    public let hrvTrend: HRVTrendSample?
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -62,7 +65,7 @@ public struct DayTrace: Sendable, Equatable {
         threshold: Double, hasContextLabel: Bool, resetBeforeStep: Bool, kiviniemiTrigger: Bool, band: BandPosition,
         longTermFindings: [LongTermFinding], behaviorFindings: [BehaviorFinding], calibration: ARCalibrationResult?,
         activePhi: Double?, rhrLevel: Double? = nil, spo2Level: Double? = nil, featuresWithoutOutput: Set<FeatureKey> = [],
-        lnRMSSDDeviation: Double? = nil
+        lnRMSSDDeviation: Double? = nil, hrvTrend: HRVTrendSample? = nil
     ) {
         self.row = row
         self.night = night
@@ -93,6 +96,7 @@ public struct DayTrace: Sendable, Equatable {
         self.spo2Level = spo2Level
         self.featuresWithoutOutput = featuresWithoutOutput
         self.lnRMSSDDeviation = lnRMSSDDeviation
+        self.hrvTrend = hrvTrend
     }
 
     /// 当夜确认层越阈（有残差、层已激活、统计量 > h × R0 倍数）。与 `UnivariateCUSUM.step` 的 `isOverThreshold` 同一判据。

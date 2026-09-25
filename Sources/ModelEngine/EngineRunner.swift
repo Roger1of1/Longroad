@@ -19,18 +19,21 @@ public enum EngineRunner {
     /// `levelFreezeCapDays`：确认层统计量连续 > 0 期间冻结 DLM 水平的上限天数（规格 7.1，控制者裁定 R4-5-1；语义见
     /// `UnivariateCUSUM.step`）。生产调用方不传，取 `EngineParameters.CUSUM.levelFreezeCapDays`（28 天，ModelEngine 2.7.0）；
     /// 别的值只给回放实验室的变体与测试。nil = 不设上限（2.6.0 的规则，逐位相同）。
+    /// `longTermTrend`：长期层专用趋势滤波器所评估的键（ln rMSSD）的四个旋钮（规格 7.2，裁定 R-F3，`LongTermTrendSettings`）。
+    /// 生产调用方不传，取 `.production`；别的值只给回放实验室的网格与测试。`.rulingF2` 与 2.11.0 逐位相同。
     public static func replay(
         rows: [FeatureRow],
         profile: UserProfile,
         seed: UInt64,
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil,
-        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
+        longTermTrend: LongTermTrendSettings = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var memo = CalibrationMemo()
         return replay(
             rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
-            memo: &memo, levelFreezeCapDays: levelFreezeCapDays
+            memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend
         )
     }
 
@@ -43,18 +46,23 @@ public enum EngineRunner {
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil,
         memo: inout CalibrationMemo,
-        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
+        longTermTrend: LongTermTrendSettings = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
         )
         // 运行内复用的派生量与缓存（不进快照）：整段重放只建一次；δ_level 选定或冷启动重置后由第 6 步就地重建模型。
-        var context = EngineRunContext(profile: snapshot.profile, discountSelection: snapshot.discountSelection)
+        var context = EngineRunContext(
+            profile: snapshot.profile, discountSelection: snapshot.discountSelection,
+            longTermTrendDiscount: longTermTrend.trendDiscount
+        )
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
             outputs.append(advance(
-                &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays
+                &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays,
+                longTermTrend: longTermTrend
             ))
         }
         return (snapshot: snapshot, outputs: outputs)
@@ -62,37 +70,47 @@ public enum EngineRunner {
 
     /// 增量：在快照上推进一天。与 replay 的对应天逐位相同。档案取 `snapshot.profile`（R-14-2）。
     /// `rows[t]` 越界是编程错误（数组下标 trap，R-3-7 同一处理）。
-    /// `levelFreezeCapDays` 同 `replay`：同一条快照逐日推进时必须始终传同一个值（增量 = 全量只在同一上限下成立）。
+    /// `levelFreezeCapDays` 与 `longTermTrend` 同 `replay`：同一条快照逐日推进时必须始终传同一个值（增量 = 全量只在同一设置下成立）。
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int,
-        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
+        longTermTrend: LongTermTrendSettings = .production
     ) -> DailyEngineOutput {
         var memo = CalibrationMemo()
-        return advance(&snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays)
+        return advance(
+            &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend
+        )
     }
 
     /// 同上，AR(1) 校准经 `memo` 记忆化（见带 `memo` 的 `replay`）。结果与不带备忘的 `advance` 逐位相同。
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo,
-        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays
+        levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
+        longTermTrend: LongTermTrendSettings = .production
     ) -> DailyEngineOutput {
-        var context = EngineRunContext(profile: snapshot.profile, discountSelection: snapshot.discountSelection)
+        var context = EngineRunContext(
+            profile: snapshot.profile, discountSelection: snapshot.discountSelection,
+            longTermTrendDiscount: longTermTrend.trendDiscount
+        )
         return advance(
-            &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays
+            &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays,
+            longTermTrend: longTermTrend
         )
     }
 
     // MARK: - 流水线本体
 
     /// 一天的流水线。`context` 是运行内复用、不进快照的派生量与缓存（`EngineRunContext`），必须按 `snapshot.profile`
-    /// 与同一份 `rows` 建；`memo` 是跨运行的校准备忘；`levelFreezeCapDays` 见 `replay`。
+    /// 与同一份 `rows` 建（专用趋势滤波器的折扣取 `longTermTrend.trendDiscount`）；`memo` 是跨运行的校准备忘；
+    /// `levelFreezeCapDays`、`longTermTrend` 见 `replay`。
     static func advance(
         _ snapshot: inout EngineSnapshot,
         rows: [FeatureRow],
         at t: Int,
         context: inout EngineRunContext,
         memo: inout CalibrationMemo,
-        levelFreezeCapDays: Int?
+        levelFreezeCapDays: Int?,
+        longTermTrend: LongTermTrendSettings = .production
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
@@ -317,13 +335,17 @@ public enum EngineRunner {
             kiviniemiTrigger = swcStep.kiviniemiDailyTrigger
         }
 
-        // 第 8 步：长期层（规格 7.2，每 28 天；R-12-1；2.11.0 起含 ln rMSSD，裁定 R-F2）。
-        // sampleCount56Days = 56 天窗内按有效标签 observationValue 非 nil 的行数。
+        // 第 8 步：长期层（规格 7.2，每 28 天；R-12-1；2.11.0 起含 ln rMSSD，裁定 R-F2；ln rMSSD 的节拍、可信水平与幅度门取
+        // `LongTermTrendSettings`，生产保留 R-F2 的值，裁定 R-F3）。
+        // sampleCount56Days = 56 天窗内按有效标签 observationValue 非 nil 的行数（`longTermSampleCount`）。
         var longTermFindings: [LongTermFinding] = []
         let longTermDue = snapshot.lastLongTermEvalDay
             .map { t - $0 >= EngineParameters.LongTerm.evaluationIntervalDays } ?? true
-        if active.longTerm, longTermDue {
-            let windowStart = max(0, t - (EngineParameters.LongTerm.cumulativeWindowDays - 1))
+        // 专用趋势滤波器的键（ln rMSSD）在整体评估日之外，距上次整体评估的天数是它节拍的整数倍时加评（`LongTermTrendSettings`）；
+        // 相位跟着整体评估走，不另存状态。节拍 28（2.11.0）时只在整体评估日评，与 2.11.0 逐位相同。
+        let interimDue = !longTermDue
+            && (snapshot.lastLongTermEvalDay.map { longTermTrend.isEvaluationDay(daysSinceLayerEvaluation: t - $0) } ?? false)
+        if active.longTerm, longTermDue || interimDue {
             // WHOOP 硬件更换后不另设静默期（2.6.0 撤掉 Task 4 的 70 天补丁）：×10 只加在水平那一格（R4-4-1），趋势斜率不吸收设备阶跃，
             // +8 / +12 / −8 bpm 的阶跃在更换后 120 天内不被报成 8 周累计变化（−12 bpm 在真实量级噪声下处于 MCID 边缘，见 2.6.0 版本说明与
             // `HardwareChangeEngineTests`）。重新初始化后「校准中」的键不评估（2.9.0，规格 12）：8 周窗要整个落在重新初始化之后，
@@ -333,33 +355,40 @@ public enum EngineRunner {
             for key in Runner.longTermKeys {
                 let state: DLMState
                 let spec: DLMSpec
+                let credibleLevel: Double
+                let magnitudeGate: LongTermTrendSettings.MagnitudeGate
                 if EngineParameters.LongTerm.trendFilterKeys.contains(key) {
                     guard let trend = snapshot.longTermTrends[key], !trend.stateGuard.isRecalibrating(at: t) else { continue }
                     state = trend.filter.dlm
                     spec = context.longTermTrendModel(for: key).spec
+                    credibleLevel = longTermTrend.credibleLevel
+                    magnitudeGate = longTermTrend.magnitudeGate
                 } else {
+                    // 加评日只评专用滤波器的键；另三个特征照规格 7.2：每 28 天、90% 可信区间、|Δ̂| > max(MDC95_week, MCID)。
+                    guard longTermDue else { continue }
                     guard !(recalibrating?.contains(key) ?? false), let filter = snapshot.filters[key] else { continue }
                     state = filter.dlm
                     spec = context.model(for: key).spec
-                }
-                var sampleCount = 0
-                for s in windowStart...t {
-                    let candidate = s == t ? todayRow : relabelledRow(rows: rows, at: s, relabels: snapshot.relabels)
-                    if FeatureFilter.observationValue(key: key, row: candidate) != nil {
-                        sampleCount += 1
-                    }
+                    credibleLevel = EngineParameters.LongTerm.credibleLevel
+                    magnitudeGate = .mdcAndMCID
                 }
                 if let finding = LongTermChangeTest.evaluate(
                     key: key,
                     state: state,
                     spec: spec,
-                    sampleCount56Days: sampleCount,
-                    dayIndex: t
+                    sampleCount56Days: longTermSampleCount(
+                        key: key, rows: rows, at: t, todayRow: todayRow, relabels: snapshot.relabels
+                    ),
+                    dayIndex: t,
+                    credibleLevel: credibleLevel,
+                    magnitudeGate: magnitudeGate
                 ) {
                     longTermFindings.append(finding)
                 }
             }
-            snapshot.lastLongTermEvalDay = t
+            if longTermDue {
+                snapshot.lastLongTermEvalDay = t
+            }
         }
 
         // 第 9 步：行为层（规格 7.3，每周；R-13-1）。周序号按起床日（R-1-1 规则 4，白天特征的日历锚点）的 ISO 周；
@@ -452,6 +481,31 @@ public enum EngineRunner {
     private static func relabelledRow(rows: [FeatureRow], at s: Int, relabels: [Int: ContextLabel]) -> FeatureRow {
         guard let relabel = relabels[s] else { return rows[s] }
         return rows[s].adding(labels: [relabel])
+    }
+
+    /// 长期层的样本数（规格 7.2 / R-12-1）：第 t 天往回 56 天窗（`cumulativeWindowDays`，含 t）内该特征按有效标签
+    /// `FeatureFilter.observationValue` 非 nil 的行数。之前的行按当前改标（`relabels`）加标签，第 t 行取当夜的 `todayRow`
+    ///（行标签 ∪ 急性层当夜追加）。
+    private static func longTermSampleCount(
+        key: FeatureKey, rows: [FeatureRow], at t: Int, todayRow: FeatureRow, relabels: [Int: ContextLabel]
+    ) -> Int {
+        let windowStart = max(0, t - (EngineParameters.LongTerm.cumulativeWindowDays - 1))
+        var sampleCount = 0
+        for s in windowStart...t {
+            let candidate = s == t ? todayRow : relabelledRow(rows: rows, at: s, relabels: relabels)
+            if FeatureFilter.observationValue(key: key, row: candidate) != nil {
+                sampleCount += 1
+            }
+        }
+        return sampleCount
+    }
+
+    /// 同上，给回放实验室离线重评长期层（裁定 R-F3 的网格）：`advance` 之后以快照的 `relabels` 与当天输出的 `labels`
+    ///（= 第 8 步的 `todayRow.labels`）调用，与第 8 步看到的逐位相同。
+    public static func longTermSampleCount(
+        key: FeatureKey, rows: [FeatureRow], at t: Int, todayLabels: Set<ContextLabel>, relabels: [Int: ContextLabel]
+    ) -> Int {
+        longTermSampleCount(key: key, rows: rows, at: t, todayRow: rows[t].adding(labels: todayLabels), relabels: relabels)
     }
 
     // MARK: - 私有：确认层次要通道门（规格 7.1，ModelEngine 2.2.0；2.3.0 起 R4 热夜的皮温不算）

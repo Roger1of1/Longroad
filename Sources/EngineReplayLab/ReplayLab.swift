@@ -118,7 +118,13 @@ public enum ReplayLab {
             slopeTiers: slopeTiers,
             hrvChanges: hrvChanges,
             hrvLongTerm: hrvLongTerm,
-            hrvVariants: hrvVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally)
+            hrvVariants: hrvVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
+            hrvTuning: HRVTuningGrid.tallies(user: user, configuration: configuration, productionTraces: traces, memo: &memo),
+            hrvWander: Dictionary(uniqueKeysWithValues: HRVWander.Shape.allCases.compactMap { shape in
+                configuration.scenarios.contains(ReplayScenario(effects: .none, data: shape.dataVariant))
+                    ? (shape, HRVWanderTally(wander: HRVWander.generate(for: user, shape: shape)))
+                    : nil
+            })
         )
     }
 

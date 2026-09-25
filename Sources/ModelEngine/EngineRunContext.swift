@@ -14,15 +14,19 @@ struct EngineRunContext {
     /// 收集期影子滤波器的 DLM 派生量：键 → δ → 模型。只为 `discountSelection.shadows` 里出现的 (键, δ) 建。
     private var shadowModels: [FeatureKey: [Double: DLMModel]] = [:]
     private let profile: UserProfile
-    /// 长期层专用趋势滤波器的 DLM 派生量（裁定 R-F2）：`EngineParameters.LongTerm.trendFilterKeys` 各一份，只由档案决定
-    ///（趋势块不重选，建一次用到底）。
+    /// 长期层专用趋势滤波器的 DLM 派生量（裁定 R-F2）：`EngineParameters.LongTerm.trendFilterKeys` 各一份，只由档案与趋势折扣决定
+    ///（趋势块不重选，建一次用到底；折扣取 `LongTermTrendSettings.trendDiscount`，裁定 R-F3）。
     private let longTermTrendModels: [FeatureKey: DLMModel]
+    private let longTermTrendDiscount: Double
     /// 校准残差备忘：第 s 天只算 RHR 通道的基线 z（nil 也记）。见 `calibrationZ(at:compute:)`。
     private var calibrationZ: [Int: Double?] = [:]
 
     /// `discountSelection` 为 nil 时全部键按 δ_level = 0.97 建（与 2.5.0 相同，测试用）。引擎按快照的选择状态建：
-    /// 已选定的键用选定的 δ，收集期的影子各建一份。
-    init(profile: UserProfile, discountSelection: DiscountSelectionState? = nil) {
+    /// 已选定的键用选定的 δ，收集期的影子各建一份。`longTermTrendDiscount`：专用趋势滤波器的首块折扣（`LongTermTrendSettings`）。
+    init(
+        profile: UserProfile, discountSelection: DiscountSelectionState? = nil,
+        longTermTrendDiscount: Double = LongTermTrendSettings.production.trendDiscount
+    ) {
         self.profile = profile
         var models: [FeatureKey: DLMModel] = [:]
         var levelDiscounts: [FeatureKey: Double] = [:]
@@ -35,9 +39,12 @@ struct EngineRunContext {
         self.levelDiscounts = levelDiscounts
         var longTermTrendModels: [FeatureKey: DLMModel] = [:]
         for key in EngineParameters.LongTerm.trendFilterKeys {
-            longTermTrendModels[key] = DLMModel(spec: FeatureModelSpecs.longTermTrendSpec(for: key, profile: profile))
+            longTermTrendModels[key] = DLMModel(
+                spec: FeatureModelSpecs.longTermTrendSpec(for: key, profile: profile, trendDiscount: longTermTrendDiscount)
+            )
         }
         self.longTermTrendModels = longTermTrendModels
+        self.longTermTrendDiscount = longTermTrendDiscount
         if let discountSelection {
             synchronize(with: discountSelection)
         }
@@ -52,7 +59,9 @@ struct EngineRunContext {
 
     /// 该键长期层专用趋势滤波器的 DLM 派生量（R-F2）。`init` 已为 `trendFilterKeys` 建好；取不到时按档案现建，结果相同。
     func longTermTrendModel(for key: FeatureKey) -> DLMModel {
-        longTermTrendModels[key] ?? DLMModel(spec: FeatureModelSpecs.longTermTrendSpec(for: key, profile: profile))
+        longTermTrendModels[key] ?? DLMModel(
+            spec: FeatureModelSpecs.longTermTrendSpec(for: key, profile: profile, trendDiscount: longTermTrendDiscount)
+        )
     }
 
     /// 该键 δ_level = `levelDiscount` 的影子的 DLM 派生量。`synchronize` 已为快照里的影子建好；取不到时现建，结果相同。

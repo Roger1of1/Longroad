@@ -152,14 +152,21 @@ public enum FeatureModelSpecs {
     // MARK: - 长期层专用趋势滤波器（裁定 R-F2，ModelEngine 2.11.0）
 
     /// `EngineParameters.LongTerm.trendFilterKeys` 的长期层专用滤波器布局：日常布局的首块 `.level` 换成
-    /// `.trend(discount: trendDiscount)`（规格 7.2「第 5 节 DLM 加局部线性趋势状态」，与睡眠 RHR 同一折扣），回归块、月经 Fourier 块、
+    /// `.trend(discount: trendDiscount)`（规格 7.2「第 5 节 DLM 加局部线性趋势状态」），回归块、月经 Fourier 块、
     /// 观测方差折扣、稳健自由度与裁剪都与日常布局相同。ln rMSSD：trend + regression(3) = 5 维，女性有经期记录 + fourier(2 阶) = 9 维
     ///（与睡眠 RHR 同形）。首块本来就是趋势的键原样返回日常布局。
-    public static func longTermTrendSpec(for key: FeatureKey, profile: UserProfile) -> DLMSpec {
+    ///
+    /// `trendDiscount`：趋势块折扣，缺省 `EngineParameters.LongTerm.trendFilterDiscount`（0.97，与睡眠 RHR 的 `P.trendDiscount` 同值；
+    /// 裁定 R-F3 的网格回放后保留，`LongTermTrendSettings`）；回放实验室的网格传别的值。
+    /// 只进首块，布局（维度、块顺序）与先验不随它变。
+    public static func longTermTrendSpec(
+        for key: FeatureKey, profile: UserProfile,
+        trendDiscount: Double = EngineParameters.LongTerm.trendFilterDiscount
+    ) -> DLMSpec {
         let daily = spec(for: key, profile: profile)
         guard case .level? = daily.blocks.first else { return daily }
         var blocks = daily.blocks
-        blocks[0] = .trend(discount: P.trendDiscount)
+        blocks[0] = .trend(discount: trendDiscount)
         return DLMSpec(
             blocks: blocks, varianceDiscount: daily.varianceDiscount, robustDF: daily.robustDF, residualClip: daily.residualClip
         )

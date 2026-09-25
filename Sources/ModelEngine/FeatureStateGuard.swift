@@ -41,8 +41,8 @@ public struct FeatureStateGuard: Sendable, Equatable, Codable {
         checkpoints.last { t - $0.day >= P.minimumCheckpointAgeDays }
     }
 
-    /// 第 t 行是否仍在重新初始化之后的「校准中」。
-    func isRecalibrating(at t: Int) -> Bool {
+    /// 第 t 行是否仍在重新初始化之后的「校准中」。public 给回放实验室离线重评长期层（裁定 R-F3 的网格，与引擎第 8 步同一判据）。
+    public func isRecalibrating(at t: Int) -> Bool {
         reinitializedAtDay.map { t - $0 < P.recalibrationDays } ?? false
     }
 }

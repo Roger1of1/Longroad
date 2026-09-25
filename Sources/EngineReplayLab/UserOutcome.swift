@@ -41,6 +41,10 @@ public struct UserOutcome: Sendable, Equatable {
     public let hrvLongTerm: HRVLongTermTally
     /// 长期层 ln rMSSD 的反事实（在引擎发现上收紧）。
     public let hrvVariants: [HRVLongTermVariant: HRVVariantTally]
+    /// 裁定 R-F3 的网格：每个 `LongTermTrendSettings` 的误报、推送与检出（配置的 `hrvTuningGrid` 为空时为空）。
+    public let hrvTuning: [LongTermTrendSettings: HRVTuningTally]
+    /// 两种 ln rMSSD 慢波动本身的幅度、时间尺度与 8 周前后差（配置里有对应空跑时）。
+    public let hrvWander: [HRVWander.Shape: HRVWanderTally]
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -52,7 +56,8 @@ public struct UserOutcome: Sendable, Equatable {
         freezeCapVariants: [LevelFreezeCapVariant: FreezeCapTally] = [:],
         featureOutages: [ReplayScenario: FeatureOutage] = [:],
         slopeTiers: [ReplayScenario: SlopeTierTally] = [:], hrvChanges: [HRVChangeOutcome] = [],
-        hrvLongTerm: HRVLongTermTally = HRVLongTermTally(), hrvVariants: [HRVLongTermVariant: HRVVariantTally] = [:]
+        hrvLongTerm: HRVLongTermTally = HRVLongTermTally(), hrvVariants: [HRVLongTermVariant: HRVVariantTally] = [:],
+        hrvTuning: [LongTermTrendSettings: HRVTuningTally] = [:], hrvWander: [HRVWander.Shape: HRVWanderTally] = [:]
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -75,5 +80,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.hrvChanges = hrvChanges
         self.hrvLongTerm = hrvLongTerm
         self.hrvVariants = hrvVariants
+        self.hrvTuning = hrvTuning
+        self.hrvWander = hrvWander
     }
 }

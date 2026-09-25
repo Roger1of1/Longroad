@@ -14,10 +14,14 @@ public struct ReplayConfiguration: Sendable, Equatable {
     public var scenarios: [ReplayScenario]
     /// 确认层冻结上限的变体（R4-5-1）：每个 L 让引擎在空跑、急性注入、缓慢 RHR 上升三个场景（配置里有的）上整段重跑。空 = 不评估。
     public var levelFreezeCaps: [LevelFreezeCapVariant]
+    /// 长期层 ln rMSSD 的网格（裁定 R-F3，`HRVTuningGrid`）：每个折扣让引擎在网格场景（配置里有的：四种空跑口径、三个 ln rMSSD 注入）上
+    /// 整段重跑，可信水平、节拍与幅度门离线重评。空 = 不评估。
+    public var hrvTuningGrid: [LongTermTrendSettings]
 
     public init(
         populationSeeds: [UInt64], usersPerSeed: Int, dayRange: ClosedRange<Int>, calibrationSimulations: Int,
-        scenarios: [ReplayScenario], levelFreezeCaps: [LevelFreezeCapVariant] = []
+        scenarios: [ReplayScenario], levelFreezeCaps: [LevelFreezeCapVariant] = [],
+        hrvTuningGrid: [LongTermTrendSettings] = []
     ) {
         precondition(scenarios.contains(.null), "场景里必须有 .null")
         self.populationSeeds = populationSeeds
@@ -26,10 +30,12 @@ public struct ReplayConfiguration: Sendable, Equatable {
         self.calibrationSimulations = calibrationSimulations
         self.scenarios = scenarios.sorted()
         self.levelFreezeCaps = levelFreezeCaps.sorted()
+        self.hrvTuningGrid = Array(Set(hrvTuningGrid)).sorted()
     }
 
-    /// 完整版：3 个种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，全部场景（三种空假设对照、急性注入、
-    /// 两档慢变化 × 生产口径与 Apple 窗旧口径两种口径、缓慢 RHR 上升、ln rMSSD 缓慢下降 / 较快下降 / 回升），与确认层冻结上限的全部候选（R4-5-1）。
+    /// 完整版：3 个种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，全部场景（五种空假设对照——含 ln rMSSD 的两种慢波动口径（R-F3）、急性注入、
+    /// 两档慢变化 × 生产口径与 Apple 窗旧口径两种口径、缓慢 RHR 上升、ln rMSSD 缓慢下降 / 较快下降 / 回升），确认层冻结上限的全部候选（R4-5-1）
+    /// 与长期层 ln rMSSD 的整个网格（R-F3）。
     public static let full = ReplayConfiguration(
         populationSeeds: [20_260_923, 20_260_924, 20_260_925],
         usersPerSeed: 40,
@@ -40,6 +46,8 @@ public struct ReplayConfiguration: Sendable, Equatable {
             ReplayScenario(effects: .none, data: .unroundedRHR),
             ReplayScenario(effects: .none, data: .legacyAppleWindows),
             ReplayScenario(effects: .none, data: .noiseOnly),
+            ReplayScenario(effects: .none, data: .hrvWander),
+            ReplayScenario(effects: .none, data: .hrvWanderSinusoid),
             .acute,
             .slow(.moderate),
             .slow(.large),
@@ -50,7 +58,8 @@ public struct ReplayConfiguration: Sendable, Equatable {
             .hrvFastDecline,
             .hrvRise,
         ],
-        levelFreezeCaps: LevelFreezeCapVariant.catalog
+        levelFreezeCaps: LevelFreezeCapVariant.catalog,
+        hrvTuningGrid: HRVTuningGrid.full
     )
 
     /// 缩小版（测试用）：1 个种子 × 8 人 × 约 2.5 年 ≈ 20 人年，校准 500 条（R-2-4 的测试预算）。

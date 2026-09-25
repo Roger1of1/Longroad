@@ -48,4 +48,24 @@ extension EngineParameters.LongTerm {
     /// 信号、同一标签掩码（TRAVEL 不入滤波、EXOGENOUS / TRANSIENT_IMMUNE 视为缺失、TRAINING 只更新 β）、同一硬件更换 ×10（只加在水平那一格，
     /// R4-4-1，斜率不吸收设备阶跃）、同一 R-4-6 第 15 夜经验均值替换。趋势折扣不重选（与睡眠 RHR 同一理由：长期层误报率在固定 0.97 下校）。
     public static let trendFilterKeys: [FeatureKey] = [.lnRMSSD]
+
+    // MARK: - `trendFilterKeys` 的四个旋钮（`LongTermTrendSettings.production`）
+    //
+    // 裁定 R-F3（2026-09-25，`docs/replay-results.md` 第 15 节）：网格（折扣 0.96–0.99 × 可信水平 80–90% × 节拍 28 / 14 / 7 天 × 幅度门两种，
+    // 加密共 110 个设定；约 300 人年，另加 ln rMSSD 月尺度慢波动空跑）里，满足「ln rMSSD 误报 ≤ 0.40（生产口径）/ ≤ 0.60（慢波动）/ 激活人年、
+    // 长期层合计 ≤ 2、无意义推送 ≤ 5.9」的设定中，−0.12 / 8 周缓慢下降的检出最高是折扣 0.975 · 80% · 28 天 · 规格的幅度门：28% 对 2.11.0 的 20%
+    //（+8 个百分点，扣掉同窗背景 +5；成对多检出 14 次、少检出 5 次），不到任务书「+10 个百分点才算实质改进」的门槛，保留 R-F2 的值。
+    // 能多检出的旋钮都同步抬高误报：慢波动空跑是约束里先撞线的那一条（−0.12 / 8 周只有慢波动 8 周前后差 SD 0.05 的约 2.4 倍）。
+    // 要改这四个值先读第 15 节的 V / W / X 表与校准清单第 46 条（按真实数据的月尺度波动幅度选哪一行）。
+
+    /// 专用趋势滤波器首块（局部线性趋势）的折扣。R-F2 取与睡眠 RHR 同的 0.97；R-F3 保留（0.975 在约束内多检出 1–8 个百分点，0.98 起
+    /// 斜率估计被长记忆稀释、规格的幅度门下检出掉到 10%，0.985 / 0.99 掉到 0–5%）。
+    public static let trendFilterDiscount: Double = 0.97
+    /// 8 周累计变化的可信区间水平。规格 7.2 的 90%；R-F3 保留（80% 在折扣 0.97 下误报 0.54 / 0.86，两条约束都过线）。
+    public static let trendFilterCredibleLevel: Double = 0.90
+    /// 节拍（天，整除 `evaluationIntervalDays`）：距长期层上次整体评估的天数是它的整数倍的日子评估。规格 7.2 的每 4 周；R-F3 保留
+    ///（每 2 周在折扣 0.97 下慢波动空跑误报 0.70，过线；每周 1.42）。
+    public static let trendFilterEvaluationIntervalDays: Int = 28
+    /// 幅度门。规格 7.2 的 max(MDC95_week, MCID)；R-F3 保留（只 MCID 在折扣 0.97 · 90% · 28 天下检出 22%，多 2 个百分点）。
+    public static let trendFilterMagnitudeGate: LongTermTrendSettings.MagnitudeGate = .mdcAndMCID
 }

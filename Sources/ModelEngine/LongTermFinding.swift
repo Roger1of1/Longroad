@@ -12,7 +12,8 @@ public struct LongTermFinding: Sendable, Equatable, Codable {
     public let credibleInterval: ClosedRange<Double>
     /// 按 `EngineParameters.LongTerm.higherIsBetter(for:)` 折算的方向：true 好转、false 恶化。
     public let isImprovement: Bool
-    /// |Δ̂| > MDC95_week。非 nil 返回里恒为 true，保留作发现的自描述。
+    /// |Δ̂| > MDC95_week。规格 7.2 的幅度门（`LongTermTrendSettings.MagnitudeGate.mdcAndMCID`）下非 nil 返回里恒为 true；
+    /// 只要 MCID 的门（`.mcidOnly`，R-F3 网格的候选）下照实记比较结果，可以为 false。保留作发现的自描述。
     public let exceedsMDC: Bool
     /// |Δ̂| > MCID。非 nil 返回里恒为 true。
     public let exceedsMCID: Bool
