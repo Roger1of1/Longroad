@@ -6,9 +6,10 @@ import Foundation
 /// 在它上面「看到越界就停」是允许的可选停止，不膨胀 α。
 ///
 /// 每个仍在随机化的因子（只看主结局 = 自评）：
-/// 1. **一票**：三态为「看起来有帮助」→ +1，「看不出差别或可能反效果」→ −1，且该因子的 n ≥ 60、近 4 周不在衰减（未判算不衰减）；
-///    其它（还在观察、n 不足、衰减、自评结局缺席）→ 0。三态本身已要求 n ≥ 60 且回归里有单元的日 ≥ 56（裁定 R4-9-1），
-///    这里只是再核 n 与衰减。
+/// 1. **一票**：四态为「看起来有帮助」→ +1，「可能反效果」或「大概没差别」→ −1（阶段 7 Task 9，裁定 R-P7-11：两者都固定少动的水平，
+///    规格 9.3 原意），且该因子的 n ≥ 60；方向性的两态还要近 4 周不在衰减（未判算不衰减），「大概没差别」不看衰减（裁定 R-P7-B7）；
+///    其它（还在观察、n 不足、衰减、自评结局缺席）→ 0。四态本身已要求 n ≥ 60、回归里有单元的日 ≥ 56（裁定 R4-9-1）、有效性门不挡，
+///    这里只是再核 n 与衰减（防旧版本或手工构造的分析）。
 /// 2. **计数**：同号累加，0 票或反号即清零 / 从 ∓1 重数。**没有新合格单元的那一周不投票**（裁定 R4-10-1）：该因子在主结局里
 ///    处理列非 0 的行中最晚的单元起点不晚于上次计票时（`newDataThrough`）——一周没读书，那周的分析只是把上周的数据再看一遍，
 ///    算作第二票等于同一份证据看两遍就定案。这一周计数原样保留（不加、不清零），一年期限照常按时间走。
@@ -72,11 +73,12 @@ public enum ExperimentLifecycle {
     /// 本周该因子在主结局上的一票（见类型注释第 1 条）。
     public static func vote(_ rating: OutcomeAnalysis?, factor: ExperimentFactor) -> Int {
         guard let rating, let state = rating.states[factor], let estimate = rating.main[factor],
-              estimate.n >= ExperimentConstants.Lifecycle.minimumUnits,
-              rating.decaying[factor] != true else { return 0 }
+              estimate.n >= ExperimentConstants.Lifecycle.minimumUnits else { return 0 }
+        let decaying = rating.decaying[factor] == true
         switch state {
-        case .helps: return 1
-        case .noDifferenceOrHarm: return -1
+        case .helps: return decaying ? 0 : 1
+        case .noDifferenceOrHarm: return decaying ? 0 : -1
+        case .probablyNoDifference: return -1
         case .observing: return 0
         }
     }

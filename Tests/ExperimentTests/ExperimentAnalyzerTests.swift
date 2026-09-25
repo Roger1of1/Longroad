@@ -65,7 +65,7 @@ struct ExperimentAnalyzerTests {
     @Test("三态与方向：回归里有单元的日 < 56 时不下结论（簇太少时滞后 7 天的 Newey–West 不可信）")
     func observingWithTooFewDays() throws {
         let clear = Self.estimate(n: 200, lower: 0.5, upper: 1.5)
-        #expect(ExperimentAnalyzer.state(estimate: clear, n: 200, days: 55) == .observing(n: 200, needed: 60))
+        #expect(ExperimentAnalyzer.state(estimate: clear, n: 200, days: 55) == .observing(n: 200, needed: 60, reason: .notEnoughDays))
         #expect(ExperimentAnalyzer.state(estimate: clear, n: 200, days: 56) == .helps)
         #expect(ExperimentAnalyzer.direction(estimate: clear, n: 200, days: 55) == .unclear)
         #expect(ExperimentAnalyzer.direction(estimate: clear, n: 200, days: 56) == .higher)
@@ -82,7 +82,7 @@ struct ExperimentAnalyzerTests {
         let rating = try #require(analysis.rating)
         let interval = try #require(rating.main[.readingInterval])
         #expect(interval.n >= 100 && interval.csLower > 0)
-        #expect(rating.states[.readingInterval] == .observing(n: interval.n, needed: 60))
+        #expect(rating.states[.readingInterval] == .observing(n: interval.n, needed: 60, reason: .notEnoughDays))
         #expect(try #require(analysis.heartRate).directions[.readingInterval] == .unclear)
         // 同一配置跑满 60 天：簇够了，照常下结论。
         let longer = Self.analyze(Self.withHeartRate(ExperimentSimulator.run(config, days: 60)))
@@ -96,7 +96,9 @@ struct ExperimentAnalyzerTests {
         #expect(ExperimentAnalyzer.state(estimate: Self.estimate(lower: -0.9, upper: -0.01), n: 80, days: 70) == .noDifferenceOrHarm)
         #expect(ExperimentAnalyzer.state(estimate: Self.estimate(lower: 0, upper: 0.9), n: 80, days: 70) == .observing(n: 80, needed: 60))
         #expect(ExperimentAnalyzer.state(estimate: Self.estimate(lower: -0.9, upper: 0), n: 80, days: 70) == .observing(n: 80, needed: 60))
-        #expect(ExperimentAnalyzer.state(estimate: Self.estimate(lower: -0.2, upper: 0.3), n: 80, days: 70) == .observing(n: 80, needed: 60))
+        // 阶段 7 Task 9：整个落在 ±0.5 内是「大概没差别」（见 EquivalenceStateTests）；跨 0 且伸出 ±0.5 仍是还在观察。
+        #expect(ExperimentAnalyzer.state(estimate: Self.estimate(lower: -0.2, upper: 0.3), n: 80, days: 70) == .probablyNoDifference)
+        #expect(ExperimentAnalyzer.state(estimate: Self.estimate(lower: -0.2, upper: 0.6), n: 80, days: 70) == .observing(n: 80, needed: 60))
         #expect(ExperimentAnalyzer.state(estimate: nil, n: 80, days: 70) == .observing(n: 80, needed: 60))
         #expect(ExperimentAnalyzer.state(estimate: Self.estimate(n: 60, lower: 0.2, upper: 0.9), n: 60, days: 70) == .helps)
 

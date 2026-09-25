@@ -19,8 +19,8 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `LongroadKit`：
 15 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-17 个测试 target 共 2,556 个测试（默认快速套件跑其中 2,550 个，6 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
-阶段 7 车道 B（个人实验，`Experiment` 1.1.0）：走动段开始按固定、与臂无关的概率提示一键自评（走动通知的五个后台动作），主结局只用被提示且窗内应答的单元（`analysis-v2`），按臂完成率与应答率的有效性门（R-P7-9、R-P7-10、R-P7-B1…B6）。
+17 个测试 target 共 2,576 个测试（默认快速套件跑其中 2,569 个，7 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
+阶段 7 车道 B（个人实验，`Experiment` 1.2.0）：走动段开始按固定、与臂无关的概率提示一键自评（走动通知的五个后台动作），主结局只用被提示且窗内应答的单元（`analysis-v2`），按臂完成率与应答率的有效性门；四态（置信序列落在 ±0.5 分内即「大概没差别」）、臂依赖停止与应答的零假设模拟、按本人变异估所需单元（R-P7-9…11、R-P7-B1…B11）。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；
@@ -126,15 +126,15 @@ git config merge.xcstrings.driver "python3 tools/strings.py merge %O %A %B"
 ## 测试
 
 ```sh
-swift test --no-parallel                      # 日常：快速套件（约 1 分钟）
-DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 2.5 分钟）
+swift test --no-parallel                      # 日常：快速套件（约 2 分钟）
+DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 4.5 分钟）
 ```
 
 - **慢测试门控**（`Tests/TestSupport`，各测试 target 共用一处）：规模本身就是目的的测试——实验分析的置信序列蒙特卡洛、精神预报校准的多种子收敛、
   回放实验室的冒烟与确定性、`UserReplay` 的多用户夹具——默认跑缩小版（同一断言，更少序列 / 种子 / 人 / 天），完整版带 `.slowGate`、
   只在 `DV_SLOW_TESTS=1` 时跑。默认套件里它们显示为 skipped。新加的慢测试照此办理：写一个缩小版，完整版加 `.slowGate`。
-- 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条（debug 构建约 5 分钟）。
-- macOS 上的 debug 构建以 `-O` 编 `ModelEngine`（`Package.swift` 里有缘由），引擎的长序列性质测试因此不必门控；iOS 上的 app 构建不受影响。
+- 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条。臂依赖停止与应答的零假设模拟（阶段 7 Task 9）同样：缩小版 12 条进默认套件，全量 120 条（约 2.5 分钟），`DV_EXPERIMENT_MC_FULL=1` 时 1,000 条、停止风险跑满网格（约 20 分钟）。
+- macOS 上的 debug 构建以 `-O` 编 `ModelEngine` 与 `Experiment`（`Package.swift` 里有缘由），引擎的长序列性质测试与实验的蒙特卡洛因此不必更多门控；iOS 上的 app 构建不受影响。
 - 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `LongroadKit-Package` scheme 的 test 段列着全部 17 个测试 target。
 - **UI 测试**（阶段 6，`UITests/`，XCUITest，现有 3 条冒烟）：app 以 `-DVUITest <场景>`（`fresh` / `lockedExpired` / `unlocked` /
   `unlockedWithHistory`）启动 DEBUG 专用组合——临时库、易失的 defaults 域、内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权，

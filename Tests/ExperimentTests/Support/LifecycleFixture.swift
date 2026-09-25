@@ -51,14 +51,22 @@ enum LifecycleFixture {
         Verdict(state: .observing(n: n, needed: ExperimentConstants.Analysis.displayThreshold), n: n, decaying: false)
     }
 
+    /// 大概没差别（阶段 7 Task 9）：β̂ = 0、SE 0.05，置信序列约 ±0.15，整个落在 ±0.5 内。
+    static func equivalent(n: Int = 80, decaying: Bool? = false) -> Verdict {
+        Verdict(state: .probablyNoDifference, n: n, decaying: decaying)
+    }
+
     static func estimate(_ factor: ExperimentFactor, verdict: Verdict) -> FactorEstimate {
         let beta: Double
+        var se = 0.2
         switch verdict.state {
         case .helps: beta = 0.8
         case .noDifferenceOrHarm: beta = -0.8
+        case .probablyNoDifference:
+            beta = 0
+            se = 0.05
         case .observing: beta = 0.1
         }
-        let se = 0.2
         let halfWidth = ConfidenceSequence.multiplier(n: verdict.n) * se
         return FactorEstimate(
             factor: factor, n: verdict.n, estimate: beta, standardError: se,

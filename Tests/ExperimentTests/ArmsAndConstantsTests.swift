@@ -34,7 +34,10 @@ struct ArmsAndConstantsTests {
 
     @Test("版本、协议标签与常量按计划")
     func versionAndConstants() {
-        #expect(Experiment.version == "1.1.0")
+        #expect(Experiment.version == "1.2.0")
+        #expect(ExperimentConstants.Equivalence.margin == 0.5)
+        #expect(ExperimentConstants.Equivalence.forecastUnitRange == 60...2_000)
+        #expect(ExperimentConstants.Equivalence.defaultResidualSD == 1.0 && ExperimentConstants.Equivalence.defaultPower == 0.8)
         #expect(Experiment.protocolTag == "rhythm-2x2-v1", "随机化协议不变（阶段 7 计划第 2 节）")
         #expect(Experiment.analysisTag == "analysis-v2")
         #expect(ExperimentConstants.Prompt.probability == 1.0)

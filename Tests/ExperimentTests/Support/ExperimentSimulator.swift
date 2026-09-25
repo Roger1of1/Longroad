@@ -18,6 +18,14 @@ import VitalsCore
 /// 阶段 7 Task 8（主分析集）：读过的读段在走动段开始时仍在进行（`readingCompleted`）；有提示决定且抽中的单元在走动段开始后 1 分钟
 /// 以 `.segmentPrompt` 应答（进主分析集），后面没有走动段的末段（兜底截断）只有会话结束的自评（只进敏感性分析）。
 /// `outcomeUnits` 数的是进主分析集的单元（心率结局数全部有结局的单元）。
+///
+/// 阶段 7 Task 9（停止与应答模型，零假设模拟用；缺省全关，缺省路径的随机数序列与之前逐位相同）：
+/// - **状态**：读段 k 的潜在状态 s = u_d + σ_ε·z（与结局同一个 z）；s < 0 为「状态差」。
+/// - **停止**：`stopHazardPerMinute` > 0 时，读段内按指数分布的风险停下（每分钟 h；50 分钟的读段 × `longReadingHazardMultiplier`，
+///   状态差 × `badStateHazardMultiplier`）。停在读段内：有效分钟 = 停止时刻、没读到走动段开始；读了 ≥ 10 分钟的给一次会话结束的自评
+///  （只进敏感性分析）；会话就此结束，之后的读段没开始。没停：读满、读到走动段开始（有提示决定时），直到预定的 R 段读完。
+/// - **应答**：被抽中提示、读到走动段开始的单元以 `responseProbability`（状态差时 `badStateResponseProbability`）应答（走动段开始后
+///   1 分钟的一键自评）；没应答的最后一段在走动段里用结束弹层自评（`.sessionEnd`，只进敏感性分析），其余没有自评。
 struct ExperimentSimulator {
     enum Outcome: Sendable {
         case rating
@@ -47,6 +55,15 @@ struct ExperimentSimulator {
         var factorModes: [ExperimentFactor: FactorMode] = [:]
         /// 奇数场会话改用的因子模式（固定因子测试）；nil = 全部用 `factorModes`。
         var alternateFactorModes: [ExperimentFactor: FactorMode]?
+        /// 读段内每分钟的停止风险（阶段 7 Task 9；0 = 不按风险停，只读满预定的 R 段）。
+        var stopHazardPerMinute: Double = 0
+        /// 50 分钟读段（间隔因子的低水平）的风险倍数。
+        var longReadingHazardMultiplier: Double = 1
+        /// 状态差（s < 0）时的风险倍数。
+        var badStateHazardMultiplier: Double = 1
+        /// 被提示后的应答率：状态好 / 状态差；1 = 必应答（不抽签）。
+        var responseProbability: Double = 1
+        var badStateResponseProbability: Double = 1
 
         init(seed: UInt64) {
             self.seed = seed
@@ -119,31 +136,57 @@ struct ExperimentSimulator {
                 let plan = ExperimentPlanner.plan(sessionID: ExperimentFixture.sessionID(sessionCounter), start: start, context: context)
                 let span = config.readingsPerSession.upperBound - config.readingsPerSession.lowerBound + 1
                 let readings = config.readingsPerSession.lowerBound + rng.integer(below: span)
+                var stopped = false
                 for (k, planned) in plan.units.enumerated() {
                     var unit = planned
                     simulation.dayIndex[unit.unitID] = day
                     unit.truncatedByTimeout = false
                     let length = unit.plannedEnd.timeIntervalSince(unit.plannedStart) / 60
-                    guard k < readings, length >= Double(ExperimentConstants.minimumEligibleReadingMinutes) else {
+                    guard !stopped, k < readings, length >= Double(ExperimentConstants.minimumEligibleReadingMinutes) else {
                         unit.effectiveMinutes = 0
+                        unit.readingCompleted = false
                         simulation.units.append(unit)
                         continue
                     }
-                    unit.effectiveMinutes = length
-                    unit.readingCompleted = unit.promptDecision != nil
                     let walk: Double = k >= 1 && unit.walkBeforeMinutes == ExperimentConstants.walkMinutes.high ? 1 : 0
                     let interval: Double = unit.assignedReadingMinutes == ExperimentConstants.readingMinutes.high ? 1 : 0
                     let walkEffect = config.lateWalkEffect.map { day >= $0.fromDay ? $0.effect : config.walkEffect } ?? config.walkEffect
+                    let noise = rng.gaussian()
                     let latent = config.baseline
                         + walkEffect * walk + config.intervalEffect * interval + config.interactionEffect * walk * interval
                         + config.tierEffect * ExperimentConstants.Analysis.tierCode(tier)
                         + (k == 0 ? config.firstShift : 0)
-                        + dayEffect + config.noiseSD * rng.gaussian()
+                        + dayEffect + config.noiseSD * noise
+                    let badState = dayEffect + config.noiseSD * noise < 0
+                    let value = Int(min(5, max(1, latent.rounded())))
+                    if config.stopHazardPerMinute > 0 {
+                        var rate = config.stopHazardPerMinute
+                        if unit.assignedReadingMinutes == ExperimentConstants.readingMinutes.low { rate *= config.longReadingHazardMultiplier }
+                        if badState { rate *= config.badStateHazardMultiplier }
+                        let stopMinute = -log(1 - rng.uniform()) / rate
+                        if stopMinute < length {
+                            // 停在读段内：没读到走动段开始，会话结束；读够 10 分钟的给一次会话结束的自评（敏感性分析）。
+                            unit.effectiveMinutes = stopMinute
+                            unit.readingCompleted = false
+                            if config.outcome == .rating, stopMinute >= Double(ExperimentConstants.minimumEligibleReadingMinutes) {
+                                unit.recordRating(value, source: .sessionEnd, at: unit.plannedStart.addingTimeInterval(stopMinute * 60), delayMinutes: 0)
+                            }
+                            stopped = true
+                            simulation.units.append(unit)
+                            continue
+                        }
+                    }
+                    unit.effectiveMinutes = length
+                    unit.readingCompleted = unit.promptDecision != nil
                     switch config.outcome {
                     case .rating:
-                        let value = Int(min(5, max(1, latent.rounded())))
                         if let prompt = unit.promptDecision, prompt.prompted {
-                            unit.recordRating(value, source: .segmentPrompt, at: prompt.walkStart.addingTimeInterval(60), delayMinutes: 1)
+                            let probability = badState ? config.badStateResponseProbability : config.responseProbability
+                            if probability >= 1 || rng.uniform() < probability {
+                                unit.recordRating(value, source: .segmentPrompt, at: prompt.walkStart.addingTimeInterval(60), delayMinutes: 1)
+                            } else if k == readings - 1 {
+                                unit.recordRating(value, source: .sessionEnd, at: prompt.walkStart.addingTimeInterval(120), delayMinutes: 2)
+                            }
                         } else {
                             unit.recordRating(value, source: .sessionEnd, at: unit.plannedEnd, delayMinutes: 0)
                         }

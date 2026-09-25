@@ -72,7 +72,13 @@ let package = Package(
         .testTarget(name: "FocusSessionTests", dependencies: ["FocusSession", "VitalsCore"]),
         // 阶段 4 规格第 9 节个人随机化实验：纯值语义，依赖 {Foundation, VitalsCore, FocusSession}；不 import SwiftData / HealthKit / os，
         // 包内不读时钟、不用系统随机源（随机化只经 `ArmRandomizer` 的计数器式 SplitMix64）。widget 不链接它。
-        .target(name: "Experiment", dependencies: ["VitalsCore", "FocusSession"]),
+        // 阶段 7 Task 9（裁定 R-P7-B10）：与 ModelEngine 同一理由、同一写法，macOS 的 debug 构建以 `-O` 编本 target——臂依赖停止的零假设
+        // 模拟每条序列要做 45 次周分析，未优化时缩小版约 66 秒、开 `-O` 后约 6 秒；不改语义（不开 fast-math，precondition 照常陷入，
+        // 与 Python 的金标准对拍照过）。iOS 的 Debug 构建（Xcode）不受影响。
+        .target(
+            name: "Experiment", dependencies: ["VitalsCore", "FocusSession"],
+            swiftSettings: [.unsafeFlags(["-O"], .when(platforms: [.macOS], configuration: .debug))]
+        ),
         .testTarget(name: "ExperimentTests", dependencies: ["Experiment", "FocusSession", "VitalsCore", "TestSupport"]),
         // 阶段 4b 规格第 8 节动作引擎：纯值语义，依赖 {Foundation, VitalsCore, ModelEngine, AgeEngine, FocusSession}；不 import SwiftData /
         // HealthKit / os，包内不读时钟、不用系统随机源，窗口按 dayIndex 取（阶段 4b 计划 Global Constraints）。FocusSession 给 Task 14 的
