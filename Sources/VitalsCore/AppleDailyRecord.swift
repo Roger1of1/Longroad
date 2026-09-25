@@ -8,6 +8,10 @@ import Foundation
 ///
 /// 六个量各自独立缺失：缺失即 nil，绝不插值、绝不用 0 冒充（规格 4.4）。
 ///
+/// 阶段 7 Task 4 另加五个**补充字段**（`zeroStepHeartRate` 起）：同一个白天窗、同样各自独立缺失，只落库、不进任何引擎
+///（`FeatureRowBuilder` 不读它们，`FeatureRowDigest` 因而不变）；T7、T13、T18 才消费。它们读失败只让自己为 nil，
+/// 不让原有六个量失败（裁定 R-P7-G3）。
+///
 /// `heartSampleCount` 是佩戴时长的代理。阶段 2 计划 R-16-1：它的语义是**窗口内有 Apple Watch
 /// 心率样本的 5 分钟桶数**（规格 4.5 的桶聚合），不是样本条数——Series 12 每 5 秒一条心率，
 /// 规格 4.4 原来的「600 条」只对应 50 分钟；佩戴充分阈值 ≥ 120 桶（= 10 小时）。字段名按契约保留。
@@ -37,11 +41,28 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
     /// 阶段 4 之前落库的记录没有这个键：合成的 `Decodable` 对可选属性走 `decodeIfPresent`，解出 nil。
     public let restingHeartRate: Double?
 
-    /// `restingHeartRate` 放在最后且缺省 nil：阶段 4 之前的调用点（测试夹具、回放实验室）不必改。
+    // MARK: 补充字段（阶段 7 Task 4；只落库，不进引擎）
+
+    /// 白天窗内「零步桶」的 Apple Watch 心率中位数，bpm（规格 4.2 的白天心率佐证，审计第 11 项；T13 才消费）。
+    /// 零步桶 = 有手表心率均值、且同一个 5 分钟桶里没有步数或步数和为 0 的桶（裁定 R-P7-G2）；这样的桶
+    /// < `ZeroStepHeartRate.minimumBuckets`（24 个 = 2 h）时为 nil。没有手表心率来源或没有步数来源时也是 nil。
+    public let zeroStepHeartRate: Double?
+    /// 上面那类零步桶的个数（不足 24 个也照记，中位数才为 nil）；nil = 读不到（没有手表心率来源、没有步数来源或查询失败）。
+    public let zeroStepBucketCount: Int?
+    /// 窗内 Apple Watch 的「步行平均心率」样本（`walkingHeartRateAverage`，Apple 每天一条左右）的均值，bpm；只收手表来源。
+    public let walkingHeartRateAverage: Double?
+    /// 窗内 Apple Watch 的「一分钟心率恢复」样本（`heartRateRecoveryOneMinute`，锻炼后写入）的均值，次/分；只收手表来源。
+    public let heartRateRecovery: Double?
+    /// 窗内轮椅推动次数的总和（`pushCount`，手表开了轮椅模式才写）；只收手表来源。
+    public let pushCount: Double?
+
+    /// 后加的参数都放在最后且缺省 nil：旧调用点（测试夹具、回放实验室）不必改。
     public init(
         cycleID: CycleID, windowStart: Date, windowEnd: Date,
         steps: Double?, walkingSpeed: Double?, vo2Max: Double?, standHours: Double?,
-        heartSampleCount: Int?, fetchedAt: Date, restingHeartRate: Double? = nil
+        heartSampleCount: Int?, fetchedAt: Date, restingHeartRate: Double? = nil,
+        zeroStepHeartRate: Double? = nil, zeroStepBucketCount: Int? = nil,
+        walkingHeartRateAverage: Double? = nil, heartRateRecovery: Double? = nil, pushCount: Double? = nil
     ) {
         self.cycleID = cycleID
         self.windowStart = windowStart
@@ -53,6 +74,11 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
         self.heartSampleCount = heartSampleCount
         self.fetchedAt = fetchedAt
         self.restingHeartRate = restingHeartRate
+        self.zeroStepHeartRate = zeroStepHeartRate
+        self.zeroStepBucketCount = zeroStepBucketCount
+        self.walkingHeartRateAverage = walkingHeartRateAverage
+        self.heartRateRecovery = heartRateRecovery
+        self.pushCount = pushCount
     }
 
     /// 窗长不超过 `DayBoundary.maximumDaytimeLength`：只含一个清醒日。2026-09-24 之前的口径落库的窗可以跨两三个白天
@@ -67,6 +93,9 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
     /// 存储层用它判断「重拉一次、内容没变」：HealthKit 没有 `updated_at`，若拿 `fetchedAt`
     /// 当版本戳，每一次触发重拉都会被判成「来源更新」、白白触发一次引擎重放。
     /// `restingHeartRate` 纳入比较：次日 04:00 之前读到 nil、之后重拉拿到终值，必须落库（`.replaced`）。
+    /// 补充字段同样纳入（裁定 R-P7-G4）：否则回填的补充字段重读（`BackfillPlanner.appleFieldsRevision`）读到了也落不了库。
+    /// 只有补充字段变了的重拉因此也是 `.replaced`，日常结算据此要求一次重放——引擎行不读它们、`FeatureRowDigest` 不变，
+    /// 那次重放从检查点续跑，与手表晚同步补齐步数是同一种代价。
     public func hasSameMeasurements(as other: AppleDailyRecord) -> Bool {
         cycleID == other.cycleID
             && windowStart == other.windowStart
@@ -77,5 +106,27 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
             && standHours == other.standHours
             && heartSampleCount == other.heartSampleCount
             && restingHeartRate == other.restingHeartRate
+            && zeroStepHeartRate == other.zeroStepHeartRate
+            && zeroStepBucketCount == other.zeroStepBucketCount
+            && walkingHeartRateAverage == other.walkingHeartRateAverage
+            && heartRateRecovery == other.heartRateRecovery
+            && pushCount == other.pushCount
+    }
+
+    /// 本条的周期、窗口与原有六个量不动，只把五个补充字段换成 `fresh` 的（`fetchedAt` 也取 `fresh` 的：它是内容的版本戳）。
+    ///
+    /// 回填的补充字段重读（`BackfillPlanner.appleFieldsRevision`，裁定 R-P7-G5）用它：按原窗口重读的记录里原有的量可能与库里
+    /// 不同（手表晚同步），但这一项只补新字段——原有的量不变，引擎行就不变，不必全量重放。`fresh` 是别的周期或别的窗口时原样返回
+    /// 本条（不拼接两个白天）。
+    public func withSupplementaryFields(from fresh: AppleDailyRecord) -> AppleDailyRecord {
+        guard fresh.cycleID == cycleID, fresh.windowStart == windowStart, fresh.windowEnd == windowEnd else { return self }
+        return AppleDailyRecord(
+            cycleID: cycleID, windowStart: windowStart, windowEnd: windowEnd,
+            steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
+            heartSampleCount: heartSampleCount, fetchedAt: fresh.fetchedAt, restingHeartRate: restingHeartRate,
+            zeroStepHeartRate: fresh.zeroStepHeartRate, zeroStepBucketCount: fresh.zeroStepBucketCount,
+            walkingHeartRateAverage: fresh.walkingHeartRateAverage, heartRateRecovery: fresh.heartRateRecovery,
+            pushCount: fresh.pushCount
+        )
     }
 }

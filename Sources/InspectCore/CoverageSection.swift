@@ -76,7 +76,7 @@ enum CoverageSection {
             dailies.last.map { InspectFormat.timestamp($0.windowStart, offset: offset) } ?? "—",
             "有步数 \(dailies.filter { $0.steps != nil }.count)、步速 \(dailies.filter { $0.walkingSpeed != nil }.count)、"
                 + "VO2 max \(dailies.filter { $0.vo2Max != nil }.count)、站立 \(dailies.filter { $0.standHours != nil }.count)、"
-                + heartNote(dailies) + "；时间取窗口起点（睡醒）"
+                + heartNote(dailies) + "；" + supplementNote(dailies) + "；时间取窗口起点（睡醒）"
                 + multiDayNote(multiDay),
         ])
 
@@ -121,6 +121,17 @@ enum CoverageSection {
         let fullDay = dailies.filter { ($0.heartSampleCount ?? 0) >= DataQualityAssessor.minimumHeartBuckets }.count
         let resting = dailies.filter { $0.restingHeartRate != nil }.count
         return "心率桶读到 \(read)（其中 > 0 的 \(worn) 天、≥ \(DataQualityAssessor.minimumHeartBuckets) 桶的 \(fullDay) 天）、日间 RHR \(resting)"
+    }
+
+    /// 阶段 7 Task 4 的补充字段（只落库、引擎不读）：各自有值的天数。零步心率另写「桶数读到」的天数——桶数有值而中位数为 nil
+    /// 是零步桶不足 24 个（`ZeroStepHeartRate.minimumBuckets`），与「读不到」分开。只数天数，不列数值。
+    static func supplementNote(_ dailies: [AppleDailyRecord]) -> String {
+        let bucketsRead = dailies.filter { $0.zeroStepBucketCount != nil }.count
+        let zeroStep = dailies.filter { $0.zeroStepHeartRate != nil }.count
+        let walking = dailies.filter { $0.walkingHeartRateAverage != nil }.count
+        let recovery = dailies.filter { $0.heartRateRecovery != nil }.count
+        let pushes = dailies.filter { $0.pushCount != nil }.count
+        return "补充字段（只落库）：零步心率 \(zeroStep)（零步桶读到 \(bucketsRead)）、步行心率 \(walking)、心率恢复 \(recovery)、推动 \(pushes)"
     }
 
     /// recovery 原始行比挂上周期的多时注明（孤儿行：库里没有对应周期）。

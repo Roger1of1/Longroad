@@ -90,8 +90,8 @@ struct DailyAggregateTests {
         try await source.refreshSourceCache()
         _ = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: window.upperBound)
         _ = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: window.upperBound)
-        // 两次聚合各求一次步数与站立的总和；来源只在刷新时逐量枚举一遍。
-        #expect(await fake.sumCallCount == 4)
+        // 两次聚合各求一次步数、站立与推动次数（阶段 7 Task 4 的补充字段）的总和；来源只在刷新时逐量枚举一遍。
+        #expect(await fake.sumCallCount == 6)
         #expect(await fake.sourcesCallCount == HealthQuantity.allCases.count)
     }
 

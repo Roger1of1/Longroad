@@ -47,7 +47,7 @@ import WhoopClient
 /// 判为不需要（换机导入过）的库同样补拉：导入的备份若出自这一版之前，里面没有锻炼；出自这一版之后，重拉落库是 `.unchanged`。
 /// 补拉不挡追赶（`isFinished` 不变），停在页边界上时下次触发接着拉；不落事件、不改本次运行的结果（锻炼不需要重结算）。
 ///
-/// # 日聚合修订（白天窗口径 2026-09-24；日间 RHR 补拉，阶段 4 收口）
+/// # 日聚合修订（白天窗口径 2026-09-24；日间 RHR 补拉，阶段 4 收口；来源分类，实地核对 1；补充字段，阶段 7 Task 4）
 ///
 /// 已经完成（或判为不需要）的回填，在下一次触发对库里的旧日聚合做一次性修订，两项各有版本号、按顺序做：
 ///
@@ -63,7 +63,13 @@ import WhoopClient
 ///    跨源一致性不必再等 28 天攒数。在第 1 项之后做：窗口改过的记录重拉时已经带上了 RHR，不再拉第二遍；同一趟里做了第 2 项的，
 ///    全部日聚合刚整条重读过，这一项直接记版本、不再拉。
 ///
-/// 锁屏、来源缓存未就绪 → 已读到的落库、不记版本，下次接着做（只重拉仍不合现行的；第 2 项从断点接着读）。任一项重拉有变化就记「待重放」，
+/// 4. **补充字段**（阶段 7 Task 4）：日聚合加了五个只落库的补充字段（零步心率与桶数、步行平均心率、心率恢复、推动次数）。库里**全部**
+///    日聚合按原窗口重读一次（`BackfillPlanner.appleFieldsTargets`，`BackfillProgress.appleFieldsRevision`），**只写补充字段**：
+///    原有六个量照库里的（`AppleDailyRecord.withSupplementaryFields(from:)`），引擎行因此不变——不记「待重放」、不要求重结算
+///   （裁定 R-P7-G5）。断点续做同第 2 项（`appleFieldsCursor`）。同一趟里第 2 项从头整条重读了全部日聚合（读到的已带补充字段）时，
+///    这一项直接记版本、不再读。
+///
+/// 锁屏、来源缓存未就绪 → 已读到的落库、不记版本，下次接着做（只重拉仍不合现行的；第 2、4 项从断点接着读）。任一项重拉有变化就记「待重放」，
 /// 各项都读完后全量重放**一次**、作废本周周更估计（与第 3 步同一个入口：日常的增量推进看不见更早行的变化；只有 RHR 变了时重放本身不必要——
 /// RHR 不进行、不进引擎——但顺带让下一次结算用上新的跨源判定，一次性的代价可以接受），最后记下各项的版本。
 /// 修订不挡追赶（`isFinished` 不变），没有引擎或重放抛错时留着「待重放」、下次只补重放。
@@ -184,6 +190,8 @@ public actor BackfillService: BackfillGating {
             progress.restingHeartRateRevision = previous.restingHeartRateRevision
             progress.appleSourceRevision = previous.appleSourceRevision
             progress.appleSourceCursor = previous.appleSourceCursor
+            progress.appleFieldsRevision = previous.appleFieldsRevision
+            progress.appleFieldsCursor = previous.appleFieldsCursor
             try await save(progress)
             logger.notice("解锁补齐：回填重开，窗口起点 \(progress.windowStart.formatted(.iso8601), privacy: .public)")
             return true
@@ -219,7 +227,8 @@ public actor BackfillService: BackfillGating {
                 }
                 guard progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision
                         || progress.appleSourceRevision != BackfillPlanner.appleSourceRevision
-                        || progress.restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision else { return idle }
+                        || progress.restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision
+                        || progress.appleFieldsRevision != BackfillPlanner.appleFieldsRevision else { return idle }
                 guard let revised = try await reviseDailies(&progress, engine: engine, at: started) else { return idle }
                 return revised.windows + revised.restingHeartRates + revised.appleSources > 0
                     ? .revisedDailies(
@@ -646,6 +655,9 @@ public actor BackfillService: BackfillGating {
         let windowsPending = progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision
         let sourcesPending = progress.appleSourceRevision != BackfillPlanner.appleSourceRevision
         let restingPending = progress.restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision
+        let fieldsPending = progress.appleFieldsRevision != BackfillPlanner.appleFieldsRevision
+        // 第 2 项这一趟从头读（没有断点）才涵盖第 4 项：断点之前的那些可能是升级之前读的，没有补充字段。
+        let sourcesRereadAll = sourcesPending && progress.appleSourceCursor == nil
         if windowsPending {
             let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
             let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
@@ -664,7 +676,7 @@ public actor BackfillService: BackfillGating {
                 dailies: try await store.appleDailies(from: .distantPast, to: .distantFuture), after: progress.appleSourceCursor
             )
             guard try await refetch(
-                targets, into: &progress, counter: \.appleSourcesRevised, label: "来源分类重读", at: timestamp, advancesCursor: true
+                targets, into: &progress, counter: \.appleSourcesRevised, label: "来源分类重读", at: timestamp, cursor: \.appleSourceCursor
             ) else {
                 return nil
             }
@@ -676,6 +688,17 @@ public actor BackfillService: BackfillGating {
                 dailies: try await store.appleDailies(from: window.lowerBound, to: .distantFuture), now: timestamp
             )
             guard try await refetch(missing, into: &progress, counter: \.restingHeartRatesRevised, label: "日间静息心率补拉", at: timestamp) else {
+                return nil
+            }
+        }
+        // 第 4 项：只补补充字段（类型注释「日聚合修订」）；第 2 项这一趟从头整条重读过就被它涵盖。
+        if fieldsPending && !sourcesRereadAll {
+            let dailies = try await store.appleDailies(from: .distantPast, to: .distantFuture)
+            let targets = BackfillPlanner.appleFieldsTargets(dailies: dailies, after: progress.appleFieldsCursor)
+            guard try await refetch(
+                targets, into: &progress, counter: \.appleFieldsRevised, label: "补充字段重读", at: timestamp, cursor: \.appleFieldsCursor,
+                supplementaryOnly: Dictionary(dailies.map { ($0.cycleID, $0) }, uniquingKeysWith: { first, _ in first })
+            ) else {
                 return nil
             }
         }
@@ -702,6 +725,10 @@ public actor BackfillService: BackfillGating {
             progress.appleSourceCursor = nil
         }
         if restingPending { progress.restingHeartRateRevision = BackfillPlanner.restingHeartRateRevision }
+        if fieldsPending {
+            progress.appleFieldsRevision = BackfillPlanner.appleFieldsRevision
+            progress.appleFieldsCursor = nil
+        }
         try await save(progress)
         return (
             windows: windowsPending ? progress.dailyWindowsRevised ?? 0 : 0,
@@ -712,24 +739,36 @@ public actor BackfillService: BackfillGating {
 
     /// 修订的一项：重拉 `targets`、落库，有变化的条数累加进 `counter` 并记「待重放」。返回 false = 延后（锁屏、来源缓存未就绪；
     /// 已读到的照样落库、进度已存）。读失败的周期不重试（与回填第 2 步同一处理）。
-    /// `advancesCursor`（来源分类重读）：把从头连续读完的最后一个目标记成断点（`BackfillProgress.appleSourceCursor`），延后之后从它之后接着读。
+    /// `cursor`（来源分类重读、补充字段重读）：把从头连续读完的最后一个目标记成断点，延后之后从它之后接着读。
+    /// `supplementaryOnly`（补充字段重读，裁定 R-P7-G5）：库里的原记录，按周期号；给了就只把读到的补充字段并进原记录再落库
+    ///（原有六个量不动、引擎行不变），有变化也**不**记「待重放」。库里没有原记录的读数不落（这一项只补已有的）。
     private func refetch(
         _ targets: [(cycleID: CycleID, window: Range<Date>)], into progress: inout BackfillProgress,
-        counter: WritableKeyPath<BackfillProgress, Int?>, label: String, at timestamp: Date, advancesCursor: Bool = false
+        counter: WritableKeyPath<BackfillProgress, Int?>, label: String, at timestamp: Date,
+        cursor: WritableKeyPath<BackfillProgress, BackfillDailyCursor?>? = nil,
+        supplementaryOnly stored: [CycleID: AppleDailyRecord]? = nil
     ) async throws -> Bool {
         guard !targets.isEmpty else { return true }
         let reads = await readDailies(targets)
         var changed = 0
-        for record in reads.records where try await store.ingest(appleDaily: record, fetchedAt: timestamp) != .unchanged {
-            changed += 1
+        for record in reads.records {
+            let written: AppleDailyRecord
+            if let stored {
+                guard let existing = stored[record.cycleID] else { continue }
+                written = existing.withSupplementaryFields(from: record)
+            } else {
+                written = record
+            }
+            if try await store.ingest(appleDaily: written, fetchedAt: timestamp) != .unchanged { changed += 1 }
         }
         if changed > 0 {
             progress[keyPath: counter] = (progress[keyPath: counter] ?? 0) + changed
-            progress.dailyWindowReplayPending = true
+            // 补充字段不进引擎：只补它们的那一项不要求重放。
+            if stored == nil { progress.dailyWindowReplayPending = true }
         }
-        if advancesCursor, reads.completedPrefix > 0 {
+        if let cursor, reads.completedPrefix > 0 {
             let last = targets[reads.completedPrefix - 1]
-            progress.appleSourceCursor = BackfillDailyCursor(windowStart: last.window.lowerBound, cycleID: last.cycleID)
+            progress[keyPath: cursor] = BackfillDailyCursor(windowStart: last.window.lowerBound, cycleID: last.cycleID)
         }
         logger.notice(
             "\(label, privacy: .public)：\(targets.count, privacy: .public) 条日聚合待重拉，读到 \(reads.records.count, privacy: .public) 条、有变化 \(changed, privacy: .public) 条"

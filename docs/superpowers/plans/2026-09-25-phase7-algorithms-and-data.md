@@ -151,6 +151,15 @@
 | R-P7-38 | 白天零步心率 | 只确认不触发：作为次要通道门的第三个 OR 通道——**前一白天与再前一白天**（夜 t 之前的 t−1、t−2 白天，结算时已定稿）零步心率的滞后基线 z ≥ 2；不进 R2、不单独报红；默认不采纳，X 表预注册条件达标才采纳 | 规格 4.2 原意；Mishra 2020。用「夜前的白天」区分饮酒（次日才升）与感染前驱（夜前已升）。证据弱（实验室模型本身是推断） |
 | R-P7-39 | 数据产品的单位与刻度 | 一张样式契约（第 4.3 节）：HRV 存 ms 并给 ln、对数刻度；其余 SI 单位；显示单位制（英制）由 UI 用 `Measurement` 转，数据层不转；每个点带来源设备与设备代次；离群只标不删 | 用户需求第八条（每个数来自哪台设备）、「每个指标一种图表风格」的批评 |
 | R-P7-40 | 感觉打卡 | 一键 1–5「现在感觉怎样」，可选同一张卡的「精力」1–5；早（< 12:00）/ 午 / 晚三个时段，同时段后写覆盖前写（事件全留）；与数据的一致性按「感觉档 vs 显示档」相邻即算一致；≥ 60 条后每 4 周出一致率，只记录与报告，不自动改阈值 | 用户需求 P0-2「一键你感觉怎样」、第九条「尊重我的感觉」；Ibrahim 2024。阈值个体化交真实数据（校准清单） |
+| R-P7-G1 | T4 的生殖健康三类（避孕、妊娠、哺乳）读不读（车道 G 实现时，2026-09-25） | **推迟**：owner 还没批准读取（Q2 未答复）。T4 不读这三类：不加 `HealthCategory` case、不加 `ReproductiveStatusInterval` 与 `HealthKitSource.reproductiveStatus(from:to:)`、不加 Info.plist 用途说明。授权页的读项改由 `HealthKitSource.HealthReadItem` 一张表给出（唯一来源，取代 `HealthKitProfileReader.readTypes` 与 app 观察者适配器里的两份清单；`HealthReadAudience.femaleProfile` 预留「只对女性档案申请」）。批准后作为**一次独立的改动**：表里加三个 case（audience = `.femaleProfile`）与 HealthKit 映射；用途说明两种语言各补一句（`HealthReadRegistryTests` 逼着补）；查询层、值类型与 `reproductiveStatus`（规则照本任务原文：不过来源白名单、不落库、不进导出与诊断）；组合根读到性别为女性后在前台补申请 `HealthReadItem.additions(for: .female)`。在那之前 T12 按 Q2 的「不同意」分支实现门控（只按周期规律性，宫内节育器规则对所有人），生殖区间作为可选输入、缺省为空；实机第 28 项随之推迟 | owner 指示（车道 G 派工）；隐私面扩大要 owner 定（Q2）。翻转：见左，一次独立改动 |
+| R-P7-G2 | 零步桶怎么认（T4） | 有手表心率均值、且同一 5 分钟桶里**没有步数样本或步数和为 0**；没有步数来源 → nil（分不出零步与没数据） | HealthKit 累计统计对没有样本的桶给 nil；手表在戴（该桶有心率）却一步没走时不写 0 步的样本，只认「和为 0」在真机上几乎凑不够 24 个桶。与 `SceneEngine.ActivityRecognizer.baseline`（只认 `steps == 0`）口径不同——那边是活动识别的白天基线，不在本车道改；实机第 5d 项同时核两者 |
+| R-P7-G3 | 新读项出错会不会拖累原有读取（T4） | 不会：补充量（`HealthQuantity.isSupplementary`）的来源枚举出错按「没有来源」、查询出错只让该字段为 nil（记 notice）；锁屏照抛（整条留到下次） | 已装机用户升级后、新读项的授权页弹出之前，这些类型的授权是「未决定」；照原契约整条抛会让结算记 `heartSampleCount.unavailable`、数据质量掉成 partial。新读项不进引擎，不能让引擎的输入倒退 |
+| R-P7-G4 | 新读项存在哪（T4） | 不加 `ObservationKind`、不升 schema：五个日聚合补充字段随 `appleDaily` 载荷（可选，`decodeIfPresent`；nil 不编码，旧记录字节不变）；`hasSameMeasurements` 纳入补充字段（否则重读落不了库），只有补充字段变了的重拉也是 `.replaced` → 日常结算要求一次重放，引擎行与 `FeatureRowDigest` 不变、从检查点续跑。Apple 锻炼仍不落库（现查），锻炼元数据只在 `WorkoutRecord` 上；轮椅使用只进 `HealthProfileFacts`（读档案时读，不进 `UserProfile`、不进引擎快照）。备份：`appleDaily` 已在加密导出与 WHOOP 断开清除的集合里，分类不变 | 第 2 节「Storage schema 不变」；与阶段 4 T6 的 `restingHeartRate` 同一加法 |
+| R-P7-G5 | 补充字段的一次性回填（T4） | `BackfillPlanner.appleFieldsRevision = 1`：库里**全部**日聚合（不限 90 天：T13、T18 要长历史）按原窗口重读、**只写补充字段**（`AppleDailyRecord.withSupplementaryFields(from:)`，原有六个量照库里的），不记待重放、不要求重结算；断点 `appleFieldsCursor`；同一趟来源分类重读**从头**整条重读时它被涵盖、直接记版本（来源分类重读被打断过则不涵盖：断点之前的可能是升级前读的）。新装机的首次回填按现行代码读，90 天自带补充字段 | 本任务「只写新字段、旧字段不变 → 不触发引擎重放」；断点续做与 `appleSourceRevision` 同一套 |
+| R-P7-G6 | T4 的 lr-inspect 放哪 | 只在第 1 节「Apple 日聚合」一行加补充字段的有值天数（零步心率另记「零步桶读到」的天数），不新开第 11 节；第 11 节由 T5 建、T13 补 | 第 8–12 节归各自任务；只列天数，不列数值 |
+| R-P7-G7 | T4 的实机核对放哪 | `docs/field-validation.md` 第 5d 项（紧挨 5b / 5c 的 HealthKit 来源核对），不占第 25–35 项（T28 写，它们消费 T4 的数据） | 读项的真机形态（来源、元数据键、零步桶的 nil / 0）是 T4 自己的前提 |
+| R-P7-G8 | 锻炼活动类别表（T4） | 本任务列的五类之外多收三项：爬楼机、爬楼 → 走跑类（产生步数，否则 T7 会再折一遍步当量）；手摇车 → 非步数（骑行一族）；表外一律 other | 查表穷举有测试 |
+| R-P7-G9 | 锻炼活动能量（T4） | 取 `HKWorkout.statistics(for: activeEnergyBurned)`，不另申请 `activeEnergyBurned` 读权限；HealthKit 不给就是 nil（实机第 5d 项核） | 不扩大授权面；T7 用 METs，不依赖能量 |
 
 ---
 
@@ -457,7 +466,7 @@ public struct UserStateTag: Sendable, Equatable, Codable {  // VitalsCore（引�
 | 类型 | 定义于 | 消费于 |
 |---|---|---|
 | `LocalDay`、`SourceDevice`、`NightCoverage`、`Haze`、`HazeReason`、`ConfidenceLevel`、`DailyReport` 及其组成、`MetricStyle` 目录、`MetricSeries` 骨架、`ReportRenderer` 骨架 | T3 | T19–T25、T28、InspectCore |
-| `ReproductiveStatusInterval`、`WorkoutRecord` 新字段、`AppleDailyRecord` 新字段、`HealthKitSource.reproductiveStatus` | T4 | T7、T12、T13、T18 |
+| `ReproductiveStatusInterval`、`WorkoutRecord` 新字段、`AppleDailyRecord` 新字段、`HealthKitSource.reproductiveStatus` | T4（生殖两项推迟，R-P7-G1） | T7、T12、T13、T18 |
 | `CrossSourceRHRStatus` 新字段 | T5 | T19、阶段 6 设置页 |
 | `SleepRegularityIndex.weekly`（覆盖感知）、SRI 剂量表 | T6 | T23、T24 |
 | `ActivityEquivalents`、`BodyAgePresentation`、`AppPreferences.bodyAgeOptOut` | T7 | T19、T23、T24 |
@@ -777,18 +786,21 @@ public enum ReportRenderer { public static func catalog() -> [CopyEntry] }   // 
 
 ### Task 4：HealthKit 新读项——生殖健康三类、轮椅与推动、步行平均心率、心率恢复、锻炼元数据、白天零步心率日聚合（只落库，不进引擎）
 
+> **范围调整（owner，2026-09-25；裁定 R-P7-G1）**：生殖健康三类（避孕、妊娠、哺乳）**推迟**——owner 尚未批准读取。本任务不读它们、不加 `ReproductiveStatusInterval` 与 `reproductiveStatus(from:to:)`、不加 Info.plist 用途说明；授权页读项改由 `HealthReadItem` 一张表给出，批准后按 R-P7-G1 作为一次独立的改动加上。下文标「（推迟，R-P7-G1）」的条目不在本次实现里；实现时的其余裁定见 R-P7-G2…G9。
+
 **目标**：给 A4、C3、C4、C8 备齐输入；本任务不改任何数值（引擎不消费新字段）。
 
 **Files**
-- `Sources/HealthKitSource/`：`HealthCategory.swift`（`contraceptive`、`pregnancy`、`lactation`）、`HealthQuantity.swift`（`walkingHeartRateAverage`、`heartRateRecoveryOneMinute`、`pushCount`）、`HealthKitProfileReader.swift`（`wheelchairUse`、读类型清单）、`HealthKitQuerying.swift`（生殖区间、零步心率聚合）、`HealthKitSource.swift`（`reproductiveStatus(from:to:)`、`appleDaily` 扩字段、`appleWorkouts` 带元数据）、`SourceAllowlist.swift`
-- `Sources/VitalsCore/`：`ReproductiveStatusInterval.swift`（新）、`AppleDailyRecord.swift`、`WorkoutRecord.swift`、`WorkoutActivityKind.swift`（新）
+- `Sources/HealthKitSource/`：`HealthCategory.swift`（`contraceptive`、`pregnancy`、`lactation`——推迟，R-P7-G1）、`HealthQuantity.swift`（`walkingHeartRateAverage`、`heartRateRecoveryOneMinute`、`pushCount`）、`HealthKitProfileReader.swift`（`wheelchairUse`、读类型清单）、`HealthKitQuerying.swift`（生殖区间——推迟；零步心率聚合）、`HealthKitSource.swift`（`reproductiveStatus(from:to:)`——推迟；`appleDaily` 扩字段、`appleWorkouts` 带元数据）、`SourceAllowlist.swift`
+- `Sources/VitalsCore/`：`ReproductiveStatusInterval.swift`（新；推迟，R-P7-G1）、`AppleDailyRecord.swift`、`WorkoutRecord.swift`、`WorkoutActivityKind.swift`（新）
 - `Sources/Ingestion/`：`BackfillPlanner.swift`（`appleFieldsRevision`：一次性按原窗口重读日聚合补新字段，不发 WHOOP 请求，照 `appleSourceRevision` 的做法）、`UserProfileBuilder.swift`（`usesWheelchair`）
-- `App/InfoPlist.xcstrings`（HealthKit 用途说明补一句「周期与生殖健康记录只在本机用来理解你的周期」，中英；以开放问题 Q2 的回答为准）
+- `App/InfoPlist.xcstrings`（HealthKit 用途说明补一句「周期与生殖健康记录只在本机用来理解你的周期」，中英——推迟，R-P7-G1；本次只为轮椅使用、推动次数、步行心率、心率恢复、锻炼详情各补一句，中英，`App/Info.plist` 的英文同步）
 - 测试：`Tests/HealthKitSourceTests/`、`Tests/VitalsCoreTests/`、`Tests/IngestionTests/` 各加文件
+- 实现时另加（R-P7-G1…G6）：`HealthKitSource/`：`HealthReadItem.swift`、`HealthReadItem+HealthKit.swift`、`HealthReadAudience.swift`（授权页读项表）、`ZeroStepHeartRate.swift`、`WorkoutActivityKindTable.swift`；`HealthProfileReading.swift`（`wheelchairUse()`）；`Ingestion/`：`BackfillProgress.swift`、`BackfillService.swift`；`AppCore/HealthProfileFacts.swift`（`usesWheelchair`）；`InspectCore/CoverageSection.swift`；app：`HealthKitAuthorizer`（读 `HealthReadItem`）、`AppEnvironment`（读轮椅使用）
 
 **Interfaces**
 
-Produces：
+Produces（`ReproductiveStatusInterval` 与 `reproductiveStatus(from:to:)` 推迟，R-P7-G1）：
 ```swift
 // VitalsCore
 public struct ReproductiveStatusInterval: Sendable, Equatable, Codable {
@@ -806,21 +818,21 @@ extension HealthKitSource { public func reproductiveStatus(from: Date, to: Date)
 **规则**
 - **零步心率**：白天窗（`DayBoundary.daytimeWindow`，≤ 18 h）内 5 分钟桶，步数和 = 0 且有心率均值的桶取心率中位；这类桶 < 24 个（2 h）→ nil；桶数照记。与现有 `heartSampleCount` 同一次统计集合查询（不多拉）。
 - **步行平均心率 / 心率恢复**：窗内样本均值；来源白名单 = 手表（`SourceAllowlist`）。
-- **生殖区间**：`contraceptive` 的枚举值映射到 `Kind`；`pregnancy`、`lactation` 取样本区间；这三类只有健康 app 手动记录（Cycle Tracking），**不过**来源白名单（与 `menstrualFlow` 同一处理，注释写明理由）；每次运行实时读（与经期同一模式，`loadAnchor` 失败时沿用快照），**不落库**、不进导出（隐私面最小；引擎快照里的锚点会带上它，T12）。
+- **生殖区间**（推迟，R-P7-G1；批准后照本条）：`contraceptive` 的枚举值映射到 `Kind`；`pregnancy`、`lactation` 取样本区间；这三类只有健康 app 手动记录（Cycle Tracking），**不过**来源白名单（与 `menstrualFlow` 同一处理，注释写明理由）；每次运行实时读（与经期同一模式，`loadAnchor` 失败时沿用快照），**不落库**、不进导出（隐私面最小；引擎快照里的锚点会带上它，T12）。
 - **锻炼元数据**：`HKMetadataKeyAverageMETs`、`HKMetadataKeyWeatherTemperature`（换算 °C）、活动能量；`activityKind` 由 `HKWorkoutActivityType` 查表（步行、跑、徒步 → ambulatory；骑行、游泳、划船、椭圆机、滑雪 → nonAmbulatory；轮椅走 / 跑 → wheelchair；瑜伽、拉伸 → lowIntensity），表写成常量并测穷举。
 - **轮椅**：`HKCharacteristicTypeIdentifier.wheelchairUse` 读一次进 `UserProfileBuilder`（`UserProfile` 不加字段，放 `AgeEngine` 输入，T7）。
 - **回填**：`appleFieldsRevision` 一次性重读历史日聚合，只写新字段（旧字段不变 → 不触发引擎重放，因为引擎还不读它们）。
-- **授权**：读类型清单扩展；首启流程的系统授权页会多出几行（不改任何视图）。女性以外不请求生殖三类。
+- **授权**：读类型清单扩展；首启流程的系统授权页会多出几行（不改任何视图）。女性以外不请求生殖三类（推迟，R-P7-G1；机制 `HealthReadAudience.femaleProfile` 已备）。
 
 **测试清单**（约 20）
 - `零步心率：步数 > 0 的桶不计；只取有心率的零步桶的中位`
 - `零步心率：23 个桶 → nil，24 个 → 有值`
 - `零步心率只在白天窗内（窗外的夜间桶不计）`
 - `步行心率与心率恢复只收手表来源`
-- `生殖区间：六种避孕值与 unspecified 的映射（参数化）`
-- `生殖区间：pregnancy / lactation 开区间（进行中）end = nil`
-- `生殖三类不过来源白名单（健康 app 手动记录能读到）`
-- `男性档案不请求生殖三类`
+- `生殖区间：六种避孕值与 unspecified 的映射（参数化）`（推迟，R-P7-G1）
+- `生殖区间：pregnancy / lactation 开区间（进行中）end = nil`（推迟，R-P7-G1）
+- `生殖三类不过来源白名单（健康 app 手动记录能读到）`（推迟，R-P7-G1）
+- `男性档案不请求生殖三类`（推迟，R-P7-G1；本次测的是机制：`HealthReadAudience.femaleProfile` 不对男性与性别未知申请）
 - `锻炼：METs 与气温元数据读出（°F 样本换 °C）`
 - `锻炼：activityKind 查表穷举 HKWorkoutActivityType（新类型落 other）`
 - `AppleDailyRecord / WorkoutRecord 旧 JSON（无新键）解码为 nil`
@@ -830,11 +842,11 @@ extension HealthKitSource { public func reproductiveStatus(from: Date, to: Date)
 - `诊断报告的 HealthKit 来源节只写有无与天数，不写数值`
 - 其余 5 条：`wheelchairUse` 读取、推动次数白名单、零步心率与 `heartSampleCount` 同一查询、`InfoPlist.xcstrings` 两种语言齐全（`XcodeCatalogTests`）、`xcodebuild build` 零 warning
 
-**回放实验室验证**：不改数值。**lr-inspect**：第 11 节加「零步心率有值的天数占比、步行心率有值占比、心率恢复样本 / 周」（只列比例）。
+**回放实验室验证**：不改数值。**lr-inspect**：第 11 节加「零步心率有值的天数占比、步行心率有值占比、心率恢复样本 / 周」（只列比例）——实现改为第 1 节「Apple 日聚合」一行的有值天数，第 11 节留给 T5 / T13（R-P7-G6）。
 
 **变异验证**：零步心率门槛 24 → 0 → 「23 个桶 → nil」红。
 
-**提交信息**：`feat(healthkit): 新读项——生殖健康区间（只在本机、不落库）、轮椅与推动、步行平均心率、心率恢复、锻炼 METs 与气温、白天零步心率日聚合与一次性回填（引擎未读）`
+**提交信息**：`feat(healthkit): 新读项——轮椅与推动、步行平均心率、心率恢复、锻炼 METs 与气温、白天零步心率日聚合与一次性回填（引擎未读；生殖健康三类按 owner 推迟，裁定 R-P7-G1）`（原文含「生殖健康区间（只在本机、不落库）」，随范围调整去掉）
 
 ---
 
@@ -2044,7 +2056,7 @@ public enum OffSignalGrader {
 | 25 | SRI 与漏戴（T6）：漏戴夜占比、新旧周 SRI 差、身体年龄 SRI 项的年数变化 | 新口径下漏戴周与未漏戴周的 SRI 无系统差 | 查睡眠日边界（轮班、跨时区） |
 | 26 | 急性刻度（T10、T11）：逐通道干净夜 z-SD、z ≥ 2 夜占比、升版前后红色夜之比 | z-SD 在 0.9–1.25；RR z ≥ 2 所需的 rpm 升幅接近 +0.6–1.0 | 清单第 52 条 |
 | 27 | 周期（T12，有女性用户数据时）：相位占比、超期分布、续跑次数 | 晚登记后增量 = 全量（`lr-inspect` 全量重放对拍） | 清单第 56 条 |
-| 28 | 生殖健康类型可读（T4）：避孕、妊娠、哺乳样本能读、授权页文字两种语言 | 读得到且不出现在诊断报告与导出里 | 类型读不到 → 门控只按周期规律性（R-P7-18 的 IUD 规则对所有人） |
+| 28 | 生殖健康类型可读（T4；推迟到读取获批，R-P7-G1）：避孕、妊娠、哺乳样本能读、授权页文字两种语言 | 读得到且不出现在诊断报告与导出里 | 类型读不到 → 门控只按周期规律性（R-P7-18 的 IUD 规则对所有人） |
 | 29 | 跨源偏移与白天零步心率（T5、T13）：学到的偏移、shifted 天数、零步心率有值天数、省电模式下的桶数 | 偏移在 [−5, 25]；零步心率有值 ≥ 50% 的天 | 清单第 58、75 条 |
 | 30 | 标签与坡度（T15、T16）：高原 / 夏令时 / 身体不适夜占比；翻档次数 / 月、最长 Care 段、体感对照 | 翻档 ≤ 4 / 月、上坡的日子大多对得上体感 | 清单第 59–61 条 |
 | 31 | 长期层（T17、T18）：发现 / 人年、同比出现与否、有用 / 无关 | ≤ 1 / 人年、PPV ≥ 50% | 清单第 63、64 条 |
@@ -2060,7 +2072,7 @@ public enum OffSignalGrader {
 | # | 问题 | 为什么需要你 | 推荐缺省 |
 |---|---|---|---|
 | Q1 | `hrv-tuning` 车道改了长期层的什么、会升到哪个版本？ | 它在另一个工作区、还没有提交，我读不到。车道 C、D 的合入、T17 的「现行」对照、版本号的起点都取决于它 | 车道 C、D 等它合入再合；T17 把它合入后的长期层规则当「现行」，C6 的 HAC / GLS 在 AC 表里与它公平比较，谁赢用谁（可能就是它） |
-| Q2 | 同意扩大 HealthKit 读取范围吗：避孕、妊娠、哺乳（生殖健康，只对女性档案请求）、轮椅使用与推动次数、步行平均心率、心率恢复、锻炼的 METs 与气温元数据？连带：妊娠 / 哺乳期（及其后 12 周）暂停睡眠 RHR 与 HRV 的长期层发现、身体年龄 RHR 项标灰 | 这是隐私面与 App Store 隐私标签的扩大（生殖健康属敏感数据），也是一个对孕期用户的产品立场，不是算法能自己定的 | **同意**：只在本机、不落库（只进引擎快照）、不进导出与诊断；只在档案为女性时请求生殖三类；孕期处理按 R-P7-18。不同意 → T4 去掉生殖三类，A4 的门控只按周期规律性（宫内节育器规则对所有人适用），孕期不特殊处理 |
+| Q2 | （2026-09-25 部分答复：生殖健康三类暂不读，其余照读——R-P7-G1）同意扩大 HealthKit 读取范围吗：避孕、妊娠、哺乳（生殖健康，只对女性档案请求）、轮椅使用与推动次数、步行平均心率、心率恢复、锻炼的 METs 与气温元数据？连带：妊娠 / 哺乳期（及其后 12 周）暂停睡眠 RHR 与 HRV 的长期层发现、身体年龄 RHR 项标灰 | 这是隐私面与 App Store 隐私标签的扩大（生殖健康属敏感数据），也是一个对孕期用户的产品立场，不是算法能自己定的 | **同意**：只在本机、不落库（只进引擎快照）、不进导出与诊断；只在档案为女性时请求生殖三类；孕期处理按 R-P7-18。不同意 → T4 去掉生殖三类，A4 的门控只按周期规律性（宫内节育器规则对所有人适用），孕期不特殊处理 |
 
 ---
 
@@ -2071,7 +2083,7 @@ public enum OffSignalGrader {
 | T3 / R-P7-1 | 3 非目标、10.6 无数字原则 | 「深挖**视图**不在第一版」；数据产品（详情层）在；数字只在详情层 |
 | T3 | 11.1 包表、11.8 本地化 | 加 `Insights`（纯值）与文案键前缀 |
 | T1 | 13 测试策略 | 预注册协议与留出种子（第 6.2 节） |
-| T4 | 4.2 来源表 | 加生殖健康三类、轮椅与推动、步行平均心率、心率恢复、锻炼元数据、白天零步心率日聚合 |
+| T4 | 4.2 来源表 | 加生殖健康三类（推迟，R-P7-G1）、轮椅与推动、步行平均心率、心率恢复、锻炼元数据、白天零步心率日聚合 |
 | T5 | 4.4 一致性检查 | 个人偏移、偏移变化、学习期不抑制、状态可见（R-P7-22） |
 | T6 | 6.3 SRI 行、16 | 睡眠日栅格与覆盖；Windred 五分位分段剂量、中位以上平坦、处理方式带 |
 | T7 | 6.4、6.6、10.2 体型表 | 呈现类别（±4 持平）、拐杖 5 / 4.5、非步数当量与轮椅、可关闭；平滑等价说明 |

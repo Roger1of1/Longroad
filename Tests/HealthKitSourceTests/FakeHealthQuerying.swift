@@ -27,6 +27,12 @@ actor FakeHealthQuerying: HealthQuerying {
     var sumErrors: [HealthQuantity: any Error] = [:]
     var latest: Double?
     var averages: [HealthQuantity: Double] = [:]
+    /// `average` 按量抛出的错误（阶段 7 Task 4：补充量出错只让自己为 nil）。
+    var averageErrors: [HealthQuantity: any Error] = [:]
+    /// `sources(forQuantity:)` 按量抛出的错误（阶段 7 Task 4：补充量的来源枚举出错按没有来源）。
+    var sourcesErrors: [HealthQuantity: any Error] = [:]
+    /// `bucketStatistics` 按量抛出的错误（优先于不分量的 `bucketStatisticsError`）。
+    var bucketStatisticsErrors: [HealthQuantity: any Error] = [:]
     var workoutRecords: [WorkoutRecord]
     /// `menstrualFlowDays` 的返回值（阶段 3 Task 2）；调用参数记在 `lastFlowDaysRange`。
     var flowDays: [Date] = []
@@ -96,6 +102,18 @@ actor FakeHealthQuerying: HealthQuerying {
         averages[quantity] = value
     }
 
+    func setAverageError(_ error: (any Error)?, for quantity: HealthQuantity) {
+        averageErrors[quantity] = error
+    }
+
+    func setSourcesError(_ error: (any Error)?, for quantity: HealthQuantity) {
+        sourcesErrors[quantity] = error
+    }
+
+    func setBucketStatisticsError(_ error: (any Error)?, for quantity: HealthQuantity) {
+        bucketStatisticsErrors[quantity] = error
+    }
+
     /// 心率桶数 `count`：在 `[start, start + count × 5 min)` 上铺 `count` 个有样本的 5 分钟心率桶。
     func setHeartBucketCount(_ count: Int, from start: Date) {
         bucketStatisticsByQuantity[.heartRate] = Dictionary(uniqueKeysWithValues: (0..<count).map {
@@ -125,6 +143,7 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
         sourcesCallCount += 1
+        if let error = sourcesErrors[quantity] { throw error }
         return sourcesByQuantity[quantity] ?? []
     }
 
@@ -161,6 +180,7 @@ actor FakeHealthQuerying: HealthQuerying {
         lastAllowedSources = allowedSources
         allowedSourcesByQuantity[quantity] = allowedSources
         lastAverageRange = from..<to
+        if let error = averageErrors[quantity] { throw error }
         return averages[quantity]
     }
 
@@ -170,6 +190,7 @@ actor FakeHealthQuerying: HealthQuerying {
     ) async throws -> [Date: Double] {
         allowedSourcesByQuantity[quantity] = allowedSources
         bucketStatisticsCalls.append((quantity, from..<to, bucketLength, allowedSources))
+        if let error = bucketStatisticsErrors[quantity] { throw error }
         if let bucketStatisticsError { throw bucketStatisticsError }
         return bucketStatisticsByQuantity[quantity] ?? [:]
     }

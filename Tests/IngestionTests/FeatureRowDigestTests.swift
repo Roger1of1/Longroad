@@ -109,4 +109,26 @@ struct FeatureRowDigestTests {
         #expect(Set(all.compactMap { $0 }).count == 5)
         #expect(digest(base) == digest(FeatureRow(cycle: cycle, mainSleep: sleep, recovery: recovery, labels: [])))
     }
+
+    @Test("引擎行（FeatureRow）不因日聚合的补充字段变化（阶段 7 Task 4，只落库不进引擎）——行逐字段相同、前缀摘要不变")
+    func supplementaryAppleFieldsDoNotReachTheEngine() {
+        let set = EngineFixtures.consecutiveDays(6)
+        let plain = Dictionary(uniqueKeysWithValues: (0..<6).map { (CycleID("\($0 + 1)"), EngineFixtures.appleDaily(day: $0)) })
+        let supplemented = plain.mapValues { daily in
+            AppleDailyRecord(
+                cycleID: daily.cycleID, windowStart: daily.windowStart, windowEnd: daily.windowEnd,
+                steps: daily.steps, walkingSpeed: daily.walkingSpeed, vo2Max: daily.vo2Max, standHours: daily.standHours,
+                heartSampleCount: daily.heartSampleCount, fetchedAt: daily.fetchedAt, restingHeartRate: daily.restingHeartRate,
+                zeroStepHeartRate: 64, zeroStepBucketCount: 90, walkingHeartRateAverage: 103, heartRateRecovery: 27, pushCount: 900
+            )
+        }
+        let build: ([CycleID: AppleDailyRecord]) -> [FeatureRow] = {
+            FeatureRowBuilder.rows(cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, appleDailies: $0, labels: [:])
+        }
+        let before = build(plain)
+        let after = build(supplemented)
+        #expect(before == after)
+        #expect(FeatureRowDigest.prefixDigests(of: before, at: Set(0..<6)) == FeatureRowDigest.prefixDigests(of: after, at: Set(0..<6)))
+        #expect(!before.isEmpty && before.allSatisfy { $0.steps == 8_000 }, "日聚合确实进了行（步数），只有补充字段没进")
+    }
 }

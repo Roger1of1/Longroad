@@ -214,4 +214,25 @@ struct AppleDailyIngestTests {
         ])
         #expect(try await store.events(kind: "settlement").count == 1)
     }
+
+    @Test("补充字段（阶段 7 Task 4）落在同一种 appleDaily 观测里：读回逐字段相等；只有补充字段变了也是 replaced（不新增 kind、不升 schema）")
+    func supplementaryFieldsRideInAppleDaily() async throws {
+        let store = try makeStore()
+        let plain = appleDaily(cycle: "1", windowStartHour: 6.5, fetchedAt: 31 * 3600)
+        #expect(try await store.ingest(appleDaily: plain, fetchedAt: Date(timeIntervalSince1970: 31 * 3600)) == .inserted)
+
+        let supplemented = AppleDailyRecord(
+            cycleID: plain.cycleID, windowStart: plain.windowStart, windowEnd: plain.windowEnd,
+            steps: plain.steps, walkingSpeed: plain.walkingSpeed, vo2Max: plain.vo2Max, standHours: plain.standHours,
+            heartSampleCount: plain.heartSampleCount, fetchedAt: Date(timeIntervalSince1970: 35 * 3600),
+            zeroStepHeartRate: 63, zeroStepBucketCount: 70, walkingHeartRateAverage: 101, heartRateRecovery: 28, pushCount: nil
+        )
+        let outcome = try await store.ingest(appleDaily: supplemented, fetchedAt: Date(timeIntervalSince1970: 35 * 3600))
+        #expect(outcome == .replaced(previousUpdatedAt: Date(timeIntervalSince1970: 31 * 3600)))
+        let fetched = try await store.appleDailies(from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 48 * 3600))
+        #expect(fetched == [supplemented])
+        #expect(try await store.observationCount(kind: .appleDaily, before: .distantFuture) == 1)
+        #expect(ObservationKind.allCases.map(\.rawValue) == ["cycle", "sleep", "recovery", "workout", "whoopWorkout", "appleDaily"])
+        #expect(VitalsStore.whoopPurgedObservationKinds.contains(.appleDaily))
+    }
 }

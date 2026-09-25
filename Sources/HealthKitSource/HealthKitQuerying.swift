@@ -27,7 +27,7 @@ public struct HealthKitQuerying: HealthQuerying {
 
     /// 写过该量样本的全部来源；Apple 设备来源带上设备（`productType` / `deviceModel`，探该来源最近的一条样本），其余来源不探。
     public func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
-        guard let type = Self.quantityType(quantity) else { return [] }
+        let type = Self.quantityType(quantity)
         let sources = try await querySources(for: type)
         liveSources.withLock { $0[type.identifier] = sources }
         var descriptors: [SourceDescriptor] = []
@@ -70,8 +70,8 @@ public struct HealthKitQuerying: HealthQuerying {
     public func sum(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
     ) async throws -> Double? {
-        guard let type = Self.quantityType(quantity),
-              let unit = Self.unit(quantity) else { return nil }
+        let type = Self.quantityType(quantity)
+        let unit = Self.unit(quantity)
         let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
         let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
@@ -90,8 +90,8 @@ public struct HealthKitQuerying: HealthQuerying {
     public func latestSample(
         quantity: HealthQuantity, on day: Date, allowedSources: [SourceDescriptor]
     ) async throws -> Double? {
-        guard let type = Self.quantityType(quantity),
-              let unit = Self.unit(quantity) else { return nil }
+        let type = Self.quantityType(quantity)
+        let unit = Self.unit(quantity)
 
         let start = calendar.startOfDay(for: day)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
@@ -154,8 +154,8 @@ public struct HealthKitQuerying: HealthQuerying {
             bucketLength >= 60 && bucketLength.truncatingRemainder(dividingBy: 60) == 0,
             "桶长必须是整分钟"
         )
-        guard let type = Self.quantityType(quantity),
-              let unit = Self.unit(quantity) else { return [:] }
+        let type = Self.quantityType(quantity)
+        let unit = Self.unit(quantity)
         let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
         let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
@@ -196,8 +196,8 @@ public struct HealthKitQuerying: HealthQuerying {
     public func average(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
     ) async throws -> Double? {
-        guard let type = Self.quantityType(quantity),
-              let unit = Self.unit(quantity) else { return nil }
+        let type = Self.quantityType(quantity)
+        let unit = Self.unit(quantity)
         let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
         let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
@@ -235,8 +235,8 @@ public struct HealthKitQuerying: HealthQuerying {
     public func samples(
         quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
     ) async throws -> [(date: Date, value: Double)] {
-        guard let type = Self.quantityType(quantity),
-              let unit = Self.unit(quantity) else { return [] }
+        let type = Self.quantityType(quantity)
+        let unit = Self.unit(quantity)
         let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
         let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
@@ -378,21 +378,23 @@ public struct HealthKitQuerying: HealthQuerying {
     }
 
     /// 累计量（求和才有意义）还是离散量（均值才有意义）。HealthKit 的 `HKQuantityType.aggregationStyle` 也能回答，
-    /// 但按枚举写死让 macOS 上的单测与文档都不依赖 HealthKit 对象。
-    private static func isCumulative(_ quantity: HealthQuantity) -> Bool {
+    /// 但按枚举写死让 macOS 上的单测与文档都不依赖 HealthKit 对象（`HealthKitQueryingMappingTests` 对照 `aggregationStyle` 核过）。
+    static func isCumulative(_ quantity: HealthQuantity) -> Bool {
         switch quantity {
-        case .stepCount, .appleStandTime: true
-        case .walkingSpeed, .vo2Max, .restingHeartRate, .heartRate: false
+        case .stepCount, .appleStandTime, .pushCount: true
+        case .walkingSpeed, .vo2Max, .restingHeartRate, .heartRate, .walkingHeartRateAverage, .heartRateRecoveryOneMinute: false
         }
     }
 
-    private static func categoryType(_ category: HealthCategory) -> HKCategoryType {
+    /// 查询层的类别 → HealthKit 类型（授权页的读项表 `HealthReadItem.objectType` 也用它）。
+    static func categoryType(_ category: HealthCategory) -> HKCategoryType {
         switch category {
         case .sleepAnalysis: HKCategoryType(.sleepAnalysis)
         }
     }
 
-    private static func quantityType(_ quantity: HealthQuantity) -> HKQuantityType? {
+    /// 查询层的量 → HealthKit 类型（授权页的读项表 `HealthReadItem.objectType` 也用它）。
+    static func quantityType(_ quantity: HealthQuantity) -> HKQuantityType {
         switch quantity {
         case .stepCount: HKQuantityType(.stepCount)
         case .appleStandTime: HKQuantityType(.appleStandTime)
@@ -400,21 +402,26 @@ public struct HealthKitQuerying: HealthQuerying {
         case .vo2Max: HKQuantityType(.vo2Max)
         case .restingHeartRate: HKQuantityType(.restingHeartRate)
         case .heartRate: HKQuantityType(.heartRate)
+        case .walkingHeartRateAverage: HKQuantityType(.walkingHeartRateAverage)
+        case .heartRateRecoveryOneMinute: HKQuantityType(.heartRateRecoveryOneMinute)
+        case .pushCount: HKQuantityType(.pushCount)
         }
     }
 
-    private static func unit(_ quantity: HealthQuantity) -> HKUnit? {
+    static func unit(_ quantity: HealthQuantity) -> HKUnit {
         switch quantity {
         case .stepCount: .count()
         case .appleStandTime: .minute()
         case .walkingSpeed: HKUnit.meter().unitDivided(by: .second())
         case .vo2Max: HKUnit.literUnit(with: .milli)
             .unitDivided(by: HKUnit.gramUnit(with: .kilo).unitMultiplied(by: .minute()))
-        case .restingHeartRate: HKUnit.count().unitDivided(by: .minute())
-        case .heartRate: HKUnit.count().unitDivided(by: .minute())
+        case .restingHeartRate, .heartRate, .walkingHeartRateAverage, .heartRateRecoveryOneMinute:
+            HKUnit.count().unitDivided(by: .minute())
+        case .pushCount: .count()
         }
     }
 
+    /// 阶段 7 Task 4 起带上元数据：活动类别（`WorkoutActivityKindTable`）、平均 METs、气温（°C）、活动能量。都只读出来，不进引擎。
     private static func record(from workout: HKWorkout) -> WorkoutRecord {
         WorkoutRecord(
             workoutID: WorkoutID("apple:\(workout.uuid.uuidString)"),
@@ -423,8 +430,37 @@ public struct HealthKitQuerying: HealthQuerying {
             sport: workout.workoutActivityType.name,
             strain: nil,
             zoneDurations: zoneDurations(from: workout),
-            source: .appleWatch
+            source: .appleWatch,
+            activityKind: WorkoutActivityKindTable.kind(of: workout.workoutActivityType),
+            averageMETs: averageMETs(metadata: workout.metadata),
+            weatherTemperatureCelsius: weatherTemperatureCelsius(metadata: workout.metadata),
+            activeEnergyKilocalories: workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
+                .sumQuantity()?.doubleValue(for: .kilocalorie())
         )
+    }
+
+    /// `HKMetadataKeyAverageMETs` 的单位：kcal/(kg·h)（HealthKit 文档的写法；1 MET 的定义量）。
+    static var metsUnit: HKUnit {
+        HKUnit.kilocalorie().unitDivided(by: HKUnit.gramUnit(with: .kilo).unitMultiplied(by: .hour()))
+    }
+
+    /// 锻炼元数据里的平均 METs；没有这个键、值不是 `HKQuantity` 或单位对不上（第三方写错）时 nil——`doubleValue(for:)`
+    /// 遇到不相容的单位会抛 Objective-C 异常，必须先问 `is(compatibleWith:)`。
+    static func averageMETs(metadata: [String: Any]?) -> Double? {
+        guard let quantity = metadata?[HKMetadataKeyAverageMETs] as? HKQuantity, quantity.is(compatibleWith: metsUnit) else {
+            return nil
+        }
+        return quantity.doubleValue(for: metsUnit)
+    }
+
+    /// 锻炼元数据里的气温换算成 °C。手表按用户的地区写 °F 或 °C；换算交给 HealthKit 的单位系统（不自己写 (F − 32) × 5 / 9），
+    /// 不相容的单位同上归 nil。
+    static func weatherTemperatureCelsius(metadata: [String: Any]?) -> Double? {
+        guard let quantity = metadata?[HKMetadataKeyWeatherTemperature] as? HKQuantity,
+              quantity.is(compatibleWith: .degreeCelsius()) else {
+            return nil
+        }
+        return quantity.doubleValue(for: .degreeCelsius())
     }
 
     /// iOS 27 起 `HKWorkout.zoneGroupsByType` 应该能直接给出各心率区间的时长。

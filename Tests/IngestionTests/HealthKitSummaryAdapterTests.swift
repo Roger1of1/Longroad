@@ -12,10 +12,8 @@ private actor StubHealthQuerying: HealthQuerying {
     let heartBuckets: Int
     /// `samples(.restingHeartRate, …)` 的返回值（阶段 4 Task 6：日间 RHR 终值）。
     let restingHeartRates: [(date: Date, value: Double)]
-    private(set) var lastBucketQuantity: HealthQuantity?
-    private(set) var lastBucketRange: Range<Date>?
-    private(set) var lastBucketLength: TimeInterval?
-    private(set) var lastBucketSources: [SourceDescriptor] = []
+    /// 每次桶查询收到的参数。阶段 7 Task 4 起一次日聚合除了心率桶还查一张同栅格的步数桶（零步心率），两者并发，不能只记「最后一次」。
+    private(set) var bucketCalls: [(quantity: HealthQuantity, range: Range<Date>, length: TimeInterval, sources: [SourceDescriptor])] = []
 
     init(availableSources: [SourceDescriptor], heartBuckets: Int = 0, restingHeartRates: [(date: Date, value: Double)] = []) {
         self.availableSources = availableSources
@@ -49,10 +47,7 @@ private actor StubHealthQuerying: HealthQuerying {
         quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval,
         allowedSources: [SourceDescriptor]
     ) async throws -> [Date: Double] {
-        lastBucketQuantity = quantity
-        lastBucketRange = from..<to
-        lastBucketLength = bucketLength
-        lastBucketSources = allowedSources
+        bucketCalls.append((quantity, from..<to, bucketLength, allowedSources))
         guard quantity == .heartRate else { return [:] }
         return Dictionary(uniqueKeysWithValues: (0..<heartBuckets).map {
             (from.addingTimeInterval(Double($0) * bucketLength), 60.0)
@@ -102,10 +97,11 @@ struct HealthKitSummaryAdapterTests {
         #expect(record.windowEnd == window.upperBound)
         #expect(record.fetchedAt == now)
         #expect(record.heartSampleCount == 132)
-        #expect(await stub.lastBucketQuantity == .heartRate)
-        #expect(await stub.lastBucketRange == window)
-        #expect(await stub.lastBucketLength == HealthKitSource.heartRateBucketLength)
-        #expect(await stub.lastBucketSources == [watch])
+        let heartCalls = await stub.bucketCalls.filter { $0.quantity == .heartRate }
+        try #require(heartCalls.count == 1)
+        #expect(heartCalls[0].range == window)
+        #expect(heartCalls[0].length == HealthKitSource.heartRateBucketLength)
+        #expect(heartCalls[0].sources == [watch])
     }
 
     @Test("没有 Apple Watch 来源时心率桶数是 nil、不抛：读不到由编排器落 degraded 事件")
@@ -117,7 +113,7 @@ struct HealthKitSummaryAdapterTests {
         let record = try await adapter.appleDaily(for: CycleID("P"), window: window)
 
         #expect(record.heartSampleCount == nil)
-        #expect(await stub.lastBucketQuantity == nil)
+        #expect(await stub.bucketCalls.isEmpty, "没有手表来源：心率桶与零步心率的步数桶都不查")
     }
 
     @Test("来源缓存未就绪时原样抛出 sourceCacheNotReady")

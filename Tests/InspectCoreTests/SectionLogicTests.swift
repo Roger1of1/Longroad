@@ -204,6 +204,27 @@ struct SectionLogicTests {
         #expect(first.gate.walkingSpeedWeeks == 0)
     }
 
+    @Test("数据覆盖：日聚合补充字段（阶段 7 Task 4）只数有值的天数，零步心率另记「零步桶读到」的天数，不列数值")
+    func supplementaryFieldCounts() {
+        func daily(_ index: Int, zeroStep: Double?, buckets: Int?, walking: Double?, recovery: Double?, pushes: Double?) -> AppleDailyRecord {
+            AppleDailyRecord(
+                cycleID: CycleID("\(index)"), windowStart: Date(timeIntervalSince1970: Double(index) * 86_400),
+                windowEnd: Date(timeIntervalSince1970: Double(index) * 86_400 + 57_600), steps: 8_000, walkingSpeed: nil,
+                vo2Max: nil, standHours: nil, heartSampleCount: 150, fetchedAt: Date(timeIntervalSince1970: 0),
+                zeroStepHeartRate: zeroStep, zeroStepBucketCount: buckets, walkingHeartRateAverage: walking,
+                heartRateRecovery: recovery, pushCount: pushes
+            )
+        }
+        let dailies = [
+            daily(1, zeroStep: 61.25, buckets: 40, walking: 103.5, recovery: nil, pushes: nil),
+            daily(2, zeroStep: nil, buckets: 12, walking: 99.75, recovery: 27.5, pushes: nil),
+            daily(3, zeroStep: nil, buckets: nil, walking: nil, recovery: nil, pushes: nil),
+        ]
+        let note = CoverageSection.supplementNote(dailies)
+        #expect(note == "补充字段（只落库）：零步心率 1（零步桶读到 2）、步行心率 2、心率恢复 1、推动 0")
+        for value in ["61.25", "103.5", "99.75", "27.5"] { #expect(!note.contains(value)) }
+    }
+
     @Test("时刻按记录自带偏移格式化，不随本机时区")
     func formatting() {
         let date = Date(timeIntervalSince1970: 1_788_220_800)   // 2026-09-01 00:00 UTC

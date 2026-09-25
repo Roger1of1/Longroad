@@ -3,8 +3,9 @@ import HealthKit
 import HealthKitSource
 import os
 
-/// `HealthAuthorizing` 的生产实现：一张授权页申请档案三项 + 场景与结算读的全部类型（`toShare: []`，只读）。阶段 6 Task 3 由
-/// `AppEnvironment.requestHealthAuthorizationOnce` / `healthAuthorizationRequested` 原样搬出，行为不变。
+/// `HealthAuthorizing` 的生产实现：一张授权页申请全部读权限（`toShare: []`，只读）。阶段 6 Task 3 由
+/// `AppEnvironment.requestHealthAuthorizationOnce` / `healthAuthorizationRequested` 原样搬出；阶段 7 Task 4 起读项表是
+/// `HealthReadItem`（唯一来源，裁定 R-P7-G1）。已装机的用户升级后下一次前台申请时，系统只为新加的读项弹页。
 struct HealthKitAuthorizer: HealthAuthorizing {
     /// nil = 设备不支持健康数据。
     let store: HKHealthStore?
@@ -14,9 +15,9 @@ struct HealthKitAuthorizer: HealthAuthorizing {
         self.store = store
     }
 
-    /// 一张授权页申请的全部读权限：档案三项 + 场景与结算读的类型。
+    /// 一张授权页申请的全部读权限：首启时性别未知，只申请对所有人的读项（`HealthReadAudience.everyone`）。
     static var readTypes: Set<HKObjectType> {
-        HealthKitProfileReader.readTypes.union(HealthObserverAdapter.readTypes)
+        HealthReadItem.objectTypes(for: nil)
     }
 
     func requestAuthorization() async {
