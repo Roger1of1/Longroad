@@ -11,6 +11,9 @@ extension AppCoreConstants {
         public static let defaultsKey = "forecast.calibration"
         /// 一条校准标签（detail = `ForecastLabel`，`CanonicalJSON` 编码）：本人结束的读书会话自评、分段自评各一条。
         public static let labelEventKind = "forecastLabel"
+        /// 感觉打卡的精力作的标签（阶段 7 Task 22，detail 同为 `ForecastLabel`：精力，没有精力用感觉；参考时刻 = 打卡时刻）。与会话自评分开
+        /// 落：本任务只落标签、不改校准——现行的校准作业只读 `labelEventKind`，两种一起用由 T26 接（裁定 R-P7-E9）。
+        public static let checkInLabelEventKind = "forecastCheckInLabel"
         /// 一次校准运行（detail = `ForecastCalibrationRun`，`CanonicalJSON` 编码）：真正跑了才有，没动参数也记。
         public static let runEventKind = "forecastCalibration"
     }

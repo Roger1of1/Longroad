@@ -19,7 +19,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `LongroadKit`：
 16 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`，阶段 7 起再多一个只进 app 的数据产品包 `Insights`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-18 个测试 target 共 2,817 个测试（默认快速套件跑其中 2,810 个，7 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
+18 个测试 target 共 2,834 个测试（默认快速套件跑其中 2,827 个，7 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
 **阶段 7 地基**（算法与数据，[计划](docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md) Task 1–3，分支 `p7-foundation`）：回放实验室换成阶段 7 人群
 （Bull 2019 水平的周期变异、激素避孕与宫内节育器、晚登记与漏登的逐日锚点、夏令时、晚间咖啡因与晚锻炼、白天零步心率；新场景高原行与 WHOOP 读数阶跃），
 V₀ 引擎（2.11.0，未改）在它上面的「现行」与新表（SRI 漏戴、按相位分表、高原与夏令时、白天心率与跨源、急性诊断、行为与心肺真值）在回放报告第 16 节，
@@ -46,6 +46,8 @@ VO2 max 高温锻炼后的估计剔除并留痕、单样本 SD 按人估。
 两边不会矛盾；显示档 = 持续档经「基线暂定时向 Steady 收一档」「可能不对劲时不给 Go」「很可能不对劲时 Recover」，只动画面；
 已上过屏的当日档粘住，WHOOP 事后重算、回填、引擎升版只追加修订（`dailyReportShown` 记上屏，`InsightsService` 补齐动作行与数据说明、升版后重算历史并标注）；
 报告没建成时结算退回持续档、画面按结算画（`insights.reportFailed`）。`lr-inspect` 加第 12 节「数据产品分布」。
+Task 22：一键感觉打卡的数据层（`FeelCheckInService`：`feelCheckIn` 事件全留、早中晚时段、同时段后写覆盖前写；与今晨显示档相邻即一致、
+两头相反才算分歧；近 60 条早上打卡的一致率与 Wilson 区间，< 20 条不出；精力作精神预报标签，只落、不改校准），报告带上当天的感觉摘要。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；

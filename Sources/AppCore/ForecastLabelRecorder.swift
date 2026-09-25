@@ -33,19 +33,25 @@ public struct ForecastLabelRecorder: Sendable {
 
     /// 落一条标签。
     public func record(rating: SelfRating, referenceTime: Date, at: Date) async {
+        await record(rating: rating.rawValue, kind: AppCoreConstants.ForecastCalibration.labelEventKind, referenceTime: referenceTime, at: at)
+    }
+
+    /// 感觉打卡的标签（阶段 7 Task 22）：`value` = 精力，没有精力用感觉（1–5）；落在 `checkInLabelEventKind`，现行校准不读（T26 接）。
+    public func record(checkInValue value: Int, referenceTime: Date, at: Date) async {
+        await record(rating: value, kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, referenceTime: referenceTime, at: at)
+    }
+
+    private func record(rating: Int, kind: String, referenceTime: Date, at: Date) async {
         guard let inputs = await inputs() else {
             Self.logger.notice("没有预报输入（无主睡眠且无心率），这次自评不作精神预报标签")
             return
         }
-        let label = ForecastLabel(referenceTime: referenceTime, rating: rating.rawValue, inputs: inputs)
+        let label = ForecastLabel(referenceTime: referenceTime, rating: rating, inputs: inputs)
         do {
             let cycleID = try await store.latestSettlement()?.cycleID ?? ""
-            try await store.appendEvent(
-                cycleID: cycleID, kind: AppCoreConstants.ForecastCalibration.labelEventKind,
-                detail: try CanonicalJSON.encode(label), at: at
-            )
+            try await store.appendEvent(cycleID: cycleID, kind: kind, detail: try CanonicalJSON.encode(label), at: at)
         } catch {
-            Self.logger.error("forecastLabel 事件写入失败：\(String(describing: error), privacy: .public)")
+            Self.logger.error("\(kind, privacy: .public) 事件写入失败：\(String(describing: error), privacy: .public)")
         }
     }
 }

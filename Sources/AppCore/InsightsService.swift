@@ -14,7 +14,7 @@ import VitalsCore
 /// **分工**：当天报告的核心（覆盖、基线深度、haze、置信、持续档、显示档、粘性与修订）在结算时由 Ingestion 建好、与 `statusTier` 同一步
 /// 写下（`SettlementCoordinator.writeSettlement`）——画面与详情的档从同一处来。本服务只做结算之后才有的：
 /// 1. **补齐**（`afterSettlement`，触发中枢在动作一步之后、场景刷新之前调）：今天的动作行（`actionDecision` 的最后一条）、数据说明
-///    （跨源偏移、换了设备）、动作引擎的版本；身体年龄等 T7 的呈现类别、打卡等 T22。在库的 actor 里原子地「取最后一份 → 补齐 →
+///    （跨源偏移、换了设备）、感觉摘要（这天的打卡：结算前就打了卡的也在这里补上，Task 22）、动作引擎的版本；身体年龄等 T7 的呈现类别。在库的 actor 里原子地「取最后一份 → 补齐 →
 ///    不同才落」（`DailyReportLog.update`）：决定画面的字段原样保留，补齐改不了档。
 /// 2. **升版重算历史**（用户需求 P0-1「模型版本变化时重算历史并标注」）：每个进程第一次补齐成功、且今天的报告已是当前版本（引擎已按新版
 ///    跑过）时查一次；最后一份报告的 ModelEngine / AgeEngine / Insights 版本不是当前的周期，按库重建（`DailyReportAssembler.rebuiltInputs`，
@@ -115,8 +115,12 @@ public actor InsightsService {
             calendar: Calendar.deterministic(offset: try await timezoneOffset(of: cycleID, near: current.day))
         )
         let version = ActionEngine.version
+        let checkIns = try await FeelCheckInService.checkIns(store: store)
         let written = try await DailyReportLog.update(cycleID: cycleID, at: at, store: store) { latest in
-            latest.enriched(bodyAge: latest.bodyAge, action: action, feel: latest.feel, dataNotes: notes, actionVersion: version)
+            let feel = FeelCheckInRules.summary(
+                checkIns: FeelCheckInRules.checkIns(for: latest.day, in: checkIns), displayTier: latest.displayTier
+            )
+            return latest.enriched(bodyAge: latest.bodyAge, action: action, feel: feel, dataNotes: notes, actionVersion: version)
         }
         if let written { return written }
         return try await DailyReportLog.latest(store: store, cycleID: cycleID)
