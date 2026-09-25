@@ -43,10 +43,11 @@ public final class WhoopTrafficGovernor: WhoopResponseObserving, Sendable {
         state.withLock { $0 }
     }
 
-    /// 闸还要关多久（秒，> 0）；开着为 nil。
+    /// 闸还要关多久（秒，> 0）；开着为 nil。截止离此刻超过闸可能关的最长时长（设备时钟拨回过）时先重锚并写回（见 `reanchor`）。
     public func gateRemaining() -> TimeInterval? {
         let at = now()
         return state.withLock { current in
+            if Self.reanchor(&current, at: at) { store.save(current) }
             guard let until = current.gateUntil else { return nil }
             let remaining = until.timeIntervalSince(at)
             return remaining > 0 ? remaining : nil
@@ -132,6 +133,23 @@ public final class WhoopTrafficGovernor: WhoopResponseObserving, Sendable {
         try await sleeper(seconds)
     }
 
+    /// 删除全部数据之后（阶段 5 收口闸，R-P5-B11）：内存里的状态回到初值——否则下一次变动把删除之前的轮询时刻、锻炼时刻、429 的日子
+    /// 与计数整份写回已清空的 App Group，删除之前的轮询记号还让重连后的第一次结算按「刚拉过」跳过。唯一留下的是**此刻还关着的闸**
+    ///（截止、原因、连续失败次数）：它是 WHOOP 对整个 app 的要求（限额全 app 共用），不是本人的数据，删除不让它作废。只改内存、不写
+    /// `store`（调用方正要清掉整个域；下一次真的变动时连同闸一起写回）。
+    public func forgetAfterErasure() {
+        let at = now()
+        state.withLock { current in
+            var fresh = WhoopTrafficState()
+            if let until = current.gateUntil, until > at {
+                fresh.gateUntil = until
+                fresh.gateReason = current.gateReason
+                fresh.consecutiveFailures = current.consecutiveFailures
+            }
+            current = fresh
+        }
+    }
+
     // MARK: - WhoopResponseObserving
 
     /// 记下限流头；成功的响应里 `Remaining == 0` 时提前关闸到 `Reset` 之后（加抖动；Reset 缺失按分钟窗口 60 s）。
@@ -140,6 +158,7 @@ public final class WhoopTrafficGovernor: WhoopResponseObserving, Sendable {
         mutate { current in
             if let remaining = rateLimit.remaining { current.lastRemaining = remaining }
             if let limit = rateLimit.limit { current.limitPolicy = limit }
+            Self.reanchor(&current, at: at)
             guard (200..<300).contains(status), rateLimit.remaining == 0 else { return }
             let reset = min(RateLimitHeaders.maximumWait, max(RateLimitHeaders.minimumWait, rateLimit.reset ?? RateLimitHeaders.fallbackWait))
             let until = at.addingTimeInterval(reset + backoff.proactiveJitter(reset: reset))
@@ -156,6 +175,7 @@ public final class WhoopTrafficGovernor: WhoopResponseObserving, Sendable {
         _ current: inout WhoopTrafficState, reason: WhoopTrafficState.GateReason, serverWait: TimeInterval?, at: Date,
         backoff: WhoopBackoff
     ) -> TimeInterval {
+        reanchor(&current, at: at)
         current.consecutiveFailures += 1
         let until = at.addingTimeInterval(backoff.gateDelay(consecutiveFailures: current.consecutiveFailures, serverWait: serverWait))
         if let existing = current.gateUntil, existing > until {
@@ -164,6 +184,17 @@ public final class WhoopTrafficGovernor: WhoopResponseObserving, Sendable {
         current.gateUntil = until
         current.gateReason = reason
         return until.timeIntervalSince(at)
+    }
+
+    /// 设备时钟拨回过的底线（阶段 5 收口闸）：闸的截止是持久化的绝对时刻，而任何一次关闸都不超过 `WhoopBackoff.maximumGateClosure`
+    ///（服务端等待上限 + 抖动上限）。截止离 `at` 比这还远，只能是关闸时的时钟比现在快——那时要求的等待按「此刻起再等满上限」算，
+    /// 而不是等到拨回的那么多天之后（轮询记号的「时钟倒退当作隔了很久」同一个思路；闸宁可多等，不提前开）。返回是否改了。
+    @discardableResult
+    private static func reanchor(_ current: inout WhoopTrafficState, at: Date) -> Bool {
+        let ceiling = at.addingTimeInterval(WhoopBackoff.maximumGateClosure)
+        guard let until = current.gateUntil, until > ceiling else { return false }
+        current.gateUntil = ceiling
+        return true
     }
 
     /// 改状态并写回。

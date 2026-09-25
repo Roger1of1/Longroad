@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import AppCore
 
@@ -100,6 +101,45 @@ struct PipelineGateAdmissionTests {
             return
         }
         #expect(await gate.drain(timeout: 1), "交还之后没有在飞的通行证")
+    }
+
+    /// 阶段 5 收口闸：准入判定本身会挂起（生产的判定要跳到权益服务的 actor），闸在等它的时候不持有任何东西。删除在这段时间里写墓碑、
+    /// 排空——此刻一张在飞的通行证都没有，排空立刻报告排完；判定随后带着写墓碑之前读到的「放行」回来。原先只有等过交接的进入才再问一次，
+    /// 这一次照样发出通行证：流水线在删除认定「已排空」之后开跑，删完再写回 WHOOP 记录与由它算出的行，墓碑照清。
+    @Test("准入判定挂起期间开始删除并排空：判定回来后不能再发通行证（先记在飞、再问一次准入）")
+    func admissionInFlightDuringDrainIsRefused() async {
+        let gate = PipelineGate(handoverTimeout: 5)
+        let open = TestFlag(true)
+        let calls = Mutex(0)
+        let (entered, enteredContinuation) = AsyncStream<Void>.makeStream()
+        let (release, releaseContinuation) = AsyncStream<Void>.makeStream()
+        gate.installAdmission {
+            let first = calls.withLock { count -> Bool in
+                count += 1
+                return count == 1
+            }
+            guard first else { return open.isOn }
+            // 第一次：先读（墓碑还没写），再挂起等测试放行。
+            let answer = open.isOn
+            enteredContinuation.yield()
+            for await _ in release { break }
+            return answer
+        }
+        let generation = gate.issueGeneration()
+        let entering = Task { await gate.admit(generation: generation) }
+        for await _ in entered { break }
+
+        open.set(false)
+        let drained = await gate.drain(timeout: 1)
+        releaseContinuation.yield()
+        let admission = await entering.value
+
+        #expect(drained, "此刻没有在飞的通行证")
+        if case .pass(let pass) = admission {
+            Issue.record("删除已认定排空之后，挂起中的进入不能再拿到通行证")
+            gate.release(pass)
+        }
+        #expect(await gate.drain(timeout: 1), "拒绝的进入不留在飞计数")
     }
 
     @Test("perform：放行时在当前这一代里跑，拒绝时不跑")

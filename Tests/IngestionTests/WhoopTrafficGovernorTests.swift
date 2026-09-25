@@ -41,6 +41,47 @@ struct WhoopTrafficGovernorTests {
         #expect(state.rateLimitedDays == ["2026-09-21"])
     }
 
+    /// 阶段 5 收口闸：闸的截止是持久化的绝对时刻（App Group，跨进程）。设备时钟曾经拨快、在那时收到 429，之后时钟拨回来——截止离
+    /// 此刻远远超过闸可能关的最长时长（服务端等待上限 24 h + 抖动上限），原先照样按它关着：WHOOP 拉取、追赶与回填停上拨回的那么多天，
+    /// 引擎一天也结算不出来，没有任何提示。轮询记号那边已经按「时钟倒退当作隔了很久」处理，闸也要有同样的底线。
+    @Test("时钟拨回：闸离此刻超过可能的最长时长时按此刻重锚到那个上限，不会关上几天；持久化的截止随之改写")
+    func gateSurvivesClockRollback() {
+        let clock = WhoopTrafficFixtures.Clock(start.addingTimeInterval(30 * 86_400))
+        let store = WhoopTrafficFixtures.MemoryStore()
+        let governor = WhoopTrafficFixtures.governor(clock: clock, store: store)
+        governor.noteRateLimited(serverWait: 120)
+        clock.set(start)
+        let limit = WhoopBackoff.maximumGateClosure
+        let remaining = governor.gateRemaining()
+        #expect(remaining.map { $0 <= limit + 1e-6 } == true, "拨回之后闸至多再关 \(limit) 秒，实际 \(String(describing: remaining))")
+        #expect(store.load()?.gateUntil.map { $0.timeIntervalSince(start) <= limit + 1e-6 } == true, "持久化的截止也改写，新进程不再读回原来的")
+        clock.advance(limit + 1)
+        #expect(governor.gateRemaining() == nil)
+
+        // 新进程读到的是拨回之前存下的截止：同样重锚。
+        let other = WhoopTrafficFixtures.MemoryStore()
+        let ahead = WhoopTrafficFixtures.governor(clock: WhoopTrafficFixtures.Clock(start.addingTimeInterval(400 * 86_400)), store: other)
+        ahead.noteRateLimited(serverWait: 86_400)
+        let relaunched = WhoopTrafficFixtures.governor(clock: WhoopTrafficFixtures.Clock(start), store: other)
+        #expect(relaunched.gateRemaining().map { $0 <= limit + 1e-6 } == true)
+        // 新的失败不因拨回之前的截止而被拉长。
+        let next = relaunched.noteServerError()
+        #expect(next <= limit + 1e-6)
+    }
+
+    @Test("闸可能关的最长时长 = 服务端等待上限 + 抖动上限；正常的闸都在它之内")
+    func maximumGateClosureBoundsEveryGate() {
+        #expect(WhoopBackoff.maximumGateClosure == RateLimitHeaders.maximumWait + WhoopBackoff.jitterCap)
+        let backoff = WhoopBackoff(installSeed: 7)
+        for failures in 1...30 {
+            for wait in [nil, 1, 60, 3_600, 86_400, 1e9] as [TimeInterval?] {
+                #expect(backoff.gateDelay(consecutiveFailures: failures, serverWait: wait) <= WhoopBackoff.maximumGateClosure)
+            }
+        }
+        let reset = RateLimitHeaders.maximumWait
+        #expect(reset + backoff.proactiveJitter(reset: reset) <= WhoopBackoff.maximumGateClosure)
+    }
+
     @Test("闸已经关得更久时不缩短（日窗口的 429 之后又来一次分钟级的 5xx）")
     func gateNeverShrinks() {
         let clock = WhoopTrafficFixtures.Clock(start)

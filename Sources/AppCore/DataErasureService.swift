@@ -1,4 +1,5 @@
 import Foundation
+import Ingestion
 import os
 import Storage
 import Synchronization
@@ -49,6 +50,8 @@ public actor DataErasureService {
     private let system: any SystemDataClearing
     private let exportDirectory: URL
     private let diagnostics: DiagnosticsArchive?
+    private let whoopTraffic: WhoopTrafficGovernor?
+    private let now: @Sendable () -> Date
     private let hooks: Hooks
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "data-rights")
     /// 在飞的删除：并发进来的排在它后面（用户连点两次、启动续做与设置页同时）。
@@ -57,9 +60,13 @@ public actor DataErasureService {
     /// - `appGroupSuiteName`：App Group 的 suite 名（`VitalsSchema.appGroupIdentifier`；测试给独立域的名字），删全部时整域清掉。
     /// - `exportDirectory`：加密导出写文件的目录（生产 `FileManager.default.temporaryDirectory`）。
     /// - `diagnostics`：App Group 下的 MetricKit 诊断存档（R-P5-C2）；删除全部数据时整目录删掉，断开 WHOOP 不动（不含 WHOOP 数据）。
+    /// - `now`：删除全部数据之后写回的安装标记的时刻（`InstallMarker.markAfterErasure`）。
+    /// - `whoopTraffic`：WHOOP 流量闸（C 线；状态在内存、每次变动整份写回 App Group）。删除全部数据时先让它忘掉内存里的状态
+    ///  （`forgetAfterErasure`），再清域——否则它下一次变动就把删掉的时刻与计数写回来。断开 WHOOP 不动（R-P5-B10：请求计数留着）。
     public init(
         store: VitalsStore, appGroup: SharedDefaults, appGroupSuiteName: String, tombstone: ErasureTombstone,
-        system: any SystemDataClearing, exportDirectory: URL, diagnostics: DiagnosticsArchive? = nil, hooks: Hooks
+        system: any SystemDataClearing, exportDirectory: URL, diagnostics: DiagnosticsArchive? = nil,
+        whoopTraffic: WhoopTrafficGovernor? = nil, now: @escaping @Sendable () -> Date = { Date() }, hooks: Hooks
     ) {
         self.store = store
         self.appGroup = appGroup
@@ -68,6 +75,8 @@ public actor DataErasureService {
         self.system = system
         self.exportDirectory = exportDirectory
         self.diagnostics = diagnostics
+        self.whoopTraffic = whoopTraffic
+        self.now = now
         self.hooks = hooks
     }
 
@@ -186,11 +195,15 @@ public actor DataErasureService {
                 defaults.removeObject(forKey: key)
             }
         case .deleteAllData:
+            // 先让内存里整份写回的状态忘掉，再清域（见 init 的 `whoopTraffic`）。
+            whoopTraffic?.forgetAfterErasure()
             let keys = defaults.persistentDomain(forName: appGroupSuiteName).map { Array($0.keys) } ?? []
             for key in keys {
                 defaults.removeObject(forKey: key)
             }
             defaults.removePersistentDomain(forName: appGroupSuiteName)
+            // 安装标记写回（R-P5-B13；见 `InstallMarker.markAfterErasure`）：域里只留它，值是这一刻。
+            InstallMarker.markAfterErasure(defaults: appGroup, at: now())
             // 诊断存档是 App Group 容器里的文件，不在 defaults 域里；删不掉只记日志（与导出文件同一口径），下次删除全部数据再试。
             do {
                 try diagnostics?.removeAll()

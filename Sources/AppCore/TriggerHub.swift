@@ -50,8 +50,9 @@ import os
 /// 交给每一代中枢；本中枢凡是会碰引擎或结算的入口——触发 2、3、睡眠观察者的结算、触发 4、首次回填——都先在闸上拿本代的通行证：
 /// 新一代的第一段流水线等旧一代在飞的流水线交还（最多 `AppCoreConstants.Pipeline.handoverTimeout`），旧一代在新一代签发之后不再开始
 /// 新的流水线（入口直接返回，后台刷新返回 false，回填返回 nil）。限时的几步（后台刷新的结算与回填、动作一步）超时后调用方不等，
-/// 但它们的任务由通行证持有（`bounded`）：跑完之前本代不算交还，新一代不会与它们重叠。只刷场景的入口（步数 / 心率 / 锻炼观察者）不拿
-/// 通行证（场景服务只有一个、不随档案重建），但同样先问闸的准入（阶段 5：权益锁定、数据删除进行中、本代被取代时都不刷，R-P5-B5）。
+/// 但它们的任务由通行证持有（`bounded`）：跑完之前本代不算交还，新一代不会与它们重叠。只刷场景的入口（步数 / 心率 / 锻炼观察者）
+/// 同样拿通行证（阶段 5：权益锁定、数据删除进行中、本代被取代时都不刷，R-P5-B5；收口闸起拿通行证而不只问准入——它们写场景快照，
+/// 数据删除的排空要等得到在飞的那次）。
 /// 没接闸（`gate` 为 nil：测试、单代组合）时与之前逐位相同。同一代内的并发不受闸影响（仍由编排器的在飞合并、场景刷新的合并管）。
 /// 准入拒绝的入口与被取代一样直接返回（后台刷新返回 false，回填返回 nil）。
 ///
@@ -177,19 +178,22 @@ public actor TriggerHub {
 
     // MARK: - 触发 1 与其它观察者
 
-    /// 接了代际闸时先问准入（阶段 5 R-P5-B5：权益锁定或数据删除进行中，只刷场景的步数 / 心率 / 锻炼也不跑；本代被取代同样不跑）。
+    /// 接了代际闸时经闸（阶段 5 R-P5-B5：权益锁定或数据删除进行中，只刷场景的步数 / 心率 / 锻炼也不跑；本代被取代同样不跑）。
+    /// 只刷场景的三个也**拿通行证**（阶段 5 收口闸）：它们写场景快照（由结算算出的画面），数据删除的排空要等得到在飞的那次——
+    /// 否则它读过结算、删完库之后才写回快照，组件就把删掉的画面画出来。代价是档案刚重建时新一代的这几次刷新也等旧一代交还（有上限）。
     public func healthObserverFired(identifier: String) async {
-        if let gate, await !gate.admits(generation: generation) {
-            logger.notice("流水线暂停或本代已被取代，观察者 \(identifier, privacy: .public) 的交付不处理")
-            return
-        }
         switch identifier {
         case "sleepAnalysis":
+            // 先问一声再做 HealthKit 过滤；结算本身在 `sleepObserverFired` 里拿通行证。
+            if let gate, await !gate.admits(generation: generation) {
+                logger.notice("流水线暂停或本代已被取代，观察者 sleepAnalysis 的交付不处理")
+                return
+            }
             await sleepObserverFired()
         case "workoutType":
-            await workoutObserverFired()
+            _ = await gated("观察者 workoutType") { _ in await self.workoutObserverFired() }
         case "stepCount", "heartRate":
-            await refreshScene(settlementChanged: false)
+            _ = await gated("观察者 \(identifier)") { _ in await self.refreshScene(settlementChanged: false) }
         default:
             logger.debug("观察者 \(identifier, privacy: .public) 交付，无需即时处理")
         }

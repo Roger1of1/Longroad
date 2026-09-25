@@ -6,7 +6,7 @@ import Foundation
 /// - 内容：MetricKit 的 `jsonRepresentation()` 原样——崩溃 / 卡顿 / CPU / 磁盘写入诊断与每日指标，不含任何健康数据。脱敏报告只从里面取
 ///   计数与异常码（`MetricKitSummarizer`），原文不出这台设备。
 /// - 不进备份：目录级 `isExcludedFromBackup`（与 `VitalsStoreLocation` 同一手法：之后在目录里新建的文件继承这个标志），也不进加密导出——
-///   诊断是这台设备的，带到新设备只会误导。删除全部数据时调 `removeAll()`。
+///   诊断是这台设备的，带到新设备只会误导。删除全部数据时调 `removeAll()`（连目录一起删）；之后 `store` 重建目录时照样排除备份。
 /// - app target 的 MetricKit 订阅器只做搬运（`MetricKitAdapter`）；这里不 import MetricKit，逻辑可在 macOS 上测。
 ///
 /// 值类型、不持有状态：每个方法直接读写目录（`FileManager.default` 线程安全），跨进程、跨实例看到的是同一份文件。
@@ -19,12 +19,11 @@ public struct DiagnosticsArchive: Sendable {
 
     /// App Group 容器下的诊断目录：建好（幂等）、目录级排除 iCloud 备份。
     public static func prepare(inContainer containerURL: URL) throws -> DiagnosticsArchive {
-        var directory = containerURL.appendingPathComponent(AppCoreConstants.Diagnostics.directoryName, isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try directory.setResourceValues(values)
-        return DiagnosticsArchive(directory: directory)
+        let archive = DiagnosticsArchive(
+            directory: containerURL.appendingPathComponent(AppCoreConstants.Diagnostics.directoryName, isDirectory: true)
+        )
+        try archive.createExcludedDirectory()
+        return archive
     }
 
     /// 存一个载荷，随后裁剪（`now` = `receivedAt`）。不是 JSON 对象或超过大小上限的拒收（抛 `DiagnosticsArchiveError`）。
@@ -33,7 +32,11 @@ public struct DiagnosticsArchive: Sendable {
             throw DiagnosticsArchiveError.payloadTooLarge(json.count)
         }
         guard (try? JSONSerialization.jsonObject(with: json)) is [String: Any] else { throw DiagnosticsArchiveError.notJSONObject }
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: directory.path) {
+            // 目录被删过（删除全部数据的 `removeAll`，订阅器是进程内单例、只在启动时 `prepare` 一次）：重建时同样排除 iCloud 备份，
+            // 否则到下次启动之前存进来的诊断都进备份（阶段 5 收口闸）。
+            try createExcludedDirectory()
+        }
         let stamp = Int64((receivedAt.timeIntervalSince1970 * 1_000).rounded(.down))
         var url = directory.appendingPathComponent("\(kind.rawValue)-\(stamp).json")
         var suffix = 1
@@ -70,6 +73,15 @@ public struct DiagnosticsArchive: Sendable {
     }
 
     // MARK: - 私有
+
+    /// 建目录（幂等）并设目录级 `isExcludedFromBackup`。
+    private func createExcludedDirectory() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var url = directory
+        try url.setResourceValues(values)
+    }
 
     private struct Entry {
         let url: URL

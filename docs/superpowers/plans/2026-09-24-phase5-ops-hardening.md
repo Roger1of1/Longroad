@@ -82,3 +82,13 @@
 | R-P5-C6 | 细化过的发现两版都进周报 / W 候选（合并时控制者补） | 读的一侧按 (周期, 层, 指标) 只留最后记录的一版（`LatestFindings.reduce`；同刻按写入顺序）。周报 `NotificationCoordinator.datedFindings` 与周动作 `ActionService+Weekly` 都走它；细化成「改善」的不再算恶化。测试 `LatestFindingsTests` 与 `refinedFindingSupersedesEarlierVersion`，变异（去掉分组）红 |
 | R-P5-C4 | 主路径不受 12 次预算约束 | 轮询节制 + 预算用尽后涓流（≥ 60 min）；原地重试只在预算有余量时 |
 | R-P5-C5 | 退避抖动的来源 | 引擎种子经 SplitMix64 派生的安装盐（确定、按安装不同），不读系统随机源 |
+
+## 收口闸修订（2026-09-24，分支 `p5-closing`）
+
+- **R-P5-C4 / C5 补（时钟拨回的底线）**：闸的截止（`WhoopTrafficState.gateUntil`）与回填的暂停（`BackfillProgress.pausedUntil`）都是持久化的
+  绝对时刻。设备时钟拨快时被限流、之后拨回，原先照样按它关着——拨回多少天，WHOOP 拉取、追赶与回填就停多少天，引擎一天也结算不出来。
+  任何一次关闸都不超过 `WhoopBackoff.maximumGateClosure`（服务端等待上限 24 h + 抖动上限 15 min）；截止离此刻比它还远 = 时钟拨回过，
+  按此刻起再等满上限重锚并写回（闸宁可多等、不提前开；与轮询记号「时钟倒退当作隔了很久」同一思路）。回填每次运行先问闸（顺带重锚）。
+  测试 `WhoopTrafficGovernorTests.gateSurvivesClockRollback` / `maximumGateClosureBoundsEveryGate`、`BackfillTrafficTests.pauseSurvivesClockRollback`。
+- 删除全部数据与流量闸、诊断存档的衔接见购买与数据权利计划第 7 节。
+

@@ -70,6 +70,13 @@ struct AppStateBackupTests {
         // 阶段 4b 收口闸：校准状态照已导出的校准事件恢复（`ActionServiceTests.recordedCalibrationIsTheSourceOfState`）；周候选是缓存。
         AppCoreConstants.Action.calibrationDefaultsKey,
         AppCoreConstants.Action.weeklyCacheDefaultsKey,
+        // 阶段 5 收口闸：B、C 两线新加的键（`AppStateBackup` 类型注释「不进备份」逐个给了理由）。
+        UserDefaultsWhoopTrafficStore.defaultsKey,
+        AppCoreConstants.Diagnostics.backgroundRefreshStatsKey,
+        AppCoreConstants.Entitlement.accessDefaultsKey,
+        AppCoreConstants.Entitlement.highWaterMarkDefaultsKey,
+        AppCoreConstants.Entitlement.lockedSinceDefaultsKey,
+        AppCoreConstants.DataRights.installMarkerDefaultsKey,
     ]
 
     private static let allRestored = AppStateRestore(
