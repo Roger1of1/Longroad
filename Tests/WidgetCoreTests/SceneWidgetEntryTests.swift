@@ -3,6 +3,7 @@ import Foundation
 import SceneEngine
 import SceneRendering
 import Testing
+import VitalsCore
 @testable import WidgetCore
 
 /// 条目上叠在场景外的东西：字幕位置那一行、按钮、占位线稿、会话行、年龄行标志。
@@ -21,29 +22,37 @@ struct SceneWidgetEntryTests {
 
     @Test("字幕按家族截断：≤ 上限原样，超出截到上限（含省略号）；上限 ≤ 0 给空")
     func truncation() {
-        let limit = SceneConstants.Scene.Subtitle.maxSmall
+        let limit = SceneConstants.Scene.Subtitle.maxSmall(.zhHans)
         let long = "等待 WHOOP 打分之后再出门走走吧，今天坡有点陡"
         let truncated = SceneWidgetCaption.truncated(long, to: limit)
         #expect(truncated.count == limit)
         #expect(truncated.hasSuffix("…"))
         #expect(SceneWidgetCaption.truncated("等待 WHOOP 打分", to: limit) == "等待 WHOOP 打分")
-        #expect(SceneWidgetCaption.truncated(long, to: SceneConstants.Scene.Subtitle.maxMedium).count == SceneConstants.Scene.Subtitle.maxMedium)
+        #expect(SceneWidgetCaption.truncated(long, to: SceneConstants.Scene.Subtitle.maxMedium(.zhHans)).count == SceneConstants.Scene.Subtitle.maxMedium(.zhHans))
+        // 按语言的截断上限（阶段 5 copy-en，裁定 R-P5-A1）：中文 12 / 20 字，英文 22 / 36 字符。
+        #expect(SceneConstants.Scene.Subtitle.maxSmall(.zhHans) == 12 && SceneConstants.Scene.Subtitle.maxMedium(.zhHans) == 20)
+        #expect(SceneConstants.Scene.Subtitle.maxSmall(.en) == 22 && SceneConstants.Scene.Subtitle.maxMedium(.en) == 36)
+        let english = "Awaiting WHOOP score before a walk, the slope is steep today"
+        #expect(SceneWidgetCaption.truncated(english, to: SceneConstants.Scene.Subtitle.maxSmall(.en)) == "Awaiting WHOOP score …")
+        #expect(SceneWidgetCaption.truncated("Get to bed by 10:30 PM", to: SceneConstants.Scene.Subtitle.maxSmall(.en)) == "Get to bed by 10:30 PM")
         #expect(SceneWidgetCaption.truncated(long, to: 0).isEmpty)
     }
 
     @Test("字幕位置的一行：年龄行 > 占位句 > 字幕；空字幕不占行；年龄行与字幕加隐私遮罩，占位句不加")
     func captionPrecedence() {
-        #expect(entry().caption(maxSubtitleCharacters: 12) == nil)
-        let subtitle = entry(subtitle: "需要重新连接 WHOOP").caption(maxSubtitleCharacters: 12)
+        #expect(entry().caption(maxSubtitleCharacters: 12, language: .zhHans) == nil)
+        let subtitle = entry(subtitle: "需要重新连接 WHOOP").caption(maxSubtitleCharacters: 12, language: .zhHans)
         #expect(subtitle == .subtitle("需要重新连接 WHOOP"))
         #expect(subtitle?.isPrivacySensitive == true)
 
-        let age = entry(subtitle: "需要重新连接 WHOOP", showsAgeLine: true).caption(maxSubtitleCharacters: 12)
+        let age = entry(subtitle: "需要重新连接 WHOOP", showsAgeLine: true).caption(maxSubtitleCharacters: 12, language: .zhHans)
         #expect(age == .ageLine("比实际 −3 岁 (35–39)"), "年龄行不截断")
         #expect(age?.isPrivacySensitive == true)
 
-        let placeholder = SceneWidgetEntry.placeholder(.noScene, at: Fixture.at(hour: 10)).caption(maxSubtitleCharacters: 12)
+        let placeholder = SceneWidgetEntry.placeholder(.noScene, at: Fixture.at(hour: 10)).caption(maxSubtitleCharacters: 12, language: .zhHans)
         #expect(placeholder == .placeholder("打开 DualVitals"))
+        let english = SceneWidgetEntry.placeholder(.needsAppUpdate, at: Fixture.at(hour: 10)).caption(maxSubtitleCharacters: 22, language: .en)
+        #expect(english == .placeholder("Open DualVitals to update"), "占位句按 widget 的语言，不截断")
         #expect(placeholder?.isPrivacySensitive == false)
     }
 
@@ -57,7 +66,9 @@ struct SceneWidgetEntryTests {
         #expect(parameters.body == .level)
         #expect(parameters.ageLine.isEmpty && parameters.subtitle.isEmpty)
         for reason in SceneWidgetPlaceholder.allCases {
-            #expect(!containsDigit(reason.message), "\(reason.message)")
+            for language in CopyLanguage.allCases {
+                #expect(!containsDigit(reason.message(language: language)), "\(reason.message(language: language))")
+            }
             let entry = SceneWidgetEntry.placeholder(reason, at: Fixture.at(hour: 10), focusActive: true)
             #expect(entry.showsFocusButton == (reason == .stale))
             #expect(entry.focusActive == (reason == .stale), "读不到会话状态的占位不带会话")
@@ -100,8 +111,8 @@ struct SceneWidgetEntryTests {
 
     @Test("锁屏一行：天气符号 + 坡度词；坡面虚线说「坡还没定」、天空空白不给符号、占位只说打开；都无数字")
     func inlineLine() {
-        let clear = SceneWidgetInline(entry: entry())
-        #expect(clear == SceneWidgetInline(entry: entry()))
+        let clear = SceneWidgetInline(entry: entry(), language: .zhHans)
+        #expect(clear == SceneWidgetInline(entry: entry(), language: .zhHans))
         #expect(clear.symbol == SceneSymbols.weather(.clear))
         #expect(clear.text == "缓坡")
 
@@ -109,24 +120,24 @@ struct SceneWidgetEntryTests {
             date: Fixture.at(hour: 10), parameters: SceneSamples.parameters(slope: .steep, weather: .rain, sketch: [.dashedGround]),
             showsAgeLine: false, focusActive: false, focusTimer: nil, placeholder: nil
         )
-        #expect(SceneWidgetInline(entry: dashed).text == "坡还没定")
-        #expect(SceneWidgetInline(entry: dashed).symbol == SceneSymbols.weather(.rain))
+        #expect(SceneWidgetInline(entry: dashed, language: .zhHans).text == "坡还没定")
+        #expect(SceneWidgetInline(entry: dashed, language: .zhHans).symbol == SceneSymbols.weather(.rain))
 
         let emptySky = SceneWidgetEntry(
             date: Fixture.at(hour: 10), parameters: SceneSamples.parameters(slope: .flat, weather: .cloudy, sketch: [.dashedGround, .emptySky]),
             showsAgeLine: false, focusActive: false, focusTimer: nil, placeholder: nil
         )
-        #expect(SceneWidgetInline(entry: emptySky).symbol == nil)
+        #expect(SceneWidgetInline(entry: emptySky, language: .zhHans).symbol == nil)
 
-        let placeholder = SceneWidgetInline(entry: .placeholder(.noScene, at: Fixture.at(hour: 10)))
-        #expect(placeholder == SceneWidgetInline(entry: .placeholder(.noScene, at: Fixture.at(hour: 11))))
+        let placeholder = SceneWidgetInline(entry: .placeholder(.noScene, at: Fixture.at(hour: 10)), language: .zhHans)
+        #expect(placeholder == SceneWidgetInline(entry: .placeholder(.noScene, at: Fixture.at(hour: 11)), language: .zhHans))
         #expect(placeholder.symbol == nil && placeholder.text == "打开 DualVitals")
 
         for slope in SlopeTier.allCases {
             let line = SceneWidgetInline(entry: SceneWidgetEntry(
                 date: Fixture.at(hour: 10), parameters: SceneSamples.parameters(slope: slope),
                 showsAgeLine: false, focusActive: false, focusTimer: nil, placeholder: nil
-            ))
+            ), language: .zhHans)
             #expect(!containsDigit(line.text))
         }
     }

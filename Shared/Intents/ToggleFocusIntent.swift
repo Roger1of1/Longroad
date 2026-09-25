@@ -11,12 +11,12 @@ import Foundation
 ///
 /// `buttonShowsEnd`：按下那一刻按钮上的字。按它决定做什么，状态已变则只刷新（`AppCore.FocusToggle` 的决策表）。
 struct ToggleFocusIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "开始或结束专注"
-    static let description = IntentDescription("桌面组件上的专注按钮：没有会话时开始，会话中结束。")
+    static let title: LocalizedStringResource = "Start or End Focus"
+    static let description = IntentDescription("The focus button on the Home Screen widget: starts a session when none is running, and ends it otherwise.")
     /// 只给组件按钮用；快捷指令里的「开始读书专注 / 开始运动专注 / 结束专注」是 Task 15 的三条 App Shortcut。
     static let isDiscoverable = false
 
-    @Parameter(title: "按钮显示的是结束", default: false)
+    @Parameter(title: "Button Shows End", default: false)
     var buttonShowsEnd: Bool
 
     init() {}

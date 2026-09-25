@@ -31,8 +31,8 @@ struct SceneConstantsTests {
 
         #expect(S.ageLineDuration == 3)
         #expect(S.eveningEntryHour == 20)
-        #expect(S.Subtitle.maxSmall == 12)
-        #expect(S.Subtitle.maxMedium == 20)
+        #expect(S.Subtitle.maxSmall(.zhHans) == 12 && S.Subtitle.maxSmall(.en) == 22)
+        #expect(S.Subtitle.maxMedium(.zhHans) == 20 && S.Subtitle.maxMedium(.en) == 36)
         #expect(S.Timeline.maxEntries == 48)
     }
 }

@@ -27,7 +27,7 @@ public enum WeeklyActionSelector {
 
         func withoutAction(_ blocked: [BlockedCandidate]) -> WeeklyActionDecision {
             WeeklyActionDecision(
-                weekIndex: w, deliverAt: inputs.deliverAt, action: nil, variant: 0, text: nil, sources: sources, blocked: blocked
+                weekIndex: w, deliverAt: inputs.deliverAt, action: nil, variant: 0, sources: sources, blocked: blocked
             )
         }
 
@@ -47,8 +47,7 @@ public enum WeeklyActionSelector {
 
         let variant = nextVariant(sent: sent, week: w)
         return WeeklyActionDecision(
-            weekIndex: w, deliverAt: inputs.deliverAt, action: .weeklyAerobic, variant: variant,
-            text: ActionCopy.render(.weeklyAerobic, parameters: .none, variant: variant), sources: sources, blocked: []
+            weekIndex: w, deliverAt: inputs.deliverAt, action: .weeklyAerobic, variant: variant, sources: sources, blocked: []
         )
     }
 

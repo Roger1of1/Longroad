@@ -20,8 +20,9 @@ import Foundation
 /// 包内禁止 `Date()`、`Calendar.current`、`TimeZone.current`、系统随机数、`Hasher`、`Task`（阶段 4b 计划 Global Constraints「确定性」）。
 /// 所有窗口按 `dayIndex` 取，不按条数取；历史数组进函数后先按 `dayIndex` 排序、同 `dayIndex` 取最后一个（`DaySeries`）。
 public enum ActionEngine {
-    /// 包版本（阶段 4b 计划「命名与版本」表），写进每条决定。
-    public static let version = "1.0.0"
+    /// 包版本（阶段 4b 计划「命名与版本」表），写进每条决定。1.1.0（阶段 5 copy-en，裁定 R-P5-A4）：决定与时窗不再存文字
+    ///（语言中立的一行 + 显示时按语言渲染），detail 少了 `"text"` 键；选择、轮换、时窗逐位不变。
+    public static let version = "1.1.0"
     /// 动作库标签：换动作集合、候选条件或参数公式必须换标签（措辞轮换不算）。
     public static let libraryTag = "actions-v1"
 }

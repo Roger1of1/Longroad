@@ -6,7 +6,7 @@ struct AccessoryInlineView: View {
     let entry: SceneWidgetEntry
 
     var body: some View {
-        let line = SceneWidgetInline(entry: entry)
+        let line = SceneWidgetInline(entry: entry, language: WidgetLanguage.current)
         if let symbol = line.symbol {
             Label(line.text, systemImage: symbol)
         } else {

@@ -3,6 +3,7 @@ import Foundation
 import SceneEngine
 import SceneRendering
 import Testing
+import VitalsCore
 @testable import WidgetCore
 
 /// Live Activity 此刻画什么：`isStale` 时自己换到下一段，不需要 app 醒来（规格 10.5）。
@@ -32,7 +33,7 @@ struct FocusActivityPresentationTests {
         #expect(timer.kind == .reading && timer.countsDown)
         #expect(timer.interval == Self.reading.start...Self.reading.end)
         #expect(presentation.ending == nil)
-        #expect(presentation.caption == "读书中")
+        #expect(presentation.caption(language: .zhHans) == "读书中")
         #expect(presentation.figureParameters.posture == .reading)
     }
 
@@ -43,7 +44,7 @@ struct FocusActivityPresentationTests {
         let timer = try #require(presentation.timer)
         #expect(timer.kind == .walking && !timer.countsDown)
         #expect(timer.interval == Self.walking.start...Self.walking.end)
-        #expect(presentation.caption == "起身走走")
+        #expect(presentation.caption(language: .zhHans) == "起身走走")
     }
 
     @Test("走动段过期：回到下一读段；最后一段过期（没有下一段）停在当前段")
@@ -67,7 +68,7 @@ struct FocusActivityPresentationTests {
         )
         #expect(presentation.posture == .running)
         #expect(presentation.timer == nil)
-        #expect(presentation.caption == "运动中")
+        #expect(presentation.caption(language: .zhHans) == "运动中")
     }
 
     @Test("收尾：成本句到达后显示、等自评时放按钮；句子未到时「专注结束」")
@@ -78,7 +79,7 @@ struct FocusActivityPresentationTests {
             isStale: false
         )
         #expect(rated.ending == .init(sentence: sentence, awaitingRating: true))
-        #expect(rated.caption == sentence)
+        #expect(rated.caption(language: .zhHans) == sentence)
         #expect(rated.posture == .standing)
         #expect(rated.timer == nil)
 
@@ -86,7 +87,7 @@ struct FocusActivityPresentationTests {
             content: Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, awaitingRating: true),
             isStale: false
         )
-        #expect(pending.caption == "专注结束")
+        #expect(pending.caption(language: .zhHans) == "专注结束")
         #expect(FocusActivityPresentation.ratingValues == [1, 2, 3, 4, 5])
     }
 
@@ -101,7 +102,9 @@ struct FocusActivityPresentationTests {
             content: Self.content(current: Self.reading, next: Self.walking, upcoming: upcoming), isStale: false
         )
         #expect(presentation.upcomingWeather == FocusActivityWeather(at: Fixture.at(hour: 11.5), weather: .cloudy))
-        #expect(Weather.allCases.map { FocusActivityWeather(at: Self.start, weather: $0).word } == ["转晴", "转多云", "转雨"])
+        #expect(Weather.allCases.map { FocusActivityWeather(at: Self.start, weather: $0).word(language: .zhHans) } == ["转晴", "转多云", "转雨"])
+        #expect(Weather.allCases.map { FocusActivityWeather(at: Self.start, weather: $0).word(language: .en) } == ["Clearing at", "Clouds at", "Rain at"])
+        #expect(FocusActivityWeather.timeLeads(language: .zhHans) && !FocusActivityWeather.timeLeads(language: .en))
         #expect(FocusActivityPresentation(content: Self.content(current: Self.reading, next: nil), isStale: false).upcomingWeather == nil)
     }
 
@@ -114,10 +117,15 @@ struct FocusActivityPresentationTests {
         ]
         for (segment, posture) in segments {
             for stale in [false, true] {
-                let caption = FocusActivityPresentation(content: Self.content(current: segment, next: nil, posture: posture), isStale: stale).caption
-                #expect(!containsDigit(caption), "\(caption)")
+                let presentation = FocusActivityPresentation(content: Self.content(current: segment, next: nil, posture: posture), isStale: stale)
+                for language in CopyLanguage.allCases {
+                    let caption = presentation.caption(language: language)
+                    #expect(!containsDigit(caption), "\(caption)")
+                }
             }
         }
-        #expect(Weather.allCases.allSatisfy { !containsDigit(FocusActivityWeather(at: Self.start, weather: $0).word) })
+        #expect(Weather.allCases.allSatisfy { weather in
+            CopyLanguage.allCases.allSatisfy { !containsDigit(FocusActivityWeather(at: Self.start, weather: weather).word(language: $0)) }
+        })
     }
 }

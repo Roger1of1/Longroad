@@ -13,7 +13,7 @@ struct NotificationTests {
         let id = UUID()
         let start = Fixture.at(day: 0, hour: 10)
         let reading = FocusSessionMachine.start(kind: .reading, at: start, statusTier: .recover, rhythm: Rhythm(readingMinutes: 5, walkingMinutes: 5), id: id)
-        let specs = NotificationPlan.requests(for: reading)
+        let specs = NotificationPlan.requests(for: reading, language: .zhHans)
         #expect(specs.count == 8, "5/5 节奏 3 h 内有 18 个走动段，封顶 8")
         #expect(specs.map(\.at) == Array(reading.plannedSegments.filter { $0.kind == .walking }.map(\.start).prefix(8)))
         #expect(specs.map(\.id) == (0..<8).map { "focus.walk.\(id.uuidString).\($0)" })
@@ -21,7 +21,7 @@ struct NotificationTests {
         #expect(NotificationPlan.ids(for: reading) == specs.map(\.id))
 
         let exercise = FocusSessionMachine.start(kind: .exercise, at: start, statusTier: nil, rhythm: Rhythm.standard(for: nil), id: id)
-        #expect(NotificationPlan.requests(for: exercise).isEmpty)
+        #expect(NotificationPlan.requests(for: exercise, language: .zhHans).isEmpty)
     }
 
     @Test("走动通知正文用该段自己的分钟数（实验会话每对节奏不同；兜底截短的末段按截短后的长度）")
@@ -36,7 +36,7 @@ struct NotificationTests {
         let session = FocusSessionMachine.start(
             kind: .reading, at: start, statusTier: .steady, rhythms: rhythms, id: id, experimentTag: "rhythm-2x2-v1"
         )
-        let specs = NotificationPlan.requests(for: session)
+        let specs = NotificationPlan.requests(for: session, language: .zhHans)
         #expect(specs.map(\.body) == ["走 10 分钟", "走 5 分钟", "走 5 分钟", "走 10 分钟"])
         #expect(specs.map(\.at) == FocusSessionMachine.transitionTimes(session))
         #expect(specs.map(\.id) == (0..<4).map { "focus.walk.\(id.uuidString).\($0)" })
@@ -49,7 +49,7 @@ struct NotificationTests {
             rhythms: Array(repeating: Rhythm(readingMinutes: 25, walkingMinutes: 5), count: 5) + [Rhythm(readingMinutes: 25, walkingMinutes: 10)],
             id: id, experimentTag: nil
         )
-        #expect(NotificationPlan.requests(for: cut).map(\.body) == Array(repeating: "走 5 分钟", count: 6))
+        #expect(NotificationPlan.requests(for: cut, language: .zhHans).map(\.body) == Array(repeating: "走 5 分钟", count: 6))
     }
 
     @Test("急性红色通知每日 ≤ 1：第二条拒绝，跨当地日重置，计数持久化")

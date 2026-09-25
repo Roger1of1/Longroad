@@ -15,7 +15,10 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。Swift 包 `DualVitalsKit`：
 14 个库（进 app / widget），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-16 个测试 target 共 2,305 个测试（默认快速套件跑其中 2,299 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。回放报告第 12 节
+16 个测试 target 共 2,345 个测试（默认快速套件跑其中 2,339 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
+阶段 5 A 线（英文文案与本地化，[计划](docs/superpowers/plans/2026-09-24-phase5-copy-en.md)）：后端产生的每句话英文为主、简体中文为第二语言
+（Swift 源码里的双语目录 `LocalizedCopy`，语言在 app / widget 边界上决定一次），动作决定改为语言中立（`ActionEngine` 1.1.0），
+通知与方法页按 FDA 一般健康口径改写，Info.plist、Siri 短语与 App Intents 走 Xcode 目录（规格 8.5 英文部分、8.6、11.8）。回放报告第 12 节
 （约 300 人年合成人群，生产引擎 2.8.0；2.9.0 用 `EngineReplayCLI --null-only` 复核，空跑各数逐项相同、数值失效 0）：急性红色事件 3.00 / 激活人年（目标 ≤ 3）、感染簇检出 67%（95% 区间 63–71%，仍低于规格预期的
 70–80%）、无意义推送 5.29 / 人年（≤ 6）、长期层在「只有噪声」零假设上 0.01 / 人年。后端算法与组合根接线已全部完成；剩下的是连接 WHOOP 后的真实数据核对
 （[docs/field-validation.md](docs/field-validation.md)，实机各项尚未填写）、UI 与美术，以及上架美国 App Store 的准备

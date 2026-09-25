@@ -1,3 +1,4 @@
+import AgeEngine
 import Foundation
 import SceneEngine
 import Storage
@@ -11,7 +12,10 @@ public enum SceneInputsBuilder {
     /// 结算 → `SettlementFacts`。`isScored` = 非临时结算（结算行只在 SCORED 或过截止转临时时写入，Task 11）；
     /// `isTravel` = 标签含 TRAVEL；`ageHalfWidth` = Δ 区间半宽（`baselineAgeLower/Upper` 是 Δ 的区间，Task 11）。
     /// 非 `.current` 的新鲜度改写事实位：未 SCORED（→ 坡面虚线、Steady），必要时无睡眠记录（→ 天空空白、睡眠项按睡够）。
-    public static func facts(settlement: DailySettlementSnapshot, freshness: SettlementFreshness) -> SettlementFacts {
+    /// 年龄行：结算存的是冻结的存储形，这里按 `language` 渲染成显示的那一行（`AgeLine.display`，阶段 5 copy-en，裁定 R-P5-A6）。
+    public static func facts(
+        settlement: DailySettlementSnapshot, freshness: SettlementFreshness, language: CopyLanguage
+    ) -> SettlementFacts {
         let isScored: Bool
         let isProvisional: Bool
         let hasSleepRecord: Bool
@@ -38,7 +42,7 @@ public enum SceneInputsBuilder {
             isAgeCalibrating: settlement.ageIsCalibrating,
             ageDisplayDelta: settlement.ageDisplayDelta,
             ageHalfWidth: max(0, (settlement.baselineAgeUpper - settlement.baselineAgeLower) / 2),
-            ageLine: settlement.ageLine,
+            ageLine: AgeLine.display(storedText: settlement.ageLine, language: language),
             isTravel: settlement.contextLabels.contains(ContextLabel.travel.rawValue)
         )
     }

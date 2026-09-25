@@ -8,12 +8,12 @@ import Foundation
 /// 点过之后按钮仍在，状态机以首击为准、之后的点击忽略（`FocusSessionMachine` 的 `.rate`）。
 /// Task 15 的 app 内弹层也用这个 intent 的同一个执行体。
 struct RateFocusIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "专注自评"
-    static let description = IntentDescription("会话结束后的一次自评，从拖着腿到精神抖擞。")
+    static let title: LocalizedStringResource = "Rate Focus Session"
+    static let description = IntentDescription("A one-time rating after a session, from dragging to full of energy.")
     static let isDiscoverable = false
 
     /// 1…5（`FocusConstants.ratingRange`）；范围外的值在执行时丢弃。
-    @Parameter(title: "自评")
+    @Parameter(title: "Rating")
     var rating: Int
 
     init() {}

@@ -79,24 +79,39 @@ public enum FocusConstants {
         /// 心率样本覆盖 < 60% 的桶时只说坐了多久。
         public static let minimumHRCoverage: Double = 0.60
 
-        /// 一句话 ≤ 20 字（只数字母与数字，标点与空格不算——按此口径四量任一组合都放得下；超长按尾段丢弃是安全网）。
-        public static let maxSentenceLength = 20
+        /// 一句话的长度上限（只数字母与数字，标点与空格不算）：中文 ≤ 20 字（规格 10.5），英文 ≤ 40（阶段 5 copy-en，裁定 R-P5-A1，
+        /// `CopyBudget.costSentence`）。按此口径四量任一组合在两种语言下都放得下（测试逐组合钉住：两种语言说同样多的事）；
+        /// 超长按尾段丢弃是安全网。
+        public static func maxSentenceLength(_ language: CopyLanguage) -> Int {
+            CopyBudget.costSentence.limit(language)
+        }
 
-        // MARK: 措辞（规格 10.5 分档表；示例「坐了 95 分钟，心率略高，起身后落得快」）
+        // MARK: 措辞（规格 10.5 分档表；示例「坐了 95 分钟，心率略高，起身后落得快」/ "Sat 95 min, HR a bit high, fast drop after walks"）
 
+        /// 每个分句一整句两种语言（英文的词序与中文不同，不拆前后缀）。`{minutes}` 是读段累计分钟（规格 10.5「坐了多久，直接说」）。
         public enum Wording {
-            public static let seatedPrefix = "坐了 "
-            public static let seatedSuffix = " 分钟"
-            public static let heartRatePrefix = "心率"
-            public static let elevationSame = "跟平时一样"
-            public static let elevationSlight = "略高"
-            public static let elevationMuch = "高不少"
-            public static let rising = "一路往上"
-            public static let recoveryPrefix = "起身后"
-            public static let recoveryFast = "落得快"
-            public static let recoveryNormal = "一般"
-            public static let recoverySlow = "落得慢"
-            public static let separator = "，"
+            public static let seated = LocalizedCopy(en: "Sat {minutes} min", zhHans: "坐了 {minutes} 分钟")
+            public static let elevationSame = LocalizedCopy(en: "HR as usual", zhHans: "心率跟平时一样")
+            public static let elevationSlight = LocalizedCopy(en: "HR a bit high", zhHans: "心率略高")
+            public static let elevationMuch = LocalizedCopy(en: "HR quite high", zhHans: "心率高不少")
+            public static let rising = LocalizedCopy(en: "HR kept rising", zhHans: "心率一路往上")
+            public static let recoveryFast = LocalizedCopy(en: "fast drop after walks", zhHans: "起身后落得快")
+            public static let recoveryNormal = LocalizedCopy(en: "usual drop after walks", zhHans: "起身后一般")
+            public static let recoverySlow = LocalizedCopy(en: "slow drop after walks", zhHans: "起身后落得慢")
+            public static let separator = LocalizedCopy(en: ", ", zhHans: "，")
+
+            /// 目录（目录测试逐条核对两种语言齐全、占位符配对）。
+            public static let catalog: [CopyEntry] = [
+                CopyEntry("cost.seated", seated),
+                CopyEntry("cost.elevation.same", elevationSame),
+                CopyEntry("cost.elevation.slight", elevationSlight),
+                CopyEntry("cost.elevation.much", elevationMuch),
+                CopyEntry("cost.rising", rising),
+                CopyEntry("cost.recovery.fast", recoveryFast),
+                CopyEntry("cost.recovery.normal", recoveryNormal),
+                CopyEntry("cost.recovery.slow", recoverySlow),
+                CopyEntry("cost.separator", separator),
+            ]
         }
     }
 

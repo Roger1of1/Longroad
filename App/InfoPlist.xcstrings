@@ -1,0 +1,40 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DualVitals"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DualVitals"
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DualVitals reads your date of birth, biological sex, sleep, heart rate, steps, and workouts to work out today's resistance and energy forecast on this device. Your data doesn't leave this device."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DualVitals 读取你的生日、生理性别、睡眠、心率、步数与锻炼记录，在设备端计算身体今天的阻力与精神预报。数据不离开这台设备。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -7,8 +7,8 @@ struct MethodsScreen: View {
     var body: some View {
         List {
             ForEach(MethodsContent.sections) { section in
-                Section(section.title) {
-                    ForEach(section.paragraphs, id: \.self) { paragraph in
+                Section(section.title(AppLanguage.current)) {
+                    ForEach(section.paragraphs(AppLanguage.current), id: \.self) { paragraph in
                         Text(paragraph)
                             .font(.callout)
                             .fixedSize(horizontal: false, vertical: true)

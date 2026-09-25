@@ -321,7 +321,7 @@ public actor ActionService {
             logger.notice("读不到「需要重新连接」标志，按没有：\(String(describing: error), privacy: .public)")
             needsReauth = false
         }
-        return SubtitleComposer.systemState(isProvisional: settlement.isProvisional, needsReauth: needsReauth) != nil
+        return SubtitleComposer.hasSystemState(isProvisional: settlement.isProvisional, needsReauth: needsReauth)
     }
 
     /// 同一条，标上「上不了屏」。
@@ -332,10 +332,11 @@ public actor ActionService {
     /// 急性激活时要撤下的动作（规格 8.1 禁忌：急性期只留 {D, E}）。
     static let downgradableActions: Set<ActionID> = [.walk, .bedtime, .extraSleep]
 
-    /// 显示内容相同：同一动作、参数、措辞、巩固对象与文案。时窗随决定时刻而变，不比（首条显示过的那一个为准）。
+    /// 显示内容相同：同一动作、参数、措辞、巩固对象（R-A23）。时窗随决定时刻而变，不比（首条显示过的那一个为准）。文案是这四项
+    /// （与动作库）的函数，决定也不再存它（阶段 5 copy-en，裁定 R-P5-A4）：旧事件的中文 `legacyText` 与新决定的 nil 不算「不同」。
     static func sameOutcome(_ lhs: DailyActionDecision, _ rhs: DailyActionDecision) -> Bool {
         lhs.action == rhs.action && lhs.parameters == rhs.parameters && lhs.variant == rhs.variant
-            && lhs.consolidatedAfter == rhs.consolidatedAfter && lhs.text == rhs.text
+            && lhs.consolidatedAfter == rhs.consolidatedAfter
     }
 
     /// 替代决定：同一条，记下被替代的首条的决定时刻。
@@ -356,7 +357,7 @@ public actor ActionService {
         DailyActionDecision(
             cycleID: decision.cycleID, dayIndex: dayIndex, decidedAt: decision.decidedAt, action: decision.action,
             chosenSource: decision.chosenSource, parameters: decision.parameters, variant: decision.variant,
-            consolidatedAfter: decision.consolidatedAfter, text: decision.text, morning: decision.morning, evening: decision.evening,
+            consolidatedAfter: decision.consolidatedAfter, legacyText: decision.legacyText, morning: decision.morning, evening: decision.evening,
             evaluation: decision.evaluation, blocked: decision.blocked, deviceInconsistent: decision.deviceInconsistent,
             engineVersion: decision.engineVersion, libraryTag: decision.libraryTag, supersedesDecidedAt: supersedesDecidedAt,
             maskedBySystemState: masked ? true : nil

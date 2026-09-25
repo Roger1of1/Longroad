@@ -15,13 +15,15 @@ struct SceneWidget: Widget {
         StaticConfiguration(kind: Self.kind, provider: SceneTimelineProvider()) { entry in
             SceneEntryView(entry: entry)
                 .sceneTint()
+                .environment(\.copyLanguage, WidgetLanguage.current)
                 .widgetURL(WidgetCoreConstants.sceneURL)
                 .containerBackground(for: .widget) {
                     SceneContainerBackground()
                 }
         }
-        .configurationDisplayName("山坡小人")
-        .description("今天的坡、走到了哪、接下来的精神。")
+        // 名字与说明按 widget 进程的语言（阶段 5 copy-en，`WidgetCopy`）。
+        .configurationDisplayName(WidgetCopy.displayName.text(WidgetLanguage.current))
+        .description(WidgetCopy.description.text(WidgetLanguage.current))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
         .contentMarginsDisabled()
     }

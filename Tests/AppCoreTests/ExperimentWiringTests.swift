@@ -104,7 +104,8 @@ struct ExperimentWiringTests {
         let focus = FocusSessionService(
             store: scene.store, scene: scene.service, health: scene.health,
             activity: FakeLiveActivityPresenter(), notifications: FakeNotificationScheduler(),
-            now: scene.clock.closure, idGenerator: { sessionID }, planner: experiment
+            now: scene.clock.closure, idGenerator: { sessionID }, planner: experiment,
+            language: .zhHans
         )
         _ = try await focus.start(kind: .reading)
         scene.clock.set(Fixture.at(day: 0, hour: 10).addingTimeInterval(20 * 60))

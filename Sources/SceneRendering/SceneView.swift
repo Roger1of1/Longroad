@@ -11,7 +11,8 @@
 // 替换点：规格 10.8 的分层手绘合成器就位后，只改 `SceneRendererRegistry.swift`（新实现 + 选择分支），
 // 本文件、`SceneRenderContext` 与所有调用方一行不改。
 //
-// 本视图从环境取两样东西：`colorScheme`（深浅两套 `SceneTheme`）与 `accessibilityReduceMotion`（开启时不动）。
+// 本视图从环境取三样东西：`colorScheme`（深浅两套 `SceneTheme`）、`accessibilityReduceMotion`（开启时不动）与
+// `copyLanguage`（旁白的语言，阶段 5 copy-en；app 与 widget 在根视图注入）。
 // 画面上不出现任何数字；字幕行与点小人出现的年龄行由调用方叠在场景外（`.sceneFigureOverlay` 给出小人的位置）。
 
 import SceneEngine
@@ -23,6 +24,7 @@ public struct SceneView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.copyLanguage) private var language
 
     public init(parameters: SceneParameters, context: SceneRenderContext) {
         self.parameters = parameters
@@ -36,7 +38,7 @@ public struct SceneView: View {
             theme: SceneTheme.resolve(colorScheme)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(SceneVocabulary.accessibilityLabel(for: parameters)))
+        .accessibilityLabel(Text(SceneVocabulary.accessibilityLabel(for: parameters, language: language)))
         // 分层叠画时只让含背景的那一层发声，免得旁白把同一张画读两遍。
         .accessibilityHidden(!context.layers.contains(.backdrop))
     }

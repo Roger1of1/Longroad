@@ -54,11 +54,11 @@ enum FocusIntentHandler {
     static func start(_ kind: FocusKind) async throws -> String {
         // 锁定时让 Siri 说「请先打开一次 app」：打开就是付费墙。
         guard await startsAllowed() else { throw FocusIntentError.appUnavailable }
-        return try await execution(forShortcut: true).start(kind).text
+        return try await execution(forShortcut: true).start(kind).text(AppLanguage.current)
     }
 
     static func end() async throws -> String {
-        try await execution(forShortcut: true).end().text
+        try await execution(forShortcut: true).end().text(AppLanguage.current)
     }
 
     // MARK: - 私有

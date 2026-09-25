@@ -22,7 +22,7 @@ struct PairRhythmTests {
         let event = FocusEvent.start(
             kind: .reading, at: FocusFixture.start, statusTier: .steady, rhythms: Self.mixed, id: FocusFixture.id, experimentTag: Self.tag
         )
-        let transition = FocusSessionMachine.reduce(nil, event: event)
+        let transition = FocusSessionMachine.reduce(nil, event: event, language: .zhHans)
         let state = try #require(transition.state)
 
         // 段表 = plannedSegments(rhythms:)：读 50 走 5 | 读 25 走 10 | 读 25 走 5 | 读 50 走 10（止于 180）。
@@ -89,7 +89,7 @@ struct PairRhythmTests {
                 let rhythm = Rhythm.standard(for: tier)
                 let transition = FocusSessionMachine.reduce(nil, event: .start(
                     kind: kind, at: FocusFixture.start, statusTier: tier, rhythms: [rhythm], id: FocusFixture.id, experimentTag: nil
-                ))
+                ), language: .zhHans)
 
                 let legacyState = FocusSessionState(
                     id: FocusFixture.id, kind: kind, start: FocusFixture.start, rhythm: rhythm, statusTier: tier,
@@ -103,7 +103,8 @@ struct PairRhythmTests {
                     legacyEffects.append(.scheduleWalkNotifications(at: Array(walks)))
                 }
                 legacyEffects.append(.presentLiveActivity(LiveActivityContentBuilder.content(
-                    for: legacyState, at: FocusFixture.start, cost: nil, upcomingWeather: []
+                    for: legacyState, at: FocusFixture.start, cost: nil, upcomingWeather: [],
+                    language: .zhHans
                 )))
                 legacyEffects.append(.reloadWidget(.sessionStart))
                 let legacy = FocusTransition(state: legacyState, effects: legacyEffects)

@@ -1,5 +1,6 @@
 import Foundation
 import SceneEngine
+import VitalsCore
 
 /// 组件画不出今天的场景时的四种占位（规格 10.6「线稿态」的组件侧兜底：绝不用旧值冒充今日值）。
 ///
@@ -15,11 +16,11 @@ public enum SceneWidgetPlaceholder: String, Sendable, Equatable, CaseIterable {
     /// 容器打不开（不是版本原因），稍后自己重试一次（`WidgetCoreConstants.unavailableRetryInterval`）。
     case unavailable
 
-    /// 字幕位置的那句话。
-    public var message: String {
+    /// 字幕位置的那句话（按 widget 进程的语言，阶段 5 copy-en）。
+    public func message(language: CopyLanguage) -> String {
         switch self {
-        case .needsAppUpdate: "打开 DualVitals 完成更新"
-        case .noScene, .stale, .unavailable: "打开 DualVitals"
+        case .needsAppUpdate: WidgetCopy.openToUpdate.text(language)
+        case .noScene, .stale, .unavailable: WidgetCopy.openApp.text(language)
         }
     }
 

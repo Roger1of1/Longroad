@@ -15,7 +15,7 @@ import VitalsCore
 @Suite("动作接线：触发中枢、字幕行、端到端（阶段 4b Task 16）", .serialized)
 struct ActionWiringTests {
 
-    private static let easyDayText = ActionCopy.render(.easyDay, parameters: .none, variant: 0)
+    private static let easyDayText = ActionCopy.render(.easyDay, parameters: .none, variant: 0, language: .zhHans)
 
     /// 场景服务与动作服务共用一个库：第 −19…0 天（下标 0…19，每夜有 HRV），今天 SWC 带下 → D。
     private func sceneAndActions() async throws -> (scene: SceneServiceTests.Harness, actions: ActionService) {
@@ -23,7 +23,7 @@ struct ActionWiringTests {
         try await ActionFixtures.seed(store, days: -19...0) { day, draft in
             if day == 0 { draft.band = .below }
         }
-        let reader = ActionWiring.lineReader(store: store, calendar: Fixture.calendar)
+        let reader = ActionWiring.lineReader(store: store, calendar: Fixture.calendar, language: .zhHans)
         let scene = try await SceneServiceTests.Harness(store: store, actionLines: { await reader.lines(at: $0) })
         await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
         let actions = ActionService(
@@ -74,10 +74,10 @@ struct ActionWiringTests {
 
     @Test("字幕合成：需要重连 / 等待打分优先于动作；没有系统状态句时基准字幕 = 此刻的动作行、20:00 条目 = 晚间行")
     func systemSentencesTakePrecedenceOverActions() async throws {
-        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, action: "今晚 23:00 前躺下") == "今晚 23:00 前躺下")
-        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, action: "今晚 23:00 前躺下") == "等待 WHOOP 打分")
-        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: true, action: "今晚 23:00 前躺下") == "需要重新连接 WHOOP")
-        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, action: nil) == "")
+        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, action: "今晚 23:00 前躺下", language: .zhHans) == "今晚 23:00 前躺下")
+        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, action: "今晚 23:00 前躺下", language: .zhHans) == "等待 WHOOP 打分")
+        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: true, action: "今晚 23:00 前躺下", language: .zhHans) == "需要重新连接 WHOOP")
+        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, action: nil, language: .zhHans) == "")
 
         let lines = ActionLines(now: "今晚 23:00 前躺下", fromEvening: "今晚 23:00 前躺下")
         let harness = try await SceneServiceTests.Harness(actionLines: { _ in lines })
@@ -124,8 +124,8 @@ struct ActionWiringTests {
             if day == 45 { draft.need = 8 * 3_600 }
         }
         await harness.service.afterSettlement()
-        let text = try #require(try await ActionFixtures.decisions(harness.store).first?.text)
-        let reader = ActionLineReader(store: harness.store, calendar: Fixture.calendar)
+        let text = try #require(try await ActionFixtures.decisions(harness.store).first?.text(.zhHans))
+        let reader = ActionLineReader(store: harness.store, calendar: Fixture.calendar, language: .zhHans)
 
         #expect(await reader.lines(at: Fixture.at(day: 45, hour: 10)) == ActionLines(now: text, fromEvening: text))
         #expect(await reader.lines(at: Fixture.at(day: 45, hour: 21)) == ActionLines(now: text, fromEvening: text))
@@ -136,7 +136,7 @@ struct ActionWiringTests {
         // 库里没有决定：两行都是 nil（沿用基准）。
         let empty = try ActionHarness()
         try await ActionFixtures.seed(empty.store, days: 0...3)
-        #expect(await ActionLineReader(store: empty.store, calendar: Fixture.calendar).lines(at: Fixture.at(day: 3, hour: 10))
+        #expect(await ActionLineReader(store: empty.store, calendar: Fixture.calendar, language: .zhHans).lines(at: Fixture.at(day: 3, hour: 10))
             == ActionLines(now: nil, fromEvening: nil))
     }
 
@@ -149,8 +149,8 @@ struct ActionWiringTests {
         await harness.service.afterSettlement()
         let decision = try #require(try await ActionFixtures.decisions(harness.store).first)
         #expect(decision.action == .walk && decision.parameters.walkMinutes == 25)
-        let reader = ActionLineReader(store: harness.store, calendar: Fixture.calendar)
-        #expect(await reader.lines(at: Fixture.at(day: 46, hour: 10)).now == decision.text)
+        let reader = ActionLineReader(store: harness.store, calendar: Fixture.calendar, language: .zhHans)
+        #expect(await reader.lines(at: Fixture.at(day: 46, hour: 10)).now == decision.text(.zhHans))
 
         // 09:00 起的读书会话：40 / 5 交替，到 12:30 已走了 3 段 × 5 分钟 + … ≥ 25 分钟。
         let start = Fixture.at(day: 46, hour: 9)
@@ -167,7 +167,7 @@ struct ActionWiringTests {
             plannedSegments: segments, end: nil, endReason: nil, selfRating: nil, experimentArm: nil, cost: nil
         )
         try await harness.store.upsertFocusSession(try FocusSessionRecordMapper.snapshot(session))
-        #expect(await reader.lines(at: Fixture.at(day: 46, hour: 11)).now == decision.text, "两段 10 分钟 < 25")
+        #expect(await reader.lines(at: Fixture.at(day: 46, hour: 11)).now == decision.text(.zhHans), "两段 10 分钟 < 25")
         #expect(await reader.lines(at: start.addingTimeInterval(5 * 45 * 60)).now == nil, "五段 25 分钟：投放完成")
     }
 
@@ -180,7 +180,7 @@ struct ActionWiringTests {
         try await ActionFixtures.seed(store, days: -19...0) { day, draft in
             if day == 0 { draft.band = .below }
         }
-        let reader = ActionWiring.lineReader(store: store, calendar: Fixture.calendar)
+        let reader = ActionWiring.lineReader(store: store, calendar: Fixture.calendar, language: .zhHans)
         let scene = try await SceneServiceTests.Harness(store: store, actionLines: { await reader.lines(at: $0) })
         await scene.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
         let fakes = FakeActionSources()

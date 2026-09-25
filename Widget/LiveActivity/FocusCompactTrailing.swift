@@ -9,14 +9,14 @@ struct FocusCompactTrailing: View {
     var body: some View {
         if presentation.ending != nil {
             Image(systemName: "checkmark")
-                .accessibilityLabel("专注结束")
+                .accessibilityLabel(WidgetCopy.focusEnded.text(WidgetLanguage.current))
         } else if let timer = presentation.timer {
             FocusTimerBar(timer: timer, compact: true)
                 .frame(width: 22, height: 22)
         } else if let weather = presentation.upcomingWeather {
             Image(systemName: SceneSymbols.weather(weather.weather))
                 .symbolRenderingMode(.multicolor)
-                .accessibilityLabel(SceneVocabulary.weatherWord(weather.weather))
+                .accessibilityLabel(SceneVocabulary.weatherWord(weather.weather, language: WidgetLanguage.current))
         }
     }
 }

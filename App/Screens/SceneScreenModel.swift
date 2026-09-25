@@ -59,7 +59,7 @@ final class SceneScreenModel {
         if endSheet == nil,
            let pending = SessionEndSummary.pending(
                state: session, at: now, selfRatingEnabled: environment.preferences.selfRatingEnabled,
-               dismissed: ratingMemory.dismissedSessionIDs(at: now)
+               dismissed: ratingMemory.dismissedSessionIDs(at: now), language: AppLanguage.current
            ),
            !presentedSummaries.contains(pending.sessionID) {
             present(pending)
@@ -162,7 +162,9 @@ final class SceneScreenModel {
     /// 读屏用户不必在 3 秒里摸到叠层。隐藏或还没有年龄行时公告如实说（`AgeLineSpeech.announcement`）。
     func showAgeLineForAccessibility() {
         showAgeLine()
-        let text = AgeLineSpeech.announcement(ageLine: ageLineText, hidden: environment.preferences.hidesAgeLine)
+        let text = AgeLineSpeech.announcement(
+            ageLine: ageLineText, hidden: environment.preferences.hidesAgeLine, language: AppLanguage.current
+        )
         AccessibilityNotification.Announcement(text).post()
     }
 
@@ -222,7 +224,8 @@ final class SceneScreenModel {
             if let ended = try await environment.focus.end(reason: .user) {
                 session = ended.state
                 present(SessionEndSummary.make(
-                    state: ended.state, cost: ended.cost, selfRatingEnabled: environment.preferences.selfRatingEnabled
+                    state: ended.state, cost: ended.cost, selfRatingEnabled: environment.preferences.selfRatingEnabled,
+                    language: AppLanguage.current
                 ))
             }
         } catch {

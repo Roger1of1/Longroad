@@ -60,7 +60,7 @@ struct SessionWithoutSceneTests {
         #expect(first.parameters.sketch == SceneWidgetPlaceholder.parameters.sketch)
         #expect(first.parameters.position == 0 && first.parameters.weather == nil)
         #expect(first.focusActive && first.showsFocusButton)
-        #expect(!first.allowsAgeLineTap && first.caption(maxSubtitleCharacters: 12) == nil)
+        #expect(!first.allowsAgeLineTap && first.caption(maxSubtitleCharacters: 12, language: .zhHans) == nil)
 
         // 下一条在走动段开始（开始后 40 分钟），再下一条回到读段。
         try #require(timeline.entries.count > 3)

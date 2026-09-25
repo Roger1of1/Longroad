@@ -14,7 +14,7 @@ struct SceneEntryView: View {
         case .systemMedium:
             HomeSceneView(
                 entry: entry.content, canvas: .systemMedium,
-                maxSubtitleCharacters: SceneConstants.Scene.Subtitle.maxMedium, compactButton: false
+                maxSubtitleCharacters: SceneConstants.Scene.Subtitle.maxMedium(WidgetLanguage.current), compactButton: false
             )
         case .accessoryRectangular:
             AccessoryRectangularView(entry: entry.content)
@@ -25,7 +25,7 @@ struct SceneEntryView: View {
         default:
             HomeSceneView(
                 entry: entry.content, canvas: .systemSmall,
-                maxSubtitleCharacters: SceneConstants.Scene.Subtitle.maxSmall, compactButton: true
+                maxSubtitleCharacters: SceneConstants.Scene.Subtitle.maxSmall(WidgetLanguage.current), compactButton: true
             )
         }
     }

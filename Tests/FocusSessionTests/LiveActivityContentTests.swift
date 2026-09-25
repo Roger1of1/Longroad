@@ -9,7 +9,7 @@ struct LiveActivityContentTests {
     func staleDateFollowsCurrentSegment() {
         let state = FocusFixture.reading(tier: .go)
         let segments = state.plannedSegments
-        let reading = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(10), cost: nil, upcomingWeather: [])
+        let reading = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(10), cost: nil, upcomingWeather: [], language: .zhHans)
         #expect(reading.current == segments[0])
         #expect(reading.next == segments[1])
         #expect(reading.next?.kind == .walking)
@@ -19,7 +19,7 @@ struct LiveActivityContentTests {
         #expect(!reading.awaitingRating)
         #expect(reading.costSentence == nil)
 
-        let walking = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(52), cost: nil, upcomingWeather: [])
+        let walking = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(52), cost: nil, upcomingWeather: [], language: .zhHans)
         #expect(walking.current == segments[1])
         #expect(walking.next == segments[2])
         #expect(walking.next?.kind == .reading)
@@ -27,7 +27,7 @@ struct LiveActivityContentTests {
         #expect(walking.posture == "walking")
 
         // 末段读到兜底：next 为空。
-        let last = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(170), cost: nil, upcomingWeather: [])
+        let last = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(170), cost: nil, upcomingWeather: [], language: .zhHans)
         #expect(last.current == segments[6])
         #expect(last.next == nil)
         #expect(last.staleDate == FocusFixture.at(180))
@@ -36,7 +36,7 @@ struct LiveActivityContentTests {
     @Test("运动会话：单段、戴头巾跑、staleDate 为兜底")
     func exerciseContent() {
         let state = FocusFixture.exercise()
-        let content = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(30), cost: nil, upcomingWeather: [])
+        let content = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(30), cost: nil, upcomingWeather: [], language: .zhHans)
         #expect(content.current?.kind == .exercising)
         #expect(content.next == nil)
         #expect(content.staleDate == FocusFixture.at(240))
@@ -48,7 +48,7 @@ struct LiveActivityContentTests {
         var state = FocusFixture.reading(tier: .go)
         FocusSessionMachine.end(&state, at: FocusFixture.at(95), reason: .user)
         let cost = FocusCost(elevationBPM: 10, slopePer10Min: 0, recoveryMinutes: 3, seatedMinutes: 95, hrCoverage: 1)
-        let awaiting = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(95), cost: cost, upcomingWeather: [])
+        let awaiting = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(95), cost: cost, upcomingWeather: [], language: .zhHans)
         #expect(awaiting.isEnded)
         #expect(awaiting.awaitingRating)
         #expect(awaiting.current == nil)
@@ -58,21 +58,21 @@ struct LiveActivityContentTests {
         #expect(awaiting.costSentence == "坐了 95 分钟，心率略高，起身后落得快")
 
         state.selfRating = SelfRating(rawValue: 4)
-        let rated = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(96), cost: cost, upcomingWeather: [])
+        let rated = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(96), cost: cost, upcomingWeather: [], language: .zhHans)
         #expect(!rated.awaitingRating)
         // 成本未算：句子 nil；空句也 nil。
-        #expect(LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(96), cost: nil, upcomingWeather: []).costSentence == nil)
+        #expect(LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(96), cost: nil, upcomingWeather: [], language: .zhHans).costSentence == nil)
         let empty = FocusCost(elevationBPM: nil, slopePer10Min: nil, recoveryMinutes: nil, seatedMinutes: 0, hrCoverage: 0)
-        #expect(LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(96), cost: empty, upcomingWeather: []).costSentence == nil)
+        #expect(LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(96), cost: empty, upcomingWeather: [], language: .zhHans).costSentence == nil)
         // 兜底到点但未落库：也是收尾内容。
         let fresh = FocusFixture.reading(tier: .go)
-        #expect(LiveActivityContentBuilder.content(for: fresh, at: FocusFixture.at(180), cost: nil, upcomingWeather: []).isEnded)
+        #expect(LiveActivityContentBuilder.content(for: fresh, at: FocusFixture.at(180), cost: nil, upcomingWeather: [], language: .zhHans).isEnded)
     }
 
     @Test("未来 3 h 天气转换（时刻 + 档位）原样携带；姿态字符串是 SceneEngine.Posture 的 rawValue")
     func weatherPassthroughAndPostureStrings() {
         let weather = [UpcomingWeather(at: FocusFixture.at(30), weather: "cloudy"), UpcomingWeather(at: FocusFixture.at(120), weather: "rain")]
-        let content = LiveActivityContentBuilder.content(for: FocusFixture.reading(), at: FocusFixture.start, cost: nil, upcomingWeather: weather)
+        let content = LiveActivityContentBuilder.content(for: FocusFixture.reading(), at: FocusFixture.start, cost: nil, upcomingWeather: weather, language: .zhHans)
         #expect(content.upcomingWeather == weather)
         #expect(FocusConstants.Posture.reading == "reading")
         #expect(FocusConstants.Posture.walking == "walking")

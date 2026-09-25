@@ -10,6 +10,6 @@ struct FocusFigureGlyph: View {
     var body: some View {
         SceneView(parameters: presentation.figureParameters, context: .widget(.accessoryCircular, layers: .figure))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("小人" + SceneVocabulary.postureWord(presentation.posture))
+            .accessibilityLabel(SceneVocabulary.figureLabel(presentation.posture, language: WidgetLanguage.current))
     }
 }

@@ -271,7 +271,7 @@ RHR_sleep_t = level_t + β1'·z(Strain_{t−1}) + β2'·z(TST_t) + β3'·bedtime
 
 ### 6.4 显示规则
 
-- 主数字为 Δ（比实际年龄 ±N）；格式"比实际 −3 岁 (35–39)"。
+- 主数字为 Δ（比实际年龄 ±N）；格式"比实际 −3 岁 (35–39)"（英文 "Your age −3 yrs (35–39)"，2026-09-24 阶段 5 copy-en：结算表存中文格式的存储形，显示时解析回结构按语言渲染，第 11.8 节）。
 - 区间 = 各 HR 的 95% CI 代入 ⊕ r 的低/高集合（各 r_i 按贡献符号逐项取端（盒子极值），不假设五个 r 完全相关）⊕ b ∈ [0.085, 0.10] ⊕ 卡尔曼后验 ±1.96 SD ⊕ 传感器系统偏置的联合范围，典型 ±2–3 岁。用数值区间而不是口头模糊（van der Bles 2020：数值区间不损害信任，口头模糊才损害）。方法页把三个主要来源（HR 置信区间、指标重叠、Gompertz 斜率）分别标出。
 - 整数滞后：后验均值越过 x.5 边界且连续 2 次周更仍在同侧，或累计变化 > 该指标 MDC95，才改显示整数。
 - 冷启动显示"校准中"徽章而不是宽区间，解除条件：VO2 max ≥3 次合格估计、夜间 RHR/HRV ≥21 晚、SRI ≥4 个有效周、步速 ≥4 周。
@@ -378,6 +378,7 @@ z_t = (x_t − median(x_{t−21..t−7})) / (1.4826 × MAD 同窗)
 - 变化收件箱是一张只追加的 SwiftData 事件表，**没有界面**（2026-09-18，原第 10.5 节长期页删除）：长期层与行为层的发现只以每周一条通知出现，通知正文就是那一条发现，点开落到 app 屏而不是任何列表。急性层的黄（R2 候选）只记录，红走通知；两者都**不进画面**——坡度按第 6.5 节的状态档变化，画面不出现任何预警文字或符号，第 6.5、6.6、7.1 节里"写组件第三行"的急性文案一律不写。
 - 所有本地通知只由主 app 调度；后台拉取把事件写入变化收件箱，主 app 下次运行或后台任务内再调度。app 前台时改为 in-app 横幅。
 - 每条通知四要素：变了什么、有多确定（"连续 N 晚"或"8 周累计"）、最可能的原因（协变量或常见外因）、一件事。文案不出现"疾病 / 风险 / 死亡"，不出现 ARL、后验等统计术语。
+- 健康框架（2026-09-24 阶段 5 copy-en，裁定 R-P5-A7；FDA 一般健康口径）：通知不点任何病症名、不下判断、不用诊断 / 治疗 / 治愈 / 预防类动词（禁用表见第 8.6 节）。急性通知两种语言一起改：标题「身体出现了负荷信号 / Your body is showing signs of strain」；正文「睡眠静息心率连续 N 晚高于你平常的范围。/ Your sleeping resting heart rate has been above your usual range for N nights in a row.」+ 最可能的原因 + 「常见的日常原因 / common everyday reasons」（原「良性原因」，列表不变）+ 一件事「今天放轻松，好好休息。/ Take it easy today and rest well.」（原稿缺第四要素；急性日动作集合只剩 D / E，字幕行不写，第 8.1 节）；删去「这不是医疗判断」（免责只在首启页与方法页，第 10.6 节）。周报：「{特征} N 周累计变差 / 变好，幅度超过了有意义的门槛。/ Your {feature} has trended worse / better over the past N weeks, by more than a meaningful amount.」+「这周的一件事：… / One thing this week: …」。
 - 实现（2026-09-24，阶段 4 Task 12；`AppCore` 的 `AcutePushPolicy`、`WeeklyDigestPolicy`、`DetectorTightening`、`NotificationCoordinator`，全部是纯函数加一个协调器，时刻由调用方传入）：
   - **急性事件分段**：红夜（引擎逐夜 `cusumIsRed`）与上一个红夜相隔 > 7 天即新事件，否则同一事件（链式）。被抑制或被日上限挡下的红夜照样把事件连起来。事件里第一个**实际送出**的红夜是首推；之后以首推日 p0 为锚，W_j = (p0 + 7(j−1), p0 + 7j]，每窗至多一条升级（窗内第一个能送出的红夜）。清零后持续病程约每 3–4 天再红一次，实际是每周至多一条跟进。id 按周期，同一周期（临时 → 正式、修正）永不重推。
   - **急性时段与通道**：当地 07:00–22:00 内立即，否则顺延到下一个 07:00（裁定值）；≤ 1 条/日按送达日计。立即送达且 app 在前台 → 横幅通道。
@@ -442,7 +443,7 @@ z_t = (x_t − median(x_{t−21..t−7})) / (1.4826 × MAD 同窗)
 - 第二层（2026-09-24，阶段 4b Task 14，裁定 R-A2）：同日多条候选按固定优先级 **D > A > B > C** 取第一个没被挡的（冷启动、急性、冷却、参数取不到依次先挡）。D 在前：它是恢复不足或负荷过高时的护栏，说错方向的代价高于少一次走路提示；其余按"日间活动 > 睡眠 > 运动"；B 先于 C：两者常同日（晚睡导致欠觉），B 指向原因且是具体钟点。原文"同一触发源对应多条候选时由第 9 节的随机化决定显示与否"随第 9.2 节改为按读段随机化节奏（没有"不显示"的对照臂）而失去依托。不用人群风险比排序，人群 HR 只在方法页解释。
 - 反习惯化：同一动作连续 ≤2 天，14 天内 ≤5 次，每条动作 ≥2 种等价措辞轮换。可执行形式（阶段 4b Task 14）：只数**已投放**（有非空字幕时窗）的决定——12:00 后才结算的 A 没有时窗、不算；窗按周期序号；措辞 = 近 60 天该动作最近一次投放的措辞序号 + 1（E 巩固句按被巩固的动作分别轮换），不随机。周动作 W 连续 ≤2 周、8 周内 ≤3 次，只数实际送出的周报（裁定 R-A12）。
 - 可接受性门控：只在结算后至当日 12:00 写入组件第三行；晚间动作（B、C）由组件 timeline 在 20:00 再渲染一次，不推送。时窗（裁定 R-A11，按当地钟点）：结算早于 12:00 → 早窗 [结算, 20:00)；B、C 另有晚窗 [max(20:00, 结算), 次日 04:00)，不受 12:00 门限（晚间动作的时段本来就在 20:00）；A、D、E 巩固句 20:00 清空；A 当日走动段累计 ≥ N 即清空；次日 04:00 保证昨晚的"前躺下"不带进今天。
-- 每天最多一条日动作（含 E）；周动作每周最多一条。可执行形式（2026-09-24，阶段 4b Task 16）：决定只在主 app 结算成功（正式、临时、修正）后、场景刷新之前做，落事件、同周期以最后一条为准。**粘性**：同一周期已有决定时，重算的显示内容（动作、参数、措辞、文案）相同不再记；不同也保持首条——修正结算与迟到的 Apple 数据不改已显示的动作，画面不来回跳；唯一例外是**安全降级**：重算时急性激活而首条是 A / B / C，追加替代决定（记下被替代的首条时刻），字幕行随之换成 D 或空行。粘性只保护上得了屏的决定（2026-09-24 收口闸，裁定 R-A26）：决定时字幕行被系统状态句占着（临时结算「等待 WHOOP 打分」、需要重新连接 WHOOP）的决定从没显示过，下一次上得了屏的结算的重算替代它（同样记下被替代的时刻），之后照常粘住。一直没被替代的（整天都是临时结算）就是从没投放过（2026-09-24 收口尾项，R-A26 修订）：不进冷却与措辞轮换的计数、不判采纳（与 E 一样没有窗口）；只看决定自己记下的标志，同一份事件表逐位同一结论。字幕在下一次结算之前就已换回（需要重连的标志在两次结算之间被解除）时它可能上过屏，这一情形按没投放算（判不清时偏向「没投放」：少数一次冷却，不给没显示过的动作记采纳）。
+- 每天最多一条日动作（含 E）；周动作每周最多一条。可执行形式（2026-09-24，阶段 4b Task 16）：决定只在主 app 结算成功（正式、临时、修正）后、场景刷新之前做，落事件、同周期以最后一条为准。**粘性**：同一周期已有决定时，重算的显示内容（动作、参数、措辞、巩固对象；文案是它们的函数，阶段 5 copy-en 起决定不再存文案）相同不再记；不同也保持首条——修正结算与迟到的 Apple 数据不改已显示的动作，画面不来回跳；唯一例外是**安全降级**：重算时急性激活而首条是 A / B / C，追加替代决定（记下被替代的首条时刻），字幕行随之换成 D 或空行。粘性只保护上得了屏的决定（2026-09-24 收口闸，裁定 R-A26）：决定时字幕行被系统状态句占着（临时结算「等待 WHOOP 打分」、需要重新连接 WHOOP）的决定从没显示过，下一次上得了屏的结算的重算替代它（同样记下被替代的时刻），之后照常粘住。一直没被替代的（整天都是临时结算）就是从没投放过（2026-09-24 收口尾项，R-A26 修订）：不进冷却与措辞轮换的计数、不判采纳（与 E 一样没有窗口）；只看决定自己记下的标志，同一份事件表逐位同一结论。字幕在下一次结算之前就已换回（需要重连的标志在两次结算之间被解除）时它可能上过屏，这一情形按没投放算（判不清时偏向「没投放」：少数一次冷却，不给没显示过的动作记采纳）。
 
 ### 8.4 冷启动
 
@@ -454,6 +455,35 @@ z_t = (x_t − median(x_{t−21..t−7})) / (1.4826 × MAD 同窗)
 ### 8.5 文案
 
 收益框架、具体可完成、一次性；≤20 汉字；禁用"应该 / 必须 / 风险 / 死亡 / 疾病 / 你的年龄增加了"。示例："今天走 25 分钟，够了""今晚 23:00 前躺下""今晚多睡 40 分钟""今天别上强度""昨晚睡够了，今天照旧"。
+
+**English counterpart（2026-09-24 阶段 5 copy-en）**：benefit framing, concrete and doable, one-off; US English, calm, second person; no exclamation marks, no emoji; sentence case, no trailing period on a caption line; no numbers except action parameters (minutes, clock times). Small-widget lines ≤ 22 characters and no wider than 12 CJK characters at the caption font; medium ≤ 36 (裁定 R-P5-A1，第 10.6 节). Forbidden (tone): "should / must / risk / death / die / mortality / disease / your age increased / your age went up"; plus the wellness and statistics lists in 第 8.6 节. Clock times are US 12-hour: "11 PM", "10:30 PM", "12 AM" (中文 "23:00"). The English line means the same as the Chinese one: same action, same parameters.
+
+| 动作 | 中文 | English |
+|---|---|---|
+| A | 今天走 25 分钟，够了 / 走 25 分钟就好 | Walk 25 min today / A 25-min walk will do |
+| B | 今晚 23:00 前躺下 / 23:00 前上床 | In bed by 11 PM / Get to bed by 11 PM |
+| C | 今晚多睡 40 分钟 / 今晚补 40 分钟觉 | Sleep 40 min more / Add 40 min of sleep |
+| D | 今天别上强度 / 今天轻松点动 | Take it easy today / Keep it light today |
+| E（C 之后） | 昨晚睡够了，今天照旧 / 睡够了，照旧就好 | Slept enough. Carry on / Slept well. Keep it up |
+| E（A 之后） | 昨天走够了，今天照旧 / 走得不错，照旧就好 | Good walk. Same today / Walking well. Carry on |
+| E（B 之后） | 昨晚睡得早，今天照旧 / 作息稳住了，照旧就好 | Early night. Carry on / Steady rhythm. Keep it |
+| E（D 之后） | 缓过来了，今天照旧 / 歇好了，照常就行 | Recovered. Carry on / Rested well. As usual |
+| W | 本周补一次户外有氧 / 这周出门快走或跑一次 | Add one outdoor cardio session / Get outside for a brisk walk or run |
+| 系统状态句 | 等待 WHOOP 打分 / 需要重新连接 WHOOP | Awaiting WHOOP score / Reconnect WHOOP |
+
+模板仍是占位（UI 阶段定稿），两种语言由 `ActionConstants.Copy` 的 `LocalizedCopy` 成对给出；决定只存语言中立的一行（动作 + 措辞序号 + 参数，或巩固对象），显示时按语言渲染（第 11.8 节）。
+
+### 8.6 禁用表（2026-09-24 阶段 5 copy-en，裁定 R-P5-A7）
+
+FDA 一般健康（general wellness）口径：产品只谈健康的生活方式与身体负荷，不出现疾病或病症名、不出现诊断 / 治疗 / 治愈 / 预防类动词。三张表，英文按整词（含词组）不分大小写匹配，中文按子串；测试逐模板、两种语言、最坏参数扫描（`VitalsCore.ForbiddenList`、`CopyRules`）。
+
+| 表 | 范围 | English | 中文 |
+|---|---|---|---|
+| wellness | 全部文案，含方法页；唯一例外是免责句（必须说「非医疗器械」） | infection(s), infectious, illness(es), ill, sick, sickness, disease(s), flu, influenza, cold(s), covid, coronavirus, fever, feverish, hypertension, afib, atrial fibrillation, arrhythmia, apnea, diabetes, cancer, depression, insomnia, disorder, syndrome, symptom(s), diagnose(s/d), diagnosis, diagnostic, medical, medicine, medication, clinical, patient, treat(s/ed/ing/ment), cure(s/d), curing, prevent(s/ed/ing/ion), acute | 疾病、生病、病症、感染、流感、感冒、新冠、发烧、发热、高血压、房颤、心律失常、呼吸暂停、糖尿病、癌、抑郁、失眠、症状、诊断、医疗、医学、治疗、治愈、预防、患者 |
+| tone（第 8.5 节） | 动作、巩固句、字幕系统状态句、通知、组件与会话句 | should, must, risk(s), risky, death, die(s), dying, mortality, deadly, disease, your age increased, your age went up, you aged | 应该、必须、风险、死亡、疾病、你的年龄增加了 |
+| statistics（第 7.4、10.6 节） | 方法页以外的全部 | ARL, posterior, confidence sequence, microlife, microlives | ARL、后验、置信序列、微生命 |
+
+英文里「急性」一律说 short-term（acute 是临床用语，列在 wellness 表里）；中文「急性」是产品内的层名，不禁。方法页引文献时的「全因死亡 / all-cause mortality」「风险比 / hazard ratio」属于 tone 表，方法页不查 tone 表。
 
 ---
 
@@ -690,7 +720,7 @@ E：运动后回落  E(t) = E₀ · exp(−(t − t_end) / τ_E)，t ≥ t_end  
 | 组件按钮（`Button(intent:)`，一个按钮） | 单击 | 当前识别为运动或 HealthKit 有进行中锻炼 → 运动会话；否则读书会话 |
 | app 满屏小人 | 单击场景（非小人） | 读书会话（小人走向岩台坐下需 1.5 秒，其间再点一下即取消） |
 | app 满屏小人 | 双击 | 运动会话（组件收不到双击） |
-| 快捷指令 / Siri / 操作按钮 | App Shortcut | "开始读书专注""开始运动专注""结束专注"三条；用户可在快捷指令里把它与系统专注模式串成自动化 |
+| 快捷指令 / Siri / 操作按钮 | App Shortcut | "开始读书专注""开始运动专注""结束专注"三条（英文 "Start Reading Focus" "Start Exercise Focus" "End Focus"；短语 "Start reading focus in DualVitals" 等，中文短语沿用「用 DualVitals 开始读书专注」，第 11.8 节）；用户可在快捷指令里把它与系统专注模式串成自动化 |
 
 开始 intent 是 `LiveActivityIntent`，在主 app 进程执行：写 `FocusSession` 行、请求 Live Activity、按节奏表一次算出整段会话的组件 timeline 条目（读段 / 走动段交替，直到 3 小时兜底）、按转换时刻预约本地通知（"起身走走"，时间敏感级别；一次会话 ≤ 8 条，远低于 64 条待发上限）、reload 组件。
 
@@ -728,7 +758,7 @@ E：运动后回落  E(t) = E₀ · exp(−(t − t_end) / τ_E)，t ≥ t_end  
 | 走动后回落快不快 | 走动段结束后心率首次回到 HR_base + 5 以内所需分钟 | ≤ 5 "落得快"；6–10 "一般"；> 10 "落得慢" |
 | 坐了多久 | 读段累计分钟 | 直接说 |
 
-示例："坐了 95 分钟，心率略高，起身后落得快"。心率样本覆盖 < 60% 的桶时只说坐了多久（手表数据尚未同步是常态，第 18 节实测）。
+示例："坐了 95 分钟，心率略高，起身后落得快"（英文 "Sat 95 min, HR a bit high, fast drop after walks"；英文上限 40 个字母与数字，全部分档组合两种语言都说全三段，裁定 R-P5-A1）。心率样本覆盖 < 60% 的桶时只说坐了多久（手表数据尚未同步是常态，第 18 节实测）。
 
 **自评**：结束时一到五的自评，**一次点击**，默认开、可在设置关。五个小人表情从拖着腿到精神抖擞，点一个；Live Activity 的收尾状态（保留 15 分钟）与 app 内弹层都能点。它是第 9 节实验唯一可靠的结果指标，也是 10.3 的唯一校准标签。
 
@@ -738,7 +768,7 @@ E：运动后回落  E(t) = E₀ · exp(−(t − t_end) / τ_E)，t ≥ t_end  
 
 **无数字原则**：针对的是**度量**——年龄、微生命、步数、心率、分数、百分比，描述身体的数字一个不出现，"微生命"三个字也不出现。动作里的参数（走 25 分钟、23:00 前躺下）不是度量，允许出现在字幕行。例外只有两处一次性出现的度量：点小人的年龄行（10.2，3 秒收回）、会话结束的成本句（10.5）。进度一律用形状（进度条、翻页比例），不用数字。
 
-**字幕行**：场景底部一行 ≤ 12 字（中号 ≤ 20 字），多数日子为空。内容只能是第 8 节的动作、第 9.2 节的中性观察句，或系统状态句（"等待 WHOOP 打分""需要重新连接 WHOOP"）。第 6、8、11、12 节里的"组件第三行"指的就是这一行。急性层的任何状态都不写字幕行（第 7.4 节）：急性激活日动作行留空，D 只由它自己的非急性来源给出（裁定 R-A4）。动作的时窗见第 8.3 节"可接受性门控"（早窗 [结算, 20:00)、B / C 晚窗到次日 04:00）。
+**字幕行**：场景底部一行 ≤ 12 字（中号 ≤ 20 字；英文 ≤ 22 / 36 字符且字幕字体下不宽于 12 个汉字，裁定 R-P5-A1），多数日子为空。内容只能是第 8 节的动作、第 9.2 节的中性观察句，或系统状态句（"等待 WHOOP 打分""需要重新连接 WHOOP"）。第 6、8、11、12 节里的"组件第三行"指的就是这一行。急性层的任何状态都不写字幕行（第 7.4 节）：急性激活日动作行留空，D 只由它自己的非急性来源给出（裁定 R-A4）。动作的时窗见第 8.3 节"可接受性门控"（早窗 [结算, 20:00)、B / C 晚窗到次日 04:00）。
 
 **家族**
 
@@ -948,6 +978,16 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 - 纯设备端、可选、事后性，不改变每日被动流程。CSV 列头（社区常见为 Cycle start time / Cycle end time / Cycle timezone / Question text / Answered yes / Notes）需在实现前用真实导出样本核实。
 
 ---
+
+### 11.8 本地化（2026-09-24 阶段 5 copy-en）
+
+美国 App Store 首发：英文为主（开发语言 en），简体中文是完整的第二语言。计划与裁定见 `docs/superpowers/plans/2026-09-24-phase5-copy-en.md`。
+
+- **机制（裁定 R-P5-A2）**：后端产生的每句话是 Swift 源码里的双语目录——`VitalsCore.LocalizedCopy(en:zhHans:)`，放在各自的所有者包里（动作模板 ActionEngine、年龄行 AgeEngine、成本句 FocusSession、场景词汇 SceneRendering、组件句 WidgetCore、通知 / 字幕系统状态句 / 方法页 / 快捷指令回话 AppCore），渲染函数显式收语言。不用包资源里的 `.xcstrings`：实测 `swift build` / `swift test` 不编它（原样拷进资源包、没有 `.lproj`），`.lproj/*.strings` 的目录名又被 SwiftPM 命令行小写成 `zh-hans.lproj`，测试与 app 会走两条路；`String(localized:locale:)` 的 locale 不决定查哪种语言。只有系统自己读的字符串走 Xcode 目录：`App/InfoPlist.xcstrings`（HealthKit 用途说明）、`App/AppShortcuts.xcstrings`（Siri 短语）、`Shared/Localizable.xcstrings`（App Intents 标题、描述、参数名、快捷指令短标题，app 与 widget 两个 target 都编进），测试直接解析这三份 JSON 核对两种语言齐全。
+- **语言的决定（裁定 R-P5-A3）**：`CopyLanguage`（`en`、`zh-Hans`）。每个进程在边界上读一次 `Bundle.main.preferredLocalizations`（app 的 `AppLanguage`、widget 的 `WidgetLanguage`；两个 Info.plist 都声明 `CFBundleLocalizations = [en, zh-Hans]`），认不出按英文；之后作为参数传给服务（场景、通知、会话、字幕读取器，构造时必传）与纯函数。纯包从不读 `Locale.current` 与 bundle 首选项。SwiftUI 侧经 `EnvironmentValues.copyLanguage` 注入根视图（场景旁白）。快照里存的是 app 渲染好的字（字幕、晚间行、年龄行），widget 照着显示；换语言时系统结束 app 进程，下一次场景刷新重写快照。
+- **语言中立的决定（裁定 R-P5-A4）**：动作决定与时窗不存文字（ActionEngine 1.1.0）；旧事件（1.0.0，存着中文）照常解码，库标签相同 → 重新渲染（中文逐字等于当时存的字），不同 → 显示存的旧文字。周报的一件事记 `actionVariant`，旧记录按文字对回模板（裁定 R-P5-A5）。年龄行在结算表里存冻结的中文存储形，显示时解析回结构按语言渲染（裁定 R-P5-A6）。
+- **钟点（裁定 R-P5-A8）**：动作参数是当地钟面分钟，渲染不需要时区；英文美式 12 小时制（"11 PM"、"10:30 PM"），中文 24 小时两位（"23:00"）。手写，不用 ICU 格式器（ICU 72 起 AM/PM 前是 U+202F，逐字节随系统版本变）。Live Activity 上「几点转雨」的钟点由系统按设备区域设置排版，词序按语言（「15:30 转雨」/「Rain at 3:30 PM」）。
+- **文案标准与禁用表**：第 8.5 节英文部分、第 8.6 节。长度：第 10.6 节（字幕）、第 10.5 节（成本句）；实机核对见 `docs/field-validation.md` 第 18 项。
 
 ## 12. 错误处理与降级
 

@@ -91,10 +91,15 @@ extension SceneConstants {
         public static let eveningEntryHour: Int = 20
 
         public enum Subtitle {
-            /// systemSmall 字幕 ≤ 12 汉字（规格 10.6「字幕行」；渲染截断，参数本身不截）。
-            public static let maxSmall: Int = 12
-            /// systemMedium ≤ 20 汉字。
-            public static let maxMedium: Int = 20
+            /// systemSmall 字幕的截断上限（规格 10.6「字幕行」≤ 12 字；渲染截断，参数本身不截）：中文 12、英文 22 字符
+            ///（阶段 5 copy-en，裁定 R-P5-A1，`CopyBudget.subtitleSmall`）。
+            public static func maxSmall(_ language: CopyLanguage) -> Int {
+                CopyBudget.subtitleSmall.limit(language)
+            }
+            /// systemMedium：中文 ≤ 20 字、英文 ≤ 36 字符（`CopyBudget.subtitleMedium`）。
+            public static func maxMedium(_ language: CopyLanguage) -> Int {
+                CopyBudget.subtitleMedium.limit(language)
+            }
         }
 
         // MARK: 时间线展开（规格 10.6「刷新」：条目预先算好，不消耗 reload 预算）

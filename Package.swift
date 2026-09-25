@@ -94,11 +94,12 @@ let package = Package(
                 "HealthKitSource",
             ]
         ),
+        // 阶段 5 copy-en：加 TestSupport（字幕宽度量尺 `SubtitleWidth`，系统状态句的宽度测试用）。
         .testTarget(
             name: "AppCoreTests",
             dependencies: [
                 "AppCore", "Ingestion", "AgeEngine", "SceneEngine", "FocusSession", "Experiment", "ActionEngine", "ModelEngine", "Storage",
-                "HealthKitSource", "WhoopClient",
+                "HealthKitSource", "WhoopClient", "TestSupport",
             ]
         ),
         // 阶段 3 Task 14：widget 进程的纯逻辑（只读快照 → 时间线条目、占位判定、年龄行标志、会话按钮状态、Live Activity 的呈现选择）。

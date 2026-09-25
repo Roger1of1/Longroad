@@ -84,7 +84,7 @@ public enum WeeklyDigestPolicy {
                 id: id, kind: .weekly, cycleID: nil, dayIndex: nil, deliverAt: deliverAt, channel: .push,
                 facts: NotificationFacts(
                     layer: .behavior, featureKey: nil, worsening: nil, consecutiveNights: nil, windowWeeks: nil, cause: nil,
-                    action: weeklyAction.text, actionID: weeklyAction.actionID
+                    action: nil, actionID: weeklyAction.actionID, actionVariant: weeklyAction.variant
                 )
             )
         }
@@ -93,7 +93,7 @@ public enum WeeklyDigestPolicy {
             facts: NotificationFacts(
                 layer: chosen.layer, featureKey: chosen.featureKey, worsening: chosen.worsening, consecutiveNights: nil,
                 windowWeeks: AppCoreConstants.Weekly.windowWeeks, cause: covariate(for: chosen, in: window),
-                action: weeklyAction?.text, actionID: weeklyAction?.actionID
+                action: nil, actionID: weeklyAction?.actionID, actionVariant: weeklyAction?.variant
             )
         )
     }

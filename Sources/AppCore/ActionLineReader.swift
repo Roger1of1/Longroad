@@ -1,8 +1,9 @@
 import ActionEngine
 import FocusSession
 import Foundation
-import os
 import Storage
+import VitalsCore
+import os
 
 /// 字幕行上的动作的只读读取器（阶段 4b Task 16 规则 D）：场景服务每次写快照调一次 `lines(at:)`。不决定、不写任何东西。
 ///
@@ -19,11 +20,14 @@ public struct ActionLineReader: Sendable {
 
     private let store: VitalsStore
     private let calendar: Calendar
+    /// 字幕行的语言（阶段 5 copy-en；决定只带语言中立的一行，这里按它渲染）。
+    private let language: CopyLanguage
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "action")
 
-    public init(store: VitalsStore, calendar: Calendar) {
+    public init(store: VitalsStore, calendar: Calendar, language: CopyLanguage) {
         self.store = store
         self.calendar = calendar
+        self.language = language
     }
 
     /// 此刻的动作行与今天 20:00 起的行（见类型注释）。
@@ -37,7 +41,7 @@ public struct ActionLineReader: Sendable {
             if decision.action == .walk {
                 walked = try await walkedMinutes(at: at)
             }
-            let lines = ActionSubtitle.lines(decision: decision, at: at, walkedMinutes: walked)
+            let lines = ActionSubtitle.lines(decision: decision, at: at, walkedMinutes: walked, language: language)
             let eveningEntry = SceneInputsBuilder.eveningEntry(on: at, calendar: calendar)
             let tonight = decision.evening.map { $0.until > eveningEntry } ?? false
             return ActionLines(now: lines.now, fromEvening: tonight ? lines.fromEvening : "")

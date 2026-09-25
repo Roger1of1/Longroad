@@ -13,6 +13,7 @@ struct FocusLiveActivity: Widget {
         ActivityConfiguration(for: FocusActivityAttributes.self) { context in
             FocusActivityLockScreenView(presentation: FocusActivityPresentation(content: context.state, isStale: context.isStale))
                 .sceneTint()
+                .environment(\.copyLanguage, WidgetLanguage.current)
                 .widgetURL(WidgetCoreConstants.sceneURL)
         } dynamicIsland: { context in
             let presentation = FocusActivityPresentation(content: context.state, isStale: context.isStale)
@@ -27,7 +28,7 @@ struct FocusLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(presentation.caption)
+                    Text(presentation.caption(language: WidgetLanguage.current))
                         .font(.headline)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)

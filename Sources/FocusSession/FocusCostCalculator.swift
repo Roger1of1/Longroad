@@ -80,31 +80,36 @@ public enum FocusCostCalculator {
     // MARK: - 句子
 
     /// 拼接顺序 坐了 N 分钟 → 心率 X → 起身后 Y；斜率成立时「一路往上」替代 X；覆盖 < 60% 只说坐了多久；无走动回落则省；
-    /// 字数（字母与数字）> 20 按尾段丢弃。没什么可说时返回空串（如覆盖不足的运动会话）。
-    public static func sentence(_ cost: FocusCost) -> String {
+    /// 字数（字母与数字）超过该语言的上限（中文 20、英文 40）按尾段丢弃。没什么可说时返回空串（如覆盖不足的运动会话）。
+    /// 英文句首大写（「坐了多久」缺席时句子从心率或回落开始）。语言由调用方给（阶段 5 copy-en）。
+    public static func sentence(_ cost: FocusCost, language: CopyLanguage) -> String {
         typealias W = FocusConstants.Cost.Wording
         var clauses: [String] = []
         if cost.seatedMinutes > 0 {
-            clauses.append(W.seatedPrefix + String(cost.seatedMinutes) + W.seatedSuffix)
+            clauses.append(W.seated.text(language, ["minutes": String(cost.seatedMinutes)]))
         }
         if cost.hasSufficientHRCoverage {
             if let slope = cost.slopePer10Min, slope > FocusConstants.Cost.slopeThresholdPer10Min {
-                clauses.append(W.heartRatePrefix + W.rising)
+                clauses.append(W.rising.text(language))
             } else if let elevation = cost.elevationBPM {
-                clauses.append(W.heartRatePrefix + elevationWording(elevation))
+                clauses.append(elevationWording(elevation).text(language))
             }
             if let recovery = cost.recoveryMinutes {
-                clauses.append(W.recoveryPrefix + recoveryWording(recovery))
+                clauses.append(recoveryWording(recovery).text(language))
             }
         }
-        while clauses.count > 1, characterCount(clauses.joined(separator: W.separator)) > FocusConstants.Cost.maxSentenceLength {
+        let separator = W.separator.text(language)
+        while clauses.count > 1,
+              characterCount(clauses.joined(separator: separator)) > FocusConstants.Cost.maxSentenceLength(language) {
             clauses.removeLast()
         }
-        return clauses.joined(separator: W.separator)
+        let sentence = clauses.joined(separator: separator)
+        guard language == .en, let first = sentence.first else { return sentence }
+        return first.uppercased() + sentence.dropFirst()
     }
 
     /// 高多少分档：≤ 5 跟平时一样；(5, 15] 略高；> 15 高不少。
-    static func elevationWording(_ elevation: Double) -> String {
+    static func elevationWording(_ elevation: Double) -> LocalizedCopy {
         typealias W = FocusConstants.Cost.Wording
         if elevation <= FocusConstants.Cost.elevationSameMax { return W.elevationSame }
         if elevation <= FocusConstants.Cost.elevationSlightMax { return W.elevationSlight }
@@ -112,17 +117,15 @@ public enum FocusCostCalculator {
     }
 
     /// 回落分档：≤ 5 落得快；(5, 10] 一般；> 10 落得慢。
-    static func recoveryWording(_ minutes: Double) -> String {
+    static func recoveryWording(_ minutes: Double) -> LocalizedCopy {
         typealias W = FocusConstants.Cost.Wording
         if minutes <= FocusConstants.Cost.recoveryFastMax { return W.recoveryFast }
         if minutes <= FocusConstants.Cost.recoveryNormalMax { return W.recoveryNormal }
         return W.recoverySlow
     }
 
-    /// 「字」的口径：字母与数字；标点与空格不算。
+    /// 「字」的口径：字母与数字；标点与空格不算（`CopyBudget.costSentence` 同一数法）。
     static func characterCount(_ sentence: String) -> Int {
-        sentence.reduce(0) { count, character in
-            count + ((character.isLetter || character.isNumber) ? 1 : 0)
-        }
+        CopyBudget.costSentence.length(of: sentence)
     }
 }

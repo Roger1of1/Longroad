@@ -44,7 +44,7 @@ struct AgeLinePreferenceTests {
         #expect(!hidden.entries.isEmpty)
         #expect(hidden.entries.allSatisfy { !$0.showsAgeLine })
         #expect(hidden.entries.allSatisfy { !$0.allowsAgeLineTap })
-        #expect(hidden.entries.allSatisfy { $0.caption(maxSubtitleCharacters: 12).map { if case .ageLine = $0 { false } else { true } } ?? true })
+        #expect(hidden.entries.allSatisfy { $0.caption(maxSubtitleCharacters: 12, language: .zhHans).map { if case .ageLine = $0 { false } else { true } } ?? true })
 
         let shown = SceneWidgetPlanner.timeline(
             snapshot: snapshot, focus: nil, ageLineFlagUntil: now.addingTimeInterval(3), hidesAgeLine: false,

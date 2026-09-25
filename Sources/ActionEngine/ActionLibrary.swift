@@ -1,11 +1,12 @@
 import Foundation
+import VitalsCore
 
 /// 动作库 v1（规格 8.2：4 条日动作 + 1 条空动作 + 1 条周动作）。
 ///
-/// 措辞是**占位**，存在 `ActionConstants.Copy`（规格 8.5 的示例 + 每条至少一个等价说法），UI 阶段定稿；定稿时只换那里的字符串，
-/// 换措辞不换 `ActionEngine.libraryTag`。约束（规格 8.5、10.6、15「组件文本」；`ActionCopyTests` 逐条钉住）：收益框架、具体可完成、
-/// 一次性；代入参数极值后 ≤ 12 字（字幕行小号）；不含禁用词（`ActionCopy.forbiddenWords`）；除 `{N}` `{X}` `{M}` 代入的动作参数外
-/// 不含数字（画面无度量数字）。
+/// 措辞是**占位**，存在 `ActionConstants.Copy`（规格 8.5 的示例 + 每条至少一个等价说法，每句中英两种语言），UI 阶段定稿；定稿时只换
+/// 那里的字符串，换措辞不换 `ActionEngine.libraryTag`。约束（规格 8.5 及其英文部分、10.6、15「组件文本」；`ActionCopyTests` 逐条钉住）：
+/// 收益框架、具体可完成、一次性；代入参数极值后不超 `ActionConstants.Copy.budget`（字幕行小号：中文 12 字、英文 22 字符）；不含
+/// `ForbiddenList` 的词；除 `{N}` `{X}` `{M}` 代入的动作参数外不含数字（画面无度量数字）。
 public enum ActionLibrary {
 
     /// 按 `ActionID.allCases` 的顺序。
@@ -37,5 +38,5 @@ public enum ActionLibrary {
 
     /// E 巩固句（规格 8.2 E「巩固型措辞」；「好转日」的可执行定义见裁定 R-A17，由 `ActionSelector` 判定）：按昨日被采纳的动作
     /// 选句，每个 ≥ 2 句轮换。键只有 A–D：E 与 W 不会被巩固。句子存在 `ActionConstants.Copy.consolidation`。
-    public static let consolidation: [ActionID: [String]] = ActionConstants.Copy.consolidation
+    public static let consolidation: [ActionID: [LocalizedCopy]] = ActionConstants.Copy.consolidation
 }

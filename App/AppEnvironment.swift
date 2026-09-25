@@ -209,14 +209,15 @@ final class AppEnvironment {
             ]
         )
         // 字幕行上的动作（阶段 4b Task 16）：只读最新结算周期的决定，不依赖档案，随场景服务建一次。
-        let actionLines = ActionWiring.lineReader(store: store, calendar: calendar)
+        let actionLines = ActionWiring.lineReader(store: store, calendar: calendar, language: AppLanguage.current)
         let scene = SceneService(
             store: store, health: health, reloader: reloader, budget: reloadBudget,
             defaults: defaults, now: now, calendar: calendar,
             protectedDataAvailable: { await MainActor.run { UIApplication.shared.isProtectedDataAvailable } },
             // 精神预报的个人参数（阶段 4 Task 11）：每次刷新读一次，校准周任务改了下一次刷新就生效。
             forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters },
-            actionLines: { await actionLines.lines(at: $0) }
+            actionLines: { await actionLines.lines(at: $0) },
+            language: AppLanguage.current
         )
         self.scene = scene
         let experiments = ExperimentWiring.unitService(
@@ -237,7 +238,8 @@ final class AppEnvironment {
                     modes: ExperimentLifecycleState.load(from: defaults).modes
                 )
             },
-            planner: experiments
+            planner: experiments,
+            language: AppLanguage.current
         )
         self.focus = focus
         // 阶段 5 B 线：权益与数据删除只建一次；闸的准入 = 没有删除在做且权益放行（类型注释「阶段 5」）。
@@ -877,7 +879,8 @@ final class AppEnvironment {
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },
-            weeklyAction: { await actions.weeklyCandidate(deliverAt: $0, weekIndex: $1) }
+            weeklyAction: { await actions.weeklyCandidate(deliverAt: $0, weekIndex: $1) },
+            language: AppLanguage.current
         )
         self.notificationCoordinator = notificationCoordinator
         let hub = TriggerHub(

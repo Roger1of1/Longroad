@@ -1,81 +1,162 @@
+import ActionEngine
 import Foundation
 import ModelEngine
 import VitalsCore
 
 /// 检测器通知的**占位**文案（规格 7.4 四要素；阶段 4 Task 12 规则 C）。定稿在 UI 阶段；这里只保证四要素都落进文字，且不出现
-/// 规格 7.4 / 8.5 的禁用词（疾病、风险、死亡、ARL、后验等统计术语、应该、必须）。急性按规格 7.1「文案」列良性原因、明示非医疗判断。
+/// 禁用词（`ForbiddenList` 三张表：规格 7.4 / 8.5 的疾病、风险、死亡、应该、必须与统计术语，FDA 一般健康口径的病症名与诊疗动词）。
+///
+/// 两种语言（阶段 5 copy-en）：通知在主 app 调度时渲染（`NotificationCoordinator` 收组合根给的语言），记录里只存结构化的
+/// `NotificationFacts`。急性通知按健康框架写（裁定 R-P5-A7，规格 7.4 同步）：标题说「身体出现了负荷信号」，列常见的日常原因
+///（规格 7.1「文案：按 Apple 做法列出良性原因」），最后是四要素的「一件事」——今天放轻松（急性日动作集合只剩 D / E，规格 8.1）。
+/// 不下任何判断、不提任何病症。数字只有「连续 N 晚」「N 周」（规格 7.4「有多确定」，裁定 R-P5-A9）。
 public enum NotificationCopy {
 
-    public static func render(_ facts: NotificationFacts) -> (title: String, body: String) {
+    public static func render(_ facts: NotificationFacts, language: CopyLanguage) -> (title: String, body: String) {
         switch facts.layer {
-        case .acute: acute(facts)
-        case .longTerm, .behavior: weekly(facts)
+        case .acute: acute(facts, language: language)
+        case .longTerm, .behavior: weekly(facts, language: language)
         }
+    }
+
+    /// 全部句子与名字（目录测试逐条核对两种语言齐全、占位符配对、禁用词、数字只来自占位符）。
+    public static var catalog: [CopyEntry] {
+        var entries: [CopyEntry] = [
+            CopyEntry("notification.acute.title", Acute.title),
+            CopyEntry("notification.acute.change", Acute.change),
+            CopyEntry("notification.acute.labelCause", Acute.labelCause),
+            CopyEntry("notification.acute.covariateCause", Acute.covariateCause),
+            CopyEntry("notification.acute.commonCause", Acute.commonCause),
+            CopyEntry("notification.acute.everydayReasons", Acute.everydayReasons),
+            CopyEntry("notification.acute.oneThing", Acute.oneThing),
+            CopyEntry("notification.weekly.actionTitle", Weekly.actionTitle),
+            CopyEntry("notification.weekly.fallbackAction", Weekly.fallbackAction),
+            CopyEntry("notification.weekly.title", Weekly.title),
+            CopyEntry("notification.weekly.worse", Weekly.worse),
+            CopyEntry("notification.weekly.better", Weekly.better),
+            CopyEntry("notification.weekly.covariate", Weekly.covariate),
+            CopyEntry("notification.weekly.oneThing", Weekly.oneThing),
+        ]
+        entries += ContextLabel.allCases.map { CopyEntry("notification.label.\($0.rawValue)", labelName($0.rawValue)) }
+        entries.append(CopyEntry("notification.label.unknown", labelName("")))
+        entries += FeatureKey.allCases.map { CopyEntry("notification.feature.\($0.rawValue)", featureName($0.rawValue)) }
+        entries.append(CopyEntry("notification.feature.unknown", featureName("")))
+        return entries
+    }
+
+    // MARK: - 句子
+
+    enum Acute {
+        static let title = LocalizedCopy(en: "Your body is showing signs of strain", zhHans: "身体出现了负荷信号")
+        static let change = LocalizedCopy(
+            en: "Your sleeping resting heart rate has been above your usual range for {nights} nights in a row.",
+            zhHans: "睡眠静息心率连续 {nights} 晚高于你平常的范围。"
+        )
+        static let labelCause = LocalizedCopy(
+            en: "Most likely reason: {cause}. Other common everyday reasons: {everyday}.",
+            zhHans: "最可能的原因：{cause}。其它常见的日常原因：{everyday}。"
+        )
+        static let covariateCause = LocalizedCopy(
+            en: "It may be linked to your {feature}. Common everyday reasons: {everyday}.",
+            zhHans: "可能与{feature}有关。常见的日常原因：{everyday}。"
+        )
+        static let commonCause = LocalizedCopy(en: "Common everyday reasons: {everyday}.", zhHans: "常见的日常原因：{everyday}。")
+        /// 规格 7.1「文案：按 Apple 做法列出良性原因」。
+        static let everydayReasons = LocalizedCopy(
+            en: "alcohol, travel, hard training, a recent vaccine, your menstrual cycle, a warm bedroom",
+            zhHans: "饮酒、旅行、大强度训练、疫苗、月经周期、卧室过热"
+        )
+        /// 四要素之四「一件事」（规格 7.4）：急性日只留 D / E（规格 8.1），字幕行不写（R-A4），这里说一次。
+        static let oneThing = LocalizedCopy(en: "Take it easy today and rest well.", zhHans: "今天放轻松，好好休息。")
+    }
+
+    enum Weekly {
+        static let actionTitle = LocalizedCopy(en: "One thing this week", zhHans: "本周的一件事")
+        static let fallbackAction = LocalizedCopy(en: "Keep this week as usual.", zhHans: "这周照旧就好。")
+        static let title = LocalizedCopy(en: "This week's change", zhHans: "本周变化")
+        static let worse = LocalizedCopy(
+            en: "Your {feature} has trended worse over the past {weeks} weeks, by more than a meaningful amount.",
+            zhHans: "{feature} {weeks} 周累计变差，幅度超过了有意义的门槛。"
+        )
+        static let better = LocalizedCopy(
+            en: "Your {feature} has trended better over the past {weeks} weeks, by more than a meaningful amount.",
+            zhHans: "{feature} {weeks} 周累计变好，幅度超过了有意义的门槛。"
+        )
+        static let covariate = LocalizedCopy(
+            en: "Your {feature} also declined over the same period, which may be related.",
+            zhHans: "同期{feature}也在下降，可能有关。"
+        )
+        static let oneThing = LocalizedCopy(en: "One thing this week: {action}", zhHans: "这周的一件事：{action}")
     }
 
     // MARK: - 私有
 
-    /// 规格 7.1「文案：按 Apple 做法列出良性原因」。
-    private static let benignCauses = "饮酒、旅行、大强度训练、疫苗、月经周期、卧室过热"
-
-    private static func acute(_ facts: NotificationFacts) -> (title: String, body: String) {
+    private static func acute(_ facts: NotificationFacts, language: CopyLanguage) -> (title: String, body: String) {
         let nights = facts.consecutiveNights ?? EngineParameters.CUSUM.redConfirmationNights
-        var body = "睡眠静息心率连续 \(nights) 晚高于你平常的范围。"
+        let everyday = Acute.everydayReasons.text(language)
+        var sentences = [Acute.change.text(language, ["nights": String(nights)])]
         switch facts.cause {
         case .label(let label):
-            body += "最可能的原因：\(labelName(label))。其它常见的良性原因：\(benignCauses)。"
+            sentences.append(Acute.labelCause.text(language, ["cause": labelName(label).text(language), "everyday": everyday]))
         case .covariate(let key):
-            body += "可能与\(featureName(key))有关。常见的良性原因：\(benignCauses)。"
+            sentences.append(Acute.covariateCause.text(language, ["feature": featureName(key).text(language), "everyday": everyday]))
         case .commonExternal, nil:
-            body += "常见的良性原因：\(benignCauses)。"
+            sentences.append(Acute.commonCause.text(language, ["everyday": everyday]))
         }
-        body += "这不是医疗判断。"
-        return ("夜间静息心率连续偏高", body)
+        sentences.append(Acute.oneThing.text(language))
+        return (Acute.title.text(language), sentences.joined(separator: separator(language)))
     }
 
-    private static func weekly(_ facts: NotificationFacts) -> (title: String, body: String) {
+    private static func weekly(_ facts: NotificationFacts, language: CopyLanguage) -> (title: String, body: String) {
+        let action = facts.weeklyActionText(language)
         guard let key = facts.featureKey else {
-            return ("本周的一件事", facts.action ?? "这周照旧就好。")
+            return (Weekly.actionTitle.text(language), action ?? Weekly.fallbackAction.text(language))
         }
         let weeks = facts.windowWeeks ?? AppCoreConstants.Weekly.windowWeeks
-        let direction = facts.worsening == false ? "变好" : "变差"
-        var body = "\(featureName(key)) \(weeks) 周累计\(direction)，幅度超过了有意义的门槛。"
+        let change = facts.worsening == false ? Weekly.better : Weekly.worse
+        var sentences = [change.text(language, ["feature": featureName(key).text(language), "weeks": String(weeks)])]
         if case .covariate(let covariate) = facts.cause {
-            body += "同期\(featureName(covariate))也在下降，可能有关。"
+            sentences.append(Weekly.covariate.text(language, ["feature": featureName(covariate).text(language)]))
         }
-        if let action = facts.action {
-            body += "这周的一件事：\(action)"
+        if let action {
+            sentences.append(Weekly.oneThing.text(language, ["action": action]))
         }
-        return ("本周变化", body)
+        return (Weekly.title.text(language), sentences.joined(separator: separator(language)))
     }
 
-    private static func labelName(_ rawValue: String) -> String {
+    /// 句间：英文一个空格，中文句号已在句内、不加空格。
+    private static func separator(_ language: CopyLanguage) -> String {
+        language == .en ? " " : ""
+    }
+
+    static func labelName(_ rawValue: String) -> LocalizedCopy {
         switch ContextLabel(rawValue: rawValue) {
-        case .training: "前一两天的大强度训练"
-        case .late: "昨晚比平常晚睡"
-        case .weekend: "周末作息"
-        case .travel: "旅行与时差"
-        case .luteal: "月经周期的黄体期"
-        case .exogenous: "单夜外因（如饮酒）"
-        case .transientImmune: "短暂的免疫反应（如疫苗）"
-        case nil: "作息变化"
+        case .training: LocalizedCopy(en: "hard training in the past day or two", zhHans: "前一两天的大强度训练")
+        case .late: LocalizedCopy(en: "a later bedtime than usual last night", zhHans: "昨晚比平常晚睡")
+        case .weekend: LocalizedCopy(en: "a weekend schedule", zhHans: "周末作息")
+        case .travel: LocalizedCopy(en: "travel and jet lag", zhHans: "旅行与时差")
+        case .luteal: LocalizedCopy(en: "the luteal phase of your cycle", zhHans: "月经周期的黄体期")
+        case .exogenous: LocalizedCopy(en: "a one-night outside factor, such as alcohol", zhHans: "单夜外因（如饮酒）")
+        case .transientImmune: LocalizedCopy(en: "a short-lived immune response, such as after a vaccine", zhHans: "短暂的免疫反应（如疫苗）")
+        case nil: LocalizedCopy(en: "a change in routine", zhHans: "作息变化")
         }
     }
 
-    private static func featureName(_ rawValue: String) -> String {
+    /// 特征的说法。英文不写「VO2 max」（带数字）：用 Apple 健康的叫法 cardio fitness。
+    static func featureName(_ rawValue: String) -> LocalizedCopy {
         switch FeatureKey(rawValue: rawValue) {
-        case .lnRMSSD: "夜间心率变异性"
-        case .sleepRHR: "睡眠静息心率"
-        case .respiratoryRate: "夜间呼吸率"
-        case .skinTemp: "皮温"
-        case .spo2: "血氧"
-        case .vo2Max: "最大摄氧量"
-        case .walkingSpeed: "步速"
-        case .steps: "步数"
-        case .standHours: "站立时长"
-        case .sleepOnsetShift: "作息的规律程度"
-        case .totalSleepTime: "睡眠时长"
-        case nil: "这项指标"
+        case .lnRMSSD: LocalizedCopy(en: "overnight heart rate variability", zhHans: "夜间心率变异性")
+        case .sleepRHR: LocalizedCopy(en: "sleeping resting heart rate", zhHans: "睡眠静息心率")
+        case .respiratoryRate: LocalizedCopy(en: "overnight respiratory rate", zhHans: "夜间呼吸率")
+        case .skinTemp: LocalizedCopy(en: "skin temperature", zhHans: "皮温")
+        case .spo2: LocalizedCopy(en: "blood oxygen", zhHans: "血氧")
+        case .vo2Max: LocalizedCopy(en: "cardio fitness", zhHans: "最大摄氧量")
+        case .walkingSpeed: LocalizedCopy(en: "walking speed", zhHans: "步速")
+        case .steps: LocalizedCopy(en: "step count", zhHans: "步数")
+        case .standHours: LocalizedCopy(en: "stand hours", zhHans: "站立时长")
+        case .sleepOnsetShift: LocalizedCopy(en: "sleep schedule regularity", zhHans: "作息的规律程度")
+        case .totalSleepTime: LocalizedCopy(en: "sleep duration", zhHans: "睡眠时长")
+        case nil: LocalizedCopy(en: "this measure", zhHans: "这项指标")
         }
     }
 }

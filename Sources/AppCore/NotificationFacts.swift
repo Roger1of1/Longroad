@@ -14,17 +14,21 @@ public struct NotificationFacts: Sendable, Equatable, Codable {
     public let windowWeeks: Int?
     /// 最可能的原因；长期 / 行为发现找不到方向相符的协变量时为 nil。
     public let cause: CauseHint?
-    /// 一件事（周动作的文本，`WeeklyActionCandidate.text`；没有周动作为 nil）。
+    /// 一件事的**旧文字**（阶段 5 copy-en 之前的记录存的是渲染好的中文周动作）。新记录恒为 nil：一件事由 `actionID` +
+    /// `actionVariant` 在渲染时按语言给出（`weeklyActionText(_:)`，裁定 R-P5-A5）。
     public let action: String?
     /// 一件事是哪条动作（`ActionID.rawValue`，周动作为 "W"；阶段 4b Task 16）：W 的周冷却与措辞轮换只数送出的周报里带它的那些，
     /// 只有 W 的周报的反馈据它改落 `actionFeedback`（裁定 R-A18）。没有周动作为 nil；这一版之前落的记录没有这个键，解出 nil
     ///（合成的解码对可选属性走 `decodeIfPresent`）。
     public let actionID: String?
+    /// 一件事的措辞序号（周动作 W 的 variant；阶段 5 copy-en，裁定 R-P5-A5）。没有周动作、或这一版之前的记录为 nil
+    ///（旧记录按文字对回，`weeklyActionVariant`）。
+    public let actionVariant: Int?
 
-    /// `actionID` 放在最后且缺省 nil：急性与没有周动作的周报不必改调用点；写它的只有 `WeeklyDigestPolicy.select`。
+    /// `actionID`、`actionVariant` 放在最后且缺省 nil：急性与没有周动作的周报不必改调用点；写它们的只有 `WeeklyDigestPolicy.select`。
     public init(
         layer: NotificationLayer, featureKey: String?, worsening: Bool?, consecutiveNights: Int?, windowWeeks: Int?,
-        cause: CauseHint?, action: String?, actionID: String? = nil
+        cause: CauseHint?, action: String?, actionID: String? = nil, actionVariant: Int? = nil
     ) {
         self.layer = layer
         self.featureKey = featureKey
@@ -34,5 +38,6 @@ public struct NotificationFacts: Sendable, Equatable, Codable {
         self.cause = cause
         self.action = action
         self.actionID = actionID
+        self.actionVariant = actionVariant
     }
 }

@@ -45,7 +45,8 @@ struct FocusSessionForecastLabelTests {
         let service = FocusSessionService(
             store: bare.store, scene: bare.service, health: bare.health,
             activity: FakeLiveActivityPresenter(), notifications: FakeNotificationScheduler(),
-            now: bare.clock.closure, idGenerator: { UUID() }
+            now: bare.clock.closure, idGenerator: { UUID() },
+            language: .zhHans
         )
         _ = try await service.start(kind: .reading)
         bare.clock.advance(by: 20 * 60)

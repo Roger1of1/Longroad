@@ -11,7 +11,7 @@ struct FocusActivityLockScreenView: View {
                 .frame(width: 52, height: 52)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(presentation.caption)
+                    Text(presentation.caption(language: WidgetLanguage.current))
                         .font(.headline)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)

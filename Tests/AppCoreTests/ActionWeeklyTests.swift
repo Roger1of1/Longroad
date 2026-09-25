@@ -12,7 +12,7 @@ import VitalsCore
 @Suite("动作服务：周报口（阶段 4b Task 16）", .serialized)
 struct ActionWeeklyTests {
 
-    private static let candidate = WeeklyActionCandidate(actionID: "W", text: "本周补一次户外有氧")
+    private static let candidate = WeeklyActionCandidate(actionID: "W", variant: 1)
 
     @Test("周报：W 候选进 select、facts.actionID = \"W\"；旧 NotificationFacts JSON 无键解出 nil")
     func weeklyCandidateFlowsIntoTheDigest() async throws {
@@ -28,8 +28,11 @@ struct ActionWeeklyTests {
         let scheduled = try #require(try await harness.records(NotificationCoordinatorTests.scheduled).last)
         #expect(scheduled.id == NotificationCoordinatorTests.weeklyID)
         #expect(scheduled.facts.featureKey == nil, "没有发现：只有 W 的周报")
-        #expect(scheduled.facts.action == Self.candidate.text)
+        // 语言中立（阶段 5 copy-en，裁定 R-P5-A5）：记录只带动作码与措辞序号，不存文字；文字在渲染时按语言给出。
+        #expect(scheduled.facts.action == nil && scheduled.facts.actionVariant == Self.candidate.variant)
         #expect(scheduled.facts.actionID == "W")
+        #expect(scheduled.facts.weeklyActionText(.zhHans) == "这周出门快走或跑一次")
+        #expect(scheduled.facts.weeklyActionText(.en) == "Get outside for a brisk walk or run")
 
         // 这一版之前落的通知事实没有 actionID 键：解出 nil。
         let legacy = Data(#"{"action":null,"featureKey":"vo2Max","layer":"longTerm","windowWeeks":8,"worsening":true}"#.utf8)
@@ -77,7 +80,7 @@ struct ActionWeeklyTests {
 
         let fresh = try #require(await harness.service.weeklyCandidate(deliverAt: deliverAt, weekIndex: week))
         #expect(fresh.actionID == "W")
-        #expect(fresh.text == ActionCopy.render(.weeklyAerobic, parameters: .none, variant: 0))
+        #expect(fresh.variant == 0)
 
         harness.fakes.setVO2Error(FakeFailure(message: "locked"))
         #expect(await harness.service.weeklyCandidate(deliverAt: deliverAt, weekIndex: week) == fresh, "本周：回退缓存")
@@ -99,13 +102,13 @@ struct ActionWeeklyTests {
         let deliverAt = Fixture.at(day: 92, hour: 20)
         let week = WeekIndex.index(of: deliverAt, calendar: Fixture.calendar)
         let texts = ActionLibrary.entry(.weeklyAerobic).templates.indices.compactMap {
-            ActionCopy.render(.weeklyAerobic, parameters: .none, variant: $0)
+            ActionCopy.render(.weeklyAerobic, parameters: .none, variant: $0, language: .zhHans)
         }
         #expect(texts.count >= 2)
 
         // 上一周送出过 W（措辞 0）：本周轮到措辞 1。
         try await sendWeekly(harness.store, week: week - 1, deliverAt: deliverAt.addingTimeInterval(-7 * 86_400), text: texts[0])
-        #expect(await harness.service.weeklyCandidate(deliverAt: deliverAt, weekIndex: week)?.text == texts[1])
+        #expect(await harness.service.weeklyCandidate(deliverAt: deliverAt, weekIndex: week)?.variant == 1, "旧记录只有文字：按文字对回模板（\(texts[0])）")
 
         // 再往前一周也送过：连续两周 → 本周挡。
         try await sendWeekly(harness.store, week: week - 2, deliverAt: deliverAt.addingTimeInterval(-14 * 86_400), text: texts[1])
@@ -124,10 +127,11 @@ struct ActionWeeklyTests {
             engine: EngineService(store: harness.store, profile: ActionFixtures.profile, seed: 1, now: harness.clock.closure),
             scheduler: scheduler, gate: AcuteNotificationGate(defaults: harness.defaults, now: harness.clock.closure, calendar: Fixture.calendar),
             defaults: harness.defaults, now: harness.clock.closure, calendar: Fixture.calendar, isForeground: { false },
-            weeklyAction: { await service.weeklyCandidate(deliverAt: $0, weekIndex: $1) }
+            weeklyAction: { await service.weeklyCandidate(deliverAt: $0, weekIndex: $1) },
+            language: .zhHans
         )
         let texts = ActionLibrary.entry(.weeklyAerobic).templates.indices.compactMap {
-            ActionCopy.render(.weeklyAerobic, parameters: .none, variant: $0)
+            ActionCopy.render(.weeklyAerobic, parameters: .none, variant: $0, language: .zhHans)
         }
         let firstDelivery = Fixture.at(day: 91, hour: 20)
         let week = WeekIndex.index(of: firstDelivery, calendar: Fixture.calendar)
@@ -140,14 +144,15 @@ struct ActionWeeklyTests {
         await coordinator.appBecameActive()
         let first = try await sentWeekly()
         #expect(first.map(\.id) == [WeeklyDigestPolicy.id(weekIndex: week)])
-        #expect(first.first?.facts.actionID == "W" && first.first?.facts.action == texts[0])
+        #expect(first.first?.facts.actionID == "W" && first.first?.facts.actionVariant == 0 && first.first?.facts.action == nil)
+        #expect(first.first?.facts.weeklyActionText(.zhHans) == texts[0])
 
         // 下一周：读回上周送出的 W，措辞轮到 1；送出。
         harness.clock.set(firstDelivery.addingTimeInterval(7 * 86_400 + 3_600))
         await coordinator.appBecameActive()
         let second = try await sentWeekly()
         #expect(second.map(\.id) == [WeeklyDigestPolicy.id(weekIndex: week), WeeklyDigestPolicy.id(weekIndex: week + 1)])
-        #expect(second.last?.facts.action == texts[1])
+        #expect(second.last?.facts.actionVariant == 1 && second.last?.facts.weeklyActionText(.zhHans) == texts[1])
         // 再下一周：连续两周都送过 W → 挡；没有别的候选 → 取消那一周的 id。
         #expect(await scheduler.cancelled.last == WeeklyDigestPolicy.id(weekIndex: week + 2))
 

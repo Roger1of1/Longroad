@@ -195,7 +195,7 @@ struct AdoptionJudgeTests {
             let masked = DailyActionDecision(
                 cycleID: decision.cycleID, dayIndex: decision.dayIndex, decidedAt: decision.decidedAt, action: decision.action,
                 chosenSource: decision.chosenSource, parameters: decision.parameters, variant: decision.variant,
-                consolidatedAfter: decision.consolidatedAfter, text: decision.text, morning: decision.morning, evening: decision.evening,
+                consolidatedAfter: decision.consolidatedAfter, legacyText: decision.legacyText, morning: decision.morning, evening: decision.evening,
                 evaluation: decision.evaluation, blocked: decision.blocked, deviceInconsistent: decision.deviceInconsistent,
                 engineVersion: decision.engineVersion, libraryTag: decision.libraryTag, supersedesDecidedAt: nil, maskedBySystemState: true
             )
@@ -216,7 +216,7 @@ struct AdoptionJudgeTests {
         let extra = S.decide(S.with([.sleepDebt]))
         let hold = S.decide(S.quiet())
         #expect(walk.action == .walk && easy.action == .easyDay && bedtime.action == .bedtime && extra.action == .extraSleep)
-        #expect(hold.action == .hold && hold.text == nil)
+        #expect(hold.action == .hold && hold.text(.zhHans) == nil)
 
         // 决定在决定日 08:00；A 在当地 22:00、D 在次日当地 02:00 关。
         #expect(window(walk) == .closesAt(S.at(S.t, 22)))

@@ -49,16 +49,20 @@ public actor NotificationCoordinator {
     private let isForeground: @Sendable () -> Bool
     /// 周报的「一件事」候选（类型注释「周动作」）；nil = 没有周动作。
     private let weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)?
+    /// 通知文案的语言（阶段 5 copy-en；组合根在边界上决定）。记录里只存结构化的四要素，调度时按它渲染。
+    private let language: CopyLanguage
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "notification-decisions")
     /// 串行队列的队尾。
     private var queueTail: Task<Void, Never>?
 
     /// - `weeklyAction`：周报的「一件事」候选（送达时刻、周序号 → 候选）；缺省 nil = 没有周动作，与阶段 4 逐位相同。
+    /// - `language`：通知文案的语言（没有缺省值：漏传是编译错误）。
     public init(
         store: VitalsStore, engine: EngineService, scheduler: any NotificationScheduling, gate: AcuteNotificationGate,
         defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
         isForeground: @escaping @Sendable () -> Bool,
-        weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)? = nil
+        weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)? = nil,
+        language: CopyLanguage
     ) {
         self.store = store
         self.engine = engine
@@ -69,6 +73,7 @@ public actor NotificationCoordinator {
         self.calendar = calendar
         self.isForeground = isForeground
         self.weeklyAction = weeklyAction
+        self.language = language
     }
 
     /// 结算成功之后：确认周报送达 → R3 改写 → 急性决定 → 周报重算。
@@ -188,7 +193,7 @@ public actor NotificationCoordinator {
                 cycleID: tonight.cycleID, kind: AppCoreConstants.Notification.sentEventKind,
                 detail: try CanonicalJSON.encode(record), at: at
             )
-            await scheduler.schedule([Self.requestSpec(record, isTimeSensitive: true)])
+            await scheduler.schedule([Self.requestSpec(record, isTimeSensitive: true, language: language)])
             logger.notice("急性通知 \(record.id, privacy: .public)（\(record.kind.rawValue, privacy: .public)）已预约")
         } catch {
             logger.error("急性通知决定失败：\(String(describing: error), privacy: .public)")
@@ -270,7 +275,7 @@ public actor NotificationCoordinator {
                 }
                 return
             }
-            await scheduler.schedule([Self.requestSpec(record, isTimeSensitive: false)])
+            await scheduler.schedule([Self.requestSpec(record, isTimeSensitive: false, language: language)])
             if pending != record {
                 let cycleID = try await store.latestSettlement()?.cycleID ?? ""
                 try await store.appendEvent(
@@ -353,9 +358,11 @@ public actor NotificationCoordinator {
         defaults.set(record.flatMap { try? CanonicalJSON.encode($0) }, forKey: AppCoreConstants.Notification.weeklyPendingDefaultsKey)
     }
 
-    /// 检测器通知 → 本地通知请求：带「有用 / 无关」类别；文案是占位（`NotificationCopy`）。
-    private static func requestSpec(_ record: NotificationRecord, isTimeSensitive: Bool) -> NotificationRequestSpec {
-        let copy = NotificationCopy.render(record.facts)
+    /// 检测器通知 → 本地通知请求：带「有用 / 无关」类别；文案是占位（`NotificationCopy`），按 `language` 渲染。
+    private static func requestSpec(
+        _ record: NotificationRecord, isTimeSensitive: Bool, language: CopyLanguage
+    ) -> NotificationRequestSpec {
+        let copy = NotificationCopy.render(record.facts, language: language)
         return NotificationRequestSpec(
             id: record.id, at: record.deliverAt, title: copy.title, body: copy.body, isTimeSensitive: isTimeSensitive,
             categoryID: AppCoreConstants.Notification.feedbackCategoryID

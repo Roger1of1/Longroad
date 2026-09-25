@@ -129,9 +129,9 @@ struct ActionServiceTests {
         #expect(replacement.decidedAt == Fixture.at(day: 45, hour: 10))
         #expect(replacement.blocked.contains { $0.action == .walk && $0.reason == .acuteRestriction })
 
-        let reader = ActionLineReader(store: harness.store, calendar: Fixture.calendar)
+        let reader = ActionLineReader(store: harness.store, calendar: Fixture.calendar, language: .zhHans)
         let lines = await reader.lines(at: Fixture.at(day: 45, hour: 11))
-        #expect(lines.now == ActionCopy.render(.easyDay, parameters: .none, variant: 0), "字幕读最新一条（替代决定）")
+        #expect(lines.now == ActionCopy.render(.easyDay, parameters: .none, variant: 0, language: .zhHans), "字幕读最新一条（替代决定）")
         #expect(lines.fromEvening == "", "D 没有晚窗：20:00 清空")
 
         // 之后同一周期再重算（急性仍在）：替代决定之后内容相同 → 不再追加。
@@ -145,7 +145,7 @@ struct ActionServiceTests {
         func decision(_ action: ActionID, acute: Bool, at hour: Double, text: String? = "x", masked: Bool = false) -> DailyActionDecision {
             DailyActionDecision(
                 cycleID: "c1", dayIndex: 1, decidedAt: Fixture.at(day: 1, hour: hour), action: action, chosenSource: nil,
-                parameters: .none, variant: 0, consolidatedAfter: nil, text: text, morning: nil, evening: nil,
+                parameters: .none, variant: 0, consolidatedAfter: nil, legacyText: text, morning: nil, evening: nil,
                 evaluation: TriggerEvaluation(sources: [], notEvaluable: [], acuteActive: acute, countedDay: true, quantities: TriggerQuantities()),
                 blocked: [], deviceInconsistent: false, engineVersion: ActionEngine.version, libraryTag: ActionEngine.libraryTag,
                 supersedesDecidedAt: nil, maskedBySystemState: masked ? true : nil
@@ -154,6 +154,11 @@ struct ActionServiceTests {
         let walk = decision(.walk, acute: false, at: 7)
         #expect(ActionService.recordable(existing: nil, recomputed: walk) == walk)
         #expect(ActionService.recordable(existing: walk, recomputed: decision(.walk, acute: false, at: 9)) == nil, "时刻不同、内容相同")
+        // 阶段 5 copy-en（裁定 R-P5-A4）：文字不再参与比较——1.0.0 旧事件存的中文与新决定的 nil 是同一内容，不落。
+        #expect(
+            ActionService.recordable(existing: decision(.walk, acute: false, at: 7, text: "今天走 25 分钟，够了"), recomputed: decision(.walk, acute: false, at: 9, text: nil)) == nil,
+            "旧事件的文字与新决定的 nil 不算不同"
+        )
         #expect(ActionService.recordable(existing: walk, recomputed: decision(.bedtime, acute: false, at: 9)) == nil, "非降级的不同")
         let downgrade = try #require(ActionService.recordable(existing: walk, recomputed: decision(.hold, acute: true, at: 9, text: nil)))
         #expect(downgrade.action == .hold && downgrade.supersedesDecidedAt == walk.decidedAt)
@@ -379,9 +384,9 @@ struct ActionServiceTests {
         #expect(replacement.action == .extraSleep && replacement.parameters.extraSleepMinutes == 60)
         #expect(replacement.supersedesDecidedAt == first.decidedAt && !replacement.isMasked)
 
-        let reader = ActionLineReader(store: harness.store, calendar: Fixture.calendar)
+        let reader = ActionLineReader(store: harness.store, calendar: Fixture.calendar, language: .zhHans)
         let lines = await reader.lines(at: Fixture.at(day: 45, hour: 20.5))
-        #expect(lines.now == replacement.text && lines.fromEvening == replacement.text, "今晚 20:00 起是 C")
+        #expect(lines.now == replacement.text(.zhHans) && lines.fromEvening == replacement.text(.zhHans), "今晚 20:00 起是 C")
 
         // 16:00 再修正：需求只剩 7 h 10 min（C 不再成立）→ 重算 E；替代之后的 C 上得了屏，照常粘住。
         harness.clock.set(Fixture.at(day: 45, hour: 16))

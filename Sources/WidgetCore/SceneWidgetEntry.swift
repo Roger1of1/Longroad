@@ -1,6 +1,7 @@
 import Foundation
 import SceneEngine
 import SceneRendering
+import VitalsCore
 
 /// 组件时间线的一条（阶段 3 计划 Task 14 `SceneEntry` 的内容；widget target 只把它包成 `TimelineEntry`）。
 ///
@@ -97,13 +98,14 @@ public struct SceneWidgetEntry: Sendable, Equatable {
     }
 
     /// 字幕位置的一行（规格 10.6「字幕行」）：年龄行 > 占位句 > 字幕；都没有为 nil。
-    /// 字幕按家族截断到 `maxSubtitleCharacters`（`SceneConstants.Scene.Subtitle`），年龄行与占位句不截（它们短且必须完整）。
-    public func caption(maxSubtitleCharacters: Int) -> SceneWidgetCaption? {
+    /// 字幕按家族与语言截断到 `maxSubtitleCharacters`（`SceneConstants.Scene.Subtitle.maxSmall(_:)` / `maxMedium(_:)`），
+    /// 年龄行与占位句不截（它们短且必须完整）。年龄行与字幕是 app 进程渲染好的字；占位句按 `language` 渲染（阶段 5 copy-en）。
+    public func caption(maxSubtitleCharacters: Int, language: CopyLanguage) -> SceneWidgetCaption? {
         if showsAgeLine, placeholder == nil {
             return .ageLine(parameters.ageLine)
         }
         if let placeholder {
-            return .placeholder(placeholder.message)
+            return .placeholder(placeholder.message(language: language))
         }
         let subtitle = SceneWidgetCaption.truncated(parameters.subtitle, to: maxSubtitleCharacters)
         return subtitle.isEmpty ? nil : .subtitle(subtitle)
