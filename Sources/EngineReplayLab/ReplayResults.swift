@@ -101,6 +101,27 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.map(\.cyclePhases).reduce(CyclePhaseTally(), +)
     }
 
+    /// 阶段 7 Task 2 的合计：W、X、AA（真值）、AB、AD（模型）。
+    public var confounders: ConfounderTally {
+        outcomes.map(\.confounders).reduce(ConfounderTally(), +)
+    }
+
+    public var daytimeHeart: DaytimeHeartTally {
+        outcomes.map(\.daytimeHeart).reduce(DaytimeHeartTally(), +)
+    }
+
+    public var behaviorTruth: BehaviorTruthTally {
+        outcomes.map(\.behaviorTruth).reduce(BehaviorTruthTally(), +)
+    }
+
+    public var acuteDiagnostics: AcuteDiagnostics {
+        outcomes.map(\.acuteDiagnostics).reduce(AcuteDiagnostics(), +)
+    }
+
+    public var cardio: CardioTally {
+        outcomes.map(\.cardio).reduce(CardioTally(), +)
+    }
+
     public func featureOutage(_ scenario: ReplayScenario = .null) -> FeatureOutage {
         outcomes.compactMap { $0.featureOutages[scenario] }.reduce(FeatureOutage(), +)
     }

@@ -11,10 +11,12 @@ public struct UserRunTrace: Sendable, Equatable {
     public let finalRelabels: [Int: ContextLabel]
     /// 回放过程中引擎锚点换了几次（阶段 7 的逐日锚点；阶段 6 人群恒为 0）。
     public let anchorChanges: Int
+    /// 这次回放的 Apple 日聚合（跨源 RHR 检查用，阶段 7 Task 2 的 X 表）。
+    public let appleDailies: [CycleID: AppleDailyRecord]
 
     public init(
         scenario: ReplayScenario, effects: [InjectedEffect], rows: [FeatureRow], days: [DayTrace],
-        finalRelabels: [Int: ContextLabel], anchorChanges: Int = 0
+        finalRelabels: [Int: ContextLabel], anchorChanges: Int = 0, appleDailies: [CycleID: AppleDailyRecord] = [:]
     ) {
         self.scenario = scenario
         self.effects = effects
@@ -22,5 +24,6 @@ public struct UserRunTrace: Sendable, Equatable {
         self.days = days
         self.finalRelabels = finalRelabels
         self.anchorChanges = anchorChanges
+        self.appleDailies = appleDailies
     }
 }

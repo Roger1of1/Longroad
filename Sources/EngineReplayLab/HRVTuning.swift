@@ -175,8 +175,7 @@ public struct HRVTuningTally: Sendable, Equatable {
                 guard let trace = traces[scenario] else { continue }
                 let events = HRVTrendReevaluation.events(in: trace.days, settings: settings)
                 for effect in trace.effects {
-                    let kind = EffectEvaluator.kind(of: effect)
-                    guard HRVChangeOutcome.kinds.contains(kind) else { continue }
+                    guard let kind = EffectEvaluator.kind(of: effect), HRVChangeOutcome.kinds.contains(kind) else { continue }
                     let window = EffectEvaluator.window(of: effect)
                     let delay = EffectEvaluator.delay(eventNights: DetectionEvent.nights(for: kind, in: events), window: window)
                     detections[kind, default: DetectionTally()].record(

@@ -87,6 +87,40 @@ struct UserReplayTests {
         #expect(replay.snapshot.relabels == trace.finalRelabels)
     }
 
+    @Test("生产引擎与实验室逐夜对拍照绿（阶段 7 人群的新成分：夏令时、晚间咖啡因、晚锻炼、高原跨时区）：逐日轨迹 = 一次全量 replay；新成分确实改了观测")
+    func phaseSevenLifestyleTraceMatchesReplay() throws {
+        let candidates = (0..<40).lazy.map { SyntheticUser.generate(populationSeed: Self.seed, userIndex: $0, dayRange: 420...420) }
+        let found = candidates.first { user in
+            user.traits.sex == .male && user.traits.observesDST && AltitudeTrip.trips(for: user).contains { $0.timezoneShiftHours != 0 }
+        }
+        let user = try #require(found)
+        let effects = EffectSchedule.effects(for: .altitudeTrips, user: user)
+        var memo = CalibrationMemo()
+        let trace = UserReplay.run(
+            user: user, scenario: .altitudeTrips, effects: effects, calibrationSimulations: Self.simulations, memo: &memo
+        )
+        let seed = ReplaySeed.derive(population: Self.seed, user: user.traits.userIndex, stream: .engine)
+        let replay = EngineRunner.replay(rows: trace.rows, profile: user.profile, seed: seed, calibrationSimulations: Self.simulations)
+        #expect(replay.outputs.count == trace.days.count)
+        for (output, day) in zip(replay.outputs, trace.days) {
+            #expect(output.cusumIsRed == day.cusumIsRed && output.cusumStatistic == day.cusumStatistic)
+            #expect(output.labels == day.labels && output.acuteIsYellow == day.isYellow)
+            #expect(output.longTermFindings == day.longTermFindings && output.behaviorFindings == day.behaviorFindings)
+        }
+        // 新成分确实进了观测：与阶段 6 口径（没有这些成分）逐夜比较，有不同的夜；且只在有成分的夜不同。
+        let lifestyle = try #require(LifestyleNightEffects.of(user: user))
+        let with = PhysiologyModel.observe(user: user, effects: [], data: .production, lifestyle: lifestyle)
+        let without = PhysiologyModel.observe(user: user, effects: [], data: .production, lifestyle: nil)
+        let touched = user.nights.indices.filter {
+            lifestyle.totalSleepMinutes[$0] != 0 || lifestyle.lnRMSSD[$0] != 0 || lifestyle.restingHeartRate[$0] != 0
+        }
+        #expect(!touched.isEmpty)
+        for night in user.nights.indices where !touched.contains(night) {
+            #expect(with[night] == without[night])
+        }
+        #expect(touched.contains { with[$0] != without[$0] })
+    }
+
     @Test("生产引擎与实验室逐夜对拍（阶段 7 逐日锚点）：每天引擎看到的 LUTEAL = 当天锚点下生产序列器打的标签；没有锚点的用户与全知跑逐位相同")
     func perDayAnchorsFollowEngineServiceSemantics() throws {
         let tracked = Self.traces.first { $0.trace.scenario == .null && $0.user.traits.menstrual?.isTracked == true }
@@ -263,8 +297,7 @@ struct UserReplayTests {
             let slow = try #require(traces[.slow(.large)])
             let events = BehaviorVariant.current.events(rows: slow.rows, days: slow.days, redRows: [])
             for effect in slow.effects {
-                let kind = EffectEvaluator.kind(of: effect)
-                guard kind == .stepsDecline || kind == .sleepIrregularity else { continue }
+                guard let kind = EffectEvaluator.kind(of: effect), kind == .stepsDecline || kind == .sleepIrregularity else { continue }
                 let expected = EffectEvaluator.delay(
                     eventNights: DetectionEvent.nights(for: kind, in: events), window: EffectEvaluator.window(of: effect)
                 )

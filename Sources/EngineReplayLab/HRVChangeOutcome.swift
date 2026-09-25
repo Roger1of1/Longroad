@@ -60,8 +60,7 @@ public struct HRVChangeOutcome: Sendable, Equatable {
     public static func outcomes(trace: UserRunTrace, nullTrace: UserRunTrace) -> [HRVChangeOutcome] {
         trace.effects.compactMap { effect in
             guard case .slow(let change) = effect else { return nil }
-            let kind = EffectEvaluator.kind(of: effect)
-            guard kinds.contains(kind) else { return nil }
+            guard let kind = EffectEvaluator.kind(of: effect), kinds.contains(kind) else { return nil }
             let ramp = change.startNight..<(change.startNight + change.rampDays)
             let hold = ramp.upperBound..<(ramp.upperBound + change.rampDays)
             let window = EffectEvaluator.window(of: effect)

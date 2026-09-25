@@ -14,6 +14,11 @@ struct EffectLoad: Sendable {
     var steps = 0.0
     var irregularitySD = 0.0
     var forcesWorn = false
+    /// 高原：SpO₂ 下降（点）与当夜所在时区相对家庭时区的偏移（小时；阶段 7 Task 2）。
+    var spo2Drop = 0.0
+    var timezoneShiftHours = 0
+    /// WHOOP 睡眠 RHR 读数的附加量（测量的系统差，不进生理；阶段 7 Task 2）。
+    var whoopRHROffset = 0.0
 
     init(effects: [InjectedEffect], night: Int) {
         for effect in effects {
@@ -38,6 +43,17 @@ struct EffectLoad: Sendable {
                 // amount 有符号：下降（≤ 0）记成正的 drop，回升（≥ 0）记成负的 drop。
                 case .hrvDecline, .hrvFastDecline, .hrvRise: lnRMSSDDrop -= amount
                 }
+            case .altitude(let trip):
+                let k = trip.intensity(atNight: night)
+                if k > 0 {
+                    spo2Drop += trip.spo2Drop(atNight: night)
+                    rhr += trip.restingHeartRateRise(atNight: night)
+                    respiratoryRate += trip.respiratoryRise * k
+                    lnRMSSDDrop += trip.lnRMSSDDrop * k
+                    timezoneShiftHours = trip.timezoneShiftHours
+                }
+            case .whoopStep(let step):
+                whoopRHROffset += step.offset(atNight: night)
             }
             if let window = effect.forcedWornNights, window.contains(night) {
                 forcesWorn = true

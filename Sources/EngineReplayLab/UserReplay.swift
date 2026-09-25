@@ -93,7 +93,14 @@ public enum UserReplay {
         anchors: AnchorSchedule? = nil
     ) -> UserRunTrace {
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
-        let records = RecordAssembler.assemble(user: user, observations: observations, data: scenario.data)
+        // 阶段 7 人群：白天零步心率与心肺通道只写进 Apple 记录的非引擎字段（Apple 日间 RHR、心率桶、`SyntheticAppleDay`），引擎输入不变。
+        let daytime = user.traits.population == .phase7
+            ? DaytimeHeartModel.generate(user: user, effects: effects, data: scenario.data)
+            : nil
+        let cardio = daytime.map { CardioChannels.generate(user: user, observations: observations, effects: effects, daytime: $0) }
+        let records = RecordAssembler.assemble(
+            user: user, observations: observations, data: scenario.data, daytime: daytime, cardio: cardio
+        )
         let schedule = anchors ?? user.anchorSchedule
         let labeler = RowLabeler(records: records)
         // 行与生活计划夜的对应、Apple 窗覆盖的白天只看周期号，与标签无关：按无标签行算一次。
@@ -188,11 +195,14 @@ public enum UserReplay {
                 lnRMSSDDeviation: output.features[.lnRMSSD]?.deviationFromLevel,
                 hrvTrend: output.activeLayers.longTerm
                     ? HRVTrendSample(snapshot: snapshot, rows: rows, at: t, todayLabels: output.labels, stateDimension: trendDimension)
-                    : nil
+                    : nil,
+                rhrZ: output.baselineZ[.sleepRHR],
+                lnRMSSDZ: output.baselineZ[.lnRMSSD]
             ))
         }
         return UserRunTrace(
-            scenario: scenario, effects: effects, rows: rows, days: days, finalRelabels: snapshot.relabels, anchorChanges: anchorChanges
+            scenario: scenario, effects: effects, rows: rows, days: days, finalRelabels: snapshot.relabels, anchorChanges: anchorChanges,
+            appleDailies: records.appleDailies
         )
     }
 }

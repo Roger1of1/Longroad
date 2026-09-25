@@ -12,7 +12,8 @@ public enum EffectEvaluator {
     /// 疫苗簇：首夜起 6 夜（R3 窗是簇的第 3–4 夜）。
     static let vaccineWindowNights = 6
 
-    public static func kind(of effect: InjectedEffect) -> EffectOutcome.Kind {
+    /// 要检出的效应的种类；高原行与 WHOOP 读数阶跃不是要检出的效应（它们各有自己的表，W、X），为 nil。
+    public static func kind(of effect: InjectedEffect) -> EffectOutcome.Kind? {
         switch effect {
         case .acute(let cluster):
             cluster.kind == .infection ? .infection : .vaccine
@@ -26,10 +27,12 @@ public enum EffectEvaluator {
             case .hrvFastDecline: .hrvFastDecline
             case .hrvRise: .hrvRise
             }
+        case .altitude, .whoopStep:
+            nil
         }
     }
 
-    /// 检出窗（生活计划夜的闭区间）。
+    /// 检出窗（生活计划夜的闭区间）。高原行取段内到段尾 + 2 夜，WHOOP 阶跃取开始后 112 夜（只供 W、X 表数段内红色）。
     public static func window(of effect: InjectedEffect) -> ClosedRange<Int> {
         switch effect {
         case .acute(let cluster):
@@ -38,6 +41,10 @@ public enum EffectEvaluator {
                 : cluster.startNight...(cluster.startNight + vaccineWindowNights - 1)
         case .slow(let change):
             change.startNight...(change.startNight + slowWindowNights - 1)
+        case .altitude(let trip):
+            trip.nights.lowerBound...(trip.nights.upperBound + infectionTailNights)
+        case .whoopStep(let step):
+            step.startNight...(step.startNight + slowWindowNights - 1)
         }
     }
 
@@ -45,6 +52,8 @@ public enum EffectEvaluator {
         switch effect {
         case .acute(let cluster): cluster.peakRHR
         case .slow(let change): change.total
+        case .altitude(let trip): trip.meters
+        case .whoopStep(let step): step.bpm
         }
     }
 
@@ -92,8 +101,8 @@ public enum EffectEvaluator {
     public static func outcomes(
         trace: UserRunTrace, nullTrace: UserRunTrace, cohort: UserTraits.Cohort
     ) -> [EffectOutcome] {
-        trace.effects.map { effect in
-            let kind = kind(of: effect)
+        trace.effects.compactMap { effect -> EffectOutcome? in
+            guard let kind = kind(of: effect) else { return nil }
             let window = window(of: effect)
             let events = eventNights(for: kind, in: trace.days)
             let background = eventNights(for: kind, in: nullTrace.days)
@@ -108,7 +117,7 @@ public enum EffectEvaluator {
                             && trace.finalRelabels[day.row] == .transientImmune
                     }
                 }
-            case .slow:
+            case .slow, .altitude, .whoopStep:
                 yellowDelay = nil
             }
             return EffectOutcome(

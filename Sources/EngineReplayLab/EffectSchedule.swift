@@ -142,6 +142,8 @@ public enum EffectSchedule {
         case .hrvDecline: hrvDecline(for: user)
         case .hrvFastDecline: hrvFastDecline(for: user)
         case .hrvRise: hrvRise(for: user)
+        case .altitudeTrips: AltitudeTrip.trips(for: user).map(InjectedEffect.altitude)
+        case .whoopStep: WhoopStepChange.change(for: user).map { [InjectedEffect.whoopStep($0)] } ?? []
         }
     }
 

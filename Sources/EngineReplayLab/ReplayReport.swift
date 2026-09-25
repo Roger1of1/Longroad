@@ -130,6 +130,11 @@ public enum ReplayReport {
         if results.configuration.population == .phase7 {
             out += sriChannel(results)
             out += cyclePhases(results)
+            out += confounders(results)
+            out += daytimeHeart(results)
+            out += behaviorTruth(results)
+            out += acuteDiagnostics(results)
+            out += cardio(results)
         }
         return out
     }

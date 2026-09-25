@@ -25,8 +25,11 @@ public enum RecordAssembler {
     static let napDuration: TimeInterval = 1_800
 
     /// `data == .legacyAppleWindows` 时 Apple 窗按旧口径跨多个白天累加（对照：修正前的生产行为）。
+    /// `daytime` / `cardio`（阶段 7 Task 2）：给了就按它写 Apple 日间 RHR（`AppleDailyRecord.restingHeartRate`）、心率桶数
+    ///（手表那天没记白天心率 → 0 桶）与 `SyntheticAppleDay`；没给（阶段 6 人群）与改动前逐位相同。这些字段不进 `FeatureRow`、不进引擎。
     public static func assemble(
-        user: SyntheticUser, observations: [NightObservation], data: ReplayScenario.DataVariant = .production
+        user: SyntheticUser, observations: [NightObservation], data: ReplayScenario.DataVariant = .production,
+        daytime: DaytimeHeartModel? = nil, cardio: CardioChannels? = nil
     ) -> SyntheticRecords {
         let recordedNights = observations.indices.filter { observations[$0].isRecorded }
         var cycles: [CycleRecord] = []
@@ -34,11 +37,11 @@ public enum RecordAssembler {
         var recoveries: [CycleID: RecoveryRecord] = [:]
         var dailies: [CycleID: AppleDailyRecord] = [:]
         var nightByCycle: [CycleID: Int] = [:]
+        var appleDays: [CycleID: SyntheticAppleDay] = [:]
         let sleepNeeded = (user.traits.sleep.totalSleepMean + 30) * 60
 
         for (ordinal, night) in recordedNights.enumerated() {
             let observation = observations[night]
-            let plan = user.nights[night]
             let nextNight = ordinal + 1 < recordedNights.count ? recordedNights[ordinal + 1] : nil
             let coveredDays = night..<(nextNight ?? night + 1)
             let cycleEnd = nextNight.map { observations[$0].onset } ?? observation.sleepEnd.addingTimeInterval(16 * 3600)
@@ -50,13 +53,13 @@ public enum RecordAssembler {
             let strain = min(21, (strains.max() ?? 0) + 1.5 * Double(strains.count - 1))
             cycles.append(CycleRecord(
                 cycleID: cycleID, start: observation.onset, end: cycleEnd,
-                timezoneOffset: TimeInterval(plan.offsetSeconds), strain: strain, scoreState: .scored,
+                timezoneOffset: TimeInterval(observation.timezoneOffsetSeconds), strain: strain, scoreState: .scored,
                 updatedAt: cycleEnd.addingTimeInterval(1_800)
             ))
 
             sleeps.append(SleepRecord(
                 sleepID: sleepID, start: observation.onset, end: observation.sleepEnd,
-                timezoneOffset: TimeInterval(plan.offsetSeconds), isNap: false, scoreState: .scored,
+                timezoneOffset: TimeInterval(observation.timezoneOffsetSeconds), isNap: false, scoreState: .scored,
                 totalSleepTime: observation.totalSleepMinutes * 60,
                 remTime: observation.remMinutes * 60,
                 slowWaveTime: observation.slowWaveMinutes * 60,
@@ -69,7 +72,7 @@ public enum RecordAssembler {
                 let napStart = observation.sleepEnd.addingTimeInterval(napOffset)
                 sleeps.append(SleepRecord(
                     sleepID: SleepID("sim-nap-\(user.traits.userIndex)-\(night)"), start: napStart,
-                    end: napStart.addingTimeInterval(napDuration), timezoneOffset: TimeInterval(plan.offsetSeconds),
+                    end: napStart.addingTimeInterval(napDuration), timezoneOffset: TimeInterval(observation.timezoneOffsetSeconds),
                     isNap: true, scoreState: .scored, totalSleepTime: 1_500, remTime: 0, slowWaveTime: 300,
                     awakeTime: 300, respiratoryRate: observation.respiratoryRate, sleepNeeded: nil,
                     updatedAt: napStart.addingTimeInterval(2_400)
@@ -102,12 +105,25 @@ public enum RecordAssembler {
                 walkingSpeed: speeds.isEmpty ? nil : speeds.reduce(0, +) / Double(speeds.count),
                 vo2Max: covered.compactMap(\.vo2Max).last,
                 standHours: stands.isEmpty ? nil : stands.reduce(0, +),
-                heartSampleCount: 120 * covered.count,
-                fetchedAt: cycleEnd.addingTimeInterval(3_600)
+                heartSampleCount: 120 * (daytime.map { model in
+                    (data == .legacyAppleWindows ? Array(coveredDays) : [night]).filter(model.hasHeartRate(day:)).count
+                } ?? covered.count),
+                fetchedAt: cycleEnd.addingTimeInterval(3_600),
+                restingHeartRate: daytime?.appleRestingHeartRate(day: night)
             )
+            if daytime != nil || cardio != nil {
+                appleDays[cycleID] = SyntheticAppleDay(
+                    zeroStepHeartRate: daytime?.zeroStepHeartRate(day: night),
+                    walkingHeartRateAverage: cardio.flatMap { $0.walkingHeartRate.indices.contains(night) ? $0.walkingHeartRate[night] : nil },
+                    heartRateRecoveryOneMinute: cardio.flatMap {
+                        $0.heartRateRecovery.indices.contains(night) ? $0.heartRateRecovery[night] : nil
+                    }
+                )
+            }
         }
         return SyntheticRecords(
-            cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: dailies, nightByCycle: nightByCycle
+            cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: dailies, nightByCycle: nightByCycle,
+            appleDays: appleDays
         )
     }
 }

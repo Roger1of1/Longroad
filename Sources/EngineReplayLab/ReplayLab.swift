@@ -100,6 +100,8 @@ public enum ReplayLab {
         }
         // 基线占比：确认层真正吃进残差的夜（红色只会出在这些夜里）。
         let residualNights = nullTrace.days.filter { $0.layers.acuteCUSUM && $0.cusumResidual != nil }
+        // 阶段 7 的新表只在阶段 7 人群里算（阶段 6 人群的 `--preset rf3` 与改动前逐位相同）。
+        let phase7 = user.traits.population == .phase7
 
         return UserOutcome(
             seedIndex: seedIndex,
@@ -130,12 +132,21 @@ public enum ReplayLab {
                     : nil
             }),
             recordStatus: user.traits.recordStatus,
-            sri: user.traits.population == .phase7 ? sriTally(user: user, configuration: configuration) : SRITally(),
-            cyclePhases: user.traits.population == .phase7
+            sri: phase7 ? sriTally(user: user, configuration: configuration) : SRITally(),
+            cyclePhases: phase7
                 ? CyclePhaseTally(
                     status: user.traits.recordStatus, phase: user.cyclePhase(night:), nullTrace: nullTrace, acuteTrace: traces[.acute]
                 )
-                : CyclePhaseTally()
+                : CyclePhaseTally(),
+            confounders: phase7
+                ? ConfounderTally(user: user, nullTrace: nullTrace, altitudeTrace: traces[.altitudeTrips])
+                : ConfounderTally(),
+            daytimeHeart: phase7
+                ? DaytimeHeartTally(user: user, nullTrace: nullTrace, acuteTrace: traces[.acute], whoopStepTrace: traces[.whoopStep])
+                : DaytimeHeartTally(),
+            behaviorTruth: phase7 ? BehaviorTruthTally(user: user, acuteEffects: traces[.acute]?.effects) : BehaviorTruthTally(),
+            acuteDiagnostics: phase7 ? AcuteDiagnostics(user: user, traces: traces) : AcuteDiagnostics(),
+            cardio: phase7 ? CardioTally(user: user, largeSlowEffects: traces[.slow(.large)]?.effects) : CardioTally()
         )
     }
 
@@ -239,8 +250,9 @@ public enum ReplayLab {
             for (scenario, trace) in traces.sorted(by: { $0.key < $1.key }) where scenario == .acute {
                 let redNights = variant.redRows(in: trace.days).map { trace.days[$0].night }
                 for effect in trace.effects {
+                    guard let kind = EffectEvaluator.kind(of: effect) else { continue }
                     let window = EffectEvaluator.window(of: effect)
-                    let group = EffectGroup(kind: EffectEvaluator.kind(of: effect), scenario: scenario)
+                    let group = EffectGroup(kind: kind, scenario: scenario)
                     tally.detections[group, default: DetectionTally()].record(
                         delay: EffectEvaluator.delay(eventNights: redNights, window: window),
                         backgroundHit: EffectEvaluator.delay(eventNights: nullRedNights, window: window) != nil
@@ -283,7 +295,7 @@ public enum ReplayLab {
                     behaviorEvents = []
                 }
                 for effect in trace.effects {
-                    let kind = EffectEvaluator.kind(of: effect)
+                    guard let kind = EffectEvaluator.kind(of: effect) else { continue }
                     let window = EffectEvaluator.window(of: effect)
                     let events: [Int]
                     let background: [Int]
@@ -373,11 +385,14 @@ public enum ReplayLab {
         tally.nullExposureDays = exposureDays
         for (scenario, trace) in traces {
             // 没有这几类效应的注入跑不重评（结果相同，只省时间：急性注入、缓慢 RHR 上升对行为层与 VO2 没有注入）。
-            guard trace.effects.contains(where: { kinds.contains(EffectEvaluator.kind(of: $0)) }) else { continue }
+            let hasKind = trace.effects.contains { effect in
+                guard let kind = EffectEvaluator.kind(of: effect) else { return false }
+                return kinds.contains(kind)
+            }
+            guard hasKind else { continue }
             let runEvents = events(trace)
             for effect in trace.effects {
-                let kind = EffectEvaluator.kind(of: effect)
-                guard kinds.contains(kind) else { continue }
+                guard let kind = EffectEvaluator.kind(of: effect), kinds.contains(kind) else { continue }
                 let window = EffectEvaluator.window(of: effect)
                 tally.detections[EffectGroup(kind: kind, scenario: scenario), default: DetectionTally()].record(
                     delay: EffectEvaluator.delay(eventNights: DetectionEvent.nights(for: kind, in: runEvents), window: window),

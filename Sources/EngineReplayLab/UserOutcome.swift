@@ -51,6 +51,12 @@ public struct UserOutcome: Sendable, Equatable {
     public let sri: SRITally
     /// 按记录状态 × 真实相位分格（阶段 7 Task 1 的 V 表；只在阶段 7 人群里算）。
     public let cyclePhases: CyclePhaseTally
+    /// 阶段 7 Task 2（只在阶段 7 人群里算）：W 高原与夏令时、X 白天零步心率与跨源 RHR、AA 行为真值、AB 急性诊断、AD 心肺通道。
+    public let confounders: ConfounderTally
+    public let daytimeHeart: DaytimeHeartTally
+    public let behaviorTruth: BehaviorTruthTally
+    public let acuteDiagnostics: AcuteDiagnostics
+    public let cardio: CardioTally
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -64,7 +70,10 @@ public struct UserOutcome: Sendable, Equatable {
         slopeTiers: [ReplayScenario: SlopeTierTally] = [:], hrvChanges: [HRVChangeOutcome] = [],
         hrvLongTerm: HRVLongTermTally = HRVLongTermTally(), hrvVariants: [HRVLongTermVariant: HRVVariantTally] = [:],
         hrvTuning: [LongTermTrendSettings: HRVTuningTally] = [:], hrvWander: [HRVWander.Shape: HRVWanderTally] = [:],
-        recordStatus: CycleRecordStatus? = nil, sri: SRITally = SRITally(), cyclePhases: CyclePhaseTally = CyclePhaseTally()
+        recordStatus: CycleRecordStatus? = nil, sri: SRITally = SRITally(), cyclePhases: CyclePhaseTally = CyclePhaseTally(),
+        confounders: ConfounderTally = ConfounderTally(), daytimeHeart: DaytimeHeartTally = DaytimeHeartTally(),
+        behaviorTruth: BehaviorTruthTally = BehaviorTruthTally(), acuteDiagnostics: AcuteDiagnostics = AcuteDiagnostics(),
+        cardio: CardioTally = CardioTally()
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -98,5 +107,10 @@ public struct UserOutcome: Sendable, Equatable {
         self.hrvWander = hrvWander
         self.sri = sri
         self.cyclePhases = cyclePhases
+        self.confounders = confounders
+        self.daytimeHeart = daytimeHeart
+        self.behaviorTruth = behaviorTruth
+        self.acuteDiagnostics = acuteDiagnostics
+        self.cardio = cardio
     }
 }

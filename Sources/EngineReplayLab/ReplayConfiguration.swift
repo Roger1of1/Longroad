@@ -42,13 +42,14 @@ public struct ReplayConfiguration: Sendable, Equatable {
     public static let holdoutSeeds: [UInt64] = [20_260_926, 20_260_927, 20_260_928]
 
     /// 阶段 7 的完整版（第 16 节起的「现行」）：阶段 7 人群，3 个调参种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，
-    /// 场景与确认层冻结上限的候选同 `rf3`；长期层 ln rMSSD 的网格（R-F3，已裁定维持 2.11.0）不再跑（裁定 R-P7-42）。
+    /// 场景 = `rf3` 的全部 + 高原行与 WHOOP 读数阶跃（Task 2），确认层冻结上限的候选同 `rf3`；长期层 ln rMSSD 的网格
+    ///（R-F3，已裁定维持 2.11.0）不再跑（裁定 R-P7-42）。
     public static let full = ReplayConfiguration(
         populationSeeds: tuningSeeds,
         usersPerSeed: rf3.usersPerSeed,
         dayRange: rf3.dayRange,
         calibrationSimulations: rf3.calibrationSimulations,
-        scenarios: rf3.scenarios,
+        scenarios: rf3.scenarios + [.altitudeTrips, .whoopStep],
         levelFreezeCaps: rf3.levelFreezeCaps,
         population: .phase7
     )
