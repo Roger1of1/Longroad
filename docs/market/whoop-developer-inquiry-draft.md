@@ -1,32 +1,34 @@
-# WHOOP 开发者支持询问信（草稿，Roger 发送）
+# WHOOP 开发者支持询问信（Roger 发送）
 
 发送方式：登录 WHOOP 开发者后台 → [Support](https://developer-dashboard.whoop.com/support) → 提交问题，关联 app 选 **DualVitals**。
-目的：在提交 App 审批前，确认三件会改变架构的事（本地数据保留、无密钥登录、「竞争」条款下的定位）。
+目的：提交 App 审批前确认会改变架构的几件事（本地数据保留、无密钥登录、「竞争」条款下的定位），同时铺垫审批与提高限额。
+写法（2026-09-24 第二版，Roger 要求「说法灵活、讲清重点、有说服力」）：以会员身份开头，先讲对 WHOOP 的好处（离不开 WHOOP 的夜间数据、互补不替代、隐私、省接口），再问四个问题，最后给出可提供的材料。所有陈述都与已实现的行为一致。
 
 ---
 
-**Subject:** Pre-approval questions for DualVitals (on-device iOS app, no server)
+**Subject:** DualVitals: pre-approval questions (an on-device companion for WHOOP + Apple Watch)
 
-Hello WHOOP Developer team,
+Hi WHOOP Developer team,
 
-I'm building **DualVitals**, an iOS app for WHOOP members who also wear an Apple Watch. It is registered in the Developer Dashboard as "DualVitals" (currently in the 10-member development tier). Before I submit for app approval, I'd like to confirm a few points so the app is built to your terms, including the version effective October 6, 2026.
+I wear WHOOP around the clock and an Apple Watch during the day. I built DualVitals for people like me. It keeps WHOOP as the source of truth for overnight recovery, adds daytime Apple Watch activity, and turns both into one calm, glanceable home-screen widget. The app is registered in the Developer Dashboard as "DualVitals" (development tier).
 
-**What the app does**
-- It combines a member's WHOOP overnight data (recovery, HRV, sleep, cycles, workouts) with daytime Apple Watch data (steps, activity) to answer one question each morning: how hard to push today, shown as a simple home-screen widget.
-- It is complementary, not a replacement: it does not re-create or display WHOOP's Recovery, Strain or Sleep scores. WHOOP stays the member's source of truth for overnight recovery; our goal is to make WHOOP data more useful for people who also carry an Apple Watch during the day.
-- Everything runs on the member's iPhone. There is no DualVitals server, no account, no analytics, and no data is shared with anyone. WHOOP data is never used to train any model. Privacy policy: [URL to be made public before submission].
-- It will be a paid app (a one-time purchase on the US App Store), charging only for our own functionality.
+Why I think it is good for your members, and for WHOOP:
 
-**Questions**
-1. **On-device retention.** Our statistical baselines need about 60–90 days of history (for example, a 60-day median of sleep timing and multi-week HRV baselines). The data is stored only on the member's own device, is excluded from iCloud backup, and is deleted when the member disconnects WHOOP. Is on-device retention of this history permitted under the caching clause? If not, what retention period applies, and may we keep derived statistics (such as rolling baselines) that are not copies of WHOOP records?
-2. **OAuth for a native app without a server.** Does WHOOP support a public-client flow (Authorization Code with PKCE, no client secret) for native mobile apps? If not, is a minimal token-exchange endpoint that only handles the code exchange and refresh, and never sees member health data, acceptable?
-3. **Positioning.** Given the "compete" and "substantially the same" provisions, is the complementary positioning described above acceptable? Is there anything you would want us to avoid showing or saying?
-4. **Approval.** What materials and designs do you need for app approval, and is there a typical review timeline?
-5. **Rate limits.** Each member uses about 12 requests per day, plus a one-time backfill of about 20 requests at setup. The default 10,000 requests/day would support roughly 800 members; how do we request an increase when we get close?
+- **It gives dual-device members a reason to keep WHOOP on every night.** The app depends on WHOOP's overnight data; Apple Watch alone is not enough for it to work.
+- **It complements the WHOOP app instead of replacing it.** It does not recreate or display Recovery, Strain or Sleep scores, and it makes no medical claims. It will be a one-time purchase that charges only for its own features.
+- **Privacy by design.** No server, no account, no analytics. Data stays on the member's iPhone, is never shared, and is never used to train any model. Disconnecting revokes access (DELETE /v2/user/access) and deletes the credentials on the phone.
+- **Light on your API.** About 12 requests per member per day plus a one-time backfill of about 20, with Retry-After and exponential backoff honored.
 
-Thank you for your time. I'm happy to share builds or screenshots.
+Before I submit for approval, I'd appreciate your guidance on four points, so I build exactly to your terms, including the version effective October 6, 2026:
 
-Best regards,
-Roger Tang
+1. **On-device history.** My baselines need roughly 60–90 days of a member's own data, stored only on their phone, excluded from iCloud backup, and deleted on disconnect. Is that acceptable under the caching clause? If not, what retention would you allow, and may I keep derived statistics (such as rolling baselines) instead of raw records?
+2. **Sign-in for a native app.** Do you support Authorization Code with PKCE (a public client with no secret)? If not, is a minimal token-exchange relay that never sees health data acceptable?
+3. **Positioning.** Is the complementary approach above comfortably within the "compete" provisions? Is there anything you would like me to avoid saying or showing?
+4. **Approval and scale.** What should the approval submission include, what is a typical timeline, and how do I request a higher daily limit ahead of launch?
+
+I'm happy to share a TestFlight build, screenshots or a short demo video. Thank you for keeping the platform open; it is what made this possible.
+
+Best,
+Ruize (Roger) Tang
 DualVitals
 roger1of1@outlook.com
