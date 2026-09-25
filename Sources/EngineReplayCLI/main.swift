@@ -2,13 +2,15 @@ import EngineReplayLab
 import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
-//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke] [--users N] [--null-only] [--output docs/replay-results.md]
+//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke] [--users N] [--null-only] [--cross-source] [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写第 16 节的调参子表）；holdout = 同构成、留出种子 20260926–28
 // （写第 16 节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
 // 不给 --output 时把生成段打到标准输出；给了就嵌进该文件对应节的两个标记之间（没有标记则追加），标记外的人写分析与别的节不动。
 // --null-only 只跑空跑（冻结上限的各 L 也只跑空跑；配了 ln rMSSD 网格时只剩生产口径的空跑，检出列为空）：数值体检用
 // （O 表与 L 表最后一列的空跑人数、P 表），约为完整版的五分之一时间。`--preset rf3 --null-only` 与阶段 7 之前的
 // `--preset full --null-only` 逐字节相同（除命令行一行），用来核对实验室改动没有动引擎。
+// --cross-source（阶段 7 Task 5）只跑空跑、急性注入与 WHOOP 阶跃（不跑冻结上限的重跑），只写运行信息与 X 表的跨源行，
+// 嵌进第 17 节（`full` → 调参子表 17.，`holdout` → 留出子表 17h.）；第 16 节不动。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -46,6 +48,18 @@ if let users = value(after: "--users", in: arguments).flatMap(Int.init), users >
 if arguments.contains("--null-only") {
     configuration.scenarios = [.null]
 }
+let crossSourceOnly = arguments.contains("--cross-source")
+if crossSourceOnly {
+    guard section == .p7Baseline || section == .p7BaselineHoldout else {
+        writeLine("--cross-source 只配 full 或 holdout")
+        exit(2)
+    }
+    configuration.scenarios = [.null, .acute, .whoopStep]
+    configuration.levelFreezeCaps = []
+}
+let outputSection: ReplayReport.Section = crossSourceOnly
+    ? (section == .p7BaselineHoldout ? .p7CrossSourceHoldout : .p7CrossSource)
+    : section
 let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
 
 let total = configuration.populationSeeds.count * configuration.usersPerSeed
@@ -59,7 +73,9 @@ let results = await ReplayLab.run(configuration) { done, all in
 }
 writeLine("完成，用时 \(clock.now - start)")
 
-let generated = ReplayReport.markdown(results, command: command, section: section)
+let generated = crossSourceOnly
+    ? ReplayReport.crossSourceMarkdown(results, command: command, section: outputSection)
+    : ReplayReport.markdown(results, command: command, section: outputSection)
 guard let output = value(after: "--output", in: arguments) else {
     writeLine(generated, to: .standardOutput)
     exit(0)
@@ -67,7 +83,7 @@ guard let output = value(after: "--output", in: arguments) else {
 let url = URL(fileURLWithPath: output)
 do {
     let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-    try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
+    try ReplayReport.embed(generated, into: existing, section: outputSection).write(to: url, atomically: true, encoding: .utf8)
     writeLine("已写入 \(output)")
 } catch {
     writeLine("写入 \(output) 失败：\(error)")

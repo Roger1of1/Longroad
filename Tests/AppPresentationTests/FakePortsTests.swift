@@ -2,6 +2,7 @@ import AppCore
 import AppPresentation
 import FocusSession
 import Foundation
+import Ingestion
 import Testing
 
 /// 十个端口各有一个假对象（编译即覆盖：假对象以协议类型出现），且记录调用——车道的模型测试据此断言「调用了几次」。
@@ -62,6 +63,29 @@ struct FakePortsTests {
         let experimentPort: any ExperimentStatusPort = experiment
         #expect(await experimentPort.experimentStatus() == ExperimentDisplay(availability: .unavailable))
         #expect(experiment.calls == ["experimentStatus"])
+    }
+
+    @Test("设置端口：crossSourceStatus() 原样给出阶段 7 的跨源状态（状态、偏移、带、异常偏移、是否抑制；阶段 7 Task 5）")
+    func settingsPortCarriesCrossSourceState() async {
+        let settings = FakeSettingsPort()
+        let port: any SettingsPort = settings
+        #expect(await port.crossSourceStatus() == nil)
+
+        settings.crossSource = CrossSourceRHRStatus(
+            latestDate: "2026-10-12", recentDifferences: [2.5, 2.25],
+            state: .shifted(since: "2026-10-01", offset: 9.5, band: 4.5...14.5, recentMedian: 2.25), unusualOffset: false
+        )
+        let shifted = await port.crossSourceStatus()
+        #expect(shifted?.state.kind == .shifted)
+        #expect(shifted?.offset == 9.5 && shifted?.band == 4.5...14.5)
+        #expect(shifted?.suppressesRHRAlerts == true && shifted?.unusualOffset == false)
+
+        settings.crossSource = CrossSourceRHRStatus(
+            latestDate: "2026-10-12", recentDifferences: [], state: .consistent(offset: 27, band: 22...32), unusualOffset: true
+        )
+        let unusual = await port.crossSourceStatus()
+        #expect(unusual?.unusualOffset == true && unusual?.suppressesRHRAlerts == false)
+        #expect(settings.calls == ["crossSourceStatus", "crossSourceStatus", "crossSourceStatus"])
     }
 
     @Test("没编排结果的调用抛 unscripted（测试忘了编排会红，不会静默拿到假值）")

@@ -110,6 +110,11 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.map(\.daytimeHeart).reduce(DaytimeHeartTally(), +)
     }
 
+    /// X 表的跨源 RHR 行（阶段 7 Task 5）。
+    public var crossSource: CrossSourceTally {
+        outcomes.map(\.crossSource).reduce(CrossSourceTally(), +)
+    }
+
     public var behaviorTruth: BehaviorTruthTally {
         outcomes.map(\.behaviorTruth).reduce(BehaviorTruthTally(), +)
     }

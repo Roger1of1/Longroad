@@ -54,6 +54,8 @@ public struct UserOutcome: Sendable, Equatable {
     /// 阶段 7 Task 2（只在阶段 7 人群里算）：W 高原与夏令时、X 白天零步心率与跨源 RHR、AA 行为真值、AB 急性诊断、AD 心肺通道。
     public let confounders: ConfounderTally
     public let daytimeHeart: DaytimeHeartTally
+    /// X 表的跨源 RHR 行（阶段 7 Task 5：三种判据）。
+    public let crossSource: CrossSourceTally
     public let behaviorTruth: BehaviorTruthTally
     public let acuteDiagnostics: AcuteDiagnostics
     public let cardio: CardioTally
@@ -72,6 +74,7 @@ public struct UserOutcome: Sendable, Equatable {
         hrvTuning: [LongTermTrendSettings: HRVTuningTally] = [:], hrvWander: [HRVWander.Shape: HRVWanderTally] = [:],
         recordStatus: CycleRecordStatus? = nil, sri: SRITally = SRITally(), cyclePhases: CyclePhaseTally = CyclePhaseTally(),
         confounders: ConfounderTally = ConfounderTally(), daytimeHeart: DaytimeHeartTally = DaytimeHeartTally(),
+        crossSource: CrossSourceTally = CrossSourceTally(),
         behaviorTruth: BehaviorTruthTally = BehaviorTruthTally(), acuteDiagnostics: AcuteDiagnostics = AcuteDiagnostics(),
         cardio: CardioTally = CardioTally()
     ) {
@@ -109,6 +112,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.cyclePhases = cyclePhases
         self.confounders = confounders
         self.daytimeHeart = daytimeHeart
+        self.crossSource = crossSource
         self.behaviorTruth = behaviorTruth
         self.acuteDiagnostics = acuteDiagnostics
         self.cardio = cardio

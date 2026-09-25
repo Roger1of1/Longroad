@@ -26,8 +26,8 @@ import VitalsCore
 /// - `appBecameActive()`：进前台没有新结算时——确认周报 → 周报重算。
 /// - `recordFeedback(notificationID:useful:)`：app 的通知中心代理转来的动作。
 ///
-/// **抑制条件**每次现读（`NotificationGuards`）：跨源一致性（Task 6 `EngineService.latestCrossSourceStatus()`，进程重启后读库里最近一条
-/// `crossSourceRHR` 事件）、`AppPreferences.defersAcuteAlertsToWhoop`、`NotificationReadiness`、全部反馈事件折叠出的收紧级、`isForeground()`。
+/// **抑制条件**每次现读（`NotificationGuards`）：跨源偏移变化（Task 6 `EngineService.latestCrossSourceStatus()` 的 `suppressesRHRAlerts`，
+/// 阶段 7 Task 5 起只有 `shifted` 抑制；进程重启后读库里最近一条 `crossSourceRHR` 事件）、`AppPreferences.defersAcuteAlertsToWhoop`、`NotificationReadiness`、全部反馈事件折叠出的收紧级、`isForeground()`。
 /// 读反馈失败按不收紧（宁可多推）；读不到跨源状态按一致（Task 6 同一取舍：证据不全不抑制）。
 ///
 /// **周动作**（阶段 4b Task 16 规则 E）：周报重算时经注入的 `weeklyAction(deliverAt, weekIndex)` 取「一件事」候选
@@ -156,7 +156,7 @@ public actor NotificationCoordinator {
             feedback = []
         }
         return NotificationGuards(
-            deviceInconsistent: crossSource?.isInconsistent ?? false,
+            deviceInconsistent: crossSource?.suppressesRHRAlerts ?? false,
             acuteDeferredToWhoop: AppPreferences.load(from: defaults).defersAcuteAlertsToWhoop,
             readiness: NotificationReadiness.load(from: defaults),
             tightening: DetectorTightening.levels(feedback: feedback),

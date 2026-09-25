@@ -1,4 +1,5 @@
 import Foundation
+import Ingestion
 import ModelEngine
 import SceneEngine
 import Testing
@@ -223,6 +224,44 @@ struct SectionLogicTests {
         let note = CoverageSection.supplementNote(dailies)
         #expect(note == "补充字段（只落库）：零步心率 1（零步桶读到 2）、步行心率 2、心率恢复 1、推动 0")
         for value in ["61.25", "103.5", "99.75", "27.5"] { #expect(!note.contains(value)) }
+    }
+
+    // MARK: - 第 11 节：跨源偏移（阶段 7 Task 5）
+
+    /// 连续 `count` 天：WHOOP 恒 50，Apple 第 `jump` 天之前 60、起 88（D = 10 → 38）。
+    private static func crossSourceDays(count: Int, jump: Int) -> [Ingestion.CrossSourceRHRDay] {
+        (0..<count).map { day in
+            let date = Date(timeIntervalSince1970: 1_788_220_800 + Double(day) * 86_400)   // 第 0 天 = 2026-09-01
+            return CrossSourceRHRDay(date: InspectFormat.date(date, offset: 0), apple: day < jump ? 60 : 88, whoop: 50)
+        }
+    }
+
+    @Test("第 11 节：学到的偏移、带宽、学习期是否结束、shifted 天数占比（与生产 CrossSourceRHRCheck 同一纯函数）")
+    func crossSourceSectionListsOffsetAndShare() {
+        // 偏移 10（第 55 天学完，带 [5, 15]）；第 100 天起 Apple 88：第 118–145 天 shifted（28 天），第 146 天起重学。
+        let summary = CrossSourceSection.summary(days: Self.crossSourceDays(count: 150, jump: 100), restarts: [])
+        #expect(summary.days == 150 && summary.differenceDays == 137)
+        #expect(summary.firstLearnedDate == "2026-10-26")
+        #expect(summary.shiftedDays == 28 && summary.shiftedSegments == 1 && summary.relearnings == 1)
+        #expect(summary.latest?.state == .relearning(since: "2027-01-25"))
+        let text = CrossSourceSection.lines(summary).joined(separator: "\n")
+        #expect(text.contains("已结束（第一次学完于 2026-10-26）"))
+        #expect(text.contains("重学中（自 2027-01-25，不抑制）"))
+        #expect(text.contains("shifted（抑制 RHR 推送）的天：19%（1 段）；重学 1 次"))
+
+        // 还在一致期：列出偏移与带（半宽取下限 5）。
+        let consistent = CrossSourceSection.lines(
+            CrossSourceSection.summary(days: Self.crossSourceDays(count: 90, jump: 200), restarts: [])
+        ).joined(separator: "\n")
+        #expect(consistent.contains("当前状态：一致"))
+        #expect(consistent.contains("10.0 bpm；带 [5.0, 15.0]，半宽 5.0（取下限 5）；异常偏移（[-5, 25] 之外）：否"))
+
+        // 不到 56 天：学习期未结束，不给偏移。
+        let learning = CrossSourceSection.lines(
+            CrossSourceSection.summary(days: Self.crossSourceDays(count: 40, jump: 200), restarts: [])
+        ).joined(separator: "\n")
+        #expect(learning.contains("学习期：未结束") && learning.contains("学习中（学习窗里 27 个 D_d）") && !learning.contains("bpm；带"))
+        #expect(CrossSourceSection.lines(CrossSourceSection.summary(days: [], restarts: [])).contains("没有行。"))
     }
 
     @Test("时刻按记录自带偏移格式化，不随本机时区")

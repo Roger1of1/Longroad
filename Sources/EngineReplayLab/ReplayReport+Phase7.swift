@@ -143,10 +143,6 @@ extension ReplayReport {
         let tally = results.daytimeHeart
         guard tally.users > 0 else { return "" }
         let offsets = tally.offsets.sorted()
-        let learned = tally.learnedMinusLongRun.map(abs).sorted()
-        let structural = tally.longRunMinusStructural.sorted()
-        let delays = tally.stepFlagDelays.sorted().map(Double.init)
-        let personYears = Double(tally.crossSourceDays) / 365.25
         let rows: [[String]] = [
             ["零步心率：个人偏移（零步 − 睡眠 RHR 基线）", "均值 \(fixed(mean(offsets), 2)) bpm（中位 \(fixed(quantile(offsets, 0.5), 1))、\(tally.users) 人）"],
             ["零步心率：有值的天", "\(percent(share(tally.validDays, of: tally.days)))（手表基本不记白天心率的用户 \(tally.nonRecordingUsers)/\(tally.users)）"],
@@ -154,32 +150,105 @@ extension ReplayReport {
             ["感染簇首夜前 1–2 天 z ≥ 2（急性注入）", "\(tally.prodromeHits)/\(tally.infectionClusters)（\(percent(share(tally.prodromeHits, of: tally.infectionClusters)))）"],
             ["饮酒次日 z ≥ 2（空跑）", "\(tally.drinkingHits)/\(tally.drinkingDays)（\(percent(share(tally.drinkingHits, of: tally.drinkingDays)))）"],
             ["其余天 z ≥ 2（空跑）", "\(tally.otherHits)/\(tally.otherDays)（\(percent(share(tally.otherHits, of: tally.otherDays)))）"],
-            [
-                "跨源：前 56 个日学到的偏移对长程真值的绝对误差",
-                "中位 \(fixed(quantile(learned, 0.5), 2)) bpm、P90 \(fixed(quantile(learned, 0.9), 2))（\(learned.count) 人）",
-            ],
-            [
-                "跨源：长程真值 − 结构真值（个人偏移 − Apple 差）",
-                "中位 \(fixed(quantile(structural, 0.5), 2)) bpm（四分位 \(fixed(quantile(structural, 0.25), 2))–\(fixed(quantile(structural, 0.75), 2))）",
-            ],
-            [
-                "跨源（现行固定带 [0, 10]）：空跑被判「不一致」",
-                "\(percent(share(tally.inconsistentDays, of: tally.crossSourceDays))) 的天、\(fixed(personYears > 0 ? Double(tally.inconsistentSegments) / personYears : nil, 2)) 段 / 人年",
-            ],
-            [
-                "WHOOP 阶跃 +6 bpm：被判「不一致」",
-                "\(tally.stepsFlagged)/\(tally.steps) 人；延迟中位 \(fixed(quantile(delays, 0.5), 0)) 天；阶跃后 112 夜被判的天 \(percent(share(tally.postStepFlaggedDays, of: tally.postStepDays)))",
-            ],
-            [
-                "WHOOP 阶跃后 112 夜的红色事件",
-                "\(tally.postStepRedEvents)（其中落在「不一致」日、推送被挡 \(tally.postStepRedEventsOnFlaggedDays)）；成对空跑同窗 \(tally.pairedNullPostStepRedEvents)",
-            ],
         ]
         return "### X. 白天零步心率与跨源 RHR（生产口径；阶段 7 人群）\n\n"
             + table(["量", "值"], rows)
-            + "\n零步心率 z 的滞后基线与夜间同一窗形（第 d−21…d−7 天，≥ 8 个值，1.4826 × MAD）；「首夜前 1–2 天」取簇首夜前的两个白天任一。"
-            + "跨源检查是生产的 `CrossSourceRHRCheck`（28 日窗两源均值之差、连续 14 天越出 [0, 10] 即不一致），逐日按当日可见的数据跑。"
-            + "学到的偏移用 R-P7-22 的学习期（前 56 个有 D 的日的中位）作参考学习器，T5 实现后在这里对照。\n\n"
+            + "\n零步心率 z 的滞后基线与夜间同一窗形（第 d−21…d−7 天，≥ 8 个值，1.4826 × MAD）；「首夜前 1–2 天」取簇首夜前的两个白天任一。\n\n"
+            + crossSourceTable(results)
+    }
+
+    /// 阶段 7 Task 5 自己的节（`--cross-source`）：运行信息 + 跨源表。
+    public static func crossSourceMarkdown(_ results: ReplayResults, command: String, section: Section) -> String {
+        let out = runInfo(results, command: command)
+            + "### X. 跨源 RHR：个人偏移与偏移变化（计划 Task 5，裁定 R-P7-22；生产 `CrossSourceRHRCheck`；阶段 7 人群）\n\n"
+            + crossSourceTable(results)
+        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+    }
+
+    /// 跨源 RHR 的三列对照（阶段 7 Task 5；`CrossSourceTally`）：旧固定带、生产的个人偏移、预注册备选。预注册判据写在行名里，
+    /// 个人偏移两列逐项标达标与否（固定带只作对照，不判）。
+    static func crossSourceTable(_ results: ReplayResults) -> String {
+        let tally = results.crossSource
+        guard tally.users > 0 else { return "" }
+        let rules = CrossSourceRule.allCases
+        func cells(_ value: (CrossSourceRule, CrossSourceCounts) -> String) -> [String] {
+            rules.map { rule in value(rule, tally.rules[rule] ?? CrossSourceCounts()) }
+        }
+        func personal(_ rule: CrossSourceRule, _ text: () -> String) -> String {
+            rule == .legacyFixedBand ? "—" : text()
+        }
+        func perYear(_ count: Int, _ counts: CrossSourceCounts) -> Double? {
+            counts.days > 0 ? Double(count) / (Double(counts.days) / 365.25) : nil
+        }
+        func verdict(_ met: Bool) -> String { met ? "（达标）" : "（**不达标**）" }
+        let segmentLimit = 0.5
+        let stepTarget = 0.80
+        let rows: [[String]] = [
+            ["空跑：推送被抑制的天"] + cells { _, c in percent(share(c.suppressedDays, of: c.days)) },
+            ["空跑：抑制段 / 人年（预注册 ≤ 0.5）"] + cells { rule, c in
+                let rate = perYear(c.suppressedSegments, c)
+                return fixed(rate, 2) + (rule == .legacyFixedBand ? "" : rate.map { verdict($0 <= segmentLimit) } ?? "")
+            },
+            ["空跑：重学次数 / 人年"] + cells { rule, c in personal(rule) { fixed(perYear(c.relearnings, c), 2) } },
+            ["空跑：挡掉的无意义推送（红色事件开始夜被抑制）/ 人年"] + cells { _, c in
+                "\(fixed(perYear(c.nullRedEventsBlocked, c), 2))（\(c.nullRedEventsBlocked)/\(c.nullRedEvents) 次）"
+            },
+            ["学完的用户；学完用的日历日（中位、P90）"] + cells { rule, c in
+                personal(rule) {
+                    let days = c.learningDays.map(Double.init).sorted()
+                    return "\(c.learnedUsers)/\(tally.users)；\(fixed(quantile(days, 0.5), 0))、\(fixed(quantile(days, 0.9), 0))"
+                }
+            },
+            ["学到的偏移（bpm）：均值 ± SD；中位（四分位）；最小 … 最大"] + cells { rule, c in
+                personal(rule) {
+                    let offsets = c.learnedOffsets.sorted()
+                    let sd = DeterministicStats.sampleSD(offsets)
+                    return "\(fixed(mean(offsets), 2)) ± \(fixed(sd, 2))；\(fixed(quantile(offsets, 0.5), 2))"
+                        + "（\(fixed(quantile(offsets, 0.25), 2))–\(fixed(quantile(offsets, 0.75), 2))）；"
+                        + "\(fixed(offsets.first, 1)) … \(fixed(offsets.last, 1))"
+                }
+            },
+            ["学到的偏移 − 长程真值（全程 D_d 中位）：绝对误差中位、P90"] + cells { rule, c in
+                personal(rule) {
+                    let errors = c.learnedMinusLongRun.map(abs).sorted()
+                    return "\(fixed(quantile(errors, 0.5), 2))、\(fixed(quantile(errors, 0.9), 2)) bpm"
+                }
+            },
+            ["带的半宽（bpm）：中位（P90）；取到下限的用户"] + cells { rule, c in
+                personal(rule) {
+                    let widths = c.halfWidths.sorted()
+                    return "\(fixed(quantile(widths, 0.5), 2))（\(fixed(quantile(widths, 0.9), 2))）；\(c.floorBindingUsers)/\(c.learnedUsers)"
+                }
+            },
+            ["异常偏移（[−5, 25] 之外）的用户"] + cells { rule, c in personal(rule) { "\(c.unusualUsers)/\(tally.users)" } },
+            ["急性注入：检出的感染簇里推送全被挡"] + cells { _, c in
+                "\(c.blockedInfections)/\(c.detectedInfections)（\(percent(share(c.blockedInfections, of: c.detectedInfections)))）"
+            },
+            ["WHOOP 阶跃 +6 bpm：21 天内判抑制（预注册 ≥ 80%）"] + cells { rule, c in
+                let rate = share(c.stepsFlaggedWithin21Days, of: c.steps)
+                return "\(c.stepsFlaggedWithin21Days)/\(c.steps)（\(percent(rate))）"
+                    + (rule == .legacyFixedBand ? "" : rate.map { verdict($0 >= stepTarget) } ?? "")
+            },
+            ["WHOOP 阶跃：112 夜内判抑制；延迟（天）中位（P10–P90）"] + cells { _, c in
+                let delays = c.stepFlagDelays.map(Double.init).sorted()
+                return "\(c.stepsFlagged)/\(c.steps)；\(fixed(quantile(delays, 0.5), 0))（\(fixed(quantile(delays, 0.1), 0))–\(fixed(quantile(delays, 0.9), 0))）"
+            },
+            ["WHOOP 阶跃后 112 夜被抑制的天"] + cells { _, c in percent(share(c.postStepSuppressedDays, of: c.postStepDays)) },
+            ["WHOOP 阶跃后 112 夜的红色事件：被挡 / 全部（成对空跑同窗）"] + cells { _, c in
+                "\(c.postStepRedEventsBlocked)/\(c.postStepRedEvents)（\(c.pairedNullPostStepRedEvents)）"
+            },
+        ]
+        let structural = tally.longRunMinusStructural.sorted()
+        return table(["量"] + rules.map(\.title), rows)
+            + "\n三列在同一次回放上逐日跑：D_d 同一个（生产的 `CrossSourceRHRCheck.differences`，28 日窗、每源 ≥ 14 个值），只换判据。"
+            + "旧固定带 = 最近 14 天 D_d 全在且全在 [0, 10] 之外即抑制（阶段 4，已从生产撤下，这里只作对照，与第 16 节 X 表的固定带行逐位同源）；"
+            + "个人偏移 = 满 56 个日历日且窗内 ≥ 28 个 D_d 学完（中位 ± max(5, 3 × 1.4826 × MAD)），学完前不抑制，"
+            + "最近 14 天全在带外 → shifted（抑制），持续 28 天 → 重学；预注册备选只把带换成 max(6, 3.5 × 1.4826 × MAD)。"
+            + "红色事件 7 天合并、按事件开始夜；「被挡」= 开始夜被抑制（推送层的实际行为是同一事件抑制解除后的下一个红夜照样首推，这里按开始夜计）。"
+            + "长程真值 − 结构真值（个人偏移 − Apple 差）中位 \(fixed(quantile(structural, 0.5), 2)) bpm"
+            + "（四分位 \(fixed(quantile(structural, 0.25), 2))–\(fixed(quantile(structural, 0.75), 2))，\(structural.count) 人）。"
+            + "**结构延迟**：+6 bpm 的阶跃使第 k 天的 D_d 下移 6(k + 1)/28，偏移学得正好、窗内无缺失时最早第 23 天越出 ±5 的带，"
+            + "再连续 14 天 → 最早第 36 天判 shifted；21 天内判出只可能来自阶跃前 D_d 已低于偏移 3 bpm 以上（半宽 6 的备选更晚）。\n\n"
     }
 
     // MARK: - AA：行为真值（T25 加检验部分）
