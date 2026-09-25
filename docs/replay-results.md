@@ -5013,6 +5013,35 @@ LUTEAL 标签（现行引擎按逐日锚点——当时已登记、HealthKit 180
    两组检出都在现行 ± 1 个百分点内，留出 388 < 393）；(c) 按计划原文的留出容差（− 2 个百分点）采纳 3-03；(d) 重新预注册一轮以「红色 ≤ 3、
    检出最大」为目标、放开 h 的倍数（把下限省下的红色预算换成检出）。每一种都要 owner 裁，并在计划里留痕。
 
+### 20.3 第四轮预注册（控制者 2026-09-25 裁定 R-P7-C12；本节在跑任何第四轮回放之前提交）
+
+控制者对 T11 的裁定：看过留出种子之后**不放宽**规则，改为再跑一轮预注册（20.2 第 6 条的选项 (d)），用一组从没跑过的种子确认。
+下面引文是控制者给的规则原文（逐字；其中的 §19.2 是改号前的节号，即现在的 20.2），其后是把它落成可执行口径时必须定下的几件事（都只是把原文里留给实现者的空填上，不加别的旋钮、不改判据）。
+
+> **Round 4 — selection on tuning seeds only.** Base cells: 3-03 (z-R1), 3-06 (R1 feed + skin gate), 3-08 (R1 feed + z + skin gate), each crossed with the red-threshold multiplier ("h multiplier" / whichever threshold knob §19.2(d) meant) at {1.00, 1.05, 1.10, 1.15, 1.20, 1.25}. That makes 18 cells. Feasible means all of: red ≤ 3.0, pushes ≤ 6, long-term ≤ 2, no numerically broken users. Among feasible cells, pick max detection. Break ties by lower red, then lower cell id. If the knob doesn't exist as a single multiplier, use the closest single scalar on the red/CUSUM threshold. Document it; don't add more knobs.
+>
+> **Fresh confirmation set.** Choose 3 new seeds that have never been run in any preset (e.g. 20261001–20261003, as long as they aren't already used anywhere; check the preset definitions). Run V₀ on the same fresh seeds for the paired comparison.
+>
+> **Decision rule.** (i) Adopt the round-4 winner if, on BOTH the existing holdout and the fresh set: red ≤ 3.15, detection ≥ V₀ on those seeds, pushes ≤ 6, long-term ≤ 2, and no broken users. (ii) Otherwise, adopt 3-03 at multiplier 1.00 if, on the fresh set alone: red ≤ 3.15, detection ≥ V₀, pushes ≤ 6, long-term ≤ 2, and no broken users. The rationale for this fallback: 3-03 would then pass strictly on 2 of 3 seed sets, and its pooled detection is ≥ V₀. (iii) Otherwise keep production. T10 still merges as infrastructure. No other choices. Report every number either way.
+
+**落地口径（写死再跑）：**
+
+1. **旋钮**。`AcuteTuning` 没有「h 倍数」这个旋钮（20.2 第 6 条 (d) 说的「放开 h 的倍数」就是回放 16.H / 16.K 表里「门 + h × 1.25」那一类：
+   校准出的确认层决策阈 h 乘一个常数）。按原文「用红色 / CUSUM 阈值上最接近的单个标量」，加且只加一个标量 `AcuteTuning.thresholdScale`（缺省 1）：
+   每次校准后写进确认层的阈值 = m × 校准结果的 h（`ARCalibrationResult` 本身不变、仍记未乘的 h）；R0 夜的 ×1.5 照旧乘在它上面；
+   校准之前的 iid 起点 3.0 不乘（确认层第 9 周才激活，而首次校准就在激活的前一天，起点在激活期内从来用不上）。m = 1 时逐位等于不带这个标量。
+2. **18 格与编号**（按底格、再按倍数升序）：4-01…4-06 = 3-03 × m ∈ {1.00, 1.05, 1.10, 1.15, 1.20, 1.25}；4-07…4-12 = 3-06 × 同一组 m；
+   4-13…4-18 = 3-08 × 同一组 m。「cell id 更小」即编号更小。4-01、4-07、4-13 就是 3-03、3-06、3-08 本身（m = 1），数字应与 20.B / 20.C 逐项相同（自检）。
+3. **选择**（只看调参种子 20260923–25）：可行 ⇔ 红色事件 ≤ 3.0 / 激活人年、无意义推送（本格自己的空跑：红色事件 + 含误报的周报）≤ 6 / 人年、
+   长期层 ≤ 2 / 激活人年、数值失效用户 = 0，全部按未取整的点估计（R-P7-C5）。可行格里取感染检出（同一批 574 个簇里检出的个数）最多者；
+   检出个数相同取红色事件更低者，再相同取编号更小者。没有可行格 → 直接走 (ii)。
+4. **新确认种子**：20261001、20261002、20261003（与 `full` / `holdout` 同构成：每个 40 人、每人 730–1095 夜、阶段 7 人群、校准 10⁴ 条）。
+   核过从没用过：`ReplayConfiguration` 的预设（调参 20260923–25、留出 20260926–28、smoke 20260923）、全部测试里的种子、`docs/replay-results.md`
+   全部「总体种子」行、`git log --all -S20261001` 都没有它们。V₀（`AcuteTuning.legacy`）在同一组新种子上同批跑，作成对比较。
+   留出与新种子上 18 格全部照跑、全部报告（只有赢家与 4-01 参与判定）。「检出 ≥ V₀」= 同一组种子上、同一批簇里检出个数 ≥ V₀ 的个数。
+5. **判定**按原文 (i) → (ii) → (iii) 的顺序，只取第一个成立的；采纳后照控制者的步骤：等车道 D 的 T14（2.12.0）进 main、rebase、
+   `AcuteTuning.production` 换成采纳格、`ModelEngine` 2.13.0、规格 7.1 与 15、指纹按文档程序、生产引擎重跑 full + holdout（含 V 表）、全量验证。
+
 <!-- replay-results-p7-10:begin 本段由 EngineReplayCLI 生成，勿手改 -->
 ### 20.A. 运行信息与选择过程
 
