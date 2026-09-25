@@ -96,7 +96,7 @@ public enum AcuteVariantGrid {
         let tallies: [AcuteTuning: AcuteVariantTally]
     }
 
-    private static func evaluate(
+    static func evaluate(
         _ configuration: ReplayConfiguration, tunings: [AcuteTuning], progress: (@Sendable (Int, Int) -> Void)?
     ) async -> [AcuteTuning: AcuteVariantTally] {
         guard !tunings.isEmpty else { return [:] }

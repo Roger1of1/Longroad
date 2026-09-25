@@ -12,7 +12,7 @@ import ModelEngine
 ///   平局：检出相差 < 0.5 个百分点视为并列，取改动更少的（`AcuteVariantSelection`）。
 /// 「现行」行（阶段 0）是 `AcuteTuning.legacy`（ModelEngine 2.11.0），与第 16 节的现行值逐位相同。
 public struct AcuteVariant: Sendable, Hashable, Comparable {
-    /// 0 = 现行；1–3 = 预注册的三个阶段。
+    /// 0 = 现行；1–3 = 预注册的三个阶段；4 = T11 第四轮（裁定 R-P7-C12）。
     public let stage: Int
     /// 阶段内的序号（从 1 起，按网格的笛卡尔积顺序）。
     public let index: Int
@@ -85,11 +85,43 @@ public struct AcuteVariant: Sendable, Hashable, Comparable {
         return cells
     }
 
+    /// 第四轮（T11，裁定 R-P7-C12，预注册见回放第 20.3 节）的三个底格：第三阶段的 3-03、3-06、3-08（沿第一轮选出的路径 1-02 → 2-01 重建）。
+    public static var round4Bases: [AcuteVariant] {
+        let stage2 = stage2(winner: stage1()[1].tuning)
+        let stage3 = stage3(winner: stage2[0].tuning)
+        return [stage3[2], stage3[5], stage3[7]]
+    }
+
+    /// 第四轮的 18 格：4-01…4-06 = 3-03 × m 升序，4-07…4-12 = 3-06 × m，4-13…4-18 = 3-08 × m。
+    public static func round4() -> [AcuteVariant] {
+        var cells: [AcuteVariant] = []
+        for base in round4Bases {
+            for scale in EngineParameters.AcuteScale.thresholdScaleCandidates {
+                let tuning = AcuteTuning(
+                    scale: base.tuning.scale, floors: base.tuning.floors, phi: base.tuning.phi, calibration: base.tuning.calibration,
+                    feedUnconfirmedR1: base.tuning.feedUnconfirmedR1, sleepWorsened: base.tuning.sleepWorsened, gate: base.tuning.gate,
+                    thresholdScale: scale
+                )
+                cells.append(AcuteVariant(stage: 4, index: cells.count + 1, tuning: tuning))
+            }
+        }
+        return cells
+    }
+
+    /// 第四轮的格对应的第三阶段底格编号（「3-03」等）；其余为 nil。
+    public var round4Base: String? {
+        guard stage == 4 else { return nil }
+        return ["3-03", "3-06", "3-08"][(index - 1) / EngineParameters.AcuteScale.thresholdScaleCandidates.count]
+    }
+
     // MARK: - 描述
 
     /// 表里的一行说明（只写与现行不同的部件）。
     public var summary: String {
         guard stage != 0 else { return "现行（2.11.0：15 夜 MAD、无下限、拼接 φ、单位方差、R1 不补、固定判据、现行门）" }
+        if let base = round4Base {
+            return "\(base) × h \(Self.number(tuning.thresholdScale))"
+        }
         var parts: [String] = []
         switch tuning.scale {
         case .mad15: parts.append("MAD15")

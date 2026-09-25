@@ -62,6 +62,11 @@ extension EngineParameters {
         /// 旧判据「−0.5 点」约 44% 的夜偶然满足（审计第 7 项、缺陷 8）。
         public static let sleepWorsenedZThreshold: Double = -1.5
 
+        // MARK: - 阈值倍数（T11 第四轮，裁定 R-P7-C12）
+
+        /// 第四轮预注册的确认层决策阈倍数 m：{1.00, 1.05, 1.10, 1.15, 1.20, 1.25}（控制者 2026-09-25 裁定，原文见回放第 20.3 节）。
+        public static let thresholdScaleCandidates: [Double] = [1.00, 1.05, 1.10, 1.15, 1.20, 1.25]
+
         // MARK: - 门变体
 
         /// 「仅由皮温开门」的夜，还要当夜或前 2 夜呼吸率 z ≥ 1（R4 的呼吸率判据 `AcuteRules.hotNightRespiratoryZCeiling`；

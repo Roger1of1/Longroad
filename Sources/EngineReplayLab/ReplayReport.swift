@@ -55,6 +55,8 @@ public enum ReplayReport {
         case p7HysteresisHoldout
         /// 第 20 节（第 17 节归车道 G 的 T5、第 18 节归车道 A 的 T6、第 19 节归车道 D 的 T14，裁定 R-P7-C10）：A3 预注册网格（AE 表，阶段 7 Task 10；`--acute-grid`）。引擎默认未改。
         case p7AcuteGrid
+        /// 第 20.4 节：T11 第四轮（裁定 R-P7-C12；`--acute-round4`）——调参、留出与新种子三组上的 18 格与判定。
+        case p7AcuteRound4
 
         public var beginMarker: String {
             switch self {
@@ -77,6 +79,7 @@ public enum ReplayReport {
             case .p7Hysteresis: "<!-- replay-results-p7-16:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AcuteGrid: "<!-- replay-results-p7-10:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AcuteRound4: "<!-- replay-results-p7-11-round4:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -101,6 +104,7 @@ public enum ReplayReport {
             case .p7Hysteresis: "<!-- replay-results-p7-16:end -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:end -->"
             case .p7AcuteGrid: "<!-- replay-results-p7-10:end -->"
+            case .p7AcuteRound4: "<!-- replay-results-p7-11-round4:end -->"
             }
         }
 
@@ -129,6 +133,7 @@ public enum ReplayReport {
             case .p7Hysteresis: "22."
             case .p7HysteresisHoldout: "22h."
             case .p7AcuteGrid: "20."
+            case .p7AcuteRound4: "20.4."
             }
         }
     }

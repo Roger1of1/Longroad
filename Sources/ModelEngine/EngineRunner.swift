@@ -867,7 +867,8 @@ public enum EngineRunner {
             }
         }
         snapshot.calibration = result
-        snapshot.cusum.threshold = result.threshold
+        // 阈值倍数（T11 第四轮，裁定 R-P7-C12）：生产与 m = 1 时乘 1.0，逐位不变。
+        snapshot.cusum.threshold = result.threshold * tuning.thresholdScale
         snapshot.lastCalibrationDay = t
     }
 

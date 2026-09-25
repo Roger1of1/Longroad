@@ -96,6 +96,10 @@ public struct AcuteTuning: Sendable, Hashable {
     public let feedUnconfirmedR1: Bool
     public let sleepWorsened: SleepWorsenedCriteria
     public let gate: GateVariant
+    /// 确认层决策阈的倍数 m（T11 第四轮，裁定 R-P7-C12）：每次校准后写进确认层的阈值 = m × 校准出的 h（`ARCalibrationResult` 仍记未乘的 h；
+    /// R0 夜的 ×1.5 照旧乘在它上面）。校准之前的 iid 起点不乘：确认层第 9 周才激活，首次校准就在激活的前一天，起点在激活期内用不上。
+    /// 1 = 不乘，与不带这个标量逐位相同（x × 1.0 在 IEEE 754 下精确）。
+    public let thresholdScale: Double
 
     public init(
         scale: ScaleSource = .mad15,
@@ -104,8 +108,10 @@ public struct AcuteTuning: Sendable, Hashable {
         calibration: Calibration = .unitVarianceAR1,
         feedUnconfirmedR1: Bool = false,
         sleepWorsened: SleepWorsenedCriteria = .fixedDeltas,
-        gate: GateVariant = .current
+        gate: GateVariant = .current,
+        thresholdScale: Double = 1
     ) {
+        precondition(thresholdScale.isFinite && thresholdScale > 0, "thresholdScale 必须是正有限数，收到 \(thresholdScale)")
         self.scale = scale
         self.floors = floors
         self.phi = phi
@@ -113,6 +119,7 @@ public struct AcuteTuning: Sendable, Hashable {
         self.feedUnconfirmedR1 = feedUnconfirmedR1
         self.sleepWorsened = sleepWorsened
         self.gate = gate
+        self.thresholdScale = thresholdScale
     }
 
     /// ModelEngine 2.11.0 的急性层（A3 之前）。
@@ -156,7 +163,7 @@ public struct AcuteTuning: Sendable, Hashable {
 
     // MARK: - 派生
 
-    /// 相对 `.legacy` 改了几处（预注册平局规则「取改动更少的」：刻度、每个设了的下限、φ、校准、R1 补喂、R1 判据、门各算一处）。
+    /// 相对 `.legacy` 改了几处（预注册平局规则「取改动更少的」：刻度、每个设了的下限、φ、校准、R1 补喂、R1 判据、门、阈值倍数各算一处）。
     public var changesFromLegacy: Int {
         var changes = floors.count
         if scale != .mad15 { changes += 1 }
@@ -165,6 +172,7 @@ public struct AcuteTuning: Sendable, Hashable {
         if feedUnconfirmedR1 { changes += 1 }
         if sleepWorsened != .fixedDeltas { changes += 1 }
         if gate != .current { changes += 1 }
+        if thresholdScale != 1 { changes += 1 }
         return changes
     }
 
