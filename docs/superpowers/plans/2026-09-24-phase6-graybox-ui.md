@@ -72,7 +72,7 @@
 | 33 | 通知「有用 / 无关」 | `recordNotificationFeedback` | ◐ 动作标题写死中文 | → T9 |
 | 34 | 语言说明（跟随系统 / 按 app 设语言） | `AppLanguage.current` | ✗ | → T7 |
 | 35 | 隐私政策链接 | — | ✗ | → T7 |
-| 36 | 只竖屏与全屏声明（真机构建唯一警告） | `App/Info.plist` | ✗（承接清单第五节） | `UIRequiresFullScreen` → T1 |
+| 36 | 只竖屏与全屏声明（真机构建唯一警告） | `App/Info.plist` | ✗（承接清单第五节） | `UISupportedInterfaceOrientations~ipad`（四个方向，R-P6-26）→ T1 |
 | 37 | 调试页（DEBUG） | `debugReport`、`runManualSettlement`、`runManualBackfill` | ✓ | 不动（中文允许，裁定 R-P6-2） |
 
 ### 0.2 现有 app 代码：保留 / 重建
@@ -126,7 +126,7 @@
 | 新 App Group 键 / 新事件种类 | **无** |
 | 新通知类别 | `notification.walk`（动作 `notification.walk.rate.1` … `.5`）；原 `notification.feedback` 不变 |
 | 新 intent | `RateSegmentIntent`（`Shared/Intents/`，`isDiscoverable = false`） |
-| 新 Info.plist 键 | `UIRequiresFullScreen = true`（app；只竖屏已声明） |
+| 新 Info.plist 键 | `UISupportedInterfaceOrientations~ipad` = 四个方向（app；iPhone 只竖屏已声明；原写 `UIRequiresFullScreen`，iOS 26 SDK 已弃用，R-P6-26） |
 | 新启动参数（DEBUG） | `-DVUITest <场景>`、`-DVWhoopConnect oneTap`；`-DVScreen` 增值（见 T3） |
 | 视图字串键前缀（按车道分区） | `common.` `root.`（地基）、`onboarding.` `paywall.` `locked.`（A）、`settings.`（B）、`scene.` `focus.` `landing.`（C）、`widget.`（D）、`methods.`（E） |
 
@@ -263,6 +263,8 @@ Settings
 | R-P6-22 | 场景屏叠层 | 第 3.3 节表，纯函数 `SceneChrome.resolve`；锁定独占 | 叠层互相遮挡是静默失败，只有表驱动测试看得见 |
 | R-P6-23 | 权益未判定 | `entitlement == nil`（本进程冷启动 ≤ `firstLoadTimeout` 5 s）时不提示、不开会话；画面按访问缓存预判：缓存锁定或没有缓存 → 线稿，否则最近快照 | 不在判定出来之前闪一下锁定叠层，也不在锁定判定之前放出会话或上次的画（R-P5-B6「绝不显示上次的场景」） |
 | R-P6-24 | 首跑状态 | 两句定性（回填中 / 等明早第一张），不给进度与数字 | 无数字原则；回填只要几分钟，没必要进度条 |
+| R-P6-25 | 冻结桩的签名引用了车道才建的类型（实现时补，T1） | 冻结的视图桩签名里出现的类型在 T1 以**最终名字、最终文件位置**先建最小壳：`PaywallEntryPoint`、`LockReason`（`AppPresentation/Paywall/`，完整形状）；`WhoopConnectionModel`、`HealthAccessModel`（`AppPresentation/Connect/`，只有 `init(port:)` 与持有的端口）。车道只在同一文件里补全，不另建、不改 init。`AccessibilityID` 同理在 T1 先放根与桩的标识符，T2 补齐 | 第 7.2 节把这四个类型记在 T4 / T5，但 `PaywallSheet(entryPoint:)`、`LockedOverlay(reason:…)`、`WhoopConnectView(model:)`、`HealthAccessView(model:)` 在 T1 就要编译；与 `NotificationLanding` / `ExperimentDisplay`「先以最小形状占位」同一做法 |
+| R-P6-26 | 只竖屏的全屏声明（实现时补，T1） | 不用 `UIRequiresFullScreen`，改为 `UISupportedInterfaceOrientations~ipad` 声明四个方向；iPhone 的 `UISupportedInterfaceOrientations` 仍只有竖屏 | 实测 Xcode 26.3：`UIRequiresFullScreen` 在 iOS 26 SDK 弃用，模拟器与真机构建各报一条弃用警告（将来被忽略），违反零 warning；iPad 键声明四个方向后真机构建原先的「All interface orientations must be supported…」消失，模拟器与真机都零 warning。本 app 只做 iPhone（`TARGETED_DEVICE_FAMILY 1`），iPad 键不改 iPhone 行为；iPad 不在本阶段 |
 
 ---
 
@@ -422,7 +424,7 @@ Settings
 - `App/Ports/AppEnvironment+EntitlementPort.swift` … 十个；`App/Root/AppRootView.swift`；`App/DualVitalsApp.swift`（瘦身：只建组合根、注册 BG / 通知代理 / MetricKit，根视图交给 `AppRootView`）
 - 顶层屏幕改签名为无参 + `@Environment(AppEnvironment.self)`：`SceneScreen()`、`OnboardingScreen()`、`SettingsScreen()`（内部照旧把 environment 传给各节，行为不变）
 - 视图桩（最终 init 签名，body 只放一个带 `AccessibilityID` 的占位 `ContentUnavailableView`）：`App/Paywall/PaywallSheet.swift`、`LockedOverlay.swift`、`PurchaseSection.swift`；`App/Onboarding/WhoopConnectView.swift`、`HealthAccessView.swift`；`App/Settings/RegionPicker.swift`、`ProfileFactsView.swift`、`NotificationPermissionRow.swift`；`App/Screens/NotificationLandingCard.swift`；`App/Focus/SegmentRatingStrip.swift`；`App/Methods/ExperimentStatusSection.swift`
-- `App/Info.plist`：`UIRequiresFullScreen` = true
+- `App/Info.plist`：~~`UIRequiresFullScreen` = true~~ → `UISupportedInterfaceOrientations~ipad` = 四个方向（R-P6-26）
 - `Tests/AppPresentationTests/RootRouteTests.swift`、`Tests/AppPresentationTests/Fakes/`（十个假端口）、`Tests/VitalsCoreTests/CopyLanguageLocaleTests.swift`
 
 **Interfaces**
@@ -1288,7 +1290,7 @@ public struct ExperimentStatusReader: Sendable {
 | 通知 readiness 切换 | T7（Alert Layers (Advanced)，R-P6-10） |
 | 分段自评 | T10（R-P6-11） |
 | 分享诊断 | T8（先预览后分享） |
-| 横竖屏声明 | T1（`UIRequiresFullScreen`） |
+| 横竖屏声明 | T1（`UISupportedInterfaceOrientations~ipad`，R-P6-26） |
 | 实验自评的选择偏倚（方法页要写明） | T12 方法页实验一节保留说明；T10 上线后由实机数据判断是否可删 |
 | 阶段 5 B 线余量：付费墙、引导试用、锁定画面、组件锁画法 | T4、T5、T9、T11 |
 | 阶段 5 A 线余量：屏幕上的布局字 | T2 棘轮 + 各车道 + T13 |

@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// 设置页（规格 10.6「设置页」，静态）：WHOOP 凭据与连接、Apple 健康、档案、画面与专注、通知、数据、方法与免责；DEBUG 构建多一个调试页。
+///
+/// 阶段 6 Task 1：无参，从环境取组合根（弹出它的场景屏继承 `AppRootView` 的注入）；内部照旧把组合根传给各节。Task 6 重建。
 struct SettingsScreen: View {
-    let environment: AppEnvironment
+    @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {

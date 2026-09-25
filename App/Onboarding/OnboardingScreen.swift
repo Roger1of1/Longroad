@@ -4,8 +4,10 @@ import SwiftUI
 
 /// 首次启动（规格 10.7：顺序固定——WHOOP 授权 → HealthKit 授权 → 生日、性别、所在地、可选 VO2 校准 → 关掉 WHOOP 步数写入的提示
 /// → 通知权限；最后一屏说明冷启动时间线与免责，预告前几周小人是线稿）。每一步都能「稍后」，设置页里能补做。
+///
+/// 阶段 6 Task 1：无参，从环境取组合根（`AppRootView` 注入）；Task 5 重建。
 struct OnboardingScreen: View {
-    let environment: AppEnvironment
+    @Environment(AppEnvironment.self) private var environment
     @State private var step: OnboardingStep = DebugLaunchScreen.onboardingStep ?? OnboardingFlow.first
     @State private var isWorking = false
     private let logger = Logger(subsystem: "com.thinkspace.dualvitals", category: "onboarding")

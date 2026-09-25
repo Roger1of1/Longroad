@@ -1,0 +1,54 @@
+import AppCore
+import AppPresentation
+import FocusSession
+import Foundation
+import Observation
+
+/// 假专注端口：当前会话、开始 / 结束 / 自评的结果可编排；分段自评逐条记下；是否放行新会话可改。
+@Observable @MainActor
+final class FakeFocusPort: FocusPort {
+    var session: FocusSessionState?
+    var startResult: Result<FocusSessionState, any Error> = .failure(FakePortError.unscripted)
+    var endResult: Result<(state: FocusSessionState, cost: FocusCost)?, any Error> = .success(nil)
+    var rateResult: Result<Void, any Error> = .success(())
+    var allowsNewSessions = true
+    @ObservationIgnored let ratingMemory: RatingPromptMemory
+    private(set) var segmentRatings: [(sessionID: UUID, readingIndex: Int, rating: SelfRating)] = []
+    private(set) var calls: [String] = []
+
+    init(defaults: SharedDefaults) {
+        ratingMemory = RatingPromptMemory(defaults: defaults)
+    }
+
+    func currentSession() async throws -> FocusSessionState? {
+        calls.append("currentSession")
+        return session
+    }
+
+    func startFocus(_ kind: FocusKind) async throws -> FocusSessionState {
+        calls.append("startFocus(\(kind.rawValue))")
+        let started = try startResult.get()
+        session = started
+        return started
+    }
+
+    func endFocus() async throws -> (state: FocusSessionState, cost: FocusCost)? {
+        calls.append("endFocus")
+        return try endResult.get()
+    }
+
+    func rateSession(_ rating: SelfRating) async throws {
+        calls.append("rateSession")
+        try rateResult.get()
+    }
+
+    func rateSegment(sessionID: UUID, readingIndex: Int, rating: SelfRating) async {
+        calls.append("rateSegment")
+        segmentRatings.append((sessionID, readingIndex, rating))
+    }
+
+    func allowsNewFocusSessions() async -> Bool {
+        calls.append("allowsNewFocusSessions")
+        return allowsNewSessions
+    }
+}

@@ -21,6 +21,8 @@ let package = Package(
         .library(name: "SceneRendering", targets: ["SceneRendering"]),
         .library(name: "AppCore", targets: ["AppCore"]),
         .library(name: "WidgetCore", targets: ["WidgetCore"]),
+        // 阶段 6 灰盒 UI：呈现层（`@Observable @MainActor` 视图模型 + 纯函数判定，经端口协议读写组合根）。只进 app，widget 不链接。
+        .library(name: "AppPresentation", targets: ["AppPresentation"]),
         // Mac 端真实数据核对工具：`swift run -c release dv-inspect <store 目录>`。不进 app / widget 的链接集合（project.yml 不列它）。
         .executable(name: "dv-inspect", targets: ["dv-inspect"]),
     ],
@@ -110,6 +112,19 @@ let package = Package(
             name: "WidgetCoreTests",
             // AppCore 只进测试 target：核对组件读「隐藏年龄行」与主 app 写偏好是同一份 JSON（widget target 本身不链接 AppCore）。
             dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore", "AppCore"]
+        ),
+        // 阶段 6 灰盒 UI（裁定 R-P6-1）：视图模型与呈现判定，经 `Ports/` 里的十个端口协议读写组合根（`AppEnvironment` 在 app target
+        // 里逐个遵守）。依赖边界：{Foundation, Observation, AppCore, Ingestion, Storage, SceneEngine, FocusSession, Experiment, VitalsCore}；
+        // 不 import SwiftUI / UIKit / HealthKit / StoreKit / ActivityKit / WidgetKit / UserNotifications。widget 不链接它。
+        .target(
+            name: "AppPresentation",
+            dependencies: ["AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore"]
+        ),
+        .testTarget(
+            name: "AppPresentationTests",
+            dependencies: [
+                "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "TestSupport",
+            ]
         ),
         // Mac 端真实数据核对（dv-inspect）：把手机上拷下来的库只读打开、在真实历史上跑引擎、出 Markdown 核对报告。
         // 报告逻辑全在 InspectCore（可测）；可执行 target 只做参数解析与打印。两者都只依赖现有的计算与存储库，

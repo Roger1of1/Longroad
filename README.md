@@ -14,8 +14,8 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 状态或重新初始化并标「校准中」）——`ModelEngine` 2.9.0。阶段 4b 动作引擎（规格第 8 节，`ActionEngine` 1.0.0）已合入：结算后的日动作
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `DualVitalsKit`：
-14 个库（进 app / widget），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-16 个测试 target 共 2,440 个测试（默认快速套件跑其中 2,434 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
+15 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
+17 个测试 target 共 2,449 个测试（默认快速套件跑其中 2,443 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
 阶段 5 A 线（英文文案与本地化，[计划](docs/superpowers/plans/2026-09-24-phase5-copy-en.md)）：后端产生的每句话英文为主、简体中文为第二语言
 （Swift 源码里的双语目录 `LocalizedCopy`，语言在 app / widget 边界上决定一次），动作决定改为语言中立（`ActionEngine` 1.1.0），
 通知与方法页按 FDA 一般健康口径改写，Info.plist、Siri 短语与 App Intents 走 Xcode 目录（规格 8.5 英文部分、8.6、11.8）。阶段 5 B 线（[计划](docs/superpowers/plans/2026-09-24-phase5-purchase-rights.md)）：
@@ -103,4 +103,4 @@ DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 2.5 分
   只在 `DV_SLOW_TESTS=1` 时跑。默认套件里它们显示为 skipped。新加的慢测试照此办理：写一个缩小版，完整版加 `.slowGate`。
 - 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条（debug 构建约 5 分钟）。
 - macOS 上的 debug 构建以 `-O` 编 `ModelEngine`（`Package.swift` 里有缘由），引擎的长序列性质测试因此不必门控；iOS 上的 app 构建不受影响。
-- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `DualVitalsKit-Package` scheme 的 test 段列着全部 16 个测试 target。
+- 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `DualVitalsKit-Package` scheme 的 test 段列着全部 17 个测试 target。

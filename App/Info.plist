@@ -52,6 +52,17 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<!-- 阶段 6 Task 1（承接清单第五节「横竖屏声明」，裁定 R-P6-26）：iPhone 只竖屏；iPad 的键声明四个方向。只竖屏又不声明的话，
+	     真机构建报「All interface orientations must be supported unless the app requires full screen」。计划原写 UIRequiresFullScreen，
+	     但它在 iOS 26 SDK 已弃用（模拟器与真机构建都报弃用警告，将来被忽略）。本 app 只做 iPhone（TARGETED_DEVICE_FAMILY 1），
+	     iPad 的键不改 iPhone 的行为。 -->
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
 	<!-- 规格 11.4 触发 3/4：后台刷新与处理任务；BGTask id 见阶段 3 计划「命名与版本」表。 -->
 	<key>UIBackgroundModes</key>
 	<array>
