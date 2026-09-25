@@ -1,3 +1,4 @@
+import AgeEngine
 import Foundation
 import VitalsCore
 
@@ -25,6 +26,10 @@ public struct ActionDay: Sendable, Equatable, Codable {
     public let microlives: Double?
     /// 微生命是否可评估（`DailySettlementSnapshot.microlivesIsEvaluable`；TRAVEL 日不可评估，规格 6.6）。
     public let microlivesEvaluable: Bool
+    /// 周期 N − 1 白天的「活动步数」（阶段 7 Task 7，裁定 R-P7-33：步数 + 非步数锻炼的净当量，轮椅使用者为推动 + 当量）——结算时
+    /// `AgeService` 算好、落 `activityEquivalents` 事件的那一份，与微生命步数项同一个数。有它时触发 2 的表岁当量读 `total`；
+    /// nil = 那天没有可折的锻炼、也不是轮椅使用者（活动步数就是 `yesterdaySteps`）。动作 A 的漂移与典型步数仍读 `yesterdaySteps`（走路本身）。
+    public let yesterdayActivity: ActivityEquivalents?
 
     public init(
         cycleID: String,
@@ -36,7 +41,8 @@ public struct ActionDay: Sendable, Equatable, Codable {
         lastNight: SleepNight?,
         precedingDayStrain: Double?,
         microlives: Double?,
-        microlivesEvaluable: Bool
+        microlivesEvaluable: Bool,
+        yesterdayActivity: ActivityEquivalents? = nil
     ) {
         self.cycleID = cycleID
         self.dayIndex = dayIndex
@@ -48,5 +54,12 @@ public struct ActionDay: Sendable, Equatable, Codable {
         self.precedingDayStrain = precedingDayStrain
         self.microlives = microlives
         self.microlivesEvaluable = microlivesEvaluable
+        self.yesterdayActivity = yesterdayActivity
+    }
+
+    /// 触发 2 的步数项输入：有活动记录读它的 `total`，否则读 `yesterdaySteps`（与 `AgeService` 的微生命步数项同一个数）。
+    public var yesterdayActivitySteps: Double? {
+        if let yesterdayActivity { return yesterdayActivity.total }
+        return yesterdaySteps
     }
 }

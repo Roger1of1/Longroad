@@ -127,6 +127,13 @@ public enum InspectStoreLoader {
             ))
         }
 
+        let ageWeekly = try await store.events(kind: AgeService.weeklyEventKind).compactMap {
+            try? decoder.decode(AgeWeeklyEvent.self, from: $0.detail)
+        }
+        let activities = try await store.events(kind: ActivityEquivalentsEvent.kind).compactMap {
+            try? decoder.decode(ActivityEquivalentsEvent.self, from: $0.detail)
+        }
+
         var rawCounts: [String: Int] = [:]
         for kind in ObservationKind.allCases {
             rawCounts[kind.rawValue] = try await store.observationCount(kind: kind, before: .distantFuture)
@@ -154,7 +161,9 @@ public enum InspectStoreLoader {
             rawCounts: rawCounts,
             storedSnapshot: storedSnapshot,
             source: source,
-            settings: settings
+            settings: settings,
+            ageWeeklyEvents: ageWeekly,
+            activityEvents: activities
         )
     }
 

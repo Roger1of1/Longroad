@@ -50,7 +50,8 @@ public enum MicrolifeConverter {
             + sleepTermYears(totalSleepTime: totalSleepTime, retention: retention)
     }
 
-    /// 步数项 r·w·years；步数缺失记 0。
+    /// 步数项 r·w·years；步数缺失记 0。3.5.0 起 `steps` 是「活动步数」（`ActivityEquivalents.total`：步数 + 非步数锻炼的净当量，
+    /// 轮椅使用者为推动 + 净当量；裁定 R-P7-33），剂量表不变。
     public static func stepsTermYears(steps: Double?, ageYears: Double, retention: RetentionSet) -> Double {
         guard let steps else { return 0 }
         return P.Steps.retention[retention] * P.Steps.weight * stepsYears(steps: steps, ageYears: ageYears)

@@ -141,7 +141,7 @@ final class SceneScreenModel {
 
     func showsAgeLine(at date: Date) -> Bool {
         SceneScreenFrame.showsAgeLine(
-            visibleUntil: ageLineVisibleUntil, at: date, hidden: environment.preferences.hidesAgeLine, text: ageLineText
+            visibleUntil: ageLineVisibleUntil, at: date, hidden: environment.preferences.effectivelyHidesAgeLine, text: ageLineText
         )
     }
 
@@ -177,13 +177,13 @@ final class SceneScreenModel {
     func showAgeLineForAccessibility() {
         showAgeLine()
         let text = AgeLineSpeech.announcement(
-            ageLine: ageLineText, hidden: environment.preferences.hidesAgeLine, language: AppLanguage.current
+            ageLine: ageLineText, hidden: environment.preferences.effectivelyHidesAgeLine, language: AppLanguage.current
         )
         AccessibilityNotification.Announcement(text).post()
     }
 
     private func showAgeLine() {
-        guard !environment.preferences.hidesAgeLine, !ageLineText.isEmpty else { return }
+        guard !environment.preferences.effectivelyHidesAgeLine, !ageLineText.isEmpty else { return }
         ageLineVisibleUntil = environment.now().addingTimeInterval(SceneConstants.Scene.ageLineDuration)
         ageLineTask?.cancel()
         ageLineTask = Task { [weak self] in

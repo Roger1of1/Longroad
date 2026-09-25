@@ -520,8 +520,10 @@ final class AppEnvironment {
         let facts = HealthProfileFacts(
             sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
         )
+        // 阶段 7 Task 7：轮椅使用不在档案里、却进年龄服务（推动次数代替步数）；它变了档案不变也要重建。
+        let wheelchairChanged = healthFacts.map { $0.usesWheelchair != facts.usesWheelchair } ?? false
         healthFacts = facts
-        rebuildEngine(facts: facts, force: false)
+        rebuildEngine(facts: facts, force: wheelchairChanged)
         await refreshWhoopStepWrites()
         if hub != nil {
             await startObserversIfNeeded()
@@ -713,8 +715,10 @@ final class AppEnvironment {
         let facts = HealthProfileFacts(
             sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
         )
+        // 阶段 7 Task 7：轮椅使用不在档案里、却进年龄服务（推动次数代替步数）；它变了档案不变也要重建。
+        let wheelchairChanged = healthFacts.map { $0.usesWheelchair != facts.usesWheelchair } ?? false
         healthFacts = facts
-        rebuildEngine(facts: facts, force: false)
+        rebuildEngine(facts: facts, force: wheelchairChanged)
 
         do {
             try await health.refreshSourceCache()
@@ -892,8 +896,13 @@ final class AppEnvironment {
             logger.error("寿命表加载失败，年龄结算退回骨架：\(String(describing: error), privacy: .public)")
             lifeTable = nil
         }
+        // 阶段 7 Task 7：Apple 锻炼（非步数当量、VO2 max 高温剔除）与轮椅使用（推动次数代替步数）进年龄服务。
+        let usesWheelchair = UserProfileBuilder.usesWheelchair(healthFacts?.usesWheelchair)
         let age: (any AgeSettling)? = lifeTable.map {
-            AgeService(store: store, profile: newProfile, settings: settings, lifeTable: $0, health: summaries, calendar: calendar)
+            AgeService(
+                store: store, profile: newProfile, settings: settings, lifeTable: $0, health: summaries, calendar: calendar,
+                activity: summaries, usesWheelchair: usesWheelchair
+            )
         }
         let backfill = self.backfill
         let coordinator = SettlementCoordinator(

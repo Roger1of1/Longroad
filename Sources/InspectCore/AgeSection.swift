@@ -110,6 +110,8 @@ enum AgeSection {
             }
             lines.append("")
         }
+        lines.append(contentsOf: activityAndVO2Lines(analysis, latest: weeks.last?.settledAt))
+        lines.append("")
         var table = MarkdownTable(
             ["周", "结算时刻", "Δ（岁）", "区间", "显示", "校准中", "打分夜 / SRI 周 / 步速周 / VO2 窗·累计"]
                 + AgeMetric.allCases.map { metricName($0) + "（年；偏离）" }
@@ -146,6 +148,44 @@ enum AgeSection {
                 + "Δ 与区间已含收缩与 ±10 截断（`BaselineAgeCalculator.center`、`AgeIntervalPropagator`）。"
         )
         return lines.joined(separator: "\n")
+    }
+
+    /// 阶段 7 Task 7（实机清单第 33 项只记比例）：VO2 max 个体单样本 SD、高温剔除占比、非步数当量天数占比。
+    /// - 个体 SD 在库里的样本上现算（Apple 日聚合里的 VO2 max，`latest` 之前 180 天；`AgeInputsBuilder.vo2SampleSD`）。
+    /// - 高温剔除要 Apple 锻炼的气温，锻炼不落库：只能读手机当时落的 `ageWeekly` 事件（`vo2` 留痕）。
+    /// - 非步数当量读 `activityEquivalents` 事件（只在当量 > 0 或轮椅使用者时落）。
+    static func activityAndVO2Lines(_ analysis: InspectAnalysis, latest: Date?) -> [String] {
+        let dataset = analysis.dataset
+        var parts: [String] = []
+        let samples = dataset.appleDailies.compactMap { daily in daily.vo2Max.map { (date: daily.windowStart, value: $0) } }
+        if let latest {
+            let window = AgeInputsBuilder.sdWindowSamples(samples, now: latest)
+            let sd = AgeInputsBuilder.vo2SampleSD(samples: window)
+            let enough = window.count >= AgeInputsBuilder.vo2SampleSDMinimumSamples
+            parts.append(
+                "VO2 max 单样本 SD：\(InspectFormat.number(sd, 2))（近 \(AgeInputsBuilder.vo2SampleSDWindowDays) 天 \(window.count) 个样本"
+                    + (enough ? "，按人估、夹 [1.2, 3.0]" : "，不足 \(AgeInputsBuilder.vo2SampleSDMinimumSamples) 个用缺省 1.2") + "）"
+            )
+        }
+        let evidence = dataset.ageWeeklyEvents.compactMap(\.vo2)
+        if let last = evidence.last {
+            let share = last.consideredSamples > 0 ? Double(last.exclusions.count) / Double(last.consideredSamples) : 0
+            parts.append("高温剔除（手机最近一次周更）：\(InspectFormat.percent(share))（\(last.exclusions.count) / \(last.consideredSamples)）")
+        } else {
+            parts.append("高温剔除：库里没有带 VO2 留痕的周更事件（AgeEngine 3.5.0 之前、或还没周更过）")
+        }
+        let days = Set(dataset.appleDailies.filter { $0.steps != nil }.map(\.cycleID))
+        let credited = Set(dataset.activityEvents.filter { $0.equivalents.workoutEquivalents > 0 }.map(\.daytimeCycleID))
+        if !days.isEmpty {
+            parts.append(
+                "非步数当量的天：\(InspectFormat.percent(Double(credited.intersection(days).count) / Double(days.count)))"
+                    + "（有步数的 \(days.count) 天里）"
+            )
+        }
+        if dataset.activityEvents.contains(where: { $0.equivalents.pushEquivalents != nil }) {
+            parts.append("轮椅：推动次数代替步数（低置信）")
+        }
+        return ["活动与 VO2 max（阶段 7 Task 7，AgeEngine \(AgeEngine.version)）：" + parts.joined(separator: "；") + "。"]
     }
 
     /// 年龄一节用到的两项设置（取自设置文件；没有设置文件时是默认值「未设置」）。

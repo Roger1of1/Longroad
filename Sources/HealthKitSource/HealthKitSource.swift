@@ -499,6 +499,13 @@ public actor HealthKitSource {
     /// `HKStatisticsQuery(.cumulativeSum)`。窗口只有一两天，谓词已把样本限定在窗口内，分桶再合是同一批样本；
     /// 唯一可能的差异是一条样本跨窗口**任一端**（`lowerBound` 起床、`upperBound` 入睡）时的计入方式：日桶把它整个包住，
     /// 单次统计可能按窗口边界分摊（裁定接受：首次遇到时触发一次重放，之后稳定；实机问题见 field-validation 第 11 项）。
+    /// `[from, to)` 内一个累计量（步数、推动次数……）的总和，与日聚合里的总和同一查询与来源白名单（阶段 7 Task 7：身体年龄的非步数当量要扣去
+    /// 锻炼窗内已计的步 / 推动）。没有白名单内的来源、或区间内没有样本时 nil；`to ≤ from` 为 nil、不发查询；出错照抛。
+    public func total(_ quantity: HealthQuantity, from: Date, to: Date) async throws -> Double? {
+        guard to > from else { return nil }
+        return try await windowTotal(quantity, window: from..<to)
+    }
+
     private func windowTotal(_ quantity: HealthQuantity, window: Range<Date>) async throws -> Double? {
         let allowed = try allowedSources(for: quantity)
         guard !allowed.isEmpty else {

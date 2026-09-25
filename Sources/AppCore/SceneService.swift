@@ -50,6 +50,8 @@ public actor SceneService {
     private let language: CopyLanguage
     /// 数据删除的写入栅栏（类型注释）。
     private let writeFence: ErasureWriteFence
+    /// 偏好（阶段 7 Task 7：每次合成读一次 `bodyAgeOptOut`，设置页改了下一次刷新即生效）。
+    private let defaults: SharedDefaults
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene")
     private static let reloadEventEncoder = JSONEncoder()
     private static let bodyShapeDecoder = JSONDecoder()
@@ -84,6 +86,7 @@ public actor SceneService {
         self.calendar = calendar
         self.writeFence = writeFence
         self.language = language
+        self.defaults = defaults
     }
 
     // MARK: - 公开入口
@@ -424,7 +427,11 @@ public actor SceneService {
         let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
         let latestCycle = try await store.cycles(from: now.addingTimeInterval(-3 * 86_400), to: now.addingTimeInterval(86_400)).last
         let freshness = SceneInputsBuilder.freshness(settlement: settlement, latestCycle: latestCycle, sleeps: sleeps, now: now)
-        return (sleeps, freshness, SceneInputsBuilder.facts(settlement: settlement, freshness: freshness, language: language))
+        let bodyAgeOptOut = AppPreferences.load(from: defaults).bodyAgeOptOut
+        return (
+            sleeps, freshness,
+            SceneInputsBuilder.facts(settlement: settlement, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut)
+        )
     }
 
     /// 开头检查时还解锁、读 `what` 时才锁上：与开头就锁着同一条静默退出路径（不写快照、不 reload、不落 degraded、不缓存 HR_base）。

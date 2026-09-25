@@ -26,8 +26,13 @@ import Foundation
 ///   Q1 中位以下与 Q5 中位以上平坦、参照队列中位 81.0（`SleepRegularityDose`）；区间多一维处理方式平移（节点 ±5 分）、HR CI 用
 ///   Table 2 的 CI 曲线、后验项按有限差分。其余四项的中心与区间式子逐位不变：没有 SRI、或 SRI 恰在各自参照（3.3.0 的 80、3.4.0 的 81）
 ///   时中心 Δ 与 3.3.0 逐位相同。周更年龄与区间会变，`AgeService` 按版本让 `_ageWeekly` 过期重算（显示整数受整数滞后保护）。
+/// - 3.5.0（阶段 7 Task 7，裁定 R-P7-33、R-P7-34，缺陷 16）：微生命步数项读「活动步数」（`ActivityEquivalents`：骑行、游泳、划船、椭圆机、
+///   滑雪、手摇车与轮椅锻炼按 MET 折 100 / 130 步每分钟，扣去锻炼窗内已计的步；轮椅使用者以推动次数 + 当量代替步数、标低置信），与动作触发 2
+///   同一口径；没有可折锻炼的日子与 3.4.0 逐位相同。Ingestion 侧随本版号让 `_ageWeekly` 过期重算：VO2 max 高温锻炼（气温 ≥ 30 °C）结束前后
+///   2 小时内的样本剔除（留痕，不改样本值），单样本 SD 按人估（近 180 天相邻样本差的 1.4826 × MAD / √2，≥ 8 个样本才用，夹 [1.2, 3.0]，
+///   否则 1.2——只影响区间）。呈现类别 `BodyAgePresentation.classify`（|显示 Δ| ≤ 4 持平）不进换算。
 /// 依赖边界：只 import Foundation、VitalsCore、ModelEngine（`UserProfile`、`Sex`）；不读时钟、日历、随机数。
 /// Task 3：`AgeParameters` 常量表、`BaselineAgeCalculator` 中心值、`RetentionConsistencyCheck`；Task 4 区间与周更；Task 5 微生命。
 public enum AgeEngine {
-    public static let version = "3.4.0"
+    public static let version = "3.5.0"
 }

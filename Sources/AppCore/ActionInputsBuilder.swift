@@ -17,6 +17,10 @@ import VitalsCore
 ///（周期 N − 1；占位行没有）的 Apple 白天步数，睡眠是周期 N 自己的主睡眠（`MainSleepIndex`，小睡与 recovery 指向别的睡眠时没有），
 /// strain 是上一行周期自己白天的（进行中周期没有）。
 ///
+/// **活动步数**（阶段 7 Task 7，裁定 R-P7-33）：`activities` 是结算时 `AgeService` 落的 `activityEquivalents` 事件（按白天所属周期键控，
+/// 同一周期取最后一条）；上一行的周期有这一条时 `ActionDay.yesterdayActivity` 就是它，触发 2 的表岁当量与微生命步数项读同一个数。
+/// 没有这条事件的白天（没有可折的锻炼、也不是轮椅使用者，或阶段 7 之前的日子）活动步数就是步数。
+///
 /// **标签**：该周期最新一条引擎输出的 `labels`（引擎输出缺时退回结算行的 `contextLabels`），并入快照里的事后改标
 ///（`EngineService.currentRelabels()`：R1 次夜确认的 EXOGENOUS、R3 的 TRANSIENT_IMMUNE）——次夜被改标 EXOGENOUS 的那天因此变成暂停日。
 ///
@@ -32,11 +36,12 @@ public enum ActionInputsBuilder {
         sleeps: [SleepRecord],
         recoveries: [CycleID: RecoveryRecord],
         appleDailies: [AppleDailyRecord],
-        relabels: [Int: ContextLabel]
+        relabels: [Int: ContextLabel],
+        activities: [CycleID: ActivityEquivalents] = [:]
     ) -> [ActionDay] {
         build(
             settlements: settlements, engineRuns: engineRuns, cycles: cycles, sleeps: sleeps, recoveries: recoveries,
-            appleDailies: appleDailies, relabels: relabels, unsettled: nil
+            appleDailies: appleDailies, relabels: relabels, activities: activities, unsettled: nil
         )
     }
 
@@ -59,11 +64,12 @@ public enum ActionInputsBuilder {
         appleDailies: [AppleDailyRecord],
         relabels: [Int: ContextLabel],
         profile: UserProfile,
-        lifeTable: LifeTable?
+        lifeTable: LifeTable?,
+        activities: [CycleID: ActivityEquivalents] = [:]
     ) -> [ActionDay] {
         build(
             settlements: settlements, engineRuns: engineRuns, cycles: cycles, sleeps: sleeps, recoveries: recoveries,
-            appleDailies: appleDailies, relabels: relabels, unsettled: (profile, lifeTable)
+            appleDailies: appleDailies, relabels: relabels, activities: activities, unsettled: (profile, lifeTable)
         )
     }
 
@@ -76,6 +82,7 @@ public enum ActionInputsBuilder {
         recoveries: [CycleID: RecoveryRecord],
         appleDailies: [AppleDailyRecord],
         relabels: [Int: ContextLabel],
+        activities: [CycleID: ActivityEquivalents],
         unsettled: (profile: UserProfile, lifeTable: LifeTable?)?
     ) -> [ActionDay] {
         let sortedCycles = FeatureRowBuilder.sortedByStart(cycles)
@@ -115,6 +122,7 @@ public enum ActionInputsBuilder {
             guard let cycle = cyclesByID[row.cycleID], settlement != nil || (unsettled != nil && output != nil) else { continue }
             let dayIndex = number + offset
             let yesterdaySteps = number > 0 ? rows[number - 1].steps : nil
+            let yesterdayActivity = number > 0 ? activities[rows[number - 1].cycleID] : nil
             let lastNight = lastNight(row: row, cycle: cycle, recovery: recoveries[cycle.cycleID], mainSleeps: mainSleeps)
             var labels: Set<ContextLabel>
             let microlives: Double?
@@ -129,8 +137,8 @@ public enum ActionInputsBuilder {
                 labels = output.labels
                 let settledMicrolives = lastNight == nil ? nil : unsettled.lifeTable.map {
                     DailyMicrolifeSettler.settle(
-                        steps: yesterdaySteps, totalSleepTime: lastNight?.totalSleepTime, labels: output.labels,
-                        profile: unsettled.profile, lifeTable: $0
+                        activity: yesterdayActivity ?? .stepsOnly(yesterdaySteps), totalSleepTime: lastNight?.totalSleepTime,
+                        labels: output.labels, profile: unsettled.profile, lifeTable: $0
                     )
                 }
                 microlives = settledMicrolives?.value
@@ -150,7 +158,8 @@ public enum ActionInputsBuilder {
                 lastNight: lastNight,
                 precedingDayStrain: FeatureRow.precedingDaytimeStrain(rows: rows, at: number),
                 microlives: microlives,
-                microlivesEvaluable: microlivesEvaluable
+                microlivesEvaluable: microlivesEvaluable,
+                yesterdayActivity: yesterdayActivity
             ))
         }
         return days

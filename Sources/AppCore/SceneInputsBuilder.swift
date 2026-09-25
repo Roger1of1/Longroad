@@ -13,8 +13,10 @@ public enum SceneInputsBuilder {
     /// `isTravel` = 标签含 TRAVEL；`ageHalfWidth` = Δ 区间半宽（`baselineAgeLower/Upper` 是 Δ 的区间，Task 11）。
     /// 非 `.current` 的新鲜度改写事实位：未 SCORED（→ 坡面虚线、Steady），必要时无睡眠记录（→ 天空空白、睡眠项按睡够）。
     /// 年龄行：结算存的是冻结的存储形，这里按 `language` 渲染成显示的那一行（`AgeLine.display`，阶段 5 copy-en，裁定 R-P5-A6）。
+    /// `bodyAgeOptOut`（阶段 7 Task 7，`AppPreferences.bodyAgeOptOut`）：年龄行空、事实位带上关闭（场景锁体型、不画年龄的线稿）；
+    /// 结算里的年龄照旧（后台照算，关了再开历史都在）。
     public static func facts(
-        settlement: DailySettlementSnapshot, freshness: SettlementFreshness, language: CopyLanguage
+        settlement: DailySettlementSnapshot, freshness: SettlementFreshness, language: CopyLanguage, bodyAgeOptOut: Bool = false
     ) -> SettlementFacts {
         let isScored: Bool
         let isProvisional: Bool
@@ -42,8 +44,9 @@ public enum SceneInputsBuilder {
             isAgeCalibrating: settlement.ageIsCalibrating,
             ageDisplayDelta: settlement.ageDisplayDelta,
             ageHalfWidth: max(0, (settlement.baselineAgeUpper - settlement.baselineAgeLower) / 2),
-            ageLine: AgeLine.display(storedText: settlement.ageLine, language: language),
-            isTravel: settlement.contextLabels.contains(ContextLabel.travel.rawValue)
+            ageLine: bodyAgeOptOut ? "" : AgeLine.display(storedText: settlement.ageLine, language: language),
+            isTravel: settlement.contextLabels.contains(ContextLabel.travel.rawValue),
+            bodyAgeOptOut: bodyAgeOptOut
         )
     }
 

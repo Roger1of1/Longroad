@@ -384,20 +384,34 @@ public actor ActionService {
         let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
         let sleeps = try await store.sleeps(from: from.addingTimeInterval(-margin), to: .distantFuture)
         let dailies = try await store.appleDailies(from: from.addingTimeInterval(-margin), to: .distantFuture)
+        let activities = try await activityEquivalents(since: from.addingTimeInterval(-margin))
         let relabels = await sources.relabels()
         let days = forCalibration
             ? ActionInputsBuilder.calibrationDays(
                 settlements: settlements, engineRuns: engineRuns, cycles: cycles, sleeps: sleeps, recoveries: recoveries,
-                appleDailies: dailies, relabels: relabels, profile: profile, lifeTable: lifeTable
+                appleDailies: dailies, relabels: relabels, profile: profile, lifeTable: lifeTable, activities: activities
             )
             : ActionInputsBuilder.days(
                 settlements: settlements, engineRuns: engineRuns, cycles: cycles, sleeps: sleeps, recoveries: recoveries,
-                appleDailies: dailies, relabels: relabels
+                appleDailies: dailies, relabels: relabels, activities: activities
             )
         return History(
             days: days, engineRuns: engineRuns, cycles: cycles, recoveries: recoveries, relabels: relabels,
             firstScoredDayIndex: await sources.firstScoredDayIndex()
         )
+    }
+
+    /// `since` 以来的 `activityEquivalents` 事件（阶段 7 Task 7）：按白天所属周期键控，同一周期取记录时刻最晚的一条。解不开的跳过。
+    func activityEquivalents(since from: Date) async throws -> [CycleID: ActivityEquivalents] {
+        var latest: [CycleID: ActivityEquivalents] = [:]
+        for event in try await store.events(kind: ActivityEquivalentsEvent.kind, from: from, to: .distantFuture) {
+            guard let detail = try? Self.engineRunDecoder.decode(ActivityEquivalentsEvent.self, from: event.detail) else {
+                logger.notice("activityEquivalents 事件解不开，跳过（周期 \(event.cycleID, privacy: .private(mask: .hash))）")
+                continue
+            }
+            latest[detail.daytimeCycleID] = detail.equivalents
+        }
+        return latest
     }
 
     // MARK: - 串行

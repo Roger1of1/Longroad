@@ -8,7 +8,7 @@ import VitalsCore
 /// 「读不到」在这里原样抛出（`HealthSourceError` 或 HealthKit 的错误），由编排器落
 /// `degraded` 事件；不在这里压成 0 或 nil。
 public struct HealthKitSummaryAdapter: HealthSummarising {
-    private let source: HealthKitSource
+    let source: HealthKitSource
     private let now: @Sendable () -> Date
 
     /// - `now`：给 `AppleDailyRecord.fetchedAt` 盖章的时钟。库代码不读系统时钟，

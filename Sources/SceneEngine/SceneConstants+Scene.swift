@@ -43,16 +43,23 @@ extension SceneConstants {
             public static let strideScale: [Double] = [1.15, 1.05, 1.00, 0.85, 0.70]
             /// 背包重量 ρ。
             public static let backpackWeight: [Double] = [0.3, 0.5, 0.7, 0.9, 1.0]
-            /// 拄杖上线：平滑后 Δ ≥ +4 拄杖（规格「偏老二级 ≥ +4 拄杖」）。
-            public static let caneOnDelta: Double = 4
-            /// 拄杖下线：平滑后 Δ < +3.5 收杖。裁定值，规格未给：滞回半档，避免 Δ 在 4 附近周更时拐杖闪烁。
-            public static let caneOffDelta: Double = 3.5
+            /// 拄杖上线：平滑后 Δ ≥ +5 拄杖。阶段 7 Task 7（SceneEngine 3.4.0，裁定 R-P7-33）：与身体年龄的呈现类别对齐——|显示 Δ| ≤ 4 是
+            /// 「与同龄人持平」，≥ 5 才说偏老（`AgeEngine.BodyAgePresentation`），画面不能在「持平」的人身上画拐杖（原为 +4）。
+            public static let caneOnDelta: Double = 5
+            /// 拄杖下线：平滑后 Δ < +4.5 收杖（滞回半档不变，避免 Δ 在 5 附近周更时拐杖闪烁；原为 +3.5）。
+            public static let caneOffDelta: Double = 4.5
             /// κ 的量纲：脊柱三关节累计前倾角占 40° 的比例（渲染用，Task 13 分配到三关节）。
             public static let spineMaxDegrees: Double = 40
             /// 指数平滑半衰期 4 周（规格 10.2「半衰期 4 周的指数平滑」）。
             public static let halfLifeWeeks: Double = 4
             /// 每周更新的平滑系数 α = 1 − 2^(−1/4) = 0.15910；`smoothed = prev + α(Δ − prev)`。
+            ///
+            /// 与「约 3 个月平滑」（R-P7-33、用户需求 P2-10）数学等价、不改：指数平滑第 k 周前的权重 α(1 − α)^k，平均「年龄」
+            /// Σ k·α(1 − α)^k = (1 − α)/α = 5.285 周；同样均龄的等权滑动窗长 N 满足 (N − 1)/2 = 5.285 → N ≈ 11.6 周 ≈ 3 个月
+            ///（`BodyShapeSmootherTests` 钉住）。
             public static let weeklyAlpha: Double = 1 - pow(2, -1 / halfLifeWeeks)
+            /// 上面那个均龄（周）：(1 − α) / α。只作文档与测试，不参与计算。
+            public static var meanAgeWeeks: Double { (1 - weeklyAlpha) / weeklyAlpha }
         }
 
         // MARK: 精神头四档（规格 10.2 轴二；ε 眼睛高光不透明度、颈关节仰角、抬脚 × 骨架默认、步频 × 仅 app 内动画）

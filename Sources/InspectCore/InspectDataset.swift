@@ -1,4 +1,5 @@
 import Foundation
+import Ingestion
 import ModelEngine
 import Storage
 import VitalsCore
@@ -29,13 +30,19 @@ public struct InspectDataset: Sendable {
     public let source: StoreSource
     /// 手机上的用户设置（App Group UserDefaults 的 plist，不在库里；与库一起拷下来）。没有时是默认值，`origin` 说明原因。
     public let settings: InspectSettings
+    /// `ageWeekly` 事件（按记录时刻升序；解不开的跳过）。第 5 节读其中的 VO2 max 高温剔除留痕与个体 SD（阶段 7 Task 7：Apple 锻炼不落库，
+    /// 剔除只能从手机当时的记录里看）。
+    public let ageWeeklyEvents: [AgeWeeklyEvent]
+    /// `activityEquivalents` 事件（按记录时刻升序；解不开的跳过）。第 5 节的非步数当量天数占比（阶段 7 Task 7）。
+    public let activityEvents: [ActivityEquivalentsEvent]
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
         appleDailies: [AppleDailyRecord], settlements: [DailySettlementSnapshot],
         degradedEvents: [DegradedEvent], undecodableDegradedEvents: Int, eventCount: Int,
         rawCounts: [String: Int], storedSnapshot: StoredSnapshot?, source: StoreSource,
-        settings: InspectSettings = .notProvided
+        settings: InspectSettings = .notProvided,
+        ageWeeklyEvents: [AgeWeeklyEvent] = [], activityEvents: [ActivityEquivalentsEvent] = []
     ) {
         self.cycles = cycles
         self.sleeps = sleeps
@@ -49,6 +56,8 @@ public struct InspectDataset: Sendable {
         self.storedSnapshot = storedSnapshot
         self.source = source
         self.settings = settings
+        self.ageWeeklyEvents = ageWeeklyEvents
+        self.activityEvents = activityEvents
     }
 
     /// 一条 `degraded` 事件。

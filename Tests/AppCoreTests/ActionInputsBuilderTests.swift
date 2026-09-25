@@ -168,4 +168,42 @@ struct ActionInputsBuilderTests {
         #expect(bare.map(\.cycleID) == result.map(\.cycleID))
         #expect(bare.prefix(3).allSatisfy { $0.microlives == nil && !$0.microlivesEvaluable }, "寿命表缺：回填日没有微生命")
     }
+
+    @Test("活动步数（阶段 7 Task 7）：上一行周期有 activityEquivalents 事件时 ActionDay.yesterdayActivity 就是它，回填日重建的微生命也读它；没有事件的与之前逐位相同")
+    func activityEquivalentsFlowIntoActionDays() throws {
+        var input = try records(days: [0, 1, 2, 3], engineOn: [0, 1, 2, 3], dayIndex: { $0 }) { day, draft in
+            draft.steps = 3_000
+        }
+        input.settlements.removeAll { $0.cycleID == "c2" }
+        let ride = ActivityEquivalents.compute(
+            steps: 3_000, stepsDuringWorkouts: 0,
+            workouts: [WorkoutRecord(
+                workoutID: WorkoutID("ride"), start: Fixture.at(day: 1, hour: 10), end: Fixture.at(day: 1, hour: 11), sport: nil,
+                strain: nil, zoneDurations: [], source: .appleWatch, activityKind: .nonAmbulatory, averageMETs: 8
+            )],
+            pushCount: nil, usesWheelchair: false
+        )
+        // c1 的白天（第 1 天）骑了车：它是 c2 这一行的「昨天」。
+        let activities: [CycleID: ActivityEquivalents] = [CycleID("c1"): ride]
+        let lifeTable = try LifeTable.bundled(region: "US")
+        let withActivity = ActionInputsBuilder.calibrationDays(
+            settlements: input.settlements, engineRuns: input.outputs, cycles: input.cycles, sleeps: input.sleeps,
+            recoveries: input.recoveries, appleDailies: input.dailies, relabels: [:], profile: ActionFixtures.profile, lifeTable: lifeTable,
+            activities: activities
+        )
+        let without = ActionInputsBuilder.calibrationDays(
+            settlements: input.settlements, engineRuns: input.outputs, cycles: input.cycles, sleeps: input.sleeps,
+            recoveries: input.recoveries, appleDailies: input.dailies, relabels: [:], profile: ActionFixtures.profile, lifeTable: lifeTable
+        )
+        let c2 = try #require(withActivity.first { $0.cycleID == "c2" })
+        #expect(c2.yesterdayActivity == ride && c2.yesterdaySteps == 3_000)
+        #expect(c2.yesterdayActivitySteps == 10_800)
+        let rebuilt = DailyMicrolifeSettler.settle(
+            activity: ride, totalSleepTime: 7 * 3_600, labels: [], profile: ActionFixtures.profile, lifeTable: lifeTable
+        )
+        #expect(c2.microlives == rebuilt.value, "回填日的微生命与结算同一口径（活动步数）")
+        // 其余行没有事件：与不传 activities 逐位相同。
+        #expect(withActivity.filter { $0.cycleID != "c2" } == without.filter { $0.cycleID != "c2" })
+        #expect(withActivity.allSatisfy { $0.cycleID == "c2" || $0.yesterdayActivity == nil })
+    }
 }

@@ -24,6 +24,10 @@ public struct AppPreferences: Sendable, Equatable, Codable {
     /// 规格 9.2 个人随机化实验（读书专注的走动长短 × 间隔）开着。默认开（规格 9.2 前 12 个月固定 p = 0.5）；关掉后会话用
     /// 节奏表 / 覆盖值，实验单元照样落库、记 `SkipReason.disabled`（规格 13 每个读段一条）。阶段 4 Task 8 新增，旧 JSON 缺键为 true。
     public var experimentEnabled: Bool
+    /// 关闭身体年龄（阶段 7 Task 7，裁定 R-P7-33；用户需求 P2-10、Bonner 2022：年龄框架会带来负面情绪）：年龄行隐藏（隐含 `hidesAgeLine`）、
+    /// 体型锁持平且不画年龄的线稿（`SettlementFacts.bodyAgeOptOut`）、日报 / 周报 / 导出不含身体年龄（T19、T24 读它）。年龄照常在后台算，
+    /// 再打开时历史都在。旧 JSON 缺键为 false。
+    public var bodyAgeOptOut: Bool
 
     public init(
         hidesAgeLine: Bool = false,
@@ -32,7 +36,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         rhythmOverrides: RhythmOverrides = RhythmOverrides(),
         onboardingCompleted: Bool = false,
         notificationChoice: NotificationChoice? = nil,
-        experimentEnabled: Bool = true
+        experimentEnabled: Bool = true,
+        bodyAgeOptOut: Bool = false
     ) {
         self.hidesAgeLine = hidesAgeLine
         self.selfRatingEnabled = selfRatingEnabled
@@ -41,11 +46,15 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         self.onboardingCompleted = onboardingCompleted
         self.notificationChoice = notificationChoice
         self.experimentEnabled = experimentEnabled
+        self.bodyAgeOptOut = bodyAgeOptOut
     }
+
+    /// 年龄行实际是否隐藏：用户隐藏了它，或关闭了身体年龄。
+    public var effectivelyHidesAgeLine: Bool { hidesAgeLine || bodyAgeOptOut }
 
     private enum CodingKeys: String, CodingKey {
         case hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, onboardingCompleted, notificationChoice
-        case experimentEnabled
+        case experimentEnabled, bodyAgeOptOut
     }
 
     public init(from decoder: any Decoder) throws {
@@ -60,6 +69,7 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         // 解不开的值（以后加了新的选择、旧版本读到）按没有记录，不让整份偏好退回默认。
         notificationChoice = (try? container.decodeIfPresent(NotificationChoice.self, forKey: .notificationChoice)) ?? nil
         experimentEnabled = try container.decodeIfPresent(Bool.self, forKey: .experimentEnabled) ?? defaults.experimentEnabled
+        bodyAgeOptOut = try container.decodeIfPresent(Bool.self, forKey: .bodyAgeOptOut) ?? defaults.bodyAgeOptOut
     }
 
     /// 没存过、或存的内容解不开 → 默认值（与 `ProfileSettings.load` 同一取舍：解不开不是用户能修的错）。
