@@ -183,8 +183,14 @@ actor FakeBackfillHealth: HealthSummarising {
     /// 读到的日间静息心率终值（阶段 4 Task 6）。缺省 58：戴 Apple Watch、HealthKit 有 RHR；设为 nil 模拟阶段 4 之前的版本落库的记录
     ///（没有这个量）。
     private(set) var restingHeartRate: Double? = 58
+    /// 读到的步速（实地核对 1）。缺省 1.3；设为 nil 模拟来源分类修好之前落库的记录（iPhone 的步速被判成手表、被白名单挡掉）。
+    private(set) var walkingSpeed: Double? = 1.3
+    /// 读这几个周期时像锁屏一样抛 `protectedDataUnavailable`（模拟重读读到一半锁屏；按周期而不是按调用次数，与并发的先后无关）。
+    private(set) var lockedCycles: Set<CycleID> = []
 
     func setLocked(_ locked: Bool) { self.locked = locked }
+    func setWalkingSpeed(_ value: Double?) { walkingSpeed = value }
+    func setLockedCycles(_ cycles: Set<CycleID>) { lockedCycles = cycles }
     func setRestingHeartRate(_ value: Double?) { restingHeartRate = value }
     func setSourceCacheReady(_ ready: Bool) { sourceCacheReady = ready }
     func setFetchStamp(_ stamp: Date?) { fetchStamp = stamp }
@@ -195,12 +201,12 @@ actor FakeBackfillHealth: HealthSummarising {
         maxInFlight = max(maxInFlight, inFlight)
         defer { inFlight -= 1 }
         try? await Task.sleep(for: delay)
-        if locked { throw HealthSourceError.protectedDataUnavailable }
+        if locked || lockedCycles.contains(cycleID) { throw HealthSourceError.protectedDataUnavailable }
         if !sourceCacheReady { throw HealthSourceError.sourceCacheNotReady }
         if failing.contains(cycleID) { throw FakeHealthFailure(message: "查询失败 \(cycleID.rawValue)") }
         return AppleDailyRecord(
             cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,
-            steps: 8_000, walkingSpeed: 1.3, vo2Max: nil, standHours: 11,
+            steps: 8_000, walkingSpeed: walkingSpeed, vo2Max: nil, standHours: 11,
             heartSampleCount: 140, fetchedAt: fetchStamp ?? window.upperBound, restingHeartRate: restingHeartRate
         )
     }

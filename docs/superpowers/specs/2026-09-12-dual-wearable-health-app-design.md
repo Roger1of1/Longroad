@@ -115,6 +115,7 @@ WHOOP 周期 N = [主睡眠 N 入睡 ──────────────�
 - iOS 27 新授权流允许用户只授予"有限历史"或"完整历史"。引导页请求完整历史；检测到有限历史时延长冷启动。
 - `hypertensionEvent` 要求 iOS 26.2+，事件型，不含数值。
 - `HKStatisticsQuery` 默认按 Apple 私有算法合并多来源重叠样本，且受用户在健康 app 里的数据源排序影响，不能依赖它剔除 WHOOP 的整批写入；本设计一律显式带来源谓词。启动时用 `HKSourceQuery` 逐类型枚举来源并缓存。
+- **Apple 设备来源的形态**（2026-09-24，实地核对 1 核实）：iPhone 与 Apple Watch 自己记录的样本，来源 bundle id **都是** `com.apple.health.<设备 UUID>`，单看 bundle id 分不出设备；`com.apple.Health` 是健康 app 本身（用户手动添加）。所以 4.2 来源表的「来源 Apple Watch / iPhone」按两步判：bundle id 前缀 `com.apple.health.` 判「是 Apple 设备自己记录的」（第三方 app 即使在 iPhone 上用 `HKDevice.local()` 写入也过不了这一步），设备取该来源一条样本的 `HKSourceRevision.productType`（`Watch…` / `iPhone…`），其次 `HKDevice.model`；认不出的 Apple 设备与健康 app 的手动数据不进任何量（`SourceAllowlist`）。原先把 `com.apple.Health` 当 iPhone，真机上步速 88 / 88 天为空。
 - WHOOP app 写入 Apple Health 的来源 bundle id 为 `com.whoop.iphone`；写入内容：睡眠（asleep/awake 两态）、每日一条 RHR、呼吸率、SpO2、锻炼、仅锻炼与睡眠时段的心率、步数（24 小时整批倾倒）。不写 HRV、Recovery、Strain、皮温。写入发生在 WHOOP 云端打分之后，依赖 WHOOP app 后台运行。
 
 ---
@@ -175,6 +176,8 @@ RHR_sleep_t = level_t + β1'·z(Strain_{t−1}) + β2'·z(TST_t) + β3'·bedtime
 ### 5.5 HRV 决策带（保留运动科学的验证方法）
 
 - SWC = 0.5 × SD(每日 ln rMSSD)，SD 取 4 周基线期每日值（前 28 天），此后 60 日滚动或每 4 周重算。带宽下限 0.06（WHOOP ln RMSSD 对 ECG 的 LoA ±5.9%，带宽不应窄于设备误差）。
+  - **裁定 R-F1（2026-09-24，实地核对 1；取代阶段 2 的 R-1-4「每 28 天用最近 60 日窗重算」）**：建立（前 28 天）不变；此后**每天**用最近 28 行 `rows[t−28..<t]`（不含当夜）重算中心与半宽，仍要 ≥ 14 个合格夜（不足保留旧带、次日再试），下限 0.06、标签剔除与硬件更换下界不变（`ModelEngine` 2.10.0）。原则：一眼坡度量的是「今天相对最近 4 周的常态」；比 4 周更长的趋势是长期层与行为层的事，在周报里温和地出现——每个信号走它该走的通道，没有被藏起来的。
+  - 依据：第一次真机数据（机主本人，约 90 天）上旧口径的 7 日均值有 56% 的可评估日落在带下（带内 37%、带上 8%），最长连续 11 天，重算当天中心一跳、档位从 Care 直接变 Go 连着 5 天；机主自述急性红色那几夜与他记得的作息对得上（红色报对了），但 8 月起没察觉到什么变化，而坡度有四成以上的日子在「上坡」，他希望一眼坡度跟着体感走。同一份数据上模拟各口径（不计标签剔除）：每日 60 日窗 40% / 57% / 3%（带下 / 带内 / 带上，最长 7 天），每日 42 日窗 29% / 65% / 6%（5 天），**每日 28 日窗 16% / 76% / 8%（2 天）**，每日 60 日窗 + 0.75 SD 16% / 84% / 0%（4 天）。28 日窗是唯一仍有 Go 日、段又短的选项，也合本节的「4 周基线」与 Vesterinen 2016、Javaloyes 2019 的 4 周基线。合成人群的前后对照（档位分布、动作 D 的来源频率、各层误报率）与「ln rMSSD 8 周缓慢下降 −0.12」能否被别的层接住，见 `docs/replay-results.md` 第 13 节。
 - 比较量 = 7 日滚动 ln rMSSD 均值；7 日窗内有效夜 ≥3 才评估（前 8 周 ≥5）。
 - 日级触发保留 Kiviniemi 2007：单夜 ln rMSSD < 10 日均值 − 1 SD，或连续 2 天下降。
 - 带 EXOGENOUS / TRAVEL / TRANSIENT_IMMUNE 标签的夜不参与带的判定。
@@ -276,6 +279,7 @@ RHR_sleep_t = level_t + β1'·z(Strain_{t−1}) + β2'·z(TST_t) + β3'·bedtime
 - 整数滞后：后验均值越过 x.5 边界且连续 2 次周更仍在同侧，或累计变化 > 该指标 MDC95，才改显示整数。
 - 冷启动显示"校准中"徽章而不是宽区间，解除条件：VO2 max ≥3 次合格估计、夜间 RHR/HRV ≥21 晚、SRI ≥4 个有效周、步速 ≥4 周。
 - VO2 max 超过 4 周无合格样本时该项贡献标灰。
+- 来自 DLM 水平的指标（睡眠 RHR、步速）要有观测才进年龄（2026-09-24，实地核对 1，AgeEngine 3.3.0）：DLM 对从没观测过的特征照样逐日给出水平（就是冷启动先验），不能当成测量——一次观测都没有则该项不出现（标灰，不进中心值与区间）；有过观测但不够则标灰（years = 0、不进区间）：步速按 6.3 的「样本 ≥4 周」（近 8 周里 ≥4 周有样本，与校准中的门同一个数），睡眠 RHR 近 28 天无观测（与 VO2 max 的 4 周同一时长）。
 - 不做"今日分解"条形图（第 3 节非目标，2026-09-18）；"与 VO2 max 部分重叠"之类的说明放方法页。
 
 ### 6.5 状态项（只调区间与状态档）
@@ -1075,9 +1079,9 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 | 观测更新 | Student-t ν≈4 稳健更新 | 饮酒/训练单夜偏离与阈值同量级 | 中 |
 | 上下文标签 | TRAVEL ≥2 h（东 1 天/时区、西 0.5，上限 7）；TRAINING Strain ≥ P90（2 夜）；LATE ≥60 min；WEEKEND 次日为休息日（周末或居住地公共假日，含调休；无表时周五六） | 旅行综述；Stanley 2013；npj 2020 | 中 |
 | 白天窗（Apple 聚合） | [起床, min(下一次入睡, 起床 + 18 h))，一行只含一个清醒日；占位行不承接被截掉的白天（4.3） | 清醒 = 24 h − 睡眠；社会时差 2–4 h；`docs/replay-results.md` 4.4、控制者裁定 2026-09-24 | 中 |
-| SWC | 0.5 × SD(每日 ln rMSSD, 4 周基线)，下限 0.06 | Vesterinen 2016；Javaloyes 2019；Bellenger 2021 | 高 |
+| SWC | 0.5 × SD(每日 ln rMSSD, 4 周基线)，下限 0.06；建立后每天以最近 28 行重算（R-F1，5.5） | Vesterinen 2016；Javaloyes 2019；Bellenger 2021；实地核对 1 | 高 |
 | 7 日窗有效夜 | ≥3（前 8 周 ≥5） | Plews 2014 | 高 |
-| 观测噪声初值 | ln rMSSD 0.15；RHR 2.0；RR 1.0；皮温 0.3；TST 33 min；VO2 1.2；步速 0.08；≥30 夜后在线重估 | Dial 2025（4.0）保守上调；5.0/MG 无验证 | 中 |
+| 观测噪声初值 | ln rMSSD 0.15；RHR 2.0；RR 1.0；皮温 0.3；TST 33 min；VO2 1.2；步速 0.08；≥30 夜后在线重估 | Dial 2025（4.0）保守上调；5.0/MG 无验证；实地核对 1（n = 1）：SpO2 差分噪声约为初值的 2.3 倍、呼吸率约 0.17 倍——观测方差在线学习（δ_v 0.98、初值自由度 1），初值 14 个观测夜后权重约 6%、28 夜后约 3%，不改初值（校准清单第 42 条） | 中 |
 | 急性基线窗 | t−21 至 t−7 夜，median/MAD；典型范围 ±2 MAD | Miller 2020；Alavi 2022 | 高 |
 | 急性 R1（外源单夜） | RHR_z ≥2 或 rMSSD_z ≤−2，RR_z <1.5 且皮温_z <1.5，且 REM/TST/SpO2 之一下降；次夜回 < 基线 +2 bpm | WHOOP 2026 饮酒；SLEEP 2021 | 中 |
 | 急性 R2（候选） | RHR ≥ 基线 +4 bpm 或 RHR_z ≥2 连续 ≥2 夜，且 RR_z ≥2 或皮温_z ≥2 | Alavi 2022；Miller 2020；Smarr 2020 | 高 |
@@ -1199,6 +1203,7 @@ Experiment（按读段随机化两个因子、逐段入库、中心化回归、N
 - [ ] **自定义样式的 `ProgressView(timerInterval:)` 在组件里是否连续动**：systemSmall / accessoryRectangular / StandBy 各测一次；不动则第 10.5 节的倒计时与走动段位移退回系统样式
 - [ ] **Live Activity 的更新预算**：本地 `update` 的实际频率限制、`staleDate` 触发 `isStale` 重绘的时延、收尾状态保留 15 分钟是否生效、`LiveActivityIntent` 从组件按钮启动 Live Activity 是否允许
 - [ ] `transferCurrentComplicationUserInfo` 的当日预算（v1.1 前）
+- [ ] **HealthKit 来源的设备形态**（2026-09-24 实地核对 1 已改分类，`docs/field-validation.md` 第 5b 项）：手表与 iPhone 来源的 `productType` / `HKDevice.model` 实际取值、步速是否进来、有没有认不出的 Apple 设备；日间 RHR 的样本时刻与「手表有没有记心率」（第 5c 项）
 
 ---
 

@@ -182,21 +182,48 @@ iPhone 的「地区」，Mac 读不到，报告默认取这台 Mac 的地区—�
 
 ## 5b. Apple Watch 与 iPhone 的 `HKSource.bundleIdentifier` 实际形态
 
-**这一项判错会让整条步速通道无声消失。** `SourceAllowlist` 把 `com.apple.Health`
-判成 iPhone、`com.apple.health.` 前缀判成手表；真机上两者可能都是
-`com.apple.health.<UUID>` 形式。若判错，白名单只允许 iPhone 的 `walkingSpeed`
-会拿到空来源 → 谓词恒假 → 日聚合静默返回空、最新步速静默返回 nil，
-**没有任何错误、没有任何日志**。
+**实地核对 1（2026-09-24）已判：需要修改，已改（分支 `field-fixes-1`）。** 第一次真机数据（91 个 WHOOP 周期、88 条 Apple 日聚合）里
+步数 88 / 88 天有值、步速 0 / 88——手机一直带着、也在走路，步速却一条没进来：iPhone 自己记录的步速来源**不是** `com.apple.Health`，
+与手表一样是 `com.apple.health.<设备 UUID>`（本项原先的预判），被判成手表、被只收 iPhone 的白名单挡掉，谓词恒假、没有任何错误。
+年龄引擎的步速项因此对所有用户恒缺。`com.apple.Health` 是健康 app 本身（用户手动添加的数据）。
 
-真机跑 `HKSourceQuery`，把每个量的来源原样打印出来。
+改法（`SourceAllowlist` 的类型注释「分类」）：
+- bundle id 只判「是不是 Apple 设备自己记录的」：`com.apple.health.` 前缀。健康 app 的手动数据（`com.apple.Health`）、第三方 app
+  （即使它在 iPhone 上用 `HKDevice.local()` 写入、样本的设备看起来就是这台 iPhone）、WHOOP 一律不进任何量。
+- 设备从该来源最近的一条样本上读（`HealthKitQuerying.sources(forQuantity:)` 探一条、按 bundle id 缓存）：`HKSourceRevision.productType`
+  前缀 `Watch` / `iPhone` 优先，其次 `HKDevice.model`（`Watch` / `iPhone`）；都认不出（iPad、耳机、探不到样本）→ `otherAppleDevice`，
+  不进任何量，并记一条 notice（不再无声消失）。
+- 各量按规格 4.2：步数 = 手表 + iPhone；站立、VO2 max、日间 RHR、白天心率桶、锻炼 = 手表；步速 = iPhone。
+- 已装机的库：回填的「来源分类重读」把库里全部日聚合按原窗口整条重读一次（`BackfillPlanner.appleSourceRevision`，只读本机 HealthKit、
+  不发 WHOOP 请求，锁屏打断后从断点接着读），有变化就全量重放。
 
-- `stepCount` 的全部来源 bundleIdentifier：
-- `walkingSpeed` 的全部来源 bundleIdentifier：
-- `restingHeartRate` 的全部来源 bundleIdentifier：
-- iPhone 自身写入的来源标识形态：
-- Apple Watch 写入的来源标识形态：
-- WHOOP 写入的来源标识形态（规格假设 `com.whoop.iphone`）：
-- `SourceAllowlist` 的判别规则是否需要修改：□ 否　□ 是，改成 ___
+下次实机要确认（DEBUG 构建启动时 `healthkit` 类别的 debug 日志「来源：…」逐量逐来源一行；用户分享的诊断报告「HealthKit sources」一节
+同样有、另带近 7 天有样本的天数。都不含健康数值与设备 UUID，第三方 app 只写成 `(third-party app)`）：
+
+- 手表来源的 `productType` 形态（预期 `Watch<n>,<m>`）与 `model`（预期 `Watch`）：___
+- iPhone 来源的 `productType`（预期 `iPhone<n>,<m>`）与 `model`（预期 `iPhone`）：___
+- `walkingSpeed` 的来源是否判为 iPhone、近 7 天有样本的天数：___
+- 有没有被判为 `otherAppleDevice` 的来源（日志另有一条 notice）：□ 没有　□ 有，是 ___（耳机测的心率？）
+- `restingHeartRate`、`vo2Max` 这类派生量的样本是否带 `productType`（不带又没有 `device` 会判不出设备而被挡掉）：□ 带　□ 不带
+- WHOOP 写入的来源标识形态（规格假设 `com.whoop.iphone`）：___
+- 升级后第一次回填触发的来源分类重读：日志「来源分类重读：… 条日聚合待重拉，读到 … 条、有变化 … 条」；之后 `dv-inspect` 第 1 节步速有值的天数 ___ / ___
+
+## 5c. Apple 日间静息心率的样本时刻与「手表有没有记心率」
+
+实地核对 1 里日间 RHR 只有 10 / 88 天有值。**核对下来不是取值规则的问题**：这 10 天正是白天窗里手表心率桶数 > 0 的 10 天（10 / 10），
+其余 78 天心率桶数都是 0（字段非空、值为 0——`dv-inspect` 旧的「心率桶数 88」数的是字段非空，已改成分开写「> 0 的天数」「≥ 120 桶的天数」
+「日间 RHR 天数」）；同期站立时长 79 / 88 天有值。也就是说那 78 天手表没有记下白天心率（没戴、只戴了很短时间，或省电模式 / 关了心率测量——
+省电模式下手表不做后台心率，站立照记），Apple 当天也就算不出 RHR。跨源 RHR 一致性检查（两源各需 28 日窗内 ≥ 14 个值）因此一直判不出；
+这要等手表真的每天记心率，改不了取值规则。
+
+取值规则的假设（`AppleDailyRestingHeartRateTests.appleShapedTimestamps` 按它造的假样本）：Apple 每天一条 RHR，`startDate` 在当地日 D 里
+（戴着睡觉约 00:00，只白天戴则是戴上那一刻），`endDate` 是 D 里最后一条心率；当天的早期估计被删掉、换成更好的。查询取当地日
+[D 00:00, D+1 00:00) 的重叠样本，终值只认 `startDate` 落在 D 的、次日 04:00 之后取。实机要确认：
+
+- 连戴三天的手表，三条 RHR 的 `startDate` / `endDate` / 写入时刻（`creationDate`）的当地钟点：___（`startDate` 若落在 D−1，取值会错一天）
+- 同一天有没有两条（早期估计没删）：□ 没有　□ 有（有的话终值取 `startDate` 最晚的一条，可能取到早期估计）
+- 来源诊断里 `heartRate` 与 `restingHeartRate` 的手表来源近 7 天有样本的天数：___ / ___（与戴表天数对照；差得多时看手表是否开着省电模式或关了心率）
+- 手表省电模式下白天的心率桶数：___（若为 0，佩戴时长代理 `heartSampleCount` 会把「戴了但省电」读成「没戴」，数据质量记「部分」）
 
 ## 6. HealthKit 后台交付
 
@@ -418,3 +445,13 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
 - Siri / 快捷指令：英文 "Start reading focus in DualVitals"、中文「用 DualVitals 开始读书专注」都能唤起：□ 是　□ 否；
   快捷指令 app 里三条短标题跟随语言：□ 是　□ 否
 - HealthKit 授权页的用途说明跟随语言（`InfoPlist.xcstrings`）：□ 是　□ 否
+
+## 19. 一眼坡度与体感（实地核对 1，裁定 R-F1：SWC 带每日 28 日滚动）
+
+R-F1 之后（`ModelEngine` 2.10.0），同一份真机数据上 7 日均值落在带下的可评估日从六成降到一成多、最长带下段从 10 天降到 3 天
+（`docs/replay-results.md` 13.3）。再攒四周以后用 `dv-inspect` 第 3 节核对：
+
+- 可评估日的带下 / 带内 / 带上：___ / ___ / ___；最长带下段 ___ 天
+- 坡度档 平地 / 缓坡 / 上坡 / 陡坡 / 缺档：___ / ___ / ___ / ___ / ___
+- 上坡（Care）的日子与自己的体感对得上吗（熬夜、饮酒、训练后、生病前后）：□ 大多对得上　□ 常常对不上（记几天：___）
+- 缺档的比例高（第一次核对时约三分之一）时，看是 TRAVEL、未打分还是 7 日窗有效夜不足

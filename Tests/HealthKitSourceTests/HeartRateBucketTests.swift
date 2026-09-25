@@ -7,8 +7,11 @@ import VitalsCore
 /// `HealthKitSource.heartRateBuckets`：只查心率一列（成本四量用），栅格与 `intradayBuckets` 的心率列逐项相同。
 @Suite("心率桶（只查心率一列）")
 struct HeartRateBucketTests {
-    private let watch = SourceDescriptor(bundleIdentifier: "com.apple.health.ABC", name: "Apple Watch")
-    private let phone = SourceDescriptor(bundleIdentifier: "com.apple.Health", name: "iPhone")
+    private let watch = SourceDescriptor(bundleIdentifier: "com.apple.health.ABC", name: "Apple Watch", productType: "Watch7,5", deviceModel: "Watch")
+    private let phone = SourceDescriptor(
+        bundleIdentifier: "com.apple.health.F0E1D2C3-4444-5555-6666-777788889999", name: "Roger 的 iPhone",
+        productType: "iPhone17,1", deviceModel: "iPhone"
+    )
     private let whoop = SourceDescriptor(bundleIdentifier: "com.whoop.iphone", name: "WHOOP")
     /// 会话开始时刻：故意不在整 5 分钟上（栅格锚在 `from`，不锚在钟面）。
     private let from = Date(timeIntervalSince1970: 1_772_320_000 + 137)

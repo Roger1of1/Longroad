@@ -1,5 +1,7 @@
 import Foundation
+import HealthKitSource
 import Ingestion
+import ModelEngine
 import Storage
 import Testing
 import VitalsCore
@@ -131,9 +133,29 @@ struct DiagnosticsReportTests {
         let inputs = await DiagnosticsCollector.collect(
             store: store, defaults: defaults,
             environment: DiagnosticsEnvironment(appVersion: "1.0", buildNumber: "42", deviceModel: "iPhone18,1", osVersion: "iOS 26.0"),
-            traffic: sensitiveTraffic(), backfill: sensitiveBackfill(), pipeline: pipeline, archive: archive, now: now, calendar: calendar
+            traffic: sensitiveTraffic(), backfill: sensitiveBackfill(), pipeline: pipeline, archive: archive,
+            healthSources: sensitiveHealthSources(), now: now, calendar: calendar
         )
         return DiagnosticsReportBuilder.markdown(inputs)
+    }
+
+    /// 实地核对 1 的来源诊断：两行正常（已脱敏）；一行的来源写法是没脱敏的设备来源（带睡眠号那样的 UUID）、一行型号里塞了钟点——
+    /// 报告只认脱敏写法（别的归 `(other)`），型号过 `safe`。
+    private func sensitiveHealthSources() -> [HealthSourceReportRow] {
+        [
+            HealthSourceReportRow(
+                quantity: .heartRate, source: SourceAllowlist.redactedBundle("com.apple.health.\(Self.sleepID)"), category: .appleWatch,
+                isAllowed: true, productType: "Watch7,5", deviceModel: "Watch", daysWithSamples: 3
+            ),
+            HealthSourceReportRow(
+                quantity: .walkingSpeed, source: SourceAllowlist.redactedBundle("com.example.fitness"), category: .other,
+                isAllowed: false, productType: nil, deviceModel: nil, daysWithSamples: nil
+            ),
+            HealthSourceReportRow(
+                quantity: .stepCount, source: "com.apple.health.\(Self.sleepID)", category: .iPhone,
+                isAllowed: true, productType: "iPhone17,1 07:31", deviceModel: "iPhone", daysWithSamples: 7
+            ),
+        ]
     }
 
     private func withDefaults<T>(_ body: (SharedDefaults) async throws -> T) async throws -> T {
@@ -193,7 +215,10 @@ struct DiagnosticsReportTests {
         #expect(text.contains("| 2026-09-24 | diagnostic | 1.0 42 | 1 (exc 1; sig 11) | 1 | 0 | 0 | 0 | 0 / 0 | 0 |"))
         #expect(text.contains("| 2026-09-23 | metric | 1.0 42 | 0 | 0 | 0 | 0 | 0 | 1 / 3 | 7 |"))
         #expect(text.contains("- Device: iPhone18,1, iOS 26.0"))
-        #expect(text.contains("ModelEngine 2.9.0"))
+        #expect(text.contains("ModelEngine \(ModelEngine.version)"))
+        #expect(text.contains("| heartRate | com.apple.health.(device) | appleWatch | yes | Watch7,5 | Watch | 3 |"))
+        #expect(text.contains("| walkingSpeed | (third-party app) | other | no | - | - | - |"))
+        #expect(text.contains("| stepCount | (other) | iPhone | yes |"))
     }
 
     @Test("后台刷新计数：开始与成败分记，没记成败的算 unfinished；解不开按初值")

@@ -1,4 +1,5 @@
 import Foundation
+import HealthKitSource
 import Ingestion
 
 /// 脱敏诊断报告的全部输入（`DiagnosticsCollector` 从库与 App Group 取来，`DiagnosticsReportBuilder` 只从这里取白名单字段）。
@@ -33,6 +34,9 @@ public struct DiagnosticsInputs: Sendable, Equatable {
     /// 最近的 MetricKit 载荷摘要（最新在前）与存着的总数。
     public var metricKit: [MetricKitPayloadSummary] = []
     public var metricKitStored = 0
+    /// HealthKit 来源的分类与近 7 天有样本的天数（实地核对 1，`HealthKitSource.sourceReport`）；nil = 没取到（来源缓存没刷上、锁屏）。
+    /// 行里只有量名、脱敏后的来源写法、分类、型号标识与计数。
+    public var healthSources: [HealthSourceReportRow]?
 
     public init(environment: DiagnosticsEnvironment, generatedOn: String, versions: [String: String], schemaVersion: String) {
         self.environment = environment

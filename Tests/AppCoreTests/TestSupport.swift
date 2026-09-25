@@ -71,8 +71,10 @@ enum Fixture {
         day0.addingTimeInterval(Double(day) * 86_400 + hour * 3_600)
     }
 
-    static let watch = SourceDescriptor(bundleIdentifier: "com.apple.health.ABC", name: "Apple Watch")
-    static let phone = SourceDescriptor(bundleIdentifier: "com.apple.Health", name: "iPhone")
+    static let watch = SourceDescriptor(bundleIdentifier: "com.apple.health.ABC", name: "Apple Watch", productType: "Watch7,5", deviceModel: "Watch")
+    static let phone = SourceDescriptor(
+        bundleIdentifier: "com.apple.health.PHONE", name: "iPhone", productType: "iPhone17,1", deviceModel: "iPhone"
+    )
 
     /// 35 岁男 k = 48/45 的黄金阶梯（Task 5 / Task 8 夹具）。
     static let ladder = MicrolifeLadder(

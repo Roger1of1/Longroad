@@ -151,8 +151,8 @@ struct SyntheticUserTests {
                 }
             case .sleepIrregularity:
                 #expect(null[late].onset != injected[late].onset || u.nights[late].noise.irregularity == 0)
-            case .restingHeartRateRise:
-                Issue.record("慢变化场景不注入 RHR 上升（它单独成场景）")
+            case .restingHeartRateRise, .hrvDecline:
+                Issue.record("慢变化场景不注入 RHR 上升与 HRV 下降（它们单独成场景）")
             }
         }
     }
@@ -190,6 +190,34 @@ struct SyntheticUserTests {
         #expect(change.amount(atNight: change.startNight + 55) == change.total)
         // 回放太短放不下（开始 + 112 夜检出窗）就不注入。
         #expect(EffectSchedule.restingHeartRateRise(for: user(2, days: 300)).isEmpty)
+    }
+
+    @Test("缓慢 HRV 下降注入（实地核对 1 的追加验证 (b)）：一次、第 236–264 夜开始；开始前逐夜相同；ln rMSSD 按 −0.12 / 56 每夜爬坡、8 周后 −0.12 保持，其余通道一夜不动")
+    func hrvDeclineRamps() throws {
+        let u = user(2, days: 800)
+        let effects = EffectSchedule.hrvDecline(for: u)
+        #expect(effects.count == 1)
+        guard case .slow(let change) = try #require(effects.first) else {
+            Issue.record("应是慢变化")
+            return
+        }
+        #expect(change.kind == .hrvDecline)
+        #expect((236...264).contains(change.startNight))
+        #expect(change.rampDays == 56 && change.total == -0.12)
+        #expect(EffectSchedule.effects(for: .hrvDecline, user: u) == effects)
+        let null = PhysiologyModel.observe(user: u, effects: [])
+        let injected = PhysiologyModel.observe(user: u, effects: effects)
+        #expect(Array(null[..<change.startNight]) == Array(injected[..<change.startNight]))
+        for night in change.startNight..<(change.startNight + 120) {
+            let expected = change.amount(atNight: night)
+            #expect(abs(log(injected[night].hrvRMSSD) - log(null[night].hrvRMSSD) - expected) < 1e-9, "第 \(night) 夜")
+            #expect(injected[night].restingHeartRate == null[night].restingHeartRate)
+            #expect(injected[night].respiratoryRate == null[night].respiratoryRate)
+            #expect(injected[night].skinTemp == null[night].skinTemp)
+            #expect(injected[night].isRecorded == null[night].isRecorded)
+        }
+        #expect(change.amount(atNight: change.startNight + 55) == change.total)
+        #expect(EffectSchedule.hrvDecline(for: user(2, days: 300)).isEmpty)
     }
 
     @Test("数据口径：只有噪声时饮酒不改 RHR、没有缺失；RHR 不取整时保留小数；Apple 窗生产口径只含起床那一天（≤ 18 h），旧口径跨多天累加")

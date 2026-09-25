@@ -1,4 +1,5 @@
 import Foundation
+import Ingestion
 import ModelEngine
 import Storage
 import VitalsCore
@@ -75,7 +76,7 @@ enum CoverageSection {
             dailies.last.map { InspectFormat.timestamp($0.windowStart, offset: offset) } ?? "—",
             "有步数 \(dailies.filter { $0.steps != nil }.count)、步速 \(dailies.filter { $0.walkingSpeed != nil }.count)、"
                 + "VO2 max \(dailies.filter { $0.vo2Max != nil }.count)、站立 \(dailies.filter { $0.standHours != nil }.count)、"
-                + "心率桶数 \(dailies.filter { $0.heartSampleCount != nil }.count)；时间取窗口起点（睡醒）"
+                + heartNote(dailies) + "；时间取窗口起点（睡醒）"
                 + multiDayNote(multiDay),
         ])
 
@@ -109,6 +110,17 @@ enum CoverageSection {
         count > 0
             ? "；⚠ 窗长 > \(InspectFormat.number(DayBoundary.maximumDaytimeLength / 3_600, 0)) h 的旧口径多日窗 \(count) 条（建行按缺失步数与站立，等回填的口径修订重拉）"
             : ""
+    }
+
+    /// 心率桶与日间 RHR（实地核对 1）：「心率桶数」字段在读得到手表来源时恒有值，**0 也算有**——只数字段非空会把「整天一个桶都没有」
+    /// 读成「每天都有心率」。这里分开写：字段有值的条数、桶数 > 0 的天数（手表那天记过心率）、≥ `DataQualityAssessor.minimumHeartBuckets`
+    ///（约 10 h 佩戴）的天数，以及有日间 RHR 终值的天数（Apple 要有当天的心率才算得出它）。
+    static func heartNote(_ dailies: [AppleDailyRecord]) -> String {
+        let read = dailies.filter { $0.heartSampleCount != nil }.count
+        let worn = dailies.filter { ($0.heartSampleCount ?? 0) > 0 }.count
+        let fullDay = dailies.filter { ($0.heartSampleCount ?? 0) >= DataQualityAssessor.minimumHeartBuckets }.count
+        let resting = dailies.filter { $0.restingHeartRate != nil }.count
+        return "心率桶读到 \(read)（其中 > 0 的 \(worn) 天、≥ \(DataQualityAssessor.minimumHeartBuckets) 桶的 \(fullDay) 天）、日间 RHR \(resting)"
     }
 
     /// recovery 原始行比挂上周期的多时注明（孤儿行：库里没有对应周期）。

@@ -26,6 +26,11 @@ public enum EffectSchedule {
     /// 睡眠 RHR 缓慢上升的速度，bpm/日（控制者裁定 R4-5-1 的注入：+0.1 bpm/日、持续 8 周，累计 +5.6 bpm，
     /// 约 2.8 倍 MCID 2 bpm、3 倍真实量级噪声下的 MDC95_week ≈ 1.8）。
     public static let restingHeartRateRisePerDay = 0.1
+    /// ln rMSSD 缓慢下降的开始夜（± 14 夜抖动）：与 VO2 同一时点，带早已建立、长期层已启用。
+    static let hrvDeclineStart = 250
+    /// ln rMSSD 缓慢下降的 8 周总量（实地核对 1 的追加验证 (b)，控制者给的量级）：−0.12 ln ≈ rMSSD 下降 11%，约 1.6 倍带宽下限 0.06 的两倍、
+    /// 规格 6.5 单夜 MDC95 0.23 的一半——单夜看不出、只能靠多周的趋势看出来的那种变化。
+    public static let hrvDeclineTotal = -0.12
 
     /// 急性注入：感染与疫苗交替。感染 4–9 夜，峰值 RHR +4…9 bpm、呼吸率 +0.8…2.0、皮温 +0.3…0.8 °C、ln rMSSD −0.15…−0.40；
     /// 疫苗 3 夜（1、0.75、0.3），峰值 RHR +3.5…6.5、呼吸率 +0.5…1.2、皮温 +0.3…0.7、ln rMSSD −0.15…−0.35。
@@ -98,6 +103,14 @@ public enum EffectSchedule {
         return change.startNight + slowTailNights < user.nights.count ? [.slow(change)] : []
     }
 
+    /// ln rMSSD 缓慢下降注入：一次，−0.12 ln 在 8 周里线性爬坡后保持。只动 ln rMSSD（`EffectLoad`）。抖动取法同 `restingHeartRateRise`。
+    public static func hrvDecline(for user: SyntheticUser) -> [InjectedEffect] {
+        var g = generator(for: user)
+        let jitter = g.integer(-14, 14)
+        let change = SlowChange(kind: .hrvDecline, startNight: hrvDeclineStart + jitter, rampDays: slowRampDays, total: hrvDeclineTotal)
+        return change.startNight + slowTailNights < user.nights.count ? [.slow(change)] : []
+    }
+
     /// 某场景要注入的效应（空跑为空）。
     public static func effects(for scenario: ReplayScenario, user: SyntheticUser) -> [InjectedEffect] {
         switch scenario.effects {
@@ -105,6 +118,7 @@ public enum EffectSchedule {
         case .acute: acute(for: user)
         case .slow(let magnitude): slow(for: user, magnitude: magnitude)
         case .restingHeartRateRise: restingHeartRateRise(for: user)
+        case .hrvDecline: hrvDecline(for: user)
         }
     }
 

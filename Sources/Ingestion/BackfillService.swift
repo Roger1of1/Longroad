@@ -54,13 +54,18 @@ import WhoopClient
 /// 1. **白天窗口径**：`DayBoundary.daytimeWindow` 加了起床后 18 h 上限（没戴 WHOOP 的夜让周期延长，旧窗跨两三个白天、步数翻倍）。
 ///    回填第 2 步本来就按「窗口与现行不同」重拉（`BackfillPlanner.dailyTargets`）；修订把库里全部已闭合周期里窗口不同的日聚合
 ///    按现行窗重拉（`BackfillProgress.dailyWindowRevision`）。
-/// 2. **日间静息心率**：阶段 4 Task 6 起日聚合带 Apple 日间 RHR 终值（跨源一致性检查用），之前落库的记录没有。回填窗内缺它的
+/// 2. **来源分类**（实地核对 1）：iPhone 与手表改按样本上的设备分（`SourceAllowlist`）——真机上两者的来源都是 `com.apple.health.<UUID>`，
+///    之前 iPhone 的步速被判成手表而被挡掉。库里**全部**日聚合按原窗口整条重读一次（`BackfillPlanner.appleSourceTargets`，
+///    `BackfillProgress.appleSourceRevision`）。只读本机 HealthKit，不发 WHOOP 请求。按（窗起点, 周期号）的固定顺序读，每读完一段把
+///    断点记进进度（`appleSourceCursor`）：锁屏打断后下次从断点接着读，不从头再来；重读已读过的只会是 `.unchanged`。
+/// 3. **日间静息心率**：阶段 4 Task 6 起日聚合带 Apple 日间 RHR 终值（跨源一致性检查用），之前落库的记录没有。回填窗内缺它的
 ///    日聚合按原窗口重拉一次（`BackfillPlanner.restingHeartRateTargets`，`BackfillProgress.restingHeartRateRevision`），
-///    跨源一致性不必再等 28 天攒数。在第 1 项之后做：窗口改过的记录重拉时已经带上了 RHR，不再拉第二遍。
+///    跨源一致性不必再等 28 天攒数。在第 1 项之后做：窗口改过的记录重拉时已经带上了 RHR，不再拉第二遍；同一趟里做了第 2 项的，
+///    全部日聚合刚整条重读过，这一项直接记版本、不再拉。
 ///
-/// 锁屏、来源缓存未就绪 → 已读到的落库、不记版本，下次接着做（只重拉仍不合现行的）。任一项重拉有变化就记「待重放」，两项都读完后
-/// 全量重放**一次**、作废本周周更估计（与第 3 步同一个入口：日常的增量推进看不见更早行的变化；只有 RHR 变了时重放本身不必要——
-/// RHR 不进行、不进引擎——但顺带让下一次结算用上新的跨源判定，一次性的代价可以接受），最后记下两项的版本。
+/// 锁屏、来源缓存未就绪 → 已读到的落库、不记版本，下次接着做（只重拉仍不合现行的；第 2 项从断点接着读）。任一项重拉有变化就记「待重放」，
+/// 各项都读完后全量重放**一次**、作废本周周更估计（与第 3 步同一个入口：日常的增量推进看不见更早行的变化；只有 RHR 变了时重放本身不必要——
+/// RHR 不进行、不进引擎——但顺带让下一次结算用上新的跨源判定，一次性的代价可以接受），最后记下各项的版本。
 /// 修订不挡追赶（`isFinished` 不变），没有引擎或重放抛错时留着「待重放」、下次只补重放。
 ///
 /// 年龄账本：回填把开始早于 `_ageWeekly` 账本边界的周期写进库，下次周更 `AgeService.verifiedLedger` 数行数对不上会自己整表重建；
@@ -177,6 +182,8 @@ public actor BackfillService: BackfillGating {
             progress.catchUpFloor = floor
             progress.dailyWindowRevision = previous.dailyWindowRevision
             progress.restingHeartRateRevision = previous.restingHeartRateRevision
+            progress.appleSourceRevision = previous.appleSourceRevision
+            progress.appleSourceCursor = previous.appleSourceCursor
             try await save(progress)
             logger.notice("解锁补齐：回填重开，窗口起点 \(progress.windowStart.formatted(.iso8601), privacy: .public)")
             return true
@@ -211,10 +218,13 @@ public actor BackfillService: BackfillGating {
                     try await backfillWorkouts(&progress, at: started)
                 }
                 guard progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision
+                        || progress.appleSourceRevision != BackfillPlanner.appleSourceRevision
                         || progress.restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision else { return idle }
                 guard let revised = try await reviseDailies(&progress, engine: engine, at: started) else { return idle }
-                return revised.windows + revised.restingHeartRates > 0
-                    ? .revisedDailies(windows: revised.windows, restingHeartRates: revised.restingHeartRates)
+                return revised.windows + revised.restingHeartRates + revised.appleSources > 0
+                    ? .revisedDailies(
+                        windows: revised.windows, restingHeartRates: revised.restingHeartRates, appleSources: revised.appleSources
+                    )
                     : idle
             case .whoop, .health, .replay: break
             }
@@ -475,11 +485,13 @@ public actor BackfillService: BackfillGating {
 
     // MARK: - 第 2 步：HealthKit 日聚合
 
-    /// 这一遍读到的日聚合（按目标顺序）、失败数、延后的原因（锁屏 / 来源缓存未就绪）。
+    /// 这一遍读到的日聚合（按目标顺序）、失败数、延后的原因（锁屏 / 来源缓存未就绪）、从头连续读完（成功或失败）的目标数。
     private struct DailyReads {
         var records: [AppleDailyRecord] = []
         var failures = 0
         var deferral: (issue: BackfillIssue, detail: String)?
+        /// 目标从下标 0 起连续读完（成功，或读失败但不是延后）的个数：延后时并发在飞的几个可能越过第一个没读成的，断点只能记到连续段的末尾。
+        var completedPrefix = 0
     }
 
     /// 返回 true = 这一遍跑完（失败的周期计数、不重试）；false = 延后（已读到的照样落库，下一遍只查还没有日聚合的周期）。
@@ -547,6 +559,12 @@ public actor BackfillService: BackfillGating {
             }
         }
         var reads = DailyReads(deferral: deferral)
+        // 连续段止于第一个没结果的、或因锁屏 / 缓存未就绪没读成的（它下次要重读，断点不能越过它）。
+        reads.completedPrefix = results.firstIndex { result in
+            guard let result else { return true }
+            if case .failure(let error) = result { return Self.deferral(for: error) != nil }
+            return false
+        } ?? results.count
         for result in results {
             switch result {
             case .success(let record):
@@ -624,8 +642,9 @@ public actor BackfillService: BackfillGating {
     /// 未就绪、没有引擎、重放抛错），已做的部分存进进度，下次触发接着做。
     private func reviseDailies(
         _ progress: inout BackfillProgress, engine: (any EngineRunning)?, at timestamp: Date
-    ) async throws -> (windows: Int, restingHeartRates: Int)? {
+    ) async throws -> (windows: Int, restingHeartRates: Int, appleSources: Int)? {
         let windowsPending = progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision
+        let sourcesPending = progress.appleSourceRevision != BackfillPlanner.appleSourceRevision
         let restingPending = progress.restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision
         if windowsPending {
             let cycles = try await store.cycles(from: .distantPast, to: .distantFuture)
@@ -640,7 +659,18 @@ public actor BackfillService: BackfillGating {
                 return nil
             }
         }
-        if restingPending {
+        if sourcesPending {
+            let targets = BackfillPlanner.appleSourceTargets(
+                dailies: try await store.appleDailies(from: .distantPast, to: .distantFuture), after: progress.appleSourceCursor
+            )
+            guard try await refetch(
+                targets, into: &progress, counter: \.appleSourcesRevised, label: "来源分类重读", at: timestamp, advancesCursor: true
+            ) else {
+                return nil
+            }
+        }
+        // 同一趟里刚把全部日聚合整条重读过（第 2 项）：缺 RHR 的就是真没有，不再拉第二遍。
+        if restingPending && !sourcesPending {
             let window = BackfillPlanner.window(endingAt: timestamp)
             let missing = BackfillPlanner.restingHeartRateTargets(
                 dailies: try await store.appleDailies(from: window.lowerBound, to: .distantFuture), now: timestamp
@@ -667,19 +697,25 @@ public actor BackfillService: BackfillGating {
             progress.dailyWindowReplayPending = nil
         }
         if windowsPending { progress.dailyWindowRevision = BackfillPlanner.dailyWindowRevision }
+        if sourcesPending {
+            progress.appleSourceRevision = BackfillPlanner.appleSourceRevision
+            progress.appleSourceCursor = nil
+        }
         if restingPending { progress.restingHeartRateRevision = BackfillPlanner.restingHeartRateRevision }
         try await save(progress)
         return (
             windows: windowsPending ? progress.dailyWindowsRevised ?? 0 : 0,
-            restingHeartRates: restingPending ? progress.restingHeartRatesRevised ?? 0 : 0
+            restingHeartRates: restingPending ? progress.restingHeartRatesRevised ?? 0 : 0,
+            appleSources: sourcesPending ? progress.appleSourcesRevised ?? 0 : 0
         )
     }
 
     /// 修订的一项：重拉 `targets`、落库，有变化的条数累加进 `counter` 并记「待重放」。返回 false = 延后（锁屏、来源缓存未就绪；
     /// 已读到的照样落库、进度已存）。读失败的周期不重试（与回填第 2 步同一处理）。
+    /// `advancesCursor`（来源分类重读）：把从头连续读完的最后一个目标记成断点（`BackfillProgress.appleSourceCursor`），延后之后从它之后接着读。
     private func refetch(
         _ targets: [(cycleID: CycleID, window: Range<Date>)], into progress: inout BackfillProgress,
-        counter: WritableKeyPath<BackfillProgress, Int?>, label: String, at timestamp: Date
+        counter: WritableKeyPath<BackfillProgress, Int?>, label: String, at timestamp: Date, advancesCursor: Bool = false
     ) async throws -> Bool {
         guard !targets.isEmpty else { return true }
         let reads = await readDailies(targets)
@@ -690,6 +726,10 @@ public actor BackfillService: BackfillGating {
         if changed > 0 {
             progress[keyPath: counter] = (progress[keyPath: counter] ?? 0) + changed
             progress.dailyWindowReplayPending = true
+        }
+        if advancesCursor, reads.completedPrefix > 0 {
+            let last = targets[reads.completedPrefix - 1]
+            progress.appleSourceCursor = BackfillDailyCursor(windowStart: last.window.lowerBound, cycleID: last.cycleID)
         }
         logger.notice(
             "\(label, privacy: .public)：\(targets.count, privacy: .public) 条日聚合待重拉，读到 \(reads.records.count, privacy: .public) 条、有变化 \(changed, privacy: .public) 条"

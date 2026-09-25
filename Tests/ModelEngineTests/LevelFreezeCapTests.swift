@@ -28,8 +28,9 @@ struct LevelFreezeCapTests {
         )
     }
 
-    /// 缓慢上升夹具在 L = ∞ 上的整份指纹（2.8.0 源码）与九个无回归块特征的指纹（2.7.0 源码 4f27b38，修法之前），见 `unboundedMatchesTwoPointSix`。
-    private static let unboundedFingerprint: UInt64 = 7_391_842_576_680_021_059
+    /// 缓慢上升夹具在 L = ∞ 上的整份指纹（2.10.0 源码；2.8.0–2.9.0 是 7_391_842_576_680_021_059，R-F1 的 SWC 带每日重算改了其中的
+    /// `band` 与 `swc`）与九个无回归块特征的指纹（2.7.0 源码 4f27b38，修法之前；不含带，R-F1 不动它），见 `unboundedMatchesTwoPointSix`。
+    private static let unboundedFingerprint: UInt64 = 7_445_242_546_659_505_794
     private static let unboundedWithoutRegressionTwoPointSeven: UInt64 = 13_078_778_261_321_384_991
 
     private func sleepRHRFindings(_ outputs: [DailyEngineOutput]) -> [LongTermFinding] {
@@ -45,7 +46,7 @@ struct LevelFreezeCapTests {
     /// 正改了它的数值。「L = ∞ 的冻结规则仍是 2.6.0 的」改由九特征指纹钉住：没有回归块的九个特征（含冻结期不更新水平的呼吸率、皮温、
     /// SpO2）只读冻结信号、不读有回归块的两个键，它们的指纹等于 2.7.0 源码（4f27b38）在 L = ∞ 上算出的值——而 2.7.0 在 L = ∞ 上与
     /// 2.6.0 逐位相同（上面的旧常量）。
-    @Test("L = ∞（不设上限）的冻结规则与 2.6.0 相同：九个无回归块特征的指纹等于 2.7.0（= 2.6.0）源码的值，整份指纹是 2.8.0 的；水平从第 219 天冻到末尾，长期层一次不报")
+    @Test("L = ∞（不设上限）的冻结规则与 2.6.0 相同：九个无回归块特征的指纹等于 2.7.0（= 2.6.0）源码的值，整份指纹是 2.10.0 的；水平从第 219 天冻到末尾，长期层一次不报")
     func unboundedMatchesTwoPointSix() throws {
         let result = replay(slowRise, cap: nil)
         let whole = try EngineFingerprint.of(result)

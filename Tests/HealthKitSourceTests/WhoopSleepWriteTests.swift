@@ -8,7 +8,10 @@ import VitalsCore
 struct WhoopSleepWriteTests {
 
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
-    private let watch = SourceDescriptor(bundleIdentifier: "com.apple.health.A1B2C3D4-0000-1111-2222-333344445555", name: "Apple Watch")
+    private let watch = SourceDescriptor(
+        bundleIdentifier: "com.apple.health.A1B2C3D4-0000-1111-2222-333344445555", name: "Apple Watch",
+        productType: "Watch7,5", deviceModel: "Watch"
+    )
     private let whoop = SourceDescriptor(bundleIdentifier: SourceAllowlist.whoopBundle, name: "WHOOP")
 
     @Test("hasRecentWhoopSleepWrite：谓词只带 WHOOP 来源（sleepAnalysis 类别），不走来源缓存")
@@ -61,7 +64,9 @@ struct WhoopSleepWriteTests {
         #expect(await fake.lastSamplesRange == from..<now)
         #expect(await fake.lastSamplesSources == [watch])
 
-        let phoneOnly = FakeHealthQuerying(availableSources: [SourceDescriptor(bundleIdentifier: SourceAllowlist.iPhoneBundle, name: "iPhone")])
+        let phoneOnly = FakeHealthQuerying(availableSources: [SourceDescriptor(
+            bundleIdentifier: "com.apple.health.PHONE", name: "iPhone", productType: "iPhone17,1", deviceModel: "iPhone"
+        )])
         await phoneOnly.setSamples(samples)
         let noWatch = HealthKitSource(querying: phoneOnly)
         try await noWatch.refreshSourceCache()

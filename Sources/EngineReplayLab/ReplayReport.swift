@@ -5,9 +5,9 @@ import ModelEngine
 /// 原因分析与建议参数是人写的，放在标记之外，重跑命令不会覆盖。
 public enum ReplayReport {
 
-    /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，第 10 节是 2.3.0，第 11 节是 2.7.0，都冻结：
-    /// 现行引擎已经复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限、部分更新的修法先后进了引擎）。
-    /// 重跑只写最新一节（第 12 节）。
+    /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，第 10 节是 2.3.0，第 11 节是 2.7.0，第 12 节是 2.8.0，
+    /// 都冻结：现行引擎已经复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限、部分更新的修法、
+    /// SWC 带每日 28 日滚动先后进了引擎）。重跑只写最新一节（第 13 节）。
     public enum Section: Sendable, CaseIterable {
         /// 第 8 节：2026-09-23，ModelEngine 2.1.0。只留作历史，命令行不再写它。
         case preAdoption
@@ -19,8 +19,10 @@ public enum ReplayReport {
         ///（它的睡眠 RHR 数字带着 `.regressionOnly` 的数值失效）。
         case freezeCap
         /// 第 12 节：`.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，2.8.0 起）之后的生产引擎重跑。
-        /// 命令行的 `--output` 写这里。
+        /// 只留作历史，命令行不再写它（它的 SWC 带是每 28 天以 60 日窗重算一次）。
         case partialUpdateFix
+        /// 第 13 节：SWC 带建立后每天以最近 28 行重算（实地核对 1，裁定 R-F1，2.10.0 起）之后的生产引擎重跑。命令行的 `--output` 写这里。
+        case swcDailyRolling
 
         public var beginMarker: String {
             switch self {
@@ -29,6 +31,7 @@ public enum ReplayReport {
             case .r4Aligned: "<!-- replay-results-r4-aligned:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .freezeCap: "<!-- replay-results-freeze-cap:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .partialUpdateFix: "<!-- replay-results-partial-update:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .swcDailyRolling: "<!-- replay-results-swc-rolling:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -39,10 +42,12 @@ public enum ReplayReport {
             case .r4Aligned: "<!-- replay-results-r4-aligned:end -->"
             case .freezeCap: "<!-- replay-results-freeze-cap:end -->"
             case .partialUpdateFix: "<!-- replay-results-partial-update:end -->"
+            case .swcDailyRolling: "<!-- replay-results-swc-rolling:end -->"
             }
         }
 
-        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…，与第 8 节的「A.」…分开。
+        /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…、第 13 节「13.A.」…，
+        /// 与第 8 节的「A.」…分开。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
@@ -50,12 +55,13 @@ public enum ReplayReport {
             case .r4Aligned: "10."
             case .freezeCap: "11."
             case .partialUpdateFix: "12."
+            case .swcDailyRolling: "13."
             }
         }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
-    public static func embed(_ generated: String, into document: String, section: Section = .partialUpdateFix) -> String {
+    public static func embed(_ generated: String, into document: String, section: Section = .swcDailyRolling) -> String {
         guard let begin = document.range(of: section.beginMarker),
               let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
             return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
@@ -64,7 +70,7 @@ public enum ReplayReport {
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String, section: Section = .partialUpdateFix) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .swcDailyRolling) -> String {
         let out = sections(results, command: command)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
@@ -86,6 +92,8 @@ public enum ReplayReport {
         out += freezeCapProtection(results)
         out += freezeCapIntact(results)
         out += featureOutages(results)
+        out += slopeTiers(results)
+        out += hrvDecline(results)
         return out
     }
 
@@ -298,7 +306,8 @@ public enum ReplayReport {
         return "### G. 有效应：检出率与检出延迟\n\n"
             + table(["效应", "场景", "次数", "检出率", "95% 区间", "同窗背景", "延迟中位（四分位）", "R2 黄", "R3 撤销"], rows)
             + "\n检出判据：感染 / 疫苗 = 确认层红色（窗 = 簇首夜至簇末 + 2 夜 / 首夜起 6 夜）；VO2 = 长期层 VO2 max 恶化发现；"
-            + "步数 = 行为层步数发现；作息 = 行为层睡眠中点 SD 发现；睡眠 RHR 缓慢上升 = 长期层睡眠 RHR 恶化发现"
+            + "步数 = 行为层步数发现；作息 = 行为层睡眠中点 SD 发现；睡眠 RHR 缓慢上升 = 长期层睡眠 RHR 恶化发现；"
+            + "ln rMSSD 缓慢下降 = 周报里出现任何一条发现（长期层恶化或行为层；两层都没有 ln rMSSD 通道，见 Q 表）"
             + "（慢变化的窗 = 开始后 112 夜）。同窗背景 = 成对空跑在同一窗口同一判据命中的比例；"
             + "延迟从效应首夜算，单位夜（0 = 首夜当晚）。95% 区间是 Wilson 区间，把每个效应当独立样本；同一用户的几次效应相关，"
             + "真实区间略宽。\n\n"
@@ -560,6 +569,63 @@ public enum ReplayReport {
             + "\n失效 = 该特征的 DLM 至少一天没有输出（R-2-2 拒掉一步：滤波结果或更新后状态含非有限值、水平方差为负，状态回退到步前）——"
             + "第 11.3 节的判定口径（L 表最后一列、N 表的「数值完好」同一判据）。缺席天数占比 = 没有输出的天数 ÷ 引擎推进的天数。"
             + "有回归块的只有睡眠 RHR 与 ln rMSSD，TRAINING 夜与确认层冻结期对它们做 `.regressionOnly` 部分更新（R4-5-2 修的正是这条路）。\n\n"
+    }
+
+    /// P 表（实地核对 1，R-F1）：空假设各口径下一眼坡度的档位分布、Care 连续段、Care 直接跳 Go 的次数，与动作 D 的两个 HRV 来源的频率。
+    static func slopeTiers(_ results: ReplayResults) -> String {
+        let scenarios = results.configuration.scenarios.filter(\.isNull)
+        let rows = scenarios.map { scenario -> [String] in
+            let tally = results.slopeTiers(scenario)
+            let runs = tally.longestCareRuns.sorted().map(Double.init)
+            let perYear = { (count: Int) in NullTally.rate(count, perDays: tally.swcDays) }
+            return [
+                scenario.title,
+                percent(tally.share(.go)), percent(tally.share(.steady)), percent(tally.share(.care)), percent(tally.share(.recover)),
+                percent(tally.swcDays > 0 ? Double(tally.missingTierDays) / Double(tally.swcDays) : nil),
+                "\(fixed(quantile(runs, 0.5), 0)) / \(fixed(quantile(runs, 0.9), 0)) / \(fixed(runs.last, 0))",
+                fixed(perYear(tally.careRunsAtLeastWeek), 1),
+                fixed(perYear(tally.careToGo), 1),
+                fixed(perYear(tally.hrvBelowBandDays), 1), fixed(perYear(tally.hrvDailyDropDays), 1), fixed(perYear(tally.hrvEitherDays), 1),
+            ]
+        }
+        return "### P. 一眼坡度的档位与动作 D 的 HRV 来源（空假设；实地核对 1，裁定 R-F1）\n\n"
+            + table(
+                [
+                    "场景", "Go 平地", "Steady 缓坡", "Care 上坡", "Recover 陡坡", "缺档", "每人最长 Care 段：中位 / P90 / 最长（天）",
+                    "≥ 7 天的 Care 段 / 激活人年", "Care 直接跳 Go / 激活人年", "D·带下 天 / 激活人年", "D·单夜骤降 天 / 激活人年",
+                    "D·两者任一 天 / 激活人年",
+                ],
+                rows
+            )
+            + "\n只数 SWC 带层激活的天（首个打分日 + 28 天起）。档位与结算同一条链（`StatusItem.tier`）：急性黄或确认红 → Recover，其余按 7 日均值"
+            + "相对带的位置（带下 Care、带内 Steady、带上 Go）；TRAVEL、未打分、7 日均值不可评估的日子缺档（画面取缓坡虚线）。"
+            + "Care 段 = 相邻 SWC 激活日连续为 Care；Care 直接跳 Go = 前一个激活日是 Care、当天是 Go（带中心跳变的台阶）。"
+            + "动作 D 的来源与 `TriggerEvaluator` 同一判据：带下 = 带位置 below；单夜骤降 = Kiviniemi 日级触发且当夜 d_t(ln rMSSD) ≤ −0.23（R-A5）；"
+            + "第三个来源（前两天 strain ≥ 个人 P90）与带无关，不在表里。D 真正出现还要过急性限制与冷却（规格 8.3），这里是来源成立的天数。\n\n"
+    }
+
+    /// Q 表（实地核对 1 的追加验证 (b)）：ln rMSSD 缓慢下降 −0.12 × 8 周，带这一路还剩多少 Care、长期层或周报接没接住。
+    static func hrvDecline(_ results: ReplayResults) -> String {
+        let declines = results.hrvDeclines
+        guard !declines.isEmpty else { return "" }
+        let ramp = declines.map(\.ramp).reduce(HRVDeclineOutcome.Share(), +)
+        let hold = declines.map(\.hold).reduce(HRVDeclineOutcome.Share(), +)
+        let nullRamp = declines.map(\.nullRamp).reduce(HRVDeclineOutcome.Share(), +)
+        let nullHold = declines.map(\.nullHold).reduce(HRVDeclineOutcome.Share(), +)
+        let outcomes = results.effectOutcomes.filter { $0.kind == .hrvDecline }
+        let caught = outcomes.filter(\.detected).count
+        let background = outcomes.filter(\.backgroundHit).count
+        let interval = wilsonInterval(successes: caught, total: outcomes.count)
+        let rows: [[String]] = [
+            ["爬坡 8 周（开始后第 0–55 夜）", percent(ramp.fraction), percent(nullRamp.fraction), "\(ramp.swcDays)"],
+            ["保持 8 周（第 56–111 夜）", percent(hold.fraction), percent(nullHold.fraction), "\(hold.swcDays)"],
+        ]
+        return "### Q. ln rMSSD 缓慢下降（−0.12 × 8 周）：带还看得见多少、长期层或周报接没接住\n\n"
+            + table(["窗口", "注入跑：Care 占 SWC 激活日", "成对空跑：Care 占比", "SWC 激活日数"], rows)
+            + "\n长期层或周报接住（窗内任何一条长期层恶化或行为层发现，即周报的候选）：\(caught) / \(outcomes.count) = \(percent(outcomes.isEmpty ? nil : Double(caught) / Double(outcomes.count)))"
+            + (interval.map { "（95% 区间 \(percentRange($0))）" } ?? "")
+            + "；成对空跑同窗同判据 \(background) / \(outcomes.count) = \(percent(outcomes.isEmpty ? nil : Double(background) / Double(outcomes.count)))。"
+            + "长期层只评估 VO2 max、步速、睡眠 RHR，行为层只看步数与睡眠中点 SD，都没有 ln rMSSD 通道：接住的比例要对照成对空跑的背景看（两者相当 = 只是背景发现碰巧落在窗里）。\n\n"
     }
 
     /// 延迟中位（四分位），单位夜；没有检出为「—」。

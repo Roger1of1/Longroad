@@ -34,24 +34,23 @@ public enum SWCBand {
         return SWCStep(position: position, rolling7Mean: rolling, kiviniemiDailyTrigger: trigger)
     }
 
-    /// 一步从 t 往回会读到的最远距离:重算窗 `rows[max(0, t−60)..<t]`(建立窗 28、Kiviniemi 10、7 日均值、连降 2 天都在其内)。
+    /// 一步从 t 往回会读到的最远距离:建立窗与重算窗都是 `rows[t−28..<t]`(R-F1;Kiviniemi 10、7 日均值、连降 2 天都在其内)。
     /// 硬件更换下界只在这段里找——更早的更换行比任何会被读到的夜都早。
     static let hardwareChangeLookbackDays = EngineParameters.SWC.recomputeWindowCycles
 
     // MARK: - ① 建立与重算
 
     /// 未建立:t ≥ 28 时用 `rows[t−28..<t]` 建立(t = 28 即 `rows[0..<28]`);有效夜不足则次日用滚动窗重试。
-    /// 已建立:距上次 ≥ 28 天时用 `rows[max(0, t−60)..<t]` 重算均值与带宽;有效夜不足则保留旧带、不更新
-    /// `lastRecomputeDay`,次日重试(R-11-1)。
+    /// 已建立(R-F1,实地核对 1,取代 R-1-4 的「每 28 天以 60 日窗」):**每天**用 `rows[t−28..<t]` 重算均值与带宽(不含当夜);
+    /// 有效夜不足 14 则保留旧带、不更新 `lastRecomputeDay`,次日重试(R-11-1)。
     private static func maintainBand(
         _ state: inout SWCState, rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int
     ) {
         let isEstablished = state.bandHalfWidth != nil && state.baselineMean != nil
         let window: Range<Int>
         if isEstablished {
-            // 规格 5.5「此后 60 日滚动或每 4 周重算」→ R-1-4:每 28 天用最近 60 日窗。lastRecomputeDay 缺失视为已到期。
-            let isDue = state.lastRecomputeDay.map { t - $0 >= EngineParameters.SWC.recomputeIntervalCycles } ?? true
-            guard isDue else { return }
+            // 规格 5.5「此后 60 日滚动或每 4 周重算」→ R-F1:每天滚动,窗取最近 28 行(一眼坡度量的是「今天相对最近 4 周的常态」,
+            // 更长的趋势归长期层与行为层)。
             window = max(0, t - EngineParameters.SWC.recomputeWindowCycles)..<t
         } else {
             // 规格 5.5「SD 取 4 周基线期每日值(前 28 天)」;R-11-1:建立窗滚动 rows[t−28..<t]。

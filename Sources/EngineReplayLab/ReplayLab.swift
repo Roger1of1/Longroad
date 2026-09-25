@@ -68,11 +68,14 @@ public enum ReplayLab {
         }
 
         var nullTallies: [ReplayScenario: NullTally] = [:]
+        var slopeTiers: [ReplayScenario: SlopeTierTally] = [:]
         for scenario in configuration.scenarios where scenario.isNull {
             if let trace = traces[scenario] {
                 nullTallies[scenario] = NullTally(trace: trace, user: user)
+                slopeTiers[scenario] = SlopeTierTally(trace: trace)
             }
         }
+        let hrvDeclines = traces[.hrvDecline].map { HRVDeclineOutcome.outcomes(trace: $0, nullTrace: nullTrace) } ?? []
         let cohort = user.traits.cohort
         let effectOutcomes = configuration.scenarios.filter { !$0.isNull }.flatMap { scenario -> [EffectOutcome] in
             guard let trace = traces[scenario], let paired = traces[scenario.pairedNull] else { return [] }
@@ -105,7 +108,9 @@ public enum ReplayLab {
             behaviorVariants: behaviorVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally),
             bundles: bundles(traces: traces, nullTrace: nullTrace, nullTally: nullTally, user: user),
             freezeCapVariants: freezeCapVariants(user: user, configuration: configuration, memo: &memo),
-            featureOutages: traces.mapValues(FeatureOutage.init(trace:))
+            featureOutages: traces.mapValues(FeatureOutage.init(trace:)),
+            slopeTiers: slopeTiers,
+            hrvDeclines: hrvDeclines
         )
     }
 
@@ -221,7 +226,7 @@ public enum ReplayLab {
                     case .stepsDecline, .sleepIrregularity:
                         events = DetectionEvent.nights(for: kind, in: behaviorEvents)
                         background = DetectionEvent.nights(for: kind, in: nullBehavior)
-                    case .vo2MaxDecline, .restingHeartRateRise:
+                    case .vo2MaxDecline, .restingHeartRateRise, .hrvDecline:
                         continue
                     }
                     tally.detections[EffectGroup(kind: kind, scenario: scenario), default: DetectionTally()].record(

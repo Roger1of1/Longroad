@@ -28,11 +28,12 @@ enum EngineFingerprint {
         let acuteIsYellow: Bool
         let cusumStatistic: Double
         let cusumIsRed: Bool
-        let band: BandPosition
+        /// nil = 不进指纹（`withoutSWC`）；非 nil 时编码与非可选时逐字节相同，`of` 的旧常量照样成立。
+        let band: BandPosition?
         let longTermFindings: [LongTermFinding]
         let behaviorFindings: [BehaviorFinding]
 
-        init(_ output: DailyEngineOutput) {
+        init(_ output: DailyEngineOutput, includingBand: Bool = true) {
             cycleID = output.cycleID
             dayIndex = output.dayIndex
             activeLayers = output.activeLayers
@@ -43,7 +44,7 @@ enum EngineFingerprint {
             acuteIsYellow = output.acuteIsYellow
             cusumStatistic = output.cusumStatistic
             cusumIsRed = output.cusumIsRed
-            band = output.band
+            band = includingBand ? output.band : nil
             longTermFindings = output.longTermFindings
             behaviorFindings = output.behaviorFindings
         }
@@ -86,15 +87,27 @@ enum EngineFingerprint {
     }
 
     static func of(_ result: Result) throws -> UInt64 {
+        try fingerprint(result, includingSWC: true)
+    }
+
+    /// 同 `of`，但不收 SWC 带（逐日的 `band` 与快照的 `swc`）。ModelEngine 2.10.0（裁定 R-F1）只改带的重算节奏；带不进任何别的层，
+    /// 所以这份指纹跨 2.9.0 → 2.10.0 应逐位不变（`EngineVersionFingerprintTests.everythingButTheBandMatchesTwoPointNine`）。
+    static func withoutSWC(_ result: Result) throws -> UInt64 {
+        try fingerprint(result, includingSWC: false)
+    }
+
+    private static func fingerprint(_ result: Result, includingSWC: Bool) throws -> UInt64 {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         var bytes = Data()
-        bytes.append(try encoder.encode(result.outputs.map(NumericOutput.init)))
+        bytes.append(try encoder.encode(result.outputs.map { NumericOutput($0, includingBand: includingSWC) }))
         bytes.append(try encoder.encode(result.snapshot.filters))
         bytes.append(try encoder.encode(CUSUMShape(result.snapshot.cusum)))
         bytes.append(try encoder.encode(result.snapshot.calibration))
         bytes.append(try encoder.encode(result.snapshot.acute))
-        bytes.append(try encoder.encode(result.snapshot.swc))
+        if includingSWC {
+            bytes.append(try encoder.encode(result.snapshot.swc))
+        }
         bytes.append(try encoder.encode(result.snapshot.relabels))
         bytes.append(try encoder.encode(result.snapshot.lastCalibrationDay))
         bytes.append(try encoder.encode(result.snapshot.firstScoredDay))

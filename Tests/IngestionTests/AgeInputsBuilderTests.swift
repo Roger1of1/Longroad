@@ -23,13 +23,13 @@ struct AgeInputsBuilderTests {
     /// 第 d 天的输出：sleepRHR 水平 `rhr`、步速水平 `speed`（nil 不带该特征）、两者的 d_t。
     private func output(
         day: Int, rhr: Double = 55, rhrHalfWidth: Double = 3.29, rhrDeviation: Double? = 0,
-        speed: Double? = 1.3, hrvDeviation: Double? = 0
+        speed: Double? = 1.3, speedDeviation: Double? = 0, hrvDeviation: Double? = 0
     ) -> DailyEngineOutput {
         var features: [FeatureKey: FeatureDailyOutput] = [
             .sleepRHR: feature(level: rhr, halfWidth: rhrHalfWidth, deviation: rhrDeviation),
             .lnRMSSD: feature(level: 4.0, halfWidth: 0.2, deviation: hrvDeviation),
         ]
-        if let speed { features[.walkingSpeed] = feature(level: speed, halfWidth: 0.0329, deviation: 0) }
+        if let speed { features[.walkingSpeed] = feature(level: speed, halfWidth: 0.0329, deviation: speedDeviation) }
         return DailyEngineOutput(
             cycleID: CycleID("\(day + 1)"), dayIndex: day,
             activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: false, behavior: false, swcBand: true),
@@ -62,6 +62,11 @@ struct AgeInputsBuilderTests {
         return (cycles, recoveries)
     }
 
+    /// 近 8 周里 4 个不同周有步速的日聚合（第 30、37、44、51 天）：规格 6.3「样本 ≥4 周」刚好够。
+    private var fourSpeedWeeks: [AppleDailyRecord] {
+        [30, 37, 44, 51].map { EngineFixtures.appleDaily(day: $0) }
+    }
+
     @Test("RHR 与步速来自最新一份 DLM 水平；posteriorSD = 区间半宽 ÷ 1.645")
     func rhrAndWalkingSpeedFromLatestLevel() {
         let outputs = [
@@ -69,7 +74,7 @@ struct AgeInputsBuilderTests {
             output(day: 58, rhr: 58, rhrDeviation: nil),          // 这一夜无观测
             output(day: 59, rhr: 56, rhrHalfWidth: 3.29, rhrDeviation: -1, speed: 1.4),
         ]
-        let (inputs, _) = build(outputs: outputs.shuffled())
+        let (inputs, _) = build(outputs: outputs.shuffled(), appleDailies: fourSpeedWeeks)
         let rhr = inputs.metrics[.sleepRHR]
         #expect(rhr?.value == 56)
         #expect(isApproximatelyEqual(rhr?.posteriorSD ?? -1, 2.0, tolerance: 1e-9))
@@ -85,10 +90,75 @@ struct AgeInputsBuilderTests {
     @Test("最新一份输出没有步速特征时，退回更早一份带它的输出；从没有过则不出现")
     func walkingSpeedFallsBackToLastOutputWithFeature() {
         let outputs = [output(day: 58, speed: 1.2), output(day: 59, speed: nil)]
-        let (inputs, _) = build(outputs: outputs)
+        let (inputs, _) = build(outputs: outputs, appleDailies: fourSpeedWeeks)
         #expect(inputs.metrics[.walkingSpeed]?.value == 1.2)
-        let (none, _) = build(outputs: [output(day: 59, speed: nil)])
+        let (none, _) = build(outputs: [output(day: 59, speed: nil)], appleDailies: fourSpeedWeeks)
         #expect(none.metrics[.walkingSpeed] == nil)
+    }
+
+    @Test("实地核对 1：步速一次都没观测过（DLM 每天照样给出先验水平）→ 不出现：标灰、不进中心与区间")
+    func unobservedWalkingSpeedIsGreyed() {
+        // 60 天的输出都带步速特征、水平恒为先验 1.3，但 d_t 全是 nil（没有一条样本）——实地数据上 88 / 88 天正是这样。
+        let outputs = (0..<60).map { output(day: $0, speed: 1.3, speedDeviation: nil) }
+        let (inputs, gate) = build(outputs: outputs)
+        #expect(inputs.metrics[.walkingSpeed] == nil)
+        #expect(gate.walkingSpeedWeeks == 0)
+        let contributions = BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)
+        let speed = contributions.first { $0.metric == .walkingSpeed }
+        #expect(speed?.isGreyed == true)
+        #expect(speed?.years == 0)
+    }
+
+    @Test("步速有观测但近 8 周不足 4 周有样本 → isStale（标灰、years 0、不进区间）；满 4 周照常进")
+    func sparseWalkingSpeedIsStale() {
+        let outputs = (50..<60).map { output(day: $0, speed: 1.1) }
+        let sparse = [44, 51].map { EngineFixtures.appleDaily(day: $0) }
+        let (stale, staleGate) = build(outputs: outputs, appleDailies: sparse)
+        #expect(staleGate.walkingSpeedWeeks == 2)
+        #expect(stale.metrics[.walkingSpeed]?.value == 1.1)
+        #expect(stale.metrics[.walkingSpeed]?.isStale == true)
+        let (enough, enoughGate) = build(outputs: outputs, appleDailies: fourSpeedWeeks)
+        #expect(enoughGate.walkingSpeedWeeks == 4)
+        #expect(enough.metrics[.walkingSpeed]?.isStale == false)
+    }
+
+    @Test("睡眠 RHR：一次都没观测过 → 不出现；最近一次观测在 28 行之外 → isStale；28 行之内照常")
+    func sleepRHRNeedsRecentObservation() {
+        let never = (0..<60).map { output(day: $0, rhrDeviation: nil) }
+        #expect(build(outputs: never).inputs.metrics[.sleepRHR] == nil)
+
+        // 第 31 天最后一次观测，最新一行第 59 天：59 − 31 = 28 ≥ 28 → 过期；第 32 天则 27 < 28 → 照常。
+        let old = (0..<60).map { output(day: $0, rhr: 57, rhrDeviation: $0 <= 31 ? 0.5 : nil) }
+        #expect(build(outputs: old).inputs.metrics[.sleepRHR]?.isStale == true)
+        #expect(build(outputs: old).inputs.metrics[.sleepRHR]?.value == 57)
+        let recent = (0..<60).map { output(day: $0, rhr: 57, rhrDeviation: $0 <= 32 ? 0.5 : nil) }
+        #expect(build(outputs: recent).inputs.metrics[.sleepRHR]?.isStale == false)
+    }
+
+    @Test("≥65 岁（步速权重 0.5）：从没观测过的步速先验不再推动中心值与区间；观测充足时两者都照旧")
+    func unobservedWalkingSpeedLeavesCenterAndInterval() {
+        let senior = UserProfile(sex: .male, ageYears: 70, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        func estimate(_ outputs: [DailyEngineOutput], dailies: [AppleDailyRecord]) -> BaselineAgeEstimate {
+            let (inputs, _) = AgeInputsBuilder.inputs(
+                profile: senior, settings: ProfileSettings(), outputs: outputs, scoredNights: 60, firstScoredCycleStart: nil,
+                appleDailies: dailies, vo2MaxSamples: [], sleeps: [], now: now, calendar: calendar
+            )
+            var lag = DisplayLagState()
+            return WeeklyAgeUpdater.update(&lag, inputs: inputs, gateIsCalibrating: false, weekIndex: 1)
+        }
+        // 先验水平 1.0 m/s 比参照 1.3 慢 0.3：若当成测量，按 −1.4 岁 / 0.1 m/s × w 0.5 × r 0.55 会让中心值老一岁多。
+        let prior = (0..<60).map { output(day: $0, speed: 1.0, speedDeviation: nil) }
+        let withoutSpeed = (0..<60).map { output(day: $0, speed: nil) }
+        let greyed = estimate(prior, dailies: [])
+        let absent = estimate(withoutSpeed, dailies: [])
+        #expect(greyed.delta == absent.delta)
+        #expect(greyed.interval == absent.interval)
+        #expect(greyed.contributions.first { $0.metric == .walkingSpeed }?.isGreyed == true)
+
+        let observed = (0..<60).map { output(day: $0, speed: 1.0, speedDeviation: 0) }
+        let measured = estimate(observed, dailies: fourSpeedWeeks)
+        #expect(measured.delta > absent.delta + 0.5)
+        #expect(measured.contributions.first { $0.metric == .walkingSpeed }?.isGreyed == false)
     }
 
     @Test("VO2 max 取 60 日合格样本均值，posteriorSD = 1.2/√n；61 天前与超出可信范围的样本不计；28 日无样本 → stale")

@@ -16,17 +16,55 @@ public struct HealthKitQuerying: HealthQuerying {
     ///（`HealthKitSource.refreshSourceCache()` 逐量调用）顺带回填，所以刷新来源缓存就是刷新这一层。
     /// `HKSource` 是 NS_SWIFT_SENDABLE 的不可变对象；锁是引用语义，结构体的各个副本共享同一份状态。
     private let liveSources = OSAllocatedUnfairLock<[String: [HKSource]]>(initialState: [:])
+    /// Apple 设备来源（`com.apple.health.<UUID>`）的设备，按 bundle id：一个这样的来源就是一台设备，型号不会变，探到一次就一直用
+    ///（实地核对 1，`SourceDescriptor` 的类型注释）。只存探到的；探不到的下次刷新来源时再探。
+    private let deviceSources = OSAllocatedUnfairLock<[String: SourceDescriptor]>(initialState: [:])
 
     public init(store: HKHealthStore = HKHealthStore(), calendar: Calendar = .current) {
         self.store = store
         self.calendar = calendar
     }
 
+    /// 写过该量样本的全部来源；Apple 设备来源带上设备（`productType` / `deviceModel`，探该来源最近的一条样本），其余来源不探。
     public func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
         guard let type = Self.quantityType(quantity) else { return [] }
         let sources = try await querySources(for: type)
         liveSources.withLock { $0[type.identifier] = sources }
-        return sources.map { SourceDescriptor(bundleIdentifier: $0.bundleIdentifier, name: $0.name) }
+        var descriptors: [SourceDescriptor] = []
+        for source in sources {
+            guard SourceAllowlist.isAppleDeviceBundle(source.bundleIdentifier) else {
+                descriptors.append(SourceDescriptor(bundleIdentifier: source.bundleIdentifier, name: source.name))
+                continue
+            }
+            descriptors.append(try await deviceSource(source, type: type))
+        }
+        return descriptors
+    }
+
+    /// Apple 设备来源的描述：缓存里有就用；没有就取它在 `type` 上最近的一条样本读 `sourceRevision.productType` 与 `device?.model`。
+    /// 探不到样本（`errorNoData` 或空）两个字段为 nil、不缓存（`SourceAllowlist` 判为认不出的设备，不进任何量）；其余错误照抛。
+    private func deviceSource(_ source: HKSource, type: HKSampleType) async throws -> SourceDescriptor {
+        if let cached = deviceSources.withLock({ $0[source.bundleIdentifier] }) { return cached }
+        let predicate = HKQuery.predicateForObjects(from: [source])
+        let probe: (productType: String?, deviceModel: String?)? = try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type, predicate: predicate, limit: 1,
+                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.endDate, ascending: false)]
+            ) { _, samples, error in
+                continuation.resume(with: Self.outcome(error: error, empty: nil) {
+                    samples?.first.map { (productType: $0.sourceRevision.productType, deviceModel: $0.device?.model) }
+                })
+            }
+            store.execute(query)
+        }
+        let descriptor = SourceDescriptor(
+            bundleIdentifier: source.bundleIdentifier, name: source.name,
+            productType: probe?.productType, deviceModel: probe?.deviceModel
+        )
+        if descriptor.productType != nil || descriptor.deviceModel != nil {
+            deviceSources.withLock { $0[source.bundleIdentifier] = descriptor }
+        }
+        return descriptor
     }
 
     public func sum(

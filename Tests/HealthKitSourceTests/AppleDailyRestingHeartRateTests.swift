@@ -12,9 +12,12 @@ struct AppleDailyRestingHeartRateTests {
 
     private let watch = SourceDescriptor(
         bundleIdentifier: "com.apple.health.A1B2C3D4-0000-1111-2222-333344445555",
-        name: "Roger 的 Apple Watch"
+        name: "Roger 的 Apple Watch", productType: "Watch7,5", deviceModel: "Watch"
     )
-    private let phone = SourceDescriptor(bundleIdentifier: "com.apple.Health", name: "iPhone")
+    private let phone = SourceDescriptor(
+        bundleIdentifier: "com.apple.health.F0E1D2C3-4444-5555-6666-777788889999", name: "Roger 的 iPhone",
+        productType: "iPhone17,1", deviceModel: "iPhone"
+    )
     private let whoop = SourceDescriptor(bundleIdentifier: "com.whoop.iphone", name: "WHOOP")
 
     /// 1970-01-01 06:30 起床到 23:00 入睡的白天窗口（UTC）；D = 1970-01-01，定稿时刻 = 1970-01-02 04:00 = 第 28 小时。
@@ -64,6 +67,38 @@ struct AppleDailyRestingHeartRateTests {
 
         #expect(record.restingHeartRate == 51)
         #expect(await fake.lastSamplesRange == hour(-9)..<hour(15))
+    }
+
+    /// 实地核对 1（第 2 项）的假设，待实机确认（`docs/field-validation.md` 第 5c 项）：Apple 的日间 RHR 一天一条，`startDate` 是当地日 D
+    /// 里手表的第一条心率（戴着睡觉约 00:00；只白天戴则是戴上那一刻），`endDate` 是 D 里最后一条；当天的早期估计会被删掉、换成更好的。
+    /// HealthKit 的样本谓词默认按区间**重叠**取，所以查 [D 00:00, D+1 00:00) 会连带回前一天那条跨过午夜的（它的 `startDate` 在 D−1）
+    /// 与次日那条（`startDate` 在 D+1 的零点后）——终值只认 `startDate` 落在 D 的。样本时刻落在白天窗（起床 → 入睡）之外不影响：
+    /// 取的是窗起点所在的整个当地日，不是窗口。
+    @Test("Apple 的样本形态：D 的那条 startDate 在当地 00:00:47 或戴上表的 07:30，都取到；跨午夜的前一天那条与次日那条不取")
+    func appleShapedTimestamps() async throws {
+        let calendar = calendar(offsetHours: -7)
+        // 当地 D 零点 = 07:00Z。前一天那条：startDate 当地 D−1 00:02（= −16.97 h）；D 那条：00:00:47（= 7.013 h）；
+        // 次日那条：D+1 00:01（= 31.02 h）。
+        let fake = FakeHealthQuerying(availableSources: [watch, phone, whoop])
+        await fake.setSamples([(hour(-16.97), 49), (hour(7 + 47.0 / 3600), 57), (hour(31.02), 61)])
+        let source = HealthKitSource(querying: fake, calendar: calendar)
+        try await source.refreshSourceCache()
+        // 白天窗：当地 D 06:40 起床（13:40Z）到 D+1 00:20 入睡（31.33 h）；定稿 = 当地 D+1 04:00 = 35 h。
+        let window = hour(13 + 40.0 / 60)..<hour(31 + 20.0 / 60)
+
+        let record = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: hour(35))
+        #expect(record.restingHeartRate == 57)
+        #expect(await fake.lastSamplesRange == hour(7)..<hour(31))
+
+        // 只白天戴表：D 那条的 startDate 是戴上的 07:30（14.5 h），同样落在 D。
+        await fake.setSamples([(hour(-16.97), 49), (hour(14.5), 58), (hour(31.02), 61)])
+        let daytimeOnly = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: hour(35))
+        #expect(daytimeOnly.restingHeartRate == 58)
+
+        // D 当天手表没记心率（Apple 算不出 RHR）：只剩前后两天的，D 为 nil，不借邻日的值。
+        await fake.setSamples([(hour(-16.97), 49), (hour(31.02), 61)])
+        let noWatchData = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: hour(35))
+        #expect(noWatchData.restingHeartRate == nil)
     }
 
     @Test("只取 Apple Watch 来源，com.whoop.iphone 写入的 RHR 被排除")

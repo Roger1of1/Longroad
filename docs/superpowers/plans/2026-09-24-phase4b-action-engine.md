@@ -787,6 +787,9 @@ Mac 工具（`dv-inspect`）能读到新事件（`actionDecision`、`actionAdopt
 | 39 | D 冷启动的 HRV 有效夜在近 74 天的读库窗里数（R-A20，Task 16） | `AppCoreConstants.Action.historyLookbackDays` | 首个打分日 74 天之后「窗内 < 19 夜」而挡下 D 的次数 | 出现过 → 改为整表累计（加一行派生状态计数，不整表解 `engineRun`） |
 | 40 | 动作一步与周候选的时限 5 s（收口闸，`AppCoreConstants.Action.stepTimeout`） | `AppCoreConstants.Action` | `afterSettlement` / `weeklyCandidate` 的耗时分布（日志「超过 … 秒」的次数） | p99 > 2 s → 先查慢在哪一步；超时每周 > 1 次 → 放宽到 8 s |
 | 41 | 档案重建时新一代等旧一代交还的上限 30 s（R-A27，收口尾项） | `AppCoreConstants.Pipeline.handoverTimeout` | 日志「等旧一代交还通行证超过 … 秒」的次数；重建后第一次结算的等待时长 | 出现过且当时旧一代在做首次回填 → 回填的重放改为按当前引擎取（不等它）；等待 p95 > 10 s → 先查旧一代慢在哪一步 |
+| 42 | DLM 观测噪声初值（规格 5.6 / 15；SpO2 1.0 %、呼吸率 1.0 rpm 等） | `EngineParameters.FeatureModel.observationNoiseSD` | `dv-inspect` 第 4 节的差分噪声 √(Var(Δx)/2) 对初值的倍数 | 实地核对 1（n = 1，约 90 夜）：SpO2 ×2.3、呼吸率 ×0.17，其余 ×0.8–1.8。观测方差本来就在线学习（逆伽马、δ_v = 0.98、初值自由度 1）：初值在 14 个观测夜后的权重约 6%、28 夜后约 3%，只影响头两周的增益——**不改**，攒到 ≥ 5 个用户同向偏离 ×2 以上再议 |
+| 43 | SWC 带建立后每天以最近 28 行重算（R-F1，实地核对 1） | `EngineParameters.SWC.recomputeWindowCycles` | 真实用户的档位分布（`dv-inspect` 第 3 节）、最长 Care 段、Care 直接跳 Go 的次数；体感对照（机主自述） | Care > 30% 或最长段 > 7 天 → 先查数据（标签、校准夜）再议窗长；Go 几乎为 0 → 交 Roger 裁 |
+| 44 | DLM 水平进年龄要有观测：步速近 8 周 ≥ 4 周、睡眠 RHR 近 28 行（实地核对 1，AgeEngine 3.3.0） | `AgeInputsBuilder.sleepRHRStaleAfterRows`、`AgeParameters.Display.CalibrationExit.walkingSpeedWeeks` | 步速有样本的周数分布（iPhone 步速每天 10–30 条是规格 4.2 的假设）、睡眠 RHR 连续缺失的最长段 | 常见用户步速周数 < 4 → 查来源分类（`docs/field-validation.md` 第 5b 项）而不是降门槛 |
 
 ---
 

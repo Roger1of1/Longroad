@@ -1,6 +1,7 @@
 import ActionEngine
 import AgeEngine
 import Foundation
+import HealthKitSource
 import Ingestion
 import ModelEngine
 import os
@@ -16,10 +17,11 @@ public enum DiagnosticsCollector {
     /// - `backfill`：首次回填进度（`BackfillService.progress()`）。
     /// - `pipeline`：代际闸计数（`PipelineGate.statistics()`）。
     /// - `archive`：MetricKit 载荷的存档；nil = 没有。
+    /// - `healthSources`：HealthKit 来源诊断（`HealthKitSource.sourceReport`，实地核对 1）；nil = 没取到。
     public static func collect(
         store: VitalsStore, defaults: SharedDefaults, environment: DiagnosticsEnvironment,
         traffic: WhoopTrafficState?, backfill: BackfillProgress?, pipeline: PipelineGateStatistics?,
-        archive: DiagnosticsArchive?, now: Date, calendar: Calendar
+        archive: DiagnosticsArchive?, healthSources: [HealthSourceReportRow]? = nil, now: Date, calendar: Calendar
     ) async -> DiagnosticsInputs {
         var inputs = DiagnosticsInputs(
             environment: environment,
@@ -58,6 +60,7 @@ public enum DiagnosticsCollector {
         inputs.backfill = backfill
         inputs.backgroundRefresh = BackgroundRefreshStats.load(from: defaults)
         inputs.pipeline = pipeline
+        inputs.healthSources = healthSources
         if let archive {
             do {
                 let payloads = try archive.payloads()

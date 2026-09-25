@@ -36,6 +36,12 @@ public enum BackfillPlanner {
     /// 在已装机的库上要攒满 28 天才出第一个判定。已完成回填（或不需要回填）的库在下一次触发把窗内缺它的日聚合按原窗口重拉一次。
     public static let restingHeartRateRevision = 1
 
+    /// 来源分类重读的版本（`BackfillProgress.appleSourceRevision`）。1 = 实地核对 1（2026-09-24）：iPhone 与 Apple Watch 按样本上的设备分
+    ///（`SourceAllowlist`），不再按 bundle id——真机上两者的来源都是 `com.apple.health.<UUID>`，之前 iPhone 的步速被判成手表、被只收 iPhone 的
+    /// 白名单挡掉（实地 88 / 88 天没有步速），心率桶、站立与步数也混着认不出的 Apple 设备。之前落库的日聚合全部按原窗口重读一次
+    ///（`appleSourceTargets`）；HealthKit 在本机，不发 WHOOP 请求。改 `SourceAllowlist` 的分类口径时加一。
+    public static let appleSourceRevision = 1
+
     /// 日间 RHR 补拉的目标：`restingHeartRate == nil`、窗起点落在回填窗 [now − 90 天, now) 内的日聚合，按它**自己的**窗口重拉
     ///（窗口口径的修订在它之前做完，见 `BackfillService`），按窗起点、周期号升序。
     /// 窗外的不补：跨源一致性只看最近 14 天各自的 28 日窗（至多回看 41 天），90 天已绰绰有余，更早的补了也不改变任何判定。
@@ -46,6 +52,19 @@ public enum BackfillPlanner {
         let backfillWindow = Self.window(endingAt: now)
         return dailies
             .filter { $0.restingHeartRate == nil && backfillWindow.contains($0.windowStart) && $0.windowStart < $0.windowEnd }
+            .sorted { ($0.windowStart, $0.cycleID.rawValue) < ($1.windowStart, $1.cycleID.rawValue) }
+            .map { ($0.cycleID, $0.windowStart..<$0.windowEnd) }
+    }
+
+    /// 来源分类重读的目标：库里**全部**窗口合法的日聚合（不限回填窗：步速进 DLM 的水平与长期层，老行照样影响；已装机的库至多几个月），
+    /// 按它**自己的**窗口重拉（窗口口径的修订在它之前做完），按（窗起点, 周期号）升序；`after` 非 nil 时只取严格排在它之后的（断点续做）。
+    /// 重读是整条 `appleDaily`：六个量一起按现行分类重算，内容没变的落库是 `.unchanged`。
+    public static func appleSourceTargets(
+        dailies: [AppleDailyRecord], after cursor: BackfillDailyCursor?
+    ) -> [(cycleID: CycleID, window: Range<Date>)] {
+        dailies
+            .filter { $0.windowStart < $0.windowEnd }
+            .filter { cursor?.precedes(windowStart: $0.windowStart, cycleID: $0.cycleID) ?? true }
             .sorted { ($0.windowStart, $0.cycleID.rawValue) < ($1.windowStart, $1.cycleID.rawValue) }
             .map { ($0.cycleID, $0.windowStart..<$0.windowEnd) }
     }

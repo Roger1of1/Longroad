@@ -1,4 +1,5 @@
 import Foundation
+import HealthKitSource
 import Ingestion
 
 /// 用户主动分享的脱敏诊断报告（阶段 5 C 线，TestFlight / 客服用）：`DiagnosticsInputs` → Markdown 纯文本。纯函数，不读库、不读时钟、
@@ -47,12 +48,39 @@ public enum DiagnosticsReportBuilder {
         lines += section(
             "MetricKit (latest \(inputs.metricKit.count) of \(inputs.metricKitStored) stored)", metricKit(inputs.metricKit)
         )
+        lines += section("HealthKit sources (days with samples, last 7)", healthSources(inputs.healthSources))
 
         let (text, redactions) = DiagnosticsRedactor.redact(lines.joined(separator: "\n"))
         return text + "\n\n---\nRedactions applied: \(redactions)\n"
     }
 
     // MARK: - 各节
+
+    /// 实地核对 1：每个量的每个来源——脱敏写法（`SourceAllowlist.redactedBundle`：没有设备 UUID、没有第三方 app 名）、分类、进不进白名单、
+    /// 型号标识与 `HKDevice.model`、近 7 天有样本的天数。都过 `safe` / `identifier`。
+    private static func healthSources(_ rows: [HealthSourceReportRow]?) -> [String] {
+        guard let rows else { return ["- Not available"] }
+        return table(
+            ["quantity", "source", "category", "allowed", "productType", "model", "days"],
+            rows.map { row in
+                [
+                    identifier(row.quantity.rawValue), sourceLabel(row.source), identifier(row.category.rawValue),
+                    row.isAllowed ? "yes" : "no", row.productType.map(safe) ?? "-", row.deviceModel.map(safe) ?? "-",
+                    row.daysWithSamples.map(String.init) ?? "-",
+                ]
+            }
+        )
+    }
+
+    /// 来源写法只认 `SourceAllowlist.redactedBundle` 给得出的几种，别的一律 `(other)`。
+    private static func sourceLabel(_ raw: String) -> String {
+        let known = [
+            SourceAllowlist.redactedBundle(SourceAllowlist.appleDevicePrefix), SourceAllowlist.healthAppBundle,
+            SourceAllowlist.whoopBundle, SourceAllowlist.redactedBundle(""),
+        ]
+        guard known.contains(raw) || raw.hasPrefix(SourceAllowlist.whoopPrefix) else { return "(other)" }
+        return raw.replacingOccurrences(of: "<", with: "(").replacingOccurrences(of: ">", with: ")")
+    }
 
     private static func whoop(_ inputs: DiagnosticsInputs) -> [String] {
         var lines: [String] = []

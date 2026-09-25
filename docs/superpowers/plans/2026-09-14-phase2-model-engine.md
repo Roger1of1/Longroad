@@ -519,6 +519,7 @@ WHOOP 周期 N = [主睡眠 N 入睡 ──────────────�
 **R-1-3 急性基线窗**：`rows[t−21...t−7]`（闭区间，15 个下标），**最少有效夜改为 10**（`EngineParameters.Baseline.minimumValidNights = 10`）。规格原文「最少有效夜 14」在 15 个下标里要求 ≥14 有效，按可穿戴常见的 10% 缺失率，基线约 45% 的日子不可用，属规格设计缺陷。规格 7.1 同步改。
 
 **R-1-4** SWC 带：每 28 天用最近 60 日窗重算（Task 11 的读法）。带初版在下标 ≥ 28 可用。
+**（2026-09-24 被 R-F1 取代：建立后每天以最近 28 行重算，`SWC.recomputeIntervalCycles` 删除、`recomputeWindowCycles` = 28；ModelEngine 2.10.0。依据与原则见规格 5.5 与 `docs/replay-results.md` 第 13 节。带初版在下标 ≥ 28 可用这一半不变。）**
 
 **R-1-5** `Set<ContextLabel>` 的 JSON 字节序不要求稳定，只要求往返 `==`。
 
@@ -2317,7 +2318,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 | R-1-1 | 采纳 WHOOP 周期模型：周期 = 主睡眠入睡 → 下次入睡；recovery 属于本周期（周期首）；`row[t].strain` 是本周期自己那个白天的；协变量 `z(strain_{t−1})` 用 `rows[t−1].strain`；日历锚点夜间用 `cycleStart`、白天用 `sleepEnd` | `FeatureRow` 顶部注释与 ASCII 图、`CycleAlignmentTests` 的时间戳布局 |
 | R-1-2 | 规格给了数值的常量只在 Task 1；规格没给的由消费任务在 `extension EngineParameters.X` 里裁定 | `EngineParameters.swift` / `EngineParameters+Detection.swift` 只收规格值；文件头写明规则 |
 | R-1-3 | 急性基线窗 `rows[t−21...t−7]`（15 个下标），最少有效夜 **10**；规格 7.1 同步改 | `Baseline.minimumValidNights = 10`，注释写明原 14 与改动理由；**规格 7.1 两处改写**（「共 14 夜」→「共 15 夜」、「最少有效夜 14」→「10」，Step 3 末段）。Task 0 的 Files 只含 4.2 / 4.3 / 11.4 / 第 18 节，Task 7 的 Files 不含规格，所以由本任务认领 |
-| R-1-4 | SWC 带每 28 天用最近 60 日窗重算；初版在下标 ≥ 28 可用 | `SWC.recomputeIntervalCycles = 28`、`SWC.recomputeWindowCycles = 60`、`SWC.establishmentWindowCycles = 28`。规格 14「第 4 周 SWC 带初版」就是这个 28（满 28 个周期 = 第 5 周首日），**不另设** `ColdStart.swcBandStartWeek`，免得同一里程碑有 21 与 28 两个下标；`coldStart` 测试钉 `SWC.establishmentWindowCycles == firstDayIndex(ofWeek: 5)` |
+| R-1-4（2026-09-24 重算节奏被 R-F1 取代：建立后每天以最近 28 行） | SWC 带每 28 天用最近 60 日窗重算；初版在下标 ≥ 28 可用 | `SWC.recomputeIntervalCycles = 28`、`SWC.recomputeWindowCycles = 60`、`SWC.establishmentWindowCycles = 28`。规格 14「第 4 周 SWC 带初版」就是这个 28（满 28 个周期 = 第 5 周首日），**不另设** `ColdStart.swcBandStartWeek`，免得同一里程碑有 21 与 28 两个下标；`coldStart` 测试钉 `SWC.establishmentWindowCycles == firstDayIndex(ofWeek: 5)` |
 | R-1-5 | `Set<ContextLabel>` 的 JSON 字节序不要求稳定，只要求往返 `==` | `codableRoundTrip` 只断言 `decoded == row` |
 | R-1-6 | `docs/field-validation.md` 由 Task 0 改，Task 1 不碰 | Files 里没有它 |
 | R-1-7 | 补 `FeatureRow.adding(labels:) -> FeatureRow` | 实现 + `addingLabelsIsUnionAndKeepsEverythingElse` 测试 |

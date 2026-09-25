@@ -43,20 +43,27 @@ import VitalsCore
 /// `recalibratingFeatures` 不进指纹（`EngineFingerprint` 只收旧版本就有的字段）。常量未动即是证据；健康序列不触发另由
 /// `StateCorruptionFallbackTests` 逐日断言。
 ///
+/// 2.10.0（实地核对 1，裁定 R-F1：SWC 带建立后每天以最近 28 行重算，取代 R-1-4 的每 28 天以 60 日窗）**改动了这五个常量**：
+/// 五份指纹都收逐日的 `band` 与快照的 `swc`，而这些序列都过了第 28 天，带的中心从第 29 天起每天都动——这正是裁定要改的，
+/// 所以常量改为 2.10.0 源码的值（在 2.10.0 源码上跑两次、相同后钉住；2.9.0 的值见常量旁的注释）。「只改了带」的证据：
+/// 不收带的同一份指纹（`EngineFingerprint.withoutSWC`）在五条序列上与 2.9.0 源码逐位相同（`everythingButTheBandMatchesTwoPointNine`，
+/// 常量在 2.9.0 源码上算出）——带不进任何别的层（急性、确认、长期、行为、DLM 都不读它）。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.9.0 / 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.10.0 / 2.9.0 / 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
-    // 2.8.0 源码（R4-5-2）在同一夹具上算出的指纹。改动之前的值留作历史：三条整段序列 2.0.0（a4e5555）起到 2.7.0 一直是
-    // 13_929_576_649_651_018_114 / 4_270_701_817_020_126_615 / 11_629_962_737_736_026_912；两条前 84 行 2.5.0（7610d5b）起到 2.7.0 是
-    // 13_082_355_080_442_329_123 / 5_774_045_925_996_528_578。
-    private static let calm: UInt64 = 3_070_788_088_657_289_340
-    private static let illness: UInt64 = 394_093_981_137_914_203
-    private static let mixed: UInt64 = 2_992_132_962_309_274_148
-    private static let calmPrefix: UInt64 = 13_405_596_530_118_082_108
-    private static let mixedPrefix: UInt64 = 4_387_970_311_405_005_650
+    // 2.10.0 源码（R-F1）在同一夹具上算出的指纹。改动之前的值留作历史：三条整段序列 2.0.0（a4e5555）起到 2.7.0 一直是
+    // 13_929_576_649_651_018_114 / 4_270_701_817_020_126_615 / 11_629_962_737_736_026_912，2.8.0 起到 2.9.0 是
+    // 3_070_788_088_657_289_340 / 394_093_981_137_914_203 / 2_992_132_962_309_274_148；两条前 84 行 2.5.0（7610d5b）起到 2.7.0 是
+    // 13_082_355_080_442_329_123 / 5_774_045_925_996_528_578，2.8.0 起到 2.9.0 是 13_405_596_530_118_082_108 / 4_387_970_311_405_005_650。
+    private static let calm: UInt64 = 13_340_903_636_682_895_095
+    private static let illness: UInt64 = 6_882_573_618_201_695_775
+    private static let mixed: UInt64 = 3_426_165_825_820_578_265
+    private static let calmPrefix: UInt64 = 13_720_355_785_339_920_329
+    private static let mixedPrefix: UInt64 = 16_656_338_726_788_645_655
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
     private let seed: UInt64 = 20_260_918
@@ -150,6 +157,32 @@ struct EngineVersionFingerprintTests {
         let reselection = try #require(result.outputs[84].discountReselection)
         #expect(reselection.choices.count == EngineParameters.FeatureModel.reselectedFeatureKeys.count)
         #expect(reselection.choices.values.allSatisfy { $0.chosen == EngineParameters.FeatureModel.levelDiscount })
+    }
+
+    // MARK: - 2.10.0：除了带，逐位不变
+
+    /// 2.10.0（R-F1）只改 SWC 带建立之后的重算节奏与窗长；带不进任何别的层。所以五条序列上不收带（逐日 `band`、快照 `swc`）的指纹
+    /// 必须与 2.9.0 逐位相同。五个常量是 2.9.0 源码（main 92accfa，改动之前）在同一夹具上算出后钉住的（跑两次相同）。前提另断言：带在这些
+    /// 序列上确实每天都重算（快照的 `lastRecomputeDay` 是最后一天），免得常量碰巧不变而前提已失。
+    @Test("2.10.0 除了 SWC 带逐位不变：五条序列不收带的指纹等于 2.9.0 源码的值；带在第 28 天之后每天重算")
+    func everythingButTheBandMatchesTwoPointNine() throws {
+        var illness = makeSyntheticRows(days: 80, seed: 47)
+        for day in 70...72 {
+            illness = SyntheticRows.injectingIllnessNight(illness, at: day)
+        }
+        illness = illness.editing(70) { $0.labels = [.weekend] }
+        let calm = makeSyntheticRows(days: 120, seed: 7)
+        let mixed = mixedRows()
+        var hashes: [UInt64] = []
+        for rows in [calm, illness, mixed, Array(calm[0..<84]), Array(mixed[0..<84])] {
+            let result = replay(rows)
+            #expect(result.snapshot.swc.lastRecomputeDay == rows.count - 1, "\(rows.count) 行")
+            hashes.append(try EngineFingerprint.withoutSWC(result))
+        }
+        #expect(hashes == [
+            13_536_252_355_823_368_879, 12_241_901_915_409_435_345, 1_923_231_991_704_245_953,
+            5_558_821_195_281_172_049, 14_747_192_043_055_039_692,
+        ])
     }
 
     // MARK: - 2.8.0：没有回归块的特征逐位不变
