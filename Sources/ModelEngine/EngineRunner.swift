@@ -284,6 +284,12 @@ public enum EngineRunner {
             snapshot.discountSelection.recordMain(step.logPredictiveDensity, for: key)
             recordAcceptedStep(&snapshot, key: key, at: t)
         }
+        // 第 6a 步：长期层专用趋势滤波器（裁定 R-F2，ModelEngine 2.11.0）。与主滤波器同一行、同一协变量、同一冻结信号、
+        // 同一 `FeatureFilter.step`；不产生日常输出，只供第 8 步。放在主滤波器之后：主滤波器的输出与状态不读它，逐位不变。
+        stepLongTermTrends(
+            &snapshot, rows: rows, at: t, todayRow: todayRow, regressors: regressors, cusumFrozen: cusumFrozen,
+            context: context, quantileByDF: &quantileByDF, degradations: &degradations
+        )
         // 规格 12：重新初始化为先验、还在「校准中」的特征（输出照出、带上名单；第 8 步长期层跳过它们）。
         let recalibrating = recalibratingFeatures(&snapshot, at: t)
         // 第 6b 步：δ_level 重选（规格 5.1 / 14，ModelEngine 2.6.0）。收集期里影子与主滤波器同输入步进；首个打分日 + 84 天那天判定，
@@ -311,7 +317,8 @@ public enum EngineRunner {
             kiviniemiTrigger = swcStep.kiviniemiDailyTrigger
         }
 
-        // 第 8 步：长期层（规格 7.2，每 28 天；R-12-1）。sampleCount56Days = 56 天窗内按有效标签 observationValue 非 nil 的行数。
+        // 第 8 步：长期层（规格 7.2，每 28 天；R-12-1；2.11.0 起含 ln rMSSD，裁定 R-F2）。
+        // sampleCount56Days = 56 天窗内按有效标签 observationValue 非 nil 的行数。
         var longTermFindings: [LongTermFinding] = []
         let longTermDue = snapshot.lastLongTermEvalDay
             .map { t - $0 >= EngineParameters.LongTerm.evaluationIntervalDays } ?? true
@@ -321,8 +328,20 @@ public enum EngineRunner {
             // +8 / +12 / −8 bpm 的阶跃在更换后 120 天内不被报成 8 周累计变化（−12 bpm 在真实量级噪声下处于 MCID 边缘，见 2.6.0 版本说明与
             // `HardwareChangeEngineTests`）。重新初始化后「校准中」的键不评估（2.9.0，规格 12）：8 周窗要整个落在重新初始化之后，
             // 窗内样本数（MDC 的依据）才是这份状态真正见过的。
-            for key in Runner.longTermKeys where !(recalibrating?.contains(key) ?? false) {
-                guard let state = snapshot.filters[key] else { continue }
+            // ln rMSSD（裁定 R-F2）从长期层专用趋势滤波器评估：它的日常 DLM 是局部水平，没有斜率；专用滤波器重新初始化后的「校准中」
+            // 按它自己的记录判（与主滤波器互不牵连）。
+            for key in Runner.longTermKeys {
+                let state: DLMState
+                let spec: DLMSpec
+                if EngineParameters.LongTerm.trendFilterKeys.contains(key) {
+                    guard let trend = snapshot.longTermTrends[key], !trend.stateGuard.isRecalibrating(at: t) else { continue }
+                    state = trend.filter.dlm
+                    spec = context.longTermTrendModel(for: key).spec
+                } else {
+                    guard !(recalibrating?.contains(key) ?? false), let filter = snapshot.filters[key] else { continue }
+                    state = filter.dlm
+                    spec = context.model(for: key).spec
+                }
                 var sampleCount = 0
                 for s in windowStart...t {
                     let candidate = s == t ? todayRow : relabelledRow(rows: rows, at: s, relabels: snapshot.relabels)
@@ -332,8 +351,8 @@ public enum EngineRunner {
                 }
                 if let finding = LongTermChangeTest.evaluate(
                     key: key,
-                    state: state.dlm,
-                    spec: context.model(for: key).spec,
+                    state: state,
+                    spec: spec,
                     sampleCount56Days: sampleCount,
                     dayIndex: t
                 ) {
@@ -468,6 +487,55 @@ public enum EngineRunner {
     /// 窗里至少有一夜、至少一个次要通道有 z。门关而这里为假 → 记 `cusum.secondaryGateUnassessable`。
     private static func secondaryGateAssessable(_ snapshot: EngineSnapshot, at t: Int) -> Bool {
         snapshot.lastSecondaryAssessedDay.map { t - $0 < EngineParameters.CUSUM.secondaryGateNights } ?? false
+    }
+
+    // MARK: - 私有：长期层专用趋势滤波器（裁定 R-F2，ModelEngine 2.11.0）
+
+    /// 第 6a 步：`EngineParameters.LongTerm.trendFilterKeys` 的专用滤波器各推进一天。规则与主滤波器逐条相同：
+    /// - R-4-6：第 15 个打分夜用前 14 夜均值替换水平先验（`replaceLnRMSSDPriorMeanIfDue`，只换 `mean[0]`）；
+    /// - `FeatureFilter.step`：同一行（含当夜临时标签）、同一协变量、同一冻结信号，所以 TRAVEL 不入滤波、EXOGENOUS / TRANSIENT_IMMUNE
+    ///   视为缺失、TRAINING 与冻结期只更新 β、硬件更换期水平 ×10；
+    /// - 采纳条件（R-2-2 有限 + 规格 12 正定）不过则整份回退到步前（连同计数与当天的 R-4-6 替换，与主滤波器一样），记
+    ///   `<key>.longTermTrend.<nonFinite | notPositiveDefinite>`，连续 3 天走规格 12 的兜底（`recoverLongTermTrendIfCorrupted`）；
+    /// - 重新初始化之后的「校准中」过期即清掉记录（与 `recalibratingFeatures` 对主滤波器的处理相同）。
+    private static func stepLongTermTrends(
+        _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, todayRow: FeatureRow, regressors: Regressors,
+        cusumFrozen: Bool, context: EngineRunContext, quantileByDF: inout [Double: Double], degradations: inout [Degradation]
+    ) {
+        let profile = snapshot.profile
+        for key in EngineParameters.LongTerm.trendFilterKeys {
+            guard var trend = snapshot.longTermTrends[key] else {
+                degradations.append(.longTermTrend(.layoutMismatch(key), key: key))
+                continue
+            }
+            let model = context.longTermTrendModel(for: key)
+            var candidate = trend.filter
+            if key == .lnRMSSD {
+                replaceLnRMSSDPriorMeanIfDue(
+                    &candidate, rows: rows, at: t, todayRow: todayRow, relabels: snapshot.relabels, profile: profile
+                )
+            }
+            guard let step = FeatureFilter.step(
+                &candidate, key: key, model: model, row: todayRow, regressors: regressors, cusumFrozen: cusumFrozen
+            ) else {
+                degradations.append(.longTermTrend(.layoutMismatch(key), key: key))
+                continue
+            }
+            let finite = finiteOutput(step: step, state: candidate, quantileByDF: &quantileByDF)
+            if finite != nil, isAdmissible(candidate) {
+                trend.filter = candidate
+                trend.stateGuard.recordAccepted(candidate.dlm, at: t)
+            } else {
+                degradations.append(.longTermTrend(finite == nil ? .nonFinite(key) : .notPositiveDefinite(key), key: key))
+                if let recovery = recoverLongTermTrendIfCorrupted(&trend, key: key, at: t, model: model, profile: profile) {
+                    degradations.append(recovery)
+                }
+            }
+            if trend.stateGuard.reinitializedAtDay != nil, !trend.stateGuard.isRecalibrating(at: t) {
+                trend.stateGuard.reinitializedAtDay = nil
+            }
+            snapshot.longTermTrends[key] = trend
+        }
     }
 
     // MARK: - 私有：R-4-6 与 R-2-2

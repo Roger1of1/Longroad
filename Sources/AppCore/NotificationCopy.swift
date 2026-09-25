@@ -34,6 +34,9 @@ public enum NotificationCopy {
             CopyEntry("notification.weekly.title", Weekly.title),
             CopyEntry("notification.weekly.worse", Weekly.worse),
             CopyEntry("notification.weekly.better", Weekly.better),
+            CopyEntry("notification.weekly.lower", Weekly.lower),
+            CopyEntry("notification.weekly.higher", Weekly.higher),
+            CopyEntry("notification.weekly.hrvEveryday", Weekly.hrvEveryday),
             CopyEntry("notification.weekly.covariate", Weekly.covariate),
             CopyEntry("notification.weekly.oneThing", Weekly.oneThing),
         ]
@@ -82,6 +85,22 @@ public enum NotificationCopy {
             en: "Your {feature} has trended better over the past {weeks} weeks, by more than a meaningful amount.",
             zhHans: "{feature} {weeks} 周累计变好，幅度超过了有意义的门槛。"
         )
+        /// 走低 / 走高（裁定 R-F2，夜间 ln rMSSD）：HRV 的高低本身不是好坏，周报只陈述方向、不说「变差」，更温和；
+        /// 「有意义的门槛」与别的特征同一句式（规格 7.4）。用哪句由 `directionalFeatures` 决定。
+        static let lower = LocalizedCopy(
+            en: "Your {feature} has trended lower over the past {weeks} weeks, by more than a meaningful amount.",
+            zhHans: "{feature} {weeks} 周累计走低，幅度超过了有意义的门槛。"
+        )
+        static let higher = LocalizedCopy(
+            en: "Your {feature} has trended higher over the past {weeks} weeks, by more than a meaningful amount.",
+            zhHans: "{feature} {weeks} 周累计走高，幅度超过了有意义的门槛。"
+        )
+        /// 夜间 HRV 走低、同窗没有可指名的步数 / TST 发现时，四要素之三给常见的日常因素（规格 7.4「协变量或常见外因」；
+        /// 与急性通知列常见日常原因同一做法，不下判断）。R-F2 同步进规格 7.4。
+        static let hrvEveryday = LocalizedCopy(
+            en: "It often moves with sleep, stress, alcohol and training load.",
+            zhHans: "它常随睡眠、压力、饮酒和训练量起伏。"
+        )
         static let covariate = LocalizedCopy(
             en: "Your {feature} also declined over the same period, which may be related.",
             zhHans: "同期{feature}也在下降，可能有关。"
@@ -113,16 +132,28 @@ public enum NotificationCopy {
             return (Weekly.actionTitle.text(language), action ?? Weekly.fallbackAction.text(language))
         }
         let weeks = facts.windowWeeks ?? AppCoreConstants.Weekly.windowWeeks
-        let change = facts.worsening == false ? Weekly.better : Weekly.worse
+        let directional = FeatureKey(rawValue: key).map(directionalFeatures.contains) ?? false
+        let worsening = facts.worsening != false
+        let change = switch (directional, worsening) {
+        case (true, true): Weekly.lower
+        case (true, false): Weekly.higher
+        case (false, true): Weekly.worse
+        case (false, false): Weekly.better
+        }
         var sentences = [change.text(language, ["feature": featureName(key).text(language), "weeks": String(weeks)])]
         if case .covariate(let covariate) = facts.cause {
             sentences.append(Weekly.covariate.text(language, ["feature": featureName(covariate).text(language)]))
+        } else if directional, worsening, facts.layer == .longTerm {
+            sentences.append(Weekly.hrvEveryday.text(language))
         }
         if let action {
             sentences.append(Weekly.oneThing.text(language, ["action": action]))
         }
         return (Weekly.title.text(language), sentences.joined(separator: separator(language)))
     }
+
+    /// 周报用「走低 / 走高」而不是「变差 / 变好」的特征（裁定 R-F2）：夜间心率变异性。它走低时没有指名的协变量就补一句常见日常因素。
+    static let directionalFeatures: Set<FeatureKey> = [.lnRMSSD]
 
     /// 句间：英文一个空格，中文句号已在句内、不加空格。
     private static func separator(_ language: CopyLanguage) -> String {

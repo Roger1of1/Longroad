@@ -35,8 +35,12 @@ public struct UserOutcome: Sendable, Equatable {
     public let featureOutages: [ReplayScenario: FeatureOutage]
     /// 空假设类场景的坡度档分布与动作 D 的 HRV 来源（实地核对 1，R-F1）。
     public let slopeTiers: [ReplayScenario: SlopeTierTally]
-    /// ln rMSSD 缓慢下降注入的坡度痕迹（配置里有 `.hrvDecline` 时）。
-    public let hrvDeclines: [HRVDeclineOutcome]
+    /// ln rMSSD 慢变化注入（缓慢下降、较快下降、回升）的坡度痕迹、周报候选口径与反方向发现（配置里有这些场景时）。
+    public let hrvChanges: [HRVChangeOutcome]
+    /// 长期层 ln rMSSD 在空跑与急性注入里的发现与红色后 14 天内的部分（裁定 R-F2）。
+    public let hrvLongTerm: HRVLongTermTally
+    /// 长期层 ln rMSSD 的反事实（在引擎发现上收紧）。
+    public let hrvVariants: [HRVLongTermVariant: HRVVariantTally]
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -47,7 +51,8 @@ public struct UserOutcome: Sendable, Equatable {
         behaviorVariants: [BehaviorVariant: VariantTally], bundles: [ReplayBundle: BundleTally],
         freezeCapVariants: [LevelFreezeCapVariant: FreezeCapTally] = [:],
         featureOutages: [ReplayScenario: FeatureOutage] = [:],
-        slopeTiers: [ReplayScenario: SlopeTierTally] = [:], hrvDeclines: [HRVDeclineOutcome] = []
+        slopeTiers: [ReplayScenario: SlopeTierTally] = [:], hrvChanges: [HRVChangeOutcome] = [],
+        hrvLongTerm: HRVLongTermTally = HRVLongTermTally(), hrvVariants: [HRVLongTermVariant: HRVVariantTally] = [:]
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -67,6 +72,8 @@ public struct UserOutcome: Sendable, Equatable {
         self.freezeCapVariants = freezeCapVariants
         self.featureOutages = featureOutages
         self.slopeTiers = slopeTiers
-        self.hrvDeclines = hrvDeclines
+        self.hrvChanges = hrvChanges
+        self.hrvLongTerm = hrvLongTerm
+        self.hrvVariants = hrvVariants
     }
 }

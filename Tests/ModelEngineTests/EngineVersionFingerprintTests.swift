@@ -49,10 +49,14 @@ import VitalsCore
 /// 不收带的同一份指纹（`EngineFingerprint.withoutSWC`）在五条序列上与 2.9.0 源码逐位相同（`everythingButTheBandMatchesTwoPointNine`，
 /// 常量在 2.9.0 源码上算出）——带不进任何别的层（急性、确认、长期、行为、DLM 都不读它）。
 ///
+/// 2.11.0（裁定 R-F2：长期层加 ln rMSSD，专用趋势滤波器）同样不得改动这五个常量与不收带的指纹：这些序列都短于 182 天，长期层没有启用；
+/// 专用滤波器不进 `EngineFingerprint` 的快照字段，主滤波器与各层也不读它。常量未动即是证据；长期层启用后的整段（300 天）逐位不变由
+/// `LongTermHRVTests.everythingButHRVLongTermMatchesTwoPointTen` 钉住（去掉 ln rMSSD 长期发现后的指纹等于 2.10.0 源码的值）。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.10.0 / 2.9.0 / 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.11.0 / 2.10.0 / 2.9.0 / 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
     // 2.10.0 源码（R-F1）在同一夹具上算出的指纹。改动之前的值留作历史：三条整段序列 2.0.0（a4e5555）起到 2.7.0 一直是

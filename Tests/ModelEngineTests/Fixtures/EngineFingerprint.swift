@@ -8,7 +8,8 @@ import VitalsCore
 ///
 /// 只收**旧版本就有**的字段，新增的出口与计数不进指纹——它们不是旧数值路径的一部分，放进来会让「数值未变」的证据被字段增减淹没：
 /// - 逐日输出不含 `degradations`、SWC 日级字段（`swcRolling7Mean` / `kiviniemiTrigger`）、`cusumGateWithheld`、`discountReselection`、
-///   `recalibratingFeatures`（2.9.0）；快照不含 `stateGuards`（2.9.0，规格 12 兜底的记录）；
+///   `recalibratingFeatures`（2.9.0）；快照不含 `stateGuards`（2.9.0，规格 12 兜底的记录）与 `longTermTrends`（2.11.0，R-F2 的长期层专用
+///   趋势滤波器，另有 `longTermTrend` 指纹）；
 /// - 确认层状态按 2.6.0 的形状编码（`statistic`、`threshold`、`consecutiveMissing`、`alarmDay`），不含 2.7.0 新增的
 ///   `positiveStreakDays`（冻结上限的计数，R4-5-1）。2.6.0 的 `CUSUMState` 合成编码恰是这四个键（`alarmDay` 为 nil 时不写），
 ///   所以投影与整值编码在 2.6.0 上逐字节相同，旧常量照样成立。
@@ -33,7 +34,7 @@ enum EngineFingerprint {
         let longTermFindings: [LongTermFinding]
         let behaviorFindings: [BehaviorFinding]
 
-        init(_ output: DailyEngineOutput, includingBand: Bool = true) {
+        init(_ output: DailyEngineOutput, includingBand: Bool = true, excludingLongTermKeys: Set<FeatureKey> = []) {
             cycleID = output.cycleID
             dayIndex = output.dayIndex
             activeLayers = output.activeLayers
@@ -45,7 +46,7 @@ enum EngineFingerprint {
             cusumStatistic = output.cusumStatistic
             cusumIsRed = output.cusumIsRed
             band = includingBand ? output.band : nil
-            longTermFindings = output.longTermFindings
+            longTermFindings = output.longTermFindings.filter { !excludingLongTermKeys.contains($0.key) }
             behaviorFindings = output.behaviorFindings
         }
     }
@@ -96,11 +97,31 @@ enum EngineFingerprint {
         try fingerprint(result, includingSWC: false)
     }
 
-    private static func fingerprint(_ result: Result, includingSWC: Bool) throws -> UInt64 {
+    /// 同 `of`，但逐日输出里去掉 `keys` 的长期层发现。ModelEngine 2.11.0（裁定 R-F2）只给长期层加了 ln rMSSD（专用趋势滤波器不进
+    /// 本指纹的快照字段），所以去掉 ln rMSSD 的长期发现后，这份指纹跨 2.10.0 → 2.11.0 应逐位不变
+    ///（`LongTermHRVTests.everythingButHRVLongTermMatchesTwoPointTen`）。
+    static func withoutLongTermFindings(for keys: Set<FeatureKey>, _ result: Result) throws -> UInt64 {
+        try fingerprint(result, includingSWC: true, excludingLongTermKeys: keys)
+    }
+
+    /// 长期层专用趋势滤波器（R-F2）与它产出的 ln rMSSD 长期发现的指纹：快照的 `longTermTrends` + 逐日的 ln rMSSD 长期发现。
+    static func longTermTrend(_ result: Result) throws -> UInt64 {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        var bytes = try encoder.encode(result.snapshot.longTermTrends)
+        bytes.append(try encoder.encode(result.outputs.map { $0.longTermFindings.filter { $0.key == .lnRMSSD } }))
+        return fnv1a(bytes)
+    }
+
+    private static func fingerprint(
+        _ result: Result, includingSWC: Bool, excludingLongTermKeys: Set<FeatureKey> = []
+    ) throws -> UInt64 {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         var bytes = Data()
-        bytes.append(try encoder.encode(result.outputs.map { NumericOutput($0, includingBand: includingSWC) }))
+        bytes.append(try encoder.encode(result.outputs.map {
+            NumericOutput($0, includingBand: includingSWC, excludingLongTermKeys: excludingLongTermKeys)
+        }))
         bytes.append(try encoder.encode(result.snapshot.filters))
         bytes.append(try encoder.encode(CUSUMShape(result.snapshot.cusum)))
         bytes.append(try encoder.encode(result.snapshot.calibration))

@@ -122,6 +122,35 @@ struct NotificationCopyTests {
             + "Your step count also declined over the same period, which may be related. One thing this week: Add one outdoor cardio session")
     }
 
+    @Test("夜间 HRV 的周报（裁定 R-F2）：说「走低 / 走高」不说「变差 / 变好」；走低且没有协变量时补一句常见日常因素，有步数协变量时指名步数")
+    func hrvWeeklyCopy() {
+        func facts(worsening: Bool, cause: CauseHint?) -> NotificationFacts {
+            NotificationFacts(
+                layer: .longTerm, featureKey: FeatureKey.lnRMSSD.rawValue, worsening: worsening, consecutiveNights: nil,
+                windowWeeks: 8, cause: cause, action: nil
+            )
+        }
+        let lower = NotificationCopy.render(facts(worsening: true, cause: nil), language: .en)
+        #expect(lower.title == "This week's change")
+        #expect(lower.body == "Your overnight heart rate variability has trended lower over the past 8 weeks, by more than a meaningful amount. "
+            + "It often moves with sleep, stress, alcohol and training load.")
+        let lowerZh = NotificationCopy.render(facts(worsening: true, cause: nil), language: .zhHans)
+        #expect(lowerZh.body == "夜间心率变异性 8 周累计走低，幅度超过了有意义的门槛。它常随睡眠、压力、饮酒和训练量起伏。")
+        let withSteps = NotificationCopy.render(facts(worsening: true, cause: .covariate("steps")), language: .en)
+        #expect(withSteps.body == "Your overnight heart rate variability has trended lower over the past 8 weeks, by more than a meaningful amount. "
+            + "Your step count also declined over the same period, which may be related.")
+        let higher = NotificationCopy.render(facts(worsening: false, cause: nil), language: .zhHans)
+        #expect(higher.body == "夜间心率变异性 8 周累计走高，幅度超过了有意义的门槛。")
+        let higherEnglish = NotificationCopy.render(facts(worsening: false, cause: nil), language: .en)
+        #expect(!higherEnglish.body.contains("worse") && !higherEnglish.body.contains("better"))
+        // 别的特征不受影响：睡眠 RHR 仍是「变差」。
+        let rhr = NotificationCopy.render(NotificationFacts(
+            layer: .longTerm, featureKey: FeatureKey.sleepRHR.rawValue, worsening: true, consecutiveNights: nil, windowWeeks: 8,
+            cause: nil, action: nil
+        ), language: .zhHans)
+        #expect(rhr.body == "睡眠静息心率 8 周累计变差，幅度超过了有意义的门槛。")
+    }
+
     @Test("旧记录（阶段 5 之前）只存了中文的一件事：认得出的按措辞序号重渲染成英文，认不出的原样显示（裁定 R-P5-A5）")
     func legacyWeeklyAction() {
         let legacy = NotificationFacts(

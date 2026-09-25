@@ -11,11 +11,11 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 阶段 1–3 已合入；阶段 4 的后端算法全部完成（2026-09-24）：个人随机化实验（按读段抽臂、中心化回归 + 滞后 7 天 Newey–West、置信序列与三态）、
 精神预报自评校准、公共假日（CN / GB / JP 静态表，US 按 OPM 规则生成、不过期）、WHOOP 换设备、δ_level 第 12 周重选、跨源 RHR 一致性检查、通知决策，以及
 确认层冻结上限 28 天（R4-5-1）、`.regressionOnly` 的全矩阵 Joseph 更新（R4-5-2）与规格 12 的模型状态损坏兜底（坏了的特征回退到上一周的
-状态或重新初始化并标「校准中」）；实地核对 1 之后 SWC 带建立后每天以最近 28 行重算（R-F1）——`ModelEngine` 2.10.0。阶段 4b 动作引擎（规格第 8 节，`ActionEngine` 1.0.0）已合入：结算后的日动作
+状态或重新初始化并标「校准中」）；实地核对 1 之后 SWC 带建立后每天以最近 28 行重算（R-F1），长期层加夜间 ln rMSSD（R-F2：专用趋势滤波器、MCID 0.075，比 4 周更长的 HRV 趋势进周报）——`ModelEngine` 2.11.0。阶段 4b 动作引擎（规格第 8 节，`ActionEngine` 1.0.0）已合入：结算后的日动作
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `DualVitalsKit`：
 14 个库（进 app / widget），加 Mac 端的 `InspectCore` / `dv-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-16 个测试 target 共 2,464 个测试（默认快速套件跑其中 2,458 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
+16 个测试 target 共 2,489 个测试（默认快速套件跑其中 2,483 个，6 个完整规模的慢测试在全量模式里跑，见「测试」）。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；
@@ -25,9 +25,10 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 （Swift 源码里的双语目录 `LocalizedCopy`，语言在 app / widget 边界上决定一次），动作决定改为语言中立（`ActionEngine` 1.1.0），
 通知与方法页按 FDA 一般健康口径改写，Info.plist、Siri 短语与 App Intents 走 Xcode 目录（规格 8.5 英文部分、8.6、11.8）。阶段 5 B 线（[计划](docs/superpowers/plans/2026-09-24-phase5-purchase-rights.md)）：
 8.99 美元一次性买断 + 0 元 14 天试用的权益状态机（StoreKit 2，只认验签交易、防时钟回拨），锁定时整条流水线暂停、解锁后补齐（≤ 93 天，
-与从未中断逐字节相同），断开 WHOOP（服务端撤销 + 可选删除 WHOOP 数据）与删除全部数据（崩溃安全）。回放报告第 13 节
-（约 300 人年合成人群，生产引擎 2.10.0；除坡度档与 HRV 缓慢下降两表外与第 12 节的 2.8.0 / 2.9.0 逐项相同、数值失效 0）：急性红色事件 3.00 / 激活人年（目标 ≤ 3）、感染簇检出 67%（95% 区间 63–71%，仍低于规格预期的
-70–80%）、无意义推送 5.29 / 人年（≤ 6）、长期层在「只有噪声」零假设上 0.01 / 人年。后端算法与组合根接线已全部完成；剩下的是连接 WHOOP 后的真实数据核对
+与从未中断逐字节相同），断开 WHOOP（服务端撤销 + 可选删除 WHOOP 数据）与删除全部数据（崩溃安全）。回放报告第 14 节
+（约 300 人年合成人群，生产引擎 2.11.0；除长期层与周报的计数外与第 13 节的 2.10.0 逐项相同、数值失效 0）：急性红色事件 3.00 / 激活人年（目标 ≤ 3）、感染簇检出 67%（95% 区间 63–71%，仍低于规格预期的
+70–80%）、无意义推送 5.42 / 人年（≤ 6）、长期层 0.47 / 激活人年（ln rMSSD 0.21，≤ 2；「只有噪声」零假设上 0.13，其中另三个特征 0.01）；
+ln rMSSD 8 周缓慢下降 −0.12 的长期层检出 20%（同窗背景 3%）、−0.24 为 59%。后端算法与组合根接线已全部完成；剩下的是连接 WHOOP 后的真实数据核对
 （[docs/field-validation.md](docs/field-validation.md)，实机各项尚未填写）、UI 与美术，以及上架美国 App Store 的准备
 （定价 8.99 美元一次性买断；市场调研与 WHOOP 条款要点见 [docs/market/](docs/market/)）。阶段 5 B 线的后端已完成：StoreKit 2 的一次性
 解锁与 0 元 14 天试用（锁定时 WHOOP 拉取与引擎暂停、解锁后按回填补齐缺口）、断开 WHOOP（撤销授权 + 删凭据，可选删 WHOOP 数据）与删除全部数据
@@ -45,7 +46,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 | [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，第 0–19 项（含 0b–0d、3b、5b、5c、14b）。第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在；第 12–15 项在阶段 3 工程建成后第一周做。 |
 | [docs/phase2-carryover.md](docs/phase2-carryover.md) | 阶段 1 审查里裁定留到阶段 2 的发现，按后果排序。含三条结构性隐患。 |
 | [docs/phase3-carryover.md](docs/phase3-carryover.md) | 阶段 2 三个审查闸口裁定留到阶段 3 的发现。第一节十条不做就会错。 |
-| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数，第 13 节是 SWC 带每日 28 日滚动（实地核对 1，裁定 R-F1，ModelEngine 2.10.0）的前后对照、坡度档分布与 ln rMSSD 缓慢下降注入。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成第 13 节的表（第 8–12 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
+| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数，第 13 节是 SWC 带每日 28 日滚动（实地核对 1，裁定 R-F1，ModelEngine 2.10.0）的前后对照、坡度档分布与 ln rMSSD 缓慢下降注入，第 14 节是长期层加 ln rMSSD（裁定 R-F2，ModelEngine 2.11.0）的检出、误报、急性交互与 MCID 反事实。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成第 14 节的表（第 8–13 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
 
 ## 从哪读起
 

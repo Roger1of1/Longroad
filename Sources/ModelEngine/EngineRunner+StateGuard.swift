@@ -52,19 +52,45 @@ extension EngineRunner {
         _ snapshot: inout EngineSnapshot, key: FeatureKey, at t: Int, model: DLMModel
     ) -> Degradation? {
         var state = snapshot.stateGuards[key] ?? FeatureStateGuard()
-        state.rejectedStreak += 1
         defer { snapshot.stateGuards[key] = state }
-        guard state.rejectedStreak >= Guard.corruptionStreakDays, var filter = snapshot.filters[key] else { return nil }
+        guard var filter = snapshot.filters[key] else {
+            state.rejectedStreak += 1
+            return nil
+        }
+        let profile = snapshot.profile
+        let recovery = recover(&filter, guard: &state, key: key, at: t, model: model) {
+            FeatureModelSpecs.prior(for: key, profile: profile, warmup: [])
+        }
+        snapshot.filters[key] = filter
+        return recovery
+    }
+
+    /// 长期层专用趋势滤波器（裁定 R-F2）的同一兜底：规则与主滤波器相同（连续 3 天被拒 → 回退到至少一周前的健康状态，或重新初始化为
+    /// `FeatureModelSpecs.longTermTrendPrior`），记录在它自己的 `LongTermTrendFilter.stateGuard`，降级键多一段 `longTermTrend`。
+    static func recoverLongTermTrendIfCorrupted(
+        _ trend: inout LongTermTrendFilter, key: FeatureKey, at t: Int, model: DLMModel, profile: UserProfile
+    ) -> Degradation? {
+        recover(&trend.filter, guard: &trend.stateGuard, key: key, at: t, model: model) {
+            FeatureModelSpecs.longTermTrendPrior(for: key, profile: profile)
+        }.map { Degradation.longTermTrend($0, key: key) }
+    }
+
+    /// 兜底的本体（主滤波器与长期层专用滤波器共用）：连续被拒加一；到 `corruptionStreakDays` 天即回退或重新初始化，返回当天要记的降级。
+    /// 只换 `filter.dlm`，计数照当前的留着。
+    private static func recover(
+        _ filter: inout FeatureFilterState, guard state: inout FeatureStateGuard, key: FeatureKey, at t: Int, model: DLMModel,
+        prior: () -> DLMState
+    ) -> Degradation? {
+        state.rejectedStreak += 1
+        guard state.rejectedStreak >= Guard.corruptionStreakDays else { return nil }
         state.rejectedStreak = 0
         if let checkpoint = state.restorableCheckpoint(at: t),
            let restored = evolvedAsMissing(checkpoint.dlm, days: t - checkpoint.day, model: model) {
             filter.dlm = restored
-            snapshot.filters[key] = filter
             state.checkpoints.removeAll { $0.day > checkpoint.day }
             return .restoredFromCheckpoint(key, checkpointDay: checkpoint.day, skippedDays: t - checkpoint.day)
         }
-        filter.dlm = FeatureModelSpecs.prior(for: key, profile: snapshot.profile, warmup: [])
-        snapshot.filters[key] = filter
+        filter.dlm = prior()
         state.checkpoints = []
         state.reinitializedAtDay = t
         return .reinitialized(key)

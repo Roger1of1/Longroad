@@ -7,16 +7,17 @@ struct ReplayReportTests {
 
     private typealias Section = ReplayReport.Section
 
-    /// 冻结的五节：第 8 节（2.1.0）、第 9 节（2.2.0）、第 10 节（2.3.0）、第 11 节（2.7.0）与第 12 节（2.8.0）。
+    /// 冻结的六节：第 8 节（2.1.0）、第 9 节（2.2.0）、第 10 节（2.3.0）、第 11 节（2.7.0）、第 12 节（2.8.0）与第 13 节（2.10.0）。
     private static let frozen = "\(Section.preAdoption.beginMarker)\n2.1.0 的表\n\(Section.preAdoption.endMarker)\n"
         + "\n9.4 人写的核验\n\n\(Section.adopted.beginMarker)\n2.2.0 的表\n\(Section.adopted.endMarker)\n"
         + "\n10.4 人写的核验\n\n\(Section.r4Aligned.beginMarker)\n2.3.0 的表\n\(Section.r4Aligned.endMarker)\n"
         + "\n11.3 人写的发现\n\n\(Section.freezeCap.beginMarker)\n2.7.0 的表\n\(Section.freezeCap.endMarker)\n"
         + "\n12.4 人写的解释\n\n\(Section.partialUpdateFix.beginMarker)\n2.8.0 的表\n\(Section.partialUpdateFix.endMarker)\n"
+        + "\n13.2 人写的解释\n\n\(Section.swcDailyRolling.beginMarker)\n2.10.0 的表\n\(Section.swcDailyRolling.endMarker)\n"
 
-    @Test("有标记时只替换第 13 节两个标记之间，标记外的人写分析与冻结的第 8–12 节不动")
+    @Test("有标记时只替换第 14 节两个标记之间，标记外的人写分析与冻结的第 8–13 节不动")
     func embedReplacesBetweenMarkers() {
-        let latest = Section.swcDailyRolling
+        let latest = Section.hrvLongTerm
         let document = "# 标题\n\n\(Self.frozen)\n人写的分析\n\n\(latest.beginMarker)\n旧表\n\(latest.endMarker)\n\n结尾的建议\n"
         let updated = ReplayReport.embed("新表\n", into: document)
         #expect(updated == "# 标题\n\n\(Self.frozen)\n人写的分析\n\n\(latest.beginMarker)\n新表\n\(latest.endMarker)\n\n结尾的建议\n")
@@ -24,23 +25,23 @@ struct ReplayReportTests {
         #expect(ReplayReport.embed("新表\n", into: updated) == updated)
     }
 
-    @Test("没有第 13 节的标记时追加在末尾（已有的第 8–12 节不当成它）")
+    @Test("没有第 14 节的标记时追加在末尾（已有的第 8–13 节不当成它）")
     func embedAppendsWithoutMarkers() {
         let document = "# 标题\n" + Self.frozen
         let updated = ReplayReport.embed("表\n", into: document)
-        #expect(updated == document + "\n\(Section.swcDailyRolling.beginMarker)\n表\n\(Section.swcDailyRolling.endMarker)\n")
+        #expect(updated == document + "\n\(Section.hrvLongTerm.beginMarker)\n表\n\(Section.hrvLongTerm.endMarker)\n")
     }
 
-    @Test("六节的标记互不包含（按子串定位不会认错节），小标题前缀各不相同")
+    @Test("七节的标记互不包含（按子串定位不会认错节），小标题前缀各不相同")
     func sectionMarkersAreDistinct() {
         let sections = Section.allCases
-        #expect(sections == [.preAdoption, .adopted, .r4Aligned, .freezeCap, .partialUpdateFix, .swcDailyRolling])
+        #expect(sections == [.preAdoption, .adopted, .r4Aligned, .freezeCap, .partialUpdateFix, .swcDailyRolling, .hrvLongTerm])
         for a in sections {
             for b in sections where a != b {
                 #expect(!a.beginMarker.contains(b.beginMarker) && !a.endMarker.contains(b.endMarker))
             }
         }
-        #expect(Set(sections.map(\.headingPrefix)) == ["", "9.", "10.", "11.", "12.", "13."])
+        #expect(Set(sections.map(\.headingPrefix)) == ["", "9.", "10.", "11.", "12.", "13.", "14."])
     }
 
     @Test("数字排版固定小数位、不分组；分位数线性插值")

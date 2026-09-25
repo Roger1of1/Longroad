@@ -12,6 +12,8 @@ import Foundation
 ///   （规格 12「回退到上一周快照」，2.9.0；`FeatureStateGuard`）。
 /// - `<FeatureKey.rawValue>.reinitialized`：同上但没有至少一周前的健康状态，DLM 重新初始化为先验，此后 56 天「校准中」
 ///   （`DailyEngineOutput.recalibratingFeatures`，长期层不评估它；规格 12，2.9.0）。
+/// - `<FeatureKey.rawValue>.longTermTrend.<layoutMismatch | nonFinite | notPositiveDefinite | restored | reinitialized>`：同上五条，
+///   但对象是长期层专用趋势滤波器（裁定 R-F2，ModelEngine 2.11.0，`LongTermTrendFilter`）；只影响长期层，日常输出不受牵连。
 /// - `regressors.missing`：z(strain_{t−1}) / z(TST_t) / bedtimeShift_t 任一缺失，HRV/RHR 当夜不入滤波（R-6-1）。
 /// - `baseline.insufficient`：滞后稳健基线不可用（t−21 < 0 或有效夜 <10）。
 /// - `engine.dayIndexGap`：`advance` 的 t ≠ lastDayIndex + 1（调用方违约，照常处理）。
@@ -65,6 +67,13 @@ extension Degradation {
             reason: "特征 \(key.rawValue) 连续 \(EngineParameters.StateGuard.corruptionStreakDays) 天滤波被拒（模型状态损坏）且没有一周前的状态，"
                 + "重新初始化为先验，校准中 \(EngineParameters.StateGuard.recalibrationDays) 天、期间长期层不评估它（规格 12）"
         )
+    }
+
+    /// 长期层专用趋势滤波器（R-F2）的同名降级：键多一段 `longTermTrend`，与主滤波器的区分开。
+    static func longTermTrend(_ base: Degradation, key: FeatureKey) -> Degradation {
+        let prefix = "\(key.rawValue)."
+        let suffix = base.key.hasPrefix(prefix) ? String(base.key.dropFirst(prefix.count)) : base.key
+        return Degradation(key: prefix + "longTermTrend." + suffix, reason: "长期层专用趋势滤波器：" + base.reason)
     }
 
     static let unscoredNight = Degradation(

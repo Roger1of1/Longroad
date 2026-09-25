@@ -64,6 +64,11 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     /// 2.8.0 的 JSON 没有这个键，解出空字典（引擎版本一变 `EngineService` 即全量重放，缺省值只为「解得开」）。
     /// 是历史与检测器之外的数值状态：两种重置、硬件更换都**不**清它（重置不动 DLM 状态，这里的记录仍对得上）。
     public var stateGuards: [FeatureKey: FeatureStateGuard]
+    /// 长期层专用趋势滤波器（裁定 R-F2，ModelEngine 2.11.0）：`EngineParameters.LongTerm.trendFilterKeys`（ln rMSSD）各一份，
+    /// 第 6 步与主滤波器同输入步进、第 8 步长期层从它的斜率后验推 8 周累计变化（`LongTermTrendFilter`）。
+    /// 2.10.0 的 JSON 没有这个键，解出按快照档案建的冷启动初值（引擎版本一变 `EngineService` 即全量重放，缺省值只为「解得开」）。
+    /// DLM 状态与主滤波器一样不被两种重置清掉；冷启动重置只把打分夜计数归零（与主滤波器同一处理），硬件更换置倒计时。
+    public var longTermTrends: [FeatureKey: LongTermTrendFilter]
 
     public init(
         engineVersion: String,
@@ -87,7 +92,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         lastSecondaryAssessedDay: Int? = nil,
         hardwareChangeDays: [Int]? = nil,
         discountSelection: DiscountSelectionState? = nil,
-        stateGuards: [FeatureKey: FeatureStateGuard] = [:]
+        stateGuards: [FeatureKey: FeatureStateGuard] = [:],
+        longTermTrends: [FeatureKey: LongTermTrendFilter]? = nil
     ) {
         self.engineVersion = engineVersion
         self.seed = seed
@@ -111,6 +117,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         self.hardwareChangeDays = hardwareChangeDays
         self.discountSelection = discountSelection ?? .initial(filters: filters)
         self.stateGuards = stateGuards
+        self.longTermTrends = longTermTrends ?? LongTermTrendFilter.initial(profile: profile)
     }
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
@@ -169,6 +176,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     mutating func applyHardwareChange(at t: Int) {
         for key in EngineParameters.hardwareChangeFeatureKeys {
             filters[key]?.hardwareChangeDaysRemaining = EngineParameters.hardwareChangeDurationDays
+            // 长期层专用趋势滤波器（R-F2）同一倒计时：×10 只加在水平那一格（R4-4-1），斜率不吸收设备阶跃。
+            longTermTrends[key]?.filter.hardwareChangeDaysRemaining = EngineParameters.hardwareChangeDurationDays
         }
         // 收集期的影子与主滤波器同输入步进（2.6.0）：倒计时一起置，否则影子的 ℓ 与「从头用这个 δ」对不上。
         discountSelection.startHardwareChange(
@@ -195,6 +204,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         lastBehaviorEvalWeek = nil
         for key in FeatureKey.allCases {
             filters[key]?.scoredNightCount = 0
+            longTermTrends[key]?.filter.scoredNightCount = 0
         }
         discountSelection = .initial(filters: filters)
     }
@@ -203,7 +213,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
 // MARK: - Codable
 
 /// 编码走合成实现；解码手写，只为后加的非可选字段用 `decodeIfPresent`：2.6.0 的 `discountSelection`（缺键 → 按解出的 `filters` 建初值）、
-/// 2.9.0 的 `stateGuards`（缺键 → 空字典）。其余字段与合成解码相同：可选字段缺键解出 nil。
+/// 2.9.0 的 `stateGuards`（缺键 → 空字典）、2.11.0 的 `longTermTrends`（缺键 → 按解出的档案建冷启动初值）。
+/// 其余字段与合成解码相同：可选字段缺键解出 nil。
 extension EngineSnapshot {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -230,5 +241,7 @@ extension EngineSnapshot {
         discountSelection = try container.decodeIfPresent(DiscountSelectionState.self, forKey: .discountSelection)
             ?? .initial(filters: filters)
         stateGuards = try container.decodeIfPresent([FeatureKey: FeatureStateGuard].self, forKey: .stateGuards) ?? [:]
+        longTermTrends = try container.decodeIfPresent([FeatureKey: LongTermTrendFilter].self, forKey: .longTermTrends)
+            ?? LongTermTrendFilter.initial(profile: profile)
     }
 }

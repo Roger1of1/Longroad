@@ -1089,7 +1089,7 @@ struct EngineRunnerTests {
         #expect(first.outputs[91].cusumStatistic == first.outputs[89].cusumStatistic)
     }
 
-    @Test("Runner 常量：剔除集合 = R0 五标签（含 2.1.0 的 LUTEAL）∪ {EXOGENOUS, TRANSIENT_IMMUNE}，门控主通道 sleepRHR，长期层三特征固定顺序，区间 90%")
+    @Test("Runner 常量：剔除集合 = R0 五标签（含 2.1.0 的 LUTEAL）∪ {EXOGENOUS, TRANSIENT_IMMUNE}，门控主通道 sleepRHR，长期层四特征固定顺序（2.11.0 的 ln rMSSD 在末尾），区间 90%")
     func runnerConstants() {
         #expect(EngineParameters.Runner.calibrationExcludedLabels
                 == [.travel, .training, .late, .weekend, .luteal, .exogenous, .transientImmune])
@@ -1098,7 +1098,7 @@ struct EngineRunnerTests {
         #expect(EngineParameters.Runner.cusumExcludedLabels == [.exogenous, .transientImmune])
         #expect(EngineParameters.Runner.cusumExcludedLabels.isDisjoint(with: EngineParameters.AcuteRules.contextLabels))
         #expect(EngineParameters.Runner.gateFeatureKey == .sleepRHR)
-        #expect(EngineParameters.Runner.longTermKeys == [.vo2Max, .walkingSpeed, .sleepRHR])
+        #expect(EngineParameters.Runner.longTermKeys == [.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD])
         #expect(EngineParameters.Runner.levelIntervalCredibleLevel == 0.90)
     }
 

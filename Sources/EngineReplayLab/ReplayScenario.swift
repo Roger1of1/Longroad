@@ -18,6 +18,10 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         /// ln rMSSD 缓慢下降 −0.12 ln、8 周爬坡后保持（实地核对 1 的追加验证 (b)）：R-F1 的 28 日滚动带跟得上这种速度，
         /// 量它会不会被长期层或周报接住。单独成一个场景，理由同上。
         case hrvDecline
+        /// ln rMSSD 较快下降 −0.24 ln / 8 周（裁定 R-F2 的验证：速度是缓慢下降的两倍）。单独成一个场景，理由同上。
+        case hrvFastDecline
+        /// ln rMSSD 回升 +0.12 ln / 8 周（裁定 R-F2 的验证：「好转」方向，缓慢下降的镜像）。单独成一个场景，理由同上。
+        case hrvRise
     }
 
     /// 数据口径。`production` 是生产路径的真实行为；其余是敏感性对照，用来把「算法」与「数据形状」分开。
@@ -95,6 +99,8 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
     }
     public static let restingHeartRateRise = ReplayScenario(effects: .restingHeartRateRise)
     public static let hrvDecline = ReplayScenario(effects: .hrvDecline)
+    public static let hrvFastDecline = ReplayScenario(effects: .hrvFastDecline)
+    public static let hrvRise = ReplayScenario(effects: .hrvRise)
 
     /// 没有注入效应。
     public var isNull: Bool { effects == .none }
@@ -110,6 +116,8 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .slow(let magnitude): effectOrder = 2 + (SlowMagnitude.allCases.firstIndex(of: magnitude) ?? 0)
         case .restingHeartRateRise: effectOrder = 2 + SlowMagnitude.allCases.count
         case .hrvDecline: effectOrder = 3 + SlowMagnitude.allCases.count
+        case .hrvFastDecline: effectOrder = 4 + SlowMagnitude.allCases.count
+        case .hrvRise: effectOrder = 5 + SlowMagnitude.allCases.count
         }
         return (effectOrder, DataVariant.allCases.firstIndex(of: data) ?? 0)
     }
@@ -127,6 +135,8 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .slow(let magnitude): base = "慢变化注入（\(magnitude.title)）"
         case .restingHeartRateRise: base = "缓慢 RHR 上升注入（+0.1 bpm/日 × 8 周）"
         case .hrvDecline: base = "缓慢 HRV 下降注入（ln rMSSD −0.12 × 8 周）"
+        case .hrvFastDecline: base = "较快 HRV 下降注入（ln rMSSD −0.24 × 8 周）"
+        case .hrvRise: base = "HRV 回升注入（ln rMSSD +0.12 × 8 周）"
         }
         switch data {
         case .production: return base

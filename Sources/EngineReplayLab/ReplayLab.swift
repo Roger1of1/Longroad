@@ -75,7 +75,13 @@ public enum ReplayLab {
                 slopeTiers[scenario] = SlopeTierTally(trace: trace)
             }
         }
-        let hrvDeclines = traces[.hrvDecline].map { HRVDeclineOutcome.outcomes(trace: $0, nullTrace: nullTrace) } ?? []
+        let hrvChanges = [ReplayScenario.hrvDecline, .hrvFastDecline, .hrvRise].flatMap { scenario in
+            traces[scenario].map { HRVChangeOutcome.outcomes(trace: $0, nullTrace: nullTrace) } ?? []
+        }
+        let hrvLongTerm = HRVLongTermTally(
+            null: HRVLongTermTally.Counts(days: nullTrace.days),
+            acute: traces[.acute].map { HRVLongTermTally.Counts(days: $0.days) } ?? HRVLongTermTally.Counts()
+        )
         let cohort = user.traits.cohort
         let effectOutcomes = configuration.scenarios.filter { !$0.isNull }.flatMap { scenario -> [EffectOutcome] in
             guard let trace = traces[scenario], let paired = traces[scenario.pairedNull] else { return [] }
@@ -110,7 +116,9 @@ public enum ReplayLab {
             freezeCapVariants: freezeCapVariants(user: user, configuration: configuration, memo: &memo),
             featureOutages: traces.mapValues(FeatureOutage.init(trace:)),
             slopeTiers: slopeTiers,
-            hrvDeclines: hrvDeclines
+            hrvChanges: hrvChanges,
+            hrvLongTerm: hrvLongTerm,
+            hrvVariants: hrvVariants(traces: traces, nullTrace: nullTrace, nullTally: nullTally)
         )
     }
 
@@ -226,7 +234,7 @@ public enum ReplayLab {
                     case .stepsDecline, .sleepIrregularity:
                         events = DetectionEvent.nights(for: kind, in: behaviorEvents)
                         background = DetectionEvent.nights(for: kind, in: nullBehavior)
-                    case .vo2MaxDecline, .restingHeartRateRise, .hrvDecline:
+                    case .vo2MaxDecline, .restingHeartRateRise, .hrvDecline, .hrvFastDecline, .hrvRise:
                         continue
                     }
                     tally.detections[EffectGroup(kind: kind, scenario: scenario), default: DetectionTally()].record(
@@ -254,6 +262,29 @@ public enum ReplayLab {
                 nullEvents: variant.events(in: nullTrace.days), exposureDays: nullTally.longTermDays,
                 kinds: [.vo2MaxDecline], traces: slowEffectTraces(traces), events: { variant.events(in: $0.days) }
             )
+        }
+        return result
+    }
+
+    /// 长期层 ln rMSSD 的反事实（裁定 R-F2）：空跑与急性注入的发现数、三个 ln rMSSD 注入场景的检出（背景 = 空跑同窗同判据）。
+    static func hrvVariants(
+        traces: [ReplayScenario: UserRunTrace], nullTrace: UserRunTrace, nullTally: NullTally
+    ) -> [HRVLongTermVariant: HRVVariantTally] {
+        var result: [HRVLongTermVariant: HRVVariantTally] = [:]
+        for variant in HRVLongTermVariant.catalog {
+            let base = tally(
+                nullEvents: variant.events(in: nullTrace.days), exposureDays: nullTally.longTermDays,
+                kinds: [.hrvDecline, .hrvFastDecline, .hrvRise], traces: slowEffectTraces(traces), events: { variant.events(in: $0.days) }
+            )
+            var hrv = HRVVariantTally()
+            hrv.nullEvents = base.nullEvents
+            hrv.nullExposureDays = base.nullExposureDays
+            hrv.detections = base.detections
+            if let acute = traces[.acute] {
+                hrv.acuteEvents = variant.events(in: acute.days).count
+                hrv.acuteExposureDays = acute.days.filter(\.layers.longTerm).count
+            }
+            result[variant] = hrv
         }
         return result
     }

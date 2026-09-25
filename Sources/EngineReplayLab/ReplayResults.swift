@@ -67,9 +67,18 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.compactMap { $0.slopeTiers[scenario] }.reduce(SlopeTierTally(), +)
     }
 
-    /// 全部 ln rMSSD 缓慢下降注入的坡度痕迹。
-    public var hrvDeclines: [HRVDeclineOutcome] {
-        outcomes.flatMap(\.hrvDeclines)
+    /// 全部 ln rMSSD 慢变化注入的附加痕迹（坡度、周报候选口径、反方向发现）。
+    public var hrvChanges: [HRVChangeOutcome] {
+        outcomes.flatMap(\.hrvChanges)
+    }
+
+    /// 长期层 ln rMSSD 在空跑与急性注入里的发现合计（裁定 R-F2）。
+    public var hrvLongTerm: HRVLongTermTally {
+        outcomes.map(\.hrvLongTerm).reduce(HRVLongTermTally(), +)
+    }
+
+    public func hrvVariant(_ variant: HRVLongTermVariant) -> HRVVariantTally {
+        outcomes.compactMap { $0.hrvVariants[variant] }.reduce(HRVVariantTally(), +)
     }
 
     public func featureOutage(_ scenario: ReplayScenario = .null) -> FeatureOutage {

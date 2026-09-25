@@ -246,7 +246,7 @@ struct LongTermChangeTests {
             key: .sleepRHR, state: state, spec: Self.rhrSpec, sampleCount56Days: 32, dayIndex: 224) != nil)
     }
 
-    @Test("周样本折算表：vo2Max 3 → nil、4 → 1、12 → 1.5、72 → 9；walkingSpeed 31 → nil、32 → 4；sleepRHR 70 → 8.75；非长期层特征 → nil")
+    @Test("周样本折算表：vo2Max 3 → nil、4 → 1、12 → 1.5、72 → 9；walkingSpeed 31 → nil、32 → 4；sleepRHR 70 → 8.75；lnRMSSD 同 sleepRHR（R-F2）；非长期层特征 → nil")
     func effectiveWeeklySampleCountPerFeature() {
         typealias T = LongTermChangeTest
         #expect(T.effectiveWeeklySampleCount(key: .vo2Max, sampleCount56Days: 3) == nil)
@@ -256,7 +256,8 @@ struct LongTermChangeTests {
         #expect(T.effectiveWeeklySampleCount(key: .walkingSpeed, sampleCount56Days: 31) == nil)
         #expect(T.effectiveWeeklySampleCount(key: .walkingSpeed, sampleCount56Days: 32) == 4)
         #expect(T.effectiveWeeklySampleCount(key: .sleepRHR, sampleCount56Days: 70) == 8.75)
-        #expect(T.effectiveWeeklySampleCount(key: .lnRMSSD, sampleCount56Days: 400) == nil)
+        #expect(T.effectiveWeeklySampleCount(key: .lnRMSSD, sampleCount56Days: 31) == nil)
+        #expect(T.effectiveWeeklySampleCount(key: .lnRMSSD, sampleCount56Days: 56) == 7)
         #expect(T.effectiveWeeklySampleCount(key: .steps, sampleCount56Days: 400) == nil)
     }
 
@@ -277,13 +278,55 @@ struct LongTermChangeTests {
     }
 
     @Test("趋势布局但特征不是长期层对象：返回 nil",
-          arguments: [FeatureKey.lnRMSSD, .steps, .respiratoryRate])
+          arguments: [FeatureKey.respiratoryRate, .steps, .skinTemp])
     func featureWithoutThresholdTableReturnsNil(key: FeatureKey) {
         // Δ̂ = 56 × 0.5 = 28，方差极小，任何幅度门都能过；nil 只能来自表查询。
-        // lnRMSSD / respiratoryRate 在 MDC95 单次表里但没有 MCID 与方向；steps 三张表都没有。
+        // respiratoryRate 在 MDC95 单次表里但没有 MCID 与方向；steps、skinTemp 三张表都没有。
+        // lnRMSSD 自 2.11.0（R-F2）起是长期层对象，见本文件「ln rMSSD」两条与 `LongTermHRVTests`。
         let state = Self.trendState(level: 4.0, slope: 0.5, slopeVariance: 1e-6, df: 20)
         #expect(LongTermChangeTest.evaluate(
             key: key, state: state, spec: Self.trendOnlySpec, sampleCount56Days: 400, dayIndex: 196) == nil)
+    }
+
+    // MARK: - ln rMSSD（裁定 R-F2，ModelEngine 2.11.0）
+
+    /// ln rMSSD 专用趋势滤波器的状态（男性布局 trend + regression(3)，与 `rhrSpec` 同形）：水平 4.0、斜率方差在下标 6。
+    private static func lnRMSSDState(slope: Double, slopeVariance: Double) -> DLMState {
+        var covariance = [Double](repeating: 0, count: 25)
+        for index in 0..<5 { covariance[index * 5 + index] = 1e-4 }
+        covariance[6] = slopeVariance
+        return DLMState(prior: [4.0, slope, 0, 0, 0], covariance: covariance, degreesOfFreedom: 60, scale: 0.0225)
+    }
+
+    @Test("ln rMSSD 斜率 −0.0025/天、56 样本：Δ̂ = −0.14 过 MDC_week 0.0869 与 MCID 0.075，记恶化（升高为好）；+0.0025 记好转")
+    func lnRMSSDDirection() throws {
+        let decline = try #require(LongTermChangeTest.evaluate(
+            key: .lnRMSSD, state: Self.lnRMSSDState(slope: -0.0025, slopeVariance: 1e-8), spec: Self.rhrSpec,
+            sampleCount56Days: 56, dayIndex: 238))
+        #expect(!decline.isImprovement)
+        #expect(isApproximatelyEqual(decline.cumulativeChange, -0.14, tolerance: 1e-12))
+        #expect(decline.exceedsMDC && decline.exceedsMCID)
+        let rise = try #require(LongTermChangeTest.evaluate(
+            key: .lnRMSSD, state: Self.lnRMSSDState(slope: 0.0025, slopeVariance: 1e-8), spec: Self.rhrSpec,
+            sampleCount56Days: 56, dayIndex: 238))
+        #expect(rise.isImprovement)
+    }
+
+    @Test("ln rMSSD 的幅度门由 MDC 决定：Δ̂ = −0.095 在 56 样本（n_week 7，MDC_week 0.0869）报，40 样本（n_week 5，MDC_week 0.1029）不报；31 样本不过样本门槛")
+    func lnRMSSDMagnitudeGateIsMDC() {
+        // 斜率 −0.095 / 56；斜率方差极小，可信区间门必过——nil 只能来自幅度门或样本门槛。MCID 0.075 < 0.095 恒过。
+        let state = Self.lnRMSSDState(slope: -0.095 / 56, slopeVariance: 1e-10)
+        #expect(LongTermChangeTest.evaluate(key: .lnRMSSD, state: state, spec: Self.rhrSpec, sampleCount56Days: 56, dayIndex: 238) != nil)
+        #expect(LongTermChangeTest.evaluate(key: .lnRMSSD, state: state, spec: Self.rhrSpec, sampleCount56Days: 40, dayIndex: 238) == nil)
+        #expect(LongTermChangeTest.evaluate(key: .lnRMSSD, state: state, spec: Self.rhrSpec, sampleCount56Days: 31, dayIndex: 238) == nil)
+    }
+
+    @Test("ln rMSSD 的日常布局（首块水平）不评估：长期层只从专用趋势滤波器读斜率")
+    func lnRMSSDDailyLayoutReturnsNil() {
+        let state = DLMState(
+            prior: [4.0, -0.5, 0, 0], covariance: [1e-6, 0, 0, 0, 0, 1e-6, 0, 0, 0, 0, 1e-6, 0, 0, 0, 0, 1e-6],
+            degreesOfFreedom: 20, scale: 0.0225)
+        #expect(LongTermChangeTest.evaluate(key: .lnRMSSD, state: state, spec: Self.levelSpec, sampleCount56Days: 56, dayIndex: 238) == nil)
     }
 
     // MARK: - 防御：状态损坏不崩溃
@@ -320,13 +363,14 @@ struct LongTermChangeTests {
 
     // MARK: - 常量与编解码
 
-    @Test("裁定值与派生量：方向表三键、vo2Max 总样本门槛 4、56/7 = 8 周、上尾 0.95；方向表 ⊆ MCID 表 ⊆ MDC95 表")
+    @Test("裁定值与派生量：方向表四键（2.11.0 加 ln rMSSD，升高为好）、vo2Max 总样本门槛 4、56/7 = 8 周、上尾 0.95；方向表 ⊆ MCID 表 ⊆ MDC95 表")
     func longTermParametersAreConsistent() throws {
         typealias P = EngineParameters.LongTerm
         #expect(P.higherIsBetter(for: .vo2Max) == true)
         #expect(P.higherIsBetter(for: .walkingSpeed) == true)
         #expect(P.higherIsBetter(for: .sleepRHR) == false)
-        for key in FeatureKey.allCases where ![.vo2Max, .walkingSpeed, .sleepRHR].contains(key) {
+        #expect(P.higherIsBetter(for: .lnRMSSD) == true)
+        for key in FeatureKey.allCases where ![.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD].contains(key) {
             #expect(P.higherIsBetter(for: key) == nil, "\(key) 不是长期层对象")
         }
         #expect(P.vo2MaxMinimumSampleCount56Days == 4)
