@@ -63,33 +63,49 @@ struct InsightsSeriesTests {
         LocalDay(date: Fixture.at(day: index, hour: 12), calendar: Fixture.calendar)
     }
 
-    @Test("序列的带 ↔ 引擎当日的判定：HRV 的 7 日线落在带的哪一侧 = 引擎的带位置；睡眠 RHR、呼吸率、皮温的（值 − 带中心）换算成 z = 引擎的基线 z（皮温含女性刻度下限）")
+    @Test("序列的带 ↔ 引擎当日的判定：带在不在与引擎一致（引擎有带位置 ⇔ 图上有带且有 7 日线；引擎有基线 z ⇔ 图上有带且有值，含带建立之前的头几周），在的时候 HRV 的 7 日线落在带的哪一侧 = 引擎的带位置；睡眠 RHR、呼吸率、皮温的（值 − 带中心）换算成 z = 引擎的基线 z（皮温含女性刻度下限）")
     func bandsMatchEngine() async throws {
         let (store, _, service) = try await harness()
         let outputs = DailyReportAssembler.latestOutputs(in: try await store.events(kind: EngineService.engineRunEventKind))
         let byDay = Dictionary(outputs.values.map { output -> (LocalDay, DailyEngineOutput) in
             (Self.day((Int(output.cycleID.rawValue.dropFirst()) ?? 0) - 1), output)
         }, uniquingKeysWith: { _, later in later })
-        let days = Self.day(-60)...Self.day(-1)
+        // 全部历史（第 −129 天起）：头 28 天带还没建立，两边都该没有（风险名单审查第 9 条：只比「都有」的那些天，漏掉一边有、一边没有）。
+        let days = Self.day(-129)...Self.day(-1)
 
         let hrv = try #require(await service.series(.hrv, days: days))
         var compared = 0
+        var bandless = 0
         for point in hrv.points {
-            guard let output = byDay[point.day], output.band != .unavailable, let band = point.band, let rolling = point.rolling7 else { continue }
+            guard let output = byDay[point.day] else { continue }
+            // 图上的 7 日线不受引擎的冷启动门控（头 28 夜引擎不报 7 日均值，图照画），所以带在不在按「有带且有 7 日线」比：
+            // 冷启动那几周图上有 7 日线，图上若冒出带这里就红。
+            #expect((point.band != nil && point.rolling7 != nil) == (output.band != .unavailable), "带在不在 \(point.day)")
+            guard output.band != .unavailable, let band = point.band, let rolling = point.rolling7 else {
+                bandless += 1
+                continue
+            }
             let position: BandPosition = rolling > band.upperBound ? .above : (rolling < band.lowerBound ? .below : .within)
             #expect(position == output.band, "\(point.day)")
             if let engineMean = output.swcRolling7Mean { #expect(abs(engineMean - rolling) < 1e-12) }
             compared += 1
         }
         #expect(compared >= 50)
+        #expect(bandless >= 20, "带建立之前的天也比过了")
         #expect(Set(hrv.points.compactMap { byDay[$0.day]?.band }).count >= 2, "档位真的走动")
 
         typealias B = EngineParameters.Baseline
         for (metric, channel) in [(MetricID.sleepingHeartRate, AcuteChannel.sleepRHR), (.respiratoryRate, .respiratoryRate), (.skinTemperature, .skinTemp)] {
             let series = try #require(await service.series(metric, days: days))
             var checked = 0
+            var absent = 0
             for point in series.points {
-                guard let z = byDay[point.day]?.baselineZ[channel], let value = point.value, let band = point.band else { continue }
+                guard let output = byDay[point.day] else { continue }
+                #expect((output.baselineZ[channel] != nil) == (point.band != nil && point.value != nil), "\(metric) 带在不在 \(point.day)")
+                guard let z = output.baselineZ[channel], let value = point.value, let band = point.band else {
+                    absent += 1
+                    continue
+                }
                 let center = (band.lowerBound + band.upperBound) / 2
                 let half = (band.upperBound - band.lowerBound) / 2
                 let scale = half * B.madToSigma / B.typicalRangeMADMultiplier
@@ -97,6 +113,7 @@ struct InsightsSeriesTests {
                 checked += 1
             }
             #expect(checked >= 50, "\(metric)")
+            #expect(absent >= 1, "\(metric)：基线建立之前的天也比过了")
         }
     }
 

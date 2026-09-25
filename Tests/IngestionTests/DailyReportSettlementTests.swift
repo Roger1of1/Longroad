@@ -182,22 +182,53 @@ struct DailyReportSettlementTests {
         #expect(try await store.settlement(forCycle: CycleID("26"))?.statusTier == StatusTier.care.rawValue)
     }
 
-    @Test("同周期多条事件 → 最后一条为准；记录时刻相同时补齐过的排在核心之后；解不开的跳过")
-    func lastEventWins() throws {
-        let base = DailyReportBuilder.build(ReportInputs(
-            settlementKind: .final, generatedAt: Date(timeIntervalSince1970: 1_000), versions: DailyReportAssembler.coreVersions,
+    /// 一份周期 "2" 的最小报告（`generatedAt` 可调）。
+    private static func bareReport(generatedAt: TimeInterval) -> DailyReport {
+        DailyReportBuilder.build(ReportInputs(
+            settlementKind: .final, generatedAt: Date(timeIntervalSince1970: generatedAt), versions: DailyReportAssembler.coreVersions,
             row: FeatureRow(cycle: EngineFixtures.cycle(day: 1), mainSleep: nil, recovery: nil, labels: []),
             output: EngineFixtures.output(cycleID: CycleID("2"), dayIndex: 1), mainSleep: nil, apple: nil, isAgeCalibrating: false,
             validHRVNights: 0, validNightsInWeek: 0
         ))
+    }
+
+    @Test("最后一条为准的顺序按生成时刻（风险名单审查第 4 条）：同一生成时刻补齐过的在核心之后，不看记录时刻；较新的核心压过记录得更晚的旧补齐；解不开的跳过")
+    func lastEventWins() throws {
+        let base = Self.bareReport(generatedAt: 1_000)
         let enriched = base.enriched(bodyAge: nil, action: nil, feel: nil, dataNotes: [DataNote(kind: .deviceChanged)], actionVersion: "1.1.0")
+        let newer = Self.bareReport(generatedAt: 1_500)
         let at = Date(timeIntervalSince1970: 2_000)
         func event(_ report: DailyReport, _ recordedAt: Date) throws -> EventLogSnapshot {
             EventLogSnapshot(recordedAt: recordedAt, cycleID: "2", kind: DailyReport.eventKind, detail: try CanonicalJSON.encode(report))
         }
         let garbage = EventLogSnapshot(recordedAt: at.addingTimeInterval(5), cycleID: "2", kind: DailyReport.eventKind, detail: Data("{".utf8))
         #expect(DailyReportLog.reports(in: [try event(enriched, at), try event(base, at)]).last == enriched)
-        #expect(DailyReportLog.reports(in: [try event(enriched, at), try event(base, at.addingTimeInterval(1)), garbage]).last == base)
+        #expect(DailyReportLog.reports(in: [try event(enriched, at), try event(base, at.addingTimeInterval(1)), garbage]).last == enriched)
+        #expect(DailyReportLog.reports(in: [try event(newer, at), try event(enriched, at.addingTimeInterval(30))]).last == newer)
+        // 生成时刻差在 1 ms 之内算同时（CanonicalJSON 往返丢最后一位）。
+        let jittered = Self.bareReport(generatedAt: 1_000.000_4)
+            .enriched(bodyAge: nil, action: nil, feel: nil, dataNotes: [], actionVersion: "1.1.0")
+        #expect(DailyReportLog.reports(in: [try event(jittered, at), try event(base, at.addingTimeInterval(1))]).last == jittered)
+    }
+
+    @Test("补齐与结算交错（风险名单审查第 4 条）：补齐 A 的那一步落在结算 B 之后 → 补齐改的是 B，不会拿 A 覆盖 B；之后再来一条记录得更晚的旧补齐 A 也压不过 B")
+    func enrichRacesSettle() async throws {
+        let store = try makeStore()
+        let coreA = Self.bareReport(generatedAt: 1_000)
+        let coreB = Self.bareReport(generatedAt: 1_500)
+        try await DailyReportLog.append(coreA, at: Date(timeIntervalSince1970: 1_000), store: store)
+        // 补齐 A 读到了 A、正要写；此时结算 B 落下。
+        let seen = try #require(try await DailyReportLog.latest(store: store, cycleID: CycleID("2")))
+        #expect(seen == coreA)
+        try await DailyReportLog.append(coreB, at: Date(timeIntervalSince1970: 1_500), store: store)
+        let written = try await DailyReportLog.update(cycleID: CycleID("2"), at: Date(timeIntervalSince1970: 1_600), store: store) { latest in
+            latest.enriched(bodyAge: nil, action: nil, feel: nil, dataNotes: [DataNote(kind: .deviceChanged)], actionVersion: "1.1.0")
+        }
+        #expect(written?.generatedAt == coreB.generatedAt, "补齐落在此刻最新的 B 上")
+        let stale = coreA.enriched(bodyAge: nil, action: nil, feel: nil, dataNotes: [], actionVersion: "1.1.0")
+        try await DailyReportLog.append(stale, at: Date(timeIntervalSince1970: 1_700), store: store)
+        let latest = try #require(try await DailyReportLog.latest(store: store, cycleID: CycleID("2")))
+        #expect(latest.generatedAt == coreB.generatedAt && latest.dataNotes == [DataNote(kind: .deviceChanged)])
     }
 
     // MARK: - 增量 = 全量

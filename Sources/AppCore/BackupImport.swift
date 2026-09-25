@@ -6,7 +6,8 @@ import Storage
 /// 加密备份的导入（设置页「导入备份」；规格 11.1）——解密之后的全部写入，**整段持有一张本机维护通行证**
 ///（`PipelineGate.performLocalMaintenance`，阶段 5 收尾，裁定 R-P5-B15）：
 ///
-/// 表（`importEnvelope`，按键合并）→ App Group 那一段写回（`AppStateBackup.restore`；表导入抛错时一项都没动）→ 组合根按写回后的
+/// 表（`importEnvelope`，按键合并）→ App Group 那一段写回（`AppStateBackup.restore`；表导入抛错时一项都没动；「查过历史报告的版本」记号
+/// 随之清掉，`AppCoreConstants.Reports.historyCheckedDefaultsKey`）→ 组合根按写回后的
 /// 状态重建引擎一侧（`adoptRestoredState`：偏好与档案项的内存副本、种子或档案项变了就重建，会签发新的一代）→ 整段重放（`ImportReplay`，
 /// 用**重建之后**的引擎，`engine` 此刻才取）。
 ///
@@ -32,6 +33,8 @@ public enum BackupImport {
         try await gate.performLocalMaintenance {
             let summary = try await store.importEnvelope(envelope)
             let restore = envelope.appState.map { AppStateBackup.restore($0, into: defaults) }
+            // 备份可能带进旧版本算的每日报告：忘掉「查过历史的版本」记号，下次补齐再查一次（阶段 7 Task 19 风险名单审查第 7 条）。
+            defaults.set(nil, forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey)
             if let restore {
                 let outcomes = restore.outcomes.map(\.rawValue).joined(separator: ",")
                 logger.notice("备份的 App Group 段写回 \(restore.restoredCount, privacy: .public) 项（\(outcomes, privacy: .public)）")

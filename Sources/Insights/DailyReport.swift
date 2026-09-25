@@ -32,12 +32,16 @@ public struct DailyReport: Sendable, Equatable, Codable {
     public let dataNotes: [DataNote]
     /// 修正或引擎升版后的重算：原显示档、新档、原因。
     public let revision: ReportRevision?
+    /// 醒来的当地日（主睡眠结束时刻、睡眠自己的时区；风险名单审查第 8 条，Task 22 的打卡按它挂到报告上）。夜锚点日（`day`）+ 1 对
+    /// 正午之后才睡的人（夜班）不对。没有主睡眠、或这个字段加进来之前落的报告为 nil（读的一方退回 `day` + 1）。后加字段：nil 不编码，
+    /// 旧事件解出 nil。
+    public let wakeDay: LocalDay?
 
     public init(
         schemaVersion: Int = DailyReport.schema, cycleID: CycleID, day: LocalDay, generatedAt: Date, versions: EngineVersions,
         settlementKind: SettlementKind, coverage: NightCoverage, baseline: BaselineDepth, confidence: ConfidenceLevel?, haze: Haze,
         readiness: ReadinessSummary?, offSignal: OffSignalSummary, bodyAge: BodyAgeSummary?, action: ActionLineFact?,
-        feel: FeelSummary?, dataNotes: [DataNote], revision: ReportRevision?
+        feel: FeelSummary?, dataNotes: [DataNote], revision: ReportRevision?, wakeDay: LocalDay? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.cycleID = cycleID
@@ -56,5 +60,6 @@ public struct DailyReport: Sendable, Equatable, Codable {
         self.feel = feel
         self.dataNotes = dataNotes
         self.revision = revision
+        self.wakeDay = wakeDay
     }
 }

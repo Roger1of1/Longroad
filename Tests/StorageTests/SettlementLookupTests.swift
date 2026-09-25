@@ -108,4 +108,35 @@ struct SettlementLookupTests {
         )
         #expect(range.map(\.cycleID) == ["early", "late"])
     }
+
+    @Test("结算行与事件一次存（阶段 7 Task 19 风险名单审查第 2 条）：decide 读到这一周期此刻的事件、已有结算行与最新一行；抛错时两样都不落；成功时同在")
+    func settlementAndEventsInOneStep() async throws {
+        let store = try makeStore()
+        let first = snapshot(cycle: "N", settledAt: 500, microlives: 1.0)
+        try await store.upsertSettlement(first)
+        try await store.upsertSettlement(snapshot(cycle: "N-1", settledAt: 400, microlives: 0.5))
+        try await store.appendEvent(cycleID: "N", kind: "report", detail: Data("a".utf8), at: Date(timeIntervalSince1970: 500))
+        try await store.appendEvent(cycleID: "M", kind: "report", detail: Data("m".utf8), at: Date(timeIntervalSince1970: 500))
+
+        await #expect(throws: CocoaError.self) {
+            try await store.upsertSettlement(cycleID: "N", reading: ["report"], at: Date(timeIntervalSince1970: 600)) { _, _, _ in
+                throw CocoaError(.coderInvalidValue)
+            }
+        }
+        #expect(try await store.settlement(forCycle: CycleID("N")) == first)
+        #expect(try await store.events(kind: "report", cycleIDs: ["N"]).count == 1)
+
+        let next = snapshot(cycle: "N", settledAt: 600, microlives: 3.0)
+        let written = try await store.upsertSettlement(cycleID: "N", reading: ["report", "shown"], at: Date(timeIntervalSince1970: 600)) {
+            existing, current, latest in
+            #expect(existing["report"]?.map(\.detail) == [Data("a".utf8)], "只读这一周期")
+            #expect(existing["shown"]?.isEmpty == true)
+            #expect(current == first && latest == first)
+            return (next, [(kind: "report", detail: Data("b".utf8))])
+        }
+        #expect(written.settlement == next && written.events.count == 1)
+        #expect(try await store.settlement(forCycle: CycleID("N")) == next)
+        #expect(try await store.settlementCount() == 2)
+        #expect(try await store.events(kind: "report", cycleIDs: ["N"]).map(\.detail) == [Data("a".utf8), Data("b".utf8)])
+    }
 }

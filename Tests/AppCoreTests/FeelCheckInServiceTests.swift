@@ -83,7 +83,7 @@ struct FeelCheckInServiceTests {
         #expect(try await store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind).isEmpty, "会话自评的标签表不变")
     }
 
-    @Test("报告的感觉摘要：打卡后当天（起床日 = 报告日 + 1）的报告补上最新一条与今晨一致性；午 / 晚的打卡只换最新一条、一致性仍按早上")
+    @Test("报告的感觉摘要：打卡后当天（起床日 = 报告日 + 1；这份报告没有 wakeDay，按旧报告退回）的报告补上最新一条与今晨一致性；午 / 晚的打卡只换最新一条、一致性仍按早上")
     func reportFeelSummary() async throws {
         let store = try Fixture.makeStore()
         try await DailyReportLog.append(Self.report(day: 0, tier: .go), at: Fixture.at(day: 1, hour: 7.5), store: store)
@@ -98,6 +98,25 @@ struct FeelCheckInServiceTests {
         // 第二天的打卡不挂到这份报告上。
         _ = try await service.record(feel: 3, energy: nil, entry: .app, at: Fixture.at(day: 2, hour: 8))
         #expect(try await DailyReportLog.latest(store: store, cycleID: CycleID("c0"))?.feel?.latest == evening)
+    }
+
+    @Test("夜班（风险名单审查第 8 条）：第 1 天 13:00 睡到 21:00 的那份报告醒来日是第 1 天——当晚 21:30 的打卡挂上它，第 2 天早上的不挂")
+    func nightShiftSleeperCheckIns() async throws {
+        let store = try Fixture.makeStore()
+        let base = Self.report(day: 1, tier: .go)
+        let shift = DailyReport(
+            cycleID: base.cycleID, day: base.day, generatedAt: Fixture.at(day: 1, hour: 21.2), versions: base.versions,
+            settlementKind: base.settlementKind, coverage: base.coverage, baseline: base.baseline, confidence: base.confidence,
+            haze: base.haze, readiness: base.readiness, offSignal: base.offSignal, bodyAge: nil, action: nil, feel: nil, dataNotes: [],
+            revision: nil, wakeDay: LocalDay(date: Fixture.at(day: 1, hour: 21), calendar: Fixture.calendar)
+        )
+        #expect(shift.effectiveWakeDay == shift.day, "醒来日与夜锚点日同一天（「+ 1」会错成第 2 天）")
+        try await DailyReportLog.append(shift, at: Fixture.at(day: 1, hour: 21.2), store: store)
+        let service = service(store, now: Fixture.at(day: 1, hour: 21.5))
+        let evening = try await service.record(feel: 2, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 21.5))
+        #expect(try await DailyReportLog.latest(store: store, cycleID: CycleID("c1"))?.feel?.latest == evening)
+        _ = try await service.record(feel: 5, energy: nil, entry: .app, at: Fixture.at(day: 2, hour: 8))
+        #expect(try await DailyReportLog.latest(store: store, cycleID: CycleID("c1"))?.feel?.latest == evening, "第 2 天早上的打卡不挂到它上面")
     }
 
     @Test("补齐也带上感觉：打卡早于结算（报告还没有）→ 结算后的补齐照样给出当天的感觉摘要")

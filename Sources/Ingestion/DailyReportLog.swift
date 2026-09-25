@@ -5,13 +5,19 @@ import Storage
 import VitalsCore
 
 /// `dailyReport` 与 `dailyReportShown` 事件的读写（计划 Task 19，裁定 R-P7-3）。结算编排器（写当天的报告）、`InsightsService`（补齐、
-/// 升版重算、详情读口）与场景服务（按报告画、记上屏）共用这一处，口径只有一份。detail 一律 `CanonicalJSON`，解不开的跳过并记日志。
+/// 升版重算、详情读口）、打卡与场景服务（按报告画、记上屏）共用这一处，口径只有一份。detail 一律 `CanonicalJSON`，解不开的跳过并记日志。
 ///
-/// **顺序**：同一周期多条报告时最后一条为准。「最后」= 事件记录时刻最晚；记录时刻相同（测试里的冻结时钟）时，补齐过的（`versions.action`
-/// 非空，`DailyReport.enriched`）排在没补齐的后面——补齐总是在同一份核心报告之后发生。其余相同时保持库给的顺序。
+/// **顺序**（风险名单审查第 4 条）：同一周期多条报告时最后一条为准；「最后」按报告自己的**生成时刻**（容差 1 ms 内算同时），同时的补齐过的
+///（`versions.action` 非空，`DailyReport.enriched`）排在没补齐的后面，再按事件记录时刻、库给的顺序——不取决于写入方选的记录时刻。
+///
+/// **写**都在库的 actor 里一步完成（读这一周期此刻的报告与上屏记号 → 决定 → 写，`VitalsStore.appendEvents(cycleID:reading:at:decide:)`）：
+/// 粘性对照的是此刻的报告与记号，补齐改的是此刻最新的那份，并发的结算刚落的新报告也算在内。
 public enum DailyReportLog {
 
     private static let logger = Logger(subsystem: "com.longroad.app", category: "insights")
+
+    /// 报告要读的两种事件。
+    public static let kinds = [DailyReport.eventKind, ReportShown.eventKind]
 
     // MARK: - 读
 
@@ -26,12 +32,19 @@ public enum DailyReportLog {
             }
         }
         return decoded.sorted { lhs, rhs in
-            if lhs.recordedAt != rhs.recordedAt { return lhs.recordedAt < rhs.recordedAt }
+            let generated = lhs.report.generatedAt.timeIntervalSince1970 - rhs.report.generatedAt.timeIntervalSince1970
+            if abs(generated) > ReportStickiness.generatedAtTolerance { return generated < 0 }
             let lhsEnriched = !lhs.report.versions.action.isEmpty
             let rhsEnriched = !rhs.report.versions.action.isEmpty
             if lhsEnriched != rhsEnriched { return rhsEnriched }
+            if lhs.recordedAt != rhs.recordedAt { return lhs.recordedAt < rhs.recordedAt }
             return lhs.index < rhs.index
         }.map(\.report)
+    }
+
+    /// 上屏记号里最早的一条（每个周期只该有一条）；没有或解不开为 nil。
+    public static func shownMark(in events: [EventLogSnapshot]) -> ReportShown? {
+        events.sorted { $0.recordedAt < $1.recordedAt }.lazy.compactMap { try? CanonicalJSON.decode(ReportShown.self, from: $0.detail) }.first
     }
 
     /// 一个周期的全部报告（顺序同上）。
@@ -44,10 +57,11 @@ public enum DailyReportLog {
         try await reports(store: store, cycleID: cycleID).last
     }
 
-    /// 这行结算自己的报告：生成不早于结算时刻的最后一条。没有（旧周期、报告核心失败、报告还没落）为 nil——画面此时照旧按结算画
-    ///（两边都是结算写的那一档，R-P7-3 的失败隔离）。
+    /// 这行结算自己的报告：生成不早于结算时刻（容差 1 ms，按 1970 起的秒比较——生成时刻经 `CanonicalJSON` 往返会差最后一位）的最后一条。
+    /// 没有（旧周期、报告核心没建成）为 nil——画面此时照旧按结算画（两边都是结算写的那一档，R-P7-3 的失败隔离）。
     public static func current(store: VitalsStore, settlement: DailySettlementSnapshot) async throws -> DailyReport? {
-        try await reports(store: store, cycleID: CycleID(settlement.cycleID)).last { $0.generatedAt >= settlement.settledAt }
+        let floor = settlement.settledAt.timeIntervalSince1970 - ReportStickiness.generatedAtTolerance
+        return try await reports(store: store, cycleID: CycleID(settlement.cycleID)).last { $0.generatedAt.timeIntervalSince1970 >= floor }
     }
 
     /// 全部周期各自此刻有效的报告，按当地日、周期号升序。
@@ -60,40 +74,51 @@ public enum DailyReportLog {
             .sorted { ($0.day, $0.cycleID.rawValue) < ($1.day, $1.cycleID.rawValue) }
     }
 
-    /// 这个周期第一次画出档位的时刻（`ReportShown` 事件里最早的记录时刻）；没上过屏为 nil。
-    public static func firstShownAt(store: VitalsStore, cycleID: CycleID) async throws -> Date? {
-        try await store.events(kind: ReportShown.eventKind, cycleIDs: [cycleID.rawValue]).map(\.recordedAt).min()
+    /// 这个周期的上屏记号；没上过屏为 nil。
+    public static func shownMark(store: VitalsStore, cycleID: CycleID) async throws -> ReportShown? {
+        shownMark(in: try await store.events(kind: ReportShown.eventKind, cycleIDs: [cycleID.rawValue]))
     }
 
     // MARK: - 写
 
-    /// 粘性（`ReportStickiness.resolve`，对照这个周期此刻的全部报告与上屏时刻）之后的那一份；不写。
-    public static func resolved(_ report: DailyReport, store: VitalsStore) async throws -> DailyReport {
-        let previous = try await reports(store: store, cycleID: report.cycleID)
-        let shownAt = try await firstShownAt(store: store, cycleID: report.cycleID)
-        return ReportStickiness.resolve(new: report, previous: previous, shownAt: shownAt)
+    /// 纯函数：按这一周期此刻的报告与上屏记号粘住（`ReportStickiness.resolve`）。给库的一步用（结算、升版重算）。
+    public static func resolved(_ report: DailyReport, existing: [String: [EventLogSnapshot]]) -> DailyReport {
+        ReportStickiness.resolve(
+            new: report, previous: reports(in: existing[DailyReport.eventKind] ?? []),
+            shown: shownMark(in: existing[ReportShown.eventKind] ?? [])
+        )
     }
 
-    /// 原样落一条（调用方已经按粘性定好）。`at` = 事件记录时刻。
+    /// 原样落一条（测试与导入用；生产的写都走下面的一步式）。`at` = 事件记录时刻。
     public static func append(_ report: DailyReport, at: Date, store: VitalsStore) async throws {
         try await store.appendEvent(
             cycleID: report.cycleID.rawValue, kind: DailyReport.eventKind, detail: try CanonicalJSON.encode(report), at: at
         )
     }
 
-    /// 在库的 actor 里一次完成「取这个周期此刻最后一份 → `transform` → 与它不同才落」（补齐与升版重算用：并发的结算刚落的新报告也算在内，
-    /// 不会拿旧的一份去覆盖新的）。`transform` 返回 nil = 不落。返回落下的那一份。
+    /// 一步：取这一周期此刻最新的一份（与记号）→ `transform` → 与它不同才落。`transform` 拿到的就是库里此刻最新的那份：补齐与打卡
+    /// 改的永远是最新的报告，不会拿旧的一份覆盖刚落的新核心（风险名单审查第 4 条）。返回 nil = 不落。返回落下的那一份。
+    @discardableResult
+    public static func update(
+        cycleID: CycleID, at: Date, store: VitalsStore,
+        _ transform: @escaping @Sendable (_ latest: DailyReport, _ previous: [DailyReport], _ shown: ReportShown?) -> DailyReport?
+    ) async throws -> DailyReport? {
+        let written = try await store.appendEvents(cycleID: cycleID.rawValue, reading: kinds, at: at) { existing in
+            let previous = reports(in: existing[DailyReport.eventKind] ?? [])
+            guard let latest = previous.last,
+                  let next = transform(latest, previous, shownMark(in: existing[ReportShown.eventKind] ?? [])),
+                  next != latest else { return [] }
+            return [(DailyReport.eventKind, try CanonicalJSON.encode(next))]
+        }
+        return try written.first.map { try CanonicalJSON.decode(DailyReport.self, from: $0.detail) }
+    }
+
+    /// 同上，只换结算之后才有的几样（`DailyReport.enriched`）。
     @discardableResult
     public static func update(
         cycleID: CycleID, at: Date, store: VitalsStore, _ transform: @escaping @Sendable (DailyReport) -> DailyReport?
     ) async throws -> DailyReport? {
-        let written = try await store.appendEvent(
-            cycleID: cycleID.rawValue, kind: DailyReport.eventKind, at: at, sameCycleOnly: true
-        ) { existing in
-            guard let latest = reports(in: existing).last, let next = transform(latest), next != latest else { return nil }
-            return try CanonicalJSON.encode(next)
-        }
-        return try written.map { try CanonicalJSON.decode(DailyReport.self, from: $0) }
+        try await update(cycleID: cycleID, at: at, store: store) { latest, _, _ in transform(latest) }
     }
 
     /// 记下这个周期的档上过屏（每个周期只记第一次，库的 actor 里原子查重）。返回是否新记了一条。

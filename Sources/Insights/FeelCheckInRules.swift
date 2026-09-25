@@ -4,9 +4,9 @@ import VitalsCore
 /// 一键感觉打卡的规则（裁定 R-P7-40，计划 Task 22；R-P7-E9）。纯函数，时刻与时区都来自打卡自己。
 ///
 /// - **时段**：打卡自己时区（`timezoneOffset`，`Calendar.deterministic`）的当地钟点 < 12:00 早、< 18:00 午、其余晚。
-/// - **当地日**：打卡自己时区的日期（「白天的日 = 起床所在日」）。一份报告（`DailyReport.day` = 夜锚点日）对应的打卡是
-///   当地日 = 报告日 + 1 的那些——夜锚点是入睡前的正午，醒来是第二天；按日期对，不按「打卡时库里最新的周期」对
-///  （结算前醒来就打卡时，库里最新的还是昨天的周期）。
+/// - **当地日**：打卡自己时区的日期（「白天的日 = 起床所在日」）。一份报告对应的打卡是当地日 = 这份报告醒来那天（`DailyReport.wakeDay`：
+///   主睡眠结束的当地日；旧报告没有时退回夜锚点日 + 1）的那些——按日期对，不按「打卡时库里最新的周期」对（结算前醒来就打卡时，库里最新的
+///   还是昨天的周期）。「夜锚点 + 1」对正午之后才睡的人（夜班）不对，所以按真的醒来日（风险名单审查第 8 条）。
 /// - **覆盖**：同一当地日同一时段，后写覆盖前写（报告取最后一条）；事件全留（覆盖只在读的时候做）。
 /// - **一致性只用早上的**：坡度是今晨的判定。当天的感觉摘要 = 最新一条（哪个时段都行）+ 当天最后一条早上打卡对显示档的一致性；
 ///   当天还没有早上打卡 → noData。
@@ -41,7 +41,7 @@ public enum FeelCheckInRules {
         return latest.values.sorted(by: isEarlier)
     }
 
-    /// 一份报告的感觉摘要：`checkIns` 是当地日 = 报告日 + 1 的打卡（调用方筛好，`checkIns(for:in:)`）。没有打卡为 nil。
+    /// 一份报告的感觉摘要：`checkIns` 是这份报告醒来那天的打卡（调用方筛好，`checkIns(for:in:)`）。没有打卡为 nil。
     public static func summary(checkIns: [FeelCheckIn], displayTier: StatusTier?) -> FeelSummary? {
         let kept = effective(checkIns)
         guard let latest = kept.last else { return nil }
@@ -50,9 +50,9 @@ public enum FeelCheckInRules {
         return FeelSummary(latest: latest, agreement: agreement)
     }
 
-    /// `checkIns` 里属于报告日 `day`（夜锚点日）的那些：打卡的当地日 = `day` + 1。
-    public static func checkIns(for day: LocalDay, in checkIns: [FeelCheckIn]) -> [FeelCheckIn] {
-        let wakeDay = day.adding(days: 1)
+    /// `checkIns` 里属于 `report` 的那些：打卡的当地日 = 它醒来那天（`DailyReport.effectiveWakeDay`）。
+    public static func checkIns(for report: DailyReport, in checkIns: [FeelCheckIn]) -> [FeelCheckIn] {
+        let wakeDay = report.effectiveWakeDay
         return checkIns.filter { localDay(of: $0) == wakeDay }
     }
 

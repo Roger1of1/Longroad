@@ -11,8 +11,8 @@ import VitalsCore
 /// `record(feel:energy:entry:at:)` 做三件事（取值不在 1…5 → 抛 `FeelCheckInError.outOfRange`，什么都不落）：
 /// 1. 落一条 `feelCheckIn` 事件（全留；时段按注入日历的当地钟点，`FeelCheckInRules.slot`；周期号取打卡时库里最新的周期，只作归档）；
 /// 2. 精力（没有精力用感觉）作精神预报标签，参考时刻 = 打卡时刻（`ForecastLabelRecorder`，单独的事件种类，现行校准不读——T26 接）；
-/// 3. 这天的报告（报告日 = 打卡当地日 − 1，`FeelCheckInRules.checkIns(for:in:)`）补上感觉摘要（最新一条 + 今晨对显示档的一致性），
-///    原子的「取最后一份 → 换感觉 → 不同才落」，改不了档。那天还没有报告（结算前就打卡）→ 结算后的补齐会带上（`InsightsService`）。
+/// 3. 醒来那天是打卡当地日的报告（`DailyReport.effectiveWakeDay`，`FeelCheckInRules.checkIns(for:in:)`）补上感觉摘要（最新一条 + 今晨对
+///    显示档的一致性），原子的「取最后一份 → 换感觉 → 不同才落」，改不了档。那天还没有报告（结算前就打卡）→ 结算后的补齐会带上。
 ///
 /// 一致率 `stats(through:)`：到 `through` 为止的早上打卡（每天最后一条）对各自那天报告的显示档，可比的最近 60 条、< 20 条不出。
 /// 只记录与报告，**永不**据打卡改任何阈值（校准清单第 57 条是将来的规则）。读库失败的读口给 nil；落事件失败照抛（打卡没记下要让入口知道）。
@@ -68,12 +68,11 @@ public actor FeelCheckInService {
     public func stats(through: Date) async -> FeelAgreementStats? {
         do {
             let reports = try await DailyReportLog.latestReports(store: store)
-            let tiers = Dictionary(reports.map { ($0.day, $0.displayTier) }, uniquingKeysWith: { _, later in later })
+            let tiers = Dictionary(reports.map { ($0.effectiveWakeDay, $0.displayTier) }, uniquingKeysWith: { _, later in later })
             let mornings = FeelCheckInRules.effective(try await Self.checkIns(store: store).filter { $0.recordedAt <= through })
                 .filter { $0.slot == .morning }
             let outcomes = mornings.map { checkIn -> FeelAgreement in
-                let reportDay = FeelCheckInRules.localDay(of: checkIn).adding(days: -1)
-                guard let tier = tiers[reportDay] else { return .noData }
+                guard let tier = tiers[FeelCheckInRules.localDay(of: checkIn)] else { return .noData }
                 return FeelAgreementClassifier.classify(feel: checkIn.feel, displayTier: tier)
             }
             return FeelAgreementStats.compute(outcomes)
@@ -90,18 +89,18 @@ public actor FeelCheckInService {
 
     // MARK: - 私有
 
-    /// 这次打卡那天的报告（报告日 = 打卡当地日 − 1）补上感觉摘要。那天可能有几个周期（跨时区的短周期），各自补。
+    /// 醒来那天是这次打卡当地日的报告补上感觉摘要。那天可能有几个周期（跨时区的短周期），各自补。
     private func updateReport(for checkIn: FeelCheckIn, at: Date) async throws {
-        let reportDay = FeelCheckInRules.localDay(of: checkIn).adding(days: -1)
+        let wakeDay = FeelCheckInRules.localDay(of: checkIn)
         let lookback = at.addingTimeInterval(-3 * 86_400)
         let recent = try await store.events(kind: DailyReport.eventKind, from: lookback, to: .distantFuture)
-        let cycles = Set(DailyReportLog.reports(in: recent).filter { $0.day == reportDay }.map(\.cycleID))
+        let cycles = Set(DailyReportLog.reports(in: recent).filter { $0.effectiveWakeDay == wakeDay }.map(\.cycleID))
         guard !cycles.isEmpty else { return }
         let all = try await Self.checkIns(store: store)
         for cycleID in cycles.sorted(by: { $0.rawValue < $1.rawValue }) {
             try await DailyReportLog.update(cycleID: cycleID, at: at, store: store) { latest in
                 let summary = FeelCheckInRules.summary(
-                    checkIns: FeelCheckInRules.checkIns(for: latest.day, in: all), displayTier: latest.displayTier
+                    checkIns: FeelCheckInRules.checkIns(for: latest, in: all), displayTier: latest.displayTier
                 )
                 return latest.enriched(
                     bodyAge: latest.bodyAge, action: latest.action, feel: summary, dataNotes: latest.dataNotes,

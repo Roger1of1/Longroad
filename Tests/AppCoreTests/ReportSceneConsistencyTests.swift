@@ -146,7 +146,28 @@ struct ReportSceneConsistencyTests {
         let marks = try await harness.store.events(kind: ReportShown.eventKind)
         #expect(marks.count == 1)
         #expect(try CanonicalJSON.decode(ReportShown.self, from: marks[0].detail) == ReportShown(reportGeneratedAt: report.generatedAt, displayTier: .go))
-        #expect(try await DailyReportLog.firstShownAt(store: harness.store, cycleID: CycleID("cycle-0")) == Fixture.at(day: 0, hour: 10))
+        #expect(marks[0].recordedAt == Fixture.at(day: 0, hour: 10))
+        #expect(try await DailyReportLog.shownMark(store: harness.store, cycleID: CycleID("cycle-0"))?.displayTier == .go)
+    }
+
+    @Test("数据删除之后同一个周期号重新连上：上屏记号再记一次（场景服务不在本实例里记「记过了」，风险名单审查第 3 条）")
+    func shownMarkAfterErasure() async throws {
+        let harness = try await SceneServiceTests.Harness()
+        try await harness.seedNormalDay(settlement: try Fixture.settlement(statusTier: .steady))
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+        try await appendReport(Self.report(haze: .complete, tier: .go), store: harness.store, at: Fixture.at(day: 0, hour: 7.5))
+        try await harness.service.refreshAfterSettlement()
+        #expect(try await harness.store.events(kind: ReportShown.eventKind).count == 1)
+
+        try await harness.store.deleteAllRows()
+        #expect(try await harness.store.events(kind: ReportShown.eventKind).isEmpty)
+        try await harness.seedNormalDay(settlement: try Fixture.settlement(statusTier: .steady))
+        try await appendReport(Self.report(haze: .complete, tier: .care), store: harness.store, at: Fixture.at(day: 0, hour: 7.5))
+        harness.clock.advance(by: 600)
+        try await harness.service.refreshAfterSettlement()
+        let marks = try await harness.store.events(kind: ReportShown.eventKind)
+        #expect(marks.count == 1)
+        #expect(try await DailyReportLog.shownMark(store: harness.store, cycleID: CycleID("cycle-0"))?.displayTier == .care)
     }
 
     @Test("场景服务：报告 haze 全 → 虚线坡、不记上屏；早于这行结算的报告（上一次结算的）不读，按结算画")

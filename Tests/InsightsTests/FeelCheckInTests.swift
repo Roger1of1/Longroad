@@ -1,4 +1,5 @@
 import Foundation
+import ModelEngine
 import Testing
 import VitalsCore
 @testable import Insights
@@ -34,6 +35,50 @@ struct FeelCheckInTests {
         // 同一时刻在 −7 h 的时区里是前一天 17:00（午）。
         #expect(FeelCheckInRules.slot(recordedAt: Self.at(hour: 8), timezoneOffset: -7 * 3_600) == .afternoon)
         #expect(FeelCheckInRules.localDay(of: Self.checkIn(hour: 8)) == LocalDay(year: 2026, month: 9, day: 25))
+    }
+
+    /// 一份报告：主睡眠 `sleepStartHour`（9 月 24 日 0 点起算的小时，+08:00）起睡 8 小时，周期同时开始。
+    static func report(sleepStartHour: Double) -> DailyReport {
+        let offset: TimeInterval = 8 * 3_600
+        let start = at(hour: sleepStartHour, day: 24, offset: offset)
+        let cycle = CycleRecord(
+            cycleID: CycleID("c1"), start: start, end: nil, timezoneOffset: offset, strain: nil, scoreState: .pendingScore, updatedAt: start
+        )
+        let sleep = SleepRecord(
+            sleepID: SleepID("s1"), start: start, end: start.addingTimeInterval(8 * 3_600), timezoneOffset: offset, isNap: false,
+            scoreState: .scored, totalSleepTime: 7 * 3_600, remTime: 5_400, slowWaveTime: 5_400, awakeTime: 1_800,
+            respiratoryRate: 14.5, sleepNeeded: 28_800, updatedAt: start
+        )
+        let inputs = ReportFixtures.inputs(mainSleep: sleep, generatedAt: sleep.end.addingTimeInterval(1_800))
+        return DailyReportBuilder.build(ReportInputs(
+            settlementKind: inputs.settlementKind, generatedAt: inputs.generatedAt, versions: inputs.versions,
+            row: FeatureRow(cycle: cycle, mainSleep: sleep, recovery: ReportFixtures.recovery(), labels: []), output: inputs.output,
+            mainSleep: sleep, apple: inputs.apple, isAgeCalibrating: false, validHRVNights: 60, validNightsInWeek: 7
+        ))
+    }
+
+    @Test("醒来日 = 主睡眠结束的当地日（风险名单审查第 8 条）：夜班 13:00 → 21:00 醒在同一天，当晚 21:30 的打卡挂上、次日早上的不挂；正常作息 = 夜锚点 + 1；旧报告没有醒来日退回夜锚点 + 1")
+    func wakeDayFollowsMainSleep() {
+        // 夜班：9 月 25 日 13:00 睡、21:00 醒；夜锚点（周期开始 − 12 h）是 9 月 25 日，「+ 1」会错成 26 日。
+        let shift = Self.report(sleepStartHour: 24 + 13)
+        #expect(shift.day == LocalDay(year: 2026, month: 9, day: 25))
+        #expect(shift.wakeDay == LocalDay(year: 2026, month: 9, day: 25))
+        let evening = Self.checkIn(hour: 21.5, day: 25, feel: 2)
+        let nextMorning = Self.checkIn(hour: 8, day: 26, feel: 5)
+        #expect(FeelCheckInRules.checkIns(for: shift, in: [evening, nextMorning]) == [evening])
+        // 正常作息：9 月 24 日 23:00 睡、25 日 07:00 醒 → 醒来日 25 日 = 夜锚点 24 日 + 1。
+        let regular = Self.report(sleepStartHour: 23)
+        #expect(regular.day == LocalDay(year: 2026, month: 9, day: 24) && regular.wakeDay == LocalDay(year: 2026, month: 9, day: 25))
+        #expect(FeelCheckInRules.checkIns(for: regular, in: [Self.checkIn(hour: 8), nextMorning]) == [Self.checkIn(hour: 8)])
+        // 旧报告（这个字段加上之前落的）：退回夜锚点 + 1；补齐与修订都带着醒来日。
+        let legacy = DailyReport(
+            cycleID: shift.cycleID, day: shift.day, generatedAt: shift.generatedAt, versions: shift.versions,
+            settlementKind: shift.settlementKind, coverage: shift.coverage, baseline: shift.baseline, confidence: shift.confidence,
+            haze: shift.haze, readiness: shift.readiness, offSignal: shift.offSignal, bodyAge: nil, action: nil, feel: nil, dataNotes: [],
+            revision: nil
+        )
+        #expect(legacy.effectiveWakeDay == LocalDay(year: 2026, month: 9, day: 26))
+        #expect(shift.enriched(bodyAge: nil, action: nil, feel: nil, dataNotes: [], actionVersion: "1.0.0").wakeDay == shift.wakeDay)
     }
 
     @Test("覆盖：同一当地日同一时段后写覆盖前写（按时刻取最后一条）；不同时段、不同日各留一条")

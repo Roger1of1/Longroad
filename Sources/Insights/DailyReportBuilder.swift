@@ -49,7 +49,8 @@ public enum DailyReportBuilder {
             action: inputs.action,
             feel: inputs.feel,
             dataNotes: inputs.dataNotes,
-            revision: nil
+            revision: nil,
+            wakeDay: inputs.mainSleep.map { LocalDay(date: $0.end, calendar: Calendar.deterministic(offset: $0.timezoneOffset)) }
         )
     }
 

@@ -17,9 +17,12 @@ extension DailyReport {
             schemaVersion: schemaVersion, cycleID: cycleID, day: day, generatedAt: generatedAt, versions: versions,
             settlementKind: settlementKind, coverage: coverage, baseline: baseline, confidence: confidence, haze: haze,
             readiness: readiness, offSignal: offSignal, bodyAge: bodyAge, action: action, feel: feel, dataNotes: dataNotes,
-            revision: revision
+            revision: revision, wakeDay: wakeDay
         )
     }
+
+    /// 醒来的当地日：`wakeDay`，没有时退回夜锚点日 + 1（Task 22 的打卡按它挂）。
+    public var effectiveWakeDay: LocalDay { wakeDay ?? day.adding(days: 1) }
 
     /// 同一份报告补上结算之后才有的几样（`InsightsService`：身体年龄、今天的动作行、打卡、数据说明，以及动作引擎的版本）。
     /// 决定画面的字段（haze、置信、准备度、修订）与生成时刻原样保留——结算写下的显示档不会被补齐这一步改掉。
@@ -33,7 +36,7 @@ extension DailyReport {
             ),
             settlementKind: settlementKind, coverage: coverage, baseline: baseline, confidence: confidence, haze: haze,
             readiness: readiness, offSignal: offSignal, bodyAge: bodyAge, action: action, feel: feel, dataNotes: dataNotes,
-            revision: revision
+            revision: revision, wakeDay: wakeDay
         )
     }
 }

@@ -16,9 +16,11 @@ import VitalsCore
 /// 1. **补齐**（`afterSettlement`，触发中枢在动作一步之后、场景刷新之前调）：今天的动作行（`actionDecision` 的最后一条）、数据说明
 ///    （跨源偏移、换了设备）、感觉摘要（这天的打卡：结算前就打了卡的也在这里补上，Task 22）、动作引擎的版本；身体年龄等 T7 的呈现类别。在库的 actor 里原子地「取最后一份 → 补齐 →
 ///    不同才落」（`DailyReportLog.update`）：决定画面的字段原样保留，补齐改不了档。
-/// 2. **升版重算历史**（用户需求 P0-1「模型版本变化时重算历史并标注」）：每个进程第一次补齐成功、且今天的报告已是当前版本（引擎已按新版
-///    跑过）时查一次；最后一份报告的 ModelEngine / AgeEngine / Insights 版本不是当前的周期，按库重建（`DailyReportAssembler.rebuiltInputs`，
-///    与结算时同一个纯函数）、带上旧报告的补齐字段，经粘性得到 `revision(engineUpgraded)`（上过屏的档照样粘住），一次批量落事件。
+/// 2. **升版重算历史**（用户需求 P0-1「模型版本变化时重算历史并标注」）：补齐成功、今天的报告已是当前版本（引擎已按新版跑过）、且
+///    App Group 里「查过历史的版本」记号不是当前的三个版本时查一次（风险名单审查第 7 条：查完就记，之后每次启动不再整表读）；最后一份报告的
+///    ModelEngine / AgeEngine / Insights 版本不是当前的周期，按库重建（`DailyReportAssembler.rebuiltInputs`，与结算时同一个纯函数）、
+///    带上旧报告的补齐字段、经粘性得到 `revision(engineUpgraded)`（上过屏的档照样粘住）。逐周期在库的 actor 里一步写（与补齐同一种
+///    一步式：此刻最新的一份已是当前版本——并发的结算刚落了新核心——就不写）。重建不了的周期（缺行、结算或引擎输出）跳过，记号照记。
 ///
 /// 读库或落事件失败只记日志、不向上抛（触发是尽力而为，下一次结算会再来）。时刻只经注入的 `now`。
 public actor InsightsService {
@@ -29,7 +31,7 @@ public actor InsightsService {
     private let preferences: SharedDefaults
     private let now: @Sendable () -> Date
     let logger = Logger(subsystem: "com.longroad.app", category: "insights")
-    /// 本进程查过升版重算没有（类型注释第 2 条）。
+    /// 本进程查过升版重算没有（类型注释第 2 条；另有跨进程的记号，`AppCoreConstants.Reports.historyCheckedDefaultsKey`）。
     private var historyChecked = false
 
     /// 生产装配（计划 Task 19 的签名；Task 23 加档案的基线选项与假日表，缺省与男性档案、只判星期相同）：外部量走 `InsightsSources.live`。
@@ -75,8 +77,11 @@ public actor InsightsService {
         }
         if !historyChecked, let report, !ReportStickiness.versionsDiffer(report.versions, Self.currentVersions) {
             historyChecked = true
+            let marker = Self.historyMarker(Self.currentVersions)
+            guard preferences.data(forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey) != marker else { return report }
             do {
                 let count = try await recomputeOutdatedHistory(excluding: cycleID, at: at)
+                preferences.set(marker, forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey)
                 if count > 0 { logger.notice("升版重算了 \(count, privacy: .public) 份历史报告") }
             } catch {
                 historyChecked = false
@@ -125,7 +130,7 @@ public actor InsightsService {
         let checkIns = try await FeelCheckInService.checkIns(store: store)
         let written = try await DailyReportLog.update(cycleID: cycleID, at: at, store: store) { latest in
             let feel = FeelCheckInRules.summary(
-                checkIns: FeelCheckInRules.checkIns(for: latest.day, in: checkIns), displayTier: latest.displayTier
+                checkIns: FeelCheckInRules.checkIns(for: latest, in: checkIns), displayTier: latest.displayTier
             )
             return latest.enriched(bodyAge: latest.bodyAge, action: action, feel: feel, dataNotes: notes, actionVersion: version)
         }
@@ -140,21 +145,16 @@ public actor InsightsService {
         for event in try await store.events(kind: DailyReport.eventKind) {
             eventsByCycle[event.cycleID, default: []].append(event)
         }
-        let outdated = eventsByCycle.keys.sorted().compactMap { key -> (latest: DailyReport, previous: [DailyReport])? in
-            let reports = DailyReportLog.reports(in: eventsByCycle[key] ?? [])
-            guard let latest = reports.last, latest.cycleID != cycleID,
+        let outdated = eventsByCycle.keys.sorted().compactMap { key -> DailyReport? in
+            guard let latest = DailyReportLog.reports(in: eventsByCycle[key] ?? []).last, latest.cycleID != cycleID,
                   ReportStickiness.versionsDiffer(latest.versions, current) else { return nil }
-            return (latest, reports)
+            return latest
         }
         guard !outdated.isEmpty else { return 0 }
         let history = try await ReportHistory.load(store: store)
         let relabels = await sources.relabels()
-        var shownAt: [String: Date] = [:]
-        for event in try await store.events(kind: ReportShown.eventKind) where shownAt[event.cycleID] == nil {
-            shownAt[event.cycleID] = event.recordedAt
-        }
-        var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
-        for (old, previous) in outdated {
+        var count = 0
+        for old in outdated {
             guard let inputs = DailyReportAssembler.rebuiltInputs(
                 cycleID: old.cycleID, history: history, settlementKind: old.settlementKind, generatedAt: at, versions: current,
                 relabels: relabels
@@ -162,14 +162,24 @@ public actor InsightsService {
                 logger.notice("历史报告的周期在库里缺行、结算或引擎输出，不重算")
                 continue
             }
-            let rebuilt = DailyReportBuilder.build(inputs).enriched(
-                bodyAge: old.bodyAge, action: old.action, feel: old.feel, dataNotes: old.dataNotes, actionVersion: current.action
-            )
-            let resolved = ReportStickiness.resolve(new: rebuilt, previous: previous, shownAt: shownAt[old.cycleID.rawValue])
-            entries.append((old.cycleID.rawValue, DailyReport.eventKind, try CanonicalJSON.encode(resolved), at))
+            let core = DailyReportBuilder.build(inputs)
+            let written = try await DailyReportLog.update(cycleID: old.cycleID, at: at, store: store) { latest, previous, shown in
+                // 此刻最新的一份已是当前版本（并发的结算刚落了新核心）→ 不写。
+                guard ReportStickiness.versionsDiffer(latest.versions, current) else { return nil }
+                let rebuilt = core.enriched(
+                    bodyAge: latest.bodyAge, action: latest.action, feel: latest.feel, dataNotes: latest.dataNotes,
+                    actionVersion: current.action
+                )
+                return ReportStickiness.resolve(new: rebuilt, previous: previous, shown: shown)
+            }
+            if written != nil { count += 1 }
         }
-        try await store.appendEvents(entries)
-        return entries.count
+        return count
+    }
+
+    /// 「查过历史的版本」记号的内容：三个决定报告数值的版本（`ReportStickiness.versionsDiffer` 同一口径）。
+    static func historyMarker(_ versions: EngineVersions) -> Data {
+        Data("\(versions.model)|\(versions.age)|\(versions.insights)".utf8)
     }
 
     /// 周期自己的时区偏移（数据说明的当地日用）：在报告日前后两天的周期里按周期号找；找不到按 0（只影响「换了设备」落在哪一天）。

@@ -39,8 +39,6 @@ public actor SceneService {
     private let degradations: SceneDegradationLedger
     /// 正在落行的 `degraded`（账本键 @ 当地日键）：见 `recordDegradationOncePerDay`。
     private var degradationsInFlight: Set<String> = []
-    /// 本实例已记过「报告上过屏」的周期（`markReportShown`）。
-    private var reportShownCycles: Set<String> = []
     private let protectedDataAvailable: @Sendable () async -> Bool
     /// 精神预报的个人参数（类型注释）；每次刷新读一次。
     private let forecastParameters: @Sendable () -> ForecastParameters
@@ -512,14 +510,12 @@ public actor SceneService {
     }
 
     /// 阶段 7 Task 19（裁定 R-P7-3「上过屏」，R-P7-E2）：这张快照按报告画出了档（报告有显示档、结算是今天的）就记下这个周期的档
-    /// 上过屏——每个周期只记第一次（`DailyReportLog.markShown` 原子查重；本实例记过的周期不再查库）。落不成只记日志：少一条记号只会让
-    /// 之后的修正直接替换而不是粘住，不能让场景刷新失败。
+    /// 上过屏——每个周期只记第一次，查重在库的 actor 里原子地做（`DailyReportLog.markShown`）。不在本实例里另记「记过了」：数据删除之后
+    /// 同一个周期号重新连上还要再记（风险名单审查第 3 条）。落不成只记日志：少一条记号只会让之后的修正直接替换而不是粘住，不能让场景刷新失败。
     private func markReportShown(_ context: Context) async {
-        guard let report = context.report, report.displayTier != nil, context.freshness == .current,
-              !reportShownCycles.contains(report.cycleID.rawValue) else { return }
+        guard let report = context.report, report.displayTier != nil, context.freshness == .current else { return }
         do {
             try await DailyReportLog.markShown(report, at: context.now, store: store)
-            reportShownCycles.insert(report.cycleID.rawValue)
         } catch {
             logger.error("记报告上屏失败：\(String(describing: error), privacy: .public)")
         }

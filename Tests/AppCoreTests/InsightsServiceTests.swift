@@ -200,18 +200,23 @@ struct InsightsServiceTests {
 
     // MARK: - 升版重算
 
-    @Test("升版：旧版本的历史报告按库重算、全部带 engineUpgraded；上过屏的档粘住，没上过屏的换成新档；同一进程只查一次")
+    /// 旧引擎算的第 `day` 天报告（带上 → Go），带着旧的补齐字段。
+    private func oldReport(_ store: VitalsStore, day: Int) async throws -> DailyReport {
+        DailyReportBuilder.build(try await inputs(
+            store, day: day, generatedAt: Fixture.at(day: day, hour: 7.5), versions: Self.oldVersions,
+            output: Self.output(day: day, dayIndex: day + 29, band: .above, rolling: 4.3)
+        )).enriched(bodyAge: nil, action: ActionLineFact(actionKey: "E", variant: 0, sourceKey: nil, parameter: nil, basisDays: nil),
+                    feel: nil, dataNotes: [DataNote(kind: .deviceChanged)], actionVersion: "1.0.0")
+    }
+
+    @Test("升版：旧版本的历史报告按库重算、全部带 engineUpgraded；上过屏的档粘住，没上过屏的换成新档；同一进程只查一次；查完在 App Group 记下版本，之后的进程不再整表读（风险名单审查第 7 条）")
     func engineUpgradeRecomputesHistory() async throws {
         let store = try Fixture.makeStore()
         try await ActionFixtures.seed(store, days: -29...0)
         // 旧引擎：第 −3…−1 天带上（Go），第 −2 天上过屏。
         for day in -3 ... -1 {
             let settledAt = Fixture.at(day: day, hour: 7.5)
-            let old = DailyReportBuilder.build(try await inputs(
-                store, day: day, generatedAt: settledAt, versions: Self.oldVersions,
-                output: Self.output(day: day, dayIndex: day + 29, band: .above, rolling: 4.3)
-            )).enriched(bodyAge: nil, action: ActionLineFact(actionKey: "E", variant: 0, sourceKey: nil, parameter: nil, basisDays: nil),
-                        feel: nil, dataNotes: [DataNote(kind: .deviceChanged)], actionVersion: "1.0.0")
+            let old = try await oldReport(store, day: day)
             #expect(old.displayTier == .go)
             try await DailyReportLog.append(old, at: settledAt, store: store)
             if day == -2 { try await DailyReportLog.markShown(old, at: settledAt.addingTimeInterval(60), store: store) }
@@ -230,8 +235,14 @@ struct InsightsServiceTests {
         try await DailyReportLog.append(today, at: Fixture.at(day: 0, hour: 7.5), store: store)
 
         let now = Fixture.at(day: 0, hour: 8)
-        let service = InsightsService(store: store, sources: Sources(store: store).sources, preferences: makeDefaults(), now: { now })
+        let defaults = makeDefaults()
+        #expect(defaults.data(forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey) == nil)
+        let service = InsightsService(store: store, sources: Sources(store: store).sources, preferences: defaults, now: { now })
         _ = await service.afterSettlement(cycleID: CycleID("c0"))
+        #expect(
+            defaults.data(forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey) == InsightsService.historyMarker(InsightsService.currentVersions),
+            "查完记下当前的三个版本"
+        )
 
         for day in -3 ... -1 {
             let report = try #require(try await DailyReportLog.latest(store: store, cycleID: CycleID(ActionFixtures.cycleID(day))))
@@ -252,6 +263,19 @@ struct InsightsServiceTests {
         let fresh = InsightsService(store: store, sources: Sources(store: store).sources, preferences: makeDefaults(), now: { now })
         _ = await fresh.afterSettlement(cycleID: CycleID("c0"))
         #expect(try await store.events(kind: DailyReport.eventKind).count == count, "重算过的已是当前版本，不再重算")
+
+        // 记号是当前版本 → 下一个进程不查：此后才出现的旧版本报告（第 −4 天）不动；记号没了（导入备份清掉）→ 再查一次、重算它。
+        let straggler = try await oldReport(store, day: -4)
+        try await DailyReportLog.append(straggler, at: Fixture.at(day: -4, hour: 7.5), store: store)
+        let nextLaunch = InsightsService(store: store, sources: Sources(store: store).sources, preferences: defaults, now: { now })
+        _ = await nextLaunch.afterSettlement(cycleID: CycleID("c0"))
+        #expect(try await DailyReportLog.latest(store: store, cycleID: CycleID(ActionFixtures.cycleID(-4)))?.versions == Self.oldVersions)
+        defaults.set(nil, forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey)
+        let afterImport = InsightsService(store: store, sources: Sources(store: store).sources, preferences: defaults, now: { now })
+        _ = await afterImport.afterSettlement(cycleID: CycleID("c0"))
+        let recomputed = try #require(try await DailyReportLog.latest(store: store, cycleID: CycleID(ActionFixtures.cycleID(-4))))
+        #expect(recomputed.versions == InsightsService.currentVersions && recomputed.revision?.reason == .engineUpgraded)
+        #expect(defaults.data(forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey) == InsightsService.historyMarker(InsightsService.currentVersions))
 
         let range = LocalDay(date: Fixture.at(day: -3, hour: 0), calendar: Fixture.calendar)...LocalDay(date: Fixture.at(day: -2, hour: 0), calendar: Fixture.calendar)
         #expect(await service.reports(days: range).map(\.cycleID) == [CycleID("c-2"), CycleID("c-1")])
