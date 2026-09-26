@@ -19,17 +19,26 @@ public enum AltitudeDetector {
     public static func nights(
         rows: [FeatureRow], profile: UserProfile, settings: AltitudeSettings, tuning: AcuteTuning = .production
     ) -> [Int] {
+        events(rows: rows, profile: profile, settings: settings, tuning: tuning).map(\.index)
+    }
+
+    /// 同上，另给每一行「哪一行处理完才知道它该打」（`knownAt`）：起段那 K 行在第 K 行才知道（前 K − 1 行是事后补标），
+    /// 续段的行当夜就知道。判定只往前看，所以用前 t 行跑出来的结果与用全部行跑、只取 `knownAt ≤ t` 的逐行相同——
+    /// 回放实验室按它复原生产每天运行时看到的标签（事后补标从受影响的夜续跑、已推的不撤回）。
+    public static func events(
+        rows: [FeatureRow], profile: UserProfile, settings: AltitudeSettings, tuning: AcuteTuning = .production
+    ) -> [(index: Int, knownAt: Int)] {
         let base = tuning.baselineScale(profile: profile, acuteActiveDays: [])
         let scale = BaselineScale(source: base.source, floors: base.floors, acuteActiveDays: [], auxiliary: [.bloodOxygen])
         let options = BaselineOptions.forProfile(profile)
         var working = rows
-        var labeled: [Int] = []
+        var labeled: [(index: Int, knownAt: Int)] = []
         var pending: [Int] = []
         var inSegment = false
 
-        func mark(_ index: Int) {
+        func mark(_ index: Int, knownAt: Int) {
             working[index] = working[index].adding(labels: [.altitude])
-            labeled.append(index)
+            labeled.append((index, knownAt))
         }
 
         for t in rows.indices {
@@ -38,7 +47,7 @@ public enum AltitudeDetector {
                   let center = assessment.auxiliaryMedian[.bloodOxygen] else { continue }
             let drop = center - spo2
             if inSegment {
-                mark(t)
+                mark(t, knownAt: t)
                 if drop < AltitudeSettings.continueDrop { inSegment = false }
                 continue
             }
@@ -49,7 +58,7 @@ public enum AltitudeDetector {
                 pending.removeAll()
             }
             if pending.count >= settings.consecutiveNights {
-                pending.forEach(mark)
+                for index in pending { mark(index, knownAt: t) }
                 pending.removeAll()
                 inSegment = true
             }

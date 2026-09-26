@@ -8223,3 +8223,21 @@ W = WHOOP 口径，A = 同一批人只戴 Apple Watch。硬预算（计划第 6.
 提醒精度 = 急性注入跑的红色事件（7 天合并）里首夜落在感染簇窗内（簇首夜到末夜 + 2 夜）的比例；检出延迟 = 检出的感染簇从簇首夜到窗内第一个红夜的夜数。两项只报告、不参与选点（预注册）。红色与推送是空跑口径，计法同 AJ 表；各点只换门里呼吸率那一条，在同一份 Apple 轨迹上离线重算（`CUSUMVariant`），现行点与引擎逐位一致。
 
 <!-- replay-results-p7-37-holdout:end -->
+
+## 31. 标签：高原、时钟拨动、身体不适（阶段 7 Task 15，执行口径见计划 T15、裁定 R-P7-H8；`--labels`）
+
+预注册原文见计划 Task 15「执行口径」（2026-09-26 提交，先于任何 T15 回放）。还没跑：等 macOS 验证恢复（`docs/progress.md` 阻断 B6）后派
+`replay`，`replay_args` = `--labels --preset full --output docs/replay-results.md`，再按 31.W3 选中的格跑
+`--labels --preset holdout --selected A<n> --output docs/replay-results.md`。
+
+### 31.1 调参种子
+
+<!-- replay-results-p7-15:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-15:end -->
+
+### 31.2 留出种子
+
+<!-- replay-results-p7-15-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-15-holdout:end -->

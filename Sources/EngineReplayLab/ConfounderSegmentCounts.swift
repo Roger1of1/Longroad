@@ -16,6 +16,9 @@ public struct ConfounderSegmentCounts: Sendable, Equatable {
     public var travelLabeledNights = 0
     /// 段内有行（真实或占位）的夜。
     public var nightsWithRows = 0
+    /// 阶段 7 Task 15（W2 表）：段内实时输出带 ALTITUDE 的夜；段的前两夜里有一夜带 ALTITUDE 的段（灵敏度）。
+    public var altitudeLabeledNights = 0
+    public var segmentsLabeledEarly = 0
 
     public init() {}
 
@@ -29,6 +32,8 @@ public struct ConfounderSegmentCounts: Sendable, Equatable {
         sum.controlYellowClusters += rhs.controlYellowClusters
         sum.travelLabeledNights += rhs.travelLabeledNights
         sum.nightsWithRows += rhs.nightsWithRows
+        sum.altitudeLabeledNights += rhs.altitudeLabeledNights
+        sum.segmentsLabeledEarly += rhs.segmentsLabeledEarly
         return sum
     }
 }

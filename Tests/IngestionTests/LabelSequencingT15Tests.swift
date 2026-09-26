@@ -86,6 +86,14 @@ struct LabelSequencingT15Tests {
         let trip = rows(count: 90, spo2: { (60...64).contains($0) ? 92.0 : ($0 == 65 ? 95.5 : 96.5) }, rhr: { (60...64).contains($0) ? 60 : 52 })
         for settings in AltitudeSettings.grid {
             #expect(altitudeNights(trip, settings) == Array(60...65), "\(settings.label)")
+            // 起段的 K 行在第 60 + K − 1 行才知道；续段的行当夜知道。
+            let known = AltitudeDetector.events(rows: trip, profile: Self.profile, settings: settings).map { $0.knownAt }
+            let trigger = 60 + settings.consecutiveNights - 1
+            let expected = (60...65).map { max($0, trigger) }
+            #expect(known == expected, "\(settings.label)")
+            // 前缀一致：只用前 trigger 行跑，打上的就是 knownAt ≤ trigger 的那些。
+            let prefix = AltitudeDetector.nights(rows: Array(trip[...trigger]), profile: Self.profile, settings: settings)
+            #expect(prefix == Array(60...trigger))
         }
     }
 

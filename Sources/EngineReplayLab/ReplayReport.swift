@@ -99,6 +99,10 @@ public enum ReplayReport {
         /// 第 21 节 21.Q（阶段 7 Task 12 第二次预注册，裁定 R-P7-M13）：读得到健康 app 记录的 Q1–Q4 × 两档记录比例，选择种子上选、确认种子上确认；
         /// `--menstrual-grid-2`。
         case p7MenstrualRecords
+        /// 第 31 节（阶段 7 Task 15，执行口径见计划 T15、裁定 R-P7-H8）：W2 表——调参种子；`--labels`。
+        case p7Labels
+        /// 第 31 节的留出子表（`--labels --preset holdout`）。
+        case p7LabelsHoldout
 
         public var beginMarker: String {
             switch self {
@@ -141,6 +145,8 @@ public enum ReplayReport {
             case .p7OffSignal: "<!-- replay-results-p7-21:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7OffSignalHoldout: "<!-- replay-results-p7-21-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7MenstrualRecords: "<!-- replay-results-p7-12-q:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7Labels: "<!-- replay-results-p7-15:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7LabelsHoldout: "<!-- replay-results-p7-15-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -185,6 +191,8 @@ public enum ReplayReport {
             case .p7OffSignal: "<!-- replay-results-p7-21:end -->"
             case .p7OffSignalHoldout: "<!-- replay-results-p7-21-holdout:end -->"
             case .p7MenstrualRecords: "<!-- replay-results-p7-12-q:end -->"
+            case .p7Labels: "<!-- replay-results-p7-15:end -->"
+            case .p7LabelsHoldout: "<!-- replay-results-p7-15-holdout:end -->"
             }
         }
 
@@ -233,6 +241,8 @@ public enum ReplayReport {
             case .p7OffSignal: "30."
             case .p7OffSignalHoldout: "30h."
             case .p7MenstrualRecords: "21.Q."
+            case .p7Labels: "31."
+            case .p7LabelsHoldout: "31h."
             }
         }
     }
