@@ -188,7 +188,7 @@ public struct SDNNSlopeTally: Sendable, Equatable {
         // 离线重算的自检（WHOOP 口径，ln rMSSD、生产下限）。
         let reproduced = whoopNull.offlineSlopeTiers(floor: EngineParameters.SWC.minimumHalfWidth) { row, _ in row.lnRMSSD }
         reproductionDays = whoopNull.days.count
-        reproducedDays = zip(reproduced, whoopNull.days).filter { $0 == $1.productionTier }.count
+        reproducedDays = zip(reproduced, whoopNull.days).filter { pair in pair.0 == pair.1.productionTier }.count
 
         func counts(_ tiersOf: (UserRunTrace) -> [StatusTier?], null: UserRunTrace, ramps: [UserRunTrace]) -> SDNNSlopeCounts {
             let nullTiers = tiersOf(null)
