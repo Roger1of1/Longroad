@@ -292,6 +292,12 @@ T33 拆成两步，各自升一次 ModelEngine，先后合入。
   Apple 档案的回归块回到三列（β₁ 先验中心同 WHOOP、SD 加倍）。实验室的 Apple 负荷 = 潜在 strain 的单调变换 + 噪声（新随机流 18，参数 [L]）。
   AJ 表对照 L0（T33a 的两列）与 L1（三列）。**采纳 L1 的条件**：调参与留出上 Apple 感染检出都不低于 L0、且 (iii) 满足；否则保留 L0，
   负荷只进 TRAINING 标签与动作 D（T35）。因为实验室的负荷与 HRV 的关系是假设出来的，L1 即使采纳也列入实机清单复核。
+- **T33b 的实现草图（2026-09-26 定，开工前可改）**：不给 `FeatureRow` 加字段——`AppleDailyRecord` 加补充字段 `daytimeLoad`（先用
+  `activeEnergyBurned` 在白天窗里的总和，千卡；`physicalEffort` 的 MET·分钟要样本时长，查询层现在只给样本值与时刻，另起一步），
+  `FeatureRowBuilder` 对 `aw-` 周期把它填进行的 `strain` 槽（WHOOP 周期不动）。于是协变量（按人 z 化，单位无关）、TRAINING 标签（个人 P90）
+  与动作 D 的 P90 都自动拿到 Apple 的负荷，引擎只需把 Apple 的回归块改回三列、β₁ 先验 SD 加倍（ModelEngine +1）。风险：凡是把 strain
+  当 WHOOP 读数显示的地方（报告、导出、诊断）要对 `aw-` 周期改标「活动能量」或不显示，开工时先 grep `strain` 的显示点。实验室：Apple 口径的
+  白天负荷 = 潜在 strain 的单调变换 + 噪声（新随机流 18，参数 [L]），AJ 表加 L0 / L1 两行。
 - 维度 2（SWC 带下限）、维度 3（睡眠 RHR 范围下限）不影响感染检出（目标量），按本条平局规则直接取 WHOOP 现值，不跑；
   维度 1 的次要门只在呼吸率与皮温**都**结构性缺失时才有意义，第 23.AI 表里所有机型都有呼吸率，不跑，留作 T37 复验时再看。
 
