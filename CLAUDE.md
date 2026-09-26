@@ -1,0 +1,18 @@
+# Longroad — 给 Claude 的项目说明
+
+## 先读
+
+1. **[docs/progress.md](docs/progress.md)**：当前进度、各任务状态与分支、owner 最新裁定、阻断项、下一步。接手时先读它，不要重做标为「中断」或「进行中」的任务。
+2. 当前阶段的计划：[docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md](docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md)（只读你要做的任务节，加第 1 节 Global Constraints 与第 6.2 节预注册协议）。
+3. 规格：[docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md](docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md)。
+
+## 交接纪律
+
+- 每完成一步（提交、合入、跑完回放、owner 做出裁定、发现阻断）就更新 `docs/progress.md` 的状态表与「下一步」，与那一步的代码同一个提交。
+- 预注册的任务（计划第 6.2 节）：先提交目标、约束、候选网格与平局规则，再跑回放；看过结果后不改网格。中断后接手，先确认它走到了哪一步。
+- 提交信息、文档、代码注释用中文，沿用现有格式（`feat(<包>): …（裁定 R-…）`、合入用 `merge: 阶段 N 车道 X Tn——…`）。
+
+## 构建与测试
+
+- `swift test --no-parallel`（快速套件）；合并前 `DV_SLOW_TESTS=1 swift test --no-parallel`。详见 README「测试」。
+- 云端（Linux）只能编纯逻辑包（VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、EngineReplayLab / CLI）；依赖 SwiftData / HealthKit / CryptoKit / os 的包只能在 macOS 上编。回放数字与合入验证以 macOS 为准（`docs/progress.md` B2、B3）。
