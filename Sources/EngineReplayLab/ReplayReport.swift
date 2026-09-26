@@ -79,6 +79,10 @@ public enum ReplayReport {
         case p7AppleT37
         /// 第 27 节的留出种子子表；`--preset apple-t37-holdout`。
         case p7AppleT37Holdout
+        /// 第 21 节的预注册网格（阶段 7 Task 12，V 表；`--menstrual-grid`）：现行对照、四个候选与 Q2 假设，调参种子上选、留出种子上确认。
+        /// 第 21 节预留给本任务（裁定 R-P7-H6）；标记按任务号。T12 未采纳（没有可行格，裁定 R-P7-M10），没有生产引擎重跑的节；
+        /// 采纳时再加 `replay-results-p7-12` / `-holdout` 两个标记。
+        case p7MenstrualGrid
 
         public var beginMarker: String {
             switch self {
@@ -113,6 +117,7 @@ public enum ReplayReport {
             case .p7AppleGateHoldout: "<!-- replay-results-p7-33d-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleT37: "<!-- replay-results-p7-37:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleT37Holdout: "<!-- replay-results-p7-37-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7MenstrualGrid: "<!-- replay-results-p7-12-grid:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -149,6 +154,7 @@ public enum ReplayReport {
             case .p7AppleGateHoldout: "<!-- replay-results-p7-33d-holdout:end -->"
             case .p7AppleT37: "<!-- replay-results-p7-37:end -->"
             case .p7AppleT37Holdout: "<!-- replay-results-p7-37-holdout:end -->"
+            case .p7MenstrualGrid: "<!-- replay-results-p7-12-grid:end -->"
             }
         }
 
@@ -189,6 +195,7 @@ public enum ReplayReport {
             case .p7AppleGateHoldout: "26h."
             case .p7AppleT37: "27."
             case .p7AppleT37Holdout: "27h."
+            case .p7MenstrualGrid: "21.G."
             }
         }
     }

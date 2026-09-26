@@ -51,6 +51,25 @@ public enum CovariateBuilder {
         )
     }
 
+    /// 锚定周期模型的版本（阶段 7 Task 12，裁定 R-P7-20）：`profile.sex == .female` 时相位 = `cycle.phaseAngle(atNight:)`
+    ///（相位未知、门控或没有模型时 nil → 回归 Fourier 该夜 F = 0）；男性 nil（R-5-3）。不走 dayIndex 占位：锚定规则下没有模型就是没有相位。
+    /// 协变量列与工作日项与 `regressors(rows:at:profile:anchor:)` 逐位相同。
+    public static func regressors(
+        rows: [FeatureRow], at t: Int, profile: UserProfile, cycle: CycleModel?
+    ) -> Regressors {
+        precondition(rows.indices.contains(t), "CovariateBuilder.regressors: t = \(t) 不在 rows 下标范围内")
+        let row = rows[t]
+        let phase = profile.sex == .female ? cycle?.phaseAngle(atNight: row) : nil
+        let indicator = workdayIndicator(row: row, calendar: Calendar.deterministic(offset: row.timezoneOffset))
+        guard let columns = regressionColumns(rows: rows, at: t) else {
+            return Regressors(values: [], columnMeans: [], columnVariances: [], isEstablished: false, indicator: indicator, phase: phase)
+        }
+        return Regressors(
+            values: columns.values, columnMeans: columns.means, columnVariances: columns.variances, isEstablished: true,
+            indicator: indicator, phase: phase
+        )
+    }
+
     // MARK: - z 化
 
     /// 规格 5.3「60 日个体 z 化」的核心：`(x − mean(history)) / sampleSD(history)`。

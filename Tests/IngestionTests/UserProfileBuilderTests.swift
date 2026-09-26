@@ -98,4 +98,17 @@ struct UserProfileBuilderTests {
         )
         #expect(profile.menstrualCycleLengthDays == expected)
     }
+
+    @Test("档案周期长（阶段 7 Task 12，R-P7-M4）：≥ 3 个已登记周期（间隔 20–45 天）取中位；有起点但不足 3 个取 28；没有起点为 nil；越界间隔不算")
+    func menstrualCycleLengthFromStarts() {
+        let day = { (d: Int) in Date(timeIntervalSince1970: 1_767_225_600 + Double(d) * 86_400) }
+        #expect(UserProfileBuilder.menstrualCycleLengthDays(periodStarts: []) == nil)
+        #expect(UserProfileBuilder.menstrualCycleLengthDays(periodStarts: [day(0)]) == 28)
+        #expect(UserProfileBuilder.menstrualCycleLengthDays(periodStarts: [day(0), day(31), day(62)]) == 28)
+        #expect(UserProfileBuilder.menstrualCycleLengthDays(periodStarts: [0, 30, 61, 92].map(day)) == 31)
+        // 92 → 150 = 58 天（漏登）：不算已登记周期，中位仍按 30、31、31。
+        #expect(UserProfileBuilder.menstrualCycleLengthDays(periodStarts: [0, 30, 61, 92, 150].map(day)) == 31)
+        #expect(UserProfileBuilder.menstrualCycleLengthRange == 20...45)
+        #expect(EngineParameters.Menstrual.loggedCycleLengthRange == 20...45)
+    }
 }

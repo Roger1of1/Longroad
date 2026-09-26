@@ -18,6 +18,8 @@ struct EngineRunContext {
     ///（趋势块不重选，建一次用到底；折扣取 `LongTermTrendSettings.trendDiscount`，裁定 R-F3）。
     private let longTermTrendModels: [FeatureKey: DLMModel]
     private let longTermTrendDiscount: Double
+    /// 月经 Fourier 块的形式（阶段 7 Task 12，`MenstrualTuning.fourierForm`）：全部模型按它建。
+    private let fourier: FourierForm
     /// 校准残差备忘：第 s 天只算 RHR 通道的基线 z（nil 也记）。见 `calibrationZ(at:compute:)`。
     private var calibrationZ: [Int: Double?] = [:]
     /// 基线从 s 往回读到的最远滞后夜（`AcuteTuning.baselineReach`：现行 max(49, 21) = 49；Qn 干净窗 67 + 红事件期 6 = 73）。
@@ -29,23 +31,27 @@ struct EngineRunContext {
     init(
         profile: UserProfile, discountSelection: DiscountSelectionState? = nil,
         longTermTrendDiscount: Double = LongTermTrendSettings.production.trendDiscount,
-        baselineReach: Int = AcuteTuning.legacy.baselineReach
+        baselineReach: Int = AcuteTuning.legacy.baselineReach,
+        fourier: FourierForm = MenstrualTuning.production.fourierForm
     ) {
         self.profile = profile
         self.baselineReach = baselineReach
+        self.fourier = fourier
         var models: [FeatureKey: DLMModel] = [:]
         var levelDiscounts: [FeatureKey: Double] = [:]
         for key in FeatureKey.allCases {
             let delta = discountSelection?.levelDiscount(for: key) ?? EngineParameters.FeatureModel.levelDiscount
             levelDiscounts[key] = delta
-            models[key] = DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: delta))
+            models[key] = DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: delta, fourier: fourier))
         }
         self.models = models
         self.levelDiscounts = levelDiscounts
         var longTermTrendModels: [FeatureKey: DLMModel] = [:]
         for key in EngineParameters.LongTerm.trendFilterKeys {
             longTermTrendModels[key] = DLMModel(
-                spec: FeatureModelSpecs.longTermTrendSpec(for: key, profile: profile, trendDiscount: longTermTrendDiscount)
+                spec: FeatureModelSpecs.longTermTrendSpec(
+                    for: key, profile: profile, trendDiscount: longTermTrendDiscount, fourier: fourier
+                )
             )
         }
         self.longTermTrendModels = longTermTrendModels
@@ -58,21 +64,24 @@ struct EngineRunContext {
     /// 该键主滤波器的 DLM 派生量。`init` 已建齐 11 个键；取不到（不会发生）时按档案现建，结果相同。
     func model(for key: FeatureKey) -> DLMModel {
         models[key] ?? DLMModel(spec: FeatureModelSpecs.spec(
-            for: key, profile: profile, levelDiscount: levelDiscounts[key] ?? EngineParameters.FeatureModel.levelDiscount
+            for: key, profile: profile, levelDiscount: levelDiscounts[key] ?? EngineParameters.FeatureModel.levelDiscount,
+            fourier: fourier
         ))
     }
 
     /// 该键长期层专用趋势滤波器的 DLM 派生量（R-F2）。`init` 已为 `trendFilterKeys` 建好；取不到时按档案现建，结果相同。
     func longTermTrendModel(for key: FeatureKey) -> DLMModel {
         longTermTrendModels[key] ?? DLMModel(
-            spec: FeatureModelSpecs.longTermTrendSpec(for: key, profile: profile, trendDiscount: longTermTrendDiscount)
+            spec: FeatureModelSpecs.longTermTrendSpec(
+                for: key, profile: profile, trendDiscount: longTermTrendDiscount, fourier: fourier
+            )
         )
     }
 
     /// 该键 δ_level = `levelDiscount` 的影子的 DLM 派生量。`synchronize` 已为快照里的影子建好；取不到时现建，结果相同。
     func shadowModel(for key: FeatureKey, levelDiscount: Double) -> DLMModel {
         shadowModels[key]?[levelDiscount]
-            ?? DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: levelDiscount))
+            ?? DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: levelDiscount, fourier: fourier))
     }
 
     /// 让模型跟上快照的选择状态（`EngineRunner` 每天第 6 步前调）：δ_level 变了的键就地重建主模型——选定日之后的第一天、
@@ -82,11 +91,15 @@ struct EngineRunContext {
             let delta = selection.levelDiscount(for: key)
             if levelDiscounts[key] != delta {
                 levelDiscounts[key] = delta
-                models[key] = DLMModel(spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: delta))
+                models[key] = DLMModel(spec: FeatureModelSpecs.spec(
+                    for: key, profile: profile, levelDiscount: delta, fourier: fourier
+                ))
             }
             for shadow in selection.shadows[key] ?? [] where shadowModels[key]?[shadow.levelDiscount] == nil {
                 shadowModels[key, default: [:]][shadow.levelDiscount] = DLMModel(
-                    spec: FeatureModelSpecs.spec(for: key, profile: profile, levelDiscount: shadow.levelDiscount)
+                    spec: FeatureModelSpecs.spec(
+                        for: key, profile: profile, levelDiscount: shadow.levelDiscount, fourier: fourier
+                    )
                 )
             }
         }

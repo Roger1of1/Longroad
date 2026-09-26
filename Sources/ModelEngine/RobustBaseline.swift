@@ -40,6 +40,8 @@ public enum RobustBaseline {
     ///   否则退回标准窗（R0 对 LUTEAL 夜 ×1.5 兜底）。标准窗仍要求 t−21 ≥ 0（R-7-2），分层窗起点截到 0
     ///   （理由见 `EngineParameters.Baseline.lutealWindowStartDays`）。皮温的 60 日趋势不分层——趋势是背景漂移，
     ///   两个相位都在里面才是「趋势」。
+    /// - **相位偏移**（`options.lutealOffsets`，阶段 7 Task 12）：窗里的黄体夜与黄体当夜先扣偏移（位置与刻度都在扣后的值上算）；
+    ///   当夜是黄体夜时 `median` 报告「扣后的中位 + 偏移」，z = (x − median) / 刻度 因此等于扣后的 z。
     /// - **皮温下限**：皮温通道 z 的分母 = `max(1.4826 × MAD, options.skinTempScaleFloor)`。`mad` 字典仍报原始 MAD。
     /// - **通道子集**：只算 `options.channels` 里的通道；其它通道不进任何字典，也不做任何计算（校准重算只要 RHR）。
     /// - **硬件更换下界**（阶段 4 Task 4，规格 5.7）：`rows[t − hardwareChangeLookbackDays ... t]` 里有 `hardwareChanged` 的行时，
@@ -92,12 +94,19 @@ public enum RobustBaseline {
         var mads: [AcuteChannel: Double] = [:]
         var qnChannels: Set<AcuteChannel> = []
         var floorBound: Set<AcuteChannel> = []
+        // 相位偏移（阶段 7 Task 12）：当夜是黄体夜时报告的中位 = 扣后的中位 + 偏移（见 `BaselineOptions.lutealOffsets`）。
+        let todayOffsets = options.lutealOffsets.flatMap { offsets in
+            effectiveLabels(rows, at: t, overrides: labelOverrides).contains(.luteal) ? offsets : nil
+        }
 
         // 按 CaseIterable 固定顺序遍历；结果只写字典值，不依赖任何 Dictionary 遍历顺序。
         for channel in AcuteChannel.allCases where options.channels.contains(channel) {
-            guard let baseline = channelBaseline(
-                channel, rows: rows, window: window, at: t, overrides: labelOverrides, floor: floor
+            guard var baseline = channelBaseline(
+                channel, rows: rows, window: window, at: t, overrides: labelOverrides, floor: floor, offsets: options.lutealOffsets
             ) else { continue }
+            if let todayOffsets {
+                baseline.median += todayOffsets.offset(for: channel)
+            }
             medians[channel] = baseline.median
             mads[channel] = baseline.mad
             if let today, let x = channel.value(in: today) {
@@ -279,12 +288,19 @@ public enum RobustBaseline {
         window: [Int],
         at t: Int,
         overrides: [Int: ContextLabel],
-        floor: Int
+        floor: Int,
+        offsets: PhaseOffsets? = nil
     ) -> (median: Double, mad: Double)? {
         if channel == .skinTemp {
-            return skinTempBaseline(rows: rows, window: window, at: t, overrides: overrides, floor: floor)
+            return skinTempBaseline(rows: rows, window: window, at: t, overrides: overrides, floor: floor, offsets: offsets)
         }
-        let raw = values(channel, rows: rows, indices: window)
+        let raw = offsets.map { offsets in
+            window.compactMap { i in
+                channel.value(in: rows[i]).map { value in
+                    effectiveLabels(rows, at: i, overrides: overrides).contains(.luteal) ? value - offsets.offset(for: channel) : value
+                }
+            }
+        } ?? values(channel, rows: rows, indices: window)
         guard raw.count >= EngineParameters.Baseline.minimumValidNights else { return nil }
         guard let median = DeterministicStats.median(raw),
               let mad = DeterministicStats.mad(raw, center: median),
@@ -325,7 +341,8 @@ public enum RobustBaseline {
         window: [Int],
         at t: Int,
         overrides: [Int: ContextLabel],
-        floor: Int
+        floor: Int,
+        offsets: PhaseOffsets? = nil
     ) -> (median: Double, mad: Double)? {
         var trend = SkinTempTrend(rows: rows, overrides: overrides, floor: floor)
 
@@ -336,7 +353,12 @@ public enum RobustBaseline {
             guard let x = AcuteChannel.skinTemp.value(in: rows[i]),
                   let trendAtI = trend.median(endingAt: i)
             else { continue }
-            detrended.append(x - trendAtI)
+            // 相位偏移（阶段 7 Task 12）：黄体夜先扣偏移再去趋势；60 日趋势本身不扣（两个相位都在里面才是背景漂移）。
+            if let offsets, effectiveLabels(rows, at: i, overrides: overrides).contains(.luteal) {
+                detrended.append(x - offsets.skinTemp - trendAtI)
+            } else {
+                detrended.append(x - trendAtI)
+            }
         }
         guard let trendAtT = trend.median(endingAt: t) else { return nil }
         guard detrended.count >= EngineParameters.Baseline.minimumValidNights,
