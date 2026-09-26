@@ -119,6 +119,11 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.map(\.behaviorTruth).reduce(BehaviorTruthTally(), +)
     }
 
+    /// 车道 I T38 的 AN 表（全部用户合计）。
+    public var sdnnSlope: SDNNSlopeTally {
+        outcomes.map(\.sdnnSlope).reduce(SDNNSlopeTally(), +)
+    }
+
     /// AA 表的检验部分（阶段 7 Task 25）。
     public var associations: AssociationTally {
         outcomes.map(\.associations).reduce(AssociationTally(), +)

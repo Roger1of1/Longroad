@@ -73,6 +73,8 @@ public struct UserOutcome: Sendable, Equatable {
     public let whoopGateReference: AppleGateTally?
     /// AA 表的检验部分（阶段 7 Task 25：生产的行为关联在行为真值上报出了什么；只在阶段 7 人群里算）。
     public let associations: AssociationTally
+    /// 车道 I T38 的 AN 表（只有 SDNN 的表的离线坡度变体；配置里有 Apple 空跑时才有数）。
+    public let sdnnSlope: SDNNSlopeTally
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -94,7 +96,8 @@ public struct UserOutcome: Sendable, Equatable {
         tierPolicies: [TierPolicyVariant: TierPolicyOutcome] = [:],
         appleDevice: AppleDeviceClass? = nil, appleCoverage: AppleCoverageTally = AppleCoverageTally(),
         appleGates: [AppleGatePoint: AppleGateTally] = [:], whoopGateReference: AppleGateTally? = nil,
-        associations: AssociationTally = AssociationTally()
+        associations: AssociationTally = AssociationTally(),
+        sdnnSlope: SDNNSlopeTally = SDNNSlopeTally()
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -135,6 +138,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.acuteDiagnostics = acuteDiagnostics
         self.cardio = cardio
         self.associations = associations
+        self.sdnnSlope = sdnnSlope
         self.covariates = covariates
         self.tierPolicies = tierPolicies
         self.appleDevice = appleDevice

@@ -80,6 +80,12 @@ public struct DayTrace: Sendable, Equatable {
     public let rhrUpdated: Bool
     /// 当天睡眠 RHR 的 d_t（`features[.sleepRHR].deviationFromLevel`；无观测为 nil）。阶段 7 Task 25 的 AA 表：行为关联的「次夜睡眠 RHR」结局。
     public let rhrDeviation: Double?
+    /// 这一步之后引擎的全部事后改标（`EngineSnapshot.relabels`），只在这一步改了它时记（没变为 nil）。车道 I T38 的离线 SWC 重算按它
+    /// 复原每一步 SWC 看到的改标（改标只在第 0–1 步变，SWC 是第 7 步，所以步后的就是 SWC 那一刻的）。
+    public let relabelsChanged: [Int: ContextLabel]?
+    /// Apple 口径的夜：当夜 SDNN（毫秒）的 ln 与样本数（车道 I T38；WHOOP 口径、没戴与占位行为 nil）。引擎不读它。
+    public let lnSDNN: Double?
+    public let sdnnSampleCount: Int?
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -92,7 +98,8 @@ public struct DayTrace: Sendable, Equatable {
         missingCovariateColumns: [Int]? = [], lnRMSSDUpdated: Bool = false, rhrUpdated: Bool = false,
         sustainedBand: BandPosition? = nil, swcCenter: Double? = nil, swcHalfWidth: Double? = nil, swcRolling7Mean: Double? = nil,
         swcStateReset: Bool = false,
-        rhrDeviation: Double? = nil
+        rhrDeviation: Double? = nil,
+        relabelsChanged: [Int: ContextLabel]? = nil, lnSDNN: Double? = nil, sdnnSampleCount: Int? = nil
     ) {
         self.row = row
         self.night = night
@@ -135,6 +142,9 @@ public struct DayTrace: Sendable, Equatable {
         self.lnRMSSDUpdated = lnRMSSDUpdated
         self.rhrUpdated = rhrUpdated
         self.rhrDeviation = rhrDeviation
+        self.relabelsChanged = relabelsChanged
+        self.lnSDNN = lnSDNN
+        self.sdnnSampleCount = sdnnSampleCount
     }
 
     /// 生产档位（与结算同一条链：`StatusItem.tier`，带位置取引擎的持续带；AgeEngine 3.6.0）。TRAVEL、未打分、不可评估 → nil。

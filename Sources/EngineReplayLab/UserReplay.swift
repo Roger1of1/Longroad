@@ -116,12 +116,20 @@ public enum UserReplay {
             : nil
         let cardio = daytime.map { CardioChannels.generate(user: user, observations: observations, effects: effects, daytime: $0) }
         // Apple 单持（车道 I Task 29）：夜间读数换成 Apple Watch 的，记录经生产的 `AppleNightAssembler` 合成；其余口径照旧。
-        let records = scenario.data.isAppleWatch
+        let appleAssembly = scenario.data.isAppleWatch
             ? AppleRecordAssembler.assemble(
                 user: user, observations: observations, effects: effects, daytime: daytime,
                 ablation: scenario.data.appleAblation ?? .baseline
-            ).records
-            : RecordAssembler.assemble(user: user, observations: observations, data: scenario.data, daytime: daytime, cardio: cardio)
+            )
+            : nil
+        let records = appleAssembly?.records
+            ?? RecordAssembler.assemble(user: user, observations: observations, data: scenario.data, daytime: daytime, cardio: cardio)
+        // 车道 I T38：Apple 口径每行的 SDNN 读数（按周期号找生活计划夜；占位行没有）。引擎不读，只记进轨迹。
+        func sdnnReading(cycleID: CycleID) -> AppleNightReading? {
+            guard let assembly = appleAssembly, let night = records.nightByCycle[cycleID],
+                  assembly.readings.indices.contains(night) else { return nil }
+            return assembly.readings[night]
+        }
         let schedule = anchors ?? user.anchorSchedule
         let labeler = RowLabeler(records: records)
         // 行与生活计划夜的对应、Apple 窗覆盖的白天只看周期号，与标签无关：按无标签行算一次。
@@ -290,7 +298,10 @@ public enum UserReplay {
                 swcHalfWidth: output.activeLayers.swcBand ? snapshot.swc.bandHalfWidth : nil,
                 swcRolling7Mean: output.swcRolling7Mean,
                 swcStateReset: swcReset,
-                rhrDeviation: output.features[.sleepRHR]?.deviationFromLevel
+                rhrDeviation: output.features[.sleepRHR]?.deviationFromLevel,
+                relabelsChanged: snapshot.relabels == relabelsBefore ? nil : snapshot.relabels,
+                lnSDNN: sdnnReading(cycleID: rows[t].cycleID).flatMap { $0.sdnn > 0 && $0.sdnn.isFinite ? log($0.sdnn) : nil },
+                sdnnSampleCount: sdnnReading(cycleID: rows[t].cycleID)?.sdnnSampleCount
             ))
         }
         return UserRunTrace(

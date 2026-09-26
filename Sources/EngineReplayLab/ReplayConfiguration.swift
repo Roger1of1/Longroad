@@ -118,6 +118,26 @@ public struct ReplayConfiguration: Sendable, Equatable {
         return configuration
     }()
 
+    /// 车道 I T38（预注册见车道 I 计划 T38 节）：只有 SDNN 的表的坡度变体。同一批人（与 `apple` 同种子、同规模），WHOOP 与 Apple 口径
+    /// 各一份空跑与三个 HRV 慢变化注入（−0.12 × 8 周、−0.24 × 8 周、+0.12 × 8 周，同 Z 表）；不跑急性注入与冻结上限。
+    /// 写第 29 节的 AN 表（`--preset apple-slope`）。
+    public static let appleSlope = ReplayConfiguration(
+        populationSeeds: tuningSeeds,
+        usersPerSeed: rf3.usersPerSeed,
+        dayRange: rf3.dayRange,
+        calibrationSimulations: rf3.calibrationSimulations,
+        scenarios: [.null, .hrvDecline, .hrvFastDecline, .hrvRise, .appleNull]
+            + SDNNSlopeTally.rampKinds.map { ReplayScenario(effects: $0, data: .appleWatch) },
+        population: .phase7
+    )
+
+    /// 同上，留出种子（`--preset apple-slope-holdout`，写 29h.）。
+    public static let appleSlopeHoldout: ReplayConfiguration = {
+        var configuration = appleSlope
+        configuration.populationSeeds = holdoutSeeds
+        return configuration
+    }()
+
     /// 车道 I T33c 诊断（`--preset apple-ablation`，写第 25 节）：调参种子，WHOOP 口径与 Apple 口径的各消融（`AppleAblation`）各一对
     /// 空跑与急性注入。引擎不改；看 Apple 的感染检出差距来自哪一样测量。
     public static let appleAblation = ReplayConfiguration(

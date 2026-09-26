@@ -88,6 +88,10 @@ public enum ReplayReport {
         case p7Associations
         /// 第 28 节的留出子表（`--preset holdout --associations`）。
         case p7AssociationsHoldout
+        /// 第 29 节（车道 I T38，预注册见车道 I 计划 T38 节）：只有 SDNN 的表的坡度变体，AN 表——调参种子；`--preset apple-slope`。
+        case p7AppleSlope
+        /// 第 29 节的留出种子子表；`--preset apple-slope-holdout`。
+        case p7AppleSlopeHoldout
 
         public var beginMarker: String {
             switch self {
@@ -125,6 +129,8 @@ public enum ReplayReport {
             case .p7MenstrualGrid: "<!-- replay-results-p7-12-grid:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7Associations: "<!-- replay-results-p7-25:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AssociationsHoldout: "<!-- replay-results-p7-25-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleSlope: "<!-- replay-results-p7-38:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleSlopeHoldout: "<!-- replay-results-p7-38-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -164,6 +170,8 @@ public enum ReplayReport {
             case .p7MenstrualGrid: "<!-- replay-results-p7-12-grid:end -->"
             case .p7Associations: "<!-- replay-results-p7-25:end -->"
             case .p7AssociationsHoldout: "<!-- replay-results-p7-25-holdout:end -->"
+            case .p7AppleSlope: "<!-- replay-results-p7-38:end -->"
+            case .p7AppleSlopeHoldout: "<!-- replay-results-p7-38-holdout:end -->"
             }
         }
 
@@ -207,6 +215,8 @@ public enum ReplayReport {
             case .p7MenstrualGrid: "21.G."
             case .p7Associations: "28."
             case .p7AssociationsHoldout: "28h."
+            case .p7AppleSlope: "29."
+            case .p7AppleSlopeHoldout: "29h."
             }
         }
     }

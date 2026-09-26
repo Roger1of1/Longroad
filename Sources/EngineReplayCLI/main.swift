@@ -2,7 +2,7 @@ import EngineReplayLab
 import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
-//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
+//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout|apple-slope|apple-slope-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
 //                                        [--associations]
 //                                        [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 16 起第 22 节，第 16、19 节冻结）；
@@ -25,6 +25,8 @@ import Foundation
 // apple-gate / apple-gate-holdout（车道 I T33d，预注册见车道 I 计划 T33d）：与 apple / apple-holdout 同一批人与场景，写第 26 节的
 // AL（Apple 档案呼吸率门的网格：检出、提醒精度、检出延迟）与 AM（按性别预算与判定）表（`apple-gate` → 26.，`apple-gate-holdout` → 26h.）。
 // apple-t37 / apple-t37-holdout（车道 I T37 的第一部分）：同一批人与场景，在当前引擎（T11 采纳之后）上写第 27 节 AG–AJ 与 AL（→ 27.、27h.）。
+// apple-slope / apple-slope-holdout（车道 I T38，预注册见车道 I 计划 T38 节）：同一批人，WHOOP 与 Apple 口径各一份空跑与三个 HRV 慢变化注入，
+// 写第 29 节的 AN（只有 SDNN 的表的坡度变体）与 AN2（判定）表（→ 29.、29h.）。
 // --menstrual-grid（阶段 7 Task 12）：V 表的预注册网格（第 21 节 21.G.）——现行对照 V0、四个候选 M1–M4（新相位 × 四种黄体期处理，
 // 生殖区间没读到）与 Q2 假设 Q1–Q4（只报告），调参种子上选、留出种子上原样重跑；只跑空跑与急性注入。--preset 只决定规模
 //（full = 调参 + 留出两组完整版、smoke = 缩小版的两组种子）；--no-what-if 不跑 Q1–Q4。
@@ -91,8 +93,14 @@ case "apple-t37":
 case "apple-t37-holdout":
     configuration = .appleHoldout
     section = .p7AppleT37Holdout
+case "apple-slope":
+    configuration = .appleSlope
+    section = .p7AppleSlope
+case "apple-slope-holdout":
+    configuration = .appleSlopeHoldout
+    section = .p7AppleSlopeHoldout
 case let other:
-    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout、apple-t37、apple-t37-holdout）")
+    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout、apple-t37、apple-t37-holdout、apple-slope、apple-slope-holdout）")
     exit(2)
 }
 if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
@@ -163,6 +171,8 @@ if sriOnly {
         generated = ReplayReport.appleAblationMarkdown(results, command: command, section: outputSection)
     } else if preset == "apple-gate" || preset == "apple-gate-holdout" {
         generated = ReplayReport.appleGateMarkdown(results, command: command, section: outputSection)
+    } else if preset == "apple-slope" || preset == "apple-slope-holdout" {
+        generated = ReplayReport.appleSlopeMarkdown(results, command: command, section: outputSection)
     } else if associationsOnly {
         generated = ReplayReport.associationsMarkdown(results, command: command, section: outputSection)
     } else {

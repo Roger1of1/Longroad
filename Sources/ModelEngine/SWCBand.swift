@@ -21,19 +21,21 @@ public enum SWCBand {
     ///
     /// ④ 持续带位置（阶段 7 Task 16，ModelEngine 2.13.0，裁定 R-P7-26）：当天有逐日位置（带已建立、7 日均值可算）时，以同一个中心、
     /// 半宽与 7 日均值推进 `state.sustained`（`SustainedBandState.advance`）；否则不推进也不清零，持续位置记 `.unavailable`。
-    /// `sustainedSettings` 只给测试与回放实验室的离线对照；引擎传生产值。
+    /// `sustainedSettings` 只给测试与回放实验室的离线对照；引擎传生产值。`minimumHalfWidth`（带的半宽下限）同样只给实验室的离线变体
+    ///（车道 I T38：只有 SDNN 的表另设下限）；引擎传生产值 `EngineParameters.SWC.minimumHalfWidth`。
     public static func step(
         _ state: inout SWCState,
         rows: [FeatureRow],
         at t: Int,
         labelOverrides: [Int: ContextLabel] = [:],
-        sustainedSettings: SustainedBandSettings = .production
+        sustainedSettings: SustainedBandSettings = .production,
+        minimumHalfWidth: Double = EngineParameters.SWC.minimumHalfWidth
     ) -> SWCStep {
         guard rows.indices.contains(t) else {
             return SWCStep(position: .unavailable, sustainedPosition: .unavailable, rolling7Mean: nil, kiviniemiDailyTrigger: false)
         }
         let floor = HardwareChangeFloor.index(rows: rows, at: t, lookback: hardwareChangeLookbackDays)
-        maintainBand(&state, rows: rows, at: t, overrides: labelOverrides, floor: floor)
+        maintainBand(&state, rows: rows, at: t, overrides: labelOverrides, floor: floor, minimumHalfWidth: minimumHalfWidth)
         let rolling = rolling7Mean(rows: rows, at: t, overrides: labelOverrides, floor: floor)
         let position = bandPosition(state: state, rolling7Mean: rolling)
         let sustained = sustainedPosition(&state, position: position, rolling7Mean: rolling, settings: sustainedSettings)
@@ -51,7 +53,7 @@ public enum SWCBand {
     /// 已建立(R-F1,实地核对 1,取代 R-1-4 的「每 28 天以 60 日窗」):**每天**用 `rows[t−28..<t]` 重算均值与带宽(不含当夜);
     /// 有效夜不足 14 则保留旧带、不更新 `lastRecomputeDay`,次日重试(R-11-1)。
     private static func maintainBand(
-        _ state: inout SWCState, rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int
+        _ state: inout SWCState, rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int, minimumHalfWidth: Double
     ) {
         let isEstablished = state.bandHalfWidth != nil && state.baselineMean != nil
         let window: Range<Int>
@@ -64,7 +66,9 @@ public enum SWCBand {
             guard t >= EngineParameters.SWC.establishmentWindowCycles else { return }
             window = (t - EngineParameters.SWC.establishmentWindowCycles)..<t
         }
-        guard let band = computeBand(rows: rows, in: window, overrides: overrides, floor: floor) else { return }
+        guard let band = computeBand(
+            rows: rows, in: window, overrides: overrides, floor: floor, minimumHalfWidth: minimumHalfWidth
+        ) else { return }
         state.bandHalfWidth = band.halfWidth
         state.baselineMean = band.mean
         state.lastRecomputeDay = t
@@ -72,14 +76,14 @@ public enum SWCBand {
 
     /// 窗内有效 ln rMSSD 的均值与 SWC = max(0.5 × 样本 SD, 0.06)。有效夜 < 14 返回 nil。
     private static func computeBand(
-        rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel], floor: Int
+        rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel], floor: Int, minimumHalfWidth: Double
     ) -> (halfWidth: Double, mean: Double)? {
         let values = eligibleValues(rows: rows, in: window, overrides: overrides, floor: floor)
         guard values.count >= EngineParameters.SWC.baselineMinimumValidNights,
               let mean = DeterministicStats.mean(values),
               let sd = DeterministicStats.sampleSD(values) else { return nil }
         // 规格 5.5:SWC = 0.5 × SD,下限 0.06(带宽不应窄于设备误差)。
-        let halfWidth = max(EngineParameters.SWC.sdMultiplier * sd, EngineParameters.SWC.minimumHalfWidth)
+        let halfWidth = max(EngineParameters.SWC.sdMultiplier * sd, minimumHalfWidth)
         return (halfWidth: halfWidth, mean: mean)
     }
 
