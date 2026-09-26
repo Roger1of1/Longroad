@@ -353,9 +353,16 @@ struct InsightsServiceTests {
                 #expect(report.displayTier == .care)
                 #expect(report.revision == ReportRevision(shownTier: nil, recomputedTier: .care, reason: .engineUpgraded, at: now))
             }
+            // 解释（T20）按日升序重给：之前的显示档用刚写下的（第 −3 天已是 Care），不是旧报告的 Go。
+            let expectedChange: TierChange? = switch day {
+            case -2: TierChange(from: .care, to: .go, evaluableDaysHeld: 1)
+            case -1: TierChange(from: .go, to: .care, evaluableDaysHeld: 1)
+            default: nil
+            }
+            #expect(report.readiness?.tierChange == expectedChange, "第 \(day) 天")
         }
         let count = try await store.events(kind: DailyReport.eventKind).count
-        #expect(count == 3 + 1 + 3 + 1 + 1, "旧 3 + 今天核心 1 + 重算 3 + 今天补齐 1 + 今天的档位变化随重算的历史重给 1（T20）")
+        #expect(count == 3 + 1 + 3 + 1, "旧 3 + 今天核心 1 + 重算 3 + 今天补齐 1（今天是进行中的周期、没有档，重算后的重给解释不落）")
         _ = await service.afterSettlement(cycleID: CycleID("c0"))
         let fresh = InsightsService(store: store, sources: Sources(store: store).sources, preferences: makeDefaults(), now: { now })
         _ = await fresh.afterSettlement(cycleID: CycleID("c0"))
