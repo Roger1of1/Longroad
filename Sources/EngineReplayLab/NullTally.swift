@@ -123,6 +123,17 @@ public struct NullTally: Sendable, Equatable {
         return count
     }
 
+    /// 同 `mergedCount`，返回每次合并事件的第一行（车道 I T33d 的提醒精度按事件首夜认簇）。
+    static func mergedStarts(rows: [Int], windowRows: Int) -> [Int] {
+        var starts: [Int] = []
+        var last: Int?
+        for row in rows {
+            if last.map({ row - $0 > windowRows }) ?? true { starts.append(row) }
+            last = row
+        }
+        return starts
+    }
+
     /// 同一类别、相邻两次间隔 ≤ `maximumGap` 行的发现并为一段；返回段数。
     static func episodes<Category: Hashable & Sendable>(_ findings: [(Category, Int)], maximumGap: Int) -> Int {
         var lastRow: [Category: Int] = [:]

@@ -38,13 +38,19 @@ public struct CUSUMVariant: Sendable, Hashable {
     /// 同一夜被急性层判为 R4 热夜（`AcuteVerdict.hotNight`）时皮温不算门证据——与 R2 的次要通道同一口径（热夜不进 R2）。
     /// 现行（2.3.0）为 true；false = 2.2.0 的门。
     public let excludesHotNightSkinTemp: Bool
+    /// 门里呼吸率那一条的阈（阶段 7 车道 I T33d 的网格）；nil = 与 `secondaryGateZ` 相同（现行）。皮温一条照用 `secondaryGateZ`。
+    public let respiratoryGateZ: Double?
+    /// 门里呼吸率那一条用近 2 夜合并 z = (z_t + z_{t−1}) / √2（前一夜不相邻或没有呼吸率 z 时退回单夜 z）；false = 单夜 z（现行）。
+    /// 除以 √2：两夜独立时空跑里合并 z 仍是单位方差；持续两夜、每夜 δ 的上升合并后是 √2·δ（T33d 预注册）。
+    public let mergesRespiratoryNights: Bool
 
     /// `fallbackPhi`：φ 估不出时改用的 φ；阈值按生产预算（10⁴ 条、480 天、k 0.5、ARL0 120）校准一次，种子固定 1。
     public init(
         name: String, thresholdScale: Double = 1, excludesContextNights: Bool = false,
         confirmationNights: Int = EngineParameters.CUSUM.redConfirmationNights,
         standardizesByCleanResidualSD: Bool = false, rhrScaleFloor: Double? = nil, fallbackPhi: Double? = nil,
-        secondaryGateZ: Double? = nil, skinTempRequiresRespiratoryZ: Double? = nil, excludesHotNightSkinTemp: Bool = false
+        secondaryGateZ: Double? = nil, skinTempRequiresRespiratoryZ: Double? = nil, excludesHotNightSkinTemp: Bool = false,
+        respiratoryGateZ: Double? = nil, mergesRespiratoryNights: Bool = false
     ) {
         self.name = name
         self.thresholdScale = thresholdScale
@@ -55,6 +61,8 @@ public struct CUSUMVariant: Sendable, Hashable {
         self.secondaryGateZ = secondaryGateZ
         self.skinTempRequiresRespiratoryZ = skinTempRequiresRespiratoryZ
         self.excludesHotNightSkinTemp = excludesHotNightSkinTemp
+        self.respiratoryGateZ = respiratoryGateZ
+        self.mergesRespiratoryNights = mergesRespiratoryNights
         fallbackThreshold = fallbackPhi.map { phi in
             ARCalibrator.calibrate(
                 phi: phi,
@@ -176,13 +184,25 @@ public struct CUSUMVariant: Sendable, Hashable {
 
     /// 次要通道门：没设门恒为开；设了就看当夜与前几夜（`EngineParameters.CUSUM.secondaryGateNights`，含当夜）呼吸率、皮温的 z
     ///（皮温按 `skinTempCounts` 排除热夜）。没有 z 的通道不参与（R-8-8 的「跳过」）；窗里一个 z 都没有时门关（与引擎同一口径，
-    /// 注释见 `EngineRunner.secondaryGateOpen`）。
+    /// 注释见 `EngineRunner.secondaryGateOpen`）。呼吸率一条的阈与统计量见 `respiratoryGateZ`、`mergesRespiratoryNights`。
     func secondaryGateOpen(_ days: [DayTrace], at index: Int) -> Bool {
         guard let gate = secondaryGateZ else { return true }
-        let window = days[max(0, index - EngineParameters.CUSUM.secondaryGateNights + 1)...index]
-        return window.contains { day in
-            (day.respiratoryZ.map { $0 >= gate } ?? false) || (skinTempCounts(day) && (day.skinTempZ.map { $0 >= gate } ?? false))
+        let respiratoryGate = respiratoryGateZ ?? gate
+        let start = max(0, index - EngineParameters.CUSUM.secondaryGateNights + 1)
+        return (start...index).contains { position in
+            let day = days[position]
+            return (respiratoryStatistic(days, at: position).map { $0 >= respiratoryGate } ?? false)
+                || (skinTempCounts(day) && (day.skinTempZ.map { $0 >= gate } ?? false))
         }
+    }
+
+    /// 门看的呼吸率统计量：单夜 z；合并时与前一行（夜号相邻）的 z 合并，前一夜没有 z 退回单夜。
+    func respiratoryStatistic(_ days: [DayTrace], at position: Int) -> Double? {
+        guard let z = days[position].respiratoryZ else { return nil }
+        guard mergesRespiratoryNights, position > 0 else { return z }
+        let previous = days[position - 1]
+        guard previous.night == days[position].night - 1, let earlier = previous.respiratoryZ else { return z }
+        return (z + earlier) / 2.0.squareRoot()
     }
 
     /// 这一夜的皮温能不能当门证据：现行排除急性层判为 R4 热夜的夜（2.2.0 的门恒能）；「皮温夜要 RR z ≥ 1」再按同夜呼吸率排除。

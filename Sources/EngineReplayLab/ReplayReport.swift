@@ -63,6 +63,10 @@ public enum ReplayReport {
         case p7AppleDeviceHoldout
         /// 第 25 节（阶段 7 车道 I T33c，诊断，引擎未改）：Apple 口径测量层的消融——感染检出差距来自哪一样；`--preset apple-ablation`。
         case p7AppleAblation
+        /// 第 26 节（阶段 7 车道 I T33d，预注册见车道 I 计划 T33d）：Apple 档案的呼吸率门网格与 AL 表——调参种子；`--preset apple-gate`。
+        case p7AppleGate
+        /// 第 26 节的留出种子子表；`--preset apple-gate-holdout`。
+        case p7AppleGateHoldout
 
         public var beginMarker: String {
             switch self {
@@ -89,6 +93,8 @@ public enum ReplayReport {
             case .p7AppleDevice: "<!-- replay-results-p7-33:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleDeviceHoldout: "<!-- replay-results-p7-33-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleAblation: "<!-- replay-results-p7-33c:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleGate: "<!-- replay-results-p7-33d:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleGateHoldout: "<!-- replay-results-p7-33d-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -117,6 +123,8 @@ public enum ReplayReport {
             case .p7AppleDevice: "<!-- replay-results-p7-33:end -->"
             case .p7AppleDeviceHoldout: "<!-- replay-results-p7-33-holdout:end -->"
             case .p7AppleAblation: "<!-- replay-results-p7-33c:end -->"
+            case .p7AppleGate: "<!-- replay-results-p7-33d:end -->"
+            case .p7AppleGateHoldout: "<!-- replay-results-p7-33d-holdout:end -->"
             }
         }
 
@@ -149,6 +157,8 @@ public enum ReplayReport {
             case .p7AppleDevice: "24."
             case .p7AppleDeviceHoldout: "24h."
             case .p7AppleAblation: "25."
+            case .p7AppleGate: "26."
+            case .p7AppleGateHoldout: "26h."
             }
         }
     }

@@ -67,6 +67,10 @@ public struct UserOutcome: Sendable, Equatable {
     public let appleDevice: AppleDeviceClass?
     /// Apple 单持的覆盖（AI 表；空跑口径）。
     public let appleCoverage: AppleCoverageTally
+    /// 车道 I T33d 的门网格（Apple 口径，每个网格点一份）；配置里有成对的 Apple 空跑与急性注入时才有。
+    public let appleGates: [AppleGatePoint: AppleGateTally]
+    /// 同一批人 WHOOP 口径的参照（现行门），AL 表的 WHOOP 行。
+    public let whoopGateReference: AppleGateTally?
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -86,7 +90,8 @@ public struct UserOutcome: Sendable, Equatable {
         behaviorTruth: BehaviorTruthTally = BehaviorTruthTally(), acuteDiagnostics: AcuteDiagnostics = AcuteDiagnostics(),
         cardio: CardioTally = CardioTally(), covariates: [ReplayScenario: CovariateTally] = [:],
         tierPolicies: [TierPolicyVariant: TierPolicyOutcome] = [:],
-        appleDevice: AppleDeviceClass? = nil, appleCoverage: AppleCoverageTally = AppleCoverageTally()
+        appleDevice: AppleDeviceClass? = nil, appleCoverage: AppleCoverageTally = AppleCoverageTally(),
+        appleGates: [AppleGatePoint: AppleGateTally] = [:], whoopGateReference: AppleGateTally? = nil
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -130,5 +135,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.tierPolicies = tierPolicies
         self.appleDevice = appleDevice
         self.appleCoverage = appleCoverage
+        self.appleGates = appleGates
+        self.whoopGateReference = whoopGateReference
     }
 }

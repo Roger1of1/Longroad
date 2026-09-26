@@ -136,6 +136,16 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.map(\.appleCoverage).reduce(AppleCoverageTally(), +)
     }
 
+    /// 车道 I T33d 的门网格：一个网格点在一组用户上的合计（AL 表按性别分行时传子集）。
+    public static func appleGate(_ point: AppleGatePoint, in outcomes: [UserOutcome]) -> AppleGateTally {
+        outcomes.compactMap { $0.appleGates[point] }.reduce(AppleGateTally(), +)
+    }
+
+    /// 同上，WHOOP 口径的参照（现行门）。
+    public static func whoopGateReference(in outcomes: [UserOutcome]) -> AppleGateTally {
+        outcomes.compactMap(\.whoopGateReference).reduce(AppleGateTally(), +)
+    }
+
     /// 协变量缺列与入滤波夜的合计（阶段 7 Task 14 的 AF 表）。
     public func covariates(_ scenario: ReplayScenario = .null) -> CovariateTally {
         outcomes.compactMap { $0.covariates[scenario] }.reduce(CovariateTally(), +)
