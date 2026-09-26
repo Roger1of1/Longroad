@@ -73,8 +73,8 @@ import WhoopClient
 /// 传桩与临时目录，UI 测试碰不到 App Group 真数据与真钥匙串。`shared()` 在 DEBUG 且带 `-DVUITest` 时建后者。
 @Observable @MainActor
 final class AppEnvironment {
-    /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
-    static let menstrualLookbackDays = 180
+    // 阶段 7 Task 12（裁定 R-P7-M4）：经期不再有回看窗——锚点与档案周期长都读全部历史的起点（相对今天的窗会让旧夜的相位随日期变，
+    // 锚点续跑每月退回一次全量）。原 `menstrualLookbackDays = 180` 撤掉。
 
     /// 进程内唯一实例：前台 `.task` 与 BGTask 处理器都经这里拿，谁先到谁建（BG 唤醒时 UI 场景可能根本不存在）。
     private static var sharedInstance: AppEnvironment?
@@ -516,7 +516,7 @@ final class AppEnvironment {
             logger.notice("重读性别 / 生日失败：\(String(describing: error), privacy: .public)")
             return
         }
-        let cycleLength = try? await profileReader.menstrualCycleLengthDays(lookbackDays: Self.menstrualLookbackDays)
+        let cycleLength = try? await menstrualCycleLength()
         let facts = HealthProfileFacts(
             sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
         )
@@ -704,8 +704,11 @@ final class AppEnvironment {
 
         var cycleLength: Double?
         do {
-            cycleLength = try await profileReader.menstrualCycleLengthDays(lookbackDays: Self.menstrualLookbackDays)
+            cycleLength = try await menstrualCycleLength()
         } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+            logger.notice("受保护数据不可读（锁屏），经期稍后再读")
+            return false
+        } catch HealthSourceError.protectedDataUnavailable {
             logger.notice("受保护数据不可读（锁屏），经期稍后再读")
             return false
         } catch {
@@ -882,7 +885,7 @@ final class AppEnvironment {
         let hardwareChanges = settings.whoopHardwareChanges
         let engine = EngineService(
             store: store, profile: newProfile, seed: seed, now: now,
-            anchorProvider: anchorProvider(for: newProfile),
+            cycleProvider: cycleProvider(for: newProfile),
             holidays: { holidays },
             hardwareChanges: { hardwareChanges }
         )
@@ -966,19 +969,26 @@ final class AppEnvironment {
         }
     }
 
-    /// 月经锚点来源（阶段 3 Task 2）：女性且有经期记录的档案才有——每次引擎运行前查 HealthKit 最近
-    /// `menstrualLookbackDays` 天的经期起点，周期长度取档案值。其它档案 nil（引擎按无锚点运行）。
-    private func anchorProvider(for profile: UserProfile) -> EngineService.AnchorProvider? {
+    /// 月经周期来源（阶段 3 Task 2；阶段 7 Task 12 改为周期模型，裁定 R-P7-M3、R-P7-M4）：女性且有经期记录的档案才有——每次引擎运行前查
+    /// HealthKit 全部历史的经期起点（不设回看窗），档案周期长作后备，生殖健康区间取 `ReproductiveStatusWiring`（Q2 未获批：没读到）。
+    /// 其它档案 nil（引擎按无周期运行）。读取失败照抛，`EngineService` 沿用快照里上次的模型。
+    private func cycleProvider(for profile: UserProfile) -> EngineService.CycleProvider? {
         guard profile.sex == .female, let cycleLength = profile.menstrualCycleLengthDays else { return nil }
         let health = health
         let now = now
-        let calendar = calendar
-        let lookbackDays = Self.menstrualLookbackDays
         return {
             let end = now()
-            let start = calendar.date(byAdding: .day, value: -lookbackDays, to: end) ?? end
-            let starts = try await health.menstrualPeriodStarts(from: start, to: end)
-            return MenstrualAnchor(periodStarts: starts, cycleLengthDays: cycleLength)
+            let starts = try await health.menstrualPeriodStarts(from: .distantPast, to: end)
+            let status = try await ReproductiveStatusWiring.reproductiveStatus(health: health, now: end)
+            return CycleModel(periodStarts: starts, fallbackCycleLengthDays: cycleLength, reproductiveStatus: status)
         }
+    }
+
+    /// 档案周期长（阶段 7 Task 12，R-P7-M4）：全部历史的经期起点 → `UserProfileBuilder.menstrualCycleLengthDays(periodStarts:)`
+    ///（≥ 3 个已登记周期取中位，有起点但不足 3 个取 28，没有起点为 nil）。与锚点同一组起点。
+    private func menstrualCycleLength() async throws -> Double? {
+        UserProfileBuilder.menstrualCycleLengthDays(
+            periodStarts: try await health.menstrualPeriodStarts(from: .distantPast, to: now())
+        )
     }
 }
