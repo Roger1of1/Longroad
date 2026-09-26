@@ -109,6 +109,7 @@ public enum ReplayLab {
                 user: user, observations: PhysiologyModel.observe(user: user, effects: [], data: .appleWatch), effects: []
             )
             : nil
+        let gates = AppleGateTally.tallies(traces: traces, nullTallies: nullTallies, user: user)
 
         return UserOutcome(
             seedIndex: seedIndex,
@@ -158,7 +159,9 @@ public enum ReplayLab {
             covariates: traces.mapValues(CovariateTally.init(trace:)),
             tierPolicies: phase7 ? TierPolicyOutcome.outcomes(traces: traces, variants: TierPolicyVariant.catalog) : [:],
             appleDevice: appleOutput?.profile.deviceClass,
-            appleCoverage: appleOutput.map(AppleCoverageTally.init(output:)) ?? AppleCoverageTally()
+            appleCoverage: appleOutput.map(AppleCoverageTally.init(output:)) ?? AppleCoverageTally(),
+            appleGates: gates.apple,
+            whoopGateReference: gates.whoop
         )
     }
 
