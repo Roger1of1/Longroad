@@ -32,7 +32,7 @@ struct PersonalSleepNeedTests {
         #expect(PersonalSleepNeed.seconds(rows: sparse, at: 28) == nil)
         // 第 14 夜有了 → 给。
         let enough = (0..<28).map { Self.row($0, hours: $0 < 14 ? 7 : nil) } + [Self.row(28, hours: 6)]
-        #expect(PersonalSleepNeed.seconds(rows: enough, at: 28) == 7 * 3_600)
+        #expect(PersonalSleepNeed.seconds(rows: enough, at: 28) == 7.0 * 3_600)
         // 开头（没有历史）→ nil。
         #expect(PersonalSleepNeed.seconds(rows: rows, at: 0) == nil)
     }

@@ -20,7 +20,7 @@ import VitalsCore
 ///   HealthKit 那时抛 `HealthSourceError.protectedDataUnavailable`（日内桶、HR_base 的 14 天桶、锻炼任一处），不当「读不到」处理。
 /// - 其它 HealthKit 读不到不让刷新失败——步数 nil 让小人线稿（规格 10.6 线稿态表第三行），并落 `degraded` 事件。
 /// - 库里还没有任何结算（新装第一天、只戴 Apple Watch 还没打过分、WHOOP 未连接、审核员）也画（阶段 7 车道 I T36）：位置与姿态照常来自
-///   Apple 白天数据，位置用参照阶梯（u 与年龄性别无关），事实位是「还不知道」的线稿（坡面虚线、小人线稿、体型锁、没有档位与年龄行，
+///   Apple 白天数据，位置用参照阶梯（35 岁男的近似，第一份结算后换成本人的），事实位是「还不知道」的线稿（坡面虚线、小人线稿、体型锁、没有档位与年龄行，
 ///   天空看库里有没有今晨主睡眠）；快照与事件挂 `AppCoreConstants.Scene.unsettledCycleID`。不再抛 `AppCoreError.noSettlement`。
 /// - 场景路径的 `degraded` 事件（HealthKit 读不到、HR_base 不可得、reload 超预算）每个键每个当地日只落一行
 ///  （`SceneDegradationLedger`），其余只记日志：条件持续时每次刷新都会成立，逐次落行会让 `degraded` 表每天多几十行。

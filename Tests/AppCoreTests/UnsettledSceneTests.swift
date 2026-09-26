@@ -10,24 +10,22 @@ import VitalsCore
 @Suite("还没有结算的场景输入（车道 I T36）")
 struct UnsettledSceneTests {
 
-    @Test("参照阶梯：位置 u 与本人阶梯相同（女 60 岁、男 22 岁、女 35 岁，各步数上 1e-9 内），所以没有档案也画得出同一个位置")
-    func referenceLadderMatchesPersonalPositions() throws {
+    @Test("参照阶梯：= 35 岁男、兜底寿命表的本人阶梯；步数越多位置越高、都在 [0, 1]；别的年龄性别有差（近似，第一份结算后换成本人的）")
+    func referenceLadderIsTheThirtyFiveYearOldMale() throws {
         let sleep: TimeInterval = 7.5 * 3_600
         let reference = try SceneInputsBuilder.referenceLadder(totalSleepTime: sleep)
         let table = try LifeTable.bundled(region: LifeTable.fallbackRegion)
-        let profiles = [
-            UserProfile(sex: .female, ageYears: 60, isRegularlyTrained: false, menstrualCycleLengthDays: nil),
-            UserProfile(sex: .male, ageYears: 22, isRegularlyTrained: true, menstrualCycleLengthDays: nil),
-            UserProfile(sex: .female, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: 28, nightSource: .appleWatch),
-        ]
-        for profile in profiles {
-            let personal = MicrolifeLadderBuilder.ladder(profile: profile, lifeTable: table, totalSleepTime: sleep)
-            for steps in [0.0, 2_000, 4_000, 6_500, 8_000, 12_000] {
-                let difference = abs(
-                    PositionMapper.position(ladder: reference, steps: steps) - PositionMapper.position(ladder: personal, steps: steps)
-                )
-                #expect(difference < 1e-9, "\(profile.sex) \(profile.ageYears) 岁 \(steps) 步")
-            }
+        let male35 = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        #expect(reference == MicrolifeLadderBuilder.ladder(profile: male35, lifeTable: table, totalSleepTime: sleep))
+        let positions = [0.0, 2_000, 4_000, 6_500, 8_000, 12_000].map { PositionMapper.position(ladder: reference, steps: $0) }
+        #expect(positions == positions.sorted() && positions.first! < positions.last!)
+        #expect(positions.allSatisfy { (0...1).contains($0) })
+        // 近似的幅度（写进文档的「约 0.3」）：60 岁女在各步数上的差不超过 0.35。
+        let female60 = UserProfile(sex: .female, ageYears: 60, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        let personal = MicrolifeLadderBuilder.ladder(profile: female60, lifeTable: table, totalSleepTime: sleep)
+        for steps in [0.0, 4_000, 8_000, 12_000] {
+            let difference = abs(PositionMapper.position(ladder: reference, steps: steps) - PositionMapper.position(ladder: personal, steps: steps))
+            #expect(difference <= 0.35, "\(steps) 步")
         }
     }
 

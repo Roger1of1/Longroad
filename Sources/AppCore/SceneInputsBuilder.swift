@@ -137,8 +137,8 @@ public enum SceneInputsBuilder {
     }
 
     /// 还没有结算时画位置用的阶梯：参照档案（35 岁男、`LifeTable.fallbackRegion`）按今晨主睡眠时长建（没有睡眠按睡够，与结算阶梯同一口径）。
-    /// 位置 u 与年龄、性别、寿命表无关（`MicrolifeLadderBuilder`「任何年龄性别相同」，`UnsettledSceneTests` 钉住），所以画出的位置与
-    /// 本人有了结算之后的阶梯一致；结算里要档案才能算的只有微生命的绝对值，场景只用 u。
+    /// 这是近似：阶梯的节点随年龄变，u 与本人的阶梯不完全相同（60 岁女在同样步数上可差到约 0.3，`UnsettledSceneTests`）。场景服务不持有
+    /// 档案，第一份结算之后换成结算里本人的阶梯；在那之前小人本来就是线稿（年龄校准中），位置只示意「今天走了多少」。
     public static func referenceLadder(totalSleepTime: TimeInterval?) throws -> MicrolifeLadder {
         let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
         let table = try LifeTable.bundled(region: LifeTable.fallbackRegion)
