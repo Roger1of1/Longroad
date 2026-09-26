@@ -40,7 +40,7 @@ extension Calendar {
     /// 本地日内秒数 [0, 86 400)：与 `deterministic(offset:).dateComponents([.hour, .minute, .second], from:)`
     /// 换算成 `h × 3600 + m × 60 + s` 逐位相同（亚秒向下截掉），但不构造 Calendar / Locale / TimeZone，只做整数值的浮点算术。
     ///
-    /// 偏移的归一与 `fixedTimeZone(offset:)` 同一条路（非有限或超 ±18 小时 → 0，范围内 `rounded()` 到整秒）。
+    /// 偏移的归一与 `fixedTimeZone(offset:)` 同一条路（非有限或超 ±18 小时 → 0，范围内四舍五入到整分钟）。
     /// 结果是整秒：`s = ⌊t + o⌋`，返回 `s − ⌊s / 86 400⌋ × 86 400`；向下取整让 1970 年以前的负时间戳也落在 [0, 86 400)。
     /// 固定偏移没有夏令时、POSIX 时间没有闰秒，所以每个本地日恰好 86 400 秒，与 Calendar 路径一致；对拍测试钉住这一点。
     public static func localSecondsOfDay(_ date: Date, offset: TimeInterval) -> TimeInterval {
@@ -48,9 +48,14 @@ extension Calendar {
         return local - (local / secondsPerDay).rounded(.down) * secondsPerDay
     }
 
-    /// 合法偏移（有限且 |offset| ≤ 18 h）四舍五入到整秒；否则 nil（调用方回退 GMT / 0）。
+    /// 合法偏移（有限且 |offset| ≤ 18 h）四舍五入到整分钟、以秒返回；否则 nil（调用方回退 GMT / 0）。
+    ///
+    /// 整分钟而不是整秒（2026-09-26）：macOS 26 的 Foundation 不再保留秒级的固定偏移（`TimeZone(secondsFromGMT: 1)` 按 GMT 算），
+    /// 按整秒归一时 Calendar 路与 `localSecondsOfDay` 的算术路差 1 秒（GitHub Actions macOS 基线上 `LocalSecondsOfDayTests` 红）。
+    /// 真实偏移都是整分钟（WHOOP `timezone_offset` 是 `±hh:mm`，ISO 8601 同），所以对真实数据逐位不变；
+    /// 两条路共用这一处归一，就不再依赖各版本 Foundation 怎么处理秒级偏移。
     private static func fixedOffsetSeconds(_ offset: TimeInterval) -> Int? {
         guard offset.isFinite, abs(offset) <= maximumFixedOffsetSeconds else { return nil }
-        return Int(offset.rounded())
+        return Int((offset / 60).rounded()) * 60
     }
 }

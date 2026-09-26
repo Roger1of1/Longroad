@@ -40,6 +40,7 @@ jobs:
           XC=/Applications/Xcode_26.3.app
           if [ ! -d "$XC" ]; then XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); fi
           sudo xcode-select -s "$XC"
+          sw_vers
           xcodebuild -version
           swift --version
           sysctl -n hw.ncpu
