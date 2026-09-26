@@ -10,7 +10,7 @@
 另有 7 个在 Mac 会话里做到一半时中断（**代码还在 owner 的 Mac 上，未推送**）。2026-09-26 起工作**搬到云端**（owner 的 Mac 端 Claude 没有额度），
 并新增「只戴 Apple Watch、没有 WHOOP」的支持（车道 I，见第 3 节）。
 
-`origin/main` = `6eff311`（车道 I T30 + T32a 合入；之前 `421be57` T29、`d2971c1` T31、`9dea04c` 阶段 7 T16）。引擎版本：ModelEngine 2.13.0、AgeEngine 3.6.0、SceneEngine 3.4.0、ActionEngine 1.1.0、Experiment 1.2.0。
+`origin/main` = `6bb034a`（车道 I T32b 合入；之前 `abbcad0` 第 23 节、`6eff311` T30 + T32a、`421be57` T29、`d2971c1` T31、`9dea04c` 阶段 7 T16）。main 上的引擎版本：ModelEngine 2.13.0、AgeEngine 3.6.0、SceneEngine 3.4.0、ActionEngine 1.1.0、Experiment 1.2.0；工作分支 `claude/gifted-ride-wodtmy` 上 ModelEngine 2.14.0（T33a，验证中）。
 
 ## 2. 阶段 7 任务状态
 
@@ -38,7 +38,7 @@
 | T25 行为关联 | E | **中断** | 待推送 | |
 | T26 精神 / 精力预报 | F | **中断** | 待推送 | |
 | T27 动作引擎 1.2.0 | H | 未开始 | | W 新来源需 T18 |
-| **T29–T38 车道 I：Apple 单持**（新） | I | 进行中：**T31、T29、T30、T32a 已合入**（macOS 2,968 测试全绿）；第 23.1 节（`--preset apple`）已写；T32b（组合根接线）在 `claude/gifted-ride-wodtmy`、`app-build` 验证中；23.2（`apple-holdout`）待跑；下一步 T33（预注册）。开放问题按推荐缺省（R-P7-I19） | [计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md) | T29（实验室）、T31（纯函数组装）不碰中断车道的文件，可先做；其余在中断车道合入后。T34 = 生殖健康读取（R-P7-I4），在 T12 之后 |
+| **T29–T38 车道 I：Apple 单持**（新） | I | 进行中：**T31、T29、T30、T32 已合入**；第 23 节（2.13.0 现行，调参 + 留出）已写。在 `claude/gifted-ride-wodtmy`、未合入：**T33a**（ModelEngine 2.14.0，结构修正；macOS 测试全绿；调参种子第 24.1 节 (i)(iii) 过、原 (ii) 差 1 点 → 修订 R-P7-I21；调参 + 留出重跑中）、**T36**（没有结算也画场景）、**T35 部分**（报告文案去设备名、Apple 夜的睡眠需求、图表按夜间来源）、**隐私清单**、**T33c 诊断**（Apple 检出差距的消融，第 25 节待跑）。开放问题按推荐缺省（R-P7-I19） | [计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md) | T29（实验室）、T31（纯函数组装）不碰中断车道的文件，可先做；其余在中断车道合入后。T34 = 生殖健康读取（R-P7-I4），在 T12 之后 |
 | T28 收口 | — | 未开始 | | 回放要含 Apple 单持人群 |
 
 阶段 6 剩余 T4–T14（付费墙、引导、设置、场景屏、专注 UI、组件、方法页、本地化收口）未开始；UI 的排期待 owner 定。
@@ -75,12 +75,23 @@
 2. ~~macOS 基线~~（已绿，见 B3）。若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
 3. 逐个盘点中断车道（第 2 节 7 行），每条写明：做到哪一步、预注册与回放的纪律状态、测试是否绿、接下来做什么。然后按车道顺序接着做，C 车道优先（T11、T12 是风险名单，也挡着 T15、T21）。
 4. ~~写车道 I 计划~~（已写：[计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md)，裁定 R-P7-I9…I18 由计划提出）。**等 owner 答计划第 11 节开放问题 Q-I1…Q-I3**（不答按推荐缺省）。
-5. 车道 I 的顺序：~~T31~~ → ~~T29~~ → ~~T30~~ → T32（~~T32a~~ 已合入；T32b 组合根验证中）→ T33（预注册；现行 = 第 23.1 节，23.2 待跑）→ T35 → T36 → T37；T34（生殖健康读取）在 T12 合入后；T28 收口的回放包含 Apple 单持队列。
-   - **第 23.1 节的发现**（2026-09-26）：WHOOP 口径与第 22.1 节逐位相同；只戴 Apple Watch 时协变量 0%、HRV 与睡眠 RHR 从不进滤波、长期层 0、感染检出 66% → 42%（SE 29%）——计划第 0 节的两个坑都证实，是 T33 的起点。**按性别**：WHOOP 口径男性红色 3.60、推送 6.04，都超硬预算（≤ 3.00、≤ 6.0），女性 2.38、4.88；全体 3.00 是平均出来的。按 R-P7-I5 不回溯判现行失败，但 T33 与 T11 复验都要按性别各自满足。
+5. 车道 I 的顺序：~~T31~~ → ~~T29~~ → ~~T30~~ → ~~T32~~ → T33a（验证中，见下）→ T33c 诊断（第 25 节，`--preset apple-ablation`）→ T33b（负荷列，
+   按 T33c 的结果决定轻重）→ T35 其余 → T37；~~T36~~（在分支上，待与 T33a 一起合入）；T34（生殖健康读取）在 T12 合入后；T28 收口的回放包含 Apple 单持队列。
+   - **第 23 节（2.13.0 现行）**：WHOOP 口径与第 22 节逐位相同；只戴 Apple Watch 时协变量 0%、HRV 与睡眠 RHR 从不进主滤波、长期层 0；感染检出 66% → 42%
+     （留出 68% → 46%），SE 29%。**按性别**：WHOOP 口径男性红色 3.60、推送 6.04，都超硬预算（≤ 3.00、≤ 6.0），女性 2.38、4.88（留出同样：男 3.60）。
+     按 R-P7-I5 不回溯判现行失败；T33 的约束对这一项取「不劣于同性别 WHOOP」（R-P7-I20），WHOOP 男性的超额交 T37 / T11 复验。
+   - **第 24.1 节（T33a，调参种子）**：协变量 96%、睡眠 RHR 入滤波 71%、Series 12 ln rMSSD 入滤波 69%；长期层 0.00 → 0.29；预算按性别全过（男红色 1.92、
+     推送 4.24；女 1.68、3.74）；WHOOP 口径逐位不变。**原 (ii) 的 Series 12 一条 69% < 70% 没过**：门槛的分母含没戴表的夜（Series 12 只戴 77% 的夜），
+     定错了——修订 R-P7-I21 加 (ii′)「入滤波的夜 ÷ 戴表的夜 ≥ 85%」，在跑留出之前提交，原 (ii) 照判不删。**T33a 没有改变红色与感染检出**（1.80、42%
+     逐位不变）：急性层与确认层读滞后稳健基线，不读主滤波。第 23 节里把检出下降归到主滤波的那句已加更正。
+   - **下一步（接手的 agent 从这里开始）**：① 看回放 run（`--preset apple;--preset apple-holdout`）的 24.1 / 24.2，按 AJ 表与 (i)（W 列与第 23 节逐行比对）
+     判 T33a；过了把第 24 节与分析写进 `docs/replay-results.md`，跑 `test-and-app`，合入 main。② 跑 `--preset apple-ablation`（第 25 节），写分析：
+     检出差距来自没戴的夜、RHR 噪声、呼吸率噪声还是腕温；据此定下一个引擎改动的预注册（例如 Apple 的次要门、缺夜的确认规则）。③ T33b / T35 其余 / T37。
    - **T32 与计划的偏差**（有意）：计划写的是新的 `NightlySource` 协议、改 `SettlementCoordinator`；实际做法是 `AppleNightlyReader` 直接实现 `WhoopReading` / `WhoopBackfillReading`，结算协调器、回填、引擎服务一行不改（WHOOP 路径逐位不变的证据最强）。夜间来源按 R-P7-I10 **现算不落盘**（`AppEnvironment.resolveNightSource`）：选过用选的；否则库里最新周期是 `aw-` → Apple Watch、是 WHOOP 的 → WHOOP；库空时看 WHOOP 令牌。
    - **T32 的已知缺口**（留给后续任务，别当成已做）：① 设置里没有「换夜间来源」的入口；已有 Apple 历史的人再连 WHOOP 不会自动换（R-P7-I10 的有意选择），要等设置入口（随 T35 或单列）。② 明确换来源时库里两种周期并存，引擎、年龄、报告都读全部周期——换来源那一夜的 `hardwareChanged` 与按来源过滤还没做（计划 T32 测试清单「换来源」一条）。③ `AppleNightAssembler` 的 `deviceChanges`（换表）还没接进 `FeatureRowBuilder` 的硬件更换（T33）。④ UI 仍按 WHOOP 写（「WHOOP 未连接」提示等），T35 / 阶段 6 UI 改。⑤ iOS 27 的「有限历史」`earliestAuthorizedSampleDate` 没接（SDK 26.2 没有这个符号）。⑥ 14:00 临时结算、`corrected` 走的是协调器现有逻辑（Apple 记录的 `updatedAt` = 该夜观测的落库时刻，内容变了才变），没有单独的 Apple 测试。
    - 已知坑（写测试时）：Swift Testing 的 `#expect` 里不能用键路径当谓词（`allSatisfy(\.x)`、`contains(where: \.x)`），宏展开会报「call can throw」，改成闭包或先算出结果。
-   - 回放节号：第 20、21 节预留给 T11、T12（R-P7-H6），车道 I 暂用第 23 节（标记 `replay-results-p7-29`）；中断车道若也占了 23，合入时按合入顺序重排节号（标记按任务号，不会撞）。
+   - **T36 / T35 的已知缺口**：没有结算时字幕沿用「等今晨数据」句（没有专门的「第一晚」文案，阶段 6 UI 定）；`FocusSessionService`、`TriggerHub` 里 catch `noSettlement` 的分支成了死代码（无害，留着）；TRAINING 标签与动作 D 的 strain P90 在 Apple 下没有来源（等 T33b 的 `daytimeLoad`）；Insights 的 HRV 信号质量（慢波 < 30 分）对 Apple 仍按 WHOOP 规则判（T35 其余）。
+   - 回放节号：第 20、21 节预留给 T11、T12（R-P7-H6），车道 I 用第 23（T29 现行，`replay-results-p7-29`）、24（T33a，`p7-33`）、25 节（T33c 诊断，`p7-33c`）；中断车道若也占了 23，合入时按合入顺序重排节号（标记按任务号，不会撞）。
 
 ## 6. 给 owner：把 Mac 上的进度推到 GitHub
 
@@ -112,7 +123,7 @@ git push origin --all
   - 引导第一步是 WHOOP（`OnboardingFlow.swift:11`），可跳过但跳过后什么都没有；阶段 6 R-P6-20（试用在连好 WHOOP 之后开始）与 Q4（审核备注写明需要 WHOOP + Apple Watch）要随车道 I 重议。
   - `docs/market/whoop-developer-inquiry-draft.md:21` 对 WHOOP 说「只有 Apple Watch 不够用」，与车道 I 矛盾，发信前要改。
   - 生殖健康：`HealthReadItem.swift:12-21` 有四步实施注释；受众机制 `HealthReadAudience.femaleProfile` 与 `additions(for:)` 已在；`Insights` 的「周期建模暂停」标注已预留（`SeriesInputs.reproductivePauses`，现恒空）。**消费方 T12 在 main 上还没有**（`MenstrualAnchor` 仍是旧的取模逻辑），在中断的 T12 分支里。计划里「教练导出不含生殖区间」（第 1944 行）与「不进导出」（第 905、2215 行）措辞冲突，实施时统一为不进导出。
-  - 没有 `PrivacyInfo.xcprivacy`（阶段 6 计划推迟），上架前必须补。
+  - ~~没有 `PrivacyInfo.xcprivacy`~~：2026-09-26 已补（app 与 widget 各一份，不追踪、不收集、UserDefaults 理由 CA92.1 / 1C8F.1；`app-build` 检查两个包里都有），在工作分支上待合入。
   - 车道 I 的改动量（大 → 小）：以 Apple 睡眠为键的日边界与行（XL）→ 特征语义与重新验证（XL：SDNN ≠ rMSSD、腕温是相对基线的偏差而 `FeatureRow.skinTemp` 是绝对值、SpO2 稀疏、睡眠 RHR 要从睡眠区间内的心率桶算、没有 strain 与打分态）→ Apple 结算路径（L）→ 无结算也画场景（M–L）→ HealthKit 新读项与来源白名单（M，美版 SpO2 可能由 iPhone 计算，来源要实机核）→ 身体年龄输入（M）→ 组合根的来源模式（M）→ 引导与 UI 文案（S–M）→ plist 与文档（S）。
 - **数据层**（2026-09-26 调研）：
   - 夜间 / 日边界 / 行键 / 结算触发全来自 WHOOP；没有任何「夜间来源」抽象，唯一的来源枚举是 `WorkoutSource { whoop, appleWatch }`。`AppleDailyRecord` 也以 WHOOP `cycleID` 为键、窗口来自 WHOOP 睡眠，所以连 Apple 白天数据都不落库。
