@@ -27,9 +27,9 @@
 | T12★ 月经周期（A4） | C | **部件已合入 main、仍不采纳**（2026-09-26 在 2.15.0 上重跑，run #31；裁定 R-P7-M12）：红色约束已解（T11 之后全人群红色 2.40 / 2.63），但激素避孕组 LUTEAL 精确率一条在读不到避孕时必然 0%，预注册选择仍没有可行格；生产 `.legacy`、ModelEngine 不升版。审查材料：去掉精确率一条会选 M2（两组种子预算全过）；Q1、Q2（读到避孕）两组种子全过。**下一步**：T34（读生殖健康，R-P7-I4 已批准）合入后另写预注册（候选 Q1–Q4），在从没跑过的种子上选并确认 | main | 回放第 21 节（21.G 已换成 2.15.0 的数） |
 | T13 白天零步心率 | C | 未开始 | | T12 之后 |
 | T14 协变量边缘化 | D | 已合入 | `f268d9f` | |
-| T15 标签 | D | 未开始 | | Mac 会话原排在 T12 之后 |
+| T15 标签 | D | **执行口径已预注册**（2026-09-26，R-P7-H8，先于任何回放；计划 T15「执行口径」）：ALTITUDE 的 SpO₂ 降幅、起段 / 续段 / 结束、8 格 W2 表按实时输出数、并列取更严；CLOCK_SHIFT 与 FEELING_UNWELL 不选格、另跑 T15₀ 过预算；回放第 31 节。代码未开始 | | Mac 会话原排在 T12 之后；T21 的「身体不适」与高原 / 夏令时日常原因等它 |
 | T16 坡度档滞回 | D | 已合入 | `9dea04c` | |
-| T17 长期层推断 | D | **未开始**（Mac 账本最后一条「派出」，但没有提交、没有 worktree、没有简报；`mac/br/p7-longterm-inference` = 旧 main `9dea04c`） | | AC 表预注册（调参选、留出确认）|
+| T17 长期层推断 | D | **执行口径已预注册**（2026-09-26，R-P7-H9，先于任何回放；计划 T17「执行口径」）：C0 现行 / C1 HAC / C2 AR(1) GLS，目标 = 五个慢变化同方向检出的平均，约束按点估计，比 C0 低 5 个百分点以上交 owner；同比另判；回放第 32 节。代码未开始（Mac 账本最后一条「派出」，但没有提交、没有 worktree、没有简报；`mac/br/p7-longterm-inference` = 旧 main `9dea04c`） | | AC 表（调参选、留出确认）|
 | T18 心肺通道 | D | 未开始 | | T17 之后 |
 | T19★ T22 T23 数据产品 | E | 已合入 | `3825b19` | |
 | T20 准备度解释 | E | **已合入**（2026-09-26，run #30）。Insights：`ReadinessInputs`、`ContributorRanker`、`ReadinessInputsBuilder`（测到的范围复用 `BandCalculator` / `RollingPersonalRange`；`logged(...)` 记下的与标签）、`ReadinessSummary.explained(by:)` / `DailyReport.explained(by:)`、双语句子；裁定 R-P7-E40…E44。AppCore（R-P7-E44）：解释在**结算后的补齐**里换上（`InsightsService+Readiness`：夜序列与图表同一份、打卡感觉 1–2、`offSignal.userMarkedUnwell`、journal 前一行周期的饮酒 / 晚间咖啡因——`ExperimentAnalysisInputsBuilder.journalAnswers`、TRAVEL 标签、之前的显示档），报告核心仍照 T19；`FeelCheckInService(insights:)` 打卡后即时重给；升版重算历史时按日升序重给、最后今天那份也重给。lr-inspect 第 12 节加「准备度解释」表（没有明显原因占比、首因频率）。测试：Insights 16 条、AppCore `enrichmentExplainsReadiness`、升版测试的事件数改 9（今天的档位变化随重算的历史重给）。**缺口**：高原 / 夏令时 / 身体不适没有来源（T15）；生产的组合根还没建 `InsightsService` / `FeelCheckInService`（UI 阶段接） | 工作分支 → main | 计划 T20 |
