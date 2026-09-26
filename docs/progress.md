@@ -95,4 +95,13 @@ git push origin --all
 
 - 规格 4.2：夜间全部特征（睡眠 RHR、rMSSD、呼吸率、皮温、SpO2、睡眠分期与 TST、strain）唯一来源是 WHOOP；日边界以 WHOOP `cycle_id` 为键（规格 4.3，`FeatureRowBuilder`）；没连 WHOOP 时回填停在 `BackfillIssue.whoopNotConnected`。Apple 腕温、SDNN 当初按「不戴睡」「误差大」删掉。→ 今天只戴 Apple Watch 的用户什么都看不到。
 - 性别已分的地方：HRV 先验（`FeatureModelSpecs` 的 ln rMSSD 幂律）、女性皮温刻度下限 0.3 °C（`BaselineOptions`）、黄体分层、周期相位协变量（`CovariateBuilder`）、生命表、HUNT VO2 常模、参考 RHR（`AgeParameters`）。
-- 代码依赖与 Apple Watch 夜间 HealthKit 数据的详细调研：待补（本会话的调研代理结果汇总后写入）。
+- **HealthKit 与 app 层**（2026-09-26 调研，行号以 `9dea04c` 为准）：
+  - Mac 的工具链是 **Xcode 26.3 + iOS 26.2 SDK**，iOS 27 的符号（`heartRateVariabilityRMSSD`、`zoneGroupsByType`）编不进来（`HealthKitQuerying.swift:466-479` 已有先例）。
+  - 夜间 Apple 数据**一项都没读**：`sleepAnalysis` 只用来问「WHOOP 最近 12 小时写过睡眠没有」（`TriggerHub.swift:221-232`），不读分期；呼吸率、腕温、SpO2、HRV 均未读。
+  - 结算从 `whoop.recentCycles()` 开始（`SettlementCoordinator.swift:337`），没有周期就停；`SceneService.loadContext` 没有结算就抛 `noSettlement`（`SceneService.swift:293-295`）→ 连只用 Apple 白天数据的位置与姿态也不画。**快速收益**：让场景在没有结算时也能画（审核员没有 WHOOP 时至少看得到东西）。
+  - 引导第一步是 WHOOP（`OnboardingFlow.swift:11`），可跳过但跳过后什么都没有；阶段 6 R-P6-20（试用在连好 WHOOP 之后开始）与 Q4（审核备注写明需要 WHOOP + Apple Watch）要随车道 I 重议。
+  - `docs/market/whoop-developer-inquiry-draft.md:21` 对 WHOOP 说「只有 Apple Watch 不够用」，与车道 I 矛盾，发信前要改。
+  - 生殖健康：`HealthReadItem.swift:12-21` 有四步实施注释；受众机制 `HealthReadAudience.femaleProfile` 与 `additions(for:)` 已在；`Insights` 的「周期建模暂停」标注已预留（`SeriesInputs.reproductivePauses`，现恒空）。**消费方 T12 在 main 上还没有**（`MenstrualAnchor` 仍是旧的取模逻辑），在中断的 T12 分支里。计划里「教练导出不含生殖区间」（第 1944 行）与「不进导出」（第 905、2215 行）措辞冲突，实施时统一为不进导出。
+  - 没有 `PrivacyInfo.xcprivacy`（阶段 6 计划推迟），上架前必须补。
+  - 车道 I 的改动量（大 → 小）：以 Apple 睡眠为键的日边界与行（XL）→ 特征语义与重新验证（XL：SDNN ≠ rMSSD、腕温是相对基线的偏差而 `FeatureRow.skinTemp` 是绝对值、SpO2 稀疏、睡眠 RHR 要从睡眠区间内的心率桶算、没有 strain 与打分态）→ Apple 结算路径（L）→ 无结算也画场景（M–L）→ HealthKit 新读项与来源白名单（M，美版 SpO2 可能由 iPhone 计算，来源要实机核）→ 身体年龄输入（M）→ 组合根的来源模式（M）→ 引导与 UI 文案（S–M）→ plist 与文档（S）。
+- 引擎、回放实验室与 Apple Watch 夜间数据的外部调研：待补（调研代理结果回来后写入）。
