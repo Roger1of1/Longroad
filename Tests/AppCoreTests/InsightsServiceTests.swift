@@ -130,6 +130,54 @@ struct InsightsServiceTests {
         #expect(try await store.events(kind: DailyReport.eventKind).count == 2, "核心一条 + 补齐一条；同内容不再落")
     }
 
+    @Test("身体年龄的摘要（R-P7-E21）：结算行的显示整数 Δ 按 T7 的呈现类别分（|Δ| ≤ 4 持平、≤ −5 更年轻、≥ +5 偏老），区间与周序号照抄；校准中或没有显示整数 → nil；低置信项为空")
+    func bodyAgeSummaryFromSettlement() throws {
+        var settlement = try Fixture.settlement()
+        #expect(InsightsInputsBuilder.bodyAge(settlement: settlement) == BodyAgeSummary(
+            displayDelta: -3, interval: -4.5...(-1.5), presentation: .onParWithPeers, weekIndex: 320, lowConfidenceItems: []
+        ))
+        for (delta, presentation) in [(-4, BodyAgePresentation.onParWithPeers), (4, .onParWithPeers), (-5, .youngerThanPeers), (5, .olderThanPeers)] {
+            settlement.ageDisplayDelta = delta
+            #expect(InsightsInputsBuilder.bodyAge(settlement: settlement)?.presentation == presentation, "Δ \(delta)")
+        }
+        settlement.ageDisplayDelta = nil
+        #expect(InsightsInputsBuilder.bodyAge(settlement: settlement) == nil)
+        #expect(InsightsInputsBuilder.bodyAge(settlement: try Fixture.settlement(isCalibrating: true)) == nil)
+    }
+
+    @Test("身体年龄进报告、关闭时没有：补齐按这个周期的结算行填 bodyAge；关闭身体年龄 → 读口立刻不给、下一次补齐落一份 bodyAge 为 nil 的；再打开 → 又有（事件原样留着）")
+    func bodyAgeFollowsOptOut() async throws {
+        let store = try Fixture.makeStore()
+        try await ActionFixtures.seed(store, days: -29...0)
+        let core = DailyReportBuilder.build(
+            try await inputs(store, day: 0, generatedAt: Fixture.at(day: 0, hour: 7.5), versions: DailyReportAssembler.coreVersions)
+        )
+        #expect(core.bodyAge == nil, "报告核心不带身体年龄（补齐才有）")
+        try await DailyReportLog.append(core, at: Fixture.at(day: 0, hour: 7.5), store: store)
+        let defaults = makeDefaults()
+        let service = InsightsService(store: store, sources: Sources(store: store).sources, preferences: defaults, now: { Fixture.at(day: 0, hour: 8) })
+        let expected = InsightsInputsBuilder.bodyAge(settlement: try #require(try await store.settlement(forCycle: CycleID("c0"))))
+        #expect(expected?.presentation == .onParWithPeers)
+
+        let enriched = try #require(await service.afterSettlement(cycleID: CycleID("c0")))
+        #expect(enriched.bodyAge == expected)
+        #expect(await service.report(for: CycleID("c0"))?.bodyAge == expected)
+
+        AppPreferences(bodyAgeOptOut: true).save(to: defaults)
+        #expect(await service.report(for: CycleID("c0"))?.bodyAge == nil, "关了读口立刻不给")
+        let range = LocalDay(date: Fixture.at(day: -1, hour: 12), calendar: Fixture.calendar)...LocalDay(date: Fixture.at(day: 1, hour: 12), calendar: Fixture.calendar)
+        #expect(await service.reports(days: range).allSatisfy { $0.bodyAge == nil })
+        let events = try await store.events(kind: DailyReport.eventKind).count
+        let optedOut = try #require(await service.afterSettlement(cycleID: CycleID("c0")))
+        #expect(optedOut.bodyAge == nil)
+        #expect(try await DailyReportLog.latest(store: store, cycleID: CycleID("c0"))?.bodyAge == nil, "补齐落下的那份也没有")
+        #expect(try await store.events(kind: DailyReport.eventKind).count == events + 1)
+        #expect(optedOut.readiness == enriched.readiness && optedOut.action == enriched.action, "只去掉身体年龄")
+
+        AppPreferences(bodyAgeOptOut: false).save(to: defaults)
+        #expect(await service.afterSettlement(cycleID: CycleID("c0"))?.bodyAge == expected, "再打开，下一次补齐又有")
+    }
+
     @Test("补齐：这个周期没有报告（旧周期、报告核心没建成）→ nil、什么都不落")
     func noReportNoEnrichment() async throws {
         let store = try Fixture.makeStore()

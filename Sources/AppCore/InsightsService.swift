@@ -14,8 +14,11 @@ import VitalsCore
 /// **分工**：当天报告的核心（覆盖、基线深度、haze、置信、持续档、显示档、粘性与修订）在结算时由 Ingestion 建好、与 `statusTier` 同一步
 /// 写下（`SettlementCoordinator.writeSettlement`）——画面与详情的档从同一处来。本服务只做结算之后才有的：
 /// 1. **补齐**（`afterSettlement`，触发中枢在动作一步之后、场景刷新之前调）：今天的动作行（`actionDecision` 的最后一条）、数据说明
-///    （跨源偏移、换了设备）、感觉摘要（这天的打卡：结算前就打了卡的也在这里补上，Task 22）、动作引擎的版本；身体年龄等 T7 的呈现类别。在库的 actor 里原子地「取最后一份 → 补齐 →
+///    （跨源偏移、换了设备）、感觉摘要（这天的打卡：结算前就打了卡的也在这里补上，Task 22）、动作引擎的版本、身体年龄（结算行上的周估计按
+///    T7 的呈现类别分类，`InsightsInputsBuilder.bodyAge`；关闭身体年龄时为 nil，已补上的也清掉）。在库的 actor 里原子地「取最后一份 → 补齐 →
 ///    不同才落」（`DailyReportLog.update`）：决定画面的字段原样保留，补齐改不了档。
+///
+/// 读口（`report(for:)`、`reports(days:)`）在关闭身体年龄时不给 `bodyAge`（关之前补上的也不给；事件原样留着，关了再开历史都在）。
 /// 2. **升版重算历史**（用户需求 P0-1「模型版本变化时重算历史并标注」）：补齐成功、今天的报告已是当前版本（引擎已按新版跑过）、且
 ///    App Group 里「查过历史的版本」记号不是当前的三个版本时查一次（风险名单审查第 7 条：查完就记，之后每次启动不再整表读）；最后一份报告的
 ///    ModelEngine / AgeEngine / Insights 版本不是当前的周期，按库重建（`DailyReportAssembler.rebuiltInputs`，与结算时同一个纯函数）、
@@ -27,7 +30,7 @@ public actor InsightsService {
 
     let store: VitalsStore
     let sources: InsightsSources
-    /// App Group 偏好（T7 的「关闭身体年龄」等在这里读；Task 19 只随签名带着）。
+    /// App Group 偏好：「关闭身体年龄」（`AppPreferences.bodyAgeOptOut`，每次补齐与读报告时读一次）与「查过历史的版本」记号。
     private let preferences: SharedDefaults
     private let now: @Sendable () -> Date
     let logger = Logger(subsystem: "com.longroad.app", category: "insights")
@@ -96,7 +99,7 @@ public actor InsightsService {
     /// 一个周期此刻有效的报告（最后一条）；读不到为 nil。
     public func report(for cycleID: CycleID) async -> DailyReport? {
         do {
-            return try await DailyReportLog.latest(store: store, cycleID: cycleID)
+            return try await DailyReportLog.latest(store: store, cycleID: cycleID).map(presented)
         } catch {
             logger.error("读报告失败：\(String(describing: error), privacy: .public)")
             return nil
@@ -106,7 +109,7 @@ public actor InsightsService {
     /// 当地日落在 `days` 里的报告，每个周期一份（最后一条），按日升序。
     public func reports(days: ClosedRange<LocalDay>) async -> [DailyReport] {
         do {
-            return try await DailyReportLog.latestReports(store: store).filter { days.contains($0.day) }
+            return try await DailyReportLog.latestReports(store: store).filter { days.contains($0.day) }.map(presented)
         } catch {
             logger.error("读报告失败：\(String(describing: error), privacy: .public)")
             return []
@@ -115,9 +118,20 @@ public actor InsightsService {
 
     // MARK: - 私有
 
+    /// 关闭身体年龄时去掉报告里的 `bodyAge`（读口用；类型注释）。
+    private func presented(_ report: DailyReport) -> DailyReport {
+        guard report.bodyAge != nil, AppPreferences.load(from: preferences).bodyAgeOptOut else { return report }
+        return report.enriched(
+            bodyAge: nil, action: report.action, feel: report.feel, dataNotes: report.dataNotes, actionVersion: report.versions.action
+        )
+    }
+
     /// 补齐（类型注释第 1 条）。这个周期还没有报告（旧周期、报告核心没建成）→ nil。
     private func enrich(cycleID: CycleID, at: Date) async throws -> DailyReport? {
         guard let current = try await DailyReportLog.latest(store: store, cycleID: cycleID) else { return nil }
+        let bodyAge = AppPreferences.load(from: preferences).bodyAgeOptOut
+            ? nil
+            : try await store.settlement(forCycle: cycleID).flatMap(InsightsInputsBuilder.bodyAge)
         let decision = ActionEventLog.lastDecision(
             in: try await store.events(kind: AppCoreConstants.Action.decisionEventKind, cycleIDs: [cycleID.rawValue])
         )
@@ -132,7 +146,7 @@ public actor InsightsService {
             let feel = FeelCheckInRules.summary(
                 checkIns: FeelCheckInRules.checkIns(for: latest, in: checkIns), displayTier: latest.displayTier
             )
-            return latest.enriched(bodyAge: latest.bodyAge, action: action, feel: feel, dataNotes: notes, actionVersion: version)
+            return latest.enriched(bodyAge: bodyAge, action: action, feel: feel, dataNotes: notes, actionVersion: version)
         }
         if let written { return written }
         return try await DailyReportLog.latest(store: store, cycleID: cycleID)
