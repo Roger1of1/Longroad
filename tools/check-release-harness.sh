@@ -36,7 +36,7 @@ fi
 FAILED=0
 for needle in "${NEEDLES[@]}"; do
     if hits="$(grep -r -l -a -F -- "$needle" "$APP")"; then
-        echo "发布构建里有工装的痕迹「$needle」：" >&2
+        echo "发布构建里有工装的痕迹「${needle}」：" >&2
         echo "$hits" | sed "s|$APP/|  |" >&2
         FAILED=1
     fi
