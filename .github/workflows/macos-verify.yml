@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "test = 快速套件；test-slow = 全量（DV_SLOW_TESTS=1）；replay = 回放实验室；app-build = 编 app 与 widget（xcodegen + xcodebuild，模拟器、不签名）"
+        description: "test = 快速套件；test-slow = 全量（DV_SLOW_TESTS=1）；replay = 回放实验室；app-build = 编 app 与 widget（xcodegen + xcodebuild，模拟器、不签名）；test-and-app = 快速套件 + 编 app（合入前一次跑完）"
         type: choice
-        options: [test, test-slow, replay, app-build]
+        options: [test, test-slow, replay, app-build, test-and-app]
         default: test
       filter:
         description: "swift test --filter 的值（可空）"
@@ -52,7 +52,7 @@ jobs:
           restore-keys: spm-${{ runner.os }}-${{ hashFiles('Package.swift') }}-
 
       - name: swift test
-        if: inputs.task == 'test' || inputs.task == 'test-slow'
+        if: inputs.task == 'test' || inputs.task == 'test-slow' || inputs.task == 'test-and-app'
         env:
           DV_SLOW_TESTS: ${{ inputs.task == 'test-slow' && '1' || '' }}
           TEST_FILTER: ${{ inputs.filter }}
@@ -80,7 +80,7 @@ jobs:
           echo "::endgroup::"
 
       - name: 编 app 与 widget（App/、Widget/ 不在 swift test 里）
-        if: inputs.task == 'app-build'
+        if: inputs.task == 'app-build' || inputs.task == 'test-and-app'
         run: |
           set -o pipefail
           brew install xcodegen >/dev/null
@@ -96,7 +96,7 @@ jobs:
           done
 
       - name: 测试失败摘要
-        if: failure() && (inputs.task == 'test' || inputs.task == 'test-slow')
+        if: failure() && (inputs.task == 'test' || inputs.task == 'test-slow' || inputs.task == 'test-and-app')
         run: grep -nE '✘|error:|failed' test.log | head -200 || true
 
       - name: 摘要（放在最后，读日志尾部就能看到）
