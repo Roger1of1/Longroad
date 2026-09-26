@@ -1,5 +1,6 @@
 import Foundation
 import Storage
+import VitalsCore
 
 /// WHOOP 数据导出里 `journal_entries.csv` 的解析（规格 11.7：设置页的可选入口，事后标签；阶段 3 只做入口 + 解析）。纯函数。
 ///

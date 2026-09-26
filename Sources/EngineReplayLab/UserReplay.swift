@@ -301,7 +301,8 @@ public enum UserReplay {
                 rhrDeviation: output.features[.sleepRHR]?.deviationFromLevel,
                 relabelsChanged: snapshot.relabels == relabelsBefore ? nil : snapshot.relabels,
                 lnSDNN: sdnnReading(cycleID: rows[t].cycleID).flatMap { $0.sdnn > 0 && $0.sdnn.isFinite ? log($0.sdnn) : nil },
-                sdnnSampleCount: sdnnReading(cycleID: rows[t].cycleID)?.sdnnSampleCount
+                sdnnSampleCount: sdnnReading(cycleID: rows[t].cycleID)?.sdnnSampleCount,
+                cusumGateWithheld: output.cusumGateWithheld
             ))
         }
         return UserRunTrace(

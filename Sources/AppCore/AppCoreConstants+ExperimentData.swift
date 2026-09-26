@@ -1,4 +1,5 @@
 import Foundation
+import Ingestion
 
 extension AppCoreConstants {
 
@@ -35,7 +36,7 @@ extension AppCoreConstants {
         /// 裁定值，规格未给：导出 CSV 的时刻到秒、API 到毫秒，同一周期正常只差不到 1 秒；留到 1 小时是给「导出之后 WHOOP 又改了
         /// 入睡时刻、库里是改前的周期」这类事后编辑。周期之间相隔一整夜到一天，1 小时内不会有第二个周期，取最近者不会配错；
         /// 对不上的标签（库里没有那个周期）丢掉，不猜。（2026-09-24）
-        public static let journalCycleMatchTolerance: TimeInterval = 3_600
+        public static let journalCycleMatchTolerance: TimeInterval = JournalAlignment.cycleMatchTolerance
 
         // MARK: - 阶段 7 Task 8：走动段开始的提示（裁定 R-P7-9）
 

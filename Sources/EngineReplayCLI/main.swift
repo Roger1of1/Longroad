@@ -3,7 +3,7 @@ import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
 //   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout|apple-slope|apple-slope-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
-//                                        [--associations]
+//                                        [--associations] [--off-signal]
 //                                        [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 16 起第 22 节，第 16、19 节冻结）；
 // holdout = 同构成、留出种子 20260926–28（写最新一节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
@@ -32,6 +32,8 @@ import Foundation
 //（full = 调参 + 留出两组完整版、smoke = 缩小版的两组种子）；--no-what-if 不跑 Q1–Q4。
 // --associations（阶段 7 Task 25）只跑空跑（不跑冻结上限的重跑），只写运行信息与 AA 表（真值 + 检验：掷币报出率、饮酒检出与偏差），
 // 嵌进第 28 节（`full` → 28.，`holdout` → 28h.；Mac 分支上是第 20 节，合入时重编）。
+// --off-signal（阶段 7 Task 21，执行口径见计划 T21、裁定 R-P7-E45）只跑空跑与急性注入，写「有点不对劲」的 Y 表（生产设置与预注册六格）与判定，
+// 嵌进第 30 节（`full` → 30.，`holdout` → 30h.）。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -112,13 +114,15 @@ if arguments.contains("--null-only") {
 let crossSourceOnly = arguments.contains("--cross-source")
 let sriOnly = arguments.contains("--sri-only")
 let associationsOnly = arguments.contains("--associations")
-if [crossSourceOnly, sriOnly, associationsOnly].filter({ $0 }).count > 1 {
-    writeLine("--cross-source、--sri-only 与 --associations 三选一")
+let offSignalOnly = arguments.contains("--off-signal")
+if [crossSourceOnly, sriOnly, associationsOnly, offSignalOnly].filter({ $0 }).count > 1 {
+    writeLine("--cross-source、--sri-only、--associations 与 --off-signal 四选一")
     exit(2)
 }
-if crossSourceOnly || sriOnly || associationsOnly {
+if crossSourceOnly || sriOnly || associationsOnly || offSignalOnly {
     guard preset == "full" || preset == "holdout" || preset == "smoke" else {
-        writeLine("\(crossSourceOnly ? "--cross-source" : sriOnly ? "--sri-only" : "--associations") 只配 full、holdout 或 smoke")
+        let flag = crossSourceOnly ? "--cross-source" : sriOnly ? "--sri-only" : associationsOnly ? "--associations" : "--off-signal"
+        writeLine("\(flag) 只配 full、holdout 或 smoke")
         exit(2)
     }
 }
@@ -130,11 +134,17 @@ if associationsOnly {
     configuration.scenarios = [.null]
     configuration.levelFreezeCaps = []
 }
+if offSignalOnly {
+    configuration.scenarios = [.null, .acute]
+    configuration.levelFreezeCaps = []
+}
 let outputSection: ReplayReport.Section
 if crossSourceOnly {
     outputSection = preset == "holdout" ? .p7CrossSourceHoldout : .p7CrossSource
 } else if associationsOnly {
     outputSection = preset == "holdout" ? .p7AssociationsHoldout : .p7Associations
+} else if offSignalOnly {
+    outputSection = preset == "holdout" ? .p7OffSignalHoldout : .p7OffSignal
 } else if sriOnly {
     outputSection = preset == "holdout" ? .p7SRIHoldout : .p7SRI
 } else {
@@ -175,6 +185,8 @@ if sriOnly {
         generated = ReplayReport.appleSlopeMarkdown(results, command: command, section: outputSection)
     } else if associationsOnly {
         generated = ReplayReport.associationsMarkdown(results, command: command, section: outputSection)
+    } else if offSignalOnly {
+        generated = ReplayReport.offSignalMarkdown(results, command: command, section: outputSection)
     } else {
         generated = ReplayReport.markdown(results, command: command, section: outputSection)
     }

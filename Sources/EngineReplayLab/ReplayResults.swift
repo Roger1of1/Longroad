@@ -119,6 +119,11 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.map(\.behaviorTruth).reduce(BehaviorTruthTally(), +)
     }
 
+    /// 阶段 7 Task 21 的 Y 表（全部用户合计）。
+    public var offSignals: OffSignalTally {
+        outcomes.map(\.offSignals).reduce(OffSignalTally(), +)
+    }
+
     /// 车道 I T38 的 AN 表（全部用户合计）。
     public var sdnnSlope: SDNNSlopeTally {
         outcomes.map(\.sdnnSlope).reduce(SDNNSlopeTally(), +)

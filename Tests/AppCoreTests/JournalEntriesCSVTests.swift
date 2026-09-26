@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import VitalsCore
 @testable import AppCore
 
 /// **fixture 用的是社区常见列头与问题措辞（回忆值，未经实机核实，`docs/field-validation.md` 第 7 项）**。

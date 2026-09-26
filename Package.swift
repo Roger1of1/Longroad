@@ -167,7 +167,7 @@ let package = Package(
         .target(
             name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion", "AgeEngine", "ActionEngine", "Insights"]
         ),
-        .testTarget(name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "TestSupport"]),
+        .testTarget(name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "TestSupport"]),
         // 完整回放的命令行入口：`swift run -c release EngineReplayCLI --preset full --output <路径>`。
         .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
     ]

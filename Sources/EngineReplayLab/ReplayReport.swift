@@ -92,6 +92,10 @@ public enum ReplayReport {
         case p7AppleSlope
         /// 第 29 节的留出种子子表；`--preset apple-slope-holdout`。
         case p7AppleSlopeHoldout
+        /// 第 30 节（阶段 7 Task 21，执行口径见计划 T21、裁定 R-P7-E45）：「有点不对劲」的 Y 表——调参种子；`--off-signal`。
+        case p7OffSignal
+        /// 第 30 节的留出子表（`--preset holdout --off-signal`）。
+        case p7OffSignalHoldout
 
         public var beginMarker: String {
             switch self {
@@ -131,6 +135,8 @@ public enum ReplayReport {
             case .p7AssociationsHoldout: "<!-- replay-results-p7-25-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleSlope: "<!-- replay-results-p7-38:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleSlopeHoldout: "<!-- replay-results-p7-38-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7OffSignal: "<!-- replay-results-p7-21:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7OffSignalHoldout: "<!-- replay-results-p7-21-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -172,6 +178,8 @@ public enum ReplayReport {
             case .p7AssociationsHoldout: "<!-- replay-results-p7-25-holdout:end -->"
             case .p7AppleSlope: "<!-- replay-results-p7-38:end -->"
             case .p7AppleSlopeHoldout: "<!-- replay-results-p7-38-holdout:end -->"
+            case .p7OffSignal: "<!-- replay-results-p7-21:end -->"
+            case .p7OffSignalHoldout: "<!-- replay-results-p7-21-holdout:end -->"
             }
         }
 
@@ -217,6 +225,8 @@ public enum ReplayReport {
             case .p7AssociationsHoldout: "28h."
             case .p7AppleSlope: "29."
             case .p7AppleSlopeHoldout: "29h."
+            case .p7OffSignal: "30."
+            case .p7OffSignalHoldout: "30h."
             }
         }
     }

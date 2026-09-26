@@ -86,6 +86,8 @@ public struct DayTrace: Sendable, Equatable {
     /// Apple 口径的夜：当夜 SDNN（毫秒）的 ln 与样本数（车道 I T38；WHOOP 口径、没戴与占位行为 nil）。引擎不读它。
     public let lnSDNN: Double?
     public let sdnnSampleCount: Int?
+    /// 确认成立但次要通道门没开（`DailyEngineOutput.cusumGateWithheld`；阶段 7 Task 21 的 Y 表）。
+    public let cusumGateWithheld: Bool
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -99,7 +101,8 @@ public struct DayTrace: Sendable, Equatable {
         sustainedBand: BandPosition? = nil, swcCenter: Double? = nil, swcHalfWidth: Double? = nil, swcRolling7Mean: Double? = nil,
         swcStateReset: Bool = false,
         rhrDeviation: Double? = nil,
-        relabelsChanged: [Int: ContextLabel]? = nil, lnSDNN: Double? = nil, sdnnSampleCount: Int? = nil
+        relabelsChanged: [Int: ContextLabel]? = nil, lnSDNN: Double? = nil, sdnnSampleCount: Int? = nil,
+        cusumGateWithheld: Bool = false
     ) {
         self.row = row
         self.night = night
@@ -145,6 +148,7 @@ public struct DayTrace: Sendable, Equatable {
         self.relabelsChanged = relabelsChanged
         self.lnSDNN = lnSDNN
         self.sdnnSampleCount = sdnnSampleCount
+        self.cusumGateWithheld = cusumGateWithheld
     }
 
     /// 生产档位（与结算同一条链：`StatusItem.tier`，带位置取引擎的持续带；AgeEngine 3.6.0）。TRAVEL、未打分、不可评估 → nil。

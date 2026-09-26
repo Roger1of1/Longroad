@@ -75,6 +75,8 @@ public struct UserOutcome: Sendable, Equatable {
     public let associations: AssociationTally
     /// 车道 I T38 的 AN 表（只有 SDNN 的表的离线坡度变体；配置里有 Apple 空跑时才有数）。
     public let sdnnSlope: SDNNSlopeTally
+    /// 阶段 7 Task 21 的 Y 表（「有点不对劲」：生产设置与预注册六格；阶段 7 人群、有 WHOOP 空跑与急性注入时才有数）。
+    public let offSignals: OffSignalTally
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -97,7 +99,8 @@ public struct UserOutcome: Sendable, Equatable {
         appleDevice: AppleDeviceClass? = nil, appleCoverage: AppleCoverageTally = AppleCoverageTally(),
         appleGates: [AppleGatePoint: AppleGateTally] = [:], whoopGateReference: AppleGateTally? = nil,
         associations: AssociationTally = AssociationTally(),
-        sdnnSlope: SDNNSlopeTally = SDNNSlopeTally()
+        sdnnSlope: SDNNSlopeTally = SDNNSlopeTally(),
+        offSignals: OffSignalTally = OffSignalTally()
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -139,6 +142,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.cardio = cardio
         self.associations = associations
         self.sdnnSlope = sdnnSlope
+        self.offSignals = offSignals
         self.covariates = covariates
         self.tierPolicies = tierPolicies
         self.appleDevice = appleDevice

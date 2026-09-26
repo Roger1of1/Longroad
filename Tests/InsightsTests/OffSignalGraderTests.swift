@@ -1,0 +1,108 @@
+import Foundation
+import ModelEngine
+import Testing
+import VitalsCore
+@testable import Insights
+
+/// 计划 Task 21（裁定 R-P7-28、R-P7-E45）：「有点不对劲」三级——likely = 未撤销的红事件期，possible 看黄、门、两通道与连续规则，
+/// 日常原因只列测到或记下的。
+@Suite("有点不对劲：OffSignalGrader（计划 Task 21）")
+struct OffSignalGraderTests {
+
+    private static let loose = OffSignalSettings(threshold: 2.0, consecutive: .anyChannel)
+    private static let strict = OffSignalSettings(threshold: 2.0, consecutive: .sameChannel)
+
+    private func night(
+        _ t: Int, z: [AcuteChannel: Double] = [:], yellow: Bool = false, red: Bool = false, gate: Bool = false, hot: Bool = false,
+        labels: Set<ContextLabel> = [], revoked: Bool = false
+    ) -> OffSignalNight {
+        OffSignalNight(
+            dayIndex: t, baselineZ: z, acuteIsYellow: yellow, cusumIsRed: red, cusumGateWithheld: gate, isHotNight: hot, labels: labels,
+            redRevoked: revoked
+        )
+    }
+
+    @Test("红夜 → likely；红后第 6 天仍 likely、第 7 天不是；撤销的红不算")
+    func likelyIsTheRedPeriod() {
+        let red = night(10, red: true)
+        #expect(OffSignalGrader.grade(tonight: red, history: []).grade == .likely)
+        #expect(OffSignalGrader.grade(tonight: night(16), history: [red]).grade == .likely)
+        #expect(OffSignalGrader.grade(tonight: night(17), history: [red]).grade == .none)
+        #expect(OffSignalGrader.grade(tonight: night(12), history: [night(10, red: true, revoked: true)]).grade == .none)
+    }
+
+    @Test("生产（只给 likely）：黄、门、两通道都不出 possible；六格下各自出 possible，来源按判定顺序")
+    func possibleSources() {
+        let yellow = night(5, yellow: true)
+        #expect(OffSignalGrader.grade(tonight: yellow, history: []).grade == .none, "生产设置不给 possible")
+        #expect(OffSignalGrader.grade(tonight: yellow, history: [], settings: Self.strict).cause == .yellow)
+        #expect(OffSignalGrader.grade(tonight: night(5, gate: true), history: [], settings: Self.strict).cause == .gateWithheld)
+        let two = night(5, z: [.sleepRHR: 2.3, .respiratoryRate: 2.1])
+        let result = OffSignalGrader.grade(tonight: two, history: [], settings: Self.strict)
+        #expect(result.grade == .possible && result.cause == .twoChannels)
+        #expect(result.channels == [.restingHeartRateUp, .respiratoryRateUp])
+    }
+
+    @Test("连续：RHR z 2.3 两夜 → possible；只一夜 → none；「任意通道」接受前一夜换了通道，「同一通道」不接受；前一行缺不算连续")
+    func consecutiveRules() {
+        let previous = night(4, z: [.sleepRHR: 2.3])
+        let tonight = night(5, z: [.sleepRHR: 2.3])
+        #expect(OffSignalGrader.grade(tonight: tonight, history: [previous], settings: Self.strict).cause == .consecutive)
+        #expect(OffSignalGrader.grade(tonight: tonight, history: [], settings: Self.strict).grade == .none)
+        let switched = night(4, z: [.respiratoryRate: 2.4])
+        #expect(OffSignalGrader.grade(tonight: tonight, history: [switched], settings: Self.strict).grade == .none)
+        #expect(OffSignalGrader.grade(tonight: tonight, history: [switched], settings: Self.loose).grade == .possible)
+        #expect(OffSignalGrader.grade(tonight: tonight, history: [night(3, z: [.sleepRHR: 2.3])], settings: Self.loose).grade == .none)
+        let result = OffSignalGrader.grade(tonight: tonight, history: [previous, night(3, z: [.lnRMSSD: -2.5])], settings: Self.loose)
+        #expect(result.consecutiveNights == 3)
+    }
+
+    @Test("超出：热夜的皮温不算；ln rMSSD 看 z ≤ −θ；缺 z 的通道既不算超出也不算正常；θ 抬高后 2.3 不再超出")
+    func outOfRangeRules() {
+        #expect(OffSignalGrader.outChannels(night(1, z: [.skinTemp: 2.5], hot: true), threshold: 2.0).isEmpty)
+        #expect(OffSignalGrader.outChannels(night(1, z: [.skinTemp: 2.5]), threshold: 2.0) == [.skinTemperatureUp])
+        #expect(OffSignalGrader.outChannels(night(1, z: [.lnRMSSD: -2.1]), threshold: 2.0) == [.hrvDown])
+        #expect(OffSignalGrader.outChannels(night(1, z: [.lnRMSSD: 2.5]), threshold: 2.0).isEmpty)
+        #expect(OffSignalGrader.outChannels(night(1), threshold: 2.0).isEmpty)
+        #expect(OffSignalGrader.outChannels(night(1, z: [.sleepRHR: 2.3]), threshold: 2.5).isEmpty)
+    }
+
+    @Test("网格：预注册六格；严格次序 θ 大的更严、同 θ 时「同一通道」更严；生产只给 likely")
+    func gridAndOrder() {
+        let grid = OffSignalSettings.grid
+        #expect(grid.count == 6 && Set(grid).count == 6)
+        #expect(grid.map(\.threshold) == [2.0, 2.0, 2.25, 2.25, 2.5, 2.5])
+        #expect(Self.loose < Self.strict)
+        #expect(Self.strict < OffSignalSettings(threshold: 2.25, consecutive: .anyChannel))
+        #expect(grid.max() == OffSignalSettings(threshold: 2.5, consecutive: .sameChannel))
+        #expect(!OffSignalSettings.production.givesPossible)
+        #expect(Set(grid.map(\.label)).count == 6)
+    }
+
+    @Test("摘要：none 不列原因；≥ possible 列测到或记下的，都没有给通用句；对齐恒 true")
+    func summaryAndReasons() {
+        let none = OffSignalGrader.grade(tonight: night(1), history: [])
+        let quiet = OffSignalGrader.summary(none, reasons: [.travel], userMarkedUnwell: false)
+        #expect(quiet == .none, "安静的一天就是 OffSignalSummary.none")
+        let likely = OffSignalGrader.grade(tonight: night(1, red: true), history: [])
+        let named = OffSignalGrader.summary(likely, reasons: [.travel, .loggedAlcohol], userMarkedUnwell: false)
+        #expect(named.everydayReasons == [.travel, .loggedAlcohol] && !named.showsGenericReasons)
+        let generic = OffSignalGrader.summary(likely, reasons: [], userMarkedUnwell: false)
+        #expect(generic.showsGenericReasons)
+
+        let reasons = EverydayReasonFinder.reasons(
+            labels: [.luteal, .late, .travel, .weekend], isHotNight: true, lateWorkout: true, loggedAlcohol: true
+        )
+        #expect(reasons == [.travel, .lateWorkout, .warmNight, .lateBedtime, .loggedAlcohol, .lutealPhase])
+        #expect(EverydayReasonFinder.reasons(labels: [.weekend], isHotNight: false, lateWorkout: false, loggedAlcohol: false).isEmpty)
+    }
+
+    @Test("晚锻炼：结束到入睡 < 3 小时才算；入睡之后结束的、没有入睡时刻的都不算")
+    func lateWorkout() {
+        let onset = Date(timeIntervalSince1970: 1_000_000)
+        #expect(EverydayReasonFinder.isLateWorkout(workoutEnds: [onset.addingTimeInterval(-2 * 3_600)], sleepOnset: onset))
+        #expect(!EverydayReasonFinder.isLateWorkout(workoutEnds: [onset.addingTimeInterval(-3 * 3_600)], sleepOnset: onset))
+        #expect(!EverydayReasonFinder.isLateWorkout(workoutEnds: [onset.addingTimeInterval(600)], sleepOnset: onset))
+        #expect(!EverydayReasonFinder.isLateWorkout(workoutEnds: [onset], sleepOnset: nil))
+    }
+}

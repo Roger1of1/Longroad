@@ -35,20 +35,37 @@ public enum DailyReportAssembler {
         let cycles = try await store.cycles(from: .distantPast, to: cycle.start.addingTimeInterval(1))
         let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
         let windowStart = cycle.start.addingTimeInterval(-weekWindowLookback)
-        let windowIDs = Set(cycles.filter { $0.start >= windowStart }.map(\.cycleID.rawValue))
-        var labels = latestLabels(
-            in: try await store.events(kind: EngineService.engineRunEventKind, cycleIDs: windowIDs)
-        )
-        labels[cycle.cycleID] = output.labels
+        let windowCycles = FeatureRowBuilder.sortedByStart(cycles.filter { $0.start >= windowStart })
+        let windowIDs = Set(windowCycles.map(\.cycleID.rawValue))
+        var outputs = latestOutputs(in: try await store.events(kind: EngineService.engineRunEventKind, cycleIDs: windowIDs))
+        outputs[cycle.cycleID] = output
         let counts = nightCounts(
-            target: cycle, targetDayIndex: output.dayIndex, cycles: cycles, recoveries: recoveries, labels: labels, relabels: relabels
+            target: cycle, targetDayIndex: output.dayIndex, cycles: cycles, recoveries: recoveries, labels: outputs.mapValues(\.labels),
+            relabels: relabels
+        )
+        // 阶段 7 Task 21：「有点不对劲」（与按库重建同一个纯函数）。
+        var workouts: [WhoopWorkoutRecord] = []
+        if let onset = mainSleep?.start {
+            workouts = try await store.whoopWorkouts(
+                from: onset.addingTimeInterval(-OffSignalAssembler.workoutLookback), to: onset.addingTimeInterval(1)
+            )
+        }
+        let offSignal = OffSignalAssembler.summary(
+            output: output, outputs: outputs, relabels: relabels,
+            previousRowCycleIDs: OffSignalAssembler.previousRowCycleIDs(cycles: windowCycles, recoveries: recoveries),
+            mainSleep: mainSleep, workouts: workouts,
+            journalTags: try await store.journalTags(from: windowStart.addingTimeInterval(-journalLookback), to: cycle.start.addingTimeInterval(1)),
+            cycles: windowCycles
         )
         return ReportInputs(
             settlementKind: settlementKind, generatedAt: generatedAt, versions: coreVersions, row: row, output: output,
             mainSleep: mainSleep, apple: apple, isAgeCalibrating: isAgeCalibrating, validHRVNights: counts.validHRVNights,
-            validNightsInWeek: counts.validNightsInWeek
+            validNightsInWeek: counts.validNightsInWeek, offSignal: offSignal
         )
     }
+
+    /// journal 往 7 日窗之前多读一天：窗里最早的周期的标签起点可能比窗起点早几分钟到一小时。
+    static let journalLookback: TimeInterval = 86_400
 
     // MARK: - 按库重建
 
@@ -69,12 +86,30 @@ public enum DailyReportAssembler {
             target: cycle, targetDayIndex: output.dayIndex, cycles: history.cycles, recoveries: history.recoveries,
             labels: history.labels, relabels: relabels
         )
+        // 阶段 7 Task 21：与结算时同一口径的窗（7 日窗里的周期、入睡前 12 小时起的锻炼、窗前一天起的 journal）。
+        let windowStart = cycle.start.addingTimeInterval(-weekWindowLookback)
+        let windowCycles = history.cycles[...index].filter { $0.start >= windowStart }
+        let onset = mainSleep?.start
+        let offSignal = OffSignalAssembler.summary(
+            output: output, outputs: history.outputs, relabels: relabels,
+            previousRowCycleIDs: OffSignalAssembler.previousRowCycleIDs(cycles: Array(windowCycles), recoveries: history.recoveries),
+            mainSleep: mainSleep,
+            workouts: onset.map { onset in
+                history.workouts.filter {
+                    $0.start >= onset.addingTimeInterval(-OffSignalAssembler.workoutLookback) && $0.start < onset.addingTimeInterval(1)
+                }
+            } ?? [],
+            journalTags: history.journalTags.filter {
+                $0.cycleStart >= windowStart.addingTimeInterval(-journalLookback) && $0.cycleStart < cycle.start.addingTimeInterval(1)
+            },
+            cycles: Array(windowCycles)
+        )
         return ReportInputs(
             settlementKind: settlementKind, generatedAt: generatedAt, versions: versions,
             row: FeatureRow(cycle: cycle, mainSleep: mainSleep, recovery: recovery, labels: output.labels), output: output,
             mainSleep: mainSleep, apple: previous.flatMap { history.appleDailies[$0.cycleID] },
             isAgeCalibrating: settlement.ageIsCalibrating, validHRVNights: counts.validHRVNights,
-            validNightsInWeek: counts.validNightsInWeek
+            validNightsInWeek: counts.validNightsInWeek, offSignal: offSignal
         )
     }
 

@@ -4,7 +4,7 @@ import Storage
 import VitalsCore
 
 /// 按库重建报告要的全部历史，一次读齐（`DailyReportAssembler.rebuiltInputs`；`InsightsService` 升版后重算历史报告用，一次升版读一次）。
-/// 全部周期、recovery、睡眠（主睡眠索引）、Apple 日聚合、结算行，以及每个周期最后一条 `engineRun` 的输出。
+/// 全部周期、recovery、睡眠（主睡眠索引）、Apple 日聚合、结算行、每个周期最后一条 `engineRun` 的输出，以及 WHOOP 锻炼与 journal 标签。
 public struct ReportHistory: Sendable {
     /// 按开始时刻升序。
     public let cycles: [CycleRecord]
@@ -14,13 +14,17 @@ public struct ReportHistory: Sendable {
     /// 键是周期号的原始串（结算行的 `cycleID`）。
     public let settlements: [String: DailySettlementSnapshot]
     public let outputs: [CycleID: DailyEngineOutput]
+    /// 库里的 WHOOP 锻炼（按开始升序）与导入的 journal 标签：「有点不对劲」的日常原因（阶段 7 Task 21）。
+    public let workouts: [WhoopWorkoutRecord]
+    public let journalTags: [ExportEnvelope.JournalTag]
 
     /// 每个周期最后一条 `engineRun` 的有效标签。
     public var labels: [CycleID: Set<ContextLabel>] { outputs.mapValues(\.labels) }
 
     public init(
         cycles: [CycleRecord], recoveries: [CycleID: RecoveryRecord], sleeps: [SleepRecord], appleDailies: [AppleDailyRecord],
-        settlements: [DailySettlementSnapshot], outputs: [CycleID: DailyEngineOutput]
+        settlements: [DailySettlementSnapshot], outputs: [CycleID: DailyEngineOutput], workouts: [WhoopWorkoutRecord] = [],
+        journalTags: [ExportEnvelope.JournalTag] = []
     ) {
         self.cycles = FeatureRowBuilder.sortedByStart(cycles)
         self.recoveries = recoveries
@@ -28,6 +32,8 @@ public struct ReportHistory: Sendable {
         self.appleDailies = Dictionary(appleDailies.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, later in later })
         self.settlements = Dictionary(settlements.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, later in later })
         self.outputs = outputs
+        self.workouts = workouts
+        self.journalTags = journalTags
     }
 
     /// 从库里读齐。
@@ -39,7 +45,9 @@ public struct ReportHistory: Sendable {
             sleeps: try await store.sleeps(from: .distantPast, to: .distantFuture),
             appleDailies: try await store.appleDailies(from: .distantPast, to: .distantFuture),
             settlements: try await store.settlements(from: .distantPast, to: .distantFuture),
-            outputs: DailyReportAssembler.latestOutputs(in: try await store.events(kind: EngineService.engineRunEventKind))
+            outputs: DailyReportAssembler.latestOutputs(in: try await store.events(kind: EngineService.engineRunEventKind)),
+            workouts: try await store.whoopWorkouts(from: .distantPast, to: .distantFuture),
+            journalTags: try await store.journalTags(from: .distantPast, to: .distantFuture)
         )
     }
 }
