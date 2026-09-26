@@ -5,7 +5,7 @@ import VitalsCore
 @testable import HealthKitSource
 
 /// 阶段 7 Task 4（裁定 R-P7-G1）：授权页读项表 `HealthReadItem` 是唯一来源——查询层能查的都申请过、每个新读项在授权说明的两种语言里
-/// 都有一句、按档案性别申请的机制（生殖健康三类以后用它）。
+/// 都有一句、按档案性别申请的机制（阶段 7 Task 34 的生殖健康三类用它，裁定 R-P7-I4）。
 @Suite("HealthKit 读项表")
 struct HealthReadRegistryTests {
 
@@ -32,6 +32,10 @@ struct HealthReadRegistryTests {
         .appleSleepingWristTemperature: ("wrist temperature", "腕温"),
         .activeEnergyBurned: ("active energy", "活动能量"),
         .physicalEffort: ("physical effort", "体能消耗"),
+        // 阶段 7 Task 34：生殖健康三类（只对女性档案申请）。
+        .contraceptive: ("contraception", "避孕"),
+        .pregnancy: ("pregnancy", "妊娠"),
+        .lactation: ("lactation", "哺乳"),
     ]
     private static let summarizedBeforePhase7: Set<HealthReadItem> = [
         .menstrualFlow, .appleStandTime, .walkingSpeed, .vo2Max, .restingHeartRate,
@@ -51,9 +55,9 @@ struct HealthReadRegistryTests {
         return (try value("en"), try value("zh-Hans"))
     }
 
-    @Test("查询层的每个量与类别都在读项表里（能查的就一定申请过；Apple 夜间来源的量在 Apple 来源下）；阶段 7 的三个新量与轮椅使用在表里")
+    @Test("查询层的每个量与类别都在读项表里（能查的就一定申请过；Apple 夜间来源的量在 Apple 来源下、生殖健康三类在女性档案下）；阶段 7 的三个新量与轮椅使用在表里")
     func everyQueryableTypeIsRequested() {
-        let requested = HealthReadItem.requested(for: nil, nightSource: .appleWatch)
+        let requested = HealthReadItem.requested(for: .female, nightSource: .appleWatch)
         for quantity in HealthQuantity.allCases {
             #expect(requested.contains { $0.quantity == quantity }, "\(quantity) 没有申请读权限")
         }
@@ -65,13 +69,16 @@ struct HealthReadRegistryTests {
         }
     }
 
-    @Test("按档案性别申请：everyone 对谁都申请，femaleProfile 只在档案为女性时；目前全部读项都是 everyone，知道性别之后不多申请")
+    @Test("按档案性别申请：everyone 对谁都申请，femaleProfile 只在档案为女性时；知道性别之后只有女性档案多申请生殖健康三类")
     func audienceRule() {
         #expect(HealthReadAudience.everyone.includes(nil) && HealthReadAudience.everyone.includes(.male))
         #expect(HealthReadAudience.femaleProfile.includes(.female))
         #expect(!HealthReadAudience.femaleProfile.includes(.male), "男性档案不申请只对女性的读项")
         #expect(!HealthReadAudience.femaleProfile.includes(nil), "性别未知时不申请只对女性的读项")
-        #expect(!HealthReadItem.allCases.contains { $0.audience == .femaleProfile }, "生殖健康三类还没加，没有女性专属读项")
+        let female = HealthReadItem.allCases.filter { $0.audience == .femaleProfile }
+        #expect(female == [.contraceptive, .pregnancy, .lactation], "女性专属读项只有生殖健康三类")
+        let femaleCategories: [HealthCategory] = female.compactMap { $0.category }
+        #expect(femaleCategories == [.contraceptive, .pregnancy, .lactation])
         // 车道 I Task 30：Apple 夜间来源的六项只在夜间来源为 Apple Watch 时申请；WHOOP 用户的授权页不变。
         let appleNight = HealthReadItem.allCases.filter { $0.audience == .appleWatchNights }
         let appleNightQuantities = appleNight.compactMap { $0.quantity }
@@ -80,11 +87,15 @@ struct HealthReadRegistryTests {
         #expect(HealthReadAudience.appleWatchNights.includes(nil, nightSource: .appleWatch))
         #expect(!HealthReadAudience.appleWatchNights.includes(.female))
         let everyone = HealthReadItem.allCases.filter { $0.audience == .everyone }
-        for sex in [Sex?.none, .male, .female] {
-            #expect(HealthReadItem.requested(for: sex) == everyone)
-            #expect(HealthReadItem.requested(for: sex, nightSource: .appleWatch) == HealthReadItem.allCases)
+        let withoutFemale = HealthReadItem.allCases.filter { $0.audience != .femaleProfile }
+        for sex in [Sex?.none, .male] {
+            #expect(HealthReadItem.requested(for: sex) == everyone, "男性与性别未设的档案不申请生殖健康三类")
+            #expect(HealthReadItem.requested(for: sex, nightSource: .appleWatch) == withoutFemale)
             #expect(HealthReadItem.additions(for: sex).isEmpty)
         }
+        #expect(HealthReadItem.requested(for: .female) == everyone + female)
+        #expect(HealthReadItem.requested(for: .female, nightSource: .appleWatch) == HealthReadItem.allCases)
+        #expect(HealthReadItem.additions(for: .female) == female, "女性档案二次授权只申请多出来的三项")
     }
 
     @Test("授权说明：阶段 7 起的每个读项在 NSHealthShareUsageDescription 的英文与简体中文里都有一句；两种语言都过 wellness 禁用表")

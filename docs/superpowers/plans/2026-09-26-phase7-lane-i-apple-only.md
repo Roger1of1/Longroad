@@ -338,6 +338,16 @@ T33 拆成两步，各自升一次 ModelEngine，先后合入。
 
 **提交信息**：`feat(healthkit): 读生殖健康三类（避孕、妊娠、哺乳）——只在本机、不落库、不进导出与诊断，女性档案前台二次授权，接 T12 门控（撤回 R-P7-G1 的推迟，裁定 R-P7-I4）`
 
+**实现时定下的口径（2026-09-26，云端）**：
+- **只在月经锚定规则下申请与读取**（`App/ReproductiveStatusWiring.isActive` = `MenstrualTuning.production.phaseRule == .anchoredCycle`）。旧规则（T12 未采纳时的生产）只用 `legacyAnchor`，
+  用不到区间；读了反而让 `EngineService` 的检查点核对（旧规则要求快照里的模型与新模型相等，快照的旧锚点解读为 `.unavailable`）永远对不上。所以生产仍 `.legacy` 时不弹二次授权、
+  不读，引擎输出逐位不变；T12 采纳（改 `MenstrualTuning.production`）的同一次改动里自动生效。
+- **请求过才算读到**：`HealthAuthorizing.additionsRequested(sex: .female)`（`statusForAuthorizationRequest` 只看这三类）为真 → `.available(区间)`，否则 `.unavailable`。
+  被拒读出来是空的，与「没记过」一样按自然周期（R-P7-I4 接受）。
+- **进行中的区间**：结束不早于读取时刻、或零长的样本算进行中（`end == nil`）；这是按文档推断的，真机核对见 `docs/field-validation.md` 第 20 节。
+- **导出与诊断**：降级 `menstrual.gatedByStatus` 的 reason 不再写门控种类（降级落事件表，事件表随导出走）；诊断报告不数这条降级（`DiagnosticsCollector.privateDegradationKeys`，
+  `degraded` 的计数一并扣掉）。报告里的数据说明只有「周期建模暂停」（不写种类），随报告事件导出——这一条没有改。
+
 ### Task 35：下游
 
 - **AgeEngine**：睡眠 RHR 参照（60 / 64 bpm，WHOOP 睡眠构念）对 Apple 睡眠 RHR 沿用（同为睡眠构念，R-P7-I13），`dataNotes` 标来源；SRI 用合成的 `SleepRecord`（覆盖规则不变）；21 个打分夜的门按 R-P7-I15。

@@ -5,7 +5,7 @@ import ModelEngine
 import VitalsCore
 
 extension HealthReadItem {
-    /// 对应的 HealthKit 类型。数量与睡眠复用查询层的映射（`HealthKitQuerying.quantityType` / `categoryType`），不另写一份。
+    /// 对应的 HealthKit 类型。数量与类别（睡眠、生殖健康三类）复用查询层的映射（`HealthKitQuerying.quantityType` / `categoryType`），不另写一份。
     public var objectType: HKObjectType {
         switch self {
         case .biologicalSex: HKCharacteristicType(.biologicalSex)
@@ -29,6 +29,9 @@ extension HealthReadItem {
         case .appleSleepingWristTemperature: HealthKitQuerying.quantityType(.appleSleepingWristTemperature)
         case .activeEnergyBurned: HealthKitQuerying.quantityType(.activeEnergyBurned)
         case .physicalEffort: HealthKitQuerying.quantityType(.physicalEffort)
+        case .contraceptive: HealthKitQuerying.categoryType(.contraceptive)
+        case .pregnancy: HealthKitQuerying.categoryType(.pregnancy)
+        case .lactation: HealthKitQuerying.categoryType(.lactation)
         }
     }
 

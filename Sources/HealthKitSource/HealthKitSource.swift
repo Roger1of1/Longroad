@@ -491,6 +491,16 @@ public actor HealthKitSource {
         return starts
     }
 
+    // MARK: - 生殖健康（阶段 7 Task 34，裁定 R-P7-I4）
+
+    /// 与 `[from, to)` 相交的避孕、妊娠、哺乳区间（`reproductiveIntervals(samples:upTo:)` 的口径：结束不早于 `to` 的算进行中）。
+    /// 不走来源白名单与来源缓存（`refreshSourceCache()` 之前也能调），**不落库**：调用方只把它交给引擎的周期模型（R-P7-I4：只在本机、
+    /// 不进导出与诊断）。没授权时 HealthKit 读出来是空的，与「没记过」分不开——「请求过没有」由组合根判（`ReproductiveStatusWiring`）。
+    public func reproductiveStatus(from: Date, to: Date) async throws -> [ReproductiveStatusInterval] {
+        let samples = try await querying.reproductiveStatusSamples(from: from, to: to)
+        return Self.reproductiveIntervals(samples: samples, upTo: to)
+    }
+
     // MARK: - Apple 夜间来源（阶段 7 车道 I Task 30）
 
     /// 分期样本往 `from` 之前多读这么久：跨 `from` 的那一段睡眠要整段读进来才分得对段。

@@ -83,12 +83,19 @@ public protocol HealthQuerying: Sendable {
     /// `[from, to)` 内 Apple Watch 写的 `heartRateVariabilityRMSSD`（毫秒），按时刻升序。这个类型是 iOS 27 的，
     /// 本系统没有它（`HKObjectType.quantityType(forIdentifier:)` 为 nil）时返回 nil，与「有类型、没样本」的空数组分开。
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]?
+
+    // MARK: 生殖健康（阶段 7 Task 34，裁定 R-P7-I4）
+
+    /// 与 `[from, to)` 相交的避孕、妊娠、哺乳样本（三类合起来，按开始时刻升序）。与月经记录一样不走来源白名单（健康 app 手记或周期 app
+    /// 写入都算），没有 `allowedSources`。区间内没有样本返回空数组（`errorNoData` 也归空）；没授权的类型 HealthKit 读出来就是空的。
+    func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample]
 }
 
-/// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法：缺省为「没有来源、没有样本、没有这个类型」。
-/// 真实实现（`HealthKitQuerying`）覆盖全部三个。
+/// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法与生殖健康样本：缺省为「没有来源、没有样本、没有这个类型」。
+/// 真实实现（`HealthKitQuerying`）覆盖全部四个。
 public extension HealthQuerying {
     func sources(forCategory category: HealthCategory) async throws -> [SourceDescriptor] { [] }
     func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] { [] }
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? { nil }
+    func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample] { [] }
 }

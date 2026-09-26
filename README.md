@@ -43,8 +43,8 @@ VO2 max 高温锻炼后的估计剔除并留痕、单样本 SD 按人估。
 与 2.11.0 逐夜相同（4,080 条轨迹核对），长期层 +0.04 / +0.02 每激活人年，DLM 失效 0。
 **阶段 7 车道 C · Task 12**（月经周期，分支 `p7-menstrual`，裁定 R-P7-17…21、R-P7-M1…M11；审计第 3 项，缺陷 6、10、12；**未采纳**，`ModelEngine` 仍 2.12.0）：
 新周期模型 `CycleModel`——黄体 = 从预测下次往回数 13 夜、超期 1–7 天仍黄体、之后与锚点过期 60 天为未知，不取模，只看不晚于当夜的起点（as-of）；
-Q2 未获批，生殖区间不读（`ReproductiveStatusCoverage.unavailable`：宫内节育器规则对所有人，已登记周期 ≥ 3 且 CV < 20% 才建周期；以后接 HealthKit 只改
-`App/ReproductiveStatusWiring.swift`）；四种黄体期处理（分层 / 扣个人相位偏移 × LUTEAL 在不在 R0，`MenstrualTuning`）；锚定的回归 Fourier
+生殖区间没读到时（`ReproductiveStatusCoverage.unavailable`）宫内节育器规则对所有人，已登记周期 ≥ 3 且 CV < 20% 才建周期（HealthKit 的读取见车道 I T34：
+`App/ReproductiveStatusWiring.swift`，只在锚定规则下读）；四种黄体期处理（分层 / 扣个人相位偏移 × LUTEAL 在不在 R0，`MenstrualTuning`）；锚定的回归 Fourier
 （`StateBlock.anchoredFourier`，相位未知的夜 F = 0）；锚点变化从最早受影响夜之前的检查点续跑（`EngineService.earliestAffectedDay`，锚定规则下，T15 复用）。
 回放第 21 节的预注册 V 表网格没有可行格——全人群红色 3.000 → 3.14–3.31、激素避孕组仍被打 LUTEAL（Q2 未获批时必然）——所以
 `MenstrualTuning.production` 维持旧规则，生产与 main 逐位相同；有记录女性的感染检出 57.7% → 最高 69.3%、「未记录·黄体期」一格（6.69）结构上不变，
@@ -97,6 +97,8 @@ Task 20：准备度解释（`ContributorRanker`：按偏离排的至多三个测
 Apple 夜间读项与合成周期（`AppleNightAssembler`、`AppleNightlyReader` 按 WHOOP 的形状回答，结算与引擎服务不改）、夜间来源（`AppEnvironment.resolveNightSource`）、
 没有结算也画场景（线稿态）、按夜间设备的引擎结构修正（`ModelEngine` 2.14.0：回归块两列、Apple 的睡眠 RHR 与 HRV 进主滤波）；回放第 23–27 节
 （成对 Apple 队列、T33a 调参与留出、测量层消融、Apple 档案的呼吸率门、T11 在 Apple 队列上复验），第 29 节是只有 SDNN 的表的坡度变体（T38，`--preset apple-slope`）。
+T34 读 HealthKit 生殖健康三类（避孕、妊娠、哺乳，R-P7-I4）：只对女性档案、读到性别后前台二次授权，区间只进引擎的周期模型（不落库、不进导出与诊断），
+只在月经锚定规则下申请与读取（`ReproductiveStatusWiring.isActive`；生产仍 `.legacy` 时不读）。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；

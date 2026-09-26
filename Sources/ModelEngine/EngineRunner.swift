@@ -1011,7 +1011,7 @@ public enum EngineRunner {
         }
         switch cycle.phase(atNight: row) {
         case .unknown(.stale): return [.menstrualAnchorStale]
-        case .suppressed(let gate): return [.menstrualGatedByStatus(gate)]
+        case .suppressed: return [.menstrualGatedByStatus]
         case .follicular, .luteal, .unknown: return []
         }
     }

@@ -1,6 +1,7 @@
 import Foundation
 import HealthKit
 import HealthKitSource
+import ModelEngine
 import os
 import VitalsCore
 
@@ -17,24 +18,36 @@ struct HealthKitAuthorizer: HealthAuthorizing {
     }
 
     /// 一张授权页申请的全部读权限：首启时性别未知，只申请对所有人的读项（`HealthReadAudience.everyone`）；夜间来源为 Apple Watch 时
-    /// 加上 Apple 夜间读项（`HealthReadAudience.appleWatchNights`，阶段 7 车道 I Task 32）。
-    static func readTypes(nightSource: NightSource) -> Set<HKObjectType> {
-        HealthReadItem.objectTypes(for: nil, nightSource: nightSource)
+    /// 加上 Apple 夜间读项（`HealthReadAudience.appleWatchNights`，阶段 7 车道 I Task 32）；女性档案加上生殖健康三类
+    ///（`HealthReadAudience.femaleProfile`，阶段 7 Task 34）。
+    static func readTypes(sex: Sex?, nightSource: NightSource) -> Set<HKObjectType> {
+        HealthReadItem.objectTypes(for: sex, nightSource: nightSource)
     }
 
-    func requestAuthorization(nightSource: NightSource) async {
+    func requestAuthorization(sex: Sex?, nightSource: NightSource) async {
         guard let store else { return }
         do {
-            try await store.requestAuthorization(toShare: [], read: Self.readTypes(nightSource: nightSource))
+            try await store.requestAuthorization(toShare: [], read: Self.readTypes(sex: sex, nightSource: nightSource))
         } catch {
             logger.error("HealthKit 读权限申请失败：\(String(describing: error), privacy: .public)")
         }
     }
 
     func authorizationRequested(nightSource: NightSource) async -> Bool? {
+        await requested(Self.readTypes(sex: nil, nightSource: nightSource))
+    }
+
+    func additionsRequested(sex: Sex) async -> Bool? {
+        let types = Set(HealthReadItem.additions(for: sex).map(\.objectType))
+        guard !types.isEmpty else { return true }
+        return await requested(types)
+    }
+
+    /// 这些读权限是否都已经请求过（`statusForAuthorizationRequest` 为 `.unnecessary`）。
+    private func requested(_ types: Set<HKObjectType>) async -> Bool? {
         guard let store else { return nil }
         do {
-            let status = try await store.statusForAuthorizationRequest(toShare: [], read: Self.readTypes(nightSource: nightSource))
+            let status = try await store.statusForAuthorizationRequest(toShare: [], read: types)
             return status == .unnecessary
         } catch {
             logger.notice("查询 HealthKit 授权请求状态失败：\(String(describing: error), privacy: .public)")

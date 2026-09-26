@@ -10,16 +10,11 @@ import VitalsCore
 /// - 测试钉住：每个 `HealthQuantity` / `HealthCategory` 都在表里（查询层能查的就一定申请过）、每个读项的用途在
 ///  `App/InfoPlist.xcstrings` 的两种语言里都有一句（`HealthReadRegistryTests`）。
 ///
-/// # 以后加生殖健康三类（owner 批准之后，一次独立的改动）
+/// # 生殖健康三类（阶段 7 Task 34，裁定 R-P7-I4；撤回 R-P7-G1 的推迟）
 ///
-/// 1. 这里加 `contraceptive`、`pregnancy`、`lactation` 三个 case，`audience` 返回 `.femaleProfile`；`HealthReadItem+HealthKit`
-///    映射到 `HKCategoryType(.contraceptive / .pregnancy / .lactation)`。
-/// 2. `NSHealthShareUsageDescription` 两种语言各补一句（计划 Task 4「只在本机用来理解你的周期」），Info.plist 的英文同步；
-///    测试会逼着补。
-/// 3. 查询与值类型：`HealthCategory` 三个 case、`HealthQuerying` 读区间、VitalsCore 的 `ReproductiveStatusInterval`、
-///    `HealthKitSource.reproductiveStatus(from:to:)`（不过来源白名单、不落库，计划 Task 4 规则原文）。
-/// 4. 组合根在读到性别为女性之后，前台再申请一次 `requested(for: .female)` 比 `requested(for: nil)` 多出来的那几项
-///   （`additions(for:)`）；HealthKit 只对还没决定过的类型弹页。
+/// `contraceptive`、`pregnancy`、`lactation` 的受众是 `.femaleProfile`：首启那张授权页时性别未知（性别本身要先读），组合根读到女性档案后
+/// 在前台再申请一次（`additions(for: .female)` 就是这三项；HealthKit 只为还没决定过的类型弹页）。读出来只在本机用：
+/// `HealthKitSource.reproductiveStatus(from:to:)`（不过来源白名单）→ 引擎的周期模型（`ReproductiveStatusCoverage`），不落库、不进导出与诊断。
 public enum HealthReadItem: String, Sendable, CaseIterable {
     // MARK: 档案（特征类型与月经记录）
     case biologicalSex
@@ -51,7 +46,12 @@ public enum HealthReadItem: String, Sendable, CaseIterable {
     case activeEnergyBurned
     case physicalEffort
 
-    /// 向谁申请。车道 I 的六项只对夜间来源为 Apple Watch 的档案申请；其余是 `everyone`（生殖健康三类见类型注释）。
+    // MARK: 生殖健康（阶段 7 Task 34；只对女性档案申请）
+    case contraceptive
+    case pregnancy
+    case lactation
+
+    /// 向谁申请。车道 I 的六项只对夜间来源为 Apple Watch 的档案申请；生殖健康三类只对女性档案（类型注释）；其余是 `everyone`。
     /// RMSSD（iOS 27 的类型）不在表里：本系统有它时由 `objectTypes(for:nightSource:)` 另加，没有就不申请。
     public var audience: HealthReadAudience {
         switch self {
@@ -62,6 +62,8 @@ public enum HealthReadItem: String, Sendable, CaseIterable {
         case .heartRateVariabilitySDNN, .respiratoryRate, .oxygenSaturation, .appleSleepingWristTemperature,
              .activeEnergyBurned, .physicalEffort:
             .appleWatchNights
+        case .contraceptive, .pregnancy, .lactation:
+            .femaleProfile
         }
     }
 
@@ -85,7 +87,7 @@ public enum HealthReadItem: String, Sendable, CaseIterable {
         allCases.filter { $0.audience.includes(sex, nightSource: nightSource) }
     }
 
-    /// 知道性别之后比首启那张授权页（性别未知）多出来的读项；目前恒为空。
+    /// 知道性别之后比首启那张授权页（性别未知）多出来的读项：女性档案是生殖健康三类，其余为空。
     public static func additions(for sex: Sex?) -> [HealthReadItem] {
         let initial = Set(requested(for: nil))
         return requested(for: sex).filter { !initial.contains($0) }
