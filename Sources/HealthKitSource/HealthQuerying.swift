@@ -70,4 +70,25 @@ public protocol HealthQuerying: Sendable {
     /// 月经记录不走来源白名单（用户在健康 app 手记或经期 app 写入都算），所以没有 `allowedSources`。
     /// 区间内没有样本返回空数组（HealthKit 的 `errorNoData` 也归空）。阶段 3 Task 2 的月经锚点用。
     func menstrualFlowDays(from: Date, to: Date) async throws -> [Date]
+
+    // MARK: Apple 夜间来源（阶段 7 车道 I Task 30）
+
+    /// 写过某类别样本的全部来源，形状同 `sources(forQuantity:)`（Apple 设备来源带设备型号）。睡眠分期只收手表（`SourceAllowlist`）。
+    func sources(forCategory category: HealthCategory) async throws -> [SourceDescriptor]
+
+    /// `[from, to)` 内的睡眠分析样本（分期），只收 `allowedSources`，按开始时刻升序；带样本时区（`HKMetadataKeyTimeZone`，
+    /// 没有就用设备时区）与写入它的设备型号。区间内没有样本返回空数组。
+    func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample]
+
+    /// `[from, to)` 内 Apple Watch 写的 `heartRateVariabilityRMSSD`（毫秒），按时刻升序。这个类型是 iOS 27 的，
+    /// 本系统没有它（`HKObjectType.quantityType(forIdentifier:)` 为 nil）时返回 nil，与「有类型、没样本」的空数组分开。
+    func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]?
+}
+
+/// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法：缺省为「没有来源、没有样本、没有这个类型」。
+/// 真实实现（`HealthKitQuerying`）覆盖全部三个。
+public extension HealthQuerying {
+    func sources(forCategory category: HealthCategory) async throws -> [SourceDescriptor] { [] }
+    func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] { [] }
+    func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? { nil }
 }

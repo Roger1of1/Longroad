@@ -1,5 +1,6 @@
 import Foundation
 import ModelEngine
+import VitalsCore
 
 /// 本 app 向 HealthKit 申请读取的全部类型——授权页的唯一来源（阶段 7 Task 4，裁定 R-P7-G1）。
 ///
@@ -42,13 +43,25 @@ public enum HealthReadItem: String, Sendable, CaseIterable {
     case heartRateRecoveryOneMinute
     case pushCount
 
-    /// 向谁申请。目前全部是 `everyone`（生殖健康三类推迟，见类型注释）。
+    // MARK: Apple 夜间来源（阶段 7 车道 I Task 30；只在夜间来源为 Apple Watch 时申请）
+    case heartRateVariabilitySDNN
+    case respiratoryRate
+    case oxygenSaturation
+    case appleSleepingWristTemperature
+    case activeEnergyBurned
+    case physicalEffort
+
+    /// 向谁申请。车道 I 的六项只对夜间来源为 Apple Watch 的档案申请；其余是 `everyone`（生殖健康三类见类型注释）。
+    /// RMSSD（iOS 27 的类型）不在表里：本系统有它时由 `objectTypes(for:nightSource:)` 另加，没有就不申请。
     public var audience: HealthReadAudience {
         switch self {
         case .biologicalSex, .dateOfBirth, .wheelchairUse, .menstrualFlow, .sleepAnalysis, .workout,
              .stepCount, .appleStandTime, .walkingSpeed, .vo2Max, .restingHeartRate, .heartRate,
              .walkingHeartRateAverage, .heartRateRecoveryOneMinute, .pushCount:
             .everyone
+        case .heartRateVariabilitySDNN, .respiratoryRate, .oxygenSaturation, .appleSleepingWristTemperature,
+             .activeEnergyBurned, .physicalEffort:
+            .appleWatchNights
         }
     }
 
@@ -62,9 +75,14 @@ public enum HealthReadItem: String, Sendable, CaseIterable {
         HealthCategory(rawValue: rawValue)
     }
 
-    /// 档案性别为 `sex` 时要申请的读项，按声明顺序。
+    /// 档案性别为 `sex`、夜间来源为 WHOOP 时要申请的读项，按声明顺序（车道 I 之前的口径）。
     public static func requested(for sex: Sex?) -> [HealthReadItem] {
-        allCases.filter { $0.audience.includes(sex) }
+        requested(for: sex, nightSource: .whoop)
+    }
+
+    /// 档案性别为 `sex`、夜间来源为 `nightSource` 时要申请的读项，按声明顺序。
+    public static func requested(for sex: Sex?, nightSource: NightSource) -> [HealthReadItem] {
+        allCases.filter { $0.audience.includes(sex, nightSource: nightSource) }
     }
 
     /// 知道性别之后比首启那张授权页（性别未知）多出来的读项；目前恒为空。

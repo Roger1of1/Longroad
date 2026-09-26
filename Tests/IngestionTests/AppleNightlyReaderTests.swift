@@ -1,0 +1,151 @@
+import Foundation
+import HealthKitSource
+import ModelEngine
+import SwiftData
+import Testing
+import VitalsCore
+@testable import Ingestion
+@testable import Storage
+
+/// 阶段 7 车道 I Task 32：Apple 夜按 WHOOP 的形状回答结算与回填（`AppleNightlyReader`）；结算协调器一行不改就能结算 Apple 夜；
+/// 跨源检查不算 Apple 夜；档案设置的夜间来源解析。
+@Suite("Apple 夜间来源（车道 I Task 32）", .serialized)
+struct AppleNightlyReaderTests {
+
+    private static func h(_ hours: Double) -> Date { Date(timeIntervalSince1970: hours * 3600) }
+
+    /// 第 k 夜（k 从 0 起）23:00 + 24k 入睡、睡 7.5 h；`synced` 为 false 的夜手表还没同步。
+    static func night(_ k: Int, synced: Bool = true, sleepRHR: Double? = 52, fetchedAt: Double? = nil) -> AppleNightRecord {
+        let start = 23 + 24 * Double(k)
+        let anchor = SleepSessionBuilder.anchorDay(start: h(start), offset: 0)
+        return AppleNightRecord(
+            cycleID: AppleNightRecord.cycleID(anchorDay: anchor),
+            main: SleepSession(
+                start: h(start), end: h(start + 8), timezoneOffset: 0, asleepTime: 7.5 * 3600,
+                remTime: 5400, deepTime: 3600, awakeTime: 1800, anchorDay: anchor
+            ),
+            naps: [], sleepRHR: sleepRHR, heartBucketCount: 90, hrvRMSSD: 48, rmssdSampleCount: 10, hrvSDNN: 60, sdnnSampleCount: 4,
+            respiratoryRate: 14.5, wristTemperatureCelsius: 34.2, spo2Percentage: 96, watchProductType: "Watch7,1",
+            isSyncedAfterWake: synced, fetchedAt: h(fetchedAt ?? (start + 9))
+        )
+    }
+
+    /// 按窗返回预设的夜，记下每次被问的窗。
+    actor FakeAppleNights: AppleNightReading {
+        var nights: [AppleNightRecord]
+        private(set) var calls: [Range<Date>] = []
+        init(_ nights: [AppleNightRecord]) { self.nights = nights }
+        func set(_ nights: [AppleNightRecord]) { self.nights = nights }
+        func appleNights(from: Date, to: Date, now: Date) async throws -> [AppleNightRecord] {
+            calls.append(from..<to)
+            return nights.filter { $0.main.start >= from && $0.main.start < to && $0.main.end <= now }
+        }
+    }
+
+    private func makeStore() throws -> VitalsStore {
+        VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+    }
+
+    @Test("日常：最近 72 小时重读，落 appleNight，给最新两个合成周期（进行中的一个 + 刚闭合的一个）；恢复与睡眠按周期号 / 回看窗给")
+    func recentCyclesShape() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights([Self.night(0), Self.night(1), Self.night(2)])
+        let reader = AppleNightlyReader(health: health, store: store, now: { Self.h(80) })
+        let cycles = try await reader.recentCycles()
+        #expect(cycles.map(\.cycleID.rawValue) == ["aw-1970-01-02", "aw-1970-01-03"])
+        #expect(cycles.last?.isOpen == true && cycles.first?.end == Self.h(71))
+        #expect(await health.calls == [Self.h(8)..<Self.h(80)])
+        #expect(try await store.appleNights(from: .distantPast, to: .distantFuture).count == 3)
+        let recovery = try await reader.recovery(forCycle: CycleID("aw-1970-01-03"))
+        #expect(recovery?.scoreState == .scored && recovery?.restingHeartRate == 52)
+        let sleeps = try await reader.sleeps(start: Self.h(40), end: nil)
+        #expect(sleeps.map(\.start) == [Self.h(47), Self.h(71)])
+    }
+
+    @Test("校准夜看整段历史：库里已有的旧夜让最近的夜不再算校准中")
+    func calibrationUsesStoredHistory() async throws {
+        let store = try makeStore()
+        for k in 0..<5 { _ = try await store.ingest(appleNight: Self.night(k), fetchedAt: Self.h(200)) }
+        let reader = AppleNightlyReader(health: FakeAppleNights([Self.night(5)]), store: store, now: { Self.h(23 + 24 * 5 + 10) })
+        let cycles = try await reader.recentCycles()
+        let latest = try #require(cycles.last)
+        #expect(try await reader.recovery(forCycle: latest.cycleID)?.userCalibrating == false)
+    }
+
+    @Test("回填：同一窗只读一次 HealthKit，睡眠与恢复页从已合成的结果取；没有分页、没有锻炼")
+    func backfillPages() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights((0..<4).map { Self.night($0) })
+        let reader = AppleNightlyReader(health: health, store: store, now: { Self.h(200) })
+        let window = (Self.h(0), Self.h(120))
+        let cycles = try await reader.cyclePage(start: window.0, end: window.1, nextToken: nil)
+        let sleeps = try await reader.sleepPage(start: window.0, end: window.1, nextToken: nil)
+        let recoveries = try await reader.recoveryPage(start: window.0, end: window.1, nextToken: nil)
+        let workouts = try await reader.workoutPage(start: window.0, end: window.1, nextToken: nil)
+        #expect(cycles.records.count == 4 && cycles.nextToken == nil)
+        #expect(sleeps.records.count == 4 && recoveries.records.count == 4)
+        #expect(workouts.records.isEmpty)
+        #expect(await health.calls.count == 1)
+    }
+
+    @Test("手表还没同步：恢复 PENDING，结算等；同步之后同一周期打分")
+    func pendingThenScored() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights([Self.night(0), Self.night(1, synced: false)])
+        let reader = AppleNightlyReader(health: health, store: store, now: { Self.h(58) })
+        _ = try await reader.recentCycles()
+        #expect(try await reader.recovery(forCycle: CycleID("aw-1970-01-02"))?.scoreState == .pendingScore)
+        await health.set([Self.night(0), Self.night(1, synced: true, fetchedAt: 58)])
+        _ = try await reader.recentCycles()
+        #expect(try await reader.recovery(forCycle: CycleID("aw-1970-01-02"))?.scoreState == .scored)
+    }
+
+    @Test("结算协调器一行不改：Apple 夜按 WHOOP 形状进来，进行中的 Apple 周期结算、引擎推进到它、Apple 日聚合落到上一周期")
+    func coordinatorSettlesAppleNight() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights([Self.night(0), Self.night(1)])
+        let now = Self.h(58)
+        let reader = AppleNightlyReader(health: health, store: store, now: { now })
+        let engine = FakeEngine()
+        let summaries = FakeHealthSummary()
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        let coordinator = SettlementCoordinator(
+            whoop: reader, store: store, health: summaries, engine: engine, now: { now }, calendar: utc
+        )
+        let result = await coordinator.settle(trigger: .foreground)
+        #expect(result == .settled(CycleID("aw-1970-01-02")))
+        #expect(await engine.calls.last?.cycleID == CycleID("aw-1970-01-02"))
+        #expect(await summaries.lastCycleID == CycleID("aw-1970-01-01"))
+        #expect(await summaries.lastWindow == Self.h(31)..<Self.h(47))
+        #expect(try await store.settlement(forCycle: CycleID("aw-1970-01-02")) != nil)
+    }
+
+    @Test("跨源检查不算 Apple 夜：Apple 行的睡眠 RHR 不进 WHOOP 一侧")
+    func crossSourceIgnoresAppleNights() {
+        let nights = (0..<3).map { Self.night($0) }
+        let assembled = AppleNightAssembler.assemble(nights)
+        let rows = FeatureRowBuilder.rows(
+            cycles: assembled.cycles, sleeps: assembled.sleeps, recoveries: assembled.recoveries, appleDailies: [:], labels: [:]
+        )
+        let days = CrossSourceRHRCheck.days(rows: rows, appleDailies: [:])
+        #expect(!days.isEmpty)
+        #expect(days.allSatisfy { $0.whoop == nil })
+    }
+
+    @Test("夜间来源：选过就用选的；没选过按 WHOOP 是否连接；编码省略 nil，旧 JSON 解出 nil")
+    func nightSourceResolution() throws {
+        #expect(ProfileSettings().resolvedNightSource(whoopConnected: true) == .whoop)
+        #expect(ProfileSettings().resolvedNightSource(whoopConnected: false) == .appleWatch)
+        #expect(ProfileSettings(nightSource: .appleWatch).resolvedNightSource(whoopConnected: true) == .appleWatch)
+        #expect(ProfileSettings(nightSource: .whoop).resolvedNightSource(whoopConnected: false) == .whoop)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let json = String(decoding: try encoder.encode(ProfileSettings()), as: UTF8.self)
+        #expect(!json.contains("nightSource"))
+        let legacy = Data(#"{"isRegularlyTrained":false}"#.utf8)
+        #expect(try JSONDecoder().decode(ProfileSettings.self, from: legacy).nightSource == nil)
+        let chosen = try encoder.encode(ProfileSettings(nightSource: .appleWatch))
+        #expect(try JSONDecoder().decode(ProfileSettings.self, from: chosen).nightSource == .appleWatch)
+    }
+}

@@ -1,0 +1,109 @@
+import Foundation
+import Storage
+import VitalsCore
+import WhoopClient
+
+/// 只戴 Apple Watch 的档案的「夜间来源」（阶段 7 车道 I Task 32，裁定 R-P7-I9）：按 WHOOP 的形状回答结算与回填要的周期 / 睡眠 / 恢复，
+/// 于是 `SettlementCoordinator`、`BackfillService`、`EngineService`、年龄与报告一行不改。
+///
+/// 每次读取先把 HealthKit 里这一窗的 Apple 夜读出来、按内容幂等落为 `appleNight` 原始观测，再从库里**全部** Apple 夜重新合成
+///（`AppleNightAssembler`：周期首尾相接与校准夜要看整段历史）；合成结果留在内存里，供同一次结算接着问的 `recovery` / `sleeps` 用。
+///
+/// - 日常（`recentCycles`）每次重读最近 72 小时：手表晚同步、Apple 事后修订分期都落在最近几夜；给结算的是最新的两个周期，
+///   与 WHOOP `/v2/cycle?limit=2` 同一形状（进行中的一个 + 刚闭合的上一个）。
+/// - 回填与追赶（`cyclePage` 等、`cycles(start:end:)`）按请求的窗读；同一个窗在本实例里只从 HealthKit 读一次，
+///   同一批的睡眠与恢复页从已合成的结果里取。
+/// - 没有分页（HealthKit 在本机，没有限流）：每页一次给完，`nextToken` 恒 nil；锻炼恒空（Apple 锻炼用时现查，不落库）。
+/// - WHOOP 专有的请求预算、流量闸与重新授权在 Apple 来源下不接（组合根不传）。
+public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
+
+    /// 日常读取往回重读的窗。
+    public static let recentWindow: TimeInterval = 72 * 3_600
+
+    private let health: any AppleNightReading
+    private let store: VitalsStore
+    private let now: @Sendable () -> Date
+    private var assembled = AssembledNights.empty
+    /// 本实例已经从 HealthKit 读过的回填窗（开始 → 结束）。
+    private var readWindows: [Range<Date>] = []
+
+    public init(health: any AppleNightReading, store: VitalsStore, now: @escaping @Sendable () -> Date) {
+        self.health = health
+        self.store = store
+        self.now = now
+    }
+
+    // MARK: - WhoopReading（日常结算与追赶）
+
+    public func recentCycles() async throws -> [CycleRecord] {
+        let current = now()
+        try await read(from: current.addingTimeInterval(-Self.recentWindow), to: current, force: true)
+        return Array(assembled.cycles.suffix(2))
+    }
+
+    public func recovery(forCycle cycleID: CycleID) async throws -> RecoveryRecord? {
+        assembled.recoveries[cycleID]
+    }
+
+    public func sleeps(start: Date, end: Date?) async throws -> [SleepRecord] {
+        assembled.sleeps.filter { Self.contains($0.start, from: start, to: end) }
+    }
+
+    public func cycles(start: Date, end: Date?) async throws -> [CycleRecord] {
+        try await read(from: start, to: end ?? now(), force: false)
+        return assembled.cycles.filter { Self.contains($0.start, from: start, to: end) }
+    }
+
+    public func workouts(start: Date, end: Date?) async throws -> [WhoopWorkoutRecord] { [] }
+
+    // MARK: - WhoopBackfillReading（首次回填）
+
+    public func cyclePage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<CycleRecord> {
+        try await read(from: start, to: end, force: false)
+        return WhoopPage(records: assembled.cycles.filter { Self.contains($0.start, from: start, to: end) }, nextToken: nil)
+    }
+
+    public func sleepPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<SleepRecord> {
+        try await read(from: start, to: end, force: false)
+        return WhoopPage(records: assembled.sleeps.filter { Self.contains($0.start, from: start, to: end) }, nextToken: nil)
+    }
+
+    public func recoveryPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<RecoveryRecord> {
+        try await read(from: start, to: end, force: false)
+        let cycles = Set(assembled.cycles.filter { Self.contains($0.start, from: start, to: end) }.map(\.cycleID))
+        let records = assembled.recoveries.keys.sorted { $0.rawValue < $1.rawValue }
+            .filter { cycles.contains($0) }
+            .compactMap { assembled.recoveries[$0] }
+        return WhoopPage(records: records, nextToken: nil)
+    }
+
+    public func workoutPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<WhoopWorkoutRecord> {
+        WhoopPage(records: [], nextToken: nil)
+    }
+
+    // MARK: - 内部
+
+    /// 读 HealthKit 的 `[from, to)` → 按内容幂等落库 → 从库里全部 Apple 夜重新合成。`force == false` 且这个窗已读过时跳过 HealthKit、
+    /// 只在还没合成过时从库合成一次。
+    private func read(from: Date, to: Date, force: Bool) async throws {
+        let covered = readWindows.contains { $0.lowerBound <= from && to <= $0.upperBound }
+        if !force && covered && !assembled.cycles.isEmpty { return }
+        if !force && covered {
+            assembled = AppleNightAssembler.assemble(try await store.appleNights(from: .distantPast, to: .distantFuture))
+            return
+        }
+        let current = now()
+        let upper = min(to, current)
+        if from < upper {
+            for night in try await health.appleNights(from: from, to: upper, now: current) {
+                _ = try await store.ingest(appleNight: night, fetchedAt: current)
+            }
+            if !force { readWindows.append(from..<upper) }
+        }
+        assembled = AppleNightAssembler.assemble(try await store.appleNights(from: .distantPast, to: .distantFuture))
+    }
+
+    private static func contains(_ date: Date, from: Date, to: Date?) -> Bool {
+        date >= from && (to.map { date < $0 } ?? true)
+    }
+}

@@ -82,6 +82,8 @@ public actor TriggerHub {
     private let coordinator: any SettlementPerforming
     private let scene: SceneService
     private let health: HealthKitSource
+    /// 夜间来源（阶段 7 车道 I Task 32）：睡眠观察者按它判「来源最近写过睡眠」。
+    private let nightSource: NightSource
     private let focus: FocusSessionService?
     private let now: @Sendable () -> Date
     private let backfill: BackfillRun?
@@ -124,11 +126,13 @@ public actor TriggerHub {
         actionTimeout: TimeInterval = AppCoreConstants.Action.stepTimeout,
         insights: InsightsService? = nil,
         insightsTimeout: TimeInterval = AppCoreConstants.Reports.stepTimeout,
-        gate: PipelineGate? = nil
+        gate: PipelineGate? = nil,
+        nightSource: NightSource = .whoop
     ) {
         self.coordinator = coordinator
         self.scene = scene
         self.health = health
+        self.nightSource = nightSource
         self.focus = focus
         self.now = now
         self.backfill = backfill
@@ -221,13 +225,13 @@ public actor TriggerHub {
     private func sleepObserverFired() async {
         let recent: Bool
         do {
-            recent = try await health.hasRecentWhoopSleepWrite(within: Self.sleepWriteWindow, now: now())
+            recent = try await health.hasRecentSleepWrite(nightSource: nightSource, within: Self.sleepWriteWindow, now: now())
         } catch {
             logger.error("睡眠观察者过滤失败，不结算：\(String(describing: error), privacy: .public)")
             return
         }
         guard recent else {
-            logger.notice("睡眠观察者交付但 12 小时内无 WHOOP 写入（手表小睡或旧数据），不结算")
+            logger.notice("睡眠观察者交付但 12 小时内夜间来源没写过睡眠（别的来源、小睡或旧数据），不结算")
             return
         }
         await gated("睡眠观察者") { pass in

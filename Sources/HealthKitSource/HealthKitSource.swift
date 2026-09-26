@@ -72,7 +72,7 @@ public actor HealthKitSource {
 
     /// 一个量的原始来源。补充量出错（锁屏除外）归空列表，见 `refreshSourceCache()`。
     private func enumerateSources(_ quantity: HealthQuantity) async throws -> [SourceDescriptor] {
-        guard quantity.isSupplementary else { return try await querying.sources(forQuantity: quantity) }
+        guard quantity.toleratesSourceErrors else { return try await querying.sources(forQuantity: quantity) }
         do {
             return try await querying.sources(forQuantity: quantity)
         } catch HealthSourceError.protectedDataUnavailable {
@@ -337,6 +337,22 @@ public actor HealthKitSource {
         return end >= now.addingTimeInterval(-within)
     }
 
+    /// 夜间来源最近 `within` 秒内写过睡眠（阶段 7 车道 I Task 32）：WHOOP 来源同 `hasRecentWhoopSleepWrite`；Apple Watch 来源 =
+    /// 手表自己写的 `sleepAnalysis` 样本里最晚的 `endDate ≥ now − within`（WHOOP 与第三方写的不算）。
+    public func hasRecentSleepWrite(nightSource: NightSource, within: TimeInterval, now: Date) async throws -> Bool {
+        switch nightSource {
+        case .whoop:
+            return try await hasRecentWhoopSleepWrite(within: within, now: now)
+        case .appleWatch:
+            let watches = try await querying.sources(forCategory: .sleepAnalysis).filter { SourceAllowlist.classify($0) == .appleWatch }
+            guard !watches.isEmpty,
+                  let end = try await querying.latestSampleEnd(category: .sleepAnalysis, allowedSources: watches) else {
+                return false
+            }
+            return end >= now.addingTimeInterval(-within)
+        }
+    }
+
     // MARK: - 年龄引擎的输入（阶段 3 Task 11）
 
     /// `[from, to)` 内 Apple Watch 的逐条 VO2 max 估计（mL/kg/min），按时刻升序；没有手表来源时空数组。
@@ -473,6 +489,83 @@ public actor HealthKitSource {
             starts.append(day)
         }
         return starts
+    }
+
+    // MARK: - Apple 夜间来源（阶段 7 车道 I Task 30）
+
+    /// 分期样本往 `from` 之前多读这么久：跨 `from` 的那一段睡眠要整段读进来才分得对段。
+    public static let appleNightLookback: TimeInterval = 18 * 3600
+    /// 起床后这段时间内有手表心率 → 手表已同步到起床之后（`AppleNightRecord.isSyncedAfterWake`，裁定 R-P7-I15）。
+    public static let syncProbeWindow: TimeInterval = 6 * 3600
+    /// 腕温样本不一定落在主睡眠区间内（手表每夜写一个值），前后各放宽这么久。
+    public static let wristTemperatureSlack: TimeInterval = 2 * 3600
+
+    /// `[from, to)` 内入睡、且在 `now` 之前已经醒来的 Apple 夜（主睡眠、小睡与夜间生理汇总），按入睡时刻升序。
+    /// 只读 Apple Watch 自己写的睡眠（WHOOP 与第三方写的不进，全局约束「不混源」）；没有这样的来源返回空数组。
+    /// 调用前要先 `refreshSourceCache()`（心率与各夜间量走来源缓存）。
+    public func appleNights(from: Date, to: Date, now: Date) async throws -> [AppleNightRecord] {
+        let sleepSources = try await querying.sources(forCategory: .sleepAnalysis)
+            .filter { SourceAllowlist.classify($0) == .appleWatch }
+        guard !sleepSources.isEmpty else { return [] }
+        let samples = try await querying.sleepStageSamples(
+            from: from.addingTimeInterval(-Self.appleNightLookback), to: min(to, now), allowedSources: sleepSources
+        )
+        let nights = SleepSessionBuilder.nights(from: SleepSessionBuilder.sessions(from: samples))
+            .filter { $0.main.start >= from && $0.main.start < to && $0.main.end <= now }
+        var records: [AppleNightRecord] = []
+        for night in nights {
+            records.append(try await appleNight(night, samples: samples, now: now))
+        }
+        return records
+    }
+
+    /// 一夜的汇总：主睡眠区间内的心率桶 → 睡眠 RHR；SDNN、RMSSD（有类型才有）、呼吸率、SpO2 取区间内样本，腕温前后放宽；
+    /// 起床后 6 小时内有手表心率算已同步；设备型号取主睡眠内睡眠样本最多的那个。
+    private func appleNight(_ night: NightSessions, samples: [SleepStageSample], now: Date) async throws -> AppleNightRecord {
+        let main = night.main
+        let buckets = try await heartRateBucketTable(from: main.start, to: main.end) ?? [:]
+        let sdnn = try await nightSamples(.heartRateVariabilitySDNN, from: main.start, to: main.end)
+        let rmssd = try await querying.rmssdSamples(from: main.start, to: main.end)?.map(\.value) ?? []
+        let respiratory = try await nightSamples(.respiratoryRate, from: main.start, to: main.end)
+        let temperature = try await nightSamples(
+            .appleSleepingWristTemperature,
+            from: main.start.addingTimeInterval(-Self.wristTemperatureSlack), to: main.end.addingTimeInterval(Self.wristTemperatureSlack)
+        )
+        let spo2 = try await nightSamples(.oxygenSaturation, from: main.start, to: main.end)
+        let probeEnd = min(now, main.end.addingTimeInterval(Self.syncProbeWindow))
+        var synced = false
+        if probeEnd > main.end {
+            let after = try await heartRateBucketTable(from: main.end, to: probeEnd) ?? [:]
+            synced = !after.isEmpty
+        }
+        let products = samples
+            .filter { $0.stage.isAsleep && $0.start >= main.start && $0.end <= main.end }
+            .compactMap(\.sourceProductType)
+        return AppleNightRecord(
+            cycleID: AppleNightRecord.cycleID(anchorDay: night.anchorDay), main: main, naps: night.naps,
+            sleepRHR: AppleNightPhysiology.sleepRestingHeartRate(bucketMeans: buckets.keys.sorted().compactMap { buckets[$0] }),
+            heartBucketCount: buckets.count,
+            hrvRMSSD: AppleNightPhysiology.hrvMilliseconds(samples: rmssd), rmssdSampleCount: rmssd.count,
+            hrvSDNN: AppleNightPhysiology.hrvMilliseconds(samples: sdnn), sdnnSampleCount: sdnn.count,
+            respiratoryRate: AppleNightPhysiology.respiratoryRate(samples: respiratory),
+            wristTemperatureCelsius: AppleNightPhysiology.wristTemperature(samples: temperature),
+            spo2Percentage: AppleNightPhysiology.spo2Percentage(fractions: spo2),
+            watchProductType: Self.mostCommon(products),
+            isSyncedAfterWake: synced, fetchedAt: now
+        )
+    }
+
+    /// 一个 Apple 夜间量在区间内的逐条样本值；没有手表来源为空数组。
+    private func nightSamples(_ quantity: HealthQuantity, from: Date, to: Date) async throws -> [Double] {
+        let allowed = try allowedSources(for: quantity)
+        guard !allowed.isEmpty else { return [] }
+        return try await querying.samples(quantity: quantity, from: from, to: to, allowedSources: allowed).map(\.value)
+    }
+
+    /// 出现最多的值；并列取字典序最小的（确定性）。空为 nil。
+    static func mostCommon(_ values: [String]) -> String? {
+        let counts = Dictionary(values.map { ($0, 1) }, uniquingKeysWith: +)
+        return counts.keys.sorted().max { (counts[$0] ?? 0) < (counts[$1] ?? 0) }
     }
 
     // MARK: - 私有

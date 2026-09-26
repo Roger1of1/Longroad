@@ -25,6 +25,13 @@ struct HealthReadRegistryTests {
         .walkingHeartRateAverage: ("walking heart rate", "步行心率"),
         .heartRateRecoveryOneMinute: ("heart rate recovery", "心率恢复"),
         .pushCount: ("wheelchair pushes", "轮椅推动次数"),
+        // 阶段 7 车道 I Task 30：Apple 夜间来源的六项（只在夜间来源为 Apple Watch 时申请）。
+        .heartRateVariabilitySDNN: ("heart rate variability", "心率变异性"),
+        .respiratoryRate: ("respiratory rate", "呼吸率"),
+        .oxygenSaturation: ("blood oxygen", "血氧"),
+        .appleSleepingWristTemperature: ("wrist temperature", "腕温"),
+        .activeEnergyBurned: ("active energy", "活动能量"),
+        .physicalEffort: ("physical effort", "体能消耗"),
     ]
     private static let summarizedBeforePhase7: Set<HealthReadItem> = [
         .menstrualFlow, .appleStandTime, .walkingSpeed, .vo2Max, .restingHeartRate,
@@ -44,9 +51,9 @@ struct HealthReadRegistryTests {
         return (try value("en"), try value("zh-Hans"))
     }
 
-    @Test("查询层的每个量与类别都在读项表里（能查的就一定申请过）；阶段 7 的三个新量与轮椅使用在表里")
+    @Test("查询层的每个量与类别都在读项表里（能查的就一定申请过；Apple 夜间来源的量在 Apple 来源下）；阶段 7 的三个新量与轮椅使用在表里")
     func everyQueryableTypeIsRequested() {
-        let requested = HealthReadItem.requested(for: nil)
+        let requested = HealthReadItem.requested(for: nil, nightSource: .appleWatch)
         for quantity in HealthQuantity.allCases {
             #expect(requested.contains { $0.quantity == quantity }, "\(quantity) 没有申请读权限")
         }
@@ -64,9 +71,18 @@ struct HealthReadRegistryTests {
         #expect(HealthReadAudience.femaleProfile.includes(.female))
         #expect(!HealthReadAudience.femaleProfile.includes(.male), "男性档案不申请只对女性的读项")
         #expect(!HealthReadAudience.femaleProfile.includes(nil), "性别未知时不申请只对女性的读项")
-        #expect(HealthReadItem.allCases.allSatisfy { $0.audience == .everyone }, "生殖健康三类推迟（R-P7-G1），还没有女性专属读项")
+        #expect(!HealthReadItem.allCases.contains { $0.audience == .femaleProfile }, "生殖健康三类还没加，没有女性专属读项")
+        // 车道 I Task 30：Apple 夜间来源的六项只在夜间来源为 Apple Watch 时申请；WHOOP 用户的授权页不变。
+        let appleNight = HealthReadItem.allCases.filter { $0.audience == .appleWatchNights }
+        let appleNightQuantities = appleNight.compactMap { $0.quantity }
+        let allAppleNight = appleNightQuantities.allSatisfy { $0.isAppleNight }
+        #expect(allAppleNight && appleNight.count == 6 && appleNightQuantities.count == 6)
+        #expect(HealthReadAudience.appleWatchNights.includes(nil, nightSource: .appleWatch))
+        #expect(!HealthReadAudience.appleWatchNights.includes(.female))
+        let everyone = HealthReadItem.allCases.filter { $0.audience == .everyone }
         for sex in [Sex?.none, .male, .female] {
-            #expect(HealthReadItem.requested(for: sex) == HealthReadItem.allCases)
+            #expect(HealthReadItem.requested(for: sex) == everyone)
+            #expect(HealthReadItem.requested(for: sex, nightSource: .appleWatch) == HealthReadItem.allCases)
             #expect(HealthReadItem.additions(for: sex).isEmpty)
         }
     }

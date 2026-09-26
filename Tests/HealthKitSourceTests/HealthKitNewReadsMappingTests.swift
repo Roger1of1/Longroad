@@ -65,8 +65,9 @@ struct HealthKitNewReadsMappingTests {
     func readItemsMapToDistinctHealthKitTypes() {
         let types = HealthReadItem.allCases.map(\.objectType)
         #expect(Set(types).count == HealthReadItem.allCases.count)
-        let requested = HealthReadItem.objectTypes(for: nil)
-        #expect(requested.count == HealthReadItem.allCases.count)
+        let requested = HealthReadItem.objectTypes(for: nil, nightSource: .appleWatch)
+        #expect(requested.count == HealthReadItem.allCases.count + (HealthKitQuerying.rmssdType == nil ? 0 : 1))
+        #expect(HealthReadItem.objectTypes(for: nil).count == HealthReadItem.requested(for: nil).count)
         #expect(requested.contains(HKCharacteristicType(.wheelchairUse)))
         #expect(requested.contains(HKQuantityType(.walkingHeartRateAverage)))
         #expect(requested.contains(HKQuantityType(.heartRateRecoveryOneMinute)))
