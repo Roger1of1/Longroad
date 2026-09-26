@@ -232,7 +232,7 @@ struct AppleDailyIngestTests {
         let fetched = try await store.appleDailies(from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 48 * 3600))
         #expect(fetched == [supplemented])
         #expect(try await store.observationCount(kind: .appleDaily, before: .distantFuture) == 1)
-        #expect(ObservationKind.allCases.map(\.rawValue) == ["cycle", "sleep", "recovery", "workout", "whoopWorkout", "appleDaily"])
+        #expect(ObservationKind.allCases.map(\.rawValue) == ["cycle", "sleep", "recovery", "workout", "whoopWorkout", "appleDaily", "appleNight"])
         #expect(VitalsStore.whoopPurgedObservationKinds.contains(.appleDaily))
     }
 }

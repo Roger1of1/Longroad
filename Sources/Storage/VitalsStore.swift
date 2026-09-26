@@ -97,6 +97,29 @@ public actor VitalsStore {
         )
     }
 
+    /// Apple Watch 的一夜（阶段 7 车道 I）。与 `ingest(appleDaily:fetchedAt:)` 同一套幂等：先比内容（除 `fetchedAt` 外全部字段），
+    /// 没变 `.unchanged`；变了（手表晚同步、样本补齐）才用本次的 `appleNight.fetchedAt` 当版本戳覆盖并返回 `.replaced`。
+    public func ingest(appleNight: AppleNightRecord, fetchedAt: Date) throws -> IngestOutcome {
+        let externalID = appleNight.cycleID.rawValue
+        let existing = try findObservation(kind: .appleNight, externalID: externalID)
+        if let existing {
+            do {
+                let stored = try Self.decoder.decode(AppleNightRecord.self, from: existing.payload)
+                if stored.hasSameMeasurements(as: appleNight) { return .unchanged }
+            } catch {
+                logger.error(
+                    "appleNight \(externalID, privacy: .private(mask: .hash)) 的既有载荷无法解码，按新内容覆盖：\(String(describing: error), privacy: .public)"
+                )
+            }
+        }
+        return try upsertObservation(
+            kind: .appleNight, externalID: externalID,
+            record: appleNight, observedAt: appleNight.main.start,
+            sourceUpdatedAt: appleNight.fetchedAt, fetchedAt: fetchedAt,
+            existing: existing
+        )
+    }
+
     // MARK: - 读取
 
     public func cycles(from: Date, to: Date) throws -> [CycleRecord] {
@@ -150,6 +173,12 @@ public actor VitalsStore {
     public func appleDailies(from: Date, to: Date) throws -> [AppleDailyRecord] {
         decode(AppleDailyRecord.self, from: try observations(kind: .appleDaily, from: from, to: to))
             .sorted { $0.windowStart < $1.windowStart }
+    }
+
+    /// `[from, to)` 内主睡眠入睡落在其中的 Apple 夜，按入睡时刻升序（阶段 7 车道 I；`AppleNightAssembler` 消费）。
+    public func appleNights(from: Date, to: Date) throws -> [AppleNightRecord] {
+        decode(AppleNightRecord.self, from: try observations(kind: .appleNight, from: from, to: to))
+            .sorted { ($0.main.start, $0.cycleID.rawValue) < ($1.main.start, $1.cycleID.rawValue) }
     }
 
     /// 一批周期的 recovery，按 cycleID 键控，**一次** fetch；没有记录的周期不在字典里。
