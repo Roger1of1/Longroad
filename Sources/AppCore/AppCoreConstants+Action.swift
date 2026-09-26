@@ -66,5 +66,12 @@ extension AppCoreConstants {
         // 检测器通知（急性红色）、迟到补填与周任务都会跟着挂住，且服务的串行队列之后每一次都排在它后面。5 s 是正常耗时的数倍，
         // 又只占 BG 30 s 窗口的一小段（与 `Background.backfillTimeout` 8 s 同一量级）。
         public static let stepTimeout: TimeInterval = 5
+
+        // MARK: 只戴 Apple Watch 的睡眠需求（阶段 7 车道 I T35）
+
+        /// Apple 夜没有 WHOOP 的 `sleepNeeded`：C（睡眠债）的需求改用个人近这么多夜（不含当夜）的 TST 中位。计划 T35 给的值，校准清单另列。
+        public static let personalSleepNeedWindowNights = 28
+        /// 窗内有 TST 的夜少于这个数就不给需求（C 不评估），与 28 日入睡中位的「≥ 14」同一门槛。
+        public static let personalSleepNeedMinimumNights = 14
     }
 }
