@@ -3,7 +3,7 @@ import SceneEngine
 import VitalsCore
 
 /// HR_base 的三级回退（规格 10.4「白天基线」）：过去 14 天白天窗内步数 = 0 的桶的心率中位数；**不足 14 天**（有心率的当地日
-/// 不满 14 个）用 7 天窗；不足 7 天用 WHOOP 睡眠 RHR + 8 bpm；连 RHR 都没有 → nil。每一级还要静止桶 ≥
+/// 不满 14 个）用 7 天窗；不足 7 天用睡眠 RHR + 8 bpm（WHOOP 或 Apple 合成的夜，来源无关；车道 I T35）；连 RHR 都没有 → nil。每一级还要静止桶 ≥
 /// `SceneConstants.Activity.Baseline.windowMinimumBuckets`（Task 7 裁定），不够也退下一级。
 /// 「白天窗」= 不落在任何睡眠记录（含小睡）区间内的桶。纯函数。
 public enum HeartRateBaselineResolver {

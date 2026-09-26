@@ -90,7 +90,7 @@
    - **T32 的已知缺口**（留给后续任务，别当成已做）：① 设置里没有「换夜间来源」的入口；已有 Apple 历史的人再连 WHOOP 不会自动换（R-P7-I10 的有意选择），要等设置入口（随 T35 或单列）。② 明确换来源时库里两种周期并存，引擎、年龄、报告都读全部周期——换来源那一夜的 `hardwareChanged` 与按来源过滤还没做（计划 T32 测试清单「换来源」一条）。③ `AppleNightAssembler` 的 `deviceChanges`（换表）还没接进 `FeatureRowBuilder` 的硬件更换（T33）。④ UI 仍按 WHOOP 写（「WHOOP 未连接」提示等），T35 / 阶段 6 UI 改。⑤ iOS 27 的「有限历史」`earliestAuthorizedSampleDate` 没接（SDK 26.2 没有这个符号）。⑥ 14:00 临时结算、`corrected` 走的是协调器现有逻辑（Apple 记录的 `updatedAt` = 该夜观测的落库时刻，内容变了才变），没有单独的 Apple 测试。
    - 已知坑（写测试时）：`#expect(a == 7 * 3_600)` 这种右边是纯整数字面量算式的，宏把两边分开求值，右边按 `Int` 算、与左边的 `Double` 比较恒为假——写成 `7.0 * 3_600`。
    - 已知坑（写测试时）：Swift Testing 的 `#expect` 里不能用键路径当谓词（`allSatisfy(\.x)`、`contains(where: \.x)`），宏展开会报「call can throw」，改成闭包或先算出结果。
-   - **T36 / T35 的已知缺口**：没有结算时字幕沿用「等今晨数据」句（没有专门的「第一晚」文案，阶段 6 UI 定）；`FocusSessionService`、`TriggerHub` 里 catch `noSettlement` 的分支成了死代码（无害，留着）；TRAINING 标签与动作 D 的 strain P90 在 Apple 下没有来源（等 T33b 的 `daytimeLoad`）；Insights 的 HRV 信号质量（慢波 < 30 分）对 Apple 仍按 WHOOP 规则判（T35 其余）。
+   - **T36 / T35 的已知缺口**：没有结算时字幕沿用「等今晨数据」句（没有专门的「第一晚」文案，阶段 6 UI 定）；`FocusSessionService`、`TriggerHub` 里 catch `noSettlement` 的分支成了死代码（无害，留着）；TRAINING 标签与动作 D 的 strain P90 在 Apple 下没有来源（等 T33b 的 `daytimeLoad`）。T35 其余（2026-09-26 盘点）：Insights 的 HRV 质量慢波一条已只对 WHOOP（`52acf10`）；睡眠时长带、动作 C 的睡眠需求已按个人 28 夜中位；实验的饮酒调节项在没有 journal 时本来就不出（按缺失）；场景的「睡眠 RHR + 8」回退本来就读行里的睡眠 RHR，与来源无关（只改了注释）。**剩下的都要 `FeatureRow` 的新字段**：`daytimeLoad`（TRAINING、动作 D、实验的 TRAINING 调节项）与 `hrvSampleCount`（Insights 的 HRV 质量按样本数），随 T33b 一起加；AgeEngine 的 `dataNotes` 标来源（计划草图里的字段，AgeEngine 现在没有这个输出，随 T35 收尾定形状）。
    - 回放节号：第 20、21 节预留给 T11、T12（R-P7-H6），车道 I 用第 23（T29 现行，`replay-results-p7-29`）、24（T33a，`p7-33`）、25 节（T33c 诊断，`p7-33c`）；中断车道若也占了 23，合入时按合入顺序重排节号（标记按任务号，不会撞）。
 
 ## 6. 给 owner：把 Mac 上的进度推到 GitHub
