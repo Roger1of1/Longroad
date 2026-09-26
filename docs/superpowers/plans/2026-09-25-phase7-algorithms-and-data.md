@@ -1658,6 +1658,8 @@ public actor UserStateTagService { public func begin(kind: UserStateKind, on: Da
 - **执行口径（2026-09-26 云端补，先于任何 T15 回放提交；裁定 R-P7-H8）**：
   - **SpO₂ 降幅**：d_t = 当夜 SpO₂ 的滞后稳健基线中心（`RobustBaseline.assess` 对 SpO₂ 的辅助基线，与急性层同一窗与同一剔除集）− 当夜 SpO₂；基线不可用或当夜没有 SpO₂
     的行**不可判**。RHR z = 急性层当夜的睡眠 RHR 基线 z（同一个 `RobustBaseline`）；缺它的行也不可判。
+    （实现时的澄清，2026-09-26、仍先于任何 T15 回放：判定在引擎之前跑，刻度与下限取 `AcuteTuning.production`，但急性激活日集合取空——
+    拿不到引擎状态；档案选项取 `BaselineOptions.forProfile`。见 `Ingestion/AltitudeDetector`。）
   - **合格夜**：可判且 d_t ≥ D 且 RHR z ≥ R。**起段**：连续 K 个可判行都合格（不可判的行跳过、不打断也不计数）→ 从这 K 行的第一行起打 ALTITUDE；
     **续段**：之后每个可判行只看 d_t ≥ 1.5 点（不再要求 RHR z）；第一次 d_t < 1.5 的那一行**仍打**（「回落后再 1 夜」），其后结束；不可判的行在段内不打、不结束段。
     一段结束后，下一段要重新满足起段条件。
