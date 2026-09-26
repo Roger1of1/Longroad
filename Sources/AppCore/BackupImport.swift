@@ -21,6 +21,7 @@ public enum BackupImport {
     private static let logger = Logger(subsystem: "com.longroad.app", category: "backup")
 
     /// 见类型注释。拒绝时（删除进行中、在飞的流水线挂住）什么都没写，抛 `PipelineMaintenanceRefusal`；表导入的错误原样抛出。
+    /// 给医生 / 教练的导出文件（`WellnessExportFile`）不是备份：抛 `WellnessExportFile.NotABackup`，什么都没写。
     /// 重放失败不让整次导入失败（`ImportReplay` 自己退回删快照；连删快照也失败只记日志）。
     public static func run(
         _ envelope: ExportEnvelope,
@@ -30,7 +31,9 @@ public enum BackupImport {
         adoptRestoredState: @Sendable (AppStateRestore) async -> Void,
         engine: @Sendable () async -> (any EngineRunning)?
     ) async throws -> (summary: ImportSummary, appState: AppStateRestore?) {
-        try await gate.performLocalMaintenance {
+        // 给医生 / 教练的导出文件与备份同一种加密格式，但不是备份（阶段 7 Task 24）：什么都不写，直接拒绝。
+        guard !WellnessExportFile.isWellnessExport(envelope) else { throw WellnessExportFile.NotABackup() }
+        return try await gate.performLocalMaintenance {
             let summary = try await store.importEnvelope(envelope)
             let restore = envelope.appState.map { AppStateBackup.restore($0, into: defaults) }
             // 备份可能带进旧版本算的每日报告：忘掉「查过历史的版本」记号，下次补齐再查一次（阶段 7 Task 19 风险名单审查第 7 条）。

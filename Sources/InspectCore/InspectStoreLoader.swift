@@ -157,6 +157,10 @@ public enum InspectStoreLoader {
         let reports = reportEvents.keys.sorted().compactMap { DailyReportLog.reports(in: reportEvents[$0] ?? []).last }
             .sorted { ($0.day, $0.cycleID.rawValue) < ($1.day, $1.cycleID.rawValue) }
         let shownCycles = Set(try await store.events(kind: ReportShown.eventKind).map(\.cycleID)).count
+        var digests: [Int: WeeklyDigest] = [:]
+        for event in try await store.events(kind: WeeklyDigest.eventKind) {
+            if let digest = try? CanonicalJSON.decode(WeeklyDigest.self, from: event.detail) { digests[digest.weekIndex] = digest }
+        }
 
         return InspectDataset(
             cycles: FeatureRowBuilder.sortedByStart(cycles),
@@ -175,7 +179,8 @@ public enum InspectStoreLoader {
             activityEvents: activities,
             dailyReports: reports,
             dailyReportEventCounts: reportEvents.mapValues(\.count),
-            reportShownCycles: shownCycles
+            reportShownCycles: shownCycles,
+            weeklyDigests: digests.keys.sorted().compactMap { digests[$0] }
         )
     }
 

@@ -91,5 +91,40 @@ struct DataProductSectionTests {
         let dataset = try await InspectStoreLoader.load(from: store, source: .inMemory)
         let section = DataProductSection.render(InspectAnalysis(dataset: dataset, options: InspectOptions(includesForecastSweep: false)))
         #expect(section.contains("库里还没有 `dailyReport` 事件"))
+        #expect(section.contains("库里还没有 `weeklyDigest` 事件"))
+    }
+
+    @Test("第 12 节：周报 v2——每周取最后一份；各话题出现的周数、第一句的判定、推送那条在第二句的周数，只列次数与占比")
+    func weeklyDigests() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let days = LocalDay(year: 2026, month: 9, day: 14)...LocalDay(year: 2026, month: 9, day: 20)
+        let trend = DigestSentence(topic: .meaningfulTrends, verdict: .changed(
+            metric: .hrv, direction: .lower, magnitude: 9, unit: .percent, weeks: 8
+        ))
+        let stale = WeeklyDigest(weekIndex: 350, days: days, sentences: [
+            DigestSentence(topic: .weekVersusMonth, verdict: .insufficientData(metric: .hrv)),
+        ], pushedFindingKey: nil, charts: [])
+        let latest = WeeklyDigest(weekIndex: 350, days: days, sentences: [
+            DigestSentence(topic: .weekVersusMonth, verdict: .notEnoughChangeToCall(metric: .hrv)), trend,
+            DigestSentence(topic: .oneSuggestion, verdict: .suggestion(.keepGoing)),
+        ], pushedFindingKey: "longTerm.lnRMSSD.worsening", charts: [.hrv])
+        let other = WeeklyDigest(weekIndex: 351, days: days, sentences: [
+            DigestSentence(topic: .weekVersusMonth, verdict: .changed(metric: .steps, direction: .higher, magnitude: 1_200, unit: .steps, weeks: 2)),
+        ], pushedFindingKey: nil, charts: [.steps])
+        for (index, digest) in [stale, latest, other].enumerated() {
+            try await store.appendEvent(
+                cycleID: "", kind: WeeklyDigest.eventKind, detail: try CanonicalJSON.encode(digest),
+                at: Date(timeIntervalSince1970: Double(index) * 60)
+            )
+        }
+        let dataset = try await InspectStoreLoader.load(from: store, source: .inMemory)
+        #expect(dataset.weeklyDigests == [latest, other])
+        let section = DataProductSection.render(InspectAnalysis(dataset: dataset, options: InspectOptions(includesForecastSweep: false)))
+        #expect(section.contains("周报 2 周（每周最后一份）；平均 2.0 句。"))
+        #expect(section.contains("| 有「meaningfulTrends」 | 1（50%） |"))
+        #expect(section.contains("| 第一句「变化不够判断」 | 1（50%） |"))
+        #expect(section.contains("| 第一句说了变化 | 1（50%） |"))
+        #expect(section.contains("| 带推送的周里推送那条在第二句 | 1（100%） |"))
+        #expect(!section.contains("1200") && !section.contains("bpm"), "只列比例与次数")
     }
 }

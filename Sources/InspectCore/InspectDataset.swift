@@ -42,6 +42,8 @@ public struct InspectDataset: Sendable {
     public let dailyReportEventCounts: [String: Int]
     /// 记过「档上过屏」的周期数（`dailyReportShown`）。
     public let reportShownCycles: Int
+    /// 阶段 7 Task 24：每一周此刻有效的周报 v2（`weeklyDigest` 事件里同一周的最后一条），按周序号升序。
+    public let weeklyDigests: [WeeklyDigest]
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -50,9 +52,11 @@ public struct InspectDataset: Sendable {
         rawCounts: [String: Int], storedSnapshot: StoredSnapshot?, source: StoreSource,
         settings: InspectSettings = .notProvided,
         ageWeeklyEvents: [AgeWeeklyEvent] = [], activityEvents: [ActivityEquivalentsEvent] = [],
-        dailyReports: [DailyReport] = [], dailyReportEventCounts: [String: Int] = [:], reportShownCycles: Int = 0
+        dailyReports: [DailyReport] = [], dailyReportEventCounts: [String: Int] = [:], reportShownCycles: Int = 0,
+        weeklyDigests: [WeeklyDigest] = []
     ) {
         self.dailyReports = dailyReports
+        self.weeklyDigests = weeklyDigests
         self.dailyReportEventCounts = dailyReportEventCounts
         self.reportShownCycles = reportShownCycles
         self.cycles = cycles

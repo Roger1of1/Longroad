@@ -6,7 +6,8 @@ import VitalsCore
 
 /// 第 12 节「数据产品分布」（阶段 7 Task 19；实机第 34 项、校准清单第 48、49 条）：手机上真实落下的每日报告（每个周期最后一条）里——
 /// haze 全 / 部分 / 清的天数占比、置信三档占比（在有准备度的天里）、显示档 ≠ 持续档的天数占比与按原因分、修订次数与原因、
-/// 每个周期平均几条报告事件、记过上屏的周期数；各指标近 12 个月图表序列的覆盖率与摘要判定（Task 23，用本机全量重放的输出按库重建）。
+/// 每个周期平均几条报告事件、记过上屏的周期数；各指标近 12 个月图表序列的覆盖率与摘要判定（Task 23，用本机全量重放的输出按库重建）；
+/// 周报 v2 各句的出现率、第一句「变化不够判断」与「数据还不够」的比例、推送那条在第二句的周数（Task 24，校准清单第 70、71 条）。
 /// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。T20–T25 往这一节加行。
 enum DataProductSection {
 
@@ -18,6 +19,8 @@ enum DataProductSection {
             lines.append("库里还没有 `dailyReport` 事件（阶段 7 之前的库，或还没结算过）。")
             lines.append("")
             lines.append(contentsOf: seriesBlock(analysis))
+            lines.append("")
+            lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
             return lines.joined(separator: "\n")
         }
         let total = Double(reports.count)
@@ -65,7 +68,37 @@ enum DataProductSection {
         lines.append(revisions.render())
         lines.append("")
         lines.append(contentsOf: seriesBlock(analysis))
+        lines.append("")
+        lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
         return lines.joined(separator: "\n")
+    }
+
+    /// 周报 v2（Task 24）：每周此刻有效的一份里，各话题出现的周数、第一句的判定、推送那条在不在第二句（不变式：带推送的周应当 100%）。
+    static func digestBlock(_ digests: [WeeklyDigest]) -> [String] {
+        var lines = ["### 周报 v2：各句的出现率（校准清单第 70、71 条）", ""]
+        guard !digests.isEmpty else {
+            lines.append("库里还没有 `weeklyDigest` 事件。")
+            return lines
+        }
+        let total = Double(digests.count)
+        func share(_ count: Int, of whole: Double) -> String {
+            "\(count)（\(InspectFormat.percent(Double(count) / max(whole, 1)))）"
+        }
+        lines.append("周报 \(digests.count) 周（每周最后一份）；平均 \(InspectFormat.number(Double(digests.map(\.sentences.count).reduce(0, +)) / total, 1)) 句。")
+        lines.append("")
+        var table = MarkdownTable(["项", "周数（占比）"])
+        for topic in DigestTopic.allCases {
+            table.append(["有「\(topic.rawValue)」", share(digests.filter { $0.sentences.contains { $0.topic == topic } }.count, of: total)])
+        }
+        func firstIs(_ match: (DigestVerdict) -> Bool) -> Int { digests.filter { $0.sentences.first.map { match($0.verdict) } ?? false }.count }
+        table.append(["第一句说了变化", share(firstIs { if case .changed = $0 { true } else { false } }, of: total)])
+        table.append(["第一句「变化不够判断」", share(firstIs { if case .notEnoughChangeToCall = $0 { true } else { false } }, of: total)])
+        table.append(["第一句「数据还不够」", share(firstIs { if case .insufficientData = $0 { true } else { false } }, of: total)])
+        let pushed = digests.filter { $0.pushedFindingKey != nil }
+        let second = pushed.filter { $0.sentences.count >= 2 && $0.sentences[1].topic == .meaningfulTrends }
+        table.append(["带推送的周里推送那条在第二句", share(second.count, of: Double(pushed.count))])
+        lines.append(table.render())
+        return lines
     }
 
     /// 各指标近 12 个月的图表序列（实机第 34 项「序列覆盖」）：窗 = 库里最后一夜往前 365 天；带与离群按本机全量重放的输出

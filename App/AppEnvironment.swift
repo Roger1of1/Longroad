@@ -136,6 +136,8 @@ final class AppEnvironment {
     /// 周任务（阶段 4 Task 10：实验周分析与生命周期；Task 11：精神预报校准）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
     /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。
     @ObservationIgnored let weeklyJobs: WeeklyJobRunner
+    /// 此刻这一代的数据产品服务（阶段 7 Task 24）：周报的周任务只建一次，从这里取随档案重建的服务。
+    @ObservationIgnored let insightsSlot: InsightsServiceSlot
     /// 检测器通知的协调器（阶段 4 Task 12）：随引擎服务重建；档案缺失时 nil。
     @ObservationIgnored private(set) var notificationCoordinator: NotificationCoordinator?
     /// 急性红色的日上限（规格 7.4 ≤ 1 条 / 日）：只建一次，计数在 App Group。
@@ -228,11 +230,15 @@ final class AppEnvironment {
         )
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
         acuteGate = AcuteNotificationGate(defaults: defaults, now: now, calendar: calendar)
+        let insightsSlot = InsightsServiceSlot()
+        self.insightsSlot = insightsSlot
         weeklyJobs = WeeklyJobRunner(
             defaults: defaults, now: now, calendar: calendar,
             jobs: [
                 ExperimentAnalysisJob(store: store, defaults: defaults, calendar: calendar, now: now),
                 ForecastCalibrationJob(store: store, defaults: defaults, calendar: calendar, now: now),
+                // 阶段 7 Task 24：周报 v2（上一周；排在实验周分析之后，上一周的实验结论已算好）。
+                WeeklyDigestJob(insights: { insightsSlot.current }, calendar: calendar),
             ]
         )
         // 阶段 5 收尾（R-P5-B16）：数据删除的墓碑与写入栅栏先建——场景服务（不经闸的会话写入）与数据删除服务共用这一个栅栏。
@@ -843,6 +849,7 @@ final class AppEnvironment {
         engine = nil
         coordinator = nil
         notificationCoordinator = nil
+        insightsSlot.set(nil)
         hub = nil
         backgroundRefresh = nil
         profile = nil
@@ -869,6 +876,7 @@ final class AppEnvironment {
             engine = nil
             coordinator = nil
             notificationCoordinator = nil
+            insightsSlot.set(nil)
             hub = nil
             backgroundRefresh = nil
             logger.notice("档案缺性别或生日，引擎不启动")
@@ -926,6 +934,7 @@ final class AppEnvironment {
             store: store, engine: engine, preferences: defaults, now: now,
             baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
         )
+        insightsSlot.set(insights)
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },
