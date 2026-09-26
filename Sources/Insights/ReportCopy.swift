@@ -11,13 +11,14 @@ public enum ReportCopy {
 
     // MARK: - haze 原因
 
+    // 阶段 7 车道 I T35：不点名设备（WHOOP 与只戴 Apple Watch 共用一套句子）。
     public static let hazeAwaitingScore = LocalizedCopy(
-        en: "WHOOP hasn't scored last night yet, so today's reading is on hold",
-        zhHans: "WHOOP 还没给昨晚打分，今天的判断先等一等"
+        en: "Last night's data hasn't come in yet, so today's reading is on hold",
+        zhHans: "昨晚的数据还没到，今天的判断先等一等"
     )
     public static let hazeUnscorable = LocalizedCopy(
-        en: "WHOOP couldn't score last night, so there's no reading for today",
-        zhHans: "WHOOP 没能给昨晚打分，今天没有判断"
+        en: "Last night's data couldn't be scored, so there's no reading for today",
+        zhHans: "昨晚的数据没法评分，今天没有判断"
     )
     public static let hazeNoSleepRecord = LocalizedCopy(en: "No sleep was recorded last night", zhHans: "昨晚没有睡眠记录")
     public static let hazeTravelNotAssessed = LocalizedCopy(
