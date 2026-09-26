@@ -349,8 +349,14 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 规格 5.6：慢波睡眠 <30 分钟的夜 HRV 观测噪声方差 ×4；规格 5.7：user_calibrating 再 ×4；可叠加为 ×16。
     /// 慢波时长未知（睡眠字段缺失）按不足处理 —— 与 `SleepRecord.hrvNoiseMultiplier` 一致，宁可降权不可过信。
     public var hrvNoiseMultiplier: Double {
+        hrvNoiseMultiplier(nightSource: .whoop)
+    }
+
+    /// 同上，按夜间设备（阶段 7 车道 I T33a）：慢波规则只对 WHOOP——规格 5.6 的依据是 WHOOP 在慢波期测 HRV，Apple 的 RMSSD 与深睡分期
+    /// 没有这层关系；校准夜 ×4 两种设备都有。
+    public func hrvNoiseMultiplier(nightSource: NightSource) -> Double {
         var multiplier = 1.0
-        if (slowWaveTime ?? 0) < EngineParameters.minimumSlowWaveForReliableHRV {
+        if nightSource == .whoop, (slowWaveTime ?? 0) < EngineParameters.minimumSlowWaveForReliableHRV {
             multiplier *= EngineParameters.shortSlowWaveHRVNoiseVarianceMultiplier
         }
         if isCalibrating {

@@ -15,6 +15,8 @@ import VitalsCore
 /// | steps、standHours、sleepOnsetShift、totalSleepTime | level + indicator | 2 | — |
 /// | lnRMSSD 的长期层专用滤波器（R-F2，`longTermTrendSpec`） | trend + regression(3) | 5 | + fourier(2 阶) → 9 |
 ///
+/// 夜间设备为 Apple Watch 的档案（阶段 7 车道 I T33a）：lnRMSSD 与 sleepRHR 的回归块两列（没有 strain），维度各少 1。
+///
 /// 单位（R-4-7）：totalSleepTime 以分钟、sleepOnsetShift 以距正午的小时数为观测值，先验与噪声同单位。
 /// 纯函数，无状态，同一输入永远得到相同输出。
 public enum FeatureModelSpecs {
@@ -37,13 +39,13 @@ public enum FeatureModelSpecs {
             // 规格 5.1：局部水平 + 回归项，不含周内季节项（夜间 HRV 周内周期无发表证据）
             blocks = [
                 .level(discount: levelDiscount),
-                .regression(count: P.regressorCount, discount: P.regressionDiscount),
+                .regression(count: P.regressorCount(for: profile.nightSource), discount: P.regressionDiscount),
             ]
         case .sleepRHR:
             // 规格 7.2：睡眠 RHR 是长期层对象，用局部线性趋势替代局部水平；回归项同 lnRMSSD（规格 5.3）
             blocks = [
                 .trend(discount: P.trendDiscount),
-                .regression(count: P.regressorCount, discount: P.regressionDiscount),
+                .regression(count: P.regressorCount(for: profile.nightSource), discount: P.regressionDiscount),
             ]
         case .vo2Max, .walkingSpeed:
             // 规格 7.2：长期层对象，局部线性趋势
@@ -198,7 +200,7 @@ public enum FeatureModelSpecs {
                 variances.append(slopeSD * slopeSD)
             case .regression(let count, _):
                 // 规格 5.3 + R-4-3 的 β 先验。块长度与 β 表长度都来自 regressorCount；不一致是编程错误
-                let betas = P.betaPriors(for: key)
+                let betas = P.betaPriors(for: key, nightSource: profile.nightSource)
                 precondition(betas.count == count, "\(key.rawValue) 的 β 先验个数 \(betas.count) 与回归块维度 \(count) 不一致")
                 for beta in betas {
                     means.append(beta.mean)

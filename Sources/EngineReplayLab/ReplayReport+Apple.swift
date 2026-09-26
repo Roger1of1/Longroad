@@ -3,14 +3,23 @@ import ModelEngine
 
 /// 第 23 节（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列。同一批人、同一段生活，WHOOP 口径与 Apple 口径各跑一遍空跑与急性注入；
 /// 引擎未改（这一节是 T33 的「现行」）。三张表：AG 推送与检出（按性别与机型）、AH 模型与坡度、AI 覆盖。
+/// 第 24 节（T33a，ModelEngine 2.14.0）同一形状，另加 AJ 表：按车道 I 计划 T33 的预注册逐条判定验收 (ii)、(iii)。
 extension ReplayReport {
 
-    /// `--preset apple` / `apple-holdout` 的生成段：运行信息 + AG、AH、AI。
+    /// `--preset apple` / `apple-holdout` 的生成段：运行信息 + AG、AH、AI（第 24 节再加 AJ）。
     public static func appleMarkdown(_ results: ReplayResults, command: String, section: Section) -> String {
-        let out = runInfo(results, command: command)
-            + "### AG. 只戴 Apple Watch vs WHOOP：推送与检出（成对；计划车道 I Task 29；引擎未改）\n\n" + appleOutcomeTable(results)
-            + "### AH. 模型与坡度：协变量、入滤波的夜、SWC 带（WHOOP / Apple）\n\n" + appleModelTable(results)
+        let isT33 = section == .p7AppleDevice || section == .p7AppleDeviceHoldout
+        let outcomeTitle = isT33
+            ? "### AG. 只戴 Apple Watch vs WHOOP：推送与检出（成对；车道 I T33a，Apple 档案按设备的结构）\n\n"
+            : "### AG. 只戴 Apple Watch vs WHOOP：推送与检出（成对；计划车道 I Task 29；引擎未改）\n\n"
+        var out = runInfo(results, command: command)
+            + outcomeTitle + appleOutcomeTable(results, isT33: isT33)
+            + "### AH. 模型与坡度：协变量、入滤波的夜、SWC 带（WHOOP / Apple）\n\n" + appleModelTable(results, isT33: isT33)
             + "### AI. Apple 覆盖（空跑口径，按机型）\n\n" + appleCoverageTable(results)
+        if isT33 {
+            out += "### AJ. T33a 验收（预注册：车道 I 计划 T33；裁定 R-P7-I20）\n\n"
+                + appleAcceptanceTable(results, isHoldout: section == .p7AppleDeviceHoldout)
+        }
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
 
@@ -27,7 +36,7 @@ extension ReplayReport {
         return groups.filter { !$0.outcomes.isEmpty }
     }
 
-    static func appleOutcomeTable(_ results: ReplayResults) -> String {
+    static func appleOutcomeTable(_ results: ReplayResults, isT33: Bool = false) -> String {
         func null(_ outcomes: [UserOutcome], _ scenario: ReplayScenario) -> NullTally {
             outcomes.compactMap { $0.nullTallies[scenario] }.reduce(NullTally(), +)
         }
@@ -62,10 +71,10 @@ extension ReplayReport {
             rows
         ) + "\n"
             + "W = WHOOP 口径，A = 同一批人只戴 Apple Watch。硬预算（计划第 6.2 节，按性别各自满足，R-P7-I5）：红色 ≤ 3.00、推送 ≤ 6.0、"
-            + "长期层 ≤ 2；本节引擎未改，只作 T33 的现行，不判。\n\n"
+            + (isT33 ? "长期层 ≤ 2；判定见 AJ 表。\n\n" : "长期层 ≤ 2；本节引擎未改，只作 T33 的现行，不判。\n\n")
     }
 
-    static func appleModelTable(_ results: ReplayResults) -> String {
+    static func appleModelTable(_ results: ReplayResults, isT33: Bool = false) -> String {
         func covariates(_ outcomes: [UserOutcome], _ scenario: ReplayScenario) -> CovariateTally {
             outcomes.compactMap { $0.covariates[scenario] }.reduce(CovariateTally(), +)
         }
@@ -91,8 +100,11 @@ extension ReplayReport {
             ["组", "协变量已建立的天 W / A", "ln rMSSD 入滤波的天 W / A", "睡眠 RHR 入滤波的天 W / A", "SWC 带激活的天 W / A", "确认层激活的天 W / A"],
             rows
         ) + "\n"
-            + "空跑口径，分母 = 引擎运行的天（含占位行）。Apple 口径没有 strain，协变量建立不起来时 ln rMSSD 与睡眠 RHR 不进滤波"
-            + "（车道 I 计划第 0 节坑 1，T33 修）；SWC 层按打分夜数开启，只有 SDNN 的机型照样开，但带里没有 ln rMSSD 可比（T33 定口径）。\n\n"
+            + (isT33
+                ? "空跑口径，分母 = 引擎运行的天（含占位行）。Apple 档案的协变量是两列 z(TST)、入睡偏移（T33a，没有 strain）；"
+                    + "SWC 层按打分夜数开启，只有 SDNN 的机型照样开，但带里没有 ln rMSSD 可比（T38）。\n\n"
+                : "空跑口径，分母 = 引擎运行的天（含占位行）。Apple 口径没有 strain，协变量建立不起来时 ln rMSSD 与睡眠 RHR 不进滤波"
+                    + "（车道 I 计划第 0 节坑 1，T33 修）；SWC 层按打分夜数开启，只有 SDNN 的机型照样开，但带里没有 ln rMSSD 可比（T33 定口径）。\n\n")
     }
 
     static func appleCoverageTable(_ results: ReplayResults) -> String {

@@ -109,16 +109,23 @@ struct AppleCohortTests {
         #expect(forced.allSatisfy { readings[$0] != nil })
     }
 
-    @Test("现行（引擎未改）：Apple 口径没有 strain → 协变量建立不起来 → ln rMSSD 与睡眠 RHR 从不入滤波（T33 修）")
-    func currentEngineNeverFiltersHRV() {
+    @Test("T33a（ModelEngine 2.14.0）：Apple 口径的档案带 nightSource，两列协变量建立得起来，睡眠 RHR 入滤波（2.13.0 从不入，第 23 节）")
+    func appleProfileFiltersRHR() {
         var memo = CalibrationMemo()
         let u = user(4, days: 300)
         let trace = UserReplay.run(
             user: u, scenario: .appleNull, effects: [], calibrationSimulations: 100, memo: &memo
         )
         #expect(!trace.days.isEmpty)
-        #expect(trace.days.allSatisfy { !$0.lnRMSSDUpdated && !$0.rhrUpdated })
         #expect(trace.rows.allSatisfy { AppleNightRecord.isAppleNight($0.cycleID) || $0.cycleID.rawValue.hasPrefix("missing-") })
+        let rhrUpdates = trace.days.filter { $0.rhrUpdated }.count
+        #expect(rhrUpdates > trace.days.count / 2)
+        // 缺列的下标按 WHOOP 三列口径记：Apple 的 strain 列是结构性没有，不算缺。
+        #expect(trace.days.allSatisfy { !($0.missingCovariateColumns ?? []).contains(0) })
+        // 同一个人的 WHOOP 口径照旧（档案不带 nightSource）。
+        var whoopMemo = CalibrationMemo()
+        let whoop = UserReplay.run(user: u, scenario: .null, effects: [], calibrationSimulations: 100, memo: &whoopMemo)
+        #expect(whoop.days.contains { $0.rhrUpdated })
     }
 
     @Test("预设：apple 与 apple-holdout 只差种子；Apple 急性注入配 Apple 空跑")
@@ -142,6 +149,13 @@ struct AppleCohortTests {
         #expect(results.appleCoverage.total.users == results.outcomes.count)
         let markdown = ReplayReport.appleMarkdown(results, command: "test", section: .p7AppleCohort)
         #expect(markdown.contains("### 23.AG.") && markdown.contains("### 23.AH.") && markdown.contains("### 23.AI."))
+        #expect(!markdown.contains("AJ."))
+        // 第 24 节（T33a）多一张 AJ 验收表；留出子表的红色预算放宽到 3.15。
+        let t33 = ReplayReport.appleMarkdown(results, command: "test", section: .p7AppleDevice)
+        #expect(t33.contains("### 24.AG.") && t33.contains("### 24.AJ."))
+        #expect(t33.contains("(ii) 协变量已建立的天（全体）") && t33.contains("≥ 90%"))
+        let holdout = ReplayReport.appleMarkdown(results, command: "test", section: .p7AppleDeviceHoldout)
+        #expect(holdout.contains("### 24h.AJ."))
         #expect(ReplayLab.runSequentially(configuration) == results)
     }
 }

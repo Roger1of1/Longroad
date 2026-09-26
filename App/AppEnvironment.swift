@@ -768,7 +768,7 @@ final class AppEnvironment {
     func rebuildEngine(facts: HealthProfileFacts, force: Bool) {
         let built = UserProfileBuilder.profile(
             sex: facts.sex, dateOfBirth: facts.dateOfBirth, settings: profileSettings,
-            menstrualCycleLengthDays: facts.menstrualCycleLengthDays, on: now(), calendar: calendar
+            menstrualCycleLengthDays: facts.menstrualCycleLengthDays, on: now(), calendar: calendar, nightSource: nightSource
         )
         apply(built, settings: profileSettings, force: force)
     }

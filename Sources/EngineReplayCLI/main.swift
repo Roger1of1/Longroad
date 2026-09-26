@@ -14,8 +14,8 @@ import Foundation
 // 嵌进第 17 节（`full` → 调参子表 17.，`holdout` → 留出子表 17h.）；第 16 节不动。
 // --sri-only（阶段 7 Task 6）只跑 SRI 通道（不跑引擎）：两个变体（现行 V₀ 与覆盖感知 3.4.0）的 U 表、作息不规律响应、身体年龄 SRI 项的
 // 新旧之差与预注册判定，嵌进第 18 节（`full` → 18.，`holdout` → 18h.）；第 16 节不动。约 3 秒。
-// apple / apple-holdout（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（WHOOP 与 Apple 口径的空跑与急性注入），写第 23 节的 AG–AI 表
-//（`apple` → 23.，`apple-holdout` → 23h.）；引擎未改。
+// apple / apple-holdout（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（WHOOP 与 Apple 口径的空跑与急性注入）。T33a（ModelEngine 2.14.0）
+// 起写第 24 节的 AG–AJ 表（`apple` → 24.，`apple-holdout` → 24h.）；第 23 节（2.13.0 的「现行」）冻结。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -46,10 +46,10 @@ case "smoke":
     section = .p7Hysteresis
 case "apple":
     configuration = .apple
-    section = .p7AppleCohort
+    section = .p7AppleDevice
 case "apple-holdout":
     configuration = .appleHoldout
-    section = .p7AppleCohortHoldout
+    section = .p7AppleDeviceHoldout
 case let other:
     writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout）")
     exit(2)
