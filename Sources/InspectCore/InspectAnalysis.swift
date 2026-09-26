@@ -32,6 +32,8 @@ struct InspectAnalysis: Sendable {
     let anchor: MenstrualAnchor?
     /// 全量重放的逐日输出，下标 = 行下标；没有档案或没有行时 nil。
     let outputs: [DailyEngineOutput]?
+    /// 全量重放结束时的快照（第 9 节按它的改标与急性激活记录重算刻度诊断）；与 `outputs` 同时为 nil。
+    let finalSnapshot: EngineSnapshot?
     /// 第 0 项的逐周期核对（报告头与第 2 节共用）。
     let cycleAudit: CycleModelAudit.Result
 
@@ -81,12 +83,15 @@ struct InspectAnalysis: Sendable {
         }
 
         if let profile = resolved.profile, !rows.isEmpty {
-            outputs = EngineRunner.replay(
+            let replay = EngineRunner.replay(
                 rows: rows, profile: profile, seed: seed,
                 calibrationSimulations: options.calibrationSimulations, anchor: anchor
-            ).outputs
+            )
+            outputs = replay.outputs
+            finalSnapshot = replay.snapshot
         } else {
             outputs = nil
+            finalSnapshot = nil
         }
     }
 

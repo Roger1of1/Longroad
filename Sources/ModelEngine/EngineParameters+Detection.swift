@@ -46,7 +46,8 @@ extension EngineParameters {
         public static let exogenousRespiratoryZCeiling: Double = 1.5
         /// R1：皮温_z 必须 < 1.5。
         public static let exogenousSkinTempZCeiling: Double = 1.5
-        /// R1：SpO2 较前一夜下降 ≥0.5 点算睡眠变差。
+        /// R1：SpO2 较前一夜下降 ≥0.5 点算睡眠变差。ModelEngine 2.14.0 起生产不再用（被 z 基判据取代：SpO₂ 实测噪声约 2.3 点，
+        /// −0.5 点约 44% 的夜偶然满足，审计第 7 项、缺陷 8；裁定 R-P7-16、R-P7-C13），只留给 `AcuteTuning.legacy`（回放实验室的现行行）。
         public static let spo2DropPoints: Double = 0.5
         /// R1 关闭条件：次夜 RHR 回到 < 基线 + 2 bpm。
         public static let exogenousRecoveryMarginBPM: Double = 2.0

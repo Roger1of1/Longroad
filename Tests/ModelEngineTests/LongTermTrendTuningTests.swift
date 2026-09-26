@@ -15,9 +15,11 @@ struct LongTermTrendTuningTests {
     private let simulations = 500
 
     private func replay(
-        _ rows: [FeatureRow], settings: LongTermTrendSettings = .production
+        _ rows: [FeatureRow], settings: LongTermTrendSettings = .production, tuning: AcuteTuning = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
-        EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, longTermTrend: settings)
+        EngineRunner.replay(
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, longTermTrend: settings, tuning: tuning
+        )
     }
 
     private func hrvFindings(_ outputs: [DailyEngineOutput]) -> [LongTermFinding] {
@@ -137,8 +139,10 @@ struct LongTermTrendTuningTests {
     func rulingF2ReproducesTwoPointEleven() throws {
         var trend: [UInt64] = []
         var rest: [UInt64] = []
+        // 2.14.0（A3 采纳，裁定 R-P7-C13）只改急性层的设置；这条历史对照（与更早版本逐位相同）在 A3 之前的急性层上核，
+        // `AcuteTuning.legacy` 在当前源码上与上一版逐位相同由 `AcuteTuningParityTests` 钉住。
         for rows in LongTermHRVTests.fingerprintSequences() {
-            let result = replay(rows, settings: .rulingF2)
+            let result = replay(rows, settings: .rulingF2, tuning: .legacy)
             trend.append(try EngineFingerprint.longTermTrend(result))
             rest.append(try EngineFingerprint.withoutLongTermFindings(for: [.lnRMSSD], result))
         }

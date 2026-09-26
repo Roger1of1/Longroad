@@ -14,6 +14,10 @@ import Foundation
 // 嵌进第 17 节（`full` → 调参子表 17.，`holdout` → 留出子表 17h.）；第 16 节不动。
 // --sri-only（阶段 7 Task 6）只跑 SRI 通道（不跑引擎）：两个变体（现行 V₀ 与覆盖感知 3.4.0）的 U 表、作息不规律响应、身体年龄 SRI 项的
 // 新旧之差与预注册判定，嵌进第 18 节（`full` → 18.，`holdout` → 18h.）；第 16 节不动。约 3 秒。
+// --acute-grid（阶段 7 Task 10）：A3 的预注册网格（AE 表，第 20 节）——在调参种子（full）上逐阶段选，再把全部格在留出种子（holdout）上
+// 原样重跑；只跑空跑与急性注入，--preset 只决定规模（full = 完整版、smoke = 缩小版的两组种子）。
+// --acute-round4（T11 第四轮，裁定 R-P7-C12）：3-03 / 3-06 / 3-08 × 阈值倍数 6 档，调参种子上选、留出与新种子（20261001–03）上判，
+// V₀ 同批成对；写第 20.4 节（标记 replay-results-p7-11-round4）。--preset smoke 为缩小版（种子各 +3、+6）。
 // apple / apple-holdout（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（WHOOP 与 Apple 口径的空跑与急性注入）。T33a（ModelEngine 2.14.0）
 // 起写第 24 节的 AG–AJ 表（`apple` → 24.，`apple-holdout` → 24h.）；第 23 节（2.13.0 的「现行」）冻结。
 // apple-ablation（车道 I T33c，诊断）：WHOOP 与 Apple 口径各消融的空跑与急性注入，写第 25 节的 AK 表（引擎未改）。
@@ -31,16 +35,24 @@ func value(after flag: String, in arguments: [String]) -> String? {
 }
 
 let arguments = CommandLine.arguments
+if arguments.contains("--acute-grid") {
+    await runAcuteGrid(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--acute-round4") {
+    await runAcuteRound4(arguments: arguments)
+    exit(0)
+}
 var configuration: ReplayConfiguration
 let section: ReplayReport.Section
 let preset = value(after: "--preset", in: arguments) ?? "full"
 switch preset {
 case "full":
     configuration = .full
-    section = .p7Hysteresis
+    section = .p7A3          // 第 20.5 节（T11；Mac 分支上生成时标 2.14.0，合入后为 ModelEngine 2.15.0）；第 16、22 节冻结
 case "holdout":
     configuration = .holdout
-    section = .p7HysteresisHoldout
+    section = .p7A3Holdout
 case "rf3":
     configuration = .rf3
     section = .hrvTuning
@@ -143,4 +155,108 @@ do {
 } catch {
     writeLine("写入 \(output) 失败：\(error)")
     exit(1)
+}
+
+/// `--acute-grid`：AE 表（阶段 7 Task 10）。
+func runAcuteGrid(arguments: [String]) async {
+    var tuning: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full", "holdout":
+        tuning = .full
+    case "smoke":
+        tuning = .smoke
+    case let other:
+        writeLine("--acute-grid 只接受 full、smoke（收到 \(other)）")
+        exit(2)
+    }
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        tuning.usersPerSeed = users
+    }
+    tuning.scenarios = AcuteVariantGrid.scenarios
+    var holdout = tuning
+    holdout.populationSeeds = tuning.populationSeeds == ReplayConfiguration.tuningSeeds
+        ? ReplayConfiguration.holdoutSeeds
+        : tuning.populationSeeds.map { $0 + 3 }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("A3 网格：每组 \(tuning.populationSeeds.count * tuning.usersPerSeed) 人，校准 \(tuning.calibrationSimulations) 条……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await AcuteVariantGrid.run(tuning: tuning, holdout: holdout) { label, done, all in
+        if done % 10 == 0 || done == all {
+            writeLine("  \(label) \(done)/\(all)")
+        }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.acuteVariantGrid(result, command: command)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: .p7AcuteGrid).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
+}
+
+/// `--acute-round4`：T11 第四轮（裁定 R-P7-C12）。
+func runAcuteRound4(arguments: [String]) async {
+    var tuning: ReplayConfiguration
+    var holdout: ReplayConfiguration
+    var fresh: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full":
+        tuning = .full
+        holdout = .holdout
+        fresh = .fresh
+    case "smoke":
+        tuning = .smoke
+        holdout = .smoke
+        holdout.populationSeeds = tuning.populationSeeds.map { $0 + 3 }
+        fresh = .smoke
+        fresh.populationSeeds = tuning.populationSeeds.map { $0 + 6 }
+    case let other:
+        writeLine("--acute-round4 只接受 full、smoke（收到 \(other)）")
+        exit(2)
+    }
+    for index in [0, 1, 2] {
+        var configuration = [tuning, holdout, fresh][index]
+        configuration.scenarios = AcuteVariantGrid.scenarios
+        if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+            configuration.usersPerSeed = users
+        }
+        switch index {
+        case 0: tuning = configuration
+        case 1: holdout = configuration
+        default: fresh = configuration
+        }
+    }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("第四轮：三组各 \(tuning.populationSeeds.count * tuning.usersPerSeed) 人，校准 \(tuning.calibrationSimulations) 条……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await AcuteRound4.run(tuning: tuning, holdout: holdout, fresh: fresh) { label, done, all in
+        if done % 10 == 0 || done == all {
+            writeLine("  \(label) \(done)/\(all)")
+        }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.acuteRound4(result, command: command)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: .p7AcuteRound4).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
 }

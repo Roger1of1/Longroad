@@ -51,21 +51,47 @@ public enum RobustBaseline {
         labelOverrides: [Int: ContextLabel] = [:],
         options: BaselineOptions
     ) -> BaselineAssessment? {
+        assess(rows: rows, at: t, labelOverrides: labelOverrides, options: options, scale: .mad15)
+    }
+
+    /// 带刻度参数的版本（阶段 7 Task 10，`AcuteTuning`）。在上面规则之上：
+    /// - **刻度来源**（`scale.source`）：`.mad15` 即上面的 1.4826 × MAD（窗与分层照旧）。`.qnClean(s, e, m)`：分母改用
+    ///   `rows[max(0, t−s)...t−e]` 里**干净**夜——可用（检测器可用、有效标签不含基线剔除集、不早于硬件更换下界）且不在
+    ///   `scale.acuteActiveDays` 里——该通道值的 `QnScale.qn`（皮温取各夜逐值去趋势后的值）；干净值 < m 个或 Qn 无定义（0）时
+    ///   该通道退回 1.4826 × MAD。位置（中位）与通道是否在字典里的规则都不变（仍由 15 夜窗决定）。
+    /// - **下限**（`scale.floors`）：分母 = max(刻度, 女性皮温下限, 该通道下限)。
+    /// - **辅助通道**（`scale.auxiliary`）：同一窗、同一刻度来源（无下限）给 `auxiliaryZ` / `auxiliaryMedian`。
+    /// - 硬件更换下界的回看随干净窗加长（`hardwareChangeLookback(for:)`）。
+    /// `scale` 为 `.mad15`（无下限、无辅助通道）时与改动前逐位相同：同一段代码、同一串浮点运算。
+    public static func assess(
+        rows: [FeatureRow],
+        at t: Int,
+        labelOverrides: [Int: ContextLabel] = [:],
+        options: BaselineOptions,
+        scale: BaselineScale
+    ) -> BaselineAssessment? {
         guard rows.indices.contains(t) else { return nil }
         let windowStart = t - EngineParameters.Baseline.lagStartDays
         let windowEnd = t - EngineParameters.Baseline.lagEndDays
         guard windowStart >= 0 else { return nil }
-        let floor = HardwareChangeFloor.index(rows: rows, at: t, lookback: hardwareChangeLookbackDays)
+        let isLegacy = scale.isLegacy
+        let floor = HardwareChangeFloor.index(
+            rows: rows, at: t, lookback: isLegacy ? hardwareChangeLookbackDays : hardwareChangeLookback(for: scale.source)
+        )
 
         let window = lutealWindow(rows: rows, at: t, overrides: labelOverrides, options: options, floor: floor)
             ?? (windowStart...windowEnd).filter { isEligible(rows, at: $0, overrides: labelOverrides, floor: floor) }
         let validNights = window.count
         // 第 t 行是校准夜时不给 z（规格 5.7）；median / mad 照常。
         let today: FeatureRow? = rows[t].isDetectorEligible ? rows[t] : nil
+        // Qn 干净窗（阶段 7 Task 10）：只在 `.qnClean` 时有；nil = 15 夜 MAD。
+        let clean = isLegacy ? nil : CleanWindow(rows: rows, at: t, overrides: labelOverrides, scale: scale, floor: floor)
 
         var z: [AcuteChannel: Double] = [:]
         var medians: [AcuteChannel: Double] = [:]
         var mads: [AcuteChannel: Double] = [:]
+        var qnChannels: Set<AcuteChannel> = []
+        var floorBound: Set<AcuteChannel> = []
 
         // 按 CaseIterable 固定顺序遍历；结果只写字典值，不依赖任何 Dictionary 遍历顺序。
         for channel in AcuteChannel.allCases where options.channels.contains(channel) {
@@ -76,23 +102,118 @@ public enum RobustBaseline {
             mads[channel] = baseline.mad
             if let today, let x = channel.value(in: today) {
                 // 规格 7.1：z_t = (x_t − median) / (1.4826 × MAD)。lnRMSSD 不翻转符号，下游 R1 用 z ≤ −2 判定。
-                // 女性皮温：分母不低于 skinTempScaleFloor（0.3 °C）。
-                var scale = EngineParameters.Baseline.madToSigma * baseline.mad
-                if channel == .skinTemp {
-                    scale = max(scale, options.skinTempScaleFloor)
+                // 女性皮温：分母不低于 skinTempScaleFloor（0.3 °C）。阶段 7 Task 10：刻度可换成干净窗 Qn，再不低于该通道下限。
+                var denominator = EngineParameters.Baseline.madToSigma * baseline.mad
+                if let qn = clean?.qn(channel) {
+                    denominator = qn
+                    qnChannels.insert(channel)
                 }
-                z[channel] = (x - baseline.median) / scale
+                let sourceScale = denominator
+                if channel == .skinTemp {
+                    denominator = max(denominator, options.skinTempScaleFloor)
+                }
+                if let channelFloor = scale.floors[channel] {
+                    denominator = max(denominator, channelFloor)
+                }
+                if !isLegacy, denominator > sourceScale {
+                    floorBound.insert(channel)
+                }
+                z[channel] = (x - baseline.median) / denominator
+            }
+        }
+
+        var auxiliaryZ: [AuxiliaryChannel: Double] = [:]
+        var auxiliaryMedians: [AuxiliaryChannel: Double] = [:]
+        for channel in AuxiliaryChannel.allCases where scale.auxiliary.contains(channel) {
+            let raw = window.compactMap { channel.value(in: rows[$0]) }
+            guard raw.count >= EngineParameters.Baseline.minimumValidNights,
+                  let median = DeterministicStats.median(raw),
+                  let mad = DeterministicStats.mad(raw, center: median),
+                  mad > 0
+            else { continue }
+            auxiliaryMedians[channel] = median
+            if let today, let x = channel.value(in: today) {
+                let denominator = clean?.qn(channel) ?? EngineParameters.Baseline.madToSigma * mad
+                auxiliaryZ[channel] = (x - median) / denominator
             }
         }
 
         guard !medians.isEmpty else { return nil }
-        return BaselineAssessment(z: z, median: medians, mad: mads, validNights: validNights)
+        return BaselineAssessment(
+            z: z, median: medians, mad: mads, validNights: validNights, auxiliaryZ: auxiliaryZ, auxiliaryMedian: auxiliaryMedians,
+            qnChannels: qnChannels, floorBoundChannels: floorBound
+        )
     }
 
     /// `assess` 从 t 往回会读到的最远距离：分层窗起点 t−49 那一夜的皮温 60 日趋势窗起点 t−49−59（标准窗 t−21 的趋势窗只到 t−80，
     /// 当夜的趋势窗到 t−59，都在其内）。硬件更换下界只在这段里找——更早的更换行比任何会被读到的夜都早，设不设下界结果相同。
     static let hardwareChangeLookbackDays =
         EngineParameters.Baseline.lutealWindowStartDays + EngineParameters.Baseline.skinTempDetrendWindowDays - 1
+
+    /// 带刻度来源的回看：Qn 干净窗起点 t−s 那一夜的皮温趋势窗起点 t−s−59，与上面的 108 取大。
+    static func hardwareChangeLookback(for source: AcuteTuning.ScaleSource) -> Int {
+        guard case .qnClean(let windowStart, _, _) = source else { return hardwareChangeLookbackDays }
+        return max(hardwareChangeLookbackDays, windowStart + EngineParameters.Baseline.skinTempDetrendWindowDays - 1)
+    }
+
+    // MARK: - 内部：Qn 干净窗（阶段 7 Task 10）
+
+    /// `rows[max(0, t−s)...t−e]` 里可用（与基线窗同一判定：检测器可用、有效标签不含剔除集、不早于硬件更换下界）且不在
+    /// `acuteActiveDays` 里的夜，升序。某通道的 Qn = 这些夜里该通道非 nil 值（皮温：逐值减去各夜自己的 60 日趋势）的 `QnScale.qn`；
+    /// 值 < 最少夜数或 Qn 无定义 → nil（调用方退回 15 夜 MAD）。
+    private struct CleanWindow {
+        let rows: [FeatureRow]
+        let overrides: [Int: ContextLabel]
+        let floor: Int
+        let indices: [Int]
+        let minimumNights: Int
+
+        init?(rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], scale: BaselineScale, floor: Int) {
+            guard case .qnClean(let windowStart, let windowEnd, let minimumNights) = scale.source else { return nil }
+            self.rows = rows
+            self.overrides = overrides
+            self.floor = floor
+            self.minimumNights = minimumNights
+            let lower = max(0, t - windowStart)
+            let upper = t - windowEnd
+            indices = lower <= upper
+                ? (lower...upper).filter { index in
+                    RobustBaseline.isEligible(rows, at: index, overrides: overrides, floor: floor)
+                        && !scale.acuteActiveDays.contains(index)
+                }
+                : []
+        }
+
+        func qn(_ channel: AcuteChannel) -> Double? {
+            var values: [Double] = []
+            values.reserveCapacity(indices.count)
+            if channel == .skinTemp {
+                var trend = SkinTempTrend(rows: rows, overrides: overrides, floor: floor)
+                for index in indices {
+                    guard let x = AcuteChannel.skinTemp.value(in: rows[index]), let trendAtIndex = trend.median(endingAt: index) else {
+                        continue
+                    }
+                    values.append(x - trendAtIndex)
+                }
+            } else {
+                for index in indices {
+                    if let x = channel.value(in: rows[index]) {
+                        values.append(x)
+                    }
+                }
+            }
+            return scale(of: values)
+        }
+
+        func qn(_ channel: AuxiliaryChannel) -> Double? {
+            scale(of: indices.compactMap { channel.value(in: rows[$0]) })
+        }
+
+        private func scale(of values: [Double]) -> Double? {
+            guard values.count >= minimumNights else { return nil }
+            return QnScale.qn(values)
+        }
+    }
 
     // MARK: - 内部：窗口与标签
 

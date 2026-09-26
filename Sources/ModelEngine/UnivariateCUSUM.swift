@@ -83,6 +83,28 @@ public enum UnivariateCUSUM {
         )
     }
 
+    /// 未确认 R1 夜的补喂（阶段 7 Task 10，裁定 R-P7-15；审计第 7 项、缺陷 5）。前一夜（`dayIndex` = 那一夜）因 R1 的临时 EXOGENOUS
+    /// 已按缺失推进过；次夜 R1b 不成立时，调用方在次夜的 `step` **之前**调它，把前一夜的残差按那一夜的观测补进来：
+    /// S ← max(0, S + z − k)；越阈（S > h × 那一夜的 R0 倍数）则 `alarmDay` = 那一夜，否则清空；缺失计数归零。
+    /// 不记天（那一夜已按日历记过，`positiveStreakDays` 由次夜的 `step` 照常记）、不判确认——确认由次夜的 `step` 判：
+    /// 次夜越阈且 `alarmDay` = 前一夜即确认成立，与两夜都按时喂入时相同。于是次夜的统计量
+    /// S = max(0, max(0, S + z₍t−1₎ − k) + z_t − k)（计划 R-P7-15 的递推）。非有限残差不补（照旧按缺失）。
+    public static func feedLate(
+        _ state: inout CUSUMState,
+        residual: Double,
+        thresholdMultiplier: Double,
+        dayIndex: Int
+    ) {
+        precondition(
+            thresholdMultiplier.isFinite && thresholdMultiplier > 0,
+            "thresholdMultiplier 必须是正有限数（R0 给 1.0 或 1.5），收到 \(thresholdMultiplier)"
+        )
+        guard residual.isFinite else { return }
+        state.consecutiveMissing = 0
+        state.statistic = max(0, state.statistic + residual - EngineParameters.CUSUM.k)
+        state.alarmDay = state.statistic > state.threshold * thresholdMultiplier ? dayIndex : nil
+    }
+
     // MARK: - 内部
 
     /// 缺失夜：只累计缺失计数，超过 14 夜清零（规格 7.1「缺失 >14 天重置基线」、规格 5.7「连续缺失 >14 天重置检测器统计量」）。

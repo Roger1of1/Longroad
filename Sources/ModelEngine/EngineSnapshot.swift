@@ -71,6 +71,14 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     /// 2.10.0 的 JSON 没有这个键，解出按快照档案建的冷启动初值（引擎版本一变 `EngineService` 即全量重放，缺省值只为「解得开」）。
     /// DLM 状态与主滤波器一样不被两种重置清掉；冷启动重置只把打分夜计数归零（与主滤波器同一处理），硬件更换置倒计时。
     public var longTermTrends: [FeatureKey: LongTermTrendFilter]
+    /// 未确认 R1 夜的待补残差（阶段 7 Task 10，`AcuteTuning.feedUnconfirmedR1`，裁定 R-P7-15）：R1 判定夜（临时 EXOGENOUS，当夜
+    /// 确认层按缺失推进）本该喂的 RHR 基线 z。次夜 R1b 不成立且次夜有 RHR z → 先补喂它再喂次夜（`UnivariateCUSUM.feedLate`）；
+    /// 成立、次夜缺观测或检测器重置 → 丢弃。只在变体开启时写：nil 时合成编码不写键，现行快照 JSON 不变。
+    public var pendingR1Residual: Double?
+    /// 急性激活过的夜（阶段 7 Task 10，`AcuteActivityRecord`）：Qn 干净窗排除它们。只在 `AcuteTuning` 用 Qn 刻度时写；nil 不写键。
+    public var acuteActivity: AcuteActivityRecord?
+    /// 门变体的逐通道记忆（阶段 7 Task 10，`SecondaryGateMemory`）。只在门变体开启时写；nil 不写键。
+    public var gateMemory: SecondaryGateMemory?
 
     public init(
         engineVersion: String,
@@ -95,7 +103,10 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         hardwareChangeDays: [Int]? = nil,
         discountSelection: DiscountSelectionState? = nil,
         stateGuards: [FeatureKey: FeatureStateGuard] = [:],
-        longTermTrends: [FeatureKey: LongTermTrendFilter]? = nil
+        longTermTrends: [FeatureKey: LongTermTrendFilter]? = nil,
+        pendingR1Residual: Double? = nil,
+        acuteActivity: AcuteActivityRecord? = nil,
+        gateMemory: SecondaryGateMemory? = nil
     ) {
         self.engineVersion = engineVersion
         self.seed = seed
@@ -120,6 +131,9 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         self.discountSelection = discountSelection ?? .initial(filters: filters)
         self.stateGuards = stateGuards
         self.longTermTrends = longTermTrends ?? LongTermTrendFilter.initial(profile: profile)
+        self.pendingR1Residual = pendingR1Residual
+        self.acuteActivity = acuteActivity
+        self.gateMemory = gateMemory
     }
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
@@ -166,6 +180,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     mutating func resetDetectors() {
         acute = AcuteRuleState(lastRedDay: acute.lastRedDay)
         cusum.resetDetector()
+        pendingR1Residual = nil   // 待补残差跟着 R1 的待定一起作废（阶段 7 Task 10；现行恒为 nil）
     }
 
     /// WHOOP 硬件更换（规格 5.7；阶段 4 Task 4，ModelEngine 2.5.0）：第 t 行是用户登记的更换后第一行。
@@ -216,7 +231,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
 
 /// 编码走合成实现；解码手写，只为后加的非可选字段用 `decodeIfPresent`：2.6.0 的 `discountSelection`（缺键 → 按解出的 `filters` 建初值）、
 /// 2.9.0 的 `stateGuards`（缺键 → 空字典）、2.11.0 的 `longTermTrends`（缺键 → 按解出的档案建冷启动初值）。
-/// 其余字段与合成解码相同：可选字段缺键解出 nil。
+/// 其余字段与合成解码相同：可选字段缺键解出 nil（阶段 7 Task 10 的三个急性变体字段同此）。
 extension EngineSnapshot {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -245,5 +260,8 @@ extension EngineSnapshot {
         stateGuards = try container.decodeIfPresent([FeatureKey: FeatureStateGuard].self, forKey: .stateGuards) ?? [:]
         longTermTrends = try container.decodeIfPresent([FeatureKey: LongTermTrendFilter].self, forKey: .longTermTrends)
             ?? LongTermTrendFilter.initial(profile: profile)
+        pendingR1Residual = try container.decodeIfPresent(Double.self, forKey: .pendingR1Residual)
+        acuteActivity = try container.decodeIfPresent(AcuteActivityRecord.self, forKey: .acuteActivity)
+        gateMemory = try container.decodeIfPresent(SecondaryGateMemory.self, forKey: .gateMemory)
     }
 }
