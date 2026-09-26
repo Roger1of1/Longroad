@@ -1,6 +1,7 @@
 import AgeEngine
 import Foundation
 import Insights
+import ModelEngine
 import SceneEngine
 import Storage
 import VitalsCore
@@ -111,6 +112,37 @@ public enum SceneInputsBuilder {
             return .pendingNewerCycle(hasSleepRecord: hasSleep)
         }
         return .current
+    }
+
+    // MARK: - 还没有结算（阶段 7 车道 I T36）
+
+    /// 还没有任何结算时的事实位：未 SCORED、临时（坡面虚线、Steady）、年龄校准中（小人线稿、体型锁）、没有档位与年龄行；
+    /// 天空看库里有没有今晨的主睡眠（`hasSleepRecord`：只戴 Apple Watch 的人第一夜醒来就有，预报照算）。用形状说「今天还不知道」，
+    /// 不编一个档位（规格 10.6「线稿态」）。位置照画（T36 的目的）：`watchWornYesterday` 为 true，步数读得到就按步数走；
+    /// 读不到时 `stepsNow` 为 nil，`SceneComposer` 自己停在 0 画线稿。
+    public static func unsettledFacts(hasSleepRecord: Bool, bodyAgeOptOut: Bool = false) -> SettlementFacts {
+        SettlementFacts(
+            statusTier: nil,
+            isProvisional: true,
+            isScored: false,
+            hasSleepRecord: hasSleepRecord,
+            watchWornYesterday: true,
+            isAgeCalibrating: true,
+            ageDisplayDelta: nil,
+            ageHalfWidth: 0,
+            ageLine: "",
+            isTravel: false,
+            bodyAgeOptOut: bodyAgeOptOut
+        )
+    }
+
+    /// 还没有结算时画位置用的阶梯：参照档案（35 岁男、`LifeTable.fallbackRegion`）按今晨主睡眠时长建（没有睡眠按睡够，与结算阶梯同一口径）。
+    /// 位置 u 与年龄、性别、寿命表无关（`MicrolifeLadderBuilder`「任何年龄性别相同」，`UnsettledSceneTests` 钉住），所以画出的位置与
+    /// 本人有了结算之后的阶梯一致；结算里要档案才能算的只有微生命的绝对值，场景只用 u。
+    public static func referenceLadder(totalSleepTime: TimeInterval?) throws -> MicrolifeLadder {
+        let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        let table = try LifeTable.bundled(region: LifeTable.fallbackRegion)
+        return MicrolifeLadderBuilder.ladder(profile: profile, lifeTable: table, totalSleepTime: totalSleepTime)
     }
 
     private static let ladderDecoder = JSONDecoder()
