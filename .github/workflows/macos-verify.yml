@@ -16,7 +16,7 @@ on:
         required: false
         default: ""
       replay_args:
-        description: "EngineReplayCLI 的参数，如 --preset full --output docs/replay-results.md"
+        description: "EngineReplayCLI 的参数，如 --preset full --output docs/replay-results.md；多组用「;」隔开按顺序跑"
         required: false
         default: "--preset smoke"
 
@@ -68,8 +68,12 @@ jobs:
           REPLAY_ARGS: ${{ inputs.replay_args }}
         run: |
           set -o pipefail
-          # shellcheck disable=SC2086 — 参数按空格拆开是有意的
-          swift run -c release EngineReplayCLI $REPLAY_ARGS 2>&1 | tee replay.log
+          # 多组参数用「;」隔开，按顺序各跑一次（如调参与留出两个预设，写同一份文档）。
+          IFS=';' read -ra runs <<< "$REPLAY_ARGS"
+          for args in "${runs[@]}"; do
+            # shellcheck disable=SC2086 — 参数按空格拆开是有意的
+            swift run -c release EngineReplayCLI $args 2>&1 | tee -a replay.log
+          done
           echo "::group::git diff（回放写回的节）"
           git --no-pager diff --stat
           git --no-pager diff -- docs/replay-results.md

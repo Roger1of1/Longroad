@@ -4,6 +4,8 @@ import ModelEngine
 /// 第 24 节的 AJ 表（阶段 7 车道 I T33a）：按车道 I 计划 T33 的预注册逐条判定。
 ///
 /// - (ii) 模型：Apple 口径协变量已建立的天 ≥ 90%、睡眠 RHR 入滤波的天 ≥ 70%、Series 12 组 ln rMSSD 入滤波的天 ≥ 70%（分母 = 引擎运行的天）。
+///   (ii′)（裁定 R-P7-I21，看过调参种子之后、跑留出之前的修订）：两条入滤波改按戴表的夜归一——入滤波的夜 ÷ 戴表的夜 ≥ 85%。
+///   原 (ii) 的两行照样出、照样判，不删。
 /// - (iii) 硬预算按性别：红色 ≤ 3.00（留出 ≤ 3.15）、无意义推送 ≤ 6.0、长期层 ≤ 2 / 激活人年；同一性别的 WHOOP 口径（同一引擎）已超的
 ///   那一项，对 Apple 的约束改为「不高于同性别 WHOOP 值」（裁定 R-P7-I20）。
 /// - (i)「WHOOP 口径逐字节不变」要与第 23 节逐行比对，不在生成段里判；(iv) 留出种子由 `apple-holdout` 的同一张表判。
@@ -36,10 +38,14 @@ extension ReplayReport {
         let rhrEntered = share(all.rhrUpdates, of: all.engineDays)
         let series12 = covariates(results.outcomes.filter { $0.appleDevice == .series12 })
         let hrvEntered = share(series12.hrvUpdates, of: series12.engineDays)
+        let wornAll = results.appleCoverage.total.worn
+        let wornSeries12 = results.appleCoverage.byDevice[.series12]?.worn ?? 0
         for (title, value, floor) in [
             ("(ii) 协变量已建立的天（全体）", established, 0.90),
             ("(ii) 睡眠 RHR 入滤波的天（全体）", rhrEntered, 0.70),
             ("(ii) ln rMSSD 入滤波的天（\(AppleDeviceClass.series12.title)）", hrvEntered, 0.70),
+            ("(ii′) 睡眠 RHR 入滤波的夜 ÷ 戴表的夜（全体；R-P7-I21）", share(all.rhrUpdates, of: wornAll), 0.85),
+            ("(ii′) ln rMSSD 入滤波的夜 ÷ 戴表的夜（\(AppleDeviceClass.series12.title)；R-P7-I21）", share(series12.hrvUpdates, of: wornSeries12), 0.85),
         ] {
             rows.append([title, "≥ " + percent(floor), percent(value), verdict(value.map { $0 >= floor })])
         }
@@ -77,6 +83,7 @@ extension ReplayReport {
         }
         return table(["条目", "约束", "Apple 口径", "判定"], rows) + "\n"
             + "(i)「WHOOP 口径逐字节不变」与第 23 节的 W 列逐行比对，(iv) 留出种子看 `apple-holdout` 的同一张表（红色预算放宽到 3.15）。"
-            + "全部过才合入 T33a；(iii) 或 (iv) 不过转应急网格（CUSUM 阈值倍数 × 校准夜，预注册见计划 T33）。\n\n"
+            + "(ii′) 是看过调参种子之后的修订（R-P7-I21：原 (ii) 的分母含没戴表的夜，Series 12 戴表的夜只有约 77%），原 (ii) 照判、不删；"
+            + "合入要 (i)、(ii) 或 (ii′)、(iii)、(iv) 都过；(iii) 或 (iv) 不过转应急网格（CUSUM 阈值倍数 × 校准夜，预注册见计划 T33）。\n\n"
     }
 }
