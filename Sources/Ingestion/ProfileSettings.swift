@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 用户在设置页填的档案项——HealthKit 给不出的那几样。存 App Group 的 UserDefaults，
 /// 主 app 写、widget 只读（阶段 3 Task 15 的设置页是唯一写入者）。
@@ -33,6 +34,9 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
     /// 自动检测不做（阶段 4 计划 Task 4 裁定）：WHOOP v2 的 body measurement 端点没有设备型号，「HRV 水平突变」与真实生理变化不可区分。
     /// 改了它 `EngineService` 会全量重放（已处理过的行上标记变了，`EngineReplayReason.hardwareChangesChanged`）。
     public var whoopHardwareChanges: [Date]
+    /// 夜间来源（阶段 7 车道 I，裁定 R-P7-I10）。nil = 没选过，按 WHOOP 是否连接推断（`resolvedNightSource(whoopConnected:)`）。
+    /// 选了就是选了：WHOOP 断开不会自动换成 Apple Watch（换来源 = 换设备，基线要重建，得是本人的决定）。
+    public var nightSource: NightSource?
 
     public init(
         isRegularlyTrained: Bool = false,
@@ -40,7 +44,8 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
         vo2MaxCalibration: Double? = nil,
         vo2MaxCalibrationOffset: Double? = nil,
         sleepRHRReferenceOverride: Double? = nil,
-        whoopHardwareChanges: [Date] = []
+        whoopHardwareChanges: [Date] = [],
+        nightSource: NightSource? = nil
     ) {
         self.isRegularlyTrained = isRegularlyTrained
         self.lifeTableRegion = lifeTableRegion
@@ -48,6 +53,12 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
         self.vo2MaxCalibrationOffset = vo2MaxCalibrationOffset
         self.sleepRHRReferenceOverride = sleepRHRReferenceOverride
         self.whoopHardwareChanges = whoopHardwareChanges
+        self.nightSource = nightSource
+    }
+
+    /// 实际用的夜间来源：选过就用选的；没选过时 WHOOP 已连接 → WHOOP，否则 → Apple Watch（R-P7-I10）。
+    public func resolvedNightSource(whoopConnected: Bool) -> NightSource {
+        nightSource ?? (whoopConnected ? .whoop : .appleWatch)
     }
 
     /// 没存过、或存的内容解不开 → 默认值。解不开不是用户能修的错，退回默认比崩溃或空档案好。
@@ -79,7 +90,8 @@ extension ProfileSettings {
             vo2MaxCalibration: try container.decodeIfPresent(Double.self, forKey: .vo2MaxCalibration),
             vo2MaxCalibrationOffset: try container.decodeIfPresent(Double.self, forKey: .vo2MaxCalibrationOffset),
             sleepRHRReferenceOverride: try container.decodeIfPresent(Double.self, forKey: .sleepRHRReferenceOverride),
-            whoopHardwareChanges: try container.decodeIfPresent([Date].self, forKey: .whoopHardwareChanges) ?? []
+            whoopHardwareChanges: try container.decodeIfPresent([Date].self, forKey: .whoopHardwareChanges) ?? [],
+            nightSource: try container.decodeIfPresent(NightSource.self, forKey: .nightSource)
         )
     }
 }

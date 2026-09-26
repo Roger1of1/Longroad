@@ -85,7 +85,9 @@ public enum CrossSourceRHRCheck {
             if let value = appleDailies[row.cycleID]?.restingHeartRate, value.isFinite {
                 apple[day] = value
             }
-            if row.isDetectorEligible, let value = row.sleepRHR, value.isFinite {
+            // Apple 单持（阶段 7 车道 I Task 32）：Apple 夜的睡眠 RHR 不是 WHOOP 读数，两边同一只表，跨源比较没有意义——不算 D_d，
+            // 学习期学不完，也就永远不抑制推送。
+            if row.isDetectorEligible, !AppleNightRecord.isAppleNight(row.cycleID), let value = row.sleepRHR, value.isFinite {
                 whoop[day] = value
             }
         }

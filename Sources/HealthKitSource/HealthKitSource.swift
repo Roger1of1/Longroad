@@ -337,6 +337,22 @@ public actor HealthKitSource {
         return end >= now.addingTimeInterval(-within)
     }
 
+    /// 夜间来源最近 `within` 秒内写过睡眠（阶段 7 车道 I Task 32）：WHOOP 来源同 `hasRecentWhoopSleepWrite`；Apple Watch 来源 =
+    /// 手表自己写的 `sleepAnalysis` 样本里最晚的 `endDate ≥ now − within`（WHOOP 与第三方写的不算）。
+    public func hasRecentSleepWrite(nightSource: NightSource, within: TimeInterval, now: Date) async throws -> Bool {
+        switch nightSource {
+        case .whoop:
+            return try await hasRecentWhoopSleepWrite(within: within, now: now)
+        case .appleWatch:
+            let watches = try await querying.sources(forCategory: .sleepAnalysis).filter { SourceAllowlist.classify($0) == .appleWatch }
+            guard !watches.isEmpty,
+                  let end = try await querying.latestSampleEnd(category: .sleepAnalysis, allowedSources: watches) else {
+                return false
+            }
+            return end >= now.addingTimeInterval(-within)
+        }
+    }
+
     // MARK: - 年龄引擎的输入（阶段 3 Task 11）
 
     /// `[from, to)` 内 Apple Watch 的逐条 VO2 max 估计（mL/kg/min），按时刻升序；没有手表来源时空数组。
