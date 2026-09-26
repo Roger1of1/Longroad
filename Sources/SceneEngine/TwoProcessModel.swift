@@ -1,13 +1,15 @@
 import Foundation
 import VitalsCore
 
-/// 两过程模型（规格 10.3）：R(t) = S(t) + C(t) + W(t) + E(t)。纯函数、确定性；时刻由调用方传入。
+/// 两过程模型（规格 10.3）：R(t) = S(t) + C(t) + W(t) + E(t) + D。纯函数、确定性；时刻由调用方传入。
 ///
 /// - S：清醒时 S = 1 − (1 − S_prev)·exp(−Δt/τ_r)，睡眠时 S = S_prev·exp(−Δt/τ_d)。S₀ 由 `homeostaticAtWake` 递推得到。
 /// - C：C = A₂₄·cos(2π(t − φ₂₄)/24 h) + A₁₂·cos(2π(t − φ₁₂)/12 h)，φ₂₄ = 当地当日习惯起床时刻 − 2 h，φ₁₂ = φ₂₄ + 9.5 h。
 ///   单日起床早晚不动相位；TRAVEL 相位过渡是阶段 5。
 /// - W：W = W₀·exp(−(t − t_wake)/τ_W)。
-/// - E：E = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end；无运动 0。
+/// - E：E = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end；无运动 0。E₀ 按最近一次运动的类别（阶段 7 Task 26）：长或高强度 +0.20（固定），
+///   一般锻炼取个人参数 `e0General`（初值 0，可为负——提神）。
+/// - D：慢性睡眠债项 κ·D（`SleepDebtTerm`，阶段 7 Task 26），起床时刻求值、当天不变。D = 0 时 R 与 3.4.0 逐位相同（不做 `+ 0`）。
 ///
 /// `components(at:)` 对 t < t_wake 把 Δt 钳为 0（S = S₀、W = W₀）：预报只定义在起床之后，钳住是为了有界，不是建模。
 public enum TwoProcessModel {
@@ -52,29 +54,34 @@ public enum TwoProcessModel {
 
     // MARK: - 分量与总阻力
 
-    /// t 时刻的四个分量。
+    /// t 时刻的五个分量（D 当天不变）。
     public static func components(
         at t: Date,
         inputs: ForecastInputs,
         s0: Double,
         parameters: ForecastParameters
-    ) -> (s: Double, c: Double, w: Double, e: Double) {
+    ) -> (s: Double, c: Double, w: Double, e: Double, d: Double) {
         Evaluator(inputs: inputs, s0: s0, parameters: parameters).components(at: t)
     }
 
-    /// R(t) = S + C + W + E。
+    /// R(t) = S + C + W + E + D。
     public static func resistance(at t: Date, inputs: ForecastInputs, s0: Double, parameters: ForecastParameters) -> Double {
         Evaluator(inputs: inputs, s0: s0, parameters: parameters).resistance(at: t)
     }
 
-    /// E(t) = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end；无运动或 t 在结束之前为 0。
-    /// 只依赖运动结束时刻与参数，不需要 S₀ 与昼夜相位：只要 E 的调用方（场景合成的 `exerciseRecovery`）不必先递推 S₀、再建日历。
-    public static func exerciseRecovery(at t: Date, lastWorkoutEnd: Date?, parameters: ForecastParameters) -> Double {
+    /// E(t) = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end；无运动或 t 在结束之前为 0。E₀ = `parameters.e0(for: intensity)`：
+    /// 长或高强度 +0.20、一般锻炼（含 nil）取 `e0General`（可为负）。E₀ = 0 时恰为 0。
+    /// 只依赖运动结束时刻、类别与参数，不需要 S₀ 与昼夜相位：只要 E 的调用方（场景合成的 `exerciseRecovery`）不必先递推 S₀、再建日历。
+    public static func exerciseRecovery(
+        at t: Date, lastWorkoutEnd: Date?, intensity: WorkoutIntensity?, parameters: ForecastParameters
+    ) -> Double {
         guard let workoutEnd = lastWorkoutEnd, t >= workoutEnd else { return 0 }
-        return parameters.e0 * exp(-t.timeIntervalSince(workoutEnd) / (parameters.tauEMinutes * 60))
+        let e0 = parameters.e0(for: intensity)
+        guard e0 != 0 else { return 0 }
+        return e0 * exp(-t.timeIntervalSince(workoutEnd) / (parameters.tauEMinutes * 60))
     }
 
-    /// 同一组输入上反复求 R(t) 的求值器（一张时刻表约 200 个栅格点）。φ₂₄ / φ₁₂ 只依赖输入，在构造时算一次——
+    /// 同一组输入上反复求 R(t) 的求值器（一张时刻表约 200 个栅格点）。φ₂₄ / φ₁₂ 与慢性睡眠债项只依赖输入，在构造时算一次——
     /// 逐点求值时每次都要建一次 Calendar 求当地零点，那是时刻表的主要开销。各分量的算式与逐点求值一字不差，结果逐位相同。
     struct Evaluator {
         let inputs: ForecastInputs
@@ -82,6 +89,8 @@ public enum TwoProcessModel {
         let parameters: ForecastParameters
         let phi24: Date
         let phi12: Date
+        /// κ·D（`SleepDebtTerm.resistance`），当天不变。
+        let debt: Double
 
         init(inputs: ForecastInputs, s0: Double, parameters: ForecastParameters) {
             self.inputs = inputs
@@ -89,22 +98,27 @@ public enum TwoProcessModel {
             self.parameters = parameters
             phi24 = TwoProcessModel.circadianPhase(inputs: inputs)
             phi12 = phi24 + parameters.phi12OffsetHours * secondsPerHour
+            debt = SleepDebtTerm.resistance(inputs: inputs, parameters: parameters)
         }
 
-        func components(at t: Date) -> (s: Double, c: Double, w: Double, e: Double) {
+        func components(at t: Date) -> (s: Double, c: Double, w: Double, e: Double, d: Double) {
             let sinceWake = max(0, t.timeIntervalSince(inputs.wakeTime))
             let s = 1 - (1 - s0) * exp(-sinceWake / (parameters.tauRiseHours * secondsPerHour))
             let w = parameters.w0 * exp(-sinceWake / (parameters.tauWHours * secondsPerHour))
             let c = parameters.a24 * cos(2 * .pi * (t.timeIntervalSince(phi24)) / secondsPerDay)
                 + parameters.a12 * cos(2 * .pi * (t.timeIntervalSince(phi12)) / (secondsPerDay / 2))
-            let e = TwoProcessModel.exerciseRecovery(at: t, lastWorkoutEnd: inputs.lastWorkoutEnd, parameters: parameters)
-            return (s, c, w, e)
+            let e = TwoProcessModel.exerciseRecovery(
+                at: t, lastWorkoutEnd: inputs.lastWorkoutEnd, intensity: inputs.lastWorkoutIntensity, parameters: parameters
+            )
+            return (s, c, w, e, debt)
         }
 
-        /// R(t) = S + C + W + E（加法顺序固定）。
+        /// R(t) = S + C + W + E + D（加法顺序固定）。D = 0 时不加这一项：结果与 3.4.0 的 S + C + W + E 逐位相同
+        ///（`x + 0` 会把 −0 变成 +0，虽然 R 实际上碰不到 −0，不加最干净）。
         func resistance(at t: Date) -> Double {
             let parts = components(at: t)
-            return parts.s + parts.c + parts.w + parts.e
+            let base = parts.s + parts.c + parts.w + parts.e
+            return parts.d == 0 ? base : base + parts.d
         }
     }
 

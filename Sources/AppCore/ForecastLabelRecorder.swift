@@ -5,7 +5,8 @@ import SceneEngine
 import Storage
 import VitalsCore
 
-/// 自评 → `forecastLabel` 事件（规格 10.3「校准」：唯一的标签是 10.5 的会话自评；阶段 4 计划 Task 11）。
+/// 自评与打卡 → 精神预报标签事件（规格 10.3「校准」；阶段 4 计划 Task 11：会话自评 → `forecastLabel`；阶段 7 Task 22 / 26：
+/// 感觉打卡 → `forecastCheckInLabel`，两者一起作校准与记分卡的标签）。
 ///
 /// - 会话结束的自评：只收**本人结束的读书会话**（`referenceTime(forSession:)`），参考时刻 = 会话结束。运动会话的自评说的是那场运动
 ///   的感受，不是读书时的头脑清醒程度；3 小时兜底收尾多半是人已离开，事后的自评说明不了结束那一刻（与实验的自评归属同一理由，
@@ -36,7 +37,8 @@ public struct ForecastLabelRecorder: Sendable {
         await record(rating: rating.rawValue, kind: AppCoreConstants.ForecastCalibration.labelEventKind, referenceTime: referenceTime, at: at)
     }
 
-    /// 感觉打卡的标签（阶段 7 Task 22）：`value` = 精力，没有精力用感觉（1–5）；落在 `checkInLabelEventKind`，现行校准不读（T26 接）。
+    /// 感觉打卡的标签（阶段 7 Task 22）：`value` = 精力，没有精力用感觉（1–5）；落在 `checkInLabelEventKind`。阶段 7 Task 26 起校准与记分卡
+    /// 把它与会话自评一起读（同时段只留最后一条，`ForecastCalibrationJob.checkInLabels`）。
     public func record(checkInValue value: Int, referenceTime: Date, at: Date) async {
         await record(rating: value, kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, referenceTime: referenceTime, at: at)
     }

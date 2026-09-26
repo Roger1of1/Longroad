@@ -52,13 +52,50 @@ extension SceneConstants {
         /// τ_W = 0.5 h。
         public static let tauWHours: Double = 0.5
 
-        // MARK: E 运动后回落（规格 10.3、15「E₀ / τ_E」；运动后 1–2 小时心率与自主神经未回落，Stanley 2013；置信 低；**待校准**）
+        // MARK: E 运动后项（规格 10.3、15「E₀ / τ_E」；阶段 7 Task 26，裁定 R-P7-32、R-P7-F3；审计第 9 项、缺陷 15）
 
-        /// E(t) = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end；无运动 0。E₀ = 0.20。阶段 4 网格 `Calibration.e0Grid`。
-        public static let e0: Double = 0.20
+        /// 长或高强度锻炼（`WorkoutIntensity.longOrHard`）的 E₀ = +0.20：固定、不校准。运动后 1–2 小时心率与自主神经未回落
+        ///（Stanley 2013）只对长或高强度的锻炼成立；E(t) = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end。
+        public static let e0LongOrHard: Double = 0.20
+        /// 一般锻炼（其余，以及时长不可知的识别到的运动）的 E₀ 初值 0：一次中等强度运动**提升**精力（Loy 2013 元分析 Δ = 0.47）、
+        /// 疲劳不变——3.4.0 以前的「一切运动后 +0.20」与文献和「下雨就去走走」都相反。校准网格 [−0.2, 0.4]（`Calibration.e0GeneralGrid`），
+        /// 可学到负值（提神：运动后更晴）。置信 低。
+        public static let e0General: Double = 0
         /// τ_E = 90 min。裁定值（2026-09-19，规格原值 60 min）：60 min 下运动结束后只能保证约 50 分钟不给晴，
-        /// 与「运动后 1–2 小时未回落」的依据不符；90 min 使黄金日 09:00 结束的运动到 10:25 仍是雨、10:30 多云（≥ 75 分钟不给晴）。置信 低。
+        /// 与「运动后 1–2 小时未回落」的依据不符；90 min 使黄金日 09:00 结束的长锻炼到 10:25 仍是雨、10:30 多云（≥ 75 分钟不给晴）。置信 低。
         public static let tauEMinutes: Double = 90
+
+        /// 锻炼类别的界（R-P7-32；校准清单第 73 条）：≥ 60 分钟，或 zone 4–5 合计 ≥ 10 分钟 → 长或高强度。
+        public enum WorkoutClass {
+            /// 时长 ≥ 60 分钟算长。裁定值（R-P7-32）：一小时以上的持续运动后疲劳感与自主神经恢复都明显拖长（Stanley 2013）。置信 低。
+            public static let longMinimumMinutes: Double = 60
+            /// zone 4–5 合计 ≥ 10 分钟算高强度（R-P7-32）。置信 低。
+            public static let hardZoneMinimumMinutes: Double = 10
+            /// 高强度的心率区间（下标即区间号，与 `WorkoutRecord.zoneDurations` 同一口径）。
+            public static let hardZones: [Int] = [4, 5]
+        }
+
+        // MARK: D 慢性睡眠债（阶段 7 Task 26，裁定 R-P7-32、R-P7-F1、R-P7-F2；Van Dongen 2003；McCauley 2009）
+
+        /// R += κ·D。D（小时）= 近 14 天每个完整清醒段（最近一段除外——S₀ 已经带着它，R-P7-F2）超出临界清醒时长的部分，按时间常数
+        /// 7 天指数漏积（起床时刻求值，当天不变）。经典 S 过程每夜几乎清零，抓不到慢性限睡的累积缺口（Van Dongen 2003：连续 14 天
+        /// 每晚 6 h 的缺口近线性累积；McCauley 2009）。
+        public enum SleepDebt {
+            /// 临界清醒时长 16 h。裁定值（R-P7-F1，计划 R-P7-32 写 15.84 h）：Van Dongen 2003 的估计是 15.84 h（标准误 0.73 h），
+            /// 16 h 与它差 0.22 个标准误，统计上分不开；它就是 S 过程自己的稳态醒段（`steadyWakeHours`）——取 15.84 h 时 16 / 8 稳态
+            /// 每天记 0.16 h 债，模型的 S 说 16 / 8 是稳态、D 却说它在慢慢欠债，自相矛盾；也与计划写死的「稳态 8 h：D = 0、算例不变、
+            /// 3.5.0 在稳态睡眠下与 3.4.0 逐位相同」冲突。Van Dongen 2003 的 8 h 在床组 14 天内表现稳定，同样支持 D(8 h) = 0。置信 中。
+            public static let criticalWakeHours: Double = 16
+            /// 漏积的时间常数 7 天（R-P7-32）。一段清醒超出的部分过 7 天剩 1/e。置信 低（McCauley 2009 的慢过程时间常数量级）。
+            public static let timeConstantDays: Double = 7
+            /// 只看结束在起床前 14 天内的清醒段（R-P7-32；Van Dongen 2003 的 14 天限睡期）。
+            public static let windowDays: Double = 14
+            /// κ = 0.006（R-P7-32，预注册；网格 `Calibration.kappaGrid`）。连续 15 夜每晚 6 h（14 个 18 h 清醒段、每段超出 2 h，最近一段
+            /// 留给 S）→ D ≈ 10.6 h、κ·D ≈ 0.064。计划的「≈ +0.10」是 15.84 h、含最近一天、无限历史下的不动点
+            /// 2.16 / (1 − e^(−1/7)) × 0.006 ≈ 0.097；按预注册的 κ、7 天、14 天窗与 R-P7-F1 / F2 的口径是 0.064（R-P7-F1）。
+            /// 网格上限 0.012 给 0.127，标签支持时校准能走到。置信 低，交真实数据（校准清单第 73 条）。
+            public static let kappa: Double = 0.006
+        }
 
         // MARK: 三档阈值（规格 10.3、15「θ / 滞回」；由算例反推；置信 低；**待校准**）
 
@@ -79,32 +116,53 @@ extension SceneConstants {
         /// 时刻表与晴窗求值的栅格 5 min（裁定：与规格 4.2 的 5 分钟桶一致，取 `VitalsCore.HealthBuckets.length`）。
         public static let timelineStep: TimeInterval = HealthBuckets.length
 
-        // MARK: 校准（规格 10.3「校准」；常量阶段 3 落地，校准例程阶段 4 Task 11 `ForecastCalibrator`）
+        // MARK: 校准（规格 10.3「校准」；常量阶段 3 落地，校准例程阶段 4 Task 11 `ForecastCalibrator`；阶段 7 Task 26 扩到四维）
 
-        /// 唯一标签是 10.5 的会话自评（1–5）。≥ 40 条后在三个网格上取与自评 Spearman 相关最高的组合，每 4 周重跑，每次最多移动网格一步。
+        /// 标签 = 10.5 的会话自评 ∪ 感觉打卡的精力（阶段 7 Task 26，R-P7-32、R-P7-F5）。≥ 30 条后在四个网格上取与标签 Spearman 相关最高的组合，
+        /// 每 4 周重跑，每次每个参数最多移动网格一步。
         public enum Calibration {
-            /// 少于 40 条自评时用初值。
-            public static let minimumRatings: Int = 40
+            /// 少于 30 条标签时用初值（R-P7-32；阶段 4 是 40 条会话自评——打卡并入后攒得更快，用户需求「攒到约 20–30 次再开放」）。
+            public static let minimumLabels: Int = 30
             /// θ ∈ [0.25, 0.45]，步 0.02。
             public static let thetaGrid: (range: ClosedRange<Double>, step: Double) = (0.25...0.45, 0.02)
             /// A₁₂ ∈ [0.04, 0.16]，步 0.02。
             public static let a12Grid: (range: ClosedRange<Double>, step: Double) = (0.04...0.16, 0.02)
-            /// E₀ ∈ [0, 0.4]，步 0.05。
-            public static let e0Grid: (range: ClosedRange<Double>, step: Double) = (0...0.4, 0.05)
+            /// 一般锻炼的 E₀ ∈ [−0.2, 0.4]，步 0.05（R-P7-32：可学到「提神」）。长或高强度的 E₀ 固定、不在网格里。
+            public static let e0GeneralGrid: (range: ClosedRange<Double>, step: Double) = (-0.2...0.4, 0.05)
+            /// κ ∈ {0, 0.003, 0.006, 0.012}（R-P7-32，预注册；初值两侧各半倍、一倍，0 = 关掉 D）。按下标移动一格。
+            public static let kappaGrid: [Double] = [0, 0.003, 0.006, 0.012]
             /// 每 4 周重跑一次。
             public static let intervalWeeks: Int = 4
-            /// 参数每次最多移动网格一步。
+            /// 参数每次最多移动网格一步（四维时候选 ≤ 3⁴ = 81 个）。
             public static let maxStepsPerRun: Int = 1
             /// 标签窗：只用参考时刻在最近 26 周内的标签（阶段 4 计划 Task 11，2026-09-24）。
-            /// 裁定值，规格未给：半年够攒到 40 条以上（每周 2 场即 52 条），又让半年前的作息与季节不再牵着参数走。
+            /// 裁定值，规格未给：半年够攒到 30 条以上，又让半年前的作息与季节不再牵着参数走。
             public static let labelWindowWeeks: Int = 26
             /// ρ 的并列容差：两组参数的 ρ 相差不超过它按并列处理（并列保持当前参数）。
             /// 裁定值，规格未给：中位秩上的 Pearson 在秩和、协方差上都是精确的（半整数与四分之一整数的和），只有最后的开方与除法各有一次
-            /// 舍入（相对误差 ~1e-16）；1e-9 远大于舍入、远小于任何有意义的相关差（n = 40 时 ρ 的最小变化量约 1e-4）。（2026-09-24）
+            /// 舍入（相对误差 ~1e-16）；1e-9 远大于舍入、远小于任何有意义的相关差（n = 30 时 ρ 的最小变化量约 1e-4）。（2026-09-24）
             public static let objectiveTolerance: Double = 1e-9
-            /// 网格点按下标生成后量化到 10⁻⁶（乘 10⁶ 取整再除）：0.25 + 4 × 0.02 这类和带浮点尾差，量化后与十进制字面量（0.33）逐位相同，
-            /// 移动后的参数与规格初值同一口径。三个网格的步长都只有两位小数。
+            /// 网格点按下标生成后量化到 10⁻⁶（乘 10⁶ 取整再除，再加 0 把 −0 变 +0）：0.25 + 4 × 0.02 这类和带浮点尾差，量化后与十进制
+            /// 字面量（0.33）逐位相同，移动后的参数与规格初值同一口径。三个等步网格的步长都只有两位小数。
             public static let gridScale: Double = 1_000_000
+        }
+
+        // MARK: 记分卡（阶段 7 Task 26，裁定 R-P7-32、R-P7-F6；用户需求 P2-11「显示过去预报的命中率」；校准清单第 73 条、实机第 32 项）
+
+        /// 近 26 周每条标签参考时刻的天气档对标签三分档的命中率，与两个基线（恒报多云、照抄前一条标签的档）并列。
+        public enum Scorecard {
+            /// 少于 20 条可评分的标签不出记分卡（R-P7-32；Wilson 区间在 n = 20 时半宽约 ±0.2，再少就只剩噪声）。
+            public static let minimumLabels: Int = 20
+            /// 评分窗与校准的标签窗相同（26 周）。
+            public static let windowWeeks: Int = Calibration.labelWindowWeeks
+            /// 标签三分档：1–2 低、3 中、4–5 高（R-P7-32）。雨 ↔ 低、多云 ↔ 中、晴 ↔ 高。
+            public static let lowRatings: ClosedRange<Int> = 1...2
+            public static let midRating: Int = 3
+            public static let highRatings: ClosedRange<Int> = 4...5
+            /// Wilson 95% 区间的 z（Φ⁻¹(0.975)；与 `InsightsConstants.CheckIn.wilsonZ95` 同一个数，本包不依赖 Insights）。
+            public static let wilsonZ95: Double = 1.959_963_984_540_054
+            /// 与基线的配对比较（精确 McNemar，双侧）的显著性水平（R-P7-F6）。
+            public static let comparisonAlpha: Double = 0.05
         }
     }
 }

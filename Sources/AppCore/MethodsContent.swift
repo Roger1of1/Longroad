@@ -268,16 +268,24 @@ public enum MethodsContent {
         ]),
         MethodsSection(topic: .forecastModel, title: LocalizedCopy(en: "The energy forecast is a population model", zhHans: "精神预报是人群模型"), paragraphs: [
             LocalizedCopy(
-                en: "The weather comes from Borbély's two-process model (sleep pressure plus circadian rhythm), with two added terms for sleep inertia and the dip after exercise. The time constants (18.2 hours awake, 4.2 hours asleep) come from laboratory EEG fits, the circadian phase is approximated from your usual wake time, and the size of the afternoon dip term rests only on review-level evidence.",
-                zhHans: "天气来自 Borbély 的两过程模型（睡眠压力 + 昼夜节律），加睡眠惯性与运动后回落两项。时间常数（醒着 18.2 小时、睡着 4.2 小时）来自实验室脑电拟合，昼夜相位用你的习惯起床时刻近似，午后低谷那一项的幅度只有综述级证据。"
+                en: "The weather comes from Borbély's two-process model (sleep pressure plus circadian rhythm), with added terms for sleep inertia, exercise, and sleep debt built up over the past two weeks. The time constants (18.2 hours awake, 4.2 hours asleep) come from laboratory EEG fits, the circadian phase is approximated from your usual wake time, and the size of the afternoon dip term rests only on review-level evidence.",
+                zhHans: "天气来自 Borbély 的两过程模型（睡眠压力 + 昼夜节律），加睡眠惯性、运动与近两周累积的睡眠欠账三项。时间常数（醒着 18.2 小时、睡着 4.2 小时）来自实验室脑电拟合，昼夜相位用你的习惯起床时刻近似，午后低谷那一项的幅度只有综述级证据。"
+            ),
+            LocalizedCopy(
+                en: "A long workout (60 minutes or more) or a hard one (10 minutes or more in heart rate zones 4–5) makes the next hour or two heavier. Everyday exercise starts out neutral, and your ratings can teach it to brighten the forecast instead, since a single bout of moderate exercise tends to raise energy. Days awake longer than 16 hours in the past two weeks add a small weight that fades over about a week, so a run of short nights still shows even after one good night.",
+                zhHans: "长时间（60 分钟以上）或高强度（心率 4–5 区累计 10 分钟以上）的锻炼之后一两个小时天气偏沉。日常运动一开始不加不减，你的评分可以把它调成「运动后更晴」——一次中等强度的运动通常让人更有精神。近两周里醒着超过 16 小时的那些天会留下一点分量，大约一周淡去，所以连着几晚睡得少，即使昨晚睡够了也看得出来。"
             ),
             LocalizedCopy(
                 en: "Your personal inputs are only last night's sleep and your exercise times, so it's a population model shaped by your sleep, not a measurement. It's a forecast, not your current state, and when it's wrong it will still sound sure of itself.",
                 zhHans: "你个人的输入只有昨夜的睡眠与运动时段，所以它是「人群模型经你的睡眠调制」，不是测量。它是预报，不是你此刻的状态；说错的时候也会说得很笃定。"
             ),
             LocalizedCopy(
-                en: "The rating at the end of a session is its only calibration label. Once 40 have accumulated, every 4 weeks the threshold, the afternoon component, and the post-exercise dip each move at most one step on a small grid, choosing the combination where ratings are most clearly lower when it's \"raining\"; the time constants can't be identified, so they aren't tuned. Only reading focus sessions you end yourself count, and the result is your own personal parameters.",
-                zhHans: "会话结束的自评是它唯一的校准标签：攒够 40 条后，每 4 周把阈值、午后分量与运动后回落各在一个小网格上最多挪一格，挑「下雨时自评偏低」最明显的那一组；时间常数识别不出来，不调。只算你自己点结束的读书专注，调出来的是你个人的参数。"
+                en: "Two kinds of ratings calibrate it: the rating at the end of a reading focus session you end yourself, and the energy (or, without it, the feeling) in a one-tap check-in, where only the last check-in in each part of the day counts. Once 30 have accumulated, every 4 weeks the threshold, the afternoon component, the everyday-exercise term, and the sleep-debt weight each move at most one step on a small grid, choosing the combination where ratings are most clearly lower when it's \"raining\"; the time constants can't be identified, so they aren't tuned. The result is your own personal parameters.",
+                zhHans: "校准用两种评分：你自己点结束的读书专注的自评，和一键打卡里的精力（没填精力就用感觉），同一时段只算最后一次打卡。攒够 30 条后，每 4 周把阈值、午后分量、日常运动项与睡眠欠账的分量各在一个小网格上最多挪一格，挑「下雨时评分偏低」最明显的那一组；时间常数识别不出来，不调。调出来的是你个人的参数。"
+            ),
+            LocalizedCopy(
+                en: "Once 20 ratings have accumulated, the app also keeps score: how often the weather matched your rating (low, middle, or high), next to two simple rules, always saying cloudy and repeating your previous rating, with each rating checked against the settings in use at the time. If the forecast isn't beating them, this page says so.",
+                zhHans: "攒够 20 条评分后还会记分：天气与评分（低、中、高三档）对上的比例，与两个简单规则——一直报多云、照抄上一条评分——并排，每条评分都按当时在用的参数去对。预报赢不了它们，这一页会照直说。"
             ),
         ]),
         MethodsSection(topic: .activityRecognitionLag, title: LocalizedCopy(en: "Posture lags behind", zhHans: "姿态有延迟"), paragraphs: [

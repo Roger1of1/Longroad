@@ -236,17 +236,20 @@ public actor SceneService {
                 firstHeartRateAt = buckets.first { $0.heartRate != nil }?.start
             }
             var workouts: [WorkoutRecord] = []
+            let lookback = at.addingTimeInterval(-AppCoreConstants.Intraday.intermittentWorkoutLookback)
             if unlocked {
-                let lookback = at.addingTimeInterval(-AppCoreConstants.Intraday.intermittentWorkoutLookback)
                 workouts = (try? await health.appleWorkouts(from: min(intradayStart, lookback), to: at)) ?? []
             }
             let lastWorkoutEnd = Self.lastWorkoutEnd(
                 workouts, since: intradayStart, until: at, recognized: recognition.load().state.lastExerciseEnd
             )
+            let whoop = await whoopWorkouts(since: min(intradayStart, lookback), until: at)
             return SceneInputsBuilder.forecastInputs(
                 sleeps: sleeps, mainSleep: wakeSleep, firstHeartRateAt: firstHeartRateAt,
                 habitualWakeSecondsOfDay: habitualWakeSecondsOfDay(sleeps: sleeps, wakeSleep: wakeSleep, now: at),
-                lastWorkoutEnd: lastWorkoutEnd, timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: at))
+                lastWorkoutEnd: lastWorkoutEnd,
+                lastWorkoutIntensity: SceneInputsBuilder.lastWorkoutIntensity(workouts: workouts + whoop, lastWorkoutEnd: lastWorkoutEnd),
+                timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: at))
             )
         } catch {
             logger.error("预报输入读库失败，按没有：\(String(describing: error), privacy: .public)")
@@ -358,14 +361,17 @@ public actor SceneService {
             )
         }
 
-        // 预报：起床时刻、习惯起床 / 入睡、最近运动结束。没有主睡眠也没有心率时起床按当地 06:00 兜底（画面不空；不作标签，
-        // 见 `currentForecastInputs`）。参数是个人参数（阶段 4 Task 11），一次刷新只读一次。
+        // 预报：起床时刻、习惯起床 / 入睡、最近运动结束与它的类别（阶段 7 Task 26：Apple 与库里的 WHOOP 锻炼定长 / 高强度）。
+        // 没有主睡眠也没有心率时起床按当地 06:00 兜底（画面不空；不作标签，见 `currentForecastInputs`）。参数是个人参数（阶段 4 Task 11），
+        // 一次刷新只读一次。
+        let whoop = await whoopWorkouts(since: min(intradayStart, lookback), until: now)
         let forecast = SceneInputsBuilder.forecastInputs(
             sleeps: sleeps, mainSleep: wakeSleep,
             firstHeartRateAt: buckets.first { $0.heartRate != nil }?.start
                 ?? calendar.startOfDay(for: now).addingTimeInterval(TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600),
             habitualWakeSecondsOfDay: habitualWakeSecondsOfDay(sleeps: sleeps, wakeSleep: wakeSleep, now: now),
             lastWorkoutEnd: lastWorkoutEnd,
+            lastWorkoutIntensity: SceneInputsBuilder.lastWorkoutIntensity(workouts: workouts + whoop, lastWorkoutEnd: lastWorkoutEnd),
             timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: now))
         )
         let parameters = forecastParameters()
@@ -521,10 +527,26 @@ public actor SceneService {
         }
     }
 
-    /// E(now)：预报输入存在时按两过程模型算（`lastWorkoutEnd` 已含识别到的运动结束；E₀ 是这次刷新的个人参数），否则 0。
+    /// E(now)：预报输入存在时按两过程模型算（`lastWorkoutEnd` 已含识别到的运动结束；E₀ 按运动类别取这次刷新的个人参数——
+    /// 长或高强度 +0.20、一般锻炼 `e0General`，阶段 7 Task 26），否则 0。
     private func exerciseRecovery(_ context: Context, at now: Date) -> Double {
         guard let forecast = context.forecast else { return 0 }
-        return TwoProcessModel.exerciseRecovery(at: now, lastWorkoutEnd: forecast.lastWorkoutEnd, parameters: context.forecastParameters)
+        return TwoProcessModel.exerciseRecovery(
+            at: now, lastWorkoutEnd: forecast.lastWorkoutEnd, intensity: forecast.lastWorkoutIntensity, parameters: context.forecastParameters
+        )
+    }
+
+    /// 库里与 `[since, now]` 重叠的 WHOOP 锻炼（通用记录，只用来定最近一次运动的类别；阶段 7 Task 26）。库里按开始时刻存，往前放宽
+    /// `MergedWorkoutReader.whoopLookback`。读库失败按没有（只少了类别信息，不挡刷新与标签）。
+    private func whoopWorkouts(since: Date, until now: Date) async -> [WorkoutRecord] {
+        do {
+            return try await store.whoopWorkouts(from: since.addingTimeInterval(-MergedWorkoutReader.whoopLookback), to: now)
+                .filter { $0.end > since }
+                .map(\.workoutRecord)
+        } catch {
+            logger.error("读 WHOOP 锻炼失败，运动类别只看 Apple 锻炼：\(String(describing: error), privacy: .public)")
+            return []
+        }
     }
 
     /// 会话的读 / 走交替段 → 姿态区间；走动段 Δu 按节奏表的预期步数（80 步/分）经阶梯换算，逐段累积起点步数。

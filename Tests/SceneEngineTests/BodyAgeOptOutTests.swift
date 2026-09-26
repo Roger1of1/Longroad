@@ -37,7 +37,7 @@ struct BodyAgeOptOutTests {
 
     @Test("SceneEngine 3.4.0 在平滑 Δ 不落在 [4, 5) 的输入上与 3.3.0 的画面逐位相同（只差 sceneVersion）")
     func unchangedOutsideTheNewCaneBand() {
-        #expect(SceneEngine.version == "3.4.0")
+        #expect(SceneEngine.version >= "3.4.0", "3.5.0（阶段 7 Task 26）只改精神预报，体型不变")
         for delta in [-6.0, -3, 0, 3.9, 5, 7] {
             let body = SceneFixtures.bodyState(delta: delta)
             // 3.3.0 的拐杖：≥ 4 拄杖（首次周更，无滞回记忆）。3.4.0：≥ 5。两者在 [4, 5) 之外一致。

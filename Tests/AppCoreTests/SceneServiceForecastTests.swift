@@ -10,12 +10,12 @@ import VitalsCore
 @Suite("场景服务：精神预报的个人参数与预报输入（规格 10.3、阶段 4 Task 11）", .serialized)
 struct SceneServiceForecastTests {
 
-    /// 一组明显不同于初值的个人参数：θ 0.27（雨线低、8 h 典型日白天就入雨）、A₁₂ 0.12、E₀ 0.35。
+    /// 一组明显不同于初值的个人参数：θ 0.27（雨线低、8 h 典型日白天就入雨）、A₁₂ 0.12、一般锻炼 E₀ 0.35。
     static let calibrated: ForecastParameters = {
         var p = ForecastParameters.initial
         p.theta = 0.27
         p.a12 = 0.12
-        p.e0 = 0.35
+        p.e0General = 0.35
         return p
     }()
 

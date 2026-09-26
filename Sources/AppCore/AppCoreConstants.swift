@@ -96,6 +96,10 @@ public enum AppCoreConstants {
         public static let fallbackWakeHour = 6
         /// 裁定值，规格未给：入睡中位数的圆周处理——把 12:00 之前的入睡时刻按次日（+24 h）计，避免 23:30 与 00:30 的中位数落到中午。
         public static let bedtimeWrapHour = 12
+        /// 裁定值，规格未给（阶段 7 Task 26，R-P7-F3）：精神预报「最近一次运动」的类别按哪一次锻炼记录定——记录的
+        /// [开始, 结束 + 30 分钟] 盖住 `lastWorkoutEnd` 就算同一次。活动识别记下的运动结束落在真实结束之后：退出宽限（一般 1 桶、
+        /// 断续活动 4 桶 = 20 分钟）加整理活动的步数；30 分钟覆盖两者，更晚结束的识别运动算另一次（类别不可知 → 一般锻炼）。
+        public static let workoutClassMatchGrace: TimeInterval = 30 * 60
     }
 
     // MARK: - 规格 10.5 / 7.4：本地通知

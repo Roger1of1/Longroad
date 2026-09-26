@@ -126,11 +126,13 @@ public enum SceneInputsBuilder {
 
     // MARK: - 预报输入
 
-    /// `ForecastInputs`（规格 10.3）。`episodes` = 全部传入睡眠段（含小睡，引擎自己排序裁剪）；
+    /// `ForecastInputs`（规格 10.3）。`episodes` = 全部传入睡眠段（含小睡，引擎自己排序裁剪；35 日回看够慢性睡眠债的 14 天）；
     /// `wakeTime` = 主睡眠 end，缺失时用当天首个心率样本时刻并置 `usesSteadyStateStart`；两者都缺 → nil。
+    /// `lastWorkoutIntensity`：最近一次运动的类别（`lastWorkoutIntensity(workouts:lastWorkoutEnd:)`，阶段 7 Task 26）。
     public static func forecastInputs(
         sleeps: [SleepRecord], mainSleep: SleepRecord?, firstHeartRateAt: Date?,
-        habitualWakeSecondsOfDay: TimeInterval, lastWorkoutEnd: Date?, timezoneOffset: TimeInterval
+        habitualWakeSecondsOfDay: TimeInterval, lastWorkoutEnd: Date?, lastWorkoutIntensity: WorkoutIntensity? = nil,
+        timezoneOffset: TimeInterval
     ) -> ForecastInputs? {
         guard let wake = mainSleep?.end ?? firstHeartRateAt else { return nil }
         return ForecastInputs(
@@ -138,9 +140,37 @@ public enum SceneInputsBuilder {
             wakeTime: wake,
             habitualWakeSecondsOfDay: habitualWakeSecondsOfDay,
             lastWorkoutEnd: lastWorkoutEnd,
+            lastWorkoutIntensity: lastWorkoutIntensity,
             timezoneOffset: timezoneOffset,
             usesSteadyStateStart: mainSleep == nil
         )
+    }
+
+    /// 最近一次运动的类别（阶段 7 Task 26，裁定 R-P7-32、R-P7-F3）。纯函数，与 `workouts` 的顺序无关。
+    ///
+    /// - 没有 `lastWorkoutEnd`（没有运动）→ nil。
+    /// - `workouts` = 这一天的 Apple 锻炼与 WHOOP 锻炼原始记录，按规格 4.2 合成「一次训练」（`WorkoutDeduplicator.merge`：重叠 ≥ 50%
+    ///   且起始差 ≤ 10 分钟算同一次）。[开始, 结束 + `workoutClassMatchGrace`] 盖住 `lastWorkoutEnd` 的训练就是「最近一次」——
+    ///   识别记下的运动结束比真实结束晚一两桶（退出宽限、整理活动）。
+    /// - 这些训练里有一次长（≥ 60 分钟）或高强度（zone 4–5 ≥ 10 分钟；区间先看 Apple 的，不可用时回退同一次训练 WHOOP 的
+    ///   `zone_durations`，与动作 D 同一回退）→ `longOrHard`；否则 `general`——包括没有任何记录盖住它（只被活动识别看到，
+    ///   时长与区间都不可知）。WHOOP 锻炼只用来定类别，不挪 `lastWorkoutEnd`。
+    public static func lastWorkoutIntensity(workouts: [WorkoutRecord], lastWorkoutEnd: Date?) -> WorkoutIntensity? {
+        guard let end = lastWorkoutEnd else { return nil }
+        let sorted = workouts.sorted {
+            ($0.start, $0.end, $0.workoutID.rawValue) < ($1.start, $1.end, $1.workoutID.rawValue)
+        }
+        let sessions = WorkoutDeduplicator.merge(
+            apple: sorted.filter { $0.source == .appleWatch }, whoop: sorted.filter { $0.source == .whoop }
+        )
+        let grace = AppCoreConstants.Scene.workoutClassMatchGrace
+        let isLongOrHard = sessions.contains { session in
+            guard session.start <= end, end <= session.end.addingTimeInterval(grace) else { return false }
+            let high = WorkoutIntensity.highIntensitySeconds(zoneDurations: session.zoneDurations)
+                ?? WorkoutIntensity.highIntensitySeconds(zoneDurations: session.whoopZoneDurations)
+            return WorkoutIntensity.classify(duration: session.end.timeIntervalSince(session.start), highIntensitySeconds: high) == .longOrHard
+        }
+        return isLongOrHard ? .longOrHard : .general
     }
 
     // MARK: - 习惯起床 / 入睡（28 日中位）

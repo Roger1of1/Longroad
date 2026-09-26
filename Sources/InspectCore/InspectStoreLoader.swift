@@ -2,6 +2,7 @@ import Foundation
 import Insights
 import Ingestion
 import ModelEngine
+import SceneEngine
 import Storage
 import SwiftData
 import VitalsCore
@@ -158,6 +159,16 @@ public enum InspectStoreLoader {
             .sorted { ($0.day, $0.cycleID.rawValue) < ($1.day, $1.cycleID.rawValue) }
         let shownCycles = Set(try await store.events(kind: ReportShown.eventKind).map(\.cycleID)).count
 
+        // 阶段 7 Task 26：精神预报的记分卡、参数轨迹与标签条数（CanonicalJSON，秒级时刻）。
+        let scorecards = try await store.events(kind: ForecastScorecard.eventKind)
+            .compactMap { try? CanonicalJSON.decode(ForecastScorecard.self, from: $0.detail) }
+            .sorted { $0.evaluatedAt < $1.evaluatedAt }
+        let runs = try await store.events(kind: ForecastCalibrationRun.eventKind)
+            .compactMap { try? CanonicalJSON.decode(ForecastCalibrationRun.self, from: $0.detail) }
+            .sorted { $0.ranAt < $1.ranAt }
+        let sessionLabels = try await store.events(kind: ForecastLabel.sessionEventKind).count
+        let checkInLabels = try await store.events(kind: ForecastLabel.checkInEventKind).count
+
         return InspectDataset(
             cycles: FeatureRowBuilder.sortedByStart(cycles),
             sleeps: sleeps,
@@ -175,7 +186,11 @@ public enum InspectStoreLoader {
             activityEvents: activities,
             dailyReports: reports,
             dailyReportEventCounts: reportEvents.mapValues(\.count),
-            reportShownCycles: shownCycles
+            reportShownCycles: shownCycles,
+            forecastScorecards: scorecards,
+            forecastCalibrationRuns: runs,
+            forecastSessionLabelCount: sessionLabels,
+            forecastCheckInLabelCount: checkInLabels
         )
     }
 
