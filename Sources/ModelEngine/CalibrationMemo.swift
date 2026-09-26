@@ -52,15 +52,24 @@ public struct CalibrationMemo: Sendable, Equatable {
     public private(set) var configuration: Configuration?
     /// 裁剪后 φ 的 `bitPattern` → 结果（`result.phi` 就是那个 φ）。
     private(set) var results: [UInt64: ARCalibrationResult]
+    /// 边际 SD ≠ 1 的结果（阶段 7 Task 10，`ARCalibrator.calibrate(phi:marginalSD:…)`）：键 = (φ, σ) 的位模式。
+    /// 单位方差的结果只在 `results`，两张表互不相干；块自助法不进备忘（它是整条残差序列的函数）。
+    private(set) var scaledResults: [ScaledKey: ARCalibrationResult]
+
+    struct ScaledKey: Hashable, Sendable {
+        let phi: UInt64
+        let marginalSD: UInt64
+    }
 
     /// 空备忘。
     public init() {
         configuration = nil
         results = [:]
+        scaledResults = [:]
     }
 
-    /// 条目数。
-    public var count: Int { results.count }
+    /// 条目数（两张表之和）。
+    public var count: Int { results.count + scaledResults.count }
 
     /// 配置相同且记过这个 φ（裁剪后，按比特）时返回上次的结果。
     func result(forClampedPhi phi: Double, configuration: Configuration) -> ARCalibrationResult? {
@@ -68,13 +77,30 @@ public struct CalibrationMemo: Sendable, Equatable {
         return results[phi.bitPattern]
     }
 
+    /// 同上，边际 SD 版。
+    func result(forClampedPhi phi: Double, marginalSD: Double, configuration: Configuration) -> ARCalibrationResult? {
+        guard self.configuration == configuration else { return nil }
+        return scaledResults[ScaledKey(phi: phi.bitPattern, marginalSD: marginalSD.bitPattern)]
+    }
+
     /// 记一条。配置与现有条目不同时先清空（旧配置下的结果对新配置不成立）。
     mutating func record(_ result: ARCalibrationResult, configuration: Configuration) {
+        adopt(configuration)
+        results[result.phi.bitPattern] = result
+    }
+
+    /// 记一条边际 SD 的结果。
+    mutating func record(_ result: ARCalibrationResult, marginalSD: Double, configuration: Configuration) {
+        adopt(configuration)
+        scaledResults[ScaledKey(phi: result.phi.bitPattern, marginalSD: marginalSD.bitPattern)] = result
+    }
+
+    private mutating func adopt(_ configuration: Configuration) {
         if self.configuration != configuration {
             self.configuration = configuration
             results = [:]
+            scaledResults = [:]
         }
-        results[result.phi.bitPattern] = result
     }
 }
 
@@ -82,10 +108,14 @@ public struct CalibrationMemo: Sendable, Equatable {
 
 /// JSON 形状：`{"configuration": {...}, "results": [ARCalibrationResult, ...]}`，结果按 φ 的比特升序排列（同一备忘编出同一串字节）；
 /// 解码时由每条结果自己的 `phi` 重建键。
+///
+/// 阶段 7 Task 10：边际 SD ≠ 1 的结果放在可选键 `scaled`（每条结果自带 `marginalSD`，解码时由 (phi, marginalSD) 重建键），
+/// 按 (φ 位模式, σ 位模式) 升序；没有这类结果时不写键，JSON 与改动前逐字节相同。
 extension CalibrationMemo: Codable {
     private enum CodingKeys: String, CodingKey {
         case configuration
         case results
+        case scaled
     }
 
     public init(from decoder: Decoder) throws {
@@ -97,6 +127,12 @@ extension CalibrationMemo: Codable {
             results[result.phi.bitPattern] = result
         }
         self.results = results
+        var scaledResults: [ScaledKey: ARCalibrationResult] = [:]
+        for result in try container.decodeIfPresent([ARCalibrationResult].self, forKey: .scaled) ?? [] {
+            guard let sd = result.marginalSD else { continue }
+            scaledResults[ScaledKey(phi: result.phi.bitPattern, marginalSD: sd.bitPattern)] = result
+        }
+        self.scaledResults = scaledResults
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -104,5 +140,9 @@ extension CalibrationMemo: Codable {
         try container.encodeIfPresent(configuration, forKey: .configuration)
         let ordered = results.keys.sorted().compactMap { results[$0] }
         try container.encode(ordered, forKey: .results)
+        if !scaledResults.isEmpty {
+            let keys = scaledResults.keys.sorted { ($0.phi, $0.marginalSD) < ($1.phi, $1.marginalSD) }
+            try container.encode(keys.compactMap { scaledResults[$0] }, forKey: .scaled)
+        }
     }
 }

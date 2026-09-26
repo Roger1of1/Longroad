@@ -21,6 +21,14 @@ struct EngineRunnerTests {
         EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations)
     }
 
+    /// 生产引擎第 3 步的基线（2.14.0 起带逐通道下限与辅助通道，`AcuteTuning.production`；没有急性激活记录——生产是 MAD 刻度，用不上）。
+    private func productionAssessment(rows: [FeatureRow], at t: Int, relabels: [Int: ContextLabel]) -> BaselineAssessment? {
+        RobustBaseline.assess(
+            rows: rows, at: t, labelOverrides: relabels, options: BaselineOptions.forProfile(profile),
+            scale: AcuteTuning.production.baselineScale(profile: profile, acuteActiveDays: [])
+        )
+    }
+
     private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
         abs(a - b) <= tolerance
     }
@@ -219,8 +227,8 @@ struct EngineRunnerTests {
             day40 = EngineRunner.advance(&snapshot, rows: rows, at: t)
         }
         let output40 = try #require(day40)
-        let withOverrides = try #require(RobustBaseline.assess(rows: rows, at: 40, labelOverrides: snapshot.relabels))
-        let withoutOverrides = try #require(RobustBaseline.assess(rows: rows, at: 40, labelOverrides: [:]))
+        let withOverrides = try #require(productionAssessment(rows: rows, at: 40, relabels: snapshot.relabels))
+        let withoutOverrides = try #require(productionAssessment(rows: rows, at: 40, relabels: [:]))
         #expect(output40.baselineZ == withOverrides.z)
         #expect(output40.baselineZ != withoutOverrides.z)
     }
@@ -250,8 +258,8 @@ struct EngineRunnerTests {
         #expect(!outputs[82].labels.contains(.transientImmune))
         #expect(!outputs[81].labels.contains(.transientImmune))   // 改标是事后的：第 81 天当天的输出不知道
         // 第 90 天的基线窗（69…83）含被改标的 80…81：与 labelOverrides 版本一致，与不传版本不同
-        let withOverrides = try #require(RobustBaseline.assess(rows: rows, at: 90, labelOverrides: result.snapshot.relabels))
-        let withoutOverrides = try #require(RobustBaseline.assess(rows: rows, at: 90, labelOverrides: [:]))
+        let withOverrides = try #require(productionAssessment(rows: rows, at: 90, relabels: result.snapshot.relabels))
+        let withoutOverrides = try #require(productionAssessment(rows: rows, at: 90, relabels: [:]))
         #expect(outputs[90].baselineZ == withOverrides.z)
         #expect(outputs[90].baselineZ != withoutOverrides.z)
     }

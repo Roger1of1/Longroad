@@ -53,6 +53,14 @@ public enum ReplayReport {
         case p7Hysteresis
         /// 第 22 节的留出子表（`--preset holdout`）。
         case p7HysteresisHoldout
+        /// 第 20 节（第 17 节归车道 G 的 T5、第 18 节归车道 A 的 T6、第 19 节归车道 D 的 T14，裁定 R-P7-C10）：A3 预注册网格（AE 表，阶段 7 Task 10；`--acute-grid`）。引擎默认未改。
+        case p7AcuteGrid
+        /// 第 20.4 节：T11 第四轮（裁定 R-P7-C12；`--acute-round4`）——调参、留出与新种子三组上的 18 格与判定。
+        case p7AcuteRound4
+        /// 第 20.5 节：T11 采纳 A3 之后（Mac 分支上标 2.14.0，合入 main 时顺延为 ModelEngine 2.15.0）的生产引擎整段重跑，调参种子（`--preset full`；第 21 节预留给 T12）。
+        case p7A3
+        /// 第 20.5 节的留出子表（`--preset holdout`）。
+        case p7A3Holdout
         /// 第 23 节（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（引擎未改）——调参种子；`--preset apple`。
         case p7AppleCohort
         /// 第 23 节的留出种子子表；`--preset apple-holdout`。只留作历史（ModelEngine 2.13.0 的「现行」），命令行不再写它。
@@ -67,6 +75,10 @@ public enum ReplayReport {
         case p7AppleGate
         /// 第 26 节的留出种子子表；`--preset apple-gate-holdout`。
         case p7AppleGateHoldout
+        /// 第 27 节（阶段 7 车道 I T37 的第一部分）：T11 采纳的急性层（ModelEngine 2.15.0）在 Apple 队列上复验，AG–AJ 加 AL——调参种子；`--preset apple-t37`。
+        case p7AppleT37
+        /// 第 27 节的留出种子子表；`--preset apple-t37-holdout`。
+        case p7AppleT37Holdout
 
         public var beginMarker: String {
             switch self {
@@ -88,6 +100,10 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7Hysteresis: "<!-- replay-results-p7-16:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AcuteGrid: "<!-- replay-results-p7-10:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AcuteRound4: "<!-- replay-results-p7-11-round4:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7A3: "<!-- replay-results-p7-11:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7A3Holdout: "<!-- replay-results-p7-11-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleCohort: "<!-- replay-results-p7-29:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleCohortHoldout: "<!-- replay-results-p7-29-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleDevice: "<!-- replay-results-p7-33:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
@@ -95,6 +111,8 @@ public enum ReplayReport {
             case .p7AppleAblation: "<!-- replay-results-p7-33c:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleGate: "<!-- replay-results-p7-33d:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleGateHoldout: "<!-- replay-results-p7-33d-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleT37: "<!-- replay-results-p7-37:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleT37Holdout: "<!-- replay-results-p7-37-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -118,6 +136,10 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:end -->"
             case .p7Hysteresis: "<!-- replay-results-p7-16:end -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:end -->"
+            case .p7AcuteGrid: "<!-- replay-results-p7-10:end -->"
+            case .p7AcuteRound4: "<!-- replay-results-p7-11-round4:end -->"
+            case .p7A3: "<!-- replay-results-p7-11:end -->"
+            case .p7A3Holdout: "<!-- replay-results-p7-11-holdout:end -->"
             case .p7AppleCohort: "<!-- replay-results-p7-29:end -->"
             case .p7AppleCohortHoldout: "<!-- replay-results-p7-29-holdout:end -->"
             case .p7AppleDevice: "<!-- replay-results-p7-33:end -->"
@@ -125,6 +147,8 @@ public enum ReplayReport {
             case .p7AppleAblation: "<!-- replay-results-p7-33c:end -->"
             case .p7AppleGate: "<!-- replay-results-p7-33d:end -->"
             case .p7AppleGateHoldout: "<!-- replay-results-p7-33d-holdout:end -->"
+            case .p7AppleT37: "<!-- replay-results-p7-37:end -->"
+            case .p7AppleT37Holdout: "<!-- replay-results-p7-37-holdout:end -->"
             }
         }
 
@@ -152,6 +176,10 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "19h."
             case .p7Hysteresis: "22."
             case .p7HysteresisHoldout: "22h."
+            case .p7AcuteGrid: "20."
+            case .p7AcuteRound4: "20.4."
+            case .p7A3: "20.5."
+            case .p7A3Holdout: "20.5h."
             case .p7AppleCohort: "23."
             case .p7AppleCohortHoldout: "23h."
             case .p7AppleDevice: "24."
@@ -159,6 +187,8 @@ public enum ReplayReport {
             case .p7AppleAblation: "25."
             case .p7AppleGate: "26."
             case .p7AppleGateHoldout: "26h."
+            case .p7AppleT37: "27."
+            case .p7AppleT37Holdout: "27h."
             }
         }
     }

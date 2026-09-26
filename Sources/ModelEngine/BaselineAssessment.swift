@@ -17,19 +17,35 @@ public struct BaselineAssessment: Sendable, Equatable {
     public let mad: [AcuteChannel: Double]
     /// 窗内可用夜数（行级）：isScored 且有效标签不含 `excludedLabels` 的行数，与各通道观测是否为 nil 无关。
     public let validNights: Int
+    /// 辅助通道（阶段 7 Task 10，`AuxiliaryChannel`）的滞后基线 z 与中位：同一窗、同一刻度来源，只在 `BaselineScale.auxiliary`
+    /// 要了时才有。键集合关系与四通道相同（z 的键 ⊆ 中位的键）。只进判据（R1 的 z 基「睡眠变差」），不做检测。
+    public let auxiliaryZ: [AuxiliaryChannel: Double]
+    public let auxiliaryMedian: [AuxiliaryChannel: Double]
+    /// 当夜 z 的分母取自 Qn 干净窗的通道（其余有 z 的通道是 15 夜 MAD）；`BaselineScale.mad15` 时恒空。诊断用（lr-inspect 第 9 节）。
+    public let qnChannels: Set<AcuteChannel>
+    /// 当夜 z 的分母由绝对下限决定的通道（下限 > 刻度）；诊断用（校准清单第 52 条「下限生效的夜占比」）。
+    public let floorBoundChannels: Set<AcuteChannel>
 
     /// 公开 memberwise 初始化器：自动生成的是 internal，Task 8/14 的测试夹具在别的文件里构造
-    /// `BaselineAssessment` 必须要 public（起草期契约修订第 2 条）。
+    /// `BaselineAssessment` 必须要 public（起草期契约修订第 2 条）。阶段 7 Task 10 的四个字段缺省为空。
     public init(
         z: [AcuteChannel: Double],
         median: [AcuteChannel: Double],
         mad: [AcuteChannel: Double],
-        validNights: Int
+        validNights: Int,
+        auxiliaryZ: [AuxiliaryChannel: Double] = [:],
+        auxiliaryMedian: [AuxiliaryChannel: Double] = [:],
+        qnChannels: Set<AcuteChannel> = [],
+        floorBoundChannels: Set<AcuteChannel> = []
     ) {
         self.z = z
         self.median = median
         self.mad = mad
         self.validNights = validNights
+        self.auxiliaryZ = auxiliaryZ
+        self.auxiliaryMedian = auxiliaryMedian
+        self.qnChannels = qnChannels
+        self.floorBoundChannels = floorBoundChannels
     }
 
     /// 规格 7.1：个人典型范围 = 中位数 ± 2 × MAD（近似 Alavi 2022 的 +3 bpm）。

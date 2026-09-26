@@ -36,8 +36,9 @@ public enum BandCalculator {
 
     // MARK: - laggedTypicalRange：滞后典型范围
 
-    /// 急性通道（睡眠 RHR、呼吸率、皮温）的滞后典型范围：`RobustBaseline.assess` 的滞后中位 ± 2 × MAD（规格 7.1、15；皮温的刻度带女性下限，
-    /// 与 R3「回到带内」同一个带：半宽 = (2 / 1.4826) × max(1.4826 × MAD, 下限)）。皮温的带是「相对 60 日趋势的偏离」：中位减去当夜趋势。
+    /// 急性通道（睡眠 RHR、呼吸率、皮温）的滞后典型范围：`RobustBaseline.assess` 的滞后中位 ± 2 × MAD（规格 7.1、15；与 R3「回到带内」
+    /// 同一个带：半宽 = (2 / 1.4826) × max(1.4826 × MAD, 下限)，下限 = 生产引擎 z 分母的下限——女性皮温 0.3 °C，ModelEngine 2.14.0 起另有
+    /// 呼吸率 0.3 rpm、男性皮温 0.2 °C，`AcuteTuning.production.denominatorFloor`，裁定 R-P7-C14）。皮温的带是「相对 60 日趋势的偏离」：中位减去当夜趋势。
     public static func laggedTypicalRange(
         nights: [SeriesInputs.Night], channel: AcuteChannel, options: BaselineOptions
     ) -> [ClosedRange<Double>?] {
@@ -45,7 +46,7 @@ public enum BandCalculator {
         return rows.indices.map { t in
             guard let assessment = RobustBaseline.assess(rows: rows, at: t, options: options),
                   let median = assessment.median[channel], let mad = assessment.mad[channel] else { return nil }
-            let half = typicalHalfWidth(mad: mad, floor: channel == .skinTemp ? options.skinTempScaleFloor : 0)
+            let half = typicalHalfWidth(mad: mad, floor: AcuteTuning.production.denominatorFloor(for: channel, options: options))
             if channel == .skinTemp {
                 guard let trend = skinTempTrend(rows: rows, at: t) else { return nil }
                 return (median - trend - half)...(median - trend + half)

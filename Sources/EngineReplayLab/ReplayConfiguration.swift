@@ -40,6 +40,8 @@ public struct ReplayConfiguration: Sendable, Equatable {
     public static let tuningSeeds: [UInt64] = [20_260_923, 20_260_924, 20_260_925]
     /// 留出种子（阶段 7 计划第 6.2 节，Task 1 新增）：`holdout` 用；只确认、不选值。
     public static let holdoutSeeds: [UInt64] = [20_260_926, 20_260_927, 20_260_928]
+    /// T11 第四轮的新确认种子（裁定 R-P7-C12，回放第 20.3 节）：预注册时核过从没在任何预设、测试与回放里跑过；只确认、不选值。
+    public static let freshSeeds: [UInt64] = [20_261_001, 20_261_002, 20_261_003]
 
     /// 阶段 7 的完整版（第 16 节起的「现行」）：阶段 7 人群，3 个调参种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，
     /// 场景 = `rf3` 的全部 + 高原行与 WHOOP 读数阶跃（Task 2），确认层冻结上限的候选同 `rf3`；长期层 ln rMSSD 的网格
@@ -58,6 +60,13 @@ public struct ReplayConfiguration: Sendable, Equatable {
     public static let holdout: ReplayConfiguration = {
         var configuration = full
         configuration.populationSeeds = holdoutSeeds
+        return configuration
+    }()
+
+    /// T11 第四轮的新确认组（裁定 R-P7-C12）：与 `full` 同构成、同场景、同规模，只换三个新种子。
+    public static let fresh: ReplayConfiguration = {
+        var configuration = full
+        configuration.populationSeeds = freshSeeds
         return configuration
     }()
 

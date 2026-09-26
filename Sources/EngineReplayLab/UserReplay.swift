@@ -79,6 +79,8 @@ public enum UserReplay {
     /// `levelFreezeCapDays`，建行、打标签、种子与校准预算全部相同，所以变体之间的差别只来自上限本身。
     /// `longTermTrend`：长期层专用趋势滤波器的设置（裁定 R-F3 的网格）；nil = 生产设置。它只动 ln rMSSD 的长期发现与 `hrvTrend`，
     /// 别的逐日输出与生产引擎逐位相同。
+    /// `tuning`：急性层 A3 的变体（阶段 7 Task 10，`AcuteTuning`）；nil = 生产引擎（`.production`）。与冻结上限一样只改引擎的一个注入口，
+    /// 建行、打标签、种子与校准预算全部相同——AE 表的每个格都是引擎按该变体整段重跑，不是离线重算。
     /// 锚点（阶段 7 Task 1）：`anchors` nil = 用户自己的 `anchorSchedule`（阶段 6 人群整段一个全知锚点，与改动前逐位相同；
     /// 阶段 7 人群逐日按已登记的起点）。锚点一变就用生产序列器按新锚点重贴全部行的标签、写进快照，再推进当天——与 `EngineService`
     /// 的增量路径同一语义（已处理过的天不重算）。`UserRunTrace.rows` 是最后一天的行。
@@ -90,7 +92,8 @@ public enum UserReplay {
         memo: inout CalibrationMemo,
         freezeCap: LevelFreezeCapVariant? = nil,
         longTermTrend: LongTermTrendSettings? = nil,
-        anchors: AnchorSchedule? = nil
+        anchors: AnchorSchedule? = nil,
+        tuning: AcuteTuning? = nil
     ) -> UserRunTrace {
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
         // 阶段 7 人群：白天零步心率与心肺通道只写进 Apple 记录的非引擎字段（Apple 日间 RHR、心率桶、`SyntheticAppleDay`），引擎输入不变。
@@ -162,7 +165,8 @@ public enum UserReplay {
             let swcReset = reset == .coldStart || rows[t].hardwareChanged
 
             let output = EngineRunner.advance(
-                &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: capDays, longTermTrend: trendSettings
+                &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: capDays, longTermTrend: trendSettings,
+                tuning: tuning ?? .production
             )
 
             let immuneRevoked = snapshot.relabels.contains { entry in

@@ -146,6 +146,12 @@ struct AppleGateTests {
         #expect(markdown.contains("按预注册选中") || markdown.contains("没有可行点"))
         let holdout = ReplayReport.appleGateMarkdown(results, command: "test", section: .p7AppleGateHoldout)
         #expect(holdout.contains("### 26h.AL.") && holdout.contains("留出种子只确认"))
+        // 第 27 节（T37 复验）：AG–AJ 照第 24 节的形状，再加 AL（门网格照列、不选点，没有 AM）。
+        let t37 = ReplayReport.appleMarkdown(results, command: "test", section: .p7AppleT37)
+        #expect(t37.contains("### 27.AG.") && t37.contains("### 27.AJ.") && t37.contains("### 27.AL.") && !t37.contains("AM."))
+        #expect(t37.contains("T37 复验"))
+        let t37Holdout = ReplayReport.appleMarkdown(results, command: "test", section: .p7AppleT37Holdout)
+        #expect(t37Holdout.contains("### 27h.AJ."))
         let verdictPoints = ReplayReport.appleGateVerdicts(results, isHoldout: false).map { $0.point }
         #expect(verdictPoints == AppleGatePoint.grid)
         #expect(ReplayLab.runSequentially(configuration) == results)

@@ -60,8 +60,12 @@ struct CovariateMarginalizationTests {
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
     private let female = UserProfile(sex: .female, ageYears: 31, isRegularlyTrained: true, menstrualCycleLengthDays: 28)
 
-    private func replay(_ rows: [FeatureRow], profile: UserProfile? = nil) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
-        EngineRunner.replay(rows: rows, profile: profile ?? self.profile, seed: 20_260_918, calibrationSimulations: 500)
+    private func replay(
+        _ rows: [FeatureRow], profile: UserProfile? = nil, tuning: AcuteTuning = .production
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+        EngineRunner.replay(
+            rows: rows, profile: profile ?? self.profile, seed: 20_260_918, calibrationSimulations: 500, tuning: tuning
+        )
     }
 
     private func keys(_ output: DailyEngineOutput) -> [String] {
@@ -381,6 +385,8 @@ struct CovariateMarginalizationTests {
     /// 常量是 2.11.0 源码（main 3252a45，改动之前）在同一夹具上算出的（跑两次相同）；女性档案（无锚点、dayIndex 占位的 Fourier 块）另钉一份。
     @Test("新版在 ln rMSSD / 睡眠 RHR 两个 DLM 之外逐位不变：三条有缺列夜的序列上不收这两个键的指纹等于 2.11.0 源码的值")
     func everythingButTheCovariateFiltersMatchesTwoPointEleven() throws {
+        // 2.14.0（A3 采纳，裁定 R-P7-C13）只改急性层的设置；T14 相对 2.11.0 的这两条证据在 A3 之前的急性层（`.legacy`）上核，
+        // `.legacy` 在 2.14.0 源码上与 2.13.0 逐位相同由 `AcuteTuningParityTests` 钉住。
         var mixed = makeSyntheticRows(days: 120, seed: 11)
         mixed = SyntheticRows.injectingDrinkingNight(mixed, at: 30)
         for day in 80...81 {
@@ -389,9 +395,9 @@ struct CovariateMarginalizationTests {
         mixed = SyntheticRows.replacingWithMissing(mixed, at: 100..<103)
         let gaps = SyntheticRows.covariateGaps()
         let hashes = [
-            try EngineFingerprint.withoutCovariateFilters(replay(mixed)),
-            try EngineFingerprint.withoutCovariateFilters(replay(gaps)),
-            try EngineFingerprint.withoutCovariateFilters(replay(gaps, profile: female)),
+            try EngineFingerprint.withoutCovariateFilters(replay(mixed, tuning: .legacy)),
+            try EngineFingerprint.withoutCovariateFilters(replay(gaps, tuning: .legacy)),
+            try EngineFingerprint.withoutCovariateFilters(replay(gaps, profile: female, tuning: .legacy)),
         ]
         #expect(hashes == [13_399_386_331_203_710_865, 6_730_417_136_727_371_705, 16_655_745_342_687_873_367])
     }
@@ -400,9 +406,11 @@ struct CovariateMarginalizationTests {
     /// 2.11.0 的旧值留在注释里：male 2_232_414_827_114_262_228、female 17_494_547_351_785_318_932、长期趋势 12_443_015_076_765_542_064。
     @Test("缺列夜的两个 DLM 确实变了：covariateGaps 的整份指纹与长期趋势指纹不等于 2.11.0 的，钉住新值")
     func covariateFiltersChangeOnGapNights() throws {
+        // 2.14.0（A3 采纳，裁定 R-P7-C13）只改急性层的设置；T14 相对 2.11.0 的这两条证据在 A3 之前的急性层（`.legacy`）上核，
+        // `.legacy` 在 2.14.0 源码上与 2.13.0 逐位相同由 `AcuteTuningParityTests` 钉住。
         let gaps = SyntheticRows.covariateGaps()
-        let male = replay(gaps)
-        let female = replay(gaps, profile: female)
+        let male = replay(gaps, tuning: .legacy)
+        let female = replay(gaps, profile: female, tuning: .legacy)
         let old: [UInt64] = [2_232_414_827_114_262_228, 17_494_547_351_785_318_932, 12_443_015_076_765_542_064]
         let new = [try EngineFingerprint.of(male), try EngineFingerprint.of(female), try EngineFingerprint.longTermTrend(male)]
         #expect(zip(old, new).allSatisfy { $0 != $1 })

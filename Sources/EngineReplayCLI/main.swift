@@ -2,7 +2,7 @@ import EngineReplayLab
 import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
-//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
+//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
 //                                        [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 16 起第 22 节，第 16、19 节冻结）；
 // holdout = 同构成、留出种子 20260926–28（写最新一节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
@@ -14,11 +14,16 @@ import Foundation
 // 嵌进第 17 节（`full` → 调参子表 17.，`holdout` → 留出子表 17h.）；第 16 节不动。
 // --sri-only（阶段 7 Task 6）只跑 SRI 通道（不跑引擎）：两个变体（现行 V₀ 与覆盖感知 3.4.0）的 U 表、作息不规律响应、身体年龄 SRI 项的
 // 新旧之差与预注册判定，嵌进第 18 节（`full` → 18.，`holdout` → 18h.）；第 16 节不动。约 3 秒。
+// --acute-grid（阶段 7 Task 10）：A3 的预注册网格（AE 表，第 20 节）——在调参种子（full）上逐阶段选，再把全部格在留出种子（holdout）上
+// 原样重跑；只跑空跑与急性注入，--preset 只决定规模（full = 完整版、smoke = 缩小版的两组种子）。
+// --acute-round4（T11 第四轮，裁定 R-P7-C12）：3-03 / 3-06 / 3-08 × 阈值倍数 6 档，调参种子上选、留出与新种子（20261001–03）上判，
+// V₀ 同批成对；写第 20.4 节（标记 replay-results-p7-11-round4）。--preset smoke 为缩小版（种子各 +3、+6）。
 // apple / apple-holdout（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（WHOOP 与 Apple 口径的空跑与急性注入）。T33a（ModelEngine 2.14.0）
 // 起写第 24 节的 AG–AJ 表（`apple` → 24.，`apple-holdout` → 24h.）；第 23 节（2.13.0 的「现行」）冻结。
 // apple-ablation（车道 I T33c，诊断）：WHOOP 与 Apple 口径各消融的空跑与急性注入，写第 25 节的 AK 表（引擎未改）。
 // apple-gate / apple-gate-holdout（车道 I T33d，预注册见车道 I 计划 T33d）：与 apple / apple-holdout 同一批人与场景，写第 26 节的
 // AL（Apple 档案呼吸率门的网格：检出、提醒精度、检出延迟）与 AM（按性别预算与判定）表（`apple-gate` → 26.，`apple-gate-holdout` → 26h.）。
+// apple-t37 / apple-t37-holdout（车道 I T37 的第一部分）：同一批人与场景，在当前引擎（T11 采纳之后）上写第 27 节 AG–AJ 与 AL（→ 27.、27h.）。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -31,16 +36,24 @@ func value(after flag: String, in arguments: [String]) -> String? {
 }
 
 let arguments = CommandLine.arguments
+if arguments.contains("--acute-grid") {
+    await runAcuteGrid(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--acute-round4") {
+    await runAcuteRound4(arguments: arguments)
+    exit(0)
+}
 var configuration: ReplayConfiguration
 let section: ReplayReport.Section
 let preset = value(after: "--preset", in: arguments) ?? "full"
 switch preset {
 case "full":
     configuration = .full
-    section = .p7Hysteresis
+    section = .p7A3          // 第 20.5 节（T11；Mac 分支上生成时标 2.14.0，合入后为 ModelEngine 2.15.0）；第 16、22 节冻结
 case "holdout":
     configuration = .holdout
-    section = .p7HysteresisHoldout
+    section = .p7A3Holdout
 case "rf3":
     configuration = .rf3
     section = .hrvTuning
@@ -62,8 +75,14 @@ case "apple-gate":
 case "apple-gate-holdout":
     configuration = .appleHoldout
     section = .p7AppleGateHoldout
+case "apple-t37":
+    configuration = .apple
+    section = .p7AppleT37
+case "apple-t37-holdout":
+    configuration = .appleHoldout
+    section = .p7AppleT37Holdout
 case let other:
-    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout）")
+    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout、apple-t37、apple-t37-holdout）")
     exit(2)
 }
 if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
@@ -121,7 +140,7 @@ if sriOnly {
     writeLine("完成，用时 \(clock.now - start)")
     if crossSourceOnly {
         generated = ReplayReport.crossSourceMarkdown(results, command: command, section: outputSection)
-    } else if preset == "apple" || preset == "apple-holdout" {
+    } else if preset == "apple" || preset == "apple-holdout" || preset == "apple-t37" || preset == "apple-t37-holdout" {
         generated = ReplayReport.appleMarkdown(results, command: command, section: outputSection)
     } else if preset == "apple-ablation" {
         generated = ReplayReport.appleAblationMarkdown(results, command: command, section: outputSection)
@@ -143,4 +162,108 @@ do {
 } catch {
     writeLine("写入 \(output) 失败：\(error)")
     exit(1)
+}
+
+/// `--acute-grid`：AE 表（阶段 7 Task 10）。
+func runAcuteGrid(arguments: [String]) async {
+    var tuning: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full", "holdout":
+        tuning = .full
+    case "smoke":
+        tuning = .smoke
+    case let other:
+        writeLine("--acute-grid 只接受 full、smoke（收到 \(other)）")
+        exit(2)
+    }
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        tuning.usersPerSeed = users
+    }
+    tuning.scenarios = AcuteVariantGrid.scenarios
+    var holdout = tuning
+    holdout.populationSeeds = tuning.populationSeeds == ReplayConfiguration.tuningSeeds
+        ? ReplayConfiguration.holdoutSeeds
+        : tuning.populationSeeds.map { $0 + 3 }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("A3 网格：每组 \(tuning.populationSeeds.count * tuning.usersPerSeed) 人，校准 \(tuning.calibrationSimulations) 条……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await AcuteVariantGrid.run(tuning: tuning, holdout: holdout) { label, done, all in
+        if done % 10 == 0 || done == all {
+            writeLine("  \(label) \(done)/\(all)")
+        }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.acuteVariantGrid(result, command: command)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: .p7AcuteGrid).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
+}
+
+/// `--acute-round4`：T11 第四轮（裁定 R-P7-C12）。
+func runAcuteRound4(arguments: [String]) async {
+    var tuning: ReplayConfiguration
+    var holdout: ReplayConfiguration
+    var fresh: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full":
+        tuning = .full
+        holdout = .holdout
+        fresh = .fresh
+    case "smoke":
+        tuning = .smoke
+        holdout = .smoke
+        holdout.populationSeeds = tuning.populationSeeds.map { $0 + 3 }
+        fresh = .smoke
+        fresh.populationSeeds = tuning.populationSeeds.map { $0 + 6 }
+    case let other:
+        writeLine("--acute-round4 只接受 full、smoke（收到 \(other)）")
+        exit(2)
+    }
+    for index in [0, 1, 2] {
+        var configuration = [tuning, holdout, fresh][index]
+        configuration.scenarios = AcuteVariantGrid.scenarios
+        if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+            configuration.usersPerSeed = users
+        }
+        switch index {
+        case 0: tuning = configuration
+        case 1: holdout = configuration
+        default: fresh = configuration
+        }
+    }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("第四轮：三组各 \(tuning.populationSeeds.count * tuning.usersPerSeed) 人，校准 \(tuning.calibrationSimulations) 条……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await AcuteRound4.run(tuning: tuning, holdout: holdout, fresh: fresh) { label, done, all in
+        if done % 10 == 0 || done == all {
+            writeLine("  \(label) \(done)/\(all)")
+        }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.acuteRound4(result, command: command)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: .p7AcuteRound4).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
 }
