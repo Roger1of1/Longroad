@@ -1,4 +1,5 @@
 import Foundation
+import Insights
 import Ingestion
 import ModelEngine
 import Storage
@@ -149,6 +150,14 @@ public enum InspectStoreLoader {
             }
         }
 
+        var reportEvents: [String: [EventLogSnapshot]] = [:]
+        for event in try await store.events(kind: DailyReport.eventKind) {
+            reportEvents[event.cycleID, default: []].append(event)
+        }
+        let reports = reportEvents.keys.sorted().compactMap { DailyReportLog.reports(in: reportEvents[$0] ?? []).last }
+            .sorted { ($0.day, $0.cycleID.rawValue) < ($1.day, $1.cycleID.rawValue) }
+        let shownCycles = Set(try await store.events(kind: ReportShown.eventKind).map(\.cycleID)).count
+
         return InspectDataset(
             cycles: FeatureRowBuilder.sortedByStart(cycles),
             sleeps: sleeps,
@@ -163,7 +172,10 @@ public enum InspectStoreLoader {
             source: source,
             settings: settings,
             ageWeeklyEvents: ageWeekly,
-            activityEvents: activities
+            activityEvents: activities,
+            dailyReports: reports,
+            dailyReportEventCounts: reportEvents.mapValues(\.count),
+            reportShownCycles: shownCycles
         )
     }
 

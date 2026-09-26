@@ -191,13 +191,23 @@ actor FakeEngine: EngineRunning {
 
     private let labels: Set<ContextLabel>
     private let error: (any Error)?
+    /// 阶段 7 Task 19：输出的带位置、带层是否激活、7 日均值（缺省带层未激活、`.unavailable`、nil——与之前逐位相同，报告的 haze 为全）。
+    private let band: BandPosition
+    private let swcBand: Bool
+    private let rolling7Mean: Double?
     private(set) var calls: [Call] = []
     /// 审查第三步 S1：每次调用收到的 `earliestChange`，与 `calls` 一一对应（单列一张表，`Call` 的相等比较不变）。
     private(set) var earliestChanges: [Date?] = []
 
-    init(labels: Set<ContextLabel> = [], error: (any Error)? = nil) {
+    init(
+        labels: Set<ContextLabel> = [], error: (any Error)? = nil, band: BandPosition = .unavailable, swcBand: Bool = false,
+        rolling7Mean: Double? = nil
+    ) {
         self.labels = labels
         self.error = error
+        self.band = band
+        self.swcBand = swcBand
+        self.rolling7Mean = rolling7Mean
     }
 
     func run(upTo cycleID: CycleID, forceReplay: Bool) async throws -> DailyEngineOutput? {
@@ -210,10 +220,10 @@ actor FakeEngine: EngineRunning {
         if let error { throw error }
         return DailyEngineOutput(
             cycleID: cycleID, dayIndex: 0,
-            activeLayers: ActiveLayers(acuteRules: false, acuteCUSUM: false, longTerm: false, behavior: false, swcBand: false),
+            activeLayers: ActiveLayers(acuteRules: false, acuteCUSUM: false, longTerm: false, behavior: false, swcBand: swcBand),
             labels: labels, features: [:], baselineZ: [:],
             acute: .none, acuteIsYellow: false, cusumStatistic: 0, cusumIsRed: false,
-            band: .unavailable, longTermFindings: [], behaviorFindings: [], degradations: []
+            band: band, swcRolling7Mean: rolling7Mean, longTermFindings: [], behaviorFindings: [], degradations: []
         )
     }
 }

@@ -1,6 +1,7 @@
 import AgeEngine
 import Foundation
 import HealthKitSource
+import Insights
 import ModelEngine
 import os
 import Storage
@@ -136,6 +137,13 @@ public actor SettlementCoordinator {
     public static let catchUpEventKind = "catchUp"
     /// 结算事件的种类（detail = `SettlementEvent`）。
     public static let settlementEventKind = "settlement"
+
+    /// 结算时刻截到整毫秒（阶段 7 Task 19 风险名单审查第 1 条）：报告的 `generatedAt` 经 `CanonicalJSON` 的「1970 起的秒」往返会丢最后一位，
+    /// 结算行的 `settledAt` 不会；亚毫秒的时钟下「这行结算自己的报告」约四分之一对不上。截一次、两处同值，比较再留 1 ms 容差
+    ///（`DailyReportLog.current`）。
+    public static func settlementInstant(_ date: Date) -> Date {
+        Date(timeIntervalSince1970: (date.timeIntervalSince1970 * 1_000).rounded(.down) / 1_000)
+    }
 
     /// 编排器写的全部 JSON（阶梯、结算事件、追赶事件）共用一个 `.sortedKeys` 编码器，与 `EngineService` / `AgeService`
     /// 同一约定：同一内容在任何进程里编出同一串字节。
@@ -323,7 +331,8 @@ public actor SettlementCoordinator {
     /// `probe`：轮询节制的「找新周期」探针（类型注释「退避闸与轮询节制」）——那个已结算的周期号；这一页最新的还是它、页里什么都没变时
     /// 到此为止。nil = 完整路径。
     private func performSettlement(trigger: SettlementTrigger, probe: CycleID? = nil) async throws -> SettlementResult {
-        let timestamp = now()
+        // 阶段 7 Task 19 风险名单审查第 1 条：结算时刻截到整毫秒，结算行的 `settledAt` 与当天报告的 `generatedAt` 用同一个值。
+        let timestamp = Self.settlementInstant(now())
 
         let page = try await mainPathRequest(at: timestamp) { try await whoop.recentCycles() }
         // 令牌能用：上次记下的「需要重新授权」若还挂着，解除它（widget 读的是事件表里最近一条）。
@@ -425,7 +434,7 @@ public actor SettlementCoordinator {
                 )
                 try await writeSettlement(
                     cycle: cycle, mainSleep: mainSleep, recovery: recovery, engine: engineOutcome,
-                    daytime: daytime, isProvisional: false, at: timestamp
+                    daytime: daytime, kind: .final, at: timestamp
                 )
                 try await recordDaytimeDegradation(daytime, cycle: cycle, at: timestamp)
                 try await logEvent(cycle: cycle, trigger: trigger, outcome: "rebuilt", at: timestamp)
@@ -456,7 +465,7 @@ public actor SettlementCoordinator {
                 )
                 try await writeSettlement(
                     cycle: cycle, mainSleep: mainSleep, recovery: recovery, engine: engineOutcome,
-                    daytime: daytime, isProvisional: false, at: timestamp
+                    daytime: daytime, kind: .corrected, at: timestamp
                 )
                 try await recordDaytimeDegradation(daytime, cycle: cycle, at: timestamp)
                 try await logEvent(cycle: cycle, trigger: trigger, outcome: "corrected", at: timestamp)
@@ -479,7 +488,7 @@ public actor SettlementCoordinator {
                 )
                 try await writeSettlement(
                     cycle: cycle, mainSleep: mainSleep, recovery: recovery, engine: engineOutcome,
-                    daytime: daytime, isProvisional: true, at: timestamp
+                    daytime: daytime, kind: .provisional, at: timestamp
                 )
                 try await recordDaytimeDegradation(daytime, cycle: cycle, at: timestamp)
                 try await logEvent(cycle: cycle, trigger: trigger, outcome: "provisional", at: timestamp)
@@ -502,7 +511,7 @@ public actor SettlementCoordinator {
         )
         try await writeSettlement(
             cycle: cycle, mainSleep: mainSleep, recovery: recovery, engine: engineOutcome,
-            daytime: daytime, isProvisional: false, at: timestamp
+            daytime: daytime, kind: .final, at: timestamp
         )
         try await recordDaytimeDegradation(daytime, cycle: cycle, at: timestamp)
         try await logEvent(cycle: cycle, trigger: trigger, outcome: "settled", at: timestamp)
@@ -639,16 +648,25 @@ public actor SettlementCoordinator {
     }
 
     /// 写结算（28 字段）。阶段 2 只落骨架；阶段 3 Task 11 起先让年龄引擎结算（`age`），把 `AgeSettlement` 展开：
-    /// - 微生命三值与两分量、可评估位；阶梯 JSON；周更的 Δ 区间、中心、显示整数、校准中、周序号；状态项年数与四档；年龄行。
-    /// - `statusTier`：四档缺失（TRAVEL、未打分、带未建立）时**列保持上次结算的值**——本周期已有的结算优先，否则最新一行，
-    ///   都没有取 `.steady`；场景侧靠事实位（`isProvisional` / 未 SCORED / TRAVEL）取 Steady，不看这一列（Task 8 裁定）。
+    /// - 微生命三值与两分量、可评估位；阶梯 JSON；周更的 Δ 区间、中心、显示整数、校准中、周序号；状态项年数；年龄行。
+    /// - `statusTier`（阶段 7 Task 19，裁定 R-P7-3）：**当天报告的显示档**——写结算之前先建报告核心（`reportCore`：覆盖、基线深度、
+    ///   haze、置信、持续档、显示档，再按已上屏的判定粘住），列写它的显示档，结算之后把这份报告落 `dailyReport` 事件。场景、实验协变量
+    ///   「今晨坡度档」都读这一档（场景直接读报告），动作引擎不读它（它读引擎带位置）。显示档缺失（haze 全：TRAVEL、未打分、带未建立、
+    ///   7 日窗太薄）时**列保持上次结算的值**——本周期已有的结算优先，否则最新一行，都没有取 `.steady`；画面按报告的 haze 画虚线坡，
+    ///   不看这一列。报告核心没建成（引擎没有输出、库读失败）→ 这个周期上过屏就保持上屏的档，否则退回年龄引擎的持续档；落
+    ///   `insights.reportFailed`、不落报告（画面找不到这行结算自己的报告，按结算画：两边同一档）。结算行与报告在库里一步写、一次存
+    ///   （`VitalsStore.upsertSettlement(cycleID:reading:at:decide:)`），粘性在同一步里对照此刻的报告与上屏记号（风险名单审查第 2、5 条）。
     /// - 事实位：`hasSleepRecord` = 主睡眠已配对（走到这里必为 true）；`watchWornYesterday` = 心率桶数 ≥ 120（R-16-1）。
-    /// - 数据质量：临时结算 `.partial`；引擎失败上限 `.partial`（承接清单第二节裁定：旅行日引擎失败不能判 complete）。
+    /// - 数据质量：临时结算 `.partial`；引擎失败上限 `.partial`（承接清单第二节裁定：旅行日引擎失败不能判 complete）。`dataQuality` 列
+    ///   不因报告改变（旧读者兼容）。
     /// - `headline` 暂与年龄行同文；`advice` 阶段 3 空串（Task 15 的字幕另有来源）。
+    /// - `kind`：临时结算（14:00 超时）、WHOOP 事后重算的修正、其余（日常结算与回填后的重结算）为正式——报告的 `settlementKind`，
+    ///   也决定修订的原因（`ReportStickiness`）。
     private func writeSettlement(
         cycle: CycleRecord, mainSleep: SleepRecord, recovery: RecoveryRecord?,
-        engine: EngineOutcome, daytime: DaytimeSummary, isProvisional: Bool, at timestamp: Date
+        engine: EngineOutcome, daytime: DaytimeSummary, kind: SettlementKind, at timestamp: Date
     ) async throws {
+        let isProvisional = kind == .provisional
         // 设备锁定读不到 Apple 日聚合：一行都不写（类型注释「设备锁定」），`settleUnmerged` 按 `.noData` 收尾。
         if daytime.protectedDataLocked { throw HealthSourceError.protectedDataUnavailable }
         let labels = engine.output?.labels ?? []
@@ -695,47 +713,105 @@ public actor SettlementCoordinator {
             cycle: cycle, mainSleep: mainSleep, output: engine.output, row: engine.output == nil ? nil : row,
             previousDaytime: daytime.record, at: timestamp
         )
-        let statusTier: Int
-        if let tier = settlement.status.tier {
-            statusTier = tier.rawValue
-        } else if let existing = try await store.settlement(forCycle: cycle.cycleID) {
-            statusTier = existing.statusTier
-        } else if let latest = try await store.latestSettlement() {
-            statusTier = latest.statusTier
-        } else {
-            statusTier = StatusTier.steady.rawValue
-        }
+        // 阶段 7 Task 19：报告核心（nil = 没建成）。
+        let report = await reportCore(
+            kind: kind, cycle: cycle, row: row, output: engine.output, mainSleep: mainSleep, apple: daytime.record,
+            isAgeCalibrating: settlement.weekly.isCalibrating, at: timestamp
+        )
         let ladderPayload = try Self.encoder.encode(settlement.ladder)
+        let sourceUpdatedAt = recovery?.updatedAt ?? cycle.updatedAt
+        let contextLabels = labels.map(\.rawValue).sorted()
+        let sustained = settlement.sustainedTier
+        let snapshot: @Sendable (Int) -> DailySettlementSnapshot = { statusTier in
+            DailySettlementSnapshot(
+                cycleID: cycle.cycleID.rawValue,
+                sleepID: mainSleep.sleepID.rawValue,
+                sourceUpdatedAt: sourceUpdatedAt,
+                settledAt: timestamp,
+                microlives: settlement.daily.value,
+                microlivesLower: settlement.daily.lower,
+                microlivesUpper: settlement.daily.upper,
+                baselineAgeLower: settlement.weekly.interval.lower,
+                baselineAgeUpper: settlement.weekly.interval.upper,
+                statusTier: statusTier,
+                contextLabels: contextLabels,
+                headline: settlement.ageLine, advice: "",
+                dataQuality: quality,
+                isProvisional: isProvisional,
+                ageDelta: settlement.weekly.delta,
+                ageDisplayDelta: settlement.weekly.displayedDelta,
+                ageIsCalibrating: settlement.weekly.isCalibrating,
+                ageLine: settlement.ageLine,
+                ageWeekIndex: settlement.weekly.weekIndex,
+                statusAdjustmentYears: settlement.status.years,
+                microlivesSleepComponent: settlement.daily.sleepComponent,
+                microlivesStepsComponent: settlement.daily.stepsComponent,
+                microlivesIsEvaluable: settlement.daily.isEvaluable,
+                ladderPayload: ladderPayload,
+                hasSleepRecord: true,
+                watchWornYesterday: watchWorn,
+                ageEngineVersion: AgeEngine.version
+            )
+        }
+        // 风险名单审查第 2、5 条：结算行与当天的报告在库的 actor 里一步写、一次存；粘性在同一步里对照此刻的报告与上屏记号。
+        // 报告没建成而这个周期已经上过屏 → 列保持上屏的档（不退回持续档：那会改掉已显示的判定）。
+        let written = try await store.upsertSettlement(cycleID: cycle.cycleID.rawValue, reading: DailyReportLog.kinds, at: timestamp) {
+            existing, current, latest in
+            var events: [VitalsStore.PendingEvent] = []
+            let tier: StatusTier?
+            if let report {
+                let resolved = DailyReportLog.resolved(report, existing: existing)
+                if let detail = try? CanonicalJSON.encode(resolved) {
+                    events.append((DailyReport.eventKind, detail))
+                    tier = resolved.displayTier
+                } else {
+                    tier = DailyReportLog.shownMark(in: existing[ReportShown.eventKind] ?? [])?.displayTier ?? sustained
+                }
+            } else {
+                tier = DailyReportLog.shownMark(in: existing[ReportShown.eventKind] ?? [])?.displayTier ?? sustained
+            }
+            let statusTier = tier?.rawValue ?? current?.statusTier ?? latest?.statusTier ?? StatusTier.steady.rawValue
+            return (snapshot(statusTier), events)
+        }
+        if report != nil, written.events.isEmpty {
+            await recordReportFailure(cycle: cycle, reason: "dailyReport 编码失败：结算照写、列取上屏的档或持续档", at: timestamp)
+        }
+    }
 
-        try await store.upsertSettlement(DailySettlementSnapshot(
-            cycleID: cycle.cycleID.rawValue,
-            sleepID: mainSleep.sleepID.rawValue,
-            sourceUpdatedAt: recovery?.updatedAt ?? cycle.updatedAt,
-            settledAt: timestamp,
-            microlives: settlement.daily.value,
-            microlivesLower: settlement.daily.lower,
-            microlivesUpper: settlement.daily.upper,
-            baselineAgeLower: settlement.weekly.interval.lower,
-            baselineAgeUpper: settlement.weekly.interval.upper,
-            statusTier: statusTier,
-            contextLabels: labels.map(\.rawValue).sorted(),
-            headline: settlement.ageLine, advice: "",
-            dataQuality: quality,
-            isProvisional: isProvisional,
-            ageDelta: settlement.weekly.delta,
-            ageDisplayDelta: settlement.weekly.displayedDelta,
-            ageIsCalibrating: settlement.weekly.isCalibrating,
-            ageLine: settlement.ageLine,
-            ageWeekIndex: settlement.weekly.weekIndex,
-            statusAdjustmentYears: settlement.status.years,
-            microlivesSleepComponent: settlement.daily.sleepComponent,
-            microlivesStepsComponent: settlement.daily.stepsComponent,
-            microlivesIsEvaluable: settlement.daily.isEvaluable,
-            ladderPayload: ladderPayload,
-            hasSleepRecord: true,
-            watchWornYesterday: watchWorn,
-            ageEngineVersion: AgeEngine.version
-        ))
+    /// 报告核心（阶段 7 Task 19，`writeSettlement` 的类型注释）：交给 `Insights` 的纯函数建当天的报告（粘性在写的那一步里做）。
+    /// 没建成返回 nil 并落 `insights.reportFailed`（不抛：报告挡不了结算）。
+    private func reportCore(
+        kind: SettlementKind, cycle: CycleRecord, row: FeatureRow, output: DailyEngineOutput?, mainSleep: SleepRecord,
+        apple: AppleDailyRecord?, isAgeCalibrating: Bool, at timestamp: Date
+    ) async -> DailyReport? {
+        guard let output else {
+            await recordReportFailure(cycle: cycle, reason: "引擎没有当夜输出：结算退回持续档，不落 dailyReport", at: timestamp)
+            return nil
+        }
+        do {
+            let inputs = try await DailyReportAssembler.inputs(
+                settlementKind: kind, generatedAt: timestamp, cycle: cycle, row: row, output: output, mainSleep: mainSleep,
+                apple: apple, isAgeCalibrating: isAgeCalibrating, relabels: await engine.currentRelabels(), store: store
+            )
+            return DailyReportBuilder.build(inputs)
+        } catch {
+            await recordReportFailure(
+                cycle: cycle, reason: "报告核心没建成：\(String(describing: error))；结算退回持续档，不落 dailyReport", at: timestamp
+            )
+            return nil
+        }
+    }
+
+    /// 落一条 `insights.reportFailed`；落不成只记日志（它是诊断，挡不了结算）。
+    private func recordReportFailure(cycle: CycleRecord, reason: String, at timestamp: Date) async {
+        logger.error("[\(SettlementDegradation.reportFailed, privacy: .public)] \(reason, privacy: .public)")
+        do {
+            try await store.recordDegradation(
+                cycleID: cycle.cycleID, key: SettlementDegradation.reportFailed, reason: reason, at: timestamp
+            )
+        } catch {
+            logger.error("insights.reportFailed 降级落不成：\(String(describing: error), privacy: .public)")
+        }
     }
 
     private func logEvent(

@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import Insights
 import SceneEngine
 import Storage
 import VitalsCore
@@ -46,6 +47,52 @@ public enum SceneInputsBuilder {
             ageHalfWidth: max(0, (settlement.baselineAgeUpper - settlement.baselineAgeLower) / 2),
             ageLine: bodyAgeOptOut ? "" : AgeLine.display(storedText: settlement.ageLine, language: language),
             isTravel: settlement.contextLabels.contains(ContextLabel.travel.rawValue),
+            bodyAgeOptOut: bodyAgeOptOut
+        )
+    }
+
+    /// 结算 + 这行结算自己的报告 → `SettlementFacts`（阶段 7 Task 19，裁定 R-P7-3：画面与详情读同一份）。有报告时档位与线稿态都按报告取：
+    /// - `statusTier` = 报告的显示档（haze 全时 nil → 坡面虚线、Steady）；
+    /// - 线稿态的事实位由报告的 haze 原因推出（`HazeResolver` 的逆映射）：等打分 → 临时；等打分或打不了分 → 未 SCORED；睡眠记录缺失；
+    ///   出行不评估；佩戴不足或 HealthKit 读不到 → 手表未戴足；身体年龄校准中。带未建立、7 日窗太薄没有对应的事实位，它们靠显示档为 nil
+    ///   画虚线坡。于是 `SceneComposer` 的线稿态恰是报告 haze 的映射（`ReportSceneConsistencyTests` 钉住）。
+    /// - 年龄行、Δ 区间、显示整数仍取结算（报告不存文字）；非 `.current` 的新鲜度照旧改写事实位（过期、待打分是读报告时才知道的）；
+    ///   `bodyAgeOptOut` 与 `facts(settlement:freshness:language:bodyAgeOptOut:)` 同一处理（年龄行空、事实位带上关闭）。
+    /// 没有报告（旧周期、报告核心没建成或还没落）→ 与 `facts(settlement:freshness:language:bodyAgeOptOut:)` 相同：两边都是结算写的那一档。
+    public static func facts(
+        settlement: DailySettlementSnapshot, report: DailyReport?, freshness: SettlementFreshness, language: CopyLanguage,
+        bodyAgeOptOut: Bool = false
+    ) -> SettlementFacts {
+        guard let report else {
+            return facts(settlement: settlement, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut)
+        }
+        let reasons = Set(report.haze.reasons)
+        var isProvisional = reasons.contains(.awaitingScore)
+        var isScored = reasons.isDisjoint(with: [.awaitingScore, .unscorable])
+        var hasSleepRecord = !reasons.contains(.noSleepRecord)
+        switch freshness {
+        case .current:
+            break
+        case .pendingNewerCycle(let hasSleep):
+            isScored = false
+            isProvisional = true
+            hasSleepRecord = hasSleep
+        case .stale:
+            isScored = false
+            isProvisional = true
+            hasSleepRecord = false
+        }
+        return SettlementFacts(
+            statusTier: report.displayTier,
+            isProvisional: isProvisional,
+            isScored: isScored,
+            hasSleepRecord: hasSleepRecord,
+            watchWornYesterday: reasons.isDisjoint(with: [.watchWearLow, .appleDataUnavailable]),
+            isAgeCalibrating: reasons.contains(.bodyAgeCalibrating),
+            ageDisplayDelta: settlement.ageDisplayDelta,
+            ageHalfWidth: max(0, (settlement.baselineAgeUpper - settlement.baselineAgeLower) / 2),
+            ageLine: bodyAgeOptOut ? "" : AgeLine.display(storedText: settlement.ageLine, language: language),
+            isTravel: reasons.contains(.travelNotAssessed),
             bodyAgeOptOut: bodyAgeOptOut
         )
     }

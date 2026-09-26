@@ -148,6 +148,14 @@ struct LocalMaintenanceTests {
         #expect(rig.probe.inside == 0)
     }
 
+    @Test("导入之后「查过历史报告的版本」记号清掉（备份可能带进旧版本的每日报告，下次补齐再查一次；阶段 7 Task 19 风险名单审查第 7 条）")
+    func importForgetsHistoryMarker() async throws {
+        let rig = try await Rig()
+        rig.defaults.set(InsightsService.historyMarker(InsightsService.currentVersions), forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey)
+        _ = try await rig.runImport(engineFor: .zero)
+        #expect(rig.defaults.data(forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey) == nil)
+    }
+
     @Test("在飞的流水线上限内没交还：导入不做（pipelinesBusy），一行不写；交还之后再导入照常")
     func importRefusedWhenPipelinesHang() async throws {
         let rig = try await Rig(handoverTimeout: 0.2)

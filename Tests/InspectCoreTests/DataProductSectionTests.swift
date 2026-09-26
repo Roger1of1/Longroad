@@ -1,0 +1,95 @@
+import Foundation
+import Ingestion
+import Insights
+import Storage
+import Testing
+import VitalsCore
+@testable import InspectCore
+
+/// 第 12 节「数据产品分布」（阶段 7 Task 19）：从库里的 `dailyReport` / `dailyReportShown` 事件读出每个周期最后一份报告，只列比例与次数。
+@Suite("核对报告第 12 节：数据产品分布", .serialized)
+struct DataProductSectionTests {
+
+    private static func report(
+        cycle: String, day: Int, haze: Haze, display: StatusTier?, sustained: StatusTier? = nil, adjustment: DisplayAdjustment? = nil,
+        confidence: ConfidenceLevel?, revision: ReportRevision? = nil
+    ) -> DailyReport {
+        DailyReport(
+            cycleID: CycleID(cycle), day: LocalDay(year: 2026, month: 9, day: day), generatedAt: Date(timeIntervalSince1970: Double(day) * 86_400),
+            versions: EngineVersions(model: "m", age: "a", scene: "s", action: "", insights: Insights.version), settlementKind: .final,
+            coverage: NightCoverage(
+                sleepDetected: true, recoveryScored: true, inBedHours: 8, asleepHours: 7, hrvQuality: .good, channelsPresent: [],
+                watchWearHours: nil, watchWearAdequate: false
+            ),
+            baseline: BaselineDepth(validHRVNights: 40, bandEstablished: true), confidence: confidence, haze: haze,
+            readiness: display.map {
+                ReadinessSummary(
+                    displayTier: $0, sustainedTier: sustained ?? $0, rawTier: sustained ?? $0, displayAdjustment: adjustment, bandPosition: nil,
+                    rolling7LnRMSSD: nil, band: nil, contributors: [], driver: .noClearDriver, tierChange: nil
+                )
+            },
+            offSignal: .none, bodyAge: nil, action: nil, feel: nil, dataNotes: [], revision: revision
+        )
+    }
+
+    @Test("第 12 节：每个周期取最后一份；haze 三档、置信三档、显示档 ≠ 持续档与原因、修订次数、上屏周期都按次数与占比列出")
+    func tabulatesReports() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let at = Date(timeIntervalSince1970: 0)
+        let early = Self.report(cycle: "a", day: 1, haze: .clear, display: .care, confidence: .high)
+        let first = Self.report(cycle: "a", day: 1, haze: .clear, display: .go, confidence: .high)
+        let second = Self.report(
+            cycle: "b", day: 2, haze: .partial([.watchWearLow]), display: .steady, sustained: .go, adjustment: .lowConfidence,
+            confidence: .low, revision: ReportRevision(shownTier: .steady, recomputedTier: .go, reason: .whoopRescored, at: at)
+        )
+        let third = Self.report(cycle: "c", day: 3, haze: .full([.unscorable]), display: nil, confidence: nil)
+        try await DailyReportLog.append(early, at: at, store: store)
+        for report in [first, second, third] {
+            try await DailyReportLog.append(report, at: at.addingTimeInterval(60), store: store)
+        }
+        try await DailyReportLog.markShown(first, at: at.addingTimeInterval(120), store: store)
+
+        let dataset = try await InspectStoreLoader.load(from: store, source: .inMemory)
+        #expect(dataset.dailyReports.map(\.cycleID.rawValue) == ["a", "b", "c"])
+        #expect(dataset.dailyReports.first == first)
+        #expect(dataset.dailyReportEventCounts == ["a": 2, "b": 1, "c": 1])
+        #expect(dataset.reportShownCycles == 1)
+
+        let section = DataProductSection.render(InspectAnalysis(dataset: dataset, options: InspectOptions(includesForecastSweep: false)))
+        #expect(section.hasPrefix("## 12. 数据产品分布"))
+        #expect(section.contains("每日报告 3 份（每个周期最后一条）；报告事件 4 条；记过上屏的周期 1 个。"))
+        #expect(section.contains("| haze 全（没有档） | 1（33%） |"))
+        #expect(section.contains("| haze 部分 | 1（33%） |"))
+        #expect(section.contains("| 置信 high（占有档的天） | 1（50%） |"))
+        #expect(section.contains("| 显示档 ≠ 持续档 | 1（50%） |"))
+        #expect(section.contains("| 　其中 lowConfidence | 1（50%） |"))
+        #expect(section.contains("| whoopRescored | 1 |"))
+        #expect(section.contains("| 档被粘住（上屏的 ≠ 新算的） | 1 |"))
+        #expect(!section.contains("rMSSD") && !section.contains("bpm"), "只列比例与次数")
+    }
+
+    @Test("第 12 节：各指标近 12 个月的图表序列——16 个指标各一行，覆盖率与摘要判定（本机全量重放的输出按库重建），只列比例与类别")
+    func seriesCoverage() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        try await SyntheticWhoop.documented(days: 70).ingest(into: store)
+        let dataset = try await InspectStoreLoader.load(from: store, source: .inMemory)
+        let analysis = InspectAnalysis(
+            dataset: dataset, options: InspectOptions(sex: .male, ageYears: 35, seed: 7, calibrationSimulations: 200, includesForecastSweep: false)
+        )
+        let section = DataProductSection.render(analysis)
+        #expect(section.contains("### 图表序列：近 12 个月的覆盖率与摘要判定"))
+        for metric in MetricID.allCases {
+            #expect(section.contains("| \(metric.rawValue) | "), "\(metric)")
+        }
+        let hrvRow = try #require(section.split(separator: "\n").first { $0.hasPrefix("| hrv | ") })
+        #expect(hrvRow.contains("（") && hrvRow.contains("%"), "覆盖率只列天数与占比")
+    }
+
+    @Test("第 12 节：库里没有报告（阶段 7 之前的库）→ 一句说明")
+    func noReports() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let dataset = try await InspectStoreLoader.load(from: store, source: .inMemory)
+        let section = DataProductSection.render(InspectAnalysis(dataset: dataset, options: InspectOptions(includesForecastSweep: false)))
+        #expect(section.contains("库里还没有 `dailyReport` 事件"))
+    }
+}

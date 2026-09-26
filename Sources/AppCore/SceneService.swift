@@ -3,6 +3,7 @@ import FocusSession
 import Foundation
 import HealthKitSource
 import Ingestion
+import Insights
 import os
 import SceneEngine
 import Storage
@@ -225,7 +226,7 @@ public actor SceneService {
         let at = now()
         do {
             guard let settlement = try await store.latestSettlement() else { return nil }
-            let (sleeps, freshness, _) = try await settlementFacts(settlement, at: at)
+            let (sleeps, freshness, _, _) = try await settlementFacts(settlement, at: at)
             let wakeSleep = Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: at)
             let intradayStart = wakeSleep?.end ?? calendar.startOfDay(for: at)
             let unlocked = await protectedDataAvailable()
@@ -258,6 +259,9 @@ public actor SceneService {
     /// 一次刷新读到的全部东西。
     struct Context {
         var settlement: DailySettlementSnapshot
+        /// 这行结算自己的报告（阶段 7 Task 19）；nil = 旧周期或报告核心没建成（按结算画）。
+        var report: DailyReport?
+        var freshness: SettlementFreshness
         var facts: SettlementFacts
         var ladder: MicrolifeLadder
         var forecast: ForecastInputs?
@@ -290,7 +294,7 @@ public actor SceneService {
         guard let settlement = try await store.latestSettlement() else {
             throw AppCoreError.noSettlement
         }
-        let (sleeps, freshness, facts) = try await settlementFacts(settlement, at: now)
+        let (sleeps, freshness, facts, report) = try await settlementFacts(settlement, at: now)
         let ladder = try SceneInputsBuilder.ladder(settlement: settlement)
 
         // 今晨主睡眠（`wakeSleep`）：结算的那一觉，或待打分 / 陈旧时库里最新的；起床超过一个清醒日的不当今晨的。
@@ -387,7 +391,8 @@ public actor SceneService {
         }
 
         return Context(
-            settlement: settlement, facts: facts, ladder: ladder, forecast: forecast, forecastParameters: parameters,
+            settlement: settlement, report: report, freshness: freshness, facts: facts, ladder: ladder, forecast: forecast,
+            forecastParameters: parameters,
             weatherTimeline: timeline,
             habitualBedtime: habitualBedtime, buckets: buckets, activity: activity.state,
             body: body, needsReauth: needsReauth, session: session, now: now
@@ -419,19 +424,21 @@ public actor SceneService {
             ?? TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600
     }
 
-    /// 35 日睡眠 + 最近周期 → 新鲜度 → 改写后的事实位（`loadContext` 与 `currentFacts` 共用）。
+    /// 35 日睡眠 + 最近周期 → 新鲜度 → 改写后的事实位（`loadContext` 与 `currentFacts` 共用）。阶段 7 Task 19：档位与线稿态按这行结算
+    /// 自己的报告取（`DailyReportLog.current`、`SceneInputsBuilder.facts(settlement:report:…)`，裁定 R-P7-3），没有报告照旧按结算。
     private func settlementFacts(
         _ settlement: DailySettlementSnapshot, at now: Date
-    ) async throws -> (sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts) {
+    ) async throws -> (sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, report: DailyReport?) {
         let lookback = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
         let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
         let latestCycle = try await store.cycles(from: now.addingTimeInterval(-3 * 86_400), to: now.addingTimeInterval(86_400)).last
         let freshness = SceneInputsBuilder.freshness(settlement: settlement, latestCycle: latestCycle, sleeps: sleeps, now: now)
         let bodyAgeOptOut = AppPreferences.load(from: defaults).bodyAgeOptOut
-        return (
-            sleeps, freshness,
-            SceneInputsBuilder.facts(settlement: settlement, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut)
+        let report = try await DailyReportLog.current(store: store, settlement: settlement)
+        let facts = SceneInputsBuilder.facts(
+            settlement: settlement, report: report, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut
         )
+        return (sleeps, freshness, facts, report)
     }
 
     /// 开头检查时还解锁、读 `what` 时才锁上：与开头就锁着同一条静默退出路径（不写快照、不 reload、不落 degraded、不缓存 HR_base）。
@@ -498,6 +505,19 @@ public actor SceneService {
         guard try await store.saveSceneSnapshot(row, admittedBy: { fence.admits(ticket) }) else {
             logger.notice("数据删除在这次刷新读库之后开始过（或正在做）：场景快照不写（写入栅栏，R-P5-B16）")
             throw AppCoreError.erasureFenced
+        }
+        await markReportShown(context)
+    }
+
+    /// 阶段 7 Task 19（裁定 R-P7-3「上过屏」，R-P7-E2）：这张快照按报告画出了档（报告有显示档、结算是今天的）就记下这个周期的档
+    /// 上过屏——每个周期只记第一次，查重在库的 actor 里原子地做（`DailyReportLog.markShown`）。不在本实例里另记「记过了」：数据删除之后
+    /// 同一个周期号重新连上还要再记（风险名单审查第 3 条）。落不成只记日志：少一条记号只会让之后的修正直接替换而不是粘住，不能让场景刷新失败。
+    private func markReportShown(_ context: Context) async {
+        guard let report = context.report, report.displayTier != nil, context.freshness == .current else { return }
+        do {
+            try await DailyReportLog.markShown(report, at: context.now, store: store)
+        } catch {
+            logger.error("记报告上屏失败：\(String(describing: error), privacy: .public)")
         }
     }
 
