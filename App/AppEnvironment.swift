@@ -13,6 +13,7 @@ import SceneEngine
 import Storage
 import SwiftData
 import UIKit
+import VitalsCore
 import WhoopClient
 
 /// 组合根：持有存储、HealthKit 入口、场景服务、专注会话服务，与随档案重建的引擎服务、结算编排器、触发中枢、后台刷新。
@@ -32,7 +33,8 @@ import WhoopClient
 /// 便于以后注入假对象。阶段 3 Task 12：`AgeService` / `LifeTableRegion.table` / `UserDefaultsRequestBudgetStore` 接进编排器，
 /// `SceneService` + `ReloadBudget`、`TriggerHub`、`FocusSessionService`、`BackgroundRefreshRunner` 与五个框架适配器在这里组合。
 ///
-/// 首次启动回填（规格 11.3，`BackfillService`）只建一次、不随档案重建：它的 WHOOP 与 HealthKit 两步不依赖档案，进度在库里；
+/// 首次启动回填（规格 11.3，`BackfillService`）不随档案重建，只在夜间来源变了时换一个（阶段 7 车道 I：Apple Watch 来源读 Apple 夜）：
+/// 它的 WHOOP（或 Apple 夜）与 HealthKit 两步不依赖档案，进度在库里；
 /// 只有最后的全量重放要引擎，由每次运行时传入当前的引擎（档案缺失时停在那一步等）。WHOOP 连接成功后、每次触发 2 / 3 之后
 /// 另起任务接着做（`startBackfill()`，不挡首屏），触发 4 由 `TriggerHub.backgroundRefresh` 在结算之后限时做；它同时是编排器的
 /// 追赶闸（未完成时不追赶、不补拉）。
@@ -131,8 +133,11 @@ final class AppEnvironment {
     @ObservationIgnored private(set) var coordinator: SettlementCoordinator?
     @ObservationIgnored private(set) var hub: TriggerHub?
     @ObservationIgnored private(set) var backgroundRefresh: BackgroundRefreshRunner?
-    /// 首次启动回填：只建一次（见类型注释）。
-    @ObservationIgnored let backfill: BackfillService
+    /// 首次启动回填。夜间来源为 Apple Watch 时读 Apple 夜（`AppleNightlyReader`），否则读 WHOOP；来源变了随之重建（车道 I Task 32）。
+    @ObservationIgnored private(set) var backfill: BackfillService
+    /// 当前生效的夜间来源（阶段 7 车道 I，裁定 R-P7-I10；规则见 `resolveNightSource`）。启动时先按档案设置（没选过按 WHOOP），
+    /// 申请授权、HealthKit 就绪、连上与断开 WHOOP 之前都重算一次（`refreshNightSource`）。
+    @ObservationIgnored private(set) var nightSource: NightSource
     /// 周任务（阶段 4 Task 10：实验周分析与生命周期；Task 11：精神预报校准）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
     /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。
     @ObservationIgnored let weeklyJobs: WeeklyJobRunner
@@ -222,9 +227,12 @@ final class AppEnvironment {
         self.now = now
         self.calendar = calendar
         preferences = AppPreferences.load(from: defaults)
-        profileSettings = ProfileSettings.load(from: defaults.defaults)
-        backfill = BackfillService(
-            whoop: whoop, store: store, health: HealthKitSummaryAdapter(source: health, now: now), now: now, traffic: whoopTraffic
+        let loadedSettings = ProfileSettings.load(from: defaults.defaults)
+        profileSettings = loadedSettings
+        let initialNightSource = loadedSettings.nightSource ?? .whoop
+        nightSource = initialNightSource
+        backfill = AppEnvironment.makeBackfill(
+            nightSource: initialNightSource, whoop: whoop, store: store, health: health, now: now, traffic: whoopTraffic
         )
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
         acuteGate = AcuteNotificationGate(defaults: defaults, now: now, calendar: calendar)
@@ -523,7 +531,8 @@ final class AppEnvironment {
         // 阶段 7 Task 7：轮椅使用不在档案里、却进年龄服务（推动次数代替步数）；它变了档案不变也要重建。
         let wheelchairChanged = healthFacts.map { $0.usesWheelchair != facts.usesWheelchair } ?? false
         healthFacts = facts
-        rebuildEngine(facts: facts, force: wheelchairChanged)
+        let nightSourceChanged = await refreshNightSource()
+        rebuildEngine(facts: facts, force: wheelchairChanged || nightSourceChanged)
         await refreshWhoopStepWrites()
         if hub != nil {
             await startObserversIfNeeded()
@@ -555,7 +564,7 @@ final class AppEnvironment {
     /// HealthKit 读权限是否已经请求过（读权限的授予与否 HealthKit 不告诉 app，只能知道「请求过没有」）。
     /// nil = 设备不支持健康数据。
     func healthAuthorizationRequested() async -> Bool? {
-        await healthAuthorizer.authorizationRequested()
+        await healthAuthorizer.authorizationRequested(nightSource: nightSource)
     }
 
     // MARK: - WHOOP 连接（规格 11.3：凭据粘贴一次存 Keychain，授权走 ASWebAuthenticationSession）
@@ -601,6 +610,10 @@ final class AppEnvironment {
     func connectWhoop() async throws {
         try await whoopAuthorizer.authorize(credentials: credentials, session: whoopSession)
         await refreshWhoopState()
+        // 车道 I：库里还没有 Apple 夜时，连上 WHOOP 就回到 WHOOP 来源（回填随之换成读 WHOOP）。
+        if await refreshNightSource(), let healthFacts {
+            rebuildEngine(facts: healthFacts, force: true)
+        }
         // 首次启动回填立即开始（规格 11.3）：首启引导中 `appBecameActive` 什么也不做，回填不能等引导走完才开始拉 WHOOP。
         startBackfill()
         Task { await self.appBecameActive() }
@@ -627,7 +640,9 @@ final class AppEnvironment {
     /// 断开之后的内存状态（设置页与启动续做共用；不触发流水线——设置页之后自己走一次触发 2，启动续做由正常的启动流程接着走）。
     func afterWhoopDisconnect(deletedData: Bool) async {
         await refreshWhoopState()
-        if deletedData, let healthFacts {
+        // 车道 I：删了 WHOOP 数据、又没有令牌 → 夜间来源按 R-P7-I10 变成 Apple Watch（没选过来源时）。
+        let nightSourceChanged = await refreshNightSource()
+        if deletedData || nightSourceChanged, let healthFacts {
             rebuildEngine(facts: healthFacts, force: true)
         }
         sceneRevision += 1
@@ -666,8 +681,13 @@ final class AppEnvironment {
             await authorization.value
             return
         }
+        // 车道 I：任务里先定夜间来源——Apple Watch 来源多申请 Apple 夜间读项（首启引导跳过 WHOOP 的人在这一步就申请齐）。
+        // 检查与登记之间不能有挂起点，否则并发进来的会各弹一次。
         let healthAuthorizer = self.healthAuthorizer
-        let task = Task { await healthAuthorizer.requestAuthorization() }
+        let task = Task { @MainActor in
+            await self.refreshNightSource()
+            await healthAuthorizer.requestAuthorization(nightSource: self.nightSource)
+        }
         authorization = task
         await task.value
     }
@@ -718,7 +738,8 @@ final class AppEnvironment {
         // 阶段 7 Task 7：轮椅使用不在档案里、却进年龄服务（推动次数代替步数）；它变了档案不变也要重建。
         let wheelchairChanged = healthFacts.map { $0.usesWheelchair != facts.usesWheelchair } ?? false
         healthFacts = facts
-        rebuildEngine(facts: facts, force: wheelchairChanged)
+        let nightSourceChanged = await refreshNightSource()
+        rebuildEngine(facts: facts, force: wheelchairChanged || nightSourceChanged)
 
         do {
             try await health.refreshSourceCache()
@@ -861,6 +882,48 @@ final class AppEnvironment {
 
     // MARK: - 私有
 
+    /// 重算夜间来源；变了就换回填服务（结算编排器与触发中枢随调用方接着的重建一起换），返回是否变了。授权每个进程申请一次、
+    /// 申请前先重算（`requestHealthAuthorizationOnce`），所以进程中途才换成 Apple Watch 的（断开 WHOOP 并删数据）下次启动补申请。
+    @discardableResult
+    private func refreshNightSource() async -> Bool {
+        let resolved = await Self.resolveNightSource(settings: profileSettings, credentials: credentials, store: store)
+        guard resolved != nightSource else { return false }
+        logger.notice("夜间来源 \(self.nightSource.rawValue, privacy: .public) → \(resolved.rawValue, privacy: .public)")
+        nightSource = resolved
+        backfill = Self.makeBackfill(nightSource: resolved, whoop: whoop, store: store, health: health, now: now, traffic: whoopTraffic)
+        return true
+    }
+
+    /// 裁定 R-P7-I10：档案设置里选过就用选的；没选过先看库里最新的周期——WHOOP 的 → WHOOP，Apple 合成的（`aw-`）→ Apple Watch；
+    /// 库里还没有周期时看 WHOOP 连没连上（Keychain 里有令牌）。于是 WHOOP 用户逐位照旧；首启跳过 WHOOP 的人按 Apple Watch 读，
+    /// 在还没有 Apple 夜落库之前连上 WHOOP 就回到 WHOOP；已有 Apple 历史之后再连 WHOOP 不自动换（换来源 = 换设备，基线不混，
+    /// 得是本人在设置里的决定）。不落盘：每次从库与 Keychain 现算。
+    private static func resolveNightSource(
+        settings: ProfileSettings, credentials: any WhoopCredentialStore, store: VitalsStore
+    ) async -> NightSource {
+        if let chosen = settings.nightSource { return chosen }
+        if let latest = try? await store.latestCycle(before: .distantFuture) {
+            return AppleNightRecord.isAppleNight(latest.cycleID) ? .appleWatch : .whoop
+        }
+        return settings.resolvedNightSource(whoopConnected: (try? credentials.tokens()) != nil)
+    }
+
+    /// 回填服务：Apple Watch 来源读 Apple 夜、不接 WHOOP 流量闸；WHOOP 来源照旧。
+    private static func makeBackfill(
+        nightSource: NightSource, whoop: any WhoopReading & WhoopBackfillReading, store: VitalsStore, health: HealthKitSource,
+        now: @escaping @Sendable () -> Date, traffic: WhoopTrafficGovernor?
+    ) -> BackfillService {
+        let summaries = HealthKitSummaryAdapter(source: health, now: now)
+        switch nightSource {
+        case .appleWatch:
+            return BackfillService(
+                whoop: AppleNightlyReader(health: health, store: store, now: now), store: store, health: summaries, now: now, traffic: nil
+            )
+        case .whoop:
+            return BackfillService(whoop: whoop, store: store, health: summaries, now: now, traffic: traffic)
+        }
+    }
+
     /// 档案不变则不重建：重建会丢掉几个 actor 里的在飞状态。
     private func apply(_ newProfile: UserProfile?, settings: ProfileSettings, force: Bool = false) {
         guard force || newProfile != profile || engine == nil else { return }
@@ -905,11 +968,14 @@ final class AppEnvironment {
             )
         }
         let backfill = self.backfill
+        // 阶段 7 车道 I Task 32：夜间来源为 Apple Watch 时结算读 Apple 夜（按 WHOOP 的形状），WHOOP 专有的请求预算与流量闸不接。
+        let nightSource = self.nightSource
+        let nightly: any WhoopReading = nightSource == .appleWatch ? AppleNightlyReader(health: health, store: store, now: now) : whoop
         let coordinator = SettlementCoordinator(
-            whoop: whoop, store: store, health: summaries, engine: engine, age: age,
-            budgetStore: UserDefaultsRequestBudgetStore(defaults: defaults.defaults),
+            whoop: nightly, store: store, health: summaries, engine: engine, age: age,
+            budgetStore: nightSource == .whoop ? UserDefaultsRequestBudgetStore(defaults: defaults.defaults) : nil,
             backfill: backfill,
-            traffic: whoopTraffic,
+            traffic: nightSource == .whoop ? whoopTraffic : nil,
             now: now, calendar: calendar
         )
         self.coordinator = coordinator
@@ -941,7 +1007,8 @@ final class AppEnvironment {
             notifications: notificationCoordinator,
             actions: actions,
             insights: insights,
-            gate: pipelineGate
+            gate: pipelineGate,
+            nightSource: nightSource
         )
         self.hub = hub
         backgroundRefresh = BackgroundRefreshRunner(

@@ -2,6 +2,7 @@ import Foundation
 import HealthKit
 import HealthKitSource
 import os
+import VitalsCore
 
 /// `HealthAuthorizing` 的生产实现：一张授权页申请全部读权限（`toShare: []`，只读）。阶段 6 Task 3 由
 /// `AppEnvironment.requestHealthAuthorizationOnce` / `healthAuthorizationRequested` 原样搬出；阶段 7 Task 4 起读项表是
@@ -15,24 +16,25 @@ struct HealthKitAuthorizer: HealthAuthorizing {
         self.store = store
     }
 
-    /// 一张授权页申请的全部读权限：首启时性别未知，只申请对所有人的读项（`HealthReadAudience.everyone`）。
-    static var readTypes: Set<HKObjectType> {
-        HealthReadItem.objectTypes(for: nil)
+    /// 一张授权页申请的全部读权限：首启时性别未知，只申请对所有人的读项（`HealthReadAudience.everyone`）；夜间来源为 Apple Watch 时
+    /// 加上 Apple 夜间读项（`HealthReadAudience.appleWatchNights`，阶段 7 车道 I Task 32）。
+    static func readTypes(nightSource: NightSource) -> Set<HKObjectType> {
+        HealthReadItem.objectTypes(for: nil, nightSource: nightSource)
     }
 
-    func requestAuthorization() async {
+    func requestAuthorization(nightSource: NightSource) async {
         guard let store else { return }
         do {
-            try await store.requestAuthorization(toShare: [], read: Self.readTypes)
+            try await store.requestAuthorization(toShare: [], read: Self.readTypes(nightSource: nightSource))
         } catch {
             logger.error("HealthKit 读权限申请失败：\(String(describing: error), privacy: .public)")
         }
     }
 
-    func authorizationRequested() async -> Bool? {
+    func authorizationRequested(nightSource: NightSource) async -> Bool? {
         guard let store else { return nil }
         do {
-            let status = try await store.statusForAuthorizationRequest(toShare: [], read: Self.readTypes)
+            let status = try await store.statusForAuthorizationRequest(toShare: [], read: Self.readTypes(nightSource: nightSource))
             return status == .unnecessary
         } catch {
             logger.notice("查询 HealthKit 授权请求状态失败：\(String(describing: error), privacy: .public)")
