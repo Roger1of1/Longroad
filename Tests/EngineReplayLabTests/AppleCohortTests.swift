@@ -89,11 +89,11 @@ struct AppleCohortTests {
         #expect(!records.cycles.isEmpty && records.cycles.count <= worn)
         #expect(records.cycles.allSatisfy { AppleNightRecord.isAppleNight($0.cycleID) && $0.strain == nil })
         #expect(Set(records.appleDailies.keys) == Set(records.cycles.map(\.cycleID)))
-        #expect(records.appleDailies.values.allSatisfy(\.coversSingleWakingDay))
+        #expect(records.appleDailies.values.allSatisfy { $0.coversSingleWakingDay })
         #expect(records.nightByCycle.count == records.cycles.count)
         let rows = UserReplay.rows(records: records, anchor: nil)
         #expect(rows.contains { $0.cycleID.rawValue.hasPrefix(FeatureRowBuilder.missingCycleIDPrefix) })
-        #expect(rows.contains(where: \.isScored))
+        #expect(rows.contains { $0.isScored })
     }
 
     @Test("急性簇前后强制戴着（与 WHOOP 口径一样量检出、不量缺失）")
