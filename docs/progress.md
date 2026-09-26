@@ -104,4 +104,9 @@ git push origin --all
   - 生殖健康：`HealthReadItem.swift:12-21` 有四步实施注释；受众机制 `HealthReadAudience.femaleProfile` 与 `additions(for:)` 已在；`Insights` 的「周期建模暂停」标注已预留（`SeriesInputs.reproductivePauses`，现恒空）。**消费方 T12 在 main 上还没有**（`MenstrualAnchor` 仍是旧的取模逻辑），在中断的 T12 分支里。计划里「教练导出不含生殖区间」（第 1944 行）与「不进导出」（第 905、2215 行）措辞冲突，实施时统一为不进导出。
   - 没有 `PrivacyInfo.xcprivacy`（阶段 6 计划推迟），上架前必须补。
   - 车道 I 的改动量（大 → 小）：以 Apple 睡眠为键的日边界与行（XL）→ 特征语义与重新验证（XL：SDNN ≠ rMSSD、腕温是相对基线的偏差而 `FeatureRow.skinTemp` 是绝对值、SpO2 稀疏、睡眠 RHR 要从睡眠区间内的心率桶算、没有 strain 与打分态）→ Apple 结算路径（L）→ 无结算也画场景（M–L）→ HealthKit 新读项与来源白名单（M，美版 SpO2 可能由 iPhone 计算，来源要实机核）→ 身体年龄输入（M）→ 组合根的来源模式（M）→ 引导与 UI 文案（S–M）→ plist 与文档（S）。
+- **数据层**（2026-09-26 调研）：
+  - 夜间 / 日边界 / 行键 / 结算触发全来自 WHOOP；没有任何「夜间来源」抽象，唯一的来源枚举是 `WorkoutSource { whoop, appleWatch }`。`AppleDailyRecord` 也以 WHOOP `cycleID` 为键、窗口来自 WHOOP 睡眠，所以连 Apple 白天数据都不落库。
+  - **关键坑**：`CovariateBuilder` 的回归列要 strain（60 天窗 ≥ 14 个值）；strain 恒缺 → 协变量永不建立 → `FeatureFilter` 对 ln rMSSD 与睡眠 RHR 取 `UpdateMask.none`，**这两个特征永远不进滤波**（`FeatureFilter.swift:84-91`）。车道 I 必须给 strain 替代量或让该列结构上可缺。
+  - 其他 WHOOP 语义：`isScored` / `isCalibrating` 管着观测、检测器、冷启动与年龄的计夜；没有 SWS 时 `hrvNoiseMultiplier` 恒 ×4；皮温先验 33.5 °C 是 WHOOP 腕部绝对值；R1 用 REM；TRAINING 标签用 strain，TRAVEL 用周期时区；ActionEngine 的睡眠债触发用 WHOOP `sleepNeeded`；`CrossSourceRHRCheck` 在单持时无意义。
+  - **改动最少的方案（车道 I 计划的出发点）**：从 HealthKit 合成与 WHOOP 同形的 `CycleRecord` / `SleepRecord` / `RecoveryRecord`（新 `CycleID` 命名空间如 `aw-…`，不能与占位行的 `missing-` 冲突；周期 = 主睡眠入睡到下一次入睡），`FeatureRowBuilder`、`DayBoundary`、`EngineService`、年龄与 `Insights` 基本不动；工作集中在：HealthKit 读睡眠分期与夜间生理、结算协调器换成「夜间来源」协议（就绪 = 手表在主睡眠结束后同步且有生理样本）、回填的 `.whoop` 阶段换成按来源、引擎语义（strain 列、打分态、HRV 噪声、先验与单位）升版并回放复验。存储不必升 schema（`ObservationKind` 是字符串，按 kind 存 JSON）。换来源的那一夜复用 `hardwareChanged` 作阶跃标记。
 - 引擎、回放实验室与 Apple Watch 夜间数据的外部调研：待补（调研代理结果回来后写入）。
