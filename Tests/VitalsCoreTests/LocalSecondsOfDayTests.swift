@@ -23,8 +23,8 @@ struct LocalSecondsOfDayTests {
         4_102_444_799.5,
     ]
 
-    /// 偏移网格（秒）：整点、半点、45 分、±18 h 边界两侧、四舍五入到整秒的边界、非有限。
-    /// 64 800.4 与 −64 800.5 在 `rounded()` 之前就超出 ±18 h → 两条路都回退 0；64 799.6 → 64 800 仍合法。
+    /// 偏移网格（秒）：整点、半点、45 分、±18 h 边界两侧、秒级偏移（归一到整分钟：1 → 0、±45 → ±60、3 600.5 → 3 600）、非有限。
+    /// 64 800.4 与 −64 800.5 在归一之前就超出 ±18 h → 两条路都回退 0；64 799.6 → 64 800 仍合法。
     static let offsets: [TimeInterval] = [
         0, 0.4, -0.4, 1, -45, 3_600.5, -3_600.5,
         28_800, -18_000, 19_800, 20_700, -34_200, 45_900, 50_400,
@@ -55,6 +55,10 @@ struct LocalSecondsOfDayTests {
         let sundayJustAfterMidnightUTC = Date(timeIntervalSince1970: 1_773_534_600)
         #expect(Calendar.localSecondsOfDay(sundayJustAfterMidnightUTC, offset: 8 * 3_600) == 30_600)
         #expect(Calendar.localSecondsOfDay(sundayJustAfterMidnightUTC, offset: -5 * 3_600) == 70_200)
+        // 秒级偏移归一到整分钟：1 s → 0（00:30:00），45 s → 1 分（00:31:00），90 s → 2 分（00:32:00，.5 远离零）。
+        #expect(Calendar.localSecondsOfDay(sundayJustAfterMidnightUTC, offset: 1) == 1_800)
+        #expect(Calendar.localSecondsOfDay(sundayJustAfterMidnightUTC, offset: 45) == 1_860)
+        #expect(Calendar.localSecondsOfDay(sundayJustAfterMidnightUTC, offset: 90) == 1_920)
         // −0.5 s 是 1969-12-31 23:59:59.5 UTC：向下取整到 86 399，不是向零截断到 0。
         #expect(Calendar.localSecondsOfDay(Date(timeIntervalSince1970: -0.5), offset: 0) == 86_399)
         // 非法偏移按 GMT。

@@ -40,6 +40,7 @@ jobs:
           XC=/Applications/Xcode_26.3.app
           if [ ! -d "$XC" ]; then XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); fi
           sudo xcode-select -s "$XC"
+          sw_vers
           xcodebuild -version
           swift --version
           sysctl -n hw.ncpu
@@ -77,6 +78,15 @@ jobs:
       - name: 测试失败摘要
         if: failure() && (inputs.task == 'test' || inputs.task == 'test-slow')
         run: grep -nE '✘|error:|failed' test.log | head -200 || true
+
+      - name: 摘要（放在最后，读日志尾部就能看到）
+        if: always()
+        run: |
+          echo "=== 摘要 ==="
+          sw_vers | tr '\n' ' '; echo
+          xcodebuild -version | tr '\n' ' '; echo
+          if [ -f test.log ]; then grep -E 'Test run with' test.log | tail -1; grep -cE '^✘ Test ' test.log | sed 's/^/失败的测试行：/'; fi
+          if [ -f replay.log ]; then tail -5 replay.log; fi
 
       - uses: actions/upload-artifact@v4
         if: always()

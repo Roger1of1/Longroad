@@ -62,15 +62,14 @@
 |---|---|---|---|
 | B1 | Mac 上中断的 7 个任务与 SDD 账本（`.superpowers/`，被 `.gitignore` 忽略）未推送 | **等 owner** | 命令见第 6 节。推送后：逐车道盘点（预注册是否已提交、回放是否已跑 / 已看结果、测试是否绿），填第 2 节 |
 | B2 | 云端没有 Swift 工具链（网络策略拒绝 `download.swift.org`） | **等 owner** | 环境设置里放行该域名（用于快速迭代，省 macOS 分钟）。放行后也只有纯逻辑包能在 Linux 上编：VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、EngineReplayLab / CLI。Storage、Ingestion、AppCore、HealthKitSource、WhoopClient、InspectCore、UI 依赖 SwiftData / HealthKit / CryptoKit / os，只能在 macOS 上编 |
-| B3 | 回放数字的平台差异 | 已定（R-P7-I8） | Linux 与 macOS 的数学库末位可能不同；写进 `replay-results.md` 的数字与合入验证一律用 `macos-verify.yml` 在 macOS 上跑。Mac 上 full / holdout 各约 8 分钟（10 核），runner 核少，预计各 20–30 分钟：只在预注册选参与合入前跑 |
+| B3 | 回放数字的平台差异 | 已定（R-P7-I8），**基线已绿** | Linux 与 macOS 的数学库末位可能不同；写进 `replay-results.md` 的数字与合入验证一律用 `macos-verify.yml` 在 macOS 上跑。**2026-09-26 基线**（runner `macos-26`，Xcode 26.x）：首跑 2,910 个测试里只有 `LocalSecondsOfDayTests` 的 1 秒偏移红（runner 的 Foundation 不保留秒级固定偏移），修成按整分钟归一后全绿；整个 job 约 6.5 分钟（测试 262 秒），`.build` 已缓存。回放 full / holdout 在 Mac 上各约 8 分钟（10 核），runner 预计各 20–30 分钟：只在预注册选参与合入前跑 |
 | B4 | WHOOP API 条款（2026-10-06 生效）：缓存不得超过 cache header；我们本地长期保存原始 WHOOP 数据 | **未进任何计划** | 上线前改架构或取得书面许可（`docs/market/2026-09-24-us-pricing-research.md` 第 4 节）。车道 I 让 app 在没有 WHOOP 时也能上架，是保底 |
 | B5 | WHOOP 应用审批积压（批准前 10 个用户上限） | 未处理 | 同上 |
 
 ## 5. 下一步（按顺序）
 
 1. **owner**：按第 6 节推送 Mac 上的全部分支与 SDD 账本；在环境设置里放行 `download.swift.org`。
-2. 在 `main` 上手动跑一次 `macos-verify.yml`（`test`），确认 runner 的 Xcode 能编、2,877 个测试全绿，作为云端的基线；结果记进 B3。
-   若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
+2. ~~macOS 基线~~（已绿，见 B3）。若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
 3. 逐个盘点中断车道（第 2 节 7 行），每条写明：做到哪一步、预注册与回放的纪律状态、测试是否绿、接下来做什么。然后按车道顺序接着做，C 车道优先（T11、T12 是风险名单，也挡着 T15、T21）。
 4. ~~写车道 I 计划~~（已写：[计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md)，裁定 R-P7-I9…I18 由计划提出）。**等 owner 答计划第 11 节开放问题 Q-I1…Q-I3**（不答按推荐缺省）。
 5. 可先做、不与中断车道冲突的：T29（回放实验室 C，Apple 测量层与成对队列）、T31（夜的组装，纯函数）。其余车道 I 任务与 T34（生殖健康读取）在中断车道合入后做；T28 收口的回放包含 Apple 单持队列。
