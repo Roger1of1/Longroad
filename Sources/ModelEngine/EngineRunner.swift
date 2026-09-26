@@ -927,7 +927,7 @@ public enum EngineRunner {
     /// z 经同一份运行内备忘取（与校准残差同一个 z）。
     private static func bootstrapPool(
         rows: [FeatureRow], through t: Int, relabels: [Int: ContextLabel], todayLabels: Set<ContextLabel>,
-        options: BaselineOptions, scale: BaselineScale, r0Scale: Double, context: inout EngineRunContext
+        options: (Int) -> BaselineOptions, scale: BaselineScale, r0Scale: Double, context: inout EngineRunContext
     ) -> [Double] {
         var pool: [Double] = []
         for s in 0...t {
@@ -935,7 +935,7 @@ public enum EngineRunner {
             let labels = s == t ? todayLabels : effectiveLabels(rows: rows, at: s, relabels: relabels)
             guard labels.isDisjoint(with: Runner.cusumExcludedLabels),
                   let z = context.calibrationZ(at: s, compute: {
-                      RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options, scale: scale)?.z[.sleepRHR]
+                      RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options(s), scale: scale)?.z[.sleepRHR]
                   })
             else { continue }
             let clipped = clippedForPhiEstimate(z)

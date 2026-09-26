@@ -208,7 +208,7 @@ struct SectionLogicTests {
         #expect(ForecastCalibration.grid(0.25...0.45, step: 0.02).last == 0.45)
         #expect(ForecastCalibration.grid(0.04...0.16, step: 0.02) == [0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16])
         let parameters = ForecastCalibration.sweepParameters
-        #expect(parameters.map(\.name) == ["θ", "h（滞回）", "A₁₂", "W₀", "τ_r（小时）", "τ_d（小时）", "τ_W（小时）"])
+        #expect(parameters.map(\.name) == ["θ", "h（滞回）", "A₁₂", "W₀", "τ_r（小时）", "τ_d（小时）", "τ_W（小时）", "κ（慢性睡眠债）"])
         for parameter in parameters {
             #expect(parameter.values.contains { abs($0 - parameter.current) < 1e-9 }, "\(parameter.name) 的扫描值要含当前值")
         }

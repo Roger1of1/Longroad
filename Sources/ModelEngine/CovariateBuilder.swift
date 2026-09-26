@@ -61,7 +61,7 @@ public enum CovariateBuilder {
         let row = rows[t]
         let phase = profile.sex == .female ? cycle?.phaseAngle(atNight: row) : nil
         let indicator = workdayIndicator(row: row, calendar: Calendar.deterministic(offset: row.timezoneOffset))
-        guard let columns = regressionColumns(rows: rows, at: t) else {
+        guard let columns = regressionColumns(rows: rows, at: t, nightSource: profile.nightSource) else {
             return Regressors(values: [], columnMeans: [], columnVariances: [], isEstablished: false, indicator: indicator, phase: phase)
         }
         return Regressors(
