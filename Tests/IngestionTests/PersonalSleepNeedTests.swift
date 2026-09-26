@@ -2,11 +2,11 @@ import Foundation
 import ModelEngine
 import Testing
 import VitalsCore
-@testable import AppCore
+@testable import Ingestion
 
-/// 阶段 7 车道 I T35：只戴 Apple Watch 的夜没有 WHOOP 的 `sleepNeeded`，C（睡眠债）的需求用个人近 28 夜 TST 中位。
+/// 阶段 7 车道 I T35：只戴 Apple Watch 的夜没有 WHOOP 的 `sleepNeeded`，动作 C（睡眠债）与图表的睡眠时长带用个人近 28 夜 TST 中位。
 @Suite("Apple 夜的个人睡眠需求（车道 I T35）")
-struct ApplePersonalSleepNeedTests {
+struct PersonalSleepNeedTests {
 
     private static func row(_ index: Int, hours: Double?) -> FeatureRow {
         let start = Date(timeIntervalSince1970: Double(index) * 86_400)
@@ -25,15 +25,15 @@ struct ApplePersonalSleepNeedTests {
         var rows = (0..<10).map { Self.row($0, hours: 5) }
         rows += (10..<38).map { Self.row($0, hours: $0.isMultiple(of: 2) ? 7 : 8) }
         rows.append(Self.row(38, hours: 3))
-        #expect(ActionInputsBuilder.personalSleepNeed(rows: rows, at: 38) == 7.5 * 3_600)
+        #expect(PersonalSleepNeed.seconds(rows: rows, at: 38) == 7.5 * 3_600)
 
         // 只有 13 夜有 TST（其余没戴）→ 不给。
         let sparse = (0..<28).map { Self.row($0, hours: $0 < 13 ? 7 : nil) } + [Self.row(28, hours: 6)]
-        #expect(ActionInputsBuilder.personalSleepNeed(rows: sparse, at: 28) == nil)
+        #expect(PersonalSleepNeed.seconds(rows: sparse, at: 28) == nil)
         // 第 14 夜有了 → 给。
         let enough = (0..<28).map { Self.row($0, hours: $0 < 14 ? 7 : nil) } + [Self.row(28, hours: 6)]
-        #expect(ActionInputsBuilder.personalSleepNeed(rows: enough, at: 28) == 7 * 3_600)
+        #expect(PersonalSleepNeed.seconds(rows: enough, at: 28) == 7 * 3_600)
         // 开头（没有历史）→ nil。
-        #expect(ActionInputsBuilder.personalSleepNeed(rows: rows, at: 0) == nil)
+        #expect(PersonalSleepNeed.seconds(rows: rows, at: 0) == nil)
     }
 }

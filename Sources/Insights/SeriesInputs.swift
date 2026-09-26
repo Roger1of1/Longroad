@@ -112,13 +112,15 @@ public struct SeriesInputs: Sendable, Equatable {
     public let experimentLocks: [LocalDay]
     /// HealthKit 的数据在不在（库里一条 Apple 日聚合都没有 / 读不到 → Apple 的指标整段没有值）。
     public let appleDataAvailable: Bool
+    /// 夜间数据的来源设备（阶段 7 车道 I T35）：只戴 Apple Watch 时夜间指标的来源记 Apple Watch、换设备看 Apple 的换表日。缺省 WHOOP。
+    public let nightSource: NightSource
 
     public init(
         nights: [Night], appleDays: [AppleDay] = [], vo2Samples: [Sample] = [], heartRateRecoverySamples: [Sample] = [],
         sleepRegularity: [Weekly] = [], bodyAge: [Weekly] = [], baselineOptions: BaselineOptions = .standard, vo2SampleSD: Double,
         whoopDeviceChanges: [LocalDay] = [], appleDeviceChanges: [LocalDay] = [], holidays: Set<LocalDay> = [],
         revisionDays: Set<LocalDay> = [], userTagged: [ClosedRange<LocalDay>] = [], reproductivePauses: [ClosedRange<LocalDay>] = [],
-        experimentLocks: [LocalDay] = [], appleDataAvailable: Bool = true
+        experimentLocks: [LocalDay] = [], appleDataAvailable: Bool = true, nightSource: NightSource = .whoop
     ) {
         self.nights = nights
         self.appleDays = appleDays
@@ -136,5 +138,6 @@ public struct SeriesInputs: Sendable, Equatable {
         self.reproductivePauses = reproductivePauses
         self.experimentLocks = experimentLocks
         self.appleDataAvailable = appleDataAvailable
+        self.nightSource = nightSource
     }
 }

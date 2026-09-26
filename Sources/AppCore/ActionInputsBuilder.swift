@@ -125,7 +125,7 @@ public enum ActionInputsBuilder {
             let yesterdayActivity = number > 0 ? activities[rows[number - 1].cycleID] : nil
             let lastNight = lastNight(
                 row: row, cycle: cycle, recovery: recoveries[cycle.cycleID], mainSleeps: mainSleeps,
-                personalNeed: AppleNightRecord.isAppleNight(cycle.cycleID) ? personalSleepNeed(rows: rows, at: number) : nil
+                personalNeed: AppleNightRecord.isAppleNight(cycle.cycleID) ? PersonalSleepNeed.seconds(rows: rows, at: number) : nil
             )
             var labels: Set<ContextLabel>
             let microlives: Double?
@@ -187,17 +187,8 @@ public enum ActionInputsBuilder {
 
     // MARK: - 私有
 
-    /// 只戴 Apple Watch 的夜没有 WHOOP 的睡眠需求（`AppleNightAssembler` 恒 nil）：C（睡眠债）的需求改用个人近 28 夜（不含当夜）TST 中位，
-    /// 窗内有 TST 的夜 < 14 为 nil（C 不评估）。阶段 7 车道 I T35；WHOOP 的夜不走这里（逐位不变）。
-    static func personalSleepNeed(rows: [FeatureRow], at number: Int) -> TimeInterval? {
-        let start = max(0, number - AppCoreConstants.Action.personalSleepNeedWindowNights)
-        let history = rows[start..<number].compactMap { $0.totalSleepTime }.filter { $0.isFinite }
-        guard history.count >= AppCoreConstants.Action.personalSleepNeedMinimumNights else { return nil }
-        return DeterministicStats.median(history)
-    }
-
     /// 周期 N 的主睡眠 → `SleepNight`：与引擎行同一配对与规则 3（`row.sleepOnset` 非 nil 才有这一夜）；时长与睡眠需求只在打分后给。
-    /// `personalNeed`：WHOOP 的需求缺时（只戴 Apple Watch 的夜）顶上的个人需求（`personalSleepNeed`）；WHOOP 的夜传 nil。
+    /// `personalNeed`：WHOOP 的需求缺时（只戴 Apple Watch 的夜）顶上的个人需求（`PersonalSleepNeed`，车道 I T35）；WHOOP 的夜传 nil。
     private static func lastNight(
         row: FeatureRow, cycle: CycleRecord, recovery: RecoveryRecord?, mainSleeps: MainSleepIndex, personalNeed: TimeInterval?
     ) -> SleepNight? {

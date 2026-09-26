@@ -1,10 +1,22 @@
 import Foundation
+import VitalsCore
 
 /// 统一样式契约（第 4.3 节表，逐项；`MetricStyleCatalogTests` 钉住）。一张表管全部指标：每个指标一种图表风格、每个数带来源设备（R-P7-39）。
 ///
 /// 表里没写死、这里取的值（裁定值，随 T23 复核）：步数与活动当量的来源记 Apple Watch（HealthKit 已合并手表与手机）；皮温「0 ± 2 × 刻度」、
 /// SpO₂「辅助通道滞后范围」、白天零步心率「滞后范围」三者都是滞后典型范围 `laggedTypicalRange`；显示小数位按各自量纲的有效精度。
 public enum MetricStyleCatalog {
+
+    /// 按夜间来源（阶段 7 车道 I T35）：只戴 Apple Watch 时，表里记 WHOOP 的夜间指标改记 Apple Watch（数来自手表的夜）；其余一格不改。
+    /// WHOOP 来源与 `style(for:)` 相同。
+    public static func style(for metric: MetricID, nightSource: NightSource) -> MetricStyle {
+        let style = style(for: metric)
+        guard nightSource == .appleWatch, style.source == .whoop else { return style }
+        return MetricStyle(
+            metric: style.metric, source: .appleWatch, unit: style.unit, scale: style.scale, cadence: style.cadence, band: style.band,
+            displayFractionDigits: style.displayFractionDigits, higherIsBetter: style.higherIsBetter, directionOnly: style.directionOnly
+        )
+    }
 
     public static func style(for metric: MetricID) -> MetricStyle {
         switch metric {

@@ -18,7 +18,7 @@ import VitalsCore
 public enum MetricSeriesBuilder {
 
     public static func series(_ metric: MetricID, inputs: SeriesInputs, days: ClosedRange<LocalDay>) -> MetricSeries {
-        let style = MetricStyleCatalog.style(for: metric)
+        let style = MetricStyleCatalog.style(for: metric, nightSource: inputs.nightSource)
         let annotations = SeriesAnnotator.annotations(for: metric, inputs: inputs, days: days)
         let changes = SeriesAnnotator.deviceChanges(for: metric, inputs: inputs)
         let entries = entries(metric, inputs: inputs)
