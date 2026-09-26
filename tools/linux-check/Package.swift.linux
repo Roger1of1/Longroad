@@ -19,6 +19,20 @@ let ingestionSources: [String] = ((try? FileManager.default.contentsOfDirectory(
     }
     .sorted()
 
+/// IngestionTests 里只 import 纯模块（加 Testing、Ingestion、TestSupport）的测试文件；只 import 纯文件里有的符号才编得过，编不过的按名字排除。
+let pureTestModules: Set<String> = pureModules.union(["Testing", "Ingestion", "TestSupport"])
+let excludedIngestionTests: Set<String> = ["BackfillPlannerTests.swift", "FeatureRowDigestTests.swift", "HolidayRegionTests.swift", "WhoopPollPolicyTests.swift"]
+let ingestionTestsDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Tests/IngestionTests")
+let ingestionTestSources: [String] = ((try? FileManager.default.contentsOfDirectory(atPath: ingestionTestsDirectory.path)) ?? [])
+    .filter { $0.hasSuffix(".swift") && !excludedIngestionTests.contains($0) }
+    .filter { name in
+        guard let code = try? String(contentsOf: ingestionTestsDirectory.appendingPathComponent(name), encoding: .utf8) else { return false }
+        let imports = code.split(separator: "\n").filter { $0.hasPrefix("import ") || $0.hasPrefix("@testable import ") }
+            .map { $0.replacingOccurrences(of: "@testable ", with: "").dropFirst("import ".count).trimmingCharacters(in: .whitespaces) }
+        return imports.allSatisfy { pureTestModules.contains($0) }
+    }
+    .sorted()
+
 let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 
 let package = Package(
@@ -47,6 +61,10 @@ let package = Package(
             dependencies: ["ActionEngine", "ModelEngine", "AgeEngine", "FocusSession", "VitalsCore", "TestSupport"]
         ),
         .target(name: "Ingestion", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine", "SceneEngine", "Insights"], sources: ingestionSources),
+        .testTarget(
+            name: "IngestionTests", dependencies: ["Ingestion", "ModelEngine", "VitalsCore", "Insights", "TestSupport"],
+            sources: ingestionTestSources
+        ),
         .target(name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion", "AgeEngine", "ActionEngine", "Insights"]),
         .testTarget(
             name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "TestSupport"]

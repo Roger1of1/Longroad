@@ -1,0 +1,30 @@
+import Foundation
+
+/// 阶段 7 Task 15 三个标签打不打（裁定 R-P7-24、R-P7-25；W2 表的一行）。序列器（CLOCK_SHIFT、FEELING_UNWELL）与 `AltitudeDetector`
+/// 按它打；引擎只认标签，规则见 `EngineParameters.Labels`。
+public struct LabelSettings: Sendable, Hashable {
+    /// 打 CLOCK_SHIFT（偏移恰为 ±1 小时起 3 夜）。
+    public var clockShift: Bool
+    /// 打 ALTITUDE 用的设置；nil = 不打。
+    public var altitude: AltitudeSettings?
+    /// 用户标签覆盖的夜打 FEELING_UNWELL。
+    public var feelingUnwell: Bool
+
+    public init(clockShift: Bool, altitude: AltitudeSettings?, feelingUnwell: Bool) {
+        self.clockShift = clockShift
+        self.altitude = altitude
+        self.feelingUnwell = feelingUnwell
+    }
+
+    /// T15 之前：三个都不打（与 ModelEngine 2.15.0 的输入逐位相同）。
+    public static let legacy = LabelSettings(clockShift: false, altitude: nil, feelingUnwell: false)
+    /// 生产：W2 表选格与 T15₀ 的预算判定（计划 T15「执行口径」）之前沿用 `legacy`；采纳时改这一行并给 ModelEngine 升版。
+    public static let production = legacy
+    /// T15₀：只有 CLOCK_SHIFT 与 FEELING_UNWELL（W2 表把 ALTITUDE 的作用与另两者分开）。
+    public static let withoutAltitude = LabelSettings(clockShift: true, altitude: nil, feelingUnwell: true)
+
+    /// W2 表的一格：CLOCK_SHIFT 与 FEELING_UNWELL 都打，ALTITUDE 按 `altitude`。
+    public static func full(altitude: AltitudeSettings) -> LabelSettings {
+        LabelSettings(clockShift: true, altitude: altitude, feelingUnwell: true)
+    }
+}
