@@ -276,6 +276,108 @@ public struct HealthKitQuerying: HealthQuerying {
         return Self.flowDays(spans: spans, calendar: calendar, upTo: to)
     }
 
+    // MARK: - Apple 夜间来源（阶段 7 车道 I Task 30）
+
+    /// 写过某类别样本的全部来源；Apple 设备来源带设备（同 `sources(forQuantity:)`）。
+    public func sources(forCategory category: HealthCategory) async throws -> [SourceDescriptor] {
+        let type = Self.categoryType(category)
+        let sources = try await querySources(for: type)
+        liveSources.withLock { $0[type.identifier] = sources }
+        var descriptors: [SourceDescriptor] = []
+        for source in sources {
+            guard SourceAllowlist.isAppleDeviceBundle(source.bundleIdentifier) else {
+                descriptors.append(SourceDescriptor(bundleIdentifier: source.bundleIdentifier, name: source.name))
+                continue
+            }
+            descriptors.append(try await deviceSource(source, type: type))
+        }
+        return descriptors
+    }
+
+    /// 睡眠分期样本。回调里只带出 (值, 起止, 时区名, 设备型号)：`HKSample` 不保证 Sendable。
+    public func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] {
+        let type = Self.categoryType(.sleepAnalysis)
+        let sourcePredicate = try await predicate(for: type, allowing: allowedSources)
+        let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
+        ])
+        let rows: [(value: Int, start: Date, end: Date, zone: String?, product: String?)] = try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type, predicate: combined, limit: HKObjectQueryNoLimit,
+                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
+            ) { _, samples, error in
+                continuation.resume(with: Self.outcome(error: error, empty: []) {
+                    ((samples as? [HKCategorySample]) ?? []).map {
+                        (
+                            value: $0.value, start: $0.startDate, end: $0.endDate,
+                            zone: $0.metadata?[HKMetadataKeyTimeZone] as? String, product: $0.sourceRevision.productType
+                        )
+                    }
+                })
+            }
+            store.execute(query)
+        }
+        return rows.compactMap { row in
+            guard let stage = Self.sleepStage(rawValue: row.value) else { return nil }
+            let zone = row.zone.flatMap(TimeZone.init(identifier:)) ?? calendar.timeZone
+            return SleepStageSample(
+                stage: stage, start: row.start, end: row.end,
+                timezoneOffset: TimeInterval(zone.secondsFromGMT(for: row.start)), sourceProductType: row.product
+            )
+        }
+    }
+
+    /// RMSSD 的原始标识符（iOS 27；当前 SDK 没有符号，裁定 R-P7-I12）。字符串按 HealthKit 的命名惯例拼，实机第 36 项核实。
+    static let rmssdIdentifier = HKQuantityTypeIdentifier(rawValue: "HKQuantityTypeIdentifierHeartRateVariabilityRMSSD")
+
+    /// 本系统有 RMSSD 类型时的类型对象；没有为 nil（`quantityType(forIdentifier:)` 对未知标识符返回 nil，不崩溃）。
+    static var rmssdType: HKQuantityType? {
+        HKObjectType.quantityType(forIdentifier: rmssdIdentifier)
+    }
+
+    /// Apple Watch 写的 RMSSD：先枚举该类型的来源、只留手表，再按区间取样本（毫秒）。
+    public func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? {
+        guard let type = Self.rmssdType else { return nil }
+        let sources = try await querySources(for: type)
+        liveSources.withLock { $0[type.identifier] = sources }
+        var watches: [SourceDescriptor] = []
+        for source in sources where SourceAllowlist.isAppleDeviceBundle(source.bundleIdentifier) {
+            let descriptor = try await deviceSource(source, type: type)
+            if SourceAllowlist.classify(descriptor) == .appleWatch { watches.append(descriptor) }
+        }
+        guard !watches.isEmpty else { return [] }
+        let sourcePredicate = try await predicate(for: type, allowing: watches)
+        let combined = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: from, end: to), sourcePredicate,
+        ])
+        let unit = HKUnit.secondUnit(with: .milli)
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type, predicate: combined, limit: HKObjectQueryNoLimit,
+                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
+            ) { _, samples, error in
+                continuation.resume(with: Self.outcome(error: error, empty: []) {
+                    (samples as? [HKQuantitySample] ?? []).map { (date: $0.startDate, value: $0.quantity.doubleValue(for: unit)) }
+                })
+            }
+            store.execute(query)
+        }
+    }
+
+    /// `HKCategoryValueSleepAnalysis` 的原始值 → 分期；认不出的值（以后新增的）丢弃。
+    static func sleepStage(rawValue: Int) -> SleepStageSample.Stage? {
+        guard let value = HKCategoryValueSleepAnalysis(rawValue: rawValue) else { return nil }
+        switch value {
+        case .inBed: return .inBed
+        case .asleepUnspecified: return .asleepUnspecified
+        case .awake: return .awake
+        case .asleepCore: return .asleepCore
+        case .asleepDeep: return .asleepDeep
+        case .asleepREM: return .asleepREM
+        @unknown default: return nil
+        }
+    }
+
     // MARK: - 纯函数（可单测）
 
     /// 查询回调的统一分流：没有错误时读结果；`HKError.errorNoData`（区间内没有匹配样本——实机上 `HKStatisticsQuery`
@@ -381,8 +483,9 @@ public struct HealthKitQuerying: HealthQuerying {
     /// 但按枚举写死让 macOS 上的单测与文档都不依赖 HealthKit 对象（`HealthKitQueryingMappingTests` 对照 `aggregationStyle` 核过）。
     static func isCumulative(_ quantity: HealthQuantity) -> Bool {
         switch quantity {
-        case .stepCount, .appleStandTime, .pushCount: true
-        case .walkingSpeed, .vo2Max, .restingHeartRate, .heartRate, .walkingHeartRateAverage, .heartRateRecoveryOneMinute: false
+        case .stepCount, .appleStandTime, .pushCount, .activeEnergyBurned: true
+        case .walkingSpeed, .vo2Max, .restingHeartRate, .heartRate, .walkingHeartRateAverage, .heartRateRecoveryOneMinute,
+             .heartRateVariabilitySDNN, .respiratoryRate, .oxygenSaturation, .appleSleepingWristTemperature, .physicalEffort: false
         }
     }
 
@@ -405,6 +508,12 @@ public struct HealthKitQuerying: HealthQuerying {
         case .walkingHeartRateAverage: HKQuantityType(.walkingHeartRateAverage)
         case .heartRateRecoveryOneMinute: HKQuantityType(.heartRateRecoveryOneMinute)
         case .pushCount: HKQuantityType(.pushCount)
+        case .heartRateVariabilitySDNN: HKQuantityType(.heartRateVariabilitySDNN)
+        case .respiratoryRate: HKQuantityType(.respiratoryRate)
+        case .oxygenSaturation: HKQuantityType(.oxygenSaturation)
+        case .appleSleepingWristTemperature: HKQuantityType(.appleSleepingWristTemperature)
+        case .activeEnergyBurned: HKQuantityType(.activeEnergyBurned)
+        case .physicalEffort: HKQuantityType(.physicalEffort)
         }
     }
 
@@ -418,6 +527,12 @@ public struct HealthKitQuerying: HealthQuerying {
         case .restingHeartRate, .heartRate, .walkingHeartRateAverage, .heartRateRecoveryOneMinute:
             HKUnit.count().unitDivided(by: .minute())
         case .pushCount: .count()
+        case .heartRateVariabilitySDNN: HKUnit.secondUnit(with: .milli)
+        case .respiratoryRate: HKUnit.count().unitDivided(by: .minute())
+        case .oxygenSaturation: .percent()
+        case .appleSleepingWristTemperature: .degreeCelsius()
+        case .activeEnergyBurned: .kilocalorie()
+        case .physicalEffort: metsUnit
         }
     }
 

@@ -24,13 +24,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad reads your date of birth, biological sex, wheelchair use, sleep, heart rate (including walking heart rate and heart rate recovery), steps and wheelchair pushes, and workouts with details such as effort level and weather to work out today's resistance, your energy forecast, and your long-term trends on this device. Your data doesn't leave this device."
+            "value" : "Longroad reads your date of birth, biological sex, wheelchair use, sleep, heart rate (including walking heart rate and heart rate recovery), steps and wheelchair pushes, and workouts with details such as effort level and weather. If you wear Apple Watch to sleep, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. It uses them to work out today's resistance, your energy forecast, and your long-term trends on this device. Your data doesn't leave this device."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 读取你的生日、生理性别、轮椅使用、睡眠、心率（含步行心率与心率恢复）、步数与轮椅推动次数，以及锻炼记录与其详情（如运动强度、天气），在设备端计算身体今天的阻力、精神预报与长期趋势。数据不离开这台设备。"
+            "value" : "Longroad 读取你的生日、生理性别、轮椅使用、睡眠、心率（含步行心率与心率恢复）、步数与轮椅推动次数，以及锻炼记录与其详情（如运动强度、天气）；如果你戴 Apple Watch 睡觉，还读取心率变异性、呼吸率、血氧、腕温、活动能量与体能消耗。这些只在设备端用来计算身体今天的阻力、精神预报与长期趋势。数据不离开这台设备。"
           }
         }
       }

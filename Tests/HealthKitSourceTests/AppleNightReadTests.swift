@@ -1,0 +1,210 @@
+import Foundation
+import Testing
+import VitalsCore
+@testable import HealthKitSource
+
+/// 阶段 7 车道 I Task 30：HealthKit 的 Apple 夜间读项——只读手表写的睡眠、夜间生理按主睡眠区间汇总、同步与换表的判定、
+/// 来源白名单、来源枚举出错不拖垮刷新。
+@Suite("Apple 夜间读项（车道 I Task 30）")
+struct AppleNightReadTests {
+
+    private static let watch = SourceDescriptor(
+        bundleIdentifier: "com.apple.health.A1B2C3D4", name: "Apple Watch", productType: "Watch7,1", deviceModel: "Watch"
+    )
+    private static let phone = SourceDescriptor(
+        bundleIdentifier: "com.apple.health.E5F6", name: "iPhone", productType: "iPhone17,1", deviceModel: "iPhone"
+    )
+    private static let whoop = SourceDescriptor(bundleIdentifier: "com.whoop.iphone", name: "WHOOP")
+
+    private static func h(_ hours: Double) -> Date { Date(timeIntervalSince1970: hours * 3600) }
+
+    /// 1970-01-01 23:00 入睡、次日 07:00 醒（与 `SleepSessionBuilderTests` 的典型夜同形）。
+    private static let nightSamples: [SleepStageSample] = [
+        SleepStageSample(stage: .asleepCore, start: h(23), end: h(24.5), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+        SleepStageSample(stage: .asleepDeep, start: h(24.5), end: h(25.5), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+        SleepStageSample(stage: .asleepREM, start: h(25.5), end: h(27), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+        SleepStageSample(stage: .awake, start: h(27), end: h(27.5), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+        SleepStageSample(stage: .asleepCore, start: h(27.5), end: h(31), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+    ]
+
+    /// 睡眠区间里 20 个心率桶（每 20 分钟一个，50…69，都在 23:00–07:00 之内）+ 起床后 3 个桶（手表已同步）。
+    private static func heartBuckets(synced: Bool) -> [Date: Double] {
+        var buckets: [Date: Double] = [:]
+        for index in 0..<20 { buckets[h(23).addingTimeInterval(Double(index) * 1_200)] = 50 + Double(index) }
+        if synced {
+            for index in 0..<3 { buckets[h(31.5).addingTimeInterval(Double(index) * 300)] = 80 }
+        }
+        return buckets
+    }
+
+    private static func fake(synced: Bool = true, rmssd: [Double]? = nil) -> NightFakeQuerying {
+        NightFakeQuerying(
+            quantitySources: [watch, phone, whoop],
+            sleepSources: [watch, phone, whoop],
+            stages: nightSamples,
+            buckets: heartBuckets(synced: synced),
+            samplesByQuantity: [
+                .heartRateVariabilitySDNN: [(h(24), 40), (h(26), 60), (h(29), 50)],
+                .respiratoryRate: [(h(24), 14), (h(28), 15)],
+                .appleSleepingWristTemperature: [(h(31.2), 34.2)],
+                .oxygenSaturation: [(h(25), 0.95), (h(29), 0.97)],
+            ],
+            rmssd: rmssd.map { values in values.enumerated().map { (date: h(24 + Double($0.offset)), value: $0.element) } }
+        )
+    }
+
+    @Test("一夜：睡眠 RHR 取最低 2 个桶、SDNN 与呼吸率取中位、腕温前后放宽、SpO2 换百分数；周期号 aw-<锚点日>；手表型号入记录")
+    func assemblesNight() async throws {
+        let source = HealthKitSource(querying: Self.fake())
+        try await source.refreshSourceCache()
+        let nights = try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40))
+        let night = try #require(nights.first)
+        #expect(nights.count == 1)
+        #expect(night.cycleID.rawValue == "aw-1970-01-01")
+        #expect(night.main.start == Self.h(23) && night.main.end == Self.h(31))
+        #expect(night.sleepRHR == 50.5)
+        #expect(night.heartBucketCount == 20)
+        #expect(night.hrvSDNN == 50 && night.sdnnSampleCount == 3)
+        #expect(night.hrvRMSSD == nil && night.rmssdSampleCount == 0)
+        #expect(night.respiratoryRate == 14.5)
+        #expect(night.wristTemperatureCelsius == 34.2)
+        #expect(night.spo2Percentage == 96)
+        #expect(night.watchProductType == "Watch7,1")
+        #expect(night.isSyncedAfterWake)
+        #expect(night.fetchedAt == Self.h(40))
+    }
+
+    @Test("睡眠分期只收手表写的：iPhone 与 WHOOP 写的睡眠不进查询谓词")
+    func sleepSourcesAreWatchOnly() async throws {
+        let fake = Self.fake()
+        let source = HealthKitSource(querying: fake)
+        try await source.refreshSourceCache()
+        _ = try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40))
+        #expect(await fake.lastSleepAllowedSources == [Self.watch])
+        // 各夜间量走来源缓存（白名单：只收手表）。
+        #expect(await fake.samplesSources[.heartRateVariabilitySDNN] == [Self.watch])
+        #expect(await fake.samplesSources[.oxygenSaturation] == [Self.watch])
+    }
+
+    @Test("起床后没有手表心率（还没同步）→ isSyncedAfterWake 为 false；还没醒的夜不出")
+    func pendingAndOngoing() async throws {
+        let source = HealthKitSource(querying: Self.fake(synced: false))
+        try await source.refreshSourceCache()
+        let nights = try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(33))
+        #expect(nights.first?.isSyncedAfterWake == false)
+        let early = try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(30))
+        #expect(early.isEmpty)
+    }
+
+    @Test("有 RMSSD（Series 12）：取中位、记样本数；RMSSD 与 SDNN 分开")
+    func rmssdWhenAvailable() async throws {
+        let source = HealthKitSource(querying: Self.fake(rmssd: [30, 42, 36]))
+        try await source.refreshSourceCache()
+        let night = try #require(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).first)
+        #expect(night.hrvRMSSD == 36 && night.rmssdSampleCount == 3)
+        #expect(night.hrvSDNN == 50)
+    }
+
+    @Test("没有手表写的睡眠 → 空数组（WHOOP 用户、没戴表睡觉）")
+    func noWatchSleep() async throws {
+        let fake = NightFakeQuerying(
+            quantitySources: [Self.watch], sleepSources: [Self.whoop], stages: Self.nightSamples, buckets: [:],
+            samplesByQuantity: [:], rmssd: nil
+        )
+        let source = HealthKitSource(querying: fake)
+        try await source.refreshSourceCache()
+        #expect(try await source.appleNights(from: Self.h(0), to: Self.h(48), now: Self.h(40)).isEmpty)
+    }
+
+    @Test("白名单：六个 Apple 夜间量只收手表（iPhone、健康 app、WHOOP、第三方都不收）")
+    func allowlistWatchOnly() {
+        for quantity in HealthQuantity.allCases where quantity.isAppleNight {
+            for category in SourceCategory.allCases {
+                #expect(SourceAllowlist.isAllowed(category, for: quantity) == (category == .appleWatch), "\(quantity) \(category)")
+            }
+            #expect(quantity.toleratesSourceErrors)
+        }
+    }
+
+    @Test("Apple 夜间量的来源枚举出错（WHOOP 用户没授权这些类型）：按没有来源，来源缓存照常刷新；锁屏照抛")
+    func sourceEnumerationErrorsAreTolerated() async throws {
+        let fake = FakeHealthQuerying(availableSources: [Self.watch, Self.phone])
+        for quantity in HealthQuantity.allCases where quantity.isAppleNight {
+            await fake.setSourcesError(FakeQueryFailure(message: "notDetermined"), for: quantity)
+        }
+        try await HealthKitSource(querying: fake).refreshSourceCache()
+
+        let locked = FakeHealthQuerying(availableSources: [Self.watch])
+        await locked.setSourcesError(HealthSourceError.protectedDataUnavailable, for: .respiratoryRate)
+        await #expect(throws: HealthSourceError.protectedDataUnavailable) {
+            try await HealthKitSource(querying: locked).refreshSourceCache()
+        }
+    }
+
+    @Test("设备型号取出现最多的；并列取字典序最小的；空为 nil")
+    func mostCommonProductType() {
+        #expect(HealthKitSource.mostCommon(["Watch8,1", "Watch7,1", "Watch8,1"]) == "Watch8,1")
+        #expect(HealthKitSource.mostCommon(["Watch8,1", "Watch7,1"]) == "Watch7,1")
+        #expect(HealthKitSource.mostCommon([]) == nil)
+    }
+}
+
+/// 按量、按时间窗返回数据的假查询层（车道 I Task 30 专用）：`FakeHealthQuerying` 的 `samples` 对所有量返回同一份，测不出夜间汇总。
+actor NightFakeQuerying: HealthQuerying {
+    let quantitySources: [SourceDescriptor]
+    let sleepSources: [SourceDescriptor]
+    let stages: [SleepStageSample]
+    let buckets: [Date: Double]
+    let samplesByQuantity: [HealthQuantity: [(date: Date, value: Double)]]
+    let rmssd: [(date: Date, value: Double)]?
+
+    private(set) var lastSleepAllowedSources: [SourceDescriptor] = []
+    private(set) var samplesSources: [HealthQuantity: [SourceDescriptor]] = [:]
+
+    init(
+        quantitySources: [SourceDescriptor], sleepSources: [SourceDescriptor], stages: [SleepStageSample],
+        buckets: [Date: Double], samplesByQuantity: [HealthQuantity: [(date: Date, value: Double)]],
+        rmssd: [(date: Date, value: Double)]?
+    ) {
+        self.quantitySources = quantitySources
+        self.sleepSources = sleepSources
+        self.stages = stages
+        self.buckets = buckets
+        self.samplesByQuantity = samplesByQuantity
+        self.rmssd = rmssd
+    }
+
+    func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] { quantitySources }
+    func sum(quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> Double? { nil }
+    func latestSample(quantity: HealthQuantity, on day: Date, allowedSources: [SourceDescriptor]) async throws -> Double? { nil }
+    func workouts(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [WorkoutRecord] { [] }
+    func average(quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> Double? { nil }
+    func latestSampleEnd(category: HealthCategory, allowedSources: [SourceDescriptor]) async throws -> Date? { nil }
+    func menstrualFlowDays(from: Date, to: Date) async throws -> [Date] { [] }
+
+    func samples(
+        quantity: HealthQuantity, from: Date, to: Date, allowedSources: [SourceDescriptor]
+    ) async throws -> [(date: Date, value: Double)] {
+        samplesSources[quantity] = allowedSources
+        return (samplesByQuantity[quantity] ?? []).filter { $0.date >= from && $0.date < to }
+    }
+
+    func bucketStatistics(
+        quantity: HealthQuantity, from: Date, to: Date, bucketLength: TimeInterval, allowedSources: [SourceDescriptor]
+    ) async throws -> [Date: Double] {
+        guard quantity == .heartRate else { return [:] }
+        return buckets.filter { $0.key >= from && $0.key < to }
+    }
+
+    func sources(forCategory category: HealthCategory) async throws -> [SourceDescriptor] { sleepSources }
+
+    func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] {
+        lastSleepAllowedSources = allowedSources
+        guard !allowedSources.isEmpty, allowedSources.contains(where: { $0.productType?.hasPrefix("Watch") == true }) else { return [] }
+        return stages.filter { $0.end > from && $0.start < to }
+    }
+
+    func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? {
+        rmssd.map { values in values.filter { $0.date >= from && $0.date < to } }
+    }
+}

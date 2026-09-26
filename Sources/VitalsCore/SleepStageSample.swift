@@ -38,12 +38,15 @@ public struct SleepStageSample: Sendable, Equatable, Codable {
     /// 样本开始时刻所在时区相对 UTC 的偏移（秒）。读取方按样本的 `HKMetadataKeyTimeZone` 在开始时刻解析，
     /// 没有这个元数据就用设备时区在该时刻的偏移（规格 4.3「跨时区用该夜的时区」）。
     public let timezoneOffset: TimeInterval
+    /// 写这条样本的手表型号（`HKSourceRevision.productType`，如 `Watch7,1`）；换表检测用（裁定 R-P7-I16）。分段不看它。
+    public let sourceProductType: String?
 
-    public init(stage: Stage, start: Date, end: Date, timezoneOffset: TimeInterval) {
+    public init(stage: Stage, start: Date, end: Date, timezoneOffset: TimeInterval, sourceProductType: String? = nil) {
         self.stage = stage
         self.start = start
         self.end = end
         self.timezoneOffset = timezoneOffset
+        self.sourceProductType = sourceProductType
     }
 
     /// 时长为正（`end > start`）；零长或倒置的样本在分段时丢弃，不崩溃。

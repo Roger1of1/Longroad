@@ -17,6 +17,22 @@ public enum HealthQuantity: String, Sendable, CaseIterable {
     /// 轮椅推动次数（阶段 7 Task 4，裁定 R-P7-33；只落库，T7 才消费）。
     case pushCount
 
+    // MARK: Apple 夜间来源（阶段 7 车道 I Task 30；只在夜间来源为 Apple Watch 时申请与读取）
+
+    /// 心率变异性 SDNN（毫秒）。构念与 RMSSD 不同，不进 `lnRMSSD`（裁定 R-P7-I12）；RMSSD 另走 `HealthQuerying.rmssdSamples`
+    ///（iOS 27 的类型，26.2 SDK 没有符号，运行时按原始标识符探测）。
+    case heartRateVariabilitySDNN
+    /// 睡眠呼吸率（次 / 分）。
+    case respiratoryRate
+    /// 血氧（HealthKit 给 0–1 的比例）。
+    case oxygenSaturation
+    /// 睡眠腕温（°C，绝对值；Series 8+ / Ultra / SE 3，每夜一个）。
+    case appleSleepingWristTemperature
+    /// 活动能量（千卡，累计量）：负荷的回退口径（R-P7-I14）。
+    case activeEnergyBurned
+    /// 体能强度（METs，离散量；watchOS 10+）：负荷的主口径（R-P7-I14）。
+    case physicalEffort
+
     /// 阶段 7 Task 4 的新读项：只落库（`AppleDailyRecord` 的补充字段），不进任何引擎。
     ///
     /// 它们的来源枚举或查询出错（未授权、还没弹过授权页、查询失败）只让自己的字段为 nil，不让来源缓存刷新或整条日聚合失败——
@@ -26,6 +42,21 @@ public enum HealthQuantity: String, Sendable, CaseIterable {
         switch self {
         case .stepCount, .appleStandTime, .walkingSpeed, .vo2Max, .restingHeartRate, .heartRate: false
         case .walkingHeartRateAverage, .heartRateRecoveryOneMinute, .pushCount: true
+        case .heartRateVariabilitySDNN, .respiratoryRate, .oxygenSaturation, .appleSleepingWristTemperature,
+             .activeEnergyBurned, .physicalEffort: false
         }
     }
+
+    /// Apple 夜间来源的读项（阶段 7 车道 I Task 30）：只在夜间来源为 Apple Watch 时申请与读取（`HealthReadAudience.appleWatchNights`）。
+    public var isAppleNight: Bool {
+        switch self {
+        case .heartRateVariabilitySDNN, .respiratoryRate, .oxygenSaturation, .appleSleepingWristTemperature,
+             .activeEnergyBurned, .physicalEffort: true
+        case .stepCount, .appleStandTime, .walkingSpeed, .vo2Max, .restingHeartRate, .heartRate,
+             .walkingHeartRateAverage, .heartRateRecoveryOneMinute, .pushCount: false
+        }
+    }
+
+    /// 来源枚举出错（锁屏除外）按没有来源、不让来源缓存刷新失败：补充量（R-P7-G3）与 Apple 夜间读项（WHOOP 用户没授权这些类型）。
+    public var toleratesSourceErrors: Bool { isSupplementary || isAppleNight }
 }

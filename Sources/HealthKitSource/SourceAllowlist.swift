@@ -89,6 +89,12 @@ public enum SourceAllowlist {
         case .pushCount:
             // 阶段 7 Task 4：轮椅推动只有手表在轮椅模式下计（iPhone 不计）；第三方 app 的写入不收。
             return category == .appleWatch
+        case .heartRateVariabilitySDNN, .respiratoryRate, .appleSleepingWristTemperature, .activeEnergyBurned, .physicalEffort:
+            // 阶段 7 车道 I：Apple 夜间来源只收手表自己记录的（全局约束「不混源」）；WHOOP 往健康写呼吸率与 SpO2，第三方可写 HRV。
+            return category == .appleWatch
+        case .oxygenSaturation:
+            // 同上。美版 2025-08 起血氧由 iPhone 计算，来源可能记为 iPhone（实机第 38 项待核）：核实之前只收手表，宁缺勿混。
+            return category == .appleWatch
         }
     }
 

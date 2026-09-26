@@ -2,6 +2,7 @@
 import Foundation
 import HealthKit
 import ModelEngine
+import VitalsCore
 
 extension HealthReadItem {
     /// 对应的 HealthKit 类型。数量与睡眠复用查询层的映射（`HealthKitQuerying.quantityType` / `categoryType`），不另写一份。
@@ -22,12 +23,27 @@ extension HealthReadItem {
         case .walkingHeartRateAverage: HealthKitQuerying.quantityType(.walkingHeartRateAverage)
         case .heartRateRecoveryOneMinute: HealthKitQuerying.quantityType(.heartRateRecoveryOneMinute)
         case .pushCount: HealthKitQuerying.quantityType(.pushCount)
+        case .heartRateVariabilitySDNN: HealthKitQuerying.quantityType(.heartRateVariabilitySDNN)
+        case .respiratoryRate: HealthKitQuerying.quantityType(.respiratoryRate)
+        case .oxygenSaturation: HealthKitQuerying.quantityType(.oxygenSaturation)
+        case .appleSleepingWristTemperature: HealthKitQuerying.quantityType(.appleSleepingWristTemperature)
+        case .activeEnergyBurned: HealthKitQuerying.quantityType(.activeEnergyBurned)
+        case .physicalEffort: HealthKitQuerying.quantityType(.physicalEffort)
         }
     }
 
-    /// 档案性别为 `sex` 时授权页要申请的全部读权限（只读，`toShare: []`）。
+    /// 档案性别为 `sex`、夜间来源为 WHOOP 时授权页要申请的全部读权限（只读，`toShare: []`）。
     public static func objectTypes(for sex: Sex?) -> Set<HKObjectType> {
-        Set(requested(for: sex).map(\.objectType))
+        objectTypes(for: sex, nightSource: .whoop)
+    }
+
+    /// 同上，按夜间来源；Apple Watch 来源且本系统有 RMSSD 类型时另加它（车道 I Task 30，R-P7-I12）。
+    public static func objectTypes(for sex: Sex?, nightSource: NightSource) -> Set<HKObjectType> {
+        var types = Set(requested(for: sex, nightSource: nightSource).map(\.objectType))
+        if nightSource == .appleWatch, let rmssd = HealthKitQuerying.rmssdType {
+            types.insert(rmssd)
+        }
+        return types
     }
 }
 #endif
