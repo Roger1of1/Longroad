@@ -69,6 +69,7 @@
 | B3 | 回放数字的平台差异 | 已定（R-P7-I8），**基线已绿** | Linux 与 macOS 的数学库末位可能不同；写进 `replay-results.md` 的数字与合入验证一律用 `macos-verify.yml` 在 macOS 上跑。**2026-09-26 基线**（runner `macos-26`，Xcode 26.x）：首跑 2,910 个测试里只有 `LocalSecondsOfDayTests` 的 1 秒偏移红（runner 的 Foundation 不保留秒级固定偏移），修成按整分钟归一后全绿；整个 job 约 6.5 分钟（测试 262 秒），`.build` 已缓存。回放 full / holdout 在 Mac 上各约 8 分钟（10 核），runner 预计各 20–30 分钟：只在预注册选参与合入前跑 |
 | B4 | WHOOP API 条款（2026-10-06 生效）：缓存不得超过 cache header；我们本地长期保存原始 WHOOP 数据 | **未进任何计划** | 上线前改架构或取得书面许可（`docs/market/2026-09-24-us-pricing-research.md` 第 4 节）。车道 I 让 app 在没有 WHOOP 时也能上架，是保底 |
 | B5 | WHOOP 应用审批积压（批准前 10 个用户上限） | 未处理 | 同上 |
+| B6 | **GitHub Actions 的 macOS 任务起不来**（2026-09-26 08:37 起：run #33、#34、#35 都在 5 秒内失败，没有分到 runner，日志 404；#31 在 08:47 前正常跑完） | **等 owner** | 最可能是本月 Actions 分钟数或花费上限用完（macOS 按 10 倍计，今天跑了约 35 次）。owner 在 GitHub 的 Settings → Billing and plans（账户或组织）看 Actions 用量、调花费上限或等月初重置。恢复后按第 5 节「下一步」先补的：① `test-and-app`（分支上 T21 的代码 `b917cb5` 起，未验证）；② `replay`：`--preset apple-slope --output docs/replay-results.md;--preset apple-slope-holdout --output docs/replay-results.md;--associations --preset full --output docs/replay-results.md;--preset holdout --associations --output docs/replay-results.md`（T38 与 T25 的 AA 确认）；③ T21 测试绿后 `--off-signal --preset full --output docs/replay-results.md;--preset holdout --off-signal --output docs/replay-results.md`。**别在分支上已有排队的 run 时再派**：同一 ref 只留一个排队的，新派的会顶掉旧的 |
 
 ## 5. 下一步（按顺序）
 
