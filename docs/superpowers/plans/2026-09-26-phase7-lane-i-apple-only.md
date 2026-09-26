@@ -226,7 +226,7 @@ T32 之后 ── T36 没有结算也画场景
 
 ### Task 31：夜的组装（纯函数）
 
-**Files**：`Sources/VitalsCore/`：`NightSource.swift`、`AppleNightRecord.swift`、`SleepStageSample.swift`（若 T30 未建）；`Sources/Ingestion/`：`AppleNightAssembler.swift`、`SleepSession.swift`、`AppleNightScoring.swift`；`Sources/Storage/`：`RawObservation.swift`（`appleNight`）、`VitalsStore.swift`（`ingest(appleNight:)`、`appleNights(from:to:)`，内容比较幂等）、`VitalsStore+Purge.swift`（`appleNight` 不随 WHOOP 删除，随「删除全部数据」删除）；测试 `Tests/IngestionTests/AppleNightAssemblerTests.swift`。
+**Files**（实现时调整：分段与生理汇总是纯函数，放 VitalsCore，T30 的 `HealthKitSource` 要复用、而它不能依赖 Ingestion）：`Sources/VitalsCore/`：`NightSource.swift`、`SleepStageSample.swift`、`SleepSession.swift`、`NightSessions.swift`、`SleepSessionBuilder.swift`（分段、主睡眠、小睡归属、夜锚点日）、`AppleNightPhysiology.swift`（睡眠 RHR、HRV、呼吸率、SpO2、腕温的汇总）、`AppleNightRecord.swift`；`Sources/Ingestion/`：`AppleNightAssembler.swift`、`AssembledNights.swift`、`AppleNightScoring.swift`；`Sources/Storage/`：`RawObservation.swift`（`appleNight`）、`VitalsStore.swift`（`ingest(appleNight:)`、`appleNights(from:to:)`，内容比较幂等）、`VitalsStore+Purge.swift`（`appleNight` 不随 WHOOP 删除，随「删除全部数据」删除）；测试 `Tests/IngestionTests/AppleNightAssemblerTests.swift`。
 
 **规则**：R-P7-I9、I11、I13、I15、I16；周期 `start` = 主睡眠入睡、`end` = 下一个主睡眠入睡、最新一条开放；`CycleRecord.strain` 恒 nil（负荷走 `FeatureRow.daytimeLoad`）；`SleepRecord.sleepNeeded` 恒 nil；`RecoveryRecord.hrvRMSSD` = exp(lnRMSSD) 或 nil。
 

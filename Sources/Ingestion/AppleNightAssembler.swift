@@ -1,0 +1,106 @@
+import Foundation
+import VitalsCore
+
+/// Apple 夜 → 与 WHOOP 同形的周期 / 睡眠 / 恢复记录（阶段 7 车道 I，裁定 R-P7-I9）。纯函数、确定性：同一组夜逐位同一产出，
+/// 所以逐日推进与全量重放共用它就是「增量 = 全量」。
+///
+/// - **周期**：`start` = 主睡眠入睡、`end` = 下一个主睡眠入睡（与 WHOOP 周期同义，规格 4.3），最新一条开放；时区取入睡时的偏移；
+///   strain 恒 nil（Apple 的负荷不走 strain，裁定 R-P7-I14）；没戴的夜不出周期，下标由 `FeatureRowBuilder` 的占位行补（R-P7-I2）。
+/// - **睡眠**：主睡眠一条（`<周期号>-main`）+ 每个小睡一条（`<周期号>-nap-<开始时刻秒>`，重读时不因别的小睡增减而换号）；
+///   `sleepNeeded` 恒 nil（Apple 没有，下游按 T35 的替代）；深睡进 `slowWaveTime`。
+/// - **恢复**：打分态与校准夜按 `AppleNightScoring`；只有 `SCORED` 带数值（WHOOP 的 score 对象也只在 SCORED 时有）；
+///   `hrvRMSSD` 只收 RMSSD，SDNN 不进（裁定 R-P7-I12）。
+/// - **换表**：主睡眠区间心率样本的设备型号与上一个已知型号不同 → 这一夜的入睡时刻进 `deviceChanges`，校准夜重新数（R-P7-I16）。
+public enum AppleNightAssembler {
+
+    public static func assemble(_ nights: [AppleNightRecord]) -> AssembledNights {
+        let ordered = deduplicated(nights).sorted {
+            ($0.main.start, $0.cycleID.rawValue) < ($1.main.start, $1.cycleID.rawValue)
+        }
+        var cycles: [CycleRecord] = []
+        var sleeps: [SleepRecord] = []
+        var recoveries: [CycleID: RecoveryRecord] = [:]
+        var deviceChanges: [Date] = []
+        var lastProductType: String?
+        var scoredSinceReset = 0
+
+        for (index, night) in ordered.enumerated() {
+            if let product = night.watchProductType {
+                if let previous = lastProductType, previous != product {
+                    deviceChanges.append(night.main.start)
+                    scoredSinceReset = 0
+                }
+                lastProductType = product
+            }
+            let recoveryState = AppleNightScoring.recoveryState(night)
+            let isCalibrating = recoveryState.hasScore && scoredSinceReset < AppleNightScoring.calibratingNights
+            if recoveryState.hasScore { scoredSinceReset += 1 }
+
+            let nextStart = index + 1 < ordered.count ? ordered[index + 1].main.start : nil
+            cycles.append(CycleRecord(
+                cycleID: night.cycleID, start: night.main.start, end: nextStart,
+                timezoneOffset: night.main.timezoneOffset, strain: nil, scoreState: .scored, updatedAt: night.fetchedAt
+            ))
+
+            let mainID = mainSleepID(night.cycleID)
+            sleeps.append(sleepRecord(night.main, id: mainID, isNap: false, night: night))
+            for nap in night.naps {
+                sleeps.append(sleepRecord(nap, id: napSleepID(night.cycleID, start: nap.start), isNap: true, night: night))
+            }
+
+            let scored = recoveryState.hasScore
+            recoveries[night.cycleID] = RecoveryRecord(
+                cycleID: night.cycleID, sleepID: mainID, scoreState: recoveryState, userCalibrating: isCalibrating,
+                restingHeartRate: scored ? night.sleepRHR : nil,
+                hrvRMSSD: scored ? night.hrvRMSSD : nil,
+                spo2Percentage: scored ? night.spo2Percentage : nil,
+                skinTempCelsius: scored ? night.wristTemperatureCelsius : nil,
+                updatedAt: night.fetchedAt
+            )
+        }
+        return AssembledNights(
+            cycles: cycles,
+            sleeps: sleeps.sorted { ($0.start, $0.sleepID.rawValue) < ($1.start, $1.sleepID.rawValue) },
+            recoveries: recoveries,
+            deviceChanges: deviceChanges
+        )
+    }
+
+    /// 主睡眠的睡眠号：`<周期号>-main`。
+    public static func mainSleepID(_ cycleID: CycleID) -> SleepID {
+        SleepID(cycleID.rawValue + "-main")
+    }
+
+    /// 小睡的睡眠号：`<周期号>-nap-<开始时刻的 Unix 秒>`。
+    public static func napSleepID(_ cycleID: CycleID, start: Date) -> SleepID {
+        SleepID(cycleID.rawValue + "-nap-" + String(Int(start.timeIntervalSince1970.rounded(.down))))
+    }
+
+    // MARK: - 内部
+
+    /// 同一周期号出现多次（调用方拼了新旧两批）时留读取时刻最晚的一条；并列留后出现的。
+    private static func deduplicated(_ nights: [AppleNightRecord]) -> [AppleNightRecord] {
+        var latest: [CycleID: AppleNightRecord] = [:]
+        for night in nights {
+            if let kept = latest[night.cycleID], kept.fetchedAt > night.fetchedAt { continue }
+            latest[night.cycleID] = night
+        }
+        return Array(latest.values)
+    }
+
+    private static func sleepRecord(_ session: SleepSession, id: SleepID, isNap: Bool, night: AppleNightRecord) -> SleepRecord {
+        let state = AppleNightScoring.sleepState(night)
+        let scored = state.hasScore
+        return SleepRecord(
+            sleepID: id, start: session.start, end: session.end, timezoneOffset: session.timezoneOffset,
+            isNap: isNap, scoreState: state,
+            totalSleepTime: scored ? session.asleepTime : nil,
+            remTime: scored ? session.remTime : nil,
+            slowWaveTime: scored ? session.deepTime : nil,
+            awakeTime: scored ? session.awakeTime : nil,
+            respiratoryRate: scored && !isNap ? night.respiratoryRate : nil,
+            sleepNeeded: nil,
+            updatedAt: night.fetchedAt
+        )
+    }
+}
