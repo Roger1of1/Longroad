@@ -161,7 +161,8 @@ public enum ReplayLab {
             appleDevice: appleOutput?.profile.deviceClass,
             appleCoverage: appleOutput.map(AppleCoverageTally.init(output:)) ?? AppleCoverageTally(),
             appleGates: gates.apple,
-            whoopGateReference: gates.whoop
+            whoopGateReference: gates.whoop,
+            associations: phase7 ? AssociationTally(user: user, nullTrace: nullTrace) : AssociationTally()
         )
     }
 

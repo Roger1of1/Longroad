@@ -51,6 +51,29 @@ struct ContextLabelSequencerTests {
         #expect(shifted[CycleID("15")]?.contains(.luteal) == true)
     }
 
+    @Test("LUTEAL 按周期模型打（阶段 7 Task 12，R-P7-17）：黄体 = 预测下次前 13 夜；超期仍打、不绕回；相位未知（已登记周期不足）不打；给了模型就不看旧锚点")
+    func lutealFollowsCycleModel() {
+        let set = EngineFixtures.consecutiveDays(120)
+        func run(_ model: CycleModel) -> [CycleID: Set<ContextLabel>] {
+            let rows = FeatureRowBuilder.rows(
+                cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, appleDailies: [:], labels: [:]
+            )
+            return ContextLabelSequencer.labels(
+                cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, rows: rows,
+                anchor: MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0)], cycleLengthDays: 10), cycle: model
+            )
+        }
+        // 起点第 0、28、56、84 天：第 84 天起已登记 3 个周期（28 天）→ 黄体第 99…111 夜；第 112–118 夜超期仍打；第 119 夜未知。
+        let model = CycleModel(periodStarts: [0, 28, 56, 84].map { EngineFixtures.date(day: $0) }, fallbackCycleLengthDays: 28)
+        let labelled = run(model)
+        func luteal(_ day: Int) -> Bool { labelled[CycleID("\(day + 1)")]?.contains(.luteal) == true }
+        #expect((84...98).allSatisfy { !luteal($0) })
+        #expect((99...118).allSatisfy { luteal($0) })
+        #expect(!luteal(119))
+        // 第 84 天之前已登记周期不足 3 个（没读到生殖区间，宫内节育器规则对所有人）：一夜都不打。
+        #expect((0..<84).allSatisfy { !luteal($0) })
+    }
+
     /// 前 14 天按 [8, 10, 12, 14, 16] 循环，第 14 天 20，第 15 天 15，之后 8。
     private func strainPattern(_ day: Int) -> Double? {
         switch day {

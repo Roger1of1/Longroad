@@ -234,16 +234,43 @@ struct EngineCheckpointTests {
         #expect(try await replayEvents(in: store).last?.resumedFromCheckpoint == nil)
     }
 
-    @Test("锚点变了：检查点的锚点对不上，全量重放（锚点变化只在增量路径上不触发重放）")
+    @Test("旧相位规则（2.12.0，T12 未采纳时的生产）：锚点变了，检查点的锚点对不上，全量重放（锚点变化只在增量路径上不触发重放）")
     func anchorChangeFallsBackToReplay() async throws {
         let (store, _) = try makeStore()
-        let engine = FakeEngineDriver(capturesCheckpoints: true)
+        let engine = FakeEngineDriver(capturesCheckpoints: true, menstrual: .legacy)
         let anchor = AnchorBox(MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0)], cycleLengthDays: 28))
         let service = try await tenDaysThenEleventh(store: store, engine: engine) { await anchor.value }
 
         await anchor.set(MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0), EngineFixtures.date(day: 9)], cycleLengthDays: 28))
         _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
         #expect(engine.calls.last == .replay(rows: 11))
+        #expect(try await replayEvents(in: store).last?.reason == .forced)
+    }
+
+    @Test("锚定相位规则（阶段 7 Task 12，R-P7-21）：检查点的锚点与新锚点在它处理过的夜上相同就照常续跑，理由记 menstrualAnchorChanged；新起点早于所有检查点 → 全量重放")
+    func anchorChangeResumesFromEarlierCheckpoint() async throws {
+        let (store, _) = try makeStore()
+        let engine = FakeEngineDriver(
+            capturesCheckpoints: true, menstrual: MenstrualTuning(phaseRule: .anchoredCycle, handling: .stratifiedR0)
+        )
+        let anchor = AnchorBox(MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0)], cycleLengthDays: 28))
+        let service = try await tenDaysThenEleventh(store: store, engine: engine) { await anchor.value }
+
+        // 第 9 天的开始晚登记：最早受影响夜 = 第 9 行（下标 8 的检查点之后），从检查点 8 续跑。
+        await anchor.set(MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0), EngineFixtures.date(day: 9)], cycleLengthDays: 28))
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: true, earliestChange: EngineFixtures.date(day: 9, hour: 23))
+        #expect(engine.calls.suffix(2) == [.advance(at: 9), .advance(at: 10)])
+        let event = try #require(try await replayEvents(in: store).last)
+        #expect(event.reason == .menstrualAnchorChanged)
+        #expect(event.resumedFromCheckpoint == 8)
+
+        // 补登的起点早于所有检查点（第 1 天）：没有可用的检查点，全量重放。
+        await anchor.set(MenstrualAnchor(
+            periodStarts: [EngineFixtures.date(day: 0), EngineFixtures.date(day: 1), EngineFixtures.date(day: 9)], cycleLengthDays: 28
+        ))
+        _ = try await service.run(upTo: CycleID("11"), forceReplay: false)
+        #expect(engine.calls.last == .replay(rows: 11))
+        #expect(try await replayEvents(in: store).last?.reason == .menstrualAnchorChanged)
     }
 
     @Test("锚点读取失败（锁屏最常见）：沿用快照里上次的锚点——检查点照常续跑，不以无锚点全量重放、不把整组检查点换成无锚点的；解锁后仍续跑")

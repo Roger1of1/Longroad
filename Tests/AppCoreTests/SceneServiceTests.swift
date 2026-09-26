@@ -393,10 +393,16 @@ struct SceneServiceTests {
         #expect(walks[2].positionDelta == FocusSessionMachine.walkPositionDelta(walkingMinutes: 5, ladder: Fixture.ladder, stepsAtStart: 4_000))
     }
 
-    @Test("运动结束：记下结束时刻让 E(t) 回落（静坐画歇着）、reason exerciseEnd、按 exerciseEnd 计数")
+    @Test("运动结束：记下结束时刻让 E(t) 回落（长锻炼后静坐画歇着）、reason exerciseEnd、按 exerciseEnd 计数")
     func exerciseEndedRecomputesRecovery() async throws {
         let harness = try await Harness()
         try await harness.seedNormalDay()
+        // 阶段 7 Task 26（R-P7-32、R-P7-F3）：只有长（≥ 60 分钟）或高强度的运动之后才加阻力（E₀ +0.20）；一般锻炼 E₀ 缺省 0。
+        // 这里记一次盖住识别结束时刻的 63 分钟 WHOOP 锻炼，让「运动后回落窗内 E(t) > 0.1」照旧成立。
+        _ = try await harness.store.ingest(
+            whoopWorkout: ForecastWorkoutIntensityTests.whoop("w-long", start: 8.85, end: 9.9, zones: []),
+            fetchedAt: Fixture.at(day: 0, hour: 9.95)
+        )
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 0, heartRate: 60)
         try await harness.service.refreshPosition(reason: .postureOrPosition)   // 静坐 ≥ 10 min → 坐着读书
         let (_, before) = try await harness.latestSnapshot()

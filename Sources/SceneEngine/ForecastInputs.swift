@@ -1,8 +1,9 @@
 import Foundation
 
-/// 精神预报的输入（规格 10.3；契约见阶段 3 计划 Task 6）。值类型，不收 `FeatureRow`。
+/// 精神预报的输入（规格 10.3；契约见阶段 3 计划 Task 6，阶段 7 Task 26 加运动类别）。值类型，不收 `FeatureRow`。
 public struct ForecastInputs: Sendable, Equatable, Codable {
-    /// 最近 7 个周期的睡眠段（含小睡），按 start 升序。引擎内部会再排序并裁掉 `wakeTime` 之后的部分，顺序与重叠不影响结果。
+    /// 起床前的睡眠段（含小睡），按 start 升序。S₀ 的递推只用最近 7 个周期，慢性睡眠债 D 要起床前 14 天（生产给 35 天：
+    /// `AppCoreConstants.Scene.sleepLookbackDays`）。引擎内部会再排序并裁掉 `wakeTime` 之后的部分，顺序与重叠不影响结果。
     public let episodes: [SleepEpisode]
     /// 今晨起床时刻：正常来自 WHOOP 主睡眠 end；缺失时来自当天第一个 Apple Watch 心率样本（此时 `usesSteadyStateStart = true`）。
     public let wakeTime: Date
@@ -10,16 +11,21 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
     public let habitualWakeSecondsOfDay: TimeInterval
     /// 最近一次运动状态（规格 10.4）的结束时刻；无运动为 nil，E ≡ 0。
     public let lastWorkoutEnd: Date?
+    /// 最近一次运动的类别（阶段 7 Task 26，R-P7-F3）：决定 E₀。nil = 没有类别信息（3.5.0 之前落的标签、只被识别到的运动），按一般锻炼。
+    /// 旧 JSON 没有这个键，解出 nil；nil 时不编码这个键（旧标签的字节不变）。
+    public let lastWorkoutIntensity: WorkoutIntensity?
     /// 当地固定偏移（秒），来自 cycle 的 timezone_offset；`Calendar.deterministic(offset:)` 用它定「当地当日」。
     public let timezoneOffset: TimeInterval
-    /// `wakeTime` 来自 Apple 首个心率样本（无 WHOOP 睡眠记录）→ S₀ 直接取稳态值，不递推。
+    /// `wakeTime` 来自 Apple 首个心率样本（无 WHOOP 睡眠记录）→ S₀ 直接取稳态值，不递推；慢性睡眠债同样按稳态取 0（R-P7-F2）。
     public let usesSteadyStateStart: Bool
 
+    /// `lastWorkoutIntensity` 缺省 nil：阶段 7 之前的调用点（测试夹具、`lr-inspect` 的逐日重算）不必改。
     public init(
         episodes: [SleepEpisode],
         wakeTime: Date,
         habitualWakeSecondsOfDay: TimeInterval,
         lastWorkoutEnd: Date?,
+        lastWorkoutIntensity: WorkoutIntensity? = nil,
         timezoneOffset: TimeInterval,
         usesSteadyStateStart: Bool
     ) {
@@ -27,6 +33,7 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
         self.wakeTime = wakeTime
         self.habitualWakeSecondsOfDay = habitualWakeSecondsOfDay
         self.lastWorkoutEnd = lastWorkoutEnd
+        self.lastWorkoutIntensity = lastWorkoutIntensity
         self.timezoneOffset = timezoneOffset
         self.usesSteadyStateStart = usesSteadyStateStart
     }

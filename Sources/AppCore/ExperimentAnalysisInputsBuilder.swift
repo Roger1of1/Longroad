@@ -140,15 +140,24 @@ public enum ExperimentAnalysisInputsBuilder {
     public static func alcoholAnswers(
         tags: [ExportEnvelope.JournalTag], cycles: [CycleRecord], unitCycles: Set<String>
     ) -> [String: Bool]? {
+        let answers = journalAnswers(.alcohol, tags: tags, cycles: cycles)
+        guard unitCycles.contains(where: { answers[$0] != nil }) else { return nil }
+        return answers
+    }
+
+    /// 五问之一的答案，按周期（cycleID → 是否答「是」）：对齐与合并同 `alcoholAnswers`（最近起点、容差内、任一为「是」即是）；配不到答案的
+    /// 周期不在字典里。准备度解释（T20）的饮酒 / 晚间咖啡因也用它。
+    public static func journalAnswers(
+        _ question: JournalQuestion, tags: [ExportEnvelope.JournalTag], cycles: [CycleRecord]
+    ) -> [String: Bool] {
         let starts = sortedStarts(cycles)
-        guard !starts.isEmpty else { return nil }
+        guard !starts.isEmpty else { return [:] }
         let tolerance = AppCoreConstants.ExperimentData.journalCycleMatchTolerance
         var answers: [String: Bool] = [:]
-        for tag in tags where JournalQuestion.classify(tag.question) == .alcohol {
+        for tag in tags where JournalQuestion.classify(tag.question) == question {
             guard let cycle = nearestCycle(to: tag.cycleStart, in: starts, tolerance: tolerance) else { continue }
             answers[cycle] = (answers[cycle] ?? false) || tag.answeredYes
         }
-        guard unitCycles.contains(where: { answers[$0] != nil }) else { return nil }
         return answers
     }
 
@@ -186,7 +195,7 @@ public enum ExperimentAnalysisInputsBuilder {
 
     /// `starts`（按 (起点, id) 升序）里起点离 `date` 最近、且相差不超过 `tolerance` 的周期 id；等距取较早的。二分找插入点，
     /// 只比它两边的两个。
-    private static func nearestCycle(
+    static func nearestCycle(
         to date: Date, in starts: [(start: Date, id: String)], tolerance: TimeInterval
     ) -> String? {
         var low = 0
@@ -211,7 +220,7 @@ public enum ExperimentAnalysisInputsBuilder {
     }
 
     /// 周期按 (起点, id) 升序的 (起点, id) 表。
-    private static func sortedStarts(_ cycles: [CycleRecord]) -> [(start: Date, id: String)] {
+    static func sortedStarts(_ cycles: [CycleRecord]) -> [(start: Date, id: String)] {
         cycles
             .map { (start: $0.start, id: $0.cycleID.rawValue) }
             .sorted { ($0.start, $0.id) < ($1.start, $1.id) }

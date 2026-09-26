@@ -6,8 +6,10 @@ import VitalsCore
 
 /// 第 12 节「数据产品分布」（阶段 7 Task 19；实机第 34 项、校准清单第 48、49 条）：手机上真实落下的每日报告（每个周期最后一条）里——
 /// haze 全 / 部分 / 清的天数占比、置信三档占比（在有准备度的天里）、显示档 ≠ 持续档的天数占比与按原因分、修订次数与原因、
-/// 每个周期平均几条报告事件、记过上屏的周期数；各指标近 12 个月图表序列的覆盖率与摘要判定（Task 23，用本机全量重放的输出按库重建）。
-/// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。T20–T25 往这一节加行。
+/// 每个周期平均几条报告事件、记过上屏的周期数；各指标近 12 个月图表序列的覆盖率与摘要判定（Task 23，用本机全量重放的输出按库重建）；
+/// 周报 v2 各句的出现率、第一句「变化不够判断」与「数据还不够」的比例、推送那条在第二句的周数（Task 24，校准清单第 70、71 条）；
+/// 行为关联每周可评估的对数与报出条数（Task 25，校准清单第 72 条）。
+/// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。T20–T25 往这一节加行（T20：准备度解释的没有明显原因占比与首因频率）。
 enum DataProductSection {
 
     static func render(_ analysis: InspectAnalysis) -> String {
@@ -18,6 +20,10 @@ enum DataProductSection {
             lines.append("库里还没有 `dailyReport` 事件（阶段 7 之前的库，或还没结算过）。")
             lines.append("")
             lines.append(contentsOf: seriesBlock(analysis))
+            lines.append("")
+            lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
+            lines.append("")
+            lines.append(contentsOf: associationBlock(dataset.associationRuns))
             return lines.joined(separator: "\n")
         }
         let total = Double(reports.count)
@@ -54,6 +60,18 @@ enum DataProductSection {
         }
         lines.append(tiers.render())
         lines.append("")
+        lines.append("### 准备度解释（T20，实机第 34 项：没有明显原因的占比、各信号作为首因的频率）")
+        lines.append("")
+        lines.append("补齐时换上的解释；T20 之前补齐的报告没有解释，按「没有明显原因」计。Steady 日恒为没有明显原因（只给「值得注意」）。")
+        lines.append("")
+        var drivers = MarkdownTable(["项", "天数（占有档的天）"])
+        drivers.append(["没有明显原因", share(rated.filter { $0.readiness?.driver == .noClearDriver }.count, of: Double(rated.count))])
+        for signal in ContributorSignal.allCases {
+            let first = rated.filter { $0.readiness?.driver == .contributors && $0.readiness?.contributors.first?.signal == signal }.count
+            if first > 0 { drivers.append(["首因 \(signal.rawValue)", share(first, of: Double(rated.count))]) }
+        }
+        lines.append(drivers.render())
+        lines.append("")
         lines.append("### 修订（实机第 34 项：只该出现在修正与升版日）")
         lines.append("")
         let revised = reports.compactMap(\.revision)
@@ -65,7 +83,66 @@ enum DataProductSection {
         lines.append(revisions.render())
         lines.append("")
         lines.append(contentsOf: seriesBlock(analysis))
+        lines.append("")
+        lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
+        lines.append("")
+        lines.append(contentsOf: associationBlock(dataset.associationRuns))
         return lines.joined(separator: "\n")
+    }
+
+    /// 行为关联（Task 25）：每周此刻有效的一次里，可评估的对数、报出的条数（clear / suggestive）、按行为分的报出次数与带提议的条数。
+    /// 校准清单第 72 条：报出 > 3 条 / 月 → q 改 0.05；可评估的对 < 5 → 窗改 180 天。
+    static func associationBlock(_ runs: [BehaviorAssociationRun]) -> [String] {
+        var lines = ["### 行为关联：可评估的对与报出条数（校准清单第 72 条）", ""]
+        guard !runs.isEmpty else {
+            lines.append("库里还没有 `behaviorAssociations` 事件。")
+            return lines
+        }
+        let total = Double(runs.count)
+        let associations = runs.flatMap(\.associations)
+        lines.append("行为关联 \(runs.count) 周（每周最后一次）；每周可评估的对平均 \(InspectFormat.number(Double(runs.map(\.evaluatedPairs).reduce(0, +)) / total, 1))，"
+            + "报出平均 \(InspectFormat.number(Double(associations.count) / total, 1)) 条 / 周。")
+        lines.append("")
+        var table = MarkdownTable(["行为", "报出的周（clear / suggestive）", "带自我实验提议"])
+        for behavior in BehaviorKey.allCases {
+            let reported = associations.filter { $0.behavior == behavior }
+            guard !reported.isEmpty else { continue }
+            table.append([
+                behavior.rawValue,
+                "\(reported.filter { $0.strength == .clear }.count) / \(reported.filter { $0.strength == .suggestive }.count)",
+                String(reported.filter { $0.proposal != nil }.count),
+            ])
+        }
+        lines.append(associations.isEmpty ? "没有报出任何关联。" : table.render())
+        return lines
+    }
+
+    /// 周报 v2（Task 24）：每周此刻有效的一份里，各话题出现的周数、第一句的判定、推送那条在不在第二句（不变式：带推送的周应当 100%）。
+    static func digestBlock(_ digests: [WeeklyDigest]) -> [String] {
+        var lines = ["### 周报 v2：各句的出现率（校准清单第 70、71 条）", ""]
+        guard !digests.isEmpty else {
+            lines.append("库里还没有 `weeklyDigest` 事件。")
+            return lines
+        }
+        let total = Double(digests.count)
+        func share(_ count: Int, of whole: Double) -> String {
+            "\(count)（\(InspectFormat.percent(Double(count) / max(whole, 1)))）"
+        }
+        lines.append("周报 \(digests.count) 周（每周最后一份）；平均 \(InspectFormat.number(Double(digests.map(\.sentences.count).reduce(0, +)) / total, 1)) 句。")
+        lines.append("")
+        var table = MarkdownTable(["项", "周数（占比）"])
+        for topic in DigestTopic.allCases {
+            table.append(["有「\(topic.rawValue)」", share(digests.filter { $0.sentences.contains { $0.topic == topic } }.count, of: total)])
+        }
+        func firstIs(_ match: (DigestVerdict) -> Bool) -> Int { digests.filter { $0.sentences.first.map { match($0.verdict) } ?? false }.count }
+        table.append(["第一句说了变化", share(firstIs { if case .changed = $0 { true } else { false } }, of: total)])
+        table.append(["第一句「变化不够判断」", share(firstIs { if case .notEnoughChangeToCall = $0 { true } else { false } }, of: total)])
+        table.append(["第一句「数据还不够」", share(firstIs { if case .insufficientData = $0 { true } else { false } }, of: total)])
+        let pushed = digests.filter { $0.pushedFindingKey != nil }
+        let second = pushed.filter { $0.sentences.count >= 2 && $0.sentences[1].topic == .meaningfulTrends }
+        table.append(["带推送的周里推送那条在第二句", share(second.count, of: Double(pushed.count))])
+        lines.append(table.render())
+        return lines
     }
 
     /// 各指标近 12 个月的图表序列（实机第 34 项「序列覆盖」）：窗 = 库里最后一夜往前 365 天；带与离群按本机全量重放的输出

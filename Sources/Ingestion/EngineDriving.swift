@@ -31,6 +31,17 @@ public protocol EngineDriving: Sendable {
 
     /// 全量重放写进快照的校准预算（`EngineSnapshot.calibrationSimulations`）。
     var calibrationSimulations: Int { get }
+
+    /// 阶段 7 Task 12：同上，另把月经周期模型写进初始快照（`EngineSnapshot.cycleModel`，锚定相位规则的相位来源）。
+    /// 默认实现丢掉 `cycle`、转发给上一个——只认旧锚点的假引擎不用改。
+    func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?, cycle: CycleModel?,
+        memo: inout CalibrationMemo, capturingAt indices: Set<Int>
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput], checkpoints: [Int: EngineSnapshot])
+
+    /// 这个外壳让引擎用的月经处理（阶段 7 Task 12，`MenstrualTuning`）：`EngineService` 按它的相位规则决定 LUTEAL 怎么打、锚点变化怎么比。
+    /// 默认 `.production`。
+    var menstrual: MenstrualTuning { get }
 }
 
 extension EngineDriving {
@@ -49,27 +60,42 @@ extension EngineDriving {
     }
 
     public var calibrationSimulations: Int { EngineParameters.CUSUM.calibrationSimulations }
+
+    public func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?, cycle: CycleModel?,
+        memo: inout CalibrationMemo, capturingAt indices: Set<Int>
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput], checkpoints: [Int: EngineSnapshot]) {
+        replay(rows: rows, profile: profile, seed: seed, anchor: anchor, memo: &memo, capturingAt: indices)
+    }
+
+    public var menstrual: MenstrualTuning { .production }
 }
 
 /// 生产外壳：原样转发给 `EngineRunner`。校准预算默认取生产值（`EngineParameters.CUSUM.calibrationSimulations`）；
 /// 测试可传小预算让真实引擎的长序列跑得动（`advance` 的预算取快照里的，与这里一致）。
 public struct EngineRunnerDriver: EngineDriving, Equatable {
     public let calibrationSimulations: Int
+    /// 月经处理（阶段 7 Task 12）：生产取 `.production`；测试可传别的值（例如锚定相位规则的续跑 = 全量测试）。
+    public let menstrual: MenstrualTuning
 
-    public init(calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations) {
+    public init(
+        calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations, menstrual: MenstrualTuning = .production
+    ) {
         self.calibrationSimulations = calibrationSimulations
+        self.menstrual = menstrual
     }
 
     public func replay(
         rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         EngineRunner.replay(
-            rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
+            menstrual: menstrual
         )
     }
 
     public func advance(_ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int) -> DailyEngineOutput {
-        EngineRunner.advance(&snapshot, rows: rows, at: t)
+        EngineRunner.advance(&snapshot, rows: rows, at: t, menstrual: menstrual)
     }
 
     /// 有要记的检查点时把重放断在最早的那个下标 k：`EngineRunner.replay(rows[0...k])` 得到第 k 天的快照（`advance` 只读
@@ -79,24 +105,31 @@ public struct EngineRunnerDriver: EngineDriving, Equatable {
         rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?,
         memo: inout CalibrationMemo, capturingAt indices: Set<Int>
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput], checkpoints: [Int: EngineSnapshot]) {
+        replay(rows: rows, profile: profile, seed: seed, anchor: anchor, cycle: nil, memo: &memo, capturingAt: indices)
+    }
+
+    public func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?, cycle: CycleModel?,
+        memo: inout CalibrationMemo, capturingAt indices: Set<Int>
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput], checkpoints: [Int: EngineSnapshot]) {
         let wanted = indices.filter { $0 >= 0 && $0 < rows.count - 1 }
         guard let first = wanted.min() else {
             let result = EngineRunner.replay(
                 rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
-                memo: &memo
+                cycle: cycle, memo: &memo, menstrual: menstrual
             )
             return (snapshot: result.snapshot, outputs: result.outputs, checkpoints: [:])
         }
         let head = EngineRunner.replay(
             rows: Array(rows[...first]), profile: profile, seed: seed, calibrationSimulations: calibrationSimulations,
-            anchor: anchor, memo: &memo
+            anchor: anchor, cycle: cycle, memo: &memo, menstrual: menstrual
         )
         var snapshot = head.snapshot
         var outputs = head.outputs
         outputs.reserveCapacity(rows.count)
         var checkpoints = [first: snapshot]
         for t in (first + 1)..<rows.count {
-            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo))
+            outputs.append(EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo, menstrual: menstrual))
             if wanted.contains(t) { checkpoints[t] = snapshot }
         }
         return (snapshot: snapshot, outputs: outputs, checkpoints: checkpoints)
@@ -105,6 +138,6 @@ public struct EngineRunnerDriver: EngineDriving, Equatable {
     public func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo
     ) -> DailyEngineOutput {
-        EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo)
+        EngineRunner.advance(&snapshot, rows: rows, at: t, memo: &memo, menstrual: menstrual)
     }
 }

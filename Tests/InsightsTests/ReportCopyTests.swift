@@ -17,7 +17,9 @@ struct ReportCopyTests {
             #expect(ReportCopy.keyPrefixes.contains { entry.key.hasPrefix($0) }, "\(entry.key)")
             for language in CopyLanguage.allCases {
                 let text = entry.copy.text(language)
-                #expect(CopyRules.forbiddenHits(in: text, language: language, lists: CopyRules.allLists).isEmpty, "\(entry.key) \(language)")
+                // 免责句是 wellness 表唯一的例外（它必须说「非医疗器械」，规格 10.6）：只查另两张表。
+                let lists = entry.key == ReportCopy.exportDisclaimerKey ? CopyRules.allLists.filter { $0 != .wellness } : CopyRules.allLists
+                #expect(CopyRules.forbiddenHits(in: text, language: language, lists: lists).isEmpty, "\(entry.key) \(language)")
                 #expect(!text.contains("!") && !text.contains("！"), "\(entry.key)")
             }
         }

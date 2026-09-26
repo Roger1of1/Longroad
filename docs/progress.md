@@ -7,10 +7,10 @@
 ## 1. 一句话现状
 
 阶段 1–5、4b 全部合入；阶段 6（灰盒 UI）只合入地基 T1–T3；阶段 7（算法与数据，[计划](superpowers/plans/2026-09-25-phase7-algorithms-and-data.md)）28 个任务合入 14 个，
-另有 7 个在 Mac 会话里做到一半时中断（**代码还在 owner 的 Mac 上，未推送**）。2026-09-26 起工作**搬到云端**（owner 的 Mac 端 Claude 没有额度），
+另有 7 个在 Mac 会话里做到一半时中断（2026-09-26 起逐条并进云端工作分支：T11 已合入 main，T12、T26、T24 / T25 在工作分支）（**代码还在 owner 的 Mac 上，未推送**）。2026-09-26 起工作**搬到云端**（owner 的 Mac 端 Claude 没有额度），
 并新增「只戴 Apple Watch、没有 WHOOP」的支持（车道 I，见第 3 节）。
 
-`origin/main` = 阶段 7 车道 C T11 的合入提交（2026-09-26，`merge: 阶段 7 车道 C T11…`，哈希见 `git log origin/main`；之前 `1afb242` T33d、`6476169` T33a + T36 + T35 部分、`6bb034a` T32b）。main 上的引擎版本：**ModelEngine 2.15.0**（T11；2.14.0 = T33a）、AgeEngine 3.6.0、SceneEngine 3.4.0、ActionEngine 1.1.0、Experiment 1.2.0。合入时的验证：测试 run #24（`646f08a`，3035 条全过、app 与 widget 构建成功），Apple 队列复验 run #25（`4de5431`，第 27 节）。
+`origin/main` = 阶段 7 车道 C T12 部件、车道 E T20 / T24 / T25、车道 F T26 的合入提交（2026-09-26，`merge: 阶段 7 车道 E / F / C…`，哈希见 `git log origin/main`；之前 `2bf5bc0` T11、`1afb242` T33d、`6476169` T33a + T36 + T35 部分）。main 上的引擎版本：**ModelEngine 2.15.0**（T11；2.14.0 = T33a；T12 没有升版，生产仍 `.legacy`）、AgeEngine 3.6.0、**SceneEngine 3.5.0**（T26）、ActionEngine 1.1.0、Experiment 1.2.0、Insights 1.0.0（T20 的解释在补齐里换上、不进报告核心，没有升版）。合入时的验证：run #30（`738355b`，3176 条测试全过、app 与 widget 构建成功）。
 
 ## 2. 阶段 7 任务状态
 
@@ -24,7 +24,7 @@
 | T6–T7 SRI、身体年龄 | A | 已合入 | `9242bc8` | |
 | T8–T9 实验 | B | 已合入 | `3252a45` | |
 | T10 → T11★ 急性刻度（A3） | C | **已合入**（2026-09-26，云端接手 Mac 的第 4 轮成果）：采纳 4-01，ModelEngine 2.15.0；Apple 队列复验（T37 第一部分，第 27 节）按性别预算两组种子全过 | `mac/wt/p7-acute` → main | WHOOP 红色 3.00 → 2.40 / 3.19 → 2.62，**男性回到预算内**（3.60 → 2.66、推送 6.04 → 5.25），提醒精度 32.7% → 37.9%；回放第 20、20.4、20.5、27 节 |
-| T12★ 月经周期（A4） | C | **中断**（已推）：预注册执行口径已提交（`57c4a0c`，R-P7-M1…M9），周期模型、门控、相位偏移、回归 Fourier、续跑与实验室网格写了一半（提交信息自标「未完成」），第 22 节网格（2.12.0 基线）、R-P7-M10…M11；已 rebase 到 T16 之后，回放节改第 21 节 | `mac/wt/p7-menstrual`（无未提交改动）；旧版 `mac/br/p7-menstrual-on-212` | 风险名单；接 R-P7-I4 的生殖区间。先读 Mac 账本 `mac/wt/main:.superpowers/sdd/2026-09-25-phase7/progress.md` 与 T12 的提交 |
+| T12★ 月经周期（A4） | C | **部件已合入 main**（2026-09-26，run #30；生产仍 `.legacy`、ModelEngine 不升版），**V 表重跑进行中**：部件做完、2.12.0 上判不采纳（R-P7-M10：没有可行格——全人群红色超、激素避孕组 LUTEAL 精确率 0%）；2026-09-26 并入工作分支（14 处冲突：引擎里 T11 的 `tuning:` 与 T12 的 `menstrual:` / `cycle:` 两套参数都串起来——`AcuteRuleEngine.step` 的 `sleepWorsened` + `r0Labels`、`EngineRunContext` 的 `baselineReach` + `fourier`、校准的 `options` 闭包 + `excludedLabels` + `scale`；`UserReplay` 里 T12 的局部 `tuning` 改名 `menstrualTuning`，锚点续跑的重算也传急性设置；lr-inspect 第 9、10 节都留；CLI 取我们这边再补回 `--menstrual-grid`）。生产仍 `.legacy`、ModelEngine 不升版。**下一步**：macOS 测试绿后按 R-P7-M10 在 2.15.0 上重跑同一 V 表网格（`--menstrual-grid --preset full`，约 25 分钟），按原预注册判；Q2 现已按 R-P7-I4 批准，但生殖区间的读取（T34）还没接，候选 M1–M4 仍是「没读到」 | `mac/wt/p7-menstrual` → `claude/gifted-ride-wodtmy` | 有记录女性的检出 57.7% → 62.8–69.3%（2.12.0 上）；回放第 21 节 |
 | T13 白天零步心率 | C | 未开始 | | T12 之后 |
 | T14 协变量边缘化 | D | 已合入 | `f268d9f` | |
 | T15 标签 | D | 未开始 | | Mac 会话原排在 T12 之后 |
@@ -32,11 +32,11 @@
 | T17 长期层推断 | D | **未开始**（Mac 账本最后一条「派出」，但没有提交、没有 worktree、没有简报；`mac/br/p7-longterm-inference` = 旧 main `9dea04c`） | | AC 表预注册（调参选、留出确认）|
 | T18 心肺通道 | D | 未开始 | | T17 之后 |
 | T19★ T22 T23 数据产品 | E | 已合入 | `3825b19` | |
-| T20 准备度解释 | E | **未开始**（同 T17：只派出，`mac/br/p7-explain` = `9dea04c`） | | 裁定号 E40 起；T15 的身体不适标签留接缝 |
+| T20 准备度解释 | E | **已合入**（2026-09-26，run #30）。Insights：`ReadinessInputs`、`ContributorRanker`、`ReadinessInputsBuilder`（测到的范围复用 `BandCalculator` / `RollingPersonalRange`；`logged(...)` 记下的与标签）、`ReadinessSummary.explained(by:)` / `DailyReport.explained(by:)`、双语句子；裁定 R-P7-E40…E44。AppCore（R-P7-E44）：解释在**结算后的补齐**里换上（`InsightsService+Readiness`：夜序列与图表同一份、打卡感觉 1–2、`offSignal.userMarkedUnwell`、journal 前一行周期的饮酒 / 晚间咖啡因——`ExperimentAnalysisInputsBuilder.journalAnswers`、TRAVEL 标签、之前的显示档），报告核心仍照 T19；`FeelCheckInService(insights:)` 打卡后即时重给；升版重算历史时按日升序重给、最后今天那份也重给。lr-inspect 第 12 节加「准备度解释」表（没有明显原因占比、首因频率）。测试：Insights 16 条、AppCore `enrichmentExplainsReadiness`、升版测试的事件数改 9（今天的档位变化随重算的历史重给）。**缺口**：高原 / 夏令时 / 身体不适没有来源（T15）；生产的组合根还没建 `InsightsService` / `FeelCheckInService`（UI 阶段接） | 工作分支 → main | 计划 T20 |
 | T21★ 有点不对劲 | E | 未开始 | | 需 T11、T15 |
-| T24 周报 v2 与导出 | E | **中断**（已推）：周报 v2 与导出结构已提交（`28485a8`，R-P7-30、E22…E31），之后的改动（40 个文件，含 T25 的开头）只在快照里 | `mac/wt/p7-digest`（基于旧 main `3825b19`） | 合入前要 merge 最新 main |
-| T25 行为关联 | E | **中断**（已推，未提交部分在 `mac/wt/p7-digest` 的快照里） | 同上 | |
-| T26 精神 / 精力预报 | F | **中断**（已推）：全部改动未提交（44 个文件，SceneEngine 3.5.0 方向），只在快照里 | `mac/wt/p7-forecast`（基于旧 main `3825b19`） | 命中率记分卡（R-P7-I22 ③ 优先）；要够样本 + Wilson |
+| T24 周报 v2 与导出 | E | **已合入**（2026-09-26，run #30）：Mac 快照 `mac/wt/p7-digest` 2026-09-26 并入工作分支（12 处冲突，全是两边都留：实验室的 `UserOutcome` / `ReplayLab` / `DayTrace` / `UserReplay` 各加一样、`ReplayReport.Section` 加 `p7Associations`、lr-inspect 的数据集与第 12 节、目录、计划裁定表）。周报 v2（`InsightsService+Weekly`、`WeeklyDigestJob`，组合根已登记周任务）、导出（`WellnessExportFile`，备份导入拒收）；裁定 R-P7-E22…E31 | `mac/wt/p7-digest` → `claude/gifted-ride-wodtmy` | |
+| T25 行为关联 | E | **已合入**（2026-09-26，run #30；AA 表待在当前引擎上重跑确认）：同上并入（调试探针 `ZZProbeTests.swift` 已删；T25 的 journal 对齐改调 `ExperimentAnalysisInputsBuilder.journalAnswers`，与 T20 同一个函数）。代码里引的 R-P7-E32…E34 照录进计划（E34：Mac 会话跑过 AA 表，q 0.10 掷币 10.5% / 10.6% 不达 ≤ 10%，按预注册唯一备选改 0.05 全部达标、生产采纳——但结果没随快照推上来）。**回放节号**：Mac 上是第 20 节，与 T11 撞，重编为**第 28 节**（标记 `replay-results-p7-25` 不变）。**下一步**：跑 `--associations --preset full` 与 `--preset holdout --associations` 写第 28 节，确认 E34 的数字（与 T38 的回放同一批派） | 同上 | |
+| T26 精神 / 精力预报 | F | **已合入**（2026-09-26，run #30；SceneEngine 3.5.0）：Mac 快照（44 个文件、全未提交）2026-09-26 并入工作分支（冲突只在 `AppCoreConstants`：T36 的 `unsettledCycleID` 与 T26 的 `workoutClassMatchGrace` 都留），SceneEngine 3.5.0。代码里引的裁定 R-P7-F1…F6（F1 临界清醒 16 h、F2 最近一段清醒不计债、F3 运动类别的记录匹配与 30 分宽限、F4 旧 JSON 的 `e0` 不读、F5 打卡同时段后写覆盖、F6 记分卡样本外口径与 McNemar）2026-09-26 已照录进阶段 7 计划的裁定表 | `mac/wt/p7-forecast` → `claude/gifted-ride-wodtmy` | 命中率记分卡（R-P7-I22 ③ 优先）；要够样本 + Wilson |
 | T27 动作引擎 1.2.0 | H | 未开始 | | W 新来源需 T18 |
 | **T29–T38 车道 I：Apple 单持**（新） | I | 进行中：**T31、T29、T30、T32、T33a 已合入**（T33a = ModelEngine 2.14.0，结构修正；第 24 节调参 + 留出：(i)(ii′)(iii)(iv) 过、原 (ii) 两个种子都差一点——按修订 R-P7-I21 判合入），同一次合入还有 **T36**（没有结算也画场景）、**T35 部分**（报告文案去设备名、Apple 夜的睡眠需求、图表按夜间来源、HRV 质量的慢波一条只对 WHOOP）、**隐私清单**、**T33c 诊断**（第 25 节已写）。**T33d**（Apple 的呼吸率门，第 26 节）：按预注册选中现行点，引擎不改；降门阈检出更高但提醒精度掉到现行以下，被护栏挡掉。开放问题按推荐缺省（R-P7-I19） | [计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md) | T29（实验室）、T31（纯函数组装）不碰中断车道的文件，可先做；其余在中断车道合入后。T34 = 生殖健康读取（R-P7-I4），在 T12 之后 |
 | T28 收口 | — | 未开始 | | 回放要含 Apple 单持人群 |
@@ -98,7 +98,7 @@
    - **接 Mac 车道的做法**（照 T11）：在工作分支上 `git merge --no-ff origin/mac/wt/<分支>`（不 rebase、不改 Mac 分支），解冲突时版本号按合入先后顺延、
      回放节号按标记（任务号）不撞；`ReplayReport.Section` 与 `ReplayReportTests` 两边的 case 都留。然后 macOS `test`，需要时复跑回放，绿了再 `merge:` 进 main。
    - **第 27 节（T11 之后的 Apple 复验）**：按性别预算两组种子全过；合入树的 WHOOP 列与 Mac 上的第 20.5 节逐项相同。T11 让 WHOOP 男性回到预算内、WHOOP 提醒精度 32.7% → 37.9%；对 Apple 只小幅变好（精度 34.4% → 35.0%），Apple 的差距仍在测量层。第 23 节记下的「WHOOP 男性超额」已由 T11 解决。
-   - **下一步（接手的 agent 从这里开始）**：① ~~合入~~（T33a、T36、T35 部分、隐私清单、T33c）。② ~~**T33d**~~（第 26 节，现行点）。②′ ~~**T11 合入**~~（2026-09-26，ModelEngine 2.15.0；第 27 节 T37 第一部分过：两种来源共用 T11 的值）。③ **T38**（旧表 SDNN，按 R-P7-I22 提前）→ T37 → T35 其余 / T33b 排后。④ 顺序按 **R-P7-I22**（owner 2026-09-26 采纳）：推送精度与检出延迟是产品指标；
+   - **下一步（接手的 agent 从这里开始）**：① ~~合入~~（T33a、T36、T35 部分、隐私清单、T33c）。② ~~**T33d**~~（第 26 节，现行点）。②′ ~~**T11 合入**~~（2026-09-26，ModelEngine 2.15.0；第 27 节 T37 第一部分过：两种来源共用 T11 的值）。③ **T38**（旧表 SDNN，按 R-P7-I22 提前）：**预注册已提交**（2026-09-26，车道 I 计划 T38 节：SDNN 只进坡度、离线变体、f × g 六格、目标「与 WHOOP 同档的覆盖」、三条约束、第 29 节 AN 表），接着写实验室代码再跑 `apple-slope` / `apple-slope-holdout` → T37 → T35 其余 / T33b 排后。④ 顺序按 **R-P7-I22**（owner 2026-09-26 采纳）：推送精度与检出延迟是产品指标；
      Mac 分支推上来后 T11、T12 与 T26、T20 优先；只影响画面的参数放宽预注册（推送相关的照旧严格）。
    - **T32 与计划的偏差**（有意）：计划写的是新的 `NightlySource` 协议、改 `SettlementCoordinator`；实际做法是 `AppleNightlyReader` 直接实现 `WhoopReading` / `WhoopBackfillReading`，结算协调器、回填、引擎服务一行不改（WHOOP 路径逐位不变的证据最强）。夜间来源按 R-P7-I10 **现算不落盘**（`AppEnvironment.resolveNightSource`）：选过用选的；否则库里最新周期是 `aw-` → Apple Watch、是 WHOOP 的 → WHOOP；库空时看 WHOOP 令牌。
    - **T32 的已知缺口**（留给后续任务，别当成已做）：① 设置里没有「换夜间来源」的入口；已有 Apple 历史的人再连 WHOOP 不会自动换（R-P7-I10 的有意选择），要等设置入口（随 T35 或单列）。② 明确换来源时库里两种周期并存，引擎、年龄、报告都读全部周期——换来源那一夜的 `hardwareChanged` 与按来源过滤还没做（计划 T32 测试清单「换来源」一条）。③ `AppleNightAssembler` 的 `deviceChanges`（换表）还没接进 `FeatureRowBuilder` 的硬件更换（T33）。④ UI 仍按 WHOOP 写（「WHOOP 未连接」提示等），T35 / 阶段 6 UI 改。⑤ iOS 27 的「有限历史」`earliestAuthorizedSampleDate` 没接（SDK 26.2 没有这个符号）。⑥ 14:00 临时结算、`corrected` 走的是协调器现有逻辑（Apple 记录的 `updatedAt` = 该夜观测的落库时刻，内容变了才变），没有单独的 Apple 测试。

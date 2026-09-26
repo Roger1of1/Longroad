@@ -122,7 +122,10 @@ struct InsightsServiceTests {
             DataNote(kind: .deviceChanged, since: LocalDay(date: Fixture.at(day: -3, hour: 12), calendar: Fixture.calendar)),
         ])
         #expect(report.versions == InsightsService.currentVersions)
-        #expect(report.haze == core.haze && report.readiness == core.readiness && report.confidence == core.confidence)
+        #expect(report.haze == core.haze && report.confidence == core.confidence)
+        #expect(report.readiness?.displayTier == core.readiness?.displayTier && report.readiness?.sustainedTier == core.readiness?.sustainedTier
+            && report.readiness?.rawTier == core.readiness?.rawTier && report.readiness?.displayAdjustment == core.readiness?.displayAdjustment
+            && report.readiness?.rolling7LnRMSSD == core.readiness?.rolling7LnRMSSD, "决定画面的字段不动（解释是补齐时换上的，T20）")
         #expect(report.generatedAt == core.generatedAt && report.revision == nil)
         #expect(await service.report(for: CycleID("c0")) == report)
 
@@ -248,6 +251,52 @@ struct InsightsServiceTests {
 
     // MARK: - 升版重算
 
+    @Test("解释（T20）：补齐按此刻的显示档换上解释——没导入 journal 时 Care 日没有明显原因；前一周期 journal 答了饮酒 → 「记下了饮酒」；打卡 1、2 经 refreshExplanation 进来且排在饮酒前面；档不动")
+    func enrichmentExplainsReadiness() async throws {
+        let store = try Fixture.makeStore()
+        try await ActionFixtures.seed(store, days: -29...0)
+        let built = DailyReportBuilder.build(try await inputs(
+            store, day: 0, generatedAt: Fixture.at(day: 0, hour: 7.5), versions: DailyReportAssembler.coreVersions,
+            output: Self.output(day: 0, dayIndex: 29, band: .below, rolling: 4.0)
+        ))
+        let base = try #require(built.readiness)
+        let care = ReadinessSummary(
+            displayTier: .care, sustainedTier: .care, rawTier: .care, displayAdjustment: nil, bandPosition: nil,
+            rolling7LnRMSSD: base.rolling7LnRMSSD, band: nil, contributors: [], driver: .noClearDriver, tierChange: nil
+        )
+        let core = built.revised(readiness: care, haze: built.haze, confidence: built.confidence, revision: nil)
+        try await DailyReportLog.append(core, at: Fixture.at(day: 0, hour: 7.5), store: store)
+        let service = InsightsService(
+            store: store, sources: Sources(store: store).sources, preferences: makeDefaults(), now: { Fixture.at(day: 0, hour: 8) }
+        )
+
+        // 每夜都一样的库：测到的信号没有一个偏离 ≥ 1。
+        let plain = try #require(await service.afterSettlement(cycleID: CycleID("c0")))
+        #expect(plain.displayTier == .care)
+        #expect(plain.readiness?.contributors == [] && plain.readiness?.driver == .noClearDriver, "没导入 journal：饮酒永不出现")
+
+        let yesterday = ActionFixtures.cycle(-1, draft: ActionFixtures.Day(), isOpen: false)
+        _ = try await store.importEnvelope(ExportEnvelope(
+            schemaVersion: VitalsSchema.schema.version.major, engineVersion: "", exportedAt: Fixture.day0,
+            observations: [], settlements: [], events: [],
+            journalTags: [ExportEnvelope.JournalTag(
+                cycleStart: yesterday.start, cycleEnd: yesterday.start.addingTimeInterval(86_400), question: "Have any alcoholic drinks?",
+                answeredYes: true, notes: ""
+            )]
+        ))
+        let drank = try #require(await service.afterSettlement(cycleID: CycleID("c0")))
+        #expect(drank.displayTier == .care)
+        #expect(drank.readiness?.contributors.map(\.signal) == [.loggedAlcohol])
+        #expect(drank.readiness?.contributors.first?.evidence == .logged && drank.readiness?.driver == .contributors)
+
+        let feel = FeelCheckInService(store: store, labels: nil, calendar: Fixture.calendar, insights: service)
+        _ = try await feel.record(feel: 2, energy: nil, entry: .app, at: Fixture.at(day: 0, hour: 9))
+        let latest = try #require(try await DailyReportLog.latest(store: store, cycleID: CycleID("c0")))
+        #expect(latest.feel?.latest.feel == 2)
+        #expect(latest.readiness?.contributors.map(\.signal) == [.feelCheckIn], "记下的至多一条，按声明顺序打卡在前")
+        #expect(latest.displayTier == .care)
+    }
+
     /// 旧引擎算的第 `day` 天报告（带上 → Go），带着旧的补齐字段。
     private func oldReport(_ store: VitalsStore, day: Int) async throws -> DailyReport {
         DailyReportBuilder.build(try await inputs(
@@ -304,9 +353,16 @@ struct InsightsServiceTests {
                 #expect(report.displayTier == .care)
                 #expect(report.revision == ReportRevision(shownTier: nil, recomputedTier: .care, reason: .engineUpgraded, at: now))
             }
+            // 解释（T20）按日升序重给：之前的显示档用刚写下的（第 −3 天已是 Care），不是旧报告的 Go。
+            let expectedChange: TierChange? = switch day {
+            case -2: TierChange(from: .care, to: .go, evaluableDaysHeld: 1)
+            case -1: TierChange(from: .go, to: .care, evaluableDaysHeld: 1)
+            default: nil
+            }
+            #expect(report.readiness?.tierChange == expectedChange, "第 \(day) 天")
         }
         let count = try await store.events(kind: DailyReport.eventKind).count
-        #expect(count == 3 + 1 + 3 + 1, "旧 3 + 今天核心 1 + 重算 3 + 今天补齐 1")
+        #expect(count == 3 + 1 + 3 + 1, "旧 3 + 今天核心 1 + 重算 3 + 今天补齐 1（今天是进行中的周期、没有档，重算后的重给解释不落）")
         _ = await service.afterSettlement(cycleID: CycleID("c0"))
         let fresh = InsightsService(store: store, sources: Sources(store: store).sources, preferences: makeDefaults(), now: { now })
         _ = await fresh.afterSettlement(cycleID: CycleID("c0"))

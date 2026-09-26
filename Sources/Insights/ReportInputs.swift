@@ -36,12 +36,14 @@ public struct ReportInputs: Sendable, Equatable {
     public let feel: FeelSummary?
     /// 数据说明（只陈述，不判断）。
     public let dataNotes: [DataNote]
+    /// 准备度解释的输入（T20）；nil = T19 的行为（带位置、带、贡献因素、档位变化都不给，`driver` 为 `.noClearDriver`）。
+    public let readiness: ReadinessInputs?
 
     public init(
         settlementKind: SettlementKind, generatedAt: Date, versions: EngineVersions, row: FeatureRow, output: DailyEngineOutput,
         mainSleep: SleepRecord?, apple: AppleDailyRecord?, isAgeCalibrating: Bool, validHRVNights: Int, validNightsInWeek: Int,
         offSignal: OffSignalSummary = .none, bodyAge: BodyAgeSummary? = nil, action: ActionLineFact? = nil, feel: FeelSummary? = nil,
-        dataNotes: [DataNote] = []
+        dataNotes: [DataNote] = [], readiness: ReadinessInputs? = nil
     ) {
         self.settlementKind = settlementKind
         self.generatedAt = generatedAt
@@ -58,5 +60,6 @@ public struct ReportInputs: Sendable, Equatable {
         self.action = action
         self.feel = feel
         self.dataNotes = dataNotes
+        self.readiness = readiness
     }
 }

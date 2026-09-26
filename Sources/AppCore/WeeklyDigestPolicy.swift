@@ -64,19 +64,10 @@ public enum WeeklyDigestPolicy {
         candidates: [DigestCandidate], delivered: [NotificationRecord], guards: NotificationGuards, since: Date,
         weeklyAction: WeeklyActionCandidate?, deliverAt: Date, weekIndex: Int
     ) -> NotificationRecord? {
-        let maxAge = TimeInterval(AppCoreConstants.Weekly.candidateMaxAgeDays) * secondsPerDay
-        let window = candidates.filter {
-            $0.recordedAt >= since && $0.recordedAt <= deliverAt && deliverAt.timeIntervalSince($0.occurredAt) <= maxAge
-        }
-        let sentWeekly = delivered.filter { $0.kind == .weekly && $0.deliverAt < deliverAt }
-        let eligible = window.filter { candidate in
-            guards.readiness.contains(candidate.layer)
-                && !(guards.deviceInconsistent && candidate.layer == .longTerm && candidate.featureKey == FeatureKey.sleepRHR.rawValue)
-                && !isDuplicate(candidate, sentWeekly: sentWeekly, deliverAt: deliverAt)
-                && passesTightening(candidate, guards: guards)
-        }
+        let inWindow = Self.window(candidates, since: since, deliverAt: deliverAt)
         let id = id(weekIndex: weekIndex)
-        guard let chosen = eligible.min(by: precedes) else {
+        guard let chosen = rankedEligible(candidates: candidates, delivered: delivered, guards: guards, since: since, deliverAt: deliverAt)
+            .first else {
             guard let weeklyAction else { return nil }
             // 只有周动作：不是检测器的发现，层记在行为层（规格 7.3「只供动作引擎与周通知」）。它的反馈改落 `actionFeedback`、
             // 不进检测器 PPV（阶段 4b Task 16，裁定 R-A18；`NotificationCoordinator.recordFeedback` 按 `actionID` 认）。
@@ -92,15 +83,37 @@ public enum WeeklyDigestPolicy {
             id: id, kind: .weekly, cycleID: nil, dayIndex: nil, deliverAt: deliverAt, channel: .push,
             facts: NotificationFacts(
                 layer: chosen.layer, featureKey: chosen.featureKey, worsening: chosen.worsening, consecutiveNights: nil,
-                windowWeeks: AppCoreConstants.Weekly.windowWeeks, cause: covariate(for: chosen, in: window),
+                windowWeeks: AppCoreConstants.Weekly.windowWeeks, cause: covariate(for: chosen, in: inWindow),
                 action: nil, actionID: weeklyAction?.actionID, actionVariant: weeklyAction?.variant
             )
         )
     }
 
+    /// 候选窗里过了全部过滤的候选，按选题的全序排好（`select` 选的就是第一条）。阶段 7 Task 24：周报 v2 的第二句要推送那条之外「同窗、
+    /// 去重同推送」的其余发现，与 `select` 共用这一处，不另写一份过滤与排序（选题结果逐位不变，R-P7-30）。
+    public static func rankedEligible(
+        candidates: [DigestCandidate], delivered: [NotificationRecord], guards: NotificationGuards, since: Date, deliverAt: Date
+    ) -> [DigestCandidate] {
+        let sentWeekly = delivered.filter { $0.kind == .weekly && $0.deliverAt < deliverAt }
+        return window(candidates, since: since, deliverAt: deliverAt).filter { candidate in
+            guards.readiness.contains(candidate.layer)
+                && !(guards.deviceInconsistent && candidate.layer == .longTerm && candidate.featureKey == FeatureKey.sleepRHR.rawValue)
+                && !isDuplicate(candidate, sentWeekly: sentWeekly, deliverAt: deliverAt)
+                && passesTightening(candidate, guards: guards)
+        }.sorted(by: precedes)
+    }
+
     // MARK: - 私有
 
     private static let secondsPerDay: TimeInterval = 86_400
+
+    /// 候选窗：记录时刻在 [since, deliverAt] 内、且发现所在周期距送达不超过 4 周。
+    private static func window(_ candidates: [DigestCandidate], since: Date, deliverAt: Date) -> [DigestCandidate] {
+        let maxAge = TimeInterval(AppCoreConstants.Weekly.candidateMaxAgeDays) * secondsPerDay
+        return candidates.filter {
+            $0.recordedAt >= since && $0.recordedAt <= deliverAt && deliverAt.timeIntervalSince($0.occurredAt) <= maxAge
+        }
+    }
 
     /// 行为层各通道的实际意义阈（规格 7.3、15）：步数 1,000 步/日；睡眠中点 SD 30 分钟（秒，`sleepOnsetShift` 是它的键，R-13-1）。
     private static func practicalThreshold(_ key: FeatureKey) -> Double? {

@@ -42,6 +42,14 @@ public enum UserReplay {
             )
             return unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         }
+
+        /// 锚定相位规则（阶段 7 Task 12）：LUTEAL 按周期模型打（`ContextLabelSequencer` 的 `cycle:`）。
+        func rows(cycle: CycleModel?) -> [FeatureRow] {
+            let labels = ContextLabelSequencer.labels(
+                cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries, rows: unlabeled, cycle: cycle
+            )
+            return unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
+        }
     }
 
     /// 行 → 生活计划夜。真实周期查表；占位行取前一行的夜 + 1。
@@ -84,6 +92,10 @@ public enum UserReplay {
     /// 锚点（阶段 7 Task 1）：`anchors` nil = 用户自己的 `anchorSchedule`（阶段 6 人群整段一个全知锚点，与改动前逐位相同；
     /// 阶段 7 人群逐日按已登记的起点）。锚点一变就用生产序列器按新锚点重贴全部行的标签、写进快照，再推进当天——与 `EngineService`
     /// 的增量路径同一语义（已处理过的天不重算）。`UserRunTrace.rows` 是最后一天的行。
+    /// `menstrual`（阶段 7 Task 12）：月经处理；nil = 生产（`.production`）。锚定相位规则下每天按「运行日之前已登记、不设回看」的起点建周期模型
+    ///（`AnchorSchedule.cycleModel`，生殖区间取 `reproductiveStatus`），模型一变就照 `EngineService` 的锚点续跑（R-P7-21）：最早受影响夜 d
+    ///（`EngineService.earliestAffectedDay`）之前那天的快照换上新模型、按新标签的行把 d…t−1 重算一遍（重算的输出不进轨迹——实时推送已经发生了，
+    /// 只有之后的状态用重算的），再推进当天。旧相位规则不续跑（2.12.0 的「写进快照、只推进新行」，现行对照）。
     public static func run(
         user: SyntheticUser,
         scenario: ReplayScenario,
@@ -93,7 +105,9 @@ public enum UserReplay {
         freezeCap: LevelFreezeCapVariant? = nil,
         longTermTrend: LongTermTrendSettings? = nil,
         anchors: AnchorSchedule? = nil,
-        tuning: AcuteTuning? = nil
+        tuning: AcuteTuning? = nil,
+        menstrual: MenstrualTuning? = nil,
+        reproductiveStatus: ReproductiveStatusCoverage = .unavailable
     ) -> UserRunTrace {
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
         // 阶段 7 人群：白天零步心率与心肺通道只写进 Apple 记录的非引擎字段（Apple 日间 RHR、心率桶、`SyntheticAppleDay`），引擎输入不变。
@@ -116,16 +130,29 @@ public enum UserReplay {
         func anchor(atRow t: Int) -> MenstrualAnchor? {
             schedule.anchor(night: nightOfRow.indices.contains(t) ? nightOfRow[t] : 0, nights: user.nights)
         }
-        var currentAnchor = anchor(atRow: 0)
-        var rows = labeler.rows(anchor: currentAnchor)
+        let menstrualTuning = menstrual ?? .production
+        let acuteTuning = tuning ?? .production
+        let anchored = menstrualTuning.phaseRule == .anchoredCycle
+        func cycle(atRow t: Int) -> CycleModel? {
+            schedule.cycleModel(
+                night: nightOfRow.indices.contains(t) ? nightOfRow[t] : 0, nights: user.nights, reproductiveStatus: reproductiveStatus
+            )
+        }
+        var currentAnchor = anchored ? nil : anchor(atRow: 0)
+        var currentCycle = anchored ? cycle(atRow: 0) : nil
+        var rows = anchored ? labeler.rows(cycle: currentCycle) : labeler.rows(anchor: currentAnchor)
         var anchorChanges = 0
         // 车道 I T33a（ModelEngine 2.14.0）：Apple 口径的引擎档案带 `nightSource: .appleWatch`（回归块两列、不用慢波 HRV 规则），与组合根一致。
         let profile = scenario.data.isAppleWatch ? user.profile.with(nightSource: .appleWatch) : user.profile
         let rhrOptions = BaselineOptions.forProfile(profile).restricted(to: [.sleepRHR])
         let seed = ReplaySeed.derive(population: user.traits.populationSeed, user: user.traits.userIndex, stream: .engine)
         var snapshot = EngineSnapshot.initial(
-            profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: currentAnchor
+            profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: currentAnchor,
+            cycleModel: currentCycle
         )
+        /// 锚定规则的续跑用：最近 `resumeReach` 天每天推进后的快照（生产的检查点更稀，但从更早的检查点续跑结果逐位相同）。
+        var recent: [Int: EngineSnapshot] = [:]
+        let resumeReach = 60
         let trendSettings = longTermTrend ?? .production
         let capDays: Int?
         if let freezeCap {
@@ -141,12 +168,49 @@ public enum UserReplay {
         days.reserveCapacity(rows.count)
         for t in rows.indices {
             // 逐日锚点：变了就按新锚点重贴标签、写进快照（`EngineService` 增量路径的 `snapshot.anchor = anchor`）。
-            if !schedule.isFixed {
+            if !schedule.isFixed, !anchored {
                 let today = anchor(atRow: t)
                 if today != currentAnchor {
                     currentAnchor = today
                     rows = labeler.rows(anchor: today)
                     snapshot.anchor = today
+                    anchorChanges += 1
+                }
+            }
+            // 锚定规则（阶段 7 Task 12）：模型变了就按 `EngineService` 的锚点续跑。
+            if !schedule.isFixed, anchored {
+                let today = cycle(atRow: t)
+                if today != currentCycle {
+                    let relabeled = labeler.rows(cycle: today)
+                    if let affected = EngineService.earliestAffectedDay(old: currentCycle, new: today, rows: relabeled, through: t - 1) {
+                        var restored: EngineSnapshot
+                        if affected == 0 {
+                            restored = EngineSnapshot.initial(
+                                profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, cycleModel: today
+                            )
+                        } else if var kept = recent[affected - 1] {
+                            kept.cycleModel = today
+                            restored = kept
+                        } else {
+                            restored = EngineRunner.replay(
+                                rows: Array(relabeled[..<affected]), profile: profile, seed: seed,
+                                calibrationSimulations: calibrationSimulations, cycle: today, memo: &memo,
+                                levelFreezeCapDays: capDays, longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning
+                            ).snapshot
+                        }
+                        for k in affected..<t {
+                            _ = EngineRunner.advance(
+                                &restored, rows: relabeled, at: k, memo: &memo, levelFreezeCapDays: capDays,
+                                longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning
+                            )
+                            recent[k] = restored
+                        }
+                        snapshot = restored
+                    } else {
+                        snapshot.cycleModel = today
+                    }
+                    rows = relabeled
+                    currentCycle = today
                     anchorChanges += 1
                 }
             }
@@ -166,8 +230,12 @@ public enum UserReplay {
 
             let output = EngineRunner.advance(
                 &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: capDays, longTermTrend: trendSettings,
-                tuning: tuning ?? .production
+                tuning: acuteTuning, menstrual: menstrualTuning
             )
+            if anchored {
+                recent[t] = snapshot
+                recent.removeValue(forKey: t - resumeReach)
+            }
 
             let immuneRevoked = snapshot.relabels.contains { entry in
                 entry.value == .transientImmune && relabelsBefore[entry.key] != .transientImmune
@@ -194,7 +262,7 @@ public enum UserReplay {
                 respiratoryZ: output.baselineZ[.respiratoryRate],
                 skinTempZ: output.baselineZ[.skinTemp],
                 threshold: threshold,
-                hasContextLabel: !rows[t].labels.isDisjoint(with: EngineParameters.AcuteRules.contextLabels),
+                hasContextLabel: !rows[t].labels.isDisjoint(with: menstrualTuning.handling.r0Labels),
                 resetBeforeStep: reset != .none || immuneRevoked,
                 kiviniemiTrigger: output.kiviniemiTrigger,
                 band: output.band,
@@ -221,7 +289,8 @@ public enum UserReplay {
                 swcCenter: output.activeLayers.swcBand ? snapshot.swc.baselineMean : nil,
                 swcHalfWidth: output.activeLayers.swcBand ? snapshot.swc.bandHalfWidth : nil,
                 swcRolling7Mean: output.swcRolling7Mean,
-                swcStateReset: swcReset
+                swcStateReset: swcReset,
+                rhrDeviation: output.features[.sleepRHR]?.deviationFromLevel
             ))
         }
         return UserRunTrace(

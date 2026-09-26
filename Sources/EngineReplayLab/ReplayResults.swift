@@ -119,6 +119,11 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.map(\.behaviorTruth).reduce(BehaviorTruthTally(), +)
     }
 
+    /// AA 表的检验部分（阶段 7 Task 25）。
+    public var associations: AssociationTally {
+        outcomes.map(\.associations).reduce(AssociationTally(), +)
+    }
+
     public var acuteDiagnostics: AcuteDiagnostics {
         outcomes.map(\.acuteDiagnostics).reduce(AcuteDiagnostics(), +)
     }

@@ -1,19 +1,22 @@
 import Foundation
 
-/// 精神预报的自评校准（规格 10.3「校准」；阶段 3 附录 A「例程阶段 4」；阶段 4 计划 Task 11）。纯函数、确定性：
-/// 同样的状态、标签与时刻，结果逐位相同；不读墙钟，时刻由调用方（周任务）传入。
+/// 精神预报的标签校准（规格 10.3「校准」；阶段 3 附录 A「例程阶段 4」；阶段 4 计划 Task 11；阶段 7 Task 26 扩到四维、30 条启用）。
+/// 纯函数、确定性：同样的状态、标签与时刻，结果逐位相同；不读墙钟，时刻由调用方（周任务）传入。
 ///
-/// **目标**：ρ(自评, −天气档)，Spearman（并列取中位秩，再对秩做 Pearson）——雨越多自评越低时最大。
-/// 相关的对象是**参考时刻的天气档**（晴 0 / 多云 1 / 雨 2），不是连续的 R：R(t) = S + C + W + E 与 θ 无关，拿 R 算相关时 θ
-/// 不可识别；天气档同时依赖 θ、A₁₂、E₀。天气档从起床按候选参数跑 `WeatherForecaster.timeline`、取参考时刻生效的那一档，
+/// **标签**：会话自评 ∪ 感觉打卡的精力（R-P7-32；并集与打卡的同时段覆盖由周任务做，`ForecastCalibrationJob`），这里只看 `ForecastLabel`。
+///
+/// **目标**：ρ(标签, −天气档)，Spearman（并列取中位秩，再对秩做 Pearson）——雨越多标签越低时最大。
+/// 相关的对象是**参考时刻的天气档**（晴 0 / 多云 1 / 雨 2），不是连续的 R：R(t) = S + C + W + E + D 与 θ 无关，拿 R 算相关时 θ
+/// 不可识别；天气档同时依赖 θ、A₁₂、E₀_general、κ。天气档从起床按候选参数跑 `WeatherForecaster.timeline`、取参考时刻生效的那一档，
 /// 滞回由此与场景里画的一致（不是对参考时刻单点无记忆地判）。
 ///
 /// **一步**（`step`）：
 /// 1. 距上次运行 < 4 周（`Calibration.intervalWeeks`）→ 不跑。
-/// 2. 有效标签 = 参考时刻在 [now − 26 周, now) 内、且在起床之后（天气档有定义）。< 40 条（`minimumRatings`）→ 不跑，状态逐位不变。
-/// 3. 候选 = θ、A₁₂、E₀ 各取 {当前 − 1 格, 当前, 当前 + 1 格} ∩ 网格的组合（≤ 27 个；`maxStepsPerRun`）；τ、φ、W、h、窗口不参与。
+/// 2. 有效标签 = 参考时刻在 [now − 26 周, now) 内、且在起床之后（天气档有定义）。< 30 条（`minimumLabels`）→ 不跑，状态逐位不变。
+/// 3. 候选 = θ、A₁₂、E₀_general、κ 各取 {当前 − 1 格, 当前, 当前 + 1 格} ∩ 网格的组合（≤ 3⁴ = 81 个；`maxStepsPerRun`）；
+///    τ、φ、W、长或高强度 E₀、h、窗口不参与。κ 的网格是列表 {0, 0.003, 0.006, 0.012}，按下标移一格。
 /// 4. 取 ρ 最大者；比当前的 ρ 严格更大（超过 `objectiveTolerance`）才移动，并列保持当前；最大者并列时取移动总格数少者，
-///    再按 (θ, A₁₂, E₀) 字典序取小。ρ 不可算（天气档或自评在有效标签上没有变化）的候选不选；当前的 ρ 不可算时按 0 比较——
+///    再按 (θ, A₁₂, E₀_general, κ) 字典序取小。ρ 不可算（天气档或标签在有效标签上没有变化）的候选不选；当前的 ρ 不可算时按 0 比较——
 ///    从一个说不出高低的参数出发，只移向正相关的组合。
 /// 5. 跑了就记 `lastRunAt = now` 并出一条运行记录（没动参数时 from == to），下一次至少 4 周后。
 public enum ForecastCalibrator {
@@ -116,7 +119,7 @@ public enum ForecastCalibrator {
         }
         let windowStart = now.addingTimeInterval(-Double(labelWindowWeeks) * secondsPerWeek)
         let usable = labels.filter { $0.referenceTime >= windowStart && $0.referenceTime < now && hasDefinedWeather($0) }
-        guard usable.count >= Calibration.minimumRatings else { return (state, nil) }
+        guard usable.count >= Calibration.minimumLabels else { return (state, nil) }
 
         let current = state.parameters
         let rhoFrom = objective(labels: usable, parameters: current)
@@ -153,31 +156,35 @@ public enum ForecastCalibrator {
         return (pick.parameters, pick.rho)
     }
 
-    /// 并列时的次序：移动总格数少者优先，再按 (θ, A₁₂, E₀) 字典序取小。
+    /// 并列时的次序：移动总格数少者优先，再按 (θ, A₁₂, E₀_general, κ) 字典序取小。
     private static func isPreferred(_ lhs: Candidate, _ rhs: Candidate) -> Bool {
         if lhs.steps != rhs.steps { return lhs.steps < rhs.steps }
-        let left = (lhs.parameters.theta, lhs.parameters.a12, lhs.parameters.e0)
-        let right = (rhs.parameters.theta, rhs.parameters.a12, rhs.parameters.e0)
+        let left = (lhs.parameters.theta, lhs.parameters.a12, lhs.parameters.e0General, lhs.parameters.sleepDebtKappa)
+        let right = (rhs.parameters.theta, rhs.parameters.a12, rhs.parameters.e0General, rhs.parameters.sleepDebtKappa)
         return left < right
     }
 
     // MARK: - 邻格
 
-    /// 当前参数的邻格候选（含当前本身，`steps == 0`）：θ、A₁₂、E₀ 各取偏移 −k…k（k = `maxStepsPerRun`）落在网格内的值，
-    /// `steps` = 三个偏移的绝对值之和。其余字段原样。
+    /// 当前参数的邻格候选（含当前本身，`steps == 0`）：θ、A₁₂、E₀_general、κ 各取偏移 −k…k（k = `maxStepsPerRun`）落在网格内的值，
+    /// `steps` = 四个偏移的绝对值之和（≤ 3⁴ = 81 个候选）。其余字段原样。
     static func neighbors(of parameters: ForecastParameters) -> [(parameters: ForecastParameters, steps: Int)] {
-        let thetas = axis(parameters.theta, grid: Calibration.thetaGrid)
-        let a12s = axis(parameters.a12, grid: Calibration.a12Grid)
-        let e0s = axis(parameters.e0, grid: Calibration.e0Grid)
+        let thetas = axis(parameters.theta, points: gridPoints(Calibration.thetaGrid))
+        let a12s = axis(parameters.a12, points: gridPoints(Calibration.a12Grid))
+        let e0s = axis(parameters.e0General, points: gridPoints(Calibration.e0GeneralGrid))
+        let kappas = axis(parameters.sleepDebtKappa, points: Calibration.kappaGrid)
         var result: [(parameters: ForecastParameters, steps: Int)] = []
         for theta in thetas {
             for a12 in a12s {
                 for e0 in e0s {
-                    var candidate = parameters
-                    candidate.theta = theta.value
-                    candidate.a12 = a12.value
-                    candidate.e0 = e0.value
-                    result.append((candidate, abs(theta.offset) + abs(a12.offset) + abs(e0.offset)))
+                    for kappa in kappas {
+                        var candidate = parameters
+                        candidate.theta = theta.value
+                        candidate.a12 = a12.value
+                        candidate.e0General = e0.value
+                        candidate.sleepDebtKappa = kappa.value
+                        result.append((candidate, abs(theta.offset) + abs(a12.offset) + abs(e0.offset) + abs(kappa.offset)))
+                    }
                 }
             }
         }
@@ -185,13 +192,15 @@ public enum ForecastCalibrator {
     }
 
     /// 一个参数轴上的候选：偏移 0 = 当前值原样（逐位不变）；偏移 ±j（1 ≤ j ≤ `maxStepsPerRun`）= 网格上第（最近下标 ± j）格，
-    /// 出网格的丢弃。当前值由初值与此前的移动而来，总在网格上（`ForecastCalibratorTests` 钉住初值在网格上）。
-    static func axis(_ value: Double, grid: (range: ClosedRange<Double>, step: Double)) -> [(value: Double, offset: Int)] {
+    /// 出网格的丢弃。当前值由初值与此前的移动而来，总在网格上（`ForecastCalibratorTests` 钉住初值在网格上）；离最近格点超过相邻两格
+    /// 最小间距的一半（不在网格上，只可能是跨版本的坏状态）时这一轴不动。
+    static func axis(_ value: Double, points: [Double]) -> [(value: Double, offset: Int)] {
         var result: [(value: Double, offset: Int)] = [(value, 0)]
-        let points = gridPoints(grid)
-        let position = ((value - grid.range.lowerBound) / grid.step).rounded()
-        guard position.isFinite, abs(position) <= Double(points.count) else { return result }
-        let index = Int(position)
+        guard value.isFinite, let index = points.indices.min(by: { abs(points[$0] - value) < abs(points[$1] - value) }) else {
+            return result
+        }
+        let gaps = zip(points, points.dropFirst()).map { $1 - $0 }
+        if let smallest = gaps.min(), abs(points[index] - value) > smallest / 2 { return result }
         let reach = Calibration.maxStepsPerRun
         for offset in -reach...reach where offset != 0 {
             let target = index + offset
@@ -201,12 +210,13 @@ public enum ForecastCalibrator {
         return result
     }
 
-    /// 闭区间网格：第 i 点 = 下界 + i × 步，按下标生成（不累加步长）、量化到 10⁻⁶（`Calibration.gridScale`）。
+    /// 闭区间网格：第 i 点 = 下界 + i × 步，按下标生成（不累加步长）、量化到 10⁻⁶（`Calibration.gridScale`），再加 0 把 −0 归成 +0
+    ///（负下界的网格经过 0 时编码与比较都只有一个 0）。
     static func gridPoints(_ grid: (range: ClosedRange<Double>, step: Double)) -> [Double] {
         guard grid.step > 0 else { return [grid.range.lowerBound] }
         let count = Int(((grid.range.upperBound - grid.range.lowerBound) / grid.step).rounded()) + 1
         return (0..<count).map { index in
-            ((grid.range.lowerBound + Double(index) * grid.step) * Calibration.gridScale).rounded() / Calibration.gridScale
+            ((grid.range.lowerBound + Double(index) * grid.step) * Calibration.gridScale).rounded() / Calibration.gridScale + 0
         }
     }
 }

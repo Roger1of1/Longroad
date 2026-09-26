@@ -13,13 +13,16 @@ public enum StateBlock: Sendable, Equatable, Codable {
     case regression(count: Int, discount: Double)
     /// 工作日/非工作日二值项，1 维。G = [1]，F = 当日指示值（0/1）。
     case indicator(discount: Double)
-    /// Fourier 周期项：harmonics 个 2×2 旋转块，第 j 个谐波转角 ω_j = 2πj/period（W&H 8.6）。
+    /// Fourier 周期项（旋转形式，ModelEngine 2.12.0 及以前）：harmonics 个 2×2 旋转块，第 j 个谐波转角 ω_j = 2πj/period（W&H 8.6）。
     /// G_j = [[cos ω_j, sin ω_j], [−sin ω_j, cos ω_j]]，F = 每谐波 [1, 0]。
-    /// 相位由旋转承担（等价于 dayIndex 相位占位），`DLMObservation.phase` 只透传、不参与 F 的构造。
-    /// 阶段 3 Task 2 已把真实锚点（`MenstrualAnchor`）的相位送进 `phase`，但块仍是旋转形式：改成
-    /// F_j = [cos(jφ), sin(jφ)]、G_j = I 的回归形式会改变所有女性序列的数值结果，留给后续裁定
-    ///（Task 2 报告的疑虑项）；届时再升 ModelEngine minor 版本。
+    /// 相位由旋转承担（等价于 dayIndex 相位占位），`DLMObservation.phase` 只透传、不参与 F 的构造——与月经锚点无关（缺陷 12）。
+    /// 阶段 7 Task 12 起生产改用 `anchoredFourier`（`MenstrualTuning.fourierForm`）；这个 case 留给旧快照解码与 2.12.0 的对照（回放实验室）。
     case fourier(harmonics: Int, period: Double, discount: Double)
+    /// 锚定的回归 Fourier 项（阶段 7 Task 12，裁定 R-P7-20；规格 5.1「周期项」）：harmonics 个 2 维回归块，G_j = I，
+    /// F_j = [cos(jφ_t), sin(jφ_t)]，φ_t = `DLMObservation.phase`（周期模型给的锚定相位角，`CycleModel.phaseAngle`）。
+    /// φ_t 为 nil（相位未知、门控、男性）的夜 F_j = 0：该块不贡献预测、不被更新，只按折扣放宽（先验只折扣不学）。
+    /// 状态维数、先验与折扣与旋转形式相同（同一块位置、同一 R-4-4 的 SD）。
+    case anchoredFourier(harmonics: Int, discount: Double)
 }
 
 extension StateBlock {
@@ -32,7 +35,7 @@ extension StateBlock {
             return 2
         case .regression(let count, _):
             return count
-        case .fourier(let harmonics, _, _):
+        case .fourier(let harmonics, _, _), .anchoredFourier(let harmonics, _):
             return 2 * harmonics
         }
     }
@@ -44,7 +47,7 @@ extension StateBlock {
             return discount
         case .regression(_, let discount):
             return discount
-        case .fourier(_, _, let discount):
+        case .fourier(_, _, let discount), .anchoredFourier(_, let discount):
             return discount
         }
     }
@@ -71,6 +74,8 @@ extension StateBlock {
                 return Matrix(rows: 2, cols: 2, storage: [c, s, -s, c])
             }
             return Matrix.blockDiagonal(rotations)
+        case .anchoredFourier(let harmonics, _):
+            return Matrix.identity(2 * harmonics)
         }
     }
 
@@ -93,6 +98,18 @@ extension StateBlock {
             for _ in 0..<harmonics {
                 components.append(1)
                 components.append(0)
+            }
+        case .anchoredFourier(let harmonics, _):
+            // R-P7-20：F_j = [cos jφ, sin jφ]；相位未知（nil）的夜 F = 0。
+            for j in 1...harmonics {
+                if let phase = observation.phase {
+                    let angle = Double(j) * phase
+                    components.append(cos(angle))
+                    components.append(sin(angle))
+                } else {
+                    components.append(0)
+                    components.append(0)
+                }
             }
         }
     }

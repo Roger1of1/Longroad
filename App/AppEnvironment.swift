@@ -75,8 +75,18 @@ import WhoopClient
 /// 传桩与临时目录，UI 测试碰不到 App Group 真数据与真钥匙串。`shared()` 在 DEBUG 且带 `-DVUITest` 时建后者。
 @Observable @MainActor
 final class AppEnvironment {
-    /// 经期回看窗口（天）。裁定值，规格未给：约 6 个周期，够取中位数又不至于拉进一年前的记录。
-    static let menstrualLookbackDays = 180
+    /// 经期回看窗口（天）——只给旧相位规则（`MenstrualTuning.PhaseRule.legacyModulo`，T12 未采纳时的生产）。裁定值，规格未给：约 6 个周期。
+    /// 阶段 7 Task 12（裁定 R-P7-M4）：锚定相位规则下不设回看窗，锚点与档案周期长都读全部历史的起点（相对今天的窗会让旧夜的相位随日期变）；
+    /// 旧规则保留 180 天——旧锚点按周期长取模、没有「过期」，读全部历史会让很久以前的一次起点一直外推下去（缺陷 6 的另一半）。
+    static let legacyMenstrualLookbackDays = 180
+
+    /// 经期起点从哪天读起（`MenstrualTuning.production` 的相位规则决定，见上）。
+    private func menstrualLookbackStart(end: Date) -> Date {
+        switch MenstrualTuning.production.phaseRule {
+        case .anchoredCycle: .distantPast
+        case .legacyModulo: calendar.date(byAdding: .day, value: -Self.legacyMenstrualLookbackDays, to: end) ?? end
+        }
+    }
 
     /// 进程内唯一实例：前台 `.task` 与 BGTask 处理器都经这里拿，谁先到谁建（BG 唤醒时 UI 场景可能根本不存在）。
     private static var sharedInstance: AppEnvironment?
@@ -141,6 +151,8 @@ final class AppEnvironment {
     /// 周任务（阶段 4 Task 10：实验周分析与生命周期；Task 11：精神预报校准）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
     /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。
     @ObservationIgnored let weeklyJobs: WeeklyJobRunner
+    /// 此刻这一代的数据产品服务（阶段 7 Task 24）：周报的周任务只建一次，从这里取随档案重建的服务。
+    @ObservationIgnored let insightsSlot: InsightsServiceSlot
     /// 检测器通知的协调器（阶段 4 Task 12）：随引擎服务重建；档案缺失时 nil。
     @ObservationIgnored private(set) var notificationCoordinator: NotificationCoordinator?
     /// 急性红色的日上限（规格 7.4 ≤ 1 条 / 日）：只建一次，计数在 App Group。
@@ -236,11 +248,16 @@ final class AppEnvironment {
         )
         reloadBudget = ReloadBudget(defaults: defaults, now: now, calendar: calendar)
         acuteGate = AcuteNotificationGate(defaults: defaults, now: now, calendar: calendar)
+        let insightsSlot = InsightsServiceSlot()
+        self.insightsSlot = insightsSlot
         weeklyJobs = WeeklyJobRunner(
             defaults: defaults, now: now, calendar: calendar,
             jobs: [
                 ExperimentAnalysisJob(store: store, defaults: defaults, calendar: calendar, now: now),
                 ForecastCalibrationJob(store: store, defaults: defaults, calendar: calendar, now: now),
+                // 阶段 7 Task 25：行为关联（上一周）；Task 24：周报 v2（上一周；排在实验周分析与行为关联之后，上一周的实验结论与关联已算好）。
+                BehaviorAssociationJob(insights: { insightsSlot.current }, calendar: calendar),
+                WeeklyDigestJob(insights: { insightsSlot.current }, calendar: calendar),
             ]
         )
         // 阶段 5 收尾（R-P5-B16）：数据删除的墓碑与写入栅栏先建——场景服务（不经闸的会话写入）与数据删除服务共用这一个栅栏。
@@ -524,7 +541,7 @@ final class AppEnvironment {
             logger.notice("重读性别 / 生日失败：\(String(describing: error), privacy: .public)")
             return
         }
-        let cycleLength = try? await profileReader.menstrualCycleLengthDays(lookbackDays: Self.menstrualLookbackDays)
+        let cycleLength = try? await menstrualCycleLength()
         let facts = HealthProfileFacts(
             sex: sex, dateOfBirth: dateOfBirth, menstrualCycleLengthDays: cycleLength, usesWheelchair: readWheelchairUse()
         )
@@ -724,8 +741,11 @@ final class AppEnvironment {
 
         var cycleLength: Double?
         do {
-            cycleLength = try await profileReader.menstrualCycleLengthDays(lookbackDays: Self.menstrualLookbackDays)
+            cycleLength = try await menstrualCycleLength()
         } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+            logger.notice("受保护数据不可读（锁屏），经期稍后再读")
+            return false
+        } catch HealthSourceError.protectedDataUnavailable {
             logger.notice("受保护数据不可读（锁屏），经期稍后再读")
             return false
         } catch {
@@ -864,6 +884,7 @@ final class AppEnvironment {
         engine = nil
         coordinator = nil
         notificationCoordinator = nil
+        insightsSlot.set(nil)
         hub = nil
         backgroundRefresh = nil
         profile = nil
@@ -932,6 +953,7 @@ final class AppEnvironment {
             engine = nil
             coordinator = nil
             notificationCoordinator = nil
+            insightsSlot.set(nil)
             hub = nil
             backgroundRefresh = nil
             logger.notice("档案缺性别或生日，引擎不启动")
@@ -945,7 +967,7 @@ final class AppEnvironment {
         let hardwareChanges = settings.whoopHardwareChanges
         let engine = EngineService(
             store: store, profile: newProfile, seed: seed, now: now,
-            anchorProvider: anchorProvider(for: newProfile),
+            cycleProvider: cycleProvider(for: newProfile),
             holidays: { holidays },
             hardwareChanges: { hardwareChanges }
         )
@@ -992,6 +1014,7 @@ final class AppEnvironment {
             store: store, engine: engine, preferences: defaults, now: now,
             baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
         )
+        insightsSlot.set(insights)
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },
@@ -1033,19 +1056,37 @@ final class AppEnvironment {
         }
     }
 
-    /// 月经锚点来源（阶段 3 Task 2）：女性且有经期记录的档案才有——每次引擎运行前查 HealthKit 最近
-    /// `menstrualLookbackDays` 天的经期起点，周期长度取档案值。其它档案 nil（引擎按无锚点运行）。
-    private func anchorProvider(for profile: UserProfile) -> EngineService.AnchorProvider? {
+    /// 月经周期来源（阶段 3 Task 2；阶段 7 Task 12 改为周期模型，裁定 R-P7-M3、R-P7-M4）：女性且有经期记录的档案才有——每次引擎运行前查
+    /// HealthKit 的经期起点（锚定规则读全部历史，旧规则 180 天，`menstrualLookbackStart`），档案周期长作后备，生殖健康区间取
+    /// `ReproductiveStatusWiring`（Q2 未获批：没读到）。其它档案 nil（引擎按无周期运行）。读取失败照抛，`EngineService` 沿用快照里上次的模型。
+    private func cycleProvider(for profile: UserProfile) -> EngineService.CycleProvider? {
         guard profile.sex == .female, let cycleLength = profile.menstrualCycleLengthDays else { return nil }
         let health = health
         let now = now
         let calendar = calendar
-        let lookbackDays = Self.menstrualLookbackDays
+        let anchored = MenstrualTuning.production.phaseRule == .anchoredCycle
+        let lookbackDays = Self.legacyMenstrualLookbackDays
         return {
             let end = now()
-            let start = calendar.date(byAdding: .day, value: -lookbackDays, to: end) ?? end
+            let start = anchored ? .distantPast : calendar.date(byAdding: .day, value: -lookbackDays, to: end) ?? end
             let starts = try await health.menstrualPeriodStarts(from: start, to: end)
-            return MenstrualAnchor(periodStarts: starts, cycleLengthDays: cycleLength)
+            let status = try await ReproductiveStatusWiring.reproductiveStatus(health: health, now: end)
+            return CycleModel(periodStarts: starts, fallbackCycleLengthDays: cycleLength, reproductiveStatus: status)
+        }
+    }
+
+    /// 档案周期长（阶段 7 Task 12，R-P7-M4）：锚定规则下 = 全部历史的经期起点 → `UserProfileBuilder.menstrualCycleLengthDays(periodStarts:)`
+    ///（≥ 3 个已登记周期取中位，有起点但不足 3 个取 28，没有起点为 nil；与锚点同一组起点）；旧规则照旧取 HealthKit「周期开始」样本
+    /// 180 天内的间隔中位（`HealthProfileReading.menstrualCycleLengthDays`）。
+    private func menstrualCycleLength() async throws -> Double? {
+        switch MenstrualTuning.production.phaseRule {
+        case .anchoredCycle:
+            let end = now()
+            return UserProfileBuilder.menstrualCycleLengthDays(
+                periodStarts: try await health.menstrualPeriodStarts(from: menstrualLookbackStart(end: end), to: end)
+            )
+        case .legacyModulo:
+            return try await profileReader.menstrualCycleLengthDays(lookbackDays: Self.legacyMenstrualLookbackDays)
         }
     }
 }

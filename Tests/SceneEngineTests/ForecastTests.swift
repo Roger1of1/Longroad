@@ -23,17 +23,25 @@ struct ForecastConstantsTests {
         #expect(F.phi12OffsetHours == 9.5)
         #expect(F.w0 == 0.10)   // 裁定值，规格原 0.30
         #expect(F.tauWHours == 0.5)
-        #expect(F.e0 == 0.20)
+        #expect(F.e0LongOrHard == 0.20)   // 阶段 7 Task 26：长或高强度固定
+        #expect(F.e0General == 0)         // 一般锻炼初值 0（R-P7-32）
         #expect(F.tauEMinutes == 90)   // 裁定值，规格原 60
+        #expect(F.WorkoutClass.longMinimumMinutes == 60 && F.WorkoutClass.hardZoneMinimumMinutes == 10 && F.WorkoutClass.hardZones == [4, 5])
+        #expect(F.SleepDebt.criticalWakeHours == 16)   // 裁定 R-P7-F1（Van Dongen 15.84 ± 0.73 h）
+        #expect(F.SleepDebt.criticalWakeHours == F.steadyWakeHours)
+        #expect(F.SleepDebt.timeConstantDays == 7 && F.SleepDebt.windowDays == 14 && F.SleepDebt.kappa == 0.006)
         #expect(F.theta == 0.33)
         #expect(F.hysteresis == 0.02)
         #expect(F.sunnyMinimumWindow == 90 * 60)
         #expect(F.forecastWindow == 3 * 3_600)
         #expect(F.timelineStep == 5 * 60)
-        #expect(F.Calibration.minimumRatings == 40)
+        #expect(F.Calibration.minimumLabels == 30)   // 阶段 7 Task 26（阶段 4 是 40 条会话自评）
         #expect(F.Calibration.thetaGrid.range == 0.25...0.45 && F.Calibration.thetaGrid.step == 0.02)
         #expect(F.Calibration.a12Grid.range == 0.04...0.16 && F.Calibration.a12Grid.step == 0.02)
-        #expect(F.Calibration.e0Grid.range == 0...0.4 && F.Calibration.e0Grid.step == 0.05)
+        #expect(F.Calibration.e0GeneralGrid.range == -0.2...0.4 && F.Calibration.e0GeneralGrid.step == 0.05)
+        #expect(F.Calibration.kappaGrid == [0, 0.003, 0.006, 0.012])
+        #expect(F.Scorecard.minimumLabels == 20 && F.Scorecard.windowWeeks == 26)
+        #expect(F.Scorecard.lowRatings == 1...2 && F.Scorecard.midRating == 3 && F.Scorecard.highRatings == 4...5)
         #expect(F.Calibration.intervalWeeks == 4)
         #expect(F.Calibration.maxStepsPerRun == 1)
         #expect(F.Calibration.labelWindowWeeks == 26)   // 裁定值（阶段 4 Task 11），规格未给
@@ -41,7 +49,8 @@ struct ForecastConstantsTests {
         let p = ForecastParameters.initial
         #expect(p.tauRiseHours == F.tauRiseHours && p.tauDecayHours == F.tauDecayHours)
         #expect(p.a24 == F.a24 && p.a12 == F.a12 && p.phi12OffsetHours == F.phi12OffsetHours)
-        #expect(p.w0 == F.w0 && p.tauWHours == F.tauWHours && p.e0 == F.e0 && p.tauEMinutes == F.tauEMinutes)
+        #expect(p.w0 == F.w0 && p.tauWHours == F.tauWHours && p.tauEMinutes == F.tauEMinutes)
+        #expect(p.e0LongOrHard == F.e0LongOrHard && p.e0General == F.e0General && p.sleepDebtKappa == F.SleepDebt.kappa)
         #expect(p.theta == F.theta && p.hysteresis == F.hysteresis)
         #expect(p.sunnyMinimumWindow == F.sunnyMinimumWindow && p.forecastWindow == F.forecastWindow)
     }
@@ -236,26 +245,38 @@ struct ComponentTests {
         #expect(w(10) < 0.001)
     }
 
-    @Test("无运动时 E 恒为 0；运动后 90 分钟衰减到 e⁻¹")
+    @Test("无运动时 E 恒为 0；长锻炼后 90 分钟衰减到 e⁻¹")
     func exerciseTerm() {
         let none = GoldenDay.inputs()
         for hour in stride(from: 7.0, through: 23.0, by: 0.5) {
             #expect(TwoProcessModel.components(at: GoldenDay.at(day: 0, hour: hour), inputs: none, s0: 0.09, parameters: p).e == 0)
         }
-        let workout = GoldenDay.inputs(workoutEnd: GoldenDay.at(day: 0, hour: 10))
+        let workout = GoldenDay.inputs(workoutEnd: GoldenDay.at(day: 0, hour: 10), workoutIntensity: .longOrHard)
         let e = { (hour: Double) in TwoProcessModel.components(at: GoldenDay.at(day: 0, hour: hour), inputs: workout, s0: 0.09, parameters: p).e }
         #expect(e(9.99) == 0)
-        #expect(e(10) == p.e0)
-        #expect(isApproximatelyEqual(e(11.5), p.e0 / M_E, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(e(13), p.e0 / (M_E * M_E), tolerance: 1e-12))
+        #expect(e(10) == p.e0LongOrHard)
+        #expect(isApproximatelyEqual(e(11.5), p.e0LongOrHard / M_E, tolerance: 1e-12))
+        #expect(isApproximatelyEqual(e(13), p.e0LongOrHard / (M_E * M_E), tolerance: 1e-12))
     }
 
-    @Test("R = S + C + W + E")
+    @Test("R = S + C + W + E + D；D = 0 时不加这一项（与 3.4.0 的 S + C + W + E 逐位相同）")
     func resistanceIsTheSum() {
-        let inputs = GoldenDay.inputs(workoutEnd: GoldenDay.at(day: 0, hour: 9))
+        let inputs = GoldenDay.inputs(workoutEnd: GoldenDay.at(day: 0, hour: 9), workoutIntensity: .longOrHard)
         let t = GoldenDay.at(day: 0, hour: 9.5)
         let parts = TwoProcessModel.components(at: t, inputs: inputs, s0: 0.1, parameters: p)
+        #expect(parts.d == 0)
         #expect(TwoProcessModel.resistance(at: t, inputs: inputs, s0: 0.1, parameters: p) == parts.s + parts.c + parts.w + parts.e)
+        // 有睡眠债：R = (S + C + W + E) + D，D = κ·D_h。
+        let indebted = GoldenDay.inputs(earlierNightHours: 6, nights: 15, workoutEnd: GoldenDay.at(day: 0, hour: 9), workoutIntensity: .longOrHard)
+        let debtParts = TwoProcessModel.components(at: t, inputs: indebted, s0: 0.1, parameters: p)
+        #expect(debtParts.d > 0)
+        #expect(debtParts.d == p.sleepDebtKappa * SleepDebtTerm.debtHours(inputs: indebted))
+        #expect(TwoProcessModel.resistance(at: t, inputs: indebted, s0: 0.1, parameters: p)
+            == (debtParts.s + debtParts.c + debtParts.w + debtParts.e) + debtParts.d)
+        // D 当天不变。
+        for hour in stride(from: 7.0, through: 23.0, by: 1) {
+            #expect(TwoProcessModel.components(at: GoldenDay.at(day: 0, hour: hour), inputs: indebted, s0: 0.1, parameters: p).d == debtParts.d)
+        }
     }
 }
 
@@ -351,16 +372,16 @@ struct ForecastPropertyTests {
         }
     }
 
-    @Test("刚运动后一两小时天气不给晴")
+    @Test("长或高强度锻炼后一两小时天气不给晴")
     func noClearRightAfterWorkout() {
         let workoutEnd = GoldenDay.at(day: 0, hour: 9)   // 黄金日 09:00 本是晴（R ≈ 0.21）
         let plain = GoldenDay.inputs()
-        let exercised = GoldenDay.inputs(workoutEnd: workoutEnd)
+        let exercised = GoldenDay.inputs(workoutEnd: workoutEnd, workoutIntensity: .longOrHard)
         let plainTimeline = GoldenDay.timeline(plain)
         let exercisedTimeline = GoldenDay.timeline(exercised)
         #expect(GoldenDay.weather(in: plainTimeline, at: workoutEnd) == .clear)
         #expect(GoldenDay.weather(in: exercisedTimeline, at: workoutEnd) == .rain)
-        // 结束后 75 分钟内每一格都不是晴（E₀ 0.20 / τ_E 90 min 下雨持续到 10:25，10:30 多云）。
+        // 结束后 75 分钟内每一格都不是晴（长或高强度 E₀ 0.20 / τ_E 90 min 下雨持续到 10:25，10:30 多云）。
         for minutes in stride(from: 0, through: 75, by: 5) {
             let t = workoutEnd.addingTimeInterval(Double(minutes) * 60)
             #expect(GoldenDay.weather(in: exercisedTimeline, at: t) != .clear, "+\(minutes) min")
@@ -490,11 +511,11 @@ struct WeatherForecasterTests {
         let s0 = TwoProcessModel.homeostaticAtWake(inputs: GoldenDay.inputs(), parameters: p)
         let plain = GoldenDay.inputs()
         #expect(WeatherForecaster.weather(at: now, previous: nil, inputs: plain, s0: s0, parameters: p) == .clear)
-        // 85 分钟后运动结束 → 那一格 R 跳到 ≈ 0.41 ≥ θ−h → 现在只能多云。
-        let crossAt85 = GoldenDay.inputs(workoutEnd: now.addingTimeInterval(85 * 60))
+        // 85 分钟后长锻炼结束 → 那一格 R 跳到 ≈ 0.41 ≥ θ−h → 现在只能多云。
+        let crossAt85 = GoldenDay.inputs(workoutEnd: now.addingTimeInterval(85 * 60), workoutIntensity: .longOrHard)
         #expect(WeatherForecaster.weather(at: now, previous: nil, inputs: crossAt85, s0: s0, parameters: p) == .cloudy)
         // 95 分钟后才越阈 → 窗内全低 → 晴。
-        let crossAt95 = GoldenDay.inputs(workoutEnd: now.addingTimeInterval(95 * 60))
+        let crossAt95 = GoldenDay.inputs(workoutEnd: now.addingTimeInterval(95 * 60), workoutIntensity: .longOrHard)
         #expect(WeatherForecaster.weather(at: now, previous: nil, inputs: crossAt95, s0: s0, parameters: p) == .clear)
         // 窗的栅格：90 min / 5 min → 19 个采样点，含端点。
         #expect(WeatherForecaster.windowSamples(from: now, inputs: plain, s0: s0, parameters: p).count == 19)
@@ -579,19 +600,27 @@ struct WeatherForecasterTests {
             == replay(from: edge, until: edgeEnd, step: grid, inputs: edgeInputs))
     }
 
-    @Test("E 可单独求：exerciseRecovery 与 components(at:).e 逐位相同，与 S₀、相位无关")
+    @Test("E 可单独求：exerciseRecovery 与 components(at:).e 逐位相同，与 S₀、相位无关；E₀ 按类别")
     func exerciseRecoveryMatchesComponent() {
         let workout = GoldenDay.at(day: 0, hour: 15)
-        let inputs = GoldenDay.inputs(lastNightHours: 6, workoutEnd: workout)
-        for hour in stride(from: 14.0, through: 20.0, by: 0.25) {
-            let t = GoldenDay.at(day: 0, hour: hour)
-            let e = TwoProcessModel.exerciseRecovery(at: t, lastWorkoutEnd: workout, parameters: p)
-            #expect(e == TwoProcessModel.components(at: t, inputs: inputs, s0: 0.3, parameters: p).e)
-            #expect(e == TwoProcessModel.components(at: t, inputs: inputs, s0: 0.9, parameters: p).e)
+        var refreshing = p
+        refreshing.e0General = -0.15
+        for intensity in [WorkoutIntensity.longOrHard, .general, nil] {
+            let inputs = GoldenDay.inputs(lastNightHours: 6, workoutEnd: workout, workoutIntensity: intensity)
+            for parameters in [p, refreshing] {
+                for hour in stride(from: 14.0, through: 20.0, by: 0.25) {
+                    let t = GoldenDay.at(day: 0, hour: hour)
+                    let e = TwoProcessModel.exerciseRecovery(at: t, lastWorkoutEnd: workout, intensity: intensity, parameters: parameters)
+                    #expect(e == TwoProcessModel.components(at: t, inputs: inputs, s0: 0.3, parameters: parameters).e)
+                    #expect(e == TwoProcessModel.components(at: t, inputs: inputs, s0: 0.9, parameters: parameters).e)
+                }
+            }
         }
-        #expect(TwoProcessModel.exerciseRecovery(at: workout, lastWorkoutEnd: nil, parameters: p) == 0)
-        #expect(TwoProcessModel.exerciseRecovery(at: workout.addingTimeInterval(-1), lastWorkoutEnd: workout, parameters: p) == 0)
-        #expect(TwoProcessModel.exerciseRecovery(at: workout, lastWorkoutEnd: workout, parameters: p) == p.e0)
+        #expect(TwoProcessModel.exerciseRecovery(at: workout, lastWorkoutEnd: nil, intensity: .longOrHard, parameters: p) == 0)
+        #expect(TwoProcessModel.exerciseRecovery(at: workout.addingTimeInterval(-1), lastWorkoutEnd: workout, intensity: .longOrHard, parameters: p) == 0)
+        #expect(TwoProcessModel.exerciseRecovery(at: workout, lastWorkoutEnd: workout, intensity: .longOrHard, parameters: p) == p.e0LongOrHard)
+        #expect(TwoProcessModel.exerciseRecovery(at: workout, lastWorkoutEnd: workout, intensity: .general, parameters: refreshing) == -0.15)
+        #expect(TwoProcessModel.exerciseRecovery(at: workout, lastWorkoutEnd: workout, intensity: nil, parameters: refreshing) == -0.15)
     }
 
     @Test("ForecastInputs / Parameters Codable 往返")

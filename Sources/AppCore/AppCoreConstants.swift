@@ -99,6 +99,10 @@ public enum AppCoreConstants {
         /// 还没有任何结算时（阶段 7 车道 I T36：新装第一天、只戴 Apple Watch 还没打过分、WHOOP 未连接、审核员）场景快照与事件挂的周期号。
         /// 不会与真实周期撞：WHOOP 周期号是数字、Apple 合成的是 `aw-` 开头、占位行是 `missing-` 开头。
         public static let unsettledCycleID = "unsettled"
+        /// 裁定值，规格未给（阶段 7 Task 26，R-P7-F3）：精神预报「最近一次运动」的类别按哪一次锻炼记录定——记录的
+        /// [开始, 结束 + 30 分钟] 盖住 `lastWorkoutEnd` 就算同一次。活动识别记下的运动结束落在真实结束之后：退出宽限（一般 1 桶、
+        /// 断续活动 4 桶 = 20 分钟）加整理活动的步数；30 分钟覆盖两者，更晚结束的识别运动算另一次（类别不可知 → 一般锻炼）。
+        public static let workoutClassMatchGrace: TimeInterval = 30 * 60
     }
 
     // MARK: - 规格 10.5 / 7.4：本地通知

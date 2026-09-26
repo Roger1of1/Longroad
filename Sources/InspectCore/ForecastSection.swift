@@ -2,8 +2,8 @@ import Foundation
 import SceneEngine
 import VitalsCore
 
-/// 第 6 节「精神预报与活动识别的校准材料」：真实睡眠上的逐日天气时刻表摘要、五类常量的敏感度扫描（`ForecastCalibration`），
-/// 以及活动识别缺什么数据、怎么采。
+/// 第 6 节「精神预报与活动识别的校准材料」：真实睡眠上的逐日天气时刻表摘要、常量的敏感度扫描（`ForecastCalibration`）、
+/// 记分卡与参数轨迹（阶段 7 Task 26），以及活动识别缺什么数据、怎么采。
 enum ForecastSection {
 
     static func render(_ analysis: InspectAnalysis) -> String {
@@ -17,7 +17,8 @@ enum ForecastSection {
             lines.append(
                 "规格 10.3 初值（θ \(InspectFormat.number(ForecastParameters.initial.theta, 2))、h \(InspectFormat.number(ForecastParameters.initial.hysteresis, 2))、"
                     + "A₁₂ \(InspectFormat.number(ForecastParameters.initial.a12, 2))、W₀ \(InspectFormat.number(ForecastParameters.initial.w0, 2))、"
-                    + "τ_r \(InspectFormat.number(ForecastParameters.initial.tauRiseHours, 1)) h、τ_d \(InspectFormat.number(ForecastParameters.initial.tauDecayHours, 1)) h）"
+                    + "τ_r \(InspectFormat.number(ForecastParameters.initial.tauRiseHours, 1)) h、τ_d \(InspectFormat.number(ForecastParameters.initial.tauDecayHours, 1)) h、"
+                    + "慢性睡眠债 κ \(InspectFormat.number(ForecastParameters.initial.sleepDebtKappa, 3))）"
                     + "下 \(days.count) 天：睡足日（在床 ≥ \(InspectFormat.number(ForecastCalibration.restedInBedHours, 1)) h）\(metrics.restedDays) 天、"
                     + "欠觉日（< \(InspectFormat.number(ForecastCalibration.deprivedInBedHours, 1)) h）\(metrics.deprivedDays) 天。"
                     + "库里没有锻炼记录，E 项恒为 0。"
@@ -36,8 +37,97 @@ enum ForecastSection {
             lines.append(dayTable(days: days, outcomes: outcomes).render())
         }
         lines.append("")
+        lines.append(contentsOf: scorecardLines(analysis))
+        lines.append("")
         lines.append(contentsOf: activityRecognitionLines())
         return lines.joined(separator: "\n")
+    }
+
+    // MARK: - 记分卡（阶段 7 Task 26；实机第 32 项、校准清单第 73 条）
+
+    /// 6c：最新一张记分卡（命中率与两个基线、Wilson 区间、配对比较）、历次记分卡、当前参数与校准的参数轨迹。只列比例与参数，不列健康数值。
+    static func scorecardLines(_ analysis: InspectAnalysis) -> [String] {
+        let dataset = analysis.dataset
+        let offset = analysis.rows.last?.timezoneOffset ?? 0
+        var lines = [
+            "### 6c. 记分卡：命中率与两个基线、当前参数",
+            "",
+            "标签事件：会话自评 \(dataset.forecastSessionLabelCount) 条、感觉打卡 \(dataset.forecastCheckInLabelCount) 条"
+                + "（打卡同一时段只算最后一条；校准 ≥ \(SceneConstants.Forecast.Calibration.minimumLabels) 条启用、"
+                + "记分卡 ≥ \(SceneConstants.Forecast.Scorecard.minimumLabels) 条才出）。",
+            "",
+        ]
+        guard let latest = dataset.forecastScorecards.last else {
+            lines.append("还没有记分卡：可评分的标签不足 \(SceneConstants.Forecast.Scorecard.minimumLabels) 条，或校准周任务还没跑过。")
+            lines.append(contentsOf: trajectoryLines(dataset.forecastCalibrationRuns, offset: offset))
+            return lines
+        }
+        lines.append(
+            "最新一张（评分截止 \(InspectFormat.date(latest.evaluatedAt, offset: offset))，SceneEngine \(latest.sceneVersion) 重算，"
+                + "n = \(latest.labels)；每条标签按当时生效的个人参数评——样本外）："
+        )
+        lines.append("")
+        var table = MarkdownTable(["规则", "命中率", "95% 区间（Wilson）", "预报对它"])
+        table.append(["预报（当时的参数）", InspectFormat.percent(latest.forecast.rate), interval(latest.forecast), "—"])
+        table.append(["恒报多云", InspectFormat.percent(latest.alwaysCloudy.rate), interval(latest.alwaysCloudy), comparisonText(latest.versusAlwaysCloudy)])
+        table.append(["照抄前一条标签", InspectFormat.percent(latest.persistence.rate), interval(latest.persistence), comparisonText(latest.versusPersistence)])
+        lines.append(table.render())
+        lines.append("")
+        let p = latest.parameters
+        lines.append(
+            "- 当前参数：θ \(InspectFormat.number(p.theta, 2))、A₁₂ \(InspectFormat.number(p.a12, 2))、一般锻炼 E₀ \(InspectFormat.signed(p.e0General, 2))、"
+                + "κ \(InspectFormat.number(p.sleepDebtKappa, 3))（长或高强度锻炼 E₀ 固定 \(InspectFormat.number(p.e0LongOrHard, 2))）。"
+        )
+        if latest.versusPersistence == .notBetter {
+            lines.append("- ⚠ 命中率不高于「照抄前一条」：校准清单第 73 条——方法页如实写「预报目前不比简单规则好」，是否冻结校准交 Roger。")
+        }
+        if latest.versusAlwaysCloudy == .notBetter {
+            lines.append("- ⚠ 命中率不高于「恒报多云」：实机第 32 项的门槛没过。")
+        }
+        if dataset.forecastScorecards.count > 1 {
+            lines.append("")
+            var history = MarkdownTable(["评分截止", "n", "预报", "恒报多云", "照抄前一条"])
+            for card in dataset.forecastScorecards {
+                history.append([
+                    InspectFormat.date(card.evaluatedAt, offset: offset), "\(card.labels)",
+                    InspectFormat.percent(card.forecast.rate), InspectFormat.percent(card.alwaysCloudy.rate), InspectFormat.percent(card.persistence.rate),
+                ])
+            }
+            lines.append(history.render())
+        }
+        lines.append(contentsOf: trajectoryLines(dataset.forecastCalibrationRuns, offset: offset))
+        return lines
+    }
+
+    /// 校准的参数轨迹（每次运行一行；没动参数的也列）。
+    static func trajectoryLines(_ runs: [ForecastCalibrationRun], offset: TimeInterval) -> [String] {
+        guard !runs.isEmpty else { return ["", "校准还没跑过（有效标签不足 \(SceneConstants.Forecast.Calibration.minimumLabels) 条，或距上次不足 4 周）：个人参数是规格初值。"] }
+        var table = MarkdownTable(["运行", "标签", "θ", "A₁₂", "一般锻炼 E₀", "κ", "ρ"])
+        for run in runs {
+            table.append([
+                InspectFormat.date(run.ranAt, offset: offset), "\(run.labels)",
+                move(run.from.theta, run.to.theta, 2), move(run.from.a12, run.to.a12, 2),
+                move(run.from.e0General, run.to.e0General, 2), move(run.from.sleepDebtKappa, run.to.sleepDebtKappa, 3),
+                "\(InspectFormat.optional(run.rhoFrom, 3)) → \(InspectFormat.optional(run.rhoTo, 3))",
+            ])
+        }
+        return ["", "#### 校准的参数轨迹", "", table.render()]
+    }
+
+    static func move(_ from: Double, _ to: Double, _ digits: Int) -> String {
+        from == to ? InspectFormat.number(to, digits) : "\(InspectFormat.number(from, digits)) → \(InspectFormat.number(to, digits))"
+    }
+
+    static func interval(_ rate: ForecastHitRate) -> String {
+        "\(InspectFormat.percent(rate.interval95.lowerBound))–\(InspectFormat.percent(rate.interval95.upperBound))"
+    }
+
+    static func comparisonText(_ comparison: ForecastBaselineComparison) -> String {
+        switch comparison {
+        case .better: "预报更好（配对 p < 0.05）"
+        case .indistinguishable: "预报略高、还分不开"
+        case .notBetter: "预报不比它好"
+        }
     }
 
     static func metricsLine(_ metrics: ForecastCalibration.Metrics) -> String {
