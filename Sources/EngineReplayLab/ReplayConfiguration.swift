@@ -91,6 +91,24 @@ public struct ReplayConfiguration: Sendable, Equatable {
         population: .phase6
     )
 
+    /// Apple 单持的成对队列（阶段 7 车道 I Task 29）：阶段 7 人群、调参种子、`full` 的规模与校准预算；场景只要成对的四个
+    /// （WHOOP 空跑与急性注入、同一批人只戴 Apple Watch 的空跑与急性注入），不跑冻结上限。写第 23 节（`--preset apple`）。
+    public static let apple = ReplayConfiguration(
+        populationSeeds: tuningSeeds,
+        usersPerSeed: rf3.usersPerSeed,
+        dayRange: rf3.dayRange,
+        calibrationSimulations: rf3.calibrationSimulations,
+        scenarios: [.null, .acute, .appleNull, .appleAcute],
+        population: .phase7
+    )
+
+    /// 同上，留出种子（`--preset apple-holdout`，写 23h.）。
+    public static let appleHoldout: ReplayConfiguration = {
+        var configuration = apple
+        configuration.populationSeeds = holdoutSeeds
+        return configuration
+    }()
+
     /// 缩小版（测试用）：阶段 7 人群，1 个种子 × 8 人 × 约 2.5 年 ≈ 20 人年，校准 500 条（R-2-4 的测试预算）。
     /// 8 人里有激素避孕与晚登记的用户（`HoldoutPresetTests` 钉住），缩小版覆盖得到阶段 7 的周期成分。
     public static let smoke = ReplayConfiguration(

@@ -50,7 +50,7 @@ struct ReplayReportTests {
         #expect(sections == [
             .preAdoption, .adopted, .r4Aligned, .freezeCap, .partialUpdateFix, .swcDailyRolling, .hrvLongTerm, .hrvTuning,
             .p7Baseline, .p7BaselineHoldout, .p7CrossSource, .p7CrossSourceHoldout, .p7SRI, .p7SRIHoldout,
-            .p7Covariates, .p7CovariatesHoldout, .p7Hysteresis, .p7HysteresisHoldout,
+            .p7Covariates, .p7CovariatesHoldout, .p7Hysteresis, .p7HysteresisHoldout, .p7AppleCohort, .p7AppleCohortHoldout,
         ])
         for a in sections {
             for b in sections where a != b {
@@ -59,6 +59,7 @@ struct ReplayReportTests {
         }
         #expect(Set(sections.map(\.headingPrefix)) == [
             "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.", "22.", "22h.",
+            "23.", "23h.",
         ])
         // 阶段 7 的节标记按计划「replay-results-p7-<任务号>」命名。
         #expect(Section.p7Baseline.beginMarker.contains("replay-results-p7-2:begin"))

@@ -1,0 +1,61 @@
+import Foundation
+import ModelEngine
+
+/// 潜在夜间生理 → Apple Watch 的逐夜读数（阶段 7 车道 I Task 29）。噪声只从 `ReplaySeed.Stream.appleReadings` 取，
+/// 每夜恰好取 12 个数（不论戴没戴、机型有没有该通道），所以戴表与否、机型不同都不会让后面的夜错位。
+///
+/// - 戴没戴：抽到的均匀数 < 本人戴表率；急性簇前后强制戴着（与 WHOOP 口径一样：量的是检出，不是缺失）。
+/// - 睡眠 RHR：潜在睡眠 RHR（不取整）+ 人内偏移 + 逐夜噪声，保留一位小数（`AppleNightPhysiology` 同口径）。
+/// - ln RMSSD（只 Series 12）：潜在 ln rMSSD + 噪声；ln SDNN：斜率 × 潜在 ln rMSSD + 截距 + 噪声（构念不同、更吵）。
+/// - 腕温（非 SE）：潜在皮温 + 人内偏移 + 噪声，前 5 个戴表夜没有值；SpO2 只给读得到的人。
+public enum AppleReadingModel {
+
+    public static func readings(
+        user: SyntheticUser, observations: [NightObservation], effects: [InjectedEffect], profile: AppleDeviceProfile
+    ) -> [AppleNightReading?] {
+        typealias P = AppleMeasurementParameters
+        var g = SeededGenerator(seed: ReplaySeed.derive(
+            population: user.traits.populationSeed, user: user.traits.userIndex, stream: .appleReadings
+        ))
+        let device = profile.deviceClass
+        let rhrNoise = P.sleepRHRNoiseSD[device] ?? 1.5
+        let sdnnCounts = P.sdnnSamplesPerNight[device] ?? 1...6
+        var wornSoFar = 0
+        return observations.indices.map { night in
+            let observation = observations[night]
+            let wearDraw = g.uniform(0, 1)
+            let rhrZ = g.nextGaussian()
+            let rmssdZ = g.nextGaussian()
+            let rmssdCount = g.integer(P.rmssdSamplesPerNight.lowerBound, P.rmssdSamplesPerNight.upperBound)
+            let sdnnZ = g.nextGaussian()
+            let sdnnCount = g.integer(sdnnCounts.lowerBound, sdnnCounts.upperBound)
+            let respiratoryZ = g.nextGaussian()
+            let temperatureZ = g.nextGaussian()
+            let spo2Z = g.nextGaussian()
+            let totalSleepZ = g.nextGaussian()
+            let remZ = g.nextGaussian()
+            let deepZ = g.nextGaussian()
+
+            let forced = EffectLoad(effects: effects, night: night).forcesWorn
+            guard forced || wearDraw < profile.wearRate else { return nil }
+            wornSoFar += 1
+
+            let lnRMSSD = log(max(observation.hrvRMSSD, 1))
+            let totalSleep = max(180, observation.totalSleepMinutes + P.totalSleepNoiseSD * totalSleepZ)
+            let temperature = observation.skinTemp.map { $0 + profile.wristTemperatureOffset + P.wristTemperatureNoiseSD * temperatureZ }
+            return AppleNightReading(
+                sleepRHR: ((observation.restingHeartRate + profile.sleepRHROffset + rhrNoise * rhrZ) * 10).rounded() / 10,
+                rmssd: device.hasRMSSD ? exp(lnRMSSD + P.lnRMSSDNoiseSD * rmssdZ) : nil,
+                rmssdSampleCount: device.hasRMSSD ? rmssdCount : 0,
+                sdnn: exp(P.lnSDNNSlope * lnRMSSD + P.lnSDNNIntercept + P.lnSDNNNoiseSD * sdnnZ),
+                sdnnSampleCount: sdnnCount,
+                respiratoryRate: observation.respiratoryRate + P.respiratoryNoiseSD * respiratoryZ,
+                wristTemperature: device.hasWristTemperature && wornSoFar > P.wristTemperatureWarmupNights ? temperature : nil,
+                spo2: profile.spo2Readable ? observation.spo2.map { min(100, $0 + P.spo2NoiseSD * spo2Z) } : nil,
+                totalSleepMinutes: totalSleep,
+                remMinutes: min(max(0, observation.remMinutes + P.remNoiseSD * remZ), 0.4 * totalSleep),
+                deepMinutes: min(max(0, P.deepSleepScale * observation.slowWaveMinutes + P.deepSleepNoiseSD * deepZ), 0.35 * totalSleep)
+            )
+        }
+    }
+}

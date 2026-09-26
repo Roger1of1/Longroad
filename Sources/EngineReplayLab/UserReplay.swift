@@ -98,9 +98,10 @@ public enum UserReplay {
             ? DaytimeHeartModel.generate(user: user, effects: effects, data: scenario.data)
             : nil
         let cardio = daytime.map { CardioChannels.generate(user: user, observations: observations, effects: effects, daytime: $0) }
-        let records = RecordAssembler.assemble(
-            user: user, observations: observations, data: scenario.data, daytime: daytime, cardio: cardio
-        )
+        // Apple 单持（车道 I Task 29）：夜间读数换成 Apple Watch 的，记录经生产的 `AppleNightAssembler` 合成；其余口径照旧。
+        let records = scenario.data == .appleWatch
+            ? AppleRecordAssembler.assemble(user: user, observations: observations, effects: effects, daytime: daytime).records
+            : RecordAssembler.assemble(user: user, observations: observations, data: scenario.data, daytime: daytime, cardio: cardio)
         let schedule = anchors ?? user.anchorSchedule
         let labeler = RowLabeler(records: records)
         // 行与生活计划夜的对应、Apple 窗覆盖的白天只看周期号，与标签无关：按无标签行算一次。

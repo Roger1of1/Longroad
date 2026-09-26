@@ -43,7 +43,7 @@ public struct HRVWander: Sendable, Equatable {
         switch data {
         case .hrvWander: generate(for: user, shape: .weeklyAR1).values
         case .hrvWanderSinusoid: generate(for: user, shape: .sinusoid).values
-        case .production, .unroundedRHR, .legacyAppleWindows, .noiseOnly: nil
+        case .production, .unroundedRHR, .legacyAppleWindows, .noiseOnly, .appleWatch: nil
         }
     }
 

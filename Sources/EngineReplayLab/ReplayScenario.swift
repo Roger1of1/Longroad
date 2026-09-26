@@ -47,6 +47,9 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case hrvWander
         /// 同上，慢波动换成正弦（`HRVWander.Shape.sinusoid`）：振幅 0.03–0.05 ln、周期 6–12 周、相位随机。敏感性对照，不进约束。
         case hrvWanderSinusoid
+        /// 只戴 Apple Watch（阶段 7 车道 I Task 29）：同一个人同一段生活，夜间读数换成 Apple Watch 的（`AppleReadingModel`：机型、
+        /// 戴表率、设备偏移与噪声），记录经生产的 `AppleNightAssembler` 合成（`AppleRecordAssembler`）；与 WHOOP 口径成对。
+        case appleWatch
     }
 
     /// 慢变化的幅度档。
@@ -113,6 +116,9 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
     public static let hrvRise = ReplayScenario(effects: .hrvRise)
     public static let altitudeTrips = ReplayScenario(effects: .altitudeTrips)
     public static let whoopStep = ReplayScenario(effects: .whoopStep)
+    /// Apple 单持的空跑与急性注入（阶段 7 车道 I Task 29）。
+    public static let appleNull = ReplayScenario(effects: .none, data: .appleWatch)
+    public static let appleAcute = ReplayScenario(effects: .acute, data: .appleWatch)
 
     /// 没有注入效应。
     public var isNull: Bool { effects == .none }
@@ -161,6 +167,7 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .noiseOnly: return base + "·只有噪声"
         case .hrvWander: return base + "·ln rMSSD 月尺度慢波动"
         case .hrvWanderSinusoid: return base + "·ln rMSSD 正弦慢波动"
+        case .appleWatch: return base + "·只戴 Apple Watch"
         }
     }
 }

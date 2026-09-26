@@ -102,6 +102,13 @@ public enum ReplayLab {
         let residualNights = nullTrace.days.filter { $0.layers.acuteCUSUM && $0.cusumResidual != nil }
         // 阶段 7 的新表只在阶段 7 人群里算（阶段 6 人群的 `--preset rf3` 与改动前逐位相同）。
         let phase7 = user.traits.population == .phase7
+        // Apple 单持（车道 I Task 29）：配置里有 `.appleWatch` 口径时记手表档与空跑口径的覆盖（AI 表）；没有时不取数、不多算。
+        let hasApple = configuration.scenarios.contains { $0.data == .appleWatch }
+        let appleOutput = hasApple
+            ? AppleRecordAssembler.assemble(
+                user: user, observations: PhysiologyModel.observe(user: user, effects: [], data: .appleWatch), effects: []
+            )
+            : nil
 
         return UserOutcome(
             seedIndex: seedIndex,
@@ -149,7 +156,9 @@ public enum ReplayLab {
             acuteDiagnostics: phase7 ? AcuteDiagnostics(user: user, traces: traces) : AcuteDiagnostics(),
             cardio: phase7 ? CardioTally(user: user, largeSlowEffects: traces[.slow(.large)]?.effects) : CardioTally(),
             covariates: traces.mapValues(CovariateTally.init(trace:)),
-            tierPolicies: phase7 ? TierPolicyOutcome.outcomes(traces: traces, variants: TierPolicyVariant.catalog) : [:]
+            tierPolicies: phase7 ? TierPolicyOutcome.outcomes(traces: traces, variants: TierPolicyVariant.catalog) : [:],
+            appleDevice: appleOutput?.profile.deviceClass,
+            appleCoverage: appleOutput.map(AppleCoverageTally.init(output:)) ?? AppleCoverageTally()
         )
     }
 
