@@ -193,7 +193,7 @@ public enum EngineParameters {
         public static let kiviniemiSDMultiplier: Double = 1
         /// 规格 5.5 Kiviniemi 2007：或连续 2 天下降。
         public static let kiviniemiDeclineDays: Int = 2
-        /// 规格 5.5 末条：带 EXOGENOUS / TRAVEL / TRANSIENT_IMMUNE 标签的夜不参与带的判定。
-        public static let excludedLabels: Set<ContextLabel> = [.exogenous, .travel, .transientImmune]
+        /// 规格 5.5 末条：带 EXOGENOUS / TRAVEL / TRANSIENT_IMMUNE 标签的夜不参与带的判定；阶段 7 Task 15 加 ALTITUDE 与 FEELING_UNWELL。
+        public static let excludedLabels: Set<ContextLabel> = [.exogenous, .travel, .transientImmune, .altitude, .feelingUnwell]
     }
 }

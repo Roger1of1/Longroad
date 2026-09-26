@@ -2,7 +2,7 @@ import Foundation
 import VitalsCore
 
 /// 序列上的标注（计划 Task 23）：换设备、出行、身体不适、公共假日、引擎修订（报告带修订的日）、周期建模暂停（只标「暂停」、不写原因）、
-/// 实验定案日。高原与夏令时是 T15 的标签，合入后在 `labelSegments` 里接。只取与窗相交的；渲染用键（`detailKey`）在
+/// 实验定案日、高原与时钟拨动（阶段 7 Task 15 的标签，经 `labelSegments`）。只取与窗相交的；渲染用键（`detailKey`）在
 /// `ReportCopy` 的 `series.annotation.<kind>`，不存文字。顺序：起始日升序，同日按 `AnnotationKind` 的声明顺序，再按 id。纯函数。
 public enum SeriesAnnotator {
 
@@ -16,6 +16,13 @@ public enum SeriesAnnotator {
         }
         for segment in labelSegments(inputs.nights, label: .travel) where segment.overlaps(days) {
             result.append(annotation(.travel, segment))
+        }
+        // 阶段 7 Task 15 的两个标签。
+        for segment in labelSegments(inputs.nights, label: .altitude) where segment.overlaps(days) {
+            result.append(annotation(.altitude, segment))
+        }
+        for segment in labelSegments(inputs.nights, label: .clockShift) where segment.overlaps(days) {
+            result.append(annotation(.clockShift, segment))
         }
         for segment in inputs.userTagged where segment.overlaps(days) {
             result.append(annotation(.feelingUnwell, segment))

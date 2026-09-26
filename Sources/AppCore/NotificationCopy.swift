@@ -169,6 +169,9 @@ public enum NotificationCopy {
         case .luteal: LocalizedCopy(en: "the luteal phase of your cycle", zhHans: "月经周期的黄体期")
         case .exogenous: LocalizedCopy(en: "a one-night outside factor, such as alcohol", zhHans: "单夜外因（如饮酒）")
         case .transientImmune: LocalizedCopy(en: "a short-lived immune response, such as after a vaccine", zhHans: "短暂的免疫反应（如疫苗）")
+        case .altitude: LocalizedCopy(en: "being at high altitude", zhHans: "在高原")
+        case .clockShift: LocalizedCopy(en: "a clock change, such as daylight saving time", zhHans: "时钟拨动（如夏令时）")
+        case .feelingUnwell: LocalizedCopy(en: "feeling unwell, as you marked", zhHans: "你标了身体不适")
         case nil: LocalizedCopy(en: "a change in routine", zhHans: "作息变化")
         }
     }

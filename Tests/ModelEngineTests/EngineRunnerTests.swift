@@ -1103,8 +1103,9 @@ struct EngineRunnerTests {
 
     @Test("Runner 常量：剔除集合 = R0 五标签（含 2.1.0 的 LUTEAL）∪ {EXOGENOUS, TRANSIENT_IMMUNE}，门控主通道 sleepRHR，长期层四特征固定顺序（2.11.0 的 ln rMSSD 在末尾），区间 90%")
     func runnerConstants() {
+        // 阶段 7 Task 15：R0 集合加 ALTITUDE、CLOCK_SHIFT，另剔除 FEELING_UNWELL。
         #expect(EngineParameters.Runner.calibrationExcludedLabels
-                == [.travel, .training, .late, .weekend, .luteal, .exogenous, .transientImmune])
+                == [.travel, .training, .late, .weekend, .luteal, .altitude, .clockShift, .exogenous, .transientImmune, .feelingUnwell])
         #expect(EngineParameters.Runner.calibrationExcludedLabels.isSuperset(of: EngineParameters.AcuteRules.contextLabels))
         // R-14-3：运行时只剔除 EXOGENOUS / TRANSIENT_IMMUNE，R0 四标签夜照常喂、阈值 ×1.5
         #expect(EngineParameters.Runner.cusumExcludedLabels == [.exogenous, .transientImmune])

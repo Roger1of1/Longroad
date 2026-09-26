@@ -623,7 +623,7 @@ struct RobustBaselineTests {
 
     @Test("本任务裁定的基线常量与 R-7-1 / R-7-2 一致")
     func constantsMatchRulings() {
-        #expect(EngineParameters.Baseline.excludedLabels == [.exogenous, .transientImmune, .travel])
+        #expect(EngineParameters.Baseline.excludedLabels == [.exogenous, .transientImmune, .travel, .altitude, .feelingUnwell])
         #expect(EngineParameters.Baseline.skinTempTrendMinimumValidNights == 14)
         // 趋势门槛与基线门槛是两个量（R-1-3 把后者改为 10）
         #expect(EngineParameters.Baseline.skinTempTrendMinimumValidNights > EngineParameters.Baseline.minimumValidNights)

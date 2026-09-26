@@ -7,13 +7,15 @@ public enum EverydayReasonFinder {
     /// 晚锻炼：锻炼结束到入睡不到这么久。
     public static let lateWorkoutWindow: TimeInterval = 3 * 3_600
 
-    /// - `labels`：当夜有效标签（TRAVEL、LATE、TRAINING、LUTEAL；高原与夏令时等 T15）；
+    /// - `labels`：当夜有效标签（TRAVEL、ALTITUDE、CLOCK_SHIFT、LATE、TRAINING、LUTEAL）；
     /// - `isHotNight`：当夜急性判定为 R4 热夜；
     /// - `lateWorkout`：锻炼结束到当夜入睡 < 3 小时（`isLateWorkout`）；
     /// - `loggedAlcohol`：导入的 journal 答了饮酒「是」。
     public static func reasons(labels: Set<ContextLabel>, isHotNight: Bool, lateWorkout: Bool, loggedAlcohol: Bool) -> [EverydayReason] {
         var found: Set<EverydayReason> = []
         if labels.contains(.travel) { found.insert(.travel) }
+        if labels.contains(.altitude) { found.insert(.altitude) }
+        if labels.contains(.clockShift) { found.insert(.clockShift) }
         if lateWorkout { found.insert(.lateWorkout) }
         if labels.contains(.training) { found.insert(.hardTrainingDay) }
         if isHotNight { found.insert(.warmNight) }

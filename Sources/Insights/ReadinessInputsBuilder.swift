@@ -72,7 +72,7 @@ public enum ReadinessInputsBuilder {
     /// - `latestCheckIn`：这份报告醒来那天最后一条有效打卡（`FeelCheckInRules`），感觉在低档（1、2，`FeelAgreementClassifier.band`）→ 打卡；
     /// - `userMarkedUnwell`：报告的「身体不适」标记（`OffSignalSummary.userMarkedUnwell`，T15 之前恒 false）；
     /// - `loggedAlcohol` / `loggedLateCaffeine`：导入的 journal 在**前一个周期**（昨天白天到入睡）答了「是」——没导入、没答、答「否」都不出现；
-    /// - `labels`：当夜的有效标签，TRAVEL → 出行（高原、夏令时的标签随 T15 进 `ContextLabel`，之前没有来源）。
+    /// - `labels`：当夜的有效标签，TRAVEL → 出行；ALTITUDE → 高原、CLOCK_SHIFT → 时钟拨动（阶段 7 Task 15）。
     public static func logged(
         latestCheckIn: FeelCheckIn?, userMarkedUnwell: Bool, loggedAlcohol: Bool, loggedLateCaffeine: Bool, labels: Set<ContextLabel>
     ) -> [ContributorSignal] {
@@ -82,6 +82,8 @@ public enum ReadinessInputsBuilder {
         if loggedAlcohol { signals.append(.loggedAlcohol) }
         if loggedLateCaffeine { signals.append(.loggedLateCaffeine) }
         if labels.contains(.travel) { signals.append(.travel) }
+        if labels.contains(.altitude) { signals.append(.altitude) }
+        if labels.contains(.clockShift) { signals.append(.clockShift) }
         return signals
     }
 

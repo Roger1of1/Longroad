@@ -27,7 +27,9 @@ public enum OffSignalAssembler {
         let result = OffSignalGrader.grade(
             tonight: OffSignalNight(output: output, revised: revised), history: history, settings: settings
         )
-        guard result.grade != .none else { return OffSignalGrader.summary(result, reasons: [], userMarkedUnwell: false) }
+        // 身体不适（阶段 7 Task 15）：当夜带 FEELING_UNWELL（用户标签覆盖的夜）。
+        let unwell = output.labels.contains(.feelingUnwell)
+        guard result.grade != .none else { return OffSignalGrader.summary(result, reasons: [], userMarkedUnwell: unwell) }
         let labels = output.labels.union(relabels[t].map { [$0] } ?? [])
         let alcohol = JournalAlignment.answers(.alcohol, tags: journalTags, cycles: cycles)
         let reasons = EverydayReasonFinder.reasons(
@@ -36,7 +38,7 @@ public enum OffSignalAssembler {
             lateWorkout: EverydayReasonFinder.isLateWorkout(workoutEnds: workouts.map(\.end), sleepOnset: mainSleep?.start),
             loggedAlcohol: previousRowCycleIDs.contains { alcohol[$0.rawValue] == true }
         )
-        return OffSignalGrader.summary(result, reasons: reasons, userMarkedUnwell: false)
+        return OffSignalGrader.summary(result, reasons: reasons, userMarkedUnwell: unwell)
     }
 
     /// 目标行之前两行的周期号（前一行在前；占位行的周期号不在库里，配不到 journal）：按 `FeatureRowBuilder` 同一规则建行。

@@ -37,7 +37,8 @@ extension EngineParameters {
         /// LUTEAL 是阶段 3 Task 2 的裁定追加（规格 7.1 只列前四个）：黄体期 RHR +2.7–3.9 bpm 与 R0 四标签同量级，
         /// 同相位夜不足 10、分层基线退回标准窗时靠它把确认层阈值 ×1.5、当夜不单独触发；校准残差同样剔除
         ///（`Runner.calibrationExcludedLabels` 由本集合派生）。录入 2026-09-18，ModelEngine 2.1.0。
-        public static let contextLabels: Set<ContextLabel> = [.travel, .training, .late, .weekend, .luteal]
+        /// 阶段 7 Task 15：加 ALTITUDE（×1.5）与 CLOCK_SHIFT（×1.25），倍数表在 `EngineParameters.Labels`。
+        public static let contextLabels: Set<ContextLabel> = [.travel, .training, .late, .weekend, .luteal, .altitude, .clockShift]
         /// R1 / R2 / R4 共用：RHR_z ≥ 2 视为升高。
         public static let rhrZTrigger: Double = 2.0
         /// R1 / R4 共用：ln rMSSD_z ≤ −2 视为下降。

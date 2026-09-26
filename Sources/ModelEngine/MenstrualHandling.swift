@@ -34,8 +34,8 @@ public enum MenstrualHandling: String, Sendable, Hashable, CaseIterable {
         lutealInR0 ? EngineParameters.AcuteRules.contextLabels : EngineParameters.AcuteRules.contextLabels.subtracting([.luteal])
     }
 
-    /// 校准残差剔除的标签：R0 集合 ∪ EXOGENOUS ∪ TRANSIENT_IMMUNE（`EngineParameters.Runner.calibrationExcludedLabels` 的同一派生）。
+    /// 校准残差剔除的标签：R0 集合 ∪ EXOGENOUS ∪ TRANSIENT_IMMUNE ∪ FEELING_UNWELL（`EngineParameters.Runner.calibrationExcludedLabels` 的同一派生）。
     public var calibrationExcludedLabels: Set<ContextLabel> {
-        r0Labels.union([.exogenous, .transientImmune])
+        r0Labels.union([.exogenous, .transientImmune, .feelingUnwell])
     }
 }

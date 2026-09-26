@@ -153,7 +153,7 @@ struct EngineParametersTests {
         #expect(P.SWC.kiviniemiWindowCycles == 10)
         #expect(P.SWC.kiviniemiSDMultiplier == 1)
         #expect(P.SWC.kiviniemiDeclineDays == 2)
-        #expect(P.SWC.excludedLabels == [.exogenous, .travel, .transientImmune])
+        #expect(P.SWC.excludedLabels == [.exogenous, .travel, .transientImmune, .altitude, .feelingUnwell])
         // 规格 5.5：TRAINING / LATE / WEEKEND 不在剔除之列
         #expect(P.SWC.excludedLabels.isDisjoint(with: [.training, .late, .weekend]))
     }
@@ -175,7 +175,7 @@ struct EngineParametersTests {
     func acuteRules() {
         #expect(P.AcuteRules.contextThresholdMultiplier == 1.5)
         // 阶段 3 Task 2（2.1.0）：LUTEAL 追加进 R0 集合（裁定，规格 7.1 只列前四个）。
-        #expect(P.AcuteRules.contextLabels == [.travel, .training, .late, .weekend, .luteal])
+        #expect(P.AcuteRules.contextLabels == [.travel, .training, .late, .weekend, .luteal, .altitude, .clockShift])
         #expect(P.AcuteRules.rhrZTrigger == 2)
         #expect(P.AcuteRules.lnRMSSDZTrigger == -2)
         #expect(P.AcuteRules.exogenousRespiratoryZCeiling == 1.5)

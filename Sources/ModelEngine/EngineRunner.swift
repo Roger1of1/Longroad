@@ -939,7 +939,14 @@ public enum EngineRunner {
                   })
             else { continue }
             let clipped = clippedForPhiEstimate(z)
-            pool.append(labels.isDisjoint(with: EngineParameters.AcuteRules.contextLabels) ? clipped : clipped / r0Scale)
+            // R0 夜按当夜的倍数缩放（阶段 7 Task 15：CLOCK_SHIFT 只 ×1.25）；倍数 1.5 的夜恰好除以 `r0Scale`，与 2.15.0 逐位相同。
+            guard let multiplier = EngineParameters.Labels.thresholdMultiplier(
+                labels: labels, r0Labels: EngineParameters.AcuteRules.contextLabels
+            ) else {
+                pool.append(clipped)
+                continue
+            }
+            pool.append(clipped / (multiplier / EngineParameters.AcuteRules.contextThresholdMultiplier * r0Scale))
         }
         return pool
     }
