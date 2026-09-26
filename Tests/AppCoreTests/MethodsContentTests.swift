@@ -71,6 +71,12 @@ struct MethodsContentTests {
         #expect(["饮酒", "旅行", "大强度训练", "疫苗", "月经周期", "卧室过热"].allSatisfy { benign.contains($0) })
         #expect(benign.contains("120 晚"), "ARL 按实现写出（`EngineParameters.CUSUM.targetARL0Days`），不再指向内部规格")
         #expect(try body(.forecastModel).contains("不是测量"))
+        // 阶段 7 Task 26：运动分两类、慢性睡眠欠账、打卡并入、30 条启用、记分卡照直说。
+        let forecast = try body(.forecastModel)
+        for fact in ["60 分钟以上", "4–5 区累计 10 分钟以上", "醒着超过 16 小时", "大约一周淡去", "一键打卡", "攒够 30 条", "攒够 20 条评分", "照直说"] {
+            #expect(forecast.contains(fact), "精神预报段缺「\(fact)」")
+        }
+        #expect(!forecast.contains("40 条"), "阶段 4 的 40 条已改为 30 条")
         #expect(try body(.experimentPower).contains("关掉自评"))
         #expect(try body(.experimentPower).contains("兜底自动收尾"))
         // 阶段 4 Task 10：功效按置信序列（Task 9 的功效表）、56 天门槛、连续两周同号才定案、一年回表、用户覆盖优先。

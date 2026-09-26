@@ -1,20 +1,25 @@
 import Foundation
+import Insights
 import os
 import SceneEngine
 import Storage
 import VitalsCore
 
-/// 精神预报的自评校准（规格 10.3「校准」；阶段 4 计划 Task 11）：`WeeklyJobRunner` 每 4 周（`everyWeeks`）在那周第一次结算成功后调它。
+/// 精神预报的标签校准与记分卡（规格 10.3「校准」；阶段 4 计划 Task 11；阶段 7 Task 26，裁定 R-P7-32、R-P7-F5、R-P7-F6）：
+/// `WeeklyJobRunner` 每 4 周（`everyWeeks`）在那周第一次结算成功后调它。
 ///
 /// 一次运行（第 w 周）：
-/// 1. 截止 = 第 w 周周一 00:00（与实验周分析同一个周起点，`ExperimentAnalysisJob.weekStart`）。只读 `[截止 − 26 周, 截止)` 内
-///    记录的 `forecastLabel` 事件（解不开的跳过并记日志），校准的 `now` 也取截止——结果只取决于库里的数据与周序号，同一库同一周
-///    重跑逐位相同，与哪一刻跑无关。截止之后才点的自评（参考时刻在截止之前）留给下一轮。
-/// 2. `ForecastCalibrator.step`：距上次 < 4 周或有效标签 < 40 条 → 什么也不写（状态逐位不变，个人参数与规格初值或上次结果相同）。
-/// 3. 跑了：先落一条 `forecastCalibration`（detail = 运行记录，挂在最新结算的周期上，记录时刻取注入的 `now`），再存个人参数
+/// 1. 截止 = 第 w 周周一 00:00（与实验周分析同一个周起点，`ExperimentAnalysisJob.weekStart`）。标签 = `[截止 − 26 周, 截止)` 内记录的
+///    会话自评（`forecastLabel`）∪ 感觉打卡（`forecastCheckInLabel`，同一当地日同一时段只留最后记录的一条——R-P7-40 的「后写覆盖前写」，
+///    `checkInLabels`）；解不开的跳过并记日志。校准与记分卡的 `now` 都取截止——结果只取决于库里的数据与周序号，同一库同一周重跑逐位相同，
+///    与哪一刻跑无关。截止之后才落的标签（参考时刻在截止之前）留给下一轮。
+/// 2. 记分卡（`ForecastScorecard.evaluate`，每条标签按它当时生效的个人参数重算——参数轨迹来自库里全部 `forecastCalibration` 运行记录）：
+///    可评分的标签 ≥ 20 条才落一条 `forecastScorecard` 事件；同一截止已经落过就不再落。与校准跑不跑无关。
+/// 3. `ForecastCalibrator.step`：距上次 < 4 周或有效标签 < 30 条 → 不改状态（个人参数与规格初值或上次结果相同）。
+/// 4. 跑了：先落一条 `forecastCalibration`（detail = 运行记录，挂在最新结算的周期上，记录时刻取注入的 `now`），再存个人参数
 ///    （`"forecast.calibration"`）。任何一步失败都抛出——运行器不记本周，下次结算补跑。
 ///
-/// 幂等：状态存入后同一周重跑，`lastRunAt` 就是截止，距上次 0 天，不跑。事件落库后、状态存入前进程被杀，补跑会把同一轮
+/// 幂等：状态存入后同一周重跑，`lastRunAt` 就是截止，距上次 0 天，不跑；记分卡按截止去重。事件落库后、状态存入前进程被杀，补跑会把同一轮
 ///（逐位相同的）运行再记一条，参数不会多挪一格（状态没存，补跑从同一个旧状态出发）。
 public struct ForecastCalibrationJob: WeeklyJob {
     public static let jobID = "forecastCalibration"
@@ -43,15 +48,16 @@ public struct ForecastCalibrationJob: WeeklyJob {
             throw ExperimentAnalysisJob.WeekStartUnavailable(weekIndex: weekIndex)
         }
         let state = ForecastCalibrationState.load(from: defaults)
-        let windowStart = cutoff.addingTimeInterval(-Double(ForecastCalibrator.labelWindowWeeks) * Self.secondsPerWeek)
-        let events = try await store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind, from: windowStart, to: cutoff)
-        let labels = events.compactMap(Self.decode)
+        let labels = try await Self.labels(store: store, before: cutoff)
+        let cycleID = try await store.latestSettlement()?.cycleID ?? ""
+
+        try await recordScorecard(labels: labels, cutoff: cutoff, cycleID: cycleID)
+
         let (next, run) = ForecastCalibrator.step(state: state, labels: labels, now: cutoff)
         guard let run else {
-            Self.logger.info("精神预报校准第 \(weekIndex, privacy: .public) 周不跑（距上次不足 4 周或有效标签不足 40 条；窗内 \(labels.count, privacy: .public) 条）")
+            Self.logger.info("精神预报校准第 \(weekIndex, privacy: .public) 周不跑（距上次不足 4 周或有效标签不足 30 条；窗内 \(labels.count, privacy: .public) 条）")
             return
         }
-        let cycleID = try await store.latestSettlement()?.cycleID ?? ""
         try await store.appendEvent(
             cycleID: cycleID, kind: AppCoreConstants.ForecastCalibration.runEventKind,
             detail: try CanonicalJSON.encode(run), at: now()
@@ -62,11 +68,75 @@ public struct ForecastCalibrationJob: WeeklyJob {
         }
     }
 
+    // MARK: - 标签
+
+    /// `[截止 − 26 周, 截止)` 内记录的全部标签：会话自评全留，打卡按 `checkInLabels` 去掉同时段被覆盖的；按（参考时刻、评分）排好。
+    static func labels(store: VitalsStore, before cutoff: Date) async throws -> [ForecastLabel] {
+        let windowStart = cutoff.addingTimeInterval(-Double(ForecastCalibrator.labelWindowWeeks) * secondsPerWeek)
+        let sessions = try await store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind, from: windowStart, to: cutoff)
+            .compactMap { decode($0) }
+        let checkIns = try await store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, from: windowStart, to: cutoff)
+            .compactMap { event in decode(event).map { (label: $0, recordedAt: event.recordedAt) } }
+        return (sessions + checkInLabels(checkIns)).sorted(by: isEarlier)
+    }
+
+    /// 打卡标签的同时段覆盖（R-P7-F5，与 R-P7-40 同一口径）：同一当地日（打卡自己的时区 = 标签输入的 `timezoneOffset`）同一时段
+    ///（`FeelCheckInRules.slot`：< 12:00 早、< 18:00 午、其余晚）只留记录时刻最晚的一条（再按参考时刻、评分）。改口的那一下替掉手滑的前一下，
+    /// 一个时段不因多点几下而多算几条。结果与输入顺序无关。
+    static func checkInLabels(_ checkIns: [(label: ForecastLabel, recordedAt: Date)]) -> [ForecastLabel] {
+        var latest: [String: (label: ForecastLabel, recordedAt: Date)] = [:]
+        for entry in checkIns {
+            let offset = entry.label.inputs.timezoneOffset
+            let day = LocalDay(date: entry.label.referenceTime, calendar: Calendar.deterministic(offset: offset))
+            let slot = FeelCheckInRules.slot(recordedAt: entry.label.referenceTime, timezoneOffset: offset)
+            let key = "\(day.dayNumber).\(slot.rawValue)"
+            if let existing = latest[key], !isLater(entry, than: existing) { continue }
+            latest[key] = entry
+        }
+        return latest.keys.sorted().compactMap { latest[$0]?.label }
+    }
+
+    private static func isLater(
+        _ lhs: (label: ForecastLabel, recordedAt: Date), than rhs: (label: ForecastLabel, recordedAt: Date)
+    ) -> Bool {
+        if lhs.recordedAt != rhs.recordedAt { return lhs.recordedAt > rhs.recordedAt }
+        if lhs.label.referenceTime != rhs.label.referenceTime { return lhs.label.referenceTime > rhs.label.referenceTime }
+        return lhs.label.rating > rhs.label.rating
+    }
+
+    private static func isEarlier(_ lhs: ForecastLabel, _ rhs: ForecastLabel) -> Bool {
+        if lhs.referenceTime != rhs.referenceTime { return lhs.referenceTime < rhs.referenceTime }
+        return lhs.rating < rhs.rating
+    }
+
+    // MARK: - 记分卡
+
+    /// 类型注释第 2 条。参数轨迹 = 库里全部 `forecastCalibration` 运行记录（每 4 周至多一条，读全表）。
+    private func recordScorecard(labels: [ForecastLabel], cutoff: Date, cycleID: String) async throws {
+        let existing = try await store.events(kind: ForecastScorecard.eventKind)
+            .compactMap { try? CanonicalJSON.decode(ForecastScorecard.self, from: $0.detail) }
+        guard !existing.contains(where: { $0.evaluatedAt == cutoff }) else { return }
+        let runs = try await store.events(kind: AppCoreConstants.ForecastCalibration.runEventKind)
+            .compactMap { try? CanonicalJSON.decode(ForecastCalibrationRun.self, from: $0.detail) }
+        guard let scorecard = ForecastScorecard.evaluate(labels: labels, runs: runs, now: cutoff) else {
+            Self.logger.info("精神预报记分卡不出（可评分的标签不足 20 条；窗内 \(labels.count, privacy: .public) 条）")
+            return
+        }
+        try await store.appendEvent(cycleID: cycleID, kind: ForecastScorecard.eventKind, detail: try CanonicalJSON.encode(scorecard), at: now())
+    }
+
+    /// 库里最新的记分卡（按评分截止；没有或解不开为 nil）。方法页与 `lr-inspect` 读它。
+    public static func latestScorecard(store: VitalsStore) async throws -> ForecastScorecard? {
+        try await store.events(kind: ForecastScorecard.eventKind)
+            .compactMap { try? CanonicalJSON.decode(ForecastScorecard.self, from: $0.detail) }
+            .max { $0.evaluatedAt < $1.evaluatedAt }
+    }
+
     private static func decode(_ event: EventLogSnapshot) -> ForecastLabel? {
         do {
             return try CanonicalJSON.decode(ForecastLabel.self, from: event.detail)
         } catch {
-            logger.error("forecastLabel 事件解不开，这一轮跳过它：\(String(describing: error), privacy: .public)")
+            logger.error("\(event.kind, privacy: .public) 事件解不开，这一轮跳过它：\(String(describing: error), privacy: .public)")
             return nil
         }
     }

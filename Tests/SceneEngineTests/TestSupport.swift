@@ -19,21 +19,24 @@ enum GoldenDay {
     }
 
     /// 起床钟点 `wakeHour` 的 `nights` 个规律周期（前一日 wakeHour + 16 h 就寝、当日 wakeHour 起床），最后一夜只睡 `lastNightHours`
-    ///（晚睡：就寝推迟，起床不变），可加一段小睡与运动结束时刻。`habitualWakeHour` 默认与 `wakeHour` 相同。
+    ///（晚睡：就寝推迟，起床不变），可加一段小睡与运动结束时刻（及其类别，阶段 7 Task 26；nil = 一般锻炼）。
+    /// `earlierNightHours` 是最后一夜之前各夜的在床时长（缺省 8 h：每段清醒 16 h，没有慢性睡眠债）。`habitualWakeHour` 默认与 `wakeHour` 相同。
     static func inputs(
         wakeHour: Double = 7,
         habitualWakeHour: Double? = nil,
         lastNightHours: Double = 8,
+        earlierNightHours: Double = 8,
         nights: Int = 7,
         nap: SleepEpisode? = nil,
         workoutEnd: Date? = nil,
+        workoutIntensity: WorkoutIntensity? = nil,
         skippingNightEndingOnDay skipped: Int? = nil,
         usesSteadyStateStart: Bool = false
     ) -> ForecastInputs {
         var episodes: [SleepEpisode] = []
         for endDay in (-(nights - 1))...0 {
             if endDay == skipped { continue }
-            let hours = endDay == 0 ? lastNightHours : 8
+            let hours = endDay == 0 ? lastNightHours : earlierNightHours
             let end = at(day: endDay, hour: wakeHour)
             episodes.append(SleepEpisode(start: end.addingTimeInterval(-hours * 3_600), end: end))
         }
@@ -44,6 +47,7 @@ enum GoldenDay {
             wakeTime: at(day: 0, hour: wakeHour),
             habitualWakeSecondsOfDay: (habitualWakeHour ?? wakeHour) * 3_600,
             lastWorkoutEnd: workoutEnd,
+            lastWorkoutIntensity: workoutIntensity,
             timezoneOffset: offset,
             usesSteadyStateStart: usesSteadyStateStart
         )

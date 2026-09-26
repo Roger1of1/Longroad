@@ -37,7 +37,8 @@ struct AppStateBackupTests {
             var parameters = ForecastParameters.initial
             parameters.theta += 0.05
             parameters.a12 -= 0.02
-            parameters.e0 += 0.05
+            parameters.e0General -= 0.05
+            parameters.sleepDebtKappa = 0.012
             return ForecastCalibrationState(parameters: parameters, lastRunAt: Fixture.at(day: -10, hour: 0))
         }
         static let readiness: Set<NotificationLayer> = [.longTerm, .behavior]

@@ -207,8 +207,8 @@ enum ForecastCalibration {
 
     // MARK: - 扫描
 
-    /// 任务点名的五类常量：θ、h、A₁₂、W₀、τ（τ_r、τ_d、τ_W 各扫一遍）。一次只动一个，其余取规格初值。
-    /// θ 与 A₁₂ 用阶段 4 校准网格（`SceneConstants.Forecast.Calibration`），其余在初值两侧取几档。
+    /// 任务点名的五类常量：θ、h、A₁₂、W₀、τ（τ_r、τ_d、τ_W 各扫一遍），加阶段 7 Task 26 的慢性睡眠债 κ。一次只动一个，其余取规格初值。
+    /// θ、A₁₂、κ 用校准网格（`SceneConstants.Forecast.Calibration`），其余在初值两侧取几档。
     static var sweepParameters: [SweepParameter] {
         let initial = ForecastParameters.initial
         let calibration = SceneConstants.Forecast.Calibration.self
@@ -226,6 +226,11 @@ enum ForecastCalibration {
             SweepParameter(name: "τ_r（小时）", values: [14, 16, 18.2, 20, 22], current: initial.tauRiseHours, digits: 1, apply: { $0.tauRiseHours = $1 }),
             SweepParameter(name: "τ_d（小时）", values: [3.2, 3.7, 4.2, 4.7, 5.2], current: initial.tauDecayHours, digits: 1, apply: { $0.tauDecayHours = $1 }),
             SweepParameter(name: "τ_W（小时）", values: [0.25, 0.5, 1.0], current: initial.tauWHours, digits: 2, apply: { $0.tauWHours = $1 }),
+            // 阶段 7 Task 26：慢性睡眠债 κ（校准网格 {0, 0.003, 0.006, 0.012}）；0 = 没有 D 项（3.4.0 的模型）。
+            SweepParameter(
+                name: "κ（慢性睡眠债）", values: calibration.kappaGrid, current: initial.sleepDebtKappa, digits: 3,
+                apply: { $0.sleepDebtKappa = $1 }
+            ),
         ]
     }
 

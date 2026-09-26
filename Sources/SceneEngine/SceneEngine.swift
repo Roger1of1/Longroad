@@ -11,8 +11,12 @@ import Foundation
 /// 3.4.0（阶段 7 Task 7，裁定 R-P7-33）：拄杖阈值 +4 / 收杖 +3.5 → +5 / +4.5，与身体年龄呈现类别的「±4 持平」对齐；用户关闭身体年龄
 ///（`SettlementFacts.bodyAgeOptOut`）时体型锁持平（`lockedBody`）、不画年龄的线稿、不透明度全实、年龄行空。平滑 Δ 不在 [4, 5) 的体型与
 /// 3.3.0 逐位相同（只有 `sceneVersion` 不同）。
+/// 3.5.0（阶段 7 Task 26，裁定 R-P7-32、R-P7-F1…F6；审计第 9 项、缺陷 15）：精神预报的运动项分两类——长（≥ 60 分钟）或高强度
+///（zone 4–5 ≥ 10 分钟）锻炼 E₀ 固定 +0.20，一般锻炼 E₀ 初值 0、校准网格 [−0.2, 0.4]（可学成提神）；加慢性睡眠债项 κ·D（近 14 天
+/// 清醒超过 16 h 的部分按 7 天漏积，κ 0.006）；校准四维（θ、A₁₂、一般 E₀、κ）、标签并入感觉打卡、≥ 30 条启用；记分卡对照两个基线。
+/// 无运动（或一般锻炼、E₀ 为 0）且每段清醒 ≤ 16 h 的输入上 R 与时刻表与 3.4.0 逐位相同。
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.4.0"
+    public static let version = "3.5.0"
 }
