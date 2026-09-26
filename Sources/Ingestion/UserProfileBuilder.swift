@@ -43,6 +43,16 @@ public enum UserProfileBuilder {
         reading == true
     }
 
+    /// 档案周期长（阶段 7 Task 12，R-P7-17）：经期起点（`HealthKitSource.menstrualPeriodStarts` 的合并口径）相邻间隔里落在
+    /// `menstrualCycleLengthRange` 的算「已登记周期」；≥ 3 个 → 它们的中位；有起点但不足 3 个 → 规格 5.1 默认 28 天
+    ///（`EngineParameters.FeatureModel.defaultMenstrualCycleLengthDays`：有记录就有周期项，周期长待攒够再用个人的）；没有起点 → nil（无记录）。
+    /// 之前取 HealthKit「周期开始」元数据样本、≥ 2 个起点就取间隔中位，与引擎锚点的起点口径（按记录日合并）不是同一套，这里统一到后者。
+    public static func menstrualCycleLengthDays(periodStarts: [Date]) -> Double? {
+        guard !periodStarts.isEmpty else { return nil }
+        let model = CycleModel(periodStarts: periodStarts, fallbackCycleLengthDays: nil)
+        return model.medianCycleLength ?? EngineParameters.FeatureModel.defaultMenstrualCycleLengthDays
+    }
+
     /// sex 或 dob 缺失 → nil（组合根显示「请在健康 app 设置生日与性别」，不用默认值冒充）。
     /// `ageYears` 传 `Double(整年)`；周期长度越出 `menstrualCycleLengthRange` 归 nil。
     public static func profile(

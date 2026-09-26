@@ -24,6 +24,10 @@ import Foundation
 ///   （15 天、61 天）；此后重置每天照做（幂等）但不再记。
 /// - `engine.hardwareChange`：本行是用户登记的 WHOOP 硬件更换后的第一行（`FeatureRow.hardwareChanged`，阶段 4 Task 4），
 ///   当天第 0 步已放宽五个 WHOOP 生理特征的水平过程噪声、重置急性检测器与 SWC 带（规格 5.7）。每个更换行记一次。
+/// - `menstrual.anchorStale`（阶段 7 Task 12，锚定相位规则、女性且档案有经期记录）：最近一次经期开始距当夜超过 60 天，相位未知
+///   （不打 LUTEAL、回归 Fourier 不贡献）——多半是停了登记。
+/// - `menstrual.gatedByStatus`（同上）：当夜落在生殖健康门控里（激素避孕、不规律的宫内节育器、妊娠、哺乳、产后，R-P7-18），不建周期；
+///   reason 写门控种类。Q2 未获批时读不到区间，这条不会出现（R-P7-G1）。
 /// - `cusum.secondaryGateUnassessable`：确认层确认成立，但当夜与前 2 夜呼吸率、皮温都没有基线 z（无基线或缺观测），
 ///   次要通道门无从打开、当夜不报红（ModelEngine 2.2.0；门被「证据不足」挡下只进 `DailyEngineOutput.cusumGateWithheld`，不记降级）。
 public struct Degradation: Sendable, Equatable, Codable {
@@ -112,6 +116,18 @@ extension Degradation {
         reason: "WHOOP 硬件更换（设置里登记的日期）：五个 WHOOP 生理特征水平过程噪声 ×10 持续 14 天，急性检测器与 SWC 带重置，"
             + "滞后基线与 SWC 带只取本夜及之后的夜（规格 5.7）"
     )
+
+    static let menstrualAnchorStale = Degradation(
+        key: "menstrual.anchorStale",
+        reason: "最近一次经期开始距当夜超过 \(EngineParameters.Menstrual.staleAnchorDays) 天：周期相位未知，不打 LUTEAL、周期项不贡献（R-P7-17）"
+    )
+
+    static func menstrualGatedByStatus(_ gate: ReproductiveGate) -> Degradation {
+        Degradation(
+            key: "menstrual.gatedByStatus",
+            reason: "生殖健康门控（\(gate.rawValue)）：当夜不建月经周期，不打 LUTEAL、周期项不贡献、不扣相位偏移（R-P7-18）"
+        )
+    }
 
     static func reset(_ kind: ResetKind, consecutiveMissingDays: Int) -> Degradation {
         Degradation(

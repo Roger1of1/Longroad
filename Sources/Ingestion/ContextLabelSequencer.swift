@@ -22,6 +22,8 @@ import VitalsCore
 ///   ⇔ D ∈ {周五, 周六}，与 2.3.0 逐日相同。区域是居住地，旅行不换表。
 /// - LUTEAL（阶段 3 Task 2）：传入 `anchor` 时，`anchor.isLuteal(at:)` 对这一夜的日历锚点（`FeatureRow.nightAnchorDate`，
 ///   R-1-13 规则 4：月经相位是夜间特征）为真就加 `.luteal`。锚点只给女性且有经期记录的用户构造，序列器不看档案。
+///   阶段 7 Task 12（R-P7-17）：传入 `cycle`（锚定相位规则）时改由 `cycle.phase(atNight:)` 判——黄体窗 = 预测下次前 13 夜与超期第 1–7 天，
+///   未知与门控的夜不打；`cycle` 非 nil 时 `anchor` 不看。
 ///
 /// 占位行（`FeatureRow.missing`）在返回值里没有键。
 public enum ContextLabelSequencer {
@@ -37,18 +39,19 @@ public enum ContextLabelSequencer {
     /// 中位入睡最少夜数。R-5-2。
     public static let bedtimeMedianMinimumCount: Int = EngineParameters.Covariates.bedtimeMedianMinimumCount
 
-    /// `rows` 是 `FeatureRowBuilder.rows(… labels: [:])` 的第一遍产出（下标已连续）。`anchor` 为 nil 时不打 LUTEAL。
+    /// `rows` 是 `FeatureRowBuilder.rows(… labels: [:])` 的第一遍产出（下标已连续）。`anchor` 与 `cycle` 都为 nil 时不打 LUTEAL。
     public static func labels(
         cycles: [CycleRecord],
         sleeps: [SleepRecord],
         recoveries: [CycleID: RecoveryRecord],
         rows: [FeatureRow],
         anchor: MenstrualAnchor? = nil,
+        cycle: CycleModel? = nil,
         holidays: HolidayCalendar = .weekdayOnly
     ) -> [CycleID: Set<ContextLabel>] {
         labels(
             cycles: cycles, mainSleeps: MainSleepIndex(sleeps: sleeps), recoveries: recoveries,
-            rows: rows, anchor: anchor, holidays: holidays
+            rows: rows, anchor: anchor, cycle: cycle, holidays: holidays
         )
     }
 
@@ -59,6 +62,7 @@ public enum ContextLabelSequencer {
         recoveries: [CycleID: RecoveryRecord],
         rows: [FeatureRow],
         anchor: MenstrualAnchor? = nil,
+        cycle cycleModel: CycleModel? = nil,
         holidays: HolidayCalendar = .weekdayOnly
     ) -> [CycleID: Set<ContextLabel>] {
         let cyclesByID = Dictionary(
@@ -98,7 +102,11 @@ public enum ContextLabelSequencer {
                 nextDayIsRestDay: isRestDay(dayAfter: anchorDate, holidays: holidays, calendar: calendar)
             )
             var labels = ContextLabeler.labels(inputs)
-            if let anchor, anchor.isLuteal(at: anchorDate) {
+            if let cycleModel {
+                if cycleModel.phase(at: anchorDate).isLuteal {
+                    labels.insert(.luteal)
+                }
+            } else if let anchor, anchor.isLuteal(at: anchorDate) {
                 labels.insert(.luteal)
             }
             result[cycle.cycleID] = labels
