@@ -68,7 +68,35 @@ public enum LongTermChangeTest {
         sampleCount56Days: Int,
         dayIndex: Int,
         credibleLevel: Double = EngineParameters.LongTerm.credibleLevel,
-        magnitudeGate: LongTermTrendSettings.MagnitudeGate = .mdcAndMCID
+        magnitudeGate: LongTermTrendSettings.MagnitudeGate = .mdcAndMCID,
+        method: LongTermInferenceMethod? = nil
+    ) -> LongTermFinding? {
+        guard degreesOfFreedom > 0 else { return nil }
+        guard slope.isFinite, slopeVariance.isFinite, slopeVariance >= 0 else { return nil }
+
+        // 5. 56 天累计变化及其后验 SD（线性变换：Var(h·β) = h²·Var(β)）。
+        //    56 = `LongTerm.cumulativeWindowDays`（规格 7.2），Task 4 的斜率先验 SD = 水平 SD / 56 用的是同一个常量。
+        let horizon = Double(P.cumulativeWindowDays)
+        return evaluateChange(
+            key: key, change: horizon * slope, changeSD: horizon * slopeVariance.squareRoot(), degreesOfFreedom: degreesOfFreedom,
+            sampleCount56Days: sampleCount56Days, dayIndex: dayIndex, credibleLevel: credibleLevel, magnitudeGate: magnitudeGate,
+            method: method, kind: nil
+        )
+    }
+
+    /// 三道门的判定本体（阶段 7 Task 17 从上面拆出，数值逐位不变）：给定变化量 Δ̂ 与它的 SD、自由度。8 周变化由斜率 × 56 来；
+    /// 同比（`YearOverYear`）直接给两段均值之差（`kind = .yearOverYear`）。`method` / `kind` 为 nil 时发现与 2.16.0 逐字节相同。
+    public static func evaluateChange(
+        key: FeatureKey,
+        change cumulativeChange: Double,
+        changeSD cumulativeSD: Double,
+        degreesOfFreedom: Double,
+        sampleCount56Days: Int,
+        dayIndex: Int,
+        credibleLevel: Double = EngineParameters.LongTerm.credibleLevel,
+        magnitudeGate: LongTermTrendSettings.MagnitudeGate = .mdcAndMCID,
+        method: LongTermInferenceMethod? = nil,
+        kind: LongTermFindingKind? = nil
     ) -> LongTermFinding? {
         guard degreesOfFreedom > 0 else { return nil }
 
@@ -81,13 +109,7 @@ public enum LongTermChangeTest {
         // 4. 样本门槛与周折算（R-12-1，按特征）。不过门就不评估，不钳制。
         guard let weeklySamples = effectiveWeeklySampleCount(key: key, sampleCount56Days: sampleCount56Days)
         else { return nil }
-        guard slope.isFinite, slopeVariance.isFinite, slopeVariance >= 0 else { return nil }
-
-        // 5. 56 天累计变化及其后验 SD（线性变换：Var(h·β) = h²·Var(β)）。
-        //    56 = `LongTerm.cumulativeWindowDays`（规格 7.2），Task 4 的斜率先验 SD = 水平 SD / 56 用的是同一个常量。
-        let horizon = Double(P.cumulativeWindowDays)
-        let cumulativeChange = horizon * slope
-        let cumulativeSD = horizon * slopeVariance.squareRoot()
+        guard cumulativeChange.isFinite, cumulativeSD.isFinite, cumulativeSD >= 0 else { return nil }
 
         // 6. 可信区间：斜率边缘后验是自由度 n_t 的 Student-t，取 0.5 + 水平 / 2 分位（规格 7.2「90% 可信区间不含 0」，90% → 0.95）。
         //    df 很小时（冷启动末期 n_t ≈ 4–10）比正态宽得多，这是刻意的。
@@ -124,7 +146,9 @@ public enum LongTermChangeTest {
             isImprovement: isImprovement,
             exceedsMDC: exceedsMDC,
             exceedsMCID: exceedsMCID,
-            evaluatedAtDay: dayIndex)
+            evaluatedAtDay: dayIndex,
+            method: method,
+            kind: kind)
     }
 
     /// R-12-1：按特征的样本门槛与 n_week 折算。返回 nil = 门槛不过，不评估。

@@ -24,6 +24,8 @@ public enum EngineRunner {
     /// `tuning`：急性层 A3 的变体（阶段 7 Task 10，`AcuteTuning`）。生产调用方不传，取 `.production`；别的值只给回放实验室的预注册网格与测试。
     /// `cycle`：月经周期模型（阶段 7 Task 12），存进快照；锚定相位规则下的相位来源（旧规则读 `anchor`，见 `MenstrualTuning.PhaseRule`）。
     /// `menstrual`：月经处理（相位规则、Fourier 形式、黄体期扣法）；生产调用方不传，取 `.production`；别的值只给回放实验室的 V 表网格与测试。
+    /// `longTermInference`：长期层推断（阶段 7 Task 17，`LongTermInferenceSettings`）；生产调用方不传，取 `.production`（现行 DLM 后验、
+    /// 不做同比，与 2.16.0 逐位相同）；别的值只给回放实验室的 AC 表与测试。
     public static func replay(
         rows: [FeatureRow],
         profile: UserProfile,
@@ -34,12 +36,14 @@ public enum EngineRunner {
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
         longTermTrend: LongTermTrendSettings = .production,
         tuning: AcuteTuning = .production,
-        menstrual: MenstrualTuning = .production
+        menstrual: MenstrualTuning = .production,
+        longTermInference: LongTermInferenceSettings = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var memo = CalibrationMemo()
         return replay(
             rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor, cycle: cycle,
-            memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend, tuning: tuning, menstrual: menstrual
+            memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend, tuning: tuning, menstrual: menstrual,
+            longTermInference: longTermInference
         )
     }
 
@@ -56,7 +60,8 @@ public enum EngineRunner {
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
         longTermTrend: LongTermTrendSettings = .production,
         tuning: AcuteTuning = .production,
-        menstrual: MenstrualTuning = .production
+        menstrual: MenstrualTuning = .production,
+        longTermInference: LongTermInferenceSettings = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor, cycleModel: cycle
@@ -71,7 +76,7 @@ public enum EngineRunner {
         for t in rows.indices {
             outputs.append(advance(
                 &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays,
-                longTermTrend: longTermTrend, tuning: tuning, menstrual: menstrual
+                longTermTrend: longTermTrend, tuning: tuning, menstrual: menstrual, longTermInference: longTermInference
             ))
         }
         return (snapshot: snapshot, outputs: outputs)
@@ -85,12 +90,13 @@ public enum EngineRunner {
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
         longTermTrend: LongTermTrendSettings = .production,
         tuning: AcuteTuning = .production,
-        menstrual: MenstrualTuning = .production
+        menstrual: MenstrualTuning = .production,
+        longTermInference: LongTermInferenceSettings = .production
     ) -> DailyEngineOutput {
         var memo = CalibrationMemo()
         return advance(
             &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend,
-            tuning: tuning, menstrual: menstrual
+            tuning: tuning, menstrual: menstrual, longTermInference: longTermInference
         )
     }
 
@@ -100,7 +106,8 @@ public enum EngineRunner {
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
         longTermTrend: LongTermTrendSettings = .production,
         tuning: AcuteTuning = .production,
-        menstrual: MenstrualTuning = .production
+        menstrual: MenstrualTuning = .production,
+        longTermInference: LongTermInferenceSettings = .production
     ) -> DailyEngineOutput {
         var context = EngineRunContext(
             profile: snapshot.profile, discountSelection: snapshot.discountSelection,
@@ -108,7 +115,7 @@ public enum EngineRunner {
         )
         return advance(
             &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays,
-            longTermTrend: longTermTrend, tuning: tuning, menstrual: menstrual
+            longTermTrend: longTermTrend, tuning: tuning, menstrual: menstrual, longTermInference: longTermInference
         )
     }
 
@@ -126,7 +133,8 @@ public enum EngineRunner {
         levelFreezeCapDays: Int?,
         longTermTrend: LongTermTrendSettings = .production,
         tuning: AcuteTuning = .production,
-        menstrual: MenstrualTuning = .production
+        menstrual: MenstrualTuning = .production,
+        longTermInference: LongTermInferenceSettings = .production
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
@@ -419,6 +427,19 @@ public enum EngineRunner {
             // 妊娠 / 哺乳 / 产后门控（R-P7-18）：睡眠 RHR 与 ln rMSSD 的长期层不评估（孕期 RHR 渐进升高不是「变差」）。
             let pregnancyGated = menstrual.phaseRule == .anchoredCycle
                 && (snapshot.cycleModel?.isPregnancyRelatedGate(at: CycleModel.nightDate(of: row)) ?? false)
+            // 阶段 7 Task 17：C1 / C2 与同比要逐行的协变量（与第 2 步同一个构建器、同一条相位规则；当夜直接用第 2 步的）。
+            func regressorsAt(_ s: Int) -> Regressors {
+                if s == t { return regressors }
+                switch menstrual.phaseRule {
+                case .legacyModulo:
+                    return CovariateBuilder.regressors(rows: rows, at: s, profile: profile, anchor: snapshot.anchor)
+                case .anchoredCycle:
+                    return CovariateBuilder.regressors(rows: rows, at: s, profile: profile, cycle: snapshot.cycleModel)
+                }
+            }
+            let yearOverYearDue = longTermInference.yearOverYear && longTermDue
+                && daysSinceFirstScored >= EngineParameters.LongTermInference.yearOverYearStartDays
+                && !yearOverYearBlocked(rows: rows, at: t, snapshot: snapshot, menstrual: menstrual)
             for key in Runner.longTermKeys {
                 if pregnancyGated, key == .sleepRHR || key == .lnRMSSD { continue }
                 let state: DLMState
@@ -440,18 +461,61 @@ public enum EngineRunner {
                     credibleLevel = EngineParameters.LongTerm.credibleLevel
                     magnitudeGate = .mdcAndMCID
                 }
-                if let finding = LongTermChangeTest.evaluate(
-                    key: key,
-                    state: state,
-                    spec: spec,
-                    sampleCount56Days: longTermSampleCount(
-                        key: key, rows: rows, at: t, todayRow: todayRow, relabels: snapshot.relabels
-                    ),
-                    dayIndex: t,
-                    credibleLevel: credibleLevel,
-                    magnitudeGate: magnitudeGate
-                ) {
+                func adjusted(_ days: ClosedRange<Int>) -> [AdjustedResidualSeries.Point] {
+                    AdjustedResidualSeries.points(
+                        key: key, rows: rows, days: days, evaluationDay: t, todayRow: todayRow, relabels: snapshot.relabels,
+                        state: state, spec: spec, regressorsAt: regressorsAt
+                    )
+                }
+                let window = (t - (EngineParameters.LongTerm.cumulativeWindowDays - 1))...t
+                let finding: LongTermFinding?
+                switch longTermInference.method {
+                case .dlmPosterior:
+                    finding = LongTermChangeTest.evaluate(
+                        key: key,
+                        state: state,
+                        spec: spec,
+                        sampleCount56Days: longTermSampleCount(
+                            key: key, rows: rows, at: t, todayRow: todayRow, relabels: snapshot.relabels
+                        ),
+                        dayIndex: t,
+                        credibleLevel: credibleLevel,
+                        magnitudeGate: magnitudeGate
+                    )
+                case .hacOLS, .ar1GLS:
+                    // 阶段 7 Task 17：56 天调整后序列的 HAC OLS / AR(1) GLS 斜率；样本门按入滤波的夜数（计划 T17「56 天内 ≥ 32 个」）。
+                    let points = adjusted(window)
+                    let estimate: (slope: Double, variance: Double, df: Double)?
+                    if longTermInference.method == .hacOLS {
+                        estimate = HACSlope.estimate(points).map { ($0.slope, $0.variance, $0.degreesOfFreedom) }
+                    } else {
+                        estimate = AR1GLSSlope.estimate(points).map { ($0.slope, $0.variance, $0.degreesOfFreedom) }
+                    }
+                    finding = estimate.flatMap { estimate in
+                        LongTermChangeTest.evaluate(
+                            key: key, slope: estimate.slope, slopeVariance: estimate.variance, degreesOfFreedom: estimate.df,
+                            sampleCount56Days: points.count, dayIndex: t, credibleLevel: credibleLevel, magnitudeGate: magnitudeGate,
+                            method: longTermInference.method
+                        )
+                    }
+                }
+                if let finding {
                     longTermFindings.append(finding)
+                }
+                // 同比（阶段 7 Task 17）：整体评估日、首个打分日 + 365 + 56 天起；两段用同一个评估日状态调整。
+                if yearOverYearDue {
+                    let lag = EngineParameters.LongTermInference.yearOverYearLagDays
+                    let recent = adjusted(window)
+                    let past = adjusted((window.lowerBound - lag)...(window.upperBound - lag))
+                    if let estimate = YearOverYear.estimate(recent: recent, past: past),
+                       let yearOverYear = LongTermChangeTest.evaluateChange(
+                           key: key, change: estimate.difference, changeSD: estimate.variance.squareRoot(),
+                           degreesOfFreedom: estimate.degreesOfFreedom, sampleCount56Days: recent.count, dayIndex: t,
+                           credibleLevel: credibleLevel, magnitudeGate: magnitudeGate, method: longTermInference.method,
+                           kind: .yearOverYear
+                       ) {
+                        longTermFindings.append(yearOverYear)
+                    }
                 }
             }
             if longTermDue {
@@ -580,6 +644,24 @@ public enum EngineRunner {
         key: FeatureKey, rows: [FeatureRow], at t: Int, todayLabels: Set<ContextLabel>, relabels: [Int: ContextLabel]
     ) -> Int {
         longTermSampleCount(key: key, rows: rows, at: t, todayRow: rows[t].adding(labels: todayLabels), relabels: relabels)
+    }
+
+    /// 同比这次不评估（阶段 7 Task 17，计划 T17「同比」）：两段之间（去年同期那段的起点到今天）有硬件更换登记，或两段里有一夜落在
+    /// 妊娠 / 哺乳 / 产后门控里（锚定规则下；旧规则没有门控）。
+    private static func yearOverYearBlocked(
+        rows: [FeatureRow], at t: Int, snapshot: EngineSnapshot, menstrual: MenstrualTuning
+    ) -> Bool {
+        let span = EngineParameters.LongTermInference.yearOverYearLagDays + EngineParameters.LongTerm.cumulativeWindowDays - 1
+        let start = max(0, t - span)
+        guard start < t else { return true }
+        if rows[(start + 1)...t].contains(where: \.hardwareChanged) { return true }
+        guard menstrual.phaseRule == .anchoredCycle, let cycle = snapshot.cycleModel else { return false }
+        let window = EngineParameters.LongTerm.cumulativeWindowDays
+        let lag = EngineParameters.LongTermInference.yearOverYearLagDays
+        let days = Array((t - window + 1)...t) + Array((t - lag - window + 1)...(t - lag))
+        return days.contains { s in
+            rows.indices.contains(s) && cycle.isPregnancyRelatedGate(at: CycleModel.nightDate(of: rows[s]))
+        }
     }
 
     // MARK: - 私有：确认层次要通道门（规格 7.1，ModelEngine 2.2.0；2.3.0 起 R4 热夜的皮温不算）

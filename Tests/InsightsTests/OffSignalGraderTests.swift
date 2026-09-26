@@ -31,10 +31,10 @@ struct OffSignalGraderTests {
         #expect(OffSignalGrader.grade(tonight: night(12), history: [night(10, red: true, revoked: true)]).grade == .none)
     }
 
-    @Test("生产（只给 likely）：黄、门、两通道都不出 possible；六格下各自出 possible，来源按判定顺序")
+    @Test("只给 likely（Insights 1.0.0 的生产）：黄、门、两通道都不出 possible；六格下各自出 possible，来源按判定顺序")
     func possibleSources() {
         let yellow = night(5, yellow: true)
-        #expect(OffSignalGrader.grade(tonight: yellow, history: []).grade == .none, "生产设置不给 possible")
+        #expect(OffSignalGrader.grade(tonight: yellow, history: [], settings: .likelyOnly).grade == .none, "只给 likely 时不给 possible")
         #expect(OffSignalGrader.grade(tonight: yellow, history: [], settings: Self.strict).cause == .yellow)
         #expect(OffSignalGrader.grade(tonight: night(5, gate: true), history: [], settings: Self.strict).cause == .gateWithheld)
         let two = night(5, z: [.sleepRHR: 2.3, .respiratoryRate: 2.1])
@@ -75,7 +75,7 @@ struct OffSignalGraderTests {
         #expect(Self.loose < Self.strict)
         #expect(Self.strict < OffSignalSettings(threshold: 2.25, consecutive: .anyChannel))
         #expect(grid.max() == OffSignalSettings(threshold: 2.5, consecutive: .sameChannel))
-        #expect(!OffSignalSettings.production.givesPossible)
+        #expect(!OffSignalSettings.likelyOnly.givesPossible)
         #expect(Set(grid.map(\.label)).count == 6)
     }
 
@@ -116,6 +116,18 @@ struct OffSignalGraderTests {
         #expect(ignored < OffSignalSettings(threshold: 2.75, consecutive: .anyChannel, gate: .onsetOnly), "θ 先比")
         #expect(OffSignalSettings(threshold: 2.5, consecutive: .anyChannel, gate: .ignored) < onset, "再比连续规则")
         #expect(Set(grid).isDisjoint(with: OffSignalSettings.grid), "与第一次的六格不重")
+    }
+
+    @Test("生产（Insights 1.1.0，R-P7-E46）：θ 2.75 · 任意通道 · 门不算——黄出 possible；门扣住本身不出；两通道 z 2.8 出、2.7 不出；前一行换了通道也算连续")
+    func productionIsSecondPassCell() {
+        #expect(OffSignalSettings.production == OffSignalSettings(threshold: 2.75, consecutive: .anyChannel, gate: .ignored))
+        #expect(OffSignalSettings.secondGrid.contains(OffSignalSettings.production))
+        #expect(OffSignalGrader.grade(tonight: night(5, yellow: true), history: []).cause == .yellow)
+        #expect(OffSignalGrader.grade(tonight: night(5, gate: true), history: []).grade == .none)
+        #expect(OffSignalGrader.grade(tonight: night(5, z: [.sleepRHR: 2.8, .respiratoryRate: 2.8]), history: []).cause == .twoChannels)
+        #expect(OffSignalGrader.grade(tonight: night(5, z: [.sleepRHR: 2.7, .respiratoryRate: 2.7]), history: []).grade == .none)
+        let previous = night(4, z: [.respiratoryRate: 2.9])
+        #expect(OffSignalGrader.grade(tonight: night(5, z: [.sleepRHR: 2.8]), history: [previous]).cause == .consecutive)
     }
 
     @Test("摘要：none 不列原因；≥ possible 列测到或记下的，都没有给通用句；对齐恒 true")

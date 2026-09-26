@@ -56,17 +56,17 @@ public struct OffSignalCounts: Sendable, Equatable {
     public var displayChangedShare: Double? { tierDays > 0 ? Double(displayChangedDays) / Double(tierDays) : nil }
 }
 
-/// Y 表（一个用户）：生产设置（只给 likely）、预注册六格与第二次口径的二十格（Y3，裁定 R-P7-E46）各一份。需要 WHOOP 口径的空跑与急性注入跑；
+/// Y 表（一个用户）：只给 likely（`likelyOnly`，Insights 1.0.0 的生产）、预注册六格与第二次口径的二十格（Y3，裁定 R-P7-E46）各一份。需要 WHOOP 口径的空跑与急性注入跑；
 /// 阶段 6 人群或缺场景时为空。
 public struct OffSignalTally: Sendable, Equatable {
     public var points: [OffSignalSettings: OffSignalCounts] = [:]
 
     public init() {}
 
-    /// Y 表的行：生产（只给 likely）在前，其后是预注册六格。
-    public static let settings: [OffSignalSettings] = [.production] + OffSignalSettings.grid
+    /// Y 表的行：只给 likely 在前，其后是预注册六格。
+    public static let settings: [OffSignalSettings] = [.likelyOnly] + OffSignalSettings.grid
 
-    /// 全部要数的设置：Y 表的行 + 第二次口径的二十格（Y3 的行，生产在前）。
+    /// 全部要数的设置：Y 表的行 + 第二次口径的二十格（Y3 的行，只给 likely 在前；生产 = 其中 θ 2.75 · 任意通道 · 门不算那一格）。
     public static let allSettings: [OffSignalSettings] = settings + OffSignalSettings.secondGrid
 
     public init(traces: [ReplayScenario: UserRunTrace]) {

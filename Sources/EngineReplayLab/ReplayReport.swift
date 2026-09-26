@@ -109,6 +109,10 @@ public enum ReplayReport {
         case p7OffSignal2Holdout
         /// 第 30b 节的新种子子表（`--off-signal-2 --preset fresh`，种子 20261001–03）。
         case p7OffSignal2Fresh
+        /// 第 32 节（阶段 7 Task 17，执行口径见计划 T17、裁定 R-P7-H9）：长期层推断的 AC 表——调参种子；`--long-term-inference`。
+        case p7LongTermInference
+        /// 第 32 节的留出子表（`--long-term-inference --preset holdout --selected C<n>`）。
+        case p7LongTermInferenceHoldout
 
         public var beginMarker: String {
             switch self {
@@ -156,6 +160,8 @@ public enum ReplayReport {
             case .p7OffSignal2: "<!-- replay-results-p7-21b:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7OffSignal2Holdout: "<!-- replay-results-p7-21b-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7OffSignal2Fresh: "<!-- replay-results-p7-21b-fresh:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7LongTermInference: "<!-- replay-results-p7-17:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7LongTermInferenceHoldout: "<!-- replay-results-p7-17-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -205,6 +211,8 @@ public enum ReplayReport {
             case .p7OffSignal2: "<!-- replay-results-p7-21b:end -->"
             case .p7OffSignal2Holdout: "<!-- replay-results-p7-21b-holdout:end -->"
             case .p7OffSignal2Fresh: "<!-- replay-results-p7-21b-fresh:end -->"
+            case .p7LongTermInference: "<!-- replay-results-p7-17:end -->"
+            case .p7LongTermInferenceHoldout: "<!-- replay-results-p7-17-holdout:end -->"
             }
         }
 
@@ -258,6 +266,8 @@ public enum ReplayReport {
             case .p7OffSignal2: "30b."
             case .p7OffSignal2Holdout: "30bh."
             case .p7OffSignal2Fresh: "30bf."
+            case .p7LongTermInference: "32."
+            case .p7LongTermInferenceHoldout: "32h."
             }
         }
     }

@@ -13,7 +13,7 @@ struct OffSignalTallyTests {
 
     private static let seed: UInt64 = 20_260_923
 
-    @Test("缩小版回放：七行都有；likely 与红事件期逐日一致；生产设置没有 possible；最松的格 possible 与早期命中都不少于最严的；Y / Y2 都出")
+    @Test("缩小版回放：七行都有；likely 与红事件期逐日一致；只给 likely 那一行没有 possible；最松的格 possible 与早期命中都不少于最严的；Y / Y2 都出")
     func smallRun() {
         let configuration = ReplayConfiguration(
             populationSeeds: [Self.seed], usersPerSeed: SlowTests.scale(quick: 2, full: 6), dayRange: 380...390,
@@ -26,14 +26,14 @@ struct OffSignalTallyTests {
             #expect(counts.likelyMismatchDays == 0, "\(settings.label)")
             #expect(counts.cusumDays > 0)
         }
-        let production = tally.points[.production] ?? OffSignalCounts()
-        #expect(production.possibleDays == 0)
+        let likelyOnly = tally.points[.likelyOnly] ?? OffSignalCounts()
+        #expect(likelyOnly.possibleDays == 0)
         let loosest = tally.points[OffSignalSettings(threshold: 2.0, consecutive: .anyChannel)] ?? OffSignalCounts()
         let strictest = tally.points[OffSignalSettings(threshold: 2.5, consecutive: .sameChannel)] ?? OffSignalCounts()
         #expect(loosest.possibleDays >= strictest.possibleDays)
         #expect(loosest.infectionEarlyHits >= strictest.infectionEarlyHits)
         #expect(loosest.infectionClusters == strictest.infectionClusters)
-        #expect(production.likelyDays == loosest.likelyDays, "likely 不随设置变")
+        #expect(likelyOnly.likelyDays == loosest.likelyDays, "likely 不随设置变")
         let report = ReplayReport.offSignalMarkdown(results, command: "test", section: .p7OffSignal)
         #expect(report.contains("### 30.Y. ") && report.contains("### 30.Y2. "))
         #expect(!report.contains("门不算"), "第一次的表只列第一次的格")

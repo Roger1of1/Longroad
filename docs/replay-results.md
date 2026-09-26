@@ -8266,3 +8266,21 @@ W = WHOOP 口径，A = 同一批人只戴 Apple Watch。硬预算（计划第 6.
 <!-- replay-results-p7-21b-fresh:begin 本段由 EngineReplayCLI 生成，勿手改 -->
 （待跑）
 <!-- replay-results-p7-21b-fresh:end -->
+
+## 32. 长期层推断：HAC / AR(1) GLS 与同比（阶段 7 Task 17，执行口径见计划 T17、裁定 R-P7-H9；`--long-term-inference`）
+
+预注册原文见计划 Task 17「执行口径」（2026-09-26 提交，先于任何 T17 回放）。还没跑：等 macOS 验证恢复（`docs/progress.md` 阻断 B6）后派 `replay`，
+`replay_args` = `--long-term-inference --preset full --output docs/replay-results.md`，再按 32.AC2 选中的候选跑
+`--long-term-inference --preset holdout --selected C<n> --output docs/replay-results.md`（选中 C0 就不用跑留出）。
+
+### 32.1 调参种子
+
+<!-- replay-results-p7-17:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-17:end -->
+
+### 32.2 留出种子
+
+<!-- replay-results-p7-17-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-17-holdout:end -->

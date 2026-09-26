@@ -131,7 +131,8 @@ public enum UserReplay {
         menstrual: MenstrualTuning? = nil,
         reproductiveStatus: ReproductiveStatusCoverage = .unavailable,
         labels labelSettings: LabelSettings = .legacy,
-        unwellTags: [UnwellTag] = []
+        unwellTags: [UnwellTag] = [],
+        longTermInference: LongTermInferenceSettings = .production
     ) -> UserRunTrace {
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
         // 阶段 7 人群：白天零步心率与心肺通道只写进 Apple 记录的非引擎字段（Apple 日间 RHR、心率桶、`SyntheticAppleDay`），引擎输入不变。
@@ -251,13 +252,15 @@ public enum UserReplay {
                             restored = EngineRunner.replay(
                                 rows: Array(relabeled[..<affected]), profile: profile, seed: seed,
                                 calibrationSimulations: calibrationSimulations, cycle: today, memo: &memo,
-                                levelFreezeCapDays: capDays, longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning
+                                levelFreezeCapDays: capDays, longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning,
+                                longTermInference: longTermInference
                             ).snapshot
                         }
                         for k in affected..<t {
                             _ = EngineRunner.advance(
                                 &restored, rows: relabeled, at: k, memo: &memo, levelFreezeCapDays: capDays,
-                                longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning
+                                longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning,
+                                longTermInference: longTermInference
                             )
                             recent[k] = restored
                         }
@@ -288,13 +291,15 @@ public enum UserReplay {
                         restored = EngineRunner.replay(
                             rows: Array(known[..<earliest]), profile: profile, seed: seed, calibrationSimulations: calibrationSimulations,
                             anchor: currentAnchor, cycle: currentCycle, memo: &memo, levelFreezeCapDays: capDays,
-                            longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning
+                            longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning,
+                            longTermInference: longTermInference
                         ).snapshot
                     }
                     for k in earliest..<t {
                         _ = EngineRunner.advance(
                             &restored, rows: known, at: k, memo: &memo, levelFreezeCapDays: capDays,
-                            longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning
+                            longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning,
+                            longTermInference: longTermInference
                         )
                         recent[k] = restored
                     }
@@ -319,7 +324,8 @@ public enum UserReplay {
 
             let output = EngineRunner.advance(
                 &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: capDays, longTermTrend: trendSettings,
-                tuning: acuteTuning, menstrual: menstrualTuning
+                tuning: acuteTuning, menstrual: menstrualTuning,
+                longTermInference: longTermInference
             )
             if anchored || labelSettings.altitude != nil {
                 recent[t] = snapshot

@@ -19,6 +19,10 @@ public struct LongTermFinding: Sendable, Equatable, Codable {
     public let exceedsMCID: Bool
     /// 评估发生的周期序号（`EngineRunner` 的 dayIndex）。
     public let evaluatedAtDay: Int
+    /// 推断方法（阶段 7 Task 17）：nil = 现行 DLM 后验（`dlmPosterior`）——编码缺键，2.16.0 及以前的发现逐字节不变、旧 JSON 解出 nil。
+    public let method: LongTermInferenceMethod?
+    /// 种类（阶段 7 Task 17）：nil = 8 周累计变化（`eightWeek`）；同比为 `.yearOverYear`（`cumulativeChange` 是近 56 天对去年同期的差）。
+    public let kind: LongTermFindingKind?
 
     /// 契约修订 1：public memberwise init，供 Task 14 / Storage / Ingestion 的测试构造预期值。
     public init(
@@ -28,7 +32,9 @@ public struct LongTermFinding: Sendable, Equatable, Codable {
         isImprovement: Bool,
         exceedsMDC: Bool,
         exceedsMCID: Bool,
-        evaluatedAtDay: Int
+        evaluatedAtDay: Int,
+        method: LongTermInferenceMethod? = nil,
+        kind: LongTermFindingKind? = nil
     ) {
         self.key = key
         self.cumulativeChange = cumulativeChange
@@ -37,5 +43,10 @@ public struct LongTermFinding: Sendable, Equatable, Codable {
         self.exceedsMDC = exceedsMDC
         self.exceedsMCID = exceedsMCID
         self.evaluatedAtDay = evaluatedAtDay
+        self.method = method
+        self.kind = kind
     }
+
+    /// 同比发现（`kind == .yearOverYear`）。
+    public var isYearOverYear: Bool { kind == .yearOverYear }
 }

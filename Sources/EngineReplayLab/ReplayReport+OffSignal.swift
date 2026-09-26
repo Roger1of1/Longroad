@@ -37,7 +37,7 @@ extension ReplayReport {
         let tally = results.offSignals
         let out = runInfo(results, command: command)
             + "### Y3. T21 第二次口径：门只算起始夜或不算、θ 到 3.0 的二十格（计划 T21「第二次口径」、裁定 R-P7-E46）\n\n"
-            + offSignalTable(tally, settings: [.production] + OffSignalSettings.secondGrid)
+            + offSignalTable(tally, settings: [.likelyOnly] + OffSignalSettings.secondGrid)
             + "### Y4. T21 第二次口径的判定\n\n"
             + offSignalVerdictTable(tally, isHoldout: isConfirmation, grid: OffSignalSettings.secondGrid, secondPass: true)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
@@ -69,7 +69,7 @@ extension ReplayReport {
             + "WHOOP 口径（生产引擎）。空跑的天数只数确认层激活的天（与红色事件率同一分母）；likely = [t − 6, t] 内有未撤销的确认红（与急性推送同一件事），"
             + "「一致」= 与按定义独立算的红事件期逐日相同。显示档改变 = 有生产档位的天里，possible 把 Go 收成 Steady、likely 改成 Recover 的天"
             + "（不计置信）。早期命中 = 感染簇首夜与次夜里有一夜 ≥ possible；全簇命中看簇窗（首夜到末夜 + 2 夜）；疫苗簇只报告。"
-            + "「只给 likely」是 Y 表选格之前的生产设置，也是不采纳时的退路。\n\n"
+            + "「只给 likely」是 Y 表选格之前（Insights 1.0.0）的生产设置，也是不采纳时的退路。\n\n"
     }
 
     /// 一张网格的判定（缺省第一次的六格，顺序同 `OffSignalSettings.grid`；第二次口径传 `secondGrid`）。
