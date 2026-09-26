@@ -30,6 +30,8 @@ import Foundation
 // --menstrual-grid（阶段 7 Task 12）：V 表的预注册网格（第 21 节 21.G.）——现行对照 V0、四个候选 M1–M4（新相位 × 四种黄体期处理，
 // 生殖区间没读到）与 Q2 假设 Q1–Q4（只报告），调参种子上选、留出种子上原样重跑；只跑空跑与急性注入。--preset 只决定规模
 //（full = 调参 + 留出两组完整版、smoke = 缩小版的两组种子）；--no-what-if 不跑 Q1–Q4。
+// --menstrual-grid-2（阶段 7 Task 12 第二次预注册，裁定 R-P7-M13）：V0 + Q1–Q4（读得到健康 app 记录）× 两档记录比例（0.5、1.0），
+// 选择种子 20261004–06 上选、确认种子 20261007–09 上确认，写第 21 节 21.Q.；只跑空跑与急性注入。--preset full / smoke 同上。
 // --associations（阶段 7 Task 25）只跑空跑（不跑冻结上限的重跑），只写运行信息与 AA 表（真值 + 检验：掷币报出率、饮酒检出与偏差），
 // 嵌进第 28 节（`full` → 28.，`holdout` → 28h.；Mac 分支上是第 20 节，合入时重编）。
 // --off-signal（阶段 7 Task 21，执行口径见计划 T21、裁定 R-P7-E45）只跑空跑与急性注入，写「有点不对劲」的 Y 表（生产设置与预注册六格）与判定，
@@ -56,6 +58,10 @@ if arguments.contains("--acute-round4") {
 }
 if arguments.contains("--menstrual-grid") {
     await runMenstrualGrid(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--menstrual-grid-2") {
+    await runMenstrualRecordsGrid(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -352,6 +358,55 @@ func runMenstrualGrid(arguments: [String]) async {
     do {
         let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
         try ReplayReport.embed(generated, into: existing, section: .p7MenstrualGrid).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
+}
+
+/// `--menstrual-grid-2`：T12 第二次预注册的网格（裁定 R-P7-M13）。
+func runMenstrualRecordsGrid(arguments: [String]) async {
+    var selection: ReplayConfiguration
+    var confirmation: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full":
+        selection = .menstrualSelection
+        confirmation = .menstrualConfirmation
+    case "smoke":
+        selection = .smoke
+        confirmation = .smoke
+        confirmation.populationSeeds = selection.populationSeeds.map { $0 + 3 }
+    case let other:
+        writeLine("--menstrual-grid-2 只接受 full、smoke（收到 \(other)）")
+        exit(2)
+    }
+    selection.scenarios = MenstrualRecordsGrid.scenarios
+    confirmation.scenarios = MenstrualRecordsGrid.scenarios
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        selection.usersPerSeed = users
+        confirmation.usersPerSeed = users
+    }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("月经网格（第二次预注册）：每人 \(MenstrualRecordsGrid.runsPerUser) 次整段重跑 × 两组各 \(selection.populationSeeds.count * selection.usersPerSeed) 人，"
+        + "校准 \(selection.calibrationSimulations) 条……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await MenstrualRecordsGrid.run(selection: selection, confirmation: confirmation) { label, done, all in
+        if done % 10 == 0 || done == all {
+            writeLine("  \(label) \(done)/\(all)")
+        }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.menstrualRecordsGrid(result, command: command)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: .p7MenstrualRecords).write(to: url, atomically: true, encoding: .utf8)
         writeLine("已写入 \(output)")
     } catch {
         writeLine("写入 \(output) 失败：\(error)")

@@ -96,6 +96,9 @@ public enum ReplayReport {
         case p7OffSignal
         /// 第 30 节的留出子表（`--preset holdout --off-signal`）。
         case p7OffSignalHoldout
+        /// 第 21 节 21.Q（阶段 7 Task 12 第二次预注册，裁定 R-P7-M13）：读得到健康 app 记录的 Q1–Q4 × 两档记录比例，选择种子上选、确认种子上确认；
+        /// `--menstrual-grid-2`。
+        case p7MenstrualRecords
 
         public var beginMarker: String {
             switch self {
@@ -137,6 +140,7 @@ public enum ReplayReport {
             case .p7AppleSlopeHoldout: "<!-- replay-results-p7-38-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7OffSignal: "<!-- replay-results-p7-21:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7OffSignalHoldout: "<!-- replay-results-p7-21-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7MenstrualRecords: "<!-- replay-results-p7-12-q:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -180,6 +184,7 @@ public enum ReplayReport {
             case .p7AppleSlopeHoldout: "<!-- replay-results-p7-38-holdout:end -->"
             case .p7OffSignal: "<!-- replay-results-p7-21:end -->"
             case .p7OffSignalHoldout: "<!-- replay-results-p7-21-holdout:end -->"
+            case .p7MenstrualRecords: "<!-- replay-results-p7-12-q:end -->"
             }
         }
 
@@ -227,6 +232,7 @@ public enum ReplayReport {
             case .p7AppleSlopeHoldout: "29h."
             case .p7OffSignal: "30."
             case .p7OffSignalHoldout: "30h."
+            case .p7MenstrualRecords: "21.Q."
             }
         }
     }

@@ -43,6 +43,10 @@ public struct ReplayConfiguration: Sendable, Equatable {
     /// T11 第四轮的新确认种子（裁定 R-P7-C12，回放第 20.3 节）：预注册时核过从没在任何预设、测试与回放里跑过；只确认、不选值。
     public static let freshSeeds: [UInt64] = [20_261_001, 20_261_002, 20_261_003]
 
+    /// T12 第二次预注册的选择种子与确认种子（裁定 R-P7-M13）：预注册时核过从没在任何预设、测试与回放里跑过。
+    public static let menstrualSelectionSeeds: [UInt64] = [20_261_004, 20_261_005, 20_261_006]
+    public static let menstrualConfirmationSeeds: [UInt64] = [20_261_007, 20_261_008, 20_261_009]
+
     /// 阶段 7 的完整版（第 16 节起的「现行」）：阶段 7 人群，3 个调参种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，
     /// 场景 = `rf3` 的全部 + 高原行与 WHOOP 读数阶跃（Task 2），确认层冻结上限的候选同 `rf3`；长期层 ln rMSSD 的网格
     ///（R-F3，已裁定维持 2.11.0）不再跑（裁定 R-P7-42）。
@@ -67,6 +71,19 @@ public struct ReplayConfiguration: Sendable, Equatable {
     public static let fresh: ReplayConfiguration = {
         var configuration = full
         configuration.populationSeeds = freshSeeds
+        return configuration
+    }()
+
+    /// T12 第二次预注册的选择组与确认组（裁定 R-P7-M13）：与 `full` 同构成、同规模，只换种子（网格只跑空跑与急性注入，由调用方收窄场景）。
+    public static let menstrualSelection: ReplayConfiguration = {
+        var configuration = full
+        configuration.populationSeeds = menstrualSelectionSeeds
+        return configuration
+    }()
+
+    public static let menstrualConfirmation: ReplayConfiguration = {
+        var configuration = full
+        configuration.populationSeeds = menstrualConfirmationSeeds
         return configuration
     }()
 

@@ -6496,6 +6496,15 @@ as-of，R-P7-M1）、Q2 未获批时的门控（宫内节育器规则对所有�
 
 <!-- replay-results-p7-12-grid:end -->
 
+### 21.Q 第二次预注册（读得到健康 app 记录，`--menstrual-grid-2`，选择种子 + 确认种子；裁定 R-P7-M13）
+
+预注册原文见计划 Task 12「第二次预注册」（2026-09-26 提交，先于这张网格的任何回放）。还没跑：等 macOS 验证恢复（`docs/progress.md` 阻断 B6）后派
+`replay`，`replay_args` = `--menstrual-grid-2 --preset full --output docs/replay-results.md`。
+
+<!-- replay-results-p7-12-q:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-12-q:end -->
+
 ## 22. 坡度档滞回：持续带位置（阶段 7 Task 16，裁定 R-P7-26、R-P7-27、R-P7-H1…H7；`ModelEngine` 2.13.0、`AgeEngine` 3.6.0）
 
 2026-09-25。计划 Task 16（B2 的「只在明确、持续的变化后才换档」，裁定 R-P7-26；C5 联合解读作实验室变体，R-P7-27）：SWC 状态加持续带位置，
