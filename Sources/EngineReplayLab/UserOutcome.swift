@@ -63,6 +63,10 @@ public struct UserOutcome: Sendable, Equatable {
     public let covariates: [ReplayScenario: CovariateTally]
     /// 坡度档的取档规则变体（阶段 7 Task 16 的 Z 表：滞回网格与 C5 的两个变体；只在阶段 7 人群里算）。
     public let tierPolicies: [TierPolicyVariant: TierPolicyOutcome]
+    /// Apple 单持的手表档（阶段 7 车道 I Task 29；配置里有 `.appleWatch` 口径时才有）。
+    public let appleDevice: AppleDeviceClass?
+    /// Apple 单持的覆盖（AI 表；空跑口径）。
+    public let appleCoverage: AppleCoverageTally
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -81,7 +85,8 @@ public struct UserOutcome: Sendable, Equatable {
         crossSource: CrossSourceTally = CrossSourceTally(),
         behaviorTruth: BehaviorTruthTally = BehaviorTruthTally(), acuteDiagnostics: AcuteDiagnostics = AcuteDiagnostics(),
         cardio: CardioTally = CardioTally(), covariates: [ReplayScenario: CovariateTally] = [:],
-        tierPolicies: [TierPolicyVariant: TierPolicyOutcome] = [:]
+        tierPolicies: [TierPolicyVariant: TierPolicyOutcome] = [:],
+        appleDevice: AppleDeviceClass? = nil, appleCoverage: AppleCoverageTally = AppleCoverageTally()
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -123,5 +128,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.cardio = cardio
         self.covariates = covariates
         self.tierPolicies = tierPolicies
+        self.appleDevice = appleDevice
+        self.appleCoverage = appleCoverage
     }
 }

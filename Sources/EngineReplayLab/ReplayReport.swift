@@ -53,6 +53,10 @@ public enum ReplayReport {
         case p7Hysteresis
         /// 第 22 节的留出子表（`--preset holdout`）。
         case p7HysteresisHoldout
+        /// 第 23 节（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（引擎未改）——调参种子；`--preset apple`。
+        case p7AppleCohort
+        /// 第 23 节的留出种子子表；`--preset apple-holdout`。
+        case p7AppleCohortHoldout
 
         public var beginMarker: String {
             switch self {
@@ -74,6 +78,8 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7Hysteresis: "<!-- replay-results-p7-16:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleCohort: "<!-- replay-results-p7-29:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleCohortHoldout: "<!-- replay-results-p7-29-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -97,6 +103,8 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:end -->"
             case .p7Hysteresis: "<!-- replay-results-p7-16:end -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:end -->"
+            case .p7AppleCohort: "<!-- replay-results-p7-29:end -->"
+            case .p7AppleCohortHoldout: "<!-- replay-results-p7-29-holdout:end -->"
             }
         }
 
@@ -124,6 +132,8 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "19h."
             case .p7Hysteresis: "22."
             case .p7HysteresisHoldout: "22h."
+            case .p7AppleCohort: "23."
+            case .p7AppleCohortHoldout: "23h."
             }
         }
     }

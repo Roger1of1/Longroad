@@ -1,0 +1,147 @@
+import Foundation
+import Ingestion
+import ModelEngine
+import Testing
+import TestSupport
+import VitalsCore
+@testable import EngineReplayLab
+
+/// 阶段 7 车道 I Task 29：只戴 Apple Watch 的成对队列（引擎未改）。结构性质与缩小版；完整规模的数在 `docs/replay-results.md` 第 23 节。
+@Suite("Apple 单持队列（车道 I Task 29）")
+struct AppleCohortTests {
+
+    private static let seed: UInt64 = 20_260_923
+
+    private func user(_ index: Int, days: Int = 420) -> SyntheticUser {
+        SyntheticUser.generate(populationSeed: Self.seed, userIndex: index, dayRange: days...days)
+    }
+
+    @Test("生理：Apple 口径与「RHR 不取整」逐夜只差 WHOOP 的缺失（SpO2 / 皮温），其余逐位相同")
+    func physiologyMatchesUnrounded() {
+        for index in 0..<4 {
+            let u = user(index)
+            let apple = PhysiologyModel.observe(user: u, effects: [], data: .appleWatch)
+            let unrounded = PhysiologyModel.observe(user: u, effects: [], data: .unroundedRHR)
+            #expect(apple.count == unrounded.count)
+            for (a, w) in zip(apple, unrounded) {
+                #expect(a.restingHeartRate == w.restingHeartRate)
+                #expect(a.hrvRMSSD == w.hrvRMSSD && a.respiratoryRate == w.respiratoryRate)
+                #expect(a.onset == w.onset && a.sleepEnd == w.sleepEnd && a.totalSleepMinutes == w.totalSleepMinutes)
+                #expect(a.spo2 != nil && a.skinTemp != nil)
+                if let spo2 = w.spo2 { #expect(a.spo2 == spo2) }
+            }
+        }
+    }
+
+    @Test("WHOOP 口径不受影响：生产口径的 RHR 仍取整")
+    func whoopVariantsUnchanged() {
+        let u = user(1)
+        let production = PhysiologyModel.observe(user: u, effects: [], data: .production)
+        let unrounded = PhysiologyModel.observe(user: u, effects: [], data: .unroundedRHR)
+        for (p, w) in zip(production, unrounded) {
+            #expect(p.restingHeartRate == w.restingHeartRate.rounded())
+        }
+    }
+
+    @Test("手表档：同一个人每次抽到同一只表；机型决定 RMSSD、腕温与 SpO2 有无")
+    func deviceProfileDeterministic() {
+        var seen: Set<AppleDeviceClass> = []
+        for index in 0..<60 {
+            let u = user(index, days: 60)
+            let profile = AppleDeviceProfile.sample(user: u)
+            #expect(profile == AppleDeviceProfile.sample(user: u))
+            #expect(AppleMeasurementParameters.wearRate.contains(profile.wearRate))
+            if !profile.deviceClass.hasSpO2 { #expect(!profile.spo2Readable) }
+            seen.insert(profile.deviceClass)
+        }
+        #expect(seen == Set(AppleDeviceClass.allCases))
+    }
+
+    @Test("读数：没戴的夜为 nil；只有 Series 12 有 RMSSD；腕温前 5 个戴表夜没有、SE 恒没有；两次生成逐位相同")
+    func readingsShape() throws {
+        for index in 0..<12 {
+            let u = user(index)
+            let observations = PhysiologyModel.observe(user: u, effects: [], data: .appleWatch)
+            let profile = AppleDeviceProfile.sample(user: u)
+            let readings = AppleReadingModel.readings(user: u, observations: observations, effects: [], profile: profile)
+            #expect(readings == AppleReadingModel.readings(user: u, observations: observations, effects: [], profile: profile))
+            let worn = readings.compactMap { $0 }
+            #expect(worn.count > readings.count / 3 && worn.count < readings.count)
+            #expect(worn.allSatisfy { ($0.rmssd != nil) == profile.deviceClass.hasRMSSD })
+            #expect(worn.prefix(AppleMeasurementParameters.wristTemperatureWarmupNights).allSatisfy { $0.wristTemperature == nil })
+            if profile.deviceClass.hasWristTemperature {
+                #expect(worn.dropFirst(AppleMeasurementParameters.wristTemperatureWarmupNights).allSatisfy { $0.wristTemperature != nil })
+            } else {
+                #expect(worn.allSatisfy { $0.wristTemperature == nil })
+            }
+            #expect(worn.allSatisfy { ($0.spo2 != nil) == profile.spo2Readable })
+            #expect(worn.allSatisfy { $0.sleepRHR == ($0.sleepRHR * 10).rounded() / 10 })
+        }
+    }
+
+    @Test("记录：周期号 aw-、没戴的夜不出周期、Apple 日聚合的键与窗、strain 恒 nil；经生产建行后有占位行")
+    func recordsShape() throws {
+        let u = user(2)
+        let observations = PhysiologyModel.observe(user: u, effects: [], data: .appleWatch)
+        let output = AppleRecordAssembler.assemble(user: u, observations: observations, effects: [])
+        let records = output.records
+        let worn = output.readings.compactMap { $0 }.count
+        #expect(!records.cycles.isEmpty && records.cycles.count <= worn)
+        #expect(records.cycles.allSatisfy { AppleNightRecord.isAppleNight($0.cycleID) && $0.strain == nil })
+        #expect(Set(records.appleDailies.keys) == Set(records.cycles.map(\.cycleID)))
+        #expect(records.appleDailies.values.allSatisfy { $0.coversSingleWakingDay })
+        #expect(records.nightByCycle.count == records.cycles.count)
+        let rows = UserReplay.rows(records: records, anchor: nil)
+        #expect(rows.contains { $0.cycleID.rawValue.hasPrefix(FeatureRowBuilder.missingCycleIDPrefix) })
+        #expect(rows.contains { $0.isScored })
+    }
+
+    @Test("急性簇前后强制戴着（与 WHOOP 口径一样量检出、不量缺失）")
+    func acuteClustersForceWear() {
+        let u = user(3, days: 700)
+        let effects = EffectSchedule.effects(for: .appleAcute, user: u)
+        let observations = PhysiologyModel.observe(user: u, effects: effects, data: .appleWatch)
+        let readings = AppleReadingModel.readings(
+            user: u, observations: observations, effects: effects, profile: AppleDeviceProfile.sample(user: u)
+        )
+        let forced = observations.indices.filter { EffectLoad(effects: effects, night: $0).forcesWorn }
+        #expect(!forced.isEmpty)
+        #expect(forced.allSatisfy { readings[$0] != nil })
+    }
+
+    @Test("现行（引擎未改）：Apple 口径没有 strain → 协变量建立不起来 → ln rMSSD 与睡眠 RHR 从不入滤波（T33 修）")
+    func currentEngineNeverFiltersHRV() {
+        var memo = CalibrationMemo()
+        let u = user(4, days: 300)
+        let trace = UserReplay.run(
+            user: u, scenario: .appleNull, effects: [], calibrationSimulations: 100, memo: &memo
+        )
+        #expect(!trace.days.isEmpty)
+        #expect(trace.days.allSatisfy { !$0.lnRMSSDUpdated && !$0.rhrUpdated })
+        #expect(trace.rows.allSatisfy { AppleNightRecord.isAppleNight($0.cycleID) || $0.cycleID.rawValue.hasPrefix("missing-") })
+    }
+
+    @Test("预设：apple 与 apple-holdout 只差种子；Apple 急性注入配 Apple 空跑")
+    func presets() {
+        #expect(ReplayConfiguration.apple.scenarios == [.null, .acute, .appleNull, .appleAcute].sorted())
+        #expect(ReplayConfiguration.apple.populationSeeds == ReplayConfiguration.tuningSeeds)
+        #expect(ReplayConfiguration.appleHoldout.populationSeeds == ReplayConfiguration.holdoutSeeds)
+        #expect(ReplayConfiguration.appleHoldout.scenarios == ReplayConfiguration.apple.scenarios)
+        #expect(ReplayScenario.appleAcute.pairedNull == .appleNull)
+        #expect(ReplayScenario.appleNull.title.contains("Apple Watch"))
+    }
+
+    @Test("缩小版成对回放：两口径都跑、手表档与覆盖入账、AG–AI 三张表都出；确定性")
+    func smallPairedRun() throws {
+        let configuration = ReplayConfiguration(
+            populationSeeds: [Self.seed], usersPerSeed: SlowTests.scale(quick: 2, full: 6), dayRange: 380...390,
+            calibrationSimulations: 100, scenarios: [.null, .acute, .appleNull, .appleAcute]
+        )
+        let results = ReplayLab.runSequentially(configuration)
+        #expect(results.outcomes.allSatisfy { $0.appleDevice != nil && $0.nullTallies[.appleNull] != nil })
+        #expect(results.appleCoverage.total.users == results.outcomes.count)
+        let markdown = ReplayReport.appleMarkdown(results, command: "test", section: .p7AppleCohort)
+        #expect(markdown.contains("### 23.AG.") && markdown.contains("### 23.AH.") && markdown.contains("### 23.AI."))
+        #expect(ReplayLab.runSequentially(configuration) == results)
+    }
+}

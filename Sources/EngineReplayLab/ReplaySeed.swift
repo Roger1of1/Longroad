@@ -39,6 +39,10 @@ public enum ReplaySeed {
         case altitude = 14
         /// WHOOP 睡眠 RHR 读数阶跃的开始夜（阶段 7 Task 2 的 `.whoopStep` 场景）。
         case whoopStep = 15
+        /// Apple 单持的手表档与人内设备常数（阶段 7 车道 I Task 29，`AppleDeviceProfile`）。
+        case appleDevice = 16
+        /// Apple 单持的逐夜读数噪声与戴表（阶段 7 车道 I Task 29，`AppleReadingModel`）。
+        case appleReadings = 17
     }
 
     /// 同一 (population, user, stream) 永远得到同一个子种子；不同用途流之间统计独立。

@@ -131,6 +131,11 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.compactMap { $0.featureOutages[scenario] }.reduce(FeatureOutage(), +)
     }
 
+    /// Apple 单持的覆盖合计（阶段 7 车道 I Task 29 的 AI 表）。
+    public var appleCoverage: AppleCoverageTally {
+        outcomes.map(\.appleCoverage).reduce(AppleCoverageTally(), +)
+    }
+
     /// 协变量缺列与入滤波夜的合计（阶段 7 Task 14 的 AF 表）。
     public func covariates(_ scenario: ReplayScenario = .null) -> CovariateTally {
         outcomes.compactMap { $0.covariates[scenario] }.reduce(CovariateTally(), +)
