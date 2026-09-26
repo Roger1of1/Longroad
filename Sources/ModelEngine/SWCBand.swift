@@ -3,7 +3,8 @@ import VitalsCore
 
 /// 规格 5.5 的 HRV 决策带:保留运动科学的 SWC 验证方法,不依赖 DLM。
 ///
-/// 每天一步,顺序固定:① 建立/重算带 → ② 7 日均值与位置(用①刚算出的带) → ③ Kiviniemi 日级触发。
+/// 每天一步,顺序固定:① 建立/重算带 → ② 7 日均值与位置(用①刚算出的带) → ④ 持续带位置(用②的同一组量,阶段 7 Task 16)
+/// → ③ Kiviniemi 日级触发。
 /// 纯函数:同一 `(state, rows, t, labelOverrides)` 两次调用得到逐位相同的状态与输出。
 /// 所有窗口按 `rows` 下标取(引擎的「第 t 天」),不看日历。
 ///
@@ -17,21 +18,27 @@ public enum SWCBand {
     /// 第 i 行的有效标签 = `rows[i].labels ∪ {labelOverrides[i]}`:急性层事后改标(R1 次夜确认、R3 撤销簇)累积在
     /// `EngineSnapshot.relabels`,当夜 R1 判定的临时 EXOGENOUS 也走同一入口,由 `EngineRunner` 传入(R-8-4)。
     /// 规格 5.5「带 EXOGENOUS / TRAVEL / TRANSIENT_IMMUNE 标签的夜不参与带的判定」因此对当夜与已改标的历史夜同时成立。
+    ///
+    /// ④ 持续带位置（阶段 7 Task 16，ModelEngine 2.13.0，裁定 R-P7-26）：当天有逐日位置（带已建立、7 日均值可算）时，以同一个中心、
+    /// 半宽与 7 日均值推进 `state.sustained`（`SustainedBandState.advance`）；否则不推进也不清零，持续位置记 `.unavailable`。
+    /// `sustainedSettings` 只给测试与回放实验室的离线对照；引擎传生产值。
     public static func step(
         _ state: inout SWCState,
         rows: [FeatureRow],
         at t: Int,
-        labelOverrides: [Int: ContextLabel] = [:]
+        labelOverrides: [Int: ContextLabel] = [:],
+        sustainedSettings: SustainedBandSettings = .production
     ) -> SWCStep {
         guard rows.indices.contains(t) else {
-            return SWCStep(position: .unavailable, rolling7Mean: nil, kiviniemiDailyTrigger: false)
+            return SWCStep(position: .unavailable, sustainedPosition: .unavailable, rolling7Mean: nil, kiviniemiDailyTrigger: false)
         }
         let floor = HardwareChangeFloor.index(rows: rows, at: t, lookback: hardwareChangeLookbackDays)
         maintainBand(&state, rows: rows, at: t, overrides: labelOverrides, floor: floor)
         let rolling = rolling7Mean(rows: rows, at: t, overrides: labelOverrides, floor: floor)
         let position = bandPosition(state: state, rolling7Mean: rolling)
+        let sustained = sustainedPosition(&state, position: position, rolling7Mean: rolling, settings: sustainedSettings)
         let trigger = kiviniemiTrigger(rows: rows, at: t, overrides: labelOverrides, floor: floor)
-        return SWCStep(position: position, rolling7Mean: rolling, kiviniemiDailyTrigger: trigger)
+        return SWCStep(position: position, sustainedPosition: sustained, rolling7Mean: rolling, kiviniemiDailyTrigger: trigger)
     }
 
     /// 一步从 t 往回会读到的最远距离:建立窗与重算窗都是 `rows[t−28..<t]`(R-F1;Kiviniemi 10、7 日均值、连降 2 天都在其内)。
@@ -100,6 +107,20 @@ public enum SWCBand {
         if rolling > center + halfWidth { return .above }
         if rolling < center - halfWidth { return .below }
         return .within
+    }
+
+    // MARK: - ④ 持续带位置（坡度档滞回，阶段 7 Task 16）
+
+    /// 可评估日（逐日位置不是 `.unavailable`）以当天的中心、半宽与 7 日均值推进持续带；不可评估日不动状态、返回 `.unavailable`。
+    /// 「可评估」与 `bandPosition` 的三个前提逐条相同（带已建立、7 日均值非 nil）。
+    private static func sustainedPosition(
+        _ state: inout SWCState, position: BandPosition, rolling7Mean: Double?, settings: SustainedBandSettings
+    ) -> BandPosition {
+        guard position != .unavailable,
+              let halfWidth = state.bandHalfWidth,
+              let center = state.baselineMean,
+              let rolling = rolling7Mean else { return .unavailable }
+        return state.sustained.advance(rolling7Mean: rolling, center: center, halfWidth: halfWidth, settings: settings)
     }
 
     // MARK: - ③ Kiviniemi 日级触发

@@ -76,7 +76,7 @@ struct Phase7TablesTests {
         // 排版：W、X、AA、AB、AD 每一行与表头同宽。
         let results = ReplayLab.runSequentially(Self.configuration)
         let report = ReplayReport.markdown(results, command: "test")
-        for heading in ["### 19.W.", "### 19.X.", "### 19.AA.", "### 19.AB.", "### 19.AD."] {
+        for heading in ["### 22.W.", "### 22.X.", "### 22.AA.", "### 22.AB.", "### 22.AD.", "### 22.Z."] {
             #expect(report.contains(heading), "\(heading)")
         }
         for line in report.split(separator: "\n") where line.hasPrefix("|") {

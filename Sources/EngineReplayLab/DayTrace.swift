@@ -1,3 +1,4 @@
+import AgeEngine
 import Foundation
 import ModelEngine
 import VitalsCore
@@ -37,7 +38,18 @@ public struct DayTrace: Sendable, Equatable {
     /// 确认层在当天的 CUSUM 步之前被清零（连续缺失重置或 R3 撤销簇）。
     public let resetBeforeStep: Bool
     public let kiviniemiTrigger: Bool
+    /// 逐日带位置（没有滞回；动作 D 的「带下」来源）。
     public let band: BandPosition
+    /// 引擎的持续带位置（坡度档滞回，阶段 7 Task 16，`DailyEngineOutput.sustainedBand`）：生产档位读它（`productionTier`）。
+    /// 手搭轨迹不给时等于 `band`（(m, n) = (0, 1)）。
+    public let sustainedBand: BandPosition
+    /// 当天 SWC 带（`SWCBand.step` 重算之后）的中心与半宽、7 日均值：实验室按 `TierPolicyVariant` 离线重算持续带用的三样
+    ///（与引擎推进 `SustainedBandState` 的输入逐位相同）。带层未激活、带未建立或均值不可算时为 nil。
+    public let swcCenter: Double?
+    public let swcHalfWidth: Double?
+    public let swcRolling7Mean: Double?
+    /// 当天第 0 步把 SWC 状态换成了初值（冷启动重置或硬件更换）：持续带回到带内、候选清空（离线重算在这一天同样清）。
+    public let swcStateReset: Bool
     public let longTermFindings: [LongTermFinding]
     public let behaviorFindings: [BehaviorFinding]
     /// 当天完成的校准（首次或重校准）。
@@ -75,7 +87,9 @@ public struct DayTrace: Sendable, Equatable {
         longTermFindings: [LongTermFinding], behaviorFindings: [BehaviorFinding], calibration: ARCalibrationResult?,
         activePhi: Double?, rhrLevel: Double? = nil, spo2Level: Double? = nil, featuresWithoutOutput: Set<FeatureKey> = [],
         lnRMSSDDeviation: Double? = nil, hrvTrend: HRVTrendSample? = nil, rhrZ: Double? = nil, lnRMSSDZ: Double? = nil,
-        missingCovariateColumns: [Int]? = [], lnRMSSDUpdated: Bool = false, rhrUpdated: Bool = false
+        missingCovariateColumns: [Int]? = [], lnRMSSDUpdated: Bool = false, rhrUpdated: Bool = false,
+        sustainedBand: BandPosition? = nil, swcCenter: Double? = nil, swcHalfWidth: Double? = nil, swcRolling7Mean: Double? = nil,
+        swcStateReset: Bool = false
     ) {
         self.row = row
         self.night = night
@@ -98,6 +112,11 @@ public struct DayTrace: Sendable, Equatable {
         self.resetBeforeStep = resetBeforeStep
         self.kiviniemiTrigger = kiviniemiTrigger
         self.band = band
+        self.sustainedBand = sustainedBand ?? band
+        self.swcCenter = swcCenter
+        self.swcHalfWidth = swcHalfWidth
+        self.swcRolling7Mean = swcRolling7Mean
+        self.swcStateReset = swcStateReset
         self.longTermFindings = longTermFindings
         self.behaviorFindings = behaviorFindings
         self.calibration = calibration
@@ -112,6 +131,21 @@ public struct DayTrace: Sendable, Equatable {
         self.missingCovariateColumns = missingCovariateColumns
         self.lnRMSSDUpdated = lnRMSSDUpdated
         self.rhrUpdated = rhrUpdated
+    }
+
+    /// 生产档位（与结算同一条链：`StatusItem.tier`，带位置取引擎的持续带；AgeEngine 3.6.0）。TRAVEL、未打分、不可评估 → nil。
+    public var productionTier: StatusTier? {
+        tier(band: sustainedBand)
+    }
+
+    /// 逐日档（没有滞回，AgeEngine 3.5.0 的档位）。
+    public var rawTier: StatusTier? {
+        tier(band: band)
+    }
+
+    /// 以给定的带位置取档（急性黄 / 确认红 → Recover，TRAVEL / 未打分 / 不可用 → nil；`StatusItem.tier` 的规则本体）。
+    public func tier(band position: BandPosition) -> StatusTier? {
+        StatusItem.tier(band: position, acuteIsYellow: isYellow, cusumIsRed: cusumIsRed, labels: labels, isScored: isScored)
     }
 
     /// 当夜确认层越阈（有残差、层已激活、统计量 > h × R0 倍数）。与 `UnivariateCUSUM.step` 的 `isOverThreshold` 同一判据。

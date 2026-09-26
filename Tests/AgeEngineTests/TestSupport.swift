@@ -29,6 +29,7 @@ func makeOutput(
     includeHRV: Bool = true,
     labels: Set<ContextLabel> = [],
     band: BandPosition = .within,
+    sustainedBand: BandPosition? = nil,
     acuteIsYellow: Bool = false,
     cusumIsRed: Bool = false,
     dayIndex: Int = 0
@@ -56,6 +57,7 @@ func makeOutput(
         cusumStatistic: 0,
         cusumIsRed: cusumIsRed,
         band: band,
+        sustainedBand: sustainedBand,
         longTermFindings: [],
         behaviorFindings: [],
         degradations: []

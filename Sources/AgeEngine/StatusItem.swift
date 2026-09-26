@@ -12,7 +12,26 @@ public enum StatusItem {
 
     // MARK: - 四档
 
-    /// TRAVEL、未打分、带未建立 → nil；急性黄或确认红 → recover；带下 → care；带上 → go；带内 → steady。
+    /// 持续档（阶段 7 Task 16，AgeEngine 3.6.0，裁定 R-P7-26）：带位置取引擎的持续带 `output.sustainedBand`（坡度档滞回），
+    /// nil（ModelEngine 2.13.0 之前的输出、不设它的替身）退回逐日的 `output.band`。急性黄或确认红照旧直接 Recover，不经滞回。
+    /// 结算的 `statusTier`（`evaluate`）、数据产品的持续档与回放实验室的档位都走这里。
+    public static func tier(output: DailyEngineOutput, isScored: Bool) -> StatusTier? {
+        tier(
+            band: output.sustainedBand ?? output.band, acuteIsYellow: output.acuteIsYellow, cusumIsRed: output.cusumIsRed,
+            labels: output.labels, isScored: isScored
+        )
+    }
+
+    /// 逐日档（没有滞回，AgeEngine 3.5.0 的档位）：带位置取 `output.band`。只给审计与对照（`ReadinessSummary.rawTier`、lr-inspect 第 3 节）。
+    public static func rawTier(output: DailyEngineOutput, isScored: Bool) -> StatusTier? {
+        tier(
+            band: output.band, acuteIsYellow: output.acuteIsYellow, cusumIsRed: output.cusumIsRed, labels: output.labels,
+            isScored: isScored
+        )
+    }
+
+    /// 档位的规则本体：TRAVEL、未打分、带位置不可用 → nil；急性黄或确认红 → recover；带下 → care；带上 → go；带内 → steady。
+    /// `band` 由调用方选（持续带或逐日带）；上面两个入口是常用的两种。
     public static func tier(
         band: BandPosition,
         acuteIsYellow: Bool,
@@ -35,20 +54,14 @@ public enum StatusItem {
     // MARK: - 年数
 
     /// 完整状态项：TRAVEL 或未打分 → `unavailable`；否则 years 与 tier 各自评估
-    ///（带 zeroedLabels 或校准夜的 years 为 0，但四档照评）。
+    ///（带 zeroedLabels 或校准夜的 years 为 0，但四档照评）。四档是持续档（`tier(output:isScored:)`，3.6.0 起）。
     public static func evaluate(output: DailyEngineOutput, row: FeatureRow, intraCorrelation rho: Double) -> StatusAdjustment {
         guard row.isScored, output.labels.isDisjoint(with: AgeParameters.Status.unavailableLabels) else {
             return .unavailable
         }
         return StatusAdjustment(
             years: adjustmentYears(output: output, row: row, intraCorrelation: rho),
-            tier: tier(
-                band: output.band,
-                acuteIsYellow: output.acuteIsYellow,
-                cusumIsRed: output.cusumIsRed,
-                labels: output.labels,
-                isScored: row.isScored
-            )
+            tier: tier(output: output, isScored: row.isScored)
         )
     }
 

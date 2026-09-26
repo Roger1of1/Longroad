@@ -136,6 +136,26 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.compactMap { $0.covariates[scenario] }.reduce(CovariateTally(), +)
     }
 
+    /// 一种取档规则的合计（阶段 7 Task 16 的 Z 表）：空跑的档位稳定性按人相加，爬坡痕迹按用户顺序拼接。
+    public func tierPolicy(_ variant: TierPolicyVariant) -> TierPolicyOutcome {
+        outcomes.compactMap { $0.tierPolicies[variant] }.reduce(TierPolicyOutcome(), +)
+    }
+
+    /// 一种取档规则在空跑里的档位稳定性合计。
+    public func tierPolicyNull(_ variant: TierPolicyVariant) -> SlopeTierTally {
+        tierPolicy(variant).null
+    }
+
+    /// 一种取档规则下某种慢变化注入的全部爬坡痕迹（按用户顺序）。
+    public func tierPolicyRamps(_ variant: TierPolicyVariant, kind: EffectOutcome.Kind) -> [TierRampOutcome] {
+        outcomes.flatMap { $0.tierPolicies[variant]?.ramps.filter { $0.kind == kind } ?? [] }
+    }
+
+    /// 配置里算了的取档规则（按 `TierPolicyVariant` 排序）。
+    public var tierPolicyVariants: [TierPolicyVariant] {
+        Set(outcomes.flatMap { $0.tierPolicies.keys }).sorted()
+    }
+
     public func freezeCapVariant(_ variant: LevelFreezeCapVariant) -> FreezeCapTally {
         outcomes.compactMap { $0.freezeCapVariants[variant] }.reduce(FreezeCapTally(), +)
     }

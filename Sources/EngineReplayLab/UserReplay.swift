@@ -153,6 +153,8 @@ public enum UserReplay {
             let rhrBaseline = RobustBaseline.assess(rows: rows, at: t, labelOverrides: relabelsBefore, options: rhrOptions)
             // 协变量的状态（阶段 7 Task 14 的 AF 表）：列与锚点无关，与引擎第 2 步同一输入。
             let covariates = CovariateBuilder.regressors(rows: rows, at: t, profile: profile)
+            // 第 0 步把 SWC 状态换成初值的两种情形（`EngineSnapshot.resetColdStart` / `applyHardwareChange`）：持续带随之清零。
+            let swcReset = reset == .coldStart || rows[t].hardwareChanged
 
             let output = EngineRunner.advance(
                 &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: capDays, longTermTrend: trendSettings
@@ -202,7 +204,12 @@ public enum UserReplay {
                 lnRMSSDZ: output.baselineZ[.lnRMSSD],
                 missingCovariateColumns: covariates.isEstablished ? covariates.missingColumns : nil,
                 lnRMSSDUpdated: output.features[.lnRMSSD]?.standardizedInnovation != nil,
-                rhrUpdated: output.features[.sleepRHR]?.standardizedInnovation != nil
+                rhrUpdated: output.features[.sleepRHR]?.standardizedInnovation != nil,
+                sustainedBand: output.sustainedBand ?? output.band,
+                swcCenter: output.activeLayers.swcBand ? snapshot.swc.baselineMean : nil,
+                swcHalfWidth: output.activeLayers.swcBand ? snapshot.swc.bandHalfWidth : nil,
+                swcRolling7Mean: output.swcRolling7Mean,
+                swcStateReset: swcReset
             ))
         }
         return UserRunTrace(

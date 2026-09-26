@@ -44,10 +44,15 @@ public enum ReplayReport {
         /// 第 18 节的留出子表（`--preset holdout --sri-only`）。
         case p7SRIHoldout
         /// 第 19 节：协变量缺失的高斯边缘化（阶段 7 Task 14，裁定 R-P7-23）之后的生产引擎重跑（调参种子，`--preset full`）。
-        /// 节号按合入先后，与并行车道的节同号时合入时重编（标记按任务号，不撞）。
+        /// 节号按合入先后，与并行车道的节同号时合入时重编（标记按任务号，不撞）。只留作历史（ModelEngine 2.12.0），命令行不再写它。
         case p7Covariates
-        /// 第 19 节的留出子表（`--preset holdout`）。
+        /// 第 19 节的留出子表（`--preset holdout`）。只留作历史（ModelEngine 2.12.0），命令行不再写它。
         case p7CovariatesHoldout
+        /// 第 22 节：坡度档滞回（阶段 7 Task 16，裁定 R-P7-26，ModelEngine 2.13.0）之后的生产引擎重跑（调参种子，`--preset full`），含 Z 表。
+        /// 节号按合入先后（第 20 节归车道 C 的 T11、第 21 节预留给 T12，裁定 R-P7-H6）；标记按任务号，不撞。
+        case p7Hysteresis
+        /// 第 22 节的留出子表（`--preset holdout`）。
+        case p7HysteresisHoldout
 
         public var beginMarker: String {
             switch self {
@@ -67,6 +72,8 @@ public enum ReplayReport {
             case .p7SRIHoldout: "<!-- replay-results-p7-6-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7Covariates: "<!-- replay-results-p7-14:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7Hysteresis: "<!-- replay-results-p7-16:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -88,13 +95,15 @@ public enum ReplayReport {
             case .p7SRIHoldout: "<!-- replay-results-p7-6-holdout:end -->"
             case .p7Covariates: "<!-- replay-results-p7-14:end -->"
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:end -->"
+            case .p7Hysteresis: "<!-- replay-results-p7-16:end -->"
+            case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:end -->"
             }
         }
 
         /// 生成段里小标题的前缀：第 9 节写成「9.A.」…、第 10 节「10.A.」…、第 11 节「11.A.」…、第 12 节「12.A.」…、第 13 节「13.A.」…、
         /// 第 14 节「14.A.」…、第 15 节「15.A.」…，与第 8 节的「A.」…分开。第 16 节调参种子「16.A.」…、留出种子「16h.A.」…；
         /// 第 17 节（Task 5）「17.A.」「17.X.」与「17h.A.」「17h.X.」；第 18 节（Task 6，SRI）「18.A.」…与「18h.A.」…；
-        /// 第 19 节（Task 14）「19.A.」… / 「19h.A.」…。
+        /// 第 19 节（Task 14）「19.A.」… / 「19h.A.」…；第 22 节（Task 16）「22.A.」… / 「22h.A.」…。
         public var headingPrefix: String {
             switch self {
             case .preAdoption: ""
@@ -113,12 +122,14 @@ public enum ReplayReport {
             case .p7SRIHoldout: "18h."
             case .p7Covariates: "19."
             case .p7CovariatesHoldout: "19h."
+            case .p7Hysteresis: "22."
+            case .p7HysteresisHoldout: "22h."
             }
         }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
-    public static func embed(_ generated: String, into document: String, section: Section = .p7Covariates) -> String {
+    public static func embed(_ generated: String, into document: String, section: Section = .p7Hysteresis) -> String {
         guard let begin = document.range(of: section.beginMarker),
               let end = document.range(of: section.endMarker, range: begin.upperBound..<document.endIndex) else {
             return document + (document.hasSuffix("\n") ? "\n" : "\n\n") + section.beginMarker + "\n" + generated
@@ -127,7 +138,7 @@ public enum ReplayReport {
         return String(document[..<begin.upperBound]) + "\n" + generated + String(document[end.lowerBound...])
     }
 
-    public static func markdown(_ results: ReplayResults, command: String, section: Section = .p7Covariates) -> String {
+    public static func markdown(_ results: ReplayResults, command: String, section: Section = .p7Hysteresis) -> String {
         let out = sections(results, command: command)
         return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
     }
@@ -171,6 +182,7 @@ public enum ReplayReport {
             out += acuteDiagnostics(results)
             out += cardio(results)
             out += covariateMarginalization(results)
+            out += tierPolicies(results)
         }
         return out
     }

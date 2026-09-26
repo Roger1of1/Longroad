@@ -9,8 +9,10 @@ import VitalsCore
 /// 第 3 节「引擎全量重放」：库里全部行跑一遍 `EngineRunner.replay`（生产校准预算），逐日列坡度档、急性判定、CUSUM 统计量、
 /// SWC 位置与降级计数，汇总红 / 黄次数并与规格 7.1「ARL0 = 120 天 ≈ 每年约三次无意义红色」对照。
 ///
-/// 坡度档与结算同一条链：`StatusItem.tier`（`AgeEngine`）→ `SlopeTier(tier:)`（`SceneEngine`）；四档缺失（TRAVEL、未打分、
-/// 带未建立）时坡度取缓坡，表里标「缺档」。「库存档」是库里这个周期结算行的 `statusTier`——缺档日结算沿用上次的值，对不上不一定是错。
+/// 坡度档与结算同一条链：`StatusItem.tier(output:isScored:)`（`AgeEngine` 3.6.0 起读引擎的持续带，坡度档滞回）→ `SlopeTier(tier:)`
+///（`SceneEngine`）；四档缺失（TRAVEL、未打分、带未建立）时坡度取缓坡，表里标「缺档」。「库存档」是库里这个周期结算行的 `statusTier`——
+/// 缺档日结算沿用上次的值，对不上不一定是错。阶段 7 Task 16：逐日表加「持续带」列，摘要加翻档次数（持续档与逐日档各一个）与最长 Care 段
+///（实机第 30 项：翻档次数 / 月、最长 Care 段、体感对照）。
 enum EngineReplaySection {
 
     /// 一天的重放摘要。
@@ -18,8 +20,11 @@ enum EngineReplaySection {
         let index: Int
         let row: FeatureRow
         let output: DailyEngineOutput
+        /// 持续档（结算写的那一个）。
         let tier: StatusTier?
         var slope: SlopeTier { SlopeTier(tier: tier) }
+        /// 逐日档（没有滞回，AgeEngine 3.5.0 的档位；只作对照）。
+        var rawTier: StatusTier? { StatusItem.rawTier(output: output, isScored: row.isScored) }
         var isPlaceholder: Bool { row.cycleID.rawValue.hasPrefix(FeatureRowBuilder.missingCycleIDPrefix) }
     }
 
@@ -51,11 +56,7 @@ enum EngineReplaySection {
         guard let outputs = analysis.outputs else { return [] }
         return zip(analysis.rows, outputs).enumerated().map { index, pair in
             let (row, output) = pair
-            let tier = StatusItem.tier(
-                band: output.band, acuteIsYellow: output.acuteIsYellow, cusumIsRed: output.cusumIsRed,
-                labels: output.labels, isScored: row.isScored
-            )
-            return Day(index: index, row: row, output: output, tier: tier)
+            return Day(index: index, row: row, output: output, tier: StatusItem.tier(output: output, isScored: row.isScored))
         }
     }
 
@@ -167,7 +168,22 @@ enum EngineReplaySection {
             lines.append("- 年化黄色夜 = \(InspectFormat.number(yellowPerYear, 1)) 夜 / 年（急性规则激活 \(summary.acuteActiveDays) 天）。")
         }
         lines.append(marginalizationLine(summary))
+        lines.append(stabilityLine(days))
         return lines
+    }
+
+    /// 坡度档的稳定性（阶段 7 Task 16，实机第 30 项）：SWC 带层激活的天里，持续档与逐日档各自的翻档次数（跳过缺档日、与上一个有档日比，
+    /// `StatusTierStability`，与回放 Z 表同一口径）、折成每 30 天，与持续档最长的 Care 段。只列次数与天数。
+    static func stabilityLine(_ days: [Day]) -> String {
+        let active = days.filter(\.output.activeLayers.swcBand)
+        guard !active.isEmpty else { return "- 坡度档稳定性：SWC 带层还没激活。" }
+        let sustained = StatusTierStability(tiers: active.map(\.tier))
+        let raw = StatusTierStability(tiers: active.map(\.rawTier))
+        let perMonth = { (flips: Int) in InspectFormat.number(Double(flips) * 30 / Double(active.count), 1) }
+        let longestCare = sustained.segmentLengths(of: .care).max() ?? 0
+        return "- 坡度档稳定性（SWC 带层激活 \(active.count) 天）：持续档翻档 \(sustained.flips) 次（每 30 天 \(perMonth(sustained.flips))），"
+            + "逐日档（无滞回）\(raw.flips) 次（每 30 天 \(perMonth(raw.flips))）；持续档最长 Care 段 \(longestCare) 天、看到的 Care→Go "
+            + "\(sustained.careToGo) 次（跳过缺档日，与回放 Z 表同一口径；滞回 m、n = \(SustainedBandSettings.production)）。"
     }
 
     /// 因协变量缺失而被边缘化的夜占比（阶段 7 Task 14，计划 T14 的 lr-inspect 项）：前一白天 strain、当夜 TST 或入睡时刻缺了、
@@ -216,7 +232,7 @@ enum EngineReplaySection {
         var settled: [String: DailySettlementSnapshot] = [:]
         for settlement in settlements { settled[settlement.cycleID] = settlement }
         var table = MarkdownTable([
-            "行", "夜", "周期", "打分", "标签", "坡度档", "急性", "黄", "CUSUM", "红", "SWC", "7 日均值", "降级", "库存档",
+            "行", "夜", "周期", "打分", "标签", "坡度档", "急性", "黄", "CUSUM", "红", "SWC", "持续带", "7 日均值", "降级", "库存档",
         ])
         for day in days {
             let output = day.output
@@ -232,6 +248,7 @@ enum EngineReplaySection {
                 output.activeLayers.acuteCUSUM ? InspectFormat.number(output.cusumStatistic, 2) : "—",
                 output.cusumIsRed ? "红" : (output.cusumGateWithheld ? "门" : ""),
                 bandName(output.band),
+                bandName(output.sustainedBand ?? output.band),
                 InspectFormat.optional(output.swcRolling7Mean, 3),
                 output.degradations.isEmpty ? "" : String(output.degradations.count),
                 settled[day.row.cycleID.rawValue].map { tierName(StatusTier(rawValue: $0.statusTier)) + ($0.isProvisional ? "（临时）" : "") } ?? "",

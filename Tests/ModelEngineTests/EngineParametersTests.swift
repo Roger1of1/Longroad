@@ -283,6 +283,7 @@ struct EngineParametersTests {
         // 裁定 R-F2：长期层加 ln rMSSD（专用趋势滤波器，快照新增 longTermTrends；MCID 0.075）→ 2.11.0。
         // 阶段 7 Task 14，裁定 R-P7-23：协变量缺失改为高斯边缘化（统计量已建立时缺列不再整条丢掉 HRV / 睡眠 RHR 观测）→ 2.12.0
         //（版本按合入先后，R-P7-37 / R-P7-D6：T14 先于 T11 合入）。
-        #expect(ModelEngine.version == "2.12.0")
+        // 阶段 7 Task 16，裁定 R-P7-26：坡度档滞回（SWC 状态新增持续带位置，输出新增 sustainedBand）→ 2.13.0（按合入先后，R-P7-H6）。
+        #expect(ModelEngine.version == "2.13.0")
     }
 }

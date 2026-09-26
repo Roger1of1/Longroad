@@ -324,7 +324,10 @@ public enum EngineRunner {
         // 第 7 步：SWC 带（规格 5.5）。7 日均值含当夜，所以判定夜的临时 EXOGENOUS 也要进 overrides[t]；未激活不调 step。
         // 校准夜由 SWCBand 自己按 isDetectorEligible 剔除（建立窗、重算窗、7 日均值、Kiviniemi 都不看它）。
         // 7 日均值与 Kiviniemi 日级触发原样进输出（规格 5.5 的日级触发第一次有出口）；未激活为 nil / false。
+        // 持续带位置（坡度档滞回，阶段 7 Task 16，ModelEngine 2.13.0）在同一步里用同一组中心、半宽与 7 日均值推进，状态在
+        // `snapshot.swc.sustained`；未激活不推进、输出 `.unavailable`。它只进输出（档位读它），别的层都不读。
         var band = BandPosition.unavailable
+        var sustainedBand = BandPosition.unavailable
         var swcRolling7Mean: Double?
         var kiviniemiTrigger = false
         if active.swcBand {
@@ -334,6 +337,7 @@ public enum EngineRunner {
             }
             let swcStep = SWCBand.step(&snapshot.swc, rows: rows, at: t, labelOverrides: overrides)
             band = swcStep.position
+            sustainedBand = swcStep.sustainedPosition
             swcRolling7Mean = swcStep.rolling7Mean
             kiviniemiTrigger = swcStep.kiviniemiDailyTrigger
         }
@@ -453,6 +457,7 @@ public enum EngineRunner {
             cusumGateWithheld: cusumGateWithheld,
             cusumThreshold: cusumThreshold,
             band: band,
+            sustainedBand: sustainedBand,
             swcRolling7Mean: swcRolling7Mean,
             kiviniemiTrigger: kiviniemiTrigger,
             longTermFindings: longTermFindings,
