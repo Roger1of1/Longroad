@@ -20,14 +20,14 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
     /// 日常读取往回重读的窗。
     public static let recentWindow: TimeInterval = 72 * 3_600
 
-    private let health: any AppleNightReading
+    private let health: any AppleNightFetching
     private let store: VitalsStore
     private let now: @Sendable () -> Date
     private var assembled = AssembledNights.empty
     /// 本实例已经从 HealthKit 读过的回填窗（开始 → 结束）。
     private var readWindows: [Range<Date>] = []
 
-    public init(health: any AppleNightReading, store: VitalsStore, now: @escaping @Sendable () -> Date) {
+    public init(health: any AppleNightFetching, store: VitalsStore, now: @escaping @Sendable () -> Date) {
         self.health = health
         self.store = store
         self.now = now
