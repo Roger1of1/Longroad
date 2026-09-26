@@ -46,7 +46,7 @@ VO2 max 高温锻炼后的估计剔除并留痕、单样本 SD 按人估。
 Q2 未获批，生殖区间不读（`ReproductiveStatusCoverage.unavailable`：宫内节育器规则对所有人，已登记周期 ≥ 3 且 CV < 20% 才建周期；以后接 HealthKit 只改
 `App/ReproductiveStatusWiring.swift`）；四种黄体期处理（分层 / 扣个人相位偏移 × LUTEAL 在不在 R0，`MenstrualTuning`）；锚定的回归 Fourier
 （`StateBlock.anchoredFourier`，相位未知的夜 F = 0）；锚点变化从最早受影响夜之前的检查点续跑（`EngineService.earliestAffectedDay`，锚定规则下，T15 复用）。
-回放第 22 节的预注册 V 表网格没有可行格——全人群红色 3.000 → 3.14–3.31、激素避孕组仍被打 LUTEAL（Q2 未获批时必然）——所以
+回放第 21 节的预注册 V 表网格没有可行格——全人群红色 3.000 → 3.14–3.31、激素避孕组仍被打 LUTEAL（Q2 未获批时必然）——所以
 `MenstrualTuning.production` 维持旧规则，生产与 main 逐位相同；有记录女性的感染检出 57.7% → 最高 69.3%、「未记录·黄体期」一格（6.69）结构上不变，
 等风险名单审查。`lr-inspect` 加第 10 节「周期相位与门控」（只列比例）。
 **阶段 7 车道 E**（数据产品，分支 `p7-insights`，Task 19）：每个结算周期一份 `DailyReport`（覆盖、基线深度与「暂定」、haze、置信、持续档与显示档），

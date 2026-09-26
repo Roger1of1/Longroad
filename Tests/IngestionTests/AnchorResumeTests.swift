@@ -58,7 +58,8 @@ final class CycleBox: Sendable {
 
 /// 阶段 7 Task 12（裁定 R-P7-21，缺陷 10）：月经周期模型变化时从最早受影响夜之前的检查点续跑，结果 = 对同一库内容的全量重放。
 /// 历史：约 130 天的 `SyntheticHistory`，女性档案（周期 28），经期起点每 28 天一次；先落前 110 天首跑，再逐日按生产的触发（上一周期闭合 →
-/// `forceReplay` + `earliestChange`）推进，检查点因此每天都在。每一步之后服务存下的快照与 `EngineRunner.replay(同一份行, 最终模型)` 逐字节相同。
+/// `forceReplay` + `earliestChange`）推进，检查点因此每天都在。每一步之后服务存下的快照与 `EngineRunner.replay(同一份行, 最终模型)` 逐字节相同
+///（含 T16 的持续带位置 `swc.sustained`：续跑从检查点换回整份状态）。
 @Suite("锚点变化从检查点续跑 = 全量重放（阶段 7 Task 12）", .serialized)
 struct AnchorResumeTests {
 
@@ -155,6 +156,9 @@ struct AnchorResumeTests {
         )
         let saved = try #require(try await world.store.loadEngineSnapshot())
         #expect(saved.data == (try Self.encoder.encode(reference.snapshot)), "快照与全量重放逐字节不同")
+        // 逐字节相同已含全部状态；持续带位置（阶段 7 Task 16，坡度档滞回）单独再钉一次：续跑换回的检查点必须带着它，不能从初值重来。
+        let decoded = try JSONDecoder().decode(EngineSnapshot.self, from: saved.data)
+        #expect(decoded.swc.sustained == reference.snapshot.swc.sustained)
     }
 
     /// 这份行里夜锚点是第 `day` 天的那一行。

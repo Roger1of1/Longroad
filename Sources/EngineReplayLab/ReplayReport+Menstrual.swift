@@ -1,7 +1,7 @@
 import Foundation
 import ModelEngine
 
-/// 第 22 节的预注册网格（阶段 7 Task 12，V 表；`--menstrual-grid`）的排版。只排版与按 `MenstrualVariantSelection` 判定，不做别的判断。
+/// 第 21 节的预注册网格（阶段 7 Task 12，V 表；`--menstrual-grid`）的排版。只排版与按 `MenstrualVariantSelection` 判定，不做别的判断。
 extension ReplayReport {
 
     public static func menstrualGrid(_ result: MenstrualVariantGrid.Result, command: String) -> String {
