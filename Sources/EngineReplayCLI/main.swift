@@ -36,6 +36,8 @@ import Foundation
 // 选择种子 20261004–06 上选、确认种子 20261007–09 上确认，写第 21 节 21.Q.；只跑空跑与急性注入。--preset full / smoke 同上。
 // --associations（阶段 7 Task 25）只跑空跑（不跑冻结上限的重跑），只写运行信息与 AA 表（真值 + 检验：掷币报出率、饮酒检出与偏差），
 // 嵌进第 28 节（`full` → 28.，`holdout` → 28h.；Mac 分支上是第 20 节，合入时重编）。
+// --off-signal-2（阶段 7 Task 21 第二次口径，裁定 R-P7-E46）同上只跑空跑与急性注入，写 Y3 / Y4（第 30b 节：full → 30b.、holdout → 30bh.、
+// fresh → 30bf.，新种子 20261001–03）。
 // --off-signal（阶段 7 Task 21，执行口径见计划 T21、裁定 R-P7-E45）只跑空跑与急性注入，写「有点不对劲」的 Y 表（生产设置与预注册六格）与判定，
 // 嵌进第 30 节（`full` → 30.，`holdout` → 30h.）。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
@@ -113,6 +115,10 @@ case "apple-slope":
 case "apple-slope-holdout":
     configuration = .appleSlopeHoldout
     section = .p7AppleSlopeHoldout
+case "fresh" where arguments.contains("--off-signal-2"):
+    // T21 第二次口径的新种子确认组（裁定 R-P7-E46）：只配 --off-signal-2。
+    configuration = .fresh
+    section = .p7OffSignal2Fresh
 case let other:
     writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout、apple-t37、apple-t37-holdout、apple-slope、apple-slope-holdout）")
     exit(2)
@@ -127,14 +133,21 @@ let crossSourceOnly = arguments.contains("--cross-source")
 let sriOnly = arguments.contains("--sri-only")
 let associationsOnly = arguments.contains("--associations")
 let offSignalOnly = arguments.contains("--off-signal")
-if [crossSourceOnly, sriOnly, associationsOnly, offSignalOnly].filter({ $0 }).count > 1 {
-    writeLine("--cross-source、--sri-only、--associations 与 --off-signal 四选一")
+let offSignal2Only = arguments.contains("--off-signal-2")
+if [crossSourceOnly, sriOnly, associationsOnly, offSignalOnly, offSignal2Only].filter({ $0 }).count > 1 {
+    writeLine("--cross-source、--sri-only、--associations、--off-signal 与 --off-signal-2 五选一")
     exit(2)
 }
 if crossSourceOnly || sriOnly || associationsOnly || offSignalOnly {
     guard preset == "full" || preset == "holdout" || preset == "smoke" else {
         let flag = crossSourceOnly ? "--cross-source" : sriOnly ? "--sri-only" : associationsOnly ? "--associations" : "--off-signal"
         writeLine("\(flag) 只配 full、holdout 或 smoke")
+        exit(2)
+    }
+}
+if offSignal2Only {
+    guard preset == "full" || preset == "holdout" || preset == "fresh" || preset == "smoke" else {
+        writeLine("--off-signal-2 只配 full、holdout、fresh 或 smoke")
         exit(2)
     }
 }
@@ -146,7 +159,7 @@ if associationsOnly {
     configuration.scenarios = [.null]
     configuration.levelFreezeCaps = []
 }
-if offSignalOnly {
+if offSignalOnly || offSignal2Only {
     configuration.scenarios = [.null, .acute]
     configuration.levelFreezeCaps = []
 }
@@ -157,6 +170,8 @@ if crossSourceOnly {
     outputSection = preset == "holdout" ? .p7AssociationsHoldout : .p7Associations
 } else if offSignalOnly {
     outputSection = preset == "holdout" ? .p7OffSignalHoldout : .p7OffSignal
+} else if offSignal2Only {
+    outputSection = preset == "holdout" ? .p7OffSignal2Holdout : preset == "fresh" ? .p7OffSignal2Fresh : .p7OffSignal2
 } else if sriOnly {
     outputSection = preset == "holdout" ? .p7SRIHoldout : .p7SRI
 } else {
@@ -199,6 +214,8 @@ if sriOnly {
         generated = ReplayReport.associationsMarkdown(results, command: command, section: outputSection)
     } else if offSignalOnly {
         generated = ReplayReport.offSignalMarkdown(results, command: command, section: outputSection)
+    } else if offSignal2Only {
+        generated = ReplayReport.offSignalSecondMarkdown(results, command: command, section: outputSection)
     } else {
         generated = ReplayReport.markdown(results, command: command, section: outputSection)
     }

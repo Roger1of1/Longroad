@@ -5,7 +5,7 @@ import VitalsCore
 /// 「有点不对劲」三级（计划 Task 21，裁定 R-P7-28、R-P7-E45）。纯函数、确定性；结算、按库重建与回放实验室调同一个函数。
 ///
 /// - likely ⇔ [t − 6, t] 内有确认红、且那一夜没被撤销（与急性推送、动作引擎的急性激活同一件事）；
-/// - possible ⇔ 非 likely 且（黄；或门挡下；或当夜 ≥ 2 个通道超出；或连续规则）——`givesPossible` 为 false 时不出；
+/// - possible ⇔ 非 likely 且（黄；或门挡下——按 `OffSignalSettings.gate` 每夜、只算起始夜或不算；或当夜 ≥ 2 个通道超出；或连续规则）——`givesPossible` 为 false 时不出；
 /// - 其余 none。缺 z 的通道既不算超出也不算正常。
 public enum OffSignalGrader {
 
@@ -52,7 +52,7 @@ public enum OffSignalGrader {
         let cause: Cause?
         if tonight.acuteIsYellow {
             cause = .yellow
-        } else if tonight.cusumGateWithheld {
+        } else if tonight.cusumGateWithheld && gateCounts(settings.gate, previous: byIndex[tonight.dayIndex - 1]) {
             cause = .gateWithheld
         } else if channels.count >= 2 {
             cause = .twoChannels
@@ -81,6 +81,15 @@ public enum OffSignalGrader {
         if !night.isHotNight, let z = night.baselineZ[.skinTemp], z >= threshold { channels.append(.skinTemperatureUp) }
         if let z = night.baselineZ[.lnRMSSD], z <= -threshold { channels.append(.hrvDown) }
         return channels
+    }
+
+    /// 门扣住的这一夜算不算 possible（R-P7-E46）：每夜都算；只算起始夜（前一行没扣住或没有前一行）；不算。
+    static func gateCounts(_ rule: OffSignalSettings.GateRule, previous: OffSignalNight?) -> Bool {
+        switch rule {
+        case .everyNight: true
+        case .onsetOnly: !(previous?.cusumGateWithheld ?? false)
+        case .ignored: false
+        }
     }
 
     static func continues(tonight: [OffSignalChannel], previous: [OffSignalChannel], rule: OffSignalSettings.Consecutive) -> Bool {

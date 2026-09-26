@@ -79,6 +79,45 @@ struct OffSignalGraderTests {
         #expect(Set(grid.map(\.label)).count == 6)
     }
 
+    @Test("门的规则（第二次口径，R-P7-E46）：每夜都算；只算起始夜——前一行扣住就不算、前一行缺或没扣住算；不算——门从不是来源，别的来源照判")
+    func gateRules() {
+        let onset = OffSignalSettings(threshold: 2.0, consecutive: .sameChannel, gate: .onsetOnly)
+        let ignored = OffSignalSettings(threshold: 2.0, consecutive: .sameChannel, gate: .ignored)
+        let first = night(4, gate: true)
+        let second = night(5, gate: true)
+        #expect(OffSignalGrader.grade(tonight: second, history: [first], settings: Self.strict).cause == .gateWithheld, "每夜都算")
+        #expect(OffSignalGrader.grade(tonight: first, history: [night(3)], settings: onset).cause == .gateWithheld, "起始夜")
+        #expect(OffSignalGrader.grade(tonight: first, history: [], settings: onset).cause == .gateWithheld, "前一行缺：算起始")
+        #expect(OffSignalGrader.grade(tonight: second, history: [first], settings: onset).grade == .none, "连着扣住的第二夜不算")
+        #expect(OffSignalGrader.grade(tonight: second, history: [night(3, gate: true)], settings: onset).cause == .gateWithheld, "隔一行不算连着")
+        #expect(OffSignalGrader.grade(tonight: first, history: [], settings: ignored).grade == .none)
+        // 门不算时其余来源照判：扣住的夜两通道超出 → possible（两通道）。
+        let gatedTwo = night(5, z: [.sleepRHR: 2.3, .respiratoryRate: 2.1], gate: true)
+        #expect(OffSignalGrader.grade(tonight: gatedTwo, history: [first], settings: ignored).cause == .twoChannels)
+        #expect(OffSignalGrader.grade(tonight: gatedTwo, history: [first], settings: onset).cause == .twoChannels)
+        // likely 不随门的规则变。
+        #expect(OffSignalGrader.grade(tonight: night(5, red: true, gate: true), history: [], settings: ignored).grade == .likely)
+    }
+
+    @Test("第二次口径的网格：二十格互不相同；θ 到 3.0；门只有起始夜与不算；严格次序同 θ、同连续规则时门「不算」更严；最严的是 θ 3.0 · 同一通道 · 门不算")
+    func secondGrid() {
+        let grid = OffSignalSettings.secondGrid
+        #expect(grid.count == 20 && Set(grid).count == 20)
+        #expect(Set(grid.map(\.threshold)) == [2.0, 2.25, 2.5, 2.75, 3.0])
+        #expect(Set(grid.map(\.gate)) == [.onsetOnly, .ignored])
+        let allGive = grid.allSatisfy { $0.givesPossible }
+        #expect(allGive)
+        #expect(Set(grid.map(\.label)).count == 20)
+        #expect(grid.max() == OffSignalSettings(threshold: 3.0, consecutive: .sameChannel, gate: .ignored))
+        let onset = OffSignalSettings(threshold: 2.5, consecutive: .sameChannel, gate: .onsetOnly)
+        let ignored = OffSignalSettings(threshold: 2.5, consecutive: .sameChannel, gate: .ignored)
+        #expect(onset < ignored && !(ignored < onset))
+        #expect(OffSignalSettings(threshold: 2.5, consecutive: .sameChannel) < onset, "第一次的「每夜」最松")
+        #expect(ignored < OffSignalSettings(threshold: 2.75, consecutive: .anyChannel, gate: .onsetOnly), "θ 先比")
+        #expect(OffSignalSettings(threshold: 2.5, consecutive: .anyChannel, gate: .ignored) < onset, "再比连续规则")
+        #expect(Set(grid).isDisjoint(with: OffSignalSettings.grid), "与第一次的六格不重")
+    }
+
     @Test("摘要：none 不列原因；≥ possible 列测到或记下的，都没有给通用句；对齐恒 true")
     func summaryAndReasons() {
         let none = OffSignalGrader.grade(tonight: night(1), history: [])

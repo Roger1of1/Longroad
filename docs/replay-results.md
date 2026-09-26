@@ -8241,3 +8241,28 @@ W = WHOOP 口径，A = 同一批人只戴 Apple Watch。硬预算（计划第 6.
 <!-- replay-results-p7-15-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
 （待跑）
 <!-- replay-results-p7-15-holdout:end -->
+
+## 30b. 「有点不对劲」第二次口径（阶段 7 Task 21，裁定 R-P7-E46；`--off-signal-2`）
+
+预注册原文见计划 Task 21「第二次口径」（2026-09-26 提交，先于这张网格的任何回放）：第一次的 Y 表（第 30 节；macOS 还没跑，Linux 预览见
+`docs/replay-previews-linux.md`）六格都不可行，门扣住的天连着算 possible 是主因。第二次：门只算起始夜或不算 × θ 到 3.0 × 两种连续规则，二十格；
+调参种子上选，留出种子与新种子 `fresh`（20261001–03）上确认。还没跑：等 macOS 验证恢复（`docs/progress.md` 阻断 B6）后派 `replay`，
+`replay_args` = `--off-signal-2 --preset full --output docs/replay-results.md;--off-signal-2 --preset holdout --output docs/replay-results.md;--off-signal-2 --preset fresh --output docs/replay-results.md`。
+
+### 30b.1 调参种子
+
+<!-- replay-results-p7-21b:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-21b:end -->
+
+### 30b.2 留出种子
+
+<!-- replay-results-p7-21b-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-21b-holdout:end -->
+
+### 30b.3 新种子（`fresh`）
+
+<!-- replay-results-p7-21b-fresh:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-21b-fresh:end -->

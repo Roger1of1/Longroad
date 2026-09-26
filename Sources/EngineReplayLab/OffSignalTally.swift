@@ -56,7 +56,8 @@ public struct OffSignalCounts: Sendable, Equatable {
     public var displayChangedShare: Double? { tierDays > 0 ? Double(displayChangedDays) / Double(tierDays) : nil }
 }
 
-/// Y 表（一个用户）：生产设置（只给 likely）与预注册六格各一份。需要 WHOOP 口径的空跑与急性注入跑；阶段 6 人群或缺场景时为空。
+/// Y 表（一个用户）：生产设置（只给 likely）、预注册六格与第二次口径的二十格（Y3，裁定 R-P7-E46）各一份。需要 WHOOP 口径的空跑与急性注入跑；
+/// 阶段 6 人群或缺场景时为空。
 public struct OffSignalTally: Sendable, Equatable {
     public var points: [OffSignalSettings: OffSignalCounts] = [:]
 
@@ -65,12 +66,18 @@ public struct OffSignalTally: Sendable, Equatable {
     /// Y 表的行：生产（只给 likely）在前，其后是预注册六格。
     public static let settings: [OffSignalSettings] = [.production] + OffSignalSettings.grid
 
+    /// 全部要数的设置：Y 表的行 + 第二次口径的二十格（Y3 的行，生产在前）。
+    public static let allSettings: [OffSignalSettings] = settings + OffSignalSettings.secondGrid
+
     public init(traces: [ReplayScenario: UserRunTrace]) {
         guard let null = traces[.null], let acute = traces[.acute] else { return }
-        for settings in Self.settings {
+        // 每天的中立输入只建一次，各格共用（判定只随设置变）。
+        let nullInputs = Self.inputs(trace: null)
+        let acuteInputs = Self.inputs(trace: acute)
+        let redPeriod = Self.redPeriod(trace: null)
+        for settings in Self.allSettings {
             var counts = OffSignalCounts()
-            let nullGrades = Self.grades(trace: null, settings: settings)
-            let redPeriod = Self.redPeriod(trace: null)
+            let nullGrades = Self.grades(nullInputs, settings: settings)
             for (index, day) in null.days.enumerated() {
                 let grade = nullGrades[index].grade
                 if day.layers.acuteCUSUM {
@@ -88,7 +95,7 @@ public struct OffSignalTally: Sendable, Equatable {
                     }
                 }
             }
-            let acuteGrades = Self.grades(trace: acute, settings: settings)
+            let acuteGrades = Self.grades(acuteInputs, settings: settings)
             func hit(_ nights: ClosedRange<Int>) -> Bool {
                 acute.days.indices.contains { nights.contains(acute.days[$0].night) && acuteGrades[$0].grade != .none }
             }
@@ -116,14 +123,25 @@ public struct OffSignalTally: Sendable, Equatable {
     /// 每天的判定，与生产同一个纯函数（`OffSignalGrader`）：撤销按引擎在那一天的事后改标（`DayTrace.relabelsChanged` 复原的时间线，
     /// 与结算时读引擎此刻的改标同一口径）。
     static func grades(trace: UserRunTrace, settings: OffSignalSettings) -> [OffSignalGrader.Result] {
+        grades(inputs(trace: trace), settings: settings)
+    }
+
+    /// 每天的判定输入（当夜与之前 6 天，按那一天此刻的撤销）。
+    static func inputs(trace: UserRunTrace) -> [(tonight: OffSignalNight, history: [OffSignalNight])] {
         var relabels: [Int: ContextLabel] = [:]
-        return trace.days.indices.map { index -> OffSignalGrader.Result in
+        return trace.days.indices.map { index in
             let day = trace.days[index]
             if let changed = day.relabelsChanged { relabels = changed }
             let revised = Set(relabels.filter { $0.value == .transientImmune }.keys)
             let history = trace.days[max(0, index - (OffSignalGrader.redPeriodDays - 1))..<index].map { night($0, revised: revised) }
-            return OffSignalGrader.grade(tonight: night(day, revised: revised), history: history, settings: settings)
+            return (night(day, revised: revised), history)
         }
+    }
+
+    static func grades(
+        _ inputs: [(tonight: OffSignalNight, history: [OffSignalNight])], settings: OffSignalSettings
+    ) -> [OffSignalGrader.Result] {
+        inputs.map { OffSignalGrader.grade(tonight: $0.tonight, history: $0.history, settings: settings) }
     }
 
     /// 每天是否在红事件期（独立地按定义算一遍，对拍 likely）。

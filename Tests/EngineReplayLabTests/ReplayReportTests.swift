@@ -53,6 +53,7 @@ struct ReplayReportTests {
             .p7AppleCohort, .p7AppleCohortHoldout, .p7AppleDevice, .p7AppleDeviceHoldout, .p7AppleAblation, .p7AppleGate, .p7AppleGateHoldout, .p7AppleT37, .p7AppleT37Holdout, .p7MenstrualGrid,
             .p7Associations, .p7AssociationsHoldout, .p7AppleSlope, .p7AppleSlopeHoldout,
             .p7OffSignal, .p7OffSignalHoldout, .p7MenstrualRecords, .p7Labels, .p7LabelsHoldout,
+            .p7OffSignal2, .p7OffSignal2Holdout, .p7OffSignal2Fresh,
         ])
         for a in sections {
             for b in sections where a != b {
@@ -62,7 +63,7 @@ struct ReplayReportTests {
         #expect(Set(sections.map(\.headingPrefix)) == [
             "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.", "22.", "22h.", "20.", "20.4.", "20.5.", "20.5h.",
             "23.", "23h.", "24.", "24h.", "25.", "26.", "26h.", "27.", "27h.", "21.G.",
-            "28.", "28h.", "29.", "29h.", "30.", "30h.", "21.Q.", "31.", "31h.",
+            "28.", "28h.", "29.", "29h.", "30.", "30h.", "21.Q.", "31.", "31h.", "30b.", "30bh.", "30bf.",
         ])
         #expect(Set(sections.map(\.headingPrefix)).count == sections.count)
         // 阶段 7 的节标记按计划「replay-results-p7-<任务号>」命名。
