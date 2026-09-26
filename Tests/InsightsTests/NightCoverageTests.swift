@@ -65,6 +65,28 @@ struct NightCoverageTests {
         }
     }
 
+    @Test("覆盖（车道 I T35）：Apple 合成的夜（aw- 周期号）慢波短也是 good，校准夜照样 reduced——与引擎 2.14.0 的 HRV 噪声同一口径")
+    func appleNightsIgnoreSlowWave() {
+        func appleRow(slowWaveMinutes: Double?, isCalibrating: Bool = false) -> FeatureRow {
+            [Self.row(isCalibrating: isCalibrating, slowWaveMinutes: slowWaveMinutes)].map { row in
+                FeatureRow(
+                    cycleID: CycleID("aw-2026-09-26"), cycleStart: row.cycleStart, timezoneOffset: 0, labels: [], lnRMSSD: row.lnRMSSD,
+                    sleepRHR: row.sleepRHR, spo2: row.spo2, skinTemp: row.skinTemp, isCalibrating: row.isCalibrating, isScored: true,
+                    totalSleepTime: row.totalSleepTime, remTime: row.remTime, slowWaveTime: row.slowWaveTime,
+                    respiratoryRate: row.respiratoryRate, sleepOnset: row.sleepOnset, sleepEnd: row.sleepEnd, strain: nil,
+                    steps: row.steps, walkingSpeed: row.walkingSpeed, vo2Max: nil, standHours: row.standHours
+                )
+            }[0]
+        }
+        func quality(_ row: FeatureRow) -> SignalQuality {
+            NightCoverageAssessor.assess(row: row, mainSleep: Self.sleep, recoveryScored: true, apple: nil).hrvQuality
+        }
+        #expect(quality(appleRow(slowWaveMinutes: 10)) == .good)
+        #expect(quality(appleRow(slowWaveMinutes: nil)) == .good)
+        #expect(quality(appleRow(slowWaveMinutes: 10, isCalibrating: true)) == .reduced)
+        #expect(quality(Self.row(slowWaveMinutes: 10)) == .reduced)
+    }
+
     @Test("覆盖：桶 119 → watchWearAdequate false，120 → true；佩戴时长 = 桶 × 5 / 60")
     func wearBucketBoundary() {
         let low = NightCoverageAssessor.assess(row: Self.row(), mainSleep: Self.sleep, recoveryScored: true, apple: Self.apple(buckets: 119))

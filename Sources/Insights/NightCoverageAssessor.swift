@@ -3,8 +3,9 @@ import ModelEngine
 import VitalsCore
 
 /// 每夜覆盖（计划 Task 3「覆盖」）：全部来自已有记录，不另测。
-/// - `hrvQuality`：missing = recovery 没打分或 `lnRMSSD` 为 nil；reduced = WHOOP 校准夜或慢波 < 30 分（慢波未知按不足——与
-///   `FeatureRow.hrvNoiseMultiplier` 同一判据、同一个常量 `EngineParameters.minimumSlowWaveForReliableHRV`）；其余 good。
+/// - `hrvQuality`：missing = recovery 没打分或 `lnRMSSD` 为 nil；reduced = 校准夜或慢波 < 30 分（慢波未知按不足——与
+///   `FeatureRow.hrvNoiseMultiplier(nightSource:)` 同一判据、同一个常量 `EngineParameters.minimumSlowWaveForReliableHRV`）；其余 good。
+///   慢波一条只对 WHOOP 的夜（阶段 7 车道 I T35，与引擎 2.14.0 同一口径）：Apple 合成的夜（`aw-` 周期号）只看校准夜。
 /// - `watchWearHours` = 桶 × 5 / 60；`watchWearAdequate` = 桶 ≥ 120（`InsightsConstants.Coverage.minimumHeartBuckets`）。
 public enum NightCoverageAssessor {
 
@@ -30,7 +31,8 @@ public enum NightCoverageAssessor {
 
     static func hrvQuality(row: FeatureRow, recoveryScored: Bool) -> SignalQuality {
         guard recoveryScored, row.isScored, row.lnRMSSD != nil else { return .missing }
-        if row.isCalibrating || (row.slowWaveTime ?? 0) < EngineParameters.minimumSlowWaveForReliableHRV {
+        let nightSource: NightSource = AppleNightRecord.isAppleNight(row.cycleID) ? .appleWatch : .whoop
+        if row.hrvNoiseMultiplier(nightSource: nightSource) > 1 {
             return .reduced
         }
         return .good
