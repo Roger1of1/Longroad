@@ -35,7 +35,7 @@
 | T20 准备度解释 | E | **未开始**（同 T17：只派出，`mac/br/p7-explain` = `9dea04c`） | | 裁定号 E40 起；T15 的身体不适标签留接缝 |
 | T21★ 有点不对劲 | E | 未开始 | | 需 T11、T15 |
 | T24 周报 v2 与导出 | E | **中断**（已推）：周报 v2 与导出结构已提交（`28485a8`，R-P7-30、E22…E31），之后的改动（40 个文件，含 T25 的开头）只在快照里 | `mac/wt/p7-digest`（基于旧 main `3825b19`） | 合入前要 merge 最新 main |
-| T25 行为关联 | E | **中断**（已推，未提交部分在 `mac/wt/p7-digest` 的快照里） | 同上 | |
+| T25 行为关联 | E | **中断**（已推，未提交部分在 `mac/wt/p7-digest` 的快照里）：Insights 的每日行为表、Newey–West、BH 校正、关联运行器、自我实验钩子、AppCore 的每周任务、实验室 AA 表（`AssociationTally`、`ReplayReport+Associations`）与测试都写了；快照里有个调试用的 `Tests/EngineReplayLabTests/ZZProbeTests.swift`，合入前删掉。AA 表要跑回放（计划 T25）。实验室文件与车道 I 的改动同区（`UserOutcome`、`ReplayLab`、`ReplayReport.Section`、CLI），merge 时照 T11 的做法两边都留 | 同上 | |
 | T26 精神 / 精力预报 | F | **进行中（云端）**：Mac 快照（44 个文件、全未提交）2026-09-26 并入工作分支（冲突只在 `AppCoreConstants`：T36 的 `unsettledCycleID` 与 T26 的 `workoutClassMatchGrace` 都留），SceneEngine 3.5.0；待 macOS 测试。代码里引的裁定 R-P7-F1…F6 还没写进阶段 7 计划的裁定表（测试绿后补，内容见各文件注释：F1 临界清醒 16 h、F2 最近一段清醒不计债、F3 运动类别的记录匹配与 30 分宽限、F4 旧 JSON 的 `e0` 不读、F5 打卡同时段后写覆盖、F6 记分卡样本外口径与 McNemar） | `mac/wt/p7-forecast` → `claude/gifted-ride-wodtmy` | 命中率记分卡（R-P7-I22 ③ 优先）；要够样本 + Wilson |
 | T27 动作引擎 1.2.0 | H | 未开始 | | W 新来源需 T18 |
 | **T29–T38 车道 I：Apple 单持**（新） | I | 进行中：**T31、T29、T30、T32、T33a 已合入**（T33a = ModelEngine 2.14.0，结构修正；第 24 节调参 + 留出：(i)(ii′)(iii)(iv) 过、原 (ii) 两个种子都差一点——按修订 R-P7-I21 判合入），同一次合入还有 **T36**（没有结算也画场景）、**T35 部分**（报告文案去设备名、Apple 夜的睡眠需求、图表按夜间来源、HRV 质量的慢波一条只对 WHOOP）、**隐私清单**、**T33c 诊断**（第 25 节已写）。**T33d**（Apple 的呼吸率门，第 26 节）：按预注册选中现行点，引擎不改；降门阈检出更高但提醒精度掉到现行以下，被护栏挡掉。开放问题按推荐缺省（R-P7-I19） | [计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md) | T29（实验室）、T31（纯函数组装）不碰中断车道的文件，可先做；其余在中断车道合入后。T34 = 生殖健康读取（R-P7-I4），在 T12 之后 |
