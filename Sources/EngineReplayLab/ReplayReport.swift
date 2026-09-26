@@ -75,6 +75,10 @@ public enum ReplayReport {
         case p7AppleGate
         /// 第 26 节的留出种子子表；`--preset apple-gate-holdout`。
         case p7AppleGateHoldout
+        /// 第 27 节（阶段 7 车道 I T37 的第一部分）：T11 采纳的急性层（ModelEngine 2.15.0）在 Apple 队列上复验，AG–AJ 加 AL——调参种子；`--preset apple-t37`。
+        case p7AppleT37
+        /// 第 27 节的留出种子子表；`--preset apple-t37-holdout`。
+        case p7AppleT37Holdout
 
         public var beginMarker: String {
             switch self {
@@ -107,6 +111,8 @@ public enum ReplayReport {
             case .p7AppleAblation: "<!-- replay-results-p7-33c:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleGate: "<!-- replay-results-p7-33d:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleGateHoldout: "<!-- replay-results-p7-33d-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleT37: "<!-- replay-results-p7-37:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleT37Holdout: "<!-- replay-results-p7-37-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -141,6 +147,8 @@ public enum ReplayReport {
             case .p7AppleAblation: "<!-- replay-results-p7-33c:end -->"
             case .p7AppleGate: "<!-- replay-results-p7-33d:end -->"
             case .p7AppleGateHoldout: "<!-- replay-results-p7-33d-holdout:end -->"
+            case .p7AppleT37: "<!-- replay-results-p7-37:end -->"
+            case .p7AppleT37Holdout: "<!-- replay-results-p7-37-holdout:end -->"
             }
         }
 
@@ -179,6 +187,8 @@ public enum ReplayReport {
             case .p7AppleAblation: "25."
             case .p7AppleGate: "26."
             case .p7AppleGateHoldout: "26h."
+            case .p7AppleT37: "27."
+            case .p7AppleT37Holdout: "27h."
             }
         }
     }
