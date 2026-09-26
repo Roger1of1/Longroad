@@ -92,7 +92,7 @@ extension ReplayReport {
             rows
         ) + "\n"
             + "空跑口径，分母 = 引擎运行的天（含占位行）。Apple 口径没有 strain，协变量建立不起来时 ln rMSSD 与睡眠 RHR 不进滤波"
-            + "（车道 I 计划第 0 节坑 1，T33 修）；只有 SDNN 的机型没有 ln rMSSD，SWC 带不激活。\n\n"
+            + "（车道 I 计划第 0 节坑 1，T33 修）；SWC 层按打分夜数开启，只有 SDNN 的机型照样开，但带里没有 ln rMSSD 可比（T33 定口径）。\n\n"
     }
 
     static func appleCoverageTable(_ results: ReplayResults) -> String {
