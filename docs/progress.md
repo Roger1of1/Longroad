@@ -66,7 +66,7 @@
 | # | 项 | 状态 | 处理 |
 |---|---|---|---|
 | B1 | Mac 上中断的 7 个任务与 SDD 账本（`.superpowers/`，被 `.gitignore` 忽略）未推送 | **等 owner** | 命令见第 6 节。推送后：逐车道盘点（预注册是否已提交、回放是否已跑 / 已看结果、测试是否绿），填第 2 节 |
-| B2 | 云端没有 Swift 工具链（网络策略拒绝 `download.swift.org`） | **等 owner** | 环境设置里放行该域名（用于快速迭代，省 macOS 分钟）。放行后也只有纯逻辑包能在 Linux 上编：VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、EngineReplayLab / CLI。Storage、Ingestion、AppCore、HealthKitSource、WhoopClient、InspectCore、UI 依赖 SwiftData / HealthKit / CryptoKit / os，只能在 macOS 上编 |
+| B2 | 云端没有 Swift 工具链（网络策略拒绝 `download.swift.org`） | **有替代**（2026-09-26）：`tools/linux-check/setup-swift.sh` 从 mirror.gcr.io 取官方镜像 swift:6.2-noble 的工具链层（按摘要校验），`tools/linux-check/run.sh` 编并跑纯逻辑包的测试（1557 条；按位指纹一类与一条 JSON 逐字节比较是平台差异）。已用它抓到 T21 的一处源码守门失败（`edd921d`）。放行 `download.swift.org` 仍可省掉约 1 GB 的下载 | 环境设置里放行该域名（用于快速迭代，省 macOS 分钟）。放行后也只有纯逻辑包能在 Linux 上编：VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、EngineReplayLab / CLI。Storage、Ingestion、AppCore、HealthKitSource、WhoopClient、InspectCore、UI 依赖 SwiftData / HealthKit / CryptoKit / os，只能在 macOS 上编 |
 | B3 | 回放数字的平台差异 | 已定（R-P7-I8），**基线已绿** | Linux 与 macOS 的数学库末位可能不同；写进 `replay-results.md` 的数字与合入验证一律用 `macos-verify.yml` 在 macOS 上跑。**2026-09-26 基线**（runner `macos-26`，Xcode 26.x）：首跑 2,910 个测试里只有 `LocalSecondsOfDayTests` 的 1 秒偏移红（runner 的 Foundation 不保留秒级固定偏移），修成按整分钟归一后全绿；整个 job 约 6.5 分钟（测试 262 秒），`.build` 已缓存。回放 full / holdout 在 Mac 上各约 8 分钟（10 核），runner 预计各 20–30 分钟：只在预注册选参与合入前跑 |
 | B4 | WHOOP API 条款（2026-10-06 生效）：缓存不得超过 cache header；我们本地长期保存原始 WHOOP 数据 | **未进任何计划** | 上线前改架构或取得书面许可（`docs/market/2026-09-24-us-pricing-research.md` 第 4 节）。车道 I 让 app 在没有 WHOOP 时也能上架，是保底 |
 | B5 | WHOOP 应用审批积压（批准前 10 个用户上限） | 未处理 | 同上 |

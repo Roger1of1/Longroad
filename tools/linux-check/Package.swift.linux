@@ -1,0 +1,35 @@
+// swift-tools-version: 6.2
+// 云端 Linux 自查用（tools/linux-check/run.sh 把它放进一个工作树的根目录，不改仓库的 Package.swift）：只含纯逻辑包与它们的测试。
+// 依赖 SwiftData / HealthKit / CryptoKit / Security / os 的包（Storage、Ingestion、AppCore、HealthKitSource、WhoopClient、InspectCore、
+// EngineReplayLab（经 Ingestion）…）只能在 macOS 上编。
+import PackageDescription
+
+let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
+
+let package = Package(
+    name: "LongroadLinuxCheck",
+    platforms: [.macOS(.v15)],
+    targets: [
+        .target(name: "TestSupport", path: "Tests/TestSupport"),
+        .target(name: "VitalsCore", resources: [.process("Resources")]),
+        // USFederalHolidaysTests 用 CryptoKit（Linux 没有）。
+        .testTarget(name: "VitalsCoreTests", dependencies: ["VitalsCore"], exclude: ["USFederalHolidaysTests.swift"]),
+        .target(name: "ModelEngine", dependencies: ["VitalsCore"], swiftSettings: optimized),
+        .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),
+        .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"], resources: [.process("Resources")]),
+        .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
+        .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
+        .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore", "TestSupport"]),
+        .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
+        .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
+        .target(name: "FocusSession", dependencies: ["VitalsCore"]),
+        .testTarget(name: "FocusSessionTests", dependencies: ["FocusSession", "VitalsCore"]),
+        .target(name: "Experiment", dependencies: ["VitalsCore", "FocusSession"], swiftSettings: optimized),
+        .testTarget(name: "ExperimentTests", dependencies: ["Experiment", "FocusSession", "VitalsCore", "TestSupport"]),
+        .target(name: "ActionEngine", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine", "FocusSession"]),
+        .testTarget(
+            name: "ActionEngineTests",
+            dependencies: ["ActionEngine", "ModelEngine", "AgeEngine", "FocusSession", "VitalsCore", "TestSupport"]
+        ),
+    ]
+)
