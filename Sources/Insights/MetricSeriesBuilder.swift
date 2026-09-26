@@ -34,7 +34,7 @@ public enum MetricSeriesBuilder {
                 return SeriesPoint.logarithmic(
                     day: day, value: entry?.value, rolling7: rolling, band: entry?.band, uncertainty: entry?.uncertainty,
                     outlier: entry?.outlier, excludedFromBaseline: entry?.excluded ?? false, source: source, deviceEpoch: epoch,
-                    annotationIDs: ids
+                    annotationIDs: ids, hrvMeasure: entry?.hrvMeasure
                 )
             }
             return SeriesPoint(
@@ -58,6 +58,8 @@ public enum MetricSeriesBuilder {
         var uncertainty: ClosedRange<Double>?
         var outlier: OutlierReason?
         var excluded = false
+        /// HRV 的值读的是只有 SDNN 的表的 SDNN（车道 I T38 第二部分）。
+        var hrvMeasure: HRVMeasure?
 
         /// 进 7 日线与摘要（与 `SeriesSummarizer.isComparable` 同一规则）。
         var isComparable: Bool { value != nil && !excluded && outlier != .heatExcluded }
@@ -108,7 +110,10 @@ public enum MetricSeriesBuilder {
             let row = night.row
             var entry = Entry()
             switch metric {
-            case .hrv: entry.value = row.lnRMSSD.map(exp)
+            case .hrv:
+                // 车道 I T38 第二部分：只有 SDNN 的表的夜画 SDNN（与坡度同一个量、同一条带），点上标 `.sdnn`。
+                entry.value = row.swcHRV.map(exp)
+                entry.hrvMeasure = HRVMeasure.of(row)
             case .sleepingHeartRate: entry.value = row.sleepRHR
             case .respiratoryRate: entry.value = row.respiratoryRate
             case .skinTemperature:

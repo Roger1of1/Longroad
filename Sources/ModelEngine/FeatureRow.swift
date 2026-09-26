@@ -120,6 +120,12 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 与 2.4.0 逐位相同。
     public let hardwareChanged: Bool
 
+    // Apple 旧表（阶段 7 车道 I T38 第二部分，ModelEngine 2.16.0）
+    /// 只有 SDNN 的表那一夜的 ln(SDNN)（`RecoveryRecord.hrvSDNN`，只在打分夜）：**只进坡度**——SWC 带在 `lnRMSSD` 为 nil 时读它
+    ///（`swcHRV`），并把带的半宽下限提到 `EngineParameters.SWC.sdnnMinimumHalfWidth`；不进主滤波、长期层与急性层。
+    /// WHOOP 与写 RMSSD 的表恒 nil（编码缺键，行摘要也不写它），与 2.15.0 逐位相同。
+    public let lnSDNN: Double?
+
     /// 公开 memberwise 初始化器，参数顺序 = 字段声明顺序。测试与 Ingestion 层的构建器都靠它。
     /// `isWorkday` 缺省 nil（旧规则）、`hardwareChanged` 缺省 false，阶段 4 之前的调用点不必改。
     public init(
@@ -145,7 +151,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         vo2Max: Double?,
         standHours: Double?,
         isWorkday: Bool? = nil,
-        hardwareChanged: Bool = false
+        hardwareChanged: Bool = false,
+        lnSDNN: Double? = nil
     ) {
         self.cycleID = cycleID
         self.cycleStart = cycleStart
@@ -170,6 +177,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         self.standHours = standHours
         self.isWorkday = isWorkday
         self.hardwareChanged = hardwareChanged
+        self.lnSDNN = lnSDNN
     }
 
     /// 从一个周期自己的三条 WHOOP 记录落位。只做字段落位与量纲换算，不做任何跨周期推断 ——
@@ -210,6 +218,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         isScored = scoredRecovery != nil
         isCalibrating = scoredRecovery?.userCalibrating ?? false
         lnRMSSD = scoredRecovery?.hrvRMSSD.flatMap { $0 > 0 ? log($0) : nil }
+        lnSDNN = scoredRecovery?.hrvSDNN.flatMap { $0 > 0 ? log($0) : nil }
         sleepRHR = scoredRecovery?.restingHeartRate
         spo2 = scoredRecovery?.spo2Percentage
         skinTemp = scoredRecovery?.skinTempCelsius
@@ -290,7 +299,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN
         )
     }
 
@@ -304,7 +313,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN
         )
     }
 
@@ -318,7 +327,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN
         )
     }
 
@@ -329,6 +338,12 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     public var isDetectorEligible: Bool {
         isScored && !isCalibrating
     }
+
+    /// 坡度（SWC 带）读的 HRV：ln rMSSD，没有时退到只有 SDNN 的表的 ln SDNN（阶段 7 车道 I T38 第二部分）。
+    public var swcHRV: Double? { lnRMSSD ?? lnSDNN }
+
+    /// 这一夜坡度读的是 ln SDNN（没有 ln rMSSD、有 ln SDNN）。
+    public var swcHRVIsSDNN: Bool { lnRMSSD == nil && lnSDNN != nil }
 
     /// 检测器看到的行：`isDetectorEligible` 时是自身；否则四个清晨字段（lnRMSSD、sleepRHR、spo2、skinTemp）置 nil 的
     /// 副本，急性状态机据此看到「缺观测」（规格 5.7）。睡眠结构字段保留：它们来自睡眠记录，与 recovery 校准无关。
@@ -342,7 +357,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: nil
         )
     }
 
@@ -402,7 +417,8 @@ extension FeatureRow {
             vo2Max: try container.decodeIfPresent(Double.self, forKey: .vo2Max),
             standHours: try container.decodeIfPresent(Double.self, forKey: .standHours),
             isWorkday: try container.decodeIfPresent(Bool.self, forKey: .isWorkday),
-            hardwareChanged: try container.decodeIfPresent(Bool.self, forKey: .hardwareChanged) ?? false
+            hardwareChanged: try container.decodeIfPresent(Bool.self, forKey: .hardwareChanged) ?? false,
+            lnSDNN: try container.decodeIfPresent(Double.self, forKey: .lnSDNN)
         )
     }
 }

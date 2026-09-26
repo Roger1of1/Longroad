@@ -25,11 +25,11 @@ enum ReportFixtures {
         )
     }
 
-    static func recovery(scored: Bool = true, calibrating: Bool = false, hrv: Double? = 60) -> RecoveryRecord {
+    static func recovery(scored: Bool = true, calibrating: Bool = false, hrv: Double? = 60, sdnn: Double? = nil) -> RecoveryRecord {
         RecoveryRecord(
             cycleID: CycleID("c1"), sleepID: SleepID("s1"), scoreState: scored ? .scored : .pendingScore, userCalibrating: calibrating,
             restingHeartRate: scored ? 52 : nil, hrvRMSSD: scored ? hrv : nil, spo2Percentage: scored ? 96 : nil,
-            skinTempCelsius: scored ? 33.2 : nil, updatedAt: start
+            skinTempCelsius: scored ? 33.2 : nil, updatedAt: start, hrvSDNN: scored ? sdnn : nil
         )
     }
 

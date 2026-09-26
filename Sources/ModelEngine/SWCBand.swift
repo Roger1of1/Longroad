@@ -83,7 +83,10 @@ public enum SWCBand {
               let mean = DeterministicStats.mean(values),
               let sd = DeterministicStats.sampleSD(values) else { return nil }
         // 规格 5.5:SWC = 0.5 × SD,下限 0.06(带宽不应窄于设备误差)。
-        let halfWidth = max(EngineParameters.SWC.sdMultiplier * sd, minimumHalfWidth)
+        // 车道 I T38 第二部分:窗里的有效夜读的是只有 SDNN 的表的 ln SDNN 时,下限提到 `sdnnMinimumHalfWidth`(0.20,第 29 节 AN 表选中)。
+        let usesSDNN = window.contains { rows[$0].swcHRVIsSDNN && eligibleValue(rows, at: $0, overrides: overrides, floor: floor) != nil }
+        let lowerBound = usesSDNN ? max(minimumHalfWidth, EngineParameters.SWC.sdnnMinimumHalfWidth) : minimumHalfWidth
+        let halfWidth = max(EngineParameters.SWC.sdMultiplier * sd, lowerBound)
         return (halfWidth: halfWidth, mean: mean)
     }
 
@@ -138,11 +141,12 @@ public enum SWCBand {
     private static func kiviniemiTrigger(
         rows: [FeatureRow], at t: Int, overrides: [Int: ContextLabel], floor: Int
     ) -> Bool {
-        guard let today = eligibleValue(rows, at: t, overrides: overrides, floor: floor) else { return false }
+        // 车道 I T38 第二部分:Kiviniemi 只看 ln rMSSD(只有 SDNN 的表的夜不触发,计划「只进坡度」)。
+        guard let today = eligibleValue(rows, at: t, overrides: overrides, floor: floor, sdnn: false) else { return false }
 
         var belowMeanMinusSD = false
         let historyStart = max(0, t - EngineParameters.SWC.kiviniemiWindowCycles)
-        let history = eligibleValues(rows: rows, in: historyStart..<t, overrides: overrides, floor: floor)
+        let history = eligibleValues(rows: rows, in: historyStart..<t, overrides: overrides, floor: floor, sdnn: false)
         if history.count >= EngineParameters.SWC.kiviniemiMinimumValidNights,
            let mean = DeterministicStats.mean(history),
            let sd = DeterministicStats.sampleSD(history) {
@@ -153,7 +157,7 @@ public enum SWCBand {
         if consecutiveDecline {
             var later = today
             for back in 1...EngineParameters.SWC.kiviniemiDeclineDays {
-                guard let earlier = eligibleValue(rows, at: t - back, overrides: overrides, floor: floor), later < earlier else {
+                guard let earlier = eligibleValue(rows, at: t - back, overrides: overrides, floor: floor, sdnn: false), later < earlier else {
                     consecutiveDecline = false
                     break
                 }
@@ -170,8 +174,9 @@ public enum SWCBand {
     /// 有效标签(自带 ∪ 覆盖)与 `EngineParameters.SWC.excludedLabels` 无交集、观测非 nil;否则 nil。规格 5.5 末条。
     /// TRAINING / LATE / WEEKEND / LUTEAL 不在排除之列。建立窗、60 日重算窗、7 日均值、Kiviniemi 三处都走这里,
     /// 校准夜因此一律不进带的判定。下标 < 硬件更换下界 `floor`(阶段 4 Task 4;0 = 不设)的夜同样不可用。
+    /// `sdnn`:没有 ln rMSSD 时退不退到 ln SDNN(带与 7 日均值退,Kiviniemi 不退;车道 I T38 第二部分)。
     private static func eligibleValue(
-        _ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel], floor: Int
+        _ rows: [FeatureRow], at i: Int, overrides: [Int: ContextLabel], floor: Int, sdnn: Bool = true
     ) -> Double? {
         let row = rows[i]
         guard i >= floor, row.isDetectorEligible else { return nil }
@@ -180,13 +185,14 @@ public enum SWCBand {
             labels.insert(override)
         }
         guard labels.isDisjoint(with: EngineParameters.SWC.excludedLabels) else { return nil }
-        return row.lnRMSSD
+        // 车道 I T38 第二部分:ln rMSSD,没有时退到只有 SDNN 的表的 ln SDNN(WHOOP 行没有它,与 2.15.0 逐位相同)。
+        return sdnn ? row.swcHRV : row.lnRMSSD
     }
 
     /// 一段下标里的有效 ln rMSSD,保持行顺序(求和顺序固定,保证逐位可复现)。
     private static func eligibleValues(
-        rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel], floor: Int
+        rows: [FeatureRow], in window: Range<Int>, overrides: [Int: ContextLabel], floor: Int, sdnn: Bool = true
     ) -> [Double] {
-        window.compactMap { eligibleValue(rows, at: $0, overrides: overrides, floor: floor) }
+        window.compactMap { eligibleValue(rows, at: $0, overrides: overrides, floor: floor, sdnn: sdnn) }
     }
 }

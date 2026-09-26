@@ -65,7 +65,8 @@ extension UserRunTrace {
 
 extension FeatureRow {
 
-    /// 换掉 ln rMSSD 的副本，其余字段逐一相同（实验室的离线坡度变体用）。
+    /// 换掉 ln rMSSD 的副本，其余字段逐一相同（实验室的离线坡度变体用）。`lnSDNN` 置 nil：变体自己决定这一夜进带的值，
+    /// 带宽下限只按变体的 f（ModelEngine 2.16.0 起生产的 SDNN 下限不掺进来）。
     func replacingLnRMSSD(_ value: Double?) -> FeatureRow {
         FeatureRow(
             cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
@@ -74,7 +75,7 @@ extension FeatureRow {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: nil
         )
     }
 }
@@ -148,7 +149,8 @@ public struct SDNNSlopeTally: Sendable, Equatable {
     public var sdnnUsers = 0
     /// WHOOP 口径自己（同一批人）：翻档、Care 占比与爬坡的参照；同档覆盖恒为 1。
     public var whoop = SDNNSlopeCounts()
-    /// 现行（只有 SDNN 的表没有坡度档）。
+    /// Apple 口径的生产档位：ModelEngine 2.16.0 之前是预注册的对照「现行」（只有 SDNN 的表没有坡度档）；2.16.0 起生产读 ln SDNN
+    ///（T38 第二部分），与 f 0.20 · g 1 那一格逐位相同（`SDNNSlopeTests` 钉住）。
     public var current = SDNNSlopeCounts()
     public var variants: [SDNNSlopeVariant: SDNNSlopeCounts] = [:]
     /// Series 12 / Ultra 4 的用户：Apple 生产档位对 WHOOP。

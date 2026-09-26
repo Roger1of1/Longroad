@@ -8,7 +8,7 @@ import VitalsCore
 ///
 /// | 信号 | 值 | 个人范围 |
 /// |---|---|---|
-/// | 7 日 HRV | 7 日 ln rMSSD 均值（引擎 `swcRolling7Mean`；显示成毫秒） | 当夜 SWC 带（`BandCalculator.swc28`） |
+/// | 7 日 HRV | 7 日 ln rMSSD 均值（引擎 `swcRolling7Mean`；显示成毫秒；只有 SDNN 的表是 ln SDNN，标 `.sdnn`，车道 I T38） | 当夜 SWC 带（`BandCalculator.swc28`） |
 /// | 睡眠 RHR | 当夜睡眠 RHR | `RollingPersonalRange`：最近 28 行（不含当夜）合格夜的中位 ± max(0.5 × SD, 1 bpm)，≥ 14 个（T16） |
 /// | 睡够没有 | 当夜总睡眠（小时） | 睡眠需求 ± 0.5 小时（`BandCalculator.personalNeed`） |
 /// | 入睡时刻 | 当夜入睡的钟面分钟（绕范围中心展开） | 近 28 天的环形中位 ± 60 分（`BandCalculator.circularMedian28`） |
@@ -27,7 +27,8 @@ public enum ReadinessInputsBuilder {
         if let band = hrvBand, let rolling = today.output?.swcRolling7Mean {
             measured.append(ReadinessInputs.Measured(
                 signal: .hrvWeek, value: rolling, range: band, unit: .milliseconds, restWhenHigh: false,
-                displayValue: exp(rolling), displayRange: exp(band.lowerBound)...exp(band.upperBound)
+                displayValue: exp(rolling), displayRange: exp(band.lowerBound)...exp(band.upperBound),
+                hrvMeasure: rows.suffix(EngineParameters.SWC.rollingWindowCycles).last { $0.swcHRV != nil }.flatMap(HRVMeasure.of)
             ))
         }
 

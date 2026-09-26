@@ -181,6 +181,16 @@ struct DailyReportBuilderTests {
         let recoveries = [F.recovery(), F.recovery(scored: false), F.recovery(calibrating: true), F.recovery(hrv: 0), F.recovery(hrv: nil)]
         #expect(ReportNightCounter.validHRVNights(recoveries: recoveries) == 1)
     }
+
+    @Test("夜数（车道 I T38 第二部分）：只有 SDNN 的表的夜（没有 ln rMSSD、有 ln SDNN）算 7 日窗的有效夜与累计有效 HRV 夜；未打分与 SDNN 0 不算")
+    func nightCounterSDNN() {
+        func row(scored: Bool = true, sdnn: Double?) -> FeatureRow {
+            FeatureRow(cycle: F.cycle(), mainSleep: nil, recovery: F.recovery(scored: scored, hrv: nil, sdnn: sdnn), labels: [])
+        }
+        #expect(ReportNightCounter.validNightsInWeek(rows: [row(sdnn: 45), row(sdnn: 0), row(scored: false, sdnn: 45), row(sdnn: 50)]) == 2)
+        let recoveries = [F.recovery(hrv: nil, sdnn: 45), F.recovery(hrv: nil, sdnn: 0), F.recovery(scored: false, hrv: nil, sdnn: 45)]
+        #expect(ReportNightCounter.validHRVNights(recoveries: recoveries) == 1)
+    }
 }
 
 /// 测试用的确定性伪随机（SplitMix64）。

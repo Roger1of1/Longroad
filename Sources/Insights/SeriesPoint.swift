@@ -15,11 +15,13 @@ public struct SeriesPoint: Sendable, Equatable, Codable {
     /// 换设备次数（WHOOP 更换登记、Apple 来源 bundle 变化）。
     public let deviceEpoch: Int
     public let annotationIDs: [String]
+    /// HRV 的点读的是只有 SDNN 的表的 SDNN 时为 `.sdnn`（车道 I T38 第二部分，详情层据此标成 SDNN）；ln rMSSD 与其余指标 nil（编码缺键）。
+    public let hrvMeasure: HRVMeasure?
 
     public init(
         day: LocalDay, value: Double?, rolling7: Double?, lnValue: Double?, band: ClosedRange<Double>?,
         uncertainty: ClosedRange<Double>?, outlier: OutlierReason?, excludedFromBaseline: Bool, source: SourceDevice?,
-        deviceEpoch: Int, annotationIDs: [String]
+        deviceEpoch: Int, annotationIDs: [String], hrvMeasure: HRVMeasure? = nil
     ) {
         self.day = day
         self.value = value
@@ -32,17 +34,19 @@ public struct SeriesPoint: Sendable, Equatable, Codable {
         self.source = source
         self.deviceEpoch = deviceEpoch
         self.annotationIDs = annotationIDs
+        self.hrvMeasure = hrvMeasure
     }
 
     /// 对数刻度指标（HRV）的点：`lnValue` 由 `value` 算（ln ms）；值缺失时两者都 nil。
     public static func logarithmic(
         day: LocalDay, value: Double?, rolling7: Double?, band: ClosedRange<Double>?, uncertainty: ClosedRange<Double>?,
-        outlier: OutlierReason?, excludedFromBaseline: Bool, source: SourceDevice?, deviceEpoch: Int, annotationIDs: [String]
+        outlier: OutlierReason?, excludedFromBaseline: Bool, source: SourceDevice?, deviceEpoch: Int, annotationIDs: [String],
+        hrvMeasure: HRVMeasure? = nil
     ) -> SeriesPoint {
         SeriesPoint(
             day: day, value: value, rolling7: rolling7, lnValue: value.flatMap { $0 > 0 ? log($0) : nil }, band: band,
             uncertainty: uncertainty, outlier: outlier, excludedFromBaseline: excludedFromBaseline, source: source,
-            deviceEpoch: deviceEpoch, annotationIDs: annotationIDs
+            deviceEpoch: deviceEpoch, annotationIDs: annotationIDs, hrvMeasure: value == nil ? nil : hrvMeasure
         )
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import ModelEngine
 import VitalsCore
 
 /// Apple 夜 → 与 WHOOP 同形的周期 / 睡眠 / 恢复记录（阶段 7 车道 I，裁定 R-P7-I9）。纯函数、确定性：同一组夜逐位同一产出，
@@ -9,7 +10,9 @@ import VitalsCore
 /// - **睡眠**：主睡眠一条（`<周期号>-main`）+ 每个小睡一条（`<周期号>-nap-<开始时刻秒>`，重读时不因别的小睡增减而换号）；
 ///   `sleepNeeded` 恒 nil（Apple 没有，下游按 T35 的替代）；深睡进 `slowWaveTime`。
 /// - **恢复**：打分态与校准夜按 `AppleNightScoring`；只有 `SCORED` 带数值（WHOOP 的 score 对象也只在 SCORED 时有）；
-///   `hrvRMSSD` 只收 RMSSD，SDNN 不进（裁定 R-P7-I12）。
+///   `hrvRMSSD` 只收 RMSSD，SDNN 不进（裁定 R-P7-I12）。车道 I T38 第二部分：**只有 SDNN 的表**（这台表——按 `watchProductType`——
+///   在全部夜里从没写过 RMSSD 样本）的夜另填 `hrvSDNN`（样本数 ≥ `EngineParameters.SWC.sdnnMinimumSamples`），引擎只让它进坡度；
+///   写过 RMSSD 的表一夜都不填，两种 HRV 不在同一条带里混。
 /// - **换表**：主睡眠区间心率样本的设备型号与上一个已知型号不同 → 这一夜的入睡时刻进 `deviceChanges`，校准夜重新数（R-P7-I16）。
 public enum AppleNightAssembler {
 
@@ -23,6 +26,8 @@ public enum AppleNightAssembler {
         var deviceChanges: [Date] = []
         var lastProductType: String?
         var scoredSinceReset = 0
+        // 车道 I T38 第二部分：写过 RMSSD 的表（没有型号的夜归一类「未知表」）。
+        let rmssdWatches = Set(ordered.filter { $0.rmssdSampleCount > 0 }.map { $0.watchProductType ?? "" })
 
         for (index, night) in ordered.enumerated() {
             if let product = night.watchProductType {
@@ -49,13 +54,16 @@ public enum AppleNightAssembler {
             }
 
             let scored = recoveryState.hasScore
+            let sdnnOnlyWatch = !rmssdWatches.contains(night.watchProductType ?? "")
+            let sdnn = scored && sdnnOnlyWatch && night.sdnnSampleCount >= EngineParameters.SWC.sdnnMinimumSamples ? night.hrvSDNN : nil
             recoveries[night.cycleID] = RecoveryRecord(
                 cycleID: night.cycleID, sleepID: mainID, scoreState: recoveryState, userCalibrating: isCalibrating,
                 restingHeartRate: scored ? night.sleepRHR : nil,
                 hrvRMSSD: scored ? night.hrvRMSSD : nil,
                 spo2Percentage: scored ? night.spo2Percentage : nil,
                 skinTempCelsius: scored ? night.wristTemperatureCelsius : nil,
-                updatedAt: night.fetchedAt
+                updatedAt: night.fetchedAt,
+                hrvSDNN: sdnn
             )
         }
         return AssembledNights(

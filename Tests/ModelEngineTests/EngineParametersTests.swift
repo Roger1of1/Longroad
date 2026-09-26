@@ -286,6 +286,6 @@ struct EngineParametersTests {
         // 阶段 7 Task 16，裁定 R-P7-26：坡度档滞回（SWC 状态新增持续带位置，输出新增 sustainedBand）→ 2.13.0（按合入先后，R-P7-H6）。
         // 阶段 7 车道 I T33a：`UserProfile.nightSource`，Apple Watch 档案的回归块两列、不用慢波 HRV 规则（WHOOP 逐位不变）→ 2.14.0。
         // 阶段 7 Task 11 第四轮（裁定 R-P7-C12、C13）：急性层采纳 A3 的 4-01（逐通道下限 + z 基 R1 判据）→ 2.15.0（Mac 分支上原标 2.14.0，按合入先后顺延）。
-        #expect(ModelEngine.version == "2.15.0")
+        #expect(ModelEngine.version == "2.16.0")
     }
 }

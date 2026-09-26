@@ -17,10 +17,12 @@ public struct ReadinessInputs: Sendable, Equatable {
         /// 给人看的值与范围（`unit` 的单位）；nil = 与 `value` / `range` 相同。7 日 HRV 在 ln 空间排（偏离与带位置同一口径），显示成毫秒。
         public let displayValue: Double?
         public let displayRange: ClosedRange<Double>?
+        /// 7 日 HRV 读的是只有 SDNN 的表的 SDNN 时为 `.sdnn`（车道 I T38 第二部分，详情层据此标成 SDNN）；其余 nil。
+        public let hrvMeasure: HRVMeasure?
 
         public init(
             signal: ContributorSignal, value: Double, range: ClosedRange<Double>, unit: MetricUnit?, restWhenHigh: Bool,
-            displayValue: Double? = nil, displayRange: ClosedRange<Double>? = nil
+            displayValue: Double? = nil, displayRange: ClosedRange<Double>? = nil, hrvMeasure: HRVMeasure? = nil
         ) {
             self.signal = signal
             self.value = value
@@ -29,6 +31,7 @@ public struct ReadinessInputs: Sendable, Equatable {
             self.restWhenHigh = restWhenHigh
             self.displayValue = displayValue
             self.displayRange = displayRange
+            self.hrvMeasure = hrvMeasure
         }
 
         /// (值 − 中心) / 半宽；半宽 ≤ 0 或不是有限数为 nil。

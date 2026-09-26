@@ -58,7 +58,7 @@ extension ReplayReport {
         }
         let rows = [
             row("WHOOP 口径（参照，同一批人）", users: tally.sdnnUsers, tally.whoop),
-            row("Apple 现行（只有 SDNN：没有坡度档）", users: tally.sdnnUsers, tally.current),
+            row("Apple 生产（ModelEngine \(ModelEngine.version)）", users: tally.sdnnUsers, tally.current),
         ] + SDNNSlopeVariant.grid.map { variant in
             row("Apple · " + variant.label, users: tally.sdnnUsers, tally.variants[variant] ?? SDNNSlopeCounts())
         } + [row("参照：Series 12 / Ultra 4 的 Apple RMSSD（生产）", users: tally.series12Users, tally.series12)]
@@ -75,7 +75,8 @@ extension ReplayReport {
             + "只数只有 SDNN 的机型的用户（Series 8–11 / Ultra 1–3、SE），最后一行是 Series 12 用户的参照。同档覆盖 = 两边同档的夜 ÷ WHOOP 有档的夜"
             + "（按生活计划夜配对，没戴的夜算没对上）；反向率 = 两边都有档的夜里一边 Go、另一边 Care 的占比；有档的天、Care 占比与翻档只数 SWC 层激活的天。"
             + "爬坡列 = 注入开始后 8 周内出现目标档的用户占比（括号：人数、延迟中位，只看出现的）。变体只把只有 SDNN 的夜的 ln rMSSD 换成 ln SDNN、"
-            + "在同一份 Apple 轨迹上离线重算 SWC 带与持续带（`SDNNSlopeVariant`）；急性、确认、长期层与推送不变。离线重算自检（WHOOP 口径、ln rMSSD、"
+            + "在同一份 Apple 轨迹上离线重算 SWC 带与持续带（`SDNNSlopeVariant`）；急性、确认、长期层与推送不变。「Apple 生产」一行：ModelEngine 2.16.0 之前"
+            + "只有 SDNN 的表没有坡度档（预注册的对照「现行」）；2.16.0 起生产读 ln SDNN（T38 第二部分，f 0.20 · g 1），这一行与那一格逐位相同。离线重算自检（WHOOP 口径、ln rMSSD、"
             + "生产下限，与引擎的生产档位逐日相同的天）：\(reproduction)。\n\n"
     }
 

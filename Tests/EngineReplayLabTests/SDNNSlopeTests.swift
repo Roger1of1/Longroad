@@ -66,7 +66,7 @@ struct SDNNSlopeTests {
         #expect(counts.flips == 2, "go → care → care → steady")
     }
 
-    @Test("缩小版成对回放：离线重算（ln rMSSD、生产下限）与引擎的生产档位逐日相同；只有 SDNN 的用户六格都有数、现行没有档；AN / AN2 表都出")
+    @Test("缩小版成对回放：离线重算（ln rMSSD、生产下限）与引擎的生产档位逐日相同；只有 SDNN 的用户六格都有数，生产（2.16.0）与 f 0.20 · g 1 逐位相同；AN / AN2 表都出")
     func smallPairedRun() throws {
         let configuration = ReplayConfiguration(
             populationSeeds: [Self.seed], usersPerSeed: SlowTests.scale(quick: 3, full: 8), dayRange: 380...390,
@@ -81,7 +81,10 @@ struct SDNNSlopeTests {
         for outcome in results.outcomes where outcome.appleDevice.map({ !$0.hasRMSSD }) == true {
             let slope = outcome.sdnnSlope
             #expect(slope.sdnnUsers == 1 && slope.variants.count == SDNNSlopeVariant.grid.count)
-            #expect(slope.current.tierDays == 0, "只有 SDNN 的表现行没有坡度档")
+            // T38 第二部分（ModelEngine 2.16.0）：引擎的 SWC 带对只有 SDNN 的表读 ln SDNN、下限 0.20、样本数门 1——与预注册选中的格逐位相同。
+            let adopted = SDNNSlopeVariant(floor: EngineParameters.SWC.sdnnMinimumHalfWidth, minimumSamples: EngineParameters.SWC.sdnnMinimumSamples)
+            #expect(slope.current == slope.variants[adopted], "生产与 f 0.20 · g 1 逐位相同")
+            #expect(slope.current.tierDays > 0, "只有 SDNN 的表有坡度档了")
             #expect(slope.whoop.matchedNights == slope.whoop.whoopTierNights, "WHOOP 对自己全同")
             for counts in slope.variants.values {
                 #expect(counts.whoopTierNights == slope.whoop.whoopTierNights)
