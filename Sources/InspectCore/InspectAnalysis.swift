@@ -28,8 +28,10 @@ struct InspectAnalysis: Sendable {
     let profileNote: String
     let seed: UInt64
     let seedNote: String
-    /// 月经锚点：取快照里上次运行用的那份（生产每次从 HealthKit 读，Mac 上读不到）。
+    /// 月经锚点：取快照里上次运行用的那份（生产每次从 HealthKit 读，Mac 上读不到）。旧相位规则下用它。
     let anchor: MenstrualAnchor?
+    /// 月经周期模型（阶段 7 Task 12）：快照里上次运行用的那份（`cycleModel`，旧快照按旧锚点的输入建）；锚定相位规则下用它。
+    let cycleModel: CycleModel?
     /// 全量重放的逐日输出，下标 = 行下标；没有档案或没有行时 nil。
     let outputs: [DailyEngineOutput]?
     /// 第 0 项的逐周期核对（报告头与第 2 节共用）。
@@ -50,14 +52,18 @@ struct InspectAnalysis: Sendable {
         self.mainSleeps = mainSleeps
         let anchor = snapshot?.anchor
         self.anchor = anchor
+        let cycleModel = snapshot.flatMap { $0.cycleModel ?? $0.anchor.map(CycleModel.init(legacy:)) }
+        self.cycleModel = cycleModel
+        // 与 `EngineService` 同一条路：生产的相位规则决定 LUTEAL 按哪一份打、引擎读哪一份。
+        let anchored = MenstrualTuning.production.phaseRule == .anchoredCycle
         let unlabeled = FeatureRowBuilder.rows(
             cycles: dataset.cycles, mainSleeps: mainSleeps, recoveries: dataset.recoveries,
             appleDailies: Self.dailiesByCycle(dataset.appleDailies), labels: [:],
             holidays: holidays, hardwareChanges: settings.whoopHardwareChanges
         )
         let labels = ContextLabelSequencer.labels(
-            cycles: dataset.cycles, mainSleeps: mainSleeps, recoveries: dataset.recoveries, rows: unlabeled, anchor: anchor,
-            holidays: holidays
+            cycles: dataset.cycles, mainSleeps: mainSleeps, recoveries: dataset.recoveries, rows: unlabeled,
+            anchor: anchored ? nil : anchor, cycle: anchored ? cycleModel : nil, holidays: holidays
         )
         let rows = unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         self.rows = rows
@@ -83,7 +89,8 @@ struct InspectAnalysis: Sendable {
         if let profile = resolved.profile, !rows.isEmpty {
             outputs = EngineRunner.replay(
                 rows: rows, profile: profile, seed: seed,
-                calibrationSimulations: options.calibrationSimulations, anchor: anchor
+                calibrationSimulations: options.calibrationSimulations, anchor: anchored ? nil : anchor,
+                cycle: anchored ? cycleModel : nil
             ).outputs
         } else {
             outputs = nil
