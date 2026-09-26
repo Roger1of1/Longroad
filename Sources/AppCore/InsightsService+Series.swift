@@ -24,8 +24,8 @@ extension InsightsService {
         }
     }
 
-    /// 组装序列输入（读库部分）。
-    func seriesInputs(days: ClosedRange<LocalDay>) async throws -> SeriesInputs {
+    /// 组装序列输入（读库部分）。`reports` = 调用方已读的每周期最后一份报告（准备度解释，T20）；nil 时这里读。
+    func seriesInputs(days: ClosedRange<LocalDay>, reports: [DailyReport]? = nil) async throws -> SeriesInputs {
         let earliest = Date(timeIntervalSince1970: TimeInterval(days.lowerBound.dayNumber - SeriesInputs.leadInDays - 2) * 86_400)
         let latest = Date(timeIntervalSince1970: TimeInterval(days.upperBound.dayNumber + 2) * 86_400)
         let cycles = try await store.cycles(from: .distantPast, to: latest)
@@ -33,12 +33,18 @@ extension InsightsService {
         let outputs = DailyReportAssembler.latestOutputs(
             in: try await store.events(kind: EngineService.engineRunEventKind, cycleIDs: windowCycleIDs)
         )
+        let latestReports: [DailyReport]
+        if let reports {
+            latestReports = reports
+        } else {
+            latestReports = try await DailyReportLog.latestReports(store: store)
+        }
         return SeriesInputsAssembler.inputs(
             days: days, cycles: cycles, sleeps: try await store.sleeps(from: earliest, to: latest),
             recoveries: try await store.recoveries(forCycles: cycles.map(\.cycleID)),
             appleDailies: try await store.appleDailies(from: earliest, to: latest),
             settlements: try await store.settlements(from: earliest, to: latest), outputs: outputs,
-            relabels: await sources.relabels(), reports: try await DailyReportLog.latestReports(store: store),
+            relabels: await sources.relabels(), reports: latestReports,
             hardwareChanges: sources.hardwareChanges(), holidays: sources.holidays, baselineOptions: sources.baselineOptions,
             vo2SampleSD: AgeInputsBuilder.vo2MaxSampleSD
         )

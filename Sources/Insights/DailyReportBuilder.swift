@@ -112,22 +112,17 @@ public enum DailyReportBuilder {
         guard !haze.isFull, let sustained = sustainedTier(output: inputs.output, row: inputs.row) else { return nil }
         let display = ReadinessPolicy.displayTier(sustained: sustained, confidence: confidence, offSignal: inputs.offSignal.grade)
         // T20：有解释输入时给带位置、带、贡献因素与档位变化；没有时照 T19。
-        let explanation = inputs.readiness.map { readiness in
-            (ranked: ContributorRanker.rank(displayTier: display.tier, inputs: readiness), readiness: readiness)
-        }
         return ReadinessSummary(
             displayTier: display.tier,
             sustainedTier: sustained,
             rawTier: rawTier(output: inputs.output, row: inputs.row) ?? sustained,
             displayAdjustment: display.adjustment,
-            bandPosition: explanation.flatMap {
-                ContributorRanker.bandPosition(rolling7: inputs.output.swcRolling7Mean, band: $0.readiness.hrvBand)
-            },
+            bandPosition: nil,
             rolling7LnRMSSD: inputs.output.swcRolling7Mean,
-            band: explanation?.readiness.hrvBand,
-            contributors: explanation?.ranked.contributors ?? [],
-            driver: explanation?.ranked.driver ?? .noClearDriver,
-            tierChange: explanation.flatMap { ContributorRanker.tierChange(today: display.tier, previous: $0.readiness.previousDisplayTiers) }
-        )
+            band: nil,
+            contributors: [],
+            driver: .noClearDriver,
+            tierChange: nil
+        ).explained(by: inputs.readiness)
     }
 }

@@ -65,6 +65,8 @@ struct DataProductSectionTests {
         #expect(section.contains("| 　其中 lowConfidence | 1（50%） |"))
         #expect(section.contains("| whoopRescored | 1 |"))
         #expect(section.contains("| 档被粘住（上屏的 ≠ 新算的） | 1 |"))
+        #expect(section.contains("| 没有明显原因 | 2（100%） |"), "T20 之前的报告没有解释，按没有明显原因计")
+        #expect(!section.contains("| 首因 "))
         #expect(!section.contains("rMSSD") && !section.contains("bpm"), "只列比例与次数")
     }
 

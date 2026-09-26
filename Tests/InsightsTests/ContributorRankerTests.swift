@@ -229,4 +229,39 @@ struct ContributorRankerTests {
         #expect(range == (2 * median - p90)...p90)
         #expect(ReadinessInputsBuilder.priorLoadRange(rows: Array(rows.prefix(10)), before: 9) == nil)
     }
+
+    @Test("记下的与标签：感觉 1、2 的打卡、身体不适、journal 答是的饮酒 / 晚间咖啡因、TRAVEL，按声明顺序；感觉 3 以上、没记的都不出现")
+    func loggedFacts() {
+        func checkIn(_ feel: Int) -> FeelCheckIn {
+            FeelCheckIn(
+                id: "feel.\(feel)", recordedAt: ReportFixtures.start, timezoneOffset: 0, slot: .morning, feel: feel, energy: nil, entry: .app
+            )
+        }
+        #expect(ReadinessInputsBuilder.logged(
+            latestCheckIn: checkIn(2), userMarkedUnwell: true, loggedAlcohol: true, loggedLateCaffeine: true, labels: [.travel, .weekend]
+        ) == [.feelCheckIn, .feelingUnwellTag, .loggedAlcohol, .loggedLateCaffeine, .travel])
+        #expect(ReadinessInputsBuilder.logged(
+            latestCheckIn: checkIn(3), userMarkedUnwell: false, loggedAlcohol: false, loggedLateCaffeine: false, labels: [.weekend]
+        ).isEmpty)
+        #expect(ReadinessInputsBuilder.logged(
+            latestCheckIn: nil, userMarkedUnwell: false, loggedAlcohol: true, loggedLateCaffeine: false, labels: []
+        ) == [.loggedAlcohol])
+    }
+
+    @Test("换上解释只动五样：档、显示调整、7 日均值原样；nil 全清；粘住的档照它自己排（Go 日不收往休息推的）")
+    func explainedKeepsTiers() {
+        let summary = ReadinessSummary(
+            displayTier: .go, sustainedTier: .care, rawTier: .care, displayAdjustment: nil, bandPosition: nil,
+            rolling7LnRMSSD: 4.0, band: nil, contributors: [], driver: .noClearDriver, tierChange: nil
+        )
+        let explained = summary.explained(by: ReadinessInputs(
+            hrvBand: 3.9...4.3, measured: [measured(.sleepingHeartRate, deviation: 1.5)], logged: [.loggedAlcohol], previousDisplayTiers: [.care]
+        ))
+        #expect(explained.displayTier == .go && explained.sustainedTier == .care && explained.rawTier == .care)
+        #expect(explained.rolling7LnRMSSD == 4.0 && explained.band == 3.9...4.3)
+        #expect(abs((explained.bandPosition ?? 0) + 0.5) < 1e-12)
+        #expect(explained.contributors.isEmpty && explained.driver == .noClearDriver, "Go 日：往休息推的与记下的都不收")
+        #expect(explained.tierChange == TierChange(from: .care, to: .go, evaluableDaysHeld: 1))
+        #expect(explained.explained(by: nil) == summary)
+    }
 }

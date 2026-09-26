@@ -68,6 +68,23 @@ public enum ReadinessInputsBuilder {
         return (hrvBand: hrvBand, measured: measured)
     }
 
+    /// 记下的与标签（R-P7-29：只陈述真的记下或标上的，按 `ContributorSignal` 的声明顺序）：
+    /// - `latestCheckIn`：这份报告醒来那天最后一条有效打卡（`FeelCheckInRules`），感觉在低档（1、2，`FeelAgreementClassifier.band`）→ 打卡；
+    /// - `userMarkedUnwell`：报告的「身体不适」标记（`OffSignalSummary.userMarkedUnwell`，T15 之前恒 false）；
+    /// - `loggedAlcohol` / `loggedLateCaffeine`：导入的 journal 在**前一个周期**（昨天白天到入睡）答了「是」——没导入、没答、答「否」都不出现；
+    /// - `labels`：当夜的有效标签，TRAVEL → 出行（高原、夏令时的标签随 T15 进 `ContextLabel`，之前没有来源）。
+    public static func logged(
+        latestCheckIn: FeelCheckIn?, userMarkedUnwell: Bool, loggedAlcohol: Bool, loggedLateCaffeine: Bool, labels: Set<ContextLabel>
+    ) -> [ContributorSignal] {
+        var signals: [ContributorSignal] = []
+        if let checkIn = latestCheckIn, FeelAgreementClassifier.band(feel: checkIn.feel) == .low { signals.append(.feelCheckIn) }
+        if userMarkedUnwell { signals.append(.feelingUnwellTag) }
+        if loggedAlcohol { signals.append(.loggedAlcohol) }
+        if loggedLateCaffeine { signals.append(.loggedLateCaffeine) }
+        if labels.contains(.travel) { signals.append(.travel) }
+        return signals
+    }
+
     /// 睡眠 RHR 的个人范围（T16，`EngineParameters.SleepRHRRange`）：最近 28 行（不含当夜）里检测器可用、有效标签不含剔除集的夜。
     static func sleepRHRRange(rows: [FeatureRow], at t: Int) -> ClosedRange<Double>? {
         typealias P = EngineParameters.SleepRHRRange

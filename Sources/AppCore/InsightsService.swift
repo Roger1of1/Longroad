@@ -15,8 +15,9 @@ import VitalsCore
 /// 写下（`SettlementCoordinator.writeSettlement`）——画面与详情的档从同一处来。本服务只做结算之后才有的：
 /// 1. **补齐**（`afterSettlement`，触发中枢在动作一步之后、场景刷新之前调）：今天的动作行（`actionDecision` 的最后一条）、数据说明
 ///    （跨源偏移、换了设备）、感觉摘要（这天的打卡：结算前就打了卡的也在这里补上，Task 22）、动作引擎的版本、身体年龄（结算行上的周估计按
-///    T7 的呈现类别分类，`InsightsInputsBuilder.bodyAge`；关闭身体年龄时为 nil，已补上的也清掉）。在库的 actor 里原子地「取最后一份 → 补齐 →
-///    不同才落」（`DailyReportLog.update`）：决定画面的字段原样保留，补齐改不了档。
+///    T7 的呈现类别分类，`InsightsInputsBuilder.bodyAge`；关闭身体年龄时为 nil，已补上的也清掉）、准备度的解释（T20，按这一份的显示档排，
+///    `InsightsService+Readiness`）。在库的 actor 里原子地「取最后一份 → 补齐 → 不同才落」（`DailyReportLog.update`）：决定画面的字段
+///    原样保留，补齐改不了档。
 ///
 /// 读口（`report(for:)`、`reports(days:)`）在关闭身体年龄时不给 `bodyAge`（关之前补上的也不给；事件原样留着，关了再开历史都在）。
 /// 2. **升版重算历史**（用户需求 P0-1「模型版本变化时重算历史并标注」）：补齐成功、今天的报告已是当前版本（引擎已按新版跑过）、且
@@ -142,11 +143,14 @@ public actor InsightsService {
         )
         let version = ActionEngine.version
         let checkIns = try await FeelCheckInService.checkIns(store: store)
+        let readiness = await readinessContextIfReadable(days: current.day...current.day)
+        let options = sources.baselineOptions
         let written = try await DailyReportLog.update(cycleID: cycleID, at: at, store: store) { latest in
             let feel = FeelCheckInRules.summary(
                 checkIns: FeelCheckInRules.checkIns(for: latest, in: checkIns), displayTier: latest.displayTier
             )
-            return latest.enriched(bodyAge: bodyAge, action: action, feel: feel, dataNotes: notes, actionVersion: version)
+            let enriched = latest.enriched(bodyAge: bodyAge, action: action, feel: feel, dataNotes: notes, actionVersion: version)
+            return Self.explaining(enriched, context: readiness, options: options)
         }
         if let written { return written }
         return try await DailyReportLog.latest(store: store, cycleID: cycleID)
@@ -167,8 +171,13 @@ public actor InsightsService {
         guard !outdated.isEmpty else { return 0 }
         let history = try await ReportHistory.load(store: store)
         let relabels = await sources.relabels()
+        let options = sources.baselineOptions
+        // 解释（T20）：按日升序重算，之前的显示档随刚写下的更新；最后今天那份的档位变化也随之重给。
+        let today = try await DailyReportLog.latest(store: store, cycleID: cycleID)
+        let days = outdated.map(\.day) + (today.map { [$0.day] } ?? [])
+        var readiness = await readinessContextIfReadable(days: (days.min() ?? outdated[0].day)...(days.max() ?? outdated[0].day))
         var count = 0
-        for old in outdated {
+        for old in outdated.sorted(by: { ($0.day, $0.cycleID.rawValue) < ($1.day, $1.cycleID.rawValue) }) {
             guard let inputs = DailyReportAssembler.rebuiltInputs(
                 cycleID: old.cycleID, history: history, settlementKind: old.settlementKind, generatedAt: at, versions: current,
                 relabels: relabels
@@ -177,6 +186,7 @@ public actor InsightsService {
                 continue
             }
             let core = DailyReportBuilder.build(inputs)
+            let context = readiness
             let written = try await DailyReportLog.update(cycleID: old.cycleID, at: at, store: store) { latest, previous, shown in
                 // 此刻最新的一份已是当前版本（并发的结算刚落了新核心）→ 不写。
                 guard ReportStickiness.versionsDiffer(latest.versions, current) else { return nil }
@@ -184,9 +194,19 @@ public actor InsightsService {
                     bodyAge: latest.bodyAge, action: latest.action, feel: latest.feel, dataNotes: latest.dataNotes,
                     actionVersion: current.action
                 )
-                return ReportStickiness.resolve(new: rebuilt, previous: previous, shown: shown)
+                return Self.explaining(
+                    ReportStickiness.resolve(new: rebuilt, previous: previous, shown: shown), context: context, options: options
+                )
             }
-            if written != nil { count += 1 }
+            if let written {
+                count += 1
+                readiness?.reports[written.cycleID] = written
+            }
+        }
+        if today != nil, let context = readiness {
+            try await DailyReportLog.update(cycleID: cycleID, at: at, store: store) { latest in
+                Self.explaining(latest, context: context, options: options)
+            }
         }
         return count
     }

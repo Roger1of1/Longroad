@@ -13,6 +13,7 @@ import VitalsCore
 /// 2. 精力（没有精力用感觉）作精神预报标签，参考时刻 = 打卡时刻（`ForecastLabelRecorder`，单独的事件种类，现行校准不读——T26 接）；
 /// 3. 醒来那天是打卡当地日的报告（`DailyReport.effectiveWakeDay`，`FeelCheckInRules.checkIns(for:in:)`）补上感觉摘要（最新一条 + 今晨对
 ///    显示档的一致性），原子的「取最后一份 → 换感觉 → 不同才落」，改不了档。那天还没有报告（结算前就打卡）→ 结算后的补齐会带上。
+///    给了 `insights` 时再重给那份报告的准备度解释（感觉 1、2 是「记下的」之一，T20，`InsightsService.refreshExplanation`）。
 ///
 /// 一致率 `stats(through:)`：到 `through` 为止的早上打卡（每天最后一条）对各自那天报告的显示档，可比的最近 60 条、< 20 条不出。
 /// 只记录与报告，**永不**据打卡改任何阈值（校准清单第 57 条是将来的规则）。读库失败的读口给 nil；落事件失败照抛（打卡没记下要让入口知道）。
@@ -21,14 +22,17 @@ public actor FeelCheckInService {
     private let store: VitalsStore
     private let labels: ForecastLabelRecorder?
     private let calendar: Calendar
+    private let insights: InsightsService?
     private let logger = Logger(subsystem: "com.longroad.app", category: "insights")
 
     /// - `labels`：预报标签的落点（生产传与自评同一个 `ForecastLabelRecorder`）；nil = 不落标签。
     /// - `calendar`：app 的日历（打卡的当地时段与时区偏移）。
-    public init(store: VitalsStore, labels: ForecastLabelRecorder?, calendar: Calendar) {
+    /// - `insights`：打卡后重给报告的准备度解释（T20）；nil = 只换感觉摘要，解释等下一次补齐。
+    public init(store: VitalsStore, labels: ForecastLabelRecorder?, calendar: Calendar, insights: InsightsService? = nil) {
         self.store = store
         self.labels = labels
         self.calendar = calendar
+        self.insights = insights
     }
 
     // MARK: - 写
@@ -45,7 +49,10 @@ public actor FeelCheckInService {
         try await store.appendEvent(cycleID: cycleID, kind: FeelCheckIn.eventKind, detail: try CanonicalJSON.encode(checkIn), at: at)
         await labels?.record(checkInValue: FeelCheckInRules.forecastLabelValue(checkIn), referenceTime: at, at: at)
         do {
-            try await updateReport(for: checkIn, at: at)
+            let cycles = try await updateReport(for: checkIn, at: at)
+            if let insights {
+                for cycleID in cycles { await insights.refreshExplanation(cycleID: cycleID, at: at) }
+            }
         } catch {
             logger.error("打卡后更新当天报告的感觉失败（结算后的补齐会带上）：\(String(describing: error), privacy: .public)")
         }
@@ -89,15 +96,16 @@ public actor FeelCheckInService {
 
     // MARK: - 私有
 
-    /// 醒来那天是这次打卡当地日的报告补上感觉摘要。那天可能有几个周期（跨时区的短周期），各自补。
-    private func updateReport(for checkIn: FeelCheckIn, at: Date) async throws {
+    /// 醒来那天是这次打卡当地日的报告补上感觉摘要。那天可能有几个周期（跨时区的短周期），各自补。返回这些周期（按周期号升序）。
+    private func updateReport(for checkIn: FeelCheckIn, at: Date) async throws -> [CycleID] {
         let wakeDay = FeelCheckInRules.localDay(of: checkIn)
         let lookback = at.addingTimeInterval(-3 * 86_400)
         let recent = try await store.events(kind: DailyReport.eventKind, from: lookback, to: .distantFuture)
         let cycles = Set(DailyReportLog.reports(in: recent).filter { $0.effectiveWakeDay == wakeDay }.map(\.cycleID))
-        guard !cycles.isEmpty else { return }
+        guard !cycles.isEmpty else { return [] }
         let all = try await Self.checkIns(store: store)
-        for cycleID in cycles.sorted(by: { $0.rawValue < $1.rawValue }) {
+        let sorted = cycles.sorted(by: { $0.rawValue < $1.rawValue })
+        for cycleID in sorted {
             try await DailyReportLog.update(cycleID: cycleID, at: at, store: store) { latest in
                 let summary = FeelCheckInRules.summary(
                     checkIns: FeelCheckInRules.checkIns(for: latest, in: all), displayTier: latest.displayTier
@@ -108,5 +116,6 @@ public actor FeelCheckInService {
                 )
             }
         }
+        return sorted
     }
 }
