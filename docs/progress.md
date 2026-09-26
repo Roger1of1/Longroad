@@ -72,7 +72,7 @@
 
 ## 5. 下一步（按顺序）
 
-1. **owner**：按第 6 节推送 Mac 上的全部分支与 SDD 账本；在环境设置里放行 `download.swift.org`。
+1. **owner**：按第 6 节推送 Mac 上的全部分支与 SDD 账本（终端两行，不需要 Claude；推到 `mac/wt/*`、`mac/br/*`）；在环境设置里放行 `download.swift.org`。
 2. ~~macOS 基线~~（已绿，见 B3）。若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
 3. 逐个盘点中断车道（第 2 节 7 行），每条写明：做到哪一步、预注册与回放的纪律状态、测试是否绿、接下来做什么。然后按车道顺序接着做，C 车道优先（T11、T12 是风险名单，也挡着 T15、T21）。
 4. ~~写车道 I 计划~~（已写：[计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md)，裁定 R-P7-I9…I18 由计划提出）。**等 owner 答计划第 11 节开放问题 Q-I1…Q-I3**（不答按推荐缺省）。
@@ -103,22 +103,17 @@
 
 ## 6. 给 owner：把 Mac 上的进度推到 GitHub
 
-在 Mac 的仓库目录里跑（不需要 Claude）：
+在 Mac 的仓库目录里，终端跑两行（不需要 Claude；owner 的 Mac 端 Claude 没额度也能做）：
 
 ```sh
-# 1) 每个车道 worktree（跳过主目录）：提交全部改动，连同被忽略的 SDD 账本
-git worktree list --porcelain | awk '/^worktree /{print $2}' | tail -n +2 | while read -r w; do
-  ( cd "$w" && git add -A && { [ -d .superpowers ] && git add -f .superpowers; true; } \
-    && git commit -qm "wip: Mac 会话中断时的进度（$(git branch --show-current)）"; true )
-done
-# 2) 主目录的 SDD 账本放进单独的分支
-git switch -c handoff/mac-ledger && git add -f .superpowers && git commit -qm "wip: Mac 会话的 SDD 账本"; git switch -
-# 3) 全部分支推上去，再把输出贴回来
-git worktree list
-git push origin --all
+git fetch origin main && git show FETCH_HEAD:tools/push-mac-progress.sh > /tmp/push-mac.sh
+bash /tmp/push-mac.sh
 ```
 
-`nothing to commit` 的提示可以忽略。某个 worktree 若处在 detached HEAD（`git worktree list` 里没有 `[分支名]`），先在它里面 `git switch -c p7-<车道>-wip` 再重跑第 1 步。
+脚本（`tools/push-mac-progress.sh`）不切分支、不改工作目录与本地分支：每个 worktree 的未提交改动连同被忽略的 SDD 账本 `.superpowers/` 用临时索引
+打成快照提交，推到 **`mac/wt/<分支名>`**（detached HEAD → `mac/wt/detached-<目录名>`）；全部本地分支原样推到 **`mac/br/<分支名>`**。不推 main、
+不 force；不提交真机库的拷贝（`*.store`、`*.sqlite` 及 -wal / -shm）。跑完把「贴回给 Claude」下面的输出贴回云端会话。
+**接手的 agent**：中断车道的进度在 `origin/mac/wt/*`（含未提交改动的快照），逐条盘点（第 5 节第 3 条）；已提交的历史在 `origin/mac/br/*`。
 
 ## 7. 调研记录（车道 I 的依据）
 
