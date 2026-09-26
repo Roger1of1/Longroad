@@ -128,6 +128,49 @@ struct AppleCohortTests {
         #expect(whoop.days.contains { $0.rhrUpdated })
     }
 
+    @Test("消融（车道 I T33c）：取数照旧、逐夜成对——每夜都戴则每夜有读数；RHR / 呼吸率无噪声只动那一项；腕温到处都有且没有空窗；其余逐位相同")
+    func ablationsArePaired() {
+        let u = user(5, days: 200)
+        let observations = PhysiologyModel.observe(user: u, effects: [], data: .appleWatch)
+        let profile = AppleDeviceProfile.sample(user: u)
+        func readings(_ ablation: AppleAblation) -> [AppleNightReading?] {
+            AppleReadingModel.readings(user: u, observations: observations, effects: [], profile: profile, ablation: ablation)
+        }
+        let base = readings(.baseline)
+        #expect(base == AppleReadingModel.readings(user: u, observations: observations, effects: [], profile: profile))
+        #expect(readings(.fullWear).allSatisfy { $0 != nil })
+        let quietRHR = readings(.quietRHR)
+        let quietRespiration = readings(.quietRespiration)
+        let wrist = readings(.wristTemperatureEverywhere)
+        for night in observations.indices {
+            guard let b = base[night] else {
+                #expect(quietRHR[night] == nil && quietRespiration[night] == nil)
+                continue
+            }
+            let r = quietRHR[night]
+            #expect(r?.sleepRHR == ((observations[night].restingHeartRate + profile.sleepRHROffset) * 10).rounded() / 10)
+            #expect(r?.respiratoryRate == b.respiratoryRate && r?.sdnn == b.sdnn && r?.totalSleepMinutes == b.totalSleepMinutes)
+            let q = quietRespiration[night]
+            #expect(q?.respiratoryRate == observations[night].respiratoryRate && q?.sleepRHR == b.sleepRHR)
+        }
+        let firstWorn = base.firstIndex { $0 != nil }
+        #expect(firstWorn.map { wrist[$0]?.wristTemperature != nil || observations[$0].skinTemp == nil } ?? true)
+    }
+
+    @Test("消融预设：WHOOP 一对 + 六种 Apple 口径各一对；数据口径与消融一一对应，只有 Apple 口径算 Apple")
+    func ablationPreset() {
+        let scenarios = ReplayConfiguration.appleAblation.scenarios
+        #expect(scenarios.count == 2 + 2 * AppleAblation.allCases.count)
+        #expect(scenarios.contains(.null) && scenarios.contains(.acute) && scenarios.contains(.appleNull))
+        for ablation in AppleAblation.allCases {
+            #expect(ablation.dataVariant.appleAblation == ablation)
+            #expect(scenarios.contains(ReplayScenario.apple(ablation, effects: .acute)))
+        }
+        #expect(ReplayScenario.DataVariant.allCases.filter { $0.isAppleWatch }.count == AppleAblation.allCases.count)
+        #expect(!ReplayScenario.DataVariant.production.isAppleWatch)
+        #expect(ReplayScenario.apple(.baseline, effects: .none) == .appleNull)
+    }
+
     @Test("预设：apple 与 apple-holdout 只差种子；Apple 急性注入配 Apple 空跑")
     func presets() {
         #expect(ReplayConfiguration.apple.scenarios == [.null, .acute, .appleNull, .appleAcute].sorted())

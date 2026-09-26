@@ -51,7 +51,7 @@ struct ReplayReportTests {
             .preAdoption, .adopted, .r4Aligned, .freezeCap, .partialUpdateFix, .swcDailyRolling, .hrvLongTerm, .hrvTuning,
             .p7Baseline, .p7BaselineHoldout, .p7CrossSource, .p7CrossSourceHoldout, .p7SRI, .p7SRIHoldout,
             .p7Covariates, .p7CovariatesHoldout, .p7Hysteresis, .p7HysteresisHoldout, .p7AppleCohort, .p7AppleCohortHoldout,
-            .p7AppleDevice, .p7AppleDeviceHoldout,
+            .p7AppleDevice, .p7AppleDeviceHoldout, .p7AppleAblation,
         ])
         for a in sections {
             for b in sections where a != b {
@@ -60,7 +60,7 @@ struct ReplayReportTests {
         }
         #expect(Set(sections.map(\.headingPrefix)) == [
             "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.", "22.", "22h.",
-            "23.", "23h.", "24.", "24h.",
+            "23.", "23h.", "24.", "24h.", "25.",
         ])
         // 阶段 7 的节标记按计划「replay-results-p7-<任务号>」命名。
         #expect(Section.p7Baseline.beginMarker.contains("replay-results-p7-2:begin"))
@@ -76,6 +76,7 @@ struct ReplayReportTests {
         #expect(Section.p7AppleCohort.beginMarker.contains("replay-results-p7-29:begin"))
         #expect(Section.p7AppleDevice.beginMarker.contains("replay-results-p7-33:begin"))
         #expect(Section.p7AppleDeviceHoldout.beginMarker.contains("replay-results-p7-33-holdout:begin"))
+        #expect(Section.p7AppleAblation.beginMarker.contains("replay-results-p7-33c:begin"))
     }
 
     @Test("第 22 节的生成段有 begin / end 标记且重跑不覆盖人写的节：调参与留出两段各自替换，人写的第 22 节正文与冻结的第 8–19 节不动")

@@ -50,6 +50,32 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         /// 只戴 Apple Watch（阶段 7 车道 I Task 29）：同一个人同一段生活，夜间读数换成 Apple Watch 的（`AppleReadingModel`：机型、
         /// 戴表率、设备偏移与噪声），记录经生产的 `AppleNightAssembler` 合成（`AppleRecordAssembler`）；与 WHOOP 口径成对。
         case appleWatch
+        /// Apple 口径的消融（车道 I T33c 诊断，`AppleAblation`）：每夜都戴。
+        case appleWatchFullWear
+        /// 同上：睡眠 RHR 没有逐夜噪声。
+        case appleWatchQuietRHR
+        /// 同上：呼吸率没有设备噪声。
+        case appleWatchQuietRespiration
+        /// 同上：各机型都有腕温、没有前几夜的空窗。
+        case appleWatchWristTemperatureEverywhere
+        /// 同上：以上全部。
+        case appleWatchAllIdeal
+
+        /// Apple 口径（含消融）对应的消融；WHOOP 的各口径为 nil。
+        public var appleAblation: AppleAblation? {
+            switch self {
+            case .appleWatch: .baseline
+            case .appleWatchFullWear: .fullWear
+            case .appleWatchQuietRHR: .quietRHR
+            case .appleWatchQuietRespiration: .quietRespiration
+            case .appleWatchWristTemperatureEverywhere: .wristTemperatureEverywhere
+            case .appleWatchAllIdeal: .all
+            case .production, .unroundedRHR, .legacyAppleWindows, .noiseOnly, .hrvWander, .hrvWanderSinusoid: nil
+            }
+        }
+
+        /// 只戴 Apple Watch（原口径或它的消融）。
+        public var isAppleWatch: Bool { appleAblation != nil }
     }
 
     /// 慢变化的幅度档。
@@ -119,6 +145,10 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
     /// Apple 单持的空跑与急性注入（阶段 7 车道 I Task 29）。
     public static let appleNull = ReplayScenario(effects: .none, data: .appleWatch)
     public static let appleAcute = ReplayScenario(effects: .acute, data: .appleWatch)
+    /// Apple 口径消融的空跑与急性注入（车道 I T33c）。
+    public static func apple(_ ablation: AppleAblation, effects: Effects) -> ReplayScenario {
+        ReplayScenario(effects: effects, data: ablation.dataVariant)
+    }
 
     /// 没有注入效应。
     public var isNull: Bool { effects == .none }
@@ -168,6 +198,9 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .hrvWander: return base + "·ln rMSSD 月尺度慢波动"
         case .hrvWanderSinusoid: return base + "·ln rMSSD 正弦慢波动"
         case .appleWatch: return base + "·只戴 Apple Watch"
+        case .appleWatchFullWear, .appleWatchQuietRHR, .appleWatchQuietRespiration, .appleWatchWristTemperatureEverywhere,
+             .appleWatchAllIdeal:
+            return base + "·只戴 Apple Watch" + (data.appleAblation.map { "（\($0.title)）" } ?? "")
         }
     }
 }
