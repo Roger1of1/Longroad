@@ -10,7 +10,7 @@
 另有 7 个在 Mac 会话里做到一半时中断（**代码还在 owner 的 Mac 上，未推送**）。2026-09-26 起工作**搬到云端**（owner 的 Mac 端 Claude 没有额度），
 并新增「只戴 Apple Watch、没有 WHOOP」的支持（车道 I，见第 3 节）。
 
-`origin/main` = `9dea04c`（阶段 7 T16 合入）。引擎版本：ModelEngine 2.13.0、AgeEngine 3.6.0、SceneEngine 3.4.0、ActionEngine 1.1.0、Experiment 1.2.0。
+`origin/main` = `6eff311`（车道 I T30 + T32a 合入；之前 `421be57` T29、`d2971c1` T31、`9dea04c` 阶段 7 T16）。引擎版本：ModelEngine 2.13.0、AgeEngine 3.6.0、SceneEngine 3.4.0、ActionEngine 1.1.0、Experiment 1.2.0。
 
 ## 2. 阶段 7 任务状态
 
@@ -38,7 +38,7 @@
 | T25 行为关联 | E | **中断** | 待推送 | |
 | T26 精神 / 精力预报 | F | **中断** | 待推送 | |
 | T27 动作引擎 1.2.0 | H | 未开始 | | W 新来源需 T18 |
-| **T29–T38 车道 I：Apple 单持**（新） | I | 进行中：**T31 已合入**（macOS 2,944 测试全绿）；T29（实验室 Apple 队列）与 T30（HealthKit 夜间读项）已提交在 `claude/gifted-ride-wodtmy`、macOS 验证中；下一步 T32（夜间来源协议与结算）。开放问题按推荐缺省（R-P7-I19） | [计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md) | T29（实验室）、T31（纯函数组装）不碰中断车道的文件，可先做；其余在中断车道合入后。T34 = 生殖健康读取（R-P7-I4），在 T12 之后 |
+| **T29–T38 车道 I：Apple 单持**（新） | I | 进行中：**T31、T29、T30、T32a 已合入**（macOS 2,968 测试全绿）；第 23.1 节（`--preset apple`）已写；T32b（组合根接线）在 `claude/gifted-ride-wodtmy`、`app-build` 验证中；23.2（`apple-holdout`）待跑；下一步 T33（预注册）。开放问题按推荐缺省（R-P7-I19） | [计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md) | T29（实验室）、T31（纯函数组装）不碰中断车道的文件，可先做；其余在中断车道合入后。T34 = 生殖健康读取（R-P7-I4），在 T12 之后 |
 | T28 收口 | — | 未开始 | | 回放要含 Apple 单持人群 |
 
 阶段 6 剩余 T4–T14（付费墙、引导、设置、场景屏、专注 UI、组件、方法页、本地化收口）未开始；UI 的排期待 owner 定。
@@ -55,6 +55,7 @@
 | R-P7-I6 | 旧款手表缺传感器 | 缺哪个传感器就只关哪个通道，其余照常（缺省，owner 未反对） |
 | R-P7-I7 | 云端会话能直接往 `main` 推吗 | **能**。沿用 Mac 会话的做法：验证过的车道用 `merge:` 提交合入 `main`，`docs/progress.md` 随之更新（下一个云端会话从 `main` 开始，只看得到 `main` 上的进度） |
 | R-P7-I8 | macOS 才能编的包与回放数字怎么验证 | **GitHub Actions macOS**：`.github/workflows/macos-verify.yml`，只手动触发（`test` / `test-slow` / `replay`），合入前与预注册选参时跑；结果从 job 日志与 artifact 读 |
+| R-P7-I20 | T33 的按性别约束碰上 WHOOP 口径自己已超预算（第 23.1 节：男性红色 3.60、推送 6.04） | 代 owner 定（「全帮我做了」）：同一性别的 WHOOP 口径（同一引擎）已超的那一项，对 Apple 的约束改为「不高于同性别 WHOOP 值」；其余照硬预算。WHOOP 的超额另记，交 T37 / T11 复验处理。预注册见车道 I 计划 T33 |
 | R-P7-I19 | 车道 I 计划的开放问题 Q-I1…Q-I3 | owner「全帮我做了」→ **按推荐缺省**：旧表 SDNN 先在实验室验、过预注册才用（Q-I1 (a)）；一个档案一个来源、不按夜混（Q-I2）；车道 I 合入后描述改为「Apple Watch 即可，WHOOP 可选」、询问信发出前改措辞（Q-I3） |
 
 ## 4. 阻断与风险
@@ -73,7 +74,10 @@
 2. ~~macOS 基线~~（已绿，见 B3）。若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
 3. 逐个盘点中断车道（第 2 节 7 行），每条写明：做到哪一步、预注册与回放的纪律状态、测试是否绿、接下来做什么。然后按车道顺序接着做，C 车道优先（T11、T12 是风险名单，也挡着 T15、T21）。
 4. ~~写车道 I 计划~~（已写：[计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md)，裁定 R-P7-I9…I18 由计划提出）。**等 owner 答计划第 11 节开放问题 Q-I1…Q-I3**（不答按推荐缺省）。
-5. 车道 I 的顺序：~~T31~~ → T29（验证中）→ T30（验证中）→ T32 → T33（预注册，先跑 `--preset apple` / `apple-holdout` 拿第 23 节的现行）→ T35 → T36 → T37；T34（生殖健康读取）在 T12 合入后；T28 收口的回放包含 Apple 单持队列。
+5. 车道 I 的顺序：~~T31~~ → ~~T29~~ → ~~T30~~ → T32（~~T32a~~ 已合入；T32b 组合根验证中）→ T33（预注册；现行 = 第 23.1 节，23.2 待跑）→ T35 → T36 → T37；T34（生殖健康读取）在 T12 合入后；T28 收口的回放包含 Apple 单持队列。
+   - **第 23.1 节的发现**（2026-09-26）：WHOOP 口径与第 22.1 节逐位相同；只戴 Apple Watch 时协变量 0%、HRV 与睡眠 RHR 从不进滤波、长期层 0、感染检出 66% → 42%（SE 29%）——计划第 0 节的两个坑都证实，是 T33 的起点。**按性别**：WHOOP 口径男性红色 3.60、推送 6.04，都超硬预算（≤ 3.00、≤ 6.0），女性 2.38、4.88；全体 3.00 是平均出来的。按 R-P7-I5 不回溯判现行失败，但 T33 与 T11 复验都要按性别各自满足。
+   - **T32 与计划的偏差**（有意）：计划写的是新的 `NightlySource` 协议、改 `SettlementCoordinator`；实际做法是 `AppleNightlyReader` 直接实现 `WhoopReading` / `WhoopBackfillReading`，结算协调器、回填、引擎服务一行不改（WHOOP 路径逐位不变的证据最强）。夜间来源按 R-P7-I10 **现算不落盘**（`AppEnvironment.resolveNightSource`）：选过用选的；否则库里最新周期是 `aw-` → Apple Watch、是 WHOOP 的 → WHOOP；库空时看 WHOOP 令牌。
+   - **T32 的已知缺口**（留给后续任务，别当成已做）：① 设置里没有「换夜间来源」的入口；已有 Apple 历史的人再连 WHOOP 不会自动换（R-P7-I10 的有意选择），要等设置入口（随 T35 或单列）。② 明确换来源时库里两种周期并存，引擎、年龄、报告都读全部周期——换来源那一夜的 `hardwareChanged` 与按来源过滤还没做（计划 T32 测试清单「换来源」一条）。③ `AppleNightAssembler` 的 `deviceChanges`（换表）还没接进 `FeatureRowBuilder` 的硬件更换（T33）。④ UI 仍按 WHOOP 写（「WHOOP 未连接」提示等），T35 / 阶段 6 UI 改。⑤ iOS 27 的「有限历史」`earliestAuthorizedSampleDate` 没接（SDK 26.2 没有这个符号）。⑥ 14:00 临时结算、`corrected` 走的是协调器现有逻辑（Apple 记录的 `updatedAt` = 该夜观测的落库时刻，内容变了才变），没有单独的 Apple 测试。
    - 已知坑（写测试时）：Swift Testing 的 `#expect` 里不能用键路径当谓词（`allSatisfy(\.x)`、`contains(where: \.x)`），宏展开会报「call can throw」，改成闭包或先算出结果。
    - 回放节号：第 20、21 节预留给 T11、T12（R-P7-H6），车道 I 暂用第 23 节（标记 `replay-results-p7-29`）；中断车道若也占了 23，合入时按合入顺序重排节号（标记按任务号，不会撞）。
 

@@ -94,7 +94,7 @@ PY
         echo "没找到可用的 iPhone（xcrun devicectl list devices 里没有已配对且可达的 iPhone）；连上手机或用 -d 指定" >&2
         exit 1
     fi
-    echo "设备：$DEVICE（自动选的第一台可用 iPhone）"
+    echo "设备：${DEVICE}（自动选的第一台可用 iPhone）"
 else
     echo "设备：$DEVICE"
 fi
@@ -138,7 +138,7 @@ for name in "$STORE_FILE" "$STORE_FILE-wal" "$STORE_FILE-shm" "schema-version"; 
 done
 
 if [[ ! -f "$STORE_DIR/$STORE_FILE" ]]; then
-    echo "拷不到 $SOURCE_DIR/$STORE_FILE：app 装了吗、打开过一次吗、手机解锁了吗？" >&2
+    echo "拷不到 $SOURCE_DIR/${STORE_FILE}：app 装了吗、打开过一次吗、手机解锁了吗？" >&2
     exit 1
 fi
 
@@ -155,7 +155,7 @@ if [[ ! -f "$STORE_DIR/schema-version" ]]; then
     echo "⚠ 没拷到 schema-version：lr-inspect 会在临时副本上走一遍迁移再读（原始拷贝不动）。"
 fi
 if [[ ! -f "$STORE_DIR/$SETTINGS_PLIST" ]]; then
-    echo "⚠ 没拷到 $SETTINGS_SOURCE：lr-inspect 按默认设置建行（假日区域跟随设备地区、没有换设备日期），报告头里会提示。"
+    echo "⚠ 没拷到 ${SETTINGS_SOURCE}：lr-inspect 按默认设置建行（假日区域跟随设备地区、没有换设备日期），报告头里会提示。"
 fi
 echo "下一步：swift run -c release lr-inspect \"$STORE_DIR\" > report.md"
 echo "用完删掉：rm -rf \"$OUT\""

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "test = 快速套件；test-slow = 全量（DV_SLOW_TESTS=1）；replay = 回放实验室"
+        description: "test = 快速套件；test-slow = 全量（DV_SLOW_TESTS=1）；replay = 回放实验室；app-build = 编 app 与 widget（xcodegen + xcodebuild，模拟器、不签名）"
         type: choice
-        options: [test, test-slow, replay]
+        options: [test, test-slow, replay, app-build]
         default: test
       filter:
         description: "swift test --filter 的值（可空）"
@@ -75,6 +75,16 @@ jobs:
           git --no-pager diff -- docs/replay-results.md
           echo "::endgroup::"
 
+      - name: 编 app 与 widget（App/、Widget/ 不在 swift test 里）
+        if: inputs.task == 'app-build'
+        run: |
+          set -o pipefail
+          brew install xcodegen >/dev/null
+          tools/generate-project.sh
+          xcodebuild build -project Longroad.xcodeproj -scheme Longroad \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log \
+            | grep -E 'error:|warning: .*Longroad|BUILD (SUCCEEDED|FAILED)' | head -200
+
       - name: 测试失败摘要
         if: failure() && (inputs.task == 'test' || inputs.task == 'test-slow')
         run: grep -nE '✘|error:|failed' test.log | head -200 || true
@@ -87,6 +97,7 @@ jobs:
           xcodebuild -version | tr '\n' ' '; echo
           if [ -f test.log ]; then grep -E 'Test run with' test.log | tail -1; grep -cE '^✘ Test ' test.log | sed 's/^/失败的测试行：/'; fi
           if [ -f replay.log ]; then tail -5 replay.log; fi
+          if [ -f build.log ]; then grep -E 'error:' build.log | head -40; grep -E 'BUILD (SUCCEEDED|FAILED)' build.log | tail -1; fi
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -95,6 +106,7 @@ jobs:
           path: |
             test.log
             replay.log
+            build.log
             docs/replay-results.md
           if-no-files-found: ignore
           retention-days: 14
