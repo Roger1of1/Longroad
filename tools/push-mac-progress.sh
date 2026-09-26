@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 把 Mac 上所有 worktree 的进度（含未提交的改动与被忽略的 SDD 账本 .superpowers/）推到 GitHub，给云端会话接手。
 # 用法（在 Mac 的 Longroad 仓库目录里，不需要 Claude）：
-#   git fetch origin main && git show FETCH_HEAD:tools/push-mac-progress.sh > /tmp/push-mac.sh && bash /tmp/push-mac.sh
+#   git fetch origin claude/gifted-ride-wodtmy && git show FETCH_HEAD:tools/push-mac-progress.sh > /tmp/push-mac.sh && bash /tmp/push-mac.sh
 #
 # 安全性：
 # - 不切分支、不改工作目录、不动本地分支与暂存区：未提交的改动用临时索引打成快照提交（父提交 = 该 worktree 的 HEAD），直接推到远端。

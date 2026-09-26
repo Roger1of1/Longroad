@@ -106,7 +106,7 @@
 在 Mac 的仓库目录里，终端跑两行（不需要 Claude；owner 的 Mac 端 Claude 没额度也能做）：
 
 ```sh
-git fetch origin main && git show FETCH_HEAD:tools/push-mac-progress.sh > /tmp/push-mac.sh
+git fetch origin claude/gifted-ride-wodtmy && git show FETCH_HEAD:tools/push-mac-progress.sh > /tmp/push-mac.sh
 bash /tmp/push-mac.sh
 ```
 
