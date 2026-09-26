@@ -55,6 +55,7 @@
 | R-P7-I6 | 旧款手表缺传感器 | 缺哪个传感器就只关哪个通道，其余照常（缺省，owner 未反对） |
 | R-P7-I7 | 云端会话能直接往 `main` 推吗 | **能**。沿用 Mac 会话的做法：验证过的车道用 `merge:` 提交合入 `main`，`docs/progress.md` 随之更新（下一个云端会话从 `main` 开始，只看得到 `main` 上的进度） |
 | R-P7-I8 | macOS 才能编的包与回放数字怎么验证 | **GitHub Actions macOS**：`.github/workflows/macos-verify.yml`，只手动触发（`test` / `test-slow` / `replay`），合入前与预注册选参时跑；结果从 job 日志与 artifact 读 |
+| R-P7-I20 | T33 的按性别约束碰上 WHOOP 口径自己已超预算（第 23.1 节：男性红色 3.60、推送 6.04） | 代 owner 定（「全帮我做了」）：同一性别的 WHOOP 口径（同一引擎）已超的那一项，对 Apple 的约束改为「不高于同性别 WHOOP 值」；其余照硬预算。WHOOP 的超额另记，交 T37 / T11 复验处理。预注册见车道 I 计划 T33 |
 | R-P7-I19 | 车道 I 计划的开放问题 Q-I1…Q-I3 | owner「全帮我做了」→ **按推荐缺省**：旧表 SDNN 先在实验室验、过预注册才用（Q-I1 (a)）；一个档案一个来源、不按夜混（Q-I2）；车道 I 合入后描述改为「Apple Watch 即可，WHOOP 可选」、询问信发出前改措辞（Q-I3） |
 
 ## 4. 阻断与风险
