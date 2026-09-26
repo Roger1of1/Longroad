@@ -1,8 +1,23 @@
 // swift-tools-version: 6.2
 // 云端 Linux 自查用（tools/linux-check/run.sh 把它放进一个工作树的根目录，不改仓库的 Package.swift）：只含纯逻辑包与它们的测试。
-// 依赖 SwiftData / HealthKit / CryptoKit / Security / os 的包（Storage、Ingestion、AppCore、HealthKitSource、WhoopClient、InspectCore、
-// EngineReplayLab（经 Ingestion）…）只能在 macOS 上编。
+// 依赖 SwiftData / HealthKit / CryptoKit / Security / os 的包（Storage、AppCore、HealthKitSource、WhoopClient、InspectCore…）只能在 macOS 上编。
+// Ingestion 只收只 import 纯逻辑包的文件（清单求值时按 import 行挑），加上 run.sh 放进去的两个替身（`LinuxShim_*.swift`），
+// 够回放实验室（EngineReplayLab / CLI 与它的测试）编译。
+import Foundation
 import PackageDescription
+
+/// Ingestion 里只 import 纯逻辑包的文件（名字排序）；`excludedIngestion` 是 import 纯、却扩展了别处类型的文件。
+let pureModules: Set<String> = ["Foundation", "VitalsCore", "ModelEngine", "AgeEngine", "SceneEngine", "Insights"]
+let excludedIngestion: Set<String> = ["WhoopReadError+Budget.swift"]
+let ingestionDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Sources/Ingestion")
+let ingestionSources: [String] = ((try? FileManager.default.contentsOfDirectory(atPath: ingestionDirectory.path)) ?? [])
+    .filter { $0.hasSuffix(".swift") && !excludedIngestion.contains($0) }
+    .filter { name in
+        guard let code = try? String(contentsOf: ingestionDirectory.appendingPathComponent(name), encoding: .utf8) else { return false }
+        let imports = code.split(separator: "\n").filter { $0.hasPrefix("import ") }.map { $0.dropFirst("import ".count).trimmingCharacters(in: .whitespaces) }
+        return imports.allSatisfy { pureModules.contains($0) }
+    }
+    .sorted()
 
 let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 
@@ -31,5 +46,11 @@ let package = Package(
             name: "ActionEngineTests",
             dependencies: ["ActionEngine", "ModelEngine", "AgeEngine", "FocusSession", "VitalsCore", "TestSupport"]
         ),
+        .target(name: "Ingestion", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine", "SceneEngine", "Insights"], sources: ingestionSources),
+        .target(name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion", "AgeEngine", "ActionEngine", "Insights"]),
+        .testTarget(
+            name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "TestSupport"]
+        ),
+        .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
     ]
 )
