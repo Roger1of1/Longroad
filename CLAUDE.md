@@ -16,3 +16,5 @@
 
 - `swift test --no-parallel`（快速套件）；合并前 `DV_SLOW_TESTS=1 swift test --no-parallel`。详见 README「测试」。
 - 云端（Linux）只能编纯逻辑包（VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、EngineReplayLab / CLI）；依赖 SwiftData / HealthKit / CryptoKit / os 的包只能在 macOS 上编。回放数字与合入验证以 macOS 为准（`docs/progress.md` B2、B3）。
+- macOS 验证：手动触发 `.github/workflows/macos-verify.yml`（`task` = `test` / `test-slow` / `replay`，`replay_args` 如 `--preset full --output docs/replay-results.md`），读 job 日志与 artifact。macOS 分钟贵，只在合入前与预注册选参时跑。
+- 合入：验证过的车道直接以 `merge:` 提交合入 `main` 并推送（owner 授权，裁定 R-P7-I7）。

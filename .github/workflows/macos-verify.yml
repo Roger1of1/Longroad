@@ -1,0 +1,90 @@
+# macOS 验证（2026-09-26 起工作搬到云端，云端容器是 Linux、编不了 SwiftData / HealthKit / CryptoKit 的包，
+# 回放数字也以 macOS 为准——docs/progress.md 裁定 R-P7-I8）。只手动触发（workflow_dispatch），不在每次推送时跑：
+# 私有仓库的 macOS 分钟贵，只在合入前与预注册选参时用。
+name: macOS 验证
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "test = 快速套件；test-slow = 全量（DV_SLOW_TESTS=1）；replay = 回放实验室"
+        type: choice
+        options: [test, test-slow, replay]
+        default: test
+      filter:
+        description: "swift test --filter 的值（可空）"
+        required: false
+        default: ""
+      replay_args:
+        description: "EngineReplayCLI 的参数，如 --preset full --output docs/replay-results.md"
+        required: false
+        default: "--preset smoke"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-verify-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 选 Xcode（与 Mac 一致：26.x，优先 26.3）
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XC=/Applications/Xcode_26.3.app
+          if [ ! -d "$XC" ]; then XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); fi
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+          swift --version
+          sysctl -n hw.ncpu
+
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: spm-${{ runner.os }}-${{ hashFiles('Package.swift') }}-${{ github.sha }}
+          restore-keys: spm-${{ runner.os }}-${{ hashFiles('Package.swift') }}-
+
+      - name: swift test
+        if: inputs.task == 'test' || inputs.task == 'test-slow'
+        env:
+          DV_SLOW_TESTS: ${{ inputs.task == 'test-slow' && '1' || '' }}
+          TEST_FILTER: ${{ inputs.filter }}
+        run: |
+          set -o pipefail
+          args=(--no-parallel)
+          if [ -n "$TEST_FILTER" ]; then args+=(--filter "$TEST_FILTER"); fi
+          swift test "${args[@]}" 2>&1 | tee test.log
+
+      - name: 回放实验室
+        if: inputs.task == 'replay'
+        env:
+          REPLAY_ARGS: ${{ inputs.replay_args }}
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086 — 参数按空格拆开是有意的
+          swift run -c release EngineReplayCLI $REPLAY_ARGS 2>&1 | tee replay.log
+          echo "::group::git diff（回放写回的节）"
+          git --no-pager diff --stat
+          git --no-pager diff -- docs/replay-results.md
+          echo "::endgroup::"
+
+      - name: 测试失败摘要
+        if: failure() && (inputs.task == 'test' || inputs.task == 'test-slow')
+        run: grep -nE '✘|error:|failed' test.log | head -200 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-verify-${{ inputs.task }}-${{ github.run_id }}
+          path: |
+            test.log
+            replay.log
+            docs/replay-results.md
+          if-no-files-found: ignore
+          retention-days: 14

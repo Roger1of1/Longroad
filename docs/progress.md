@@ -53,21 +53,24 @@
 | R-P7-I4 | 妊娠、哺乳、激素避孕怎么识别 | **读 HealthKit 生殖健康三类**（撤回 R-P7-G1 的推迟），按阶段 7 计划开放问题 Q2 的推荐缺省：只在本机、不落库（只进引擎快照）、不进导出与诊断、只对女性档案请求；门控按 R-P7-18。实现接进 T12 的 `ReproductiveStatusInterval` |
 | R-P7-I5 | 男女差异的误报预算 | 已预注册的任务（T11 等）**不改预注册**（计划第 6.2 节）；按性别分组的约束只进车道 I 的预注册；其余任务的回放按性别分开报告（T12 已有「有记录女性的红色 ≤ 男性」） |
 | R-P7-I6 | 旧款手表缺传感器 | 缺哪个传感器就只关哪个通道，其余照常（缺省，owner 未反对） |
+| R-P7-I7 | 云端会话能直接往 `main` 推吗 | **能**。沿用 Mac 会话的做法：验证过的车道用 `merge:` 提交合入 `main`，`docs/progress.md` 随之更新（下一个云端会话从 `main` 开始，只看得到 `main` 上的进度） |
+| R-P7-I8 | macOS 才能编的包与回放数字怎么验证 | **GitHub Actions macOS**：`.github/workflows/macos-verify.yml`，只手动触发（`test` / `test-slow` / `replay`），合入前与预注册选参时跑；结果从 job 日志与 artifact 读 |
 
 ## 4. 阻断与风险
 
 | # | 项 | 状态 | 处理 |
 |---|---|---|---|
 | B1 | Mac 上中断的 7 个任务与 SDD 账本（`.superpowers/`，被 `.gitignore` 忽略）未推送 | **等 owner** | 命令见第 6 节。推送后：逐车道盘点（预注册是否已提交、回放是否已跑 / 已看结果、测试是否绿），填第 2 节 |
-| B2 | 云端没有 Swift 工具链（网络策略拒绝 `download.swift.org`） | **等 owner** | 环境设置里放行该域名。放行后也只有纯逻辑包能在 Linux 上编：VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、EngineReplayLab / CLI。Storage、Ingestion、AppCore、HealthKitSource、WhoopClient、InspectCore、UI 依赖 SwiftData / HealthKit / CryptoKit / os，只能在 macOS 上编 |
-| B3 | 回放数字的平台差异 | 待定 | Linux 与 macOS 的数学库末位可能不同；写进 `replay-results.md` 的数字与「逐字节相同」的合入验证以 macOS 为准。方案待定：GitHub Actions macOS runner，或 owner 在 Mac 上手动跑命令（不需要 Claude） |
+| B2 | 云端没有 Swift 工具链（网络策略拒绝 `download.swift.org`） | **等 owner** | 环境设置里放行该域名（用于快速迭代，省 macOS 分钟）。放行后也只有纯逻辑包能在 Linux 上编：VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、EngineReplayLab / CLI。Storage、Ingestion、AppCore、HealthKitSource、WhoopClient、InspectCore、UI 依赖 SwiftData / HealthKit / CryptoKit / os，只能在 macOS 上编 |
+| B3 | 回放数字的平台差异 | 已定（R-P7-I8） | Linux 与 macOS 的数学库末位可能不同；写进 `replay-results.md` 的数字与合入验证一律用 `macos-verify.yml` 在 macOS 上跑。Mac 上 full / holdout 各约 8 分钟（10 核），runner 核少，预计各 20–30 分钟：只在预注册选参与合入前跑 |
 | B4 | WHOOP API 条款（2026-10-06 生效）：缓存不得超过 cache header；我们本地长期保存原始 WHOOP 数据 | **未进任何计划** | 上线前改架构或取得书面许可（`docs/market/2026-09-24-us-pricing-research.md` 第 4 节）。车道 I 让 app 在没有 WHOOP 时也能上架，是保底 |
 | B5 | WHOOP 应用审批积压（批准前 10 个用户上限） | 未处理 | 同上 |
 
 ## 5. 下一步（按顺序）
 
 1. **owner**：按第 6 节推送 Mac 上的全部分支与 SDD 账本；在环境设置里放行 `download.swift.org`。
-2. 装 Swift 6.2（Linux），试编纯逻辑包并跑其测试；写 SessionStart hook，让之后的云端会话自动装工具链。把能编 / 不能编的结果记进 B2。
+2. 在 `main` 上手动跑一次 `macos-verify.yml`（`test`），确认 runner 的 Xcode 能编、2,877 个测试全绿，作为云端的基线；结果记进 B3。
+   若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
 3. 逐个盘点中断车道（第 2 节 7 行），每条写明：做到哪一步、预注册与回放的纪律状态、测试是否绿、接下来做什么。然后按车道顺序接着做，C 车道优先（T11、T12 是风险名单，也挡着 T15、T21）。
 4. 写车道 I 计划：`docs/superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md`（格式同阶段 7 计划：裁定、接口、任务、预注册、测试清单）。本会话的代码与外部调研结论先记在第 7 节。
 5. 车道 I 与 R-P7-I4（生殖健康读取）在中断车道合入后实现；T28 收口的回放包含 Apple 单持人群。
@@ -109,4 +112,20 @@ git push origin --all
   - **关键坑**：`CovariateBuilder` 的回归列要 strain（60 天窗 ≥ 14 个值）；strain 恒缺 → 协变量永不建立 → `FeatureFilter` 对 ln rMSSD 与睡眠 RHR 取 `UpdateMask.none`，**这两个特征永远不进滤波**（`FeatureFilter.swift:84-91`）。车道 I 必须给 strain 替代量或让该列结构上可缺。
   - 其他 WHOOP 语义：`isScored` / `isCalibrating` 管着观测、检测器、冷启动与年龄的计夜；没有 SWS 时 `hrvNoiseMultiplier` 恒 ×4；皮温先验 33.5 °C 是 WHOOP 腕部绝对值；R1 用 REM；TRAINING 标签用 strain，TRAVEL 用周期时区；ActionEngine 的睡眠债触发用 WHOOP `sleepNeeded`；`CrossSourceRHRCheck` 在单持时无意义。
   - **改动最少的方案（车道 I 计划的出发点）**：从 HealthKit 合成与 WHOOP 同形的 `CycleRecord` / `SleepRecord` / `RecoveryRecord`（新 `CycleID` 命名空间如 `aw-…`，不能与占位行的 `missing-` 冲突；周期 = 主睡眠入睡到下一次入睡），`FeatureRowBuilder`、`DayBoundary`、`EngineService`、年龄与 `Insights` 基本不动；工作集中在：HealthKit 读睡眠分期与夜间生理、结算协调器换成「夜间来源」协议（就绪 = 手表在主睡眠结束后同步且有生理样本）、回填的 `.whoop` 阶段换成按来源、引擎语义（strain 列、打分态、HRV 噪声、先验与单位）升版并回放复验。存储不必升 schema（`ObservationKind` 是字符串，按 kind 存 JSON）。换来源的那一夜复用 `hardwareChanged` 作阶跃标记。
-- 引擎、回放实验室与 Apple Watch 夜间数据的外部调研：待补（调研代理结果回来后写入）。
+- **引擎与回放实验室**（2026-09-26 调研）：
+  - 除 strain 外的第二个关键坑：**确认层的红色要求呼吸率或皮温在当夜或前两夜 z ≥ 2**（`EngineRunner.swift:245-256, 530-552`）。Apple 的呼吸率 / 腕温缺或稀时，红色会被压住并记「次要门无法评估」。
+  - 写死了 WHOOP 特性的常量：SWC 带下限 0.06（WHOOP 对 ECG 的 ±5.9%）、ln rMSSD MCID 0.075、睡眠 RHR 个人范围下限 1 bpm（WHOOP 给整数）、SWS < 30 分 HRV 噪声 ×4、校准夜 ×4 并排出检测、皮温先验 33.5 °C、REM 900 s 与 TST 1800 s、+4 / +2 bpm 与 SpO2 0.5、训练者 HRV 先验 +0.25（来自 WHOOP 会员）。`UserProfile` 没有设备字段 → 车道 I 要给档案或快照加「夜间设备」，按它选参数表（ModelEngine 升版、全量回放）。
+  - `lnRMSSD` 键名是存储契约，别改名；Apple 有 RMSSD 就喂 RMSSD，只有 SDNN 则要另一套先验、SWC 下限与 MDC / MCID。
+  - 回放实验室没有「设备测量层」（读数 = 潜在生理 + 噪声，唯一的设备效应是睡眠 RHR 取整与 `.whoopStep`）。接入点：新随机流（16 号起，只追加，R-P7-43）分配设备 → 在 `PhysiologyModel` 建 `NightObservation` 处加 Apple 读数层（自己的流，仿 `DaytimeHeartModel`，不进 `NightDraws`）→ Apple 缺失模型（夜里充电、HRV 稀、腕温头几夜没有、SpO2 / 呼吸率稀）→ Apple 版 `RecordAssembler` → 报告加队列维度与预设。最省的成对做法：`DataVariant.appleWatch`，同一个人同一段生活分别用两种设备测。
+  - 性别：女性皮温下限 0.3 °C 对**所有**女性生效（含避孕）；引擎分不出激素避孕（撤退性出血照样打 LUTEAL）——T12 与 R-P7-I4 解决。
+- **Apple Watch 夜间 HealthKit 数据**（2026-09-26 外部调研；[H] = 读过 Apple 文档，[M] = 二手多源，[L] = 单一来源或推断）：
+  - Apple 的 Readiness、Sleep Score、Health Age、Training Load **都不在 HealthKit** [H] → 只能用原始量自己算（本来也是这个设计）。
+  - **HRV 是车道 I 的最大问题**：`heartRateVariabilitySDNN` 每夜只有几条，对胸带 MAPE 约 29% [M]；`heartRateVariabilityRMSSD`（「Recovery HRV」）是 iOS / watchOS 27 的类型 [H]，据报只有 **Series 12 与 Ultra 4** 写 [M]，而且要 **Xcode 27 SDK** 才编得进来（Mac 是 26.3）。坡度档（SWC 带）只读 ln rMSSD → 旧表的一眼画面靠不住，要 owner 定支持范围（车道 I 计划的开放问题）。
+  - 睡眠：`sleepAnalysis` 分期自 watchOS 9；awake 只在睡眠样本之间；watchOS 11 起不写 inBed；≥ 1 小时的非计划睡眠也记（小睡）；用 `HKMetadataKeyTimeZone`；分期对 PSG 的一致性中等（κ 0.53）[H/M]。
+  - 睡眠 RHR：不能用 `restingHeartRate`（白天静坐估计、会被替换）[H]；Series 12 前夜间心率采样间隔未公开（约 5 分钟？[L]），Series 12 每 5 秒 → 取睡眠区间内最低约 10% 心率的均值或后半夜中位。
+  - 呼吸率：睡眠中自动写，未找到对 PSG 的验证 [L]。腕温 `appleSleepingWristTemperature`：Series 8+、Ultra、SE 3，**每夜一个绝对值**，要睡眠专注模式、约 4 小时睡眠 [H/M]；排卵回顾估计**不在** HealthKit，周期偏差（不规律等）可读 [H]。
+  - SpO2：Series 6+（非 SE）；美国 2025-08 起改由 iPhone 计算，第三方能否读、来源是不是 iPhone **要实机核** [L]。
+  - 负荷（strain 替代候选）：`activeEnergyBurned`（误差约 28%）、`appleExerciseTime`、`physicalEffort`（METs，watchOS 10+）、`estimatedWorkoutEffortScore`（iOS 18+，挂锻炼）[H]。
+  - watchOS 27 支持 Series 9+、Ultra 2+、SE 3；更旧的留在 watchOS 26 但照样写旧类型 [M]。iOS 27 可只授权「有限历史」：`earliestAuthorizedSampleDate(for:)` 检测，基线要能从少量数据起步 [H]。
+  - 生殖健康：`contraceptive` / `pregnancy` / `lactation` 自 iOS 14.3；iOS 27 新增 `menopausalState`、`bleedingAfterMenopause` [H]；没有按类型的用途说明，只要 `NSHealthShareUsageDescription` [H]；只在本机处理不算「收集」[H]。**指南 5.1.3：不得把个人健康信息存进 iCloud** [H] → 上架前核对加密备份 / 导出的去向。
+  - 上架：没有条款禁止依赖第三方硬件，但审核要有硬件或演示模式（2.1），app 要能独立工作（4.2.3(i)，车道 I 正好满足），要有 WHOOP 的 API 许可（5.2.2），名称与关键词不能用 WHOOP 商标，画面不能像 Apple 的活动圆环（5.2.5）[H]。
