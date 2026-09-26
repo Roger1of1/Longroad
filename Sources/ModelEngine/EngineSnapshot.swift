@@ -35,10 +35,14 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     public var relabels: [Int: ContextLabel]
     public var lastLongTermEvalDay: Int?
     public var lastBehaviorEvalWeek: Int?
-    /// 月经锚点（阶段 3 Task 2）：`CovariateBuilder.regressors(… anchor:)` 的相位来源。可选字段，2.0.0 的 JSON 没有这个键、
-    /// 解出 nil。锚点变化**不**触发重放：`EngineService` 每次运行前刷新它再推进，相位项的 β 由折扣 DLM 自然吸收
-    ///（当前 Fourier 块以 G 的旋转承担相位，`phase` 只透传，见 `StateBlock.fourier`）。
+    /// 月经锚点（阶段 3 Task 2）：旧相位规则（`MenstrualTuning.PhaseRule.legacyModulo`）下 `CovariateBuilder.regressors(… anchor:)`
+    /// 的相位来源（旋转 Fourier 不读相位，只透传）。可选字段，2.0.0 的 JSON 没有这个键、解出 nil。锚定相位规则下为 nil（用 `cycleModel`）。
+    /// 阶段 7 Task 12 起锚点变化由 `EngineService` 找最早受影响的夜、从它之前的检查点续跑（R-P7-21），不再「写进快照、只推进新行」。
     public var anchor: MenstrualAnchor?
+    /// 月经周期模型（阶段 7 Task 12，`MenstrualTuning.PhaseRule.anchoredCycle`）：相位、回归 Fourier 的相位角、相位偏移的已完成周期都从它来。
+    /// 可选字段：旧 JSON 没有这个键、旧相位规则下不写（nil 时合成编码不写键，2.12.0 的快照 JSON 不变）。`EngineService` 每次运行按最新读数
+    /// 换它，变化影响到已处理过的夜时从那一夜之前的检查点续跑（R-P7-21）。
+    public var cycleModel: CycleModel?
     /// 确认层次要通道门的记忆（ModelEngine 2.2.0）：最近一夜门证据的行下标——呼吸率基线 z ≥ `EngineParameters.CUSUM.secondaryGateZ`，
     /// 或皮温基线 z ≥ 该值且当夜不是急性层判定的 R4 热夜（2.3.0 起；2.2.0 热夜的皮温也算）。
     /// 门在第 t 天开 ⇔ 它 ≥ t − (`secondaryGateNights` − 1)。每天第 4 步（急性规则）之后记，不看确认层是否激活——与回放实验室
@@ -95,7 +99,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         hardwareChangeDays: [Int]? = nil,
         discountSelection: DiscountSelectionState? = nil,
         stateGuards: [FeatureKey: FeatureStateGuard] = [:],
-        longTermTrends: [FeatureKey: LongTermTrendFilter]? = nil
+        longTermTrends: [FeatureKey: LongTermTrendFilter]? = nil,
+        cycleModel: CycleModel? = nil
     ) {
         self.engineVersion = engineVersion
         self.seed = seed
@@ -120,6 +125,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         self.discountSelection = discountSelection ?? .initial(filters: filters)
         self.stateGuards = stateGuards
         self.longTermTrends = longTermTrends ?? LongTermTrendFilter.initial(profile: profile)
+        self.cycleModel = cycleModel
     }
 
     /// 冷启动初值：每个特征用规格 5.6 的先验（warmup 空，R-4-5 的宽先验），确认层阈值取校准前的 iid 起点 3.0（R-9-2），
@@ -130,7 +136,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
         profile: UserProfile,
         seed: UInt64,
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
-        anchor: MenstrualAnchor? = nil
+        anchor: MenstrualAnchor? = nil,
+        cycleModel: CycleModel? = nil
     ) -> EngineSnapshot {
         var filters: [FeatureKey: FeatureFilterState] = [:]
         for key in FeatureKey.allCases {
@@ -153,7 +160,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
             relabels: [:],
             lastLongTermEvalDay: nil,
             lastBehaviorEvalWeek: nil,
-            anchor: anchor
+            anchor: anchor,
+            cycleModel: cycleModel
         )
     }
 
@@ -216,7 +224,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
 
 /// 编码走合成实现；解码手写，只为后加的非可选字段用 `decodeIfPresent`：2.6.0 的 `discountSelection`（缺键 → 按解出的 `filters` 建初值）、
 /// 2.9.0 的 `stateGuards`（缺键 → 空字典）、2.11.0 的 `longTermTrends`（缺键 → 按解出的档案建冷启动初值）。
-/// 其余字段与合成解码相同：可选字段缺键解出 nil。
+/// 其余字段与合成解码相同：可选字段缺键解出 nil（阶段 7 Task 12 的 `cycleModel` 同此）。
 extension EngineSnapshot {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -245,5 +253,6 @@ extension EngineSnapshot {
         stateGuards = try container.decodeIfPresent([FeatureKey: FeatureStateGuard].self, forKey: .stateGuards) ?? [:]
         longTermTrends = try container.decodeIfPresent([FeatureKey: LongTermTrendFilter].self, forKey: .longTermTrends)
             ?? LongTermTrendFilter.initial(profile: profile)
+        cycleModel = try container.decodeIfPresent(CycleModel.self, forKey: .cycleModel)
     }
 }

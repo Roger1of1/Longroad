@@ -53,6 +53,13 @@ public enum ReplayReport {
         case p7Hysteresis
         /// 第 22 节的留出子表（`--preset holdout`）。
         case p7HysteresisHoldout
+        /// 第 21 节的预注册网格（阶段 7 Task 12，V 表；`--menstrual-grid`）：现行对照、四个候选与 Q2 假设，调参种子上选、留出种子上确认。
+        /// 节号按合入先后（第 20 节归车道 C 的 T10 / T11、第 22 节归车道 D 的 T16，第 21 节预留给本任务，裁定 R-P7-H6）；标记按任务号，合入时节号撞了只改前缀。
+        case p7MenstrualGrid
+        /// 第 21 节：T12 采纳后的生产引擎整段重跑（调参种子，`--preset full`）。
+        case p7Menstrual
+        /// 第 21 节的留出子表（`--preset holdout`）。
+        case p7MenstrualHoldout
 
         public var beginMarker: String {
             switch self {
@@ -74,6 +81,9 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7Hysteresis: "<!-- replay-results-p7-16:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7MenstrualGrid: "<!-- replay-results-p7-12-grid:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7Menstrual: "<!-- replay-results-p7-12:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7MenstrualHoldout: "<!-- replay-results-p7-12-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -97,6 +107,9 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:end -->"
             case .p7Hysteresis: "<!-- replay-results-p7-16:end -->"
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:end -->"
+            case .p7MenstrualGrid: "<!-- replay-results-p7-12-grid:end -->"
+            case .p7Menstrual: "<!-- replay-results-p7-12:end -->"
+            case .p7MenstrualHoldout: "<!-- replay-results-p7-12-holdout:end -->"
             }
         }
 
@@ -124,6 +137,9 @@ public enum ReplayReport {
             case .p7CovariatesHoldout: "19h."
             case .p7Hysteresis: "22."
             case .p7HysteresisHoldout: "22h."
+            case .p7MenstrualGrid: "21.G."
+            case .p7Menstrual: "21."
+            case .p7MenstrualHoldout: "21h."
             }
         }
     }

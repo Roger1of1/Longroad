@@ -52,6 +52,34 @@ public enum AnchorSchedule: Sendable, Equatable {
         }
     }
 
+    /// 阶段 7 Task 12：在当地日 `runDayNumber` 清晨那次运行拿到的周期模型——起点 = 运行日之前已登记的（登记日 ≤ 运行日 − 1），
+    /// **不设回看窗**（裁定 R-P7-M4：相对今天的回看会让旧夜的相位随日期变化，破坏增量 = 全量）；档案周期长 = 锚点的周期长（中位）；
+    /// 生殖健康区间由调用方给（Q2 未获批 = `.unavailable`）。`fixed` 给出同一组起点的模型（全知）。没有锚点（男性、不记经期）为 nil。
+    public func cycleModel(runDayNumber: Int, reproductiveStatus: ReproductiveStatusCoverage) -> CycleModel? {
+        switch self {
+        case .fixed(let anchor):
+            return anchor.map { anchor in
+                CycleModel(
+                    periodStarts: anchor.periodStarts, fallbackCycleLengthDays: anchor.cycleLengthDays,
+                    reproductiveStatus: reproductiveStatus
+                )
+            }
+        case .asLogged(let starts, let cycleLengthDays):
+            let visible = starts.filter { $0.loggedDayNumber <= runDayNumber - 1 }
+            return CycleModel(
+                periodStarts: visible.map(\.date), fallbackCycleLengthDays: cycleLengthDays, reproductiveStatus: reproductiveStatus
+            )
+        }
+    }
+
+    /// 结算第 `night` 夜的那次运行拿到的周期模型（运行日同 `anchor(night:nights:)`）。
+    public func cycleModel(night: Int, nights: [NightPlan], reproductiveStatus: ReproductiveStatusCoverage) -> CycleModel? {
+        guard !nights.isEmpty else { return cycleModel(runDayNumber: 0, reproductiveStatus: reproductiveStatus) }
+        let index = min(max(night, 0), nights.count - 1)
+        let runDay = nights[index].dayNumber + (night - index) + 1
+        return cycleModel(runDayNumber: runDay, reproductiveStatus: reproductiveStatus)
+    }
+
     /// 结算第 `night` 夜（生活计划下标）的那次运行拿到的锚点：运行日 = 该夜入睡日 + 1。
     public func anchor(night: Int, nights: [NightPlan]) -> MenstrualAnchor? {
         guard !isFixed, !nights.isEmpty else { return anchor(runDayNumber: 0) }

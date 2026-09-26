@@ -37,15 +37,17 @@ public enum AcuteRuleEngine {
 
     private typealias Rules = EngineParameters.AcuteRules
 
+    /// `r0Labels`：R0 看的标签集合（阶段 7 Task 12，`MenstrualHandling.r0Labels`：LUTEAL 留不留在 R0）；缺省 `Rules.contextLabels`（2.12.0）。
     public static func step(
         _ state: inout AcuteRuleState,
         dayIndex: Int,
         baseline: BaselineAssessment?,
         row: FeatureRow,
-        previousRow: FeatureRow?
+        previousRow: FeatureRow?,
+        r0Labels: Set<ContextLabel> = EngineParameters.AcuteRules.contextLabels
     ) -> AcuteStepOutput {
         // R0 上下文调阈：只看当夜标签，与基线是否存在无关。
-        let hasContextLabel = !row.labels.isDisjoint(with: Rules.contextLabels)
+        let hasContextLabel = !row.labels.isDisjoint(with: r0Labels)
         // 1.0 是乘法单位元（不调阈），不是可调参数。
         let thresholdMultiplier = hasContextLabel ? Rules.contextThresholdMultiplier : 1.0
         let allowsStandaloneTrigger = !hasContextLabel

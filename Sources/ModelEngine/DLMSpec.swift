@@ -24,7 +24,7 @@ public struct DLMSpec: Sendable, Equatable, Codable {
         switch first {
         case .level, .trend:
             break
-        case .regression, .indicator, .fourier:
+        case .regression, .indicator, .fourier, .anchoredFourier:
             preconditionFailure("第一块必须是 level 或 trend：DLMStep.level 取它的第一个分量")
         }
         for block in blocks {
@@ -34,6 +34,8 @@ public struct DLMSpec: Sendable, Equatable, Codable {
                 precondition(count >= 1, "回归块至少 1 维")
             case .fourier(let harmonics, let period, _):
                 precondition(harmonics >= 1 && period > 0, "Fourier 块至少 1 个谐波且周期为正")
+            case .anchoredFourier(let harmonics, _):
+                precondition(harmonics >= 1, "Fourier 块至少 1 个谐波")
             case .level, .trend, .indicator:
                 break
             }

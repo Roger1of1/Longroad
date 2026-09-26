@@ -453,8 +453,11 @@ struct EngineServiceTests {
     }
 
     @Test(
-        "语义性全量重放（引擎版本、档案、种子、换设备日期、假日表变了）为全部天重写 engineRun，每个周期最新的一条来自这次；finding / degraded 仍只写新天，不重复；之后的普通重放与增量照旧",
-        arguments: [EngineReplayReason.versionChanged, .profileChanged, .seedChanged, .hardwareChangesChanged, .holidayTableChanged]
+        "语义性全量重放（引擎版本、档案、种子、换设备日期、假日表、影响到已处理夜的月经周期变了）为全部天重写 engineRun，每个周期最新的一条来自这次；finding / degraded 仍只写新天，不重复；之后的普通重放与增量照旧",
+        arguments: [
+            EngineReplayReason.versionChanged, .profileChanged, .seedChanged, .hardwareChangesChanged, .holidayTableChanged,
+            .menstrualAnchorChanged,
+        ]
     )
     func semanticReplayRewritesEveryEngineRun(reason: EngineReplayReason) async throws {
         let store = try makeStore()
@@ -469,11 +472,12 @@ struct EngineServiceTests {
             )
         }
         func service(
-            profile: UserProfile? = nil, seed: UInt64? = nil, holidays: HolidayCalendar = .weekdayOnly, changes: [Date] = []
+            profile: UserProfile? = nil, seed: UInt64? = nil, holidays: HolidayCalendar = .weekdayOnly, changes: [Date] = [],
+            anchor: MenstrualAnchor? = nil
         ) -> EngineService {
             EngineService(
                 store: store, profile: profile ?? self.profile, seed: seed ?? self.seed, now: { clock.tick() }, engine: engine,
-                holidays: { holidays }, hardwareChanges: { changes }
+                anchorProvider: anchor.map { anchor in { @Sendable in anchor } }, holidays: { holidays }, hardwareChanges: { changes }
             )
         }
         _ = try await service().run(upTo: CycleID("6"), forceReplay: false)
@@ -498,6 +502,9 @@ struct EngineServiceTests {
             changed = service(holidays: HolidayCalendar(
                 region: "CN", coveredYears: [2026], restDays: ["2026-09-03"], makeUpWorkdays: [], sources: []
             ))
+        case .menstrualAnchorChanged:
+            // 阶段 7 Task 12：补登的起点落在第 0 夜，最早受影响夜 = 第 0 行，没有更早的检查点 → 全量重放、全部天重写。
+            changed = service(anchor: MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0)], cycleLengthDays: 28))
         case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed:
             Issue.record("不是语义性重放的理由")
             return

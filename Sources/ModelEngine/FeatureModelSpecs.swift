@@ -23,14 +23,21 @@ public enum FeatureModelSpecs {
 
     // MARK: - 状态布局
 
-    public static func spec(for key: FeatureKey, profile: UserProfile) -> DLMSpec {
-        spec(for: key, profile: profile, levelDiscount: P.levelDiscount)
+    /// `fourier`：月经 Fourier 块的形式（阶段 7 Task 12，裁定 R-P7-20）；缺省随生产的月经处理（`MenstrualTuning.production`）。
+    /// 两种形式的维数、块位置与先验相同，只有 G 与 F 不同。
+    public static func spec(
+        for key: FeatureKey, profile: UserProfile, fourier: FourierForm = MenstrualTuning.production.fourierForm
+    ) -> DLMSpec {
+        spec(for: key, profile: profile, levelDiscount: P.levelDiscount, fourier: fourier)
     }
 
     /// 同上，只把 `.level` 块的折扣换成 `levelDiscount`（阶段 4 Task 5 的 δ_level 重选：影子滤波器与选定后的主滤波器）；
     /// trend / regression / indicator / fourier 块不变，所以对趋势键（sleepRHR、vo2Max、walkingSpeed）`levelDiscount` 不起作用。
     /// `levelDiscount` = 0.97 时与 `spec(for:profile:)` 相等。
-    public static func spec(for key: FeatureKey, profile: UserProfile, levelDiscount: Double) -> DLMSpec {
+    public static func spec(
+        for key: FeatureKey, profile: UserProfile, levelDiscount: Double,
+        fourier: FourierForm = MenstrualTuning.production.fourierForm
+    ) -> DLMSpec {
         var blocks: [StateBlock]
         switch key {
         case .lnRMSSD:
@@ -62,7 +69,13 @@ public enum FeatureModelSpecs {
             // 规格 5.1：女性且 HealthKit 有月经记录加 2 阶 Fourier，周期取用户实际中位周期长度。
             // 只加在 lnRMSSD 与 sleepRHR（R-4-4 只裁了这两个 Fourier SD；契约修订 8）：皮温的黄体期抬升
             // 由急性层「典型范围下限放宽到 ±0.3 °C」吸收（规格 7.1 第 307 行），不进 DLM。
-            blocks.append(.fourier(harmonics: P.fourierHarmonics, period: period, discount: P.fourierDiscount))
+            // 阶段 7 Task 12（R-P7-20）：锚定的回归形式不用周期长（相位角由周期模型给），只要「有记录」这一条。
+            switch fourier {
+            case .rotation:
+                blocks.append(.fourier(harmonics: P.fourierHarmonics, period: period, discount: P.fourierDiscount))
+            case .anchoredRegression:
+                blocks.append(.anchoredFourier(harmonics: P.fourierHarmonics, discount: P.fourierDiscount))
+            }
         }
         return DLMSpec(
             blocks: blocks,
@@ -161,9 +174,10 @@ public enum FeatureModelSpecs {
     /// 只进首块，布局（维度、块顺序）与先验不随它变。
     public static func longTermTrendSpec(
         for key: FeatureKey, profile: UserProfile,
-        trendDiscount: Double = EngineParameters.LongTerm.trendFilterDiscount
+        trendDiscount: Double = EngineParameters.LongTerm.trendFilterDiscount,
+        fourier: FourierForm = MenstrualTuning.production.fourierForm
     ) -> DLMSpec {
-        let daily = spec(for: key, profile: profile)
+        let daily = spec(for: key, profile: profile, fourier: fourier)
         guard case .level? = daily.blocks.first else { return daily }
         var blocks = daily.blocks
         blocks[0] = .trend(discount: trendDiscount)
@@ -208,8 +222,8 @@ public enum FeatureModelSpecs {
                 // 工作日效应先验中心 0，SD 与水平相同（无文献值，让数据决定）
                 means.append(0)
                 variances.append(level.sd * level.sd)
-            case .fourier(let harmonics, _, _):
-                // 每个谐波一对 (cos, sin) 系数，中心 0（R-4-4）
+            case .fourier(let harmonics, _, _), .anchoredFourier(let harmonics, _):
+                // 每个谐波一对 (cos, sin) 系数，中心 0（R-4-4）；两种形式同一先验（R-P7-20）
                 let sd = fourierPriorSD(for: key)
                 for _ in 0..<(2 * harmonics) {
                     means.append(0)

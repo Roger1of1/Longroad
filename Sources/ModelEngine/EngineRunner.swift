@@ -21,19 +21,23 @@ public enum EngineRunner {
     /// 别的值只给回放实验室的变体与测试。nil = 不设上限（2.6.0 的规则，逐位相同）。
     /// `longTermTrend`：长期层专用趋势滤波器所评估的键（ln rMSSD）的四个旋钮（规格 7.2，裁定 R-F3，`LongTermTrendSettings`）。
     /// 生产调用方不传，取 `.production`；别的值只给回放实验室的网格与测试。`.rulingF2` 与 2.11.0 逐位相同。
+    /// `cycle`：月经周期模型（阶段 7 Task 12），存进快照；锚定相位规则下的相位来源（旧规则读 `anchor`，见 `MenstrualTuning.PhaseRule`）。
+    /// `menstrual`：月经处理（相位规则、Fourier 形式、黄体期扣法）；生产调用方不传，取 `.production`；别的值只给回放实验室的 V 表网格与测试。
     public static func replay(
         rows: [FeatureRow],
         profile: UserProfile,
         seed: UInt64,
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil,
+        cycle: CycleModel? = nil,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        menstrual: MenstrualTuning = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var memo = CalibrationMemo()
         return replay(
-            rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor,
-            memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor, cycle: cycle,
+            memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend, menstrual: menstrual
         )
     }
 
@@ -45,24 +49,26 @@ public enum EngineRunner {
         seed: UInt64,
         calibrationSimulations: Int = EngineParameters.CUSUM.calibrationSimulations,
         anchor: MenstrualAnchor? = nil,
+        cycle: CycleModel? = nil,
         memo: inout CalibrationMemo,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        menstrual: MenstrualTuning = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         var snapshot = EngineSnapshot.initial(
-            profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor
+            profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: anchor, cycleModel: cycle
         )
         // 运行内复用的派生量与缓存（不进快照）：整段重放只建一次；δ_level 选定或冷启动重置后由第 6 步就地重建模型。
         var context = EngineRunContext(
             profile: snapshot.profile, discountSelection: snapshot.discountSelection,
-            longTermTrendDiscount: longTermTrend.trendDiscount
+            longTermTrendDiscount: longTermTrend.trendDiscount, fourier: menstrual.fourierForm
         )
         var outputs: [DailyEngineOutput] = []
         outputs.reserveCapacity(rows.count)
         for t in rows.indices {
             outputs.append(advance(
                 &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays,
-                longTermTrend: longTermTrend
+                longTermTrend: longTermTrend, menstrual: menstrual
             ))
         }
         return (snapshot: snapshot, outputs: outputs)
@@ -74,11 +80,13 @@ public enum EngineRunner {
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        menstrual: MenstrualTuning = .production
     ) -> DailyEngineOutput {
         var memo = CalibrationMemo()
         return advance(
-            &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend
+            &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: levelFreezeCapDays, longTermTrend: longTermTrend,
+            menstrual: menstrual
         )
     }
 
@@ -86,15 +94,16 @@ public enum EngineRunner {
     public static func advance(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, memo: inout CalibrationMemo,
         levelFreezeCapDays: Int? = EngineParameters.CUSUM.levelFreezeCapDays,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        menstrual: MenstrualTuning = .production
     ) -> DailyEngineOutput {
         var context = EngineRunContext(
             profile: snapshot.profile, discountSelection: snapshot.discountSelection,
-            longTermTrendDiscount: longTermTrend.trendDiscount
+            longTermTrendDiscount: longTermTrend.trendDiscount, fourier: menstrual.fourierForm
         )
         return advance(
             &snapshot, rows: rows, at: t, context: &context, memo: &memo, levelFreezeCapDays: levelFreezeCapDays,
-            longTermTrend: longTermTrend
+            longTermTrend: longTermTrend, menstrual: menstrual
         )
     }
 
@@ -110,11 +119,14 @@ public enum EngineRunner {
         context: inout EngineRunContext,
         memo: inout CalibrationMemo,
         levelFreezeCapDays: Int?,
-        longTermTrend: LongTermTrendSettings = .production
+        longTermTrend: LongTermTrendSettings = .production,
+        menstrual: MenstrualTuning = .production
     ) -> DailyEngineOutput {
         let row = rows[t]
         let profile = snapshot.profile
-        let baselineOptions = BaselineOptions.forProfile(profile)
+        // 月经处理（阶段 7 Task 12）：扣偏移的处理按当夜估的偏移（`PhaseOffsets.estimate`，只读 rows[0...t−7] 与不晚于那一夜的起点）。
+        let offsetCycle = cycleForOffsets(snapshot, menstrual: menstrual)
+        let baselineOptions = Self.baselineOptions(profile: profile, menstrual: menstrual, cycle: offsetCycle, rows: rows, at: t)
         var degradations: [Degradation] = []
 
         // 第 0 步：连续性、连续缺失重置、硬件更换、首个打分日。
@@ -159,8 +171,16 @@ public enum EngineRunner {
 
         // 第 2 步：协变量（规格 5.3）。统计量未建立由 FeatureFilter 自己降为 .none（R-6-1）；已建立而当夜缺列由 FeatureFilter
         // 对缺列做高斯边缘化（阶段 7 Task 14，裁定 R-P7-23）。这里只记降级。
-        // 相位：快照里有月经锚点就用锚点，否则 dayIndex 占位（阶段 3 Task 2）。
-        let regressors = CovariateBuilder.regressors(rows: rows, at: t, profile: profile, anchor: snapshot.anchor)
+        // 相位：旧规则下快照里有月经锚点就用锚点，否则 dayIndex 占位（阶段 3 Task 2；旋转 Fourier 不读它）；锚定规则下取周期模型的
+        // 相位角，未知 / 门控 / 没有模型为 nil（阶段 7 Task 12，R-P7-20）。
+        let regressors: Regressors
+        switch menstrual.phaseRule {
+        case .legacyModulo:
+            regressors = CovariateBuilder.regressors(rows: rows, at: t, profile: profile, anchor: snapshot.anchor)
+        case .anchoredCycle:
+            regressors = CovariateBuilder.regressors(rows: rows, at: t, profile: profile, cycle: snapshot.cycleModel)
+            degradations += cycleDegradations(snapshot, row: row)
+        }
         if !regressors.isEstablished {
             degradations.append(.regressorsMissing)
         } else if regressors.isMarginalized {
@@ -182,7 +202,8 @@ public enum EngineRunner {
         if active.acuteRules {
             acuteStep = AcuteRuleEngine.step(
                 &snapshot.acute, dayIndex: t, baseline: baseline,
-                row: row.detectorRow, previousRow: t > 0 ? rows[t - 1].detectorRow : nil
+                row: row.detectorRow, previousRow: t > 0 ? rows[t - 1].detectorRow : nil,
+                r0Labels: menstrual.handling.r0Labels
             )
         } else {
             acuteStep = inactiveAcuteOutput
@@ -359,7 +380,11 @@ public enum EngineRunner {
             // 窗内样本数（MDC 的依据）才是这份状态真正见过的。
             // ln rMSSD（裁定 R-F2）从长期层专用趋势滤波器评估：它的日常 DLM 是局部水平，没有斜率；专用滤波器重新初始化后的「校准中」
             // 按它自己的记录判（与主滤波器互不牵连）。
+            // 妊娠 / 哺乳 / 产后门控（R-P7-18）：睡眠 RHR 与 ln rMSSD 的长期层不评估（孕期 RHR 渐进升高不是「变差」）。
+            let pregnancyGated = menstrual.phaseRule == .anchoredCycle
+                && (snapshot.cycleModel?.isPregnancyRelatedGate(at: CycleModel.nightDate(of: row)) ?? false)
             for key in Runner.longTermKeys {
+                if pregnancyGated, key == .sleepRHR || key == .lnRMSSD { continue }
                 let state: DLMState
                 let spec: DLMSpec
                 let credibleLevel: Double
@@ -437,7 +462,12 @@ public enum EngineRunner {
 
         // 第 10 步：校准（今天已计入 scoredNightCount 后）与汇总。校准残差只算 RHR 通道（BaselineOptions.channels）。
         calibrateIfDue(
-            &snapshot, rows: rows, at: t, todayLabels: labels, options: baselineOptions.restricted(to: [.sleepRHR]),
+            &snapshot, rows: rows, at: t, todayLabels: labels,
+            options: { s in
+                (s == t ? baselineOptions : Self.baselineOptions(profile: profile, menstrual: menstrual, cycle: offsetCycle, rows: rows, at: s))
+                    .restricted(to: [.sleepRHR])
+            },
+            excludedLabels: menstrual.handling.calibrationExcludedLabels,
             context: &context, memo: &memo
         )
         snapshot.lastDayIndex = t
@@ -678,7 +708,8 @@ public enum EngineRunner {
     /// 两者都是纯函数的记忆化，结果与每次从 0 重算、每次重新模拟逐位相同。
     private static func calibrateIfDue(
         _ snapshot: inout EngineSnapshot, rows: [FeatureRow], at t: Int, todayLabels: Set<ContextLabel>,
-        options: BaselineOptions, context: inout EngineRunContext, memo: inout CalibrationMemo
+        options: (Int) -> BaselineOptions, excludedLabels: Set<ContextLabel>,
+        context: inout EngineRunContext, memo: inout CalibrationMemo
     ) {
         let scoredNights = snapshot.filters[Runner.gateFeatureKey]?.scoredNightCount ?? 0
         guard scoredNights >= EngineParameters.ColdStart.acuteCUSUMMinimumScoredNights else { return }
@@ -688,18 +719,18 @@ public enum EngineRunner {
             guard t - last >= EngineParameters.LongTerm.evaluationIntervalDays else { return }
             let fresh = calibrationResiduals(
                 rows: rows, in: (last + 1)...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
-                context: &context
+                excludedLabels: excludedLabels, context: &context
             )
             guard fresh.count >= EngineParameters.Calibration.minimumResidualCount else { return }
             // 全序列 = 0…last 的残差 + 刚数过的新增部分（同一函数、同一 relabels，拼接与整段重算逐位相同）
             residuals = calibrationResiduals(
                 rows: rows, in: 0...last, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
-                context: &context
+                excludedLabels: excludedLabels, context: &context
             ) + fresh
         } else {
             residuals = calibrationResiduals(
                 rows: rows, in: 0...t, relabels: relabels, today: t, todayLabels: todayLabels, options: options,
-                context: &context
+                excludedLabels: excludedLabels, context: &context
             )
         }
         // R-14-4：φ 估计用裁到 ±residualClip（3，与 DLM 同一常量）的残差——Yule-Walker 不稳健，一个 z ≈ 20 的夜会主导滞后 1
@@ -737,21 +768,57 @@ public enum EngineRunner {
         relabels: [Int: ContextLabel],
         today: Int,
         todayLabels: Set<ContextLabel>,
-        options: BaselineOptions,
+        options: (Int) -> BaselineOptions,
+        excludedLabels: Set<ContextLabel>,
         context: inout EngineRunContext
     ) -> [Double] {
         var residuals: [Double] = []
         for s in range {
             guard s >= EngineParameters.Baseline.lagStartDays, rows[s].isDetectorEligible, rows[s].sleepRHR != nil else { continue }
             let labels = s == today ? todayLabels : effectiveLabels(rows: rows, at: s, relabels: relabels)
-            guard labels.isDisjoint(with: Runner.calibrationExcludedLabels),
+            guard labels.isDisjoint(with: excludedLabels),
                   let z = context.calibrationZ(at: s, compute: {
-                      RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options)?.z[.sleepRHR]
+                      RobustBaseline.assess(rows: rows, at: s, labelOverrides: relabels, options: options(s))?.z[.sleepRHR]
                   })
             else { continue }
             residuals.append(z)
         }
         return residuals
+    }
+
+    // MARK: - 私有：月经处理（阶段 7 Task 12）
+
+    /// 估相位偏移用的周期模型：锚定规则取快照的 `cycleModel`；旧规则（只有测试会把扣偏移的处理配旧规则）按旧锚点的输入建一份。
+    /// 不扣偏移的处理不需要，返回 nil。
+    private static func cycleForOffsets(_ snapshot: EngineSnapshot, menstrual: MenstrualTuning) -> CycleModel? {
+        guard menstrual.handling.subtractsOffsets else { return nil }
+        switch menstrual.phaseRule {
+        case .anchoredCycle: return snapshot.cycleModel
+        case .legacyModulo: return snapshot.anchor.map(CycleModel.init(legacy:))
+        }
+    }
+
+    /// 第 s 夜的基线选项：档案（皮温下限、分层）与月经处理；扣偏移的处理带上第 s 夜估的偏移（没有模型时用先验）。
+    /// 旧规则 + `stratifiedR0` 与 `BaselineOptions.forProfile(profile)` 相等（2.12.0）。
+    static func baselineOptions(
+        profile: UserProfile, menstrual: MenstrualTuning, cycle: CycleModel?, rows: [FeatureRow], at s: Int
+    ) -> BaselineOptions {
+        let offsets: PhaseOffsets? = menstrual.handling.subtractsOffsets
+            ? cycle.map { PhaseOffsets.estimate(rows: rows, cycle: $0, through: s) } ?? .prior
+            : nil
+        return BaselineOptions.forProfile(profile, handling: menstrual.handling, offsets: offsets)
+    }
+
+    /// 锚定规则下周期模型的降级（`menstrual.anchorStale`、`menstrual.gatedByStatus`，计划第 2 节）：只对女性且档案有经期记录的行。
+    private static func cycleDegradations(_ snapshot: EngineSnapshot, row: FeatureRow) -> [Degradation] {
+        guard snapshot.profile.sex == .female, snapshot.profile.menstrualCycleLengthDays != nil, let cycle = snapshot.cycleModel else {
+            return []
+        }
+        switch cycle.phase(atNight: row) {
+        case .unknown(.stale): return [.menstrualAnchorStale]
+        case .suppressed(let gate): return [.menstrualGatedByStatus(gate)]
+        case .follicular, .luteal, .unknown: return []
+        }
     }
 
     /// R-14-4：裁到 ±`EngineParameters.FeatureModel.residualClip`。非有限值原样返回（`estimatePhi` 对含 NaN 的序列返回 nil → φ = 0）。

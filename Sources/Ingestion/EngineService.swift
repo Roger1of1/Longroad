@@ -98,15 +98,24 @@ import VitalsCore
 /// `_snapshot` 一行，`payload` = `EngineSnapshot` 的 JSON（`.sortedKeys`），`at` = 目标周期的开始时刻，
 /// 所以编排器 `invalidateDerivedState(fromCycleStart: cycle.start)` 正好把覆盖到该周期的快照作废（Task 15 语义澄清）。
 ///
-/// # 月经锚点（阶段 3 Task 2）
+/// # 月经周期（阶段 3 Task 2；阶段 7 Task 12 改为周期模型与锚点续跑，裁定 R-P7-21、R-P7-M6）
 ///
-/// 每次运行在建行前调 `anchorProvider`（组合根给女性且有经期记录的档案注入：HealthKit 最近 180 天经期起点 +
-/// `profile.menstrualCycleLengthDays`）。锚点进标签序列器（LUTEAL）与快照（相位）；**锚点变化不触发重放**——
-/// 增量路径直接把新锚点写进快照再推进，相位项的 β 由折扣 DLM 吸收；LUTEAL 标签在行里、行每次重建，
-/// 分层基线窗自然跟着变。锚点读取失败（锁屏时 HealthKit 读不到最常见）只记日志、**沿用快照里上次运行用的锚点**，不让引擎停摆；
-/// 没有快照、快照解不开或档案已变时才按无锚点运行（相位退回占位、不打 LUTEAL）。「读不到」不是「没有锚点」（跨组核验第 3 条）：
-/// 检查点的有效性要求锚点相等，按无锚点跑会让带锚点的检查点全部对不上而整段重放，并把整组检查点换成无锚点的；
-/// 解锁后读到锚点又对不上，再整段重放一次——续跑优化对这类用户每天早上失效两次。
+/// 每次运行在建行前调 `cycleProvider`（组合根给女性且有经期记录的档案注入：HealthKit 全部历史的经期起点 + 档案周期长 + 生殖健康区间的读数，
+/// `CycleModel`；旧的 `anchorProvider` 给的 `MenstrualAnchor` 按 `CycleModel(legacy:)` 收进来）。周期模型按引擎外壳的相位规则
+///（`engine.menstrual.phaseRule`）进标签序列器（LUTEAL）与快照：旧规则写 `snapshot.anchor`（`legacyAnchor`），锚定规则写 `snapshot.cycleModel`。
+///
+/// **锚点变化从检查点续跑**（缺陷 10；之前是「写进快照、只推进新行」，晚登记月经的女性增量 ≠ 全量）：模型与快照里的不同时，
+/// 最早受影响的夜 d = 两者最早不同的输入日（`CycleModel.earliestDifference`：只在一边出现的最早起点或区间开始；档案周期长或读没读到区间不同则从头）
+/// 所在的第一行（`earliestAffectedDay`）。相位只看不晚于当夜的起点与区间（as-of，R-P7-M1），所以 d 之前的每一夜两边的输入逐位相同。
+/// - d 落在已处理过的行里（≤ 上次的 `lastDayIndex`）→ 与观测变化的最早行（`earliestChange` 所在的行）取小，按「从检查点续跑」一节选
+///   ≤ 它的最近检查点续跑，没有就全量重放；理由记 `menstrualAnchorChanged`，为重算过的每一天重写 engineRun（旧天的 LUTEAL 与数值变了）；
+/// - d 在未处理的新行上（当天登记、按时开始）或没有 d → 新模型写进快照、照常增量推进（与全量重放逐位相同）。
+/// 检查点的核对里「锚点相等」改为「检查点的模型与新模型在它处理过的夜上没有不同的输入」（`earliestAffectedDay(…) == nil`）。
+/// 这个机制对任何「会改动已处理过的夜的输入」通用（阶段 7 Task 15 的用户标签复用）：算出最早受影响的行，并进 `changeRow` 取小，
+/// 检查点按「不晚于它」挑、按输入是否一致核对。
+///
+/// 读取失败（锁屏时 HealthKit 读不到最常见）只记日志、**沿用快照里上次运行用的模型**，不让引擎停摆；没有快照、快照解不开或档案已变时才按无模型运行
+///（不打 LUTEAL）。「读不到」不是「没有模型」（跨组核验第 3 条）：按无模型跑会让快照与检查点全部对不上而整段重放，解锁后读到又对不上，再重放一次。
 ///
 /// # 跨源静息心率一致性（阶段 4 Task 6；阶段 7 Task 5 改为个人偏移，裁定 R-P7-22）
 ///
@@ -164,15 +173,17 @@ public actor EngineService: EngineRunning {
     /// 身份行布局的版本（写进行的 `engineVersion`）。不等按「没有这一行」处理（全量重放一次）。
     static let holidayTableLayoutVersion = "holiday-table-1"
 
-    /// 读取月经锚点的闭包；nil = 该档案没有锚点（男性、或无经期记录）。
+    /// 读取月经锚点的闭包（阶段 3 Task 2 的旧接口，按 `CycleModel(legacy:)` 收进来）；nil = 该档案没有锚点（男性、或无经期记录）。
     public typealias AnchorProvider = @Sendable () async throws -> MenstrualAnchor?
+    /// 读取月经周期模型的闭包（阶段 7 Task 12）；nil = 该档案没有经期记录（男性、或无记录）。
+    public typealias CycleProvider = @Sendable () async throws -> CycleModel?
 
     private let store: VitalsStore
     private let profile: UserProfile
     private let seed: UInt64
     private let now: @Sendable () -> Date
     private let engine: any EngineDriving
-    private let anchorProvider: AnchorProvider?
+    private let cycleProvider: CycleProvider?
     private let holidays: @Sendable () -> HolidayCalendar
     private let hardwareChanges: @Sendable () -> [Date]
     private let logger = Logger(subsystem: "com.longroad.app", category: "engine")
@@ -197,7 +208,7 @@ public actor EngineService: EngineRunning {
     /// - `seed`：引擎内一切随机性的种子（AR(1) 校准）；`replay` 用它，`advance` 从快照里取（R-10-2）。与快照里的不等即全量重放（前置条件 iv′）。
     /// - `now`：事件 `recordedAt` 的时钟；库代码不读系统时钟。
     /// - `engine`：生产用默认的 `EngineRunnerDriver()`，测试注入假引擎。
-    /// - `anchorProvider`：月经锚点来源（见类型注释「月经锚点」）；默认 nil。
+    /// - `anchorProvider` / `cycleProvider`：月经周期来源（见类型注释「月经周期」）；两个都给时用 `cycleProvider`；默认都 nil。
     /// - `holidays`：居住地假日表（见类型注释「公共假日」）；默认只判星期（`.weekdayOnly`，与 ModelEngine 2.3.0 同口径）。
     /// - `hardwareChanges`：用户登记的 WHOOP 硬件更换时刻（见类型注释「硬件更换」）；默认空（没有更换行，与 ModelEngine 2.4.0 同口径）。
     public init(
@@ -205,6 +216,7 @@ public actor EngineService: EngineRunning {
         now: @escaping @Sendable () -> Date,
         engine: any EngineDriving = EngineRunnerDriver(),
         anchorProvider: AnchorProvider? = nil,
+        cycleProvider: CycleProvider? = nil,
         holidays: @escaping @Sendable () -> HolidayCalendar = { .weekdayOnly },
         hardwareChanges: @escaping @Sendable () -> [Date] = { [] }
     ) {
@@ -213,7 +225,9 @@ public actor EngineService: EngineRunning {
         self.seed = seed
         self.now = now
         self.engine = engine
-        self.anchorProvider = anchorProvider
+        self.cycleProvider = cycleProvider ?? anchorProvider.map { provider in
+            { @Sendable in try await provider().map(CycleModel.init(legacy:)) }
+        }
         self.holidays = holidays
         self.hardwareChanges = hardwareChanges
     }
@@ -239,7 +253,11 @@ public actor EngineService: EngineRunning {
     /// 一次运行的本体；只经 `run` 排队进来。
     private func runSerially(upTo cycleID: CycleID, forceReplay: Bool, earliestChange: Date?) async throws -> DailyEngineOutput? {
         let timestamp = now()
-        let anchor = await loadAnchor()
+        let cycle = await loadCycle()
+        let rule = engine.menstrual.phaseRule
+        // 旧相位规则：序列器与快照用旧锚点（同一组输入）；锚定规则：用周期模型（类型注释「月经周期」）。
+        let anchor = rule == .legacyModulo ? cycle?.legacyAnchor : nil
+        let engineCycle = rule == .anchoredCycle ? cycle : nil
         let holidays = self.holidays()
         let holidayTable = HolidayTableIdentity(holidays)
         let lastHolidayTable = try await loadHolidayTable()
@@ -257,7 +275,7 @@ public actor EngineService: EngineRunning {
         )
         let labels = ContextLabelSequencer.labels(
             cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor,
-            holidays: holidays
+            cycle: engineCycle, holidays: holidays
         )
         let allRows = unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         guard let targetIndex = allRows.firstIndex(where: { $0.cycleID == cycleID }) else {
@@ -269,7 +287,7 @@ public actor EngineService: EngineRunning {
 
         let mode = try await resolveMode(
             history: allRows, rows: rows, targetIndex: targetIndex, forceReplay: forceReplay,
-            earliestChange: earliestChange, anchor: anchor, holidayTableUnchanged: lastHolidayTable == holidayTable
+            earliestChange: earliestChange, cycle: cycle, holidayTableUnchanged: lastHolidayTable == holidayTable
         )
         let storedMemo = await loadCalibrationMemo()
         var memo = storedMemo.store
@@ -299,7 +317,7 @@ public actor EngineService: EngineRunning {
         switch mode {
         case .replay(let reason, let previousLastDayIndex):
             let result = engine.replay(
-                rows: rows, profile: profile, seed: seed, anchor: anchor, memo: &memo.memo,
+                rows: rows, profile: profile, seed: seed, anchor: anchor, cycle: engineCycle, memo: &memo.memo,
                 capturingAt: EngineCheckpointPolicy.replayCaptureIndices(target: targetIndex)
             )
             snapshot = result.snapshot
@@ -333,6 +351,10 @@ public actor EngineService: EngineRunning {
 
         case .resume(let checkpoint, let reason, let previousLastDayIndex):
             snapshot = checkpoint.snapshot
+            // 检查点的模型与新模型在它处理过的夜上输入相同（核对过）；之后的夜按新模型算（类型注释「月经周期」）。
+            snapshot.anchor = anchor
+            snapshot.cycleModel = engineCycle
+            rewritesAllEngineRuns = reason.rewritesAllEngineRuns
             let start = checkpoint.snapshot.lastDayIndex + 1
             let capture = EngineCheckpointPolicy.retainedIndices(target: targetIndex).filter { $0 >= start && $0 < targetIndex }
             var captured: [Int: EngineSnapshot] = [:]
@@ -360,8 +382,9 @@ public actor EngineService: EngineRunning {
 
         case .advance(let stored):
             snapshot = stored
-            // 锚点变化不触发重放：新锚点直接写进快照再推进（类型注释「月经锚点」）。
+            // 模型的变化只影响未处理的新行（或没有变化）：写进快照再推进，与全量重放逐位相同（类型注释「月经周期」）。
             snapshot.anchor = anchor
+            snapshot.cycleModel = engineCycle
             firstNewIndex = stored.lastDayIndex + 1
             computedFrom = firstNewIndex
             computed = []
@@ -749,26 +772,59 @@ public actor EngineService: EngineRunning {
         }
     }
 
-    /// 月经锚点：没有来源是 nil；读取失败沿用快照里上次运行用的锚点（类型注释「月经锚点」），失败只记日志，引擎照常运行。
-    private func loadAnchor() async -> MenstrualAnchor? {
-        guard let anchorProvider else { return nil }
+    /// 月经周期模型：没有来源是 nil；读取失败沿用快照里上次运行用的模型（类型注释「月经周期」），失败只记日志，引擎照常运行。
+    private func loadCycle() async -> CycleModel? {
+        guard let cycleProvider else { return nil }
         do {
-            return try await anchorProvider()
+            return try await cycleProvider()
         } catch {
-            let last = await lastRunAnchor()
+            let last = await lastRunCycle()
             logger.notice(
-                "读取月经锚点失败，本次\(last == nil ? "按无锚点运行" : "沿用快照里上次的锚点", privacy: .public)：\(String(describing: error), privacy: .public)"
+                "读取月经周期失败，本次\(last == nil ? "按无周期运行" : "沿用快照里上次的周期", privacy: .public)：\(String(describing: error), privacy: .public)"
             )
             return last
         }
     }
 
-    /// 快照里上次运行用的锚点。没有快照、读库失败、解不开，或快照的档案与当前不同（周期长度等变了，旧锚点不再对应这份档案）时 nil。
-    private func lastRunAnchor() async -> MenstrualAnchor? {
+    /// 快照里上次运行用的周期模型（锚定规则的 `cycleModel`，旧规则的 `anchor` 按 `CycleModel(legacy:)`）。没有快照、读库失败、解不开，
+    /// 或快照的档案与当前不同（周期长度等变了，旧模型不再对应这份档案）时 nil。
+    private func lastRunCycle() async -> CycleModel? {
         guard let stored = try? await store.loadEngineSnapshot(),
               let snapshot = try? Self.decoder.decode(EngineSnapshot.self, from: stored.data),
               snapshot.profile == profile else { return nil }
-        return snapshot.anchor
+        return Self.storedCycle(snapshot)
+    }
+
+    /// 快照（或检查点）记下的周期模型。
+    static func storedCycle(_ snapshot: EngineSnapshot) -> CycleModel? {
+        snapshot.cycleModel ?? snapshot.anchor.map(CycleModel.init(legacy:))
+    }
+
+    /// 两个周期模型在 `rows[0...last]` 里最早会让引擎输入不同的那一行（阶段 7 Task 12，裁定 R-P7-21；计划 Task 12 的接口
+    /// `earliestAffectedDay(old:new:rows:)`）：`CycleModel.earliestDifference` 给出的日子所在的第一行——夜锚点不早于它的第一行；
+    /// 模型相同、或不同的输入都晚于 `rows[last]` 那一夜时 nil。
+    public static func earliestAffectedDay(old: CycleModel?, new: CycleModel?, rows: [FeatureRow], through last: Int) -> Int? {
+        guard last >= 0, !rows.isEmpty, let date = CycleModel.earliestDifference(old, new) else { return nil }
+        let upper = min(last, rows.count - 1)
+        // 夜锚点单调不减：二分找第一行「与该日相隔 ≥ 0 天」。
+        var low = 0
+        var high = upper + 1
+        while low < high {
+            let middle = (low + high) / 2
+            if CycleModel.days(from: date, to: CycleModel.nightDate(of: rows[middle])) >= 0 {
+                high = middle
+            } else {
+                low = middle + 1
+            }
+        }
+        return low <= upper ? low : nil
+    }
+
+    /// 观测变化的最早行（类型注释「从检查点续跑」）：最后一个 `cycleStart ≤ earliestChange` 的行；早于第 0 行时 −1；`earliestChange` 为 nil 时 nil
+    ///（拿不准从哪变，不能续跑）。
+    private static func observationChangeRow(_ earliestChange: Date?, rows: [FeatureRow]) -> Int? {
+        guard let earliestChange else { return nil }
+        return rows.lastIndex { $0.cycleStart <= earliestChange } ?? -1
     }
 
     /// 库里的全部原始观测。四次查询；睡眠与 Apple 日聚合不设下限，配对按 `DayBoundary.mainSleep` 的规则按周期做
@@ -782,13 +838,14 @@ public actor EngineService: EngineRunning {
         return Inputs(cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: appleDailies)
     }
 
-    /// 重放、续跑还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → 硬件更换标记 → 假日表 → forceReplay → 历史错位 → 目标已处理 → 推进。
-    /// `forceReplay` 与「目标已处理」两处先试从检查点续跑（`resumableCheckpoint`），不成再全量重放。
+    /// 重放、续跑还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → 硬件更换标记 → 假日表 → forceReplay → 历史错位 → 月经周期变化 →
+    /// 目标已处理 → 推进。`forceReplay`、月经周期变化与「目标已处理」三处先试从检查点续跑（`resumableCheckpoint`），不成再全量重放；
+    /// 周期变化影响到已处理过的夜时与观测变化的最早行取小（类型注释「月经周期」）。
     /// `history` 是库里的**全部**行（含目标之后的），快照的 `lastCycleID` 要在整段历史里找——重跑更早的一天时
     /// 目标之前的切片里根本没有它，那是「目标已处理」而不是「历史错位」。`rows` 是到目标为止的那一段。
     private func resolveMode(
         history: [FeatureRow], rows: [FeatureRow], targetIndex: Int, forceReplay: Bool,
-        earliestChange: Date?, anchor: MenstrualAnchor?, holidayTableUnchanged: Bool
+        earliestChange: Date?, cycle: CycleModel?, holidayTableUnchanged: Bool
     ) async throws -> EngineRunMode {
         guard let stored = try await store.loadEngineSnapshot() else {
             return .replay(reason: .noSnapshot, previousLastDayIndex: nil)
@@ -830,11 +887,16 @@ public actor EngineService: EngineRunning {
             logger.notice("假日表与上次运行用的不同（或没有记录），全量重放")
             return .replay(reason: .holidayTableChanged, previousLastDayIndex: snapshot.lastDayIndex)
         }
-        // 前置条件 (iii)：调用方发现历史观测变了。
+        // 月经周期（阶段 7 Task 12，R-P7-21）：新模型与快照里的在已处理过的夜上最早从哪一行起给出不同的输入。
+        let cycleChangeRow = Self.earliestAffectedDay(
+            old: Self.storedCycle(snapshot), new: cycle, rows: history, through: snapshot.lastDayIndex
+        )
+        let observationRow = Self.observationChangeRow(earliestChange, rows: rows)
+        // 前置条件 (iii)：调用方发现历史观测变了。观测的最早行拿不准（nil）就不能续跑；周期的变化只会让起点更早。
         if forceReplay {
             return await replayOrResume(
-                reason: .forced, previousLastDayIndex: snapshot.lastDayIndex,
-                rows: rows, targetIndex: targetIndex, earliestChange: earliestChange, anchor: anchor
+                reason: cycleChangeRow == nil ? .forced : .menstrualAnchorChanged, previousLastDayIndex: snapshot.lastDayIndex,
+                rows: rows, targetIndex: targetIndex, changeRow: observationRow.map { min($0, cycleChangeRow ?? $0) }, cycle: cycle
             )
         }
         // 前置条件 (i)：快照的最后一行仍在同一个下标上。
@@ -843,11 +905,19 @@ public actor EngineService: EngineRunning {
               lastIndex == snapshot.lastDayIndex else {
             return .replay(reason: .historyChanged, previousLastDayIndex: snapshot.lastDayIndex)
         }
+        // 月经周期的变化影响到已处理过的夜（晚登记、改了过去的起点、区间变了）：从它之前的检查点续跑（缺陷 10）。
+        if let cycleChangeRow {
+            let changeRow = targetIndex > lastIndex ? cycleChangeRow : observationRow.map { min($0, cycleChangeRow) }
+            return await replayOrResume(
+                reason: .menstrualAnchorChanged, previousLastDayIndex: snapshot.lastDayIndex,
+                rows: rows, targetIndex: targetIndex, changeRow: changeRow, cycle: cycle
+            )
+        }
         // 前置条件 (ii)：目标在快照之后。
         guard targetIndex > lastIndex else {
             return await replayOrResume(
                 reason: .targetAlreadyProcessed, previousLastDayIndex: snapshot.lastDayIndex,
-                rows: rows, targetIndex: targetIndex, earliestChange: earliestChange, anchor: anchor
+                rows: rows, targetIndex: targetIndex, changeRow: observationRow, cycle: cycle
             )
         }
         return .advance(from: snapshot)
@@ -859,27 +929,27 @@ public actor EngineService: EngineRunning {
         return (0...min(last, rows.count - 1)).filter { rows[$0].hardwareChanged }
     }
 
-    /// 能从检查点续跑就续跑，否则全量重放（同一个理由）。
+    /// 能从检查点续跑就续跑，否则全量重放（同一个理由）。`changeRow`：输入变化的最早行（观测、月经周期取小）；nil = 拿不准，不续跑。
     private func replayOrResume(
         reason: EngineReplayReason, previousLastDayIndex: Int,
-        rows: [FeatureRow], targetIndex: Int, earliestChange: Date?, anchor: MenstrualAnchor?
+        rows: [FeatureRow], targetIndex: Int, changeRow: Int?, cycle: CycleModel?
     ) async -> EngineRunMode {
         guard let checkpoint = await resumableCheckpoint(
             rows: rows, targetIndex: targetIndex, previousLastDayIndex: previousLastDayIndex,
-            earliestChange: earliestChange, anchor: anchor
+            changeRow: changeRow, cycle: cycle
         ) else {
             return .replay(reason: reason, previousLastDayIndex: previousLastDayIndex)
         }
         return .resume(from: checkpoint, reason: reason, previousLastDayIndex: previousLastDayIndex)
     }
 
-    /// 类型注释「从检查点续跑」的选择与核对。`earliestChange` 为 nil、上界 < 0、读不到检查点行、或没有一份核对得上时 nil。
+    /// 类型注释「从检查点续跑」的选择与核对。`changeRow` 为 nil、上界 < 0、读不到检查点行、或没有一份核对得上时 nil。
+    /// `changeRow`：输入变化的最早行 c（观测变化所在的行——最后一个开始时刻不晚于 `earliestChange` 的行，比第 0 行还早时 −1——与月经周期的
+    /// 最早受影响行取小）。
     private func resumableCheckpoint(
-        rows: [FeatureRow], targetIndex: Int, previousLastDayIndex: Int, earliestChange: Date?, anchor: MenstrualAnchor?
+        rows: [FeatureRow], targetIndex: Int, previousLastDayIndex: Int, changeRow: Int?, cycle: CycleModel?
     ) async -> EngineCheckpoint? {
-        guard let earliestChange else { return nil }
-        // c：变化所在的行（最后一个开始时刻不晚于它的行）；比第 0 行还早时 −1。行按开始时刻严格递增（占位行插在真实周期之间）。
-        let changeRow = rows.lastIndex { $0.cycleStart <= earliestChange } ?? -1
+        guard let changeRow else { return nil }
         let bound = min(changeRow - 1, targetIndex - 1, previousLastDayIndex - 1)
         guard bound >= 0 else {
             logger.notice("最早变化在第 \(changeRow, privacy: .public) 行，没有更早的检查点可用，全量重放")
@@ -910,7 +980,9 @@ public actor EngineService: EngineRunning {
             guard saved.lastDayIndex == candidate.index,
                   saved.lastCycleID == rows[candidate.index].cycleID,
                   saved.engineVersion == ModelEngine.version,
-                  saved.profile == profile, saved.seed == seed, saved.anchor == anchor,
+                  saved.profile == profile, saved.seed == seed,
+                  // 月经周期（R-P7-21）：检查点处理过的夜上，它的模型与新模型没有不同的输入（锚点不必相等）。
+                  Self.earliestAffectedDay(old: Self.storedCycle(saved), new: cycle, rows: rows, through: candidate.index) == nil,
                   saved.calibrationSimulations == engine.calibrationSimulations,
                   (saved.hardwareChangeDays ?? []) == Self.hardwareChangeDays(in: rows, through: candidate.index),
                   checkpoint.rowsDigest == digests[candidate.index] else {
