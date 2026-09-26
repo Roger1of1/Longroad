@@ -3,6 +3,7 @@ import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
 //   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
+//                                        [--associations]
 //                                        [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 16 起第 22 节，第 16、19 节冻结）；
 // holdout = 同构成、留出种子 20260926–28（写最新一节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
@@ -27,6 +28,8 @@ import Foundation
 // --menstrual-grid（阶段 7 Task 12）：V 表的预注册网格（第 21 节 21.G.）——现行对照 V0、四个候选 M1–M4（新相位 × 四种黄体期处理，
 // 生殖区间没读到）与 Q2 假设 Q1–Q4（只报告），调参种子上选、留出种子上原样重跑；只跑空跑与急性注入。--preset 只决定规模
 //（full = 调参 + 留出两组完整版、smoke = 缩小版的两组种子）；--no-what-if 不跑 Q1–Q4。
+// --associations（阶段 7 Task 25）只跑空跑（不跑冻结上限的重跑），只写运行信息与 AA 表（真值 + 检验：掷币报出率、饮酒检出与偏差），
+// 嵌进第 28 节（`full` → 28.，`holdout` → 28h.；Mac 分支上是第 20 节，合入时重编）。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -100,13 +103,14 @@ if arguments.contains("--null-only") {
 }
 let crossSourceOnly = arguments.contains("--cross-source")
 let sriOnly = arguments.contains("--sri-only")
-if crossSourceOnly && sriOnly {
-    writeLine("--cross-source 与 --sri-only 二选一")
+let associationsOnly = arguments.contains("--associations")
+if [crossSourceOnly, sriOnly, associationsOnly].filter({ $0 }).count > 1 {
+    writeLine("--cross-source、--sri-only 与 --associations 三选一")
     exit(2)
 }
-if crossSourceOnly || sriOnly {
+if crossSourceOnly || sriOnly || associationsOnly {
     guard preset == "full" || preset == "holdout" || preset == "smoke" else {
-        writeLine("\(crossSourceOnly ? "--cross-source" : "--sri-only") 只配 full、holdout 或 smoke")
+        writeLine("\(crossSourceOnly ? "--cross-source" : sriOnly ? "--sri-only" : "--associations") 只配 full、holdout 或 smoke")
         exit(2)
     }
 }
@@ -114,9 +118,15 @@ if crossSourceOnly {
     configuration.scenarios = [.null, .acute, .whoopStep]
     configuration.levelFreezeCaps = []
 }
+if associationsOnly {
+    configuration.scenarios = [.null]
+    configuration.levelFreezeCaps = []
+}
 let outputSection: ReplayReport.Section
 if crossSourceOnly {
     outputSection = preset == "holdout" ? .p7CrossSourceHoldout : .p7CrossSource
+} else if associationsOnly {
+    outputSection = preset == "holdout" ? .p7AssociationsHoldout : .p7Associations
 } else if sriOnly {
     outputSection = preset == "holdout" ? .p7SRIHoldout : .p7SRI
 } else {
@@ -153,6 +163,8 @@ if sriOnly {
         generated = ReplayReport.appleAblationMarkdown(results, command: command, section: outputSection)
     } else if preset == "apple-gate" || preset == "apple-gate-holdout" {
         generated = ReplayReport.appleGateMarkdown(results, command: command, section: outputSection)
+    } else if associationsOnly {
+        generated = ReplayReport.associationsMarkdown(results, command: command, section: outputSection)
     } else {
         generated = ReplayReport.markdown(results, command: command, section: outputSection)
     }

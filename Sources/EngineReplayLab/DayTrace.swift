@@ -78,6 +78,8 @@ public struct DayTrace: Sendable, Equatable {
     /// 当夜 ln rMSSD / 睡眠 RHR 的观测真的进了主滤波器的更新（`features[key].standardizedInnovation` 非 nil：有观测、掩码不是 `.none`）。
     public let lnRMSSDUpdated: Bool
     public let rhrUpdated: Bool
+    /// 当天睡眠 RHR 的 d_t（`features[.sleepRHR].deviationFromLevel`；无观测为 nil）。阶段 7 Task 25 的 AA 表：行为关联的「次夜睡眠 RHR」结局。
+    public let rhrDeviation: Double?
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -89,7 +91,8 @@ public struct DayTrace: Sendable, Equatable {
         lnRMSSDDeviation: Double? = nil, hrvTrend: HRVTrendSample? = nil, rhrZ: Double? = nil, lnRMSSDZ: Double? = nil,
         missingCovariateColumns: [Int]? = [], lnRMSSDUpdated: Bool = false, rhrUpdated: Bool = false,
         sustainedBand: BandPosition? = nil, swcCenter: Double? = nil, swcHalfWidth: Double? = nil, swcRolling7Mean: Double? = nil,
-        swcStateReset: Bool = false
+        swcStateReset: Bool = false,
+        rhrDeviation: Double? = nil
     ) {
         self.row = row
         self.night = night
@@ -131,6 +134,7 @@ public struct DayTrace: Sendable, Equatable {
         self.missingCovariateColumns = missingCovariateColumns
         self.lnRMSSDUpdated = lnRMSSDUpdated
         self.rhrUpdated = rhrUpdated
+        self.rhrDeviation = rhrDeviation
     }
 
     /// 生产档位（与结算同一条链：`StatusItem.tier`，带位置取引擎的持续带；AgeEngine 3.6.0）。TRAVEL、未打分、不可评估 → nil。

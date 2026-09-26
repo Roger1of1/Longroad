@@ -50,6 +50,10 @@ public struct InspectDataset: Sendable {
     /// 精神预报标签的条数：会话自评（`forecastLabel`）与感觉打卡（`forecastCheckInLabel`）。
     public let forecastSessionLabelCount: Int
     public let forecastCheckInLabelCount: Int
+    /// 阶段 7 Task 24：每一周此刻有效的周报 v2（`weeklyDigest` 事件里同一周的最后一条），按周序号升序。
+    public let weeklyDigests: [WeeklyDigest]
+    /// 阶段 7 Task 25：每一周此刻有效的一次行为关联（`behaviorAssociations` 事件里同一周的最后一条），按周序号升序。
+    public let associationRuns: [BehaviorAssociationRun]
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -60,13 +64,16 @@ public struct InspectDataset: Sendable {
         ageWeeklyEvents: [AgeWeeklyEvent] = [], activityEvents: [ActivityEquivalentsEvent] = [],
         dailyReports: [DailyReport] = [], dailyReportEventCounts: [String: Int] = [:], reportShownCycles: Int = 0,
         forecastScorecards: [ForecastScorecard] = [], forecastCalibrationRuns: [ForecastCalibrationRun] = [],
-        forecastSessionLabelCount: Int = 0, forecastCheckInLabelCount: Int = 0
+        forecastSessionLabelCount: Int = 0, forecastCheckInLabelCount: Int = 0,
+        weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = []
     ) {
         self.forecastScorecards = forecastScorecards
         self.forecastCalibrationRuns = forecastCalibrationRuns
         self.forecastSessionLabelCount = forecastSessionLabelCount
         self.forecastCheckInLabelCount = forecastCheckInLabelCount
         self.dailyReports = dailyReports
+        self.weeklyDigests = weeklyDigests
+        self.associationRuns = associationRuns
         self.dailyReportEventCounts = dailyReportEventCounts
         self.reportShownCycles = reportShownCycles
         self.cycles = cycles

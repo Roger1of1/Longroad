@@ -32,8 +32,8 @@ public actor InsightsService {
     let store: VitalsStore
     let sources: InsightsSources
     /// App Group 偏好：「关闭身体年龄」（`AppPreferences.bodyAgeOptOut`，每次补齐与读报告时读一次）与「查过历史的版本」记号。
-    private let preferences: SharedDefaults
-    private let now: @Sendable () -> Date
+    let preferences: SharedDefaults
+    let now: @Sendable () -> Date
     let logger = Logger(subsystem: "com.longroad.app", category: "insights")
     /// 本进程查过升版重算没有（类型注释第 2 条；另有跨进程的记号，`AppCoreConstants.Reports.historyCheckedDefaultsKey`）。
     private var historyChecked = false

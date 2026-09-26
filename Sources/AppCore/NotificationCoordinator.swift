@@ -145,14 +145,24 @@ public actor NotificationCoordinator {
     // MARK: - 私有：抑制条件
 
     private func currentGuards() async -> NotificationGuards {
-        let crossSource = await engine.latestCrossSourceStatus()
+        await Self.guards(
+            store: store, defaults: defaults, crossSource: await engine.latestCrossSourceStatus(), appInForeground: isForeground()
+        )
+    }
+
+    /// 抑制与收紧条件的本体（类型注释「抑制条件」）：跨源状态与前台由调用方给。阶段 7 Task 24：周报 v2 找「与推送同窗、同去重」的其余发现
+    /// 时用同一份条件（`InsightsService.assembleWeeklyDigest`），不另写一份。
+    static func guards(
+        store: VitalsStore, defaults: SharedDefaults, crossSource: CrossSourceRHRStatus?, appInForeground: Bool
+    ) async -> NotificationGuards {
         let feedback: [NotificationFeedback]
         do {
             feedback = try await store.events(kind: AppCoreConstants.Notification.feedbackEventKind).compactMap {
                 try? CanonicalJSON.decode(NotificationFeedback.self, from: $0.detail)
             }
         } catch {
-            logger.error("读取通知反馈失败，本次按不收紧：\(String(describing: error), privacy: .public)")
+            Logger(subsystem: "com.longroad.app", category: "notification-decisions")
+                .error("读取通知反馈失败，本次按不收紧：\(String(describing: error), privacy: .public)")
             feedback = []
         }
         return NotificationGuards(
@@ -160,7 +170,7 @@ public actor NotificationCoordinator {
             acuteDeferredToWhoop: AppPreferences.load(from: defaults).defersAcuteAlertsToWhoop,
             readiness: NotificationReadiness.load(from: defaults),
             tightening: DetectorTightening.levels(feedback: feedback),
-            appInForeground: isForeground()
+            appInForeground: appInForeground
         )
     }
 
@@ -293,7 +303,7 @@ public actor NotificationCoordinator {
     /// 事件带 `cycleStart` 就用它；这一版之前落的事件没有，按事件的周期号查库里的周期补上——首次回填的全量重放正是在这一版之前
     /// 把 90 天历史的发现以「此刻」记下的。查不到（占位行、周期被删）留 nil，策略退回记录时刻。全部事件都带 `cycleStart` 时不查库；
     /// 带旧事件的窗口至多 4 周（记录时刻早于那的不取），这笔查询随之消失。
-    private static func datedFindings(
+    static func datedFindings(
         _ events: [EventLogSnapshot], store: VitalsStore
     ) async throws -> [(event: EngineFindingEvent, recordedAt: Date)] {
         // 同一条发现被细化过时只留最后一版（R-P5-C6）。

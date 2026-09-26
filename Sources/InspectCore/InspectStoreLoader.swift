@@ -158,6 +158,14 @@ public enum InspectStoreLoader {
         let reports = reportEvents.keys.sorted().compactMap { DailyReportLog.reports(in: reportEvents[$0] ?? []).last }
             .sorted { ($0.day, $0.cycleID.rawValue) < ($1.day, $1.cycleID.rawValue) }
         let shownCycles = Set(try await store.events(kind: ReportShown.eventKind).map(\.cycleID)).count
+        var digests: [Int: WeeklyDigest] = [:]
+        for event in try await store.events(kind: WeeklyDigest.eventKind) {
+            if let digest = try? CanonicalJSON.decode(WeeklyDigest.self, from: event.detail) { digests[digest.weekIndex] = digest }
+        }
+        var associationRuns: [Int: BehaviorAssociationRun] = [:]
+        for event in try await store.events(kind: BehaviorAssociationRun.eventKind) {
+            if let run = try? CanonicalJSON.decode(BehaviorAssociationRun.self, from: event.detail) { associationRuns[run.weekIndex] = run }
+        }
 
         // 阶段 7 Task 26：精神预报的记分卡、参数轨迹与标签条数（CanonicalJSON，秒级时刻）。
         let scorecards = try await store.events(kind: ForecastScorecard.eventKind)
@@ -190,7 +198,9 @@ public enum InspectStoreLoader {
             forecastScorecards: scorecards,
             forecastCalibrationRuns: runs,
             forecastSessionLabelCount: sessionLabels,
-            forecastCheckInLabelCount: checkInLabels
+            forecastCheckInLabelCount: checkInLabels,
+            weeklyDigests: digests.keys.sorted().compactMap { digests[$0] },
+            associationRuns: associationRuns.keys.sorted().compactMap { associationRuns[$0] }
         )
     }
 

@@ -71,6 +71,8 @@ public struct UserOutcome: Sendable, Equatable {
     public let appleGates: [AppleGatePoint: AppleGateTally]
     /// 同一批人 WHOOP 口径的参照（现行门），AL 表的 WHOOP 行。
     public let whoopGateReference: AppleGateTally?
+    /// AA 表的检验部分（阶段 7 Task 25：生产的行为关联在行为真值上报出了什么；只在阶段 7 人群里算）。
+    public let associations: AssociationTally
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -91,7 +93,8 @@ public struct UserOutcome: Sendable, Equatable {
         cardio: CardioTally = CardioTally(), covariates: [ReplayScenario: CovariateTally] = [:],
         tierPolicies: [TierPolicyVariant: TierPolicyOutcome] = [:],
         appleDevice: AppleDeviceClass? = nil, appleCoverage: AppleCoverageTally = AppleCoverageTally(),
-        appleGates: [AppleGatePoint: AppleGateTally] = [:], whoopGateReference: AppleGateTally? = nil
+        appleGates: [AppleGatePoint: AppleGateTally] = [:], whoopGateReference: AppleGateTally? = nil,
+        associations: AssociationTally = AssociationTally()
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -131,6 +134,7 @@ public struct UserOutcome: Sendable, Equatable {
         self.behaviorTruth = behaviorTruth
         self.acuteDiagnostics = acuteDiagnostics
         self.cardio = cardio
+        self.associations = associations
         self.covariates = covariates
         self.tierPolicies = tierPolicies
         self.appleDevice = appleDevice

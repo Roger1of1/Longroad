@@ -289,7 +289,8 @@ public enum UserReplay {
                 swcCenter: output.activeLayers.swcBand ? snapshot.swc.baselineMean : nil,
                 swcHalfWidth: output.activeLayers.swcBand ? snapshot.swc.bandHalfWidth : nil,
                 swcRolling7Mean: output.swcRolling7Mean,
-                swcStateReset: swcReset
+                swcStateReset: swcReset,
+                rhrDeviation: output.features[.sleepRHR]?.deviationFromLevel
             ))
         }
         return UserRunTrace(
