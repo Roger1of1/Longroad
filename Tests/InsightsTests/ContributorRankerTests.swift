@@ -211,12 +211,13 @@ struct ContributorRankerTests {
         }
     }
 
-    @Test("前一天负荷的范围：近 28 行 strain 的中位 m 与 P90，范围 [2m − P90, P90]，偏离 ≥ 1 ⇔ ≥ P90；不足 14 个为 nil")
+    @Test("前一天负荷的范围：近 28 行 strain 的中位 m 与 P90，范围 [2m − P90, P90]，偏离 ≥ 1 ⇔ ≥ P90；不足 14 个为 nil（周期要已结束才有 strain）")
     func priorLoadRange() throws {
         let rows = (0..<30).map { index in
             FeatureRow(
                 cycle: CycleRecord(
-                    cycleID: CycleID("c\(index)"), start: ReportFixtures.start.addingTimeInterval(Double(index) * 86_400), end: nil,
+                    cycleID: CycleID("c\(index)"), start: ReportFixtures.start.addingTimeInterval(Double(index) * 86_400),
+                    end: ReportFixtures.start.addingTimeInterval(Double(index + 1) * 86_400),
                     timezoneOffset: 0, strain: Double(index % 10) + 5, scoreState: .scored, updatedAt: ReportFixtures.start
                 ),
                 mainSleep: nil, recovery: nil, labels: []
