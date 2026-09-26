@@ -61,10 +61,15 @@ import VitalsCore
 /// `mixed` 与另一条散着挖掉三列的 240 天序列（男、女档案）的指纹等于 2.11.0 源码的值
 ///（`CovariateMarginalizationTests.everythingButTheCovariateFiltersMatchesTwoPointEleven`）——急性层、确认层、SWC 带、行为层都不读它们。
 ///
+/// 2.13.0（阶段 7 Task 16，裁定 R-P7-26：坡度档滞回，SWC 状态新增持续带位置、输出新增 `sustainedBand`）同样不得改动这五个常量与不收带的
+/// 指纹：持续带只进输出与 `SWCState.sustained`，急性层、确认层、DLM、长期层、行为层与逐日 `band` 都不读它。指纹按旧版本就有的字段
+/// 收（SWC 状态按 2.12.0 的形状编码，`EngineFingerprint.SWCShape`；输出不收 `sustainedBand`），常量未动即是证据。持续带本身的规则、
+///「(0, 1) 与逐日带位置逐日相同」、增量 = 全量由 `SustainedBandTests` 钉住。
+///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
 /// a5125f5（按旧口径与 2.0.0 指纹一致的最后一个提交）上按新口径重算后钉住，所以仍是 2.0.0 数值路径的指纹。
-@Suite("ModelEngine 2.12.0 / 2.11.0 / 2.10.0 / 2.9.0 / 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
+@Suite("ModelEngine 2.13.0 / 2.12.0 / 2.11.0 / 2.10.0 / 2.9.0 / 2.8.0 / 2.7.0 / 2.6.0 / 2.5.0 / 2.4.0 / 2.3.0 / 2.2.0 / 2.1.0 与 2.0.0 的无关路径指纹")
 struct EngineVersionFingerprintTests {
 
     // 2.10.0 源码（R-F1）在同一夹具上算出的指纹。改动之前的值留作历史：三条整段序列 2.0.0（a4e5555）起到 2.7.0 一直是

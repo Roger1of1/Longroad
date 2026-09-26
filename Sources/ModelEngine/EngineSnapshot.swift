@@ -25,6 +25,8 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
     public var filters: [FeatureKey: FeatureFilterState]
     public var acute: AcuteRuleState
     public var cusum: CUSUMState
+    /// SWC 带与持续带位置（2.13.0 起含坡度档滞回的 `sustained`，阶段 7 Task 16）。硬件更换与冷启动重置整个换成 `SWCState()`
+    ///（持续带回到带内、候选清空）；检测器重置不动它（R-14-1：持续带与带一样是历史统计量，缺失期不可评估、不推进也不清零）。
     public var swc: SWCState
     public var calibration: ARCalibrationResult?
     /// 上次校准发生的行下标；nil = 尚未校准。R-10-2 的重校准节奏（每 28 天、且新增 ≥30 个有效残差）以它为基准。

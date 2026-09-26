@@ -27,8 +27,13 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     /// 只读出口，不参与任何计算（阶段 4 Task 12：推送层按 PPV 收紧级比较 `cusumStatistic` 与它，`AcutePushPolicy`）。
     /// 确认层未激活的夜为 nil；阶段 4 之前落库的 engineRun JSON 没有这个键，解出 nil。
     public let cusumThreshold: Double?
-    /// SWC 带位置；未激活为 `.unavailable`。
+    /// SWC 带位置（逐日，没有滞回）；未激活为 `.unavailable`。动作 D 的「带下」来源读它（R-A5，不经滞回）。
     public let band: BandPosition
+    /// 持续带位置（坡度档滞回，阶段 7 Task 16，ModelEngine 2.13.0，裁定 R-P7-26）：7 日均值越过带沿外 m 个半宽、连续 n 个可评估日才换
+    ///（`SustainedBandState`，m、n 见 `EngineParameters.SustainedBand`）。档位读它（`AgeEngine.StatusItem.tier(output:isScored:)`）。
+    /// 2.13.0 起的输出恒非 nil：SWC 层未激活或当天不可评估（带未建立、7 日均值不可算）为 `.unavailable`。
+    /// nil 只出现在 2.13.0 之前落库的 engineRun JSON（没有这个键）与不设它的替身里，消费方退回 `band`。
+    public let sustainedBand: BandPosition?
     /// SWC 带的比较量：`rows[t−6...t]` 有效 ln rMSSD 的均值（规格 5.5，含当夜）。带层未激活或有效夜不足时 nil；
     /// 带未建立时也可能非 nil（有均值、没有带可比）。
     public let swcRolling7Mean: Double?
@@ -62,6 +67,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         cusumGateWithheld: Bool = false,
         cusumThreshold: Double? = nil,
         band: BandPosition,
+        sustainedBand: BandPosition? = nil,
         swcRolling7Mean: Double? = nil,
         kiviniemiTrigger: Bool = false,
         longTermFindings: [LongTermFinding],
@@ -83,6 +89,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         self.cusumGateWithheld = cusumGateWithheld
         self.cusumThreshold = cusumThreshold
         self.band = band
+        self.sustainedBand = sustainedBand
         self.swcRolling7Mean = swcRolling7Mean
         self.kiviniemiTrigger = kiviniemiTrigger
         self.longTermFindings = longTermFindings
@@ -100,6 +107,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
 /// 阶段 4 Task 12 之前的没有 `cusumThreshold`，解出 nil（合成编码对 nil 不写键，未激活夜的 JSON 同样没有它）。
 /// 2.6.0 之前的没有 `discountReselection`，解出 nil（合成编码对 nil 不写键，非选定日的 JSON 与 2.5.0 同形）。
 /// 2.9.0 之前的没有 `recalibratingFeatures`，解出 nil（同上，没有特征在校准中的日子与 2.8.0 同形）。
+/// 2.13.0 之前的没有 `sustainedBand`，解出 nil（消费方退回 `band`）。
 extension DailyEngineOutput {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -116,6 +124,7 @@ extension DailyEngineOutput {
         cusumGateWithheld = try container.decodeIfPresent(Bool.self, forKey: .cusumGateWithheld) ?? false
         cusumThreshold = try container.decodeIfPresent(Double.self, forKey: .cusumThreshold)
         band = try container.decode(BandPosition.self, forKey: .band)
+        sustainedBand = try container.decodeIfPresent(BandPosition.self, forKey: .sustainedBand)
         swcRolling7Mean = try container.decodeIfPresent(Double.self, forKey: .swcRolling7Mean)
         kiviniemiTrigger = try container.decodeIfPresent(Bool.self, forKey: .kiviniemiTrigger) ?? false
         longTermFindings = try container.decode([LongTermFinding].self, forKey: .longTermFindings)

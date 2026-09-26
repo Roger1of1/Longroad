@@ -8,7 +8,7 @@ import VitalsCore
 /// 可相加。空跑给暴露、红色、黄簇、档位与标签；急性注入给感染检出（按簇首夜的相位）。
 ///
 /// 计数口径与 `NullTally` 相同：红色事件 = 距上一次红色 ≤ 7 行的并为一次（归到事件首个红色夜的相位），黄簇 = 相邻黄夜并为一簇
-///（归到簇首夜），档位 = `StatusItem.tier`（与结算同一条链）。
+///（归到簇首夜），档位 = `StatusItem.tier`（与结算同一条链；AgeEngine 3.6.0 起带位置是引擎的持续带，`DayTrace.productionTier`）。
 public struct CyclePhaseTally: Sendable, Equatable {
     public var cells: [CyclePhaseCell: CyclePhaseCounts] = [:]
     /// LUTEAL 标签的准确度，按记录状态（只对女性）。
@@ -41,9 +41,7 @@ public struct CyclePhaseTally: Sendable, Equatable {
             previousYellow = day.isYellow
             if day.layers.swcBand {
                 counts.swcDays += 1
-                let tier = StatusItem.tier(
-                    band: day.band, acuteIsYellow: day.isYellow, cusumIsRed: day.cusumIsRed, labels: day.labels, isScored: day.isScored
-                )
+                let tier = day.productionTier
                 if let tier {
                     counts.tierDays[tier, default: 0] += 1
                 } else {

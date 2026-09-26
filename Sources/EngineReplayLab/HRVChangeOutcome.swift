@@ -86,10 +86,7 @@ public struct HRVChangeOutcome: Sendable, Equatable {
         var share = Share()
         for day in days where day.layers.swcBand && nights.contains(day.night) {
             share.swcDays += 1
-            let tier = StatusItem.tier(
-                band: day.band, acuteIsYellow: day.isYellow, cusumIsRed: day.cusumIsRed, labels: day.labels, isScored: day.isScored
-            )
-            if tier == .care { share.careDays += 1 }
+            if day.productionTier == .care { share.careDays += 1 }
         }
         return share
     }

@@ -7,9 +7,9 @@ struct ReplayReportTests {
 
     private typealias Section = ReplayReport.Section
 
-    /// 冻结的十二节：第 8 节（2.1.0）、第 9 节（2.2.0）、第 10 节（2.3.0）、第 11 节（2.7.0）、第 12 节（2.8.0）、第 13 节（2.10.0）、
-    /// 第 14 节（2.11.0）、第 15 节（R-F3 的网格，阶段 6 人群）、第 16 节（阶段 7 人群的现行基线）、第 17 节（Task 5 的跨源行）与
-    /// 第 18 节（Task 6 的 SRI 通道），后三节各有调参与留出两段。
+    /// 冻结的十三节：第 8 节（2.1.0）、第 9 节（2.2.0）、第 10 节（2.3.0）、第 11 节（2.7.0）、第 12 节（2.8.0）、第 13 节（2.10.0）、
+    /// 第 14 节（2.11.0）、第 15 节（R-F3 的网格，阶段 6 人群）、第 16 节（阶段 7 人群的现行基线）、第 17 节（Task 5 的跨源行）、
+    /// 第 18 节（Task 6 的 SRI 通道）与第 19 节（Task 14 的协变量边缘化，2.12.0），后四节各有调参与留出两段。
     private static let frozen = "\(Section.preAdoption.beginMarker)\n2.1.0 的表\n\(Section.preAdoption.endMarker)\n"
         + "\n9.4 人写的核验\n\n\(Section.adopted.beginMarker)\n2.2.0 的表\n\(Section.adopted.endMarker)\n"
         + "\n10.4 人写的核验\n\n\(Section.r4Aligned.beginMarker)\n2.3.0 的表\n\(Section.r4Aligned.endMarker)\n"
@@ -24,10 +24,12 @@ struct ReplayReportTests {
         + "\n\(Section.p7CrossSourceHoldout.beginMarker)\n跨源的留出表\n\(Section.p7CrossSourceHoldout.endMarker)\n"
         + "\n18 人写的读法\n\n\(Section.p7SRI.beginMarker)\nSRI 的表\n\(Section.p7SRI.endMarker)\n"
         + "\n\(Section.p7SRIHoldout.beginMarker)\nSRI 的留出表\n\(Section.p7SRIHoldout.endMarker)\n"
+        + "\n19 人写的读法\n\n\(Section.p7Covariates.beginMarker)\n2.12.0 的表\n\(Section.p7Covariates.endMarker)\n"
+        + "\n\(Section.p7CovariatesHoldout.beginMarker)\n2.12.0 的留出表\n\(Section.p7CovariatesHoldout.endMarker)\n"
 
-    @Test("有标记时只替换第 19 节两个标记之间，标记外的人写分析与冻结的第 8–18 节不动")
+    @Test("有标记时只替换第 22 节两个标记之间，标记外的人写分析与冻结的第 8–19 节不动")
     func embedReplacesBetweenMarkers() {
-        let latest = Section.p7Covariates
+        let latest = Section.p7Hysteresis
         let document = "# 标题\n\n\(Self.frozen)\n人写的分析\n\n\(latest.beginMarker)\n旧表\n\(latest.endMarker)\n\n结尾的建议\n"
         let updated = ReplayReport.embed("新表\n", into: document)
         #expect(updated == "# 标题\n\n\(Self.frozen)\n人写的分析\n\n\(latest.beginMarker)\n新表\n\(latest.endMarker)\n\n结尾的建议\n")
@@ -35,11 +37,11 @@ struct ReplayReportTests {
         #expect(ReplayReport.embed("新表\n", into: updated) == updated)
     }
 
-    @Test("没有第 19 节的标记时追加在末尾（已有的第 8–18 节不当成它）")
+    @Test("没有第 22 节的标记时追加在末尾（已有的第 8–19 节不当成它）")
     func embedAppendsWithoutMarkers() {
         let document = "# 标题\n" + Self.frozen
         let updated = ReplayReport.embed("表\n", into: document)
-        #expect(updated == document + "\n\(Section.p7Covariates.beginMarker)\n表\n\(Section.p7Covariates.endMarker)\n")
+        #expect(updated == document + "\n\(Section.p7Hysteresis.beginMarker)\n表\n\(Section.p7Hysteresis.endMarker)\n")
     }
 
     @Test("各节的标记互不包含（按子串定位不会认错节），小标题前缀各不相同")
@@ -48,7 +50,7 @@ struct ReplayReportTests {
         #expect(sections == [
             .preAdoption, .adopted, .r4Aligned, .freezeCap, .partialUpdateFix, .swcDailyRolling, .hrvLongTerm, .hrvTuning,
             .p7Baseline, .p7BaselineHoldout, .p7CrossSource, .p7CrossSourceHoldout, .p7SRI, .p7SRIHoldout,
-            .p7Covariates, .p7CovariatesHoldout,
+            .p7Covariates, .p7CovariatesHoldout, .p7Hysteresis, .p7HysteresisHoldout,
         ])
         for a in sections {
             for b in sections where a != b {
@@ -56,7 +58,7 @@ struct ReplayReportTests {
             }
         }
         #expect(Set(sections.map(\.headingPrefix)) == [
-            "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.",
+            "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.", "22.", "22h.",
         ])
         // 阶段 7 的节标记按计划「replay-results-p7-<任务号>」命名。
         #expect(Section.p7Baseline.beginMarker.contains("replay-results-p7-2:begin"))
@@ -67,20 +69,22 @@ struct ReplayReportTests {
         #expect(Section.p7SRIHoldout.beginMarker.contains("replay-results-p7-6-holdout:begin"))
         #expect(Section.p7Covariates.beginMarker.contains("replay-results-p7-14:begin"))
         #expect(Section.p7CovariatesHoldout.beginMarker.contains("replay-results-p7-14-holdout:begin"))
+        #expect(Section.p7Hysteresis.beginMarker.contains("replay-results-p7-16:begin"))
+        #expect(Section.p7HysteresisHoldout.beginMarker.contains("replay-results-p7-16-holdout:begin"))
     }
 
-    @Test("第 19 节的生成段有 begin / end 标记且重跑不覆盖人写的节：调参与留出两段各自替换，人写的第 19 节正文与冻结的第 8–18 节不动")
+    @Test("第 22 节的生成段有 begin / end 标记且重跑不覆盖人写的节：调参与留出两段各自替换，人写的第 22 节正文与冻结的第 8–19 节不动")
     func phase7SectionsEmbedIndependently() {
-        let document = "# 标题\n\n\(Self.frozen)\n## 19. 协变量缺失的高斯边缘化\n\n19.1 人写的解释\n"
-        let first = ReplayReport.embed("### 19.AF. 协变量 v1\n", into: document, section: .p7Covariates)
-        let both = ReplayReport.embed("### 19h.AF. 协变量 v1\n", into: first, section: .p7CovariatesHoldout)
+        let document = "# 标题\n\n\(Self.frozen)\n## 22. 坡度档滞回\n\n22.1 人写的解释\n"
+        let first = ReplayReport.embed("### 22.Z. 坡度档 v1\n", into: document, section: .p7Hysteresis)
+        let both = ReplayReport.embed("### 22h.Z. 坡度档 v1\n", into: first, section: .p7HysteresisHoldout)
         #expect(both.hasPrefix(document))
-        #expect(both.contains(Section.p7Covariates.beginMarker) && both.contains(Section.p7Covariates.endMarker))
-        #expect(both.contains(Section.p7CovariatesHoldout.beginMarker) && both.contains(Section.p7CovariatesHoldout.endMarker))
+        #expect(both.contains(Section.p7Hysteresis.beginMarker) && both.contains(Section.p7Hysteresis.endMarker))
+        #expect(both.contains(Section.p7HysteresisHoldout.beginMarker) && both.contains(Section.p7HysteresisHoldout.endMarker))
         // 重跑调参子表：只换它自己两个标记之间，留出子表、人写的节与冻结的节原样。
-        let rerun = ReplayReport.embed("### 19.AF. 协变量 v2\n", into: both, section: .p7Covariates)
-        #expect(rerun.contains("### 19.AF. 协变量 v2") && !rerun.contains("### 19.AF. 协变量 v1"))
-        #expect(rerun.contains("### 19h.AF. 协变量 v1") && rerun.hasPrefix(document))
+        let rerun = ReplayReport.embed("### 22.Z. 坡度档 v2\n", into: both, section: .p7Hysteresis)
+        #expect(rerun.contains("### 22.Z. 坡度档 v2") && !rerun.contains("### 22.Z. 坡度档 v1"))
+        #expect(rerun.contains("### 22h.Z. 坡度档 v1") && rerun.hasPrefix(document))
         #expect(rerun.replacingOccurrences(of: "v2", with: "v1") == both)
     }
 

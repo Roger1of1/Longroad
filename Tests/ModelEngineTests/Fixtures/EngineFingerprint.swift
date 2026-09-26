@@ -13,6 +13,8 @@ import VitalsCore
 /// - 确认层状态按 2.6.0 的形状编码（`statistic`、`threshold`、`consecutiveMissing`、`alarmDay`），不含 2.7.0 新增的
 ///   `positiveStreakDays`（冻结上限的计数，R4-5-1）。2.6.0 的 `CUSUMState` 合成编码恰是这四个键（`alarmDay` 为 nil 时不写），
 ///   所以投影与整值编码在 2.6.0 上逐字节相同，旧常量照样成立。
+/// - SWC 状态按 2.12.0 的形状编码（`bandHalfWidth`、`baselineMean`、`lastRecomputeDay`，nil 不写），不含 2.13.0 新增的持续带位置
+///  `sustained`（坡度档滞回，阶段 7 Task 16）；逐日输出也不含 `sustainedBand`。投影与 2.12.0 的合成编码逐字节相同。
 enum EngineFingerprint {
 
     typealias Result = (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])
@@ -66,6 +68,19 @@ enum EngineFingerprint {
             threshold = state.threshold
             consecutiveMissing = state.consecutiveMissing
             alarmDay = state.alarmDay
+        }
+    }
+
+    /// `SWCState` 的 2.12.0 形状（见类型说明）。
+    private struct SWCShape: Encodable {
+        let bandHalfWidth: Double?
+        let baselineMean: Double?
+        let lastRecomputeDay: Int?
+
+        init(_ state: SWCState) {
+            bandHalfWidth = state.bandHalfWidth
+            baselineMean = state.baselineMean
+            lastRecomputeDay = state.lastRecomputeDay
         }
     }
 
@@ -143,7 +158,7 @@ enum EngineFingerprint {
         bytes.append(try encoder.encode(result.snapshot.calibration))
         bytes.append(try encoder.encode(result.snapshot.acute))
         if includingSWC {
-            bytes.append(try encoder.encode(result.snapshot.swc))
+            bytes.append(try encoder.encode(SWCShape(result.snapshot.swc)))
         }
         bytes.append(try encoder.encode(result.snapshot.relabels))
         bytes.append(try encoder.encode(result.snapshot.lastCalibrationDay))

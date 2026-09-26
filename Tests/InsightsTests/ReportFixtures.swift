@@ -41,14 +41,15 @@ enum ReportFixtures {
     }
 
     static func output(
-        band: BandPosition = .within, swcBand: Bool = true, rolling: Double? = 4.1, labels: Set<ContextLabel> = [],
-        yellow: Bool = false, red: Bool = false, id: String = "c1"
+        band: BandPosition = .within, sustainedBand: BandPosition? = nil, swcBand: Bool = true, rolling: Double? = 4.1,
+        labels: Set<ContextLabel> = [], yellow: Bool = false, red: Bool = false, id: String = "c1"
     ) -> DailyEngineOutput {
         DailyEngineOutput(
             cycleID: CycleID(id), dayIndex: 90,
             activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: false, behavior: true, swcBand: swcBand),
             labels: labels, features: [:], baselineZ: [:], acute: yellow ? .illnessCandidate : .none, acuteIsYellow: yellow,
-            cusumStatistic: 0, cusumIsRed: red, band: band, swcRolling7Mean: rolling, longTermFindings: [], behaviorFindings: [],
+            cusumStatistic: 0, cusumIsRed: red, band: band, sustainedBand: sustainedBand, swcRolling7Mean: rolling,
+            longTermFindings: [], behaviorFindings: [],
             degradations: []
         )
     }

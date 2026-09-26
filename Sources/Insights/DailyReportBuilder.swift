@@ -54,12 +54,15 @@ public enum DailyReportBuilder {
         )
     }
 
-    /// 持续档（引擎带 + 急性，`StatusItem.tier`；T16 之后读持续带）。TRAVEL、未打分、带位置不可用 → nil。
+    /// 持续档（引擎的持续带 + 急性，`StatusItem.tier(output:isScored:)`：阶段 7 Task 16 起读 `sustainedBand`（坡度档滞回），旧输出退回
+    /// 逐日带；与结算里 `AgeService` 的状态项同一个函数）。TRAVEL、未打分、带位置不可用 → nil。
     public static func sustainedTier(output: DailyEngineOutput, row: FeatureRow) -> StatusTier? {
-        StatusItem.tier(
-            band: output.band, acuteIsYellow: output.acuteIsYellow, cusumIsRed: output.cusumIsRed, labels: output.labels,
-            isScored: row.isScored
-        )
+        StatusItem.tier(output: output, isScored: row.isScored)
+    }
+
+    /// 逐日档（没有滞回，`StatusItem.rawTier`；审计用）。与持续档同时为 nil 或同时有值（持续带与逐日带同一天可评估）。
+    public static func rawTier(output: DailyEngineOutput, row: FeatureRow) -> StatusTier? {
+        StatusItem.rawTier(output: output, isScored: row.isScored)
     }
 
     /// haze 的中立事实（见类型注释）。`isStale` 恒为 false：过期是画面在读报告时才知道的事（`SettlementFreshness.stale`），
@@ -111,8 +114,7 @@ public enum DailyReportBuilder {
         return ReadinessSummary(
             displayTier: display.tier,
             sustainedTier: sustained,
-            // T16 之前没有滞回：逐日档就是持续档。
-            rawTier: sustained,
+            rawTier: rawTier(output: inputs.output, row: inputs.row) ?? sustained,
             displayAdjustment: display.adjustment,
             bandPosition: nil,
             rolling7LnRMSSD: inputs.output.swcRolling7Mean,

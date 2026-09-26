@@ -149,5 +149,15 @@ public enum ModelEngine {
     /// 只改这两个 DLM 在缺列夜的更新：急性层、确认层、SWC 带、行为层与其余九个特征不读它们，逐位不变（`EngineVersionFingerprintTests`、
     /// `CovariateMarginalizationTests` 钉住 2.11.0 源码的指纹；回放全人群逐夜核对，见 `docs/replay-results.md` 第 19 节）。
     /// 版本号按合入先后（R-P7-37、R-P7-D6）：T14 先于车道 C 的 T11（A3）合入，取 2.12.0；T11 取下一个号。
-    public static let version = "2.12.0"
+    ///
+    /// 2.13.0（2026-09-25，阶段 7 Task 16，裁定 R-P7-26、R-P7-H1…）：坡度档滞回。SWC 状态新增持续带位置 `SWCState.sustained`
+    ///（`SustainedBandState`）：7 日均值越过带沿外 m 个半宽、连续 n 个可评估日才换（回带内要进到带沿内 m 个半宽，同样 n 日）；候选按方向
+    /// 累计，换档只落在最近 n 个可评估日都达到的那一档（R-P7-H1）；不可评估日不推进也不清零，硬件更换与冷启动重置回到带内。
+    /// 输出新增 `sustainedBand`（档位读它，`AgeEngine.StatusItem.tier(output:isScored:)`）；逐日的 `band` 照旧（动作 D 的「带下」来源读它）。
+    /// m、n 由预注册网格选定：(0.1, 1)（调参种子上翻档 63.2 → 52.4 / 激活人年，爬坡期首次进入 Care 的延迟中位 10 → 12 夜；
+    /// 回放第 22 节，裁定 R-P7-H7）。只加了一个状态与一个出口：急性层、确认层、DLM、长期层、行为层与逐日 `band`
+    /// 都不读它，逐位不变（`EngineVersionFingerprintTests` 常量未动，SWC 状态按 2.12.0 的形状进指纹；`SustainedBandTests`）。
+    /// 快照与输出的布局变了，故升 minor、全量重放一次。版本号按合入先后（R-P7-37）：写本版时 main 在 2.12.0，取下一个号；
+    /// 车道 C 的 T11 若先合入，合入时顺延（R-P7-H6）。
+    public static let version = "2.13.0"
 }

@@ -1,3 +1,4 @@
+import AgeEngine
 import Foundation
 import Ingestion
 import ModelEngine
@@ -87,6 +88,45 @@ struct SectionLogicTests {
         let text = EngineReplaySection.summaryLines(summary, days: days).joined(separator: "\n")
         #expect(text.contains("被边缘化后入滤波的夜：ln rMSSD 1 / 3（33.3%），睡眠 RHR 2 / 4（50.0%）"))
         #expect(text.contains("regressors.marginalized"))
+    }
+
+    @Test("第 3 节坡度档稳定性（阶段 7 Task 16）：只数 SWC 激活的天；持续档与逐日档各自的翻档（跳过缺档日）、每 30 天、最长 Care 段；逐日表有「持续带」列")
+    func tierStabilityLineAndColumn() {
+        func day(_ index: Int, band: BandPosition, sustained: BandPosition, swc: Bool = true) -> EngineReplaySection.Day {
+            let base = Self.day(index, red: false)
+            let row = FeatureRow(
+                cycleID: base.row.cycleID, cycleStart: base.row.cycleStart, timezoneOffset: 0, labels: [], lnRMSSD: 4, sleepRHR: 52,
+                spo2: nil, skinTemp: nil, isCalibrating: false, isScored: true, totalSleepTime: nil, remTime: nil, slowWaveTime: nil,
+                respiratoryRate: nil, sleepOnset: nil, sleepEnd: nil, strain: nil, steps: nil, walkingSpeed: nil, vo2Max: nil,
+                standHours: nil
+            )
+            let output = DailyEngineOutput(
+                cycleID: row.cycleID, dayIndex: index,
+                activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: false, behavior: false, swcBand: swc),
+                labels: [], features: [:], baselineZ: [:], acute: .none, acuteIsYellow: false, cusumStatistic: 0, cusumIsRed: false,
+                band: band, sustainedBand: sustained, longTermFindings: [], behaviorFindings: [], degradations: []
+            )
+            return EngineReplaySection.Day(
+                index: index, row: row, output: output, tier: StatusItem.tier(output: output, isScored: true)
+            )
+        }
+        // 逐日：带内、带下、带内、带下、带下、（缺）、带上；持续：带内 ×2、带下 ×3、（缺）、带内。第 0 行 SWC 未激活、不数。
+        let days = [
+            day(0, band: .below, sustained: .below, swc: false),
+            day(1, band: .within, sustained: .within), day(2, band: .below, sustained: .within), day(3, band: .within, sustained: .within),
+            day(4, band: .below, sustained: .below), day(5, band: .below, sustained: .below), day(6, band: .unavailable, sustained: .unavailable),
+            day(7, band: .above, sustained: .within),
+        ]
+        #expect(days[2].tier == .steady && days[2].rawTier == .care)
+        let line = EngineReplaySection.stabilityLine(days)
+        #expect(line.contains("SWC 带层激活 7 天"))
+        #expect(line.contains("持续档翻档 2 次"))
+        #expect(line.contains("逐日档（无滞回）4 次"))
+        #expect(line.contains("最长 Care 段 2 天"))
+        #expect(EngineReplaySection.stabilityLine([day(0, band: .below, sustained: .below, swc: false)]).contains("还没激活"))
+        let table = EngineReplaySection.dayTable(days, settlements: []).render()
+        #expect(table.contains("| SWC | 持续带 | 7 日均值 |"))
+        #expect(table.contains("| 带下 | 带内 |"))
     }
 
     @Test("数据覆盖：窗长 > 18 h 的旧口径多日窗单独点出条数；没有就不写")

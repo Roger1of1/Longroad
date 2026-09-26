@@ -4,7 +4,7 @@ import Foundation
 // 规格 13 的误报率回放（完整版）。用法：
 //   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke] [--users N] [--null-only] [--cross-source] [--sri-only]
 //                                        [--output docs/replay-results.md]
-// 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 14 起第 19 节，第 16 节冻结）；
+// 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 16 起第 22 节，第 16、19 节冻结）；
 // holdout = 同构成、留出种子 20260926–28（写最新一节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
 // 不给 --output 时把生成段打到标准输出；给了就嵌进该文件对应节的两个标记之间（没有标记则追加），标记外的人写分析与别的节不动。
 // --null-only 只跑空跑（冻结上限的各 L 也只跑空跑；配了 ln rMSSD 网格时只剩生产口径的空跑，检出列为空）：数值体检用
@@ -32,16 +32,16 @@ let preset = value(after: "--preset", in: arguments) ?? "full"
 switch preset {
 case "full":
     configuration = .full
-    section = .p7Covariates
+    section = .p7Hysteresis
 case "holdout":
     configuration = .holdout
-    section = .p7CovariatesHoldout
+    section = .p7HysteresisHoldout
 case "rf3":
     configuration = .rf3
     section = .hrvTuning
 case "smoke":
     configuration = .smoke
-    section = .p7Covariates
+    section = .p7Hysteresis
 case let other:
     writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke）")
     exit(2)

@@ -31,8 +31,13 @@ import Foundation
 ///   同一口径；没有可折锻炼的日子与 3.4.0 逐位相同。Ingestion 侧随本版号让 `_ageWeekly` 过期重算：VO2 max 高温锻炼（气温 ≥ 30 °C）结束前后
 ///   2 小时内的样本剔除（留痕，不改样本值），单样本 SD 按人估（近 180 天相邻样本差的 1.4826 × MAD / √2，≥ 8 个样本才用，夹 [1.2, 3.0]，
 ///   否则 1.2——只影响区间）。呈现类别 `BodyAgePresentation.classify`（|显示 Δ| ≤ 4 持平）不进换算。
+/// - 3.6.0（阶段 7 Task 16，裁定 R-P7-26、R-P7-H1…）：状态项的四档读引擎的持续带（`DailyEngineOutput.sustainedBand`，坡度档滞回：7 日均值越过
+///   带沿外 m 个半宽、连续 n 个可评估日才换档；ModelEngine 2.13.0），nil（旧输出）退回逐日的 `band`（`StatusItem.tier(output:isScored:)`）；
+///   急性黄 / 确认红照旧直接 Recover、不经滞回。逐日档另有 `StatusItem.rawTier` 供审计。年数、年龄中心与区间一个数不变；
+///   持续带与逐日带相同的输入上（(m, n) = (0, 1)，或没有换档候选的日子）四档与 3.5.0 逐位相同。`StatusTierStability` 是 Z 表与
+///   lr-inspect 共用的翻档 / 段长计数，不进换算。
 /// 依赖边界：只 import Foundation、VitalsCore、ModelEngine（`UserProfile`、`Sex`）；不读时钟、日历、随机数。
 /// Task 3：`AgeParameters` 常量表、`BaselineAgeCalculator` 中心值、`RetentionConsistencyCheck`；Task 4 区间与周更；Task 5 微生命。
 public enum AgeEngine {
-    public static let version = "3.5.0"
+    public static let version = "3.6.0"
 }

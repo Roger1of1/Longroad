@@ -171,6 +171,28 @@ struct UserReplayTests {
         #expect(checked > 125 * Self.userIndices.count)
     }
 
+    /// 阶段 7 Task 16：Z 表的网格按轨迹离线重算持续带；生产设定那一点必须与引擎的 `sustainedBand` 逐夜相同，(0, 1) 必须与逐日 `band`
+    /// 逐夜相同——否则网格行与生产、与「现行」就不是同一个东西。另核两件事：持续带从不在逐日带不可评估的日子有值；滞回确实动过档
+    ///（生产不是 (0, 1) 时），离线重算不是在比较两份一样的序列。
+    @Test("采纳的持续带（2.13.0）：生产引擎的 sustainedBand 与实验室离线重算的生产设定逐夜相同；(0, 1) 与逐日带逐夜相同；生产档 = 结算的档")
+    func productionSustainedBandMatchesLabVariant() {
+        var evaluable = 0
+        var differing = 0
+        for (_, trace) in Self.traces {
+            let offline = TierPolicyVariant.sustainedBands(days: trace.days, settings: .production)
+            #expect(offline == trace.days.map(\.sustainedBand))
+            #expect(TierPolicyVariant.sustainedBands(days: trace.days, settings: .noHysteresis) == trace.days.map(\.band))
+            #expect(TierPolicyVariant.production.tiers(days: trace.days) == trace.days.map(\.productionTier))
+            for day in trace.days {
+                #expect((day.sustainedBand == .unavailable) == (day.band == .unavailable))
+                if day.band != .unavailable { evaluable += 1 }
+                if day.sustainedBand != day.band { differing += 1 }
+            }
+        }
+        #expect(evaluable > 300 * Self.userIndices.count)
+        #expect((differing > 0) == (SustainedBandSettings.production != .noHysteresis))
+    }
+
     @Test("CUSUMVariant.current 在全部轨迹上重算出与引擎相同的红色夜")
     func currentCUSUMVariantMatchesEngine() {
         var reds = 0

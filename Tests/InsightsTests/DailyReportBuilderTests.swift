@@ -28,6 +28,17 @@ struct DailyReportBuilderTests {
         #expect(report.cycleID == CycleID("c1") && report.generatedAt == F.settledAt)
     }
 
+    @Test("持续档读引擎的持续带（阶段 7 Task 16）：逐日在带下、持续带仍在带内 → 持续档 = 显示档 = Steady，rawTier = Care；旧输出（没有持续带）退回逐日带")
+    func sustainedTierReadsSustainedBand() throws {
+        let output = F.output(band: .below, sustainedBand: .within, rolling: 3.9)
+        let readiness = try #require(DailyReportBuilder.build(F.inputs(output: output)).readiness)
+        #expect(readiness.sustainedTier == .steady && readiness.displayTier == .steady)
+        #expect(readiness.rawTier == .care)
+        #expect(DailyReportBuilder.sustainedTier(output: output, row: F.inputs(output: output).row) == .steady)
+        let legacy = try #require(DailyReportBuilder.build(F.inputs(output: F.output(band: .below, rolling: 3.9))).readiness)
+        #expect(legacy.sustainedTier == .care && legacy.rawTier == .care)
+    }
+
     @Test("组装：未打分 → haze 全（unscorable）、readiness nil、confidence nil")
     func unscoredNight() {
         let report = DailyReportBuilder.build(F.inputs(recovery: F.recovery(scored: false)))

@@ -7,7 +7,7 @@ import Testing
 struct AgeEnginePackageTests {
     @Test("版本号按计划「命名与版本」表")
     func versionMatchesPlan() {
-        #expect(AgeEngine.version == "3.5.0")
+        #expect(AgeEngine.version == "3.6.0")
     }
 
     /// 阶段 7 Task 6 的版本纪律：3.4.0 只改 SRI 一项（周值的栅格与覆盖、剂量曲线、它的区间）。改动触及不到的输入上与 3.3.0 逐位相同。
