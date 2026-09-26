@@ -15,8 +15,8 @@ import VitalsCore
 ///
 /// 置信按 `readinessHaze`（裁定 R-P7-E4）：只关小人的部分 haze 不压低准备度的置信。
 ///
-/// T19 的准备度只填三档与 7 日均值：带位置、带、贡献因素、档位变化是 T20 的事（`bandPosition` / `band` / `tierChange` 为 nil、
-/// `contributors` 为空，`driver` 取 `.noClearDriver`，渲染层在 T20 之前不说「没有明显原因」，裁定 R-P7-E1）。
+/// 准备度的带位置、带、贡献因素、档位变化（T20，`ContributorRanker`）只在 `ReportInputs.readiness` 给了时有；没给时照 T19
+///（`bandPosition` / `band` / `tierChange` 为 nil、`contributors` 为空，`driver` 取 `.noClearDriver`，裁定 R-P7-E1）。
 public enum DailyReportBuilder {
 
     public static func build(_ inputs: ReportInputs) -> DailyReport {
@@ -111,17 +111,23 @@ public enum DailyReportBuilder {
     private static func readinessSummary(_ inputs: ReportInputs, haze: Haze, confidence: ConfidenceLevel?) -> ReadinessSummary? {
         guard !haze.isFull, let sustained = sustainedTier(output: inputs.output, row: inputs.row) else { return nil }
         let display = ReadinessPolicy.displayTier(sustained: sustained, confidence: confidence, offSignal: inputs.offSignal.grade)
+        // T20：有解释输入时给带位置、带、贡献因素与档位变化；没有时照 T19。
+        let explanation = inputs.readiness.map { readiness in
+            (ranked: ContributorRanker.rank(displayTier: display.tier, inputs: readiness), readiness: readiness)
+        }
         return ReadinessSummary(
             displayTier: display.tier,
             sustainedTier: sustained,
             rawTier: rawTier(output: inputs.output, row: inputs.row) ?? sustained,
             displayAdjustment: display.adjustment,
-            bandPosition: nil,
+            bandPosition: explanation.flatMap {
+                ContributorRanker.bandPosition(rolling7: inputs.output.swcRolling7Mean, band: $0.readiness.hrvBand)
+            },
             rolling7LnRMSSD: inputs.output.swcRolling7Mean,
-            band: nil,
-            contributors: [],
-            driver: .noClearDriver,
-            tierChange: nil
+            band: explanation?.readiness.hrvBand,
+            contributors: explanation?.ranked.contributors ?? [],
+            driver: explanation?.ranked.driver ?? .noClearDriver,
+            tierChange: explanation.flatMap { ContributorRanker.tierChange(today: display.tier, previous: $0.readiness.previousDisplayTiers) }
         )
     }
 }

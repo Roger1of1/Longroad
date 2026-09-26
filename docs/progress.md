@@ -32,7 +32,7 @@
 | T17 长期层推断 | D | **未开始**（Mac 账本最后一条「派出」，但没有提交、没有 worktree、没有简报；`mac/br/p7-longterm-inference` = 旧 main `9dea04c`） | | AC 表预注册（调参选、留出确认）|
 | T18 心肺通道 | D | 未开始 | | T17 之后 |
 | T19★ T22 T23 数据产品 | E | 已合入 | `3825b19` | |
-| T20 准备度解释 | E | **未开始**（同 T17：只派出，`mac/br/p7-explain` = `9dea04c`） | | 裁定号 E40 起；T15 的身体不适标签留接缝 |
+| T20 准备度解释 | E | **进行中（云端，2026-09-26 从计划开工）**：Insights 部分已写——`ReadinessInputs`（测到的信号带个人范围、记下的与标签、之前的显示档）、`ContributorRanker`（按偏离排、同方向、≤ 3 条、记下的至多一条、Steady 的「值得注意」、带位置、档位变化）、`ReadinessInputsBuilder`（从夜序列算各信号的范围，全部复用 `BandCalculator` / `RollingPersonalRange`）、`ReportCopy+Readiness` 与 `ReportRenderer.contributorLines`；`ReportInputs.readiness` 可选，nil 时与 T19 逐位相同；裁定 R-P7-E40…E43；14 条测试。**没做**：AppCore 把夜序列、打卡、journal、标签与之前的显示档接进 `ReportInputs.readiness`（`InsightsService` / 结算编排器）；lr-inspect 第 12 节的 noClearDriver 占比 | `claude/gifted-ride-wodtmy` | 计划 T20 |
 | T21★ 有点不对劲 | E | 未开始 | | 需 T11、T15 |
 | T24 周报 v2 与导出 | E | **中断**（已推）：周报 v2 与导出结构已提交（`28485a8`，R-P7-30、E22…E31），之后的改动（40 个文件，含 T25 的开头）只在快照里 | `mac/wt/p7-digest`（基于旧 main `3825b19`） | 合入前要 merge 最新 main |
 | T25 行为关联 | E | **中断**（已推，未提交部分在 `mac/wt/p7-digest` 的快照里）：Insights 的每日行为表、Newey–West、BH 校正、关联运行器、自我实验钩子、AppCore 的每周任务、实验室 AA 表（`AssociationTally`、`ReplayReport+Associations`）与测试都写了；快照里有个调试用的 `Tests/EngineReplayLabTests/ZZProbeTests.swift`，合入前删掉。AA 表要跑回放（计划 T25）。实验室文件与车道 I 的改动同区（`UserOutcome`、`ReplayLab`、`ReplayReport.Section`、CLI），merge 时照 T11 的做法两边都留 | 同上 | |
