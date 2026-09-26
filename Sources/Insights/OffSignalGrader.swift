@@ -2,88 +2,6 @@ import Foundation
 import ModelEngine
 import VitalsCore
 
-/// 「有点不对劲」的一夜（计划 Task 21）：从 `DailyEngineOutput` 映射的中立输入，只读急性层的输出。
-public struct OffSignalNight: Sendable, Equatable {
-    /// 引擎行下标（连续规则看 t − 1、红事件期看 [t − 6, t]）。
-    public let dayIndex: Int
-    /// 滞后稳健基线的 z（缺基线或缺观测的通道不在字典里）。
-    public let baselineZ: [AcuteChannel: Double]
-    public let acuteIsYellow: Bool
-    public let cusumIsRed: Bool
-    /// 确认成立但次要通道门没开（规格 7.1）。
-    public let cusumGateWithheld: Bool
-    /// 当夜急性判定是 R4 热夜：皮温的超出不算。
-    public let isHotNight: Bool
-    public let labels: Set<ContextLabel>
-    /// 这一夜的红此刻已被 R3 改标 TRANSIENT_IMMUNE（撤销）。
-    public let redRevoked: Bool
-
-    public init(
-        dayIndex: Int, baselineZ: [AcuteChannel: Double], acuteIsYellow: Bool, cusumIsRed: Bool, cusumGateWithheld: Bool,
-        isHotNight: Bool, labels: Set<ContextLabel>, redRevoked: Bool
-    ) {
-        self.dayIndex = dayIndex
-        self.baselineZ = baselineZ
-        self.acuteIsYellow = acuteIsYellow
-        self.cusumIsRed = cusumIsRed
-        self.cusumGateWithheld = cusumGateWithheld
-        self.isHotNight = isHotNight
-        self.labels = labels
-        self.redRevoked = redRevoked
-    }
-
-    /// 从引擎输出映射；`revised` = 此刻被 R3 改标 TRANSIENT_IMMUNE 的行下标（引擎的事后改标，`EngineService.currentRelabels()`）。
-    public init(output: DailyEngineOutput, revised: Set<Int>) {
-        self.init(
-            dayIndex: output.dayIndex, baselineZ: output.baselineZ, acuteIsYellow: output.acuteIsYellow, cusumIsRed: output.cusumIsRed,
-            cusumGateWithheld: output.cusumGateWithheld, isHotNight: output.acute == .hotNight, labels: output.labels,
-            redRevoked: revised.contains(output.dayIndex)
-        )
-    }
-}
-
-/// 「有点不对劲」的判定设置（Y 表的一格；裁定 R-P7-E45）。
-public struct OffSignalSettings: Sendable, Hashable, Comparable {
-    /// 连续规则。
-    public enum Consecutive: String, Sendable, Hashable, CaseIterable {
-        /// 同一通道今夜与前一行都超出。
-        case sameChannel
-        /// 今夜与前一行各有 ≥ 1 个通道超出。
-        case anyChannel
-    }
-
-    /// 「超出」的阈 θ（z 的绝对值）。
-    public let threshold: Double
-    public let consecutive: Consecutive
-    /// false = 只给 likely（红事件期），possible 恒不出（Y 表选格之前、或不采纳时的生产）。
-    public let givesPossible: Bool
-
-    public init(threshold: Double, consecutive: Consecutive, givesPossible: Bool = true) {
-        self.threshold = threshold
-        self.consecutive = consecutive
-        self.givesPossible = givesPossible
-    }
-
-    /// 预注册的六格（θ ∈ {2.0, 2.25, 2.5} × {同一通道, 任意通道}），按 θ 升序、同 θ 时「同一通道」在前（表的行序；严格次序见 `<`）。
-    public static let grid: [OffSignalSettings] = [2.0, 2.25, 2.5].flatMap { threshold in
-        Consecutive.allCases.map { OffSignalSettings(threshold: threshold, consecutive: $0) }
-    }
-
-    /// 生产：Y 表选格之前只给 likely（裁定 R-P7-E45「不采纳时」的口径）；超出通道照 θ = 2.0 列出（只作说明）。
-    public static let production = OffSignalSettings(threshold: 2.0, consecutive: .sameChannel, givesPossible: false)
-
-    public var label: String {
-        guard givesPossible else { return "只给 likely" }
-        return "θ " + String(format: "%.2f", threshold) + " · " + (consecutive == .sameChannel ? "同一通道" : "任意通道")
-    }
-
-    /// 严格程度的次序：θ 小的在前，同 θ 时「任意通道」（更松）在前——平局取更严的 = 取最大的。
-    public static func < (lhs: OffSignalSettings, rhs: OffSignalSettings) -> Bool {
-        if lhs.threshold != rhs.threshold { return lhs.threshold < rhs.threshold }
-        return lhs.consecutive == .anyChannel && rhs.consecutive == .sameChannel
-    }
-}
-
 /// 「有点不对劲」三级（计划 Task 21，裁定 R-P7-28、R-P7-E45）。纯函数、确定性；结算、按库重建与回放实验室调同一个函数。
 ///
 /// - likely ⇔ [t − 6, t] 内有确认红、且那一夜没被撤销（与急性推送、动作引擎的急性激活同一件事）；
@@ -182,34 +100,5 @@ public enum OffSignalGrader {
             everydayReasons: listed, showsGenericReasons: result.grade != .none && listed.isEmpty,
             userMarkedUnwell: userMarkedUnwell, alignedWithAlert: true
         )
-    }
-}
-
-/// 「有点不对劲」时列出的日常原因（计划 Task 21）：只列测到或记下的，按 `EverydayReason` 的声明顺序。纯函数。
-public enum EverydayReasonFinder {
-
-    /// 晚锻炼：锻炼结束到入睡不到这么久。
-    public static let lateWorkoutWindow: TimeInterval = 3 * 3_600
-
-    /// - `labels`：当夜有效标签（TRAVEL、LATE、TRAINING、LUTEAL；高原与夏令时等 T15）；
-    /// - `isHotNight`：当夜急性判定为 R4 热夜；
-    /// - `lateWorkout`：锻炼结束到当夜入睡 < 3 小时（`isLateWorkout`）；
-    /// - `loggedAlcohol`：导入的 journal 答了饮酒「是」。
-    public static func reasons(labels: Set<ContextLabel>, isHotNight: Bool, lateWorkout: Bool, loggedAlcohol: Bool) -> [EverydayReason] {
-        var found: Set<EverydayReason> = []
-        if labels.contains(.travel) { found.insert(.travel) }
-        if lateWorkout { found.insert(.lateWorkout) }
-        if labels.contains(.training) { found.insert(.hardTrainingDay) }
-        if isHotNight { found.insert(.warmNight) }
-        if labels.contains(.late) { found.insert(.lateBedtime) }
-        if loggedAlcohol { found.insert(.loggedAlcohol) }
-        if labels.contains(.luteal) { found.insert(.lutealPhase) }
-        return EverydayReason.allCases.filter(found.contains)
-    }
-
-    /// 有一次锻炼在入睡之前 3 小时内结束（结束不晚于入睡）。没有入睡时刻为 false。
-    public static func isLateWorkout(workoutEnds: [Date], sleepOnset: Date?) -> Bool {
-        guard let onset = sleepOnset else { return false }
-        return workoutEnds.contains { $0 <= onset && onset.timeIntervalSince($0) < lateWorkoutWindow }
     }
 }
