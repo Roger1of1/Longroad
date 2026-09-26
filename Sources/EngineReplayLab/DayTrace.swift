@@ -66,6 +66,8 @@ public struct DayTrace: Sendable, Equatable {
     /// 当夜 ln rMSSD / 睡眠 RHR 的观测真的进了主滤波器的更新（`features[key].standardizedInnovation` 非 nil：有观测、掩码不是 `.none`）。
     public let lnRMSSDUpdated: Bool
     public let rhrUpdated: Bool
+    /// 当天睡眠 RHR 的 d_t（`features[.sleepRHR].deviationFromLevel`；无观测为 nil）。阶段 7 Task 25 的 AA 表：行为关联的「次夜睡眠 RHR」结局。
+    public let rhrDeviation: Double?
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -75,7 +77,7 @@ public struct DayTrace: Sendable, Equatable {
         longTermFindings: [LongTermFinding], behaviorFindings: [BehaviorFinding], calibration: ARCalibrationResult?,
         activePhi: Double?, rhrLevel: Double? = nil, spo2Level: Double? = nil, featuresWithoutOutput: Set<FeatureKey> = [],
         lnRMSSDDeviation: Double? = nil, hrvTrend: HRVTrendSample? = nil, rhrZ: Double? = nil, lnRMSSDZ: Double? = nil,
-        missingCovariateColumns: [Int]? = [], lnRMSSDUpdated: Bool = false, rhrUpdated: Bool = false
+        missingCovariateColumns: [Int]? = [], lnRMSSDUpdated: Bool = false, rhrUpdated: Bool = false, rhrDeviation: Double? = nil
     ) {
         self.row = row
         self.night = night
@@ -112,6 +114,7 @@ public struct DayTrace: Sendable, Equatable {
         self.missingCovariateColumns = missingCovariateColumns
         self.lnRMSSDUpdated = lnRMSSDUpdated
         self.rhrUpdated = rhrUpdated
+        self.rhrDeviation = rhrDeviation
     }
 
     /// 当夜确认层越阈（有残差、层已激活、统计量 > h × R0 倍数）。与 `UnivariateCUSUM.step` 的 `isOverThreshold` 同一判据。

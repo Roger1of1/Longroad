@@ -48,7 +48,7 @@ struct ReplayReportTests {
         #expect(sections == [
             .preAdoption, .adopted, .r4Aligned, .freezeCap, .partialUpdateFix, .swcDailyRolling, .hrvLongTerm, .hrvTuning,
             .p7Baseline, .p7BaselineHoldout, .p7CrossSource, .p7CrossSourceHoldout, .p7SRI, .p7SRIHoldout,
-            .p7Covariates, .p7CovariatesHoldout,
+            .p7Covariates, .p7CovariatesHoldout, .p7Associations, .p7AssociationsHoldout,
         ])
         for a in sections {
             for b in sections where a != b {
@@ -56,7 +56,7 @@ struct ReplayReportTests {
             }
         }
         #expect(Set(sections.map(\.headingPrefix)) == [
-            "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.",
+            "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.", "20.", "20h.",
         ])
         // 阶段 7 的节标记按计划「replay-results-p7-<任务号>」命名。
         #expect(Section.p7Baseline.beginMarker.contains("replay-results-p7-2:begin"))
@@ -67,6 +67,8 @@ struct ReplayReportTests {
         #expect(Section.p7SRIHoldout.beginMarker.contains("replay-results-p7-6-holdout:begin"))
         #expect(Section.p7Covariates.beginMarker.contains("replay-results-p7-14:begin"))
         #expect(Section.p7CovariatesHoldout.beginMarker.contains("replay-results-p7-14-holdout:begin"))
+        #expect(Section.p7Associations.beginMarker.contains("replay-results-p7-25:begin"))
+        #expect(Section.p7AssociationsHoldout.beginMarker.contains("replay-results-p7-25-holdout:begin"))
     }
 
     @Test("第 19 节的生成段有 begin / end 标记且重跑不覆盖人写的节：调参与留出两段各自替换，人写的第 19 节正文与冻结的第 8–18 节不动")

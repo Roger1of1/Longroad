@@ -58,7 +58,7 @@ extension ReportRenderer {
     static func amountFractionDigits(_ unit: MetricUnit) -> Int {
         switch unit {
         case .milliseconds, .beatsPerMinute, .percent, .hours, .minuteOfDay, .sriPoints, .steps, .stepEquivalents, .years: 0
-        case .breathsPerMinute, .degreesCelsiusDelta, .mlPerKgPerMin: 1
+        case .breathsPerMinute, .degreesCelsiusDelta, .mlPerKgPerMin, .checkInPoints: 1
         case .metersPerSecond: 2
         }
     }

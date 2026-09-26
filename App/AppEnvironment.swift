@@ -237,7 +237,8 @@ final class AppEnvironment {
             jobs: [
                 ExperimentAnalysisJob(store: store, defaults: defaults, calendar: calendar, now: now),
                 ForecastCalibrationJob(store: store, defaults: defaults, calendar: calendar, now: now),
-                // 阶段 7 Task 24：周报 v2（上一周；排在实验周分析之后，上一周的实验结论已算好）。
+                // 阶段 7 Task 25：行为关联（上一周）；Task 24：周报 v2（上一周；排在实验周分析与行为关联之后，上一周的实验结论与关联已算好）。
+                BehaviorAssociationJob(insights: { insightsSlot.current }, calendar: calendar),
                 WeeklyDigestJob(insights: { insightsSlot.current }, calendar: calendar),
             ]
         )

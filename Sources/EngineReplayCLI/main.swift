@@ -3,6 +3,7 @@ import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
 //   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke] [--users N] [--null-only] [--cross-source] [--sri-only]
+//                                        [--associations]
 //                                        [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 14 起第 19 节，第 16 节冻结）；
 // holdout = 同构成、留出种子 20260926–28（写最新一节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
@@ -14,6 +15,8 @@ import Foundation
 // 嵌进第 17 节（`full` → 调参子表 17.，`holdout` → 留出子表 17h.）；第 16 节不动。
 // --sri-only（阶段 7 Task 6）只跑 SRI 通道（不跑引擎）：两个变体（现行 V₀ 与覆盖感知 3.4.0）的 U 表、作息不规律响应、身体年龄 SRI 项的
 // 新旧之差与预注册判定，嵌进第 18 节（`full` → 18.，`holdout` → 18h.）；第 16 节不动。约 3 秒。
+// --associations（阶段 7 Task 25）只跑空跑（不跑冻结上限的重跑），只写运行信息与 AA 表（真值 + 检验：掷币报出率、饮酒检出与偏差），
+// 嵌进第 20 节（`full` → 20.，`holdout` → 20h.）。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -54,13 +57,14 @@ if arguments.contains("--null-only") {
 }
 let crossSourceOnly = arguments.contains("--cross-source")
 let sriOnly = arguments.contains("--sri-only")
-if crossSourceOnly && sriOnly {
-    writeLine("--cross-source 与 --sri-only 二选一")
+let associationsOnly = arguments.contains("--associations")
+if [crossSourceOnly, sriOnly, associationsOnly].filter({ $0 }).count > 1 {
+    writeLine("--cross-source、--sri-only 与 --associations 三选一")
     exit(2)
 }
-if crossSourceOnly || sriOnly {
+if crossSourceOnly || sriOnly || associationsOnly {
     guard preset == "full" || preset == "holdout" || preset == "smoke" else {
-        writeLine("\(crossSourceOnly ? "--cross-source" : "--sri-only") 只配 full、holdout 或 smoke")
+        writeLine("\(crossSourceOnly ? "--cross-source" : sriOnly ? "--sri-only" : "--associations") 只配 full、holdout 或 smoke")
         exit(2)
     }
 }
@@ -68,9 +72,15 @@ if crossSourceOnly {
     configuration.scenarios = [.null, .acute, .whoopStep]
     configuration.levelFreezeCaps = []
 }
+if associationsOnly {
+    configuration.scenarios = [.null]
+    configuration.levelFreezeCaps = []
+}
 let outputSection: ReplayReport.Section
 if crossSourceOnly {
     outputSection = preset == "holdout" ? .p7CrossSourceHoldout : .p7CrossSource
+} else if associationsOnly {
+    outputSection = preset == "holdout" ? .p7AssociationsHoldout : .p7Associations
 } else if sriOnly {
     outputSection = preset == "holdout" ? .p7SRIHoldout : .p7SRI
 } else {
@@ -99,9 +109,13 @@ if sriOnly {
         }
     }
     writeLine("完成，用时 \(clock.now - start)")
-    generated = crossSourceOnly
-        ? ReplayReport.crossSourceMarkdown(results, command: command, section: outputSection)
-        : ReplayReport.markdown(results, command: command, section: outputSection)
+    if crossSourceOnly {
+        generated = ReplayReport.crossSourceMarkdown(results, command: command, section: outputSection)
+    } else if associationsOnly {
+        generated = ReplayReport.associationsMarkdown(results, command: command, section: outputSection)
+    } else {
+        generated = ReplayReport.markdown(results, command: command, section: outputSection)
+    }
 }
 guard let output = value(after: "--output", in: arguments) else {
     writeLine(generated, to: .standardOutput)

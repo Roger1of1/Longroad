@@ -80,6 +80,8 @@ struct ContractCodableTests {
         #expect(MetricUnit.allCases.map(\.rawValue) == [
             "milliseconds", "beatsPerMinute", "breathsPerMinute", "degreesCelsiusDelta", "percent", "hours", "sriPoints",
             "minuteOfDay", "steps", "stepEquivalents", "mlPerKgPerMin", "metersPerSecond", "years",
+            // 阶段 7 Task 25 追加在末尾（感觉打卡的 1–5 分，裁定 R-P7-E33）；前 13 个不变。
+            "checkInPoints",
         ])
         #expect(BandKind.allCases.map(\.rawValue) == [
             "swc28", "laggedTypicalRange", "personalNeed", "rollingMedian8Weeks", "rollingMedianIQR28", "circularMedian28", "onParBand", "none",

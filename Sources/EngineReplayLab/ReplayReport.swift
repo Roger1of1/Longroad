@@ -48,6 +48,11 @@ public enum ReplayReport {
         case p7Covariates
         /// 第 19 节的留出子表（`--preset holdout`）。
         case p7CovariatesHoldout
+        /// 第 20 节：行为关联的检验（阶段 7 Task 25 的 AA 表检验部分，`--associations`，调参种子；只跑空跑）。节号按合入先后，
+        /// 与并行车道的节同号时合入时重编（标记按任务号，不撞）。
+        case p7Associations
+        /// 第 20 节的留出子表（`--preset holdout --associations`）。
+        case p7AssociationsHoldout
 
         public var beginMarker: String {
             switch self {
@@ -67,6 +72,8 @@ public enum ReplayReport {
             case .p7SRIHoldout: "<!-- replay-results-p7-6-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7Covariates: "<!-- replay-results-p7-14:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7Associations: "<!-- replay-results-p7-25:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AssociationsHoldout: "<!-- replay-results-p7-25-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -88,6 +95,8 @@ public enum ReplayReport {
             case .p7SRIHoldout: "<!-- replay-results-p7-6-holdout:end -->"
             case .p7Covariates: "<!-- replay-results-p7-14:end -->"
             case .p7CovariatesHoldout: "<!-- replay-results-p7-14-holdout:end -->"
+            case .p7Associations: "<!-- replay-results-p7-25:end -->"
+            case .p7AssociationsHoldout: "<!-- replay-results-p7-25-holdout:end -->"
             }
         }
 
@@ -113,6 +122,8 @@ public enum ReplayReport {
             case .p7SRIHoldout: "18h."
             case .p7Covariates: "19."
             case .p7CovariatesHoldout: "19h."
+            case .p7Associations: "20."
+            case .p7AssociationsHoldout: "20h."
             }
         }
     }

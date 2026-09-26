@@ -28,6 +28,7 @@ extension InsightsService {
     /// - 推送选中的那条 = 这一周的 `notificationSent`（id `weekly.<周序号>`）的 (层, 指标, 方向)；它的幅度取候选窗里同一身份的发现。
     /// - 其余发现：同一候选窗、同一去重与收紧（`WeeklyDigestPolicy.rankedEligible`，条件按此刻读——与周日那一刻只差其间收到的反馈）。
     /// - 实验：这一周的周分析（截止 = 下一周的周一 00:00 的那一份）与生命周期状态（`DigestExperimentFacts`）。
+    /// - 建议里的「试一试」：这一周的行为关联（`behaviorAssociations` 事件，周任务排在周报之前；Task 25）。
     /// 读库失败照抛（周任务不记本周，下次结算补跑）。
     @discardableResult
     public func assembleWeeklyDigest(weekIndex: Int, calendar: Calendar) async throws -> WeeklyDigest {
@@ -51,7 +52,7 @@ extension InsightsService {
             weekIndex: weekIndex, days: days, series: series, pushed: pushed,
             otherFindings: findings.ranked.filter { $0.key != pushed?.key },
             weeklyAction: pushedRecord.flatMap(Self.weeklyAction), experiments: try await experimentFacts(cutoff: next),
-            associations: []
+            associations: try await Self.associationRuns(store: store).last { $0.weekIndex == weekIndex }?.associations ?? []
         )
         let digest = WeeklyDigestBuilder.build(inputs)
         let detail = try CanonicalJSON.encode(digest)

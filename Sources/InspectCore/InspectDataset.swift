@@ -44,6 +44,8 @@ public struct InspectDataset: Sendable {
     public let reportShownCycles: Int
     /// 阶段 7 Task 24：每一周此刻有效的周报 v2（`weeklyDigest` 事件里同一周的最后一条），按周序号升序。
     public let weeklyDigests: [WeeklyDigest]
+    /// 阶段 7 Task 25：每一周此刻有效的一次行为关联（`behaviorAssociations` 事件里同一周的最后一条），按周序号升序。
+    public let associationRuns: [BehaviorAssociationRun]
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -53,10 +55,11 @@ public struct InspectDataset: Sendable {
         settings: InspectSettings = .notProvided,
         ageWeeklyEvents: [AgeWeeklyEvent] = [], activityEvents: [ActivityEquivalentsEvent] = [],
         dailyReports: [DailyReport] = [], dailyReportEventCounts: [String: Int] = [:], reportShownCycles: Int = 0,
-        weeklyDigests: [WeeklyDigest] = []
+        weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = []
     ) {
         self.dailyReports = dailyReports
         self.weeklyDigests = weeklyDigests
+        self.associationRuns = associationRuns
         self.dailyReportEventCounts = dailyReportEventCounts
         self.reportShownCycles = reportShownCycles
         self.cycles = cycles

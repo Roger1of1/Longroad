@@ -202,7 +202,8 @@ public enum UserReplay {
                 lnRMSSDZ: output.baselineZ[.lnRMSSD],
                 missingCovariateColumns: covariates.isEstablished ? covariates.missingColumns : nil,
                 lnRMSSDUpdated: output.features[.lnRMSSD]?.standardizedInnovation != nil,
-                rhrUpdated: output.features[.sleepRHR]?.standardizedInnovation != nil
+                rhrUpdated: output.features[.sleepRHR]?.standardizedInnovation != nil,
+                rhrDeviation: output.features[.sleepRHR]?.deviationFromLevel
             ))
         }
         return UserRunTrace(

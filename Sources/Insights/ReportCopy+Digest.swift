@@ -44,6 +44,7 @@ extension ReportCopy {
         case .mlPerKgPerMin: LocalizedCopy(en: "{value} mL/kg/min", zhHans: "{value} mL/kg/min")
         case .metersPerSecond: LocalizedCopy(en: "{value} m/s", zhHans: "{value} 米/秒")
         case .years: LocalizedCopy(en: "{value} yr", zhHans: "{value} 岁")
+        case .checkInPoints: LocalizedCopy(en: "{value} points", zhHans: "{value} 分")
         }
     }
 

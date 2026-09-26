@@ -186,7 +186,7 @@ public enum ExperimentAnalysisInputsBuilder {
 
     /// `starts`（按 (起点, id) 升序）里起点离 `date` 最近、且相差不超过 `tolerance` 的周期 id；等距取较早的。二分找插入点，
     /// 只比它两边的两个。
-    private static func nearestCycle(
+    static func nearestCycle(
         to date: Date, in starts: [(start: Date, id: String)], tolerance: TimeInterval
     ) -> String? {
         var low = 0
@@ -211,7 +211,7 @@ public enum ExperimentAnalysisInputsBuilder {
     }
 
     /// 周期按 (起点, id) 升序的 (起点, id) 表。
-    private static func sortedStarts(_ cycles: [CycleRecord]) -> [(start: Date, id: String)] {
+    static func sortedStarts(_ cycles: [CycleRecord]) -> [(start: Date, id: String)] {
         cycles
             .map { (start: $0.start, id: $0.cycleID.rawValue) }
             .sorted { ($0.start, $0.id) < ($1.start, $1.id) }

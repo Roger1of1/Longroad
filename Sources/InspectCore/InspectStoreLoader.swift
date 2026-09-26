@@ -161,6 +161,10 @@ public enum InspectStoreLoader {
         for event in try await store.events(kind: WeeklyDigest.eventKind) {
             if let digest = try? CanonicalJSON.decode(WeeklyDigest.self, from: event.detail) { digests[digest.weekIndex] = digest }
         }
+        var associationRuns: [Int: BehaviorAssociationRun] = [:]
+        for event in try await store.events(kind: BehaviorAssociationRun.eventKind) {
+            if let run = try? CanonicalJSON.decode(BehaviorAssociationRun.self, from: event.detail) { associationRuns[run.weekIndex] = run }
+        }
 
         return InspectDataset(
             cycles: FeatureRowBuilder.sortedByStart(cycles),
@@ -180,7 +184,8 @@ public enum InspectStoreLoader {
             dailyReports: reports,
             dailyReportEventCounts: reportEvents.mapValues(\.count),
             reportShownCycles: shownCycles,
-            weeklyDigests: digests.keys.sorted().compactMap { digests[$0] }
+            weeklyDigests: digests.keys.sorted().compactMap { digests[$0] },
+            associationRuns: associationRuns.keys.sorted().compactMap { associationRuns[$0] }
         )
     }
 

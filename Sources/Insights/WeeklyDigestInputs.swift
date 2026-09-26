@@ -10,7 +10,7 @@ import Foundation
 ///   T17 的同比发现从这里进来。
 /// - `weeklyAction`：推送带的周动作 W（`.weeklyAction(actionKey:variant:)`；别的 case 不认）；没有为 nil。
 /// - `experiments`：这周要报的实验因子（还在随机化的、与本周刚定案的），按因子顺序；实验关闭或没开始时空。
-/// - `associations`：本周那一次行为关联（T25）报出的关联；T25 之前空。
+/// - `associations`：这一周那一次行为关联（`BehaviorAssociationRun`，T25）报出的关联。
 public struct WeeklyDigestInputs: Sendable, Equatable {
     public let weekIndex: Int
     public let days: ClosedRange<LocalDay>

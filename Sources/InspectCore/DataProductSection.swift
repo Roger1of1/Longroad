@@ -7,7 +7,8 @@ import VitalsCore
 /// 第 12 节「数据产品分布」（阶段 7 Task 19；实机第 34 项、校准清单第 48、49 条）：手机上真实落下的每日报告（每个周期最后一条）里——
 /// haze 全 / 部分 / 清的天数占比、置信三档占比（在有准备度的天里）、显示档 ≠ 持续档的天数占比与按原因分、修订次数与原因、
 /// 每个周期平均几条报告事件、记过上屏的周期数；各指标近 12 个月图表序列的覆盖率与摘要判定（Task 23，用本机全量重放的输出按库重建）；
-/// 周报 v2 各句的出现率、第一句「变化不够判断」与「数据还不够」的比例、推送那条在第二句的周数（Task 24，校准清单第 70、71 条）。
+/// 周报 v2 各句的出现率、第一句「变化不够判断」与「数据还不够」的比例、推送那条在第二句的周数（Task 24，校准清单第 70、71 条）；
+/// 行为关联每周可评估的对数与报出条数（Task 25，校准清单第 72 条）。
 /// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。T20–T25 往这一节加行。
 enum DataProductSection {
 
@@ -21,6 +22,8 @@ enum DataProductSection {
             lines.append(contentsOf: seriesBlock(analysis))
             lines.append("")
             lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
+            lines.append("")
+            lines.append(contentsOf: associationBlock(dataset.associationRuns))
             return lines.joined(separator: "\n")
         }
         let total = Double(reports.count)
@@ -70,7 +73,36 @@ enum DataProductSection {
         lines.append(contentsOf: seriesBlock(analysis))
         lines.append("")
         lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
+        lines.append("")
+        lines.append(contentsOf: associationBlock(dataset.associationRuns))
         return lines.joined(separator: "\n")
+    }
+
+    /// 行为关联（Task 25）：每周此刻有效的一次里，可评估的对数、报出的条数（clear / suggestive）、按行为分的报出次数与带提议的条数。
+    /// 校准清单第 72 条：报出 > 3 条 / 月 → q 改 0.05；可评估的对 < 5 → 窗改 180 天。
+    static func associationBlock(_ runs: [BehaviorAssociationRun]) -> [String] {
+        var lines = ["### 行为关联：可评估的对与报出条数（校准清单第 72 条）", ""]
+        guard !runs.isEmpty else {
+            lines.append("库里还没有 `behaviorAssociations` 事件。")
+            return lines
+        }
+        let total = Double(runs.count)
+        let associations = runs.flatMap(\.associations)
+        lines.append("行为关联 \(runs.count) 周（每周最后一次）；每周可评估的对平均 \(InspectFormat.number(Double(runs.map(\.evaluatedPairs).reduce(0, +)) / total, 1))，"
+            + "报出平均 \(InspectFormat.number(Double(associations.count) / total, 1)) 条 / 周。")
+        lines.append("")
+        var table = MarkdownTable(["行为", "报出的周（clear / suggestive）", "带自我实验提议"])
+        for behavior in BehaviorKey.allCases {
+            let reported = associations.filter { $0.behavior == behavior }
+            guard !reported.isEmpty else { continue }
+            table.append([
+                behavior.rawValue,
+                "\(reported.filter { $0.strength == .clear }.count) / \(reported.filter { $0.strength == .suggestive }.count)",
+                String(reported.filter { $0.proposal != nil }.count),
+            ])
+        }
+        lines.append(associations.isEmpty ? "没有报出任何关联。" : table.render())
+        return lines
     }
 
     /// 周报 v2（Task 24）：每周此刻有效的一份里，各话题出现的周数、第一句的判定、推送那条在不在第二句（不变式：带推送的周应当 100%）。
