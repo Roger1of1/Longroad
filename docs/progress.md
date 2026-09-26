@@ -38,7 +38,7 @@
 | T25 行为关联 | E | **中断** | 待推送 | |
 | T26 精神 / 精力预报 | F | **中断** | 待推送 | |
 | T27 动作引擎 1.2.0 | H | 未开始 | | W 新来源需 T18 |
-| **T29–T38 车道 I：Apple 单持**（新） | I | 进行中：**T31、T29、T30、T32 已合入**；第 23 节（2.13.0 现行，调参 + 留出）已写。在 `claude/gifted-ride-wodtmy`、未合入：**T33a**（ModelEngine 2.14.0，结构修正；macOS 测试全绿；调参种子第 24.1 节 (i)(iii) 过、原 (ii) 差 1 点 → 修订 R-P7-I21；调参 + 留出重跑中）、**T36**（没有结算也画场景）、**T35 部分**（报告文案去设备名、Apple 夜的睡眠需求、图表按夜间来源）、**隐私清单**、**T33c 诊断**（Apple 检出差距的消融，第 25 节待跑）。开放问题按推荐缺省（R-P7-I19） | [计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md) | T29（实验室）、T31（纯函数组装）不碰中断车道的文件，可先做；其余在中断车道合入后。T34 = 生殖健康读取（R-P7-I4），在 T12 之后 |
+| **T29–T38 车道 I：Apple 单持**（新） | I | 进行中：**T31、T29、T30、T32 已合入**；第 23 节（2.13.0 现行，调参 + 留出）已写。在 `claude/gifted-ride-wodtmy`、未合入：**T33a**（ModelEngine 2.14.0，结构修正；第 24 节调参 + 留出：(i)(ii′)(iii)(iv) 过、原 (ii) 两个种子都差一点——按修订 R-P7-I21 判合入）、**T36**（没有结算也画场景）、**T35 部分**（报告文案去设备名、Apple 夜的睡眠需求、图表按夜间来源）、**隐私清单**、**T33c 诊断**（Apple 检出差距的消融，第 25 节待跑）。开放问题按推荐缺省（R-P7-I19） | [计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md) | T29（实验室）、T31（纯函数组装）不碰中断车道的文件，可先做；其余在中断车道合入后。T34 = 生殖健康读取（R-P7-I4），在 T12 之后 |
 | T28 收口 | — | 未开始 | | 回放要含 Apple 单持人群 |
 
 阶段 6 剩余 T4–T14（付费墙、引导、设置、场景屏、专注 UI、组件、方法页、本地化收口）未开始；UI 的排期待 owner 定。
@@ -84,8 +84,7 @@
      推送 4.24；女 1.68、3.74）；WHOOP 口径逐位不变。**原 (ii) 的 Series 12 一条 69% < 70% 没过**：门槛的分母含没戴表的夜（Series 12 只戴 77% 的夜），
      定错了——修订 R-P7-I21 加 (ii′)「入滤波的夜 ÷ 戴表的夜 ≥ 85%」，在跑留出之前提交，原 (ii) 照判不删。**T33a 没有改变红色与感染检出**（1.80、42%
      逐位不变）：急性层与确认层读滞后稳健基线，不读主滤波。第 23 节里把检出下降归到主滤波的那句已加更正。
-   - **下一步（接手的 agent 从这里开始）**：① 看回放 run（`--preset apple;--preset apple-holdout`）的 24.1 / 24.2，按 AJ 表与 (i)（W 列与第 23 节逐行比对）
-     判 T33a；过了把第 24 节与分析写进 `docs/replay-results.md`，跑 `test-and-app`，合入 main。② 跑 `--preset apple-ablation`（第 25 节），写分析：
+   - **下一步（接手的 agent 从这里开始）**：① ~~T33a 判定~~（第 24 节已写，过）；`test-and-app` 全绿后把工作分支合入 main（T33a、T36、T35 部分、隐私清单、T33c 代码）。② 跑 `--preset apple-ablation`（第 25 节），写分析：
      检出差距来自没戴的夜、RHR 噪声、呼吸率噪声还是腕温；据此定下一个引擎改动的预注册（例如 Apple 的次要门、缺夜的确认规则）。③ T33b / T35 其余 / T37。
    - **T32 与计划的偏差**（有意）：计划写的是新的 `NightlySource` 协议、改 `SettlementCoordinator`；实际做法是 `AppleNightlyReader` 直接实现 `WhoopReading` / `WhoopBackfillReading`，结算协调器、回填、引擎服务一行不改（WHOOP 路径逐位不变的证据最强）。夜间来源按 R-P7-I10 **现算不落盘**（`AppEnvironment.resolveNightSource`）：选过用选的；否则库里最新周期是 `aw-` → Apple Watch、是 WHOOP 的 → WHOOP；库空时看 WHOOP 令牌。
    - **T32 的已知缺口**（留给后续任务，别当成已做）：① 设置里没有「换夜间来源」的入口；已有 Apple 历史的人再连 WHOOP 不会自动换（R-P7-I10 的有意选择），要等设置入口（随 T35 或单列）。② 明确换来源时库里两种周期并存，引擎、年龄、报告都读全部周期——换来源那一夜的 `hardwareChanged` 与按来源过滤还没做（计划 T32 测试清单「换来源」一条）。③ `AppleNightAssembler` 的 `deviceChanges`（换表）还没接进 `FeatureRowBuilder` 的硬件更换（T33）。④ UI 仍按 WHOOP 写（「WHOOP 未连接」提示等），T35 / 阶段 6 UI 改。⑤ iOS 27 的「有限历史」`earliestAuthorizedSampleDate` 没接（SDK 26.2 没有这个符号）。⑥ 14:00 临时结算、`corrected` 走的是协调器现有逻辑（Apple 记录的 `updatedAt` = 该夜观测的落库时刻，内容变了才变），没有单独的 Apple 测试。
