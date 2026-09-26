@@ -19,7 +19,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `LongroadKit`：
 16 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`，阶段 7 起再多一个只进 app 的数据产品包 `Insights`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-18 个测试 target 共 2,877 个测试（默认快速套件跑其中 2,869 个，8 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
+18 个测试 target 共 2,922 个测试（默认快速套件跑其中 2,914 个，8 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
 **阶段 7 地基**（算法与数据，[计划](docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md) Task 1–3，分支 `p7-foundation`）：回放实验室换成阶段 7 人群
 （Bull 2019 水平的周期变异、激素避孕与宫内节育器、晚登记与漏登的逐日锚点、夏令时、晚间咖啡因与晚锻炼、白天零步心率；新场景高原行与 WHOOP 读数阶跃），
 V₀ 引擎（2.11.0，未改）在它上面的「现行」与新表（SRI 漏戴、按相位分表、高原与夏令时、白天心率与跨源、急性诊断、行为与心肺真值）在回放报告第 16 节，
@@ -41,6 +41,14 @@ VO2 max 高温锻炼后的估计剔除并留痕、单样本 SD 按人估。
 缺列的回归量取经验均值、观测方差加 Var(x_j)·(a_j² + R_jj) 后照常入滤波（冷启动约 14 夜照旧只累积）；降级 `regressors.marginalized`，
 `lr-inspect` 第 3 节列边缘化夜占比。回放第 19 节（新表 AF）：入滤波的 HRV / RHR 夜 +8.4%（调参）/ +8.6%（留出）；红、黄、行为层与感染检出
 与 2.11.0 逐夜相同（4,080 条轨迹核对），长期层 +0.04 / +0.02 每激活人年，DLM 失效 0。
+**阶段 7 车道 C · Task 12**（月经周期，分支 `p7-menstrual`，裁定 R-P7-17…21、R-P7-M1…M11；审计第 3 项，缺陷 6、10、12；**未采纳**，`ModelEngine` 仍 2.12.0）：
+新周期模型 `CycleModel`——黄体 = 从预测下次往回数 13 夜、超期 1–7 天仍黄体、之后与锚点过期 60 天为未知，不取模，只看不晚于当夜的起点（as-of）；
+Q2 未获批，生殖区间不读（`ReproductiveStatusCoverage.unavailable`：宫内节育器规则对所有人，已登记周期 ≥ 3 且 CV < 20% 才建周期；以后接 HealthKit 只改
+`App/ReproductiveStatusWiring.swift`）；四种黄体期处理（分层 / 扣个人相位偏移 × LUTEAL 在不在 R0，`MenstrualTuning`）；锚定的回归 Fourier
+（`StateBlock.anchoredFourier`，相位未知的夜 F = 0）；锚点变化从最早受影响夜之前的检查点续跑（`EngineService.earliestAffectedDay`，锚定规则下，T15 复用）。
+回放第 22 节的预注册 V 表网格没有可行格——全人群红色 3.000 → 3.14–3.31、激素避孕组仍被打 LUTEAL（Q2 未获批时必然）——所以
+`MenstrualTuning.production` 维持旧规则，生产与 main 逐位相同；有记录女性的感染检出 57.7% → 最高 69.3%、「未记录·黄体期」一格（6.69）结构上不变，
+等风险名单审查。`lr-inspect` 加第 10 节「周期相位与门控」（只列比例）。
 **阶段 7 车道 E**（数据产品，分支 `p7-insights`，Task 19）：每个结算周期一份 `DailyReport`（覆盖、基线深度与「暂定」、haze、置信、持续档与显示档），
 在结算里与 `statusTier` 同一步建好并落 `dailyReport` 事件——画面、会话节奏与实验协变量都按这份报告的显示档与 haze 画（`SceneInputsBuilder`），
 两边不会矛盾；显示档 = 持续档经「基线暂定时向 Steady 收一档」「可能不对劲时不给 Go」「很可能不对劲时 Recover」，只动画面；
@@ -93,7 +101,7 @@ ln rMSSD 8 周缓慢下降 −0.12 的长期层检出 20%（同窗背景 3%）�
 | [docs/field-validation.md](docs/field-validation.md) | 实机验证记录表，第 0–19 项（含 0b–0d、3b、5b、5c、14b）。第 0 项决定结算取哪个周期，第 5b 项决定步速通道是否存在；第 12–15 项在阶段 3 工程建成后第一周做。 |
 | [docs/phase2-carryover.md](docs/phase2-carryover.md) | 阶段 1 审查里裁定留到阶段 2 的发现，按后果排序。含三条结构性隐患。 |
 | [docs/phase3-carryover.md](docs/phase3-carryover.md) | 阶段 2 三个审查闸口裁定留到阶段 3 的发现。第一节十条不做就会错。 |
-| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数，第 13 节是 SWC 带每日 28 日滚动（实地核对 1，裁定 R-F1，ModelEngine 2.10.0）的前后对照、坡度档分布与 ln rMSSD 缓慢下降注入，第 14 节是长期层加 ln rMSSD（裁定 R-F2，ModelEngine 2.11.0）的检出、误报、急性交互与 MCID 反事实，第 15 节是长期层 ln rMSSD 四个旋钮的调参（裁定 R-F3：ln rMSSD 月尺度慢波动空跑、110 个设定的网格与约束内的前沿，保留 2.11.0 的值），第 16 节是阶段 7 实验室人群上的现行基线（计划 Task 1、Task 2：调参种子与留出种子两份，新表 U–X、AA、AB、AD），第 17 节是跨源 RHR 个人偏移（计划 Task 5：X 表的跨源行三列对照，`--cross-source`，各约 2 分钟），第 18 节是 SRI 覆盖感知与剂量曲线（计划 Task 6：`--sri-only`，只跑 SRI 通道），第 19 节是协变量缺失的高斯边缘化（计划 Task 14，ModelEngine 2.12.0：入滤波夜的 AF 表与对第 16 节的成对比较），第 22 节是坡度档滞回（计划 Task 16，ModelEngine 2.13.0：Z 表的滞回网格、滞后代价与 C5 变体；第 20、21 节留给车道 C 的 T11、T12）。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成 22.1、`--preset holdout` 生成 22.2（各约 12–15 分钟，10 核；第 16、19 节冻结）；`--preset rf3` 逐位复现第 15 节（第 8–15 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。 |
+| [docs/replay-results.md](docs/replay-results.md) | 规格 13 的误报率回放：合成人群上各层误报率、注入效应的检出率与延迟、对照规格目标的结论与建议参数；第 9 节是 2026-09-24 采纳推荐组合后以生产引擎（ModelEngine 2.2.0）重跑的结果与预测对照，第 10 节是同日采纳「R4 热夜的皮温不计入门」后（ModelEngine 2.3.0）的重跑与第 9.4 节预测的对照，第 11 节是确认层冻结上限（控制者裁定 R4-5-1，ModelEngine 2.7.0）的各 L 引擎重跑与采纳后的生产引擎，第 12 节是 `.regressionOnly` 部分更新改为限制增益的全矩阵 Joseph 形式（控制者裁定 R4-5-2，ModelEngine 2.8.0）后的重跑与数值完好计数，第 13 节是 SWC 带每日 28 日滚动（实地核对 1，裁定 R-F1，ModelEngine 2.10.0）的前后对照、坡度档分布与 ln rMSSD 缓慢下降注入，第 14 节是长期层加 ln rMSSD（裁定 R-F2，ModelEngine 2.11.0）的检出、误报、急性交互与 MCID 反事实，第 15 节是长期层 ln rMSSD 四个旋钮的调参（裁定 R-F3：ln rMSSD 月尺度慢波动空跑、110 个设定的网格与约束内的前沿，保留 2.11.0 的值），第 16 节是阶段 7 实验室人群上的现行基线（计划 Task 1、Task 2：调参种子与留出种子两份，新表 U–X、AA、AB、AD），第 17 节是跨源 RHR 个人偏移（计划 Task 5：X 表的跨源行三列对照，`--cross-source`，各约 2 分钟），第 18 节是 SRI 覆盖感知与剂量曲线（计划 Task 6：`--sri-only`，只跑 SRI 通道），第 19 节是协变量缺失的高斯边缘化（计划 Task 14，ModelEngine 2.12.0：入滤波夜的 AF 表与对第 16 节的成对比较），第 22 节是坡度档滞回（计划 Task 16，ModelEngine 2.13.0：Z 表的滞回网格、滞后代价与 C5 变体；第 20、21 节留给车道 C 的 T11、T12）。`swift run -c release EngineReplayCLI --preset full --output docs/replay-results.md` 重新生成 22.1、`--preset holdout` 生成 22.2（各约 12–15 分钟，10 核；第 16、19 节冻结）；`--preset rf3` 逐位复现第 15 节（第 8–15 节是冻结记录；`Sources/EngineReplayLab`，不进 app）。第 21 节是月经周期的预注册 V 表网格（计划 Task 12：现行、四种处理与 Q2 假设，`--menstrual-grid`，约 23 分钟；未采纳）。 |
 
 ## 从哪读起
 
