@@ -84,6 +84,12 @@ jobs:
           xcodebuild build -project Longroad.xcodeproj -scheme Longroad \
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log \
             | grep -E 'error:|warning: .*Longroad|BUILD (SUCCEEDED|FAILED)' | head -200
+          # 隐私清单要进 app 与 widget 两个包（App Store 上架必备）；少一个就红。
+          for bundle in Longroad.app LongroadWidget.appex; do
+            found=$(find ~/Library/Developer/Xcode/DerivedData -path "*/${bundle}/PrivacyInfo.xcprivacy" | head -1)
+            if [ -z "$found" ]; then echo "缺隐私清单：${bundle}"; exit 1; fi
+            echo "隐私清单：${found}"
+          done
 
       - name: 测试失败摘要
         if: failure() && (inputs.task == 'test' || inputs.task == 'test-slow')
