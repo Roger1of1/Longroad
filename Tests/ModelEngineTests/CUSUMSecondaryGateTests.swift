@@ -245,7 +245,11 @@ struct CUSUMSecondaryGateTests {
         )
         let median = try #require(baseline.median[.respiratoryRate])
         let mad = try #require(baseline.mad[.respiratoryRate])
-        rows = rows.editing(105) { $0.respiratoryRate = median + 1.5 * EngineParameters.Baseline.madToSigma * mad }
+        // 分母 = max(1.4826 × MAD, 生产的呼吸率下限)（2.14.0 起有下限，裁定 R-P7-C13）。
+        let denominator = max(
+            EngineParameters.Baseline.madToSigma * mad, AcuteTuning.production.floors.resolved(for: profile)[.respiratoryRate] ?? 0
+        )
+        rows = rows.editing(105) { $0.respiratoryRate = median + 1.5 * denominator }
         let warm = replay(rows)
         let respiratoryZ = try #require(warm.outputs[105].baselineZ[.respiratoryRate])
         #expect(abs(respiratoryZ - 1.5) < 1e-9)

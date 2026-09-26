@@ -84,9 +84,11 @@ struct HRVTuningTests {
     func reevaluationMatchesEngine(settings: LongTermTrendSettings) throws {
         let user = Self.declineUser
         var memo = CalibrationMemo()
+        // 急性层取 A3 之前的设定（`.legacy`）：本测试核的是长期层离线重评，与急性设定无关；这位用户的「放宽设定有加评发现」
+        // 是在 2.11.0 的急性层上挑的夹具（2.14.0 的急性层让这次下降里的冻结日变了，加评发现落在别处）。
         let trace = UserReplay.run(
             user: user, scenario: .hrvFastDecline, effects: EffectSchedule.effects(for: .hrvFastDecline, user: user),
-            calibrationSimulations: Self.simulations, memo: &memo, longTermTrend: settings
+            calibrationSimulations: Self.simulations, memo: &memo, longTermTrend: settings, tuning: .legacy
         )
         let sampled = trace.days.filter { $0.hrvTrend != nil }
         #expect(sampled.count == trace.days.filter(\.layers.longTerm).count, "长期层激活的每一天都有样本")
@@ -112,7 +114,7 @@ struct HRVTuningTests {
         var productionMemo = CalibrationMemo()
         let reference = UserReplay.run(
             user: user, scenario: .hrvFastDecline, effects: EffectSchedule.effects(for: .hrvFastDecline, user: user),
-            calibrationSimulations: Self.simulations, memo: &productionMemo
+            calibrationSimulations: Self.simulations, memo: &productionMemo, tuning: .legacy
         )
         for (mine, theirs) in zip(trace.days, reference.days) {
             #expect(mine.longTermFindings.filter { $0.key != .lnRMSSD } == theirs.longTermFindings.filter { $0.key != .lnRMSSD })

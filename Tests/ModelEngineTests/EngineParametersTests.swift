@@ -284,6 +284,7 @@ struct EngineParametersTests {
         // 阶段 7 Task 14，裁定 R-P7-23：协变量缺失改为高斯边缘化（统计量已建立时缺列不再整条丢掉 HRV / 睡眠 RHR 观测）→ 2.12.0
         //（版本按合入先后，R-P7-37 / R-P7-D6：T14 先于 T11 合入）。
         // 阶段 7 Task 16，裁定 R-P7-26：坡度档滞回（SWC 状态新增持续带位置，输出新增 sustainedBand）→ 2.13.0（按合入先后，R-P7-H6）。
-        #expect(ModelEngine.version == "2.13.0")
+        // 阶段 7 Task 11 第四轮（裁定 R-P7-C12、C13）：急性层采纳 A3 的 4-01（逐通道下限 + z 基 R1 判据）→ 2.14.0（2.12.0 归 T14、2.13.0 归 T16）。
+        #expect(ModelEngine.version == "2.14.0")
     }
 }

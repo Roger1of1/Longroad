@@ -20,7 +20,7 @@ struct AcuteThresholdScaleTests {
     @Test("m = 1 与不带倍数逐位相同；m = 1.25 时每次校准后写进确认层的 h = 1.25 × 校准结果（结果本身不乘）")
     func scaleMultipliesCalibratedThreshold() throws {
         #expect(AcuteTuning(thresholdScale: 1) == .legacy)
-        let legacy = EngineRunner.replay(rows: rows(), profile: profile, seed: 3, calibrationSimulations: 300)
+        let legacy = EngineRunner.replay(rows: rows(), profile: profile, seed: 3, calibrationSimulations: 300, tuning: .legacy)
         let unit = EngineRunner.replay(
             rows: rows(), profile: profile, seed: 3, calibrationSimulations: 300, tuning: AcuteTuning(thresholdScale: 1)
         )

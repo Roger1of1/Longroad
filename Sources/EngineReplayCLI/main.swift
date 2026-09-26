@@ -44,10 +44,10 @@ let preset = value(after: "--preset", in: arguments) ?? "full"
 switch preset {
 case "full":
     configuration = .full
-    section = .p7Hysteresis
+    section = .p7A3          // 第 20.5 节（T11，ModelEngine 2.14.0）；第 16、22 节冻结
 case "holdout":
     configuration = .holdout
-    section = .p7HysteresisHoldout
+    section = .p7A3Holdout
 case "rf3":
     configuration = .rf3
     section = .hrvTuning

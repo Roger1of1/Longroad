@@ -4,8 +4,8 @@ import VitalsCore
 /// 急性层 A3 的七个部件（阶段 7 Task 10，计划第 4.7 节；裁定 R-P7-12…16）做成可注入的变体。`EngineRunner.replay` / `advance`
 /// 的 `tuning:` 缺省 `.production`；别的值只给回放实验室的预注册网格（AE 表）与测试。
 ///
-/// `.production` 是唯一的生产值。Task 10 时它等于 `.legacy`（ModelEngine 2.11.0 的现行规则）：全部输出、快照 JSON 与改动前逐位相同
-///（`AcuteTuningParityTests`）；Task 11 按预注册的选择把它换成采纳的组合并升版。
+/// `.production` 是唯一的生产值。Task 10 时它等于 `.legacy`（2.11.0 的急性层）；Task 11 第四轮（裁定 R-P7-C12、C13）按预注册的判定 (ii)
+/// 把它换成 `.a3Adopted`（ModelEngine 2.14.0）。`.legacy` 在 2.14.0 上与 2.13.0 逐位相同（`AcuteTuningParityTests`）。
 ///
 /// 同一条快照逐日推进时必须始终传同一个 `tuning`（增量 = 全量只在同一设置下成立，与 `levelFreezeCapDays` 同一约定）。
 public struct AcuteTuning: Sendable, Hashable {
@@ -125,8 +125,20 @@ public struct AcuteTuning: Sendable, Hashable {
     /// ModelEngine 2.11.0 的急性层（A3 之前）。
     public static let legacy = AcuteTuning()
 
-    /// 唯一的生产值。Task 10：等于 `.legacy`（不改默认值、不升版）。
-    public static let production = legacy
+    /// T11 第四轮采纳的组合（4-01 = 3-03 × h 1.00；回放第 20.4 节、裁定 R-P7-C13）：15 夜 MAD 刻度不变，呼吸率分母下限 0.3 rpm、
+    /// 男性皮温下限 0.2 °C、ln rMSSD 下限 0.05，R1 的「睡眠变差」改 z 基（REM / SpO₂ 的滞后基线 z ≤ −1.5，或总睡眠比前夜短 ≥ 30 分）；
+    /// φ、校准、R1 补喂、门与阈值倍数都是现行。
+    public static let a3Adopted = AcuteTuning(
+        floors: Floors(
+            respiratoryRate: EngineParameters.AcuteScale.productionRespiratoryRateFloor,
+            skinTempMale: EngineParameters.AcuteScale.skinTempMaleFloor,
+            lnRMSSD: EngineParameters.AcuteScale.lnRMSSDFloor
+        ),
+        sleepWorsened: zBasedSleepWorsened
+    )
+
+    /// 唯一的生产值：ModelEngine 2.14.0 起 = `.a3Adopted`（Task 10 时 = `.legacy`）。
+    public static let production = a3Adopted
 
     // MARK: - 预注册网格的候选部件（计划 Task 10；常量在 `EngineParameters.AcuteScale`）
 
@@ -194,6 +206,22 @@ public struct AcuteTuning: Sendable, Hashable {
         let standard = max(EngineParameters.Baseline.lutealWindowStartDays, EngineParameters.Baseline.lagStartDays)
         guard case .qnClean(let windowStart, _, _) = scale else { return standard }
         return max(standard, windowStart + EngineParameters.AcuteScale.redActivityNights - 1)
+    }
+
+    /// 某通道 z 分母的有效下限：皮温取女性下限（`options.skinTempScaleFloor`，只有女性档案非 0）或男性下限，其余通道取本设置的逐通道下限；
+    /// 没有为 0。与 `RobustBaseline.assess` 里分母的取法相同（按 `BaselineOptions.forProfile` 建的选项），供数据产品画「个人典型范围」时
+    /// 与引擎的 z 同一个刻度（`Insights.BandCalculator`，裁定 R-P7-C14）。
+    public func denominatorFloor(for channel: AcuteChannel, options: BaselineOptions) -> Double {
+        switch channel {
+        case .skinTemp:
+            return options.skinTempScaleFloor > 0 ? options.skinTempScaleFloor : (floors.skinTempMale ?? 0)
+        case .sleepRHR:
+            return floors.sleepRHR ?? 0
+        case .respiratoryRate:
+            return floors.respiratoryRate ?? 0
+        case .lnRMSSD:
+            return floors.lnRMSSD ?? 0
+        }
     }
 
     /// 本设置下 `RobustBaseline.assess` 的刻度参数：`acuteActiveDays` 由调用方按快照的记录与改标算出（只在 Qn 刻度时有用）。

@@ -125,17 +125,20 @@ struct AcuteVariantTests {
         return configuration
     }()
 
-    @Test("AE 表「现行」行与生产引擎的回放相同（空跑计数、感染检出），网格按阶段推进、留出种子跑同一批格")
+    @Test("AE 表的计数与生产回放同口径、「现行」行 = .legacy 的整段重跑；网格按阶段推进、留出种子跑同一批格")
     func legacyRowMatchesProductionAndGridProgresses() async throws {
         var holdout = Self.quick
         holdout.populationSeeds = [20_260_926]
         let grid = await AcuteVariantGrid.run(tuning: Self.quick, holdout: holdout)
+        // 实验室的计数口径：网格按生产设置跑出的一格与 `ReplayLab` 的生产回放逐项相同（2.13.0 起生产 = 4-01，不再是现行行）。
         let production = ReplayLab.runSequentially(Self.quick)
-        let legacy = try #require(grid.tuning[.legacy])
-        #expect(legacy.null == production.nullTally())
+        let productionTally = try #require(await AcuteVariantGrid.evaluate(Self.quick, tunings: [.production], progress: nil)[.production])
+        #expect(productionTally.null == production.nullTally())
         let infections = production.effectOutcomes.filter { $0.kind == .infection && $0.scenario == .acute }
-        #expect(legacy.infections.total == infections.count)
-        #expect(legacy.infections.detected == infections.filter(\.detected).count)
+        #expect(productionTally.infections.total == infections.count)
+        #expect(productionTally.infections.detected == infections.filter(\.detected).count)
+        let legacy = try #require(grid.tuning[.legacy])
+        #expect(legacy == (await AcuteVariantGrid.evaluate(Self.quick, tunings: [.legacy], progress: nil))[.legacy])
         // 行数：现行 + 18，赢家存在才有下一阶段。
         var expected = 1 + 18
         if grid.winners[1] != nil { expected += 6 }
@@ -148,16 +151,20 @@ struct AcuteVariantTests {
         #expect(markdown.contains("| 1-18 |") || markdown.contains("| **1-18** |"))
     }
 
-    @Test("AcuteTuning.production：实验室 smoke 人群逐夜相同（Task 10：生产 = 现行）")
-    func productionIsLegacyInLab() {
-        #expect(AcuteTuning.production == AcuteVariant.legacy.tuning)
+    @Test("实验室：生产 = 采纳变体 4-01（3-03 × h 1.00），逐夜对拍（Task 11）；V₀ 行是 .legacy")
+    func productionIsAdoptedVariantInLab() throws {
+        let adopted = AcuteVariant.round4()[0]
+        #expect(AcuteTuning.production == adopted.tuning)
+        #expect(AcuteVariant.legacy.tuning == .legacy)
         let user = SyntheticUser.generate(populationSeed: 20_260_923, userIndex: 1, dayRange: 150...160)
         var memo = CalibrationMemo()
-        let effects = EffectSchedule.effects(for: .null, user: user)
-        let production = UserReplay.run(user: user, scenario: .null, effects: effects, calibrationSimulations: 100, memo: &memo)
-        let legacy = UserReplay.run(
-            user: user, scenario: .null, effects: effects, calibrationSimulations: 100, memo: &memo, tuning: .legacy
+        let effects = EffectSchedule.effects(for: .acute, user: user)
+        let production = UserReplay.run(user: user, scenario: .acute, effects: effects, calibrationSimulations: 100, memo: &memo)
+        let variant = UserReplay.run(
+            user: user, scenario: .acute, effects: effects, calibrationSimulations: 100, memo: &memo, tuning: adopted.tuning
         )
-        #expect(production == legacy)
+        #expect(production == variant)
+        #expect(production.days.map(\.cusumIsRed) == variant.days.map(\.cusumIsRed))
+        #expect(production.days.map(\.isYellow) == variant.days.map(\.isYellow))
     }
 }

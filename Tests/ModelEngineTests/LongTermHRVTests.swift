@@ -16,9 +16,11 @@ struct LongTermHRVTests {
     private let simulations = 500
 
     private func replay(
-        _ rows: [FeatureRow], profile: UserProfile? = nil
+        _ rows: [FeatureRow], profile: UserProfile? = nil, tuning: AcuteTuning = .production
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
-        EngineRunner.replay(rows: rows, profile: profile ?? self.profile, seed: seed, calibrationSimulations: simulations)
+        EngineRunner.replay(
+            rows: rows, profile: profile ?? self.profile, seed: seed, calibrationSimulations: simulations, tuning: tuning
+        )
     }
 
     private func hrvFindings(_ outputs: [DailyEngineOutput]) -> [LongTermFinding] {
@@ -216,10 +218,12 @@ struct LongTermHRVTests {
     /// 2.11.0 上用同一份指纹、只去掉 ln rMSSD 的长期发现。前提另断言：两条序列长期层都评估过，第二条确实报了 ln rMSSD 与睡眠 RHR 的发现。
     @Test("2.11.0 除 ln rMSSD 的长期发现外与 2.10.0 逐位相同：两条 300 天序列（长期层已启用）去掉 ln rMSSD 长期发现的指纹等于 2.10.0 源码的值")
     func everythingButHRVLongTermMatchesTwoPointTen() throws {
+        // 2.14.0（A3 采纳，裁定 R-P7-C13）只改急性层的设置；这条历史对照（与更早版本逐位相同）在 A3 之前的急性层上核，
+        // `AcuteTuning.legacy` 在当前源码上与上一版逐位相同由 `AcuteTuningParityTests` 钉住。
         var hashes: [UInt64] = []
         let sequences = Self.fingerprintSequences()
         for (index, rows) in sequences.enumerated() {
-            let result = replay(rows)
+            let result = replay(rows, tuning: .legacy)
             #expect(result.snapshot.lastLongTermEvalDay == 294)
             if index == 1 {
                 let keys = Set(result.outputs.flatMap(\.longTermFindings).map(\.key))

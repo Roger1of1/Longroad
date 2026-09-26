@@ -22,9 +22,11 @@ struct LevelFreezeCapTests {
     /// 夹具上统计量连续 > 0 的那一段的第一天（之前是平静期的零星短段）。
     private let streakStart = 219
 
-    private func replay(_ rows: [FeatureRow], cap: Int?) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
+    private func replay(
+        _ rows: [FeatureRow], cap: Int?, tuning: AcuteTuning = .production
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput]) {
         EngineRunner.replay(
-            rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, levelFreezeCapDays: cap
+            rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, levelFreezeCapDays: cap, tuning: tuning
         )
     }
 
@@ -48,7 +50,9 @@ struct LevelFreezeCapTests {
     /// 2.6.0 逐位相同（上面的旧常量）。
     @Test("L = ∞（不设上限）的冻结规则与 2.6.0 相同：九个无回归块特征的指纹等于 2.7.0（= 2.6.0）源码的值，整份指纹是 2.10.0 的；水平从第 219 天冻到末尾，长期层一次不报")
     func unboundedMatchesTwoPointSix() throws {
-        let result = replay(slowRise, cap: nil)
+        // 2.14.0（A3 采纳，裁定 R-P7-C13）只改急性层的设置；这条历史对照（与更早版本逐位相同）在 A3 之前的急性层上核，
+        // `AcuteTuning.legacy` 在当前源码上与上一版逐位相同由 `AcuteTuningParityTests` 钉住。
+        let result = replay(slowRise, cap: nil, tuning: .legacy)
         let whole = try EngineFingerprint.of(result)
         #expect(whole == Self.unboundedFingerprint)
         let withoutRegression = try EngineFingerprint.featuresWithoutRegression(result)

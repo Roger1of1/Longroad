@@ -211,7 +211,7 @@ struct AcuteTuningVariantTests {
         let rows = r1Rows(stayElevated: true)
         let tuning = AcuteTuning(feedUnconfirmedR1: true)
         let on = EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, tuning: tuning)
-        let off = EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations)
+        let off = EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, tuning: .legacy)
         #expect(on.outputs[70].acute == .exogenousSingleNight)
         #expect(on.outputs[71].acute != .exogenousSingleNight)
         #expect(on.outputs[71].labels.isDisjoint(with: [.exogenous]))
@@ -232,7 +232,7 @@ struct AcuteTuningVariantTests {
         let on = EngineRunner.replay(
             rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, tuning: AcuteTuning(feedUnconfirmedR1: true)
         )
-        let off = EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations)
+        let off = EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations, tuning: .legacy)
         #expect(on.snapshot.relabels[70] == .exogenous)
         #expect(on.outputs == off.outputs)
         #expect(on.snapshot.pendingR1Residual == nil)

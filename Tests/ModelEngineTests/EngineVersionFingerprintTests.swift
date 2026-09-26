@@ -65,6 +65,12 @@ import VitalsCore
 /// 指纹：持续带只进输出与 `SWCState.sustained`，急性层、确认层、DLM、长期层、行为层与逐日 `band` 都不读它。指纹按旧版本就有的字段
 /// 收（SWC 状态按 2.12.0 的形状编码，`EngineFingerprint.SWCShape`；输出不收 `sustainedBand`），常量未动即是证据。持续带本身的规则、
 ///「(0, 1) 与逐日带位置逐日相同」、增量 = 全量由 `SustainedBandTests` 钉住。
+/// 2.14.0（阶段 7 Task 11 第四轮，裁定 R-P7-C12 / C13：急性层采纳 A3 的 4-01——呼吸率 0.3 rpm、男性皮温 0.2 °C、ln rMSSD 0.05 的 z 分母下限与
+/// z 基 R1 判据）**改动了这些常量**：指纹收逐日的 `baselineZ`，夹具的呼吸率与皮温 MAD 很小，下限在大多数夜托住分母（这正是要改的）；
+/// z 与 R1 判定一变，经 EXOGENOUS 标签、确认层统计量与冻结信号也牵到 DLM。常量改为 2.14.0 源码的值（在 2.14.0 源码上跑两次、相同后钉住；
+/// 2.13.0 的值见常量旁的注释）。「只改了急性层的设置」的证据：同一份 2.14.0 源码传 `AcuteTuning.legacy` 时，三条序列的整份指纹等于 2.13.0
+/// 的常量（`AcuteTuningParityTests.legacyMatchesPreviousVersion`）；平静序列上生产与 `.legacy` 的 DLM 输出、SWC 带、标签、急性判定与确认层
+/// 逐日相同，差别只在被下限托住的 z（`AcuteTuningParityTests.calmSequenceDiffersOnlyInFlooredZ`）；没有回归块的九个特征的指纹未动。
 ///
 /// 第二波优化 A 组起指纹**不含** `degradations` 与 SWC 日级字段：降级键收窄（夜间五键 + `night.unscored`）与 reset 只在
 /// 跨阈值当天记，是裁定的事件口径变化，不是数值路径；`swcRolling7Mean` / `kiviniemiTrigger` 是新增的出口。三个常量在
@@ -76,12 +82,14 @@ struct EngineVersionFingerprintTests {
     // 13_929_576_649_651_018_114 / 4_270_701_817_020_126_615 / 11_629_962_737_736_026_912，2.8.0 起到 2.9.0 是
     // 3_070_788_088_657_289_340 / 394_093_981_137_914_203 / 2_992_132_962_309_274_148；两条前 84 行 2.5.0（7610d5b）起到 2.7.0 是
     // 13_082_355_080_442_329_123 / 5_774_045_925_996_528_578，2.8.0 起到 2.9.0 是 13_405_596_530_118_082_108 / 4_387_970_311_405_005_650。
-    private static let calm: UInt64 = 13_340_903_636_682_895_095
-    private static let illness: UInt64 = 6_882_573_618_201_695_775
-    /// 2.12.0（阶段 7 Task 14）起：第 103 夜缺 z(strain_{t−1}) 的边缘化；2.10.0 起到 2.11.0 是 3_426_165_825_820_578_265。
-    private static let mixed: UInt64 = 8_454_866_643_008_992_265
-    private static let calmPrefix: UInt64 = 13_720_355_785_339_920_329
-    private static let mixedPrefix: UInt64 = 16_656_338_726_788_645_655
+    // 2.13.0（A3 的 4-01）起的值。2.10.0 起到 2.12.0：calm 13_340_903_636_682_895_095、illness 6_882_573_618_201_695_775、
+    // calmPrefix 13_720_355_785_339_920_329、mixedPrefix 16_656_338_726_788_645_655；mixed 2.10.0 起到 2.11.0 是 3_426_165_825_820_578_265，
+    // 2.12.0（阶段 7 Task 14：第 103 夜缺 z(strain_{t−1}) 的边缘化）是 8_454_866_643_008_992_265。
+    private static let calm: UInt64 = 3_209_979_491_025_983_985
+    private static let illness: UInt64 = 17_093_587_066_806_972_331
+    private static let mixed: UInt64 = 7_254_156_095_941_001_169
+    private static let calmPrefix: UInt64 = 407_130_381_141_548_706
+    private static let mixedPrefix: UInt64 = 7_066_684_904_305_642_976
 
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
     private let seed: UInt64 = 20_260_918
@@ -198,9 +206,11 @@ struct EngineVersionFingerprintTests {
             hashes.append(try EngineFingerprint.withoutSWC(result))
         }
         #expect(hashes == [
-            // 第三个（`mixed`）2.12.0 起是边缘化之后的值（第 103 夜，阶段 7 Task 14）；2.9.0 源码的值是 1_923_231_991_704_245_953。
-            13_536_252_355_823_368_879, 12_241_901_915_409_435_345, 2_695_727_905_259_063_857,
-            5_558_821_195_281_172_049, 14_747_192_043_055_039_692,
+            // 2.13.0（A3 的 4-01：z 分母下限与 z 基 R1 判据，指纹收 baselineZ）起的值。2.12.0 的值是 13_536_252_355_823_368_879、
+            // 12_241_901_915_409_435_345、2_695_727_905_259_063_857（`mixed` 的边缘化，阶段 7 Task 14；2.9.0 源码是 1_923_231_991_704_245_953）、
+            // 5_558_821_195_281_172_049、14_747_192_043_055_039_692。
+            10_320_919_614_782_363_899, 9_575_156_027_010_512_801, 1_047_886_726_268_602_759,
+            5_344_846_711_816_694_110, 5_859_566_243_421_291_383,
         ])
     }
 

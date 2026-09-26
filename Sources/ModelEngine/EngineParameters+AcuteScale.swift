@@ -27,6 +27,9 @@ extension EngineParameters {
         public static let sleepRHRFloorCandidates: [Double?] = [nil, 1.0, 1.5]
         /// 呼吸率分母下限候选（rpm）：{无, 0.3, 0.5}。审计第 2 项：实测夜间 RR 噪声约 0.17 rpm，z ≥ 2 仅 +0.35 rpm。
         public static let respiratoryRateFloorCandidates: [Double?] = [nil, 0.3, 0.5]
+        /// 生产的呼吸率分母下限（rpm，ModelEngine 2.14.0，裁定 R-P7-C13）：预注册网格阶段 1 的赢家 1-02 起一路带到第四轮采纳的 4-01。
+        /// 回放第 20 节：干净夜 RR z 的 SD 1.50 → 1.26、z ≥ 2 的夜 7% → 5%（z ≥ 2 至少要 +0.6 rpm，审计第 2 项「仅 +0.35 rpm」）。
+        public static let productionRespiratoryRateFloor: Double = 0.3
         /// 男性皮温分母下限（°C），网格里固定：女性下限 0.3（`Baseline.femaleSkinTempScaleFloor`，规格 7.1）的 2/3——
         /// 男性没有文献值，取女性值的 2/3（计划 Task 10 阶段 1 的固定项）。
         public static let skinTempMaleFloor: Double = 0.2

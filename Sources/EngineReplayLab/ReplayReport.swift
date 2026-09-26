@@ -57,6 +57,10 @@ public enum ReplayReport {
         case p7AcuteGrid
         /// 第 20.4 节：T11 第四轮（裁定 R-P7-C12；`--acute-round4`）——调参、留出与新种子三组上的 18 格与判定。
         case p7AcuteRound4
+        /// 第 20.5 节：T11 采纳 A3 之后（ModelEngine 2.14.0）的生产引擎整段重跑，调参种子（`--preset full`；第 21 节预留给 T12）。
+        case p7A3
+        /// 第 20.5 节的留出子表（`--preset holdout`）。
+        case p7A3Holdout
 
         public var beginMarker: String {
             switch self {
@@ -80,6 +84,8 @@ public enum ReplayReport {
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AcuteGrid: "<!-- replay-results-p7-10:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AcuteRound4: "<!-- replay-results-p7-11-round4:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7A3: "<!-- replay-results-p7-11:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7A3Holdout: "<!-- replay-results-p7-11-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -105,6 +111,8 @@ public enum ReplayReport {
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:end -->"
             case .p7AcuteGrid: "<!-- replay-results-p7-10:end -->"
             case .p7AcuteRound4: "<!-- replay-results-p7-11-round4:end -->"
+            case .p7A3: "<!-- replay-results-p7-11:end -->"
+            case .p7A3Holdout: "<!-- replay-results-p7-11-holdout:end -->"
             }
         }
 
@@ -134,6 +142,8 @@ public enum ReplayReport {
             case .p7HysteresisHoldout: "22h."
             case .p7AcuteGrid: "20."
             case .p7AcuteRound4: "20.4."
+            case .p7A3: "20.5."
+            case .p7A3Holdout: "20.5h."
             }
         }
     }
