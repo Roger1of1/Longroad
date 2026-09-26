@@ -40,7 +40,7 @@ public enum SeriesAnnotator {
 
     /// 这个指标看的换设备日（升序）。
     public static func deviceChanges(for metric: MetricID, inputs: SeriesInputs) -> [LocalDay] {
-        switch MetricStyleCatalog.style(for: metric).source {
+        switch MetricStyleCatalog.style(for: metric, nightSource: inputs.nightSource).source {
         case .whoop: inputs.whoopDeviceChanges.sorted()
         case .appleWatch, .iPhone: inputs.appleDeviceChanges.sorted()
         case .derived, .userLogged: (inputs.whoopDeviceChanges + inputs.appleDeviceChanges).sorted()

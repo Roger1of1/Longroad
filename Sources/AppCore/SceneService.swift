@@ -19,7 +19,9 @@ import VitalsCore
 ///   故障表「设备锁定时后台唤醒 → 静默退出」。解锁后触发 3 补一次刷新。开头检查时还解锁、读到一半才锁上的竞态同样归到这里：
 ///   HealthKit 那时抛 `HealthSourceError.protectedDataUnavailable`（日内桶、HR_base 的 14 天桶、锻炼任一处），不当「读不到」处理。
 /// - 其它 HealthKit 读不到不让刷新失败——步数 nil 让小人线稿（规格 10.6 线稿态表第三行），并落 `degraded` 事件。
-/// - 库里没有任何结算才抛 `AppCoreError.noSettlement`。
+/// - 库里还没有任何结算（新装第一天、只戴 Apple Watch 还没打过分、WHOOP 未连接、审核员）也画（阶段 7 车道 I T36）：位置与姿态照常来自
+///   Apple 白天数据，位置用参照阶梯（35 岁男的近似，第一份结算后换成本人的），事实位是「还不知道」的线稿（坡面虚线、小人线稿、体型锁、没有档位与年龄行，
+///   天空看库里有没有今晨主睡眠）；快照与事件挂 `AppCoreConstants.Scene.unsettledCycleID`。不再抛 `AppCoreError.noSettlement`。
 /// - 场景路径的 `degraded` 事件（HealthKit 读不到、HR_base 不可得、reload 超预算）每个键每个当地日只落一行
 ///  （`SceneDegradationLedger`），其余只记日志：条件持续时每次刷新都会成立，逐次落行会让 `degraded` 表每天多几十行。
 /// - 精神预报的参数（阶段 4 Task 11）：每次刷新从注入的 `forecastParameters` 读一次个人参数（组合根读 App Group 里校准后的
@@ -97,7 +99,7 @@ public actor SceneService {
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         try await writeSnapshot(context, reason: ReloadBudget.Reason.settlement.rawValue, ageLineUntil: nil, ticket: ticket)
-        await reload(.settlement, cycleID: context.settlement.cycleID)
+        await reload(.settlement, cycleID: context.cycleID)
     }
 
     /// 位置 / 姿态刷新：查日内桶、推进识别状态（只处理新桶、存回）、合成、写快照、按预算 reload。
@@ -107,7 +109,7 @@ public actor SceneService {
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         try await writeSnapshot(context, reason: reason.rawValue, ageLineUntil: nil, ticket: ticket)
-        await reload(reason, cycleID: context.settlement.cycleID)
+        await reload(reason, cycleID: context.cycleID)
     }
 
     /// 会话开始 / 结束：姿态时刻表 + 走动段 Δu 进快照（reason "session"）。不 reload——会话服务按状态机的 effect 调
@@ -117,7 +119,7 @@ public actor SceneService {
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), session: .given(session), ticket: ticket)
         try await writeSnapshot(context, reason: "session", ageLineUntil: nil, ticket: ticket)
-        return context.settlement.cycleID
+        return context.cycleID
     }
 
     /// 运动结束（HealthKit `workoutType` 交付或识别判定）：记下结束时刻让 E(t) 从这一刻回落，重算、写快照、reload(.exerciseEnd)。
@@ -130,7 +132,7 @@ public actor SceneService {
         }
         let context = try await loadContext(at: now(), ticket: ticket)
         try await writeSnapshot(context, reason: ReloadBudget.Reason.exerciseEnd.rawValue, ageLineUntil: nil, ticket: ticket)
-        await reload(.exerciseEnd, cycleID: context.settlement.cycleID)
+        await reload(.exerciseEnd, cycleID: context.cycleID)
     }
 
     /// 点小人：年龄行显示到 `until`（3 秒收回条目由时间线展开自补），写快照、reload(.ageLine)。
@@ -138,7 +140,7 @@ public actor SceneService {
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         try await writeSnapshot(context, reason: ReloadBudget.Reason.ageLine.rawValue, ageLineUntil: until, ticket: ticket)
-        await reload(.ageLine, cycleID: context.settlement.cycleID)
+        await reload(.ageLine, cycleID: context.cycleID)
     }
 
     /// 经预算的 reload：放行 → 真 reload + `sceneReload` 事件（当日各原因计数取放行那一刻的）；超预算 → 跳过 + `degraded` 事件
@@ -208,10 +210,11 @@ public actor SceneService {
         if case .resolved(let cached) = recognition.loadBaseline(dayKey: ReloadBudget.dayKey(for: at, calendar: calendar), cycleID: nil) {
             return cached.value
         }
-        guard let settlement = try? await store.latestSettlement() else { return nil }
+        // 还没有结算时照样算（T36）：HR_base 只要桶与睡眠，结算只是缓存的键。
+        let cycleID = (try? await store.latestSettlement())?.cycleID ?? AppCoreConstants.Scene.unsettledCycleID
         let sleeps = (try? await store.sleeps(from: at.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400), to: at.addingTimeInterval(86_400))) ?? []
         // `resolveBaseline` 只在读到一半锁屏时抛（已记日志、没缓存）：这次给 nil，解锁后再算。
-        return try? await resolveBaseline(settlement: settlement, sleeps: sleeps, at: at, ticket: ticket)?.value
+        return try? await resolveBaseline(cycleID: cycleID, sleeps: sleeps, at: at, ticket: ticket)?.value
     }
 
     /// 此刻的精神预报输入（阶段 4 Task 11：自评落 `forecastLabel` 时带上「当时场景用的」输入）。
@@ -258,7 +261,10 @@ public actor SceneService {
 
     /// 一次刷新读到的全部东西。
     struct Context {
-        var settlement: DailySettlementSnapshot
+        /// nil = 库里还没有任何结算（T36）；事实位与阶梯走「还不知道」的线稿。
+        var settlement: DailySettlementSnapshot?
+        /// 快照与事件挂的周期号：结算的，或 `AppCoreConstants.Scene.unsettledCycleID`。
+        var cycleID: String
         /// 这行结算自己的报告（阶段 7 Task 19）；nil = 旧周期或报告核心没建成（按结算画）。
         var report: DailyReport?
         var freshness: SettlementFreshness
@@ -291,14 +297,9 @@ public actor SceneService {
             logger.notice("设备锁定，HealthKit 读不到：场景刷新静默跳过")
             throw AppCoreError.healthDataLocked
         }
-        guard let settlement = try await store.latestSettlement() else {
-            throw AppCoreError.noSettlement
-        }
-        let (sleeps, freshness, facts, report) = try await settlementFacts(settlement, at: now)
-        let ladder = try SceneInputsBuilder.ladder(settlement: settlement)
-
-        // 今晨主睡眠（`wakeSleep`）：结算的那一觉，或待打分 / 陈旧时库里最新的；起床超过一个清醒日的不当今晨的。
-        let wakeSleep = Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now)
+        let settlement = try await store.latestSettlement()
+        let cycleID = settlement?.cycleID ?? AppCoreConstants.Scene.unsettledCycleID
+        let (sleeps, freshness, facts, report, ladder, wakeSleep) = try await sceneBasis(settlement: settlement, at: now)
 
         // 日内桶：从主睡眠 end（或当地日零点）到现在，栅格对齐当地日的 5 分钟格（不随起床时刻平移）。读不到 → 空桶 + degraded，不中断。
         let intradayStart = wakeSleep?.end ?? calendar.startOfDay(for: now)
@@ -310,13 +311,13 @@ public actor SceneService {
         } catch {
             logger.error("日内桶读不到：\(String(describing: error), privacy: .public)")
             try await recordDegradationOncePerDay(
-                cycleID: settlement.cycleID, key: AppCoreConstants.Events.sceneRefreshFailedKey,
+                cycleID: cycleID, key: AppCoreConstants.Events.sceneRefreshFailedKey,
                 reason: "日内桶读不到，小人按线稿：\(String(describing: error))", at: now
             )
         }
 
         // 识别要的外部读数先取齐：HR_base（当日缓存）与 Apple 锻炼（一次查询同时答「断续」与「最近结束」）。
-        let baseline = try await resolveBaseline(settlement: settlement, sleeps: sleeps, at: now, ticket: ticket)
+        let baseline = try await resolveBaseline(cycleID: cycleID, sleeps: sleeps, at: now, ticket: ticket)
         let lookback = now.addingTimeInterval(-AppCoreConstants.Intraday.intermittentWorkoutLookback)
         let workouts: [WorkoutRecord]
         do {
@@ -353,7 +354,7 @@ public actor SceneService {
         if baseline == nil {
             logger.notice("HR_base 三级回退都不可得，识别状态不推进")
             try await recordDegradationOncePerDay(
-                cycleID: settlement.cycleID, key: AppCoreConstants.Events.baselineUnavailableKey,
+                cycleID: cycleID, key: AppCoreConstants.Events.baselineUnavailableKey,
                 reason: "14 天 / 7 天静止桶不足且无睡眠 RHR，活动识别本轮不推进", at: now
             )
         }
@@ -391,12 +392,41 @@ public actor SceneService {
         }
 
         return Context(
-            settlement: settlement, report: report, freshness: freshness, facts: facts, ladder: ladder, forecast: forecast,
+            settlement: settlement, cycleID: cycleID, report: report, freshness: freshness, facts: facts, ladder: ladder, forecast: forecast,
             forecastParameters: parameters,
             weatherTimeline: timeline,
             habitualBedtime: habitualBedtime, buckets: buckets, activity: activity.state,
             body: body, needsReauth: needsReauth, session: session, now: now
         )
+    }
+
+    /// 一次刷新的「底」：睡眠、新鲜度、事实位、报告、阶梯、今晨主睡眠。有结算按结算（与 T36 之前逐位相同）；没有结算（T36）时
+    /// 睡眠照读、今晨主睡眠取库里最新的已结束主睡眠（起床超过一个清醒日的不算）、事实位是「还不知道」的线稿、阶梯是参照阶梯、
+    /// 新鲜度按陈旧（没有可信的当日值）、没有报告。
+    private func sceneBasis(settlement: DailySettlementSnapshot?, at now: Date) async throws -> (
+        sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, report: DailyReport?,
+        ladder: MicrolifeLadder, wakeSleep: SleepRecord?
+    ) {
+        if let settlement {
+            let (sleeps, freshness, facts, report) = try await settlementFacts(settlement, at: now)
+            let ladder = try SceneInputsBuilder.ladder(settlement: settlement)
+            // 今晨主睡眠（`wakeSleep`）：结算的那一觉，或待打分 / 陈旧时库里最新的；起床超过一个清醒日的不当今晨的。
+            let wakeSleep = Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now)
+            return (sleeps, freshness, facts, report, ladder, wakeSleep)
+        }
+        let lookback = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
+        let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
+        let wakeSleep = Self.unsettledWakeSleep(sleeps: sleeps, now: now)
+        let bodyAgeOptOut = AppPreferences.load(from: defaults).bodyAgeOptOut
+        let facts = SceneInputsBuilder.unsettledFacts(hasSleepRecord: wakeSleep != nil, bodyAgeOptOut: bodyAgeOptOut)
+        let ladder = try SceneInputsBuilder.referenceLadder(totalSleepTime: wakeSleep?.totalSleepTime)
+        return (sleeps, .stale, facts, nil, ladder, wakeSleep)
+    }
+
+    /// 还没有结算时的今晨主睡眠：库里最新的已结束非小睡记录，起床超过一个清醒日（`maximumAwakeSpan`）的不算（与有结算时同一口径）。
+    static func unsettledWakeSleep(sleeps: [SleepRecord], now: Date) -> SleepRecord? {
+        let latestMainSleep = sleeps.filter { !$0.isNap && $0.end <= now }.max { $0.end < $1.end }
+        return latestMainSleep.flatMap { now.timeIntervalSince($0.end) <= AppCoreConstants.Scene.maximumAwakeSpan ? $0 : nil }
     }
 
     /// 今晨主睡眠（`loadContext` 与 `currentForecastInputs` 共用）：结算的那一觉；待打分 / 陈旧时取库里最新的非小睡记录（已结束的）。
@@ -498,7 +528,7 @@ public actor SceneService {
             eveningSubtitle: systemState == nil ? lines?.fromEvening : nil
         )
         let row = SceneSnapshotSnapshot(
-            cycleID: context.settlement.cycleID, generatedAt: now, reason: reason,
+            cycleID: context.cycleID, generatedAt: now, reason: reason,
             payload: try SceneSnapshotCodec.encode(snapshot)
         )
         let fence = writeFence
@@ -587,10 +617,10 @@ public actor SceneService {
     ///
     /// 缓存经写入栅栏写（`ticket`，类型注释）：票失效时这次照样返回算出的值、不缓存。
     private func resolveBaseline(
-        settlement: DailySettlementSnapshot, sleeps: [SleepRecord], at now: Date, ticket: ErasureWriteFence.Ticket
+        cycleID: String, sleeps: [SleepRecord], at now: Date, ticket: ErasureWriteFence.Ticket
     ) async throws -> HeartRateBaselineResolver.Resolution? {
         let dayKey = ReloadBudget.dayKey(for: now, calendar: calendar)
-        switch recognition.loadBaseline(dayKey: dayKey, cycleID: settlement.cycleID) {
+        switch recognition.loadBaseline(dayKey: dayKey, cycleID: cycleID) {
         case .resolved(let cached): return cached
         case .unavailable: return nil
         case .miss: break
@@ -609,7 +639,7 @@ public actor SceneService {
             buckets: buckets, sleeps: sleeps, now: now, sleepRestingHeartRate: rhr, calendar: calendar
         )
         let cached = writeFence.write(ifAdmitted: ticket) {
-            recognition.saveBaseline(resolution, dayKey: dayKey, cycleID: settlement.cycleID)
+            recognition.saveBaseline(resolution, dayKey: dayKey, cycleID: cycleID)
         }
         if !cached {
             logger.notice("数据删除在这次读库之后开始过（或正在做）：HR_base 不缓存（写入栅栏）")

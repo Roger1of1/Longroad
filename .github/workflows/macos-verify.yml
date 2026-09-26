@@ -7,16 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "test = 快速套件；test-slow = 全量（DV_SLOW_TESTS=1）；replay = 回放实验室；app-build = 编 app 与 widget（xcodegen + xcodebuild，模拟器、不签名）"
+        description: "test = 快速套件；test-slow = 全量（DV_SLOW_TESTS=1）；replay = 回放实验室；app-build = 编 app 与 widget（xcodegen + xcodebuild，模拟器、不签名）；test-and-app = 快速套件 + 编 app（合入前一次跑完）"
         type: choice
-        options: [test, test-slow, replay, app-build]
+        options: [test, test-slow, replay, app-build, test-and-app]
         default: test
       filter:
         description: "swift test --filter 的值（可空）"
         required: false
         default: ""
       replay_args:
-        description: "EngineReplayCLI 的参数，如 --preset full --output docs/replay-results.md"
+        description: "EngineReplayCLI 的参数，如 --preset full --output docs/replay-results.md；多组用「;」隔开按顺序跑"
         required: false
         default: "--preset smoke"
 
@@ -52,7 +52,7 @@ jobs:
           restore-keys: spm-${{ runner.os }}-${{ hashFiles('Package.swift') }}-
 
       - name: swift test
-        if: inputs.task == 'test' || inputs.task == 'test-slow'
+        if: inputs.task == 'test' || inputs.task == 'test-slow' || inputs.task == 'test-and-app'
         env:
           DV_SLOW_TESTS: ${{ inputs.task == 'test-slow' && '1' || '' }}
           TEST_FILTER: ${{ inputs.filter }}
@@ -68,15 +68,19 @@ jobs:
           REPLAY_ARGS: ${{ inputs.replay_args }}
         run: |
           set -o pipefail
-          # shellcheck disable=SC2086 — 参数按空格拆开是有意的
-          swift run -c release EngineReplayCLI $REPLAY_ARGS 2>&1 | tee replay.log
+          # 多组参数用「;」隔开，按顺序各跑一次（如调参与留出两个预设，写同一份文档）。
+          IFS=';' read -ra runs <<< "$REPLAY_ARGS"
+          for args in "${runs[@]}"; do
+            # shellcheck disable=SC2086 — 参数按空格拆开是有意的
+            swift run -c release EngineReplayCLI $args 2>&1 | tee -a replay.log
+          done
           echo "::group::git diff（回放写回的节）"
           git --no-pager diff --stat
           git --no-pager diff -- docs/replay-results.md
           echo "::endgroup::"
 
       - name: 编 app 与 widget（App/、Widget/ 不在 swift test 里）
-        if: inputs.task == 'app-build'
+        if: inputs.task == 'app-build' || inputs.task == 'test-and-app'
         run: |
           set -o pipefail
           brew install xcodegen >/dev/null
@@ -84,9 +88,15 @@ jobs:
           xcodebuild build -project Longroad.xcodeproj -scheme Longroad \
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log \
             | grep -E 'error:|warning: .*Longroad|BUILD (SUCCEEDED|FAILED)' | head -200
+          # 隐私清单要进 app 与 widget 两个包（App Store 上架必备）；少一个就红。
+          for bundle in Longroad.app LongroadWidget.appex; do
+            found=$(find ~/Library/Developer/Xcode/DerivedData -path "*/${bundle}/PrivacyInfo.xcprivacy" | head -1)
+            if [ -z "$found" ]; then echo "缺隐私清单：${bundle}"; exit 1; fi
+            echo "隐私清单：${found}"
+          done
 
       - name: 测试失败摘要
-        if: failure() && (inputs.task == 'test' || inputs.task == 'test-slow')
+        if: failure() && (inputs.task == 'test' || inputs.task == 'test-slow' || inputs.task == 'test-and-app')
         run: grep -nE '✘|error:|failed' test.log | head -200 || true
 
       - name: 摘要（放在最后，读日志尾部就能看到）

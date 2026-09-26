@@ -28,15 +28,20 @@ public enum FeatureFilter {
     /// Task 14 总是传 `CovariateBuilder.regressors(rows:at:profile:)` 的返回值（R-5-1 后不再是 Optional），
     /// nil 只给没有协变量构建器的调用方（测试）用。
     /// 已建立时三列的个数、均值个数、方差个数都必须等于回归块的列数，否则按布局不符返回 nil。
+    /// `nightSource`（阶段 7 车道 I T33a）：HRV 观测噪声倍数的慢波规则只对 WHOOP；缺省 `.whoop`。
     public static func step(
         _ state: inout FeatureFilterState,
         key: FeatureKey,
         spec: DLMSpec,
         row: FeatureRow,
         regressors: Regressors?,
-        cusumFrozen: Bool
+        cusumFrozen: Bool,
+        nightSource: NightSource = .whoop
     ) -> DLMStep? {
-        step(&state, key: key, model: DLMModel(spec: spec), row: row, regressors: regressors, cusumFrozen: cusumFrozen)
+        step(
+            &state, key: key, model: DLMModel(spec: spec), row: row, regressors: regressors, cusumFrozen: cusumFrozen,
+            nightSource: nightSource
+        )
     }
 
     /// 同上，DLM 的派生量（G、回归下标、折扣因子）取自预建的 `DLMModel`（`EngineRunner` 每次运行每个键建一次）。
@@ -46,7 +51,8 @@ public enum FeatureFilter {
         model: DLMModel,
         row: FeatureRow,
         regressors: Regressors?,
-        cusumFrozen: Bool
+        cusumFrozen: Bool,
+        nightSource: NightSource = .whoop
     ) -> DLMStep? {
         let dimension = model.dimension
         guard state.dlm.mean.count == dimension,
@@ -97,7 +103,7 @@ public enum FeatureFilter {
             regressors: regressorValues,
             indicator: regressors?.indicator ?? 0,
             phase: regressors?.phase,
-            noiseMultiplier: noiseMultiplier(key: key, row: row),
+            noiseMultiplier: noiseMultiplier(key: key, row: row, nightSource: nightSource),
             regressorVariances: regressorVariances
         )
         // 规格 5.7：硬件更换后水平项过程噪声临时 ×10 持续 14 天。倍数由 DiscountDLM 只加在先验的水平那一格上（R4-4-1）。
@@ -214,9 +220,9 @@ public enum FeatureFilter {
 
     /// 观测噪声方差倍数只作用于 HRV 与 RHR。规格 5.6（慢波 <30 min 的 HRV ×4）与 5.7（校准期 HRV/RHR ×4）
     /// 的判定已由 `FeatureRow` 算好（HRV 可叠加为 ×16），这里只按特征选取。
-    private static func noiseMultiplier(key: FeatureKey, row: FeatureRow) -> Double {
+    private static func noiseMultiplier(key: FeatureKey, row: FeatureRow, nightSource: NightSource) -> Double {
         switch key {
-        case .lnRMSSD: row.hrvNoiseMultiplier
+        case .lnRMSSD: row.hrvNoiseMultiplier(nightSource: nightSource)
         case .sleepRHR: row.rhrNoiseMultiplier
         default: 1
         }

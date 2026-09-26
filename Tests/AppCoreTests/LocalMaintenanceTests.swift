@@ -217,12 +217,14 @@ struct LocalMaintenanceTests {
         let rig = try await Rig(settleFor: .milliseconds(300))
         let settling = Task { await rig.hub.appBecameActive() }
         try await Self.waitUntil { rig.probe.inside == 1 }
-        let before = try await rig.totalRows()
         let importing = Task { try await rig.runImport() }
         try await Task.sleep(for: .milliseconds(50))
 
         rig.tombstone.begin(.deleteAllData)
         await settling.value
+        // 在飞的那一段（结算 + 场景刷新）自己的写入算在它头上：T36 起库里没有结算时场景照样写线稿快照、读重新授权标志时补写标志行。
+        // 「维护体一步没跑」看的是这之后导入没有再写任何东西。
+        let before = try await rig.totalRows()
 
         await #expect(throws: PipelineMaintenanceRefusal.erasurePending) {
             _ = try await importing.value
@@ -280,9 +282,10 @@ struct LocalMaintenanceTests {
             return result.appState
         }
         func engineState(_ device: Device) async throws -> [String] {
-            try await device.store.loadStates(featureKeyPrefix: "_").map {
-                "\($0.featureKey)|\($0.engineVersion)|\($0.data.base64EncodedString())"
-            }
+            // 重新授权标志行不是引擎状态：T36 起没有结算时场景刷新也读它，没有这一行时读的一方补写（只有走过流水线的那台有）。
+            try await device.store.loadStates(featureKeyPrefix: "_")
+                .filter { $0.featureKey != EngineStateRecord.whoopReauthFeatureKey }
+                .map { "\($0.featureKey)|\($0.engineVersion)|\($0.data.base64EncodedString())" }
         }
 
         let locked = try await makeDevice(unlocked: false)

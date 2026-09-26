@@ -99,8 +99,11 @@ public enum UserReplay {
             : nil
         let cardio = daytime.map { CardioChannels.generate(user: user, observations: observations, effects: effects, daytime: $0) }
         // Apple 单持（车道 I Task 29）：夜间读数换成 Apple Watch 的，记录经生产的 `AppleNightAssembler` 合成；其余口径照旧。
-        let records = scenario.data == .appleWatch
-            ? AppleRecordAssembler.assemble(user: user, observations: observations, effects: effects, daytime: daytime).records
+        let records = scenario.data.isAppleWatch
+            ? AppleRecordAssembler.assemble(
+                user: user, observations: observations, effects: effects, daytime: daytime,
+                ablation: scenario.data.appleAblation ?? .baseline
+            ).records
             : RecordAssembler.assemble(user: user, observations: observations, data: scenario.data, daytime: daytime, cardio: cardio)
         let schedule = anchors ?? user.anchorSchedule
         let labeler = RowLabeler(records: records)
@@ -113,7 +116,8 @@ public enum UserReplay {
         var currentAnchor = anchor(atRow: 0)
         var rows = labeler.rows(anchor: currentAnchor)
         var anchorChanges = 0
-        let profile = user.profile
+        // 车道 I T33a（ModelEngine 2.14.0）：Apple 口径的引擎档案带 `nightSource: .appleWatch`（回归块两列、不用慢波 HRV 规则），与组合根一致。
+        let profile = scenario.data.isAppleWatch ? user.profile.with(nightSource: .appleWatch) : user.profile
         let rhrOptions = BaselineOptions.forProfile(profile).restricted(to: [.sleepRHR])
         let seed = ReplaySeed.derive(population: user.traits.populationSeed, user: user.traits.userIndex, stream: .engine)
         var snapshot = EngineSnapshot.initial(
@@ -203,7 +207,10 @@ public enum UserReplay {
                     : nil,
                 rhrZ: output.baselineZ[.sleepRHR],
                 lnRMSSDZ: output.baselineZ[.lnRMSSD],
-                missingCovariateColumns: covariates.isEstablished ? covariates.missingColumns : nil,
+                // Apple 档案（T33a）的两列是 WHOOP 的第 1、2 列：下标按 WHOOP 的三列口径记，strain 列在 Apple 上是结构性没有、不算缺。
+                missingCovariateColumns: covariates.isEstablished
+                    ? covariates.missingColumns.map { profile.nightSource == .appleWatch ? $0 + 1 : $0 }
+                    : nil,
                 lnRMSSDUpdated: output.features[.lnRMSSD]?.standardizedInnovation != nil,
                 rhrUpdated: output.features[.sleepRHR]?.standardizedInnovation != nil,
                 sustainedBand: output.sustainedBand ?? output.band,

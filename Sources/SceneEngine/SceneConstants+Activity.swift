@@ -96,7 +96,8 @@ extension SceneConstants {
             /// 裁定值，规格未给：窗内「静止」（steps == 0 且有心率）的桶数 < 24（相当于 ≥ 2 小时静止桶）时，
             /// 该窗口视为样本不足，`ActivityRecognizer.baseline` 返回 nil，调用方逐级回退 14 → 7 天 → RHR + 8 bpm。
             public static let windowMinimumBuckets: Int = 24
-            /// 都不足时用 WHOOP 睡眠 RHR + 8 bpm（第 4.4 节跨源一致性带 [0, +10] 的中点偏上）。
+            /// 都不足时用睡眠 RHR + 8 bpm（第 4.4 节跨源一致性带 [0, +10] 的中点偏上；带是按 WHOOP 定的，
+            /// 只戴 Apple Watch 时同一偏移用在 Apple 的睡眠 RHR 上，车道 I T35 的「来源无关」）。
             public static let rhrFallbackOffset: Double = 8
         }
 

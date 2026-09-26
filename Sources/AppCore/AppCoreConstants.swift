@@ -96,6 +96,9 @@ public enum AppCoreConstants {
         public static let fallbackWakeHour = 6
         /// 裁定值，规格未给：入睡中位数的圆周处理——把 12:00 之前的入睡时刻按次日（+24 h）计，避免 23:30 与 00:30 的中位数落到中午。
         public static let bedtimeWrapHour = 12
+        /// 还没有任何结算时（阶段 7 车道 I T36：新装第一天、只戴 Apple Watch 还没打过分、WHOOP 未连接、审核员）场景快照与事件挂的周期号。
+        /// 不会与真实周期撞：WHOOP 周期号是数字、Apple 合成的是 `aw-` 开头、占位行是 `missing-` 开头。
+        public static let unsettledCycleID = "unsettled"
     }
 
     // MARK: - 规格 10.5 / 7.4：本地通知

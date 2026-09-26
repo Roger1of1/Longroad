@@ -55,8 +55,14 @@ public enum ReplayReport {
         case p7HysteresisHoldout
         /// 第 23 节（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（引擎未改）——调参种子；`--preset apple`。
         case p7AppleCohort
-        /// 第 23 节的留出种子子表；`--preset apple-holdout`。
+        /// 第 23 节的留出种子子表；`--preset apple-holdout`。只留作历史（ModelEngine 2.13.0 的「现行」），命令行不再写它。
         case p7AppleCohortHoldout
+        /// 第 24 节（阶段 7 车道 I T33a，ModelEngine 2.14.0）：按夜间设备的结构修正之后的成对队列，含 AJ 验收表——调参种子；`--preset apple`。
+        case p7AppleDevice
+        /// 第 24 节的留出种子子表；`--preset apple-holdout`。
+        case p7AppleDeviceHoldout
+        /// 第 25 节（阶段 7 车道 I T33c，诊断，引擎未改）：Apple 口径测量层的消融——感染检出差距来自哪一样；`--preset apple-ablation`。
+        case p7AppleAblation
 
         public var beginMarker: String {
             switch self {
@@ -80,6 +86,9 @@ public enum ReplayReport {
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleCohort: "<!-- replay-results-p7-29:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleCohortHoldout: "<!-- replay-results-p7-29-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleDevice: "<!-- replay-results-p7-33:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleDeviceHoldout: "<!-- replay-results-p7-33-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleAblation: "<!-- replay-results-p7-33c:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -105,6 +114,9 @@ public enum ReplayReport {
             case .p7HysteresisHoldout: "<!-- replay-results-p7-16-holdout:end -->"
             case .p7AppleCohort: "<!-- replay-results-p7-29:end -->"
             case .p7AppleCohortHoldout: "<!-- replay-results-p7-29-holdout:end -->"
+            case .p7AppleDevice: "<!-- replay-results-p7-33:end -->"
+            case .p7AppleDeviceHoldout: "<!-- replay-results-p7-33-holdout:end -->"
+            case .p7AppleAblation: "<!-- replay-results-p7-33c:end -->"
             }
         }
 
@@ -134,6 +146,9 @@ public enum ReplayReport {
             case .p7HysteresisHoldout: "22h."
             case .p7AppleCohort: "23."
             case .p7AppleCohortHoldout: "23h."
+            case .p7AppleDevice: "24."
+            case .p7AppleDeviceHoldout: "24h."
+            case .p7AppleAblation: "25."
             }
         }
     }

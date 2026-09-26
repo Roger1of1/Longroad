@@ -5,8 +5,8 @@ extension ReportCopy {
     // MARK: - 修订（Task 19，裁定 R-P7-3：已显示的当日判定固定，修正与升版只追加修订、在详情里说清）
 
     public static let revisionWhoopRescored = LocalizedCopy(
-        en: "WHOOP updated last night's score after you saw today's reading. The reading you saw stays, and the update is noted here",
-        zhHans: "你看到今天的判断之后，WHOOP 更新了昨晚的评分。你看到的判断不变，更新记在这里"
+        en: "Last night's data was updated after you saw today's reading. The reading you saw stays, and the update is noted here",
+        zhHans: "你看到今天的判断之后，昨晚的数据有了更新。你看到的判断不变，更新记在这里"
     )
     public static let revisionInputsLate = LocalizedCopy(
         en: "More data arrived after you saw today's reading. The reading you saw stays, and the update is noted here",

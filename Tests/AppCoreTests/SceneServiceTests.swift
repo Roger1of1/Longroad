@@ -305,13 +305,40 @@ struct SceneServiceTests {
         #expect(reason?.contains("未授权") == true)
     }
 
-    @Test("库里没有结算时抛 noSettlement，不写快照")
-    func noSettlementThrows() async throws {
+    @Test("还没有结算（车道 I T36）：照样写线稿快照——周期号 unsettled、坡面虚线、小人线稿与体型锁、按步数走到位置、没有年龄行；今晨主睡眠在则天空照画；reload 一次")
+    func unsettledDrawsSketchWithPosition() async throws {
         let harness = try await Harness()
-        await #expect(throws: AppCoreError.noSettlement) {
-            try await harness.service.refreshAfterSettlement()
+        for day in -6...0 {
+            _ = try await harness.store.ingest(sleep: Fixture.sleep(endDay: day), fetchedAt: Fixture.at(day: day, hour: 7.5))
         }
-        #expect(try await harness.store.latestSceneSnapshot() == nil)
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+
+        try await harness.service.refreshAfterSettlement()
+
+        let (row, snapshot) = try await harness.latestSnapshot()
+        #expect(row.cycleID == AppCoreConstants.Scene.unsettledCycleID)
+        #expect(snapshot.base.sketch.contains(.dashedGround))
+        #expect(snapshot.base.sketch.contains(.figureSketch) && snapshot.base.sketch.contains(.lockedBody))
+        #expect(!snapshot.base.sketch.contains(.emptySky))
+        #expect(snapshot.base.position > 0)
+        #expect(snapshot.base.ageLine.isEmpty)
+        #expect(snapshot.weatherTimeline.first?.at == Fixture.at(day: 0, hour: 7))
+        #expect(await harness.reloader.reloadCount == 1)
+        // 会话路径同样不再因为没有结算而失败，返回的周期号是 unsettled。
+        #expect(try await harness.service.refreshForSession(nil) == AppCoreConstants.Scene.unsettledCycleID)
+    }
+
+    @Test("还没有结算、也没有睡眠记录（新装第一天）：天空空白、坡面虚线，小人照样按今天的步数走")
+    func unsettledWithoutSleepStillPlacesFigure() async throws {
+        let harness = try await Harness()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 0), count: 120, steps: 50, heartRate: 62)
+
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+
+        let (row, snapshot) = try await harness.latestSnapshot()
+        #expect(row.cycleID == AppCoreConstants.Scene.unsettledCycleID)
+        #expect(snapshot.base.sketch.contains(.emptySky) && snapshot.base.sketch.contains(.dashedGround))
+        #expect(snapshot.base.position > 0)
     }
 
     @Test("会话快照：读 / 走交替段进姿态时刻表，走动段 Δu > 0 且逐段累积，姿态覆盖为坐着读书，不 reload")

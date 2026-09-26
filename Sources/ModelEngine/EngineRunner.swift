@@ -285,7 +285,7 @@ public enum EngineRunner {
             }
             guard let step = FeatureFilter.step(
                 &state, key: key, model: context.model(for: key), row: todayRow, regressors: regressors,
-                cusumFrozen: cusumFrozen
+                cusumFrozen: cusumFrozen, nightSource: profile.nightSource
             ) else {
                 degradations.append(.layoutMismatch(key))
                 continue
@@ -578,7 +578,8 @@ public enum EngineRunner {
                 )
             }
             guard let step = FeatureFilter.step(
-                &candidate, key: key, model: model, row: todayRow, regressors: regressors, cusumFrozen: cusumFrozen
+                &candidate, key: key, model: model, row: todayRow, regressors: regressors, cusumFrozen: cusumFrozen,
+                nightSource: profile.nightSource
             ) else {
                 degradations.append(.longTermTrend(.layoutMismatch(key), key: key))
                 continue

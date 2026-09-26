@@ -34,6 +34,8 @@ public enum SeriesInputsAssembler {
             cycles: sorted, mainSleeps: mainSleeps, recoveries: recoveries, appleDailies: dailies,
             labels: outputs.mapValues(\.labels), hardwareChanges: hardwareChanges
         )
+        // 阶段 7 车道 I T35：库里最新的周期是 Apple 合成的（`aw-`）→ 只戴 Apple Watch。
+        let nightSource: NightSource = sorted.last.map { AppleNightRecord.isAppleNight($0.cycleID) } == true ? .appleWatch : .whoop
         let firstNight = days.lowerBound.adding(days: -SeriesInputs.leadInDays)
         var nights: [SeriesInputs.Night] = []
         for (index, base) in rows.enumerated() {
@@ -41,9 +43,11 @@ public enum SeriesInputsAssembler {
             let day = DailyReportBuilder.day(of: row)
             guard day >= firstNight, day <= days.upperBound else { continue }
             let mainSleep = cycleByID[row.cycleID].flatMap { mainSleeps.mainSleep(for: $0, recovery: recoveries[$0.cycleID]) }
+            // Apple 夜没有 WHOOP 的睡眠需求：睡眠时长带的「需求」用个人近 28 夜 TST 中位（与动作 C 同一口径，车道 I T35）。
+            let personalNeed = AppleNightRecord.isAppleNight(row.cycleID) ? PersonalSleepNeed.seconds(rows: rows, at: index) : nil
             nights.append(SeriesInputs.Night(
                 day: day, row: row, output: outputs[row.cycleID],
-                sleepNeedHours: row.sleepOnset == nil ? nil : mainSleep?.sleepNeeded.map { $0 / 3_600 },
+                sleepNeedHours: row.sleepOnset == nil ? nil : (mainSleep?.sleepNeeded ?? personalNeed).map { $0 / 3_600 },
                 bedtimeMinute: row.sleepOnset.map { minuteOfDay($0, offset: row.timezoneOffset) }
             ))
         }
@@ -73,7 +77,8 @@ public enum SeriesInputsAssembler {
             whoopDeviceChanges: hardwareChanges.map { LocalDay(date: $0, calendar: calendar) }.sorted(),
             holidays: holidayDays(days: days, calendar: holidays),
             revisionDays: Set(reports.filter { $0.revision != nil }.map(\.day)),
-            appleDataAvailable: !appleDailies.isEmpty
+            appleDataAvailable: !appleDailies.isEmpty,
+            nightSource: nightSource
         )
     }
 

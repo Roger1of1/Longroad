@@ -109,16 +109,66 @@ struct AppleCohortTests {
         #expect(forced.allSatisfy { readings[$0] != nil })
     }
 
-    @Test("现行（引擎未改）：Apple 口径没有 strain → 协变量建立不起来 → ln rMSSD 与睡眠 RHR 从不入滤波（T33 修）")
-    func currentEngineNeverFiltersHRV() {
+    @Test("T33a（ModelEngine 2.14.0）：Apple 口径的档案带 nightSource，两列协变量建立得起来，睡眠 RHR 入滤波（2.13.0 从不入，第 23 节）")
+    func appleProfileFiltersRHR() {
         var memo = CalibrationMemo()
         let u = user(4, days: 300)
         let trace = UserReplay.run(
             user: u, scenario: .appleNull, effects: [], calibrationSimulations: 100, memo: &memo
         )
         #expect(!trace.days.isEmpty)
-        #expect(trace.days.allSatisfy { !$0.lnRMSSDUpdated && !$0.rhrUpdated })
         #expect(trace.rows.allSatisfy { AppleNightRecord.isAppleNight($0.cycleID) || $0.cycleID.rawValue.hasPrefix("missing-") })
+        let rhrUpdates = trace.days.filter { $0.rhrUpdated }.count
+        #expect(rhrUpdates > trace.days.count / 2)
+        // 缺列的下标按 WHOOP 三列口径记：Apple 的 strain 列是结构性没有，不算缺。
+        #expect(trace.days.allSatisfy { !($0.missingCovariateColumns ?? []).contains(0) })
+        // 同一个人的 WHOOP 口径照旧（档案不带 nightSource）。
+        var whoopMemo = CalibrationMemo()
+        let whoop = UserReplay.run(user: u, scenario: .null, effects: [], calibrationSimulations: 100, memo: &whoopMemo)
+        #expect(whoop.days.contains { $0.rhrUpdated })
+    }
+
+    @Test("消融（车道 I T33c）：取数照旧、逐夜成对——每夜都戴则每夜有读数；RHR / 呼吸率无噪声只动那一项；腕温到处都有且没有空窗；其余逐位相同")
+    func ablationsArePaired() {
+        let u = user(5, days: 200)
+        let observations = PhysiologyModel.observe(user: u, effects: [], data: .appleWatch)
+        let profile = AppleDeviceProfile.sample(user: u)
+        func readings(_ ablation: AppleAblation) -> [AppleNightReading?] {
+            AppleReadingModel.readings(user: u, observations: observations, effects: [], profile: profile, ablation: ablation)
+        }
+        let base = readings(.baseline)
+        #expect(base == AppleReadingModel.readings(user: u, observations: observations, effects: [], profile: profile))
+        #expect(readings(.fullWear).allSatisfy { $0 != nil })
+        let quietRHR = readings(.quietRHR)
+        let quietRespiration = readings(.quietRespiration)
+        let wrist = readings(.wristTemperatureEverywhere)
+        for night in observations.indices {
+            guard let b = base[night] else {
+                #expect(quietRHR[night] == nil && quietRespiration[night] == nil)
+                continue
+            }
+            let r = quietRHR[night]
+            #expect(r?.sleepRHR == ((observations[night].restingHeartRate + profile.sleepRHROffset) * 10).rounded() / 10)
+            #expect(r?.respiratoryRate == b.respiratoryRate && r?.sdnn == b.sdnn && r?.totalSleepMinutes == b.totalSleepMinutes)
+            let q = quietRespiration[night]
+            #expect(q?.respiratoryRate == observations[night].respiratoryRate && q?.sleepRHR == b.sleepRHR)
+        }
+        let firstWorn = base.firstIndex { $0 != nil }
+        #expect(firstWorn.map { wrist[$0]?.wristTemperature != nil || observations[$0].skinTemp == nil } ?? true)
+    }
+
+    @Test("消融预设：WHOOP 一对 + 六种 Apple 口径各一对；数据口径与消融一一对应，只有 Apple 口径算 Apple")
+    func ablationPreset() {
+        let scenarios = ReplayConfiguration.appleAblation.scenarios
+        #expect(scenarios.count == 2 + 2 * AppleAblation.allCases.count)
+        #expect(scenarios.contains(.null) && scenarios.contains(.acute) && scenarios.contains(.appleNull))
+        for ablation in AppleAblation.allCases {
+            #expect(ablation.dataVariant.appleAblation == ablation)
+            #expect(scenarios.contains(ReplayScenario.apple(ablation, effects: .acute)))
+        }
+        #expect(ReplayScenario.DataVariant.allCases.filter { $0.isAppleWatch }.count == AppleAblation.allCases.count)
+        #expect(!ReplayScenario.DataVariant.production.isAppleWatch)
+        #expect(ReplayScenario.apple(.baseline, effects: .none) == .appleNull)
     }
 
     @Test("预设：apple 与 apple-holdout 只差种子；Apple 急性注入配 Apple 空跑")
@@ -142,6 +192,13 @@ struct AppleCohortTests {
         #expect(results.appleCoverage.total.users == results.outcomes.count)
         let markdown = ReplayReport.appleMarkdown(results, command: "test", section: .p7AppleCohort)
         #expect(markdown.contains("### 23.AG.") && markdown.contains("### 23.AH.") && markdown.contains("### 23.AI."))
+        #expect(!markdown.contains("AJ."))
+        // 第 24 节（T33a）多一张 AJ 验收表；留出子表的红色预算放宽到 3.15。
+        let t33 = ReplayReport.appleMarkdown(results, command: "test", section: .p7AppleDevice)
+        #expect(t33.contains("### 24.AG.") && t33.contains("### 24.AJ."))
+        #expect(t33.contains("(ii) 协变量已建立的天（全体）") && t33.contains("≥ 90%"))
+        let holdout = ReplayReport.appleMarkdown(results, command: "test", section: .p7AppleDeviceHoldout)
+        #expect(holdout.contains("### 24h.AJ."))
         #expect(ReplayLab.runSequentially(configuration) == results)
     }
 }

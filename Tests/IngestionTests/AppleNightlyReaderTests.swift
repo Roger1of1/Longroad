@@ -31,7 +31,7 @@ struct AppleNightlyReaderTests {
     }
 
     /// 按窗返回预设的夜，记下每次被问的窗。
-    actor FakeAppleNights: AppleNightReading {
+    actor FakeAppleNights: AppleNightFetching {
         var nights: [AppleNightRecord]
         private(set) var calls: [Range<Date>] = []
         init(_ nights: [AppleNightRecord]) { self.nights = nights }

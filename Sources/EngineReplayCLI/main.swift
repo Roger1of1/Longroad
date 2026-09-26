@@ -2,7 +2,7 @@ import EngineReplayLab
 import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
-//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
+//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation] [--users N] [--null-only] [--cross-source] [--sri-only]
 //                                        [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 16 起第 22 节，第 16、19 节冻结）；
 // holdout = 同构成、留出种子 20260926–28（写最新一节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
@@ -14,8 +14,9 @@ import Foundation
 // 嵌进第 17 节（`full` → 调参子表 17.，`holdout` → 留出子表 17h.）；第 16 节不动。
 // --sri-only（阶段 7 Task 6）只跑 SRI 通道（不跑引擎）：两个变体（现行 V₀ 与覆盖感知 3.4.0）的 U 表、作息不规律响应、身体年龄 SRI 项的
 // 新旧之差与预注册判定，嵌进第 18 节（`full` → 18.，`holdout` → 18h.）；第 16 节不动。约 3 秒。
-// apple / apple-holdout（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（WHOOP 与 Apple 口径的空跑与急性注入），写第 23 节的 AG–AI 表
-//（`apple` → 23.，`apple-holdout` → 23h.）；引擎未改。
+// apple / apple-holdout（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（WHOOP 与 Apple 口径的空跑与急性注入）。T33a（ModelEngine 2.14.0）
+// 起写第 24 节的 AG–AJ 表（`apple` → 24.，`apple-holdout` → 24h.）；第 23 节（2.13.0 的「现行」）冻结。
+// apple-ablation（车道 I T33c，诊断）：WHOOP 与 Apple 口径各消融的空跑与急性注入，写第 25 节的 AK 表（引擎未改）。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -46,12 +47,15 @@ case "smoke":
     section = .p7Hysteresis
 case "apple":
     configuration = .apple
-    section = .p7AppleCohort
+    section = .p7AppleDevice
 case "apple-holdout":
     configuration = .appleHoldout
-    section = .p7AppleCohortHoldout
+    section = .p7AppleDeviceHoldout
+case "apple-ablation":
+    configuration = .appleAblation
+    section = .p7AppleAblation
 case let other:
-    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout）")
+    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation）")
     exit(2)
 }
 if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
@@ -111,6 +115,8 @@ if sriOnly {
         generated = ReplayReport.crossSourceMarkdown(results, command: command, section: outputSection)
     } else if preset == "apple" || preset == "apple-holdout" {
         generated = ReplayReport.appleMarkdown(results, command: command, section: outputSection)
+    } else if preset == "apple-ablation" {
+        generated = ReplayReport.appleAblationMarkdown(results, command: command, section: outputSection)
     } else {
         generated = ReplayReport.markdown(results, command: command, section: outputSection)
     }

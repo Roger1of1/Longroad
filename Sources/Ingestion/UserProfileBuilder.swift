@@ -1,5 +1,6 @@
 import Foundation
 import ModelEngine
+import VitalsCore
 
 /// 组合根用它把 HealthKit 的性别 / 生日、设置页的自述项与经期中位间隔合成引擎档案 `UserProfile`
 /// （承接清单第一节第 5 条）。
@@ -45,9 +46,10 @@ public enum UserProfileBuilder {
 
     /// sex 或 dob 缺失 → nil（组合根显示「请在健康 app 设置生日与性别」，不用默认值冒充）。
     /// `ageYears` 传 `Double(整年)`；周期长度越出 `menstrualCycleLengthRange` 归 nil。
+    /// `nightSource`：组合根当前生效的夜间来源（阶段 7 车道 I，R-P7-I10 现算，不一定等于 `settings.nightSource`）；进档案（ModelEngine 2.14.0）。
     public static func profile(
         sex: Sex?, dateOfBirth: DateComponents?, settings: ProfileSettings,
-        menstrualCycleLengthDays: Double?, on date: Date, calendar: Calendar
+        menstrualCycleLengthDays: Double?, on date: Date, calendar: Calendar, nightSource: NightSource = .whoop
     ) -> UserProfile? {
         guard let sex, let dateOfBirth,
               let wholeYears = ageYears(dateOfBirth: dateOfBirth, on: date, calendar: calendar) else {
@@ -60,7 +62,8 @@ public enum UserProfileBuilder {
             sex: sex,
             ageYears: Double(wholeYears),
             isRegularlyTrained: settings.isRegularlyTrained,
-            menstrualCycleLengthDays: cycleLength
+            menstrualCycleLengthDays: cycleLength,
+            nightSource: nightSource
         )
     }
 }

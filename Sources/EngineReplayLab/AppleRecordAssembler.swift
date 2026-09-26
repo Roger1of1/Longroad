@@ -19,11 +19,15 @@ public enum AppleRecordAssembler {
         public let profile: AppleDeviceProfile
     }
 
+    /// `ablation`：测量层的消融（车道 I T33c 诊断）；缺省原 Apple 口径。
     public static func assemble(
-        user: SyntheticUser, observations: [NightObservation], effects: [InjectedEffect], daytime: DaytimeHeartModel? = nil
+        user: SyntheticUser, observations: [NightObservation], effects: [InjectedEffect], daytime: DaytimeHeartModel? = nil,
+        ablation: AppleAblation = .baseline
     ) -> Output {
         let profile = AppleDeviceProfile.sample(user: user)
-        let readings = AppleReadingModel.readings(user: user, observations: observations, effects: effects, profile: profile)
+        let readings = AppleReadingModel.readings(
+            user: user, observations: observations, effects: effects, profile: profile, ablation: ablation
+        )
         var nights: [AppleNightRecord] = []
         var nightByCycle: [CycleID: Int] = [:]
         for (night, reading) in readings.enumerated() {

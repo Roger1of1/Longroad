@@ -34,6 +34,30 @@ struct MetricSeriesTests {
         #expect(skin.style.unit == .degreesCelsiusDelta)
     }
 
+    @Test("只戴 Apple Watch（车道 I T35）：夜间指标的来源记 Apple Watch、换设备看 Apple 的换表日；值与 WHOOP 口径相同；白天与派生指标的来源不变")
+    func appleNightSourceRelabelsNightlyMetrics() {
+        let whoop = F.inputs(nights: F.nights(40) { i, spec in spec.hrv = Self.hrv(i) }, whoopChanges: [F.day(33)], appleChanges: [F.day(35)])
+        let apple = F.inputs(
+            nights: F.nights(40) { i, spec in spec.hrv = Self.hrv(i) }, whoopChanges: [F.day(33)], appleChanges: [F.day(35)],
+            nightSource: .appleWatch
+        )
+        for metric in [MetricID.hrv, .sleepingHeartRate, .respiratoryRate, .skinTemperature, .bloodOxygen, .sleepDuration, .bedtime] {
+            let whoopSeries = MetricSeriesBuilder.series(metric, inputs: whoop, days: F.range(30, 39))
+            let appleSeries = MetricSeriesBuilder.series(metric, inputs: apple, days: F.range(30, 39))
+            #expect(appleSeries.style.source == .appleWatch, "\(metric)")
+            #expect(appleSeries.points.map { $0.value } == whoopSeries.points.map { $0.value }, "\(metric)")
+            #expect(appleSeries.points.allSatisfy { $0.value == nil || $0.source == .appleWatch }, "\(metric)")
+            #expect(SeriesAnnotator.deviceChanges(for: metric, inputs: apple) == [F.day(35)], "\(metric)")
+            #expect(SeriesAnnotator.deviceChanges(for: metric, inputs: whoop) == [F.day(33)], "\(metric)")
+        }
+        for metric in [MetricID.steps, .walkingSpeed, .bodyAge, .cardioFitness] {
+            #expect(MetricStyleCatalog.style(for: metric, nightSource: .appleWatch) == MetricStyleCatalog.style(for: metric))
+        }
+        for metric in MetricID.allCases {
+            #expect(MetricStyleCatalog.style(for: metric, nightSource: .whoop) == MetricStyleCatalog.style(for: metric))
+        }
+    }
+
     @Test("端到端 · Apple 的白天指标：起床日的值、来源 Apple Watch / iPhone、滚动中位 ± IQR 或滞后范围")
     func appleMetrics() {
         let days = (0..<45).map {

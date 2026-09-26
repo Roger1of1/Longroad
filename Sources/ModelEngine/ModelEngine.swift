@@ -159,5 +159,11 @@ public enum ModelEngine {
     /// 都不读它，逐位不变（`EngineVersionFingerprintTests` 常量未动，SWC 状态按 2.12.0 的形状进指纹；`SustainedBandTests`）。
     /// 快照与输出的布局变了，故升 minor、全量重放一次。版本号按合入先后（R-P7-37）：写本版时 main 在 2.12.0，取下一个号；
     /// 车道 C 的 T11 若先合入，合入时顺延（R-P7-H6）。
-    public static let version = "2.13.0"
+    ///
+    /// 2.14.0（2026-09-26，阶段 7 车道 I T33a，预注册见车道 I 计划 T33、裁定 R-P7-I20）：按夜间设备的结构修正。`UserProfile.nightSource`
+    ///（缺省 `.whoop`，`.whoop` 不写键）。Apple Watch 档案：ln rMSSD 与睡眠 RHR 的回归块两列 z(TST_t)、bedtimeShift_t（没有 strain；缺列若
+    /// 按 2.12.0 边缘化，β 从不被观测、方差被折扣无界放大，HRV / RHR 实质静音——回放第 23 节 Apple 口径协变量 0%、两通道从不入滤波）；
+    /// HRV 的慢波 < 30 分 ×4 只对 WHOOP。WHOOP 档案的布局、先验、协变量与噪声逐位不变（指纹常量未动；回放 WHOOP 口径逐字节核对）。
+    /// Apple 档案的快照布局变了，`nightSource` 变 = 档案变 = 全量重放。
+    public static let version = "2.14.0"
 }

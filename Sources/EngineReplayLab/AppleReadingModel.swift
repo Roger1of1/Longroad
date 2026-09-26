@@ -8,17 +8,23 @@ import ModelEngine
 /// - 睡眠 RHR：潜在睡眠 RHR（不取整）+ 人内偏移 + 逐夜噪声，保留一位小数（`AppleNightPhysiology` 同口径）。
 /// - ln RMSSD（只 Series 12）：潜在 ln rMSSD + 噪声；ln SDNN：斜率 × 潜在 ln rMSSD + 截距 + 噪声（构念不同、更吵）。
 /// - 腕温（非 SE）：潜在皮温 + 人内偏移 + 噪声，前 5 个戴表夜没有值；SpO2 只给读得到的人。
+/// - `ablation`（车道 I T33c 诊断）：把某样测量换成理想的——每夜都戴、RHR 无噪声、呼吸率无噪声、各机型都有腕温。取数照旧每夜 12 个，
+///   所以消融与原口径逐夜成对（同一夜同一组随机数）。
 public enum AppleReadingModel {
 
     public static func readings(
-        user: SyntheticUser, observations: [NightObservation], effects: [InjectedEffect], profile: AppleDeviceProfile
+        user: SyntheticUser, observations: [NightObservation], effects: [InjectedEffect], profile: AppleDeviceProfile,
+        ablation: AppleAblation = .baseline
     ) -> [AppleNightReading?] {
         typealias P = AppleMeasurementParameters
         var g = SeededGenerator(seed: ReplaySeed.derive(
             population: user.traits.populationSeed, user: user.traits.userIndex, stream: .appleReadings
         ))
         let device = profile.deviceClass
-        let rhrNoise = P.sleepRHRNoiseSD[device] ?? 1.5
+        let rhrNoise = ablation.quietRHR ? 0 : P.sleepRHRNoiseSD[device] ?? 1.5
+        let respiratoryNoise = ablation.quietRespiration ? 0 : P.respiratoryNoiseSD
+        let hasWristTemperature = device.hasWristTemperature || ablation.wristTemperatureEverywhere
+        let warmupNights = ablation.wristTemperatureEverywhere ? 0 : P.wristTemperatureWarmupNights
         let sdnnCounts = P.sdnnSamplesPerNight[device] ?? 1...6
         var wornSoFar = 0
         return observations.indices.map { night in
@@ -37,7 +43,7 @@ public enum AppleReadingModel {
             let deepZ = g.nextGaussian()
 
             let forced = EffectLoad(effects: effects, night: night).forcesWorn
-            guard forced || wearDraw < profile.wearRate else { return nil }
+            guard forced || ablation.fullWear || wearDraw < profile.wearRate else { return nil }
             wornSoFar += 1
 
             let lnRMSSD = log(max(observation.hrvRMSSD, 1))
@@ -49,8 +55,8 @@ public enum AppleReadingModel {
                 rmssdSampleCount: device.hasRMSSD ? rmssdCount : 0,
                 sdnn: exp(P.lnSDNNSlope * lnRMSSD + P.lnSDNNIntercept + P.lnSDNNNoiseSD * sdnnZ),
                 sdnnSampleCount: sdnnCount,
-                respiratoryRate: observation.respiratoryRate + P.respiratoryNoiseSD * respiratoryZ,
-                wristTemperature: device.hasWristTemperature && wornSoFar > P.wristTemperatureWarmupNights ? temperature : nil,
+                respiratoryRate: observation.respiratoryRate + respiratoryNoise * respiratoryZ,
+                wristTemperature: hasWristTemperature && wornSoFar > warmupNights ? temperature : nil,
                 spo2: profile.spo2Readable ? observation.spo2.map { min(100, $0 + P.spo2NoiseSD * spo2Z) } : nil,
                 totalSleepMinutes: totalSleep,
                 remMinutes: min(max(0, observation.remMinutes + P.remNoiseSD * remZ), 0.4 * totalSleep),

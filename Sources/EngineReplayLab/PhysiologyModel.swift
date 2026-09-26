@@ -177,7 +177,7 @@ public enum PhysiologyModel {
         let complete = load.forcesWorn || data == .noiseOnly
         let watchMissing = plan.isWatchMissing && data != .noiseOnly
         // Apple 单持（车道 I Task 29）：WHOOP 的 SpO2 / 皮温缺失不适用（Apple 的缺失在 `AppleReadingModel` 里按机型与戴表另算）。
-        let whoopMissingApplies = data != .appleWatch
+        let whoopMissingApplies = !data.isAppleWatch
         // WHOOP 读数的系统差（`.whoopStep`）只进 WHOOP 读数；Apple 单持取潜在睡眠 RHR、不取整（设备偏移与噪声在 `AppleReadingModel`）。
         let whoopRHR = rhr + load.whoopRHROffset
         return NightObservation(
@@ -191,7 +191,7 @@ public enum PhysiologyModel {
             awakeMinutes: awake,
             respiratoryRate: respiratory,
             // WHOOP 读数的系统差（`.whoopStep`）只进读数，不进生理（阶段 7 Task 2）。
-            restingHeartRate: data == .appleWatch ? rhr : (data == .unroundedRHR ? whoopRHR : whoopRHR.rounded()),
+            restingHeartRate: data.isAppleWatch ? rhr : (data == .unroundedRHR ? whoopRHR : whoopRHR.rounded()),
             hrvRMSSD: exp(lnRMSSD),
             spo2: plan.isSpO2Missing && !complete && whoopMissingApplies ? nil : spo2,
             skinTemp: plan.isSkinTempMissing && !complete && whoopMissingApplies ? nil : skinTemp,

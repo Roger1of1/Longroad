@@ -42,7 +42,7 @@ public enum CovariateBuilder {
             phase = menstrualPhase(dayIndex: t, profile: profile)
         }
         let indicator = workdayIndicator(row: row, calendar: calendar)
-        guard let columns = regressionColumns(rows: rows, at: t) else {
+        guard let columns = regressionColumns(rows: rows, at: t, nightSource: profile.nightSource) else {
             return Regressors(values: [], columnMeans: [], columnVariances: [], isEstablished: false, indicator: indicator, phase: phase)
         }
         return Regressors(
@@ -185,29 +185,35 @@ public enum CovariateBuilder {
 
     // MARK: - 私有
 
+    /// 夜间设备为 Apple Watch 时（阶段 7 车道 I T33a）没有 strain 列：只有 z(TST_t)、bedtimeShift_t 两列，已建立只看这两列的历史。
     /// 三列的值与经验矩（阶段 7 Task 14，裁定 R-P7-23）。任一列的历史统计量未建立（strain 或 TST 的 60 日窗 < 14 个有效值或样本 SD
     /// 为 0、28 日窗入睡时刻 < 14）返回 nil——与 2.11.0 同样整条不入滤波（冷启动，规格 5.6）。已建立时恒返回三列，当夜缺的列为 nil、
     /// 不用 0 填：z(strain_{t−1}) 缺于 t = 0 或前一周期 strain 缺（含占位行）；z(TST_t) 缺于当夜 TST 缺；bedtimeShift_t 缺于当夜
     /// 入睡时刻缺。齐全的列与 2.11.0 的 z 与偏移逐位相同（同一历史、同一 `zMoments` / 同一环形中位与折叠）。
     private static func regressionColumns(
-        rows: [FeatureRow], at t: Int
+        rows: [FeatureRow], at t: Int, nightSource: NightSource
     ) -> (values: [Double?], means: [Double], variances: [Double])? {
         let window = EngineParameters.Covariates.zScoreWindowCycles
         let minimum = EngineParameters.Covariates.zScoreMinimumCount
 
         // 规格 5.3：z(Strain_{t−1})。当夜的劳损协变量是前一周期白天的 strain，
         // 统一走 Task 1 的单一事实来源 `precedingDaytimeStrain`（R-1-1）。
-        // 历史窗 rows[t−60..<t] 同样是前 60 个周期的 strain，所以这个值本身也在窗内。
-        let strainHistory = history(rows, before: t, window: window, \.strain)
-        guard let strainMoments = zMoments(history: strainHistory[...], minCount: minimum) else { return nil }
+        // 历史窗 rows[t−60..<t] 同样是前 60 个周期的 strain，所以这个值本身也在窗内。Apple Watch 没有这一列（T33a）。
+        let strainMoments: (mean: Double, sd: Double)?
+        switch nightSource {
+        case .whoop:
+            let strainHistory = history(rows, before: t, window: window, \.strain)
+            guard let moments = zMoments(history: strainHistory[...], minCount: minimum) else { return nil }
+            strainMoments = moments
+        case .appleWatch:
+            strainMoments = nil
+        }
         // 规格 5.3：z(TST_t)。当夜主睡眠时长对前 60 个周期 z 化；当夜不在窗内。
         let sleepHistory = history(rows, before: t, window: window, \.totalSleepTime)
         guard let sleepMoments = zMoments(history: sleepHistory[...], minCount: minimum) else { return nil }
         // 规格 5.3：bedtimeShift_t，小时，带符号；参照 = 28 日环形中位入睡时刻。
         guard let bedtime = bedtimeReference(rows: rows, at: t) else { return nil }
 
-        let strainZ = FeatureRow.precedingDaytimeStrain(rows: rows, at: t)
-            .flatMap { $0.isFinite ? ($0 - strainMoments.mean) / strainMoments.sd : nil }
         let sleepZ = rows[t].totalSleepTime
             .flatMap { $0.isFinite ? ($0 - sleepMoments.mean) / sleepMoments.sd : nil }
         let shift = rows[t].sleepOnset.map { shiftHours($0, offset: rows[t].timezoneOffset, median: bedtime.median) }
@@ -219,6 +225,11 @@ public enum CovariateBuilder {
         }
         guard let shiftMean = DeterministicStats.mean(deviations),
               let shiftVariance = sampleVariance(deviations, mean: shiftMean) else { return nil }
+        guard let strainMoments else {
+            return (values: [sleepZ, shift], means: [0, shiftMean], variances: [1, shiftVariance])
+        }
+        let strainZ = FeatureRow.precedingDaytimeStrain(rows: rows, at: t)
+            .flatMap { $0.isFinite ? ($0 - strainMoments.mean) / strainMoments.sd : nil }
         return (
             values: [strainZ, sleepZ, shift],
             means: [0, 0, shiftMean],

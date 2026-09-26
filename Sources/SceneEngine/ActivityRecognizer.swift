@@ -32,7 +32,7 @@ public enum ActivityRecognizer {
     /// `SceneConstants.Activity.Baseline.windowMinimumBuckets` 返回 nil。
     ///
     /// 日期窗口过滤（14 天 / 7 天、白天）由调用方做，本函数只对传入的桶取中位数；调用方逐级回退
-    /// 14 天 → 7 天 → WHOOP 睡眠 RHR + 8 bpm（本函数不知道回退链，只回答「这一批桶够不够」）。
+    /// 14 天 → 7 天 → 睡眠 RHR + 8 bpm（本函数不知道回退链，只回答「这一批桶够不够」）。
     public static func baseline(buckets: [ActivityBucket]) -> Double? {
         let resting = buckets.compactMap { bucket -> Double? in
             guard bucket.steps == 0, let heartRate = bucket.heartRate else { return nil }

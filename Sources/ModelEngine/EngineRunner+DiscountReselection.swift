@@ -32,7 +32,7 @@ extension EngineRunner {
                 }
                 guard let step = FeatureFilter.step(
                     &state, key: key, model: context.shadowModel(for: key, levelDiscount: shadows[index].levelDiscount),
-                    row: todayRow, regressors: regressors, cusumFrozen: cusumFrozen
+                    row: todayRow, regressors: regressors, cusumFrozen: cusumFrozen, nightSource: snapshot.profile.nightSource
                 ), finiteOutput(step: step, state: state, quantileByDF: &quantileByDF) != nil, isAdmissible(state) else { continue }
                 shadows[index].state = state
                 shadows[index].record(step.logPredictiveDensity)

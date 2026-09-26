@@ -109,6 +109,19 @@ public struct ReplayConfiguration: Sendable, Equatable {
         return configuration
     }()
 
+    /// 车道 I T33c 诊断（`--preset apple-ablation`，写第 25 节）：调参种子，WHOOP 口径与 Apple 口径的各消融（`AppleAblation`）各一对
+    /// 空跑与急性注入。引擎不改；看 Apple 的感染检出差距来自哪一样测量。
+    public static let appleAblation = ReplayConfiguration(
+        populationSeeds: tuningSeeds,
+        usersPerSeed: rf3.usersPerSeed,
+        dayRange: rf3.dayRange,
+        calibrationSimulations: rf3.calibrationSimulations,
+        scenarios: [.null, .acute] + AppleAblation.allCases.flatMap { ablation in
+            [ReplayScenario.apple(ablation, effects: .none), ReplayScenario.apple(ablation, effects: .acute)]
+        },
+        population: .phase7
+    )
+
     /// 缩小版（测试用）：阶段 7 人群，1 个种子 × 8 人 × 约 2.5 年 ≈ 20 人年，校准 500 条（R-2-4 的测试预算）。
     /// 8 人里有激素避孕与晚登记的用户（`HoldoutPresetTests` 钉住），缩小版覆盖得到阶段 7 的周期成分。
     public static let smoke = ReplayConfiguration(
