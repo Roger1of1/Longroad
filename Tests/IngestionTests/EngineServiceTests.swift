@@ -20,14 +20,18 @@ final class FakeEngineDriver: EngineDriving, Sendable {
     /// 审查第三步 S1：为 true 时全量重放交出请求的检查点（与 `advance` 同一种假状态：只有 lastDayIndex / lastCycleID）。
     /// 默认 false = 协议的默认实现（不交检查点），既有测试的调用记录与库里的行都不变。
     private let capturesCheckpoints: Bool
+    /// 阶段 7 Task 12：外壳的月经处理（`EngineService` 按它的相位规则决定锚点变化续不续跑）；缺省 `.production`。
+    let menstrual: MenstrualTuning
 
     init(
         capturesCheckpoints: Bool = false,
+        menstrual: MenstrualTuning = .production,
         outputFor: @escaping @Sendable (FeatureRow, Int) -> DailyEngineOutput = {
             EngineFixtures.output(cycleID: $0.cycleID, dayIndex: $1)
         }
     ) {
         self.capturesCheckpoints = capturesCheckpoints
+        self.menstrual = menstrual
         self.outputFor = outputFor
     }
 
@@ -35,11 +39,20 @@ final class FakeEngineDriver: EngineDriving, Sendable {
         rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?,
         memo: inout CalibrationMemo, capturingAt indices: Set<Int>
     ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput], checkpoints: [Int: EngineSnapshot]) {
-        let result = replay(rows: rows, profile: profile, seed: seed, anchor: anchor)
+        replay(rows: rows, profile: profile, seed: seed, anchor: anchor, cycle: nil, memo: &memo, capturingAt: indices)
+    }
+
+    /// 同上，快照与检查点都带上周期模型（锚定相位规则的 `EngineService` 拿它比锚点变化）。
+    func replay(
+        rows: [FeatureRow], profile: UserProfile, seed: UInt64, anchor: MenstrualAnchor?, cycle: CycleModel?,
+        memo: inout CalibrationMemo, capturingAt indices: Set<Int>
+    ) -> (snapshot: EngineSnapshot, outputs: [DailyEngineOutput], checkpoints: [Int: EngineSnapshot]) {
+        var result = replay(rows: rows, profile: profile, seed: seed, anchor: anchor)
+        result.snapshot.cycleModel = cycle
         guard capturesCheckpoints else { return (result.snapshot, result.outputs, [:]) }
         var checkpoints: [Int: EngineSnapshot] = [:]
         for index in indices where index >= 0 && index < rows.count - 1 {
-            var snapshot = EngineSnapshot.initial(profile: profile, seed: seed, anchor: anchor)
+            var snapshot = EngineSnapshot.initial(profile: profile, seed: seed, anchor: anchor, cycleModel: cycle)
             snapshot.lastDayIndex = index
             snapshot.lastCycleID = rows[index].cycleID
             checkpoints[index] = snapshot
@@ -464,7 +477,10 @@ struct EngineServiceTests {
         try await ingest(EngineFixtures.consecutiveDays(6), into: store)
         let clock = SteppingClock(now)
         let steps = BehaviorFinding(key: .steps, slopePerWeek: -300, probabilityDeclining: 0.97, cumulativeChange: -2_100, weeks: 8)
-        let engine = FakeEngineDriver { row, dayIndex in
+        // 月经周期变化只在锚定相位规则的外壳上触发续跑 / 重放（阶段 7 Task 12）；其余理由用生产外壳。
+        let menstrual = reason == .menstrualAnchorChanged
+            ? MenstrualTuning(phaseRule: .anchoredCycle, handling: .stratifiedR0) : MenstrualTuning.production
+        let engine = FakeEngineDriver(menstrual: menstrual) { row, dayIndex in
             EngineFixtures.output(
                 cycleID: row.cycleID, dayIndex: dayIndex,
                 behaviorFindings: dayIndex == 2 ? [steps] : [],
@@ -473,11 +489,11 @@ struct EngineServiceTests {
         }
         func service(
             profile: UserProfile? = nil, seed: UInt64? = nil, holidays: HolidayCalendar = .weekdayOnly, changes: [Date] = [],
-            anchor: MenstrualAnchor? = nil
+            cycle: CycleModel? = nil
         ) -> EngineService {
             EngineService(
                 store: store, profile: profile ?? self.profile, seed: seed ?? self.seed, now: { clock.tick() }, engine: engine,
-                anchorProvider: anchor.map { anchor in { @Sendable in anchor } }, holidays: { holidays }, hardwareChanges: { changes }
+                cycleProvider: cycle.map { cycle in { @Sendable in cycle } }, holidays: { holidays }, hardwareChanges: { changes }
             )
         }
         _ = try await service().run(upTo: CycleID("6"), forceReplay: false)
@@ -503,8 +519,8 @@ struct EngineServiceTests {
                 region: "CN", coveredYears: [2026], restDays: ["2026-09-03"], makeUpWorkdays: [], sources: []
             ))
         case .menstrualAnchorChanged:
-            // 阶段 7 Task 12：补登的起点落在第 0 夜，最早受影响夜 = 第 0 行，没有更早的检查点 → 全量重放、全部天重写。
-            changed = service(anchor: MenstrualAnchor(periodStarts: [EngineFixtures.date(day: 0)], cycleLengthDays: 28))
+            // 阶段 7 Task 12（锚定相位规则的外壳）：补登的起点落在第 0 夜，最早受影响夜 = 第 0 行，没有更早的检查点 → 全量重放、全部天重写。
+            changed = service(cycle: CycleModel(periodStarts: [EngineFixtures.date(day: 0)], fallbackCycleLengthDays: 28))
         case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed:
             Issue.record("不是语义性重放的理由")
             return

@@ -104,7 +104,8 @@ import VitalsCore
 /// `CycleModel`；旧的 `anchorProvider` 给的 `MenstrualAnchor` 按 `CycleModel(legacy:)` 收进来）。周期模型按引擎外壳的相位规则
 ///（`engine.menstrual.phaseRule`）进标签序列器（LUTEAL）与快照：旧规则写 `snapshot.anchor`（`legacyAnchor`），锚定规则写 `snapshot.cycleModel`。
 ///
-/// **锚点变化从检查点续跑**（缺陷 10；之前是「写进快照、只推进新行」，晚登记月经的女性增量 ≠ 全量）：模型与快照里的不同时，
+/// **锚点变化从检查点续跑**（锚定相位规则，`engine.menstrual.phaseRule == .anchoredCycle`；缺陷 10：之前是「写进快照、只推进新行」，
+/// 晚登记月经的女性增量 ≠ 全量——旧规则（T12 未采纳时的生产）仍是这样，检查点照旧要求锚点相等）：模型与快照里的不同时，
 /// 最早受影响的夜 d = 两者最早不同的输入日（`CycleModel.earliestDifference`：只在一边出现的最早起点或区间开始；档案周期长或读没读到区间不同则从头）
 /// 所在的第一行（`earliestAffectedDay`）。相位只看不晚于当夜的起点与区间（as-of，R-P7-M1），所以 d 之前的每一夜两边的输入逐位相同。
 /// - d 落在已处理过的行里（≤ 上次的 `lastDayIndex`）→ 与观测变化的最早行（`earliestChange` 所在的行）取小，按「从检查点续跑」一节选
@@ -887,10 +888,12 @@ public actor EngineService: EngineRunning {
             logger.notice("假日表与上次运行用的不同（或没有记录），全量重放")
             return .replay(reason: .holidayTableChanged, previousLastDayIndex: snapshot.lastDayIndex)
         }
-        // 月经周期（阶段 7 Task 12，R-P7-21）：新模型与快照里的在已处理过的夜上最早从哪一行起给出不同的输入。
-        let cycleChangeRow = Self.earliestAffectedDay(
-            old: Self.storedCycle(snapshot), new: cycle, rows: history, through: snapshot.lastDayIndex
-        )
+        // 月经周期（阶段 7 Task 12，R-P7-21）：新模型与快照里的在已处理过的夜上最早从哪一行起给出不同的输入。只在锚定相位规则下续跑：
+        // 旧规则（T12 未采纳时的生产）保持 2.12.0 的行为——锚点变化写进快照、只推进新行（记录在案的例外，缺陷 10）。
+        let resumesOnCycleChange = engine.menstrual.phaseRule == .anchoredCycle
+        let cycleChangeRow = resumesOnCycleChange
+            ? Self.earliestAffectedDay(old: Self.storedCycle(snapshot), new: cycle, rows: history, through: snapshot.lastDayIndex)
+            : nil
         let observationRow = Self.observationChangeRow(earliestChange, rows: rows)
         // 前置条件 (iii)：调用方发现历史观测变了。观测的最早行拿不准（nil）就不能续跑；周期的变化只会让起点更早。
         if forceReplay {
@@ -981,8 +984,11 @@ public actor EngineService: EngineRunning {
                   saved.lastCycleID == rows[candidate.index].cycleID,
                   saved.engineVersion == ModelEngine.version,
                   saved.profile == profile, saved.seed == seed,
-                  // 月经周期（R-P7-21）：检查点处理过的夜上，它的模型与新模型没有不同的输入（锚点不必相等）。
-                  Self.earliestAffectedDay(old: Self.storedCycle(saved), new: cycle, rows: rows, through: candidate.index) == nil,
+                  // 月经周期（R-P7-21）：锚定规则下，检查点处理过的夜上它的模型与新模型没有不同的输入（锚点不必相等）；
+                  // 旧规则照旧要求锚点相等。
+                  engine.menstrual.phaseRule == .anchoredCycle
+                      ? Self.earliestAffectedDay(old: Self.storedCycle(saved), new: cycle, rows: rows, through: candidate.index) == nil
+                      : Self.storedCycle(saved) == cycle,
                   saved.calibrationSimulations == engine.calibrationSimulations,
                   (saved.hardwareChangeDays ?? []) == Self.hardwareChangeDays(in: rows, through: candidate.index),
                   checkpoint.rowsDigest == digests[candidate.index] else {
