@@ -153,7 +153,7 @@ struct EngineParametersTests {
         #expect(P.SWC.kiviniemiWindowCycles == 10)
         #expect(P.SWC.kiviniemiSDMultiplier == 1)
         #expect(P.SWC.kiviniemiDeclineDays == 2)
-        #expect(P.SWC.excludedLabels == [.exogenous, .travel, .transientImmune])
+        #expect(P.SWC.excludedLabels == [.exogenous, .travel, .transientImmune, .altitude, .feelingUnwell])
         // 规格 5.5：TRAINING / LATE / WEEKEND 不在剔除之列
         #expect(P.SWC.excludedLabels.isDisjoint(with: [.training, .late, .weekend]))
     }
@@ -175,7 +175,7 @@ struct EngineParametersTests {
     func acuteRules() {
         #expect(P.AcuteRules.contextThresholdMultiplier == 1.5)
         // 阶段 3 Task 2（2.1.0）：LUTEAL 追加进 R0 集合（裁定，规格 7.1 只列前四个）。
-        #expect(P.AcuteRules.contextLabels == [.travel, .training, .late, .weekend, .luteal])
+        #expect(P.AcuteRules.contextLabels == [.travel, .training, .late, .weekend, .luteal, .altitude, .clockShift])
         #expect(P.AcuteRules.rhrZTrigger == 2)
         #expect(P.AcuteRules.lnRMSSDZTrigger == -2)
         #expect(P.AcuteRules.exogenousRespiratoryZCeiling == 1.5)
@@ -286,6 +286,6 @@ struct EngineParametersTests {
         // 阶段 7 Task 16，裁定 R-P7-26：坡度档滞回（SWC 状态新增持续带位置，输出新增 sustainedBand）→ 2.13.0（按合入先后，R-P7-H6）。
         // 阶段 7 车道 I T33a：`UserProfile.nightSource`，Apple Watch 档案的回归块两列、不用慢波 HRV 规则（WHOOP 逐位不变）→ 2.14.0。
         // 阶段 7 Task 11 第四轮（裁定 R-P7-C12、C13）：急性层采纳 A3 的 4-01（逐通道下限 + z 基 R1 判据）→ 2.15.0（Mac 分支上原标 2.14.0，按合入先后顺延）。
-        #expect(ModelEngine.version == "2.15.0")
+        #expect(ModelEngine.version == "2.16.0")
     }
 }

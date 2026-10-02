@@ -18,11 +18,14 @@ public struct RecoveryRecord: Sendable, Codable, Equatable {
     /// 皮肤温度绝对值，摄氏度。不是相对基线的偏差。
     public let skinTempCelsius: Double?
     public let updatedAt: Date
+    /// 只有 SDNN 的 Apple Watch（Series 8–11 / Ultra 1–3、SE）那一夜的 SDNN，毫秒（阶段 7 车道 I T38 第二部分）：`AppleNightAssembler`
+    /// 只在这台表从没写过 RMSSD 时填，引擎只让它进坡度（SWC 带）。WHOOP 与写 RMSSD 的表恒 nil——合成编码缺键，WHOOP 的记录逐字节不变。
+    public let hrvSDNN: Double?
 
     public init(
         cycleID: CycleID, sleepID: SleepID, scoreState: ScoreState,
         userCalibrating: Bool, restingHeartRate: Double?, hrvRMSSD: Double?,
-        spo2Percentage: Double?, skinTempCelsius: Double?, updatedAt: Date
+        spo2Percentage: Double?, skinTempCelsius: Double?, updatedAt: Date, hrvSDNN: Double? = nil
     ) {
         self.cycleID = cycleID
         self.sleepID = sleepID
@@ -33,6 +36,7 @@ public struct RecoveryRecord: Sendable, Codable, Equatable {
         self.spo2Percentage = spo2Percentage
         self.skinTempCelsius = skinTempCelsius
         self.updatedAt = updatedAt
+        self.hrvSDNN = hrvSDNN
     }
 
     /// 规格 5.7：只有 SCORED 才入模。校准期仍入模但降权。

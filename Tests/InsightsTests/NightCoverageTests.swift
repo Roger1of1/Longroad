@@ -87,6 +87,26 @@ struct NightCoverageTests {
         #expect(quality(Self.row(slowWaveMinutes: 10)) == .reduced)
     }
 
+    @Test("覆盖（车道 I T38 第二部分）：只有 SDNN 的表的夜 HRV 在场、质量恒 reduced；两种都没有照样 missing")
+    func sdnnOnlyIsReduced() {
+        func sdnnRow(lnSDNN: Double?, isScored: Bool = true) -> FeatureRow {
+            let row = Self.row(lnRMSSD: nil, isScored: isScored)
+            return FeatureRow(
+                cycleID: CycleID("aw-2026-09-26"), cycleStart: row.cycleStart, timezoneOffset: 0, labels: [], lnRMSSD: nil,
+                sleepRHR: row.sleepRHR, spo2: row.spo2, skinTemp: row.skinTemp, isCalibrating: false, isScored: isScored,
+                totalSleepTime: row.totalSleepTime, remTime: row.remTime, slowWaveTime: row.slowWaveTime,
+                respiratoryRate: row.respiratoryRate, sleepOnset: row.sleepOnset, sleepEnd: row.sleepEnd, strain: nil,
+                steps: row.steps, walkingSpeed: row.walkingSpeed, vo2Max: nil, standHours: row.standHours, lnSDNN: lnSDNN
+            )
+        }
+        let sdnn = NightCoverageAssessor.assess(row: sdnnRow(lnSDNN: 3.9), mainSleep: Self.sleep, recoveryScored: true, apple: nil)
+        #expect(sdnn.hrvQuality == .reduced && sdnn.channelsPresent.contains(.hrv))
+        let none = NightCoverageAssessor.assess(row: sdnnRow(lnSDNN: nil), mainSleep: Self.sleep, recoveryScored: true, apple: nil)
+        #expect(none.hrvQuality == .missing && !none.channelsPresent.contains(.hrv))
+        let unscored = NightCoverageAssessor.assess(row: sdnnRow(lnSDNN: 3.9, isScored: false), mainSleep: Self.sleep, recoveryScored: false, apple: nil)
+        #expect(unscored.hrvQuality == .missing)
+    }
+
     @Test("覆盖：桶 119 → watchWearAdequate false，120 → true；佩戴时长 = 桶 × 5 / 60")
     func wearBucketBoundary() {
         let low = NightCoverageAssessor.assess(row: Self.row(), mainSleep: Self.sleep, recoveryScored: true, apple: Self.apple(buckets: 119))

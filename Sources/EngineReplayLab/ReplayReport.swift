@@ -88,6 +88,35 @@ public enum ReplayReport {
         case p7Associations
         /// 第 28 节的留出子表（`--preset holdout --associations`）。
         case p7AssociationsHoldout
+        /// 第 29 节（车道 I T38，预注册见车道 I 计划 T38 节）：只有 SDNN 的表的坡度变体，AN 表——调参种子；`--preset apple-slope`。
+        case p7AppleSlope
+        /// 第 29 节的留出种子子表；`--preset apple-slope-holdout`。
+        case p7AppleSlopeHoldout
+        /// 第 30 节（阶段 7 Task 21，执行口径见计划 T21、裁定 R-P7-E45）：「有点不对劲」的 Y 表——调参种子；`--off-signal`。
+        case p7OffSignal
+        /// 第 30 节的留出子表（`--preset holdout --off-signal`）。
+        case p7OffSignalHoldout
+        /// 第 21 节 21.Q（阶段 7 Task 12 第二次预注册，裁定 R-P7-M13）：读得到健康 app 记录的 Q1–Q4 × 两档记录比例，选择种子上选、确认种子上确认；
+        /// `--menstrual-grid-2`。
+        case p7MenstrualRecords
+        /// 第 31 节（阶段 7 Task 15，执行口径见计划 T15、裁定 R-P7-H8）：W2 表——调参种子；`--labels`。
+        case p7Labels
+        /// 第 31 节的留出子表（`--labels --preset holdout`）。
+        case p7LabelsHoldout
+        /// 第 30b 节（阶段 7 Task 21 第二次口径，裁定 R-P7-E46）：「有点不对劲」的 Y3 / Y4——调参种子；`--off-signal-2`。
+        case p7OffSignal2
+        /// 第 30b 节的留出种子子表（`--off-signal-2 --preset holdout`）。
+        case p7OffSignal2Holdout
+        /// 第 30b 节的新种子子表（`--off-signal-2 --preset fresh`，种子 20261001–03）。
+        case p7OffSignal2Fresh
+        /// 第 32 节（阶段 7 Task 17，执行口径见计划 T17、裁定 R-P7-H9）：长期层推断的 AC 表——调参种子；`--long-term-inference`。
+        case p7LongTermInference
+        /// 第 32 节的留出子表（`--long-term-inference --preset holdout --selected C<n>`）。
+        case p7LongTermInferenceHoldout
+        /// 第 33 节（阶段 7 Task 13，执行口径见计划 T13、裁定 R-P7-H10）：白天零步心率作门的第三通道，X2 / X3 表——调参种子；`--daytime-gate`。
+        case p7DaytimeGate
+        /// 第 33 节的留出子表（`--daytime-gate --preset holdout`）。
+        case p7DaytimeGateHoldout
 
         public var beginMarker: String {
             switch self {
@@ -125,6 +154,20 @@ public enum ReplayReport {
             case .p7MenstrualGrid: "<!-- replay-results-p7-12-grid:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7Associations: "<!-- replay-results-p7-25:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AssociationsHoldout: "<!-- replay-results-p7-25-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleSlope: "<!-- replay-results-p7-38:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleSlopeHoldout: "<!-- replay-results-p7-38-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7OffSignal: "<!-- replay-results-p7-21:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7OffSignalHoldout: "<!-- replay-results-p7-21-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7MenstrualRecords: "<!-- replay-results-p7-12-q:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7Labels: "<!-- replay-results-p7-15:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7LabelsHoldout: "<!-- replay-results-p7-15-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7OffSignal2: "<!-- replay-results-p7-21b:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7OffSignal2Holdout: "<!-- replay-results-p7-21b-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7OffSignal2Fresh: "<!-- replay-results-p7-21b-fresh:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7LongTermInference: "<!-- replay-results-p7-17:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7LongTermInferenceHoldout: "<!-- replay-results-p7-17-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7DaytimeGate: "<!-- replay-results-p7-13:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7DaytimeGateHoldout: "<!-- replay-results-p7-13-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -164,6 +207,20 @@ public enum ReplayReport {
             case .p7MenstrualGrid: "<!-- replay-results-p7-12-grid:end -->"
             case .p7Associations: "<!-- replay-results-p7-25:end -->"
             case .p7AssociationsHoldout: "<!-- replay-results-p7-25-holdout:end -->"
+            case .p7AppleSlope: "<!-- replay-results-p7-38:end -->"
+            case .p7AppleSlopeHoldout: "<!-- replay-results-p7-38-holdout:end -->"
+            case .p7OffSignal: "<!-- replay-results-p7-21:end -->"
+            case .p7OffSignalHoldout: "<!-- replay-results-p7-21-holdout:end -->"
+            case .p7MenstrualRecords: "<!-- replay-results-p7-12-q:end -->"
+            case .p7Labels: "<!-- replay-results-p7-15:end -->"
+            case .p7LabelsHoldout: "<!-- replay-results-p7-15-holdout:end -->"
+            case .p7OffSignal2: "<!-- replay-results-p7-21b:end -->"
+            case .p7OffSignal2Holdout: "<!-- replay-results-p7-21b-holdout:end -->"
+            case .p7OffSignal2Fresh: "<!-- replay-results-p7-21b-fresh:end -->"
+            case .p7LongTermInference: "<!-- replay-results-p7-17:end -->"
+            case .p7LongTermInferenceHoldout: "<!-- replay-results-p7-17-holdout:end -->"
+            case .p7DaytimeGate: "<!-- replay-results-p7-13:end -->"
+            case .p7DaytimeGateHoldout: "<!-- replay-results-p7-13-holdout:end -->"
             }
         }
 
@@ -207,6 +264,20 @@ public enum ReplayReport {
             case .p7MenstrualGrid: "21.G."
             case .p7Associations: "28."
             case .p7AssociationsHoldout: "28h."
+            case .p7AppleSlope: "29."
+            case .p7AppleSlopeHoldout: "29h."
+            case .p7OffSignal: "30."
+            case .p7OffSignalHoldout: "30h."
+            case .p7MenstrualRecords: "21.Q."
+            case .p7Labels: "31."
+            case .p7LabelsHoldout: "31h."
+            case .p7OffSignal2: "30b."
+            case .p7OffSignal2Holdout: "30bh."
+            case .p7OffSignal2Fresh: "30bf."
+            case .p7LongTermInference: "32."
+            case .p7LongTermInferenceHoldout: "32h."
+            case .p7DaytimeGate: "33."
+            case .p7DaytimeGateHoldout: "33h."
             }
         }
     }

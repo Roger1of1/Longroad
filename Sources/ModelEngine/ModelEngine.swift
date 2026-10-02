@@ -178,5 +178,12 @@ public enum ModelEngine {
     /// 2.83 → 2.25（调参 / 留出 / 新种子），感染检出 379 → 388 / 393 → 386 / 378 → 379 簇，无意义推送 5.44 → 4.90 / 5.68 → 5.17 /
     /// 5.12 → 4.58，长期层 ≤ 0.52，数值失效 0。急性层的 z 与 R1 判定变了，经 EXOGENOUS 标签与确认层的冻结信号牵到 DLM，故升 minor、全量重放一次。
     /// `AcuteTuning.legacy` 与 2.14.0（T33a）逐位相同（`AcuteTuningParityTests`）。
-    public static let version = "2.15.0"
+    ///
+    /// 2.16.0（2026-09-26，阶段 7 车道 I T38 第二部分，预注册见车道 I 计划 T38、回放第 29 节 AN 表）：只有 SDNN 的 Apple Watch
+    ///（Series 8–11 / Ultra 1–3、SE，按「这台表从没写过 RMSSD」判）的坡度。`FeatureRow.lnSDNN`（`RecoveryRecord.hrvSDNN`，只在打分夜、
+    /// 样本数 ≥ 1）**只进 SWC 带**：带的建立与重算、7 日均值、逐日与持续带位置在没有 ln rMSSD 时读它，带里是它时半宽下限 0.20
+    ///（`EngineParameters.SWC.sdnnMinimumHalfWidth`）；主滤波、长期层、急性层、确认层与 Kiviniemi 不读。预注册选中 f 0.20 · g 1：
+    /// 与 WHOOP 同档的覆盖 0% → 52%（调参）/ 53%（留出），反向、翻档、空跑 Care 三条约束两组种子都过（Linux 预览数字，正式以 macOS 为准）。
+    /// WHOOP 与写 RMSSD 的表的行没有 `lnSDNN`，输出、编码与行摘要逐字节不变；只有 SDNN 的表的用户输出变了（从朦胧变成有坡度档），故升 minor。
+    public static let version = "2.16.0"
 }

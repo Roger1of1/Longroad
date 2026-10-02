@@ -52,6 +52,10 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     /// 的顺序。这些特征的 `features` 照常输出，但水平是从先验重新学起的，消费方应按「校准中」对待；长期层期间不评估它们。
     /// 没有时为 nil（合成编码对 nil 不写键，正常日子的 JSON 与 2.8.0 同形）；2.9.0 之前落库的 engineRun 没有这个键，解出 nil。
     public let recalibratingFeatures: [FeatureKey]?
+    /// 只输出的辅助通道 z（阶段 7 Task 13，裁定 R-P7-38）：目前只有夜前白天零步心率（`AuxiliaryChannel.daytimeRestingHeartRate`，
+    /// 同急性层的滞后窗与刻度、下限 1.5 bpm）。只确认——不进任何决定（门的变体除外）；给「有点不对劲」与详情层读。
+    /// 没有时为 nil（合成编码不写键：WHOOP 单持、手表不记白天心率的日子与 2.16.0 同形；旧 JSON 解出 nil）。
+    public let baselineAuxiliaryZ: [AuxiliaryChannel: Double]?
 
     public init(
         cycleID: CycleID,
@@ -74,7 +78,8 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         behaviorFindings: [BehaviorFinding],
         degradations: [Degradation],
         discountReselection: DiscountReselection? = nil,
-        recalibratingFeatures: [FeatureKey]? = nil
+        recalibratingFeatures: [FeatureKey]? = nil,
+        baselineAuxiliaryZ: [AuxiliaryChannel: Double]? = nil
     ) {
         self.cycleID = cycleID
         self.dayIndex = dayIndex
@@ -97,6 +102,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
         self.degradations = degradations
         self.discountReselection = discountReselection
         self.recalibratingFeatures = recalibratingFeatures
+        self.baselineAuxiliaryZ = baselineAuxiliaryZ
     }
 }
 
@@ -132,5 +138,6 @@ extension DailyEngineOutput {
         degradations = try container.decode([Degradation].self, forKey: .degradations)
         discountReselection = try container.decodeIfPresent(DiscountReselection.self, forKey: .discountReselection)
         recalibratingFeatures = try container.decodeIfPresent([FeatureKey].self, forKey: .recalibratingFeatures)
+        baselineAuxiliaryZ = try container.decodeIfPresent([AuxiliaryChannel: Double].self, forKey: .baselineAuxiliaryZ)
     }
 }

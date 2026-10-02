@@ -10,7 +10,8 @@ extension EngineParameters.Baseline {
     /// EXOGENOUS / TRANSIENT_IMMUNE 是急性层自己判定过的异常夜，进窗会抬高中位数；
     /// TRAVEL 按骨架 R-7-1 一并剔除——旅行后 RHR/HRV 偏离可持续 4–12 天（规格 16.16），进窗同样抬高基线。
     /// TRAINING / LATE / WEEKEND 不剔除：它们归 R0 调阈，且剔除会让规律训练者的窗口常年不足。录入 2026-09-18。
-    public static let excludedLabels: Set<ContextLabel> = [.exogenous, .transientImmune, .travel]
+    /// 阶段 7 Task 15（R-P7-24、R-P7-25）：ALTITUDE 与 FEELING_UNWELL 一并剔除；CLOCK_SHIFT 轻度、不剔除。
+    public static let excludedLabels: Set<ContextLabel> = [.exogenous, .transientImmune, .travel, .altitude, .feelingUnwell]
 
     /// 皮温 60 日滚动中位数（去趋势用）各自最少的有效值个数。
     /// 裁定值，规格未给：骨架 R-7-2「皮温趋势各需 ≥14 个有效值」。60 个下标里 14 个有效值约 23%，

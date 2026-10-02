@@ -68,7 +68,8 @@ public enum AppleRecordAssembler {
                 standHours: observation.standHours,
                 heartSampleCount: 120 * ((daytime?.hasHeartRate(day: night) ?? true) ? 1 : 0),
                 fetchedAt: cycleEnd.addingTimeInterval(3_600),
-                restingHeartRate: daytime?.appleRestingHeartRate(day: night)
+                restingHeartRate: daytime?.appleRestingHeartRate(day: night),
+                zeroStepHeartRate: daytime?.zeroStepHeartRate(day: night)
             )
         }
         let records = SyntheticRecords(

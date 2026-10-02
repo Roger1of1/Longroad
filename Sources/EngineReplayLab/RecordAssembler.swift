@@ -109,7 +109,9 @@ public enum RecordAssembler {
                     (data == .legacyAppleWindows ? Array(coveredDays) : [night]).filter(model.hasHeartRate(day:)).count
                 } ?? covered.count),
                 fetchedAt: cycleEnd.addingTimeInterval(3_600),
-                restingHeartRate: daytime?.appleRestingHeartRate(day: night)
+                restingHeartRate: daytime?.appleRestingHeartRate(day: night),
+                // 阶段 7 Task 13：白天零步心率进 Apple 日聚合（生产的 `HealthKitSource` 同一字段），建行时成为下一行的夜前白天值。
+                zeroStepHeartRate: daytime?.zeroStepHeartRate(day: night)
             )
             if daytime != nil || cardio != nil {
                 appleDays[cycleID] = SyntheticAppleDay(

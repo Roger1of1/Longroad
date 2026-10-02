@@ -25,6 +25,10 @@ import VitalsCore
 ///   阶段 7 Task 12（R-P7-17）：传入 `cycle`（锚定相位规则）时改由 `cycle.phase(atNight:)` 判——黄体窗 = 预测下次前 13 夜与超期第 1–7 天，
 ///   未知与门控的夜不打；`cycle` 非 nil 时 `anchor` 不看。
 ///
+/// - CLOCK_SHIFT（阶段 7 Task 15）：`clockShift` 为 true 时按 `ClockShiftCountdown` 打（偏移差恰为 ±1 小时起 3 夜，与 TRAVEL 互斥）。
+/// - FEELING_UNWELL（阶段 7 Task 15）：`unwellTags` 覆盖这一夜的锚点日（`UserStateTag.covers`，进行中的标签按 `today` 与 14 天收）时加。
+/// - ALTITUDE 不在这里：它要在贴好其它标签的行上算基线，见 `AltitudeDetector`。
+///
 /// 占位行（`FeatureRow.missing`）在返回值里没有键。
 public enum ContextLabelSequencer {
 
@@ -47,11 +51,14 @@ public enum ContextLabelSequencer {
         rows: [FeatureRow],
         anchor: MenstrualAnchor? = nil,
         cycle: CycleModel? = nil,
-        holidays: HolidayCalendar = .weekdayOnly
+        holidays: HolidayCalendar = .weekdayOnly,
+        clockShift: Bool = false,
+        unwellTags: [UserStateTag] = [],
+        today: Date? = nil
     ) -> [CycleID: Set<ContextLabel>] {
         labels(
             cycles: cycles, mainSleeps: MainSleepIndex(sleeps: sleeps), recoveries: recoveries,
-            rows: rows, anchor: anchor, cycle: cycle, holidays: holidays
+            rows: rows, anchor: anchor, cycle: cycle, holidays: holidays, clockShift: clockShift, unwellTags: unwellTags, today: today
         )
     }
 
@@ -63,7 +70,10 @@ public enum ContextLabelSequencer {
         rows: [FeatureRow],
         anchor: MenstrualAnchor? = nil,
         cycle cycleModel: CycleModel? = nil,
-        holidays: HolidayCalendar = .weekdayOnly
+        holidays: HolidayCalendar = .weekdayOnly,
+        clockShift: Bool = false,
+        unwellTags: [UserStateTag] = [],
+        today: Date? = nil
     ) -> [CycleID: Set<ContextLabel>] {
         let cyclesByID = Dictionary(
             cycles.map { ($0.cycleID, $0) },
@@ -71,6 +81,7 @@ public enum ContextLabelSequencer {
         )
         var result: [CycleID: Set<ContextLabel>] = [:]
         var travel = TravelCountdown()
+        var clockShifts = ClockShiftCountdown()
         // 偏移通常只有一两个取值，日历按偏移记一份（逐位相同，见 `DeterministicCalendarCache`）。
         var calendars = DeterministicCalendarCache()
 
@@ -78,10 +89,12 @@ public enum ContextLabelSequencer {
             guard let cycle = cyclesByID[row.cycleID] else {
                 // 占位行：没有观测也没有标签，但旅行余量照样过一天。
                 travel.advancePlaceholderRow()
+                clockShifts.advancePlaceholderRow()
                 continue
             }
             let previousCycle: CycleRecord? = t >= 1 ? cyclesByID[rows[t - 1].cycleID] : nil
             let activeTravelDays = travel.advanceRealRow(timezoneOffset: cycle.timezoneOffset)
+            let activeClockShiftNights = clockShifts.advanceRealRow(timezoneOffset: cycle.timezoneOffset)
             let recovery = recoveries[cycle.cycleID]
             // 行里没有入睡时刻（配不到主睡眠，或 sleepID 不一致被置 nil）时不给 LATE 任何依据，与行保持一致。
             let mainSleep = row.sleepOnset == nil
@@ -99,7 +112,8 @@ public enum ContextLabelSequencer {
                 medianSleepOnsetSecondsOfDay: medianSleepOnset(rows: rows, at: t),
                 activeTravelDaysRemaining: activeTravelDays,
                 calendar: calendar,
-                nextDayIsRestDay: isRestDay(dayAfter: anchorDate, holidays: holidays, calendar: calendar)
+                nextDayIsRestDay: isRestDay(dayAfter: anchorDate, holidays: holidays, calendar: calendar),
+                activeClockShiftNightsRemaining: clockShift ? activeClockShiftNights : nil
             )
             var labels = ContextLabeler.labels(inputs)
             if let cycleModel {
@@ -108,6 +122,9 @@ public enum ContextLabelSequencer {
                 }
             } else if let anchor, anchor.isLuteal(at: anchorDate) {
                 labels.insert(.luteal)
+            }
+            if unwellTags.contains(where: { $0.covers(anchorDate, today: today ?? .distantFuture, calendar: calendar) }) {
+                labels.insert(.feelingUnwell)
             }
             result[cycle.cycleID] = labels
         }

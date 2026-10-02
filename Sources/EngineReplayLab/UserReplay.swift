@@ -22,33 +22,55 @@ public enum UserReplay {
     }
 
     /// 建一次无标签行与主睡眠索引，按锚点贴标签（阶段 7 的逐日锚点每换一次锚点重贴一次，走同一个生产序列器）。
+    /// 阶段 7 Task 15：`clockShift` 交给序列器打 CLOCK_SHIFT；`unwellNights`（生活计划夜）上的行加 FEELING_UNWELL——实验室的标签按夜给
+    ///（`UnwellTagBehavior`），不经 `UserStateTag` 的日期换算（那一步由序列器的单元测试钉住）。ALTITUDE 不在这里（`AltitudeDetector`）。
     struct RowLabeler {
         let records: SyntheticRecords
         let mainSleeps: MainSleepIndex
         let unlabeled: [FeatureRow]
+        let clockShift: Bool
+        let unwellRows: Set<Int>
 
-        init(records: SyntheticRecords) {
+        init(records: SyntheticRecords, clockShift: Bool = false, unwellNights: Set<Int> = []) {
             self.records = records
-            mainSleeps = MainSleepIndex(sleeps: records.sleeps)
-            unlabeled = FeatureRowBuilder.rows(
+            let mainSleeps = MainSleepIndex(sleeps: records.sleeps)
+            let unlabeled = FeatureRowBuilder.rows(
                 cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries,
                 appleDailies: records.appleDailies, labels: [:]
             )
+            self.mainSleeps = mainSleeps
+            self.unlabeled = unlabeled
+            self.clockShift = clockShift
+            let nightOfRow = UserReplay.nights(rows: unlabeled, records: records)
+            // 只给真实周期加（占位行没有观测也没有标签，与序列器一致）。
+            unwellRows = unwellNights.isEmpty
+                ? []
+                : Set(unlabeled.indices.filter { unwellNights.contains(nightOfRow[$0]) && records.nightByCycle[unlabeled[$0].cycleID] != nil })
         }
 
         func rows(anchor: MenstrualAnchor?) -> [FeatureRow] {
             let labels = ContextLabelSequencer.labels(
-                cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries, rows: unlabeled, anchor: anchor
+                cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries, rows: unlabeled, anchor: anchor,
+                clockShift: clockShift
             )
-            return unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
+            return decorated(labels)
         }
 
         /// 锚定相位规则（阶段 7 Task 12）：LUTEAL 按周期模型打（`ContextLabelSequencer` 的 `cycle:`）。
         func rows(cycle: CycleModel?) -> [FeatureRow] {
             let labels = ContextLabelSequencer.labels(
-                cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries, rows: unlabeled, cycle: cycle
+                cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries, rows: unlabeled, cycle: cycle,
+                clockShift: clockShift
             )
-            return unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
+            return decorated(labels)
+        }
+
+        private func decorated(_ labels: [CycleID: Set<ContextLabel>]) -> [FeatureRow] {
+            unlabeled.enumerated().map { index, row in
+                var added = labels[row.cycleID] ?? []
+                if unwellRows.contains(index) { added.insert(.feelingUnwell) }
+                return row.adding(labels: added)
+            }
         }
     }
 
@@ -107,7 +129,10 @@ public enum UserReplay {
         anchors: AnchorSchedule? = nil,
         tuning: AcuteTuning? = nil,
         menstrual: MenstrualTuning? = nil,
-        reproductiveStatus: ReproductiveStatusCoverage = .unavailable
+        reproductiveStatus: ReproductiveStatusCoverage = .unavailable,
+        labels labelSettings: LabelSettings = .legacy,
+        unwellTags: [UnwellTag] = [],
+        longTermInference: LongTermInferenceSettings = .production
     ) -> UserRunTrace {
         let observations = PhysiologyModel.observe(user: user, effects: effects, data: scenario.data)
         // 阶段 7 人群：白天零步心率与心肺通道只写进 Apple 记录的非引擎字段（Apple 日间 RHR、心率桶、`SyntheticAppleDay`），引擎输入不变。
@@ -116,14 +141,25 @@ public enum UserReplay {
             : nil
         let cardio = daytime.map { CardioChannels.generate(user: user, observations: observations, effects: effects, daytime: $0) }
         // Apple 单持（车道 I Task 29）：夜间读数换成 Apple Watch 的，记录经生产的 `AppleNightAssembler` 合成；其余口径照旧。
-        let records = scenario.data.isAppleWatch
+        let appleAssembly = scenario.data.isAppleWatch
             ? AppleRecordAssembler.assemble(
                 user: user, observations: observations, effects: effects, daytime: daytime,
                 ablation: scenario.data.appleAblation ?? .baseline
-            ).records
-            : RecordAssembler.assemble(user: user, observations: observations, data: scenario.data, daytime: daytime, cardio: cardio)
+            )
+            : nil
+        let records = appleAssembly?.records
+            ?? RecordAssembler.assemble(user: user, observations: observations, data: scenario.data, daytime: daytime, cardio: cardio)
+        // 车道 I T38：Apple 口径每行的 SDNN 读数（按周期号找生活计划夜；占位行没有）。引擎不读，只记进轨迹。
+        func sdnnReading(cycleID: CycleID) -> AppleNightReading? {
+            guard let assembly = appleAssembly, let night = records.nightByCycle[cycleID],
+                  assembly.readings.indices.contains(night) else { return nil }
+            return assembly.readings[night]
+        }
         let schedule = anchors ?? user.anchorSchedule
-        let labeler = RowLabeler(records: records)
+        let labeler = RowLabeler(
+            records: records, clockShift: labelSettings.clockShift,
+            unwellNights: labelSettings.feelingUnwell ? Set(unwellTags.flatMap { Array($0.nights) }) : []
+        )
         // 行与生活计划夜的对应、Apple 窗覆盖的白天只看周期号，与标签无关：按无标签行算一次。
         let nightOfRow = nights(rows: labeler.unlabeled, records: records)
         let spans = daytimeSpans(rows: labeler.unlabeled, records: records, data: scenario.data)
@@ -140,11 +176,28 @@ public enum UserReplay {
         }
         var currentAnchor = anchored ? nil : anchor(atRow: 0)
         var currentCycle = anchored ? cycle(atRow: 0) : nil
-        var rows = anchored ? labeler.rows(cycle: currentCycle) : labeler.rows(anchor: currentAnchor)
+        // 序列器贴好的行（不含 ALTITUDE）；每天引擎看到的行 = 它 + 到当天为止已知的 ALTITUDE（阶段 7 Task 15）。
+        var baseRows = anchored ? labeler.rows(cycle: currentCycle) : labeler.rows(anchor: currentAnchor)
         var anchorChanges = 0
         // 车道 I T33a（ModelEngine 2.14.0）：Apple 口径的引擎档案带 `nightSource: .appleWatch`（回归块两列、不用慢波 HRV 规则），与组合根一致。
         let profile = scenario.data.isAppleWatch ? user.profile.with(nightSource: .appleWatch) : user.profile
         let rhrOptions = BaselineOptions.forProfile(profile).restricted(to: [.sleepRHR])
+        // 阶段 7 Task 15：ALTITUDE 按 `AltitudeDetector.events` 的「哪一行处理完才知道」逐日贴——起段的前 K − 1 夜是事后补标，
+        // 补标那天照 `EngineService`（行摘要变了 → 从更早的检查点续跑）从最早受影响的夜重算，已经发生的实时输出不改。
+        func altitudeEvents(_ base: [FeatureRow]) -> [(index: Int, knownAt: Int)] {
+            guard let settings = labelSettings.altitude else { return [] }
+            return AltitudeDetector.events(rows: base, profile: profile, settings: settings)
+        }
+        func withAltitude(_ base: [FeatureRow], _ events: [(index: Int, knownAt: Int)], through t: Int) -> [FeatureRow] {
+            guard !events.isEmpty else { return base }
+            var result = base
+            for event in events where event.knownAt <= t {
+                result[event.index] = result[event.index].adding(labels: [.altitude])
+            }
+            return result
+        }
+        var altitude = altitudeEvents(baseRows)
+        var rows = baseRows
         let seed = ReplaySeed.derive(population: user.traits.populationSeed, user: user.traits.userIndex, stream: .engine)
         var snapshot = EngineSnapshot.initial(
             profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: currentAnchor,
@@ -172,7 +225,9 @@ public enum UserReplay {
                 let today = anchor(atRow: t)
                 if today != currentAnchor {
                     currentAnchor = today
-                    rows = labeler.rows(anchor: today)
+                    baseRows = labeler.rows(anchor: today)
+                    altitude = altitudeEvents(baseRows)
+                    rows = withAltitude(baseRows, altitude, through: t - 1)
                     snapshot.anchor = today
                     anchorChanges += 1
                 }
@@ -181,7 +236,9 @@ public enum UserReplay {
             if !schedule.isFixed, anchored {
                 let today = cycle(atRow: t)
                 if today != currentCycle {
-                    let relabeled = labeler.rows(cycle: today)
+                    let relabeledBase = labeler.rows(cycle: today)
+                    let relabeledAltitude = altitudeEvents(relabeledBase)
+                    let relabeled = withAltitude(relabeledBase, relabeledAltitude, through: t - 1)
                     if let affected = EngineService.earliestAffectedDay(old: currentCycle, new: today, rows: relabeled, through: t - 1) {
                         var restored: EngineSnapshot
                         if affected == 0 {
@@ -195,13 +252,15 @@ public enum UserReplay {
                             restored = EngineRunner.replay(
                                 rows: Array(relabeled[..<affected]), profile: profile, seed: seed,
                                 calibrationSimulations: calibrationSimulations, cycle: today, memo: &memo,
-                                levelFreezeCapDays: capDays, longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning
+                                levelFreezeCapDays: capDays, longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning,
+                                longTermInference: longTermInference
                             ).snapshot
                         }
                         for k in affected..<t {
                             _ = EngineRunner.advance(
                                 &restored, rows: relabeled, at: k, memo: &memo, levelFreezeCapDays: capDays,
-                                longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning
+                                longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning,
+                                longTermInference: longTermInference
                             )
                             recent[k] = restored
                         }
@@ -210,9 +269,44 @@ public enum UserReplay {
                         snapshot.cycleModel = today
                     }
                     rows = relabeled
+                    baseRows = relabeledBase
+                    altitude = relabeledAltitude
                     currentCycle = today
                     anchorChanges += 1
                 }
+            }
+            // 阶段 7 Task 15：今天才知道的 ALTITUDE（起段时补标前几夜）→ 从最早受影响的夜续跑；然后贴上到今天为止已知的。
+            if labelSettings.altitude != nil {
+                let known = withAltitude(baseRows, altitude, through: t)
+                if let earliest = altitude.filter({ $0.knownAt == t && $0.index < t }).map(\.index).min() {
+                    var restored: EngineSnapshot
+                    if earliest > 0, let kept = recent[earliest - 1] {
+                        restored = kept
+                    } else if earliest == 0 {
+                        restored = EngineSnapshot.initial(
+                            profile: profile, seed: seed, calibrationSimulations: calibrationSimulations, anchor: currentAnchor,
+                            cycleModel: currentCycle
+                        )
+                    } else {
+                        restored = EngineRunner.replay(
+                            rows: Array(known[..<earliest]), profile: profile, seed: seed, calibrationSimulations: calibrationSimulations,
+                            anchor: currentAnchor, cycle: currentCycle, memo: &memo, levelFreezeCapDays: capDays,
+                            longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning,
+                            longTermInference: longTermInference
+                        ).snapshot
+                    }
+                    for k in earliest..<t {
+                        _ = EngineRunner.advance(
+                            &restored, rows: known, at: k, memo: &memo, levelFreezeCapDays: capDays,
+                            longTermTrend: trendSettings, tuning: acuteTuning, menstrual: menstrualTuning,
+                            longTermInference: longTermInference
+                        )
+                        recent[k] = restored
+                    }
+                    if !anchored { restored.anchor = currentAnchor }
+                    snapshot = restored
+                }
+                rows = known
             }
             // 第 0 步的重置按主通道滤波器到 t−1 为止的连续缺失判（`EngineRunner` 第 0 步）；冷启动重置把 h 打回起点。
             let gateMissing = snapshot.filters[EngineParameters.Runner.gateFeatureKey]?.consecutiveMissing ?? 0
@@ -230,9 +324,10 @@ public enum UserReplay {
 
             let output = EngineRunner.advance(
                 &snapshot, rows: rows, at: t, memo: &memo, levelFreezeCapDays: capDays, longTermTrend: trendSettings,
-                tuning: acuteTuning, menstrual: menstrualTuning
+                tuning: acuteTuning, menstrual: menstrualTuning,
+                longTermInference: longTermInference
             )
-            if anchored {
+            if anchored || labelSettings.altitude != nil {
                 recent[t] = snapshot
                 recent.removeValue(forKey: t - resumeReach)
             }
@@ -290,7 +385,12 @@ public enum UserReplay {
                 swcHalfWidth: output.activeLayers.swcBand ? snapshot.swc.bandHalfWidth : nil,
                 swcRolling7Mean: output.swcRolling7Mean,
                 swcStateReset: swcReset,
-                rhrDeviation: output.features[.sleepRHR]?.deviationFromLevel
+                rhrDeviation: output.features[.sleepRHR]?.deviationFromLevel,
+                relabelsChanged: snapshot.relabels == relabelsBefore ? nil : snapshot.relabels,
+                lnSDNN: sdnnReading(cycleID: rows[t].cycleID).flatMap { $0.sdnn > 0 && $0.sdnn.isFinite ? log($0.sdnn) : nil },
+                sdnnSampleCount: sdnnReading(cycleID: rows[t].cycleID)?.sdnnSampleCount,
+                cusumGateWithheld: output.cusumGateWithheld,
+                daytimeHeartZ: output.baselineAuxiliaryZ?[.daytimeRestingHeartRate]
             ))
         }
         return UserRunTrace(

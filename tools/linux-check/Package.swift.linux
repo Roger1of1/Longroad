@@ -1,0 +1,74 @@
+// swift-tools-version: 6.2
+// 云端 Linux 自查用（tools/linux-check/run.sh 把它放进一个工作树的根目录，不改仓库的 Package.swift）：只含纯逻辑包与它们的测试。
+// 依赖 SwiftData / HealthKit / CryptoKit / Security / os 的包（Storage、AppCore、HealthKitSource、WhoopClient、InspectCore…）只能在 macOS 上编。
+// Ingestion 只收只 import 纯逻辑包的文件（清单求值时按 import 行挑），加上 run.sh 放进去的两个替身（`LinuxShim_*.swift`），
+// 够回放实验室（EngineReplayLab / CLI 与它的测试）编译。
+import Foundation
+import PackageDescription
+
+/// Ingestion 里只 import 纯逻辑包的文件（名字排序）；`excludedIngestion` 是 import 纯、却扩展了别处类型的文件。
+let pureModules: Set<String> = ["Foundation", "VitalsCore", "ModelEngine", "AgeEngine", "SceneEngine", "Insights"]
+let excludedIngestion: Set<String> = ["WhoopReadError+Budget.swift"]
+let ingestionDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Sources/Ingestion")
+let ingestionSources: [String] = ((try? FileManager.default.contentsOfDirectory(atPath: ingestionDirectory.path)) ?? [])
+    .filter { $0.hasSuffix(".swift") && !excludedIngestion.contains($0) }
+    .filter { name in
+        guard let code = try? String(contentsOf: ingestionDirectory.appendingPathComponent(name), encoding: .utf8) else { return false }
+        let imports = code.split(separator: "\n").filter { $0.hasPrefix("import ") }.map { $0.dropFirst("import ".count).trimmingCharacters(in: .whitespaces) }
+        return imports.allSatisfy { pureModules.contains($0) }
+    }
+    .sorted()
+
+/// IngestionTests 里只 import 纯模块（加 Testing、Ingestion、TestSupport）的测试文件；只 import 纯文件里有的符号才编得过，编不过的按名字排除。
+let pureTestModules: Set<String> = pureModules.union(["Testing", "Ingestion", "TestSupport"])
+let excludedIngestionTests: Set<String> = ["BackfillPlannerTests.swift", "FeatureRowDigestTests.swift", "HolidayRegionTests.swift", "WhoopPollPolicyTests.swift"]
+let ingestionTestsDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Tests/IngestionTests")
+let ingestionTestSources: [String] = ((try? FileManager.default.contentsOfDirectory(atPath: ingestionTestsDirectory.path)) ?? [])
+    .filter { $0.hasSuffix(".swift") && !excludedIngestionTests.contains($0) }
+    .filter { name in
+        guard let code = try? String(contentsOf: ingestionTestsDirectory.appendingPathComponent(name), encoding: .utf8) else { return false }
+        let imports = code.split(separator: "\n").filter { $0.hasPrefix("import ") || $0.hasPrefix("@testable import ") }
+            .map { $0.replacingOccurrences(of: "@testable ", with: "").dropFirst("import ".count).trimmingCharacters(in: .whitespaces) }
+        return imports.allSatisfy { pureTestModules.contains($0) }
+    }
+    .sorted()
+
+let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
+
+let package = Package(
+    name: "LongroadLinuxCheck",
+    platforms: [.macOS(.v15)],
+    targets: [
+        .target(name: "TestSupport", path: "Tests/TestSupport"),
+        .target(name: "VitalsCore", resources: [.process("Resources")]),
+        // USFederalHolidaysTests 用 CryptoKit（Linux 没有）。
+        .testTarget(name: "VitalsCoreTests", dependencies: ["VitalsCore"], exclude: ["USFederalHolidaysTests.swift"]),
+        .target(name: "ModelEngine", dependencies: ["VitalsCore"], swiftSettings: optimized),
+        .testTarget(name: "ModelEngineTests", dependencies: ["ModelEngine", "VitalsCore"]),
+        .target(name: "AgeEngine", dependencies: ["VitalsCore", "ModelEngine"], resources: [.process("Resources")]),
+        .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
+        .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
+        .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore", "TestSupport"]),
+        .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
+        .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
+        .target(name: "FocusSession", dependencies: ["VitalsCore"]),
+        .testTarget(name: "FocusSessionTests", dependencies: ["FocusSession", "VitalsCore"]),
+        .target(name: "Experiment", dependencies: ["VitalsCore", "FocusSession"], swiftSettings: optimized),
+        .testTarget(name: "ExperimentTests", dependencies: ["Experiment", "FocusSession", "VitalsCore", "TestSupport"]),
+        .target(name: "ActionEngine", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine", "FocusSession"]),
+        .testTarget(
+            name: "ActionEngineTests",
+            dependencies: ["ActionEngine", "ModelEngine", "AgeEngine", "FocusSession", "VitalsCore", "TestSupport"]
+        ),
+        .target(name: "Ingestion", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine", "SceneEngine", "Insights"], sources: ingestionSources),
+        .testTarget(
+            name: "IngestionTests", dependencies: ["Ingestion", "ModelEngine", "VitalsCore", "Insights", "TestSupport"],
+            sources: ingestionTestSources
+        ),
+        .target(name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion", "AgeEngine", "ActionEngine", "Insights"]),
+        .testTarget(
+            name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "TestSupport"]
+        ),
+        .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
+    ]
+)

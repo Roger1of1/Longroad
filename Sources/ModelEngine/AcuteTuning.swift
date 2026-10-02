@@ -86,6 +86,9 @@ public struct AcuteTuning: Sendable, Hashable {
         case current
         /// 同上，但窗里只有皮温证据时，还要窗里（当夜或前 2 夜）有一夜呼吸率 z ≥ `z`（第 14.H / 16.H 表「门 + 皮温夜要 RR z ≥ 1」）。
         case skinNightsNeedRespiratory(z: Double)
+        /// 现行门 OR 白天零步心率（阶段 7 Task 13，裁定 R-P7-38）：行 t 或行 t − 1 的夜前白天零步心率辅助 z ≥ `z`（只确认：不进 R2、R1、
+        /// CUSUM 残差、黄，不单独报红）。手表不记白天心率时与 `.current` 逐位相同。
+        case withDaytimeHeartRate(z: Double)
     }
 
     public let scale: ScaleSource
@@ -173,6 +176,13 @@ public struct AcuteTuning: Sendable, Hashable {
         z: EngineParameters.AcuteScale.gateSkinRespiratorySupportZ
     )
 
+    /// T13 的门变体（计划 T13，X 表）：现行生产 + 白天零步心率作门的第三通道（z ≥ 2）。采纳条件见计划 T13「预注册采纳条件」。
+    public static let daytimeHeartRateGateVariant = AcuteTuning(
+        scale: production.scale, floors: production.floors, phi: production.phi, calibration: production.calibration,
+        feedUnconfirmedR1: production.feedUnconfirmedR1, sleepWorsened: production.sleepWorsened,
+        gate: .withDaytimeHeartRate(z: EngineParameters.AcuteScale.daytimeHeartRateGateZ), thresholdScale: production.thresholdScale
+    )
+
     // MARK: - 派生
 
     /// 相对 `.legacy` 改了几处（预注册平局规则「取改动更少的」：刻度、每个设了的下限、φ、校准、R1 补喂、R1 判据、门、阈值倍数各算一处）。
@@ -197,6 +207,7 @@ public struct AcuteTuning: Sendable, Hashable {
     /// z 基 R1 判据要的辅助通道。
     var auxiliaryChannels: Set<AuxiliaryChannel> {
         if case .zBased = sleepWorsened { return Set(AuxiliaryChannel.allCases) }
+        if case .withDaytimeHeartRate = gate { return [.daytimeRestingHeartRate] }
         return []
     }
 

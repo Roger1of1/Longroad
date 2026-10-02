@@ -80,6 +80,6 @@
 	     （`toShare: []`），故无 Update 描述。值是英文源串（开发语言 en）；简体中文在 App/InfoPlist.xcstrings（阶段 5 copy-en）。
 	     阶段 7 Task 4 加了轮椅使用、推动次数、步行心率、心率恢复、锻炼详情；新读项必须在两种语言里各有一句（HealthReadRegistryTests）。 -->
 	<key>NSHealthShareUsageDescription</key>
-	<string>Longroad reads your date of birth, biological sex, wheelchair use, sleep, heart rate (including walking heart rate and heart rate recovery), steps and wheelchair pushes, and workouts with details such as effort level and weather. If you wear Apple Watch to sleep, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. It uses them to work out today's resistance, your energy forecast, and your long-term trends on this device. Your data doesn't leave this device.</string>
+	<string>Longroad reads your date of birth, biological sex, wheelchair use, sleep, heart rate (including walking heart rate and heart rate recovery), steps and wheelchair pushes, and workouts with details such as effort level and weather. If you wear Apple Watch to sleep, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. It uses them to work out today's resistance, your energy forecast, and your long-term trends on this device. If your profile is female, it also reads the contraception, pregnancy and lactation you log in Cycle Tracking, only to understand your cycle on this device. Your data doesn't leave this device.</string>
 </dict>
 </plist>

@@ -305,7 +305,7 @@ struct ContextLabelerTests {
         #expect(ContextLabel(rawValue: "LUTEAL") == .luteal)
         #expect(ContextLabel.luteal.suppressesLevelUpdate == false)
         #expect(ContextLabel.luteal.pausesActionTriggerCounting == false)
-        #expect(ContextLabel.allCases.count == 7)
+        #expect(ContextLabel.allCases.count == 10, "阶段 7 Task 15 加了 ALTITUDE、CLOCK_SHIFT、FEELING_UNWELL")
         let prev = cycle(id: "1", startEpoch: 0, offset: 8 * 3600, strain: 18)
         let friday = cycle(id: "2", startEpoch: 86400 + 22 * 3600, offset: 0, strain: 8)
         let labels = ContextLabeler.labels(LabelInputs(

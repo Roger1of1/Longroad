@@ -9,5 +9,7 @@ import Foundation
 /// 数字只在详情层（这里的类型）；场景快照与组件只取其中的类别字段（显示档、haze、身体年龄的呈现类别）。
 public enum Insights {
     /// 包版本（`EngineVersions.insights`）。改任何数据产品的数值或判定升 minor。
-    public static let version = "1.0.0"
+    /// 1.1.0（2026-09-26，阶段 7 Task 21 第二次口径，裁定 R-P7-E46）：「有点不对劲」的 possible 进生产（`OffSignalSettings.production`：
+    /// θ 2.75 · 任意通道 · 门不算），显示档在 possible 的日子由 Go 收成 Steady；同一版的 T38 第二部分让只有 SDNN 的表的 HRV 标 `.sdnn`。
+    public static let version = "1.1.0"
 }

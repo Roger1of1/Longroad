@@ -18,6 +18,8 @@ enum SeriesFixtures {
     /// 一夜的原料。
     struct NightSpec {
         var hrv: Double? = 60
+        /// 只有 SDNN 的 Apple Watch 的 SDNN（ms，车道 I T38 第二部分）；缺省 nil（WHOOP）。
+        var sdnn: Double?
         var rhr: Double? = 52
         var rr: Double? = 14.5
         var skin: Double? = 33.5
@@ -35,6 +37,8 @@ enum SeriesFixtures {
         var baselineZ: [AcuteChannel: Double] = [:]
         var levelInterval: [FeatureKey: ClosedRange<Double>] = [:]
         var acute: AcuteVerdict = .none
+        /// 引擎当夜的 7 日 HRV 均值（准备度的「7 日 HRV」读它）；缺省 nil。
+        var rolling7: Double?
     }
 
     static func night(_ index: Int, _ spec: NightSpec = NightSpec()) -> SeriesInputs.Night {
@@ -51,7 +55,7 @@ enum SeriesFixtures {
         let recovery = RecoveryRecord(
             cycleID: cycle.cycleID, sleepID: sleep.sleepID, scoreState: spec.scored ? .scored : .pendingScore,
             userCalibrating: spec.calibrating, restingHeartRate: spec.rhr, hrvRMSSD: spec.hrv, spo2Percentage: spec.spo2,
-            skinTempCelsius: spec.skin, updatedAt: onset
+            skinTempCelsius: spec.skin, updatedAt: onset, hrvSDNN: spec.sdnn
         )
         let row = FeatureRow(cycle: cycle, mainSleep: sleep, recovery: recovery, labels: spec.labels)
             .withHardwareChanged(spec.hardwareChanged)
@@ -67,7 +71,8 @@ enum SeriesFixtures {
             cycleID: cycle.cycleID, dayIndex: index,
             activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: false, behavior: false, swcBand: spec.swcActive),
             labels: spec.labels, features: features, baselineZ: spec.baselineZ, acute: spec.acute, acuteIsYellow: false,
-            cusumStatistic: 0, cusumIsRed: false, band: .within, longTermFindings: [], behaviorFindings: [], degradations: []
+            cusumStatistic: 0, cusumIsRed: false, band: .within, swcRolling7Mean: spec.rolling7, longTermFindings: [], behaviorFindings: [],
+            degradations: []
         )
         return SeriesInputs.Night(
             day: day(index), row: row, output: spec.hasOutput ? output : nil, sleepNeedHours: spec.needHours,

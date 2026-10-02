@@ -71,7 +71,7 @@ enum MenstrualCycleSection {
         let total = Double(max(shares.nights, 1))
         func share(_ count: Int) -> String { InspectFormat.percent(Double(count) / total) }
         lines.append("- 现行生产的相位规则：\(MenstrualTuning.production.phaseRule.rawValue)；黄体期处理：\(MenstrualTuning.production.handling.rawValue)。")
-        lines.append("- 生殖健康区间：\(model.reproductiveStatus.isAvailable ? "读到了（\(model.gates.count) 段）" : "没读到（Q2 未获批，宫内节育器规则对所有人）")。")
+        lines.append("- 生殖健康区间：\(model.reproductiveStatus.isAvailable ? "读到了（\(model.gates.count) 段）" : "没读到（还没请求过生殖健康读权限，宫内节育器规则对所有人）")。")
         lines.append("- 经期起点 \(model.periodStarts.count) 个，已登记周期 \(model.loggedCycleLengths.count) 个。")
         lines.append("")
         var table = MarkdownTable(["相位（新规则，R-P7-17）", "夜占比"])

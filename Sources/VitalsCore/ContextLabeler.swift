@@ -22,13 +22,15 @@ public struct LabelInputs: Sendable {
     /// `HolidayCalendar.dayKind`，Ingestion 的 `ContextLabelSequencer` 按居住地假日表算好传入）。
     /// WEEKEND ⇔ 它为 true。nil = 旧规则（D 是周五或周六），与 ModelEngine 2.3.0 逐位相同。
     public let nextDayIsRestDay: Bool?
+    /// 上一次时钟拨动还剩几夜（阶段 7 Task 15 的 CLOCK_SHIFT；由序列器按前一行递减后传入）。nil = 不判 CLOCK_SHIFT（T15 之前的口径）。
+    public let activeClockShiftNightsRemaining: Int?
 
     public init(
         cycle: CycleRecord, previousCycle: CycleRecord?, mainSleep: SleepRecord?,
         strainPercentile90: Double?, strainTwoCyclesAgo: Double? = nil,
         medianSleepOnsetSecondsOfDay: TimeInterval?,
         activeTravelDaysRemaining: Double, calendar: Calendar,
-        nextDayIsRestDay: Bool? = nil
+        nextDayIsRestDay: Bool? = nil, activeClockShiftNightsRemaining: Int? = nil
     ) {
         self.cycle = cycle
         self.previousCycle = previousCycle
@@ -39,6 +41,7 @@ public struct LabelInputs: Sendable {
         self.activeTravelDaysRemaining = activeTravelDaysRemaining
         self.calendar = calendar
         self.nextDayIsRestDay = nextDayIsRestDay
+        self.activeClockShiftNightsRemaining = activeClockShiftNightsRemaining
     }
 }
 
@@ -51,6 +54,15 @@ public enum ContextLabeler {
     public static let maximumTravelDays: Double = 7
     /// 入睡比中位数晚多少才算 LATE。
     public static let lateOnsetThreshold: TimeInterval = 60 * 60
+    /// CLOCK_SHIFT（阶段 7 Task 15）：时区偏移恰好变了这么多（夏令时切换）。
+    public static let clockShiftOffsetChange: TimeInterval = 3600
+    /// CLOCK_SHIFT 覆盖的夜数（含拨动那一夜）。
+    public static let clockShiftNights = 3
+
+    /// 这一行与前一个真实周期的偏移差是不是一次时钟拨动（恰为 ±1 小时）。
+    public static func isClockShift(offsetChangeSeconds: TimeInterval) -> Bool {
+        abs(offsetChangeSeconds) == clockShiftOffsetChange
+    }
 
     /// 旅行影响持续多少天。东向每时区 1 天，西向每时区 0.5 天，封顶 7 天。
     ///
@@ -71,8 +83,17 @@ public enum ContextLabeler {
         if isTraining(inputs) { result.insert(.training) }
         if isLate(inputs) { result.insert(.late) }
         if isWeekend(inputs) { result.insert(.weekend) }
+        if !result.contains(.travel), isClockShifted(inputs) { result.insert(.clockShift) }
 
         return result
+    }
+
+    /// CLOCK_SHIFT：还在上一次拨动的 3 夜里，或这一行与前一周期的偏移差恰为 ±1 小时。`activeClockShiftNightsRemaining` 为 nil 时不判。
+    private static func isClockShifted(_ inputs: LabelInputs) -> Bool {
+        guard let remaining = inputs.activeClockShiftNightsRemaining else { return false }
+        if remaining > 0 { return true }
+        guard let previous = inputs.previousCycle else { return false }
+        return isClockShift(offsetChangeSeconds: inputs.cycle.timezoneOffset - previous.timezoneOffset)
     }
 
     private static func isTravelling(_ inputs: LabelInputs) -> Bool {

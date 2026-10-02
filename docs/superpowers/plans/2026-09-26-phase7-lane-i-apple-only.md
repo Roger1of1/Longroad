@@ -71,7 +71,7 @@
 | `HealthCategory` 新 case | `sleepStages`（`sleepAnalysis` 的分期读取，与现有「WHOOP 最近写过睡眠」的探测分开）、T34 的 `contraceptive`、`pregnancy`、`lactation` |
 | `UserProfile` 新字段 | `nightSource: NightSource`（缺省 `.whoop`，`decodeIfPresent`；进快照，改了全量重放） |
 | `ProfileSettings` 新字段 | `nightSource: NightSource?`（nil = 按 WHOOP 是否连接推断，见 R-P7-I10）；`whoopHardwareChanges` 语义不变 |
-| `FeatureRow` 新字段 | `lnSDNN: Double?`（只在实验室变体读，T38）、`daytimeLoad: Double?`（Apple 的 strain 替代量，见 R-P7-I14）、`hrvSampleCount: Int?` |
+| `FeatureRow` 新字段 | `lnSDNN: Double?`（T38 第二部分起生产的 SWC 带读它，只有 SDNN 的表；见 T38「第二部分的实现」）、`daytimeLoad: Double?`（Apple 的 strain 替代量，见 R-P7-I14）、`hrvSampleCount: Int?` |
 | `FeatureRowDigest.domain` | 在当时的版本上 +1（T33 合入时定） |
 | `ModelEngine.version` | +1（T33；按合入先后，R-P7-37）；T38 若采纳再 +1 |
 | `AgeEngine` / `ActionEngine` / `Insights` / `SceneEngine` | T35 各 +1 minor（只动 Apple 来源的口径；WHOOP 逐位不变） |
@@ -88,7 +88,7 @@
 | R-P7-I9 | Apple 来源怎么接进管线 | 合成与 WHOOP 同形的 `CycleRecord` / `SleepRecord` / `RecoveryRecord`，键 `aw-`；周期 = 主睡眠入睡 → 下一次主睡眠入睡（与 WHOOP 周期同义），最新一条开放 | 下游（建行、配主睡眠、白天窗、夜锚点、年龄、报告）零改动；差异集中在组装与参数表，好审好测 |
 | R-P7-I10 | 来源怎么选 | 档案设置 `nightSource`；nil 时：WHOOP 已连接 → `.whoop`，否则 `.appleWatch`。换来源在换的那一夜标 `hardwareChanged`（复用 R4-4 的机制：过程噪声放大、检测器与 SWC 带重置、跨源学习重起），并因 `UserProfile` 变了而全量重放 | 双持用户保持现状；换来源等同换设备，基线不跨设备混 |
 | R-P7-I11 | 主睡眠与夜 | Apple Watch 的 asleep* 样本（Core / Deep / REM / Unspecified）按间隙 ≤ 90 分并成段；夜锚点日（入睡 − 12 h 的当地日，用样本的 `HKMetadataKeyTimeZone`，缺则设备时区）里最长的段、且睡着 ≥ 3 h 为主睡眠，其余 ≥ 1 h 的段为小睡；没有主睡眠 = 这夜没有（没戴、充电），不出周期，下标由占位行补（R-P7-I2） | 与 WHOOP「没记录的夜不开新周期」同口径；3 h 与 Apple 腕温约 4 h 的门同量级，低于它的夜生理量本来就不稳 |
-| R-P7-I12 | HRV | 有 `heartRateVariabilityRMSSD` 样本（运行时用原始标识符探测，Series 12 / Ultra 4）→ 主睡眠区间内样本的中位取 ln 进 `lnRMSSD`；只有 SDNN → `lnRMSSD` 为 nil、`lnSDNN` 记下（只进实验室变体 T38，生产不读，直到 owner 按开放问题 Q-I1 裁定）；`hrvSampleCount` 记样本数 | 不混构念；旧表的坡度要不要靠 SDNN 是产品取舍，先在实验室量 |
+| R-P7-I12 | HRV | 有 `heartRateVariabilityRMSSD` 样本（运行时用原始标识符探测，Series 12 / Ultra 4）→ 主睡眠区间内样本的中位取 ln 进 `lnRMSSD`；只有 SDNN → `lnRMSSD` 为 nil、`lnSDNN` 记下（先只进实验室变体 T38；Q-I1 按推荐缺省 (a)，T38 过预注册后第二部分让生产的 SWC 带读它——只进坡度，ModelEngine 2.16.0）；`hrvSampleCount` 记样本数 | 不混构念；旧表的坡度要不要靠 SDNN 是产品取舍，先在实验室量 |
 | R-P7-I13 | 睡眠 RHR | 主睡眠区间内 Apple Watch 心率的 5 分钟桶均值（`HKStatisticsCollectionQuery`，与白天同一张桶表的做法），取最低 10% 桶的均值（≥ 12 个桶才给值），保留一位小数 | 调研：`restingHeartRate` 不可用；旧表夜间采样稀，「最低 5 分钟」退化成单个样本，最低 10% 的均值更稳；与 WHOOP「睡眠期、慢波加权」同为睡眠构念 |
 | R-P7-I14 | strain 替代量 | `daytimeLoad` = 白天窗内 `physicalEffort` 的 MET·分钟（MET ≥ 3 的部分）之和；缺 `physicalEffort` 时用 `activeEnergyBurned`（千卡）；只在 `.appleWatch` 档案上进协变量（协变量本来就按人 z 化，单位无关）、TRAINING 标签与动作 D；β₁ 先验中心同 WHOOP、SD 加倍 | 协变量缺 strain 会让 HRV / RHR 永不进滤波（第 0 节坑 1）；z 化后只要单调就可用，先验放宽让数据说话 |
 | R-P7-I15 | 打分态与校准夜 | Apple 夜的 `scoreState`：主睡眠 ≥ 3 h 且睡眠 RHR 有值 → `SCORED`；主睡眠已结束但手表还没同步到起床后的心率 → `PENDING_SCORE`（结算等，14:00 截止同 WHOOP）；否则 `UNSCORABLE`。`userCalibrating` = 该来源（或换来源 / 换表后）的前 4 个打分夜 | 保留 WHOOP 的结算节奏与冷启动计数；「前 4 夜」与实验室的 WHOOP 校准夜同数，T33 可按预注册改 |
@@ -338,6 +338,16 @@ T33 拆成两步，各自升一次 ModelEngine，先后合入。
 
 **提交信息**：`feat(healthkit): 读生殖健康三类（避孕、妊娠、哺乳）——只在本机、不落库、不进导出与诊断，女性档案前台二次授权，接 T12 门控（撤回 R-P7-G1 的推迟，裁定 R-P7-I4）`
 
+**实现时定下的口径（2026-09-26，云端）**：
+- **只在月经锚定规则下申请与读取**（`App/ReproductiveStatusWiring.isActive` = `MenstrualTuning.production.phaseRule == .anchoredCycle`）。旧规则（T12 未采纳时的生产）只用 `legacyAnchor`，
+  用不到区间；读了反而让 `EngineService` 的检查点核对（旧规则要求快照里的模型与新模型相等，快照的旧锚点解读为 `.unavailable`）永远对不上。所以生产仍 `.legacy` 时不弹二次授权、
+  不读，引擎输出逐位不变；T12 采纳（改 `MenstrualTuning.production`）的同一次改动里自动生效。
+- **请求过才算读到**：`HealthAuthorizing.additionsRequested(sex: .female)`（`statusForAuthorizationRequest` 只看这三类）为真 → `.available(区间)`，否则 `.unavailable`。
+  被拒读出来是空的，与「没记过」一样按自然周期（R-P7-I4 接受）。
+- **进行中的区间**：结束不早于读取时刻、或零长的样本算进行中（`end == nil`）；这是按文档推断的，真机核对见 `docs/field-validation.md` 第 20 节。
+- **导出与诊断**：降级 `menstrual.gatedByStatus` 的 reason 不再写门控种类（降级落事件表，事件表随导出走）；诊断报告不数这条降级（`DiagnosticsCollector.privateDegradationKeys`，
+  `degraded` 的计数一并扣掉）。报告里的数据说明只有「周期建模暂停」（不写种类），随报告事件导出——这一条没有改。
+
 ### Task 35：下游
 
 - **AgeEngine**：睡眠 RHR 参照（60 / 64 bpm，WHOOP 睡眠构念）对 Apple 睡眠 RHR 沿用（同为睡眠构念，R-P7-I13），`dataNotes` 标来源；SRI 用合成的 `SleepRecord`（覆盖规则不变）；21 个打分夜的门按 R-P7-I15。
@@ -374,6 +384,13 @@ T11（急性刻度）、T12（周期处理）、T16（持续带 m、n）、T21�
 - **平局**：目标差 < 1 个百分点为并列，取 f 大的（更稳），再取 g 大的。
 - **采纳**：调参种子上选出的格，在留出种子上 (i)–(iii) 仍全满足 → 采纳，进生产（第二部分：引擎的 SWC 带对 Apple 档案里没有 RMSSD 的夜读 ln SDNN，下限 f、样本数门 g，ModelEngine +1；详情层把 HRV 标成 SDNN）。没有可行格或留出不过 → 不采纳，只有 SDNN 的表坡度保持朦胧，报告写明原因（现状）。
 - 回放节：第 29 节（标记 `replay-results-p7-38` / `-holdout`），新表 AN。
+
+**第二部分的实现（2026-09-26 云端，ModelEngine 2.16.0；依据是 Linux 预览——调参选中 f 0.20 · g 1、留出 (i)–(iii) 全过，`docs/replay-previews-linux.md`；macOS 正式回放若结论不同就撤回）**
+
+- **判「只有 SDNN 的表」**：`AppleNightAssembler` 按 `watchProductType` 分表，这台表在库里的全部夜从没写过 RMSSD 样本（`rmssdSampleCount > 0` 一夜都没有；没有型号的夜归一类）→ 它的打分夜在 `RecoveryRecord.hrvSDNN` 填 SDNN（样本数 ≥ `EngineParameters.SWC.sdnnMinimumSamples` = 1）。写过 RMSSD 的表一夜都不填，两种 HRV 不在同一条带里混；换表那一行 `hardwareChanged`，带在那里重置。每次读都按全部夜重组，所以一台表第一次写 RMSSD 时它以前的夜也不再带 SDNN（行变了，全量重放一次）。
+- **引擎**：`FeatureRow.lnSDNN`（打分夜 ln SDNN；WHOOP 与写 RMSSD 的表恒 nil，编码缺键、`FeatureRowDigest` 只在有值时追加标记字节 2 + 比特，域不升）与 `swcHRV = lnRMSSD ?? lnSDNN`。`SWCBand` 的建立 / 重算窗、7 日均值、逐日与持续带位置读 `swcHRV`；窗里的有效夜读的是 ln SDNN 时半宽下限取 `max(0.06, sdnnMinimumHalfWidth = 0.20)`；Kiviniemi 只读 ln rMSSD。主滤波、长期层、急性层、确认层不读 `lnSDNN`。WHOOP 与写 RMSSD 的表逐位不变。
+- **下游**：`hrvBelowBand`（动作引擎 easyDay 的来源之一，只是动作卡、不推送）随带在旧表上生效；`kiviniemiTrigger` 与 `lnRMSSDDeviation` 不变。Insights：HRV 序列在只有 SDNN 的夜画 SDNN、点标 `SeriesPoint.hrvMeasure = .sdnn`（编码缺键）；准备度的「7 日 HRV」同样标 `Measured.hrvMeasure`；覆盖把这种夜算 HRV 在场、质量恒 reduced；报告的两个夜数（7 日窗有效夜、累计有效 HRV 夜）算这种夜。「标成 SDNN」的字样由 UI 读 `hrvMeasure` 出（UI 阶段）。
+- **实验室**：`SDNNSlopeTally.current` 是 Apple 口径的生产档位——2.16.0 起与 f 0.20 · g 1 那一格逐位相同（`SDNNSlopeTests` 钉住）；变体的离线重算把 `lnSDNN` 置 nil，下限只按变体的 f。AN 表那一行改名「Apple 生产（ModelEngine 版本）」。
 
 ---
 

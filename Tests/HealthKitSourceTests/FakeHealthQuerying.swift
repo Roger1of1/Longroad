@@ -40,6 +40,9 @@ actor FakeHealthQuerying: HealthQuerying {
     var latestCategoryEnd: Date?
     /// `samples` 的返回值（阶段 3 Task 11）；调用参数记在 `lastSamplesQuantity` / `lastSamplesRange` / `lastSamplesSources`。
     var sampleList: [(date: Date, value: Double)] = []
+    /// `reproductiveStatusSamples` 的返回值（阶段 7 Task 34）；调用参数记在 `lastReproductiveRange`，设了 `reproductiveError` 就抛它。
+    var reproductiveSamples: [ReproductiveStatusSample] = []
+    var reproductiveError: (any Error)?
 
     private(set) var lastAllowedSources: [SourceDescriptor] = []
     /// 每个量最近一次被查询时收到的来源列表。`lastAllowedSources` 会被后续调用覆盖，
@@ -53,6 +56,7 @@ actor FakeHealthQuerying: HealthQuerying {
     private(set) var lastAverageRange: Range<Date>?
     private(set) var lastLatestDay: Date?
     private(set) var lastFlowDaysRange: Range<Date>?
+    private(set) var lastReproductiveRange: Range<Date>?
     private(set) var lastCategory: HealthCategory?
     private(set) var lastCategorySources: [SourceDescriptor]?
     private(set) var latestSampleEndCallCount = 0
@@ -125,6 +129,11 @@ actor FakeHealthQuerying: HealthQuerying {
         bucketStatisticsError = error
     }
 
+    func setReproductiveSamples(_ samples: [ReproductiveStatusSample], error: (any Error)? = nil) {
+        reproductiveSamples = samples
+        reproductiveError = error
+    }
+
     func setFlowDays(_ days: [Date]) {
         flowDays = days
     }
@@ -193,6 +202,12 @@ actor FakeHealthQuerying: HealthQuerying {
         if let error = bucketStatisticsErrors[quantity] { throw error }
         if let bucketStatisticsError { throw bucketStatisticsError }
         return bucketStatisticsByQuantity[quantity] ?? [:]
+    }
+
+    func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample] {
+        lastReproductiveRange = from..<to
+        if let reproductiveError { throw reproductiveError }
+        return reproductiveSamples
     }
 
     func menstrualFlowDays(from: Date, to: Date) async throws -> [Date] {

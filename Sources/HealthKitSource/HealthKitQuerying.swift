@@ -276,6 +276,31 @@ public struct HealthKitQuerying: HealthQuerying {
         return Self.flowDays(spans: spans, calendar: calendar, upTo: to)
     }
 
+    // MARK: - 生殖健康（阶段 7 Task 34）
+
+    /// 三类各查一次（`HKSampleQuery` 一次只查一个类型），合起来按开始时刻升序。谓词不带 `strictStartDate`：跨 `from` 开始的进行中区间也要。
+    public func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample] {
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
+        var samples: [ReproductiveStatusSample] = []
+        for category in [HealthCategory.contraceptive, .pregnancy, .lactation] {
+            // 回调里只把 (start, end, value) 带出来：`HKSample` 不保证 Sendable。
+            let spans: [(start: Date, end: Date, value: Int)] = try await withCheckedThrowingContinuation { continuation in
+                let query = HKSampleQuery(
+                    sampleType: Self.categoryType(category), predicate: predicate,
+                    limit: HKObjectQueryNoLimit,
+                    sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
+                ) { _, results, error in
+                    continuation.resume(with: Self.outcome(error: error, empty: []) {
+                        ((results as? [HKCategorySample]) ?? []).map { (start: $0.startDate, end: $0.endDate, value: $0.value) }
+                    })
+                }
+                store.execute(query)
+            }
+            samples += spans.map { ReproductiveStatusSample(category: category, start: $0.start, end: $0.end, value: $0.value) }
+        }
+        return samples.sorted { $0.start < $1.start }
+    }
+
     // MARK: - Apple 夜间来源（阶段 7 车道 I Task 30）
 
     /// 写过某类别样本的全部来源；Apple 设备来源带设备（同 `sources(forQuantity:)`）。
@@ -493,6 +518,9 @@ public struct HealthKitQuerying: HealthQuerying {
     static func categoryType(_ category: HealthCategory) -> HKCategoryType {
         switch category {
         case .sleepAnalysis: HKCategoryType(.sleepAnalysis)
+        case .contraceptive: HKCategoryType(.contraceptive)
+        case .pregnancy: HKCategoryType(.pregnancy)
+        case .lactation: HKCategoryType(.lactation)
         }
     }
 

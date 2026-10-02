@@ -27,7 +27,7 @@ import Foundation
 /// - `menstrual.anchorStale`（阶段 7 Task 12，锚定相位规则、女性且档案有经期记录）：最近一次经期开始距当夜超过 60 天，相位未知
 ///   （不打 LUTEAL、回归 Fourier 不贡献）——多半是停了登记。
 /// - `menstrual.gatedByStatus`（同上）：当夜落在生殖健康门控里（激素避孕、不规律的宫内节育器、妊娠、哺乳、产后，R-P7-18），不建周期；
-///   reason 写门控种类。Q2 未获批时读不到区间，这条不会出现（R-P7-G1）。
+///   reason **不写**门控种类（事件表随导出走，R-P7-I4）。读不到区间（`ReproductiveStatusCoverage.unavailable`）时这条不会出现。
 /// - `cusum.secondaryGateUnassessable`：确认层确认成立，但当夜与前 2 夜呼吸率、皮温都没有基线 z（无基线或缺观测），
 ///   次要通道门无从打开、当夜不报红（ModelEngine 2.2.0；门被「证据不足」挡下只进 `DailyEngineOutput.cusumGateWithheld`，不记降级）。
 public struct Degradation: Sendable, Equatable, Codable {
@@ -122,12 +122,14 @@ extension Degradation {
         reason: "最近一次经期开始距当夜超过 \(EngineParameters.Menstrual.staleAnchorDays) 天：周期相位未知，不打 LUTEAL、周期项不贡献（R-P7-17）"
     )
 
-    static func menstrualGatedByStatus(_ gate: ReproductiveGate) -> Degradation {
-        Degradation(
-            key: "menstrual.gatedByStatus",
-            reason: "生殖健康门控（\(gate.rawValue)）：当夜不建月经周期，不打 LUTEAL、周期项不贡献、不扣相位偏移（R-P7-18）"
-        )
-    }
+    /// `menstrual.gatedByStatus` 的 key。它来自生殖健康区间，诊断报告不数它（阶段 7 Task 34，裁定 R-P7-I4：不进诊断）。
+    public static let menstrualGatedByStatusKey = "menstrual.gatedByStatus"
+
+    /// 门控种类不写进 reason：降级落事件表，事件表随导出走（R-P7-I4：生殖健康不进导出）；种类在本机的周期模型里（`CycleModel.phase`）。
+    static let menstrualGatedByStatus = Degradation(
+        key: menstrualGatedByStatusKey,
+        reason: "生殖健康门控：当夜不建月经周期，不打 LUTEAL、周期项不贡献、不扣相位偏移（R-P7-18）"
+    )
 
     static func reset(_ kind: ResetKind, consecutiveMissingDays: Int) -> Degradation {
         Degradation(

@@ -103,7 +103,9 @@ struct AppleDeviceLayoutTests {
 
     @Test("档案编码：WHOOP 与 2.13.0 的合成编码逐字节相同（不写 nightSource）、旧 JSON 解出 .whoop；Apple 往返；两种设备的档案不相等")
     func profileCoding() throws {
+        // 键序固定后再比字节：不排序时 JSONEncoder 的键序不保证（macOS 26 的 Foundation 与 Linux 上都会变），比的是「写不写 nightSource」。
         let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
         let decoder = JSONDecoder()
         let femaleJSON = try encoder.encode(female)
         let femaleLegacy = try encoder.encode(LegacyProfile(sex: .female, ageYears: 31, isRegularlyTrained: true, menstrualCycleLengthDays: 28))

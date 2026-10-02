@@ -6,13 +6,15 @@ import VitalsCore
 /// - `hrvQuality`：missing = recovery 没打分或 `lnRMSSD` 为 nil；reduced = 校准夜或慢波 < 30 分（慢波未知按不足——与
 ///   `FeatureRow.hrvNoiseMultiplier(nightSource:)` 同一判据、同一个常量 `EngineParameters.minimumSlowWaveForReliableHRV`）；其余 good。
 ///   慢波一条只对 WHOOP 的夜（阶段 7 车道 I T35，与引擎 2.14.0 同一口径）：Apple 合成的夜（`aw-` 周期号）只看校准夜。
+///   只有 SDNN 的表的夜（车道 I T38 第二部分：没有 `lnRMSSD`、有 `lnSDNN`）HRV 算在场、质量恒 reduced（SDNN 的夜间误差约 29%，
+///   只进坡度；低置信只让画面变暗，裁定 R-P7-I22）。
 /// - `watchWearHours` = 桶 × 5 / 60；`watchWearAdequate` = 桶 ≥ 120（`InsightsConstants.Coverage.minimumHeartBuckets`）。
 public enum NightCoverageAssessor {
 
     public static func assess(row: FeatureRow, mainSleep: SleepRecord?, recoveryScored: Bool, apple: AppleDailyRecord?) -> NightCoverage {
         var channels: Set<NightChannel> = []
         if row.sleepRHR != nil { channels.insert(.restingHeartRate) }
-        if row.lnRMSSD != nil { channels.insert(.hrv) }
+        if row.swcHRV != nil { channels.insert(.hrv) }
         if row.respiratoryRate != nil { channels.insert(.respiratoryRate) }
         if row.skinTemp != nil { channels.insert(.skinTemperature) }
         if row.spo2 != nil { channels.insert(.bloodOxygen) }
@@ -30,7 +32,8 @@ public enum NightCoverageAssessor {
     }
 
     static func hrvQuality(row: FeatureRow, recoveryScored: Bool) -> SignalQuality {
-        guard recoveryScored, row.isScored, row.lnRMSSD != nil else { return .missing }
+        guard recoveryScored, row.isScored, row.swcHRV != nil else { return .missing }
+        if row.swcHRVIsSDNN { return .reduced }
         let nightSource: NightSource = AppleNightRecord.isAppleNight(row.cycleID) ? .appleWatch : .whoop
         if row.hrvNoiseMultiplier(nightSource: nightSource) > 1 {
             return .reduced

@@ -57,7 +57,7 @@ enum FeatureRowDigest {
         "lnRMSSD", "sleepRHR", "spo2", "skinTemp", "isCalibrating", "isScored",
         "totalSleepTime", "remTime", "slowWaveTime", "respiratoryRate", "sleepOnset", "sleepEnd",
         "strain", "steps", "walkingSpeed", "vo2Max", "standHours",
-        "isWorkday", "hardwareChanged",
+        "isWorkday", "hardwareChanged", "lnSDNN", "precedingDaytimeZeroStepHR",
     ]
 
     private static func append(_ row: FeatureRow, to buffer: inout Data) {
@@ -86,6 +86,17 @@ enum FeatureRowDigest {
         append(optional: row.standHours, to: &buffer)
         append(optional: row.isWorkday, to: &buffer)
         buffer.append(row.hardwareChanged ? 1 : 0)
+        // 车道 I T38 第二部分：只有 SDNN 的表的 ln SDNN 只在有值时写（标记字节 2 + 比特）——没有它的行（WHOOP 与写 RMSSD 的表）
+        // 字节与 v3 逐字节相同，旧检查点照用；有它的行按内容区分。
+        if let lnSDNN = row.lnSDNN {
+            buffer.append(2)
+            append(lnSDNN, to: &buffer)
+        }
+        // 阶段 7 Task 13：夜前白天零步心率同样只在有值时写（标记字节 3）；没有它的行与 v3 逐字节相同。
+        if let zeroStep = row.precedingDaytimeZeroStepHR {
+            buffer.append(3)
+            append(zeroStep, to: &buffer)
+        }
     }
 
     private static func append(_ value: Double, to buffer: inout Data) {

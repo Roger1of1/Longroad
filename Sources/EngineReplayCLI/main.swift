@@ -2,8 +2,8 @@ import EngineReplayLab
 import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
-//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
-//                                        [--associations]
+//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout|apple-slope|apple-slope-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
+//                                        [--associations] [--off-signal]
 //                                        [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 16 起第 22 节，第 16、19 节冻结）；
 // holdout = 同构成、留出种子 20260926–28（写最新一节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
@@ -25,11 +25,25 @@ import Foundation
 // apple-gate / apple-gate-holdout（车道 I T33d，预注册见车道 I 计划 T33d）：与 apple / apple-holdout 同一批人与场景，写第 26 节的
 // AL（Apple 档案呼吸率门的网格：检出、提醒精度、检出延迟）与 AM（按性别预算与判定）表（`apple-gate` → 26.，`apple-gate-holdout` → 26h.）。
 // apple-t37 / apple-t37-holdout（车道 I T37 的第一部分）：同一批人与场景，在当前引擎（T11 采纳之后）上写第 27 节 AG–AJ 与 AL（→ 27.、27h.）。
+// apple-slope / apple-slope-holdout（车道 I T38，预注册见车道 I 计划 T38 节）：同一批人，WHOOP 与 Apple 口径各一份空跑与三个 HRV 慢变化注入，
+// 写第 29 节的 AN（只有 SDNN 的表的坡度变体）与 AN2（判定）表（→ 29.、29h.）。
 // --menstrual-grid（阶段 7 Task 12）：V 表的预注册网格（第 21 节 21.G.）——现行对照 V0、四个候选 M1–M4（新相位 × 四种黄体期处理，
 // 生殖区间没读到）与 Q2 假设 Q1–Q4（只报告），调参种子上选、留出种子上原样重跑；只跑空跑与急性注入。--preset 只决定规模
 //（full = 调参 + 留出两组完整版、smoke = 缩小版的两组种子）；--no-what-if 不跑 Q1–Q4。
+// --labels（阶段 7 Task 15，执行口径见计划 T15、裁定 R-P7-H8）：W2 表——现行、T15₀ 与 ALTITUDE 八格，空跑 + 急性注入 + 高原行，
+// 写第 31 节（`--preset full` → 31.，`--preset holdout` → 31h.；留出时用 `--selected A<n>` 传调参种子选中的格）。
+// --menstrual-grid-2（阶段 7 Task 12 第二次预注册，裁定 R-P7-M13）：V0 + Q1–Q4（读得到健康 app 记录）× 两档记录比例（0.5、1.0），
+// 选择种子 20261004–06 上选、确认种子 20261007–09 上确认，写第 21 节 21.Q.；只跑空跑与急性注入。--preset full / smoke 同上。
 // --associations（阶段 7 Task 25）只跑空跑（不跑冻结上限的重跑），只写运行信息与 AA 表（真值 + 检验：掷币报出率、饮酒检出与偏差），
 // 嵌进第 28 节（`full` → 28.，`holdout` → 28h.；Mac 分支上是第 20 节，合入时重编）。
+// --daytime-gate（阶段 7 Task 13，执行口径见计划 T13、裁定 R-P7-H10）：X2 / X3 表——生产与「门 + 白天零步心率」变体各让引擎整段重跑空跑与急性注入，
+// 写第 33 节（`--preset full` → 33.，`--preset holdout` → 33h.）。
+// --long-term-inference（阶段 7 Task 17，执行口径见计划 T17、裁定 R-P7-H9）：AC 表——C0 现行、C1 HAC、C2 AR(1) GLS 各让引擎整段重跑空跑、
+// 只有噪声与五个慢变化注入，写第 32 节（`--preset full` → 32.，`--preset holdout` → 32h.；留出时用 `--selected C1|C2` 传调参种子选中的候选）。
+// --off-signal-2（阶段 7 Task 21 第二次口径，裁定 R-P7-E46）同上只跑空跑与急性注入，写 Y3 / Y4（第 30b 节：full → 30b.、holdout → 30bh.、
+// fresh → 30bf.，新种子 20261001–03）。
+// --off-signal（阶段 7 Task 21，执行口径见计划 T21、裁定 R-P7-E45）只跑空跑与急性注入，写「有点不对劲」的 Y 表（生产设置与预注册六格）与判定，
+// 嵌进第 30 节（`full` → 30.，`holdout` → 30h.）。
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -52,6 +66,22 @@ if arguments.contains("--acute-round4") {
 }
 if arguments.contains("--menstrual-grid") {
     await runMenstrualGrid(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--menstrual-grid-2") {
+    await runMenstrualRecordsGrid(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--labels") {
+    await runLabels(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--long-term-inference") {
+    await runLongTermInference(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--daytime-gate") {
+    await runDaytimeGate(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -91,8 +121,18 @@ case "apple-t37":
 case "apple-t37-holdout":
     configuration = .appleHoldout
     section = .p7AppleT37Holdout
+case "apple-slope":
+    configuration = .appleSlope
+    section = .p7AppleSlope
+case "apple-slope-holdout":
+    configuration = .appleSlopeHoldout
+    section = .p7AppleSlopeHoldout
+case "fresh" where arguments.contains("--off-signal-2"):
+    // T21 第二次口径的新种子确认组（裁定 R-P7-E46）：只配 --off-signal-2。
+    configuration = .fresh
+    section = .p7OffSignal2Fresh
 case let other:
-    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout、apple-t37、apple-t37-holdout）")
+    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout、apple-t37、apple-t37-holdout、apple-slope、apple-slope-holdout）")
     exit(2)
 }
 if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
@@ -104,13 +144,22 @@ if arguments.contains("--null-only") {
 let crossSourceOnly = arguments.contains("--cross-source")
 let sriOnly = arguments.contains("--sri-only")
 let associationsOnly = arguments.contains("--associations")
-if [crossSourceOnly, sriOnly, associationsOnly].filter({ $0 }).count > 1 {
-    writeLine("--cross-source、--sri-only 与 --associations 三选一")
+let offSignalOnly = arguments.contains("--off-signal")
+let offSignal2Only = arguments.contains("--off-signal-2")
+if [crossSourceOnly, sriOnly, associationsOnly, offSignalOnly, offSignal2Only].filter({ $0 }).count > 1 {
+    writeLine("--cross-source、--sri-only、--associations、--off-signal 与 --off-signal-2 五选一")
     exit(2)
 }
-if crossSourceOnly || sriOnly || associationsOnly {
+if crossSourceOnly || sriOnly || associationsOnly || offSignalOnly {
     guard preset == "full" || preset == "holdout" || preset == "smoke" else {
-        writeLine("\(crossSourceOnly ? "--cross-source" : sriOnly ? "--sri-only" : "--associations") 只配 full、holdout 或 smoke")
+        let flag = crossSourceOnly ? "--cross-source" : sriOnly ? "--sri-only" : associationsOnly ? "--associations" : "--off-signal"
+        writeLine("\(flag) 只配 full、holdout 或 smoke")
+        exit(2)
+    }
+}
+if offSignal2Only {
+    guard preset == "full" || preset == "holdout" || preset == "fresh" || preset == "smoke" else {
+        writeLine("--off-signal-2 只配 full、holdout、fresh 或 smoke")
         exit(2)
     }
 }
@@ -122,11 +171,19 @@ if associationsOnly {
     configuration.scenarios = [.null]
     configuration.levelFreezeCaps = []
 }
+if offSignalOnly || offSignal2Only {
+    configuration.scenarios = [.null, .acute]
+    configuration.levelFreezeCaps = []
+}
 let outputSection: ReplayReport.Section
 if crossSourceOnly {
     outputSection = preset == "holdout" ? .p7CrossSourceHoldout : .p7CrossSource
 } else if associationsOnly {
     outputSection = preset == "holdout" ? .p7AssociationsHoldout : .p7Associations
+} else if offSignalOnly {
+    outputSection = preset == "holdout" ? .p7OffSignalHoldout : .p7OffSignal
+} else if offSignal2Only {
+    outputSection = preset == "holdout" ? .p7OffSignal2Holdout : preset == "fresh" ? .p7OffSignal2Fresh : .p7OffSignal2
 } else if sriOnly {
     outputSection = preset == "holdout" ? .p7SRIHoldout : .p7SRI
 } else {
@@ -163,8 +220,14 @@ if sriOnly {
         generated = ReplayReport.appleAblationMarkdown(results, command: command, section: outputSection)
     } else if preset == "apple-gate" || preset == "apple-gate-holdout" {
         generated = ReplayReport.appleGateMarkdown(results, command: command, section: outputSection)
+    } else if preset == "apple-slope" || preset == "apple-slope-holdout" {
+        generated = ReplayReport.appleSlopeMarkdown(results, command: command, section: outputSection)
     } else if associationsOnly {
         generated = ReplayReport.associationsMarkdown(results, command: command, section: outputSection)
+    } else if offSignalOnly {
+        generated = ReplayReport.offSignalMarkdown(results, command: command, section: outputSection)
+    } else if offSignal2Only {
+        generated = ReplayReport.offSignalSecondMarkdown(results, command: command, section: outputSection)
     } else {
         generated = ReplayReport.markdown(results, command: command, section: outputSection)
     }
@@ -330,6 +393,201 @@ func runMenstrualGrid(arguments: [String]) async {
     do {
         let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
         try ReplayReport.embed(generated, into: existing, section: .p7MenstrualGrid).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
+}
+
+/// `--menstrual-grid-2`：T12 第二次预注册的网格（裁定 R-P7-M13）。
+func runMenstrualRecordsGrid(arguments: [String]) async {
+    var selection: ReplayConfiguration
+    var confirmation: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full":
+        selection = .menstrualSelection
+        confirmation = .menstrualConfirmation
+    case "smoke":
+        selection = .smoke
+        confirmation = .smoke
+        confirmation.populationSeeds = selection.populationSeeds.map { $0 + 3 }
+    case let other:
+        writeLine("--menstrual-grid-2 只接受 full、smoke（收到 \(other)）")
+        exit(2)
+    }
+    selection.scenarios = MenstrualRecordsGrid.scenarios
+    confirmation.scenarios = MenstrualRecordsGrid.scenarios
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        selection.usersPerSeed = users
+        confirmation.usersPerSeed = users
+    }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("月经网格（第二次预注册）：每人 \(MenstrualRecordsGrid.runsPerUser) 次整段重跑 × 两组各 \(selection.populationSeeds.count * selection.usersPerSeed) 人，"
+        + "校准 \(selection.calibrationSimulations) 条……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await MenstrualRecordsGrid.run(selection: selection, confirmation: confirmation) { label, done, all in
+        if done % 10 == 0 || done == all {
+            writeLine("  \(label) \(done)/\(all)")
+        }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.menstrualRecordsGrid(result, command: command)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: .p7MenstrualRecords).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
+}
+
+/// `--labels`：T15 的 W2 表（裁定 R-P7-H8）。
+func runLabels(arguments: [String]) async {
+    let preset = value(after: "--preset", in: arguments) ?? "full"
+    var configuration: ReplayConfiguration
+    let section: ReplayReport.Section
+    switch preset {
+    case "full":
+        configuration = .full
+        section = .p7Labels
+    case "holdout":
+        configuration = .holdout
+        section = .p7LabelsHoldout
+    case "smoke":
+        configuration = .smoke
+        section = .p7Labels
+    case let other:
+        writeLine("--labels 只接受 full、holdout、smoke（收到 \(other)）")
+        exit(2)
+    }
+    configuration.scenarios = LabelVariantGrid.scenarios
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        configuration.usersPerSeed = users
+    }
+    let selected = value(after: "--selected", in: arguments).flatMap { id in LabelVariant.altitudeCells.first { $0.id == id } }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("标签（W2）：\(LabelVariant.all.count) 格 × \(configuration.populationSeeds.count * configuration.usersPerSeed) 人……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await LabelVariantGrid.run(configuration) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.labelsMarkdown(result, command: command, section: section, selectedOnTuning: selected)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
+}
+
+/// `--long-term-inference`：T17 的 AC 表（裁定 R-P7-H9）。
+func runLongTermInference(arguments: [String]) async {
+    let preset = value(after: "--preset", in: arguments) ?? "full"
+    var configuration: ReplayConfiguration
+    let section: ReplayReport.Section
+    switch preset {
+    case "full":
+        configuration = .full
+        section = .p7LongTermInference
+    case "holdout":
+        configuration = .holdout
+        section = .p7LongTermInferenceHoldout
+    case "smoke":
+        configuration = .smoke
+        section = .p7LongTermInference
+    case let other:
+        writeLine("--long-term-inference 只接受 full、holdout、smoke（收到 \(other)）")
+        exit(2)
+    }
+    configuration.scenarios = LongTermInferenceGrid.scenarios
+    configuration.levelFreezeCaps = []
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        configuration.usersPerSeed = users
+    }
+    let selected = LongTermInferenceGrid.candidate(id: value(after: "--selected", in: arguments))
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    let total = configuration.populationSeeds.count * configuration.usersPerSeed
+    writeLine("长期层推断（AC）：\(LongTermInferenceGrid.candidateCount) 个候选 × \(total) 人……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await LongTermInferenceGrid.run(configuration) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.longTermInferenceMarkdown(result, command: command, section: section, selectedOnTuning: selected)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
+}
+
+/// `--daytime-gate`：T13 的 X2 / X3 表（裁定 R-P7-H10）。
+func runDaytimeGate(arguments: [String]) async {
+    let preset = value(after: "--preset", in: arguments) ?? "full"
+    var configuration: ReplayConfiguration
+    let section: ReplayReport.Section
+    switch preset {
+    case "full":
+        configuration = .full
+        section = .p7DaytimeGate
+    case "holdout":
+        configuration = .holdout
+        section = .p7DaytimeGateHoldout
+    case "smoke":
+        configuration = .smoke
+        section = .p7DaytimeGate
+    case let other:
+        writeLine("--daytime-gate 只接受 full、holdout、smoke（收到 \(other)）")
+        exit(2)
+    }
+    configuration.scenarios = DaytimeGateGrid.scenarios
+    configuration.levelFreezeCaps = []
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        configuration.usersPerSeed = users
+    }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("白天零步心率的门（X2）：生产与变体 × \(configuration.populationSeeds.count * configuration.usersPerSeed) 人……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await DaytimeGateGrid.run(configuration) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.daytimeGateMarkdown(result, command: command, section: section)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
         writeLine("已写入 \(output)")
     } catch {
         writeLine("写入 \(output) 失败：\(error)")

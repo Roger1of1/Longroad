@@ -68,6 +68,10 @@ struct DiagnosticsReportTests {
             cycleID: CycleID(Self.cycleID), key: SettlementDegradation.recoverySleepMismatch, reason: reason, at: now
         )
         try await store.recordDegradation(cycleID: CycleID(Self.cycleID), key: "lnRMSSD.missing", reason: "61.8 ms", at: now)
+        // 阶段 7 Task 34（R-P7-I4）：生殖健康门控的降级不进诊断——不数 key，`degraded` 的计数也扣掉（仍是 3）。
+        try await store.recordDegradation(
+            cycleID: CycleID(Self.cycleID), key: Degradation.menstrualGatedByStatusKey, reason: "pregnancy", at: now
+        )
         return store
     }
 
@@ -201,6 +205,7 @@ struct DiagnosticsReportTests {
         #expect(text.contains("| (other) | 1 |"))
         #expect(text.contains("| recovery.sleepMismatch | 2 |"))
         #expect(text.contains("| lnRMSSD.missing | 1 |"))
+        #expect(!text.contains(Degradation.menstrualGatedByStatusKey) && !text.contains("pregnancy"), "生殖健康门控不进诊断")
         #expect(text.contains("| foreground | settled | 1 |"))
         #expect(text.contains("| undecodable | undecodable | 1 |"))
         #expect(text.contains("- Today (2026-09-24): 7 of 12 budgeted requests, recovery refetches 0"))

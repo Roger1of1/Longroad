@@ -152,7 +152,8 @@ public enum FeatureFilter {
     ///   缺失观测自然不更新 β（规格 5.2「HRV/RHR 观测视为缺失，不更新 β」）。
     /// - 协变量统计量未建立 → `.none` 的规则在 `step` 里（本方法没有 `regressors` 参数）；已建立而缺列时掩码不变、在 `step` 里边缘化。
     public static func mask(key: FeatureKey, labels: Set<ContextLabel>, cusumFrozen: Bool) -> UpdateMask {
-        if labels.contains(.travel) { return UpdateMask.none }
+        // 阶段 7 Task 15：ALTITUDE 同 TRAVEL（排出水平更新，R-P7-24）。
+        if labels.contains(.travel) || labels.contains(.altitude) { return UpdateMask.none }
         var result: UpdateMask = .all
         if labels.contains(.training), EngineParameters.FeatureModel.covariateFeatureKeys.contains(key) {
             result = .regressionOnly
@@ -214,8 +215,9 @@ public enum FeatureFilter {
 
     /// 规格 5.2：EXOGENOUS（R1 单夜外源扰动）让 HRV/RHR 观测视为缺失；TRANSIENT_IMMUNE（R3 事后改标）本任务
     /// 同等处理，理由见 `observationValue` 文档。
+    /// 阶段 7 Task 15：FEELING_UNWELL 同 TRANSIENT_IMMUNE（R-P7-25：长期层与 β 按缺失）。
     private static func hidesAutonomicChannels(_ labels: Set<ContextLabel>) -> Bool {
-        labels.contains(.exogenous) || labels.contains(.transientImmune)
+        labels.contains(.exogenous) || labels.contains(.transientImmune) || labels.contains(.feelingUnwell)
     }
 
     /// 观测噪声方差倍数只作用于 HRV 与 RHR。规格 5.6（慢波 <30 min 的 HRV ×4）与 5.7（校准期 HRV/RHR ×4）

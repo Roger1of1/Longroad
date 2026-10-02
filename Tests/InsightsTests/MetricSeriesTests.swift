@@ -145,6 +145,45 @@ struct MetricSeriesTests {
         }
     }
 
+    @Test("HRV（车道 I T38 第二部分）：只有 SDNN 的表的夜画 SDNN、点标 .sdnn、带是下限 0.20 的 SDNN 带；WHOOP 的点不标、编码缺键")
+    func sdnnOnlyWatch() throws {
+        let nights = F.nights(40) { i, spec in
+            spec.hrv = nil
+            spec.sdnn = Self.hrv(i)
+            spec.swcActive = i >= 28
+        }
+        let series = MetricSeriesBuilder.series(.hrv, inputs: F.inputs(nights: nights, nightSource: .appleWatch), days: F.range(28, 39))
+        for (offset, point) in series.points.enumerated() {
+            let t = 28 + offset
+            #expect(abs((point.value ?? 0) - Self.hrv(t)) < 1e-9)
+            #expect(point.lnValueMatchesValue && point.hrvMeasure == .sdnn)
+            let window = (t - 28..<t).map { log(Self.hrv($0)) }
+            let mean = window.reduce(0, +) / 28
+            let band = try #require(point.band)
+            // SD ≈ 0.085 → 0.5 × SD ≈ 0.04，低于 0.20：半宽就是下限。
+            #expect(abs(band.lowerBound - (mean - 0.20)) < 1e-12 && abs(band.upperBound - (mean + 0.20)) < 1e-12, "第 \(t) 夜")
+        }
+        let whoop = MetricSeriesBuilder.series(.hrv, inputs: F.inputs(nights: F.nights(40) { i, spec in spec.hrv = Self.hrv(i) }), days: F.range(28, 39))
+        #expect(whoop.points.allSatisfy { $0.hrvMeasure == nil })
+        let data = try JSONEncoder().encode(whoop.points[0])
+        #expect(!String(decoding: data, as: UTF8.self).contains("hrvMeasure"))
+        #expect(try JSONDecoder().decode(SeriesPoint.self, from: JSONEncoder().encode(series.points[0])) == series.points[0])
+        // 没有值的点不标。
+        let gap = MetricSeriesBuilder.series(
+            .hrv, inputs: F.inputs(nights: F.nights(3) { _, spec in spec.hrv = nil; spec.sdnn = nil }, nightSource: .appleWatch), days: F.range(0, 2)
+        )
+        #expect(gap.points.allSatisfy { $0.value == nil && $0.hrvMeasure == nil })
+        // 准备度的「7 日 HRV」同样标 .sdnn（与图表同一条带）；WHOOP 不标。
+        var ready = nights
+        ready[39] = F.night(39, { var spec = F.NightSpec(); spec.hrv = nil; spec.sdnn = Self.hrv(39); spec.rolling7 = log(60); return spec }())
+        let week = try #require(ReadinessInputsBuilder.measured(nights: ready, options: .standard).measured.first { $0.signal == .hrvWeek })
+        #expect(week.hrvMeasure == .sdnn)
+        var whoopReady = F.nights(40) { i, spec in spec.hrv = Self.hrv(i) }
+        whoopReady[39] = F.night(39, { var spec = F.NightSpec(); spec.hrv = Self.hrv(39); spec.rolling7 = log(60); return spec }())
+        let whoopWeek = try #require(ReadinessInputsBuilder.measured(nights: whoopReady, options: .standard).measured.first { $0.signal == .hrvWeek })
+        #expect(whoopWeek.hrvMeasure == nil)
+    }
+
     @Test("缺失天为 nil、不插值：没有周期的天、未打分的夜都只有日期；7 日线只用有值的")
     func missingIsNil() {
         var nights = F.nights(20) { i, spec in

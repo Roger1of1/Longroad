@@ -150,15 +150,7 @@ public enum ExperimentAnalysisInputsBuilder {
     public static func journalAnswers(
         _ question: JournalQuestion, tags: [ExportEnvelope.JournalTag], cycles: [CycleRecord]
     ) -> [String: Bool] {
-        let starts = sortedStarts(cycles)
-        guard !starts.isEmpty else { return [:] }
-        let tolerance = AppCoreConstants.ExperimentData.journalCycleMatchTolerance
-        var answers: [String: Bool] = [:]
-        for tag in tags where JournalQuestion.classify(tag.question) == question {
-            guard let cycle = nearestCycle(to: tag.cycleStart, in: starts, tolerance: tolerance) else { continue }
-            answers[cycle] = (answers[cycle] ?? false) || tag.answeredYes
-        }
-        return answers
+        JournalAlignment.answers(question, tags: tags, cycles: cycles, tolerance: AppCoreConstants.ExperimentData.journalCycleMatchTolerance)
     }
 
     /// 需要引擎输出的行：单元的分析行（可为占位行），及其下一行里的真实周期（远端结局；下一行是占位行时没有当夜 d，不取）。
@@ -192,39 +184,6 @@ public enum ExperimentAnalysisInputsBuilder {
 
     /// `TimeZone(secondsFromGMT:)` 接受的最大绝对偏移（Foundation 的限制，与 `Calendar.deterministic` 同一个数）。
     private static let maximumOffset: TimeInterval = 18 * 3_600
-
-    /// `starts`（按 (起点, id) 升序）里起点离 `date` 最近、且相差不超过 `tolerance` 的周期 id；等距取较早的。二分找插入点，
-    /// 只比它两边的两个。
-    static func nearestCycle(
-        to date: Date, in starts: [(start: Date, id: String)], tolerance: TimeInterval
-    ) -> String? {
-        var low = 0
-        var high = starts.count
-        while low < high {
-            let middle = (low + high) / 2
-            if starts[middle].start < date {
-                low = middle + 1
-            } else {
-                high = middle
-            }
-        }
-        // low = 第一个起点 ≥ date 的下标；候选是它与它前一个。
-        var best: (distance: TimeInterval, id: String)?
-        for index in [low - 1, low] where index >= 0 && index < starts.count {
-            let distance = abs(starts[index].start.timeIntervalSince(date))
-            guard distance <= tolerance else { continue }
-            if let current = best, current.distance <= distance { continue }
-            best = (distance, starts[index].id)
-        }
-        return best?.id
-    }
-
-    /// 周期按 (起点, id) 升序的 (起点, id) 表。
-    static func sortedStarts(_ cycles: [CycleRecord]) -> [(start: Date, id: String)] {
-        cycles
-            .map { (start: $0.start, id: $0.cycleID.rawValue) }
-            .sorted { ($0.start, $0.id) < ($1.start, $1.id) }
-    }
 
     /// `date` 所在的引擎行，锚定它的真实周期不早于 `date − analysisContextLookback`（类型注释「单元的分析行」）。
     private static func owningRow(of date: Date, locator: FeatureRowLocator) -> FeatureRowSlot? {

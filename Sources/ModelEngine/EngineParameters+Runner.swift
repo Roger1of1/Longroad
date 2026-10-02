@@ -22,8 +22,9 @@ extension EngineParameters {
         /// AR(1) **校准**的残差序列里剔除的夜：R0 四标签 ∪ {EXOGENOUS, TRANSIENT_IMMUNE}。只管校准，不管运行时喂入。
         // 裁定值：规格 7.1「校准在剔除 R0/R1 标记夜后的残差上做」；TRANSIENT_IMMUNE 是 R3 事后撤销的簇，与 EXOGENOUS 同等剔除。
         // （2026-09-18；R-14-3 把运行时的规则分离到 `cusumExcludedLabels`）
+        /// 阶段 7 Task 15：FEELING_UNWELL 也剔除（R-P7-25）；ALTITUDE 与 CLOCK_SHIFT 随 R0 集合进来。
         public static let calibrationExcludedLabels: Set<ContextLabel> =
-            AcuteRules.contextLabels.union([.exogenous, .transientImmune])
+            AcuteRules.contextLabels.union([.exogenous, .transientImmune, .feelingUnwell])
 
         /// **运行时**确认层 CUSUM 传 `residual: nil` 的夜：只有 EXOGENOUS（含 R1 判定当夜的临时标签）与 TRANSIENT_IMMUNE。
         /// R0 四标签（TRAVEL / TRAINING / LATE / WEEKEND）夜照常喂真实残差，由 `AcuteStepOutput.thresholdMultiplier`（1.5）放大当夜阈值。

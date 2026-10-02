@@ -169,6 +169,11 @@ public enum EngineParameters {
         public static let sdMultiplier: Double = 0.5
         /// 规格 5.5、15：带宽下限 0.06（WHOOP ln RMSSD 对 ECG 的 LoA ±5.9%，带宽不应窄于设备误差）。
         public static let minimumHalfWidth: Double = 0.06
+        /// 只有 SDNN 的 Apple Watch 的坡度（阶段 7 车道 I T38 第二部分）：带里是 ln SDNN 时的半宽下限。第 29 节 AN 表的预注册选中
+        ///（f 0.20 · g 1）：ln SDNN 夜间设备噪声约 0.30，7 夜均值约 0.11，带宽不宜窄于它。
+        public static let sdnnMinimumHalfWidth: Double = 0.20
+        /// 同上的样本数门（g）：一夜至少这么多条 SDNN 样本才算有值（`AppleNightAssembler` 按它填 `RecoveryRecord.hrvSDNN`）。
+        public static let sdnnMinimumSamples: Int = 1
         /// 规格 5.5：SD 取 4 周基线期每日值（前 28 天）。建立窗 `rows[t−28..<t]`，初版在下标 ≥ 28 可用（R-1-4）。
         /// 规格 14「第 4 周（WHOOP 校准期已过）SWC 带初版」指的就是满 28 个周期，即第 5 周首日下标 28；
         /// 带的门槛只有这一个常量，`ColdStart` 不另设 `swcBandStartWeek`（第 4 周首日是 21，不是带的起点）。
@@ -193,7 +198,7 @@ public enum EngineParameters {
         public static let kiviniemiSDMultiplier: Double = 1
         /// 规格 5.5 Kiviniemi 2007：或连续 2 天下降。
         public static let kiviniemiDeclineDays: Int = 2
-        /// 规格 5.5 末条：带 EXOGENOUS / TRAVEL / TRANSIENT_IMMUNE 标签的夜不参与带的判定。
-        public static let excludedLabels: Set<ContextLabel> = [.exogenous, .travel, .transientImmune]
+        /// 规格 5.5 末条：带 EXOGENOUS / TRAVEL / TRANSIENT_IMMUNE 标签的夜不参与带的判定；阶段 7 Task 15 加 ALTITUDE 与 FEELING_UNWELL。
+        public static let excludedLabels: Set<ContextLabel> = [.exogenous, .travel, .transientImmune, .altitude, .feelingUnwell]
     }
 }

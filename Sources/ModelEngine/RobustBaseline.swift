@@ -142,7 +142,11 @@ public enum RobustBaseline {
             else { continue }
             auxiliaryMedians[channel] = median
             if let today, let x = channel.value(in: today) {
-                let denominator = clean?.qn(channel) ?? EngineParameters.Baseline.madToSigma * mad
+                var denominator = clean?.qn(channel) ?? EngineParameters.Baseline.madToSigma * mad
+                // 阶段 7 Task 13：白天零步心率的分母下限 1.5 bpm（另两个通道没有下限，逐位不变）。
+                if let floor = channel.scaleFloor {
+                    denominator = max(denominator, floor)
+                }
                 auxiliaryZ[channel] = (x - median) / denominator
             }
         }

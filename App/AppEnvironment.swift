@@ -190,6 +190,8 @@ final class AppEnvironment {
     @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
     @ObservationIgnored private var observers: HealthObserverAdapter?
     @ObservationIgnored private var authorization: Task<Void, Never>?
+    /// 本进程已为哪个档案性别补申请过读权限（阶段 7 Task 34：女性档案的生殖健康三类，`requestProfileAdditionsOnce`）。
+    @ObservationIgnored private var profileAdditionsRequested: Sex?
     @ObservationIgnored private var deferredStartupScheduled = false
     @ObservationIgnored private var lifecycleTask: Task<Void, Never>?
     @ObservationIgnored let logger = Logger(subsystem: "com.longroad.app", category: "app-environment")
@@ -410,6 +412,8 @@ final class AppEnvironment {
         await ensureHealthReady()
         // 档案缺失（健康 app 里没填生日或性别）时每次回前台重读一次：用户去健康 app 填完回来，不必重启 app。
         if needsProfile { await reloadHealthFacts() }
+        // 阶段 7 Task 34：读到女性档案之后，前台补申请生殖健康三类（只在前台，不在后台刷新里）。
+        await requestProfileAdditionsOnce()
         scheduleDeferredStartupWork()
         await refreshWhoopState()
         await hub?.appBecameActive()
@@ -703,10 +707,22 @@ final class AppEnvironment {
         let healthAuthorizer = self.healthAuthorizer
         let task = Task { @MainActor in
             await self.refreshNightSource()
-            await healthAuthorizer.requestAuthorization(nightSource: self.nightSource)
+            await healthAuthorizer.requestAuthorization(sex: nil, nightSource: self.nightSource)
         }
         authorization = task
         await task.value
+    }
+
+    /// 知道档案性别之后比首启那张授权页多出来的读项（阶段 7 Task 34，裁定 R-P7-I4）：女性档案是生殖健康三类（避孕、妊娠、哺乳，
+    /// `HealthReadItem.additions(for:)`），其余档案没有、不申请。首启那张授权页时性别未知（性别本身要先读），所以只能读到档案之后再申请一次；
+    /// HealthKit 只为还没决定过的类型弹页，已决定过的直接返回。每个进程每个性别只申请一次；只从前台入口调（`appBecameActive`），后台不弹页。
+    /// 读不读得到由周期来源判（`ReproductiveStatusWiring`：请求过才算读到）。生产月经规则还用不到区间时不申请（`ReproductiveStatusWiring.isActive`）。
+    func requestProfileAdditionsOnce() async {
+        guard ReproductiveStatusWiring.isActive, let sex = healthFacts?.sex, profileAdditionsRequested != sex,
+              !HealthReadItem.additions(for: sex).isEmpty else { return }
+        // 检查与登记之间不能有挂起点，否则并发进来的会各弹一次。
+        profileAdditionsRequested = sex
+        await healthAuthorizer.requestAuthorization(sex: sex, nightSource: nightSource)
     }
 
     /// 补齐依赖 HealthKit 的一半；返回此刻是否就绪（闸门的判定）。
@@ -1058,10 +1074,12 @@ final class AppEnvironment {
 
     /// 月经周期来源（阶段 3 Task 2；阶段 7 Task 12 改为周期模型，裁定 R-P7-M3、R-P7-M4）：女性且有经期记录的档案才有——每次引擎运行前查
     /// HealthKit 的经期起点（锚定规则读全部历史，旧规则 180 天，`menstrualLookbackStart`），档案周期长作后备，生殖健康区间取
-    /// `ReproductiveStatusWiring`（Q2 未获批：没读到）。其它档案 nil（引擎按无周期运行）。读取失败照抛，`EngineService` 沿用快照里上次的模型。
+    /// `ReproductiveStatusWiring`（阶段 7 Task 34：请求过生殖健康读权限才读，否则没读到）。其它档案 nil（引擎按无周期运行）。
+    /// 读取失败照抛，`EngineService` 沿用快照里上次的模型。
     private func cycleProvider(for profile: UserProfile) -> EngineService.CycleProvider? {
         guard profile.sex == .female, let cycleLength = profile.menstrualCycleLengthDays else { return nil }
         let health = health
+        let healthAuthorizer = healthAuthorizer
         let now = now
         let calendar = calendar
         let anchored = MenstrualTuning.production.phaseRule == .anchoredCycle
@@ -1070,7 +1088,7 @@ final class AppEnvironment {
             let end = now()
             let start = anchored ? .distantPast : calendar.date(byAdding: .day, value: -lookbackDays, to: end) ?? end
             let starts = try await health.menstrualPeriodStarts(from: start, to: end)
-            let status = try await ReproductiveStatusWiring.reproductiveStatus(health: health, now: end)
+            let status = try await ReproductiveStatusWiring.reproductiveStatus(health: health, authorizer: healthAuthorizer, now: end)
             return CycleModel(periodStarts: starts, fallbackCycleLengthDays: cycleLength, reproductiveStatus: status)
         }
     }

@@ -28,22 +28,31 @@ public enum ContextLabel: String, Sendable, Codable, CaseIterable {
     /// 退回标准窗时由 R0 调阈（阶段 3 Task 2，ModelEngine 2.1.0）。不是 DLM 的标签：水平更新照常
     ///（周期项由 Fourier 块吸收），也不暂停动作触发计数。只有女性且有经期记录的用户会带它。
     case luteal = "LUTEAL"
+    /// 高原（阶段 7 Task 15，裁定 R-P7-24、R-P7-H8）：SpO₂ 比滞后基线降得多且睡眠 RHR 抬高、连续几夜——序列器按 `AltitudeSettings` 判，
+    /// 从起段的第一夜打到回落后再 1 夜。按 R0（×1.5、不单独触发），并排出基线、校准、SWC 带与水平更新（同 TRAVEL）。
+    case altitude = "ALTITUDE"
+    /// 时钟拨动（阶段 7 Task 15，裁定 R-P7-24）：时区偏移恰好变了 ±1 小时（夏令时切换、或跨一个时区）的周期起 3 夜。
+    /// 轻度 R0（×1.25、不单独触发），不排出基线、不停水平更新。与 TRAVEL（≥ 2 小时）互斥。
+    case clockShift = "CLOCK_SHIFT"
+    /// 用户标的「身体不适」（阶段 7 Task 15，裁定 R-P7-25）：`UserStateTag` 覆盖的夜。排出滞后基线、校准残差、SWC 带，
+    /// HRV / RHR 观测按缺失（长期层与 β 不更新，同 TRANSIENT_IMMUNE）；急性规则照常评估（供「有点不对劲」），推送在 AppCore 里抑制。
+    case feelingUnwell = "FEELING_UNWELL"
 }
 
 extension ContextLabel {
-    /// 该标签是否让当日退出模型的水平更新。规格 5.2。
+    /// 该标签是否让当日退出模型的水平更新。规格 5.2；阶段 7 Task 15：ALTITUDE 与 FEELING_UNWELL 退出，CLOCK_SHIFT 不退出（轻度）。
     public var suppressesLevelUpdate: Bool {
         switch self {
-        case .travel, .training, .exogenous, .transientImmune: true
-        case .late, .weekend, .luteal: false
+        case .travel, .training, .exogenous, .transientImmune, .altitude, .feelingUnwell: true
+        case .late, .weekend, .luteal, .clockShift: false
         }
     }
 
-    /// 该标签是否让当日不计入动作引擎的派生触发计数。规格 8.1 禁忌。
+    /// 该标签是否让当日不计入动作引擎的派生触发计数。规格 8.1 禁忌；阶段 7 Task 15 同上。
     public var pausesActionTriggerCounting: Bool {
         switch self {
-        case .travel, .training, .exogenous, .transientImmune: true
-        case .late, .weekend, .luteal: false
+        case .travel, .training, .exogenous, .transientImmune, .altitude, .feelingUnwell: true
+        case .late, .weekend, .luteal, .clockShift: false
         }
     }
 }

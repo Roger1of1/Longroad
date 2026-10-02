@@ -49,10 +49,11 @@ public enum AcuteRuleEngine {
         sleepWorsened criteria: AcuteTuning.SleepWorsenedCriteria = .fixedDeltas,
         r0Labels: Set<ContextLabel> = EngineParameters.AcuteRules.contextLabels
     ) -> AcuteStepOutput {
-        // R0 上下文调阈：只看当夜标签，与基线是否存在无关。
-        let hasContextLabel = !row.labels.isDisjoint(with: r0Labels)
+        // R0 上下文调阈：只看当夜标签，与基线是否存在无关。倍数按标签取最大（阶段 7 Task 15，`EngineParameters.Labels`）。
+        let contextMultiplier = EngineParameters.Labels.thresholdMultiplier(labels: row.labels, r0Labels: r0Labels)
+        let hasContextLabel = contextMultiplier != nil
         // 1.0 是乘法单位元（不调阈），不是可调参数。
-        let thresholdMultiplier = hasContextLabel ? Rules.contextThresholdMultiplier : 1.0
+        let thresholdMultiplier = contextMultiplier ?? 1.0
         let allowsStandaloneTrigger = !hasContextLabel
 
         var relabelDays: [Int: ContextLabel] = [:]
@@ -228,7 +229,7 @@ public enum AcuteRuleEngine {
         case .fixedDeltas:
             return sleepWorsened(row: row, previousRow: previousRow)
         case .zBased(let threshold):
-            if AuxiliaryChannel.allCases.contains(where: { meets(baseline.auxiliaryZ[$0], atMost: threshold) }) {
+            if AuxiliaryChannel.sleepWorsenedChannels.contains(where: { meets(baseline.auxiliaryZ[$0], atMost: threshold) }) {
                 return true
             }
             guard let previousRow, let tst = row.totalSleepTime, let previousTST = previousRow.totalSleepTime else { return false }

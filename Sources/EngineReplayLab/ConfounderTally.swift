@@ -90,6 +90,9 @@ public struct ConfounderTally: Sendable, Equatable {
         for day in days where nights.contains(day.night) {
             counts.nightsWithRows += 1
             if day.labels.contains(.travel) { counts.travelLabeledNights += 1 }
+            if day.labels.contains(.altitude) { counts.altitudeLabeledNights += 1 }
         }
+        let early = nights.lowerBound...(nights.lowerBound + 1)
+        if days.contains(where: { early.contains($0.night) && $0.labels.contains(.altitude) }) { counts.segmentsLabeledEarly += 1 }
     }
 }

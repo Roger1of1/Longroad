@@ -163,5 +163,35 @@ struct AppleNightAssemblerTests {
         #expect(first.totalSleepTime == 7.5 * 3600)
         #expect(first.strain == nil)
         #expect(rows[3].lnRMSSD == nil && rows[3].sleepRHR == 52)
+        #expect(rows.allSatisfy { $0.lnSDNN == nil }, "这台表写过 RMSSD：一夜都不填 SDNN")
+    }
+
+    @Test("只有 SDNN 的表（车道 I T38 第二部分）：从没写过 RMSSD 的表的打分夜填 hrvSDNN；写过一夜就一夜都不填；没打分、没有 SDNN 样本不填；按表分")
+    func sdnnOnlyWatch() throws {
+        func sdnn(_ assembled: AssembledNights) -> [Double?] {
+            assembled.recoveries.values.sorted { $0.cycleID.rawValue < $1.cycleID.rawValue }.map(\.hrvSDNN)
+        }
+        let old = AppleNightAssembler.assemble([
+            night(0, rmssd: nil, sdnn: 60, product: "Watch6,1"), night(1, rmssd: nil, sdnn: 55, product: "Watch6,1"),
+            night(2, rmssd: nil, sdnn: nil, product: "Watch6,1"), night(3, rmssd: nil, sdnn: 50, synced: false, product: "Watch6,1"),
+        ])
+        #expect(sdnn(old) == [60, 55, nil, nil])
+        #expect(old.recoveries.values.allSatisfy { $0.hrvRMSSD == nil }, "SDNN 不进 hrvRMSSD")
+        // 同一台表有一夜写过 RMSSD：两夜都不填（两种 HRV 不在同一条带里混）。
+        let mixed = AppleNightAssembler.assemble([night(0, rmssd: nil, sdnn: 60), night(1, rmssd: 48, sdnn: 55)])
+        #expect(sdnn(mixed) == [nil, nil])
+        // 换表：旧表（只有 SDNN）的夜照填，新表（写 RMSSD）的夜不填。
+        let upgraded = AppleNightAssembler.assemble([
+            night(0, rmssd: nil, sdnn: 60, product: "Watch6,1"), night(1, rmssd: nil, sdnn: 58, product: "Watch6,1"),
+            night(2, rmssd: 48, sdnn: 55, product: "Watch7,1"), night(3, rmssd: 47, sdnn: 54, product: "Watch7,1"),
+        ])
+        #expect(sdnn(upgraded) == [60, 58, nil, nil])
+        #expect(upgraded.deviceChanges.count == 1)
+        // 建行：ln SDNN 只在只有 SDNN 的表的打分夜。
+        let rows = FeatureRowBuilder.rows(
+            cycles: upgraded.cycles, sleeps: upgraded.sleeps, recoveries: upgraded.recoveries, appleDailies: [:], labels: [:]
+        )
+        #expect(rows.map(\.lnSDNN) == [log(60.0), log(58.0), nil, nil])
+        #expect(rows.map(\.swcHRVIsSDNN) == [true, true, false, false])
     }
 }
