@@ -8301,3 +8301,20 @@ W = WHOOP 口径，A = 同一批人只戴 Apple Watch。硬预算（计划第 6.
 <!-- replay-results-p7-13-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
 （待跑）
 <!-- replay-results-p7-13-holdout:end -->
+
+## 34. 心肺适能长期通道（阶段 7 Task 18，执行口径见计划 T18、裁定 R-P7-H11；`--cardio`）
+
+预注册原文见计划 Task 18「预注册验收（AD 表）」与「执行口径」（2026-10-02 提交，先于任何 T18 回放）。ModelEngine 2.18.0 起步行平均心率与心率恢复
+是长期层对象；本节判哪个通道进周报。`replay_args` = `--cardio --preset full --output docs/replay-results.md;--cardio --preset holdout --output docs/replay-results.md`。
+
+### 34.1 调参种子
+
+<!-- replay-results-p7-18:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-18:end -->
+
+### 34.2 留出种子
+
+<!-- replay-results-p7-18-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-18-holdout:end -->

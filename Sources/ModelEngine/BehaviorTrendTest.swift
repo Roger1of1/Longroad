@@ -202,9 +202,9 @@ public enum BehaviorTrendTest {
     /// 其余键按生理意义补全（供未来通道与文案），switch 穷举 `FeatureKey`（R-13-2）。
     public static func isDeclineAdverse(for key: FeatureKey) -> Bool {
         switch key {
-        case .steps, .standHours, .walkingSpeed, .vo2Max, .lnRMSSD, .totalSleepTime, .spo2:
+        case .steps, .standHours, .walkingSpeed, .vo2Max, .lnRMSSD, .totalSleepTime, .spo2, .heartRateRecovery:
             true
-        case .sleepRHR, .respiratoryRate, .skinTemp, .sleepOnsetShift:
+        case .sleepRHR, .respiratoryRate, .skinTemp, .sleepOnsetShift, .walkingHeartRate:
             false
         }
     }

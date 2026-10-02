@@ -15,9 +15,14 @@ import VitalsCore
 ///   所以投影与整值编码在 2.6.0 上逐字节相同，旧常量照样成立。
 /// - SWC 状态按 2.12.0 的形状编码（`bandHalfWidth`、`baselineMean`、`lastRecomputeDay`，nil 不写），不含 2.13.0 新增的持续带位置
 ///  `sustained`（坡度档滞回，阶段 7 Task 16）；逐日输出也不含 `sustainedBand`。投影与 2.12.0 的合成编码逐字节相同。
+/// - 阶段 7 Task 18（2.18.0）追加的两个心肺键（`laterKeys`）一律不收：逐日的 `features` 与长期发现、快照的滤波器里都去掉。它们是新出口，
+///   不进任何旧数值路径；去掉之后各常量照旧成立，正是「其余特征逐位不变」的证据。
 enum EngineFingerprint {
 
     typealias Result = (snapshot: EngineSnapshot, outputs: [DailyEngineOutput])
+
+    /// 指纹常量之后追加的特征键（阶段 7 Task 18）。
+    static let laterKeys: Set<FeatureKey> = Set(EngineParameters.Cardio.keys)
 
     /// 指纹覆盖的逐日输出字段，键名与 `DailyEngineOutput` 相同。
     private struct NumericOutput: Encodable {
@@ -44,14 +49,16 @@ enum EngineFingerprint {
             dayIndex = output.dayIndex
             activeLayers = output.activeLayers
             labels = output.labels
-            features = output.features.filter { !excludingFeatureKeys.contains($0.key) }
+            features = output.features.filter { !excludingFeatureKeys.contains($0.key) && !EngineFingerprint.laterKeys.contains($0.key) }
             baselineZ = output.baselineZ
             acute = output.acute
             acuteIsYellow = output.acuteIsYellow
             cusumStatistic = output.cusumStatistic
             cusumIsRed = output.cusumIsRed
             band = includingBand ? output.band : nil
-            longTermFindings = output.longTermFindings.filter { !excludingLongTermKeys.contains($0.key) }
+            longTermFindings = output.longTermFindings.filter {
+                !excludingLongTermKeys.contains($0.key) && !EngineFingerprint.laterKeys.contains($0.key)
+            }
             behaviorFindings = output.behaviorFindings
         }
     }
@@ -88,7 +95,7 @@ enum EngineFingerprint {
     /// `.regressionOnly` 在有回归块的键上的跨块协方差；这九个键的 DLM 不读那两个键，所以它们的这份指纹跨 2.7.0 → 2.8.0 应逐位不变。
     /// 冻结信号（确认层统计量 > 0，至多 L 天）决定其中五个 WHOOP 生理特征哪天不更新水平，所以这份指纹同时钉住冻结规则。
     static func featuresWithoutRegression(_ result: Result) throws -> UInt64 {
-        let covariateKeys = EngineParameters.FeatureModel.covariateFeatureKeys
+        let covariateKeys = EngineParameters.FeatureModel.covariateFeatureKeys.union(laterKeys)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         var bytes = try encoder.encode(result.outputs.map { $0.features.filter { !covariateKeys.contains($0.key) } })
@@ -153,7 +160,7 @@ enum EngineFingerprint {
                 excludingFeatureKeys: excludingFeatureKeys
             )
         }))
-        bytes.append(try encoder.encode(result.snapshot.filters.filter { !excludingFeatureKeys.contains($0.key) }))
+        bytes.append(try encoder.encode(result.snapshot.filters.filter { !excludingFeatureKeys.contains($0.key) && !laterKeys.contains($0.key) }))
         bytes.append(try encoder.encode(CUSUMShape(result.snapshot.cusum)))
         bytes.append(try encoder.encode(result.snapshot.calibration))
         bytes.append(try encoder.encode(result.snapshot.acute))

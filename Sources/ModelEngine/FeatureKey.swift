@@ -40,6 +40,13 @@ public enum FeatureKey: String, Sendable, Codable, CaseIterable {
     case sleepOnsetShift
     /// 总睡眠时长，**分钟**（R-4-7；`FeatureRow.totalSleepTime` 字段本身是秒，换算在 Task 6）。
     case totalSleepTime
+
+    // 心肺适能长期通道（阶段 7 Task 18，ModelEngine 2.18.0；追加在末尾，前面各键的顺序与输出不变）
+
+    /// Apple 步行平均心率，bpm，当日白天窗（高温日剔除）。只进长期层，低为好。
+    case walkingHeartRate
+    /// 一分钟心率恢复，bpm，稀疏（只在有锻炼的日子）。只进长期层，高为好。
+    case heartRateRecovery
 }
 
 /// 让 `[FeatureKey: T]`（`EngineSnapshot.filters`、`DailyEngineOutput.features`，Task 14）编码为 JSON 对象

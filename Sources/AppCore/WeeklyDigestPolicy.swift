@@ -29,7 +29,8 @@ public enum WeeklyDigestPolicy {
         AppCoreConstants.Notification.weeklyIDPrefix + String(weekIndex)
     }
 
-    /// `finding` 事件 → 候选。长期层要 MDC 与 MCID 两道门都过、且键有 MCID；行为层要键有实际意义阈。其余跳过。顺序同输入。
+    /// `finding` 事件 → 候选。长期层要 MDC 与 MCID 两道门都过、键有 MCID、且不在 `longTermDigestExcludedKeys`（阶段 7 Task 18 的键白名单）；
+    /// 行为层要键有实际意义阈。其余跳过。顺序同输入。
     /// 发生时刻取事件的 `cycleStart`，没有（这一版之前落的事件）退回记录时刻——调用方可先按周期号查库补上（`NotificationCoordinator`）。
     public static func candidates(findings: [(event: EngineFindingEvent, recordedAt: Date)]) -> [DigestCandidate] {
         findings.compactMap { finding in
@@ -37,6 +38,7 @@ public enum WeeklyDigestPolicy {
             switch finding.event.layer {
             case .longTerm:
                 guard let longTerm = finding.event.longTerm, longTerm.exceedsMDC, longTerm.exceedsMCID,
+                      !AppCoreConstants.Weekly.longTermDigestExcludedKeys.contains(longTerm.key),
                       let mcid = EngineParameters.LongTerm.mcid[longTerm.key], mcid > 0 else { return nil }
                 return DigestCandidate(
                     layer: .longTerm, featureKey: longTerm.key.rawValue, worsening: !longTerm.isImprovement,
@@ -120,7 +122,8 @@ public enum WeeklyDigestPolicy {
         switch key {
         case .steps: EngineParameters.Behavior.stepsPracticalThreshold
         case .sleepOnsetShift: EngineParameters.Behavior.sleepMidpointSDPracticalThreshold
-        case .lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2, .vo2Max, .walkingSpeed, .standHours, .totalSleepTime: nil
+        case .lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2, .vo2Max, .walkingSpeed, .standHours, .totalSleepTime,
+             .walkingHeartRate, .heartRateRecovery: nil
         }
     }
 

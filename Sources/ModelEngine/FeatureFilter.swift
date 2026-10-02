@@ -208,6 +208,11 @@ public enum FeatureFilter {
             return row.vo2Max
         case .standHours:
             return row.standHours
+        case .walkingHeartRate:
+            // 阶段 7 Task 18：高温日已由 `FeatureRowBuilder` 置 nil；不看打分与标签（白天的 Apple 量）
+            return row.walkingHeartRate
+        case .heartRateRecovery:
+            return row.heartRateRecovery
         }
     }
 

@@ -20,7 +20,7 @@ extension EngineParameters.FeatureModel {
     // MARK: - 观测噪声补值（R-4-2）
 
     /// 裁定值，规格未给：规格 5.6 观测噪声初值表没有的四个特征。**标准差**，与特征同单位。
-    /// 与 `specifiedObservationNoiseSD` 的键互不重叠，两表合起来正好覆盖 `FeatureKey.allCases`。
+    /// 与 `specifiedObservationNoiseSD`、`EngineParameters.Cardio.observationNoiseSD`（阶段 7 Task 18）的键互不重叠，三表合起来正好覆盖 `FeatureKey.allCases`。
     public static let supplementaryObservationNoiseSD: [FeatureKey: Double] = [
         .spo2: 1.0,             // 百分点。腕式脉搏血氧 ±2 点精度之半
         .steps: 2500,           // 步/日。日步数的日间变异量级
@@ -28,14 +28,17 @@ extension EngineParameters.FeatureModel {
         .sleepOnsetShift: 1.0,  // 小时（距正午的入睡钟点，R-4-7）。入睡钟点的夜间变异量级
     ]
 
-    /// 全部 11 个特征的观测噪声 SD：规格给的 7 个取 `specifiedObservationNoiseSD`，其余 4 个取 `supplementaryObservationNoiseSD`。
-    /// 两表都没有的键是编程错误（表被改坏），不静默回退。
+    /// 全部 13 个特征的观测噪声 SD：规格给的 7 个取 `specifiedObservationNoiseSD`，裁定的 4 个取 `supplementaryObservationNoiseSD`，
+    /// 阶段 7 Task 18 的两个心肺通道取 `EngineParameters.Cardio.observationNoiseSD`。三表都没有的键是编程错误（表被改坏），不静默回退。
     public static func observationNoiseSD(for key: FeatureKey) -> Double {
         if let specified = specifiedObservationNoiseSD[key] {
             return specified
         }
         if let supplementary = supplementaryObservationNoiseSD[key] {
             return supplementary
+        }
+        if let cardio = EngineParameters.Cardio.observationNoiseSD[key] {
+            return cardio
         }
         preconditionFailure(
             "\(key.rawValue) 没有观测噪声初值：规格给的放 specifiedObservationNoiseSD，裁定的放 supplementaryObservationNoiseSD"
@@ -97,7 +100,7 @@ extension EngineParameters.FeatureModel {
                 (mean: bedtimeShiftBetaPriorMeanRHR, sd: bedtimeShiftBetaPriorSDRHR),
             ]
         case .respiratoryRate, .skinTemp, .spo2, .vo2Max, .walkingSpeed,
-             .steps, .standHours, .sleepOnsetShift, .totalSleepTime:
+             .steps, .standHours, .sleepOnsetShift, .totalSleepTime, .walkingHeartRate, .heartRateRecovery:
             return []
         }
     }
@@ -132,6 +135,8 @@ extension EngineParameters.FeatureModel {
         case .standHours: return (center: 10, sd: 4)       // 小时/日
         case .sleepOnsetShift: return (center: 11.0, sd: 2.0)  // 距正午小时：典型 23:00 入睡（R-4-7）
         case .totalSleepTime: return (center: 420, sd: 90)     // 分钟：7 h ± 1.5 h（R-4-7）
+        case .walkingHeartRate: return EngineParameters.Cardio.walkingHeartRatePrior   // bpm（阶段 7 Task 18）
+        case .heartRateRecovery: return EngineParameters.Cardio.heartRateRecoveryPrior // bpm（阶段 7 Task 18）
         }
     }
 }

@@ -101,6 +101,10 @@ extension AppCoreConstants {
 
     /// 周报「每周一条、固定星期日晚」的时刻与选题（`WeeklyDigestPolicy`）。
     public enum Weekly {
+        /// 长期层发现进周报候选时**不收**的键（阶段 7 Task 18 计划「预注册验收（AD 表）」：新通道空跑发现 ≤ 0.2 / 人年、长期层合计 ≤ 2、
+        /// 推送 ≤ 6.0 才进周报；不达标的通道照算、照记 `finding` 事件，只是不进周报，待真实数据）。两个心肺通道在 AD 表判定之前先不收；
+        /// 判定过了就从这里删掉对应的键。
+        public static let longTermDigestExcludedKeys: Set<FeatureKey> = [.walkingHeartRate, .heartRateRecovery]
         /// 送达星期：周日（`Calendar` 的 weekday 1 = 星期日）。规格 7.4「固定星期日晚」。
         public static let deliveryWeekday = 1
         /// 送达钟点：当地 20:00（跨夏令时按当地钟点）。

@@ -58,6 +58,7 @@ enum FeatureRowDigest {
         "totalSleepTime", "remTime", "slowWaveTime", "respiratoryRate", "sleepOnset", "sleepEnd",
         "strain", "steps", "walkingSpeed", "vo2Max", "standHours",
         "isWorkday", "hardwareChanged", "lnSDNN", "precedingDaytimeZeroStepHR",
+        "walkingHeartRate", "heartRateRecovery",
     ]
 
     private static func append(_ row: FeatureRow, to buffer: inout Data) {
@@ -96,6 +97,16 @@ enum FeatureRowDigest {
         if let zeroStep = row.precedingDaytimeZeroStepHR {
             buffer.append(3)
             append(zeroStep, to: &buffer)
+        }
+        // 阶段 7 Task 18：两个心肺字段同样只在有值时写（标记字节 4、5）；没有它们的行与 v3 逐字节相同（计划写「域升一版」，
+        // 照 T38 / T13 的做法改成标记字节，不升域：WHOOP 单持与不记这两项的手表的检查点照用）。
+        if let walking = row.walkingHeartRate {
+            buffer.append(4)
+            append(walking, to: &buffer)
+        }
+        if let recovery = row.heartRateRecovery {
+            buffer.append(5)
+            append(recovery, to: &buffer)
         }
     }
 

@@ -27,13 +27,14 @@ extension EngineParameters.LongTerm {
     /// 裁定值，规格未给：规格 7.2 只说「双向：好转与恶化都记入」，方向按指标医学含义定——
     /// VO2 max 与步速升高为好转，睡眠 RHR 降低为好转，夜间 ln rMSSD 升高为好转（裁定 R-F2，ModelEngine 2.11.0：
     /// 迷走神经介导的 HRV 走低是恶化的方向，规格 7.1 急性层的 ln rMSSD↓ 通道同一方向）。
-    /// 只有这四个特征是长期层对象（VO2 max、步速、睡眠 RHR 的主滤波器有趋势块；ln rMSSD 的趋势在 `trendFilterKeys` 的专用滤波器里）；
+    /// 阶段 7 Task 18：步行平均心率低为好、心率恢复高为好（心肺适能变好时两者的方向）。
+    /// 只有这六个特征是长期层对象（原先四个 + Task 18 的两个心肺通道）（VO2 max、步速、睡眠 RHR 的主滤波器有趋势块；ln rMSSD 的趋势在 `trendFilterKeys` 的专用滤波器里）；
     /// 其余返回 nil，`LongTermChangeTest.evaluate` 据此拒绝评估。穷举不用 default：给 `FeatureKey` 加 case 时这里必须表态。
     public static func higherIsBetter(for key: FeatureKey) -> Bool? {
         switch key {
-        case .vo2Max, .walkingSpeed, .lnRMSSD:
+        case .vo2Max, .walkingSpeed, .lnRMSSD, .heartRateRecovery:
             return true
-        case .sleepRHR:
+        case .sleepRHR, .walkingHeartRate:
             return false
         case .respiratoryRate, .skinTemp, .spo2,
              .steps, .standHours, .sleepOnsetShift, .totalSleepTime:

@@ -94,11 +94,16 @@ public enum FeatureRowBuilder {
             // 一行的白天字段只代表一个清醒日：跨了多个白天的旧口径窗，按窗累加的量（步数、站立）按缺失；
             // 均值（步速）与窗起点那天的 VO2 max 估计照用。
             let singleDay = daily?.coversSingleWakingDay == true ? daily : nil
+            // 阶段 7 Task 18：步行平均心率与心率恢复同 VO2 max 的配对（均值，旧口径的长窗照用）；高温日（窗内锻炼气温 ≥ 30 °C）的步行心率
+            // 不入滤波（置 nil，图表按同一份日聚合标「高温剔除」）。
+            let hot = daily?.isHot(threshold: EngineParameters.Cardio.heatExclusionCelsius) == true
             let row = FeatureRow(
                 cycle: cycle, mainSleep: mainSleep, recovery: recovery,
                 steps: singleDay?.steps, walkingSpeed: daily?.walkingSpeed,
                 vo2Max: daily?.vo2Max, standHours: singleDay?.standHours,
-                labels: labels[cycle.cycleID] ?? []
+                labels: labels[cycle.cycleID] ?? [],
+                walkingHeartRate: hot ? nil : daily?.walkingHeartRateAverage,
+                heartRateRecovery: daily?.heartRateRecovery
             )
             let calendar = calendars.calendar(offset: cycle.timezoneOffset)
             let paired = previousZeroStep == nil ? row : row.withPrecedingDaytimeZeroStepHR(previousZeroStep)

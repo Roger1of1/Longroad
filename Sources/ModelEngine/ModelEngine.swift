@@ -191,5 +191,10 @@ public enum ModelEngine {
     /// 急性规则照常评估），ALTITUDE 不打（`Ingestion.LabelSettings.production = .withoutAltitude`）。引擎的规则在 Task 15 第一段就在了（没有
     /// 这两个标签的行逐位不变）；升 minor 是让已处理过的行按新标签全量重放一次（以前的 ±1 小时切换补上 CLOCK_SHIFT）。依据第 31 节 W2 / W3 的
     /// Linux 预览（非正式）：T15₀ 两组种子预算全过；ALTITUDE 留出不过、不采纳。
-    public static let version = "2.17.0"
+    ///
+    /// 2.18.0（2026-10-02，阶段 7 Task 18，审计第 12 项）：长期层加两个心肺通道——`FeatureKey.walkingHeartRate`（Apple 步行平均心率，低为好，
+    /// 高温日剔除）与 `.heartRateRecovery`（一分钟心率恢复，高为好，稀疏样本门同 VO2 max）。局部线性趋势、宽先验（`EngineParameters.Cardio`），
+    /// MDC95 单次 6 / 10 bpm、MCID 3 / 3 bpm（裁定值，进校准清单）；只进长期层（急性、年龄、动作 D、行为层不读）。键追加在末尾、
+    /// 两键不进任何共享集合，其余特征的逐日输出、滤波器与发现逐位不变（指纹测试默认不收这两键，常量未动）；快照与输出多了两键，故升 minor。
+    public static let version = "2.18.0"
 }

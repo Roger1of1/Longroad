@@ -87,7 +87,9 @@ struct HardwareChangeEngineTests {
     func onlyWhoopPhysiologicalKeys() throws {
         // 期望的键集合在这里写死（不从常量推）：行为断言要能独立抓住「常量多列了一个键」。
         let whoopKeys: [FeatureKey] = [.lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2]
-        let untouched: [FeatureKey] = [.vo2Max, .walkingSpeed, .steps, .standHours, .sleepOnsetShift, .totalSleepTime]
+        let untouched: [FeatureKey] = [
+            .vo2Max, .walkingSpeed, .steps, .standHours, .sleepOnsetShift, .totalSleepTime, .walkingHeartRate, .heartRateRecovery,
+        ]
         #expect(Set(whoopKeys).union(untouched) == Set(FeatureKey.allCases))
         #expect(EngineParameters.hardwareChangeFeatureKeys == whoopKeys)
         let c = 60

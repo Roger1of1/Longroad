@@ -48,7 +48,9 @@ public enum BackfillPlanner {
     ///（零步心率与桶数、步行平均心率、心率恢复、推动次数），之前落库的记录没有。库里**全部**日聚合按原窗口重读一次、**只写补充字段**
     ///（`AppleDailyRecord.withSupplementaryFields(from:)`，原有六个量不动）——引擎不读它们，不重放、不要求重结算（裁定 R-P7-G5）。
     /// 只读本机 HealthKit，不发 WHOOP 请求；断点续做同来源分类重读。加新的补充字段时加一。
-    public static let appleFieldsRevision = 1
+    /// 2 = 阶段 7 Task 18：加了锻炼气温（`maxWorkoutTemperatureCelsius`，步行心率的高温日剔除），且零步心率（T13）、步行心率与心率恢复（T18）
+    /// 进了引擎行——重读后这几项变了就记「待重放」（`BackfillService.refetch`）。
+    public static let appleFieldsRevision = 2
 
     /// 日间 RHR 补拉的目标：`restingHeartRate == nil`、窗起点落在回填窗 [now − 90 天, now) 内的日聚合，按它**自己的**窗口重拉
     ///（窗口口径的修订在它之前做完，见 `BackfillService`），按窗起点、周期号升序。

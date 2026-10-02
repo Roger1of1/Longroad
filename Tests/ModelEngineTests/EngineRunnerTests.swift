@@ -1111,7 +1111,7 @@ struct EngineRunnerTests {
         #expect(EngineParameters.Runner.cusumExcludedLabels == [.exogenous, .transientImmune])
         #expect(EngineParameters.Runner.cusumExcludedLabels.isDisjoint(with: EngineParameters.AcuteRules.contextLabels))
         #expect(EngineParameters.Runner.gateFeatureKey == .sleepRHR)
-        #expect(EngineParameters.Runner.longTermKeys == [.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD])
+        #expect(EngineParameters.Runner.longTermKeys == [.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD, .walkingHeartRate, .heartRateRecovery])
         #expect(EngineParameters.Runner.levelIntervalCredibleLevel == 0.90)
     }
 

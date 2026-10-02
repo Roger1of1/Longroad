@@ -132,18 +132,20 @@ public enum NotificationCopy {
             return (Weekly.actionTitle.text(language), action ?? Weekly.fallbackAction.text(language))
         }
         let weeks = facts.windowWeeks ?? AppCoreConstants.Weekly.windowWeeks
-        let directional = FeatureKey(rawValue: key).map(directionalFeatures.contains) ?? false
+        let feature = FeatureKey(rawValue: key)
+        let directional = feature.map(directionalFeatures.contains) ?? false
         let worsening = facts.worsening != false
+        // 走低 / 走高按真实方向（阶段 7 Task 18）：高为好的特征（HRV、心率恢复）变差是走低，低为好的（步行心率）变差是走高。
+        let higherIsBetter = feature.flatMap(EngineParameters.LongTerm.higherIsBetter) ?? true
         let change = switch (directional, worsening) {
-        case (true, true): Weekly.lower
-        case (true, false): Weekly.higher
+        case (true, _): worsening == higherIsBetter ? Weekly.lower : Weekly.higher
         case (false, true): Weekly.worse
         case (false, false): Weekly.better
         }
         var sentences = [change.text(language, ["feature": featureName(key).text(language), "weeks": String(weeks)])]
         if case .covariate(let covariate) = facts.cause {
             sentences.append(Weekly.covariate.text(language, ["feature": featureName(covariate).text(language)]))
-        } else if directional, worsening, facts.layer == .longTerm {
+        } else if feature == .lnRMSSD, worsening, facts.layer == .longTerm {
             sentences.append(Weekly.hrvEveryday.text(language))
         }
         if let action {
@@ -152,8 +154,9 @@ public enum NotificationCopy {
         return (Weekly.title.text(language), sentences.joined(separator: separator(language)))
     }
 
-    /// 周报用「走低 / 走高」而不是「变差 / 变好」的特征（裁定 R-F2）：夜间心率变异性。它走低时没有指名的协变量就补一句常见日常因素。
-    static let directionalFeatures: Set<FeatureKey> = [.lnRMSSD]
+    /// 周报用「走低 / 走高」而不是「变差 / 变好」的特征（裁定 R-F2）：夜间心率变异性；阶段 7 Task 18 加两个心肺通道（计划「与 HRV 同一处理」）。
+    /// 夜间 HRV 走低时没有指名的协变量就补一句常见日常因素（只对 HRV）。
+    static let directionalFeatures: Set<FeatureKey> = [.lnRMSSD, .walkingHeartRate, .heartRateRecovery]
 
     /// 句间：英文一个空格，中文句号已在句内、不加空格。
     private static func separator(_ language: CopyLanguage) -> String {
@@ -190,6 +193,8 @@ public enum NotificationCopy {
         case .standHours: LocalizedCopy(en: "stand hours", zhHans: "站立时长")
         case .sleepOnsetShift: LocalizedCopy(en: "sleep schedule regularity", zhHans: "作息的规律程度")
         case .totalSleepTime: LocalizedCopy(en: "sleep duration", zhHans: "睡眠时长")
+        case .walkingHeartRate: LocalizedCopy(en: "walking heart rate", zhHans: "步行心率")
+        case .heartRateRecovery: LocalizedCopy(en: "heart rate recovery", zhHans: "心率恢复")
         case nil: LocalizedCopy(en: "this measure", zhHans: "这项指标")
         }
     }

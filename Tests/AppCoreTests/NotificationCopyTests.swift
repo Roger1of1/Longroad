@@ -151,6 +151,24 @@ struct NotificationCopyTests {
         #expect(rhr.body == "睡眠静息心率 8 周累计变差，幅度超过了有意义的门槛。")
     }
 
+    @Test("心肺通道的周报（阶段 7 Task 18）：同 HRV 说「走低 / 走高」，按真实方向——步行心率变差是走高、心率恢复变差是走低；不补 HRV 的日常因素句")
+    func cardioWeeklyCopy() {
+        func render(_ key: FeatureKey, worsening: Bool) -> String {
+            NotificationCopy.render(NotificationFacts(
+                layer: .longTerm, featureKey: key.rawValue, worsening: worsening, consecutiveNights: nil, windowWeeks: 8, cause: nil, action: nil
+            ), language: .zhHans).body
+        }
+        #expect(render(.walkingHeartRate, worsening: true) == "步行心率 8 周累计走高，幅度超过了有意义的门槛。")
+        #expect(render(.walkingHeartRate, worsening: false) == "步行心率 8 周累计走低，幅度超过了有意义的门槛。")
+        #expect(render(.heartRateRecovery, worsening: true) == "心率恢复 8 周累计走低，幅度超过了有意义的门槛。")
+        #expect(render(.heartRateRecovery, worsening: false) == "心率恢复 8 周累计走高，幅度超过了有意义的门槛。")
+        let english = NotificationCopy.render(NotificationFacts(
+            layer: .longTerm, featureKey: FeatureKey.walkingHeartRate.rawValue, worsening: true, consecutiveNights: nil, windowWeeks: 8,
+            cause: nil, action: nil
+        ), language: .en)
+        #expect(english.body == "Your walking heart rate has trended higher over the past 8 weeks, by more than a meaningful amount.")
+    }
+
     @Test("旧记录（阶段 5 之前）只存了中文的一件事：认得出的按措辞序号重渲染成英文，认不出的原样显示（裁定 R-P5-A5）")
     func legacyWeeklyAction() {
         let legacy = NotificationFacts(

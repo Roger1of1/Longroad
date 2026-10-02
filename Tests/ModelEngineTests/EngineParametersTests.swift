@@ -114,8 +114,8 @@ struct EngineParametersTests {
         #expect(noise[.totalSleepTime] == 33)      // 分钟，不是 1980 秒
         #expect(noise[.vo2Max] == 1.2)
         #expect(noise[.walkingSpeed] == 0.08)
-        // 长期层要对有 MDC95 的特征做检验，这些特征的 DLM 必须有观测噪声初值
-        #expect(Set(P.LongTerm.mdc95Single.keys).isSubset(of: Set(noise.keys)))
+        // 长期层要对有 MDC95 的特征做检验，这些特征的 DLM 必须有观测噪声初值（阶段 7 Task 18 的两个心肺通道在 `Cardio` 表里）
+        #expect(Set(P.LongTerm.mdc95Single.keys).isSubset(of: Set(noise.keys).union(P.Cardio.observationNoiseSD.keys)))
         #expect(P.observationNoiseReestimationNights == 30)
         #expect(P.observationNoiseReestimationDifferenceFactor == 0.5)
     }
@@ -220,9 +220,12 @@ struct EngineParametersTests {
         #expect(P.LongTerm.minimumWeeklySamples == 4)
         #expect(P.LongTerm.mdc95Single == [
             .vo2Max: 3.3, .walkingSpeed: 0.22, .sleepRHR: 4.7, .lnRMSSD: 0.23, .respiratoryRate: 1.4, .totalSleepTime: 91,
+            .walkingHeartRate: 6, .heartRateRecovery: 10,
         ])
-        // ln rMSSD 0.075：裁定 R-F2（ModelEngine 2.11.0）。
-        #expect(P.LongTerm.mcid == [.vo2Max: 1.0, .walkingSpeed: 0.05, .sleepRHR: 2.0, .lnRMSSD: 0.075])
+        // ln rMSSD 0.075：裁定 R-F2（ModelEngine 2.11.0）；两个心肺通道 3 / 3 bpm：阶段 7 Task 18（裁定值）。
+        #expect(P.LongTerm.mcid == [
+            .vo2Max: 1.0, .walkingSpeed: 0.05, .sleepRHR: 2.0, .lnRMSSD: 0.075, .walkingHeartRate: 3, .heartRateRecovery: 3,
+        ])
         // 文献里 MCID 一律小于单次 MDC95；相反就是把两列抄反了
         for (key, value) in P.LongTerm.mcid {
             let mdc = try #require(P.LongTerm.mdc95Single[key])
@@ -288,6 +291,7 @@ struct EngineParametersTests {
         // 阶段 7 Task 11 第四轮（裁定 R-P7-C12、C13）：急性层采纳 A3 的 4-01（逐通道下限 + z 基 R1 判据）→ 2.15.0（Mac 分支上原标 2.14.0，按合入先后顺延）。
         // 阶段 7 车道 I T38 第二部分：只有 SDNN 的 Apple Watch 的坡度（SWC 带读 ln SDNN）→ 2.16.0。
         // 阶段 7 Task 15：生产打 CLOCK_SHIFT 与 FEELING_UNWELL（T15₀；引擎规则不变，升版让旧行按新标签重放一次）→ 2.17.0。
-        #expect(ModelEngine.version == "2.17.0")
+        // 阶段 7 Task 18：长期层加步行平均心率与心率恢复两个通道（其余特征逐位不变）→ 2.18.0。
+        #expect(ModelEngine.version == "2.18.0")
     }
 }

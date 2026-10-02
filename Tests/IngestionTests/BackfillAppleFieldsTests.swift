@@ -56,12 +56,12 @@ struct BackfillAppleFieldsTests {
         return (store, whoop, health, engine, service)
     }
 
-    @Test("回填：appleFieldsRevision 只写新字段、不改旧字段、不发 WHOOP 请求、不重放、不要求重结算；记下版本后不再读")
+    @Test("回填：appleFieldsRevision 只写新字段、不改旧字段、不发 WHOOP 请求；只补了不进引擎的字段（推动次数）时不重放、不要求重结算；记下版本后不再读")
     func rereadWritesOnlySupplementaryFields() async throws {
         let (store, whoop, health, engine, service) = try await completedLegacyLibrary()
         let before = try await dailies(store)
         // 升级：读得到补充字段；同时手表晚同步让步速也变了——这一项不该把它写进去（原有的量归日常路径与别的修订）。
-        await health.setWalkingHeartRateAverage(101)
+        await health.setPushCount(900)
         await health.setWalkingSpeed(1.45)
         await health.setFetchStamp(BackfillServiceTests.now)
         let whoopBefore = await whoop.calls.count
@@ -74,7 +74,7 @@ struct BackfillAppleFieldsTests {
         #expect(await whoop.calls.count == whoopBefore, "不发 WHOOP 请求")
         #expect(await engine.calls.count == 1, "只有回填那一次全量重放，补充字段重读不重放")
         let after = try await dailies(store)
-        #expect(after.values.allSatisfy { $0.walkingHeartRateAverage == 101 })
+        #expect(after.values.allSatisfy { $0.pushCount == 900 })
         for (cycleID, old) in before {
             let new = try #require(after[cycleID])
             #expect(new.walkingSpeed == old.walkingSpeed && new.steps == old.steps && new.restingHeartRate == old.restingHeartRate)
@@ -93,7 +93,7 @@ struct BackfillAppleFieldsTests {
     @Test("回填：补充字段重读读到一半锁屏——已读到的落库、断点记在从头连续读完的最后一条、不写版本；解锁后从断点之后接着读，不从头再来")
     func rereadResumesFromCursorAfterLock() async throws {
         let (store, _, health, engine, service) = try await completedLegacyLibrary()
-        await health.setWalkingHeartRateAverage(101)
+        await health.setPushCount(900)
         await health.setFetchStamp(BackfillServiceTests.now)
         let targets = BackfillPlanner.appleFieldsTargets(
             dailies: try await store.appleDailies(from: .distantPast, to: .distantFuture), after: nil
@@ -108,8 +108,8 @@ struct BackfillAppleFieldsTests {
         #expect(paused.appleFieldsCursor == BackfillDailyCursor(windowStart: targets[9].window.lowerBound, cycleID: targets[9].cycleID))
         #expect(paused.dailyWindowReplayPending == nil, "补充字段不要求重放")
         let written = try await dailies(store)
-        #expect(targets.prefix(10).allSatisfy { written[$0.cycleID]?.walkingHeartRateAverage == 101 })
-        #expect(written[targets[10].cycleID]?.walkingHeartRateAverage == nil)
+        #expect(targets.prefix(10).allSatisfy { written[$0.cycleID]?.pushCount == 900 })
+        #expect(written[targets[10].cycleID]?.pushCount == nil)
         #expect(await health.calls.count - queriedBefore < 20, "锁屏之后不再发新的查询")
 
         await health.setLockedCycles([])
@@ -118,7 +118,7 @@ struct BackfillAppleFieldsTests {
         let secondPass = Array(await health.calls.dropFirst(queriedMid))
         #expect(Set(secondPass) == Set(targets.dropFirst(10).map(\.cycleID)), "只读断点之后的")
         #expect(secondPass.count == 79)
-        #expect(try await dailies(store).values.allSatisfy { $0.walkingHeartRateAverage == 101 })
+        #expect(try await dailies(store).values.allSatisfy { $0.pushCount == 900 })
         #expect(await engine.calls.count == 1)
         let done = try #require(await service.progress())
         #expect(done.appleFieldsRevision == BackfillPlanner.appleFieldsRevision)
@@ -160,6 +160,27 @@ struct BackfillAppleFieldsTests {
         #expect(all.map(\.window) == [1, 2, 3].map { EngineFixtures.date(day: $0 + 1, hour: 7)..<EngineFixtures.date(day: $0 + 1, hour: 23) })
         let cursor = BackfillDailyCursor(windowStart: all[0].window.lowerBound, cycleID: all[0].cycleID)
         #expect(BackfillPlanner.appleFieldsTargets(dailies: dailies, after: cursor).map(\.cycleID) == [CycleID("3"), CycleID("4")])
-        #expect(BackfillPlanner.appleFieldsRevision == 1)
+        #expect(BackfillPlanner.appleFieldsRevision == 2, "阶段 7 Task 18：加了锻炼气温，三项进了引擎行")
+    }
+
+    @Test("回填：重读到进引擎行的补充字段（步行平均心率，阶段 7 Task 18）→ 记「待重放」并全量重放一次；原有的量照旧不动")
+    func rereadOfEngineFieldsReplays() async throws {
+        let (store, _, health, engine, service) = try await completedLegacyLibrary()
+        let before = try await dailies(store)
+        await health.setWalkingHeartRateAverage(101)
+        await health.setWalkingSpeed(1.45)
+        await health.setFetchStamp(BackfillServiceTests.now)
+
+        _ = await service.run(engine: engine)
+
+        #expect(await engine.calls.count == 2, "回填那一次 + 引擎行变了的这一次")
+        let after = try await dailies(store)
+        #expect(after.values.allSatisfy { $0.walkingHeartRateAverage == 101 })
+        for (cycleID, old) in before {
+            #expect(after[cycleID]?.walkingSpeed == old.walkingSpeed, "原有的量不动")
+        }
+        let progress = try #require(await service.progress())
+        #expect(progress.appleFieldsRevision == BackfillPlanner.appleFieldsRevision)
+        #expect(progress.dailyWindowReplayPending == nil, "重放做完就清掉")
     }
 }

@@ -370,7 +370,10 @@ struct LongTermChangeTests {
         #expect(P.higherIsBetter(for: .walkingSpeed) == true)
         #expect(P.higherIsBetter(for: .sleepRHR) == false)
         #expect(P.higherIsBetter(for: .lnRMSSD) == true)
-        for key in FeatureKey.allCases where ![.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD].contains(key) {
+        // 阶段 7 Task 18：步行心率低为好、心率恢复高为好。
+        #expect(P.higherIsBetter(for: .walkingHeartRate) == false)
+        #expect(P.higherIsBetter(for: .heartRateRecovery) == true)
+        for key in FeatureKey.allCases where ![.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD, .walkingHeartRate, .heartRateRecovery].contains(key) {
             #expect(P.higherIsBetter(for: key) == nil, "\(key) 不是长期层对象")
         }
         #expect(P.vo2MaxMinimumSampleCount56Days == 4)

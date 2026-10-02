@@ -155,7 +155,11 @@ public enum ReplayLab {
                 : CrossSourceTally(),
             behaviorTruth: phase7 ? BehaviorTruthTally(user: user, acuteEffects: traces[.acute]?.effects) : BehaviorTruthTally(),
             acuteDiagnostics: phase7 ? AcuteDiagnostics(user: user, traces: traces) : AcuteDiagnostics(),
-            cardio: phase7 ? CardioTally(user: user, largeSlowEffects: traces[.slow(.large)]?.effects) : CardioTally(),
+            cardio: phase7
+                ? CardioTally(
+                    user: user, largeSlowEffects: traces[.slow(.large)]?.effects, nullTrace: nullTrace, slowTrace: traces[.slow(.large)]
+                )
+                : CardioTally(),
             covariates: traces.mapValues(CovariateTally.init(trace:)),
             tierPolicies: phase7 ? TierPolicyOutcome.outcomes(traces: traces, variants: TierPolicyVariant.catalog) : [:],
             appleDevice: appleOutput?.profile.deviceClass,

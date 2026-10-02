@@ -1,6 +1,7 @@
 import Foundation
+import ModelEngine
 
-/// AD 表的模型部分（阶段 7 Task 2；T18 加空跑发现率与检出）：步行平均心率与心率恢复的有值天数、差分噪声 √(Var(Δx)/2)
+/// AD 表（阶段 7 Task 2 的模型部分；Task 18 加引擎部分：空跑发现率与检出）：步行平均心率与心率恢复的有值天数、差分噪声 √(Var(Δx)/2)
 ///（校准清单第 64 条的口径），以及慢变化注入（VO2 max 大幅度下降同一时点）保持段里两通道相对成对空跑的变化。可相加。
 public struct CardioTally: Sendable, Equatable {
     public var users = 0
@@ -15,10 +16,51 @@ public struct CardioTally: Sendable, Equatable {
     /// 保持段（开始后第 56–111 夜）里注入 − 成对空跑的均值（每个注入用户一个）。
     public var walkingInjectionDeltas: [Double] = []
     public var recoveryInjectionDeltas: [Double] = []
+    /// 阶段 7 Task 18（引擎部分）：空跑的长期层激活天与两个通道的 8 周发现数（两个方向合计）。
+    public var nullLongTermDays = 0
+    public var walkingNullFindings = 0
+    public var recoveryNullFindings = 0
+    /// 慢变化（VO2 大幅度下降）注入窗（开始后 112 夜）内报出同方向（变差）发现的注入，与注入总数。
+    public var walkingDetections = DetectionTally()
+    public var recoveryDetections = DetectionTally()
 
     public init() {}
 
-    public init(user: SyntheticUser, largeSlowEffects: [InjectedEffect]?) {
+    /// `nullTrace` / `slowTrace`：生产引擎的空跑与慢变化（大幅度）轨迹；给了才数 T18 的发现率与检出（模型部分照旧只看 `CardioChannels`）。
+    public init(
+        user: SyntheticUser, largeSlowEffects: [InjectedEffect]?, nullTrace: UserRunTrace? = nil, slowTrace: UserRunTrace? = nil
+    ) {
+        self.init(modelPartFor: user, largeSlowEffects: largeSlowEffects)
+        if let nullTrace {
+            for day in nullTrace.days {
+                if day.layers.longTerm { nullLongTermDays += 1 }
+                for finding in day.longTermFindings where !finding.isYearOverYear {
+                    if finding.key == .walkingHeartRate { walkingNullFindings += 1 }
+                    if finding.key == .heartRateRecovery { recoveryNullFindings += 1 }
+                }
+            }
+        }
+        if let slowTrace {
+            for effect in slowTrace.effects {
+                guard case .slow(let change) = effect, change.kind == .vo2MaxDecline else { continue }
+                let window = EffectEvaluator.window(of: effect)
+                func events(_ key: FeatureKey) -> [Int] {
+                    slowTrace.days.filter { day in
+                        day.longTermFindings.contains { $0.key == key && !$0.isImprovement && !$0.isYearOverYear }
+                    }.map(\.night)
+                }
+                walkingDetections.record(
+                    delay: EffectEvaluator.delay(eventNights: events(.walkingHeartRate), window: window), backgroundHit: false
+                )
+                recoveryDetections.record(
+                    delay: EffectEvaluator.delay(eventNights: events(.heartRateRecovery), window: window), backgroundHit: false
+                )
+            }
+        }
+    }
+
+    /// 模型部分（阶段 7 Task 2，只看 `CardioChannels`）。
+    private init(modelPartFor user: SyntheticUser, largeSlowEffects: [InjectedEffect]?) {
         let observations = PhysiologyModel.observe(user: user, effects: [])
         let daytime = DaytimeHeartModel.generate(user: user, effects: [])
         let null = CardioChannels.generate(user: user, observations: observations, effects: [], daytime: daytime)
@@ -78,6 +120,20 @@ public struct CardioTally: Sendable, Equatable {
         sum.recoveryDifferences += rhs.recoveryDifferences
         sum.walkingInjectionDeltas += rhs.walkingInjectionDeltas
         sum.recoveryInjectionDeltas += rhs.recoveryInjectionDeltas
+        sum.nullLongTermDays += rhs.nullLongTermDays
+        sum.walkingNullFindings += rhs.walkingNullFindings
+        sum.recoveryNullFindings += rhs.recoveryNullFindings
+        sum.walkingDetections = sum.walkingDetections + rhs.walkingDetections
+        sum.recoveryDetections = sum.recoveryDetections + rhs.recoveryDetections
         return sum
     }
+}
+
+extension CardioTally {
+    /// T18 的预注册验收（计划 T18「预注册验收（AD 表）」）：每个通道空跑发现 ≤ 0.2 / 长期层激活人年。长期层合计 ≤ 2 与推送 ≤ 6.0 在全表
+    ///（第 16 / 18 节的长期与推送列，这两键已在其中）上看，这里只判本通道的一条。
+    public static let nullFindingBudget = 0.2
+
+    public var walkingNullRate: Double? { NullTally.rate(walkingNullFindings, perDays: nullLongTermDays) }
+    public var recoveryNullRate: Double? { NullTally.rate(recoveryNullFindings, perDays: nullLongTermDays) }
 }

@@ -8,9 +8,9 @@ import Foundation
 ///
 /// 六个量各自独立缺失：缺失即 nil，绝不插值、绝不用 0 冒充（规格 4.4）。
 ///
-/// 阶段 7 Task 4 另加五个**补充字段**（`zeroStepHeartRate` 起）：同一个白天窗、同样各自独立缺失，只落库、不进任何引擎
-///（`FeatureRowBuilder` 不读它们，`FeatureRowDigest` 因而不变）；T7、T13、T18 才消费。它们读失败只让自己为 nil，
-/// 不让原有六个量失败（裁定 R-P7-G3）。
+/// 阶段 7 Task 4 另加五个**补充字段**（`zeroStepHeartRate` 起）：同一个白天窗、同样各自独立缺失；T7、T13、T18 才消费。
+/// 它们读失败只让自己为 nil，不让原有六个量失败（裁定 R-P7-G3）。其中三个后来进了引擎行（`engineFieldsMatch`）：零步心率（T13，
+/// 下一行的夜前白天字段）、步行平均心率与心率恢复（T18，长期层）；Task 18 另加第六个补充字段 `maxWorkoutTemperatureCelsius`（高温日剔除）。
 ///
 /// `heartSampleCount` 是佩戴时长的代理。阶段 2 计划 R-16-1：它的语义是**窗口内有 Apple Watch
 /// 心率样本的 5 分钟桶数**（规格 4.5 的桶聚合），不是样本条数——Series 12 每 5 秒一条心率，
@@ -55,6 +55,9 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
     public let heartRateRecovery: Double?
     /// 窗内轮椅推动次数的总和（`pushCount`，手表开了轮椅模式才写）；只收手表来源。
     public let pushCount: Double?
+    /// 窗内（按开始时刻）Apple 锻炼的最高气温元数据（`HKMetadataKeyWeatherTemperature`），°C（阶段 7 Task 18）：≥ 30 °C 的日子步行心率
+    /// 不入滤波（`FeatureRowBuilder`）。没有锻炼、锻炼没带气温或读不到为 nil（nil = 不剔除）。
+    public let maxWorkoutTemperatureCelsius: Double?
 
     /// 后加的参数都放在最后且缺省 nil：旧调用点（测试夹具、回放实验室）不必改。
     public init(
@@ -62,7 +65,8 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
         steps: Double?, walkingSpeed: Double?, vo2Max: Double?, standHours: Double?,
         heartSampleCount: Int?, fetchedAt: Date, restingHeartRate: Double? = nil,
         zeroStepHeartRate: Double? = nil, zeroStepBucketCount: Int? = nil,
-        walkingHeartRateAverage: Double? = nil, heartRateRecovery: Double? = nil, pushCount: Double? = nil
+        walkingHeartRateAverage: Double? = nil, heartRateRecovery: Double? = nil, pushCount: Double? = nil,
+        maxWorkoutTemperatureCelsius: Double? = nil
     ) {
         self.cycleID = cycleID
         self.windowStart = windowStart
@@ -79,6 +83,7 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
         self.walkingHeartRateAverage = walkingHeartRateAverage
         self.heartRateRecovery = heartRateRecovery
         self.pushCount = pushCount
+        self.maxWorkoutTemperatureCelsius = maxWorkoutTemperatureCelsius
     }
 
     /// 窗长不超过 `DayBoundary.maximumDaytimeLength`：只含一个清醒日。2026-09-24 之前的口径落库的窗可以跨两三个白天
@@ -111,13 +116,28 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
             && walkingHeartRateAverage == other.walkingHeartRateAverage
             && heartRateRecovery == other.heartRateRecovery
             && pushCount == other.pushCount
+            && maxWorkoutTemperatureCelsius == other.maxWorkoutTemperatureCelsius
     }
 
-    /// 本条的周期、窗口与原有六个量不动，只把五个补充字段换成 `fresh` 的（`fetchedAt` 也取 `fresh` 的：它是内容的版本戳）。
+    /// 进引擎行的补充字段是否相同（阶段 7 Task 13 的零步心率、Task 18 的步行心率、心率恢复与决定剔除的锻炼气温）。回填的补充字段重读
+    ///（`withSupplementaryFields`）在它们变了时要求重放——引擎行变了（`BackfillService.refetch`）。
+    public func engineFieldsMatch(_ other: AppleDailyRecord) -> Bool {
+        zeroStepHeartRate == other.zeroStepHeartRate
+            && walkingHeartRateAverage == other.walkingHeartRateAverage
+            && heartRateRecovery == other.heartRateRecovery
+            && maxWorkoutTemperatureCelsius == other.maxWorkoutTemperatureCelsius
+    }
+
+    /// 这一天是否高温日（阶段 7 Task 18）：窗内锻炼的最高气温 ≥ `threshold`（°C）。
+    public func isHot(threshold: Double) -> Bool {
+        (maxWorkoutTemperatureCelsius ?? -.infinity) >= threshold
+    }
+
+    /// 本条的周期、窗口与原有六个量不动，只把六个补充字段换成 `fresh` 的（`fetchedAt` 也取 `fresh` 的：它是内容的版本戳）。
     ///
     /// 回填的补充字段重读（`BackfillPlanner.appleFieldsRevision`，裁定 R-P7-G5）用它：按原窗口重读的记录里原有的量可能与库里
-    /// 不同（手表晚同步），但这一项只补新字段——原有的量不变，引擎行就不变，不必全量重放。`fresh` 是别的周期或别的窗口时原样返回
-    /// 本条（不拼接两个白天）。
+    /// 不同（手表晚同步），但这一项只补新字段——原有的量不变；进引擎行的补充字段（`engineFieldsMatch`）变了时调用方另要求重放。
+    /// `fresh` 是别的周期或别的窗口时原样返回本条（不拼接两个白天）。
     public func withSupplementaryFields(from fresh: AppleDailyRecord) -> AppleDailyRecord {
         guard fresh.cycleID == cycleID, fresh.windowStart == windowStart, fresh.windowEnd == windowEnd else { return self }
         return AppleDailyRecord(
@@ -126,7 +146,7 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
             heartSampleCount: heartSampleCount, fetchedAt: fresh.fetchedAt, restingHeartRate: restingHeartRate,
             zeroStepHeartRate: fresh.zeroStepHeartRate, zeroStepBucketCount: fresh.zeroStepBucketCount,
             walkingHeartRateAverage: fresh.walkingHeartRateAverage, heartRateRecovery: fresh.heartRateRecovery,
-            pushCount: fresh.pushCount
+            pushCount: fresh.pushCount, maxWorkoutTemperatureCelsius: fresh.maxWorkoutTemperatureCelsius
         )
     }
 }

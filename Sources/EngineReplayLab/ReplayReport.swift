@@ -117,6 +117,10 @@ public enum ReplayReport {
         case p7DaytimeGate
         /// 第 33 节的留出子表（`--daytime-gate --preset holdout`）。
         case p7DaytimeGateHoldout
+        /// 第 34 节（阶段 7 Task 18，执行口径见计划 T18、裁定 R-P7-H11）：心肺通道 AD 表的引擎部分与判定——调参种子；`--cardio`。
+        case p7Cardio
+        /// 第 34 节的留出子表（`--cardio --preset holdout`）。
+        case p7CardioHoldout
 
         public var beginMarker: String {
             switch self {
@@ -168,6 +172,8 @@ public enum ReplayReport {
             case .p7LongTermInferenceHoldout: "<!-- replay-results-p7-17-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7DaytimeGate: "<!-- replay-results-p7-13:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7DaytimeGateHoldout: "<!-- replay-results-p7-13-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7Cardio: "<!-- replay-results-p7-18:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7CardioHoldout: "<!-- replay-results-p7-18-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -221,6 +227,8 @@ public enum ReplayReport {
             case .p7LongTermInferenceHoldout: "<!-- replay-results-p7-17-holdout:end -->"
             case .p7DaytimeGate: "<!-- replay-results-p7-13:end -->"
             case .p7DaytimeGateHoldout: "<!-- replay-results-p7-13-holdout:end -->"
+            case .p7Cardio: "<!-- replay-results-p7-18:end -->"
+            case .p7CardioHoldout: "<!-- replay-results-p7-18-holdout:end -->"
             }
         }
 
@@ -278,6 +286,8 @@ public enum ReplayReport {
             case .p7LongTermInferenceHoldout: "32h."
             case .p7DaytimeGate: "33."
             case .p7DaytimeGateHoldout: "33h."
+            case .p7Cardio: "34."
+            case .p7CardioHoldout: "34h."
             }
         }
     }
