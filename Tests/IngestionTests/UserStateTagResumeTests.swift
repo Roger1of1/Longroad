@@ -164,10 +164,10 @@ struct UserStateTagResumeTests {
     @Test("标签不变 → 非强制的一天只增量推进、不落 engineReplay；只覆盖还没处理的目标这一夜的新标签同样只增量推进")
     func unchangedOrTargetOnlyTagAdvances() async throws {
         let world = try await makeWorld()
-        // 进行中的标签从第 110 夜（这次的目标）开始：已处理过的夜都不受影响。
-        try await change(world, .upsert, id: "state.2", first: 110, last: nil)
-        world.clock.advance(by: 86_400)
+        // 进行中的标签从这次的目标那一夜开始：已处理过的夜都不受影响（按目标自己的日子——合成历史约 2% 的天缺失，下标 110 不一定是第 110 天）。
         let today = world.days[110]
+        try await change(world, .upsert, id: "state.2", first: today.day, last: nil)
+        world.clock.advance(by: 86_400)
         _ = try await world.store.ingest(cycle: today.openCycle(), fetchedAt: world.clock.now)
         _ = try await world.store.ingest(sleep: today.sleep(), fetchedAt: world.clock.now)
         _ = try await world.store.ingest(recovery: today.recovery(), fetchedAt: world.clock.now)
