@@ -36,6 +36,13 @@ struct AppCopyLanguageTests {
         #expect(SubtitleComposer.systemState(isProvisional: false, needsReauth: false, language: .en) == nil)
         #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, action: "Walk 25 min today", language: .en) == "Walk 25 min today")
         #expect(SubtitleComposer.hasSystemState(isProvisional: true, needsReauth: false) && !SubtitleComposer.hasSystemState(isProvisional: false, needsReauth: false))
+        // 只戴 Apple Watch 的夜：等待打分那一句不点名设备；需要重连仍优先；不临时时仍没有系统状态句。
+        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: false, appleNight: true, language: .en) == "Waiting on sleep data")
+        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: false, appleNight: true, language: .zhHans) == "等待昨晚的数据")
+        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: true, appleNight: true, language: .en) == "Reconnect WHOOP")
+        #expect(SubtitleComposer.systemState(isProvisional: false, needsReauth: false, appleNight: true, language: .en) == nil)
+        #expect(!AppCoreConstants.Subtitle.awaitingNightData.text(.en).contains("WHOOP"))
+        #expect(!AppCoreConstants.Subtitle.awaitingNightData.text(.zhHans).contains("WHOOP"))
         for entry in SubtitleComposer.catalog {
             for language in CopyLanguage.allCases {
                 #expect(CopyBudget.subtitleSmall.fits(entry.copy.text(language), language), "\(entry.copy.text(language))")

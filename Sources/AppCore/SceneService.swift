@@ -502,8 +502,9 @@ public actor SceneService {
         let override = sessionPhase.flatMap(SessionOverride.init(phase:))
         // 字幕行（类型注释「字幕行上的动作」）：系统状态句优先；有它时 20:00 条目沿用基准，否则换成动作的晚间行。
         let lines = await actionLines?(now)
+        let appleNight = AppleNightRecord.isAppleNight(CycleID(context.cycleID))
         let systemState = SubtitleComposer.systemState(
-            isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, language: language
+            isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, appleNight: appleNight, language: language
         )
         let inputs = SceneInputs(
             facts: context.facts,
@@ -516,7 +517,8 @@ public actor SceneService {
             body: context.body,
             session: override,
             subtitle: SubtitleComposer.subtitle(
-                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, action: lines?.now, language: language
+                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, appleNight: appleNight,
+                action: lines?.now, language: language
             ),
             now: now,
             habitualBedtime: context.habitualBedtime
