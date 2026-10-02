@@ -19,7 +19,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `LongroadKit`：
 16 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`，阶段 7 起再多一个只进 app 的数据产品包 `Insights`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-18 个测试 target 共 2,922 个测试（默认快速套件跑其中 2,914 个，8 个完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
+测试共 3,300 个（macOS run #52，2026-10-02；默认快速套件，完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
 **阶段 7 地基**（算法与数据，[计划](docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md) Task 1–3，分支 `p7-foundation`）：回放实验室换成阶段 7 人群
 （Bull 2019 水平的周期变异、激素避孕与宫内节育器、晚登记与漏登的逐日锚点、夏令时、晚间咖啡因与晚锻炼、白天零步心率；新场景高原行与 WHOOP 读数阶跃），
 V₀ 引擎（2.11.0，未改）在它上面的「现行」与新表（SRI 漏戴、按相位分表、高原与夏令时、白天心率与跨源、急性诊断、行为与心肺真值）在回放报告第 16 节，
@@ -99,6 +99,12 @@ Apple 夜间读项与合成周期（`AppleNightAssembler`、`AppleNightlyReader`
 （成对 Apple 队列、T33a 调参与留出、测量层消融、Apple 档案的呼吸率门、T11 在 Apple 队列上复验），第 29 节是只有 SDNN 的表的坡度变体（T38，`--preset apple-slope`）。
 T34 读 HealthKit 生殖健康三类（避孕、妊娠、哺乳，R-P7-I4）：只对女性档案、读到性别后前台二次授权，区间只进引擎的周期模型（不落库、不进导出与诊断），
 只在月经锚定规则下申请与读取（`ReproductiveStatusWiring.isActive`；生产仍 `.legacy` 时不读）。
+**阶段 7 收口前的状态**（2026-10-02，main `11b3feb`；逐任务的进度、裁定与下一步在 [docs/progress.md](docs/progress.md)）：算法与数据任务除 T28 收口外都已合入——
+`ModelEngine` **2.19.0**（T15 时钟拨动与身体不适标签、T18 步行平均心率与一分钟心率恢复进长期层与周报、T33b 只戴 Apple Watch 时的白天负荷 L1）、
+`ActionEngine` 1.2.0（T27：A 对照个人 28 天基线、C 提前上床、W 加心肺通道）、`Insights` 1.2.0（T21 第二次口径、Apple 夜 HRV 质量按样本数）。
+每一项采纳都先提交预注册、再跑回放：Linux 预览（[docs/replay-previews-linux.md](docs/replay-previews-linux.md)）与 macOS 正式回放（回放报告第 28–36 节）至今逐数相同。
+T37 第二部分（第 35 节）确认只戴 Apple Watch 的人群与 WHOOP 共用全部采纳值；T28 的终版全量回放（`--final`，第 37 节）Linux 预览两组种子硬预算全过，
+macOS 正式回放待 Actions 恢复（阻断 B6 于 2026-10-02 复发）。UI（阶段 6 其余）待 owner 排期。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；
