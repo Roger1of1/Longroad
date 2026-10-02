@@ -129,6 +129,14 @@ public enum ReplayReport {
         case p7AppleLoad
         /// 同上，留出种子（`--preset apple-load-holdout`）。
         case p7AppleLoadHoldout
+        /// 第 37 节（阶段 7 Task 28 收口，执行口径 R-P7-H12）：终版引擎的全量回放（`--final --preset full`）。
+        case p7Final
+        /// 同上，留出种子（`--final --preset holdout`）。
+        case p7FinalHoldout
+        /// 同上，只戴 Apple Watch 的人群（`--final --preset apple`）。
+        case p7FinalApple
+        /// 同上，Apple 人群的留出种子（`--final --preset apple-holdout`）。
+        case p7FinalAppleHoldout
 
         public var beginMarker: String {
             switch self {
@@ -186,6 +194,10 @@ public enum ReplayReport {
             case .p7AppleT37bHoldout: "<!-- replay-results-p7-37b-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleLoad: "<!-- replay-results-p7-33b:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleLoadHoldout: "<!-- replay-results-p7-33b-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7Final: "<!-- replay-results-p7-28:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7FinalHoldout: "<!-- replay-results-p7-28-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7FinalApple: "<!-- replay-results-p7-28-apple:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7FinalAppleHoldout: "<!-- replay-results-p7-28-apple-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -245,6 +257,10 @@ public enum ReplayReport {
             case .p7AppleT37bHoldout: "<!-- replay-results-p7-37b-holdout:end -->"
             case .p7AppleLoad: "<!-- replay-results-p7-33b:end -->"
             case .p7AppleLoadHoldout: "<!-- replay-results-p7-33b-holdout:end -->"
+            case .p7Final: "<!-- replay-results-p7-28:end -->"
+            case .p7FinalHoldout: "<!-- replay-results-p7-28-holdout:end -->"
+            case .p7FinalApple: "<!-- replay-results-p7-28-apple:end -->"
+            case .p7FinalAppleHoldout: "<!-- replay-results-p7-28-apple-holdout:end -->"
             }
         }
 
@@ -308,6 +324,10 @@ public enum ReplayReport {
             case .p7AppleT37bHoldout: "35h."
             case .p7AppleLoad: "36."
             case .p7AppleLoadHoldout: "36h."
+            case .p7Final: "37."
+            case .p7FinalHoldout: "37h."
+            case .p7FinalApple: "37a."
+            case .p7FinalAppleHoldout: "37ah."
             }
         }
     }
