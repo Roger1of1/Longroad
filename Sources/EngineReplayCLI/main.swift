@@ -2,7 +2,7 @@ import EngineReplayLab
 import Foundation
 
 // 规格 13 的误报率回放（完整版）。用法：
-//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout|apple-t37b|apple-t37b-holdout|apple-slope|apple-slope-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
+//   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout|apple-t37b|apple-t37b-holdout|apple-load|apple-load-holdout|apple-slope|apple-slope-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
 //                                        [--associations] [--off-signal]
 //                                        [--output docs/replay-results.md]
 // 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 16 起第 22 节，第 16、19 节冻结）；
@@ -27,6 +27,8 @@ import Foundation
 // apple-t37 / apple-t37-holdout（车道 I T37 的第一部分）：同一批人与场景，在当前引擎（T11 采纳之后）上写第 27 节 AG–AJ 与 AL（→ 27.、27h.）。
 // apple-t37b / apple-t37b-holdout（车道 I T37 第二部分，裁定 R-P7-I23）：WHOOP 与 Apple 各一份空跑、急性注入、ln rMSSD −0.12，在当前生产引擎上写
 // 第 35 节 AG 与 AT–AW：(a) 按性别硬预算、(b) T16 生产 (m, n) 对 Apple 的 (0, 1)、(c) T21 生产设置（→ 35.、35h.）。
+// apple-load / apple-load-holdout（车道 I T33b，裁定 R-P7-I24）：WHOOP 与 Apple 白天负荷的 L∅ / L0 / L1 各一份空跑与急性注入，写第 36 节
+// AJ2 / AJ3（→ 36.、36h.）。
 // apple-slope / apple-slope-holdout（车道 I T38，预注册见车道 I 计划 T38 节）：同一批人，WHOOP 与 Apple 口径各一份空跑与三个 HRV 慢变化注入，
 // 写第 29 节的 AN（只有 SDNN 的表的坡度变体）与 AN2（判定）表（→ 29.、29h.）。
 // --menstrual-grid（阶段 7 Task 12）：V 表的预注册网格（第 21 节 21.G.）——现行对照 V0、四个候选 M1–M4（新相位 × 四种黄体期处理，
@@ -135,6 +137,12 @@ case "apple-t37b":
 case "apple-t37b-holdout":
     configuration = .appleT37bHoldout
     section = .p7AppleT37bHoldout
+case "apple-load":
+    configuration = .appleLoad
+    section = .p7AppleLoad
+case "apple-load-holdout":
+    configuration = .appleLoadHoldout
+    section = .p7AppleLoadHoldout
 case "apple-slope":
     configuration = .appleSlope
     section = .p7AppleSlope
@@ -146,7 +154,7 @@ case "fresh" where arguments.contains("--off-signal-2"):
     configuration = .fresh
     section = .p7OffSignal2Fresh
 case let other:
-    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout、apple-t37、apple-t37-holdout、apple-t37b、apple-t37b-holdout、apple-slope、apple-slope-holdout）")
+    writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout、apple-t37、apple-t37-holdout、apple-t37b、apple-t37b-holdout、apple-load、apple-load-holdout、apple-slope、apple-slope-holdout）")
     exit(2)
 }
 if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
@@ -230,6 +238,8 @@ if sriOnly {
         generated = ReplayReport.crossSourceMarkdown(results, command: command, section: outputSection)
     } else if preset == "apple" || preset == "apple-holdout" || preset == "apple-t37" || preset == "apple-t37-holdout" {
         generated = ReplayReport.appleMarkdown(results, command: command, section: outputSection)
+    } else if preset == "apple-load" || preset == "apple-load-holdout" {
+        generated = ReplayReport.appleLoadMarkdown(results, command: command, section: outputSection)
     } else if preset == "apple-t37b" || preset == "apple-t37b-holdout" {
         generated = ReplayReport.appleT37bMarkdown(results, command: command, section: outputSection)
     } else if preset == "apple-ablation" {

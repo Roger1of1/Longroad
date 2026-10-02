@@ -13,6 +13,10 @@ extension EngineParameters.Covariates {
     // 裁定值，规格未给：与 `zScoreMinimumCount` 同门槛，让三个回归项在同一夜同时可用；R-5-2 采纳。（2026-09-17）
     public static let bedtimeMedianMinimumCount: Int = 14
 
+    /// 生产里只戴 Apple Watch 时白天负荷的用法（车道 I T33b，裁定 R-P7-I24）：第 36 节 AJ2 表判定之前是 L∅（不用，与 2.18.0 相同）。
+    /// `UserProfileBuilder` 给 Apple 档案填它，`FeatureRowBuilder` 按它决定填不填 strain 槽。
+    public static let appleLoadProduction: AppleLoadUse = .off
+
     /// 一天的秒数。入睡时刻表示为「本地日内秒数」时的模。单位换算，非裁定。
     public static let secondsPerDay: TimeInterval = 86_400
 

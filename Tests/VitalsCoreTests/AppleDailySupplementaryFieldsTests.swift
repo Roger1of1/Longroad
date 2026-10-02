@@ -71,6 +71,25 @@ struct AppleDailySupplementaryFieldsTests {
         #expect(stored.withSupplementaryFields(from: otherCycle) == stored)
     }
 
+    @Test("白天负荷（车道 I T33b）：缺键解出 nil、nil 不写键；比较、进引擎的字段与合并都收它")
+    func daytimeLoadIsASupplementaryEngineField() throws {
+        let base = record()
+        #expect(base.daytimeLoad == nil)
+        #expect(!String(decoding: try JSONEncoder().encode(base), as: UTF8.self).contains("daytimeLoad"))
+        let loaded = AppleDailyRecord(
+            cycleID: base.cycleID, windowStart: base.windowStart, windowEnd: base.windowEnd, steps: base.steps,
+            walkingSpeed: base.walkingSpeed, vo2Max: base.vo2Max, standHours: base.standHours, heartSampleCount: base.heartSampleCount,
+            fetchedAt: base.fetchedAt.addingTimeInterval(3_600), restingHeartRate: base.restingHeartRate,
+            zeroStepHeartRate: base.zeroStepHeartRate, zeroStepBucketCount: base.zeroStepBucketCount,
+            walkingHeartRateAverage: base.walkingHeartRateAverage, heartRateRecovery: base.heartRateRecovery, pushCount: base.pushCount,
+            daytimeLoad: 512
+        )
+        #expect(try JSONDecoder().decode(AppleDailyRecord.self, from: JSONEncoder().encode(loaded)) == loaded)
+        #expect(!base.hasSameMeasurements(as: loaded))
+        #expect(!base.engineFieldsMatch(loaded), "Apple 夜间来源的行按设置把它填进 strain 槽：变了要重放")
+        #expect(base.withSupplementaryFields(from: loaded).daytimeLoad == 512)
+    }
+
     @Test("WorkoutRecord 旧 JSON（没有元数据键）解码为 nil；带元数据往返相等；元数据为 nil 时编码不出这几个键；活动类别的 rawValue 冻结")
     func workoutMetadataCodable() throws {
         let legacy = Data("""

@@ -31,12 +31,16 @@ public enum UserReplay {
         let clockShift: Bool
         let unwellRows: Set<Int>
 
-        init(records: SyntheticRecords, clockShift: Bool = false, unwellNights: Set<Int> = []) {
+        /// `appleLoad`：只戴 Apple Watch 时白天负荷进不进 strain 槽（车道 I T33b）；缺省生产，WHOOP 口径没有 `aw-` 周期、不受影响。
+        init(
+            records: SyntheticRecords, clockShift: Bool = false, unwellNights: Set<Int> = [],
+            appleLoad: AppleLoadUse = EngineParameters.Covariates.appleLoadProduction
+        ) {
             self.records = records
             let mainSleeps = MainSleepIndex(sleeps: records.sleeps)
             let unlabeled = FeatureRowBuilder.rows(
                 cycles: records.cycles, mainSleeps: mainSleeps, recoveries: records.recoveries,
-                appleDailies: records.appleDailies, labels: [:]
+                appleDailies: records.appleDailies, labels: [:], appleLoad: appleLoad
             )
             self.mainSleeps = mainSleeps
             self.unlabeled = unlabeled
@@ -158,9 +162,12 @@ public enum UserReplay {
             return assembly.readings[night]
         }
         let schedule = anchors ?? user.anchorSchedule
+        // 车道 I T33b：Apple 口径的白天负荷用法（显式的 L∅ / L0 / L1 口径各用各的，其余 Apple 口径跟生产）。
+        let appleLoad = scenario.data.appleLoad ?? EngineParameters.Covariates.appleLoadProduction
         let labeler = RowLabeler(
             records: records, clockShift: labelSettings.clockShift,
-            unwellNights: labelSettings.feelingUnwell ? Set(unwellTags.flatMap { Array($0.nights) }) : []
+            unwellNights: labelSettings.feelingUnwell ? Set(unwellTags.flatMap { Array($0.nights) }) : [],
+            appleLoad: appleLoad
         )
         // 行与生活计划夜的对应、Apple 窗覆盖的白天只看周期号，与标签无关：按无标签行算一次。
         let nightOfRow = nights(rows: labeler.unlabeled, records: records)
@@ -182,7 +189,9 @@ public enum UserReplay {
         var baseRows = anchored ? labeler.rows(cycle: currentCycle) : labeler.rows(anchor: currentAnchor)
         var anchorChanges = 0
         // 车道 I T33a（ModelEngine 2.14.0）：Apple 口径的引擎档案带 `nightSource: .appleWatch`（回归块两列、不用慢波 HRV 规则），与组合根一致。
-        let profile = scenario.data.isAppleWatch ? user.profile.with(nightSource: .appleWatch) : user.profile
+        let profile = scenario.data.isAppleWatch
+            ? user.profile.with(nightSource: .appleWatch).with(appleLoad: appleLoad)
+            : user.profile
         let rhrOptions = BaselineOptions.forProfile(profile).restricted(to: [.sleepRHR])
         // 阶段 7 Task 15：ALTITUDE 按 `AltitudeDetector.events` 的「哪一行处理完才知道」逐日贴——起段的前 K − 1 夜是事后补标，
         // 补标那天照 `EngineService`（行摘要变了 → 从更早的检查点续跑）从最早受影响的夜重算，已经发生的实时输出不改。

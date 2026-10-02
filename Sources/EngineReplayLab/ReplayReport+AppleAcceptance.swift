@@ -61,8 +61,11 @@ extension ReplayReport {
     }
 
     /// (iii) 硬预算，按性别：红色 ≤ 3.00（留出 ≤ 3.15）、无意义推送 ≤ 6.0、长期层 ≤ 2 / 激活人年；同一性别的 WHOOP 口径已超的那一项改为
-    ///「不高于同性别 WHOOP」（R-P7-I20）。第 24、27 节的 AJ 表与第 35 节的 (a) 共用。
-    static func appleBudgetChecks(_ results: ReplayResults, isHoldout: Bool) -> [AppleBudgetCheck] {
+    ///「不高于同性别 WHOOP」（R-P7-I20）。第 24、27 节的 AJ 表、第 35 节的 (a) 与第 36 节的三行共用；`appleScenario` 是 Apple 口径的空跑
+    ///（缺省 `.appleNull`；第 36 节传 L∅ / L0 / L1 各自的空跑）。
+    static func appleBudgetChecks(
+        _ results: ReplayResults, isHoldout: Bool, appleScenario: ReplayScenario = .appleNull
+    ) -> [AppleBudgetCheck] {
         func null(_ outcomes: [UserOutcome], _ scenario: ReplayScenario) -> NullTally {
             outcomes.compactMap { $0.nullTallies[scenario] }.reduce(NullTally(), +)
         }
@@ -79,7 +82,7 @@ extension ReplayReport {
         var checks: [AppleBudgetCheck] = []
         for group in groups where !group.outcomes.isEmpty {
             let whoop = null(group.outcomes, .null)
-            let apple = null(group.outcomes, .appleNull)
+            let apple = null(group.outcomes, appleScenario)
             let metrics: [(name: String, budget: Double, whoop: Double?, apple: Double?)] = [
                 (name: "红色事件 / 激活人年", budget: redBudget,
                  whoop: NullTally.rate(whoop.redEvents, perDays: whoop.cusumDays),

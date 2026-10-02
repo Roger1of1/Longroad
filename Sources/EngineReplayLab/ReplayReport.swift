@@ -125,6 +125,10 @@ public enum ReplayReport {
         case p7AppleT37b
         /// 同上，留出种子（`--preset apple-t37b-holdout`）。
         case p7AppleT37bHoldout
+        /// 第 36 节（车道 I T33b，裁定 R-P7-I24）：Apple 白天负荷的 L∅ / L0 / L1（`--preset apple-load`）。
+        case p7AppleLoad
+        /// 同上，留出种子（`--preset apple-load-holdout`）。
+        case p7AppleLoadHoldout
 
         public var beginMarker: String {
             switch self {
@@ -180,6 +184,8 @@ public enum ReplayReport {
             case .p7CardioHoldout: "<!-- replay-results-p7-18-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleT37b: "<!-- replay-results-p7-37b:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7AppleT37bHoldout: "<!-- replay-results-p7-37b-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleLoad: "<!-- replay-results-p7-33b:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7AppleLoadHoldout: "<!-- replay-results-p7-33b-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -237,6 +243,8 @@ public enum ReplayReport {
             case .p7CardioHoldout: "<!-- replay-results-p7-18-holdout:end -->"
             case .p7AppleT37b: "<!-- replay-results-p7-37b:end -->"
             case .p7AppleT37bHoldout: "<!-- replay-results-p7-37b-holdout:end -->"
+            case .p7AppleLoad: "<!-- replay-results-p7-33b:end -->"
+            case .p7AppleLoadHoldout: "<!-- replay-results-p7-33b-holdout:end -->"
             }
         }
 
@@ -298,6 +306,8 @@ public enum ReplayReport {
             case .p7CardioHoldout: "34h."
             case .p7AppleT37b: "35."
             case .p7AppleT37bHoldout: "35h."
+            case .p7AppleLoad: "36."
+            case .p7AppleLoadHoldout: "36h."
             }
         }
     }

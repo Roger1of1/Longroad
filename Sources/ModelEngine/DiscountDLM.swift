@@ -53,7 +53,10 @@ public enum DiscountDLM {
         precondition(observation.noiseMultiplier > 0, "noiseMultiplier 必须为正")
 
         // 1. 折扣先验
-        let (a, R) = discountedPrior(state, model: model, processNoiseMultiplier: processNoiseMultiplier)
+        let (a, R) = discountedPrior(
+            state, model: model, processNoiseMultiplier: processNoiseMultiplier,
+            undiscountedRegressors: observation.undiscountedRegressors
+        )
 
         // 2. 一步预测
         let F = observationVector(spec: spec, observation: observation)
@@ -183,7 +186,9 @@ public enum DiscountDLM {
         precondition(state.mean.count == dim && state.covariance.count == dim * dim,
                      "DLMState 维度 \(state.mean.count) 与 DLMSpec 维度 \(dim) 不一致")
         precondition(observation.noiseMultiplier > 0, "noiseMultiplier 必须为正")
-        let (a, R) = discountedPrior(state, model: DLMModel(spec: spec), processNoiseMultiplier: 1)
+        let (a, R) = discountedPrior(
+            state, model: DLMModel(spec: spec), processNoiseMultiplier: 1, undiscountedRegressors: observation.undiscountedRegressors
+        )
         let F = observationVector(spec: spec, observation: observation)
         let f = Matrix.dot(F, a)
         let RF = R.multiplied(by: F)
@@ -228,7 +233,11 @@ public enum DiscountDLM {
     ///   多乘了 √(δ/δ′)，R4-4-1 保持 P₀ⱼ/√(δδⱼ)。只有单个水平块的特征（呼吸率、皮温、SpO2）两者只差舍入。
     /// - k = 1 不进这一段：R 与 2.5.0 逐位相同（2.5.0 的首块因子 1/√δ′ 在 k = 1 时逐位等于 1/√δ，见 `DiscountDLMTests`）。
     /// 加在对角线上的量 (k − 1)·W_level ≥ 0（δ ≤ 1 时 W_level ≥ 0），R 仍对称半正定。
-    static func discountedPrior(_ state: DLMState, model: DLMModel, processNoiseMultiplier: Double) -> (a: [Double], R: Matrix) {
+    ///
+    /// `undiscountedRegressors`（车道 I T33b，裁定 R-P7-I24）：回归块里这些列的 β 当夜取因子 1（不折扣）；空时与之前逐位相同。
+    static func discountedPrior(
+        _ state: DLMState, model: DLMModel, processNoiseMultiplier: Double, undiscountedRegressors: [Int] = []
+    ) -> (a: [Double], R: Matrix) {
         let dim = model.dimension
         let G = model.evolution
         let C = Matrix(rows: dim, cols: dim, storage: state.covariance)
@@ -236,7 +245,15 @@ public enum DiscountDLM {
         var R = Matrix.sandwich(G, C)
         let levelPrior = R[0, 0]   // P₀₀
         // R[i, j] = P[i, j] · factors[i] · factors[j]
-        R.scaleRowsAndColumns(by: model.discountFactors)
+        if undiscountedRegressors.isEmpty {
+            R.scaleRowsAndColumns(by: model.discountFactors)
+        } else {
+            var factors = model.discountFactors
+            for column in undiscountedRegressors where model.regressionIndices.indices.contains(column) {
+                factors[model.regressionIndices[column]] = 1
+            }
+            R.scaleRowsAndColumns(by: factors)
+        }
         // 对称化：让缺失路径与部分更新路径拿到逐位相同的先验协方差（对角线原样不变）
         R.symmetrize()
         if processNoiseMultiplier != 1 {

@@ -46,13 +46,13 @@ public enum FeatureModelSpecs {
             // 规格 5.1：局部水平 + 回归项，不含周内季节项（夜间 HRV 周内周期无发表证据）
             blocks = [
                 .level(discount: levelDiscount),
-                .regression(count: P.regressorCount(for: profile.nightSource), discount: P.regressionDiscount),
+                .regression(count: P.regressorCount(for: profile.nightSource, appleLoad: profile.appleLoad), discount: P.regressionDiscount),
             ]
         case .sleepRHR:
             // 规格 7.2：睡眠 RHR 是长期层对象，用局部线性趋势替代局部水平；回归项同 lnRMSSD（规格 5.3）
             blocks = [
                 .trend(discount: P.trendDiscount),
-                .regression(count: P.regressorCount(for: profile.nightSource), discount: P.regressionDiscount),
+                .regression(count: P.regressorCount(for: profile.nightSource, appleLoad: profile.appleLoad), discount: P.regressionDiscount),
             ]
         case .vo2Max, .walkingSpeed, .walkingHeartRate, .heartRateRecovery:
             // 规格 7.2：长期层对象，局部线性趋势（阶段 7 Task 18 的两个心肺通道同此）
@@ -214,7 +214,7 @@ public enum FeatureModelSpecs {
                 variances.append(slopeSD * slopeSD)
             case .regression(let count, _):
                 // 规格 5.3 + R-4-3 的 β 先验。块长度与 β 表长度都来自 regressorCount；不一致是编程错误
-                let betas = P.betaPriors(for: key, nightSource: profile.nightSource)
+                let betas = P.betaPriors(for: key, nightSource: profile.nightSource, appleLoad: profile.appleLoad)
                 precondition(betas.count == count, "\(key.rawValue) 的 β 先验个数 \(betas.count) 与回归块维度 \(count) 不一致")
                 for beta in betas {
                     means.append(beta.mean)

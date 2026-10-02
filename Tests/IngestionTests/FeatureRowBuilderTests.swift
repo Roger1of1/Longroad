@@ -133,6 +133,48 @@ struct FeatureRowBuilderTests {
         #expect(rows[1].labels.isEmpty)
     }
 
+    @Test("只戴 Apple Watch 的周期（aw-，车道 I T33b）：负荷进 strain 槽的用法把日聚合的白天负荷填进去（已打分、已结束、单日窗才填）；L∅ 不填；WHOOP 周期不动")
+    func appleLoadFillsTheStrainSlot() {
+        func cycle(_ day: Int, open: Bool = false) -> CycleRecord {
+            let start = EngineFixtures.date(day: day, hour: 23)
+            return CycleRecord(
+                cycleID: CycleID("aw-2026-01-0\(day + 1)"), start: start, end: open ? nil : start.addingTimeInterval(24 * 3_600),
+                timezoneOffset: 0, strain: nil, scoreState: .scored, updatedAt: start
+            )
+        }
+        func daily(_ day: Int, hours: Double = 16, load: Double?) -> AppleDailyRecord {
+            let start = EngineFixtures.date(day: day + 1, hour: 7)
+            return AppleDailyRecord(
+                cycleID: CycleID("aw-2026-01-0\(day + 1)"), windowStart: start, windowEnd: start.addingTimeInterval(hours * 3_600),
+                steps: 8_000, walkingSpeed: nil, vo2Max: nil, standHours: nil, heartSampleCount: 140, fetchedAt: start, daytimeLoad: load
+            )
+        }
+        let cycles = [cycle(0), cycle(1), cycle(2), cycle(3, open: true)]
+        let dailies = Dictionary(uniqueKeysWithValues: [
+            daily(0, load: 450), daily(1, hours: 30, load: 900), daily(2, load: nil), daily(3, load: 300),
+        ].map { ($0.cycleID, $0) })
+        func strains(_ use: AppleLoadUse) -> [Double?] {
+            FeatureRowBuilder.rows(cycles: cycles, sleeps: [], recoveries: [:], appleDailies: dailies, labels: [:], appleLoad: use).map(\.strain)
+        }
+        #expect(strains(.strainSlot) == [450, nil, nil, nil], "多日窗、没读到、进行中的周期都不填")
+        #expect(strains(.regressionColumn) == [450, nil, nil, nil])
+        #expect(strains(.off) == [nil, nil, nil, nil])
+        #expect(strains(EngineParameters.Covariates.appleLoadProduction) == strains(.off), "第 36 节判定之前生产不填")
+
+        // WHOOP 周期：日聚合带了负荷也不读，strain 仍是 WHOOP 的。
+        let set = EngineFixtures.consecutiveDays(2)
+        let start = EngineFixtures.date(day: 1, hour: 7)
+        let whoopDaily = AppleDailyRecord(
+            cycleID: CycleID("1"), windowStart: start, windowEnd: start.addingTimeInterval(16 * 3_600), steps: 8_000, walkingSpeed: nil,
+            vo2Max: nil, standHours: nil, heartSampleCount: 140, fetchedAt: start, daytimeLoad: 999
+        )
+        let fed = FeatureRowBuilder.rows(
+            cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, appleDailies: [CycleID("1"): whoopDaily], labels: [:],
+            appleLoad: .regressionColumn
+        )
+        #expect(fed.map(\.strain) == build(set).map(\.strain))
+    }
+
     @Test("窗长超过一个清醒日（> 18 h，2026-09-24 之前的口径落库的多日窗）的日聚合：步数与站立按缺失，步速与 VO2 max 照用；18 h 以内照用")
     func multiDayAppleWindowDropsAdditiveFields() throws {
         let set = EngineFixtures.consecutiveDays(2)

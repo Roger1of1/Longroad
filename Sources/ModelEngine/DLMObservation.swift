@@ -18,19 +18,24 @@ public struct DLMObservation: Sendable, Equatable {
     /// 空 = 没有缺列（默认，与 2.11.0 逐位相同）。非空时 `DiscountDLM.step` 在观测方差上加 Σ_j σ_j²·(a_j² + R_jj)，
     /// a、R 为该步折扣后的先验（缺列的 `regressors` 分量此时是该列的经验均值）。
     public let regressorVariances: [Double]
+    /// 回归块里当夜**不折扣**的列（车道 I T33b，裁定 R-P7-I24；`Regressors.frozenColumns`）：这些列的 β 在折扣先验里取因子 1。
+    /// 空 = 全部按块折扣（默认，与之前逐位相同）。
+    public let undiscountedRegressors: [Int]
 
-    /// R-3-5 采纳的公开初始化器，后五个参数有默认值。
+    /// R-3-5 采纳的公开初始化器，后六个参数有默认值。
     public init(value: Double?,
                 regressors: [Double] = [],
                 indicator: Double = 0,
                 phase: Double? = nil,
                 noiseMultiplier: Double = 1,
-                regressorVariances: [Double] = []) {
+                regressorVariances: [Double] = [],
+                undiscountedRegressors: [Int] = []) {
         self.value = value
         self.regressors = regressors
         self.indicator = indicator
         self.phase = phase
         self.noiseMultiplier = noiseMultiplier
         self.regressorVariances = regressorVariances
+        self.undiscountedRegressors = undiscountedRegressors
     }
 }

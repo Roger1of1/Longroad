@@ -69,19 +69,29 @@ extension EngineParameters.FeatureModel {
 
     /// 阶段 7 车道 I Task 33（T33a）：HRV / RHR 回归块的列数按夜间设备。WHOOP 三列 z(Strain_{t−1})、z(TST_t)、bedtimeShift_t；
     /// Apple Watch 没有 strain，两列 z(TST_t)、bedtimeShift_t（缺列若边缘化，β 从不被观测、方差被折扣无界放大，HRV / RHR 实质静音）。
-    public static func regressorCount(for nightSource: NightSource) -> Int {
+    /// 车道 I T33b（裁定 R-P7-I24）：`appleLoad` 为 L1 时 Apple 档案三列 z(负荷_{t−1})、z(TST_t)、bedtimeShift_t。
+    public static func regressorCount(for nightSource: NightSource, appleLoad: AppleLoadUse = .off) -> Int {
         switch nightSource {
         case .whoop: regressorCount
-        case .appleWatch: regressorCount - 1
+        case .appleWatch: appleLoad.addsRegressionColumn ? regressorCount : regressorCount - 1
         }
     }
 
-    /// 同 `betaPriors(for:)`，按夜间设备：Apple Watch 去掉第一列（strain）的 β，其余两列与 WHOOP 相同。
-    public static func betaPriors(for key: FeatureKey, nightSource: NightSource) -> [(mean: Double, sd: Double)] {
+    /// Apple 负荷列（L1）的 β 先验 SD 相对 WHOOP strain 列的倍数（车道 I T33b，裁定 R-P7-I24：中心同 WHOOP、SD 加倍——活动能量与 strain
+    /// 都按人 z 化，但两者与 HRV / RHR 的关系没有直接证据）。
+    public static let appleLoadBetaPriorSDMultiplier: Double = 2
+
+    /// 同 `betaPriors(for:)`，按夜间设备：Apple Watch 去掉第一列（strain）的 β，其余两列与 WHOOP 相同；L1 时第一列换成负荷列
+    ///（中心同 WHOOP strain、SD × `appleLoadBetaPriorSDMultiplier`）。
+    public static func betaPriors(
+        for key: FeatureKey, nightSource: NightSource, appleLoad: AppleLoadUse = .off
+    ) -> [(mean: Double, sd: Double)] {
         let all = whoopBetaPriors(for: key)
         switch nightSource {
         case .whoop: return all
-        case .appleWatch: return Array(all.dropFirst())
+        case .appleWatch:
+            guard appleLoad.addsRegressionColumn, let load = all.first else { return Array(all.dropFirst()) }
+            return [(mean: load.mean, sd: load.sd * appleLoadBetaPriorSDMultiplier)] + all.dropFirst()
         }
     }
 

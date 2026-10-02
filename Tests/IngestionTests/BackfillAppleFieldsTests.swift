@@ -160,7 +160,7 @@ struct BackfillAppleFieldsTests {
         #expect(all.map(\.window) == [1, 2, 3].map { EngineFixtures.date(day: $0 + 1, hour: 7)..<EngineFixtures.date(day: $0 + 1, hour: 23) })
         let cursor = BackfillDailyCursor(windowStart: all[0].window.lowerBound, cycleID: all[0].cycleID)
         #expect(BackfillPlanner.appleFieldsTargets(dailies: dailies, after: cursor).map(\.cycleID) == [CycleID("3"), CycleID("4")])
-        #expect(BackfillPlanner.appleFieldsRevision == 2, "阶段 7 Task 18：加了锻炼气温，三项进了引擎行")
+        #expect(BackfillPlanner.appleFieldsRevision == 3, "阶段 7 Task 18：加了锻炼气温，三项进了引擎行；车道 I T33b：加了白天负荷")
     }
 
     @Test("回填：重读到进引擎行的补充字段（步行平均心率，阶段 7 Task 18）→ 记「待重放」并全量重放一次；原有的量照旧不动")

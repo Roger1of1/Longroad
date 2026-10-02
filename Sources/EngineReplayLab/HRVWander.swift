@@ -44,7 +44,8 @@ public struct HRVWander: Sendable, Equatable {
         case .hrvWander: generate(for: user, shape: .weeklyAR1).values
         case .hrvWanderSinusoid: generate(for: user, shape: .sinusoid).values
         case .production, .unroundedRHR, .legacyAppleWindows, .noiseOnly, .appleWatch, .appleWatchFullWear, .appleWatchQuietRHR,
-             .appleWatchQuietRespiration, .appleWatchWristTemperatureEverywhere, .appleWatchAllIdeal: nil
+             .appleWatchQuietRespiration, .appleWatchWristTemperatureEverywhere, .appleWatchAllIdeal,
+             .appleWatchLoadNone, .appleWatchLoadStrain, .appleWatchLoadColumn: nil
         }
     }
 
