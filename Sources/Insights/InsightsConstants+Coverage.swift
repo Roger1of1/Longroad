@@ -8,5 +8,8 @@ extension InsightsConstants {
         public static let minimumHeartBuckets = 120
         /// 一个心率桶的分钟数（R-16-1：5 分钟桶）。
         public static let minutesPerHeartBucket = 5.0
+        /// 只戴 Apple Watch 的夜（车道 I T35，裁定 R-P7-I25）：当夜 RMSSD 样本少于这个数时 HRV 质量记 reduced（只影响置信与画面，不进引擎）。
+        /// 与车道 I 计划 T33 维度 4「按 hrvSampleCount < 3」同一个门槛；那一条没进引擎（T33a 只关了慢波规则），这里只用在显示上。
+        public static let minimumAppleHRVSamples = 3
     }
 }

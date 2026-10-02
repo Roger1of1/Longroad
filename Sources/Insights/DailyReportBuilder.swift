@@ -23,7 +23,7 @@ public enum DailyReportBuilder {
         let row = inputs.row
         let output = inputs.output
         let coverage = NightCoverageAssessor.assess(
-            row: row, mainSleep: inputs.mainSleep, recoveryScored: row.isScored, apple: inputs.apple
+            row: row, mainSleep: inputs.mainSleep, recoveryScored: row.isScored, apple: inputs.apple, hrvSampleCount: inputs.hrvSampleCount
         )
         let facts = hazeFacts(for: inputs, coverage: coverage)
         let baseline = BaselineDepth(validHRVNights: inputs.validHRVNights, bandEstablished: facts.bandEstablished)

@@ -85,6 +85,16 @@ struct NightCoverageTests {
         #expect(quality(appleRow(slowWaveMinutes: nil)) == .good)
         #expect(quality(appleRow(slowWaveMinutes: 10, isCalibrating: true)) == .reduced)
         #expect(quality(Self.row(slowWaveMinutes: 10)) == .reduced)
+
+        // 车道 I T35（裁定 R-P7-I25）：Apple 的 RMSSD 夜样本 < 3 → reduced；3 起 good；不知道样本数不降；WHOOP 的夜不看样本数。
+        func quality(_ row: FeatureRow, samples: Int?) -> SignalQuality {
+            NightCoverageAssessor.assess(row: row, mainSleep: Self.sleep, recoveryScored: true, apple: nil, hrvSampleCount: samples).hrvQuality
+        }
+        #expect(InsightsConstants.Coverage.minimumAppleHRVSamples == 3)
+        #expect(quality(appleRow(slowWaveMinutes: 60), samples: 2) == .reduced)
+        #expect(quality(appleRow(slowWaveMinutes: 60), samples: 3) == .good)
+        #expect(quality(appleRow(slowWaveMinutes: 60), samples: nil) == .good)
+        #expect(quality(Self.row(slowWaveMinutes: 60), samples: 1) == .good, "WHOOP 的夜不看样本数")
     }
 
     @Test("覆盖（车道 I T38 第二部分）：只有 SDNN 的表的夜 HRV 在场、质量恒 reduced；两种都没有照样 missing")
