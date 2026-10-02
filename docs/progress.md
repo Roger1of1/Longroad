@@ -13,7 +13,7 @@
 正式回放与 Linux 预览至今逐数相同。剩下的非 UI 工作：T28 收口（终版全量回放、十二周端到端测试、规格与实机清单同步）、T35 的两个尾巴（Apple 夜 HRV 质量按样本数、
 年龄 `dataNotes` 标来源）、T32 缺口 ②（换夜间来源时按来源过滤，要等设置入口）。
 
-`origin/main` = 工作分支 `eec6339` 的合入提交（2026-10-02，`merge: 阶段 7 车道 I…`，macOS run #49 绿：3298 条测试全过、app 与 widget）：**ModelEngine 2.19.0**（T33b：只戴 Apple Watch 时白天负荷进 strain 槽、回归块三列，采纳 L1；WHOOP 逐位不变）、ActionEngine 1.2.0、Insights 1.1.0、AgeEngine 3.6.0、SceneEngine 3.5.0、Experiment 1.2.0；同一合入还有 T37 第二部分的实验室（第 35 节）与 Apple 换表接进硬件更换（`EngineService`）。再之前 = `11e455b`（T15 生产接线 2.17.0、T18 心肺通道 2.18.0、T27 动作引擎 1.2.0；run #46）、`f81b28b`（run #40：T38 第二部分 2.16.0、T21 第二次口径 Insights 1.1.0 等）；更早的见 `git log origin/main`。正式回放：第二批 run #42 与 T18 的 run #47 与 Linux 预览逐数相同；第 35、36 节（T37 第二部分、T33b）在这次合入后的 main 上派。回放先在 Linux 上预览、结论汇总在 [`docs/replay-previews-linux.md`](replay-previews-linux.md)（非正式）。
+`origin/main` = 工作分支 `cf35875` 的合入提交（2026-10-02，`merge: 阶段 7 收口与车道 I…`，macOS run #52 绿：3300 条测试全过、app 与 widget）：ModelEngine 2.19.0、**Insights 1.2.0**（Apple 夜 RMSSD 样本 < 3 时 HRV 质量 reduced，R-P7-I25）、ActionEngine 1.2.0、AgeEngine 3.6.0、SceneEngine 3.5.0、Experiment 1.2.0；同一合入还有 T28 的 `--final`（第 37 节）与硬件更换集中到 `HardwareChanges.all`。再之前 = `a1b52b8`（T33b 采纳 L1 = 2.19.0、T37 第二部分实验室、Apple 换表；run #49）、`11e455b`（T15 / T18 / T27；run #46）、`f81b28b`（run #40）；更早的见 `git log origin/main`。正式回放：第 35、36 节在 run #50（main `a1b52b8`）；T28 的 `--final` 在这次合入后的 main 上派。回放先在 Linux 上预览、结论汇总在 [`docs/replay-previews-linux.md`](replay-previews-linux.md)（非正式）。
 
 ## 2. 阶段 7 任务状态
 
