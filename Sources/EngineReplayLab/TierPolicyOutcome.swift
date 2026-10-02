@@ -22,12 +22,15 @@ public struct TierPolicyOutcome: Sendable, Equatable {
         )
     }
 
-    /// 每个变体一份。空跑与注入跑的档位都用同一个变体重算（成对比较只差效应本身）。
+    /// 每个变体一份。空跑与注入跑的档位都用同一个变体重算（成对比较只差效应本身）。`data` 选数据口径：缺省生产口径（WHOOP，Z 表）；
+    /// `.appleWatch` 用 Apple 口径的空跑与同口径的注入（车道 I T37 第二部分 (b)，裁定 R-P7-I23）。
     public static func outcomes(
-        traces: [ReplayScenario: UserRunTrace], variants: [TierPolicyVariant]
+        traces: [ReplayScenario: UserRunTrace], variants: [TierPolicyVariant], data: ReplayScenario.DataVariant = .production
     ) -> [TierPolicyVariant: TierPolicyOutcome] {
-        guard let nullTrace = traces[.null] else { return [:] }
-        let injected: [UserRunTrace] = [ReplayScenario.hrvDecline, .hrvFastDecline, .hrvRise, .restingHeartRateRise].compactMap { traces[$0] }
+        guard let nullTrace = traces[ReplayScenario(effects: .none, data: data)] else { return [:] }
+        let injected: [UserRunTrace] = [ReplayScenario.Effects.hrvDecline, .hrvFastDecline, .hrvRise, .restingHeartRateRise].compactMap {
+            traces[ReplayScenario(effects: $0, data: data)]
+        }
         let productionTiers = nullTrace.days.map(\.productionTier)
         var result: [TierPolicyVariant: TierPolicyOutcome] = [:]
         for variant in variants {

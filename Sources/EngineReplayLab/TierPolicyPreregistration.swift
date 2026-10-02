@@ -41,19 +41,39 @@ public struct TierPolicyPreregistration: Sendable, Equatable {
 
     public init(results: ReplayResults) {
         let current = Self.measure(results, .noHysteresis)
-        var rows: [Row] = []
-        for settings in SustainedBandSettings.grid {
-            let value = Self.measure(results, settings)
-            rows.append(Row(
-                settings: settings, flipsPerYear: value.flipsPerYear, careToGoSeen: value.careToGoSeen,
-                rampCareDifference: value.rampDifference, entryDelayMedian: value.delayMedian,
-                meetsRampShare: Self.atLeast(value.rampDifference, current.rampDifference.map { $0 - Self.rampShareTolerance }),
-                meetsDelay: Self.atMost(value.delayMedian, current.delayMedian.map { $0 + Self.delayToleranceDays }),
-                meetsCareToGo: value.careToGoSeen <= current.careToGoSeen
-            ))
+        self.rows = SustainedBandSettings.grid.map { settings in
+            Self.row(settings, Self.measure(results, settings), current: current)
         }
-        self.rows = rows
         selected = Self.select(rows)
+    }
+
+    /// 一个点对现行的判据行。
+    static func row(_ settings: SustainedBandSettings, _ value: Measure, current: Measure) -> Row {
+        Row(
+            settings: settings, flipsPerYear: value.flipsPerYear, careToGoSeen: value.careToGoSeen,
+            rampCareDifference: value.rampDifference, entryDelayMedian: value.delayMedian,
+            meetsRampShare: atLeast(value.rampDifference, current.rampDifference.map { $0 - rampShareTolerance }),
+            meetsDelay: atMost(value.delayMedian, current.delayMedian.map { $0 + delayToleranceDays }),
+            meetsCareToGo: value.careToGoSeen <= current.careToGoSeen
+        )
+    }
+
+    /// 车道 I T37 第二部分 (b)（裁定 R-P7-I23）：生产的 (m, n) 在另一种数据口径（Apple）的轨迹上对同口径的 (0, 1)——与留出确认同一条
+    ///（`confirms`）：(i)–(iii) 都满足且翻档次数低于 (0, 1)。`current` / `production` 是那种口径上两条规则的合计（`ReplayResults.appleTierPolicy`）。
+    public struct DeviceConfirmation: Sendable, Equatable {
+        public let current: Row
+        public let production: Row
+
+        public init(current: TierPolicyOutcome, production: TierPolicyOutcome, settings: SustainedBandSettings = .production) {
+            let reference = TierPolicyPreregistration.measure(current)
+            self.current = TierPolicyPreregistration.row(.noHysteresis, reference, current: reference)
+            self.production = TierPolicyPreregistration.row(settings, TierPolicyPreregistration.measure(production), current: reference)
+        }
+
+        public var passes: Bool {
+            guard production.isFeasible, let flips = production.flipsPerYear, let reference = current.flipsPerYear else { return false }
+            return production.settings == .noHysteresis || flips < reference
+        }
     }
 
     /// 预注册的选取（见类型注释）。
@@ -87,9 +107,13 @@ public struct TierPolicyPreregistration: Sendable, Equatable {
     }
 
     static func measure(_ results: ReplayResults, _ settings: SustainedBandSettings) -> Measure {
-        let variant = TierPolicyVariant.hysteresis(settings)
-        let null = results.tierPolicyNull(variant)
-        let ramps = results.tierPolicyRamps(variant, kind: .hrvDecline)
+        measure(results.tierPolicy(.hysteresis(settings)))
+    }
+
+    /// 一条取档规则的合计（空跑按人相加、爬坡痕迹按用户顺序拼接）上的判据量。
+    static func measure(_ policy: TierPolicyOutcome) -> Measure {
+        let null = policy.null
+        let ramps = policy.ramps.filter { $0.kind == .hrvDecline }
         let ramp = ramps.map(\.ramp).reduce(TierRampOutcome.Share(), +)
         let nullRamp = ramps.map(\.nullRamp).reduce(TierRampOutcome.Share(), +)
         let difference: Double? = ramp.fraction.flatMap { injected in nullRamp.fraction.map { injected - $0 } }

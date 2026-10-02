@@ -135,6 +135,24 @@ public struct ReplayConfiguration: Sendable, Equatable {
         return configuration
     }()
 
+    /// 车道 I T37 第二部分（裁定 R-P7-I23，预注册见车道 I 计划 T37「第二部分」）：同一批人（与 `apple` 同种子、同规模），WHOOP 与 Apple 口径
+    /// 各一份空跑、急性注入、ln rMSSD −0.12 × 8 周（T16 约束 (i)(ii) 用的注入）；不跑冻结上限。写第 35 节（`--preset apple-t37b`）。
+    public static let appleT37b = ReplayConfiguration(
+        populationSeeds: tuningSeeds,
+        usersPerSeed: rf3.usersPerSeed,
+        dayRange: rf3.dayRange,
+        calibrationSimulations: rf3.calibrationSimulations,
+        scenarios: [.null, .acute, .hrvDecline, .appleNull, .appleAcute, ReplayScenario(effects: .hrvDecline, data: .appleWatch)],
+        population: .phase7
+    )
+
+    /// 同上，留出种子（`--preset apple-t37b-holdout`，写 35h.）。
+    public static let appleT37bHoldout: ReplayConfiguration = {
+        var configuration = appleT37b
+        configuration.populationSeeds = holdoutSeeds
+        return configuration
+    }()
+
     /// 车道 I T38（预注册见车道 I 计划 T38 节）：只有 SDNN 的表的坡度变体。同一批人（与 `apple` 同种子、同规模），WHOOP 与 Apple 口径
     /// 各一份空跑与三个 HRV 慢变化注入（−0.12 × 8 周、−0.24 × 8 周、+0.12 × 8 周，同 Z 表）；不跑急性注入与冻结上限。
     /// 写第 29 节的 AN 表（`--preset apple-slope`）。
