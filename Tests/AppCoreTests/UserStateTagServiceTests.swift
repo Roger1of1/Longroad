@@ -7,7 +7,7 @@ import VitalsCore
 @testable import AppCore
 
 /// `onChange` 被调的次数。
-private final class CallCounter: Sendable {
+private final class TagChangeCounter: Sendable {
     private let value = Mutex(0)
     var count: Int { value.withLock { $0 } }
     func increment() { value.withLock { $0 += 1 } }
@@ -24,7 +24,7 @@ struct UserStateTagServiceTests {
     @Test("开始 → 进行中、开始日是当地日零点、id = state.<秒>；结束 → 结束日；删除 → 读不到；事件全留、记录时刻严格递增；onChange 每次都调")
     func beginEndRemove() async throws {
         let store = try Fixture.makeStore()
-        let calls = CallCounter()
+        let calls = TagChangeCounter()
         let service = UserStateTagService(
             store: store, calendar: Fixture.calendar, now: { Self.now }, onChange: { calls.increment() }
         )
