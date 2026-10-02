@@ -56,6 +56,9 @@ public struct InspectDataset: Sendable {
     public let associationRuns: [BehaviorAssociationRun]
     /// 阶段 7 Task 15：身体不适标签（用户标的 `userStateTag` 事件折叠 + 导入 journal 的「生病」，`UserStateTagSources.all`），建行时打 FEELING_UNWELL。
     public let userStateTags: [UserStateTag]
+    /// 车道 I：库里的全部 Apple 夜（`appleNight` 原始观测）。只戴 Apple Watch 时周期、睡眠、恢复已经按 WHOOP 的形状进了上面几张表
+    ///（`AppleNightlyReader` 经结算与回填落库），这里只为换表时刻（`AppleNightAssembler.deviceChanges`，与 `HardwareChanges.all` 同一口径）。
+    public let appleNights: [AppleNightRecord]
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -68,8 +71,9 @@ public struct InspectDataset: Sendable {
         forecastScorecards: [ForecastScorecard] = [], forecastCalibrationRuns: [ForecastCalibrationRun] = [],
         forecastSessionLabelCount: Int = 0, forecastCheckInLabelCount: Int = 0,
         weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = [],
-        userStateTags: [UserStateTag] = []
+        userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = []
     ) {
+        self.appleNights = appleNights
         self.forecastScorecards = forecastScorecards
         self.forecastCalibrationRuns = forecastCalibrationRuns
         self.forecastSessionLabelCount = forecastSessionLabelCount

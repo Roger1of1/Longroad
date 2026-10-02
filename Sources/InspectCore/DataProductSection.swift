@@ -161,7 +161,7 @@ enum DataProductSection {
         let inputs = SeriesInputsAssembler.inputs(
             days: days, cycles: dataset.cycles, sleeps: dataset.sleeps, recoveries: dataset.recoveries, appleDailies: dataset.appleDailies,
             settlements: dataset.settlements, outputs: outputs, relabels: [:], reports: dataset.dailyReports,
-            hardwareChanges: analysis.settings.whoopHardwareChanges, holidays: analysis.holidays,
+            hardwareChanges: analysis.hardwareChanges, holidays: analysis.holidays,
             baselineOptions: analysis.profile.map(BaselineOptions.forProfile) ?? .standard, vo2SampleSD: AgeInputsBuilder.vo2MaxSampleSD
         )
         var table = MarkdownTable(["指标", "有值的天（覆盖率）", "最近一周对前四周", "离群的天", "排出基线的天"])

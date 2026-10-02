@@ -114,7 +114,20 @@ public enum InspectReport {
         case .notProvided:
             settingsLine = "- 用户设置：未提供（直接读内存库）：按默认设置。"
         }
-        return [settingsLine, holidayLine(analysis), hardwareChangeLine(analysis)]
+        return [settingsLine, holidayLine(analysis), hardwareChangeLine(analysis)] + appleWatchChangeLines(analysis)
+    }
+
+    /// 车道 I：库里 Apple 夜合成出的换表时刻（主睡眠心率样本的手表型号变了，R-P7-I16），与登记的 WHOOP 更换一起进建行；没有就不出这一行。
+    static func appleWatchChangeLines(_ analysis: InspectAnalysis) -> [String] {
+        guard !analysis.appleWatchChanges.isEmpty else { return [] }
+        let rows = analysis.rows
+        let items = analysis.appleWatchChanges.map { change -> String in
+            let index = rows.firstIndex(where: { $0.cycleStart >= change })
+            let offset = index.map { rows[$0].timezoneOffset } ?? rows.last?.timezoneOffset ?? 0
+            let when = InspectFormat.timestamp(change, offset: offset)
+            return index.map { "\(when) → 第 \($0) 行（周期 \(rows[$0].cycleID.rawValue)）" } ?? "\(when)（晚于库里最后一行）"
+        }
+        return ["- Apple 换表（自动检测，建行时标 `hardwareChanged`）：" + items.joined(separator: "；") + "。"]
     }
 
     static func holidayLine(_ analysis: InspectAnalysis) -> String {

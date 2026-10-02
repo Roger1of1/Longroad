@@ -11,6 +11,35 @@ import VitalsCore
 @Suite("报告各节的判定逻辑")
 struct SectionLogicTests {
 
+    // MARK: - 档案：夜间来源与负荷用法（车道 I）
+
+    @Test("重放的档案：夜间来源取快照的、没有快照看最新周期是否 aw-；负荷用法按 UserProfileBuilder 的规则；WHOOP 档案逐位同前")
+    func profileKeepsNightSource() throws {
+        let options = InspectOptions(sex: .female, ageYears: 41, includesForecastSweep: false)
+        let whoop = try #require(InspectAnalysis.resolveProfile(options: options, snapshotProfile: nil).profile)
+        #expect(whoop == UserProfile(sex: .female, ageYears: 41, isRegularlyTrained: false, menstrualCycleLengthDays: nil))
+
+        let inferred = try #require(
+            InspectAnalysis.resolveProfile(options: options, snapshotProfile: nil, latestCycleIsAppleNight: true).profile
+        )
+        #expect(inferred.nightSource == .appleWatch && inferred.appleLoad == EngineParameters.Covariates.appleLoadProduction)
+
+        // 快照是 2.19.0 之前的 Apple 档案（负荷 .off）：夜间来源沿用，负荷用法按当前引擎的生产值。
+        let oldApple = UserProfile(sex: .male, ageYears: 30, isRegularlyTrained: true, menstrualCycleLengthDays: nil, nightSource: .appleWatch)
+        let fromSnapshot = try #require(
+            InspectAnalysis.resolveProfile(options: InspectOptions(includesForecastSweep: false), snapshotProfile: oldApple).profile
+        )
+        #expect(fromSnapshot == oldApple.with(appleLoad: EngineParameters.Covariates.appleLoadProduction))
+        // 快照说 WHOOP 时不看最新周期。
+        let whoopSnapshot = UserProfile(sex: .male, ageYears: 30, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+        let kept = try #require(
+            InspectAnalysis.resolveProfile(
+                options: InspectOptions(includesForecastSweep: false), snapshotProfile: whoopSnapshot, latestCycleIsAppleNight: true
+            ).profile
+        )
+        #expect(kept == whoopSnapshot)
+    }
+
     // MARK: - 引擎重放：红色事件
 
     private static func day(
