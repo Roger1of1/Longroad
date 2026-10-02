@@ -8,10 +8,12 @@
 
 阶段 1–5、4b 全部合入；阶段 6（灰盒 UI）只合入地基 T1–T3，其余 UI 待 owner 排期（owner 2026-10-02：「做到自身 UI，其他待续」）。
 阶段 7（算法与数据，[计划](superpowers/plans/2026-09-25-phase7-algorithms-and-data.md)）与车道 I（只戴 Apple Watch，[计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md)）的
-算法任务**除 T28 收口外都已做完**：main 上到 T15 / T18 / T27（`11e455b`，ModelEngine 2.18.0）；工作分支另有 T37 第二部分的实验室、T33b（Apple 白天负荷，
-采纳 L1，ModelEngine 2.19.0）与 Apple 换表接进硬件更换，待 macOS run #49 绿后合入。全部采纳都有预注册、Linux 预览与（多数）macOS 正式回放，
+算法任务**除 T28 收口外都已做完**：main 上到 T15 / T18 / T27（`11e455b`，ModelEngine 2.18.0）；main 另有 T37 第二部分的实验室、T33b（Apple 白天负荷，
+采纳 L1，ModelEngine 2.19.0）与 Apple 换表接进硬件更换（`a1b52b8`，run #49 绿后合入）。全部采纳都有预注册、Linux 预览与（多数）macOS 正式回放，
 正式回放与 Linux 预览至今逐数相同。剩下的非 UI 工作：T28 收口（终版全量回放、十二周端到端测试、规格与实机清单同步）、T35 的两个尾巴（Apple 夜 HRV 质量按样本数、
 年龄 `dataNotes` 标来源）、T32 缺口 ②（换夜间来源时按来源过滤，要等设置入口）。
+
+`origin/main` = 工作分支 `eec6339` 的合入提交（2026-10-02，`merge: 阶段 7 车道 I…`，macOS run #49 绿：3298 条测试全过、app 与 widget）：**ModelEngine 2.19.0**（T33b：只戴 Apple Watch 时白天负荷进 strain 槽、回归块三列，采纳 L1；WHOOP 逐位不变）、ActionEngine 1.2.0、Insights 1.1.0、AgeEngine 3.6.0、SceneEngine 3.5.0、Experiment 1.2.0；同一合入还有 T37 第二部分的实验室（第 35 节）与 Apple 换表接进硬件更换（`EngineService`）。再之前 = `11e455b`（T15 生产接线 2.17.0、T18 心肺通道 2.18.0、T27 动作引擎 1.2.0；run #46）、`f81b28b`（run #40：T38 第二部分 2.16.0、T21 第二次口径 Insights 1.1.0 等）；更早的见 `git log origin/main`。正式回放：第二批 run #42 与 T18 的 run #47 与 Linux 预览逐数相同；第 35、36 节（T37 第二部分、T33b）在这次合入后的 main 上派。回放先在 Linux 上预览、结论汇总在 [`docs/replay-previews-linux.md`](replay-previews-linux.md)（非正式）。
 
 ## 2. 阶段 7 任务状态
 
@@ -78,7 +80,7 @@
 
 ## 5. 下一步（按顺序）
 
-0. **当前（2026-10-02 云端会话收尾时）**：① macOS run #49（工作分支 `eec6339`：T33b 采纳 L1 + Apple 换表）绿 → `merge:` 合入 main（同 `11e455b` 的做法：在临时 worktree 里
+0. **当前（2026-10-02 云端会话收尾时）**：**更新**：① 已完成——run #49 绿，`a1b52b8` 合入 main；② 已在 main 上派 run #50（第 35、36 节的四个预设），读日志拼回、与预览比。工作分支此后还有 T28 的 `--final`（`1cd2254`）与硬件更换集中到 `HardwareChanges.all`（`eddad56`），待下一次 `test-and-app` 绿后合入，再在 main 上跑 `--final` 四段。原文：① macOS run #49（工作分支 `eec6339`：T33b 采纳 L1 + Apple 换表）绿 → `merge:` 合入 main（同 `11e455b` 的做法：在临时 worktree 里
    `git merge --no-ff --no-commit <已验证的提交>`、同一提交里改 progress 的 main 状态行，推 main，再把 main 并回工作分支）；红 → 读日志修。② 合入后在 main 上派一次正式回放：
    `--preset apple-t37b --output docs/replay-results.md;--preset apple-t37b-holdout --output docs/replay-results.md;--preset apple-load --output docs/replay-results.md;--preset apple-load-holdout --output docs/replay-results.md`
   （第 35、36 节；artifact 下载被代理挡，节从 job 日志打印的 `git diff` 抽出，用 `fold` 一类脚本按标记替换），与 Linux 预览比，结论不同按预注册退回。
