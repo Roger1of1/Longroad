@@ -154,6 +154,27 @@ struct FeatureRowBuilderTests {
         #expect(daily(day: 1, hours: 18).coversSingleWakingDay)
     }
 
+    @Test("夜前白天零步心率（阶段 7 Task 13）：第 t 行取第 t − 1 个周期的白天值（与 precedingDaytimeStrain 同配对）；首行、占位行之后、多日窗都是 nil")
+    func precedingDaytimeZeroStepHR() {
+        var set = EngineFixtures.consecutiveDays(3)                 // 第 0、1、2 天
+        set.append(EngineFixtures.consecutiveDays(2, from: 4))      // 第 4、5 天，第 3 天缺
+        func daily(_ id: String, day: Int, zeroStep: Double, hours: Double = 16) -> AppleDailyRecord {
+            let start = EngineFixtures.date(day: day + 1, hour: 7)
+            return AppleDailyRecord(
+                cycleID: CycleID(id), windowStart: start, windowEnd: start.addingTimeInterval(hours * 3_600),
+                steps: 8_000, walkingSpeed: 1.3, vo2Max: nil, standHours: 11, heartSampleCount: 400, fetchedAt: start,
+                zeroStepHeartRate: zeroStep
+            )
+        }
+        let dailies: [CycleID: AppleDailyRecord] = [
+            CycleID("1"): daily("1", day: 0, zeroStep: 61), CycleID("2"): daily("2", day: 1, zeroStep: 64, hours: 40),
+            CycleID("3"): daily("3", day: 2, zeroStep: 66), CycleID("5"): daily("5", day: 4, zeroStep: 70),
+        ]
+        let rows = build(set, appleDailies: dailies)
+        #expect(rows.map(\.cycleID.rawValue) == ["1", "2", "3", "missing-2026-09-04", "5", "6"])
+        #expect(rows.map(\.precedingDaytimeZeroStepHR) == [nil, 61, nil, nil, nil, 70])
+    }
+
     @Test("间隔恰好 36 小时不算缺周期，超过 36 小时才插占位")
     func gapThresholdIsExclusive() {
         let first = EngineFixtures.cycle(day: 0)

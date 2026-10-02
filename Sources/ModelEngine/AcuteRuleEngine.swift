@@ -229,7 +229,7 @@ public enum AcuteRuleEngine {
         case .fixedDeltas:
             return sleepWorsened(row: row, previousRow: previousRow)
         case .zBased(let threshold):
-            if AuxiliaryChannel.allCases.contains(where: { meets(baseline.auxiliaryZ[$0], atMost: threshold) }) {
+            if AuxiliaryChannel.sleepWorsenedChannels.contains(where: { meets(baseline.auxiliaryZ[$0], atMost: threshold) }) {
                 return true
             }
             guard let previousRow, let tst = row.totalSleepTime, let previousTST = previousRow.totalSleepTime else { return false }

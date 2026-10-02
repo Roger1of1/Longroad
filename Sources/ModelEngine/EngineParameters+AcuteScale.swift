@@ -5,6 +5,11 @@ import Foundation
 extension EngineParameters {
 
     public enum AcuteScale {
+        /// 阶段 7 Task 13（裁定 R-P7-38）：门的第三通道——白天零步心率辅助 z ≥ 2（与门的另两个通道同阈）。
+        public static let daytimeHeartRateGateZ: Double = 2.0
+        /// 同上：门在夜 t 查行 t 与行 t − 1 的白天值（夜前的 t − 1、t − 2 白天），即 2 行。
+        public static let daytimeHeartRateGateRows: Int = 2
+
 
         // MARK: - 刻度（R-P7-12）
 

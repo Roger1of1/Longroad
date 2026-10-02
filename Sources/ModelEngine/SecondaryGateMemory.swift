@@ -10,16 +10,27 @@ public struct SecondaryGateMemory: Sendable, Equatable, Codable {
     public var lastSkinElevatedDay: Int?
     /// 最近一夜呼吸率 z ≥ 变体的支持阈（1）的行下标。
     public var lastRespiratorySupportDay: Int?
+    /// 最近一行夜前白天零步心率辅助 z ≥ 门阈的行下标（门变体 `.withDaytimeHeartRate`，阶段 7 Task 13）。
+    public var lastDaytimeHeartElevatedDay: Int?
 
-    public init(lastRespiratoryElevatedDay: Int? = nil, lastSkinElevatedDay: Int? = nil, lastRespiratorySupportDay: Int? = nil) {
+    public init(
+        lastRespiratoryElevatedDay: Int? = nil, lastSkinElevatedDay: Int? = nil, lastRespiratorySupportDay: Int? = nil,
+        lastDaytimeHeartElevatedDay: Int? = nil
+    ) {
         self.lastRespiratoryElevatedDay = lastRespiratoryElevatedDay
         self.lastSkinElevatedDay = lastSkinElevatedDay
         self.lastRespiratorySupportDay = lastRespiratorySupportDay
+        self.lastDaytimeHeartElevatedDay = lastDaytimeHeartElevatedDay
     }
 
     /// 门在第 t 天开 ⇔ 窗（当夜与前 `nights − 1` 夜）里有呼吸率证据，或有皮温证据且窗里有一夜呼吸率 ≥ 支持阈。
     func isOpen(at t: Int, nights: Int) -> Bool {
         func within(_ day: Int?) -> Bool { day.map { t - $0 < nights } ?? false }
         return within(lastRespiratoryElevatedDay) || (within(lastSkinElevatedDay) && within(lastRespiratorySupportDay))
+    }
+
+    /// 白天零步心率这一路在第 t 天开 ⇔ 最近 `rows` 行（行 t、t − 1）里有一行白天 z ≥ 门阈。
+    func daytimeHeartOpen(at t: Int, rows: Int) -> Bool {
+        lastDaytimeHeartElevatedDay.map { t - $0 < rows } ?? false
     }
 }

@@ -113,6 +113,10 @@ public enum ReplayReport {
         case p7LongTermInference
         /// 第 32 节的留出子表（`--long-term-inference --preset holdout --selected C<n>`）。
         case p7LongTermInferenceHoldout
+        /// 第 33 节（阶段 7 Task 13，执行口径见计划 T13、裁定 R-P7-H10）：白天零步心率作门的第三通道，X2 / X3 表——调参种子；`--daytime-gate`。
+        case p7DaytimeGate
+        /// 第 33 节的留出子表（`--daytime-gate --preset holdout`）。
+        case p7DaytimeGateHoldout
 
         public var beginMarker: String {
             switch self {
@@ -162,6 +166,8 @@ public enum ReplayReport {
             case .p7OffSignal2Fresh: "<!-- replay-results-p7-21b-fresh:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7LongTermInference: "<!-- replay-results-p7-17:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             case .p7LongTermInferenceHoldout: "<!-- replay-results-p7-17-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7DaytimeGate: "<!-- replay-results-p7-13:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
+            case .p7DaytimeGateHoldout: "<!-- replay-results-p7-13-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->"
             }
         }
 
@@ -213,6 +219,8 @@ public enum ReplayReport {
             case .p7OffSignal2Fresh: "<!-- replay-results-p7-21b-fresh:end -->"
             case .p7LongTermInference: "<!-- replay-results-p7-17:end -->"
             case .p7LongTermInferenceHoldout: "<!-- replay-results-p7-17-holdout:end -->"
+            case .p7DaytimeGate: "<!-- replay-results-p7-13:end -->"
+            case .p7DaytimeGateHoldout: "<!-- replay-results-p7-13-holdout:end -->"
             }
         }
 
@@ -268,6 +276,8 @@ public enum ReplayReport {
             case .p7OffSignal2Fresh: "30bf."
             case .p7LongTermInference: "32."
             case .p7LongTermInferenceHoldout: "32h."
+            case .p7DaytimeGate: "33."
+            case .p7DaytimeGateHoldout: "33h."
             }
         }
     }

@@ -36,6 +36,8 @@ import Foundation
 // 选择种子 20261004–06 上选、确认种子 20261007–09 上确认，写第 21 节 21.Q.；只跑空跑与急性注入。--preset full / smoke 同上。
 // --associations（阶段 7 Task 25）只跑空跑（不跑冻结上限的重跑），只写运行信息与 AA 表（真值 + 检验：掷币报出率、饮酒检出与偏差），
 // 嵌进第 28 节（`full` → 28.，`holdout` → 28h.；Mac 分支上是第 20 节，合入时重编）。
+// --daytime-gate（阶段 7 Task 13，执行口径见计划 T13、裁定 R-P7-H10）：X2 / X3 表——生产与「门 + 白天零步心率」变体各让引擎整段重跑空跑与急性注入，
+// 写第 33 节（`--preset full` → 33.，`--preset holdout` → 33h.）。
 // --long-term-inference（阶段 7 Task 17，执行口径见计划 T17、裁定 R-P7-H9）：AC 表——C0 现行、C1 HAC、C2 AR(1) GLS 各让引擎整段重跑空跑、
 // 只有噪声与五个慢变化注入，写第 32 节（`--preset full` → 32.，`--preset holdout` → 32h.；留出时用 `--selected C1|C2` 传调参种子选中的候选）。
 // --off-signal-2（阶段 7 Task 21 第二次口径，裁定 R-P7-E46）同上只跑空跑与急性注入，写 Y3 / Y4（第 30b 节：full → 30b.、holdout → 30bh.、
@@ -76,6 +78,10 @@ if arguments.contains("--labels") {
 }
 if arguments.contains("--long-term-inference") {
     await runLongTermInference(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--daytime-gate") {
+    await runDaytimeGate(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -526,6 +532,54 @@ func runLongTermInference(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.longTermInferenceMarkdown(result, command: command, section: section, selectedOnTuning: selected)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
+}
+
+/// `--daytime-gate`：T13 的 X2 / X3 表（裁定 R-P7-H10）。
+func runDaytimeGate(arguments: [String]) async {
+    let preset = value(after: "--preset", in: arguments) ?? "full"
+    var configuration: ReplayConfiguration
+    let section: ReplayReport.Section
+    switch preset {
+    case "full":
+        configuration = .full
+        section = .p7DaytimeGate
+    case "holdout":
+        configuration = .holdout
+        section = .p7DaytimeGateHoldout
+    case "smoke":
+        configuration = .smoke
+        section = .p7DaytimeGate
+    case let other:
+        writeLine("--daytime-gate 只接受 full、holdout、smoke（收到 \(other)）")
+        exit(2)
+    }
+    configuration.scenarios = DaytimeGateGrid.scenarios
+    configuration.levelFreezeCaps = []
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        configuration.usersPerSeed = users
+    }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("白天零步心率的门（X2）：生产与变体 × \(configuration.populationSeeds.count * configuration.usersPerSeed) 人……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await DaytimeGateGrid.run(configuration) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.daytimeGateMarkdown(result, command: command, section: section)
     guard let output = value(after: "--output", in: arguments) else {
         writeLine(generated, to: .standardOutput)
         return

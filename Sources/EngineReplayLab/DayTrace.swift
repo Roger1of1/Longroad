@@ -88,6 +88,8 @@ public struct DayTrace: Sendable, Equatable {
     public let sdnnSampleCount: Int?
     /// 确认成立但次要通道门没开（`DailyEngineOutput.cusumGateWithheld`；阶段 7 Task 21 的 Y 表）。
     public let cusumGateWithheld: Bool
+    /// 夜前白天零步心率的辅助 z（`DailyEngineOutput.baselineAuxiliaryZ`；阶段 7 Task 13 的 X 表）。没有白天心率或基线不足时 nil。
+    public let daytimeHeartZ: Double?
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -102,7 +104,7 @@ public struct DayTrace: Sendable, Equatable {
         swcStateReset: Bool = false,
         rhrDeviation: Double? = nil,
         relabelsChanged: [Int: ContextLabel]? = nil, lnSDNN: Double? = nil, sdnnSampleCount: Int? = nil,
-        cusumGateWithheld: Bool = false
+        cusumGateWithheld: Bool = false, daytimeHeartZ: Double? = nil
     ) {
         self.row = row
         self.night = night
@@ -149,6 +151,7 @@ public struct DayTrace: Sendable, Equatable {
         self.lnSDNN = lnSDNN
         self.sdnnSampleCount = sdnnSampleCount
         self.cusumGateWithheld = cusumGateWithheld
+        self.daytimeHeartZ = daytimeHeartZ
     }
 
     /// 生产档位（与结算同一条链：`StatusItem.tier`，带位置取引擎的持续带；AgeEngine 3.6.0）。TRAVEL、未打分、不可评估 → nil。

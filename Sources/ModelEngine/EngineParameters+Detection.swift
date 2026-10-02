@@ -15,6 +15,8 @@ extension EngineParameters {
         /// 最少有效夜 **10**（R-1-3）。规格 7.1 原文 14：在 15 个下标里要求 ≥14 有效，按可穿戴常见的 10% 缺失率，
         /// 基线约 45% 的日子不可用，属规格设计缺陷；规格 7.1 已同步改（本任务 Step 3 末段）。
         public static let minimumValidNights: Int = 10
+        /// 阶段 7 Task 13（裁定 R-P7-38）：白天零步心率辅助 z 的分母下限，bpm（计划 T13「下限 1.5 bpm」）。
+        public static let daytimeZeroStepHeartRateFloor: Double = 1.5
         /// 规格 7.1：z = (x − median) / (1.4826 × MAD)。
         public static let madToSigma: Double = 1.4826
         /// 规格 7.1、15：个人典型范围 = 中位数 ± 2 × MAD（近似 Alavi 2022 的 +3 bpm）。

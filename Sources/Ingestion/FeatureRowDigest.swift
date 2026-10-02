@@ -57,7 +57,7 @@ enum FeatureRowDigest {
         "lnRMSSD", "sleepRHR", "spo2", "skinTemp", "isCalibrating", "isScored",
         "totalSleepTime", "remTime", "slowWaveTime", "respiratoryRate", "sleepOnset", "sleepEnd",
         "strain", "steps", "walkingSpeed", "vo2Max", "standHours",
-        "isWorkday", "hardwareChanged", "lnSDNN",
+        "isWorkday", "hardwareChanged", "lnSDNN", "precedingDaytimeZeroStepHR",
     ]
 
     private static func append(_ row: FeatureRow, to buffer: inout Data) {
@@ -91,6 +91,11 @@ enum FeatureRowDigest {
         if let lnSDNN = row.lnSDNN {
             buffer.append(2)
             append(lnSDNN, to: &buffer)
+        }
+        // 阶段 7 Task 13：夜前白天零步心率同样只在有值时写（标记字节 3）；没有它的行与 v3 逐字节相同。
+        if let zeroStep = row.precedingDaytimeZeroStepHR {
+            buffer.append(3)
+            append(zeroStep, to: &buffer)
         }
     }
 

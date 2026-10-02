@@ -126,6 +126,12 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// WHOOP 与写 RMSSD 的表恒 nil（编码缺键，行摘要也不写它），与 2.15.0 逐位相同。
     public let lnSDNN: Double?
 
+    // 白天零步心率（阶段 7 Task 13，裁定 R-P7-38）
+    /// 这一夜**之前**那个白天（上一周期的白天窗）的零步心率，bpm（`AppleDailyRecord.zeroStepHeartRate`，只在白天窗是单个清醒日时取）；
+    /// 上一行是占位行或没有 Apple 日聚合时 nil（规格 4.4 不插值）。与 `precedingDaytimeStrain` 同一配对（夜 t 前的白天 = 周期 t − 1 的白天）。
+    /// 只作辅助通道 `AuxiliaryChannel.daytimeRestingHeartRate`（辅助基线、门的变体）；WHOOP 单持或手表不记白天心率时恒 nil，编码缺键。
+    public let precedingDaytimeZeroStepHR: Double?
+
     /// 公开 memberwise 初始化器，参数顺序 = 字段声明顺序。测试与 Ingestion 层的构建器都靠它。
     /// `isWorkday` 缺省 nil（旧规则）、`hardwareChanged` 缺省 false，阶段 4 之前的调用点不必改。
     public init(
@@ -152,7 +158,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         standHours: Double?,
         isWorkday: Bool? = nil,
         hardwareChanged: Bool = false,
-        lnSDNN: Double? = nil
+        lnSDNN: Double? = nil,
+        precedingDaytimeZeroStepHR: Double? = nil
     ) {
         self.cycleID = cycleID
         self.cycleStart = cycleStart
@@ -178,6 +185,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         self.isWorkday = isWorkday
         self.hardwareChanged = hardwareChanged
         self.lnSDNN = lnSDNN
+        self.precedingDaytimeZeroStepHR = precedingDaytimeZeroStepHR
     }
 
     /// 从一个周期自己的三条 WHOOP 记录落位。只做字段落位与量纲换算，不做任何跨周期推断 ——
@@ -219,6 +227,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         isCalibrating = scoredRecovery?.userCalibrating ?? false
         lnRMSSD = scoredRecovery?.hrvRMSSD.flatMap { $0 > 0 ? log($0) : nil }
         lnSDNN = scoredRecovery?.hrvSDNN.flatMap { $0 > 0 ? log($0) : nil }
+        // 夜前白天零步心率由 `FeatureRowBuilder` 按上一行配（阶段 7 Task 13）；单个周期落位时没有。
+        precedingDaytimeZeroStepHR = nil
         sleepRHR = scoredRecovery?.restingHeartRate
         spo2 = scoredRecovery?.spo2Percentage
         skinTemp = scoredRecovery?.skinTempCelsius
@@ -299,7 +309,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
+            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR
         )
     }
 
@@ -313,7 +324,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
+            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR
         )
     }
 
@@ -327,7 +339,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
+            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR
         )
     }
 
@@ -345,6 +358,20 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 这一夜坡度读的是 ln SDNN（没有 ln rMSSD、有 ln SDNN）。
     public var swcHRVIsSDNN: Bool { lnRMSSD == nil && lnSDNN != nil }
 
+    /// 换掉夜前白天零步心率的副本（`FeatureRowBuilder` 按上一行的白天窗填；阶段 7 Task 13）。
+    public func withPrecedingDaytimeZeroStepHR(_ value: Double?) -> FeatureRow {
+        FeatureRow(
+            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
+            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
+            isCalibrating: isCalibrating, isScored: isScored,
+            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
+            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
+            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
+            precedingDaytimeZeroStepHR: value
+        )
+    }
+
     /// 检测器看到的行：`isDetectorEligible` 时是自身；否则四个清晨字段（lnRMSSD、sleepRHR、spo2、skinTemp）置 nil 的
     /// 副本，急性状态机据此看到「缺观测」（规格 5.7）。睡眠结构字段保留：它们来自睡眠记录，与 recovery 校准无关。
     /// `EngineRunner` 第 4 步对当夜与前一夜都用它，`SWCBand` / `RobustBaseline` 直接看 `isDetectorEligible`。
@@ -357,7 +384,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: nil
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: nil,
+            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR
         )
     }
 
@@ -418,7 +446,8 @@ extension FeatureRow {
             standHours: try container.decodeIfPresent(Double.self, forKey: .standHours),
             isWorkday: try container.decodeIfPresent(Bool.self, forKey: .isWorkday),
             hardwareChanged: try container.decodeIfPresent(Bool.self, forKey: .hardwareChanged) ?? false,
-            lnSDNN: try container.decodeIfPresent(Double.self, forKey: .lnSDNN)
+            lnSDNN: try container.decodeIfPresent(Double.self, forKey: .lnSDNN),
+            precedingDaytimeZeroStepHR: try container.decodeIfPresent(Double.self, forKey: .precedingDaytimeZeroStepHR)
         )
     }
 }

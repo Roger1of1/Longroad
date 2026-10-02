@@ -69,6 +69,8 @@ public enum FeatureRowBuilder {
         var rows: [FeatureRow] = []
         rows.reserveCapacity(sorted.count)
         var previous: CycleRecord?
+        // 阶段 7 Task 13：上一行的白天零步心率（上一行是占位行时 nil）。
+        var previousZeroStep: Double?
         var calendars = DeterministicCalendarCache()
 
         for cycle in sorted {
@@ -83,6 +85,7 @@ public enum FeatureRowBuilder {
                         timezoneOffset: previous.timezoneOffset
                     )
                     rows.append(placeholder.withWorkday(isWorkday(placeholder, holidays: holidays, calendar: calendar)))
+                    previousZeroStep = nil
                 }
             }
             let recovery = recoveries[cycle.cycleID]
@@ -98,7 +101,9 @@ public enum FeatureRowBuilder {
                 labels: labels[cycle.cycleID] ?? []
             )
             let calendar = calendars.calendar(offset: cycle.timezoneOffset)
-            rows.append(row.withWorkday(isWorkday(row, holidays: holidays, calendar: calendar)))
+            let paired = previousZeroStep == nil ? row : row.withPrecedingDaytimeZeroStepHR(previousZeroStep)
+            rows.append(paired.withWorkday(isWorkday(paired, holidays: holidays, calendar: calendar)))
+            previousZeroStep = singleDay?.zeroStepHeartRate
             previous = cycle
         }
         return markingHardwareChanges(rows, at: hardwareChanges)

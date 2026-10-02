@@ -8284,3 +8284,20 @@ W = WHOOP 口径，A = 同一批人只戴 Apple Watch。硬预算（计划第 6.
 <!-- replay-results-p7-17-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
 （待跑）
 <!-- replay-results-p7-17-holdout:end -->
+
+## 33. 白天零步心率进门（阶段 7 Task 13，执行口径见计划 T13、裁定 R-P7-H10；`--daytime-gate`）
+
+预注册原文见计划 Task 13「预注册采纳条件」与「执行口径」（2026-10-02 提交，先于任何 T13 回放）。还没跑：等 macOS 验证恢复（`docs/progress.md` 阻断 B6）后派 `replay`，
+`replay_args` = `--daytime-gate --preset full --output docs/replay-results.md;--daytime-gate --preset holdout --output docs/replay-results.md`。
+
+### 33.1 调参种子
+
+<!-- replay-results-p7-13:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-13:end -->
+
+### 33.2 留出种子
+
+<!-- replay-results-p7-13-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-13-holdout:end -->

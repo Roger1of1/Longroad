@@ -237,6 +237,13 @@ public enum EngineRunner {
                 &snapshot, z: baseline?.z ?? [:], isHotNight: acuteStep.verdict == .hotNight, supportZ: supportZ, at: t
             )
         }
+        // 阶段 7 Task 13：门的白天零步心率一路（变体下才记，生产快照不变）。
+        if case .withDaytimeHeartRate(let gateZ) = tuning.gate,
+           let daytime = baseline?.auxiliaryZ[.daytimeRestingHeartRate], daytime >= gateZ {
+            var memory = snapshot.gateMemory ?? SecondaryGateMemory()
+            memory.lastDaytimeHeartElevatedDay = t
+            snapshot.gateMemory = memory
+        }
         // 事后改标按键升序并入（后写覆盖先写，Task 8 4.5：同键 TRANSIENT_IMMUNE 覆盖 EXOGENOUS）。只进 relabels，
         // 不回溯重跑 DLM（R-8-4）。改标值有变时，依赖它的校准残差备忘作废（`EngineRunContext`）。
         for day in acuteStep.relabelDays.keys.sorted() {
@@ -594,7 +601,8 @@ public enum EngineRunner {
             behaviorFindings: behaviorFindings,
             degradations: degradations,
             discountReselection: discountReselection,
-            recalibratingFeatures: recalibrating
+            recalibratingFeatures: recalibrating,
+            baselineAuxiliaryZ: baseline?.auxiliaryZ[.daytimeRestingHeartRate].map { [.daytimeRestingHeartRate: $0] }
         )
     }
 
@@ -706,6 +714,9 @@ public enum EngineRunner {
             return secondaryGateOpen(snapshot, at: t)
         case .skinNightsNeedRespiratory:
             return snapshot.gateMemory?.isOpen(at: t, nights: EngineParameters.CUSUM.secondaryGateNights) ?? false
+        case .withDaytimeHeartRate:
+            return secondaryGateOpen(snapshot, at: t)
+                || (snapshot.gateMemory?.daytimeHeartOpen(at: t, rows: EngineParameters.AcuteScale.daytimeHeartRateGateRows) ?? false)
         }
     }
 
