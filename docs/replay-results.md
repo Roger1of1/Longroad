@@ -9012,3 +9012,39 @@ macOS 生成（run #42，2026-10-02；`--daytime-gate --preset full`），与 Li
 - 一分钟心率恢复：本通道空跑发现 ≤ 0.2 / 人年 ✓；长期层合计 ≤ 2 / 激活人年 ✓；推送 ≤ 6.0 / 人年 ✓ → 留出过；调参种子也过时进周报（从 `longTermDigestExcludedKeys` 删掉）
 
 <!-- replay-results-p7-18-holdout:end -->
+
+## 35. T37 第二部分：T16、T21 与第一部分之后的采纳在 Apple 队列上复验（车道 I，裁定 R-P7-I23；`--preset apple-t37b`）
+
+预注册原文见车道 I 计划 T37「第二部分」（2026-10-02 提交，先于任何这部分的回放）：(a) 按性别硬预算、(b) T16 生产 (m, n) 对 Apple 自己的 (0, 1)、
+(c) T21 生产设置在 Apple 空跑上 possible ≤ 12（留出 ≤ 13）且 likely 一致；两组种子都过 → 两种来源共用。Linux 预览（非正式，`docs/replay-previews-linux.md`
+第 35 / 35h 节）两组种子三项都过。正式回放待实验室代码合入 main 后派：`replay_args` = `--preset apple-t37b --output docs/replay-results.md;--preset apple-t37b-holdout --output docs/replay-results.md`。
+
+### 35.1 调参种子（`--preset apple-t37b`，20260923–25）
+
+<!-- replay-results-p7-37b:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-37b:end -->
+
+### 35.2 留出种子（`--preset apple-t37b-holdout`，20260926–28）
+
+<!-- replay-results-p7-37b-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-37b-holdout:end -->
+
+## 36. Apple 白天负荷：L∅ / L0 / L1（车道 I T33b，执行口径见车道 I 计划 T33「T33b 执行口径」、裁定 R-P7-I24；`--preset apple-load`）
+
+预注册（2026-10-02 提交，先于任何 T33b 回放）：采纳 L1 ⇔ 两组种子上 Apple 感染检出 L1 ≥ L0 且 L1 的按性别硬预算满足；否则 L0 ⇔ 预算满足且检出 L0 ≥ L∅ − 1 个百分点；
+否则 L∅。Linux 预览（非正式，`docs/replay-previews-linux.md` 第 36 / 36h 节）两组种子都判 **L1** → 生产 `appleLoadProduction = .regressionColumn`、ModelEngine 2.19.0；
+正式回放结论不同就退回预注册给出的那一档。正式回放待代码合入 main 后派：`replay_args` = `--preset apple-load --output docs/replay-results.md;--preset apple-load-holdout --output docs/replay-results.md`。
+
+### 36.1 调参种子（`--preset apple-load`，20260923–25）
+
+<!-- replay-results-p7-33b:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-33b:end -->
+
+### 36.2 留出种子（`--preset apple-load-holdout`，20260926–28）
+
+<!-- replay-results-p7-33b-holdout:begin 本段由 EngineReplayCLI 生成，勿手改 -->
+（待跑）
+<!-- replay-results-p7-33b-holdout:end -->

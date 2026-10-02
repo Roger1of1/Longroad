@@ -159,7 +159,7 @@ struct FeatureRowBuilderTests {
         #expect(strains(.strainSlot) == [450, nil, nil, nil], "多日窗、没读到、进行中的周期都不填")
         #expect(strains(.regressionColumn) == [450, nil, nil, nil])
         #expect(strains(.off) == [nil, nil, nil, nil])
-        #expect(strains(EngineParameters.Covariates.appleLoadProduction) == strains(.off), "第 36 节判定之前生产不填")
+        #expect(strains(EngineParameters.Covariates.appleLoadProduction) == strains(.strainSlot), "生产是 L1（2.19.0）：填")
 
         // WHOOP 周期：日聚合带了负荷也不读，strain 仍是 WHOOP 的。
         let set = EngineFixtures.consecutiveDays(2)

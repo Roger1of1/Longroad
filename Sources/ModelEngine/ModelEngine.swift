@@ -196,5 +196,10 @@ public enum ModelEngine {
     /// 高温日剔除）与 `.heartRateRecovery`（一分钟心率恢复，高为好，稀疏样本门同 VO2 max）。局部线性趋势、宽先验（`EngineParameters.Cardio`），
     /// MDC95 单次 6 / 10 bpm、MCID 3 / 3 bpm（裁定值，进校准清单）；只进长期层（急性、年龄、动作 D、行为层不读）。键追加在末尾、
     /// 两键不进任何共享集合，其余特征的逐日输出、滤波器与发现逐位不变（指纹测试默认不收这两键，常量未动）；快照与输出多了两键，故升 minor。
-    public static let version = "2.18.0"
+    ///
+    /// 2.19.0（2026-10-02，阶段 7 车道 I T33b，执行口径 R-P7-I24）：只戴 Apple Watch 时用白天负荷（手表来源的活动能量）——`aw-` 行的 strain 槽填它
+    ///（TRAINING 标签、动作 D 的 P90 拿到它），Apple 档案的回归块回到三列 [z(负荷_{t−1}), z(TST_t), bedtimeShift_t]（`UserProfile.appleLoad = .regressionColumn`；
+    /// 负荷列的 60 日窗没建立的夜取 0、β 不折扣，没有负荷数据的人与两列逐位相同）。依据第 36 节 Linux 预览（非正式）：两组种子都判 L1。
+    /// WHOOP 档案逐位不变（指纹常量未动）；Apple 档案换了布局，升版让它全量重放一次。
+    public static let version = "2.19.0"
 }

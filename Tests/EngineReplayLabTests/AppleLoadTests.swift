@@ -47,7 +47,7 @@ struct AppleLoadTests {
         #expect(ReplayConfiguration.appleLoadHoldout.populationSeeds == ReplayConfiguration.holdoutSeeds)
     }
 
-    @Test("缩小版回放：L∅ 与生产的 Apple 口径（判定之前也是 L∅）逐位相同；L0 / L1 的负荷进了 strain 槽；第 36 节两张表都出")
+    @Test("缩小版回放：生产的 Apple 口径与 L1（ModelEngine 2.19.0 的生产）逐位相同；L0 / L1 的负荷进了 strain 槽；第 36 节两张表都出")
     func smallRun() {
         let configuration = ReplayConfiguration(
             populationSeeds: [Self.seed], usersPerSeed: SlowTests.scale(quick: 2, full: 6), dayRange: 380...390,
@@ -56,8 +56,8 @@ struct AppleLoadTests {
         )
         let results = ReplayLab.runSequentially(configuration)
         for outcome in results.outcomes {
-            #expect(outcome.nullTallies[AppleLoadUse.off.nullScenario] == outcome.nullTallies[.appleNull])
-            #expect(outcome.covariates[AppleLoadUse.off.nullScenario] == outcome.covariates[.appleNull])
+            #expect(outcome.nullTallies[AppleLoadUse.regressionColumn.nullScenario] == outcome.nullTallies[.appleNull])
+            #expect(outcome.covariates[AppleLoadUse.regressionColumn.nullScenario] == outcome.covariates[.appleNull])
         }
 
         // 一个人的轨迹：L∅ 的行没有 strain；L0 / L1 的 aw- 行带负荷，两者的行逐位相同（只差引擎的回归块）。

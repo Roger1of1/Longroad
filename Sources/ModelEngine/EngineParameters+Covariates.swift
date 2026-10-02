@@ -13,9 +13,11 @@ extension EngineParameters.Covariates {
     // 裁定值，规格未给：与 `zScoreMinimumCount` 同门槛，让三个回归项在同一夜同时可用；R-5-2 采纳。（2026-09-17）
     public static let bedtimeMedianMinimumCount: Int = 14
 
-    /// 生产里只戴 Apple Watch 时白天负荷的用法（车道 I T33b，裁定 R-P7-I24）：第 36 节 AJ2 表判定之前是 L∅（不用，与 2.18.0 相同）。
-    /// `UserProfileBuilder` 给 Apple 档案填它，`FeatureRowBuilder` 按它决定填不填 strain 槽。
-    public static let appleLoadProduction: AppleLoadUse = .off
+    /// 生产里只戴 Apple Watch 时白天负荷的用法（车道 I T33b，裁定 R-P7-I24）：**L1**（ModelEngine 2.19.0）——第 36 节 AJ2 / AJ3 的 Linux 预览
+    ///（非正式，`docs/replay-previews-linux.md`）调参与留出两组种子都判 L1：Apple 感染检出 L1 = L0（247 / 270 簇）≥ L∅（243 / 267），
+    /// 按性别硬预算三行都过。macOS 正式回放若结论不同就退回预注册给出的那一档（L0 或 `.off`），同时退 ModelEngine 版本。
+    /// `UserProfileBuilder` 给 Apple 档案填它，`FeatureRowBuilder` 按它决定填不填 strain 槽。实验室里的负荷与 HRV 的关系是假设的，进实机清单复核。
+    public static let appleLoadProduction: AppleLoadUse = .regressionColumn
 
     /// 一天的秒数。入睡时刻表示为「本地日内秒数」时的模。单位换算，非裁定。
     public static let secondsPerDay: TimeInterval = 86_400

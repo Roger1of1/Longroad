@@ -39,7 +39,7 @@ struct AppleLoadLayoutTests {
             #expect(dimension == FeatureModelSpecs.spec(for: key, profile: whoop).stateDimension)
             #expect(dimension == FeatureModelSpecs.spec(for: key, profile: apple).stateDimension + 1)
         }
-        #expect(EngineParameters.Covariates.appleLoadProduction == .off, "第 36 节判定之前生产不用负荷")
+        #expect(EngineParameters.Covariates.appleLoadProduction == .regressionColumn, "第 36 节两组种子都判 L1（ModelEngine 2.19.0）")
     }
 
     @Test("档案编码：appleLoad 为 .off 时不写键（WHOOP 与之前的 Apple 档案逐字节不变）、旧 JSON 解出 .off；L1 往返；换用法就是换档案")
