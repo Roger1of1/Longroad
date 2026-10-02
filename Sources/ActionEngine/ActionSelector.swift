@@ -122,7 +122,12 @@ public enum ActionSelector {
             return ActionParameterCalculator.bedtime(today: today, history: inputs.history)
                 .map { ActionParameters(bedtimeMinuteOfDay: $0) }
         case .extraSleep:
-            return today.lastNight.flatMap(ActionParameterCalculator.extraSleep).map { ActionParameters(extraSleepMinutes: $0) }
+            return today.lastNight.flatMap(ActionParameterCalculator.extraSleep).map { m in
+                ActionParameters(
+                    extraSleepMinutes: m,
+                    extraSleepBedtimeMinuteOfDay: ActionParameterCalculator.extraSleepBedtime(today: today, history: inputs.history, minutes: m)
+                )
+            }
         case .easyDay, .hold, .weeklyAerobic:
             return ActionParameters.none
         }

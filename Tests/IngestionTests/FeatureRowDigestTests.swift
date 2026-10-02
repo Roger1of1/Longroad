@@ -110,18 +110,20 @@ struct FeatureRowDigestTests {
         #expect(digest(base) == digest(FeatureRow(cycle: cycle, mainSleep: sleep, recovery: recovery, labels: [])))
     }
 
-    @Test("引擎行（FeatureRow）不因日聚合的补充字段变化（阶段 7 Task 4，只落库不进引擎）——行逐字段相同、前缀摘要不变；例外是零步心率（Task 13）只进次日行的 precedingDaytimeZeroStepHR")
-    func supplementaryAppleFieldsDoNotReachTheEngine() {
+    @Test("日聚合的补充字段与引擎行（阶段 7 Task 4 / 13 / 18）：零步桶数、推动次数不进行；零步心率只进次日行（T13）；步行心率与心率恢复进同一行（T18），锻炼气温 ≥ 30 °C 的日子步行心率置 nil；没有这些值的行摘要不变")
+    func supplementaryAppleFieldsAndTheEngine() {
         let set = EngineFixtures.consecutiveDays(6)
         let plain = Dictionary(uniqueKeysWithValues: (0..<6).map { (CycleID("\($0 + 1)"), EngineFixtures.appleDaily(day: $0)) })
-        func supplemented(zeroStepHeartRate: Double?) -> [CycleID: AppleDailyRecord] {
+        func supplemented(
+            zeroStepHeartRate: Double? = nil, walking: Double? = nil, recovery: Double? = nil, temperature: Double? = nil
+        ) -> [CycleID: AppleDailyRecord] {
             plain.mapValues { daily in
                 AppleDailyRecord(
                     cycleID: daily.cycleID, windowStart: daily.windowStart, windowEnd: daily.windowEnd,
                     steps: daily.steps, walkingSpeed: daily.walkingSpeed, vo2Max: daily.vo2Max, standHours: daily.standHours,
                     heartSampleCount: daily.heartSampleCount, fetchedAt: daily.fetchedAt, restingHeartRate: daily.restingHeartRate,
-                    zeroStepHeartRate: zeroStepHeartRate, zeroStepBucketCount: 90, walkingHeartRateAverage: 103, heartRateRecovery: 27,
-                    pushCount: 900
+                    zeroStepHeartRate: zeroStepHeartRate, zeroStepBucketCount: 90, walkingHeartRateAverage: walking,
+                    heartRateRecovery: recovery, pushCount: 900, maxWorkoutTemperatureCelsius: temperature
                 )
             }
         }
@@ -129,18 +131,30 @@ struct FeatureRowDigestTests {
             FeatureRowBuilder.rows(cycles: set.cycles, sleeps: set.sleeps, recoveries: set.recoveries, appleDailies: $0, labels: [:])
         }
         let before = build(plain)
-        // 零步心率以外的补充字段：行逐字段相同、前缀摘要不变。
-        let others = build(supplemented(zeroStepHeartRate: nil))
+        let beforeDigests = FeatureRowDigest.prefixDigests(of: before, at: Set(0..<6))
+        // 不进引擎的补充字段（零步桶数、推动次数、单独的锻炼气温）：行逐字段相同、前缀摘要不变。
+        let others = build(supplemented(temperature: 31))
         #expect(before == others)
-        #expect(FeatureRowDigest.prefixDigests(of: before, at: Set(0..<6)) == FeatureRowDigest.prefixDigests(of: others, at: Set(0..<6)))
-        #expect(!before.isEmpty && before.allSatisfy { $0.steps == 8_000 }, "日聚合确实进了行（步数），只有补充字段没进")
+        #expect(beforeDigests == FeatureRowDigest.prefixDigests(of: others, at: Set(0..<6)))
+        #expect(!before.isEmpty && before.allSatisfy { $0.steps == 8_000 }, "日聚合确实进了行（步数）")
         // 零步心率（Task 13）：第 d 天的值只进第 d + 1 行的夜前白天字段，去掉这个字段后行逐字段相同；首行没有前一天，摘要不变。
         let daytime = build(supplemented(zeroStepHeartRate: 64))
         #expect(daytime.map { $0.withPrecedingDaytimeZeroStepHR(nil) } == before)
         let preceding = daytime.map(\.precedingDaytimeZeroStepHR)
         #expect(preceding == [nil] + Array(repeating: Double?(64), count: 5))
-        let digests = (before: FeatureRowDigest.prefixDigests(of: before, at: Set(0..<6)), after: FeatureRowDigest.prefixDigests(of: daytime, at: Set(0..<6)))
-        #expect(digests.before[0] == digests.after[0])
-        #expect((1..<6).allSatisfy { digests.before[$0] != digests.after[$0] })
+        let daytimeDigests = FeatureRowDigest.prefixDigests(of: daytime, at: Set(0..<6))
+        #expect(beforeDigests[0] == daytimeDigests[0])
+        #expect((1..<6).allSatisfy { beforeDigests[$0] != daytimeDigests[$0] })
+        // 步行心率与心率恢复（Task 18）：与 VO2 max 同一配对（同一行），摘要从第 0 行起就不同。
+        let cardio = build(supplemented(walking: 103, recovery: 27))
+        #expect(cardio.map(\.walkingHeartRate) == Array(repeating: Double?(103), count: 6))
+        #expect(cardio.map(\.heartRateRecovery) == Array(repeating: Double?(27), count: 6))
+        let cardioDigests = FeatureRowDigest.prefixDigests(of: cardio, at: Set(0..<6))
+        #expect((0..<6).allSatisfy { beforeDigests[$0] != cardioDigests[$0] })
+        // 高温日（锻炼气温 ≥ 30 °C）：步行心率剔除，心率恢复照进；29.9 °C 不剔除。
+        let hot = build(supplemented(walking: 103, recovery: 27, temperature: 30))
+        #expect(hot.allSatisfy { $0.walkingHeartRate == nil && $0.heartRateRecovery == 27 })
+        let mild = build(supplemented(walking: 103, recovery: 27, temperature: 29.9))
+        #expect(mild.allSatisfy { $0.walkingHeartRate == 103 })
     }
 }

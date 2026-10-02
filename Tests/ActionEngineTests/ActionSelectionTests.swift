@@ -27,7 +27,7 @@ struct ActionSelectionTests {
             (.behaviorAge, .walk, ActionParameters(walkMinutes: 15), "今天走 15 分钟，够了"),
             (.microlifeDip, .walk, ActionParameters(walkMinutes: 15), "今天走 15 分钟，够了"),
             (.lateOnset, .bedtime, ActionParameters(bedtimeMinuteOfDay: 23 * 60 + 30), "今晚 23:30 前躺下"),
-            (.sleepDebt, .extraSleep, ActionParameters(extraSleepMinutes: 50), "今晚多睡 50 分钟"),
+            (.sleepDebt, .extraSleep, Self.extraSleepParameters(minutes: 50), "今晚提前 50 分钟上床"),
             (.hrvBelowBand, .easyDay, .none, "今天别上强度"),
             (.hrvDailyDrop, .easyDay, .none, "今天别上强度"),
             (.consecutiveHardDays, .easyDay, .none, "今天别上强度"),
@@ -53,6 +53,13 @@ struct ActionSelectionTests {
         // 打分夜 < 90：N = 25（R-A7）。
         let early = S.decide(S.with([.stepsDrift]), context: F.context(scoredNights: 89))
         #expect(early.parameters.walkMinutes == 25 && early.text(.zhHans) == "今天走 25 分钟，够了")
+    }
+
+    /// C 的参数（阶段 7 Task 27）：M 与钟点（60 日环形中位入睡 − M，与参数计算器同一个数）。
+    private static func extraSleepParameters(minutes m: Int) -> ActionParameters {
+        let days = S.with([.sleepDebt])
+        let clock = days.last.flatMap { ActionParameterCalculator.extraSleepBedtime(today: $0, history: Array(days.dropLast()), minutes: m) }
+        return ActionParameters(extraSleepMinutes: m, extraSleepBedtimeMinuteOfDay: clock)
     }
 
     @Test("优先级：D、A、B、C 四源同日成立取 D，其余记 lowerPriority")

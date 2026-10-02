@@ -440,6 +440,8 @@ struct FeatureModelSpecsTests {
             .standHours: (10, 4),
             .sleepOnsetShift: (11.0, 2.0),   // 距正午小时
             .totalSleepTime: (420, 90),      // 分钟
+            .walkingHeartRate: (105, 15),    // bpm（阶段 7 Task 18）
+            .heartRateRecovery: (25, 10),    // bpm（阶段 7 Task 18）
         ]
         for key in FeatureKey.allCases where key != .lnRMSSD {
             let prior = FeatureModelSpecs.prior(for: key, profile: male35, warmup: [])
@@ -474,6 +476,9 @@ struct FeatureModelSpecsTests {
             .steps: 6_250_000,         // 2500²
             .standHours: 4.0,          // 2.0²
             .sleepOnsetShift: 1.0,     // 1.0²
+            // 阶段 7 Task 18：MDC95 单次 / 2.77 的平方
+            .walkingHeartRate: (6 / 2.77) * (6 / 2.77),
+            .heartRateRecovery: (10 / 2.77) * (10 / 2.77),
         ]
         for key in FeatureKey.allCases {
             let prior = FeatureModelSpecs.prior(for: key, profile: male35, warmup: [])
@@ -483,12 +488,14 @@ struct FeatureModelSpecsTests {
         }
     }
 
-    @Test("规格给的与裁定补的噪声表互不重叠、合起来正好覆盖 11 个特征")
+    @Test("规格给的、裁定补的与心肺通道（阶段 7 Task 18）三张噪声表互不重叠、合起来正好覆盖 13 个特征")
     func noiseTablesDisjointAndCoverAllKeys() {
         let specified = Set(EngineParameters.FeatureModel.specifiedObservationNoiseSD.keys)
         let supplementary = Set(EngineParameters.FeatureModel.supplementaryObservationNoiseSD.keys)
-        #expect(specified.isDisjoint(with: supplementary))
-        #expect(specified.union(supplementary) == Set(FeatureKey.allCases))
+        let cardio = Set(EngineParameters.Cardio.observationNoiseSD.keys)
+        #expect(specified.isDisjoint(with: supplementary) && specified.isDisjoint(with: cardio) && supplementary.isDisjoint(with: cardio))
+        #expect(specified.union(supplementary).union(cardio) == Set(FeatureKey.allCases))
+        #expect(cardio == [.walkingHeartRate, .heartRateRecovery])
         #expect(supplementary == [.spo2, .steps, .standHours, .sleepOnsetShift])
         for key in FeatureKey.allCases {
             #expect(EngineParameters.FeatureModel.observationNoiseSD(for: key) > 0, "\(key)")

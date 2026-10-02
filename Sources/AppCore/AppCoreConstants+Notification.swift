@@ -101,6 +101,12 @@ extension AppCoreConstants {
 
     /// 周报「每周一条、固定星期日晚」的时刻与选题（`WeeklyDigestPolicy`）。
     public enum Weekly {
+        /// 长期层发现进周报候选时**不收**的键（阶段 7 Task 18 计划「预注册验收（AD 表）」：新通道空跑发现 ≤ 0.2 / 人年、长期层合计 ≤ 2、
+        /// 推送 ≤ 6.0 才进周报；不达标的通道照算、照记 `finding` 事件，只是不进周报，待真实数据）。
+        /// 2026-10-02 起为空：第 34 节的 Linux 预览（非正式，`docs/replay-previews-linux.md`）两个心肺通道在调参与留出种子上三条都过
+        ///（步行心率空跑 0.000 / 0.000、心率恢复 0.000 / 0.004；长期层合计 0.448 / 0.536；推送 4.91 / 5.20），按 R-P7-H11 进周报，
+        /// 同时成为 W 的来源（T27）。macOS 正式回放若某通道不过，就把它加回这里。
+        public static let longTermDigestExcludedKeys: Set<FeatureKey> = []
         /// 送达星期：周日（`Calendar` 的 weekday 1 = 星期日）。规格 7.4「固定星期日晚」。
         public static let deliveryWeekday = 1
         /// 送达钟点：当地 20:00（跨夏令时按当地钟点）。

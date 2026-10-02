@@ -11,11 +11,12 @@ struct ActionLibraryTests {
 
     @Test("动作库：六条齐、原始值为规格字母、每条 ≥ 2 措辞、节奏与载体与规格 8.2 载体表一致")
     func libraryMatchesSpec() {
-        #expect(ActionEngine.version == "1.1.0", "阶段 5 copy-en：决定不再存文字")
-        #expect(ActionEngine.libraryTag == "actions-v1")
-        #expect(ActionLibrary.v1.map(\.id) == ActionID.allCases)
+        #expect(ActionEngine.version == "1.2.0", "阶段 7 Task 27：A 的采纳对照个人基线、C 改为提前上床")
+        #expect(ActionEngine.libraryTag == "actions-v2")
+        #expect(ActionEngine.renderableLibraryTags == ["actions-v1", "actions-v2"])
+        #expect(ActionLibrary.current.map(\.id) == ActionID.allCases)
         #expect(ActionID.allCases.map(\.rawValue) == ["A", "B", "C", "D", "E", "W"])
-        for entry in ActionLibrary.v1 {
+        for entry in ActionLibrary.current {
             #expect(ActionLibrary.entry(entry.id) == entry)
         }
 
@@ -34,8 +35,8 @@ struct ActionLibraryTests {
             #expect(ActionLibrary.entry(id).carriers == expected, "\(id)")
         }
         // 组件不放周动作；只有 B / C 有晚间位。
-        #expect(ActionLibrary.v1.filter { $0.carriers.contains(.eveningLine) }.map(\.id) == [.bedtime, .extraSleep])
-        #expect(ActionLibrary.v1.filter { $0.carriers.contains(.weeklyDigest) }.map(\.id) == [.weeklyAerobic])
+        #expect(ActionLibrary.current.filter { $0.carriers.contains(.eveningLine) }.map(\.id) == [.bedtime, .extraSleep])
+        #expect(ActionLibrary.current.filter { $0.carriers.contains(.weeklyDigest) }.map(\.id) == [.weeklyAerobic])
 
         // 每条 ≥ 2 种不同措辞（规格 8.3），两种语言各自也不同；E 没有模板（空行），它的措辞是按被巩固的动作选的巩固句（每个 ≥ 2）。
         for id in ActionID.allCases where id != .hold {
@@ -58,7 +59,7 @@ struct ActionLibraryTests {
 
         // 占位符：A 恰有一个 {N}、B 一个 {X}、C 一个 {M}，其余没有——两种语言都是。
         let placeholderOf: [ActionID: String] = [.walk: "{N}", .bedtime: "{X}", .extraSleep: "{M}"]
-        for entry in ActionLibrary.v1 {
+        for entry in ActionLibrary.current {
             for template in entry.templates {
                 for language in CopyLanguage.allCases {
                     let text = template.text(language)

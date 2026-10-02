@@ -189,6 +189,8 @@ actor FakeBackfillHealth: HealthSummarising {
     private(set) var lockedCycles: Set<CycleID> = []
     /// 读到的步行平均心率（阶段 7 Task 4 的补充字段之一，代表五个）。缺省 nil：模拟这一版之前读的记录（没有补充字段）。
     private(set) var walkingHeartRateAverage: Double?
+    /// 读到的推动次数（补充字段里不进引擎的一个，阶段 7 Task 18 之后代表「只落库」的那类）。缺省 nil。
+    private(set) var pushCount: Double?
 
     func setLocked(_ locked: Bool) { self.locked = locked }
     func setWalkingSpeed(_ value: Double?) { walkingSpeed = value }
@@ -197,6 +199,7 @@ actor FakeBackfillHealth: HealthSummarising {
     func setSourceCacheReady(_ ready: Bool) { sourceCacheReady = ready }
     func setFetchStamp(_ stamp: Date?) { fetchStamp = stamp }
     func setWalkingHeartRateAverage(_ value: Double?) { walkingHeartRateAverage = value }
+    func setPushCount(_ value: Double?) { pushCount = value }
 
     func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
         calls.append(cycleID)
@@ -211,7 +214,7 @@ actor FakeBackfillHealth: HealthSummarising {
             cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,
             steps: 8_000, walkingSpeed: walkingSpeed, vo2Max: nil, standHours: 11,
             heartSampleCount: 140, fetchedAt: fetchStamp ?? window.upperBound, restingHeartRate: restingHeartRate,
-            walkingHeartRateAverage: walkingHeartRateAverage
+            walkingHeartRateAverage: walkingHeartRateAverage, pushCount: pushCount
         )
     }
 

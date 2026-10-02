@@ -136,6 +136,8 @@ extension EngineParameters {
             .lnRMSSD: 0.23,            // ln ms
             .respiratoryRate: 1.4,     // rpm
             .totalSleepTime: 91,       // 分钟（规格 91 min）
+            .walkingHeartRate: EngineParameters.Cardio.walkingHeartRateMDC95,    // bpm（阶段 7 Task 18，裁定值）
+            .heartRateRecovery: EngineParameters.Cardio.heartRateRecoveryMDC95,  // bpm（阶段 7 Task 18，裁定值）
         ]
         /// 规格 7.2、15「MCID」。SRI 5 分与 SBP 5 mmHg 不对应任何 `FeatureKey`，记为第二版（R-12-2）。
         /// 不在表里的键不是长期层对象（`LongTermChangeTest.evaluate` 要方向表、本表与 `mdc95Single` 三张表齐全）。
@@ -151,6 +153,8 @@ extension EngineParameters {
             .walkingSpeed: 0.05,   // m/s（Perera 2006 小有意义变化）
             .sleepRHR: 2.0,        // bpm
             .lnRMSSD: 0.075,       // ln ms（R-F2：SWC = 0.5 × 典型日间 SD 0.15）
+            .walkingHeartRate: EngineParameters.Cardio.walkingHeartRateMCID,    // bpm（阶段 7 Task 18，裁定值）
+            .heartRateRecovery: EngineParameters.Cardio.heartRateRecoveryMCID,  // bpm（阶段 7 Task 18，裁定值）
         ]
     }
 

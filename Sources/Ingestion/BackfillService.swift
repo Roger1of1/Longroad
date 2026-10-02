@@ -63,10 +63,10 @@ import WhoopClient
 ///    跨源一致性不必再等 28 天攒数。在第 1 项之后做：窗口改过的记录重拉时已经带上了 RHR，不再拉第二遍；同一趟里做了第 2 项的，
 ///    全部日聚合刚整条重读过，这一项直接记版本、不再拉。
 ///
-/// 4. **补充字段**（阶段 7 Task 4）：日聚合加了五个只落库的补充字段（零步心率与桶数、步行平均心率、心率恢复、推动次数）。库里**全部**
-///    日聚合按原窗口重读一次（`BackfillPlanner.appleFieldsTargets`，`BackfillProgress.appleFieldsRevision`），**只写补充字段**：
-///    原有六个量照库里的（`AppleDailyRecord.withSupplementaryFields(from:)`），引擎行因此不变——不记「待重放」、不要求重结算
-///   （裁定 R-P7-G5）。断点续做同第 2 项（`appleFieldsCursor`）。同一趟里第 2 项从头整条重读了全部日聚合（读到的已带补充字段）时，
+/// 4. **补充字段**（阶段 7 Task 4）：日聚合加了五个补充字段（零步心率与桶数、步行平均心率、心率恢复、推动次数；Task 18 加第六个：
+///    锻炼气温）。库里**全部**日聚合按原窗口重读一次（`BackfillPlanner.appleFieldsTargets`，`BackfillProgress.appleFieldsRevision`），
+///    **只写补充字段**：原有六个量照库里的（`AppleDailyRecord.withSupplementaryFields(from:)`）；只补了不进引擎的字段时不记「待重放」
+///   （裁定 R-P7-G5），进引擎行的（T13 零步心率、T18 步行心率、心率恢复、锻炼气温）变了照记「待重放」。断点续做同第 2 项（`appleFieldsCursor`）。同一趟里第 2 项从头整条重读了全部日聚合（读到的已带补充字段）时，
 ///    这一项直接记版本、不再读。
 ///
 /// 锁屏、来源缓存未就绪 → 已读到的落库、不记版本，下次接着做（只重拉仍不合现行的；第 2、4 项从断点接着读）。任一项重拉有变化就记「待重放」，
@@ -741,7 +741,8 @@ public actor BackfillService: BackfillGating {
     /// 已读到的照样落库、进度已存）。读失败的周期不重试（与回填第 2 步同一处理）。
     /// `cursor`（来源分类重读、补充字段重读）：把从头连续读完的最后一个目标记成断点，延后之后从它之后接着读。
     /// `supplementaryOnly`（补充字段重读，裁定 R-P7-G5）：库里的原记录，按周期号；给了就只把读到的补充字段并进原记录再落库
-    ///（原有六个量不动、引擎行不变），有变化也**不**记「待重放」。库里没有原记录的读数不落（这一项只补已有的）。
+    ///（原有六个量不动），只补了不进引擎的补充字段时**不**记「待重放」；进引擎行的补充字段（`AppleDailyRecord.engineFieldsMatch`：
+    /// T13 的零步心率、T18 的步行心率、心率恢复与锻炼气温）变了照记——引擎行变了。库里没有原记录的读数不落（这一项只补已有的）。
     private func refetch(
         _ targets: [(cycleID: CycleID, window: Range<Date>)], into progress: inout BackfillProgress,
         counter: WritableKeyPath<BackfillProgress, Int?>, label: String, at timestamp: Date,
@@ -751,11 +752,13 @@ public actor BackfillService: BackfillGating {
         guard !targets.isEmpty else { return true }
         let reads = await readDailies(targets)
         var changed = 0
+        var engineRowsChanged = false
         for record in reads.records {
             let written: AppleDailyRecord
             if let stored {
                 guard let existing = stored[record.cycleID] else { continue }
                 written = existing.withSupplementaryFields(from: record)
+                if !existing.engineFieldsMatch(written) { engineRowsChanged = true }
             } else {
                 written = record
             }
@@ -763,8 +766,8 @@ public actor BackfillService: BackfillGating {
         }
         if changed > 0 {
             progress[keyPath: counter] = (progress[keyPath: counter] ?? 0) + changed
-            // 补充字段不进引擎：只补它们的那一项不要求重放。
-            if stored == nil { progress.dailyWindowReplayPending = true }
+            // 只补了不进引擎的补充字段：不要求重放；进引擎行的补充字段变了（T13 / T18）照记。
+            if stored == nil || engineRowsChanged { progress.dailyWindowReplayPending = true }
         }
         if let cursor, reads.completedPrefix > 0 {
             let last = targets[reads.completedPrefix - 1]

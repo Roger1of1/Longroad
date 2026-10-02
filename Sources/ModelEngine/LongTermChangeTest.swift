@@ -154,7 +154,8 @@ public enum LongTermChangeTest {
     /// R-12-1：按特征的样本门槛与 n_week 折算。返回 nil = 门槛不过，不评估。
     /// - vo2Max：总样本 ≥ `vo2MaxMinimumSampleCount56Days`（4），n_week = max(1, n / 8)——下限 1 保证
     ///   MDC95_week 不会高于 MDC95_single（少于一周一个样本时按「单次测量」的 MDC 判）。
-    /// - walkingSpeed / sleepRHR / lnRMSSD：n / 8 ≥ `minimumWeeklySamples`（4，规格 7.2 原门槛），n_week = n / 8。
+    /// - heartRateRecovery（阶段 7 Task 18）：同 vo2Max，总样本 ≥ 4、n_week = max(1, n / 8)。
+    /// - walkingSpeed / sleepRHR / lnRMSSD / walkingHeartRate（Task 18，同步速）：n / 8 ≥ `minimumWeeklySamples`（4，规格 7.2 原门槛），n_week = n / 8。
     ///   lnRMSSD（裁定 R-F2）与睡眠 RHR 同为 WHOOP 夜间测量、同一套标签剔除，门槛同。
     /// - 其它特征不是长期层对象，返回 nil。
     /// n / 8 按实数除（契约修订 2）。internal 是为了让测试直接钉折算值；不进公开契约。
@@ -164,7 +165,11 @@ public enum LongTermChangeTest {
         case .vo2Max:
             guard sampleCount56Days >= P.vo2MaxMinimumSampleCount56Days else { return nil }
             return max(1, perWeek)
-        case .walkingSpeed, .sleepRHR, .lnRMSSD:
+        case .heartRateRecovery:
+            // 阶段 7 Task 18：同 VO2 max 的稀疏口径（只在有锻炼的日子有值）
+            guard sampleCount56Days >= EngineParameters.Cardio.heartRateRecoveryMinimumSampleCount56Days else { return nil }
+            return max(1, perWeek)
+        case .walkingSpeed, .sleepRHR, .lnRMSSD, .walkingHeartRate:
             guard perWeek >= Double(P.minimumWeeklySamples) else { return nil }
             return perWeek
         case .respiratoryRate, .skinTemp, .spo2,

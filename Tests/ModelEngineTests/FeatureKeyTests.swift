@@ -12,7 +12,7 @@ struct FeatureKeyTests {
             .lnRMSSD: "lnRMSSD", .sleepRHR: "sleepRHR", .respiratoryRate: "respiratoryRate",
             .skinTemp: "skinTemp", .spo2: "spo2", .vo2Max: "vo2Max", .walkingSpeed: "walkingSpeed",
             .steps: "steps", .standHours: "standHours", .sleepOnsetShift: "sleepOnsetShift",
-            .totalSleepTime: "totalSleepTime",
+            .totalSleepTime: "totalSleepTime", .walkingHeartRate: "walkingHeartRate", .heartRateRecovery: "heartRateRecovery",
         ]
         #expect(expected.count == FeatureKey.allCases.count)
         for key in FeatureKey.allCases {
@@ -21,11 +21,11 @@ struct FeatureKeyTests {
         }
     }
 
-    @Test("allCases 顺序固定：生理特征在前、睡眠与行为特征在后（字典遍历顺序靠它）")
+    @Test("allCases 顺序固定：生理特征在前、睡眠与行为特征在后（字典遍历顺序靠它）；阶段 7 Task 18 的两个心肺通道追加在末尾")
     func allCasesOrderIsPinned() {
         #expect(FeatureKey.allCases == [
             .lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2, .vo2Max, .walkingSpeed,
-            .steps, .standHours, .sleepOnsetShift, .totalSleepTime,
+            .steps, .standHours, .sleepOnsetShift, .totalSleepTime, .walkingHeartRate, .heartRateRecovery,
         ])
     }
 

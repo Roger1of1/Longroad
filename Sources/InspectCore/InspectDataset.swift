@@ -54,6 +54,8 @@ public struct InspectDataset: Sendable {
     public let weeklyDigests: [WeeklyDigest]
     /// 阶段 7 Task 25：每一周此刻有效的一次行为关联（`behaviorAssociations` 事件里同一周的最后一条），按周序号升序。
     public let associationRuns: [BehaviorAssociationRun]
+    /// 阶段 7 Task 15：身体不适标签（用户标的 `userStateTag` 事件折叠 + 导入 journal 的「生病」，`UserStateTagSources.all`），建行时打 FEELING_UNWELL。
+    public let userStateTags: [UserStateTag]
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -65,7 +67,8 @@ public struct InspectDataset: Sendable {
         dailyReports: [DailyReport] = [], dailyReportEventCounts: [String: Int] = [:], reportShownCycles: Int = 0,
         forecastScorecards: [ForecastScorecard] = [], forecastCalibrationRuns: [ForecastCalibrationRun] = [],
         forecastSessionLabelCount: Int = 0, forecastCheckInLabelCount: Int = 0,
-        weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = []
+        weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = [],
+        userStateTags: [UserStateTag] = []
     ) {
         self.forecastScorecards = forecastScorecards
         self.forecastCalibrationRuns = forecastCalibrationRuns
@@ -74,6 +77,7 @@ public struct InspectDataset: Sendable {
         self.dailyReports = dailyReports
         self.weeklyDigests = weeklyDigests
         self.associationRuns = associationRuns
+        self.userStateTags = userStateTags
         self.dailyReportEventCounts = dailyReportEventCounts
         self.reportShownCycles = reportShownCycles
         self.cycles = cycles

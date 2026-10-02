@@ -11,8 +11,8 @@ import VitalsCore
 ///
 /// | 动作 | 何时判 | 输入 |
 /// |---|---|---|
-/// | A | 决定当地日 20:00 + 2 h 之后 | 当地日读书会话里已采纳走动段的分钟（实验单元 `walkAdopted`）；不够时两段 12:00–20:00 步数（HealthKit） |
-/// | B / C | 下一行（周期 t + 1）有了结算之后 | 下一行的主睡眠（没有 → 不可判）；C 另要决定那一行的主睡眠 TST |
+/// | A | 决定当地日 20:00 + 2 h 之后 | 当地日读书会话里已采纳走动段的分钟（实验单元 `walkAdopted`）；不够时当天与之前 28 天（跳过 TRAVEL 行）的 12:00–20:00 步数（HealthKit；`actions-v1` 的旧决定：当天与前一天） |
+/// | B / C | 下一行（周期 t + 1）有了结算之后 | 下一行的主睡眠（没有 → 不可判）；`actions-v1` 的 C 另要决定那一行的主睡眠 TST（`actions-v2` 的 C 看入睡、用决定里的钟点） |
 /// | D | 决定当地日 24:00 + 2 h 之后 | 决定当地日**开始**的锻炼，Apple 与 WHOOP 的原始记录都给（`MergedWorkoutReader.records`，判据自己合并、回退 WHOOP 区间） |
 /// | W | 送出的 W 周报 + 7 天之后 | 窗内锻炼与合格 VO2 max 样本；采纳事件挂最新结算周期 |
 ///
@@ -61,7 +61,7 @@ extension ActionService {
         case .closesAt(let close):
             guard at >= close else { return .notDue }
             switch decision.action {
-            case .walk: return await attemptWalk(decision)
+            case .walk: return await attemptWalk(decision, history: history)
             case .easyDay: return await attemptEasyDay(decision)
             case .bedtime, .extraSleep, .hold, .weeklyAerobic: return .notDue
             }
@@ -78,11 +78,19 @@ extension ActionService {
                     evidence: AdoptionJudge.bedtimeEvidence(targetMinuteOfDay: x, nextNight: night)
                 )
             case .extraSleep:
-                guard let m = decision.parameters.extraSleepMinutes,
-                      let lastNight = history.byCycle[decision.cycleID]?.lastNight else {
+                guard let m = decision.parameters.extraSleepMinutes else { return .judged(.unassessable, evidence: [:]) }
+                let night = next?.lastNight
+                // actions-v2（阶段 7 Task 27）：提前上床——次夜入睡对决定时的钟点（临时结算里入睡时刻已经在了，不顺延）。
+                guard decision.libraryTag == ActionEngine.legacyLibraryTagV1 else {
+                    let clock = decision.parameters.extraSleepBedtimeMinuteOfDay
+                    return .judged(
+                        AdoptionJudge.extraSleep(minutes: m, bedtimeMinuteOfDay: clock, nextNight: night),
+                        evidence: AdoptionJudge.extraSleepEvidence(minutes: m, bedtimeMinuteOfDay: clock, nextNight: night)
+                    )
+                }
+                guard let lastNight = history.byCycle[decision.cycleID]?.lastNight else {
                     return .judged(.unassessable, evidence: [:])
                 }
-                let night = next?.lastNight
                 let evidence = AdoptionJudge.extraSleepEvidence(minutes: m, lastNight: lastNight, nextNight: night)
                 if let next, next.isProvisional, night != nil, night?.totalSleepTime == nil {
                     return .deferred(reason: ActionAdoptionAttempt.inputPendingKey, evidence: evidence)
@@ -94,9 +102,11 @@ extension ActionService {
         }
     }
 
-    /// A：会话那条够了就不查步数（不因一次 HealthKit 读失败顺延）；否则两段 12:00–20:00 步数。读不到 → 顺延。
-    private func attemptWalk(_ decision: DailyActionDecision) async -> ActionAdoptionAttempt {
+    /// A：会话那条够了就不查步数（不因一次 HealthKit 读失败顺延）；否则当天 12:00–20:00 步数对个人基线——之前 28 天同一时段、跳过 TRAVEL 行
+    ///（阶段 7 Task 27；`actions-v1` 的旧决定对前一天）。读不到 → 顺延。
+    private func attemptWalk(_ decision: DailyActionDecision, history: History) async -> ActionAdoptionAttempt {
         guard let n = decision.parameters.walkMinutes else { return .judged(.unassessable, evidence: [:]) }
+        let legacy = decision.libraryTag == ActionEngine.legacyLibraryTagV1
         let day = localDay(containing: decision.decidedAt)
         let adopted: Double
         do {
@@ -105,33 +115,53 @@ extension ActionService {
             logger.notice("A 的采纳：读实验单元失败，顺延：\(String(describing: error), privacy: .public)")
             return .deferred(reason: ActionAdoptionAttempt.readFailedKey, evidence: ["walkMinutes": Double(n)])
         }
-        if adopted >= Double(n) {
-            return .judged(
-                AdoptionJudge.walk(minutes: n, adoptedWalkMinutes: adopted, stepsWindowToday: nil, stepsWindowYesterday: nil),
-                evidence: AdoptionJudge.walkEvidence(
-                    minutes: n, adoptedWalkMinutes: adopted, stepsWindowToday: nil, stepsWindowYesterday: nil
-                )
-            )
-        }
-        let previousDay = localDay(containing: day.start.addingTimeInterval(-1))
-        let startHour = ActionConstants.Adoption.walkStepsWindowStartHour
-        let endHour = ActionConstants.Adoption.walkStepsWindowEndHour
-        do {
-            let today = try await sources.steps(localTime(hour: startHour, on: day.start), localTime(hour: endHour, on: day.start))
-            let yesterday = try await sources.steps(
-                localTime(hour: startHour, on: previousDay.start), localTime(hour: endHour, on: previousDay.start)
-            )
-            return .judged(
-                AdoptionJudge.walk(minutes: n, adoptedWalkMinutes: adopted, stepsWindowToday: today, stepsWindowYesterday: yesterday),
-                evidence: AdoptionJudge.walkEvidence(
+        func evidence(today: Double?, yesterday: Double?, baseline: Double?, baselineDays: Int?) -> [String: Double] {
+            legacy
+                ? AdoptionJudge.walkEvidence(
                     minutes: n, adoptedWalkMinutes: adopted, stepsWindowToday: today, stepsWindowYesterday: yesterday
                 )
+                : AdoptionJudge.walkEvidence(
+                    minutes: n, adoptedWalkMinutes: adopted, stepsWindowToday: today, stepsBaseline: baseline, baselineDays: baselineDays
+                )
+        }
+        if adopted >= Double(n) {
+            return .judged(
+                AdoptionJudge.walk(minutes: n, adoptedWalkMinutes: adopted, stepsWindowToday: nil, stepsBaseline: nil),
+                evidence: evidence(today: nil, yesterday: nil, baseline: nil, baselineDays: nil)
+            )
+        }
+        let startHour = ActionConstants.Adoption.walkStepsWindowStartHour
+        let endHour = ActionConstants.Adoption.walkStepsWindowEndHour
+        func window(on start: Date) async throws -> Double? {
+            try await sources.steps(localTime(hour: startHour, on: start), localTime(hour: endHour, on: start))
+        }
+        do {
+            let today = try await window(on: day.start)
+            if legacy {
+                let previousDay = localDay(containing: day.start.addingTimeInterval(-1))
+                let yesterday = try await window(on: previousDay.start)
+                return .judged(
+                    AdoptionJudge.walk(minutes: n, adoptedWalkMinutes: adopted, stepsWindowToday: today, stepsWindowYesterday: yesterday),
+                    evidence: evidence(today: today, yesterday: yesterday, baseline: nil, baselineDays: nil)
+                )
+            }
+            var windows: [Double?] = []
+            var cursor = day
+            for k in 1...ActionConstants.Adoption.walkBaselineDays {
+                cursor = localDay(containing: cursor.start.addingTimeInterval(-1))
+                if history.byIndex[decision.dayIndex - k]?.labels.contains(.travel) == true { continue }
+                windows.append(try await window(on: cursor.start))
+            }
+            let baseline = AdoptionJudge.walkStepsBaseline(windows)
+            let baselineDays = windows.compactMap { $0 }.filter(\.isFinite).count
+            return .judged(
+                AdoptionJudge.walk(minutes: n, adoptedWalkMinutes: adopted, stepsWindowToday: today, stepsBaseline: baseline),
+                evidence: evidence(today: today, yesterday: nil, baseline: baseline, baselineDays: baselineDays)
             )
         } catch {
             logger.notice("A 的采纳：步数读不到，顺延：\(String(describing: error), privacy: .public)")
             return .deferred(
-                reason: ActionAdoptionAttempt.readFailedKey,
-                evidence: AdoptionJudge.walkEvidence(minutes: n, adoptedWalkMinutes: adopted, stepsWindowToday: nil, stepsWindowYesterday: nil)
+                reason: ActionAdoptionAttempt.readFailedKey, evidence: evidence(today: nil, yesterday: nil, baseline: nil, baselineDays: nil)
             )
         }
     }

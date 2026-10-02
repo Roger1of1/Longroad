@@ -111,13 +111,13 @@ struct LabelSequencingT15Tests {
         #expect(AltitudeDetector.labeling(rows: calm, profile: Self.profile, settings: nil) == calm)
     }
 
-    @Test("网格：预注册八格、互不相同；严格次序 D、K、R 依次；生产此刻不打（等 W2 表）")
+    @Test("网格：预注册八格、互不相同；严格次序 D、K、R 依次；生产 = T15₀（打 CLOCK_SHIFT 与 FEELING_UNWELL、不打 ALTITUDE，W3 判定）")
     func grid() {
         let grid = AltitudeSettings.grid
         #expect(grid.count == 8 && Set(grid).count == 8)
         #expect(grid == grid.sorted())
         #expect(grid.max() == AltitudeSettings(spo2Drop: 4, consecutiveNights: 3, rhrZ: 1))
-        #expect(LabelSettings.production == .legacy && LabelSettings.legacy.altitude == nil)
+        #expect(LabelSettings.production == .withoutAltitude && LabelSettings.legacy.altitude == nil)
         #expect(!LabelSettings.legacy.clockShift && !LabelSettings.legacy.feelingUnwell)
         #expect(LabelSettings.withoutAltitude.clockShift && LabelSettings.withoutAltitude.feelingUnwell)
     }

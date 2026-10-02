@@ -6,13 +6,19 @@ public struct ActionParameters: Sendable, Equatable, Codable {
     public let walkMinutes: Int?
     /// B 的 X：当地钟点的分钟数（0 = 00:00），30 的倍数，[0, 1440)。TRAVEL 期间即目的地钟点。
     public let bedtimeMinuteOfDay: Int?
-    /// C 的 M：多睡多少分钟，10 的倍数，[30, 90]。
+    /// C 的 M：提前多少分钟上床（`actions-v1`：多睡多少分钟），10 的倍数，[30, 90]。
     public let extraSleepMinutes: Int?
+    /// C 的钟点（`actions-v2`，阶段 7 Task 27）：60 日环形中位入睡 − M 的当地钟点分钟，[0, 1440)；窗内主睡眠不足 14 夜为 nil
+    ///（C 照出，采纳判不出）。`actions-v1` 的决定没有这个键。
+    public let extraSleepBedtimeMinuteOfDay: Int?
 
-    public init(walkMinutes: Int? = nil, bedtimeMinuteOfDay: Int? = nil, extraSleepMinutes: Int? = nil) {
+    public init(
+        walkMinutes: Int? = nil, bedtimeMinuteOfDay: Int? = nil, extraSleepMinutes: Int? = nil, extraSleepBedtimeMinuteOfDay: Int? = nil
+    ) {
         self.walkMinutes = walkMinutes
         self.bedtimeMinuteOfDay = bedtimeMinuteOfDay
         self.extraSleepMinutes = extraSleepMinutes
+        self.extraSleepBedtimeMinuteOfDay = extraSleepBedtimeMinuteOfDay
     }
 
     /// 没有参数（D、E、W）。

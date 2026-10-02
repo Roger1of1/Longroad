@@ -23,8 +23,14 @@ extension ActionConstants {
             LocalizedCopy(en: "In bed by {X}", zhHans: "今晚 {X} 前躺下"),
             LocalizedCopy(en: "Get to bed by {X}", zhHans: "{X} 前上床"),
         ]
-        /// C：多睡 M 分钟（规格 8.5 示例「今晚多睡 40 分钟」/ "Sleep 40 min more"）。
+        /// C：今晚提前 M 分钟上床（`actions-v2`，阶段 7 Task 27、裁定 R-P7-36：保护作息规律，不说「多睡」——多睡常靠晚起，打乱节律）。
+        /// 英文按字幕小号 22 字符压短（计划原句 "In bed {M} min earlier tonight" 放不下）。
         public static let extraSleep: [LocalizedCopy] = [
+            LocalizedCopy(en: "To bed {M} min earlier", zhHans: "今晚提前 {M} 分钟上床"),
+            LocalizedCopy(en: "In bed {M} min sooner", zhHans: "今晚早 {M} 分钟躺下"),
+        ]
+        /// C 在 `actions-v1` 的措辞（多睡 M 分钟，规格 8.5 示例「今晚多睡 40 分钟」/ "Sleep 40 min more"）：只用来重新渲染 1.1.0 的旧决定。
+        public static let extraSleepV1: [LocalizedCopy] = [
             LocalizedCopy(en: "Sleep {M} min more", zhHans: "今晚多睡 {M} 分钟"),
             LocalizedCopy(en: "Add {M} min of sleep", zhHans: "今晚补 {M} 分钟觉"),
         ]
@@ -62,12 +68,12 @@ extension ActionConstants {
             ],
         ]
 
-        /// 一条动作的模板（按 `ActionID`）。
-        public static func templates(_ id: ActionID) -> [LocalizedCopy] {
+        /// 一条动作的模板（按 `ActionID`；`library` 是决定的库标签，`actions-v1` 的 C 取旧措辞，其余与当前相同）。
+        public static func templates(_ id: ActionID, library: String = ActionEngine.libraryTag) -> [LocalizedCopy] {
             switch id {
             case .walk: walk
             case .bedtime: bedtime
-            case .extraSleep: extraSleep
+            case .extraSleep: library == ActionEngine.legacyLibraryTagV1 ? extraSleepV1 : extraSleep
             case .easyDay: easyDay
             case .hold: hold
             case .weeklyAerobic: weeklyAerobic

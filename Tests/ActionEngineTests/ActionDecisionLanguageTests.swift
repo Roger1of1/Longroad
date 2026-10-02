@@ -20,8 +20,8 @@ struct ActionDecisionLanguageTests {
         return [S.decide(S.with([.lateOnset])), S.decide(S.with([.stepsDrift])), consolidation, S.decide(S.quiet())]
     }
 
-    /// 把 1.1.0 的 detail 改成 1.0.0 的形状：顶层与两个时窗里都带 `"text"`，版本号 1.0.0。
-    static func legacyJSON(_ decision: DailyActionDecision, text: String?, libraryTag: String = ActionEngine.libraryTag) throws -> Data {
+    /// 把当前的 detail 改成 1.0.0 的形状：顶层与两个时窗里都带 `"text"`，版本号 1.0.0、库标签缺省 `actions-v1`。
+    static func legacyJSON(_ decision: DailyActionDecision, text: String?, libraryTag: String = ActionEngine.legacyLibraryTagV1) throws -> Data {
         var object = try #require(try JSONSerialization.jsonObject(with: S.canonicalJSON(decision)) as? [String: Any])
         object["engineVersion"] = "1.0.0"
         object["libraryTag"] = libraryTag
@@ -39,7 +39,7 @@ struct ActionDecisionLanguageTests {
 
     @Test("新决定不存文字：detail 顶层与时窗里都没有 \"text\"；有没有一行（时窗）与语言无关")
     func decisionsCarryNoText() throws {
-        #expect(ActionEngine.version == "1.1.0" && ActionEngine.libraryTag == "actions-v1")
+        #expect(ActionEngine.version == "1.2.0" && ActionEngine.libraryTag == "actions-v2")
         for decision in Self.decisions() {
             let json = String(decoding: try S.canonicalJSON(decision), as: UTF8.self)
             #expect(!json.contains("\"text\""), "\(json)")
@@ -68,7 +68,7 @@ struct ActionDecisionLanguageTests {
         #expect(Self.decisions()[3].line == nil && Self.decisions()[3].text(.en) == nil)
     }
 
-    @Test("1.0.0 旧事件：照常解码，文字进 legacyText；库标签相同 → 中文重渲染与当时存的字逐字相同、英文照样出得来")
+    @Test("1.0.0 旧事件（actions-v1）：照常解码，文字进 legacyText；按 v1 的模板重渲染——中文与当时存的字逐字相同（C 仍是「多睡」）、英文照样出得来")
     func legacyEventsReRender() throws {
         let cases: [(ActionID, ActionParameters, Int, ActionID?, String, String)] = [
             (.walk, ActionParameters(walkMinutes: 25), 0, nil, "今天走 25 分钟，够了", "Walk 25 min today"),
@@ -85,7 +85,7 @@ struct ActionDecisionLanguageTests {
                 cycleID: template.cycleID, dayIndex: template.dayIndex, decidedAt: template.decidedAt, action: action,
                 chosenSource: template.chosenSource, parameters: parameters, variant: variant, consolidatedAfter: consolidated,
                 legacyText: nil, morning: template.morning, evening: template.evening, evaluation: template.evaluation,
-                blocked: template.blocked, deviceInconsistent: false, engineVersion: "1.0.0", libraryTag: ActionEngine.libraryTag,
+                blocked: template.blocked, deviceInconsistent: false, engineVersion: "1.0.0", libraryTag: ActionEngine.legacyLibraryTagV1,
                 supersedesDecidedAt: nil, maskedBySystemState: nil
             )
             let decoded = try S.decoder.decode(DailyActionDecision.self, from: Self.legacyJSON(decision, text: stored))

@@ -18,7 +18,7 @@ enum FeatureDistributionSection {
     /// 噪声比的标记阈值。裁定值：2 倍（方差 4 倍）以内视为初值合理。
     static let noiseFlagRatio: Double = 2
 
-    /// 报告里的八个特征与显示精度（顺序即表格顺序）。
+    /// 报告里的十个特征与显示精度（顺序即表格顺序；阶段 7 Task 18 加步行平均心率与心率恢复）。
     static let features: [(key: FeatureKey, unit: String, digits: Int)] = [
         (.lnRMSSD, "ln ms", 3),
         (.sleepRHR, "bpm", 1),
@@ -28,6 +28,8 @@ enum FeatureDistributionSection {
         (.totalSleepTime, "分钟", 0),
         (.sleepOnsetShift, "距正午小时", 2),
         (.steps, "步 / 白天", 0),
+        (.walkingHeartRate, "bpm", 1),
+        (.heartRateRecovery, "bpm", 1),
     ]
 
     /// 一个特征的一行结果。

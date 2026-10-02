@@ -348,10 +348,24 @@ extension ReplayReport {
                 "\(fixed(mean(recovery), 2))（\(recovery.count) 人）", "−4",
             ],
         ]
-        return "### AD. 心肺通道：步行平均心率与心率恢复（模型；空跑发现率与检出在 T18）\n\n"
+        func detection(_ tally: DetectionTally) -> String {
+            tally.total > 0 ? "\(tally.detected)/\(tally.total)（\(percent(Double(tally.detected) / Double(tally.total)))）" : "—"
+        }
+        func verdict(_ rate: Double?) -> String {
+            rate.map { $0 <= CardioTally.nullFindingBudget ? "✓" : "✗" } ?? "—"
+        }
+        let engineRows: [[String]] = [
+            ["步行平均心率", fixed(tally.walkingNullRate, 3), verdict(tally.walkingNullRate), detection(tally.walkingDetections)],
+            ["一分钟心率恢复", fixed(tally.recoveryNullRate, 3), verdict(tally.recoveryNullRate), detection(tally.recoveryDetections)],
+        ]
+        return "### AD. 心肺通道：步行平均心率与心率恢复（模型与引擎，阶段 7 Task 2 / 18）\n\n"
             + table(["通道", "有值的天", "差分噪声 √(Var(Δx)/2)，bpm", "VO2 大幅度下降注入保持段：注入 − 空跑，bpm", "设计值"], rows)
             + "\n步行心率只在当天步数 ≥ 3000 且手表记了白天心率时有；心率恢复只在训练日的一半有。注入与慢变化场景的 VO2 max −4 同一时点、"
             + "系数 1 bpm / (mL/kg/min)。\n\n"
+            + table(["通道", "空跑发现 / 长期层激活人年", "≤ \(fixed(CardioTally.nullFindingBudget, 1))", "VO2 大幅度下降期间同方向（变差）检出"], engineRows)
+            + "\n引擎部分（ModelEngine \(ModelEngine.version)）：两通道作长期层对象（MDC95 单次 6 / 10 bpm、MCID 3 / 3 bpm，高温日的步行心率剔除）。"
+            + "预注册验收（计划 T18）：每通道空跑发现 ≤ 0.2 / 人年，长期层合计 ≤ 2、推送 ≤ 6.0 看第 16 / 18 节的总表（已含这两键）；"
+            + "不达标的通道照算、照记 finding，只是不进周报（`AppCoreConstants.Weekly.longTermDigestExcludedKeys`）。检出只作记录。\n\n"
     }
 
     // MARK: - AF：协变量缺失的高斯边缘化（阶段 7 Task 14）

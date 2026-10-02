@@ -79,7 +79,9 @@ extension ActionService {
         for latest in LatestFindings.reduce(events, decoder: Self.engineRunDecoder) {
             let finding = latest.event
             guard finding.layer == .longTerm, let longTerm = finding.longTerm, !longTerm.isImprovement,
-                  ActionConstants.Triggers.aerobicDeclineKeys.contains(longTerm.key) else { continue }
+                  ActionConstants.Triggers.aerobicDeclineKeys.contains(longTerm.key),
+                  // 阶段 7 Task 27：心肺通道只在进了周报之后才是 W 的来源（与周报同一个排除集）。
+                  !AppCoreConstants.Weekly.longTermDigestExcludedKeys.contains(longTerm.key) else { continue }
             let occurredAt = finding.cycleStart ?? latest.recordedAt
             if occurredAt > windowStart && occurredAt <= deliverAt { declined.insert(longTerm.key) }
         }

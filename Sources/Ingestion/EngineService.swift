@@ -118,6 +118,16 @@ import VitalsCore
 /// 读取失败（锁屏时 HealthKit 读不到最常见）只记日志、**沿用快照里上次运行用的模型**，不让引擎停摆；没有快照、快照解不开或档案已变时才按无模型运行
 ///（不打 LUTEAL）。「读不到」不是「没有模型」（跨组核验第 3 条）：按无模型跑会让快照与检查点全部对不上而整段重放，解锁后读到又对不上，再重放一次。
 ///
+/// # 时钟拨动与身体不适（阶段 7 Task 15，裁定 R-P7-24、R-P7-25；执行口径 R-P7-H8）
+///
+/// 标签序列器按 `labels`（缺省 `LabelSettings.production`）打 CLOCK_SHIFT（只看周期的时区偏移，与 TRAVEL 同一类输入）与 FEELING_UNWELL。
+/// 身体不适的标签每次运行建行前读一次（`UserStateTagSources.all`：用户标的 + 导入 journal 里「生病」答「是」的周期），进行中的标签按
+/// 本次运行的时刻收（`today` = `now()`；已处理过的夜都不晚于上次运行，收口只会延到新行上）。ALTITUDE 没有采纳（留出不过），这里不打。
+/// **标签改了（补标过去、改结束日、删掉）**：上次运行用的标签存在 `"_userStateTags"` 一行（`updatedAt = .distantPast`）；这次读到的不同时，
+/// 用旧标签再贴一遍，第一行标签不同的行就是最早受影响的行，照「月经周期」一节并进 `changeRow`、从不晚于它的检查点续跑（理由
+/// `userStateTagsChanged`，为重算过的每一天重写 engineRun）；只影响未处理新行的改动照常增量推进。行摘要覆盖标签，检查点的核对照旧兜着。
+/// 读标签失败沿用上次用的（只记日志）；那一行写失败只记日志——下次运行按旧标签比，最坏多续跑一次。
+///
 /// # 跨源静息心率一致性（阶段 4 Task 6；阶段 7 Task 5 改为个人偏移，裁定 R-P7-22）
 ///
 /// 每次运行在引擎算完之后、落事件之前，用到目标为止的全部行与库里的 Apple 日聚合算一次 `CrossSourceRHRCheck.status`
@@ -173,6 +183,10 @@ public actor EngineService: EngineRunning {
     public static let holidayTableFeatureKey = "_holidayTable"
     /// 身份行布局的版本（写进行的 `engineVersion`）。不等按「没有这一行」处理（全量重放一次）。
     static let holidayTableLayoutVersion = "holiday-table-1"
+    /// 上次运行用的身体不适标签（`[UserStateTag]` 的 JSON，`.sortedKeys`，按 (开始日, id) 升序）所在的状态行（类型注释「时钟拨动与身体不适」）。
+    public static let userStateTagsFeatureKey = "_userStateTags"
+    /// 这一行布局的版本。不等或没有这一行按「上次没有标签」处理。
+    static let userStateTagsLayoutVersion = "user-state-tags-1"
 
     /// 读取月经锚点的闭包（阶段 3 Task 2 的旧接口，按 `CycleModel(legacy:)` 收进来）；nil = 该档案没有锚点（男性、或无经期记录）。
     public typealias AnchorProvider = @Sendable () async throws -> MenstrualAnchor?
@@ -187,6 +201,7 @@ public actor EngineService: EngineRunning {
     private let cycleProvider: CycleProvider?
     private let holidays: @Sendable () -> HolidayCalendar
     private let hardwareChanges: @Sendable () -> [Date]
+    private let labelSettings: LabelSettings
     private let logger = Logger(subsystem: "com.longroad.app", category: "engine")
     /// 串行队列的队尾：最后到达的那次运行（跑完或抛错都算结束）。下一次运行先等它。
     private var runQueueTail: Task<Void, Never>?
@@ -212,6 +227,7 @@ public actor EngineService: EngineRunning {
     /// - `anchorProvider` / `cycleProvider`：月经周期来源（见类型注释「月经周期」）；两个都给时用 `cycleProvider`；默认都 nil。
     /// - `holidays`：居住地假日表（见类型注释「公共假日」）；默认只判星期（`.weekdayOnly`，与 ModelEngine 2.3.0 同口径）。
     /// - `hardwareChanges`：用户登记的 WHOOP 硬件更换时刻（见类型注释「硬件更换」）；默认空（没有更换行，与 ModelEngine 2.4.0 同口径）。
+    /// - `labels`：阶段 7 Task 15 的标签打不打（见类型注释「时钟拨动与身体不适」）；默认生产。ALTITUDE 不在这里打（没有采纳）。
     public init(
         store: VitalsStore, profile: UserProfile, seed: UInt64,
         now: @escaping @Sendable () -> Date,
@@ -219,7 +235,8 @@ public actor EngineService: EngineRunning {
         anchorProvider: AnchorProvider? = nil,
         cycleProvider: CycleProvider? = nil,
         holidays: @escaping @Sendable () -> HolidayCalendar = { .weekdayOnly },
-        hardwareChanges: @escaping @Sendable () -> [Date] = { [] }
+        hardwareChanges: @escaping @Sendable () -> [Date] = { [] },
+        labels: LabelSettings = .production
     ) {
         self.store = store
         self.profile = profile
@@ -231,6 +248,7 @@ public actor EngineService: EngineRunning {
         }
         self.holidays = holidays
         self.hardwareChanges = hardwareChanges
+        self.labelSettings = labels
     }
 
     /// 增量或全量：见类型注释。返回目标周期当天的输出；目标周期不在库里返回 nil（不调引擎、不写任何东西）。
@@ -274,10 +292,23 @@ public actor EngineService: EngineRunning {
             cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries,
             appleDailies: inputs.appleDailies, labels: [:], holidays: holidays, hardwareChanges: hardwareChanges
         )
-        let labels = ContextLabelSequencer.labels(
-            cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor,
-            cycle: engineCycle, holidays: holidays
-        )
+        // 阶段 7 Task 15：CLOCK_SHIFT 与 FEELING_UNWELL（类型注释「时钟拨动与身体不适」）。标签变了时用上次的再贴一遍，找最早受影响的行。
+        let lastUnwellTags = labelSettings.feelingUnwell ? await loadLastUserStateTags() : []
+        let unwellTags = labelSettings.feelingUnwell ? await loadUserStateTags(cycles: inputs.cycles, fallback: lastUnwellTags) : []
+        func sequencedLabels(_ tags: [UserStateTag]) -> [CycleID: Set<ContextLabel>] {
+            ContextLabelSequencer.labels(
+                cycles: inputs.cycles, mainSleeps: mainSleeps, recoveries: inputs.recoveries, rows: unlabeled, anchor: anchor,
+                cycle: engineCycle, holidays: holidays, clockShift: labelSettings.clockShift, unwellTags: tags, today: timestamp
+            )
+        }
+        let labels = sequencedLabels(unwellTags)
+        let labelChangeRow: Int?
+        if unwellTags == lastUnwellTags {
+            labelChangeRow = nil
+        } else {
+            let previous = sequencedLabels(lastUnwellTags)
+            labelChangeRow = unlabeled.firstIndex { (labels[$0.cycleID] ?? []) != (previous[$0.cycleID] ?? []) }
+        }
         let allRows = unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         guard let targetIndex = allRows.firstIndex(where: { $0.cycleID == cycleID }) else {
             logger.notice("周期 \(cycleID.rawValue, privacy: .private(mask: .hash)) 不在库里，引擎本次不运行")
@@ -288,7 +319,8 @@ public actor EngineService: EngineRunning {
 
         let mode = try await resolveMode(
             history: allRows, rows: rows, targetIndex: targetIndex, forceReplay: forceReplay,
-            earliestChange: earliestChange, cycle: cycle, holidayTableUnchanged: lastHolidayTable == holidayTable
+            earliestChange: earliestChange, cycle: cycle, holidayTableUnchanged: lastHolidayTable == holidayTable,
+            labelChangeRow: labelChangeRow
         )
         let storedMemo = await loadCalibrationMemo()
         var memo = storedMemo.store
@@ -494,6 +526,9 @@ public actor EngineService: EngineRunning {
         }
         if lastHolidayTable != holidayTable {
             await persistHolidayTable(holidayTable)
+        }
+        if unwellTags != lastUnwellTags {
+            await persistUserStateTags(unwellTags)
         }
         memo.absorbRun(previousConfiguration: memoConfiguration)
         await persistCalibrationMemo(memo, stored: storedMemo.payload)
@@ -773,6 +808,40 @@ public actor EngineService: EngineRunning {
         }
     }
 
+    /// 上次运行用的身体不适标签；没有这一行、布局版本不同、读不到或解不开都按「没有」（下次运行按空集比，最坏多续跑一次）。
+    private func loadLastUserStateTags() async -> [UserStateTag] {
+        do {
+            guard let stored = try await store.loadState(featureKey: Self.userStateTagsFeatureKey),
+                  stored.engineVersion == Self.userStateTagsLayoutVersion else { return [] }
+            return UserStateTagLedger.sorted(try Self.decoder.decode([UserStateTag].self, from: stored.data))
+        } catch {
+            logger.error("上次用的身体不适标签读不到或解不开，按没有处理：\(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    /// 这次的身体不适标签（`UserStateTagSources.all`）；读库失败沿用上次用的（`fallback`），只记日志。
+    private func loadUserStateTags(cycles: [CycleRecord], fallback: [UserStateTag]) async -> [UserStateTag] {
+        do {
+            return try await UserStateTagSources.all(store: store, cycles: cycles)
+        } catch {
+            logger.notice("读身体不适标签失败，本次沿用上次用的：\(String(describing: error), privacy: .public)")
+            return fallback
+        }
+    }
+
+    /// 写在快照之后；失败只记日志——下次运行按旧标签比，最坏多续跑一次。
+    private func persistUserStateTags(_ tags: [UserStateTag]) async {
+        do {
+            try await store.saveState(
+                featureKey: Self.userStateTagsFeatureKey, payload: try Self.encoder.encode(tags),
+                engineVersion: Self.userStateTagsLayoutVersion, at: .distantPast
+            )
+        } catch {
+            logger.error("身体不适标签写库失败，下次运行会按旧标签比：\(String(describing: error), privacy: .public)")
+        }
+    }
+
     /// 月经周期模型：没有来源是 nil；读取失败沿用快照里上次运行用的模型（类型注释「月经周期」），失败只记日志，引擎照常运行。
     private func loadCycle() async -> CycleModel? {
         guard let cycleProvider else { return nil }
@@ -839,14 +908,15 @@ public actor EngineService: EngineRunning {
         return Inputs(cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: appleDailies)
     }
 
-    /// 重放、续跑还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → 硬件更换标记 → 假日表 → forceReplay → 历史错位 → 月经周期变化 →
-    /// 目标已处理 → 推进。`forceReplay`、月经周期变化与「目标已处理」三处先试从检查点续跑（`resumableCheckpoint`），不成再全量重放；
-    /// 周期变化影响到已处理过的夜时与观测变化的最早行取小（类型注释「月经周期」）。
+    /// 重放、续跑还是推进。判定顺序：没快照 → 版本 → 解码 → 档案 → 硬件更换标记 → 假日表 → forceReplay → 历史错位 → 月经周期或身体不适
+    /// 标签的变化 → 目标已处理 → 推进。`forceReplay`、输入变化与「目标已处理」三处先试从检查点续跑（`resumableCheckpoint`），不成再全量重放；
+    /// 周期或标签的变化影响到已处理过的夜时与观测变化的最早行取小（类型注释「月经周期」「时钟拨动与身体不适」）。
+    /// `labelChangeRow`：身体不适标签变了时第一行标签不同的行（在整段历史里；晚于上次的最后一行不算变化）。
     /// `history` 是库里的**全部**行（含目标之后的），快照的 `lastCycleID` 要在整段历史里找——重跑更早的一天时
     /// 目标之前的切片里根本没有它，那是「目标已处理」而不是「历史错位」。`rows` 是到目标为止的那一段。
     private func resolveMode(
         history: [FeatureRow], rows: [FeatureRow], targetIndex: Int, forceReplay: Bool,
-        earliestChange: Date?, cycle: CycleModel?, holidayTableUnchanged: Bool
+        earliestChange: Date?, cycle: CycleModel?, holidayTableUnchanged: Bool, labelChangeRow: Int?
     ) async throws -> EngineRunMode {
         guard let stored = try await store.loadEngineSnapshot() else {
             return .replay(reason: .noSnapshot, previousLastDayIndex: nil)
@@ -894,12 +964,16 @@ public actor EngineService: EngineRunning {
         let cycleChangeRow = resumesOnCycleChange
             ? Self.earliestAffectedDay(old: Self.storedCycle(snapshot), new: cycle, rows: history, through: snapshot.lastDayIndex)
             : nil
+        // 身体不适标签（阶段 7 Task 15）：只有落在已处理过的行上的变化才算。
+        let tagChangeRow = labelChangeRow.flatMap { $0 <= snapshot.lastDayIndex ? $0 : nil }
+        let inputChangeRow = [cycleChangeRow, tagChangeRow].compactMap { $0 }.min()
+        let inputReason: EngineReplayReason = cycleChangeRow != nil ? .menstrualAnchorChanged : .userStateTagsChanged
         let observationRow = Self.observationChangeRow(earliestChange, rows: rows)
-        // 前置条件 (iii)：调用方发现历史观测变了。观测的最早行拿不准（nil）就不能续跑；周期的变化只会让起点更早。
+        // 前置条件 (iii)：调用方发现历史观测变了。观测的最早行拿不准（nil）就不能续跑；周期或标签的变化只会让起点更早。
         if forceReplay {
             return await replayOrResume(
-                reason: cycleChangeRow == nil ? .forced : .menstrualAnchorChanged, previousLastDayIndex: snapshot.lastDayIndex,
-                rows: rows, targetIndex: targetIndex, changeRow: observationRow.map { min($0, cycleChangeRow ?? $0) }, cycle: cycle
+                reason: inputChangeRow == nil ? .forced : inputReason, previousLastDayIndex: snapshot.lastDayIndex,
+                rows: rows, targetIndex: targetIndex, changeRow: observationRow.map { min($0, inputChangeRow ?? $0) }, cycle: cycle
             )
         }
         // 前置条件 (i)：快照的最后一行仍在同一个下标上。
@@ -908,11 +982,12 @@ public actor EngineService: EngineRunning {
               lastIndex == snapshot.lastDayIndex else {
             return .replay(reason: .historyChanged, previousLastDayIndex: snapshot.lastDayIndex)
         }
-        // 月经周期的变化影响到已处理过的夜（晚登记、改了过去的起点、区间变了）：从它之前的检查点续跑（缺陷 10）。
-        if let cycleChangeRow {
-            let changeRow = targetIndex > lastIndex ? cycleChangeRow : observationRow.map { min($0, cycleChangeRow) }
+        // 月经周期的变化影响到已处理过的夜（晚登记、改了过去的起点、区间变了）或身体不适标签改到了已处理过的夜（补标、改结束日、删掉）：
+        // 从它之前的检查点续跑（缺陷 10；阶段 7 Task 15 复用）。
+        if let inputChangeRow {
+            let changeRow = targetIndex > lastIndex ? inputChangeRow : observationRow.map { min($0, inputChangeRow) }
             return await replayOrResume(
-                reason: .menstrualAnchorChanged, previousLastDayIndex: snapshot.lastDayIndex,
+                reason: inputReason, previousLastDayIndex: snapshot.lastDayIndex,
                 rows: rows, targetIndex: targetIndex, changeRow: changeRow, cycle: cycle
             )
         }

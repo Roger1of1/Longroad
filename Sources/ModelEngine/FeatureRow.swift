@@ -132,6 +132,14 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 只作辅助通道 `AuxiliaryChannel.daytimeRestingHeartRate`（辅助基线、门的变体）；WHOOP 单持或手表不记白天心率时恒 nil，编码缺键。
     public let precedingDaytimeZeroStepHR: Double?
 
+    // 心肺适能长期通道（阶段 7 Task 18，审计第 12 项，ModelEngine 2.18.0）
+    /// 这一周期白天窗的 Apple 步行平均心率，bpm（`AppleDailyRecord.walkingHeartRateAverage`，与 `vo2Max` 同一配对）；高温日
+    ///（`AppleDailyRecord.maxWorkoutTemperatureCelsius` ≥ 30 °C）由 `FeatureRowBuilder` 置 nil（剔除）。**只进长期层**，低为好。
+    /// 没有 Apple 日聚合或手表不记时 nil，编码缺键、行摘要不写。
+    public let walkingHeartRate: Double?
+    /// 这一周期白天窗的一分钟心率恢复，bpm（`AppleDailyRecord.heartRateRecovery`，稀疏：只在有锻炼的日子）。**只进长期层**，高为好。
+    public let heartRateRecovery: Double?
+
     /// 公开 memberwise 初始化器，参数顺序 = 字段声明顺序。测试与 Ingestion 层的构建器都靠它。
     /// `isWorkday` 缺省 nil（旧规则）、`hardwareChanged` 缺省 false，阶段 4 之前的调用点不必改。
     public init(
@@ -159,7 +167,9 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         isWorkday: Bool? = nil,
         hardwareChanged: Bool = false,
         lnSDNN: Double? = nil,
-        precedingDaytimeZeroStepHR: Double? = nil
+        precedingDaytimeZeroStepHR: Double? = nil,
+        walkingHeartRate: Double? = nil,
+        heartRateRecovery: Double? = nil
     ) {
         self.cycleID = cycleID
         self.cycleStart = cycleStart
@@ -186,6 +196,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         self.hardwareChanged = hardwareChanged
         self.lnSDNN = lnSDNN
         self.precedingDaytimeZeroStepHR = precedingDaytimeZeroStepHR
+        self.walkingHeartRate = walkingHeartRate
+        self.heartRateRecovery = heartRateRecovery
     }
 
     /// 从一个周期自己的三条 WHOOP 记录落位。只做字段落位与量纲换算，不做任何跨周期推断 ——
@@ -202,7 +214,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// - 主睡眠是小睡、或与 recovery 的 `sleepID` 不一致（无论 recovery 是否打分）→ 六个睡眠字段全 nil（规则 3）。
     ///   不一致的 degraded 事件由 `EngineService` 记（R-17-4），这里不记日志。
     /// - 主睡眠未打分 → 时长与呼吸率为 nil，但 `sleepOnset` / `sleepEnd` 保留（时间戳不依赖打分）。
-    /// - Apple 四个字段原样透传（Task 16 的 `AppleDailyRecord` 由 Ingestion 层拆开传入）。
+    /// - Apple 四个字段原样透传（Task 16 的 `AppleDailyRecord` 由 Ingestion 层拆开传入）；阶段 7 Task 18 的两个心肺字段同样透传（高温日的剔除在构建器里）。
     /// - `isWorkday` 原样存（阶段 4 Task 3；缺省 nil = 旧规则）。
     /// - `hardwareChanged` 恒为 false：更换标记跨周期（「日期之后的第一行」），由 `FeatureRowBuilder` 建完行后用
     ///   `withHardwareChanged(_:)` 打（阶段 4 Task 4）。
@@ -215,7 +227,9 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         vo2Max: Double? = nil,
         standHours: Double? = nil,
         labels: Set<ContextLabel>,
-        isWorkday: Bool? = nil
+        isWorkday: Bool? = nil,
+        walkingHeartRate: Double? = nil,
+        heartRateRecovery: Double? = nil
     ) {
         cycleID = cycle.cycleID
         cycleStart = cycle.start
@@ -258,6 +272,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
         self.standHours = standHours
         self.isWorkday = isWorkday
         hardwareChanged = false
+        self.walkingHeartRate = walkingHeartRate
+        self.heartRateRecovery = heartRateRecovery
     }
 
     /// 缺失周期的占位行：没有任何观测、不算已打分、没有标签。调用方用它保证行下标连续。
@@ -310,7 +326,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
             isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR
+            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
+            heartRateRecovery: heartRateRecovery
         )
     }
 
@@ -325,7 +342,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
             isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR
+            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
+            heartRateRecovery: heartRateRecovery
         )
     }
 
@@ -340,7 +358,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
             isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR
+            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
+            heartRateRecovery: heartRateRecovery
         )
     }
 
@@ -368,7 +387,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
             isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
-            precedingDaytimeZeroStepHR: value
+            precedingDaytimeZeroStepHR: value, walkingHeartRate: walkingHeartRate,
+            heartRateRecovery: heartRateRecovery
         )
     }
 
@@ -385,7 +405,8 @@ public struct FeatureRow: Sendable, Equatable, Codable {
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
             isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: nil,
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR
+            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
+            heartRateRecovery: heartRateRecovery
         )
     }
 
@@ -447,7 +468,9 @@ extension FeatureRow {
             isWorkday: try container.decodeIfPresent(Bool.self, forKey: .isWorkday),
             hardwareChanged: try container.decodeIfPresent(Bool.self, forKey: .hardwareChanged) ?? false,
             lnSDNN: try container.decodeIfPresent(Double.self, forKey: .lnSDNN),
-            precedingDaytimeZeroStepHR: try container.decodeIfPresent(Double.self, forKey: .precedingDaytimeZeroStepHR)
+            precedingDaytimeZeroStepHR: try container.decodeIfPresent(Double.self, forKey: .precedingDaytimeZeroStepHR),
+            walkingHeartRate: try container.decodeIfPresent(Double.self, forKey: .walkingHeartRate),
+            heartRateRecovery: try container.decodeIfPresent(Double.self, forKey: .heartRateRecovery)
         )
     }
 }

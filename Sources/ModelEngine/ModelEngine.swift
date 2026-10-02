@@ -185,5 +185,16 @@ public enum ModelEngine {
     ///（`EngineParameters.SWC.sdnnMinimumHalfWidth`）；主滤波、长期层、急性层、确认层与 Kiviniemi 不读。预注册选中 f 0.20 · g 1：
     /// 与 WHOOP 同档的覆盖 0% → 52%（调参）/ 53%（留出），反向、翻档、空跑 Care 三条约束两组种子都过（Linux 预览数字，正式以 macOS 为准）。
     /// WHOOP 与写 RMSSD 的表的行没有 `lnSDNN`，输出、编码与行摘要逐字节不变；只有 SDNN 的表的用户输出变了（从朦胧变成有坡度档），故升 minor。
-    public static let version = "2.16.0"
+    ///
+    /// 2.17.0（2026-10-02，阶段 7 Task 15，裁定 R-P7-24、R-P7-25，执行口径 R-P7-H8）：生产的标签序列器打 CLOCK_SHIFT（时区偏移恰变 ±1 小时起 3 夜，
+    /// R0 ×1.25、不排出基线）与 FEELING_UNWELL（用户标的身体不适、导入 journal 的「生病」：排出滞后基线、校准与 SWC 带，长期层与 β 按缺失，
+    /// 急性规则照常评估），ALTITUDE 不打（`Ingestion.LabelSettings.production = .withoutAltitude`）。引擎的规则在 Task 15 第一段就在了（没有
+    /// 这两个标签的行逐位不变）；升 minor 是让已处理过的行按新标签全量重放一次（以前的 ±1 小时切换补上 CLOCK_SHIFT）。依据第 31 节 W2 / W3 的
+    /// Linux 预览（非正式）：T15₀ 两组种子预算全过；ALTITUDE 留出不过、不采纳。
+    ///
+    /// 2.18.0（2026-10-02，阶段 7 Task 18，审计第 12 项）：长期层加两个心肺通道——`FeatureKey.walkingHeartRate`（Apple 步行平均心率，低为好，
+    /// 高温日剔除）与 `.heartRateRecovery`（一分钟心率恢复，高为好，稀疏样本门同 VO2 max）。局部线性趋势、宽先验（`EngineParameters.Cardio`），
+    /// MDC95 单次 6 / 10 bpm、MCID 3 / 3 bpm（裁定值，进校准清单）；只进长期层（急性、年龄、动作 D、行为层不读）。键追加在末尾、
+    /// 两键不进任何共享集合，其余特征的逐日输出、滤波器与发现逐位不变（指纹测试默认不收这两键，常量未动）；快照与输出多了两键，故升 minor。
+    public static let version = "2.18.0"
 }

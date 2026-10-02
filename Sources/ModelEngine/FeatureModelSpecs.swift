@@ -54,8 +54,8 @@ public enum FeatureModelSpecs {
                 .trend(discount: P.trendDiscount),
                 .regression(count: P.regressorCount(for: profile.nightSource), discount: P.regressionDiscount),
             ]
-        case .vo2Max, .walkingSpeed:
-            // 规格 7.2：长期层对象，局部线性趋势
+        case .vo2Max, .walkingSpeed, .walkingHeartRate, .heartRateRecovery:
+            // 规格 7.2：长期层对象，局部线性趋势（阶段 7 Task 18 的两个心肺通道同此）
             blocks = [.trend(discount: P.trendDiscount)]
         case .respiratoryRate, .skinTemp, .spo2:
             // 规格 5.1：生理特征局部水平。无协变量（规格 5.3：皮温是急性层独立通道，不能同时当解释变量）
@@ -98,7 +98,7 @@ public enum FeatureModelSpecs {
         case .lnRMSSD, .sleepRHR:
             return period
         case .respiratoryRate, .skinTemp, .spo2, .vo2Max, .walkingSpeed,
-             .steps, .standHours, .sleepOnsetShift, .totalSleepTime:
+             .steps, .standHours, .sleepOnsetShift, .totalSleepTime, .walkingHeartRate, .heartRateRecovery:
             return nil
         }
     }
@@ -283,7 +283,7 @@ public enum FeatureModelSpecs {
                 warmup: warmup, count: P.respiratoryRateWarmupNights, sd: P.respiratoryRatePriorSD,
                 statistic: DeterministicStats.median, fallback: fallback
             )
-        case .skinTemp, .spo2, .steps, .standHours, .sleepOnsetShift, .totalSleepTime:
+        case .skinTemp, .spo2, .steps, .standHours, .sleepOnsetShift, .totalSleepTime, .walkingHeartRate, .heartRateRecovery:
             // 无文献先验：用 warmup 的均值与样本 SD。单值时样本 SD 不存在，用宽先验 SD；
             // SD 不低于观测噪声 SD（R-4-5），避免 warmup 全同值时协方差塌成 0。
             guard let mean = DeterministicStats.mean(warmup) else { return fallback }
@@ -310,7 +310,7 @@ public enum FeatureModelSpecs {
         case .sleepRHR:
             return P.sleepRHRFourierPriorSD
         case .respiratoryRate, .skinTemp, .spo2, .vo2Max, .walkingSpeed,
-             .steps, .standHours, .sleepOnsetShift, .totalSleepTime:
+             .steps, .standHours, .sleepOnsetShift, .totalSleepTime, .walkingHeartRate, .heartRateRecovery:
             preconditionFailure("\(key.rawValue) 没有 Fourier 块，不应查询 Fourier 先验")
         }
     }

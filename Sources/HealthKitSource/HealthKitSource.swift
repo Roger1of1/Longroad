@@ -184,6 +184,7 @@ public actor HealthKitSource {
     /// - `zeroStepHeartRate` / `zeroStepBucketCount`：**复用**心率桶数的那张 5 分钟心率桶表（不再多查一次心率），另查一张同栅格的
     ///   步数桶表，交 `ZeroStepHeartRate.aggregate`。没有手表心率来源时不查步数桶、两者都是 nil。
     /// - `walkingHeartRateAverage` / `heartRateRecovery`：窗内手表样本的均值；`pushCount`：窗内手表推动次数的总和。
+    /// - `maxWorkoutTemperatureCelsius`（阶段 7 Task 18）：窗内 Apple 锻炼的最高气温元数据（步行心率的高温日剔除）。
     /// 补充字段的查询出错只让它自己为 nil（记 notice），不让整条记录抛错（裁定 R-P7-G3）；锁屏照抛，整条留到下次。
     public func appleDaily(
         for cycleID: CycleID, window: Range<Date>, fetchedAt: Date
@@ -198,11 +199,12 @@ public actor HealthKitSource {
         async let walkingHeartRate = supplementary(.walkingHeartRateAverage, window: window, summing: false)
         async let recovery = supplementary(.heartRateRecoveryOneMinute, window: window, summing: false)
         async let pushes = supplementary(.pushCount, window: window, summing: true)
+        async let workoutHeat = maxWorkoutTemperature(window: window)
         let (steps, standMinutes, walkingSpeed, vo2Max, heartBuckets, restingHeartRate) = try await (
             stepsTotal, standTotal, speedAverage, vo2Latest, heartTable, restingFinal
         )
-        let (stepBuckets, walkingHeartRateAverage, heartRateRecovery, pushCount) = try await (
-            zeroStepSteps, walkingHeartRate, recovery, pushes
+        let (stepBuckets, walkingHeartRateAverage, heartRateRecovery, pushCount, maxWorkoutTemperature) = try await (
+            zeroStepSteps, walkingHeartRate, recovery, pushes, workoutHeat
         )
         let zeroStep = heartBuckets.flatMap { heart in
             stepBuckets.map { ZeroStepHeartRate.aggregate(heartRate: heart, steps: $0, window: window) }
@@ -221,8 +223,24 @@ public actor HealthKitSource {
             zeroStepBucketCount: zeroStep?.bucketCount,
             walkingHeartRateAverage: walkingHeartRateAverage,
             heartRateRecovery: heartRateRecovery,
-            pushCount: pushCount
+            pushCount: pushCount,
+            maxWorkoutTemperatureCelsius: maxWorkoutTemperature
         )
+    }
+
+    /// 阶段 7 Task 18：窗内（按开始时刻）Apple 锻炼的最高气温元数据，°C——步行心率的高温日剔除用。锻炼来源缓存未就绪、没有锻炼来源、
+    /// 没有锻炼或都没带气温为 nil（nil = 不剔除）；出错同补充字段归 nil，锁屏照抛。
+    private func maxWorkoutTemperature(window: Range<Date>) async throws -> Double? {
+        guard let allowed = workoutSourceCache, !allowed.isEmpty else { return nil }
+        do {
+            let records = try await querying.workouts(from: window.lowerBound, to: window.upperBound, allowedSources: allowed)
+            return records.filter { window.contains($0.start) }.compactMap(\.weatherTemperatureCelsius).filter(\.isFinite).max()
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
+        } catch {
+            logger.notice("锻炼气温查询失败，高温日按不剔除：\(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// 零步心率要的步数桶表（与心率桶同一栅格：锚在窗起点、5 分钟）。没有手表心率来源（零步心率本来就算不出，不白查）或没有步数来源

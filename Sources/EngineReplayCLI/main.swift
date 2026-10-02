@@ -38,6 +38,8 @@ import Foundation
 // 嵌进第 28 节（`full` → 28.，`holdout` → 28h.；Mac 分支上是第 20 节，合入时重编）。
 // --daytime-gate（阶段 7 Task 13，执行口径见计划 T13、裁定 R-P7-H10）：X2 / X3 表——生产与「门 + 白天零步心率」变体各让引擎整段重跑空跑与急性注入，
 // 写第 33 节（`--preset full` → 33.，`--preset holdout` → 33h.）。
+// --cardio（阶段 7 Task 18，执行口径见计划 T18、裁定 R-P7-H11）：AD 表的引擎部分——生产引擎上的空跑与 VO2 大幅度下降，两通道的空跑发现、
+// 长期层合计与推送，判哪个通道进周报；写第 34 节（`--preset full` → 34.，`--preset holdout` → 34h.）。
 // --long-term-inference（阶段 7 Task 17，执行口径见计划 T17、裁定 R-P7-H9）：AC 表——C0 现行、C1 HAC、C2 AR(1) GLS 各让引擎整段重跑空跑、
 // 只有噪声与五个慢变化注入，写第 32 节（`--preset full` → 32.，`--preset holdout` → 32h.；留出时用 `--selected C1|C2` 传调参种子选中的候选）。
 // --off-signal-2（阶段 7 Task 21 第二次口径，裁定 R-P7-E46）同上只跑空跑与急性注入，写 Y3 / Y4（第 30b 节：full → 30b.、holdout → 30bh.、
@@ -82,6 +84,10 @@ if arguments.contains("--long-term-inference") {
 }
 if arguments.contains("--daytime-gate") {
     await runDaytimeGate(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--cardio") {
+    await runCardio(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -580,6 +586,54 @@ func runDaytimeGate(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.daytimeGateMarkdown(result, command: command, section: section)
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
+}
+
+/// `--cardio`：T18 的 AD 表引擎部分与判定（裁定 R-P7-H11）。
+func runCardio(arguments: [String]) async {
+    let preset = value(after: "--preset", in: arguments) ?? "full"
+    var configuration: ReplayConfiguration
+    let section: ReplayReport.Section
+    switch preset {
+    case "full":
+        configuration = .full
+        section = .p7Cardio
+    case "holdout":
+        configuration = .holdout
+        section = .p7CardioHoldout
+    case "smoke":
+        configuration = .smoke
+        section = .p7Cardio
+    case let other:
+        writeLine("--cardio 只接受 full、holdout、smoke（收到 \(other)）")
+        exit(2)
+    }
+    configuration.scenarios = CardioGrid.scenarios
+    configuration.levelFreezeCaps = []
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        configuration.usersPerSeed = users
+    }
+    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    writeLine("心肺通道（AD2）：\(configuration.populationSeeds.count * configuration.usersPerSeed) 人……")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let result = await CardioGrid.run(configuration) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("完成，用时 \(clock.now - start)")
+    let generated = ReplayReport.cardioMarkdown(result, command: command, section: section)
     guard let output = value(after: "--output", in: arguments) else {
         writeLine(generated, to: .standardOutput)
         return

@@ -100,7 +100,10 @@ extension ActionConstants {
         // MARK: - W 的两个来源（规格 8.2 W；只在周选择里评估，Task 14）
 
         /// 长期层有氧指标：VO2 max 或步速长期变点向下（规格 8.2 W），按 `FeatureKey.allCases` 序。
-        public static let aerobicDeclineKeys: [FeatureKey] = [.vo2Max, .walkingSpeed]
+        /// 阶段 7 Task 27：加 Task 18 的两个心肺通道（步行心率走高、心率恢复走低，同一优先级）；AppCore 只认已进周报的通道
+        ///（`AppCoreConstants.Weekly.longTermDigestExcludedKeys` 之外；AD 表判定之前两键都在排除集里，W 与 1.1.0 逐位相同，
+        /// 2026-10-02 第 34 节 Linux 预览两通道都过、排除集清空，两键起作用）。
+        public static let aerobicDeclineKeys: [FeatureKey] = [.vo2Max, .walkingSpeed, .walkingHeartRate, .heartRateRecovery]
 
         /// VO2 max 超 4 周无合格样本（规格 8.2 W）= 年龄引擎「超过 4 周无合格样本」的同一个 28 天（规格 6.4）。
         public static let vo2StaleAfterDays: Int = AgeParameters.Metric.VO2Max.staleAfterDays

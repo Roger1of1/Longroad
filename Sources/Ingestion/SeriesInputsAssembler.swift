@@ -63,7 +63,9 @@ public enum SeriesInputsAssembler {
             let singleDay = daily.coversSingleWakingDay
             appleDays.append(SeriesInputs.AppleDay(
                 day: day, steps: singleDay ? daily.steps : nil, activityEquivalents: nil, walkingSpeed: daily.walkingSpeed,
-                walkingHeartRate: daily.walkingHeartRateAverage, zeroStepHeartRate: daily.zeroStepHeartRate
+                walkingHeartRate: daily.walkingHeartRateAverage, zeroStepHeartRate: daily.zeroStepHeartRate,
+                // 阶段 7 Task 18：与引擎同一条高温日规则（窗内锻炼气温 ≥ 30 °C 的步行心率不入滤波），图表标「高温剔除」。
+                isHot: daily.isHot(threshold: EngineParameters.Cardio.heatExclusionCelsius)
             ))
             if let value = daily.vo2Max { vo2.append(SeriesInputs.Sample(day: day, value: value)) }
             if let value = daily.heartRateRecovery { recovery.append(SeriesInputs.Sample(day: day, value: value)) }

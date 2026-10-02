@@ -222,6 +222,9 @@ struct MutableRow {
     var standHours: Double?
     var isWorkday: Bool?
     var hardwareChanged: Bool
+    /// 阶段 7 Task 18 的两个心肺字段（`lnSDNN`、`precedingDaytimeZeroStepHR` 不在镜像里：用到它们的测试直接构造行）。
+    var walkingHeartRate: Double?
+    var heartRateRecovery: Double?
 
     init(_ row: FeatureRow) {
         cycleID = row.cycleID
@@ -247,6 +250,8 @@ struct MutableRow {
         standHours = row.standHours
         isWorkday = row.isWorkday
         hardwareChanged = row.hardwareChanged
+        walkingHeartRate = row.walkingHeartRate
+        heartRateRecovery = row.heartRateRecovery
     }
 
     var row: FeatureRow {
@@ -257,7 +262,8 @@ struct MutableRow {
             totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
             respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
             strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged,
+            walkingHeartRate: walkingHeartRate, heartRateRecovery: heartRateRecovery
         )
     }
 }

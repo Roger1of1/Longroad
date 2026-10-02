@@ -28,7 +28,7 @@ struct ActionConstantsTests {
         #expect(T.sleepDebtThresholdMinutes == 30)
         // W：VO2 max 超 4 周 = 年龄引擎的 28 天；有氧指标 = VO2 max 与步速。
         #expect(T.vo2StaleAfterDays == 28)
-        #expect(T.aerobicDeclineKeys == [.vo2Max, .walkingSpeed])
+        #expect(T.aerobicDeclineKeys == [.vo2Max, .walkingSpeed, .walkingHeartRate, .heartRateRecovery], "阶段 7 Task 27 加两个心肺通道")
 
         // 规格 8.2 参数列与 15「动作 N / M / X」。
         #expect(P.walkColdStartMinutes == 25 && P.walkMinutesRange == 15...45 && P.walkGranularityMinutes == 5)

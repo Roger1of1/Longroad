@@ -81,7 +81,7 @@ struct LongTermHRVTests {
         #expect(mdcSingle / 7.0.squareRoot() > mcid)
         #expect(LongTermChangeTest.effectiveWeeklySampleCount(key: .lnRMSSD, sampleCount56Days: 31) == nil)
         #expect(LongTermChangeTest.effectiveWeeklySampleCount(key: .lnRMSSD, sampleCount56Days: 32) == 4)
-        #expect(EngineParameters.Runner.longTermKeys == [.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD])
+        #expect(EngineParameters.Runner.longTermKeys == [.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD, .walkingHeartRate, .heartRateRecovery])
         #expect(P.trendFilterKeys == [.lnRMSSD])
     }
 

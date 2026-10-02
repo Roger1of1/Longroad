@@ -30,11 +30,11 @@ public enum ActionCopy {
         }
     }
 
-    /// 一行在 `language` 下的文字。
-    public static func text(_ line: ActionLine, language: CopyLanguage) -> String {
+    /// 一行在 `language` 下的文字。`library`：这一行所属决定的库标签（缺省当前的；`actions-v1` 的 C 用旧措辞）。
+    public static func text(_ line: ActionLine, language: CopyLanguage, library: String = ActionEngine.libraryTag) -> String {
         switch line {
         case .action(let action, let variant, let parameters):
-            guard let template = pick(ActionLibrary.entry(action).templates, variant) else { return "" }
+            guard let template = pick(ActionLibrary.entry(action, library: library).templates, variant) else { return "" }
             return template.text(language, values(action, parameters, language))
         case .consolidation(let target, let variant):
             return pick(ActionLibrary.consolidation[target] ?? [], variant)?.text(language) ?? ""
@@ -63,7 +63,11 @@ public enum ActionCopy {
                 CopyEntry("consolidation.\(action.rawValue).\(index)", copy)
             }
         }
-        return templates + consolidations
+        // 旧库还要重新渲染的措辞（`actions-v1` 的 C）。
+        let legacy = ActionConstants.Copy.extraSleepV1.enumerated().map { index, copy in
+            CopyEntry("action.\(ActionID.extraSleep.rawValue).v1.\(index)", copy)
+        }
+        return templates + consolidations + legacy
     }
 
     // MARK: - 内部

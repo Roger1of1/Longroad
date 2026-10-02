@@ -1,7 +1,7 @@
 import Foundation
 import VitalsCore
 
-/// 动作库 v1（规格 8.2：4 条日动作 + 1 条空动作 + 1 条周动作）。
+/// 动作库（规格 8.2：4 条日动作 + 1 条空动作 + 1 条周动作；`actions-v2` 起 C 是「提前 M 分钟上床」，阶段 7 Task 27）。
 ///
 /// 措辞是**占位**，存在 `ActionConstants.Copy`（规格 8.5 的示例 + 每条至少一个等价说法，每句中英两种语言），UI 阶段定稿；定稿时只换
 /// 那里的字符串，换措辞不换 `ActionEngine.libraryTag`。约束（规格 8.5 及其英文部分、10.6、15「组件文本」；`ActionCopyTests` 逐条钉住）：
@@ -9,8 +9,8 @@ import VitalsCore
 /// `ForbiddenList` 的词；除 `{N}` `{X}` `{M}` 代入的动作参数外不含数字（画面无度量数字）。
 public enum ActionLibrary {
 
-    /// 按 `ActionID.allCases` 的顺序。
-    public static let v1: [ActionEntry] = ActionID.allCases.map(entry)
+    /// 当前库（`ActionEngine.libraryTag`），按 `ActionID.allCases` 的顺序。
+    public static let current: [ActionEntry] = ActionID.allCases.map { entry($0) }
 
     /// 一条动作的库条目。规格 8.2 载体表：
     /// - A：读书专注的走动段为主；无会话的日子写字幕行（早间位）。
@@ -20,8 +20,9 @@ public enum ActionLibrary {
     /// - W：周通知；组件不放周动作。
     ///
     /// 字幕时窗由载体决定（`ActionSubtitle`）：有 `.morningLine` 才有早窗，有 `.eveningLine` 才有晚窗。
-    public static func entry(_ id: ActionID) -> ActionEntry {
-        let templates = ActionConstants.Copy.templates(id)
+    /// `library`：决定的库标签（缺省当前的）；只影响措辞（`actions-v1` 的 C 是旧措辞），载体与节奏各版相同。
+    public static func entry(_ id: ActionID, library: String = ActionEngine.libraryTag) -> ActionEntry {
+        let templates = ActionConstants.Copy.templates(id, library: library)
         return switch id {
         case .walk:
             ActionEntry(id: id, cadence: .daily, carriers: [.sessionWalks, .morningLine], templates: templates)

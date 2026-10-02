@@ -14,6 +14,8 @@ import VitalsCore
 /// 4. **幂等**：id = `"acute.<cycleID>"` 已送出过（临时 → 正式、修正）→ 不推。
 /// 5. **抑制**（不推，但仍算进事件）：readiness 不含急性层；急性交给 WHOOP；设备不一致（急性主通道是睡眠 RHR，规格 4.4 / 12）；
 ///    收紧级 L > 0 时统计量要 ≥ (1 + 0.25 L) × 当夜阈值（阈值缺失 → 不推）。
+/// 5′. **身体不适**（阶段 7 Task 15，裁定 R-P7-25）：今夜带 FEELING_UNWELL（用户标签覆盖的夜）不推；事件的第一个红夜带它（事件起于标签期内）
+///    则整件不推（7 天链）。只看引擎输出的标签——标签是引擎运行时读到的，事后补标让重算的夜带上，之后的红夜照此判。
 /// 6. **时刻**：当地 [07:00, 22:00) 内立即，否则顺延到下一个 07:00；立即送达且 app 在前台 → 横幅通道。
 ///
 /// 日上限（≤ 1 条 / 当地日）不在这里：协调器在「推」之后再过 `AcuteNotificationGate`（按送达日计）。
@@ -29,6 +31,7 @@ public enum AcutePushPolicy {
         public static let thresholdMissing = "thresholdMissing"
         public static let tightened = "tightened"
         public static let escalationWindowUsed = "escalationWindowUsed"
+        public static let userMarkedUnwell = "userMarkedUnwell"
     }
 
     /// - `tonight`：要决定的这一夜（最新结算的周期）。
@@ -50,6 +53,9 @@ public enum AcutePushPolicy {
         let eventStart = eventStartDay(
             tonight: tonight.dayIndex, earlierRedDays: earlier.filter(\.isRed).map(\.dayIndex) + pushedDays
         )
+        if isMarkedUnwell(tonight) || earlier.contains(where: { $0.dayIndex == eventStart && isMarkedUnwell($0) }) {
+            return .none(reason: Reason.userMarkedUnwell)
+        }
         let pushedInEvent = pushedDays.filter { $0 >= eventStart }.sorted()
         let kind: NotificationKind
         if let firstPush = pushedInEvent.first {
@@ -102,6 +108,11 @@ public enum AcutePushPolicy {
         guard let threshold = tonight.threshold else { return Reason.thresholdMissing }
         let factor = 1 + AppCoreConstants.Notification.Tightening.acuteThresholdStep * Double(level)
         return tonight.statistic >= factor * threshold ? nil : Reason.tightened
+    }
+
+    /// 这一夜带 FEELING_UNWELL（用户标签覆盖的夜，阶段 7 Task 15）。
+    private static func isMarkedUnwell(_ night: AcuteNight) -> Bool {
+        night.labels.contains(ContextLabel.feelingUnwell.rawValue)
     }
 
     /// 今夜所在事件的第一个红夜：从今夜往回，相邻红夜相隔 ≤ 7 天就连上。送出过的夜也算红夜——临时结算时红、正式结算时不红的那一夜

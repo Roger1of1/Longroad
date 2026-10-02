@@ -80,6 +80,9 @@ public struct DigestFinding: Sendable, Equatable, Codable {
         case .sleepOnsetShift: return (.sleepRegularity, abs(change) / 3_600, .hours)
         case .totalSleepTime: return (.sleepDuration, abs(change) / 3_600, .hours)
         case .standHours: return nil
+        // 阶段 7 Task 18：两个心肺通道（bpm）。
+        case .walkingHeartRate: return (.walkingHeartRate, abs(change), .beatsPerMinute)
+        case .heartRateRecovery: return (.heartRateRecovery, abs(change), .beatsPerMinute)
         }
     }
 

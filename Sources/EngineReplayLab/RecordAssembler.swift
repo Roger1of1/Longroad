@@ -23,10 +23,13 @@ public enum RecordAssembler {
     /// 小睡：起床后 6 小时开始、30 分钟（`SleepTruth` 用同一组常量记真值）。
     static let napOffset: TimeInterval = 6 * 3600
     static let napDuration: TimeInterval = 1_800
+    /// 热的白天记下的锻炼气温，°C（阶段 7 Task 18：≥ 30 °C 即高温日；取 32 只为过阈）。
+    static let hotDayWorkoutTemperature: Double = 32
 
     /// `data == .legacyAppleWindows` 时 Apple 窗按旧口径跨多个白天累加（对照：修正前的生产行为）。
     /// `daytime` / `cardio`（阶段 7 Task 2）：给了就按它写 Apple 日间 RHR（`AppleDailyRecord.restingHeartRate`）、心率桶数
-    ///（手表那天没记白天心率 → 0 桶）与 `SyntheticAppleDay`；没给（阶段 6 人群）与改动前逐位相同。这些字段不进 `FeatureRow`、不进引擎。
+    ///（手表那天没记白天心率 → 0 桶）与 `SyntheticAppleDay`；没给（阶段 6 人群）与改动前逐位相同。日间 RHR 与心率桶不进引擎；零步心率（T13）
+    /// 与两个心肺通道（T18，连同热白天的锻炼气温）经生产的 `FeatureRowBuilder` 进引擎行。
     public static func assemble(
         user: SyntheticUser, observations: [NightObservation], data: ReplayScenario.DataVariant = .production,
         daytime: DaytimeHeartModel? = nil, cardio: CardioChannels? = nil
@@ -111,7 +114,13 @@ public enum RecordAssembler {
                 fetchedAt: cycleEnd.addingTimeInterval(3_600),
                 restingHeartRate: daytime?.appleRestingHeartRate(day: night),
                 // 阶段 7 Task 13：白天零步心率进 Apple 日聚合（生产的 `HealthKitSource` 同一字段），建行时成为下一行的夜前白天值。
-                zeroStepHeartRate: daytime?.zeroStepHeartRate(day: night)
+                zeroStepHeartRate: daytime?.zeroStepHeartRate(day: night),
+                // 阶段 7 Task 18：两个心肺通道进 Apple 日聚合（生产同一字段），建行时进长期层；这个白天热（下一夜是热夜，`CardioChannels`
+                // 的步行心率上抬同一判据）时记锻炼气温 32 °C，生产的高温日规则把步行心率剔掉。
+                walkingHeartRateAverage: cardio.flatMap { $0.walkingHeartRate.indices.contains(night) ? $0.walkingHeartRate[night] : nil },
+                heartRateRecovery: cardio.flatMap { $0.heartRateRecovery.indices.contains(night) ? $0.heartRateRecovery[night] : nil },
+                maxWorkoutTemperatureCelsius: cardio != nil && night + 1 < user.nights.count && user.nights[night + 1].isHotNight
+                    ? Self.hotDayWorkoutTemperature : nil
             )
             if daytime != nil || cardio != nil {
                 appleDays[cycleID] = SyntheticAppleDay(
