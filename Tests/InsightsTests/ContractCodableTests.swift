@@ -117,7 +117,7 @@ struct ContractCodableTests {
     func dailyReportSchemaIsOne() {
         #expect(DailyReport.schema == 1)
         #expect(ContractFixtures.report.schemaVersion == 1)
-        #expect(Insights.version == "1.1.0")
+        #expect(Insights.version == "1.2.0")
     }
 
     @Test("DisplayAdjustment 编码：rawValue 字符串（lowConfidence、possibleOffSignal）")

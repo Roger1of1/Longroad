@@ -74,7 +74,7 @@ extension InsightsService {
             relabels: await sources.relabels(), workouts: try await store.whoopWorkouts(from: earliest, to: latest),
             journalTags: try await store.journalTags(from: earliest.addingTimeInterval(-86_400), to: latest),
             checkIns: try await FeelCheckInService.checkIns(store: store), activities: activities, holidays: sources.holidays,
-            hardwareChanges: sources.hardwareChanges()
+            hardwareChanges: try await HardwareChanges.all(registered: sources.hardwareChanges(), store: store)
         )
         return facts.filter { $0.day <= asOf }
     }

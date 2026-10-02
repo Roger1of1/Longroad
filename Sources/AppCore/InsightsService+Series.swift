@@ -45,7 +45,7 @@ extension InsightsService {
             appleDailies: try await store.appleDailies(from: earliest, to: latest),
             settlements: try await store.settlements(from: earliest, to: latest), outputs: outputs,
             relabels: await sources.relabels(), reports: latestReports,
-            hardwareChanges: sources.hardwareChanges(), holidays: sources.holidays, baselineOptions: sources.baselineOptions,
+            hardwareChanges: try await HardwareChanges.all(registered: sources.hardwareChanges(), store: store), holidays: sources.holidays, baselineOptions: sources.baselineOptions,
             vo2SampleSD: AgeInputsBuilder.vo2MaxSampleSD
         )
     }

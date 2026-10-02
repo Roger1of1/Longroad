@@ -57,10 +57,15 @@ public enum DailyReportAssembler {
             journalTags: try await store.journalTags(from: windowStart.addingTimeInterval(-journalLookback), to: cycle.start.addingTimeInterval(1)),
             cycles: windowCycles
         )
+        // 车道 I T35（裁定 R-P7-I25）：只戴 Apple Watch 的夜带上当夜 RMSSD 的样本数（报告的 HRV 质量）；WHOOP 的夜不查。
+        let hrvSampleCount = AppleNightRecord.isAppleNight(cycle.cycleID)
+            ? try await store.appleNights(from: cycle.start, to: cycle.start.addingTimeInterval(1))
+                .last { $0.cycleID == cycle.cycleID }?.rmssdSampleCount
+            : nil
         return ReportInputs(
             settlementKind: settlementKind, generatedAt: generatedAt, versions: coreVersions, row: row, output: output,
             mainSleep: mainSleep, apple: apple, isAgeCalibrating: isAgeCalibrating, validHRVNights: counts.validHRVNights,
-            validNightsInWeek: counts.validNightsInWeek, offSignal: offSignal
+            validNightsInWeek: counts.validNightsInWeek, offSignal: offSignal, hrvSampleCount: hrvSampleCount
         )
     }
 
@@ -109,7 +114,7 @@ public enum DailyReportAssembler {
             row: FeatureRow(cycle: cycle, mainSleep: mainSleep, recovery: recovery, labels: output.labels), output: output,
             mainSleep: mainSleep, apple: previous.flatMap { history.appleDailies[$0.cycleID] },
             isAgeCalibrating: settlement.ageIsCalibrating, validHRVNights: counts.validHRVNights,
-            validNightsInWeek: counts.validNightsInWeek, offSignal: offSignal
+            validNightsInWeek: counts.validNightsInWeek, offSignal: offSignal, hrvSampleCount: history.appleHRVSampleCounts[cycleID]
         )
     }
 

@@ -10,9 +10,13 @@ extension ReplayReport {
     /// 第 27 节（`apple-t37` / `apple-t37-holdout`，车道 I T37 的第一部分：T11 采纳的急性层在 Apple 队列上复验）同一形状加 AJ，
     /// 另加 AL（提醒精度与检出延迟；门网格照列、不选点）。
     public static func appleMarkdown(_ results: ReplayResults, command: String, section: Section) -> String {
-        let isT37 = section == .p7AppleT37 || section == .p7AppleT37Holdout
+        // 阶段 7 Task 28 收口（R-P7-H12）的 Apple 人群与 T37 第一部分同一套表（AG–AJ、AL）。
+        let isFinal = section == .p7FinalApple || section == .p7FinalAppleHoldout
+        let isT37 = section == .p7AppleT37 || section == .p7AppleT37Holdout || isFinal
         let isT33 = section == .p7AppleDevice || section == .p7AppleDeviceHoldout || isT37
-        let outcomeTitle = isT37
+        let outcomeTitle = isFinal
+            ? "### AG. 只戴 Apple Watch vs WHOOP：推送与检出（成对；阶段 7 收口的终版引擎，ModelEngine \(ModelEngine.version)）\n\n"
+            : isT37
             ? "### AG. 只戴 Apple Watch vs WHOOP：推送与检出（成对；车道 I T37 复验——T11 采纳的急性层 A3，ModelEngine \(ModelEngine.version)）\n\n"
             : isT33
             ? "### AG. 只戴 Apple Watch vs WHOOP：推送与检出（成对；车道 I T33a，Apple 档案按设备的结构）\n\n"
@@ -23,7 +27,7 @@ extension ReplayReport {
             + "### AI. Apple 覆盖（空跑口径，按机型）\n\n" + appleCoverageTable(results)
         if isT37 {
             out += "### AJ. T37 复验：按性别的硬预算（车道 I 计划 T37 与第 6.3 节；裁定 R-P7-I20；只按 (iii) 判，(ii) 是健全性检查）\n\n"
-                + appleAcceptanceTable(results, isHoldout: section == .p7AppleT37Holdout)
+                + appleAcceptanceTable(results, isHoldout: section == .p7AppleT37Holdout || section == .p7FinalAppleHoldout)
                 + "### AL. 提醒精度与检出延迟（R-P7-I22 的产品指标；门网格照列，不选点）\n\n" + appleGateTable(results)
         } else if isT33 {
             out += "### AJ. T33a 验收（预注册：车道 I 计划 T33；裁定 R-P7-I20）\n\n"

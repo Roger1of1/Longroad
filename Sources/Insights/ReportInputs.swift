@@ -38,12 +38,14 @@ public struct ReportInputs: Sendable, Equatable {
     public let dataNotes: [DataNote]
     /// 准备度解释的输入（T20）；nil = T19 的行为（带位置、带、贡献因素、档位变化都不给，`driver` 为 `.noClearDriver`）。
     public let readiness: ReadinessInputs?
+    /// 只戴 Apple Watch 的夜：当夜 RMSSD 的样本数（车道 I T35，`NightCoverageAssessor`）；WHOOP 的夜与读不到时 nil。
+    public let hrvSampleCount: Int?
 
     public init(
         settlementKind: SettlementKind, generatedAt: Date, versions: EngineVersions, row: FeatureRow, output: DailyEngineOutput,
         mainSleep: SleepRecord?, apple: AppleDailyRecord?, isAgeCalibrating: Bool, validHRVNights: Int, validNightsInWeek: Int,
         offSignal: OffSignalSummary = .none, bodyAge: BodyAgeSummary? = nil, action: ActionLineFact? = nil, feel: FeelSummary? = nil,
-        dataNotes: [DataNote] = [], readiness: ReadinessInputs? = nil
+        dataNotes: [DataNote] = [], readiness: ReadinessInputs? = nil, hrvSampleCount: Int? = nil
     ) {
         self.settlementKind = settlementKind
         self.generatedAt = generatedAt
@@ -61,5 +63,6 @@ public struct ReportInputs: Sendable, Equatable {
         self.feel = feel
         self.dataNotes = dataNotes
         self.readiness = readiness
+        self.hrvSampleCount = hrvSampleCount
     }
 }

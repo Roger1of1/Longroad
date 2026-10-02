@@ -283,7 +283,7 @@ public actor EngineService: EngineRunning {
         let lastHolidayTable = try await loadHolidayTable()
         // 设置里登记的 WHOOP 更换 ∪ 只戴 Apple Watch 时合成出来的换表时刻（车道 I T32 的缺口 ③，裁定 R-P7-I16）：两种都是「新设备的第一夜」，
         // 引擎同样处理（过程噪声放大、SWC 带重建）。换表是从库里的 Apple 夜现算的，补读到更早的换表同样改变已处理行 → 全量重放。
-        let hardwareChanges = (self.hardwareChanges() + (try await appleDeviceChanges())).sorted()
+        let hardwareChanges = try await HardwareChanges.all(registered: self.hardwareChanges(), store: store)
         let inputs = try await loadInputs()
 
         // 主睡眠配对索引建一次，建行、标签序列器、配对不一致检查三处共用（与逐周期 `DayBoundary.mainSleep` 逐项相等）。
@@ -1002,12 +1002,6 @@ public actor EngineService: EngineRunning {
             )
         }
         return .advance(from: snapshot)
-    }
-
-    /// 库里全部 Apple 夜合成时记下的换表时刻（`AppleNightAssembler` 的 `deviceChanges`：主睡眠心率样本的手表型号与上一个已知型号不同的那一夜的
-    /// 入睡时刻）。没有 Apple 夜（WHOOP 用户）为空。
-    private func appleDeviceChanges() async throws -> [Date] {
-        AppleNightAssembler.assemble(try await store.appleNights(from: .distantPast, to: .distantFuture)).deviceChanges
     }
 
     /// `rows[0...last]`（截到行数以内）里 `hardwareChanged` 的下标，升序——与引擎在 `EngineSnapshot.hardwareChangeDays` 里记下的同一口径。

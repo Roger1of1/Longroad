@@ -27,6 +27,8 @@ import Foundation
 // apple-t37 / apple-t37-holdout（车道 I T37 的第一部分）：同一批人与场景，在当前引擎（T11 采纳之后）上写第 27 节 AG–AJ 与 AL（→ 27.、27h.）。
 // apple-t37b / apple-t37b-holdout（车道 I T37 第二部分，裁定 R-P7-I23）：WHOOP 与 Apple 各一份空跑、急性注入、ln rMSSD −0.12，在当前生产引擎上写
 // 第 35 节 AG 与 AT–AW：(a) 按性别硬预算、(b) T16 生产 (m, n) 对 Apple 的 (0, 1)、(c) T21 生产设置（→ 35.、35h.）。
+// --final（阶段 7 Task 28 收口，执行口径 R-P7-H12）：配 full / holdout 写第 37 节（全表前加 37.Ω 硬预算逐条勾），配 apple / apple-holdout
+// 写 37a. / 37ah.（第 27 节同一套 AG–AJ、AL）。
 // apple-load / apple-load-holdout（车道 I T33b，裁定 R-P7-I24）：WHOOP 与 Apple 白天负荷的 L∅ / L0 / L1 各一份空跑与急性注入，写第 36 节
 // AJ2 / AJ3（→ 36.、36h.）。
 // apple-slope / apple-slope-holdout（车道 I T38，预注册见车道 I 计划 T38 节）：同一批人，WHOOP 与 Apple 口径各一份空跑与三个 HRV 慢变化注入，
@@ -197,8 +199,24 @@ if offSignalOnly || offSignal2Only {
     configuration.scenarios = [.null, .acute]
     configuration.levelFreezeCaps = []
 }
+// 阶段 7 Task 28 收口（执行口径 R-P7-H12）：`--final` 只配 full / holdout / apple / apple-holdout，写第 37 节。
+let finalRun = arguments.contains("--final")
+if finalRun {
+    guard ["full", "holdout", "apple", "apple-holdout"].contains(preset),
+          ![crossSourceOnly, sriOnly, associationsOnly, offSignalOnly, offSignal2Only].contains(true) else {
+        writeLine("--final 只配 full、holdout、apple、apple-holdout，且不与 --cross-source / --sri-only / --associations / --off-signal / --off-signal-2 同用")
+        exit(2)
+    }
+}
 let outputSection: ReplayReport.Section
-if crossSourceOnly {
+if finalRun {
+    switch preset {
+    case "holdout": outputSection = .p7FinalHoldout
+    case "apple": outputSection = .p7FinalApple
+    case "apple-holdout": outputSection = .p7FinalAppleHoldout
+    default: outputSection = .p7Final
+    }
+} else if crossSourceOnly {
     outputSection = preset == "holdout" ? .p7CrossSourceHoldout : .p7CrossSource
 } else if associationsOnly {
     outputSection = preset == "holdout" ? .p7AssociationsHoldout : .p7Associations
@@ -254,6 +272,8 @@ if sriOnly {
         generated = ReplayReport.offSignalMarkdown(results, command: command, section: outputSection)
     } else if offSignal2Only {
         generated = ReplayReport.offSignalSecondMarkdown(results, command: command, section: outputSection)
+    } else if finalRun {
+        generated = ReplayReport.finalMarkdown(results, command: command, section: outputSection)
     } else {
         generated = ReplayReport.markdown(results, command: command, section: outputSection)
     }

@@ -11,5 +11,6 @@ public enum Insights {
     /// 包版本（`EngineVersions.insights`）。改任何数据产品的数值或判定升 minor。
     /// 1.1.0（2026-09-26，阶段 7 Task 21 第二次口径，裁定 R-P7-E46）：「有点不对劲」的 possible 进生产（`OffSignalSettings.production`：
     /// θ 2.75 · 任意通道 · 门不算），显示档在 possible 的日子由 Go 收成 Steady；同一版的 T38 第二部分让只有 SDNN 的表的 HRV 标 `.sdnn`。
-    public static let version = "1.1.0"
+    /// 1.2.0（2026-10-02，车道 I T35，裁定 R-P7-I25）：只戴 Apple Watch 的夜 RMSSD 样本 < 3 时 HRV 质量记 reduced（置信随之降一档）；WHOOP 不变。
+    public static let version = "1.2.0"
 }

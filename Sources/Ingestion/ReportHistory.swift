@@ -17,6 +17,8 @@ public struct ReportHistory: Sendable {
     /// 库里的 WHOOP 锻炼（按开始升序）与导入的 journal 标签：「有点不对劲」的日常原因（阶段 7 Task 21）。
     public let workouts: [WhoopWorkoutRecord]
     public let journalTags: [ExportEnvelope.JournalTag]
+    /// 只戴 Apple Watch 的夜：每个 `aw-` 周期当夜的 RMSSD 样本数（车道 I T35，报告的 HRV 质量，裁定 R-P7-I25）。
+    public let appleHRVSampleCounts: [CycleID: Int]
 
     /// 每个周期最后一条 `engineRun` 的有效标签。
     public var labels: [CycleID: Set<ContextLabel>] { outputs.mapValues(\.labels) }
@@ -24,7 +26,7 @@ public struct ReportHistory: Sendable {
     public init(
         cycles: [CycleRecord], recoveries: [CycleID: RecoveryRecord], sleeps: [SleepRecord], appleDailies: [AppleDailyRecord],
         settlements: [DailySettlementSnapshot], outputs: [CycleID: DailyEngineOutput], workouts: [WhoopWorkoutRecord] = [],
-        journalTags: [ExportEnvelope.JournalTag] = []
+        journalTags: [ExportEnvelope.JournalTag] = [], appleHRVSampleCounts: [CycleID: Int] = [:]
     ) {
         self.cycles = FeatureRowBuilder.sortedByStart(cycles)
         self.recoveries = recoveries
@@ -34,6 +36,7 @@ public struct ReportHistory: Sendable {
         self.outputs = outputs
         self.workouts = workouts
         self.journalTags = journalTags
+        self.appleHRVSampleCounts = appleHRVSampleCounts
     }
 
     /// 从库里读齐。
@@ -47,7 +50,11 @@ public struct ReportHistory: Sendable {
             settlements: try await store.settlements(from: .distantPast, to: .distantFuture),
             outputs: DailyReportAssembler.latestOutputs(in: try await store.events(kind: EngineService.engineRunEventKind)),
             workouts: try await store.whoopWorkouts(from: .distantPast, to: .distantFuture),
-            journalTags: try await store.journalTags(from: .distantPast, to: .distantFuture)
+            journalTags: try await store.journalTags(from: .distantPast, to: .distantFuture),
+            appleHRVSampleCounts: Dictionary(
+                try await store.appleNights(from: .distantPast, to: .distantFuture).map { ($0.cycleID, $0.rmssdSampleCount) },
+                uniquingKeysWith: { _, later in later }
+            )
         )
     }
 }
