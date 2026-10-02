@@ -66,7 +66,12 @@ struct HealthKitNewReadsMappingTests {
         let types = HealthReadItem.allCases.map(\.objectType)
         #expect(Set(types).count == HealthReadItem.allCases.count)
         let requested = HealthReadItem.objectTypes(for: nil, nightSource: .appleWatch)
-        #expect(requested.count == HealthReadItem.allCases.count + (HealthKitQuerying.rmssdType == nil ? 0 : 1))
+        // 车道 I T34：生殖健康三项只对女性档案申请（受众 `.femaleProfile`），没有性别时不在授权集合里。
+        let femaleOnly = HealthReadItem.allCases.filter { $0.audience == .femaleProfile }.count
+        let rmssd = HealthKitQuerying.rmssdType == nil ? 0 : 1
+        #expect(femaleOnly == 3)
+        #expect(requested.count == HealthReadItem.allCases.count - femaleOnly + rmssd)
+        #expect(HealthReadItem.objectTypes(for: .female, nightSource: .appleWatch).count == HealthReadItem.allCases.count + rmssd)
         #expect(HealthReadItem.objectTypes(for: nil).count == HealthReadItem.requested(for: nil).count)
         #expect(requested.contains(HKCharacteristicType(.wheelchairUse)))
         #expect(requested.contains(HKQuantityType(.walkingHeartRateAverage)))

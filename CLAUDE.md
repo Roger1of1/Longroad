@@ -16,6 +16,6 @@
 
 - `swift test --no-parallel`（快速套件）；合并前 `DV_SLOW_TESTS=1 swift test --no-parallel`。详见 README「测试」。
 - 云端（Linux）只能编纯逻辑包（VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession）；依赖 SwiftData / HealthKit / CryptoKit / os 的包（含经 Ingestion 的 EngineReplayLab / CLI）只能在 macOS 上编。回放数字与合入验证以 macOS 为准（`docs/progress.md` B2、B3）。
-- 云端自查：`tools/linux-check/setup-swift.sh` 装 Swift 6.2（经 mirror.gcr.io 的官方镜像层，B2 的替代），`tools/linux-check/run.sh [--filter …]` 编并跑纯逻辑包与回放实验室的测试（Ingestion 只收 import 纯的文件，加 `tools/linux-check/shims/` 两个替身）。按位指纹一类与「档案编码…逐字节相同」在 Linux 上是已知的平台差异，其余失败当真的看。派 macOS 之前先在这里过一遍。
+- 云端自查：`tools/linux-check/setup-swift.sh` 装 Swift 6.2（经 mirror.gcr.io 的官方镜像层，B2 的替代），`tools/linux-check/run.sh [--filter …]` 编并跑纯逻辑包与回放实验室的测试（Ingestion 只收 import 纯的文件，加 `tools/linux-check/shims/` 两个替身）。按位指纹一类在 Linux 上是已知的平台差异（「档案编码…逐字节相同」2026-10-02 起比较前先排键，已不在其列），其余失败当真的看。派 macOS 之前先在这里过一遍。
 - macOS 验证：手动触发 `.github/workflows/macos-verify.yml`（`task` = `test` / `test-slow` / `replay`，`replay_args` 如 `--preset full --output docs/replay-results.md`），读 job 日志与 artifact。macOS 分钟贵，只在合入前与预注册选参时跑。
 - 合入：验证过的车道直接以 `merge:` 提交合入 `main` 并推送（owner 授权，裁定 R-P7-I7）。
