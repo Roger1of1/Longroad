@@ -1,4 +1,5 @@
 import Foundation
+import ModelEngine
 import Testing
 import VitalsCore
 @testable import ActionEngine
@@ -92,5 +93,23 @@ struct AdoptionV2Tests {
         #expect(ActionConstants.Copy.templates(.extraSleep, library: ActionEngine.legacyLibraryTagV1) == ActionConstants.Copy.extraSleepV1)
         #expect(ActionConstants.Copy.templates(.walk, library: ActionEngine.legacyLibraryTagV1) == ActionConstants.Copy.walk)
         #expect(ActionCopy.catalog.contains { $0.key == "action.\(ActionID.extraSleep.rawValue).v1.0" })
+    }
+
+    @Test("W 的新来源（T18 的心肺通道）：步行心率或心率恢复的长期恶化单独成立也给 W；没有它们时与 1.1.0 相同")
+    func weeklyAerobicFromCardioChannels() {
+        func decide(_ declines: [FeatureKey]) -> WeeklyActionDecision {
+            WeeklyActionSelector.decide(
+                WeeklyActionInputs(
+                    weekIndex: 30, deliverAt: Date(timeIntervalSince1970: 1_800_000_000), daysSinceFirstScored: 200, longTermActive: true,
+                    aerobicDeclines: declines, lastQualifiedVO2At: Date(timeIntervalSince1970: 1_800_000_000 - 86_400), acuteActive: false
+                ),
+                issued: []
+            )
+        }
+        for key in [FeatureKey.walkingHeartRate, .heartRateRecovery] {
+            let decision = decide([key])
+            #expect(decision.action == .weeklyAerobic && decision.sources == [.aerobicDecline], "\(key)")
+        }
+        #expect(decide([]).action == nil, "没有恶化、VO2 样本新鲜：不给 W")
     }
 }
