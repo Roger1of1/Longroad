@@ -82,7 +82,10 @@ Apple 夜 HRV 质量按样本数已做，Insights 1.2.0）、Apple 单持字幕�
 ## 5. 下一步（按顺序）
 
 0. **当前（2026-10-02，规格同步之后）**：main = `11b3feb`（工作分支 `cf35875` 的合入，run #52 绿）；工作分支在它之上只有文档提交。按顺序：
-   ① **B6 恢复后**（先派一个最便宜的 `test` 看分不分得到 runner）在 main 上派 `replay`，`replay_args` =
+   ⓪ **替代路径（owner 2026-10-02 选的）**：owner 在自己的 Mac 上（Xcode 26）仓库根目录跑 `tools/mac-close-out.sh`——拉工作分支、`swift test --no-parallel`、
+   `--final` 四段回放、把 `docs/replay-results.md` 提交推回工作分支（测试摘要与失败行在提交信息里；`--with-app` 另编 app 与 widget）。工作分支相对 main 不动引擎与回放实验室的代码，
+   回放数字与在 main 上跑相同。推回后云端：读那个提交的信息看测试、第 37 节与 Linux 预览逐数比，测试绿就把工作分支 `merge:` 合入 main（三个小修复随之合入）。
+   ① **或 B6 恢复后**（先派一个最便宜的 `test` 看分不分得到 runner）在 main 上派 `replay`，`replay_args` =
    `--final --preset full --output docs/replay-results.md;--final --preset holdout --output docs/replay-results.md;--final --preset apple --output docs/replay-results.md;--final --preset apple-holdout --output docs/replay-results.md`
    （第 37 / 37h / 37a / 37ah 节；文档末尾还没有这四节的标记，CLI 会追加；artifact 下载被代理挡，节从 job 日志打印的 `git diff` 抽出，每节存一个文件后用 `tools/replay-fold.py docs/replay-results.md <节文件>…` 拼回——有标记就替换、没有就追加，与 CLI 的 `ReplayReport.embed` 同一规则），
    与 `docs/replay-previews-linux.md` 的第 37 节摘要逐数比，不同就按 R-P7-H12 写进收口闸报告。
