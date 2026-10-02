@@ -6,9 +6,9 @@ import VitalsCore
 ///
 /// | 动作 | 窗口关闭 | 采纳 | 不可判 |
 /// |---|---|---|---|
-/// | A | 决定当地日 20:00 + 2 h | 会话里已采纳的走动段分钟 ≥ N，或 12:00–20:00 步数 ≥ 前一日同时段 + 100 N（任一成立） | 会话那条不成立且任一时段步数缺 |
+/// | A | 决定当地日 20:00 + 2 h | 会话里已采纳的走动段分钟 ≥ N，或 12:00–20:00 步数 ≥ 近 28 天同时段中位 + 0.8 × 100 N（任一成立；`actions-v1`：前一日同时段 + 100 N） | 会话那条不成立且今天步数缺或基线不足 14 天 |
 /// | B | 下一个主睡眠 | 次夜入睡（当地钟点）早于 X + 15 分钟（环形差 < 15） | 次夜无主睡眠 |
-/// | C | 下一个主睡眠 | 次夜 TST ≥ 昨夜 TST + 0.6 M | 任一 TST 缺 |
+/// | C | 下一个主睡眠 | 次夜入睡早于 60 日环形中位 − M/2 + 15 分钟（`actions-v1`：次夜 TST ≥ 昨夜 TST + 0.6 M） | 次夜无主睡眠或没有钟点（`actions-v1`：任一 TST 缺） |
 /// | D | 决定当地日 24:00 + 2 h | 当日无锻炼；或各次训练合计 zone 1–2 ≥ 70% 且 zone 4–5 < 5 分钟 | 读不到锻炼；有训练缺区间且已知的 zone 4–5 < 5 分钟 |
 /// | W | 送达 + 7 天 | 窗内 ≥ 1 次户外走 / 跑 / 徒步 ≥ 20 分钟（区间在时 zone 4–5 ≥ 15 分钟）且 ≥ 1 个合格 VO2 max 样本 | 读不到锻炼或 VO2 max |
 ///
@@ -53,7 +53,7 @@ public enum AdoptionJudge {
 
     // MARK: - 判据
 
-    /// A（规格 8.2 A、载体表）：会话里已采纳的走动段分钟 ≥ N，或 12:00–20:00 步数 ≥ 前一日同时段 + 100 × N，任一成立即采纳。
+    /// A（`actions-v1`，规格 8.2 A、载体表；只判 1.1.0 的旧决定）：会话里已采纳的走动段分钟 ≥ N，或 12:00–20:00 步数 ≥ 前一日同时段 + 100 × N，任一成立即采纳。
     /// - adoptedWalkMinutes：决定当地日读书会话里 `walkAdopted == true` 的走动段分钟之和；没有会话为 0，非有限按 0。
     /// - stepsWindowToday / stepsWindowYesterday：决定当地日与前一日 12:00–20:00 的 Apple 步数；读不到为 nil。
     /// 会话那条不成立而步数那条判不出时，「或」的一边未知 → `unassessable`（不是 `notAdopted`）。
@@ -67,6 +67,31 @@ public enum AdoptionJudge {
         return today >= yesterday + A.walkStepsPerMinute * Double(n) ? .adopted : .notAdopted
     }
 
+    /// A（`actions-v2`，阶段 7 Task 27）：会话那条同上；否则 12:00–20:00 步数 ≥ 个人基线（`walkStepsBaseline`）+ 0.8 × 100 × N。
+    /// 今天的步数或基线缺 → `unassessable`。
+    public static func walk(
+        minutes n: Int, adoptedWalkMinutes: Double, stepsWindowToday: Double?, stepsBaseline: Double?
+    ) -> AdoptionOutcome {
+        if adoptedWalkMinutes.isFinite, adoptedWalkMinutes >= Double(n) { return .adopted }
+        guard let today = stepsWindowToday, let baseline = stepsBaseline, today.isFinite, baseline.isFinite else {
+            return .unassessable
+        }
+        return today >= walkStepsRequired(minutes: n, baseline: baseline) ? .adopted : .notAdopted
+    }
+
+    /// A 的个人基线：决定当地日之前 28 天同一时段的步数（调用方已去掉 TRAVEL 日；读不到或没有样本的天给 nil）的中位，
+    /// 有数据的天 < 14 为 nil。
+    public static func walkStepsBaseline(_ windows: [Double?]) -> Double? {
+        let values = windows.compactMap { $0 }.filter(\.isFinite)
+        guard values.count >= A.walkBaselineMinimumDays else { return nil }
+        return DeterministicStats.median(values)
+    }
+
+    /// A 的门槛：基线 + 0.8 × 100 × N。
+    static func walkStepsRequired(minutes n: Int, baseline: Double) -> Double {
+        baseline + A.walkBaselineFraction * A.walkStepsPerMinute * Double(n)
+    }
+
     /// B（规格 8.2 B）：次夜入睡的当地钟点（按那一夜自己的偏移；TRAVEL 时 X 本来就是目的地钟点）相对 X 的环形带符号差 < 15 分钟。
     /// - nextNight：周期 t + 1 的主睡眠（决定日当晚那一夜）；没有 → `unassessable`。
     public static func bedtime(targetMinuteOfDay x: Int, nextNight: SleepNight?) -> AdoptionOutcome {
@@ -75,7 +100,20 @@ public enum AdoptionJudge {
         return late < A.bedtimeToleranceMinutes ? .adopted : .notAdopted
     }
 
-    /// C（规格 8.2 C）：次夜 TST ≥ 昨夜 TST + 0.6 × M 分钟。
+    /// C（`actions-v2`，阶段 7 Task 27）：次夜入睡（当地钟点）相对「钟点 + M/2」（= 60 日环形中位 − M/2）的环形带符号差 < 15 分钟。
+    /// - bedtimeMinuteOfDay：决定时的 C 钟点（`ActionParameters.extraSleepBedtimeMinuteOfDay`）；nil 或次夜无主睡眠 → `unassessable`。
+    public static func extraSleep(minutes m: Int, bedtimeMinuteOfDay: Int?, nextNight: SleepNight?) -> AdoptionOutcome {
+        guard let clock = bedtimeMinuteOfDay, let nextNight else { return .unassessable }
+        let late = CircularMinutes.signedDifference(nextNight.localOnsetMinute, from: extraSleepTarget(bedtime: clock, minutes: m))
+        return late < A.extraSleepToleranceMinutes ? .adopted : .notAdopted
+    }
+
+    /// C 的判据钟点：钟点 + M/2（模 1440；M 是 10 的倍数，M/2 是整分钟）。
+    static func extraSleepTarget(bedtime clock: Int, minutes m: Int) -> Int {
+        CircularMinutes.normalized(clock + Int((A.extraSleepBedtimeFraction * Double(m)).rounded()))
+    }
+
+    /// C（`actions-v1`，规格 8.2 C；只判 1.1.0 的旧决定）：次夜 TST ≥ 昨夜 TST + 0.6 × M 分钟。
     /// - lastNight：决定所依据的那一夜（周期 t 的主睡眠）；nextNight：周期 t + 1 的主睡眠。任一 TST 缺或非有限 → `unassessable`。
     public static func extraSleep(minutes m: Int, lastNight: SleepNight, nextNight: SleepNight?) -> AdoptionOutcome {
         guard let before = lastNight.totalSleepTime, let after = nextNight?.totalSleepTime, before.isFinite, after.isFinite else {

@@ -9,7 +9,7 @@ extension AdoptionJudge {
     // 键是稳定的 lowerCamel 英文（事件里的键，改名即断复盘）；取不到的量不出键（nil 不编码），非有限的量由 `ActionAdoption.init` 滤掉。
     // 分钟与秒的单位写在键名里。
 
-    /// A：N、会话里已采纳的走动分钟、两段 12:00–20:00 步数与门槛（前一日 + 100 N）。
+    /// A（`actions-v1`）：N、会话里已采纳的走动分钟、两段 12:00–20:00 步数与门槛（前一日 + 100 N）。
     public static func walkEvidence(
         minutes n: Int, adoptedWalkMinutes: Double, stepsWindowToday: Double?, stepsWindowYesterday: Double?
     ) -> [String: Double] {
@@ -17,6 +17,18 @@ extension AdoptionJudge {
         evidence["stepsToday"] = stepsWindowToday
         evidence["stepsYesterday"] = stepsWindowYesterday
         evidence["stepsRequired"] = stepsWindowYesterday.map { $0 + ActionConstants.Adoption.walkStepsPerMinute * Double(n) }
+        return evidence
+    }
+
+    /// A（`actions-v2`）：N、会话里已采纳的走动分钟、今天 12:00–20:00 步数、个人基线与它用到的天数（没查步数为 nil）、门槛（基线 + 0.8 × 100 N）。
+    public static func walkEvidence(
+        minutes n: Int, adoptedWalkMinutes: Double, stepsWindowToday: Double?, stepsBaseline: Double?, baselineDays: Int?
+    ) -> [String: Double] {
+        var evidence: [String: Double] = ["walkMinutes": Double(n), "adoptedWalkMinutes": adoptedWalkMinutes]
+        evidence["baselineDays"] = baselineDays.map(Double.init)
+        evidence["stepsToday"] = stepsWindowToday
+        evidence["stepsBaseline"] = stepsBaseline
+        evidence["stepsRequired"] = stepsBaseline.map { walkStepsRequired(minutes: n, baseline: $0) }
         return evidence
     }
 
@@ -30,7 +42,21 @@ extension AdoptionJudge {
         return evidence
     }
 
-    /// C：M、昨夜与次夜的 TST（分钟）、多睡的分钟与门槛 0.6 M。
+    /// C（`actions-v2`）：M、钟点、判据钟点（钟点 + M/2）、次夜入睡的当地钟点分钟、相对判据钟点的环形带符号差（分钟，正 = 晚）。
+    public static func extraSleepEvidence(minutes m: Int, bedtimeMinuteOfDay: Int?, nextNight: SleepNight?) -> [String: Double] {
+        var evidence: [String: Double] = ["extraSleepMinutes": Double(m)]
+        guard let clock = bedtimeMinuteOfDay else { return evidence }
+        let target = extraSleepTarget(bedtime: clock, minutes: m)
+        evidence["bedtimeMinute"] = Double(clock)
+        evidence["targetMinute"] = Double(target)
+        if let nextNight {
+            evidence["onsetMinute"] = Double(nextNight.localOnsetMinute)
+            evidence["lateMinutes"] = Double(CircularMinutes.signedDifference(nextNight.localOnsetMinute, from: target))
+        }
+        return evidence
+    }
+
+    /// C（`actions-v1`）：M、昨夜与次夜的 TST（分钟）、多睡的分钟与门槛 0.6 M。
     public static func extraSleepEvidence(minutes m: Int, lastNight: SleepNight, nextNight: SleepNight?) -> [String: Double] {
         let perMinute = ActionConstants.secondsPerMinute
         var evidence: [String: Double] = [

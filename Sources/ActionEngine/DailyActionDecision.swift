@@ -104,9 +104,10 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
     /// 旧事件怎么显示（裁定 R-P5-A4）：库标签等于当前的 `ActionEngine.libraryTag` → 按（动作、措辞序号、参数、语言）重新渲染——
     /// 现有的 1.0.0 事件都是 `actions-v1`，中文模板一字未改，中文重渲染与当时存的字逐字相同，英文照样出得来；库标签对不上
     ///（将来换了动作库，旧的序号与模板不再对应）→ 显示存的旧文字（`legacyText`，不翻译），没有就 nil。
+    /// 1.2.0（`actions-v2`）起：`actions-v1` 的决定也重新渲染——它们（1.1.0）不存文字，旧库的 C 措辞留在 `ActionConstants.Copy.extraSleepV1`。
     public func text(_ language: CopyLanguage) -> String? {
-        guard libraryTag == ActionEngine.libraryTag else { return legacyText }
-        return line.map { ActionCopy.text($0, language: language) }
+        guard ActionEngine.renderableLibraryTags.contains(libraryTag) else { return legacyText }
+        return line.map { ActionCopy.text($0, language: language, library: libraryTag) }
     }
 
     /// 决定时上不了屏（`maskedBySystemState == true`，裁定 R-A26）。

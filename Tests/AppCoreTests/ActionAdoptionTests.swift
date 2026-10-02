@@ -52,20 +52,22 @@ struct ActionAdoptionTests {
         #expect(adoptions.map(\.cycleID) == ["c45", "c46", "c47"], "E（第 48、49 天）不落")
         #expect(adoptions.allSatisfy { $0.weekIndex == nil })
 
-        // C：下一个主睡眠（第 46 天那一夜，TST 7 h）出现后判——没多睡（+0 < 0.6 × 60）。
+        // C（actions-v2，阶段 7 Task 27）：下一个主睡眠（第 46 天那一夜）出现后判——中位入睡 23:00、M = 60 → 钟点 22:00、判据 22:30；
+        // 次夜照常 23:00 入睡，晚 30 分钟（要 < 15）→ 未采纳。
         let extraSleep = adoptions[0]
         #expect(extraSleep.action == .extraSleep && extraSleep.outcome == .notAdopted)
         #expect(extraSleep.evaluatedAt == Fixture.at(day: 46, hour: 7.5))
         #expect(extraSleep.evidence == [
-            "extraSleepMinutes": 60, "requiredGainMinutes": 36, "lastNightSleepMinutes": 420, "nextNightSleepMinutes": 420,
-            "gainedMinutes": 0,
+            "extraSleepMinutes": 60, "bedtimeMinute": 1_320, "targetMinute": 1_350, "onsetMinute": 1_380, "lateMinutes": 30,
         ])
-        // A：第 46 天 22:00 窗口关，第 47 天清晨判——没有会话，12:00–20:00 步数 3,000 对 3,000（要 + 2,500）。
+        // A：第 46 天 22:00 窗口关，第 47 天清晨判——没有会话，12:00–20:00 步数 3,000 对个人基线（之前 28 天同时段的中位 3,000），
+        // 要 + 0.8 × 2,500 = 5,000（阶段 7 Task 27）。
         let walk = adoptions[1]
         #expect(walk.action == .walk && walk.outcome == .notAdopted)
         #expect(walk.evaluatedAt == Fixture.at(day: 47, hour: 7.5))
         #expect(walk.evidence == [
-            "walkMinutes": 25, "adoptedWalkMinutes": 0, "stepsToday": 3_000, "stepsYesterday": 3_000, "stepsRequired": 5_500,
+            "walkMinutes": 25, "adoptedWalkMinutes": 0, "baselineDays": 28, "stepsToday": 3_000, "stepsBaseline": 3_000,
+            "stepsRequired": 5_000,
         ])
         // D：第 48 天 02:00 窗口关，第 48 天清晨判——当天没有锻炼 → 采纳。锻炼只查决定当地日。
         let easy = adoptions[2]
@@ -137,11 +139,11 @@ struct ActionAdoptionTests {
         #expect(easy.evidence[ActionAdoptionAttempt.deferralExpiredKey] == nil)
     }
 
-    @Test("C：次夜已结算但仍是临时结算、TST 还没打分 → 顺延；打分后按真实 TST 判")
-    func extraSleepWaitsForScoredNextNight() async throws {
+    @Test("C（actions-v2）：次夜还是临时结算、TST 没打分也照判——看的是入睡时刻（临时结算里已经有），不顺延")
+    func extraSleepJudgesOnsetWhileProvisional() async throws {
         let harness = try ActionHarness()
         try await simulate(harness, from: 45, through: 45, configure: Self.scenario)
-        // 第 46 天临时结算：当晚的主睡眠在库里、还没打分。
+        // 第 46 天临时结算：当晚的主睡眠在库里、还没打分；入睡照常 23:00。
         try await advance(harness, to: 46) { day, draft in
             Self.scenario(day, &draft)
             if day == 46 {
@@ -149,20 +151,10 @@ struct ActionAdoptionTests {
                 draft.tst = nil
             }
         }
-        #expect(try await ActionFixtures.adoptions(harness.store).isEmpty)
-
-        // 同一周期 10:00 转正式：TST 7 h 50 min（多睡 50 分钟 ≥ 36）。
-        try await advance(harness, to: 46) { day, draft in
-            Self.scenario(day, &draft)
-            if day == 46 {
-                draft.tst = 7 * 3_600 + 50 * 60
-                draft.revision = 60
-                draft.settledHour = 10
-            }
-        }
         let adoption = try #require(try await ActionFixtures.adoptions(harness.store).first)
-        #expect(adoption.cycleID == "c45" && adoption.outcome == .adopted)
-        #expect(adoption.evidence["gainedMinutes"] == 50)
+        #expect(adoption.cycleID == "c45" && adoption.outcome == .notAdopted)
+        #expect(adoption.evaluatedAt == Fixture.at(day: 46, hour: 7.5))
+        #expect(adoption.evidence["lateMinutes"] == 30 && adoption.evidence["gainedMinutes"] == nil)
     }
 
     // MARK: - W

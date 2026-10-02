@@ -28,6 +28,18 @@ extension ActionConstants {
         // 即采纳」是计划 Task 15 规则 A 的读法（规格载体表：会话内用段信号，无会话的日子用原信号）；80 步 / 分在 Experiment 包，
         // 本包只消费已判好的 `walkAdopted`，不另设常量。
 
+        // MARK: - A 的个人基线（`actions-v2`，阶段 7 Task 27，裁定 R-P7-36，缺陷 14）
+
+        /// 对照 = 决定当地日之前 28 天同一时段（12:00–20:00）的步数中位：非 TRAVEL、有数据的天。触发日本来就低（触发 2 是「步数下滑」），
+        /// 拿前一日作对照会把「回到平常」当成采纳（均值回归被夸）。
+        public static let walkBaselineDays: Int = 28
+
+        /// 基线最少要有数据的天数（窗长的一半，同 `Parameters.typicalStepsMinimumDays`）；不足判不出。
+        public static let walkBaselineMinimumDays: Int = 14
+
+        /// 门槛 = 基线 + 0.8 × N × 100（计划 T27 规则「A 采纳」）：多走出 N 分钟的八成才算。
+        public static let walkBaselineFraction: Double = 0.8
+
         // MARK: - B（规格 8.2 B）
 
         /// 次夜入睡（当地钟点）早于 X + 15 分钟即采纳（规格 8.2 B「WHOOP 入睡时刻早于 X + 15 分钟」），环形差严格 < 15。
@@ -35,8 +47,15 @@ extension ActionConstants {
 
         // MARK: - C（规格 8.2 C）
 
-        /// 次夜 TST ≥ 昨夜 TST + 0.6 M（规格 8.2 C「睡眠时长 ≥ 昨夜 + 0.6 M」）。
+        /// `actions-v1`：次夜 TST ≥ 昨夜 TST + 0.6 M（规格 8.2 C「睡眠时长 ≥ 昨夜 + 0.6 M」）。只判 1.1.0 的旧决定。
         public static let extraSleepFraction: Double = 0.6
+
+        /// `actions-v2`（阶段 7 Task 27）：次夜入睡早于「60 日环形中位 − M/2 + 15 分钟」即采纳——提前了一半以上（再给 15 分钟宽限，同 B）。
+        /// 中位 − M/2 = 钟点（中位 − M）+ M/2。
+        public static let extraSleepBedtimeFraction: Double = 0.5
+
+        /// 同上的 15 分钟宽限（与 B 的 `bedtimeToleranceMinutes` 同值）。
+        public static let extraSleepToleranceMinutes: Int = 15
 
         // MARK: - D（规格 8.2 D）
 

@@ -55,6 +55,15 @@ public enum ActionParameterCalculator {
         return Int(clamped)
     }
 
+    /// C 的钟点（`actions-v2`，阶段 7 Task 27）：[t − 59, t] 主睡眠入睡时刻（当地钟点）的环形中位 − M，模 1440。
+    /// 窗内主睡眠 < 14 夜（与 B 同一门槛）为 nil。
+    public static func extraSleepBedtime(today: ActionDay, history: [ActionDay], minutes m: Int) -> Int? {
+        let onsets = DaySeries(today: today, history: history).window(endingToday: P.bedtimeWindowDays)
+            .compactMap { $0.lastNight?.localOnsetMinute }
+        guard onsets.count >= P.bedtimeMinimumNights, let median = CircularMinutes.median(onsets) else { return nil }
+        return CircularMinutes.normalized(median - m)
+    }
+
     // MARK: - 内部
 
     /// 典型步数：[t − 27, t] 里非 TRAVEL 日的昨日步数中位（≥ 14 个）；不足为 nil。

@@ -220,8 +220,12 @@ struct ActionCopyTests {
         #expect(ActionCopy.render(.bedtime, parameters: ActionParameters(bedtimeMinuteOfDay: 23 * 60), variant: 0, language: .zhHans) == "今晚 23:00 前躺下")
         #expect(ActionCopy.render(.bedtime, parameters: ActionParameters(bedtimeMinuteOfDay: 23 * 60), variant: 0, language: .en) == "In bed by 11 PM")
         #expect(ActionCopy.render(.bedtime, parameters: ActionParameters(bedtimeMinuteOfDay: 22 * 60 + 30), variant: 1, language: .en) == "Get to bed by 10:30 PM")
-        #expect(ActionCopy.render(.extraSleep, parameters: ActionParameters(extraSleepMinutes: 40), variant: 0, language: .zhHans) == "今晚多睡 40 分钟")
-        #expect(ActionCopy.render(.extraSleep, parameters: ActionParameters(extraSleepMinutes: 40), variant: 0, language: .en) == "Sleep 40 min more")
+        // C（actions-v2，阶段 7 Task 27）：提前上床；actions-v1 的旧决定按旧模板重渲染。
+        #expect(ActionCopy.render(.extraSleep, parameters: ActionParameters(extraSleepMinutes: 40), variant: 0, language: .zhHans) == "今晚提前 40 分钟上床")
+        #expect(ActionCopy.render(.extraSleep, parameters: ActionParameters(extraSleepMinutes: 40), variant: 0, language: .en) == "To bed 40 min earlier")
+        let legacy = ActionLine.action(.extraSleep, variant: 0, parameters: ActionParameters(extraSleepMinutes: 40))
+        #expect(ActionCopy.text(legacy, language: .zhHans, library: ActionEngine.legacyLibraryTagV1) == "今晚多睡 40 分钟")
+        #expect(ActionCopy.text(legacy, language: .en, library: ActionEngine.legacyLibraryTagV1) == "Sleep 40 min more")
         #expect(ActionCopy.render(.easyDay, parameters: .none, variant: 0, language: .zhHans) == "今天别上强度")
         #expect(ActionCopy.render(.easyDay, parameters: .none, variant: 0, language: .en) == "Take it easy today")
         #expect(ActionCopy.consolidation(after: .extraSleep, variant: 0, language: .zhHans) == "昨晚睡够了，今天照旧")
@@ -231,7 +235,7 @@ struct ActionCopyTests {
     @Test("目录：两种语言齐全、占位符配对（缺一种或占位符没翻过去都算缺翻译）")
     func catalogIsComplete() {
         let catalog = ActionCopy.catalog
-        #expect(catalog.count == 10 + 8)
+        #expect(catalog.count == 10 + 8 + 2, "另有 actions-v1 的 C 两句（旧决定重渲染用）")
         #expect(CopyRules.translationIssues(catalog).isEmpty, "\(CopyRules.translationIssues(catalog))")
     }
 
