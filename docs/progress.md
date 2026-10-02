@@ -6,11 +6,12 @@
 
 ## 1. 一句话现状
 
-阶段 1–5、4b 全部合入；阶段 6（灰盒 UI）只合入地基 T1–T3；阶段 7（算法与数据，[计划](superpowers/plans/2026-09-25-phase7-algorithms-and-data.md)）28 个任务合入 14 个，
-另有 7 个在 Mac 会话里做到一半时中断（2026-09-26 起逐条并进云端工作分支：T11 已合入 main，T12、T26、T24 / T25 在工作分支）（**代码还在 owner 的 Mac 上，未推送**）。2026-09-26 起工作**搬到云端**（owner 的 Mac 端 Claude 没有额度），
-并新增「只戴 Apple Watch、没有 WHOOP」的支持（车道 I，见第 3 节）。
-
-`origin/main` = 工作分支 `3858c1f` 的合入提交（2026-10-02，`merge: 阶段 7 车道 D / H…`，macOS run #46 绿：3283 条测试全过、app 与 widget）：**ModelEngine 2.18.0**（T15 生产接线 = 2.17.0：打 CLOCK_SHIFT 与 FEELING_UNWELL；T18 = 2.18.0：步行平均心率与一分钟心率恢复进长期层与周报）、**ActionEngine 1.2.0**（T27：A 对照 28 天基线、C 提前上床、W 加心肺通道）、Insights 1.1.0、AgeEngine 3.6.0、SceneEngine 3.5.0、Experiment 1.2.0。再之前 = `f81b28b`（2026-10-02，`merge: 阶段 7 车道 C / D / E / I…`，run #40：T38 第二部分 2.16.0、T21 第二次口径 Insights 1.1.0、T13 / T17 部件、T34、T12 第二次预注册的实验室代码、T15 第一 / 二段）；更早的合入见 `git log origin/main`（`2bf5bc0` T11、`1afb242` T33d、`6476169` T33a + T36 + T35 部分）。T15₀、T18 的采纳依据是 Linux 预览（非正式），正式回放：第二批 run #42（main `f81b28b`：T12 第二次预注册、T15、T17、T13）与 T18 的 run #47（main `11e455b`）都与 Linux 预览逐数相同，结论全部成立、没有要撤回的。回放先在 Linux 上预览、结论汇总在 [`docs/replay-previews-linux.md`](replay-previews-linux.md)（非正式）。
+阶段 1–5、4b 全部合入；阶段 6（灰盒 UI）只合入地基 T1–T3，其余 UI 待 owner 排期（owner 2026-10-02：「做到自身 UI，其他待续」）。
+阶段 7（算法与数据，[计划](superpowers/plans/2026-09-25-phase7-algorithms-and-data.md)）与车道 I（只戴 Apple Watch，[计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md)）的
+算法任务**除 T28 收口外都已做完**：main 上到 T15 / T18 / T27（`11e455b`，ModelEngine 2.18.0）；工作分支另有 T37 第二部分的实验室、T33b（Apple 白天负荷，
+采纳 L1，ModelEngine 2.19.0）与 Apple 换表接进硬件更换，待 macOS run #49 绿后合入。全部采纳都有预注册、Linux 预览与（多数）macOS 正式回放，
+正式回放与 Linux 预览至今逐数相同。剩下的非 UI 工作：T28 收口（终版全量回放、十二周端到端测试、规格与实机清单同步）、T35 的两个尾巴（Apple 夜 HRV 质量按样本数、
+年龄 `dataNotes` 标来源）、T32 缺口 ②（换夜间来源时按来源过滤，要等设置入口）。
 
 ## 2. 阶段 7 任务状态
 
@@ -75,6 +76,13 @@
 | B6 | **GitHub Actions 的 macOS 任务起不来**（2026-09-26 08:37 起：run #33、#34、#35 都在 5 秒内失败，没有分到 runner，日志 404；#31 在 08:47 前正常跑完） | **已解除**（2026-10-02：新的月份，run #38 分到了 runner，跑完全部 3248 条测试；两条失败都在测试一侧——T34 之后「没有性别时的授权集合」少了生殖三项、档案编码比较没排键（macOS 26 的 Foundation 键序不稳）——已改，复跑 run #39）。run #39（`e280a02`）：3257 条测试、一条测试的 2 处失败，也在测试一侧——Task 4 的「日聚合的补充字段不进引擎行」在 T13 之后不再成立（零步心率按设计进次日行的 `precedingDaytimeZeroStepHR`），测试改成：其余补充字段仍逐字段相同、摘要不变；零步心率只进次日行、去掉这个字段后逐字段相同、首行摘要不变（Linux 上编不到摘要，其余部分在 Linux 上临时跑过）；复跑 run #40。**run #40（`bcd4221`）绿**：3257 条测试全过 → 合入 main（2026-10-02）；**正式回放第一批 run #41 绿**（约 20 分钟）：T38 的 AN 表（f 0.20 · g 1，留出全过）、T25 的 AA 表、T21 两次口径的 Y 表全部与 Linux 预览逐数相同，节已拼回 `docs/replay-results.md` 第 28、29、30、30b 节（CLI 对没有标记的节追加在文末，手工挪到对应的节号下）；正式回放在 main 上分两批派（同一 ref 只留一个排队的：第一批 ②③⑥ = T38、T25、T21 两次口径，第二批 ④⑤⑦⑧ = T12、T15、T17、T13），两批的 `docs/replay-results.md` 按节标记拼回。**第二批 run #42 绿**（约 62 分钟：`--menstrual-grid-2` 14 分、`--labels` 调参 20 分 + 留出 `--selected A8` 18 分、`--long-term-inference` 8 分、`--daytime-gate` 2 分）、**T18 的 run #47 绿**（main `11e455b`，`--cardio` 调参与留出各约 1 分钟）：全部与 Linux 预览逐数相同，节已拼回第 21.Q、31、32、33、34 节（artifact 下载被代理挡，节从 job 日志里打印的 `git diff` 抽出）。macOS 正式回放的待办只剩 T37 第二部分（第 35 节）与 T33b（第 36 节），等实验室代码合入 main | 最可能是本月 Actions 分钟数或花费上限用完（macOS 按 10 倍计，今天跑了约 35 次）。owner 在 GitHub 的 Settings → Billing and plans（账户或组织）看 Actions 用量、调花费上限或等月初重置。恢复后按第 5 节「下一步」先补的：① `test-and-app`（分支上 T21 的代码 `b917cb5` 起、T34、T12 第二次预注册的实验室代码，都未验证）；② `replay`：`--preset apple-slope --output docs/replay-results.md;--preset apple-slope-holdout --output docs/replay-results.md;--associations --preset full --output docs/replay-results.md;--preset holdout --associations --output docs/replay-results.md`（T38 与 T25 的 AA 确认；在 2.16.0 上跑时 AN 表「Apple 生产」一行 = f 0.20 · g 1 那一格，预注册的对照「现行」是 0% 覆盖，见 Linux 预览；选格只比六格变体，不受影响）；③ T21 测试绿后 `--off-signal --preset full --output docs/replay-results.md;--preset holdout --off-signal --output docs/replay-results.md`；④ T12 第二次预注册：`--menstrual-grid-2 --preset full --output docs/replay-results.md`（21.Q）；⑤ T15：`--labels --preset full --output docs/replay-results.md;--labels --preset holdout --selected <调参选中的格> --output docs/replay-results.md`（第 31 节）；⑥ T21 第二次口径：`--off-signal-2 --preset full --output docs/replay-results.md;--off-signal-2 --preset holdout --output docs/replay-results.md;--off-signal-2 --preset fresh --output docs/replay-results.md`（第 30b 节）；⑦ T17：`--long-term-inference --preset full --output docs/replay-results.md`，再按 32.AC2 `--long-term-inference --preset holdout --selected C<n> --output docs/replay-results.md`（第 32 节）；⑧ T13：`--daytime-gate --preset full --output docs/replay-results.md`（第 33 节；Linux 预览调参不过，留出不必跑）。**别在分支上已有排队的 run 时再派**：同一 ref 只留一个排队的，新派的会顶掉旧的 |
 
 ## 5. 下一步（按顺序）
+
+0. **当前（2026-10-02 云端会话收尾时）**：① macOS run #49（工作分支 `eec6339`：T33b 采纳 L1 + Apple 换表）绿 → `merge:` 合入 main（同 `11e455b` 的做法：在临时 worktree 里
+   `git merge --no-ff --no-commit <已验证的提交>`、同一提交里改 progress 的 main 状态行，推 main，再把 main 并回工作分支）；红 → 读日志修。② 合入后在 main 上派一次正式回放：
+   `--preset apple-t37b --output docs/replay-results.md;--preset apple-t37b-holdout --output docs/replay-results.md;--preset apple-load --output docs/replay-results.md;--preset apple-load-holdout --output docs/replay-results.md`
+  （第 35、36 节；artifact 下载被代理挡，节从 job 日志打印的 `git diff` 抽出，用 `fold` 一类脚本按标记替换），与 Linux 预览比，结论不同按预注册退回。
+   ③ T28 收口：先写终版全量回放的预注册（计划 T28：full + holdout 的 A–AD 全表对第 15 节、硬预算逐条勾、含 Apple 单持队列），再写十二周端到端（AppCore，macOS）。
+   ④ T35 尾巴、T32 缺口 ②。
 
 1. ~~**owner**：推送 Mac 上的全部分支与 SDD 账本~~（2026-09-26 已推：`mac/wt/{main,p7-acute,p7-menstrual,p7-forecast,p7-digest}`、`mac/br/*`；盘点见第 3 条）；在环境设置里放行 `download.swift.org`。
 2. ~~macOS 基线~~（已绿，见 B3）。若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
