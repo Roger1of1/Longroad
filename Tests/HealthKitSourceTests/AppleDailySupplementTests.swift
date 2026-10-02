@@ -37,6 +37,7 @@ struct AppleDailySupplementTests {
         await fake.setAverage(104, for: .walkingHeartRateAverage)
         await fake.setAverage(31, for: .heartRateRecoveryOneMinute)
         await fake.setSum(1_250, for: .pushCount)
+        await fake.setSum(520, for: .activeEnergyBurned)
         let source = HealthKitSource(querying: fake)
         try await source.refreshSourceCache()
 
@@ -50,6 +51,10 @@ struct AppleDailySupplementTests {
         #expect(record.walkingHeartRateAverage == 104)
         #expect(record.heartRateRecovery == 31)
         #expect(record.pushCount == 1_250)
+        // 车道 I T33b（裁定 R-P7-I24）：白天负荷 = 窗内手表来源的活动能量总和。
+        #expect(bySource[.activeEnergyBurned] == [watch])
+        #expect(await fake.sumRangeByQuantity[.activeEnergyBurned] == window)
+        #expect(record.daytimeLoad == 520)
     }
 
     @Test("零步心率与 heartSampleCount 同一次心率桶查询：心率只查一次，另查一张同窗、同 5 分钟栅格、手表加 iPhone 来源的步数桶表")
@@ -116,6 +121,7 @@ struct AppleDailySupplementTests {
         await fake.setAverageError(FakeQueryFailure(message: "walking"), for: .walkingHeartRateAverage)
         await fake.setAverageError(FakeQueryFailure(message: "recovery"), for: .heartRateRecoveryOneMinute)
         await fake.setSumError(FakeQueryFailure(message: "push"), for: .pushCount)
+        await fake.setSumError(FakeQueryFailure(message: "energy"), for: .activeEnergyBurned)
         await fake.setBucketStatisticsError(FakeQueryFailure(message: "steps buckets"), for: .stepCount)
         let source = HealthKitSource(querying: fake)
         try await source.refreshSourceCache()
@@ -128,6 +134,7 @@ struct AppleDailySupplementTests {
         #expect(record.heartSampleCount == 140)
         #expect(record.walkingHeartRateAverage == nil)
         #expect(record.heartRateRecovery == nil)
+        #expect(record.daytimeLoad == nil, "活动能量出错同补充字段，只让自己为 nil")
         #expect(record.pushCount == nil)
         #expect(record.zeroStepHeartRate == nil)
         #expect(record.zeroStepBucketCount == nil, "步数桶读不到：分不出零步与没数据")

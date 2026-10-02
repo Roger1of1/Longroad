@@ -166,7 +166,10 @@ struct AppleCohortTests {
             #expect(ablation.dataVariant.appleAblation == ablation)
             #expect(scenarios.contains(ReplayScenario.apple(ablation, effects: .acute)))
         }
-        #expect(ReplayScenario.DataVariant.allCases.filter { $0.isAppleWatch }.count == AppleAblation.allCases.count)
+        // 车道 I T33b 的三个负荷口径（L∅ / L0 / L1）也是 Apple 口径，测量层同原口径（消融 = baseline）。
+        let loadVariants: [ReplayScenario.DataVariant] = [.appleWatchLoadNone, .appleWatchLoadStrain, .appleWatchLoadColumn]
+        #expect(ReplayScenario.DataVariant.allCases.filter { $0.isAppleWatch }.count == AppleAblation.allCases.count + loadVariants.count)
+        #expect(loadVariants.allSatisfy { $0.appleAblation == .baseline })
         #expect(!ReplayScenario.DataVariant.production.isAppleWatch)
         #expect(ReplayScenario.apple(.baseline, effects: .none) == .appleNull)
     }

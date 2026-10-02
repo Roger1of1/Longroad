@@ -77,6 +77,10 @@ public struct UserOutcome: Sendable, Equatable {
     public let sdnnSlope: SDNNSlopeTally
     /// 阶段 7 Task 21 的 Y 表（「有点不对劲」：生产设置与预注册六格；阶段 7 人群、有 WHOOP 空跑与急性注入时才有数）。
     public let offSignals: OffSignalTally
+    /// 车道 I T37 第二部分 (b)（裁定 R-P7-I23）：Apple 口径上 T16 的现行 (0, 1) 与生产 (m, n) 两行（阶段 7 人群、有 Apple 空跑时才有）。
+    public let appleTierPolicies: [TierPolicyVariant: TierPolicyOutcome]
+    /// 同上 (c)：Apple 口径的 Y 表，只数只给 likely 与生产两格（有 Apple 空跑与急性注入时才有数）。
+    public let appleOffSignals: OffSignalTally
 
     public init(
         seedIndex: Int, userIndex: Int, cohort: UserTraits.Cohort, drinkingNightsPerWeek: Double, days: Int,
@@ -100,7 +104,8 @@ public struct UserOutcome: Sendable, Equatable {
         appleGates: [AppleGatePoint: AppleGateTally] = [:], whoopGateReference: AppleGateTally? = nil,
         associations: AssociationTally = AssociationTally(),
         sdnnSlope: SDNNSlopeTally = SDNNSlopeTally(),
-        offSignals: OffSignalTally = OffSignalTally()
+        offSignals: OffSignalTally = OffSignalTally(),
+        appleTierPolicies: [TierPolicyVariant: TierPolicyOutcome] = [:], appleOffSignals: OffSignalTally = OffSignalTally()
     ) {
         self.seedIndex = seedIndex
         self.userIndex = userIndex
@@ -143,6 +148,8 @@ public struct UserOutcome: Sendable, Equatable {
         self.associations = associations
         self.sdnnSlope = sdnnSlope
         self.offSignals = offSignals
+        self.appleTierPolicies = appleTierPolicies
+        self.appleOffSignals = appleOffSignals
         self.covariates = covariates
         self.tierPolicies = tierPolicies
         self.appleDevice = appleDevice

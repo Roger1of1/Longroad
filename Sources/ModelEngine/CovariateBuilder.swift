@@ -42,12 +42,16 @@ public enum CovariateBuilder {
             phase = menstrualPhase(dayIndex: t, profile: profile)
         }
         let indicator = workdayIndicator(row: row, calendar: calendar)
-        guard let columns = regressionColumns(rows: rows, at: t, nightSource: profile.nightSource) else {
-            return Regressors(values: [], columnMeans: [], columnVariances: [], isEstablished: false, indicator: indicator, phase: phase)
+        let frozen = frozenColumns(rows: rows, at: t, profile: profile)
+        guard let columns = regressionColumns(rows: rows, at: t, profile: profile) else {
+            return Regressors(
+                values: [], columnMeans: [], columnVariances: [], isEstablished: false, indicator: indicator, phase: phase,
+                frozenColumns: frozen
+            )
         }
         return Regressors(
             values: columns.values, columnMeans: columns.means, columnVariances: columns.variances, isEstablished: true,
-            indicator: indicator, phase: phase
+            indicator: indicator, phase: phase, frozenColumns: frozen
         )
     }
 
@@ -61,12 +65,16 @@ public enum CovariateBuilder {
         let row = rows[t]
         let phase = profile.sex == .female ? cycle?.phaseAngle(atNight: row) : nil
         let indicator = workdayIndicator(row: row, calendar: Calendar.deterministic(offset: row.timezoneOffset))
-        guard let columns = regressionColumns(rows: rows, at: t, nightSource: profile.nightSource) else {
-            return Regressors(values: [], columnMeans: [], columnVariances: [], isEstablished: false, indicator: indicator, phase: phase)
+        let frozen = frozenColumns(rows: rows, at: t, profile: profile)
+        guard let columns = regressionColumns(rows: rows, at: t, profile: profile) else {
+            return Regressors(
+                values: [], columnMeans: [], columnVariances: [], isEstablished: false, indicator: indicator, phase: phase,
+                frozenColumns: frozen
+            )
         }
         return Regressors(
             values: columns.values, columnMeans: columns.means, columnVariances: columns.variances, isEstablished: true,
-            indicator: indicator, phase: phase
+            indicator: indicator, phase: phase, frozenColumns: frozen
         )
     }
 
@@ -209,23 +217,30 @@ public enum CovariateBuilder {
     /// 为 0、28 日窗入睡时刻 < 14）返回 nil——与 2.11.0 同样整条不入滤波（冷启动，规格 5.6）。已建立时恒返回三列，当夜缺的列为 nil、
     /// 不用 0 填：z(strain_{t−1}) 缺于 t = 0 或前一周期 strain 缺（含占位行）；z(TST_t) 缺于当夜 TST 缺；bedtimeShift_t 缺于当夜
     /// 入睡时刻缺。齐全的列与 2.11.0 的 z 与偏移逐位相同（同一历史、同一 `zMoments` / 同一环形中位与折叠）。
+    ///
+    /// 车道 I T33b（裁定 R-P7-I24）：Apple 档案 `appleLoad` 为 L1 时第一列回来，是 strain 槽里的白天负荷（`FeatureRowBuilder` 填的活动能量）。
+    /// 它不决定整条建立与否（只看后两列，同 T33a）：负荷的 60 日窗没建立时这一列取 0 且算已知（经验方差记 0，不边缘化），
+    /// β 当夜不折扣（`frozenColumns`）；建立之后与 WHOOP 的 strain 列同一算式（当夜缺 → nil，边缘化）。
     private static func regressionColumns(
-        rows: [FeatureRow], at t: Int, nightSource: NightSource
+        rows: [FeatureRow], at t: Int, profile: UserProfile
     ) -> (values: [Double?], means: [Double], variances: [Double])? {
         let window = EngineParameters.Covariates.zScoreWindowCycles
         let minimum = EngineParameters.Covariates.zScoreMinimumCount
 
         // 规格 5.3：z(Strain_{t−1})。当夜的劳损协变量是前一周期白天的 strain，
         // 统一走 Task 1 的单一事实来源 `precedingDaytimeStrain`（R-1-1）。
-        // 历史窗 rows[t−60..<t] 同样是前 60 个周期的 strain，所以这个值本身也在窗内。Apple Watch 没有这一列（T33a）。
+        // 历史窗 rows[t−60..<t] 同样是前 60 个周期的 strain，所以这个值本身也在窗内。Apple Watch 没有这一列（T33a），L1 时是负荷列（T33b）。
         let strainMoments: (mean: Double, sd: Double)?
-        switch nightSource {
+        let loadColumn: Bool
+        switch profile.nightSource {
         case .whoop:
             let strainHistory = history(rows, before: t, window: window, \.strain)
             guard let moments = zMoments(history: strainHistory[...], minCount: minimum) else { return nil }
             strainMoments = moments
+            loadColumn = false
         case .appleWatch:
-            strainMoments = nil
+            loadColumn = profile.appleLoad.addsRegressionColumn
+            strainMoments = loadColumn ? loadMoments(rows: rows, at: t) : nil
         }
         // 规格 5.3：z(TST_t)。当夜主睡眠时长对前 60 个周期 z 化；当夜不在窗内。
         let sleepHistory = history(rows, before: t, window: window, \.totalSleepTime)
@@ -245,6 +260,10 @@ public enum CovariateBuilder {
         guard let shiftMean = DeterministicStats.mean(deviations),
               let shiftVariance = sampleVariance(deviations, mean: shiftMean) else { return nil }
         guard let strainMoments else {
+            // Apple L1、负荷列未建立：取 0 且算已知（β 当夜不折扣，见 `frozenColumns`）。
+            if loadColumn {
+                return (values: [0, sleepZ, shift], means: [0, 0, shiftMean], variances: [0, 1, shiftVariance])
+            }
             return (values: [sleepZ, shift], means: [0, shiftMean], variances: [1, shiftVariance])
         }
         let strainZ = FeatureRow.precedingDaytimeStrain(rows: rows, at: t)
@@ -254,6 +273,19 @@ public enum CovariateBuilder {
             means: [0, 0, shiftMean],
             variances: [1, 1, shiftVariance]
         )
+    }
+
+    /// Apple 档案的负荷列（strain 槽）在 `rows[t−60..<t]` 上的 z 化统计量；没建立为 nil（车道 I T33b）。
+    private static func loadMoments(rows: [FeatureRow], at t: Int) -> (mean: Double, sd: Double)? {
+        let loads = history(rows, before: t, window: EngineParameters.Covariates.zScoreWindowCycles, \.strain)
+        return zMoments(history: loads[...], minCount: EngineParameters.Covariates.zScoreMinimumCount)
+    }
+
+    /// 当夜 β 不折扣的回归列（车道 I T33b，裁定 R-P7-I24）：Apple 档案 L1、负荷列的 60 日窗没建立时是第 0 列；其余为空。
+    private static func frozenColumns(rows: [FeatureRow], at t: Int, profile: UserProfile) -> [Int] {
+        guard profile.nightSource == .appleWatch, profile.appleLoad.addsRegressionColumn,
+              loadMoments(rows: rows, at: t) == nil else { return [] }
+        return [0]
     }
 
     /// 28 日窗（`rows[max(0, t−28)..<t]`，不含当夜）与窗内入睡时刻的环形中位（本地日内秒数）；有效入睡时刻 < 14（R-5-2）为 nil。

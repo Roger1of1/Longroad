@@ -57,6 +57,7 @@ public enum UserProfileBuilder {
     /// sex 或 dob 缺失 → nil（组合根显示「请在健康 app 设置生日与性别」，不用默认值冒充）。
     /// `ageYears` 传 `Double(整年)`；周期长度越出 `menstrualCycleLengthRange` 归 nil。
     /// `nightSource`：组合根当前生效的夜间来源（阶段 7 车道 I，R-P7-I10 现算，不一定等于 `settings.nightSource`）；进档案（ModelEngine 2.14.0）。
+    /// Apple 档案同时带生产的白天负荷用法（`EngineParameters.Covariates.appleLoadProduction`，车道 I T33b）；WHOOP 档案恒 `.off`。
     public static func profile(
         sex: Sex?, dateOfBirth: DateComponents?, settings: ProfileSettings,
         menstrualCycleLengthDays: Double?, on date: Date, calendar: Calendar, nightSource: NightSource = .whoop
@@ -73,7 +74,8 @@ public enum UserProfileBuilder {
             ageYears: Double(wholeYears),
             isRegularlyTrained: settings.isRegularlyTrained,
             menstrualCycleLengthDays: cycleLength,
-            nightSource: nightSource
+            nightSource: nightSource,
+            appleLoad: nightSource == .appleWatch ? EngineParameters.Covariates.appleLoadProduction : AppleLoadUse.off
         )
     }
 }

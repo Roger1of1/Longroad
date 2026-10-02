@@ -377,6 +377,22 @@ public struct FeatureRow: Sendable, Equatable, Codable {
     /// 这一夜坡度读的是 ln SDNN（没有 ln rMSSD、有 ln SDNN）。
     public var swcHRVIsSDNN: Bool { lnRMSSD == nil && lnSDNN != nil }
 
+    /// 换掉 strain 的副本（车道 I T33b，裁定 R-P7-I24）：只戴 Apple Watch 时 `FeatureRowBuilder` 把白天负荷（活动能量）填进 Apple 夜间来源
+    /// 那一行的 strain 槽——TRAINING 标签、动作 D 的 P90 与（L1 时）回归块都按人的相对量读它，单位无关。
+    public func withStrain(_ value: Double?) -> FeatureRow {
+        FeatureRow(
+            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
+            lnRMSSD: lnRMSSD, sleepRHR: sleepRHR, spo2: spo2, skinTemp: skinTemp,
+            isCalibrating: isCalibrating, isScored: isScored,
+            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
+            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
+            strain: value, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
+            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN,
+            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
+            heartRateRecovery: heartRateRecovery
+        )
+    }
+
     /// 换掉夜前白天零步心率的副本（`FeatureRowBuilder` 按上一行的白天窗填；阶段 7 Task 13）。
     public func withPrecedingDaytimeZeroStepHR(_ value: Double?) -> FeatureRow {
         FeatureRow(

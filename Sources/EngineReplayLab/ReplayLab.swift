@@ -168,7 +168,13 @@ public enum ReplayLab {
             whoopGateReference: gates.whoop,
             associations: phase7 ? AssociationTally(user: user, nullTrace: nullTrace) : AssociationTally(),
             sdnnSlope: SDNNSlopeTally(traces: traces, device: appleOutput?.profile.deviceClass),
-            offSignals: phase7 ? OffSignalTally(traces: traces) : OffSignalTally()
+            offSignals: phase7 ? OffSignalTally(traces: traces) : OffSignalTally(),
+            appleTierPolicies: phase7 && hasApple
+                ? TierPolicyOutcome.outcomes(traces: traces, variants: [.current, .production], data: .appleWatch)
+                : [:],
+            appleOffSignals: phase7 && hasApple
+                ? OffSignalTally(traces: traces, data: .appleWatch, settings: [.likelyOnly, .production])
+                : OffSignalTally()
         )
     }
 

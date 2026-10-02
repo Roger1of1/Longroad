@@ -39,6 +39,8 @@ public enum FeatureRowBuilder {
     /// - 缺主睡眠或缺 recovery 的周期仍出一行（字段 nil）。
     /// - 相邻周期开始时刻相差 > `missingCycleGapThreshold` 时，从前一周期开始每隔 `nominalCycleLength`
     ///   插一条 `FeatureRow.missing`，直到与下一周期的距离 ≤ 阈值；占位行沿用前一周期的时区（风险闸约定）。
+    /// - 只戴 Apple Watch 的周期（`aw-`，车道 I T33b，裁定 R-P7-I24）：`appleLoad.feedsStrainSlot` 时把日聚合的白天负荷（活动能量）
+    ///   填进 strain 槽，规则同 WHOOP 的 strain（周期已打分、已结束）与步数（窗只含一个白天）；WHOOP 周期不动。缺省生产设置。
     public static func rows(
         cycles: [CycleRecord],
         sleeps: [SleepRecord],
@@ -46,11 +48,13 @@ public enum FeatureRowBuilder {
         appleDailies: [CycleID: AppleDailyRecord],
         labels: [CycleID: Set<ContextLabel>],
         holidays: HolidayCalendar = .weekdayOnly,
-        hardwareChanges: [Date] = []
+        hardwareChanges: [Date] = [],
+        appleLoad: AppleLoadUse = EngineParameters.Covariates.appleLoadProduction
     ) -> [FeatureRow] {
         rows(
             cycles: cycles, mainSleeps: MainSleepIndex(sleeps: sleeps), recoveries: recoveries,
-            appleDailies: appleDailies, labels: labels, holidays: holidays, hardwareChanges: hardwareChanges
+            appleDailies: appleDailies, labels: labels, holidays: holidays, hardwareChanges: hardwareChanges,
+            appleLoad: appleLoad
         )
     }
 
@@ -63,7 +67,8 @@ public enum FeatureRowBuilder {
         appleDailies: [CycleID: AppleDailyRecord],
         labels: [CycleID: Set<ContextLabel>],
         holidays: HolidayCalendar = .weekdayOnly,
-        hardwareChanges: [Date] = []
+        hardwareChanges: [Date] = [],
+        appleLoad: AppleLoadUse = EngineParameters.Covariates.appleLoadProduction
     ) -> [FeatureRow] {
         let sorted = sortedByStart(cycles)
         var rows: [FeatureRow] = []
@@ -97,7 +102,7 @@ public enum FeatureRowBuilder {
             // 阶段 7 Task 18：步行平均心率与心率恢复同 VO2 max 的配对（均值，旧口径的长窗照用）；高温日（窗内锻炼气温 ≥ 30 °C）的步行心率
             // 不入滤波（置 nil，图表按同一份日聚合标「高温剔除」）。
             let hot = daily?.isHot(threshold: EngineParameters.Cardio.heatExclusionCelsius) == true
-            let row = FeatureRow(
+            let built = FeatureRow(
                 cycle: cycle, mainSleep: mainSleep, recovery: recovery,
                 steps: singleDay?.steps, walkingSpeed: daily?.walkingSpeed,
                 vo2Max: daily?.vo2Max, standHours: singleDay?.standHours,
@@ -105,6 +110,11 @@ public enum FeatureRowBuilder {
                 walkingHeartRate: hot ? nil : daily?.walkingHeartRateAverage,
                 heartRateRecovery: daily?.heartRateRecovery
             )
+            // 车道 I T33b：只戴 Apple Watch 的周期没有 WHOOP strain，按设置把白天负荷填进 strain 槽（与 WHOOP strain 同一条
+            // 「已打分、已结束」规则，R-1-13；窗只含一个白天，同步数）。
+            let row = appleLoad.feedsStrainSlot && AppleNightRecord.isAppleNight(cycle.cycleID)
+                ? built.withStrain((cycle.scoreState.hasScore && !cycle.isOpen) ? singleDay?.daytimeLoad : nil)
+                : built
             let calendar = calendars.calendar(offset: cycle.timezoneOffset)
             let paired = previousZeroStep == nil ? row : row.withPrecedingDaytimeZeroStepHR(previousZeroStep)
             rows.append(paired.withWorkday(isWorkday(paired, holidays: holidays, calendar: calendar)))

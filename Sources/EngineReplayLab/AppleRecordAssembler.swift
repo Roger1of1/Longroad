@@ -9,7 +9,7 @@ import VitalsCore
 ///   与 `AppleNightAssembler` 的去重同一规则（读取时刻取起床后 1 小时，后一夜更晚）。
 /// - 没有小睡：合成人群的小睡只有 30 分钟，手表只记 ≥ 1 小时的（`SleepSessionBuilder.minimumNap`）。
 /// - Apple 日聚合按合成周期的键与窗（[起床, min(下一夜入睡, 起床 + 18 h))，最后一夜按起床 + 16 h 收尾），
-///   白天的量与 WHOOP 口径的生产窗逐项相同（同一个人同一天）。
+///   白天的量与 WHOOP 口径的生产窗逐项相同（同一个人同一天）；另有白天负荷（`AppleLoadModel`，车道 I T33b）。
 public enum AppleRecordAssembler {
 
     /// 结果与每夜读数（覆盖统计 `AppleCoverageTally` 用）。
@@ -54,6 +54,8 @@ public enum AppleRecordAssembler {
         }
 
         let assembled = AppleNightAssembler.assemble(nights)
+        // 车道 I T33b：白天负荷（活动能量）只在手表白天戴着的日子有（与心率桶数同一个佩戴判定）。
+        let loads = AppleLoadModel.loads(user: user, observations: observations) { daytime?.hasHeartRate(day: $0) ?? true }
         var dailies: [CycleID: AppleDailyRecord] = [:]
         let mainSleeps = Dictionary(uniqueKeysWithValues: assembled.sleeps.filter { !$0.isNap }.map { ($0.sleepID, $0) })
         for cycle in assembled.cycles {
@@ -69,7 +71,8 @@ public enum AppleRecordAssembler {
                 heartSampleCount: 120 * ((daytime?.hasHeartRate(day: night) ?? true) ? 1 : 0),
                 fetchedAt: cycleEnd.addingTimeInterval(3_600),
                 restingHeartRate: daytime?.appleRestingHeartRate(day: night),
-                zeroStepHeartRate: daytime?.zeroStepHeartRate(day: night)
+                zeroStepHeartRate: daytime?.zeroStepHeartRate(day: night),
+                daytimeLoad: loads[night]
             )
         }
         let records = SyntheticRecords(

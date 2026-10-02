@@ -104,7 +104,9 @@ public enum FeatureFilter {
             indicator: regressors?.indicator ?? 0,
             phase: regressors?.phase,
             noiseMultiplier: noiseMultiplier(key: key, row: row, nightSource: nightSource),
-            regressorVariances: regressorVariances
+            regressorVariances: regressorVariances,
+            // 车道 I T33b：Apple L1 的负荷列未建立时它的 β 当夜不折扣（WHOOP 与其余情形恒为空，与之前逐位相同）。
+            undiscountedRegressors: regressionColumns == 0 ? [] : regressors?.frozenColumns ?? []
         )
         // 规格 5.7：硬件更换后水平项过程噪声临时 ×10 持续 14 天。倍数由 DiscountDLM 只加在先验的水平那一格上（R4-4-1）。
         let processNoiseMultiplier = state.hardwareChangeDaysRemaining > 0

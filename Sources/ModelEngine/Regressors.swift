@@ -24,10 +24,13 @@ public struct Regressors: Sendable, Equatable {
     /// 月经周期相位（弧度，[0, 2π)）。`profile.sex == .female` 时非 nil（R-5-3）：有 `MenstrualAnchor` 时来自锚点
     ///（锚点没覆盖到的夜为 nil），否则 `menstrualCycleLengthDays` 为有限正数时按 dayIndex 占位。
     public let phase: Double?
+    /// 当夜回归 β **不折扣**的列（车道 I T33b，裁定 R-P7-I24）：Apple 档案 L1 的负荷列在它的 60 日窗没建立的夜取 0 且算已知（不边缘化），
+    /// 该列 β 当夜不折扣——对观测没有贡献、方差不长，停在先验。其余情形（WHOOP、Apple 两列、负荷列已建立）恒为空。与回归块是否建立无关。
+    public let frozenColumns: [Int]
 
     public init(
         values: [Double?], columnMeans: [Double], columnVariances: [Double], isEstablished: Bool,
-        indicator: Double, phase: Double?
+        indicator: Double, phase: Double?, frozenColumns: [Int] = []
     ) {
         self.values = values
         self.columnMeans = columnMeans
@@ -35,6 +38,7 @@ public struct Regressors: Sendable, Equatable {
         self.isEstablished = isEstablished
         self.indicator = indicator
         self.phase = phase
+        self.frozenColumns = frozenColumns
     }
 
     /// 2.11.0 以前的形状（`values: [Double]?`）：非 nil = 各列齐全、统计量已建立（没有缺列，经验矩用不上，取 z 化列的 0 / 1 占位）；

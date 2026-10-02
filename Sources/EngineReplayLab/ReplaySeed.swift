@@ -45,6 +45,8 @@ public enum ReplaySeed {
         case appleReadings = 17
         /// 记经期的激素避孕 / 宫内节育器使用者在健康 app 记没记避孕方式（阶段 7 Task 12 第二次预注册，裁定 R-P7-M13）。
         case contraceptionLogging = 18
+        /// Apple 口径的白天负荷（活动能量）的逐夜噪声（车道 I T33b，`AppleLoadModel`，裁定 R-P7-I24）。
+        case appleLoad = 19
     }
 
     /// 同一 (population, user, stream) 永远得到同一个子种子；不同用途流之间统计独立。

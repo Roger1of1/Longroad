@@ -292,6 +292,7 @@ struct EngineParametersTests {
         // 阶段 7 车道 I T38 第二部分：只有 SDNN 的 Apple Watch 的坡度（SWC 带读 ln SDNN）→ 2.16.0。
         // 阶段 7 Task 15：生产打 CLOCK_SHIFT 与 FEELING_UNWELL（T15₀；引擎规则不变，升版让旧行按新标签重放一次）→ 2.17.0。
         // 阶段 7 Task 18：长期层加步行平均心率与心率恢复两个通道（其余特征逐位不变）→ 2.18.0。
-        #expect(ModelEngine.version == "2.18.0")
+        // 阶段 7 车道 I T33b：Apple 档案用白天负荷（strain 槽 + 回归块三列，L1；WHOOP 逐位不变）→ 2.19.0。
+        #expect(ModelEngine.version == "2.19.0")
     }
 }

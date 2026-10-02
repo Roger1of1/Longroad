@@ -185,6 +185,8 @@ public actor HealthKitSource {
     ///   步数桶表，交 `ZeroStepHeartRate.aggregate`。没有手表心率来源时不查步数桶、两者都是 nil。
     /// - `walkingHeartRateAverage` / `heartRateRecovery`：窗内手表样本的均值；`pushCount`：窗内手表推动次数的总和。
     /// - `maxWorkoutTemperatureCelsius`（阶段 7 Task 18）：窗内 Apple 锻炼的最高气温元数据（步行心率的高温日剔除）。
+    /// - `daytimeLoad`（车道 I T33b，裁定 R-P7-I24）：窗内手表来源的活动能量总和（千卡）。它是 Apple 夜间读项（只在夜间来源为 Apple Watch
+    ///   时申请），WHOOP 用户没有授权、没有来源 → nil、不发查询。
     /// 补充字段的查询出错只让它自己为 nil（记 notice），不让整条记录抛错（裁定 R-P7-G3）；锁屏照抛，整条留到下次。
     public func appleDaily(
         for cycleID: CycleID, window: Range<Date>, fetchedAt: Date
@@ -200,11 +202,12 @@ public actor HealthKitSource {
         async let recovery = supplementary(.heartRateRecoveryOneMinute, window: window, summing: false)
         async let pushes = supplementary(.pushCount, window: window, summing: true)
         async let workoutHeat = maxWorkoutTemperature(window: window)
+        async let activeEnergy = supplementary(.activeEnergyBurned, window: window, summing: true)
         let (steps, standMinutes, walkingSpeed, vo2Max, heartBuckets, restingHeartRate) = try await (
             stepsTotal, standTotal, speedAverage, vo2Latest, heartTable, restingFinal
         )
-        let (stepBuckets, walkingHeartRateAverage, heartRateRecovery, pushCount, maxWorkoutTemperature) = try await (
-            zeroStepSteps, walkingHeartRate, recovery, pushes, workoutHeat
+        let (stepBuckets, walkingHeartRateAverage, heartRateRecovery, pushCount, maxWorkoutTemperature, daytimeLoad) = try await (
+            zeroStepSteps, walkingHeartRate, recovery, pushes, workoutHeat, activeEnergy
         )
         let zeroStep = heartBuckets.flatMap { heart in
             stepBuckets.map { ZeroStepHeartRate.aggregate(heartRate: heart, steps: $0, window: window) }
@@ -224,7 +227,8 @@ public actor HealthKitSource {
             walkingHeartRateAverage: walkingHeartRateAverage,
             heartRateRecovery: heartRateRecovery,
             pushCount: pushCount,
-            maxWorkoutTemperatureCelsius: maxWorkoutTemperature
+            maxWorkoutTemperatureCelsius: maxWorkoutTemperature,
+            daytimeLoad: daytimeLoad
         )
     }
 
@@ -262,7 +266,7 @@ public actor HealthKitSource {
         }
     }
 
-    /// 补充量（`HealthQuantity.isSupplementary`）在窗内的一次统计：`summing` 为真取总和（累计量：推动次数），否则取均值（离散量）。
+    /// 补充量（`HealthQuantity.isSupplementary`；另有车道 I T33b 的活动能量）在窗内的一次统计：`summing` 为真取总和（累计量：推动次数），否则取均值（离散量）。
     /// 没有白名单内的来源时 nil、不发查询（不记 notice：多数人没有推动次数，每天记一条只是噪声）；查询出错记 notice、归 nil；
     /// 锁屏照抛（裁定 R-P7-G3）。
     private func supplementary(_ quantity: HealthQuantity, window: Range<Date>, summing: Bool) async throws -> Double? {

@@ -124,6 +124,16 @@ public struct ReplayResults: Sendable, Equatable {
         outcomes.map(\.offSignals).reduce(OffSignalTally(), +)
     }
 
+    /// Apple 口径的 Y 表合计（车道 I T37 第二部分 (c)）：只给 likely 与生产两格。
+    public var appleOffSignals: OffSignalTally {
+        outcomes.map(\.appleOffSignals).reduce(OffSignalTally(), +)
+    }
+
+    /// Apple 口径上一种取档规则的合计（车道 I T37 第二部分 (b)；只算了现行与生产两行）。
+    public func appleTierPolicy(_ variant: TierPolicyVariant) -> TierPolicyOutcome {
+        outcomes.compactMap { $0.appleTierPolicies[variant] }.reduce(TierPolicyOutcome(), +)
+    }
+
     /// 车道 I T38 的 AN 表（全部用户合计）。
     public var sdnnSlope: SDNNSlopeTally {
         outcomes.map(\.sdnnSlope).reduce(SDNNSlopeTally(), +)

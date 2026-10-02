@@ -1,4 +1,5 @@
 import Foundation
+import ModelEngine
 
 /// 一个用户上跑的一种回放 = 注入什么效应 × 数据按什么口径生成。
 /// 同一用户的所有场景共享同一生活计划与同一组噪声：注入跑与同口径的空跑逐夜成对，差别只来自效应本身。
@@ -60,6 +61,11 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case appleWatchWristTemperatureEverywhere
         /// 同上：以上全部。
         case appleWatchAllIdeal
+        /// 车道 I T33b（裁定 R-P7-I24）：只戴 Apple Watch、显式取白天负荷的一种用法（L∅ / L0 / L1）；测量层同 `appleWatch`。
+        /// `appleWatch` 本身跟生产（`EngineParameters.Covariates.appleLoadProduction`），这三个不随生产变，第 36 节的三行用它们。
+        case appleWatchLoadNone
+        case appleWatchLoadStrain
+        case appleWatchLoadColumn
 
         /// Apple 口径（含消融）对应的消融；WHOOP 的各口径为 nil。
         public var appleAblation: AppleAblation? {
@@ -70,12 +76,23 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
             case .appleWatchQuietRespiration: .quietRespiration
             case .appleWatchWristTemperatureEverywhere: .wristTemperatureEverywhere
             case .appleWatchAllIdeal: .all
+            case .appleWatchLoadNone, .appleWatchLoadStrain, .appleWatchLoadColumn: .baseline
             case .production, .unroundedRHR, .legacyAppleWindows, .noiseOnly, .hrvWander, .hrvWanderSinusoid: nil
             }
         }
 
         /// 只戴 Apple Watch（原口径或它的消融）。
         public var isAppleWatch: Bool { appleAblation != nil }
+
+        /// Apple 口径用的白天负荷用法（车道 I T33b）：三个显式口径各自的，其余 Apple 口径跟生产；WHOOP 口径为 nil。
+        public var appleLoad: AppleLoadUse? {
+            switch self {
+            case .appleWatchLoadNone: .off
+            case .appleWatchLoadStrain: .strainSlot
+            case .appleWatchLoadColumn: .regressionColumn
+            default: isAppleWatch ? EngineParameters.Covariates.appleLoadProduction : nil
+            }
+        }
     }
 
     /// 慢变化的幅度档。
@@ -201,6 +218,9 @@ public struct ReplayScenario: Hashable, Sendable, Comparable {
         case .appleWatchFullWear, .appleWatchQuietRHR, .appleWatchQuietRespiration, .appleWatchWristTemperatureEverywhere,
              .appleWatchAllIdeal:
             return base + "·只戴 Apple Watch" + (data.appleAblation.map { "（\($0.title)）" } ?? "")
+        case .appleWatchLoadNone: return base + "·只戴 Apple Watch（L∅：不用负荷）"
+        case .appleWatchLoadStrain: return base + "·只戴 Apple Watch（L0：负荷进 strain 槽）"
+        case .appleWatchLoadColumn: return base + "·只戴 Apple Watch（L1：负荷进回归块）"
         }
     }
 }

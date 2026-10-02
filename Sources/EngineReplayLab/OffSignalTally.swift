@@ -69,13 +69,19 @@ public struct OffSignalTally: Sendable, Equatable {
     /// 全部要数的设置：Y 表的行 + 第二次口径的二十格（Y3 的行，只给 likely 在前；生产 = 其中 θ 2.75 · 任意通道 · 门不算那一格）。
     public static let allSettings: [OffSignalSettings] = settings + OffSignalSettings.secondGrid
 
-    public init(traces: [ReplayScenario: UserRunTrace]) {
-        guard let null = traces[.null], let acute = traces[.acute] else { return }
+    /// `data` 选数据口径（缺省生产口径 = WHOOP；`.appleWatch` 是车道 I T37 第二部分 (c) 的 Apple 空跑与急性注入，裁定 R-P7-I23），
+    /// `settings` 选要数的格（缺省全部）。
+    public init(
+        traces: [ReplayScenario: UserRunTrace], data: ReplayScenario.DataVariant = .production,
+        settings: [OffSignalSettings] = OffSignalTally.allSettings
+    ) {
+        guard let null = traces[ReplayScenario(effects: .none, data: data)],
+              let acute = traces[ReplayScenario(effects: .acute, data: data)] else { return }
         // 每天的中立输入只建一次，各格共用（判定只随设置变）。
         let nullInputs = Self.inputs(trace: null)
         let acuteInputs = Self.inputs(trace: acute)
         let redPeriod = Self.redPeriod(trace: null)
-        for settings in Self.allSettings {
+        for settings in settings {
             var counts = OffSignalCounts()
             let nullGrades = Self.grades(nullInputs, settings: settings)
             for (index, day) in null.days.enumerated() {
