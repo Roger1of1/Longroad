@@ -138,7 +138,8 @@ public actor InsightsService {
         )
         let action = decision.map(InsightsInputsBuilder.actionLine)
         let notes = InsightsInputsBuilder.dataNotes(
-            crossSource: await sources.crossSource(), hardwareChanges: sources.hardwareChanges(), day: current.day,
+            crossSource: await sources.crossSource(),
+            hardwareChanges: try await HardwareChanges.all(registered: sources.hardwareChanges(), store: store), day: current.day,
             calendar: Calendar.deterministic(offset: try await timezoneOffset(of: cycleID, near: current.day))
         )
         let version = ActionEngine.version

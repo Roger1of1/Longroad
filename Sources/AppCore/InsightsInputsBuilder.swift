@@ -43,7 +43,8 @@ public enum InsightsInputsBuilder {
     ///   - `.consistent` → 不说；
     ///   - `unusualOffset` → 另加 `crossSourceUnusualOffset`（偏移本身不寻常，只提示、不抑制），`value` = 学到的偏移（bpm）。
     ///   状态里的日期是周期时区的当地日历日（`yyyy-MM-dd`，裁定 R-P7-G10），解不开的日期不填 `since`。
-    /// - 报告日之前 `AppCoreConstants.Reports.deviceChangeNoteDays` 天内（含当天）登记过 WHOOP 更换 → `deviceChanged`，`since` = 最近一次
+    /// - 报告日之前 `AppCoreConstants.Reports.deviceChangeNoteDays` 天内（含当天）换过设备（登记的 WHOOP 更换，或 Apple 夜合成出的换表——调用方用
+    ///   `HardwareChanges.all` 取两者之并）→ `deviceChanged`，`since` = 最近一次
     ///   更换所在的当地日（`calendar` = 周期自己时区的 `Calendar.deterministic`）。
     public static func dataNotes(
         crossSource: CrossSourceRHRStatus?, hardwareChanges: [Date], day: LocalDay, calendar: Calendar
