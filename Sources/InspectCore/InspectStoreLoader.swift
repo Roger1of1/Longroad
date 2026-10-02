@@ -174,6 +174,8 @@ public enum InspectStoreLoader {
         let runs = try await store.events(kind: ForecastCalibrationRun.eventKind)
             .compactMap { try? CanonicalJSON.decode(ForecastCalibrationRun.self, from: $0.detail) }
             .sorted { $0.ranAt < $1.ranAt }
+        // 阶段 7 Task 15：身体不适标签，与 `EngineService` 读的同一份。
+        let userStateTags = try await UserStateTagSources.all(store: store, cycles: cycles)
         let sessionLabels = try await store.events(kind: ForecastLabel.sessionEventKind).count
         let checkInLabels = try await store.events(kind: ForecastLabel.checkInEventKind).count
 
@@ -200,7 +202,8 @@ public enum InspectStoreLoader {
             forecastSessionLabelCount: sessionLabels,
             forecastCheckInLabelCount: checkInLabels,
             weeklyDigests: digests.keys.sorted().compactMap { digests[$0] },
-            associationRuns: associationRuns.keys.sorted().compactMap { associationRuns[$0] }
+            associationRuns: associationRuns.keys.sorted().compactMap { associationRuns[$0] },
+            userStateTags: userStateTags
         )
     }
 

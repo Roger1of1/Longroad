@@ -63,9 +63,12 @@ struct InspectAnalysis: Sendable {
             appleDailies: Self.dailiesByCycle(dataset.appleDailies), labels: [:],
             holidays: holidays, hardwareChanges: settings.whoopHardwareChanges
         )
+        // 阶段 7 Task 15：CLOCK_SHIFT 与 FEELING_UNWELL 按生产的 `LabelSettings` 打（进行中的标签不设「今天」：库里的行都不晚于引擎上次运行，结果相同）。
+        let labelSettings = LabelSettings.production
         let labels = ContextLabelSequencer.labels(
             cycles: dataset.cycles, mainSleeps: mainSleeps, recoveries: dataset.recoveries, rows: unlabeled,
-            anchor: anchored ? nil : anchor, cycle: anchored ? cycleModel : nil, holidays: holidays
+            anchor: anchored ? nil : anchor, cycle: anchored ? cycleModel : nil, holidays: holidays,
+            clockShift: labelSettings.clockShift, unwellTags: labelSettings.feelingUnwell ? dataset.userStateTags : []
         )
         let rows = unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
         self.rows = rows

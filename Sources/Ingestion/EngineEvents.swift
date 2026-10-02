@@ -34,14 +34,18 @@ public enum EngineReplayReason: String, Sendable, Codable {
     /// 月经周期模型（经期起点、生殖健康区间、档案周期长）的变化影响到已处理过的夜（阶段 7 Task 12，裁定 R-P7-21）：晚登记一次开始、
     /// 改了过去的起点、区间变了。从最早受影响夜之前的检查点续跑（没有就全量重放），为重算过的每一天重写 engineRun（旧天的 LUTEAL 与数值变了）。
     case menstrualAnchorChanged
+    /// 身体不适标签（用户标的、导入 journal 的「生病」）的变化改到了已处理过的夜（阶段 7 Task 15，裁定 R-P7-25）：补标过去、改了结束日、删掉。
+    /// 与 `menstrualAnchorChanged` 同一机制：从最早受影响行之前的检查点续跑（没有就全量重放），为重算过的每一天重写 engineRun。
+    case userStateTagsChanged
 
     /// 语义性重放（阶段 4 收口裁定）：引擎版本、档案、种子、换设备日期、假日表——计算的**口径**变了，已处理过的每一天按新口径的输出
-    /// 都可能与上次不同，所以这次为全部天重写 `engineRun`（`EngineService` 类型注释「事件」）。月经周期变化（阶段 7 Task 12）同此，
+    /// 都可能与上次不同，所以这次为全部天重写 `engineRun`（`EngineService` 类型注释「事件」）。月经周期变化（阶段 7 Task 12）与身体不适标签的变化（Task 15）同此，
     /// 从检查点续跑时重写的是续跑算过的每一天（最早受影响夜之前的天输出不变）。其余理由是**观测**变了（或没有快照可比），
     /// 变化之前的天输出不变，照 R-17-2 只写新天。
     public var rewritesAllEngineRuns: Bool {
         switch self {
-        case .versionChanged, .profileChanged, .seedChanged, .hardwareChangesChanged, .holidayTableChanged, .menstrualAnchorChanged:
+        case .versionChanged, .profileChanged, .seedChanged, .hardwareChangesChanged, .holidayTableChanged, .menstrualAnchorChanged,
+             .userStateTagsChanged:
             true
         case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed:
             false

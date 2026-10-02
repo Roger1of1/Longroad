@@ -147,6 +147,38 @@ struct AcutePushPolicyTests {
         #expect(chained[112] == NotificationKind.acuteEscalation.rawValue)
     }
 
+    @Test("身体不适（T15）：标签夜的红夜不推；起于标签期内的事件整件不推（7 天链）；事件中途的标签夜只挡那一夜；隔 > 7 天的新事件照推")
+    func userMarkedUnwellSuppresses() {
+        let unwell = ["FEELING_UNWELL"]
+        #expect(Self.decide(Self.night(100, labels: unwell)) == .none(reason: AcutePushPolicy.Reason.userMarkedUnwell))
+        // 事件的第一个红夜（100）带标签：之后同一事件的红夜都不推，即使它们自己不带。
+        let started = [Self.night(100, labels: unwell), Self.night(102)]
+        #expect(Self.decide(Self.night(104), history: started) == .none(reason: AcutePushPolicy.Reason.userMarkedUnwell))
+        // 隔 > 7 天的红夜是新事件，照常首推。
+        guard case .deliver(let fresh) = Self.decide(Self.night(112), history: started + [Self.night(104)]) else {
+            Issue.record("新事件应首推")
+            return
+        }
+        #expect(fresh.kind == .acuteInitial)
+        // 100 首推（没有标签）、102 带标签被挡、104 照常升级（事件不是起于标签期内）。
+        var history: [AcuteNight] = []
+        var delivered: [NotificationRecord] = []
+        var outcome: [Int: String] = [:]
+        for tonight in [Self.night(100), Self.night(102, labels: unwell), Self.night(104)] {
+            switch Self.decide(tonight, history: history, delivered: delivered) {
+            case .deliver(let record):
+                delivered.append(record)
+                outcome[tonight.dayIndex] = record.kind.rawValue
+            case .none(let reason):
+                outcome[tonight.dayIndex] = reason
+            }
+            history.append(tonight)
+        }
+        #expect(outcome[100] == NotificationKind.acuteInitial.rawValue)
+        #expect(outcome[102] == AcutePushPolicy.Reason.userMarkedUnwell)
+        #expect(outcome[104] == NotificationKind.acuteEscalation.rawValue)
+    }
+
     @Test("急性交给 WHOOP 时不推；readiness 关掉急性层时不推")
     func deferredToWhoopOrNotReadySuppresses() {
         #expect(Self.decide(Self.night(100), guards: NotificationGuards(acuteDeferredToWhoop: true))

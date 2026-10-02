@@ -1693,6 +1693,15 @@ public actor UserStateTagService { public func begin(kind: UserStateKind, on: Da
   - **Apple 口径**：Apple 夜的 SpO₂ 同样走这条规则（不另设阈），Apple 队列的复验归车道 I T37；SpO₂ 缺的 Apple 表（没有血氧）按不可判，永远不打 ALTITUDE。
   - 回放节号：第 31 节（标记 `replay-results-p7-15`），调参 31.1、留出 31.2；W2 表列全部 8 格与 T15₀、现行（不只列赢家），写明「预注册于计划 T15（R-P7-H8），未改动」。
 
+- **生产接线（2026-10-02 云端，W3 的 Linux 预览判定之后；正式回放若结论不同就退回 `.legacy` 与 2.16.0）**：
+  - 采纳 T15₀：`LabelSettings.production = .withoutAltitude`，ModelEngine 2.17.0（引擎规则不变，升版让已处理过的行按新标签重放一次）。ALTITUDE 不进生产。
+  - 标签的来源：`userStateTag` 事件（`UserStateTagChange` 的 upsert / remove，按记录时刻折叠，`UserStateTagLedger`）加导入 journal 里「生病」答「是」的周期——
+    不在导入时落事件，读的时候推出（`UserStateTagSources.importedJournal`：覆盖那个周期的夜与下一夜，id `journal.<周期号>`；计划只写「同一标签」，覆盖两夜是实现时定）。
+  - 事后补标的续跑（计划的「事后补标 → 续跑 = 全量」）：`EngineService` 存上次用的标签（`_userStateTags`），不同就用旧标签再贴一遍、第一行标签不同的行并进 `changeRow`，
+    理由 `userStateTagsChanged`（语义性）；进行中的标签按运行时刻收。
+  - 推送：`AcutePushPolicy` 读引擎输出的标签——今夜带 FEELING_UNWELL 不推，事件第一个红夜带它整件不推；没有另设 `NotificationGuards.userMarkedUnwell`（标签已在输出里，口径只有一处）。
+  - `UserStateTagService`（AppCore）按接口写了，返回值改为 `throws`（落库失败要让入口知道，同 `FeelCheckInService`）；没有视图，组合根等 UI。
+
 **变异验证**：FEELING_UNWELL 不进基线剔除集 → 「标签夜排出基线」红；CLOCK_SHIFT 误判 ±2 h → 「+2 h 是 TRAVEL」红。
 
 **提交信息**：`feat(labels): 高原、夏令时（轻度 R0）与用户「身体不适」标签——排出基线与长期层、标签期内不推负荷提醒、日常原因加高原（ModelEngine +1，裁定 R-P7-24、R-P7-25）`

@@ -286,6 +286,8 @@ struct EngineParametersTests {
         // 阶段 7 Task 16，裁定 R-P7-26：坡度档滞回（SWC 状态新增持续带位置，输出新增 sustainedBand）→ 2.13.0（按合入先后，R-P7-H6）。
         // 阶段 7 车道 I T33a：`UserProfile.nightSource`，Apple Watch 档案的回归块两列、不用慢波 HRV 规则（WHOOP 逐位不变）→ 2.14.0。
         // 阶段 7 Task 11 第四轮（裁定 R-P7-C12、C13）：急性层采纳 A3 的 4-01（逐通道下限 + z 基 R1 判据）→ 2.15.0（Mac 分支上原标 2.14.0，按合入先后顺延）。
-        #expect(ModelEngine.version == "2.16.0")
+        // 阶段 7 车道 I T38 第二部分：只有 SDNN 的 Apple Watch 的坡度（SWC 带读 ln SDNN）→ 2.16.0。
+        // 阶段 7 Task 15：生产打 CLOCK_SHIFT 与 FEELING_UNWELL（T15₀；引擎规则不变，升版让旧行按新标签重放一次）→ 2.17.0。
+        #expect(ModelEngine.version == "2.17.0")
     }
 }

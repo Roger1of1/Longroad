@@ -466,10 +466,10 @@ struct EngineServiceTests {
     }
 
     @Test(
-        "语义性全量重放（引擎版本、档案、种子、换设备日期、假日表、影响到已处理夜的月经周期变了）为全部天重写 engineRun，每个周期最新的一条来自这次；finding / degraded 仍只写新天，不重复；之后的普通重放与增量照旧",
+        "语义性全量重放（引擎版本、档案、种子、换设备日期、假日表、影响到已处理夜的月经周期或身体不适标签变了）为全部天重写 engineRun，每个周期最新的一条来自这次；finding / degraded 仍只写新天，不重复；之后的普通重放与增量照旧",
         arguments: [
             EngineReplayReason.versionChanged, .profileChanged, .seedChanged, .hardwareChangesChanged, .holidayTableChanged,
-            .menstrualAnchorChanged,
+            .menstrualAnchorChanged, .userStateTagsChanged,
         ]
     )
     func semanticReplayRewritesEveryEngineRun(reason: EngineReplayReason) async throws {
@@ -493,7 +493,8 @@ struct EngineServiceTests {
         ) -> EngineService {
             EngineService(
                 store: store, profile: profile ?? self.profile, seed: seed ?? self.seed, now: { clock.tick() }, engine: engine,
-                cycleProvider: cycle.map { cycle in { @Sendable in cycle } }, holidays: { holidays }, hardwareChanges: { changes }
+                cycleProvider: cycle.map { cycle in { @Sendable in cycle } }, holidays: { holidays }, hardwareChanges: { changes },
+                labels: reason == .userStateTagsChanged ? .withoutAltitude : .production
             )
         }
         _ = try await service().run(upTo: CycleID("6"), forceReplay: false)
@@ -521,6 +522,17 @@ struct EngineServiceTests {
         case .menstrualAnchorChanged:
             // 阶段 7 Task 12（锚定相位规则的外壳）：补登的起点落在第 0 夜，最早受影响夜 = 第 0 行，没有更早的检查点 → 全量重放、全部天重写。
             changed = service(cycle: CycleModel(periodStarts: [EngineFixtures.date(day: 0)], fallbackCycleLengthDays: 28))
+        case .userStateTagsChanged:
+            // 阶段 7 Task 15：补标第 0 夜身体不适，最早受影响行 = 第 0 行，没有更早的检查点 → 全量重放、全部天重写。
+            let tag = UserStateTag(
+                id: "state.1", kind: .feelingUnwell, firstDay: EngineFixtures.date(day: 0), lastDay: EngineFixtures.date(day: 0),
+                createdAt: now, source: .userTag
+            )
+            try await store.appendEvent(
+                cycleID: "6", kind: UserStateTagChange.eventKind,
+                detail: try CanonicalJSON.encode(UserStateTagChange(action: .upsert, tag: tag)), at: now
+            )
+            changed = service()
         case .noSnapshot, .undecodableSnapshot, .forced, .historyChanged, .targetAlreadyProcessed:
             Issue.record("不是语义性重放的理由")
             return
