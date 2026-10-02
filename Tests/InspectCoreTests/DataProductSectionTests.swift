@@ -12,7 +12,7 @@ struct DataProductSectionTests {
 
     private static func report(
         cycle: String, day: Int, haze: Haze, display: StatusTier?, sustained: StatusTier? = nil, adjustment: DisplayAdjustment? = nil,
-        confidence: ConfidenceLevel?, revision: ReportRevision? = nil
+        confidence: ConfidenceLevel?, revision: ReportRevision? = nil, offSignal: OffSignalSummary = .none
     ) -> DailyReport {
         DailyReport(
             cycleID: CycleID(cycle), day: LocalDay(year: 2026, month: 9, day: day), generatedAt: Date(timeIntervalSince1970: Double(day) * 86_400),
@@ -28,7 +28,7 @@ struct DataProductSectionTests {
                     rolling7LnRMSSD: nil, band: nil, contributors: [], driver: .noClearDriver, tierChange: nil
                 )
             },
-            offSignal: .none, bodyAge: nil, action: nil, feel: nil, dataNotes: [], revision: revision
+            offSignal: offSignal, bodyAge: nil, action: nil, feel: nil, dataNotes: [], revision: revision
         )
     }
 
@@ -68,6 +68,28 @@ struct DataProductSectionTests {
         #expect(section.contains("| 没有明显原因 | 2（100%） |"), "T20 之前的报告没有解释，按没有明显原因计")
         #expect(!section.contains("| 首因 "))
         #expect(!section.contains("rMSSD") && !section.contains("bpm"), "只列比例与次数")
+    }
+
+    @Test("第 12 节「有点不对劲」：三级天数、possible 每月天数、首要通道、likely 对不上红事件期的天、标了身体不适的天（实机第 35 项）")
+    func offSignalCounts() {
+        func summary(_ grade: OffSignalGrade, _ channels: [OffSignalChannel], aligned: Bool = true, unwell: Bool = false) -> OffSignalSummary {
+            OffSignalSummary(
+                grade: grade, channelsOutOfRange: channels, consecutiveNights: channels.isEmpty ? 0 : 1, everydayReasons: [],
+                showsGenericReasons: false, userMarkedUnwell: unwell, alignedWithAlert: aligned
+            )
+        }
+        let reports = [
+            Self.report(cycle: "a", day: 1, haze: .clear, display: .steady, confidence: .high, offSignal: summary(.possible, [.respiratoryRateUp, .hrvDown])),
+            Self.report(cycle: "b", day: 2, haze: .clear, display: .recover, confidence: .high, offSignal: summary(.likely, [.restingHeartRateUp])),
+            Self.report(cycle: "c", day: 3, haze: .clear, display: .go, confidence: .high, offSignal: summary(.none, [], unwell: true)),
+        ]
+        let block = DataProductSection.offSignalBlock(reports).joined(separator: "\n")
+        #expect(block.contains("| possible | 1（33%）；约 10.1 天 / 月 |"))
+        #expect(block.contains("| likely | 1（33%） |"))
+        #expect(block.contains("| likely 而没对上急性红事件期（应为 0） | 0 |"))
+        #expect(block.contains("| 用户标了身体不适 | 1（33%） |"))
+        #expect(block.contains("| possible 的首要通道 respiratoryRateUp | 1 |"))
+        #expect(!block.contains("hrvDown"), "只数首要通道")
     }
 
     @Test("第 12 节：各指标近 12 个月的图表序列——16 个指标各一行，覆盖率与摘要判定（本机全量重放的输出按库重建），只列比例与类别")

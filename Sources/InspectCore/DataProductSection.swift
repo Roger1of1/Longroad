@@ -82,12 +82,40 @@ enum DataProductSection {
         revisions.append(["档被粘住（上屏的 ≠ 新算的）", String(revised.filter { $0.shownTier != nil && $0.shownTier != $0.recomputedTier }.count)])
         lines.append(revisions.render())
         lines.append("")
+        lines.append(contentsOf: offSignalBlock(reports))
+        lines.append("")
         lines.append(contentsOf: seriesBlock(analysis))
         lines.append("")
         lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
         lines.append("")
         lines.append(contentsOf: associationBlock(dataset.associationRuns))
         return lines.joined(separator: "\n")
+    }
+
+    /// 「有点不对劲」三级（T21；实机第 35 项、校准清单第 68 条：possible > 2 天 / 月 → 阈值升一格）：每个周期最后一份报告的级别、
+    /// possible 的首要通道（当夜超出的第一个，按 `OffSignalChannel` 声明顺序）、likely 与急性推送事件是否对齐、用户标了身体不适的天。
+    static func offSignalBlock(_ reports: [DailyReport]) -> [String] {
+        var lines = ["### 「有点不对劲」（T21，实机第 35 项；校准清单第 68 条：possible > 2 天 / 月要看）", ""]
+        let total = Double(reports.count)
+        let months = total / 30.4375
+        func share(_ count: Int) -> String {
+            "\(count)（\(InspectFormat.percent(Double(count) / max(total, 1)))）"
+        }
+        let possible = reports.filter { $0.offSignal.grade == .possible }
+        let likely = reports.filter { $0.offSignal.grade == .likely }
+        var table = MarkdownTable(["项", "天数（占报告的天）"])
+        table.append(["possible", share(possible.count) + (months > 0 ? "；约 \(InspectFormat.number(Double(possible.count) / months, 1)) 天 / 月" : "")])
+        table.append(["likely", share(likely.count)])
+        table.append(["likely 而没对上急性红事件期（应为 0）", String(likely.filter { !$0.offSignal.alignedWithAlert }.count)])
+        table.append(["用户标了身体不适", share(reports.filter(\.offSignal.userMarkedUnwell).count)])
+        for channel in OffSignalChannel.allCases {
+            let first = possible.filter { $0.offSignal.channelsOutOfRange.first == channel }.count
+            if first > 0 { table.append(["possible 的首要通道 \(channel.rawValue)", String(first)]) }
+        }
+        let noChannel = possible.filter(\.offSignal.channelsOutOfRange.isEmpty).count
+        if noChannel > 0 { table.append(["possible 当夜没有通道超出（急性黄）", String(noChannel)]) }
+        lines.append(table.render())
+        return lines
     }
 
     /// 行为关联（Task 25）：每周此刻有效的一次里，可评估的对数、报出的条数（clear / suggestive）、按行为分的报出次数与带提议的条数。
