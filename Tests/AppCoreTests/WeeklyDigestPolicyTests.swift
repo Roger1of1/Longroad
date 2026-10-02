@@ -99,11 +99,14 @@ struct WeeklyDigestPolicyTests {
             DigestCandidate(layer: .behavior, featureKey: "steps", worsening: true, magnitudeRatio: 2.1, probability: 0.97, recordedAt: at),
             DigestCandidate(layer: .behavior, featureKey: "sleepOnsetShift", worsening: true, magnitudeRatio: 1.5, probability: 0.96, recordedAt: at),
         ])
-        // 阶段 7 Task 18：两个心肺通道在 AD 表判定前不进周报候选（发现照记）。
-        #expect(AppCoreConstants.Weekly.longTermDigestExcludedKeys == [.walkingHeartRate, .heartRateRecovery])
+        // 阶段 7 Task 18：两个心肺通道过了 AD 表（第 34 节 Linux 预览，R-P7-H11）→ 排除集为空，进周报候选；幅度比按各自的 MCID（3 bpm）。
+        #expect(AppCoreConstants.Weekly.longTermDigestExcludedKeys.isEmpty)
         #expect(WeeklyDigestPolicy.candidates(findings: [
             (longTerm(.walkingHeartRate, 6, improving: false), at), (longTerm(.heartRateRecovery, -6, improving: false), at),
-        ]).isEmpty)
+        ]) == [
+            DigestCandidate(layer: .longTerm, featureKey: "walkingHeartRate", worsening: true, magnitudeRatio: 2.0, probability: nil, recordedAt: at),
+            DigestCandidate(layer: .longTerm, featureKey: "heartRateRecovery", worsening: true, magnitudeRatio: 2.0, probability: nil, recordedAt: at),
+        ])
     }
 
     @Test("候选的发生时刻取 finding 事件的周期开始（cycleStart）；旧事件没有这个键时退回记录时刻")

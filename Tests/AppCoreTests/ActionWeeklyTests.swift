@@ -95,6 +95,33 @@ struct ActionWeeklyTests {
         #expect(await harness.service.weeklyCandidate(deliverAt: deliverAt, weekIndex: week) == nil, "缓存的是这周「不给」")
     }
 
+    @Test("周候选（阶段 7 Task 18 / 27）：两个心肺通道进了周报（排除集为空）→ 步行心率走高、心率恢复走低的长期发现是 W 的来源；好转不算")
+    func cardioFindingsSourceW() async throws {
+        let cases: [(key: FeatureKey, change: Double, improving: Bool, expectW: Bool)] = [
+            (.walkingHeartRate, 6, false, true), (.heartRateRecovery, -6, false, true), (.walkingHeartRate, -6, true, false),
+        ]
+        for item in cases {
+            let harness = try ActionHarness(now: Fixture.at(day: 90, hour: 9))
+            try await ActionFixtures.seed(harness.store, days: 0...90)
+            // 最近 4 周有合格的 VO2 max 样本：没有 vo2Stale，W 只能来自发现。
+            harness.fakes.setVO2([(Fixture.at(day: 80, hour: 8), 45)])
+            let deliverAt = Fixture.at(day: 92, hour: 20)
+            let week = WeekIndex.index(of: deliverAt, calendar: Fixture.calendar)
+            #expect(await harness.service.weeklyCandidate(deliverAt: deliverAt, weekIndex: week) == nil, "\(item.key)：没有发现")
+
+            let event = EngineFindingEvent(dayIndex: 86, layer: .longTerm, longTerm: LongTermFinding(
+                key: item.key, cumulativeChange: item.change, credibleInterval: min(item.change, 0)...max(item.change, 0),
+                isImprovement: item.improving, exceedsMDC: true, exceedsMCID: true, evaluatedAtDay: 86
+            ), behavior: nil, cycleStart: Fixture.at(day: 85, hour: 23))
+            try await harness.store.appendEvent(
+                cycleID: ActionFixtures.cycleID(86), kind: EngineService.findingEventKind, detail: try JSONEncoder().encode(event),
+                at: Fixture.at(day: 86, hour: 7.5)
+            )
+            let candidate = await harness.service.weeklyCandidate(deliverAt: deliverAt, weekIndex: week)
+            #expect((candidate?.actionID == "W") == item.expectW, "\(item.key) improving \(item.improving)")
+        }
+    }
+
     @Test("周候选：已送出的 W 按周冷却（连续 2 周后第 3 周挡）并按送出的文案轮换措辞")
     func weeklyCooldownAndVariantReadSentDigests() async throws {
         let harness = try ActionHarness(now: Fixture.at(day: 90, hour: 9))
