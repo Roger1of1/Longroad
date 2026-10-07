@@ -1,3 +1,4 @@
+import Experiment
 import Foundation
 import Ingestion
 import Insights
@@ -90,6 +91,27 @@ struct DataProductSectionTests {
         #expect(block.contains("| 用户标了身体不适 | 1（33%） |"))
         #expect(block.contains("| possible 的首要通道 respiratoryRateUp | 1 |"))
         #expect(!block.contains("hrvDown"), "只数首要通道")
+    }
+
+    @Test("第 12 节「个人实验」：最后一份周分析里每个因子按臂的完成率与应答率、门挡不挡；没有分析时一句话（实机第 32 项）")
+    func experimentAttrition() {
+        #expect(DataProductSection.experimentBlock([]).joined().contains("还没有 `experimentAnalysis` 事件"))
+        let walk = AttritionDiagnostics(
+            factor: .walkLength,
+            completionByArm: ArmProportions(high: Proportion(successes: 4, trials: 5), low: Proportion(successes: 5, trials: 5)),
+            responseByArm: ArmProportions(high: Proportion(successes: 3, trials: 4), low: Proportion(successes: 0, trials: 0))
+        )
+        let older = ExperimentAnalysis(asOf: Date(timeIntervalSince1970: 0), totalUnits: 1, eligibleUnits: 1, rating: nil, heartRate: nil, distal: nil, moderators: [])
+        let latest = ExperimentAnalysis(
+            asOf: Date(timeIntervalSince1970: 86_400), totalUnits: 10, eligibleUnits: 8, rating: nil, heartRate: nil, distal: nil, moderators: [],
+            attrition: [.walkLength: walk]
+        )
+        let block = DataProductSection.experimentBlock([older, latest]).joined(separator: "\n")
+        #expect(block.contains("单元 10 个、合格 8 个"), "只读最后一份")
+        #expect(block.contains("| 走动段（10 对 5 分钟） | 4 / 5（80%） | 5 / 5（100%） | 3 / 4（75%） | 0 / 0 | \(InspectFormat.yesNo(walk.blocksConclusion)) |"))
+        #expect(!block.contains("读段间隔"), "这份分析没有的因子不列")
+        let legacy = DataProductSection.experimentBlock([older]).joined(separator: "\n")
+        #expect(legacy.contains("没有有效性门"))
     }
 
     @Test("第 12 节：各指标近 12 个月的图表序列——16 个指标各一行，覆盖率与摘要判定（本机全量重放的输出按库重建），只列比例与类别")

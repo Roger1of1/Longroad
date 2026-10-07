@@ -1,3 +1,4 @@
+import Experiment
 import Foundation
 import Ingestion
 import Insights
@@ -89,7 +90,40 @@ enum DataProductSection {
         lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
         lines.append("")
         lines.append(contentsOf: associationBlock(dataset.associationRuns))
+        lines.append("")
+        lines.append(contentsOf: experimentBlock(dataset.experimentAnalyses))
         return lines.joined(separator: "\n")
+    }
+
+    /// 个人实验的有效性门（阶段 7 Task 8，裁定 R-P7-10；实机第 32 项、校准清单第 50 条：应答率 < 50% 持续 4 周 → π 可降到 0.5）：
+    /// 最后一份周分析里每个因子按臂的读段完成率（读到走动段开始 / 开始的读段）与提示应答率（窗内应答 / 被提示），以及门挡不挡定案。只列次数与比例。
+    static func experimentBlock(_ analyses: [ExperimentAnalysis]) -> [String] {
+        var lines = ["### 个人实验：按臂的完成与应答（实机第 32 项；校准清单第 50 条）", ""]
+        guard let latest = analyses.last else {
+            lines.append("库里还没有 `experimentAnalysis` 事件（实验关着、或还没有过一次周分析）。")
+            return lines
+        }
+        lines.append("最后一份周分析：截止 \(InspectFormat.timestamp(latest.asOf, offset: 0))（UTC）；单元 \(latest.totalUnits) 个、合格 \(latest.eligibleUnits) 个；口径 `\(latest.analysisTag)`。")
+        lines.append("")
+        func proportion(_ value: Proportion) -> String {
+            value.trials == 0 ? "0 / 0" : "\(value.successes) / \(value.trials)（\(InspectFormat.percent(Double(value.successes) / Double(value.trials)))）"
+        }
+        var table = MarkdownTable(["因子", "完成：多动臂", "完成：少动臂", "应答：多动臂", "应答：少动臂", "门挡定案"])
+        for factor in ExperimentFactor.allCases {
+            guard let gate = latest.attrition[factor] else { continue }
+            table.append([
+                factor == .walkLength ? "走动段（10 对 5 分钟）" : "读段间隔（25 对 50 分钟）",
+                proportion(gate.completionByArm.high), proportion(gate.completionByArm.low),
+                proportion(gate.responseByArm.high), proportion(gate.responseByArm.low),
+                InspectFormat.yesNo(gate.blocksConclusion),
+            ])
+        }
+        if latest.attrition.isEmpty {
+            lines.append("这份分析没有有效性门（阶段 7 之前的口径 `\(ExperimentAnalysis.legacyAnalysisTag)`）。")
+        } else {
+            lines.append(table.render())
+        }
+        return lines
     }
 
     /// 「有点不对劲」三级（T21；实机第 35 项、校准清单第 68 条：possible > 2 天 / 月 → 阈值升一格）：每个周期最后一份报告的级别、
