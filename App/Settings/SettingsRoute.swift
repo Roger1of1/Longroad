@@ -1,12 +1,15 @@
 import Foundation
 
-/// 设置导航栈里能推进去的子页（阶段 6 第 3.4 节）。T7、T8 加自己的页（Alert Layers、诊断……）时在这里追加。
+/// 设置导航栈里能推进去的子页（阶段 6 第 3.4 节）。T8 加自己的页（诊断……）时在这里追加。
 enum SettingsRoute: Hashable {
     case whoop
     case profile
     case hardwareChanges
+    case rhythm
+    case alertLayers
     case data
     case methods
+    case privacyPolicy
     #if DEBUG
     case debug
     #endif
@@ -15,6 +18,7 @@ enum SettingsRoute: Hashable {
     static func initialPath(for screen: DebugLaunchScreen?) -> [SettingsRoute] {
         switch screen {
         case .hardwareChanges: [.profile, .hardwareChanges]
+        case .alertLayers: [.alertLayers]
         case .diagnostics: [.data]
         default: []
         }

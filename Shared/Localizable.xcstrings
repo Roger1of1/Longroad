@@ -1840,6 +1840,42 @@
         }
       }
     },
+    "settings.about.language" : {
+      "comment" : "设置：关于——当前语言一行（点按开系统设置里本 app 的页面）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言"
+          }
+        }
+      }
+    },
+    "settings.about.languageFooter" : {
+      "comment" : "设置：关于一节的脚注（按 app 设语言）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad follows your iPhone's language. To choose a different language just for Longroad, tap Language to open its page in the Settings app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 跟随 iPhone 的语言。要单独给 Longroad 换语言，点「语言」打开它在系统设置里的页面。"
+          }
+        }
+      }
+    },
     "settings.about.methods" : {
       "comment" : "设置根：方法页入口",
       "extractionState" : "manual",
@@ -1854,6 +1890,204 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "方法与免责"
+          }
+        }
+      }
+    },
+    "settings.about.privacyPolicy" : {
+      "comment" : "设置：关于——隐私政策入口",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私政策"
+          }
+        }
+      }
+    },
+    "settings.about.version" : {
+      "comment" : "设置：关于——版本号一行",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本"
+          }
+        }
+      }
+    },
+    "settings.alertLayers.footer" : {
+      "comment" : "设置：Alert Layers 页的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each layer looks for a different kind of change in your data. They're all on by default and are here for fine-tuning; most people can leave them alone. When Strain Alerts is off in Notifications, no strain alerts are sent, whatever this page says."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每一层找的是数据里不同类型的变化。缺省全开，这里只用来微调，大多数人不用动。通知里的「负荷提醒」关着时，不管这里怎么设，都不会发负荷提醒。"
+          }
+        }
+      }
+    },
+    "settings.alertLayers.habits" : {
+      "comment" : "设置：行为层开关",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habits"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作息与习惯"
+          }
+        }
+      }
+    },
+    "settings.alertLayers.habits.detail" : {
+      "comment" : "设置：行为层开关的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes in your sleep schedule and activity, in the Sunday summary"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作息与活动的变化，写进周日小结"
+          }
+        }
+      }
+    },
+    "settings.alertLayers.longTerm" : {
+      "comment" : "设置：长期层开关",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long-Term Trends"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长期趋势"
+          }
+        }
+      }
+    },
+    "settings.alertLayers.longTerm.detail" : {
+      "comment" : "设置：长期层开关的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slow shifts in your readings, in the Sunday summary"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读数的缓慢变化，写进周日小结"
+          }
+        }
+      }
+    },
+    "settings.alertLayers.shortTerm" : {
+      "comment" : "设置：急性层开关（acute；英文不用 acute）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short-Term Changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短期变化"
+          }
+        }
+      }
+    },
+    "settings.alertLayers.shortTerm.detail" : {
+      "comment" : "设置：急性层开关的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sudden overnight shifts, sent as strain alerts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜间读数的突然变化，以负荷提醒发出"
+          }
+        }
+      }
+    },
+    "settings.alertLayers.title" : {
+      "comment" : "设置：三层 readiness 的入口与页标题（R-P6-10）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alert Layers (Advanced)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒分层（高级）"
+          }
+        }
+      }
+    },
+    "settings.alertLayers.whoopResetNote" : {
+      "comment" : "设置：Alert Layers 脚注追加的一句，只在夜间来源是 WHOOP 时出现（readiness 在 whoopDerivedDefaultsKeys 里）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These layers were tuned to your WHOOP data, so deleting your WHOOP data turns them all back on."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些分层是按你的 WHOOP 数据调的，所以删除 WHOOP 数据时会全部恢复为开。"
           }
         }
       }
@@ -1926,6 +2160,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "数据"
+          }
+        }
+      }
+    },
+    "settings.experiment.footer" : {
+      "comment" : "设置：个人实验开关的脚注（R-P6-21），下面有 Learn More 到方法页",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While this is on, the lengths of reading blocks and walk breaks in reading focus vary a little, so Longroad can learn what suits you. It all stays on this iPhone. Turn it off and focus follows your walk rhythm."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开时，读书专注里读段与走动段的长短会有些变化，Longroad 借此学出什么适合你。一切都只在这台 iPhone 上。关掉后，专注按你的走动节奏表走。"
+          }
+        }
+      }
+    },
+    "settings.experiment.title" : {
+      "comment" : "设置：个人实验开关（experimentEnabled，R-P6-21）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal Experiment"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "个人实验"
           }
         }
       }
@@ -2286,6 +2556,240 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WHOOP"
+          }
+        }
+      }
+    },
+    "settings.notifications.allow" : {
+      "comment" : "设置：申请通知权限的按钮（弹系统授权窗）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Notifications"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许通知"
+          }
+        }
+      }
+    },
+    "settings.notifications.footer" : {
+      "comment" : "设置：通知一节的脚注（来源中立，附录 C）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strain alerts let you know when your sleeping resting heart rate has stayed above your usual range for a few nights. They're rare. If you turn them off, the Sunday summary and the walk reminders during focus still come."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠静息心率连续几晚高于你平常的范围时，负荷提醒会告诉你，这种情况不多。关掉它，周日的小结和专注时的起身提醒照常。"
+          }
+        }
+      }
+    },
+    "settings.notifications.header" : {
+      "comment" : "设置：通知一节的节头",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        }
+      }
+    },
+    "settings.notifications.openSettings" : {
+      "comment" : "设置：拒绝过通知时，去系统设置的按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On in Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去系统设置打开"
+          }
+        }
+      }
+    },
+    "settings.notifications.permission" : {
+      "comment" : "设置：通知的系统权限一行的标签",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统权限"
+          }
+        }
+      }
+    },
+    "settings.notifications.status.allowed" : {
+      "comment" : "设置：通知系统权限——已允许",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已允许"
+          }
+        }
+      }
+    },
+    "settings.notifications.status.checking" : {
+      "comment" : "设置：通知系统权限——还在读",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取中…"
+          }
+        }
+      }
+    },
+    "settings.notifications.status.denied" : {
+      "comment" : "设置：通知系统权限——被拒（只能去系统设置打开）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭"
+          }
+        }
+      }
+    },
+    "settings.notifications.status.notDetermined" : {
+      "comment" : "设置：通知系统权限——还没问过",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Set Up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未开启"
+          }
+        }
+      }
+    },
+    "settings.notifications.strainAlerts" : {
+      "comment" : "设置：负荷提醒开关（= !defersAcuteAlertsToWhoop，R-P6-10）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strain Alerts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "负荷提醒"
+          }
+        }
+      }
+    },
+    "settings.notifications.whoopNote" : {
+      "comment" : "设置：通知脚注追加的一句，只在夜间来源是 WHOOP 时出现",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP sends its own alerts too. If you'd rather rely on those, you can turn off Longroad's here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP 自己也会发提醒。想只看 WHOOP 的，可以在这里关掉 Longroad 的。"
+          }
+        }
+      }
+    },
+    "settings.privacy.openWeb" : {
+      "comment" : "设置：隐私政策页底部的外链（AppCoreConstants.Links.privacyPolicy 有值时才出现）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open on the Web"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在网页上打开"
+          }
+        }
+      }
+    },
+    "settings.privacy.title" : {
+      "comment" : "设置：隐私政策页的标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私政策"
           }
         }
       }
@@ -2776,6 +3280,114 @@
         }
       }
     },
+    "settings.rhythm.footer" : {
+      "comment" : "设置：节奏表页的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each slope has its own rhythm: how long you read before getting up, and how long you walk. The steeper the slope, the shorter the reading and the longer the walk. If you change a slope's times, focus on those days uses your times and isn't part of the personal experiment."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每种坡度有自己的节奏：读多久起身、走多久。坡越陡，读段越短、走动越长。改过某种坡度的时间后，那种坡度的日子按你的时间来，不参加个人实验。"
+          }
+        }
+      }
+    },
+    "settings.rhythm.minutes %lld" : {
+      "comment" : "设置：节奏表的分钟数（动作参数，不是度量）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟"
+          }
+        }
+      }
+    },
+    "settings.rhythm.reading" : {
+      "comment" : "设置：节奏表——读段分钟数",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读段"
+          }
+        }
+      }
+    },
+    "settings.rhythm.reset" : {
+      "comment" : "设置：节奏表——删这一档的覆盖",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Default"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认"
+          }
+        }
+      }
+    },
+    "settings.rhythm.title" : {
+      "comment" : "设置：走动节奏表的入口与页标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk Rhythm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走动节奏表"
+          }
+        }
+      }
+    },
+    "settings.rhythm.walking" : {
+      "comment" : "设置：节奏表——走动段分钟数",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk Break"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走动段"
+          }
+        }
+      }
+    },
     "settings.save" : {
       "comment" : "设置页数字输入行的保存按钮（VO2、RHR 参照）",
       "extractionState" : "manual",
@@ -2790,6 +3402,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保存"
+          }
+        }
+      }
+    },
+    "settings.sceneFocus.footer" : {
+      "comment" : "设置：画面与专注一节的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the age line hidden, tapping the figure no longer shows your age. Rating your focus sessions is how the energy forecast and your personal experiment learn what works for you, so it helps to keep it on."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏年龄行后，点小人不再显示年龄。专注结束时的自评是精神预报与个人实验了解什么适合你的依据，建议开着。"
+          }
+        }
+      }
+    },
+    "settings.sceneFocus.header" : {
+      "comment" : "设置：画面与专注一节的节头",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scene & Focus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面与专注"
+          }
+        }
+      }
+    },
+    "settings.sceneFocus.hideAgeLine" : {
+      "comment" : "设置：隐藏点小人的年龄行",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Age Line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏年龄行"
+          }
+        }
+      }
+    },
+    "settings.sceneFocus.selfRating" : {
+      "comment" : "设置：专注结束时自评开关",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate Focus Sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注结束时自评"
           }
         }
       }

@@ -237,8 +237,8 @@ public enum MethodsContent {
                     zhHans: "夜间指标（HRV、静息心率、呼吸率、皮温）突然偏离，常见的日常原因有：饮酒、旅行与时差、大强度训练、疫苗反应、月经周期、卧室过热。这些提示只描述数据的变化，不是对身体状况的判断。"
                 ),
                 LocalizedCopy(
-                    en: "Nothing from the short-term layer is drawn on screen or written in the caption line; the slope simply gets steeper with your status. The detector's threshold is calibrated to an average run length (ARL) of 120 nights: with no real change, it raises a false alarm about once every 120 nights on average, or roughly three meaningless alerts a year. In Settings you can leave short-term alerts to WHOOP and have this app watch only long-term trends.",
-                    zhHans: "急性层的任何状态都不写在画面上，也不写字幕行；坡度只按状态档自然变陡。检测器的门槛按平均运行长度（ARL）校准到 120 晚：没有真实变化时，平均约 120 晚误报一次，也就是一年约 3 次没有意义的提示。设置里可以把急性预警交给 WHOOP，本 app 只看长期。"
+                    en: "Nothing from the short-term layer is drawn on screen or written in the caption line; the slope simply gets steeper with your status. The detector's threshold is calibrated to an average run length (ARL) of 120 nights: with no real change, it raises a false alarm about once every 120 nights on average, or roughly three meaningless alerts a year. In Settings you can turn off Strain Alerts and have this app watch only long-term trends.",
+                    zhHans: "急性层的任何状态都不写在画面上，也不写字幕行；坡度只按状态档自然变陡。检测器的门槛按平均运行长度（ARL）校准到 120 晚：没有真实变化时，平均约 120 晚误报一次，也就是一年约 3 次没有意义的提示。设置里可以关掉「负荷提醒」，本 app 只看长期。"
                 ),
             ]
         ),

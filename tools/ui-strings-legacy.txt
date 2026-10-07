@@ -16,8 +16,5 @@ App/Screens/SessionPanel.swift
 # App/Settings（车道 B：T6–T8 设置；车道 E：T12 方法页）
 App/Settings/DataRightsSection.swift
 App/Settings/DataSection.swift
-App/Settings/NotificationSection.swift
 App/Settings/PassphraseRequest.swift
 App/Settings/PassphraseSheet.swift
-App/Settings/RhythmSettingsScreen.swift
-App/Settings/SceneFocusSection.swift
