@@ -52,6 +52,12 @@ struct SceneScreenContent: View {
         .sheet(isPresented: $model.paywallRequested) {
             PaywallSheet(entryPoint: model.paywallEntryPoint)
         }
+        // 锁定叠层「恢复购买」没恢复到（没有可恢复的 / 连不上 App Store），与付费墙同一说法。
+        .alert(model.restoreFailure?.titleKey ?? "", isPresented: $model.isShowingRestoreFailure, presenting: model.restoreFailure) { _ in
+            Button("common.ok", role: .cancel) {}
+        } message: { failure in
+            Text(failure.messageKey)
+        }
         .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
             SessionEndSheet(summary: summary) { rating in
                 Task { await model.rate(rating) }

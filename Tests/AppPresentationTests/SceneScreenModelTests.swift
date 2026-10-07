@@ -108,6 +108,26 @@ struct SceneScreenModelTests {
         #expect(h.model.panel(at: Self.start) == nil, "没有进行中的会话：没有面板")
     }
 
+    @Test("锁定叠层的恢复购买：连不上 → storeUnavailable；恢复完仍锁定 → restoreFoundNothing；恢复到了 → 没有提示；关掉提示即清")
+    func lockedRestoreOutcomes() async throws {
+        let failing = try Harness(entitlement: .trialExpired(endedAt: Self.start))
+        failing.entitlement.restoreResult = .failure(FakePortError.unscripted)
+        await failing.model.restorePurchases()
+        #expect(failing.model.restoreFailure == .storeUnavailable)
+        failing.model.isShowingRestoreFailure = false
+        #expect(failing.model.restoreFailure == nil)
+
+        let nothing = try Harness(entitlement: .trialExpired(endedAt: Self.start))
+        await nothing.model.restorePurchases()
+        #expect(nothing.model.restoreFailure == .restoreFoundNothing)
+        #expect(nothing.entitlement.calls == ["restorePurchases"])
+
+        let restored = try Harness(entitlement: .trialExpired(endedAt: Self.start))
+        restored.entitlement.onRestore = { restored.entitlement.entitlement = .unlocked }
+        await restored.model.restorePurchases()
+        #expect(restored.model.restoreFailure == nil)
+    }
+
     @Test("未判定时单击、双击都是空操作；画面按访问缓存预判（缓存放行画快照，缓存锁定或没有画线稿）")
     func pendingEntitlementTapsAreNoOps() async throws {
         let h = try Harness(entitlement: nil)

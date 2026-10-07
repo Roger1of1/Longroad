@@ -414,11 +414,30 @@ public final class SceneScreenModel {
     }
 
     /// 锁定叠层的「恢复购买」：结果经权益的转换回调到端口的 `entitlement`，叠层随之消失；失败只记日志。
+    /// 锁定叠层「恢复购买」没恢复到：连不上 App Store（`storeUnavailable`），或恢复完仍锁定（`restoreFoundNothing`）。叠层独占、
+    /// 临时提示行不显示，视图用提示框说（与付费墙同一说法，`PaywallFailure`；阶段 6 收口跟进）。恢复到了为 nil，叠层随权益自己消失。
+    public private(set) var restoreFailure: PaywallFailure?
+
+    /// 提示框的绑定：关掉即清掉。
+    public var isShowingRestoreFailure: Bool {
+        get { restoreFailure != nil }
+        set {
+            if !newValue { restoreFailure = nil }
+        }
+    }
+
     public func restorePurchases() async {
+        restoreFailure = nil
         do {
             try await entitlementPort.restorePurchases()
         } catch {
             logger.error("恢复购买失败：\(String(describing: error), privacy: .public)")
+            restoreFailure = .storeUnavailable
+            return
+        }
+        // 组合根的恢复等转换回调写好权益再返回（T4），此刻的权益就是恢复的结果。
+        if LockPresentation.reason(for: entitlementPort.entitlement) != nil {
+            restoreFailure = .restoreFoundNothing
         }
     }
 
