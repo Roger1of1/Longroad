@@ -37,6 +37,7 @@ struct AlertLayersPage: View {
                 }
             }
         }
+        .accessibilityIdentifier(AccessibilityID.Settings.alertLayersScreen)
         .navigationTitle("settings.alertLayers.title")
         .navigationBarTitleDisplayMode(.inline)
     }

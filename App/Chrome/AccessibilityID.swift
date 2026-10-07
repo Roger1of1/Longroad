@@ -80,11 +80,15 @@ enum AccessibilityID {
         static func ratingFace(_ value: Int) -> String { "focus.ratingFace." + String(value) }
     }
 
+    /// 指向子页的行叫 `…Page`（或子页名本身，如 `alertLayers`、`hardwareChanges`），子页自己的容器叫 `…Screen`（截图巡览与审计的锚点）。
     enum Settings {
         static let aboutSection = "settings.aboutSection"
         static let alertLayers = "settings.alertLayers"
+        static let alertLayersScreen = "settings.alertLayersScreen"
+        static let bodyAgeToggle = "settings.bodyAgeToggle"
         static let crossSourceNotice = "settings.crossSourceNotice"
         static let dataPage = "settings.dataPage"
+        static let dataScreen = "settings.dataScreen"
         static let deleteAllButton = "settings.deleteAllButton"
         static let deleteAllCancel = "settings.deleteAllCancel"
         static let deleteAllConfirm = "settings.deleteAllConfirm"
@@ -95,10 +99,10 @@ enum AccessibilityID {
         static let disconnectButton = "settings.disconnectButton"
         static let doneButton = "settings.doneButton"
         static let experimentToggle = "settings.experimentToggle"
-        static let bodyAgeToggle = "settings.bodyAgeToggle"
         static let exportButton = "settings.exportButton"
         static let exportShare = "settings.exportShare"
         static let hardwareChanges = "settings.hardwareChanges"
+        static let hardwareChangesScreen = "settings.hardwareChangesScreen"
         static let healthSection = "settings.healthSection"
         static let importBackupButton = "settings.importBackupButton"
         static let importJournalButton = "settings.importJournalButton"
@@ -107,15 +111,19 @@ enum AccessibilityID {
         static let nightSource = "settings.nightSource"
         static let notificationPermission = "settings.notificationPermission"
         static let privacyPolicy = "settings.privacyPolicy"
+        static let privacyPolicyScreen = "settings.privacyPolicyScreen"
         static let profileFacts = "settings.profileFacts"
         static let profilePage = "settings.profilePage"
+        static let profileScreen = "settings.profileScreen"
         static let regionPicker = "settings.regionPicker"
+        static let rhythmScreen = "settings.rhythmScreen"
         static let rhythmTable = "settings.rhythmTable"
         static let sceneFocus = "settings.sceneFocus"
         static let screen = "settings.screen"
         static let strainAlertsToggle = "settings.strainAlertsToggle"
         static let version = "settings.version"
         static let whoopPage = "settings.whoopPage"
+        static let whoopScreen = "settings.whoopScreen"
     }
 
     enum Methods {

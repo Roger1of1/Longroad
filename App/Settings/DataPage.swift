@@ -41,6 +41,7 @@ struct DataPage: View {
             diagnosticsSection
             DeleteAllSection(model: deleteAll)
         }
+        .accessibilityIdentifier(AccessibilityID.Settings.dataScreen)
         .navigationTitle("settings.data.title")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $passphraseRequest) { request in

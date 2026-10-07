@@ -4,12 +4,13 @@ import XCTest
 /// 车道重建这些屏时保留它们；各屏自己的元素由车道的 UI 测试核对。
 final class SmokeTests: XCTestCase {
 
-    /// 新装：引导（Task 5 起第一步是价值说明；这里只认引导屏本身）。
+    /// 新装：引导的第一步是价值说明（Task 5 起；收口时从「只认引导屏」收紧到认这一步）。
     @MainActor
     func testFreshLaunchShowsTour() {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.fresh))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.step("tour"), in: app).waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists)
     }
 

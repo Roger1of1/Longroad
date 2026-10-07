@@ -31,6 +31,7 @@ struct PrivacyPolicyPage: View {
                 }
             }
         }
+        .accessibilityIdentifier(AccessibilityID.Settings.privacyPolicyScreen)
         .navigationTitle("settings.privacy.title")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -42,6 +42,7 @@ struct HardwareChangesPage: View {
                 Text("settings.hardwareChanges.recorded")
             }
         }
+        .accessibilityIdentifier(AccessibilityID.Settings.hardwareChangesScreen)
         .navigationTitle("settings.hardwareChanges.title")
         .navigationBarTitleDisplayMode(.inline)
     }

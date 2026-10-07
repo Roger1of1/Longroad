@@ -43,6 +43,7 @@ struct RhythmSettingsScreen: View {
                 Text("settings.rhythm.footer")
             }
         }
+        .accessibilityIdentifier(AccessibilityID.Settings.rhythmScreen)
         .navigationTitle("settings.rhythm.title")
         .navigationBarTitleDisplayMode(.inline)
     }

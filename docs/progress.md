@@ -6,7 +6,7 @@
 
 ## 1. 一句话现状
 
-阶段 1–5、4b 全部合入；阶段 6（灰盒 UI）只合入地基 T1–T3，其余 UI 待 owner 排期（owner 2026-10-02：「做到自身 UI，其他待续」）。
+阶段 1–5、4b 全部合入；阶段 6（灰盒 UI）地基 T1–T3 已合入 main，**T4–T14 全部写完、合入工作分支，待 owner 的 Mac 验证**（2026-10-07，云端；见第 2 节表后的阶段 6 一段）。
 阶段 7（算法与数据，[计划](superpowers/plans/2026-09-25-phase7-algorithms-and-data.md)）与车道 I（只戴 Apple Watch，[计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md)）的
 算法任务**全部做完、合入 main**（2026-10-07）：ModelEngine 2.19.0、ActionEngine 1.2.0、Insights 1.2.0；全部采纳都有预注册、Linux 预览与 macOS 正式回放，
 正式回放与 Linux 预览至今逐数相同。**T28 收口**：终版全量回放第 37 节两组种子硬预算全过（owner 的 Mac 正式确认，与预览逐行相同）、规格附录 A 与实机清单 25–42 已同步、
@@ -46,14 +46,18 @@ Apple PENDING / 修正的测试（T32 缺口 ⑥）也已写、待 Mac 测试。
 | T34 生殖健康读取（车道 I） | I | **已合入 main**（2026-10-02，macOS run #40 绿：`bcd4221`，3257 条测试全过）；**代码已写、待 macOS 测试**（2026-09-26，CI 被 B6 挡着时做的）：HealthKit 三个读项 `contraceptive` / `pregnancy` / `lactation`（受众 `.femaleProfile`）与同名 `HealthCategory`；`HealthQuerying.reproductiveStatusSamples`（缺省空，替身不用改）→ 纯函数 `HealthKitSource.reproductiveIntervals`（结束不早于此刻或零长 = 进行中、重叠都留、认不出的避孕方式按「没写方式」）→ `HealthKitSource.reproductiveStatus(from:to:)`；app：`HealthAuthorizing` 加 `sex` 与 `additionsRequested(sex:)`，读到女性档案后在 `appBecameActive` 里前台补申请一次（`requestProfileAdditionsOnce`）；`ReproductiveStatusWiring` 请求过才 `.available`，否则 `.unavailable`；用途说明两种语言各加一句。隐私：降级 `menstrual.gatedByStatus` 的 reason 不再写门控种类（事件表随导出走），诊断报告不数这条降级。**只在月经锚定规则下生效**（`ReproductiveStatusWiring.isActive`）：生产仍 `.legacy` 时不申请、不读，引擎输出逐位不变（旧规则用不到区间；读了还会让检查点核对永远对不上）；T12 采纳的那次改动里自动生效。实地核对见 `docs/field-validation.md` 第 20 节（进行中的因素在 HealthKit 里怎么存是按文档推断的）。下一步：测试绿后与 T21 一起合入 main；然后写 T12 的新预注册（Q1–Q4） | `claude/gifted-ride-wodtmy` | 计划车道 I T34；裁定 R-P7-I4 |
 | T28 收口 | — | **数值与文档已收口（2026-10-07）**：owner 在自己的 Mac 上跑 `tools/mac-close-out.sh`（macOS 15.7.7、Xcode 26.3，工作分支 `fdca748`）——**3302 条测试全过**（含下文三个待测的小修复），**第 37 / 37h / 37a / 37ah 节正式回放与 Linux 预览逐行相同**（只差输出路径与 Insights 版本标题），两组种子硬预算全过、Apple 按性别全过；工作分支随之 `merge:` 合入 main。**剩**：十二周端到端测试（`Phase7EndToEndTests`，6 条，只能在 macOS 上编，下一次 Mac 轮次）。以下是此前的记录。执行口径已提交（R-P7-H12，计划 T28「执行口径」，先于任何 T28 回放）；实验室 `--final` 已写（配 full / holdout 写第 37 节、全表前加 37.Ω 硬预算逐条勾对第 16 节现行；配 apple / apple-holdout 写 37a. / 37ah.），`FinalReplayTests`。**Linux 预览（非正式，`docs/replay-previews-linux.md` 第 37 节摘要）：终版引擎两组种子硬预算全过**（红色 2.40 / 2.63、感染检出 67.9% / 66.7% 对现行 66.0% / 67.9%、推送 4.91 / 5.20、长期 0.45 / 0.54、行为 2.21 / 2.20、possible 11.1 / 12.0；Apple 按性别全过）。**规格附录 A 已同步**（2026-10-02，两份计划的附录 A 逐条）：先派子代理逐条审计（25 行里 10 行已同步、8 行部分、7 行缺），再逐节改规格——4.1 / 4.2 加 Apple 单持（来源另成一张表、不加列：其余行两种用户相同；删除的来源改为「双持时」，单持时腕温是皮温、SDNN 只进 SWC 带）、步行心率与零步心率两行按采纳结果；4.3 / 4.4 Apple 周期、PENDING、跨源检查对单持不做；5.1 / 7.1 T12 两次都不采纳；5.2 CLOCK_SHIFT、FEELING_UNWELL、ALTITUDE 未采纳；5.3 Apple 回归块（2.14.0 两列 → 2.19.0 三列）；5.5 SDNN 下限 0.20；5.6 慢波一条只对 WHOOP；5.7 Apple 校准夜与换表自动检测；6.4 Apple 年龄口径（`dataNotes` 待定）；7.1 T11 版本 2.14.0 → 2.15.0、R0 加 CLOCK_SHIFT、门的变体都没采纳、终版预览数、「有点不对劲」三级；7.2 T17 保留 C0、T18 两个心肺通道；7.4 身体不适不推、心肺走高走低、T21 与推送对齐、T25 q 0.05；8.2 / 8.3 / 8.5 A / C 新采纳口径与措辞、Apple 的睡眠需求与负荷、W 新来源；10.1 显示档、置信、粘性与修订；10.3 E 分两类、κ·D、四维校准、≥ 30 条、记分卡；10.4 HR_base 回退来源无关；10.6 线稿态表加 haze 列与 T36 一行、HRV 质量；「三态」→ 四态（第 2、10.6、14、15、16 节）；13 / 14 / 15 / 16 / 17 / 18 节相应各行，16 节加第 22–24 条（Apple 测量无对照、心肺 MDC / MCID 是裁定值、CLOCK_SHIFT 证据弱）。**同步时查到的缺口**：Apple 单持的临时结算，字幕行仍写「等待 WHOOP 打分」——**已改、待 macOS 测试**（工作分支，2026-10-02）：`SubtitleComposer` 加 `appleNight`（缺省 false，WHOOP 逐字不变），`aw-` 周期的等待打分说「等待昨晚的数据 / Waiting on sleep data」（`AppCoreConstants.Subtitle.awaitingNightData`，进目录、过禁用表与字幕宽度测试），`SceneService` 按结算的周期号判；`hasSystemState`（R-A26）不变。测试加在 `AppCopyLanguageTests`、`SceneServiceTests`。**实机清单第 25–42 项已写**（2026-10-02，`docs/field-validation.md`，两份计划第 10 节的表按采纳结果改写：没采纳的只记旁证）。写时查到 **lr-inspect 的缺口**：① 只戴 Apple Watch 的库，重放用的档案丢了夜间来源与负荷用法（`InspectAnalysis.resolveProfile` 只取性别、年龄、训练、周期长——按 WHOOP 布局重放），建行也没带自动检测的换表（只用登记的 WHOOP 更换）——**已改、待 macOS 测试**（2026-10-02）：档案的夜间来源取快照的、没有快照看最新周期是否 `aw-`，负荷用法按 `UserProfileBuilder` 的规则；`InspectDataset.appleNights`（读 `appleNight` 原始观测）→ `InspectAnalysis.hardwareChanges` = 登记 ∪ `AppleNightAssembler.deviceChanges`（与 `HardwareChanges.all` 同一口径，第 12 节的序列也用它），报告头多一行「Apple 换表」；测试 `SectionLogicTests.profileKeepsNightSource`。（Apple 夜本身经结算与回填按 WHOOP 形状进了周期表，覆盖网格与重放一直看得到——起初以为看不到，核对后更正。）车道 I 计划第 2 节的「Apple 夜间来源」专节仍没做；② 第 12 节没有「有点不对劲」三级的天数（计划 T21 写了）——**已补、待 macOS 测试**（`DataProductSection.offSignalBlock`：三级天数、possible 每月天数、首要通道、likely 对不上红事件期的天、标了身体不适的天；测试 `offSignalCounts`）；③ 没有实验提示的按臂应答率（实机第 32 项）。都在 InspectCore（依赖 Storage，只能在 macOS 上编），清单里先写了替代的看法。**下一步**：macOS 正式回放（main `11b3feb`，`--final` 四段）因 B6 复发没跑成（run #53 两次没分到 runner），恢复后重派、拼回第 37 节；十二周端到端（`Phase7EndToEndTests`，AppCore，macOS） | `claude/gifted-ride-wodtmy` | 回放要含 Apple 单持人群 |
 
-阶段 6 剩余 T4–T14（付费墙、引导、设置、场景屏、专注 UI、组件、方法页、本地化收口）**进行中（云端，2026-10-07 起；owner：「一次做一个大的……做完全部只剩人工」）**：
+阶段 6 剩余 T4–T14（付费墙、引导、设置、场景屏、专注 UI、组件、方法页、本地化收口）**全部写完、合入工作分支，待 owner 的 Mac 验证**（云端，2026-10-07；owner：「一次做一个大的……做完全部只剩人工」）：
 先提交了车道 I 之后的调整（计划附录 C，裁定 R-P6-34…38：引导的连接步可选 Apple Watch、设置里换夜间来源、来源中立的字、Q4 作废、`WhoopConnectionPort.nightSource`；
-组合根 `updateProfileSettings` 在换来源时即时重算、记换来源、补申请夜间读项，`23635bd`）。波次 1 五条车道并行（各自 worktree）：T4 付费墙、T6 设置外壳与连接、T9 场景屏、T11 组件、T12 方法页；
-之后波次 2：T5 引导、T7 通知与画面、T10 专注；波次 3：T8 数据与删除；再 T13、T14。云端编不了 app 与 `AppPresentation`，每条车道过 `swiftc -parse` 与 `strings.py check`，
-合并后交 owner 的 Mac 跑 `tools/mac-close-out.sh --skip-replay --ui-tests`（脚本新加 `--ui-tests`：模拟器跑 `LongroadUITests`，含编 app；app 警告条数写进提交信息）。
-**已合入工作分支（待 Mac 测试）**：T11 组件锁定与语言（车道 D）、T12 方法页与实验四态（车道 E）、T6 设置外壳 / 连接（含夜间数据来源二选一）/ 档案（车道 B）、
-T4 付费墙 / 锁定叠层 / 恢复购买（车道 A，3.1.1 四项披露核过）。**进行中**：T9 场景屏（车道 C）、T5 引导（含 Apple Watch 路径）、T7 通知 / 画面与专注 / 关于（含 app 内隐私政策页与 `docs/privacy-policy.md`）。
-收口要处理的跟进项（T13 / T14）：锁定时 Siri 回话、`\.locale` 注入丢了系统 24 小时制、周报与方法页「可能反效果」说法不一、跨源「偏移不寻常」要不要在设置里提示（owner 定）。
+组合根 `updateProfileSettings` 在换来源时即时重算、记换来源、补申请夜间读项，`23635bd`）。车道在各自 worktree 里写、控制者看 diff 后 `merge:` 合入：
+T4 付费墙 / 锁定叠层 / 恢复购买（3.1.1 四项披露核过）、T5 引导八步（含 Apple Watch 路径）、T6 设置外壳 / 连接（夜间数据二选一）/ 档案与换设备日期、
+T7 通知两层 / 画面与专注 / 关于（app 内隐私政策页与 `docs/privacy-policy.md`、语言行）、T8 数据与删除（备份、导入、诊断先预览后分享、删除全部回到引导）、
+T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 UI（会话面板、结束弹层、走动段自评三个入口、Live Activity 按钮）、T11 组件锁定与语言、T12 方法页与实验四态。
+**T13**：旧字面量清单清空后删掉（守门不再有豁免）；截图巡览 `ScreenshotTourTests`（28 站 × en / zh-Hans；全矩阵加伪语言、深色、AX3 用 `TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1`），
+截图由 `mac-close-out.sh --ui-tests` 导到 Mac 的 `/tmp/longroad-close-out/screenshots`（`tools/name-screenshots.py` 改名，不提交）；无障碍审计 `AccessibilityAuditTests`（八个屏；
+豁免只有占位美术的对比度，场景屏不跑 Dynamic Type 一项——叠层封顶 AX2）；设置各子页加页级标识符；实机清单第 43–49 项。**T14**：自查结果写在计划末尾「实施记录」（grep 规则全过；
+冒烟与删除流程收紧到认价值说明一步；UI 测试共 21 条）；跟进项（Siri 锁定回话、`\.locale` 保留 24 小时制、「可能反效果」统一、删不干净的提示、身体年龄开关、恢复购买失败提示、
+胶囊直达子页）都已处理。云端编不了 app 与 `AppPresentation`：**第一次 Mac 轮次多半有编译错误**，按推回的提交信息修、再跑一次，绿了以 `merge:` 合入 main。
+留给 owner 定的：跨源「偏移不寻常」要不要在设置里提示（现在只在 shifted 时提示）；B4。
 
 ## 3. 2026-09-26 owner 裁定（车道 I 与跨任务）
 
@@ -89,7 +93,11 @@ T4 付费墙 / 锁定叠层 / 恢复购买（车道 A，3.1.1 四项披露核过
 
 ## 5. 下一步（按顺序）
 
-0. **当前（2026-10-07，阶段 7 数值收口之后）**：工作分支已合入 main（第 37 节正式回放与 3302 条测试在 owner 的 Mac 上过，见 T28 行）。GitHub 的 macOS runner 仍起不来（B6，
+0. **现在（2026-10-07 晚，阶段 6 T4–T14 写完之后）**：owner 在 Mac 上 `cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`
+   （`swift test` + 编 app 与 widget + 21 条 UI 测试 + 截图；约 30–40 分钟），跑完回云端说「跑完了」。这一轮同时验证下面 ⑤ 的非 UI 技术端（同一个工作分支）。
+   云端接着按推回的提交信息修编译错误与失败（再跑一轮），全绿后 `merge:` 合入 main。之后只剩人工：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）、隐私政策托管并填
+   `AppCoreConstants.Links.privacyPolicy`、App Store Connect（`docs/app-store-submission.md`）、B4、实机清单（第 43–49 项等）、演示视频、上架截图。
+   **此前（2026-10-07，阶段 7 数值收口之后）**：工作分支已合入 main（第 37 节正式回放与 3302 条测试在 owner 的 Mac 上过，见 T28 行）。GitHub 的 macOS runner 仍起不来（B6，
    10-02 起；10-07 第四次重跑 run #53 仍没分到 runner），**macOS 验证一律改用 owner 的 Mac**：owner 在 `~/Longroad` 里 `git pull` 后跑 `caffeinate -i tools/mac-close-out.sh`
   （要回放时照旧；只要测试加 `--skip-replay`，要编 app 加 `--with-app`），结果推回工作分支、测试摘要在提交信息里。owner 的 Mac：Mac mini、macOS 15.7、Xcode 26.3、gh 已登录 Roger1of1。
    剩下的非 UI 工作（都要在 Mac 上验证）：

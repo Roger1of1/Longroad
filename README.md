@@ -19,7 +19,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `LongroadKit`：
 16 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`，阶段 7 起再多一个只进 app 的数据产品包 `Insights`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-测试共 3,300 个（macOS run #52，2026-10-02；默认快速套件，完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
+测试共 3,300 个（macOS run #52，2026-10-02；默认快速套件，完整规模的慢测试在全量模式里跑，见「测试」），另有 21 条 XCUITest（`LongroadUITests`：冒烟、关键流程、截图巡览、无障碍审计）。
 **阶段 7 地基**（算法与数据，[计划](docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md) Task 1–3，分支 `p7-foundation`）：回放实验室换成阶段 7 人群
 （Bull 2019 水平的周期变异、激素避孕与宫内节育器、晚登记与漏登的逐日锚点、夏令时、晚间咖啡因与晚锻炼、白天零步心率；新场景高原行与 WHOOP 读数阶跃），
 V₀ 引擎（2.11.0，未改）在它上面的「现行」与新表（SRI 漏戴、按相位分表、高原与夏令时、白天心率与跨源、急性诊断、行为与心肺真值）在回放报告第 16 节，
@@ -227,7 +227,8 @@ DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 4.5 分
 - 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条（debug 构建约 5 分钟）。
 - macOS 上的 debug 构建以 `-O` 编 `ModelEngine`（`Package.swift` 里有缘由），引擎的长序列性质测试因此不必门控；iOS 上的 app 构建不受影响。
 - 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `LongroadKit-Package` scheme 的 test 段列着全部 18 个测试 target。
-- **UI 测试**（阶段 6，`UITests/`，XCUITest：3 条冒烟 + 付费墙与恢复、引导两条路、专注与自评、删除全部回到引导等关键流程）：app 以 `-DVUITest <场景>`（`fresh` / `lockedExpired` / `unlocked` /
+- **UI 测试**（阶段 6，`UITests/`，XCUITest：3 条冒烟 + 付费墙与恢复、引导两条路、专注与自评、删除全部回到引导等关键流程 + 截图巡览 `ScreenshotTourTests`（28 站 × en / zh-Hans；
+  `TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1` 加伪语言、深色、AX3）+ 无障碍审计 `AccessibilityAuditTests`（八个屏，英文全部审计类型 + 伪语言查截断））：app 以 `-DVUITest <场景>`（`fresh` / `lockedExpired` / `unlocked` /
   `unlockedWithHistory`）启动 DEBUG 专用组合——临时库、易失的 defaults 域、内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权，
   不碰 App Group 真数据与真钥匙串；只按 `AccessibilityID` 定位。发布构建里不许有这套工装：`tools/check-release-harness.sh`。
 
@@ -240,4 +241,5 @@ tools/check-release-harness.sh                # Release 构建里找不到 DVUIT
 
 - **在 owner 的 Mac 上一次跑完**（GitHub 的 macOS runner 起不来时的替代，`docs/progress.md` B6）：`caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`
   ——`swift test`、编 app 与 widget（警告条数）、模拟器跑 `LongroadUITests`，结果写进推回工作分支的提交信息（失败行、编译错误、警告各取前若干条）；
+  巡览的截图导到 `/tmp/longroad-close-out/screenshots`（`tools/name-screenshots.py` 按 `<屏>_<语言>_<深浅>_<字号>` 改名，只留在本机）；
   要回放时去掉 `--skip-replay`。

@@ -61,6 +61,7 @@ struct ProfileSettingsPage: View {
                 Text("settings.hardwareChanges.linkFooter")
             }
         }
+        .accessibilityIdentifier(AccessibilityID.Settings.profileScreen)
         .navigationTitle("settings.you.title")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

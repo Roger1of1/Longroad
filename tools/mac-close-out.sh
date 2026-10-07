@@ -6,6 +6,7 @@
 # 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--ui-tests] [--skip-tests] [--skip-replay]
 #   --with-app     另编 app 与 widget（要 brew 装 xcodegen；与 CI 的 test-and-app 同一步）；警告条数也写进提交信息（阶段 6 要求零警告）
 #   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests，阶段 6 的关键流程与冒烟；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
+#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，截图导到 /tmp/longroad-close-out/screenshots
 # 要求：macOS + Xcode 26（Swift 6.2）。测试约 5 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
 # 只写 docs/replay-results.md 与 .build/；日志放在 /tmp/longroad-close-out/。报告只有合成人群的数字，不含任何个人健康数据。
 # 整个脚本包在 { … } 里：bash 先读完再执行——下面的 git pull 若改了本文件，不会读到半新半旧的内容。
@@ -97,13 +98,25 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
     SIM_NAME=$(xcrun simctl list devices available | sed -nE 's/^ +(iPhone[^(]*[^ (]) +\(.*/\1/p' | head -1)
   fi
   echo "== UI 测试（模拟器 ${SIM_NAME}，日志 ${LOG_DIR}/ui-tests.log）"
+  RESULT_BUNDLE="${LOG_DIR}/ui-tests.xcresult"
+  SCREENSHOT_DIR="${LOG_DIR}/screenshots"
+  rm -rf "${RESULT_BUNDLE}" "${SCREENSHOT_DIR}"
   set +e
   xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
-    -only-testing:LongroadUITests >"${LOG_DIR}/ui-tests.log" 2>&1
+    -only-testing:LongroadUITests -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
   set -e
   UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="没找到 TEST 结果行（可能没编过）"
-  UI_FAILURES=$(grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" | sort -u | head -40 || true)
+  # 无障碍审计的问题也是失败行（阶段 6 Task 13），条数可能多：留 80 行。
+  UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | head -80)
+  # 截图巡览的附件导出成文件、按附件名改名（`<屏>_<语言>_<深浅>_<字号>`）；只留在本机，不提交。导不出来不影响其余步骤。
+  if [ -d "${RESULT_BUNDLE}" ]; then
+    mkdir -p "${SCREENSHOT_DIR}"
+    xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
+    python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
+    SCREENSHOT_COUNT=$(find "${SCREENSHOT_DIR}" -name '*.png' | wc -l | tr -d ' ')
+    UI_SUMMARY="${UI_SUMMARY}；截图 ${SCREENSHOT_COUNT} 张在 ${SCREENSHOT_DIR}"
+  fi
 fi
 
 if [ "${RUN_REPLAY}" = 1 ]; then

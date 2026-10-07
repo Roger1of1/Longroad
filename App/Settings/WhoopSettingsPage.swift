@@ -56,6 +56,7 @@ struct WhoopSettingsPage: View {
                 }
             }
         }
+        .accessibilityIdentifier(AccessibilityID.Settings.whoopScreen)
         .navigationTitle("settings.whoop.title")
         .navigationBarTitleDisplayMode(.inline)
     }
