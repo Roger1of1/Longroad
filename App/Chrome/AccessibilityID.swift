@@ -85,6 +85,7 @@ enum AccessibilityID {
         static let diagnosticsPreview = "settings.diagnosticsPreview"
         static let disconnectButton = "settings.disconnectButton"
         static let doneButton = "settings.doneButton"
+        static let experimentToggle = "settings.experimentToggle"
         static let exportButton = "settings.exportButton"
         static let hardwareChanges = "settings.hardwareChanges"
         static let healthSection = "settings.healthSection"
@@ -98,8 +99,10 @@ enum AccessibilityID {
         static let profileFacts = "settings.profileFacts"
         static let profilePage = "settings.profilePage"
         static let regionPicker = "settings.regionPicker"
+        static let rhythmTable = "settings.rhythmTable"
         static let sceneFocus = "settings.sceneFocus"
         static let screen = "settings.screen"
+        static let strainAlertsToggle = "settings.strainAlertsToggle"
         static let version = "settings.version"
         static let whoopPage = "settings.whoopPage"
     }

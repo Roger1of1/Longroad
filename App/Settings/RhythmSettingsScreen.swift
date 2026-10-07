@@ -1,61 +1,65 @@
-import AppCore
+import AppPresentation
 import FocusSession
 import SceneEngine
 import SceneRendering
 import SwiftUI
 import VitalsCore
 
-/// 走动节奏表（规格 10.5 节奏表「可在设置页改」）：按今晨坡度四格，读段与走动段各一个步进器；没改的格用规格默认。
-/// 分钟数是动作参数，不是度量（规格 10.6「无数字原则」的定义），设置页可以写数字。
+/// 走动节奏表（规格 10.5 节奏表「可在设置页改」；阶段 6 Task 7 字换键、逻辑经 `RhythmTableModel`）：按今晨坡度四格，读段与走动段各一个
+/// 步进器；没改的格显示规格默认，改过的格多一个「Restore Default」。分钟数是动作参数，不是度量（规格 10.6「无数字原则」的定义），设置页
+/// 可以写数字。每格的标题是坡度词（`SceneVocabulary.slopeWord`，后端词汇，按 app 的文案语言渲染）。
 struct RhythmSettingsScreen: View {
-    let environment: AppEnvironment
+    @State private var model: RhythmTableModel
 
-    /// 坡度从平到陡（与规格 10.5 表同序）。
-    private static let tiers: [StatusTier] = [.go, .steady, .care, .recover]
+    init(model: RhythmTableModel) {
+        _model = State(initialValue: model)
+    }
 
     var body: some View {
         Form {
-            ForEach(Self.tiers, id: \.self) { tier in
+            ForEach(RhythmTableModel.tiers, id: \.self) { tier in
                 Section {
-                    Stepper(value: minutes(tier, reading: true), in: AppCoreConstants.Settings.readingMinutesRange, step: 5) {
-                        LabeledContent("读段") {
-                            Text("\(Text(rhythm(tier).readingMinutes, format: .number)) 分钟")
+                    Stepper(value: readingMinutes(tier), in: model.readingRange, step: model.readingStep) {
+                        LabeledContent("settings.rhythm.reading") {
+                            Text("settings.rhythm.minutes \(model.rhythm(for: tier).readingMinutes)")
                         }
                     }
-                    Stepper(value: minutes(tier, reading: false), in: AppCoreConstants.Settings.walkingMinutesRange) {
-                        LabeledContent("走动段") {
-                            Text("\(Text(rhythm(tier).walkingMinutes, format: .number)) 分钟")
+                    Stepper(value: walkingMinutes(tier), in: model.walkingRange) {
+                        LabeledContent("settings.rhythm.walking") {
+                            Text("settings.rhythm.minutes \(model.rhythm(for: tier).walkingMinutes)")
                         }
                     }
-                    if environment.preferences.rhythmOverrides[tier] != nil {
-                        Button("恢复默认") {
-                            environment.updatePreferences { $0.rhythmOverrides[tier] = nil }
+                    if model.isOverridden(tier) {
+                        Button("settings.rhythm.reset") {
+                            model.resetToDefault(tier)
                         }
                     }
                 } header: {
-                    Text(SceneVocabulary.slopeWord(SlopeTier(tier: tier), language: AppLanguage.current))
+                    Text(verbatim: SceneVocabulary.slopeWord(SlopeTier(tier: tier), language: AppLanguage.current))
                 }
             }
+            Section {
+            } footer: {
+                Text("settings.rhythm.footer")
+            }
         }
-        .navigationTitle("走动节奏表")
+        .navigationTitle("settings.rhythm.title")
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func rhythm(_ tier: StatusTier) -> Rhythm {
-        environment.preferences.rhythmOverrides.rhythm(for: tier)
+    private func readingMinutes(_ tier: StatusTier) -> Binding<Int> {
+        Binding {
+            model.rhythm(for: tier).readingMinutes
+        } set: { minutes in
+            model.setReadingMinutes(minutes, for: tier)
+        }
     }
 
-    /// 读段（`reading == true`）或走动段的分钟数绑定；改一格只改那一格的那一段，另一段沿用当前值（覆盖或默认）。
-    private func minutes(_ tier: StatusTier, reading: Bool) -> Binding<Int> {
+    private func walkingMinutes(_ tier: StatusTier) -> Binding<Int> {
         Binding {
-            let current = rhythm(tier)
-            return reading ? current.readingMinutes : current.walkingMinutes
-        } set: { value in
-            let current = rhythm(tier)
-            let updated = reading
-                ? Rhythm(readingMinutes: max(1, value), walkingMinutes: current.walkingMinutes)
-                : Rhythm(readingMinutes: current.readingMinutes, walkingMinutes: max(1, value))
-            environment.updatePreferences { $0.rhythmOverrides[tier] = updated }
+            model.rhythm(for: tier).walkingMinutes
+        } set: { minutes in
+            model.setWalkingMinutes(minutes, for: tier)
         }
     }
 }
