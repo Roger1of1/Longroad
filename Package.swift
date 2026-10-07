@@ -138,12 +138,14 @@ let package = Package(
         // 不 import SwiftUI / UIKit / HealthKit / StoreKit / ActivityKit / WidgetKit / UserNotifications。widget 不链接它。
         .target(
             name: "AppPresentation",
-            dependencies: ["AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore"]
+            // 阶段 6 T5：连接结果的映射要认 `WhoopError`（WhoopClient），显式声明，不靠 AppCore → Ingestion 的传递可见。
+            dependencies: ["AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient"]
         ),
         .testTarget(
             name: "AppPresentationTests",
             dependencies: [
-                "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "TestSupport",
+                "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient",
+                "TestSupport",
             ]
         ),
         // Mac 端真实数据核对（lr-inspect）：把手机上拷下来的库只读打开、在真实历史上跑引擎、出 Markdown 核对报告。

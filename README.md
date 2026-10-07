@@ -206,8 +206,8 @@ rm -rf <那个目录> report.md
   App Intents 的英文句子键（阶段 5）照旧。根视图注入 `\.locale`（语言取 `CopyLanguage`、地区取设备地区），两套字同一种语言。
 - 目录只经 `tools/strings.py` 改：`add <键> --en … --zh …`、`remove`、`format`（Xcode 的写法，幂等）、`check`（与测试同规则的快速版）、
   `selftest`。守门测试在 `VitalsCoreTests`（`UIStringCatalogTests`、`XcodeCatalogTests`）：两种语言齐全、占位符成对、没有死键、禁用词、
-  无数字区域、源码里的本地化字面量都是语义键、界面字面量无中文（调试页、注释、`#Preview`、日志除外）。尚未重建的旧文件列在
-  `tools/ui-strings-legacy.txt`（棘轮：重建一个删一行，收口时为空）。
+  无数字区域、源码里的本地化字面量都是语义键、界面字面量无中文（调试页、注释、`#Preview`、日志除外）。
+  阶段 6 期间的棘轮清单 `tools/ui-strings-legacy.txt` 在收口时已清空删除，此后源码守门没有豁免（`UIStringCatalogTests.legacyListRemoved`）。
 - 并行车道合并目录走合并驱动（`.gitattributes` 已声明），每个克隆配置一次（worktree 共用仓库配置）：
 
 ```sh
