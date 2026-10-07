@@ -107,8 +107,8 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
   set -e
   UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="没找到 TEST 结果行（可能没编过）"
-  # 无障碍审计的问题也是失败行（阶段 6 Task 13），条数可能多：留 80 行。
-  UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | head -80)
+  # 无障碍审计的问题也是失败行（阶段 6 Task 13；每条带元素），条数可能多：留 200 行。
+  UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | head -200)
   # 截图巡览的附件导出成文件、按附件名改名（`<屏>_<语言>_<深浅>_<字号>`）；只留在本机，不提交。导不出来不影响其余步骤。
   if [ -d "${RESULT_BUNDLE}" ]; then
     mkdir -p "${SCREENSHOT_DIR}"
@@ -164,7 +164,7 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
   fi
   if [ -n "${UI_FAILURES}" ]; then
     echo
-    echo "UI 测试失败的行（前 40）："
+    echo "UI 测试失败的行（前 200）："
     echo "${UI_FAILURES}"
   fi
   echo

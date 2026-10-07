@@ -20,9 +20,13 @@ final class ScreenshotTourTests: XCTestCase {
         let name = stop.name + "_" + variant.suffix
         let app = AppLaunch.launch(variant.scenario(for: stop))
         defer { app.terminate() }
+        if !stop.taps.isEmpty, !AppLaunch.element(stop.tapRoot, in: app).waitForExistence(timeout: AppLaunch.timeout) {
+            XCTFail("\(name)：没打开（等不到 \(stop.tapRoot)）")
+            return
+        }
         for identifier in stop.taps {
-            let row = AppLaunch.element(identifier, in: app)
-            guard row.waitForExistence(timeout: AppLaunch.timeout), AppLaunch.reveal(identifier, in: app).isHittable else {
+            let row = AppLaunch.reveal(identifier, in: app)
+            guard row.exists, row.isHittable else {
                 XCTFail("\(name)：找不到要点的行 \(identifier)")
                 return
             }

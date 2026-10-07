@@ -15,6 +15,8 @@ enum ScreenshotTour {
         var step: String?
         /// 设置根上依次点开的行（每个先滑到可点）。
         var taps: [String] = []
+        /// 点行之前先等它出现：表单的行是懒加载的，屏外的行要滑过去才进无障碍树，不能干等行本身。
+        var tapRoot: String = AccessibilityID.Settings.screen
         /// 这一站打开了的标志（屏级标识符）。
         let anchor: String
     }

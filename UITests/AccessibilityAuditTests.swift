@@ -59,21 +59,42 @@ final class AccessibilityAuditTests: XCTestCase {
         var english = scenario
         english.language = "en"
         let types: XCUIAccessibilityAuditType = sceneScreen ? XCUIAccessibilityAuditType.all.subtracting(.dynamicType) : .all
-        try run(english, anchor: anchor, types: types)
+        try run(english, pass: "en", anchor: anchor, types: types)
 
         var pseudo = english
         pseudo.extraArguments = ["-NSDoubleLocalizedStrings", "YES"]
-        try run(pseudo, anchor: anchor, types: .textClipped)
+        try run(pseudo, pass: "pseudo", anchor: anchor, types: .textClipped)
     }
 
+    /// 每个问题记一条失败，写清是哪个元素（审计自带的失败只有问题类型——收口脚本把失败行带回云端，要能据此改）。
     @MainActor
-    private func run(_ scenario: LaunchScenario, anchor: String, types: XCUIAccessibilityAuditType) throws {
+    private func run(_ scenario: LaunchScenario, pass: String, anchor: String, types: XCUIAccessibilityAuditType) throws {
         let app = AppLaunch.launch(scenario)
         defer { app.terminate() }
         XCTAssertTrue(AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "屏没打开：\(anchor)")
         AppLaunch.settle()
+        var findings: [String] = []
         try app.performAccessibilityAudit(for: types) { issue in
-            issue.auditType == .contrast && Self.placeholderArt.contains(issue.element?.identifier ?? "")
+            if issue.auditType == .contrast, Self.placeholderArt.contains(issue.element?.identifier ?? "") { return true }
+            findings.append(Self.describe(issue))
+            return true
         }
+        for finding in findings {
+            XCTFail("[\(pass)] " + finding)
+        }
+    }
+
+    /// 问题 + 元素（类型的 rawValue、标识符、旁白标签、位置与大小）+ 审计的详细说明，一行。
+    @MainActor
+    private static func describe(_ issue: XCUIAccessibilityAuditIssue) -> String {
+        var line = issue.compactDescription
+        if let element = issue.element {
+            let frame = element.frame
+            line += "｜type=\(element.elementType.rawValue) id=\(element.identifier) label=\"\(element.label)\""
+            line += " frame=(\(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))×\(Int(frame.height)))"
+        } else {
+            line += "｜（没有元素）"
+        }
+        return line + "｜" + issue.detailedDescription.replacingOccurrences(of: "\n", with: " ")
     }
 }
