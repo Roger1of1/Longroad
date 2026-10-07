@@ -114,7 +114,7 @@ struct SceneChromeTests {
         #expect(!SceneChromeState.locked(.refunded).admitsInteraction)
         // 放行的两种不锁。
         #expect(!SceneChrome.resolve(Self.inputs(entitlement: .unlocked)).isLocked)
-        #expect(!SceneChrome.resolve(Self.inputs(entitlement: .trialActive(until: Self.now.addingTimeInterval(86_400 * 5)))).isLocked)
+        #expect(!SceneChrome.resolve(Self.inputs(entitlement: .trialActive(until: Self.now.addingTimeInterval(86_400.0 * 5)))).isLocked)
     }
 
     @Test("待开始 > 提示 > 设置 > 试用将尽 > 首跑 > 字幕 > 空，逐对表驱动")

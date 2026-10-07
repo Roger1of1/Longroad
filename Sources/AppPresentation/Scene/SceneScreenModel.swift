@@ -459,11 +459,12 @@ public final class SceneScreenModel {
 
     private func show(_ notice: SceneNotice) {
         shownNotice = notice
-        noticeUntil = clock().addingTimeInterval(Self.noticeDuration)
+        let duration = Self.noticeDuration
+        noticeUntil = clock().addingTimeInterval(duration)
         noticeTask?.cancel()
         let sleep = self.sleep
         noticeTask = Task { [weak self] in
-            await sleep(Self.noticeDuration)
+            await sleep(duration)
             guard !Task.isCancelled else { return }
             self?.shownNotice = nil
             self?.noticeUntil = nil
