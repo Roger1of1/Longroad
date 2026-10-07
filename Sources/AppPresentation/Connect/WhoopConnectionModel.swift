@@ -16,8 +16,8 @@ import WhoopClient
 ///   存凭据抛错 → 凭据没存上；其余 → 失败；成功 → 已连接。
 /// - 端口调用进行中（存凭据、授权）重复点按不再调用端口。
 ///
-/// 依赖说明：映射要认 `WhoopError`，这里 `import WhoopClient`——它不在 `AppPresentation` 的直接依赖里，是经 AppCore → Ingestion 传递可见的
-///（阶段 6 计划 Task 5 的 Consumes 列了 `WhoopError`）。
+/// 依赖说明：映射要认 `WhoopError`，这里 `import WhoopClient`——`Package.swift` 里 `AppPresentation` 显式依赖它（收口时加上，不靠 AppCore → Ingestion 的传递可见；
+/// 阶段 6 计划 Task 5 的 Consumes 列了 `WhoopError`）。
 @Observable @MainActor
 public final class WhoopConnectionModel {
 

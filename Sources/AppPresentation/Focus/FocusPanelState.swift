@@ -24,8 +24,8 @@ public struct FocusPanelState: Sendable, Equatable {
         guard let progress = SessionProgress.current(of: session, at: date) else { return nil }
         return FocusPanelState(
             progress: progress,
-            bucket: ProgressBucket.bucket(fraction: fraction(of: progress.interval, at: date)),
-            segmentRating: segmentRating(session: session, at: date)
+            bucket: ProgressBucket.bucket(fraction: Self.fraction(of: progress.interval, at: date)),
+            segmentRating: Self.segmentRating(session: session, at: date)
         )
     }
 

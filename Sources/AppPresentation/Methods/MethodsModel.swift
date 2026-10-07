@@ -37,7 +37,8 @@ public final class MethodsModel {
     public init(port: any ExperimentStatusPort, language: CopyLanguage) {
         self.port = port
         self.language = language
-        items = Self.items(for: MethodsContent.sections)
+        // 初始化完成之前不碰 `Self`（类的 `Self` 要经 `self` 取动态类型）。
+        items = MethodsModel.items(for: MethodsContent.sections)
     }
 
     /// 正文各节的顺序，实验一节插在 `experimentPower` 之后；没有那一节时放在最后（纯函数，`MethodsContent` 以外的输入只给测试用）。
