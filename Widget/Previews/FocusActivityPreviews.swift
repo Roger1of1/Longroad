@@ -23,7 +23,7 @@ private enum PreviewContents {
     )
     static let ended = LiveActivityContent(
         current: nil, next: nil, staleDate: nil, posture: FocusConstants.Posture.standing,
-        isEnded: true, costSentence: "坐了 95 分钟，心率略高，起身后落得快", awaitingRating: true, upcomingWeather: []
+        isEnded: true, costSentence: "Sat 95 min, HR a bit high, fast drop after walks", awaitingRating: true, upcomingWeather: []
     )
 }
 

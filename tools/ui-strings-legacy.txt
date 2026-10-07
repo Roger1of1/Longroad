@@ -33,7 +33,3 @@ App/Settings/RhythmSettingsScreen.swift
 App/Settings/SceneFocusSection.swift
 App/Settings/SettingsScreen.swift
 App/Settings/WhoopConnectionSection.swift
-
-# Widget/Previews（预览夹具里的样例句；车道 D：T11 改组件预览，T13 收口）
-Widget/Previews/FocusActivityPreviews.swift
-Widget/Previews/SceneWidgetPreviews.swift
