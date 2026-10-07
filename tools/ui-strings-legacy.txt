@@ -8,11 +8,6 @@
 App/Onboarding/ColdStartTimeline.swift
 App/Onboarding/OnboardingScreen.swift
 
-# App/Screens（车道 C：T9 场景屏、T10 专注）
-App/Screens/RatingFaces.swift
-App/Screens/SessionEndSheet.swift
-App/Screens/SessionPanel.swift
-
 # App/Settings（车道 B：T6–T8 设置；车道 E：T12 方法页）
 App/Settings/DataRightsSection.swift
 App/Settings/DataSection.swift

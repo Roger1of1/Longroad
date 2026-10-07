@@ -4,7 +4,7 @@ import Foundation
 import SwiftUI
 import WidgetKit
 
-// Live Activity 与灵动岛的 #Preview：读段、读段过期（改画走动）、运动、收尾等自评。
+// Live Activity 与灵动岛的 #Preview：读段、走动段（五个分段自评按钮）、运动、收尾等自评。
 
 private enum PreviewContents {
     static let now = Date()
@@ -14,6 +14,10 @@ private enum PreviewContents {
 
     static let inReading = LiveActivityContent(
         current: reading, next: walking, staleDate: reading.end, posture: FocusConstants.Posture.reading,
+        isEnded: false, costSentence: nil, awaitingRating: false, upcomingWeather: upcoming
+    )
+    static let inWalk = LiveActivityContent(
+        current: walking, next: nil, staleDate: walking.end, posture: FocusConstants.Posture.walking,
         isEnded: false, costSentence: nil, awaitingRating: false, upcomingWeather: upcoming
     )
     static let exercising = LiveActivityContent(
@@ -31,6 +35,7 @@ private enum PreviewContents {
     FocusLiveActivity()
 } contentStates: {
     PreviewContents.inReading
+    PreviewContents.inWalk
     PreviewContents.exercising
     PreviewContents.ended
 }
@@ -39,6 +44,7 @@ private enum PreviewContents {
     FocusLiveActivity()
 } contentStates: {
     PreviewContents.inReading
+    PreviewContents.inWalk
     PreviewContents.ended
 }
 
