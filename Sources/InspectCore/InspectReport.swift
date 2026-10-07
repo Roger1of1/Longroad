@@ -12,7 +12,7 @@ import VitalsCore
 /// 1. 数据覆盖　2. 第 0 项：WHOOP 周期模型方向　3. 引擎全量重放　4. 各特征的真实分布
 /// 5. 年龄（按周重算）　6. 精神预报与活动识别的校准材料　7. 降级事件直方图
 /// 8. SRI 与漏戴（阶段 7 Task 6）　9. 急性刻度诊断（阶段 7 Task 10）　10. 周期相位与门控（阶段 7 Task 12）　11. 跨源偏移与白天心率（阶段 7 Task 5）
-/// 12. 数据产品分布（阶段 7 Task 19 起）——第 8–12 节的编号由阶段 7 计划第 2 节按任务预留。
+/// 12. 数据产品分布（阶段 7 Task 19 起）　13. Apple 夜间来源（车道 I）——第 8–13 节的编号由阶段 7 计划第 2 节按任务预留。
 public enum InspectReport {
 
     /// 各章节的标题（`## ` 之后的文字），顺序即报告顺序。
@@ -29,6 +29,7 @@ public enum InspectReport {
         MenstrualCycleSection.title,
         "11. 跨源偏移与白天心率",
         "12. 数据产品分布",
+        String(AppleNightsSection.title.dropFirst(3)),
     ]
 
     public static func markdown(dataset: InspectDataset, options: InspectOptions = InspectOptions()) -> String {
@@ -47,6 +48,7 @@ public enum InspectReport {
             MenstrualCycleSection.render(analysis),
             CrossSourceSection.render(analysis),
             DataProductSection.render(analysis),
+            AppleNightsSection.render(analysis),
         ]
         return sections.joined(separator: "\n\n") + "\n"
     }
@@ -115,6 +117,30 @@ public enum InspectReport {
             settingsLine = "- 用户设置：未提供（直接读内存库）：按默认设置。"
         }
         return [settingsLine, holidayLine(analysis), hardwareChangeLine(analysis)] + appleWatchChangeLines(analysis)
+            + nightSourceSwitchLines(analysis)
+    }
+
+    /// 车道 I T32 缺口 ②：换夜间来源的时间线（库里的 `nightSourceSwitch` 事件）。周期与睡眠已按它只留生效来源；每次换的生效时刻进建行的
+    /// 硬件更换。没换过就不出这一行。
+    static func nightSourceSwitchLines(_ analysis: InspectAnalysis) -> [String] {
+        let switches = analysis.dataset.nightSourceTimeline.switches
+        guard !switches.isEmpty else { return [] }
+        let rows = analysis.rows
+        let items = switches.map { change -> String in
+            let index = rows.firstIndex(where: { $0.cycleStart >= change.at })
+            let offset = index.map { rows[$0].timezoneOffset } ?? rows.last?.timezoneOffset ?? 0
+            let when = InspectFormat.timestamp(change.at, offset: offset)
+            let move = "\(sourceName(change.from)) → \(sourceName(change.to))"
+            return index.map { "\(when) \(move) → 第 \($0) 行（周期 \(rows[$0].cycleID.rawValue)）" } ?? "\(when) \(move)（新来源还没有夜）"
+        }
+        return ["- 换夜间来源（建行时标 `hardwareChanged`，之前与之后各只留当时来源的周期）：" + items.joined(separator: "；") + "。"]
+    }
+
+    static func sourceName(_ source: NightSource) -> String {
+        switch source {
+        case .whoop: "WHOOP"
+        case .appleWatch: "Apple Watch"
+        }
     }
 
     /// 车道 I：库里 Apple 夜合成出的换表时刻（主睡眠心率样本的手表型号变了，R-P7-I16），与登记的 WHOOP 更换一起进建行；没有就不出这一行。

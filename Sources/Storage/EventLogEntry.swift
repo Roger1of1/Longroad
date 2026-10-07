@@ -23,6 +23,10 @@ public final class EventLogEntry {
     public static let whoopReauthKey = "whoop.needsReauthorization"
     /// 见 `whoopReauthKey`：最近一条同 key 事件的 `reason` 等于这个值，表示已经解除。
     public static let whoopReauthResolvedReason = "resolved"
+    /// 换夜间来源的记录（阶段 7 车道 I，裁定 R-P7-I10；T32 缺口 ②）：`detail` 是 `NightSourceSwitch` 的 JSON，`cycleID` 空。
+    /// 读的一侧（`VitalsStore.cycles` / `sleeps` / `latestCycle`）据此只留当时生效来源的记录。断开 WHOOP 并删 WHOOP 数据时与
+    /// 周期一起删掉（不在保留的事件种类里）。
+    public static let nightSourceSwitchKind = "nightSourceSwitch"
 
     public var recordedAt: Date = Date(timeIntervalSince1970: 0)
     public var cycleID: String = ""

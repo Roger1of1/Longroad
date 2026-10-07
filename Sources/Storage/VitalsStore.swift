@@ -18,6 +18,9 @@ public actor VitalsStore {
     /// 事件的两处：`appendEvents` 里有 `degraded` 条目时、`importEnvelope` 结束时（成败都清）。
     /// 漏掉任何一处写入路径都会读到过期标志——新增写事件表的方法必须同样调 `forgetDegradationReasons()`。
     private var degradationReasonMemo: [String: String?] = [:]
+    /// `nightSourceTimeline()` 的记忆（nil = 还没读过）。失效点与上面同理：写事件表时有 `nightSourceSwitch` 条目、导入、两种删除
+    ///（`forgetNightSourceTimeline()`）。
+    var nightSourceTimelineMemo: NightSourceTimeline?
 
     // MARK: - Ingest
 
@@ -122,14 +125,24 @@ public actor VitalsStore {
 
     // MARK: - 读取
 
+    /// 开始时刻落在 `[from, to)` 的周期，按开始升序。换过夜间来源时（`nightSourceTimeline()` 非空）只留当时生效来源的周期、
+    /// 段与段之间接上（`NightSourceTimeline.apply`；要整表解码才找得到接缝，只有换过来源的库付这份代价）；没换过逐位照旧。
     public func cycles(from: Date, to: Date) throws -> [CycleRecord] {
-        decode(CycleRecord.self, from: try observations(kind: .cycle, from: from, to: to))
+        let timeline = try nightSourceTimeline()
+        guard timeline.isEmpty else {
+            return try cycles(through: timeline).filter { $0.start >= from && $0.start < to }
+        }
+        return decode(CycleRecord.self, from: try observations(kind: .cycle, from: from, to: to))
             .sorted { $0.start < $1.start }
     }
 
     /// 开始早于 `date` 的最后一个周期（按开始时刻；只取一行、不整段解码）；没有为 nil。解不开的那一行记日志、按没有
-    ///（与 `cycles` 同一 R-16-3 口径）。
+    ///（与 `cycles` 同一 R-16-3 口径）。换过夜间来源时与 `cycles` 同一口径（生效来源、接上的 `end`）。
     public func latestCycle(before date: Date) throws -> CycleRecord? {
+        let timeline = try nightSourceTimeline()
+        guard timeline.isEmpty else {
+            return try cycles(through: timeline).last { $0.start < date }
+        }
         let kindValue = ObservationKind.cycle.rawValue
         var descriptor = FetchDescriptor<RawObservation>(
             predicate: #Predicate { $0.kind == kindValue && $0.observedAt < date },
@@ -139,9 +152,11 @@ public actor VitalsStore {
         return decode(CycleRecord.self, from: try modelContext.fetch(descriptor)).first
     }
 
+    /// 开始时刻落在 `[from, to)` 的睡眠，按开始升序；换过夜间来源时只留当时生效来源的（`NightSourceTimeline.admits`）。
     public func sleeps(from: Date, to: Date) throws -> [SleepRecord] {
-        decode(SleepRecord.self, from: try observations(kind: .sleep, from: from, to: to))
-            .sorted { $0.start < $1.start }
+        try nightSourceTimeline().apply(
+            decode(SleepRecord.self, from: try observations(kind: .sleep, from: from, to: to)).sorted { $0.start < $1.start }
+        )
     }
 
     /// 开始时刻落在 `[from, to)` 的 WHOOP 锻炼（与 `cycles` / `sleeps` 同一口径：按开始时刻取），按 (开始, id) 升序。
@@ -558,6 +573,9 @@ public actor VitalsStore {
             ))
         }
         // 在 save 之前清：save 抛错时插入的行仍挂在 context 里、之后的 fetch 看得到，记忆不能比它旧。
+        if entries.contains(where: { $0.kind == EventLogEntry.nightSourceSwitchKind }) {
+            forgetNightSourceTimeline()
+        }
         if entries.contains(where: { $0.kind == EventLogEntry.degradedKind }) {
             forgetDegradationReasons()
             // 「需要重新授权」标志行是这个 key 最近一条事件的缓存：加进了这个 key 的事件就让它失效（同一次 save）。
@@ -704,6 +722,62 @@ public actor VitalsStore {
     /// 清空 `latestDegradationReason(key:)` 的记忆。`appendEvents`（有 `degraded` 条目时）与 `importEnvelope` 调它。
     func forgetDegradationReasons() {
         degradationReasonMemo.removeAll()
+    }
+
+    // MARK: - 换夜间来源（阶段 7 车道 I，裁定 R-P7-I10；T32 缺口 ②）
+
+    /// 换夜间来源的时间线：事件表里的 `nightSourceSwitch` 记录按记录时刻升序交给 `NightSourceTimeline` 整理；解不开的记录记日志跳过
+    ///（R-16-3）。没换过为空——`cycles` / `sleeps` / `latestCycle` 于是逐位照旧。结果记忆（`nightSourceTimelineMemo`）：
+    /// 这三个读法很常用，不能每次都扫事件表。
+    public func nightSourceTimeline() throws -> NightSourceTimeline {
+        if let memo = nightSourceTimelineMemo { return memo }
+        let kind = EventLogEntry.nightSourceSwitchKind
+        let descriptor = FetchDescriptor<EventLogEntry>(
+            predicate: #Predicate { $0.kind == kind }, sortBy: [SortDescriptor(\.recordedAt)]
+        )
+        var switches: [NightSourceSwitch] = []
+        for row in try modelContext.fetch(descriptor) {
+            do {
+                switches.append(try Self.decoder.decode(NightSourceSwitch.self, from: row.detail))
+            } catch {
+                logger.error("换夜间来源的记录无法解码，已跳过：\(String(describing: error), privacy: .public)")
+            }
+        }
+        let timeline = NightSourceTimeline(switches)
+        nightSourceTimelineMemo = timeline
+        return timeline
+    }
+
+    /// 记一次换夜间来源（组合根在生效来源变了时调）。库里还没有周期（没有要隔开的历史）、或库里数据现在的来源（时间线的当前来源；
+    /// 没换过时看最新周期的周期号）已经是 `source` → 不记，返回 nil；否则生效时刻 = 最新（生效的）周期的开始 + 12 h
+    ///（`NightSourceTimeline.switchMoment`），落一条事件并返回它。同一天里换过去又换回来，两条的生效时刻相同，时间线把它们合成没换。
+    /// 读与写在本 actor 的一次同步调用里，中间没有挂起点：并发的两次调用不会基于同一份旧读数各记一条。
+    @discardableResult
+    public func recordNightSourceSwitch(to source: NightSource, at recordedAt: Date) throws -> NightSourceSwitch? {
+        let timeline = try nightSourceTimeline()
+        guard let latest = try latestCycle(before: .distantFuture) else { return nil }
+        let current = timeline.current ?? NightSourceTimeline.source(of: latest.cycleID)
+        guard current != source else { return nil }
+        let change = NightSourceSwitch(at: NightSourceTimeline.switchMoment(latestCycleStart: latest.start), from: current, to: source)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        try appendEvent(cycleID: "", kind: EventLogEntry.nightSourceSwitchKind, detail: try encoder.encode(change), at: recordedAt)
+        logger.notice("换夜间来源：\(current.rawValue, privacy: .public) → \(source.rawValue, privacy: .public)")
+        return change
+    }
+
+    /// 清空 `nightSourceTimeline()` 的记忆。写事件表时有 `nightSourceSwitch` 条目（`appendEvents` / `insertEvents`）、导入、
+    /// 两种删除调它。
+    func forgetNightSourceTimeline() {
+        nightSourceTimelineMemo = nil
+    }
+
+    /// 库里全部周期按时间线取舍、接上（换过来源时 `cycles` 与 `latestCycle` 用）。
+    private func cycles(through timeline: NightSourceTimeline) throws -> [CycleRecord] {
+        timeline.apply(
+            decode(CycleRecord.self, from: try observations(kind: .cycle, from: .distantPast, to: .distantFuture))
+                .sorted { $0.start < $1.start }
+        )
     }
 
     /// 某一种事件涉及过的周期号去重集合（Task 11 导入去重：`EngineService.run` 在

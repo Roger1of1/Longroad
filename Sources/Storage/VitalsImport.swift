@@ -117,8 +117,11 @@ extension VitalsStore {
             throw ExportError.unsupportedVersion(envelope.schemaVersion)
         }
 
-        // 事件表可能多了 degraded 行（失败回滚也一样清：清记忆只会多一次重扫）。
-        defer { forgetDegradationReasons() }
+        // 事件表可能多了 degraded 行与换夜间来源的记录（失败回滚也一样清：清记忆只会多一次重扫）。
+        defer {
+            forgetDegradationReasons()
+            forgetNightSourceTimeline()
+        }
 
         let context = ModelContext(modelContainer)
         context.autosaveEnabled = false

@@ -210,7 +210,8 @@ public enum InspectStoreLoader {
             associationRuns: associationRuns.keys.sorted().compactMap { associationRuns[$0] },
             userStateTags: userStateTags,
             appleNights: appleNights,
-            experimentAnalyses: experimentAnalyses
+            experimentAnalyses: experimentAnalyses,
+            nightSourceTimeline: try await store.nightSourceTimeline()
         )
     }
 

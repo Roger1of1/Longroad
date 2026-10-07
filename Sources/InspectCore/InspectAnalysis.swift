@@ -22,7 +22,8 @@ struct InspectAnalysis: Sendable {
     let mainSleeps: MainSleepIndex
     /// Apple 夜合成出的换表时刻（车道 I，R-P7-I16；`AppleNightAssembler.deviceChanges`），升序；WHOOP 用户为空。
     let appleWatchChanges: [Date]
-    /// 建行用的硬件更换 = 设置里登记的 WHOOP 更换 ∪ `appleWatchChanges`，升序——与 `EngineService` 读的 `HardwareChanges.all` 同一口径。
+    /// 建行用的硬件更换 = 设置里登记的 WHOOP 更换 ∪ `appleWatchChanges`，换过夜间来源时按来源归段并加上换的时刻（`NightSourceTimeline.hardwareChanges`），
+    /// 升序——与 `EngineService` 读的 `HardwareChanges.all` 同一口径。
     let hardwareChanges: [Date]
     /// 从库里第 0 个周期起、下标连续（缺失周期是占位行）的引擎输入行，带标签。
     let rows: [FeatureRow]
@@ -58,7 +59,7 @@ struct InspectAnalysis: Sendable {
         self.mainSleeps = mainSleeps
         let appleWatchChanges = AppleNightAssembler.assemble(dataset.appleNights).deviceChanges.sorted()
         self.appleWatchChanges = appleWatchChanges
-        let hardwareChanges = (settings.whoopHardwareChanges + appleWatchChanges).sorted()
+        let hardwareChanges = dataset.nightSourceTimeline.hardwareChanges(whoop: settings.whoopHardwareChanges, appleWatch: appleWatchChanges)
         self.hardwareChanges = hardwareChanges
         let anchor = snapshot?.anchor
         self.anchor = anchor

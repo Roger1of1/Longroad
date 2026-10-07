@@ -14,9 +14,11 @@ import VitalsCore
 ///   在全部夜里从没写过 RMSSD 样本）的夜另填 `hrvSDNN`（样本数 ≥ `EngineParameters.SWC.sdnnMinimumSamples`），引擎只让它进坡度；
 ///   写过 RMSSD 的表一夜都不填，两种 HRV 不在同一条带里混。
 /// - **换表**：主睡眠区间心率样本的设备型号与上一个已知型号不同 → 这一夜的入睡时刻进 `deviceChanges`，校准夜重新数（R-P7-I16）。
+/// - **换来源**（T32 缺口 ②）：`calibrationRestarts`（换到 Apple Watch 的生效时刻，`NightSourceTimeline.starts(of: .appleWatch)`）之后的
+///   第一夜起校准夜重新数（R-P7-I15「换来源后的前 4 个打分夜」）；不进 `deviceChanges`（换来源的时刻由时间线另进硬件更换）。缺省空 = 照旧。
 public enum AppleNightAssembler {
 
-    public static func assemble(_ nights: [AppleNightRecord]) -> AssembledNights {
+    public static func assemble(_ nights: [AppleNightRecord], calibrationRestarts: [Date] = []) -> AssembledNights {
         let ordered = deduplicated(nights).sorted {
             ($0.main.start, $0.cycleID.rawValue) < ($1.main.start, $1.cycleID.rawValue)
         }
@@ -29,7 +31,12 @@ public enum AppleNightAssembler {
         // 车道 I T38 第二部分：写过 RMSSD 的表（没有型号的夜归一类「未知表」）。
         let rmssdWatches = Set(ordered.filter { $0.rmssdSampleCount > 0 }.map { $0.watchProductType ?? "" })
 
+        var restarts = calibrationRestarts.sorted()[...]
         for (index, night) in ordered.enumerated() {
+            if let restart = restarts.first, night.main.start >= restart {
+                scoredSinceReset = 0
+                restarts = restarts.drop { $0 <= night.main.start }
+            }
             if let product = night.watchProductType {
                 if let previous = lastProductType, previous != product {
                     deviceChanges.append(night.main.start)
