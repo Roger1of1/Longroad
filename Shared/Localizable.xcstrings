@@ -455,6 +455,132 @@
         }
       }
     },
+    "methods.contents" : {
+      "comment" : "方法页目录一节的标题（点一行跳到那一节）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contents"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目录"
+          }
+        }
+      }
+    },
+    "methods.experiment.analyzedAt" : {
+      "comment" : "个人实验一节：最近一次周分析的日期的标签（值是日期）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest Weekly Look"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近一次周分析"
+          }
+        }
+      }
+    },
+    "methods.experiment.backToTableOn" : {
+      "comment" : "个人实验一节：一年没定案、回到节奏表的日期的标签（值是日期）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Returned to Rhythm Table"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到节奏表于"
+          }
+        }
+      }
+    },
+    "methods.experiment.settledOn" : {
+      "comment" : "个人实验一节：一个因子定案的日期的标签（值是日期）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定案于"
+          }
+        }
+      }
+    },
+    "methods.experiment.title" : {
+      "comment" : "方法页个人实验一节的标题（也是目录里的一行）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Experiment"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的个人实验"
+          }
+        }
+      }
+    },
+    "methods.intro" : {
+      "comment" : "方法页页头题记下面的一句说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How the app reads your data, where each number comes from, and what it can't tell you."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app 怎么读你的数据、每个数从哪来、哪些事它说不准。"
+          }
+        }
+      }
+    },
+    "methods.title" : {
+      "comment" : "方法页的导航标题（设置 About 进入）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Methods & Disclaimer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方法与免责"
+          }
+        }
+      }
+    },
     "root.startupFailed" : {
       "comment" : "Shown when the app can't open its storage; the technical detail is shown below it.",
       "extractionState" : "manual",
