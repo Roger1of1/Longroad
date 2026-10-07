@@ -141,9 +141,15 @@ final class AppEnvironment {
     /// 不说的话本人会以为删干净了。根视图据此弹一次说明（墓碑还在，下次启动续删，在那之前流水线都被拒）；本人点「好」清掉。只在内存里。
     private(set) var erasureIncomplete = false
 
+    /// 删除抛错时由 `AppEnvironment+DataRights` 调（`private(set)` 的 setter 在别的文件里不可见）。
+    func markErasureIncomplete() {
+        erasureIncomplete = true
+    }
+
     func acknowledgeErasureIncomplete() {
         erasureIncomplete = false
     }
+
     /// 点开急性 / 周报通知留下的落点（阶段 6 裁定 R-P6-12）：`AppEnvironment+ScenePort` 的 `receiveNotificationTap(id:)` 写、
     /// `consumeLanding()` 取走；进观察，场景屏据它即时取走。存储属性不能放进扩展，故在这里（Task 9 对本文件唯一的追加）。
     var pendingLanding: NotificationLanding?
