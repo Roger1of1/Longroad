@@ -1304,3 +1304,19 @@ public struct ExperimentStatusReader: Sendable {
 | 阶段 5 B 线余量：付费墙、引导试用、锁定画面、组件锁画法 | T4、T5、T9、T11 |
 | 阶段 5 A 线余量：屏幕上的布局字 | T2 棘轮 + 各车道 + T13 |
 | 阶段 5 C 线：分享诊断按钮 | T8 |
+
+## 附录 C：车道 I（只戴 Apple Watch）之后的调整（2026-10-07，先于 T4–T14 提交）
+
+本计划写于车道 I 之前（第 13 节 Q4 推荐的「需要 WHOOP + Apple Watch」已不成立：owner 2026-09-26 裁定 R-P7-I1 支持只戴 Apple Watch）。
+下面几条覆盖正文里相冲突的写法；正文其余照旧。UI 设计讨论（分支 `claude/ui-design-discussion`，D-UI-1…3）目前只涉及最终美术：
+最终画面由人手绘、代码只定交互；渲染器接缝 R-P6-6 不变，灰盒屏照计划做，占位渲染器以后整体换掉。
+
+| # | 问题 | 裁定 |
+|---|---|---|
+| R-P6-34 | 引导的连接步（T5） | `whoop` 一步改为「夜间数据从哪来」：主按钮 **Connect WHOOP**（按 `WhoopConnectMethod` 两种画法不变，已连则 Continue）；次按钮 **Use Apple Watch Instead** → 同一步内的说明（夜里戴着 Apple Watch 睡觉、建议打开睡眠专注以读到腕温、没戴的夜按缺失——R-P7-I2）+ Continue，写 `ProfileSettings.nightSource = .appleWatch`（显式选择：之后连上 WHOOP 不自动换，R-P7-I10）。这一步没有 Not Now（两条路必选一条；设置里随时可换）。健康一步不变（组合根按生效来源申请，Apple Watch 来源自带夜间读项）。试用一步的位置不变（Q1 (b)：连接之后、收尾之前）。 |
+| R-P6-35 | 设置里换夜间来源（T6；车道 I T32 缺口 ①） | Connections 最上面一行 **Night Data**：WHOOP / Apple Watch 两选一，当前值取 `WhoopConnectionPort.nightSource`（生效来源），选了写 `ProfileSettings.nightSource`（`SettingsPort.updateProfileSettings`）。改之前 `confirmationDialog` 讲清：换来源等于换设备——从下一夜起按新来源，基线重建要几周，之前的数据保留、不混用。组合根在选择变了时重算来源（库里记换来源，T32 缺口 ②）、重建、Apple Watch 时补申请夜间读项、跑一次结算（`AppEnvironment.applyNightSourceChoice`，本附录同一提交）。生效来源是 Apple Watch 时 WHOOP 页加一句脚注：连接 WHOOP 不会自动换来源，要在 Night Data 里换。 |
+| R-P6-36 | 来源中立的字（T4、T5、T9、T11） | 付费墙「到期后停什么」写 nightly data sync，不写 WHOOP sync；首跑两句不点名 WHOOP（「Getting your history」/「Your first hillside arrives after tomorrow morning's data」）；场景叠层第 4 档的「需要重连 WHOOP」「连接 WHOOP」只在 `nightSource == .whoop` 时出现（Apple Watch 时只剩「去健康 app 填生日性别」）；底部入口 Open WHOOP 只在 `.whoop` 时出现，Apple Watch 时只有 Open Health；冷启动时间线的「明早的分数」写「明早的数据」。 |
+| R-P6-37 | 第 13 节 Q4 | **作废**：没有 WHOOP 的人（含审核员）走 Apple Watch 路径；审核备注写明「只有 Apple Watch 也能用，WHOOP 可选」，演示视频仍建议录（owner）。 |
+| R-P6-38 | 端口 | `WhoopConnectionPort` 加 `var nightSource: NightSource { get }`（组合根现算的生效来源；`AppEnvironment.nightSource` 去掉 `@ObservationIgnored`，视图随它变）；假端口 `FakeWhoopConnectionPort.nightSource` 可改、缺省 `.whoop`。本附录同一提交，车道不再改端口协议。 |
+
+**验证方式（2026-10-07 起）**：GitHub 的 macOS runner 起不来（`docs/progress.md` B6），云端只能编纯逻辑包——`AppPresentation`、app、widget、UI 测试都在 owner 的 Mac 上编：`tools/mac-close-out.sh --skip-replay --with-app`（`swift test` + 编 app 与 widget）。云端写完的车道先过 `swiftc -parse` 与 `tools/strings.py check`，再交 Mac；XCUITest 与截图巡览的跑法见 T13、T14（要在 Mac 上用 `xcodebuild test`，脚本另加 `--ui-tests`）。

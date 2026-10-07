@@ -146,8 +146,9 @@ final class AppEnvironment {
     /// 首次启动回填。夜间来源为 Apple Watch 时读 Apple 夜（`AppleNightlyReader`），否则读 WHOOP；来源变了随之重建（车道 I Task 32）。
     @ObservationIgnored private(set) var backfill: BackfillService
     /// 当前生效的夜间来源（阶段 7 车道 I，裁定 R-P7-I10；规则见 `resolveNightSource`）。启动时先按档案设置（没选过按 WHOOP），
-    /// 申请授权、HealthKit 就绪、连上与断开 WHOOP 之前都重算一次（`refreshNightSource`）。
-    @ObservationIgnored private(set) var nightSource: NightSource
+    /// 申请授权、HealthKit 就绪、连上与断开 WHOOP、设置里换来源之前都重算一次（`refreshNightSource`）。
+    /// 进观察（阶段 6 裁定 R-P6-38）：设置页与场景屏的「连接 WHOOP」提示、底部入口随它变。
+    private(set) var nightSource: NightSource
     /// 周任务（阶段 4 Task 10：实验周分析与生命周期；Task 11：精神预报校准）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
     /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。
     @ObservationIgnored let weeklyJobs: WeeklyJobRunner
@@ -190,6 +191,8 @@ final class AppEnvironment {
     @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
     @ObservationIgnored private var observers: HealthObserverAdapter?
     @ObservationIgnored private var authorization: Task<Void, Never>?
+    /// 这个进程的授权页按哪个夜间来源申请的（`requestHealthAuthorizationOnce`）；设置里换成 Apple Watch 时据此补申请（R-P6-35）。
+    @ObservationIgnored private var authorizedNightSource: NightSource?
     /// 本进程已为哪个档案性别补申请过读权限（阶段 7 Task 34：女性档案的生殖健康三类，`requestProfileAdditionsOnce`）。
     @ObservationIgnored private var profileAdditionsRequested: Sex?
     @ObservationIgnored private var deferredStartupScheduled = false
@@ -495,10 +498,35 @@ final class AppEnvironment {
     func updateProfileSettings(_ settings: ProfileSettings) {
         guard settings != profileSettings else { return }
         settings.save(to: defaults.defaults)
+        let sourceChoiceChanged = settings.nightSource != profileSettings.nightSource
         profileSettings = settings
+        // 阶段 6 裁定 R-P6-35（车道 I T32 缺口 ①）：设置里换了夜间来源——重算来源（库里记换来源、换回填服务）之后再重建，
+        // 不等下一次读健康档案才生效。
+        if sourceChoiceChanged {
+            Task { await self.applyNightSourceChoice() }
+            return
+        }
         if let healthFacts {
             rebuildEngine(facts: healthFacts, force: true)
         }
+    }
+
+    /// 设置里换了夜间来源之后（R-P6-35）：重算来源（`refreshNightSource`：库里记一次换来源、回填服务换成新来源的），重建引擎与触发中枢，
+    /// 观察者照旧开着；换成 Apple Watch 而这个进程申请授权时还是 WHOOP 来源 → 补申请 Apple 夜间读项（HealthKit 只为没决定过的类型弹页；
+    /// 从设置页的前台操作进来，不在后台弹）。最后照前台进入跑一遍结算，新来源的夜尽快进来。
+    private func applyNightSourceChoice() async {
+        await refreshNightSource()
+        if authorization != nil, nightSource == .appleWatch, authorizedNightSource != .appleWatch {
+            authorizedNightSource = .appleWatch
+            await healthAuthorizer.requestAuthorization(sex: nil, nightSource: .appleWatch)
+        }
+        if let healthFacts {
+            rebuildEngine(facts: healthFacts, force: true)
+        }
+        if hub != nil {
+            await startObserversIfNeeded()
+        }
+        await appBecameActive()
     }
 
     /// 填 VO2 max 校准值（规格 6.3）：偏置按填入这一刻的手表 60 日均值一次算好存下（`ProfileSettingsEditor`，Task 11 的要求）。
@@ -707,6 +735,7 @@ final class AppEnvironment {
         let healthAuthorizer = self.healthAuthorizer
         let task = Task { @MainActor in
             await self.refreshNightSource()
+            self.authorizedNightSource = self.nightSource
             await healthAuthorizer.requestAuthorization(sex: nil, nightSource: self.nightSource)
         }
         authorization = task

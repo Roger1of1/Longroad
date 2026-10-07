@@ -2,12 +2,14 @@ import AppCore
 import AppPresentation
 import Foundation
 import Observation
+import VitalsCore
 
 /// 假 WHOOP 连接端口：状态与连接方式可改；存凭据、连接、断开的结果可编排；收到的凭据记下（Secret 空串 = 公共客户端）。
 @Observable @MainActor
 final class FakeWhoopConnectionPort: WhoopConnectionPort {
     var whoopState: WhoopConnectionState
     var whoopConnectMethod: WhoopConnectMethod
+    var nightSource: NightSource = .whoop
     var saveResult: Result<Void, any Error> = .success(())
     var connectResult: Result<Void, any Error> = .success(())
     var disconnectResult: Result<Void, any Error> = .success(())
