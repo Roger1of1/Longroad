@@ -85,7 +85,7 @@ T35 年龄 `dataNotes` 标来源（形状未定）、T32 缺口 ②（换夜间�
    10-02 起；10-07 第四次重跑 run #53 仍没分到 runner），**macOS 验证一律改用 owner 的 Mac**：owner 在 `~/Longroad` 里 `git pull` 后跑 `caffeinate -i tools/mac-close-out.sh`
   （要回放时照旧；只要测试加 `--skip-replay`，要编 app 加 `--with-app`），结果推回工作分支、测试摘要在提交信息里。owner 的 Mac：Mac mini、macOS 15.7、Xcode 26.3、gh 已登录 Roger1of1。
    剩下的非 UI 工作（都要在 Mac 上验证）：
-   ① 十二周端到端（`Tests/AppCoreTests/Phase7EndToEndTests.swift`，计划 T28 测试清单 6 条）——写完一次过 Mac。
+   ① 十二周端到端**已写、待 Mac 测试**（2026-10-07，`Tests/AppCoreTests/Phase7EndToEndTests.swift`，计划 T28 测试清单 6 条）：真实引擎（校准 200）+ 真实结算编排器 + 年龄服务 + `InsightsService` + 场景服务，第 −83…−28 天直接落库、第 −27…0 天逐日「结算 → 补齐 → 场景」。① 两份库各跑一遍、报告 / 快照 / 引擎快照 / 4 周周报 / 全部序列 / 导出逐位相同；② 每天快照档 = 报告显示档、线稿态 = haze 映射，WHOOP 重算只给那个周期追加报告、上屏的档粘住；③ 身体不适事后补标 → `userStateTagsChanged` 从检查点续跑 = 导出再导入新库后的整段重放（逐字节），标签夜输出带 FEELING_UNWELL、HRV 序列标离群；④ 晚登记月经（锚定相位口径，生产仍 `.legacy`）→ `menstrualAnchorChanged` 续跑 = 整段重放；⑤ 跨源 shifted 的红夜：报告仍 likely、急性推送被挡、数据说明有跨源偏了，一致时照推；⑥ 计划器造的单元（被提示、1 分钟后应答）→ 周分析（走动「看起来有帮助」）→ 周报的实验句与分析事件逐项一致。**没覆盖**：事后补标不会改写过去几天已落的报告（R-P7-3：已显示的当日判定固定，修订只来自修正结算与升版），测试只断言引擎与序列。owner 在 Mac 上 `git pull` 后跑 `caffeinate -i tools/mac-close-out.sh --skip-replay`（约 5 分钟），失败行在推回的提交信息里。
    ② lr-inspect 的「Apple 夜间来源」专节；实验提示的按臂应答率**已补、待 Mac 测试**（2026-10-07：第 12 节「个人实验」表读最后一份 `experimentAnalysis` 事件的有效性门，InspectCore 加依赖 Experiment；测试 `experimentAttrition`）。
    ③ T35 尾巴（年龄 `dataNotes` 标来源，形状未定）、T32 缺口 ②（要设置入口，UI）。
    **UI 设计讨论（2026-10-07 开）**：owner 要求另开一个会话专门和他讨论 UI 设计——云端会话 `session_01K8Z6SS4vxTFgqGYD49JCQ1`（「Longroad UI 设计讨论（与 Roger）」），只讨论与记录、不写代码；决定逐条记在 `docs/superpowers/specs/ui-design-decisions.md`、推到分支 `claude/ui-design-discussion`。接手 UI 实现（阶段 6 T4–T14）前先读那份记录。
