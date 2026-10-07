@@ -111,7 +111,7 @@ final class AppEnvironment {
     let reloadBudget: ReloadBudget
     /// 会话服务不依赖档案：只建一次，档案重建不丢 Live Activity 与收尾的内存状态。
     let focus: FocusSessionService
-    /// 实验数据通路（规格 9.2）：会话服务的 `planner`；只建一次（种子与闭包都不依赖档案）。分段自评 UI 以后经它 `segmentRated`。
+    /// 实验数据通路（规格 9.2）：会话服务的 `planner`；只建一次（种子与闭包都不依赖档案）。分段自评（app 内自评条、走动提醒通知、Live Activity 三处，阶段 6 T10）经它 `segmentRated`。
     @ObservationIgnored let experiments: ExperimentUnitService
     /// 档案；nil = 缺性别或生日，或还没读到（见 `needsProfile`）。
     private(set) var profile: UserProfile?
