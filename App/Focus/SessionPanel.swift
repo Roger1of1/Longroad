@@ -28,7 +28,7 @@ struct SessionPanel: View {
                 .font(.subheadline.bold())
                 // 计时条的读法挂在段名上（条本身 4 pt 高，单独成元素时点击区不够，无障碍审计）：「段名，剩下的读书时间：过半」。
                 .accessibilityElement(children: .combine)
-                .accessibilityValue(Text(progressLabel) + Text(verbatim: ", ") + Text(QualitativeProgressValue.key(for: state.bucket)))
+                .accessibilityValue(Text("focus.progress.value \(Text(progressLabel)) \(Text(QualitativeProgressValue.key(for: state.bucket)))"))
                 Spacer(minLength: ChromeMetrics.itemSpacing)
                 Button(action: onEnd) {
                     Text("focus.end")

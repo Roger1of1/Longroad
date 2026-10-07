@@ -9,8 +9,11 @@ import UIKit
 /// 用 `.primary`，不用这个灰。
 enum ChromeColors {
     static let secondaryText = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0xAB / 255, green: 0xAB / 255, blue: 0xB1 / 255, alpha: 1)
-            : UIColor(red: 0x5C / 255, green: 0x5C / 255, blue: 0x63 / 255, alpha: 1)
+        traits.userInterfaceStyle == .dark ? ChromeColors.rgb(171, 171, 177) : ChromeColors.rgb(92, 92, 99)
     })
+
+    /// 0–255 的三个通道（不透明）。
+    private static func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> UIColor {
+        UIColor(red: red / 255, green: green / 255, blue: blue / 255, alpha: 1)
+    }
 }

@@ -648,6 +648,24 @@
         }
       }
     },
+    "focus.progress.value %@ %@" : {
+      "comment" : "会话面板段名的旁白值：计时条的读法（剩下的读书时间 / 这一段已经过去的时间）+ 三档定性词",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$@"
+          }
+        }
+      }
+    },
     "focus.segmentRating.prompt" : {
       "comment" : "Question above the five rating figures during a walk break; it rates the reading stretch that just ended.",
       "extractionState" : "manual",
