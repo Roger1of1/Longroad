@@ -1,6 +1,6 @@
 import Foundation
 
-/// 设置导航栈里能推进去的子页（阶段 6 第 3.4 节）。T8 加自己的页（诊断……）时在这里追加。
+/// 设置导航栈里能推进去的子页（阶段 6 第 3.4 节）。数据页的口令、运行报告预览与删除确认都是数据页自己弹的页，不进导航栈。
 enum SettingsRoute: Hashable {
     case whoop
     case profile
@@ -15,6 +15,7 @@ enum SettingsRoute: Hashable {
     #endif
 
     /// DEBUG 的 `-DVScreen` 直达设置的子页（`DebugLaunchScreen`；Release 恒为 nil → 空栈）：场景屏弹出设置后，设置页自己推到那一页。
+    /// `diagnostics` 推到数据页，数据页再自动打开一次运行报告的预览（`DataPage`）。
     static func initialPath(for screen: DebugLaunchScreen?) -> [SettingsRoute] {
         switch screen {
         case .hardwareChanges: [.profile, .hardwareChanges]

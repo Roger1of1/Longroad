@@ -7,11 +7,11 @@ import SwiftUI
 /// 档案 ▸、画面与专注、通知、数据 ▸、关于。节的集合与顺序不看权益（`SettingsSection.sections(for:)`；裁定 R-P6-9：锁定时整个设置照常可用）。
 ///
 /// 阶段 6 Task 6 重建根与连接、档案两块；Task 7 重建画面与专注（`SceneFocusSection`、节奏表 ▸）、通知（`NotificationSettingsSection`、
-/// Alert Layers ▸）、关于（`AboutSection`：方法 ▸、语言、隐私政策 ▸、版本）；数据由 Task 8 重建——在那之前数据页照旧挂着旧节
-///（`DataSection`、`DataRightsSection`），能编能用。
+/// Alert Layers ▸）、关于（`AboutSection`：方法 ▸、语言、隐私政策 ▸、版本）；Task 8 重建数据页（`DataPage`：加密导出与导入、
+/// WHOOP journal、运行报告先预览后分享、删除全部数据）。断开并删除 WHOOP 数据只在 WHOOP 页（`WhoopDisconnectDialog`），数据页不重复。
 ///
 /// 无参：从环境取组合根（弹出它的场景屏继承 `AppRootView` 的注入）；子页的模型由这里构造、子页用 `@State(initialValue:)` 持有。
-/// DEBUG 的 `-DVScreen hardwareChanges` / `alertLayers` 等直达子页（`SettingsRoute.initialPath`）。
+/// DEBUG 的 `-DVScreen hardwareChanges` / `alertLayers` / `diagnostics` 等直达子页（`SettingsRoute.initialPath`）。
 struct SettingsScreen: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
@@ -118,13 +118,12 @@ struct SettingsScreen: View {
         case .alertLayers:
             AlertLayersPage(model: notificationModel)
         case .data:
-            // Task 8 换成 `DataPage`（导出、导入、journal、诊断、删除全部）。
-            Form {
-                DataSection(environment: environment)
-                DataRightsSection(environment: environment)
-            }
-            .navigationTitle("settings.data.title")
-            .navigationBarTitleDisplayMode(.inline)
+            DataPage(
+                backup: BackupModel(port: environment),
+                journal: JournalImportModel(port: environment),
+                diagnostics: DiagnosticsModel(port: environment),
+                deleteAll: DeleteAllModel(port: environment)
+            )
         case .methods:
             MethodsScreen()
         case .privacyPolicy:
