@@ -20,6 +20,10 @@ struct InspectAnalysis: Sendable {
     /// 建行用的假日表（WORLD → `.weekdayOnly`）。
     let holidays: HolidayCalendar
     let mainSleeps: MainSleepIndex
+    /// Apple 夜合成出的换表时刻（车道 I，R-P7-I16；`AppleNightAssembler.deviceChanges`），升序；WHOOP 用户为空。
+    let appleWatchChanges: [Date]
+    /// 建行用的硬件更换 = 设置里登记的 WHOOP 更换 ∪ `appleWatchChanges`，升序——与 `EngineService` 读的 `HardwareChanges.all` 同一口径。
+    let hardwareChanges: [Date]
     /// 从库里第 0 个周期起、下标连续（缺失周期是占位行）的引擎输入行，带标签。
     let rows: [FeatureRow]
     /// 解出来的档案；缺性别或年龄时 nil（重放与年龄两节跳过）。
@@ -52,6 +56,10 @@ struct InspectAnalysis: Sendable {
 
         let mainSleeps = MainSleepIndex(sleeps: dataset.sleeps)
         self.mainSleeps = mainSleeps
+        let appleWatchChanges = AppleNightAssembler.assemble(dataset.appleNights).deviceChanges.sorted()
+        self.appleWatchChanges = appleWatchChanges
+        let hardwareChanges = (settings.whoopHardwareChanges + appleWatchChanges).sorted()
+        self.hardwareChanges = hardwareChanges
         let anchor = snapshot?.anchor
         self.anchor = anchor
         let cycleModel = snapshot.flatMap { $0.cycleModel ?? $0.anchor.map(CycleModel.init(legacy:)) }
@@ -61,7 +69,7 @@ struct InspectAnalysis: Sendable {
         let unlabeled = FeatureRowBuilder.rows(
             cycles: dataset.cycles, mainSleeps: mainSleeps, recoveries: dataset.recoveries,
             appleDailies: Self.dailiesByCycle(dataset.appleDailies), labels: [:],
-            holidays: holidays, hardwareChanges: settings.whoopHardwareChanges
+            holidays: holidays, hardwareChanges: hardwareChanges
         )
         // 阶段 7 Task 15：CLOCK_SHIFT 与 FEELING_UNWELL 按生产的 `LabelSettings` 打（进行中的标签不设「今天」：库里的行都不晚于引擎上次运行，结果相同）。
         let labelSettings = LabelSettings.production
@@ -77,7 +85,10 @@ struct InspectAnalysis: Sendable {
             appleDailies: Self.dailiesByCycle(dataset.appleDailies)
         )
 
-        let resolved = Self.resolveProfile(options: options, snapshotProfile: snapshot?.profile)
+        let resolved = Self.resolveProfile(
+            options: options, snapshotProfile: snapshot?.profile,
+            latestCycleIsAppleNight: dataset.cycles.last.map { AppleNightRecord.isAppleNight($0.cycleID) } ?? false
+        )
         profile = resolved.profile
         profileNote = resolved.note
         if let seed = options.seed {
@@ -111,18 +122,26 @@ struct InspectAnalysis: Sendable {
     }
 
     /// 命令行覆盖优先，其次快照；性别与年龄缺一不可。
-    static func resolveProfile(options: InspectOptions, snapshotProfile: UserProfile?) -> (profile: UserProfile?, note: String) {
+    /// 夜间来源取快照的；没有快照时看库里最新的周期是不是 Apple 夜（`aw-`，与 `SeriesInputsAssembler` 同一判法）。负荷用法与
+    /// `UserProfileBuilder` 同一规则：Apple 档案取生产的 `appleLoadProduction`、WHOOP 为 `.off`——重放用的是当前引擎，快照里旧版本的负荷用法不沿用
+    ///（车道 I；之前这里丢了这两项，只戴 Apple Watch 的人按 WHOOP 的布局重放）。
+    static func resolveProfile(
+        options: InspectOptions, snapshotProfile: UserProfile?, latestCycleIsAppleNight: Bool = false
+    ) -> (profile: UserProfile?, note: String) {
         guard let sex = options.sex ?? snapshotProfile?.sex,
               let age = options.ageYears ?? snapshotProfile?.ageYears,
               age.isFinite, age >= 0 else {
             return (nil, "缺：库里没有可解的引擎快照，也没给 --sex / --age；引擎重放与年龄两节跳过")
         }
         let overridden = options.sex != nil || options.ageYears != nil || options.isRegularlyTrained != nil
+        let nightSource = snapshotProfile?.nightSource ?? (latestCycleIsAppleNight ? .appleWatch : .whoop)
         let profile = UserProfile(
             sex: sex,
             ageYears: age,
             isRegularlyTrained: options.isRegularlyTrained ?? snapshotProfile?.isRegularlyTrained ?? false,
-            menstrualCycleLengthDays: snapshotProfile?.menstrualCycleLengthDays
+            menstrualCycleLengthDays: snapshotProfile?.menstrualCycleLengthDays,
+            nightSource: nightSource,
+            appleLoad: nightSource == .appleWatch ? EngineParameters.Covariates.appleLoadProduction : .off
         )
         let source = snapshotProfile == nil ? "命令行" : (overridden ? "库里引擎快照 + 命令行覆盖" : "库里引擎快照")
         return (profile, source)

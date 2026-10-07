@@ -114,6 +114,7 @@ public enum InspectStoreLoader {
         let sleeps = try await store.sleeps(from: .distantPast, to: .distantFuture)
         let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
         let appleDailies = try await store.appleDailies(from: .distantPast, to: .distantFuture)
+        let appleNights = try await store.appleNights(from: .distantPast, to: .distantFuture)
         let settlements = try await store.settlements(from: .distantPast, to: .distantFuture)
 
         let decoder = JSONDecoder()
@@ -203,7 +204,8 @@ public enum InspectStoreLoader {
             forecastCheckInLabelCount: checkInLabels,
             weeklyDigests: digests.keys.sorted().compactMap { digests[$0] },
             associationRuns: associationRuns.keys.sorted().compactMap { associationRuns[$0] },
-            userStateTags: userStateTags
+            userStateTags: userStateTags,
+            appleNights: appleNights
         )
     }
 

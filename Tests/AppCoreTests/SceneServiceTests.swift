@@ -233,12 +233,19 @@ struct SceneServiceTests {
         #expect(none == nil)
     }
 
-    @Test("字幕：临时结算 → 等待 WHOOP 打分；需重授权优先")
+    @Test("字幕：临时结算 → 等待 WHOOP 打分（Apple 夜 → 等待昨晚的数据）；需重授权优先")
     func subtitleSystemSentences() {
         #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, language: .zhHans) == "")
         #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, language: .zhHans) == "等待 WHOOP 打分")
         #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: true, language: .zhHans) == "需要重新连接 WHOOP")
         #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: true, language: .zhHans) == "需要重新连接 WHOOP")
+        // 结算的是只戴 Apple Watch 的夜（`aw-`）：不点名 WHOOP；动作行照样被系统状态句压住。
+        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, appleNight: true, language: .zhHans) == "等待昨晚的数据")
+        #expect(
+            SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, appleNight: true, action: "今晚 23:00 前躺下", language: .zhHans)
+                == "等待昨晚的数据"
+        )
+        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, appleNight: true, action: "今晚 23:00 前躺下", language: .zhHans) == "今晚 23:00 前躺下")
     }
 
     @Test("临时结算的快照字幕为等待打分且坡面虚线；需重授权事件在库里时字幕换成重新连接")

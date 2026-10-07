@@ -73,6 +73,9 @@ public enum AppCoreConstants {
     public enum Subtitle {
         /// 临时结算（recovery 尚未 SCORED）。
         public static let awaitingScore = LocalizedCopy(en: "Awaiting WHOOP score", zhHans: "等待 WHOOP 打分")
+        /// 同一情形、结算的是只戴 Apple Watch 的夜（`aw-` 周期，车道 I：PENDING 到 14:00 转临时结算，R-P7-I15）：不点名设备。
+        /// 英文 21 字符（字幕小号 ≤ 22）。
+        public static let awaitingNightData = LocalizedCopy(en: "Waiting on sleep data", zhHans: "等待昨晚的数据")
         /// WHOOP 令牌需要重新授权（规格 11.3「组件第三行显示"WHOOP 需要重新授权"」）。
         public static let needsReauth = LocalizedCopy(en: "Reconnect WHOOP", zhHans: "需要重新连接 WHOOP")
     }

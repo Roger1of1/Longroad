@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# 阶段 7 收口在 owner 自己的 Mac 上跑一遍（GitHub 的 macOS runner 起不来时的替代，docs/progress.md B6）：
+#   1. 拉工作分支；2. swift test --no-parallel（快速套件）；3. 终版全量回放 --final 四段（第 37 / 37h / 37a / 37ah 节）；
+#   4. 把回放写回的 docs/replay-results.md 提交、推回工作分支，测试摘要写在提交信息里。云端会话接着拼节、与 Linux 预览逐数比、合入 main。
+#
+# 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--skip-tests] [--skip-replay]
+#   --with-app     另编 app 与 widget（要 brew 装 xcodegen；与 CI 的 test-and-app 同一步）
+# 要求：macOS + Xcode 26（Swift 6.2）。测试约 5 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
+# 只写 docs/replay-results.md 与 .build/；日志放在 /tmp/longroad-close-out/。报告只有合成人群的数字，不含任何个人健康数据。
+# 整个脚本包在 { … } 里：bash 先读完再执行——下面的 git pull 若改了本文件，不会读到半新半旧的内容。
+# 变量一律写成 ${VAR}：macOS 自带的 bash 3.2 会把紧跟在 $VAR 后的全角标点（，（；）当成变量名的一部分。
+{
+set -euo pipefail
+
+BRANCH=claude/gifted-ride-wodtmy
+WITH_APP=0
+RUN_TESTS=1
+RUN_REPLAY=1
+for arg in "$@"; do
+  case "${arg}" in
+    --with-app) WITH_APP=1 ;;
+    --skip-tests) RUN_TESTS=0 ;;
+    --skip-replay) RUN_REPLAY=0 ;;
+    *) echo "不认识的参数：${arg}" >&2; exit 2 ;;
+  esac
+done
+
+if [ "$(uname -s)" != "Darwin" ]; then
+  echo "这个脚本要在 Mac 上跑（现在是 $(uname -s)）。" >&2
+  exit 1
+fi
+cd "$(git rev-parse --show-toplevel)"
+if ! swift --version 2>&1 | grep -qE 'Swift version 6\.([2-9]|[1-9][0-9])'; then
+  echo "要 Swift 6.2 以上（Xcode 26）；现在是：" >&2
+  swift --version >&2 || true
+  echo "装好 Xcode 26 后：sudo xcode-select -s /Applications/Xcode.app" >&2
+  exit 1
+fi
+if [ -n "$(git status --porcelain)" ]; then
+  echo "工作区有未提交的改动，先提交或 stash 再跑：" >&2
+  git status --short >&2
+  exit 1
+fi
+
+LOG_DIR=/tmp/longroad-close-out
+mkdir -p "${LOG_DIR}"
+echo "== 拉工作分支 ${BRANCH}"
+git fetch origin "${BRANCH}"
+git checkout "${BRANCH}"
+git pull --ff-only origin "${BRANCH}"
+HEAD_SHA=$(git rev-parse --short HEAD)
+XCODE_VERSION=$(xcodebuild -version 2>/dev/null | head -1 || true)
+MAC_INFO="macOS $(sw_vers -productVersion) / ${XCODE_VERSION:-Xcode ?} / $(sysctl -n hw.ncpu) 核"
+echo "== ${HEAD_SHA}，${MAC_INFO}"
+
+TEST_SUMMARY="没跑测试"
+TEST_FAILURES=""
+if [ "${RUN_TESTS}" = 1 ]; then
+  echo "== swift test --no-parallel（日志 ${LOG_DIR}/test.log）"
+  set +e
+  swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
+  TEST_STATUS=${PIPESTATUS[0]}
+  set -e
+  TEST_SUMMARY=$(grep -E 'Test run with' "${LOG_DIR}/test.log" | tail -1 || true)
+  [ -n "${TEST_SUMMARY}" ] || TEST_SUMMARY="swift test 退出码 ${TEST_STATUS}（没找到 Test run 摘要行，可能没编过）"
+  if [ "${TEST_STATUS}" != 0 ]; then
+    TEST_FAILURES=$(grep -nE '✘|error:' "${LOG_DIR}/test.log" | head -60 || true)
+  fi
+fi
+
+APP_SUMMARY=""
+if [ "${WITH_APP}" = 1 ]; then
+  echo "== 编 app 与 widget（日志 ${LOG_DIR}/build.log）"
+  command -v xcodegen >/dev/null || brew install xcodegen
+  tools/generate-project.sh
+  set +e
+  xcodebuild build -project Longroad.xcodeproj -scheme Longroad \
+    -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO >"${LOG_DIR}/build.log" 2>&1
+  set -e
+  APP_SUMMARY=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${LOG_DIR}/build.log" | tail -1 || true)
+  [ -n "${APP_SUMMARY}" ] || APP_SUMMARY="没找到 BUILD 结果行"
+  grep -E 'error:' "${LOG_DIR}/build.log" | head -40 || true
+fi
+
+if [ "${RUN_REPLAY}" = 1 ]; then
+  echo "== 终版全量回放（--final 四段，日志 ${LOG_DIR}/replay.log）"
+  : >"${LOG_DIR}/replay.log"
+  for preset in full holdout apple apple-holdout; do
+    echo "-- --final --preset ${preset}"
+    swift run -c release EngineReplayCLI --final --preset "${preset}" --output docs/replay-results.md 2>&1 | tee -a "${LOG_DIR}/replay.log"
+  done
+  git --no-pager diff --stat -- docs/replay-results.md
+fi
+
+echo "== 摘要"
+echo "测试：${TEST_SUMMARY}"
+[ -z "${APP_SUMMARY}" ] || echo "app：${APP_SUMMARY}"
+[ -z "${TEST_FAILURES}" ] || { echo "失败的行（前 60）："; echo "${TEST_FAILURES}"; }
+
+MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
+{
+  if [ "${RUN_REPLAY}" = 1 ]; then
+    echo "docs(replay): 第 37 节终版全量回放（owner 的 Mac，工作分支 ${HEAD_SHA}；--final full / holdout / apple / apple-holdout）"
+  else
+    echo "docs(progress): owner 的 Mac 上的测试结果（工作分支 ${HEAD_SHA}）"
+  fi
+  echo
+  echo "Mac：${MAC_INFO}"
+  echo "swift test：${TEST_SUMMARY}"
+  [ -z "${APP_SUMMARY}" ] || echo "app 与 widget：${APP_SUMMARY}"
+  if [ -n "${TEST_FAILURES}" ]; then
+    echo
+    echo "失败的行（前 60）："
+    echo "${TEST_FAILURES}"
+  fi
+  echo
+  echo "由 tools/mac-close-out.sh 生成；云端会话据此拼节、与 Linux 预览逐数比、合入 main。"
+} >"${MESSAGE_FILE}"
+
+if [ "${RUN_REPLAY}" = 1 ] && [ -n "$(git status --porcelain -- docs/replay-results.md)" ]; then
+  git add docs/replay-results.md
+  git commit -q -F "${MESSAGE_FILE}"
+else
+  git commit -q --allow-empty -F "${MESSAGE_FILE}"
+fi
+echo "== 推回 ${BRANCH}"
+git push origin "${BRANCH}"
+echo "完成。回到云端会话说一声「Mac 跑完了」即可。"
+exit 0
+}
