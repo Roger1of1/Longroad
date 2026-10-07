@@ -12,6 +12,12 @@ import VitalsCore
 ///   与组件计时细线同一口径）；运动会话不给进度（规格 10.5「位置不连续动」）。
 /// - **收尾**：成本句到达后显示（ActivityKit `end` 之后内容不再变，句子就留在那里直到撤下）；`awaitingRating` 时放五个自评按钮——
 ///   一次性控件：`end` 之后不能再 `update`（Task 12 裁定），点过之后按钮仍在，状态机以首击为准、后续忽略。
+/// - **走动段的分段自评**（阶段 6 裁定 R-P6-11，Task 10）：画的是读书会话的走动段时，`segmentRatingTarget` = 刚结束读段的终点
+///  （= 走动段的起点：段表读走交替、首尾相接），视图放五个 `RateSegmentIntent` 按钮，app 进程经 `SegmentRatingTarget` 解析读段序号。
+///   画的是哪一段就对哪一段：读段过期改画走动段（`isStale`）时给，走动段过期改画下一读段时不给。读段、运动、收尾都没有。
+///   同样是一次性控件（内容不因点过而变），首击为准由实验单元服务保证。
+/// - **自评开关**：设置里关掉自评（`selfRatingEnabled`，组件进程经 `SelfRatingPreference` 读 App Group 里的偏好）时，收尾不放自评按钮、
+///   走动段不给分段自评——与 app 内的结束弹层只有「好」、走动通知不带自评动作（阶段 7 裁定 R-P7-B2）同一个开关。
 /// - 锁屏与灵动岛显示同一姿态快照：小人经 `SceneView` 画（`figureParameters`），真美术替换渲染实现后这里自动跟上。
 public struct FocusActivityPresentation: Sendable, Equatable {
 
@@ -34,8 +40,11 @@ public struct FocusActivityPresentation: Sendable, Equatable {
     public let ending: Ending?
     /// 最近一条未来天气转换；没有为 nil。
     public let upcomingWeather: FocusActivityWeather?
+    /// 走动段的分段自评对象：刚结束读段的终点（= 画着的走动段的起点）；不是读书会话的走动段、或自评关着为 nil。
+    public let segmentRatingTarget: Date?
 
-    public init(content: LiveActivityContent, isStale: Bool) {
+    /// `selfRatingEnabled`：设置里的自评开关（缺省开，与 `AppPreferences` 的缺省相同）。
+    public init(content: LiveActivityContent, isStale: Bool, selfRatingEnabled: Bool = true) {
         upcomingWeather = content.upcomingWeather
             .sorted { $0.at < $1.at }
             .lazy
@@ -45,7 +54,8 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         if content.isEnded {
             posture = .standing
             timer = nil
-            ending = Ending(sentence: content.costSentence, awaitingRating: content.awaitingRating)
+            ending = Ending(sentence: content.costSentence, awaitingRating: content.awaitingRating && selfRatingEnabled)
+            segmentRatingTarget = nil
             return
         }
         ending = nil
@@ -53,6 +63,7 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         guard let segment else {
             posture = Posture(rawValue: content.posture) ?? .standing
             timer = nil
+            segmentRatingTarget = nil
             return
         }
         let interval = segment.start...segment.end
@@ -60,12 +71,16 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         case .reading:
             posture = .reading
             timer = SceneFocusTimer(kind: .reading, interval: interval, travel: nil)
+            segmentRatingTarget = nil
         case .walking:
             posture = .walking
             timer = SceneFocusTimer(kind: .walking, interval: interval, travel: nil)
+            // 走动段只在读书会话里有，紧跟它对着的那个读段：起点即那个读段的终点。
+            segmentRatingTarget = selfRatingEnabled ? segment.start : nil
         case .exercising:
             posture = .running
             timer = nil
+            segmentRatingTarget = nil
         }
     }
 

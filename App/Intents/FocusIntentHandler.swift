@@ -3,9 +3,9 @@ import FocusSession
 import Foundation
 import os
 
-/// 专注 intent 在主 app 进程里的唯一入口：组件按钮与 Live Activity（`Shared/Intents/` 的 `ToggleFocusIntent`、`RateFocusIntent`，
-/// 源文件编进两个 target、只在 app target 调这里，widget target 不编译本文件）与三条 App Shortcut（`StartReadingFocusIntent`、
-/// `StartExerciseFocusIntent`、`EndFocusIntent`）。
+/// 专注 intent 在主 app 进程里的唯一入口：组件按钮与 Live Activity（`Shared/Intents/` 的 `ToggleFocusIntent`、`RateFocusIntent`、
+/// `RateSegmentIntent`，源文件编进两个 target、只在 app target 调这里，widget target 不编译本文件）与三条 App Shortcut
+///（`StartReadingFocusIntent`、`StartExerciseFocusIntent`、`EndFocusIntent`）。
 ///
 /// 阶段 3 收尾合并：原先还有一个快捷指令专用的 `FocusIntentRunner`，与这里是同一套「拿组合根 → 调会话服务」，却漏了冷启动准备。
 /// 现在逻辑都在 `AppCore.FocusIntentExecution`（有测试）：开始、结束、切换之前先 `prepareForIntent`（后台冷启动时补齐依赖 HealthKit
@@ -43,9 +43,35 @@ enum FocusIntentHandler {
                 logger.error("自评取值越界，丢弃：\(value, privacy: .public)")
             case .noSession:
                 logger.notice("没有可评的会话（保留期已过，或会话还没结束）")
+            case .noSegment:
+                logger.error("会话结束的自评不该走到读段解析，忽略")
             }
         } catch {
             logger.error("自评写入失败：\(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Live Activity 走动段的分段自评（`RateSegmentIntent`，阶段 6 裁定 R-P6-11）：会话号与刚结束读段的终点经
+    /// `SegmentRatingTarget` 解析成读段序号，交实验单元服务（首击为准）。锁定时照样执行（R-P6-9：进行中的会话可自评）。
+    /// 会话号解不开、会话已换、终点对不上都丢弃、只记日志——不猜读段（读段号错一位会把自评写进别的实验单元）。
+    static func rateSegment(sessionID: String, readingEnd: Date, rating value: Int) async {
+        guard let id = UUID(uuidString: sessionID) else {
+            logger.error("分段自评的会话号解不开，丢弃")
+            return
+        }
+        do {
+            switch try await execution().rateSegment(sessionID: id, readingEnd: readingEnd, rating: value) {
+            case .rated:
+                break
+            case .invalidValue:
+                logger.error("分段自评取值越界，丢弃：\(value, privacy: .public)")
+            case .noSession:
+                logger.notice("分段自评的会话已不是当前会话（保留期已过或已换场），丢弃")
+            case .noSegment:
+                logger.notice("分段自评的读段终点对不上当前会话的任何读段，丢弃")
+            }
+        } catch {
+            logger.error("分段自评写入失败：\(String(describing: error), privacy: .public)")
         }
     }
 
@@ -81,10 +107,15 @@ enum FocusIntentHandler {
             if forShortcut { throw FocusIntentError.appUnavailable }
             throw error
         }
+        // 分段自评直达实验单元服务（actor，Sendable）：先取出来，闭包里不碰组合根的主线程成员。
+        let experiments = environment.experiments
         return FocusIntentExecution(
             focus: environment.focus,
             prepare: { await environment.prepareForIntent() },
-            now: environment.now
+            now: environment.now,
+            segmentRated: { sessionID, readingIndex, rating, at in
+                await experiments.segmentRated(sessionID: sessionID, readingIndex: readingIndex, rating: rating, at: at)
+            }
         )
     }
 }

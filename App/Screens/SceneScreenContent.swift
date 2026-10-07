@@ -11,12 +11,16 @@ import SwiftUI
 ///   （`model.parameters(at:)`），交 `SceneView(parameters:context: .appScreen(focusTimer:))`；肢体动画与走动段的连续位移由渲染器自己
 ///   驱动（Reduce Motion 由 `SceneView` 关掉）。换渲染器这里一行不改。时刻表的身份随画的快照与会话变（`timelineIdentity`），
 ///   会话开始或结束后时刻表从此刻重新排起，不沿用上一个排定时刻。
-/// - **叠层行**（裁定 R-P6-22）：`SceneChromeLine` 只画 `model.chrome` 那一档。锁定独占：线稿 + `LockedOverlay`，叠层行、会话面板、
-///   底部入口、落点卡片都不显示，设置按钮照常（R-P6-9）；单击场景开付费墙。权益未判定（R-P6-23）时不提示、点按是空操作。
+/// - **叠层行**（裁定 R-P6-22）：`SceneChromeLine` 只画 `model.chrome` 那一档。锁定独占：线稿 + `LockedOverlay`，叠层行、底部入口、
+///   落点卡片都不显示，设置按钮照常（R-P6-9）；单击场景开付费墙。进行中的会话面板照常（R-P6-9：可结束、可自评；Task 10）。
+///   权益未判定（R-P6-23）时不提示、点按是空操作、不显示会话面板。
+/// - **会话**（Task 10）：面板（`App/Focus/SessionPanel`，段名 + 计时形状 + End，走动段另有分段自评条）按 `model.panel(at:)` 每秒取一次；
+///   结束弹层（`SessionEndSheet`：成本句 + 五个小人或 OK）收起时记进跳过自评的记忆。
 /// - **手势**（规格 10.6）：单击小人 → 年龄行 3 秒（读屏：小人的「显示年龄」动作，公告读出年龄行）；单击场景 → 1.5 秒后开始读书
 ///   （其间再点取消）；双击 → 运动；会话中单击场景 → 结束（成本句 + 自评弹层）。小人的点击区由渲染实现登记（`sceneFigureOverlay`）。
 /// - **落点卡片**（裁定 R-P6-12）：点开急性 / 周报通知后浮在上方，有用 / 无关记一次反馈后收起，关闭不记。
-/// - 屏上文字只有：叠层行、点小人的年龄行（唯一的度量数字，`privacySensitive`）、专注中的段名与「结束」、底部入口、落点卡片。
+/// - 屏上文字只有：叠层行、点小人的年龄行（度量数字的例外之一，`privacySensitive`）、专注中的段名与「结束」、走动段自评条的一句问话与
+///   五个自评词、底部入口、落点卡片；结束弹层的成本句是另一处例外。
 struct SceneScreenContent: View {
     let environment: AppEnvironment
     @State private var model: SceneScreenModel
@@ -186,10 +190,12 @@ struct SceneScreenContent: View {
                 }
                 Spacer()
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    if let progress = model.progress(at: context.date) {
-                        SessionPanel(progress: progress) {
-                            Task { await model.endSession() }
-                        }
+                    if let panel = model.panel(at: context.date) {
+                        SessionPanel(
+                            state: panel,
+                            onEnd: { Task { await model.endSession() } },
+                            onRateSegment: { prompt, rating in Task { await model.rateSegment(prompt, rating: rating) } }
+                        )
                     }
                 }
                 // 叠层行按同一张时刻表重取：20:00 换晚间字幕、试用进入最后一天都在排定时刻上。

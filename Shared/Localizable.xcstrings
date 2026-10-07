@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A one-tap rating during a walk break for the reading stretch that just ended, from dragging to full of energy." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A one-tap rating during a walk break for the reading stretch that just ended, from dragging to full of energy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走动时给刚结束的那段读书一次自评，从拖着腿到精神抖擞。"
+          }
+        }
+      }
+    },
     "A one-time rating after a session, from dragging to full of energy." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -120,6 +137,23 @@
         }
       }
     },
+    "Rate Reading Stretch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate Reading Stretch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读段自评"
+          }
+        }
+      }
+    },
     "Rating" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -150,6 +184,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "坐着读，到点起身走几分钟，循环到你结束或满三小时。节奏按今晨的坡度。"
+          }
+        }
+      }
+    },
+    "Reading End" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading End"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读段终点"
+          }
+        }
+      }
+    },
+    "Session" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话"
           }
         }
       }
@@ -418,6 +486,78 @@
         }
       }
     },
+    "focus.end" : {
+      "comment" : "Button on the focus panel that ends the current session.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束"
+          }
+        }
+      }
+    },
+    "focus.endSheet.ended" : {
+      "comment" : "Title of the end-of-session sheet when there is no cost sentence yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus ended"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注结束"
+          }
+        }
+      }
+    },
+    "focus.endSheet.question" : {
+      "comment" : "Question above the five rating figures on the end-of-session sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How did this session feel?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一场过得怎么样？"
+          }
+        }
+      }
+    },
+    "focus.endSheet.skip" : {
+      "comment" : "Button on the end-of-session sheet that closes it without a rating.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
+          }
+        }
+      }
+    },
     "focus.progress.almostDone" : {
       "comment" : "VoiceOver value of the focus timer in its last third. No numbers.",
       "extractionState" : "manual",
@@ -432,6 +572,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快结束了"
+          }
+        }
+      }
+    },
+    "focus.progress.elapsed" : {
+      "comment" : "VoiceOver label of the walk-break and exercise timer (counts up). The value is a qualitative word, never a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time so far in this stretch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一段已经过去的时间"
           }
         }
       }
@@ -468,6 +626,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "过半"
+          }
+        }
+      }
+    },
+    "focus.progress.remaining" : {
+      "comment" : "VoiceOver label of the reading timer (counts down). The value is a qualitative word, never a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time left in this stretch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一段剩下的时间"
+          }
+        }
+      }
+    },
+    "focus.segmentRating.prompt" : {
+      "comment" : "Question above the five rating figures during a walk break; it rates the reading stretch that just ended.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How did that reading stretch feel?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚才这段读得怎么样？"
           }
         }
       }

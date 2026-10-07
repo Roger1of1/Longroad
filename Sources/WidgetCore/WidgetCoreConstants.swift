@@ -29,7 +29,7 @@ public enum WidgetCoreConstants {
         /// 点小人后年龄行显示到何时（`timeIntervalSince1970`，秒）。`ShowAgeLineIntent` 在 widget 进程写，timeline provider 读；主 app 不读。
         public static let ageLineUntilKey = "widget.ageLineUntil"
         /// 主 app 写的设置页偏好（`AppCore.AppPreferences` 的 JSON，键即 `AppCoreConstants.Settings.preferencesDefaultsKey`）；
-        /// 组件只读其中的「隐藏年龄行」（`AgeLinePreference`）。
+        /// 组件只读其中的「隐藏年龄行」（`AgeLinePreference`）与「自评」开关（`SelfRatingPreference`，Live Activity 用）。
         public static let appPreferencesKey = "app.preferences"
     }
 }

@@ -15,6 +15,9 @@ import VitalsCore
 ///   读它的视图就跟着变，不靠谁记得刷新。锁定独占；未判定（R-P6-23）不提示、点按是空操作，画面按访问缓存预判。
 /// - **手势**：经 `GestureArbiter` 定成动作；锁定时单击场景开付费墙（不调仲裁、不开会话），未判定时点按是空操作。动作只调专注端口
 ///  （开始 / 结束 / 自评）；开始之前再问一次端口是否放行新会话（R-P5-B6：锁定或删除进行中不开）。
+/// - **会话面板**（Task 10）：`panel(at:)` 给段名、计时与三档读法、走动段的分段自评条（`FocusPanelState`）。锁定时进行中的会话照样
+///   显示面板、可结束、可自评（R-P6-9；新会话不开由上面挡）；只有权益未判定的那几秒不显示。分段自评条点一次即在本地收起（不回读是否
+///   已评，首击为准由 `segmentRated` 保证），设置里关掉自评时不出（与走动通知不带自评动作同一个开关，阶段 7 裁定 R-P7-B2）。
 /// - **落点卡片**（裁定 R-P6-12）：`load()` 从端口取走点开通知留下的落点；锁定时直接丢弃（不留到解锁之后），未判定时先留在端口里。
 ///   有用 / 无关记一次反馈后收起，关闭不记。
 /// - **刷新**：屏幕出现时 `load()`，此后 `keepFresh()` 每 60 秒重读一次（观察者与后台刷新写的新快照不会通知这一屏），
@@ -53,6 +56,8 @@ public final class SceneScreenModel {
     private var noticeUntil: Date?
     /// 从端口取来的落点（`landing` 只在放行时给出）。
     private var heldLanding: NotificationLanding?
+    /// 本进程里在 app 内点过的分段自评条（会话, 读段）：点一次即收起；同一条再点（连点、两个 Task 交错）不再写。
+    private var ratedSegmentPrompts: Set<SegmentRatingPrompt> = []
 
     @ObservationIgnored private let scenePort: any ScenePort
     @ObservationIgnored private let focusPort: any FocusPort
@@ -141,10 +146,14 @@ public final class SceneScreenModel {
         return SceneScreenFrame.parameters(snapshot: snapshot, at: date, pendingReadingStart: pending)
     }
 
-    /// 专注中的那一条（面板里的计时与段名）；锁定与未判定时不显示会话面板。
-    public func progress(at date: Date) -> SessionProgress? {
-        guard chrome.admitsInteraction else { return nil }
-        return session.flatMap { SessionProgress.current(of: $0, at: date) }
+    /// 专注中的会话面板（段名、计时、三档读法、走动段的分段自评条）；没有进行中的会话为 nil。
+    /// 锁定时照样给（R-P6-9：进行中的会话可结束、可自评）；权益未判定时不给（R-P6-23：判定之前不放出会话）。
+    /// 分段自评条在设置里关掉自评、或这一条已在 app 里点过时收起。
+    public func panel(at date: Date) -> FocusPanelState? {
+        guard !chrome.isPendingEntitlement, let session, let panel = FocusPanelState.make(session: session, at: date) else { return nil }
+        guard let prompt = panel.segmentRating else { return panel }
+        let asks = settingsPort.preferences.selfRatingEnabled && !ratedSegmentPrompts.contains(prompt)
+        return asks ? panel : panel.withoutSegmentRating
     }
 
     /// 点开通知留下的落点卡片；锁定与未判定时不显示。
@@ -395,6 +404,13 @@ public final class SceneScreenModel {
             show(.ratingNotSaved)
         }
         await refreshSession()
+    }
+
+    /// 走动段的分段自评（裁定 R-P6-11）：对象是自评条画出来时对着的那个读段（`prompt`，视图原样交回），点一次即收起；同一条再点不再写
+    ///（首击为准；跨入口的重复由 `segmentRated` 保证）。锁定时也能评（R-P6-9）。
+    public func rateSegment(_ prompt: SegmentRatingPrompt, rating: SelfRating) async {
+        guard ratedSegmentPrompts.insert(prompt).inserted else { return }
+        await focusPort.rateSegment(sessionID: prompt.sessionID, readingIndex: prompt.readingIndex, rating: rating)
     }
 
     /// 锁定叠层的「恢复购买」：结果经权益的转换回调到端口的 `entitlement`，叠层随之消失；失败只记日志。

@@ -105,7 +105,7 @@ struct SceneScreenModelTests {
         #expect(h.model.snapshot != nil && h.model.drawnSnapshot == nil)
         #expect(h.model.parameters(at: Self.start) == SceneScreenFrame.noData)
         #expect(h.model.ageLineText.isEmpty && !h.model.showsBottomLinks)
-        #expect(h.model.progress(at: Self.start) == nil)
+        #expect(h.model.panel(at: Self.start) == nil, "没有进行中的会话：没有面板")
     }
 
     @Test("未判定时单击、双击都是空操作；画面按访问缓存预判（缓存放行画快照，缓存锁定或没有画线稿）")
