@@ -196,4 +196,15 @@ struct NotificationCopyTests {
         let decoded = try? CanonicalJSON.decode(NotificationFacts.self, from: json)
         #expect(decoded?.actionVariant == nil && decoded?.weeklyActionVariant == 0)
     }
+
+    @Test("通知动作标题两种语言（有用 / 无关）来自 LocalizedCopy，并在目录里（阶段 6 Task 9：原先在 app target 里写死中文）")
+    func feedbackActionTitlesAreLocalized() {
+        let useful = AppCoreConstants.Notification.usefulActionTitle
+        let irrelevant = AppCoreConstants.Notification.irrelevantActionTitle
+        #expect(useful.text(.en) == "Useful" && useful.text(.zhHans) == "有用")
+        #expect(irrelevant.text(.en) == "Not Relevant" && irrelevant.text(.zhHans) == "无关")
+        #expect(NotificationCopy.catalog.contains { $0.copy == useful })
+        #expect(NotificationCopy.catalog.contains { $0.copy == irrelevant })
+        #expect(CopyRules.translationIssues([CopyEntry("useful", useful), CopyEntry("irrelevant", irrelevant)]).isEmpty)
+    }
 }

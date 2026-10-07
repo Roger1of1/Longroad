@@ -4,29 +4,32 @@ import os
 import SceneRendering
 import SwiftUI
 
-/// 打开 app 只有这一屏（规格 10.6 app 屏）：满屏小人，同一 `SceneParameters`，只是这里有肢体动画。
+/// 打开 app 只有这一屏（规格 10.6 app 屏；阶段 6 Task 9 重建）：满屏小人 + 左上设置按钮 + 叠层行 + 会话面板 + 底部入口 + 落点卡片。
+/// 判定全在 `SceneScreenModel`（`AppPresentation`，有单测），这里只排版与接线。
 ///
-/// - 肢体动画：`TimelineView(.animation)` 逐帧给关键帧相位（`SceneScreenFrame`）；Reduce Motion 开启时只画快照
-///   （规格 10.2），时间线退回每分钟一帧——天气转换与会话段切换仍按时刻表换画。
-/// - 手势（规格 10.6）：单击小人 → 年龄行 3 秒（读屏：小人的「显示年龄」动作，公告读出年龄行）；单击场景 → 1.5 秒后开始读书（其间再点取消）；双击 → 运动；
-///   会话中单击场景 → 结束（成本句 + 自评弹层）。小人的点击区由渲染实现登记（`sceneFigureOverlay`），换真美术不用改这里。
-/// - 屏上文字只有：字幕行、点小人的年龄行（唯一的度量数字，`privacySensitive`）、专注中的段名与「结束」、底部两个入口。
-///
-/// 阶段 6 Task 1：`SceneScreen()` 改为无参（从环境取组合根），本体搬到这里、由它带着组合根构造；模型仍在 app target，Task 9 重建。
-///
-/// 阶段 6 Task 3 的过渡接线（裁定 R-P6-31，Task 9 用 `SceneChrome` 与 `LockPresentation` 整体替换）：权益锁定时画线稿（绝不画上次的场景，
-/// R-P5-B6）、叠上 `LockedOverlay`、单击场景开付费墙、不开会话，字幕行与会话面板不显示；设置按钮照常（R-P6-9）。
+/// - **美术接缝**（裁定 R-P6-6）：画面经 `TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次语义参数
+///   （`model.parameters(at:)`），交 `SceneView(parameters:context: .appScreen(focusTimer:))`；肢体动画与走动段的连续位移由渲染器自己
+///   驱动（Reduce Motion 由 `SceneView` 关掉）。换渲染器这里一行不改。时刻表的身份随画的快照与会话变（`timelineIdentity`），
+///   会话开始或结束后时刻表从此刻重新排起，不沿用上一个排定时刻。
+/// - **叠层行**（裁定 R-P6-22）：`SceneChromeLine` 只画 `model.chrome` 那一档。锁定独占：线稿 + `LockedOverlay`，叠层行、会话面板、
+///   底部入口、落点卡片都不显示，设置按钮照常（R-P6-9）；单击场景开付费墙。权益未判定（R-P6-23）时不提示、点按是空操作。
+/// - **手势**（规格 10.6）：单击小人 → 年龄行 3 秒（读屏：小人的「显示年龄」动作，公告读出年龄行）；单击场景 → 1.5 秒后开始读书
+///   （其间再点取消）；双击 → 运动；会话中单击场景 → 结束（成本句 + 自评弹层）。小人的点击区由渲染实现登记（`sceneFigureOverlay`）。
+/// - **落点卡片**（裁定 R-P6-12）：点开急性 / 周报通知后浮在上方，有用 / 无关记一次反馈后收起，关闭不记。
+/// - 屏上文字只有：叠层行、点小人的年龄行（唯一的度量数字，`privacySensitive`）、专注中的段名与「结束」、底部入口、落点卡片。
 struct SceneScreenContent: View {
     let environment: AppEnvironment
     @State private var model: SceneScreenModel
     @State private var showsSettings = false
-    @State private var showsPaywall = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
     init(environment: AppEnvironment) {
         self.environment = environment
-        _model = State(initialValue: SceneScreenModel(environment: environment))
+        _model = State(initialValue: SceneScreenModel(
+            scene: environment, focus: environment, entitlement: environment, whoop: environment, health: environment,
+            settings: environment, language: AppLanguage.current, now: environment.now
+        ))
     }
 
     var body: some View {
@@ -35,14 +38,15 @@ struct SceneScreenContent: View {
                 .ignoresSafeArea()
             if let lockReason {
                 LockedOverlay(
-                    reason: lockReason, onUnlock: { showsPaywall = true },
+                    reason: lockReason,
+                    onUnlock: { model.requestPaywall(from: .locked) },
                     onRestore: { Task { await model.restorePurchases() } }
                 )
             }
             chrome
         }
-        .sheet(isPresented: $showsPaywall) {
-            PaywallSheet(entryPoint: .locked)
+        .sheet(isPresented: $model.paywallRequested) {
+            PaywallSheet(entryPoint: model.paywallEntryPoint)
         }
         .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
             SessionEndSheet(summary: summary) { rating in
@@ -57,13 +61,17 @@ struct SceneScreenContent: View {
             #if DEBUG
             await runDebugLaunch()
             #endif
-            // 每分钟重读一次快照：观察者与后台刷新写的新快照不会通知这一屏（挂起时进程不跑，这个循环也不跑）。
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(60))
-                await model.load()
-            }
+            // 每分钟重读一次（观察者与后台刷新写的新快照不会通知这一屏）；屏幕消失即停。
+            await model.keepFresh()
         }
         .onChange(of: environment.sceneRevision) {
+            Task { await model.reloadIfSceneChanged() }
+        }
+        // 点开通知留下的落点、权益判定出来（未判定时落点先留在端口里）：立即重读，不等下一分钟。
+        .onChange(of: environment.pendingLanding) {
+            Task { await model.load() }
+        }
+        .onChange(of: environment.entitlement) {
             Task { await model.load() }
         }
         .onOpenURL { url in
@@ -76,8 +84,7 @@ struct SceneScreenContent: View {
     /// 组件的唯一深链（`longroad://scene`）落在这一屏：收起叠在上面的设置页（方法页在设置页的导航栈里，一起收起），回到画面。
     /// WHOOP 回调由 `ASWebAuthenticationSession` 在会话内截获，不在这里处理（`AppLink`）；其余链接记日志忽略。
     private func handle(_ url: URL) {
-        let link = AppLink.parse(url)
-        switch link {
+        switch AppLink.parse(url) {
         case .scene:
             showsSettings = false
         case .whoopCallback:
@@ -90,55 +97,52 @@ struct SceneScreenContent: View {
 
     // MARK: - 场景
 
-    @ViewBuilder
     private var sceneLayer: some View {
-        let animates = SceneScreenFrame.animatesLimbs(reduceMotion: reduceMotion)
-        Group {
-            if animates {
-                TimelineView(.animation(minimumInterval: AppCoreConstants.Animation.minimumFrameInterval)) { context in
-                    scene(at: context.date, animates: true)
-                }
-            } else {
-                TimelineView(.everyMinute) { context in
-                    scene(at: context.date, animates: false)
-                }
-            }
+        TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
+            scene(at: context.date)
         }
+        .id(timelineIdentity)
         .contentShape(.rect)
         .onTapGesture(count: 2) {
-            guard lockReason == nil else { return }
             Task { await model.tap(.double, onFigure: false) }
         }
         .onTapGesture {
-            guard lockReason == nil else {
-                showsPaywall = true
-                return
-            }
             Task { await model.tap(.single, onFigure: false) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)
-        .accessibilityAction(named: "开始读书专注") { Task { await model.start(.reading) } }
-        .accessibilityAction(named: "开始运动专注") { Task { await model.start(.exercise) } }
-        .accessibilityAction(named: "结束专注") { Task { await model.endSession() } }
+        .accessibilityAction(named: "scene.action.startReading") { Task { await model.start(.reading) } }
+        .accessibilityAction(named: "scene.action.startExercise") { Task { await model.start(.exercise) } }
+        .accessibilityAction(named: "scene.action.endFocus") { Task { await model.endSession() } }
     }
 
-    private func scene(at date: Date, animates: Bool) -> some View {
+    private func scene(at date: Date) -> some View {
         SceneView(
-            parameters: lockReason == nil ? model.frame(at: date, animatesLimbs: animates) : model.lockedFrame(at: date, animatesLimbs: animates),
-            context: .appScreen(focusTimer: model.focusTimer(at: date))
+            parameters: model.parameters(at: date),
+            context: .appScreen(focusTimer: model.drawnSnapshot.flatMap { SceneFocusTimer.current(in: $0, at: date) })
         )
         .sceneFigureOverlay { _ in
             FigureHitArea(
                 showsAgeLine: model.showsAgeLine(at: date), ageLine: model.ageLineText,
                 onTap: { kind in Task { await model.tap(kind, onFigure: true) } },
-                onShowAge: { model.showAgeLineForAccessibility() }
+                onShowAge: { announceAgeLine() }
             )
         }
     }
 
+    /// 时刻表的身份：画的快照（生成时刻）与会话（起止）。`TimelineView` 的 `context.date` 是上一个排定时刻，不随模型状态前移；
+    /// 身份一变，时刻表从此刻重新排起——没有快照时开了会话，小人立刻坐下，而不是等到下一分钟。
+    private var timelineIdentity: [Date?] {
+        [model.drawnSnapshot?.generatedAt, model.session?.start, model.session?.end]
+    }
+
+    /// 小人的「显示年龄」无障碍动作：出年龄行并公告（读屏用户不必在 3 秒里摸到叠层）。
+    private func announceAgeLine() {
+        AccessibilityNotification.Announcement(model.showAgeLineForAccessibility()).post()
+    }
+
     #if DEBUG
-    /// `-DVScreen` 直达（`DebugLaunchScreen`）：设置页直接弹出；专注中 / 结束弹层经会话服务的公开入口真开（并结束）一场读书。
+    /// `-DVScreen` 直达（`DebugLaunchScreen`）：设置页直接弹出；专注中 / 结束弹层经会话的公开入口真开（并结束）一场读书。
     private func runDebugLaunch() async {
         switch DebugLaunchScreen.current {
         case let screen? where screen.opensSettings:
@@ -154,38 +158,33 @@ struct SceneScreenContent: View {
     }
     #endif
 
-    // MARK: - 权益锁定（过渡接线，R-P6-31）
+    // MARK: - 锁定（裁定 R-P6-22：独占）
 
-    /// 锁定的原因；放行或还没判定为 nil。映射与 Task 4 的 `LockPresentation.reason(for:)` 同一张表，Task 9 换成它。
     private var lockReason: LockReason? {
-        switch environment.entitlement {
-        case .trialAvailable: .trialAvailable
-        case .trialExpired: .trialEnded
-        case .revoked: .refunded
-        case .trialActive, .unlocked, nil: nil
-        }
+        if case .locked(let reason) = model.chrome { return reason }
+        return nil
     }
 
     // MARK: - 场景之外的那几样
 
     private var chrome: some View {
-        VStack(spacing: 12) {
-            // 设置放左上：右上角是天气的固定位置（规格 10.1「太阳固定在右上角」）。
-            HStack {
-                Button {
-                    showsSettings = true
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.title3)
-                        .padding(10)
-                        .background(.ultraThinMaterial, in: .circle)
+        // 设置按钮与会话面板是场景上仅有的两处自定义玻璃（裁定 R-P6-5），放在同一个容器里。
+        GlassEffectContainer(spacing: ChromeMetrics.itemSpacing) {
+            VStack(spacing: ChromeMetrics.itemSpacing) {
+                // 设置放左上：右上角是天气的固定位置（规格 10.1「太阳固定在右上角」）。
+                HStack {
+                    SettingsButton { showsSettings = true }
+                    Spacer()
                 }
-                .accessibilityLabel("common.settings")
-                .accessibilityIdentifier(AccessibilityID.Scene.settingsButton)
+                if let landing = model.landing {
+                    NotificationLandingCard(
+                        landing: landing,
+                        onFeedback: { useful in Task { await model.landingFeedback(useful: useful) } },
+                        onDismiss: { model.dismissLanding() }
+                    )
+                    .transition(.opacity)
+                }
                 Spacer()
-            }
-            Spacer()
-            if lockReason == nil {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     if let progress = model.progress(at: context.date) {
                         SessionPanel(progress: progress) {
@@ -193,58 +192,22 @@ struct SceneScreenContent: View {
                         }
                     }
                 }
-                statusLine
+                // 叠层行按同一张时刻表重取：20:00 换晚间字幕、试用进入最后一天都在排定时刻上。
+                TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { _ in
+                    SceneChromeLine(
+                        state: model.chrome,
+                        onSetup: { showsSettings = true },
+                        onTrialEndingSoon: { model.requestPaywall(from: .settings) }
+                    )
+                }
+                if model.showsBottomLinks {
+                    BottomLinks(showsWhoop: model.showsWhoopLink)
+                }
             }
-            BottomLinks()
+            .padding(.horizontal, ChromeMetrics.screenPadding)
+            .padding(.bottom, ChromeMetrics.itemSpacing)
+            .dynamicTypeSize(...ChromeMetrics.sceneChromeDynamicTypeLimit)
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8)
-    }
-
-    /// 字幕行的位置：待开始读书的提示 > 临时提示 > WHOOP 需要处理 > 字幕行（规格 10.6「字幕行」）。
-    @ViewBuilder
-    private var statusLine: some View {
-        if model.pendingStartAt != nil {
-            Text("走向岩台 · 再点一下取消")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        } else if let notice = model.notice {
-            Text(notice)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        } else if let prompt = setupPrompt {
-            Button(prompt) {
-                showsSettings = true
-            }
-            .font(.footnote.bold())
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-        } else if !model.subtitle.isEmpty {
-            Text(model.subtitle)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .privacySensitive()
-        }
-    }
-
-    /// 需要本人去设置页处理的事：WHOOP 未连接或要重新授权（规格 11.3「明确入口」）、健康 app 里缺生日或性别。
-    private var setupPrompt: String? {
-        switch environment.whoopState {
-        case .needsReauthorization:
-            return "需要重新连接 WHOOP"
-        case .notConfigured, .credentialsSaved:
-            return "连接 WHOOP"
-        case .connected:
-            return environment.needsProfile ? "请在健康 app 设置生日与性别" : nil
-        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: model.landing)
     }
 }
-
-#if DEBUG
-#Preview("专注中的面板") {
-    SessionPanel(
-        progress: SessionProgress(stage: .reading, interval: Date.now.addingTimeInterval(-600)...Date.now.addingTimeInterval(1_800), countsDown: true)
-    ) {}
-    .padding()
-}
-#endif

@@ -19,7 +19,7 @@ public enum NotificationCopy {
         }
     }
 
-    /// 全部句子与名字（目录测试逐条核对两种语言齐全、占位符配对、禁用词、数字只来自占位符）。
+    /// 全部句子与名字（目录测试逐条核对两种语言齐全、占位符配对、禁用词、数字只来自占位符）；含「有用 / 无关」两个通知动作的标题。
     public static var catalog: [CopyEntry] {
         var entries: [CopyEntry] = [
             CopyEntry("notification.acute.title", Acute.title),
@@ -39,6 +39,8 @@ public enum NotificationCopy {
             CopyEntry("notification.weekly.hrvEveryday", Weekly.hrvEveryday),
             CopyEntry("notification.weekly.covariate", Weekly.covariate),
             CopyEntry("notification.weekly.oneThing", Weekly.oneThing),
+            CopyEntry("notification.feedback.useful", AppCoreConstants.Notification.usefulActionTitle),
+            CopyEntry("notification.feedback.irrelevant", AppCoreConstants.Notification.irrelevantActionTitle),
         ]
         entries += ContextLabel.allCases.map { CopyEntry("notification.label.\($0.rawValue)", labelName($0.rawValue)) }
         entries.append(CopyEntry("notification.label.unknown", labelName("")))

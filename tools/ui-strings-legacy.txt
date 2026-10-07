@@ -4,19 +4,12 @@
 # 车道每重建一个文件就删它那一行（删了文件也要删行——测试核对每一行都存在）；收口闸要求清单为空，T14 删掉本文件并让测试断言它不存在。
 # 按目录分组、组内按路径排序：两条车道同时删行时，冲突至多是相邻行。调试页（App/Debug/）本来就豁免，不列。
 
-# App/Adapters（车道 C：T9 改通知动作标题）
-App/Adapters/NotificationResponseAdapter.swift
-
 # App/Onboarding（车道 A：T5 重建）
 App/Onboarding/ColdStartTimeline.swift
 App/Onboarding/OnboardingScreen.swift
 
 # App/Screens（车道 C：T9 场景屏、T10 专注）
-App/Screens/BottomLinks.swift
-App/Screens/FigureHitArea.swift
 App/Screens/RatingFaces.swift
-App/Screens/SceneScreenContent.swift
-App/Screens/SceneScreenModel.swift
 App/Screens/SessionEndSheet.swift
 App/Screens/SessionPanel.swift
 

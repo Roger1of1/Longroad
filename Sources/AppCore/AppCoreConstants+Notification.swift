@@ -41,6 +41,11 @@ extension AppCoreConstants.Notification {
     public static let usefulActionID = "notification.feedback.useful"
     /// 「无关」动作的 identifier。
     public static let irrelevantActionID = "notification.feedback.irrelevant"
+    /// 「有用」动作的标题（阶段 6 Task 9：原先在 app target 里写死中文；类别在 `NotificationResponseAdapter.install()` 时按 app 语言注册）。
+    /// 与落点卡片的同名按钮（目录键 `landing.useful`）同一个词。
+    public static let usefulActionTitle = LocalizedCopy(en: "Useful", zhHans: "有用")
+    /// 「无关」动作的标题（同上；落点卡片的 `landing.notRelevant`）。
+    public static let irrelevantActionTitle = LocalizedCopy(en: "Not Relevant", zhHans: "无关")
 
     // MARK: - 走动提醒的一键自评（阶段 6 裁定 R-P6-11；阶段 7 Task 8，裁定 R-P7-9）
 

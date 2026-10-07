@@ -1,0 +1,87 @@
+import AppCore
+import Foundation
+import Ingestion
+import VitalsCore
+
+/// 场景屏叠层行的优先级（阶段 6 第 3.3 节的表，裁定 R-P6-22）。纯函数：叠层互相遮挡是静默失败，只有表驱动测试看得见
+///（`SceneChromeTests` 覆盖每一档与每一对冲突）。
+///
+/// | 优先级 | 状态 | 屏上 |
+/// |---|---|---|
+/// | 0 | 权益未判定 | 不显示任何提示；画面按访问缓存预判（缓存锁定或没有缓存 → 线稿，否则最近的快照） |
+/// | 1 | 锁定 | 线稿 + 锁定叠层，**独占** |
+/// | 2 | 待开始读书 | 「再点一下取消」 |
+/// | 3 | 临时提示 | 一句（3 秒） |
+/// | 4 | 需要本人处理 | 需要重连 WHOOP > 连接 WHOOP > 去健康 app 填生日性别（WHOOP 两项只在夜间来源是 WHOOP 时） |
+/// | 4½ | 试用最后 24 小时 | 一句，点按开付费墙 |
+/// | 5 | 首跑 | 回填中 / 等明早第一张 |
+/// | 6 | 字幕行 | 一句 |
+/// | 7 | 空 | — |
+public enum SceneChrome {
+
+    /// 试用将尽的窗口：试用结束前不到这么久（秒）出「试用将尽」一句。
+    // 裁定值（第 13 节 Q5 推荐缺省 (b)：最后一天在叠层行一句、不推送）：24 小时 = 86 400 秒，按绝对时长（与试用长度同一口径，
+    // `AppCoreConstants.Entitlement.trialLength`）。Q5 若取 (a)，删这一档与它的测试。（2026-09-24）
+    public static let trialEndingSoonWindow: TimeInterval = 86_400
+
+    public static func resolve(_ inputs: SceneChromeInputs) -> SceneChromeState {
+        guard let entitlement = inputs.entitlement else {
+            // 未判定（R-P6-23）：缓存说放行才画最近的快照；缓存锁定或没有缓存画线稿。不在判定之前闪一下锁定叠层。
+            let cacheAdmits = inputs.cachedEntitlement.map { LockPresentation.reason(for: $0) == nil } ?? false
+            return .pendingEntitlement(drawsLastScene: cacheAdmits)
+        }
+        if let reason = LockPresentation.reason(for: entitlement) {
+            return .locked(reason)
+        }
+        if inputs.pendingStart {
+            return .pendingStart
+        }
+        if let notice = inputs.notice {
+            return .notice(notice)
+        }
+        if let prompt = setupPrompt(inputs) {
+            return .setup(prompt)
+        }
+        if trialEndsSoon(entitlement, now: inputs.now) {
+            return .trialEndingSoon
+        }
+        if let firstRun = firstRun(inputs) {
+            return .firstRun(firstRun)
+        }
+        if !inputs.subtitle.isEmpty {
+            return .subtitle(inputs.subtitle)
+        }
+        return .empty
+    }
+
+    /// 第 4 档：需要重连 > 连接 > 档案。WHOOP 两项只在生效的夜间来源是 WHOOP 时（附录 C 裁定 R-P6-36）。
+    static func setupPrompt(_ inputs: SceneChromeInputs) -> SetupPrompt? {
+        if inputs.nightSource == .whoop {
+            switch inputs.whoopState {
+            case .needsReauthorization: return .reconnectWhoop
+            case .notConfigured, .credentialsSaved: return .connectWhoop
+            case .connected: break
+            }
+        }
+        return inputs.needsProfile ? .completeProfileInHealth : nil
+    }
+
+    /// 第 4½ 档：试用中且离结束不到 24 小时（已过结束时刻、权益还没转换的那一瞬也算）。
+    static func trialEndsSoon(_ entitlement: EntitlementState, now: Date) -> Bool {
+        guard case .trialActive(let until) = entitlement else { return false }
+        return until.timeIntervalSince(now) < trialEndingSoonWindow
+    }
+
+    /// 第 5 档（R-P6-24）：有快照不出首跑。回填三个进行中阶段 → 回填中；回填完成、不需要或还没判定，且夜间来源就绪
+    ///（Apple Watch，或 WHOOP 已连）→ 等明早第一张。WHOOP 来源没连时第 4 档已经在提示连接。
+    static func firstRun(_ inputs: SceneChromeInputs) -> FirstRunStatus? {
+        guard !inputs.hasSnapshot else { return nil }
+        switch inputs.backfillPhase {
+        case .whoop?, .health?, .replay?:
+            return .fetchingHistory
+        case .completed?, .notNeeded?, nil:
+            let sourceReady = inputs.nightSource == .appleWatch || inputs.whoopState == .connected
+            return sourceReady ? .waitingForFirstScore : nil
+        }
+    }
+}

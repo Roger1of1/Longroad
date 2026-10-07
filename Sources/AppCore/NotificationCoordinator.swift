@@ -359,6 +359,17 @@ public actor NotificationCoordinator {
         }
     }
 
+    /// 点开通知时找原文用（阶段 6 裁定 R-P6-12 的落点卡片，`NotificationLandingResolver`）：全部已送出的记录（按记录时刻升序），
+    /// 再加上预约着、已过送达时刻、还没落 `notificationSent` 的那条周报——周报的送达确认在下一次运行才落，点开它的那一刻常常还没落。
+    /// 只读：不落事件、不清预约（确认送达仍由下一次运行或反馈做）。
+    public static func landingRecords(store: VitalsStore, defaults: SharedDefaults, at: Date) async throws -> [NotificationRecord] {
+        var records = try await sentRecords(store: store)
+        if let pending = loadPending(defaults), at >= pending.deliverAt {
+            records.append(pending)
+        }
+        return records
+    }
+
     private static func loadPending(_ defaults: SharedDefaults) -> NotificationRecord? {
         guard let data = defaults.data(forKey: AppCoreConstants.Notification.weeklyPendingDefaultsKey) else { return nil }
         return try? CanonicalJSON.decode(NotificationRecord.self, from: data)

@@ -455,6 +455,60 @@
         }
       }
     },
+    "landing.notRelevant" : {
+      "comment" : "Feedback button on the card shown after opening a notification; same word as the notification action.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Relevant"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无关"
+          }
+        }
+      }
+    },
+    "landing.question" : {
+      "comment" : "On the card shown after opening a weekly or strain notification, above the two feedback buttons.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was this useful?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这条有用吗？"
+          }
+        }
+      }
+    },
+    "landing.useful" : {
+      "comment" : "Feedback button on the card shown after opening a notification; same word as the notification action.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Useful"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有用"
+          }
+        }
+      }
+    },
     "root.startupFailed" : {
       "comment" : "Shown when the app can't open its storage; the technical detail is shown below it.",
       "extractionState" : "manual",
@@ -469,6 +523,348 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Longroad 没能启动"
+          }
+        }
+      }
+    },
+    "scene.action.endFocus" : {
+      "comment" : "VoiceOver action on the scene that ends the current focus session.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Focus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束专注"
+          }
+        }
+      }
+    },
+    "scene.action.showAge" : {
+      "comment" : "VoiceOver action on the figure that shows and reads out the age line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示年龄"
+          }
+        }
+      }
+    },
+    "scene.action.startExercise" : {
+      "comment" : "VoiceOver action on the scene that starts an exercise focus session.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Exercise Focus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始运动专注"
+          }
+        }
+      }
+    },
+    "scene.action.startReading" : {
+      "comment" : "VoiceOver action on the scene that starts a reading focus session.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Reading Focus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始读书专注"
+          }
+        }
+      }
+    },
+    "scene.figure" : {
+      "comment" : "VoiceOver label of the hiking figure in the scene.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figure"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小人"
+          }
+        }
+      }
+    },
+    "scene.firstRun.fetchingHistory" : {
+      "comment" : "Scene overlay line while the first import of past nights runs. Doesn't name a device; no progress or numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting your history"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取回你的历史数据"
+          }
+        }
+      }
+    },
+    "scene.firstRun.waitingForFirstScore" : {
+      "comment" : "Scene overlay line before the first scene exists. Doesn't name a device; no numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first hillside arrives after tomorrow morning's data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明早的数据到了，第一幅山坡就会出现"
+          }
+        }
+      }
+    },
+    "scene.link.health" : {
+      "comment" : "Small link at the bottom of the scene that opens the Health app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去健康看"
+          }
+        }
+      }
+    },
+    "scene.link.whoop" : {
+      "comment" : "Small link at the bottom of the scene that opens the WHOOP app or website. Only when WHOOP is the night data source.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去 WHOOP 看"
+          }
+        }
+      }
+    },
+    "scene.notice.endFailed" : {
+      "comment" : "Scene overlay line for a few seconds when ending a focus session failed. No numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't end. Try again in a moment."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能结束，稍后再试"
+          }
+        }
+      }
+    },
+    "scene.notice.ratingNotSaved" : {
+      "comment" : "Scene overlay line for a few seconds when the end-of-session rating couldn't be saved. No numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your rating wasn't saved"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自评没记上"
+          }
+        }
+      }
+    },
+    "scene.notice.startFailed" : {
+      "comment" : "Scene overlay line for a few seconds when a focus session couldn't start. No numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't start. Try again in a moment."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能开始，稍后再试"
+          }
+        }
+      }
+    },
+    "scene.pendingStart" : {
+      "comment" : "Scene overlay line for a moment after a tap on the scene: the figure walks to the rock to start a reading focus; another tap cancels. No numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap again to cancel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再点一下取消"
+          }
+        }
+      }
+    },
+    "scene.setup.completeProfile" : {
+      "comment" : "Capsule button on the scene when the Health app is missing birthday or sex; opens Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Birthday and Sex in Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去健康 app 填生日与性别"
+          }
+        }
+      }
+    },
+    "scene.setup.connectWhoop" : {
+      "comment" : "Capsule button on the scene when WHOOP isn't connected yet; opens Settings. Only when WHOOP is the night data source.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接 WHOOP"
+          }
+        }
+      }
+    },
+    "scene.setup.hint" : {
+      "comment" : "VoiceOver hint of the capsule button on the scene.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        }
+      }
+    },
+    "scene.setup.reconnectWhoop" : {
+      "comment" : "Capsule button on the scene when WHOOP needs to be authorized again; opens Settings. Only when WHOOP is the night data source.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接 WHOOP"
+          }
+        }
+      }
+    },
+    "scene.trialEndingSoon" : {
+      "comment" : "Scene overlay line during the last day of the free trial; tapping it shows the unlock options. No numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your free trial ends within a day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用将在一天内结束"
+          }
+        }
+      }
+    },
+    "scene.trialEndingSoon.hint" : {
+      "comment" : "VoiceOver hint of the trial reminder line on the scene.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the unlock options"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看解锁方式"
           }
         }
       }

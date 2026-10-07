@@ -1,7 +1,8 @@
 import SceneEngine
 import SwiftUI
 
-/// 占位画面的组装：背景层（天空、天气、坡、投影、计时细线）+ 小人层，各自按 `context.layers` 取舍。
+/// 占位画面的组装：背景层（天空、天气、坡、投影、计时细线）+ 小人层，各自按 `context.layers` 取舍；小人层在 app 满屏自己驱动
+/// 肢体动画（`PlaceholderRenderer.drivesLimbClock`）。
 struct PlaceholderSceneView: View {
     let parameters: SceneParameters
     let context: SceneRenderContext
@@ -21,7 +22,7 @@ struct PlaceholderSceneView: View {
                 if context.layers.contains(.figure) {
                     PlaceholderFigureLayer(
                         parameters: parameters,
-                        animatesLimbs: context.animatesLimbs,
+                        drivesLimbClock: PlaceholderRenderer.drivesLimbClock(in: context),
                         travel: context.focusTimer?.travel,
                         layout: layout,
                         palette: palette
