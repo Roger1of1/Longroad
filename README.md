@@ -99,12 +99,12 @@ Apple 夜间读项与合成周期（`AppleNightAssembler`、`AppleNightlyReader`
 （成对 Apple 队列、T33a 调参与留出、测量层消融、Apple 档案的呼吸率门、T11 在 Apple 队列上复验），第 29 节是只有 SDNN 的表的坡度变体（T38，`--preset apple-slope`）。
 T34 读 HealthKit 生殖健康三类（避孕、妊娠、哺乳，R-P7-I4）：只对女性档案、读到性别后前台二次授权，区间只进引擎的周期模型（不落库、不进导出与诊断），
 只在月经锚定规则下申请与读取（`ReproductiveStatusWiring.isActive`；生产仍 `.legacy` 时不读）。
-**阶段 7 收口前的状态**（2026-10-02，main `11b3feb`；逐任务的进度、裁定与下一步在 [docs/progress.md](docs/progress.md)）：算法与数据任务除 T28 收口外都已合入——
+**阶段 7 收口**（2026-10-07；逐任务的进度、裁定与下一步在 [docs/progress.md](docs/progress.md)）：算法与数据任务全部合入——
 `ModelEngine` **2.19.0**（T15 时钟拨动与身体不适标签、T18 步行平均心率与一分钟心率恢复进长期层与周报、T33b 只戴 Apple Watch 时的白天负荷 L1）、
 `ActionEngine` 1.2.0（T27：A 对照个人 28 天基线、C 提前上床、W 加心肺通道）、`Insights` 1.2.0（T21 第二次口径、Apple 夜 HRV 质量按样本数）。
 每一项采纳都先提交预注册、再跑回放：Linux 预览（[docs/replay-previews-linux.md](docs/replay-previews-linux.md)）与 macOS 正式回放（回放报告第 28–36 节）至今逐数相同。
-T37 第二部分（第 35 节）确认只戴 Apple Watch 的人群与 WHOOP 共用全部采纳值；T28 的终版全量回放（`--final`，第 37 节）Linux 预览两组种子硬预算全过，
-macOS 正式回放待 Actions 恢复（阻断 B6 于 2026-10-02 复发）。UI（阶段 6 其余）待 owner 排期。
+T37 第二部分（第 35 节）确认只戴 Apple Watch 的人群与 WHOOP 共用全部采纳值；T28 的终版全量回放（`--final`，第 37 节）两组种子硬预算全过，
+macOS 正式回放（owner 的 Mac，`tools/mac-close-out.sh`；GitHub 的 macOS runner 自 2026-10-02 起不来，阻断 B6）与 Linux 预览逐行相同，3302 条测试全过。UI（阶段 6 其余）待 owner 排期。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；
