@@ -107,7 +107,7 @@
 1. 画师的画接进来（替换占位渲染器），用成品截图。
 2. 托管隐私政策网页，填 Privacy Policy URL 与 `AppCoreConstants.Links.privacyPolicy`。
 3. 签付费 app 协议、税务、银行；建两件内购商品。
-4. Xcode 自动签名登记 App ID、App Group `group.com.longroad.app`、HealthKit（含后台推送数据）、时效性通知、App Group 三项能力（没有推送服务）。
+4. Xcode 自动签名登记 App ID、App Group `group.com.longroad.app`、HealthKit（含后台送达）、时效性通知、App Group 三项能力（没有推送服务）。
 5. WHOOP（B4）：缓存与保存期限条款要在上架前定——改架构或取得书面许可；只用 Apple Watch 的路径不受影响。
 6. TestFlight 内测：按 `docs/field-validation.md` 的实机清单走一遍（StoreKit 沙盒试用 → 到期 → 解锁 → 恢复、Live Activity 自评按钮、按 app 设语言、VoiceOver）。
 7. 录演示视频，填审核备注。
