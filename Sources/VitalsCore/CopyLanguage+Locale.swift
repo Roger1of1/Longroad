@@ -9,4 +9,19 @@ extension CopyLanguage {
         guard let region else { return Locale(identifier: rawValue) }
         return Locale(identifier: rawValue + "_" + region.identifier)
     }
+
+    /// 同上，但在 `base`（根视图传 `Locale.current`）上**只换语言**：地区、日历与本人在系统里设的格式偏好（24 小时制、每周第一天、
+    /// 度量衡）照旧。只按「语言 + 地区」新建 locale 会丢掉这些偏好——系统里开了 24 小时制的人会在 app 与组件里看到「3:30 PM」
+    ///（阶段 6 收口跟进，2026-10-07）。app 与 widget 的根视图都注入它。纯函数：只读传入的 `base`。
+    public func displayLocale(preservingPreferencesOf base: Locale) -> Locale {
+        var components = Locale.Components(locale: base)
+        // 地区在语言的那一组里（`languageComponents.region`），换语言时带过去。
+        var language = Locale.Language.Components(identifier: rawValue)
+        language.region = components.languageComponents.region ?? base.region
+        components.languageComponents = language
+        components.hourCycle = base.hourCycle
+        components.firstDayOfWeek = base.firstDayOfWeek
+        components.measurementSystem = base.measurementSystem
+        return Locale(components: components)
+    }
 }

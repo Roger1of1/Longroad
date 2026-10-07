@@ -19,4 +19,10 @@ public enum WidgetLocale {
     public static func displayLocale(preferredLocalizations: [String], region: Locale.Region?) -> Locale {
         language(preferredLocalizations: preferredLocalizations).displayLocale(region: region)
     }
+
+    /// 组件与 Live Activity 实际注入的 `\.locale`：在 `base`（`Locale.current`）上只换语言，地区与本人的格式偏好（24 小时制等）照旧——
+    /// 与 app 根视图同一个函数（`CopyLanguage.displayLocale(preservingPreferencesOf:)`）。
+    public static func displayLocale(preferredLocalizations: [String], preservingPreferencesOf base: Locale) -> Locale {
+        language(preferredLocalizations: preferredLocalizations).displayLocale(preservingPreferencesOf: base)
+    }
 }

@@ -10,8 +10,8 @@ import WidgetCore
 enum WidgetLanguage {
     static let current: CopyLanguage = WidgetLocale.language(preferredLocalizations: Bundle.main.preferredLocalizations)
 
-    /// 根视图注入的 `\.locale`（语言同 `current`、地区取设备地区）。地区每次现取，与 app 根视图相同。
+    /// 根视图注入的 `\.locale`：语言同 `current`，地区与本人的格式偏好（24 小时制等）取 `Locale.current`，每次现取，与 app 根视图相同。
     static var displayLocale: Locale {
-        WidgetLocale.displayLocale(preferredLocalizations: Bundle.main.preferredLocalizations, region: Locale.current.region)
+        WidgetLocale.displayLocale(preferredLocalizations: Bundle.main.preferredLocalizations, preservingPreferencesOf: .current)
     }
 }

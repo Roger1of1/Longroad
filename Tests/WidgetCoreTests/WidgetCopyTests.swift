@@ -88,6 +88,17 @@ struct WidgetCopyTests {
         }
     }
 
+    @Test("实际注入的 locale 只换语言：与 app 同一个函数，24 小时制等偏好照旧")
+    func localeKeepsPreferences() {
+        let base = Locale(identifier: "en_US@hours=h23")
+        for preference in [["zh-Hans-CN"], ["en-US"], ["ja"]] {
+            let widget = WidgetLocale.displayLocale(preferredLocalizations: preference, preservingPreferencesOf: base)
+            let app = CopyLanguage.resolve(preferredLocalizations: preference).displayLocale(preservingPreferencesOf: base)
+            #expect(widget.identifier == app.identifier, "\(preference)")
+            #expect(widget.hourCycle == base.hourCycle && widget.region == base.region, "\(widget.identifier)")
+        }
+    }
+
     @Test("锁屏一行：坡度词、坡还没定、占位句都按语言")
     func inlineLine() {
         let gallery = SceneWidgetEntry.gallery(at: Fixture.at(hour: 10))

@@ -22,7 +22,8 @@ struct AppRootView: View {
         content
             .environment(environment)
             .environment(\.copyLanguage, AppLanguage.current)
-            .environment(\.locale, AppLanguage.current.displayLocale(region: Locale.current.region))
+            // 只换语言、保留本人在系统里设的格式偏好（24 小时制等；阶段 6 收口跟进）。
+            .environment(\.locale, AppLanguage.current.displayLocale(preservingPreferencesOf: .current))
             .sceneTint()
             .preferredColorScheme(DebugLaunchScreen.colorScheme)
             .task {
