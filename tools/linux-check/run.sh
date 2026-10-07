@@ -11,7 +11,7 @@ export PATH=/opt/swift-root/usr/bin:$PATH
 if [ ! -d "$CHECK" ]; then
     git -C "$ROOT" worktree add --detach "$CHECK" HEAD -q
 fi
-for d in Sources Tests App docs; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
+for d in Sources Tests App Widget Shared UITests tools docs; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
 cp "$ROOT/tools/linux-check/Package.swift.linux" "$CHECK/Package.swift"
 cp "$ROOT"/tools/linux-check/shims/*.swift "$CHECK/Sources/Ingestion/"
 cd "$CHECK"
