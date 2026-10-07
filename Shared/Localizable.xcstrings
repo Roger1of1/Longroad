@@ -598,6 +598,1446 @@
           }
         }
       }
+    },
+    "settings.about.header" : {
+      "comment" : "设置根：关于一节的节头",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于"
+          }
+        }
+      }
+    },
+    "settings.about.methods" : {
+      "comment" : "设置根：方法页入口",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Methods & Disclaimer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方法与免责"
+          }
+        }
+      }
+    },
+    "settings.connections.header" : {
+      "comment" : "设置根：连接一节的节头",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connections"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接"
+          }
+        }
+      }
+    },
+    "settings.crossSource.body" : {
+      "comment" : "跨源不一致提示的正文（定性，不给数）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For about two weeks, the gap between your Apple Watch and WHOOP resting heart rate has moved away from its usual size. Alerts that rely on it are paused until the readings settle. Check that both devices fit snugly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近两周，Apple Watch 与 WHOOP 测到的静息心率之差偏离了平常的差值。依赖它的提醒先暂停，等读数回稳再恢复。可以检查两台设备是否戴紧。"
+          }
+        }
+      }
+    },
+    "settings.crossSource.title" : {
+      "comment" : "跨源不一致提示的标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting Heart Rate Readings Differ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两台设备的静息心率对不上"
+          }
+        }
+      }
+    },
+    "settings.data.title" : {
+      "comment" : "设置根的数据入口与数据页标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据"
+          }
+        }
+      }
+    },
+    "settings.hardwareChanges.add" : {
+      "comment" : "换设备页的登记按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record This Day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登记这一天"
+          }
+        }
+      }
+    },
+    "settings.hardwareChanges.date" : {
+      "comment" : "换设备页的日期选择器",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
+    "settings.hardwareChanges.empty" : {
+      "comment" : "换设备页列表为空",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No device changes recorded."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有登记过换设备。"
+          }
+        }
+      }
+    },
+    "settings.hardwareChanges.footer" : {
+      "comment" : "换设备页脚注（承接清单原话的英文版；设置页允许数字）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record the day you started wearing a new WHOOP. The night you fall asleep that evening counts as the new device's first night. After a change, strain alerts pause for about 17 nights, the skin temperature reading returns after about 29 nights, and your usual range rebuilds after 14 qualifying nights."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登记开始戴新 WHOOP 的那一天：当晚入睡的那一夜算新设备的第一夜。更换后约 17 夜负荷提醒暂停，约 29 夜后皮温读数恢复，14 个合格夜后日常范围重建。"
+          }
+        }
+      }
+    },
+    "settings.hardwareChanges.linkFooter" : {
+      "comment" : "档案页换设备入口的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you started wearing a new WHOOP, record the day so your baselines restart cleanly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换了新 WHOOP 的话，登记那一天，基线从那里重新开始。"
+          }
+        }
+      }
+    },
+    "settings.hardwareChanges.recorded" : {
+      "comment" : "换设备页列表的节头",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded Changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已登记"
+          }
+        }
+      }
+    },
+    "settings.hardwareChanges.title" : {
+      "comment" : "档案页的入口与换设备页标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP Device Changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP 换设备日期"
+          }
+        }
+      }
+    },
+    "settings.health.checkInHealth" : {
+      "comment" : "去健康 app 检查读权限",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Access in Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在健康 app 里检查权限"
+          }
+        }
+      }
+    },
+    "settings.health.footer" : {
+      "comment" : "Apple 健康一节的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health doesn't tell apps whether you turned off read access. Data you turned off reads as empty here. To review access, open the Health app and go to Sharing, then Apps."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康 app 不告诉第三方 app 读权限是否被关：关掉的类型在这里读出来是空的。要检查，打开健康 app，进入「共享」里的 App。"
+          }
+        }
+      }
+    },
+    "settings.health.header" : {
+      "comment" : "设置的 Apple 健康一节",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 健康"
+          }
+        }
+      }
+    },
+    "settings.health.whoopStepWrites" : {
+      "comment" : "WHOOP 步数写入提示（规格 4.4）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP is writing steps to Health. Longroad counts steps only from Apple Watch and iPhone, but the Health app's total may count some steps twice. You can turn off Steps and Workouts in WHOOP's Apple Health permissions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检测到 WHOOP 在往健康写步数。Longroad 只认 Apple Watch 与 iPhone 的步数，但健康 app 里的总数会重复计数。可以在 WHOOP app 的 Apple 健康权限里关掉「步数」与「锻炼」的写入。"
+          }
+        }
+      }
+    },
+    "settings.nightData.appleWatch" : {
+      "comment" : "夜间数据来源：Apple Watch（品牌名不译）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        }
+      }
+    },
+    "settings.nightData.confirm.messageAppleWatch" : {
+      "comment" : "换成 Apple Watch 的确认说明（R-P6-35）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switching sources is like switching devices. Starting with your next night, Longroad reads your nights from Apple Watch, so wear it to sleep. Your baselines take a few weeks to rebuild. Your earlier data stays on this iPhone and isn't mixed with the new source."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换来源等于换设备：从下一夜起，Longroad 从 Apple Watch 读夜间数据，睡觉时戴着它。基线要几周才能重建。之前的数据留在这台 iPhone 上，不与新来源混用。"
+          }
+        }
+      }
+    },
+    "settings.nightData.confirm.messageWhoop" : {
+      "comment" : "换成 WHOOP 的确认说明（R-P6-35）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switching sources is like switching devices. Starting with your next night, Longroad reads your nights from WHOOP. If WHOOP isn't connected yet, connect it on the WHOOP page. Your baselines take a few weeks to rebuild. Your earlier data stays on this iPhone and isn't mixed with the new source."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换来源等于换设备：从下一夜起，Longroad 从 WHOOP 读夜间数据；WHOOP 还没连接的话，在 WHOOP 页连接。基线要几周才能重建。之前的数据留在这台 iPhone 上，不与新来源混用。"
+          }
+        }
+      }
+    },
+    "settings.nightData.confirm.switchToAppleWatch" : {
+      "comment" : "换夜间来源的确认按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Apple Watch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换成 Apple Watch"
+          }
+        }
+      }
+    },
+    "settings.nightData.confirm.switchToWhoop" : {
+      "comment" : "换夜间来源的确认按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换成 WHOOP"
+          }
+        }
+      }
+    },
+    "settings.nightData.confirm.title" : {
+      "comment" : "换夜间来源的确认框标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch Night Data Source?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换夜间数据的来源？"
+          }
+        }
+      }
+    },
+    "settings.nightData.footer" : {
+      "comment" : "连接一节的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night Data is where your sleep and overnight readings come from. Switching sources starts your baselines over."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜间数据是睡眠与夜间读数的来源。换来源后，基线从头建起。"
+          }
+        }
+      }
+    },
+    "settings.nightData.title" : {
+      "comment" : "连接一节最上面：夜间数据来源选择器",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night Data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜间数据"
+          }
+        }
+      }
+    },
+    "settings.nightData.whoop" : {
+      "comment" : "夜间数据来源：WHOOP（品牌名不译）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP"
+          }
+        }
+      }
+    },
+    "settings.profile.birthYear" : {
+      "comment" : "档案事实：出生年份",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birth Year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出生年份"
+          }
+        }
+      }
+    },
+    "settings.profile.cycle" : {
+      "comment" : "档案事实：经期建模说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cycle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经期"
+          }
+        }
+      }
+    },
+    "settings.profile.cycle.modeled" : {
+      "comment" : "经期：有记录",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses your Health records"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按健康 app 的记录建模"
+          }
+        }
+      }
+    },
+    "settings.profile.cycle.notModeled" : {
+      "comment" : "经期：没有记录",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No records, not used"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有记录，不建模"
+          }
+        }
+      }
+    },
+    "settings.profile.health.footer" : {
+      "comment" : "档案页：健康事实一节的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sex and birth year come from the Health app and are only shown here. To change them, edit your details in Health."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "性别与出生年份来自健康 app，这里只显示。要改，去健康 app 里改。"
+          }
+        }
+      }
+    },
+    "settings.profile.health.header" : {
+      "comment" : "档案页：读自健康 app 的一节",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Apple Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自健康 app"
+          }
+        }
+      }
+    },
+    "settings.profile.missing" : {
+      "comment" : "档案事实：读过但没填",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Set in Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康 app 里没填"
+          }
+        }
+      }
+    },
+    "settings.profile.notRead" : {
+      "comment" : "档案事实：还没读过健康 app",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Read Yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没读取"
+          }
+        }
+      }
+    },
+    "settings.profile.openHealth" : {
+      "comment" : "档案页：性别或出生年份没填时",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Details in Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去健康 app 填写"
+          }
+        }
+      }
+    },
+    "settings.profile.regularlyTrained" : {
+      "comment" : "档案页：规律训练者开关",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular Training"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "规律训练"
+          }
+        }
+      }
+    },
+    "settings.profile.regularlyTrained.footer" : {
+      "comment" : "规律训练的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn this on if you train most weeks. Longroad uses it as a starting point until it learns your own baseline."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大多数周都有训练就打开。Longroad 在学到你自己的常态之前以它作起点。"
+          }
+        }
+      }
+    },
+    "settings.profile.reload" : {
+      "comment" : "档案页：重读健康 app",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read Again from Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新读取健康 app 的档案"
+          }
+        }
+      }
+    },
+    "settings.profile.sex" : {
+      "comment" : "档案事实：生理性别",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sex"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "性别"
+          }
+        }
+      }
+    },
+    "settings.profile.sex.female" : {
+      "comment" : "档案事实：生理性别的值",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Female"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "女"
+          }
+        }
+      }
+    },
+    "settings.profile.sex.male" : {
+      "comment" : "档案事实：生理性别的值",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Male"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "男"
+          }
+        }
+      }
+    },
+    "settings.region.footer" : {
+      "comment" : "地区的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used for the life table and public holidays."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于寿命表与公共假日。"
+          }
+        }
+      }
+    },
+    "settings.region.matchDevice %@" : {
+      "comment" : "地区缺省项；%@ = 设备地区解析出的区域名",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match This iPhone (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随这台 iPhone（%@）"
+          }
+        }
+      }
+    },
+    "settings.region.matchDeviceWorld" : {
+      "comment" : "地区缺省项：设备地区不在内置表里时",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match This iPhone (World Average)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随这台 iPhone（世界平均）"
+          }
+        }
+      }
+    },
+    "settings.region.title" : {
+      "comment" : "地区选择器",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Region"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地区"
+          }
+        }
+      }
+    },
+    "settings.region.world" : {
+      "comment" : "地区：世界平均寿命表",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "World Average"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界平均"
+          }
+        }
+      }
+    },
+    "settings.rhr.default %lld" : {
+      "comment" : "RHR 参照输入框占位字；%lld = 按性别的默认参照",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认 %lld"
+          }
+        }
+      }
+    },
+    "settings.rhr.defaultUnknown" : {
+      "comment" : "RHR 参照输入框占位字（性别未知）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        }
+      }
+    },
+    "settings.rhr.footer" : {
+      "comment" : "RHR 参照的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The resting heart rate during sleep that your body age compares against. Leave it empty to use the default."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体年龄里睡眠静息心率的参照点。留空用默认值。"
+          }
+        }
+      }
+    },
+    "settings.rhr.outOfRange %lld %lld" : {
+      "comment" : "RHR 参照结果；两个占位符是范围上下限",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outside the range (%lld–%lld bpm). Not saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超出范围（%lld–%lld bpm），没有保存。"
+          }
+        }
+      }
+    },
+    "settings.rhr.reset" : {
+      "comment" : "RHR 参照结果",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the default reference."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢复默认参照点。"
+          }
+        }
+      }
+    },
+    "settings.rhr.saved" : {
+      "comment" : "RHR 参照结果",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reference saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存参照点。"
+          }
+        }
+      }
+    },
+    "settings.rhr.title" : {
+      "comment" : "档案页：睡眠静息心率参照点",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep RHR Reference"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠 RHR 参照点"
+          }
+        }
+      }
+    },
+    "settings.save" : {
+      "comment" : "设置页数字输入行的保存按钮（VO2、RHR 参照）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
+          }
+        }
+      }
+    },
+    "settings.vo2.cleared" : {
+      "comment" : "VO2 校准结果",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibration cleared."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除校准。"
+          }
+        }
+      }
+    },
+    "settings.vo2.footer" : {
+      "comment" : "VO2 校准的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a VO2 max from a lab or running test. Longroad compares it with your watch's average estimate from the past 60 days and keeps that offset."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填实验室或跑步测试的实测值。Longroad 与填入时手表近 60 天的平均估计比较，记下偏差，之后不再重算。"
+          }
+        }
+      }
+    },
+    "settings.vo2.offset" : {
+      "comment" : "VO2 max 校准偏差",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch Estimate Offset"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手表估计的偏差"
+          }
+        }
+      }
+    },
+    "settings.vo2.outOfRange %lld %lld" : {
+      "comment" : "VO2 校准结果；两个占位符是可信范围的上下限",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outside the expected range (%lld–%lld). Not saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超出可信范围（%lld–%lld），没有保存。"
+          }
+        }
+      }
+    },
+    "settings.vo2.placeholder" : {
+      "comment" : "VO2 max 输入框占位字",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Calibrated"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未校准"
+          }
+        }
+      }
+    },
+    "settings.vo2.saved" : {
+      "comment" : "VO2 校准结果",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved your calibration and offset."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存校准值与偏差。"
+          }
+        }
+      }
+    },
+    "settings.vo2.savedWithoutOffset" : {
+      "comment" : "VO2 校准结果",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved. Your watch has no VO2 max estimates from the last 60 days, so the offset will be added once it has one."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存校准值。手表近 60 天没有 VO2 max 估计，有了估计时自动补算偏差。"
+          }
+        }
+      }
+    },
+    "settings.vo2.title" : {
+      "comment" : "档案页：VO2 max 校准",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VO2 Max Calibration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VO2 max 校准值"
+          }
+        }
+      }
+    },
+    "settings.whoop.appleWatchSourceNote" : {
+      "comment" : "WHOOP 页脚注：生效来源是 Apple Watch 时（R-P6-35）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Night Data comes from Apple Watch. Connecting WHOOP doesn't change that. To use WHOOP for your nights, switch Night Data in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜间数据现在来自 Apple Watch。连接 WHOOP 不会自动换来源；要改用 WHOOP，在设置的「夜间数据」里换。"
+          }
+        }
+      }
+    },
+    "settings.whoop.disconnect.button" : {
+      "comment" : "WHOOP 页的断开按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect WHOOP…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开 WHOOP…"
+          }
+        }
+      }
+    },
+    "settings.whoop.disconnect.deleteData" : {
+      "comment" : "断开 WHOOP 的选项二",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect and Delete WHOOP Data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开并删除 WHOOP 数据"
+          }
+        }
+      }
+    },
+    "settings.whoop.disconnect.doneDeleteData" : {
+      "comment" : "断开（删除 WHOOP 数据）成功",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected. Your WHOOP credentials and WHOOP data were removed from this iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已断开：这台 iPhone 上的 WHOOP 凭据与 WHOOP 数据已删除。"
+          }
+        }
+      }
+    },
+    "settings.whoop.disconnect.doneKeepHistory" : {
+      "comment" : "断开（保留历史）成功",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected. Your WHOOP credentials were removed from this iPhone, and your history stays."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已断开：这台 iPhone 上的 WHOOP 凭据已删除，历史保留。"
+          }
+        }
+      }
+    },
+    "settings.whoop.disconnect.footer" : {
+      "comment" : "WHOOP 页断开一节的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnecting always removes your WHOOP credentials from this iPhone. Deleting WHOOP data also removes what was calculated from it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开总会删除这台 iPhone 上的 WHOOP 凭据。删除 WHOOP 数据会连同由它算出的结果一起删除。"
+          }
+        }
+      }
+    },
+    "settings.whoop.disconnect.incomplete" : {
+      "comment" : "断开没做完（墓碑留着，下次启动续做）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not everything was removed yet. Longroad will finish the next time you open it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没删干净，下次打开 app 会接着删。"
+          }
+        }
+      }
+    },
+    "settings.whoop.disconnect.keepHistory" : {
+      "comment" : "断开 WHOOP 的选项一",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect and Keep History"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开，保留历史"
+          }
+        }
+      }
+    },
+    "settings.whoop.disconnect.message" : {
+      "comment" : "断开 WHOOP 的确认说明（兑现隐私政策两句）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnecting removes your WHOOP sign-in and credentials from this iPhone. You can keep the WHOOP history stored here, or delete it too. Your focus sessions and experiment records stay either way."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开会删除这台 iPhone 上的 WHOOP 登录与凭据。存在这里的 WHOOP 历史可以保留，也可以一起删除。两种方式都保留专注会话与实验记录。"
+          }
+        }
+      }
+    },
+    "settings.whoop.disconnect.title" : {
+      "comment" : "断开 WHOOP 的确认框标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect WHOOP?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开 WHOOP？"
+          }
+        }
+      }
+    },
+    "settings.whoop.footer" : {
+      "comment" : "WHOOP 页脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your WHOOP credentials stay in this iPhone's keychain and never leave it. You can also revoke access from your WHOOP account."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP 凭据只存在这台 iPhone 的钥匙串里，不会离开它。也可以在 WHOOP 账户里撤销授权。"
+          }
+        }
+      }
+    },
+    "settings.whoop.status.connected" : {
+      "comment" : "WHOOP 连接状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接"
+          }
+        }
+      }
+    },
+    "settings.whoop.status.credentialsSaved" : {
+      "comment" : "WHOOP 连接状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Connected (Credentials Saved)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接（凭据已存）"
+          }
+        }
+      }
+    },
+    "settings.whoop.status.label" : {
+      "comment" : "WHOOP 页的状态行",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态"
+          }
+        }
+      }
+    },
+    "settings.whoop.status.needsReauthorization" : {
+      "comment" : "WHOOP 连接状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect Needed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要重新连接"
+          }
+        }
+      }
+    },
+    "settings.whoop.status.notConnected" : {
+      "comment" : "WHOOP 连接状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Connected"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接"
+          }
+        }
+      }
+    },
+    "settings.whoop.title" : {
+      "comment" : "设置根的 WHOOP 一行与 WHOOP 页标题（品牌名不译）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP"
+          }
+        }
+      }
+    },
+    "settings.you.title" : {
+      "comment" : "设置根的档案入口与档案页标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的档案"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

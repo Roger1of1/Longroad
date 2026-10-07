@@ -92,6 +92,7 @@ enum AccessibilityID {
         static let importJournalButton = "settings.importJournalButton"
         static let languageRow = "settings.languageRow"
         static let methodsLink = "settings.methodsLink"
+        static let nightSource = "settings.nightSource"
         static let notificationPermission = "settings.notificationPermission"
         static let privacyPolicy = "settings.privacyPolicy"
         static let profileFacts = "settings.profileFacts"
