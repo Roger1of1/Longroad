@@ -89,7 +89,7 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
         let covered = readWindows.contains { $0.lowerBound <= from && to <= $0.upperBound }
         if !force && covered && !assembled.cycles.isEmpty { return }
         if !force && covered {
-            assembled = AppleNightAssembler.assemble(try await store.appleNights(from: .distantPast, to: .distantFuture))
+            assembled = try await assembleStored()
             return
         }
         let current = now()
@@ -100,7 +100,16 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
             }
             if !force { readWindows.append(from..<upper) }
         }
-        assembled = AppleNightAssembler.assemble(try await store.appleNights(from: .distantPast, to: .distantFuture))
+        assembled = try await assembleStored()
+    }
+
+    /// 库里全部 Apple 夜合成一遍；换过夜间来源时校准夜从每次换到 Apple 的那一刻起重新数（T32 缺口 ②）。周期与睡眠照旧全给——
+    /// 落库是原始观测，哪些算数由读的一侧按时间线定（`VitalsStore.cycles`；结算只认生效来源的周期，`SettlementCoordinator`）。
+    private func assembleStored() async throws -> AssembledNights {
+        let restarts = try await store.nightSourceTimeline().starts(of: .appleWatch)
+        return AppleNightAssembler.assemble(
+            try await store.appleNights(from: .distantPast, to: .distantFuture), calibrationRestarts: restarts
+        )
     }
 
     private static func contains(_ date: Date, from: Date, to: Date?) -> Bool {

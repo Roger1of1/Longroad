@@ -62,6 +62,9 @@ extension VitalsStore {
         for entry in entries {
             modelContext.insert(EventLogEntry(recordedAt: entry.at, cycleID: entry.cycleID, kind: entry.kind, detail: entry.detail))
         }
+        if entries.contains(where: { $0.kind == EventLogEntry.nightSourceSwitchKind }) {
+            forgetNightSourceTimeline()
+        }
         if entries.contains(where: { $0.kind == EventLogEntry.degradedKind }) {
             forgetDegradationReasons()
             if entries.contains(where: { Self.isWhoopReauthEvent(kind: $0.kind, detail: $0.detail) }) {

@@ -117,6 +117,30 @@ public enum InspectReport {
             settingsLine = "- 用户设置：未提供（直接读内存库）：按默认设置。"
         }
         return [settingsLine, holidayLine(analysis), hardwareChangeLine(analysis)] + appleWatchChangeLines(analysis)
+            + nightSourceSwitchLines(analysis)
+    }
+
+    /// 车道 I T32 缺口 ②：换夜间来源的时间线（库里的 `nightSourceSwitch` 事件）。周期与睡眠已按它只留生效来源；每次换的生效时刻进建行的
+    /// 硬件更换。没换过就不出这一行。
+    static func nightSourceSwitchLines(_ analysis: InspectAnalysis) -> [String] {
+        let switches = analysis.dataset.nightSourceTimeline.switches
+        guard !switches.isEmpty else { return [] }
+        let rows = analysis.rows
+        let items = switches.map { change -> String in
+            let index = rows.firstIndex(where: { $0.cycleStart >= change.at })
+            let offset = index.map { rows[$0].timezoneOffset } ?? rows.last?.timezoneOffset ?? 0
+            let when = InspectFormat.timestamp(change.at, offset: offset)
+            let move = "\(sourceName(change.from)) → \(sourceName(change.to))"
+            return index.map { "\(when) \(move) → 第 \($0) 行（周期 \(rows[$0].cycleID.rawValue)）" } ?? "\(when) \(move)（新来源还没有夜）"
+        }
+        return ["- 换夜间来源（建行时标 `hardwareChanged`，之前与之后各只留当时来源的周期）：" + items.joined(separator: "；") + "。"]
+    }
+
+    static func sourceName(_ source: NightSource) -> String {
+        switch source {
+        case .whoop: "WHOOP"
+        case .appleWatch: "Apple Watch"
+        }
     }
 
     /// 车道 I：库里 Apple 夜合成出的换表时刻（主睡眠心率样本的手表型号变了，R-P7-I16），与登记的 WHOOP 更换一起进建行；没有就不出这一行。

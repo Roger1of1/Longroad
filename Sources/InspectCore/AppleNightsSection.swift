@@ -98,7 +98,13 @@ enum AppleNightsSection {
     }
 
     static func render(_ analysis: InspectAnalysis) -> String {
-        render(summary(analysis.dataset.appleNights))
+        var text = render(summary(analysis.dataset.appleNights))
+        let switches = analysis.dataset.nightSourceTimeline.switches.count
+        if switches > 0 {
+            // 上面数的是库里全部 Apple 夜（原始观测），含换来源之前那段不算数的夜。
+            text += "\n- 换过夜间来源 \(switches) 次（时刻见报告头）：上面数的是库里全部 Apple 夜，含 WHOOP 段里不进引擎的那些。"
+        }
+        return text
     }
 
     static func render(_ summary: Summary) -> String {

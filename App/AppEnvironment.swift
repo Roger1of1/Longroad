@@ -921,9 +921,19 @@ final class AppEnvironment {
 
     /// 重算夜间来源；变了就换回填服务（结算编排器与触发中枢随调用方接着的重建一起换），返回是否变了。授权每个进程申请一次、
     /// 申请前先重算（`requestHealthAuthorizationOnce`），所以进程中途才换成 Apple Watch 的（断开 WHOOP 并删数据）下次启动补申请。
+    ///
+    /// 车道 I T32 缺口 ②：每次重算都让库对一遍（`VitalsStore.recordNightSourceSwitch`，幂等）——库里数据现在的来源与重算的不同
+    /// （设置里换了来源），就记一次换来源：读的一侧从此按时间线只留当时生效来源的记录，换的那一夜进硬件更换（R-P7-I10）；
+    /// 库里数据本来就是这个来源、或还没有周期，它什么也不记。不只在内存里的来源变了时才对：设置改了之后进程没来得及重算就被杀、
+    /// 或上次记失败，下次启动照样补上（之后引擎读到硬件更换变了，全量重放）。记失败只记日志，来源照换。
     @discardableResult
     private func refreshNightSource() async -> Bool {
         let resolved = await Self.resolveNightSource(settings: profileSettings, credentials: credentials, store: store)
+        do {
+            try await store.recordNightSourceSwitch(to: resolved, at: now())
+        } catch {
+            logger.error("换夜间来源的记录没写成：\(String(describing: error), privacy: .public)")
+        }
         guard resolved != nightSource else { return false }
         logger.notice("夜间来源 \(self.nightSource.rawValue, privacy: .public) → \(resolved.rawValue, privacy: .public)")
         nightSource = resolved

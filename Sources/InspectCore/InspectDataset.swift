@@ -63,6 +63,9 @@ public struct InspectDataset: Sendable {
     /// 阶段 7 T28：库里的每周实验分析（`experimentAnalysis` 事件，经 `ExperimentCodec`），按记录顺序；解不开的跳过。
     /// 第 12 节只读最后一份的有效性门（按臂的完成率与应答率，实机第 32 项）。
     public let experimentAnalyses: [ExperimentAnalysis]
+    /// 车道 I T32 缺口 ②：换夜间来源的时间线（`VitalsStore.nightSourceTimeline()`）。上面的周期与睡眠已经按它取舍过（读的一侧只留生效来源）；
+    /// 这里为硬件更换按来源归段（与 `HardwareChanges.all` 同一口径）与第 13 节列出换了几次。
+    public let nightSourceTimeline: NightSourceTimeline
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -75,9 +78,11 @@ public struct InspectDataset: Sendable {
         forecastScorecards: [ForecastScorecard] = [], forecastCalibrationRuns: [ForecastCalibrationRun] = [],
         forecastSessionLabelCount: Int = 0, forecastCheckInLabelCount: Int = 0,
         weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = [],
-        userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = [], experimentAnalyses: [ExperimentAnalysis] = []
+        userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = [], experimentAnalyses: [ExperimentAnalysis] = [],
+        nightSourceTimeline: NightSourceTimeline = .empty
     ) {
         self.appleNights = appleNights
+        self.nightSourceTimeline = nightSourceTimeline
         self.experimentAnalyses = experimentAnalyses
         self.forecastScorecards = forecastScorecards
         self.forecastCalibrationRuns = forecastCalibrationRuns

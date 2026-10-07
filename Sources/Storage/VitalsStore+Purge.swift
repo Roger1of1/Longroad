@@ -32,6 +32,7 @@ extension VitalsStore {
         deleted += try deleteEvery(JournalTag.self)
         try modelContext.save()
         forgetDegradationReasons()
+        forgetNightSourceTimeline()
         return deleted
     }
 
@@ -49,6 +50,7 @@ extension VitalsStore {
         deleted += try deleteEvery(ExperimentUnitRecord.self)
         try modelContext.save()
         forgetDegradationReasons()
+        forgetNightSourceTimeline()
         return deleted
     }
 

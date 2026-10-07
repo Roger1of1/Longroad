@@ -334,7 +334,11 @@ public actor SettlementCoordinator {
         // 阶段 7 Task 19 风险名单审查第 1 条：结算时刻截到整毫秒，结算行的 `settledAt` 与当天报告的 `generatedAt` 用同一个值。
         let timestamp = Self.settlementInstant(now())
 
-        let page = try await mainPathRequest(at: timestamp) { try await whoop.recentCycles() }
+        let fetched = try await mainPathRequest(at: timestamp) { try await whoop.recentCycles() }
+        // 阶段 7 车道 I T32 缺口 ②：换过夜间来源时只认当时生效来源的周期——刚换到 Apple 的那天，Apple 读取器的最新两夜还在换之前那段
+        //（归 WHOOP），不能拿来结算；换回 WHOOP 后 WHOOP 那一页同理。没换过（时间线为空）= 整页，逐位照旧。
+        let timeline = try await store.nightSourceTimeline()
+        let page = fetched.filter { timeline.admits($0) }
         // 令牌能用：上次记下的「需要重新授权」若还挂着，解除它（widget 读的是事件表里最近一条）。
         try await resolveReauthorizationIfNeeded(at: timestamp)
         guard let cycle = CycleSelection.latest(in: page) else {
