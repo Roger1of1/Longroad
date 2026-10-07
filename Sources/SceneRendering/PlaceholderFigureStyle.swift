@@ -38,7 +38,9 @@ struct PlaceholderFigureStyle: Sendable, Equatable {
     let bobOffset: CGFloat
     let breathScale: CGFloat
 
-    init(parameters: SceneParameters, animatesLimbs: Bool) {
+    /// `limbPhase`：渲染器自己按时刻取的肢体相位（`LimbClock`，阶段 6 裁定 R-P6-6：屏幕给的 `keyframePhase` 恒 0）；nil 时取参数里的
+    ///（预览与测试直接给相位）。`animatesLimbs` 为假（组件、Reduce Motion）时相位不改画法。
+    init(parameters: SceneParameters, animatesLimbs: Bool, limbPhase: Double? = nil) {
         typealias Metrics = SceneTheme.Placeholder
         let posture = parameters.posture
         let strides = posture == .walking || posture == .running
@@ -58,7 +60,7 @@ struct PlaceholderFigureStyle: Sendable, Equatable {
         isSketch = parameters.sketch.contains(.figureSketch)
         layerOpacity = isSketch ? Metrics.sketchFigureOpacity : Self.unit(parameters.figureOpacity)
 
-        let wave = sin(2 * .pi * parameters.keyframePhase)
+        let wave = sin(2 * .pi * (limbPhase ?? parameters.keyframePhase))
         if animatesLimbs && wave.isFinite {
             bobOffset = strides ? CGFloat(-abs(wave) * Metrics.bobAmplitude * footLift) : 0
             breathScale = strides ? 1 : CGFloat(1 + Metrics.breathAmplitude * wave)

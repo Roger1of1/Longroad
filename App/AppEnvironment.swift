@@ -137,6 +137,9 @@ final class AppEnvironment {
     private(set) var hasWhoopStepWrites = false
     /// 每完成一次触发 2（结算 + 场景刷新）加一：app 屏据此重读最新场景快照。
     private(set) var sceneRevision = 0
+    /// 点开急性 / 周报通知留下的落点（阶段 6 裁定 R-P6-12）：`AppEnvironment+ScenePort` 的 `receiveNotificationTap(id:)` 写、
+    /// `consumeLanding()` 取走；进观察，场景屏据它即时取走。存储属性不能放进扩展，故在这里（Task 9 对本文件唯一的追加）。
+    var pendingLanding: NotificationLanding?
 
     /// profile 变化时重建（`EngineService.profile` 是 `let`）。装配引用不是视图状态，不进观察。
     @ObservationIgnored private(set) var engine: EngineService?

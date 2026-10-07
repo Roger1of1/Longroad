@@ -1,0 +1,72 @@
+import Foundation
+import Testing
+import VitalsCore
+@testable import AppCore
+
+/// 点开通知的落点（阶段 6 Task 9，裁定 R-P6-12）：急性与周报的 id 解析出送出时的记录，按语言重新渲染；走动提醒与未知 id 没有落点。
+@Suite("通知落点 NotificationLandingResolver")
+struct NotificationLandingResolverTests {
+
+    private static let at = Date(timeIntervalSince1970: 1_790_000_000)
+
+    private static let acuteFacts = NotificationFacts(
+        layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: 3, windowWeeks: nil,
+        cause: .label("TRAINING"), action: nil
+    )
+    private static let weeklyFacts = NotificationFacts(
+        layer: .longTerm, featureKey: "sleepRHR", worsening: true, consecutiveNights: nil, windowWeeks: 8, cause: nil, action: nil
+    )
+
+    private static func record(id: String, kind: NotificationKind, facts: NotificationFacts, cycleID: String? = nil) -> NotificationRecord {
+        NotificationRecord(
+            id: id, kind: kind, cycleID: cycleID, dayIndex: cycleID == nil ? nil : 120, deliverAt: at, channel: .push, facts: facts
+        )
+    }
+
+    private static var records: [NotificationRecord] {
+        [
+            record(id: "acute.2026-09-20", kind: .acuteInitial, facts: acuteFacts, cycleID: "2026-09-20"),
+            record(id: "weekly.2800", kind: .weekly, facts: weeklyFacts),
+        ]
+    }
+
+    @Test("weekly.<周序号> 与 acute.<周期号> 解析出记录，两种语言的标题正文与 NotificationCopy.render 逐字相同")
+    func resolvesAcuteAndWeekly() throws {
+        for language in CopyLanguage.allCases {
+            let acute = try #require(NotificationLandingResolver.landing(notificationID: "acute.2026-09-20", records: Self.records, language: language))
+            let acuteCopy = NotificationCopy.render(Self.acuteFacts, language: language)
+            #expect(acute == NotificationLanding(
+                notificationID: "acute.2026-09-20", kind: .acuteInitial, title: acuteCopy.title, body: acuteCopy.body
+            ))
+
+            let weekly = try #require(NotificationLandingResolver.landing(notificationID: "weekly.2800", records: Self.records, language: language))
+            let weeklyCopy = NotificationCopy.render(Self.weeklyFacts, language: language)
+            #expect(weekly == NotificationLanding(notificationID: "weekly.2800", kind: .weekly, title: weeklyCopy.title, body: weeklyCopy.body))
+        }
+        // 两种语言确实不同（按点开那一刻的语言渲染，不是存下来的文字）。
+        let en = NotificationLandingResolver.landing(notificationID: "weekly.2800", records: Self.records, language: .en)
+        let zh = NotificationLandingResolver.landing(notificationID: "weekly.2800", records: Self.records, language: .zhHans)
+        #expect(en?.title != zh?.title)
+    }
+
+    @Test("focus.walk.* 与未知 id → nil；记录里没有的急性 id → nil；同 id 多条取最后一条")
+    func walkUnknownAndDuplicates() {
+        let walkID = AppCoreConstants.Notification.walkIDPrefix + UUID().uuidString + ".0"
+        // 走动 id 即便（不该出现地）混进记录里也不给落点：只认急性与周报两种前缀。
+        let withWalk = Self.records + [Self.record(id: walkID, kind: .weekly, facts: Self.weeklyFacts)]
+        #expect(NotificationLandingResolver.landing(notificationID: walkID, records: withWalk, language: .en) == nil)
+        #expect(NotificationLandingResolver.landing(notificationID: "something.else", records: Self.records, language: .en) == nil)
+        #expect(NotificationLandingResolver.landing(notificationID: "", records: Self.records, language: .en) == nil)
+        #expect(NotificationLandingResolver.landing(notificationID: "acute.2026-01-01", records: Self.records, language: .en) == nil)
+        #expect(NotificationLandingResolver.landing(notificationID: "weekly.2800", records: [], language: .en) == nil)
+
+        // 周报每次重算覆盖同一个 id：取最后一条（按记录时刻升序的最后）。
+        let revised = NotificationFacts(
+            layer: .behavior, featureKey: "steps", worsening: false, consecutiveNights: nil, windowWeeks: 8, cause: nil, action: nil
+        )
+        let twice = Self.records + [Self.record(id: "weekly.2800", kind: .weekly, facts: revised)]
+        let landing = NotificationLandingResolver.landing(notificationID: "weekly.2800", records: twice, language: .en)
+        #expect(landing?.body == NotificationCopy.render(revised, language: .en).body)
+        #expect(landing?.body != NotificationCopy.render(Self.weeklyFacts, language: .en).body)
+    }
+}

@@ -3,8 +3,8 @@ import SceneEngine
 
 extension SceneParameters {
 
-    /// app 屏逐帧用：只换姿态与关键帧相位，其余字段原样（相位只影响肢体几何，不改任何语义量）。
-    func replacingFrame(posture: Posture, keyframePhase: Double) -> SceneParameters {
+    /// app 屏取参用：只换姿态，关键帧相位置 0（阶段 6 裁定 R-P6-6：肢体动画的时钟归渲染器，屏幕给的相位恒 0），其余字段原样。
+    func replacingFramePosture(_ posture: Posture) -> SceneParameters {
         SceneParameters(
             slopeTier: slopeTier,
             position: position,
@@ -13,7 +13,7 @@ extension SceneParameters {
             body: body,
             spirit: spirit,
             posture: posture,
-            keyframePhase: keyframePhase,
+            keyframePhase: 0,
             sketch: sketch,
             figureOpacity: figureOpacity,
             subtitle: subtitle,

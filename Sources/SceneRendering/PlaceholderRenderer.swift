@@ -9,11 +9,20 @@ import SwiftUI
 /// - 体型与精神头：符号的缩放、倾斜、不透明度粗略表达（`PlaceholderFigureStyle`，占位）。
 /// - 天气：晴 / 多云 / 雨三个 SF Symbol 放在天空右上角；天空空白时不画。
 /// - 线稿态：坡面虚线且不填色、天空空白、小人淡而只画一半。
+/// - 肢体动画（阶段 6 裁定 R-P6-6）：`context.animatesLimbs` 为真时自己驱动——小人层用 `TimelineView(.animation)` 按时刻取
+///   `LimbClock` 的相位与走动段的连续位移；屏幕只给语义参数（`keyframePhase` 恒 0）。Reduce Motion 已由 `SceneView` 的
+///   `context.resolved(reduceMotion:)` 关掉，组件的上下文本来就不动。
 ///
 /// 规格 10.8 的分层手绘合成器就位后，本文件与所有 `Placeholder*` 类型、`SceneTheme.Placeholder` 一起删除
 /// （替换点见 `SceneRendererRegistry`）。
 struct PlaceholderRenderer: SceneRenderer {
     var kind: SceneRendererKind { .placeholder }
+
+    /// 这一张画是否由占位渲染器自己的时钟驱动（肢体相位与走动段位移）：只看上下文的标志——app 满屏为真，组件与 Reduce Motion
+    ///（`resolved(reduceMotion: true)` 之后）为假。
+    static func drivesLimbClock(in context: SceneRenderContext) -> Bool {
+        context.animatesLimbs
+    }
 
     @MainActor
     func scene(for parameters: SceneParameters, in context: SceneRenderContext, theme: SceneTheme) -> PlaceholderSceneView {

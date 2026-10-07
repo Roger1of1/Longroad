@@ -125,14 +125,11 @@ import SwiftUI
         interval: now...now.addingTimeInterval(20),
         travel: SceneFocusTimer.Travel(interval: now...now.addingTimeInterval(20), from: 0.2, to: 0.8)
     )
-    return TimelineView(.animation) { timeline in
-        // 相位公式归 Task 15（基准频率 × 步频倍率）；这里按 1 Hz 只为看出起伏。
-        let phase = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)
-        SceneView(
-            parameters: SceneSamples.parameters(slope: .uphill, position: 0.2, projectedPosition: 0.85, posture: .walking, keyframePhase: phase),
-            context: .appScreen(focusTimer: walking)
-        )
-    }
+    // 动画时钟归渲染器（阶段 6 裁定 R-P6-6）：这里只给语义参数，肢体起伏与沿坡线的位移由占位渲染器自己驱动。
+    return SceneView(
+        parameters: SceneSamples.parameters(slope: .uphill, position: 0.2, projectedPosition: 0.85, posture: .walking),
+        context: .appScreen(focusTimer: walking)
+    )
     .ignoresSafeArea()
 }
 

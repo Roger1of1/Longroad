@@ -60,6 +60,7 @@ enum AccessibilityID {
         static let landingUseful = "scene.landingUseful"
         static let settingsButton = "scene.settingsButton"
         static let setupPrompt = "scene.setupPrompt"
+        static let trialEndingSoon = "scene.trialEndingSoon"
     }
 
     enum Focus {

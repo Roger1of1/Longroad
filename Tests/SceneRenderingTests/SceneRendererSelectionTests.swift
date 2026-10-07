@@ -38,6 +38,32 @@ struct SceneRendererSelectionTests {
         #expect(calm.monochrome == app.monochrome)
     }
 
+    @Test("占位渲染器：appScreen + animatesLimbs 时由自身驱动（context 标志）；Reduce Motion 下 resolved 后不驱动；组件不驱动")
+    func placeholderDrivesItsOwnClock() {
+        let walking = SceneFocusTimer(
+            kind: .walking, interval: referenceDate...minutes(5),
+            travel: SceneFocusTimer.Travel(interval: referenceDate...minutes(5), from: 0.2, to: 0.3)
+        )
+        let app = SceneRenderContext.appScreen(focusTimer: walking)
+        #expect(PlaceholderRenderer.drivesLimbClock(in: app.resolved(reduceMotion: false)))
+        #expect(PlaceholderRenderer.drivesLimbClock(in: app.resolved(reduceMotion: true)) == false)
+        for canvas in SceneCanvas.allCases {
+            let widget = SceneRenderContext.widget(canvas, focusTimer: walking)
+            #expect(PlaceholderRenderer.drivesLimbClock(in: widget.resolved(reduceMotion: false)) == false, "\(canvas)")
+        }
+
+        // 屏幕给的相位恒 0（R-P6-6）：起伏来自渲染器自己的时钟，不来自参数。
+        let parameters = SceneSamples.parameters(posture: .walking, keyframePhase: 0)
+        let at = Date(timeIntervalSinceReferenceDate: 1_000.25)
+        let phase = LimbClock.phase(at: at, posture: parameters.posture, spirit: parameters.spirit)
+        let driven = PlaceholderFigureStyle(parameters: parameters, animatesLimbs: true, limbPhase: phase)
+        #expect(driven.bobOffset < 0, "走路 0.25 相位处在起伏的最高点")
+        #expect(PlaceholderFigureStyle(parameters: parameters, animatesLimbs: true).bobOffset == 0, "参数相位 0 本身不动")
+        // Reduce Motion / 组件：即便给了相位也一帧不动。
+        #expect(PlaceholderFigureStyle(parameters: parameters, animatesLimbs: false, limbPhase: phase)
+            == PlaceholderFigureStyle(parameters: parameters, animatesLimbs: false))
+    }
+
     @Test("锁屏两族永远单色；主屏族只在调用方要求时单色")
     func monochromeByCanvas() {
         for canvas in SceneCanvas.allCases {
