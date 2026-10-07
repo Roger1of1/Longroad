@@ -56,7 +56,7 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
 截图由 `mac-close-out.sh --ui-tests` 导到 Mac 的 `/tmp/longroad-close-out/screenshots`（`tools/name-screenshots.py` 改名，不提交）；无障碍审计 `AccessibilityAuditTests`（八个屏；
 豁免只有占位美术的对比度，场景屏不跑 Dynamic Type 一项——叠层封顶 AX2）；设置各子页加页级标识符；实机清单第 43–49 项。**T14**：自查结果写在计划末尾「实施记录」（grep 规则全过；
 冒烟与删除流程收紧到认价值说明一步；UI 测试共 21 条）；跟进项（Siri 锁定回话、`\.locale` 保留 24 小时制、「可能反效果」统一、删不干净的提示、身体年龄开关、恢复购买失败提示、
-胶囊直达子页）都已处理。云端编不了 app 与 `AppPresentation`：**第一次 Mac 轮次多半有编译错误**，按推回的提交信息修、再跑一次，绿了以 `merge:` 合入 main。
+胶囊直达子页）都已处理。云端编不了 app 与 `AppPresentation`：交 Mac 之前派了四个只读的静态编译审查（AppPresentation、它的测试、引导 / 付费墙 / 设置、场景 / 专注 / 组件 / UI 测试；逐个核对声明、端口一致性、穷尽 switch、并发隔离、SDK 重载），查到一处确定的编译错误（`erasureIncomplete` 的 `private(set)` 跨文件赋值）已修，几处没把握的写法改成保守形式；第一次 Mac 轮次仍可能有编译错误，按推回的提交信息修、再跑一次，绿了以 `merge:` 合入 main。
 留给 owner 定的：跨源「偏移不寻常」要不要在设置里提示（现在只在 shifted 时提示）；B4。
 
 ## 3. 2026-09-26 owner 裁定（车道 I 与跨任务）
