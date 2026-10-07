@@ -15,8 +15,14 @@ import SwiftUI
 struct SettingsScreen: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
-    @State private var path = SettingsRoute.initialPath(for: DebugLaunchScreen.current)
+    @State private var path: [SettingsRoute]
     @State private var crossSource: CrossSourceRHRStatus?
+
+    /// `route`：打开就推到这一页（场景屏「需要本人处理」的胶囊：连接 / 重连 WHOOP → WHOOP 页，档案 → 档案页）；nil = 设置首页
+    ///（DEBUG 的 `-DVScreen` 直达照旧）。缺省 nil，无参的 `SettingsScreen()` 不变。
+    init(route: SettingsRoute? = nil) {
+        _path = State(initialValue: route.map { [$0] } ?? SettingsRoute.initialPath(for: DebugLaunchScreen.current))
+    }
 
     var body: some View {
         NavigationStack(path: $path) {

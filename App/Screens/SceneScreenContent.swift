@@ -25,6 +25,8 @@ struct SceneScreenContent: View {
     let environment: AppEnvironment
     @State private var model: SceneScreenModel
     @State private var showsSettings = false
+    /// 打开设置时直达的子页（叠层行「需要本人处理」的胶囊）；左上设置按钮打开首页（nil）。
+    @State private var settingsRoute: SettingsRoute?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
@@ -64,7 +66,7 @@ struct SceneScreenContent: View {
             }
         }
         .sheet(isPresented: $showsSettings) {
-            SettingsScreen()
+            SettingsScreen(route: settingsRoute)
         }
         .task {
             await model.load()
@@ -183,7 +185,10 @@ struct SceneScreenContent: View {
             VStack(spacing: ChromeMetrics.itemSpacing) {
                 // 设置放左上：右上角是天气的固定位置（规格 10.1「太阳固定在右上角」）。
                 HStack {
-                    SettingsButton { showsSettings = true }
+                    SettingsButton {
+                        settingsRoute = nil
+                        showsSettings = true
+                    }
                     Spacer()
                 }
                 if let landing = model.landing {
@@ -208,7 +213,7 @@ struct SceneScreenContent: View {
                 TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { _ in
                     SceneChromeLine(
                         state: model.chrome,
-                        onSetup: { showsSettings = true },
+                        onSetup: { openSettings(for: model.chrome) },
                         onTrialEndingSoon: { model.requestPaywall(from: .settings) }
                     )
                 }
@@ -221,5 +226,18 @@ struct SceneScreenContent: View {
             .dynamicTypeSize(...ChromeMetrics.sceneChromeDynamicTypeLimit)
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: model.landing)
+    }
+
+    /// 胶囊对应的设置子页：连接 / 重连 WHOOP → WHOOP 页；去健康 app 填生日性别 → 档案页（那里有去健康 app 的入口）。
+    private func openSettings(for state: SceneChromeState) {
+        if case .setup(let prompt) = state {
+            switch prompt {
+            case .reconnectWhoop, .connectWhoop: settingsRoute = .whoop
+            case .completeProfileInHealth: settingsRoute = .profile
+            }
+        } else {
+            settingsRoute = nil
+        }
+        showsSettings = true
     }
 }
