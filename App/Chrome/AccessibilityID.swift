@@ -87,6 +87,7 @@ enum AccessibilityID {
         static let disconnectButton = "settings.disconnectButton"
         static let doneButton = "settings.doneButton"
         static let experimentToggle = "settings.experimentToggle"
+        static let bodyAgeToggle = "settings.bodyAgeToggle"
         static let exportButton = "settings.exportButton"
         static let hardwareChanges = "settings.hardwareChanges"
         static let healthSection = "settings.healthSection"

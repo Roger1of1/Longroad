@@ -48,6 +48,28 @@ struct SceneFocusSettingsModelTests {
         #expect(settings.calls == ["updatePreferences", "updatePreferences"])
     }
 
+    @Test("身体年龄开关写取反的 bodyAgeOptOut（缺省开；关了再开；只改那一项）")
+    func bodyAgeToggleWritesOptOut() {
+        let settings = FakeSettingsPort()
+        let model = SceneFocusSettingsModel(settings: settings)
+        #expect(model.showsBodyAge, "缺省：身体年龄开着")
+        let before = settings.preferences
+
+        model.showsBodyAge = false
+        var expected = before
+        expected.bodyAgeOptOut = true
+        #expect(settings.preferences == expected, "只改 bodyAgeOptOut 一项")
+        #expect(!model.showsBodyAge)
+        #expect(settings.calls == ["updatePreferences"])
+
+        model.showsBodyAge = false
+        #expect(settings.calls == ["updatePreferences"], "值没变不写")
+
+        model.showsBodyAge = true
+        #expect(!settings.preferences.bodyAgeOptOut)
+        #expect(settings.calls == ["updatePreferences", "updatePreferences"])
+    }
+
     @Test("开关的显示值随端口的偏好变（别处改了偏好，这里读到的是新的）")
     func readsThroughThePort() {
         let settings = FakeSettingsPort()

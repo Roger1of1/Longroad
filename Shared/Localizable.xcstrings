@@ -3406,6 +3406,42 @@
         }
       }
     },
+    "settings.sceneFocus.bodyAge" : {
+      "comment" : "Scene & Focus toggle: shows or turns off the body age comparison (R-P7-33)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body Age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体年龄"
+          }
+        }
+      }
+    },
+    "settings.sceneFocus.bodyAge.footer" : {
+      "comment" : "Scene & Focus footer for the Body Age toggle",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning off Body Age hides the age comparison everywhere: the figure keeps the same build, and daily and weekly summaries leave it out. Your history is kept, so turning it back on picks up where you left off."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关掉身体年龄后，各处都不再比较年龄：小人的体型保持不变，日报和周报也不提。历史照常保留，再打开就接着显示。"
+          }
+        }
+      }
+    },
     "settings.sceneFocus.footer" : {
       "comment" : "设置：画面与专注一节的脚注",
       "extractionState" : "manual",
