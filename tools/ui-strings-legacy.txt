@@ -23,16 +23,12 @@ App/Screens/SessionPanel.swift
 # App/Settings（车道 B：T6–T8 设置；车道 E：T12 方法页）
 App/Settings/DataRightsSection.swift
 App/Settings/DataSection.swift
-App/Settings/HealthSection.swift
 App/Settings/MethodsScreen.swift
 App/Settings/NotificationSection.swift
 App/Settings/PassphraseRequest.swift
 App/Settings/PassphraseSheet.swift
-App/Settings/ProfileSection.swift
 App/Settings/RhythmSettingsScreen.swift
 App/Settings/SceneFocusSection.swift
-App/Settings/SettingsScreen.swift
-App/Settings/WhoopConnectionSection.swift
 
 # Widget/Previews（预览夹具里的样例句；车道 D：T11 改组件预览，T13 收口）
 Widget/Previews/FocusActivityPreviews.swift

@@ -50,6 +50,10 @@ extension AppCoreConstants {
         /// 90 分钟以上的读段已超出「久坐打断」的本意）；走动段 1–30。（2026-09-23）
         public static let readingMinutesRange: ClosedRange<Int> = 10...90
         public static let walkingMinutesRange: ClosedRange<Int> = 1...30
+        /// 设置页登记 WHOOP 换设备日期时存的当地钟点（`HardwareChangeDay`，阶段 6 裁定 R-P6-15）：当地当天 12:00——与夜锚点
+        ///（`cycleStart − 12 h` 所在的当地日）同一约定，当天凌晨入睡的那一夜仍归旧设备、当晚入睡的是新设备的第一夜
+        ///（`ProfileSettings.whoopHardwareChanges` 的注释、承接清单第三节「硬件更换」）。
+        public static let hardwareChangeLocalHour = 12
     }
 
     // MARK: - 调试页（仅 DEBUG 构建；实机验证第 0 项的工具）

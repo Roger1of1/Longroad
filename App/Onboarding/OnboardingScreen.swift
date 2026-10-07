@@ -1,4 +1,5 @@
 import AppCore
+import AppPresentation
 import os
 import SwiftUI
 
@@ -43,14 +44,20 @@ struct OnboardingScreen: View {
     @ViewBuilder
     private var content: some View {
         switch step {
+        // 阶段 6 Task 6（车道 B）删了设置里的三个旧节：这三步先改嵌冻结的跨车道视图（T5 填实、整屏重建时一并替换）。
         case .whoop:
-            WhoopConnectionSection(environment: environment, embedded: true)
+            WhoopConnectView(model: WhoopConnectionModel(port: environment))
         case .health:
-            HealthSection(environment: environment, embedded: true)
+            HealthAccessView(model: HealthAccessModel(port: environment))
         case .profile:
-            ProfileSection(environment: environment, embedded: true)
+            VStack(alignment: .leading, spacing: 12) {
+                ProfileFactsView(facts: environment.healthFacts)
+            }
+            .task {
+                if environment.healthFacts == nil { await environment.reloadHealthFacts() }
+            }
         case .whoopWrites:
-            WhoopStepWriteWarning()
+            Text("settings.health.whoopStepWrites")
         case .notifications:
             EmptyView()
         case .finale:
