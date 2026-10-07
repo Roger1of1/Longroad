@@ -7,10 +7,6 @@
 # App/Adapters（车道 C：T9 改通知动作标题）
 App/Adapters/NotificationResponseAdapter.swift
 
-# App/Onboarding（车道 A：T5 重建）
-App/Onboarding/ColdStartTimeline.swift
-App/Onboarding/OnboardingScreen.swift
-
 # App/Screens（车道 C：T9 场景屏、T10 专注）
 App/Screens/BottomLinks.swift
 App/Screens/FigureHitArea.swift
