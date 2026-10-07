@@ -88,7 +88,10 @@
   算周末）。发版后表身份变了，手机上下一次引擎运行全量重放一次（裁定 R4-C-1，`EngineReplayReason.holidayTableChanged`），
   已处理过的 12 月与 2027 年的行按新表重算，不必另做迁移。GB / JP 同理要在 2027 年 12 月之前补上 2028（夜锚点日 2027-12-01 起落
   `holiday.yearNotCovered`，reason `GB:2028` / `JP:2028`）。
-- **UI 待做**（算法与组合根接线都已就绪，只差界面）：
+- **UI 待做**（算法与组合根接线都已就绪，只差界面）——**2026-10-07 阶段 6 已全部做进界面（待 Mac 测试）**：换设备日期 = 设置 › 档案 ›
+  WHOOP Device Changes（T6）；通知 readiness = 设置 › 通知 › Alert Layers (Advanced)（T7，R-P6-10）；分段自评 = app 内自评条、走动提醒通知动作、
+  Live Activity 按钮三处（T10，R-P6-11）；分享诊断 = 设置 › 数据 › 运行报告先预览后分享（T8）；横竖屏 = `UISupportedInterfaceOrientations~ipad`
+  （T1，R-P6-26：`UIRequiresFullScreen` 在 iOS 26 SDK 弃用）。原文如下：
   - **设置页「换设备日期」入口**：见第三节「硬件更换」一条（`ProfileSettings.whoopHardwareChanges`，只让选日期时存当地当天 12:00，
     可多条、可删，改完走 `AppEnvironment.updateProfileSettings`，下一次运行全量重放）。
   - **通知 readiness 切换**（阶段 4 Task 12 规则 D）：三层（急性 / 长期 / 行为）各自能否推送，存 App Group `"notification.readiness"`
