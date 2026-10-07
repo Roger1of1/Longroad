@@ -21,8 +21,8 @@ enum FocusIntentHandler {
     // MARK: - 组件按钮与 Live Activity
 
     static func toggle(buttonShowsEnd: Bool) async {
-        // 阶段 5 R-P5-B6：锁定（或删除进行中）时不开新的会话；结束照常。
-        if !buttonShowsEnd, await !startsAllowed() {
+        // 阶段 5 R-P5-B6：锁定（或删除进行中）时不开新的会话；结束照常。组件按钮不回话，原因只记不分。
+        if !buttonShowsEnd, await startRefusal() != nil {
             logger.notice("权益锁定或删除进行中，组件的开始专注不执行")
             return
         }

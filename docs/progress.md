@@ -95,6 +95,8 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
 
 0. **现在（2026-10-07 晚，阶段 6 T4–T14 写完之后）**：owner 在 Mac 上 `cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`
    （`swift test` + 编 app 与 widget + 21 条 UI 测试 + 截图；约 30–40 分钟），跑完回云端说「跑完了」。这一轮同时验证下面 ⑤ 的非 UI 技术端（同一个工作分支）。
+   **第一轮（工作分支 `ebf42bc`，owner 的 Mac，`383f7ac`）**：`swift test` **3528 条全过**（含 AppPresentation 与它的测试、⑤ 的非 UI 技术端）；app 编译只有一个错误——
+   锁定回话那次改动删了 `FocusIntentHandler.startsAllowed()`，组件按钮的开始路径还在调（改成 `startRefusal() != nil`，已修）；app 没编过，UI 测试没跑。警告 0 条。**待第二轮**。
    云端接着按推回的提交信息修编译错误与失败（再跑一轮），全绿后 `merge:` 合入 main。之后只剩人工：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）、隐私政策托管并填
    `AppCoreConstants.Links.privacyPolicy`、App Store Connect（`docs/app-store-submission.md`）、B4、实机清单（第 43–49 项等）、演示视频、上架截图。
    **此前（2026-10-07，阶段 7 数值收口之后）**：工作分支已合入 main（第 37 节正式回放与 3302 条测试在 owner 的 Mac 上过，见 T28 行）。GitHub 的 macOS runner 仍起不来（B6，
