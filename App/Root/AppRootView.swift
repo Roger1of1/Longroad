@@ -26,6 +26,12 @@ struct AppRootView: View {
             .environment(\.locale, AppLanguage.current.displayLocale(preservingPreferencesOf: .current))
             .sceneTint()
             .preferredColorScheme(DebugLaunchScreen.colorScheme)
+            // 删除全部数据没做完（`AppEnvironment.erasureIncomplete`）：路由已回到引导，弹一次说明，免得本人以为删干净了。
+            .alert("root.erasureIncomplete.title", isPresented: erasureIncomplete) {
+                Button("common.ok") { environment?.acknowledgeErasureIncomplete() }
+            } message: {
+                Text("root.erasureIncomplete.message")
+            }
             .task {
                 await start()
             }
@@ -34,6 +40,14 @@ struct AppRootView: View {
                 guard phase == .active, let environment else { return }
                 Task { await environment.appBecameActive() }
             }
+    }
+
+    private var erasureIncomplete: Binding<Bool> {
+        Binding {
+            environment?.erasureIncomplete ?? false
+        } set: { presented in
+            if !presented { environment?.acknowledgeErasureIncomplete() }
+        }
     }
 
     private var route: RootRoute {

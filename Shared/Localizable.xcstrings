@@ -1656,6 +1656,42 @@
         }
       }
     },
+    "root.erasureIncomplete.message" : {
+      "comment" : "Alert message after Delete All Data failed partway",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some of your data couldn't be deleted yet. Longroad will finish deleting it the next time it opens, and won't sync or analyze anything until then."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一部分数据还没删掉。Longroad 下次打开时会接着删完，在那之前不会同步或分析任何数据。"
+          }
+        }
+      }
+    },
+    "root.erasureIncomplete.title" : {
+      "comment" : "Alert after Delete All Data failed partway; the app is back at onboarding",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleting Didn't Finish"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除没有做完"
+          }
+        }
+      }
+    },
     "root.startupFailed" : {
       "comment" : "Shown when the app can't open its storage; the technical detail is shown below it.",
       "extractionState" : "manual",

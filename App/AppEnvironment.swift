@@ -137,6 +137,13 @@ final class AppEnvironment {
     private(set) var hasWhoopStepWrites = false
     /// 每完成一次触发 2（结算 + 场景刷新）加一：app 屏据此重读最新场景快照。
     private(set) var sceneRevision = 0
+    /// 这个进程里「删除全部数据」没做完（阶段 6 收口跟进）：删除抛错之前组合根已回到首启状态，根路由同一进程切回引导——
+    /// 不说的话本人会以为删干净了。根视图据此弹一次说明（墓碑还在，下次启动续删，在那之前流水线都被拒）；本人点「好」清掉。只在内存里。
+    private(set) var erasureIncomplete = false
+
+    func acknowledgeErasureIncomplete() {
+        erasureIncomplete = false
+    }
     /// 点开急性 / 周报通知留下的落点（阶段 6 裁定 R-P6-12）：`AppEnvironment+ScenePort` 的 `receiveNotificationTap(id:)` 写、
     /// `consumeLanding()` 取走；进观察，场景屏据它即时取走。存储属性不能放进扩展，故在这里（Task 9 对本文件唯一的追加）。
     var pendingLanding: NotificationLanding?
