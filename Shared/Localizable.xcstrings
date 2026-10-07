@@ -455,6 +455,816 @@
         }
       }
     },
+    "locked.dataNote" : {
+      "comment" : "Locked overlay note: data rights stay available while locked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your data stays on this iPhone. Export and delete are always available in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据留在这台 iPhone 上。导出和删除随时可以在设置里做。"
+          }
+        }
+      }
+    },
+    "locked.included" : {
+      "comment" : "Locked overlay button that opens the paywall's feature list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's Included"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含哪些功能"
+          }
+        }
+      }
+    },
+    "locked.message.refunded" : {
+      "comment" : "Locked overlay message after a refund. Keep it source-neutral (WHOOP or Apple Watch).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The App Store reports this purchase was refunded, so nightly data sync and hillside updates are paused."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store 显示这笔购买已退款，所以每晚的数据同步和画面更新已暂停。"
+          }
+        }
+      }
+    },
+    "locked.message.trialAvailable" : {
+      "comment" : "Locked overlay message before the first trial.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your hillside, alerts, and focus sessions begin once you start the free trial."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始免费试用后，画面、提醒和专注会话才会开始运行。"
+          }
+        }
+      }
+    },
+    "locked.message.trialEnded" : {
+      "comment" : "Locked overlay message after the trial ended. Keep it source-neutral (WHOOP or Apple Watch).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly data sync and hillside updates are paused. Unlock once to pick up where you left off."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每晚的数据同步和画面更新已暂停。一次性解锁即可接着用。"
+          }
+        }
+      }
+    },
+    "locked.title.refunded" : {
+      "comment" : "Locked overlay title after a refund.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase Refunded, Access Paused"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买已退款，访问暂停"
+          }
+        }
+      }
+    },
+    "locked.title.trialAvailable" : {
+      "comment" : "Locked overlay title before the first trial.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Your Free Trial"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始你的免费试用"
+          }
+        }
+      }
+    },
+    "locked.title.trialEnded" : {
+      "comment" : "Locked overlay title after the trial ended.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Free Trial Has Ended"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的免费试用已结束"
+          }
+        }
+      }
+    },
+    "paywall.action.restore" : {
+      "comment" : "Restore Purchases button (paywall, locked overlay, Settings).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Purchases"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复购买"
+          }
+        }
+      }
+    },
+    "paywall.action.startTrial" : {
+      "comment" : "Button that starts the free trial (paywall, locked overlay, Settings).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Free Trial"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始免费试用"
+          }
+        }
+      }
+    },
+    "paywall.action.unlock" : {
+      "comment" : "Button that opens the paywall to unlock (locked overlay, Settings).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁"
+          }
+        }
+      }
+    },
+    "paywall.action.unlockFor %@" : {
+      "comment" : "Paywall unlock button. %@ is the localized price from the App Store.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock for %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 %@ 解锁"
+          }
+        }
+      }
+    },
+    "paywall.awaitingApproval" : {
+      "comment" : "Shown while a purchase waits for Ask to Buy approval.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for approval. Access starts as soon as the purchase is approved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待批准。购买获批后即可使用。"
+          }
+        }
+      }
+    },
+    "paywall.done" : {
+      "comment" : "Shown after a purchase or restore succeeds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're All Set"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一切就绪"
+          }
+        }
+      }
+    },
+    "paywall.failure.purchaseFailed.message" : {
+      "comment" : "Alert message when a purchase fails.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again in a moment."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请稍后再试。"
+          }
+        }
+      }
+    },
+    "paywall.failure.purchaseFailed.title" : {
+      "comment" : "Alert title when a purchase fails.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase Didn't Go Through"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买没有完成"
+          }
+        }
+      }
+    },
+    "paywall.failure.purchaseUnverified.message" : {
+      "comment" : "Alert message when the App Store transaction fails verification.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The App Store couldn't verify this purchase, so nothing changed. Try Restore Purchases, or try again later."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store 没能验证这笔购买，所以没有任何变化。可以试试「恢复购买」，或稍后再试。"
+          }
+        }
+      }
+    },
+    "paywall.failure.purchaseUnverified.title" : {
+      "comment" : "Alert title when the App Store transaction fails verification.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase Not Verified"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买未通过验证"
+          }
+        }
+      }
+    },
+    "paywall.failure.restoreFoundNothing.message" : {
+      "comment" : "Alert message when a restore finds nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Apple Account has no Longroad trial or unlock to restore."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个 Apple 账户下没有可恢复的 Longroad 试用或解锁。"
+          }
+        }
+      }
+    },
+    "paywall.failure.restoreFoundNothing.title" : {
+      "comment" : "Alert title when a restore finds nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Purchases Found"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到购买记录"
+          }
+        }
+      }
+    },
+    "paywall.failure.storeUnavailable.message" : {
+      "comment" : "Alert message when restoring purchases can't reach the App Store.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查网络后再试。"
+          }
+        }
+      }
+    },
+    "paywall.failure.storeUnavailable.title" : {
+      "comment" : "Alert title when restoring purchases can't reach the App Store.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Reach the App Store"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连不上 App Store"
+          }
+        }
+      }
+    },
+    "paywall.included.alerts" : {
+      "comment" : "Feature list item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strain alerts and a weekly summary"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "负荷提醒与每周小结"
+          }
+        }
+      }
+    },
+    "paywall.included.analysis" : {
+      "comment" : "Feature list item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fresh analysis every morning"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天早上的新分析"
+          }
+        }
+      }
+    },
+    "paywall.included.data" : {
+      "comment" : "Note below the feature list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything is worked out on this iPhone. Your data stays here, and you can export or delete it anytime."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一切都在这台 iPhone 上计算。数据只留在这里，随时可以导出或删除。"
+          }
+        }
+      }
+    },
+    "paywall.included.focus" : {
+      "comment" : "Feature list item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus sessions with walk breaks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "带起身走动的专注会话"
+          }
+        }
+      }
+    },
+    "paywall.included.scene" : {
+      "comment" : "Feature list item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hillside and widget updates through the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面与组件全天更新"
+          }
+        }
+      }
+    },
+    "paywall.included.sync" : {
+      "comment" : "Feature list item. Keep it source-neutral (WHOOP or Apple Watch).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly data sync"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每晚的数据同步"
+          }
+        }
+      }
+    },
+    "paywall.included.title" : {
+      "comment" : "Heading of the feature list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's Included"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含哪些功能"
+          }
+        }
+      }
+    },
+    "paywall.loading" : {
+      "comment" : "Progress label while prices load.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting prices from the App Store"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在从 App Store 读取价格"
+          }
+        }
+      }
+    },
+    "paywall.purchase.checking" : {
+      "comment" : "Settings row while the purchase status is being checked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking purchase status"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在确认购买状态"
+          }
+        }
+      }
+    },
+    "paywall.purchase.footer" : {
+      "comment" : "Settings section footer: data rights work while locked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export, import, and delete keep working whether or not Longroad is unlocked."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无论是否解锁，导出、导入和删除都照常可用。"
+          }
+        }
+      }
+    },
+    "paywall.purchase.header" : {
+      "comment" : "Settings section header for the purchase.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad Unlock"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 解锁"
+          }
+        }
+      }
+    },
+    "paywall.purchase.trialEnds" : {
+      "comment" : "Settings row label during the trial; the end date follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free Trial Ends"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用截至"
+          }
+        }
+      }
+    },
+    "paywall.purchase.unlocked" : {
+      "comment" : "Settings row after unlocking.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlocked"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已解锁"
+          }
+        }
+      }
+    },
+    "paywall.subtitle.trial" : {
+      "comment" : "Paywall subtitle while the free trial is still available.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try every feature free first, then unlock once to keep it going."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先免费试用全部功能，之后一次性解锁即可继续使用。"
+          }
+        }
+      }
+    },
+    "paywall.subtitle.unlock" : {
+      "comment" : "Paywall subtitle after the free trial was used.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock once to keep every feature going."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次性解锁，全部功能继续运行。"
+          }
+        }
+      }
+    },
+    "paywall.terms.afterTrial" : {
+      "comment" : "What stops when the trial ends. Keep it source-neutral (WHOOP or Apple Watch).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the trial ends, nightly data sync, daily analysis, hillside and widget updates, alerts, and new focus sessions stop. Your data stays on this iPhone, and you can still export or delete it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试用结束后，每晚的数据同步、每日分析、画面与组件更新、提醒和新的专注会话都会停下。数据仍留在这台 iPhone 上，照样可以导出或删除。"
+          }
+        }
+      }
+    },
+    "paywall.terms.length %lld" : {
+      "comment" : "Trial length. %lld is the number of days.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The trial is free for %lld days, starting when you tap Start Free Trial."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试用免费 %lld 天，从你点「开始免费试用」时算起。"
+          }
+        }
+      }
+    },
+    "paywall.terms.noCharge" : {
+      "comment" : "No payment information is needed and nothing is charged automatically.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting the trial needs no payment information, and you won't be charged automatically when it ends."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始试用不需要付款信息，到期也不会自动扣费。"
+          }
+        }
+      }
+    },
+    "paywall.terms.price %@" : {
+      "comment" : "One-time price after the trial. %@ is the localized price from the App Store.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To keep them going, unlock once for %@. It's a one-time purchase, not a subscription."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想继续使用，一次性解锁，价格 %@。这是一次性购买，不是订阅。"
+          }
+        }
+      }
+    },
+    "paywall.terms.title" : {
+      "comment" : "Heading of the free trial terms (App Store guideline 3.1.1 disclosures).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free Trial Terms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用说明"
+          }
+        }
+      }
+    },
+    "paywall.title" : {
+      "comment" : "Paywall title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock Longroad"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁 Longroad"
+          }
+        }
+      }
+    },
+    "paywall.unavailable" : {
+      "comment" : "Shown when App Store prices can't be loaded; purchasing stays off until a retry works.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prices from the App Store aren't available right now, so purchasing is paused. Check your connection and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时读不到 App Store 的价格，所以先不能购买。检查网络后再试。"
+          }
+        }
+      }
+    },
+    "paywall.unlockOnce %@" : {
+      "comment" : "Price note above the unlock button after the trial was used. %@ is the localized price.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One-time purchase of %@. Not a subscription."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次性购买，价格 %@，不是订阅。"
+          }
+        }
+      }
+    },
     "root.startupFailed" : {
       "comment" : "Shown when the app can't open its storage; the technical detail is shown below it.",
       "extractionState" : "manual",
