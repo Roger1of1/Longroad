@@ -93,6 +93,10 @@ Apple PENDING / 修正的测试（T32 缺口 ⑥）也已写、待 Mac 测试。
    ③ T32 缺口 ② 的后端**已写、待 Mac 测试**（2026-10-07，见 T32 已知缺口 ②；设置页入口随 UI）。T35 尾巴（年龄 `dataNotes` 标来源，形状未定）。
    **UI 设计讨论（2026-10-07 开）**：owner 要求另开一个会话专门和他讨论 UI 设计——云端会话 `session_01K8Z6SS4vxTFgqGYD49JCQ1`（「Longroad UI 设计讨论（与 Roger）」），只讨论与记录、不写代码；决定逐条记在 `docs/superpowers/specs/ui-design-decisions.md`、推到分支 `claude/ui-design-discussion`。接手 UI 实现（阶段 6 T4–T14）前先读那份记录。
    ④ B6：owner 有空时到 GitHub（Roger1of1）Settings → Billing and plans 看 Actions 的花费上限；恢复后 CI 照旧可用。
+   ⑤ **非 UI 的技术端已写完（2026-10-07，工作分支 `12f7134` 起），等 owner 的 Mac 验证一次再合入 main**：第 13 节「Apple 夜间来源」、换夜间来源的后端（T32 缺口 ②）、
+   Apple 的临时结算与已修正测试（缺口 ⑥）。owner 在 `~/Longroad` 里 `git pull` 后跑 `caffeinate -i tools/mac-close-out.sh --skip-replay --with-app`
+   （测试约 5 分钟 + 编 app 与 widget；回放数字不受影响：引擎、Insights、实验室都没改，不必重跑）。绿了以 `merge:` 合入 main；红了按推回的提交信息里的失败行修。
+   剩下的都不是现在能做的：有限历史（缺口 ⑤，要 Xcode 27 的 SDK 符号）、年龄 `dataNotes` 标来源（形状随 UI）、设置页的换来源入口（UI）、B4（owner 的商业 / 法务决定）。
 
 1. ~~**owner**：推送 Mac 上的全部分支与 SDD 账本~~（2026-09-26 已推：`mac/wt/{main,p7-acute,p7-menstrual,p7-forecast,p7-digest}`、`mac/br/*`；盘点见第 3 条）；在环境设置里放行 `download.swift.org`。
 2. ~~macOS 基线~~（已绿，见 B3）。若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
