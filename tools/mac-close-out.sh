@@ -3,8 +3,9 @@
 #   1. 拉工作分支；2. swift test --no-parallel（快速套件）；3. 终版全量回放 --final 四段（第 37 / 37h / 37a / 37ah 节）；
 #   4. 把回放写回的 docs/replay-results.md 提交、推回工作分支，测试摘要写在提交信息里。云端会话接着拼节、与 Linux 预览逐数比、合入 main。
 #
-# 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--skip-tests] [--skip-replay]
-#   --with-app     另编 app 与 widget（要 brew 装 xcodegen；与 CI 的 test-and-app 同一步）
+# 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--ui-tests] [--skip-tests] [--skip-replay]
+#   --with-app     另编 app 与 widget（要 brew 装 xcodegen；与 CI 的 test-and-app 同一步）；警告条数也写进提交信息（阶段 6 要求零警告）
+#   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests，阶段 6 的关键流程与冒烟；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
 # 要求：macOS + Xcode 26（Swift 6.2）。测试约 5 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
 # 只写 docs/replay-results.md 与 .build/；日志放在 /tmp/longroad-close-out/。报告只有合成人群的数字，不含任何个人健康数据。
 # 整个脚本包在 { … } 里：bash 先读完再执行——下面的 git pull 若改了本文件，不会读到半新半旧的内容。
@@ -14,11 +15,13 @@ set -euo pipefail
 
 BRANCH=claude/gifted-ride-wodtmy
 WITH_APP=0
+RUN_UI_TESTS=0
 RUN_TESTS=1
 RUN_REPLAY=1
 for arg in "$@"; do
   case "${arg}" in
     --with-app) WITH_APP=1 ;;
+    --ui-tests) WITH_APP=1; RUN_UI_TESTS=1 ;;
     --skip-tests) RUN_TESTS=0 ;;
     --skip-replay) RUN_REPLAY=0 ;;
     *) echo "不认识的参数：${arg}" >&2; exit 2 ;;
@@ -79,7 +82,28 @@ if [ "${WITH_APP}" = 1 ]; then
   set -e
   APP_SUMMARY=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${LOG_DIR}/build.log" | tail -1 || true)
   [ -n "${APP_SUMMARY}" ] || APP_SUMMARY="没找到 BUILD 结果行"
-  grep -E 'error:' "${LOG_DIR}/build.log" | head -40 || true
+  APP_WARNINGS=$( (grep -E 'warning:' "${LOG_DIR}/build.log" || true) | sort -u | wc -l | tr -d ' ')
+  APP_SUMMARY="${APP_SUMMARY}（警告 ${APP_WARNINGS} 条）"
+  APP_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build.log" | sort -u | head -60 || true)
+  APP_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build.log" | sort -u | head -20 || true)
+  [ -z "${APP_ERRORS}" ] || echo "${APP_ERRORS}"
+fi
+
+UI_SUMMARY=""
+UI_FAILURES=""
+if [ "${RUN_UI_TESTS}" = 1 ]; then
+  SIM_NAME="iPhone 17 Pro"
+  if ! xcrun simctl list devices available | grep -q "${SIM_NAME} ("; then
+    SIM_NAME=$(xcrun simctl list devices available | sed -nE 's/^ +(iPhone[^(]*[^ (]) +\(.*/\1/p' | head -1)
+  fi
+  echo "== UI 测试（模拟器 ${SIM_NAME}，日志 ${LOG_DIR}/ui-tests.log）"
+  set +e
+  xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
+    -only-testing:LongroadUITests >"${LOG_DIR}/ui-tests.log" 2>&1
+  set -e
+  UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
+  [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="没找到 TEST 结果行（可能没编过）"
+  UI_FAILURES=$(grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" | sort -u | head -40 || true)
 fi
 
 if [ "${RUN_REPLAY}" = 1 ]; then
@@ -95,6 +119,7 @@ fi
 echo "== 摘要"
 echo "测试：${TEST_SUMMARY}"
 [ -z "${APP_SUMMARY}" ] || echo "app：${APP_SUMMARY}"
+[ -z "${UI_SUMMARY}" ] || echo "UI 测试：${UI_SUMMARY}"
 [ -z "${TEST_FAILURES}" ] || { echo "失败的行（前 60）："; echo "${TEST_FAILURES}"; }
 
 MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
@@ -108,10 +133,26 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
   echo "Mac：${MAC_INFO}"
   echo "swift test：${TEST_SUMMARY}"
   [ -z "${APP_SUMMARY}" ] || echo "app 与 widget：${APP_SUMMARY}"
+  [ -z "${UI_SUMMARY}" ] || echo "UI 测试：${UI_SUMMARY}"
   if [ -n "${TEST_FAILURES}" ]; then
     echo
     echo "失败的行（前 60）："
     echo "${TEST_FAILURES}"
+  fi
+  if [ -n "${APP_ERRORS:-}" ]; then
+    echo
+    echo "app 编译错误（去重，前 60）："
+    echo "${APP_ERRORS}"
+  fi
+  if [ -n "${APP_WARNING_LINES:-}" ]; then
+    echo
+    echo "app 警告（去重，前 20）："
+    echo "${APP_WARNING_LINES}"
+  fi
+  if [ -n "${UI_FAILURES}" ]; then
+    echo
+    echo "UI 测试失败的行（前 40）："
+    echo "${UI_FAILURES}"
   fi
   echo
   echo "由 tools/mac-close-out.sh 生成；云端会话据此拼节、与 Linux 预览逐数比、合入 main。"
