@@ -52,8 +52,8 @@ enum FocusIntentHandler {
     // MARK: - 快捷指令（返回给 Siri 的话）
 
     static func start(_ kind: FocusKind) async throws -> String {
-        // 锁定时让 Siri 说「请先打开一次 app」：打开就是付费墙。
-        guard await startsAllowed() else { throw FocusIntentError.appUnavailable }
+        // 锁定时让 Siri 说「打开 Longroad 解锁」（打开就是锁定叠层与付费墙）；删除全部数据还没做完时说「现在打不开」。
+        if let refusal = await startRefusal() { throw refusal }
         return try await execution(forShortcut: true).start(kind).text(AppLanguage.current)
     }
 
@@ -63,10 +63,12 @@ enum FocusIntentHandler {
 
     // MARK: - 私有
 
-    /// 权益放行且没有删除在做（组合根拿不到时交给执行入口按原样报错）。
-    private static func startsAllowed() async -> Bool {
-        guard let environment = try? AppEnvironment.shared() else { return true }
-        return await environment.allowsNewFocusSessions()
+    /// 不许开新会话的原因：权益没放行 → `.locked`；放行了却还不许（删除在做）→ `.appUnavailable`；许开 → nil。
+    /// 组合根拿不到时返回 nil，交给执行入口按原样报错。
+    private static func startRefusal() async -> FocusIntentError? {
+        guard let environment = try? AppEnvironment.shared() else { return nil }
+        if await environment.allowsNewFocusSessions() { return nil }
+        return await environment.entitlementAdmitsPipelines() ? .appUnavailable : .locked
     }
 
     /// 组合根 → 执行入口。准备 = `prepareForIntent`（不申请权限、不结算、不刷新场景；前台正在等授权页时先等它）。

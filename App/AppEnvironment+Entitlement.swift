@@ -44,6 +44,11 @@ extension AppEnvironment {
         return await entitlements.admitsPipelines()
     }
 
+    /// 权益此刻是否放行（不看删除）：快捷指令据此分辨不许开新会话的原因（锁定还是删除在做，`FocusIntentHandler`）。
+    func entitlementAdmitsPipelines() async -> Bool {
+        await entitlements.admitsPipelines()
+    }
+
     /// 墓碑里有没做完的删除：续做，然后按它回到对应的内存状态。续做失败只记日志（墓碑留着，闸继续拒绝，下次启动再续）。
     private func resumePendingErasure() async {
         do {

@@ -86,6 +86,23 @@
         }
       }
     },
+    "Open Longroad to unlock focus sessions." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Longroad to unlock focus sessions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Longroad 解锁之后才能开始专注"
+          }
+        }
+      }
+    },
     "Rate Focus Session" : {
       "extractionState" : "manual",
       "localizations" : {
