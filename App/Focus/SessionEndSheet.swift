@@ -1,6 +1,7 @@
 import AppCore
 import FocusSession
 import SwiftUI
+import UIKit
 
 /// 会话结束的弹层（阶段 6 第 3.3 节，Task 10；规格 10.5「结束时的一句话」与「自评」）：成本句一次性出现、不留在画面上；
 /// 设置里自评开着 → 五个小人（`RatingFaces`）+ Skip，点一个即记、弹层收起；关着 → 只有 OK。
@@ -22,13 +23,22 @@ struct SessionEndSheet: View {
                 if summary.asksForRating {
                     Text("focus.endSheet.question")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ChromeColors.secondaryText)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     RatingFaces(onRate: onRate)
-                    Button("focus.endSheet.skip") { dismiss() }
-                        .font(.footnote)
-                        .frame(minHeight: ChromeMetrics.minimumHitTarget)
-                        .accessibilityIdentifier(AccessibilityID.Focus.skipButton)
+                    Button {
+                        dismiss()
+                    } label: {
+                        // 点击区撑在字外面（无障碍审计：字小，按钮本身要 44 × 44）。
+                        Text("focus.endSheet.skip")
+                            .font(.footnote)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minWidth: ChromeMetrics.minimumHitTarget, minHeight: ChromeMetrics.minimumHitTarget)
+                            .contentShape(.rect)
+                    }
+                    .accessibilityIdentifier(AccessibilityID.Focus.skipButton)
                 } else {
                     Button {
                         dismiss()
@@ -46,6 +56,8 @@ struct SessionEndSheet: View {
         .scrollIndicators(.hidden)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        // 不透明底：iOS 26 的弹层默认半透明，透出的场景画面会让字的对比度随位置变（无障碍审计）。
+        .presentationBackground(Color(uiColor: .systemBackground))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Focus.endSheet)
     }
@@ -56,6 +68,7 @@ struct SessionEndSheet: View {
             Text("focus.endSheet.ended")
                 .font(.title3.bold())
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         } else {
             Text(verbatim: summary.sentence)
                 .font(.title3.bold())

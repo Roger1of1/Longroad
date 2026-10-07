@@ -18,6 +18,6 @@ struct ImportReportText: View {
             }
         }
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(ChromeColors.secondaryText)
     }
 }

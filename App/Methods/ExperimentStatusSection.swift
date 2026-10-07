@@ -30,7 +30,7 @@ struct ExperimentStatusSection: View {
                 factorRow(factor)
             }
         } header: {
-            Text("methods.experiment.title")
+            MethodsSectionHeader(Text("methods.experiment.title"))
         }
         .accessibilityIdentifier(AccessibilityID.Methods.experimentStatus)
     }
@@ -48,7 +48,7 @@ struct ExperimentStatusSection: View {
             ForEach(notes.indices, id: \.self) { index in
                 Text(verbatim: notes[index])
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ChromeColors.secondaryText)
             }
             concludedDate(factor.status)
         }

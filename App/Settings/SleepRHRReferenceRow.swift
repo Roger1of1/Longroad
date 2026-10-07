@@ -18,7 +18,7 @@ struct SleepRHRReferenceRow: View {
                 .focused(editing)
             Text(verbatim: "bpm")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
             Button("settings.save") {
                 editing.wrappedValue = false
                 model.saveRHR()
@@ -29,7 +29,7 @@ struct SleepRHRReferenceRow: View {
         if let message = model.rhrMessage {
             messageText(message)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
         }
     }
 

@@ -9,15 +9,24 @@ struct BottomLinks: View {
     var body: some View {
         HStack(spacing: ChromeMetrics.sectionSpacing) {
             if showsWhoop, let whoop = URL(string: AppCoreConstants.Links.whoop) {
-                Link("scene.link.whoop", destination: whoop)
+                link("scene.link.whoop", destination: whoop)
             }
             if let health = URL(string: AppCoreConstants.Links.health) {
-                Link("scene.link.health", destination: health)
+                link("scene.link.health", destination: health)
             }
         }
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.primary)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.bottomLinks)
+    }
+
+    /// 点击区至少 44 × 44（无障碍审计）：字小，框在字外面撑开，不改字的位置。
+    private func link(_ key: LocalizedStringKey, destination: URL) -> some View {
+        Link(destination: destination) {
+            Text(key)
+                .frame(minWidth: ChromeMetrics.minimumHitTarget, minHeight: ChromeMetrics.minimumHitTarget)
+                .contentShape(.rect)
+        }
     }
 }

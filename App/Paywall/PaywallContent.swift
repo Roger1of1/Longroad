@@ -63,7 +63,7 @@ struct PaywallContent: View {
                 .bold()
                 .accessibilityAddTraits(.isHeader)
             Text(subtitleKey)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -81,7 +81,7 @@ struct PaywallContent: View {
             } else {
                 Text("paywall.unlockOnce \(offer.unlock.displayPrice)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ChromeColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(AccessibilityID.Paywall.price)
             }

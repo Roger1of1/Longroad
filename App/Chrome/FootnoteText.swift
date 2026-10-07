@@ -16,7 +16,7 @@ struct FootnoteText: View {
         VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing / 2) {
             Text(key)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             if let learnMore {
                 Button("common.learnMore", action: learnMore)

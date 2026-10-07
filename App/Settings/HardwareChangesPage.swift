@@ -29,7 +29,7 @@ struct HardwareChangesPage: View {
             Section {
                 if model.hardwareChangeDays.isEmpty {
                     Text("settings.hardwareChanges.empty")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ChromeColors.secondaryText)
                 } else {
                     ForEach(model.hardwareChangeDays, id: \.self) { day in
                         Text(model.date(for: day), format: .dateTime.year().month(.wide).day())

@@ -24,7 +24,7 @@ struct AlertLayersPage: View {
                             Text(Self.titleKey(layer))
                             Text(Self.detailKey(layer))
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(ChromeColors.secondaryText)
                         }
                     }
                 }

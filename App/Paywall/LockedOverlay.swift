@@ -17,17 +17,24 @@ struct LockedOverlay: View {
     @State private var showsSettings = false
 
     var body: some View {
-        card
-            // 上限只给卡片：弹出的付费墙与设置不设上限（第 4 节）。
-            .dynamicTypeSize(...ChromeMetrics.sceneChromeDynamicTypeLimit)
-            .padding(ChromeMetrics.screenPadding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .sheet(isPresented: $showsIncluded) {
-                PaywallSheet(entryPoint: .locked)
+        // 放得下就居中显示；大字号或长译文放不下时卡片可滚动，不截字（无障碍审计）。
+        ViewThatFits(in: .vertical) {
+            card
+            ScrollView {
+                card
             }
-            .sheet(isPresented: $showsSettings) {
-                SettingsScreen()
-            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        // 上限只给卡片：弹出的付费墙与设置不设上限（第 4 节）。
+        .dynamicTypeSize(...ChromeMetrics.sceneChromeDynamicTypeLimit)
+        .padding(ChromeMetrics.screenPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(isPresented: $showsIncluded) {
+            PaywallSheet(entryPoint: .locked)
+        }
+        .sheet(isPresented: $showsSettings) {
+            SettingsScreen()
+        }
     }
 
     private var card: some View {
@@ -38,28 +45,30 @@ struct LockedOverlay: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(reason.messageKey)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: onUnlock) {
-                Text(reason.primaryActionKey)
-                    .frame(maxWidth: .infinity, minHeight: ChromeMetrics.minimumHitTarget)
+                buttonText(reason.primaryActionKey)
             }
             .buttonStyle(.glassProminent)
             .accessibilityIdentifier(AccessibilityID.Locked.primaryButton)
             Button(action: onRestore) {
-                Text("paywall.action.restore")
-                    .frame(maxWidth: .infinity, minHeight: ChromeMetrics.minimumHitTarget)
+                buttonText("paywall.action.restore")
             }
             .buttonStyle(.glass)
             .accessibilityIdentifier(AccessibilityID.Locked.restoreButton)
-            HStack {
-                Button("locked.included") { showsIncluded = true }
-                    .accessibilityIdentifier(AccessibilityID.Locked.includedButton)
-                Spacer(minLength: ChromeMetrics.itemSpacing)
-                Button("common.settings") { showsSettings = true }
-                    .accessibilityIdentifier(AccessibilityID.Locked.settingsButton)
+            // 两个次要入口一行放得下就并排，放不下（大字号、长译文）就上下排。
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    includedButton
+                    Spacer(minLength: ChromeMetrics.itemSpacing)
+                    settingsButton
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    includedButton
+                    settingsButton
+                }
             }
-            .frame(minHeight: ChromeMetrics.minimumHitTarget)
             FootnoteText("locked.dataNote")
         }
         .padding(ChromeMetrics.screenPadding)
@@ -67,5 +76,38 @@ struct LockedOverlay: View {
         .background(.regularMaterial, in: .rect(cornerRadius: ChromeMetrics.cornerRadius))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Locked.overlay)
+    }
+
+    /// 主次两个按钮的字：可折行，按钮随字变高（不截断）。
+    private func buttonText(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: ChromeMetrics.minimumHitTarget)
+    }
+
+    private var includedButton: some View {
+        Button {
+            showsIncluded = true
+        } label: {
+            linkText("locked.included")
+        }
+        .accessibilityIdentifier(AccessibilityID.Locked.includedButton)
+    }
+
+    private var settingsButton: some View {
+        Button {
+            showsSettings = true
+        } label: {
+            linkText("common.settings")
+        }
+        .accessibilityIdentifier(AccessibilityID.Locked.settingsButton)
+    }
+
+    private func linkText(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: ChromeMetrics.minimumHitTarget)
+            .contentShape(.rect)
     }
 }

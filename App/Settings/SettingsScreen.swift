@@ -68,7 +68,7 @@ struct SettingsScreen: View {
                 .accessibilityIdentifier(AccessibilityID.Settings.profilePage)
             }
         case .sceneFocus:
-            SceneFocusSection(model: SceneFocusSettingsModel(settings: environment)) { path.append(.methods) }
+            SceneFocusSection(model: SceneFocusSettingsModel(settings: environment)) { path.append(.methodsTopic(.experimentPower)) }
         case .notifications:
             NotificationSettingsSection(model: notificationModel)
         case .data:
@@ -88,7 +88,7 @@ struct SettingsScreen: View {
         Section {
             NightSourceRow(model: NightSourceChoiceModel(whoop: environment, settings: environment))
             if CrossSourceNotice.shows(crossSource) {
-                CrossSourceNoticeRow { path.append(.methods) }
+                CrossSourceNoticeRow { path.append(.methodsTopic(.dataSources)) }
             }
             NavigationLink(value: SettingsRoute.whoop) {
                 LabeledContent("settings.whoop.title") {
@@ -132,6 +132,8 @@ struct SettingsScreen: View {
             )
         case .methods:
             MethodsScreen()
+        case .methodsTopic(let topic):
+            MethodsScreen(jumpTo: topic.rawValue)
         case .privacyPolicy:
             PrivacyPolicyPage()
         #if DEBUG

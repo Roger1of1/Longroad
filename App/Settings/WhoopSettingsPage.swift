@@ -49,7 +49,7 @@ struct WhoopSettingsPage: View {
                     if let result = disconnect.result {
                         resultText(result)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ChromeColors.secondaryText)
                     }
                 } footer: {
                     Text("settings.whoop.disconnect.footer")

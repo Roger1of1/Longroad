@@ -12,7 +12,7 @@ struct PrivacyPolicyPage: View {
             Section {
                 Text(verbatim: PrivacyPolicyContent.lastUpdated.text(AppLanguage.current))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ChromeColors.secondaryText)
             }
             ForEach(PrivacyPolicyContent.sections) { section in
                 Section(section.title(AppLanguage.current)) {

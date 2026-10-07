@@ -1,6 +1,8 @@
+import AppCore
 import Foundation
 
 /// 设置导航栈里能推进去的子页（阶段 6 第 3.4 节）。数据页的口令、运行报告预览与删除确认都是数据页自己弹的页，不进导航栈。
+/// `methodsTopic`：方法页并滚到某一节（脚注的「Learn More」：实验开关 → 个人实验能看出多少，跨源提示 → 数字从哪来）。
 enum SettingsRoute: Hashable {
     case whoop
     case profile
@@ -9,6 +11,7 @@ enum SettingsRoute: Hashable {
     case alertLayers
     case data
     case methods
+    case methodsTopic(MethodsTopic)
     case privacyPolicy
     #if DEBUG
     case debug

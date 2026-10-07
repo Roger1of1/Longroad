@@ -9,7 +9,7 @@ import SwiftUI
 ///
 /// - **玻璃**（裁定 R-P6-5）：场景上两处自定义玻璃之一（`floatingGlassControl`），与左上的设置按钮放在场景屏同一个 `GlassEffectContainer` 里。
 /// - **无数字**（规格 10.6、裁定 R-P6-4）：`ProgressView(timerInterval:)` 由系统按时钟推进，两个标签都给空视图；旁白不读它自带的百分比，
-///   读三档定性词（`qualitativeProgressValue`）。段名是后端词（`SessionProgress.title`，按 app 语言）。
+///   读三档定性词（`QualitativeProgressValue.key(for:)`），挂在段名上（条本身对读屏隐藏）。段名是后端词（`SessionProgress.title`，按 app 语言）。
 /// - **锁定**（R-P6-9）：进行中的会话照样显示面板，可结束、可自评；新会话由场景屏挡。
 struct SessionPanel: View {
     let state: FocusPanelState
@@ -26,6 +26,9 @@ struct SessionPanel: View {
                     Image(systemName: symbol)
                 }
                 .font(.subheadline.bold())
+                // 计时条的读法挂在段名上（条本身 4 pt 高，单独成元素时点击区不够，无障碍审计）：「段名，剩下的读书时间：过半」。
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(Text(progressLabel) + Text(verbatim: ", ") + Text(QualitativeProgressValue.key(for: state.bucket)))
                 Spacer(minLength: ChromeMetrics.itemSpacing)
                 Button(action: onEnd) {
                     Text("focus.end")
@@ -41,8 +44,7 @@ struct SessionPanel: View {
                 EmptyView()
             }
             .progressViewStyle(.linear)
-            .accessibilityLabel(Text(progressLabel))
-            .qualitativeProgressValue(state.bucket)
+            .accessibilityHidden(true)
             if let prompt = state.segmentRating {
                 SegmentRatingStrip { rating in
                     onRateSegment(prompt, rating)

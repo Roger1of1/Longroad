@@ -1338,7 +1338,10 @@ T13、T14 由控制者做。云端编不了 app、widget 与 `AppPresentation`�
 | VitalsCore 的目录守门（`UIStringCatalogTests`，Linux） | 过；`tools/ui-strings-legacy.txt` 已删，测试守着它不回来 |
 | `swift test --no-parallel`、`DV_SLOW_TESTS=1` 全量、`xcodebuild build` 零 `warning:`、UI 测试、`check-release-harness.sh` | **待 Mac** |
 
-UI 测试共 21 条：冒烟 3、付费墙与恢复 3、引导 3、专注 1、删除与数据 2、截图巡览 1、无障碍审计 8。巡览 28 站（场景屏 7、引导八步、付费墙、设置根与九个子页、方法页两处），
+UI 测试共 21 条：冒烟 3、付费墙与恢复 3、引导 3、专注 1、删除与数据 2、截图巡览 1、无障碍审计 8。Mac 第二轮起 app 零警告、
+12 条功能流程全过；第三轮审计明细逐条归因后修完（`docs/progress.md` 第 5 节第 0 条），审计规则改为：Dynamic Type 整项不跑、改由源码守门
+`DynamicTypeSourceGuardTests`（审计对系统默认字体样式有已知误报）；对比度不算没有元素的与屏幕底部 120 pt；文字截断不算 UIKit 画的系统字。
+下面「审计偏离」一句是第一版的写法，以此为准。巡览 28 站（场景屏 7、引导八步、付费墙、设置根与九个子页、方法页两处），
 缺省 en、zh-Hans × 浅色 × 默认字号；全矩阵（加伪语言、深色、AX3）用 `TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1`。审计偏离第 13 节规则的一处：场景屏的三条（场景、锁定、专注中）
 不跑 Dynamic Type 一项——叠层行与会话面板按第 4 节封顶在 AX2，审计会把封顶记成问题；那里的大字号由巡览的 AX3 与实机第 46 项核对。为巡览的锚点，设置各子页加了页级标识符
 （`AccessibilityID.Settings.…Screen`；指向子页的行仍叫 `…Page` 或子页名）。

@@ -23,7 +23,7 @@ struct NotificationsStep: View {
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: systemImage)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
                 .accessibilityHidden(true)
         }
     }

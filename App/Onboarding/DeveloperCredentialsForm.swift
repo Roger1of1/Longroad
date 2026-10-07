@@ -44,7 +44,7 @@ struct DeveloperCredentialsForm: View {
             }
             Text("onboarding.whoop.redirect \(WhoopSession.redirectURI)")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
         }

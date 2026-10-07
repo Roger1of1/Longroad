@@ -13,7 +13,7 @@ struct SegmentRatingStrip: View {
         VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing / 2) {
             Text("focus.segmentRating.prompt")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             RatingFaces(onRate: onRate)
         }

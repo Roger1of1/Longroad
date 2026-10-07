@@ -20,7 +20,7 @@ struct VO2CalibrationRow: View {
                 .focused(editing)
             Text(verbatim: "mL/kg/min")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
             Button("settings.save") {
                 editing.wrappedValue = false
                 Task { await model.saveVO2() }
@@ -37,7 +37,7 @@ struct VO2CalibrationRow: View {
         if let message = model.vo2Message {
             messageText(message)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
         }
     }
 

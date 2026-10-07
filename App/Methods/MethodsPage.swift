@@ -6,13 +6,16 @@ import SwiftUI
 ///（`MethodsContent`，个人实验一节紧跟「个人实验能看出多少」）→ 底部免责一次。统计术语只在这一页出现；正文与实验句子是后端句子
 ///（模型按注入的语言渲染），页头、目录、实验一节的标题与日期标签是视图字（`methods.*`）。表单类页面不设字号上限（第 4 节）。
 ///
-/// DEBUG 直达 `-DVScreen experiment` 时进页即滚到实验一节（`DebugLaunchScreen`，Release 恒为 nil）。
+/// 进页即滚到 `jumpTo` 那一项（设置脚注的「Learn More」）；DEBUG 直达 `-DVScreen experiment` 时滚到实验一节（`DebugLaunchScreen`，Release 恒为 nil）。
 struct MethodsPage: View {
     @State private var model: MethodsModel
+    /// 进页即滚到的那一项（`MethodsScreen.jumpTo`）。
+    private let jumpTo: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(model: MethodsModel) {
+    init(model: MethodsModel, jumpTo: String? = nil) {
         _model = State(initialValue: model)
+        self.jumpTo = jumpTo
     }
 
     var body: some View {
@@ -29,8 +32,8 @@ struct MethodsPage: View {
                 }
             }
             .onAppear {
-                if DebugLaunchScreen.current == .experiment {
-                    proxy.scrollTo(MethodsModel.Item.experiment.id, anchor: .top)
+                if let target = jumpTo ?? (DebugLaunchScreen.current == .experiment ? MethodsModel.Item.experiment.id : nil) {
+                    proxy.scrollTo(target, anchor: .top)
                 }
             }
         }
@@ -51,7 +54,7 @@ struct MethodsPage: View {
                     .italic()
                 Text(verbatim: model.epigraphSource)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ChromeColors.secondaryText)
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
@@ -63,7 +66,7 @@ struct MethodsPage: View {
 
     /// 目录：每一节一行，点了滚到那一节（与正文同一份顺序，`MethodsModel.items`）。行的标识用下标，不与正文各节的标识重名。
     private func contents(proxy: ScrollViewProxy) -> some View {
-        Section("methods.contents") {
+        Section {
             ForEach(model.items.indices, id: \.self) { index in
                 let item = model.items[index]
                 Button {
@@ -72,6 +75,8 @@ struct MethodsPage: View {
                     contentsLabel(for: item)
                 }
             }
+        } header: {
+            MethodsSectionHeader(Text("methods.contents"))
         }
     }
 
@@ -82,30 +87,51 @@ struct MethodsPage: View {
             Text(verbatim: model.title(of: section))
         case .experiment:
             Text("methods.experiment.title")
+        case .forecastScorecard:
+            Text("methods.forecastScorecard.title")
         }
     }
 
-    /// 一节正文，或个人实验一节（读到之前显示进度）。
+    /// 一节正文、个人实验一节或预报记分卡一节（后两者读到之前显示进度）。
     @ViewBuilder
     private func content(for item: MethodsModel.Item) -> some View {
         switch item {
         case .section(let section):
-            Section(model.title(of: section)) {
+            Section {
                 let paragraphs = model.paragraphs(of: section)
                 ForEach(paragraphs.indices, id: \.self) { index in
                     Text(verbatim: paragraphs[index])
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            } header: {
+                MethodsSectionHeader(Text(verbatim: model.title(of: section)))
             }
         case .experiment:
             if let display = model.experiment {
                 ExperimentStatusSection(display: display)
             } else {
-                Section("methods.experiment.title") {
+                Section {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                } header: {
+                    MethodsSectionHeader(Text("methods.experiment.title"))
+                }
+            }
+        case .forecastScorecard:
+            Section {
+                if let lines = model.forecastLines {
+                    ForEach(lines.indices, id: \.self) { index in
+                        Text(verbatim: lines[index])
+                            .font(.callout)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
                     ProgressView()
                         .frame(maxWidth: .infinity)
                 }
+            } header: {
+                MethodsSectionHeader(Text("methods.forecastScorecard.title"))
             }
         }
     }

@@ -117,7 +117,7 @@ struct AppRootView: View {
                 .font(.headline)
             Text(verbatim: startupFailure ?? "")
                 .font(.footnote.monospaced())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
                 .textSelection(.enabled)
             Button("common.retry") {
                 startupFailure = nil

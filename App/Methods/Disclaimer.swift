@@ -6,6 +6,6 @@ struct Disclaimer: View {
     var body: some View {
         Label(MethodsContent.disclaimer.text(AppLanguage.current), systemImage: "info.circle")
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(ChromeColors.secondaryText)
     }
 }

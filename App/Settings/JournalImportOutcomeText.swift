@@ -16,7 +16,7 @@ struct JournalImportOutcomeText: View {
                 }
             }
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(ChromeColors.secondaryText)
         case .failed(let failure):
             Self.failureText(failure)
                 .font(.footnote)

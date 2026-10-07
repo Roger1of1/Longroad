@@ -35,7 +35,7 @@ struct SceneChromeLine: View {
             }
             .font(.footnote)
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.primary)
             .accessibilityHint("scene.trialEndingSoon.hint")
             .accessibilityIdentifier(AccessibilityID.Scene.trialEndingSoon)
         case .firstRun(let status):
@@ -43,7 +43,7 @@ struct SceneChromeLine: View {
         case .subtitle(let text):
             Text(verbatim: text)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .multilineTextAlignment(.center)
                 .lineLimit(ChromeMetrics.subtitleLineLimit)
                 .minimumScaleFactor(ChromeMetrics.subtitleMinimumScaleFactor)
@@ -55,7 +55,7 @@ struct SceneChromeLine: View {
     private func line(_ key: LocalizedStringKey) -> some View {
         Text(key)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.primary)
             .multilineTextAlignment(.center)
             .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
     }

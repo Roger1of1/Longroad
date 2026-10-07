@@ -954,6 +954,24 @@
         }
       }
     },
+    "methods.forecastScorecard.title" : {
+      "comment" : "方法页「预报记分卡」一节的标题与目录行（紧跟「精神预报怎么来」；正文是后端句子 ForecastScorecardCopy）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How Your Forecast Has Done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的预报准不准"
+          }
+        }
+      }
+    },
     "methods.intro" : {
       "comment" : "方法页页头题记下面的一句说明",
       "extractionState" : "manual",

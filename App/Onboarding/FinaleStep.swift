@@ -27,7 +27,7 @@ struct FinaleStep: View {
                 .accessibilityAddTraits(.isHeader)
             Text(detail)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

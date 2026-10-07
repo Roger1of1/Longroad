@@ -65,7 +65,12 @@ struct PurchaseSectionContent: View {
                 Text(endsAt, format: .dateTime.month(.abbreviated).day())
             }
         case .unlocked:
-            Label("paywall.purchase.unlocked", systemImage: "checkmark.seal")
+            Label {
+                Text("paywall.purchase.unlocked")
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "checkmark.seal")
+            }
         case .locked(let reason):
             Text(reason.titleKey)
         }

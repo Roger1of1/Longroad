@@ -52,7 +52,7 @@ struct TrialStep: View {
             } else {
                 Text("paywall.unlockOnce \(offer.unlock.displayPrice)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ChromeColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(AccessibilityID.Paywall.price)
             }

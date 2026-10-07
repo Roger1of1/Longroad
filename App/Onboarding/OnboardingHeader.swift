@@ -19,7 +19,7 @@ struct OnboardingHeader: View {
                 .accessibilityAddTraits(.isHeader)
             if let lead {
                 Text(lead)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ChromeColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

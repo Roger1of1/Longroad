@@ -25,7 +25,7 @@ struct NotificationLandingCard: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .accessibilityLabel("common.close")
                 .accessibilityIdentifier(AccessibilityID.Scene.landingDismiss)
             }
@@ -34,7 +34,7 @@ struct NotificationLandingCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("landing.question")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
             HStack(spacing: ChromeMetrics.itemSpacing) {
                 Button {
                     onFeedback(true)
