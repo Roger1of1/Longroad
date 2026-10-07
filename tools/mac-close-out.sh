@@ -178,7 +178,12 @@ else
   git commit -q --allow-empty -F "${MESSAGE_FILE}"
 fi
 echo "== 推回 ${BRANCH}"
-git push origin "${BRANCH}"
+# 跑的这段时间云端可能又推了提交（文档、修复）：被拒就 rebase 到远端再推一次（结果提交只动 docs/replay-results.md 或是空提交，不会撞）。
+if ! git push origin "${BRANCH}"; then
+  echo "推送被拒：远端在这期间有新提交，rebase 后再推"
+  git pull --rebase origin "${BRANCH}"
+  git push origin "${BRANCH}"
+fi
 echo "完成。回到云端会话说一声「Mac 跑完了」即可。"
 exit 0
 }
