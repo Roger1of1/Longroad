@@ -51,6 +51,9 @@ Apple PENDING / 修正的测试（T32 缺口 ⑥）也已写、待 Mac 测试。
 组合根 `updateProfileSettings` 在换来源时即时重算、记换来源、补申请夜间读项，`23635bd`）。波次 1 五条车道并行（各自 worktree）：T4 付费墙、T6 设置外壳与连接、T9 场景屏、T11 组件、T12 方法页；
 之后波次 2：T5 引导、T7 通知与画面、T10 专注；波次 3：T8 数据与删除；再 T13、T14。云端编不了 app 与 `AppPresentation`，每条车道过 `swiftc -parse` 与 `strings.py check`，
 合并后交 owner 的 Mac 跑 `tools/mac-close-out.sh --skip-replay --ui-tests`（脚本新加 `--ui-tests`：模拟器跑 `LongroadUITests`，含编 app；app 警告条数写进提交信息）。
+**已合入工作分支（待 Mac 测试）**：T11 组件锁定与语言（车道 D）、T12 方法页与实验四态（车道 E）、T6 设置外壳 / 连接（含夜间数据来源二选一）/ 档案（车道 B）、
+T4 付费墙 / 锁定叠层 / 恢复购买（车道 A，3.1.1 四项披露核过）。**进行中**：T9 场景屏（车道 C）、T5 引导（含 Apple Watch 路径）、T7 通知 / 画面与专注 / 关于（含 app 内隐私政策页与 `docs/privacy-policy.md`）。
+收口要处理的跟进项（T13 / T14）：锁定时 Siri 回话、`\.locale` 注入丢了系统 24 小时制、周报与方法页「可能反效果」说法不一、跨源「偏移不寻常」要不要在设置里提示（owner 定）。
 
 ## 3. 2026-09-26 owner 裁定（车道 I 与跨任务）
 
