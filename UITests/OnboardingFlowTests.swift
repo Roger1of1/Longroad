@@ -1,0 +1,117 @@
+import XCTest
+
+/// 首启引导的关键流程（阶段 6 Task 5；第 3.2 节、裁定 R-P6-20；附录 C R-P6-34）：新装 → 价值说明三页 → 夜间数据（连 WHOOP 的桩，或改用
+/// Apple Watch）→ 健康（桩）→ 档案 → 通知 Not Now → 开始免费试用（脚本购买）→ Get Started → 场景、没有锁定叠层。引导的试用一步里
+/// 条款在试用按钮之上。只按 `AccessibilityID` 定位（第 8 节），双语都能跑。
+final class OnboardingFlowTests: XCTestCase {
+
+    /// `fresh`：价值说明三页 → 填假 Client ID → Connect（桩授权即存假令牌）→ Continue → Allow Access（桩）→ Continue → Continue（档案）
+    /// → Not Now（通知）→ Start Free Trial → Get Started → 场景画布可见、无锁定叠层。
+    @MainActor
+    func testFreshInstallReachesSceneWithTrial() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.fresh))
+        XCTAssertTrue(step("tour", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.tourExample, in: app).exists, "价值说明有示例场景")
+        for _ in 0..<3 {
+            tapPrimary(in: app)
+        }
+
+        XCTAssertTrue(step("whoop", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.notNowButton, in: app).exists, "夜间数据一步没有 Not Now（R-P6-34）")
+        let clientID = AppLaunch.element(AccessibilityID.Onboarding.credentialClientID, in: app)
+        XCTAssertTrue(clientID.waitForExistence(timeout: AppLaunch.timeout))
+        clientID.tap()
+        clientID.typeText("uitest-client\n")
+        AppLaunch.element(AccessibilityID.Onboarding.connectButton, in: app).tap()
+        tapPrimary(in: app)
+
+        passHealthAndProfile(in: app)
+        finishWithTrial(in: app)
+    }
+
+    /// `fresh`、从夜间数据一步开始：Use Apple Watch Instead → 同一步里的说明 → Continue（写夜间来源）→ 健康 → 档案 → 通知 → 试用 → 场景。
+    @MainActor
+    func testAppleWatchPathReachesScene() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.fresh, step: "whoop"))
+        XCTAssertTrue(step("whoop", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        AppLaunch.element(AccessibilityID.Onboarding.useAppleWatchButton, in: app).tap()
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.appleWatchExplainer, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertTrue(step("whoop", in: app).exists, "说明在同一步里")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.whoopConnect, in: app).exists)
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.useWhoopButton, in: app).exists, "可以换回 WHOOP")
+        tapPrimary(in: app)
+
+        passHealthAndProfile(in: app)
+        finishWithTrial(in: app)
+    }
+
+    /// 引导的试用一步（`fresh`、`-DVStep trial`）：试用条款在试用按钮之上，价格在条款里。
+    @MainActor
+    func testOnboardingTrialTermsAboveTrialButton() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.fresh, step: "trial"))
+        XCTAssertTrue(step("trial", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        let trialButton = AppLaunch.element(AccessibilityID.Paywall.trialButton, in: app)
+        XCTAssertTrue(trialButton.waitForExistence(timeout: AppLaunch.timeout))
+        let terms = AppLaunch.element(AccessibilityID.Paywall.terms, in: app)
+        XCTAssertTrue(terms.exists)
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.price, in: app).exists, "条款里有之后的一次性价格")
+        XCTAssertLessThanOrEqual(terms.frame.maxY, trialButton.frame.minY, "条款在试用按钮之上")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.notNowButton, in: app).exists, "试用一步有 Not Now")
+    }
+
+    // MARK: - 共用的几步
+
+    /// 健康（Allow Access → Continue）→ 档案（Continue）→ 通知（Not Now）。
+    @MainActor
+    private func passHealthAndProfile(in app: XCUIApplication) {
+        XCTAssertTrue(step("health", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        let allow = AppLaunch.element(AccessibilityID.Onboarding.healthAllowButton, in: app)
+        XCTAssertTrue(allow.waitForExistence(timeout: AppLaunch.timeout))
+        allow.tap()
+        tapPrimary(in: app)
+
+        XCTAssertTrue(step("profile", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        tapPrimary(in: app)
+
+        XCTAssertTrue(step("notifications", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        AppLaunch.element(AccessibilityID.Onboarding.notNowButton, in: app).tap()
+    }
+
+    /// 试用（Start Free Trial，脚本购买）→ 收尾（Get Started）→ 场景画布可见、无锁定叠层、引导屏不在了。
+    @MainActor
+    private func finishWithTrial(in app: XCUIApplication) {
+        XCTAssertTrue(step("trial", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        let trialButton = AppLaunch.element(AccessibilityID.Paywall.trialButton, in: app)
+        XCTAssertTrue(trialButton.waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertLessThanOrEqual(
+            AppLaunch.element(AccessibilityID.Paywall.terms, in: app).frame.maxY, trialButton.frame.minY, "条款在试用按钮之上"
+        )
+        trialButton.tap()
+
+        XCTAssertTrue(step("finale", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        tapPrimary(in: app)
+
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Locked.overlay, in: app).exists, "开始试用之后没有锁定叠层")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists)
+    }
+
+    /// 底部操作栏的主按钮（等它出现、可点再点：连上 WHOOP、请求过健康之后才出现）。
+    @MainActor
+    private func tapPrimary(in app: XCUIApplication) {
+        let primary = AppLaunch.element(AccessibilityID.Onboarding.primaryButton, in: app)
+        XCTAssertTrue(primary.waitForExistence(timeout: AppLaunch.timeout))
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true AND isEnabled == true"), object: primary)
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: AppLaunch.timeout), .completed)
+        primary.tap()
+    }
+
+    /// 引导某一步的容器（`OnboardingStep` 的 rawValue）。
+    @MainActor
+    private func step(_ rawValue: String, in app: XCUIApplication) -> XCUIElement {
+        AppLaunch.element(AccessibilityID.Onboarding.step(rawValue), in: app)
+    }
+}

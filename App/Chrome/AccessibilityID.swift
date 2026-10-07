@@ -11,17 +11,22 @@ enum AccessibilityID {
     }
 
     enum Onboarding {
+        static let appleWatchExplainer = "onboarding.appleWatchExplainer"
         static let backButton = "onboarding.backButton"
         static let connectButton = "onboarding.connectButton"
         static let credentialClientID = "onboarding.credentialClientID"
         static let credentialSecret = "onboarding.credentialSecret"
+        static let editCredentialsButton = "onboarding.editCredentialsButton"
         static let healthAccess = "onboarding.healthAccess"
+        static let healthAllowButton = "onboarding.healthAllowButton"
         static let notNowButton = "onboarding.notNowButton"
         static let oneTapButton = "onboarding.oneTapButton"
         static let primaryButton = "onboarding.primaryButton"
         static let progressDots = "onboarding.progressDots"
         static let screen = "onboarding.screen"
         static let tourExample = "onboarding.tourExample"
+        static let useAppleWatchButton = "onboarding.useAppleWatchButton"
+        static let useWhoopButton = "onboarding.useWhoopButton"
         static let whoopConnect = "onboarding.whoopConnect"
 
         /// 每一步的容器（`OnboardingStep` 的 rawValue：tour、whoop、health、profile、whoopWrites、notifications、trial、finale）。

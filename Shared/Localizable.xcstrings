@@ -990,6 +990,1212 @@
         }
       }
     },
+    "onboarding.back" : {
+      "comment" : "引导左上角：回到上一页或上一步",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一步"
+          }
+        }
+      }
+    },
+    "onboarding.finale.getStarted" : {
+      "comment" : "引导最后一屏的主按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Started"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始使用"
+          }
+        }
+      }
+    },
+    "onboarding.finale.later.body" : {
+      "comment" : "冷启动时间线：年龄行与长期变化",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once there's enough data, tapping the figure shows its age line. Slower changes come into view after that."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据攒够之后，点小人会显示年龄行；更慢的变化要再往后才看得出。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.later.title" : {
+      "comment" : "冷启动时间线：之后几个月",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over the Following Months"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后的几个月"
+          }
+        }
+      }
+    },
+    "onboarding.finale.lead" : {
+      "comment" : "引导最后一屏的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad needs a few weeks to learn your normal. Until then, the figure is an unfinished sketch. That's an honest \"not yet,\" not an error."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 要花几周学你的常态。在那之前，小人是没描完的线稿——这是诚实的「还不知道」，不是出了错。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.month.body" : {
+      "comment" : "冷启动时间线：坡度按个人常态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The slope is drawn against your own normal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坡度开始按你自己的常态画。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.month.title" : {
+      "comment" : "冷启动时间线：约一个月后",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After About a Month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大约一个月后"
+          }
+        }
+      }
+    },
+    "onboarding.finale.title" : {
+      "comment" : "引导最后一屏标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The First Weeks Are a Sketch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前几周会是线稿"
+          }
+        }
+      }
+    },
+    "onboarding.finale.tomorrow.body" : {
+      "comment" : "冷启动时间线：第一张画等明早的数据（来源中立，R-P6-36）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first hillside arrives after tomorrow morning's data."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明早的数据进来之后，第一张画就到了。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.tomorrow.title" : {
+      "comment" : "冷启动时间线：明早",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow Morning"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天早上"
+          }
+        }
+      }
+    },
+    "onboarding.finale.weeks.body" : {
+      "comment" : "冷启动时间线：前几周是线稿",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The figure stays a sketch while Longroad calibrates. Its place on the path follows your steps from day one."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 在校准，小人保持线稿；它在路上的位置从第一天起就跟着你的步数走。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.weeks.title" : {
+      "comment" : "冷启动时间线：前几周",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The First Few Weeks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前几周"
+          }
+        }
+      }
+    },
+    "onboarding.health.allow" : {
+      "comment" : "健康授权视图的申请按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Access"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许访问"
+          }
+        }
+      }
+    },
+    "onboarding.health.lead" : {
+      "comment" : "引导健康一步的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad reads a few kinds of data from the Health app to draw your hillside."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 从健康 app 读取几类数据来画画面。"
+          }
+        }
+      }
+    },
+    "onboarding.health.onDevice" : {
+      "comment" : "健康授权视图：数据只在本机",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything is worked out on this iPhone, and your data stays here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一切都在这台 iPhone 上计算，数据只留在这里。"
+          }
+        }
+      }
+    },
+    "onboarding.health.reason.appleWatchNights" : {
+      "comment" : "读取理由：夜间来源是 Apple Watch 时多读的项",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overnight heart rate variability, breathing rate, blood oxygen, wrist temperature, and active energy from Apple Watch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch 的夜间心率变异性、呼吸频率、血氧、腕温与活动能量"
+          }
+        }
+      }
+    },
+    "onboarding.health.reason.heart" : {
+      "comment" : "读取理由：心率类",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate and resting heart rate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心率与静息心率"
+          }
+        }
+      }
+    },
+    "onboarding.health.reason.movement" : {
+      "comment" : "读取理由：活动类",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps, walking speed, and time standing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步数、步速与站立时间"
+          }
+        }
+      }
+    },
+    "onboarding.health.reason.profile" : {
+      "comment" : "读取理由：档案",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birth date and sex, plus wheelchair use and cycle tracking if you've added them"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出生日期与性别；填过的话，还有轮椅使用与经期记录"
+          }
+        }
+      }
+    },
+    "onboarding.health.reason.sleep" : {
+      "comment" : "读取理由：睡眠",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠"
+          }
+        }
+      }
+    },
+    "onboarding.health.reason.workouts" : {
+      "comment" : "读取理由：锻炼与 VO2 max",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workouts and cardio fitness"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锻炼与心肺适能"
+          }
+        }
+      }
+    },
+    "onboarding.health.reasons.title" : {
+      "comment" : "读取理由列表的小标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Longroad Reads"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取哪些数据"
+          }
+        }
+      }
+    },
+    "onboarding.health.requested" : {
+      "comment" : "健康授权视图：已请求过（HealthKit 不告诉是否被拒）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access Requested"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已请求访问"
+          }
+        }
+      }
+    },
+    "onboarding.health.title" : {
+      "comment" : "引导健康一步标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read from Apple Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取健康数据"
+          }
+        }
+      }
+    },
+    "onboarding.health.unsupported" : {
+      "comment" : "健康授权视图：设备不支持",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health data isn't available on this device."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台设备上没有健康数据。"
+          }
+        }
+      }
+    },
+    "onboarding.laterInSettings" : {
+      "comment" : "引导健康、通知两步的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change this anytime in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随时可以在设置里改。"
+          }
+        }
+      }
+    },
+    "onboarding.night.appleWatch.footer" : {
+      "comment" : "Apple Watch 说明的脚注",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can switch to WHOOP later in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后可以在设置里换成 WHOOP。"
+          }
+        }
+      }
+    },
+    "onboarding.night.appleWatch.missing" : {
+      "comment" : "Apple Watch 说明：没戴的夜按缺失（R-P7-I2）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A night without the watch counts as missing, just as it would with any device. Daytime parts, like your activity, keep working."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没戴表的夜按缺失处理，与任何设备一样；白天的部分（比如活动）照常。"
+          }
+        }
+      }
+    },
+    "onboarding.night.appleWatch.sleepFocus" : {
+      "comment" : "Apple Watch 说明：建议开睡眠专注以读到腕温",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on the Sleep Focus at bedtime so your watch can also record wrist temperature."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡前打开「睡眠」专注模式，手表还能记录腕温。"
+          }
+        }
+      }
+    },
+    "onboarding.night.appleWatch.title" : {
+      "comment" : "Apple Watch 说明的小标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Using Apple Watch at Night"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Apple Watch 记录夜间"
+          }
+        }
+      }
+    },
+    "onboarding.night.appleWatch.wear" : {
+      "comment" : "Apple Watch 说明：要戴表睡觉（R-P7-I2）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wear your Apple Watch to sleep. Longroad reads your sleep and overnight readings from it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡觉时戴着 Apple Watch，Longroad 从它读睡眠与夜间读数。"
+          }
+        }
+      }
+    },
+    "onboarding.night.lead" : {
+      "comment" : "引导夜间数据一步的说明（来源中立）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad draws each morning's hillside from last night's sleep and overnight readings. Connect WHOOP, or use an Apple Watch you wear to sleep."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 按昨晚的睡眠与夜间读数画每天早上的画面。可以连接 WHOOP，也可以用睡觉时戴着的 Apple Watch。"
+          }
+        }
+      }
+    },
+    "onboarding.night.title" : {
+      "comment" : "引导夜间数据一步标题（R-P6-34）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where Your Night Data Comes From"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜间数据从哪来"
+          }
+        }
+      }
+    },
+    "onboarding.night.useAppleWatch" : {
+      "comment" : "引导夜间数据一步的次按钮：换到 Apple Watch 的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Apple Watch Instead"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 Apple Watch"
+          }
+        }
+      }
+    },
+    "onboarding.night.useWhoop" : {
+      "comment" : "引导夜间数据一步：从 Apple Watch 的说明回到连接 WHOOP",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use WHOOP Instead"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 WHOOP"
+          }
+        }
+      }
+    },
+    "onboarding.notifications.allow" : {
+      "comment" : "引导通知一步的主按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Notifications"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许通知"
+          }
+        }
+      }
+    },
+    "onboarding.notifications.focus" : {
+      "comment" : "通知类别：专注时的起身提醒",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders to stand up during focus sessions, marked Time Sensitive"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注时的起身提醒（时间敏感）"
+          }
+        }
+      }
+    },
+    "onboarding.notifications.lead" : {
+      "comment" : "引导通知一步的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad sends only a few kinds of notifications."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 只发几类通知。"
+          }
+        }
+      }
+    },
+    "onboarding.notifications.strain" : {
+      "comment" : "通知类别：负荷提醒",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strain alerts, which are rare and can arrive at any time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "负荷提醒：很少，可能在任何时候"
+          }
+        }
+      }
+    },
+    "onboarding.notifications.title" : {
+      "comment" : "引导通知一步标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        }
+      }
+    },
+    "onboarding.notifications.weekly" : {
+      "comment" : "通知类别：每周小结",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A short summary every Sunday evening"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周日晚上一条小结"
+          }
+        }
+      }
+    },
+    "onboarding.profile.lead" : {
+      "comment" : "引导档案一步的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sex and birth year come from the Health app and are only shown here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "性别与出生年份读自健康 app，这里只显示。"
+          }
+        }
+      }
+    },
+    "onboarding.profile.title" : {
+      "comment" : "引导档案一步标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About You"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于你"
+          }
+        }
+      }
+    },
+    "onboarding.progress %lld %lld" : {
+      "comment" : "引导顶部进度点的读屏：第几步、共几步",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 步，共 %2$lld 步"
+          }
+        }
+      }
+    },
+    "onboarding.tour.example" : {
+      "comment" : "价值说明示例场景左上角的角标",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Example"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示例"
+          }
+        }
+      }
+    },
+    "onboarding.tour.focus.body" : {
+      "comment" : "价值说明第三页正文（无数字）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the hillside to start a reading session. When a stretch is done, Longroad reminds you to stand up and walk for a bit."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下画面开始读书专注；一段读完，Longroad 会提醒你起身走一走。"
+          }
+        }
+      }
+    },
+    "onboarding.tour.focus.experiment" : {
+      "comment" : "价值说明第三页的个人实验透明度一句（R-P6-21，无数字）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The length of reading and walking stretches varies from session to session, so Longroad can learn which rhythm suits you. You can turn this off in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读的时长与走动的时长会有变化，Longroad 借此学出哪种节奏适合你。可以在设置里关掉。"
+          }
+        }
+      }
+    },
+    "onboarding.tour.focus.title" : {
+      "comment" : "价值说明第三页标题（无数字）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to Focus, Then Take a Walk"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下开始专注，到点起身走走"
+          }
+        }
+      }
+    },
+    "onboarding.tour.slope.body" : {
+      "comment" : "价值说明第一页正文（无数字）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each morning, Longroad looks at last night and sets the slope. A gentle hill means an easier day, and a steep one means today asks more of you. Your figure moves along the path as you move through the day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天早上，Longroad 看昨晚的情况定下坡度：缓坡是轻松些的一天，陡坡说明今天要多费些力。小人在路上走多远，跟着你这一天的活动走。"
+          }
+        }
+      }
+    },
+    "onboarding.tour.slope.title" : {
+      "comment" : "价值说明第一页标题（无数字）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Slope Is Today's Effort"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坡度是今天的阻力"
+          }
+        }
+      }
+    },
+    "onboarding.tour.weather.body" : {
+      "comment" : "价值说明第二页正文（无数字）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear skies mean a good window to focus. Clouds mean a dip is on the way, and rain means you're in one, so it's a good time for a short walk. It's a forecast for your mind, not the real weather."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晴天是专注的好时段；多云说明低谷快来了；下雨说明正在低谷里，正好起身走走。这是对头脑状态的预报，不是真实天气。"
+          }
+        }
+      }
+    },
+    "onboarding.tour.weather.title" : {
+      "comment" : "价值说明第二页标题（无数字）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Sky Is the Next Few Hours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天空是接下来几个小时"
+          }
+        }
+      }
+    },
+    "onboarding.trial.title" : {
+      "comment" : "引导试用一步标题（有试用项时）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Longroad Free"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用 Longroad"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.clientID" : {
+      "comment" : "开发者凭据表单：Client ID 输入框",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client ID"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client ID"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.clientSecret" : {
+      "comment" : "开发者凭据表单：Client Secret 输入框（可空）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client Secret"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client Secret"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.connect" : {
+      "comment" : "连接 WHOOP 的按钮（表单提交与凭据已存时）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接 WHOOP"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.connected" : {
+      "comment" : "连接视图：已连接",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected to WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接 WHOOP"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.credentialsHint" : {
+      "comment" : "开发者凭据表单的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the Client ID and Client Secret of your app in the WHOOP Developer Dashboard. Leave the secret empty if your app doesn't have one."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴你在 WHOOP Developer Dashboard 里那个应用的 Client ID 与 Client Secret；应用没有 Secret 就留空。"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.editCredentials" : {
+      "comment" : "已配置过时重新显示凭据表单",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Credentials"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更换凭据"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.oneTap" : {
+      "comment" : "一键登录画法的唯一按钮（R-P6-7）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 WHOOP 登录"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.outcome.cancelled" : {
+      "comment" : "连接结果：取消或 state 不符",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in didn't finish. Try again when you're ready."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录没有完成，准备好了再试一次。"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.outcome.credentialsNotSaved" : {
+      "comment" : "连接结果：凭据没存上",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your credentials weren't saved. Check the Client ID and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "凭据没有存上。检查 Client ID 后再试。"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.outcome.failed" : {
+      "comment" : "连接结果：其余失败",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't connect to WHOOP. Check your connection and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能连上 WHOOP。检查网络后再试。"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.outcome.rejected %lld" : {
+      "comment" : "连接结果：令牌交换被拒；%lld 是 HTTP 状态码",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP didn't accept the sign-in (code %lld). Check the Client ID, Client Secret, and redirect address."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP 没有接受这次登录（代码 %lld）。检查 Client ID、Client Secret 与回调地址。"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.reconnect" : {
+      "comment" : "需要重新授权时的连接按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接 WHOOP"
+          }
+        }
+      }
+    },
+    "onboarding.whoop.redirect %@" : {
+      "comment" : "开发者凭据表单的脚注；%@ 是回调地址（可复制）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the dashboard, add this redirect address: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Dashboard 里登记这个回调地址：%@"
+          }
+        }
+      }
+    },
+    "onboarding.whoopWrites.title" : {
+      "comment" : "引导 WHOOP 步数写入一步标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avoid Double-Counted Steps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关掉重复的步数"
+          }
+        }
+      }
+    },
     "paywall.action.restore" : {
       "comment" : "Restore Purchases button (paywall, locked overlay, Settings).",
       "extractionState" : "manual",
