@@ -1,3 +1,4 @@
+import Experiment
 import Foundation
 import Ingestion
 import Insights
@@ -59,6 +60,9 @@ public struct InspectDataset: Sendable {
     /// 车道 I：库里的全部 Apple 夜（`appleNight` 原始观测）。只戴 Apple Watch 时周期、睡眠、恢复已经按 WHOOP 的形状进了上面几张表
     ///（`AppleNightlyReader` 经结算与回填落库），这里只为换表时刻（`AppleNightAssembler.deviceChanges`，与 `HardwareChanges.all` 同一口径）。
     public let appleNights: [AppleNightRecord]
+    /// 阶段 7 T28：库里的每周实验分析（`experimentAnalysis` 事件，经 `ExperimentCodec`），按记录顺序；解不开的跳过。
+    /// 第 12 节只读最后一份的有效性门（按臂的完成率与应答率，实机第 32 项）。
+    public let experimentAnalyses: [ExperimentAnalysis]
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -71,9 +75,10 @@ public struct InspectDataset: Sendable {
         forecastScorecards: [ForecastScorecard] = [], forecastCalibrationRuns: [ForecastCalibrationRun] = [],
         forecastSessionLabelCount: Int = 0, forecastCheckInLabelCount: Int = 0,
         weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = [],
-        userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = []
+        userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = [], experimentAnalyses: [ExperimentAnalysis] = []
     ) {
         self.appleNights = appleNights
+        self.experimentAnalyses = experimentAnalyses
         self.forecastScorecards = forecastScorecards
         self.forecastCalibrationRuns = forecastCalibrationRuns
         self.forecastSessionLabelCount = forecastSessionLabelCount

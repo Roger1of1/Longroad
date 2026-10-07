@@ -152,12 +152,13 @@ let package = Package(
         // 阶段 7 Task 3：加 Insights（`lr-inspect` 第 12 节数据产品分布，T19 起）。
         .target(
             name: "InspectCore",
-            dependencies: ["Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights"]
+            // 阶段 7 T28：加 Experiment（第 12 节读 `experimentAnalysis` 事件里的有效性门，实机第 32 项的按臂应答率）。
+            dependencies: ["Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment"]
         ),
         .testTarget(
             name: "InspectCoreTests",
             // 阶段 7 Task 19：加 Insights（第 12 节「数据产品分布」的样本报告）。
-            dependencies: ["InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights"]
+            dependencies: ["InspectCore", "Storage", "Ingestion", "ModelEngine", "AgeEngine", "SceneEngine", "VitalsCore", "Insights", "Experiment"]
         ),
         .executableTarget(name: "lr-inspect", dependencies: ["InspectCore"]),
         // 规格 13 的误报率回放（阶段 3 承接清单第一节第 9 条）。不是 product、project.yml 不链接它：不进 app。
