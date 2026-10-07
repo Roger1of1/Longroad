@@ -56,7 +56,38 @@ struct SceneWidgetEntryTests {
         #expect(placeholder?.isPrivacySensitive == false)
     }
 
-    @Test("占位：四种都画同一张线稿（坡虚线、天空空白、小人线稿停在起点、体型持平、站着），句子无数字；只有过期保留按钮")
+    @Test("锁定条目：占位原因 locked、没有按钮、不许点小人")
+    func lockedEntry() {
+        let now = Fixture.at(hour: 10)
+        let entry = SceneWidgetEntry.locked(at: now)
+        #expect(entry.placeholder == .locked)
+        #expect(entry.isLocked)
+        #expect(entry.date == now)
+        #expect(entry.parameters == SceneWidgetPlaceholder.parameters, "线稿，绝不画上次的场景（R-P5-B6）")
+        #expect(!entry.showsFocusButton)
+        #expect(!entry.focusActive && entry.focusTimer == nil)
+        #expect(!entry.allowsAgeLineTap)
+        #expect(!entry.showsAgeLine)
+        #expect(!SceneWidgetPlaceholder.locked.allowsFocusButton)
+
+        // 即使调用方误传「会话在进行」，锁定条目也不带按钮。
+        let forced = SceneWidgetEntry.placeholder(.locked, at: now, focusActive: true)
+        #expect(forced == entry)
+        #expect(!forced.showsFocusButton && !forced.focusActive)
+
+        // 字幕位置是锁定句（不截断、不加隐私遮罩），句前一把锁；其余占位没有锁，也不算锁定。
+        #expect(entry.caption(maxSubtitleCharacters: 1, language: .en) == .placeholder("Unlock in Longroad"))
+        #expect(entry.caption(maxSubtitleCharacters: 1, language: .zhHans) == .placeholder("在 Longroad 里解锁"))
+        #expect(entry.caption(maxSubtitleCharacters: 1, language: .en)?.isPrivacySensitive == false)
+        #expect(SceneWidgetPlaceholder.locked.symbol == "lock.fill")
+        for reason in SceneWidgetPlaceholder.allCases where reason != .locked {
+            #expect(reason.symbol == nil, "\(reason)")
+            #expect(!SceneWidgetEntry.placeholder(reason, at: now).isLocked, "\(reason)")
+        }
+        #expect(!SceneWidgetEntry.gallery(at: now).isLocked)
+    }
+
+    @Test("占位：五种都画同一张线稿（坡虚线、天空空白、小人线稿停在起点、体型持平、站着），句子无数字；只有过期保留按钮")
     func placeholders() {
         let parameters = SceneWidgetPlaceholder.parameters
         #expect(parameters.sketch == [.dashedGround, .emptySky, .figureSketch, .lockedBody])
@@ -132,6 +163,9 @@ struct SceneWidgetEntryTests {
         let placeholder = SceneWidgetInline(entry: .placeholder(.noScene, at: Fixture.at(hour: 10)), language: .zhHans)
         #expect(placeholder == SceneWidgetInline(entry: .placeholder(.noScene, at: Fixture.at(hour: 11)), language: .zhHans))
         #expect(placeholder.symbol == nil && placeholder.text == "打开 Longroad")
+
+        let locked = SceneWidgetInline(entry: .locked(at: Fixture.at(hour: 10)), language: .zhHans)
+        #expect(locked.symbol == nil && locked.text == "在 Longroad 里解锁")
 
         for slope in SlopeTier.allCases {
             let line = SceneWidgetInline(entry: SceneWidgetEntry(
