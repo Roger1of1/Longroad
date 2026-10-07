@@ -1,0 +1,134 @@
+import Foundation
+import Ingestion
+import Insights
+import VitalsCore
+
+/// 第 13 节「Apple 夜间来源」（车道 I 计划 `2026-09-26-phase7-lane-i-apple-only.md` 第 2 节表「`lr-inspect` 新节」；实机第 36–42 项要读的量）：
+/// 只戴 Apple Watch 时库里的 Apple 夜（`appleNight` 原始观测）——首尾夜之间有主睡眠的夜占比、每夜各通道有没有值、HRV 样本数的分布
+///（R-P7-I25：RMSSD 样本 < 3 的夜报告 HRV 质量降低）、心率桶数、起床后已同步的比例（R-P7-I15 的 PENDING）、手表型号与自动检测的换表（R-P7-I16）。
+/// 计划表里的「有限历史的起点」没有来源（T32 缺口 ⑤：iOS 27 的 `earliestAuthorizedSampleDate` 在 SDK 26 里没有），报告里写明。
+/// 只列夜数、比例与样本数，不列任何生理数值。
+enum AppleNightsSection {
+
+    static let title = "## 13. Apple 夜间来源"
+
+    /// 一段 Apple 夜的摘要（纯值，测试直接构造输入）。
+    struct Summary: Equatable {
+        let nights: Int
+        let firstNight: String?
+        let lastNight: String?
+        /// 首尾夜锚点日之间（含两端）的天数；没有夜为 0。有 Apple 夜的天 / 这个数 = 戴表睡觉且认出主睡眠的夜占比。
+        let spanDays: Int
+        let syncedAfterWake: Int
+        let withSleepRHR: Int
+        let withRMSSD: Int
+        let withSDNN: Int
+        let withRespiratoryRate: Int
+        let withWristTemperature: Int
+        let withSpO2: Int
+        /// 有 RMSSD 的夜里样本数 < `InsightsConstants.Coverage.minimumAppleHRVSamples`（3）的夜。
+        let rmssdBelowMinimum: Int
+        /// RMSSD 样本数（有 RMSSD 的夜）的中位与最小；没有为 nil。
+        let rmssdSamplesMedian: Double?
+        let rmssdSamplesMinimum: Int?
+        /// 主睡眠内心率桶数的中位（睡眠 RHR 要 ≥ 12 个桶）。
+        let heartBucketsMedian: Double?
+        /// 手表型号 → 夜数（型号不是健康数据）。
+        let productTypes: [String: Int]
+        let deviceChanges: Int
+    }
+
+    /// RMSSD 样本数的门槛 = 报告判「HRV 质量降低」的同一个常量（R-P7-I25），不另写一个数。
+    static let minimumRMSSDSamples = InsightsConstants.Coverage.minimumAppleHRVSamples
+
+    static func summary(_ nights: [AppleNightRecord], minimumRMSSDSamples: Int = minimumRMSSDSamples) -> Summary {
+        let ordered = nights.sorted { ($0.main.start, $0.cycleID.rawValue) < ($1.main.start, $1.cycleID.rawValue) }
+        let rmssdCounts = ordered.filter { $0.hrvRMSSD != nil }.map(\.rmssdSampleCount)
+        var products: [String: Int] = [:]
+        for night in ordered {
+            if let type = night.watchProductType { products[type, default: 0] += 1 }
+        }
+        return Summary(
+            nights: ordered.count,
+            firstNight: ordered.first.map { anchor($0) },
+            lastNight: ordered.last.map { anchor($0) },
+            spanDays: spanDays(Set(ordered.map(anchor))),
+            syncedAfterWake: ordered.filter(\.isSyncedAfterWake).count,
+            withSleepRHR: ordered.filter { $0.sleepRHR != nil }.count,
+            withRMSSD: rmssdCounts.count,
+            withSDNN: ordered.filter { $0.hrvSDNN != nil }.count,
+            withRespiratoryRate: ordered.filter { $0.respiratoryRate != nil }.count,
+            withWristTemperature: ordered.filter { $0.wristTemperatureCelsius != nil }.count,
+            withSpO2: ordered.filter { $0.spo2Percentage != nil }.count,
+            rmssdBelowMinimum: rmssdCounts.filter { $0 < minimumRMSSDSamples }.count,
+            rmssdSamplesMedian: median(rmssdCounts.map(Double.init)),
+            rmssdSamplesMinimum: rmssdCounts.min(),
+            heartBucketsMedian: median(ordered.map { Double($0.heartBucketCount) }),
+            productTypes: products,
+            deviceChanges: AppleNightAssembler.assemble(ordered).deviceChanges.count
+        )
+    }
+
+    /// 夜锚点日（周期号 `aw-<夜锚点日>` 的后半）。
+    private static func anchor(_ night: AppleNightRecord) -> String {
+        String(night.cycleID.rawValue.dropFirst(AppleNightRecord.cycleIDPrefix.count))
+    }
+
+    /// 最早到最晚锚点日（`yyyy-MM-dd`）之间的天数，含两端；按儒略日数算，不读时区。
+    private static func spanDays(_ anchors: Set<String>) -> Int {
+        let days = anchors.compactMap(dayNumber)
+        guard let first = days.min(), let last = days.max() else { return 0 }
+        return last - first + 1
+    }
+
+    /// `yyyy-MM-dd` → 儒略日数（公历；Fliegel–Van Flandern）。
+    private static func dayNumber(_ anchor: String) -> Int? {
+        let parts = anchor.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        let (y, m, d) = (parts[0], parts[1], parts[2])
+        let a = (m - 14) / 12
+        return (1461 * (y + 4800 + a)) / 4 + (367 * (m - 2 - 12 * a)) / 12 - (3 * ((y + 4900 + a) / 100)) / 4 + d - 32075
+    }
+
+    private static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        return sorted.count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+    }
+
+    static func render(_ analysis: InspectAnalysis) -> String {
+        render(summary(analysis.dataset.appleNights))
+    }
+
+    static func render(_ summary: Summary) -> String {
+        var lines = [title, ""]
+        guard summary.nights > 0 else {
+            lines.append("库里没有 Apple 夜（WHOOP 档案，或只戴 Apple Watch 还没结算过）。")
+            return lines.joined(separator: "\n")
+        }
+        let total = Double(summary.nights)
+        func share(_ count: Int) -> String { "\(count)（\(InspectFormat.percent(Double(count) / total))）" }
+        lines.append("Apple 夜 \(summary.nights) 夜（夜锚点日 \(summary.firstNight ?? "—") … \(summary.lastNight ?? "—")，跨 \(summary.spanDays) 天，"
+            + "有主睡眠的夜占 \(InspectFormat.percent(Double(summary.nights) / Double(max(summary.spanDays, 1))))）；起床后已同步（不再 PENDING）\(share(summary.syncedAfterWake))。")
+        lines.append("")
+        var table = MarkdownTable(["通道", "有值的夜（占比）"])
+        table.append(["睡眠 RHR（心率桶 ≥ 12）", share(summary.withSleepRHR)])
+        table.append(["HRV：RMSSD", share(summary.withRMSSD)])
+        table.append(["HRV：SDNN（只进 SWC 带）", share(summary.withSDNN)])
+        table.append(["呼吸率", share(summary.withRespiratoryRate)])
+        table.append(["腕温", share(summary.withWristTemperature)])
+        table.append(["SpO₂", share(summary.withSpO2)])
+        lines.append(table.render())
+        lines.append("")
+        let samples = summary.rmssdSamplesMedian.map { InspectFormat.number($0, 1) } ?? "—"
+        let minimum = summary.rmssdSamplesMinimum.map(String.init) ?? "—"
+        lines.append("- RMSSD 样本数（有 RMSSD 的夜）：中位 \(samples)、最少 \(minimum)；< \(minimumRMSSDSamples) 个的夜 \(summary.rmssdBelowMinimum)"
+            + "（报告的 HRV 质量降低，R-P7-I25；实机第 36 项要每夜 ≥ 3 条）。")
+        lines.append("- 主睡眠内心率桶数中位：\(summary.heartBucketsMedian.map { InspectFormat.number($0, 0) } ?? "—")（睡眠 RHR 要 ≥ 12 个桶）。")
+        let products = summary.productTypes.keys.sorted().map { "\($0) \(summary.productTypes[$0] ?? 0) 夜" }
+        lines.append("- 有限历史的起点：没有来源（iOS 27 的 `earliestAuthorizedSampleDate`，SDK 26 里没有这个符号；T32 缺口 ⑤），实机第 41 项先按回填起点核。")
+        lines.append("- 手表型号：\(products.isEmpty ? "—" : products.joined(separator: "、"))；自动检测的换表 \(summary.deviceChanges) 次（R-P7-I16）。")
+        return lines.joined(separator: "\n")
+    }
+}
