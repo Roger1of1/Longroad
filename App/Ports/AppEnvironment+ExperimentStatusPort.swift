@@ -2,10 +2,11 @@ import AppCore
 import AppPresentation
 import Foundation
 
-/// 阶段 6 第 7.1 节：组合根遵守 `ExperimentStatusPort`。Task 1 恒 `.unavailable`；读取器（`ExperimentStatusReader`）在 Task 12。
+/// 阶段 6 第 7.1 节：组合根遵守 `ExperimentStatusPort`（Task 12）。每次现读：库里最新一条周分析 + App Group 的生命周期 + 当前的实验开关
+///（`ExperimentStatusReader`，纯读、不写；读不出来如实返回 `unavailable`）。
 extension AppEnvironment: ExperimentStatusPort {
 
     func experimentStatus() async -> ExperimentDisplay {
-        ExperimentDisplay(availability: .unavailable)
+        await ExperimentStatusReader(store: store, defaults: defaults).read(enabled: preferences.experimentEnabled)
     }
 }
