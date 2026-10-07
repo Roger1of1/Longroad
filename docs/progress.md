@@ -88,6 +88,7 @@ T35 年龄 `dataNotes` 标来源（形状未定）、T32 缺口 ②（换夜间�
    ① 十二周端到端（`Tests/AppCoreTests/Phase7EndToEndTests.swift`，计划 T28 测试清单 6 条）——写完一次过 Mac。
    ② lr-inspect 的「Apple 夜间来源」专节、实验提示的按臂应答率（实机第 32 项）。
    ③ T35 尾巴（年龄 `dataNotes` 标来源，形状未定）、T32 缺口 ②（要设置入口，UI）。
+   **UI 设计讨论（2026-10-07 开）**：owner 要求另开一个会话专门和他讨论 UI 设计——云端会话 `session_01K8Z6SS4vxTFgqGYD49JCQ1`（「Longroad UI 设计讨论（与 Roger）」），只讨论与记录、不写代码；决定逐条记在 `docs/superpowers/specs/ui-design-decisions.md`、推到分支 `claude/ui-design-discussion`。接手 UI 实现（阶段 6 T4–T14）前先读那份记录。
    ④ B6：owner 有空时到 GitHub（Roger1of1）Settings → Billing and plans 看 Actions 的花费上限；恢复后 CI 照旧可用。
 
 1. ~~**owner**：推送 Mac 上的全部分支与 SDD 账本~~（2026-09-26 已推：`mac/wt/{main,p7-acute,p7-menstrual,p7-forecast,p7-digest}`、`mac/br/*`；盘点见第 3 条）；在环境设置里放行 `download.swift.org`。
