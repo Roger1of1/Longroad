@@ -35,6 +35,11 @@ canvas { display: block; width: 100%; height: min(62vh, 560px); touch-action: no
 .seg button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
 .legend { font-size: .78rem; color: var(--muted); line-height: 1.6; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.ref { font-size: .85rem; }
+.ref summary { cursor: pointer; color: var(--ink); }
+.refrow { display: grid; grid-template-columns: 4.5em 1fr; gap: 6px 8px; align-items: center; margin-top: 8px; }
+.refrow input { min-width: 0; width: 100%; }
+.refrow label { color: var(--muted); font-size: .8rem; }
 .notes { font-size: .85rem; line-height: 1.7; background: var(--panel); border-radius: 12px; padding: 12px 14px; }
 .notes b { font-weight: 500; }
 .notes ol { margin: 6px 0 0; padding-left: 1.3em; }
@@ -58,8 +63,21 @@ canvas { display: block; width: 100%; height: min(62vh, 560px); touch-action: no
     <div class="group"><span>坡度</span><div class="seg" id="g-slope"></div></div>
     <div class="group"><span>播放</span><div class="seg" id="g-play"></div></div>
     <div class="group"><span>速度</span><div class="seg" id="g-speed"></div></div>
+    <div class="group"><span>定格</span><div class="seg" id="g-freeze"></div></div>
     <div class="group"><span>显示</span><div class="seg" id="g-show"></div></div>
   </div>
+
+  <details class="ref" id="ref">
+    <summary>叠一张参考图（画师的关键姿势）</summary>
+    <div class="refrow">
+      <label for="ref-file">图片</label><input type="file" id="ref-file" accept="image/*">
+      <label for="ref-alpha">透明度</label><input type="range" id="ref-alpha" min="0" max="1" step="0.05" value="0.5">
+      <label for="ref-size">大小</label><input type="range" id="ref-size" min="0.3" max="2.5" step="0.01" value="1">
+      <label for="ref-x">左右</label><input type="range" id="ref-x" min="-0.5" max="0.5" step="0.005" value="0">
+      <label for="ref-y">上下</label><input type="range" id="ref-y" min="-0.5" max="0.5" step="0.005" value="0">
+    </div>
+    <p class="sub">配合「定格」用：把画师的「脚跟着地」整图叠上来，看零件骨架和她的姿势差在哪。图只在你这台手机上，不上传。</p>
+  </details>
 
   <div class="legend">
     <span><i class="dot" style="background:var(--ink)"></i>规格的 12 关节</span>
@@ -91,17 +109,21 @@ const BODY = [
   { name: '偏老二级', k: 0.50, s: 0.70, r: 1.0, cane: true },
 ];
 const SPIRIT = [
-  { name: 'Go',      eps: 1.0, pitch: 8,  lift: 1.0,  cad: 1.10 },
-  { name: 'Steady',  eps: 0.8, pitch: 3,  lift: 0.85, cad: 1.00 },
-  { name: 'Care',    eps: 0.6, pitch: -3, lift: 0.6,  cad: 0.90 },
-  { name: 'Recover', eps: 0.4, pitch: -8, lift: 0.4,  cad: 0.80 },
+  { name: 'Go',      pitch: 8,  lift: 1.0,  cad: 1.10 },
+  { name: 'Steady',  pitch: 3,  lift: 0.85, cad: 1.00 },
+  { name: 'Care',    pitch: -3, lift: 0.6,  cad: 0.90 },
+  { name: 'Recover', pitch: -8, lift: 0.4,  cad: 0.80 },
 ];
 const SLOPE = [ { name: '平地', deg: 0 }, { name: '缓坡', deg: 5 }, { name: '上坡', deg: 11 }, { name: '陡坡', deg: 18 } ];
 const POSTURE = [
   { id: 'standing', name: '站着看路' }, { id: 'walking', name: '走路' }, { id: 'reading', name: '坐着读书' },
   { id: 'running', name: '戴头巾跑' }, { id: 'resting', name: '歇着' },
 ];
+// 关键姿势在循环里的相位（近侧腿）：脚跟着地、身体最低、两腿交错、身体最高
+const KEY_WALK = [0.0, 0.08, 0.25, 0.36];
+const KEY_RUN = [0.0, 0.12, 0.25, 0.42];
 const SPINE_MAX = 40; // κ 的满量程（度），规格 SceneConstants.Scene.Body.spineMaxDegrees
+let PUSH_CARRY = 0.4;  // 离地时接住多少脚的转速（0 = 不接，1 = 全接；0.4 是不蹭地前提下最顺的值）
 
 // ---------- 骨长（单位 = 大腿长） ----------
 const THIGH = 1.0, SHIN = 0.95, ANK = 0.09, HEEL = 0.07, BALL = 0.26, TOE = 0.11;
@@ -111,7 +133,7 @@ const LEG = THIGH + SHIN;
 
 const state = {
   posture: 'walking', body: 2, spirit: 1, slope: 1,
-  play: 'smooth', speed: 1, secondary: true, joints: true,
+  play: 'smooth', speed: 1, secondary: true, joints: true, freeze: null,
 };
 
 // ---------- 小工具 ----------
@@ -206,8 +228,10 @@ function legFoot(p, hipX, cfg) {
     const hx = hipX + rx;
     const e = smooth(u);
     const liftY = lift * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 1.1);
+    // 离地时接住站立期末尾的转速（Hermite 起点斜率），着地时转速归零：脚尖离地不顿
+    const pushRate = PUSH * 1.5 / ((1 - HEEL_RISE) * beta) * (1 - beta);
+    pitch = hermite(pEnd, th + STRIKE, pushRate * PUSH_CARRY, 0, u);
     heel = { x: hx, y: groundY(hx) + lerp(offStart, 0, e) + liftY };
-    pitch = lerp(pEnd, th + STRIKE, smooth(clamp((u - 0.1) / 0.9, 0, 1)));
     ankle = add(heel, rot(ankLocalFromHeel, pitch));
     toeRel = lerp(-PUSH, -STRIKE * 0.4, smooth(clamp(u / 0.35, 0, 1)));
   }
@@ -241,7 +265,8 @@ function solve(posture, dt) {
     const stepLen = (run ? 1.25 : 0.62) * B.s;
     const cfg = { D: 2 * stepLen * Math.cos(th * D2R), beta: run ? 0.36 : 0.60, lift: (run ? 0.42 : 0.16) * P.lift + 0.03, bias: run ? 0.10 : 0.06 };
     const vx = cfg.D / T;
-    hipX += vx * dt; phase = (phase + dt / T) % 1;
+    if (state.freeze === null) { hipX += vx * dt; phase = (phase + dt / T) % 1; }
+    else phase = (run ? KEY_RUN : KEY_WALK)[state.freeze];
     const pA = phase, pB = (phase + 0.5) % 1;
     const fA = legFoot(pA, hipX, cfg), fB = legFoot(pB, hipX, cfg);
     // 髋高：两只踝都够得着，再叠起伏
@@ -322,7 +347,7 @@ function solve(posture, dt) {
     let ua, el;
     if (J._seat) {
       const read = posture === 'reading';
-      const target = read ? add(J.hip, { x: 0.58 + 0.04 * i, y: 0.78 + 0.01 * breath }) : add(J.leg[0].knee, { x: 0.12 - 0.08 * i, y: -0.08 });
+      const target = read ? add(J.hip, { x: 0.46 + 0.04 * i, y: 0.86 + 0.01 * breath }) : add(J.leg[0].knee, { x: 0.12 - 0.08 * i, y: -0.08 });
       const s = ik2(J.shoulder, target, UARM, FARM, 1);
       let elb = s.mid; const alt = ik2(J.shoulder, target, UARM, FARM, -1).mid;
       if (alt.y < elb.y) elb = alt;   // 肘朝下
@@ -397,7 +422,6 @@ function solve(posture, dt) {
     const t = (simT % 5) / 5; const flip = t > 0.82 ? smooth((t - 0.82) / 0.18) : 0;
     J.book = { c: mul(add(J.arm[0].wrist, J.arm[1].wrist), 0.5), flip, a: lean2 * 0.3 - 18 };
   }
-  J.eps = P.eps;
   return J;
 }
 
@@ -427,7 +451,8 @@ let W = 0, H = 0, dpr = 1;
 function resize() { dpr = Math.min(3, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
 window.addEventListener('resize', resize); resize();
 
-let camX = 0, camY = 0;
+let camX = 0, camY = 0, scaleNow = 1, txNow = 0, tyNow = 0;
+let refImg = null; const ref = { alpha: 0.5, size: 1, x: 0, y: 0 };
 function capsule(a, b, r0, r1, color) {
   const d = sub(b, a), L = len(d) || 1e-5, nx = -d.y / L, ny = d.x / L;
   ctx.fillStyle = color; ctx.beginPath();
@@ -444,7 +469,8 @@ function draw(J, posture) {
   ctx.fillStyle = C.fog; ctx.fillRect(0, 0, cv.width, cv.height);
   const scale = (H * dpr) / 6.2;
   camX = lerp(camX, J.hip.x, 0.12); camY = lerp(camY, groundY(J.hip.x), 0.12);
-  ctx.setTransform(scale, 0, 0, -scale, cv.width * 0.42 - camX * scale, cv.height * 0.8 + camY * scale);
+  scaleNow = scale; txNow = cv.width * 0.42 - camX * scale; tyNow = cv.height * 0.8 + camY * scale;
+  ctx.setTransform(scale, 0, 0, -scale, txNow, tyNow);
   const x0 = camX - (cv.width * 0.42) / scale - 1, x1 = camX + (cv.width * 0.58) / scale + 1;
 
   // 地面与刻度（看移动与打滑）
@@ -497,8 +523,6 @@ function draw(J, posture) {
   ctx.fillStyle = C.ink; ctx.beginPath(); ctx.roundRect(-0.21, 0.04, 0.42, 0.24, 0.07); ctx.fill();
   ctx.beginPath(); ctx.ellipse(0.04, 0.05, 0.36, 0.045, 0, 0, Math.PI * 2); ctx.fill();
   if (posture === 'running') { ctx.fillStyle = C.coral; ctx.fillRect(-0.24, -0.02, 0.48, 0.07); }
-  // ε：帽檐下的一点亮（不画脸时的替身，待定）
-  ctx.globalAlpha = 0.25 + 0.6 * J.eps; ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(0.15, -0.04, 0.025, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
   ctx.restore();
 
   // 近侧腿、手杖、近侧手臂
@@ -518,6 +542,16 @@ function draw(J, posture) {
     ctx.restore();
   }
   drawArm(J.arm[0], near);
+
+  // 参考图（屏幕空间叠加）
+  if (refImg) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const hgt = cv.height * 0.7 * ref.size, wdt = hgt * refImg.width / refImg.height;
+    ctx.globalAlpha = ref.alpha;
+    ctx.drawImage(refImg, cv.width * (0.42 + ref.x) - wdt / 2, cv.height * (0.45 - ref.y) - hgt / 2, wdt, hgt);
+    ctx.globalAlpha = 1;
+    ctx.setTransform(scaleNow, 0, 0, -scaleNow, txNow, tyNow);
+  }
 
   // 关节点
   if (state.joints) {
@@ -556,7 +590,7 @@ let lastPose = null;
 function seg(id, items, key, onPick) {
   const el = document.getElementById(id);
   items.forEach(it => {
-    const b = document.createElement('button'); b.type = 'button'; b.id = `${id}-${it.v}`; b.textContent = it.label;
+    const b = document.createElement('button'); b.type = 'button'; b.id = `${id}-${it.v === null ? 'none' : it.v}`; b.textContent = it.label;
     b.setAttribute('aria-pressed', String(state[key] === it.v));
     b.addEventListener('click', () => {
       if (onPick) onPick(it.v);
@@ -571,6 +605,7 @@ seg('g-body', BODY.map((b, i) => ({ v: i, label: b.name })), 'body');
 seg('g-spirit', SPIRIT.map((s, i) => ({ v: i, label: s.name })), 'spirit');
 seg('g-slope', SLOPE.map((s, i) => ({ v: i, label: s.name })), 'slope', v => { slopeDeg = SLOPE[v].deg; });
 seg('g-play', [{ v: 'smooth', label: '连续（跟屏幕刷新）' }, { v: 'twos', label: '一拍二（12 fps）' }], 'play');
+seg('g-freeze', [{ v: null, label: '不定格' }, { v: 0, label: '脚跟着地' }, { v: 1, label: '身体最低' }, { v: 2, label: '两腿交错' }, { v: 3, label: '身体最高' }], 'freeze');
 seg('g-speed', [{ v: 1, label: '1×' }, { v: 0.5, label: '½×' }, { v: 0.25, label: '¼×' }], 'speed');
 (() => {
   const el = document.getElementById('g-show');
@@ -581,6 +616,15 @@ seg('g-speed', [{ v: 1, label: '1×' }, { v: 0.5, label: '½×' }, { v: 0.25, la
     el.appendChild(b);
   });
 })();
+
+document.getElementById('ref-file').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => { refImg = img; }; img.src = URL.createObjectURL(f);
+});
+['alpha', 'size', 'x', 'y'].forEach(k => document.getElementById('ref-' + k).addEventListener('input', e => { ref[k] = parseFloat(e.target.value); }));
+
+// 测试钩子（自查脚本用）：不影响页面
+window.__lab = { setCarry: v => { PUSH_CARRY = v; }, state, solve: (p, dt) => solve(p, dt), legFoot, setSlope: d => { slopeDeg = d; slopeShown = d; }, get hipX() { return hipX; }, get phase() { return phase; } };
 
 requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 })();
