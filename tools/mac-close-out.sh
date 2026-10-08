@@ -109,13 +109,26 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="没找到 TEST 结果行（可能没编过）"
   # 无障碍审计的问题也是失败行（阶段 6 Task 13；每条带元素），条数可能多：留 200 行。
   UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | head -200)
-  # 截图巡览的附件导出成文件、按附件名改名（`<屏>_<语言>_<深浅>_<字号>`）；只留在本机，不提交。导不出来不影响其余步骤。
+  # 截图巡览与审计证据的附件导出成文件、按附件名改名（`<屏>_<语言>_<深浅>_<字号>`、`audit_<测试>_<遍>`）。导不出来不影响其余步骤。
   if [ -d "${RESULT_BUNDLE}" ]; then
     mkdir -p "${SCREENSHOT_DIR}"
     xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
     python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
     SCREENSHOT_COUNT=$(find "${SCREENSHOT_DIR}" -name '*.png' | wc -l | tr -d ' ')
     UI_SUMMARY="${UI_SUMMARY}；截图 ${SCREENSHOT_COUNT} 张在 ${SCREENSHOT_DIR}"
+    # 截图随结果提交带回云端（2026-10-08：owner 不再手动发截图）：缩到长边 1000 像素放进 docs/ui-screenshots/，每轮先清掉上一轮的。
+    # 只有 UI 测试的合成数据。多于 60 张（全矩阵巡览）只带审计证据（audit_*）与失败附件（failure_*）。
+    rm -rf docs/ui-screenshots
+    mkdir -p docs/ui-screenshots
+    if [ "${SCREENSHOT_COUNT}" -le 60 ]; then
+      SHOT_PATTERN='*.png'
+    else
+      SHOT_PATTERN='audit_*.png'
+    fi
+    find "${SCREENSHOT_DIR}" -maxdepth 1 \( -name "${SHOT_PATTERN}" -o -name 'failure_*.png' \) -print0 \
+      | xargs -0 -I{} sips -Z 1000 {} --out docs/ui-screenshots/ >/dev/null 2>&1 || true
+    CARRIED=$(find docs/ui-screenshots -name '*.png' | wc -l | tr -d ' ')
+    UI_SUMMARY="${UI_SUMMARY}；带回 ${CARRIED} 张（docs/ui-screenshots/）"
   fi
 fi
 
@@ -173,10 +186,12 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
 
 if [ "${RUN_REPLAY}" = 1 ] && [ -n "$(git status --porcelain -- docs/replay-results.md)" ]; then
   git add docs/replay-results.md
-  git commit -q -F "${MESSAGE_FILE}"
-else
-  git commit -q --allow-empty -F "${MESSAGE_FILE}"
 fi
+# 这一轮的 UI 截图（有就带上；上一轮的会被换掉）。
+if [ -d docs/ui-screenshots ] || git ls-files --error-unmatch docs/ui-screenshots >/dev/null 2>&1; then
+  git add -A docs/ui-screenshots
+fi
+git commit -q --allow-empty -F "${MESSAGE_FILE}"
 echo "== 推回 ${BRANCH}"
 # 跑的这段时间云端可能又推了提交（文档、修复）：被拒就 rebase 到远端再推一次（结果提交只动 docs/replay-results.md 或是空提交，不会撞）。
 if ! git push origin "${BRANCH}"; then

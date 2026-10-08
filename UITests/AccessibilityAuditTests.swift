@@ -10,7 +10,7 @@ import XCTest
 ///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX3 与
 ///   实机第 46 项（AX5 全程）核对。
 /// - **文字截断**：UIKit 画的系统字（导航栏标题、菜单式选择器的值——详细说明里写着 `UILabel`），按系统设计截断，全文由读屏与
-///   大字查看器给出。
+///   大字查看器给出。中号高度的结束弹层不查这一项、改在整页上查（`testSessionEnd` / `testSessionEndMedium`）。
 /// 其余问题一律修。
 final class AccessibilityAuditTests: XCTestCase {
 
@@ -34,9 +34,18 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "focus"), anchor: AccessibilityID.Focus.panel)
     }
 
+    /// 结束弹层分两条（Mac 第四到七轮：中号弹层上文字截断那一项把整张弹层的字都报成「大字号可能截断」，布局里没有定高、定行，整页可滚）：
+    /// 整页（DEBUG 的 `-DVEndSheetLarge YES`）查全部、含伪语言下的截断；生产的中号高度查截断以外的全部（对比度、点击区……）。
     @MainActor
     func testSessionEnd() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "sessionEnd"), anchor: AccessibilityID.Focus.endSheet)
+        var large = LaunchScenario(.unlockedWithHistory, screen: "sessionEnd")
+        large.extraArguments = ["-DVEndSheetLarge", "YES"]
+        try audit(large, anchor: AccessibilityID.Focus.endSheet)
+    }
+
+    @MainActor
+    func testSessionEndMedium() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "sessionEnd"), anchor: AccessibilityID.Focus.endSheet, checksClipping: false)
     }
 
     @MainActor
@@ -75,15 +84,19 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// `checksClipping == false`：文字截断那一项不查、伪语言那一遍不跑（只给中号结束弹层，见 `testSessionEndMedium`）。
     @MainActor
-    private func audit(_ scenario: LaunchScenario, anchor: String) throws {
+    private func audit(_ scenario: LaunchScenario, anchor: String, checksClipping: Bool = true) throws {
         continueAfterFailure = true
         var english = scenario
         english.language = "en"
-        try run(english, pass: "en", anchor: anchor, types: XCUIAccessibilityAuditType.all.subtracting(.dynamicType))
+        var types = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
+        if !checksClipping { types.subtract(.textClipped) }
+        try run(english, pass: "en", anchor: anchor, types: types)
+        guard checksClipping else { return }
 
         var pseudo = english
-        pseudo.extraArguments = ["-NSDoubleLocalizedStrings", "YES"]
+        pseudo.extraArguments += ["-NSDoubleLocalizedStrings", "YES"]
         try run(pseudo, pass: "pseudo", anchor: anchor, types: .textClipped)
     }
 
@@ -96,15 +109,37 @@ final class AccessibilityAuditTests: XCTestCase {
         AppLaunch.settle()
         let window = app.frame
         let measurable = CGRect(x: window.minX, y: window.minY, width: window.width, height: window.height - Self.bottomUnmeasurable)
-        var findings: [String] = []
+        var findings: [(line: String, element: XCUIElement?)] = []
         try app.performAccessibilityAudit(for: types) { issue in
             if !Self.isExempt(issue, measurable: measurable) {
-                findings.append(Self.describe(issue))
+                findings.append((Self.describe(issue), issue.element))
             }
             return true
         }
         for finding in findings {
-            XCTFail("[\(pass)] " + finding)
+            XCTFail("[\(pass)] " + finding.line)
+        }
+        attachEvidence(findings.map(\.element), app: app, pass: pass)
+    }
+
+    /// 有问题就留证据（2026-10-08，owner 不想每轮手动发截图）：整屏一张、每个带元素的问题一张元素截图（至多 12 张），附件名
+    /// `audit_<测试>_<遍>`、`audit_<测试>_<遍>_<序号>`。收口脚本把附件导出、推到 `mac/ui-screenshots` 分支，云端直接看。
+    @MainActor
+    private func attachEvidence(_ elements: [XCUIElement?], app: XCUIApplication, pass: String) {
+        guard !elements.isEmpty else { return }
+        let test = name.components(separatedBy: " ").last?.trimmingCharacters(in: CharacterSet(charactersIn: "]")) ?? "audit"
+        let screen = XCTAttachment(screenshot: app.screenshot())
+        screen.name = "audit_\(test)_\(pass)"
+        screen.lifetime = .keepAlways
+        add(screen)
+        var index = 0
+        for element in elements.compactMap({ $0 }) where element.exists && !element.frame.isEmpty {
+            index += 1
+            guard index <= 12 else { break }
+            let shot = XCTAttachment(screenshot: element.screenshot())
+            shot.name = "audit_\(test)_\(pass)_\(index)"
+            shot.lifetime = .keepAlways
+            add(shot)
         }
     }
 

@@ -40,6 +40,16 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
+    /// `-DVEndSheetLarge YES`：结束弹层只开整页（UI 测试的无障碍审计用：文字截断那一项在中号弹层上对整张弹层的字都报「大字号可能截断」，
+    /// 审计改在整页上查截断、在中号上查其余，见 `AccessibilityAuditTests`）。Release 恒为 false。
+    static var forcesLargeEndSheet: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "DVEndSheetLarge")
+        #else
+        false
+        #endif
+    }
+
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue；`tour`、`trial` 随 Task 5 加进
     /// `OnboardingStep` 自动认得）。
     static var onboardingStep: OnboardingStep? {

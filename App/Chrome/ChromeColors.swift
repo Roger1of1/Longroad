@@ -12,13 +12,6 @@ enum ChromeColors {
         traits.userInterfaceStyle == .dark ? ChromeColors.rgb(171, 171, 177) : ChromeColors.rgb(92, 92, 99)
     })
 
-    /// 链接样式的文字按钮（缺省按钮样式、字随强调色）：系统蓝在白底上只有 4.0:1（Mac 第六轮审计：锁定卡片的 What's Included 与 Settings）。
-    /// 浅色 #0058D0（白底 6.4:1、分组底 5.7:1），深色 #4DA3FF（黑底 8.0:1、#1C1C1E 6.5:1）。只给放在不透明底上的文字按钮；
-    /// 玻璃按钮、表单行这类样式自带底色的不用它。
-    static let linkText = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? ChromeColors.rgb(77, 163, 255) : ChromeColors.rgb(0, 88, 208)
-    })
-
     /// 0–255 的三个通道（不透明）。
     private static func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> UIColor {
         UIColor(red: red / 255, green: green / 255, blue: blue / 255, alpha: 1)

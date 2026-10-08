@@ -126,9 +126,11 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
    同类写法（区间测试、回填测试里长的组合判断）一并拆开。**Linux 自查从此也编 HealthKitSource 与它的测试**（`tools/linux-check/os-shim/`：
    什么也不记的 `os.Logger` 替身；HealthKit 那几个文件在 Linux 上自然跳过）：106 条在 Linux 上过，第六轮这种编不过的错以后在云端就能看到；
    心率区间的测试（要 HealthKit）在临时包里照原样编、跑过。
-   **待第七轮**：`TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1 TEST_RUNNER_DV_SCREENSHOT_TOUR_ONLY=sessionEnd caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`
-   （单元测试全跑；回放不受影响）。owner 把 `/tmp/longroad-close-out/screenshots` 里 `sessionEnd_en_light_AX3`、`sessionEnd_pseudo_light_default`、
-   `sessionEnd_pseudo_light_AX3` 三张发来：看得出截断就改布局，看不出就按审计误报写进 `AccessibilityAuditTests` 的豁免（带截图为证）。
+   **第七轮（`43ac6d3`，`c5a17f0`）**：`swift test` **3557 条全过**（含今天的 MetricKit 耗电、有限历史、心率区间的新测试）、app 与 widget 零警告；
+   UI 仍是那 2 条审计：锁定卡片两个文字按钮换了深色字照样不过（同一张卡上的玻璃按钮 Restore Purchases 过）→ 两个次要入口改成同一种
+   玻璃按钮；结束弹层的「大字号可能截断」四轮都在、只在这张中号高度的弹层上出现（付费墙、设置是整页弹层，都过）→ 审计拆成两条：
+   整页（DEBUG 的 `-DVEndSheetLarge YES`）查全部、含伪语言下的截断，生产的中号高度查截断以外的全部。**截图不再要 owner 手动发**：
+   审计有问题时留整屏与每个元素的截图，`tools/mac-close-out.sh` 把截图缩小后随结果提交带回 `docs/ui-screenshots/`（每轮换掉上一轮的）。
    云端接着按推回的提交信息修编译错误与失败（再跑一轮），全绿后 `merge:` 合入 main。之后只剩人工：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）、隐私政策托管并填
    `AppCoreConstants.Links.privacyPolicy`、App Store Connect（`docs/app-store-submission.md`）、实机清单（第 43–49 项等）、演示视频、上架截图。
    **此前（2026-10-07，阶段 7 数值收口之后）**：工作分支已合入 main（第 37 节正式回放与 3302 条测试在 owner 的 Mac 上过，见 T28 行）。GitHub 的 macOS runner 仍起不来（B6，

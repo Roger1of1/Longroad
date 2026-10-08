@@ -58,14 +58,14 @@ struct LockedOverlay: View {
             }
             .buttonStyle(.glass)
             .accessibilityIdentifier(AccessibilityID.Locked.restoreButton)
-            // 两个次要入口一行放得下就并排，放不下（大字号、长译文）就上下排。
+            // 两个次要入口与 Restore Purchases 同一种玻璃按钮（Mac 第六、七轮：缺省样式的文字按钮在这张卡上对比度审计不过，换深色字也不过；
+            // 同一张卡上的玻璃按钮过）。一行放得下就并排、各占一半，放不下（大字号、长译文）就上下排。
             ViewThatFits(in: .horizontal) {
-                HStack {
+                HStack(spacing: ChromeMetrics.itemSpacing) {
                     includedButton
-                    Spacer(minLength: ChromeMetrics.itemSpacing)
                     settingsButton
                 }
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(spacing: ChromeMetrics.itemSpacing) {
                     includedButton
                     settingsButton
                 }
@@ -85,7 +85,7 @@ struct LockedOverlay: View {
         .accessibilityIdentifier(AccessibilityID.Locked.overlay)
     }
 
-    /// 主次两个按钮的字：可折行，按钮随字变高（不截断）。
+    /// 按钮的字（主按钮、Restore 与两个次要入口）：可折行，按钮随字变高（不截断）。
     private func buttonText(_ key: LocalizedStringKey) -> some View {
         Text(key)
             .multilineTextAlignment(.center)
@@ -97,8 +97,9 @@ struct LockedOverlay: View {
         Button {
             showsIncluded = true
         } label: {
-            linkText("locked.included")
+            buttonText("locked.included")
         }
+        .buttonStyle(.glass)
         .accessibilityIdentifier(AccessibilityID.Locked.includedButton)
     }
 
@@ -106,17 +107,9 @@ struct LockedOverlay: View {
         Button {
             showsSettings = true
         } label: {
-            linkText("common.settings")
+            buttonText("common.settings")
         }
+        .buttonStyle(.glass)
         .accessibilityIdentifier(AccessibilityID.Locked.settingsButton)
-    }
-
-    /// 两个次要入口的字：链接色用 `ChromeColors.linkText`（系统蓝在白卡上对比度不够，第六轮审计）。
-    private func linkText(_ key: LocalizedStringKey) -> some View {
-        Text(key)
-            .foregroundStyle(ChromeColors.linkText)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(minHeight: ChromeMetrics.minimumHitTarget)
-            .contentShape(.rect)
     }
 }
