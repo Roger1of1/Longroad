@@ -1,6 +1,6 @@
 import XCTest
 
-/// 截图巡览（阶段 6 Task 13）：每个组合（`ScreenshotTour.variants`）× 每一站（`ScreenshotTour.stops`）启动一次、走到锚点、截一张图留作附件
+/// 截图巡览（阶段 6 Task 13）：每个组合（`ScreenshotTour.variants`）× 每一站（`ScreenshotTour.selectedStops`，缺省全部）启动一次、走到锚点、截一张图留作附件
 ///（`<屏>_<语言>_<深浅>_<字号>`，`.keepAlways`）。不判定画面，只在某一站打不开（锚点等不到、要点的行找不到）时记失败，其余站照跑。
 /// 附件在结果包里：`tools/mac-close-out.sh --ui-tests` 导出到 `/tmp/longroad-close-out/screenshots`。
 final class ScreenshotTourTests: XCTestCase {
@@ -9,7 +9,7 @@ final class ScreenshotTourTests: XCTestCase {
     func testTour() {
         continueAfterFailure = true
         for variant in ScreenshotTour.variants {
-            for stop in ScreenshotTour.stops {
+            for stop in ScreenshotTour.selectedStops {
                 capture(stop, variant: variant)
             }
         }

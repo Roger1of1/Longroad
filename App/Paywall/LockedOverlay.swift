@@ -1,5 +1,6 @@
 import AppPresentation
 import SwiftUI
+import UIKit
 
 /// 锁定叠层（阶段 6 第 3.3、3.5 节；裁定 R-P6-8、R-P6-9）：叠在线稿场景上的一张居中卡片——原因相关的标题与说明、主按钮（从没试用过是
 /// Start Free Trial，否则 Unlock；都开付费墙，试用要先在付费墙上看条款）、Restore Purchases、What's Included（开付费墙）、Settings
@@ -73,7 +74,9 @@ struct LockedOverlay: View {
         }
         .padding(ChromeMetrics.screenPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: .rect(cornerRadius: ChromeMetrics.cornerRadius))
+        // 不透明底（Mac 第四轮无障碍审计）：半透明材质上的字会随底下的线稿变淡，说明与脚注的对比度不够。
+        .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: ChromeMetrics.cornerRadius))
+        .shadow(color: .black.opacity(0.12), radius: ChromeMetrics.itemSpacing, y: ChromeMetrics.itemSpacing / 3)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Locked.overlay)
     }

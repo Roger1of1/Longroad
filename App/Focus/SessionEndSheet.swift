@@ -26,6 +26,7 @@ struct SessionEndSheet: View {
                         .foregroundStyle(ChromeColors.secondaryText)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
                     RatingFaces(onRate: onRate)
                     Button {
                         dismiss()
@@ -69,11 +70,13 @@ struct SessionEndSheet: View {
                 .font(.title3.bold())
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
         } else {
             Text(verbatim: summary.sentence)
                 .font(.title3.bold())
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
                 .privacySensitive()
         }
     }

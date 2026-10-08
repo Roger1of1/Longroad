@@ -3,7 +3,8 @@ import Foundation
 /// 截图巡览的站点与组合（阶段 6 Task 13）：每一站 = 一种启动场景 + DEBUG 直达（`-DVScreen` / `-DVStep`）+ 必要时从设置根点进子页，
 /// 落到锚点元素（屏级 `AccessibilityID`）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
-/// 缺省只跑 en、zh-Hans × 浅色 × 默认字号（收口脚本每次都跑，几分钟）；环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
+/// 缺省只跑 en、zh-Hans × 浅色 × 默认字号（收口脚本每次都跑，几分钟）；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
 enum ScreenshotTour {
 
@@ -58,6 +59,14 @@ enum ScreenshotTour {
     /// 全矩阵开关（见类型注释）。
     static var runsFullMatrix: Bool {
         ProcessInfo.processInfo.environment["DV_SCREENSHOT_TOUR_FULL"] == "1"
+    }
+
+    /// 要跑的站：缺省全部；环境变量 `DV_SCREENSHOT_TOUR_ONLY=sessionEnd,settings`（逗号分隔的站名，`TEST_RUNNER_` 前缀传进来）只跑这几站——
+    /// 配合全矩阵，几分钟拍到某几屏的深色、AX3 与伪语言截图（核对审计报的「大字号可能截断」）。认不出的站名不跑、也不报错。
+    static var selectedStops: [Stop] {
+        guard let only = ProcessInfo.processInfo.environment["DV_SCREENSHOT_TOUR_ONLY"], !only.isEmpty else { return stops }
+        let names = Set(only.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+        return stops.filter { names.contains($0.name) }
     }
 
     static var variants: [Variant] {

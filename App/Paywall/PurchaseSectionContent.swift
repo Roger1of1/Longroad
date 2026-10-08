@@ -65,11 +65,13 @@ struct PurchaseSectionContent: View {
                 Text(endsAt, format: .dateTime.month(.abbreviated).day())
             }
         case .unlocked:
-            Label {
+            HStack(spacing: ChromeMetrics.itemSpacing) {
+                Image(systemName: "checkmark.seal")
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
                 Text("paywall.purchase.unlocked")
                     .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "checkmark.seal")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         case .locked(let reason):
             Text(reason.titleKey)
