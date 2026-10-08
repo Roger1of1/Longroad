@@ -218,10 +218,12 @@ struct BackfillLimitedHistoryTests {
 
         _ = await f.service.run(engine: f.engine)
         let afterLimited = try await dailies(f.store)
-        #expect(Set(await f.health.calls.dropFirst(queried)) == Self.afterLimit, "补充字段只重读界之后的")
-        #expect(afterLimited.filter { $0.value.pushCount == 900 }.keys.sorted { $0.rawValue < $1.rawValue }
-            == Self.afterLimit.sorted { $0.rawValue < $1.rawValue })
-        #expect(Self.beforeLimit.allSatisfy { afterLimited[$0] != nil && afterLimited[$0]?.pushCount == nil }, "界之前的行原样留着，没被空读数盖掉")
+        let rereadLimited = Set(await f.health.calls.dropFirst(queried))
+        #expect(rereadLimited == Self.afterLimit, "补充字段只重读界之后的")
+        let withPushes = Set(afterLimited.filter { $0.value.pushCount == 900 }.keys)
+        #expect(withPushes == Self.afterLimit)
+        let untouched = Self.beforeLimit.filter { afterLimited[$0] != nil && afterLimited[$0]?.pushCount == nil }
+        #expect(untouched == Self.beforeLimit, "界之前的行原样留着，没被空读数盖掉")
         var progress = try #require(await f.service.progress())
         #expect(progress.appleFieldsRevision == BackfillPlanner.appleFieldsRevision)
         #expect(progress.revisionsSkippedBeforeAuthorizedHistory == true)

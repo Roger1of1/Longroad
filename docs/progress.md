@@ -119,10 +119,16 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
    锁定卡片反而全红——第四轮加的阴影挂在整张卡上，SwiftUI 给每个字描了一圈灰影，已改成阴影只给底板；设置页这次把系统段头与脚注
    （浅灰、只够大字号的 3:1）逐个点了名，全 app 表单的 37 处段头 / 脚注换成 `ChromeColors.secondaryText`（`View.sectionCaption()`）；
    结束弹层仍报「大字号可能截断」，先做了确定有益的一处（无障碍字号下只开整页、滚动条照常显示），等 owner 发来第五轮拍的 AX3 与伪语言截图再判断。
-   **待第六轮**：`TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1 TEST_RUNNER_DV_SCREENSHOT_TOUR_ONLY=sessionEnd caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`
-   （2026-10-08 起单元测试也改了——MetricKit 耗电、有限历史、心率区间，见下面 0b 之后一段——所以不跳测试；回放数字不受影响，不必重跑；
-   巡览这一轮只拍结束弹层的 12 种组合，owner 把 `sessionEnd_en_light_AX3`、`sessionEnd_pseudo_light_default`、`sessionEnd_pseudo_light_AX3`
-   三张发来，判断「大字号可能截断」是真截断还是审计误报）。
+   **第六轮（`4ce614c`，`31793eb`）**：app 与 widget 编过、零警告；UI 测试 21 条只剩 2 条审计红——设置页这次过了（段头与脚注换色生效）；
+   锁定卡片只剩 What's Included 与 Settings 两个文字按钮的对比度（缺省按钮样式用系统蓝，白底只有 4.0:1）→ 新的 `ChromeColors.linkText`
+   （浅 #0058D0 白底 6.4:1、深 #4DA3FF 黑底 8.0:1）；结束弹层仍报「大字号可能截断」——布局里没有定高、定行，整页可滚，要看截图定。
+   `swift test` 没编过：新测试 `LimitedHistoryReadTests` 的两夜夹具（闭包里四个带加法的构造）类型检查超时——已拆成显式类型的小函数；
+   同类写法（区间测试、回填测试里长的组合判断）一并拆开。**Linux 自查从此也编 HealthKitSource 与它的测试**（`tools/linux-check/os-shim/`：
+   什么也不记的 `os.Logger` 替身；HealthKit 那几个文件在 Linux 上自然跳过）：106 条在 Linux 上过，第六轮这种编不过的错以后在云端就能看到；
+   心率区间的测试（要 HealthKit）在临时包里照原样编、跑过。
+   **待第七轮**：`TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1 TEST_RUNNER_DV_SCREENSHOT_TOUR_ONLY=sessionEnd caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`
+   （单元测试全跑；回放不受影响）。owner 把 `/tmp/longroad-close-out/screenshots` 里 `sessionEnd_en_light_AX3`、`sessionEnd_pseudo_light_default`、
+   `sessionEnd_pseudo_light_AX3` 三张发来：看得出截断就改布局，看不出就按审计误报写进 `AccessibilityAuditTests` 的豁免（带截图为证）。
    云端接着按推回的提交信息修编译错误与失败（再跑一轮），全绿后 `merge:` 合入 main。之后只剩人工：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）、隐私政策托管并填
    `AppCoreConstants.Links.privacyPolicy`、App Store Connect（`docs/app-store-submission.md`）、实机清单（第 43–49 项等）、演示视频、上架截图。
    **此前（2026-10-07，阶段 7 数值收口之后）**：工作分支已合入 main（第 37 节正式回放与 3302 条测试在 owner 的 Mac 上过，见 T28 行）。GitHub 的 macOS runner 仍起不来（B6，

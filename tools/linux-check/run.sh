@@ -16,6 +16,9 @@ cp "$ROOT/tools/linux-check/Package.swift.linux" "$CHECK/Package.swift"
 # 源码守门要读工程声明（ThirdPartyDependencyGuardTests）；真的 Package.swift 只在 Mac 上读（这里是 Linux 清单）。
 cp "$ROOT/project.yml" "$CHECK/project.yml"
 cp "$ROOT"/tools/linux-check/shims/*.swift "$CHECK/Sources/Ingestion/"
+# HealthKitSource 的 os 替身（Package.swift.linux 的 `os` target）。
+mkdir -p "$CHECK/Sources/os"
+cp "$ROOT/tools/linux-check/os-shim/os.swift" "$CHECK/Sources/os/"
 cd "$CHECK"
 # 清单按目录现挑文件（Package.swift.linux），SwiftPM 的清单缓存只认清单本身的内容：新加的纯文件或测试不会被编进去
 #（只报 unhandled 警告）。所以每次都重新求值清单。

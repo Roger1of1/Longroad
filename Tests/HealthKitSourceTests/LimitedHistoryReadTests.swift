@@ -69,15 +69,23 @@ struct LimitedHistoryReadTests {
         #expect(try await limited.earliestAuthorizedDate() == Self.h(3))
     }
 
-    /// 两夜：第 0 夜 1970-01-01 23:00 → 次日 07:00，第 1 夜同形、晚 24 小时。
-    private static let twoNights: [SleepStageSample] = [0.0, 24.0].flatMap { shift in
-        [
-            SleepStageSample(stage: .asleepCore, start: h(23 + shift), end: h(24.5 + shift), timezoneOffset: 0, sourceProductType: "Watch7,1"),
-            SleepStageSample(stage: .asleepDeep, start: h(24.5 + shift), end: h(25.5 + shift), timezoneOffset: 0, sourceProductType: "Watch7,1"),
-            SleepStageSample(stage: .asleepREM, start: h(25.5 + shift), end: h(27 + shift), timezoneOffset: 0, sourceProductType: "Watch7,1"),
-            SleepStageSample(stage: .asleepCore, start: h(27 + shift), end: h(31 + shift), timezoneOffset: 0, sourceProductType: "Watch7,1"),
+    /// 一夜的四段分期：`shift` 小时之后那一夜的 23:00 → 次日 07:00（Core、Deep、REM、Core）。
+    /// 写成显式类型的表再逐行映射：同样的内容写成闭包里的数组字面量，Swift 6.2 在 Mac 上类型检查超时（第六轮编不过）。
+    private static func night(shiftedBy shift: Double) -> [SleepStageSample] {
+        let spans: [(stage: SleepStageSample.Stage, start: Double, end: Double)] = [
+            (.asleepCore, 23, 24.5), (.asleepDeep, 24.5, 25.5), (.asleepREM, 25.5, 27), (.asleepCore, 27, 31),
         ]
+        var samples: [SleepStageSample] = []
+        for span in spans {
+            let start: Date = h(span.start + shift)
+            let end: Date = h(span.end + shift)
+            samples.append(SleepStageSample(stage: span.stage, start: start, end: end, timezoneOffset: 0, sourceProductType: "Watch7,1"))
+        }
+        return samples
     }
+
+    /// 两夜：第 0 夜 1970-01-01 23:00 → 次日 07:00，第 1 夜同形、晚 24 小时。
+    private static let twoNights: [SleepStageSample] = night(shiftedBy: 0) + night(shiftedBy: 24)
 
     @Test("Apple 夜：界落在第 0 夜里 → 那一夜不出（读得到的只是后半夜，不当成一夜短觉）；「从现在起」授权（界在白天）→ 当晚的夜照出；入睡在「界 + 并段间隙」之内的夜不出；界晚于整个区间 → 一夜不出、不报错")
     func nightsBeforeLimitPlusGapAreDropped() async throws {
@@ -118,24 +126,42 @@ struct LimitedHistoryReadTests {
 @Suite("HealthKit：iOS 27 心率区间的下标口径")
 struct AppleZoneDurationTests {
 
+    typealias Zone = (index: Int, seconds: TimeInterval)
+
+    /// 按给的编号与秒数配成区间（两个数组一样长）。表达式拆成显式类型的小步：长的元组字面量与三目混在一起，Mac 上类型检查会超时。
+    private static func zones(indices: [Int], seconds: [TimeInterval]) -> [Zone] {
+        var result: [Zone] = []
+        for position in indices.indices {
+            result.append((index: indices[position], seconds: seconds[position]))
+        }
+        return result
+    }
+
+    private static let five: [Zone] = zones(indices: [0, 1, 2, 3, 4], seconds: [60, 60, 60, 60, 60])
+
     @Test("Apple 的第 k 区（index k − 1）进下标 k，下标 0（WHOOP 的「低于区间 1」）记 0；输入顺序无关")
     func appleZonesMapToWhoopIndices() {
-        let zones = [(index: 4, seconds: 50.0), (index: 0, seconds: 900.0), (index: 2, seconds: 600.0),
-                     (index: 1, seconds: 700.0), (index: 3, seconds: 250.0)]
-        #expect(HealthKitQuerying.appleZoneDurations(zones) == [0, 900, 700, 600, 250, 50])
+        let shuffled = Self.zones(indices: [4, 0, 2, 1, 3], seconds: [50, 900, 600, 700, 250])
+        let expected: [TimeInterval] = [0, 900, 700, 600, 250, 50]
+        #expect(HealthKitQuerying.appleZoneDurations(shuffled) == expected)
+        let even: [TimeInterval] = [0, 60, 60, 60, 60, 60]
+        #expect(HealthKitQuerying.appleZoneDurations(Self.five) == even)
     }
 
     @Test("对不上口径就当没有区间（动作 D 回退 WHOOP）：不是恰好 5 个、编号重复或越界、时长为负或非有限")
     func malformedZoneGroupsAreDropped() {
-        let five = (0..<5).map { (index: $0, seconds: 60.0) }
-        #expect(HealthKitQuerying.appleZoneDurations(five) == [0, 60, 60, 60, 60, 60])
-        #expect(HealthKitQuerying.appleZoneDurations(Array(five.prefix(4))).isEmpty)
-        #expect(HealthKitQuerying.appleZoneDurations(five + [(index: 5, seconds: 60)]).isEmpty)
-        #expect(HealthKitQuerying.appleZoneDurations(five.map { (index: $0.index == 4 ? 3 : $0.index, seconds: $0.seconds) }).isEmpty)
-        #expect(HealthKitQuerying.appleZoneDurations(five.map { (index: $0.index + 1, seconds: $0.seconds) }).isEmpty)
-        #expect(HealthKitQuerying.appleZoneDurations(five.map { (index: $0.index, seconds: $0.index == 2 ? -1 : $0.seconds) }).isEmpty)
-        #expect(HealthKitQuerying.appleZoneDurations(five.map { (index: $0.index, seconds: $0.index == 2 ? .nan : $0.seconds) }).isEmpty)
-        #expect(HealthKitQuerying.appleZoneDurations([]).isEmpty)
+        let malformed: [[Zone]] = [
+            [],
+            Self.zones(indices: [0, 1, 2, 3], seconds: [60, 60, 60, 60]),
+            Self.zones(indices: [0, 1, 2, 3, 4, 5], seconds: [60, 60, 60, 60, 60, 60]),
+            Self.zones(indices: [0, 1, 2, 3, 3], seconds: [60, 60, 60, 60, 60]),
+            Self.zones(indices: [1, 2, 3, 4, 5], seconds: [60, 60, 60, 60, 60]),
+            Self.zones(indices: [0, 1, 2, 3, 4], seconds: [60, 60, -1, 60, 60]),
+            Self.zones(indices: [0, 1, 2, 3, 4], seconds: [60, 60, Double.nan, 60, 60]),
+        ]
+        for group in malformed {
+            #expect(HealthKitQuerying.appleZoneDurations(group).isEmpty)
+        }
     }
 }
 #endif

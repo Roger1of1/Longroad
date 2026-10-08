@@ -111,8 +111,10 @@ struct LockedOverlay: View {
         .accessibilityIdentifier(AccessibilityID.Locked.settingsButton)
     }
 
+    /// 两个次要入口的字：链接色用 `ChromeColors.linkText`（系统蓝在白卡上对比度不够，第六轮审计）。
     private func linkText(_ key: LocalizedStringKey) -> some View {
         Text(key)
+            .foregroundStyle(ChromeColors.linkText)
             .fixedSize(horizontal: false, vertical: true)
             .frame(minHeight: ChromeMetrics.minimumHitTarget)
             .contentShape(.rect)
