@@ -19,7 +19,7 @@ struct DeleteAllSection: View {
                     .font(.footnote)
             }
         } footer: {
-            Text("settings.data.deleteAll.footer")
+            Text("settings.data.deleteAll.footer").sectionCaption()
         }
     }
 }

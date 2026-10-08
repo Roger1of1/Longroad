@@ -24,7 +24,7 @@ struct HardwareChangesPage: View {
                 }
                 .disabled(!model.canAddHardwareChange(on: pickedDate))
             } footer: {
-                Text("settings.hardwareChanges.footer")
+                Text("settings.hardwareChanges.footer").sectionCaption()
             }
             Section {
                 if model.hardwareChangeDays.isEmpty {
@@ -39,7 +39,7 @@ struct HardwareChangesPage: View {
                     }
                 }
             } header: {
-                Text("settings.hardwareChanges.recorded")
+                Text("settings.hardwareChanges.recorded").sectionCaption()
             }
         }
         .accessibilityIdentifier(AccessibilityID.Settings.hardwareChangesScreen)

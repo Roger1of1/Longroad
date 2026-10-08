@@ -22,7 +22,7 @@ struct DeleteAllConfirmationSheet: View {
                     Label("settings.data.deleteAll.removes.whoop", systemImage: "key")
                     Label("settings.data.deleteAll.removes.backups", systemImage: "doc")
                 } header: {
-                    Text("settings.data.deleteAll.removes.header")
+                    Text("settings.data.deleteAll.removes.header").sectionCaption()
                 }
                 Section {
                     Label("settings.data.deleteAll.keeps.health", systemImage: "heart")
@@ -30,9 +30,9 @@ struct DeleteAllConfirmationSheet: View {
                     Label("settings.data.deleteAll.keeps.purchase", systemImage: "bag")
                     Label("settings.data.deleteAll.keeps.savedBackups", systemImage: "folder")
                 } header: {
-                    Text("settings.data.deleteAll.keeps.header")
+                    Text("settings.data.deleteAll.keeps.header").sectionCaption()
                 } footer: {
-                    Text("settings.data.deleteAll.exportFirst")
+                    Text("settings.data.deleteAll.exportFirst").sectionCaption()
                 }
             }
             .safeAreaInset(edge: .bottom) {

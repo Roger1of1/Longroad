@@ -41,9 +41,9 @@ struct PurchaseSectionContent: View {
                 restoreButton
             }
         } header: {
-            Text("paywall.purchase.header")
+            Text("paywall.purchase.header").sectionCaption()
         } footer: {
-            Text("paywall.purchase.footer")
+            Text("paywall.purchase.footer").sectionCaption()
         }
     }
 

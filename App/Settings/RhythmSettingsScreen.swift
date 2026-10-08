@@ -35,12 +35,12 @@ struct RhythmSettingsScreen: View {
                         }
                     }
                 } header: {
-                    Text(verbatim: SceneVocabulary.slopeWord(SlopeTier(tier: tier), language: AppLanguage.current))
+                    Text(verbatim: SceneVocabulary.slopeWord(SlopeTier(tier: tier), language: AppLanguage.current)).sectionCaption()
                 }
             }
             Section {
             } footer: {
-                Text("settings.rhythm.footer")
+                Text("settings.rhythm.footer").sectionCaption()
             }
         }
         .accessibilityIdentifier(AccessibilityID.Settings.rhythmScreen)

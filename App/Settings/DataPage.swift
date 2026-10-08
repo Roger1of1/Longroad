@@ -88,9 +88,9 @@ struct DataPage: View {
                 ImportReportText(report: report)
             }
         } header: {
-            Text("settings.data.backup.header")
+            Text("settings.data.backup.header").sectionCaption()
         } footer: {
-            Text("settings.data.backup.footer")
+            Text("settings.data.backup.footer").sectionCaption()
         }
     }
 
@@ -111,9 +111,9 @@ struct DataPage: View {
                 JournalImportOutcomeText(outcome: outcome)
             }
         } header: {
-            Text("settings.data.journal.header")
+            Text("settings.data.journal.header").sectionCaption()
         } footer: {
-            Text("settings.data.journal.footer")
+            Text("settings.data.journal.footer").sectionCaption()
         }
     }
 
@@ -124,7 +124,7 @@ struct DataPage: View {
             }
             .accessibilityIdentifier(AccessibilityID.Settings.diagnosticsButton)
         } footer: {
-            Text("settings.data.diagnostics.footer")
+            Text("settings.data.diagnostics.footer").sectionCaption()
         }
     }
 

@@ -32,9 +32,9 @@ struct HealthSettingsSection: View {
                 }
             }
         } header: {
-            Text("settings.health.header")
+            Text("settings.health.header").sectionCaption()
         } footer: {
-            Text("settings.health.footer")
+            Text("settings.health.footer").sectionCaption()
         }
     }
 }

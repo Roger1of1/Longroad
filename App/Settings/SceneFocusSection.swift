@@ -18,9 +18,9 @@ struct SceneFocusSection: View {
             Toggle("settings.sceneFocus.bodyAge", isOn: $model.showsBodyAge)
                 .accessibilityIdentifier(AccessibilityID.Settings.bodyAgeToggle)
         } header: {
-            Text("settings.sceneFocus.header")
+            Text("settings.sceneFocus.header").sectionCaption()
         } footer: {
-            Text("settings.sceneFocus.bodyAge.footer")
+            Text("settings.sceneFocus.bodyAge.footer").sectionCaption()
         }
         Section {
             // 身体年龄关掉时年龄行本来就不显示（`AppPreferences.effectivelyHidesAgeLine`），这一项只在开着时有意义。
@@ -35,7 +35,7 @@ struct SceneFocusSection: View {
             }
             .accessibilityIdentifier(AccessibilityID.Settings.rhythmTable)
         } footer: {
-            Text("settings.sceneFocus.footer")
+            Text("settings.sceneFocus.footer").sectionCaption()
         }
         Section {
             Toggle("settings.experiment.title", isOn: $model.experimentEnabled)

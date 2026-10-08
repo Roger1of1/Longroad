@@ -74,9 +74,13 @@ struct LockedOverlay: View {
         }
         .padding(ChromeMetrics.screenPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // 不透明底（Mac 第四轮无障碍审计）：半透明材质上的字会随底下的线稿变淡，说明与脚注的对比度不够。
-        .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: ChromeMetrics.cornerRadius))
-        .shadow(color: .black.opacity(0.12), radius: ChromeMetrics.itemSpacing, y: ChromeMetrics.itemSpacing / 3)
+        // 不透明底（Mac 第四轮无障碍审计：半透明材质上的字会随底下的线稿变淡）。阴影只给底板（第五轮：挂在整张卡上会给每个字描一圈灰影，
+        // 字和按钮的对比度全不够）。
+        .background {
+            RoundedRectangle(cornerRadius: ChromeMetrics.cornerRadius)
+                .fill(Color(uiColor: .systemBackground))
+                .shadow(color: .black.opacity(0.12), radius: ChromeMetrics.itemSpacing, y: ChromeMetrics.itemSpacing / 3)
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Locked.overlay)
     }

@@ -23,7 +23,7 @@ struct NotificationSettingsSection: View {
             }
             .accessibilityIdentifier(AccessibilityID.Settings.alertLayers)
         } header: {
-            Text("settings.notifications.header")
+            Text("settings.notifications.header").sectionCaption()
         } footer: {
             VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing / 2) {
                 Text("settings.notifications.footer")
@@ -31,6 +31,7 @@ struct NotificationSettingsSection: View {
                     Text("settings.notifications.whoopNote")
                 }
             }
+            .sectionCaption()
         }
     }
 }

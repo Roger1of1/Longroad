@@ -26,7 +26,7 @@ struct PassphraseSheet: View {
                             .textContentType(.password)
                     }
                 } footer: {
-                    footer
+                    footer.sectionCaption()
                 }
                 Section {
                     Button(submitTitle) {

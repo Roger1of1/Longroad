@@ -33,6 +33,7 @@ struct WhoopSettingsPage: View {
                         Text("settings.whoop.appleWatchSourceNote")
                     }
                 }
+                .sectionCaption()
             }
             if environment.whoopState != .notConfigured || disconnect.result != nil {
                 Section {
@@ -52,7 +53,7 @@ struct WhoopSettingsPage: View {
                             .foregroundStyle(ChromeColors.secondaryText)
                     }
                 } footer: {
-                    Text("settings.whoop.disconnect.footer")
+                    Text("settings.whoop.disconnect.footer").sectionCaption()
                 }
             }
         }

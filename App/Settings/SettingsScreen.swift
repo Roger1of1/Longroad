@@ -97,9 +97,9 @@ struct SettingsScreen: View {
             }
             .accessibilityIdentifier(AccessibilityID.Settings.whoopPage)
         } header: {
-            Text("settings.connections.header")
+            Text("settings.connections.header").sectionCaption()
         } footer: {
-            Text("settings.nightData.footer")
+            Text("settings.nightData.footer").sectionCaption()
         }
     }
 

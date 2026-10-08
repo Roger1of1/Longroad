@@ -10,11 +10,12 @@ import UIKit
 ///   运动会话）时只说「专注结束」。
 /// - 跳过与划掉都经弹层收起的回调（场景屏的 `onDismiss` → `SceneScreenModel.endSheetDismissed()`）记进 `RatingPromptMemory`，
 ///   保留期内重开 app 不再补弹这一场。
-/// - 字号不设上限（第 4 节：弹层可滚动），所以内容放在 `ScrollView` 里、两档高度。
+/// - 字号不设上限（第 4 节：弹层可滚动），所以内容放在 `ScrollView` 里、两档高度；无障碍字号下只开整页。
 struct SessionEndSheet: View {
     let summary: SessionEndSummary
     let onRate: (SelfRating) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
@@ -54,8 +55,8 @@ struct SessionEndSheet: View {
             .padding(ChromeMetrics.screenPadding)
             .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
-        .presentationDetents([.medium, .large])
+        // 无障碍字号下直接开成整页（中号放不下，内容要滚；滚动条照常显示，看得出下面还有）。
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationDragIndicator(.visible)
         // 不透明底：iOS 26 的弹层默认半透明，透出的场景画面会让字的对比度随位置变（无障碍审计）。
         .presentationBackground(Color(uiColor: .systemBackground))

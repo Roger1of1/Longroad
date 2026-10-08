@@ -28,29 +28,29 @@ struct ProfileSettingsPage: View {
                     Link("settings.profile.openHealth", destination: health)
                 }
             } header: {
-                Text("settings.profile.health.header")
+                Text("settings.profile.health.header").sectionCaption()
             } footer: {
-                Text("settings.profile.health.footer")
+                Text("settings.profile.health.footer").sectionCaption()
             }
             Section {
                 Toggle("settings.profile.regularlyTrained", isOn: $model.isRegularlyTrained)
             } footer: {
-                Text("settings.profile.regularlyTrained.footer")
+                Text("settings.profile.regularlyTrained.footer").sectionCaption()
             }
             Section {
                 RegionPicker(selection: $model.region)
             } footer: {
-                Text("settings.region.footer")
+                Text("settings.region.footer").sectionCaption()
             }
             Section {
                 VO2CalibrationRow(model: model, editing: $editingNumber)
             } footer: {
-                Text("settings.vo2.footer")
+                Text("settings.vo2.footer").sectionCaption()
             }
             Section {
                 SleepRHRReferenceRow(model: model, editing: $editingNumber)
             } footer: {
-                Text("settings.rhr.footer")
+                Text("settings.rhr.footer").sectionCaption()
             }
             Section {
                 NavigationLink(value: SettingsRoute.hardwareChanges) {
@@ -58,7 +58,7 @@ struct ProfileSettingsPage: View {
                 }
                 .accessibilityIdentifier(AccessibilityID.Settings.hardwareChanges)
             } footer: {
-                Text("settings.hardwareChanges.linkFooter")
+                Text("settings.hardwareChanges.linkFooter").sectionCaption()
             }
         }
         .accessibilityIdentifier(AccessibilityID.Settings.profileScreen)

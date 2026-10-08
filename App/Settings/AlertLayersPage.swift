@@ -35,6 +35,7 @@ struct AlertLayersPage: View {
                         Text("settings.alertLayers.whoopResetNote")
                     }
                 }
+                .sectionCaption()
             }
         }
         .accessibilityIdentifier(AccessibilityID.Settings.alertLayersScreen)

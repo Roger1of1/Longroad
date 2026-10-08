@@ -29,9 +29,9 @@ struct AboutSection: View {
             }
             #endif
         } header: {
-            Text("settings.about.header")
+            Text("settings.about.header").sectionCaption()
         } footer: {
-            Text("settings.about.languageFooter")
+            Text("settings.about.languageFooter").sectionCaption()
         }
     }
 

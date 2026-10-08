@@ -115,7 +115,11 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
    审计里引导 / 场景 / 专注 / 付费墙 / 方法页 5 条）。剩 3 条审计 12 处：① 锁定卡片的说明与脚注对比度不够——字压在半透明材质上，已改不透明底；
    ② 结束弹层的标题、问话、Skip 与设置购买节的「Unlocked」报「大字号可能截断」（屏上看不出截断，像审计的推断）——给了可伸缩的宽度，
    并让巡览能只拍某几站（`DV_SCREENSHOT_TOUR_ONLY`）：下一轮拍这三屏的 AX3 与伪语言截图核对，真截断就改，没截断就按误报写进审计规则（带截图为证）。
-   **待第五轮**：`TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1 TEST_RUNNER_DV_SCREENSHOT_TOUR_ONLY=sessionEnd,settings,locked caffeinate -i tools/mac-close-out.sh --skip-replay --skip-tests --ui-tests`。
+   **第五轮（`82a0ee5`，`49ef9e1`）**：仍是那 3 条审计。设置的「Unlocked」截断已消失（`Label` 在列表行里会限行，换成 HStack 就好）；
+   锁定卡片反而全红——第四轮加的阴影挂在整张卡上，SwiftUI 给每个字描了一圈灰影，已改成阴影只给底板；设置页这次把系统段头与脚注
+   （浅灰、只够大字号的 3:1）逐个点了名，全 app 表单的 37 处段头 / 脚注换成 `ChromeColors.secondaryText`（`View.sectionCaption()`）；
+   结束弹层仍报「大字号可能截断」，先做了确定有益的一处（无障碍字号下只开整页、滚动条照常显示），等 owner 发来第五轮拍的 AX3 与伪语言截图再判断。
+   **待第六轮**：`caffeinate -i tools/mac-close-out.sh --skip-replay --skip-tests --ui-tests`。
    云端接着按推回的提交信息修编译错误与失败（再跑一轮），全绿后 `merge:` 合入 main。之后只剩人工：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）、隐私政策托管并填
    `AppCoreConstants.Links.privacyPolicy`、App Store Connect（`docs/app-store-submission.md`）、实机清单（第 43–49 项等）、演示视频、上架截图。
    **此前（2026-10-07，阶段 7 数值收口之后）**：工作分支已合入 main（第 37 节正式回放与 3302 条测试在 owner 的 Mac 上过，见 T28 行）。GitHub 的 macOS runner 仍起不来（B6，
