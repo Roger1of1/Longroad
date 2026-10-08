@@ -93,6 +93,7 @@
 ## 6. App 隐私（营养标签）
 
 - **Data Not Collected**：开发者不收集任何数据——没有服务器、没有分析 SDK、没有广告、不跟踪（`PrivacyInfo.xcprivacy`：`NSPrivacyTracking = false`、`NSPrivacyCollectedDataTypes` 为空）。
+  不接第三方 SDK 是 owner 的裁定（2026-10-08），由 `ThirdPartyDependencyGuardTests` 守着：加依赖会让测试变红，要先改测试并写明理由。
 - 购买由 Apple 处理，app 只在本机核对 Apple 签名的交易记录，不算开发者收集。
 - 「分享诊断」是本人在分享面板里自己发出去的脱敏文本，不自动上传，不算收集。
 - HealthKit：只读、只在本机用、不用于广告与数据挖掘（指南 5.1.3）；隐私政策里写明。

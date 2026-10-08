@@ -13,6 +13,8 @@ if [ ! -d "$CHECK" ]; then
 fi
 for d in Sources Tests App Widget Shared UITests tools docs; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
 cp "$ROOT/tools/linux-check/Package.swift.linux" "$CHECK/Package.swift"
+# 源码守门要读工程声明（ThirdPartyDependencyGuardTests）；真的 Package.swift 只在 Mac 上读（这里是 Linux 清单）。
+cp "$ROOT/project.yml" "$CHECK/project.yml"
 cp "$ROOT"/tools/linux-check/shims/*.swift "$CHECK/Sources/Ingestion/"
 cd "$CHECK"
 if ! swift build --build-tests > build.log 2>&1; then
