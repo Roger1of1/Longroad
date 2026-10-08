@@ -2,7 +2,7 @@
 
 Longroad (codename during development: DualVitals)
 
-Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备端，iOS 27 / watchOS 27，Swift 6.2 + SwiftUI + SwiftData。
+Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备端，iOS 26 起可装（iOS 27 才有的功能按系统版本开关），Swift 6.2 + SwiftUI + SwiftData。
 
 ## 它是什么
 

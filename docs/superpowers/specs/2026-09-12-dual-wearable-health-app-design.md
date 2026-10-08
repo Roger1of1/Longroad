@@ -2,7 +2,7 @@
 
 - 日期：2026-09-12
 - 状态：草稿，待用户审阅
-- 目标平台：iOS 27 / watchOS 27，Swift 6.2，SwiftUI，SwiftData，纯设备端
+- 目标平台：iPhone，iOS 26 起（owner 2026-10-08 裁定；原写 iOS 27 / watchOS 27，iOS 27 才有的读项与 API 按系统版本开关，见第 4.5 节）；不做手表 app。Swift 6.2，SwiftUI，SwiftData，纯设备端
 - 设备：Apple Watch Series 12（白天佩戴，不戴睡）+ WHOOP 5.0/MG（全天佩戴）；2026-09-26 起也支持**只戴 Apple Watch**（戴表睡觉，阶段 7 车道 I，裁定 R-P7-I1、I2；来源与口径见第 4.1–4.4 节各处的「Apple 单持」）
 - 产品名：**Longroad**（App Store 名「Longroad: Daily Readiness」）。2026-09-25 由开发期代号改名，标识符前缀 `com.longroad.app`；缘由与新旧标识符对照见阶段 6 计划裁定 R-P6-33
 
@@ -143,7 +143,10 @@ WHOOP 周期 N = [主睡眠 N 入睡 ──────────────�
 
 ### 4.5 平台事实（2026-09-12 核实）
 
-- Apple Watch Series 12 出厂即 watchOS 27，不能运行 watchOS 26，配对 iPhone 需 iOS 27。部署目标因此为 iOS 27 / watchOS 27，不保留 iOS 26 路径。
+- Apple Watch Series 12 出厂即 watchOS 27，不能运行 watchOS 26，配对 iPhone 需 iOS 27——这是用户手机的系统，不是 app 的最低系统。
+  **部署目标定为 iOS 26**（owner 2026-10-08 裁定；原写「iOS 27 / watchOS 27，不保留 iOS 26 路径」）：最低系统只是下限，Series 12 配的 iOS 27 手机照样装；
+  iOS 27 才有的（`heartRateVariabilityRMSSD` 运行时探测、有限历史 `earliestAuthorizedSampleDate`、锻炼心率区间 `zoneGroupsByType`）一律按系统版本开关，
+  Xcode 27 之前的工具链编不进那几个符号，另套编译器版本门（`#if compiler(>=6.4)`）。
 - `heartRateVariabilityRMSSD` 是 iOS 27 新增的正式标识符，但 Apple 未文档化其采样频率、是否自动产生、是否对应"Recovery HRV"。Recovery HRV、overall HRV、Readiness、Health Age 都是应用层功能，HealthKit 无对应类型。第一版不用 Apple HRV 建基线。
 - Series 12 后台心率每 5 秒一次，可能每天约 1.7 万条样本；所有日间心率派生量用 `HKStatisticsCollectionQuery` 按 5 分钟桶聚合，不用 `HKSampleQuery` 全量拉取。
 - iOS 27 新授权流允许用户只授予"有限历史"或"完整历史"。引导页请求完整历史；检测到有限历史时延长冷启动。

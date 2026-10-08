@@ -75,6 +75,10 @@ xcodebuild build -scheme DualVitalsKit-Package -destination 'platform=iOS Simula
 
 ### 过渡策略：先用 .v26 开工，升级后一次性收口
 
+> **2026-10-08 更正（owner 裁定）**：最低系统**留 iOS 26**，升 Xcode 27 也不改部署目标——最低系统只是下限，iOS 26 目标的 app 照样装在 Series 12
+> 配的 iOS 27 手机上，下面「不要把 `.v26` 当成最终部署目标」的理由不成立。Step 4 的 a 作废；b 已换成编译器与系统双门
+>（`#if compiler(>=6.4)` + `#available(iOS 27.0, macOS 27.0, *)`，2026-10-08，见 `docs/progress.md`），升 Xcode 27 后自动生效，不删门控。
+
 阶段 1 的实现代码里**只有一处**真的需要 iOS 27 API：Task 11 的
 `HKWorkout.zoneGroupsByType`（心率区间）。其余全部是 Foundation、CryptoKit、
 SwiftData 与长期存在的 HealthKit API（`HKSourceQuery`、`HKStatisticsCollectionQuery`、

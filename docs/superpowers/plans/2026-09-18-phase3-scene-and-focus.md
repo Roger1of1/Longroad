@@ -123,7 +123,7 @@
 - `project.yml`、`tools/generate-project.sh`、`.gitignore`（加 `DualVitals.xcodeproj/`）
 - `App/DualVitalsApp.swift`、`App/AppEnvironment.swift`、`App/Info.plist`、`App/DualVitals.entitlements`
 - `Widget/DualVitalsWidgetBundle.swift`（占位 widget，Task 14 填）、`Widget/Info.plist`、`Widget/DualVitalsWidget.entitlements`
-- `Package.swift`：新增 target `AgeEngine`（deps VitalsCore, ModelEngine）、`SceneEngine`（VitalsCore）、`FocusSession`（VitalsCore）、`SceneRendering`（SceneEngine, VitalsCore）、`AppCore`（Ingestion, AgeEngine, SceneEngine, FocusSession, Storage, HealthKitSource）及各自测试 target；`platforms` 若 `xcodebuild -version` ≥ 27 则改回 `.iOS(.v27)` 并去掉阶段 1 Task 11 的 `#available` 门控，否则保留并在 `project.yml` 用相同值
+- `Package.swift`：新增 target `AgeEngine`（deps VitalsCore, ModelEngine）、`SceneEngine`（VitalsCore）、`FocusSession`（VitalsCore）、`SceneRendering`（SceneEngine, VitalsCore）、`AppCore`（Ingestion, AgeEngine, SceneEngine, FocusSession, Storage, HealthKitSource）及各自测试 target；`platforms` 若 `xcodebuild -version` ≥ 27 则改回 `.iOS(.v27)` 并去掉阶段 1 Task 11 的 `#available` 门控，否则保留并在 `project.yml` 用相同值（2026-10-08 起作废：owner 裁定最低系统留 iOS 26，门控保留）
 - `Sources/Ingestion/UserProfileBuilder.swift`、`Sources/Ingestion/ProfileSettings.swift`、`Sources/Ingestion/EngineSeed.swift`
 - `Sources/HealthKitSource/HealthProfileReading.swift`、`Sources/HealthKitSource/HealthKitProfileReader.swift`
 - `docs/field-validation.md`（第 0 项补"开放周期 updated_at"，新增第 12–15 项）

@@ -48,9 +48,8 @@ cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay 
 
 绿了之后我把这一轮合入 main。之后的 Mac 验证一律在 Xcode 27 上跑。
 
-**要 owner 定的一件事**：最低系统版本现在是 iOS 26（`Package.swift` 与 `project.yml`）。规格当初写的是「只支持 iOS 27」（理由是 Series 12 手表要 iOS 27），
-但还在 iOS 26 的 iPhone 也能装、也能用（iOS 27 才有的功能都按系统版本自动开关）。我的建议是**先留 iOS 26**，等哪天确实要用 iOS 27 才有、又没法按版本开关的东西再提；
-你要是想跟规格一致，说一声我就改。
+**最低系统已定（owner 2026-10-08）**：留 iOS 26，升 Xcode 27 也不改部署目标（`Package.swift` 与 `project.yml` 不动）。还在 iOS 26 的 iPhone 也能装、也能用，
+iOS 27 才有的功能按系统版本自动开关。
 
 ## 3. 真机耗电测量（Instruments 的 Power Profiler，不用装任何东西）
 

@@ -171,7 +171,10 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
    只认清单本身，新加的文件之前会被悄悄漏编（只报 unhandled）。
    ⑤ **给 owner 的操作单** [`docs/xcode27-upgrade-and-energy.md`](xcode27-upgrade-and-energy.md)：先在 Xcode 26.3 上跑完第六轮、合入 main，再升 macOS Tahoe 26.6+
    与 Xcode 27（Apple 芯片才装得上）、全量跑一遍（两段 iOS 27 代码第一次被编译器编到，有错我修）；真机耗电用 Instruments 的 Power Profiler
-   （不插线录：设置 › 开发者 › Performance Trace）；崩溃、卡顿、耗电的汇总看 Xcode Organizer。**待 owner 定**：最低系统版本留 iOS 26（建议）还是照规格改 iOS 27。
+   （不插线录：设置 › 开发者 › Performance Trace）；崩溃、卡顿、耗电的汇总看 Xcode Organizer。
+   **owner 裁定（2026-10-08）：最低系统留 iOS 26**（照建议），升 Xcode 27 也不改部署目标——最低系统只是下限，Series 12 配的 iOS 27 手机照样装；
+   iOS 27 的功能按系统版本开关。规格（目标平台与第 4.5 节）、README、`Package.swift` / `project.yml` 的注释已同步；阶段 1 计划 Task 0 Step 4 的
+   「改 iOS 27、删门控」与阶段 3 计划里的同一条作废（两处都加了注）。
 1. ~~**owner**：推送 Mac 上的全部分支与 SDD 账本~~（2026-09-26 已推：`mac/wt/{main,p7-acute,p7-menstrual,p7-forecast,p7-digest}`、`mac/br/*`；盘点见第 3 条）；在环境设置里放行 `download.swift.org`。
 2. ~~macOS 基线~~（已绿，见 B3）。若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
 3. 逐个盘点中断车道（第 2 节 7 行），每条写明：做到哪一步、预注册与回放的纪律状态、测试是否绿、接下来做什么。然后按车道顺序接着做，C 车道优先（T11、T12 是风险名单，也挡着 T15、T21）。

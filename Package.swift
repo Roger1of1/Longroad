@@ -3,7 +3,8 @@ import PackageDescription
 
 let package = Package(
     name: "LongroadKit",
-    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控；
+    // 最低系统 iOS 26（owner 2026-10-08 裁定，升 Xcode 27 也不改）：iOS 27 才有的读项与 API（有限历史、锻炼心率区间、RMSSD）
+    // 按系统版本开关（`#available`；Xcode 27 之前的工具链编不进那几个符号，另套 `#if compiler(>=6.4)`），还没升 iOS 27 的 iPhone 也能装。
     // `project.yml` 的 deploymentTarget 与这里保持同一个值（阶段 3 Task 1）。
     platforms: [.iOS(.v26), .macOS(.v15)],
     products: [
