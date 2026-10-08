@@ -86,6 +86,9 @@ struct DiagnosticsReportTests {
         progress.issueDetail = "rateLimited Bearer \(Self.token) \(Self.whoopUser)"
         progress.replayedUpTo = Self.cycleID
         progress.pausedUntil = now.addingTimeInterval(120)
+        // 有限历史（iOS 27，裁定 R-P7-I17）：界只写到日，钟点不出现。
+        progress.authorizedHistorySince = now.addingTimeInterval(-30 * 86_400)
+        progress.dailiesBeforeAuthorizedHistory = 12
         return progress
     }
 
@@ -217,6 +220,8 @@ struct DiagnosticsReportTests {
         #expect(text.contains("- 429 responses: 3 on 2 days (last on 2026-09-24)"))
         #expect(text.contains("limit policy: 100;window=60, 10000;window=86400"))
         #expect(text.contains("| sleeps | 3 | 75 | no | no |"))
+        #expect(text.contains("failed 0, before authorized history 12"))
+        #expect(text.contains("- Health history: limited, readable from 2026-08-25"))
         #expect(text.contains("last issue: whoopRateLimited"))
         #expect(text.contains("- Runs: 2, succeeded: 1, failed: 0, unfinished (expired or killed): 1"))
         #expect(text.contains("- Generations issued: 2, handover waits: 1"))

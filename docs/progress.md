@@ -2,7 +2,7 @@
 
 > **每个接手的 agent 先读这里。** 本文件是项目进度的唯一交接点：做完一步（提交、合入、跑完回放、做出裁定、发现阻断）就更新这里的状态表与「下一步」，**与那一步的代码放在同一个提交里**。不要重做状态表里标为「进行中」的任务——先去看它的分支。
 >
-> 最后更新：2026-10-07（云端会话 https://claude.ai/code/session_01BFfRGAJqe2nfuCJUZmVsJp）。
+> 最后更新：2026-10-08（云端会话 https://claude.ai/code/session_01BFfRGAJqe2nfuCJUZmVsJp）。
 
 ## 1. 一句话现状
 
@@ -119,7 +119,8 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
    锁定卡片反而全红——第四轮加的阴影挂在整张卡上，SwiftUI 给每个字描了一圈灰影，已改成阴影只给底板；设置页这次把系统段头与脚注
    （浅灰、只够大字号的 3:1）逐个点了名，全 app 表单的 37 处段头 / 脚注换成 `ChromeColors.secondaryText`（`View.sectionCaption()`）；
    结束弹层仍报「大字号可能截断」，先做了确定有益的一处（无障碍字号下只开整页、滚动条照常显示），等 owner 发来第五轮拍的 AX3 与伪语言截图再判断。
-   **待第六轮**：`caffeinate -i tools/mac-close-out.sh --skip-replay --skip-tests --ui-tests`。
+   **待第六轮**：`caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`（2026-10-08 起单元测试也改了——MetricKit 耗电、有限历史、
+   心率区间，见下面 0b 之后一段——所以不跳测试；回放数字不受影响，不必重跑）。
    云端接着按推回的提交信息修编译错误与失败（再跑一轮），全绿后 `merge:` 合入 main。之后只剩人工：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）、隐私政策托管并填
    `AppCoreConstants.Links.privacyPolicy`、App Store Connect（`docs/app-store-submission.md`）、实机清单（第 43–49 项等）、演示视频、上架截图。
    **此前（2026-10-07，阶段 7 数值收口之后）**：工作分支已合入 main（第 37 节正式回放与 3302 条测试在 owner 的 Mac 上过，见 T28 行）。GitHub 的 macOS runner 仍起不来（B6，
@@ -129,14 +130,14 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
    ① 十二周端到端**已合入 main**（2026-10-07，owner 的 Mac：3309 条测试全过；`Tests/AppCoreTests/Phase7EndToEndTests.swift`，计划 T28 测试清单 6 条）：真实引擎（校准 200）+ 真实结算编排器 + 年龄服务 + `InsightsService` + 场景服务，第 −83…−28 天直接落库、第 −27…0 天逐日「结算 → 补齐 → 场景」。① 两份库各跑一遍、报告 / 快照 / 引擎快照 / 4 周周报 / 全部序列 / 导出逐位相同；② 每天快照档 = 报告显示档、线稿态 = haze 映射，WHOOP 重算只给那个周期追加报告、上屏的档粘住；③ 身体不适事后补标 → `userStateTagsChanged` 从检查点续跑 = 导出再导入新库后的整段重放（逐字节），标签夜输出带 FEELING_UNWELL、HRV 序列标离群；④ 晚登记月经（锚定相位口径，生产仍 `.legacy`）→ `menstrualAnchorChanged` 续跑 = 整段重放；⑤ 跨源 shifted 的红夜：报告仍 likely、急性推送被挡、数据说明有跨源偏了，一致时照推；⑥ 计划器造的单元（被提示、1 分钟后应答）→ 周分析（走动「看起来有帮助」）→ 周报的实验句与分析事件逐项一致。**没覆盖**：事后补标不会改写过去几天已落的报告（R-P7-3：已显示的当日判定固定，修订只来自修正结算与升版），测试只断言引擎与序列。owner 在 Mac 上 `git pull` 后跑 `caffeinate -i tools/mac-close-out.sh --skip-replay`（约 5 分钟），失败行在推回的提交信息里。
    ② lr-inspect 第 13 节「Apple 夜间来源」**已写、待 Mac 测试**（2026-10-07，`AppleNightsSection`：首尾夜之间有主睡眠的夜占比、各通道有值的夜占比、
    RMSSD 样本数中位 / 最少 / < 3 的夜（门槛 = `InsightsConstants.Coverage.minimumAppleHRVSamples`）、心率桶数中位、起床后已同步占比、手表型号与自动检测的换表；
-   有限历史的起点写明没有来源（缺口 ⑤）；只列夜数、比例与样本数；测试 `AppleNightsSectionTests`；实机清单 36–42 的引言与第 36、37 项改指第 13 节）。实验提示的按臂应答率**已合入**（2026-10-07：第 12 节「个人实验」表读最后一份 `experimentAnalysis` 事件的有效性门，InspectCore 加依赖 Experiment；测试 `experimentAttrition`）。
+   有限历史的状态读最近一条 `apple.limitedHistory` 事件（2026-10-08 起，缺口 ⑤）；只列夜数、比例与样本数；测试 `AppleNightsSectionTests`；实机清单 36–42 的引言与第 36、37 项改指第 13 节）。实验提示的按臂应答率**已合入**（2026-10-07：第 12 节「个人实验」表读最后一份 `experimentAnalysis` 事件的有效性门，InspectCore 加依赖 Experiment；测试 `experimentAttrition`）。
    ③ T32 缺口 ② 的后端**已写、待 Mac 测试**（2026-10-07，见 T32 已知缺口 ②；设置页入口随 UI）。T35 尾巴（年龄 `dataNotes` 标来源，形状未定）。
    **UI 设计讨论（2026-10-07 开）**：owner 要求另开一个会话专门和他讨论 UI 设计——云端会话 `session_01K8Z6SS4vxTFgqGYD49JCQ1`（「Longroad UI 设计讨论（与 Roger）」），只讨论与记录、不写代码；决定逐条记在 `docs/superpowers/specs/ui-design-decisions.md`、推到分支 `claude/ui-design-discussion`。接手 UI 实现（阶段 6 T4–T14）前先读那份记录。
    ④ B6：owner 有空时到 GitHub（Roger1of1）Settings → Billing and plans 看 Actions 的花费上限；恢复后 CI 照旧可用。
    ⑤ **非 UI 的技术端已写完（2026-10-07，工作分支 `12f7134` 起），等 owner 的 Mac 验证一次再合入 main**：第 13 节「Apple 夜间来源」、换夜间来源的后端（T32 缺口 ②）、
    Apple 的临时结算与已修正测试（缺口 ⑥）。owner 在 `~/Longroad` 里 `git pull` 后跑 `caffeinate -i tools/mac-close-out.sh --skip-replay --with-app`
    （测试约 5 分钟 + 编 app 与 widget；回放数字不受影响：引擎、Insights、实验室都没改，不必重跑）。绿了以 `merge:` 合入 main；红了按推回的提交信息里的失败行修。
-   剩下的都不是现在能做的：有限历史（缺口 ⑤，要 Xcode 27 的 SDK 符号）、年龄 `dataNotes` 标来源（形状随 UI）、设置页的换来源入口（UI）。B4 已解除（owner 2026-10-07：WHOOP 已许可）。
+   剩下的都不是现在能做的：年龄 `dataNotes` 标来源（形状随 UI）、设置页的换来源入口（UI）。有限历史（缺口 ⑤）2026-10-08 已写，Xcode 27 编的版本才生效（见 0b 之后一段）。B4 已解除（owner 2026-10-07：WHOOP 已许可）。
 
 0b. **owner 定、排在后面的**（2026-10-08）：**WHOOP 总开关**——以防 WHOOP 变卦，留一个彻底关掉 WHOOP 功能的开关（owner：「可以是很后面之后的事」）。
    草案（做之前再与 owner 过一遍）：编译期常量（不做远程开关：要服务器、隐私政策也得改）；关掉的那一版首次启动做一次迁移——夜间来源改 Apple Watch
@@ -147,6 +148,28 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
    同日讨论的：Apple 开发者会员怎么用（TestFlight、Xcode Cloud、上架前的商务项、代码级技术支持与 App Review 预约）、人物动作的草图试验——结论待 owner 定，定了再记。
    **转 UI 设计会话**（2026-10-08 查到）：Apple 第一台折叠屏 iPhone Duo 9/9 发布、10/23 随 iOS 27.1 开卖，内屏 7.6 英寸、展开接近 1.4:1（第三方报道，
    未对 Apple 文档）。同学试稿画布是竖版 1320 × 2868；展开后背景要有足够的横向余量——在同学动笔前把画布与安全区定下来。
+   **同日做的（2026-10-08，工作分支，待 Mac 第六轮；都不改引擎、回放数字不变）**：
+   ① **MetricKit 补耗电**（`09fb0cb`）：适配器从类型化载荷取 CPU / GPU / 前后台时长 / 峰值内存 / 写盘，合进存档的 `longroadEnergy` 一块（Apple 的
+   `jsonRepresentation()` 是带单位的字符串，不解析）；回前台结算、后台刷新、HealthKit 观察者唤醒、首次回填打 MetricKit signpost（`WorkSignpost`）；
+   运行报告加「Energy」与「Work intervals」两张表；隐私政策两处同步措辞（处理器时间与内存，`PrivacyPolicyContent` 与 `docs/privacy-policy.md` 逐字一致）；
+   测试 `MetricKitEnergyTests`、`DiagnosticsReportTests`；实机清单第 50 项。
+   ② **iOS 27「有限历史」（T32 缺口 ⑤，裁定 R-P7-I17）**：`HealthQuerying.earliestAuthorizedDate()`（生产 `HKHealthStore.earliestAuthorizedSampleDate(for:)`，
+   首启授权页的全部读项取最晚的界）套在 `#if compiler(>=6.4)` + `#available(iOS 27.0, macOS 27.0, *)` 里——**Xcode 26 编的版本恒为 nil、一切照旧，升 Xcode 27
+   后自动生效**。`HealthKitSource.appleDaily` 窗起点早于界就不读、抛新的 `HealthSourceError.beforeAuthorizedHistory`（结算按「读不到」落降级，半截的白天
+   不当数）；`appleNights` 只出入睡在「界 + 并段间隙（90 分）」之后的夜（跨界的那一夜不出，「从现在起」授权的人当晚的夜照出）；界的查询出错按完整历史读、锁屏照抛。回填（`BackfillService` 类型注释
+   「有限历史」）：WHOOP 照拉近 90 天，日聚合与四项修订只读窗起点不早于界的（`BackfillPlanner.authorizedTargets`），界之前的行原样留着；界记进进度
+   （`authorizedHistorySince`），变了落一条 `apple.limitedHistory`（reason 是界或 `full`）；**放开后补读一次**（修订跳过过的行让四项修订整体再做；
+   WHOOP 已完成的回填回到第 2 步补日聚合；Apple 夜间来源读过的窗作废、回填从头再来）。诊断报告回填一节、调试页、lr-inspect 第 13 节都写出界。
+   测试：`BackfillAuthorizedHistoryPlannerTests`（Linux 过）、`LimitedHistoryReadTests`、`BackfillLimitedHistoryTests`、`AppleNightsSectionTests`、
+   `DiagnosticsReportTests`（macOS）。实机清单第 41 项改写（要 iOS 27 的手机 + Xcode 27 编的版本）。
+   ③ **iOS 27 的锻炼心率区间**（`HKWorkout.zoneGroupsByType`，阶段 1 Task 0 Step 4 留的口子）：同样的编译器与系统门；Apple 的区间 1–5（`index` 0–4）
+   进 `WorkoutRecord.zoneDurations` 的下标 1–5、下标 0 记 0（规格 8.2 D 的区间号），不是恰好 5 个区间的组按没有（`HealthKitQuerying.appleZoneDurations`，
+   测试 `AppleZoneDurationTests`）；实机清单第 51 项。规格第 4.2 节两行同步。
+   ④ Linux 自查（`tools/linux-check/run.sh`）每次重新求值清单（`--manifest-cache none`）：清单按目录现挑 Ingestion 的纯文件与测试，SwiftPM 的清单缓存
+   只认清单本身，新加的文件之前会被悄悄漏编（只报 unhandled）。
+   ⑤ **给 owner 的操作单** [`docs/xcode27-upgrade-and-energy.md`](xcode27-upgrade-and-energy.md)：先在 Xcode 26.3 上跑完第六轮、合入 main，再升 macOS Tahoe 26.6+
+   与 Xcode 27（Apple 芯片才装得上）、全量跑一遍（两段 iOS 27 代码第一次被编译器编到，有错我修）；真机耗电用 Instruments 的 Power Profiler
+   （不插线录：设置 › 开发者 › Performance Trace）；崩溃、卡顿、耗电的汇总看 Xcode Organizer。**待 owner 定**：最低系统版本留 iOS 26（建议）还是照规格改 iOS 27。
 1. ~~**owner**：推送 Mac 上的全部分支与 SDD 账本~~（2026-09-26 已推：`mac/wt/{main,p7-acute,p7-menstrual,p7-forecast,p7-digest}`、`mac/br/*`；盘点见第 3 条）；在环境设置里放行 `download.swift.org`。
 2. ~~macOS 基线~~（已绿，见 B3）。若放行了 `download.swift.org`：装 Swift 6.2（Linux），试编纯逻辑包，写 SessionStart hook 让之后的云端会话自动装工具链。
 3. 逐个盘点中断车道（第 2 节 7 行），每条写明：做到哪一步、预注册与回放的纪律状态、测试是否绿、接下来做什么。然后按车道顺序接着做，C 车道优先（T11、T12 是风险名单，也挡着 T15、T21）。
@@ -176,7 +199,7 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
    - **下一步（接手的 agent 从这里开始）**：① ~~合入~~（T33a、T36、T35 部分、隐私清单、T33c）。② ~~**T33d**~~（第 26 节，现行点）。②′ ~~**T11 合入**~~（2026-09-26，ModelEngine 2.15.0；第 27 节 T37 第一部分过：两种来源共用 T11 的值）。③ **T38**（旧表 SDNN，按 R-P7-I22 提前）：**预注册已提交**（2026-09-26，车道 I 计划 T38 节：SDNN 只进坡度、离线变体、f × g 六格、目标「与 WHOOP 同档的覆盖」、三条约束、第 29 节 AN 表），实验室代码已写（`SDNNSlopeVariant` / `SDNNSlopeTally`、`DayTrace.lnSDNN` / `relabelsChanged`、`SWCBand.step` 加实验室用的下限参数（生产缺省不变）、预设 `apple-slope` / `apple-slope-holdout`、第 29 节 AN / AN2、`SDNNSlopeTests`），macOS 测试 run #32 绿（`4e41a41`，T38 实验室代码验证过）；回放 run #33（`e5aa46a`）派了但没分到 runner（B6）；**Linux 预览选中 f 0.20 · g 1、留出全过，第二部分已写（ModelEngine 2.16.0，第 2 节车道 I 行）**；恢复后照 B6 的清单补：`--preset apple-slope --output docs/replay-results.md;--preset apple-slope-holdout --output docs/replay-results.md;--associations --preset full --output docs/replay-results.md;--preset holdout --associations --output docs/replay-results.md` → T37 → T35 其余 / T33b 排后。④ 顺序按 **R-P7-I22**（owner 2026-09-26 采纳）：推送精度与检出延迟是产品指标；
      Mac 分支推上来后 T11、T12 与 T26、T20 优先；只影响画面的参数放宽预注册（推送相关的照旧严格）。
    - **T32 与计划的偏差**（有意）：计划写的是新的 `NightlySource` 协议、改 `SettlementCoordinator`；实际做法是 `AppleNightlyReader` 直接实现 `WhoopReading` / `WhoopBackfillReading`，结算协调器、回填、引擎服务一行不改（WHOOP 路径逐位不变的证据最强）。夜间来源按 R-P7-I10 **现算不落盘**（`AppEnvironment.resolveNightSource`）：选过用选的；否则库里最新周期是 `aw-` → Apple Watch、是 WHOOP 的 → WHOOP；库空时看 WHOOP 令牌。
-   - **T32 的已知缺口**（留给后续任务，别当成已做）：① 设置里没有「换夜间来源」的入口；已有 Apple 历史的人再连 WHOOP 不会自动换（R-P7-I10 的有意选择），要等设置入口（随 T35 或单列）。② ~~明确换来源时库里两种周期并存，引擎、年龄、报告都读全部周期——换来源那一夜的 `hardwareChanged` 与按来源过滤还没做~~（2026-10-07 **后端已做、待 Mac 测试**：换来源记成库里的 `nightSourceSwitch` 事件（`VitalsStore.recordNightSourceSwitch`，组合根 `refreshNightSource` 每次重算都调、幂等；生效时刻 = 旧来源最新周期的开始 + 12 h，同一天来回换合成没换）；`VitalsStore.cycles` / `latestCycle` / `sleeps` 按时间线（VitalsCore `NightSourceTimeline`）只留生效来源、段间接上周期，没换过逐位照旧；`HardwareChanges.all` 按来源归段并加上换的时刻；结算只认生效来源的周期；Apple 校准夜从换到 Apple 起重新数；lr-inspect 报告头列出换来源；测试 `NightSourceTimelineTests`（Linux 过）、`NightSourceSwitchStoreTests`、`EngineServiceNightSourceSwitchTests`、`AppleNightAssemblerTests.calibrationRestartsAtSourceSwitch`（Linux 过）。设置页入口仍随 UI）。③ ~~`AppleNightAssembler` 的 `deviceChanges`（换表）还没接进 `FeatureRowBuilder` 的硬件更换~~（2026-10-02 已接：`HardwareChanges.all`（Ingestion）= 设置里登记的 WHOOP 更换 ∪ 库里 Apple 夜合成出的换表时刻；`EngineService`、报告的「换了设备」说明、序列与行为关联都从它取，换表那一行标 `hardwareChanged`；补读到更早的换表照「改了已处理行」全量重放；测试 `EngineServiceAppleDeviceChangeTests`，macOS）。④ UI 仍按 WHOOP 写（「WHOOP 未连接」提示等），T35 / 阶段 6 UI 改。⑤ iOS 27 的「有限历史」`earliestAuthorizedSampleDate` 没接（SDK 26.2 没有这个符号）。⑥ 14:00 临时结算、`corrected` 走的是协调器现有逻辑（Apple 记录的 `updatedAt` = 该夜观测的落库时刻，内容变了才变）——**Apple 测试已补、待 Mac 测试**（2026-10-07，`AppleNightlyReaderTests`：手表没同步完 → 14:00 前等重试、过了临时结算、同步后正式结算覆盖；结算后 Apple 改了那一夜 → 已修正，内容没变的重读不算）。
+   - **T32 的已知缺口**（留给后续任务，别当成已做）：① 设置里没有「换夜间来源」的入口；已有 Apple 历史的人再连 WHOOP 不会自动换（R-P7-I10 的有意选择），要等设置入口（随 T35 或单列）。② ~~明确换来源时库里两种周期并存，引擎、年龄、报告都读全部周期——换来源那一夜的 `hardwareChanged` 与按来源过滤还没做~~（2026-10-07 **后端已做、待 Mac 测试**：换来源记成库里的 `nightSourceSwitch` 事件（`VitalsStore.recordNightSourceSwitch`，组合根 `refreshNightSource` 每次重算都调、幂等；生效时刻 = 旧来源最新周期的开始 + 12 h，同一天来回换合成没换）；`VitalsStore.cycles` / `latestCycle` / `sleeps` 按时间线（VitalsCore `NightSourceTimeline`）只留生效来源、段间接上周期，没换过逐位照旧；`HardwareChanges.all` 按来源归段并加上换的时刻；结算只认生效来源的周期；Apple 校准夜从换到 Apple 起重新数；lr-inspect 报告头列出换来源；测试 `NightSourceTimelineTests`（Linux 过）、`NightSourceSwitchStoreTests`、`EngineServiceNightSourceSwitchTests`、`AppleNightAssemblerTests.calibrationRestartsAtSourceSwitch`（Linux 过）。设置页入口仍随 UI）。③ ~~`AppleNightAssembler` 的 `deviceChanges`（换表）还没接进 `FeatureRowBuilder` 的硬件更换~~（2026-10-02 已接：`HardwareChanges.all`（Ingestion）= 设置里登记的 WHOOP 更换 ∪ 库里 Apple 夜合成出的换表时刻；`EngineService`、报告的「换了设备」说明、序列与行为关联都从它取，换表那一行标 `hardwareChanged`；补读到更早的换表照「改了已处理行」全量重放；测试 `EngineServiceAppleDeviceChangeTests`，macOS）。④ UI 仍按 WHOOP 写（「WHOOP 未连接」提示等），T35 / 阶段 6 UI 改。⑤ ~~iOS 27 的「有限历史」`earliestAuthorizedSampleDate` 没接（SDK 26.2 没有这个符号）~~（2026-10-08 **已写、待 Mac 测试**：编译器与系统双门，Xcode 27 编的版本才生效；见第 5 节 0b 之后一段 ②）。⑥ 14:00 临时结算、`corrected` 走的是协调器现有逻辑（Apple 记录的 `updatedAt` = 该夜观测的落库时刻，内容变了才变）——**Apple 测试已补、待 Mac 测试**（2026-10-07，`AppleNightlyReaderTests`：手表没同步完 → 14:00 前等重试、过了临时结算、同步后正式结算覆盖；结算后 Apple 改了那一夜 → 已修正，内容没变的重读不算）。
    - 已知坑（写测试时）：`#expect(a == 7 * 3_600)` 这种右边是纯整数字面量算式的，宏把两边分开求值，右边按 `Int` 算、与左边的 `Double` 比较恒为假——写成 `7.0 * 3_600`。
    - 已知坑（写测试时）：Swift Testing 的 `#expect` 里不能用键路径当谓词（`allSatisfy(\.x)`、`contains(where: \.x)`），宏展开会报「call can throw」，改成闭包或先算出结果。
    - **T36 / T35 的已知缺口**：没有结算时字幕沿用「等今晨数据」句（没有专门的「第一晚」文案，阶段 6 UI 定）；`FocusSessionService`、`TriggerHub` 里 catch `noSettlement` 的分支成了死代码（无害，留着）；TRAINING 标签与动作 D 的 strain P90 在 Apple 下没有来源（等 T33b 的 `daytimeLoad`）。T35 其余（2026-09-26 盘点）：Insights 的 HRV 质量慢波一条已只对 WHOOP（`52acf10`）；睡眠时长带、动作 C 的睡眠需求已按个人 28 夜中位；实验的饮酒调节项在没有 journal 时本来就不出（按缺失）；场景的「睡眠 RHR + 8」回退本来就读行里的睡眠 RHR，与来源无关（只改了注释）。~~剩下的都要 `FeatureRow` 的新字段~~（2026-10-02 已做：T33b 让 `daytimeLoad` 进 `aw-` 行的 strain 槽，TRAINING、动作 D、实验的 TRAINING 调节项随之拿到 Apple 的负荷；HRV 质量按样本数走 `ReportInputs.hrvSampleCount`——结算时按周期号查当夜 Apple 夜、按库重建时 `ReportHistory.appleHRVSampleCounts`——不加 `FeatureRow` 字段，裁定 R-P7-I25，Insights 1.2.0）；AgeEngine 的 `dataNotes` 标来源（计划草图里的字段，AgeEngine 现在没有这个输出，随 T35 收尾定形状）。
@@ -202,6 +225,8 @@ bash /tmp/push-mac.sh
 - 性别已分的地方：HRV 先验（`FeatureModelSpecs` 的 ln rMSSD 幂律）、女性皮温刻度下限 0.3 °C（`BaselineOptions`）、黄体分层、周期相位协变量（`CovariateBuilder`）、生命表、HUNT VO2 常模、参考 RHR（`AgeParameters`）。
 - **HealthKit 与 app 层**（2026-09-26 调研，行号以 `9dea04c` 为准）：
   - Mac 的工具链是 **Xcode 26.3 + iOS 26.2 SDK**，iOS 27 的符号（`heartRateVariabilityRMSSD`、`zoneGroupsByType`）编不进来（`HealthKitQuerying.swift:466-479` 已有先例）。
+    2026-10-08 起 `zoneGroupsByType` 与 `earliestAuthorizedSampleDate` 都套 `#if compiler(>=6.4)`（Xcode 27 = Swift 6.4）+ `#available(iOS 27.0, macOS 27.0, *)` 写好，
+    升 Xcode 27 后自动编进来；RMSSD 仍按原始标识符运行时探测（与 iOS 27 的公开标识符同一个字符串，不用改）。
   - 夜间 Apple 数据**一项都没读**：`sleepAnalysis` 只用来问「WHOOP 最近 12 小时写过睡眠没有」（`TriggerHub.swift:221-232`），不读分期；呼吸率、腕温、SpO2、HRV 均未读。
   - 结算从 `whoop.recentCycles()` 开始（`SettlementCoordinator.swift:337`），没有周期就停；`SceneService.loadContext` 没有结算就抛 `noSettlement`（`SceneService.swift:293-295`）→ 连只用 Apple 白天数据的位置与姿态也不画。**快速收益**：让场景在没有结算时也能画（审核员没有 WHOOP 时至少看得到东西）。
   - 引导第一步是 WHOOP（`OnboardingFlow.swift:11`），可跳过但跳过后什么都没有；阶段 6 R-P6-20（试用在连好 WHOOP 之后开始）与 Q4（审核备注写明需要 WHOOP + Apple Watch）要随车道 I 重议。

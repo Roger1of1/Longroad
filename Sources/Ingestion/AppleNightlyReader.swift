@@ -11,8 +11,8 @@ import WhoopClient
 ///
 /// - 日常（`recentCycles`）每次重读最近 72 小时：手表晚同步、Apple 事后修订分期都落在最近几夜；给结算的是最新的两个周期，
 ///   与 WHOOP `/v2/cycle?limit=2` 同一形状（进行中的一个 + 刚闭合的上一个）。
-/// - 回填与追赶（`cyclePage` 等、`cycles(start:end:)`）按请求的窗读；同一个窗在本实例里只从 HealthKit 读一次，
-///   同一批的睡眠与恢复页从已合成的结果里取。
+/// - 回填与追赶（`cyclePage` 等、`cycles(start:end:)`）按请求的窗读；同一个窗在本实例里只从 HealthKit 读一次（有限历史放开时作废，
+///   `historyAccessWidened()`），同一批的睡眠与恢复页从已合成的结果里取。
 /// - 没有分页（HealthKit 在本机，没有限流）：每页一次给完，`nextToken` 恒 nil；锻炼恒空（Apple 锻炼用时现查，不落库）。
 /// - WHOOP 专有的请求预算、流量闸与重新授权在 Apple 来源下不接（组合根不传）。
 public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
@@ -79,6 +79,13 @@ public actor AppleNightlyReader: WhoopReading, WhoopBackfillReading {
 
     public func workoutPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<WhoopWorkoutRecord> {
         WhoopPage(records: [], nextToken: nil)
+    }
+
+    /// 有限历史放开（`WhoopBackfillReading.historyAccessWidened()`）：之前读过的窗是按界读的（`HealthKitSource.appleNights` 起点挪到界后），
+    /// 全部作废，回填从头再来时重读 HealthKit。
+    public func historyAccessWidened() async -> Bool {
+        readWindows = []
+        return true
     }
 
     // MARK: - 内部

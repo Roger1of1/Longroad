@@ -25,4 +25,8 @@ public struct HealthKitSummaryAdapter: HealthSummarising {
     public func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
         try await source.vo2MaxSamples(from: from, to: to)
     }
+
+    public func earliestAuthorizedDate() async throws -> Date? {
+        try await source.earliestAuthorizedDate()
+    }
 }

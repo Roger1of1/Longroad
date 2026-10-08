@@ -17,10 +17,12 @@ cp "$ROOT/tools/linux-check/Package.swift.linux" "$CHECK/Package.swift"
 cp "$ROOT/project.yml" "$CHECK/project.yml"
 cp "$ROOT"/tools/linux-check/shims/*.swift "$CHECK/Sources/Ingestion/"
 cd "$CHECK"
-if ! swift build --build-tests > build.log 2>&1; then
+# 清单按目录现挑文件（Package.swift.linux），SwiftPM 的清单缓存只认清单本身的内容：新加的纯文件或测试不会被编进去
+#（只报 unhandled 警告）。所以每次都重新求值清单。
+if ! swift build --build-tests --manifest-cache none > build.log 2>&1; then
     grep -E "error:" build.log | sort -u | head -40
     exit 1
 fi
-swift test --no-parallel --skip-build "$@" > test.log 2>&1 || true
+swift test --no-parallel --skip-build --manifest-cache none "$@" > test.log 2>&1 || true
 grep -E "^✘ Test .* failed after" test.log | sed -E 's/ failed after.*//' | sort -u || true
 tail -1 test.log

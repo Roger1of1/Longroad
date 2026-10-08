@@ -188,9 +188,13 @@ public actor HealthKitSource {
     /// - `daytimeLoad`（车道 I T33b，裁定 R-P7-I24）：窗内手表来源的活动能量总和（千卡）。它是 Apple 夜间读项（只在夜间来源为 Apple Watch
     ///   时申请），WHOOP 用户没有授权、没有来源 → nil、不发查询。
     /// 补充字段的查询出错只让它自己为 nil（记 notice），不让整条记录抛错（裁定 R-P7-G3）；锁屏照抛，整条留到下次。
+    ///
+    /// 有限历史（iOS 27，裁定 R-P7-I17）：窗起点早于本人授权读取的最早时刻 → 不发查询、抛 `HealthSourceError.beforeAuthorizedHistory`。
+    /// 那样的窗读到的是半截（界之后的那一段）或空的，落库就把「不知道」写成了「没有」，回填与修订重读时还会盖掉库里已有的真数据。
     public func appleDaily(
         for cycleID: CycleID, window: Range<Date>, fetchedAt: Date
     ) async throws -> AppleDailyRecord {
+        try await requireAuthorizedHistory(from: window.lowerBound)
         async let stepsTotal = windowTotal(.stepCount, window: window)
         async let standTotal = windowTotal(.appleStandTime, window: window)
         async let speedAverage = windowAverage(.walkingSpeed, window: window)
@@ -531,19 +535,30 @@ public actor HealthKitSource {
     public static let syncProbeWindow: TimeInterval = 6 * 3600
     /// 腕温样本不一定落在主睡眠区间内（手表每夜写一个值），前后各放宽这么久。
     public static let wristTemperatureSlack: TimeInterval = 2 * 3600
+    /// 有限历史（裁定 R-P7-I17）：入睡早于「界 + 这段」的夜不出（`appleNights`）。等于并段间隙（`SleepSessionBuilder.maximumGap`）：
+    /// 界之前结束的样本若在这段之内，本该并进这一夜的主睡眠。
+    public static let authorizedHistoryNightMargin: TimeInterval = SleepSessionBuilder.maximumGap
 
     /// `[from, to)` 内入睡、且在 `now` 之前已经醒来的 Apple 夜（主睡眠、小睡与夜间生理汇总），按入睡时刻升序。
     /// 只读 Apple Watch 自己写的睡眠（WHOOP 与第三方写的不进，全局约束「不混源」）；没有这样的来源返回空数组。
     /// 调用前要先 `refreshSourceCache()`（心率与各夜间量走来源缓存）。
+    ///
+    /// 有限历史（iOS 27，裁定 R-P7-I17）：入睡早于「界 + 并段间隙」（`authorizedHistoryNightMargin`）的夜不出。界之前结束的分期样本读不到，
+    /// 跨界的那一夜只剩后半截（会被当成一夜短觉或一段小睡），入睡在界后间隙之内的夜还可能接着被挡掉的样本；那些是「不知道」。
+    /// 入睡在这之后的夜每个样本都读得到，照出——「从现在起」授权的人当晚的夜就有（回填起点 = max(90 天前, 界)）。
     public func appleNights(from: Date, to: Date, now: Date) async throws -> [AppleNightRecord] {
         let sleepSources = try await querying.sources(forCategory: .sleepAnalysis)
             .filter { SourceAllowlist.classify($0) == .appleWatch }
         guard !sleepSources.isEmpty else { return [] }
+        let earliestOnset = try await authorizedHistoryStart().map {
+            max(from, $0.addingTimeInterval(Self.authorizedHistoryNightMargin))
+        } ?? from
+        guard earliestOnset < to else { return [] }
         let samples = try await querying.sleepStageSamples(
             from: from.addingTimeInterval(-Self.appleNightLookback), to: min(to, now), allowedSources: sleepSources
         )
         let nights = SleepSessionBuilder.nights(from: SleepSessionBuilder.sessions(from: samples))
-            .filter { $0.main.start >= from && $0.main.start < to && $0.main.end <= now }
+            .filter { $0.main.start >= earliestOnset && $0.main.start < to && $0.main.end <= now }
         var records: [AppleNightRecord] = []
         for night in nights {
             records.append(try await appleNight(night, samples: samples, now: now))
@@ -598,6 +613,34 @@ public actor HealthKitSource {
     static func mostCommon(_ values: [String]) -> String? {
         let counts = Dictionary(values.map { ($0, 1) }, uniquingKeysWith: +)
         return counts.keys.sorted().max { (counts[$0] ?? 0) < (counts[$1] ?? 0) }
+    }
+
+    // MARK: - 有限历史（iOS 27，裁定 R-P7-I17）
+
+    /// 本人只授权了「有限历史」时最早能读的时刻（`HealthQuerying.earliestAuthorizedDate()`）；完整历史为 nil。不走来源缓存。
+    /// 查询失败照抛：回填据此分开「放开了」（nil）与「这次没查到」（抛错，沿用上次记下的界，`BackfillService`）。
+    public func earliestAuthorizedDate() async throws -> Date? {
+        try await querying.earliestAuthorizedDate()
+    }
+
+    /// 日聚合与夜读取用的界：锁屏照抛；别的错误记一条 notice、按完整历史读——这是 iOS 27 才有的查询，它出错不能让每一次
+    /// 日聚合与夜都跟着读失败（读法退回接上之前的样子）。
+    private func authorizedHistoryStart() async throws -> Date? {
+        do {
+            return try await querying.earliestAuthorizedDate()
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
+        } catch {
+            logger.notice("查询有限历史的起点失败，按完整历史读：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// 窗起点早于有限历史的界 → 抛 `HealthSourceError.beforeAuthorizedHistory`（见那个 case 的注释）。
+    private func requireAuthorizedHistory(from start: Date) async throws {
+        if let since = try await authorizedHistoryStart(), start < since {
+            throw HealthSourceError.beforeAuthorizedHistory
+        }
     }
 
     // MARK: - 私有

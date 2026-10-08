@@ -53,6 +53,15 @@ public protocol HealthSummarising: Sendable {
     /// `[from, to)` 内 Apple Watch 的逐条 VO2 max 估计（mL/kg/min），按时刻升序（阶段 3 Task 11：年龄引擎的 60 日均值）。
     /// 没有手表来源时空数组；读不到（未授权、缓存未就绪）照抛。
     func vo2MaxSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]
+
+    /// 本人只授权了「有限历史」时最早能读的时刻（iOS 27，裁定 R-P7-I17；`HealthKitSource.earliestAuthorizedDate()`）；完整历史为 nil。
+    /// 查询失败照抛。窗起点早于它的 `appleDaily` 抛 `HealthSourceError.beforeAuthorizedHistory`；回填据它挑目标、记下界并在放开后补读。
+    func earliestAuthorizedDate() async throws -> Date?
+}
+
+/// 有限历史之前就有的替身：完整历史。
+public extension HealthSummarising {
+    func earliestAuthorizedDate() async throws -> Date? { nil }
 }
 
 /// 把四级触发收敛成一次幂等的结算。

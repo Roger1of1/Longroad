@@ -116,12 +116,17 @@ public enum DiagnosticsReportBuilder {
 
     private static func backfill(_ progress: BackfillProgress?) -> [String] {
         guard let progress else { return ["- Not started"] }
+        let beforeAuthorized = progress.dailiesBeforeAuthorizedHistory.map { ", before authorized history \($0)" } ?? ""
         var lines = [
             "- Phase: \(progress.phase.rawValue), runs: \(progress.runs), requests used: \(progress.requestsUsed), "
                 + "failure streak: \(progress.failureStreak), last issue: \(progress.issue?.rawValue ?? "none")",
             "- Daily aggregates: ingested \(progress.dailiesIngested), unavailable \(progress.dailiesUnavailable), "
-                + "failed \(progress.dailiesFailed)",
+                + "failed \(progress.dailiesFailed)" + beforeAuthorized,
         ]
+        // 有限历史（iOS 27，裁定 R-P7-I17）：只到日，不到时刻。
+        if let since = progress.authorizedHistorySince {
+            lines.append("- Health history: limited, readable from \(since.formatted(.iso8601.year().month().day()))")
+        }
         var resources: [(String, BackfillResourceProgress)] = [
             ("sleeps", progress.sleeps), ("recoveries", progress.recoveries), ("cycles", progress.cycles),
         ]

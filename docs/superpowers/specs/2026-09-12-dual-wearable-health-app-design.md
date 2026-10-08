@@ -68,7 +68,7 @@
 | 步速、步长、双支撑时间 | HealthKit，来源 **iPhone**（手机放腰部口袋时产生，每天 10–30 条） | 不是手表数据；需在健康档案里设置身高 |
 | VO2 max | HealthKit `vo2Max`，来源 Apple Watch，且 `HKMetadataKeyVO2MaxTestType` 非第三方写入 | 稀疏观测：仅户外走/跑/徒步 ≥20 分钟、坡度 <5%、GPS 良好时产生；该类型第三方可写，必须按来源过滤 |
 | 日间 RHR（仅急性层旁证） | HealthKit `restingHeartRate`，来源 Apple Watch | Apple 会在当天与前一天内删除并替换早期估计，须用 `HKAnchoredObjectQuery` 处理 `deletedObjects`，次日只取前一天终值（2026-09-24 实现：随日聚合在次日 04:00 定稿后一次性查询，不订阅，见 4.4） |
-| 心率区间 | HealthKit `HKWorkout.zoneGroupsByType`（iOS 27） | 供动作 D 的采纳信号；缺失时回退 WHOOP `workout.score.zone_durations` |
+| 心率区间 | HealthKit `HKWorkout.zoneGroupsByType`（iOS 27） | 供动作 D 的采纳信号；缺失时回退 WHOOP `workout.score.zone_durations`。Apple 的区间 1–5（`HKWorkoutZone.index` 0–4）进下标 1–5、下标 0 记 0，不是恰好 5 个区间的组按缺失（2026-10-08 接上，Xcode 27 编的版本才生效） |
 | 锻炼记录 | HealthKit `workoutType`，来源 Apple Watch | 与 WHOOP 记录做重叠去重（重叠 ≥50% 且起始差 ≤10 分钟视为同一次，保留 Apple 记录） |
 | 步行稳定性 | HealthKit `appleWalkingSteadiness` | 由 iPhone 计算，约 7 天一个样本，只作展示 |
 | 高血压提示事件 | HealthKit `hypertensionEvent` | 二值事件，只加宽年龄区间，不换算 |
@@ -94,7 +94,7 @@
 | 白天负荷（strain 的替代量） | `activeEnergyBurned`，来源 Apple Watch，白天窗内求和（千卡） | 进 `aw-` 行的 strain 槽：协变量第一列（第 5.3 节）、TRAINING 标签、动作 D 的 P90（车道 I T33b，裁定 R-P7-I24，ModelEngine 2.19.0） |
 | 打分态与校准夜 | 由上面几行合成 | 主睡眠 ≥ 3 h 且睡眠 RHR 有值 → SCORED；主睡眠已结束而起床后的心率还没同步 → PENDING（结算等，14:00 截止同 WHOOP）；否则 UNSCORABLE。该来源（或换来源、换表后）的前 4 个打分夜是校准夜（第 5.7 节，R-P7-I15） |
 | 换手表 | 主睡眠区间心率样本的 `productType` | 型号变了（如 Watch7,x → Watch8,x）自动在那一夜标硬件更换（R-P7-I16；WHOOP 做不到自动检测，第 5.7 节） |
-| 有限历史授权 | — | 回填起点 = max(90 天前, 最早可读样本)，落 `apple.limitedHistory`，冷启动照常从第一夜数（R-P7-I17） |
+| 有限历史授权 | `HKHealthStore.earliestAuthorizedSampleDate(for:)`（iOS 27；各读项取最晚的那个） | 回填起点 = max(90 天前, 最早可读样本)，落 `apple.limitedHistory`，冷启动照常从第一夜数（R-P7-I17）。日聚合与四项修订只读窗起点不早于界的，界之前的行原样留着；Apple 夜只出入睡在「界 + 并段间隙」之后的；放开后补读一次（2026-10-08 接上，Xcode 27 编的版本才生效） |
 
 **删除的来源**（双持时）：Apple 腕温（不戴睡永远为空）、Apple SDNN（MAPE 约 29%，LoA ±45 ms，不可作基线）、Apple 日间 RHR（不进入任何基线与年龄换算，仅作急性预警的"只确认不触发"旁证通道）、HealthKit 里 WHOOP 写入的睡眠/RHR/呼吸率/SpO2 副本（一律忽略，从 API 取）。Apple 单持时腕温是皮温通道、SDNN 只进 SWC 带（上表）；日间 RHR 与 WHOOP 副本照旧不用。
 

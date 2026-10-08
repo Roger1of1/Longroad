@@ -30,6 +30,10 @@ public struct BackfillEvent: Sendable, Equatable, Codable {
     public let runs: Int
     public let activeSeconds: Double
     public let elapsedSeconds: Double
+    /// 有限历史（iOS 27，裁定 R-P7-I17）：完成时记着的界（本人授权读取的最早时刻）与第 2 步因它跳过的周期数；完整历史两者都是 nil。
+    /// 这两项加进来之前落的事件没有这两个键，解出 nil。
+    public let authorizedHistorySince: Date?
+    public let appleDailiesBeforeAuthorizedHistory: Int?
 
     /// 从完成那一刻的进度摘出。
     public init(progress: BackfillProgress, completedAt: Date) {
@@ -51,5 +55,7 @@ public struct BackfillEvent: Sendable, Equatable, Codable {
         runs = progress.runs
         activeSeconds = progress.activeSeconds
         elapsedSeconds = completedAt.timeIntervalSince(progress.startedAt)
+        authorizedHistorySince = progress.authorizedHistorySince
+        appleDailiesBeforeAuthorizedHistory = progress.dailiesBeforeAuthorizedHistory
     }
 }
