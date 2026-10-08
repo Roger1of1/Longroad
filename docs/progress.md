@@ -8,7 +8,8 @@
 
 阶段 1–5、4b 全部合入；阶段 6（灰盒 UI）地基 T1–T3 已合入 main，**T4–T14 全部写完、合入工作分支，待 owner 的 Mac 验证**（2026-10-07，云端；见第 2 节表后的阶段 6 一段）。
 **2026-10-08 后端一次补完**（两份审计查到的缺口全做了：感觉打卡与身体不适接进组合根并有灰盒入口、血压进年龄、TRAVEL 相位过渡、R3 落点改写、急性原因
-CLOCK_SHIFT、后台刷新链、详情层读口……，第 5 节第 0 条），与第七轮的 UI 修正一起**待第八轮 Mac 验证**，绿了合入 main。
+CLOCK_SHIFT、后台刷新链、详情层读口……，第 5 节第 0 条）。第八轮：app 编过、UI 测试只剩锁定卡片脚注一处（已改），`swift test` 链接失败
+（推断是增量构建的旧产物，脚本改成链接失败自动清掉重编并带回链接器原话）——**待第九轮 Mac 验证**，绿了合入 main。
 阶段 7（算法与数据，[计划](superpowers/plans/2026-09-25-phase7-algorithms-and-data.md)）与车道 I（只戴 Apple Watch，[计划](superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md)）的
 算法任务**全部做完、合入 main**（2026-10-07）：ModelEngine 2.19.0、ActionEngine 1.2.0、Insights 1.2.0；全部采纳都有预注册、Linux 预览与 macOS 正式回放，
 正式回放与 Linux 预览至今逐数相同。**T28 收口**：终版全量回放第 37 节两组种子硬预算全过（owner 的 Mac 正式确认，与预览逐行相同）、规格附录 A 与实机清单 25–42 已同步、
@@ -174,8 +175,15 @@ T9 场景屏（叠层行、锁定独占、落点卡片、手势）、T10 专注 
    探测编译；其余派了两个静态编译审查逐行对声明——查到一条类型检查超时（会让整个 AppCoreTests 编不过）、三处可选值对整数字面量
    的比较（`#expect` 里走 AnyHashable，值相等也判不等）、一条隐私政策断言、一条 HealthKit 读项计数，都已改。实机清单第 52–54 项。规格 4.2、6.3、
    6.6、7.1、10.3、10.6（app 屏「我的感觉」）、11.5 同步。
-   **第八轮命令**（截图有问题时自动带回，不用手发）：`cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`
-  （引擎与回放数字没变，不跑回放）。**后端到此没有已知的缺口**；剩下的见下面「之后只剩人工」与 0b（WHOOP 一键登录要
+   **第八轮（`b8aa4cd`，`dd9421a`）**：app 与 widget 编过、零警告；UI 测试 24 条只红 1 条——锁定卡片的脚注对比度（两个次要入口换成玻璃按钮
+   之后被点名；第六、七轮深色字按钮同样不过，这张卡上的次要字一律过不了 → 脚注改 `.primary`，只靠字号区分）。新加的 `CheckInTests`（记下 →
+   再打开读得回来 → 标身体不适 → 好些了）与审计 `testCheckIn` 都过，巡览带回「我的感觉」两张截图。`swift test` **链接失败**：所有文件都编过、
+   最后一步链接不过，缺哪个符号的那几行不含 `error:` 没带回来。逐项排查这次的改动没找到会缺符号的写法，推断是增量构建留下了引用旧符号的产物
+  （这次多个公共签名在中间插了带缺省值的参数）。收口脚本改成：链接失败先留下链接器的原话，再 `swift package clean` 重编一次，两次结果都写进
+   提交信息。另把这一轮在 Mac 上没跑成的新单元测试能在 Linux 上跑的又跑了一遍（`CheckInModelTests` 3 条）。GitHub 的 macOS runner 仍不可用
+  （run #54 六秒即失败、没有日志）。
+   **第九轮命令**（截图有问题时自动带回，不用手发）：`cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`
+  （引擎与回放数字没变，不跑回放；链接失败时脚本自己清掉重编一次，多几分钟）。**后端到此没有已知的缺口**；剩下的见下面「之后只剩人工」与 0b（WHOOP 一键登录要
    WHOOP 答 PKCE / 中转、WHOOP 总开关排在后面、跨源偏移提示要不要、年龄 `dataNotes` 的形状随 UI）。
    云端接着按推回的提交信息修编译错误与失败（再跑一轮），全绿后 `merge:` 合入 main。之后只剩人工：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）、隐私政策托管并填
    `AppCoreConstants.Links.privacyPolicy`、App Store Connect（`docs/app-store-submission.md`）、实机清单（第 43–49 项等）、演示视频、上架截图。

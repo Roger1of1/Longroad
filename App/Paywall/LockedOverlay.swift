@@ -70,7 +70,12 @@ struct LockedOverlay: View {
                     settingsButton
                 }
             }
-            FootnoteText("locked.dataNote")
+            // 脚注用 `.primary`、只靠字号区分（Mac 第八轮：两个次要入口换成玻璃按钮之后，次要灰的脚注在这张卡上对比度审计不过——
+            // 第六、七轮的深色字按钮同样不过；叠在场景上的卡片的字一律 `.primary`，见 `ChromeColors`）。
+            Text("locked.dataNote")
+                .font(.footnote)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(ChromeMetrics.screenPadding)
         .frame(maxWidth: .infinity, alignment: .leading)

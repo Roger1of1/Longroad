@@ -2,6 +2,7 @@
 # 阶段 7 收口在 owner 自己的 Mac 上跑一遍（GitHub 的 macOS runner 起不来时的替代，docs/progress.md B6）：
 #   1. 拉工作分支；2. swift test --no-parallel（快速套件）；3. 终版全量回放 --final 四段（第 37 / 37h / 37a / 37ah 节）；
 #   4. 把回放写回的 docs/replay-results.md 提交、推回工作分支，测试摘要写在提交信息里。云端会话接着拼节、与 Linux 预览逐数比、合入 main。
+#   swift test 链接失败时先留下链接器的原话，再清掉构建产物重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
 #
 # 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--ui-tests] [--skip-tests] [--skip-replay]
 #   --with-app     另编 app 与 widget（要 brew 装 xcodegen；与 CI 的 test-and-app 同一步）；警告条数也写进提交信息（阶段 6 要求零警告）
@@ -59,12 +60,33 @@ echo "== ${HEAD_SHA}，${MAC_INFO}"
 
 TEST_SUMMARY="没跑测试"
 TEST_FAILURES=""
+LINK_DETAILS=""
+LINK_RETRY=""
+LINK_PATTERN='link command failed|Undefined symbols|duplicate symbol'
 if [ "${RUN_TESTS}" = 1 ]; then
   echo "== swift test --no-parallel（日志 ${LOG_DIR}/test.log）"
   set +e
   swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
   TEST_STATUS=${PIPESTATUS[0]}
   set -e
+  # 链接失败（第八轮只带回了「link command failed」，缺哪个符号的那几行不含 error: 没带回来）：先留下链接器的原话，再清掉构建产物
+  # 重编一次——公共签名中间插了带缺省值的参数时，增量构建可能留下引用旧符号的产物，清干净就好；清干净还不过就是真的缺符号，原话在提交信息里。
+  if [ "${TEST_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/test.log"; then
+    LINK_DETAILS=$( (grep -nE -A8 'Undefined symbols|duplicate symbol|ld: |linker command failed' "${LOG_DIR}/test.log" || true) | head -80)
+    echo "== 链接失败：清掉构建产物重编一次（日志 ${LOG_DIR}/test-clean.log）"
+    mv "${LOG_DIR}/test.log" "${LOG_DIR}/test-incremental.log"
+    swift package clean
+    set +e
+    swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
+    TEST_STATUS=${PIPESTATUS[0]}
+    set -e
+    if [ "${TEST_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/test.log"; then
+      LINK_RETRY="清掉构建产物重编之后仍链接失败（下面是重编那一次链接器的原话）"
+      LINK_DETAILS=$( (grep -nE -A8 'Undefined symbols|duplicate symbol|ld: |linker command failed' "${LOG_DIR}/test.log" || true) | head -80)
+    else
+      LINK_RETRY="增量构建链接失败，清掉构建产物重编之后链接通过（下面是增量那一次链接器的原话）"
+    fi
+  fi
   TEST_SUMMARY=$(grep -E 'Test run with' "${LOG_DIR}/test.log" | tail -1 || true)
   [ -n "${TEST_SUMMARY}" ] || TEST_SUMMARY="swift test 退出码 ${TEST_STATUS}（没找到 Test run 摘要行，可能没编过）"
   if [ "${TEST_STATUS}" != 0 ]; then
@@ -147,6 +169,7 @@ echo "测试：${TEST_SUMMARY}"
 [ -z "${APP_SUMMARY}" ] || echo "app：${APP_SUMMARY}"
 [ -z "${UI_SUMMARY}" ] || echo "UI 测试：${UI_SUMMARY}"
 [ -z "${TEST_FAILURES}" ] || { echo "失败的行（前 60）："; echo "${TEST_FAILURES}"; }
+[ -z "${LINK_RETRY}" ] || { echo "${LINK_RETRY}："; echo "${LINK_DETAILS}"; }
 
 MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
 {
@@ -164,6 +187,11 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo
     echo "失败的行（前 60）："
     echo "${TEST_FAILURES}"
+  fi
+  if [ -n "${LINK_RETRY}" ]; then
+    echo
+    echo "${LINK_RETRY}："
+    echo "${LINK_DETAILS}"
   fi
   if [ -n "${APP_ERRORS:-}" ]; then
     echo
