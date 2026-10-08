@@ -28,6 +28,8 @@ public struct MetricKitPayloadSummary: Sendable, Equatable {
     public var backgroundExits: [String: Int] = [:]
     /// `applicationResponsivenessMetrics.histogrammedAppHangTime` 各桶次数之和。
     public var hangHistogramCount = 0
+    /// 耗电相关的量（`MetricKitEnergy`；指标载荷才有，旧载荷与诊断载荷为 nil）。
+    public var energy: MetricKitEnergy?
 
     public init(kind: MetricKitPayloadKind, receivedOn: String, appVersion: String?, appBuild: String?) {
         self.kind = kind

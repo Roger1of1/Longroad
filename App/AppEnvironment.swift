@@ -435,7 +435,9 @@ final class AppEnvironment {
         await requestProfileAdditionsOnce()
         scheduleDeferredStartupWork()
         await refreshWhoopState()
+        let signpost = WorkSignpost.begin("foregroundSettle")
         await hub?.appBecameActive()
+        signpost.end()
         sceneRevision += 1
         startBackfill()
     }
@@ -459,7 +461,10 @@ final class AppEnvironment {
             await BackgroundRefreshRunner.submitNext(scheduler: backgroundScheduler, store: store, now: now, calendar: calendar)
             return false
         }
-        return await backgroundRefresh.run()
+        let signpost = WorkSignpost.begin("backgroundRefresh")
+        let succeeded = await backgroundRefresh.run()
+        signpost.end()
+        return succeeded
     }
 
     /// 专注 intent 的冷启动准备（`FocusIntentHandler` → `FocusIntentExecution`：组件按钮、Live Activity、快捷指令）：intent 在 app
@@ -720,6 +725,8 @@ final class AppEnvironment {
     /// 档案或 HealthKit 还没就绪（首启引导中刚连上 WHOOP）时没有中枢、也没有引擎（两者在 `apply` 里一起建、一起清）：直接跑，
     /// WHOOP 一步照拉，做到需要 HealthKit 或引擎的那一步停下，就绪之后的触发接着做。并发进来的由回填服务合并成一次。
     func continueBackfill() async {
+        let signpost = WorkSignpost.begin("backfill")
+        defer { signpost.end() }
         let result: BackfillRunResult?
         if let hub {
             result = await hub.continueBackfill()
@@ -879,7 +886,9 @@ final class AppEnvironment {
     }
 
     private func healthObserverFired(_ identifier: String) async {
+        let signpost = WorkSignpost.begin("healthObserver")
         await hub?.healthObserverFired(identifier: identifier)
+        signpost.end()
     }
 
     /// 首屏之后的一次性工作：后台刷新提交（14 天睡眠 fetch + submit），以及——只在没有记录本人选择时（这版之前走完的引导）——

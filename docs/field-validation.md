@@ -649,3 +649,12 @@ T34 读健康 app「周期跟踪 → 因素」里记的避孕、妊娠、哺乳�
 - 设置 › 连接 › Night Data 从 WHOOP 换到 Apple Watch：先弹确认；确认后第二天起场景按 Apple 的夜，`lr-inspect` 报告头有「换夜间来源」一行（与第 42 项合并）：□ 是
 - 画面与专注 › 身体年龄关掉：点小人不再出年龄行、体型不变，日报 / 周报不提身体年龄；再打开历史都在：□ 是
 
+
+## 50. MetricKit 耗电量（阶段 6 收口，owner 2026-10-08「崩溃和耗电」）
+
+系统每天至多交来一份指标载荷，只在真机（TestFlight 或 Xcode 装的版本）上有；装上后正常用一两天再看。
+
+- 设置 › 数据 › 运行报告里，MetricKit 一节有「Energy (from metric payloads)」表：每天一行 CPU、GPU、前后台时长、峰值内存、写盘：□ 是
+- 「Work intervals」表里有本 app 的重活计时（`foregroundSettle`、`backgroundRefresh`、`healthObserver`、`backfill`）的次数与 CPU 时间：□ 是
+- 量级记一笔（只记数，不记健康数据）：一天 CPU ____、后台时长 ____、峰值内存 ____；哪段重活 CPU 最多 ____
+- 与 Instruments 的 Power Profiler（手机上 设置 › 开发者 › Performance Trace，不插线录一段）对一次：结论一致：□ 是

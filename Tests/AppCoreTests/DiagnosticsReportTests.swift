@@ -120,7 +120,11 @@ struct DiagnosticsReportTests {
        "backgroundExitData":{"cumulativeNormalAppExitCount":9,"cumulativeBackgroundTaskAssertionTimeoutExitCount":2,"cumulativeSuspendedWithLockedFileExitCount":1}},
      "applicationResponsivenessMetrics":{"histogrammedAppHangTime":{"histogramNumBuckets":2,
        "histogramValue":{"0":{"bucketCount":5,"bucketStart":"0 ms","bucketEnd":"100 ms"},"1":{"bucketCount":2,"bucketStart":"100 ms","bucketEnd":"400 ms"}}}},
-     "cpuMetrics":{"cumulativeCPUTime":"52.3 sec"}}
+     "cpuMetrics":{"cumulativeCPUTime":"52.3 sec"},
+     "longroadEnergy":{"cpuSeconds":52.3,"gpuSeconds":12,"foregroundSeconds":1800,"backgroundSeconds":95.5,
+       "peakMemoryMegabytes":182.4,"logicalWritesMegabytes":12.6,
+       "signposts":[{"name":"foregroundSettle","count":6,"cpuSeconds":3.2},{"name":"backgroundRefresh","count":2},
+         {"name":"/Users/someone/secret path","count":1,"cpuSeconds":9}]}}
     """#.utf8)
 
     private func report(archive: DiagnosticsArchive?, defaults: SharedDefaults) async throws -> String {
@@ -219,6 +223,11 @@ struct DiagnosticsReportTests {
         #expect(text.contains("MetricKit (latest 2 of 2 stored)"))
         #expect(text.contains("| 2026-09-24 | diagnostic | 1.0 42 | 1 (exc 1; sig 11) | 1 | 0 | 0 | 0 | 0 / 0 | 0 |"))
         #expect(text.contains("| 2026-09-23 | metric | 1.0 42 | 0 | 0 | 0 | 0 | 0 | 1 / 3 | 7 |"))
+        #expect(text.contains("Energy (from metric payloads):"))
+        #expect(text.contains("| 2026-09-23 | 52 s | 12 s | 30.0 min | 96 s | 182 MB | 13 MB |"))
+        #expect(text.contains("| backgroundRefresh | 2 | - |"))
+        #expect(text.contains("| foregroundSettle | 6 | 3.2 s |"))
+        #expect(!text.contains("secret path"), "名字不像代码标识的 signpost 丢掉")
         #expect(text.contains("- Device: iPhone18,1, iOS 26.0"))
         #expect(text.contains("ModelEngine \(ModelEngine.version)"))
         #expect(text.contains("| heartRate | com.apple.health.(device) | appleWatch | yes | Watch7,5 | Watch | 3 |"))
