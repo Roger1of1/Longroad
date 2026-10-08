@@ -58,6 +58,7 @@ enum AccessibilityID {
         static let ageLine = "scene.ageLine"
         static let bottomLinks = "scene.bottomLinks"
         static let canvas = "scene.canvas"
+        static let checkInLink = "scene.checkInLink"
         static let chromeLine = "scene.chromeLine"
         static let landingCard = "scene.landingCard"
         static let landingDismiss = "scene.landingDismiss"
@@ -66,6 +67,21 @@ enum AccessibilityID {
         static let settingsButton = "scene.settingsButton"
         static let setupPrompt = "scene.setupPrompt"
         static let trialEndingSoon = "scene.trialEndingSoon"
+    }
+
+    /// 「我的感觉」（2026-10-08）。
+    enum CheckIn {
+        static let sheet = "checkIn.sheet"
+        static let close = "checkIn.close"
+        static let save = "checkIn.saveButton"
+        /// 今天最后一条打卡的那一行（记下后再打开才有）。
+        static let latest = "checkIn.latest"
+        /// 感觉与精力的五档（后缀 `.1`…`.5`）。
+        static let feel = "checkIn.feelOption"
+        static let energy = "checkIn.energyOption"
+        static let unwellBegin = "checkIn.unwellBegin"
+        static let unwellBetter = "checkIn.unwellBetter"
+        static let unwellRemove = "checkIn.unwellRemove"
     }
 
     enum Focus {

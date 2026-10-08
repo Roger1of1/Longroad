@@ -25,6 +25,8 @@ struct SceneScreenContent: View {
     let environment: AppEnvironment
     @State private var model: SceneScreenModel
     @State private var showsSettings = false
+    /// 「我的感觉」（底部入口；2026-10-08）。
+    @State private var showsCheckIn = false
     /// 打开设置时直达的子页（叠层行「需要本人处理」的胶囊）；左上设置按钮打开首页（nil）。
     @State private var settingsRoute: SettingsRoute?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -67,6 +69,9 @@ struct SceneScreenContent: View {
         }
         .sheet(isPresented: $showsSettings) {
             SettingsScreen(route: settingsRoute)
+        }
+        .sheet(isPresented: $showsCheckIn) {
+            CheckInSheet(port: environment)
         }
         .task {
             await model.load()
@@ -154,11 +159,13 @@ struct SceneScreenContent: View {
     }
 
     #if DEBUG
-    /// `-DVScreen` 直达（`DebugLaunchScreen`）：设置页直接弹出；专注中 / 结束弹层经会话的公开入口真开（并结束）一场读书。
+    /// `-DVScreen` 直达（`DebugLaunchScreen`）：设置页、「我的感觉」直接弹出；专注中 / 结束弹层经会话的公开入口真开（并结束）一场读书。
     private func runDebugLaunch() async {
         switch DebugLaunchScreen.current {
         case let screen? where screen.opensSettings:
             showsSettings = true
+        case .checkIn:
+            showsCheckIn = true
         case .focus:
             if !model.isSessionActive { await model.start(.reading) }
         case .sessionEnd:
@@ -218,7 +225,7 @@ struct SceneScreenContent: View {
                     )
                 }
                 if model.showsBottomLinks {
-                    BottomLinks(showsWhoop: model.showsWhoopLink)
+                    BottomLinks(showsWhoop: model.showsWhoopLink, onCheckIn: { showsCheckIn = true })
                 }
             }
             .padding(.horizontal, ChromeMetrics.screenPadding)

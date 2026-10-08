@@ -7,7 +7,8 @@ import Foundation
 public struct SettlementEvent: Sendable, Equatable, Codable {
     /// `SettlementTrigger.rawValue`。
     public let trigger: String
-    /// "settled" / "provisional" / "corrected"；首次启动回填之后的重结算是 "rebuilt"（触发源 "backfill"）。
+    /// "settled" / "provisional" / "corrected"；首次启动回填之后的重结算是 "rebuilt"（触发源 "backfill"）；来源事后重算、微生命差
+    /// 不到 0.5 的是 "rescored"（规格 6.6，`SettlementCoordinator.correctionOutcome`）。
     public let outcome: String
 
     public init(trigger: String, outcome: String) {

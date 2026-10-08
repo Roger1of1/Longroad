@@ -29,4 +29,12 @@ public struct HealthKitSummaryAdapter: HealthSummarising {
     public func earliestAuthorizedDate() async throws -> Date? {
         try await source.earliestAuthorizedDate()
     }
+
+    public func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+        try await source.systolicBloodPressureSamples(from: from, to: to)
+    }
+
+    public func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
+        try await source.hypertensionEventDates(from: from, to: to)
+    }
 }

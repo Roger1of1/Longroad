@@ -1,7 +1,8 @@
 import Foundation
 
 /// 已推送的急性通知被改写为「短暂扰动，已恢复」（规格 7.1 R3：R2 推送后第 3–4 夜全部通道回到带内，该簇改标 TRANSIENT_IMMUNE，
-/// 通知历史改写）。`notificationRevised` 事件的 detail（`CanonicalJSON`）。不推送；文案与呈现属 UI 阶段。
+/// 通知历史改写）。`notificationRevised` 事件的 detail（`CanonicalJSON`）。不推送；点开那条通知时落点卡片显示改写后的一版
+///（`NotificationLandingResolver`，文案 `NotificationCopy.renderRevision`）。
 public struct NotificationRevision: Sendable, Equatable, Codable {
     /// 被改写的那条急性通知（`NotificationRecord.id`）。
     public let notificationID: String

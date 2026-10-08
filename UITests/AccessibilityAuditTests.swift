@@ -5,7 +5,8 @@ import XCTest
 ///
 /// 不算问题的只有下面几类，都是量不准或不归我们排版的（第三轮 Mac 结果逐条核过，`docs/progress.md`）：
 /// - **对比度**：占位美术（场景画布 `Scene.canvas`、引导示例场景 `Onboarding.tourExample`，同一个渲染器）；没有元素的（指不到是谁，
-///   改不了）；不全在可量区域里的元素——屏幕底部 `bottomUnmeasurable` 以内是 iOS 26 滚动边缘的渐隐与 Home 指示条，像素被压淡。
+///   改不了）；不全在可量区域里的元素——屏幕底部 `bottomUnmeasurable` 以内是 iOS 26 滚动边缘的渐隐与 Home 指示条，像素被压淡；
+///   不可用（灰掉）的控件——WCAG 1.4.3 对不可用的界面组件不作要求，系统按惯例把它画淡（「我的感觉」没选感觉时的「记下」，2026-10-08）。
 /// - **Dynamic Type**：整项不跑。它对系统默认字体样式有已知误报（导航栏按钮、列表段头、`LabeledContent` 都报「部分不支持」）；
 ///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX3 与
 ///   实机第 46 项（AX5 全程）核对。
@@ -63,6 +64,12 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "methods"), anchor: AccessibilityID.Methods.screen)
     }
 
+    /// 「我的感觉」（2026-10-08；整页弹层，与设置同一种表单）。
+    @MainActor
+    func testCheckIn() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "checkIn"), anchor: AccessibilityID.CheckIn.sheet)
+    }
+
     // MARK: - 私有
 
     /// 对比度豁免的两个元素（占位美术）。
@@ -76,7 +83,7 @@ final class AccessibilityAuditTests: XCTestCase {
         switch issue.auditType {
         case .contrast:
             guard let element = issue.element else { return true }
-            return placeholderArt.contains(element.identifier) || !measurable.contains(element.frame)
+            return placeholderArt.contains(element.identifier) || !measurable.contains(element.frame) || !element.isEnabled
         case .textClipped:
             return issue.detailedDescription.contains("UILabel")
         default:

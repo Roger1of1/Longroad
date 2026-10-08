@@ -42,8 +42,8 @@ public enum PrivacyPolicyContent {
                 zhHans: "经你允许，Longroad 从 Apple 健康读取：生日、生理性别与轮椅使用；睡眠；心率、静息心率、步行心率与心率恢复；步数、轮椅推动次数、站立时间与步行速度；VO2 max 估计值；锻炼记录及其详情（如运动强度、天气）；以及你在「周期跟踪」里记的经期。"
             ),
             LocalizedCopy(
-                en: "If Apple Watch is your source for nightly data, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. If your profile in Health is female, it also reads the contraception, pregnancy and lactation you log in Cycle Tracking, only to understand your cycle.",
-                zhHans: "如果夜间数据来自 Apple Watch，还读取心率变异性、呼吸率、血氧、腕温、活动能量与体能消耗。如果健康 app 里的档案是女性，还读取你在「周期跟踪」里记的避孕、妊娠与哺乳，只用来理解你的周期。"
+                en: "If Apple Watch is your source for nightly data, it also reads heart rate variability, respiratory rate, blood oxygen, wrist temperature, active energy and physical effort. If your profile in Health is female, it also reads the contraception, pregnancy and lactation you log in Cycle Tracking, only to understand your cycle. It also reads blood pressure readings from a cuff and Apple Watch blood pressure notifications, used only for your body age.",
+                zhHans: "如果夜间数据来自 Apple Watch，还读取心率变异性、呼吸率、血氧、腕温、活动能量与体能消耗。如果健康 app 里的档案是女性，还读取你在「周期跟踪」里记的避孕、妊娠与哺乳，只用来理解你的周期。另外读取血压计测的血压与 Apple Watch 的血压提示，只用于身体年龄。"
             ),
             LocalizedCopy(
                 en: "Longroad only reads from Apple Health and never writes to it. Health data is used only to draw your scene, energy forecast and trends on this iPhone, and never for advertising or marketing. You can turn off any of these permissions at any time in the Health app under Sharing, then Apps.",
@@ -74,8 +74,8 @@ public enum PrivacyPolicyContent {
         ]),
         PrivacyPolicySection(topic: .disconnectingWhoop, title: LocalizedCopy(en: "Disconnecting WHOOP", zhHans: "断开 WHOOP"), paragraphs: [
             LocalizedCopy(
-                en: "When you disconnect WHOOP in Settings, the app asks WHOOP to revoke its access to your WHOOP account and deletes the WHOOP credentials from your iPhone. You can keep the WHOOP history already on your iPhone, or choose to delete it together with everything the app calculated from it. Your focus sessions and personal experiment records stay.",
-                zhHans: "在设置里断开 WHOOP 时，app 会请 WHOOP 撤销它对你 WHOOP 账户的访问，并删除 iPhone 上的 WHOOP 凭据。已经在 iPhone 上的 WHOOP 历史可以保留，也可以连同 app 由它算出的一切一起删除。你的专注会话与个人实验记录都会保留。"
+                en: "When you disconnect WHOOP in Settings, the app asks WHOOP to revoke its access to your WHOOP account and deletes the WHOOP credentials from your iPhone. You can keep the WHOOP history already on your iPhone, or choose to delete it together with everything the app calculated from it. Your focus sessions, personal experiment records and what you entered under How I Feel (check-ins and unwell marks) stay.",
+                zhHans: "在设置里断开 WHOOP 时，app 会请 WHOOP 撤销它对你 WHOOP 账户的访问，并删除 iPhone 上的 WHOOP 凭据。已经在 iPhone 上的 WHOOP 历史可以保留，也可以连同 app 由它算出的一切一起删除。你的专注会话、个人实验记录与你在「我的感觉」里记下的（打卡与身体不适）都会保留。"
             ),
         ]),
         PrivacyPolicySection(topic: .storage, title: LocalizedCopy(en: "Where Your Data Is Kept", zhHans: "数据存在哪里"), paragraphs: [

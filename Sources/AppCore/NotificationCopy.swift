@@ -19,6 +19,16 @@ public enum NotificationCopy {
         }
     }
 
+    /// 「建议测血压」（规格 6.3：Apple Watch 给过血压提示时触发一次）的标题与正文。不点病名、不下判断（健康框架）。
+    public static func bloodPressurePrompt(language: CopyLanguage) -> (title: String, body: String) {
+        (BloodPressure.title.text(language), BloodPressure.body.text(language))
+    }
+
+    /// R3 改写过的急性通知（`NotificationRevision`）点开时的标题与正文：`label` 是改标（目前只有 TRANSIENT_IMMUNE），按 `labelName` 说原因。
+    public static func renderRevision(label: String, language: CopyLanguage) -> (title: String, body: String) {
+        (Acute.revisedTitle.text(language), Acute.revisedBody.text(language, ["cause": labelName(label).text(language)]))
+    }
+
     /// 全部句子与名字（目录测试逐条核对两种语言齐全、占位符配对、禁用词、数字只来自占位符）；含「有用 / 无关」两个通知动作的标题。
     public static var catalog: [CopyEntry] {
         var entries: [CopyEntry] = [
@@ -29,6 +39,8 @@ public enum NotificationCopy {
             CopyEntry("notification.acute.commonCause", Acute.commonCause),
             CopyEntry("notification.acute.everydayReasons", Acute.everydayReasons),
             CopyEntry("notification.acute.oneThing", Acute.oneThing),
+            CopyEntry("notification.acute.revisedTitle", Acute.revisedTitle),
+            CopyEntry("notification.acute.revisedBody", Acute.revisedBody),
             CopyEntry("notification.weekly.actionTitle", Weekly.actionTitle),
             CopyEntry("notification.weekly.fallbackAction", Weekly.fallbackAction),
             CopyEntry("notification.weekly.title", Weekly.title),
@@ -39,6 +51,8 @@ public enum NotificationCopy {
             CopyEntry("notification.weekly.hrvEveryday", Weekly.hrvEveryday),
             CopyEntry("notification.weekly.covariate", Weekly.covariate),
             CopyEntry("notification.weekly.oneThing", Weekly.oneThing),
+            CopyEntry("notification.bloodPressure.title", BloodPressure.title),
+            CopyEntry("notification.bloodPressure.body", BloodPressure.body),
             CopyEntry("notification.feedback.useful", AppCoreConstants.Notification.usefulActionTitle),
             CopyEntry("notification.feedback.irrelevant", AppCoreConstants.Notification.irrelevantActionTitle),
         ]
@@ -73,6 +87,23 @@ public enum NotificationCopy {
         )
         /// 四要素之四「一件事」（规格 7.4）：急性日只留 D / E（规格 8.1），字幕行不写（R-A4），这里说一次。
         static let oneThing = LocalizedCopy(en: "Take it easy today and rest well.", zhHans: "今天放轻松，好好休息。")
+        /// R3 改写（规格 7.1：推送后第 3–4 夜全部通道回到带内，该簇改标 TRANSIENT_IMMUNE，通知历史改写为「短暂扰动，已恢复」）：
+        /// 点开已改写的急性通知时落点卡片的标题与正文（不另推送，`renderRevision`）。占位：定稿随 UI。
+        static let revisedTitle = LocalizedCopy(en: "Update: a brief disturbance, now settled", zhHans: "更新：短暂扰动，已恢复")
+        static let revisedBody = LocalizedCopy(
+            en: "Your sleeping resting heart rate came back into your usual range within a few nights, which looks like {cause}. "
+                + "The earlier alert no longer applies.",
+            zhHans: "睡眠静息心率几晚之内就回到了你平常的范围，看起来是{cause}。之前的提醒不再适用。"
+        )
+    }
+
+    /// 「建议测血压」（规格 6.3）。占位：定稿随 UI。
+    enum BloodPressure {
+        static let title = LocalizedCopy(en: "Consider checking your blood pressure", zhHans: "可以量一次血压")
+        static let body = LocalizedCopy(
+            en: "Your Apple Watch gave a blood pressure notification. When you have a moment, take a reading with a blood pressure cuff.",
+            zhHans: "你的 Apple Watch 给过一次血压提示。方便的时候，用血压计量一次。"
+        )
     }
 
     enum Weekly {

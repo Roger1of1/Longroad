@@ -170,6 +170,12 @@ final class AppEnvironment {
     @ObservationIgnored let weeklyJobs: WeeklyJobRunner
     /// 此刻这一代的数据产品服务（阶段 7 Task 24）：周报的周任务只建一次，从这里取随档案重建的服务。
     @ObservationIgnored let insightsSlot: InsightsServiceSlot
+    /// 「我的感觉」的两个服务（2026-10-08：感觉打卡裁定 R-P7-40、身体不适裁定 R-P7-25；后端早就写好、之前组合根没建）：只建一次、
+    /// 不依赖档案（`CheckInPort`）。打卡的精力与自评同一个预报标签落点；准备度解释按此刻这一代的数据产品服务重给。
+    @ObservationIgnored let feelCheckIns: FeelCheckInService
+    @ObservationIgnored let userStateTags: UserStateTagService
+    /// 标签改了之后经此刻这一代的触发中枢让引擎续跑（`UserStateTagChangeRelay`）。
+    @ObservationIgnored let userStateTagChanges: UserStateTagChangeRelay
     /// 检测器通知的协调器（阶段 4 Task 12）：随引擎服务重建；档案缺失时 nil。
     @ObservationIgnored private(set) var notificationCoordinator: NotificationCoordinator?
     /// 急性红色的日上限（规格 7.4 ≤ 1 条 / 日）：只建一次，计数在 App Group。
@@ -279,6 +285,8 @@ final class AppEnvironment {
                 // 阶段 7 Task 25：行为关联（上一周）；Task 24：周报 v2（上一周；排在实验周分析与行为关联之后，上一周的实验结论与关联已算好）。
                 BehaviorAssociationJob(insights: { insightsSlot.current }, calendar: calendar),
                 WeeklyDigestJob(insights: { insightsSlot.current }, calendar: calendar),
+                // 2026-10-08：感觉打卡的一致率（裁定 R-P7-40：≥ 60 条后每 4 周一份，只记录）。
+                FeelAgreementJob(store: store, now: now),
             ]
         )
         // 阶段 5 收尾（R-P5-B16）：数据删除的墓碑与写入栅栏先建——场景服务（不经闸的会话写入）与数据删除服务共用这一个栅栏。
@@ -319,6 +327,13 @@ final class AppEnvironment {
             language: AppLanguage.current
         )
         self.focus = focus
+        feelCheckIns = FeelCheckInService(
+            store: store, labels: ForecastLabelRecorder(store: store, inputs: { await scene.currentForecastInputs() }),
+            calendar: calendar, insightsProvider: { insightsSlot.current }
+        )
+        let tagChanges = UserStateTagChangeRelay()
+        userStateTagChanges = tagChanges
+        userStateTags = UserStateTagService(store: store, calendar: calendar, now: now, onChange: { tagChanges.fire() })
         // 阶段 5 B 线：权益与数据删除只建一次；闸的准入 = 没有删除在做且权益放行（类型注释「阶段 5」）。
         let gate = PipelineGate()
         pipelineGate = gate
@@ -346,6 +361,14 @@ final class AppEnvironment {
         }
         // 本机维护（备份与 journal 导入，R-P5-B15）只认删除、不认权益：锁定时照导入、照重放（不产出呈现，解锁时引擎状态已对）。
         gate.installLocalMaintenanceAdmission { !erasure.isPending }
+        // 全部存储属性都有了：「身体不适」标签改了 → 经此刻这一代的触发中枢让引擎续跑。
+        tagChanges.install { [weak self] in await self?.userStateTagsChanged() }
+    }
+
+    /// 「身体不适」标签改了之后（`UserStateTagChangeRelay`）：经此刻这一代的触发中枢（代际闸、准入照常）让引擎推进到最新已结算的周期。
+    /// 档案缺失（没有中枢）时什么也不做，等下一次结算。
+    func userStateTagsChanged() async {
+        await hub?.userStateTagsChanged()
     }
 
     /// 生产组合。App Group 容器拿不到（entitlement 缺失或标识符配错）直接抛错，不退回无保护路径
@@ -1097,10 +1120,17 @@ final class AppEnvironment {
             baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
         )
         insightsSlot.set(insights)
+        // 规格 6.3「建议测血压」：近 90 天最新一次 Apple Watch 血压提示（读不到按没有；本系统没有这个类型时恒为空）。
+        let healthSource = health
+        let noticeWindow = TimeInterval(AgeParameters.Hypertension.recentWindowDays) * 86_400
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },
             weeklyAction: { await actions.weeklyCandidate(deliverAt: $0, weekIndex: $1) },
+            latestBloodPressureNotice: { at in
+                let events = (try? await healthSource.hypertensionEventDates(from: at.addingTimeInterval(-noticeWindow), to: at)) ?? []
+                return events.last
+            },
             language: AppLanguage.current
         )
         self.notificationCoordinator = notificationCoordinator
@@ -1116,9 +1146,21 @@ final class AppEnvironment {
             nightSource: nightSource
         )
         self.hub = hub
-        backgroundRefresh = BackgroundRefreshRunner(
+        let runner = BackgroundRefreshRunner(
             scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar, statsDefaults: defaults
         )
+        backgroundRefresh = runner
+        // 启动时那一次提交（`scheduleDeferredStartupWork`）若早于档案就绪——用户去健康 app 填完生日、性别回来，档案这时才有——那时还没有
+        // 后台刷新、什么也没交，之后也没人再交：只有前台结算，没有清晨的后台结算与组件刷新，直到进程重启。这里补交；档案变了的重建再交一次
+        // 也无妨（同一标识符只留最新的请求）。锁定或删除进行中不交（锁定转换取消了 BG 请求，放行时会重新提交）。
+        if deferredStartupScheduled {
+            let entitlements = self.entitlements
+            let erasure = self.erasure
+            Task {
+                guard !erasure.isPending, await entitlements.admitsPipelines() else { return }
+                await runner.submitNext()
+            }
+        }
         // 性别与年龄是个人健康信息，按 os_log 默认的 private 落日志。
         logger.info("引擎已就绪：\(newProfile.sex.rawValue)，\(Int(newProfile.ageYears)) 岁")
     }

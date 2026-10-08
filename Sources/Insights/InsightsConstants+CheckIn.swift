@@ -18,5 +18,9 @@ extension InsightsConstants {
         public static let statisticsMinimum = 20
         /// Wilson 95% 区间的 z（Φ⁻¹(0.975)）。
         public static let wilsonZ95 = 1.959_963_984_540_054
+        /// 校准清单第 57 条：同一方向的分歧超过这个比例、且它的 Wilson 95% 下界超过 `directionalDisagreementLowerBound` → 交 owner 裁
+        ///（`FeelAgreementReport.directionalDisagreement`；只提示，不改阈值）。
+        public static let directionalDisagreementRate = 0.40
+        public static let directionalDisagreementLowerBound = 0.30
     }
 }

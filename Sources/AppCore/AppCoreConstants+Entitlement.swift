@@ -1,4 +1,6 @@
 import Foundation
+import Insights
+import VitalsCore
 
 extension AppCoreConstants {
 
@@ -36,8 +38,11 @@ extension AppCoreConstants {
         /// 撤销 WHOOP 授权（`DELETE /v2/user/access`）最多等多久（秒）。
         // 裁定值，规格未给：撤销是尽力而为，失败只记日志；断开是用户在设置页点的，不能让一个挂住的请求把删除拖住。
         public static let revokeTimeout: TimeInterval = 10
-        /// `deleteWhoopData` 保留的事件种类（R-P5-B10）：实验生命周期的记录与 App Group 里保留的已定案因子配套。
-        public static var retainedEventKindsOnWhoopPurge: Set<String> { [ExperimentData.lifecycleEventKind] }
+        /// `deleteWhoopData` 保留的事件种类（R-P5-B10）：实验生命周期的记录与 App Group 里保留的已定案因子配套；本人记下的感觉打卡与
+        /// 「身体不适」标签（2026-10-08 接上入口）不是 WHOOP 的数据、也重算不出来，同样保留。
+        public static var retainedEventKindsOnWhoopPurge: Set<String> {
+            [ExperimentData.lifecycleEventKind, FeelCheckIn.eventKind, UserStateTagChange.eventKind]
+        }
         /// `deleteWhoopData` 删掉的 App Group 键（R-P5-B10）：都由 WHOOP 数据或其派生算出、以后会重算的缓存与状态。
         public static var whoopDerivedDefaultsKeys: [String] {
             [

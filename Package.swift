@@ -135,17 +135,21 @@ let package = Package(
             dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore", "AppCore"]
         ),
         // 阶段 6 灰盒 UI（裁定 R-P6-1）：视图模型与呈现判定，经 `Ports/` 里的十个端口协议读写组合根（`AppEnvironment` 在 app target
-        // 里逐个遵守）。依赖边界：{Foundation, Observation, AppCore, Ingestion, Storage, SceneEngine, FocusSession, Experiment, VitalsCore}；
+        // 里逐个遵守）。依赖边界：{Foundation, Observation, AppCore, Ingestion, Storage, SceneEngine, FocusSession, Experiment, VitalsCore, Insights}；
         // 不 import SwiftUI / UIKit / HealthKit / StoreKit / ActivityKit / WidgetKit / UserNotifications。widget 不链接它。
         .target(
             name: "AppPresentation",
             // 阶段 6 T5：连接结果的映射要认 `WhoopError`（WhoopClient），显式声明，不靠 AppCore → Ingestion 的传递可见。
-            dependencies: ["AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient"]
+            // 2026-10-08：感觉打卡与详情层的端口要认 Insights 的类型（`FeelCheckIn`、`DailyReport`、`MetricSeries`…），同样显式声明。
+            dependencies: [
+                "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient", "Insights",
+            ]
         ),
         .testTarget(
             name: "AppPresentationTests",
             dependencies: [
                 "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient",
+                "Insights",
                 "TestSupport",
             ]
         ),

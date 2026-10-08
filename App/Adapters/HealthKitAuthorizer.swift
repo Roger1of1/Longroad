@@ -26,15 +26,28 @@ struct HealthKitAuthorizer: HealthAuthorizing {
 
     func requestAuthorization(sex: Sex?, nightSource: NightSource) async {
         guard let store else { return }
+        let types = Self.readTypes(sex: sex, nightSource: nightSource)
         do {
-            try await store.requestAuthorization(toShare: [], read: Self.readTypes(sex: sex, nightSource: nightSource))
+            try await store.requestAuthorization(toShare: [], read: types)
         } catch {
             logger.error("HealthKit 读权限申请失败：\(String(describing: error), privacy: .public)")
+            // 血压提示事件（iOS 26.2 起第三方可申请读、只读不能写，与高心率事件同类；按原始标识符探测，2026-10-08）只在读的集合里——
+            // 不许的类型 HealthKit 抛的是 Objective-C 异常（Swift 接不住），不崩靠的是只申请读。这里只兜以 Swift 错误失败的情形：
+            // 去掉它再申请一次，别让它连累整张授权页。
+            guard let hypertension = HealthKitQuerying.hypertensionEventType, types.contains(hypertension) else { return }
+            do {
+                try await store.requestAuthorization(toShare: [], read: types.subtracting([hypertension]))
+            } catch {
+                logger.error("去掉血压提示事件后 HealthKit 读权限申请仍失败：\(String(describing: error), privacy: .public)")
+            }
         }
     }
 
+    /// 设置里「允许访问」看的状态。只进身体年龄的血压两项（`HealthReadItem.bodyAgeOnlyTypes`）不算在内：iOS 26.5–26.5.1 的系统回归让血压
+    /// 一直是「待申请」（授权页里根本不出现），提示事件万一被拒会让状态查询抛错——两者都不该让按钮一直挂着、或把设备显示成不支持。
+    /// 升级后补弹授权页不靠这里（`requestHealthAuthorizationOnce` 每个进程第一次进前台都申请一次，系统只为没决定过的类型弹页）。
     func authorizationRequested(nightSource: NightSource) async -> Bool? {
-        await requested(Self.readTypes(sex: nil, nightSource: nightSource))
+        await requested(Self.readTypes(sex: nil, nightSource: nightSource).subtracting(HealthReadItem.bodyAgeOnlyTypes))
     }
 
     func additionsRequested(sex: Sex) async -> Bool? {

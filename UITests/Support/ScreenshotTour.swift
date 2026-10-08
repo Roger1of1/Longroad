@@ -84,7 +84,7 @@ enum ScreenshotTour {
         return variants
     }
 
-    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层 / 落点卡片）、引导八步、付费墙、设置根与各子页、方法页。
+    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层 / 落点卡片 / 「我的感觉」）、引导八步、付费墙、设置根与各子页、方法页。
     static let stops: [Stop] = sceneStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
@@ -100,6 +100,7 @@ enum ScreenshotTour {
         Stop(name: "segmentRating", scenario: .unlockedWithHistory, screen: "segmentRating", anchor: AccessibilityID.Focus.segmentRatingStrip),
         Stop(name: "sessionEnd", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet),
         Stop(name: "landing", scenario: .unlockedWithHistory, screen: "landing", anchor: AccessibilityID.Scene.landingCard),
+        Stop(name: "checkIn", scenario: .unlockedWithHistory, screen: "checkIn", anchor: AccessibilityID.CheckIn.sheet),
     ]
 
     /// `OnboardingStep` 的八步（`whoopWrites` 经 `-DVStep` 直达时照样显示）。

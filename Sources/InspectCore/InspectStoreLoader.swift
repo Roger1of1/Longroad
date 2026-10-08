@@ -168,6 +168,10 @@ public enum InspectStoreLoader {
         for event in try await store.events(kind: BehaviorAssociationRun.eventKind) {
             if let run = try? CanonicalJSON.decode(BehaviorAssociationRun.self, from: event.detail) { associationRuns[run.weekIndex] = run }
         }
+        var feelAgreements: [Int: FeelAgreementReport] = [:]
+        for event in try await store.events(kind: FeelAgreementReport.eventKind) {
+            if let report = try? CanonicalJSON.decode(FeelAgreementReport.self, from: event.detail) { feelAgreements[report.weekIndex] = report }
+        }
 
         // 阶段 7 Task 26：精神预报的记分卡、参数轨迹与标签条数（CanonicalJSON，秒级时刻）。
         let scorecards = try await store.events(kind: ForecastScorecard.eventKind)
@@ -208,6 +212,7 @@ public enum InspectStoreLoader {
             forecastCheckInLabelCount: checkInLabels,
             weeklyDigests: digests.keys.sorted().compactMap { digests[$0] },
             associationRuns: associationRuns.keys.sorted().compactMap { associationRuns[$0] },
+            feelAgreementReports: feelAgreements.keys.sorted().compactMap { feelAgreements[$0] },
             userStateTags: userStateTags,
             appleNights: appleNights,
             experimentAnalyses: experimentAnalyses,

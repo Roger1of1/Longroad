@@ -18,8 +18,11 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
     public let timezoneOffset: TimeInterval
     /// `wakeTime` 来自 Apple 首个心率样本（无 WHOOP 睡眠记录）→ S₀ 直接取稳态值，不递推；慢性睡眠债同样按稳态取 0（R-P7-F2）。
     public let usesSteadyStateStart: Bool
+    /// 跨时区之后还没走完的相位过渡（规格 10.3，3.6.0；`CircadianTravel.current`）；没有跨时区为 nil。
+    /// 旧 JSON 没有这个键，解出 nil；nil 时不编码这个键（旧标签的字节不变）。
+    public let travel: CircadianTravel?
 
-    /// `lastWorkoutIntensity` 缺省 nil：阶段 7 之前的调用点（测试夹具、`lr-inspect` 的逐日重算）不必改。
+    /// `lastWorkoutIntensity` 与 `travel` 缺省 nil：之前的调用点（测试夹具、`lr-inspect` 的逐日重算）不必改。
     public init(
         episodes: [SleepEpisode],
         wakeTime: Date,
@@ -27,7 +30,8 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
         lastWorkoutEnd: Date?,
         lastWorkoutIntensity: WorkoutIntensity? = nil,
         timezoneOffset: TimeInterval,
-        usesSteadyStateStart: Bool
+        usesSteadyStateStart: Bool,
+        travel: CircadianTravel? = nil
     ) {
         self.episodes = episodes
         self.wakeTime = wakeTime
@@ -36,5 +40,6 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
         self.lastWorkoutIntensity = lastWorkoutIntensity
         self.timezoneOffset = timezoneOffset
         self.usesSteadyStateStart = usesSteadyStateStart
+        self.travel = travel
     }
 }

@@ -9,7 +9,7 @@ import VitalsCore
 /// haze 全 / 部分 / 清的天数占比、置信三档占比（在有准备度的天里）、显示档 ≠ 持续档的天数占比与按原因分、修订次数与原因、
 /// 每个周期平均几条报告事件、记过上屏的周期数；各指标近 12 个月图表序列的覆盖率与摘要判定（Task 23，用本机全量重放的输出按库重建）；
 /// 周报 v2 各句的出现率、第一句「变化不够判断」与「数据还不够」的比例、推送那条在第二句的周数（Task 24，校准清单第 70、71 条）；
-/// 行为关联每周可评估的对数与报出条数（Task 25，校准清单第 72 条）。
+/// 行为关联每周可评估的对数与报出条数（Task 25，校准清单第 72 条）；感觉打卡与显示档的一致率（R-P7-40，校准清单第 57 条）。
 /// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。T20–T25 往这一节加行（T20：准备度解释的没有明显原因占比与首因频率）。
 enum DataProductSection {
 
@@ -25,6 +25,8 @@ enum DataProductSection {
             lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
             lines.append("")
             lines.append(contentsOf: associationBlock(dataset.associationRuns))
+            lines.append("")
+            lines.append(contentsOf: feelAgreementBlock(dataset.feelAgreementReports))
             return lines.joined(separator: "\n")
         }
         let total = Double(reports.count)
@@ -91,8 +93,44 @@ enum DataProductSection {
         lines.append("")
         lines.append(contentsOf: associationBlock(dataset.associationRuns))
         lines.append("")
+        lines.append(contentsOf: feelAgreementBlock(dataset.feelAgreementReports))
+        lines.append("")
         lines.append(contentsOf: experimentBlock(dataset.experimentAnalyses))
         return lines.joined(separator: "\n")
+    }
+
+    /// 感觉打卡与显示档的一致率（R-P7-40；`FeelAgreementJob` 累计 ≥ 60 条后每 4 周一份）：最新一份的一致与两个方向的分歧（各带 Wilson 95% 区间）。
+    /// 校准清单第 57 条：同一方向分歧 > 40% 且下界 > 30% → 交 owner 裁是否按人调 SWC 带（先在实验室模拟，不自动改）。只列比例与条数。
+    static func feelAgreementBlock(_ reports: [FeelAgreementReport]) -> [String] {
+        typealias C = InsightsConstants.CheckIn
+        var lines = ["### 感觉打卡：与显示档的一致率（校准清单第 57 条）", ""]
+        guard let latest = reports.last else {
+            lines.append("库里还没有 `feelAgreement` 事件（累计 ≥ \(C.agreementReportingMinimum) 条打卡后每 \(C.agreementReportingWeeks) 周一份）。")
+            return lines
+        }
+        let stats = latest.stats
+        func interval(_ range: ClosedRange<Double>) -> String {
+            InspectFormat.percent(range.lowerBound) + "–" + InspectFormat.percent(range.upperBound)
+        }
+        lines.append("一致率报告 \(reports.count) 份（每周最后一份）；最新一份：第 \(latest.weekIndex) 周，累计打卡 \(latest.totalCheckIns) 条，"
+            + "可比的早上打卡 \(stats.count) 条（最近 \(C.statisticsWindow) 条）。")
+        lines.append("")
+        var table = MarkdownTable(["对显示档", "比例", "95% 区间（Wilson）"])
+        table.append(["一致（相邻即算）", InspectFormat.percent(stats.agreeRate), interval(stats.agreeInterval95)])
+        table.append(["感觉比显示好", InspectFormat.percent(stats.betterRate), interval(latest.directionInterval95(stats.betterRate))])
+        table.append(["感觉比显示差", InspectFormat.percent(stats.worseRate), interval(latest.directionInterval95(stats.worseRate))])
+        lines.append(table.render())
+        lines.append("")
+        let gate = "同一方向分歧 > \(InspectFormat.percent(C.directionalDisagreementRate))、下界 > \(InspectFormat.percent(C.directionalDisagreementLowerBound))"
+        switch latest.directionalDisagreement {
+        case .feelsBetterThanData?:
+            lines.append("- ⚠ 第 57 条的门过了（\(gate)）：感觉一贯比显示好 → 交 owner 裁是否按人放宽 SWC 带（先在实验室模拟，不自动改）。")
+        case .feelsWorseThanData?:
+            lines.append("- ⚠ 第 57 条的门过了（\(gate)）：感觉一贯比显示差 → 交 owner 裁是否按人收窄 SWC 带（先在实验室模拟，不自动改）。")
+        default:
+            lines.append("- 第 57 条的门没过（\(gate)）。")
+        }
+        return lines
     }
 
     /// 个人实验的有效性门（阶段 7 Task 8，裁定 R-P7-10；实机第 32 项、校准清单第 50 条：应答率 < 50% 持续 4 周 → π 可降到 0.5）：

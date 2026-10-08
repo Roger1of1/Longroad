@@ -5,8 +5,8 @@ import os
 import Storage
 import VitalsCore
 
-/// 一键「现在感觉怎样」（阶段 7 Task 22，裁定 R-P7-40；用户需求 P0-2「一键你感觉怎样」、第九条「尊重我的感觉」）。没有视图：app / 组件 /
-/// 通知 / Live Activity 的入口将来调 `record`。
+/// 一键「现在感觉怎样」（阶段 7 Task 22，裁定 R-P7-40；用户需求 P0-2「一键你感觉怎样」、第九条「尊重我的感觉」）。入口调 `record`：
+/// 2026-10-08 起 app 场景屏底部的「我的感觉」（`CheckInPort`，组合根建这个服务）；组件 / 通知 / Live Activity 的入口随 UI 定稿再加。
 ///
 /// `record(feel:energy:entry:at:)` 做三件事（取值不在 1…5 → 抛 `FeelCheckInError.outOfRange`，什么都不落）：
 /// 1. 落一条 `feelCheckIn` 事件（全留；时段按注入日历的当地钟点，`FeelCheckInRules.slot`；周期号取打卡时库里最新的周期，只作归档）；
@@ -22,17 +22,26 @@ public actor FeelCheckInService {
     private let store: VitalsStore
     private let labels: ForecastLabelRecorder?
     private let calendar: Calendar
-    private let insights: InsightsService?
+    /// 每次打卡时现取的数据产品服务（组合根随档案重建它，`InsightsServiceSlot`）。
+    private let insightsProvider: @Sendable () -> InsightsService?
     private let logger = Logger(subsystem: "com.longroad.app", category: "insights")
 
     /// - `labels`：预报标签的落点（生产传与自评同一个 `ForecastLabelRecorder`）；nil = 不落标签。
     /// - `calendar`：app 的日历（打卡的当地时段与时区偏移）。
     /// - `insights`：打卡后重给报告的准备度解释（T20）；nil = 只换感觉摘要，解释等下一次补齐。
     public init(store: VitalsStore, labels: ForecastLabelRecorder?, calendar: Calendar, insights: InsightsService? = nil) {
+        self.init(store: store, labels: labels, calendar: calendar, insightsProvider: { insights })
+    }
+
+    /// 同上，数据产品服务每次打卡时现取（组合根：服务随档案重建，本服务不随它重建）。
+    public init(
+        store: VitalsStore, labels: ForecastLabelRecorder?, calendar: Calendar,
+        insightsProvider: @escaping @Sendable () -> InsightsService?
+    ) {
         self.store = store
         self.labels = labels
         self.calendar = calendar
-        self.insights = insights
+        self.insightsProvider = insightsProvider
     }
 
     // MARK: - 写
@@ -50,7 +59,7 @@ public actor FeelCheckInService {
         await labels?.record(checkInValue: FeelCheckInRules.forecastLabelValue(checkIn), referenceTime: at, at: at)
         do {
             let cycles = try await updateReport(for: checkIn, at: at)
-            if let insights {
+            if let insights = insightsProvider() {
                 for cycleID in cycles { await insights.refreshExplanation(cycleID: cycleID, at: at) }
             }
         } catch {
@@ -74,19 +83,24 @@ public actor FeelCheckInService {
     /// 到 `through`（含）为止的滚动一致率（类型注释）；不够或读不到为 nil。
     public func stats(through: Date) async -> FeelAgreementStats? {
         do {
-            let reports = try await DailyReportLog.latestReports(store: store)
-            let tiers = Dictionary(reports.map { ($0.effectiveWakeDay, $0.displayTier) }, uniquingKeysWith: { _, later in later })
-            let mornings = FeelCheckInRules.effective(try await Self.checkIns(store: store).filter { $0.recordedAt <= through })
-                .filter { $0.slot == .morning }
-            let outcomes = mornings.map { checkIn -> FeelAgreement in
-                guard let tier = tiers[FeelCheckInRules.localDay(of: checkIn)] else { return .noData }
-                return FeelAgreementClassifier.classify(feel: checkIn.feel, displayTier: tier)
-            }
-            return FeelAgreementStats.compute(outcomes)
+            return try await Self.stats(store: store, through: through)
         } catch {
             logger.error("算一致率时读库失败：\(String(describing: error), privacy: .public)")
             return nil
         }
+    }
+
+    /// `stats(through:)` 的本体（`FeelAgreementJob` 也用它）：不够为 nil，读库失败照抛。
+    static func stats(store: VitalsStore, through: Date) async throws -> FeelAgreementStats? {
+        let reports = try await DailyReportLog.latestReports(store: store)
+        let tiers = Dictionary(reports.map { ($0.effectiveWakeDay, $0.displayTier) }, uniquingKeysWith: { _, later in later })
+        let mornings = FeelCheckInRules.effective(try await checkIns(store: store).filter { $0.recordedAt <= through })
+            .filter { $0.slot == .morning }
+        let outcomes = mornings.map { checkIn -> FeelAgreement in
+            guard let tier = tiers[FeelCheckInRules.localDay(of: checkIn)] else { return .noData }
+            return FeelAgreementClassifier.classify(feel: checkIn.feel, displayTier: tier)
+        }
+        return FeelAgreementStats.compute(outcomes)
     }
 
     /// 库里全部打卡，按事件记录时刻升序；解不开的跳过。

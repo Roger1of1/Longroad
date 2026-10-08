@@ -187,6 +187,8 @@ public actor HealthKitSource {
     /// - `maxWorkoutTemperatureCelsius`（阶段 7 Task 18）：窗内 Apple 锻炼的最高气温元数据（步行心率的高温日剔除）。
     /// - `daytimeLoad`（车道 I T33b，裁定 R-P7-I24）：窗内手表来源的活动能量总和（千卡）。它是 Apple 夜间读项（只在夜间来源为 Apple Watch
     ///   时申请），WHOOP 用户没有授权、没有来源 → nil、不发查询。
+    /// - `daytimeRMSSD` / `daytimeRMSSDSampleCount`（2026-10-08，规格 4.2「日间 HRV 只记录」）：窗内手表写的 RMSSD 样本的中位数与个数；
+    ///   本系统没有 RMSSD 类型（早于 iOS 27）→ 两者都 nil、不发查询。
     /// 补充字段的查询出错只让它自己为 nil（记 notice），不让整条记录抛错（裁定 R-P7-G3）；锁屏照抛，整条留到下次。
     ///
     /// 有限历史（iOS 27，裁定 R-P7-I17）：窗起点早于本人授权读取的最早时刻 → 不发查询、抛 `HealthSourceError.beforeAuthorizedHistory`。
@@ -207,12 +209,14 @@ public actor HealthKitSource {
         async let pushes = supplementary(.pushCount, window: window, summing: true)
         async let workoutHeat = maxWorkoutTemperature(window: window)
         async let activeEnergy = supplementary(.activeEnergyBurned, window: window, summing: true)
+        async let daytimeHRV = daytimeRMSSD(window: window)
         let (steps, standMinutes, walkingSpeed, vo2Max, heartBuckets, restingHeartRate) = try await (
             stepsTotal, standTotal, speedAverage, vo2Latest, heartTable, restingFinal
         )
         let (stepBuckets, walkingHeartRateAverage, heartRateRecovery, pushCount, maxWorkoutTemperature, daytimeLoad) = try await (
             zeroStepSteps, walkingHeartRate, recovery, pushes, workoutHeat, activeEnergy
         )
+        let hrv = try await daytimeHRV
         let zeroStep = heartBuckets.flatMap { heart in
             stepBuckets.map { ZeroStepHeartRate.aggregate(heartRate: heart, steps: $0, window: window) }
         }
@@ -232,8 +236,25 @@ public actor HealthKitSource {
             heartRateRecovery: heartRateRecovery,
             pushCount: pushCount,
             maxWorkoutTemperatureCelsius: maxWorkoutTemperature,
-            daytimeLoad: daytimeLoad
+            daytimeLoad: daytimeLoad,
+            daytimeRMSSD: hrv?.median,
+            daytimeRMSSDSampleCount: hrv?.count
         )
+    }
+
+    /// 白天 RMSSD（规格 4.2「日间 HRV … 只记录」）：窗内手表写的 RMSSD 样本（`HealthQuerying.rmssdSamples`，先枚举来源只留手表）的
+    /// 中位数与个数。本系统没有这个类型为 nil；出错同补充字段归 nil（记 notice），锁屏照抛。
+    private func daytimeRMSSD(window: Range<Date>) async throws -> (median: Double?, count: Int)? {
+        do {
+            guard let samples = try await querying.rmssdSamples(from: window.lowerBound, to: window.upperBound) else { return nil }
+            let values = samples.map(\.value).filter(\.isFinite)
+            return (median: DeterministicStats.median(values), count: values.count)
+        } catch HealthSourceError.protectedDataUnavailable {
+            throw HealthSourceError.protectedDataUnavailable
+        } catch {
+            logger.notice("白天 RMSSD 查询失败，这个补充字段按缺失：\(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// 阶段 7 Task 18：窗内（按开始时刻）Apple 锻炼的最高气温元数据，°C——步行心率的高温日剔除用。锻炼来源缓存未就绪、没有锻炼来源、
@@ -525,6 +546,19 @@ public actor HealthKitSource {
     public func reproductiveStatus(from: Date, to: Date) async throws -> [ReproductiveStatusInterval] {
         let samples = try await querying.reproductiveStatusSamples(from: from, to: to)
         return Self.reproductiveIntervals(samples: samples, upTo: to)
+    }
+
+    // MARK: - 血压（规格 4.2、6.3：只进身体年龄；2026-10-08）
+
+    /// `[from, to)` 内的收缩压读数（mmHg），按时刻升序：任何来源（血压计配套的 app、手记），不走来源白名单与来源缓存。
+    /// `AgeInputsBuilder` 在上面判「30 日内 ≥ 3 次」并取均值。
+    public func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+        try await querying.systolicBloodPressureSamples(from: from, to: to)
+    }
+
+    /// 与 `[from, to)` 相交的 Apple Watch 血压提示事件的结束时刻，升序；本系统没有这个类型（早于 iOS 26.2）时空数组。
+    public func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
+        try await querying.hypertensionEventDates(from: from, to: to)
     }
 
     // MARK: - Apple 夜间来源（阶段 7 车道 I Task 30）

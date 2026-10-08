@@ -13,6 +13,7 @@ import SwiftUI
 ///（`hardwareChanges`、`alertLayers`、`diagnostics`、`purchase`：场景屏弹出设置，设置页据 `current` 自己推到那一页），方法页的实验一节
 ///（`experiment`）。另有 `-DVStep`（引导从某一步开始）、`-DVWhoopConnect oneTap`（预览将来的一键登录画法，R-P6-7）、
 /// `-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）。`-DVUITest` 见 `UITestScenario`。
+/// 之后加的：`checkIn`（2026-10-08，场景屏启动后直接弹出「我的感觉」，审计与巡览用）。
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -30,6 +31,7 @@ enum DebugLaunchScreen: String {
     case experiment
     case diagnostics
     case purchase
+    case checkIn
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {

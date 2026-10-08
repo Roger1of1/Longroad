@@ -55,6 +55,8 @@ public struct InspectDataset: Sendable {
     public let weeklyDigests: [WeeklyDigest]
     /// 阶段 7 Task 25：每一周此刻有效的一次行为关联（`behaviorAssociations` 事件里同一周的最后一条），按周序号升序。
     public let associationRuns: [BehaviorAssociationRun]
+    /// 感觉打卡的一致率报告（R-P7-40，`feelAgreement` 事件里同一周的最后一条），按周序号升序；第 12 节读（校准清单第 57 条）。
+    public let feelAgreementReports: [FeelAgreementReport]
     /// 阶段 7 Task 15：身体不适标签（用户标的 `userStateTag` 事件折叠 + 导入 journal 的「生病」，`UserStateTagSources.all`），建行时打 FEELING_UNWELL。
     public let userStateTags: [UserStateTag]
     /// 车道 I：库里的全部 Apple 夜（`appleNight` 原始观测）。只戴 Apple Watch 时周期、睡眠、恢复已经按 WHOOP 的形状进了上面几张表
@@ -78,6 +80,7 @@ public struct InspectDataset: Sendable {
         forecastScorecards: [ForecastScorecard] = [], forecastCalibrationRuns: [ForecastCalibrationRun] = [],
         forecastSessionLabelCount: Int = 0, forecastCheckInLabelCount: Int = 0,
         weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = [],
+        feelAgreementReports: [FeelAgreementReport] = [],
         userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = [], experimentAnalyses: [ExperimentAnalysis] = [],
         nightSourceTimeline: NightSourceTimeline = .empty
     ) {
@@ -91,6 +94,7 @@ public struct InspectDataset: Sendable {
         self.dailyReports = dailyReports
         self.weeklyDigests = weeklyDigests
         self.associationRuns = associationRuns
+        self.feelAgreementReports = feelAgreementReports
         self.userStateTags = userStateTags
         self.dailyReportEventCounts = dailyReportEventCounts
         self.reportShownCycles = reportShownCycles

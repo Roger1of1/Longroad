@@ -147,7 +147,7 @@ public enum AcutePushPolicy {
         return max(count, EngineParameters.CUSUM.redConfirmationNights)
     }
 
-    /// 当夜标签按 TRAINING > LATE > WEEKEND 取第一个；都没有 → 常见外因。
+    /// 当夜标签按 CLOCK_SHIFT > TRAINING > LATE > WEEKEND 取第一个；都没有 → 常见外因。
     private static func cause(labels: [String]) -> CauseHint {
         for label in AppCoreConstants.Notification.acuteCauseLabels where labels.contains(label.rawValue) {
             return .label(label.rawValue)

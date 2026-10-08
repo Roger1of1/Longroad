@@ -99,7 +99,7 @@ struct AppRootView: View {
         case .segmentRating:
             SceneScreen()
                 .overlay(alignment: .bottom) { SegmentRatingStrip(onRate: { _ in }) }
-        case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase:
+        case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .checkIn:
             SceneScreen()
         default:
             if route == .main {

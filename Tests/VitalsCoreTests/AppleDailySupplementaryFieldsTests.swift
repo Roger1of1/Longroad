@@ -90,6 +90,27 @@ struct AppleDailySupplementaryFieldsTests {
         #expect(base.withSupplementaryFields(from: loaded).daytimeLoad == 512)
     }
 
+    @Test("白天 RMSSD（2026-10-08，规格 4.2「日间 HRV 只记录」）：缺键解出 nil、nil 不写键；比较与合并收它，进引擎的字段不收")
+    func daytimeRMSSDIsRecordOnly() throws {
+        let base = record()
+        #expect(base.daytimeRMSSD == nil && base.daytimeRMSSDSampleCount == nil)
+        let encoded = String(decoding: try JSONEncoder().encode(base), as: UTF8.self)
+        #expect(!encoded.contains("daytimeRMSSD"))
+        let measured = AppleDailyRecord(
+            cycleID: base.cycleID, windowStart: base.windowStart, windowEnd: base.windowEnd, steps: base.steps,
+            walkingSpeed: base.walkingSpeed, vo2Max: base.vo2Max, standHours: base.standHours, heartSampleCount: base.heartSampleCount,
+            fetchedAt: base.fetchedAt.addingTimeInterval(3_600), restingHeartRate: base.restingHeartRate,
+            zeroStepHeartRate: base.zeroStepHeartRate, zeroStepBucketCount: base.zeroStepBucketCount,
+            walkingHeartRateAverage: base.walkingHeartRateAverage, heartRateRecovery: base.heartRateRecovery, pushCount: base.pushCount,
+            daytimeRMSSD: 47.5, daytimeRMSSDSampleCount: 96
+        )
+        #expect(try JSONDecoder().decode(AppleDailyRecord.self, from: JSONEncoder().encode(measured)) == measured)
+        #expect(!base.hasSameMeasurements(as: measured), "只记录也要落得了库")
+        #expect(base.engineFieldsMatch(measured), "不进引擎：变了不重放")
+        let merged = base.withSupplementaryFields(from: measured)
+        #expect(merged.daytimeRMSSD == 47.5 && merged.daytimeRMSSDSampleCount == 96)
+    }
+
     @Test("WorkoutRecord 旧 JSON（没有元数据键）解码为 nil；带元数据往返相等；元数据为 nil 时编码不出这几个键；活动类别的 rawValue 冻结")
     func workoutMetadataCodable() throws {
         let legacy = Data("""

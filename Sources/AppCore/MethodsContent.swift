@@ -93,8 +93,8 @@ public enum MethodsContent {
                 zhHans: "步速：每 +0.1 m/s HR 0.88（Studenski 2011，九队列汇总，≥65 岁的临床步速）；约 −1.4 岁。50 岁以下不计入年龄、只看趋势，50–64 岁 w = 0.3，65 岁及以上 w = 0.5。"
             ),
             LocalizedCopy(
-                en: "Blood pressure (not connected in this version): each +20 mmHg ≈ HR 1.4, inferred from vascular mortality in Lewington 2002; low confidence, and only cuff readings would be used.",
-                zhHans: "血压（本版未接入）：每 +20 mmHg ≈ HR 1.4，由 Lewington 2002 的血管死亡推断，置信低，只接袖带读数。"
+                en: "Blood pressure: each +20 mmHg ≈ HR 1.4, inferred from vascular mortality in Lewington 2002; low confidence. Only cuff readings count, and only with at least 3 in the last 30 days (their average is used); w = 0.5, times 0.75 from age 60. An Apple Watch blood pressure notification in the last 90 days doesn't move the estimate; it widens the upper end of the range by 2 years.",
+                zhHans: "血压：每 +20 mmHg ≈ HR 1.4，由 Lewington 2002 的血管死亡推断，置信低。只用血压计的读数，近 30 天至少 3 次才算（取均值）；w = 0.5，60 岁起再乘 0.75。近 90 天内有 Apple Watch 的血压提示时，中心值不动，区间上界加宽 2 岁。"
             ),
             LocalizedCopy(
                 en: "Behavior items that feed microlives but not age: steps (smoothed from the Paluch 2022 quartile HRs) and sleep duration (under 6 hours HR 1.27, halved to allow for reverse causation; long sleep isn't penalized). The total offset is hard-capped at ±10 years.",

@@ -1321,13 +1321,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Heart rate and resting heart rate"
+            "value" : "Heart rate, resting heart rate, and blood pressure"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "心率与静息心率"
+            "value" : "心率、静息心率与血压"
           }
         }
       }
@@ -3024,6 +3024,240 @@
         }
       }
     },
+    "scene.checkIn.energy.question" : {
+      "comment" : "Header above the five figures for energy; choosing one is optional.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy (optional)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力（可选）"
+          }
+        }
+      }
+    },
+    "scene.checkIn.failure.record" : {
+      "comment" : "Shown when a check-in couldn't be saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save. Try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没记下，再试一次。"
+          }
+        }
+      }
+    },
+    "scene.checkIn.failure.tag" : {
+      "comment" : "Shown when the unwell mark couldn't be changed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update. Try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没改成，再试一次。"
+          }
+        }
+      }
+    },
+    "scene.checkIn.feel.question" : {
+      "comment" : "Header above the five figures for how the person feels right now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How do you feel right now?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在感觉怎样？"
+          }
+        }
+      }
+    },
+    "scene.checkIn.latest %@" : {
+      "comment" : "Caption under the figures: the word for the last check-in today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier today: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天早些时候：%@"
+          }
+        }
+      }
+    },
+    "scene.checkIn.save" : {
+      "comment" : "Button that saves the feel check-in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记下"
+          }
+        }
+      }
+    },
+    "scene.checkIn.title" : {
+      "comment" : "Title of the feel check-in sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How I Feel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的感觉"
+          }
+        }
+      }
+    },
+    "scene.checkIn.unwell.begin" : {
+      "comment" : "Button that starts an unwell mark from today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'm Feeling Unwell"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我身体不适"
+          }
+        }
+      }
+    },
+    "scene.checkIn.unwell.better" : {
+      "comment" : "Button that ends the ongoing unwell mark today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'm Feeling Better"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好些了"
+          }
+        }
+      }
+    },
+    "scene.checkIn.unwell.footer" : {
+      "comment" : "Explains what marking unwell days does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark the days you feel unwell. Those nights stay out of your baseline, and strain alerts pause while the mark is on. It ends by itself after two weeks."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标出身体不适的日子：那几夜不进你的基线，标着的时候负荷提醒暂停。两周后自动结束。"
+          }
+        }
+      }
+    },
+    "scene.checkIn.unwell.header" : {
+      "comment" : "Header of the section for marking days the person feels unwell.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feeling Unwell"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体不适"
+          }
+        }
+      }
+    },
+    "scene.checkIn.unwell.remove" : {
+      "comment" : "Button that deletes the ongoing unwell mark.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove (Marked by Mistake)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删掉（标错了）"
+          }
+        }
+      }
+    },
+    "scene.checkIn.unwell.since %@" : {
+      "comment" : "States the date an ongoing unwell mark started.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marked since %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 %@ 起标着"
+          }
+        }
+      }
+    },
     "scene.figure" : {
       "comment" : "VoiceOver label of the hiking figure in the scene.",
       "extractionState" : "manual",
@@ -3074,6 +3308,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "明早的数据到了，第一幅山坡就会出现"
+          }
+        }
+      }
+    },
+    "scene.link.checkIn" : {
+      "comment" : "Small entry at the bottom of the scene that opens the feel check-in sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How I Feel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的感觉"
           }
         }
       }
@@ -6343,13 +6595,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disconnecting removes your WHOOP sign-in and credentials from this iPhone. You can keep the WHOOP history stored here, or delete it too. Your focus sessions and experiment records stay either way."
+            "value" : "Disconnecting removes your WHOOP sign-in and credentials from this iPhone. You can keep the WHOOP history stored here, or delete it too. Your focus sessions, experiment records and How I Feel entries stay either way."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "断开会删除这台 iPhone 上的 WHOOP 登录与凭据。存在这里的 WHOOP 历史可以保留，也可以一起删除。两种方式都保留专注会话与实验记录。"
+            "value" : "断开会删除这台 iPhone 上的 WHOOP 登录与凭据。存在这里的 WHOOP 历史可以保留，也可以一起删除。两种方式都保留专注会话、实验记录与「我的感觉」里记下的。"
           }
         }
       }

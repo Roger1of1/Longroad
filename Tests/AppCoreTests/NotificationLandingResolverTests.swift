@@ -49,6 +49,39 @@ struct NotificationLandingResolverTests {
         #expect(en?.title != zh?.title)
     }
 
+    @Test("R3 改写过的急性通知：落点换成「短暂扰动，已恢复」（两种语言、原因按改标说），标 isRevised；别的急性通知与周报照原文")
+    func revisedAcuteShowsRevision() throws {
+        let revision = NotificationRevision(
+            notificationID: "acute.2026-09-20", dayIndex: 120, label: "TRANSIENT_IMMUNE", revisedAt: Self.at.addingTimeInterval(86_400)
+        )
+        for language in CopyLanguage.allCases {
+            let landing = try #require(NotificationLandingResolver.landing(
+                notificationID: "acute.2026-09-20", records: Self.records, revisions: [revision], language: language
+            ))
+            let revised = NotificationCopy.renderRevision(label: "TRANSIENT_IMMUNE", language: language)
+            #expect(landing == NotificationLanding(
+                notificationID: "acute.2026-09-20", kind: .acuteInitial, title: revised.title, body: revised.body, isRevised: true
+            ))
+            #expect(landing.body.contains(NotificationCopy.labelName("TRANSIENT_IMMUNE").text(language)))
+            #expect(landing.title != NotificationCopy.render(Self.acuteFacts, language: language).title)
+        }
+        #expect(NotificationCopy.renderRevision(label: "TRANSIENT_IMMUNE", language: .zhHans).title == "更新：短暂扰动，已恢复")
+
+        // 改写只认同一个 id：别的急性通知、周报照原文（周报 id 即便混进改写里也不换）。
+        let other = NotificationRevision(notificationID: "acute.2026-01-01", dayIndex: 1, label: "TRANSIENT_IMMUNE", revisedAt: Self.at)
+        let weeklyRevision = NotificationRevision(notificationID: "weekly.2800", dayIndex: 1, label: "TRANSIENT_IMMUNE", revisedAt: Self.at)
+        let acute = NotificationLandingResolver.landing(
+            notificationID: "acute.2026-09-20", records: Self.records, revisions: [other], language: .en
+        )
+        #expect(acute?.isRevised == false)
+        #expect(acute?.body == NotificationCopy.render(Self.acuteFacts, language: .en).body)
+        let weekly = NotificationLandingResolver.landing(
+            notificationID: "weekly.2800", records: Self.records, revisions: [weeklyRevision], language: .en
+        )
+        #expect(weekly?.isRevised == false)
+        #expect(weekly?.body == NotificationCopy.render(Self.weeklyFacts, language: .en).body)
+    }
+
     @Test("focus.walk.* 与未知 id → nil；记录里没有的急性 id → nil；同 id 多条取最后一条")
     func walkUnknownAndDuplicates() {
         let walkID = AppCoreConstants.Notification.walkIDPrefix + UUID().uuidString + ".0"

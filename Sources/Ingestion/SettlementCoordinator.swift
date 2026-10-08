@@ -57,11 +57,19 @@ public protocol HealthSummarising: Sendable {
     /// 本人只授权了「有限历史」时最早能读的时刻（iOS 27，裁定 R-P7-I17；`HealthKitSource.earliestAuthorizedDate()`）；完整历史为 nil。
     /// 查询失败照抛。窗起点早于它的 `appleDaily` 抛 `HealthSourceError.beforeAuthorizedHistory`；回填据它挑目标、记下界并在放开后补读。
     func earliestAuthorizedDate() async throws -> Date?
+
+    /// `[from, to)` 内的收缩压读数（mmHg），按时刻升序（规格 4.2、6.3：身体年龄的血压项；`HealthKitSource.systolicBloodPressureSamples`）。
+    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]
+
+    /// 与 `[from, to)` 相交的 Apple Watch 血压提示事件的结束时刻，升序（规格 6.3：只加宽年龄区间上界；`HealthKitSource.hypertensionEventDates`）。
+    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date]
 }
 
-/// 有限历史之前就有的替身：完整历史。
+/// 有限历史与血压之前就有的替身：完整历史、没有血压读数、没有提示事件。
 public extension HealthSummarising {
     func earliestAuthorizedDate() async throws -> Date? { nil }
+    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] { [] }
+    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] { [] }
 }
 
 /// 把四级触发收敛成一次幂等的结算。
@@ -481,7 +489,9 @@ public actor SettlementCoordinator {
                     daytime: daytime, kind: .corrected, at: timestamp
                 )
                 try await recordDaytimeDegradation(daytime, cycle: cycle, at: timestamp)
-                try await logEvent(cycle: cycle, trigger: trigger, outcome: "corrected", at: timestamp)
+                let rewritten = try await store.settlement(forCycle: cycle.cycleID)
+                let outcome = Self.correctionOutcome(previous: existing.microlives, rewritten: rewritten?.microlives)
+                try await logEvent(cycle: cycle, trigger: trigger, outcome: outcome, at: timestamp)
                 return .corrected(cycle.cycleID)
             }
             logger.notice(
@@ -659,6 +669,44 @@ public actor SettlementCoordinator {
         )
         logger.notice("[\(degradation.key, privacy: .public)] \(degradation.reason, privacy: .private)")
     }
+
+    /// 用户改了「身体不适」标签之后（阶段 7 T15、裁定 R-P7-25；`TriggerHub.userStateTagsChanged()` 经代际闸调，2026-10-08 接上）：不结算，
+    /// 只让引擎推进到最新的已结算周期——`EngineService` 读到标签与上次不同就从标签变化之前的检查点续跑、为重算过的每一天重写 engineRun。
+    /// 观测没变，最早变化给那次结算的时刻：目标已处理时引擎要有观测变化的行才肯续跑，给 nil 会退成全量重放、重写每一天的 engineRun。
+    /// 已显示的当日判定不改（R-P7-3）；当天的报告与推送由下一次结算按新标签给。没有结算就不跑；失败只记日志（下一次结算照样续跑）。
+    public func rerunEngineForLatestSettlement() async {
+        do {
+            guard let latest = try await latestSettledCycle() else { return }
+            _ = try await engine.run(upTo: CycleID(latest.cycleID), forceReplay: false, earliestChange: latest.settledAt)
+        } catch {
+            logger.notice("标签改动后的引擎续跑失败（下一次结算照样续跑）：\(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// 按周期先后最新的那个已结算周期的结算：从最新的周期往前看至多 `rerunLookbackCycles` 个，都没结算过退回 `latestSettlement()`。
+    /// 不直接用 `latestSettlement()`：它按写入时刻，回填或修正之后可能是更早的周期，拿它当目标会把引擎快照拉回去。
+    private func latestSettledCycle() async throws -> DailySettlementSnapshot? {
+        var before = Date.distantFuture
+        for _ in 0..<Self.rerunLookbackCycles {
+            guard let cycle = try await store.latestCycle(before: before) else { break }
+            if let settled = try await store.settlement(forCycle: cycle.cycleID) { return settled }
+            before = cycle.start
+        }
+        return try await store.latestSettlement()
+    }
+
+    /// 找最新已结算周期时往前看的周期数：进行中的周期还没结算，再往前一两个就该有。
+    static let rerunLookbackCycles = 3
+
+    /// 规格 6.6「`updated_at` 变化触发重算，重算差值 ≥ 0.5 微生命时事件日志记『已修正』」：来源事后重算覆盖了结算（返回值照样
+    /// `.corrected`、结算记录照样标 `.corrected`），事件日志只在微生命差到门槛时记 "corrected"，否则记 "rescored"；读不到重写后的
+    /// 结算按差 0。2026-10-08 接上（之前每次重算都记 "corrected"）。
+    static func correctionOutcome(previous: Double, rewritten: Double?) -> String {
+        abs((rewritten ?? previous) - previous) >= correctionLogThreshold ? "corrected" : "rescored"
+    }
+
+    /// 「已修正」的门槛：0.5 微生命（规格 6.6；与显示粒度同值，`AgeParameters` 的单日微生命粒度）。
+    static let correctionLogThreshold = 0.5
 
     /// 写结算（28 字段）。阶段 2 只落骨架；阶段 3 Task 11 起先让年龄引擎结算（`age`），把 `AgeSettlement` 展开：
     /// - 微生命三值与两分量、可评估位；阶梯 JSON；周更的 Δ 区间、中心、显示整数、校准中、周序号；状态项年数；年龄行。
