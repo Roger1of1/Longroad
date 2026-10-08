@@ -1,3 +1,6 @@
+import CoreGraphics
+import Foundation
+import UIKit
 import XCTest
 
 /// 无障碍审计（阶段 6 Task 13）：每个屏一条，`performAccessibilityAudit` 两遍——英文一遍（Dynamic Type 之外的全部类型），双倍长度伪语言
@@ -6,7 +9,9 @@ import XCTest
 /// 不算问题的只有下面几类，都是量不准或不归我们排版的（第三轮 Mac 结果逐条核过，`docs/progress.md`）：
 /// - **对比度**：占位美术（场景画布 `Scene.canvas`、引导示例场景 `Onboarding.tourExample`，同一个渲染器）；没有元素的（指不到是谁，
 ///   改不了）；不全在可量区域里的元素——屏幕底部 `bottomUnmeasurable` 以内是 iOS 26 滚动边缘的渐隐与 Home 指示条，像素被压淡；
-///   不可用（灰掉）的控件——WCAG 1.4.3 对不可用的界面组件不作要求，系统按惯例把它画淡（「我的感觉」没选感觉时的「记下」，2026-10-08）。
+///   不可用（灰掉）的控件——WCAG 1.4.3 对不可用的界面组件不作要求，系统按惯例把它画淡（「我的感觉」没选感觉时的「记下」，2026-10-08）；
+///   审计量不准的文字——文字元素（staticText）报对比度不够、但元素截图里字芯与底色的实测对比 ≥ 4.5:1 的（锁定卡片：第七到九轮每改一处
+///   就换一个元素报，第九轮黑字白底实测 21:1 照报）。这一类按实测像素复核：留一条附件说明实测值，不算失败；真不够的照样失败、失败行带实测值。
 /// - **Dynamic Type**：整项不跑。它对系统默认字体样式有已知误报（导航栏按钮、列表段头、`LabeledContent` 都报「部分不支持」）；
 ///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX3 与
 ///   实机第 46 项（AX5 全程）核对。
@@ -116,17 +121,75 @@ final class AccessibilityAuditTests: XCTestCase {
         AppLaunch.settle()
         let window = app.frame
         let measurable = CGRect(x: window.minX, y: window.minY, width: window.width, height: window.height - Self.bottomUnmeasurable)
-        var findings: [(line: String, element: XCUIElement?)] = []
+        var reported: [(line: String, element: XCUIElement?, textContrast: Bool)] = []
         try app.performAccessibilityAudit(for: types) { issue in
             if !Self.isExempt(issue, measurable: measurable) {
-                findings.append((Self.describe(issue), issue.element))
+                let textContrast = issue.auditType == .contrast && issue.element?.elementType == .staticText
+                reported.append((Self.describe(issue), issue.element, textContrast))
             }
             return true
+        }
+        // 文字的对比度按截图实测像素复核（类型注释「审计量不准的文字」）：审计结束之后再截图，不在审计的回调里动界面。
+        var findings: [(line: String, element: XCUIElement?)] = []
+        for finding in reported {
+            guard finding.textContrast, let element = finding.element, let ratio = Self.renderedContrast(of: element) else {
+                findings.append((finding.line, finding.element))
+                continue
+            }
+            let measured = String(format: "%.1f", ratio)
+            if ratio >= Self.minimumTextContrast {
+                let note = XCTAttachment(string: "[\(pass)] 审计报对比度不够，实测像素 \(measured):1，按误报算｜" + finding.line)
+                note.name = "contrast_false_positive_\(pass)"
+                note.lifetime = .keepAlways
+                add(note)
+            } else {
+                findings.append((finding.line + "｜实测像素 \(measured):1", finding.element))
+            }
         }
         for finding in findings {
             XCTFail("[\(pass)] " + finding.line)
         }
         attachEvidence(findings.map(\.element), app: app, pass: pass)
+    }
+
+    /// 正文的对比度下限（WCAG 2 AA，4.5:1）。
+    private static let minimumTextContrast = 4.5
+
+    /// 元素截图里最暗与最亮像素的对比度（WCAG 2 的相对亮度，sRGB）：文字元素里就是字芯对底色。截不到图返回 nil（按审计的结论算）。
+    @MainActor
+    private static func renderedContrast(of element: XCUIElement) -> Double? {
+        guard element.exists, !element.frame.isEmpty, let image = element.screenshot().image.cgImage,
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let width = image.width
+        let height = image.height
+        guard width > 0, height > 0 else { return nil }
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        var darkest = 1.0
+        var lightest = 0.0
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            let value = relativeLuminance(red: pixels[index], green: pixels[index + 1], blue: pixels[index + 2])
+            darkest = min(darkest, value)
+            lightest = max(lightest, value)
+        }
+        return (lightest + 0.05) / (darkest + 0.05)
+    }
+
+    /// WCAG 2 的相对亮度（sRGB 的 8 位通道）。
+    private static func relativeLuminance(red: UInt8, green: UInt8, blue: UInt8) -> Double {
+        func linear(_ channel: UInt8) -> Double {
+            let value = Double(channel) / 255
+            return value <= 0.040_45 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.212_6 * linear(red) + 0.715_2 * linear(green) + 0.072_2 * linear(blue)
     }
 
     /// 有问题就留证据（2026-10-08，owner 不想每轮手动发截图）：整屏一张、每个带元素的问题一张元素截图（至多 12 张），附件名

@@ -4,8 +4,9 @@
 #   4. 把回放写回的 docs/replay-results.md 提交、推回工作分支，测试摘要写在提交信息里。云端会话接着拼节、与 Linux 预览逐数比、合入 main。
 #   swift test 链接失败时先留下链接器的原话，再清掉构建产物重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
 #
-# 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--ui-tests] [--skip-tests] [--skip-replay]
+# 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--ui-tests] [--skip-tests] [--skip-replay] [--slow]
 #   --with-app     另编 app 与 widget（要 brew 装 xcodegen；与 CI 的 test-and-app 同一步）；警告条数也写进提交信息（阶段 6 要求零警告）
+#   --slow         swift test 跑全量（DV_SLOW_TESTS=1，带 .slowGate 的完整版也跑；合入 main 前要这一遍，README「测试」）
 #   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests，阶段 6 的关键流程与冒烟；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
 #                  含截图巡览（en、zh-Hans × 浅色 × 默认字号；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，截图导到 /tmp/longroad-close-out/screenshots
 # 要求：macOS + Xcode 26（Swift 6.2）。测试约 5 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
@@ -20,12 +21,14 @@ WITH_APP=0
 RUN_UI_TESTS=0
 RUN_TESTS=1
 RUN_REPLAY=1
+SLOW_TESTS=0
 for arg in "$@"; do
   case "${arg}" in
     --with-app) WITH_APP=1 ;;
     --ui-tests) WITH_APP=1; RUN_UI_TESTS=1 ;;
     --skip-tests) RUN_TESTS=0 ;;
     --skip-replay) RUN_REPLAY=0 ;;
+    --slow) SLOW_TESTS=1 ;;
     *) echo "不认识的参数：${arg}" >&2; exit 2 ;;
   esac
 done
@@ -64,7 +67,12 @@ LINK_DETAILS=""
 LINK_RETRY=""
 LINK_PATTERN='link command failed|Undefined symbols|duplicate symbol'
 if [ "${RUN_TESTS}" = 1 ]; then
-  echo "== swift test --no-parallel（日志 ${LOG_DIR}/test.log）"
+  TEST_SCOPE="快速套件"
+  if [ "${SLOW_TESTS}" = 1 ]; then
+    export DV_SLOW_TESTS=1
+    TEST_SCOPE="全量（DV_SLOW_TESTS=1）"
+  fi
+  echo "== swift test --no-parallel，${TEST_SCOPE}（日志 ${LOG_DIR}/test.log）"
   set +e
   swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
   TEST_STATUS=${PIPESTATUS[0]}
@@ -89,6 +97,7 @@ if [ "${RUN_TESTS}" = 1 ]; then
   fi
   TEST_SUMMARY=$(grep -E 'Test run with' "${LOG_DIR}/test.log" | tail -1 || true)
   [ -n "${TEST_SUMMARY}" ] || TEST_SUMMARY="swift test 退出码 ${TEST_STATUS}（没找到 Test run 摘要行，可能没编过）"
+  TEST_SUMMARY="${TEST_SCOPE}：${TEST_SUMMARY}"
   if [ "${TEST_STATUS}" != 0 ]; then
     TEST_FAILURES=$(grep -nE '✘|error:' "${LOG_DIR}/test.log" | head -60 || true)
   fi
