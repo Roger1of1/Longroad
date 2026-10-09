@@ -16,6 +16,11 @@
 - **引擎**：ModelEngine 2.19.0、AgeEngine 3.6.0、SceneEngine 3.6.0、ActionEngine 1.2.0、Experiment 1.2.0、Insights 1.2.0。全部采纳都有预注册、
   Linux 预览与 macOS 正式回放，两者至今逐数相同；终版全量回放第 37 节两组种子硬预算全过。
 - **后端没有已知缺口**。剩 UI 定稿（美术与版式）与上架的人工项（第 5 节）。
+- **进行中（2026-10-10，工作分支 `claude/gifted-ride-wodtmy`）**：Field Notebook UI 整体替换灰盒（D-UI-9、D-UI-10）。owner 外出前授权一口气做完；
+  计划 [2026-10-10-ui-notebook-implementation.md](plans/2026-10-10-ui-notebook-implementation.md)（第 5 节 0–7 步），调研地图在
+  [research/2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/)。做到哪一步看这里的子条目与 `git log`。只在 owner 的 Mac 全绿后合入 main。
+  另有每小时的「自动续跑」Routine（`trig_01GXrrEHsTvzLQZVQJf48z6m`）在撞上用量上限后接着做，做完删掉。
+  - 第 0 步（计划、D-UI-10、地图入库）：完成。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
