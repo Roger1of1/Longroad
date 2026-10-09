@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 
 /// Field Notebook 的字体与字号（D-UI-9）：正文 Alegreya Sans、标签 Alegreya Sans SC、读数 Reddit Mono、旁注 Reenie Beanie。
@@ -8,11 +9,12 @@ import SwiftUI
 ///   字号取样稿的像素（390 点宽，像素即点），`relativeTo:` 让它跟随动态字体。
 /// - 每个字面按 PostScript 名取（`Face`），不加 `.weight()`、`.bold()`、`.italic()`、`.monospacedDigit()`：那些会合成字形或悄悄换成别的字面；
 ///   Alegreya 的数字缺省就是比例旧式数字（D-UI-9 要的），Reddit Mono 缺省是等宽齐线、零不带斜杠。
-/// - 名字拼错时 `Font.custom` 不报错、悄悄退回系统字体：`NotebookFontTests` 在云端从 TTF 的名字表读出 PostScript 名逐个核对。
+/// - 名字拼错时 `Font.custom` 不报错、悄悄退回系统字体：`NotebookFontTests` 在云端从 TTF 的名字表读出 PostScript 名逐个核对；
+///   DEBUG 构建第一次取字时再核对 8 个字面在本进程里确实注册了（`registrationChecked`，地图第 2.6 节），注册坏了 UI 测试当场崩。
 /// - 中文没有对应字形，系统逐字回退到苹方；英文、数字与单位仍是这几种字（地图 Q5 的缺省，看过截图再定）。
 ///
 /// 角色按样稿的类名归并（地图 map-assets-fonts.md 第 2.2 节的字号表）；每个角色的注释列出它覆盖的样稿类。新的字号先找现成的角色，
-/// 反复出现的再在这里加一个。本文件同时编进 widget：只许 import SwiftUI / Foundation。
+/// 反复出现的再在这里加一个。本文件同时编进 widget：只 import 两个 target 都有的系统框架（SwiftUI、CoreText），不 import 本仓库的包。
 enum NotebookFont {
 
     /// 随包的字面：rawValue 是 TTF 名字表里的 PostScript 名（name ID 6），也是 `Shared/Fonts/` 里的文件名（去掉 `.ttf`）。
@@ -31,8 +33,25 @@ enum NotebookFont {
 
     /// 取一个字面的某个字号，随 `style` 缩放。优先用下面的角色；只出现一次的特殊字号才直接用它。
     static func face(_ face: Face, size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
-        Font.custom(face.rawValue, size: size, relativeTo: style)
+        #if DEBUG
+        _ = registrationChecked
+        #endif
+        return Font.custom(face.rawValue, size: size, relativeTo: style)
     }
+
+    #if DEBUG
+    /// DEBUG：进程里第一次取字时核对全部字面都已注册（app 与 widget 各核一次）。CoreText 按名字找不到字体时不报错、
+    /// 给一个回退字体，所以比对取回的 PostScript 名。Info.plist 漏列或文件没进包时，UI 测试与预览在这里崩，而不是安静地出一屏系统字。
+    /// 用 CoreText 而不是 `UIFont(name:size:)`：C 函数不属于任何 actor，这个静态量的初始化可以在任意线程上跑。
+    private static let registrationChecked: Bool = {
+        for face in Face.allCases {
+            let font: CTFont = CTFontCreateWithName(face.rawValue as CFString, 12, nil)
+            let found: String = CTFontCopyPostScriptName(font) as String
+            assert(found == face.rawValue, "字体 \(face.rawValue) 没有注册（取到的是 \(found)）：查 Info.plist 的 UIAppFonts 与 Shared/Fonts/")
+        }
+        return true
+    }()
+    #endif
 
     // MARK: - 标题（Alegreya Sans Medium）
 
