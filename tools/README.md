@@ -8,7 +8,8 @@
 | [name-screenshots.py](name-screenshots.py) | 把 `xcresulttool` 导出的截图按 `<屏>_<语言>_<深浅>_<字号>.png` 改名（`mac-close-out.sh` 调用） | Mac |
 | [pull-device-store.sh](pull-device-store.sh) | 把真机上的库与 App Group 设置拷到本机，给 `lr-inspect` 用 | Mac + 真机 |
 | [strings.py](strings.py) | 字串目录工具：`add` / `remove` / `format` / `check` / `merge`（git 合并驱动）/ `selftest` | 任意 |
-| [linux-check/](linux-check/) | 云端 Linux 自查：`setup-swift.sh` 装 Swift 6.2，`run.sh [--filter …]` 编并跑纯逻辑包、HealthKitSource 与回放实验室的测试 | Linux |
+| [linux-check/](linux-check/) | 云端 Linux 自查：`setup-swift.sh` 装 Swift 6.2，`run.sh [--filter …]` 先跑 `notebook-icons/build.py --check`，再编并跑纯逻辑包、HealthKitSource 与回放实验室的测试 | Linux |
+| [notebook-icons/](notebook-icons/) | Field Notebook 图标、评分小人与外框记号的生成器（一个笔压模型）→ `Shared/Notebook.xcassets`；`--check` 逐字节比较、`--verify-mocks` 与样稿逐字比较、`--preview` 出对照表 | 任意（以 Linux 输出为准） |
 | [whoop_probe.py](whoop_probe.py) | WHOOP API v2 的运行时行为实测（PKCE、打分延迟分布；实机清单第 0–3 项） | 任意，要 WHOOP 开发者凭据 |
 | [experiment_analysis_reference.py](experiment_analysis_reference.py) | 实验分析的独立参考实现，`AnalysisGoldenTests` 等金标准测试的期望值来源（numpy） | 任意 |
 | [regression_only_joseph.py](regression_only_joseph.py) | `.regressionOnly` 全矩阵 Joseph 更新的独立对拍（R4-5-2），`RegressionOnlyJosephTests` 的期望值来源 | 任意 |
@@ -40,7 +41,7 @@ tools/linux-check/run.sh                              # 全部；或 --filter In
 LINUX_CHECK_DIR=<目录> tools/linux-check/run.sh       # 换工作树位置（默认 /tmp/longroad-linux-check）
 ```
 
-`run.sh` 把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件；
+`run.sh` 先核对 Field Notebook 记号的生成物（`notebook-icons/build.py --check`，有出入即停），再把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件；
 HealthKitSource 配 `os-shim/` 的 `os.Logger` 替身），编译、跑测试，最后打印失败的测试名。按位指纹一类（名字里带「指纹」「逐位」，约 16 条）
 在 Linux 上已知是红的（数学库末位不同，以 macOS 为准）；其余失败都当真的看。
 
