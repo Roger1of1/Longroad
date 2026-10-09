@@ -13,6 +13,8 @@
 | [experiment_analysis_reference.py](experiment_analysis_reference.py) | 实验分析的独立参考实现，`AnalysisGoldenTests` 等金标准测试的期望值来源（numpy） | 任意 |
 | [regression_only_joseph.py](regression_only_joseph.py) | `.regressionOnly` 全矩阵 Joseph 更新的独立对拍（R4-5-2），`RegressionOnlyJosephTests` 的期望值来源 | 任意 |
 | [replay-fold.py](replay-fold.py) | 把 GitHub Actions 日志里的回放节拼回 `docs/replay-results.md`（只在 `macos-verify.yml` 的回放路径上用；Mac 上 CLI 直接写文档） | 任意 |
+| [motion-lab/](motion-lab/) | 人物动作灰模（浏览器打开 `index.html`）；`check.mjs` 用 Playwright 量打滑、伸直、离地与加速度（UI 动画实施说明书） | 任意 |
+| [rig-assets/import_psd.py](rig-assets/import_psd.py) | 画师 PSD → 零件 PNG + `manifest.json` + 检查图（要 `psd-tools`） | 任意 |
 
 ## Mac 上的验证
 

@@ -11,6 +11,18 @@
 | [privacy-policy.md](privacy-policy.md) | 隐私政策（与 app 内 `PrivacyPolicyContent` 逐字一致，测试比对） | 现行 |
 | [ui-screenshots/](ui-screenshots/) | Mac 收口脚本带回的最新截图（UI 测试的合成数据） | 每轮替换 |
 
+## UI 设计（定稿中，分支 `claude/ui-design-discussion`）
+
+| 文档 | 内容 |
+|---|---|
+| [specs/ui-design-decisions.md](specs/ui-design-decisions.md) | UI 决定 D-UI-1…9：美术参照与路线、人物动画、app 内读数、Field Notebook 风格 |
+| [specs/ui-scene-elements.md](specs/ui-scene-elements.md) | 画面元素总表：每个元素的含义、背后算法、更新节奏、缺数据画法（按代码核对） |
+| [specs/ui-mocks/index.html](specs/ui-mocks/index.html) | Field Notebook 全屏英文样稿（浏览器打开）与图标生成脚本（`ui-mocks/src/`） |
+| [plans/2026-10-08-ui-animation-plan.md](plans/2026-10-08-ui-animation-plan.md) | 人物动画实施说明书（手绘零件 + 代码骨骼与网格变形） |
+| [plans/2026-10-09-ui-notebook-handoff.md](plans/2026-10-09-ui-notebook-handoff.md) | 把灰盒 UI 替换为 Field Notebook 的实施交接与未决问题 |
+| [research/2026-10-07-ui-art-pipeline.md](research/2026-10-07-ui-art-pipeline.md) | 手绘画风怎么做：同类作品、技术栈、试稿评分表、版权 |
+| [ui-artist/](ui-artist/) | 给画师的说明页 |
+
 ## plans/：阶段计划（都已做完）
 
 每份计划含任务、全局约束与裁定表；代码注释里的 `R-P<阶段>-…` 编号在这里查。

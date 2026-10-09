@@ -6,15 +6,17 @@
 2. **[docs/architecture.md](docs/architecture.md)**：分层、数据流、确定性与版本规则、平台边界、扩展指南。
 3. **[CONTRIBUTING.md](CONTRIBUTING.md)**：提交格式、裁定与预注册、本地化、隐私、测试的坑、验证。
 4. 规格 [docs/specs/](docs/specs/2026-09-12-dual-wearable-health-app-design.md) 是唯一的真相来源；阶段 1–7 的计划都已做完（[docs/plans/](docs/plans/)），
-   是裁定与口径的记录。动 UI 前先读 UI 会话的决定（分支 `claude/ui-design-discussion`，D-UI-1…8）。
+   是裁定与口径的记录。动 UI 前先读 UI 会话的决定 [docs/specs/ui-design-decisions.md](docs/specs/ui-design-decisions.md)（D-UI-1…9）与实施交接 [docs/plans/2026-10-09-ui-notebook-handoff.md](docs/plans/2026-10-09-ui-notebook-handoff.md)（分支 `claude/ui-design-discussion`，合入前以该分支为准）。
 
 ## 交接纪律
 
 - **GitHub 账号只有一个：`Roger1of1`**（owner 2026-10-07）。仓库 `Roger1of1/Longroad`；推送、Actions、PR 都只用这个账号，不用、也不假设别的账号或组织。
 - 每完成一步（提交、合入、跑完回放、owner 做出裁定、发现阻断）就更新 `docs/progress.md`，与那一步的代码同一个提交。
 - 预注册的任务（阶段 7 计划第 6.2 节）：先提交目标、约束、候选网格与平局规则，再跑回放；看过结果后不改网格。中断后接手，先确认它走到了哪一步。
-- 提交信息、文档、代码注释用中文，沿用现有格式（`feat(<包>): …（裁定 R-…）`、合入用 `merge: …`）。
+- 提交信息、文档、代码注释用中文（README 例外：全英文、写给人看，owner 2026-10-09），沿用现有格式（`feat(<包>): …（裁定 R-…）`、合入用 `merge: …`）。
 - 合入：验证过的工作直接以 `merge:` 提交合入 `main` 并推送（owner 授权，裁定 R-P7-I7）；合入前要求 owner 的 Mac 上全量测试、app 与 widget 零警告、UI 测试全过。
+  做法：`git checkout main && git merge --no-ff <工作分支> -F <信息文件>`（`git merge -F -` 读不了标准输入，信息先写进文件），推 main，
+  再把工作分支快进到 main 一并推。
 - 改了引擎输出就升版本、更新指纹；存储与编码契约只追加。不接任何第三方依赖（owner 2026-10-08）。
 
 ## 构建与验证
