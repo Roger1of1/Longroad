@@ -65,6 +65,8 @@
   - `#expect(a == 7 * 3_600)` 右边是纯整数字面量算式时按 `Int` 算，和左边的 `Double` 比较恒为假——写 `7.0 * 3_600`。
   - `#expect` 里可选值对整数字面量比较会走 `AnyHashable`，值相等也判不等——先解包或写成同类型。
   - `#expect` 里不能把键路径当谓词（`allSatisfy(\.x)`），宏展开报「call can throw」——改成闭包或先算出结果。
+- 删 `import` 之前在本文件里查遍它提供的符号：`os` 不只有 `Logger`，还有 `OSAllocatedUnfairLock`、`OSSignposter`（2026-10-09 第十一轮：删了
+  「没用」的 `import os`，HealthKit 那个文件在 Linux 上跳过、查不出来，Mac 上整个构建停在 HealthKitSource）。
 - UI：新屏要有 `AccessibilityID`、巡览站点（`ScreenshotTourTests`）与无障碍审计用例；审计规则与豁免写在 `AccessibilityAuditTests` 的类型注释里。
 
 ## 验证

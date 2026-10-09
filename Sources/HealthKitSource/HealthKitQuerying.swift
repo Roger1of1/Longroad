@@ -1,6 +1,7 @@
 #if canImport(HealthKit)
 import Foundation
 import HealthKit
+import os
 import VitalsCore
 
 /// 真实的 HealthKit 实现。薄封装，逻辑都在 `HealthKitSource` 里。
