@@ -12,7 +12,7 @@ extension ReplayReport {
         let out = runInfo(results, command: command)
             + "### AJ2. T33b：白天负荷的三种用法（L∅ / L0 / L1；ModelEngine \(ModelEngine.version)，生产引擎）\n\n" + appleLoadTable(results, verdict: verdict)
             + "### AJ3. T33b 判定（裁定 R-P7-I24）\n\n" + appleLoadVerdictText(verdict)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     static func appleLoadTable(_ results: ReplayResults, verdict: AppleLoadVerdict) -> String {

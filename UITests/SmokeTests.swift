@@ -1,10 +1,10 @@
 import XCTest
 
-/// 工装冒烟（阶段 6 Task 3）：三种启动场景各落到该落的那一屏。只认屏级标识符（裁定 R-P6-32）：引导屏、场景画布、锁定叠层——
-/// 车道重建这些屏时保留它们；各屏自己的元素由车道的 UI 测试核对。
+/// 工装冒烟（阶段 6 Task 3）：三种启动场景各落到该落的那一屏。只认屏级标识符（裁定 R-P6-32）：引导屏、场景画布、锁定叠层；
+/// 各屏自己的元素由各自的 UI 测试核对。
 final class SmokeTests: XCTestCase {
 
-    /// 新装：引导的第一步是价值说明（Task 5 起；收口时从「只认引导屏」收紧到认这一步）。
+    /// 新装：引导的第一步是价值说明。
     @MainActor
     func testFreshLaunchShowsTour() {
         continueAfterFailure = false
@@ -25,7 +25,7 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists)
     }
 
-    /// 试用已结束：锁定叠层（此时是 Task 1 的桩，只认标识符）。
+    /// 试用已结束：锁定叠层，设置按钮照常可达（R-P6-9）。
     @MainActor
     func testLockedLaunchShowsLockedOverlay() {
         continueAfterFailure = false

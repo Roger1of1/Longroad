@@ -56,7 +56,7 @@ extension SceneConstants {
             ///
             /// 与「约 3 个月平滑」（R-P7-33、用户需求 P2-10）数学等价、不改：指数平滑第 k 周前的权重 α(1 − α)^k，平均「年龄」
             /// Σ k·α(1 − α)^k = (1 − α)/α = 5.285 周；同样均龄的等权滑动窗长 N 满足 (N − 1)/2 = 5.285 → N ≈ 11.6 周 ≈ 3 个月
-            ///（`BodyShapeSmootherTests` 钉住）。
+            ///（`BodyShapeTests` 钉住）。
             public static let weeklyAlpha: Double = 1 - pow(2, -1 / halfLifeWeeks)
             /// 上面那个均龄（周）：(1 − α) / α。只作文档与测试，不参与计算。
             public static var meanAgeWeeks: Double { (1 - weeklyAlpha) / weeklyAlpha }
@@ -94,7 +94,7 @@ extension SceneConstants {
 
         /// 点小人出年龄行，3 秒收回（规格 10.2「三秒收回」、10.6「年龄行的 3 秒收回条目」）。
         public static let ageLineDuration: TimeInterval = 3
-        /// 20:00 晚间动作条目（规格 10.6「刷新」：结算时放入 20:00 晚间动作条目；阶段 3 字幕为空）。
+        /// 20:00 晚间动作条目（规格 10.6「刷新」：结算时放入 20:00 晚间动作条目；条目起的字幕行取快照的 `eveningSubtitle`，3.3.0）。
         public static let eveningEntryHour: Int = 20
 
         public enum Subtitle {

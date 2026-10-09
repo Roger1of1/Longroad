@@ -19,9 +19,7 @@ extension VitalsStore {
         )
         var result = Dictionary(uniqueKeysWithValues: kinds.map { ($0, [EventLogSnapshot]()) })
         for entry in try modelContext.fetch(descriptor) where wanted.contains(entry.kind) {
-            result[entry.kind, default: []].append(
-                EventLogSnapshot(recordedAt: entry.recordedAt, cycleID: entry.cycleID, kind: entry.kind, detail: entry.detail)
-            )
+            result[entry.kind, default: []].append(EventLogSnapshot(entry))
         }
         return result
     }
@@ -57,8 +55,9 @@ extension VitalsStore {
         return decided
     }
 
-    /// 插入事件、不存（与 `appendEvents(_:)` 同一套 `degraded` 记忆失效规则）。
-    private func insertEvents(_ entries: [(cycleID: String, kind: String, detail: Data, at: Date)]) throws {
+    /// 插入事件、不存（`appendEvents(_:)` 与上面两个一步式共用）；失效规则见 `degradationReasonMemo` 的注释。
+    /// 记忆在 save 之前清：save 抛错时插入的行仍挂在 context 里、之后的 fetch 看得到，记忆不能比它旧。
+    func insertEvents(_ entries: [(cycleID: String, kind: String, detail: Data, at: Date)]) throws {
         for entry in entries {
             modelContext.insert(EventLogEntry(recordedAt: entry.at, cycleID: entry.cycleID, kind: entry.kind, detail: entry.detail))
         }
@@ -67,6 +66,7 @@ extension VitalsStore {
         }
         if entries.contains(where: { $0.kind == EventLogEntry.degradedKind }) {
             forgetDegradationReasons()
+            // 「需要重新授权」标志行是这个 key 最近一条事件的缓存：加进了这个 key 的事件就让它失效（同一次 save）。
             if entries.contains(where: { Self.isWhoopReauthEvent(kind: $0.kind, detail: $0.detail) }) {
                 try forgetWhoopReauthorizationState(in: modelContext)
             }

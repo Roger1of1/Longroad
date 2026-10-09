@@ -201,7 +201,7 @@ struct FeatureRowTests {
         #expect(short.hrvNoiseMultiplier == 4)
         #expect(calibratingOnly.hrvNoiseMultiplier == 4)
         #expect(both.hrvNoiseMultiplier == 16)
-        #expect(unknownSlowWave.hrvNoiseMultiplier == 4)   // 与 SleepRecord.hrvNoiseMultiplier 一致
+        #expect(unknownSlowWave.hrvNoiseMultiplier == 4)   // 慢波未知按不足处理
         // RHR 只受校准期影响
         #expect(short.rhrNoiseMultiplier == 1)
         #expect(calibratingOnly.rhrNoiseMultiplier == 4)

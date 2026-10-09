@@ -5,12 +5,13 @@ import Foundation
 //   swift run -c release EngineReplayCLI [--preset full|holdout|rf3|smoke|apple|apple-holdout|apple-ablation|apple-gate|apple-gate-holdout|apple-t37|apple-t37-holdout|apple-t37b|apple-t37b-holdout|apple-load|apple-load-holdout|apple-slope|apple-slope-holdout] [--users N] [--null-only] [--cross-source] [--sri-only]
 //                                        [--associations] [--off-signal]
 //                                        [--output docs/replay-results.md]
-// 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25（写最新一节的调参子表：Task 16 起第 22 节，第 16、19 节冻结）；
-// holdout = 同构成、留出种子 20260926–28（写最新一节的留出子表）；rf3 = 第 15 节那次（阶段 6 人群 + R-F3 网格）的逐位复现（写第 15 节）；smoke = 缩小版。
+// 预设（阶段 7 Task 1 起）：full = 阶段 7 人群、调参种子 20260923–25，写第 20.5 节（T11 采纳 A3 之后；第 16、19、22 节冻结）；
+// holdout = 同构成、留出种子 20260926–28，写 20.5h.；rf3 = 第 15 节那次的构成（阶段 6 人群 + R-F3 网格，写第 15 节的标记；引擎是现行的，
+// 第 15 节是 2.11.0 的数字）；smoke = 缩小版（写第 22 节的标记，只作试跑）。
 // 不给 --output 时把生成段打到标准输出；给了就嵌进该文件对应节的两个标记之间（没有标记则追加），标记外的人写分析与别的节不动。
 // --null-only 只跑空跑（冻结上限的各 L 也只跑空跑；配了 ln rMSSD 网格时只剩生产口径的空跑，检出列为空）：数值体检用
-// （O 表与 L 表最后一列的空跑人数、P 表），约为完整版的五分之一时间。`--preset rf3 --null-only` 与阶段 7 之前的
-// `--preset full --null-only` 逐字节相同（除命令行一行），用来核对实验室改动没有动引擎。
+// （O 表与 L 表最后一列的空跑人数、P 表），约为完整版的五分之一时间。改实验室前后各跑一次 `--preset rf3 --null-only`，
+// 两份逐字节相同（除命令行一行）即实验室改动没有动阶段 6 路径与引擎。
 // --cross-source（阶段 7 Task 5）只跑空跑、急性注入与 WHOOP 阶跃（不跑冻结上限的重跑），只写运行信息与 X 表的跨源行，
 // 嵌进第 17 节（`full` → 调参子表 17.，`holdout` → 留出子表 17h.）；第 16 节不动。
 // --sri-only（阶段 7 Task 6）只跑 SRI 通道（不跑引擎）：两个变体（现行 V₀ 与覆盖感知 3.4.0）的 U 表、作息不规律响应、身体年龄 SRI 项的
@@ -41,7 +42,7 @@ import Foundation
 // --menstrual-grid-2（阶段 7 Task 12 第二次预注册，裁定 R-P7-M13）：V0 + Q1–Q4（读得到健康 app 记录）× 两档记录比例（0.5、1.0），
 // 选择种子 20261004–06 上选、确认种子 20261007–09 上确认，写第 21 节 21.Q.；只跑空跑与急性注入。--preset full / smoke 同上。
 // --associations（阶段 7 Task 25）只跑空跑（不跑冻结上限的重跑），只写运行信息与 AA 表（真值 + 检验：掷币报出率、饮酒检出与偏差），
-// 嵌进第 28 节（`full` → 28.，`holdout` → 28h.；Mac 分支上是第 20 节，合入时重编）。
+// 嵌进第 28 节（`full` → 28.，`holdout` → 28h.）。
 // --daytime-gate（阶段 7 Task 13，执行口径见计划 T13、裁定 R-P7-H10）：X2 / X3 表——生产与「门 + 白天零步心率」变体各让引擎整段重跑空跑与急性注入，
 // 写第 33 节（`--preset full` → 33.，`--preset holdout` → 33h.）。
 // --cardio（阶段 7 Task 18，执行口径见计划 T18、裁定 R-P7-H11）：AD 表的引擎部分——生产引擎上的空跑与 VO2 大幅度下降，两通道的空跑发现、
@@ -61,6 +62,35 @@ func writeLine(_ text: String, to handle: FileHandle = .standardError) {
 func value(after flag: String, in arguments: [String]) -> String? {
     guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
     return arguments[index + 1]
+}
+
+/// 写进报告的命令行一行。
+func commandLine(_ arguments: [String]) -> String {
+    (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+}
+
+/// `--users N`（N > 0）覆盖每组种子的人数。
+func applyUsers(_ configuration: inout ReplayConfiguration, _ arguments: [String]) {
+    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
+        configuration.usersPerSeed = users
+    }
+}
+
+/// 不给 `--output` 时把生成段打到标准输出；给了就嵌进该文件 `section` 的两个标记之间（没有标记则追加），写入失败退出码 1。
+func emit(_ generated: String, section: ReplayReport.Section, arguments: [String]) {
+    guard let output = value(after: "--output", in: arguments) else {
+        writeLine(generated, to: .standardOutput)
+        return
+    }
+    let url = URL(fileURLWithPath: output)
+    do {
+        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
+        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
+        writeLine("已写入 \(output)")
+    } catch {
+        writeLine("写入 \(output) 失败：\(error)")
+        exit(1)
+    }
 }
 
 let arguments = CommandLine.arguments
@@ -159,9 +189,7 @@ case let other:
     writeLine("未知 preset：\(other)（可选 full、holdout、rf3、smoke、apple、apple-holdout、apple-ablation、apple-gate、apple-gate-holdout、apple-t37、apple-t37-holdout、apple-t37b、apple-t37b-holdout、apple-load、apple-load-holdout、apple-slope、apple-slope-holdout）")
     exit(2)
 }
-if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
-    configuration.usersPerSeed = users
-}
+applyUsers(&configuration, arguments)
 if arguments.contains("--null-only") {
     configuration.scenarios = [.null]
 }
@@ -229,7 +257,7 @@ if finalRun {
 } else {
     outputSection = section
 }
-let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+let command = commandLine(arguments)
 
 let total = configuration.populationSeeds.count * configuration.usersPerSeed
 let clock = ContinuousClock()
@@ -278,19 +306,7 @@ if sriOnly {
         generated = ReplayReport.markdown(results, command: command, section: outputSection)
     }
 }
-guard let output = value(after: "--output", in: arguments) else {
-    writeLine(generated, to: .standardOutput)
-    exit(0)
-}
-let url = URL(fileURLWithPath: output)
-do {
-    let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-    try ReplayReport.embed(generated, into: existing, section: outputSection).write(to: url, atomically: true, encoding: .utf8)
-    writeLine("已写入 \(output)")
-} catch {
-    writeLine("写入 \(output) 失败：\(error)")
-    exit(1)
-}
+emit(generated, section: outputSection, arguments: arguments)
 
 /// `--acute-grid`：AE 表（阶段 7 Task 10）。
 func runAcuteGrid(arguments: [String]) async {
@@ -304,15 +320,13 @@ func runAcuteGrid(arguments: [String]) async {
         writeLine("--acute-grid 只接受 full、smoke（收到 \(other)）")
         exit(2)
     }
-    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
-        tuning.usersPerSeed = users
-    }
+    applyUsers(&tuning, arguments)
     tuning.scenarios = AcuteVariantGrid.scenarios
     var holdout = tuning
     holdout.populationSeeds = tuning.populationSeeds == ReplayConfiguration.tuningSeeds
         ? ReplayConfiguration.holdoutSeeds
         : tuning.populationSeeds.map { $0 + 3 }
-    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    let command = commandLine(arguments)
     writeLine("A3 网格：每组 \(tuning.populationSeeds.count * tuning.usersPerSeed) 人，校准 \(tuning.calibrationSimulations) 条……")
     let clock = ContinuousClock()
     let start = clock.now
@@ -323,19 +337,7 @@ func runAcuteGrid(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.acuteVariantGrid(result, command: command)
-    guard let output = value(after: "--output", in: arguments) else {
-        writeLine(generated, to: .standardOutput)
-        return
-    }
-    let url = URL(fileURLWithPath: output)
-    do {
-        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-        try ReplayReport.embed(generated, into: existing, section: .p7AcuteGrid).write(to: url, atomically: true, encoding: .utf8)
-        writeLine("已写入 \(output)")
-    } catch {
-        writeLine("写入 \(output) 失败：\(error)")
-        exit(1)
-    }
+    emit(generated, section: .p7AcuteGrid, arguments: arguments)
 }
 
 /// `--acute-round4`：T11 第四轮（裁定 R-P7-C12）。
@@ -361,16 +363,14 @@ func runAcuteRound4(arguments: [String]) async {
     for index in [0, 1, 2] {
         var configuration = [tuning, holdout, fresh][index]
         configuration.scenarios = AcuteVariantGrid.scenarios
-        if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
-            configuration.usersPerSeed = users
-        }
+        applyUsers(&configuration, arguments)
         switch index {
         case 0: tuning = configuration
         case 1: holdout = configuration
         default: fresh = configuration
         }
     }
-    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    let command = commandLine(arguments)
     writeLine("第四轮：三组各 \(tuning.populationSeeds.count * tuning.usersPerSeed) 人，校准 \(tuning.calibrationSimulations) 条……")
     let clock = ContinuousClock()
     let start = clock.now
@@ -381,19 +381,7 @@ func runAcuteRound4(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.acuteRound4(result, command: command)
-    guard let output = value(after: "--output", in: arguments) else {
-        writeLine(generated, to: .standardOutput)
-        return
-    }
-    let url = URL(fileURLWithPath: output)
-    do {
-        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-        try ReplayReport.embed(generated, into: existing, section: .p7AcuteRound4).write(to: url, atomically: true, encoding: .utf8)
-        writeLine("已写入 \(output)")
-    } catch {
-        writeLine("写入 \(output) 失败：\(error)")
-        exit(1)
-    }
+    emit(generated, section: .p7AcuteRound4, arguments: arguments)
 }
 
 /// `--menstrual-grid`：V 表的预注册网格（阶段 7 Task 12）。
@@ -414,13 +402,11 @@ func runMenstrualGrid(arguments: [String]) async {
     }
     tuning.scenarios = MenstrualVariantGrid.scenarios
     holdout.scenarios = MenstrualVariantGrid.scenarios
-    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
-        tuning.usersPerSeed = users
-        holdout.usersPerSeed = users
-    }
+    applyUsers(&tuning, arguments)
+    applyUsers(&holdout, arguments)
     let variants = [MenstrualVariant.control] + MenstrualVariant.candidates
         + (arguments.contains("--no-what-if") ? [] : MenstrualVariant.approvedWhatIf)
-    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    let command = commandLine(arguments)
     writeLine("月经网格：\(variants.count) 格 × 两组各 \(tuning.populationSeeds.count * tuning.usersPerSeed) 人，校准 \(tuning.calibrationSimulations) 条……")
     let clock = ContinuousClock()
     let start = clock.now
@@ -431,19 +417,7 @@ func runMenstrualGrid(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.menstrualGrid(result, command: command)
-    guard let output = value(after: "--output", in: arguments) else {
-        writeLine(generated, to: .standardOutput)
-        return
-    }
-    let url = URL(fileURLWithPath: output)
-    do {
-        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-        try ReplayReport.embed(generated, into: existing, section: .p7MenstrualGrid).write(to: url, atomically: true, encoding: .utf8)
-        writeLine("已写入 \(output)")
-    } catch {
-        writeLine("写入 \(output) 失败：\(error)")
-        exit(1)
-    }
+    emit(generated, section: .p7MenstrualGrid, arguments: arguments)
 }
 
 /// `--menstrual-grid-2`：T12 第二次预注册的网格（裁定 R-P7-M13）。
@@ -464,11 +438,9 @@ func runMenstrualRecordsGrid(arguments: [String]) async {
     }
     selection.scenarios = MenstrualRecordsGrid.scenarios
     confirmation.scenarios = MenstrualRecordsGrid.scenarios
-    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
-        selection.usersPerSeed = users
-        confirmation.usersPerSeed = users
-    }
-    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    applyUsers(&selection, arguments)
+    applyUsers(&confirmation, arguments)
+    let command = commandLine(arguments)
     writeLine("月经网格（第二次预注册）：每人 \(MenstrualRecordsGrid.runsPerUser) 次整段重跑 × 两组各 \(selection.populationSeeds.count * selection.usersPerSeed) 人，"
         + "校准 \(selection.calibrationSimulations) 条……")
     let clock = ContinuousClock()
@@ -480,19 +452,7 @@ func runMenstrualRecordsGrid(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.menstrualRecordsGrid(result, command: command)
-    guard let output = value(after: "--output", in: arguments) else {
-        writeLine(generated, to: .standardOutput)
-        return
-    }
-    let url = URL(fileURLWithPath: output)
-    do {
-        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-        try ReplayReport.embed(generated, into: existing, section: .p7MenstrualRecords).write(to: url, atomically: true, encoding: .utf8)
-        writeLine("已写入 \(output)")
-    } catch {
-        writeLine("写入 \(output) 失败：\(error)")
-        exit(1)
-    }
+    emit(generated, section: .p7MenstrualRecords, arguments: arguments)
 }
 
 /// `--labels`：T15 的 W2 表（裁定 R-P7-H8）。
@@ -515,11 +475,9 @@ func runLabels(arguments: [String]) async {
         exit(2)
     }
     configuration.scenarios = LabelVariantGrid.scenarios
-    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
-        configuration.usersPerSeed = users
-    }
+    applyUsers(&configuration, arguments)
     let selected = value(after: "--selected", in: arguments).flatMap { id in LabelVariant.altitudeCells.first { $0.id == id } }
-    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    let command = commandLine(arguments)
     writeLine("标签（W2）：\(LabelVariant.all.count) 格 × \(configuration.populationSeeds.count * configuration.usersPerSeed) 人……")
     let clock = ContinuousClock()
     let start = clock.now
@@ -528,19 +486,7 @@ func runLabels(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.labelsMarkdown(result, command: command, section: section, selectedOnTuning: selected)
-    guard let output = value(after: "--output", in: arguments) else {
-        writeLine(generated, to: .standardOutput)
-        return
-    }
-    let url = URL(fileURLWithPath: output)
-    do {
-        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
-        writeLine("已写入 \(output)")
-    } catch {
-        writeLine("写入 \(output) 失败：\(error)")
-        exit(1)
-    }
+    emit(generated, section: section, arguments: arguments)
 }
 
 /// `--long-term-inference`：T17 的 AC 表（裁定 R-P7-H9）。
@@ -564,11 +510,9 @@ func runLongTermInference(arguments: [String]) async {
     }
     configuration.scenarios = LongTermInferenceGrid.scenarios
     configuration.levelFreezeCaps = []
-    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
-        configuration.usersPerSeed = users
-    }
+    applyUsers(&configuration, arguments)
     let selected = LongTermInferenceGrid.candidate(id: value(after: "--selected", in: arguments))
-    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    let command = commandLine(arguments)
     let total = configuration.populationSeeds.count * configuration.usersPerSeed
     writeLine("长期层推断（AC）：\(LongTermInferenceGrid.candidateCount) 个候选 × \(total) 人……")
     let clock = ContinuousClock()
@@ -578,19 +522,7 @@ func runLongTermInference(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.longTermInferenceMarkdown(result, command: command, section: section, selectedOnTuning: selected)
-    guard let output = value(after: "--output", in: arguments) else {
-        writeLine(generated, to: .standardOutput)
-        return
-    }
-    let url = URL(fileURLWithPath: output)
-    do {
-        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
-        writeLine("已写入 \(output)")
-    } catch {
-        writeLine("写入 \(output) 失败：\(error)")
-        exit(1)
-    }
+    emit(generated, section: section, arguments: arguments)
 }
 
 /// `--daytime-gate`：T13 的 X2 / X3 表（裁定 R-P7-H10）。
@@ -614,10 +546,8 @@ func runDaytimeGate(arguments: [String]) async {
     }
     configuration.scenarios = DaytimeGateGrid.scenarios
     configuration.levelFreezeCaps = []
-    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
-        configuration.usersPerSeed = users
-    }
-    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    applyUsers(&configuration, arguments)
+    let command = commandLine(arguments)
     writeLine("白天零步心率的门（X2）：生产与变体 × \(configuration.populationSeeds.count * configuration.usersPerSeed) 人……")
     let clock = ContinuousClock()
     let start = clock.now
@@ -626,19 +556,7 @@ func runDaytimeGate(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.daytimeGateMarkdown(result, command: command, section: section)
-    guard let output = value(after: "--output", in: arguments) else {
-        writeLine(generated, to: .standardOutput)
-        return
-    }
-    let url = URL(fileURLWithPath: output)
-    do {
-        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
-        writeLine("已写入 \(output)")
-    } catch {
-        writeLine("写入 \(output) 失败：\(error)")
-        exit(1)
-    }
+    emit(generated, section: section, arguments: arguments)
 }
 
 /// `--cardio`：T18 的 AD 表引擎部分与判定（裁定 R-P7-H11）。
@@ -662,10 +580,8 @@ func runCardio(arguments: [String]) async {
     }
     configuration.scenarios = CardioGrid.scenarios
     configuration.levelFreezeCaps = []
-    if let users = value(after: "--users", in: arguments).flatMap(Int.init), users > 0 {
-        configuration.usersPerSeed = users
-    }
-    let command = (["swift run -c release EngineReplayCLI"] + arguments.dropFirst()).joined(separator: " ")
+    applyUsers(&configuration, arguments)
+    let command = commandLine(arguments)
     writeLine("心肺通道（AD2）：\(configuration.populationSeeds.count * configuration.usersPerSeed) 人……")
     let clock = ContinuousClock()
     let start = clock.now
@@ -674,17 +590,5 @@ func runCardio(arguments: [String]) async {
     }
     writeLine("完成，用时 \(clock.now - start)")
     let generated = ReplayReport.cardioMarkdown(result, command: command, section: section)
-    guard let output = value(after: "--output", in: arguments) else {
-        writeLine(generated, to: .standardOutput)
-        return
-    }
-    let url = URL(fileURLWithPath: output)
-    do {
-        let existing = FileManager.default.fileExists(atPath: url.path) ? try String(contentsOf: url, encoding: .utf8) : ""
-        try ReplayReport.embed(generated, into: existing, section: section).write(to: url, atomically: true, encoding: .utf8)
-        writeLine("已写入 \(output)")
-    } catch {
-        writeLine("写入 \(output) 失败：\(error)")
-        exit(1)
-    }
+    emit(generated, section: section, arguments: arguments)
 }

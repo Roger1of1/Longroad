@@ -32,6 +32,12 @@ enum AppLaunch {
         return element
     }
 
+    /// 元素消失（等到超时为止）。
+    static func waitForDisappearance(of element: XCUIElement) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
+    }
+
     /// 等弹层、推页的动画走完（不判定任何东西，只是停一会儿）。
     static func settle(_ seconds: TimeInterval = 1) {
         let idle = XCTestExpectation(description: "settle")

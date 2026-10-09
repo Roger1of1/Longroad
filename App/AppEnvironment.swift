@@ -151,7 +151,7 @@ final class AppEnvironment {
     }
 
     /// 点开急性 / 周报通知留下的落点（阶段 6 裁定 R-P6-12）：`AppEnvironment+ScenePort` 的 `receiveNotificationTap(id:)` 写、
-    /// `consumeLanding()` 取走；进观察，场景屏据它即时取走。存储属性不能放进扩展，故在这里（Task 9 对本文件唯一的追加）。
+    /// `consumeLanding()` 取走；进观察，场景屏据它即时取走。存储属性不能放进扩展，故在这里。
     var pendingLanding: NotificationLanding?
 
     /// profile 变化时重建（`EngineService.profile` 是 `let`）。装配引用不是视图状态，不进观察。
@@ -190,6 +190,8 @@ final class AppEnvironment {
     @ObservationIgnored let erasure: DataErasureService
     /// 系统里由 app 留下的通知、Live Activity、BG 请求、组件时间线（锁定与删除时清）。
     @ObservationIgnored let systemCleaner: any SystemDataClearing
+    /// 导出文件（加密备份、健康导出）写到这里；与 `DataErasureService` 删除时清的是同一个目录（生产是临时目录，UI 测试是临时容器）。
+    @ObservationIgnored let exportDirectory: URL
     @ObservationIgnored var entitlementUpdates: Task<Void, Never>?
     /// app 此刻是否在前台（通知协调器选横幅通道）。
     @ObservationIgnored let foreground = ForegroundFlag()
@@ -338,6 +340,7 @@ final class AppEnvironment {
         let gate = PipelineGate()
         pipelineGate = gate
         self.systemCleaner = systemCleaner
+        self.exportDirectory = exportDirectory
         let entitlements = EntitlementService(store: purchases, defaults: defaults, now: now, override: entitlementOverride)
         self.entitlements = entitlements
         let revoker = WhoopAccessRevoker(tokenProvider: whoopSession, transport: revokeTransport)
@@ -915,8 +918,7 @@ final class AppEnvironment {
     }
 
     /// 首屏之后的一次性工作：后台刷新提交（14 天睡眠 fetch + submit），以及——只在没有记录本人选择时（这版之前走完的引导）——
-    /// 补申请一次通知授权。引导里选了「稍后」不申请（`NotificationConsent.requestsAtStartup`；原先这里无条件申请，
-    /// 「稍后」照样在引导结束时弹出授权窗），设置页「通知」一节可手动开启。
+    /// 补申请一次通知授权。引导里选了「稍后」不申请（`NotificationConsent.requestsAtStartup`），设置页「通知」一节可手动开启。
     private func scheduleDeferredStartupWork() {
         guard !deferredStartupScheduled else { return }
         deferredStartupScheduled = true

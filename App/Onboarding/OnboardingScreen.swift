@@ -6,7 +6,7 @@ import SwiftUI
 /// → Apple 健康 → 档案与地区 →（WHOOP 往健康写步数时）关掉重复的步数 → 通知 →（没放行时）免费试用 → 冷启动时间线与免责。
 /// 「以后再说」之后都能在设置里补做；没试用的人进场景看到锁定叠层（R-P5-B3：锁定不挡授权与连接）。
 ///
-/// 无参（`AppRootView` 调它；地基 T1 定的形状）：从环境取组合根，构造模型（`OnboardingModel`）交给本体 `OnboardingContent`——模型要在
+/// 无参（`AppRootView` 调它）：从环境取组合根，构造模型（`OnboardingModel`）交给本体 `OnboardingContent`——模型要在
 /// 构造时带着组合根，与 `PaywallSheet` / `PaywallContent` 同一写法。DEBUG 的 `-DVStep <步>` 从某一步开始（`DebugLaunchScreen.onboardingStep`）。
 struct OnboardingScreen: View {
     @Environment(AppEnvironment.self) private var environment

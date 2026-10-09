@@ -7,11 +7,6 @@ struct LongTermChangeTests {
 
     // MARK: - 夹具
 
-    /// 全局约束：浮点断言用 abs(a − b) <= tol，容差在每条断言处说明。
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     /// vo2Max / walkingSpeed 的规格布局（Task 4）：单个趋势块，2 维 [level, slope]。
     private static let trendOnlySpec = DLMSpec(
         blocks: [.trend(discount: 0.97)],

@@ -122,10 +122,6 @@ struct BehaviorTrendTestTests {
         }
     }
 
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     // MARK: - weeklyMeans：周边界、月份、锚点
 
     @Test("从周一起 56 个起床日恰好 8 个 ISO 周：weekIndex 202602…202609、每周 7 天、均值与标准误等于设计值")

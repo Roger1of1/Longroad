@@ -62,9 +62,9 @@ enum AppleNightsSection {
             withWristTemperature: ordered.filter { $0.wristTemperatureCelsius != nil }.count,
             withSpO2: ordered.filter { $0.spo2Percentage != nil }.count,
             rmssdBelowMinimum: rmssdCounts.filter { $0 < minimumRMSSDSamples }.count,
-            rmssdSamplesMedian: median(rmssdCounts.map(Double.init)),
+            rmssdSamplesMedian: DeterministicStats.median(rmssdCounts.map(Double.init)),
             rmssdSamplesMinimum: rmssdCounts.min(),
-            heartBucketsMedian: median(ordered.map { Double($0.heartBucketCount) }),
+            heartBucketsMedian: DeterministicStats.median(ordered.map { Double($0.heartBucketCount) }),
             productTypes: products,
             deviceChanges: AppleNightAssembler.assemble(ordered).deviceChanges.count
         )
@@ -89,13 +89,6 @@ enum AppleNightsSection {
         let (y, m, d) = (parts[0], parts[1], parts[2])
         let a = (m - 14) / 12
         return (1461 * (y + 4800 + a)) / 4 + (367 * (m - 2 - 12 * a)) / 12 - (3 * ((y + 4900 + a) / 100)) / 4 + d - 32075
-    }
-
-    private static func median(_ values: [Double]) -> Double? {
-        guard !values.isEmpty else { return nil }
-        let sorted = values.sorted()
-        let middle = sorted.count / 2
-        return sorted.count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
     }
 
     static func render(_ analysis: InspectAnalysis) -> String {

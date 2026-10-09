@@ -9,7 +9,7 @@ import VitalsCore
 ///（裁定 R-P7-25）。场景屏底部的「我的感觉」打开。判定都在 `CheckInModel`（有单测），这里只排版。
 ///
 /// 五档的形状与词与会话自评同一套（`SceneSymbols.selfRating`、`SceneVocabulary.selfRatingWord`，从拖着腿到精神抖擞），没有数字
-///（规格 10.6）。版式是灰盒：定稿随 UI 讨论（`docs/superpowers/specs/ui-design-decisions.md`）。
+///（规格 10.6）。版式是灰盒：定稿随 UI 讨论（分支 `claude/ui-design-discussion` 的 `ui-design-decisions.md`）。
 struct CheckInSheet: View {
     @State private var model: CheckInModel
     @Environment(\.dismiss) private var dismiss

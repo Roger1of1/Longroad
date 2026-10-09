@@ -26,14 +26,14 @@ struct ContextLabelT15Tests {
         ))
     }
 
-    @Test("原始值与谓词：ALTITUDE、FEELING_UNWELL 退出水平更新并暂停动作触发计数，CLOCK_SHIFT 都不（轻度）；原始值不含禁用词")
+    @Test("原始值与谓词：ALTITUDE、FEELING_UNWELL 暂停动作触发计数，CLOCK_SHIFT 不（轻度）；原始值不含禁用词")
     func rawValuesAndPredicates() {
         #expect(ContextLabel.altitude.rawValue == "ALTITUDE")
         #expect(ContextLabel.clockShift.rawValue == "CLOCK_SHIFT")
         #expect(ContextLabel.feelingUnwell.rawValue == "FEELING_UNWELL")
-        #expect(ContextLabel.altitude.suppressesLevelUpdate && ContextLabel.altitude.pausesActionTriggerCounting)
-        #expect(ContextLabel.feelingUnwell.suppressesLevelUpdate && ContextLabel.feelingUnwell.pausesActionTriggerCounting)
-        #expect(!ContextLabel.clockShift.suppressesLevelUpdate && !ContextLabel.clockShift.pausesActionTriggerCounting)
+        #expect(ContextLabel.altitude.pausesActionTriggerCounting)
+        #expect(ContextLabel.feelingUnwell.pausesActionTriggerCounting)
+        #expect(!ContextLabel.clockShift.pausesActionTriggerCounting)
         for label in [ContextLabel.altitude, .clockShift, .feelingUnwell] {
             #expect(CopyRules.forbiddenHits(in: label.rawValue, language: .en, lists: [.wellness]).isEmpty)
         }

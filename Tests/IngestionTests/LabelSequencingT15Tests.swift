@@ -108,7 +108,6 @@ struct LabelSequencingT15Tests {
         #expect(altitudeNights(gap, AltitudeSettings(spo2Drop: 3, consecutiveNights: 2, rhrZ: 0.5)) == [60, 61, 63, 64, 65])
         let calm = rows(count: 90, spo2: { (60...64).contains($0) ? 92.0 : 96.5 }, rhr: { _ in 52 })
         #expect(altitudeNights(calm, AltitudeSettings(spo2Drop: 3, consecutiveNights: 2, rhrZ: 1)).isEmpty)
-        #expect(AltitudeDetector.labeling(rows: calm, profile: Self.profile, settings: nil) == calm)
     }
 
     @Test("网格：预注册八格、互不相同；严格次序 D、K、R 依次；生产 = T15₀（打 CLOCK_SHIFT 与 FEELING_UNWELL、不打 ALTITUDE，W3 判定）")

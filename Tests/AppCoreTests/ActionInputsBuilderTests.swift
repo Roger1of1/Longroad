@@ -12,7 +12,7 @@ import VitalsCore
 @Suite("动作输入组装（阶段 4b Task 16）")
 struct ActionInputsBuilderTests {
 
-    /// 第 `days` 天的原始记录（`ActionFixtures` 的同一形状），`configure` 按天改；`engineOn` 里的天写引擎输出（下标 = 行号 + `indexBase`）。
+    /// 第 `days` 天的原始记录（`ActionFixtures` 的同一形状），`configure` 按天改；`engineOn` 里的天写引擎输出（下标由 `dayIndex` 给）。
     private struct Records {
         var cycles: [CycleRecord] = []
         var sleeps: [SleepRecord] = []

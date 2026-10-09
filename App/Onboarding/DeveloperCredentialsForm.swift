@@ -24,13 +24,7 @@ struct DeveloperCredentialsForm: View {
             Button {
                 Task { await model.saveAndConnect() }
             } label: {
-                HStack(spacing: ChromeMetrics.itemSpacing / 2) {
-                    if model.isWorking {
-                        ProgressView()
-                    }
-                    Text("onboarding.whoop.connect")
-                }
-                .frame(maxWidth: .infinity, minHeight: ChromeMetrics.minimumHitTarget)
+                ActionButtonLabel(title: Text("onboarding.whoop.connect"), working: model.isWorking)
             }
             .buttonStyle(.glassProminent)
             .disabled(!model.canSubmitCredentials)

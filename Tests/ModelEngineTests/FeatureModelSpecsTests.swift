@@ -2,11 +2,6 @@ import Foundation
 import Testing
 @testable import ModelEngine
 
-/// 浮点断言：abs(a − b) <= tolerance（全局约束）。文件私有，不与其它测试文件的同名助手冲突。
-private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-    abs(a - b) <= tolerance
-}
-
 @Suite("特征模型规格：状态布局、先验表、观测噪声初值")
 struct FeatureModelSpecsTests {
 

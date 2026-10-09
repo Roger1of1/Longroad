@@ -34,7 +34,7 @@ public final class FocusSessionRecord {
     public var costPayload: Data?
     /// `SelfRating.rawValue`（1…5）；缺席（用户没评）为 `nil`。
     public var selfRating: Int?
-    /// 规格 9.2 实验臂；阶段 3 恒为 `nil`，阶段 4 填。
+    /// 规格 9.2 实验臂（阶段 4 起填；阶段 3 写的行为 `nil`）。
     public var experimentArm: String?
     /// `FocusCost.hrCoverage` 的副本，方便不解 `costPayload` 就能判断"够不够说心率"。
     public var hrCoverage: Double = 0

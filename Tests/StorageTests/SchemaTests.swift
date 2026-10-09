@@ -41,7 +41,7 @@ struct SchemaTests {
 
     @Test("同一 externalID 可以存在多条 —— 幂等由查询层保证，不靠唯一约束")
     func noUniqueConstraint() throws {
-        // CLAUDE.md 禁止 @Attribute(.unique)：它在 CloudKit 关闭时行为也不稳定，
+        // 计划 Global Constraints 禁止 @Attribute(.unique)：它在 CloudKit 关闭时行为也不稳定，
         // 且会把"重放"变成"冲突"。幂等在 Task 9 用先查后写实现。
         let container = try VitalsSchema.container(inMemory: true)
         let context = ModelContext(container)

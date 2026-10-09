@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 阶段 7 Task 6 的预注册判据（计划 Task 6「回放实验室验证」，写死再跑、未改动）：覆盖感知的 SRI（AgeEngine 3.4.0）在调参种子上选、在留出种子上确认。
 ///
@@ -23,13 +24,13 @@ public struct SRIPreregistration: Sendable, Equatable {
     public init(tally: SRITally, variant: SRIVariant = .coverageAware) {
         let rows = tally.users(variant).flatMap { $0 }
         smoothedBias = SRITally.smoothingBinTitles.indices.map { bin in
-            Self.pooledMean(rows.filter { SRITally.smoothingBin($0) == bin }.compactMap(\.smoothedBias))
+            DeterministicStats.mean(rows.filter { SRITally.smoothingBin($0) == bin }.compactMap(\.smoothedBias))
         }
-        yearsBias = Self.pooledMean(rows.filter { SRITally.smoothingBin($0) == Self.yearsBin }.compactMap(\.yearsBias))
+        yearsBias = DeterministicStats.mean(rows.filter { SRITally.smoothingBin($0) == Self.yearsBin }.compactMap(\.yearsBias))
         var response: [ReplayScenario.SlowMagnitude: Double] = [:]
         for magnitude in ReplayScenario.SlowMagnitude.allCases {
-            guard let truth = Self.pooledMean(tally.irregularityTruthDeltasByVariant[variant]?[magnitude] ?? []), truth != 0,
-                  let observed = Self.pooledMean(tally.irregularityObservedDeltasByVariant[variant]?[magnitude] ?? []) else { continue }
+            guard let truth = DeterministicStats.mean(tally.irregularityTruthDeltasByVariant[variant]?[magnitude] ?? []), truth != 0,
+                  let observed = DeterministicStats.mean(tally.irregularityObservedDeltasByVariant[variant]?[magnitude] ?? []) else { continue }
             response[magnitude] = observed / truth
         }
         irregularityResponse = response
@@ -48,8 +49,4 @@ public struct SRIPreregistration: Sendable, Equatable {
     }
 
     public var passes: Bool { biasPasses && yearsPasses && responsePasses }
-
-    static func pooledMean(_ values: [Double]) -> Double? {
-        values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
-    }
 }

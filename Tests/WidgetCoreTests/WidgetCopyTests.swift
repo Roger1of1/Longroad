@@ -59,30 +59,32 @@ struct WidgetCopyTests {
     }
 
     /// app 的两半：`AppLanguage.current = CopyLanguage.resolve(preferredLocalizations: Bundle.main.preferredLocalizations)`，
-    /// 根视图 `\.locale = AppLanguage.current.displayLocale(region: Locale.current.region)`。组件经 `WidgetLocale` 走同一条链。
+    /// 根视图 `\.locale = AppLanguage.current.displayLocale(preservingPreferencesOf: .current)`。组件经 `WidgetLocale` 走同一个函数。
     @Test("WidgetLanguage.displayLocale 与 AppLanguage 同规则（同一组首选语言同一结果）")
     func localeMatchesApp() {
         let bundleLocalizations = CopyLanguage.allCases.map(\.rawValue)
         let preferences: [[String]] = [["en-US"], ["zh-Hans-CN"], ["fr", "zh-Hans"], ["zh-Hant-TW"], ["ja"], ["fr-FR", "en-GB"], ["zh-Hans-SG", "en"]]
-        let regions: [Locale.Region?] = [.unitedStates, .chinaMainland, .unitedKingdom, .japan, .germany, nil]
+        // 本人的 `Locale.current`（与 `CopyLanguageLocaleTests` 同一组：带 24 小时制、每周第一天的，与只有语言的）。
+        let bases = [
+            Locale(identifier: "en_US@hours=h23"), Locale(identifier: "en_GB"), Locale(identifier: "zh_CN@hours=h12"),
+            Locale(identifier: "fr_FR@fw=sun"), Locale(identifier: "ja_JP"), Locale(identifier: "en"),
+        ]
         for preference in preferences {
             // 经 bundle 过滤后的首选本地化（`Bundle.main.preferredLocalizations` 的形状），与未过滤的原始偏好两种输入都核对。
             let filtered = Bundle.preferredLocalizations(from: bundleLocalizations, forPreferences: preference)
             for localizations in [filtered, preference] {
                 let appLanguage = CopyLanguage.resolve(preferredLocalizations: localizations)
                 #expect(WidgetLocale.language(preferredLocalizations: localizations) == appLanguage, "\(localizations)")
-                for region in regions {
-                    let widgetLocale = WidgetLocale.displayLocale(preferredLocalizations: localizations, region: region)
-                    let appLocale = appLanguage.displayLocale(region: region)
-                    #expect(widgetLocale.identifier == appLocale.identifier, "\(localizations) × \(String(describing: region))")
+                for base in bases {
+                    let widgetLocale = WidgetLocale.displayLocale(preferredLocalizations: localizations, preservingPreferencesOf: base)
+                    let appLocale = appLanguage.displayLocale(preservingPreferencesOf: base)
+                    #expect(widgetLocale.identifier == appLocale.identifier, "\(localizations) × \(base.identifier)")
                     // 环境 locale 的语言与后端句子的语言是同一种：SwiftUI 查表与 `LocalizedCopy` 不分岔。
                     #expect(
                         CopyLanguage.resolve(preferredLocalizations: [widgetLocale.identifier]) == appLanguage,
                         "\(localizations) → \(widgetLocale.identifier)"
                     )
-                    if let region {
-                        #expect(widgetLocale.region == region, "地区取设备地区：\(widgetLocale.identifier)")
-                    }
+                    #expect(widgetLocale.region == base.region, "地区取本人的地区：\(widgetLocale.identifier)")
                 }
             }
         }

@@ -23,7 +23,7 @@ private actor FakeBackfillRunner {
     }
 }
 
-/// 回填接进触发中枢（规格 11.3；本次任务第 4 条）与调试页的回填行（第 7 条）。
+/// 回填接进触发中枢（规格 11.3）与调试页的回填行。
 @Suite("触发中枢：首次启动回填", .serialized)
 struct BackfillTriggerTests {
 

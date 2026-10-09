@@ -27,9 +27,4 @@ public enum AppLink: Sendable, Equatable {
             return .unknown
         }
     }
-
-    /// 这条链接要不要把场景屏上叠着的设置 / 方法页收起。
-    public var dismissesOverlays: Bool {
-        self == .scene
-    }
 }

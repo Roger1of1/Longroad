@@ -8,7 +8,7 @@ import XCTest
 final class DeleteAllDataTests: XCTestCase {
 
     /// 已解锁（`unlocked`）：设置 → Data → Delete All Data → 先取消（什么也不删，还在数据页）→ 再来一次并确认 → 回到引导（同一进程，
-    /// 根路由按 `onboardingCompleted`），落在引导的第一步（价值说明；收口时从「只认引导屏」收紧到认这一步）。
+    /// 根路由按 `onboardingCompleted`），落在引导的第一步（价值说明）。
     @MainActor
     func testDeleteAllReturnsToOnboarding() {
         continueAfterFailure = false
@@ -24,7 +24,7 @@ final class DeleteAllDataTests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Settings.deleteAllConfirm, in: app).exists)
         cancel.tap()
-        XCTAssertTrue(waitForDisappearance(of: cancel), "取消之后确认页收起")
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: cancel), "取消之后确认页收起")
         XCTAssertTrue(AppLaunch.reveal(AccessibilityID.Settings.deleteAllButton, in: app).exists, "取消之后还在数据页")
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists, "取消什么也不删")
 
@@ -42,8 +42,8 @@ final class DeleteAllDataTests: XCTestCase {
             AppLaunch.element(AccessibilityID.Onboarding.step("tour"), in: app).waitForExistence(timeout: AppLaunch.timeout),
             "回到引导的第一步（价值说明）"
         )
-        XCTAssertTrue(waitForDisappearance(of: AppLaunch.element(AccessibilityID.Scene.canvas, in: app)), "场景屏换成了引导")
-        XCTAssertTrue(waitForDisappearance(of: AppLaunch.element(AccessibilityID.Settings.screen, in: app)), "设置随场景屏一起收起")
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: AppLaunch.element(AccessibilityID.Scene.canvas, in: app)), "场景屏换成了引导")
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: AppLaunch.element(AccessibilityID.Settings.screen, in: app)), "设置随场景屏一起收起")
     }
 
     /// 试用已结束（`lockedExpired`）：锁定叠层的 Settings → Data → 导出、导入、journal、运行报告、删除都在且可用；运行报告先预览全文；
@@ -71,7 +71,7 @@ final class DeleteAllDataTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Settings.diagnosticsPreview, in: app).waitForExistence(timeout: AppLaunch.timeout))
         let close = AppLaunch.element(AccessibilityID.Settings.diagnosticsClose, in: app)
         close.tap()
-        XCTAssertTrue(waitForDisappearance(of: close))
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: close))
 
         // 删除：只开确认页；取消之后什么也没删（还在数据页，锁定叠层还在后面）。
         AppLaunch.reveal(AccessibilityID.Settings.deleteAllButton, in: app).tap()
@@ -79,7 +79,7 @@ final class DeleteAllDataTests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Settings.deleteAllConfirm, in: app).isEnabled)
         cancel.tap()
-        XCTAssertTrue(waitForDisappearance(of: cancel))
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: cancel))
         XCTAssertTrue(AppLaunch.reveal(AccessibilityID.Settings.deleteAllButton, in: app).exists)
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists)
     }
@@ -97,12 +97,5 @@ final class DeleteAllDataTests: XCTestCase {
             AppLaunch.element(AccessibilityID.Settings.exportButton, in: app).waitForExistence(timeout: AppLaunch.timeout),
             "进了数据页"
         )
-    }
-
-    /// 元素消失（等到超时为止）。
-    @MainActor
-    private func waitForDisappearance(of element: XCUIElement) -> Bool {
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        return XCTWaiter().wait(for: [gone], timeout: AppLaunch.timeout) == .completed
     }
 }

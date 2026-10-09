@@ -124,7 +124,7 @@ struct DayBoundaryTests {
     @Test("主睡眠尚未打分也能按入睡时刻认出")
     func mainSleepAcceptsUnscoredSleep() throws {
         // 真机上 recovery 404 时，那一觉本身多半也还是 PENDING_SCORE。
-        // 若这里要求 hasScore（例如沿用 `countsTowardNightlyTotal`），编排器会 noData 而不是排重试。
+        // 若这里要求 hasScore，编排器会 noData 而不是排重试。
         let c = cycle("O", start: hours(23), end: nil)
         let unscored = sleep("s1", start: hours(23), end: hours(30.5), scoreState: .pendingScore)
         let chosen = try #require(DayBoundary.mainSleep(for: c, recovery: nil, in: [unscored]))
@@ -191,10 +191,6 @@ struct DayBoundaryTests {
     }
 
     // MARK: - mainSleep + daytimeWindow（编排器的用法：先配主睡眠，再取它的白天）
-    //
-    // 第二波 D 组删了无人调用的 `DayBoundary.assemble` 与 `PhysiologicalDay`；原先经 `assemble` 验的两条
-    // 改成直接验 `mainSleep` → `daytimeWindow` 这条组合。只属于 `assemble` 自己的行为（结果排序、
-    // 重复 recovery 取较新、时区偏移随生理日携带）随它一起删。
 
     @Test("按 recovery.sleepID 配主睡眠后，白天窗口从配中的那一段的 end 起算；没有 recovery 的周期按入睡时刻配")
     func daytimeWindowFollowsRecoveryPairedSleep() throws {

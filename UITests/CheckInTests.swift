@@ -23,7 +23,7 @@ final class CheckInTests: XCTestCase {
         AppLaunch.element(AccessibilityID.CheckIn.feel + ".4", in: app).tap()
         XCTAssertTrue(wait(for: save, enabled: true), "选了感觉：能记")
         save.tap()
-        XCTAssertTrue(waitForDisappearance(of: sheet), "记下即收起")
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "记下即收起")
 
         link.tap()
         XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "再打开")
@@ -45,13 +45,6 @@ final class CheckInTests: XCTestCase {
             "好些了：那一段结束，回到「从今天起」"
         )
         XCTAssertFalse(better.exists)
-    }
-
-    /// 元素消失（等到超时为止）。
-    @MainActor
-    private func waitForDisappearance(of element: XCUIElement) -> Bool {
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        return XCTWaiter().wait(for: [gone], timeout: AppLaunch.timeout) == .completed
     }
 
     /// 元素变成可点 / 不可点（等到超时为止）。

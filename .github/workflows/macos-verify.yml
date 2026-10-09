@@ -1,6 +1,7 @@
 # macOS 验证（2026-09-26 起工作搬到云端，云端容器是 Linux、编不了 SwiftData / HealthKit / CryptoKit 的包，
 # 回放数字也以 macOS 为准——docs/progress.md 裁定 R-P7-I8）。只手动触发（workflow_dispatch），不在每次推送时跑：
 # 私有仓库的 macOS 分钟贵，只在合入前与预注册选参时用。
+# 备用：2026-10-02 起 runner 不可用（docs/progress.md B6），现行流程是 owner 的 Mac 上的 tools/mac-close-out.sh。
 name: macOS 验证
 
 on:

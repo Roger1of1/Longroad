@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 /// `FocusSessionRecord` 的值类型镜像，用于跨隔离域传递。与 `DailySettlementSnapshot`/
 /// `SceneSnapshotSnapshot` 不同，这一个额外遵循 `Codable`——阶段 3 计划接口契约字面要求
@@ -53,5 +54,16 @@ extension FocusSessionSnapshot {
             selfRating: record.selfRating, experimentArm: record.experimentArm,
             hrCoverage: record.hrCoverage
         )
+    }
+
+    /// 进行中的会话：`end == nil` 且 `start` 最新的一行。两个 actor 的 `activeFocusSession()` 共用这一段读取。
+    static func active(in context: ModelContext) throws -> FocusSessionSnapshot? {
+        var descriptor = FetchDescriptor<FocusSessionRecord>(
+            predicate: #Predicate { $0.end == nil },
+            sortBy: [SortDescriptor(\.start, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        guard let model = try context.fetch(descriptor).first else { return nil }
+        return FocusSessionSnapshot(model)
     }
 }

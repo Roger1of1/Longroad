@@ -3,7 +3,7 @@ import VitalsCore
 
 /// 动作库（规格 8.2：4 条日动作 + 1 条空动作 + 1 条周动作；`actions-v2` 起 C 是「提前 M 分钟上床」，阶段 7 Task 27）。
 ///
-/// 措辞是**占位**，存在 `ActionConstants.Copy`（规格 8.5 的示例 + 每条至少一个等价说法，每句中英两种语言），UI 阶段定稿；定稿时只换
+/// 措辞是**占位**，存在 `ActionConstants.Copy`（规格 8.5 的示例 + 每条至少一个等价说法，每句中英两种语言），UI 定稿时再定；定稿时只换
 /// 那里的字符串，换措辞不换 `ActionEngine.libraryTag`。约束（规格 8.5 及其英文部分、10.6、15「组件文本」；`ActionCopyTests` 逐条钉住）：
 /// 收益框架、具体可完成、一次性；代入参数极值后不超 `ActionConstants.Copy.budget`（字幕行小号：中文 12 字、英文 22 字符）；不含
 /// `ForbiddenList` 的词；除 `{N}` `{X}` `{M}` 代入的动作参数外不含数字（画面无度量数字）。

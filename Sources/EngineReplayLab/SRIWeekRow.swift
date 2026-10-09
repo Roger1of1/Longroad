@@ -54,11 +54,6 @@ public struct SRIWeekRow: Sendable, Equatable {
         return variant.itemYears(smoothed: observedSmoothed) - variant.itemYears(smoothed: truthSmoothed)
     }
 
-    /// 观测侧的 SRI 项年数（收缩之前）；平滑值为 nil 时 nil。
-    public var observedItemYears: Double? {
-        observedSmoothed.map(variant.itemYears(smoothed:))
-    }
-
     /// 平滑窗的漏戴率。
     public var smoothingWindowUnwornRate: Double {
         Double(unwornNightsInSmoothingWindow) / Double(Self.smoothingWindowNights)

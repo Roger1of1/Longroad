@@ -12,7 +12,8 @@ struct InsightsSourceGuardTests {
 
     private static func sources() throws -> [(name: String, code: String)] {
         let folder = root.appendingPathComponent("Sources/Insights")
-        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".swift") }.sorted()
+        // 包按功能分了子目录：递归找，名字是相对包根的路径。
+        let names = (FileManager.default.subpaths(atPath: folder.path) ?? []).filter { $0.hasSuffix(".swift") }.sorted()
         return try names.map { name in
             let text = try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
             // 去掉注释：整行 `//` 与行尾 `//`（本包没有含 `//` 的字符串字面量）。

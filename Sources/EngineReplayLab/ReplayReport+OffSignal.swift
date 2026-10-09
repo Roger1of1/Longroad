@@ -28,7 +28,7 @@ extension ReplayReport {
             + "### Y. T21：「有点不对劲」——空跑的 possible / likely、感染簇的早期命中（执行口径：计划 T21、裁定 R-P7-E45）\n\n"
             + offSignalTable(tally)
             + "### Y2. T21 判定\n\n" + offSignalVerdictTable(tally, isHoldout: isHoldout)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     /// `--off-signal-2` 的生成段（第二次口径，裁定 R-P7-E46）：运行信息 + Y3 + Y4。`fresh` 与留出同一上限（13）。
@@ -40,7 +40,7 @@ extension ReplayReport {
             + offSignalTable(tally, settings: [.likelyOnly] + OffSignalSettings.secondGrid)
             + "### Y4. T21 第二次口径的判定\n\n"
             + offSignalVerdictTable(tally, isHoldout: isConfirmation, grid: OffSignalSettings.secondGrid, secondPass: true)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     static func offSignalTable(_ tally: OffSignalTally, settings: [OffSignalSettings] = OffSignalTally.settings) -> String {

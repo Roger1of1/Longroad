@@ -33,7 +33,7 @@ extension ReplayReport {
             out += "### AJ. T33a 验收（预注册：车道 I 计划 T33；裁定 R-P7-I20）\n\n"
                 + appleAcceptanceTable(results, isHoldout: section == .p7AppleDeviceHoldout)
         }
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     /// 分组：全体、男、女、三种机型。

@@ -25,7 +25,7 @@ extension ReplayReport {
         let out = runInfo(results, command: command)
             + "### AL. T33d：Apple 档案的呼吸率门——检出、提醒精度、检出延迟（预注册：车道 I 计划 T33d）\n\n" + appleGateTable(results)
             + "### AM. T33d 判定：按性别的硬预算与精度护栏\n\n" + appleGateVerdictTable(results, isHoldout: isHoldout)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     static func appleGateTable(_ results: ReplayResults) -> String {

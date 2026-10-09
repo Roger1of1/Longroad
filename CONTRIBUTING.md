@@ -1,0 +1,81 @@
+# 开发约定
+
+写给参与这个仓库的人与 agent。产品与架构见 [README](README.md) 与 [docs/architecture.md](docs/architecture.md)，现状见 [docs/progress.md](docs/progress.md)。
+
+## 分支与合入
+
+- GitHub 账号只有一个：`Roger1of1`，仓库 `Roger1of1/Longroad`。
+- 在工作分支上开发（现在是 `claude/gifted-ride-wodtmy`；`tools/mac-close-out.sh` 默认拉它，换分支时设 `LONGROAD_BRANCH`）。
+- 验证过的工作以一条 `merge:` 提交合入 `main` 并推送（owner 授权，裁定 R-P7-I7）。合入前要求在 macOS 上：
+  全量测试（`DV_SLOW_TESTS=1`）全过、app 与 widget 零警告、UI 测试全过。
+- 不 rebase、不 force-push 已推送的分支。
+
+## 提交
+
+- 提交信息、文档、代码注释用中文，沿用现有格式：
+  - `feat(<包>): …（裁定 R-…）`、`fix(<包>): …`、`test(<包>): …`、`refactor(<包>): …`、`chore(<范围>): …`、`docs(<范围>): …`
+  - 合入：`merge: 阶段 N 车道 X Tn——…`
+- 每完成一步（提交、合入、跑完回放、owner 做出裁定、发现阻断），`docs/progress.md` 的状态与「下一步」与那一步的代码放在**同一个提交**里。
+- 提交里不出现个人健康数据、令牌或密钥（WHOOP 凭据只在钥匙串；`whoop_probe.py` 的令牌与日志已被 `.gitignore` 挡住）。
+
+## 裁定与预注册
+
+- **裁定**有编号：`R-P<阶段>-…`（计划的裁定表）、`R-F…`（实地核对）、`D-UI-…`（UI 定稿）。代码注释引用编号，不复述理由；新裁定先记进计划的裁定表或
+  `docs/progress.md` 第 3 节，再写代码。
+- **预注册**（[阶段 7 计划](docs/plans/2026-09-25-phase7-algorithms-and-data.md)第 6.2 节）：凡是会触发推送或通知的参数（急性层、确认层、长期层、
+  行为层的周报），先提交目标、约束、候选网格与平局规则，再在回放实验室里跑；看过结果后不改网格，要改就新预注册、换新种子。
+  只影响画面的参数（坡度档、带宽、样式、文案）可直接取文献值或看一轮调参种子定，写明依据、留出种子照跑确认（R-P7-I22 ⑤）。
+- 回放先在 Linux 上预览（[docs/replay-previews-linux.md](docs/replay-previews-linux.md)，非正式），正式数字在 macOS 上跑、写进
+  [docs/replay-results.md](docs/replay-results.md)（CLI 按节标记替换，节首写着命令）。
+
+## 引擎与契约
+
+- 改了引擎输出就升该包的版本（`ModelEngine.version` 等），更新按位指纹测试，并在提交信息里写明升版的理由。
+- 存储与编码契约只追加：`FeatureKey` 追加在末尾、事件 detail 的 JSON 缺键按旧口径解、`lnRMSSD` 这类键名不改；回放实验室的随机流编号只追加。
+- 计算包（ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、FocusSession、Insights）不读时钟、不用系统随机源、
+  不 import SwiftData / HealthKit / os；时刻与种子从参数进来。
+- 新依赖写在 `Package.swift` 里，旁边一句理由；纯逻辑包同时更新 `tools/linux-check/Package.swift.linux`。不接任何第三方包、SDK 或预编译二进制
+  （owner 2026-10-08 裁定，`ThirdPartyDependencyGuardTests`）。
+
+## 本地化
+
+英文为主、简体中文第二。两套字，一种语言：
+
+- **后端句子**（动作、通知、会话句、方法页正文、场景词汇、组件句）：`VitalsCore.LocalizedCopy` 双语目录，服务按 `AppLanguage.current` 渲染。
+- **视图字**：String Catalog `Shared/Localizable.xcstrings`（app 与 widget 共用），一律用语义键，前缀按区：`common.` `root.` `onboarding.`
+  `paywall.` `locked.` `settings.` `scene.` `focus.` `landing.` `methods.`；插值写成 `Text("paywall.price \(price)")`，
+  目录键 `paywall.price %@`。
+- 目录只经 `tools/strings.py` 改（`add` / `remove` / `format` / `check`）；并行分支合并目录走合并驱动，每个克隆配一次：
+  `git config merge.xcstrings.driver "python3 tools/strings.py merge %O %A %B"`。
+- 守门测试（`UIStringCatalogTests`、`XcodeCatalogTests`）：两种语言齐全、占位符成对、没有死键、禁用词、源码里的本地化字面量都是语义键、
+  界面字面量无中文（调试页、注释、`#Preview`、日志除外）。
+
+## 隐私
+
+- 加 HealthKit 读项：`HealthReadItem` 加一项（受众、两种语言的用途说明）→ 规格第 4 节 → 隐私政策两份逐字同步（`PrivacyPolicyContent` 与
+  [docs/privacy-policy.md](docs/privacy-policy.md)，`PrivacyPolicyContentTests` 比对）→ 实机清单加一项。
+- 日志按隐私分级（R-P5-B17），诊断报告只在用户点开预览后由本人分享。
+- 不把个人健康信息放进 iCloud（库排除备份；备份只有用户主动的加密导出）。
+
+## 测试
+
+- `swift test --no-parallel`（快速套件）；合入前 `DV_SLOW_TESTS=1 swift test --no-parallel`。慢测试写缩小版，完整版打 `.slowGate`。
+- 只能在 Mac 上编的测试：长的字面量与闭包组合先拆成显式类型的小步（类型检查超时会让整个测试 target 编不过）。
+- Swift Testing 的已知坑：
+  - `#expect(a == 7 * 3_600)` 右边是纯整数字面量算式时按 `Int` 算，和左边的 `Double` 比较恒为假——写 `7.0 * 3_600`。
+  - `#expect` 里可选值对整数字面量比较会走 `AnyHashable`，值相等也判不等——先解包或写成同类型。
+  - `#expect` 里不能把键路径当谓词（`allSatisfy(\.x)`），宏展开报「call can throw」——改成闭包或先算出结果。
+- 删 `import` 之前在本文件里查遍它提供的符号：`os` 不只有 `Logger`，还有 `OSAllocatedUnfairLock`、`OSSignposter`（2026-10-09 第十一轮：删了
+  「没用」的 `import os`，HealthKit 那个文件在 Linux 上跳过、查不出来，Mac 上整个构建停在 HealthKitSource）。
+- UI：新屏要有 `AccessibilityID`、巡览站点（`ScreenshotTourTests`）与无障碍审计用例；审计规则与豁免写在 `AccessibilityAuditTests` 的类型注释里。
+
+## 验证
+
+| 在哪 | 怎么跑 | 什么时候 |
+|---|---|---|
+| 云端（Linux） | `tools/linux-check/setup-swift.sh` 一次，然后 `tools/linux-check/run.sh [--filter …]` | 每次提交前；按位指纹一类（约 16 条）在 Linux 上已知是红的，其余失败当真的看 |
+| owner 的 Mac | `cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow` | 合入 `main` 前、预注册选参时（要回放就去掉 `--skip-replay`） |
+| GitHub Actions | `.github/workflows/macos-verify.yml`，只手动触发 | 备用：2026-10-02 起 macOS runner 不可用（阻断 B6） |
+
+Mac 的结果作为一条提交推回工作分支：测试摘要、失败行、编译错误与警告写在提交信息里，截图在 `docs/ui-screenshots/`。
+详见 [tools/README.md](tools/README.md)。

@@ -98,7 +98,7 @@ public enum InspectReport {
         return lines.joined(separator: "\n")
     }
 
-    /// 报告头里「用户设置」三行：设置从哪读的、建行用的假日区域、WHOOP 换设备时刻。
+    /// 报告头里「用户设置」几行：设置从哪读的、建行用的假日区域、WHOOP 换设备时刻；有 Apple 换表或换过夜间来源时各加一行。
     static func settingsLines(_ analysis: InspectAnalysis) -> [String] {
         let fileName = "`\(InspectSettings.plistFileName)`"
         let settingsLine: String
@@ -127,9 +127,7 @@ public enum InspectReport {
         guard !switches.isEmpty else { return [] }
         let rows = analysis.rows
         let items = switches.map { change -> String in
-            let index = rows.firstIndex(where: { $0.cycleStart >= change.at })
-            let offset = index.map { rows[$0].timezoneOffset } ?? rows.last?.timezoneOffset ?? 0
-            let when = InspectFormat.timestamp(change.at, offset: offset)
+            let (index, when) = locate(change.at, in: rows)
             let move = "\(sourceName(change.from)) → \(sourceName(change.to))"
             return index.map { "\(when) \(move) → 第 \($0) 行（周期 \(rows[$0].cycleID.rawValue)）" } ?? "\(when) \(move)（新来源还没有夜）"
         }
@@ -148,9 +146,7 @@ public enum InspectReport {
         guard !analysis.appleWatchChanges.isEmpty else { return [] }
         let rows = analysis.rows
         let items = analysis.appleWatchChanges.map { change -> String in
-            let index = rows.firstIndex(where: { $0.cycleStart >= change })
-            let offset = index.map { rows[$0].timezoneOffset } ?? rows.last?.timezoneOffset ?? 0
-            let when = InspectFormat.timestamp(change, offset: offset)
+            let (index, when) = locate(change, in: rows)
             return index.map { "\(when) → 第 \($0) 行（周期 \(rows[$0].cycleID.rawValue)）" } ?? "\(when)（晚于库里最后一行）"
         }
         return ["- Apple 换表（自动检测，建行时标 `hardwareChanged`）：" + items.joined(separator: "；") + "。"]
@@ -197,13 +193,19 @@ public enum InspectReport {
         guard !changes.isEmpty else { return "- WHOOP 换设备日期：无（设置里没有登记）。" }
         let rows = analysis.rows
         let items = changes.map { change -> String in
-            let index = rows.firstIndex(where: { $0.cycleStart >= change })
-            let offset = index.map { rows[$0].timezoneOffset } ?? rows.last?.timezoneOffset ?? 0
-            let when = InspectFormat.timestamp(change, offset: offset)
+            let (index, when) = locate(change, in: rows)
             guard let index else { return "\(when)（晚于库里最后一行，暂不标）" }
             guard index > 0 else { return "\(when)（落在第 0 行：库里没有旧设备的夜，不标）" }
             return "\(when) → 第 \(index) 行（周期 \(rows[index].cycleID.rawValue)）"
         }
         return "- WHOOP 换设备日期（建行时标 `hardwareChanged`）：" + items.joined(separator: "；") + "。"
+    }
+
+    /// 时刻 `date` 落在哪一行（第一行 `cycleStart ≥ date`；没有就是 nil），连同按那一行的时区（没有就按最后一行）写出的时刻。
+    /// 换设备、换表、换夜间来源三行共用。
+    static func locate(_ date: Date, in rows: [FeatureRow]) -> (index: Int?, when: String) {
+        let index = rows.firstIndex(where: { $0.cycleStart >= date })
+        let offset = index.map { rows[$0].timezoneOffset } ?? rows.last?.timezoneOffset ?? 0
+        return (index, InspectFormat.timestamp(date, offset: offset))
     }
 }

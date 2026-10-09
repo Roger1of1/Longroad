@@ -6,14 +6,13 @@ extension ReplayReport {
 
     /// 生成段（嵌在 `Section.p7AcuteGrid` 的两个标记之间）。
     public static func acuteVariantGrid(_ result: AcuteVariantGrid.Result, command: String) -> String {
-        let prefix = Section.p7AcuteGrid.headingPrefix
         var out = ""
         out += gridRunInfo(result, command: command)
         out += gridSelectionTable(result)
         out += gridHoldoutTable(result)
         out += gridDiagnostics(result)
         out += gridSubgroups(result)
-        return out.replacingOccurrences(of: "### ", with: "### \(prefix)")
+        return Section.p7AcuteGrid.prefixingHeadings(out)
     }
 
     // MARK: - 运行信息与选择过程

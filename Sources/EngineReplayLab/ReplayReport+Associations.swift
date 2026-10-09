@@ -5,10 +5,10 @@ extension ReplayReport {
 
     // MARK: - AA：行为关联的检验（阶段 7 Task 25，`--associations`）
 
-    /// 第 28 节（`--associations`；Mac 分支上是第 20 节，合入时重编）：运行信息、AA 表的真值部分（T2）与检验部分（T25）。
+    /// 第 28 节（`--associations`）：运行信息、AA 表的真值部分（T2）与检验部分（T25）。
     public static func associationsMarkdown(_ results: ReplayResults, command: String, section: Section) -> String {
         let out = runInfo(results, command: command) + behaviorTruth(results) + associationTable(results)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     /// 预注册判定（计划 Task 25）：掷币报出 ≤ 10% 的运行；饮酒 → 次夜 HRV 检出 ≥ 50%；效应中位偏差 < 30%。两个 q 门各一列：计划原设定的 0.10

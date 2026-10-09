@@ -12,12 +12,12 @@ final class PaywallRestoreTests: XCTestCase {
         let overlay = AppLaunch.element(AccessibilityID.Locked.overlay, in: app)
         XCTAssertTrue(overlay.waitForExistence(timeout: AppLaunch.timeout))
         AppLaunch.element(AccessibilityID.Locked.restoreButton, in: app).tap()
-        XCTAssertTrue(waitForDisappearance(of: overlay), "恢复到解锁后锁定叠层应消失")
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: overlay), "恢复到解锁后锁定叠层应消失")
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists)
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.settingsButton, in: app).exists)
     }
 
-    /// 锁定时单击场景（卡片之外的画面）→ 付费墙（不开会话）。T9 重建场景屏后由收口任务复跑。
+    /// 锁定时单击场景（卡片之外的画面）→ 付费墙（不开会话）。
     @MainActor
     func testLockedTapOnSceneOpensPaywall() {
         continueAfterFailure = false
@@ -29,8 +29,8 @@ final class PaywallRestoreTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.restoreButton, in: app).waitForExistence(timeout: AppLaunch.timeout))
     }
 
-    /// 从没试用过（`fresh`）：付费墙上试用条款在试用按钮之上、同屏可见，价格在条款里。T5 之前经 `-DVScreen paywall` 直达付费墙；
-    /// 引导的试用步（T5）嵌同一个 `TrialTermsView`，由 T5 的流程测试走到。
+    /// 从没试用过（`fresh`，经 `-DVScreen paywall` 直达）：付费墙上试用条款在试用按钮之上、同屏可见，价格在条款里。
+    /// 引导的试用步嵌同一个 `TrialTermsView`，由 `OnboardingFlowTests` 核对。
     @MainActor
     func testPaywallShowsTermsAboveTrialButton() {
         continueAfterFailure = false
@@ -45,12 +45,5 @@ final class PaywallRestoreTests: XCTestCase {
         XCTAssertLessThanOrEqual(terms.frame.maxY, trialButton.frame.minY, "条款在试用按钮之上")
         XCTAssertLessThanOrEqual(trialButton.frame.maxY, screen.maxY, "试用按钮与条款同屏可见（不用滚动）")
         XCTAssertTrue(trialButton.isHittable)
-    }
-
-    /// 元素消失（等到超时为止）。
-    @MainActor
-    private func waitForDisappearance(of element: XCUIElement) -> Bool {
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        return XCTWaiter().wait(for: [gone], timeout: AppLaunch.timeout) == .completed
     }
 }

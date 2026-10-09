@@ -1,0 +1,67 @@
+# tools
+
+| 脚本 | 用途 | 在哪跑 |
+|---|---|---|
+| [generate-project.sh](generate-project.sh) | 由 `project.yml` 生成 `Longroad.xcodeproj`（xcodegen）；注入 `VERSION`、构建号（提交数）与 `DEVELOPMENT_TEAM` | Mac |
+| [mac-close-out.sh](mac-close-out.sh) | 一次跑完 Mac 上的验证：测试、编 app 与 widget、UI 测试与截图、可选的终版回放；结果作为一条提交推回工作分支 | Mac |
+| [check-release-harness.sh](check-release-harness.sh) | 查 Release 构建里没有 UI 测试工装（`DVUITest`、`UITestComposition`、`ScriptedPurchaseStore`）；归档前跑 | Mac |
+| [name-screenshots.py](name-screenshots.py) | 把 `xcresulttool` 导出的截图按 `<屏>_<语言>_<深浅>_<字号>.png` 改名（`mac-close-out.sh` 调用） | Mac |
+| [pull-device-store.sh](pull-device-store.sh) | 把真机上的库与 App Group 设置拷到本机，给 `lr-inspect` 用 | Mac + 真机 |
+| [strings.py](strings.py) | 字串目录工具：`add` / `remove` / `format` / `check` / `merge`（git 合并驱动）/ `selftest` | 任意 |
+| [linux-check/](linux-check/) | 云端 Linux 自查：`setup-swift.sh` 装 Swift 6.2，`run.sh [--filter …]` 编并跑纯逻辑包、HealthKitSource 与回放实验室的测试 | Linux |
+| [whoop_probe.py](whoop_probe.py) | WHOOP API v2 的运行时行为实测（PKCE、打分延迟分布；实机清单第 0–3 项） | 任意，要 WHOOP 开发者凭据 |
+| [experiment_analysis_reference.py](experiment_analysis_reference.py) | 实验分析的独立参考实现，`AnalysisGoldenTests` 等金标准测试的期望值来源（numpy） | 任意 |
+| [regression_only_joseph.py](regression_only_joseph.py) | `.regressionOnly` 全矩阵 Joseph 更新的独立对拍（R4-5-2），`RegressionOnlyJosephTests` 的期望值来源 | 任意 |
+| [replay-fold.py](replay-fold.py) | 把 GitHub Actions 日志里的回放节拼回 `docs/replay-results.md`（只在 `macos-verify.yml` 的回放路径上用；Mac 上 CLI 直接写文档） | 任意 |
+
+## Mac 上的验证
+
+```sh
+cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+```
+
+| 参数 | 作用 |
+|---|---|
+| `--slow` | 全量测试（`DV_SLOW_TESTS=1`）；合入 `main` 前要这一遍 |
+| `--with-app` | 另编 app 与 widget（要 xcodegen），警告条数写进提交信息 |
+| `--ui-tests` | 另在模拟器上跑 `LongroadUITests`（含 `--with-app`）；截图缩小后带回 `docs/ui-screenshots/` |
+| `--skip-tests` / `--skip-replay` | 跳过测试 / 跳过终版回放（`--final` 四段，第 37 节，约 30–40 分钟） |
+| `LONGROAD_BRANCH=<分支>` | 换要验证的分支（默认 `claude/gifted-ride-wodtmy`） |
+
+链接失败时脚本先留下链接器的原话，再 `swift package clean` 重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
+
+## 云端 Linux 自查
+
+```sh
+tools/linux-check/setup-swift.sh                      # 一次：从 mirror.gcr.io 取官方 swift:6.2 镜像的工具链层（按摘要校验）
+tools/linux-check/run.sh                              # 全部；或 --filter InsightsTests
+LINUX_CHECK_DIR=<目录> tools/linux-check/run.sh       # 换工作树位置（默认 /tmp/longroad-linux-check）
+```
+
+`run.sh` 把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件；
+HealthKitSource 配 `os-shim/` 的 `os.Logger` 替身），编译、跑测试，最后打印失败的测试名。按位指纹一类（名字里带「指纹」「逐位」，约 16 条）
+在 Linux 上已知是红的（数学库末位不同，以 macOS 为准）；其余失败都当真的看。
+
+## 真实数据核对（`lr-inspect`）
+
+把手机上 app 的库拷到这台 Mac，在真实历史上跑一遍引擎，出一份 Markdown 核对报告。**数据只在本机处理**：拷贝落在本地临时目录，
+`lr-inspect` 先再拷一份临时副本才打开（原始拷贝一个字节不动），报告写标准输出。
+
+```sh
+# 1. 手机连上这台 Mac、解锁；先把 Longroad 从后台划掉（拷到的 -wal 与主文件才是同一时刻的快照）。
+tools/pull-device-store.sh                 # 自动选第一台可用 iPhone；-d <设备> 指定设备，-o <目录> 指定目标（新的或空的目录）
+# 2. 出报告（release 构建：生产校准预算 10⁴ 条 AR(1) 路径，debug 构建慢十几倍）
+swift run -c release lr-inspect <上一步打印的目录> > report.md
+# 3. 用完删掉（里面是健康数据）
+rm -rf <那个目录> report.md
+```
+
+- 拷的是 App Group `group.com.longroad.app` 下的 `VitalsStore/`（`default.store` 与 `-wal` / `-shm` / `schema-version`），连同
+  `Library/Preferences/group.com.longroad.app.plist`（假日区域、换设备日期、VO2 max 校准）。拷不到 `-wal` 也能读，只是最后一次 checkpoint
+  之后的写入会丢，报告头里提示。设置页没选区域时手机跟随 iPhone 的地区，Mac 读不到：默认取这台 Mac 的地区，不同时加 `--region <XX>`。
+- 档案（性别、年龄）与种子默认取库里的引擎快照；手机上还没跑过引擎时用 `--sex male|female --age <年>` 给。`lr-inspect --help` 列出全部选项
+  （`--simulations` 调小校准预算只为快速试跑，报告里标「非生产值」；`--no-sweep` 跳过最慢的预报常量扫描）。
+- 报告各节：数据覆盖；第 0 项 WHOOP 周期模型方向；引擎全量重放（逐日坡度档、急性判定、CUSUM、SWC、降级）；特征分布对照冷启动先验；
+  基准年龄；精神预报与敏感度；降级直方图；第 8 节 SRI 与漏戴；第 9 节急性刻度诊断；第 10 节周期相位与门控；第 11 节跨源偏移；
+  第 12 节数据产品分布（haze、置信、显示档、准备度解释、「有点不对劲」、个人实验、感觉打卡一致率）；第 13 节 Apple 夜间来源。只列比例、计数与样本数。
+- 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/lr-inspect` 只做参数解析与打印；两者都不进 app / widget。

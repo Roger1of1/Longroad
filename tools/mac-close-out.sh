@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
-# 阶段 7 收口在 owner 自己的 Mac 上跑一遍（GitHub 的 macOS runner 起不来时的替代，docs/progress.md B6）：
-#   1. 拉工作分支；2. swift test --no-parallel（快速套件）；3. 终版全量回放 --final 四段（第 37 / 37h / 37a / 37ah 节）；
-#   4. 把回放写回的 docs/replay-results.md 提交、推回工作分支，测试摘要写在提交信息里。云端会话接着拼节、与 Linux 预览逐数比、合入 main。
+# owner 的 Mac 上的验证（GitHub 的 macOS runner 2026-10-02 起不可用，docs/progress.md B6）：
+#   1. 拉工作分支；2. swift test --no-parallel（--slow 跑全量）；3. 可选：编 app 与 widget、模拟器跑 UI 测试与截图；
+#   4. 可选：终版全量回放 --final 四段（第 37 / 37h / 37a / 37ah 节）；5. 结果（docs/replay-results.md、docs/ui-screenshots/）提交、
+#   推回工作分支，摘要、失败行、编译错误与警告写在提交信息里。云端会话据此修失败、与 Linux 预览逐数比、合入 main。
 #   swift test 链接失败时先留下链接器的原话，再清掉构建产物重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
 #
 # 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--ui-tests] [--skip-tests] [--skip-replay] [--slow]
-#   --with-app     另编 app 与 widget（要 brew 装 xcodegen；与 CI 的 test-and-app 同一步）；警告条数也写进提交信息（阶段 6 要求零警告）
+#   --with-app     另编 app 与 widget（要 brew 装 xcodegen）；警告条数也写进提交信息（要求零警告）
 #   --slow         swift test 跑全量（DV_SLOW_TESTS=1，带 .slowGate 的完整版也跑；合入 main 前要这一遍，README「测试」）
-#   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests，阶段 6 的关键流程与冒烟；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
-#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，截图导到 /tmp/longroad-close-out/screenshots
-# 要求：macOS + Xcode 26（Swift 6.2）。测试约 5 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
-# 只写 docs/replay-results.md 与 .build/；日志放在 /tmp/longroad-close-out/。报告只有合成人群的数字，不含任何个人健康数据。
+#   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
+#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
+#                  截图导到 /tmp/longroad-close-out/screenshots，缩小后带回 docs/ui-screenshots/
+#   环境变量 LONGROAD_BRANCH 换要验证的分支（默认 claude/gifted-ride-wodtmy）
+# 要求：macOS + Xcode 26 或更新（Swift 6.2+）。快速套件约 5 分钟、全量约 15 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
+# 只写 docs/replay-results.md、docs/ui-screenshots/ 与 .build/；日志放在 /tmp/longroad-close-out/。报告与截图只有合成数据，不含任何个人健康数据。
 # 整个脚本包在 { … } 里：bash 先读完再执行——下面的 git pull 若改了本文件，不会读到半新半旧的内容。
 # 变量一律写成 ${VAR}：macOS 自带的 bash 3.2 会把紧跟在 $VAR 后的全角标点（，（；）当成变量名的一部分。
 {
 set -euo pipefail
 
-BRANCH=claude/gifted-ride-wodtmy
+BRANCH=${LONGROAD_BRANCH:-claude/gifted-ride-wodtmy}
 WITH_APP=0
 RUN_UI_TESTS=0
 RUN_TESTS=1
@@ -218,7 +221,7 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo "${UI_FAILURES}"
   fi
   echo
-  echo "由 tools/mac-close-out.sh 生成；云端会话据此拼节、与 Linux 预览逐数比、合入 main。"
+  echo "由 tools/mac-close-out.sh 生成；云端会话据此修失败、与 Linux 预览逐数比、合入 main。"
 } >"${MESSAGE_FILE}"
 
 if [ "${RUN_REPLAY}" = 1 ] && [ -n "$(git status --porcelain -- docs/replay-results.md)" ]; then
@@ -230,7 +233,7 @@ if [ -d docs/ui-screenshots ] || git ls-files --error-unmatch docs/ui-screenshot
 fi
 git commit -q --allow-empty -F "${MESSAGE_FILE}"
 echo "== 推回 ${BRANCH}"
-# 跑的这段时间云端可能又推了提交（文档、修复）：被拒就 rebase 到远端再推一次（结果提交只动 docs/replay-results.md 或是空提交，不会撞）。
+# 跑的这段时间云端可能又推了提交（文档、修复）：被拒就 rebase 到远端再推一次（结果提交只动 docs/replay-results.md、docs/ui-screenshots/ 或是空提交，不会撞）。
 if ! git push origin "${BRANCH}"; then
   echo "推送被拒：远端在这期间有新提交，rebase 后再推"
   git pull --rebase origin "${BRANCH}"

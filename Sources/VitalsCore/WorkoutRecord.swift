@@ -8,7 +8,8 @@ public enum WorkoutSource: String, Sendable, Codable, CaseIterable {
 
 /// 一次锻炼。区间时长按 zone 0 到 5 排列，单位秒。
 ///
-/// 阶段 7 Task 4 加了四个可选字段（Apple 锻炼的元数据，WHOOP 的锻炼恒为 nil）：只读出来、不进任何引擎（T7 / T18 才消费）。
+/// 阶段 7 Task 4 加了四个可选字段（Apple 锻炼的元数据，WHOOP 的锻炼恒为 nil）：`activityKind`、`averageMETs` 进年龄引擎的步当量
+///（T7，`ActivityEquivalents`），`weatherTemperatureCelsius` 剔除高温锻炼后的 VO2 max 样本（T7），`activeEnergyKilocalories` 只读出、没有消费方。
 /// Apple 锻炼不落库（用时经 HealthKit 现查，`ObservationKind.workout` 的注释），所以它们也不落库；合成的 `Decodable` 对可选属性走
 /// `decodeIfPresent`，没有这几个键的旧 JSON 解出 nil，编码时 nil 的键省略（旧记录的字节不变）。
 public struct WorkoutRecord: Sendable, Codable, Equatable {

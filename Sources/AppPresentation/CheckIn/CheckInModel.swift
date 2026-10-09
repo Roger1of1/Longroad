@@ -19,8 +19,6 @@ public final class CheckInModel {
     public private(set) var unwell: UserStateTag?
     public private(set) var isWorking = false
     public private(set) var failure: CheckInFailure?
-    /// 这一次打开之后记下过一条打卡。
-    public private(set) var didRecord = false
 
     @ObservationIgnored private let port: any CheckInPort
 
@@ -50,7 +48,6 @@ public final class CheckInModel {
             failure = .recordFailed
             return false
         }
-        didRecord = true
         latestToday = await port.latestCheckInToday()
         return true
     }

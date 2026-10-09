@@ -1,6 +1,6 @@
 # Longroad 隐私政策（Privacy Policy）
 
-> **与 `Sources/AppCore/PrivacyPolicyContent.swift` 同一份，改一处要改两处。** 那是 app 内「设置 › About › Privacy Policy」页面的正文；
+> **与 `Sources/AppCore/Settings/PrivacyPolicyContent.swift` 同一份，改一处要改两处。** 那是 app 内「设置 › About › Privacy Policy」页面的正文；
 > 这份是给 owner 公开托管用的导出（英文 + 中文，阶段 6 Task 7）。`Tests/AppCoreTests/PrivacyPolicyContentTests.swift` 核对两边逐字一致：
 > 每个标题、每一段、更新日期与页尾免责句都要在这里原样出现（每段占一行，不要折行）。
 > 托管后把网址填进 `AppCoreConstants.Links.privacyPolicy`（app 内页面底部会多一个外链），App Store Connect 与 WHOOP 开发者后台填同一个网址。

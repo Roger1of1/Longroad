@@ -6,11 +6,6 @@ import VitalsCore
 @Suite("确定性统计：分布函数")
 struct DeterministicStatsDistributionTests {
 
-    /// 全局约束：浮点断言用 abs(a−b) <= tol，容差在每条断言处说明。
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     // MARK: - 不完全贝塔函数（内部，@testable）
 
     @Test("正则化不完全贝塔函数与三个闭式对拍，覆盖直接分支与对称分支")

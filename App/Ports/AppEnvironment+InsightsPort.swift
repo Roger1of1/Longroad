@@ -45,15 +45,10 @@ extension AppEnvironment: InsightsPort {
         await insightsSlot.current?.wellnessExport(audience: audience, days: days)
     }
 
-    /// 加密的导出文件写进临时目录（与加密备份同一前后缀：删除全部数据时一并删掉），返回位置交给分享面板。
+    /// 加密的导出文件写进 `exportDirectory`（与加密备份同一前后缀：删除全部数据时一并删掉），返回位置交给分享面板。
     func exportWellness(audience: ExportAudience, days: ClosedRange<LocalDay>, passphrase: String) async throws -> URL {
         guard let insights = insightsSlot.current else { throw InsightsUnavailable() }
         let data = try await insights.encryptedExport(audience: audience, days: days, passphrase: passphrase)
-        let stamp = now().formatted(.iso8601.year().month().day().dateSeparator(.omitted))
-        let name = AppCoreConstants.DataRights.exportFilePrefix + "Wellness-" + audience.rawValue + "-" + stamp + "."
-            + AppCoreConstants.DataRights.exportFileExtension
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        try data.write(to: url, options: [.atomic, .completeFileProtection])
-        return url
+        return try writeExportFile(data, nameInfix: "Wellness-" + audience.rawValue + "-")
     }
 }

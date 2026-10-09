@@ -6,10 +6,8 @@ import UIKit
 /// Start Free Trial，否则 Unlock；都开付费墙，试用要先在付费墙上看条款）、Restore Purchases、What's Included（开付费墙）、Settings
 ///（开设置；锁定时设置照常可用，导出与删除随时可做）。独占场景屏的叠层行；不显示任何上次的数据（场景画线稿，R-P5-B6）。
 ///
-/// 卡片之外不接点按：单击场景开付费墙由场景屏处理（R-P6-31 的过渡接线，T9 由 `SceneChrome` 接上）。卡片居中，不与左上的设置按钮和
-/// 底部的两个入口重叠。字号上限与场景屏的叠层同一档（第 4 节：不让字盖掉整幅画）。
-///
-/// 跨车道视图桩（Task 1）：init 签名经地基闸冻结，Task 4 只改 body 与私有成员（What's Included 与 Settings 由叠层自己弹出）。
+/// 卡片之外不接点按：锁定时单击场景开付费墙由场景屏模型处理（`SceneScreenModel.tap`）。卡片居中，不与左上的设置按钮和
+/// 底部的两个入口重叠。字号上限与场景屏的叠层同一档（第 4 节：不让字盖掉整幅画）。What's Included 与 Settings 由叠层自己弹出。
 struct LockedOverlay: View {
     let reason: LockReason
     let onUnlock: () -> Void

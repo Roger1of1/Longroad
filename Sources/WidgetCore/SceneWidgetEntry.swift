@@ -36,8 +36,7 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         self.placeholder = placeholder
     }
 
-    /// 权益锁定（阶段 5 B 线 R-P5-B6）：画的是占位线稿（绝不显示上次的场景）+ 锁定句。阶段 6 Task 11 起由占位原因 `.locked`
-    /// 表达（原先是单独的存储位、占位原因借用 `.noScene`，两者可能不一致）。
+    /// 权益锁定（阶段 5 B 线 R-P5-B6；阶段 6 Task 11）：画的是占位线稿（绝不显示上次的场景）+ 锁定句，由占位原因 `.locked` 表达。
     public var isLocked: Bool {
         placeholder == .locked
     }

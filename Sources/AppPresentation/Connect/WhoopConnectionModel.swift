@@ -6,8 +6,6 @@ import WhoopClient
 
 /// WHOOP 连接视图（`WhoopConnectView`，引导的夜间数据一步与设置的 WHOOP 页共用）的模型（阶段 6 Task 5；裁定 R-P6-7）。
 ///
-/// Task 1 建壳（冻结的视图桩 `WhoopConnectView(model:)` 要它；裁定 R-P6-25），本任务在同一文件里补全，`init(port:)` 不变。
-///
 /// - **两种画法**（`WhoopConnectMethod`）：开发者凭据 = Client ID / Secret 表单（没配置过、或本人点了「更换凭据」时出现）+ 连接；
 ///   一键登录 = 一个按钮，表单永远不出现，直接调端口连接。
 /// - **凭据**：Client ID 空白不能提交；Secret 可以空（公共客户端，端口收到空串，规格 11.3）。成功保存后立即清掉内存里的 Secret 副本；

@@ -13,7 +13,7 @@ import Foundation
 ///   D = 0、与 3.4.0 逐位相同；连续两晚以上才开始记。
 /// - 空档 > 36 h（`missingRecordGapHours`）是缺记录，不是熬了一天半：不记债（永不填补）；第一段记录之前、最后一段睡眠之后的开放区间
 ///   也不算（后者是今天正在进行的清醒，S 已经在管）。
-/// - `usesSteadyStateStart`（昨夜没有 WHOOP 记录）→ D = 0：与 S₀ 取稳态同一个假设（稳态 16 / 8 不欠债）。
+/// - `usesSteadyStateStart`（昨夜没有主睡眠记录）→ D = 0：与 S₀ 取稳态同一个假设（稳态 16 / 8 不欠债）。
 /// - 临界清醒 16 h（R-P7-F1）：稳态 8 h 睡眠的 D 恰为 0，于是规格算例与 3.4.0 逐位相同。
 public enum SleepDebtTerm {
 

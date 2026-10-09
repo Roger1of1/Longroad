@@ -1,7 +1,7 @@
 /// 界面元素的无障碍标识符（阶段 6 第 8 节）：XCUITest 只按它定位，不按文字——双语与伪语言都能跑。
 ///
-/// 纯常量、只依赖标准库：UI 测试 target 也编这个文件（`project.yml` 的 `LongroadUITests` 源码列着它）。Task 2 一次列齐全部屏幕，
-/// 车道只取用、不改名（要加新的就在对应的命名空间里追加一行，按字母排，冲突至多相邻行）。标识符的值不进目录、不给人看。
+/// 纯常量、只依赖标准库：UI 测试 target 也编这个文件（`project.yml` 的 `LongroadUITests` 源码列着它）。要加新的就在对应的命名空间里
+/// 追加一行；已有的不改名（UI 测试按值定位）。标识符的值不进目录、不给人看。
 enum AccessibilityID {
 
     enum Root {
@@ -98,7 +98,6 @@ enum AccessibilityID {
 
     /// 指向子页的行叫 `…Page`（或子页名本身，如 `alertLayers`、`hardwareChanges`），子页自己的容器叫 `…Screen`（截图巡览与审计的锚点）。
     enum Settings {
-        static let aboutSection = "settings.aboutSection"
         static let alertLayers = "settings.alertLayers"
         static let alertLayersScreen = "settings.alertLayersScreen"
         static let bodyAgeToggle = "settings.bodyAgeToggle"

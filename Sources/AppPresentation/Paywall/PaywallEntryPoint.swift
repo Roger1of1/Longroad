@@ -1,8 +1,6 @@
 import Foundation
 
 /// 付费墙从哪里打开（阶段 6 第 3.5 节）：只影响「Not Now」是否出现与关闭后的去向。
-///
-/// Task 1 先建（冻结的视图桩 `PaywallSheet(entryPoint:)` 要它；裁定 R-P6-25），Task 4 在同一文件里补用法，不改形状。
 public enum PaywallEntryPoint: Sendable {
     /// 引导的试用步。
     case onboarding
