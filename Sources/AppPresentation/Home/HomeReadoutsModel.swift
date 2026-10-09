@@ -19,8 +19,8 @@ import VitalsCore
 ///   预报记分卡、今天的步数细节。**详情页的序列按页现取**（`loadDetail(_:)`）：坡度 28 夜 HRV 与睡眠心率、天气与今天的路的入睡钟点、
 ///   身体年龄 12 周。
 /// - **身体年龄**：关闭身体年龄时不读周更、不读序列、什么都不给（端口也挡一次）；首页隐藏年龄行只是首页没有这一条（`HomeLayout`）。
-/// - **画面同源**：坡度「还没有」看画面的坡面虚线、天气看画面那张快照——调用方把场景屏模型画的那张（`drawnSnapshot`）交进来，读数与画面
-///   不会各读各的快照。
+/// - **画面同源**：跟报告有关的读数都带 `drawn`——场景屏模型此刻画的那张快照（`SceneScreenModel.drawnSnapshot`）：坡度「还没有」看它的
+///   坡面虚线，天气读它的时刻表，过了午夜还没睡时只在它还是当前的时候用昨天醒来的报告（`TodayReport.pick`）。读数与画面不各读各的快照。
 ///
 /// 后端句子（记分卡的结论，`ForecastScorecardCopy`）按注入的 `language` 渲染；其余只给语义值，视图 `switch` 成目录键。时钟与日历可注入。
 @Observable @MainActor
@@ -112,34 +112,39 @@ public final class HomeReadoutsModel {
         settingsPort.preferences.hidesAgeLine
     }
 
-    // MARK: - 读数
+    // MARK: - 读数（`drawn` = 场景屏模型此刻画的那张快照，`SceneScreenModel.drawnSnapshot`：读数与画面同源）
 
-    /// 今天的报告（`TodayReport.pick`）；不能出数或还没有为 nil。
-    public var todayReport: DailyReport? {
-        guard admitsReadouts else { return nil }
-        return TodayReport.pick(reports, today: today)
+    /// 画面还是当前的：有快照、坡面不是虚线（结算新鲜、睡眠记录在）。过了午夜还没睡时据它给昨天醒来的报告（`TodayReport.pick`）。
+    static func pictureIsCurrent(_ drawn: SceneSnapshot?) -> Bool {
+        drawn.map { !$0.base.sketch.contains(.dashedGround) } ?? false
     }
 
-    /// 坡度。`sceneIsDashed` = 画面此刻的坡面是虚线（场景屏模型画的那张快照的 `dashedGround`，没有快照也算）；`firstRun` = 还没有已结算的快照。
-    public func slope(sceneIsDashed: Bool, firstRun: Bool) -> SlopeReadout.State? {
+    /// 今天的报告（`TodayReport.pick`）；不能出数或还没有为 nil。
+    public func todayReport(drawn: SceneSnapshot?) -> DailyReport? {
+        guard admitsReadouts else { return nil }
+        return TodayReport.pick(reports, today: today, pictureIsCurrent: Self.pictureIsCurrent(drawn))
+    }
+
+    /// 坡度。`firstRun` = 还没有已结算的快照（`SceneScreenModel.hasSettledSnapshot` 为假）。画面的坡面虚线（或没有画）即「还没有」。
+    public func slope(drawn: SceneSnapshot?, firstRun: Bool) -> SlopeReadout.State? {
         guard admitsReadouts else { return nil }
         let hrv = loadedSeries[.hrv]
         return SlopeReadout.make(
-            report: todayReport, sceneIsDashed: sceneIsDashed, firstRun: firstRun,
+            report: todayReport(drawn: drawn), sceneIsDashed: !Self.pictureIsCurrent(drawn), firstRun: firstRun,
             bandFallback: SlopeReadout.latestBand(hrv), hrvMeasure: SlopeReadout.latestMeasure(hrv)
         )
     }
 
     /// 这一档从哪天起（首页的「since」）。
-    public var slopeSince: LocalDay? {
-        guard let report = todayReport else { return nil }
+    public func slopeSince(drawn: SceneSnapshot?) -> LocalDay? {
+        guard let report = todayReport(drawn: drawn) else { return nil }
         return SlopeReadout.since(reports, current: report)
     }
 
-    /// 天气。`snapshot` = 场景屏模型画的那张（`drawnSnapshot`）；色条右端取今天的步数细节里的预报右端。
-    public func weather(snapshot: SceneSnapshot?, at date: Date, stripHours: Double = WeatherReadout.defaultStripHours) -> WeatherReadout.State? {
+    /// 天气（画面那张快照的当日时刻表）；色条右端取今天的步数细节里的预报右端。
+    public func weather(drawn: SceneSnapshot?, at date: Date, stripHours: Double = WeatherReadout.defaultStripHours) -> WeatherReadout.State? {
         guard admitsReadouts else { return nil }
-        return WeatherReadout.make(snapshot: snapshot, at: date, forecastEnd: detail?.forecastEnd, stripHours: stripHours)
+        return WeatherReadout.make(snapshot: drawn, at: date, forecastEnd: detail?.forecastEnd, stripHours: stripHours)
     }
 
     /// 预报记分卡（< 20 条可评分的标签时 nil）。
@@ -153,10 +158,11 @@ public final class HomeReadoutsModel {
         return ForecastScorecardCopy.lines(scorecard, language: language)
     }
 
-    /// 身体年龄：正式值、校准中的早期估计（A10），或校准中；关闭身体年龄或不能出数为 nil。
-    public var bodyAge: BodyAgeFigures.State? {
+    /// 身体年龄：正式值、校准中的早期估计（A10），或校准中；关闭身体年龄或不能出数为 nil。身体年龄是周更的数，不随昨晚变：
+    /// 报告挑不到（新的一夜待结算）时照样按最新一次周更给。
+    public func bodyAge(drawn: SceneSnapshot?) -> BodyAgeFigures.State? {
         guard admitsReadouts, !bodyAgeOptOut, isLoaded else { return nil }
-        return BodyAgeFigures.state(summary: todayReport?.bodyAge, latestEstimate: ageWeekly?.estimate, actualAge: actualAge)
+        return BodyAgeFigures.state(summary: todayReport(drawn: drawn)?.bodyAge, latestEstimate: ageWeekly?.estimate, actualAge: actualAge)
     }
 
     /// 四道校准门（最新一次周更的计数，A10）；还没有周更、关闭身体年龄或不能出数为 nil。
@@ -185,22 +191,22 @@ public final class HomeReadoutsModel {
         admitsReadouts ? detail : nil
     }
 
-    /// 昨晚睡着的时长（小时，TST；今天的路的睡眠项就是它）。
-    public var sleptHours: Double? {
-        todayReport?.coverage.asleepHours
+    /// 昨晚睡着的时长（小时，TST；今天的路的睡眠项就是它）；昨晚的还没进来为 nil。
+    public func sleptHours(drawn: SceneSnapshot?) -> Double? {
+        todayReport(drawn: drawn)?.coverage.asleepHours
     }
 
     /// 昨晚在床的时段（要入睡钟点的序列，天气与今天的路的详情页打开时读）。
-    public var sleepWindow: ClosedRange<Date>? {
-        guard let report = todayReport, let bedtimes = loadedSeries[.bedtime] else { return nil }
+    public func sleepWindow(drawn: SceneSnapshot?) -> ClosedRange<Date>? {
+        guard let report = todayReport(drawn: drawn), let bedtimes = loadedSeries[.bedtime] else { return nil }
         let minute = bedtimes.points.last { $0.day == report.day }?.value
         let offset = TimeInterval(calendar.timeZone.secondsFromGMT(for: clock()))
         return SleepWindow.make(bedtimeMinute: minute, inBedHours: report.coverage.inBedHours, nightAnchorDay: report.day, timezoneOffset: offset)
     }
 
     /// 昨晚的睡眠心率（坡度详情页「Sleeping heart rate · Last night」，打开时读）。
-    public var sleepingHeartRate: Double? {
-        guard let report = todayReport else { return nil }
+    public func sleepingHeartRate(drawn: SceneSnapshot?) -> Double? {
+        guard let report = todayReport(drawn: drawn) else { return nil }
         return loadedSeries[.sleepingHeartRate]?.points.last { $0.day == report.day }?.value
     }
 

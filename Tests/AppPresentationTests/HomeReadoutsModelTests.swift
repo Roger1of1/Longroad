@@ -68,15 +68,35 @@ struct HomeReadoutsModelTests {
         #expect(h.experiment.calls == ["forecastScorecard"])
         #expect(h.scene.calls == ["todayDetail"])
         #expect(h.model.isLoaded)
-        #expect(h.model.todayReport == today)
-        #expect(h.model.slopeSince == ReadoutFixtures.today)
-        #expect(h.model.sleptHours == today.coverage.asleepHours)
-        let slope = h.model.slope(sceneIsDashed: false, firstRun: false)
+        let drawn = ReadoutFixtures.snapshot()
+        #expect(h.model.todayReport(drawn: drawn) == today)
+        #expect(h.model.slopeSince(drawn: drawn) == ReadoutFixtures.today)
+        #expect(h.model.sleptHours(drawn: drawn) == today.coverage.asleepHours)
+        let slope = h.model.slope(drawn: drawn, firstRun: false)
         guard case .reading(let readout)? = slope else {
             Issue.record("今天的报告有准备度应出读数")
             return
         }
         #expect(readout.tier == .steady && readout.confidenceMarks == 3)
+    }
+
+    @Test("画面同源：今天的报告还没有时，画面是当前的（过了午夜还没睡）用昨天醒来的那份；画面虚线（醒来、新的一夜待结算）不用——睡眠不冒充昨晚的")
+    func yesterdaysReportOnlyWhileThePictureIsCurrent() async throws {
+        let h = try Harness()
+        let yesterday = ReadoutFixtures.report(day: ReadoutFixtures.today.adding(days: -2), wakeDay: ReadoutFixtures.today.adding(days: -1))
+        h.insights.reports = [yesterday]
+        await h.model.load()
+
+        let current = ReadoutFixtures.snapshot()
+        #expect(h.model.todayReport(drawn: current) == yesterday)
+        #expect(h.model.sleptHours(drawn: current) == yesterday.coverage.asleepHours)
+
+        let waiting = ReadoutFixtures.snapshot(weather: nil, sketch: [.dashedGround, .emptySky])
+        #expect(h.model.todayReport(drawn: waiting) == nil)
+        #expect(h.model.sleptHours(drawn: waiting) == nil, "Apple Watch 同步之前：sleep not in yet")
+        #expect(h.model.slope(drawn: waiting, firstRun: false) == .waiting(.lastNight))
+        #expect(h.model.weather(drawn: waiting, at: ReadoutFixtures.now) == .waiting)
+        #expect(h.model.todayReport(drawn: nil) == nil, "没有画（首跑之前）")
     }
 
     @Test("锁定（与未判定且预判锁定）：不调端口、读数一律为 nil；解锁之后读得到，再锁上读数立刻消失、load 清空")
@@ -89,16 +109,17 @@ struct HomeReadoutsModelTests {
         )
         await h.model.load()
         #expect(h.insights.calls.isEmpty && h.scene.calls.isEmpty && h.experiment.calls.isEmpty)
-        #expect(!h.model.admitsReadouts && h.model.todayReport == nil && h.model.todayDetail == nil)
-        #expect(h.model.slope(sceneIsDashed: false, firstRun: false) == nil)
-        #expect(h.model.weather(snapshot: ReadoutFixtures.snapshot(), at: ReadoutFixtures.now) == nil)
+        let drawn = ReadoutFixtures.snapshot()
+        #expect(!h.model.admitsReadouts && h.model.todayReport(drawn: drawn) == nil && h.model.todayDetail == nil)
+        #expect(h.model.slope(drawn: drawn, firstRun: false) == nil)
+        #expect(h.model.weather(drawn: drawn, at: ReadoutFixtures.now) == nil)
 
         h.entitlement.entitlement = .unlocked
         await h.model.load()
-        #expect(h.model.todayReport != nil && h.model.todayDetail?.stepsNow == 520)
+        #expect(h.model.todayReport(drawn: drawn) != nil && h.model.todayDetail?.stepsNow == 520)
 
         h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
-        #expect(h.model.todayReport == nil && h.model.todayDetail == nil, "判定一变读数即消失，不等重读")
+        #expect(h.model.todayReport(drawn: drawn) == nil && h.model.todayDetail == nil, "判定一变读数即消失，不等重读")
         await h.model.load()
         #expect(!h.model.isLoaded)
 
@@ -120,7 +141,8 @@ struct HomeReadoutsModelTests {
         await h.model.loadDetail(.bodyAge)
         #expect(!h.insights.calls.contains("latestAgeWeekly"))
         #expect(!h.insights.calls.contains("series(bodyAge)"))
-        #expect(h.model.bodyAge == nil && h.model.calibration == nil && h.model.bodyAgeFactors.isEmpty && h.model.bodyAgeWeekIndex == nil)
+        #expect(h.model.bodyAge(drawn: ReadoutFixtures.snapshot()) == nil)
+        #expect(h.model.calibration == nil && h.model.bodyAgeFactors.isEmpty && h.model.bodyAgeWeekIndex == nil)
         #expect(h.model.series(.bodyAge) == nil)
         #expect(!h.model.dataSources(for: .bodyAge).contains { $0.inputs.contains(.bloodPressure) })
     }
@@ -136,7 +158,7 @@ struct HomeReadoutsModelTests {
         await h.model.load()
 
         #expect(h.model.actualAge == 40)
-        guard case .early(let early)? = h.model.bodyAge else {
+        guard case .early(let early)? = h.model.bodyAge(drawn: ReadoutFixtures.snapshot(sketch: [.figureSketch, .lockedBody])) else {
             Issue.record("校准中应给早期估计")
             return
         }
@@ -158,7 +180,7 @@ struct HomeReadoutsModelTests {
             scoredNights: 60, vo2: 3, walking: 6
         )
         await h.model.load()
-        guard case .released(let figures)? = h.model.bodyAge else {
+        guard case .released(let figures)? = h.model.bodyAge(drawn: ReadoutFixtures.snapshot()) else {
             Issue.record("报告有身体年龄应为正式值")
             return
         }
@@ -196,12 +218,13 @@ struct HomeReadoutsModelTests {
         let requested = h.insights.seriesRequests.map(\.metric)
         #expect(requested == [.hrv, .sleepingHeartRate])
         #expect(h.insights.seriesRequests.first?.days == ReadoutFixtures.today.adding(days: -28)...ReadoutFixtures.today.adding(days: -1))
-        guard case .reading(let readout)? = h.model.slope(sceneIsDashed: false, firstRun: false) else {
+        let drawn = ReadoutFixtures.snapshot()
+        guard case .reading(let readout)? = h.model.slope(drawn: drawn, firstRun: false) else {
             Issue.record("应出读数")
             return
         }
         #expect(readout.isSDNN && readout.usualRange != nil, "报告没补齐带：退回序列的带")
-        #expect(h.model.sleepingHeartRate == 54)
+        #expect(h.model.sleepingHeartRate(drawn: drawn) == 54)
 
         await h.model.loadDetail(.road)
         #expect(h.insights.seriesRequests.last?.metric == .bedtime)
