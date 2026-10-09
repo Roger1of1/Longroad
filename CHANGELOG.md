@@ -3,7 +3,7 @@
 按阶段记 `main` 上的合入。逐任务的结论、裁定与回放数字见各阶段计划（[docs/plans/](docs/plans/)）与 [docs/replay-results.md](docs/replay-results.md)；
 完整历史：`git log --first-parent main`。引擎版本号见各包的 `version` 常量。
 
-## 未合入 · 清理与重整（工作分支，待 Mac 第十一轮）
+## 2026-10-09 · 清理与重整
 
 - 文档：目录分层（`docs/specs`、`docs/plans`、`docs/research`、`docs/release`、`docs/history`）；新 README、CONTRIBUTING、架构文档、文档索引、
   tools 说明；进度文档压缩为现状。
@@ -11,6 +11,7 @@
   助手（流水线收尾、视图小件、事件快照映射、统计与日期键、回放 CLI 的输出外壳），改准过时注释；Linux 自查的两个替身换成纯文件。
   引擎输出不变（不升版）。
 - 修正：导出文件写进注入的导出目录（UI 测试里删除全部数据清得到）；`.gitignore` 挡住 `whoop_probe.py` 的令牌与日志。
+- 验证：owner 的 Mac 第十二轮，全量 3,576 条、app 与 widget 零警告、UI 测试 24 条全过。
 
 ## 2026-10-09 · 阶段 6 灰盒 UI 收口与后端补完（`14299a3`）
 

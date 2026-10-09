@@ -54,7 +54,7 @@
 | Experiment | 1.2.0 |
 | Insights | 1.2.0 |
 
-最近一次全量验证（owner 的 Mac，2026-10-09）：`swift test` 全量 3,586 条全过，app 与 widget 零警告，XCUITest 24 条全过。
+最近一次全量验证（owner 的 Mac，2026-10-09）：`swift test` 全量 3,576 条全过，app 与 widget 零警告，XCUITest 24 条全过。
 正式回放数字在 [docs/replay-results.md](docs/replay-results.md)（终版第 37 节，两组种子硬预算全过）。
 
 ## 架构一览

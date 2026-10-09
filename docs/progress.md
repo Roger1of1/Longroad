@@ -8,21 +8,14 @@
 
 ## 1. 现状
 
-- **全部合入 `main`**：阶段 1–7、4b、车道 I（只戴 Apple Watch）、阶段 6 灰盒 UI（T1–T14）与 2026-10-08 的后端补完（合入 `14299a3`，2026-10-09）。
-- **最近一次全量验证**（owner 的 Mac 第十轮，工作分支 `942d5a2`）：`DV_SLOW_TESTS=1` 全量 3,586 条全过、app 与 widget 零警告、UI 测试 24 条全过。
+- **全部合入 `main`**：阶段 1–7、4b、车道 I（只戴 Apple Watch）、阶段 6 灰盒 UI（T1–T14）、2026-10-08 的后端补完（`14299a3`），
+  以及 2026-10-09 的清理与重整（文档目录分层与新文档、四个大包按功能分子目录、三条清理车道去掉死代码与重复，引擎输出不变）。
+- **最近一次全量验证**（owner 的 Mac 第十二轮，工作分支 `0f06c27`，结果 `be6613d`）：`DV_SLOW_TESTS=1` 全量 3,576 条全过（比第十轮少的 10 条
+  是清理时随死代码删掉的测试）、app 与 widget 零警告、UI 测试 24 条全过。第十一轮没编过：一处静态审查之后的小改误删了 `HealthKitQuerying.swift`
+  的 `import os`（`OSAllocatedUnfairLock` 在 os 里，Linux 上这个文件跳过、查不出），补回后第十二轮一次全绿。
 - **引擎**：ModelEngine 2.19.0、AgeEngine 3.6.0、SceneEngine 3.6.0、ActionEngine 1.2.0、Experiment 1.2.0、Insights 1.2.0。全部采纳都有预注册、
   Linux 预览与 macOS 正式回放，两者至今逐数相同；终版全量回放第 37 节两组种子硬预算全过。
 - **后端没有已知缺口**。剩 UI 定稿（美术与版式）与上架的人工项（第 5 节）。
-- **进行中（2026-10-09，工作分支 `claude/gifted-ride-wodtmy`）**：全仓清理与重整，等 owner 的 Mac 第十一轮全绿后合入 `main`。
-  - 文档：目录分层（`docs/specs`、`docs/plans`、`docs/research`、`docs/release`、`docs/history`）；README、CONTRIBUTING、CHANGELOG、
-    [架构文档](architecture.md)、文档索引、tools 说明；本文件压缩为现状。
-  - 代码：AppCore、Ingestion、ModelEngine、Insights 按功能分子目录（只挪文件）；三条清理车道（引擎；数据与工具；AppCore 与 UI）删去无人引用的
-    代码、合并重复的助手、改准过时注释；Linux 自查的两个替身换成纯文件；导出文件写进注入的导出目录。引擎输出不变、不升版。
-  - 验证：Linux 全量（只红已知的按位指纹）、AppCore 纯文件探测包、只能在 Mac 上编的改动做了静态审查；Mac 上没编过的改动集中在 Storage、
-    AppCore、AppPresentation、InspectCore、App 与它们的测试。
-  - **第十一轮（owner 的 Mac，工作分支 `3501184` / 结果 `ef7819e`）没编过**：静态审查之后的一处小改误删了 `HealthKitQuerying.swift` 的
-    `import os`（`OSAllocatedUnfairLock` 在 os 里；这个文件只在有 HealthKit 时编，Linux 上查不出），构建停在 HealthKitSource，下游的 Ingestion、
-    AppCore、App 与全部测试都没编到。已补回（`14f7649`），并按区域派七路静态审查（每条发现另有一路反驳核对）复核全部只能在 Mac 上编的改动，再交第十二轮。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
@@ -100,7 +93,7 @@
 
 ## 5. 下一步
 
-1. **现在**：清理与重整（第 1 节）→ owner 的 Mac 第十一轮 → 绿了以 `merge:` 合入 `main`。
+1. **现在**：没有进行中的开发任务。下一件大事是 UI 定稿（下一条）。
 2. **UI 定稿**（UI 会话）：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）与版式；D-UI-8 修订了规格 10.6「无数字原则」的适用范围，场景屏（T9）与外框
    要按新版式重做；「我的感觉」入口位置随定稿；折叠屏（iPhone Duo，内屏约 1.4:1）画布与安全区在画师动笔前定。
 3. **上架的人工项**（[release/app-store-submission.md](release/app-store-submission.md) 第 8 节）：隐私政策托管并填 `AppCoreConstants.Links.privacyPolicy`、
