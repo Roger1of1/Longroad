@@ -673,7 +673,7 @@ struct ImportTests {
     func importRollsBackOnSaveFailureAndLeavesNoPartialWrite() async throws {
         // 只读配置：内部的 insert 会正常挂到 modelContext 的待写队列里，但最后的
         // modelContext.save() 会因为 allowsSave: false 抛错——这是一个真实可复现的失败点，
-        // 不是假设出来的（ReadOnlyStoreTests.readOnlyContainerOpensV3StoreAndRejectsWrites
+        // 不是假设出来的（ReadOnlyStoreTests.readOnlyContainerOpensV4StoreAndRejectsWrites
         // 已经证明了这个行为）。`allowsSave: false` 只在真实落盘的存储上表现良好——
         // 内存容器配上 allowsSave: false 会在建容器这一步就失败（跟本测试想验的东西无关），
         // 所以这里用临时目录落一个真实文件，与 ReadOnlyStoreTests 同款做法。

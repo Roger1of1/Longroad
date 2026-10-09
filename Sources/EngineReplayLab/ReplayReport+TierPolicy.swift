@@ -90,7 +90,7 @@ extension ReplayReport {
                 "\(percent1(share(now, false))) → \(percent1(share(adopted, false)))（空跑 \(percent1(share(now, true))) → \(percent1(share(adopted, true)))）",
                 "\(delayText(TierPolicyPreregistration.censoredMedian(now.map(\.entryDelay)))) → "
                     + delayText(TierPolicyPreregistration.censoredMedian(adopted.map(\.entryDelay))),
-                "\(fixed(quantile(paired, 0.5), 1)) / \(fixed(mean(paired), 2)) / \(fixed(quantile(paired, 0.9), 1))（\(paired.count) 次）",
+                "\(fixed(quantile(paired, 0.5), 1)) / \(fixed(DeterministicStats.mean(paired), 2)) / \(fixed(quantile(paired, 0.9), 1))（\(paired.count) 次）",
                 "\(never(now)) → \(never(adopted))（共 \(now.count)）",
             ])
         }

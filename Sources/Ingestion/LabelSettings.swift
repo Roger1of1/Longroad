@@ -18,9 +18,8 @@ public struct LabelSettings: Sendable, Hashable {
 
     /// T15 之前：三个都不打（与 ModelEngine 2.15.0 的输入逐位相同）。
     public static let legacy = LabelSettings(clockShift: false, altitude: nil, feelingUnwell: false)
-    /// 生产（2026-10-02，ModelEngine 2.17.0）：T15₀——打 CLOCK_SHIFT 与 FEELING_UNWELL、不打 ALTITUDE。依据第 31 节 W2 / W3 的 Linux 预览
-    ///（非正式，`docs/replay-previews-linux.md`）：T15₀ 在调参与留出种子上预算全过；ALTITUDE 调参选中 A8、留出高原段红色不低于现行 → 不采纳。
-    /// macOS 正式回放若结论不同就退回 `legacy`（同时退 ModelEngine 版本）。
+    /// 生产（2026-10-02，ModelEngine 2.17.0）：T15₀——打 CLOCK_SHIFT 与 FEELING_UNWELL、不打 ALTITUDE。依据第 31 节 W2 / W3
+    ///（macOS 正式回放 run #42 与 Linux 预览逐数相同）：T15₀ 在调参与留出种子上预算全过；ALTITUDE 调参选中 A8、留出高原段红色不低于现行 → 不采纳。
     public static let production = withoutAltitude
     /// T15₀：只有 CLOCK_SHIFT 与 FEELING_UNWELL（W2 表把 ALTITUDE 的作用与另两者分开）。
     public static let withoutAltitude = LabelSettings(clockShift: true, altitude: nil, feelingUnwell: true)

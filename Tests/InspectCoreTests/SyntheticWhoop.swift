@@ -129,4 +129,20 @@ struct SyntheticWhoop {
         for recovery in recoveries { _ = try await store.ingest(recovery: recovery, fetchedAt: fetchedAt) }
         for daily in appleDailies { _ = try await store.ingest(appleDaily: daily, fetchedAt: fetchedAt) }
     }
+
+    /// 在 `directory/default.store` 建一个生产 schema 的落盘库并灌入这段历史。返回库，调用方控制它的生命周期。
+    func writeStore(in directory: URL) async throws -> VitalsStore {
+        let url = directory.appendingPathComponent(VitalsStoreLocation.storeFileName)
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(at: url))
+        try await ingest(into: store)
+        return store
+    }
+
+    /// 测试用的临时目录（`InspectCoreTests-<label>-<UUID>`），已建好。
+    static func temporaryDirectory(_ label: String) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("InspectCoreTests-\(label)-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
 }

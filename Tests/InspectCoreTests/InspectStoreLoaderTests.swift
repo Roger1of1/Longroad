@@ -10,21 +10,6 @@ import VitalsCore
 @Suite("读库：落盘目录、缺 WAL、原始拷贝不动", .serialized)
 struct InspectStoreLoaderTests {
 
-    private static func temporaryDirectory(_ label: String) throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("InspectStoreLoaderTests-\(label)-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return directory
-    }
-
-    /// 在 `directory/default.store` 建一个生产 schema 的落盘库（写 schema 标记）并灌入合成历史。返回容器以便调用方控制它的生命周期。
-    private static func writeStore(in directory: URL, history: SyntheticWhoop) async throws -> VitalsStore {
-        let url = directory.appendingPathComponent(VitalsStoreLocation.storeFileName)
-        let store = VitalsStore(modelContainer: try VitalsSchema.container(at: url))
-        try await history.ingest(into: store)
-        return store
-    }
-
     /// 目录下每个文件的 (名字, 大小, 修改时刻)，按名字排序——用来断言「读库不改原始拷贝」。
     private static func fingerprint(_ directory: URL) throws -> [String] {
         let names = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
@@ -66,8 +51,8 @@ struct InspectStoreLoaderTests {
 
     @Test("完整拷贝（含 -wal / -shm）：只读容器打开临时副本，条数与写入一致，原目录一个字节不动")
     func fullCopyOpensReadOnlyAndLeavesOriginalUntouched() async throws {
-        let source = try Self.temporaryDirectory("full-source")
-        let directory = try Self.temporaryDirectory("full")
+        let source = try SyntheticWhoop.temporaryDirectory("full-source")
+        let directory = try SyntheticWhoop.temporaryDirectory("full")
         defer {
             try? FileManager.default.removeItem(at: source)
             try? FileManager.default.removeItem(at: directory)
@@ -77,7 +62,7 @@ struct InspectStoreLoaderTests {
         // 之后这份拷贝**没有任何别的连接**持有——读库是唯一的连接。写库的连接若一直活着，
         // 直接打开原目录也不会动 -shm，这条测试就抓不到「没走临时副本」。
         do {
-            let writer = try await Self.writeStore(in: source, history: history)
+            let writer = try await history.writeStore(in: source)
             for name in try FileManager.default.contentsOfDirectory(atPath: source.path) {
                 try FileManager.default.copyItem(at: source.appendingPathComponent(name), to: directory.appendingPathComponent(name))
             }
@@ -106,14 +91,14 @@ struct InspectStoreLoaderTests {
 
     @Test("拷不到 -wal：照样打开主文件（只读容器打不开 WAL 库，改用普通容器开副本），报告头与数据覆盖一节都提示缺 WAL")
     func missingWALStillOpensAndWarns() async throws {
-        let source = try Self.temporaryDirectory("source")
-        let copy = try Self.temporaryDirectory("copy")
+        let source = try SyntheticWhoop.temporaryDirectory("source")
+        let copy = try SyntheticWhoop.temporaryDirectory("copy")
         defer {
             try? FileManager.default.removeItem(at: source)
             try? FileManager.default.removeItem(at: copy)
         }
         let history = SyntheticWhoop.documented(days: 12)
-        let writer = try await Self.writeStore(in: source, history: history)
+        let writer = try await history.writeStore(in: source)
         let storeURL = source.appendingPathComponent(VitalsStoreLocation.storeFileName)
         #expect(try Self.checkpoint(storeURL) == 0)
         // 只拷主文件与 schema 标记：模拟 devicectl 没拿到 -wal / -shm。
@@ -140,11 +125,11 @@ struct InspectStoreLoaderTests {
 
     @Test("给的是上一级目录（devicectl 把 VitalsStore 整个拷下来）：自动找到 VitalsStore/default.store")
     func acceptsParentDirectory() async throws {
-        let parent = try Self.temporaryDirectory("parent")
+        let parent = try SyntheticWhoop.temporaryDirectory("parent")
         defer { try? FileManager.default.removeItem(at: parent) }
         let nested = parent.appendingPathComponent(VitalsStoreLocation.storeDirectoryName, isDirectory: true)
         try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
-        let writer = try await Self.writeStore(in: nested, history: .documented(days: 5))
+        let writer = try await SyntheticWhoop.documented(days: 5).writeStore(in: nested)
 
         let dataset = try await InspectStoreLoader.load(storeDirectory: parent)
 
@@ -154,9 +139,9 @@ struct InspectStoreLoaderTests {
 
     @Test("schema 标记缺失：在临时副本上迁移后读，原目录里不会冒出标记文件")
     func missingMarkerMigratesOnCopyOnly() async throws {
-        let directory = try Self.temporaryDirectory("nomarker")
+        let directory = try SyntheticWhoop.temporaryDirectory("nomarker")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let writer = try await Self.writeStore(in: directory, history: .documented(days: 5))
+        let writer = try await SyntheticWhoop.documented(days: 5).writeStore(in: directory)
         let marker = directory.appendingPathComponent(VitalsStoreLocation.schemaMarkerFileName)
         try FileManager.default.removeItem(at: marker)
 
@@ -171,7 +156,7 @@ struct InspectStoreLoaderTests {
 
     @Test("目录不存在或里面没有 default.store：抛可读的错误")
     func missingStoreThrows() async throws {
-        let empty = try Self.temporaryDirectory("empty")
+        let empty = try SyntheticWhoop.temporaryDirectory("empty")
         defer { try? FileManager.default.removeItem(at: empty) }
         await #expect(throws: InspectStoreLoader.LoadError.missingStoreFile(empty.path)) {
             try await InspectStoreLoader.load(storeDirectory: empty)

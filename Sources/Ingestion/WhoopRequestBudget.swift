@@ -11,8 +11,10 @@ import Foundation
 public struct WhoopRequestBudget: Sendable, Equatable, Codable {
     /// 规格 11.3：每日 ≤12 次。
     public static let dailyLimit = 12
-    /// 追赶补拉 recovery 在其中的份额（`CatchUpPlanner.maxRecoveryRefetchesPerDay`）。
-    public static var recoveryRefetchLimit: Int { CatchUpPlanner.maxRecoveryRefetchesPerDay }
+    /// 裁定值，规格未给：日预算 ≤12（规格 11.3：cycle / recovery / sleep / workout 各 1 + PENDING 重试 ≤4×2）里留给
+    /// 补拉 recovery 的份额。（2026-09-19）`CatchUpPlanner.maxRecoveryRefetchesPerDay` 取它；值放在这个纯文件里，
+    /// 回放实验室与 Linux 自查不必依赖 import Storage 的 `CatchUpPlanner`。
+    public static let recoveryRefetchLimit = 6
 
     /// 计数所属的当地日，`yyyy-MM-dd`（按 `dayKey(for:calendar:)` 生成）。
     public var dayKey: String
@@ -32,17 +34,9 @@ public struct WhoopRequestBudget: Sendable, Equatable, Codable {
         self.init(dayKey: Self.dayKey(for: date, calendar: calendar))
     }
 
-    /// 当地日键：`calendar` 时区下的 `yyyy-MM-dd`。不用 `DateFormatter`（不是 Sendable，且受 locale 影响）。
+    /// 当地日键：`calendar` 时区下的 `yyyy-MM-dd`（`LocalDateKey`）。
     public static func dayKey(for date: Date, calendar: Calendar) -> String {
-        let components = calendar.dateComponents([.year, .month, .day], from: date)
-        return padded(components.year ?? 0, width: 4) + "-"
-            + padded(components.month ?? 0, width: 2) + "-"
-            + padded(components.day ?? 0, width: 2)
-    }
-
-    private static func padded(_ value: Int, width: Int) -> String {
-        let digits = String(value)
-        return String(repeating: "0", count: max(0, width - digits.count)) + digits
+        LocalDateKey.string(for: date, calendar: calendar)
     }
 
     public var remainingRequests: Int { max(0, Self.dailyLimit - requests) }

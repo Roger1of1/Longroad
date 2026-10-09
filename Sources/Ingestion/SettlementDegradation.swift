@@ -7,9 +7,8 @@ import Foundation
 /// 三种成因，数据质量都判 `partial`；**佩戴不足**（桶数 < 120）是数据，不落事件。
 /// 后两个是 Task 17 的引擎接缝：`engine.failed`（R-17-1）与 `recovery.sleepMismatch`（R-17-4）。
 /// Task 14 引擎内部的 `Degradation.key`（`"<featureKey>.missing"`、`"night.unscored"`、`"baseline.insufficient"` 等）
-/// 由 `EngineService` 原样逐条转发，不在这里重复、也不再过滤：`.missing` 的收窄（只对打分夜的夜间五键发，未打分或占位夜
-/// 改发一条 `night.unscored`）第二波起在引擎里一处完成（`EngineParameters.Runner`），审查第三步 S1 第 3 条删掉了这里原先按
-/// 字符串过滤的 `missingEventFeatureKeys` / `shouldRecord`——过滤掉的键引擎已不再发出，留着只是第二份口径。
+/// 由 `EngineService` 原样逐条转发，不在这里重复、也不过滤：`.missing` 的收窄（只对打分夜的夜间五键发，未打分或占位夜
+/// 改发一条 `night.unscored`）在引擎里一处完成（`EngineParameters.Runner`）。
 public enum SettlementDegradation {
     /// 上一周期白天窗口的 Apple Watch 心率桶数**读不到**：`HealthSummarising.appleDaily` 抛错
     /// （未授权、来源缓存未就绪、HealthKit 查询失败），或读到了记录但 `heartSampleCount == nil`

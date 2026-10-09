@@ -60,7 +60,7 @@ public enum SourceAllowlist {
     /// 每个量的合法来源。依据规格 4.2 的来源表（阶段 7 Task 4 的三个新量按同一设备口径：手表）。
     ///
     /// 类别类型不在这里：月经记录（`menstrualFlow`）本来就是用户在健康 app 手记或经期 app 写入，**不过**白名单
-    ///（`HealthQuerying.menstrualFlowDays`）；以后加的生殖健康三类（裁定 R-P7-G1 推迟）同一处理。
+    ///（`HealthQuerying.menstrualFlowDays`）；生殖健康三类（T34，`reproductiveStatusSamples`）同一处理。
     public static func isAllowed(_ category: SourceCategory, for quantity: HealthQuantity) -> Bool {
         switch quantity {
         case .stepCount:

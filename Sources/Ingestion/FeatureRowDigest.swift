@@ -10,7 +10,8 @@ import ModelEngine
 /// 它兜住的正是 `earliestChange` 算不准的边角：周期开始时刻被来源改动（旧的开始时刻 ingest 结果里没有）、recovery 按
 /// sleepID 配到很远的睡眠、占位行因相邻周期挪动而换了日期、调用方漏报了变化。
 ///
-/// 摘要 = SHA-256 over 逐行的规范字节：固定的域前缀，之后每行按 `FeatureRow` 的声明顺序写 23 个字段——可选值先写一个有无字节，
+/// 摘要 = SHA-256 over 逐行的规范字节：固定的域前缀，之后每行按 `FeatureRow` 的声明顺序写 v3 的 23 个字段（之后加的 ln SDNN、
+/// 零步心率、步行心率、心率恢复只在有值时写标记字节 + 比特，见 `append`）——可选值先写一个有无字节，
 /// `Double` / `Date` 写 IEEE 754 比特（小端，`Date` 取 `timeIntervalSinceReferenceDate`），`Bool` 一个字节，字符串写 UTF-8
 /// 字节数（UInt32 小端）加字节；`labels` 按 `rawValue` 排序后写个数与各个串。前缀摘要是同一个哈希器在第 i 行之后的
 /// `finalize()`，一次遍历取任意多个下标。

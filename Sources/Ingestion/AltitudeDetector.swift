@@ -65,16 +65,4 @@ public enum AltitudeDetector {
         }
         return labeled
     }
-
-    /// 把 `nights` 的结果贴到行上。
-    public static func labeling(
-        rows: [FeatureRow], profile: UserProfile, settings: AltitudeSettings?, tuning: AcuteTuning = .production
-    ) -> [FeatureRow] {
-        guard let settings else { return rows }
-        var result = rows
-        for index in nights(rows: rows, profile: profile, settings: settings, tuning: tuning) {
-            result[index] = result[index].adding(labels: [.altitude])
-        }
-        return result
-    }
 }

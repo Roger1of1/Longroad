@@ -5,8 +5,7 @@ import VitalsCore
 
 /// 假查询层 `FakeHealthQuerying` 在同目录的 `FakeHealthQuerying.swift`（Task 16 提到文件级，与 `AppleDailyTests` 共用）。
 ///
-/// 第二波 D 组：只有测试在用的 `dailySteps` / `dailyStandHours` / `latestWalkingSpeed` 删了，
-/// 来源过滤改从唯一的生产入口 `appleDaily` 验。
+/// 来源过滤从唯一的生产入口 `appleDaily` 验。
 @Suite("日聚合与来源过滤")
 struct DailyAggregateTests {
 

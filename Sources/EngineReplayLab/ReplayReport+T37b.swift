@@ -20,7 +20,7 @@ extension ReplayReport {
             + "### AU. (b) T16 持续带：生产 (m, n) 对同口径的 (0, 1)\n\n" + appleT37bTierTable(verdict)
             + "### AV. (c) T21「有点不对劲」：生产设置\n\n" + appleT37bOffSignalTable(results, verdict: verdict)
             + "### AW. T37 第二部分判定（裁定 R-P7-I23）\n\n" + appleT37bVerdictText(verdict)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     static func appleT37bBudgetTable(_ verdict: AppleT37bVerdict) -> String {

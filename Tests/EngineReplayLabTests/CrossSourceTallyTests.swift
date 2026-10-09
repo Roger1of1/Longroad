@@ -79,7 +79,7 @@ struct CrossSourceTallyTests {
     func legacyFixedBandRule() {
         func flags(apple: Double, whoop: Double, count: Int) -> [Bool] {
             let days = (0..<count).map { day in
-                CrossSourceRHRDay(date: CrossSourceTally.dateKey(year: 2026, month: 9, day: 1 + day), apple: apple, whoop: whoop)
+                CrossSourceRHRDay(date: LocalDateKey.string(year: 2026, month: 9, day: 1 + day), apple: apple, whoop: whoop)
             }
             return CrossSourceRule.legacyFixedBand.evaluate(days: days, restarts: []).suppressed
         }

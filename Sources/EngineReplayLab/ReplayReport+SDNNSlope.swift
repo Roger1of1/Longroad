@@ -31,7 +31,7 @@ extension ReplayReport {
         let out = runInfo(results, command: command)
             + "### AN. T38：只有 SDNN 的表的坡度——与 WHOOP 同档、翻档、爬坡（预注册：车道 I 计划 T38）\n\n" + sdnnSlopeTable(tally)
             + "### AN2. T38 判定\n\n" + sdnnSlopeVerdictTable(tally, isHoldout: isHoldout)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     static func sdnnSlopeTable(_ tally: SDNNSlopeTally) -> String {

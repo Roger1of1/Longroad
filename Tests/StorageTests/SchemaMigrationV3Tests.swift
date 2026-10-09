@@ -28,7 +28,7 @@ struct SchemaMigrationV3Tests {
     }
 
     /// 用 V2 的 Schema（不带 V3、不带迁移计划）在 `storeURL` 建库，写一条 15 列的结算与
-    /// 一条原始观测。下一次用生产工厂（V3 + 迁移计划）打开就是真实的「V2 库被新版本
+    /// 一条原始观测。下一次用生产工厂（当前 schema + 迁移计划）打开就是真实的「V2 库被新版本
     /// app 打开」。
     private func seedV2Store(at storeURL: URL) throws {
         let schema = Schema(versionedSchema: VitalsSchema.V2.self)

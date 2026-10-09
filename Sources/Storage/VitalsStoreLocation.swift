@@ -9,16 +9,18 @@ import SwiftData
 /// 主要保护来自**目录级**排除，不是逐文件排除：`isExcludedFromBackup` 虽然是
 /// 逐文件属性，但系统会把目录上设置的这个标志向下传播给**之后**在这个目录里
 /// 新建的文件（已用真实文件验证过这个行为，见
-/// `VitalsStoreLocationTests.directoryLevelExclusionCoversLaterFiles`）。这一点
+/// `VitalsStoreLocationTests.directoryLevelExclusionCoversLaterFiles`）——只在 macOS 上成立；
+/// iOS 模拟器上目录标志不传播，iOS 靠开库后的逐文件排除（`excludeFromBackup(at:)`，
+/// `AppEnvironment.production`），真机行为见 `docs/field-validation.md`。向下传播
 /// 很关键：SQLite 干净关闭时会 checkpoint 并删除 `-wal`/`-shm`，下次打开重建的是
 /// 全新文件——如果只逐个给"当下已经存在"的文件打标志，新建的 WAL/SHM（装着最近
 /// 几天的睡眠与心率数据）就会漏出保护，直接进 iCloud 备份。`prepareStoreDirectory
 /// (inContainer:)` 建一个专用子目录并在它上面设标志，`VitalsSchema.configuration
-/// (inMemory:)` 的落盘分支用这个目录内的固定 URL，从源头保证任何在这个目录里
+/// (inMemory:)` 的落盘分支用这个目录内的固定 URL，在 macOS 上从源头保证任何在这个目录里
 /// 出现的文件（不管是主库、WAL、SHM，还是将来任何新加的伴生文件）都受保护。
 public enum VitalsStoreLocation: Sendable {
     /// App Group 容器内的专用子目录名。对它设 `isExcludedFromBackup` 之后，
-    /// 之后在里面新建的任何文件都继承这个排除标志。
+    /// 之后在里面新建的任何文件都继承这个排除标志（macOS；iOS 见类型文档）。
     public static let storeDirectoryName = "VitalsStore"
     /// 目录内的主存储文件名。
     public static let storeFileName = "default.store"
@@ -65,12 +67,10 @@ public enum VitalsStoreLocation: Sendable {
             .appendingPathComponent(storeFileName)
     }
 
-    /// 逐文件排除，第二道防线（不是主要依赖对象，见上方类型文档）。
+    /// 逐文件排除。macOS 上是第二道防线；iOS 上目录标志不传播给之后新建的文件，开库后这一步是主要保护。
     ///
     /// 对主存储文件及其 `-wal`/`-shm` 伴生文件都设置 `isExcludedFromBackup = true`。
-    /// 目录级排除已经能覆盖之后新建的文件（包括 SQLite checkpoint 后重建的
-    /// `-wal`/`-shm`），这个方法做不到这一点，只能一次性地对"调用这一刻已经存在"
-    /// 的文件补一道标志（例如迁移期间临时落在别处的文件）。
+    /// 只能一次性地对"调用这一刻已经存在"的文件打标志（之后重建的 `-wal`/`-shm` 不在其内）。
     ///
     /// 幂等：某个文件还不存在时直接跳过，不抛错；已经设置过的文件重复调用同样成功。
     public static func excludeFromBackup(at url: URL) throws {

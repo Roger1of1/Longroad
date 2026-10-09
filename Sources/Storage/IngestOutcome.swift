@@ -41,8 +41,7 @@ enum MergeWrite: Sendable, Equatable {
 ///
 /// 28 个字段 = 阶段 1/2 定稿的 15 个（不变）+ 阶段 3 Task 10 新增的 13 个年龄与微生命
 /// 字段（`assign(_:to:)`/`snapshot(of:)` 逐字段映射见 `VitalsStore.swift`）。新增字段
-/// 在 `init` 里全部给了默认值——`Sources/Ingestion/SettlementCoordinator.swift`（阶段 2）
-/// 与既有测试按 15 个字段构造这个类型的旧调用点不用跟着改。
+/// 在 `init` 里全部给了默认值——导入（`importSettlement`，备份只带 15 个字段）与只关心这 15 个的测试不用跟着改。
 public struct DailySettlementSnapshot: Sendable, Equatable {
     public var cycleID: String
     public var sleepID: String

@@ -89,7 +89,7 @@ public enum DailyReportLog {
         )
     }
 
-    /// 原样落一条（测试与导入用；生产的写都走下面的一步式）。`at` = 事件记录时刻。
+    /// 原样落一条（测试用；生产的写都走下面的一步式）。`at` = 事件记录时刻。
     public static func append(_ report: DailyReport, at: Date, store: VitalsStore) async throws {
         try await store.appendEvent(
             cycleID: report.cycleID.rawValue, kind: DailyReport.eventKind, detail: try CanonicalJSON.encode(report), at: at

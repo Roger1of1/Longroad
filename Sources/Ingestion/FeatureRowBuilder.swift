@@ -153,11 +153,7 @@ public enum FeatureRowBuilder {
 
     /// 同上，`calendar` 由调用方给（必须是 `Calendar.deterministic(offset: timezoneOffset)`；`rows` 按偏移记忆一份）。
     static func missingCycleID(at start: Date, calendar: Calendar) -> CycleID {
-        let components = calendar.dateComponents([.year, .month, .day], from: start)
-        let year = padded(components.year ?? 0, width: 4)
-        let month = padded(components.month ?? 0, width: 2)
-        let day = padded(components.day ?? 0, width: 2)
-        return CycleID("\(missingCycleIDPrefix)\(year)-\(month)-\(day)")
+        CycleID(missingCycleIDPrefix + LocalDateKey.string(for: start, calendar: calendar))
     }
 
     /// recovery 指向的睡眠不是配到的主睡眠的那些周期（承接清单第四节第 1 条）。
@@ -181,11 +177,6 @@ public enum FeatureRowBuilder {
                 cycleID: cycle.cycleID, recoverySleepID: recovery.sleepID, mainSleepID: mainSleep.sleepID
             )
         }
-    }
-
-    private static func padded(_ value: Int, width: Int) -> String {
-        let digits = String(value)
-        return String(repeating: "0", count: max(0, width - digits.count)) + digits
     }
 }
 

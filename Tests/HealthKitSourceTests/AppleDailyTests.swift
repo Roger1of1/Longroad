@@ -3,7 +3,7 @@ import Testing
 import VitalsCore
 @testable import HealthKitSource
 
-/// `HealthKitSource.appleDaily(for:window:fetchedAt:)`（含它内部的心率桶计数 `heartSampleBucketCount(from:to:)`）。
+/// `HealthKitSource.appleDaily(for:window:fetchedAt:)`（含它内部的心率桶表 `heartRateBucketTable(from:to:)`）。
 ///
 /// 每条测试都对着假查询层**实际收到的参数**断言（量、区间、桶长、来源），而不是只看返回值——
 /// 五个量各走不同的来源白名单与不同的查询方法，传错任何一个都必须红。
