@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Longroad First Launch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Reddit+Mono:wght@300;400;500&family=Reenie+Beanie&display=swap">
+<style>
+/* First launch in the Field Notebook language (D-UI-9). Same tokens, frame, entries, sheet and tally as the Home mock;
+   onboarding adds numbered pages that turn, a ruled tally for progress, ruled rows, a terms ledger and a road timeline. */
+:root{
+  --desk:#E3E6E1;
+  --paper:#F4F5F1;
+  --sheet:#FAFAF7;
+  --ink:#262C38;
+  --ink-2:#525B6C;
+  --ink-3:#646C7E;
+  --pen:#34498A;
+  --rule:#CDD3DD;
+  --grid:rgba(111,127,166,.085);
+  --margin:#E2B396;
+  --fog:#E7EAEE;
+  --tape:rgba(212,183,136,.62);
+  --wash-clear:#F2D6BE;
+  --wash-cloud:#C9CFE6;
+  --wash-rain:#8C9AC0;
+  --wash-band:#E2E7F0;
+  --hatch:rgba(111,127,166,.42);
+  --coral:#E8735C;
+  --bezel:#1B1F27;
+
+  --f-text:"Alegreya Sans","Seravek","Gill Sans","Trebuchet MS",sans-serif;
+  --f-sc:"Alegreya Sans SC","Alegreya Sans","Seravek","Gill Sans",sans-serif;
+  --f-num:"Reddit Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  --f-hand:"Reenie Beanie","Bradley Hand","Segoe Print",cursive;
+
+  --gridbg:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font-family:var(--f-text);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font:inherit;color:inherit}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{display:block;width:26px;height:26px;fill:currentColor;flex:none}
+
+/* ---------- presentation page ---------- */
+.page{max-width:1290px;margin:0 auto;padding-inline:max(16px,3.5vw);padding-block:48px 88px;display:grid;grid-template-columns:minmax(0,1fr);gap:56px}
+.intro{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:1000px}
+.kicker{margin:0;font:400 12.5px/1.4 var(--f-num);letter-spacing:.02em;color:var(--ink-2)}
+h1{margin:0;font:700 clamp(42px,6.2vw,68px)/.98 var(--f-sc);letter-spacing:.005em;color:var(--ink);text-wrap:balance}
+.concept{margin:0;font:400 clamp(18px,1.9vw,21px)/1.45 var(--f-text);color:var(--ink-2);max-width:58ch;text-wrap:pretty}
+.try{margin:10px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 28px;counter-reset:t;max-width:1000px}
+.try li{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:15.5px;line-height:1.45;color:var(--ink-2);counter-increment:t}
+.try li::before{content:counter(t);font:500 12px/1.9 var(--f-num);color:var(--pen)}
+.try b{color:var(--ink);font-weight:500}
+
+.stage{display:flex;flex-wrap:wrap;gap:40px 36px;align-items:flex-start}
+.grp{flex:1 0 100%;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:8px 0 -14px;padding-top:14px;border-top:1px solid var(--rule)}
+.grp:first-child{margin-top:0}
+.grp h2{margin:0;font:700 22px/1.1 var(--f-sc);letter-spacing:.02em;color:var(--ink)}
+.grp p{margin:0;font:400 15px/1.4 var(--f-text);color:var(--ink-2)}
+.mock{margin:0;display:grid;gap:12px;width:min(370px,100%);min-width:0}
+.mock figcaption{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font:500 15px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink)}
+.mock figcaption span{font:400 12px var(--f-num);letter-spacing:0;color:var(--ink-2)}
+
+/* ---------- phone (as Home) ---------- */
+.phone-slot{position:relative;width:100%;max-width:410px;aspect-ratio:410/864}
+.phone{position:absolute;left:0;top:0;width:410px;height:864px;transform-origin:0 0;transform:scale(var(--k,1));border-radius:64px;background:var(--bezel);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.07),0 50px 80px -50px rgba(27,31,39,.55),0 2px 6px rgba(27,31,39,.18)}
+.screen{position:absolute;left:10px;top:10px;width:390px;height:844px;border-radius:54px;overflow:hidden;isolation:isolate;
+  background-color:var(--paper);font-family:var(--f-text);color:var(--ink)}
+.island{position:absolute;z-index:9;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#0D0F13}
+.status{position:absolute;z-index:9;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 28px 0 46px;font:600 16.5px/1 -apple-system,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink)}
+.status svg{display:block;fill:currentColor}
+.homebar{position:absolute;z-index:9;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink)}
+.island,.status,.homebar{pointer-events:none}
+
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.iconbtn:hover{background:rgba(38,44,56,.05)}
+.date{margin-left:20px;font:500 15px/1 var(--f-sc);letter-spacing:.06em;color:var(--ink-2)}
+
+/* ---------- a page of the notebook ---------- */
+.leaf{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;padding-top:54px;
+  background-color:var(--paper);background-image:var(--gridbg);background-size:15px 15px;background-position:0 7px;
+  transition:transform .46s cubic-bezier(.22,.9,.24,1),box-shadow .46s ease}
+.leaf::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);opacity:.85;pointer-events:none}
+.leaf.off{transform:translateX(104%)}
+.leaf.turning{box-shadow:-1px 0 0 rgba(38,44,56,.07),-22px 0 30px -26px rgba(27,31,39,.6)}
+.phone.no-anim .leaf{transition:none}
+.leaf>*{position:relative}
+
+.ohdr{flex:none;height:48px;display:flex;align-items:center}
+.ohdr .iconbtn{margin-left:8px}
+.ohdr .iconbtn .ic{width:24px;height:24px}
+.ohdr .sp{flex:none;width:44px;margin-left:8px}
+.pgno{margin-left:9px;font:400 10.5px/1 var(--f-num);color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ptally{margin-left:auto;margin-right:20px;display:block;width:53px;height:17.3px;flex:none}
+.ptally .on{fill:var(--pen);stroke:var(--pen)}
+.ptally .off{fill:var(--pen);stroke:var(--pen);opacity:.22}
+.ptally .base{stroke:var(--rule);stroke-width:1}
+
+.pbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 22px 26px 0;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.pbody::-webkit-scrollbar{display:none}
+.c{margin-left:72px}
+.otitle{margin:8px 0 10px 72px;font:500 28px/1.12 var(--f-text);letter-spacing:-.005em;color:var(--ink);text-wrap:balance;outline:none}
+.lead{margin:0 0 0 72px;font:400 16.5px/1.45 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.fine{margin:0;font:400 13.5px/1.38 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.pbody .fine{margin:14px 0 0 72px}
+.h3{margin:22px 0 2px 72px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:500 12.5px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+.h3 .h3n{font:400 10.5px/1 var(--f-num);letter-spacing:0;color:var(--ink-3)}
+
+/* the taped scene, in the flow of the page */
+.scene{position:relative;margin:14px -6px 18px 16px;height:280px;border-radius:2px;
+  background:linear-gradient(180deg,#E3E7ED 0%,var(--fog) 55%,#ECEDEB 100%);
+  box-shadow:0 0 0 1px rgba(38,44,56,.06),0 1px 2px rgba(38,44,56,.07)}
+.scene .dash{position:absolute;inset:10px;border:1px dashed rgba(82,91,108,.32);border-radius:1px}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--ink)}
+.scene .hl{opacity:.4}
+.scene .wk{opacity:.78}
+.scene .sky{opacity:.62}
+.scene .pen{fill:var(--pen)}
+.scene .note{font:400 22px var(--f-hand);fill:var(--pen)}
+.scene figcaption{position:absolute;left:24px;top:24px;display:grid;gap:4px}
+.scene figcaption b{font:500 13.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.scene figcaption span{font:400 10.5px/1 var(--f-num);color:var(--ink-2)}
+.tape{position:absolute;z-index:2;top:-12px;left:50%;width:112px;height:28px;margin-left:-56px;transform:rotate(-2.5deg);
+  background:var(--tape);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 2px,transparent 2px 6px);mix-blend-mode:multiply;
+  clip-path:polygon(2% 0,98% 0,100% 16%,97.6% 33%,100% 50%,97.2% 68%,99.6% 85%,98% 100%,2% 100%,0 86%,2.6% 67%,0 49%,2.3% 31%,0 14%)}
+
+/* tier scale (as the Slope sheet) and its three- and two-cell cousins */
+.tiers{margin:18px 0 0 66px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.tiers.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tiers.two{grid-template-columns:96px 22px 96px}
+.tier{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0;text-align:center}
+.tier .tg{width:36px;height:22px;fill:var(--ink-3);margin-bottom:3px}
+.tier .ic{width:26px;height:26px;color:var(--ink);margin-bottom:2px}
+.tier b{font:500 14px/1.15 var(--f-text);color:var(--ink-2)}
+.tier span{font:400 12.5px/1.15 var(--f-text);color:var(--ink-2)}
+.tier.cur .tg{fill:var(--ink)}
+.tier.cur b{color:var(--ink)}
+.tier .ring{position:absolute;left:-3px;top:-2px;width:calc(100% + 6px);height:calc(100% + 4px);fill:var(--pen);pointer-events:none}
+.then{align-self:start;margin-top:10px;width:16px;height:16px;justify-self:center;color:var(--ink-3)}
+.loopnote{align-self:center;padding-left:8px;font:400 12.5px/1.25 var(--f-text);color:var(--ink-2);text-align:left}
+
+/* ruled rows with a margin icon */
+.rows{margin:12px 0 0;padding:0;list-style:none;position:relative}
+.rows::before{content:"";position:absolute;top:0;left:72px;right:0;height:1px;background:var(--rule)}
+.row{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr);align-items:start;padding:11px 0 12px}
+.row::after{content:"";position:absolute;left:72px;right:0;bottom:0;height:1px;background:var(--rule)}
+.rmi{grid-column:1;display:grid;justify-items:center;padding-top:0;color:var(--ink)}
+.rmi .ic{width:24px;height:24px}
+.rt{grid-column:2;padding-left:12px;min-width:0}
+.rt p,.sent{margin:0;font:400 16px/1.38 var(--f-text);color:var(--ink);text-wrap:pretty}
+.row.one .rmi{margin-top:-1px}
+.row.entry .rmi{padding-top:9px}
+.eb{display:flex;align-items:baseline;gap:9px;min-height:13px;flex-wrap:wrap}
+.lab{font:500 12.5px/1 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+.stamp{font:400 10.5px/1 var(--f-num);color:var(--ink-3)}
+.eb+.sent,.eb+p{margin-top:6px}
+.row.ok .rmi{color:var(--pen)}
+.row.ok .lab{color:var(--pen)}
+
+/* field rows (About you) */
+.fv{margin-top:6px;font:500 17.5px/22px var(--f-text);color:var(--ink)}
+.val{font:300 20px/1 var(--f-num);letter-spacing:-.01em;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.val small{margin-left:3px;font:400 11px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.fv.val{display:block;margin-top:8px;line-height:22px}
+.row.tap{padding-right:30px}
+.row.tap:has(.hit:hover){background:rgba(52,73,138,.035)}
+.row.tap:has(.hit:active){background:rgba(52,73,138,.07)}
+.hit{position:absolute;inset:0;z-index:1;width:100%;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fv.pen{color:var(--pen);font-weight:500}
+.chev{position:absolute;right:2px;top:50%;margin-top:-8px;width:16px;height:16px;color:var(--ink-3)}
+
+/* counted / not counted (as "What moves it") */
+.contrib{margin:8px 0 0 72px;padding:0;list-style:none}
+.contrib li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--rule)}
+.contrib li:first-child{border-top:1px solid var(--rule)}
+.cn{font:400 15.5px/1.2 var(--f-text);min-width:0}
+.cn small{display:block;font-size:12.5px;color:var(--ink-2)}
+.ce{justify-self:end;font:500 12px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.ce.helps{color:var(--pen)}
+.ce.off{color:var(--ink-3)}
+.how{margin:8px 0 0 72px;padding:0;list-style:none;display:grid;gap:8px;counter-reset:h}
+.how li{display:grid;grid-template-columns:20px 1fr;gap:4px;font:400 16px/1.38 var(--f-text);color:var(--ink);counter-increment:h}
+.how li::before{content:counter(h);font:400 13px/1.7 var(--f-num);color:var(--pen)}
+
+/* terms ledger (Free trial) */
+.ledger .row{padding:12px 0 13px}
+.lgl{display:flex;align-items:baseline;gap:0;min-height:22px}
+.lgk{font:500 16.5px/1.2 var(--f-text);color:var(--ink);white-space:nowrap}
+.lgd{flex:1;min-width:16px;margin:0 8px;border-bottom:1.5px dotted rgba(82,91,108,.55);transform:translateY(-4px)}
+.lgv{font:300 20px/1 var(--f-num);letter-spacing:-.01em;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cm{margin:0 -.2em}
+.lgv small{margin-left:3px;font:400 11px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.lgs{margin:5px 0 0;font:400 14px/1.36 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+
+/* road timeline (First weeks) */
+.road{margin:14px 0 0;padding:0;list-style:none;position:relative}
+.rline{position:absolute;left:29.25px;top:17px;bottom:-17px;width:1.5px;background:repeating-linear-gradient(180deg,var(--ink-3) 0 2.5px,transparent 2.5px 6px)}
+.rstep{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr);padding:10px 0 12px}
+.rstep::after{content:"";position:absolute;left:72px;right:0;bottom:0;height:1px;background:var(--rule)}
+.road .rstep:first-child::before{content:"";position:absolute;left:72px;right:0;top:0;height:1px;background:var(--rule)}
+.rdot{grid-column:1;justify-self:center;margin-top:1px;width:11px;height:11px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--ink-3);position:relative;z-index:1}
+.rstep.now .rdot{background:var(--pen);box-shadow:0 0 0 2px var(--paper)}
+.rstep.now .lab{color:var(--pen)}
+.rstep .sent{font-size:15.5px}
+.pencil{position:absolute;right:2px;top:30px;font:400 22px/1 var(--f-hand);color:var(--pen);transform:rotate(-4deg)}
+
+/* foot: fine print, a long link, then the action row in the same place on every page */
+.foot{flex:none;padding:8px 16px 32px 72px;display:grid;gap:6px;justify-items:start}
+.acts{display:flex;align-items:center;gap:4px;min-height:50px}
+.primary{height:50px;padding:0 20px 0 15px;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:4px;cursor:pointer;
+  background:var(--ink);color:var(--paper);font:500 17px/1 var(--f-text);letter-spacing:.005em;white-space:nowrap;
+  box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 4px rgba(244,245,241,.26)}
+.primary.plain{padding-left:20px}
+.primary:hover{background:#1D222C}
+.primary[disabled]{cursor:default;background:#3A4150;box-shadow:inset 0 0 0 3px #3A4150,inset 0 0 0 4px rgba(244,245,241,.2)}
+.primary .ic{width:24px;height:24px}
+.secondary{height:50px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:6px;background:transparent;cursor:pointer;color:var(--pen);font:500 16px/1 var(--f-text);white-space:nowrap}
+.secondary:hover{background:rgba(52,73,138,.06)}
+.secondary .ic{width:22px;height:22px}
+.alt{min-height:44px;margin-left:-6px;padding:0 6px;display:inline-flex;align-items:center;gap:3px;border:0;border-radius:6px;background:transparent;cursor:pointer;color:var(--pen);font:500 16px/1 var(--f-text)}
+.alt:hover{background:rgba(52,73,138,.06)}
+.alt .ic{width:15px;height:15px}
+.done{display:inline-flex;align-items:center;gap:6px;padding:0 8px;font:500 12.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--pen)}
+.done .ic{width:20px;height:20px}
+.inlink{margin:8px 0 0 66px}
+.msg{margin:2px 0 0 72px;font:400 14px/1.36 var(--f-text);color:var(--ink-2)}
+.msg b{display:block;font:500 12.5px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink);margin-bottom:3px}
+
+/* half-height sheet (region picker), as the Home detail sheet */
+.scrim{position:absolute;inset:0;z-index:5;background:rgba(27,31,39,.30);opacity:0;pointer-events:none;transition:opacity .3s ease}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:366px;z-index:6;display:flex;flex-direction:column;border-radius:26px 26px 0 0;
+  background-color:var(--sheet);background-image:var(--gridbg);background-size:15px 15px;
+  box-shadow:0 -1px 0 rgba(38,44,56,.06),0 -16px 36px -22px rgba(27,31,39,.45);
+  transform:translateY(103%);transition:transform .44s cubic-bezier(.22,.9,.24,1);visibility:hidden}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);opacity:.5;pointer-events:none}
+.phone.is-open .scrim{opacity:1;pointer-events:auto}
+.phone.is-open .sheet{transform:none;visibility:visible}
+.phone.no-anim .sheet,.phone.no-anim .scrim{transition:none}
+.sheet-top{flex:none;position:relative;height:62px;display:grid;grid-template-columns:60px 1fr 54px;align-items:end;padding-bottom:6px}
+.grab{position:absolute;top:8px;left:50%;width:40px;height:6px;margin-left:-20px;fill:var(--ink-3);opacity:.75}
+.sheet-top .mi{display:grid;justify-items:center;padding:0 0 9px;align-self:end;color:var(--ink)}
+.sheet-top .mi .ic{width:24px;height:24px}
+.sheet-top .eb{padding:0 0 13px 13px;height:auto}
+.sheet-top .close{justify-self:start}
+.sheet-top .close .ic{width:22px;height:22px}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;padding:0 22px 40px 72px;scrollbar-width:none}
+.opts{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.opt{width:100%;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 0 0;border:0;border-bottom:1px solid var(--rule);background:transparent;cursor:pointer;text-align:left;font:400 16.5px/1.2 var(--f-text);color:var(--ink)}
+.opt:hover{background:rgba(52,73,138,.035)}
+.opt span{color:var(--ink-2)}
+.opt .ic{width:22px;height:22px;color:var(--pen);visibility:hidden}
+.opt[aria-checked="true"]{font-weight:500}
+.opt[aria-checked="true"] .ic{visibility:visible}
+.sheet-body .fine{margin-top:12px}
+
+.screen button:focus-visible{outline:2px solid var(--pen);outline-offset:-2px}
+.hit:focus-visible{outline-offset:-4px!important}
+.otitle:focus-visible{outline:none}
+
+/* ---------- extends ---------- */
+.ext{max-width:900px}
+.sec-h{margin:0;font:700 30px/1.05 var(--f-sc);letter-spacing:.01em;color:var(--ink)}
+.lede{margin:8px 0 0;max-width:62ch;font:400 17px/1.5 var(--f-text);color:var(--ink-2)}
+.extlist{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:14px}
+.extlist>li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;font-size:16.5px;line-height:1.55;color:var(--ink-2)}
+.extlist>li>svg{width:20px;height:6px;margin-top:12px;fill:var(--ink-2)}
+.extlist>li b{color:var(--ink);font-weight:700}
+.newicons{position:relative;margin-top:30px;border-radius:4px;padding:26px 28px 10px 96px;
+  background-color:var(--paper);background-image:var(--gridbg);background-size:15px 15px;
+  box-shadow:0 1px 0 rgba(38,44,56,.05),0 24px 50px -36px rgba(27,31,39,.5)}
+.newicons::before{content:"";position:absolute;top:0;bottom:0;left:66px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);opacity:.85}
+.newicons h3{margin:0;font:500 15px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink)}
+.newicons p{margin:6px 0 0;font:400 15px/1.45 var(--f-text);color:var(--ink-2);max-width:66ch}
+.icons{margin:16px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}
+.icell{display:grid;align-content:start;gap:4px;padding:14px 10px 16px 0;border-top:1px solid var(--rule);min-width:0}
+.ic-l{width:52px;height:52px;fill:var(--ink);margin:0 0 4px -3px}
+.icell .nm{display:flex;align-items:center;gap:7px}
+.ic-s{width:22px;height:22px;fill:var(--ink)}
+.icell code{font:400 12px/1.2 var(--f-num);color:var(--ink)}
+.icell span{font:400 13.5px/1.3 var(--f-text);color:var(--ink-2)}
+
+@media (max-width:760px){
+  .page{gap:44px;padding-block:32px 64px}
+  .mock{width:100%}
+  .newicons{padding:22px 16px 6px}
+  .newicons::before{display:none}
+  .extlist>li{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  .leaf,.sheet,.scrim{transition:none}
+}
+</style>
+</head>
+<body>
+<!--SPRITE-->
+<main class="page">
+  <header class="intro">
+    <p class="kicker">Longroad · first launch · Field Notebook <span style="white-space:nowrap">(D-UI-9)</span></p>
+    <h1>First Launch</h1>
+    <p class="concept">Opening a new notebook. Three pages show how to read the picture, six set it up, and the last one says what the first weeks look like. Every page is numbered, and Continue turns it.</p>
+    <ol class="try">
+      <li><span><b>Continue and Back</b> turn the page in any phone. Each one runs the whole flow from where it starts.</span></li>
+      <li><span><b>Sign in with WHOOP</b> connects in one step. <b>Use Apple Watch at night instead</b> swaps the page.</span></li>
+      <li><span><b>Tap Region</b> on About you to pick a life table. Esc or the dimmed area closes it.</span></li>
+      <li><span>Names, times, dates and the birth year are example data.</span></li>
+    </ol>
+  </header>
+
+  <section class="stage" aria-label="First launch mockups">
+    <div class="grp"><h2>The picture</h2><p>Three tour pages. The scene is the placeholder, marked Example.</p></div>
+    <figure class="mock"><figcaption>Slope <span>page 1 of 10</span></figcaption><div class="phone-slot"><div class="phone" data-start="slope"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>Sky <span>page 2 of 10</span></figcaption><div class="phone-slot"><div class="phone" data-start="sky"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>Focus <span>page 3 of 10</span></figcaption><div class="phone-slot"><div class="phone" data-start="focus"><div class="screen"></div></div></div></figure>
+
+    <div class="grp"><h2>Setting up</h2><p>Each page asks for one thing. Every step can be done later in Settings.</p></div>
+    <figure class="mock"><figcaption>Night data <span>page 4 · tap Sign in</span></figcaption><div class="phone-slot"><div class="phone" data-start="night"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>Apple Health <span>page 5</span></figcaption><div class="phone-slot"><div class="phone" data-start="health"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>About you <span>page 6 · tap Region</span></figcaption><div class="phone-slot"><div class="phone" data-start="about"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>Duplicate steps <span>page 7 · if WHOOP writes steps</span></figcaption><div class="phone-slot"><div class="phone" data-start="steps"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>Notifications <span>page 8</span></figcaption><div class="phone-slot"><div class="phone" data-start="notify"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>Free trial <span>page 9</span></figcaption><div class="phone-slot"><div class="phone" data-start="trial"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>First weeks <span>page 10 · last page</span></figcaption><div class="phone-slot"><div class="phone" data-start="finale"><div class="screen"></div></div></div></figure>
+
+    <div class="grp"><h2>Other states</h2><p>The same pages after a tap.</p></div>
+    <figure class="mock"><figcaption>Night data, connected <span>after Sign in with WHOOP</span></figcaption><div class="phone-slot"><div class="phone" data-start="night" data-night="whoop"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>Night data, Apple Watch <span>after “instead”</span></figcaption><div class="phone-slot"><div class="phone" data-start="night" data-night="watch"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>About you, region <span>half-height sheet</span></figcaption><div class="phone-slot"><div class="phone" data-start="about" data-sheet="region"><div class="screen"></div></div></div></figure>
+    <figure class="mock"><figcaption>Free trial, started <span>after Start free trial</span></figcaption><div class="phone-slot"><div class="phone" data-start="trial" data-trial="started"><div class="screen"></div></div></div></figure>
+  </section>
+
+  <section class="ext" aria-labelledby="ext-h">
+    <h2 class="sec-h" id="ext-h">How this extends the system</h2>
+    <p class="lede">Nothing here changes a token, a font or the Home components. These are the pieces first launch needed that Home didn’t have.</p>
+    <!--EXTENDS-->
+    <div class="newicons">
+      <h3>New icons</h3>
+      <p>Sixteen marks, made with the same script and pen model as the Home set: filled shapes on a 32-unit grid that swell after the pen lands and thin as it lifts, at most one solid dot, no fills. Shown at 52 pt and at the 22–24 pt size they’re used at.</p>
+      <!--NEWICONS-->
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  function ic(n, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><use href="#i-' + n + '"></use></svg>'; }
+  var SYS = '<svg width="70" height="13" viewBox="0 0 70 13" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="6" rx="1"/><rect x="10" y="3.5" width="3" height="8.5" rx="1"/><rect x="15" y="1" width="3" height="11" rx="1"/><path d="M29.5 3.6a10.4 10.4 0 0 1 14 0l-1.5 1.6a8.2 8.2 0 0 0-11 0z M32.3 6.5a6.4 6.4 0 0 1 8.4 0l-1.5 1.6a4.2 4.2 0 0 0-5.4 0z M35 9.4a2.4 2.4 0 0 1 3 0l-1.5 1.6z"/><rect x="47.5" y="1" width="20" height="11" rx="3.4" fill="none" stroke="currentColor" opacity=".4"/><rect x="49.5" y="3" width="13" height="7" rx="1.8"/><rect x="68.6" y="4.6" width="1.4" height="3.8" rx=".7" opacity=".4"/></svg>';
+
+  var PAGES = ['slope', 'sky', 'focus', 'night', 'health', 'about', 'steps', 'notify', 'trial', 'finale'];
+  var LABEL = { slope: 'The picture', sky: 'The picture', focus: 'The picture', night: 'Night data', health: 'Apple Health', about: 'About you', steps: 'Duplicate steps', notify: 'Notifications', trial: 'Free trial', finale: 'First weeks' };
+  var N = PAGES.length;
+
+  /* ---------- progress: the confidence tally, run on to ten marks in gates of five, on a printed rule ---------- */
+  function tally(n) {
+    var s = '<svg class="ptally" viewBox="0 0 46 15" role="img" aria-label="Step ' + n + ' of ' + N + '"><line x1="0" y1="14" x2="46" y2="14" class="base"/>';
+    for (var g = 0; g < 2; g++) {
+      var ox = g * 24;
+      for (var i = 0; i < 4; i++) {
+        var k = g * 5 + i + 1;
+        s += '<rect x="' + (ox + 1.6 + i * 4.6) + '" y="1.5" width="1.7" height="10" rx=".85" class="' + (k <= n ? 'on' : 'off') + '"/>';
+      }
+      var k5 = g * 5 + 5;
+      s += '<line x1="' + (ox + 0.4) + '" y1="10.2" x2="' + (ox + 18.4) + '" y2="2.6" stroke-width="1.6" stroke-linecap="round" class="' + (k5 <= n ? 'on' : 'off') + '"/>';
+    }
+    return s + '</svg>';
+  }
+  function header(page) {
+    var n = PAGES.indexOf(page) + 1;
+    return '<div class="ohdr">' + (n > 1 ? '<button class="iconbtn" type="button" data-act="back" aria-label="Back">' + ic('back') + '</button>' : '<span class="sp" aria-hidden="true"></span>') +
+      '<span class="date">' + LABEL[page] + '</span><span class="pgno" aria-hidden="true">' + n + ' of ' + N + '</span>' + tally(n) + '</div>';
+  }
+
+  /* ---------- the taped scene (placeholder), with one pencil mark pointing at what the page explains ---------- */
+  var WALKER = '<g transform="translate(161 176.5) scale(1.3)"><use class="wk" href="#x-walker"></use><circle cx="0.3" cy="-10.2" r="1.7" style="fill:var(--coral)"></circle></g>';
+  function scene(extra, label) {
+    return '<figure class="scene" aria-label="' + label + '">' +
+      '<span class="tape" aria-hidden="true"></span><span class="dash" aria-hidden="true"></span>' +
+      '<svg viewBox="0 0 358 288" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use class="hl" href="#x-hill"></use>' + WALKER + extra + '</svg>' +
+      '<figcaption><b>Example</b><span>placeholder · art to come</span></figcaption></figure>';
+  }
+  function tiers() {
+    var T = [['flat', 'Flat', 'Go'], ['gentle', 'Gentle', 'Steady'], ['uphill', 'Uphill', 'Care'], ['steep', 'Steep', 'Recover']];
+    return '<ul class="tiers" aria-label="The four slopes">' + T.map(function (t) {
+      var cur = t[0] === 'gentle';
+      return '<li class="tier' + (cur ? ' cur' : '') + '">' + (cur ? '<svg class="ring" viewBox="0 0 96 60" preserveAspectRatio="none" aria-hidden="true"><use href="#x-ring"></use></svg>' : '') +
+        '<svg class="tg" viewBox="0 0 40 24" aria-hidden="true"><use href="#x-tier-' + t[0] + '"></use></svg><b>' + t[1] + '</b><span>' + t[2] + '</span>' + (cur ? '<span class="vh">(the example)</span>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function cells(list, cls) {
+    return '<ul class="tiers ' + cls + '">' + list.map(function (t) {
+      if (t === 'then') return '<li aria-hidden="true" style="display:grid">' + ic('chevron', 'then') + '</li>';
+      if (typeof t === 'string') return '<li class="loopnote">' + t + '</li>';
+      return '<li class="tier">' + ic(t[0]) + '<b>' + t[1] + '</b><span>' + t[2] + '</span></li>';
+    }).join('') + '</ul>';
+  }
+
+  /* ---------- small builders ---------- */
+  function row(icon, inner, cls) { return '<li class="row ' + (cls || '') + '"><span class="rmi">' + ic(icon) + '</span><div class="rt">' + inner + '</div></li>'; }
+  function line1(icon, text) { return row(icon, '<p>' + text + '</p>', 'one'); }
+  function entry(icon, lab, stamp, sent, cls) {
+    return row(icon, '<div class="eb"><span class="lab">' + lab + '</span>' + (stamp ? '<span class="stamp">' + stamp + '</span>' : '') + '</div>' + (sent ? '<p class="sent">' + sent + '</p>' : ''), 'entry ' + (cls || ''));
+  }
+  function title(t) { return '<h2 class="otitle" tabindex="-1">' + t + '</h2>'; }
+  function lead(t) { return '<p class="lead">' + t + '</p>'; }
+  function primary(label, act, icon, dis) {
+    return '<button class="primary' + (icon ? '' : ' plain') + '" type="button" data-act="' + act + '"' + (dis ? ' disabled' : '') + '>' + (icon ? ic(icon) : '') + label + '</button>';
+  }
+  function secondary(label, act) { return '<button class="secondary" type="button" data-act="' + act + '">' + label + '</button>'; }
+  function foot(acts, fine, alt) {
+    return '<div class="foot">' + (fine ? '<p class="fine">' + fine + '</p>' : '') + (alt || '') + '<div class="acts">' + acts + '</div></div>';
+  }
+  var LATER = 'You can change this anytime in Settings.';
+  var REGIONS = [['device', 'Match this iPhone', '(United States)'], ['CN', 'China', ''], ['JP', 'Japan', ''], ['GB', 'United Kingdom', ''], ['US', 'United States', ''], ['WORLD', 'World average', '']];
+  function regionName(v) { for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i][0] === v) return REGIONS[i][1] + (REGIONS[i][2] ? ' ' + REGIONS[i][2] : ''); return v; }
+
+  /* ---------- pages ---------- */
+  var PAGE = {
+    slope: function () {
+      return {
+        body: scene('<text x="112" y="146" text-anchor="end" class="note">gentle today</text><use class="pen" href="#x-arrow-slope"></use>', 'Example scene: a figure walking up a gentle hillside') +
+          title('The slope is today’s resistance') +
+          lead('Each morning Longroad reads last night and sets the slope. A gentle hill is an easier day; a steep one asks more of you.') + tiers(),
+        foot: foot(primary('Continue', 'next'))
+      };
+    },
+    sky: function () {
+      return {
+        body: scene('<use class="sky" href="#i-weather-cloudy" transform="translate(274 30) scale(1.9)"></use><text x="214" y="104" text-anchor="end" class="note">next 1–3 hours</text><use class="pen" href="#x-arrow-sky"></use>', 'Example scene: clouds over the hillside') +
+          title('The sky is the next 1–3 hours') +
+          lead('A forecast for your mind, not the weather: when focus comes easily, and when a dip is on the way.') +
+          cells([['weather-clear', 'Clear', 'focus now'], ['weather-cloudy', 'Cloudy', 'a dip ahead'], ['weather-rain', 'Rain', 'take a walk']], 'three'),
+        foot: foot(primary('Continue', 'next'))
+      };
+    },
+    focus: function () {
+      return {
+        body: scene('<use class="pen" href="#x-ring" transform="translate(131 143) scale(.62 .76)"></use><text x="198" y="84" class="note">tap to start</text><use class="pen" href="#x-arrow-tap"></use>', 'Example scene: the figure on the hillside, circled to show it can be tapped') +
+          title('Tap to focus, then take a walk') +
+          lead('Tap the picture to start a reading session. When a stretch is done, Longroad reminds you to stand up and walk for a bit.') +
+          cells([['focus', 'Read', 'seated'], 'then', ['walk', 'Walk', 'a few minutes']], 'two') +
+          '<p class="fine">Stretch lengths vary a little between sessions, so Longroad can learn which rhythm suits you. You can turn this off in Settings.</p>',
+        foot: foot(primary('Continue', 'next'))
+      };
+    },
+    night: function (st) {
+      if (st.night === 'watch') {
+        return {
+          body: title('Using Apple Watch at night') +
+            '<ul class="rows">' +
+              line1('watch', 'Wear your Apple Watch to sleep. Longroad reads your sleep and overnight readings from it.') +
+              line1('moon', 'Turn on the Sleep Focus at bedtime so the watch can also record wrist temperature.') +
+              line1('info', 'A night without the watch counts as missing. Daytime parts, like your activity, keep working.') +
+            '</ul>',
+          foot: foot(primary('Continue', 'next') + secondary('Use WHOOP instead', 'use-whoop'), 'You can switch to WHOOP later in Settings.')
+        };
+      }
+      if (st.night === 'whoop') {
+        return {
+          body: title('Where your night data comes from') +
+            lead('Longroad draws each morning’s hillside from last night’s sleep and overnight readings.') +
+            '<ul class="rows">' + entry('check', 'WHOOP', 'connected 10:02 AM', 'Your nights will come from WHOOP.', 'ok') +
+              entry('watch', 'Apple Watch', null, 'Still counts your day: steps, workouts and daytime heart rate.') + '</ul>',
+          foot: foot(primary('Continue', 'next'), 'You can switch to Apple Watch later in Settings.')
+        };
+      }
+      var busy = st.night === 'busy';
+      return {
+        body: title('Where your night data comes from') +
+          lead('Longroad draws each morning’s hillside from last night’s sleep and overnight readings.') +
+          '<ul class="rows">' + entry('band', 'WHOOP', null, 'Overnight HRV, sleeping heart rate and sleep.') +
+            entry('watch', 'Apple Watch', null, 'The same, from a watch you wear to sleep.') + '</ul>' +
+          '<p class="fine">You sign in on WHOOP’s own page. You can switch sources later in Settings.</p>',
+        foot: foot(primary(busy ? 'Opening WHOOP…' : 'Sign in with WHOOP', 'whoop', 'band', busy), null,
+          '<button class="alt" type="button" data-act="use-watch">Use Apple Watch at night instead' + ic('chevron') + '</button>')
+      };
+    },
+    health: function (st) {
+      var asked = st.health === 'asked';
+      return {
+        body: title('Read from Apple Health') +
+          lead('Longroad reads a few kinds of data from the Health app to draw your hillside.') +
+          '<h3 class="h3">What Longroad reads</h3><ul class="rows">' +
+            line1('heart', 'Heart rate, resting heart rate, and blood pressure') +
+            line1('walk', 'Steps, walking speed, and time standing') +
+            line1('run', 'Workouts and cardio fitness') +
+            line1('moon', 'Sleep') +
+            (st.night === 'watch' ? line1('watch', 'Overnight HRV, breathing rate, blood oxygen, and wrist temperature') : '') +
+            line1('person', 'Birth date and sex, plus wheelchair use and cycle tracking if you’ve added them') +
+          '</ul><ul class="rows" style="margin-top:20px">' + entry('phone', 'Calculated on this iPhone', null, 'No account and no server. Your data stays here.') + '</ul>',
+        foot: asked
+          ? foot(primary('Continue', 'next') + '<span class="done">' + ic('check') + 'Access requested</span>', LATER)
+          : foot(primary('Allow access', 'health') + secondary('Not now', 'next'), LATER)
+      };
+    },
+    about: function (st) {
+      return {
+        body: title('About you') +
+          lead('Sex and birth year come from the Health app and are only shown here.') +
+          '<ul class="rows">' +
+            row('person', '<div class="eb"><span class="lab">Sex</span><span class="stamp">from Health</span></div><div class="fv">Male</div>', 'entry') +
+            row('calendar', '<div class="eb"><span class="lab">Birth year</span><span class="stamp">from Health</span></div><div class="fv val">1985</div>', 'entry') +
+            row('globe', '<button class="hit" type="button" data-act="region" aria-haspopup="dialog" aria-label="Region, ' + regionName(st.region) + '. Change"></button>' +
+              '<div class="eb"><span class="lab">Region</span><span class="stamp">life tables &amp; holidays</span></div><div class="fv pen">' + regionName(st.region) + '</div>' + ic('chevron', 'chev'), 'entry tap') +
+          '</ul><p class="fine">To change sex or birth year, edit your details in Health. Region sets the life table and public holidays.</p>',
+        foot: foot(primary('Continue', 'next'))
+      };
+    },
+    steps: function () {
+      return {
+        body: title('Turn off duplicate steps') +
+          lead('WHOOP is writing steps to Health. Longroad counts steps only from Apple Watch and iPhone, but the Health app’s total may count some twice.') +
+          '<h3 class="h3"><span>Steps in Health</span><span class="h3n">found today</span></h3><ul class="contrib">' +
+            '<li><span class="cn">Apple Watch</span><span class="ce helps">counted</span></li>' +
+            '<li><span class="cn">iPhone</span><span class="ce helps">counted</span></li>' +
+            '<li><span class="cn">WHOOP<small>also writes workouts</small></span><span class="ce off">not counted</span></li></ul>' +
+          '<h3 class="h3">To turn it off</h3><ol class="how">' +
+            '<li><span>In Health, tap your picture, then Apps.</span></li>' +
+            '<li><span>Choose WHOOP.</span></li>' +
+            '<li><span>Turn off Steps and Workouts.</span></li></ol>',
+        foot: foot(primary('Continue', 'next') + secondary('Open Health', 'noop'))
+      };
+    },
+    notify: function () {
+      return {
+        body: title('Notifications') +
+          lead('Longroad sends only three kinds.') +
+          '<ul class="rows">' +
+            entry('pulse', 'Strain alerts', 'rare, any time', 'When your nights point to unusual strain.') +
+            entry('calendar', 'Weekly summary', 'Sun 8:00 PM', 'A short look back at your week.') +
+            entry('walk', 'Stand up', 'during focus', 'A nudge to get up and walk, marked Time Sensitive.') +
+          '</ul>',
+        foot: foot(primary('Allow notifications', 'next') + secondary('Not now', 'next'), LATER)
+      };
+    },
+    trial: function (st) {
+      var started = st.trial === 'started';
+      function lg(icon, k, v, sub, cls) {
+        return row(icon, '<div class="lgl"><span class="lgk">' + k + '</span>' + (v ? '<span class="lgd" aria-hidden="true"></span><span class="lgv">' + v + '</span>' : '') + '</div><p class="lgs">' + sub + '</p>', cls);
+      }
+      return {
+        body: title('Try Longroad free') +
+          lead('Try every feature first, then unlock once to keep it going.') +
+          '<ul class="rows ledger" aria-label="Free trial terms">' +
+            (started ? lg('check', 'Free until', 'Oct 23', 'Started today at 10:05 AM. Nothing will be charged.', 'ok')
+                     : lg('calendar', 'Free trial', '14<small>days</small>', 'Starts when you tap Start free trial.')) +
+            lg('pause', 'After 14 days', null, 'Nightly sync, daily analysis, hillside and widget updates, alerts, and new focus sessions stop. Your data stays on this iPhone to export or delete.') +
+            lg('tag', 'Unlock once', '$8<span class="cm">.</span>99', 'A one-time purchase, not a subscription.') +
+            lg('card', 'Payment info', 'none', 'Nothing to enter now, and no automatic charge.') +
+          '</ul>' +
+          (started ? '' : '<button class="alt inlink" type="button" data-act="restore">Restore purchases</button>' +
+            (st.restore ? '<p class="msg" role="status"><b>No purchases found</b>This Apple Account has no Longroad trial or unlock to restore.</p>' : '')),
+        foot: started ? foot(primary('Continue', 'next')) : foot(primary('Start free trial', 'trial') + secondary('Not now', 'next'))
+      };
+    },
+    finale: function () {
+      return {
+        body: title('The first weeks are a sketch') +
+          lead('Longroad needs a few weeks to learn your normal. Until then the figure is an unfinished sketch: an honest “not yet,” not an error.') +
+          '<ol class="road">' +
+            '<li class="rstep now"><span class="rline" aria-hidden="true"></span><span class="rdot" aria-hidden="true"></span><div class="rt"><div class="eb"><span class="lab">Tomorrow morning</span><span class="stamp">Fri, Oct 10</span></div><p class="sent">Your first hillside arrives.</p></div><span class="pencil" aria-hidden="true">see you then</span></li>' +
+            '<li class="rstep"><span class="rline" aria-hidden="true"></span><span class="rdot" aria-hidden="true"></span><div class="rt"><div class="eb"><span class="lab">The first few weeks</span><span class="stamp">weeks 1–4</span></div><p class="sent">The figure stays a sketch while Longroad calibrates. Its place on the path follows your steps from day one.</p></div></li>' +
+            '<li class="rstep"><span class="rline" aria-hidden="true"></span><span class="rdot" aria-hidden="true"></span><div class="rt"><div class="eb"><span class="lab">After about a month</span><span class="stamp">from week 4</span></div><p class="sent">The slope follows your own normal.</p></div></li>' +
+            '<li class="rstep"><span class="rdot" aria-hidden="true"></span><div class="rt"><div class="eb"><span class="lab">The months after</span><span class="stamp">month 2 on</span></div><p class="sent">Tap the figure to see its age line. Slower changes come into view after that.</p></div></li>' +
+          '</ol>' +
+          '<ul class="rows" style="margin-top:18px">' + entry('info', 'Wellness reference', null, 'Not a medical device. Talk with your doctor about medical decisions.') + '</ul>',
+        foot: foot(primary('Get started', 'finish'))
+      };
+    }
+  };
+
+  function regionSheet(st, id) {
+    return '<div class="sheet-top"><svg class="grab" viewBox="0 0 40 6" aria-hidden="true"><use href="#x-grabber"></use></svg>' +
+      '<span class="mi">' + ic('globe') + '</span>' +
+      '<div class="eb"><span class="lab" id="' + id + '">Region</span><span class="stamp">life tables &amp; holidays</span></div>' +
+      '<button class="iconbtn close" type="button" data-act="close" aria-label="Close">' + ic('close') + '</button></div>' +
+      '<div class="sheet-body"><ul class="opts" role="radiogroup" aria-labelledby="' + id + '">' + REGIONS.map(function (r) {
+        return '<li><button class="opt" type="button" role="radio" data-act="pick" data-v="' + r[0] + '" aria-checked="' + (st.region === r[0]) + '"><span style="color:inherit">' + r[1] + (r[2] ? ' <span>' + r[2] + '</span>' : '') + '</span>' + ic('check') + '</button></li>';
+      }).join('') + '</ul><p class="fine">Used for the life table and public holidays.</p></div>';
+  }
+
+  /* ---------- mount a phone: each one runs the whole flow ---------- */
+  var uid = 0;
+  function mount(phone) {
+    var id = 'ph' + (++uid);
+    var st = { page: phone.getAttribute('data-start'), night: phone.getAttribute('data-night') || null, health: null, region: 'device', trial: phone.getAttribute('data-trial') || null, restore: false };
+    var screen = phone.querySelector('.screen');
+    screen.innerHTML = '<div class="island" aria-hidden="true"></div><div class="status" aria-hidden="true"><span>10:00</span>' + SYS + '</div>' +
+      '<div class="scrim" data-act="close"></div><section class="sheet" role="dialog" aria-modal="true" aria-hidden="true"></section>' +
+      '<div class="homebar" aria-hidden="true"></div>';
+    var sheet = screen.querySelector('.sheet'), scrim = screen.querySelector('.scrim');
+    var leaf = makeLeaf();
+    screen.insertBefore(leaf, scrim);
+
+    function makeLeaf() {
+      var el = document.createElement('section');
+      el.className = 'leaf';
+      el.setAttribute('aria-label', LABEL[st.page] + ', page ' + (PAGES.indexOf(st.page) + 1) + ' of ' + N);
+      fill(el);
+      return el;
+    }
+    function fill(el) {
+      var p = PAGE[st.page](st);
+      el.innerHTML = header(st.page) + '<div class="pbody">' + p.body + '</div>' + p.foot;
+    }
+    function refresh(focusSel) {
+      var b = leaf.querySelector('.pbody'), y = b ? b.scrollTop : 0;
+      fill(leaf);
+      var nb = leaf.querySelector('.pbody'); if (nb) nb.scrollTop = y;
+      var f = focusSel && leaf.querySelector(focusSel); if (f) f.focus({ preventScroll: true });
+    }
+    function after(el, fn) {
+      var done = false;
+      function go() { if (done) return; done = true; fn(); }
+      el.addEventListener('transitionend', function h(e) { if (e.target === el && e.propertyName === 'transform') { el.removeEventListener('transitionend', h); go(); } });
+      setTimeout(go, 700);
+    }
+    function turn(to, dir) {
+      var old = leaf;
+      st.page = to;
+      var nl = makeLeaf();
+      old.inert = true;
+      if (dir > 0) {
+        nl.classList.add('off', 'turning');
+        screen.insertBefore(nl, scrim);
+        void nl.offsetWidth;
+        nl.classList.remove('off');
+        after(nl, function () { nl.classList.remove('turning'); if (old.parentNode) old.remove(); });
+      } else {
+        screen.insertBefore(nl, old);
+        old.classList.add('turning');
+        void old.offsetWidth;
+        old.classList.add('off');
+        after(old, function () { if (old.parentNode) old.remove(); });
+      }
+      leaf = nl;
+      var t = nl.querySelector('.otitle'); if (t) t.focus({ preventScroll: true });
+    }
+    function next() {
+      var i = PAGES.indexOf(st.page);
+      if (i < N - 1) turn(PAGES[i + 1], 1);
+    }
+    function openSheet(instant) {
+      sheet.innerHTML = regionSheet(st, id + '-rg');
+      sheet.setAttribute('aria-labelledby', id + '-rg');
+      sheet.removeAttribute('aria-hidden'); leaf.inert = true;
+      if (instant) phone.classList.add('no-anim');
+      phone.classList.add('is-open');
+      if (instant) requestAnimationFrame(function () { requestAnimationFrame(function () { phone.classList.remove('no-anim'); }); });
+      else setTimeout(function () { var c = sheet.querySelector('.opt[aria-checked="true"]'); if (c) c.focus({ preventScroll: true }); }, 80);
+    }
+    function closeSheet() {
+      if (!phone.classList.contains('is-open')) return;
+      phone.classList.remove('is-open'); sheet.setAttribute('aria-hidden', 'true'); leaf.inert = false;
+      var h = leaf.querySelector('.hit[data-act="region"]'); if (h) h.focus({ preventScroll: true });
+    }
+
+    phone.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-act]');
+      if (!t || !phone.contains(t) || t.disabled) return;
+      var act = t.getAttribute('data-act');
+      if (act === 'next') next();
+      else if (act === 'back') { var i = PAGES.indexOf(st.page); if (i > 0) turn(PAGES[i - 1], -1); }
+      else if (act === 'whoop') {
+        st.night = 'busy'; refresh();
+        setTimeout(function () { if (st.night === 'busy') { st.night = 'whoop'; if (st.page === 'night') refresh('.primary'); } }, 900);
+      }
+      else if (act === 'use-watch') { st.night = 'watch'; refresh('.otitle'); }
+      else if (act === 'use-whoop') { st.night = null; refresh('.otitle'); }
+      else if (act === 'health') { st.health = 'asked'; refresh('.primary'); }
+      else if (act === 'region') openSheet();
+      else if (act === 'pick') { st.region = t.getAttribute('data-v'); refresh(); closeSheet(); }
+      else if (act === 'close') closeSheet();
+      else if (act === 'trial') { st.trial = 'started'; refresh('.primary'); }
+      else if (act === 'restore') { st.restore = true; refresh('.inlink'); }
+      else if (act === 'finish') { st.night = null; st.health = null; st.trial = null; st.restore = false; st.region = 'device'; turn('slope', 1); }
+    });
+    phone.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && phone.classList.contains('is-open')) { ev.preventDefault(); closeSheet(); } });
+    if (phone.getAttribute('data-sheet') === 'region') openSheet(true);
+  }
+
+  var phones = document.querySelectorAll('.phone');
+  for (var i = 0; i < phones.length; i++) mount(phones[i]);
+
+  /* ---------- scale phones to their slot ---------- */
+  function fit() {
+    var slots = document.querySelectorAll('.phone-slot');
+    for (var i = 0; i < slots.length; i++) slots[i].firstElementChild.style.setProperty('--k', (slots[i].clientWidth / 410).toFixed(4));
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(document.querySelector('.stage'));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Longroad Back Pages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Reddit+Mono:wght@300;400;500&family=Reenie+Beanie&display=swap">
+<style>
+/*NBCSS*/
+
+/* ===================== nb-store: extends the Field Notebook (D-UI-9) ===================== */
+:root{
+  --rust:#9A3A2A;        /* correction ink: destructive actions only, 6.4:1 on paper. Coral stays in the painting. */
+  --edge:rgba(100,108,126,.8); /* printed outline of a control, 3.6:1 on paper */
+}
+
+/* presentation page */
+.page{max-width:1240px;grid-template-columns:minmax(0,1fr)}
+.intro{grid-template-columns:minmax(0,1fr);max-width:1040px}
+.tips{margin:8px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 28px;counter-reset:t;max-width:1040px}
+.tips li{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:15px;line-height:1.45;color:var(--ink-2);counter-increment:t}
+.tips li::before{content:counter(t);font:500 12px/1.9 var(--f-num);color:var(--pen)}
+.tips b{color:var(--ink);font-weight:500}
+.grp{display:grid;gap:22px}
+.grp-h{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.grp-h b{font:700 22px/1.1 var(--f-sc);letter-spacing:.02em;color:var(--ink)}
+.grp-h span{font:400 15.5px/1.4 var(--f-text);color:var(--ink-2)}
+.stage{gap:44px 36px}
+.mock{width:min(372px,100%)}
+
+/* views: pages pushed inside the phone */
+.views{position:absolute;inset:0}
+.view{position:absolute;inset:0;overflow:hidden;background-color:var(--paper);background-image:var(--gridbg);background-size:15px 15px;background-position:0 7px;
+  transition:transform .38s cubic-bezier(.22,.9,.24,1),box-shadow .38s ease}
+.view::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);opacity:.85;pointer-events:none}
+.view.off-r{transform:translateX(100%)}
+.view.turning{box-shadow:-18px 0 26px -22px rgba(27,31,39,.55)}
+.view.under{transform:translateX(-14%)}
+.phone.no-anim .view{transition:none}
+@media (prefers-reduced-motion:reduce){.view{transition:none}}
+
+.phdr{position:absolute;top:54px;left:0;right:0;height:48px;display:flex;align-items:center;z-index:2}
+.backbtn{height:44px;margin-left:8px;padding:0 12px 0 0;display:grid;grid-template-columns:44px auto;align-items:center;column-gap:20px;border:0;border-radius:12px;background:transparent;cursor:pointer;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.backbtn .ic{width:24px;height:24px;justify-self:center}
+.backbtn span{font:500 15px/1 var(--f-sc);letter-spacing:.06em;color:var(--ink-2)}
+.backbtn:hover{background:rgba(38,44,56,.05)}
+.pbody{position:absolute;top:102px;left:0;right:0;bottom:0;overflow-y:auto;overscroll-behavior:contain;padding:0 0 96px;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 72px),transparent);mask-image:linear-gradient(#000 calc(100% - 72px),transparent)}
+.pbody::-webkit-scrollbar{display:none}
+.p-title{margin:6px 16px 0 72px;font:500 27px/1.12 var(--f-text);letter-spacing:-.005em;text-wrap:balance}
+.p-lead{margin:8px 24px 0 72px;font:400 16px/1.45 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+
+/* index: margin icon per section, ruled rows with dotted leaders */
+.ix{display:grid;grid-template-columns:60px minmax(0,1fr);margin-top:26px}
+.ixm{display:grid;justify-items:center;align-content:start;color:var(--ink)}
+.ixm .ic{width:24px;height:24px}
+.ixc{min-width:0;padding:0 16px 0 12px}
+.ixh{margin:0 0 6px;min-height:24px;display:flex;align-items:center;gap:9px;font:500 12.5px/1 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+.ixh .stamp{letter-spacing:0}
+.lns{border-top:1px solid var(--rule)}
+.ln{position:relative;display:block;width:100%;min-height:46px;margin:0;padding:0;border:0;border-bottom:1px solid var(--rule);background:transparent;text-align:left;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button.ln{cursor:pointer}
+button.ln:hover{background:rgba(52,73,138,.035)}
+button.ln:active{background:rgba(52,73,138,.07)}
+.ln-top{display:flex;align-items:center;gap:6px;min-height:46px}
+.ln-sub{display:block;margin-top:-7px;padding:0 24px 11px 0;font:400 13.5px/1.35 var(--f-text);color:var(--ink-2)}
+.ln-sub .gates{display:inline-block;vertical-align:-1px;margin-right:9px}
+.k{flex:0 1 auto;min-width:0;font:400 16.5px/1.25 var(--f-text);color:var(--ink)}
+.k .stamp{margin-left:8px;white-space:nowrap}
+.ld{flex:1 1 auto;min-width:10px;height:0;border-top:1.5px dotted rgba(100,108,126,.5);transform:translateY(5px)}
+.v{flex:none;font:400 15px/1 var(--f-text);color:var(--ink-2);white-space:nowrap}
+.num{font:300 17px/1 var(--f-num);letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.num small{margin-left:2px;font:400 11px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.ln .chev{grid-column:auto;align-self:center;flex:none;width:16px;height:16px;margin:0 0 0 auto;color:var(--ink-3)}
+.ln .ld+.chev,.ln .v+.chev,.ln .num+.chev{margin-left:2px}
+.ln .v.ok{display:inline-flex;align-items:center;gap:4px;color:var(--ink)}
+.ln .v.ok .ic{width:18px;height:18px;color:var(--pen)}
+.foot{margin:9px 8px 0 0;font:400 13.5px/1.4 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.acts{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;margin-left:-6px;min-height:46px}
+.act{min-height:44px;padding:0 6px;border:0;border-radius:6px;background:transparent;cursor:pointer;color:var(--pen);font:500 16px/1 var(--f-text);-webkit-tap-highlight-color:transparent}
+.act:hover{background:rgba(52,73,138,.06)}
+.status-line{margin:0 0 10px;font:400 13.5px/1.4 var(--f-text);color:var(--ink-2)}
+.status-line b{font-weight:500;color:var(--ink)}
+.status-line .stamp{margin-right:6px}
+
+/* tick box: a printed box, ticked in pen */
+.tick{position:relative;flex:none;width:22px;height:22px;margin:0 3px 0 4px;border:1.25px solid var(--ink-3);border-radius:3px}
+.tick .ic{position:absolute;left:-1px;top:-9px;width:29px;height:29px;color:var(--pen)}
+
+/* a two-way choice: the pencil ring from the tier scale */
+.choice{flex:none;display:flex;gap:2px;margin-right:-6px}
+.opt{position:relative;min-height:44px;padding:0 9px;border:0;border-radius:6px;background:transparent;cursor:pointer;color:var(--pen);font:500 15.5px/1 var(--f-text);-webkit-tap-highlight-color:transparent}
+.opt:hover{background:rgba(52,73,138,.06)}
+.opt[aria-checked="true"]{color:var(--ink);cursor:default;background:transparent}
+.opt .ring{position:absolute;left:-3px;top:4px;width:calc(100% + 6px);height:36px;fill:var(--pen);pointer-events:none}
+
+/* ruled tally gates: the confidence tally run on, four marks and a strike */
+.gates{display:block;overflow:visible}
+.gates .on{fill:var(--pen);stroke:var(--pen)}
+.gates .off{fill:var(--pen);stroke:var(--pen);opacity:.22}
+.gates line{stroke-width:1.4;stroke-linecap:round}
+
+/* stepper: printed outline, pen marks */
+.stp{flex:none;height:36px;display:flex;align-items:center;margin-left:8px;border:1px solid var(--edge);border-radius:4px}
+.stp button{width:44px;height:44px;margin:-4px 0;display:grid;place-items:center;padding:0;border:0;background:transparent;cursor:pointer;color:var(--pen);-webkit-tap-highlight-color:transparent}
+.stp button+button{box-shadow:inset 1px 0 0 var(--edge);clip-path:inset(4px 0 4px 0)}
+.stp button:hover{background:rgba(52,73,138,.06)}
+.stp button:disabled{color:var(--ink-3);opacity:.45;cursor:default;background:transparent}
+.stp .ic{width:20px;height:20px}
+.m-walk{stroke:var(--pen);stroke-width:2;stroke-dasharray:2 2}
+.lg-walk{height:0!important;border-top:2px dashed var(--pen)}
+
+/* walk rhythm tier blocks */
+.tb{display:grid;grid-template-columns:60px minmax(0,1fr);margin-top:20px}
+.tbm{position:relative;justify-self:center;width:52px;height:34px;display:grid;place-items:center;margin-top:-5px}
+.tbm .tg{width:36px;height:22px;fill:var(--ink-3)}
+.tbm.cur .tg{fill:var(--ink)}
+.tbm .ring{position:absolute;inset:0;width:100%;height:100%;fill:var(--pen)}
+.tbh{min-height:24px;display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.tbh .mark{margin-left:auto}
+.tbh .num{font-size:14px}
+
+/* entry-style action rows (Data) */
+.drows{margin-top:22px}
+.drow{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr);align-items:start;width:100%;padding:0;border:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.drow::after,.drow:first-child::before{content:"";position:absolute;left:72px;right:16px;height:1px;background:var(--rule)}
+.drow::after{bottom:0}
+.drow:first-child::before{top:0}
+.drow:hover{background:rgba(52,73,138,.035)}
+.drow:active{background:rgba(52,73,138,.07)}
+.drow .mi{padding-top:17px}
+.drow .tx{padding:14px 18px 15px 13px}
+.drow b{display:block;font:500 17.5px/22px var(--f-text);color:var(--pen)}
+.drow span{display:block;margin-top:3px;font:400 14px/1.4 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.drow.danger b{color:var(--rust)}
+.drow.danger .mi{color:var(--rust)}
+.note{display:grid;grid-template-columns:60px minmax(0,1fr);margin-top:18px}
+.note .mi{padding-top:1px}
+.note .mi .ic{width:22px;height:22px}
+.note p{margin:0;padding:0 22px 0 12px;font:400 13.5px/1.4 var(--f-text);color:var(--ink-2)}
+
+/* buttons */
+.btnrow{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.primary.rust{background:var(--rust);box-shadow:inset 0 0 0 3px var(--rust),inset 0 0 0 4px rgba(244,245,241,.3)}
+.primary.rust:hover{background:#83301F}
+.primary[disabled]{cursor:default;opacity:.85}
+.secondary.rust{color:var(--rust)}
+
+/* locked Home */
+.scene.sketch .hl{opacity:.5}
+.scene.sketch .wk{opacity:.5}
+.scene-hit{position:absolute;z-index:3;left:16px;right:16px;top:104px;height:270px;padding:0;border:0;background:transparent;cursor:pointer;border-radius:2px}
+.scene-hit:hover{background:rgba(52,73,138,.04)}
+.lflow{position:absolute;left:0;right:0;top:394px}
+.lcard{position:relative;margin:0 16px;padding:14px 16px 6px 0;background:var(--sheet);border-radius:2px;
+  box-shadow:0 0 0 1px rgba(38,44,56,.07),0 1px 2px rgba(38,44,56,.08)}
+.lc-h{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;height:26px}
+.lc-h .ic{justify-self:center;width:22px;height:22px;margin-left:12px}
+.lc-h .ic.pen{color:var(--pen)}
+.lc-h .eb{height:auto}
+.lc-rule{height:4px;margin:10px 0 0 0;border-top:1px solid var(--margin);border-bottom:1px solid var(--margin);opacity:.85}
+.lc-b{padding:12px 0 0 56px}
+.lc-b h2{margin:0;font:500 24px/1.15 var(--f-text);letter-spacing:-.005em;text-wrap:balance}
+.lc-b p{margin:8px 0 0;font:400 15.5px/1.45 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.lc-btns{margin-top:16px;flex-wrap:nowrap}
+.lc-b>.primary{margin-top:16px}
+.lc-btns .secondary{padding:0 8px;white-space:nowrap}
+.lc-b>.status-line{margin:8px 0 2px}
+.lc-links{margin-top:6px;border-top:1px solid var(--rule)}
+.lc-links .acts{margin-left:-6px}
+.lnote{margin:18px 16px 0 0;display:grid;grid-template-columns:60px minmax(0,1fr)}
+.lnote .mi{padding-top:2px;color:var(--ink)}
+.lnote .mi .ic{width:22px;height:22px}
+.lnote p{margin:0;padding-left:12px;font:400 13.5px/1.4 var(--f-text);color:var(--ink-2)}
+.home-static .entry{cursor:default}
+
+/* sheets */
+.sheet.half{top:auto;height:var(--h,420px)}
+.sheet-foot{flex:none;position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:10px 16px 30px 72px;background:var(--sheet);border-top:1px solid var(--rule)}
+.sheet-body .lead{margin:0 0 16px;font:400 16px/1.45 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.sheet-body .fig{padding-bottom:14px}
+.sheet .contrib .ce.stays{color:var(--pen)}
+.contrib.after li{grid-template-columns:minmax(0,1fr) auto;min-height:42px}
+.mlist{margin:0 0 0 -72px;padding:0;list-style:none}
+.mlist li{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;min-height:46px}
+.mlist li .ic{justify-self:center;width:22px;height:22px}
+.mlist li>span{display:block;padding:11px 0 11px 12px;border-bottom:1px solid var(--rule);font:400 15.5px/1.35 var(--f-text);color:var(--ink);align-self:stretch;display:flex;align-items:center}
+.mlist li:first-child>span{border-top:1px solid var(--rule)}
+.restore{margin:12px 0 2px -6px}
+.done-e{display:grid;grid-template-columns:60px minmax(0,1fr);margin:4px 0 0 -72px;padding:12px 0 14px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.done-e>.ic{justify-self:center;width:26px;height:26px;color:var(--pen);margin-top:4px}
+.done-e>div{padding-left:12px}
+.done-e p{margin:6px 0 0;font:400 15.5px/1.45 var(--f-text);color:var(--ink)}
+.kv{margin-top:8px}
+.sheet-body h3.plain{margin:22px 0 8px;font:500 12.5px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink-2);display:flex;justify-content:space-between;align-items:baseline}
+.sheet-body h3.plain .h3n{font:400 10.5px/1 var(--f-num);letter-spacing:0;color:var(--ink-3)}
+.plainlist{margin:0;padding:0;list-style:none}
+.plainlist li{padding:11px 0;border-bottom:1px solid var(--rule);font:400 15px/1.35 var(--f-text);color:var(--ink)}
+.plainlist li:first-child{border-top:1px solid var(--rule)}
+.plainlist.gone li{color:var(--ink)}
+.plainlist.kept li{color:var(--ink-2)}
+.sheet-body .warn{margin:16px 0 0;font:400 14.5px/1.45 var(--f-text);color:var(--ink-2)}
+
+/* methods */
+.epi{margin:10px 26px 0 72px;padding:6px 0 18px;border-bottom:1px solid var(--rule)}
+.epi blockquote{margin:0;font:italic 400 20px/1.35 var(--f-text);color:var(--ink);text-wrap:pretty}
+.epi figcaption{margin-top:10px;font:500 13px/1.2 var(--f-sc);letter-spacing:.06em;color:var(--ink-2)}
+.epi cite{font-style:normal}
+.cth{margin:28px 0 0 72px;font:500 12.5px/1 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+.toc .ix{margin-top:14px}
+.toc .ln-top{align-items:baseline;padding:12px 0 11px;min-height:0}
+.toc .k{font-size:15.5px;line-height:1.3}
+.toc .ld{transform:none;align-self:baseline}
+.toc .pg{flex:none;font:400 12.5px/1 var(--f-num);color:var(--ink-3);min-width:16px;text-align:right}
+.msec{display:grid;grid-template-columns:60px minmax(0,1fr);margin-top:34px;scroll-margin-top:8px}
+.msec>.mi{padding-top:0;align-content:start}
+.msec>.mi .ic{width:24px;height:24px}
+.msec>div{min-width:0;padding:0 20px 0 12px}
+.msec .eb{height:24px;align-items:center}
+.msec h3{margin:6px 0 10px;font:500 20px/1.2 var(--f-text);letter-spacing:-.003em;color:var(--ink);text-wrap:balance}
+.msec p{margin:0 0 10px;font:400 15.5px/1.45 var(--f-text);color:var(--ink);text-wrap:pretty}
+.msec p.small{font-size:13.5px;color:var(--ink-2)}
+.msec p.verdict{font-weight:500}
+.msec h4{margin:16px 0 8px;font:500 12px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+.msec .contrib li{grid-template-columns:minmax(0,1fr) 62px 62px}
+.msec .ce{font:400 11px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.formula{margin:12px 0 4px;padding:10px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font:300 14.5px/1.5 var(--f-num);color:var(--ink);letter-spacing:-.01em}
+.formula span{display:block;font:400 11px/1.5 var(--f-num);color:var(--ink-2);letter-spacing:0}
+.msec .facts{margin-top:12px}
+.msec .bars{margin:4px 0 12px}
+.msec .bar-row{grid-template-columns:118px minmax(0,1fr) 36px}
+.xr{padding:12px 0 13px;border-bottom:1px solid var(--rule)}
+.xr:first-of-type{border-top:1px solid var(--rule)}
+.xr-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.xr-top b{display:block;font:500 15.5px/1.25 var(--f-text)}
+.xr-top small{display:block;margin-top:2px;font:400 13px/1.2 var(--f-text);color:var(--ink-2)}
+.xr-st{flex:none;font:400 15px/1.2 var(--f-text);color:var(--ink);white-space:nowrap}
+.xr-st span{font:400 13px/1 var(--f-num);color:var(--ink-2);margin-left:3px}
+.xr .gates{margin-top:9px}
+.stub{margin:30px 22px 0 72px;padding:14px 14px;border:1px dashed rgba(82,91,108,.4);border-radius:2px;display:grid;gap:4px;scroll-margin-top:8px}
+.stub b{font:500 12.5px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.stub span{font:400 10.5px/1.3 var(--f-num);color:var(--ink-2)}
+.disc{margin-top:34px}
+.disc p{font-size:15px;color:var(--ink)}
+.screen [tabindex="-1"]:focus{outline:none}
+
+/* extends section */
+.ext{max-width:900px}
+.ext ul{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:16px}
+.ext li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;font-size:16.5px;line-height:1.55;color:var(--ink-2)}
+.ext li svg{width:20px;height:6px;margin-top:12px;fill:var(--ink-2)}
+.ext li b{color:var(--ink);font-weight:700}
+.ext code{font:400 14px var(--f-num);color:var(--ink)}
+.icons.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.icons.six .ic-l{width:56px;height:56px}
+.icell.shared code{color:var(--ink-2)}
+.lede.sm{margin-top:28px}
+@media (max-width:760px){
+  .icons.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ext li{font-size:15.5px}
+  .grp-h b{font-size:20px}
+}
+</style>
+</head>
+<body>
+<!--SPRITE-->
+<main class="page">
+  <header class="intro">
+    <p class="kicker">Longroad · purchase, lock, settings, methods · Field Notebook <span style="white-space:nowrap">(D-UI-9)</span></p>
+    <h1>Back Pages</h1>
+    <p class="concept">The pages behind the picture. Unlocking reads like a receipt, the locked Home keeps the painting as a sketch, Settings is the notebook’s index, and Methods sits at the back with your own numbers.</p>
+    <ol class="tips">
+      <li><span><b>Start free trial</b> on the paywall, or <b>Unlock</b> on the locked Home. The result is written in pen where the button was.</span></li>
+      <li><span><b>Settings is an index.</b> Tick boxes, the ringed night-data choice and the walk-rhythm steppers all work. Back returns along the way you came.</span></li>
+      <li><span><b>Delete all data</b> lists what goes and what stays before anything is removed. Close with X, the dimmed area, or Esc.</span></li>
+      <li><span>Dates, prices, counts and rates are example data. Today is Thu, Oct 9.</span></li>
+    </ol>
+  </header>
+
+  <section class="grp" aria-labelledby="g1">
+    <h2 class="grp-h" id="g1"><b>Unlocking</b><span>One price, printed like any other measured value. While locked, the picture stays, drawn as a sketch.</span></h2>
+    <div class="stage">
+      <figure class="mock"><figcaption>Paywall <span>Settings › Longroad Unlock</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p-pay"><div class="screen"></div></div></div></figure>
+      <figure class="mock"><figcaption>Locked Home <span>trial ended · try Unlock</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p-lock"><div class="screen"></div></div></div></figure>
+    </div>
+  </section>
+
+  <section class="grp" aria-labelledby="g2">
+    <h2 class="grp-h" id="g2"><b>Settings</b><span>An index, not a grouped list: icons in the margin, ruled rows, dotted leaders to the value.</span></h2>
+    <div class="stage">
+      <figure class="mock"><figcaption>Settings <span>scroll the index</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p-set"><div class="screen"></div></div></div></figure>
+      <figure class="mock"><figcaption>Walk rhythm <span>Settings › Scene &amp; Focus</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p-rhy"><div class="screen"></div></div></div></figure>
+      <figure class="mock"><figcaption>Data <span>Settings › Data</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p-data"><div class="screen"></div></div></div></figure>
+      <figure class="mock"><figcaption>Delete all data <span>confirmation sheet</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p-del"><div class="screen"></div></div></div></figure>
+    </div>
+  </section>
+
+  <section class="grp" aria-labelledby="g3">
+    <h2 class="grp-h" id="g3"><b>Methods</b><span>The back of the notebook: an epigraph, contents filed under the Home entries, and your own numbers.</span></h2>
+    <div class="stage">
+      <figure class="mock"><figcaption>Methods &amp; disclaimer <span>Settings › About</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p-meth"><div class="screen"></div></div></div></figure>
+      <aside class="try">
+        <h2>On this page</h2>
+        <ol>
+          <li><span><b>Contents</b> are filed under the Home entries, so the Slope’s fine print sits under Slope. Tap § 9, 10 or 22.</span></li>
+          <li><span><b>§ 10 Body age</b> starts in plain words, then gives the numbers: years per step, the formula, the range.</span></li>
+          <li><span><b>§ 22 Your experiment</b> counts reading blocks toward 60 in tally gates and says “Still watching” until then.</span></li>
+          <li><span><b>§ 9 The scorecard</b> sets the forecast’s hit rate beside two simple rules.</span></li>
+        </ol>
+      </aside>
+    </div>
+  </section>
+
+  <section class="rules ext" aria-labelledby="ext-h">
+    <h2 class="sec-h" id="ext-h">How this extends the system</h2>
+    <p class="lede">No token, font or Home component changes. One color is added, for destructive actions only. Everything else is a Home or sibling piece used again.</p>
+    <!--EXTENDS-->
+  </section>
+
+  <section class="iconsheet" aria-labelledby="icons-h">
+    <h2 class="sec-h" id="icons-h">New icons</h2>
+    <p class="lede">Nine marks from the same pen script: filled shapes on a 32-unit grid, swelling after the pen lands and thinning as it lifts, at most one solid dot. Shown at 56 pt and at the 22–24 pt size they’re used at.</p>
+    <!--ICONS-NEW-->
+    <p class="lede sm">Re-inked from the First launch and Focus mocks’ code, unchanged, so a concept keeps one icon across the app.</p>
+    <!--ICONS-SHARED-->
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var uid = 0;
+  var f1 = function (n) { return Math.round(n * 10) / 10; };
+  function ic(n, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><use href="#i-' + n + '"></use></svg>'; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+  /* ---------- printed marks ---------- */
+  function markRange(d0, d1, lo, hi, v) {
+    var x = function (t) { return f1(3 + (t - d0) / (d1 - d0) * 50); };
+    return '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><line x1="1" y1="6" x2="55" y2="6" class="m-base"/>' +
+      '<rect x="' + x(lo) + '" y="3.5" width="' + f1(x(hi) - x(lo)) + '" height="5" class="m-band"/><circle cx="' + x(v) + '" cy="6" r="3.2" class="m-dot"/></svg>';
+  }
+  function markStrip() {
+    var c = f1(250 / 480 * 56);
+    return '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><rect x="0" y="3" width="' + c + '" height="6" class="w-clear"/><rect x="' + c + '" y="3" width="' + f1(56 - c) + '" height="6" class="w-cloud"/><line x1="0.75" y1="0.5" x2="0.75" y2="11.5" class="m-now"/></svg>';
+  }
+  function markRoad() {
+    return '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><line x1="1" y1="6" x2="34.7" y2="6" class="m-solid"/><line x1="38.5" y1="6" x2="55" y2="6" class="m-dash"/><circle cx="34.7" cy="6" r="3.2" class="m-dot"/></svg>';
+  }
+  /* one reading block plus its walk break, drawn to a one-hour scale */
+  function markCycle(r, w) {
+    var k = 54 / 60, a = 1 + r * k, b = a + 2.4, c = b + w * k;
+    return '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><line x1="1" y1="6" x2="55" y2="6" class="m-base"/>' +
+      '<line x1="1" y1="6" x2="' + f1(a) + '" y2="6" class="m-solid"/><line x1="' + f1(b) + '" y1="6" x2="' + f1(c) + '" y2="6" class="m-walk"/></svg>';
+  }
+  function tally(n) {
+    var s = '<svg class="tally" viewBox="0 0 14 12" aria-hidden="true">';
+    for (var i = 0; i < 3; i++) s += '<rect x="' + (1 + i * 4.6) + '" y="1" width="1.7" height="10" rx=".85" class="' + (i < n ? 'on' : 'off') + '"/>';
+    return s + '</svg>';
+  }
+  /* ruled tally: gates of five (four marks and a strike), pen for counted, faint for still to come */
+  function gates(total, on) {
+    var gw = 17, mk = 3.3, s = '', w = Math.ceil(total / 5) * gw - 3;
+    for (var i = 0; i < total; i++) {
+      var g = Math.floor(i / 5), j = i % 5, x0 = g * gw + 1.5, cls = i < on ? 'on' : 'off';
+      if (j < 4) s += '<rect x="' + f1(x0 + j * mk) + '" y="1" width="1.5" height="10" rx=".75" class="' + cls + '"/>';
+      else s += '<line x1="' + f1(x0 - 1.4) + '" y1="9.4" x2="' + f1(x0 + 3 * mk + 2.9) + '" y2="2.6" class="' + cls + '"/>';
+    }
+    return '<svg class="gates" viewBox="0 0 ' + w + ' 12" width="' + w + '" height="12" aria-hidden="true">' + s + '</svg>';
+  }
+  function tickBox(on) { return '<span class="tick" aria-hidden="true">' + (on ? ic('check') : '') + '</span>'; }
+
+  /* ---------- example data ---------- */
+  var TIERS = [['flat', 'Flat', 'Go', 50, 5], ['gentle', 'Gentle', 'Steady', 40, 5], ['uphill', 'Uphill', 'Care', 30, 10], ['steep', 'Steep', 'Recover', 25, 10]];
+  var TODAY_TIER = 'gentle';
+  var PRICE = '$8.99';
+
+  /* ---------- system chrome ---------- */
+  var SYS = '__SYS__';
+  function chrome() {
+    return '<div class="island" aria-hidden="true"></div><div class="status" aria-hidden="true"><span>10:02</span>' + SYS + '</div>' +
+      '<div class="views"></div><div class="scrim" data-act="close"></div>' +
+      '<section class="sheet" role="dialog" aria-modal="true" aria-hidden="true"></section><div class="homebar" aria-hidden="true"></div>';
+  }
+
+  /* ---------- shared page pieces ---------- */
+  function backBtn(to, label) {
+    return '<button class="backbtn" type="button" data-act="back" aria-label="Back to ' + label + '">' + ic('back') + '<span aria-hidden="true">' + label + '</span></button>';
+  }
+  function head(label, pencil) {
+    return '<div class="phdr">' + backBtn(null, label) + (pencil ? '<span class="pencil">example data</span>' : '') + '</div>';
+  }
+  /* an index row: label (+stamp), dotted leader, value, tick or chevron; optional sub line */
+  function row(o) {
+    var isBtn = !!o.act, tag = isBtn ? 'button' : 'div';
+    var a = isBtn ? ' type="button" data-act="' + o.act + '"' + (o.data || '') : '';
+    if (o.tick != null) a += ' role="switch" aria-checked="' + (o.tick ? 'true' : 'false') + '"';
+    var top = '<span class="k">' + o.k + (o.stamp ? '<span class="stamp">' + o.stamp + '</span>' : '') + '</span>';
+    if (o.leader !== false) top += '<span class="ld" aria-hidden="true"></span>';
+    if (o.v) top += '<span class="' + (o.vcls || 'v') + '">' + o.v + '</span>';
+    if (o.extra) top += o.extra;
+    if (o.tick != null) top += tickBox(o.tick);
+    if (o.chev) top += ic('chevron', 'chev');
+    return '<' + tag + ' class="ln"' + a + '><span class="ln-top">' + top + '</span>' + (o.sub ? '<span class="ln-sub">' + o.sub + '</span>' : '') + '</' + tag + '>';
+  }
+  function ixSection(icon, h, rows, foot, stamp) {
+    return '<section class="ix"><span class="ixm">' + ic(icon) + '</span><div class="ixc"><h2 class="ixh">' + h + (stamp ? '<span class="stamp">' + stamp + '</span>' : '') + '</h2>' +
+      '<div class="lns">' + rows + '</div>' + (foot ? '<p class="foot">' + foot + '</p>' : '') + '</div></section>';
+  }
+  function restoreLine(st) {
+    if (!st.restore) return '';
+    return st.restore === 'checking'
+      ? '<p class="status-line" role="status"><span class="stamp">10:02 AM</span>Checking purchase status</p>'
+      : '<p class="status-line" role="status"><b>No purchases found.</b> This Apple Account has no Longroad trial or unlock to restore.</p>';
+  }
+
+  /* ---------- Home: unlocked (as in the Field Notebook mock, entries shown static here) ---------- */
+  function sceneFig(sketch) {
+    var u = ++uid;
+    var defs = sketch ? '<defs><pattern id="dp' + u + '" width="11" height="300" patternUnits="userSpaceOnUse"><rect width="7" height="300" fill="#fff"/></pattern><mask id="dm' + u + '"><rect width="358" height="300" fill="url(#dp' + u + ')"/></mask></defs>' : '';
+    var walker = sketch
+      ? '<g transform="translate(36 240.6) scale(1.3)"><use class="wk" href="#x-walker"></use></g>'
+      : '<g transform="translate(161 176.5) scale(1.3)"><use class="wk" href="#x-walker"></use><circle cx="0.3" cy="-10.2" r="1.7" style="fill:var(--coral)"></circle></g>';
+    return '<figure class="scene' + (sketch ? ' sketch' : '') + '" aria-label="Placeholder for the hand-painted scene' + (sketch ? ', drawn as a sketch' : '') + '">' +
+      '<span class="tape" aria-hidden="true"></span><span class="dash" aria-hidden="true"></span>' +
+      '<svg viewBox="0 0 358 288" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + defs + '<use class="hl" href="#x-hill"' + (sketch ? ' mask="url(#dm' + u + ')"' : '') + '></use>' + walker + '</svg>' +
+      '<figcaption><b>Hand-painted scene</b><span>' + (sketch ? 'placeholder · a sketch while locked' : 'placeholder · art to come') + '</span></figcaption></figure>';
+  }
+  function entry(icon, label, stamp, title, ms) {
+    return '<li class="entry"><span class="mi">' + ic(icon) + '</span><div class="tx"><div class="eb"><span class="lab">' + label + '</span><span class="stamp">' + stamp + '</span></div>' +
+      '<div class="ttl">' + title + '</div><div class="ms">' + ms + '</div></div>' + ic('chevron', 'chev') + '</li>';
+  }
+  function homeTop() {
+    return '<div class="hdr"><button class="iconbtn" type="button" data-act="go" data-to="settings" aria-label="Settings">' + ic('settings') + '</button>' +
+      '<span class="date">Thu, Oct 9</span><span class="pencil">example data</span></div>';
+  }
+  function homeNormal() {
+    return '<div class="home home-static">' + homeTop() + sceneFig(false) +
+      '<div class="today"><span class="mlab">today</span><p>A 25-min walk will do</p></div><ul class="entries">' +
+      entry('slope', 'Slope', 'since Oct 3', 'Gentle slope · Steady', '<span class="val">46<small>ms</small></span>' + markRange(34, 62, 41, 55, 46) + '<span class="ctx">usual 41–55</span>') +
+      entry('weather-clear', 'Weather', '10:00 AM', 'Clear until 2:10 PM', '<span class="val">4<small>h</small><span>10</span><small>m</small></span>' + markStrip() + '<span class="ctx">hit rate 72%</span>') +
+      entry('body-age', 'Body age', 'Mon, Oct 6', 'Hidden for privacy', '<span class="reveal" style="cursor:default"><span class="veil" aria-hidden="true"></span>Tap to show</span><span class="ctx">updates Mondays</span>') +
+      entry('todays-road', 'Today’s road', '10:00 AM', '62% of today’s road', '<span class="val">6<span class="cm">,</span>240<small>steps</small></span>' + markRoad() + '<span class="ctx">slept 7 h 20 min</span>') +
+      '</ul><div class="actions"><button class="primary" type="button">' + ic('focus') + 'Start focus</button><button class="secondary" type="button">' + ic('check-in') + 'How do you feel?</button></div></div>';
+  }
+
+  /* ---------- Home: locked (exclusive: the sketch, one card, nothing from before) ---------- */
+  function homeLocked(st) {
+    var avail = st.purchase === 'none', c;
+    if (st.cardDone) {
+      c = '<div class="lc-h">' + ic('check', 'pen') + '<div class="eb"><span class="lab">Longroad Unlock</span><span class="stamp">10:02 AM</span></div></div><div class="lc-rule"></div>' +
+        '<div class="lc-b"><h2 id="' + st.id + '-lt">You’re all set</h2><p>Unlocked. One-time purchase of ' + PRICE + '. Not a subscription.</p>' +
+        '<button class="primary" type="button" data-act="card-done">Done</button><div style="height:14px"></div></div>';
+    } else {
+      c = '<div class="lc-h">' + ic('lock') + '<div class="eb"><span class="lab">Free trial</span><span class="stamp">' + (avail ? 'not started' : 'ended Thu, Oct 9') + '</span></div></div><div class="lc-rule"></div>' +
+        '<div class="lc-b"><h2 id="' + st.id + '-lt">' + (avail ? 'Start your free trial' : 'Your free trial has ended') + '</h2>' +
+        '<p>' + (avail ? 'Your hillside, alerts, and focus sessions begin once you start the free trial.' : 'Nightly data sync and hillside updates are paused. Unlock once to pick up where you left off.') + '</p>' +
+        '<div class="btnrow lc-btns">' + (avail ? '<button class="primary" type="button" data-act="paywall" data-mode="trial">Start free trial</button>'
+               : '<button class="primary" type="button" data-act="card-unlock">Unlock for ' + PRICE + '</button>') +
+        '<button class="secondary" type="button" data-act="restore">Restore purchases</button></div>' + restoreLine(st) +
+        '<div class="lc-links"><div class="acts"><button class="act" type="button" data-act="paywall" data-mode="' + (avail ? 'trial' : 'unlock') + '" data-scroll="inc">What’s included</button>' +
+        '<button class="act" type="button" data-act="go" data-to="settings">Settings</button></div></div></div>';
+    }
+    return '<div class="home" role="region" aria-labelledby="' + st.id + '-lt">' + homeTop() + sceneFig(true) +
+      '<button class="scene-hit" type="button" data-act="paywall" data-mode="' + (avail ? 'trial' : 'unlock') + '" aria-label="What’s included in Longroad"></button>' +
+      '<div class="lflow"><div class="lcard">' + c + '</div>' +
+      (st.cardDone ? '' : '<div class="lnote"><span class="mi">' + ic('phone') + '</span><p>Your data stays on this iPhone. Export and delete are always available in Settings.</p></div>') + '</div></div>';
+  }
+
+  /* ---------- Settings: the index ---------- */
+  function unlockSection(st) {
+    var rows, p = st.purchase;
+    if (p === 'unlocked') {
+      rows = row({ k: 'Unlocked', v: ic('check') + 'one-time purchase', vcls: 'v ok' });
+    } else {
+      if (p === 'trial') {
+        rows = row({ k: 'Free trial', v: 'ends ' + st.trialEnd, sub: gates(14, st.trialDay) + 'day ' + st.trialDay + ' of 14' });
+      } else if (p === 'ended') {
+        rows = row({ k: 'Free trial', v: 'ended Oct 9', sub: 'Nightly sync and hillside updates are paused.' });
+      } else {
+        rows = row({ k: 'Free trial', v: '<span class="num">14<small>days</small></span>', vcls: 'v', sub: 'Not started. No payment info needed.' });
+      }
+      rows += '<div class="ln"><div class="acts">' +
+        (p === 'none' ? '<button class="act" type="button" data-act="paywall" data-mode="trial">Start free trial</button>'
+                      : '<button class="act" type="button" data-act="paywall" data-mode="unlock">Unlock for ' + PRICE + '</button>') +
+        '<button class="act" type="button" data-act="restore">Restore purchases</button></div>' + restoreLine(st) + '</div>';
+    }
+    return ixSection('tag', 'Longroad Unlock', rows, 'Export, import, and delete keep working whether or not Longroad is unlocked.');
+  }
+  function settingsView(st) {
+    var night = '<div class="ln"><span class="ln-top"><span class="k" id="' + st.id + '-nd">Night data</span><span class="ld" aria-hidden="true"></span>' +
+      '<span class="choice" role="radiogroup" aria-labelledby="' + st.id + '-nd">' + ['WHOOP', 'Apple Watch'].map(function (n) {
+        var on = st.night === n;
+        return '<button class="opt" type="button" role="radio" aria-checked="' + on + '" data-act="night" data-src="' + n + '">' +
+          (on ? '<svg class="ring" viewBox="0 0 96 60" preserveAspectRatio="none" aria-hidden="true"><use href="#x-ring"></use></svg>' : '') + n + '</button>';
+      }).join('') + '</span></span></div>';
+    var body = '<h1 class="p-title">Settings</h1>' + unlockSection(st) +
+      ixSection('link', 'Connections',
+        night +
+        row({ k: 'WHOOP', v: 'Connected', act: 'noop', chev: true }) +
+        row({ k: 'Apple Health', act: 'noop', chev: true, leader: false, sub: 'Reads heart rate, steps, workouts, sleep, and your birth date and sex' }),
+        'Night data is where your sleep and overnight readings come from. Switching sources starts your baselines over.') +
+      ixSection('person', 'You',
+        row({ k: 'Sex', stamp: 'from Health', v: 'Male' }) +
+        row({ k: 'Birth year', stamp: 'from Health', v: '1985', vcls: 'num' }) +
+        row({ k: 'Region', v: 'United States', act: 'noop', chev: true }) +
+        row({ k: 'Regular training', act: 'toggle', data: ' data-key="training"', tick: st.training }) +
+        row({ k: 'VO<sub>2</sub> max calibration', v: 'not calibrated', act: 'noop', chev: true }) +
+        row({ k: 'Sleeping RHR reference', v: '60<small>bpm</small>', vcls: 'num', act: 'noop', chev: true, sub: 'The sleeping heart rate your body age compares against. Default for men.' }),
+        'Sex and birth year come from the Health app. To change them, edit your details in Health.') +
+      ixSection('focus', 'Scene &amp; Focus',
+        row({ k: 'Body age', act: 'toggle', data: ' data-key="bodyAge"', tick: st.bodyAge }) +
+        (st.bodyAge ? row({ k: 'Hide age line', act: 'toggle', data: ' data-key="hideAge"', tick: st.hideAge }) : '') +
+        row({ k: 'Rate focus sessions', act: 'toggle', data: ' data-key="rating"', tick: st.rating }) +
+        row({ k: 'Personal experiment', act: 'toggle', data: ' data-key="experiment"', tick: st.experiment, sub: st.experiment ? 'Still watching (38/60). Reading blocks and walk breaks vary a little so Longroad can learn what suits you.' : 'Off. Focus follows your walk rhythm.' }) +
+        row({ k: 'Walk rhythm', stamp: 'today', v: rhythmOf(st, TODAY_TIER).r + ' + ' + rhythmOf(st, TODAY_TIER).w + '<small>min</small>', vcls: 'num', act: 'go', data: ' data-to="rhythm"', chev: true }),
+        'Rating your focus sessions is how the energy forecast and your personal experiment learn what works for you.') +
+      ixSection('bell', 'Notifications',
+        row({ k: 'Permission', v: 'Allowed' }) +
+        row({ k: 'Strain alerts', act: 'toggle', data: ' data-key="strain"', tick: st.strain }) +
+        row({ k: 'Alert layers', stamp: 'advanced', v: '3 of 3 on', act: 'noop', chev: true }),
+        'Strain alerts are rare. If you turn them off, the Sunday summary and the walk reminders during focus still come.') +
+      ixSection('archive', 'Data',
+        row({ k: 'Your data', v: 'on this iPhone', act: 'go', data: ' data-to="data"', chev: true, sub: 'Encrypted backup, WHOOP Journal, diagnostics, delete all data' })) +
+      ixSection('info', 'About',
+        row({ k: 'Methods &amp; disclaimer', act: 'go', data: ' data-to="methods"', chev: true, leader: false }) +
+        row({ k: 'Language', v: 'English', act: 'noop', chev: true }) +
+        row({ k: 'Privacy policy', act: 'noop', chev: true, leader: false }) +
+        row({ k: 'Version', v: '3.0.0 (605)', vcls: 'num' }));
+    return head('Home', true) + '<div class="pbody">' + body + '</div>';
+  }
+
+  /* ---------- Walk rhythm ---------- */
+  function rhythmOf(st, key) {
+    var t = TIERS.filter(function (x) { return x[0] === key; })[0], o = st.rhythm[key] || {};
+    return { r: o.r != null ? o.r : t[3], w: o.w != null ? o.w : t[4], dr: t[3], dw: t[4] };
+  }
+  function stepper(key, field, val, min, max, name) {
+    return '<span class="stp" role="group" aria-label="' + name + '">' +
+      '<button type="button" data-act="step" data-tier="' + key + '" data-f="' + field + '" data-d="-1" aria-label="Shorter"' + (val <= min ? ' disabled' : '') + '>' + ic('minus') + '</button>' +
+      '<button type="button" data-act="step" data-tier="' + key + '" data-f="' + field + '" data-d="1" aria-label="Longer"' + (val >= max ? ' disabled' : '') + '>' + ic('plus') + '</button></span>';
+  }
+  function rhythmView(st) {
+    var blocks = TIERS.map(function (t) {
+      var key = t[0], cur = key === TODAY_TIER, rr = rhythmOf(st, key), changed = rr.r !== rr.dr || rr.w !== rr.dw;
+      var name = t[1] + ' slope';
+      return '<section class="tb" aria-label="' + t[1] + ', ' + t[2] + '"><span class="tbm' + (cur ? ' cur' : '') + '">' +
+        (cur ? '<svg class="ring" viewBox="0 0 96 60" preserveAspectRatio="none" aria-hidden="true"><use href="#x-ring"></use></svg>' : '') +
+        '<svg class="tg" viewBox="0 0 40 24" aria-hidden="true"><use href="#x-tier-' + key + '"></use></svg></span>' +
+        '<div class="ixc"><div class="tbh"><span class="lab">' + t[1] + ' · ' + t[2] + '</span>' + (cur ? '<span class="stamp">today</span>' : '') + markCycle(rr.r, rr.w) + '</div>' +
+        '<div class="lns">' +
+          row({ k: 'Reading', stamp: rr.r !== rr.dr ? 'default ' + rr.dr : '', v: '<span aria-live="polite">' + rr.r + '</span><small>min</small>', vcls: 'num', extra: stepper(key, 'r', rr.r, 10, 90, name + ', reading minutes') }) +
+          row({ k: 'Walk break', stamp: rr.w !== rr.dw ? 'default ' + rr.dw : '', v: '<span aria-live="polite">' + rr.w + '</span><small>min</small>', vcls: 'num', extra: stepper(key, 'w', rr.w, 1, 30, name + ', walk-break minutes') }) +
+          (changed ? '<div class="ln"><div class="acts"><button class="act" type="button" data-act="reset" data-tier="' + key + '">Restore default</button></div></div>' : '') +
+        '</div></div></section>';
+    }).join('');
+    var body = '<h1 class="p-title">Walk rhythm</h1>' +
+      '<p class="p-lead">How long you read before getting up, and how long you walk. The steeper the slope, the shorter the reading and the longer the walk.</p>' +
+      '<div class="legend" style="margin:12px 22px 0 72px"><span><i class="lg-line"></i>Reading</span><span><i class="lg-walk"></i>Walk break</span><span>drawn to one hour</span></div>' +
+      blocks +
+      '<div class="note"><span class="mi">' + ic('info') + '</span><p>If you change a slope’s times, focus on those days uses your times and isn’t part of the personal experiment.</p></div>';
+    return head('Settings') + '<div class="pbody">' + body + '</div>';
+  }
+
+  /* ---------- Data ---------- */
+  function drow(icon, title, text, act, danger) {
+    return '<button class="drow' + (danger ? ' danger' : '') + '" type="button" data-act="' + act + '"><span class="mi">' + ic(icon) + '</span><span class="tx"><b>' + title + '</b><span>' + text + '</span></span></button>';
+  }
+  function dataView() {
+    var body = '<h1 class="p-title">Data</h1><p class="p-lead">Longroad keeps everything on this iPhone. It isn’t included in iCloud Backup.</p>' +
+      '<div class="drows">' +
+        drow('export', 'Export encrypted backup', 'The only way to move your data to a new iPhone: export it here, then import it on the new one.', 'noop') +
+        drow('import', 'Import backup', 'Brings in a backup made by Longroad. You’ll need its passphrase.', 'noop') +
+        drow('band', 'Import WHOOP Journal', 'From journal_entries.csv in your WHOOP data export. Only a few questions, such as alcohol, late caffeine and travel.', 'noop') +
+        drow('page', 'Share diagnostics', 'You see the full report first. It has no health values, WHOOP IDs or tokens.', 'noop') +
+        drow('trash', 'Delete all data', 'Removes everything Longroad stored on this iPhone. You see what’s deleted and what isn’t first.', 'delete', true) +
+      '</div><div class="note"><span class="mi">' + ic('tag') + '</span><p>Export, import, and delete keep working whether or not Longroad is unlocked.</p></div>';
+    return head('Settings') + '<div class="pbody">' + body + '</div>';
+  }
+
+  /* ---------- Methods & disclaimer ---------- */
+  var TOC = [
+    ['info', 'The picture', [[1, 'How to read the scene'], [2, 'Where the numbers come from'], [3, 'Moving to a new phone takes a manual import']]],
+    ['slope', 'Slope', [[4, 'Everyday reasons behind short-term alerts'], [5, 'The cost of relabeling a “short-lived disturbance”'], [6, 'Alcohol isn’t recorded'], [7, 'Sleep midpoint for night-shift workers']]],
+    ['weather-cloudy', 'Weather', [[8, 'The energy forecast is a population model'], [9, 'How your forecast has done']]],
+    ['body-age', 'Body age', [[10, 'How body age is figured'], [11, 'Where each coefficient comes from'], [12, 'Shrinkage factor s(age)'], [13, 'Retention ratios and overlapping measures'], [14, 'Reference population'], [15, 'Uncertainty'], [16, 'Without a VO<sub>2</sub> max calibration, the range is wider'], [17, 'Sleep regularity is slightly overestimated']]],
+    ['todays-road', 'Today’s road', [[18, 'Remaining life expectancy and life tables'], [19, 'Six limits of microlives, in plain language'], [20, 'Posture lags behind']]],
+    ['focus', 'Focus', [[21, 'What a personal experiment can show'], [22, 'Your experiment']]]
+  ];
+  var DRAWN = { 9: 1, 10: 1, 22: 1 };
+  function tocTarget(n) { return DRAWN[n] ? 's' + n : (n < 9 ? 'stub-a' : 'stub-b'); }
+  function msec(id, icon, chapter, n, title, inner) {
+    return '<section class="msec" id="' + id + '"><span class="mi">' + ic(icon) + '</span><div><div class="eb"><span class="lab">' + chapter + '</span><span class="stamp">§ ' + n + '</span></div>' +
+      '<h3>' + title + '</h3>' + inner + '</div></section>';
+  }
+  function methodsView(st) {
+    var p = st.id + '-';
+    var toc = TOC.map(function (c) {
+      return '<section class="ix"><span class="ixm">' + ic(c[0]) + '</span><div class="ixc"><h3 class="ixh">' + c[1] + '</h3><div class="lns">' +
+        c[2].map(function (r) {
+          return '<button class="ln" type="button" data-act="toc" data-sec="' + p + tocTarget(r[0]) + '"><span class="ln-top"><span class="k">' + r[1] + '</span><span class="ld" aria-hidden="true"></span><span class="pg">' + r[0] + '</span></span></button>';
+        }).join('') + '</div></div></section>';
+    }).join('');
+    var forecast = msec(p + 's9', 'weather-cloudy', 'Weather', 9, 'How your forecast has done',
+      '<div class="bars">' +
+        '<div class="bar-row"><span>This forecast</span><span class="track"><span class="fill" style="width:72%"></span></span><b>72%</b></div>' +
+        '<div class="bar-row base"><span>Repeat last rating</span><span class="track"><span class="fill" style="width:58%"></span></span><b>58%</b></div>' +
+        '<div class="bar-row base"><span>Always “cloudy”</span><span class="track"><span class="fill" style="width:51%"></span></span><b>51%</b></div></div>' +
+      '<p>Over your last 48 ratings, the weather matched how you felt 72% of the time. For comparison, always saying cloudy matched 51%, and repeating your previous rating matched 58%.</p>' +
+      '<p class="verdict">So far the forecast does better than both simple rules.</p>' +
+      '<p class="small">Scored every 4 weeks, last on Mon, Oct 6, with each rating checked against the settings in use at the time. If the forecast stops beating these rules, this page says so.</p>');
+    var body = msec(p + 's10', 'body-age', 'Body age', 10, 'How body age is figured',
+      '<p>Four slow signals are each compared with typical people your age and sex: cardio fitness, sleeping heart rate, sleep regularity and, from age 50, walking speed. Better than typical counts as younger, worse as older.</p>' +
+      '<p>Overlap between signals is discounted, the total shrinks a little as you get older, and it never goes past 10 years either way. It updates once a week, on Mondays.</p>' +
+      '<h4>What each signal is worth</h4><ul class="contrib">' +
+        '<li><span class="cn">Cardio fitness<small>per +1 MET of VO<sub>2</sub> max</small></span><span class="cv">−1.5<small>yrs</small></span><span class="ce">HR 0.87</span></li>' +
+        '<li><span class="cn">Sleeping heart rate<small>per +10 bpm</small></span><span class="cv">+1.3<small>yrs</small></span><span class="ce">HR 1.12</span></li>' +
+        '<li><span class="cn">Sleep regularity<small>per +10 points</small></span><span class="cv">−1.5<small>yrs</small></span><span class="ce">HR 0.87</span></li>' +
+        '<li><span class="cn">Walking speed<small>per +0.1 m/s, from 50</small></span><span class="cv">−1.4<small>yrs</small></span><span class="ce">HR 0.88</span></li></ul>' +
+      '<p class="formula">Δ = s(age) × Σ r·w·ln(HR) / b<span>b = 0.09 per year · r, w = overlap and weight · capped at ±10 yrs</span></p>' +
+      '<dl class="facts"><div><dt>Shrinks with age</dt><dd><b>1.0–0.7</b><span>1.0 under 45, 0.7 from 65</span></dd></div>' +
+      '<div><dt>Typical range</dt><dd><b>±2–3</b>yrs<span>Shown as numbers, never “about”</span></dd></div></dl>');
+    var exp = msec(p + 's22', 'focus', 'Focus', 22, 'Your experiment',
+      '<p>Each factor is randomized on its own. “Helps” means the more active option, a longer walk break or a shorter reading block, got better ratings for the block that followed.</p>' +
+      '<div class="xr"><div class="xr-top"><span><b>Walk break length</b><small>5 or 10 minutes</small></span><span class="xr-st">Still watching<span>(38/60)</span></span></div>' + gates(60, 38) + '</div>' +
+      '<div class="xr"><div class="xr-top"><span><b>Reading block length</b><small>25 or 50 minutes</small></span><span class="xr-st">Still watching<span>(38/60)</span></span></div>' + gates(60, 38) + '</div>' +
+      '<p class="small" style="margin-top:12px">Latest weekly look: Mon, Oct 6. Nothing is called before 60 qualifying reading blocks on at least 56 days, and nothing appears on the picture.</p>');
+    var all = '<figure class="epi"><blockquote>The road ahead is long and winding; I will keep searching, high and low.</blockquote><figcaption>— Qu Yuan, Li Sao</figcaption></figure>' +
+      '<h1 class="p-title" style="margin-top:20px">Methods &amp; disclaimer</h1>' +
+      '<p class="p-lead">How the app reads your data, where each number comes from, and what it can’t tell you.</p>' +
+      '<h2 class="cth">Contents</h2><nav class="toc" aria-label="Contents">' + toc + '</nav>' +
+      '<div class="stub" id="' + p + 'stub-a"><b>§ 1–8</b><span>placeholder · text from MethodsContent, same layout</span></div>' +
+      forecast + body +
+      '<div class="stub" id="' + p + 'stub-b"><b>§ 11–21</b><span>placeholder · text from MethodsContent, same layout</span></div>' +
+      exp +
+      '<section class="msec disc"><span class="mi">' + ic('info') + '</span><div><div class="eb"><span class="lab">Disclaimer</span></div><p style="margin-top:8px">For general wellness only. Not a medical device. Talk with your doctor about medical decisions.</p></div></section>';
+    return head('Settings', true) + '<div class="pbody">' + all + '</div>';
+  }
+
+  var VIEWS = { settings: settingsView, rhythm: rhythmView, data: dataView, methods: methodsView };
+  function viewHTML(route, st) {
+    if (route === 'home') return (st.purchase === 'none' || st.purchase === 'ended') ? homeLocked(st) : homeNormal();
+    return VIEWS[route](st);
+  }
+  var LABEL = { home: 'Home', settings: 'Settings', rhythm: 'Walk rhythm', data: 'Data', methods: 'Methods and disclaimer' };
+
+  /* ---------- sheets ---------- */
+  function sheetTop(icon, label, stamp, pen) {
+    return '<div class="sheet-top"><svg class="grab" viewBox="0 0 40 6" aria-hidden="true"><use href="#x-grabber"></use></svg>' +
+      '<span class="mi"' + (pen ? ' style="color:var(--pen)"' : '') + '>' + ic(icon) + '</span><div class="eb"><span class="lab">' + label + '</span>' + (stamp ? '<span class="stamp">' + stamp + '</span>' : '') + '</div>' +
+      '<button class="iconbtn close" type="button" data-act="close" aria-label="Close">' + ic('close') + '</button></div>';
+  }
+  function included() {
+    return '<h3 class="plain" id="SIDinc"><span>What’s included</span></h3><ul class="mlist">' +
+      [['moon', 'Nightly data sync'], ['slope', 'A fresh analysis every morning'], ['weather-clear', 'Hillside and widget updates through the day'],
+       ['bell', 'Strain alerts and a weekly summary'], ['focus', 'Focus sessions with walk breaks'], ['phone', 'Everything is worked out on this iPhone. Your data stays here, and you can export or delete it anytime.']]
+        .map(function (r) { return '<li>' + ic(r[0]) + '<span>' + r[1] + '</span></li>'; }).join('') + '</ul>';
+  }
+  function paywallSheet(st, sh) {
+    var trial = sh.mode === 'trial';
+    if (sh.done) {
+      var isTrial = sh.done === 'trial';
+      return sheetTop('tag', 'Longroad Unlock', '10:02 AM') + '<div class="sheet-body"><h2 class="s-title" id="SID">You’re all set</h2>' +
+        '<div class="done-e">' + ic('check') + '<div><div class="eb"><span class="lab">' + (isTrial ? 'Free trial' : 'Unlocked') + '</span><span class="stamp">' + (isTrial ? 'started 10:02 AM' : 'Thu, Oct 9') + '</span></div>' +
+        '<p>' + (isTrial ? 'Ends Thu, Oct 23. You won’t be charged automatically when it ends.' : 'One-time purchase of ' + PRICE + '. Not a subscription.') + '</p></div></div>' +
+        (isTrial ? '<p class="small" style="margin:14px 0 0;font-size:13.5px;color:var(--ink-2)">To keep everything going after Oct 23, unlock once for ' + PRICE + ' from Settings.</p>' : '') +
+        '</div><div class="sheet-foot"><button class="primary" type="button" data-act="close">Done</button></div>';
+    }
+    var stamp = trial ? 'trial not started' : (st.purchase === 'trial' ? 'free trial · ends ' + st.trialEnd : 'trial ended Oct 9');
+    var b = '<h2 class="s-title" id="SID">Unlock Longroad</h2>' +
+      '<p class="lead">' + (trial ? 'Try every feature free first, then unlock once to keep it going.' : 'Unlock once to keep every feature going.') + '</p>' +
+      '<div class="fig"><div><div class="big">$8<span class="cm" style="margin:0 -.12em">.</span>99<small>once</small></div><div class="fig-cap">One-time purchase. Not a subscription.</div></div></div>';
+    if (trial) {
+      b += '<dl class="facts"><div><dt>Free trial</dt><dd><b>14</b>days<span>Starts when you tap Start free trial</span></dd></div>' +
+        '<div><dt>Payment info</dt><dd><b>none</b><span>Nothing to enter now, and no automatic charge</span></dd></div></dl>' +
+        '<h3 class="plain"><span>After the trial</span><span class="h3n">unless you unlock</span></h3><ul class="contrib after">' +
+        ['Nightly data sync', 'Daily analysis', 'Hillside and widget updates', 'Alerts', 'New focus sessions']
+          .map(function (r) { return '<li><span class="cn">' + r + '</span><span class="ce">stopped</span></li>'; }).join('') +
+        '<li><span class="cn">Your data on this iPhone<small>to export or delete anytime</small></span><span class="ce stays">kept</span></li></ul>';
+    }
+    b += '<div class="restore"><button class="act" type="button" data-act="restore">Restore purchases</button></div>' + restoreLine(st) + included();
+    if (!trial) b += '<p class="small" style="margin:14px 0 0;font-size:13.5px;color:var(--ink-2)">Your data stays on this iPhone. Export and delete are always available in Settings.</p>';
+    var foot = trial
+      ? '<button class="primary" type="button" data-act="buy" data-what="trial">Start free trial</button><button class="secondary" type="button" data-act="buy" data-what="unlock">Unlock for ' + PRICE + '</button>'
+      : '<button class="primary" type="button" data-act="buy" data-what="unlock">Unlock for ' + PRICE + '</button>';
+    return sheetTop('tag', 'Longroad Unlock', stamp) + '<div class="sheet-body">' + b + '</div><div class="sheet-foot">' + foot + '</div>';
+  }
+  function deleteSheet(st, sh) {
+    var b = '<h2 class="s-title" id="SID">Delete all data?</h2>' +
+      '<p class="lead">This removes everything Longroad stored on this iPhone and returns the app to how it was when you first opened it. It can’t be undone.</p>' +
+      '<h3 class="plain"><span>Deleted</span><span class="h3n">4</span></h3><ul class="plainlist gone">' +
+        '<li>Your history, scenes, focus sessions and personal experiment records</li><li>Your settings and profile choices</li>' +
+        '<li>WHOOP credentials, if you connected WHOOP</li><li>Backup files still inside Longroad on this iPhone</li></ul>' +
+      '<h3 class="plain"><span>Not affected</span><span class="h3n">4</span></h3><ul class="plainlist kept">' +
+        '<li>Data in Apple Health</li><li>Your WHOOP account and its data, if you have one</li>' +
+        '<li>Backups you saved to Files or another device</li><li>Your App Store purchase, which you can restore</li></ul>' +
+      '<p class="warn">To keep a copy, cancel and export an encrypted backup first.</p>';
+    var foot = sh.deleting
+      ? '<button class="primary rust" type="button" disabled aria-live="polite">Deleting…</button>'
+      : '<button class="primary rust" type="button" data-act="delete-confirm">Delete everything</button><button class="secondary" type="button" data-act="close">Cancel</button>';
+    return sheetTop('trash', 'Data', 'this iPhone') + '<div class="sheet-body">' + b + '</div><div class="sheet-foot">' + foot + '</div>';
+  }
+  function nightSheet(st, sh) {
+    var to = sh.to, aw = to === 'Apple Watch';
+    return sheetTop('moon', 'Night data', 'now ' + st.night) + '<div class="sheet-body" style="-webkit-mask-image:none;mask-image:none">' +
+      '<h2 class="s-title" id="SID">Switch night data source?</h2>' +
+      '<p class="lead" style="margin:0">' + (aw
+        ? 'Switching sources is like switching devices. Starting with your next night, Longroad reads your nights from Apple Watch, so wear it to sleep. Your baselines take a few weeks to rebuild. Your earlier data stays on this iPhone and isn’t mixed with the new source.'
+        : 'Switching sources is like switching devices. Starting with your next night, Longroad reads your nights from WHOOP. Your baselines take a few weeks to rebuild. Your earlier data stays on this iPhone and isn’t mixed with the new source.') + '</p></div>' +
+      '<div class="sheet-foot"><button class="primary" type="button" data-act="night-confirm">Switch to ' + to + '</button><button class="secondary" type="button" data-act="close">Cancel</button></div>';
+  }
+  var SHEETS = { paywall: paywallSheet, del: deleteSheet, night: nightSheet };
+
+  /* ---------- mount one phone ---------- */
+  function mount(phone, init) {
+    var st = {
+      id: phone.id, purchase: init.purchase, trialEnd: 'Oct 18', trialDay: 6, stack: init.stack.slice(),
+      night: 'WHOOP', training: false, bodyAge: true, hideAge: false, rating: true, experiment: true, strain: true,
+      rhythm: {}, restore: null, cardDone: false, sheet: null, scroll: {}
+    };
+    var screen = phone.querySelector('.screen');
+    screen.innerHTML = chrome();
+    var views = screen.querySelector('.views'), sheet = screen.querySelector('.sheet');
+    var opener = null, timers = [];
+
+    function top() { return views.lastElementChild; }
+    function makeView(route) {
+      var v = document.createElement('section');
+      v.className = 'view'; v.setAttribute('data-route', route); v.setAttribute('aria-label', LABEL[route]);
+      v.innerHTML = viewHTML(route, st);
+      return v;
+    }
+    function body(v) { return v && v.querySelector('.pbody'); }
+    function saveScroll() { var v = top(), b = body(v); if (b) st.scroll[v.getAttribute('data-route')] = b.scrollTop; }
+    function restoreScroll(v) { var b = body(v); if (b) b.scrollTop = st.scroll[v.getAttribute('data-route')] || 0; }
+    function refresh(focusSel) {
+      var v = top(); if (!v) return;
+      var b = body(v), y = b ? b.scrollTop : 0, a = document.activeElement, key = null;
+      if (a && v.contains(a)) key = focusKey(a);
+      v.innerHTML = viewHTML(v.getAttribute('data-route'), st);
+      var nb = body(v); if (nb) nb.scrollTop = y;
+      refocus(v, focusSel || key);
+    }
+    function focusKey(el) {
+      var attrs = ['data-act', 'data-key', 'data-to', 'data-src', 'data-tier', 'data-f', 'data-d'], sel = el.tagName.toLowerCase();
+      attrs.forEach(function (n) { var x = el.getAttribute(n); if (x != null) sel += '[' + n + '="' + x + '"]'; });
+      return sel;
+    }
+    function refocus(root, sel) {
+      if (!sel) return;
+      var el = root.querySelector(sel);
+      if (el && !el.disabled) el.focus({ preventScroll: true });
+      else if (sel.indexOf('data-act="step"') > -1) { var s2 = root.querySelector(sel.replace(/\[data-d="-?1"\]/, '')); if (s2) s2.focus({ preventScroll: true }); }
+    }
+    function animate(fn) { if (phone.classList.contains('no-anim')) fn(); else requestAnimationFrame(function () { requestAnimationFrame(fn); }); }
+    function push(route) {
+      saveScroll();
+      var prev = top(), v = makeView(route);
+      st.stack.push(route);
+      v.classList.add('off-r', 'turning');
+      views.appendChild(v);
+      animate(function () {
+        v.classList.remove('off-r'); if (prev) prev.classList.add('under');
+        later(function () { v.classList.remove('turning'); if (prev && prev.parentNode) prev.remove(); }, 400);
+      });
+      later(function () { var bb = v.querySelector('.backbtn'); if (bb) bb.focus({ preventScroll: true }); }, 60);
+    }
+    function pop() {
+      saveScroll();
+      if (st.stack.length === 1) st.stack.unshift('home');
+      var cur = top(), leaving = st.stack.pop(), below = makeView(st.stack[st.stack.length - 1]);
+      below.classList.add('under');
+      views.insertBefore(below, cur);
+      restoreScroll(below);
+      cur.classList.add('turning');
+      animate(function () {
+        below.classList.remove('under'); cur.classList.add('off-r');
+        later(function () { if (cur.parentNode) cur.remove(); }, 400);
+      });
+      later(function () {
+        var back = leaving === 'settings' ? below.querySelector('[data-to="settings"]') : below.querySelector('[data-to="' + leaving + '"]');
+        if (!back) back = below.querySelector('.backbtn, .iconbtn');
+        if (back) back.focus({ preventScroll: true });
+      }, 60);
+    }
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+
+    /* sheets */
+    function renderSheet() {
+      var sb = sheet.querySelector('.sheet-body'), y = sb ? sb.scrollTop : 0;
+      sheet.innerHTML = SHEETS[st.sheet.kind](st, st.sheet).replace(/SID/g, phone.id + '-sh');
+      sheet.setAttribute('aria-labelledby', phone.id + '-sh');
+      sheet.classList.toggle('half', st.sheet.kind === 'night');
+      if (st.sheet.kind === 'night') sheet.style.setProperty('--h', '440px');
+      var nb = sheet.querySelector('.sheet-body'); if (nb) nb.scrollTop = y;
+    }
+    function openSheet(o, instant) {
+      st.sheet = o; st.restore = null; sheet.innerHTML = ''; renderSheet();
+      sheet.removeAttribute('aria-hidden'); views.inert = true;
+      if (instant) phone.classList.add('no-anim');
+      phone.classList.add('is-open');
+      if (o.scroll && o.mode === 'trial') { var t = sheet.querySelector('#' + phone.id + '-shinc'), sb = sheet.querySelector('.sheet-body'); if (t && sb) sb.scrollTop = t.offsetTop - sb.offsetTop - 12; }
+      if (instant) requestAnimationFrame(function () { requestAnimationFrame(function () { phone.classList.remove('no-anim'); }); });
+      else later(function () { var c = sheet.querySelector('.close'); if (c) c.focus({ preventScroll: true }); }, 80);
+    }
+    function closeSheet() {
+      if (!st.sheet) return;
+      st.sheet = null; st.restore = null; phone.classList.remove('is-open');
+      sheet.setAttribute('aria-hidden', 'true'); views.inert = false;
+      refresh();
+      if (opener && document.body.contains(opener)) opener.focus({ preventScroll: true });
+      else { var b = top() && top().querySelector('.backbtn, .iconbtn'); if (b) b.focus({ preventScroll: true }); }
+    }
+    function restore(inSheet) {
+      st.restore = 'checking'; inSheet ? renderSheet() : refresh();
+      later(function () { st.restore = 'none'; if (inSheet && st.sheet) renderSheet(); else if (!inSheet) refresh(); }, 1100);
+    }
+
+    phone.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-act]');
+      if (!t || !phone.contains(t) || t.disabled) return;
+      var act = t.getAttribute('data-act'), inSheet = sheet.contains(t);
+      if (act === 'noop') return;
+      if (act === 'back') pop();
+      else if (act === 'go') push(t.getAttribute('data-to'));
+      else if (act === 'paywall') { opener = t; openSheet({ kind: 'paywall', mode: t.getAttribute('data-mode'), scroll: t.getAttribute('data-scroll') }); }
+      else if (act === 'close') closeSheet();
+      else if (act === 'restore') restore(inSheet);
+      else if (act === 'buy') {
+        var what = t.getAttribute('data-what');
+        st.purchase = what === 'trial' ? 'trial' : 'unlocked';
+        if (what === 'trial') { st.trialEnd = 'Oct 23'; st.trialDay = 1; }
+        st.sheet.done = what; st.restore = null; renderSheet();
+        var d = sheet.querySelector('[data-act="close"].primary'); if (d) d.focus({ preventScroll: true });
+        opener = null;
+      }
+      else if (act === 'card-unlock') { st.cardDone = true; refresh('[data-act="card-done"]'); }
+      else if (act === 'card-done') { st.purchase = 'unlocked'; st.cardDone = false; refresh('.iconbtn'); }
+      else if (act === 'toggle') { var k = t.getAttribute('data-key'); st[k] = !st[k]; refresh(); }
+      else if (act === 'night') { var src = t.getAttribute('data-src'); if (src !== st.night) { opener = t; openSheet({ kind: 'night', to: src }); } }
+      else if (act === 'night-confirm') { st.night = st.sheet.to; opener = null; closeSheet(); var o = top().querySelector('.opt[aria-checked="true"]'); if (o) o.focus({ preventScroll: true }); }
+      else if (act === 'step' || act === 'reset') {
+        var key = t.getAttribute('data-tier'), rr = rhythmOf(st, key), cur = st.rhythm[key] || {};
+        if (act === 'reset') { delete st.rhythm[key]; refresh('[data-act="step"][data-tier="' + key + '"][data-f="r"][data-d="-1"]'); return; }
+        var f = t.getAttribute('data-f'), d = +t.getAttribute('data-d');
+        if (f === 'r') cur.r = Math.min(90, Math.max(10, rr.r + d * 5)); else cur.w = Math.min(30, Math.max(1, rr.w + d));
+        var nr = cur.r != null ? cur.r : rr.r, nw = cur.w != null ? cur.w : rr.w;
+        if (nr === rr.dr && nw === rr.dw) delete st.rhythm[key]; else st.rhythm[key] = { r: nr, w: nw };
+        refresh();
+      }
+      else if (act === 'delete') { opener = t; openSheet({ kind: 'del' }); }
+      else if (act === 'delete-confirm') { st.sheet.deleting = true; renderSheet(); }
+      else if (act === 'toc') {
+        var target = top().querySelector('#' + t.getAttribute('data-sec')), pb = body(top());
+        if (target && pb) {
+          var smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          pb.scrollTo({ top: target.offsetTop - 8, behavior: smooth ? 'smooth' : 'auto' });
+          var f = target.querySelector('h3') || target.querySelector('b'); if (f) { f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); }
+        }
+      }
+    });
+    phone.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && st.sheet) { ev.preventDefault(); closeSheet(); } });
+
+    /* initial stack, no animation */
+    st.stack.forEach(function (r, i) { if (i === st.stack.length - 1) { views.appendChild(makeView(r)); } });
+    if (init.sheet) openSheet(init.sheet, true);
+  }
+
+  mount(document.getElementById('p-pay'), { purchase: 'none', stack: ['settings'], sheet: { kind: 'paywall', mode: 'trial' } });
+  mount(document.getElementById('p-lock'), { purchase: 'ended', stack: ['home'] });
+  mount(document.getElementById('p-set'), { purchase: 'trial', stack: ['settings'] });
+  mount(document.getElementById('p-rhy'), { purchase: 'trial', stack: ['settings', 'rhythm'] });
+  mount(document.getElementById('p-data'), { purchase: 'trial', stack: ['settings', 'data'] });
+  mount(document.getElementById('p-del'), { purchase: 'trial', stack: ['settings', 'data'], sheet: { kind: 'del' } });
+  mount(document.getElementById('p-meth'), { purchase: 'trial', stack: ['settings', 'methods'] });
+
+  /* ---------- scale phones to their slot ---------- */
+  function fit() {
+    var slots = document.querySelectorAll('.phone-slot');
+    for (var i = 0; i < slots.length; i++) slots[i].firstElementChild.style.setProperty('--k', (slots[i].clientWidth / 410).toFixed(4));
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(document.querySelector('.page'));
+})();
+</script>
+</body>
+</html>
