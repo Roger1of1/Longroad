@@ -13,9 +13,13 @@
 - **引擎**：ModelEngine 2.19.0、AgeEngine 3.6.0、SceneEngine 3.6.0、ActionEngine 1.2.0、Experiment 1.2.0、Insights 1.2.0。全部采纳都有预注册、
   Linux 预览与 macOS 正式回放，两者至今逐数相同；终版全量回放第 37 节两组种子硬预算全过。
 - **后端没有已知缺口**。剩 UI 定稿（美术与版式）与上架的人工项（第 5 节）。
-- **进行中（2026-10-09，工作分支 `claude/gifted-ride-wodtmy`）**：全仓清理与重整——文档目录重排（`docs/specs`、`docs/plans`、`docs/research`、
-  `docs/release`、`docs/history`）、README / CONTRIBUTING / CHANGELOG / 架构文档 / tools 说明、本文件压缩；代码去重、死代码与过时注释（三条清理车道）。
-  不改引擎输出。待 owner 的 Mac 第十一轮全绿后合入 `main`。
+- **进行中（2026-10-09，工作分支 `claude/gifted-ride-wodtmy`）**：全仓清理与重整，等 owner 的 Mac 第十一轮全绿后合入 `main`。
+  - 文档：目录分层（`docs/specs`、`docs/plans`、`docs/research`、`docs/release`、`docs/history`）；README、CONTRIBUTING、CHANGELOG、
+    [架构文档](architecture.md)、文档索引、tools 说明；本文件压缩为现状。
+  - 代码：AppCore、Ingestion、ModelEngine、Insights 按功能分子目录（只挪文件）；三条清理车道（引擎；数据与工具；AppCore 与 UI）删去无人引用的
+    代码、合并重复的助手、改准过时注释；Linux 自查的两个替身换成纯文件；导出文件写进注入的导出目录。引擎输出不变、不升版。
+  - 验证：Linux 全量（只红已知的按位指纹）、AppCore 纯文件探测包、只能在 Mac 上编的改动做了静态审查；Mac 上没编过的改动集中在 Storage、
+    AppCore、AppPresentation、InspectCore、App 与它们的测试。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

@@ -105,6 +105,12 @@ flowchart TB
 | 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–13 节） | 进 app 链接集合 |
 | | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
 
+大包按功能分子目录（SwiftPM 递归编，子目录只为导航，不是模块边界）：AppCore 分 `Pipeline`（触发中枢、代际闸、后台刷新）、`Scene`、`Actions`、
+`Focus`、`Experiment`、`Insights`、`Notifications`、`WeeklyJobs`、`Entitlement`、`DataRights`、`Diagnostics`、`Settings`、`Constants`；
+Ingestion 分 `Settlement`、`Engine`、`Backfill`、`Whoop`、`AppleNight`、`Age`、`CrossSource`、`Reports`、`Profile`；ModelEngine 分 `Inputs`、`Filter`、
+`Baseline`、`Acute`、`LongTerm`、`Menstrual`、`Runner`、`Parameters`；Insights 分 `Report`、`Readiness`、`OffSignal`、`Series`、`Digest`、
+`Associations`、`CheckIn`、`Export`、`Constants`。新文件放进对应的子目录；包根只留入口（版本常量）与跨子目录共用的小类型。
+
 app target 自己只放组合根与系统框架的适配器：`App/AppEnvironment*.swift`（组合根，遵守全部端口）、`App/Adapters/`（HealthKit 授权、
 通知、后台任务、StoreKit、Live Activity…）、`App/Screens`、`App/Onboarding`、`App/Settings` 等视图，以及只在 DEBUG 编进来的 UI 测试工装
 （`App/Debug/`，发布构建由 `tools/check-release-harness.sh` 查）。

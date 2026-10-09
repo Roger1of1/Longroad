@@ -8,12 +8,13 @@
 import Foundation
 import PackageDescription
 
-/// Ingestion 里只 import 纯逻辑包的文件（名字排序）；`excludedIngestion` 是 import 纯、却扩展了别处类型的文件。
+/// Ingestion 里只 import 纯逻辑包的文件（相对包根的路径，排序；包按功能分了子目录，递归找）；`excludedIngestion` 按文件名排除
+/// import 纯、却扩展了别处类型的文件。
 let pureModules: Set<String> = ["Foundation", "VitalsCore", "ModelEngine", "AgeEngine", "SceneEngine", "Insights"]
 let excludedIngestion: Set<String> = ["WhoopReadError+Budget.swift"]
 let ingestionDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Sources/Ingestion")
-let ingestionSources: [String] = ((try? FileManager.default.contentsOfDirectory(atPath: ingestionDirectory.path)) ?? [])
-    .filter { $0.hasSuffix(".swift") && !excludedIngestion.contains($0) }
+let ingestionSources: [String] = (FileManager.default.subpaths(atPath: ingestionDirectory.path) ?? [])
+    .filter { $0.hasSuffix(".swift") && !excludedIngestion.contains(URL(fileURLWithPath: $0).lastPathComponent) }
     .filter { name in
         guard let code = try? String(contentsOf: ingestionDirectory.appendingPathComponent(name), encoding: .utf8) else { return false }
         let imports = code.split(separator: "\n").filter { $0.hasPrefix("import ") }.map { $0.dropFirst("import ".count).trimmingCharacters(in: .whitespaces) }
