@@ -79,14 +79,14 @@ struct HardwareChangeListTests {
         #expect(!model.addHardwareChange(on: try Self.local(2026, 9, 14, 22)))
         #expect(settings.calls.count == 2)
 
-        // 删一天：写一次，只删那一天，其余设置项原样。
-        #expect(model.removeHardwareChange(september))
+        // 删一天（列表左滑，下标 0 = 九月）：写一次，只删那一天，其余设置项原样。
+        #expect(model.removeHardwareChanges(at: IndexSet([0])))
         #expect(settings.calls.count == 3)
         #expect(model.hardwareChangeDays == [march])
         #expect(settings.profileSettings.isRegularlyTrained && settings.profileSettings.lifeTableRegion == "JP")
 
-        // 删没有的：不写。
-        #expect(!model.removeHardwareChange(september))
+        // 删没有的（下标越界）：不写。
+        #expect(!model.removeHardwareChanges(at: IndexSet([1])))
         #expect(settings.calls.count == 3)
 
         // 列表左滑删（按显示下标）：一次删完、写一次。

@@ -4,9 +4,9 @@ import os
 import Storage
 import VitalsCore
 
-/// 感觉打卡的一致率报告（裁定 R-P7-40「≥ 60 条后每 4 周出一致率，只记录与报告，不自动改阈值」；R-P7-E9 ③ 留着的节奏常量，
-/// 2026-10-08 接上——之前常量没有任何地方用，一致率从没出过）：每 `agreementReportingWeeks` 周一次，库里的打卡累计
-/// ≥ `agreementReportingMinimum` 条时按 `FeelCheckInService.stats(through:)` 的口径算一次滚动一致率，落一条 `feelAgreement` 事件
+/// 感觉打卡的一致率报告（裁定 R-P7-40「≥ 60 条后每 4 周出一致率，只记录与报告，不自动改阈值」；R-P7-E9 ③ 留着的节奏常量）：
+/// 每 `agreementReportingWeeks` 周一次，库里的打卡累计 ≥ `agreementReportingMinimum` 条时按 `FeelCheckInService.stats(through:)`
+/// 的口径算一次滚动一致率，落一条 `feelAgreement` 事件
 ///（`FeelAgreementReport`，在 Insights）。不推送、不改任何阈值；读口 `latest(store:)`（详情层），lr-inspect 第 12 节另按事件读
 ///（含校准清单第 57 条的门）。累计不够、或可比的早上打卡不到 20 条（`stats` 为 nil）时什么也不落，下一个周期再看。
 public struct FeelAgreementJob: WeeklyJob {

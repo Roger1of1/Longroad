@@ -31,7 +31,7 @@ import VitalsCore
 /// 读反馈失败按不收紧（宁可多推）；读不到跨源状态按一致（Task 6 同一取舍：证据不全不抑制）。
 ///
 /// **周动作**（阶段 4b Task 16 规则 E）：周报重算时经注入的 `weeklyAction(deliverAt, weekIndex)` 取「一件事」候选
-///（组合根接 `ActionService.weeklyCandidate`），交给 `WeeklyDigestPolicy.select`；没注入时恒 nil，与阶段 4 逐位相同。
+///（组合根接 `ActionService.weeklyCandidate`），交给 `WeeklyDigestPolicy.select`；没注入时恒 nil（没有周动作）。
 ///
 /// **串行**：各入口按到达顺序排队（同 `EngineService.run`），前一个完整结束后下一个才读库——并发的两次结算不会各推一遍同一夜。
 /// **跨实例**（档案重建时组合根建新协调器，旧的可能还在跑；锁屏冷启动时 app 直接调静态的 `recordFeedback`）：周报的送达确认与 R3 改写
@@ -57,7 +57,7 @@ public actor NotificationCoordinator {
     /// 串行队列的队尾。
     private var queueTail: Task<Void, Never>?
 
-    /// - `weeklyAction`：周报的「一件事」候选（送达时刻、周序号 → 候选）；缺省 nil = 没有周动作，与阶段 4 逐位相同。
+    /// - `weeklyAction`：周报的「一件事」候选（送达时刻、周序号 → 候选）；缺省 nil = 没有周动作。
     /// - `latestBloodPressureNotice`：此刻 → 近 90 天最新一次 Apple Watch 血压提示事件的结束时刻（组合根接 HealthKit）；缺省 nil = 不提示。
     /// - `language`：通知文案的语言（没有缺省值：漏传是编译错误）。
     public init(

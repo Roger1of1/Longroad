@@ -5,7 +5,7 @@ import SwiftUI
 /// app 语言重新渲染）+ Useful / Not Relevant（记反馈后收起）+ 关闭（不记反馈）。不存、不成列表（规格 7.4「变化收件箱没有界面」）。
 /// 锁定时不显示（模型丢弃）。用系统材质，不用自定义玻璃（R-P6-5 的两处之外）。
 ///
-/// 跨车道视图桩（Task 1）：init 签名经地基闸冻结，Task 9 只填 body 与私有成员。`onFeedback` 的参数为 true = 有用。
+/// `onFeedback` 的参数为 true = 有用。
 struct NotificationLandingCard: View {
     let landing: NotificationLanding
     let onFeedback: (Bool) -> Void

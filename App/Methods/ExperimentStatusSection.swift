@@ -8,8 +8,6 @@ import VitalsCore
 /// - 一节开头：运行中说「有帮助」指多动的一档；关闭、还没开始、读不出来各如实一句；有周分析时给最近一次的日期。
 /// - 每个因子：名字、状态一行（「还在观察 (n/60)」的 n、四态原话、定案的赢家、一年回表）、说明小字（还在观察的原因、定案是哪一边、
 ///   近四周减弱）、定案或回表的日期。不显示数值区间（规格 9.3）。
-///
-/// 跨车道视图桩（Task 1）：init 签名经地基闸冻结，Task 12 只改 body 与私有成员。
 struct ExperimentStatusSection: View {
     let display: ExperimentDisplay
 

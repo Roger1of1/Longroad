@@ -35,7 +35,7 @@ public enum AppCoreConstants {
         public static let earliestBeginLeadTime: TimeInterval = 20 * 60
         /// 中位数取近 **14 天**的主睡眠结束时刻（规格 11.4 触发 4）。
         public static let medianWindowDays = 14
-        /// 任务内网络超时 **20 秒**（规格 11.4 触发 4）；超时按失败结束，末尾照常重新提交。
+        /// 任务内网络超时 **20 秒**（规格 11.4 触发 4）；超时按失败结束（下一次已在处理器开头提交，`BackgroundRefreshRunner.run`）。
         public static let networkTimeout: TimeInterval = 20
         /// 裁定值，规格未给：BG 任务里结算与场景刷新之后，留给首次启动回填（规格 11.3，未完成时）的时限。BGAppRefreshTask 的窗口约 30 秒，
         /// 结算占 20 秒上限，回填 8 秒，剩 2 秒给场景刷新与收尾。超时不等回填（它在后台接着跑，进度按页落库，进程被挂起也不丢）。（2026-09-23）
@@ -51,8 +51,6 @@ public enum AppCoreConstants {
     /// 只在 `SceneConstants` 一处（`Scene.Projection.rateWindowMinutes`、`Activity.Baseline.windowDays / fallbackWindowDays`），
     /// 这里不另抄一份。
     public enum Intraday {
-        /// app 打开那一屏「查询最近 15 分钟的心率与步数」（规格 10.4「延迟的诚实说明」）；也是「未知」的判定窗。
-        public static let recentWindow: TimeInterval = 900
         /// 裁定值，规格未给：HR_base 每个当地日只算一次并缓存（14 天 × 288 桶的统计查询不该每次姿态刷新都跑）。
         public static let baselineCacheKey = "scene.heartRateBaseline"
         /// 裁定值，规格未给：HR_base 回退链最后一级「最近一次 SCORED recovery 的睡眠 RHR」往回找 7 天的周期——临时结算日今晨
@@ -113,7 +111,7 @@ public enum AppCoreConstants {
     public enum Notification {
         /// 走动通知的 id 前缀；同一会话的 ≤ 8 条按段序号编号，结束时按 id 取消。
         public static let walkIDPrefix = "focus.walk."
-        /// 文案占位（Task 15 定文案；本任务只做调度器）。两种语言（阶段 5 copy-en）。
+        /// 走动提醒的标题；两种语言（阶段 5 copy-en）。
         public static let walkTitle = LocalizedCopy(en: "Time for a walk", zhHans: "起身走走")
         /// 正文：「走 N 分钟」，N（`{minutes}`）为该走动段自己的分钟数（阶段 4 Task 8：实验会话每对节奏可以不同；规格 10.6：动作参数
         /// 不是度量，允许出现在字幕 / 通知里）。

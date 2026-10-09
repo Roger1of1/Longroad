@@ -24,8 +24,7 @@ extension AppCoreConstants.Notification {
     public static let acuteEventWindowDays = EngineParameters.AcuteRules.redEscalationWindowDays
 
     /// 急性通知「最可能的原因」按当夜标签的优先级取第一个；都没有时给「常见外因」（规格 7.4 四要素之三）。
-    /// CLOCK_SHIFT 排第一：规格 7.1「2.17.0 起当夜带 CLOCK_SHIFT 时最可能的原因说『时钟拨动 / 夏令时』」不带条件（2026-10-08 接上；
-    /// T15 只加了文案，没进这张表，带这个标签的红夜一直落到训练 / 晚睡 / 周末或常见外因）。
+    /// CLOCK_SHIFT 排第一：规格 7.1「2.17.0 起当夜带 CLOCK_SHIFT 时最可能的原因说『时钟拨动 / 夏令时』」不带条件（2026-10-08）。
     // 其余是裁定值，规格未给：规格 7.1 列了良性原因但没排序；训练当夜 / 次夜的 RHR 抬升最确定（+1–3 bpm），晚睡次之（+1.1 bpm/h），
     // 周末是作息与饮酒的混合代理。TRAVEL 与 LUTEAL 不单列：前者已在文案的良性原因清单里，后者只对有经期记录的用户出现。（2026-09-24）
     // FEELING_UNWELL 不列：带它的红夜不推（规格 7.4「抑制」）。
@@ -44,7 +43,7 @@ extension AppCoreConstants.Notification {
     public static let usefulActionID = "notification.feedback.useful"
     /// 「无关」动作的 identifier。
     public static let irrelevantActionID = "notification.feedback.irrelevant"
-    /// 「有用」动作的标题（阶段 6 Task 9：原先在 app target 里写死中文；类别在 `NotificationResponseAdapter.install()` 时按 app 语言注册）。
+    /// 「有用」动作的标题（类别在 `NotificationResponseAdapter.install()` 时按 app 语言注册）。
     /// 与落点卡片的同名按钮（目录键 `landing.useful`）同一个词。
     public static let usefulActionTitle = LocalizedCopy(en: "Useful", zhHans: "有用")
     /// 「无关」动作的标题（同上；落点卡片的 `landing.notRelevant`）。

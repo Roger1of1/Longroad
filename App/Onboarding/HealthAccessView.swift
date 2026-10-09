@@ -10,8 +10,6 @@ import VitalsCore
 /// 来源申请，R-P6-34）。出现时读一次请求状态；读到之前不画按钮。
 ///
 /// 一个竖排的块：放进引导是一块，放进设置的 `Form` 是一行（按钮给了显式样式，不会被整行点按触发）。
-///
-/// 跨车道视图桩（Task 1）：init 签名经地基闸冻结，Task 5 只改 body 与私有成员。
 struct HealthAccessView: View {
     let model: HealthAccessModel
     @Environment(AppEnvironment.self) private var environment

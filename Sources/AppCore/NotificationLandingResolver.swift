@@ -8,7 +8,7 @@ import VitalsCore
 /// 同一个 `NotificationCopy.render`——记录里只存结构化的 `NotificationFacts`，不存文字。走动提醒（`focus.walk.*`）与未知 id 没有落点。
 ///
 /// R3 改写过的急性通知（`notificationRevised` 事件，`NotificationCoordinator.landingRevisions`）落点换成改写后的「短暂扰动，已恢复」
-///（规格 7.1「通知历史改写」；2026-10-08 接上——之前改写只落事件、没有任何地方读，点开仍是原文）。
+///（规格 7.1「通知历史改写」）。
 public enum NotificationLandingResolver {
 
     /// 急性与周报的 id → 送出时记下的那条记录（同 id 多条取最后一条：`records` 按记录时刻升序），按 language 重新渲染；

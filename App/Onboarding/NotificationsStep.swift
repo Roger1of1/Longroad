@@ -8,23 +8,11 @@ struct NotificationsStep: View {
         VStack(alignment: .leading, spacing: ChromeMetrics.sectionSpacing) {
             OnboardingHeader(title: "onboarding.notifications.title", lead: "onboarding.notifications.lead")
             VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing) {
-                kind("onboarding.notifications.strain", systemImage: "bolt.heart")
-                kind("onboarding.notifications.weekly", systemImage: "calendar")
-                kind("onboarding.notifications.focus", systemImage: "figure.stand")
+                PointLabel("onboarding.notifications.strain", systemImage: "bolt.heart")
+                PointLabel("onboarding.notifications.weekly", systemImage: "calendar")
+                PointLabel("onboarding.notifications.focus", systemImage: "figure.stand")
             }
             FootnoteText("onboarding.laterInSettings")
-        }
-    }
-
-    /// 一类通知：符号只作点缀（读屏只读字）。
-    private func kind(_ key: LocalizedStringKey, systemImage: String) -> some View {
-        Label {
-            Text(key)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: systemImage)
-                .foregroundStyle(ChromeColors.secondaryText)
-                .accessibilityHidden(true)
         }
     }
 }

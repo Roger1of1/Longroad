@@ -7,8 +7,7 @@ import os
 /// `RateSegmentIntent`，源文件编进两个 target、只在 app target 调这里，widget target 不编译本文件）与三条 App Shortcut
 ///（`StartReadingFocusIntent`、`StartExerciseFocusIntent`、`EndFocusIntent`）。
 ///
-/// 阶段 3 收尾合并：原先还有一个快捷指令专用的 `FocusIntentRunner`，与这里是同一套「拿组合根 → 调会话服务」，却漏了冷启动准备。
-/// 现在逻辑都在 `AppCore.FocusIntentExecution`（有测试）：开始、结束、切换之前先 `prepareForIntent`（后台冷启动时补齐依赖 HealthKit
+/// 逻辑都在 `AppCore.FocusIntentExecution`（有测试）：开始、结束、切换之前先 `prepareForIntent`（后台冷启动时补齐依赖 HealthKit
 /// 的一半），组件按钮保留「按按钮上显示的动作执行」（`FocusToggle`），快捷指令按种类开始、回一句话。这里只剩三件事：
 /// 经 `AppEnvironment.shared()` 拿组合根（与 BGTask 处理器同一入口，没有 UI 场景也能建）、记日志、把失败交给系统。
 ///

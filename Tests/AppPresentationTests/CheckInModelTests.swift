@@ -34,7 +34,6 @@ struct CheckInModelTests {
         #expect(await model.record())
         #expect(port.recorded.count == 1)
         #expect(port.recorded.first?.feel == 4 && port.recorded.first?.energy == 2)
-        #expect(model.didRecord)
         #expect(model.latestToday?.feel == 4)
         #expect(model.failure == nil)
 
@@ -44,7 +43,6 @@ struct CheckInModelTests {
         other.feel = 1
         #expect(await other.record() == false)
         #expect(other.failure == .recordFailed)
-        #expect(!other.didRecord)
         #expect(!other.isWorking)
     }
 

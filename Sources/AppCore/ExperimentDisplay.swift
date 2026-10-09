@@ -2,8 +2,8 @@ import Foundation
 
 /// 方法页上个人实验的显示（规格 9.3，阶段 6 裁定 R-P6-13）：只进方法页，不显示数值区间、不进画面与组件。
 ///
-/// Task 1 先给最小形状（跨车道契约，`ExperimentStatusPort` 的返回类型）；Task 12 在这里补全因子与分析时刻，`init(availability:)` 照旧可用
-///（另两个参数有缺省）。由 `ExperimentDisplayBuilder`（纯函数）从最新一份周分析与生命周期状态拼出，`ExperimentStatusReader` 读库与 App Group。
+/// `ExperimentStatusPort` 的返回类型；`factors`、`analyzedAt` 有缺省。由 `ExperimentDisplayBuilder`（纯函数）从最新一份周分析与
+/// 生命周期状态拼出，`ExperimentStatusReader` 读库与 App Group。
 ///
 /// - `factors`：按 `ExperimentFactor.allCases` 的顺序。实验开着且有周分析（`running`）时两个因子都在；关闭、还没开始或读不出来时
 ///   只列已有结论的因子（定案或一年回表）——设置里关掉实验后，已定下的默认节奏照旧生效，页上照样说。

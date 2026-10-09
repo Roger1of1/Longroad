@@ -12,8 +12,6 @@ import SwiftUI
 ///
 /// 一个竖排的块：放进引导是一块，放进设置的 `Form` 是一行。按钮都给了显式样式——`Form` 的一行里有几个默认样式的按钮时，点这一行会把它们
 /// 全触发。出现时重读一次连接状态。
-///
-/// 跨车道视图桩（Task 1）：init 签名经地基闸冻结，Task 5 只改 body 与私有成员。
 struct WhoopConnectView: View {
     let model: WhoopConnectionModel
 

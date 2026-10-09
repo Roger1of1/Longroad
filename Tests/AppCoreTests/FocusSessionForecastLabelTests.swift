@@ -6,7 +6,7 @@ import Testing
 import VitalsCore
 @testable import AppCore
 
-/// 自评 → `forecastLabel` 事件（规格 10.3「校准」的唯一标签；阶段 4 Task 11）。
+/// 自评 → `forecastLabel` 事件（规格 10.3「校准」的标签之一，另一种是感觉打卡；阶段 4 Task 11）。
 @Suite("自评落精神预报标签（规格 10.3 校准、10.5 自评）", .serialized)
 struct FocusSessionForecastLabelTests {
 

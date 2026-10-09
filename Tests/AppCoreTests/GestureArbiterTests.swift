@@ -24,15 +24,12 @@ struct GestureArbiterTests {
             #expect(GestureArbiter.action(tap: .single, onFigure: false, sessionActive: false, pendingStartAt: pending, now: at) == .cancelStartReading)
             #expect(GestureArbiter.action(tap: .double, onFigure: false, sessionActive: false, pendingStartAt: pending, now: at) == .cancelStartReading)
             #expect(GestureArbiter.action(tap: .single, onFigure: true, sessionActive: false, pendingStartAt: pending, now: at) == .cancelStartReading)
-            #expect(!GestureArbiter.shouldCommitPendingStart(pendingStartAt: pending, now: at), "窗内不提交（\(elapsed) s）")
         }
         // 恰 1.5 s 与之后：该提交了；这时的点击不再取消，按「已开始」的会话处理。
         for elapsed in [1.5, 1.6, 30.0] {
             let at = pending.addingTimeInterval(elapsed)
-            #expect(GestureArbiter.shouldCommitPendingStart(pendingStartAt: pending, now: at), "窗外提交（\(elapsed) s）")
             #expect(GestureArbiter.action(tap: .single, onFigure: false, sessionActive: true, pendingStartAt: pending, now: at) == .endSession)
         }
-        #expect(!GestureArbiter.shouldCommitPendingStart(pendingStartAt: nil, now: now))
         #expect(FocusConstants.sitDownCancelWindow == 1.5, "取消窗与规格 10.5 的 1.5 秒同源")
     }
 

@@ -23,7 +23,7 @@ import VitalsCore
 ///
 /// **实验数据通路**（阶段 4 Task 8，规格 9.2）：注入了 `planner` 时，开始前先要计划——每对节奏与实验标签喂给
 /// `FocusEvent.start`，单元在计划返回前已写库；会话收尾（本人结束、兜底、运动收尾任一路径）后调 `sessionEnded`，
-/// 自评落定后调 `sessionRated`。`planner == nil` 时一切与 3.1.0 逐位相同（单一节奏 `rhythm ?? rhythmForTier(tier)`、无标签）。
+/// 自评落定后调 `sessionRated`。`planner == nil` 时单一节奏（`rhythm ?? rhythmForTier(tier)`）、无实验标签。
 ///
 /// **精神预报标签**（阶段 4 Task 11，规格 10.3「校准」）：本人结束的读书会话，自评首击落定后落一条 `forecastLabel`
 ///（参考时刻 = 会话结束，预报输入取场景服务此刻的；`ForecastLabelRecorder`）。自评归到的读段已有分段自评时不落（那一击已为
@@ -252,8 +252,6 @@ public actor FocusSessionService {
             var cycleID: String?
             do {
                 cycleID = try await scene.refreshForSession(state)
-            } catch AppCoreError.noSettlement {
-                logger.notice("还没有结算，会话快照不写；app 屏与组件按会话姿态画线稿，只 reload")
             } catch AppCoreError.erasureFenced {
                 logger.notice("数据删除开始过，组件按钮的会话快照不写（写入栅栏），只 reload")
             } catch {
@@ -325,10 +323,6 @@ public actor FocusSessionService {
         if transition.effects.contains(where: { if case .reloadWidget = $0 { return true } else { return false } }) {
             do {
                 cycleID = try await scene.refreshForSession(current)
-            } catch AppCoreError.noSettlement {
-                // 还没结算过：快照写不成是预期的。app 屏（`SceneScreenFrame.noDataParameters`）与组件
-                //（`SceneWidgetPlanner.sessionWithoutSceneTimeline`）直接按会话行画线稿 + 会话姿态，reload 照做。
-                logger.notice("还没有结算，会话快照不写；app 屏与组件按会话姿态画线稿")
             } catch AppCoreError.erasureFenced {
                 // 会话读到的是删除之前的结算：快照不写（R-P5-B16）。删除之后的库没有结算时，app 屏与组件照「还没有结算」画线稿 + 会话姿态。
                 logger.notice("数据删除开始过，会话快照不写（写入栅栏）")

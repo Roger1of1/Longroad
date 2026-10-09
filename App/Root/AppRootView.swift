@@ -73,8 +73,9 @@ struct AppRootView: View {
         }
     }
 
-    /// 引导或场景；DEBUG 的 `-DVScreen` 直达覆盖路由（`onboarding` 强制走引导，其余跳过引导、不写任何偏好）。跨车道视图桩直达桩本身
-    ///（叠在场景上的叠在场景上）；设置的子页经场景屏弹出设置（设置页据 `DebugLaunchScreen.current` 推到子页）；实验一节在方法页。
+    /// 引导或场景；DEBUG 的 `-DVScreen` 直达覆盖路由（`onboarding` 强制走引导，其余跳过引导、不写任何偏好）。付费墙、锁定叠层、落点卡片
+    /// 与分段自评条直达它们本身（叠层叠在场景上）；设置的子页经场景屏弹出设置（设置页据 `DebugLaunchScreen.current` 推到子页）；
+    /// 实验一节在方法页。
     @ViewBuilder
     private func screen(for route: RootRoute, environment: AppEnvironment) -> some View {
         switch DebugLaunchScreen.current {

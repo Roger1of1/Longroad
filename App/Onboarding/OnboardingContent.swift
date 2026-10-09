@@ -106,7 +106,7 @@ struct OnboardingContent: View {
                     Button {
                         Task { await model.performPrimary() }
                     } label: {
-                        actionLabel(Text(title), working: model.isRequestingNotifications || model.isFinishing)
+                        ActionButtonLabel(title: Text(title), working: model.isRequestingNotifications || model.isFinishing)
                     }
                     .buttonStyle(.glassProminent)
                     .accessibilityIdentifier(AccessibilityID.Onboarding.primaryButton)
@@ -143,7 +143,7 @@ struct OnboardingContent: View {
                 Button {
                     model.chooseAppleWatch()
                 } label: {
-                    actionLabel(Text("onboarding.night.useAppleWatch"), working: false)
+                    ActionButtonLabel(title: Text("onboarding.night.useAppleWatch"), working: false)
                 }
                 .buttonStyle(.glass)
                 .accessibilityIdentifier(AccessibilityID.Onboarding.useAppleWatchButton)
@@ -151,7 +151,7 @@ struct OnboardingContent: View {
                 Button {
                     model.chooseWhoop()
                 } label: {
-                    actionLabel(Text("onboarding.night.useWhoop"), working: false)
+                    ActionButtonLabel(title: Text("onboarding.night.useWhoop"), working: false)
                 }
                 .buttonStyle(.glass)
                 .accessibilityIdentifier(AccessibilityID.Onboarding.useWhoopButton)
@@ -160,21 +160,10 @@ struct OnboardingContent: View {
             Button {
                 model.notNow()
             } label: {
-                actionLabel(Text("common.notNow"), working: false)
+                ActionButtonLabel(title: Text("common.notNow"), working: false)
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier(AccessibilityID.Onboarding.notNowButton)
         }
-    }
-
-    /// 按钮的字（可两行）；进行中的那一个前面转圈。
-    private func actionLabel(_ title: Text, working: Bool) -> some View {
-        HStack(spacing: ChromeMetrics.itemSpacing / 2) {
-            if working {
-                ProgressView()
-            }
-            title
-        }
-        .frame(maxWidth: .infinity, minHeight: ChromeMetrics.minimumHitTarget)
     }
 }

@@ -87,7 +87,7 @@ extension SceneTheme {
         /// 高光替身边长（× 小人高）。
         static let sparkFraction: CGFloat = 0.26
 
-        // MARK: 小人：动画（仅 app 满屏，相位由调用方的 TimelineView 给）
+        // MARK: 小人：动画（仅 app 满屏；相位由占位小人层自己的 TimelineView 按 `LimbClock` 取）
 
         /// 走 / 跑一步的起伏：|sin 2πφ| × 0.05 × 抬脚（× 小人高）。
         static let bobAmplitude: Double = 0.05
