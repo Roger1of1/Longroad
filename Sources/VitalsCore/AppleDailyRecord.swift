@@ -43,7 +43,7 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
     /// 阶段 4 之前落库的记录没有这个键：合成的 `Decodable` 对可选属性走 `decodeIfPresent`，解出 nil。
     public let restingHeartRate: Double?
 
-    // MARK: 补充字段（阶段 7 Task 4；只落库，不进引擎）
+    // MARK: 补充字段（阶段 7 Task 4 起；进引擎行的几项见 `engineFieldsMatch`）
 
     /// 白天窗内「零步桶」的 Apple Watch 心率中位数，bpm（规格 4.2 的白天心率佐证，审计第 11 项；T13 才消费）。
     /// 零步桶 = 有手表心率均值、且同一个 5 分钟桶里没有步数或步数和为 0 的桶（裁定 R-P7-G2）；这样的桶

@@ -4,7 +4,7 @@ import VitalsCore
 
 /// 阶段 6 Task 2（第 4 节「完整性测试」，裁定 R-P6-2）：视图字走 `Shared/Localizable.xcstrings` 的**语义键**。这里守六条：
 /// 目录里语义键两种语言齐全且 en 显式、占位符成对、没有死键、过禁用表、无数字区域无数字、无感叹号与 emoji；
-/// 源码里本地化初始化器的字面量都是目录里的语义键、字面量无中日韩字符（注释、`#Preview`、`App/Debug/`、Logger 消息与 legacy 清单除外）。
+/// 源码里本地化初始化器的字面量都是目录里的语义键、字面量无中日韩字符（注释、`#Preview`、`App/Debug/` 与 Logger 消息除外）。
 ///
 /// 棘轮：阶段 6 期间 `tools/ui-strings-legacy.txt` 列着尚未重建的旧文件、豁免源码的两条；收口（T14，2026-10-07）时清单已空、文件删掉，
 /// 此后没有任何豁免（`legacyListRemoved` 守着它不再回来）。

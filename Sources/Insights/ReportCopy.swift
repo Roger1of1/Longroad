@@ -2,8 +2,8 @@ import Foundation
 import VitalsCore
 
 /// 数据产品的双语目录（计划 Task 3「文案目录」）：英文为主、简体中文第二（`LocalizedCopy`，两种语言必须同时给）。键前缀 `report.`、`readiness.`、
-/// `offsignal.`、`contributor.`、`digest.`、`series.`、`association.`、`export.`、`feel.`；Task 3 只放骨架句（haze 原因、置信三档、「数据不够」
-/// 「变化不够判断」「没有明显原因」、基线暂定、身体不适与常见的日常原因），T19–T25 往里加。
+/// `offsignal.`、`contributor.`、`digest.`、`series.`、`association.`、`export.`、`feel.`；这里放通用句（haze 原因、置信三档、「数据不够」
+/// 「变化不够判断」「没有明显原因」、基线暂定、身体不适与常见的日常原因），各主题的句子在 `ReportCopy+*.swift`。
 ///
 /// 规则（`ReportCopyTests` 逐条钉住）：每句过 wellness / tone / statistics 三张禁用表（两种语言）；中英占位符集合相同；去掉占位符后无数字
 ///（句子里的数字只来自占位符）；「不适」一律 feeling unwell / 身体不适，「良性原因」一律 common everyday reasons / 常见的日常原因，不点病名、不下判断。
@@ -74,7 +74,7 @@ public enum ReportCopy {
         }
     }
 
-    // MARK: - 其余骨架句
+    // MARK: - 其余通用句
 
     public static let notEnoughData = LocalizedCopy(en: "Not enough data yet", zhHans: "数据还不够")
     public static let notEnoughChangeToCall = LocalizedCopy(en: "Not enough change to call", zhHans: "变化不够判断")

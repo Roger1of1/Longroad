@@ -6,18 +6,19 @@ import VitalsCore
 
 @Suite("2 × 2 臂与实验常量（规格 9.2）")
 struct ArmsAndConstantsTests {
-    @Test("RhythmArm 四臂的节奏")
-    func fourArms() {
+    @Test("两因子都低 / 都高的节奏正是规格 10.5 表的平地 50/5 与陡坡 25/10 两个锚点")
+    func anchorRhythms() {
         // 高水平 = 「多动」：走动 10 分钟、读段 25 分钟。
-        #expect(RhythmArm(longWalk: false, shortInterval: false).rhythm == Rhythm(readingMinutes: 50, walkingMinutes: 5))
-        #expect(RhythmArm(longWalk: true, shortInterval: false).rhythm == Rhythm(readingMinutes: 50, walkingMinutes: 10))
-        #expect(RhythmArm(longWalk: false, shortInterval: true).rhythm == Rhythm(readingMinutes: 25, walkingMinutes: 5))
-        #expect(RhythmArm(longWalk: true, shortInterval: true).rhythm == Rhythm(readingMinutes: 25, walkingMinutes: 10))
-        // 两个锚点正是规格 10.5 表的平地与陡坡；四臂两两不同。
-        #expect(RhythmArm(longWalk: false, shortInterval: false).rhythm == FocusConstants.Rhythms.go)
-        #expect(RhythmArm(longWalk: true, shortInterval: true).rhythm == FocusConstants.Rhythms.recover)
-        #expect(Set(RhythmArm.allArms.map(\.rhythm)).count == 4)
-        #expect(Set(RhythmArm.allArms).count == 4)
+        let low = Rhythm(
+            readingMinutes: ExperimentFactor.readingInterval.minutes(high: false),
+            walkingMinutes: ExperimentFactor.walkLength.minutes(high: false)
+        )
+        let high = Rhythm(
+            readingMinutes: ExperimentFactor.readingInterval.minutes(high: true),
+            walkingMinutes: ExperimentFactor.walkLength.minutes(high: true)
+        )
+        #expect(low == FocusConstants.Rhythms.go)
+        #expect(high == FocusConstants.Rhythms.recover)
     }
 
     @Test("因子水平的分钟数与 p 的记法")

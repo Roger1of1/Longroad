@@ -20,7 +20,7 @@ extension EngineParameters {
         // 阶段 7 Task 18（ModelEngine 2.18.0）：两个心肺通道再追加在末尾，前四个的顺序与输出不变。
         public static let longTermKeys: [FeatureKey] = [.vo2Max, .walkingSpeed, .sleepRHR, .lnRMSSD, .walkingHeartRate, .heartRateRecovery]
 
-        /// AR(1) **校准**的残差序列里剔除的夜：R0 四标签 ∪ {EXOGENOUS, TRANSIENT_IMMUNE}。只管校准，不管运行时喂入。
+        /// AR(1) **校准**的残差序列里剔除的夜：R0 标签（`AcuteRules.contextLabels`）∪ {EXOGENOUS, TRANSIENT_IMMUNE, FEELING_UNWELL}。只管校准，不管运行时喂入。
         // 裁定值：规格 7.1「校准在剔除 R0/R1 标记夜后的残差上做」；TRANSIENT_IMMUNE 是 R3 事后撤销的簇，与 EXOGENOUS 同等剔除。
         // （2026-09-18；R-14-3 把运行时的规则分离到 `cusumExcludedLabels`）
         /// 阶段 7 Task 15：FEELING_UNWELL 也剔除（R-P7-25）；ALTITUDE 与 CLOCK_SHIFT 随 R0 集合进来。
@@ -28,7 +28,7 @@ extension EngineParameters {
             AcuteRules.contextLabels.union([.exogenous, .transientImmune, .feelingUnwell])
 
         /// **运行时**确认层 CUSUM 传 `residual: nil` 的夜：只有 EXOGENOUS（含 R1 判定当夜的临时标签）与 TRANSIENT_IMMUNE。
-        /// R0 四标签（TRAVEL / TRAINING / LATE / WEEKEND）夜照常喂真实残差，由 `AcuteStepOutput.thresholdMultiplier`（1.5）放大当夜阈值。
+        /// R0 标签夜照常喂真实残差，由 `AcuteStepOutput.thresholdMultiplier`（1.5，只有 CLOCK_SHIFT 时 1.25）放大当夜阈值。
         // 裁定值 R-14-3（2026-09-18）：规格 7.1 R0 原文是「当夜带标签时确认层阈值 h × 1.5，且当夜不允许单独触发」，
         // 「剔除 R0/R1 标记夜」只针对校准；若运行时也传 nil，×1.5 在流水线里不可达，且 WEEKEND / TRAINING 连续夜期间的
         // 真感染 CUSUM 不累积。R-9-1：EXOGENOUS 夜传 nil。
@@ -37,8 +37,7 @@ extension EngineParameters {
         /// 打分夜里观测缺失要记 `<key>.missing` 降级的特征：夜间五键，按 `FeatureKey.allCases` 的顺序（也是降级的记录顺序）。
         /// 未打分或占位行不逐键记，改记一条 `night.unscored`；白天字段（steps / standHours / walkingSpeed）与 vo2Max 的缺失
         /// 是数据不是降级（vo2Max 几乎天天缺，白天字段在进行中周期上天天缺），sleepOnsetShift / totalSleepTime 与主睡眠缺失同源。
-        // 裁定值：阶段 3 计划对承接清单第二节的裁定原在 Ingestion `SettlementDegradation.missingEventFeatureKeys` 按字符串过滤，
-        // 第二波优化 A 组收进引擎，策略只剩一处。（2026-09-22）
+        // 裁定值：阶段 3 计划对承接清单第二节的裁定；策略只在引擎这一处。（2026-09-22）
         public static let missingDegradationKeys: [FeatureKey] = [.lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2]
     }
 }

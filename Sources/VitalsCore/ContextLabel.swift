@@ -40,15 +40,8 @@ public enum ContextLabel: String, Sendable, Codable, CaseIterable {
 }
 
 extension ContextLabel {
-    /// 该标签是否让当日退出模型的水平更新。规格 5.2；阶段 7 Task 15：ALTITUDE 与 FEELING_UNWELL 退出，CLOCK_SHIFT 不退出（轻度）。
-    public var suppressesLevelUpdate: Bool {
-        switch self {
-        case .travel, .training, .exogenous, .transientImmune, .altitude, .feelingUnwell: true
-        case .late, .weekend, .luteal, .clockShift: false
-        }
-    }
-
-    /// 该标签是否让当日不计入动作引擎的派生触发计数。规格 8.1 禁忌；阶段 7 Task 15 同上。
+    /// 该标签是否让当日不计入动作引擎的派生触发计数。规格 8.1 禁忌；阶段 7 Task 15：ALTITUDE 与 FEELING_UNWELL 暂停，
+    /// CLOCK_SHIFT 不暂停（轻度）。
     public var pausesActionTriggerCounting: Bool {
         switch self {
         case .travel, .training, .exogenous, .transientImmune, .altitude, .feelingUnwell: true

@@ -44,11 +44,6 @@ public struct RecoveryRecord: Sendable, Codable, Equatable {
         scoreState.hasScore && restingHeartRate != nil && hrvRMSSD != nil
     }
 
-    /// 规格 5.7：校准期观测噪声方差 ×4。
-    public var observationNoiseMultiplier: Double {
-        userCalibrating ? 4.0 : 1.0
-    }
-
     /// 规格 5.7：校准期不进入任何检测器。
     public var isUsableForDetection: Bool {
         isUsableForModelling && !userCalibrating

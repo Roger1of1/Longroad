@@ -21,7 +21,7 @@ public enum SlopeTier: String, Sendable, Codable, CaseIterable {
         }
     }
 
-    /// nil（PENDING / UNSCORABLE / 临时结算 / TRAVEL 未评估）→ 缓坡；虚线由 `SceneComposer` 另置。
+    /// nil（状态档缺失，见 `SceneComposer` 的线稿态表）→ 缓坡；虚线由 `SceneComposer` 另置。
     public init(tier: StatusTier?) {
         switch tier {
         case .go: self = .flat

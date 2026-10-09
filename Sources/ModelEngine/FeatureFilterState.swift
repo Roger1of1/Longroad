@@ -8,11 +8,10 @@ public struct FeatureFilterState: Sendable, Equatable, Codable {
     /// 折扣 DLM 的后验状态。
     public var dlm: DLMState
     /// `isScored` 且该特征当夜观测非 nil 的累计夜数，与掩码无关（TRAVEL、协变量缺失的夜也计）。
-    /// 供规格 5.6 的先验替换（第 15 夜起，R-4-6）、观测噪声重估（≥30 夜）、个人 β 准入（≥90 夜，规格 5.3）
-    /// 与 `ColdStartGate.activeLayers(scoredNights:daysSinceFirstScored:)` 使用。
+    /// 供规格 5.6 的先验替换（第 15 夜起，R-4-6）与 `ColdStartGate.activeLayers(scoredNights:daysSinceFirstScored:)` 使用。
     /// 冷启动门控只读 `EngineParameters.Runner.gateFeatureKey`（`.sleepRHR`，确认层主通道；EXOGENOUS 夜 HRV/RHR 同时
-    /// 置 nil，与 `.lnRMSSD` 计数相同）这一份；其余键（尤其 `vo2Max`、`walkingSpeed` 这类稀疏观测）的计数只供各自的
-    /// 观测噪声重估与 β 准入用，不参与冷启动判定，避免稀疏性反复触发规格 5.7 的重置线。
+    /// 置 nil，与 `.lnRMSSD` 计数相同）这一份；其余键（尤其 `vo2Max`、`walkingSpeed` 这类稀疏观测）的计数只记录，
+    /// 不参与冷启动判定，避免稀疏性反复触发规格 5.7 的重置线。
     public var scoredNightCount: Int
     /// 规格 5.7：硬件更换后过程噪声 ×10 的剩余天数（日历天，缺失日也计）。
     /// 触发方把它置为 `EngineParameters.hardwareChangeDurationDays`，`FeatureFilter.step` 每推进一天递减一次，到 0 停止。

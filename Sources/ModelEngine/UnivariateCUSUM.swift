@@ -9,10 +9,10 @@ public enum UnivariateCUSUM {
 
     /// 推进一夜。
     ///
-    /// - `residual`：当夜 RHR 的基线 z 值；nil = 缺失（RHR 缺失、基线未建立、或 Task 14 因 R0 / R1 / EXOGENOUS / TRANSIENT_IMMUNE 决定当夜不入确认层）。
+    /// - `residual`：当夜 RHR 的基线 z 值；nil = 缺失（RHR 缺失、基线未建立、校准夜，或调用方对 R1 判定夜 / EXOGENOUS / TRANSIENT_IMMUNE 不喂，R-9-1；R0 夜照常喂，R-14-3）。
     ///   非有限值（NaN / ±∞）也按缺失处理：`max(0, NaN)` 会静默归零，R-2-2 要求非有限值绝不传播。
-    /// - `thresholdMultiplier`：R0 给的当夜阈值倍数（1.0，或带 TRAVEL / TRAINING / LATE / WEEKEND 标签时
-    ///   `EngineParameters.AcuteRules.contextThresholdMultiplier` = 1.5）。只作用于当夜判定，不写回 `state.threshold`。必须是正有限数。
+    /// - `thresholdMultiplier`：R0 给的当夜阈值倍数（1.0，或带 R0 标签时
+    ///   `EngineParameters.Labels.thresholdMultiplier` 的 1.5 / 1.25）。只作用于当夜判定，不写回 `state.threshold`。必须是正有限数。
     /// - `dayIndex`：行下标。激活期内必须逐周期连续（缺失周期也要调用一次并传 nil），确认红色依赖 `dayIndex − 1`（R-9-5）。
     /// - `levelFreezeCapDays`：冻结上限 L（规格 7.1，控制者裁定 R4-5-1）。本段统计量连续 > 0 的天数（`CUSUMState.positiveStreakDays`，
     ///   含当天、按日历天）≤ L 时 `freezesLevel`，> L 起不再冻结、DLM 水平恢复更新；统计量、越阈与确认**不**看它。缺省取

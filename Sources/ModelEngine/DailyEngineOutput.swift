@@ -23,7 +23,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     /// 门 = 当夜或前 2 夜里呼吸率或皮温的基线 z ≥ 2（`EngineParameters.CUSUM.secondaryGate…`）。复盘「为什么没红」看这一位；
     /// 两个通道在这 3 夜里都没有 z 时另有一条 `cusum.secondaryGateUnassessable` 降级。未激活或未确认为 false。
     public let cusumGateWithheld: Bool
-    /// 当夜确认层生效的阈值 = h × R0 倍数（`CUSUMState.threshold` × `AcuteStepOutput.thresholdMultiplier`；带 R0 标签的夜 ×1.5）。
+    /// 当夜确认层生效的阈值 = h × R0 倍数（`CUSUMState.threshold` × `AcuteStepOutput.thresholdMultiplier`；带 R0 标签的夜 ×1.5，只有 CLOCK_SHIFT 时 ×1.25）。
     /// 只读出口，不参与任何计算（阶段 4 Task 12：推送层按 PPV 收紧级比较 `cusumStatistic` 与它，`AcutePushPolicy`）。
     /// 确认层未激活的夜为 nil；阶段 4 之前落库的 engineRun JSON 没有这个键，解出 nil。
     public let cusumThreshold: Double?

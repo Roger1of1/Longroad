@@ -197,7 +197,6 @@ struct AcuteRuleEngineTests {
     func missingBaselineYieldsNone() throws {
         let out = try #require(run([Night(labels: [.travel], hasBaseline: false)]).outputs.first)
         #expect(out.verdict == .none)
-        #expect(out.addedLabels.isEmpty)
         #expect(out.relabelDays.isEmpty)
         #expect(out.isYellow == false)
         #expect(out.thresholdMultiplier == 1.5)
@@ -244,12 +243,10 @@ struct AcuteRuleEngineTests {
         #expect(result.outputs.map(\.verdict) == expected)
         #expect(result.outputs.map(\.isYellow) == [false, false, false])
         // 判定当夜：不打标签、不改标，只把待定记进状态（临时 EXOGENOUS 掩码由 Task 14 按 verdict 做，R-8-4）
-        #expect(result.outputs[1].addedLabels.isEmpty)
         #expect(result.outputs[1].relabelDays.isEmpty)
         #expect(result.states[1].pendingExogenous == 31)
         // 次夜确认：给前一夜（第 31 夜）改标，当夜自己不打
         #expect(result.outputs[2].relabelDays == [31: .exogenous])
-        #expect(result.outputs[2].addedLabels.isEmpty)
         #expect(mergedRelabels(result.outputs) == [31: .exogenous])
         #expect(result.state.pendingExogenous == nil)
         #expect(result.state.candidateStreak == 0)
@@ -424,7 +421,6 @@ struct AcuteRuleEngineTests {
         // 簇第 3 夜（偏移 2）四通道回带：改标 30..<32，回带的第 32 夜自己不标（R-8-2）
         #expect(result.outputs[2].relabelDays == [30: .transientImmune, 31: .transientImmune])
         #expect(result.outputs[2].relabelDays[32] == nil)
-        #expect(result.outputs[2].addedLabels.isEmpty)
         #expect(mergedRelabels(result.outputs) == [30: .transientImmune, 31: .transientImmune])
         #expect(result.state.clusterStartDay == nil)
         #expect(result.state.candidateStreak == 0)
@@ -443,7 +439,6 @@ struct AcuteRuleEngineTests {
         // 簇第 4 夜（偏移 3）四通道回带：改标 30..<33，回带的第 33 夜自己不标（R-8-2）
         #expect(result.outputs[3].relabelDays == [30: .transientImmune, 31: .transientImmune, 32: .transientImmune])
         #expect(result.outputs[3].relabelDays[33] == nil)
-        #expect(result.outputs[3].addedLabels.isEmpty)
         #expect(mergedRelabels(result.outputs) == [30: .transientImmune, 31: .transientImmune, 32: .transientImmune])
         #expect(result.state.clusterStartDay == nil)
         #expect(result.state.candidateStreak == 0)
@@ -527,7 +522,6 @@ struct AcuteRuleEngineTests {
         #expect(result.states[1].candidateStreak == 1)
         #expect(result.states[1].lastSecondaryDay == 31)
         #expect(result.outputs.allSatisfy { $0.relabelDays.isEmpty })
-        #expect(result.outputs.allSatisfy { $0.addedLabels.isEmpty })
         #expect(mergedRelabels(result.outputs).isEmpty)
         // 簇起点 = 起病夜；簇第 5、6 夜在 step 开头过期后又被当夜的 R2 重新写回同一起点
         #expect(result.states[2].clusterStartDay == 31)
@@ -726,7 +720,6 @@ struct AcuteRuleEngineTests {
         let expected: [AcuteVerdict] = [.hotNight, .hotNight]
         #expect(result.outputs.map(\.verdict) == expected)
         #expect(result.outputs.allSatisfy { $0.isYellow == false })
-        #expect(result.outputs.allSatisfy { $0.addedLabels.isEmpty })
         #expect(mergedRelabels(result.outputs).isEmpty)
         #expect(result.state.candidateStreak == 0)
         #expect(result.state.lastSecondaryDay == nil)

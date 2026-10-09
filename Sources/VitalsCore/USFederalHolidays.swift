@@ -104,7 +104,7 @@ public enum USFederalHolidays {
 
     /// 某月最后一个星期 `weekday` 是几号。
     static func lastWeekday(_ weekday: Int, month: Int, year: Int) -> Int {
-        let last = daysInMonth(year: year, month: month)
+        let last = HolidayCalendar.daysInMonth(year: year, month: month)
         let lastWeekday = Self.weekday(year: year, month: month, day: last)
         return last - (lastWeekday - weekday + 7) % 7
     }
@@ -115,25 +115,17 @@ public enum USFederalHolidays {
         case saturday:
             return day > 1 ? (year, month, day - 1) : previousDay(year: year, month: month)
         case sunday:
-            return day < daysInMonth(year: year, month: month) ? (year, month, day + 1) : nextDay(year: year, month: month)
+            return day < HolidayCalendar.daysInMonth(year: year, month: month) ? (year, month, day + 1) : nextDay(year: year, month: month)
         default:
             return (year, month, day)
         }
     }
 
     private static func previousDay(year: Int, month: Int) -> (year: Int, month: Int, day: Int) {
-        month == 1 ? (year - 1, 12, 31) : (year, month - 1, daysInMonth(year: year, month: month - 1))
+        month == 1 ? (year - 1, 12, 31) : (year, month - 1, HolidayCalendar.daysInMonth(year: year, month: month - 1))
     }
 
     private static func nextDay(year: Int, month: Int) -> (year: Int, month: Int, day: Int) {
         month == 12 ? (year + 1, 1, 1) : (year, month + 1, 1)
-    }
-
-    static func daysInMonth(year: Int, month: Int) -> Int {
-        switch month {
-        case 2: (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 29 : 28
-        case 4, 6, 9, 11: 30
-        default: 31
-        }
     }
 }

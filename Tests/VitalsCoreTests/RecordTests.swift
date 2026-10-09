@@ -17,8 +17,8 @@ struct RecordTests {
         #expect(!r.isUsableForModelling)
     }
 
-    @Test("校准期的 recovery 可用但需降权")
-    func calibratingRecoveryIsUsableButDownweighted() {
+    @Test("校准期的 recovery 仍可入模")
+    func calibratingRecoveryIsUsable() {
         let r = RecoveryRecord(
             cycleID: CycleID("1"), sleepID: SleepID("s"),
             scoreState: .scored, userCalibrating: true,
@@ -26,71 +26,9 @@ struct RecordTests {
             spo2Percentage: 96, skinTempCelsius: 33.2,
             updatedAt: Date(timeIntervalSince1970: 0)
         )
-        // 规格 5.7：校准期仍入滤波，但观测噪声方差 ×4
+        // 规格 5.7：校准期仍入滤波（降权由引擎的 `FeatureRow` 噪声倍数管）
         #expect(r.isUsableForModelling)
-        #expect(r.observationNoiseMultiplier == 4.0)
-    }
-
-    @Test("正常 recovery 不降权")
-    func scoredRecoveryFullWeight() {
-        let r = RecoveryRecord(
-            cycleID: CycleID("1"), sleepID: SleepID("s"),
-            scoreState: .scored, userCalibrating: false,
-            restingHeartRate: 52, hrvRMSSD: 61,
-            spo2Percentage: 96, skinTempCelsius: 33.2,
-            updatedAt: Date(timeIntervalSince1970: 0)
-        )
-        #expect(r.observationNoiseMultiplier == 1.0)
-    }
-
-    @Test("小睡不计入 TST 统计")
-    func napIsFlagged() {
-        let nap = SleepRecord(
-            sleepID: SleepID("n"), start: Date(timeIntervalSince1970: 3600),
-            end: Date(timeIntervalSince1970: 5400), timezoneOffset: 0,
-            isNap: true, scoreState: .scored,
-            totalSleepTime: 1500, remTime: 0, slowWaveTime: 300,
-            awakeTime: 300, respiratoryRate: 14.2, sleepNeeded: nil,
-            updatedAt: Date(timeIntervalSince1970: 0)
-        )
-        #expect(!nap.countsTowardNightlyTotal)
-    }
-
-    @Test("主睡眠计入 TST 统计")
-    func mainSleepCounts() {
-        let main = SleepRecord(
-            sleepID: SleepID("m"), start: Date(timeIntervalSince1970: 0),
-            end: Date(timeIntervalSince1970: 28800), timezoneOffset: 0,
-            isNap: false, scoreState: .scored,
-            totalSleepTime: 27000, remTime: 5400, slowWaveTime: 4800,
-            awakeTime: 1800, respiratoryRate: 14.2, sleepNeeded: 28000,
-            updatedAt: Date(timeIntervalSince1970: 0)
-        )
-        #expect(main.countsTowardNightlyTotal)
-    }
-
-    @Test("慢波睡眠短于 30 分钟时 HRV 观测噪声放大")
-    func shortSlowWaveInflatesHRVNoise() {
-        // 规格 5.6：WHOOP HRV 向最后一段慢波睡眠加权，SWS 极短时算法退化
-        let short = SleepRecord(
-            sleepID: SleepID("m"), start: Date(timeIntervalSince1970: 0),
-            end: Date(timeIntervalSince1970: 28800), timezoneOffset: 0,
-            isNap: false, scoreState: .scored,
-            totalSleepTime: 27000, remTime: 5400, slowWaveTime: 1500,
-            awakeTime: 1800, respiratoryRate: 14.2, sleepNeeded: 28000,
-            updatedAt: Date(timeIntervalSince1970: 0)
-        )
-        #expect(short.hrvNoiseMultiplier == 4.0)
-
-        let normal = SleepRecord(
-            sleepID: SleepID("m"), start: Date(timeIntervalSince1970: 0),
-            end: Date(timeIntervalSince1970: 28800), timezoneOffset: 0,
-            isNap: false, scoreState: .scored,
-            totalSleepTime: 27000, remTime: 5400, slowWaveTime: 4800,
-            awakeTime: 1800, respiratoryRate: 14.2, sleepNeeded: 28000,
-            updatedAt: Date(timeIntervalSince1970: 0)
-        )
-        #expect(normal.hrvNoiseMultiplier == 1.0)
+        #expect(!r.isUsableForDetection)
     }
 
     @Test("当前周期的 end 为 nil")

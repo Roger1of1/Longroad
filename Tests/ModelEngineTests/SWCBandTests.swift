@@ -47,11 +47,6 @@ struct SWCBandTests {
         )
     }
 
-    /// 浮点近似相等(全局约束:`abs(a − b) <= tol`)。容差在每处断言旁说明。
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     /// 夹具 A(29 行):rows 0..<12 交替 m+δ / m−δ(6 对),rows 12..<28 = m,row 28 = 当夜 `today`。
     /// rows[0..<28] 的 28 个值:mean = m,sampleSD = √(12δ²/27) = 2δ/3。δ = 0.12 → 0.08;δ = 0.30 → 0.20。
     private func fixtureA(delta: Double, today: Double) -> [FeatureRow] {

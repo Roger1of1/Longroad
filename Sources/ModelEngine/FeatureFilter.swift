@@ -175,7 +175,7 @@ public enum FeatureFilter {
     ///   (a) 长期层（Task 12）读的就是 `FeatureFilterState.dlm`，「不进长期层」在滤波器层面只能落实为
     ///   「该夜不更新 DLM 的任何块」，置 nil 与 `.none` 掩码的 DLM 结果逐位相同（R-3-6：`.none` 与缺失同形）；
     ///   两者只差计数——置 nil 让该夜不计 `scoredNightCount`、`consecutiveMissing` 加一，这对规格 5.6 的
-    ///   前 14 夜经验均值与 ≥30/≥90 夜的重估/准入门槛是保守的一侧（免疫反应夜的 HRV/RHR 不是基线生理）。
+    ///   前 14 夜经验均值替换是保守的一侧（免疫反应夜的 HRV/RHR 不是基线生理）。
     ///   (b) R-8-4 让 R3 的回溯改标只进 `snapshot.relabels`、不回溯重跑 DLM，正向推进时 `relabels[t]` 在
     ///   第 t 天恒为 nil，所以 TRANSIENT_IMMUNE 只在非正向路径（带着旧 `relabels` 重跑某一天）才会到达
     ///   这里，线上几乎不触发，差异主要是理论上的。

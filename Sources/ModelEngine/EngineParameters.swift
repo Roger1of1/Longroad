@@ -28,10 +28,6 @@ public enum EngineParameters {
     public static let hardwareChangeProcessNoiseMultiplier: Double = 10
     /// 规格 5.7：×10 持续 14 天。
     public static let hardwareChangeDurationDays: Int = 14
-    /// 规格 5.6 / 15「观测噪声初值」：≥30 个 SCORED 夜后在线重估。
-    public static let observationNoiseReestimationNights: Int = 30
-    /// 规格 5.6：重估值 = 一阶差分方差的一半。
-    public static let observationNoiseReestimationDifferenceFactor: Double = 0.5
 
     // MARK: - 规格 5.1 / 5.3 / 5.6 特征模型
 

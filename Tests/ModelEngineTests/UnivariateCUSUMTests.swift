@@ -47,11 +47,6 @@ struct UnivariateCUSUMTests {
         }
     }
 
-    /// 浮点近似相等（全局约束：`abs(a − b) <= tol`）。容差在每处断言旁说明。
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     private func allApproximatelyEqual(_ a: [Double], _ b: [Double], tolerance: Double) -> Bool {
         a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) <= tolerance }
     }

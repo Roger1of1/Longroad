@@ -2,7 +2,7 @@ import Foundation
 
 /// 急性层规则集（规格 7.1）跨夜携带的全部状态。纯值类型，随 EngineSnapshot 序列化。
 ///
-/// 五个字段：契约原有四个，`lastSecondaryDay` 是 Task 8 契约修订 1 新增（起草期审查发现 1，待控制者录为 R-8-6）——
+/// 五个字段：契约原有四个，`lastSecondaryDay` 是 Task 8 契约修订 1 新增（起草期审查发现 1，裁定 R-8-6）——
 /// 规格 R2「RR_z ≥ 2 或皮温_z ≥ 2 至少 1 夜同向」要求在 streak 作用域内记住更早一夜的次要通道，
 /// 只看当夜会比规格弱。`AcuteRuleState()` 即初始状态。
 public struct AcuteRuleState: Sendable, Equatable, Codable {

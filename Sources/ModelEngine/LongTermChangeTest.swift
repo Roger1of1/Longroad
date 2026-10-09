@@ -16,11 +16,12 @@ public enum LongTermChangeTest {
     /// 用 trend block 的 slope 后验估计 56 天累计变化：Δ̂ = 56·β̂，Var = 56²·Var(β̂)。
     ///
     /// - Parameters:
-    ///   - key: 特征。只有长期层对象（vo2Max / walkingSpeed / sleepRHR / lnRMSSD，三张表齐全；lnRMSSD 自 2.11.0 起，R-F2）会被评估。
+    ///   - key: 特征。只有长期层对象（`EngineParameters.LongTerm.higherIsBetter` 非 nil 的六个：vo2Max、walkingSpeed、sleepRHR、
+    ///     lnRMSSD（2.11.0，R-F2）、walkingHeartRate、heartRateRecovery（2.18.0，Task 18））会被评估。
     ///   - state: 该特征 DLM 的当前后验。趋势块在首位时 `mean[1]` 是 β̂，`covariance[1·dim + 1]` 是 Var(β̂)。
     ///   - spec: 该特征的 DLM 规格。`blocks.first` 必须是 `.trend`，否则返回 nil。
     ///   - sampleCount56Days: 过去 56 天窗内该特征的有效观测数（由 Task 14 计算：`FeatureFilter.observationValue` 非 nil 的行数）。
-    ///     R-12-1：vo2Max 要求总数 ≥ 4，n_week = max(1, n/8)；walkingSpeed / sleepRHR / lnRMSSD 要求 n/8 ≥ 4，n_week = n/8。实数除。
+    ///     R-12-1：vo2Max 与 heartRateRecovery 要求总数 ≥ 4，n_week = max(1, n/8)；其余四个要求 n/8 ≥ 4，n_week = n/8。实数除。
     ///   - dayIndex: 当前周期序号，原样写进 `LongTermFinding.evaluatedAtDay`。
     ///   - credibleLevel: 可信区间水平。缺省为规格 7.2 的 0.90；引擎给 `trendFilterKeys` 传 `LongTermTrendSettings.credibleLevel`（R-F3）。
     ///   - magnitudeGate: 幅度门。缺省为规格 7.2 的 |Δ̂| > max(MDC95_week, MCID)；引擎给 `trendFilterKeys` 传设置里的门（R-F3）。
@@ -135,7 +136,7 @@ public enum LongTermChangeTest {
             guard exceedsMCID else { return nil }
         }
 
-        // 8. 方向：vo2Max / walkingSpeed / lnRMSSD 升高为好，sleepRHR 降低为好（规格 7.2「双向」；lnRMSSD 为 R-F2）。
+        // 8. 方向按 `EngineParameters.LongTerm.higherIsBetter`（规格 7.2「双向」）。
         //    CrI 不含 0 且 |Δ̂| > MCID > 0，所以 Δ̂ ≠ 0，不会有方向未定义的情形。
         let isImprovement = higherIsBetter ? cumulativeChange > 0 : cumulativeChange < 0
 

@@ -71,9 +71,8 @@ extension SceneConstants {
             "volleyball", "handball", "cricket", "rugby", "hockey", "lacrosse",
         ]
 
-        /// 裁定值，规格未给判定算法，只给了输入描述（规格 10.4「断续」定义）：调用方从 HealthKit 锻炼记录里数
-        /// 「≥3 分钟的静止段」，20 分钟窗内出现 ≥2 段才算断续；本包不做这个判断（不 import HealthKit），
-        /// 三个数字只留档供调用方对照，实际不实现判断逻辑在这个包里。
+        /// 裁定值，规格未给判定算法，只给了输入描述：规格 10.4「断续」的第二条（运动 20 分钟内出现 ≥ 2 段 ≥ 3 分钟的静止）
+        /// 第一版没实现——调用方（AppCore `SceneService.isIntermittent`）只认锻炼类型（`intermittentSports`）。三个数字只留档。
         public enum IntermittentDetection {
             /// 单段静止 ≥ 3 min 才计数。
             public static let stopMinimum: TimeInterval = 3 * 60

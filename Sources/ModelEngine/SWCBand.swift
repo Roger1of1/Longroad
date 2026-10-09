@@ -172,7 +172,7 @@ public enum SWCBand {
 
     /// 第 i 行有效夜的 ln rMSSD:检测器可用(已打分且非 `user_calibrating`,规格 5.7;阶段 3 Task 2 之前只看 isScored)、
     /// 有效标签(自带 ∪ 覆盖)与 `EngineParameters.SWC.excludedLabels` 无交集、观测非 nil;否则 nil。规格 5.5 末条。
-    /// TRAINING / LATE / WEEKEND / LUTEAL 不在排除之列。建立窗、60 日重算窗、7 日均值、Kiviniemi 三处都走这里,
+    /// TRAINING / LATE / WEEKEND / LUTEAL / CLOCK_SHIFT 不在排除之列。建立窗、每日重算窗、7 日均值、Kiviniemi 都走这里,
     /// 校准夜因此一律不进带的判定。下标 < 硬件更换下界 `floor`(阶段 4 Task 4;0 = 不设)的夜同样不可用。
     /// `sdnn`:没有 ln rMSSD 时退不退到 ln SDNN(带与 7 日均值退,Kiviniemi 不退;车道 I T38 第二部分)。
     private static func eligibleValue(

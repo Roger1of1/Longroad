@@ -257,9 +257,9 @@ public enum EngineRunner {
         if acuteStep.relabelDays.values.contains(.transientImmune) {
             snapshot.cusum.resetDetector()
         }
-        // 当夜有效标签 = row.labels ∪ addedLabels ∪ {EXOGENOUS | R1 判定夜（R-8-4）} ∪ {relabels[t]}（R-1-7 并集语义）。
+        // 当夜有效标签 = row.labels ∪ {EXOGENOUS | R1 判定夜（R-8-4）} ∪ {relabels[t]}（R-1-7 并集语义）。
         // 临时 EXOGENOUS 只进 todayRow，不写 snapshot.relabels（次夜 R1 确认才写）。
-        var temporaryLabels = acuteStep.addedLabels
+        var temporaryLabels: Set<ContextLabel> = []
         if acuteStep.verdict == .exogenousSingleNight {
             temporaryLabels.insert(.exogenous)
         }
@@ -610,7 +610,7 @@ public enum EngineRunner {
 
     /// 急性层未激活时的默认输出：无判定、无标签、阈值倍数 1、允许单独触发。
     private static let inactiveAcuteOutput = AcuteStepOutput(
-        verdict: .none, addedLabels: [], relabelDays: [:], thresholdMultiplier: 1, allowsStandaloneTrigger: true, isYellow: false
+        verdict: .none, relabelDays: [:], thresholdMultiplier: 1, allowsStandaloneTrigger: true, isYellow: false
     )
 
     /// 第 s 行叠加事后改标（`relabels[s]`）后的有效标签（任务书要求的 effectiveLabels）。
@@ -1044,7 +1044,7 @@ public enum EngineRunner {
         return pool
     }
 
-    /// `range` 内按天序拼接的**校准**残差：有效标签与 `calibrationExcludedLabels`（R0 标签 ∪ EXOGENOUS ∪ TRANSIENT_IMMUNE）
+    /// `range` 内按天序拼接的**校准**残差：有效标签与 `calibrationExcludedLabels`（R0 标签 ∪ EXOGENOUS ∪ TRANSIENT_IMMUNE ∪ FEELING_UNWELL）
     /// 无交集、检测器可用（非校准夜，规格 5.7）、且基线给出 RHR z 的夜（规格 7.1「校准在剔除 R0/R1 标记夜后的残差上做」）。
     /// 比运行时的喂入规则（`cusumExcludedLabels`，R-14-3）多剔除 R0 夜：校准描述的是无上下文扰动的夜间残差分布，
     /// R0 夜在运行时靠 ×1.5 阈值吸收。第 `today` 天用当夜有效标签 `todayLabels`（含临时 EXOGENOUS，尚未进 relabels）；

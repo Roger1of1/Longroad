@@ -406,7 +406,7 @@ struct ForecastPropertyTests {
             }
         }
         // 注：比习惯时刻早 1 h 起床（23:00–06:00）落在体温最低点附近，C ≈ 0.15，7 h 起床时 R ≈ 0.37 仍入雨约 30 分钟——
-        // 这是模型性质（早起撞上昼夜谷），不在「典型日」之内，记入 task-6-report。
+        // 这是模型性质（早起撞上昼夜谷），不在「典型日」之内。
         // 对照：欠觉日（5 h）起床即雨——雨留给欠觉的日子。
         #expect(GoldenDay.timeline(GoldenDay.inputs(lastNightHours: 5)).first?.weather == .rain)
     }
@@ -518,7 +518,8 @@ struct WeatherForecasterTests {
         let crossAt95 = GoldenDay.inputs(workoutEnd: now.addingTimeInterval(95 * 60), workoutIntensity: .longOrHard)
         #expect(WeatherForecaster.weather(at: now, previous: nil, inputs: crossAt95, s0: s0, parameters: p) == .clear)
         // 窗的栅格：90 min / 5 min → 19 个采样点，含端点。
-        #expect(WeatherForecaster.windowSamples(from: now, inputs: plain, s0: s0, parameters: p).count == 19)
+        let evaluator = TwoProcessModel.Evaluator(inputs: plain, s0: s0, parameters: p)
+        #expect(WeatherForecaster.windowSamples(from: now, evaluator: evaluator, parameters: p).count == 19)
     }
 
     @Test("timeline 只输出变化点且首点总输出")

@@ -13,10 +13,10 @@ public enum StateBlock: Sendable, Equatable, Codable {
     case regression(count: Int, discount: Double)
     /// 工作日/非工作日二值项，1 维。G = [1]，F = 当日指示值（0/1）。
     case indicator(discount: Double)
-    /// Fourier 周期项（旋转形式，ModelEngine 2.12.0 及以前）：harmonics 个 2×2 旋转块，第 j 个谐波转角 ω_j = 2πj/period（W&H 8.6）。
+    /// Fourier 周期项（旋转形式；生产用它，`MenstrualTuning.production` = `.legacy`）：harmonics 个 2×2 旋转块，第 j 个谐波转角 ω_j = 2πj/period（W&H 8.6）。
     /// G_j = [[cos ω_j, sin ω_j], [−sin ω_j, cos ω_j]]，F = 每谐波 [1, 0]。
     /// 相位由旋转承担（等价于 dayIndex 相位占位），`DLMObservation.phase` 只透传、不参与 F 的构造——与月经锚点无关（缺陷 12）。
-    /// 阶段 7 Task 12 起生产改用 `anchoredFourier`（`MenstrualTuning.fourierForm`）；这个 case 留给旧快照解码与 2.12.0 的对照（回放实验室）。
+    /// 阶段 7 Task 12 的锚定形式（`anchoredFourier`，`MenstrualTuning.fourierForm`）两次预注册都未采纳（裁定 R-P7-M12），只给回放实验室的 V 表与测试。
     case fourier(harmonics: Int, period: Double, discount: Double)
     /// 锚定的回归 Fourier 项（阶段 7 Task 12，裁定 R-P7-20；规格 5.1「周期项」）：harmonics 个 2 维回归块，G_j = I，
     /// F_j = [cos(jφ_t), sin(jφ_t)]，φ_t = `DLMObservation.phase`（周期模型给的锚定相位角，`CycleModel.phaseAngle`）。
