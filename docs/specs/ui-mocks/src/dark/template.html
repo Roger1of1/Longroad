@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Longroad Night Pages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Reddit+Mono:wght@300;400;500&family=Reenie+Beanie&display=swap">
+<style>
+/* Field Notebook (D-UI-9), extended: the same page at night, and Home on the days it can't say everything yet.
+   Light tokens are the approved ones, unchanged. Values the approved mock had inline are now named so night can redefine them. */
+:root{
+  --desk:#E3E6E1;
+  --paper:#F4F5F1;
+  --sheet:#FAFAF7;
+  --ink:#262C38;         /* 12.8:1 on paper */
+  --ink-2:#525B6C;       /* 6.2:1 */
+  --ink-3:#646C7E;       /* 4.8:1, stamps and meta only */
+  --pen:#34498A;         /* tappable, or marked by the app */
+  --rule:#CDD3DD;
+  --grid:rgba(111,127,166,.085);
+  --margin:#E2B396;
+  --fog:#E7EAEE;
+  --tape:rgba(212,183,136,.62);
+  --tape-grain:rgba(255,255,255,.10);
+  --wash-clear:#F2D6BE;
+  --wash-cloud:#C9CFE6;
+  --wash-rain:#8C9AC0;
+  --wash-band:#E2E7F0;
+  --hatch:rgba(111,127,166,.42);
+  --coral:#E8735C;
+  --bezel:#1B1F27;
+  /* named here, same values as the approved mock */
+  --mark-band:#C3CADA;
+  --hover:rgba(38,44,56,.05);
+  --pen-wash:rgba(52,73,138,.06);
+  --pen-wash-1:rgba(52,73,138,.035);
+  --pen-wash-2:rgba(52,73,138,.07);
+  --dashline:rgba(82,91,108,.32);
+  --dashline-2:rgba(82,91,108,.55);
+  --scrim:rgba(27,31,39,.30);
+  --sheet-lift:0 -1px 0 rgba(38,44,56,.06),0 -16px 36px -22px rgba(27,31,39,.45);
+  --scene-edge:0 0 0 1px rgba(38,44,56,.06),0 1px 2px rgba(38,44,56,.07);
+  --primary-hover:#1D222C;
+  --primary-ring:rgba(244,245,241,.26);
+  --tape-blend:multiply;
+  --margin-o:.85;
+  --hill-o:.4;
+  --sky-clear:linear-gradient(180deg,#E3E7ED 0%,var(--fog) 55%,#ECEDEB 100%);
+  --sky-rain:linear-gradient(180deg,#CED4E0 0%,#D9DEE7 58%,#E6E8EB 100%);
+  --sky-empty:var(--fog);
+
+  --f-text:"Alegreya Sans","Seravek","Gill Sans","Trebuchet MS",sans-serif;
+  --f-sc:"Alegreya Sans SC","Alegreya Sans","Seravek","Gill Sans",sans-serif;
+  --f-num:"Reddit Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  --f-hand:"Reenie Beanie","Bradley Hand","Segoe Print",cursive;
+  --gridbg:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  color-scheme:light;
+}
+/* ---------- night: the second token block (same names, night values) ---------- */
+.night{
+  --desk:#14171E;        /* the table at night */
+  --paper:#1D222D;       /* slate page, blue-gray, never black */
+  --sheet:#252B38;       /* a fresh page lifts by being lighter, not by shadow */
+  --ink:#E7E6DF;         /* chalk, 12.7:1 on paper */
+  --ink-2:#A9AEB8;       /* 7.2:1 on paper, 6.4:1 on sheet */
+  --ink-3:#9097A4;       /* 5.4:1 on paper, 4.8:1 on sheet */
+  --pen:#9FB0E2;         /* the pen, dimmed and lifted: 7.4:1 */
+  --rule:#3A4252;
+  --grid:rgba(159,176,226,.04);
+  --margin:#9C6C56;      /* apricot at dusk, 3.6:1 as a line */
+  --fog:#262C3C;
+  --tape:rgba(201,172,126,.28);
+  --tape-grain:rgba(255,255,255,.045);
+  --wash-clear:#5D4634;  /* amber dusk; chalk on it 7.0:1 */
+  --wash-cloud:#414868;  /* lavender at night; 7.1:1 */
+  --wash-rain:#58648A;   /* slate, the strongest wash, as in day; 4.7:1 */
+  --wash-band:#2D3445;
+  --hatch:rgba(159,176,226,.30);
+  --coral:#EC7B63;
+  --bezel:#1B1F27;
+  --mark-band:#4D576E;
+  --hover:rgba(231,230,223,.06);
+  --pen-wash:rgba(159,176,226,.10);
+  --pen-wash-1:rgba(159,176,226,.05);
+  --pen-wash-2:rgba(159,176,226,.12);
+  --dashline:rgba(169,174,184,.30);
+  --dashline-2:rgba(169,174,184,.50);
+  --scrim:rgba(6,8,12,.55);
+  --sheet-lift:0 -1px 0 rgba(231,230,223,.08);
+  --scene-edge:0 0 0 1px rgba(231,230,223,.06);
+  --primary-hover:#F3F2EC;
+  --primary-ring:rgba(29,34,45,.24);
+  --tape-blend:normal;
+  --margin-o:.8;
+  --hill-o:.62;
+  --sky-dusk:radial-gradient(150% 82% at 6% 100%,rgba(172,126,70,.78) 0%,rgba(124,94,58,.36) 36%,transparent 68%),linear-gradient(180deg,#1A2032 0%,#252A3E 46%,#3C3946 100%);
+  --sky-empty:var(--fog);
+  --dusk-ground:#181C27;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font-family:var(--f-text);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font:inherit;color:inherit}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{display:block;width:26px;height:26px;fill:currentColor;flex:none}
+
+/* ---------- presentation page ---------- */
+.wrap{max-width:1440px;margin:0 auto;padding-inline:max(16px,3.5vw)}
+.intro{display:grid;gap:12px;padding-block:48px 52px}
+.intro>*{max-width:820px}
+.kicker{margin:0;font:400 12.5px/1.4 var(--f-num);letter-spacing:.02em;color:var(--ink-2)}
+h1{margin:0;font:700 clamp(40px,6vw,66px)/.98 var(--f-sc);letter-spacing:.005em;color:var(--ink);text-wrap:balance}
+.concept{margin:0;font:400 clamp(18px,1.9vw,21px)/1.45 var(--f-text);color:var(--ink-2);max-width:60ch;text-wrap:pretty}
+.band{padding-block:52px 72px;background:var(--desk);color:var(--ink)}
+.band-head{display:grid;gap:8px;margin-bottom:34px;max-width:820px}
+.sec-h{margin:0;font:700 30px/1.05 var(--f-sc);letter-spacing:.01em;color:var(--ink)}
+.lede{margin:0;max-width:66ch;font:400 17px/1.5 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.stage{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:48px 40px;align-items:start}
+.mock{margin:0;display:grid;gap:14px;width:100%;max-width:410px;min-width:0;align-content:start}
+.mock figcaption{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font:500 15px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink)}
+.mock figcaption i{font:400 12px var(--f-num);font-style:normal;letter-spacing:0;color:var(--ink-3)}
+.mock figcaption span{font:400 12px var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.try{max-width:300px;min-width:0;display:grid;gap:16px;padding-top:38px;align-content:start}
+.try h2{margin:0;font:500 15px/1.2 var(--f-sc);letter-spacing:.07em}
+.try ol{margin:0;padding:0;list-style:none;display:grid;gap:14px;counter-reset:t}
+.try li{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:15.5px;line-height:1.45;color:var(--ink-2);counter-increment:t}
+.try li::before{content:counter(t);font:500 12px/1.9 var(--f-num);color:var(--pen)}
+.try b{color:var(--ink);font-weight:500}
+.ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.toggle{min-height:44px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--pen);border-radius:4px;background:transparent;color:var(--pen);cursor:pointer;font:500 15px/1 var(--f-text)}
+.toggle:hover{background:var(--pen-wash)}
+.toggle .ic{width:20px;height:20px}
+.ctl>span{font:400 14px/1.35 var(--f-text);color:var(--ink-2)}
+
+/* ---------- phone (as approved) ---------- */
+.phone-slot{position:relative;width:100%;max-width:410px;aspect-ratio:410/864}
+.phone{position:absolute;left:0;top:0;width:410px;height:864px;transform-origin:0 0;transform:scale(var(--k,1));border-radius:64px;background:var(--bezel);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.07),0 50px 80px -50px rgba(27,31,39,.55),0 2px 6px rgba(27,31,39,.18)}
+.night .phone{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.09),0 0 0 1px rgba(231,230,223,.05)}
+.screen{position:absolute;left:10px;top:10px;width:390px;height:844px;border-radius:54px;overflow:hidden;isolation:isolate;
+  background-color:var(--paper);background-image:var(--gridbg);background-size:15px 15px;background-position:0 7px;
+  font-family:var(--f-text);color:var(--ink)}
+.screen::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);opacity:var(--margin-o);pointer-events:none}
+.island{position:absolute;z-index:9;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#0D0F13}
+.status{position:absolute;z-index:9;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 28px 0 46px;font:600 16.5px/1 -apple-system,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink)}
+.status svg{display:block;fill:currentColor}
+.home{position:absolute;inset:0}
+
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.iconbtn:hover{background:var(--hover)}
+.hdr{position:absolute;top:54px;left:0;right:0;height:48px;display:flex;align-items:center}
+.hdr .iconbtn{margin-left:8px}
+.hdr .iconbtn .ic{width:24px;height:24px}
+.date{margin-left:20px;font:500 15px/1 var(--f-sc);letter-spacing:.06em;color:var(--ink-2)}
+.pencil{margin-left:auto;margin-right:22px;font:400 22px/1 var(--f-hand);color:var(--pen);transform:rotate(-4deg) translateY(2px)}
+
+.scene{position:absolute;margin:0;left:16px;right:16px;top:104px;height:270px;border-radius:2px;background:var(--sky-clear);box-shadow:var(--scene-edge)}
+.scene.sky-empty{background:var(--sky-empty)}
+.scene.sky-rain{background:var(--sky-rain)}
+.scene.sky-dusk{background:var(--sky-dusk)}
+.scene .dash{position:absolute;inset:10px;border:1px dashed var(--dashline);border-radius:1px}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--ink)}
+.scene .gr{fill:var(--dusk-ground);opacity:.92}
+.scene .hl{opacity:var(--hill-o)}
+.scene .wk{opacity:.78}
+.scene .wk.sketch{opacity:.38}
+.scene .head{opacity:.6}
+.scene .coral{fill:var(--coral)}
+.scene .rainfx line{stroke:var(--ink);stroke-width:.85;stroke-linecap:round;opacity:.2}
+.scene figcaption{position:absolute;left:24px;top:24px;display:grid;gap:4px}
+.scene figcaption b{font:500 13.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.scene figcaption span{font:400 10.5px/1 var(--f-num);color:var(--ink-2)}
+.tape{position:absolute;z-index:2;top:-12px;left:50%;width:112px;height:28px;margin-left:-56px;transform:rotate(-2.5deg);
+  background:var(--tape);background-image:repeating-linear-gradient(90deg,var(--tape-grain) 0 2px,transparent 2px 6px);mix-blend-mode:var(--tape-blend);
+  clip-path:polygon(2% 0,98% 0,100% 16%,97.6% 33%,100% 50%,97.2% 68%,99.6% 85%,98% 100%,2% 100%,0 86%,2.6% 67%,0 49%,2.3% 31%,0 14%)}
+
+.today{position:absolute;top:383px;left:0;right:16px;height:30px;display:flex;align-items:baseline}
+.mlab{flex:none;width:59px;padding-right:9px;text-align:right;font:500 11.5px/1 var(--f-sc);letter-spacing:.08em;color:var(--ink-3)}
+.today p{margin:0 0 0 13px;font:italic 400 19.5px/1.2 var(--f-text);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* status progress: the printed rule under the today line fills in, in pen */
+.today .prule{position:absolute;left:72px;right:0;top:34px;height:2px;background:linear-gradient(90deg,var(--pen) var(--p),transparent var(--p))}
+
+.entries{position:absolute;top:418px;left:0;right:0;margin:0;padding:0;list-style:none}
+.entry{position:relative;height:83px;display:grid;grid-template-columns:60px minmax(0,1fr) 34px;align-items:start}
+.entry::after,.entry:first-child::before{content:"";position:absolute;left:72px;right:16px;height:1px;background:var(--rule)}
+.entry::after{bottom:0}
+.entry:first-child::before{top:0}
+.entry:has(.hit:hover){background:var(--pen-wash-1)}
+.entry:has(.hit:active){background:var(--pen-wash-2)}
+.hit{position:absolute;inset:0;z-index:1;width:100%;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mi{grid-column:1;display:grid;justify-items:center;padding-top:30px;color:var(--ink)}
+.tx{grid-column:2;padding:13px 0 0 13px;min-width:0}
+.eb{display:flex;align-items:baseline;gap:9px;height:13px}
+.lab{font:500 12.5px/1 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+.stamp{font:400 10.5px/1 var(--f-num);color:var(--ink-3)}
+.ttl{margin-top:4px;font:500 17.5px/22px var(--f-text);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms{margin-top:4px;height:22px;display:grid;grid-template-columns:82px 56px minmax(0,1fr);align-items:center;column-gap:12px}
+.val{font:300 20px/1 var(--f-num);letter-spacing:-.01em;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.val small{margin-left:2px;font:400 11px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.val small+span{margin-left:5px}
+.cm{margin:0 -.2em}
+.mark{display:block;width:56px;height:12px;flex:none;overflow:visible}
+.ctx{font:400 14px/1 var(--f-text);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chev{grid-column:3;align-self:center;width:16px;height:16px;color:var(--ink-3);margin-left:4px}
+.m-base{stroke:var(--rule);stroke-width:1}
+.m-band{fill:var(--mark-band)}
+.m-ref{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:1.5 1.5}
+.m-dot{fill:var(--pen);stroke:var(--paper);stroke-width:1.5}
+.m-now{stroke:var(--ink);stroke-width:1.5}
+.m-solid{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.m-dash{stroke:var(--ink-3);stroke-width:1.5;stroke-dasharray:2.5 3}
+/* not-yet entry: same four parts and columns; the reading is an em dash, the mark a dashed baseline */
+.entry.is-pending .mi{color:var(--ink-3)}
+.entry.is-pending .ttl{color:var(--ink-2)}
+.val.none{color:var(--ink-3)}
+.entry.inked .tx,.entry.inked .mi{animation:ink .7s ease both}
+@keyframes ink{from{opacity:0}}
+.reveal{grid-column:1/span 2;justify-self:start;position:relative;z-index:2;height:44px;margin:-11px 0 -11px -4px;padding:0 6px 0 4px;display:inline-flex;align-items:center;gap:9px;border:0;border-radius:6px;background:transparent;cursor:pointer;font:500 12.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--pen)}
+.reveal:hover{background:var(--pen-wash)}
+.veil{display:block;width:46px;height:20px;border:1px dashed var(--dashline-2);border-radius:2px;
+  background:repeating-linear-gradient(135deg,var(--hatch) 0 1px,transparent 1px 5px)}
+
+.actions{position:absolute;top:762px;left:72px;right:16px;display:flex;align-items:center;gap:4px}
+.primary{height:50px;padding:0 20px 0 15px;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:4px;cursor:pointer;
+  background:var(--ink);color:var(--paper);font:500 17px/1 var(--f-text);letter-spacing:.005em;
+  box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 4px var(--primary-ring)}
+.primary:hover{background:var(--primary-hover)}
+.primary .ic{width:24px;height:24px}
+.secondary{height:50px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:6px;background:transparent;cursor:pointer;color:var(--pen);font:500 16px/1 var(--f-text)}
+.secondary:hover{background:var(--pen-wash)}
+.secondary .ic{width:22px;height:22px}
+.homebar{position:absolute;z-index:9;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink)}
+.island,.status,.homebar{pointer-events:none}
+
+/* ---------- detail sheet (as approved) ---------- */
+.scrim{position:absolute;inset:0;z-index:5;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .3s ease}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:84px;z-index:6;display:flex;flex-direction:column;border-radius:26px 26px 0 0;
+  background-color:var(--sheet);background-image:var(--gridbg);background-size:15px 15px;box-shadow:var(--sheet-lift);
+  transform:translateY(103%);transition:transform .44s cubic-bezier(.22,.9,.24,1);visibility:hidden}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:59px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);opacity:.5;pointer-events:none}
+.phone.is-open .scrim{opacity:1;pointer-events:auto}
+.phone.is-open .sheet{transform:none;visibility:visible}
+.phone.no-anim .sheet,.phone.no-anim .scrim{transition:none}
+.sheet-top{flex:none;position:relative;height:62px;display:grid;grid-template-columns:60px 1fr 54px;align-items:end;padding-bottom:6px}
+.grab{position:absolute;top:8px;left:50%;width:40px;height:6px;margin-left:-20px;fill:var(--ink-3);opacity:.75}
+.sheet-top .mi{padding:0 0 9px;align-self:end}
+.sheet-top .mi .ic{width:24px;height:24px}
+.sheet-top .eb{padding:0 0 13px 13px;height:auto}
+.sheet-top .close{justify-self:start}
+.sheet-top .close .ic{width:22px;height:22px}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 22px 72px 72px;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 64px),transparent);mask-image:linear-gradient(#000 calc(100% - 64px),transparent)}
+.sheet-body::-webkit-scrollbar{display:none}
+.s-title{margin:0 0 12px;font:500 27px/1.12 var(--f-text);letter-spacing:-.005em;text-wrap:balance}
+.lead{margin:0 0 18px;font:400 16.5px/1.45 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.fig{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:12px;padding-bottom:16px}
+.fig>div:first-child{display:contents}
+.fig .big{grid-column:1;grid-row:1}
+.fig .conf{grid-column:2;grid-row:1;align-self:end;margin-bottom:1px}
+.fig .fig-cap{grid-column:1/-1;grid-row:2;min-width:0}
+.big{font:300 54px/.86 var(--f-num);letter-spacing:-.03em;color:var(--ink);white-space:nowrap}
+.big small{margin-left:5px;font:400 14px/1 var(--f-num);letter-spacing:0;color:var(--ink-2)}
+.big small+span{margin-left:8px}
+.fig-cap{margin-top:10px;font:400 15px/1.3 var(--f-text);color:var(--ink-2)}
+.conf{flex:none;display:inline-flex;align-items:center;gap:7px;color:var(--pen);font:500 12.5px/1 var(--f-sc);letter-spacing:.07em;white-space:nowrap}
+.tally{width:15px;height:13px;display:block}
+.tally .on{fill:var(--pen)}
+.tally .off{fill:var(--pen);opacity:.22}
+.facts{margin:0;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule)}
+.facts>div{padding:11px 10px 12px 0;border-bottom:1px solid var(--rule);min-width:0}
+.facts>div+div{padding-left:12px;border-left:1px solid var(--rule)}
+.facts dt{font:500 11.5px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.facts dd{margin:5px 0 0;font:400 12px/1 var(--f-num);color:var(--ink-2);white-space:nowrap}
+.facts dd b{font:400 19px/1 var(--f-num);letter-spacing:-.02em;color:var(--ink);margin-right:3px}
+.facts dd b.none{color:var(--ink-3);font-weight:300}
+.facts dd>span{display:block;margin-top:6px;font:400 13px/1.25 var(--f-text);color:var(--ink-2);white-space:normal}
+.sec{margin-top:24px}
+.sec h3{margin:0 0 9px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:500 12.5px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+.sec h3 .h3n{font:400 10.5px/1 var(--f-num);letter-spacing:0;color:var(--ink-3)}
+.sec p{margin:0;font:400 15.5px/1.45 var(--f-text);color:var(--ink);text-wrap:pretty}
+.sec p.small,.sheet-body p.small{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--ink-2)}
+.chart{display:block;width:100%;height:auto;overflow:visible}
+.c-grid{stroke:var(--rule);stroke-width:1;stroke-dasharray:2 3}
+.c-axis{stroke:var(--ink-3);stroke-width:1}
+.c-ax{font:400 10px var(--f-num);fill:var(--ink-2)}
+.c-dot{fill:var(--ink-3);opacity:.45}
+.c-line{fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.c-end{fill:var(--pen);stroke:var(--sheet);stroke-width:2}
+.c-endl{font:500 12px var(--f-num);fill:var(--pen)}
+.c-note{fill:var(--pen)}
+.c-hand{font:400 19px var(--f-hand);fill:var(--pen)}
+.c-wait{fill:none;stroke:var(--pen);stroke-width:1.5;stroke-dasharray:2.4 2.2}
+.w-clear{fill:var(--wash-clear)}
+.w-cloud{fill:var(--wash-cloud)}
+.w-rain{fill:var(--wash-rain)}
+.c-seg{font:500 11.5px var(--f-sc);letter-spacing:.06em;fill:var(--ink)}
+.c-later{fill:var(--sheet);opacity:.5}
+.c-cut{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 2}
+.c-mark{stroke:var(--pen);stroke-width:1.5}
+.c-markl{font:500 11px var(--f-num);fill:var(--pen)}
+.c-now{font:400 10px var(--f-num);fill:var(--ink)}
+.c-area{fill:var(--wash-clear)}
+.c-proj{fill:none;stroke:var(--pen);stroke-width:1.5;stroke-dasharray:4 4;stroke-linecap:round}
+.c-ref{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 3}
+.legend{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px;font:400 13px/1.3 var(--f-text);color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:9px}
+.lg-band{background:repeating-linear-gradient(135deg,var(--hatch) 0 1px,var(--wash-band) 1px 4px)}
+.lg-line{height:2px!important;background:var(--ink)}
+.lg-dot{width:6px!important;height:6px!important;border-radius:50%;background:var(--ink-3);opacity:.6}
+.lg-proj{height:0!important;border-top:1.5px dashed var(--pen)}
+.lg-area{background:var(--wash-clear)}
+.lg-wait{width:0!important;height:12px!important;border-left:1.5px dashed var(--pen)}
+.tiers{margin:0 0 18px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.tier{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 7px;text-align:center}
+.tier .tg{width:36px;height:22px;fill:var(--ink-3);margin-bottom:3px}
+.tier b{font:500 14px/1.15 var(--f-text);color:var(--ink-2)}
+.tier span{font:400 12.5px/1.15 var(--f-text);color:var(--ink-2)}
+.tier.cur .tg{fill:var(--ink)}
+.tier.cur b{color:var(--ink)}
+.tier .ring{position:absolute;left:-3px;top:-2px;width:calc(100% + 6px);height:calc(100% + 4px);fill:var(--pen);pointer-events:none}
+.src{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;border-bottom:1px solid var(--rule)}
+.src:first-of-type{border-top:1px solid var(--rule)}
+.src>div{min-width:0;display:grid;gap:2px;padding:8px 0}
+.src b{font:500 15px/1.2 var(--f-text)}
+.src>div span{font:400 13px/1.3 var(--f-text);color:var(--ink-2)}
+.link{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:2px;padding:0 0 0 8px;border:0;background:transparent;cursor:pointer;color:var(--pen);font:500 14px/1 var(--f-text)}
+.link .ic{width:14px;height:14px}
+.bars{display:grid;gap:4px}
+.bar-row{display:grid;grid-template-columns:112px minmax(0,1fr) 36px;align-items:center;gap:10px;min-height:28px;font:400 13.5px/1.2 var(--f-text);color:var(--ink)}
+.bar-row b{font:400 13px/1 var(--f-num);text-align:right}
+.track{position:relative;height:8px;background:var(--wash-band)}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--pen)}
+.bar-row.base .fill{background:repeating-linear-gradient(135deg,var(--ink-3) 0 1px,transparent 1px 4px)}
+.bar-row.base{color:var(--ink-2)}
+.contrib{margin:0;padding:0;list-style:none}
+.contrib li{display:grid;grid-template-columns:minmax(0,1fr) 54px 82px;align-items:center;gap:8px;min-height:48px;border-bottom:1px solid var(--rule)}
+.contrib li:first-child{border-top:1px solid var(--rule)}
+.cn{font:400 15px/1.2 var(--f-text);min-width:0}
+.cn small{display:block;font-size:12.5px;color:var(--ink-2)}
+.screen sub{font-size:.72em;line-height:0;vertical-align:-.28em}
+.cv{font:400 15px/1 var(--f-num);text-align:right;white-space:nowrap}
+.cv small{font-size:10.5px;color:var(--ink-2);margin-left:3px}
+.ce{justify-self:end;font:500 12px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.ce.helps{color:var(--pen)}
+.ce.off{color:var(--ink-3)}
+.veilbox{display:flex;align-items:center;gap:14px;padding:4px 0 16px}
+.veilbox .veil{width:92px;height:46px}
+.veilbox div{display:grid;gap:2px;flex:1;min-width:0}
+.veilbox b{font:500 15px/1.2 var(--f-text)}
+.veilbox span{font:400 13px/1.3 var(--f-text);color:var(--ink-2)}
+.pill{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--pen);border-radius:4px;background:transparent;color:var(--pen);cursor:pointer;font:500 15px/1 var(--f-text)}
+.pill:hover{background:var(--pen-wash)}
+.chart-veil{height:136px;display:grid;place-items:center;border:1px dashed var(--dashline-2);border-radius:2px;background:repeating-linear-gradient(135deg,var(--hatch) 0 1px,transparent 1px 6px);font:500 12px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.chart-veil span{background:var(--sheet);padding:6px 10px}
+.hide-again{margin-top:6px;min-height:44px;padding:0;border:0;background:none;cursor:pointer;color:var(--pen);font:500 14px/1 var(--f-text)}
+
+/* ---------- new: not yet, inside a page ---------- */
+/* dashed means "not drawn yet"; hatching keeps meaning usual range or hidden */
+.chart-wait{height:112px;display:grid;place-items:center;border:1px dashed var(--dashline-2);border-radius:2px;font:500 12px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+/* checklist: ruled rows, the tick or open ring inked in the margin column */
+.checks{margin:0;padding:0;list-style:none}
+.checks li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;min-height:56px;padding:7px 0;border-bottom:1px solid var(--rule)}
+.checks li:first-child{border-top:1px solid var(--rule)}
+.checks .ck{position:absolute;left:-55px;top:50%;margin-top:-12px;width:24px;height:24px}
+.checks li.done .ck{color:var(--pen)}
+.checks li.wait .ck{color:var(--ink-3)}
+.checks b{display:block;font:500 15px/1.2 var(--f-text)}
+.checks div span{display:block;margin-top:2px;font:400 13px/1.3 var(--f-text);color:var(--ink-2)}
+.checks li.wait .cv{color:var(--ink)}
+.checks .cv em{display:block;margin-top:5px;font:400 12px/1 var(--f-text);font-style:normal;color:var(--pen);text-align:right}
+/* what comes when: ruled rows; the next one gets the app's pen dot in the margin */
+.when{margin:0;padding:0;list-style:none}
+.when li{position:relative;padding:11px 0 12px;border-bottom:1px solid var(--rule)}
+.when li:first-child{border-top:1px solid var(--rule)}
+.when b{display:block;font:500 12.5px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+.when p{margin:4px 0 0;font:400 15px/1.4 var(--f-text);color:var(--ink)}
+.when li.next b{color:var(--pen)}
+.when li.next::before{content:"";position:absolute;left:-46px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--pen)}
+.fine{margin-top:22px!important}
+
+.screen button:focus-visible,.toggle:focus-visible{outline:2px solid var(--pen);outline-offset:-2px}
+.hit:focus-visible{outline-offset:-4px!important}
+
+/* ---------- extension notes ---------- */
+.notes{padding-block:64px 96px;display:grid;gap:28px}
+.notes>*{max-width:980px}
+.ext{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:16px}
+.ext li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;font-size:17px;line-height:1.55;color:var(--ink-2)}
+.ext li svg{width:20px;height:6px;margin-top:12px;fill:var(--ink-2)}
+.ext li b{color:var(--ink);font-weight:700}
+.ext code,.tok code{font:400 13.5px/1 var(--f-num);color:var(--ink)}
+.sub-h{margin:18px 0 0;font:500 15px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink)}
+.tok{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.tok li{display:grid;grid-template-columns:130px 172px 172px minmax(0,1fr);gap:12px;align-items:center;min-height:44px;padding:6px 0;border-bottom:1px solid var(--rule);font:400 14.5px/1.35 var(--f-text);color:var(--ink-2)}
+.tok li.h{min-height:32px;font:500 12px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.tok .sw{display:inline-flex;align-items:center;gap:8px;font:400 12.5px/1 var(--f-num);color:var(--ink)}
+.tok-more{margin:14px 0 0;max-width:980px;font:400 14.5px/1.75 var(--f-text);color:var(--ink-2)}
+.tok-more code{font:400 12.5px/1 var(--f-num);color:var(--ink);white-space:nowrap}
+.tok .sw i{display:inline-block;width:22px;height:16px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(38,44,56,.18)}
+.icon-pair{display:flex;flex-wrap:wrap;gap:0}
+.icon-pair>div{flex:1 1 300px;min-width:0;display:flex;gap:28px;align-items:flex-start;padding:22px 24px;
+  background-color:var(--paper);background-image:var(--gridbg);background-size:15px 15px;color:var(--ink)}
+.icon-pair figure{margin:0;display:grid;gap:6px;justify-items:start}
+.icon-pair .ic-l{width:72px;height:72px;fill:currentColor;margin-left:-4px}
+.icon-pair .nm{display:flex;align-items:center;gap:8px;font:400 12px var(--f-num)}
+.icon-pair .nm .ic{width:24px;height:24px}
+.icon-pair figcaption{font:400 14px/1.35 var(--f-text);color:var(--ink-2);max-width:20ch}
+
+@media (max-width:760px){
+  .intro{padding-block:32px 36px}
+  .try{padding-top:0;max-width:none}
+  .band{padding-block:36px 52px}
+  .notes{padding-block:44px 64px}
+  .ext li{font-size:16px}
+  .tok li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px}
+  .tok li>:first-child,.tok li>:last-child{grid-column:1/-1}
+  .tok li.h{display:none}
+  .tok li>span.sw:nth-of-type(1)::before,.tok li>span.sw:nth-of-type(2)::before{width:38px;font:500 11px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+  .tok li>span.sw:nth-of-type(1)::before{content:"Day"}
+  .tok li>span.sw:nth-of-type(2)::before{content:"Night"}
+}
+@media (prefers-reduced-motion:reduce){
+  .sheet,.scrim{transition:none}
+  .entry.inked .tx,.entry.inked .mi{animation:none}
+}
+</style>
+</head>
+<body>
+<!--SPRITE-->
+<header class="wrap intro">
+  <p class="kicker">Longroad · in-app Home · extends Field Notebook <span style="white-space:nowrap">(D-UI-9)</span></p>
+  <h1>Night Pages &amp; Home States</h1>
+  <p class="concept">The same notebook after dark: slate paper, chalk ink, a dimmer pen, and a painting redrawn at dusk. Then Home on the days it can’t say everything yet. Each entry stays where it is and says in plain words what it’s waiting for.</p>
+</header>
+
+<section class="band night" aria-labelledby="night-h">
+  <div class="wrap">
+    <div class="band-head">
+      <h2 class="sec-h" id="night-h">At night</h2>
+      <p class="lede">Dark mode, with the same example data as the approved light Home so the two can be laid side by side. Nothing is inverted. The page is slate, the ink is chalk, and the pen is lifted just enough to stay the pen.</p>
+    </div>
+    <div class="stage">
+      <figure class="mock">
+        <figcaption>Home, dark <span>tap any entry</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p1"><div class="screen"></div></div></div>
+      </figure>
+      <figure class="mock">
+        <figcaption>Slope page, dark <span>detail sheet</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p2"><div class="screen"></div></div></div>
+      </figure>
+      <figure class="mock">
+        <figcaption>Weather page, dark <span>detail sheet</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p3"><div class="screen"></div></div></div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="day-h">
+  <div class="wrap">
+    <div class="band-head">
+      <h2 class="sec-h" id="day-h">Home states</h2>
+      <p class="lede">Light mode. Four days that aren’t the usual one. The scene placeholder shows which part of the painting is still a sketch, and every entry can be opened to see what it’s waiting for.</p>
+    </div>
+    <div class="stage">
+      <figure class="mock">
+        <figcaption>First run <span>tonight, history importing</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p4"><div class="screen"></div></div></div>
+      </figure>
+      <figure class="mock">
+        <figcaption>Body age calibrating <span>figure still a sketch</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p5"><div class="screen"></div></div></div>
+      </figure>
+      <figure class="mock">
+        <figcaption>Steep and rain <span>a Recover day</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p6"><div class="screen"></div></div></div>
+      </figure>
+      <figure class="mock">
+        <figcaption>Apple Watch only <span id="p7-cap">before the watch syncs</span></figcaption>
+        <div class="phone-slot"><div class="phone" id="p7"><div class="screen"></div></div></div>
+        <div class="ctl"><button class="toggle" type="button" id="p7-toggle" aria-pressed="false">__CHECKICON__<span class="tl">Let the watch sync</span></button><span>Mock control, not part of the app.</span></div>
+      </figure>
+      <aside class="try">
+        <h2>Try it</h2>
+        <ol>
+          <li><span><b>Tap any entry,</b> the not-yet ones too. Each opens a page that says what it’s waiting for, in the same layout as a full reading.</span></li>
+          <li><span><b>Body age calibrating:</b> open Body age to see the four checks, ticked in the margin.</span></li>
+          <li><span><b>Apple Watch only:</b> press “Let the watch sync”. The entries ink in where they stand, and nothing on this phone names WHOOP.</span></li>
+          <li><span><b>Steep and rain:</b> open Slope and Weather for the Recover day’s pages.</span></li>
+          <li><span>All numbers are example data.</span></li>
+        </ol>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="wrap notes" aria-labelledby="notes-h">
+  <h2 class="sec-h" id="notes-h">How this extends the system</h2>
+  <ul class="ext">
+    <li>__DASH__<span><b>A second token block, <code>.night</code>.</b> The same token names with night values, listed below. In the app it is the dark appearance of <code>:root</code>; on this page it is scoped to <code>.night</code> so day and night can sit side by side. Sheets lift by being one step lighter, never by shadow. The washes keep their hues (amber dusk, lavender, slate) and rain stays the strongest of the three, as it is by day. The margin rule is a dimmed apricot, visible at 3.6:1 without shouting. Tape is laid on flat instead of multiplied. Values the approved mock had written inline (the micro-mark band, hover and press washes, dashed outlines, the scrim, the sheet’s lift, the scene sky) are now named tokens with their approved light values, so night can redefine them.</span></li>
+    <li>__DASH__<span><b>Dusk placeholder.</b> In dark mode the painting is redrawn, not dimmed (spec 10.8): gray-blue sky into a dark-gold glow at the horizon, the hill as a silhouette, coral still only on the person.</span></li>
+    <li>__DASH__<span><b>Not-yet entry.</b> Same four parts and the same three columns. The value is an em dash in Reddit Mono, the micro-mark is a dashed baseline (the dashed slope in miniature), and the context says what it’s waiting for. The margin icon and the sentence drop to secondary ink. It never shows yesterday’s number as today’s.</span></li>
+    <li>__DASH__<span><b>Status sentence in the today line.</b> System states (“Waiting on sleep data”, “Getting your history from WHOOP”) take the slot where the day’s one sentence goes. When there is progress to show, the printed rule under the line fills in with pen.</span></li>
+    <li>__DASH__<span><b>Sketch marks for the scene placeholder.</b> Dashed hill means no slope yet, blank sky means no forecast, and a faded walker with an open head ring (no coral) means the figure is still a sketch. These follow the code’s flags: dashedGround, emptySky, figureSketch. A steep hill and faint rain streaks mark the hard day.</span></li>
+    <li>__DASH__<span><b>Checklist with ticks in the margin.</b> Ruled rows, each with a printed count. The tick (pen, because the app made it) or the open dashed ring is inked in the margin column, like ticking off a list. Used for body-age calibration, one row per gate.</span></li>
+    <li>__DASH__<span><b>Two small chart and entry marks.</b> A steps micro-mark (four short rules: solid for done, dashed for still to come, the same grammar as the road mark), and a waiting chart end (today’s column as a dashed pen rule, with no point drawn until the night is in, so nothing stands in for today’s value). Dashed always means not yet, so “No age line yet” is a dashed frame. Hatching keeps its two meanings, usual range or hidden.</span></li>
+    <li>__DASH__<span><b>“What comes when”.</b> The onboarding timeline, set as ruled rows with small-caps labels. The next step gets the app’s pen dot in the margin.</span></li>
+    <li>__DASH__<span><b>Two icons, <code>check</code> and <code>pending</code>,</b> made with the same pen model in a copy of the tools (<code>nb-dark/strokes.py</code>). Every weather icon is itself a forecast, so a weather entry with no forecast takes <code>pending</code> in the margin instead of a sun. The copy also draws the dashed hill, the steep hill, the dusk ground, the head ring and a second pencil arrow.</span></li>
+  </ul>
+
+  <h3 class="sub-h">Night tokens</h3>
+  <ul class="tok" aria-label="Night token values">__TOKENS__</ul>
+  <p class="tok-more">Also redefined at night, same names: <code>--fog #262C3C</code>, <code>--hover</code> chalk at 6%, <code>--pen-wash</code>, <code>-1</code>, <code>-2</code> pen at 10, 5 and 12%, <code>--dashline</code> and <code>-2</code> #A9AEB8 at 30 and 50%, <code>--scrim</code> #06080C at 55%, <code>--sheet-lift</code> a chalk hairline at 8% with no shadow, <code>--scene-edge</code> a chalk hairline at 6%, <code>--primary-hover #F3F2EC</code>, <code>--primary-ring</code> #1D222D at 24%, <code>--tape-blend normal</code>, <code>--tape-grain</code> white at 4.5%, <code>--margin-o .8</code>, <code>--hill-o .62</code>, and for the scene placeholder only <code>--sky-dusk</code> and <code>--dusk-ground #181C27</code>.</p>
+
+  <h3 class="sub-h">New icons</h3>
+  <div class="icon-pair">
+    <div><figure><svg class="ic ic-l" viewBox="0 0 32 32" role="img" aria-label="Check icon"><use href="#i-check"></use></svg><div class="nm"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-check"></use></svg>check</div><figcaption>Done. Inked in the margin, in pen.</figcaption></figure>
+      <figure><svg class="ic ic-l" viewBox="0 0 32 32" role="img" aria-label="Pending icon"><use href="#i-pending"></use></svg><div class="nm"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-pending"></use></svg>pending</div><figcaption>Not yet. A ring left in four dashes.</figcaption></figure></div>
+    <div class="night"><figure><svg class="ic ic-l" viewBox="0 0 32 32" role="img" aria-label="Check icon on the night page"><use href="#i-check"></use></svg><div class="nm"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-check"></use></svg>check</div><figcaption>The same strokes in chalk.</figcaption></figure>
+      <figure><svg class="ic ic-l" viewBox="0 0 32 32" role="img" aria-label="Pending icon on the night page"><use href="#i-pending"></use></svg><div class="nm"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-pending"></use></svg>pending</div><figcaption>No new weight for night.</figcaption></figure></div>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var ARROW = '__ARROW__', ARROW_LOW = '__ARROWLOW__', LINES = __LINES__;
+  var uid = 0;
+  var f1 = function (n) { return Math.round(n * 10) / 10; };
+  function ic(n, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><use href="#i-' + n + '"></use></svg>'; }
+  function lineY(kind, x) {
+    var a = LINES[kind], i = Math.max(0, Math.min(a.length - 2, Math.floor((x + 6) / 2))), p = a[i], q = a[i + 1];
+    return p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]);
+  }
+  function kern(t) { return t.indexOf(',') < 0 ? t : t.replace(',', '<tspan dx="-2.4">,</tspan><tspan dx="-2.4">') + '</tspan>'; }
+
+  /* ---------- micro marks ---------- */
+  function markRange(d0, d1, lo, hi, v, ref) {
+    var x = function (t) { return f1(3 + (t - d0) / (d1 - d0) * 50); };
+    var s = '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true">';
+    s += '<line x1="1" y1="6" x2="55" y2="6" class="m-base"/>';
+    s += '<rect x="' + x(lo) + '" y="3.5" width="' + f1(x(hi) - x(lo)) + '" height="5" class="m-band"/>';
+    if (ref != null) s += '<line x1="' + x(ref) + '" y1="0.5" x2="' + x(ref) + '" y2="11.5" class="m-ref"/>';
+    return s + '<circle cx="' + x(v) + '" cy="6" r="3.2" class="m-dot"/></svg>';
+  }
+  function markStrip(segs) {
+    var tot = 0, x = 0, s = '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true">';
+    segs.forEach(function (g) { tot += g[0]; });
+    segs.forEach(function (g) { var w = g[0] / tot * 56; s += '<rect x="' + f1(x) + '" y="3" width="' + f1(w) + '" height="6" class="w-' + g[1] + '"/>'; x += w; });
+    return s + '<line x1="0.75" y1="0.5" x2="0.75" y2="11.5" class="m-now"/></svg>';
+  }
+  function markRoad(fr) {
+    var p = f1(1 + fr * 54.4);
+    return '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><line x1="1" y1="6" x2="' + p + '" y2="6" class="m-solid"/><line x1="' + f1(p + 3.8) + '" y1="6" x2="55" y2="6" class="m-dash"/><circle cx="' + p + '" cy="6" r="3.2" class="m-dot"/></svg>';
+  }
+  function markPending() { return '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><line x1="1" y1="6" x2="55" y2="6" class="m-dash"/></svg>'; }
+  function markSteps(done, n) {
+    var g = 4, w = (56 - g * (n - 1)) / n, s = '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true">';
+    for (var i = 0; i < n; i++) s += '<line x1="' + f1(i * (w + g) + 1) + '" y1="6" x2="' + f1(i * (w + g) + w - 1) + '" y2="6" class="' + (i < done ? 'm-solid' : 'm-dash') + '"/>';
+    return s + '</svg>';
+  }
+
+  /* ---------- Home ---------- */
+  function bodyParts(st) {
+    return st.bodyShown
+      ? { title: '3 yrs younger than 40', ms: '<span class="val">37<small>yrs</small></span>' + markRange(30, 46, 35, 39, 37, 40) + '<span class="ctx">range 35–39</span>' }
+      : { title: 'Hidden for privacy', ms: '<button class="reveal" type="button" data-act="reveal" aria-label="Show body age"><span class="veil" aria-hidden="true"></span>Tap to show</button><span class="ctx">updates Mondays</span>' };
+  }
+  function entryHTML(e, st, inked) {
+    var title = e.title, ms;
+    if (e.hidden) { var b = bodyParts(st); title = b.title; ms = b.ms; }
+    else ms = '<span class="val' + (e.pending ? ' none' : '') + '">' + (e.pending ? '—' : e.val) + '</span>' + (e.pending ? markPending() : e.mark) + '<span class="ctx">' + e.ctx + '</span>';
+    return '<li class="entry' + (e.pending ? ' is-pending' : '') + (inked ? ' inked' : '') + '" data-key="' + e.key + '">' +
+      '<button class="hit" type="button" data-act="open" data-key="' + e.key + '" aria-label="' + e.label + ', ' + (e.pending ? 'not yet: ' : '') + title + '. Open details"></button>' +
+      '<span class="mi">' + ic(e.icon) + '</span>' +
+      '<div class="tx"><div class="eb"><span class="lab">' + e.label + '</span><span class="stamp">' + e.stamp + '</span></div>' +
+      '<div class="ttl">' + title + '</div><div class="ms">' + ms + '</div></div>' + ic('chevron', 'chev') + '</li>';
+  }
+  function entriesHTML(c, st, inked) { return c.entries.map(function (e) { return entryHTML(e, st, inked && inked[e.key]); }).join(''); }
+
+  function rainFx(kind) {
+    var s = '<g class="rainfx">', seed = 11;
+    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (var i = 0; i < 46; i++) {
+      var x = 8 + rnd() * 344, y = 30 + rnd() * 210;
+      if (y > lineY(kind, x) - 16 || (x < 190 && y < 58)) continue;
+      s += '<line x1="' + f1(x) + '" y1="' + f1(y) + '" x2="' + f1(x - 2.4) + '" y2="' + f1(y + 8) + '"/>';
+    }
+    return s + '</g>';
+  }
+  function sceneHTML(sc, night) {
+    var sky = night && sc.sky === 'clear' ? 'dusk' : sc.sky;
+    var hill = sc.hill === 'dash' ? 'hill-dash' : sc.hill === 'steep' ? 'hill-steep' : 'hill';
+    var kind = sc.hill === 'steep' ? 'steep' : 'gentle';
+    var wy = f1(lineY(kind, sc.x) - 1.8);
+    var s = '<figure class="scene sky-' + sky + '" aria-label="Placeholder for the hand-painted scene: ' + sc.aria + '">' +
+      '<span class="tape" aria-hidden="true"></span><span class="dash" aria-hidden="true"></span>' +
+      '<svg viewBox="0 0 358 288" preserveAspectRatio="xMidYMax slice" aria-hidden="true">';
+    if (sky === 'dusk') s += '<use class="gr" href="#x-hill-ground"></use>';
+    if (sky === 'rain') s += rainFx(kind);
+    s += '<use class="hl" href="#x-' + hill + '"></use>';
+    s += '<g transform="translate(' + sc.x + ' ' + wy + ') scale(1.3)"><use class="wk' + (sc.sketch ? ' sketch' : '') + '" href="#x-walker"></use>' +
+      (sc.sketch ? '<use class="head" href="#x-head-ring" transform="translate(0.3 -10.2)"></use>' : '<circle cx="0.3" cy="-10.2" r="1.7" class="coral"></circle>') + '</g></svg>' +
+      '<figcaption><b>Hand-painted scene</b><span>' + sc.cap + '</span></figcaption>' + '</figure>';
+    return s;
+  }
+__SYSLINE__
+  function homeHTML(c, st, inked) {
+    return '<div class="island" aria-hidden="true"></div>' +
+      '<div class="status" aria-hidden="true"><span>' + c.time + '</span>' + SYS + '</div>' +
+      '<div class="home">' +
+        '<div class="hdr"><button class="iconbtn" type="button" aria-label="Settings">' + ic('settings') + '</button>' +
+          '<span class="date">' + c.date + '</span><span class="pencil">example data</span></div>' +
+        sceneHTML(c.scene, c.night) +
+        '<div class="today"><span class="mlab">' + (c.today.label || 'today') + '</span><p>' + c.today.text + '</p>' + (c.today.progress ? '<span class="prule" aria-hidden="true" style="--p:' + c.today.progress[0] + '%"></span><span class="vh">' + c.today.progress[1] + '</span>' : '') + '</div>' +
+        '<ul class="entries">' + entriesHTML(c, st, inked) + '</ul>' +
+        '<div class="actions"><button class="primary" type="button">' + ic('focus') + 'Start focus</button>' +
+          '<button class="secondary" type="button">' + ic('check-in') + 'How do you feel?</button></div>' +
+      '</div>' +
+      '<div class="scrim" data-act="close"></div>' +
+      '<section class="sheet" role="dialog" aria-modal="true" aria-hidden="true"></section>' +
+      '<div class="homebar" aria-hidden="true"></div>';
+  }
+
+  /* ---------- sheet pieces ---------- */
+  function tally(n) {
+    var s = '<svg class="tally" viewBox="0 0 14 12" aria-hidden="true">';
+    for (var i = 0; i < 3; i++) s += '<rect x="' + (1 + i * 4.6) + '" y="1" width="1.7" height="10" rx=".85" class="' + (i < n ? 'on' : 'off') + '"/>';
+    return s + '</svg>';
+  }
+  function conf(level) { return level ? '<span class="conf">' + tally({ High: 3, Medium: 2, Low: 1 }[level]) + level + ' confidence</span>' : ''; }
+  function top(label, stamp, icon) {
+    return '<div class="sheet-top"><svg class="grab" viewBox="0 0 40 6" aria-hidden="true"><use href="#x-grabber"></use></svg>' +
+      '<span class="mi">' + ic(icon) + '</span>' +
+      '<div class="eb"><span class="lab">' + label + '</span><span class="stamp">' + stamp + '</span></div>' +
+      '<button class="iconbtn close" type="button" data-act="close" aria-label="Close">' + ic('close') + '</button></div>';
+  }
+  function src(r) {
+    return '<div class="src"><div><b>' + r[0] + '</b><span>' + r[1] + '</span></div>' +
+      (r[2] ? '<button class="link" type="button">' + r[2] + ic('chevron') + '</button>' : '') + '</div>';
+  }
+  function sources(list) { return '<section class="sec"><h3>Data source</h3>' + list.map(src).join('') + '</section>'; }
+  function facts(list) { return '<dl class="facts">' + list.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>'; }
+  function sec(h, body, n) { return '<section class="sec"><h3>' + (n ? '<span>' + h + '</span><span class="h3n">' + n + '</span>' : h) + '</h3>' + body + '</section>'; }
+  function hatch(u) {
+    return '<defs><pattern id="h' + u + '" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--wash-band)"/><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--hatch);stroke-width:1"/></pattern></defs>';
+  }
+  function smooth(p) {
+    var d = 'M' + f1(p[0][0]) + ' ' + f1(p[0][1]);
+    for (var i = 0; i < p.length - 1; i++) {
+      var p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+      d += 'C' + f1(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + f1(p1[1] + (p2[1] - p0[1]) / 6) + ' ' +
+        f1(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + f1(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + f1(p2[0]) + ' ' + f1(p2[1]);
+    }
+    return d;
+  }
+  var HOW_SLOPE = '<p>We compare your last 7 nights of HRV with your own past 4 weeks. The slope only changes after a clear, lasting shift, so it won’t flip day to day.</p>';
+  var HOW_WEATHER = '<p>Built from how long you’ve been awake, last night’s sleep, your body clock’s afternoon dip, recent exercise and sleep debt. It’s tuned to your own focus ratings.</p>';
+  var HIT = '<div class="bars"><div class="bar-row"><span>This forecast</span><span class="track"><span class="fill" style="width:72%"></span></span><b>72%</b></div>' +
+    '<div class="bar-row base"><span>Always “cloudy”</span><span class="track"><span class="fill" style="width:51%"></span></span><b>51%</b></div></div>' +
+    '<p class="small">Guessing “cloudy” every time would be right 51% of the time for you. The forecast has to beat that to be worth showing.</p>';
+
+  /* Slope */
+  function slopeChart(ch) {
+    var u = ++uid, W = 346, H = 172, L = 28, R = 34, T = 16, B = 24, pw = W - L - R, ph = H - T - B, lo = ch.dom[0], hi = ch.dom[1];
+    var x = function (i) { return L + i * pw / 27; }, y = function (v) { return T + (hi - v) / (hi - lo) * ph; };
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + ch.aria + '">' + hatch(u);
+    s += '<rect x="' + L + '" y="' + f1(y(55)) + '" width="' + pw + '" height="' + f1(y(41) - y(55)) + '" fill="url(#h' + u + ')"/>';
+    ch.ticks.forEach(function (t) {
+      s += '<line x1="' + L + '" x2="' + (L + pw) + '" y1="' + f1(y(t)) + '" y2="' + f1(y(t)) + '" class="c-grid"/>';
+      s += '<text x="' + (L - 7) + '" y="' + f1(y(t) + 3.5) + '" text-anchor="end" class="c-ax">' + t + '</text>';
+    });
+    s += '<line x1="' + L + '" x2="' + (L + pw) + '" y1="' + (T + ph) + '" y2="' + (T + ph) + '" class="c-axis"/>';
+    ch.series.forEach(function (v, i) { if (v != null) s += '<circle cx="' + f1(x(i)) + '" cy="' + f1(y(v)) + '" r="2" class="c-dot"/>'; });
+    var pts = [];
+    for (var i = 6; i < 28 && ch.series[i] != null; i++) {
+      var a = 0; for (var j = i - 6; j <= i; j++) a += ch.series[j];
+      pts.push([x(i), y(a / 7)]);
+    }
+    s += '<path d="' + smooth(pts) + '" class="c-line"/>';
+    if (ch.pending) {
+      var xe = f1(x(27));
+      s += '<line x1="' + xe + '" x2="' + xe + '" y1="' + T + '" y2="' + (T + ph) + '" class="c-wait"/>';
+    } else {
+      var e = pts[pts.length - 1];
+      s += '<circle cx="' + f1(e[0]) + '" cy="' + f1(e[1]) + '" r="4.5" class="c-end"/><text x="' + f1(e[0] + 9) + '" y="' + f1(e[1] + 4) + '" class="c-endl">' + ch.end + '</text>';
+    }
+    if (ch.note) s += '<g class="c-note" aria-hidden="true">' + (ch.arrow === 'low' ? ARROW_LOW : ARROW) + '</g><text x="' + ch.note[1] + '" y="' + ch.note[2] + '" text-anchor="end" class="c-hand" aria-hidden="true">' + ch.note[0] + '</text>';
+    [['Sep 12', 0, 'start'], ['Sep 26', 14, 'middle'], ['Oct 9', 27, 'end']].forEach(function (l) {
+      s += '<text x="' + f1(x(l[1])) + '" y="' + (H - 6) + '" text-anchor="' + l[2] + '" class="c-ax">' + l[0] + '</text>';
+    });
+    return s + '</svg><div class="legend"><span><i class="lg-band"></i>Usual range</span><span><i class="lg-line"></i>7-night average</span>' +
+      (ch.pending ? '<span><i class="lg-wait"></i>Today, not in yet</span>' : '<span><i class="lg-dot"></i>Each night</span>') + '</div>';
+  }
+  var TIERS = [['flat', 'Flat', 'Go'], ['gentle', 'Gentle', 'Steady'], ['uphill', 'Uphill', 'Care'], ['steep', 'Steep', 'Recover']];
+  function tierScale(curKey) {
+    return '<ul class="tiers" aria-label="The four slopes">' + TIERS.map(function (t) {
+      var cur = t[0] === curKey;
+      return '<li class="tier' + (cur ? ' cur' : '') + '"' + (cur ? ' aria-current="true"' : '') + '>' + (cur ? '<svg class="ring" viewBox="0 0 96 60" preserveAspectRatio="none" aria-hidden="true"><use href="#x-ring"></use></svg>' : '') +
+        '<svg class="tg" viewBox="0 0 40 24" aria-hidden="true"><use href="#x-tier-' + t[0] + '"></use></svg><b>' + t[1] + '</b><span>' + t[2] + '</span>' + (cur ? '<span class="vh">(today)</span>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function slopeSheet(c) {
+    return top('Slope', c.stamp, 'slope') + '<div class="sheet-body">' +
+      '<h2 class="s-title" id="SID">' + c.title + '</h2>' + tierScale(c.tier) +
+      '<div class="fig"><div><div class="big">' + c.big + '<small>ms</small></div><div class="fig-cap">Heart rate variability, 7-night average</div></div>' + conf(c.conf) + '</div>' +
+      facts(c.facts) + sec('Last 28 nights', slopeChart(c.chart), 'Sep 12 – Oct 9') + sec('How it’s figured', HOW_SLOPE) + sources(c.sources) + '</div>';
+  }
+  function slopeWaitSheet(c) {
+    return top('Slope', 'on hold', 'slope') + '<div class="sheet-body">' +
+      '<h2 class="s-title" id="SID">Waiting on sleep data</h2>' +
+      '<p class="lead">Last night’s data hasn’t come in yet, so today’s reading is on hold.</p>' +
+      facts([['Your usual range', '<b>41–55</b>ms<span>From your past 4 weeks</span>'], ['Last night’s HRV', '<b class="none">—</b><span>Not in yet</span>']]) +
+      sec('Last 28 nights', slopeChart(c.chart), 'Sep 12 – Oct 9') +
+      sec('Why it waits', '<p>Your watch hands last night’s sleep to the Health app after you wake. Until it arrives, the slope is drawn dashed. Longroad never shows yesterday’s reading as today’s.</p>') +
+      sources(c.sources) + '</div>';
+  }
+
+  /* Weather */
+  function weatherChart(c) {
+    var W = 346, H = 96, L = 1, pw = W - 2, t0 = c.t0, t1 = c.t1;
+    var x = function (m) { return f1(L + (m - t0) / (t1 - t0) * pw); };
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + c.aria + '">';
+    c.segs.forEach(function (g) { s += '<rect x="' + x(g[0]) + '" y="30" width="' + f1(x(g[1]) - x(g[0])) + '" height="28" class="w-' + g[2] + '"/>'; });
+    if (c.later) s += '<rect x="' + x(c.later) + '" y="30" width="' + f1(x(t1) - x(c.later)) + '" height="28" class="c-later"/>';
+    c.segs.forEach(function (g) { s += '<text x="' + f1(+x(g[0]) + 8) + '" y="48" class="c-seg">' + g[3] + '</text>'; });
+    if (c.later) s += '<line x1="' + x(c.later) + '" x2="' + x(c.later) + '" y1="24" y2="64" class="c-cut"/><text x="' + f1(+x(c.later) + 5) + '" y="74" class="c-ax">less sure</text>';
+    s += '<line x1="' + x(t0) + '" x2="' + x(t0) + '" y1="22" y2="64" class="m-now"/><text x="' + f1(+x(t0) + 5) + '" y="20" class="c-now">Now</text>';
+    c.marks.forEach(function (m) {
+      if (m[2]) s += '<line x1="' + x(m[0]) + '" x2="' + x(m[0]) + '" y1="22" y2="64" class="c-mark"/><text x="' + x(m[0]) + '" y="16" text-anchor="middle" class="c-markl">' + m[1] + '</text>';
+      else s += '<text x="' + x(m[0]) + '" y="16" text-anchor="middle" class="c-ax">' + m[1] + '</text>';
+    });
+    c.ticks.forEach(function (l) { s += '<text x="' + x(l[0]) + '" y="' + (H - 4) + '" text-anchor="' + l[2] + '" class="c-ax">' + l[1] + '</text>'; });
+    return s + '</svg>';
+  }
+  function weatherSheet(c) {
+    return top('Weather', c.stamp, c.icon) + '<div class="sheet-body">' +
+      '<h2 class="s-title" id="SID">' + c.title + '</h2>' +
+      '<div class="fig"><div><div class="big">' + c.big + '</div><div class="fig-cap">' + c.cap + '</div></div>' + conf('Medium') + '</div>' +
+      facts(c.facts) + sec('Rest of today', weatherChart(c.chart), c.range) + sec('How it’s figured', HOW_WEATHER) +
+      sec('How often it’s right', HIT, '48 of your ratings') + sources(c.sources) + '</div>';
+  }
+  function weatherWaitSheet(c) {
+    return top('Weather', 'on hold', 'pending') + '<div class="sheet-body">' +
+      '<h2 class="s-title" id="SID">Starts with last night’s sleep</h2>' +
+      '<p class="lead">The forecast starts from when you woke and how you slept. Both come in with last night’s data, and until then the sky stays blank.</p>' +
+      facts([['Woke up', '<b class="none">—</b><span>Not in yet</span>'], ['Slept', '<b class="none">—</b><span>Not in yet</span>']]) +
+      sec('How it’s figured', HOW_WEATHER) + sec('How often it’s right', HIT, '48 of your ratings') + sources(c.sources) + '</div>';
+  }
+
+  /* Body age */
+  var BA = [38.6, 38.4, 38.5, 38.1, 37.9, 38.0, 37.6, 37.5, 37.3, 37.2, 37.1, 37.0];
+  function bodyChart() {
+    var u = ++uid, W = 346, H = 150, L = 28, R = 34, T = 14, B = 24, pw = W - L - R, ph = H - T - B;
+    var x = function (i) { return L + i * pw / 11; }, y = function (v) { return T + (42.5 - v) / 9.5 * ph; };
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Body age over the last 12 weeks, from 38.6 down to 37, with a likely range of about plus or minus 2 years. Your age is 40.">' + hatch(u);
+    var up = [], dn = [];
+    BA.forEach(function (v, i) { var hw = 2.4 - 0.4 * i / 11; up.push([x(i), y(v + hw)]); dn.unshift([x(i), y(v - hw)]); });
+    s += '<path d="M' + up.concat(dn).map(function (p) { return f1(p[0]) + ' ' + f1(p[1]); }).join('L') + 'Z" fill="url(#h' + u + ')"/>';
+    s += '<line x1="' + L + '" x2="' + (L + pw) + '" y1="' + f1(y(35)) + '" y2="' + f1(y(35)) + '" class="c-grid"/><text x="' + (L - 7) + '" y="' + f1(y(35) + 3.5) + '" text-anchor="end" class="c-ax">35</text>';
+    s += '<line x1="' + L + '" x2="' + (L + pw) + '" y1="' + f1(y(40)) + '" y2="' + f1(y(40)) + '" class="c-ref"/><text x="' + (L - 7) + '" y="' + f1(y(40) + 3.5) + '" text-anchor="end" class="c-ax">40</text>';
+    s += '<text x="' + (L + pw) + '" y="' + f1(y(40) - 6) + '" text-anchor="end" class="c-ax">your age</text>';
+    s += '<line x1="' + L + '" x2="' + (L + pw) + '" y1="' + (T + ph) + '" y2="' + (T + ph) + '" class="c-axis"/>';
+    var pts = BA.map(function (v, i) { return [x(i), y(v)]; });
+    s += '<path d="' + smooth(pts) + '" class="c-line"/>';
+    var e = pts[pts.length - 1];
+    s += '<circle cx="' + f1(e[0]) + '" cy="' + f1(e[1]) + '" r="4.5" class="c-end"/><text x="' + f1(e[0] + 9) + '" y="' + f1(e[1] + 4) + '" class="c-endl">37</text>';
+    [['Jul 21', 0, 'start'], ['Aug 25', 5, 'middle'], ['Oct 6', 11, 'end']].forEach(function (l) {
+      s += '<text x="' + f1(x(l[1])) + '" y="' + (H - 6) + '" text-anchor="' + l[2] + '" class="c-ax">' + l[0] + '</text>';
+    });
+    return s + '</svg>';
+  }
+  function bodySheet(st, srcs) {
+    var shown = st.bodyShown;
+    return top('Body age', 'updated Mon, Oct 6', 'body-age') + '<div class="sheet-body">' +
+      '<h2 class="s-title" id="SID">' + (shown ? '3 yrs younger than 40' : 'Body age is hidden') + '</h2>' +
+      (shown
+        ? '<div class="fig"><div><div class="big">37<small>yrs</small></div><div class="fig-cap">Compared with people your age and sex</div></div>' + conf('Medium') + '</div>' +
+          facts([['Likely range', '<b>35–39</b>yrs<span>About 2 yrs either way</span>'], ['Your age', '<b>40</b>yrs<span>By the calendar</span>']])
+        : '<div class="veilbox"><span class="veil" aria-hidden="true"></span><div><b>Hidden on Home</b><span>Shown only when you ask.</span></div><button class="pill" type="button" data-act="reveal">Show</button></div>') +
+      sec('Last 12 weeks', (shown ? bodyChart() + '<div class="legend"><span><i class="lg-line"></i>Body age</span><span><i class="lg-band"></i>Likely range</span></div>' : '<div class="chart-veil"><span>Hidden with the number</span></div>'), 'Jul 21 – Oct 6') +
+      sec('What moves it', '<ul class="contrib">' +
+        '<li><span class="cn">Cardio fitness<small>VO<sub>2</sub> max</small></span><span class="cv">44</span><span class="ce helps">helps</span></li>' +
+        '<li><span class="cn">Sleeping heart rate</span><span class="cv">54<small>bpm</small></span><span class="ce helps">helps</span></li>' +
+        '<li><span class="cn">Sleep regularity<small>score out of 100</small></span><span class="cv">82</span><span class="ce">neutral</span></li>' +
+        '<li><span class="cn">Walking speed<small>counted from age 50</small></span><span class="cv">–</span><span class="ce off">not counted</span></li></ul>') +
+      '<section class="sec"><h3>How it’s figured</h3><p>Compared with typical people your age and sex, from slow-moving signals. It moves over months, not days, so it updates once a week, on Mondays.</p>' +
+        (shown ? '<button class="hide-again" type="button" data-act="hide">Hide on Home again</button>' : '') + '</section>' +
+      sources(srcs) + '</div>';
+  }
+  function checklist(rows) {
+    return '<ul class="checks">' + rows.map(function (r) {
+      return '<li class="' + r[0] + '">' + ic(r[0] === 'done' ? 'check' : 'pending', 'ck') +
+        '<div><b>' + r[1] + '<span class="vh">' + (r[0] === 'done' ? ', done' : ', not yet') + '</span></b><span>' + r[2] + '</span></div>' +
+        '<span class="cv">' + r[3] + (r[4] ? '<em>' + r[4] + '</em>' : '') + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function calibSheet() {
+    return top('Body age', 'updated Mon, Oct 6', 'body-age') + '<div class="sheet-body">' +
+      '<h2 class="s-title" id="SID">Calibrating · <span style="white-space:nowrap">about 3 more weeks</span></h2>' +
+      '<div class="fig"><div><div class="big">2<small>of 4</small></div><div class="fig-cap">Checks passed. Walking speed sets the wait.</div></div></div>' +
+      sec('What it’s waiting for', checklist([
+        ['done', 'Scored nights', 'Overnight HRV and heart rate', '21<small>of 21</small>'],
+        ['done', 'Sleep regularity', 'Weeks with enough nights', '4<small>of 4 wks</small>'],
+        ['wait', 'Cardio fitness', 'VO<sub>2</sub> max estimates from the watch', '2<small>of 3</small>', 'one more'],
+        ['wait', 'Walking speed', 'Weeks with walking data, of the last 8', '1<small>of 4 wks</small>', '~3 more weeks']]) +
+        '<p class="small">If a watch reading still hasn’t come in 8 weeks after your first scored night, it stops holding things up.</p>') +
+      sec('Last 12 weeks', '<div class="chart-wait">No age line yet</div>') +
+      sec('How it’s figured', '<p>Body age compares slow-moving signals with typical people your age and sex. Until each one has enough data, the figure stays a sketch and its build stays in the middle.</p>') +
+      sources([['Apple Watch', 'VO<sub>2</sub> max and walking speed', 'Open Health'], ['WHOOP', 'Sleeping heart rate and sleep timing', 'Open WHOOP']]) + '</div>';
+  }
+
+  /* Today's road */
+  function roadChart(c) {
+    var W = 346, H = 160, L = 34, R = 50, T = 18, B = 24, pw = W - L - R, ph = H - T - B, t0 = 360, t1 = 1380;
+    var x = function (m) { return L + (m - t0) / (t1 - t0) * pw; }, y = function (v) { return T + (1 - v / 10000) * ph; };
+    var A = c.act.map(function (p) { return [x(p[0]), y(p[1])]; }), P = c.proj.map(function (p) { return [x(p[0]), y(p[1])]; });
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + c.aria + '">';
+    s += '<path d="' + smooth(A) + 'L' + f1(A[A.length - 1][0]) + ' ' + (T + ph) + 'L' + f1(A[0][0]) + ' ' + (T + ph) + 'Z" class="c-area"/>';
+    [[5000, '5k'], [10000, '10k']].forEach(function (t) {
+      s += '<line x1="' + L + '" x2="' + (L + pw) + '" y1="' + f1(y(t[0])) + '" y2="' + f1(y(t[0])) + '" class="c-grid"/><text x="' + (L - 7) + '" y="' + f1(y(t[0]) + 3.5) + '" text-anchor="end" class="c-ax">' + t[1] + '</text>';
+    });
+    s += '<line x1="' + L + '" x2="' + (L + pw) + '" y1="' + (T + ph) + '" y2="' + (T + ph) + '" class="c-axis"/>';
+    s += '<path d="' + smooth(P) + '" class="c-proj"/>';
+    s += '<path d="' + smooth(A) + '" class="c-line"/>';
+    var n = A[A.length - 1], pe = P[P.length - 1], early = n[0] < 56;
+    s += '<circle cx="' + f1(n[0]) + '" cy="' + f1(n[1]) + '" r="4.5" class="c-end"/><text x="' + f1(early ? n[0] + 8 : n[0] - 8) + '" y="' + f1(n[1] - 9) + '"' + (early ? '' : ' text-anchor="end"') + ' class="c-endl">' + kern(c.now) + '</text>';
+    s += '<circle cx="' + f1(pe[0]) + '" cy="' + f1(pe[1]) + '" r="3" style="fill:var(--sheet);stroke:var(--pen);stroke-width:1.5"/><text x="' + f1(pe[0] + 7) + '" y="' + f1(pe[1] + 4) + '" class="c-endl">' + kern(c.then) + '</text>';
+    [[360, '6 AM', 'start'], [600, '10 AM', 'middle'], [960, '4 PM', 'middle'], [1380, '11 PM', 'end']].forEach(function (l) {
+      s += '<text x="' + f1(x(l[0])) + '" y="' + (H - 6) + '" text-anchor="' + l[2] + '" class="c-ax">' + l[1] + '</text>';
+    });
+    return s + '</svg><div class="legend"><span><i class="lg-area"></i>Steps so far</span><span><i class="lg-proj"></i>At today’s pace</span></div>';
+  }
+  var HOW_ROAD = 'Your place on the road blends last night’s sleep with today’s steps, each measured against your own usual day. The dashed line ahead shows where today’s pace leads by bedtime.';
+  function roadSheet(c) {
+    return top('Today’s road', c.stamp, 'todays-road') + '<div class="sheet-body">' +
+      '<h2 class="s-title" id="SID">' + c.title + '</h2>' +
+      '<div class="fig"><div><div class="big">' + c.big + '</div><div class="fig-cap">Steps so far today</div></div>' + conf(c.conf) + '</div>' +
+      facts(c.facts) + sec('Steps today', roadChart(c.chart), '6 AM – 11 PM') +
+      sec('How it’s figured', '<p>' + (c.how || HOW_ROAD) + '</p>') + sources(c.sources) + '</div>';
+  }
+
+  /* First run */
+  function firstSheet(label, icon) {
+    return top(label, 'not yet', icon) + '<div class="sheet-body">' +
+      '<h2 class="s-title" id="SID">Your first hillside arrives after tomorrow morning’s score</h2>' +
+      '<p class="lead">Longroad needs a few weeks to learn your normal. Until then, the figure is an unfinished sketch. That’s an honest “not yet,” not an error.</p>' +
+      sec('Getting your history', '<div class="bars"><div class="bar-row"><span>From WHOOP</span><span class="track"><span class="fill" style="width:58%"></span></span><b>52</b></div>' +
+        '<div class="bar-row"><span>From Apple Health</span><span class="track"><span class="fill" style="width:100%"></span></span><b>90</b></div></div>' +
+        '<p class="small">Days read, of the last 90. Everything is worked out on this iPhone, and your data stays here.</p>', '52 of 90 days') +
+      sec('What comes when', '<ol class="when">' +
+        '<li class="next"><b>Tomorrow morning</b><p>The first score comes in and today’s hillside is drawn, with the figure still in sketch.</p></li>' +
+        '<li><b>The first few weeks</b><p>The figure stays a sketch while Longroad calibrates. Its place on the path follows your steps from day one.</p></li>' +
+        '<li><b>After about a month</b><p>The slope is drawn against your own normal.</p></li>' +
+        '<li><b>Over the following months</b><p>Once there’s enough data, body age appears. Slower changes come into view after that.</p></li></ol>') +
+      '<p class="small fine">For general wellness only. Not a medical device. Talk with your doctor about medical decisions.</p>' +
+      sources([['WHOOP', 'Sleep, recovery and workouts', 'Open WHOOP'], ['Apple Watch', 'Heart rate, steps and VO<sub>2</sub> max', 'Open Health']]) + '</div>';
+  }
+
+  /* ---------- example data ---------- */
+  var HRV = [44, 49, 42, 47, 51, 45, 43, 48, 52, 46, 44, 50, 41, 47, 49, 53, 45, 48, 44, 50, 47, 47, 44, 49, 45, 46, 43, 48];
+  var HRV_STEEP = HRV.slice(0, 21).concat([40, 37, 34, 32, 31, 32, 32]);
+  var HRV_WAIT = HRV.slice(0, 27).concat([null]);
+  var SRC = {
+    slope: [['WHOOP', 'Overnight HRV and sleeping heart rate', 'Open WHOOP'], ['Apple Watch', 'Daytime heart rate', 'Open Health']],
+    weather: [['Apple Watch', 'Wake time, workouts, daytime heart rate', 'Open Health'], ['WHOOP', 'Last night’s sleep and sleep debt', 'Open WHOOP'], ['Your ratings', '48 focus check-ins since Aug 20', null]],
+    body: [['Apple Watch', 'VO<sub>2</sub> max and walking speed', 'Open Health'], ['WHOOP', 'Sleeping heart rate and sleep timing', 'Open WHOOP']],
+    road: [['Apple Watch', 'Steps, all day', 'Open Health'], ['WHOOP', 'Last night’s sleep', 'Open WHOOP']]
+  };
+  var SRC_AW = {   /* Apple Watch only: no WHOOP anywhere */
+    slope: [['Apple Watch', 'Sleep, overnight HRV and heart rate', 'Open Health']],
+    weather: [['Apple Watch', 'Sleep, wake time, workouts, daytime heart rate', 'Open Health'], ['Your ratings', '48 focus check-ins since Aug 20', null]],
+    body: [['Apple Watch', 'VO<sub>2</sub> max, walking speed, sleeping heart rate', 'Open Health']],
+    road: [['Apple Watch', 'Steps and last night’s sleep', 'Open Health']]
+  };
+  var SLOPE_GENTLE = function (srcs) {
+    return { stamp: 'since Fri, Oct 3', title: 'Gentle slope · Steady', tier: 'gentle', big: 46, conf: 'High',
+      facts: [['Your usual range', '<b>41–55</b>ms<span>Within range</span>'], ['Sleeping heart rate', '<b>54</b>bpm<span>Last night</span>']],
+      chart: { series: HRV, dom: [34, 62], ticks: [40, 50], end: '46', note: ['within your usual', 281, 34], arrow: 'top',
+        aria: 'Nightly HRV over the last 28 nights with its 7-night average. The average ends at 46 ms, inside your usual range of 41 to 55 ms.' },
+      sources: srcs };
+  };
+  var SLOPE_STEEP = { stamp: 'since Tue, Oct 7', title: 'Steep slope · Recover', tier: 'steep', big: 34, conf: 'High',
+    facts: [['Your usual range', '<b>41–55</b>ms<span>Below range</span>'], ['Sleeping heart rate', '<b>61</b>bpm<span>Last night</span>']],
+    chart: { series: HRV_STEEP, dom: [22, 62], ticks: [30, 40, 50], end: '34', note: ['below your usual', 289, 143], arrow: 'low',
+      aria: 'Nightly HRV over the last 28 nights. The 7-night average fell over the last week and ends at 34 ms, below your usual range of 41 to 55 ms.' },
+    sources: SRC.slope };
+  var W_BASE = { stamp: 'forecast at 10:00 AM', icon: 'weather-clear', title: 'Clear until 2:10 PM', big: '4<small>h</small><span>10</span><small>m</small>', cap: 'Focus time left before the afternoon dip',
+    facts: [['Then cloudy', '<b>2:10</b>PM<span>A dip until 8:00 PM</span>'], ['Rain', '<b>8:00</b>PM<span>In a dip. A walk helps.</span>']], range: '10 AM – 10 PM',
+    chart: { t0: 600, t1: 1320, later: 1080, segs: [[600, 850, 'clear', 'Clear'], [850, 1200, 'cloud', 'Cloudy'], [1200, 1320, 'rain', 'Rain']],
+      marks: [[850, '2:10 PM', 1], [1200, '8:00 PM', 0]], ticks: [[600, '10 AM', 'start'], [840, '2 PM', 'middle'], [1080, '6 PM', 'end'], [1320, '10 PM', 'end']],
+      aria: 'Forecast: clear from 10:00 AM to 2:10 PM, cloudy from 2:10 PM to 8:00 PM, rain after 8:00 PM. After 6 PM the forecast is less certain.' },
+    sources: SRC.weather };
+  var W_RAIN = { stamp: 'forecast at 2:40 PM', icon: 'weather-rain', title: 'Rain until 4:30 PM', big: '1<small>h</small><span>50</span><small>m</small>', cap: 'Until the dip lifts',
+    facts: [['Then cloudy', '<b>4:30</b>PM<span>Lighter until 7:50 PM</span>'], ['Rain again', '<b>7:50</b>PM<span>Into the evening</span>']], range: '2:40 – 10:40 PM',
+    chart: { t0: 880, t1: 1360, later: null, segs: [[880, 990, 'rain', 'Rain'], [990, 1190, 'cloud', 'Cloudy'], [1190, 1360, 'rain', 'Rain']],
+      marks: [[990, '4:30 PM', 1], [1190, '7:50 PM', 0]], ticks: [[880, '2:40 PM', 'start'], [1080, '6 PM', 'middle'], [1320, '10 PM', 'middle']],
+      aria: 'Forecast: rain now until 4:30 PM, cloudy from 4:30 PM to 7:50 PM, then rain into the evening.' },
+    sources: SRC.weather };
+  var W_SYNC = { stamp: 'forecast at 8:00 AM', icon: 'weather-clear', title: 'Clear until 12:40 PM', big: '4<small>h</small><span>40</span><small>m</small>', cap: 'Focus time left before the afternoon dip',
+    facts: [['Then cloudy', '<b>12:40</b>PM<span>A dip until 6:30 PM</span>'], ['Rain', '<b>6:30</b>PM<span>In a dip. A walk helps.</span>']], range: '8 AM – 8 PM',
+    chart: { t0: 480, t1: 1200, later: 960, segs: [[480, 760, 'clear', 'Clear'], [760, 1110, 'cloud', 'Cloudy'], [1110, 1200, 'rain', 'Rain']],
+      marks: [[760, '12:40 PM', 1], [1110, '6:30 PM', 0]], ticks: [[480, '8 AM', 'start'], [720, '12 PM', 'middle'], [960, '4 PM', 'end'], [1200, '8 PM', 'end']],
+      aria: 'Forecast: clear from 8:00 AM to 12:40 PM, cloudy from 12:40 PM to 6:30 PM, rain after 6:30 PM. After 4 PM the forecast is less certain.' },
+    sources: SRC_AW.weather };
+  function road(o) {
+    return { stamp: o.stamp, title: o.title, big: o.big, conf: o.conf, how: o.how, sources: o.sources,
+      facts: [['Slept', o.slept], ['By bedtime', '<b>~' + o.then.replace(',', '<span class="cm">,</span>') + '</b>steps<span>At today’s pace, by 11 PM</span>']],
+      chart: { act: o.act, proj: o.proj, now: o.now, then: '~' + o.then, aria: 'Steps today: ' + o.now + ' by ' + o.stamp + '. At today’s pace, about ' + o.then + ' by 11 PM.' } };
+  }
+  var R_BASE = road({ stamp: '10:00 AM', title: '62% of today’s road', big: '6<span class="cm">,</span>240', conf: 'High', sources: SRC.road,
+    slept: '<b>7</b>h <b>20</b>min<span>11:10 PM – 6:30 AM</span>', now: '6,240', then: '9,100',
+    act: [[390, 0], [420, 310], [450, 760], [480, 1420], [510, 2980], [540, 4610], [570, 5600], [600, 6240]],
+    proj: [[600, 6240], [720, 6900], [900, 7800], [1080, 8500], [1260, 8950], [1380, 9100]] });
+  var R_STEEP = road({ stamp: '2:40 PM', title: '38% of today’s road', big: '3<span class="cm">,</span>410', conf: 'High', sources: SRC.road,
+    slept: '<b>5</b>h <b>50</b>min<span>1:20 AM – 7:10 AM</span>', now: '3,410', then: '6,200',
+    act: [[430, 0], [480, 280], [540, 820], [600, 1350], [660, 1800], [720, 2260], [780, 2740], [840, 3150], [880, 3410]],
+    proj: [[880, 3410], [1000, 4300], [1120, 5100], [1240, 5750], [1380, 6200]] });
+  var R_FIRST = road({ stamp: '7:45 PM', title: '71% of today’s road', big: '7<span class="cm">,</span>180', conf: 'Low', sources: [['Apple Watch', 'Steps, all day', 'Open Health'], ['WHOOP', 'Last night’s sleep, once it’s in', 'Open WHOOP']],
+    slept: '<b class="none">—</b><span>Not in yet</span>', now: '7,180', then: '7,900',
+    how: 'Until Longroad knows your usual day, your place on the road follows today’s steps against a typical one. Last night’s sleep joins in once your history is in.',
+    act: [[420, 0], [480, 600], [540, 1500], [600, 2100], [720, 3300], [840, 4300], [960, 5200], [1080, 6400], [1185, 7180]],
+    proj: [[1185, 7180], [1280, 7600], [1380, 7900]] });
+  var R_AW = road({ stamp: '7:52 AM', title: '7% of today’s road', big: '520', conf: 'Medium', sources: SRC_AW.road,
+    slept: '<b class="none">—</b><span>Waiting on sleep data</span>', now: '520', then: '8,400',
+    how: 'Your place on the road blends last night’s sleep with today’s steps. Until last night’s sleep comes in, only steps count.',
+    act: [[420, 0], [440, 140], [460, 380], [472, 520]],
+    proj: [[472, 520], [600, 1900], [780, 3900], [960, 5600], [1140, 7000], [1380, 8400]] });
+  var R_SYNC = road({ stamp: '8:00 AM', title: '24% of today’s road', big: '610', conf: 'High', sources: SRC_AW.road,
+    slept: '<b>7</b>h <b>05</b>min<span>11:40 PM – 6:45 AM</span>', now: '610', then: '8,500',
+    act: [[420, 0], [440, 140], [460, 380], [480, 610]],
+    proj: [[480, 610], [600, 1950], [780, 3950], [960, 5650], [1140, 7100], [1380, 8500]] });
+
+  function eSlope(o) { return { key: 'slope', icon: 'slope', label: 'Slope', stamp: o.stamp, title: o.title, val: o.val, mark: o.mark, ctx: o.ctx, pending: o.pending, sheet: o.sheet }; }
+  function eWeather(o) { return { key: 'weather', icon: o.icon || 'weather-clear', label: 'Weather', stamp: o.stamp, title: o.title, val: o.val, mark: o.mark, ctx: o.ctx, pending: o.pending, sheet: o.sheet }; }
+  function eBody(srcs) { return { key: 'body', icon: 'body-age', label: 'Body age', stamp: 'Mon, Oct 6', hidden: true, sheet: function (st) { return bodySheet(st, srcs); } }; }
+  function eRoad(r, fr, ctx) { return { key: 'road', icon: 'todays-road', label: 'Today’s road', stamp: r.stamp, title: r.title, val: r.big + '<small>steps</small>', mark: markRoad(fr), ctx: ctx, sheet: function () { return roadSheet(r); } }; }
+
+  var BASE_SLOPE_E = eSlope({ stamp: 'since Oct 3', title: 'Gentle slope · Steady', val: '46<small>ms</small>', mark: markRange(34, 62, 41, 55, 46), ctx: 'usual 41–55', sheet: function () { return slopeSheet(SLOPE_GENTLE(SRC.slope)); } });
+  var BASE_WEATHER_E = eWeather({ stamp: '10:00 AM', title: 'Clear until 2:10 PM', val: '4<small>h</small><span>10</span><small>m</small>', mark: markStrip([[250, 'clear'], [230, 'cloud']]), ctx: 'hit rate 72%', sheet: function () { return weatherSheet(W_BASE); } });
+  var BASE = {
+    time: '10:00', date: 'Thu, Oct 9', today: { text: 'A 25-min walk will do' },
+    scene: { sky: 'clear', hill: 'gentle', x: 161, cap: 'placeholder · art to come', aria: 'gentle slope, clear sky' },
+    entries: [BASE_SLOPE_E, BASE_WEATHER_E, eBody(SRC.body), eRoad(R_BASE, 0.62, 'slept 7 h 20 min')]
+  };
+  var NIGHT = Object.assign({}, BASE, { night: true, scene: { sky: 'clear', hill: 'gentle', x: 161, cap: 'dusk version · art to come', aria: 'dusk sky, gentle slope' } });
+
+  var FIRST = {
+    time: '7:45', date: 'Thu, Oct 9', today: { label: 'now', text: 'Getting your history from WHOOP', progress: [58, '52 of 90 days read'] },
+    scene: { sky: 'empty', hill: 'dash', x: 212, sketch: true, cap: 'first-run sketch · art to come', aria: 'dashed slope, blank sky, figure still a sketch' },
+    entries: [
+      eSlope({ stamp: 'not yet', title: 'After tomorrow morning’s score', ctx: 'dashed until then', pending: true, sheet: function () { return firstSheet('Slope', 'slope'); } }),
+      eWeather({ icon: 'pending', stamp: 'not yet', title: 'Starts tomorrow morning', ctx: 'from when you wake', pending: true, sheet: function () { return firstSheet('Weather', 'pending'); } }),
+      { key: 'body', icon: 'body-age', label: 'Body age', stamp: 'not yet', title: 'Calibrating', ctx: 'a few weeks', pending: true, sheet: function () { return firstSheet('Body age', 'body-age'); } },
+      eRoad(R_FIRST, 0.71, 'steps only so far')]
+  };
+  var CALIB = Object.assign({}, BASE, {
+    scene: { sky: 'clear', hill: 'gentle', x: 161, sketch: true, cap: 'figure still a sketch · art to come', aria: 'gentle slope, clear sky, figure still a sketch' },
+    entries: [BASE_SLOPE_E, BASE_WEATHER_E,
+      { key: 'body', icon: 'body-age', label: 'Body age', stamp: 'Mon, Oct 6', title: 'Calibrating · about 3 more weeks', val: '2<small>of 4</small>', mark: markSteps(2, 4), ctx: 'checks passed', sheet: calibSheet },
+      eRoad(R_BASE, 0.62, 'slept 7 h 20 min')]
+  });
+  var STEEP = {
+    time: '2:40', date: 'Thu, Oct 9', today: { text: 'Take it easy today' },
+    scene: { sky: 'rain', hill: 'steep', x: 104, cap: 'placeholder · steep, rain', aria: 'steep slope, rain' },
+    entries: [
+      eSlope({ stamp: 'since Oct 7', title: 'Steep slope · Recover', val: '34<small>ms</small>', mark: markRange(26, 62, 41, 55, 34), ctx: 'usual 41–55', sheet: function () { return slopeSheet(SLOPE_STEEP); } }),
+      eWeather({ icon: 'weather-rain', stamp: '2:40 PM', title: 'Rain until 4:30 PM', val: '1<small>h</small><span>50</span><small>m</small>', mark: markStrip([[110, 'rain'], [200, 'cloud'], [170, 'rain']]), ctx: 'hit rate 72%', sheet: function () { return weatherSheet(W_RAIN); } }),
+      eBody(SRC.body), eRoad(R_STEEP, 0.38, 'slept 5 h 50 min')]
+  };
+  var AW_WAIT = {
+    time: '7:52', date: 'Thu, Oct 9', today: { label: 'now', text: 'Waiting on sleep data' },
+    scene: { sky: 'empty', hill: 'dash', x: 32, cap: 'placeholder · slope not set yet', aria: 'dashed slope, blank sky' },
+    entries: [
+      eSlope({ stamp: '7:52 AM', title: 'On hold until last night’s data', ctx: 'dashed for now', pending: true,
+        sheet: function () { return slopeWaitSheet({ sources: SRC_AW.slope, chart: { series: HRV_WAIT, dom: [34, 62], ticks: [40, 50], pending: true, note: ['not in yet', 281, 34], arrow: 'top',
+          aria: 'Nightly HRV for the last 27 nights with its 7-night average, inside your usual range of 41 to 55 ms. Last night is not in yet.' } }); } }),
+      eWeather({ icon: 'pending', stamp: '7:52 AM', title: 'Starts with last night’s sleep', ctx: 'after the sync', pending: true, sheet: function () { return weatherWaitSheet({ sources: SRC_AW.weather }); } }),
+      eBody(SRC_AW.body), eRoad(R_AW, 0.07, 'sleep not in yet')]
+  };
+  var AW_SYNC = {
+    time: '8:00', date: 'Thu, Oct 9', today: { text: 'A 25-min walk will do' },
+    scene: { sky: 'clear', hill: 'gentle', x: 74, cap: 'placeholder · art to come', aria: 'gentle slope, clear sky' },
+    entries: [
+      eSlope({ stamp: 'since Oct 3', title: 'Gentle slope · Steady', val: '46<small>ms</small>', mark: markRange(34, 62, 41, 55, 46), ctx: 'usual 41–55', sheet: function () { return slopeSheet(SLOPE_GENTLE(SRC_AW.slope)); } }),
+      eWeather({ stamp: '8:00 AM', title: 'Clear until 12:40 PM', val: '4<small>h</small><span>40</span><small>m</small>', mark: markStrip([[280, 'clear'], [200, 'cloud']]), ctx: 'hit rate 72%', sheet: function () { return weatherSheet(W_SYNC); } }),
+      eBody(SRC_AW.body), eRoad(R_SYNC, 0.24, 'slept 7 h 05 min')]
+  };
+
+  /* ---------- mount a phone ---------- */
+  function mount(phone, cfg, openKey) {
+    var st = { bodyShown: false, open: null, lastKey: null, cfg: cfg };
+    var screen = phone.querySelector('.screen'), sid = phone.id + '-title';
+    function q(s) { return screen.querySelector(s); }
+    function find(key) { for (var i = 0; i < st.cfg.entries.length; i++) if (st.cfg.entries[i].key === key) return st.cfg.entries[i]; }
+    function render(inked) { screen.innerHTML = homeHTML(st.cfg, st, inked); }
+    function renderSheet() {
+      var sheet = q('.sheet'), b = sheet.querySelector('.sheet-body'), y = b ? b.scrollTop : 0;
+      sheet.innerHTML = find(st.open).sheet(st).replace('id="SID"', 'id="' + sid + '"');
+      sheet.setAttribute('aria-labelledby', sid);
+      b = sheet.querySelector('.sheet-body'); if (b) b.scrollTop = y;
+    }
+    function renderList() { q('.entries').innerHTML = entriesHTML(st.cfg, st); }
+    function open(key, instant) {
+      st.open = key; q('.sheet').innerHTML = ''; renderSheet();
+      q('.sheet').removeAttribute('aria-hidden'); q('.home').inert = true;
+      if (instant) phone.classList.add('no-anim');
+      phone.classList.add('is-open');
+      if (instant) { requestAnimationFrame(function () { requestAnimationFrame(function () { phone.classList.remove('no-anim'); }); }); }
+      else setTimeout(function () { var c = q('.sheet .close'); if (c) c.focus({ preventScroll: true }); }, 80);
+    }
+    function close() {
+      if (!st.open) return;
+      st.open = null; phone.classList.remove('is-open');
+      q('.sheet').setAttribute('aria-hidden', 'true'); q('.home').inert = false;
+      var h = st.lastKey && q('.entries .hit[data-key="' + st.lastKey + '"]');
+      if (h) h.focus({ preventScroll: true });
+    }
+    phone.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-act]');
+      if (!t || !phone.contains(t)) return;
+      var act = t.getAttribute('data-act');
+      if (act === 'open') { st.lastKey = t.getAttribute('data-key'); open(st.lastKey); }
+      else if (act === 'close') close();
+      else if (act === 'reveal' || act === 'hide') {
+        st.bodyShown = act === 'reveal'; renderList();
+        if (st.open === 'body') { renderSheet(); var p = q(act === 'reveal' ? '.sheet .close' : '.sheet .pill'); if (p) p.focus({ preventScroll: true }); }
+        else { var hb = q('.entries .hit[data-key="body"]'); if (hb) hb.focus({ preventScroll: true }); }
+      }
+    });
+    phone.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && st.open) { ev.preventDefault(); close(); } });
+    render();
+    if (openKey) { st.lastKey = openKey; open(openKey, true); }
+    return {
+      swap: function (next) {
+        var was = {}; st.cfg.entries.forEach(function (e) { was[e.key] = e.title; });
+        if (st.open) { st.open = null; phone.classList.remove('is-open'); }
+        st.cfg = next;
+        var inked = {}; next.entries.forEach(function (e) { if (was[e.key] !== e.title) inked[e.key] = true; });
+        render(inked);
+      }
+    };
+  }
+
+  mount(document.getElementById('p1'), NIGHT);
+  mount(document.getElementById('p2'), NIGHT, 'slope');
+  mount(document.getElementById('p3'), NIGHT, 'weather');
+  mount(document.getElementById('p4'), FIRST);
+  mount(document.getElementById('p5'), CALIB);
+  mount(document.getElementById('p6'), STEEP);
+  var p7 = mount(document.getElementById('p7'), AW_WAIT);
+  var tg = document.getElementById('p7-toggle'), synced = false;
+  tg.addEventListener('click', function () {
+    synced = !synced;
+    p7.swap(synced ? AW_SYNC : AW_WAIT);
+    tg.setAttribute('aria-pressed', synced ? 'true' : 'false');
+    tg.querySelector('.tl').textContent = synced ? 'Back to before the sync' : 'Let the watch sync';
+    document.getElementById('p7-cap').textContent = synced ? 'after the watch syncs' : 'before the watch syncs';
+  });
+
+  /* ---------- scale phones to their slot ---------- */
+  function fit() {
+    var slots = document.querySelectorAll('.phone-slot');
+    for (var i = 0; i < slots.length; i++) slots[i].firstElementChild.style.setProperty('--k', (slots[i].clientWidth / 410).toFixed(4));
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(document.body);
+})();
+</script>
+</body>
+</html>

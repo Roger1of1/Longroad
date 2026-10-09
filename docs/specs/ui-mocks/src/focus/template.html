@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Longroad Focus and Feeling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Reddit+Mono:wght@300;400;500&family=Reenie+Beanie&display=swap">
+<style>
+/*BASECSS*/
+/* =====================================================================
+   Focus and feeling: additions to the Field Notebook system (D-UI-9).
+   Everything above this line is the approved notebook stylesheet, unchanged.
+   ===================================================================== */
+.page{max-width:1240px}
+.intro .try{padding:0;max-width:none;flex:none}
+.intro .try ol{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 28px;margin-top:6px}
+.stage{gap:52px 34px}
+.mock{width:min(352px,100%);grid-template-columns:minmax(0,1fr)}
+.mock figcaption{min-height:30px;flex-wrap:nowrap;white-space:nowrap}
+.mock figcaption>span:not(.cap-acts){overflow:hidden;text-overflow:ellipsis}
+.mock figcaption .cap-acts{margin-left:auto;display:flex;gap:2px}
+.cap-btn{min-height:44px;margin:-7px 0;padding:0 8px;border:0;border-radius:6px;background:transparent;cursor:pointer;font:400 12px/1 var(--f-num);color:var(--pen)}
+.cap-btn:hover{background:rgba(52,73,138,.07)}
+.cap-btn[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.cap-btn:focus-visible{outline:2px solid var(--pen);outline-offset:-2px}
+.mock .note{margin:-4px 0 0;font:400 14px/1.4 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+
+/* ---------- scene props in the placeholder ---------- */
+.scene .rk{opacity:.42;transition:opacity .5s ease}
+.scene .rk.off{opacity:0}
+.scene{cursor:pointer}
+.scene-hit{position:absolute;inset:0;z-index:1;width:100%;padding:0;border:0;background:transparent;cursor:pointer}
+.scene-hit:focus-visible{outline:2px solid var(--pen)!important;outline-offset:-3px!important}
+
+/* ---------- the "today" line, as an overlay line ---------- */
+.today.now p{color:var(--ink)}
+.today .tap{margin-left:auto;font:500 12.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--pen);white-space:nowrap}
+
+/* ---------- pending: the button keeps its place, a fuse burns along it ---------- */
+.primary{position:relative;overflow:hidden}
+.primary{white-space:nowrap}
+.primary.fuse{background:#1D222C}
+.primary.fuse::after{content:"";position:absolute;left:14px;right:14px;bottom:8px;height:1.5px;background:var(--paper);opacity:.85;transform-origin:0 50%;transform:scaleX(var(--f,0))}
+.primary.fuse.run::after{animation:fuse 1.5s linear forwards}
+@keyframes fuse{from{transform:scaleX(var(--f,0))}to{transform:scaleX(1)}}
+.secondary.hide{display:none}
+.actions .primary{flex:none}
+.primary[disabled]{background:transparent;color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--rule);cursor:default}
+
+/* ---------- session block: an entry with the timer as its measurement ---------- */
+.session{position:absolute;top:418px;left:0;right:0;height:166px;display:grid;grid-template-columns:60px minmax(0,1fr) 16px;align-items:start}
+.session::before,.session::after{content:"";position:absolute;left:72px;right:16px;height:1px;background:var(--rule)}
+.session::before{top:0}
+.session::after{bottom:0}
+.session .tx{padding-top:13px}
+.session~.entries .entry:first-child::before{display:none}
+.session .ttl{white-space:normal}
+.timer{display:block;width:100%;height:auto;overflow:visible;margin-top:10px}
+.t-rule{stroke:var(--rule);stroke-width:1}
+.t-page{fill:var(--paper);stroke:var(--rule);stroke-width:1}
+.t-fold{fill:none;stroke:var(--rule);stroke-width:1}
+.t-word{fill:var(--ink-2);opacity:.5}
+.t-caret{stroke:var(--pen);stroke-width:1.5;stroke-linecap:round}
+.t-nib{fill:var(--pen)}
+.s-ctx{margin-top:8px;display:flex;gap:6px;align-items:baseline;font:400 14px/1.25 var(--f-text);color:var(--ink-2);min-width:0}
+.s-ctx b{font:500 12.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink)}
+.s-p{margin:8px 0 0;font:400 14px/1.35 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.pnote{font:400 19px var(--f-hand);fill:var(--pen)}
+
+/* ---------- rating strip: five inked figures, one tap ---------- */
+.ask{margin:18px 0 6px;font:500 12.5px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink-2)}
+.rate{margin:0 -4px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.rate li{min-width:0}
+.rb{position:relative;width:100%;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px 0 4px;border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--ink)}
+.rb:hover{background:rgba(52,73,138,.05)}
+.rb .fg{display:block;width:38px;height:49px;fill:currentColor;flex:none}
+.rb span{font:400 13px/1.12 var(--f-text);color:var(--ink-2);text-align:center;text-wrap:balance}
+.rb .ring{position:absolute;left:50%;top:-1px;width:56px;height:86px;margin-left:-28px;fill:var(--pen);opacity:0;pointer-events:none}
+.rb[aria-pressed="true"] .ring{opacity:1}
+.rb[aria-pressed="true"] span{color:var(--pen)}
+.rate.done .rb:not([aria-pressed="true"]){opacity:.38}
+.noted{display:flex;align-items:center;gap:8px;min-height:44px;font:400 15px/1.3 var(--f-text);color:var(--ink-2)}
+.noted .ic{width:20px;height:20px;color:var(--pen)}
+.noted b{font-weight:500;color:var(--pen)}
+.session .noted{margin:10px 0 0}
+
+/* ---------- sheets for end-of-session and check-in ---------- */
+.sheet.half{top:376px}
+.sheet.tall{top:150px}
+.sheet .sheet-top{grid-template-columns:60px 1fr 54px}
+.s-cap{margin:-2px 0 16px;font:400 15px/1.35 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.facts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.facts.three>div+div{padding-left:10px}
+.facts.three dd span{font-size:12.5px}
+.textbtn{min-height:44px;padding:0 6px;margin-left:-6px;border:0;border-radius:6px;background:transparent;cursor:pointer;color:var(--pen);font:500 15px/1 var(--f-text)}
+.textbtn:hover{background:rgba(52,73,138,.06)}
+.end-foot{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.end-foot small{font:400 12.5px/1.3 var(--f-text);color:var(--ink-2)}
+.s-title.q{font-size:25px;margin-bottom:6px}
+
+/* energy: five printed boxes on a rule, ticked in pen */
+.ticks{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:2px -4px 0}
+.ticks::before{content:"";position:absolute;left:10%;right:10%;top:50%;height:1px;background:var(--rule)}
+.tk{position:relative;height:48px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;cursor:pointer}
+.tk:hover{background:rgba(52,73,138,.05)}
+.tk .box{width:22px;height:22px;border:1px solid var(--ink-3);border-radius:2px;background:var(--sheet)}
+.tk .ic{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-19px 0 0 -11px;color:var(--pen);opacity:0}
+.tk[aria-checked="true"] .ic{opacity:1}
+.tick-ends{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:2px;font:400 13px/1.2 var(--f-text);color:var(--ink-2)}
+.tick-ends span:nth-child(2){color:var(--pen);font-weight:500;text-align:center}
+.tick-ends span:last-child{text-align:right}
+.save{margin-top:22px;display:flex;align-items:center;gap:12px}
+.save .primary{padding:0 22px}
+.save small{font:400 13px/1.3 var(--f-text);color:var(--ink-2)}
+.flag{width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:4px 0;border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:transparent;cursor:pointer;text-align:left;color:var(--ink)}
+.flag .tkbox{position:relative;flex:none;width:22px;height:22px;border:1px solid var(--ink-3);border-radius:2px}
+.flag .tkbox .ic{position:absolute;left:-3px;top:-10px;width:30px;height:30px;color:var(--pen);opacity:0}
+.flag[aria-checked="true"] .tkbox .ic{opacity:1}
+.flag b{display:block;font:500 15.5px/1.25 var(--f-text)}
+.flag small{display:block;margin-top:2px;font:400 10.5px/1.2 var(--f-num);color:var(--ink-3)}
+.agree{margin:22px 0 0;padding:12px 0 2px;border-top:1px solid var(--rule)}
+.agree .eb{height:auto}
+.agree p{margin:8px 0 0;font:italic 400 18px/1.3 var(--f-text);color:var(--ink);text-wrap:pretty}
+.agree p.small{font:400 13.5px/1.4 var(--f-text);color:var(--ink-2)}
+
+/* ---------- notification landing: an index card laid on the page ---------- */
+.card{position:absolute;z-index:6;left:14px;right:14px;top:58px;border-radius:3px;
+  background-color:var(--sheet);
+  background-image:linear-gradient(to bottom,transparent 23px,rgba(111,127,166,.17) 23px,rgba(111,127,166,.17) 24px,transparent 24px);
+  background-size:100% 24px;background-position:0 62px;background-repeat:repeat-y;
+  box-shadow:0 0 0 1px rgba(38,44,56,.07),0 26px 44px -28px rgba(27,31,39,.6);
+  transform:translateY(-14px);opacity:0;visibility:hidden;transition:transform .42s cubic-bezier(.22,.9,.24,1),opacity .3s ease,visibility 0s .42s}
+.phone.is-card .card{transform:none;opacity:1;visibility:visible;transition:transform .42s cubic-bezier(.22,.9,.24,1),opacity .3s ease}
+.phone.is-card .scrim{opacity:1;pointer-events:auto}
+.phone.no-anim .card{transition:none}
+.card-head{position:relative;height:60px;display:grid;grid-template-columns:52px 1fr 52px;align-items:center;border-bottom:3px double var(--margin);background:var(--sheet);border-radius:3px 3px 0 0}
+.card-head .mi{padding:0;color:var(--ink)}
+.card-head .mi .ic{width:24px;height:24px}
+.card-head .eb{height:auto;flex-wrap:wrap;row-gap:3px}
+.card-head .close{justify-self:center}
+.card-head .close .ic{width:22px;height:22px}
+.card-body{padding:6px 18px 12px 52px}
+.card h2{margin:0;font:500 20px/24px var(--f-text);letter-spacing:-.003em;color:var(--ink)}
+.card p{margin:0;font:400 15px/24px var(--f-text);color:var(--ink);text-wrap:pretty}
+.card .ms{height:24px;margin:0}
+.card .ms .ctx{font-size:13.5px}
+.card-acts{display:flex;align-items:center;gap:8px;margin-top:10px}
+.card-acts .pill{min-width:96px;background:var(--sheet)}
+.card-acts .pill:hover{background:#EEF0F4}
+.card-done{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;font:400 15px var(--f-text);color:var(--ink-2)}
+.card-done .ic{width:20px;height:20px;color:var(--pen)}
+
+/* ---------- Lock Screen + Live Activity ---------- */
+.lock{position:absolute;inset:0;background:linear-gradient(180deg,#2E3546 0%,#465069 46%,#6F7DA3 80%,#8C9AC0 100%);color:#fff}
+.lock .status{color:#fff}
+.lock-date{position:absolute;top:84px;left:0;right:0;text-align:center;font:600 21px/1 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:.005em;opacity:.92}
+.lock-time{position:absolute;top:104px;left:0;right:0;text-align:center;font:700 98px/1 -apple-system,"SF Pro Rounded","SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;opacity:.95}
+.lock .homebar{background:#fff}
+.la{position:absolute;left:12px;right:12px;bottom:56px;border-radius:24px;overflow:hidden;
+  background-color:var(--paper);background-image:var(--gridbg);background-size:15px 15px;color:var(--ink);
+  display:grid;grid-template-columns:64px minmax(0,1fr);padding:14px 18px 16px 0;box-shadow:0 1px 0 rgba(255,255,255,.12) inset}
+.la::before{content:"";position:absolute;top:0;bottom:0;left:61px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);opacity:.8}
+.la-fig{display:grid;justify-items:center;align-content:start;padding-top:2px}
+.la-fig svg{width:44px;height:56px;fill:var(--ink)}
+.la-tx{padding-left:14px;min-width:0}
+.la-top{display:flex;align-items:baseline;gap:9px;min-height:14px}
+.la-top .wx{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font:400 13.5px/1 var(--f-text);color:var(--ink-2);white-space:nowrap}
+.la-top .wx .ic{width:18px;height:18px;color:var(--ink);align-self:center}
+.la-top .wx em{font:400 12px/1 var(--f-num);font-style:normal;color:var(--ink)}
+.la-say{margin-top:6px;font:500 19px/1.2 var(--f-text);color:var(--ink);text-wrap:balance}
+.la-say.cost{font-size:16.5px;line-height:1.3}
+.sysbar{position:relative;height:4px;margin-top:14px;border-radius:2px;background:rgba(82,91,108,.2);overflow:hidden}
+.sysbar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ink)}
+.la-rate{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:8px -4px -6px}
+.la-rate button{position:relative;height:56px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer;color:var(--ink)}
+.la-rate button:hover{background:rgba(52,73,138,.06)}
+.la-rate svg{width:34px;height:44px;fill:currentColor}
+.la-rate .ring{position:absolute;inset:0 6px;width:auto;height:auto;fill:var(--pen);opacity:0}
+.la-rate button[aria-pressed="true"] .ring{opacity:1}
+.la-rate.done button:not([aria-pressed="true"]){opacity:.38}
+
+/* ---------- Dynamic Island ---------- */
+.other{position:absolute;inset:0;background:#E9EBE7}
+.other .dash{position:absolute;left:16px;right:16px;top:118px;bottom:40px;border:1px dashed rgba(82,91,108,.32);border-radius:14px;display:grid;place-items:center;font:500 13.5px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.di{position:absolute;z-index:10;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#0D0F13;color:#F4F5F1;overflow:hidden;cursor:pointer;
+  transition:width .45s cubic-bezier(.3,1.25,.4,1),height .45s cubic-bezier(.3,1.25,.4,1),margin .45s cubic-bezier(.3,1.25,.4,1),border-radius .45s ease;border:0;padding:0;text-align:left;font:inherit}
+.di.compact{width:184px;margin-left:-92px}
+.di.expanded{width:372px;height:136px;margin-left:-186px;border-radius:44px;cursor:pointer}
+.di .c-lead,.di .c-trail{position:absolute;top:6px;width:24px;height:24px;transition:opacity .2s}
+.di .c-lead{left:9px}
+.di .c-trail{right:9px}
+.di .c-lead svg{width:19px;height:24px;fill:#F4F5F1;display:block;margin:0 auto}
+.di .c-trail svg{width:22px;height:22px;display:block;margin:1px}
+.di.expanded .c-lead,.di.expanded .c-trail{opacity:0}
+.di .x{position:absolute;left:0;top:0;width:372px;height:136px;opacity:0;transition:opacity .2s}
+.di.expanded .x{opacity:1;transition:opacity .3s .15s}
+.di .x .xf{position:absolute;left:24px;top:14px}
+.di .x .xf svg{width:40px;height:51px;fill:#F4F5F1;display:block}
+.di .x .xc{position:absolute;left:78px;right:78px;top:50px;display:grid;justify-items:center;gap:3px;text-align:center}
+.di .x .xl{font:500 12px/1.2 var(--f-sc);letter-spacing:.08em;color:rgba(244,245,241,.7)}
+.di .x .xs{font:500 17px/1.2 var(--f-text);color:#F4F5F1;white-space:nowrap}
+.di .x .xw{position:absolute;right:24px;top:14px;display:grid;justify-items:end;gap:3px;text-align:right}
+.di .x .xw .ic{width:24px;height:24px;color:#F4F5F1}
+.di .x .xw span{font:400 12.5px/1.15 var(--f-text);color:rgba(244,245,241,.72)}
+.di .x .xw em{font:400 13px/1 var(--f-num);font-style:normal;color:#F4F5F1}
+.di .x .xb{position:absolute;left:26px;right:26px;top:108px;height:4px;border-radius:2px;background:rgba(244,245,241,.2);overflow:hidden}
+.di .x .xb i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#F4F5F1}
+.di:focus-visible{outline:2px solid var(--pen);outline-offset:3px}
+
+/* ---------- specimen sheets (Dynamic Island at size, the new marks) ---------- */
+.di-aside{flex:1 1 480px;max-width:738px;align-self:flex-start;margin-top:44px;padding:30px 28px 22px 92px}
+.di-aside .sec-h{font-size:26px}
+.di-aside .lede{font-size:16px}
+.spec-row{margin:22px 0 4px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:22px 30px}
+.spec-row li{display:grid;gap:8px;justify-items:start;align-content:start}
+.spec-row b{font:500 12.5px/1.2 var(--f-sc);letter-spacing:.08em;color:var(--ink)}
+.spec-row span{font:400 14px/1.35 var(--f-text);color:var(--ink-2);max-width:24ch}
+.pillsp{position:relative;height:37px;border-radius:19px;background:#0D0F13;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 13px}
+.pillsp svg.p-fig{width:19px;height:24px;fill:#F4F5F1}
+.pillsp svg.p-ic{width:22px;height:22px;color:#F4F5F1}
+.pillsp.min{width:37px;padding:0;justify-content:center}
+.figs{margin:24px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.figs li{display:grid;align-content:start;gap:6px;padding:22px 12px 22px 0;border-top:1px solid var(--rule);min-width:0}
+.figs .big{width:72px;height:92px;fill:var(--ink);margin:0 0 4px -6px}
+.figs .nm{display:flex;align-items:end;gap:8px}
+.figs .sm{width:19px;height:24px;fill:var(--ink)}
+.figs code{font:400 12px/1.2 var(--f-num);color:var(--ink)}
+.figs span{font:400 14.5px/1.35 var(--f-text);color:var(--ink-2)}
+.figs b{font:500 15px/1.2 var(--f-text);color:var(--ink)}
+.sub-h{margin:34px 0 0;font:500 15px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink)}
+.icons.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+@media (max-width:760px){
+  .stage{gap:44px}
+  .mock{width:100%}
+  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .icons.five{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .di-aside{margin-top:0;padding:24px 18px 14px}
+  .pillsp{max-width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  .card,.di,.di .x,.scene .rk{transition:none!important}
+  .primary.fuse.run::after{animation-duration:1.5s}
+}
+</style>
+</head>
+<body>
+<!--SPRITE-->
+<main class="page">
+  <header class="intro">
+    <p class="kicker">Longroad · focus and feeling · Field Notebook, extended <span style="white-space:nowrap">(D-UI-9)</span></p>
+    <h1>Focus and Feeling</h1>
+    <p class="concept">Starting a focus session, the stretches inside it, how it felt, and the notes you come back to. Same page as Home: the painting stays taped in at the top, and the timer is a shape that never shows digits.</p>
+    <aside class="try" aria-label="How to try the mockups">
+      <ol>
+        <li><span><b>Every phone is live.</b> Tap Start focus, End focus, a figure, Save or Useful. <b>reset</b> under a phone puts it back.</span></li>
+        <li><span><b>Start focus</b> waits 1.5 s while the walker heads for the rock; tap again in that time to cancel.</span></li>
+        <li><span><b>next</b> under a session phone skips to the next stretch; <b>auto-end</b> plays the workout ending.</span></li>
+        <li><span>All numbers and times are example data.</span></li>
+      </ol>
+    </aside>
+  </header>
+
+  <section class="stage" aria-label="Focus and feeling mockups">
+    <figure class="mock" data-phone="p1">
+      <figcaption>Home, starting <span>1.5 s to cancel</span><span class="cap-acts"><button class="cap-btn" type="button" data-cap="reset">reset</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p1"><div class="screen"></div></div></div>
+      <p class="note">Frozen at 0.9 s. The walker heads for the rock and a fuse burns along the button. Tap the button again to cancel; nothing is recorded.</p>
+    </figure>
+    <figure class="mock" data-phone="p2">
+      <figcaption>Reading <span>in progress</span><span class="cap-acts"><button class="cap-btn" type="button" data-cap="next">next</button><button class="cap-btn" type="button" data-cap="reset">reset</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p2"><div class="screen"></div></div></div>
+      <p class="note">The page fills with lines as the stretch goes by. When it’s full, it’s time to walk. No countdown digits: the session’s only number is the length of the walk ahead.</p>
+    </figure>
+    <figure class="mock" data-phone="p3">
+      <figcaption>Walk break <span>rate the stretch</span><span class="cap-acts"><button class="cap-btn" type="button" data-cap="next">next</button><button class="cap-btn" type="button" data-cap="reset">reset</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p3"><div class="screen"></div></div></div>
+      <p class="note">The road counts up toward the book. One tap on a figure rates the reading stretch you just finished.</p>
+    </figure>
+    <figure class="mock" data-phone="p4">
+      <figcaption>Exercise <span>ends on its own</span><span class="cap-acts"><button class="cap-btn" type="button" data-cap="next">auto-end</button><button class="cap-btn" type="button" data-cap="reset">reset</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p4"><div class="screen"></div></div></div>
+      <p class="note">Started with a double tap on the painting. The trail has no end mark: the session wraps up when your watch or WHOOP sees you stop.</p>
+    </figure>
+    <figure class="mock" data-phone="p5">
+      <figcaption>Focus ended <span>one-time sheet</span><span class="cap-acts"><button class="cap-btn" type="button" data-cap="reset">reset</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p5"><div class="screen"></div></div></div>
+      <p class="note">What the session cost your body, said once and not kept on Home. Then one tap on a figure, or Skip.</p>
+    </figure>
+    <figure class="mock" data-phone="p6">
+      <figcaption>Check-in <span>how do you feel?</span><span class="cap-acts"><button class="cap-btn" type="button" data-cap="reset">reset</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p6"><div class="screen"></div></div></div>
+      <p class="note">Feel now, energy if you like, then Save. The feeling-unwell mark is separate and takes effect when ticked.</p>
+    </figure>
+    <figure class="mock" data-phone="p7">
+      <figcaption>Landing card <span>weekly summary</span><span class="cap-acts"><button class="cap-btn" type="button" data-cap="reset">reset</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p7"><div class="screen"></div></div></div>
+      <p class="note">Opened from Sunday’s notification. The card is an index card laid on the page: read it, answer, and it’s gone. It isn’t saved anywhere.</p>
+    </figure>
+    <figure class="mock" data-phone="p8">
+      <figcaption>Landing card <span>strain alert</span><span class="cap-acts"><button class="cap-btn" type="button" data-cap="reset">reset</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p8"><div class="screen"></div></div></div>
+      <p class="note">Same card for the morning alert. The measurement line shows the three nights behind it; Home underneath already says to take it easy.</p>
+    </figure>
+    <figure class="mock" data-phone="p9">
+      <figcaption>Live Activity<span class="cap-acts" role="group" aria-label="Live Activity state"><button class="cap-btn" type="button" data-la="read" aria-pressed="true">read</button><button class="cap-btn" type="button" data-la="walk" aria-pressed="false">walk</button><button class="cap-btn" type="button" data-la="run" aria-pressed="false">run</button><button class="cap-btn" type="button" data-la="end" aria-pressed="false">end</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p9"><div class="screen"></div></div></div>
+      <p class="note">On the Lock Screen, a strip of the notebook: the figure in the margin, what you’re doing, the next change in the sky, and a plain bar that fills like the page. At the end, the five figures.</p>
+    </figure>
+    <figure class="mock" data-phone="p10">
+      <figcaption>Dynamic Island <span>tap to expand</span><span class="cap-acts"><button class="cap-btn" type="button" data-cap="reset">reset</button></span></figcaption>
+      <div class="phone-slot"><div class="phone" id="p10"><div class="screen"></div></div></div>
+      <p class="note">Ink turns to paper on black. Compact: the figure and a ring for the stretch. Expanded: the same four parts as the Lock Screen.</p>
+    </figure>
+    <aside class="iconsheet di-aside" aria-labelledby="di-h">
+      <h2 class="sec-h" id="di-h">Dynamic Island, at size</h2>
+      <p class="lede">The compact and minimal forms at 1:1. The leading side is always the walker in the pose of the moment; only the trailing side changes.</p>
+      <ul class="spec-row">__DISPEC__</ul>
+    </aside>
+  </section>
+
+  <section class="iconsheet" aria-labelledby="marks-h">
+    <h2 class="sec-h" id="marks-h">New marks</h2>
+    <p class="lede">The five rating figures are the walker from the painting, inked with the same pen as the icon set: hat and backpack, no face. They read left to right from low to high and are the same everywhere you rate: the walk break, the end of a session, the check-in and the Live Activity.</p>
+    <ul class="figs">__FIGS__</ul>
+    <h3 class="sub-h">Poses for the Live Activity, and the tall ring</h3>
+    <ul class="figs">__POSES__</ul>
+    <h3 class="sub-h">Icons</h3>
+    <ul class="icons five">__ICONS__</ul>
+  </section>
+
+  <section class="rules" aria-labelledby="ext-h">
+    <h2 class="sec-h" id="ext-h">How this extends the system</h2>
+    <ul>__RULES__</ul>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var HILL = __HILL__;
+  var SYS = '__SYS__';
+  var f1 = function (n) { return Math.round(n * 10) / 10; };
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function ic(n, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><use href="#i-' + n + '"></use></svg>'; }
+  function fig(n, cls) { return '<svg class="' + (cls || 'fg') + '" viewBox="0 0 36 46" aria-hidden="true" focusable="false"><use href="#f-' + n + '"></use></svg>'; }
+
+  /* ---------- micro marks, as in the notebook ---------- */
+  function markRange(d0, d1, lo, hi, v, ref) {
+    var x = function (t) { return f1(3 + (t - d0) / (d1 - d0) * 50); };
+    var s = '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><line x1="1" y1="6" x2="55" y2="6" class="m-base"/>';
+    s += '<rect x="' + x(lo) + '" y="3.5" width="' + f1(x(hi) - x(lo)) + '" height="5" class="m-band"/>';
+    if (ref != null) s += '<line x1="' + x(ref) + '" y1="0.5" x2="' + x(ref) + '" y2="11.5" class="m-ref"/>';
+    return s + '<circle cx="' + x(v) + '" cy="6" r="3.2" class="m-dot"/></svg>';
+  }
+  function markStrip(c0, a, b) {
+    var c = f1(c0 * 56);
+    return '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><rect x="0" y="3" width="' + c + '" height="6" class="w-' + a + '"/><rect x="' + c + '" y="3" width="' + f1(56 - c) + '" height="6" class="w-' + b + '"/><line x1="0.75" y1="0.5" x2="0.75" y2="11.5" class="m-now"/></svg>';
+  }
+  function markRoad(p) {
+    var x = f1(1 + p * 54);
+    return '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><line x1="1" y1="6" x2="' + x + '" y2="6" class="m-solid"/>' +
+      (x < 51 ? '<line x1="' + f1(x + 3.8) + '" y1="6" x2="55" y2="6" class="m-dash"/>' : '') + '<circle cx="' + x + '" cy="6" r="3.2" class="m-dot"/></svg>';
+  }
+  /* nights above the usual band: one dot per night, the last three outside it */
+  function markNights(vals, lo, hi, d0, d1) {
+    var y = function (v) { return f1(11 - (v - d0) / (d1 - d0) * 10); };
+    var s = '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><rect x="0" y="' + y(hi) + '" width="56" height="' + f1(y(lo) - y(hi)) + '" class="m-band"/>';
+    vals.forEach(function (v, i) { s += '<circle cx="' + f1(4 + i * 8) + '" cy="' + y(v) + '" r="' + (v > hi ? 2.6 : 1.6) + '" class="' + (v > hi ? 'm-dot' : 'c-dot') + '"' + (v > hi ? '' : ' style="opacity:.8"') + '/>'; });
+    return s + '</svg>';
+  }
+  /* four Sundays (three weeks of change): a short rising line, last point in pen */
+  function markWeeks(vals, d0, d1) {
+    var y = function (v) { return f1(10.5 - (v - d0) / (d1 - d0) * 9); };
+    var pts = vals.map(function (v, i) { return [f1(6 + i * 44 / (vals.length - 1)), y(v)]; });
+    var s = '<svg class="mark" viewBox="0 0 56 12" aria-hidden="true"><line x1="1" y1="' + pts[0][1] + '" x2="55" y2="' + pts[0][1] + '" class="m-ref"/>';
+    s += '<polyline points="' + pts.map(function (p) { return p.join(' '); }).join(' ') + '" style="fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round"/>';
+    pts.slice(0, -1).forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.6" class="c-dot" style="opacity:.8"/>'; });
+    var e = pts[pts.length - 1];
+    return s + '<circle cx="' + e[0] + '" cy="' + e[1] + '" r="3.2" class="m-dot"/></svg>';
+  }
+
+  /* ---------- entries ---------- */
+  var E = {
+    slope:   { key: 'slope', icon: 'slope', label: 'Slope', stamp: 'since Oct 3', title: 'Gentle slope · Steady', val: '46<small>ms</small>', mark: function () { return markRange(34, 62, 41, 55, 46); }, ctx: 'usual 41–55' },
+    steep:   { key: 'slope', icon: 'slope', label: 'Slope', stamp: 'today', title: 'Steep slope · Recover', val: '38<small>ms</small>', mark: function () { return markRange(34, 62, 41, 55, 37.4); }, ctx: 'usual 41–55' },
+    weather: { key: 'weather', icon: 'weather-clear', label: 'Weather', stamp: '10:00 AM', title: 'Clear until 2:10 PM', val: '4<small>h</small><span>10</span><small>m</small>', mark: function () { return markStrip(250 / 480, 'clear', 'cloud'); }, ctx: 'hit rate 72%' },
+    weather24: { key: 'weather', icon: 'weather-clear', label: 'Weather', stamp: '10:00 AM', title: 'Clear until 2:10 PM', val: '3<small>h</small><span>46</span><small>m</small>', mark: function () { return markStrip(226 / 480, 'clear', 'cloud'); }, ctx: 'hit rate 72%' },
+    weather48: { key: 'weather', icon: 'weather-clear', label: 'Weather', stamp: '10:00 AM', title: 'Clear until 2:10 PM', val: '3<small>h</small><span>22</span><small>m</small>', mark: function () { return markStrip(202 / 480, 'clear', 'cloud'); }, ctx: 'hit rate 72%' },
+    weather44: { key: 'weather', icon: 'weather-clear', label: 'Weather', stamp: '10:00 AM', title: 'Clear until 2:10 PM', val: '3<small>h</small><span>26</span><small>m</small>', mark: function () { return markStrip(206 / 480, 'clear', 'cloud'); }, ctx: 'hit rate 72%' },
+    weatherPM: { key: 'weather', icon: 'weather-cloudy', label: 'Weather', stamp: '6:00 PM', title: 'Cloudy until 8:00 PM', val: '1<small>h</small><span>29</span><small>m</small>', mark: function () { return markStrip(89 / 240, 'cloud', 'rain'); }, ctx: 'hit rate 72%' },
+    body:    { key: 'body', icon: 'body-age', label: 'Body age', stamp: 'Mon, Oct 6', title: 'Hidden for privacy', veil: true },
+    road:    { key: 'road', icon: 'todays-road', label: 'Today’s road', stamp: '10:00 AM', title: '62% of today’s road', val: '6<span class="cm">,</span>240<small>steps</small>', mark: function () { return markRoad(0.62); }, ctx: 'slept 7 h 20 min' },
+    roadPM:  { key: 'road', icon: 'todays-road', label: 'Today’s road', stamp: '6:00 PM', title: '91% of today’s road', val: '8<span class="cm">,</span>930<small>steps</small>', mark: function () { return markRoad(0.91); }, ctx: 'slept 7 h 20 min' }
+  };
+  function entryHTML(e) {
+    var ms = e.veil
+      ? '<span class="reveal" style="pointer-events:none"><span class="veil" aria-hidden="true"></span>Tap to show</span><span class="ctx">updates Mondays</span>'
+      : '<span class="val">' + e.val + '</span>' + e.mark() + '<span class="ctx">' + e.ctx + '</span>';
+    return '<li class="entry"><button class="hit" type="button" tabindex="-1" aria-label="' + e.label + ', ' + e.title + '"></button>' +
+      '<span class="mi">' + ic(e.icon) + '</span><div class="tx"><div class="eb"><span class="lab">' + e.label + '</span><span class="stamp">' + e.stamp + '</span></div>' +
+      '<div class="ttl">' + e.title + '</div><div class="ms">' + ms + '</div></div>' + ic('chevron', 'chev') + '</li>';
+  }
+
+  /* ---------- the placeholder scene ---------- */
+  function hillY(x) {
+    for (var i = 0; i < HILL.length - 1; i++) {
+      var a = HILL[i], b = HILL[i + 1];
+      if (x >= a[0] && x <= b[0]) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+    }
+    return HILL[HILL.length - 1][1];
+  }
+  var FEET = 176.5 - hillY(161);          /* the approved walker stands at (161, 176.5) */
+  function figTransform(x) { return 'translate(' + f1(x) + ' ' + f1(hillY(x) + FEET) + ') scale(1.3)'; }
+  var ROCK_SEAT = [194.5, 150.4];
+  function sceneHTML(pose, x, rock) {
+    var g;
+    if (pose === 'sit') g = '<g transform="translate(' + ROCK_SEAT[0] + ' ' + ROCK_SEAT[1] + ') scale(1.3)"><use class="wk" href="#x-sitter"></use><circle cx="-0.7" cy="-10.0" r="1.7" style="fill:var(--coral)"></circle></g>';
+    else if (pose === 'run') g = '<g class="who" transform="' + figTransform(x) + '"><use class="wk" href="#x-runner"></use><circle cx="1.8" cy="-10.2" r="1.7" style="fill:var(--coral)"></circle></g>';
+    else g = '<g class="who" transform="' + figTransform(x) + '"><use class="wk" href="#x-walker"></use><circle cx="0.3" cy="-10.2" r="1.7" style="fill:var(--coral)"></circle></g>';
+    return '<figure class="scene" aria-label="Placeholder for the hand-painted scene">' +
+      '<span class="tape" aria-hidden="true"></span><span class="dash" aria-hidden="true"></span>' +
+      '<svg viewBox="0 0 358 288" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use class="hl" href="#x-hill"></use>' +
+      '<use class="rk' + (rock ? '' : ' off') + '" href="#x-rock"></use>' + g + '</svg>' +
+      '<figcaption><b>Hand-painted scene</b><span>placeholder · art to come</span></figcaption>' +
+      '<button class="scene-hit" type="button" data-act="scene" aria-label="Painting. Tap to start reading focus"></button></figure>';
+  }
+  function statusHTML(t) { return '<div class="island" aria-hidden="true"></div><div class="status" aria-hidden="true"><span>' + t + '</span>' + SYS + '</div>'; }
+  function hdrHTML(date) {
+    return '<div class="hdr"><button class="iconbtn" type="button" aria-label="Settings" tabindex="-1">' + ic('settings') + '</button>' +
+      '<span class="date">' + date + '</span><span class="pencil">example data</span></div>';
+  }
+  function todayHTML(lab, text, extra) {
+    return '<div class="today' + (lab === 'now' ? ' now' : '') + '"><span class="mlab">' + lab + '</span><p>' + text + '</p>' + (extra || '') + '</div>';
+  }
+
+  /* ---------- timers: shapes only, never digits ---------- */
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+  var PAGE_W = 270, PAGE_H = 62, PAD = 11, PAGE_LINES = 4, LINE_H = 12, LINE0 = 18;
+  var TEXT_W = PAGE_W - 2 * PAD;
+  var WORDS = (function () {          /* one fixed page of word lengths, so the page fills the same way every time */
+    var r = rng(11), lines = [];
+    for (var l = 0; l < PAGE_LINES; l++) {
+      var x = l === 0 ? 12 : 0, ws = [], end = l === PAGE_LINES - 1 ? TEXT_W * 0.62 : TEXT_W;
+      while (x < end - 4) { var w = 4 + Math.round(r() * 20); if (x + w > end) w = end - x; if (w > 2) ws.push([x, w]); x += w + 3.5; }
+      lines.push(ws);
+    }
+    return lines;
+  })();
+  /* a printed page: lines of words fill in reading order; the pen caret is where you are */
+  function pageTimer(p) {
+    var s = '<svg class="timer" viewBox="0 0 ' + PAGE_W + ' ' + PAGE_H + '" role="img" aria-label="Time left in this stretch: ' + bucket(p).toLowerCase() + '">';
+    s += '<path d="M0.5 0.5H' + (PAGE_W - 12.5) + 'L' + (PAGE_W - 0.5) + ' 12.5V' + (PAGE_H - 0.5) + 'H0.5Z" class="t-page"/>';
+    s += '<path d="M' + (PAGE_W - 12.5) + ' 0.5V12.5H' + (PAGE_W - 0.5) + '" class="t-fold"/>';
+    var lens = WORDS.map(function (ws) { var w = ws[ws.length - 1]; return w[0] + w[1]; });
+    var total = lens.reduce(function (a, b) { return a + b; }, 0), left = p * total, line = 0;
+    while (line < PAGE_LINES - 1 && left > lens[line]) { left -= lens[line]; line++; }
+    var cx = Math.min(left, lens[line]);
+    for (var l = 0; l < PAGE_LINES; l++) {
+      var ry = LINE0 + l * LINE_H;
+      s += '<line x1="' + PAD + '" x2="' + (PAGE_W - PAD) + '" y1="' + (ry + 0.5) + '" y2="' + (ry + 0.5) + '" class="t-rule"/>';
+      var lim = l < line ? 1e9 : (l === line ? cx : -1);
+      WORDS[l].forEach(function (w) {
+        if (w[0] >= lim) return;
+        s += '<rect x="' + f1(PAD + w[0]) + '" y="' + (ry - 5) + '" width="' + f1(Math.min(w[1], lim - w[0])) + '" height="2.8" rx="1.4" class="t-word"/>';
+      });
+    }
+    var y = LINE0 + line * LINE_H, X = f1(PAD + cx + 1.6);
+    s += '<line x1="' + X + '" x2="' + X + '" y1="' + (y - 9) + '" y2="' + (y + 1) + '" class="t-caret"/>';
+    return s + '</svg>';
+  }
+  function roadTimer(p) {
+    var x0 = 2, x1 = 246, cx = f1(x0 + (x1 - x0) * p);
+    var s = '<svg class="timer" viewBox="0 0 270 26" role="img" aria-label="Walk break: ' + bucket(p).toLowerCase() + '">';
+    s += '<line x1="2" y1="8" x2="2" y2="18" style="stroke:var(--ink-3);stroke-width:1.2"/>';
+    s += '<line x1="2" y1="13" x2="' + cx + '" y2="13" style="stroke:var(--ink);stroke-width:2;stroke-linecap:round"/>';
+    if (cx < x1 - 6) s += '<line x1="' + f1(+cx + 7) + '" y1="13" x2="' + x1 + '" y2="13" class="m-dash"/>';
+    s += '<circle cx="' + cx + '" cy="13" r="4.2" class="m-dot"/>';
+    s += '<svg x="252" y="4" width="18" height="18" viewBox="0 0 32 32" style="fill:var(--ink-2)"><use href="#i-focus"></use></svg>';
+    return s + '</svg>';
+  }
+  function trailTimer(p) {
+    var cx = f1(2 + 150 * p);
+    var s = '<svg class="timer" viewBox="0 0 270 40" role="img" aria-label="Exercise in progress. It has no set end.">';
+    s += '<line x1="2" y1="22" x2="2" y2="32" style="stroke:var(--ink-3);stroke-width:1.2"/>';
+    s += '<line x1="2" y1="27" x2="' + cx + '" y2="27" style="stroke:var(--ink);stroke-width:2;stroke-linecap:round"/>';
+    for (var i = 0; i < 18; i++) {
+      var x = +cx + 9 + i * 6.5; if (x > 268) break;
+      s += '<circle cx="' + f1(x) + '" cy="27" r="1.1" style="fill:var(--ink-3);opacity:' + f1(Math.max(0, 0.9 - i * 0.055)) + '"/>';
+    }
+    s += '<circle cx="' + cx + '" cy="27" r="4.2" class="m-dot"/>';
+    s += '<text x="262" y="13" text-anchor="end" class="pnote" transform="rotate(-3 262 13)" aria-hidden="true">no finish line</text>';
+    return s + '</svg>';
+  }
+  function bucket(p) { return p < 1 / 3 ? 'Just started' : p < 2 / 3 ? 'Halfway through' : 'Almost done'; }
+
+  /* ---------- rating strip ---------- */
+  var RATE = [['drag', 'Dragging'], ['tired', 'A bit tired'], ['okay', 'Okay'], ['good', 'Good'], ['full', 'Full of energy']];
+  function rateHTML(group, label, picked) {
+    return '<ul class="rate' + (picked && group !== 'feel' ? ' done' : '') + '" role="group" aria-label="' + label + '">' + RATE.map(function (r, i) {
+      var on = picked === i + 1, off = picked && group !== 'feel' && !on;
+      return '<li><button class="rb" type="button" data-act="rate" data-group="' + group + '" data-v="' + (i + 1) + '" aria-pressed="' + on + '"' + (off ? ' aria-disabled="true"' : '') + '>' +
+        '<svg class="ring" viewBox="0 0 60 92" preserveAspectRatio="none" aria-hidden="true"><use href="#x-ring-tall"></use></svg>' +
+        fig('rate-' + r[0]) + '<span>' + r[1] + '</span></button></li>';
+    }).join('') + '</ul>';
+  }
+
+  /* ---------- session blocks ---------- */
+  function sessionHTML(st) {
+    var k = st.seg, p = st.prog;
+    if (k === 'read') {
+      return '<section class="session" aria-label="Focus session">' +
+        '<span class="mi">' + ic('focus') + '</span><div class="tx"><div class="eb"><span class="lab">Reading</span><span class="stamp">since ' + st.since + '</span></div>' +
+        '<div class="ttl">Read till the page is full</div>' + pageTimer(p) +
+        '<div class="s-ctx"><b>' + bucket(p) + '</b><span>· then walk 5 min</span></div></div></section>';
+    }
+    if (k === 'walk') {
+      var ask = st.segRated
+        ? '<p class="noted">' + ic('check') + '<span>Noted for that reading stretch: <b>' + RATE[st.segRated - 1][1] + '</b></span></p>'
+        : '<p class="ask" id="' + st.id + '-ask">How did that reading stretch feel?</p>' + rateHTML('seg', 'How did that reading stretch feel?', 0);
+      return '<section class="session" aria-label="Focus session" style="height:' + (st.segRated ? 176 : 252) + 'px">' +
+        '<span class="mi">' + ic('walk') + '</span><div class="tx"><div class="eb"><span class="lab">Walk break</span><span class="stamp">since ' + st.since + '</span></div>' +
+        '<div class="ttl">Stand up and walk</div>' + roadTimer(p) +
+        '<div class="s-ctx"><b>' + bucket(p) + '</b><span>· then back to the book</span></div>' + ask + '</div></section>';
+    }
+    return '<section class="session" aria-label="Focus session" style="height:144px">' +
+      '<span class="mi">' + ic('run') + '</span><div class="tx"><div class="eb"><span class="lab">Exercising</span><span class="stamp">since ' + st.since + '</span></div>' +
+      '<div class="ttl">Ends on its own when you stop</div>' + trailTimer(p) +
+      '<p class="s-p">Start your workout on your watch or WHOOP as usual.</p></div></section>';
+  }
+
+  /* ---------- sheets and cards ---------- */
+  function endSheet(st) {
+    var ex = st.endKind === 'run';
+    var o = st.endAs || {};
+    var sentence = ex ? 'HR quite high' : (o.say || 'Sat 95 min, HR a bit high, fast drop after walks');
+    var facts = ex
+      ? '<div><dt>Heart rate</dt><dd><b>+22</b>bpm<span>over your usual</span></dd></div><div><dt>Session</dt><dd><b>48</b>min<span>wrapped up on its own</span></dd></div>'
+      : '<div><dt>Seated</dt><dd><b>' + (o.sat || '95') + '</b>min<span>' + (o.n || '3 stretches') + '</span></dd></div><div><dt>Heart rate</dt><dd><b>' + (o.hr || '+8') + '</b>bpm<span>over your usual</span></dd></div>' +
+        (o.after ? '<div><dt>After walks</dt><dd><b>–</b><span>' + o.after + '</span></dd></div>' : '<div><dt>After walks</dt><dd><b>≤5</b>min<span>back to usual</span></dd></div>');
+    var rated = st.endRated;
+    return '<div class="sheet-top"><svg class="grab" viewBox="0 0 40 6" aria-hidden="true"><use href="#x-grabber"></use></svg>' +
+      '<span class="mi">' + ic(ex ? 'run' : 'focus') + '</span><div class="eb"><span class="lab">Focus ended</span><span class="stamp">' + (ex ? '6:12 – 7:00 PM' : (o.stamp || '10:02 – 11:47 AM')) + '</span></div><span></span></div>' +
+      '<div class="sheet-body" style="-webkit-mask-image:none;mask-image:none;padding-bottom:24px">' +
+      '<h2 class="s-title" id="' + st.id + '-t">' + sentence + '</h2>' +
+      '<p class="s-cap">What this session cost your body. It isn’t a score.</p>' +
+      '<dl class="facts' + (ex ? '' : ' three') + '">' + facts + '</dl>' +
+      (rated
+        ? '<p class="noted" style="margin-top:18px">' + ic('check') + '<span>Noted: <b>' + RATE[rated - 1][1] + '</b></span></p>'
+        : '<p class="ask" id="' + st.id + '-ask">How did this session feel?</p>' + rateHTML('end', 'How did this session feel?', 0) +
+          '<div class="end-foot"><button class="textbtn" type="button" data-act="skip">Skip</button><small>One tap. You can turn this off in Settings.</small></div>') +
+      '</div>';
+  }
+  function checkSheet(st) {
+    var c = st.check;
+    var top = '<div class="sheet-top"><svg class="grab" viewBox="0 0 40 6" aria-hidden="true"><use href="#x-grabber"></use></svg>' +
+      '<span class="mi">' + ic('check-in') + '</span><div class="eb"><span class="lab">Check-in</span><span class="stamp">' + st.clock12 + '</span></div>' +
+      '<button class="iconbtn close" type="button" data-act="close" aria-label="Close">' + ic('close') + '</button></div>';
+    var feel = c.saved
+      ? '<div class="agree"><div class="eb"><span class="lab">Noted</span><span class="stamp">' + st.clock12 + '</span></div>' +
+          '<p>' + agreeLine(c.feel) + '</p><p class="small">On 14 of your last 20 mornings, how you felt matched the reading.</p></div>'
+      : rateHTML('feel', 'How do you feel right now?', c.feel) +
+        '<section class="sec" style="margin-top:20px"><h3><span>And your energy?</span><span class="h3n">optional</span></h3>' +
+          '<div class="ticks" role="radiogroup" aria-label="And your energy? Optional">' + RATE.map(function (r, i) {
+            return '<button class="tk" type="button" role="radio" data-act="energy" data-v="' + (i + 1) + '" aria-checked="' + (c.energy === i + 1) + '" aria-label="' + r[1] + '"><span class="box"></span>' + ic('check') + '</button>';
+          }).join('') + '</div>' +
+          '<div class="tick-ends"><span>Dragging</span><span>' + (c.energy ? RATE[c.energy - 1][1] : '') + '</span><span>Full of energy</span></div></section>' +
+        '<div class="save"><button class="primary" type="button" data-act="save"' + (c.feel ? '' : ' disabled') + '>Save</button><small>' + (c.feel ? 'Morning check-in' : 'Pick how you feel first') + '</small></div>';
+    return top + '<div class="sheet-body" style="-webkit-mask-image:none;mask-image:none;padding-bottom:30px">' +
+      '<h2 class="s-title q" id="' + st.id + '-t">How do you feel right now?</h2>' + feel +
+      '<section class="sec" style="margin-top:26px"><h3>Feeling unwell</h3>' +
+        '<button class="flag" type="button" role="checkbox" data-act="unwell" aria-checked="' + c.unwell + '"><span class="tkbox">' + ic('check') + '</span>' +
+        '<span><b>I’m feeling unwell</b><small>' + (c.unwell ? 'on since Oct 9 · ends by itself Oct 23' : 'off') + '</small></span></button>' +
+        '<p class="small">Mark the days you feel unwell. Those nights stay out of your baseline, and strain alerts pause while the mark is on. It ends by itself after two weeks.</p></section>' +
+      '</div>';
+  }
+  function agreeLine(v) {
+    if (v >= 5) return 'You feel better than today’s reading. Your own sense counts too';
+    if (v <= 1) return 'You feel worse than today’s reading. Go with how you feel';
+    return 'How you felt this morning matches today’s reading';
+  }
+  var CARDS = {
+    weekly: { icon: 'bell', label: 'Weekly summary', stamp: 'Sun, Oct 5', title: 'This week’s change',
+      body: '<p>Your walking heart rate has trended higher over the past 3 weeks, by more than a meaningful amount.</p><p>One thing this week: Add one outdoor cardio session</p>',
+      ms: '<span class="val">98<small>bpm</small></span>' + markWeeks([92, 94, 95, 98], 90, 100) + '<span class="ctx">92 on Sep 14</span>' },
+    acute: { icon: 'bell', label: 'Strain alert', stamp: '7:12 AM', title: 'Your body is showing signs of strain',
+      body: '<p>Your sleeping resting heart rate has been above your usual range for 3 nights in a row. Common everyday reasons: alcohol, travel, hard training, a recent vaccine, your menstrual cycle, a warm bedroom. Take it easy today and rest well.</p>',
+      ms: '<span class="val">61<small>bpm</small></span>' + markNights([53, 55, 52, 54, 59, 60, 61], 50, 56, 48, 63) + '<span class="ctx">usual 50–56</span>' }
+  };
+  function cardHTML(st) {
+    var c = CARDS[st.card];
+    return '<section class="card" role="dialog" aria-modal="true" aria-labelledby="' + st.id + '-t">' +
+      '<div class="card-head"><span class="mi">' + ic(c.icon) + '</span><div class="eb"><span class="lab">' + c.label + '</span><span class="stamp">' + c.stamp + '</span></div>' +
+      '<button class="iconbtn close" type="button" data-act="dismiss" aria-label="Close without answering">' + ic('close') + '</button></div>' +
+      '<div class="card-body"><h2 id="' + st.id + '-t">' + c.title + '</h2>' + c.body + '<div class="ms">' + c.ms + '</div>' +
+      (st.cardDone
+        ? '<p class="card-done">' + ic('check') + '<span>Thanks. Noted as ' + (st.cardDone === 'yes' ? 'useful' : 'not relevant') + '.</span></p>'
+        : '<div class="card-acts"><button class="pill" type="button" data-act="useful">Useful</button><button class="pill" type="button" data-act="notrel">Not relevant</button></div>') +
+      '</div></section>';
+  }
+
+  /* ---------- the app screen, one state machine per phone ---------- */
+  var SEGS = { read: { next: 'walk' }, walk: { next: 'read' } };
+  function mountApp(phone, init) {
+    var screen = phone.querySelector('.screen');
+    var st, timer = null, raf = null, closeT = null;
+    function fresh() {
+      st = JSON.parse(JSON.stringify(init));
+      st.id = phone.id; st.check = st.check || { feel: 0, energy: 0, unwell: false, saved: false };
+    }
+    fresh();
+    function overlayOpen() { return st.mode === 'end' || st.mode === 'check' || st.mode === 'card'; }
+    function render(animateOpen) {
+      clearTimers();
+      var m = st.mode, base = st.base || 'home';
+      var under = (m === 'end' || m === 'check' || m === 'card') ? base : m;
+      var h = statusHTML(st.clock) + '<div class="home">' + hdrHTML(st.date);
+      var pose = 'walk', x = 161, rock = false;
+      if (under === 'pending') { x = 161 + 23 * (st.pend || 0); rock = true; }
+      if (under === 'session') {
+        rock = st.seg === 'read' || st.seg === 'walk';
+        if (st.seg === 'read') pose = 'sit';
+        if (st.seg === 'walk') x = 212 + 14 * st.prog;
+        if (st.seg === 'run') { pose = 'run'; x = 248; }
+      }
+      h += sceneHTML(pose, x, rock);
+      if (under === 'pending') {
+        h += todayHTML('now', 'Walking to the rock');
+      } else {
+        h += todayHTML('today', st.today || 'A 25-min walk will do');
+      }
+      if (under === 'session') {
+        h += sessionHTML(st);
+        var below = st.seg === 'walk' ? [st.wx] : [st.wx, st.rd];
+        h += '<ul class="entries" style="top:' + (st.seg === 'walk' ? (st.segRated ? 594 : 670) : st.seg === 'run' ? 562 : 584) + 'px">' + below.map(function (k) { return entryHTML(E[k]); }).join('') + '</ul>';
+        h += '<div class="actions"><button class="primary" type="button" data-act="end">' + ic('end') + 'End focus</button>' +
+          '<button class="secondary" type="button" data-act="check">' + ic('check-in') + 'How do you feel?</button></div>';
+      } else {
+        h += '<ul class="entries">' + (st.entries || ['slope', 'weather', 'body', 'road']).map(function (k) { return entryHTML(E[k]); }).join('') + '</ul>';
+        if (under === 'pending') {
+          h += '<div class="actions"><button class="primary fuse" type="button" data-act="cancel" style="--f:' + (st.pend || 0) + '" aria-label="Starting reading focus. Tap again to cancel">' + ic('focus') + 'Tap again to cancel</button>' +
+            '<button class="secondary hide" type="button" tabindex="-1" aria-hidden="true">' + ic('check-in') + 'How do you feel?</button></div>';
+        } else {
+          h += '<div class="actions"><button class="primary" type="button" data-act="start">' + ic('focus') + 'Start focus</button>' +
+            '<button class="secondary" type="button" data-act="check">' + ic('check-in') + 'How do you feel?</button></div>';
+        }
+      }
+      h += '</div><div class="scrim" data-act="' + (m === 'card' ? 'dismiss' : m === 'end' ? 'noop' : 'close') + '"></div>';
+      if (m === 'end') h += '<section class="sheet half" role="dialog" aria-modal="true" aria-labelledby="' + st.id + '-t">' + endSheet(st) + '</section>';
+      else if (m === 'check') h += '<section class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="' + st.id + '-t">' + checkSheet(st) + '</section>';
+      else h += '<section class="sheet" aria-hidden="true"></section>';
+      if (m === 'card') h += cardHTML(st);
+      h += '<div class="homebar" aria-hidden="true"></div>';
+      var keepScroll = screen.querySelector('.sheet-body'), y = keepScroll ? keepScroll.scrollTop : 0;
+      screen.innerHTML = h;
+      var nb = screen.querySelector('.sheet-body'); if (nb) nb.scrollTop = y;
+      var home = screen.querySelector('.home');
+      home.inert = overlayOpen();
+      phone.classList.remove('is-open', 'is-card');
+      if (overlayOpen()) {
+        var cls = m === 'card' ? 'is-card' : 'is-open';
+        if (animateOpen && !REDUCED) { requestAnimationFrame(function () { requestAnimationFrame(function () { phone.classList.add(cls); }); }); }
+        else { phone.classList.add('no-anim'); phone.classList.add(cls); requestAnimationFrame(function () { requestAnimationFrame(function () { phone.classList.remove('no-anim'); }); }); }
+      }
+      if (m === 'pending' && st.live) runPending();
+    }
+    function clearTimers() { if (timer) clearTimeout(timer); if (raf) cancelAnimationFrame(raf); timer = raf = null; }
+    function runPending() {
+      var btn = screen.querySelector('.primary.fuse'), who = screen.querySelector('.scene .who');
+      btn.classList.add('run');
+      var t0 = performance.now(), from = st.pend || 0;
+      function step(t) {
+        var k = Math.min(1, from + (t - t0) / 1500);
+        if (who && !REDUCED) who.setAttribute('transform', figTransform(161 + 23 * k));
+        if (k < 1) raf = requestAnimationFrame(step);
+      }
+      raf = requestAnimationFrame(step);
+      timer = setTimeout(function () {
+        st.mode = 'session'; st.seg = 'read'; st.prog = 0; st.since = st.clock12; st.live = false;
+        st.wx = st.wx || 'weather'; st.rd = st.rd || 'road';
+        render(); focusFirst('.actions .primary');
+      }, 1500 * (1 - from));
+    }
+    function focusFirst(sel) { var el = screen.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
+    function closeOverlay(next) {
+      phone.classList.remove('is-open', 'is-card');
+      var home = screen.querySelector('.home'); if (home) home.inert = false;
+      closeT = setTimeout(function () { st.mode = next || st.base || 'home'; render(); focusFirst('.actions .primary'); }, REDUCED ? 0 : 380);
+    }
+    phone.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-act]');
+      if (!t || !phone.contains(t)) return;
+      var a = t.getAttribute('data-act');
+      if (a === 'start' || (a === 'scene' && st.mode === 'home')) { st.mode = 'pending'; st.pend = 0; st.live = true; render(); focusFirst('.primary.fuse'); }
+      else if (a === 'cancel' || (a === 'scene' && st.mode === 'pending')) { st.mode = 'home'; st.live = false; render(); focusFirst('.actions .primary'); }
+      else if (a === 'end') { st.base = 'home'; st.endKind = st.seg === 'run' ? 'run' : 'read'; st.endRated = 0; st.mode = 'end'; st.today = null; render(true); }
+      else if (a === 'check') { st.base = st.mode; st.mode = 'check'; render(true); setTimeout(function () { focusFirst('.sheet .close'); }, 60); }
+      else if (a === 'close') closeOverlay(st.base);
+      else if (a === 'skip') closeOverlay('home');
+      else if (a === 'rate') {
+        var g = t.getAttribute('data-group'), v = +t.getAttribute('data-v');
+        if (g === 'seg') { if (st.segRated) return; st.segRated = v; render(); focusFirst('.session .noted'); }
+        else if (g === 'end') {
+          if (st.endRated) return;
+          var ul = t.closest('.rate'); ul.classList.add('done'); t.setAttribute('aria-pressed', 'true');
+          ul.querySelectorAll('.rb').forEach(function (x) { if (x !== t) x.setAttribute('aria-disabled', 'true'); });
+          st.endRated = v;
+          closeT = setTimeout(function () { closeOverlay('home'); }, 900);
+        } else if (g === 'feel') { st.check.feel = v; render(); focusFirst('.rb[data-group="feel"][data-v="' + v + '"]'); }
+      }
+      else if (a === 'energy') { var e = +t.getAttribute('data-v'); st.check.energy = st.check.energy === e ? 0 : e; render(); focusFirst('.tk[data-v="' + e + '"]'); }
+      else if (a === 'save') { if (!st.check.feel) return; st.check.saved = true; render(); focusFirst('.sheet .close'); }
+      else if (a === 'unwell') { st.check.unwell = !st.check.unwell; render(); focusFirst('.flag'); }
+      else if (a === 'useful' || a === 'notrel') { st.cardDone = a === 'useful' ? 'yes' : 'no'; render(); closeT = setTimeout(function () { closeOverlay('home'); }, 1100); }
+      else if (a === 'dismiss') closeOverlay('home');
+    });
+    phone.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if (st.mode === 'check') { ev.preventDefault(); closeOverlay(st.base); }
+      else if (st.mode === 'card') { ev.preventDefault(); closeOverlay('home'); }
+    });
+    return {
+      reset: function () { clearTimers(); if (closeT) clearTimeout(closeT); fresh(); render(); },
+      next: function () {
+        if (st.mode !== 'session') return;
+        if (st.seg === 'run') { st.base = 'home'; st.endKind = 'run'; st.endRated = 0; st.mode = 'end'; render(true); return; }
+        if (st.seg === 'read') {
+          st.seg = 'walk'; st.prog = 0.12; st.segRated = 0; st.since = st.seg2since || '10:42 AM'; st.wx = 'weather44';
+          st.clock = '10:43'; st.clock12 = '10:43 AM';
+          st.endAs = { say: 'Sat 40 min, HR a bit high', sat: '40', n: '1 stretch', hr: '+7', after: 'walk not finished', stamp: '10:02 – 10:43 AM' };
+        } else {
+          st.seg = 'read'; st.prog = 0.04; st.since = '10:47 AM'; st.wx = 'weather48';
+          st.clock = '10:48'; st.clock12 = '10:48 AM';
+          st.endAs = { say: 'Sat 41 min, HR a bit high', sat: '41', n: '2 stretches', hr: '+7', after: 'too soon to tell', stamp: '10:02 – 10:48 AM' };
+        }
+        render();
+      }
+    };
+  }
+
+  /* ---------- Lock Screen with the Live Activity ---------- */
+  var LA = {
+    read: { clock: '11:40', lab: 'Reading', stamp: 'since 11:32 AM', say: 'Read till the page is full', fig: 'pose-read', bar: 0.2, wx: ['weather-cloudy', 'Clouds at', '2:10 PM'] },
+    walk: { clock: '10:44', lab: 'Walk break', stamp: 'since 10:42 AM', say: 'Stand up and walk', fig: 'pose-walk', bar: 0.4, wx: null },
+    run:  { clock: '6:31', lab: 'Exercising', stamp: 'since 6:12 PM', say: 'Ends on its own when you stop', fig: 'pose-run', bar: null, wx: ['weather-rain', 'Rain at', '8:00 PM'] },
+    end:  { clock: '11:47', lab: 'Focus ended', stamp: '10:02 – 11:47 AM', say: 'Sat 95 min, HR a bit high, fast drop after walks', fig: 'pose-stand', bar: null, wx: null, rate: true }
+  };
+  function mountLock(phone) {
+    var screen = phone.querySelector('.screen'), cur = 'read', rated = 0;
+    function render() {
+      var d = LA[cur];
+      var wx = d.wx ? '<span class="wx">' + ic(d.wx[0]) + d.wx[1] + ' <em>' + d.wx[2] + '</em></span>' : '';
+      var tail = d.rate
+        ? '<div class="la-rate' + (rated ? ' done' : '') + '" role="group" aria-label="How did this session feel?">' + RATE.map(function (r, i) {
+            return '<button type="button" data-v="' + (i + 1) + '" aria-pressed="' + (rated === i + 1) + '" aria-label="' + r[1] + '"><svg class="ring" viewBox="0 0 60 92" preserveAspectRatio="none" aria-hidden="true"><use href="#x-ring-tall"></use></svg>' + fig('rate-' + r[0], '') + '</button>';
+          }).join('') + '</div>'
+        : (d.bar != null ? '<div class="sysbar" role="progressbar" aria-label="' + (cur === 'walk' ? 'Walk break progress' : 'Reading progress') + '" aria-valuetext="' + bucket(d.bar) + '"><i style="width:' + Math.round(d.bar * 100) + '%"></i></div>' : '');
+      screen.innerHTML = '<div class="lock"><div class="island" aria-hidden="true"></div><div class="status" aria-hidden="true"><span></span>' + SYS + '</div>' +
+        '<div class="lock-date" aria-hidden="true">Thursday, October 9</div><div class="lock-time" aria-hidden="true">' + d.clock + '</div>' +
+        '<section class="la" aria-label="Longroad Live Activity">' +
+          '<div class="la-fig">' + fig(d.fig, '') + '</div>' +
+          '<div class="la-tx"><div class="la-top"><span class="lab">' + d.lab + '</span>' + (d.rate ? '<span class="stamp">' + d.stamp + '</span>' : '') + wx + '</div>' +
+          '<div class="la-say' + (d.rate ? ' cost' : '') + '">' + (d.rate && rated ? 'Noted: ' + RATE[rated - 1][1] : d.say) + '</div>' + tail + '</div>' +
+        '</section><div class="homebar" aria-hidden="true"></div></div>';
+    }
+    phone.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.la-rate button'); if (!b) return;
+      if (!rated) { rated = +b.getAttribute('data-v'); render(); }
+    });
+    render();
+    return {
+      set: function (k) { cur = k; rated = 0; render(); },
+      reset: function () { cur = 'read'; rated = 0; render(); }
+    };
+  }
+
+  /* ---------- Dynamic Island ---------- */
+  function ringSVG(p) {
+    var r = 8.5, c = 2 * Math.PI * r;
+    return '<svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="' + r + '" style="fill:none;stroke:rgba(244,245,241,.22);stroke-width:2.6"/>' +
+      '<circle cx="11" cy="11" r="' + r + '" transform="rotate(-90 11 11)" style="fill:none;stroke:#F4F5F1;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:' + f1(c * p) + ' ' + f1(c) + '"/></svg>';
+  }
+  function mountIsland(phone) {
+    var screen = phone.querySelector('.screen'), open = true;
+    function render() {
+      var d = LA.read;
+      screen.innerHTML = '<div class="other"><div class="status" aria-hidden="true" style="padding-left:40px"><span>11:40</span>' + SYS + '</div>' +
+        '<div class="dash">another app</div></div>' +
+        '<button class="di ' + (open ? 'expanded' : 'compact') + '" type="button" aria-expanded="' + open + '" aria-label="Longroad, reading. Clouds at 2:10 PM">' +
+          '<span class="c-lead">' + fig('pose-read', '') + '</span><span class="c-trail">' + ringSVG(d.bar) + '</span>' +
+          '<span class="x" aria-hidden="true"><span class="xf">' + fig('pose-read', '') + '</span>' +
+            '<span class="xw">' + ic('weather-cloudy') + '<span>Clouds at</span><em>2:10 PM</em></span>' +
+            '<span class="xc"><span class="xl">Reading</span><span class="xs">Read till the page is full</span></span>' +
+            '<span class="xb"><i style="width:' + Math.round(d.bar * 100) + '%"></i></span></span>' +
+        '</button><div class="homebar" aria-hidden="true"></div>';
+    }
+    phone.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.di'); if (!b) return;
+      open = !open; b.classList.toggle('expanded', open); b.classList.toggle('compact', !open); b.setAttribute('aria-expanded', open);
+    });
+    render();
+    return { reset: function () { open = true; render(); } };
+  }
+
+  /* ---------- wire the phones ---------- */
+  var CTRL = {};
+  CTRL.p1 = mountApp(document.getElementById('p1'), { mode: 'pending', pend: 0.6, live: false, endAs: { say: 'Sat 22 min, HR as usual', sat: '22', n: '1 stretch', hr: '+3', after: 'no walk yet', stamp: '10:00 – 10:22 AM' }, clock: '10:00', clock12: '10:00 AM', date: 'Thu, Oct 9' });
+  CTRL.p2 = mountApp(document.getElementById('p2'), { mode: 'session', seg: 'read', prog: 0.55, endAs: { say: 'Sat 22 min, HR as usual', sat: '22', n: '1 stretch', hr: '+3', after: 'no walk yet', stamp: '10:02 – 10:24 AM' }, since: '10:02 AM', seg2since: '10:42 AM', wx: 'weather24', rd: 'road', clock: '10:24', clock12: '10:24 AM', date: 'Thu, Oct 9' });
+  CTRL.p3 = mountApp(document.getElementById('p3'), { mode: 'session', seg: 'walk', prog: 0.4, endAs: { say: 'Sat 40 min, HR a bit high', sat: '40', n: '1 stretch', hr: '+7', after: 'walk not finished', stamp: '10:02 – 10:44 AM' }, since: '10:42 AM', wx: 'weather44', rd: 'road', segRated: 0, clock: '10:44', clock12: '10:44 AM', date: 'Thu, Oct 9' });
+  CTRL.p4 = mountApp(document.getElementById('p4'), { mode: 'session', seg: 'run', prog: 0.42, since: '6:12 PM', wx: 'weatherPM', rd: 'roadPM', clock: '6:31', clock12: '6:31 PM', date: 'Thu, Oct 9' });
+  CTRL.p5 = mountApp(document.getElementById('p5'), { mode: 'end', base: 'home', endKind: 'read', endRated: 0, clock: '11:47', clock12: '11:47 AM', date: 'Thu, Oct 9' });
+  CTRL.p6 = mountApp(document.getElementById('p6'), { mode: 'check', base: 'home', clock: '10:00', clock12: '10:00 AM', date: 'Thu, Oct 9', check: { feel: 4, energy: 0, unwell: false, saved: false } });
+  CTRL.p7 = mountApp(document.getElementById('p7'), { mode: 'card', base: 'home', card: 'weekly', clock: '10:00', clock12: '10:00 AM', date: 'Thu, Oct 9' });
+  CTRL.p8 = mountApp(document.getElementById('p8'), { mode: 'card', base: 'home', card: 'acute', clock: '7:15', clock12: '7:15 AM', date: 'Thu, Oct 9', today: 'Take it easy today', entries: ['steep', 'weather', 'body', 'road'] });
+  CTRL.p9 = mountLock(document.getElementById('p9'));
+  CTRL.p10 = mountIsland(document.getElementById('p10'));
+  ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'].forEach(function (k) { CTRL[k].reset(); });
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.cap-btn'); if (!b) return;
+    var mock = b.closest('.mock'), k = mock.getAttribute('data-phone'), c = CTRL[k];
+    if (b.hasAttribute('data-la')) {
+      mock.querySelectorAll('[data-la]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      c.set(b.getAttribute('data-la')); return;
+    }
+    if (b.getAttribute('data-cap') === 'reset') c.reset();
+    else if (c.next) c.next();
+  });
+
+  /* ---------- scale phones to their slot ---------- */
+  function fit() {
+    var slots = document.querySelectorAll('.phone-slot');
+    for (var i = 0; i < slots.length; i++) slots[i].firstElementChild.style.setProperty('--k', (slots[i].clientWidth / 410).toFixed(4));
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(document.querySelector('.stage'));
+})();
+</script>
+</body>
+</html>
