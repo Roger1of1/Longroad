@@ -1,3 +1,4 @@
+import Experiment
 import Foundation
 import Ingestion
 import Insights
@@ -8,8 +9,9 @@ import VitalsCore
 /// haze 全 / 部分 / 清的天数占比、置信三档占比（在有准备度的天里）、显示档 ≠ 持续档的天数占比与按原因分、修订次数与原因、
 /// 每个周期平均几条报告事件、记过上屏的周期数；各指标近 12 个月图表序列的覆盖率与摘要判定（Task 23，用本机全量重放的输出按库重建）；
 /// 周报 v2 各句的出现率、第一句「变化不够判断」与「数据还不够」的比例、推送那条在第二句的周数（Task 24，校准清单第 70、71 条）；
-/// 行为关联每周可评估的对数与报出条数（Task 25，校准清单第 72 条）。
-/// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。T20–T25 往这一节加行（T20：准备度解释的没有明显原因占比与首因频率）。
+/// 行为关联每周可评估的对数与报出条数（Task 25，校准清单第 72 条）；感觉打卡与显示档的一致率（R-P7-40，校准清单第 57 条）；
+/// 准备度解释的没有明显原因占比与首因频率（T20）、「有点不对劲」三级（T21）、个人实验的有效性门（T28）。
+/// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。
 enum DataProductSection {
 
     static func render(_ analysis: InspectAnalysis) -> String {
@@ -24,12 +26,11 @@ enum DataProductSection {
             lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
             lines.append("")
             lines.append(contentsOf: associationBlock(dataset.associationRuns))
+            lines.append("")
+            lines.append(contentsOf: feelAgreementBlock(dataset.feelAgreementReports))
             return lines.joined(separator: "\n")
         }
         let total = Double(reports.count)
-        func share(_ count: Int, of whole: Double) -> String {
-            "\(count)（\(InspectFormat.percent(Double(count) / max(whole, 1)))）"
-        }
         let full = reports.filter(\.haze.isFull).count
         let partial = reports.filter(\.haze.isPartial).count
         lines.append("每日报告 \(reports.count) 份（每个周期最后一条）；报告事件 \(dataset.dailyReportEventCounts.values.reduce(0, +)) 条；"
@@ -38,12 +39,12 @@ enum DataProductSection {
         lines.append("### haze 与置信")
         lines.append("")
         var table = MarkdownTable(["项", "天数（占比）"])
-        table.append(["haze 全（没有档）", share(full, of: total)])
-        table.append(["haze 部分", share(partial, of: total)])
-        table.append(["haze 清", share(reports.count - full - partial, of: total)])
+        table.append(["haze 全（没有档）", countShare(full, of: total)])
+        table.append(["haze 部分", countShare(partial, of: total)])
+        table.append(["haze 清", countShare(reports.count - full - partial, of: total)])
         let rated = reports.filter { $0.readiness != nil }
         for level in ConfidenceLevel.allCases.reversed() {
-            table.append(["置信 \(level)（占有档的天）", share(rated.filter { $0.confidence == level }.count, of: Double(rated.count))])
+            table.append(["置信 \(level)（占有档的天）", countShare(rated.filter { $0.confidence == level }.count, of: Double(rated.count))])
         }
         lines.append(table.render())
         lines.append("")
@@ -51,12 +52,12 @@ enum DataProductSection {
         lines.append("")
         var tiers = MarkdownTable(["项", "天数（占有档的天）"])
         let adjusted = rated.filter { $0.readiness?.displayTier != $0.readiness?.sustainedTier }
-        tiers.append(["显示档 ≠ 持续档", share(adjusted.count, of: Double(rated.count))])
+        tiers.append(["显示档 ≠ 持续档", countShare(adjusted.count, of: Double(rated.count))])
         for adjustment in DisplayAdjustment.allCases {
-            tiers.append(["　其中 \(adjustment.rawValue)", share(rated.filter { $0.readiness?.displayAdjustment == adjustment }.count, of: Double(rated.count))])
+            tiers.append(["　其中 \(adjustment.rawValue)", countShare(rated.filter { $0.readiness?.displayAdjustment == adjustment }.count, of: Double(rated.count))])
         }
         for tier in StatusTier.allCases.reversed() {
-            tiers.append(["显示档 \(tier)", share(rated.filter { $0.displayTier == tier }.count, of: Double(rated.count))])
+            tiers.append(["显示档 \(tier)", countShare(rated.filter { $0.displayTier == tier }.count, of: Double(rated.count))])
         }
         lines.append(tiers.render())
         lines.append("")
@@ -65,10 +66,10 @@ enum DataProductSection {
         lines.append("补齐时换上的解释；T20 之前补齐的报告没有解释，按「没有明显原因」计。Steady 日恒为没有明显原因（只给「值得注意」）。")
         lines.append("")
         var drivers = MarkdownTable(["项", "天数（占有档的天）"])
-        drivers.append(["没有明显原因", share(rated.filter { $0.readiness?.driver == .noClearDriver }.count, of: Double(rated.count))])
+        drivers.append(["没有明显原因", countShare(rated.filter { $0.readiness?.driver == .noClearDriver }.count, of: Double(rated.count))])
         for signal in ContributorSignal.allCases {
             let first = rated.filter { $0.readiness?.driver == .contributors && $0.readiness?.contributors.first?.signal == signal }.count
-            if first > 0 { drivers.append(["首因 \(signal.rawValue)", share(first, of: Double(rated.count))]) }
+            if first > 0 { drivers.append(["首因 \(signal.rawValue)", countShare(first, of: Double(rated.count))]) }
         }
         lines.append(drivers.render())
         lines.append("")
@@ -89,7 +90,81 @@ enum DataProductSection {
         lines.append(contentsOf: digestBlock(dataset.weeklyDigests))
         lines.append("")
         lines.append(contentsOf: associationBlock(dataset.associationRuns))
+        lines.append("")
+        lines.append(contentsOf: feelAgreementBlock(dataset.feelAgreementReports))
+        lines.append("")
+        lines.append(contentsOf: experimentBlock(dataset.experimentAnalyses))
         return lines.joined(separator: "\n")
+    }
+
+    /// 感觉打卡与显示档的一致率（R-P7-40；`FeelAgreementJob` 累计 ≥ 60 条后每 4 周一份）：最新一份的一致与两个方向的分歧（各带 Wilson 95% 区间）。
+    /// 校准清单第 57 条：同一方向分歧 > 40% 且下界 > 30% → 交 owner 裁是否按人调 SWC 带（先在实验室模拟，不自动改）。只列比例与条数。
+    /// 「条数（占比）」：占比按 `whole` 算（`whole` 为 0 时按 1，免得除零）。
+    private static func countShare(_ count: Int, of whole: Double) -> String {
+        "\(count)（\(InspectFormat.percent(Double(count) / max(whole, 1)))）"
+    }
+
+    static func feelAgreementBlock(_ reports: [FeelAgreementReport]) -> [String] {
+        typealias C = InsightsConstants.CheckIn
+        var lines = ["### 感觉打卡：与显示档的一致率（校准清单第 57 条）", ""]
+        guard let latest = reports.last else {
+            lines.append("库里还没有 `feelAgreement` 事件（累计 ≥ \(C.agreementReportingMinimum) 条打卡后每 \(C.agreementReportingWeeks) 周一份）。")
+            return lines
+        }
+        let stats = latest.stats
+        func interval(_ range: ClosedRange<Double>) -> String {
+            InspectFormat.percent(range.lowerBound) + "–" + InspectFormat.percent(range.upperBound)
+        }
+        lines.append("一致率报告 \(reports.count) 份（每周最后一份）；最新一份：第 \(latest.weekIndex) 周，累计打卡 \(latest.totalCheckIns) 条，"
+            + "可比的早上打卡 \(stats.count) 条（最近 \(C.statisticsWindow) 条）。")
+        lines.append("")
+        var table = MarkdownTable(["对显示档", "比例", "95% 区间（Wilson）"])
+        table.append(["一致（相邻即算）", InspectFormat.percent(stats.agreeRate), interval(stats.agreeInterval95)])
+        table.append(["感觉比显示好", InspectFormat.percent(stats.betterRate), interval(latest.directionInterval95(stats.betterRate))])
+        table.append(["感觉比显示差", InspectFormat.percent(stats.worseRate), interval(latest.directionInterval95(stats.worseRate))])
+        lines.append(table.render())
+        lines.append("")
+        let gate = "同一方向分歧 > \(InspectFormat.percent(C.directionalDisagreementRate))、下界 > \(InspectFormat.percent(C.directionalDisagreementLowerBound))"
+        switch latest.directionalDisagreement {
+        case .feelsBetterThanData?:
+            lines.append("- ⚠ 第 57 条的门过了（\(gate)）：感觉一贯比显示好 → 交 owner 裁是否按人放宽 SWC 带（先在实验室模拟，不自动改）。")
+        case .feelsWorseThanData?:
+            lines.append("- ⚠ 第 57 条的门过了（\(gate)）：感觉一贯比显示差 → 交 owner 裁是否按人收窄 SWC 带（先在实验室模拟，不自动改）。")
+        default:
+            lines.append("- 第 57 条的门没过（\(gate)）。")
+        }
+        return lines
+    }
+
+    /// 个人实验的有效性门（阶段 7 Task 8，裁定 R-P7-10；实机第 32 项、校准清单第 50 条：应答率 < 50% 持续 4 周 → π 可降到 0.5）：
+    /// 最后一份周分析里每个因子按臂的读段完成率（读到走动段开始 / 开始的读段）与提示应答率（窗内应答 / 被提示），以及门挡不挡定案。只列次数与比例。
+    static func experimentBlock(_ analyses: [ExperimentAnalysis]) -> [String] {
+        var lines = ["### 个人实验：按臂的完成与应答（实机第 32 项；校准清单第 50 条）", ""]
+        guard let latest = analyses.last else {
+            lines.append("库里还没有 `experimentAnalysis` 事件（实验关着、或还没有过一次周分析）。")
+            return lines
+        }
+        lines.append("最后一份周分析：截止 \(InspectFormat.timestamp(latest.asOf, offset: 0))（UTC）；单元 \(latest.totalUnits) 个、合格 \(latest.eligibleUnits) 个；口径 `\(latest.analysisTag)`。")
+        lines.append("")
+        func proportion(_ value: Proportion) -> String {
+            value.trials == 0 ? "0 / 0" : "\(value.successes) / \(value.trials)（\(InspectFormat.percent(Double(value.successes) / Double(value.trials)))）"
+        }
+        var table = MarkdownTable(["因子", "完成：多动臂", "完成：少动臂", "应答：多动臂", "应答：少动臂", "门挡定案"])
+        for factor in ExperimentFactor.allCases {
+            guard let gate = latest.attrition[factor] else { continue }
+            table.append([
+                factor == .walkLength ? "走动段（10 对 5 分钟）" : "读段间隔（25 对 50 分钟）",
+                proportion(gate.completionByArm.high), proportion(gate.completionByArm.low),
+                proportion(gate.responseByArm.high), proportion(gate.responseByArm.low),
+                InspectFormat.yesNo(gate.blocksConclusion),
+            ])
+        }
+        if latest.attrition.isEmpty {
+            lines.append("这份分析没有有效性门（阶段 7 之前的口径 `\(ExperimentAnalysis.legacyAnalysisTag)`）。")
+        } else {
+            lines.append(table.render())
+        }
+        return lines
     }
 
     /// 「有点不对劲」三级（T21；实机第 35 项、校准清单第 68 条：possible > 2 天 / 月 → 阈值升一格）：每个周期最后一份报告的级别、
@@ -153,22 +228,19 @@ enum DataProductSection {
             return lines
         }
         let total = Double(digests.count)
-        func share(_ count: Int, of whole: Double) -> String {
-            "\(count)（\(InspectFormat.percent(Double(count) / max(whole, 1)))）"
-        }
         lines.append("周报 \(digests.count) 周（每周最后一份）；平均 \(InspectFormat.number(Double(digests.map(\.sentences.count).reduce(0, +)) / total, 1)) 句。")
         lines.append("")
         var table = MarkdownTable(["项", "周数（占比）"])
         for topic in DigestTopic.allCases {
-            table.append(["有「\(topic.rawValue)」", share(digests.filter { $0.sentences.contains { $0.topic == topic } }.count, of: total)])
+            table.append(["有「\(topic.rawValue)」", countShare(digests.filter { $0.sentences.contains { $0.topic == topic } }.count, of: total)])
         }
         func firstIs(_ match: (DigestVerdict) -> Bool) -> Int { digests.filter { $0.sentences.first.map { match($0.verdict) } ?? false }.count }
-        table.append(["第一句说了变化", share(firstIs { if case .changed = $0 { true } else { false } }, of: total)])
-        table.append(["第一句「变化不够判断」", share(firstIs { if case .notEnoughChangeToCall = $0 { true } else { false } }, of: total)])
-        table.append(["第一句「数据还不够」", share(firstIs { if case .insufficientData = $0 { true } else { false } }, of: total)])
+        table.append(["第一句说了变化", countShare(firstIs { if case .changed = $0 { true } else { false } }, of: total)])
+        table.append(["第一句「变化不够判断」", countShare(firstIs { if case .notEnoughChangeToCall = $0 { true } else { false } }, of: total)])
+        table.append(["第一句「数据还不够」", countShare(firstIs { if case .insufficientData = $0 { true } else { false } }, of: total)])
         let pushed = digests.filter { $0.pushedFindingKey != nil }
         let second = pushed.filter { $0.sentences.count >= 2 && $0.sentences[1].topic == .meaningfulTrends }
-        table.append(["带推送的周里推送那条在第二句", share(second.count, of: Double(pushed.count))])
+        table.append(["带推送的周里推送那条在第二句", countShare(second.count, of: Double(pushed.count))])
         lines.append(table.render())
         return lines
     }

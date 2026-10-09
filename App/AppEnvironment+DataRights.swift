@@ -13,6 +13,8 @@ extension AppEnvironment {
         } catch {
             logger.error("删除全部数据没做完（下次启动续做）：\(String(describing: error), privacy: .public)")
             await resetAfterErasure()
+            // 同一进程已回到引导：根视图据此告诉本人没删完（数据页的「没做完」提示会随设置页一起拆掉，看不到）。
+            markErasureIncomplete()
             throw error
         }
         await resetAfterErasure()

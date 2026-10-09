@@ -5,7 +5,8 @@ import Foundation
 import Ingestion
 import Testing
 
-/// 十个端口各有一个假对象（编译即覆盖：假对象以协议类型出现），且记录调用——车道的模型测试据此断言「调用了几次」。
+/// 端口各有一个假对象（`InsightsPort` 还没有模型读它，没有假对象；编译即覆盖：假对象以协议类型出现），且记录调用——模型测试据此断言
+/// 「调用了几次」。
 @Suite("假端口")
 @MainActor
 struct FakePortsTests {
@@ -62,7 +63,8 @@ struct FakePortsTests {
         let experiment = FakeExperimentStatusPort()
         let experimentPort: any ExperimentStatusPort = experiment
         #expect(await experimentPort.experimentStatus() == ExperimentDisplay(availability: .unavailable))
-        #expect(experiment.calls == ["experimentStatus"])
+        #expect(await experimentPort.forecastScorecard() == nil)
+        #expect(experiment.calls == ["experimentStatus", "forecastScorecard"])
     }
 
     @Test("设置端口：crossSourceStatus() 原样给出阶段 7 的跨源状态（状态、偏移、带、异常偏移、是否抑制；阶段 7 Task 5）")

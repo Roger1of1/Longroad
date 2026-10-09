@@ -17,13 +17,6 @@ struct InspectSettingsTests {
     /// 2026-10-01 12:00 +08:00（设置页只选日期时存当地当天 12:00）→ 第 30 行（10 月 1 日晚入睡的那一夜）是新设备的第一夜。
     static let hardwareChange = Date(timeIntervalSince1970: SyntheticWhoop.epoch + 30 * 86_400 + 12 * 3_600 - SyntheticWhoop.offset)
 
-    private static func temporaryDirectory(_ label: String) throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("InspectSettingsTests-\(label)-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return directory
-    }
-
     /// 按手机的写法落一份 plist：`ProfileSettings.save(to:)` 写进一个临时 suite，取出整个持久域（与 cfprefsd 落盘的是同一个字典），
     /// 再加一个无关的键（真实 plist 里还有别的偏好），以二进制 plist 写到 `url`。
     private static func writeDevicePlist(_ settings: ProfileSettings, to url: URL) throws {
@@ -37,19 +30,11 @@ struct InspectSettingsTests {
         try data.write(to: url)
     }
 
-    /// 在 `directory/default.store` 落一个库并灌入 70 夜的合成历史。
-    private static func writeStore(in directory: URL) async throws -> VitalsStore {
-        let url = directory.appendingPathComponent(VitalsStoreLocation.storeFileName)
-        let store = VitalsStore(modelContainer: try VitalsSchema.container(at: url))
-        try await SyntheticWhoop.documented(days: 70).ingest(into: store)
-        return store
-    }
-
     // MARK: - plist 解码
 
     @Test("plist 里的 profile.settings 解出与手机保存的同一份设置；二进制与 XML 都认；没有这个键、文件坏了各有说法")
     func decodesDevicePlist() throws {
-        let directory = try Self.temporaryDirectory("decode")
+        let directory = try SyntheticWhoop.temporaryDirectory("decode")
         defer { try? FileManager.default.removeItem(at: directory) }
         let settings = ProfileSettings(
             isRegularlyTrained: true, lifeTableRegion: "JP", vo2MaxCalibration: 48, whoopHardwareChanges: [Self.hardwareChange]
@@ -123,9 +108,9 @@ struct InspectSettingsTests {
 
     @Test("plist 在 default.store 旁边：读到设置页选的 US 与换设备日期——第 6 行（劳动节）不是工作日、第 30 行标为更换行；报告头列出区域与日期")
     func storeDirectoryWithPlistDrivesRows() async throws {
-        let directory = try Self.temporaryDirectory("with-plist")
+        let directory = try SyntheticWhoop.temporaryDirectory("with-plist")
         defer { try? FileManager.default.removeItem(at: directory) }
-        _ = try await Self.writeStore(in: directory)
+        _ = try await SyntheticWhoop.documented(days: 70).writeStore(in: directory)
         let settings = ProfileSettings(lifeTableRegion: "US", whoopHardwareChanges: [Self.hardwareChange])
         try Self.writeDevicePlist(settings, to: directory.appendingPathComponent(InspectSettings.plistFileName))
 
@@ -181,9 +166,9 @@ struct InspectSettingsTests {
 
     @Test("没有 plist：按默认设置（不标更换行、区域跟随设备地区），报告头警示并说明怎么补；--settings 点名的文件不存在直接报错")
     func missingPlistFallsBackAndWarns() async throws {
-        let directory = try Self.temporaryDirectory("no-plist")
+        let directory = try SyntheticWhoop.temporaryDirectory("no-plist")
         defer { try? FileManager.default.removeItem(at: directory) }
-        _ = try await Self.writeStore(in: directory)
+        _ = try await SyntheticWhoop.documented(days: 70).writeStore(in: directory)
 
         let dataset = try await InspectStoreLoader.load(storeDirectory: directory)
         #expect(dataset.settings.profile == ProfileSettings())

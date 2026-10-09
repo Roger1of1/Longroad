@@ -12,11 +12,14 @@ build/
 .build/
 .swiftpm/
 
-# Secrets — WHOOP client_id / client_secret live in Keychain, never in the repo
+# 密钥：WHOOP 的 client_id / client_secret 只在钥匙串里，永不进仓库；tools/whoop_probe.py 的令牌与轮询日志同样不进。
 *.secrets
 .env
-whoop_tokens.json
-whoop_poll_*.jsonl
+whoop_token*.json
+whoop_poll*.jsonl
+
+# Python 缓存（tools/ 下的脚本）
+__pycache__/
 
 # Personal health data — never commit
 *.health.json

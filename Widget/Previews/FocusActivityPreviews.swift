@@ -4,7 +4,7 @@ import Foundation
 import SwiftUI
 import WidgetKit
 
-// Live Activity 与灵动岛的 #Preview：读段、读段过期（改画走动）、运动、收尾等自评。
+// Live Activity 与灵动岛的 #Preview：读段、走动段（五个分段自评按钮）、运动、收尾等自评。
 
 private enum PreviewContents {
     static let now = Date()
@@ -16,6 +16,10 @@ private enum PreviewContents {
         current: reading, next: walking, staleDate: reading.end, posture: FocusConstants.Posture.reading,
         isEnded: false, costSentence: nil, awaitingRating: false, upcomingWeather: upcoming
     )
+    static let inWalk = LiveActivityContent(
+        current: walking, next: nil, staleDate: walking.end, posture: FocusConstants.Posture.walking,
+        isEnded: false, costSentence: nil, awaitingRating: false, upcomingWeather: upcoming
+    )
     static let exercising = LiveActivityContent(
         current: Segment(kind: .exercising, start: now.addingTimeInterval(-900), end: now.addingTimeInterval(13_500)), next: nil,
         staleDate: nil, posture: FocusConstants.Posture.running,
@@ -23,7 +27,7 @@ private enum PreviewContents {
     )
     static let ended = LiveActivityContent(
         current: nil, next: nil, staleDate: nil, posture: FocusConstants.Posture.standing,
-        isEnded: true, costSentence: "坐了 95 分钟，心率略高，起身后落得快", awaitingRating: true, upcomingWeather: []
+        isEnded: true, costSentence: "Sat 95 min, HR a bit high, fast drop after walks", awaitingRating: true, upcomingWeather: []
     )
 }
 
@@ -31,6 +35,7 @@ private enum PreviewContents {
     FocusLiveActivity()
 } contentStates: {
     PreviewContents.inReading
+    PreviewContents.inWalk
     PreviewContents.exercising
     PreviewContents.ended
 }
@@ -39,6 +44,7 @@ private enum PreviewContents {
     FocusLiveActivity()
 } contentStates: {
     PreviewContents.inReading
+    PreviewContents.inWalk
     PreviewContents.ended
 }
 

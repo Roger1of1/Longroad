@@ -86,6 +86,9 @@ struct DiagnosticsReportTests {
         progress.issueDetail = "rateLimited Bearer \(Self.token) \(Self.whoopUser)"
         progress.replayedUpTo = Self.cycleID
         progress.pausedUntil = now.addingTimeInterval(120)
+        // 有限历史（iOS 27，裁定 R-P7-I17）：界只写到日，钟点不出现。
+        progress.authorizedHistorySince = now.addingTimeInterval(-30 * 86_400)
+        progress.dailiesBeforeAuthorizedHistory = 12
         return progress
     }
 
@@ -120,7 +123,11 @@ struct DiagnosticsReportTests {
        "backgroundExitData":{"cumulativeNormalAppExitCount":9,"cumulativeBackgroundTaskAssertionTimeoutExitCount":2,"cumulativeSuspendedWithLockedFileExitCount":1}},
      "applicationResponsivenessMetrics":{"histogrammedAppHangTime":{"histogramNumBuckets":2,
        "histogramValue":{"0":{"bucketCount":5,"bucketStart":"0 ms","bucketEnd":"100 ms"},"1":{"bucketCount":2,"bucketStart":"100 ms","bucketEnd":"400 ms"}}}},
-     "cpuMetrics":{"cumulativeCPUTime":"52.3 sec"}}
+     "cpuMetrics":{"cumulativeCPUTime":"52.3 sec"},
+     "longroadEnergy":{"cpuSeconds":52.3,"gpuSeconds":12,"foregroundSeconds":1800,"backgroundSeconds":95.5,
+       "peakMemoryMegabytes":182.4,"logicalWritesMegabytes":12.6,
+       "signposts":[{"name":"foregroundSettle","count":6,"cpuSeconds":3.2},{"name":"backgroundRefresh","count":2},
+         {"name":"/Users/someone/secret path","count":1,"cpuSeconds":9}]}}
     """#.utf8)
 
     private func report(archive: DiagnosticsArchive?, defaults: SharedDefaults) async throws -> String {
@@ -213,12 +220,19 @@ struct DiagnosticsReportTests {
         #expect(text.contains("- 429 responses: 3 on 2 days (last on 2026-09-24)"))
         #expect(text.contains("limit policy: 100;window=60, 10000;window=86400"))
         #expect(text.contains("| sleeps | 3 | 75 | no | no |"))
+        #expect(text.contains("failed 0, before authorized history 12"))
+        #expect(text.contains("- Health history: limited, readable from 2026-08-25"))
         #expect(text.contains("last issue: whoopRateLimited"))
         #expect(text.contains("- Runs: 2, succeeded: 1, failed: 0, unfinished (expired or killed): 1"))
         #expect(text.contains("- Generations issued: 2, handover waits: 1"))
         #expect(text.contains("MetricKit (latest 2 of 2 stored)"))
         #expect(text.contains("| 2026-09-24 | diagnostic | 1.0 42 | 1 (exc 1; sig 11) | 1 | 0 | 0 | 0 | 0 / 0 | 0 |"))
         #expect(text.contains("| 2026-09-23 | metric | 1.0 42 | 0 | 0 | 0 | 0 | 0 | 1 / 3 | 7 |"))
+        #expect(text.contains("Energy (from metric payloads):"))
+        #expect(text.contains("| 2026-09-23 | 52 s | 12 s | 30.0 min | 96 s | 182 MB | 13 MB |"))
+        #expect(text.contains("| backgroundRefresh | 2 | - |"))
+        #expect(text.contains("| foregroundSettle | 6 | 3.2 s |"))
+        #expect(!text.contains("secret path"), "名字不像代码标识的 signpost 丢掉")
         #expect(text.contains("- Device: iPhone18,1, iOS 26.0"))
         #expect(text.contains("ModelEngine \(ModelEngine.version)"))
         #expect(text.contains("| heartRate | com.apple.health.(device) | appleWatch | yes | Watch7,5 | Watch | 3 |"))

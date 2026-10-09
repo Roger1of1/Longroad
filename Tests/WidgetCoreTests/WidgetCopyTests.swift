@@ -24,6 +24,83 @@ struct WidgetCopyTests {
         }
     }
 
+    @Test("锁定句两种语言、无数字、过禁用表（目录测试逐条覆盖）；组件的字不点名夜间来源、不出现旧名")
+    func lockedSentence() {
+        #expect(WidgetCopy.locked.text(.en) == "Unlock in Longroad")
+        #expect(WidgetCopy.locked.text(.zhHans) == "在 Longroad 里解锁")
+        let inCatalog = WidgetCopy.catalog.contains(where: { $0.key == "widget.locked" && $0.copy == WidgetCopy.locked })
+        #expect(inCatalog, "锁定句要进目录，上面的目录测试才核对得到")
+        let keys = WidgetCopy.catalog.map { $0.key }
+        #expect(Set(keys).count == keys.count, "目录键不重复")
+        for language in CopyLanguage.allCases {
+            #expect(SceneWidgetPlaceholder.locked.message(language: language) == WidgetCopy.locked.text(language))
+        }
+        // 只戴 Apple Watch 的人也会看到组件（阶段 6 附录 C R-P6-36）；产品名是 Longroad（R-P6-33）。
+        for entry in WidgetCopy.catalog {
+            for language in CopyLanguage.allCases {
+                let text = entry.copy.text(language)
+                #expect(!text.localizedCaseInsensitiveContains("WHOOP"), "\(entry.key)：\(text)")
+                #expect(!text.localizedCaseInsensitiveContains("DualVitals"), "\(entry.key)：\(text)")
+            }
+        }
+    }
+
+    @Test("inline：锁定时是锁定句、无符号；占位（noScene）仍是「打开 Longroad」")
+    func inlineLocked() {
+        let locked = SceneWidgetEntry.locked(at: Fixture.at(hour: 10))
+        #expect(SceneWidgetInline(entry: locked, language: .en) == SceneWidgetInline(entry: locked, language: .en))
+        #expect(SceneWidgetInline(entry: locked, language: .en).text == "Unlock in Longroad")
+        #expect(SceneWidgetInline(entry: locked, language: .en).symbol == nil, "锁屏一行锁定时没有天气符号，也不放锁")
+        #expect(SceneWidgetInline(entry: locked, language: .zhHans).text == "在 Longroad 里解锁")
+        let noScene = SceneWidgetEntry.placeholder(.noScene, at: Fixture.at(hour: 10))
+        #expect(SceneWidgetInline(entry: noScene, language: .en).text == "Open Longroad")
+        #expect(SceneWidgetInline(entry: noScene, language: .zhHans).text == "打开 Longroad")
+        #expect(SceneWidgetInline(entry: noScene, language: .en).symbol == nil)
+    }
+
+    /// app 的两半：`AppLanguage.current = CopyLanguage.resolve(preferredLocalizations: Bundle.main.preferredLocalizations)`，
+    /// 根视图 `\.locale = AppLanguage.current.displayLocale(preservingPreferencesOf: .current)`。组件经 `WidgetLocale` 走同一个函数。
+    @Test("WidgetLanguage.displayLocale 与 AppLanguage 同规则（同一组首选语言同一结果）")
+    func localeMatchesApp() {
+        let bundleLocalizations = CopyLanguage.allCases.map(\.rawValue)
+        let preferences: [[String]] = [["en-US"], ["zh-Hans-CN"], ["fr", "zh-Hans"], ["zh-Hant-TW"], ["ja"], ["fr-FR", "en-GB"], ["zh-Hans-SG", "en"]]
+        // 本人的 `Locale.current`（与 `CopyLanguageLocaleTests` 同一组：带 24 小时制、每周第一天的，与只有语言的）。
+        let bases = [
+            Locale(identifier: "en_US@hours=h23"), Locale(identifier: "en_GB"), Locale(identifier: "zh_CN@hours=h12"),
+            Locale(identifier: "fr_FR@fw=sun"), Locale(identifier: "ja_JP"), Locale(identifier: "en"),
+        ]
+        for preference in preferences {
+            // 经 bundle 过滤后的首选本地化（`Bundle.main.preferredLocalizations` 的形状），与未过滤的原始偏好两种输入都核对。
+            let filtered = Bundle.preferredLocalizations(from: bundleLocalizations, forPreferences: preference)
+            for localizations in [filtered, preference] {
+                let appLanguage = CopyLanguage.resolve(preferredLocalizations: localizations)
+                #expect(WidgetLocale.language(preferredLocalizations: localizations) == appLanguage, "\(localizations)")
+                for base in bases {
+                    let widgetLocale = WidgetLocale.displayLocale(preferredLocalizations: localizations, preservingPreferencesOf: base)
+                    let appLocale = appLanguage.displayLocale(preservingPreferencesOf: base)
+                    #expect(widgetLocale.identifier == appLocale.identifier, "\(localizations) × \(base.identifier)")
+                    // 环境 locale 的语言与后端句子的语言是同一种：SwiftUI 查表与 `LocalizedCopy` 不分岔。
+                    #expect(
+                        CopyLanguage.resolve(preferredLocalizations: [widgetLocale.identifier]) == appLanguage,
+                        "\(localizations) → \(widgetLocale.identifier)"
+                    )
+                    #expect(widgetLocale.region == base.region, "地区取本人的地区：\(widgetLocale.identifier)")
+                }
+            }
+        }
+    }
+
+    @Test("实际注入的 locale 只换语言：与 app 同一个函数，24 小时制等偏好照旧")
+    func localeKeepsPreferences() {
+        let base = Locale(identifier: "en_US@hours=h23")
+        for preference in [["zh-Hans-CN"], ["en-US"], ["ja"]] {
+            let widget = WidgetLocale.displayLocale(preferredLocalizations: preference, preservingPreferencesOf: base)
+            let app = CopyLanguage.resolve(preferredLocalizations: preference).displayLocale(preservingPreferencesOf: base)
+            #expect(widget.identifier == app.identifier, "\(preference)")
+            #expect(widget.hourCycle == base.hourCycle && widget.region == base.region, "\(widget.identifier)")
+        }
+    }
+
     @Test("锁屏一行：坡度词、坡还没定、占位句都按语言")
     func inlineLine() {
         let gallery = SceneWidgetEntry.gallery(at: Fixture.at(hour: 10))

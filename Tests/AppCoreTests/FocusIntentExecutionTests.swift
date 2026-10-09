@@ -1,10 +1,11 @@
+import Experiment
 import FocusSession
 import Foundation
 import Testing
 import VitalsCore
 @testable import AppCore
 
-/// 专注 intent 的唯一执行入口：组件按钮 / Live Activity 的切换与自评，三条快捷指令的开始与结束。
+/// 专注 intent 的唯一执行入口：组件按钮 / Live Activity 的切换与自评、Live Activity 走动段的分段自评，三条快捷指令的开始与结束。
 @Suite("专注 intent 的执行入口", .serialized)
 struct FocusIntentExecutionTests {
 
@@ -44,7 +45,12 @@ struct FocusIntentExecutionTests {
     private static let now = Fixture.at(day: 0, hour: 10)
 
     private func execution(_ focus: FocusToggleTests.FakeFocus, log: Log) -> FocusIntentExecution<LoggingFocus> {
-        FocusIntentExecution(focus: LoggingFocus(inner: focus, log: log), prepare: { await log.append("prepare") }, now: { Self.now })
+        FocusIntentExecution(
+            focus: LoggingFocus(inner: focus, log: log), prepare: { await log.append("prepare") }, now: { Self.now },
+            segmentRated: { sessionID, readingIndex, rating, at in
+                await log.append("segmentRated(\(sessionID.uuidString),\(readingIndex),\(rating.rawValue),\(at.timeIntervalSince(Self.now)))")
+            }
+        )
     }
 
     @Test("组件按钮、快捷指令的开始与结束都先做冷启动准备（补齐依赖 HealthKit 的一半），再碰会话服务")
@@ -114,5 +120,77 @@ struct FocusIntentExecutionTests {
         #expect(await log.entries == ["rate"])
         #expect(try await exec.rate(9) == .invalidValue)
         #expect(await focus.calls == [.rate(4)])
+    }
+
+    // MARK: - Live Activity 走动段的分段自评（阶段 6 Task 10，裁定 R-P6-11）
+
+    @Test("rateSegment：找得到读段 → segmentRated 一次（序号来自读段终点）；评分越界 → invalidValue；会话不在或会话号不对 → noSession；终点对不上 → noSegment；都不写")
+    func segmentRatingOutcomes() async throws {
+        // Steady 40 / 5（day 0 10:00 开始）：读段终点 10:40、11:25、12:10、12:55。
+        let session = FocusToggleTests.session(start: Self.now)
+        let readingEnds = session.plannedSegments.filter { $0.kind == .reading }.map(\.end)
+        try #require(readingEnds.count == 4)
+        let id = session.id.uuidString
+
+        let table: [(label: String, sessionID: UUID, readingEnd: Date, rating: Int, expected: FocusIntentExecution<LoggingFocus>.RateOutcome, writes: [String])] = [
+            ("第一段", session.id, readingEnds[0], 4, .rated, ["segmentRated(\(id),0,4,0.0)"]),
+            ("最后一段", session.id, readingEnds[3], 1, .rated, ["segmentRated(\(id),3,1,0.0)"]),
+            ("终点经日期往返差 0.4 s", session.id, readingEnds[1].addingTimeInterval(0.4), 5, .rated, ["segmentRated(\(id),1,5,0.0)"]),
+            ("评分越界（0）", session.id, readingEnds[0], 0, .invalidValue, []),
+            ("评分越界（6）", session.id, readingEnds[0], 6, .invalidValue, []),
+            ("会话号不对", UUID(), readingEnds[0], 4, .noSession, []),
+            ("终点差 2 s", session.id, readingEnds[0].addingTimeInterval(2), 4, .noSegment, []),
+            ("终点在走动段中间", session.id, readingEnds[0].addingTimeInterval(150), 4, .noSegment, []),
+            ("终点是会话开始", session.id, Self.now, 4, .noSegment, []),
+        ]
+        for row in table {
+            let log = Log()
+            let exec = execution(FocusToggleTests.FakeFocus(session: session), log: log)
+            #expect(try await exec.rateSegment(sessionID: row.sessionID, readingEnd: row.readingEnd, rating: row.rating) == row.expected, "\(row.label)")
+            let entries = await log.entries
+            #expect(entries.filter { $0.hasPrefix("segmentRated") } == row.writes, "\(row.label)")
+            #expect(!entries.contains("prepare"), "\(row.label)：分段自评只写实验单元，不做冷启动准备")
+        }
+
+        // 没有当前会话（保留期已过）：不写。
+        let log = Log()
+        let none = execution(FocusToggleTests.FakeFocus(), log: log)
+        #expect(try await none.rateSegment(sessionID: session.id, readingEnd: readingEnds[0], rating: 3) == .noSession)
+        #expect(await log.entries == ["currentSession"])
+    }
+
+    @Test("rateSegment 端到端（真会话服务 + 真实验单元服务）：走动段按钮写对读段的单元；同一读段重复点只算第一下；另一读段照写")
+    func segmentRatingReachesTheRightUnitOnce() async throws {
+        // 每对 50 / 10：读 10:00–10:50、11:00–11:50、12:00–12:50（ExperimentUnitServiceTests.fixed）。
+        let harness = try await ExperimentUnitServiceTests.Harness(lifecycle: ExperimentUnitServiceTests.fixed)
+        let state = try await harness.service.start(kind: .reading)
+        let experiment = harness.experiment
+        let exec = FocusIntentExecution(
+            focus: harness.service, prepare: {}, now: harness.scene.clock.closure,
+            segmentRated: { sessionID, readingIndex, rating, at in
+                await experiment.segmentRated(sessionID: sessionID, readingIndex: readingIndex, rating: rating, at: at)
+            }
+        )
+
+        // 走动 0（10:50–11:00）里点了 2，又点了 5：只记第一下，写在读段 0。
+        harness.scene.clock.set(harness.at(52))
+        #expect(try await exec.rateSegment(sessionID: state.id, readingEnd: harness.at(50), rating: 2) == .rated)
+        harness.scene.clock.set(harness.at(53))
+        #expect(try await exec.rateSegment(sessionID: state.id, readingEnd: harness.at(50), rating: 5) == .rated, "执行入口照转，首击为准由单元服务保证")
+        var units = try await harness.units()
+        try #require(units.count == 3)
+        #expect(units.map(\.rating) == [2, nil, nil])
+        #expect(units[0].ratingSource == .segmentPrompt && units[0].ratingAt == harness.at(52))
+
+        // 走动 1（11:50–12:00）：读段终点 11:50 → 读段 1，不是读段 0 或 2。
+        harness.scene.clock.set(harness.at(111))
+        #expect(try await exec.rateSegment(sessionID: state.id, readingEnd: harness.at(110), rating: 4) == .rated)
+        units = try await harness.units()
+        #expect(units.map(\.rating) == [2, 4, nil])
+
+        // 终点对不上、会话号不对：什么也不写。
+        #expect(try await exec.rateSegment(sessionID: state.id, readingEnd: harness.at(112), rating: 1) == .noSegment)
+        #expect(try await exec.rateSegment(sessionID: UUID(), readingEnd: harness.at(170), rating: 1) == .noSession)
+        #expect(try await harness.units().map(\.rating) == [2, 4, nil])
     }
 }

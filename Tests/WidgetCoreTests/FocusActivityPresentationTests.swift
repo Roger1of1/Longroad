@@ -128,4 +128,49 @@ struct FocusActivityPresentationTests {
             CopyLanguage.allCases.allSatisfy { !containsDigit(FocusActivityWeather(at: Self.start, weather: weather).word(language: $0)) }
         })
     }
+
+    // MARK: - 走动段的分段自评（阶段 6 Task 10，裁定 R-P6-11）
+
+    @Test("Live Activity 呈现：读段 → nil；走动段（isStale 改画走动，或内容本身是走动段）→ 刚结束读段的终点；走动段过期改画下一读段 → nil；收尾 → nil；运动会话 → nil")
+    func segmentRatingTarget() {
+        let exercising = Segment(kind: .exercising, start: Self.start, end: Self.start.addingTimeInterval(FocusConstants.exerciseTimeout))
+        let table: [(label: String, content: LiveActivityContent, isStale: Bool, expected: Date?)] = [
+            ("读段中", Self.content(current: Self.reading, next: Self.walking), false, nil),
+            ("读段过期 → 画走动段", Self.content(current: Self.reading, next: Self.walking), true, Self.reading.end),
+            ("内容是走动段", Self.content(current: Self.walking, next: Self.nextReading, posture: FocusConstants.Posture.walking), false, Self.reading.end),
+            ("走动段过期 → 画下一读段", Self.content(current: Self.walking, next: Self.nextReading, posture: FocusConstants.Posture.walking), true, nil),
+            ("末段读段过期、没有下一段", Self.content(current: Self.reading, next: nil), true, nil),
+            ("末段走动段过期、没有下一段", Self.content(current: Self.walking, next: nil, posture: FocusConstants.Posture.walking), true, Self.reading.end),
+            ("运动会话", Self.content(current: exercising, next: nil, posture: FocusConstants.Posture.running), false, nil),
+            ("运动会话过期", Self.content(current: exercising, next: nil, posture: FocusConstants.Posture.running), true, nil),
+            ("收尾等自评", Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, awaitingRating: true), false, nil),
+            ("没有当前段", Self.content(current: nil, next: nil), false, nil),
+        ]
+        for row in table {
+            let presentation = FocusActivityPresentation(content: row.content, isStale: row.isStale)
+            #expect(presentation.segmentRatingTarget == row.expected, "\(row.label)")
+            if row.expected != nil {
+                #expect(presentation.posture == .walking && presentation.timer?.kind == .walking, "\(row.label)：画的就是走动段")
+            }
+        }
+        #expect(Self.walking.start == Self.reading.end, "夹具：走动段紧跟读段，起点即读段终点")
+    }
+
+    @Test("自评在设置里关掉：走动段不给分段自评、收尾不放自评按钮；其余照常")
+    func selfRatingDisabled() {
+        let walking = FocusActivityPresentation(
+            content: Self.content(current: Self.reading, next: Self.walking), isStale: true, selfRatingEnabled: false
+        )
+        #expect(walking.segmentRatingTarget == nil)
+        #expect(walking.posture == .walking && walking.timer?.kind == .walking)
+
+        let sentence = "Sat 95 min"
+        let ended = FocusActivityPresentation(
+            content: Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, sentence: sentence, awaitingRating: true),
+            isStale: false, selfRatingEnabled: false
+        )
+        #expect(ended.ending == .init(sentence: sentence, awaitingRating: false))
+        #expect(ended.caption(language: .en) == sentence)
+    }
 }
+

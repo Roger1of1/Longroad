@@ -4,7 +4,7 @@ import VitalsCore
 extension ActionConstants {
 
     /// 动作文案（规格 8.5 及其英文部分、10.6、15「组件文本」；阶段 5 copy-en）。每句两种语言（`LocalizedCopy`），同一动作、
-    /// 同一组占位符。模板是**占位**（规格 8.5 的示例 + 每条至少一个等价说法），UI 阶段定稿；定稿时只换这里的字符串，
+    /// 同一组占位符。模板是**占位**（规格 8.5 的示例 + 每条至少一个等价说法），UI 定稿时再定；定稿时只换这里的字符串，
     /// 换措辞不换 `ActionEngine.libraryTag`。中文与阶段 4b 逐字相同（旧决定的中文重渲染与当时存的字一致）。
     /// `ActionLibrary` 引用这里，`ActionCopy` 渲染。
     ///

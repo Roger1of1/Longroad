@@ -1,6 +1,6 @@
 import Foundation
 
-/// 只戴 Apple Watch 的合成用户的手表档（阶段 7 车道 I Task 29）。决定哪些夜间量存在（2026-09-26 外部调研，`docs/progress.md` 第 7 节）。
+/// 只戴 Apple Watch 的合成用户的手表档（阶段 7 车道 I Task 29）。决定哪些夜间量存在（2026-09-26 外部调研，`docs/research/2026-09-26-apple-watch-only.md`）。
 public enum AppleDeviceClass: String, Sendable, CaseIterable, Comparable {
     /// Series 12 / Ultra 4：写 `heartRateVariabilityRMSSD`（Recovery HRV）、心率每 5 秒、有腕温与 SpO2。
     case series12

@@ -29,10 +29,6 @@ struct EngineRunnerTests {
         )
     }
 
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     private func scoredNights(_ snapshot: EngineSnapshot, _ key: FeatureKey) throws -> Int {
         try #require(snapshot.filters[key]).scoredNightCount
     }
@@ -486,7 +482,7 @@ struct EngineRunnerTests {
         let cleanPhi = try #require(cleanResult.snapshot.calibration).phi
         #expect(spikedPhi == expected)                                    // 逐位相同：同一函数、同一裁剪序列
         // 夹具的 z 方差 ≈ 0.44（σ ≈ 0.66，比真实稳健 z 的 ≈ 1 平静得多），裁到 3 仍是 4.5σ 的点，95 个样本下 φ̂ 差 ≈ 0.22；
-        // 不裁时 z = 20 主导滞后 1 自协方差，φ̂ 从 −0.80 被拉到 −0.03（差 0.77，变异验证见报告）
+        // 不裁时 z = 20 主导滞后 1 自协方差，φ̂ 从 −0.80 被拉到 −0.03（差 0.77）
         #expect(cleanPhi < -0.5)
         #expect(abs(spikedPhi - cleanPhi) < 0.25)
         #expect(spikedPhi < -0.5)

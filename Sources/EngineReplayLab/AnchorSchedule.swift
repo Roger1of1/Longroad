@@ -3,9 +3,9 @@ import ModelEngine
 
 /// 引擎逐日拿到的月经锚点（阶段 7 Task 1「登记行为」）。
 ///
-/// 生产的 `EngineService` 每次运行前调组合根的 `anchorProvider`：HealthKit 里**当时**已登记、且在最近 180 天之内的经期起点
-///（`AppEnvironment.menstrualLookbackDays`）+ 档案的中位周期。锚点变化**不触发重放**：新锚点写进快照、行按新锚点重打 LUTEAL，
-/// 已处理过的天不重算（缺陷 10，Task 12 修）。实验室在每一行照同一语义给锚点：
+/// 生产的 `EngineService` 每次运行前调组合根的 `cycleProvider`：旧相位规则（现行生产）下是 HealthKit 里**当时**已登记、且在最近 180 天之内的
+/// 经期起点（`AppEnvironment.legacyMenstrualLookbackDays`）+ 档案的中位周期。旧规则下锚点变化**不触发重放**：新锚点写进快照、行按新锚点
+/// 重打 LUTEAL，已处理过的天不重算（缺陷 10，记录在案的例外；锚定规则下从检查点续跑，R-P7-21，T12 未采纳）。实验室在每一行照同一语义给锚点：
 /// - `fixed`：整段一个锚点（阶段 6 人群的全知锚点；男性、不记经期的女性为 nil）。
 /// - `asLogged`：结算第 t 行（夜 n）的那次运行在夜 n 之后的清晨（当地日 n + 1）；可见的起点 = 登记日 ≤ 当地日 n（运行日之前已登记）
 ///   且起点 ≥ 运行日 − 180 天。漏登的周期不在任何一天的锚点里。
@@ -30,7 +30,7 @@ public enum AnchorSchedule: Sendable, Equatable {
     case fixed(MenstrualAnchor?)
     case asLogged(starts: [LoggedStart], cycleLengthDays: Double)
 
-    /// HealthKit 的回看天数：与 `AppEnvironment.menstrualLookbackDays`（app target，库里引用不到）同一个数，写字面量。
+    /// HealthKit 的回看天数：与 `AppEnvironment.legacyMenstrualLookbackDays`（app target，库里引用不到）同一个数，写字面量。
     public static let lookbackDays = 180
 
     /// 整段只有一个锚点。

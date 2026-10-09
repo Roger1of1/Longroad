@@ -1,26 +1,37 @@
 #!/usr/bin/env bash
-# 阶段 7 收口在 owner 自己的 Mac 上跑一遍（GitHub 的 macOS runner 起不来时的替代，docs/progress.md B6）：
-#   1. 拉工作分支；2. swift test --no-parallel（快速套件）；3. 终版全量回放 --final 四段（第 37 / 37h / 37a / 37ah 节）；
-#   4. 把回放写回的 docs/replay-results.md 提交、推回工作分支，测试摘要写在提交信息里。云端会话接着拼节、与 Linux 预览逐数比、合入 main。
+# owner 的 Mac 上的验证（GitHub 的 macOS runner 2026-10-02 起不可用，docs/progress.md B6）：
+#   1. 拉工作分支；2. swift test --no-parallel（--slow 跑全量）；3. 可选：编 app 与 widget、模拟器跑 UI 测试与截图；
+#   4. 可选：终版全量回放 --final 四段（第 37 / 37h / 37a / 37ah 节）；5. 结果（docs/replay-results.md、docs/ui-screenshots/）提交、
+#   推回工作分支，摘要、失败行、编译错误与警告写在提交信息里。云端会话据此修失败、与 Linux 预览逐数比、合入 main。
+#   swift test 链接失败时先留下链接器的原话，再清掉构建产物重编一次（增量构建可能留下引用旧符号的产物），两次的结果都写进提交信息。
 #
-# 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--skip-tests] [--skip-replay]
-#   --with-app     另编 app 与 widget（要 brew 装 xcodegen；与 CI 的 test-and-app 同一步）
-# 要求：macOS + Xcode 26（Swift 6.2）。测试约 5 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
-# 只写 docs/replay-results.md 与 .build/；日志放在 /tmp/longroad-close-out/。报告只有合成人群的数字，不含任何个人健康数据。
+# 用法（在仓库根目录）：tools/mac-close-out.sh [--with-app] [--ui-tests] [--skip-tests] [--skip-replay] [--slow]
+#   --with-app     另编 app 与 widget（要 brew 装 xcodegen）；警告条数也写进提交信息（要求零警告）
+#   --slow         swift test 跑全量（DV_SLOW_TESTS=1，带 .slowGate 的完整版也跑；合入 main 前要这一遍，README「测试」）
+#   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
+#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
+#                  截图导到 /tmp/longroad-close-out/screenshots，缩小后带回 docs/ui-screenshots/
+#   环境变量 LONGROAD_BRANCH 换要验证的分支（默认 claude/gifted-ride-wodtmy）
+# 要求：macOS + Xcode 26 或更新（Swift 6.2+）。快速套件约 5 分钟、全量约 15 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
+# 只写 docs/replay-results.md、docs/ui-screenshots/ 与 .build/；日志放在 /tmp/longroad-close-out/。报告与截图只有合成数据，不含任何个人健康数据。
 # 整个脚本包在 { … } 里：bash 先读完再执行——下面的 git pull 若改了本文件，不会读到半新半旧的内容。
 # 变量一律写成 ${VAR}：macOS 自带的 bash 3.2 会把紧跟在 $VAR 后的全角标点（，（；）当成变量名的一部分。
 {
 set -euo pipefail
 
-BRANCH=claude/gifted-ride-wodtmy
+BRANCH=${LONGROAD_BRANCH:-claude/gifted-ride-wodtmy}
 WITH_APP=0
+RUN_UI_TESTS=0
 RUN_TESTS=1
 RUN_REPLAY=1
+SLOW_TESTS=0
 for arg in "$@"; do
   case "${arg}" in
     --with-app) WITH_APP=1 ;;
+    --ui-tests) WITH_APP=1; RUN_UI_TESTS=1 ;;
     --skip-tests) RUN_TESTS=0 ;;
     --skip-replay) RUN_REPLAY=0 ;;
+    --slow) SLOW_TESTS=1 ;;
     *) echo "不认识的参数：${arg}" >&2; exit 2 ;;
   esac
 done
@@ -55,14 +66,41 @@ echo "== ${HEAD_SHA}，${MAC_INFO}"
 
 TEST_SUMMARY="没跑测试"
 TEST_FAILURES=""
+LINK_DETAILS=""
+LINK_RETRY=""
+LINK_PATTERN='link command failed|Undefined symbols|duplicate symbol'
 if [ "${RUN_TESTS}" = 1 ]; then
-  echo "== swift test --no-parallel（日志 ${LOG_DIR}/test.log）"
+  TEST_SCOPE="快速套件"
+  if [ "${SLOW_TESTS}" = 1 ]; then
+    export DV_SLOW_TESTS=1
+    TEST_SCOPE="全量（DV_SLOW_TESTS=1）"
+  fi
+  echo "== swift test --no-parallel，${TEST_SCOPE}（日志 ${LOG_DIR}/test.log）"
   set +e
   swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
   TEST_STATUS=${PIPESTATUS[0]}
   set -e
+  # 链接失败（第八轮只带回了「link command failed」，缺哪个符号的那几行不含 error: 没带回来）：先留下链接器的原话，再清掉构建产物
+  # 重编一次——公共签名中间插了带缺省值的参数时，增量构建可能留下引用旧符号的产物，清干净就好；清干净还不过就是真的缺符号，原话在提交信息里。
+  if [ "${TEST_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/test.log"; then
+    LINK_DETAILS=$( (grep -nE -A8 'Undefined symbols|duplicate symbol|ld: |linker command failed' "${LOG_DIR}/test.log" || true) | head -80)
+    echo "== 链接失败：清掉构建产物重编一次（日志 ${LOG_DIR}/test-clean.log）"
+    mv "${LOG_DIR}/test.log" "${LOG_DIR}/test-incremental.log"
+    swift package clean
+    set +e
+    swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
+    TEST_STATUS=${PIPESTATUS[0]}
+    set -e
+    if [ "${TEST_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/test.log"; then
+      LINK_RETRY="清掉构建产物重编之后仍链接失败（下面是重编那一次链接器的原话）"
+      LINK_DETAILS=$( (grep -nE -A8 'Undefined symbols|duplicate symbol|ld: |linker command failed' "${LOG_DIR}/test.log" || true) | head -80)
+    else
+      LINK_RETRY="增量构建链接失败，清掉构建产物重编之后链接通过（下面是增量那一次链接器的原话）"
+    fi
+  fi
   TEST_SUMMARY=$(grep -E 'Test run with' "${LOG_DIR}/test.log" | tail -1 || true)
   [ -n "${TEST_SUMMARY}" ] || TEST_SUMMARY="swift test 退出码 ${TEST_STATUS}（没找到 Test run 摘要行，可能没编过）"
+  TEST_SUMMARY="${TEST_SCOPE}：${TEST_SUMMARY}"
   if [ "${TEST_STATUS}" != 0 ]; then
     TEST_FAILURES=$(grep -nE '✘|error:' "${LOG_DIR}/test.log" | head -60 || true)
   fi
@@ -79,7 +117,53 @@ if [ "${WITH_APP}" = 1 ]; then
   set -e
   APP_SUMMARY=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${LOG_DIR}/build.log" | tail -1 || true)
   [ -n "${APP_SUMMARY}" ] || APP_SUMMARY="没找到 BUILD 结果行"
-  grep -E 'error:' "${LOG_DIR}/build.log" | head -40 || true
+  APP_WARNINGS=$( (grep -E 'warning:' "${LOG_DIR}/build.log" || true) | sort -u | wc -l | tr -d ' ')
+  APP_SUMMARY="${APP_SUMMARY}（警告 ${APP_WARNINGS} 条）"
+  APP_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build.log" | sort -u | head -60 || true)
+  APP_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build.log" | sort -u | head -20 || true)
+  [ -z "${APP_ERRORS}" ] || echo "${APP_ERRORS}"
+fi
+
+UI_SUMMARY=""
+UI_FAILURES=""
+if [ "${RUN_UI_TESTS}" = 1 ]; then
+  SIM_NAME="iPhone 17 Pro"
+  if ! xcrun simctl list devices available | grep -q "${SIM_NAME} ("; then
+    SIM_NAME=$(xcrun simctl list devices available | sed -nE 's/^ +(iPhone[^(]*[^ (]) +\(.*/\1/p' | head -1)
+  fi
+  echo "== UI 测试（模拟器 ${SIM_NAME}，日志 ${LOG_DIR}/ui-tests.log）"
+  RESULT_BUNDLE="${LOG_DIR}/ui-tests.xcresult"
+  SCREENSHOT_DIR="${LOG_DIR}/screenshots"
+  rm -rf "${RESULT_BUNDLE}" "${SCREENSHOT_DIR}"
+  set +e
+  xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
+    -only-testing:LongroadUITests -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
+  set -e
+  UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
+  [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="没找到 TEST 结果行（可能没编过）"
+  # 无障碍审计的问题也是失败行（阶段 6 Task 13；每条带元素），条数可能多：留 200 行。
+  UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | head -200)
+  # 截图巡览与审计证据的附件导出成文件、按附件名改名（`<屏>_<语言>_<深浅>_<字号>`、`audit_<测试>_<遍>`）。导不出来不影响其余步骤。
+  if [ -d "${RESULT_BUNDLE}" ]; then
+    mkdir -p "${SCREENSHOT_DIR}"
+    xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
+    python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
+    SCREENSHOT_COUNT=$(find "${SCREENSHOT_DIR}" -name '*.png' | wc -l | tr -d ' ')
+    UI_SUMMARY="${UI_SUMMARY}；截图 ${SCREENSHOT_COUNT} 张在 ${SCREENSHOT_DIR}"
+    # 截图随结果提交带回云端（2026-10-08：owner 不再手动发截图）：缩到长边 1000 像素放进 docs/ui-screenshots/，每轮先清掉上一轮的。
+    # 只有 UI 测试的合成数据。多于 60 张（全矩阵巡览）只带审计证据（audit_*）与失败附件（failure_*）。
+    rm -rf docs/ui-screenshots
+    mkdir -p docs/ui-screenshots
+    if [ "${SCREENSHOT_COUNT}" -le 60 ]; then
+      SHOT_PATTERN='*.png'
+    else
+      SHOT_PATTERN='audit_*.png'
+    fi
+    find "${SCREENSHOT_DIR}" -maxdepth 1 \( -name "${SHOT_PATTERN}" -o -name 'failure_*.png' \) -print0 \
+      | xargs -0 -I{} sips -Z 1000 {} --out docs/ui-screenshots/ >/dev/null 2>&1 || true
+    CARRIED=$(find docs/ui-screenshots -name '*.png' | wc -l | tr -d ' ')
+    UI_SUMMARY="${UI_SUMMARY}；带回 ${CARRIED} 张（docs/ui-screenshots/）"
+  fi
 fi
 
 if [ "${RUN_REPLAY}" = 1 ]; then
@@ -95,7 +179,9 @@ fi
 echo "== 摘要"
 echo "测试：${TEST_SUMMARY}"
 [ -z "${APP_SUMMARY}" ] || echo "app：${APP_SUMMARY}"
+[ -z "${UI_SUMMARY}" ] || echo "UI 测试：${UI_SUMMARY}"
 [ -z "${TEST_FAILURES}" ] || { echo "失败的行（前 60）："; echo "${TEST_FAILURES}"; }
+[ -z "${LINK_RETRY}" ] || { echo "${LINK_RETRY}："; echo "${LINK_DETAILS}"; }
 
 MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
 {
@@ -108,23 +194,51 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
   echo "Mac：${MAC_INFO}"
   echo "swift test：${TEST_SUMMARY}"
   [ -z "${APP_SUMMARY}" ] || echo "app 与 widget：${APP_SUMMARY}"
+  [ -z "${UI_SUMMARY}" ] || echo "UI 测试：${UI_SUMMARY}"
   if [ -n "${TEST_FAILURES}" ]; then
     echo
     echo "失败的行（前 60）："
     echo "${TEST_FAILURES}"
   fi
+  if [ -n "${LINK_RETRY}" ]; then
+    echo
+    echo "${LINK_RETRY}："
+    echo "${LINK_DETAILS}"
+  fi
+  if [ -n "${APP_ERRORS:-}" ]; then
+    echo
+    echo "app 编译错误（去重，前 60）："
+    echo "${APP_ERRORS}"
+  fi
+  if [ -n "${APP_WARNING_LINES:-}" ]; then
+    echo
+    echo "app 警告（去重，前 20）："
+    echo "${APP_WARNING_LINES}"
+  fi
+  if [ -n "${UI_FAILURES}" ]; then
+    echo
+    echo "UI 测试失败的行（前 200）："
+    echo "${UI_FAILURES}"
+  fi
   echo
-  echo "由 tools/mac-close-out.sh 生成；云端会话据此拼节、与 Linux 预览逐数比、合入 main。"
+  echo "由 tools/mac-close-out.sh 生成；云端会话据此修失败、与 Linux 预览逐数比、合入 main。"
 } >"${MESSAGE_FILE}"
 
 if [ "${RUN_REPLAY}" = 1 ] && [ -n "$(git status --porcelain -- docs/replay-results.md)" ]; then
   git add docs/replay-results.md
-  git commit -q -F "${MESSAGE_FILE}"
-else
-  git commit -q --allow-empty -F "${MESSAGE_FILE}"
 fi
+# 这一轮的 UI 截图（有就带上；上一轮的会被换掉）。
+if [ -d docs/ui-screenshots ] || git ls-files --error-unmatch docs/ui-screenshots >/dev/null 2>&1; then
+  git add -A docs/ui-screenshots
+fi
+git commit -q --allow-empty -F "${MESSAGE_FILE}"
 echo "== 推回 ${BRANCH}"
-git push origin "${BRANCH}"
+# 跑的这段时间云端可能又推了提交（文档、修复）：被拒就 rebase 到远端再推一次（结果提交只动 docs/replay-results.md、docs/ui-screenshots/ 或是空提交，不会撞）。
+if ! git push origin "${BRANCH}"; then
+  echo "推送被拒：远端在这期间有新提交，rebase 后再推"
+  git pull --rebase origin "${BRANCH}"
+  git push origin "${BRANCH}"
+fi
 echo "完成。回到云端会话说一声「Mac 跑完了」即可。"
 exit 0
 }

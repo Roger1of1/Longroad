@@ -159,11 +159,6 @@ public struct DayTrace: Sendable, Equatable {
         tier(band: sustainedBand)
     }
 
-    /// 逐日档（没有滞回，AgeEngine 3.5.0 的档位）。
-    public var rawTier: StatusTier? {
-        tier(band: band)
-    }
-
     /// 以给定的带位置取档（急性黄 / 确认红 → Recover，TRAVEL / 未打分 / 不可用 → nil；`StatusItem.tier` 的规则本体）。
     public func tier(band position: BandPosition) -> StatusTier? {
         StatusItem.tier(band: position, acuteIsYellow: isYellow, cusumIsRed: cusumIsRed, labels: labels, isScored: isScored)

@@ -88,20 +88,4 @@ struct ReauthorizationFlagTests {
         #expect(try flagRows(in: container).isEmpty)
         #expect(try await store.whoopReauthorizationNeeded() == true)
     }
-
-    @Test("只读存储：标志行在就读它（O(1)），没有时回退扫描、不写回")
-    func readOnlyStoreReadsRowOrScans() async throws {
-        let container = try VitalsSchema.container(inMemory: true)
-        let writer = VitalsStore(modelContainer: container)
-        let reader = ReadOnlyVitalsStore(container: container)
-
-        #expect(try await reader.whoopReauthorizationNeeded() == false)
-        try await writer.appendEvents([reauthEvent("令牌失效", at: 100)])
-        #expect(try await reader.whoopReauthorizationNeeded() == true)
-        #expect(try flagRows(in: container).isEmpty, "只读进程不写回")
-
-        // 写入方翻转成 false（只写标志行、不追加事件）：只读方读到的是标志行，不是事件表。
-        try await writer.setWhoopReauthorizationNeeded(false)
-        #expect(try await reader.whoopReauthorizationNeeded() == false)
-    }
 }

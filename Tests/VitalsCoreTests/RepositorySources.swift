@@ -1,6 +1,6 @@
 import Foundation
 
-/// 仓库里的 Swift 源码（按 `#filePath` 找仓库根，阶段 5 `XcodeCatalogTests` 的先例）：相对路径 → 内容。
+/// 仓库里的 Swift 源码（按 `#filePath` 找仓库根）：相对路径 → 内容。本测试目标读仓库文件都经这里。
 enum RepositorySources {
 
     /// 仓库根目录（本文件在 Tests/VitalsCoreTests/ 下）。
@@ -19,11 +19,5 @@ enum RepositorySources {
             }
         }
         return files.sorted { $0.path < $1.path }
-    }
-
-    /// `tools/ui-strings-legacy.txt`：尚未重建、仍含中文字面量的旧文件（棘轮；`#` 开头的行与空行是注释）。
-    static func legacyPaths() throws -> [String] {
-        let text = try String(contentsOf: root.appendingPathComponent("tools/ui-strings-legacy.txt"), encoding: .utf8)
-        return text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && !$0.hasPrefix("#") }
     }
 }

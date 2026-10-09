@@ -18,7 +18,7 @@ public struct BodyShape: Sendable, Equatable, Codable, Hashable {
         self.usesCane = usesCane
     }
 
-    /// 持平档（Δ 节点 0）：κ 0.15 / σ 1.00 / ρ 0.7 / 不拄杖。校准中与尚无周更时锁在这一档。
+    /// 持平档（Δ 节点 0）：κ 0.15 / σ 1.00 / ρ 0.7 / 不拄杖。校准中、用户关闭身体年龄或尚无周更时锁在这一档。
     public static let level = BodyShape(
         spineCurvature: SceneConstants.Scene.Body.spineCurvature[2],
         strideScale: SceneConstants.Scene.Body.strideScale[2],

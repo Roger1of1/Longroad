@@ -87,7 +87,7 @@ public struct ReplayConfiguration: Sendable, Equatable {
         return configuration
     }()
 
-    /// 第 15 节（裁定 R-F3）的完整版，逐位复现：阶段 6 人群，3 个种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，全部场景（五种空假设对照——
+    /// 第 15 节（裁定 R-F3）那次的构成（引擎是现行的；第 15 节是 2.11.0 的数字）：阶段 6 人群，3 个种子 × 40 人 × 2–3 年 ≈ 300 人年，生产校准预算，全部场景（五种空假设对照——
     /// 含 ln rMSSD 的两种慢波动口径（R-F3）、急性注入、两档慢变化 × 生产口径与 Apple 窗旧口径两种口径、缓慢 RHR 上升、ln rMSSD 缓慢下降 /
     /// 较快下降 / 回升），确认层冻结上限的全部候选（R4-5-1）与长期层 ln rMSSD 的整个网格（R-F3）。
     public static let rf3 = ReplayConfiguration(
@@ -118,7 +118,8 @@ public struct ReplayConfiguration: Sendable, Equatable {
     )
 
     /// Apple 单持的成对队列（阶段 7 车道 I Task 29）：阶段 7 人群、调参种子、`full` 的规模与校准预算；场景只要成对的四个
-    /// （WHOOP 空跑与急性注入、同一批人只戴 Apple Watch 的空跑与急性注入），不跑冻结上限。写第 23 节（`--preset apple`）。
+    /// （WHOOP 空跑与急性注入、同一批人只戴 Apple Watch 的空跑与急性注入），不跑冻结上限。`--preset apple` 写第 24 节（第 23 节冻结）；
+    /// `apple-gate`、`apple-t37` 与 `--final --preset apple` 同用它（第 26、27、37a 节）。
     public static let apple = ReplayConfiguration(
         populationSeeds: tuningSeeds,
         usersPerSeed: rf3.usersPerSeed,
@@ -128,7 +129,7 @@ public struct ReplayConfiguration: Sendable, Equatable {
         population: .phase7
     )
 
-    /// 同上，留出种子（`--preset apple-holdout`，写 23h.）。
+    /// 同上，留出种子（`--preset apple-holdout` 写 24h.；`apple-gate-holdout`、`apple-t37-holdout`、`--final --preset apple-holdout` 同）。
     public static let appleHoldout: ReplayConfiguration = {
         var configuration = apple
         configuration.populationSeeds = holdoutSeeds

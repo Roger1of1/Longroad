@@ -69,10 +69,14 @@ struct HealthKitNewReadsMappingTests {
         // 车道 I T34：生殖健康三项只对女性档案申请（受众 `.femaleProfile`），没有性别时不在授权集合里。
         let femaleOnly = HealthReadItem.allCases.filter { $0.audience == .femaleProfile }.count
         let rmssd = HealthKitQuerying.rmssdType == nil ? 0 : 1
+        // 血压提示事件（iOS / macOS 26.2+ 才有这个类型）对所有人另加（2026-10-08，规格 6.3）。
+        let hypertension = HealthKitQuerying.hypertensionEventType == nil ? 0 : 1
         #expect(femaleOnly == 3)
-        #expect(requested.count == HealthReadItem.allCases.count - femaleOnly + rmssd)
-        #expect(HealthReadItem.objectTypes(for: .female, nightSource: .appleWatch).count == HealthReadItem.allCases.count + rmssd)
-        #expect(HealthReadItem.objectTypes(for: nil).count == HealthReadItem.requested(for: nil).count)
+        #expect(requested.count == HealthReadItem.allCases.count - femaleOnly + rmssd + hypertension)
+        #expect(
+            HealthReadItem.objectTypes(for: .female, nightSource: .appleWatch).count == HealthReadItem.allCases.count + rmssd + hypertension
+        )
+        #expect(HealthReadItem.objectTypes(for: nil).count == HealthReadItem.requested(for: nil).count + hypertension)
         #expect(requested.contains(HKCharacteristicType(.wheelchairUse)))
         #expect(requested.contains(HKQuantityType(.walkingHeartRateAverage)))
         #expect(requested.contains(HKQuantityType(.heartRateRecoveryOneMinute)))

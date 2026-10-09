@@ -19,8 +19,6 @@ public struct SceneWidgetEntry: Sendable, Equatable {
     public let focusTimer: SceneFocusTimer?
     /// 非 nil = 画的是占位线稿。
     public let placeholder: SceneWidgetPlaceholder?
-    /// 权益锁定（阶段 5 B 线 R-P5-B6）：画的是占位线稿（绝不显示上次的场景），UI 阶段据此画锁。
-    public let isLocked: Bool
 
     public init(
         date: Date,
@@ -28,8 +26,7 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         showsAgeLine: Bool,
         focusActive: Bool,
         focusTimer: SceneFocusTimer?,
-        placeholder: SceneWidgetPlaceholder?,
-        isLocked: Bool = false
+        placeholder: SceneWidgetPlaceholder?
     ) {
         self.date = date
         self.parameters = parameters
@@ -37,18 +34,19 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         self.focusActive = focusActive
         self.focusTimer = focusTimer
         self.placeholder = placeholder
-        self.isLocked = isLocked
     }
 
-    /// 锁定条目：线稿 + 「打开 app」、没有专注按钮、不能点小人，`isLocked = true`。
+    /// 权益锁定（阶段 5 B 线 R-P5-B6；阶段 6 Task 11）：画的是占位线稿（绝不显示上次的场景）+ 锁定句，由占位原因 `.locked` 表达。
+    public var isLocked: Bool {
+        placeholder == .locked
+    }
+
+    /// 锁定条目：线稿 + 锁定句（「Unlock in Longroad」）、没有专注按钮、不能点小人（阶段 6 Task 11，第 3.6 节）。
     public static func locked(at date: Date) -> SceneWidgetEntry {
-        SceneWidgetEntry(
-            date: date, parameters: SceneWidgetPlaceholder.parameters, showsAgeLine: false, focusActive: false,
-            focusTimer: nil, placeholder: .noScene, isLocked: true
-        )
+        .placeholder(.locked, at: date)
     }
 
-    /// 一条占位条目：线稿 + 「打开 app」。只有快照过期时保留会话状态（按钮还在）。
+    /// 一条占位条目：线稿 + 「打开 app」（锁定是锁定句）。只有快照过期时保留会话状态（按钮还在）。
     public static func placeholder(_ reason: SceneWidgetPlaceholder, at date: Date, focusActive: Bool = false) -> SceneWidgetEntry {
         SceneWidgetEntry(
             date: date,
@@ -87,17 +85,17 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         )
     }
 
-    /// 是否画专注按钮：真场景总画；占位只在快照过期时画（`SceneWidgetPlaceholder.allowsFocusButton`）。
+    /// 是否画专注按钮：真场景总画；占位只在快照过期时画（`SceneWidgetPlaceholder.allowsFocusButton`），锁定不画。
     public var showsFocusButton: Bool {
         placeholder?.allowsFocusButton ?? true
     }
 
-    /// 点小人能否出年龄行：真场景且有文案（「校准中」也算文案，规格 10.2）。
+    /// 点小人能否出年龄行：真场景且有文案（「校准中」也算文案，规格 10.2）。占位（含锁定）一律不叠点击区。
     public var allowsAgeLineTap: Bool {
         placeholder == nil && !parameters.ageLine.isEmpty
     }
 
-    /// 字幕位置的一行（规格 10.6「字幕行」）：年龄行 > 占位句 > 字幕；都没有为 nil。
+    /// 字幕位置的一行（规格 10.6「字幕行」）：年龄行 > 占位句（锁定时是锁定句）> 字幕；都没有为 nil。
     /// 字幕按家族与语言截断到 `maxSubtitleCharacters`（`SceneConstants.Scene.Subtitle.maxSmall(_:)` / `maxMedium(_:)`），
     /// 年龄行与占位句不截（它们短且必须完整）。年龄行与字幕是 app 进程渲染好的字；占位句按 `language` 渲染（阶段 5 copy-en）。
     public func caption(maxSubtitleCharacters: Int, language: CopyLanguage) -> SceneWidgetCaption? {

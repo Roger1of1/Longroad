@@ -55,8 +55,7 @@ struct WhoopAPITests {
         #expect(r.scoreState == .scored)
         #expect(r.userCalibrating == true)
         #expect(r.hrvRMSSD == 58.0)
-        #expect(r.isUsableForModelling)
-        #expect(!r.isUsableForDetection)
+        #expect(r.restingHeartRate != nil)
     }
 
     @Test("PENDING 的 recovery 没有 score 对象")
@@ -65,7 +64,7 @@ struct WhoopAPITests {
         let r = try #require(await api.recovery(forCycle: CycleID("93847")))
         #expect(r.scoreState == .pendingScore)
         #expect(r.restingHeartRate == nil)
-        #expect(!r.isUsableForModelling)
+        #expect(r.hrvRMSSD == nil)
     }
 
     @Test("404 表示该周期尚无 recovery，返回 nil 而不抛")

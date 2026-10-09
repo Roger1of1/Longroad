@@ -1,3 +1,4 @@
+import Experiment
 import Foundation
 import Ingestion
 import Insights
@@ -54,11 +55,19 @@ public struct InspectDataset: Sendable {
     public let weeklyDigests: [WeeklyDigest]
     /// 阶段 7 Task 25：每一周此刻有效的一次行为关联（`behaviorAssociations` 事件里同一周的最后一条），按周序号升序。
     public let associationRuns: [BehaviorAssociationRun]
+    /// 感觉打卡的一致率报告（R-P7-40，`feelAgreement` 事件里同一周的最后一条），按周序号升序；第 12 节读（校准清单第 57 条）。
+    public let feelAgreementReports: [FeelAgreementReport]
     /// 阶段 7 Task 15：身体不适标签（用户标的 `userStateTag` 事件折叠 + 导入 journal 的「生病」，`UserStateTagSources.all`），建行时打 FEELING_UNWELL。
     public let userStateTags: [UserStateTag]
     /// 车道 I：库里的全部 Apple 夜（`appleNight` 原始观测）。只戴 Apple Watch 时周期、睡眠、恢复已经按 WHOOP 的形状进了上面几张表
     ///（`AppleNightlyReader` 经结算与回填落库），这里只为换表时刻（`AppleNightAssembler.deviceChanges`，与 `HardwareChanges.all` 同一口径）。
     public let appleNights: [AppleNightRecord]
+    /// 阶段 7 T28：库里的每周实验分析（`experimentAnalysis` 事件，经 `ExperimentCodec`），按记录顺序；解不开的跳过。
+    /// 第 12 节只读最后一份的有效性门（按臂的完成率与应答率，实机第 32 项）。
+    public let experimentAnalyses: [ExperimentAnalysis]
+    /// 车道 I T32 缺口 ②：换夜间来源的时间线（`VitalsStore.nightSourceTimeline()`）。上面的周期与睡眠已经按它取舍过（读的一侧只留生效来源）；
+    /// 这里为硬件更换按来源归段（与 `HardwareChanges.all` 同一口径）与第 13 节列出换了几次。
+    public let nightSourceTimeline: NightSourceTimeline
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -71,9 +80,13 @@ public struct InspectDataset: Sendable {
         forecastScorecards: [ForecastScorecard] = [], forecastCalibrationRuns: [ForecastCalibrationRun] = [],
         forecastSessionLabelCount: Int = 0, forecastCheckInLabelCount: Int = 0,
         weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = [],
-        userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = []
+        feelAgreementReports: [FeelAgreementReport] = [],
+        userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = [], experimentAnalyses: [ExperimentAnalysis] = [],
+        nightSourceTimeline: NightSourceTimeline = .empty
     ) {
         self.appleNights = appleNights
+        self.nightSourceTimeline = nightSourceTimeline
+        self.experimentAnalyses = experimentAnalyses
         self.forecastScorecards = forecastScorecards
         self.forecastCalibrationRuns = forecastCalibrationRuns
         self.forecastSessionLabelCount = forecastSessionLabelCount
@@ -81,6 +94,7 @@ public struct InspectDataset: Sendable {
         self.dailyReports = dailyReports
         self.weeklyDigests = weeklyDigests
         self.associationRuns = associationRuns
+        self.feelAgreementReports = feelAgreementReports
         self.userStateTags = userStateTags
         self.dailyReportEventCounts = dailyReportEventCounts
         self.reportShownCycles = reportShownCycles

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  隐私清单（App Store 上架必备；阶段 7 车道 I 起补，见 docs/progress.md 第 7 节「上架」）。
+  隐私清单（App Store 上架必备；阶段 7 车道 I 起补，见 docs/research/2026-09-26-apple-watch-only.md「上架」）。
   - 不追踪、不接追踪域名。
   - 不「收集」数据：健康数据、WHOOP 数据与引擎输出只在本机处理与保存（Apple 的定义里，只在设备上处理不算收集）；
     WHOOP API 只拉取、不上传健康数据；导出与诊断包都由用户主动分享。第三方 SDK：无（只有本仓库的 Swift 包，静态链进本 app）。

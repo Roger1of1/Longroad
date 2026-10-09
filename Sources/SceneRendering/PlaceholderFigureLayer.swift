@@ -1,25 +1,35 @@
 import SceneEngine
 import SwiftUI
 
-/// 占位小人层：把小人放到坡线上。组件里停在参数给的位置（条目切换时才跳）；app 满屏里走动段按
-/// `TimelineView` 的时刻取 `Travel.position(at:)` 连续前移（Reduce Motion 时 `animatesLimbs` 已被关掉，不动）。
+/// 占位小人层：把小人放到坡线上。组件里停在参数给的位置、不动（条目切换时才跳）。
+///
+/// app 满屏（`drivesLimbClock` 为真，阶段 6 裁定 R-P6-6）由本层自己的时钟驱动：`TimelineView(.animation)` 按时刻取 `LimbClock` 的
+/// 肢体相位，走动段另按 `Travel.position(at:)` 连续前移。Reduce Motion 时上下文已被关掉，不动。
 struct PlaceholderFigureLayer: View {
     let parameters: SceneParameters
-    let animatesLimbs: Bool
+    let drivesLimbClock: Bool
     let travel: SceneFocusTimer.Travel?
     let layout: PlaceholderLayout
     let palette: PlaceholderPalette
 
     var body: some View {
-        let style = PlaceholderFigureStyle(parameters: parameters, animatesLimbs: animatesLimbs)
-        if animatesLimbs, layout.showsGround, let travel {
-            // 一秒一格足够：一段走动的位移是几 pt 到十几 pt，按秒推进已是连续。
-            TimelineView(.periodic(from: travel.interval.lowerBound, by: 1)) { timeline in
-                placed(style, at: travel.position(at: timeline.date))
+        if drivesLimbClock {
+            TimelineView(.animation(minimumInterval: SceneRenderingConstants.Animation.minimumFrameInterval)) { timeline in
+                let phase = LimbClock.phase(at: timeline.date, posture: parameters.posture, spirit: parameters.spirit)
+                placed(
+                    PlaceholderFigureStyle(parameters: parameters, animatesLimbs: true, limbPhase: phase),
+                    at: position(at: timeline.date)
+                )
             }
         } else {
-            placed(style, at: parameters.position)
+            placed(PlaceholderFigureStyle(parameters: parameters, animatesLimbs: false), at: parameters.position)
         }
+    }
+
+    /// 走动段沿坡线的连续位移（只在画坡线的尺寸族）；其余时刻停在参数给的位置。
+    private func position(at date: Date) -> Double {
+        guard layout.showsGround, let travel else { return parameters.position }
+        return travel.position(at: date)
     }
 
     private func placed(_ style: PlaceholderFigureStyle, at position: Double) -> some View {

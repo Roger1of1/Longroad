@@ -168,13 +168,10 @@ final class FakeActionSources: Sendable {
     private let state = Mutex(State())
 
     func setFirstScored(_ index: Int?) { state.withLock { $0.firstScored = index } }
-    func setRelabels(_ relabels: [Int: ContextLabel]) { state.withLock { $0.relabels = relabels } }
     func setWorkouts(_ workouts: [WorkoutRecord]) { state.withLock { $0.workouts = workouts } }
     func setWorkoutError(_ error: FakeFailure?) { state.withLock { $0.workoutError = error } }
     func setVO2(_ samples: [(date: Date, value: Double)]) { state.withLock { $0.vo2 = samples } }
     func setVO2Error(_ error: FakeFailure?) { state.withLock { $0.vo2Error = error } }
-    func setSteps(_ steps: Double?) { state.withLock { $0.steps = steps } }
-    func setStepsError(_ error: FakeFailure?) { state.withLock { $0.stepsError = error } }
     var workoutCalls: [DateInterval] { state.withLock { $0.workoutCalls } }
     func hangDecisions() { state.withLock { $0.hangsDecisions = true } }
     /// 放开挂住的（与之后的）决定。

@@ -46,7 +46,7 @@ struct AcutePushPolicyTests {
         return outcome
     }
 
-    @Test("事件首个红夜推 acuteInitial：id 按周期、时段内立即、系统推送；四要素：睡眠 RHR 恶化、连续 N 晚、当夜标签 TRAINING > LATE > WEEKEND")
+    @Test("事件首个红夜推 acuteInitial：id 按周期、时段内立即、系统推送；四要素：睡眠 RHR 恶化、连续 N 晚、当夜标签 CLOCK_SHIFT > TRAINING > LATE > WEEKEND")
     func firstRedNightOfEventIsInitial() throws {
         let history = [Self.night(97, red: false, statistic: 1), Self.night(98, red: false, statistic: 4.5), Self.night(99, red: false, statistic: 4.2)]
         let decision = Self.decide(Self.night(100, labels: ["LATE", "TRAINING", "WEEKEND"]), history: history)
@@ -76,6 +76,13 @@ struct AcutePushPolicyTests {
         #expect(lateRecord.facts.cause == .label("LATE"))
         #expect(weekendRecord.facts.cause == .label("WEEKEND"))
         #expect(noneRecord.facts.cause == .commonExternal)
+        // 规格 7.1（2.17.0 起）：当夜带 CLOCK_SHIFT 时最可能的原因说时钟拨动，排在训练之前。
+        let shifted = Self.decide(Self.night(100, labels: ["TRAINING", "CLOCK_SHIFT"]))
+        guard case .deliver(let shiftedRecord) = shifted else {
+            Issue.record("带 CLOCK_SHIFT 的红夜应推送")
+            return
+        }
+        #expect(shiftedRecord.facts.cause == .label("CLOCK_SHIFT"))
         // 连续晚数至少 2（确认要连续两夜越阈）：看不到前一夜（没有历史、或旧事件没有阈值）时按 2。
         #expect(noneRecord.facts.consecutiveNights == 2)
         #expect(Self.decide(Self.night(100, red: false)) == .none(reason: AcutePushPolicy.Reason.notRed))

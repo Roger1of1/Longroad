@@ -5,7 +5,7 @@ import VitalsCore
 ///
 /// - S：清醒时 S = 1 − (1 − S_prev)·exp(−Δt/τ_r)，睡眠时 S = S_prev·exp(−Δt/τ_d)。S₀ 由 `homeostaticAtWake` 递推得到。
 /// - C：C = A₂₄·cos(2π(t − φ₂₄)/24 h) + A₁₂·cos(2π(t − φ₁₂)/12 h)，φ₂₄ = 当地当日习惯起床时刻 − 2 h，φ₁₂ = φ₂₄ + 9.5 h。
-///   单日起床早晚不动相位；TRAVEL 相位过渡是阶段 5。
+///   单日起床早晚不动相位；跨时区之后 φ₂₄ 再加身体钟还落后的那一段，按 TRAVEL 标签的持续天数线性收到 0（`CircadianTravel`，3.6.0）。
 /// - W：W = W₀·exp(−(t − t_wake)/τ_W)。
 /// - E：E = E₀·exp(−(t − t_end)/τ_E)，t ≥ t_end；无运动 0。E₀ 按最近一次运动的类别（阶段 7 Task 26）：长或高强度 +0.20（固定），
 ///   一般锻炼取个人参数 `e0General`（初值 0，可为负——提神）。
@@ -124,10 +124,14 @@ public enum TwoProcessModel {
 
     /// φ₂₄ 的绝对时刻：起床当日（当地，固定偏移日历）的 00:00 + 习惯起床钟点 + φ₂₄ 偏移（−2 h）。
     /// C 的两个分量周期都整除 24 h，锚在哪一天不改变数值；锚在起床当日让 |t − φ| 不超过一两天，cos 的自变量不累积。
+    /// 跨时区的过渡里（`inputs.travel`）再加起床那一刻还剩的落后量；没有过渡时不加（与 3.5.0 逐位相同）。
     static func circadianPhase(inputs: ForecastInputs) -> Date {
         let calendar = Calendar.deterministic(offset: inputs.timezoneOffset)
         let dayStart = calendar.startOfDay(for: inputs.wakeTime)
-        return dayStart.addingTimeInterval(inputs.habitualWakeSecondsOfDay + Forecast.phi24OffsetHours * secondsPerHour)
+        let settled = dayStart.addingTimeInterval(inputs.habitualWakeSecondsOfDay + Forecast.phi24OffsetHours * secondsPerHour)
+        guard let travel = inputs.travel else { return settled }
+        let lag = travel.remainingLag(at: inputs.wakeTime)
+        return lag == 0 ? settled : settled.addingTimeInterval(lag)
     }
 
     // MARK: - 递推的段

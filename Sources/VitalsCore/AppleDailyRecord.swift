@@ -11,7 +11,8 @@ import Foundation
 /// 阶段 7 Task 4 另加五个**补充字段**（`zeroStepHeartRate` 起）：同一个白天窗、同样各自独立缺失；T7、T13、T18 才消费。
 /// 它们读失败只让自己为 nil，不让原有六个量失败（裁定 R-P7-G3）。其中三个后来进了引擎行（`engineFieldsMatch`）：零步心率（T13，
 /// 下一行的夜前白天字段）、步行平均心率与心率恢复（T18，长期层）；Task 18 另加第六个补充字段 `maxWorkoutTemperatureCelsius`（高温日剔除），
-/// 车道 I T33b 加第七个 `daytimeLoad`（Apple 夜间来源的周期填进行的 strain 槽，裁定 R-P7-I24）。
+/// 车道 I T33b 加第七个 `daytimeLoad`（Apple 夜间来源的周期填进行的 strain 槽，裁定 R-P7-I24）；2026-10-08 加第八个 `daytimeRMSSD`
+/// （与它的样本数，规格 4.2「日间 HRV … 第一版不入模，只记录」，不进引擎）。
 ///
 /// `heartSampleCount` 是佩戴时长的代理。阶段 2 计划 R-16-1：它的语义是**窗口内有 Apple Watch
 /// 心率样本的 5 分钟桶数**（规格 4.5 的桶聚合），不是样本条数——Series 12 每 5 秒一条心率，
@@ -42,7 +43,7 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
     /// 阶段 4 之前落库的记录没有这个键：合成的 `Decodable` 对可选属性走 `decodeIfPresent`，解出 nil。
     public let restingHeartRate: Double?
 
-    // MARK: 补充字段（阶段 7 Task 4；只落库，不进引擎）
+    // MARK: 补充字段（阶段 7 Task 4 起；进引擎行的几项见 `engineFieldsMatch`）
 
     /// 白天窗内「零步桶」的 Apple Watch 心率中位数，bpm（规格 4.2 的白天心率佐证，审计第 11 项；T13 才消费）。
     /// 零步桶 = 有手表心率均值、且同一个 5 分钟桶里没有步数或步数和为 0 的桶（裁定 R-P7-G2）；这样的桶
@@ -62,6 +63,12 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
     /// 窗内 Apple Watch 来源的活动能量（`activeEnergyBurned`）总和，千卡（车道 I T33b，裁定 R-P7-I24）：只戴 Apple Watch 时它是白天负荷——
     /// `FeatureRowBuilder` 把它填进 Apple 夜间来源（`aw-`）那一行的 strain 槽（按设置），WHOOP 周期不读。读不到、没有手表来源为 nil。
     public let daytimeLoad: Double?
+    /// 窗内 Apple Watch 写的心率变异性 RMSSD（`heartRateVariabilityRMSSD`，iOS 27 起白天约每 5 分钟一个）样本的中位数，毫秒（规格 4.2
+    /// 「日间 HRV … 第一版不入模，只记录；第二版作为协变量候选」，2026-10-08 接上）。本系统没有这个类型（早于 iOS 27）、读不到或窗内
+    /// 没有样本为 nil。不进引擎、不进任何判定。
+    public let daytimeRMSSD: Double?
+    /// 上面那个中位数用了几个样本（有这个类型、窗内没有样本时为 0）；本系统没有这个类型或读不到为 nil。
+    public let daytimeRMSSDSampleCount: Int?
 
     /// 后加的参数都放在最后且缺省 nil：旧调用点（测试夹具、回放实验室）不必改。
     public init(
@@ -70,7 +77,8 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
         heartSampleCount: Int?, fetchedAt: Date, restingHeartRate: Double? = nil,
         zeroStepHeartRate: Double? = nil, zeroStepBucketCount: Int? = nil,
         walkingHeartRateAverage: Double? = nil, heartRateRecovery: Double? = nil, pushCount: Double? = nil,
-        maxWorkoutTemperatureCelsius: Double? = nil, daytimeLoad: Double? = nil
+        maxWorkoutTemperatureCelsius: Double? = nil, daytimeLoad: Double? = nil,
+        daytimeRMSSD: Double? = nil, daytimeRMSSDSampleCount: Int? = nil
     ) {
         self.cycleID = cycleID
         self.windowStart = windowStart
@@ -89,6 +97,8 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
         self.pushCount = pushCount
         self.maxWorkoutTemperatureCelsius = maxWorkoutTemperatureCelsius
         self.daytimeLoad = daytimeLoad
+        self.daytimeRMSSD = daytimeRMSSD
+        self.daytimeRMSSDSampleCount = daytimeRMSSDSampleCount
     }
 
     /// 窗长不超过 `DayBoundary.maximumDaytimeLength`：只含一个清醒日。2026-09-24 之前的口径落库的窗可以跨两三个白天
@@ -123,6 +133,8 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
             && pushCount == other.pushCount
             && maxWorkoutTemperatureCelsius == other.maxWorkoutTemperatureCelsius
             && daytimeLoad == other.daytimeLoad
+            && daytimeRMSSD == other.daytimeRMSSD
+            && daytimeRMSSDSampleCount == other.daytimeRMSSDSampleCount
     }
 
     /// 进引擎行的补充字段是否相同（阶段 7 Task 13 的零步心率、Task 18 的步行心率、心率恢复与决定剔除的锻炼气温、车道 I T33b 的白天负荷）。回填的补充字段重读
@@ -140,7 +152,8 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
         (maxWorkoutTemperatureCelsius ?? -.infinity) >= threshold
     }
 
-    /// 本条的周期、窗口与原有六个量不动，只把七个补充字段换成 `fresh` 的（`fetchedAt` 也取 `fresh` 的：它是内容的版本戳）。
+    /// 本条的周期、窗口与原有六个量不动，只把补充字段（八个，白天 RMSSD 连同它的样本数）换成 `fresh` 的（`fetchedAt` 也取 `fresh` 的：
+    /// 它是内容的版本戳）。
     ///
     /// 回填的补充字段重读（`BackfillPlanner.appleFieldsRevision`，裁定 R-P7-G5）用它：按原窗口重读的记录里原有的量可能与库里
     /// 不同（手表晚同步），但这一项只补新字段——原有的量不变；进引擎行的补充字段（`engineFieldsMatch`）变了时调用方另要求重放。
@@ -154,7 +167,7 @@ public struct AppleDailyRecord: Sendable, Equatable, Codable {
             zeroStepHeartRate: fresh.zeroStepHeartRate, zeroStepBucketCount: fresh.zeroStepBucketCount,
             walkingHeartRateAverage: fresh.walkingHeartRateAverage, heartRateRecovery: fresh.heartRateRecovery,
             pushCount: fresh.pushCount, maxWorkoutTemperatureCelsius: fresh.maxWorkoutTemperatureCelsius,
-            daytimeLoad: fresh.daytimeLoad
+            daytimeLoad: fresh.daytimeLoad, daytimeRMSSD: fresh.daytimeRMSSD, daytimeRMSSDSampleCount: fresh.daytimeRMSSDSampleCount
         )
     }
 }

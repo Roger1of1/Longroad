@@ -8,7 +8,7 @@ public struct BodyShapeState: Sendable, Equatable, Codable {
     public var smoothedDelta: Double?
     /// 上一次推进的周序号（同一周重复调用无副作用）。
     public var lastWeekIndex: Int?
-    /// 拄杖滞回状态：平滑后 Δ ≥ +4 上、< +3.5 下。
+    /// 拄杖滞回状态：平滑后 Δ ≥ +5 上、< +4.5 下（`Body.caneOnDelta` / `caneOffDelta`，3.4.0）。
     public var caneOn: Bool
 
     public init() {

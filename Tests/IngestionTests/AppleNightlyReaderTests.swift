@@ -121,6 +121,67 @@ struct AppleNightlyReaderTests {
         #expect(try await store.settlement(forCycle: CycleID("aw-1970-01-02")) != nil)
     }
 
+    private func coordinator(_ reader: AppleNightlyReader, store: VitalsStore, now: Date) -> SettlementCoordinator {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        return SettlementCoordinator(
+            whoop: reader, store: store, health: FakeHealthSummary(), engine: FakeEngine(), now: { now }, calendar: utc
+        )
+    }
+
+    @Test("T32 缺口 ⑥：手表到 14:00 还没同步完（PENDING）——之前等重试，过了 14:00 临时结算；同步之后正式结算覆盖临时（同 WHOOP）")
+    func pendingAppleNightTurnsProvisionalAtCutoff() async throws {
+        let store = try makeStore()
+        // 第 1 夜 1970-01-02 23:00 入睡、01-03 07:00 起床，手表一直没把起床之后的心率同步上来。
+        let health = FakeAppleNights([Self.night(0), Self.night(1, synced: false)])
+        let morning = Self.h(58)
+        let early = coordinator(AppleNightlyReader(health: health, store: store, now: { morning }), store: store, now: morning)
+        guard case .pending = await early.settle(trigger: .foreground) else {
+            Issue.record("14:00 之前应等重试")
+            return
+        }
+        #expect(try await store.settlementCount() == 0)
+
+        // 01-03 15:00，过了当地 14:00。
+        let afternoon = Self.h(63)
+        let late = coordinator(AppleNightlyReader(health: health, store: store, now: { afternoon }), store: store, now: afternoon)
+        #expect(await late.settle(trigger: .backgroundRefresh) == .provisional(CycleID("aw-1970-01-02")))
+        let provisional = try #require(try await store.settlement(forCycle: CycleID("aw-1970-01-02")))
+        #expect(provisional.isProvisional)
+        #expect(provisional.dataQuality == .partial)
+
+        // 晚上手表同步上来：同一周期正式结算，覆盖临时的那一行。
+        await health.set([Self.night(0), Self.night(1, synced: true, fetchedAt: 64)])
+        let evening = Self.h(64)
+        let synced = coordinator(AppleNightlyReader(health: health, store: store, now: { evening }), store: store, now: evening)
+        #expect(await synced.settle(trigger: .foreground) == .settled(CycleID("aw-1970-01-02")))
+        #expect(try await store.settlement(forCycle: CycleID("aw-1970-01-02"))?.isProvisional == false)
+        #expect(try await store.settlementCount() == 1)
+    }
+
+    @Test("T32 缺口 ⑥：结算之后 Apple 改了那一夜的内容（重读时数值变了）→ 已修正；内容没变的重读不算修正")
+    func changedAppleNightIsCorrected() async throws {
+        let store = try makeStore()
+        let health = FakeAppleNights([Self.night(0), Self.night(1)])
+        let first = Self.h(58)
+        let settle = coordinator(AppleNightlyReader(health: health, store: store, now: { first }), store: store, now: first)
+        #expect(await settle.settle(trigger: .foreground) == .settled(CycleID("aw-1970-01-02")))
+
+        // 同样的内容、新的读取时刻：`appleNight` 不覆盖（内容幂等），合成记录的 updatedAt 不变 → 不是修正。
+        await health.set([Self.night(0), Self.night(1, fetchedAt: 59)])
+        let again = Self.h(59)
+        let unchanged = coordinator(AppleNightlyReader(health: health, store: store, now: { again }), store: store, now: again)
+        #expect(await unchanged.settle(trigger: .foreground) == .alreadySettled(CycleID("aw-1970-01-02")))
+
+        // Apple 事后修订了这一夜（睡眠 RHR 变了）：恢复、睡眠、周期的 updatedAt 都换成新的读取时刻 → 已修正，结算行仍是一条。
+        await health.set([Self.night(0), Self.night(1, sleepRHR: 55, fetchedAt: 60)])
+        let later = Self.h(60)
+        let corrected = coordinator(AppleNightlyReader(health: health, store: store, now: { later }), store: store, now: later)
+        #expect(await corrected.settle(trigger: .foreground) == .corrected(CycleID("aw-1970-01-02")))
+        #expect(try await store.settlementCount() == 1)
+        #expect(try await store.recovery(forCycle: CycleID("aw-1970-01-02"))?.restingHeartRate == 55)
+    }
+
     @Test("跨源检查不算 Apple 夜：Apple 行的睡眠 RHR 不进 WHOOP 一侧")
     func crossSourceIgnoresAppleNights() {
         let nights = (0..<3).map { Self.night($0) }

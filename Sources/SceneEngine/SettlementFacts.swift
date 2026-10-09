@@ -4,13 +4,13 @@ import VitalsCore
 /// 结算给场景的事实（规格 10.6 线稿态表的输入、10.2 年龄行与不透明度）。由 Task 11 从当日结算与最近一次周更算好，
 /// 以值类型传入，场景引擎不 import AgeEngine（widget 进程不链接它）。
 public struct SettlementFacts: Sendable, Equatable, Codable {
-    /// 今晨四档状态；nil = PENDING / UNSCORABLE / TRAVEL 期间未评估。
+    /// 今晨四档（报告的显示档，R-P7-3）；nil = 报告 haze 全（等打分、打不了分、出行不评估、带未建立等）。
     public let statusTier: StatusTier?
     /// 临时结算（recovery 尚未 SCORED 时的过渡结算）。
     public let isProvisional: Bool
     /// recovery 已 SCORED。
     public let isScored: Bool
-    /// 昨夜有 WHOOP 睡眠记录（预报与睡眠项都要它）。
+    /// 昨夜有主睡眠记录（WHOOP 或 Apple 夜；预报与睡眠项都要它）。
     public let hasSleepRecord: Bool
     /// Apple Watch 昨日佩戴充足且有手表来源。
     public let watchWornYesterday: Bool

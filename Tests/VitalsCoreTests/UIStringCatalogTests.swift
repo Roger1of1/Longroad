@@ -4,9 +4,10 @@ import VitalsCore
 
 /// 阶段 6 Task 2（第 4 节「完整性测试」，裁定 R-P6-2）：视图字走 `Shared/Localizable.xcstrings` 的**语义键**。这里守六条：
 /// 目录里语义键两种语言齐全且 en 显式、占位符成对、没有死键、过禁用表、无数字区域无数字、无感叹号与 emoji；
-/// 源码里本地化初始化器的字面量都是目录里的语义键、字面量无中日韩字符（注释、`#Preview`、`App/Debug/`、Logger 消息与 legacy 清单除外）。
+/// 源码里本地化初始化器的字面量都是目录里的语义键、字面量无中日韩字符（注释、`#Preview`、`App/Debug/` 与 Logger 消息除外）。
 ///
-/// 棘轮：`tools/ui-strings-legacy.txt` 列着尚未重建的旧文件，豁免源码的两条；车道每重建一个文件删一行，收口闸要求清单为空。
+/// 棘轮：阶段 6 期间 `tools/ui-strings-legacy.txt` 列着尚未重建的旧文件、豁免源码的两条；收口（T14，2026-10-07）时清单已空、文件删掉，
+/// 此后没有任何豁免（`legacyListRemoved` 守着它不再回来）。
 ///
 /// 已知盲区（源码两条只看字面量）：动态拼的键（`LocalizedStringKey(变量)`、返回 `LocalizedStringKey` 的计算属性与 `switch`、
 /// 三元表达式里的第二个字面量）不经初始化器上下文，不查「是不是语义键」；它们的键仍受「没有死键」与目录规则约束。
@@ -130,7 +131,7 @@ struct UIStringCatalogTests {
 
     // MARK: - 源码
 
-    @Test("源码：本地化初始化器的字面量都是目录里的语义键（legacy 清单豁免）")
+    @Test("源码：本地化初始化器的字面量都是目录里的语义键")
     func localizedInitializerLiteralsAreKeys() throws {
         // 词法器与上下文判定有牙：注释、预览、`Text(verbatim:)` 不算，`NavigationLink(` 不被当成 `Link(`。
         let probe = SwiftLiteralScanner.literals(in: """
@@ -144,9 +145,7 @@ struct UIStringCatalogTests {
 
         let catalog = try Self.catalog()
         let semanticKeys = catalog.semanticEntries.map(\.key)
-        let legacy = Set(try RepositorySources.legacyPaths())
-        for file in try RepositorySources.swiftFiles(in: Self.keySourceFolders)
-        where !file.path.hasPrefix(Self.debugFolder) && !legacy.contains(file.path) {
+        for file in try RepositorySources.swiftFiles(in: Self.keySourceFolders) where !file.path.hasPrefix(Self.debugFolder) {
             for literal in SwiftLiteralScanner.literals(in: file.source) where !literal.inPreview && Self.isLocalizedInitializer(literal.context) {
                 let quoted = "\"" + literal.text + "\""
                 let matches = semanticKeys.contains { key in
@@ -157,7 +156,7 @@ struct UIStringCatalogTests {
         }
     }
 
-    @Test("源码：App / Widget / AppPresentation 字面量无中日韩字符（注释、#Preview、App/Debug、Logger 消息、legacy 清单除外）")
+    @Test("源码：App / Widget / AppPresentation 字面量无中日韩字符（注释、#Preview、App/Debug、Logger 消息除外）")
     func noCJKLiterals() throws {
         // 词法器有牙：注释、预览、Logger 消息（含它插值里嵌的字面量）不算，普通字面量算。
         let probe = SwiftLiteralScanner.literals(in: """
@@ -172,23 +171,17 @@ struct UIStringCatalogTests {
             """).filter { !$0.inPreview && !$0.inLogMessage && Self.containsCJK($0.text) }
         #expect(probe.map(\.text) == ["界面字", "之后的字"])
 
-        let legacy = Set(try RepositorySources.legacyPaths())
-        for file in try RepositorySources.swiftFiles(in: Self.cjkSourceFolders)
-        where !file.path.hasPrefix(Self.debugFolder) && !legacy.contains(file.path) {
+        for file in try RepositorySources.swiftFiles(in: Self.cjkSourceFolders) where !file.path.hasPrefix(Self.debugFolder) {
             for literal in SwiftLiteralScanner.literals(in: file.source)
             where !literal.inPreview && !literal.inLogMessage && Self.containsCJK(literal.text) {
-                Issue.record("\(file.path):\(literal.line)：字面量里有中日韩字符「\(literal.text)」（重建成语义键，或暂列进 tools/ui-strings-legacy.txt）")
+                Issue.record("\(file.path):\(literal.line)：字面量里有中日韩字符「\(literal.text)」（换成目录里的语义键）")
             }
         }
     }
 
-    @Test("源码：legacy 清单里的每个路径都存在（删了文件要删行），且不重复、不列 App/Debug")
-    func legacyPathsExist() throws {
-        let paths = try RepositorySources.legacyPaths()
-        #expect(Set(paths).count == paths.count, "legacy 清单有重复行")
-        for path in paths {
-            #expect(FileManager.default.fileExists(atPath: RepositorySources.root.appendingPathComponent(path).path), "legacy 清单里的 \(path) 不存在")
-            #expect(!path.hasPrefix(Self.debugFolder), "调试页本来就豁免，不列：\(path)")
-        }
+    @Test("收口：棘轮清单已清空并删掉，不许再加回来（阶段 6 T14）")
+    func legacyListRemoved() {
+        let path = RepositorySources.root.appendingPathComponent("tools/ui-strings-legacy.txt").path
+        #expect(!FileManager.default.fileExists(atPath: path), "tools/ui-strings-legacy.txt 不该再存在：新文件直接写语义键")
     }
 }

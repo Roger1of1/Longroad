@@ -13,21 +13,24 @@ public final class EventLogEntry {
 
     /// WHOOP 令牌需要重新授权这一事实的 `DegradationDetail.key`（配 `degradedKind`）。
     ///
-    /// `WhoopSession.needsReauthorization` 是主 app 进程内存里的状态，widget 进程读不到；
-    /// widget 只能读 Storage。阶段 3 起（Task 11/12）在这个标志翻转为 `true` 时调用既有的
+    /// `WhoopSession.needsReauthorization` 只在主 app 进程内存里。阶段 3 起（Task 11/12）在这个标志翻转为 `true` 时调用既有的
     /// `VitalsStore.recordDegradation(cycleID:key:reason:at:)` 落一条这样的事件，重新授权
     /// 成功后再落一条 `key` 相同、`reason == whoopReauthResolvedReason` 的事件"清空"它——
     /// 事件表只加不改（第三层「追加写、不可变」），靠"最近一条同 key 事件决定当前状态"
-    /// 表达一个可翻转的布尔标志，不为它单开一张表。`ReadOnlyVitalsStore.latestSettlementFacts()`
-    /// 读的就是这个约定。
+    /// 表达一个可翻转的布尔标志，不为它单开一张表（O(1) 读的缓存是标志行 `EngineStateRecord.whoopReauthFeatureKey`）。
+    /// 场景合成（`SceneService`）读库里的标志、把字幕写进场景快照，组件只读快照。
     public static let whoopReauthKey = "whoop.needsReauthorization"
     /// 见 `whoopReauthKey`：最近一条同 key 事件的 `reason` 等于这个值，表示已经解除。
     public static let whoopReauthResolvedReason = "resolved"
+    /// 换夜间来源的记录（阶段 7 车道 I，裁定 R-P7-I10；T32 缺口 ②）：`detail` 是 `NightSourceSwitch` 的 JSON，`cycleID` 空。
+    /// 读的一侧（`VitalsStore.cycles` / `sleeps` / `latestCycle`）据此只留当时生效来源的记录。断开 WHOOP 并删 WHOOP 数据时与
+    /// 周期一起删掉（不在保留的事件种类里）。
+    public static let nightSourceSwitchKind = "nightSourceSwitch"
 
     public var recordedAt: Date = Date(timeIntervalSince1970: 0)
     public var cycleID: String = ""
-    /// "settlement" / "randomization" / "notification" / "detector" / "correction"
-    /// / "degraded" / "finding" / "engineRun" / "engineReplay"（后四个是阶段 2 新增）
+    /// 事件种类（`degraded`、`engineRun`、`finding`、`settlement`、`dailyReport`…）；常量在各写入方
+    ///（`EngineService.engineRunEventKind`、`DailyReport.eventKind` 等），Storage 不校验取值。
     public var kind: String = ""
     /// 该事件的结构化负载，JSON。
     public var detail: Data = Data()
@@ -49,9 +52,8 @@ extension EventLogEntry {
 
     /// 最近一条 `degraded` 事件里 `key` 相同的那条的 `reason`；从没有过这个 key → nil。
     ///
-    /// `VitalsStore.latestDegradationReason(key:)`（写入方的翻转判定）与 `ReadOnlyVitalsStore` 的重新授权标志
-    /// 共用这一段扫描，约定只写一份（`whoopReauthKey` 的类型文档：追加写的事件表靠「最近一条同 key 事件」表达
-    /// 一个可翻转的布尔标志）。整表按 kind 取出、按 `recordedAt` 降序，再在内存里按 key 过滤——谓词够不到
+    /// `VitalsStore.latestDegradationReason(key:)` 的扫描（约定见 `whoopReauthKey` 的类型文档：追加写的事件表靠
+    /// 「最近一条同 key 事件」表达一个可翻转的布尔标志）。整表按 kind 取出、按 `recordedAt` 降序，再在内存里按 key 过滤——谓词够不到
     /// `detail` 里的 JSON 字段；解不开的 `detail` 跳过，不抛。
     static func latestDegradationReason(key: String, in context: ModelContext) throws -> String? {
         let kind = degradedKind
@@ -80,6 +82,13 @@ public struct EventLogSnapshot: Sendable, Equatable {
         self.cycleID = cycleID
         self.kind = kind
         self.detail = detail
+    }
+}
+
+extension EventLogSnapshot {
+    /// 从模型镜像。`internal`（默认访问级别）：只给同模块内的 `VitalsStore` 用，读取映射只写这一份。
+    init(_ entry: EventLogEntry) {
+        self.init(recordedAt: entry.recordedAt, cycleID: entry.cycleID, kind: entry.kind, detail: entry.detail)
     }
 }
 

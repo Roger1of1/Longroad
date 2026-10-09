@@ -299,11 +299,10 @@ struct ContextLabelerTests {
         #expect(labels.isSuperset(of: [.travel, .training, .weekend]))
     }
 
-    @Test("LUTEAL（阶段 3 Task 2）：原始值 LUTEAL、不退出水平更新、不暂停动作触发计数；ContextLabeler 不打它（由 Ingestion 的序列器按锚点打）")
+    @Test("LUTEAL（阶段 3 Task 2）：原始值 LUTEAL、不暂停动作触发计数；ContextLabeler 不打它（由 Ingestion 的序列器按锚点打）")
     func lutealIsAPassiveDetectorLabel() {
         #expect(ContextLabel.luteal.rawValue == "LUTEAL")
         #expect(ContextLabel(rawValue: "LUTEAL") == .luteal)
-        #expect(ContextLabel.luteal.suppressesLevelUpdate == false)
         #expect(ContextLabel.luteal.pausesActionTriggerCounting == false)
         #expect(ContextLabel.allCases.count == 10, "阶段 7 Task 15 加了 ALTITUDE、CLOCK_SHIFT、FEELING_UNWELL")
         let prev = cycle(id: "1", startEpoch: 0, offset: 8 * 3600, strain: 18)

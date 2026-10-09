@@ -160,6 +160,13 @@ actor NightFakeQuerying: HealthQuerying {
 
     private(set) var lastSleepAllowedSources: [SourceDescriptor] = []
     private(set) var samplesSources: [HealthQuantity: [SourceDescriptor]] = [:]
+    /// 有限历史的界（iOS 27，裁定 R-P7-I17）：像 HealthKit 一样按样本的**结束**时刻过界——结束早于它的分期样本读不到。
+    private(set) var earliestAuthorized: Date?
+    /// 最近一次分期查询的区间（起、止原样记下，不构造 Range：起点晚于终点也不崩）。
+    private(set) var lastSleepRange: (from: Date, to: Date)?
+
+    func setEarliestAuthorized(_ date: Date?) { earliestAuthorized = date }
+    func earliestAuthorizedDate() async throws -> Date? { earliestAuthorized }
 
     init(
         quantitySources: [SourceDescriptor], sleepSources: [SourceDescriptor], stages: [SleepStageSample],
@@ -200,8 +207,9 @@ actor NightFakeQuerying: HealthQuerying {
 
     func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] {
         lastSleepAllowedSources = allowedSources
+        lastSleepRange = (from, to)
         guard !allowedSources.isEmpty, allowedSources.contains(where: { $0.productType?.hasPrefix("Watch") == true }) else { return [] }
-        return stages.filter { $0.end > from && $0.start < to }
+        return stages.filter { $0.end > from && $0.start < to && $0.end >= (earliestAuthorized ?? .distantPast) }
     }
 
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? {

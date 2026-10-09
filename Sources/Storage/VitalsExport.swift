@@ -27,8 +27,7 @@ public enum VitalsExport: Sendable {
     /// app 卡死数分钟。
     ///
     /// 访问级别是 internal（不是 `private`）：`derivedKey` 自己也要校验这个上限
-    /// （见下方），阶段 2 若有新调用点直接调 `derivedKey`，够得着这个常量才能
-    /// 复用同一个上限，不用各自重新定义一份。
+    /// （见下方），两处用同一个常量。
     static let maxIterations: UInt32 = 10_000_000
 
     private static let versionLength = 1
@@ -178,12 +177,11 @@ public enum VitalsExport: Sendable {
     /// Swift 的 `==` 判断这两个字符串相等。
     ///
     /// 访问级别故意留成 internal（不是 `private`）：这个函数不进公开 API，但
-    /// `VitalsExportTests` 需要绕开 `encrypt`/`decrypt` 的外层校验，直接对这个
+    /// `ExportTests` 需要绕开 `encrypt`/`decrypt` 的外层校验，直接对这个
     /// 函数本身做白盒测试。
     ///
     /// `iterations` 的合法范围（`> 0` 且 `<= maxIterations`）在这里也重新校验一遍，
-    /// 不只是依赖 `encrypt`/`decrypt` 的外层 guard——阶段 2 如果有新调用点直接调用
-    /// 这个函数，不会绕过这两条边界。
+    /// 不只依赖 `encrypt`/`decrypt` 的外层 guard——模块内直接调它的地方也绕不过这两条边界。
     static func derivedKey(passphrase: String, salt: Data, iterations: UInt32) throws -> SymmetricKey {
         guard iterations > 0 && iterations <= maxIterations else { throw ExportError.invalidIterations }
         let passwordBytes = Array(passphrase.utf8)

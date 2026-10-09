@@ -1,5 +1,8 @@
 # 回放的 Linux 预览（非正式）
 
+> **2026-10-09 追记**：本文件的每一节都已在 macOS 上正式跑过（run #41、#42、#47、#50，第 37 节在 owner 的 Mac 上），结论与数字同本预览逐数相同；
+> 正式数字在 `docs/replay-results.md`，本文件留作预注册纪律的记录。下面的「之后」一列是当时的计划。
+
 > **不是正式数字。** GitHub Actions 的 macOS 任务起不来（`docs/progress.md` 阻断 B6），这些回放先在云端 Linux 上用同一份代码跑了一遍预览（`tools/linux-check`，
 > Swift 6.2.4；`swift build -c release --product EngineReplayCLI`）。正式数字以 macOS 为准（裁定 R-P7-I8；Linux 与 macOS 的数学库末位不同，阻断 B3），
 > B6 恢复后按 `docs/progress.md` 第 4 节 B6 的清单在 macOS 上重跑、写进 `docs/replay-results.md`。**网格、约束与平局规则都是事先提交的预注册，预览不改它们**；

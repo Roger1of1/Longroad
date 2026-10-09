@@ -111,7 +111,7 @@ final class AppEnvironment {
     let reloadBudget: ReloadBudget
     /// 会话服务不依赖档案：只建一次，档案重建不丢 Live Activity 与收尾的内存状态。
     let focus: FocusSessionService
-    /// 实验数据通路（规格 9.2）：会话服务的 `planner`；只建一次（种子与闭包都不依赖档案）。分段自评 UI 以后经它 `segmentRated`。
+    /// 实验数据通路（规格 9.2）：会话服务的 `planner`；只建一次（种子与闭包都不依赖档案）。分段自评（app 内自评条、走动提醒通知、Live Activity 三处，阶段 6 T10）经它 `segmentRated`。
     @ObservationIgnored let experiments: ExperimentUnitService
     /// 档案；nil = 缺性别或生日，或还没读到（见 `needsProfile`）。
     private(set) var profile: UserProfile?
@@ -137,6 +137,22 @@ final class AppEnvironment {
     private(set) var hasWhoopStepWrites = false
     /// 每完成一次触发 2（结算 + 场景刷新）加一：app 屏据此重读最新场景快照。
     private(set) var sceneRevision = 0
+    /// 这个进程里「删除全部数据」没做完（阶段 6 收口跟进）：删除抛错之前组合根已回到首启状态，根路由同一进程切回引导——
+    /// 不说的话本人会以为删干净了。根视图据此弹一次说明（墓碑还在，下次启动续删，在那之前流水线都被拒）；本人点「好」清掉。只在内存里。
+    private(set) var erasureIncomplete = false
+
+    /// 删除抛错时由 `AppEnvironment+DataRights` 调（`private(set)` 的 setter 在别的文件里不可见）。
+    func markErasureIncomplete() {
+        erasureIncomplete = true
+    }
+
+    func acknowledgeErasureIncomplete() {
+        erasureIncomplete = false
+    }
+
+    /// 点开急性 / 周报通知留下的落点（阶段 6 裁定 R-P6-12）：`AppEnvironment+ScenePort` 的 `receiveNotificationTap(id:)` 写、
+    /// `consumeLanding()` 取走；进观察，场景屏据它即时取走。存储属性不能放进扩展，故在这里。
+    var pendingLanding: NotificationLanding?
 
     /// profile 变化时重建（`EngineService.profile` 是 `let`）。装配引用不是视图状态，不进观察。
     @ObservationIgnored private(set) var engine: EngineService?
@@ -146,13 +162,20 @@ final class AppEnvironment {
     /// 首次启动回填。夜间来源为 Apple Watch 时读 Apple 夜（`AppleNightlyReader`），否则读 WHOOP；来源变了随之重建（车道 I Task 32）。
     @ObservationIgnored private(set) var backfill: BackfillService
     /// 当前生效的夜间来源（阶段 7 车道 I，裁定 R-P7-I10；规则见 `resolveNightSource`）。启动时先按档案设置（没选过按 WHOOP），
-    /// 申请授权、HealthKit 就绪、连上与断开 WHOOP 之前都重算一次（`refreshNightSource`）。
-    @ObservationIgnored private(set) var nightSource: NightSource
+    /// 申请授权、HealthKit 就绪、连上与断开 WHOOP、设置里换来源之前都重算一次（`refreshNightSource`）。
+    /// 进观察（阶段 6 裁定 R-P6-38）：设置页与场景屏的「连接 WHOOP」提示、底部入口随它变。
+    private(set) var nightSource: NightSource
     /// 周任务（阶段 4 Task 10：实验周分析与生命周期；Task 11：精神预报校准）：只建一次、不随档案重建，每次重建的触发中枢都拿同一个；
     /// 上次成功的周序号在 App Group defaults 里，前台与后台、跨进程共用。
     @ObservationIgnored let weeklyJobs: WeeklyJobRunner
     /// 此刻这一代的数据产品服务（阶段 7 Task 24）：周报的周任务只建一次，从这里取随档案重建的服务。
     @ObservationIgnored let insightsSlot: InsightsServiceSlot
+    /// 「我的感觉」的两个服务（2026-10-08：感觉打卡裁定 R-P7-40、身体不适裁定 R-P7-25；后端早就写好、之前组合根没建）：只建一次、
+    /// 不依赖档案（`CheckInPort`）。打卡的精力与自评同一个预报标签落点；准备度解释按此刻这一代的数据产品服务重给。
+    @ObservationIgnored let feelCheckIns: FeelCheckInService
+    @ObservationIgnored let userStateTags: UserStateTagService
+    /// 标签改了之后经此刻这一代的触发中枢让引擎续跑（`UserStateTagChangeRelay`）。
+    @ObservationIgnored let userStateTagChanges: UserStateTagChangeRelay
     /// 检测器通知的协调器（阶段 4 Task 12）：随引擎服务重建；档案缺失时 nil。
     @ObservationIgnored private(set) var notificationCoordinator: NotificationCoordinator?
     /// 急性红色的日上限（规格 7.4 ≤ 1 条 / 日）：只建一次，计数在 App Group。
@@ -167,6 +190,8 @@ final class AppEnvironment {
     @ObservationIgnored let erasure: DataErasureService
     /// 系统里由 app 留下的通知、Live Activity、BG 请求、组件时间线（锁定与删除时清）。
     @ObservationIgnored let systemCleaner: any SystemDataClearing
+    /// 导出文件（加密备份、健康导出）写到这里；与 `DataErasureService` 删除时清的是同一个目录（生产是临时目录，UI 测试是临时容器）。
+    @ObservationIgnored let exportDirectory: URL
     @ObservationIgnored var entitlementUpdates: Task<Void, Never>?
     /// app 此刻是否在前台（通知协调器选横幅通道）。
     @ObservationIgnored let foreground = ForegroundFlag()
@@ -190,6 +215,8 @@ final class AppEnvironment {
     @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
     @ObservationIgnored private var observers: HealthObserverAdapter?
     @ObservationIgnored private var authorization: Task<Void, Never>?
+    /// 这个进程的授权页按哪个夜间来源申请的（`requestHealthAuthorizationOnce`）；设置里换成 Apple Watch 时据此补申请（R-P6-35）。
+    @ObservationIgnored private var authorizedNightSource: NightSource?
     /// 本进程已为哪个档案性别补申请过读权限（阶段 7 Task 34：女性档案的生殖健康三类，`requestProfileAdditionsOnce`）。
     @ObservationIgnored private var profileAdditionsRequested: Sex?
     @ObservationIgnored private var deferredStartupScheduled = false
@@ -260,6 +287,8 @@ final class AppEnvironment {
                 // 阶段 7 Task 25：行为关联（上一周）；Task 24：周报 v2（上一周；排在实验周分析与行为关联之后，上一周的实验结论与关联已算好）。
                 BehaviorAssociationJob(insights: { insightsSlot.current }, calendar: calendar),
                 WeeklyDigestJob(insights: { insightsSlot.current }, calendar: calendar),
+                // 2026-10-08：感觉打卡的一致率（裁定 R-P7-40：≥ 60 条后每 4 周一份，只记录）。
+                FeelAgreementJob(store: store, now: now),
             ]
         )
         // 阶段 5 收尾（R-P5-B16）：数据删除的墓碑与写入栅栏先建——场景服务（不经闸的会话写入）与数据删除服务共用这一个栅栏。
@@ -300,10 +329,18 @@ final class AppEnvironment {
             language: AppLanguage.current
         )
         self.focus = focus
+        feelCheckIns = FeelCheckInService(
+            store: store, labels: ForecastLabelRecorder(store: store, inputs: { await scene.currentForecastInputs() }),
+            calendar: calendar, insightsProvider: { insightsSlot.current }
+        )
+        let tagChanges = UserStateTagChangeRelay()
+        userStateTagChanges = tagChanges
+        userStateTags = UserStateTagService(store: store, calendar: calendar, now: now, onChange: { tagChanges.fire() })
         // 阶段 5 B 线：权益与数据删除只建一次；闸的准入 = 没有删除在做且权益放行（类型注释「阶段 5」）。
         let gate = PipelineGate()
         pipelineGate = gate
         self.systemCleaner = systemCleaner
+        self.exportDirectory = exportDirectory
         let entitlements = EntitlementService(store: purchases, defaults: defaults, now: now, override: entitlementOverride)
         self.entitlements = entitlements
         let revoker = WhoopAccessRevoker(tokenProvider: whoopSession, transport: revokeTransport)
@@ -327,6 +364,14 @@ final class AppEnvironment {
         }
         // 本机维护（备份与 journal 导入，R-P5-B15）只认删除、不认权益：锁定时照导入、照重放（不产出呈现，解锁时引擎状态已对）。
         gate.installLocalMaintenanceAdmission { !erasure.isPending }
+        // 全部存储属性都有了：「身体不适」标签改了 → 经此刻这一代的触发中枢让引擎续跑。
+        tagChanges.install { [weak self] in await self?.userStateTagsChanged() }
+    }
+
+    /// 「身体不适」标签改了之后（`UserStateTagChangeRelay`）：经此刻这一代的触发中枢（代际闸、准入照常）让引擎推进到最新已结算的周期。
+    /// 档案缺失（没有中枢）时什么也不做，等下一次结算。
+    func userStateTagsChanged() async {
+        await hub?.userStateTagsChanged()
     }
 
     /// 生产组合。App Group 容器拿不到（entitlement 缺失或标识符配错）直接抛错，不退回无保护路径
@@ -416,7 +461,9 @@ final class AppEnvironment {
         await requestProfileAdditionsOnce()
         scheduleDeferredStartupWork()
         await refreshWhoopState()
+        let signpost = WorkSignpost.begin("foregroundSettle")
         await hub?.appBecameActive()
+        signpost.end()
         sceneRevision += 1
         startBackfill()
     }
@@ -440,7 +487,10 @@ final class AppEnvironment {
             await BackgroundRefreshRunner.submitNext(scheduler: backgroundScheduler, store: store, now: now, calendar: calendar)
             return false
         }
-        return await backgroundRefresh.run()
+        let signpost = WorkSignpost.begin("backgroundRefresh")
+        let succeeded = await backgroundRefresh.run()
+        signpost.end()
+        return succeeded
     }
 
     /// 专注 intent 的冷启动准备（`FocusIntentHandler` → `FocusIntentExecution`：组件按钮、Live Activity、快捷指令）：intent 在 app
@@ -495,10 +545,35 @@ final class AppEnvironment {
     func updateProfileSettings(_ settings: ProfileSettings) {
         guard settings != profileSettings else { return }
         settings.save(to: defaults.defaults)
+        let sourceChoiceChanged = settings.nightSource != profileSettings.nightSource
         profileSettings = settings
+        // 阶段 6 裁定 R-P6-35（车道 I T32 缺口 ①）：设置里换了夜间来源——重算来源（库里记换来源、换回填服务）之后再重建，
+        // 不等下一次读健康档案才生效。
+        if sourceChoiceChanged {
+            Task { await self.applyNightSourceChoice() }
+            return
+        }
         if let healthFacts {
             rebuildEngine(facts: healthFacts, force: true)
         }
+    }
+
+    /// 设置里换了夜间来源之后（R-P6-35）：重算来源（`refreshNightSource`：库里记一次换来源、回填服务换成新来源的），重建引擎与触发中枢，
+    /// 观察者照旧开着；换成 Apple Watch 而这个进程申请授权时还是 WHOOP 来源 → 补申请 Apple 夜间读项（HealthKit 只为没决定过的类型弹页；
+    /// 从设置页的前台操作进来，不在后台弹）。最后照前台进入跑一遍结算，新来源的夜尽快进来。
+    private func applyNightSourceChoice() async {
+        await refreshNightSource()
+        if authorization != nil, nightSource == .appleWatch, authorizedNightSource != .appleWatch {
+            authorizedNightSource = .appleWatch
+            await healthAuthorizer.requestAuthorization(sex: nil, nightSource: .appleWatch)
+        }
+        if let healthFacts {
+            rebuildEngine(facts: healthFacts, force: true)
+        }
+        if hub != nil {
+            await startObserversIfNeeded()
+        }
+        await appBecameActive()
     }
 
     /// 填 VO2 max 校准值（规格 6.3）：偏置按填入这一刻的手表 60 日均值一次算好存下（`ProfileSettingsEditor`，Task 11 的要求）。
@@ -676,6 +751,8 @@ final class AppEnvironment {
     /// 档案或 HealthKit 还没就绪（首启引导中刚连上 WHOOP）时没有中枢、也没有引擎（两者在 `apply` 里一起建、一起清）：直接跑，
     /// WHOOP 一步照拉，做到需要 HealthKit 或引擎的那一步停下，就绪之后的触发接着做。并发进来的由回填服务合并成一次。
     func continueBackfill() async {
+        let signpost = WorkSignpost.begin("backfill")
+        defer { signpost.end() }
         let result: BackfillRunResult?
         if let hub {
             result = await hub.continueBackfill()
@@ -707,6 +784,7 @@ final class AppEnvironment {
         let healthAuthorizer = self.healthAuthorizer
         let task = Task { @MainActor in
             await self.refreshNightSource()
+            self.authorizedNightSource = self.nightSource
             await healthAuthorizer.requestAuthorization(sex: nil, nightSource: self.nightSource)
         }
         authorization = task
@@ -834,12 +912,13 @@ final class AppEnvironment {
     }
 
     private func healthObserverFired(_ identifier: String) async {
+        let signpost = WorkSignpost.begin("healthObserver")
         await hub?.healthObserverFired(identifier: identifier)
+        signpost.end()
     }
 
     /// 首屏之后的一次性工作：后台刷新提交（14 天睡眠 fetch + submit），以及——只在没有记录本人选择时（这版之前走完的引导）——
-    /// 补申请一次通知授权。引导里选了「稍后」不申请（`NotificationConsent.requestsAtStartup`；原先这里无条件申请，
-    /// 「稍后」照样在引导结束时弹出授权窗），设置页「通知」一节可手动开启。
+    /// 补申请一次通知授权。引导里选了「稍后」不申请（`NotificationConsent.requestsAtStartup`），设置页「通知」一节可手动开启。
     private func scheduleDeferredStartupWork() {
         guard !deferredStartupScheduled else { return }
         deferredStartupScheduled = true
@@ -909,6 +988,8 @@ final class AppEnvironment {
         healthGate.reset()
         hasWhoopStepWrites = false
         deferredStartupScheduled = false
+        // 删除之前点开的通知落点不再有意义（那条通知的记录也删了）。
+        pendingLanding = nil
         preferences = AppPreferences.load(from: defaults)
         profileSettings = ProfileSettings.load(from: defaults.defaults)
         await refreshWhoopState()
@@ -921,9 +1002,19 @@ final class AppEnvironment {
 
     /// 重算夜间来源；变了就换回填服务（结算编排器与触发中枢随调用方接着的重建一起换），返回是否变了。授权每个进程申请一次、
     /// 申请前先重算（`requestHealthAuthorizationOnce`），所以进程中途才换成 Apple Watch 的（断开 WHOOP 并删数据）下次启动补申请。
+    ///
+    /// 车道 I T32 缺口 ②：每次重算都让库对一遍（`VitalsStore.recordNightSourceSwitch`，幂等）——库里数据现在的来源与重算的不同
+    /// （设置里换了来源），就记一次换来源：读的一侧从此按时间线只留当时生效来源的记录，换的那一夜进硬件更换（R-P7-I10）；
+    /// 库里数据本来就是这个来源、或还没有周期，它什么也不记。不只在内存里的来源变了时才对：设置改了之后进程没来得及重算就被杀、
+    /// 或上次记失败，下次启动照样补上（之后引擎读到硬件更换变了，全量重放）。记失败只记日志，来源照换。
     @discardableResult
     private func refreshNightSource() async -> Bool {
         let resolved = await Self.resolveNightSource(settings: profileSettings, credentials: credentials, store: store)
+        do {
+            try await store.recordNightSourceSwitch(to: resolved, at: now())
+        } catch {
+            logger.error("换夜间来源的记录没写成：\(String(describing: error), privacy: .public)")
+        }
         guard resolved != nightSource else { return false }
         logger.notice("夜间来源 \(self.nightSource.rawValue, privacy: .public) → \(resolved.rawValue, privacy: .public)")
         nightSource = resolved
@@ -1031,10 +1122,17 @@ final class AppEnvironment {
             baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
         )
         insightsSlot.set(insights)
+        // 规格 6.3「建议测血压」：近 90 天最新一次 Apple Watch 血压提示（读不到按没有；本系统没有这个类型时恒为空）。
+        let healthSource = health
+        let noticeWindow = TimeInterval(AgeParameters.Hypertension.recentWindowDays) * 86_400
         let notificationCoordinator = NotificationCoordinator(
             store: store, engine: engine, scheduler: notifications, gate: acuteGate, defaults: defaults,
             now: now, calendar: calendar, isForeground: { foreground.isActive },
             weeklyAction: { await actions.weeklyCandidate(deliverAt: $0, weekIndex: $1) },
+            latestBloodPressureNotice: { at in
+                let events = (try? await healthSource.hypertensionEventDates(from: at.addingTimeInterval(-noticeWindow), to: at)) ?? []
+                return events.last
+            },
             language: AppLanguage.current
         )
         self.notificationCoordinator = notificationCoordinator
@@ -1050,9 +1148,21 @@ final class AppEnvironment {
             nightSource: nightSource
         )
         self.hub = hub
-        backgroundRefresh = BackgroundRefreshRunner(
+        let runner = BackgroundRefreshRunner(
             scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar, statsDefaults: defaults
         )
+        backgroundRefresh = runner
+        // 启动时那一次提交（`scheduleDeferredStartupWork`）若早于档案就绪——用户去健康 app 填完生日、性别回来，档案这时才有——那时还没有
+        // 后台刷新、什么也没交，之后也没人再交：只有前台结算，没有清晨的后台结算与组件刷新，直到进程重启。这里补交；档案变了的重建再交一次
+        // 也无妨（同一标识符只留最新的请求）。锁定或删除进行中不交（锁定转换取消了 BG 请求，放行时会重新提交）。
+        if deferredStartupScheduled {
+            let entitlements = self.entitlements
+            let erasure = self.erasure
+            Task {
+                guard !erasure.isPending, await entitlements.admitsPipelines() else { return }
+                await runner.submitNext()
+            }
+        }
         // 性别与年龄是个人健康信息，按 os_log 默认的 private 落日志。
         logger.info("引擎已就绪：\(newProfile.sex.rawValue)，\(Int(newProfile.ageYears)) 岁")
     }

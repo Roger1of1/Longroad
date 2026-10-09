@@ -91,7 +91,7 @@ public struct HolidayCalendar: Sendable, Equatable, Codable {
 
     // MARK: - 日期键
 
-    /// `"yyyy-MM-dd"`，年补足 4 位、月日补足 2 位。
+    /// `"yyyy-MM-dd"`，年补足 4 位、月日补足 2 位。本包里的日期键都走这里（`SleepSessionBuilder.anchorDay` 同此）。
     static func dateKey(year: Int, month: Int, day: Int) -> String {
         padded(year, width: 4) + "-" + padded(month, width: 2) + "-" + padded(day, width: 2)
     }
@@ -106,7 +106,8 @@ public struct HolidayCalendar: Sendable, Equatable, Codable {
         return (year, month, day)
     }
 
-    private static func daysInMonth(year: Int, month: Int) -> Int {
+    /// 公历某月的天数（`USFederalHolidays` 推算观察日也用它）。
+    static func daysInMonth(year: Int, month: Int) -> Int {
         switch month {
         case 2: (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 29 : 28
         case 4, 6, 9, 11: 30

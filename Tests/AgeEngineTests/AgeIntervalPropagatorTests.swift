@@ -218,7 +218,7 @@ struct AgeIntervalPropagatorTests {
         #expect(isApproximatelyEqual(BaselineAgeCalculator.center(makeTypicalInputs()), -3.10943, tolerance: 1e-3))
     }
 
-    @Test("同一典型输入未校准 VO2 max 时半宽 4.67（= 2.06651 + 2.6）：偏置线性相加把典型用户推出 2–3（记录事实，见报告）")
+    @Test("同一典型输入未校准 VO2 max 时半宽 4.67（= 2.06651 + 2.6）：偏置线性相加把典型用户推出 2–3（记录事实）")
     func typicalInputsUncalibratedHalfWidth() {
         // 系统项与统计项同上，只多 ±2.6 偏置。
         let calibrated = makeTypicalInputs()

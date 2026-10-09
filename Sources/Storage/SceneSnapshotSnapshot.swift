@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 /// `SceneSnapshotRecord` 的值类型镜像，用于跨隔离域传递（`VitalsStore`/`ReadOnlyVitalsStore`
 /// 都读写这个值类型，不是 `@Model` 引用）。命名沿用 `EventLogSnapshot`/`DailySettlementSnapshot`
@@ -26,5 +27,15 @@ extension SceneSnapshotSnapshot {
             cycleID: record.cycleID, generatedAt: record.generatedAt,
             reason: record.reason, payload: record.payload
         )
+    }
+
+    /// 最新一行场景快照（按 `generatedAt` 降序取第一条）。两个 actor 的 `latestSceneSnapshot()` 共用这一段读取。
+    static func latest(in context: ModelContext) throws -> SceneSnapshotSnapshot? {
+        var descriptor = FetchDescriptor<SceneSnapshotRecord>(
+            sortBy: [SortDescriptor(\.generatedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        guard let model = try context.fetch(descriptor).first else { return nil }
+        return SceneSnapshotSnapshot(model)
     }
 }

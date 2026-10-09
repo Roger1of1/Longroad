@@ -348,6 +348,27 @@ struct SettlementCoordinatorTests {
         #expect(settlement?.isProvisional == false)
     }
 
+    @Test("身体不适标签改了之后：引擎推进到最新的已结算周期、带那次结算的时刻作最早变化（观测没变，从检查点续跑而不是全量重放）；没有结算不跑")
+    func rerunsEngineForLatestSettledCycle() async throws {
+        let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
+        await whoop.setRecovery(scoredRecovery(cycle: "1", sleep: "s1", updatedAt: 100), for: CycleID("1"))
+        await whoop.setSleeps([sleep("s1", startHour: 23, endHour: 30.5)])
+        let engine = FakeEngine()
+        let (coordinator, store) = try makeCoordinator(whoop: whoop, engine: engine, now: Date(timeIntervalSince1970: 31 * 3600))
+
+        await coordinator.rerunEngineForLatestSettlement()
+        #expect(await engine.calls.isEmpty, "还没有结算：不跑")
+
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("1")))
+        let settlement = try #require(try await store.latestSettlement())
+        let before = await engine.calls.count
+        await coordinator.rerunEngineForLatestSettlement()
+        let calls = await engine.calls
+        #expect(calls.count == before + 1)
+        #expect(calls.last == FakeEngine.Call(cycleID: CycleID("1"), forceReplay: false))
+        #expect(await engine.earliestChanges.last == settlement.settledAt)
+    }
+
     @Test("同一周期重复触发不重复结算")
     func idempotentAcrossTriggers() async throws {
         let whoop = FakeWhoopSource(cycle: cycle("1", startHour: 23, endHour: nil))
@@ -473,6 +494,10 @@ struct SettlementCoordinatorTests {
         )
         #expect(await second.settle(trigger: .foreground) == .corrected(CycleID("1")))
         #expect(try await store.settlementCount() == 1)
+        // 规格 6.6：骨架结算的微生命恒为 0，重算差不到 0.5 → 事件日志记 rescored，不记「已修正」。
+        let events = try await store.events(kind: "settlement")
+        let last = try JSONDecoder().decode(SettlementEvent.self, from: try #require(events.last).detail)
+        #expect(last.outcome == "rescored")
     }
 
     @Test("Apple Watch 佩戴不足（桶数 <120）时数据质量降级为 partial，但不落 degraded 事件——这是数据，不是故障")
@@ -1297,5 +1322,18 @@ struct DataQualityAssessorTests {
             hasScoredRecovery: false, hasMainSleep: false,
             appleHeartBuckets: 0, labels: [.travel, .training]
         ) == .unavailable)
+    }
+}
+
+/// 规格 6.6：来源事后重算的事件日志只在微生命差 ≥ 0.5 时记「已修正」（结算照样覆盖）。
+@Suite("已修正的门槛")
+struct CorrectionOutcomeTests {
+
+    @Test("差 ≥ 0.5 微生命记 corrected；差得更少、或读不到重写后的结算记 rescored")
+    func threshold() {
+        #expect(SettlementCoordinator.correctionOutcome(previous: 1, rewritten: 1.5) == "corrected")
+        #expect(SettlementCoordinator.correctionOutcome(previous: 1, rewritten: 0.5) == "corrected")
+        #expect(SettlementCoordinator.correctionOutcome(previous: 1, rewritten: 1.25) == "rescored")
+        #expect(SettlementCoordinator.correctionOutcome(previous: 1, rewritten: nil) == "rescored")
     }
 }

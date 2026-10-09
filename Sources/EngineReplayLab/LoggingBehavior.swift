@@ -3,8 +3,8 @@ import Foundation
 /// 经期登记行为（阶段 7 Task 1）。有记录的用户逐个周期：当天登记、晚 1–3 天登记、或整个周期漏登（互斥，概率之和为 1）。
 ///
 /// 取值是**裁定值，计划 Task 1 给的量级**（没有找到 Apple Health / 周期 App 登记延迟分布的发表估计）：80% 当天、15% 晚 1–3 天、5% 漏登。
-/// 实验室按「截至某天已登记的起点」逐日给引擎锚点（`AnchorSchedule`），晚登记让锚点在事后变化——现行引擎不续跑（缺陷 10），
-/// V 表如实量出，Task 12 修。
+/// 实验室按「截至某天已登记的起点」逐日给引擎锚点（`AnchorSchedule`），晚登记让锚点在事后变化——现行（旧相位规则）引擎不续跑
+///（缺陷 10，记录在案的例外；锚定规则的续跑见 `UserReplay.run` 的 `menstrual`），V 表如实量出。
 public struct LoggingBehavior: Sendable, Equatable {
     /// 用户在 HealthKit 里记经期（引擎拿到中位周期与锚点）。
     public let isTracked: Bool
@@ -19,9 +19,6 @@ public struct LoggingBehavior: Sendable, Equatable {
         self.sameDayProbability = sameDayProbability
         self.lateProbability = lateProbability
     }
-
-    /// 整个周期漏登的概率。
-    public var missedProbability: Double { isTracked ? 1 - sameDayProbability - lateProbability : 1 }
 
     /// 晚登记的天数范围。
     public static let lateDelayDays: ClosedRange<Int> = 1...3

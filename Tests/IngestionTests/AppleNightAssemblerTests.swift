@@ -104,6 +104,21 @@ struct AppleNightAssemblerTests {
         #expect(flags == [true, true, true, true, false, true, true, true])
     }
 
+    @Test("换来源（T32 缺口 ②）：换到 Apple 的时刻之后的第一夜起校准夜重新数；不进 deviceChanges；没给时刻与照旧逐位相同")
+    func calibrationRestartsAtSourceSwitch() {
+        let nights = (0..<10).map { night($0) }
+        let restart = h(23 + 24 * 5 - 12)
+        let assembled = AppleNightAssembler.assemble(nights, calibrationRestarts: [restart])
+        let flags = assembled.cycles.map { assembled.recoveries[$0.cycleID]?.userCalibrating ?? false }
+        #expect(flags == [true, true, true, true, false, true, true, true, true, false])
+        #expect(assembled.deviceChanges.isEmpty)
+        // 两次换到 Apple（中间换回 WHOOP 过）：每次都重新数；早于全部夜的时刻不改什么。
+        let twice = AppleNightAssembler.assemble(nights, calibrationRestarts: [h(23 + 24 * 8), h(0), restart])
+        #expect(twice.cycles.map { twice.recoveries[$0.cycleID]?.userCalibrating ?? false }
+            == [true, true, true, true, false, true, true, true, true, true])
+        #expect(AppleNightAssembler.assemble(nights, calibrationRestarts: []) == AppleNightAssembler.assemble(nights))
+    }
+
     @Test("小睡成为 isNap 的睡眠记录，睡眠号按开始时刻；不带呼吸率")
     func napsBecomeSleepRecords() throws {
         let assembled = AppleNightAssembler.assemble([night(0, naps: [nap(start: 38, hours: 1.5)]), night(1)])

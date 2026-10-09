@@ -1,3 +1,4 @@
+import Experiment
 import Foundation
 import Insights
 import Ingestion
@@ -167,6 +168,10 @@ public enum InspectStoreLoader {
         for event in try await store.events(kind: BehaviorAssociationRun.eventKind) {
             if let run = try? CanonicalJSON.decode(BehaviorAssociationRun.self, from: event.detail) { associationRuns[run.weekIndex] = run }
         }
+        var feelAgreements: [Int: FeelAgreementReport] = [:]
+        for event in try await store.events(kind: FeelAgreementReport.eventKind) {
+            if let report = try? CanonicalJSON.decode(FeelAgreementReport.self, from: event.detail) { feelAgreements[report.weekIndex] = report }
+        }
 
         // 阶段 7 Task 26：精神预报的记分卡、参数轨迹与标签条数（CanonicalJSON，秒级时刻）。
         let scorecards = try await store.events(kind: ForecastScorecard.eventKind)
@@ -177,6 +182,9 @@ public enum InspectStoreLoader {
             .sorted { $0.ranAt < $1.ranAt }
         // 阶段 7 Task 15：身体不适标签，与 `EngineService` 读的同一份。
         let userStateTags = try await UserStateTagSources.all(store: store, cycles: cycles)
+        // 阶段 7 T28：每周实验分析（事件种类与 `AppCoreConstants.ExperimentData.analysisEventKind` 相同；InspectCore 不依赖 AppCore）。
+        let experimentAnalyses = try await store.events(kind: InspectStoreLoader.experimentAnalysisEventKind)
+            .compactMap { try? ExperimentCodec.decode(ExperimentAnalysis.self, from: $0.detail) }
         let sessionLabels = try await store.events(kind: ForecastLabel.sessionEventKind).count
         let checkInLabels = try await store.events(kind: ForecastLabel.checkInEventKind).count
 
@@ -204,10 +212,16 @@ public enum InspectStoreLoader {
             forecastCheckInLabelCount: checkInLabels,
             weeklyDigests: digests.keys.sorted().compactMap { digests[$0] },
             associationRuns: associationRuns.keys.sorted().compactMap { associationRuns[$0] },
+            feelAgreementReports: feelAgreements.keys.sorted().compactMap { feelAgreements[$0] },
             userStateTags: userStateTags,
-            appleNights: appleNights
+            appleNights: appleNights,
+            experimentAnalyses: experimentAnalyses,
+            nightSourceTimeline: try await store.nightSourceTimeline()
         )
     }
+
+    /// 每周实验分析的事件种类（= `AppCoreConstants.ExperimentData.analysisEventKind`）。
+    static let experimentAnalysisEventKind = "experimentAnalysis"
 
     /// `directory/default.store` 或 `directory/VitalsStore/default.store`，取先存在的那个所在目录。
     static func resolveStoreDirectory(_ directory: URL) throws -> URL {

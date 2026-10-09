@@ -7,7 +7,7 @@ import Foundation
 public struct SceneRenderContext: Sendable, Equatable {
     /// 显示尺寸族。
     public var canvas: SceneCanvas
-    /// 是否允许肢体动画与走动段的连续位移：组件 false、app 满屏 true。
+    /// 是否允许肢体动画与走动段的连续位移：组件 false、app 满屏 true。为真时由渲染实现自己驱动动画时钟（阶段 6 裁定 R-P6-6）。
     public var animatesLimbs: Bool
     /// 专注中此刻所在段的计时区间（`SceneFocusTimer.current(in:at:)`）；不在会话里为 nil。
     public var focusTimer: SceneFocusTimer?

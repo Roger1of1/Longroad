@@ -8,7 +8,7 @@ import SceneEngine
 public protocol ScenePort: AnyObject {
     /// 每完成一次触发 2 加一：场景屏据此重读快照。
     var sceneRevision: Int { get }
-    /// 点开急性 / 周报通知留下的落点（裁定 R-P6-12）；Task 1 恒 nil，Task 9 实现。
+    /// 点开急性 / 周报通知留下的落点（裁定 R-P6-12；R3 改写过的急性通知是改写后的一版）；没有为 nil。
     var pendingLanding: NotificationLanding? { get }
     /// 库里最新一行场景快照（解码后）；还没有为 nil。
     func latestSceneSnapshot() async throws -> SceneSnapshot?

@@ -85,6 +85,12 @@ struct MethodsContentTests {
             #expect(experiment.contains(fact), "实验段缺「\(fact)」")
         }
         #expect(!experiment.contains("后续版本会"), "实验已在本版")
+        // 阶段 7 Task 8、9（阶段 6 Task 12 对齐方法页正文）：四态原话与实验一节同一套说法；分段自评进主分析、会话结束那一次只进敏感性分析，
+        // 写明选择偏倚（承接清单「实验自评结局的选择偏倚」）。
+        for fact in ["四种说法", "看起来有帮助", "可能反效果", "大概没差别", "还在观察", "30 分钟内", "敏感性分析", "选择偏倚"] {
+            #expect(experiment.contains(fact), "实验段缺「\(fact)」")
+        }
+        #expect(!experiment.contains("三种说法") && !experiment.contains("每场会话至多一条自评"), "三态与「只在会话结束时自评」是旧说法")
         #expect(try body(.sleepRegularityApproximation).contains("高估"))
         #expect(MethodsContent.disclaimer.zhHans.contains("非医疗器械"))
         #expect(MethodsContent.disclaimer.zhHans.contains("咨询医生"))
@@ -103,6 +109,9 @@ struct MethodsContentTests {
         #expect(["1. ", "2. ", "3. ", "4. ", "5. ", "6. "].allSatisfy { prefix in limits.contains { $0.hasPrefix(prefix) } })
         let experiment = try body(.experimentPower)
         for fact in ["1.0 standard deviation", "0.64", "0.42", "0.7 / 0.5 / 0.3", "1.5 times", "56 days", "two weeks in a row", "a full year"] {
+            #expect(experiment.contains(fact), "英文实验段缺「\(fact)」")
+        }
+        for fact in ["four forms", "looks like it helps", "possibly the opposite", "probably no difference", "within 30 minutes", "sensitivity check", "selection bias"] {
             #expect(experiment.contains(fact), "英文实验段缺「\(fact)」")
         }
         #expect(MethodsContent.disclaimer.en.contains("Not a medical device"))

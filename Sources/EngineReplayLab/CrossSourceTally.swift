@@ -33,7 +33,7 @@ public struct CrossSourceTally: Sendable, Equatable {
         let nullDays = CrossSourceRHRCheck.days(rows: nullTrace.rows, appleDailies: nullTrace.appleDailies)
         let nullRestarts = CrossSourceRHRCheck.restartDays(rows: nullTrace.rows)
         let nullNights = Self.dayIndexByNight(nullTrace, keys: nullDays.map(\.date))
-        let longRun = Self.median(CrossSourceRHRCheck.differences(days: nullDays, restarts: nullRestarts).compactMap { $0 })
+        let longRun = DeterministicStats.median(CrossSourceRHRCheck.differences(days: nullDays, restarts: nullRestarts).compactMap { $0 })
         if let longRun {
             let model = DaytimeHeartModel.generate(user: user, effects: [])
             longRunMinusStructural = [longRun - (model.offset - model.appleDelta)]
@@ -134,10 +134,6 @@ public struct CrossSourceTally: Sendable, Equatable {
 
     // MARK: - 计算
 
-    static func median(_ values: [Double]) -> Double? {
-        DeterministicStats.median(values)
-    }
-
     /// 生活计划夜 → 跨源检查的日下标（行的夜锚点日，与 `CrossSourceRHRCheck` 同一口径）。
     static func dayIndexByNight(_ trace: UserRunTrace, keys: [String]) -> [Int: Int] {
         let index = Dictionary(keys.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
@@ -147,17 +143,8 @@ public struct CrossSourceTally: Sendable, Equatable {
             let calendar = Calendar.deterministic(offset: row.timezoneOffset)
             let components = calendar.dateComponents([.year, .month, .day], from: row.nightAnchorDate(calendar: calendar))
             guard let year = components.year, let month = components.month, let dayOfMonth = components.day else { continue }
-            if let position = index[dateKey(year: year, month: month, day: dayOfMonth)] { result[day.night] = position }
+            if let position = index[LocalDateKey.string(year: year, month: month, day: dayOfMonth)] { result[day.night] = position }
         }
         return result
-    }
-
-    /// `yyyy-MM-dd`（`CrossSourceRHRDay.date` 的格式）。
-    static func dateKey(year: Int, month: Int, day: Int) -> String {
-        func pad(_ value: Int, _ width: Int) -> String {
-            let text = String(value)
-            return String(repeating: "0", count: max(0, width - text.count)) + text
-        }
-        return pad(year, 4) + "-" + pad(month, 2) + "-" + pad(day, 2)
     }
 }

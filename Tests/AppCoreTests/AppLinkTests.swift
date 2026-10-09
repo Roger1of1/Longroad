@@ -16,15 +16,12 @@ struct AppLinkTests {
         #expect(try parse(AppCoreConstants.Links.scene) == .scene)
         #expect(try parse("longroad://scene") == .scene)
         #expect(try parse("Longroad://scene/") == .scene)
-        #expect(try parse("longroad://scene").dismissesOverlays)
     }
 
     @Test("WHOOP 回调（ASWebAuthenticationSession 在会话内截获）认得出来，但不关设置页、不做任何事")
     func whoopCallbackIsNotHandled() throws {
         #expect(try parse(WhoopSession.redirectURI) == .whoopCallback)
         #expect(try parse(WhoopSession.redirectURI + "?code=abc&state=xyz") == .whoopCallback)
-        #expect(try !parse(WhoopSession.redirectURI + "?code=abc&state=xyz").dismissesOverlays,
-                "授权进行中设置页不能被关掉：那样会把授权结果的提示一起收掉")
     }
 
     @Test("改名 Longroad（裁定 R-P6-33）：scheme、组件深链与 WHOOP 回调逐字钉住，三处是同一个 scheme")
@@ -42,6 +39,5 @@ struct AppLinkTests {
         #expect(try parse("longroad://settings") == .unknown)
         #expect(try parse("longroad://scene/extra") == .unknown)
         #expect(try parse("longroad://whoop/other") == .unknown)
-        #expect(try !parse("longroad://settings").dismissesOverlays)
     }
 }

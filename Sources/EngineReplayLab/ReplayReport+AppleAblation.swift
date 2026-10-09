@@ -9,7 +9,7 @@ extension ReplayReport {
     public static func appleAblationMarkdown(_ results: ReplayResults, command: String, section: Section) -> String {
         let out = runInfo(results, command: command)
             + "### AK. Apple 检出差距的拆解：测量层逐项换成理想（车道 I T33c 诊断；引擎未改）\n\n" + appleAblationTable(results)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     static func appleAblationTable(_ results: ReplayResults) -> String {

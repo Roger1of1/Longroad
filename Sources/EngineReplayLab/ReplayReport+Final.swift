@@ -16,7 +16,7 @@ extension ReplayReport {
         } else {
             body += omega
         }
-        return section.headingPrefix.isEmpty ? body : body.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(body)
     }
 
     static func finalChecklistTable(_ checklist: FinalChecklist) -> String {

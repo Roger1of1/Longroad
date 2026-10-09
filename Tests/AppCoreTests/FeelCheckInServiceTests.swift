@@ -7,7 +7,7 @@ import Testing
 import VitalsCore
 @testable import AppCore
 
-/// 一键感觉打卡的服务（阶段 7 Task 22，裁定 R-P7-40）：落 `feelCheckIn` 事件（全留）、精力作预报标签（只落、不进校准）、
+/// 一键感觉打卡的服务（阶段 7 Task 22，裁定 R-P7-40）：落 `feelCheckIn` 事件（全留）、精力作预报标签（单独的事件种类）、
 /// 当天报告的感觉摘要随打卡更新、读口与滚动一致率。
 @Suite("FeelCheckInService：落事件、预报标签、报告的感觉摘要、一致率", .serialized)
 struct FeelCheckInServiceTests {
@@ -68,7 +68,7 @@ struct FeelCheckInServiceTests {
         #expect(try await checkInEvents(store).count == 3)
     }
 
-    @Test("预报标签：精力作 1–5 标签（没有精力用感觉），参考时刻 = 打卡时刻；落在单独的事件种类里，现行校准不读（只落，T26 接）")
+    @Test("预报标签：精力作 1–5 标签（没有精力用感觉），参考时刻 = 打卡时刻；落在单独的事件种类里（校准怎么读见 ForecastCalibrationJobTests）")
     func forecastLabels() async throws {
         let store = try Fixture.makeStore()
         let service = service(store, now: Fixture.at(day: 1, hour: 9))

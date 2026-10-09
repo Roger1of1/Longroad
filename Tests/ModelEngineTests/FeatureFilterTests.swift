@@ -77,11 +77,6 @@ struct FeatureFilterTests {
     /// 协变量缺失（R-5-1：任一回归项缺失则 values 为 nil），工作日项照常。
     private let noValueRegressors = Regressors(values: nil, indicator: 1, phase: nil)
 
-    /// 全局约束要求的浮点断言形式：abs(a − b) <= tol。
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     /// 一个「正常」的打分夜，周期时区 +08:00。
     /// slowWaveTime 80 分钟 ≥ 30 分钟，保证 hrvNoiseMultiplier 不因慢波过短而 ×4（Task 1：慢波未知也按不足处理）。
     private func row(

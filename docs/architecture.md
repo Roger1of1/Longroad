@@ -1,0 +1,201 @@
+# 架构
+
+本文讲代码怎么分层、数据怎么流、哪些约束不能破。细节以[规格](specs/2026-09-12-dual-wearable-health-app-design.md)第 11 节为准，
+数字与口径以规格第 15 节参数总表为准；本文只做导航，与规格冲突时以规格为准。
+
+## 1. 总体
+
+- **纯设备端**：没有服务器、没有账号、不接任何第三方 SDK（`ThirdPartyDependencyGuardTests` 守门）。数据从 WHOOP API v2 与 HealthKit 读进本机
+  SwiftData 库，引擎在主 app 进程里跑，组件只读一张快照表。
+- **两种用户，一套引擎**：Apple Watch 即可，WHOOP 可选。夜间来源二选一（`NightSource`）；Apple 的夜在 Ingestion 里组装成与 WHOOP 同形的
+  周期 / 睡眠 / 恢复记录（`AppleNightAssembler`、`AppleNightlyReader`），之后的结算、引擎、报告不分来源。
+- **确定性**：计算包是纯值语义，不读时钟、不用系统随机源、不依赖 SwiftData / HealthKit / os。同样的观测重放到同一天，输出逐位相同；
+  这是检测器校准、实验事后分析、导入后重建与回放实验室的前提。
+- **规则可审计**：没有 LLM、没有黑箱模型。每个阈值在规格第 15 节有出处；凡是会触发推送或通知的参数，改之前先预注册、在合成人群上回放
+  （[阶段 7 计划](plans/2026-09-25-phase7-algorithms-and-data.md)第 6.2 节）。
+
+## 2. 构建产物
+
+| Xcode target（`project.yml`，xcodegen 生成工程） | 源码 | 链接的包 |
+|---|---|---|
+| `Longroad`（iOS app） | `App/`、`Shared/` | 除 WidgetCore、工具包以外的全部库 |
+| `LongroadWidget`（WidgetKit + Live Activity） | `Widget/`、`Shared/` | 只有 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore、WidgetCore：不跑引擎、不调 WHOOP |
+| `LongroadUITests`（XCUITest） | `UITests/`、`App/Chrome/AccessibilityID.swift` | — |
+
+Swift 包 `LongroadKit`（`Package.swift`）：16 个库、2 个 Mac 端可执行（`lr-inspect`、`EngineReplayCLI`）、18 个测试 target，另有只给测试用的 `TestSupport`。
+
+## 3. 包的分层
+
+```mermaid
+flowchart TB
+  subgraph targets["Xcode targets"]
+    App["App"]
+    Widget["Widget"]
+  end
+  subgraph presentation["呈现"]
+    AppPresentation
+    SceneRendering
+    WidgetCore
+  end
+  subgraph services["应用服务"]
+    AppCore
+  end
+  subgraph orchestration["编排"]
+    Ingestion
+  end
+  subgraph engines["计算引擎（纯值、确定性、Linux 可编）"]
+    ModelEngine
+    AgeEngine
+    SceneEngine
+    ActionEngine
+    Experiment
+    FocusSession
+    Insights
+  end
+  subgraph io["数据源与存储"]
+    WhoopClient
+    HealthKitSource
+    Storage
+  end
+  VitalsCore["VitalsCore（领域模型、日历、双语目录）"]
+  subgraph tools["Mac 端工具（不进 app）"]
+    InspectCore["InspectCore / lr-inspect"]
+    EngineReplayLab["EngineReplayLab / EngineReplayCLI"]
+  end
+
+  App --> AppPresentation --> AppCore
+  App --> SceneRendering
+  Widget --> WidgetCore --> Storage
+  WidgetCore --> SceneRendering --> SceneEngine
+  AppCore --> Ingestion
+  AppCore --> ActionEngine & Experiment & Insights & FocusSession
+  Ingestion --> WhoopClient & HealthKitSource & Storage
+  Ingestion --> ModelEngine & AgeEngine & SceneEngine & Insights
+  HealthKitSource --> ModelEngine & SceneEngine
+  AgeEngine --> ModelEngine
+  ActionEngine --> ModelEngine & AgeEngine & FocusSession
+  Experiment --> FocusSession
+  Insights --> ModelEngine & AgeEngine
+  InspectCore --> Ingestion & Insights & Experiment
+  EngineReplayLab --> Ingestion & ActionEngine & Insights
+  engines --> VitalsCore
+  io --> VitalsCore
+```
+
+（图里省略了传递依赖与指向 VitalsCore 的箭头；准确的依赖表在 `Package.swift`，每一条依赖旁边都写着它为什么在那里。）
+
+| 层 | 包 | 职责 | 不许做的 |
+|---|---|---|---|
+| 基础 | **VitalsCore** | 领域模型与 DTO（`CycleRecord`、`AppleDailyRecord`、`UserStateTag`…）、日历与周期工具、假日表、后端句子的双语目录 `LocalizedCopy` | 依赖任何别的包 |
+| 数据源 | **WhoopClient** | OAuth（PKCE）、令牌 actor、v2 端点、分页、429 与退避 | 落库 |
+| | **HealthKitSource** | 读项清单与受众、来源过滤与去重、后台交付、Apple 夜间读项、日内 5 分钟桶 | 写 HealthKit |
+| 存储 | **Storage** | SwiftData `VersionedSchema`、单一写 actor `VitalsStore`、App Group 容器、加密导出 / 导入、清除 | 被 widget 写（widget 只读 `ReadOnlyVitalsStore`） |
+| 计算引擎 | **ModelEngine** | 折扣 DLM、滞后稳健基线、急性层 CUSUM、确认层、SWC 带与坡度档、长期层趋势检验、上下文标签 | 读时钟、随机源、SwiftData、HealthKit、os |
+| | **AgeEngine** | 基准年龄、Δ_base、区间传播、微生命、寿命表 | 同上 |
+| | **SceneEngine** | 坡度 / 位置 / 精神头 / 两过程预报 / 姿态 → `SceneParameters`；活动识别、体型平滑、线稿态 | 同上 |
+| | **FocusSession** | 专注会话状态机、专注成本、自评 | 依赖 ActivityKit |
+| | **Experiment** | 个人随机化实验：按读段抽臂、中心化回归 + Newey–West、置信序列、有效性门 | 系统随机源（只用计数器式 SplitMix64） |
+| | **ActionEngine** | 日动作的触发、选择、粘性与安全降级、采纳判定、周动作 W | 推送（日动作永不推送） |
+| | **Insights** | 数据产品：每天一份 `DailyReport`（画面与详情的唯一来源）、置信与 haze、图表序列、周报 v2、行为关联、感觉打卡统计 | 依赖 Experiment / ActionEngine / SceneEngine（它们的状态由 AppCore 映射成中立输入） |
+| 编排 | **Ingestion** | 拉取与回填、按周期幂等的结算 `SettlementCoordinator`、建特征行、引擎服务（检查点续跑与全量重放）、年龄服务、Apple 夜组装、跨源检查、WHOOP 请求预算 | 画图、调度通知 |
+| 应用服务 | **AppCore** | 触发中枢 `TriggerHub`（前台、后台刷新、HealthKit 观察者、标签变化 → 同一条流水线）、场景 / 动作 / 实验 / 洞察 / 权益 / 通知 / 诊断 / 数据权利各服务 | import ActivityKit、WidgetKit、BackgroundTasks、UserNotifications（这些在 app target 的适配器里） |
+| 呈现 | **AppPresentation** | `@Observable @MainActor` 视图模型与纯函数判定；经 `Ports/` 里的 12 个端口协议读写组合根 | import SwiftUI、UIKit、HealthKit、StoreKit |
+| | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6） | 读库 |
+| | **WidgetCore** | widget 进程的纯逻辑：快照 → 时间线条目、占位判定、按钮状态 | 链接 AppCore |
+| 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–13 节） | 进 app 链接集合 |
+| | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
+
+大包按功能分子目录（SwiftPM 递归编，子目录只为导航，不是模块边界）：AppCore 分 `Pipeline`（触发中枢、代际闸、后台刷新）、`Scene`、`Actions`、
+`Focus`、`Experiment`、`Insights`、`Notifications`、`WeeklyJobs`、`Entitlement`、`DataRights`、`Diagnostics`、`Settings`、`Constants`；
+Ingestion 分 `Settlement`、`Engine`、`Backfill`、`Whoop`、`AppleNight`、`Age`、`CrossSource`、`Reports`、`Profile`；ModelEngine 分 `Inputs`、`Filter`、
+`Baseline`、`Acute`、`LongTerm`、`Menstrual`、`Runner`、`Parameters`；Insights 分 `Report`、`Readiness`、`OffSignal`、`Series`、`Digest`、
+`Associations`、`CheckIn`、`Export`、`Constants`。新文件放进对应的子目录；包根只留入口（版本常量）与跨子目录共用的小类型。
+
+app target 自己只放组合根与系统框架的适配器：`App/AppEnvironment*.swift`（组合根，遵守全部端口）、`App/Adapters/`（HealthKit 授权、
+通知、后台任务、StoreKit、Live Activity…）、`App/Screens`、`App/Onboarding`、`App/Settings` 等视图，以及只在 DEBUG 编进来的 UI 测试工装
+（`App/Debug/`，发布构建由 `tools/check-release-harness.sh` 查）。
+
+## 4. 数据流
+
+```mermaid
+flowchart LR
+  WHOOP["WHOOP API v2"] --> Ingest
+  HK["HealthKit"] --> Ingest
+  Ingest["拉取 / 回填<br/>（幂等，按 cycle_id 等键）"] --> Raw[("rawObservation")]
+  Raw --> Settle["结算<br/>SettlementCoordinator"]
+  Settle --> Engine["引擎服务<br/>ModelEngine：特征行 → DLM / 检测器"]
+  Settle --> Age["AgeEngine：年龄与微生命"]
+  Engine --> Report["Insights：DailyReport"]
+  Age --> Report
+  Report --> DS[("DailySettlement + 事件表")]
+  DS --> Action["ActionEngine：今天的动作"]
+  DS --> Scene["SceneEngine：SceneParameters"]
+  Action --> Scene
+  Focus["FocusSession"] --> Scene
+  Scene --> Snap[("SceneSnapshot")]
+  Snap --> Widget["组件 / Live Activity"]
+  Snap --> AppScreen["app 屏"]
+  DS --> Notify["通知（急性红、周报）"]
+```
+
+- **触发**：`TriggerHub` 是唯一入口（回前台、后台刷新、HealthKit 观察者、身体不适标签变化）。同一时刻只有一条流水线在跑（代际闸
+  `PipelinePass`），删除与导入期间整条流水线停下（墓碑 + 写入栅栏）。
+- **结算**：按周期幂等；WHOOP 打分前先做临时结算，打分后重算并标 `rescored` / `corrected`。没有结算时场景照样画线稿态（T36）。
+- **引擎运行**：平日只推进新的天，从检查点续跑；口径变化（引擎版本、档案、换设备日期、假日表、身体不适标签）从受影响的那天续跑或整段重放。
+  **一天上屏的判定不回改**（R-P7-3），重算只追加记录。
+- **事件口径（R-17-2）**：每次运行把逐日输出写成事件表里的 `engineRun`（发现 `finding`、降级 `degraded`）；同一周期可以有多条，消费方一律取
+  记录时刻最新的一条。全量重放重写全部天的 `engineRun`，`finding` 与 `degraded` 只写新天、按键去重，不重复推送。
+- **组件**：主 app 每次场景变化写一行 `SceneSnapshot`，widget 只读最新一行（内存目标 < 15 MB）。
+
+## 5. 存储
+
+SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`cloudKitDatabase: .none`、排除 iCloud 备份；只有 app 进程能迁移。
+表分三层（规格 11.1）：原始观测（WHOOP / HealthKit 原样字段）、引擎状态（带 `engineVersion` 的快照与检查点）、只追加的事件表；另有
+`DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
+WHOOP 凭据只在钥匙串里，永不进备份。
+
+## 6. 版本与确定性
+
+| 包 | 版本 | 升版的后果 |
+|---|---|---|
+| ModelEngine | 2.19.0 | 全量重放、重写全部 `engineRun` |
+| AgeEngine | 3.6.0 | 年龄账本重算 |
+| SceneEngine | 3.6.0 | 场景参数口径 |
+| ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
+| Experiment | 1.2.0 | 周分析口径 |
+| Insights | 1.2.0 | 历史报告重算一次 |
+
+- 改引擎输出的提交必须升版，并在测试里更新按位指纹（指纹测试在 Linux 上因数学库末位不同而红，以 macOS 为准，阻断 B3）。
+- 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
+- 回放实验室的随机流编号只追加（R-P7-43），已用过的种子不复用于新的预注册。
+- macOS 的 debug 构建以 `-O` 编 ModelEngine 与 Experiment（缘由写在 `Package.swift`），不改语义。
+
+## 7. 平台边界
+
+| 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
+|---|---|
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；以及它们的测试 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+
+正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
+
+## 8. 测试
+
+- 每个库一个测试 target（Swift Testing）。必须 `swift test --no-parallel`：建 `ModelContainer` 的 suite 串行才稳。
+- **慢测试**：规模本身就是目的的测试（蒙特卡洛、多种子收敛、长序列）默认跑缩小版，完整版打 `.slowGate`，`DV_SLOW_TESTS=1` 才跑。
+- **源码守门**（`Tests/VitalsCoreTests`、`Tests/InsightsTests`）：字串目录的语义键与双语齐全、界面字面量无中文、不写死字号、
+  Insights 不读时钟 / 不用随机源、无第三方依赖、隐私清单「不追踪、不收集」。
+- **金标准**：实验分析与 Joseph 更新的期望值由 `tools/*.py` 参考实现生成，测试里写明出处。
+- **UI 测试**（`UITests/`）：app 以 `-DVUITest <场景>` 启动 DEBUG 专用组合（临时库、桩数据源、脚本化购买），只按 `AccessibilityID` 定位；
+  另有截图巡览与无障碍审计（审计规则写在 `AccessibilityAuditTests` 的类型注释里）。
+
+## 9. 扩展时照这几条做
+
+- **加一个 HealthKit 读项**：`HealthReadItem` 加一项（受众、用途说明两种语言）→ 读取与映射测试 → 规格第 4 节 → 隐私政策两份逐字同步
+  （`PrivacyPolicyContent` 与 `docs/privacy-policy.md`）→ 实机清单加一项。
+- **加一个引擎特征或改阈值**：先看规格第 15 节；会触发推送的，先在阶段 7 计划第 6.2 节的格式下预注册、再回放；`FeatureKey` 追加在末尾；
+  升 ModelEngine 版本；更新指纹。
+- **加一个屏**：视图模型进 AppPresentation，读写经端口协议，组合根在 `App/AppEnvironment` 里遵守；字串用语义键经 `tools/strings.py add`；
+  给 `AccessibilityID`、巡览站点与审计用例。
+- **加一个后台任务或通知**：调度只在 app target 的适配器里；AppCore 只出决定。日动作永不推送。
+- **加一个包**：在 `Package.swift` 的依赖旁写明理由；纯逻辑包同时加进 `tools/linux-check/Package.swift.linux`；进不进 widget 的链接集合要在
+  `project.yml` 里显式决定。

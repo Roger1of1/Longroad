@@ -82,16 +82,9 @@ public struct DaytimeHeartTally: Sendable, Equatable {
             guard let value = values[day] else { return nil }
             let window = (day - baselineWindow.upperBound)...(day - baselineWindow.lowerBound)
             let history = window.filter(values.indices.contains).compactMap { values[$0] }
-            guard history.count >= minimumBaselineValues, let center = median(history) else { return nil }
-            guard let mad = median(history.map { abs($0 - center) }), mad > 0 else { return nil }
+            guard history.count >= minimumBaselineValues, let center = DeterministicStats.median(history) else { return nil }
+            guard let mad = DeterministicStats.mad(history, center: center), mad > 0 else { return nil }
             return (value - center) / (EngineParameters.Baseline.madToSigma * mad)
         }
-    }
-
-    static func median(_ values: [Double]) -> Double? {
-        guard !values.isEmpty else { return nil }
-        let sorted = values.sorted()
-        let middle = sorted.count / 2
-        return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
     }
 }

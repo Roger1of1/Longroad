@@ -29,7 +29,9 @@ public enum CopyLanguage: String, Sendable, Codable, CaseIterable, Hashable {
 
     /// 单个标识符 → 语言；认不得为 nil。
     static func recognized(_ identifier: String) -> CopyLanguage? {
-        let normalized = identifier.lowercased().replacingOccurrences(of: "_", with: "-")
+        // 「@」之后是 locale 关键字（如 `zh-Hans_US@hours=h23`，`displayLocale(preservingPreferencesOf:)` 会带上），与语言无关。
+        let base = identifier.split(separator: "@", maxSplits: 1).first.map(String.init) ?? identifier
+        let normalized = base.lowercased().replacingOccurrences(of: "_", with: "-")
         if normalized == "en" || normalized.hasPrefix("en-") { return .en }
         if normalized == "zh-hans" || normalized.hasPrefix("zh-hans-") || normalized == "zh-cn" || normalized == "zh-sg" {
             return .zhHans

@@ -11,10 +11,6 @@ struct MenstrualAnchorTests {
         Date(timeIntervalSince1970: 1_800_000_000 + dayOffset * Self.day)
     }
 
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     @Test("锚点相位在经期起点为 0、半周期为 π；跨两次经期取最近的一次；早于第一次起点为 nil")
     func phaseIsAnchoredToLatestPeriodStart() throws {
         // 两次经期：第 0 天与第 30 天（真实周期 30 天，档案中位周期 28 天）。乱序传入，init 排序。

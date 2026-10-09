@@ -1,3 +1,4 @@
+import Experiment
 import Foundation
 import Ingestion
 import Insights
@@ -92,6 +93,27 @@ struct DataProductSectionTests {
         #expect(!block.contains("hrvDown"), "只数首要通道")
     }
 
+    @Test("第 12 节「个人实验」：最后一份周分析里每个因子按臂的完成率与应答率、门挡不挡；没有分析时一句话（实机第 32 项）")
+    func experimentAttrition() {
+        #expect(DataProductSection.experimentBlock([]).joined().contains("还没有 `experimentAnalysis` 事件"))
+        let walk = AttritionDiagnostics(
+            factor: .walkLength,
+            completionByArm: ArmProportions(high: Proportion(successes: 4, trials: 5), low: Proportion(successes: 5, trials: 5)),
+            responseByArm: ArmProportions(high: Proportion(successes: 3, trials: 4), low: Proportion(successes: 0, trials: 0))
+        )
+        let older = ExperimentAnalysis(asOf: Date(timeIntervalSince1970: 0), totalUnits: 1, eligibleUnits: 1, rating: nil, heartRate: nil, distal: nil, moderators: [])
+        let latest = ExperimentAnalysis(
+            asOf: Date(timeIntervalSince1970: 86_400), totalUnits: 10, eligibleUnits: 8, rating: nil, heartRate: nil, distal: nil, moderators: [],
+            attrition: [.walkLength: walk]
+        )
+        let block = DataProductSection.experimentBlock([older, latest]).joined(separator: "\n")
+        #expect(block.contains("单元 10 个、合格 8 个"), "只读最后一份")
+        #expect(block.contains("| 走动段（10 对 5 分钟） | 4 / 5（80%） | 5 / 5（100%） | 3 / 4（75%） | 0 / 0 | \(InspectFormat.yesNo(walk.blocksConclusion)) |"))
+        #expect(!block.contains("读段间隔"), "这份分析没有的因子不列")
+        let legacy = DataProductSection.experimentBlock([older]).joined(separator: "\n")
+        #expect(legacy.contains("没有有效性门"))
+    }
+
     @Test("第 12 节：各指标近 12 个月的图表序列——16 个指标各一行，覆盖率与摘要判定（本机全量重放的输出按库重建），只列比例与类别")
     func seriesCoverage() async throws {
         let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
@@ -117,6 +139,34 @@ struct DataProductSectionTests {
         #expect(section.contains("库里还没有 `dailyReport` 事件"))
         #expect(section.contains("库里还没有 `weeklyDigest` 事件"))
         #expect(section.contains("库里还没有 `behaviorAssociations` 事件"))
+        #expect(section.contains("库里还没有 `feelAgreement` 事件"))
+    }
+
+    @Test("第 12 节：感觉打卡一致率——每周取最后一份；最新一份的一致与两个方向的分歧（Wilson 区间），过了第 57 条的门就点名方向")
+    func feelAgreementReports() async throws {
+        let store = VitalsStore(modelContainer: try VitalsSchema.container(inMemory: true))
+        let calmOutcomes: [FeelAgreement] = Array(repeating: FeelAgreement.agrees, count: 60)
+        let worseOutcomes: [FeelAgreement] = Array(repeating: FeelAgreement.agrees, count: 33)
+            + Array(repeating: FeelAgreement.feelsWorseThanData, count: 27)
+        let calm = try #require(FeelAgreementStats.compute(calmOutcomes))
+        let worse = try #require(FeelAgreementStats.compute(worseOutcomes))
+        let reports = [
+            FeelAgreementReport(weekIndex: 356, totalCheckIns: 61, stats: calm),
+            FeelAgreementReport(weekIndex: 360, totalCheckIns: 63, stats: calm),
+            FeelAgreementReport(weekIndex: 360, totalCheckIns: 64, stats: worse),
+        ]
+        for (index, report) in reports.enumerated() {
+            try await store.appendEvent(
+                cycleID: "", kind: FeelAgreementReport.eventKind, detail: try CanonicalJSON.encode(report),
+                at: Date(timeIntervalSince1970: Double(index) * 60)
+            )
+        }
+        let dataset = try await InspectStoreLoader.load(from: store, source: .inMemory)
+        #expect(dataset.feelAgreementReports == [reports[0], reports[2]])
+        let section = DataProductSection.render(InspectAnalysis(dataset: dataset, options: InspectOptions(includesForecastSweep: false)))
+        #expect(section.contains("一致率报告 2 份（每周最后一份）；最新一份：第 360 周，累计打卡 64 条，可比的早上打卡 60 条（最近 60 条）。"))
+        #expect(section.contains("| 感觉比显示差 | 45% | 33%–58% |"))
+        #expect(section.contains("感觉一贯比显示差 → 交 owner 裁是否按人收窄 SWC 带"))
     }
 
     @Test("第 12 节：行为关联——每周取最后一次；可评估的对与报出条数、按行为分 clear / suggestive 与带提议的条数，只列次数")

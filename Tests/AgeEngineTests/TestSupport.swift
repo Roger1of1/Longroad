@@ -76,7 +76,7 @@ func makeRow(isScored: Bool = true, isCalibrating: Bool = false, labels: Set<Con
 }
 
 /// 规格 6.4「典型」回归夹具：40 岁男、VO2 max 已校准（偏置 0）、五项各约 1 SD 有利偏离、后验 SD 取 60 日均值量级。
-/// 半宽 2.04 岁（落在规格「典型 ±2–3」内）；数值推导见 task-4-report.md。
+/// 半宽约 2.07 岁（AgeEngine 3.4.0 起，落在规格「典型 ±2–3」内）；数值推导见 `AgeIntervalPropagatorTests.typicalInputsHalfWidth`。
 func makeTypicalInputs() -> AgeInputs {
     AgeInputs(
         profile: makeProfile(sex: .male, ageYears: 40),

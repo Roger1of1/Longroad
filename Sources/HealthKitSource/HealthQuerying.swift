@@ -8,6 +8,10 @@ public enum HealthSourceError: Error, Sendable, Equatable {
     /// 不是故障：规格 11.5 与第 12 节故障表「设备锁定时后台唤醒 → 静默退出」，解锁后再读。调用方据此与「未授权」等真故障分开，
     /// 不必 import HealthKit 去认错误码。
     case protectedDataUnavailable
+    /// 要读的区间起点早于本人授权读取的最早时刻（iOS 27 起的「有限历史」，裁定 R-P7-I17；`HealthQuerying.earliestAuthorizedDate()`）。
+    /// HealthKit 按样本的**结束**时刻过界，起点在界之前的窗读到的是半截或空的——那段历史是「不知道」，不是「没有」，不能当数落库。
+    /// 不是故障，也不是「稍后再读」：授权不放开就一直读不到。
+    case beforeAuthorizedHistory
 }
 
 /// HealthKit 查询的抽象，便于在 macOS 上测试过滤逻辑。
@@ -89,13 +93,35 @@ public protocol HealthQuerying: Sendable {
     /// 与 `[from, to)` 相交的避孕、妊娠、哺乳样本（三类合起来，按开始时刻升序）。与月经记录一样不走来源白名单（健康 app 手记或周期 app
     /// 写入都算），没有 `allowedSources`。区间内没有样本返回空数组（`errorNoData` 也归空）；没授权的类型 HealthKit 读出来就是空的。
     func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample]
+
+    // MARK: 血压（规格 4.2、6.3：只进身体年龄；2026-10-08）
+
+    /// `[from, to)` 内的收缩压读数（mmHg），按时刻升序。任何来源都算（血压计配套的 app、健康 app 里手记）：手表不测血压，规格
+    /// 「仅袖带」由来源本身保证，不走来源白名单。区间内没有样本返回空数组；没授权时 HealthKit 读出来就是空的。
+    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]
+
+    /// 与 `[from, to)` 相交的 Apple Watch 血压提示事件（HealthKit `hypertensionEvent`，iOS 26.2+，事件型、不含数值），给每个事件的结束时刻，
+    /// 升序。类型按原始标识符在运行时探测：本系统没有这个类型时返回空数组。
+    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date]
+
+    // MARK: 有限历史（iOS 27 授权流，裁定 R-P7-I17）
+
+    /// 本人只授权了「有限历史」时，最早能读的时刻：首启授权页的全部读项（性别未知那一张，含 Apple 夜间读项）里各自的最早可读时刻取
+    /// **最晚**的那个（`HKHealthStore.earliestAuthorizedSampleDate(for:)`）——起点不早于它的窗，每一项都读得全。
+    /// 都是完整历史为 nil：HealthKit 对完整授权与拒绝都不给日期（两者分不开，有意如此）；系统早于 iOS 27、或编译用的 SDK 早于 27
+    /// 也是 nil。查询失败照抛（锁屏归一成 `HealthSourceError.protectedDataUnavailable`）。
+    func earliestAuthorizedDate() async throws -> Date?
 }
 
-/// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法与生殖健康样本：缺省为「没有来源、没有样本、没有这个类型」。
-/// 真实实现（`HealthKitQuerying`）覆盖全部四个。
+/// 车道 I 之前就有的测试替身不实现 Apple 夜间来源的三个方法、生殖健康样本、血压与有限历史：缺省为「没有来源、没有样本、没有这个类型、
+/// 完整历史」。真实实现（`HealthKitQuerying`）覆盖全部七个。
 public extension HealthQuerying {
     func sources(forCategory category: HealthCategory) async throws -> [SourceDescriptor] { [] }
     func sleepStageSamples(from: Date, to: Date, allowedSources: [SourceDescriptor]) async throws -> [SleepStageSample] { [] }
     func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? { nil }
     func reproductiveStatusSamples(from: Date, to: Date) async throws -> [ReproductiveStatusSample] { [] }
+    func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] { [] }
+    func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] { [] }
+    /// 有限历史之前就有的替身：完整历史。
+    func earliestAuthorizedDate() async throws -> Date? { nil }
 }
