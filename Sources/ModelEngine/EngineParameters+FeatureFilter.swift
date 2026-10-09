@@ -36,6 +36,6 @@ extension EngineParameters {
     /// Apple，与 WHOOP 无关。与 `cusumFrozenFeatureKeys` 同一组键（CUSUM 冻结的也正是这五个 WHOOP 生理通道）。
     /// 顺序按 `FeatureKey.allCases`。录入 2026-09-24。
     public static let hardwareChangeFeatureKeys: [FeatureKey] = [.lnRMSSD, .sleepRHR, .respiratoryRate, .skinTemp, .spo2]
-    // 2.5.0 的 `hardwareChangeLongTermQuietDays`（更换后 70 天长期层不评估睡眠 RHR）已在 2.6.0 撤掉：R4-4-1 让 ×10 只加在水平那一格，
-    // 趋势斜率不再吸收设备阶跃，+8 / +12 / −8 bpm 的阶跃在更换后 120 天内不被报成 8 周累计变化（`HardwareChangeEngineTests`）。
+    // 更换后长期层不另设静默期：×10 只加在水平那一格（R4-4-1，2.6.0），趋势斜率不吸收设备阶跃，
+    // +8 / +12 / −8 bpm 的阶跃在更换后 120 天内不被报成 8 周累计变化（`HardwareChangeEngineTests`）。
 }

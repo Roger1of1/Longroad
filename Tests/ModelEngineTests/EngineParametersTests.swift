@@ -116,8 +116,6 @@ struct EngineParametersTests {
         #expect(noise[.walkingSpeed] == 0.08)
         // 长期层要对有 MDC95 的特征做检验，这些特征的 DLM 必须有观测噪声初值（阶段 7 Task 18 的两个心肺通道在 `Cardio` 表里）
         #expect(Set(P.LongTerm.mdc95Single.keys).isSubset(of: Set(noise.keys).union(P.Cardio.observationNoiseSD.keys)))
-        #expect(P.observationNoiseReestimationNights == 30)
-        #expect(P.observationNoiseReestimationDifferenceFactor == 0.5)
     }
 
     @Test("协变量窗口：60 周期 z 化、28 周期中位入睡")

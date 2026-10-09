@@ -53,10 +53,6 @@ struct CovariateMarginalizationTests {
         Regressors(values: values, columnMeans: means, columnVariances: variances, isEstablished: true, indicator: 1, phase: nil)
     }
 
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     private let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
     private let female = UserProfile(sex: .female, ageYears: 31, isRegularlyTrained: true, menstrualCycleLengthDays: 28)
 

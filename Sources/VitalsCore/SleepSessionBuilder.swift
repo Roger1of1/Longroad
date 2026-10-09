@@ -67,7 +67,7 @@ public enum SleepSessionBuilder {
     public static func anchorDay(start: Date, offset: TimeInterval) -> String {
         let calendar = Calendar.deterministic(offset: offset)
         let parts = calendar.dateComponents([.year, .month, .day], from: start.addingTimeInterval(-anchorShift))
-        return padded(parts.year ?? 0, width: 4) + "-" + padded(parts.month ?? 0, width: 2) + "-" + padded(parts.day ?? 0, width: 2)
+        return HolidayCalendar.dateKey(year: parts.year ?? 0, month: parts.month ?? 0, day: parts.day ?? 0)
     }
 
     // MARK: - 内部
@@ -112,10 +112,5 @@ public enum SleepSessionBuilder {
         }
         if let open = current { total += open.end.timeIntervalSince(open.start) }
         return total
-    }
-
-    private static func padded(_ value: Int, width: Int) -> String {
-        let digits = String(value)
-        return digits.count >= width ? digits : String(repeating: "0", count: width - digits.count) + digits
     }
 }

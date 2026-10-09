@@ -183,7 +183,7 @@ public struct EngineSnapshot: Sendable, Equatable, Codable {
 
     /// 连续缺失 >14 天：重置检测器统计量。急性状态机回到初值但保留 `lastRedDay`（红色屏蔽窗不因缺失缩短）；
     /// CUSUM 清零统计量与 alarmDay、保留阈值。校准结果、SWC 带、事后改标是历史事实，保留（R-10-2 第 5 条；R-14-1：
-    /// SWC 带**不**重置——带是 28/60 日窗的统计量，缺失期后由 `SWCBand.maintainBand` 的重算节拍自然更新）。
+    /// SWC 带**不**重置——带是最近 28 行的统计量，建立后由 `SWCBand.maintainBand` 每天重算（R-F1），缺失期后自然更新）。
     /// 滞后基线无状态（每天从 rows 重算），不需要重置。
     mutating func resetDetectors() {
         acute = AcuteRuleState(lastRedDay: acute.lastRedDay)

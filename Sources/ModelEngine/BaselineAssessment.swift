@@ -57,8 +57,8 @@ public struct BaselineAssessment: Sendable, Equatable {
     ///
     /// 现状（第二波优化核对）：引擎内没有生产调用方。R3 按 R-8-1 用 z 尺度的 `inBandZ` 判回带，不读这个方法；
     /// 规格 307 行「女性用户皮温放宽 ±0.3 °C」已由阶段 3 Task 2 落在 z 的分母上（`BaselineOptions.skinTempScaleFloor`），
-    /// 不再经 `minimumHalfWidth`。本方法与 `Baseline.femaleSkinTempMinimumHalfWidth` 按计划 Task 7 接口表保留，
-    /// 作为「个人典型范围」的展示入口（与 `inBandZ` 同一尺度）。
+    /// 不再经 `minimumHalfWidth`。本方法与 `Baseline.femaleSkinTempMinimumHalfWidth` 按计划 Task 7 接口表保留；
+    /// 数据产品的典型范围另由 `Insights.BandCalculator` 算，不经这里。
     ///
     /// 通道无基线时返回 nil。
     public func typicalRange(for channel: AcuteChannel, minimumHalfWidth: Double = 0) -> ClosedRange<Double>? {

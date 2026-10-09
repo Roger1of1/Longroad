@@ -9,14 +9,11 @@ import VitalsCore
 @Suite("Xcode 目录（InfoPlist / AppShortcuts / Localizable）")
 struct XcodeCatalogTests {
 
-    /// 仓库根目录（本文件在 Tests/VitalsCoreTests/ 下）。
-    static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-
     static let catalogs = ["Shared/Localizable.xcstrings", "App/AppShortcuts.xcstrings", "App/InfoPlist.xcstrings"]
 
     /// 一份目录：键 → (en, zh-Hans)。句子键的 en 没有显式译文时按源语言取键本身；语义键不退回（缺就是缺）。
     static func load(_ path: String) throws -> (sourceLanguage: String, entries: [String: (en: String?, zhHans: String?)]) {
-        let data = try Data(contentsOf: root.appendingPathComponent(path))
+        let data = try Data(contentsOf: RepositorySources.root.appendingPathComponent(path))
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let source = try #require(object["sourceLanguage"] as? String)
         let strings = try #require(object["strings"] as? [String: Any])
@@ -52,7 +49,7 @@ struct XcodeCatalogTests {
     @Test("Siri 短语：每条两种语言都带 ${applicationName}，且与 LongroadShortcuts.swift 里的英文短语一一对应")
     func shortcutPhrases() throws {
         let catalog = try Self.load("App/AppShortcuts.xcstrings")
-        let source = try String(contentsOf: Self.root.appendingPathComponent("App/Intents/LongroadShortcuts.swift"), encoding: .utf8)
+        let source = try String(contentsOf: RepositorySources.root.appendingPathComponent("App/Intents/LongroadShortcuts.swift"), encoding: .utf8)
         for (key, value) in catalog.entries {
             #expect(key.contains("${applicationName}") && (value.zhHans ?? "").contains("${applicationName}"), "\(key)")
             let literal = "\"" + key.replacingOccurrences(of: "${applicationName}", with: "\\(.applicationName)") + "\""
@@ -64,13 +61,7 @@ struct XcodeCatalogTests {
     @Test("目录里的每个键都是 App / Shared / Widget / AppPresentation 里的一个英文字面量（含格式说明符的键按「%… ↔ \\(…)」对）")
     func localizableKeysExistInCode() throws {
         let catalog = try Self.load("Shared/Localizable.xcstrings")
-        var sources = ""
-        for folder in ["App", "Shared", "Widget", "Sources/AppPresentation"] {
-            let enumerator = FileManager.default.enumerator(at: Self.root.appendingPathComponent(folder), includingPropertiesForKeys: nil)
-            while let url = enumerator?.nextObject() as? URL {
-                if url.pathExtension == "swift" { sources += try String(contentsOf: url, encoding: .utf8) }
-            }
-        }
+        let sources = try RepositorySources.swiftFiles(in: UIStringCatalogTests.keySourceFolders).map(\.source).joined(separator: "\n")
         for key in catalog.entries.keys {
             let escaped = key.replacingOccurrences(of: "\"", with: "\\\"")
             let found = CopyRules.formatSpecifiers(in: key).isEmpty
@@ -94,7 +85,7 @@ struct XcodeCatalogTests {
     func infoPlistMatches() throws {
         let catalog = try Self.load("App/InfoPlist.xcstrings")
         for plist in ["App/Info.plist", "Widget/Info.plist"] {
-            let data = try Data(contentsOf: Self.root.appendingPathComponent(plist))
+            let data = try Data(contentsOf: RepositorySources.root.appendingPathComponent(plist))
             let dictionary = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
             #expect(dictionary["CFBundleLocalizations"] as? [String] == CopyLanguage.allCases.map(\.rawValue), "\(plist)")
             #expect(dictionary["CFBundleDevelopmentRegion"] as? String == "$(DEVELOPMENT_LANGUAGE)", "\(plist)")

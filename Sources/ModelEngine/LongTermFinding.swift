@@ -4,7 +4,7 @@ import Foundation
 /// 90% 可信区间不含 0、|Δ̂| > MDC95_week、|Δ̂| > MCID。
 /// 好转与恶化都会产生（`isImprovement` 区分），由周报与「变化收件箱」消费；长期层不单独推送（规格 7.4）。
 public struct LongTermFinding: Sendable, Equatable, Codable {
-    /// 被检验的慢指标：vo2Max / walkingSpeed / sleepRHR / lnRMSSD（2.11.0 起，裁定 R-F2，从长期层专用趋势滤波器评估）。
+    /// 被检验的慢指标：长期层的六个对象之一（见 `EngineParameters.LongTerm.higherIsBetter`；lnRMSSD 从专用趋势滤波器评估，R-F2）。
     public let key: FeatureKey
     /// Δ̂ = 56 × β̂（该特征的原始单位：mL/kg/min、m/s、bpm、ln ms）。有符号。
     public let cumulativeChange: Double

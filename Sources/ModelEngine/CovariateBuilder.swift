@@ -180,11 +180,9 @@ public enum CovariateBuilder {
     /// 规格 5.1 月经周期相位（弧度，[0, 2π)）：`2π · (dayIndex mod L) / L`，`L = profile.menstrualCycleLengthDays`。
     ///
     /// 只对 `profile.sex == .female` 给相位（R-5-3）。
-    /// **占位实现**：阶段 2 没有月经记录的真实锚点，相位 0 对应 dayIndex 0（周期下标，不是日历日），
-    /// 只保证周期长度正确；阶段 3 接 HealthKit `menstrualFlow` 后改为以最近一次经期首日为相位 0 重新锚定
-    /// （计划末尾「推迟项」）。`L` 为 nil、非有限或 ≤ 0，或 `dayIndex < 0` 时返回 nil。
-    /// Task 4 `FeatureModelSpecs` 对 `L` 为 nil、0 与负数不加 Fourier 块，与这里一致；`L` 非有限的画像 Task 4 目前
-    /// 仍会加块（契约修订 4 已请 Task 4 把守卫对齐为 `isFinite && > 0`），在此之前由 Task 17 构建画像时挡住。
+    /// **无锚点时的退路**：相位 0 对应 dayIndex 0（周期下标，不是日历日），只保证周期长度正确；有经期起点时走
+    /// `MenstrualAnchor`（阶段 3 Task 2）。`L` 为 nil、非有限或 ≤ 0，或 `dayIndex < 0` 时返回 nil。
+    /// `FeatureModelSpecs` 只挡 nil 与 ≤ 0；非有限的 `L` 由 `UserProfileBuilder` 挡住（越出 `menstrualCycleLengthRange` 的周期长度归 nil）。
     public static func menstrualPhase(dayIndex: Int, profile: UserProfile) -> Double? {
         guard profile.sex == .female,
               let length = profile.menstrualCycleLengthDays,

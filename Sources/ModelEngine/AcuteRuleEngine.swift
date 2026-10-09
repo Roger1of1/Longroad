@@ -78,7 +78,6 @@ public enum AcuteRuleEngine {
             state.lastSecondaryDay = nil
             return AcuteStepOutput(
                 verdict: .none,
-                addedLabels: [],
                 relabelDays: relabelDays,
                 thresholdMultiplier: thresholdMultiplier,
                 allowsStandaloneTrigger: allowsStandaloneTrigger,
@@ -179,7 +178,6 @@ public enum AcuteRuleEngine {
 
         return AcuteStepOutput(
             verdict: verdict,
-            addedLabels: [],
             relabelDays: relabelDays,
             thresholdMultiplier: thresholdMultiplier,
             allowsStandaloneTrigger: allowsStandaloneTrigger,

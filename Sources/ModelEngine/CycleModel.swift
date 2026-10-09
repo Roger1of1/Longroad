@@ -1,8 +1,9 @@
 import Foundation
 import VitalsCore
 
-/// 月经周期模型（阶段 7 Task 12，规格 5.1 / 7.1；审计第 3 项；缺陷 6、12；裁定 R-P7-17、R-P7-18、R-P7-M1…M4）。取代 `MenstrualAnchor`
-/// 按周期长取模、黄体 = 周期后半的旧口径（`MenstrualAnchor` 保留为 ModelEngine 2.12.0 的对照与旧快照解码）。
+/// 月经周期模型（阶段 7 Task 12，规格 5.1 / 7.1；审计第 3 项；缺陷 6、12；裁定 R-P7-17、R-P7-18、R-P7-M1…M4）。锚定相位规则
+///（`MenstrualTuning.PhaseRule.anchoredCycle`）用它取代 `MenstrualAnchor` 按周期长取模、黄体 = 周期后半的旧口径；该规则两次预注册都未采纳
+///（裁定 R-P7-M12），生产仍走 `.legacyModulo`（引擎读 `snapshot.anchor`）。
 ///
 /// 输入只有三样（进 `EngineSnapshot.cycleModel`，`Codable` 只编码它们）：经期起点（当地日零点，`HealthKitSource.menstrualPeriodStarts`
 /// 的合并口径）、档案周期长（`UserProfile.menstrualCycleLengthDays`，已登记周期不足时的后备）、生殖健康区间读没读到（`ReproductiveStatusCoverage`）。
@@ -123,11 +124,10 @@ public struct CycleModel: Sendable, Codable {
 
     // MARK: - 已完成周期（相位偏移用）
 
-    /// 一个已完成的周期：起点与下次起点（当地日零点）、长度（天，落在 20–45）。
+    /// 一个已完成的周期：起点与下次起点（当地日零点），长度落在 20–45 天。
     public struct CompletedCycle: Sendable, Equatable {
         public let start: Date
         public let nextStart: Date
-        public let lengthDays: Int
     }
 
     /// 下次起点不晚于 `latest`（当地日零点）的已完成周期，按时间顺序；长度越界（漏登 / 误登）与起点落在门控里的周期不算。
@@ -139,7 +139,7 @@ public struct CycleModel: Sendable, Codable {
             let length = Self.days(from: start, to: next)
             guard M.loggedCycleLengthRange.contains(length) else { continue }
             if case .suppressed = phase(at: start) { continue }
-            cycles.append(CompletedCycle(start: start, nextStart: next, lengthDays: length))
+            cycles.append(CompletedCycle(start: start, nextStart: next))
         }
         return cycles
     }

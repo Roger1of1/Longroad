@@ -35,12 +35,4 @@ public enum MenstrualPhase: Sendable, Hashable, Codable {
         if case .luteal = self { return true }
         return false
     }
-
-    /// 有可用相位（卵泡或黄体）：回归 Fourier 有角度、偏移可扣。
-    public var isKnown: Bool {
-        switch self {
-        case .follicular, .luteal: true
-        case .unknown, .suppressed: false
-        }
-    }
 }

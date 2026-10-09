@@ -85,11 +85,6 @@ struct RobustBaselineTests {
         return rows
     }
 
-    /// 浮点近似相等（全局约束：abs(a−b) <= tol）。容差在每处断言旁说明。
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     // MARK: - 窗口与 z
 
     @Test("窗口取 rows[t−21...t−7] 的中位数与 MAD，第 t 夜 +4 bpm 的 z 与手算一致")

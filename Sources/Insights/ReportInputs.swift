@@ -26,9 +26,9 @@ public struct ReportInputs: Sendable, Equatable {
     public let validHRVNights: Int
     /// 7 日窗（`rows[t−6...t]`）里带的有效夜（`ReportNightCounter.validNightsInWeek`）。
     public let validNightsInWeek: Int
-    /// 「有点不对劲」（T21 之前恒 `.none`）。
+    /// 「有点不对劲」（结算时由 `OffSignalAssembler` 给；缺省 `.none`）。
     public let offSignal: OffSignalSummary
-    /// 身体年龄（T7 的呈现类别合入之前为 nil，裁定 R-P7-E5）。
+    /// 身体年龄（结算时不给，`InsightsService` 结算后经 `DailyReport.enriched` 补，裁定 R-P7-E5）。
     public let bodyAge: BodyAgeSummary?
     /// 今天的一行动作（AppCore 映射自 ActionEngine 的决定）。
     public let action: ActionLineFact?

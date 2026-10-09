@@ -71,7 +71,7 @@ public enum ReadinessInputsBuilder {
 
     /// 记下的与标签（R-P7-29：只陈述真的记下或标上的，按 `ContributorSignal` 的声明顺序）：
     /// - `latestCheckIn`：这份报告醒来那天最后一条有效打卡（`FeelCheckInRules`），感觉在低档（1、2，`FeelAgreementClassifier.band`）→ 打卡；
-    /// - `userMarkedUnwell`：报告的「身体不适」标记（`OffSignalSummary.userMarkedUnwell`，T15 之前恒 false）；
+    /// - `userMarkedUnwell`：报告的「身体不适」标记（`OffSignalSummary.userMarkedUnwell`）；
     /// - `loggedAlcohol` / `loggedLateCaffeine`：导入的 journal 在**前一个周期**（昨天白天到入睡）答了「是」——没导入、没答、答「否」都不出现；
     /// - `labels`：当夜的有效标签，TRAVEL → 出行；ALTITUDE → 高原、CLOCK_SHIFT → 时钟拨动（阶段 7 Task 15）。
     public static func logged(

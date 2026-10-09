@@ -36,13 +36,13 @@ public struct SeriesInputs: Sendable, Equatable {
     public struct AppleDay: Sendable, Equatable {
         public let day: LocalDay
         public let steps: Double?
-        /// 步数 + 非步数锻炼的步当量（T7 的 `ActivityEquivalents`；合入之前 nil）。
+        /// 步数 + 非步数锻炼的步当量（T7 的 `ActivityEquivalents`；nil = 没有——生产的 `SeriesInputsAssembler` 目前恒给 nil）。
         public let activityEquivalents: Double?
         public let walkingSpeed: Double?
         public let walkingHeartRate: Double?
         /// 白天零步心率（T4 的日聚合）。
         public let zeroStepHeartRate: Double?
-        /// 这天的步行平均心率要标高温（锻炼气温 ≥ 30 °C，T18 的规则；合入之前 false）。
+        /// 这天的步行平均心率要标高温（锻炼气温 ≥ 30 °C，T18 的规则）。
         public let isHot: Bool
 
         public init(
@@ -96,7 +96,7 @@ public struct SeriesInputs: Sendable, Equatable {
     public let bodyAge: [Weekly]
     /// 滞后典型范围的档案选项（女性皮温刻度下限等，`BaselineOptions.forProfile`）。
     public let baselineOptions: BaselineOptions
-    /// 单条 VO2 max 估计的 SD（不确定度 ± 它；T7 之前是年龄引擎的常数，之后是个人值）。
+    /// 单条 VO2 max 估计的 SD（不确定度 ± 它；生产给年龄引擎的常数 `AgeInputsBuilder.vo2MaxSampleSD`）。
     public let vo2SampleSD: Double
     /// WHOOP 更换登记、Apple 来源设备变化所在的日（设备代次与「同一设备才比较」）。
     public let whoopDeviceChanges: [LocalDay]
@@ -104,7 +104,7 @@ public struct SeriesInputs: Sendable, Equatable {
     public let holidays: Set<LocalDay>
     /// 报告带修订的日（`DailyReport.revision`，引擎升版与修正）。
     public let revisionDays: Set<LocalDay>
-    /// 「身体不适」标签的区间（T15 的 `UserStateTag`；合入之前空）。
+    /// 「身体不适」标签的区间（T15 的 `UserStateTag`；生产目前不给，恒空）。
     public let userTagged: [ClosedRange<LocalDay>]
     /// 周期建模暂停的区间（生殖状态门控，R-P7-G1 推迟；只标「暂停」、不写原因细节）。
     public let reproductivePauses: [ClosedRange<LocalDay>]

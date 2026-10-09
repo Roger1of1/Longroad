@@ -1,7 +1,7 @@
 import Foundation
 
 extension InsightsConstants {
-    /// 准备度（B2；Task 3 立基线深度，T19 / T20 往里加显示档与贡献因素的常量）。
+    /// 准备度（B2）：基线深度、显示档与贡献因素的常量。
     public enum Readiness {
         /// 累计有效 HRV 夜少于这个数 = 基线暂定（裁定 R-P7-4；与 R-P7-5 的「累计有效夜 ≥ 21」同一个数）。
         public static let tentativeBelowValidNights = 21

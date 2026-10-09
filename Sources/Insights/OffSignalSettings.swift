@@ -50,9 +50,9 @@ public struct OffSignalSettings: Sendable, Hashable, Comparable {
     /// 只给 likely（裁定 R-P7-E45「不采纳时」的口径，Insights 1.0.0 的生产）；超出通道照 θ = 2.0 列出（只作说明）。回放 Y / Y3 表的第一行。
     public static let likelyOnly = OffSignalSettings(threshold: 2.0, consecutive: .sameChannel, givesPossible: false)
 
-    /// 生产（Insights 1.1.0，裁定 R-P7-E46 第二次口径）：θ 2.75 · 任意通道 · 门不算。依据是第 30b 节的 Linux 预览（非正式，
-    /// `docs/replay-previews-linux.md`）：调参种子上唯一的最优可行格（早期命中 70.0%，空跑 possible 11.2 / 激活人年），留出 12.0、新种子 10.9
-    ///（≤ 13）且 likely 逐日一致。macOS 正式回放若结论不同就退回 `likelyOnly`。possible 只让画面变阴（Go 收成 Steady），不推送。
+    /// 生产（Insights 1.1.0，裁定 R-P7-E46 第二次口径）：θ 2.75 · 任意通道 · 门不算。依据是第 30b 节（macOS run #41 正式回放，与 Linux
+    /// 预览逐数相同，2026-10-02）：调参种子上唯一的最优可行格（早期命中 70.0%，空跑 possible 11.2 / 激活人年），留出 12.0、新种子 10.9
+    ///（≤ 13）且 likely 逐日一致。possible 只让画面变阴（Go 收成 Steady），不推送。
     public static let production = OffSignalSettings(threshold: 2.75, consecutive: .anyChannel, gate: .ignored)
 
     public var label: String {

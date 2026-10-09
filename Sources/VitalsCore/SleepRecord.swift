@@ -42,13 +42,4 @@ public struct SleepRecord: Sendable, Codable, Equatable {
         self.sleepNeeded = sleepNeeded
         self.updatedAt = updatedAt
     }
-
-    /// 规格 4.2：nap 单独标记，不计入 TST。
-    public var countsTowardNightlyTotal: Bool { !isNap && scoreState.hasScore }
-
-    /// 规格 5.6：SWS <30 分钟的夜，该夜 HRV 观测噪声方差 ×4。
-    public var hrvNoiseMultiplier: Double {
-        guard let sws = slowWaveTime else { return 4.0 }
-        return sws < Self.minimumSlowWaveForReliableHRV ? 4.0 : 1.0
-    }
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 仓库里的 Swift 源码（按 `#filePath` 找仓库根，阶段 5 `XcodeCatalogTests` 的先例）：相对路径 → 内容。
+/// 仓库里的 Swift 源码（按 `#filePath` 找仓库根）：相对路径 → 内容。本测试目标读仓库文件都经这里。
 enum RepositorySources {
 
     /// 仓库根目录（本文件在 Tests/VitalsCoreTests/ 下）。

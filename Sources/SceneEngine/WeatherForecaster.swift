@@ -108,10 +108,6 @@ public enum WeatherForecaster {
     }
 
     /// 晴窗的栅格采样：now + k·5 min，k = 0…⌊窗长 / 5 min⌋（闭区间，窗长是栅格整数倍时含端点）。
-    static func windowSamples(from now: Date, inputs: ForecastInputs, s0: Double, parameters: ForecastParameters) -> [Double] {
-        windowSamples(from: now, evaluator: TwoProcessModel.Evaluator(inputs: inputs, s0: s0, parameters: parameters), parameters: parameters)
-    }
-
     static func windowSamples(from now: Date, evaluator: TwoProcessModel.Evaluator, parameters: ForecastParameters) -> [Double] {
         let grid = SceneConstants.Forecast.timelineStep
         return (0...windowCount(parameters: parameters)).map { k in

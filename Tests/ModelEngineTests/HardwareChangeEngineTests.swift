@@ -19,10 +19,6 @@ struct HardwareChangeEngineTests {
         EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations)
     }
 
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     /// 第 c 行标为更换行。
     private func marking(_ rows: [FeatureRow], at c: Int) -> [FeatureRow] {
         rows.editing(c) { $0.hardwareChanged = true }

@@ -70,11 +70,6 @@ struct CovariateBuilderTests {
         )
     }
 
-    /// Global Constraints：浮点断言用 `isApproximatelyEqual`（`abs(a − b) <= tol`），与 Task 4 测试同名同义。
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     /// regressors 接线测试用的 62 行，t = 61：
     /// - rows[0] 是**窗外离群行**：strain 100、TST 3600、入睡 12:00。60 日窗是 rows[1..<61]，恰好不含它；
     ///   若窗上界多取一行（rows[0..<61]），strain 均值与 TST 均值都会偏离，z 不再是 0。

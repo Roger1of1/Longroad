@@ -7,11 +7,6 @@ struct ARCalibratorTests {
 
     // MARK: - 夹具与常量
 
-    /// 全局约束：浮点断言用 abs(a − b) <= tol，容差在每条断言处说明。
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     /// 规格 7.1：CUSUM 参考值 k = 0.5（= `EngineParameters.CUSUM.k`，常量归 Task 1；本任务经参数传入）。
     private let k = 0.5
     /// 规格 7.1：目标 ARL0 = 120 天（= `EngineParameters.CUSUM.targetARL0Days`）。

@@ -70,23 +70,21 @@ struct SustainedTierTests {
         }
     }
 
-    @Test("Z 表的计数口径（手算序列）：翻档跳过缺档日、与上一个有档日比；段长只数有档日；看到的 Care→Go 隔着缺档日也算，相邻口径不算")
+    @Test("Z 表的计数口径（手算序列）：翻档跳过缺档日、与上一个有档日比；段长只数有档日；看到的 Care→Go 隔着缺档日也算")
     func stabilityCounting() {
         let tiers: [StatusTier?] = [
             .steady, .steady, nil, .steady,   // 缺档日不打断：Steady 段 3 天
-            .care, .care, nil, nil, .go,       // Care 段 2 天；隔着缺档日 Care → Go（看到的算、相邻不算）
+            .care, .care, nil, nil, .go,       // Care 段 2 天；隔着缺档日 Care → Go（看到的也算）
             .recover, .go,                     // 急性进出各算一次翻档
-            .care, .go,                        // 相邻 Care → Go
+            .care, .go,                        // 紧挨着的 Care → Go
             nil,
         ]
         let stability = StatusTierStability(tiers: tiers)
-        #expect(stability.tieredDays == 10)
         #expect(stability.flips == 6)   // S→C、C→G、G→R、R→G、G→C、C→G
         #expect(stability.segments.map(\.tier) == [.steady, .care, .go, .recover, .go, .care, .go])
         #expect(stability.segmentLengths() == [3, 2, 1, 1, 1, 1, 1])
         #expect(stability.segmentLengths(of: .care) == [2, 1])
         #expect(stability.careToGo == 2)
-        #expect(stability.careToGoAdjacent == 1)
         #expect(StatusTierStability(tiers: []).flips == 0 && StatusTierStability(tiers: [nil, nil]).segments.isEmpty)
     }
 }

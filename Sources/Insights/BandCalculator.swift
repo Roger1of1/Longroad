@@ -68,7 +68,7 @@ public enum BandCalculator {
 
     /// 皮温第 t 夜的 60 日趋势（规格 7.1「先做 60 日去趋势」）：`rows[max(0, t−59)...t]` 里基线可用的皮温值（检测器可用、有效标签不含基线的
     /// 排除集、不早于最近一次更换 WHOOP）的中位数，少于 14 个为 nil。与 `RobustBaseline` 的趋势同一定义（它的实现不公开，这里照规则写，
-    /// `SeriesBandTests` 对拍引擎的皮温 z）。
+    /// `MetricSeriesTests.skinTrendMatchesEngine` 对拍引擎的皮温趋势）。
     public static func skinTempTrend(rows: [FeatureRow], at t: Int) -> Double? {
         typealias B = EngineParameters.Baseline
         guard rows.indices.contains(t) else { return nil }
@@ -81,7 +81,7 @@ public enum BandCalculator {
         return DeterministicStats.median(values)
     }
 
-    /// 没有急性基线的夜间量（SpO₂，T11 的辅助通道之前）：`rows[t−21...t−7]` 里基线可用的值 ≥ 10 个 → 中位 ± 2 × MAD（MAD 为 0 → nil）。
+    /// 不在急性通道里的夜间量（SpO₂）：`rows[t−21...t−7]` 里基线可用的值 ≥ 10 个 → 中位 ± 2 × MAD（MAD 为 0 → nil）。
     public static func laggedTypicalRange(nights: [SeriesInputs.Night], value: (FeatureRow) -> Double?) -> [ClosedRange<Double>?] {
         typealias B = EngineParameters.Baseline
         let rows = nights.map(\.row)

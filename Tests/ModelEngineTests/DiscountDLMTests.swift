@@ -8,11 +8,6 @@ struct DiscountDLMTests {
 
     // MARK: - 辅助
 
-    /// 全局约束：浮点断言用 abs(a − b) <= tolerance，容差在每条断言旁写明。
-    private func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
-        abs(a - b) <= tolerance
-    }
-
     /// 生产超参数（规格 5.1，经 Task 1 的 `EngineParameters.FeatureModel`）：观测方差折扣 0.98，ν = 4，裁剪 ±3。
     private func makeSpec(_ blocks: [StateBlock],
                           varianceDiscount: Double = EngineParameters.FeatureModel.varianceDiscount,
