@@ -15,7 +15,7 @@ struct TrialStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ChromeMetrics.sectionSpacing) {
             OnboardingHeader(title: titleKey, lead: leadKey)
-            offerDetails
+            OfferDetails(offer: model.paywall.offer)
             actions
             IncludedFeatureList()
         }
@@ -43,22 +43,6 @@ struct TrialStep: View {
         offersTrial ? "paywall.subtitle.trial" : "paywall.subtitle.unlock"
     }
 
-    /// 有试用项时是条款（紧贴在试用按钮之上）；试用用过时是一次性价格说明。都只用 App Store 给的价格。
-    @ViewBuilder
-    private var offerDetails: some View {
-        if let offer = model.paywall.offer {
-            if offer.trial != nil {
-                TrialTermsView(offer: offer)
-            } else {
-                Text("paywall.unlockOnce \(offer.unlock.displayPrice)")
-                    .font(.subheadline)
-                    .foregroundStyle(ChromeColors.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier(AccessibilityID.Paywall.price)
-            }
-        }
-    }
-
     @ViewBuilder
     private var actions: some View {
         VStack(spacing: ChromeMetrics.itemSpacing) {
@@ -76,7 +60,7 @@ struct TrialStep: View {
                 Button {
                     Task { await model.paywall.load() }
                 } label: {
-                    actionLabel(Text("common.retry"), working: false)
+                    ActionButtonLabel(title: Text("common.retry"), working: false)
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(model.isBusy)
@@ -91,7 +75,7 @@ struct TrialStep: View {
                 Button {
                     Task { await model.restore() }
                 } label: {
-                    actionLabel(Text("paywall.action.restore"), working: model.paywall.phase == .working(nil))
+                    ActionButtonLabel(title: Text("paywall.action.restore"), working: model.paywall.phase == .working(nil))
                 }
                 .buttonStyle(.borderless)
                 .disabled(model.isBusy)
@@ -99,7 +83,7 @@ struct TrialStep: View {
                 Button {
                     model.notNow()
                 } label: {
-                    actionLabel(Text("common.notNow"), working: false)
+                    ActionButtonLabel(title: Text("common.notNow"), working: false)
                 }
                 .buttonStyle(.borderless)
                 .disabled(model.isBusy)
@@ -115,7 +99,7 @@ struct TrialStep: View {
             Button {
                 Task { await model.startTrial() }
             } label: {
-                actionLabel(Text("paywall.action.startTrial"), working: working == .trial)
+                ActionButtonLabel(title: Text("paywall.action.startTrial"), working: working == .trial)
             }
             .buttonStyle(.glassProminent)
             .disabled(model.isBusy)
@@ -124,23 +108,12 @@ struct TrialStep: View {
             Button {
                 Task { await model.unlock() }
             } label: {
-                actionLabel(Text("paywall.action.unlockFor \(offer.unlock.displayPrice)"), working: working == .unlock)
+                ActionButtonLabel(title: Text("paywall.action.unlockFor \(offer.unlock.displayPrice)"), working: working == .unlock)
             }
             .buttonStyle(.glassProminent)
             .disabled(model.isBusy)
             .accessibilityIdentifier(AccessibilityID.Paywall.unlockButton)
         }
-    }
-
-    /// 按钮的字（可两行）；进行中的那一个前面转圈。
-    private func actionLabel(_ title: Text, working: Bool) -> some View {
-        HStack(spacing: ChromeMetrics.itemSpacing / 2) {
-            if working {
-                ProgressView()
-            }
-            title
-        }
-        .frame(maxWidth: .infinity, minHeight: ChromeMetrics.minimumHitTarget)
     }
 
     // MARK: - 失败提示

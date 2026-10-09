@@ -21,14 +21,14 @@ import VitalsCore
 /// - 其它 HealthKit 读不到不让刷新失败——步数 nil 让小人线稿（规格 10.6 线稿态表第三行），并落 `degraded` 事件。
 /// - 库里还没有任何结算（新装第一天、只戴 Apple Watch 还没打过分、WHOOP 未连接、审核员）也画（阶段 7 车道 I T36）：位置与姿态照常来自
 ///   Apple 白天数据，位置用参照阶梯（35 岁男的近似，第一份结算后换成本人的），事实位是「还不知道」的线稿（坡面虚线、小人线稿、体型锁、没有档位与年龄行，
-///   天空看库里有没有今晨主睡眠）；快照与事件挂 `AppCoreConstants.Scene.unsettledCycleID`。不再抛 `AppCoreError.noSettlement`。
+///   天空看库里有没有今晨主睡眠）；快照与事件挂 `AppCoreConstants.Scene.unsettledCycleID`。
 /// - 场景路径的 `degraded` 事件（HealthKit 读不到、HR_base 不可得、reload 超预算）每个键每个当地日只落一行
 ///  （`SceneDegradationLedger`），其余只记日志：条件持续时每次刷新都会成立，逐次落行会让 `degraded` 表每天多几十行。
 /// - 精神预报的参数（阶段 4 Task 11）：每次刷新从注入的 `forecastParameters` 读一次个人参数（组合根读 App Group 里校准后的
-///   `ForecastCalibrationState`），天气时刻表与 E(t) 都用它；没注入时是规格初值，与 SceneEngine 3.1.0 逐位相同。
+///   `ForecastCalibrationState`），天气时刻表与 E(t) 都用它；没注入时用规格初值。
 /// - 字幕行上的动作（阶段 4b Task 16 规则 D）：每次写快照调一次注入的 `actionLines(now)`（组合根接 `ActionLineReader`）：
 ///   `base.subtitle` = 系统状态句优先、否则此刻的动作行；`eveningSubtitle`（20:00 晚间条目起）= 有系统状态句时 nil（沿用基准），
-///   否则动作的晚间行（"" = 20:00 清空）。没注入时字幕与 SceneEngine 3.2.0 逐位相同、`eveningSubtitle` 恒 nil。
+///   否则动作的晚间行（"" = 20:00 清空）。没注入时字幕只有系统状态句、`eveningSubtitle` 恒 nil。
 /// - 数据删除的写入栅栏（阶段 5 收尾，R-P5-B16，`ErasureWriteFence`）：每个会写的入口在读任何东西之前取票，场景快照与 HR_base 缓存
 ///   只在票还有效时写——读过删除之前的库、删除开始之后才写的那一次丢掉（抛 `AppCoreError.erasureFenced`，不 reload）。专注会话的写入
 ///   不经代际闸，删除的排空等不到它们，靠这一道。没注入时的栅栏没人推进，恒放行。
@@ -44,7 +44,7 @@ public actor SceneService {
     private let protectedDataAvailable: @Sendable () async -> Bool
     /// 精神预报的个人参数（类型注释）；每次刷新读一次。
     private let forecastParameters: @Sendable () -> ForecastParameters
-    /// 字幕行上的动作（类型注释）；nil = 没有动作引擎（测试、旧组合）。
+    /// 字幕行上的动作（类型注释）；nil = 没有动作引擎（测试用）。
     private let actionLines: (@Sendable (Date) async -> ActionLines)?
     private let now: @Sendable () -> Date
     private let calendar: Calendar
@@ -64,7 +64,7 @@ public actor SceneService {
     /// - `forecastParameters`：精神预报的个人参数（阶段 4 Task 11）。生产由组合根传「读 App Group 里的 `ForecastCalibrationState`」；
     ///   默认规格初值。
     /// - `actionLines`：此刻的动作行与 20:00 起的行（阶段 4b Task 16）。生产由组合根传 `ActionLineReader.lines(at:)`；缺省 nil，
-    ///   nil 时字幕与快照与 SceneEngine 3.2.0 逐位相同（`eveningSubtitle` 恒 nil）。
+    ///   nil 时字幕只有系统状态句（`eveningSubtitle` 恒 nil）。
     /// - `writeFence`：数据删除的写入栅栏（类型注释）；生产由组合根与数据删除服务共用一个。缺省一个没人推进的（恒放行）。
     /// - `language`：快照里的字的语言（没有缺省值：漏传是编译错误）。
     public init(
@@ -406,7 +406,7 @@ public actor SceneService {
         )
     }
 
-    /// 一次刷新的「底」：睡眠、新鲜度、事实位、报告、阶梯、今晨主睡眠。有结算按结算（与 T36 之前逐位相同）；没有结算（T36）时
+    /// 一次刷新的「底」：睡眠、新鲜度、事实位、报告、阶梯、今晨主睡眠。有结算按结算；没有结算（T36）时
     /// 睡眠照读、今晨主睡眠取库里最新的已结束主睡眠（起床超过一个清醒日的不算）、事实位是「还不知道」的线稿、阶梯是参照阶梯、
     /// 新鲜度按陈旧（没有可信的当日值）、没有报告。
     private func sceneBasis(settlement: DailySettlementSnapshot?, at now: Date) async throws -> (

@@ -13,7 +13,7 @@ import Foundation
 struct ToggleFocusIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Start or End Focus"
     static let description = IntentDescription("The focus button on the Home Screen widget: starts a session when none is running, and ends it otherwise.")
-    /// 只给组件按钮用；快捷指令里的「开始读书专注 / 开始运动专注 / 结束专注」是 Task 15 的三条 App Shortcut。
+    /// 只给组件按钮用；快捷指令里的「开始读书专注 / 开始运动专注 / 结束专注」是 `LongroadShortcuts` 的三条 App Shortcut。
     static let isDiscoverable = false
 
     @Parameter(title: "Button Shows End", default: false)

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 设置 › Scene & Focus（阶段 6 第 3.4 节；规格 10.2、10.5、9.2）：身体年龄（R-P7-33，关掉时不出隐藏年龄行）、隐藏年龄行、专注结束时自评、走动节奏表 ▸；个人实验开关单独一节
 ///（`experimentEnabled`，裁定 R-P6-21：数据不离开手机、是本人的 n = 1 自我实验工具；透明度靠这里的开关与脚注、方法页的实验一节，
-/// 「Learn More」推到方法页）。三个开关经 `SceneFocusSettingsModel` 各写对应的偏好。
+/// 「Learn More」推到方法页）。四个开关经 `SceneFocusSettingsModel` 各写对应的偏好。
 struct SceneFocusSection: View {
     @State private var model: SceneFocusSettingsModel
     let onLearnMore: () -> Void

@@ -4,12 +4,13 @@ import os
 import Storage
 import VitalsCore
 
-/// 用户一键标「身体不适」（阶段 7 Task 15，裁定 R-P7-25；计划 T15 的 AppCore 一节）。没有视图：入口将来调 `begin` / `end` / `remove`。
+/// 用户一键标「身体不适」（阶段 7 Task 15，裁定 R-P7-25；计划 T15 的 AppCore 一节）。入口：场景屏底部「我的感觉」（`CheckInPort`，
+/// 2026-10-08 起）调 `begin` / `end` / `remove`。
 ///
 /// 每次改动落一条 `userStateTag` 事件（`UserStateTagChange`：开始、结束落 `upsert` 带整条标签，删除落 `remove`），当前的标签按事件顺序折叠
 ///（`UserStateTagLedger`，与 `EngineService` 读的是同一份）。记录时刻严格晚于库里上一条这种事件（同一秒里的两次改动也按先后折叠）。
 /// 引擎下一次运行读到变化：改到已处理过的夜就从更早的检查点续跑（`EngineService` 类型注释「时钟拨动与身体不适」）。`onChange` 给了就在
-/// 每次落库之后调一次（组合根接「重跑引擎」；没接时等下一次结算）。
+/// 每次落库之后调一次（组合根经 `UserStateTagChangeRelay` 接 `TriggerHub.userStateTagsChanged`，经代际闸让引擎续跑）。
 ///
 /// 日子是当地日零点（注入的日历，标的那一刻所在时区）；进行中的标签最多算 14 天（`UserStateTag.maximumOpenDays`，防忘关）。
 /// 导入 journal 里的「生病」不经这里（`UserStateTagSources.importedJournal`，读的时候从 journal 表推出）。

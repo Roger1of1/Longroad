@@ -153,12 +153,6 @@ public final class ProfileSettingsModel {
         return write { $0 = HardwareChangeDay.adding(day, to: $0, calendar: calendar) }
     }
 
-    /// 删一个换设备日（列表左滑）。
-    @discardableResult
-    public func removeHardwareChange(_ day: HardwareChangeDay) -> Bool {
-        write { $0 = HardwareChangeDay.removing(day, from: $0, calendar: calendar) }
-    }
-
     /// 列表的删除动作（`onDelete` 的下标对应 `hardwareChangeDays`）：一次删完、写一次。
     @discardableResult
     public func removeHardwareChanges(at offsets: IndexSet) -> Bool {

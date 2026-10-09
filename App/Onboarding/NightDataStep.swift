@@ -29,25 +29,13 @@ struct NightDataStep: View {
             Text("onboarding.night.appleWatch.title")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            point("onboarding.night.appleWatch.wear", systemImage: "applewatch")
-            point("onboarding.night.appleWatch.sleepFocus", systemImage: "bed.double")
-            point("onboarding.night.appleWatch.missing", systemImage: "moon.zzz")
+            PointLabel("onboarding.night.appleWatch.wear", systemImage: "applewatch")
+            PointLabel("onboarding.night.appleWatch.sleepFocus", systemImage: "bed.double")
+            PointLabel("onboarding.night.appleWatch.missing", systemImage: "moon.zzz")
             FootnoteText("onboarding.night.appleWatch.footer")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Onboarding.appleWatchExplainer)
-    }
-
-    /// 说明里的一条：符号只作点缀（读屏只读字）。
-    private func point(_ key: LocalizedStringKey, systemImage: String) -> some View {
-        Label {
-            Text(key)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: systemImage)
-                .foregroundStyle(ChromeColors.secondaryText)
-                .accessibilityHidden(true)
-        }
     }
 }

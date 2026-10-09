@@ -3,8 +3,6 @@ import Observation
 
 /// Apple 健康授权视图（`HealthAccessView`，引导的健康一步与设置的 Apple 健康一节共用）的模型（阶段 6 Task 5）。
 ///
-/// Task 1 建壳（冻结的视图桩 `HealthAccessView(model:)` 要它；裁定 R-P6-25），本任务在同一文件里补全，`init(port:)` 不变。
-///
 /// HealthKit 不告诉 app 读权限被准还是被拒，只能知道「请求过没有」（`requested`）；nil = 设备不支持健康数据。「Allow Access」→
 /// `requestHealthAccess()`（一张授权页 + 补齐依赖 HealthKit 的一半），之后重读请求状态。请求进行中重复点按不再调用端口。
 @Observable @MainActor

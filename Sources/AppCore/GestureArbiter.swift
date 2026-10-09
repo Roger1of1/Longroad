@@ -11,8 +11,8 @@ import Foundation
 ///
 /// - 取消窗 = `FocusConstants.sitDownCancelWindow`（1.5 s，规格 10.5「小人走向岩台坐下需 1.5 秒，其间再点一下即取消」）。
 ///   窗内任何一次点击（含双击）都只取消：用户此刻的意图是「不要开始」，不把第二下读成别的动作。
-/// - 窗已过而调用方还没把待开始落成会话（`shouldCommitPendingStart` 为真）：这次点击按「无待开始」处理——
-///   调用方先提交开始，会话随后生效；点击不会意外取消一个已该开始的会话。
+/// - 窗已过而调用方还没把待开始落成会话：这次点击按「无待开始」处理——开始由调用方的计时器在窗尾提交（`SceneScreenModel`），
+///   点击不会意外取消一个已该开始的会话。
 /// - 会话中双击不开第二场（`FocusSessionService.start` 也会拒绝），给 `.none`，不打断正在读的人。
 /// - 会话中单击小人仍出年龄行：年龄行与会话无关，结束会话只认「单击场景」（规格 10.6 原文）。
 public enum GestureArbiter {
@@ -40,12 +40,6 @@ public enum GestureArbiter {
         case .single: return onFigure ? .showAgeLine : .startReading
         case .double: return .startExercise
         }
-    }
-
-    /// 待开始的读书是否该落成会话了：取消窗（左闭右开 [开始点击, +1.5 s)）已过。
-    public static func shouldCommitPendingStart(pendingStartAt: Date?, now: Date) -> Bool {
-        guard let pendingStartAt else { return false }
-        return !isWithinCancelWindow(pendingStartAt: pendingStartAt, now: now)
     }
 
     /// 窗内：`0 ≤ now − pendingStartAt < 1.5 s`。时钟回拨（now 早于点击）按窗内算，宁可多给一次取消的机会。

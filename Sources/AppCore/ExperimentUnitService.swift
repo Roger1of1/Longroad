@@ -24,8 +24,8 @@ import VitalsCore
 ///   读段一分钟没读（有效 0）的单元没有心率可补，当即定稿；心率覆盖 ≥ 60% 且抬升可得的当即定稿；其余留给迟到补填。
 ///   HealthKit 读不到（锁屏等）时心率与步数都留空，同样留给补填。
 /// - **提示**（阶段 7 Task 8，裁定 R-P7-9）：计划器在每个后面有走动段的读段上写好提示决定（`PromptDecision`，与臂独立的提示流）；
-///   单元入库后另落一条 `segmentPrompt` 事件（detail = 本场的提示决定，同一会话只落一次）。`promptPlan(sessionID:)` 给通知与
-///   Live Activity 的一键自评入口读（阶段 6 裁定 R-P6-11 的三个入口）。
+///   单元入库后另落一条 `segmentPrompt` 事件（detail = 本场的提示决定，同一会话只落一次）。走动通知带不带一键自评由会话服务
+///   按本场计划的单元算（`NotificationPlan.promptedReadings`）。
 /// - **自评**：会话结束的一次点击按 `RatingAttribution` 归到读段（`.sessionEnd`）；`segmentRated` 接走动段的一键自评
 ///   （`.segmentPrompt`：走动通知的五个动作、app 内的自评条、Live Activity 的按钮）。都是首击为准，不覆盖已有自评；写下时一并记这一击
 ///   是不是对提示的窗内应答（`ExperimentUnit.recordRating` → `promptAnswered`）。分段自评落定时另落一条精神预报标签（阶段 4 Task 11，
@@ -166,7 +166,7 @@ public actor ExperimentUnitService: ExperimentPlanning {
         }
     }
 
-    /// 本场各读段的提示决定（阶段 7 Task 8；读段序号升序）：通知与 Live Activity 据它决定是否带一键自评（阶段 6 裁定 R-P6-11 的入口读这个口）。
+    /// 本场各读段的提示决定（阶段 7 Task 8；读段序号升序；测试核对它与走动通知一一对应）。
     /// 没有提示决定的读段（后面没有发通知的走动段）不列；会话没有单元（运动会话、写库失败退回表节奏）为空。
     public func promptPlan(sessionID: UUID) async -> [PromptDecision] {
         await exclusively {

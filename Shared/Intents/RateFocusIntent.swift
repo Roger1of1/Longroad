@@ -6,7 +6,7 @@ import Foundation
 /// 与 `ToggleFocusIntent` 同一做法：`LiveActivityIntent` 在主 app 进程执行（自评要写事件与会话行），源文件编进两个 target，
 /// 执行体只在 app target 编译（`LONGROAD_APP`）。**一次性控件**：ActivityKit `end` 之后内容不能再变（Task 12 裁定），
 /// 点过之后按钮仍在，状态机以首击为准、之后的点击忽略（`FocusSessionMachine` 的 `.rate`）。
-/// Task 15 的 app 内弹层也用这个 intent 的同一个执行体。
+/// app 内的结束弹层不经这个 intent（`SceneScreenModel.rate` → `FocusPort.rateSession`），两条路落到会话服务同一个 `rate`（首击为准）。
 struct RateFocusIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Rate Focus Session"
     static let description = IntentDescription("A one-time rating after a session, from dragging to full of energy.")

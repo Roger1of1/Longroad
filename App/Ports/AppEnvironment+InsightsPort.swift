@@ -49,11 +49,6 @@ extension AppEnvironment: InsightsPort {
     func exportWellness(audience: ExportAudience, days: ClosedRange<LocalDay>, passphrase: String) async throws -> URL {
         guard let insights = insightsSlot.current else { throw InsightsUnavailable() }
         let data = try await insights.encryptedExport(audience: audience, days: days, passphrase: passphrase)
-        let stamp = now().formatted(.iso8601.year().month().day().dateSeparator(.omitted))
-        let name = AppCoreConstants.DataRights.exportFilePrefix + "Wellness-" + audience.rawValue + "-" + stamp + "."
-            + AppCoreConstants.DataRights.exportFileExtension
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        try data.write(to: url, options: [.atomic, .completeFileProtection])
-        return url
+        return try writeExportFile(data, nameInfix: "Wellness-" + audience.rawValue + "-")
     }
 }

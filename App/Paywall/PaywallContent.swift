@@ -23,7 +23,7 @@ struct PaywallContent: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: ChromeMetrics.sectionSpacing) {
                     header
-                    offerDetails
+                    OfferDetails(offer: model.offer)
                     actions
                     IncludedFeatureList()
                 }
@@ -72,22 +72,6 @@ struct PaywallContent: View {
         model.offer?.trial == nil ? "paywall.subtitle.unlock" : "paywall.subtitle.trial"
     }
 
-    /// 给试用时是条款（在试用按钮之上）；试用用过之后是解锁按钮上方的一次性价格说明。都只用 App Store 给的价格。
-    @ViewBuilder
-    private var offerDetails: some View {
-        if let offer = model.offer {
-            if offer.trial != nil {
-                TrialTermsView(offer: offer)
-            } else {
-                Text("paywall.unlockOnce \(offer.unlock.displayPrice)")
-                    .font(.subheadline)
-                    .foregroundStyle(ChromeColors.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier(AccessibilityID.Paywall.price)
-            }
-        }
-    }
-
     @ViewBuilder
     private var actions: some View {
         VStack(spacing: ChromeMetrics.itemSpacing) {
@@ -105,7 +89,7 @@ struct PaywallContent: View {
                 Button {
                     Task { await model.load() }
                 } label: {
-                    actionLabel(Text("common.retry"), working: false)
+                    ActionButtonLabel(title: Text("common.retry"), working: false)
                 }
                 .buttonStyle(.glassProminent)
                 .accessibilityIdentifier(AccessibilityID.Paywall.retryButton)
@@ -117,7 +101,7 @@ struct PaywallContent: View {
                 Button {
                     dismiss()
                 } label: {
-                    actionLabel(Text("common.done"), working: false)
+                    ActionButtonLabel(title: Text("common.done"), working: false)
                 }
                 .buttonStyle(.glassProminent)
             }
@@ -139,14 +123,14 @@ struct PaywallContent: View {
             Button {
                 Task { await model.startTrial() }
             } label: {
-                actionLabel(Text("paywall.action.startTrial"), working: working == .trial)
+                ActionButtonLabel(title: Text("paywall.action.startTrial"), working: working == .trial)
             }
             .buttonStyle(.glassProminent)
             .accessibilityIdentifier(AccessibilityID.Paywall.trialButton)
             Button {
                 Task { await model.unlock() }
             } label: {
-                actionLabel(Text("paywall.action.unlockFor \(offer.unlock.displayPrice)"), working: working == .unlock)
+                ActionButtonLabel(title: Text("paywall.action.unlockFor \(offer.unlock.displayPrice)"), working: working == .unlock)
             }
             .buttonStyle(.glass)
             .accessibilityIdentifier(AccessibilityID.Paywall.unlockButton)
@@ -154,7 +138,7 @@ struct PaywallContent: View {
             Button {
                 Task { await model.unlock() }
             } label: {
-                actionLabel(Text("paywall.action.unlockFor \(offer.unlock.displayPrice)"), working: working == .unlock)
+                ActionButtonLabel(title: Text("paywall.action.unlockFor \(offer.unlock.displayPrice)"), working: working == .unlock)
             }
             .buttonStyle(.glassProminent)
             .accessibilityIdentifier(AccessibilityID.Paywall.unlockButton)
@@ -165,21 +149,10 @@ struct PaywallContent: View {
         Button {
             Task { await model.restore() }
         } label: {
-            actionLabel(Text("paywall.action.restore"), working: model.phase == .working(nil))
+            ActionButtonLabel(title: Text("paywall.action.restore"), working: model.phase == .working(nil))
         }
         .buttonStyle(.borderless)
         .accessibilityIdentifier(AccessibilityID.Paywall.restoreButton)
-    }
-
-    /// 按钮的字（可两行）；进行中的那一个前面转圈。
-    private func actionLabel(_ title: Text, working: Bool) -> some View {
-        HStack(spacing: ChromeMetrics.itemSpacing / 2) {
-            if working {
-                ProgressView()
-            }
-            title
-        }
-        .frame(maxWidth: .infinity, minHeight: ChromeMetrics.minimumHitTarget)
     }
 
     /// alert 的标题（只在有失败时显示）。

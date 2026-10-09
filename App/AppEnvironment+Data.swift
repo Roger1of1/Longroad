@@ -12,8 +12,14 @@ extension AppEnvironment {
     func exportEncryptedBackup(passphrase: String) async throws -> URL {
         let envelope = try await store.exportEnvelope(appState: AppStateBackup.capture(from: defaults))
         let data = try await Self.encrypt(envelope, passphrase: passphrase)
+        return try writeExportFile(data)
+    }
+
+    /// 导出文件写进临时目录，返回位置交给分享面板。文件名 = 前缀 + `nameInfix` + 当地日期 + 后缀：加密备份与健康导出同一套前后缀，
+    /// 删除全部数据时一并删掉（`DataErasureService` 按前后缀认）。
+    func writeExportFile(_ data: Data, nameInfix: String = "") throws -> URL {
         let stamp = now().formatted(.iso8601.year().month().day().dateSeparator(.omitted))
-        let name = AppCoreConstants.DataRights.exportFilePrefix + stamp + "." + AppCoreConstants.DataRights.exportFileExtension
+        let name = AppCoreConstants.DataRights.exportFilePrefix + nameInfix + stamp + "." + AppCoreConstants.DataRights.exportFileExtension
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try data.write(to: url, options: [.atomic, .completeFileProtection])
         return url

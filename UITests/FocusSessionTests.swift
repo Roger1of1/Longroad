@@ -30,14 +30,7 @@ final class FocusSessionTests: XCTestCase {
         let fourth = AppLaunch.element(AccessibilityID.Focus.ratingFace(4), in: app)
         XCTAssertTrue(fourth.waitForExistence(timeout: AppLaunch.timeout))
         fourth.tap()
-        XCTAssertTrue(waitForDisappearance(of: sheet), "点一个小人即收起")
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "点一个小人即收起")
         XCTAssertFalse(panel.exists, "会话已结束：会话面板不在")
-    }
-
-    /// 元素消失（等到超时为止）。
-    @MainActor
-    private func waitForDisappearance(of element: XCUIElement) -> Bool {
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        return XCTWaiter().wait(for: [gone], timeout: AppLaunch.timeout) == .completed
     }
 }

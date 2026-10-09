@@ -49,6 +49,8 @@ import VitalsCore
 /// - `"notification.bloodPressurePrompted"`（`BloodPressurePromptMarker`，2026-10-08）：已提示过「建议测血压」的那次 Apple Watch 血压提示；
 ///   通知送达的是旧设备，新设备上对同一次事件至多再提一次，无害。
 /// - `"app.ratingPromptDismissals"`：收尾弹层 15 分钟保留期内的「已关掉」记忆。
+/// - `"insights.historyCheckedVersions"`（`AppCoreConstants.Reports.historyCheckedDefaultsKey`）：「查过历史报告的版本」记号；
+///   导入时 `BackupImport` 把它清掉，下次补齐按导入的库再查一次。
 /// - `"weeklyJobs.lastWeek.<作业>"`：周任务运行器的调度记号；作业自身按状态幂等（生命周期的 `lastAnalyzedWeek`、校准的
 ///   `lastRunAt`），不带只会让作业在下一次结算后重新判一次到期。写回了对应状态时反而要**清掉**本地的记号（见「写回」）。
 /// - `"scene.reloadBudget"`、`"scene.heartRateBaseline"`、`"scene.activityRecognition"`、`"scene.degradationLedger"`、

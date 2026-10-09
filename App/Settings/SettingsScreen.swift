@@ -6,9 +6,9 @@ import SwiftUI
 /// 设置根（阶段 6 第 3.4 节；从场景左上进入，`NavigationStack` 分页）：购买、连接（夜间数据、跨源提示、WHOOP ▸、Apple 健康）、
 /// 档案 ▸、画面与专注、通知、数据 ▸、关于。节的集合与顺序不看权益（`SettingsSection.sections(for:)`；裁定 R-P6-9：锁定时整个设置照常可用）。
 ///
-/// 阶段 6 Task 6 重建根与连接、档案两块；Task 7 重建画面与专注（`SceneFocusSection`、节奏表 ▸）、通知（`NotificationSettingsSection`、
-/// Alert Layers ▸）、关于（`AboutSection`：方法 ▸、语言、隐私政策 ▸、版本）；Task 8 重建数据页（`DataPage`：加密导出与导入、
-/// WHOOP journal、运行报告先预览后分享、删除全部数据）。断开并删除 WHOOP 数据只在 WHOOP 页（`WhoopDisconnectDialog`），数据页不重复。
+/// 画面与专注（`SceneFocusSection`、节奏表 ▸）、通知（`NotificationSettingsSection`、Alert Layers ▸）、关于（`AboutSection`：方法 ▸、
+/// 语言、隐私政策 ▸、版本）、数据页（`DataPage`：加密导出与导入、WHOOP journal、运行报告先预览后分享、删除全部数据）。
+/// 断开并删除 WHOOP 数据只在 WHOOP 页（`WhoopDisconnectDialog`），数据页不重复。
 ///
 /// 无参：从环境取组合根（弹出它的场景屏继承 `AppRootView` 的注入）；子页的模型由这里构造、子页用 `@State(initialValue:)` 持有。
 /// DEBUG 的 `-DVScreen hardwareChanges` / `alertLayers` / `diagnostics` 等直达子页（`SettingsRoute.initialPath`）。
@@ -19,7 +19,7 @@ struct SettingsScreen: View {
     @State private var crossSource: CrossSourceRHRStatus?
 
     /// `route`：打开就推到这一页（场景屏「需要本人处理」的胶囊：连接 / 重连 WHOOP → WHOOP 页，档案 → 档案页）；nil = 设置首页
-    ///（DEBUG 的 `-DVScreen` 直达照旧）。缺省 nil，无参的 `SettingsScreen()` 不变。
+    ///（DEBUG 的 `-DVScreen` 直达照旧）。缺省 nil。
     init(route: SettingsRoute? = nil) {
         _path = State(initialValue: route.map { [$0] } ?? SettingsRoute.initialPath(for: DebugLaunchScreen.current))
     }

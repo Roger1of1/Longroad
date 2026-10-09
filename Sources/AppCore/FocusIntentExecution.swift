@@ -1,15 +1,14 @@
 import FocusSession
 import Foundation
 
-/// 专注 intent 在主 app 进程里的唯一执行入口（阶段 3 收尾：原先 app 里有两个执行器——组件按钮与 Live Activity 的
-/// `FocusIntentHandler`、三条快捷指令的 `FocusIntentRunner`——拿组合根、调会话服务是同一套，只是后者漏了冷启动准备）。
+/// 专注 intent 在主 app 进程里的唯一执行入口：组件按钮、Live Activity 与快捷指令共用一套（拿组合根、冷启动准备、调会话服务）。
 ///
 /// 谁调这里：
 /// - `ToggleFocusIntent`（组件按钮、Live Activity）→ `toggle`：**按按钮上显示的动作执行**，状态已变只刷新（`FocusToggle` 的决策表）；
 ///   reload 走不计预算的按钮路径（规格 10.6）。
 /// - `StartReadingFocusIntent` / `StartExerciseFocusIntent` / `EndFocusIntent`（快捷指令、Siri、操作按钮）→ `start` / `end`：
 ///   按种类开始、结束；reload 计预算；回一句给 Siri 的话（`FocusIntentReply`）。
-/// - `RateFocusIntent`（Live Activity 收尾状态、app 内弹层）→ `rate`。
+/// - `RateFocusIntent`（Live Activity 收尾状态）→ `rate`。
 /// - `RateSegmentIntent`（Live Activity 走动段的五个按钮，阶段 6 裁定 R-P6-11）→ `rateSegment`：按（会话号, 刚结束读段的终点）经
 ///   `SegmentRatingTarget` 解析读段序号，交实验单元服务（`segmentRated`，首击为准）。
 ///

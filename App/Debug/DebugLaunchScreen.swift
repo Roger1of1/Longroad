@@ -9,11 +9,11 @@ import SwiftUI
 /// `onboarding` 强制走引导；其余都跳过引导、不改「首启完成」标志（不写任何偏好）。`focus` / `sessionEnd` 经会话服务的公开入口
 /// 真开（并结束）一场读书会话——走的是与点按同一条路径，不是注入假数据。
 ///
-/// 阶段 6 Task 3 一次加齐（车道不再改这个文件）：跨车道视图桩直达（`paywall`、`locked`、`landing`、`segmentRating`），设置的子页
-///（`hardwareChanges`、`alertLayers`、`diagnostics`、`purchase`：场景屏弹出设置，设置页据 `current` 自己推到那一页），方法页的实验一节
-///（`experiment`）。另有 `-DVStep`（引导从某一步开始）、`-DVWhoopConnect oneTap`（预览将来的一键登录画法，R-P6-7）、
-/// `-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）。`-DVUITest` 见 `UITestScenario`。
-/// 之后加的：`checkIn`（2026-10-08，场景屏启动后直接弹出「我的感觉」，审计与巡览用）。
+/// 另可直达叠层与弹层本身（`paywall`、`locked`、`landing`、`segmentRating`）、设置的子页（`hardwareChanges`、`alertLayers`、
+/// `diagnostics`、`purchase`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、方法页的实验一节（`experiment`）与「我的感觉」
+///（`checkIn`：场景屏启动后直接弹出，审计与巡览用）。另有 `-DVStep`（引导从某一步开始）、`-DVWhoopConnect oneTap`（预览将来的一键登录
+/// 画法，R-P6-7）、`-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）、`-DVEndSheetLarge`（见 `forcesLargeEndSheet`）。
+/// `-DVUITest` 见 `UITestScenario`。
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -52,8 +52,7 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
-    /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue；`tour`、`trial` 随 Task 5 加进
-    /// `OnboardingStep` 自动认得）。
+    /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
         #if DEBUG
         UserDefaults.standard.string(forKey: "DVStep").flatMap(OnboardingStep.init(rawValue:))

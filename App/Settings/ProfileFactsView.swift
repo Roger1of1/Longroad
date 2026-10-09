@@ -4,8 +4,8 @@ import SwiftUI
 
 /// 读自健康 app 的档案事实（性别、出生年份、经期建模说明；只读）。nil = 还没读过。
 ///
-/// 跨车道视图桩（Task 1）：init 签名经地基闸冻结，Task 6 只改 body 与私有成员。设置的「You」页与引导的档案步都嵌它：
-/// 行是平铺的（`Group`），放进 `Form` 的 `Section` 是三行、放进 `VStack` 是三行竖排。三态的判定在 `ProfileFactsDisplay`
+/// 设置的「You」页与引导的档案步都嵌它：行是平铺的（`Group`），放进 `Form` 的 `Section` 是三行、放进 `VStack` 是三行竖排。
+/// 三态的判定在 `ProfileFactsDisplay`
 ///（还没读过不能说成没填——那会让人去健康 app 找一个其实已经填了的项）。
 struct ProfileFactsView: View {
     let facts: HealthProfileFacts?

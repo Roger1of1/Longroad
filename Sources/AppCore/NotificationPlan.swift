@@ -4,7 +4,7 @@ import Foundation
 import VitalsCore
 
 /// 会话的「起身走走」通知计划（规格 10.5「按转换时刻预约本地通知，时间敏感级别；一次会话 ≤ 8 条」）：
-/// 每个走动段起点一条，按时间序取前 8（与 `FocusSessionMachine.transitionTimes` 同一组时刻）；运动会话没有。文案是占位（Task 15 定）。
+/// 每个走动段起点一条，按时间序取前 8（与 `FocusSessionMachine.transitionTimes` 同一组时刻）；运动会话没有。
 ///
 /// 正文「走 N 分钟」的 N 是**该走动段自己的**分钟数（阶段 4 Task 8）：实验会话每对节奏可以不同（规格 9.2），不能再用会话的
 /// 第一对节奏；被 3 小时兜底截短的末段按截短后的长度（那一刻真正要走的）。段长是整分钟（预排边界都在「起点 + 整分钟」上）。
@@ -14,7 +14,7 @@ import VitalsCore
 public enum NotificationPlan {
 
     /// 文案按 `language`（阶段 5 copy-en；会话服务构造时收的语言）。`promptedReadings`：提示决定抽中的读段序号（会话服务从本场计划的
-    /// 单元取）；缺省为空 = 没有一键自评（没有实验通路的会话服务与 3.1.0 逐位相同）。
+    /// 单元取）；缺省为空 = 没有一键自评（没有实验通路的会话服务）。
     public static func requests(
         for state: FocusSessionState, language: CopyLanguage, promptedReadings: Set<Int> = []
     ) -> [NotificationRequestSpec] {

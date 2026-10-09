@@ -12,26 +12,14 @@ struct HealthRationaleList: View {
             Text("onboarding.health.reasons.title")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            reason("onboarding.health.reason.heart", systemImage: "heart")
-            reason("onboarding.health.reason.movement", systemImage: "figure.walk")
-            reason("onboarding.health.reason.workouts", systemImage: "figure.run")
-            reason("onboarding.health.reason.sleep", systemImage: "bed.double")
-            reason("onboarding.health.reason.profile", systemImage: "person.text.rectangle")
+            PointLabel("onboarding.health.reason.heart", systemImage: "heart")
+            PointLabel("onboarding.health.reason.movement", systemImage: "figure.walk")
+            PointLabel("onboarding.health.reason.workouts", systemImage: "figure.run")
+            PointLabel("onboarding.health.reason.sleep", systemImage: "bed.double")
+            PointLabel("onboarding.health.reason.profile", systemImage: "person.text.rectangle")
             if includesAppleWatchNights {
-                reason("onboarding.health.reason.appleWatchNights", systemImage: "applewatch")
+                PointLabel("onboarding.health.reason.appleWatchNights", systemImage: "applewatch")
             }
-        }
-    }
-
-    /// 一条理由：符号只作点缀（读屏只读字）。
-    private func reason(_ key: LocalizedStringKey, systemImage: String) -> some View {
-        Label {
-            Text(key)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: systemImage)
-                .foregroundStyle(ChromeColors.secondaryText)
-                .accessibilityHidden(true)
         }
     }
 }

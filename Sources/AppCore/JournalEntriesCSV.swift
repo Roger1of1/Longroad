@@ -2,7 +2,7 @@ import Foundation
 import Storage
 import VitalsCore
 
-/// WHOOP 数据导出里 `journal_entries.csv` 的解析（规格 11.7：设置页的可选入口，事后标签；阶段 3 只做入口 + 解析）。纯函数。
+/// WHOOP 数据导出里 `journal_entries.csv` 的解析（规格 11.7：设置页的可选入口，事后标签）。纯函数。
 ///
 /// **列头未经实机核实**：用的是规格 11.7 记下的社区常见列头（Cycle start time / Cycle end time / Cycle timezone /
 /// Question text / Answered yes / Notes），`docs/field-validation.md` 第 7 项核实后只改 `Column` 与时间格式。

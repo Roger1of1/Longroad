@@ -2,8 +2,6 @@ import Foundation
 
 extension AppCoreConstants {
 
-    // 肢体动画的关键帧相位（原 `Animation`）在阶段 6 Task 9 随时钟迁到渲染层：`SceneRenderingConstants.Animation`（裁定 R-P6-6）。
-
     // MARK: - 规格 10.6「app 屏」：底部两个入口
 
     public enum Links {
@@ -37,7 +35,7 @@ extension AppCoreConstants {
         public static let readingMinutesRange: ClosedRange<Int> = 10...90
         public static let walkingMinutesRange: ClosedRange<Int> = 1...30
         /// 裁定值，规格未给：节奏表读段步进器的步长（分钟；走动段按 1 分钟）。规格 10.5 表与实验的读段都是 5 的倍数（25 / 30 / 40 / 50），
-        /// 读段按 5 分钟调足够细，少点几下。（阶段 6 Task 7 从旧设置页的写死值移来，2026-10-07）
+        /// 读段按 5 分钟调足够细，少点几下。（2026-10-07）
         public static let readingMinutesStep = 5
         /// 设置页登记 WHOOP 换设备日期时存的当地钟点（`HardwareChangeDay`，阶段 6 裁定 R-P6-15）：当地当天 12:00——与夜锚点
         ///（`cycleStart − 12 h` 所在的当地日）同一约定，当天凌晨入睡的那一夜仍归旧设备、当晚入睡的是新设备的第一夜

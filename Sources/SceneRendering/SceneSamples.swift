@@ -1,7 +1,7 @@
 import Foundation
 import SceneEngine
 
-/// 预览与测试用的样例参数（不进生产路径）。Task 14、15 的 #Preview 也用它，免得各自拼 13 个字段。
+/// 样例参数：#Preview、测试、UI 测试夹具与引导的示例画（`TourPageView`）用，不是任何人的数据；免得各处自己拼 13 个字段。
 /// 体型与精神头逐档取 `SceneConstants.Scene` 的表，不另造数值。
 public enum SceneSamples {
 
