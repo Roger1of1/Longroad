@@ -267,6 +267,21 @@ public enum SceneInputsBuilder {
         return values.reduce(0, +) / minutes
     }
 
+    /// 按此刻步速推到习惯入睡的步数：steps_proj = min(阶梯步数上限, steps + rate × max(0, 剩余清醒分钟))——`PositionMapper.projection`
+    /// 里的同一个式子，只是不换成位置（Field Notebook 的「By bedtime ~9,100 steps」，例外 E5）；速率、剩余分钟或步数非有限时不外推
+    /// （等于 `steps`，与 `projection` 退回 `position` 同一取舍）。`PositionMapper.position(ladder:steps:)` 作用在它上面与
+    /// `PositionMapper.projection` 逐位相同（`SceneTodayDetailTests` 钉住）。
+    public static func projectedSteps(ladder: MicrolifeLadder, steps: Double, ratePerMinute: Double, minutesRemaining: Double) -> Double {
+        guard ratePerMinute.isFinite, minutesRemaining.isFinite, steps.isFinite else { return steps }
+        return Swift.min(ladder.stepCap, steps + ratePerMinute * Swift.max(0, minutesRemaining))
+    }
+
+    /// 当日天气时刻表的右端（场景刷新与 `SceneService.todayDetail(at:)` 共用）：习惯入睡在起床之后取它，否则起床 + `steadyWakeHours`。
+    public static func forecastEnd(wakeTime: Date, habitualBedtime: Date?) -> Date {
+        habitualBedtime.flatMap { $0 > wakeTime ? $0 : nil }
+            ?? wakeTime.addingTimeInterval(SceneConstants.Forecast.steadyWakeHours * 3_600)
+    }
+
     // MARK: - 私有
 
     private static func recentMainSleeps(_ sleeps: [SleepRecord], now: Date, calendar: Calendar) -> [SleepRecord] {

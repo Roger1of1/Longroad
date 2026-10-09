@@ -349,4 +349,65 @@ struct SceneScreenModelTests {
         #expect(h.model.chrome != .pendingStart)
         #expect(h.model.isSessionActive)
     }
+
+    // MARK: - 首跑与回填细线（例外 E3、A11）
+
+    /// 回填进行中、夜间历史一步：睡眠一类拉完（90 天）、其余三类还没拉到记录。
+    private static func backfillInNightHistory() -> BackfillProgress {
+        var progress = BackfillProgress(window: start.addingTimeInterval(-90 * 86_400)..<start, startedAt: start)
+        progress.sleeps.isDone = true
+        return progress
+    }
+
+    @Test("T36 的未结算快照在时照样是首跑：回填中出 fetchingHistory、读回填进度、细线按记录填（夜间一步 0.7 × 平均覆盖）")
+    func unsettledSnapshotStillShowsFirstRun() async throws {
+        let h = try Harness()
+        h.scene.snapshotResult = .success(Self.snapshot(subtitle: "Waiting on sleep data"))
+        h.scene.snapshotIsUnsettled = true
+        h.scene.progress = Self.backfillInNightHistory()
+        await h.model.load()
+
+        #expect(h.model.snapshot != nil && h.model.snapshotIsUnsettled && !h.model.hasSettledSnapshot)
+        #expect(h.scene.calls.contains("latestSceneSnapshotIsUnsettled") && h.scene.calls.contains("backfillProgress"))
+        #expect(h.model.chrome == .firstRun(.fetchingHistory))
+        let fill = try #require(h.model.backfillFill)
+        #expect(abs(fill - 0.7 * 0.25) < 1e-12, "四类里一类满窗")
+        #expect(h.model.todayLineLabel == .now)
+
+        // 回填完了、还没结算：等明早第一张，不画线。
+        var finished = Self.backfillInNightHistory()
+        finished.phase = .completed
+        h.scene.progress = finished
+        await h.model.load()
+        #expect(h.model.chrome == .firstRun(.waitingForFirstScore))
+        #expect(h.model.backfillFill == nil)
+    }
+
+    @Test("有已结算的快照：不读回填进度、不出首跑、不画线；字幕是动作行时小标 today、系统状态句时 now")
+    func settledSnapshotSkipsBackfill() async throws {
+        let h = try Harness()
+        h.scene.snapshotResult = .success(Self.snapshot(subtitle: "A 25-min walk will do"))
+        h.scene.progress = Self.backfillInNightHistory()
+        await h.model.load()
+
+        #expect(h.model.hasSettledSnapshot)
+        #expect(!h.scene.calls.contains("backfillProgress"))
+        #expect(h.model.backfillProgress == nil && h.model.backfillFill == nil)
+        #expect(h.model.chrome == .subtitle("A 25-min walk will do"))
+        #expect(h.model.todayLineLabel == .today)
+
+        h.scene.snapshotResult = .success(Self.snapshot(subtitle: "Awaiting WHOOP score"))
+        await h.model.load()
+        #expect(h.model.todayLineLabel == .now)
+    }
+
+    @Test("还没有快照：未结算为 false、照旧读回填进度（与改前一样）")
+    func noSnapshotReadsBackfill() async throws {
+        let h = try Harness()
+        h.scene.snapshotIsUnsettled = true
+        h.scene.progress = Self.backfillInNightHistory()
+        await h.model.load()
+        #expect(!h.model.snapshotIsUnsettled && !h.model.hasSettledSnapshot)
+        #expect(h.model.chrome == .firstRun(.fetchingHistory))
+    }
 }

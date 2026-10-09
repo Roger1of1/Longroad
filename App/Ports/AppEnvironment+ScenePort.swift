@@ -5,9 +5,9 @@ import Ingestion
 import os
 import SceneEngine
 
-/// 阶段 6 第 7.1 节：组合根遵守 `ScenePort`。快照、回填阶段与反馈只转发；通知落点（裁定 R-P6-12，Task 9）在这里：点开通知本身
-///（`NotificationResponseAdapter` 的默认动作）→ `receiveNotificationTap(id:)` 找到送出时的记录、按此刻的 app 语言重新渲染，存进
-/// `pendingLanding`（存储属性在 `AppEnvironment.swift`）；场景屏读到即 `consumeLanding()`。
+/// 阶段 6 第 7.1 节：组合根遵守 `ScenePort`。快照、回填进度、今天的步数细节与反馈只转发；通知落点（裁定 R-P6-12，Task 9）在这里：
+/// 点开通知本身（`NotificationResponseAdapter` 的默认动作）→ `receiveNotificationTap(id:)` 找到送出时的记录、按此刻的 app 语言重新渲染，
+/// 存进 `pendingLanding`（存储属性在 `AppEnvironment.swift`）；场景屏读到即 `consumeLanding()`。
 extension AppEnvironment: ScenePort {
 
     /// 库里最新一行场景快照，解码后返回；还没有为 nil。
@@ -16,9 +16,20 @@ extension AppEnvironment: ScenePort {
         return try SceneSnapshotCodec.decode(row.payload)
     }
 
-    /// 首次回填走到哪一步（场景屏的首跑状态，裁定 R-P6-24）；还没判定为 nil。
-    func backfillPhase() async -> BackfillProgress.Phase? {
-        await backfill.progress()?.phase
+    /// 最新一行快照挂的是不是「还没有结算」的周期号（例外 E3）；没有快照为 false。
+    func latestSceneSnapshotIsUnsettled() async throws -> Bool {
+        guard let row = try await store.latestSceneSnapshot() else { return false }
+        return row.cycleID == AppCoreConstants.Scene.unsettledCycleID
+    }
+
+    /// 首次回填的进度记录（场景屏的首跑一句与细线，裁定 R-P6-24、A11）；还没判定为 nil。
+    func backfillProgress() async -> BackfillProgress? {
+        await backfill.progress()
+    }
+
+    /// 今天的步数细节（例外 E5）：场景服务只读地重算，按组合根的时钟。
+    func todayDetail() async -> SceneTodayDetail? {
+        await scene.todayDetail(at: now())
     }
 
     func consumeLanding() {

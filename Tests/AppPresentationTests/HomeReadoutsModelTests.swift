@@ -1,0 +1,282 @@
+import AgeEngine
+import AppCore
+import Foundation
+import Ingestion
+import Insights
+import SceneEngine
+import Testing
+import VitalsCore
+@testable import AppPresentation
+
+/// 首页读数模型（例外 E6）：只读轻的、详情页按页现取、锁定时连数也不出（R-P5-B6 扩到读数）、关闭身体年龄时不读不给、
+/// 早期估计与校准门来自最新一次周更（A10）、记分卡句子按 `ForecastScorecardCopy`（D-UI-10 第 10 条）。全部经假端口，时钟与日历注入。
+@Suite("首页读数模型 HomeReadoutsModel")
+@MainActor
+struct HomeReadoutsModelTests {
+
+    /// 一套假端口 + 模型；日历 UTC，此刻 = `ReadoutFixtures.now`（2026-10-09 10:00）。
+    @MainActor
+    final class Harness {
+        let insights = FakeInsightsPort()
+        let scene = FakeScenePort()
+        let experiment = FakeExperimentStatusPort()
+        let health = FakeHealthAccessPort()
+        let settings = FakeSettingsPort()
+        let whoop = FakeWhoopConnectionPort(state: .connected)
+        let entitlement: FakeEntitlementPort
+        let model: HomeReadoutsModel
+
+        init(entitlement state: EntitlementState? = .unlocked) throws {
+            entitlement = FakeEntitlementPort(entitlement: state)
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+            model = HomeReadoutsModel(
+                insights: insights, scene: scene, experiment: experiment, health: health, settings: settings, whoop: whoop,
+                entitlement: entitlement, language: .en, calendar: calendar, now: { ReadoutFixtures.now }
+            )
+        }
+    }
+
+    private static func weekly(estimate: BaselineAgeEstimate, scoredNights: Int = 21, vo2: Int = 2, walking: Int = 1) -> AgeWeeklyEvent {
+        AgeWeeklyEvent(
+            ageEngineVersion: AgeEngine.version, weekIndex: estimate.weekIndex, estimate: estimate,
+            gate: CalibrationGateInputs(
+                vo2MaxSamples: vo2, vo2MaxSamplesTotal: vo2, scoredNights: scoredNights, sriValidWeeks: 4, walkingSpeedWeeks: walking,
+                daysSinceFirstScored: 30
+            ),
+            bodyShape: BodyShapeState()
+        )
+    }
+
+    private static func scorecard() -> ForecastScorecard {
+        ForecastScorecard(
+            evaluatedAt: ReadoutFixtures.now, sceneVersion: SceneEngine.version, labels: 48,
+            forecast: ForecastHitRate(hits: 35, total: 48), alwaysCloudy: ForecastHitRate(hits: 24, total: 48),
+            persistence: ForecastHitRate(hits: 28, total: 48), versusAlwaysCloudy: .better, versusPersistence: .indistinguishable,
+            parameters: .initial
+        )
+    }
+
+    @Test("首页只读轻的：今天（与前 60 天）的报告、身体年龄周更、记分卡、今天的步数细节；不读序列")
+    func loadReadsOnlyTheLightThings() async throws {
+        let h = try Harness()
+        let today = ReadoutFixtures.report()
+        h.insights.reports = [ReadoutFixtures.report(day: ReadoutFixtures.today.adding(days: -90), wakeDay: nil), today]
+        await h.model.load()
+
+        #expect(h.insights.calls == ["reports", "latestAgeWeekly"])
+        #expect(h.experiment.calls == ["forecastScorecard"])
+        #expect(h.scene.calls == ["todayDetail"])
+        #expect(h.model.isLoaded)
+        #expect(h.model.todayReport == today)
+        #expect(h.model.slopeSince == ReadoutFixtures.today)
+        #expect(h.model.sleptHours == today.coverage.asleepHours)
+        let slope = h.model.slope(sceneIsDashed: false, firstRun: false)
+        guard case .reading(let readout)? = slope else {
+            Issue.record("今天的报告有准备度应出读数")
+            return
+        }
+        #expect(readout.tier == .steady && readout.confidenceMarks == 3)
+    }
+
+    @Test("锁定（与未判定且预判锁定）：不调端口、读数一律为 nil；解锁之后读得到，再锁上读数立刻消失、load 清空")
+    func lockedHidesReadouts() async throws {
+        let h = try Harness(entitlement: .trialExpired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60)))
+        h.insights.reports = [ReadoutFixtures.report()]
+        h.scene.detail = SceneTodayDetail(
+            at: ReadoutFixtures.now, since: ReadoutFixtures.now, buckets: [], stepsNow: 520, stepRatePerMinute120: nil, projectedSteps: nil,
+            stepCap: 10_000, habitualBedtime: nil, forecastEnd: ReadoutFixtures.now
+        )
+        await h.model.load()
+        #expect(h.insights.calls.isEmpty && h.scene.calls.isEmpty && h.experiment.calls.isEmpty)
+        #expect(!h.model.admitsReadouts && h.model.todayReport == nil && h.model.todayDetail == nil)
+        #expect(h.model.slope(sceneIsDashed: false, firstRun: false) == nil)
+        #expect(h.model.weather(snapshot: ReadoutFixtures.snapshot(), at: ReadoutFixtures.now) == nil)
+
+        h.entitlement.entitlement = .unlocked
+        await h.model.load()
+        #expect(h.model.todayReport != nil && h.model.todayDetail?.stepsNow == 520)
+
+        h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
+        #expect(h.model.todayReport == nil && h.model.todayDetail == nil, "判定一变读数即消失，不等重读")
+        await h.model.load()
+        #expect(!h.model.isLoaded)
+
+        let pending = try Harness(entitlement: nil)
+        pending.entitlement.cached = .trialAvailable
+        await pending.model.load()
+        #expect(pending.insights.calls.isEmpty, "未判定且缓存锁定：同画面一样不出")
+        pending.entitlement.cached = .unlocked
+        await pending.model.load()
+        #expect(pending.insights.calls == ["reports", "latestAgeWeekly"], "未判定、缓存放行：同画面一样出")
+    }
+
+    @Test("关闭身体年龄：不读周更、身体年龄页不读序列、什么都不给（端口的序列不按偏好过滤，这里挡）")
+    func optedOutHidesBodyAge() async throws {
+        let h = try Harness()
+        h.settings.preferences.bodyAgeOptOut = true
+        h.insights.ageWeekly = Self.weekly(estimate: ReadoutFixtures.estimate(delta: -2.6, lower: -6.1, upper: 0.4, displayed: nil))
+        await h.model.load()
+        await h.model.loadDetail(.bodyAge)
+        #expect(!h.insights.calls.contains("latestAgeWeekly"))
+        #expect(!h.insights.calls.contains("series(bodyAge)"))
+        #expect(h.model.bodyAge == nil && h.model.calibration == nil && h.model.bodyAgeFactors.isEmpty && h.model.bodyAgeWeekIndex == nil)
+        #expect(h.model.series(.bodyAge) == nil)
+        #expect(!h.model.dataSources(for: .bodyAge).contains { $0.inputs.contains(.bloodPressure) })
+    }
+
+    @Test("校准中（A10）：报告没有身体年龄、周更在校准 → 早期估计（生日给实际年龄）、四道门、What moves it")
+    func earlyEstimateFromLatestWeekly() async throws {
+        let h = try Harness()
+        h.health.healthFacts = HealthProfileFacts(
+            sex: .male, dateOfBirth: DateComponents(year: 1986, month: 3, day: 2), menstrualCycleLengthDays: nil
+        )
+        h.insights.reports = [ReadoutFixtures.report(haze: .partial([.bodyAgeCalibrating]))]
+        h.insights.ageWeekly = Self.weekly(estimate: ReadoutFixtures.estimate(delta: -2.6, lower: -6.1, upper: 0.4, displayed: nil))
+        await h.model.load()
+
+        #expect(h.model.actualAge == 40)
+        guard case .early(let early)? = h.model.bodyAge else {
+            Issue.record("校准中应给早期估计")
+            return
+        }
+        #expect(early.figures.point == 37 && early.figures.likelyRange == 34...40 && early.confidenceMarks == 1)
+        let checklist = try #require(h.model.calibration)
+        #expect(checklist.passedCount == 2)
+        #expect(h.model.bodyAgeFactors.map(\.metric) == [.vo2Max, .sleepRHR, .sleepRegularity, .walkingSpeed])
+        #expect(h.model.bodyAgeWeekIndex == 352)
+    }
+
+    @Test("正式值：报告里的身体年龄优先；收缩压有读数时身体年龄页列血压计一行")
+    func releasedBodyAgeAndBloodPressureRow() async throws {
+        let h = try Harness()
+        let summary = BodyAgeSummary(displayDelta: -6, interval: -8.4...(-4.1), presentation: .youngerThanPeers, weekIndex: 352, lowConfidenceItems: [])
+        h.insights.reports = [ReadoutFixtures.report(bodyAge: summary)]
+        let contributions = AgeMetric.allCases.map { ReadoutFixtures.contribution($0, years: -0.5) }
+        h.insights.ageWeekly = Self.weekly(
+            estimate: ReadoutFixtures.estimate(delta: -6.2, lower: -8.4, upper: -4.1, displayed: -6, contributions: contributions),
+            scoredNights: 60, vo2: 3, walking: 6
+        )
+        await h.model.load()
+        guard case .released(let figures)? = h.model.bodyAge else {
+            Issue.record("报告有身体年龄应为正式值")
+            return
+        }
+        #expect(figures.delta == -6 && figures.presentation == .youngerThanPeers && figures.point == nil, "生日不知道：只有 Δ")
+        #expect(h.model.dataSources(for: .bodyAge).contains { $0.source == .healthApp && $0.inputs == [.bloodPressure] })
+    }
+
+    @Test("详情页按页现取：坡度要 28 夜 HRV 与睡眠心率（带的退路、SDNN 标记、昨晚睡眠心率）；天气与今天的路要入睡钟点；今天的路另重读步数")
+    func detailPagesLoadSeriesOnDemand() async throws {
+        let h = try Harness()
+        let report = ReadoutFixtures.report(band: nil, bandPosition: nil)
+        h.insights.reports = [report]
+        await h.model.load()
+
+        let anchor = report.day
+        h.insights.seriesByMetric[.hrv] = MetricSeries(
+            metric: .hrv, style: MetricStyleCatalog.style(for: .hrv), days: anchor...anchor,
+            points: [SeriesPoint.logarithmic(
+                day: anchor, value: 44, rolling7: log(46.0), band: log(41.0)...log(55.0), uncertainty: nil, outlier: nil,
+                excludedFromBaseline: false, source: .appleWatch, deviceEpoch: 0, annotationIDs: [], hrvMeasure: .sdnn
+            )],
+            annotations: [],
+            summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
+        )
+        h.insights.seriesByMetric[.sleepingHeartRate] = MetricSeries(
+            metric: .sleepingHeartRate, style: MetricStyleCatalog.style(for: .sleepingHeartRate), days: anchor...anchor,
+            points: [SeriesPoint(
+                day: anchor, value: 54, rolling7: nil, lnValue: nil, band: nil, uncertainty: nil, outlier: nil, excludedFromBaseline: false,
+                source: .whoop, deviceEpoch: 0, annotationIDs: []
+            )],
+            annotations: [],
+            summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
+        )
+        await h.model.loadDetail(.slope)
+        let requested = h.insights.seriesRequests.map(\.metric)
+        #expect(requested == [.hrv, .sleepingHeartRate])
+        #expect(h.insights.seriesRequests.first?.days == ReadoutFixtures.today.adding(days: -28)...ReadoutFixtures.today.adding(days: -1))
+        guard case .reading(let readout)? = h.model.slope(sceneIsDashed: false, firstRun: false) else {
+            Issue.record("应出读数")
+            return
+        }
+        #expect(readout.isSDNN && readout.usualRange != nil, "报告没补齐带：退回序列的带")
+        #expect(h.model.sleepingHeartRate == 54)
+
+        await h.model.loadDetail(.road)
+        #expect(h.insights.seriesRequests.last?.metric == .bedtime)
+        #expect(h.insights.seriesRequests.last?.days == TodayReport.lookup(today: ReadoutFixtures.today))
+        #expect(h.scene.calls.filter { $0 == "todayDetail" }.count == 2)
+    }
+
+    @Test("记分卡：句子按 ForecastScorecardCopy（命中率与两个基线 + 结论）；没有记分卡时一句「攒够 N 条」；读之前没有句子")
+    func scorecardLines() async throws {
+        let h = try Harness()
+        #expect(h.model.forecastScorecardLines == nil)
+        await h.model.load()
+        #expect(h.model.forecastScorecardLines == ForecastScorecardCopy.lines(nil, language: .en))
+        h.experiment.scorecard = Self.scorecard()
+        await h.model.load()
+        #expect(h.model.forecastScorecard?.labels == 48)
+        #expect(h.model.forecastScorecardLines == ForecastScorecardCopy.lines(Self.scorecard(), language: .en))
+        #expect(h.model.forecastScorecardLines?.count == 2)
+    }
+
+    @Test("数据来源行跟夜间来源：只戴 Apple Watch 不出 WHOOP；WHOOP 来源的坡度页写 Data by WHOOP")
+    func dataSourcesFollowNightSource() throws {
+        let h = try Harness()
+        #expect(h.model.showsDataByWhoop(for: .slope))
+        h.whoop.nightSource = .appleWatch
+        #expect(!h.model.showsDataByWhoop(for: .slope))
+        #expect(HomeLayout.Entry.allCases.allSatisfy { page in !h.model.dataSources(for: page).contains { $0.source == .whoop } })
+    }
+
+    @Test("sceneRevision 没变不重读，变了才重读")
+    func reloadsOnlyWhenTheSceneChanged() async throws {
+        let h = try Harness()
+        await h.model.load()
+        await h.model.reloadIfSceneChanged()
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 1)
+        h.scene.sceneRevision += 1
+        await h.model.reloadIfSceneChanged()
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 2)
+    }
+}
+
+/// `Readouts/` 的纯函数不 import Ingestion，与 Ingestion 里的同一规则在这里对拍（例外 E10）。
+@Suite("Readouts 与 Ingestion 对拍：周序号、回填细线")
+struct ReadoutsIngestionParityTests {
+
+    @Test("WeekIndexDate 与 WeekIndex.index 互逆：任一周的星期一回到同一个周序号，前一天是上一周")
+    func weekIndexRoundTrips() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 8 * 3_600))
+        for index in [-3, 0, 1, 52, 300, 352, 1_000] {
+            let monday = try #require(WeekIndexDate.mondayStart(ofWeek: index, calendar: calendar))
+            #expect(WeekIndex.index(of: monday, calendar: calendar) == index)
+            #expect(WeekIndex.index(of: monday.addingTimeInterval(-1), calendar: calendar) == index - 1)
+            #expect(calendar.component(.weekday, from: monday) == 2)
+        }
+    }
+
+    @Test("回填记录 → 细线：夜间一步按四类各自的覆盖天数（拉完满窗）、白天一步按处理过的日子、重放 0.95、完成与不需要不画")
+    func backfillProgressMapsToFill() throws {
+        let now = Date(timeIntervalSince1970: 1_791_540_000)
+        var progress = BackfillProgress(window: now.addingTimeInterval(-90 * 86_400)..<now, startedAt: now)
+        progress.sleeps.isDone = true
+        progress.recoveries.isDone = true
+        #expect(BackfillFill.fraction(progress) == 0.7 * 0.5)
+        progress.phase = .health
+        progress.dailiesIngested = 40
+        progress.dailiesUnavailable = 3
+        progress.dailiesFailed = 2
+        let health = try #require(BackfillFill.fraction(progress))
+        #expect(abs(health - (0.7 + 0.25 * 45.0 / 90.0)) < 1e-12)
+        progress.phase = .replay
+        #expect(BackfillFill.fraction(progress) == 0.95)
+        progress.phase = .completed
+        #expect(BackfillFill.fraction(progress) == nil)
+        progress.phase = .notNeeded
+        #expect(BackfillFill.fraction(progress) == nil)
+    }
+}

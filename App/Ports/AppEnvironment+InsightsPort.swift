@@ -1,6 +1,7 @@
 import AppCore
 import AppPresentation
 import Foundation
+import Ingestion
 import Insights
 import os
 import VitalsCore
@@ -37,6 +38,25 @@ extension AppEnvironment: InsightsPort {
             return try await FeelAgreementJob.latest(store: store)
         } catch {
             logger.error("读一致率报告失败：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// 最新一次身体年龄周更（例外 E4）：读 `ageWeekly` 事件（`AgeService.persistWeekly` 用标准 `JSONEncoder` 写），取周序号最大的、
+    /// 同周取最后记下的；解不开的一行跳过。关闭身体年龄时不读（与报告的 `presented` 同一偏好，读组合根此刻的偏好）。
+    func latestAgeWeekly() async -> AgeWeeklyEvent? {
+        guard !preferences.bodyAgeOptOut else { return nil }
+        do {
+            let decoder = JSONDecoder()
+            var latest: (event: AgeWeeklyEvent, recordedAt: Date)?
+            for entry in try await store.events(kind: AgeService.weeklyEventKind) {
+                guard let event = try? decoder.decode(AgeWeeklyEvent.self, from: entry.detail) else { continue }
+                if let current = latest, (current.event.weekIndex, current.recordedAt) > (event.weekIndex, entry.recordedAt) { continue }
+                latest = (event, entry.recordedAt)
+            }
+            return latest?.event
+        } catch {
+            logger.error("读身体年龄周更失败：\(String(describing: error), privacy: .public)")
             return nil
         }
     }

@@ -13,12 +13,8 @@ import VitalsCore
 ///  （`showsDataByWhoop`；WHOOP 品牌规范）。同一来源的输入合成一行，行按首次出现的顺序。
 public enum DataSourceRows {
 
-    public enum Page: String, Sendable, Equatable, CaseIterable {
-        case slope
-        case weather
-        case bodyAge
-        case road
-    }
+    /// 详情页（与首页条目同一组：坡度、天气、身体年龄、今天的路）。
+    public typealias Page = HomeLayout.Entry
 
     /// 一行的来源（链接：WHOOP → WHOOP app，其余 → 健康 app）。
     public enum Source: String, Sendable, Equatable, CaseIterable {
