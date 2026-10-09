@@ -2,17 +2,32 @@ import Foundation
 import Testing
 
 /// 字号守门（阶段 6 Task 13）：XCUITest 无障碍审计的 Dynamic Type 一项对系统默认字体样式有已知误报（导航栏按钮、列表段头、`LabeledContent`
-/// 都会被报「部分不支持」），审计里不跑它（`UITests/AccessibilityAuditTests`），改由这里守住我们自己写的那部分：app 的视图不写死字号、
+/// 都会被报「部分不支持」），审计里不跑它（`UITests/AccessibilityAuditTests`），改由这里守住我们自己写的那部分：视图不写死字号、
 /// 不缩字、不封顶，例外逐条列在下面、带理由。大字号的样子另由截图巡览的 AX3 与实机第 46 项（AX5 全程）核对。
-@Suite("源码：app 的字随 Dynamic Type 变")
+///
+/// Field Notebook（D-UI-9、计划 2026-10-10 第 1a 步）起扫 `App`、`Shared`、`Widget` 三处：设计系统的字体与记号放在 `Shared/Notebook/`
+///（app 与 widget 都编，D-UI-10 第 1 条），Live Activity 也用它们。随包字体只经 `Shared/Notebook/NotebookFont.swift` 的
+/// `Font.custom(_:size:relativeTo:)` 取，所以 `.custom(` 只放行那一个文件，而且每处都要带 `relativeTo:`、全仓不许 `fixedSize:`。
+@Suite("源码：app 与组件的字随 Dynamic Type 变")
 struct DynamicTypeSourceGuardTests {
+
+    /// 扫的目录；`App/Debug/`（DEBUG 调试页）除外。
+    static let scannedFolders = ["App", "Shared", "Widget"]
+    static let excludedPrefix = "App/Debug/"
 
     /// 守的写法 → 允许出现的文件（相对仓库根）与理由。
     static let allowances: [String: [String: String]] = [
         ".system(size:": [:],
-        ".custom(": [:],
+        ".custom(": [
+            "Shared/Notebook/NotebookFont.swift": "Field Notebook 随包字体（D-UI-9）：唯一一处 Font.custom(_:size:relativeTo:)，跟随 Dynamic Type；角色都在这个文件里",
+        ],
         "minimumScaleFactor(": [
             "App/Screens/SceneChromeLine.swift": "字幕行两行、最多缩到 0.85（阶段 5 字幕宽度，裁定 R-P5-A1）",
+            "Widget/Views/AccessoryRectangularView.swift": "锁屏矩形组件的高度由系统定：占位句与锁定句一行，缩到 0.6 不截断（规格 10.6 家族表）",
+            "Widget/Views/SceneCaptionView.swift": "组件画面底部的字幕行：年龄行、占位句与锁定句不截，放不下就缩到 0.7（组件尺寸由系统定）",
+            "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏卡的高度由系统封顶：说明句两行、缩到 0.8",
+            "Widget/LiveActivity/FocusLiveActivity.swift": "灵动岛展开区的高度由系统封顶：说明句两行、缩到 0.8",
+            "Widget/LiveActivity/UpcomingWeatherLabel.swift": "Live Activity 与灵动岛的「几点转雨」一行：缩到 0.8 不截断",
         ],
         "dynamicTypeSize(...": [
             "App/Screens/SceneScreenContent.swift": "场景屏叠层行与会话面板封顶 AX2（第 4 节：不让字盖掉整幅画）",
@@ -20,16 +35,44 @@ struct DynamicTypeSourceGuardTests {
         ],
     ]
 
-    @Test("app（App/Debug 除外）只在列出的文件里写死字号、缩字或封顶")
+    /// 扫描范围里的 Swift 文件，去掉 `//` 开头的注释行（说明文字里可以提到这些写法）。
+    static func scannedCode() throws -> [(path: String, code: String)] {
+        try RepositorySources.swiftFiles(in: scannedFolders)
+            .filter { !$0.path.hasPrefix(excludedPrefix) }
+            .map { file in
+                let code = file.source.split(separator: "\n", omittingEmptySubsequences: false)
+                    .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                    .joined(separator: "\n")
+                return (file.path, code)
+            }
+    }
+
+    /// `code` 里每处 `.custom(` 调用的实参文本（到配对的右括号为止）。
+    static func customCallArguments(in code: String) -> [String] {
+        var calls: [String] = []
+        var rest = code[...]
+        while let open = rest.range(of: ".custom(") {
+            var depth = 1
+            var index = open.upperBound
+            while index < rest.endIndex, depth > 0 {
+                if rest[index] == "(" { depth += 1 }
+                if rest[index] == ")" { depth -= 1 }
+                index = rest.index(after: index)
+            }
+            calls.append(String(rest[open.upperBound..<index]))
+            rest = rest[index...]
+        }
+        return calls
+    }
+
+    @Test("App（App/Debug 除外）、Shared、Widget 只在列出的文件里写死字号、缩字或封顶")
     func onlyAllowedFontScalingExceptions() throws {
-        let files = try RepositorySources.swiftFiles(in: ["App"]).filter { !$0.path.hasPrefix("App/Debug/") }
-        #expect(!files.isEmpty)
+        let files = try Self.scannedCode()
+        #expect(files.contains { $0.path.hasPrefix("App/") } && files.contains { $0.path.hasPrefix("Shared/") }
+            && files.contains { $0.path.hasPrefix("Widget/") })
         var violations: [String] = []
         for file in files {
-            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-                .joined(separator: "\n")
-            for (pattern, allowed) in Self.allowances where code.contains(pattern) && allowed[file.path] == nil {
+            for (pattern, allowed) in Self.allowances where file.code.contains(pattern) && allowed[file.path] == nil {
                 violations.append("\(file.path)：\(pattern)")
             }
         }
@@ -38,11 +81,24 @@ struct DynamicTypeSourceGuardTests {
 
     @Test("例外清单里的文件都还在用那种写法（删了写法就删例外，清单不留死条目）")
     func allowancesAreLive() throws {
-        let files = Dictionary(uniqueKeysWithValues: try RepositorySources.swiftFiles(in: ["App"]).map { ($0.path, $0.source) })
+        let files = Dictionary(uniqueKeysWithValues: try Self.scannedCode().map { ($0.path, $0.code) })
         for (pattern, allowed) in Self.allowances {
             for path in allowed.keys {
                 #expect(files[path]?.contains(pattern) == true, "\(path) 不再含 \(pattern)，删掉这条例外")
             }
         }
+    }
+
+    @Test("随包字体只用 Font.custom(_:size:relativeTo:)：每处 .custom( 都带 relativeTo:，任何地方都不写 fixedSize:")
+    func customFontsScaleWithDynamicType() throws {
+        var calls = 0
+        for file in try Self.scannedCode() {
+            #expect(!file.code.contains("fixedSize:"), "\(file.path)：Font.custom(_:fixedSize:) 不随 Dynamic Type 变")
+            for arguments in Self.customCallArguments(in: file.code) {
+                calls += 1
+                #expect(arguments.contains("relativeTo:"), "\(file.path)：.custom(\(arguments)) 缺 relativeTo:")
+            }
+        }
+        #expect(calls > 0, "NotebookFont.swift 里应有 Font.custom(_:size:relativeTo:)")
     }
 }

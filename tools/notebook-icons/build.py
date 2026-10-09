@@ -148,6 +148,8 @@ def files_on_disk_under(folder):
     base = os.path.join(ROOT, folder)
     for dirpath, dirnames, filenames in os.walk(base):
         for name in filenames:
+            if name.startswith('.'):
+                continue  # Mac 的 Finder 留下的 .DS_Store 之类（.gitignore 挡在仓库外）
             full = os.path.join(dirpath, name)
             found[os.path.relpath(full, ROOT).replace(os.sep, '/')] = full
     return found
@@ -174,6 +176,8 @@ def write_catalog(marks):
     removed = 0
     folder = os.path.join(ROOT, FOLDER)
     for entry in sorted(os.listdir(folder)):
+        if entry.startswith('.'):
+            continue
         full = os.path.join(folder, entry)
         rel = FOLDER + '/' + entry
         if os.path.isdir(full):
@@ -182,7 +186,7 @@ def write_catalog(marks):
                 removed += 1
             else:
                 for name in os.listdir(full):
-                    if rel + '/' + name not in expected:
+                    if not name.startswith('.') and rel + '/' + name not in expected:
                         os.remove(os.path.join(full, name))
                         removed += 1
         elif rel not in expected:

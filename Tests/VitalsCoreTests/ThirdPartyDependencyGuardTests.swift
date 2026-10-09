@@ -6,6 +6,9 @@ import Testing
 ///
 /// 这里守四件事（加依赖要先改这里并写明理由，等于先过 owner 这一关）：Swift 包没有外部依赖；Xcode 工程只依赖本仓库的包；仓库里没有
 /// 预编译的二进制框架；app 与组件的隐私清单都是不追踪、不收集。
+///
+/// 仓库里唯一的第三方素材是 Field Notebook 的四种随包字体（SIL OFL 1.1，D-UI-9 由 owner 2026-10-09 批准）：是数据不是代码，
+/// 许可全文随包，来源、PostScript 名与注册由 `NotebookFontTests` 守。
 @Suite("源码：不接第三方 SDK，隐私清单保持「不收集」")
 struct ThirdPartyDependencyGuardTests {
 

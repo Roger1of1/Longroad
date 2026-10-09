@@ -159,7 +159,8 @@ struct NotebookMarkCatalogTests {
         #expect(folder.properties?.providesNamespace == true, "Notebook 文件夹要带 provides-namespace（资产名 Notebook/<name>）")
         for name in try Self.imagesetNames() {
             let directory = "\(Self.folder)/\(name).imageset"
-            let files = try FileManager.default.contentsOfDirectory(atPath: Self.url(directory).path).sorted()
+            // 隐藏文件除外（Mac 的 Finder 会留下 `.DS_Store`，它不进仓库）。
+            let files = try FileManager.default.contentsOfDirectory(atPath: Self.url(directory).path).filter { !$0.hasPrefix(".") }.sorted()
             #expect(files == ["Contents.json", "\(name).svg"], "\(directory) 的文件：\(files)")
             let contents = try Self.decode(CatalogContents.self, "\(directory)/Contents.json")
             #expect(contents.images?.count == 1, "\(name)：应恰好一张图")
