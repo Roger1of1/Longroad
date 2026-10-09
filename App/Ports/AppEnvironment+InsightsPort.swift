@@ -45,7 +45,7 @@ extension AppEnvironment: InsightsPort {
         await insightsSlot.current?.wellnessExport(audience: audience, days: days)
     }
 
-    /// 加密的导出文件写进临时目录（与加密备份同一前后缀：删除全部数据时一并删掉），返回位置交给分享面板。
+    /// 加密的导出文件写进 `exportDirectory`（与加密备份同一前后缀：删除全部数据时一并删掉），返回位置交给分享面板。
     func exportWellness(audience: ExportAudience, days: ClosedRange<LocalDay>, passphrase: String) async throws -> URL {
         guard let insights = insightsSlot.current else { throw InsightsUnavailable() }
         let data = try await insights.encryptedExport(audience: audience, days: days, passphrase: passphrase)
