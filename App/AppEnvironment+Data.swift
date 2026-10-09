@@ -7,7 +7,7 @@ import Storage
 extension AppEnvironment {
 
     /// 加密导出：全库 + App Group 里要随备份走的那一段（`AppStateBackup.capture`：种子、档案项、实验生命周期、精神预报参数、
-    /// 通知层开关、偏好）导成 `ExportEnvelope`，AES-GCM + PBKDF2（`VitalsExport.encrypt`）写到临时目录，返回文件 URL 交给分享面板。
+    /// 通知层开关、偏好）导成 `ExportEnvelope`，AES-GCM + PBKDF2（`VitalsExport.encrypt`）写进 `exportDirectory`，返回文件 URL 交给分享面板。
     /// PBKDF2 60 万次迭代要几百毫秒，放到主线程之外。只由设置页「加密导出备份」调用：没有任何自动导出（隐私政策承诺）。
     func exportEncryptedBackup(passphrase: String) async throws -> URL {
         let envelope = try await store.exportEnvelope(appState: AppStateBackup.capture(from: defaults))
@@ -15,12 +15,12 @@ extension AppEnvironment {
         return try writeExportFile(data)
     }
 
-    /// 导出文件写进临时目录，返回位置交给分享面板。文件名 = 前缀 + `nameInfix` + 当地日期 + 后缀：加密备份与健康导出同一套前后缀，
+    /// 导出文件写进 `exportDirectory`（生产是临时目录），返回位置交给分享面板。文件名 = 前缀 + `nameInfix` + 当地日期 + 后缀：加密备份与健康导出同一套前后缀，
     /// 删除全部数据时一并删掉（`DataErasureService` 按前后缀认）。
     func writeExportFile(_ data: Data, nameInfix: String = "") throws -> URL {
         let stamp = now().formatted(.iso8601.year().month().day().dateSeparator(.omitted))
         let name = AppCoreConstants.DataRights.exportFilePrefix + nameInfix + stamp + "." + AppCoreConstants.DataRights.exportFileExtension
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        let url = exportDirectory.appendingPathComponent(name)
         try data.write(to: url, options: [.atomic, .completeFileProtection])
         return url
     }

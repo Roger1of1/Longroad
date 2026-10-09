@@ -57,7 +57,7 @@ public enum AppCoreConstants {
         /// recovery 未打分时用前几天的；再早的 RHR 不代表现在（与 7 天桶窗同一尺度）。
         public static let restingHeartRateLookbackDays = 7
         /// 裁定值，规格未给：断续活动的判定看最近 20 分钟内结束（或仍在进行）的 Apple 锻炼类型（规格 10.4「断续 = HealthKit 锻炼类型为 golf / tennis / 球类」，
-        /// 窗长取 `SceneConstants.Activity.IntermittentDetection.window`）。
+        /// 与 `SceneConstants.Activity.IntermittentDetection.window` 同为 20 分钟）。
         public static let intermittentWorkoutLookback: TimeInterval = 20 * 60
         /// 裁定值，规格未给：`workoutType` 交付到达时只认最近 1 小时内结束的 Apple Watch 锻炼为「刚结束」（WHOOP 的整批写入、
         /// 恢复备份时的旧锻炼不触发收尾）。

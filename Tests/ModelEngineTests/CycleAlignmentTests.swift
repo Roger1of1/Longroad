@@ -3,7 +3,7 @@ import Testing
 import VitalsCore
 @testable import ModelEngine
 
-/// 承接 docs/phase2-carryover.md 第二节第 3 条：周期、恢复、劳损三者的对齐只有这一份事实来源。
+/// 承接 docs/history/phase2-carryover.md 第二节第 3 条：周期、恢复、劳损三者的对齐只有这一份事实来源。
 /// 这里的时间戳布局就是 `FeatureRow` 顶部对齐图的实例（WHOOP 模型，R-1-1）；若实机验证第 0 项
 /// 推翻了它，改这里的布局与 `precedingDaytimeStrain` 的偏移，再让测试重新变绿。
 @Suite("周期对齐：两个相邻周期的字段落位")

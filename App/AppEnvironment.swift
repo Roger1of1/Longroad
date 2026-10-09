@@ -190,6 +190,8 @@ final class AppEnvironment {
     @ObservationIgnored let erasure: DataErasureService
     /// 系统里由 app 留下的通知、Live Activity、BG 请求、组件时间线（锁定与删除时清）。
     @ObservationIgnored let systemCleaner: any SystemDataClearing
+    /// 导出文件（加密备份、健康导出）写到这里；与 `DataErasureService` 删除时清的是同一个目录（生产是临时目录，UI 测试是临时容器）。
+    @ObservationIgnored let exportDirectory: URL
     @ObservationIgnored var entitlementUpdates: Task<Void, Never>?
     /// app 此刻是否在前台（通知协调器选横幅通道）。
     @ObservationIgnored let foreground = ForegroundFlag()
@@ -338,6 +340,7 @@ final class AppEnvironment {
         let gate = PipelineGate()
         pipelineGate = gate
         self.systemCleaner = systemCleaner
+        self.exportDirectory = exportDirectory
         let entitlements = EntitlementService(store: purchases, defaults: defaults, now: now, override: entitlementOverride)
         self.entitlements = entitlements
         let revoker = WhoopAccessRevoker(tokenProvider: whoopSession, transport: revokeTransport)
