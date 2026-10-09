@@ -445,7 +445,7 @@ public struct HealthKitQuerying: HealthQuerying {
     /// 已装机的人升级后另弹一页授权，选「从现在起」时算进来会把整个界推到那一刻。
     ///
     /// `earliestAuthorizedSampleDate(for:)` 是 iOS 27 / macOS 27 的 API，只有 Xcode 27（Swift 6.4）的 SDK 有这个符号：更早的工具链
-    /// 编不进来，这里按「完整历史」返回 nil，行为与接上之前一样（`docs/progress.md` T32 缺口 ⑤）。
+    /// 编不进来，这里按「完整历史」返回 nil，行为与接上之前一样（裁定 R-P7-I17；实机第 41 项）。
     public func earliestAuthorizedDate() async throws -> Date? {
         #if compiler(>=6.4)
         if #available(iOS 27.0, macOS 27.0, *) {

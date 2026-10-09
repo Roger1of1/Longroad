@@ -128,7 +128,6 @@ cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay 
   夜间来源现算、不落盘（R-P7-I10）。已有 Apple 历史的人再连 WHOOP 不会自动换来源（有意），要在设置里换。
 - **Apple 用户的准备度解释**：「昨天的负荷」是活动能量千卡数（无单位、按人的范围比），UI 定稿时标单位。
 - **没有结算时**字幕沿用「等今晨数据」句，没有专门的「第一晚」文案（UI 定）。
-- **Linux 自查的两个替身**（`tools/linux-check/shims/`）复制了 `EngineService.earliestAffectedDay` 与 `CatchUpPlanner` 的一个常量：改那两处时一起改。
 - **详情层（图表与报告详情）还没有视图**，读口 `InsightsPort` 已接好；视图接上时一并补这几处输入（2026-10-09 清理时查到，都不影响场景屏与推送）：
   生产的 `SeriesInputs` 没填 `activityEquivalents`、`userTagged`、`reproductivePauses`、`experimentLocks`、`appleDeviceChanges`（图表少这几类标注）；
   `vo2SampleSD` 恒为常数 1.2、不是个人的 SD；`DataNoteKind.vo2HeatExcluded` 与 `.zeroStepHeartRateUnavailable` 没有产出方；

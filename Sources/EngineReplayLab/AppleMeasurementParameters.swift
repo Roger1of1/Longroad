@@ -3,7 +3,7 @@ import Foundation
 /// Apple 设备测量层的参数（阶段 7 车道 I Task 29）。读数 = 合成人群的潜在夜间生理（`PhysiologyModel` 的 `.appleWatch` 口径：RHR 不取整、
 /// 不套 WHOOP 的缺失）+ 人内设备偏移 + 逐夜设备噪声；缺失按 Apple 自己的戴表与机型。
 ///
-/// 证据等级（`docs/progress.md` 第 7 节）：[H] Apple 文档、[M] 多源二手、[L] 单一来源或假设。标 [L] 的值是假设，T33 的预注册与实机第 36–42 项
+/// 证据等级（`docs/research/2026-09-26-apple-watch-only.md`）：[H] Apple 文档、[M] 多源二手、[L] 单一来源或假设。标 [L] 的值是假设，T33 的预注册与实机第 36–42 项
 /// 会检验它们对结论的影响；不作为产品参数。
 enum AppleMeasurementParameters {
 

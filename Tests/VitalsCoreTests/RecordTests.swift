@@ -5,32 +5,6 @@ import Testing
 @Suite("观测记录值类型")
 struct RecordTests {
 
-    @Test("PENDING 的 recovery 没有任何生理读数")
-    func pendingRecoveryHasNoReadings() {
-        let r = RecoveryRecord(
-            cycleID: CycleID("1"), sleepID: SleepID("s"),
-            scoreState: .pendingScore, userCalibrating: false,
-            restingHeartRate: nil, hrvRMSSD: nil,
-            spo2Percentage: nil, skinTempCelsius: nil,
-            updatedAt: Date(timeIntervalSince1970: 0)
-        )
-        #expect(!r.isUsableForModelling)
-    }
-
-    @Test("校准期的 recovery 仍可入模")
-    func calibratingRecoveryIsUsable() {
-        let r = RecoveryRecord(
-            cycleID: CycleID("1"), sleepID: SleepID("s"),
-            scoreState: .scored, userCalibrating: true,
-            restingHeartRate: 52, hrvRMSSD: 61,
-            spo2Percentage: 96, skinTempCelsius: 33.2,
-            updatedAt: Date(timeIntervalSince1970: 0)
-        )
-        // 规格 5.7：校准期仍入滤波（降权由引擎的 `FeatureRow` 噪声倍数管）
-        #expect(r.isUsableForModelling)
-        #expect(!r.isUsableForDetection)
-    }
-
     @Test("当前周期的 end 为 nil")
     func openCycle() {
         let c = CycleRecord(

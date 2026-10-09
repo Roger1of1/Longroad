@@ -38,7 +38,7 @@ tools/linux-check/run.sh                              # 全部；或 --filter In
 LINUX_CHECK_DIR=<目录> tools/linux-check/run.sh       # 换工作树位置（默认 /tmp/longroad-linux-check）
 ```
 
-`run.sh` 把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件，加 `shims/` 的两个替身；
+`run.sh` 把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件；
 HealthKitSource 配 `os-shim/` 的 `os.Logger` 替身），编译、跑测试，最后打印失败的测试名。按位指纹一类（名字里带「指纹」「逐位」，约 16 条）
 在 Linux 上已知是红的（数学库末位不同，以 macOS 为准）；其余失败都当真的看。
 

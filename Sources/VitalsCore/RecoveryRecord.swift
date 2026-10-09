@@ -38,14 +38,4 @@ public struct RecoveryRecord: Sendable, Codable, Equatable {
         self.updatedAt = updatedAt
         self.hrvSDNN = hrvSDNN
     }
-
-    /// 规格 5.7：只有 SCORED 才入模。校准期仍入模但降权。
-    public var isUsableForModelling: Bool {
-        scoreState.hasScore && restingHeartRate != nil && hrvRMSSD != nil
-    }
-
-    /// 规格 5.7：校准期不进入任何检测器。
-    public var isUsableForDetection: Bool {
-        isUsableForModelling && !userCalibrating
-    }
 }

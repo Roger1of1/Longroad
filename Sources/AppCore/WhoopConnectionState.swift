@@ -3,7 +3,7 @@ import Foundation
 /// 设置页与首启引导显示的 WHOOP 连接状态（规格 11.3；阶段 3 计划 Task 15 设置页「WHOOP 凭据」）。纯函数合成，不碰 Keychain。
 ///
 /// 输入是四个事实：Keychain 里有没有 client ID、有没有令牌；令牌 actor（`WhoopSession`）此进程里是否已判「需要重新授权」；
-/// 库里的「需要重新授权」标志行（`VitalsStore.whoopReauthorizationNeeded()`，上一个进程落的，widget 字幕也读它）。
+/// 库里的「需要重新授权」标志行（`VitalsStore.whoopReauthorizationNeeded()`，上一个进程落的；组件经快照里的字幕间接看到它）。
 ///
 /// 判定次序：
 /// 1. 没有 client ID → `.notConfigured`（先粘贴凭据）。
