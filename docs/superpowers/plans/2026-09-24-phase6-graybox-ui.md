@@ -1304,3 +1304,52 @@ public struct ExperimentStatusReader: Sendable {
 | 阶段 5 B 线余量：付费墙、引导试用、锁定画面、组件锁画法 | T4、T5、T9、T11 |
 | 阶段 5 A 线余量：屏幕上的布局字 | T2 棘轮 + 各车道 + T13 |
 | 阶段 5 C 线：分享诊断按钮 | T8 |
+
+## 附录 C：车道 I（只戴 Apple Watch）之后的调整（2026-10-07，先于 T4–T14 提交）
+
+本计划写于车道 I 之前（第 13 节 Q4 推荐的「需要 WHOOP + Apple Watch」已不成立：owner 2026-09-26 裁定 R-P7-I1 支持只戴 Apple Watch）。
+下面几条覆盖正文里相冲突的写法；正文其余照旧。UI 设计讨论（分支 `claude/ui-design-discussion`，D-UI-1…3）目前只涉及最终美术：
+最终画面由人手绘、代码只定交互；渲染器接缝 R-P6-6 不变，灰盒屏照计划做，占位渲染器以后整体换掉。
+
+| # | 问题 | 裁定 |
+|---|---|---|
+| R-P6-34 | 引导的连接步（T5） | `whoop` 一步改为「夜间数据从哪来」：主按钮 **Connect WHOOP**（按 `WhoopConnectMethod` 两种画法不变，已连则 Continue）；次按钮 **Use Apple Watch Instead** → 同一步内的说明（夜里戴着 Apple Watch 睡觉、建议打开睡眠专注以读到腕温、没戴的夜按缺失——R-P7-I2）+ Continue，写 `ProfileSettings.nightSource = .appleWatch`（显式选择：之后连上 WHOOP 不自动换，R-P7-I10）。这一步没有 Not Now（两条路必选一条；设置里随时可换）。健康一步不变（组合根按生效来源申请，Apple Watch 来源自带夜间读项）。试用一步的位置不变（Q1 (b)：连接之后、收尾之前）。 |
+| R-P6-35 | 设置里换夜间来源（T6；车道 I T32 缺口 ①） | Connections 最上面一行 **Night Data**：WHOOP / Apple Watch 两选一，当前值取 `WhoopConnectionPort.nightSource`（生效来源），选了写 `ProfileSettings.nightSource`（`SettingsPort.updateProfileSettings`）。改之前 `confirmationDialog` 讲清：换来源等于换设备——从下一夜起按新来源，基线重建要几周，之前的数据保留、不混用。组合根在选择变了时重算来源（库里记换来源，T32 缺口 ②）、重建、Apple Watch 时补申请夜间读项、跑一次结算（`AppEnvironment.applyNightSourceChoice`，本附录同一提交）。生效来源是 Apple Watch 时 WHOOP 页加一句脚注：连接 WHOOP 不会自动换来源，要在 Night Data 里换。 |
+| R-P6-36 | 来源中立的字（T4、T5、T9、T11） | 付费墙「到期后停什么」写 nightly data sync，不写 WHOOP sync；首跑两句不点名 WHOOP（「Getting your history」/「Your first hillside arrives after tomorrow morning's data」）；场景叠层第 4 档的「需要重连 WHOOP」「连接 WHOOP」只在 `nightSource == .whoop` 时出现（Apple Watch 时只剩「去健康 app 填生日性别」）；底部入口 Open WHOOP 只在 `.whoop` 时出现，Apple Watch 时只有 Open Health；冷启动时间线的「明早的分数」写「明早的数据」。 |
+| R-P6-37 | 第 13 节 Q4 | **作废**：没有 WHOOP 的人（含审核员）走 Apple Watch 路径；审核备注写明「只有 Apple Watch 也能用，WHOOP 可选」，演示视频仍建议录（owner）。 |
+| R-P6-38 | 端口 | `WhoopConnectionPort` 加 `var nightSource: NightSource { get }`（组合根现算的生效来源；`AppEnvironment.nightSource` 去掉 `@ObservationIgnored`，视图随它变）；假端口 `FakeWhoopConnectionPort.nightSource` 可改、缺省 `.whoop`。本附录同一提交，车道不再改端口协议。 |
+
+**验证方式（2026-10-07 起）**：GitHub 的 macOS runner 起不来（`docs/progress.md` B6），云端只能编纯逻辑包——`AppPresentation`、app、widget、UI 测试都在 owner 的 Mac 上编：`tools/mac-close-out.sh --skip-replay --with-app`（`swift test` + 编 app 与 widget）。云端写完的车道先过 `swiftc -parse` 与 `tools/strings.py check`，再交 Mac；XCUITest 与截图巡览的跑法见 T13、T14（要在 Mac 上用 `xcodebuild test`，脚本另加 `--ui-tests`）。
+
+## 实施记录（T14 收口自查，2026-10-07，云端）
+
+T4–T12 由五条车道在各自 worktree 里写（波次 1：T4、T6、T9、T11、T12；波次 2：T5、T7、T10；波次 3：T8），控制者逐条看 diff、以 `merge:` 合入工作分支；
+T13、T14 由控制者做。云端编不了 app、widget 与 `AppPresentation`（依赖 SwiftUI / SwiftData），每次合并只过了下面这些；**编译、单测、UI 测试、零警告都要在 owner 的 Mac 上
+跑 `tools/mac-close-out.sh --skip-replay --ui-tests` 才算数**（附录 C「验证方式」）。
+
+| 自查项 | 结果 |
+|---|---|
+| `grep` app target：`keyframePhase`、`LimbClock`、`TimelineView(.animation` | 无 |
+| `@Observable` 只在 `AppEnvironment` 与 `App/Debug/UITest/` | 是 |
+| `print(`、`try!`、`DispatchQueue`、`@Published`（app 与 widget） | 无 |
+| 每个模块没有重名类型；`AccessibilityID` 的每个引用都有声明；没有引用已删的类型 | 过（脚本扫） |
+| 改过的 Swift 文件 `swiftc -parse` | 全过 |
+| `tools/strings.py check`（目录与源码一致、两种语言齐、没有旧清单） | 过 |
+| VitalsCore 的目录守门（`UIStringCatalogTests`，Linux） | 过；`tools/ui-strings-legacy.txt` 已删，测试守着它不回来 |
+| `swift test --no-parallel`、`DV_SLOW_TESTS=1` 全量、`xcodebuild build` 零 `warning:`、UI 测试、`check-release-harness.sh` | **待 Mac** |
+
+UI 测试共 21 条：冒烟 3、付费墙与恢复 3、引导 3、专注 1、删除与数据 2、截图巡览 1、无障碍审计 8。Mac 第二轮起 app 零警告、
+12 条功能流程全过；第三轮审计明细逐条归因后修完（`docs/progress.md` 第 5 节第 0 条），审计规则改为：Dynamic Type 整项不跑、改由源码守门
+`DynamicTypeSourceGuardTests`（审计对系统默认字体样式有已知误报）；对比度不算没有元素的与屏幕底部 120 pt；文字截断不算 UIKit 画的系统字。
+下面「审计偏离」一句是第一版的写法，以此为准。巡览 28 站（场景屏 7、引导八步、付费墙、设置根与九个子页、方法页两处），
+缺省 en、zh-Hans × 浅色 × 默认字号；全矩阵（加伪语言、深色、AX3）用 `TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1`。审计偏离第 13 节规则的一处：场景屏的三条（场景、锁定、专注中）
+不跑 Dynamic Type 一项——叠层行与会话面板按第 4 节封顶在 AX2，审计会把封顶记成问题；那里的大字号由巡览的 AX3 与实机第 46 项核对。为巡览的锚点，设置各子页加了页级标识符
+（`AccessibilityID.Settings.…Screen`；指向子页的行仍叫 `…Page` 或子页名）。
+
+合并时处理的跟进项：锁定时 Siri 回话（`FocusIntentError.locked`）；`\.locale` 只换语言、保留系统的 24 小时制等偏好（`CopyLanguage.displayLocale(preservingPreferencesOf:)`，app 与组件同一函数）；
+周报「可能反效果」与方法页四态同一说法；删除全部数据没删干净时根视图弹说明（`AppEnvironment.erasureIncomplete`）；`resetAfterErasure` 清掉待落点；锁定叠层「恢复购买」没恢复到时与付费墙同一提示；
+叠层胶囊直达设置子页（`SettingsScreen(route:)`）；设置加「身体年龄」开关（R-P7-33）；`tools/linux-check/run.sh` 同步 Widget、Shared、UITests、tools。
+
+留下的（不在本计划内或要 owner 定）：跨源「偏移不寻常」要不要在设置里提示（现在只在 shifted 时提示）；预报记分卡（`ForecastScorecardCopy`）没有端口、方法页未接；方法页「Learn More」跳节；
+`GestureArbiter.shouldCommitPendingStart` 生产无人用（无害）。Mac 第一次编时要留意的 API（车道报告里没把握的）：玻璃按钮样式、`GlassEffectContainer` 空白处点击穿透到场景、
+自定义 `TimelineSchedule` 的隔离、`TextField(_:value:format:)` 绑 `Double?`、`confirmationDialog(presenting:)`、`ShareLink(_:item:)`；`FocusSessionTests` 点画布 (0.5, 0.2) 是否落在场景上。

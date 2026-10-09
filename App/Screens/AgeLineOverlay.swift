@@ -20,6 +20,7 @@ struct AgeLineOverlay: View {
             // 读屏读符号的读法（负号、区间），数字不变（`AgeLineSpeech`）。
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(AgeLineSpeech.announcement(ageLine: text, hidden: false, language: AppLanguage.current)))
+            .accessibilityIdentifier(AccessibilityID.Scene.ageLine)
     }
 }
 

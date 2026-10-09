@@ -24,9 +24,12 @@ extension AppCoreConstants.Notification {
     public static let acuteEventWindowDays = EngineParameters.AcuteRules.redEscalationWindowDays
 
     /// 急性通知「最可能的原因」按当夜标签的优先级取第一个；都没有时给「常见外因」（规格 7.4 四要素之三）。
-    // 裁定值，规格未给：规格 7.1 列了良性原因但没排序；训练当夜 / 次夜的 RHR 抬升最确定（+1–3 bpm），晚睡次之（+1.1 bpm/h），
+    /// CLOCK_SHIFT 排第一：规格 7.1「2.17.0 起当夜带 CLOCK_SHIFT 时最可能的原因说『时钟拨动 / 夏令时』」不带条件（2026-10-08 接上；
+    /// T15 只加了文案，没进这张表，带这个标签的红夜一直落到训练 / 晚睡 / 周末或常见外因）。
+    // 其余是裁定值，规格未给：规格 7.1 列了良性原因但没排序；训练当夜 / 次夜的 RHR 抬升最确定（+1–3 bpm），晚睡次之（+1.1 bpm/h），
     // 周末是作息与饮酒的混合代理。TRAVEL 与 LUTEAL 不单列：前者已在文案的良性原因清单里，后者只对有经期记录的用户出现。（2026-09-24）
-    public static let acuteCauseLabels: [ContextLabel] = [.training, .late, .weekend]
+    // FEELING_UNWELL 不列：带它的红夜不推（规格 7.4「抑制」）。
+    public static let acuteCauseLabels: [ContextLabel] = [.clockShift, .training, .late, .weekend]
 
     /// 急性决定读 `engineRun` 事件的回看天数（按记录时刻）：事件分段与首推日只要最近一段红夜链。
     // 裁定值，规格未给：每条 engineRun 约 10 KB，整表解码一年约 4 MB；90 天远长于任何合理的红夜链（感染簇 4–9 夜、
@@ -41,6 +44,11 @@ extension AppCoreConstants.Notification {
     public static let usefulActionID = "notification.feedback.useful"
     /// 「无关」动作的 identifier。
     public static let irrelevantActionID = "notification.feedback.irrelevant"
+    /// 「有用」动作的标题（阶段 6 Task 9：原先在 app target 里写死中文；类别在 `NotificationResponseAdapter.install()` 时按 app 语言注册）。
+    /// 与落点卡片的同名按钮（目录键 `landing.useful`）同一个词。
+    public static let usefulActionTitle = LocalizedCopy(en: "Useful", zhHans: "有用")
+    /// 「无关」动作的标题（同上；落点卡片的 `landing.notRelevant`）。
+    public static let irrelevantActionTitle = LocalizedCopy(en: "Not Relevant", zhHans: "无关")
 
     // MARK: - 走动提醒的一键自评（阶段 6 裁定 R-P6-11；阶段 7 Task 8，裁定 R-P7-9）
 
@@ -64,6 +72,17 @@ extension AppCoreConstants.Notification {
     public static let readinessDefaultsKey = "notification.readiness"
     /// 当前预约着、还没确认送达的那条周报（`NotificationRecord`，`CanonicalJSON`）。取消时删掉，确认送达后删掉。
     public static let weeklyPendingDefaultsKey = "notification.weeklyPending"
+
+    // MARK: - 规格 6.3：「建议测血压」（2026-10-08）
+
+    /// 「建议测血压」的通知 id 前缀：`"bloodPressure.<事件结束时刻的整秒>"`。没有落点卡片、不带反馈动作、不进 PPV。
+    public static let bloodPressureIDPrefix = "bloodPressure."
+    /// 已提示过的最近一次 Apple Watch 血压提示事件（App Group，`BloodPressurePromptMarker`）：同一次事件只提示一次。
+    /// 设备本地、不进备份（同 `acuteBudgetDefaultsKey`：通知送达的是这台设备）。
+    public static let bloodPressurePromptDefaultsKey = "notification.bloodPressurePrompted"
+    /// 事件结束超过这么多天才读到（升级后第一次结算读到几周前的旧事件、手表很久没同步）：只记下、不提。
+    // 裁定值，规格未给：一周之内的提示还算「刚收到」；年龄区间照样按近 90 天加宽（规格 6.3），只是不为旧事件补发通知。
+    public static let bloodPressurePromptMaxAgeDays = 7
 
     // MARK: - 规格 7.4：PPV 收紧（`DetectorTightening`）
 

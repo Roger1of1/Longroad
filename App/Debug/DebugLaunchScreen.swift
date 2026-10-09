@@ -13,6 +13,7 @@ import SwiftUI
 ///（`hardwareChanges`、`alertLayers`、`diagnostics`、`purchase`：场景屏弹出设置，设置页据 `current` 自己推到那一页），方法页的实验一节
 ///（`experiment`）。另有 `-DVStep`（引导从某一步开始）、`-DVWhoopConnect oneTap`（预览将来的一键登录画法，R-P6-7）、
 /// `-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）。`-DVUITest` 见 `UITestScenario`。
+/// 之后加的：`checkIn`（2026-10-08，场景屏启动后直接弹出「我的感觉」，审计与巡览用）。
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -30,6 +31,7 @@ enum DebugLaunchScreen: String {
     case experiment
     case diagnostics
     case purchase
+    case checkIn
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {
@@ -37,6 +39,16 @@ enum DebugLaunchScreen: String {
         UserDefaults.standard.string(forKey: "DVScreen").flatMap(DebugLaunchScreen.init(rawValue:))
         #else
         nil
+        #endif
+    }
+
+    /// `-DVEndSheetLarge YES`：结束弹层只开整页（UI 测试的无障碍审计用：文字截断那一项在中号弹层上对整张弹层的字都报「大字号可能截断」，
+    /// 审计改在整页上查截断、在中号上查其余，见 `AccessibilityAuditTests`）。Release 恒为 false。
+    static var forcesLargeEndSheet: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "DVEndSheetLarge")
+        #else
+        false
         #endif
     }
 

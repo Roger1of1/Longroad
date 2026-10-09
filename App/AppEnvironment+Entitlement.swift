@@ -23,20 +23,30 @@ extension AppEnvironment {
         try await entitlements.products()
     }
 
-    /// 开始 14 天试用或买解锁；之后的状态经转换回调到 `entitlement`。
+    /// 开始 14 天试用或买解锁；之后的状态经转换回调到 `entitlement`。购买之后的重算已经排了转换回调：等它写好 `entitlement` 再返回
+    ///（阶段 6 Task 4：付费墙据返回之后的权益判断成没成）。家长待批与稍后才到的交易照样经更新流与转换回调到达。
     func purchase(_ product: EntitlementProduct) async throws -> EntitlementPurchaseOutcome {
-        try await entitlements.purchase(product)
+        let outcome = try await entitlements.purchase(product)
+        await entitlements.waitForTransitions()
+        return outcome
     }
 
-    /// 恢复购买（`AppStore.sync()`，可能弹 Apple ID 登录）。
+    /// 恢复购买（`AppStore.sync()`，可能弹 Apple ID 登录）。同上，等转换回调写好 `entitlement` 再返回：付费墙、锁定叠层与设置购买节
+    /// 据它判断「恢复到了」还是「没有可恢复的」——不等的话回调还没在主 actor 上跑，恢复到了也会先报一次没有。
     func restorePurchases() async throws {
         try await entitlements.restore()
+        await entitlements.waitForTransitions()
     }
 
     /// 此刻能不能开始新的专注会话（组件按钮与快捷指令，R-P5-B6）：锁定或删除进行中时不能；进行中的照样能结束、自评。
     func allowsNewFocusSessions() async -> Bool {
         guard !erasure.isPending else { return false }
         return await entitlements.admitsPipelines()
+    }
+
+    /// 权益此刻是否放行（不看删除）：快捷指令据此分辨不许开新会话的原因（锁定还是删除在做，`FocusIntentHandler`）。
+    func entitlementAdmitsPipelines() async -> Bool {
+        await entitlements.admitsPipelines()
     }
 
     /// 墓碑里有没做完的删除：续做，然后按它回到对应的内存状态。续做失败只记日志（墓碑留着，闸继续拒绝，下次启动再续）。

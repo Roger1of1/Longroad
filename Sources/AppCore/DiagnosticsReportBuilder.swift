@@ -116,12 +116,17 @@ public enum DiagnosticsReportBuilder {
 
     private static func backfill(_ progress: BackfillProgress?) -> [String] {
         guard let progress else { return ["- Not started"] }
+        let beforeAuthorized = progress.dailiesBeforeAuthorizedHistory.map { ", before authorized history \($0)" } ?? ""
         var lines = [
             "- Phase: \(progress.phase.rawValue), runs: \(progress.runs), requests used: \(progress.requestsUsed), "
                 + "failure streak: \(progress.failureStreak), last issue: \(progress.issue?.rawValue ?? "none")",
             "- Daily aggregates: ingested \(progress.dailiesIngested), unavailable \(progress.dailiesUnavailable), "
-                + "failed \(progress.dailiesFailed)",
+                + "failed \(progress.dailiesFailed)" + beforeAuthorized,
         ]
+        // 有限历史（iOS 27，裁定 R-P7-I17）：只到日，不到时刻。
+        if let since = progress.authorizedHistorySince {
+            lines.append("- Health history: limited, readable from \(since.formatted(.iso8601.year().month().day()))")
+        }
         var resources: [(String, BackfillResourceProgress)] = [
             ("sleeps", progress.sleeps), ("recoveries", progress.recoveries), ("cycles", progress.cycles),
         ]
@@ -134,7 +139,11 @@ public enum DiagnosticsReportBuilder {
 
     private static func metricKit(_ summaries: [MetricKitPayloadSummary]) -> [String] {
         guard !summaries.isEmpty else { return ["- No payloads stored"] }
-        return table(
+        return payloadTable(summaries) + energy(summaries)
+    }
+
+    private static func payloadTable(_ summaries: [MetricKitPayloadSummary]) -> [String] {
+        table(
             ["received on", "kind", "app", "crashes", "hangs", "cpu", "disk writes", "launch", "exits (fg / bg, abnormal)", "hang samples"],
             summaries.map { summary in
                 [
@@ -147,6 +156,51 @@ public enum DiagnosticsReportBuilder {
                 ]
             }
         )
+    }
+
+    /// 耗电：每份带 `MetricKitEnergy` 的指标载荷一行（CPU、GPU、前后台时长、峰值内存、写盘），再按名字合计本 app 的重活计时。
+    private static func energy(_ summaries: [MetricKitPayloadSummary]) -> [String] {
+        let days = summaries.compactMap { summary in summary.energy.map { (summary.receivedOn, $0) } }
+        guard !days.isEmpty else { return [] }
+        var lines = ["", "Energy (from metric payloads):", ""]
+        lines += table(["received on", "cpu", "gpu", "foreground", "background", "peak memory", "disk writes"], days.map { day, energy in
+            [
+                safe(day), duration(energy.cpuSeconds), duration(energy.gpuSeconds), duration(energy.foregroundSeconds),
+                duration(energy.backgroundSeconds), megabytes(energy.peakMemoryMegabytes), megabytes(energy.logicalWritesMegabytes),
+            ]
+        })
+        var counts: [String: Int] = [:]
+        var cpu: [String: Double] = [:]
+        for (_, energy) in days {
+            for signpost in energy.signposts {
+                counts[signpost.name, default: 0] += signpost.count
+                if let seconds = signpost.cpuSeconds { cpu[signpost.name, default: 0] += seconds }
+            }
+        }
+        if !counts.isEmpty {
+            lines += ["", "Work intervals (signposts, summed):", ""]
+            lines += table(["work", "count", "cpu"], counts.keys.sorted().map { name in
+                [identifier(name), String(counts[name] ?? 0), duration(cpu[name])]
+            })
+        }
+        return lines
+    }
+
+    /// 时长：< 10 s 一位小数，< 2 min 整秒，< 2 h 一位小数的分钟，再长一位小数的小时；没有为「-」。
+    static func duration(_ seconds: Double?) -> String {
+        guard let seconds else { return "-" }
+        switch seconds {
+        case ..<10: return String(format: "%.1f s", seconds)
+        case ..<120: return "\(Int(seconds.rounded())) s"
+        case ..<7_200: return String(format: "%.1f min", seconds / 60)
+        default: return String(format: "%.1f h", seconds / 3_600)
+        }
+    }
+
+    /// 兆字节取整；没有为「-」。
+    static func megabytes(_ value: Double?) -> String {
+        guard let value else { return "-" }
+        return "\(Int(value.rounded())) MB"
     }
 
     // MARK: - 小工具

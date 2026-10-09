@@ -141,9 +141,11 @@ extension ReportCopy {
         en: "Your experiment on {factor} shows probably no difference ({units} reading blocks)",
         zhHans: "关于{factor}的实验：大概没差别（已有 {units} 个读段）"
     )
+    /// 四态里的「可能反效果」（规格 9.3、R-P7-E26：`noDifferenceOrHarm` 读作「可能反效果」；「大概没差别」另是一态）。与方法页
+    ///（`ExperimentCopy`）同一说法——旧三态的「看不出差别或可能反效果」在四态之后会与「大概没差别」混淆（阶段 6 收口跟进）。
     public static let digestExperimentPossiblyWorse = LocalizedCopy(
-        en: "Your experiment on {factor} shows no visible difference or possibly the opposite ({units} reading blocks)",
-        zhHans: "关于{factor}的实验：看不出差别或可能反效果（已有 {units} 个读段）"
+        en: "Your experiment on {factor} may be having the opposite effect ({units} reading blocks)",
+        zhHans: "关于{factor}的实验：可能反效果（已有 {units} 个读段）"
     )
     public static let digestExperimentObserving = LocalizedCopy(
         en: "Your experiment on {factor} is still watching ({units} reading blocks so far)",

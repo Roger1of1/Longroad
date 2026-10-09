@@ -18,7 +18,8 @@ import VitalsCore
 /// 今天的年龄与状态项立刻用上回填后的历史。
 ///
 /// 其它观察者：`workoutType` → 最近 1 小时内结束的 Apple 锻炼 → `scene.exerciseEnded` + 会话自动收尾；`stepCount` / `heartRate`
-/// → 位置 / 姿态刷新；`restingHeartRate`（一天一个值，结算时消费，不是场景的输入）、`vo2Max`、`walkingSpeed` 这里不动。
+/// → 位置 / 姿态刷新。`restingHeartRate`、`vo2Max`、`walkingSpeed` 2026-10-08 起不再开后台交付（`BackgroundDeliveryPlan.retiredIdentifiers`：
+/// 都只在结算或年龄周更时现读，交付到了这里也没事可做）；万一还有交付到达，照旧不动。
 /// 观察者回调里的 `completionHandler` 由适配器层保证每条路径都调（`HealthKitBackgroundDelivery.observers` 的 `defer`）。
 ///
 /// **场景刷新合并**：每个触发只刷一次场景——带来新结算（`settled` / `provisional` / `corrected` / `needsReauthorization`）按结算刷新
@@ -196,6 +197,15 @@ public actor TriggerHub {
             await self.refreshScene(settlementChanged: self.takeNewSettlement(result))
             await self.afterSuccessfulSettlement(result)
         }
+    }
+
+    // MARK: - 用户改了「身体不适」标签
+
+    /// `UserStateTagService` 的 `onChange`（组合根接；阶段 7 T15、裁定 R-P7-25，2026-10-08）：经代际闸让引擎推进到最新已结算的周期
+    ///（`SettlementPerforming.rerunEngineForLatestSettlement`），标签改到已处理过的夜就从检查点续跑。不结算、不刷场景：已显示的当日
+    /// 判定不改（R-P7-3），当天的报告与推送由下一次结算按新标签给。
+    public func userStateTagsChanged() async {
+        _ = await gated("身体不适标签") { _ in await self.coordinator.rerunEngineForLatestSettlement() }
     }
 
     // MARK: - 触发 1 与其它观察者

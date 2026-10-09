@@ -49,6 +49,8 @@ public actor NotificationCoordinator {
     private let isForeground: @Sendable () -> Bool
     /// 周报的「一件事」候选（类型注释「周动作」）；nil = 没有周动作。
     private let weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)?
+    /// 此刻之前近 90 天里最新一次 Apple Watch 血压提示事件的结束时刻（类型注释「建议测血压」）；nil = 不提示。
+    private let latestBloodPressureNotice: (@Sendable (Date) async -> Date?)?
     /// 通知文案的语言（阶段 5 copy-en；组合根在边界上决定）。记录里只存结构化的四要素，调度时按它渲染。
     private let language: CopyLanguage
     private let logger = Logger(subsystem: "com.longroad.app", category: "notification-decisions")
@@ -56,12 +58,14 @@ public actor NotificationCoordinator {
     private var queueTail: Task<Void, Never>?
 
     /// - `weeklyAction`：周报的「一件事」候选（送达时刻、周序号 → 候选）；缺省 nil = 没有周动作，与阶段 4 逐位相同。
+    /// - `latestBloodPressureNotice`：此刻 → 近 90 天最新一次 Apple Watch 血压提示事件的结束时刻（组合根接 HealthKit）；缺省 nil = 不提示。
     /// - `language`：通知文案的语言（没有缺省值：漏传是编译错误）。
     public init(
         store: VitalsStore, engine: EngineService, scheduler: any NotificationScheduling, gate: AcuteNotificationGate,
         defaults: SharedDefaults, now: @escaping @Sendable () -> Date, calendar: Calendar,
         isForeground: @escaping @Sendable () -> Bool,
         weeklyAction: (@Sendable (Date, Int) async -> WeeklyActionCandidate?)? = nil,
+        latestBloodPressureNotice: (@Sendable (Date) async -> Date?)? = nil,
         language: CopyLanguage
     ) {
         self.store = store
@@ -73,10 +77,11 @@ public actor NotificationCoordinator {
         self.calendar = calendar
         self.isForeground = isForeground
         self.weeklyAction = weeklyAction
+        self.latestBloodPressureNotice = latestBloodPressureNotice
         self.language = language
     }
 
-    /// 结算成功之后：确认周报送达 → R3 改写 → 急性决定 → 周报重算。
+    /// 结算成功之后：确认周报送达 → R3 改写 → 急性决定 → 周报重算 → 「建议测血压」。
     public func afterSettlement() async {
         await serially {
             let at = self.now()
@@ -85,6 +90,7 @@ public actor NotificationCoordinator {
             await self.reviseTransientImmune(at: at)
             await self.decideAcute(at: at, guards: guards)
             await self.refreshWeekly(at: at, guards: guards)
+            await self.promptBloodPressureCheck(at: at)
         }
     }
 
@@ -256,6 +262,35 @@ public actor NotificationCoordinator {
         }
     }
 
+    // MARK: - 私有：建议测血压（规格 6.3）
+
+    /// 规格 6.3「高血压提示事件 … 同时触发一次『建议测血压』提示」：近 90 天里最新一次 Apple Watch 血压提示比上次提示过的新 → 预约一条
+    /// 本地通知（不带反馈类别、不进 PPV、不落 `notificationSent`；时段同急性：07:00–22:00 立即，否则顺延到 07:00），先把这次事件记进
+    /// App Group 再预约（同急性「宁可丢一条也不重推」），同一次事件只提一次（按整秒比，`BloodPressurePromptMarker`）。事件结束已超过
+    /// `bloodPressurePromptMaxAgeDays` 天（升级后第一次结算读到几周前的旧事件）只记下、不提。读不到事件按没有。
+    private func promptBloodPressureCheck(at: Date) async {
+        guard let latestBloodPressureNotice, let event = await latestBloodPressureNotice(at) else { return }
+        let key = AppCoreConstants.Notification.bloodPressurePromptDefaultsKey
+        let eventSecond = BloodPressurePromptMarker.second(of: event)
+        if let data = defaults.data(forKey: key), let prompted = try? CanonicalJSON.decode(BloodPressurePromptMarker.self, from: data),
+           prompted.eventSecond >= eventSecond {
+            return
+        }
+        defaults.set(try? CanonicalJSON.encode(BloodPressurePromptMarker(eventSecond: eventSecond)), forKey: key)
+        let maxAge = TimeInterval(AppCoreConstants.Notification.bloodPressurePromptMaxAgeDays) * 86_400
+        guard at.timeIntervalSince(event) <= maxAge else {
+            logger.notice("Apple Watch 的血压提示已超过 \(AppCoreConstants.Notification.bloodPressurePromptMaxAgeDays, privacy: .public) 天：只记下，不提")
+            return
+        }
+        let copy = NotificationCopy.bloodPressurePrompt(language: language)
+        let spec = NotificationRequestSpec(
+            id: AppCoreConstants.Notification.bloodPressureIDPrefix + String(eventSecond),
+            at: AcutePushPolicy.deliveryTime(now: at, calendar: calendar), title: copy.title, body: copy.body, isTimeSensitive: false
+        )
+        await scheduler.schedule([spec])
+        logger.notice("Apple Watch 给过血压提示：预约了一条「建议测血压」")
+    }
+
     // MARK: - 私有：周报
 
     /// 重算下一个周日 20:00 的周报：有就预约（同 id 覆盖），内容变了落 `notificationScheduled`；没有就取消本周 id。
@@ -356,6 +391,24 @@ public actor NotificationCoordinator {
     static func sentRecords(store: VitalsStore) async throws -> [NotificationRecord] {
         try await store.events(kind: AppCoreConstants.Notification.sentEventKind).compactMap {
             try? CanonicalJSON.decode(NotificationRecord.self, from: $0.detail)
+        }
+    }
+
+    /// 点开通知时找原文用（阶段 6 裁定 R-P6-12 的落点卡片，`NotificationLandingResolver`）：全部已送出的记录（按记录时刻升序），
+    /// 再加上预约着、已过送达时刻、还没落 `notificationSent` 的那条周报——周报的送达确认在下一次运行才落，点开它的那一刻常常还没落。
+    /// 只读：不落事件、不清预约（确认送达仍由下一次运行或反馈做）。
+    public static func landingRecords(store: VitalsStore, defaults: SharedDefaults, at: Date) async throws -> [NotificationRecord] {
+        var records = try await sentRecords(store: store)
+        if let pending = loadPending(defaults), at >= pending.deliverAt {
+            records.append(pending)
+        }
+        return records
+    }
+
+    /// 点开通知时用（落点卡片）：全部 R3 改写（`notificationRevised`，按记录时刻升序；解不开的跳过）。只读。
+    public static func landingRevisions(store: VitalsStore) async throws -> [NotificationRevision] {
+        try await store.events(kind: AppCoreConstants.Notification.revisedEventKind).compactMap {
+            try? CanonicalJSON.decode(NotificationRevision.self, from: $0.detail)
         }
     }
 

@@ -39,4 +39,13 @@ public enum SettlementDegradation {
     /// 编码失败。结算照写，`statusTier` 退回持续档（年龄引擎的状态项），不落 `dailyReport`；画面没有这行结算自己的报告，按结算画——
     /// 两边都是持续档（裁定 R-P7-3 的失败隔离）。记在被结算的周期名下。
     public static let reportFailed = "insights.reportFailed"
+
+    /// 有限历史（iOS 27，裁定 R-P7-I17；车道 I 计划「命名与版本」的新 degraded key）：本人只授权了从某一刻起的健康历史，那之前的
+    /// 日聚合与 Apple 夜读不到（是「不知道」，不是「没有」）。回填每次查到的界变了就落一条（`BackfillService`）：reason = 界
+    ///（ISO 8601，UTC）；放开成完整历史时 reason = `limitedHistoryLiftedReason`。与 WHOOP 重新授权同一约定：最近一条同 key 的事件定当前状态。
+    /// 不属于哪个周期，周期号为空串。
+    public static let limitedHistory = "apple.limitedHistory"
+
+    /// 见 `limitedHistory`：放开成完整历史。
+    public static let limitedHistoryLiftedReason = "full"
 }

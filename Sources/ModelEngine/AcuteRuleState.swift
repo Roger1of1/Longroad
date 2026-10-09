@@ -18,7 +18,8 @@ public struct AcuteRuleState: Sendable, Equatable, Codable {
     /// R3 撤销后清空；簇第 5 夜起窗口已过（`EngineParameters.AcuteRules.transientImmuneWindow`），在下一次 step 开头清空。
     public var clusterStartDay: Int?
     /// 最近一次确认红色的 dayIndex。由 EngineRunner 在确认层（CUSUM）判红后写入；AcuteRuleEngine 不读不写。
-    /// 引擎内只供行为层 14 天屏蔽；规格 7.1 的「7 天内最多再报 1 次升级」限流归推送层读它实现（尚未接线，见 `CUSUMStep.isConfirmedRed`）。
+    /// 引擎内只供行为层 14 天屏蔽。规格 7.1 的「7 天内最多再报 1 次升级」限流在推送层，按引擎逐夜输出的红夜自己分事件与升级窗
+    ///（AppCore `AcutePushPolicy`，阶段 4 Task 12），不读这个字段。
     public var lastRedDay: Int?
 
     public init(

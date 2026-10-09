@@ -15,8 +15,11 @@ import Foundation
 ///（zone 4–5 ≥ 10 分钟）锻炼 E₀ 固定 +0.20，一般锻炼 E₀ 初值 0、校准网格 [−0.2, 0.4]（可学成提神）；加慢性睡眠债项 κ·D（近 14 天
 /// 清醒超过 16 h 的部分按 7 天漏积，κ 0.006）；校准四维（θ、A₁₂、一般 E₀、κ）、标签并入感觉打卡、≥ 30 条启用；记分卡对照两个基线。
 /// 无运动（或一般锻炼、E₀ 为 0）且每段清醒 ≤ 16 h 的输入上 R 与时刻表与 3.4.0 逐位相同。
+/// 3.6.0（2026-10-08，规格 10.3 的 TRAVEL 相位过渡，审计查到阶段 5 漏做）：`ForecastInputs.travel`（`CircadianTravel`）——跨时区后
+/// φ₂₄ 先停在出发地的身体钟、按 TRAVEL 标签的持续天数线性挪到新时区的习惯起床 − 2 h；习惯起床 / 入睡改按各夜自己的当地钟点取中位
+///（AppCore）。没有跨时区（`travel` 为 nil）时 R 与时刻表与 3.5.0 逐位相同。
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.5.0"
+    public static let version = "3.6.0"
 }

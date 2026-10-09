@@ -211,7 +211,7 @@ struct ForecastVersionParityTests {
 
     @Test("七个场景的 R 与时刻表指纹与 3.4.0 相同；一般锻炼（E₀ 初值 0）等同没有运动")
     func matchesRecordedFingerprints() {
-        #expect(SceneEngine.version == "3.5.0")
+        #expect(SceneEngine.version >= "3.5.0", "3.6.0 只加跨时区的相位过渡，这七个场景都没有跨时区")
         for scenario in Self.recorded {
             let now = Self.fingerprint(scenario.inputs)
             #expect(now.hash == scenario.hash, "\(scenario.name)：0x\(String(now.hash, radix: 16))")

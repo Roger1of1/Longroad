@@ -26,7 +26,7 @@ struct DebugScreen: View {
                 }
                 .disabled(isRunning)
                 if let report {
-                    LabeledContent("WHOOP", value: WhoopConnectionSection.statusText(report.whoopState))
+                    LabeledContent("WHOOP", value: report.whoopState.rawValue)
                     rowView(report.backfill)
                     LabeledContent("读取时刻") {
                         Text(report.generatedAt, format: .dateTime.hour().minute().second())

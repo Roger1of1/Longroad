@@ -43,4 +43,37 @@ struct CopyLanguageLocaleTests {
             }
         }
     }
+
+    @Test("只换语言：地区与本人的格式偏好（24 小时制、每周第一天、度量衡）照旧，往返得回同一语言")
+    func preservesPreferences() {
+        let bases = [
+            Locale(identifier: "en_US@hours=h23"), Locale(identifier: "en_GB"), Locale(identifier: "zh_CN@hours=h12"),
+            Locale(identifier: "fr_FR@fw=sun"), Locale(identifier: "ja_JP"), Locale(identifier: "en"),
+        ]
+        for base in bases {
+            for language in CopyLanguage.allCases {
+                let locale = language.displayLocale(preservingPreferencesOf: base)
+                #expect(CopyLanguage.resolve(preferredLocalizations: [locale.identifier]) == language, "\(base.identifier) → \(locale.identifier)")
+                #expect(locale.language.languageCode?.identifier == (language == .en ? "en" : "zh"), "\(locale.identifier)")
+                #expect(locale.region == base.region, "\(locale.identifier)")
+                #expect(locale.hourCycle == base.hourCycle, "\(locale.identifier)")
+                #expect(locale.firstDayOfWeek == base.firstDayOfWeek, "\(locale.identifier)")
+                #expect(locale.measurementSystem == base.measurementSystem, "\(locale.identifier)")
+            }
+        }
+        // 开了 24 小时制的美国用户：英文界面照样排「15:30」，不排「3:30 PM」。
+        let afternoon = Date(timeIntervalSince1970: 15.5 * 3600)
+        let style = Date.FormatStyle(date: .omitted, time: .shortened, timeZone: TimeZone(identifier: "UTC") ?? .gmt)
+        let h23 = CopyLanguage.en.displayLocale(preservingPreferencesOf: Locale(identifier: "en_US@hours=h23"))
+        #expect(afternoon.formatted(style.locale(h23)).hasPrefix("15:30"))
+        let h12 = CopyLanguage.en.displayLocale(preservingPreferencesOf: Locale(identifier: "en_US"))
+        #expect(afternoon.formatted(style.locale(h12)).contains("PM"))
+    }
+
+    @Test("resolve 认得带 locale 关键字的标识符（「@」之后不看）")
+    func keywordsIgnored() {
+        #expect(CopyLanguage.resolve(preferredLocalizations: ["zh-Hans@hours=h23"]) == .zhHans)
+        #expect(CopyLanguage.resolve(preferredLocalizations: ["en@hours=h12"]) == .en)
+        #expect(CopyLanguage.resolve(preferredLocalizations: ["zh-Hans_US@hours=h23;fw=mon"]) == .zhHans)
+    }
 }

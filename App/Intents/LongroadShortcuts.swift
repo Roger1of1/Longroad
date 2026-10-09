@@ -4,7 +4,14 @@ import AppIntents
 ///
 /// 短语的源语言是英文（开发语言 en，阶段 5 copy-en），简体中文短语在 `App/AppShortcuts.xcstrings`（沿用阶段 3 的中文说法），
 /// 短标题在 `Shared/Localizable.xcstrings`。
+///
+/// 锁定时（试用没开始、到期或撤销）两条「开始」由 `FocusIntentHandler.start` 抛 `FocusIntentError.locked`，Siri 说
+/// 「打开 Longroad 解锁之后才能开始专注」，打开就是锁定叠层与付费墙（R-P5-B6、R-P6-9）；「结束」照常。不为锁定另加短语（阶段 6 Task 11）。
 struct LongroadShortcuts: AppShortcutsProvider {
+    /// 快捷指令 app 里本 app 瓷砖的颜色（阶段 6 Task 11）：系统只给一组固定色，取与控件强调色 `SceneTint`（墨线，浅色 #3F4756，
+    /// 低饱和的深灰蓝）最接近的灰蓝。不用系统蓝（规格 10.8：色板外的颜色），也不用珊瑚红（只在小人身上）。
+    static var shortcutTileColor: ShortcutTileColor { .grayBlue }
+
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: StartReadingFocusIntent(),

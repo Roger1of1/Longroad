@@ -6,7 +6,8 @@ import VitalsCore
 /// 第 13 节「Apple 夜间来源」（车道 I 计划 `2026-09-26-phase7-lane-i-apple-only.md` 第 2 节表「`lr-inspect` 新节」；实机第 36–42 项要读的量）：
 /// 只戴 Apple Watch 时库里的 Apple 夜（`appleNight` 原始观测）——首尾夜之间有主睡眠的夜占比、每夜各通道有没有值、HRV 样本数的分布
 ///（R-P7-I25：RMSSD 样本 < 3 的夜报告 HRV 质量降低）、心率桶数、起床后已同步的比例（R-P7-I15 的 PENDING）、手表型号与自动检测的换表（R-P7-I16）。
-/// 计划表里的「有限历史的起点」没有来源（T32 缺口 ⑤：iOS 27 的 `earliestAuthorizedSampleDate` 在 SDK 26 里没有），报告里写明。
+/// 计划表里的「有限历史的起点」（iOS 27，裁定 R-P7-I17）读最近一条 `apple.limitedHistory` 降级事件（回填每次查到的界变了就落一条），
+/// 不管有没有 Apple 夜都写（WHOOP 档案的日聚合同样受它限制）。
 /// 只列夜数、比例与样本数，不列任何生理数值。
 enum AppleNightsSection {
 
@@ -104,7 +105,27 @@ enum AppleNightsSection {
             // 上面数的是库里全部 Apple 夜（原始观测），含换来源之前那段不算数的夜。
             text += "\n- 换过夜间来源 \(switches) 次（时刻见报告头）：上面数的是库里全部 Apple 夜，含 WHOOP 段里不进引擎的那些。"
         }
-        return text
+        return text + "\n" + limitedHistoryLine(analysis.dataset.degradedEvents)
+    }
+
+    /// 有限历史（iOS 27，裁定 R-P7-I17；实机第 41 项）：最近一条 `apple.limitedHistory` 降级事件定当前状态——reason 是界（ISO 8601），
+    /// 或 `SettlementDegradation.limitedHistoryLiftedReason`（已放开）。没有这种事件 = 一直是完整历史（或系统、工具链早于 27，查不到界）。
+    /// 日期只写到日（UTC）。
+    static func limitedHistoryLine(_ events: [InspectDataset.DegradedEvent]) -> String {
+        let history = events.filter { $0.key == SettlementDegradation.limitedHistory }.sorted { $0.recordedAt < $1.recordedAt }
+        guard let latest = history.last else {
+            return "- 有限历史：没有记录（一直是完整历史；iOS 27 / Xcode 27 之前查不到界）。"
+        }
+        let recorded = InspectFormat.date(latest.recordedAt, offset: 0)
+        let changes = history.count > 1 ? "，之前变过 \(history.count - 1) 次" : ""
+        if latest.reason == SettlementDegradation.limitedHistoryLiftedReason {
+            return "- 有限历史：已放开，\(recorded) 起是完整历史\(changes)（回填补读一次界之前跳过的）。"
+        }
+        guard let since = try? Date.ISO8601FormatStyle().parse(latest.reason) else {
+            return "- 有限历史：最近一条 `\(SettlementDegradation.limitedHistory)`（\(recorded)）的界解不开。"
+        }
+        return "- 有限历史：只授权了 \(InspectFormat.date(since, offset: 0)) 起的健康历史（\(recorded) 查到\(changes)）；"
+            + "回填起点 = max(90 天前, 界)，界之前的日聚合与夜不读（实机第 41 项按它核）。"
     }
 
     static func render(_ summary: Summary) -> String {
@@ -133,7 +154,6 @@ enum AppleNightsSection {
             + "（报告的 HRV 质量降低，R-P7-I25；实机第 36 项要每夜 ≥ 3 条）。")
         lines.append("- 主睡眠内心率桶数中位：\(summary.heartBucketsMedian.map { InspectFormat.number($0, 0) } ?? "—")（睡眠 RHR 要 ≥ 12 个桶）。")
         let products = summary.productTypes.keys.sorted().map { "\($0) \(summary.productTypes[$0] ?? 0) 夜" }
-        lines.append("- 有限历史的起点：没有来源（iOS 27 的 `earliestAuthorizedSampleDate`，SDK 26 里没有这个符号；T32 缺口 ⑤），实机第 41 项先按回填起点核。")
         lines.append("- 手表型号：\(products.isEmpty ? "—" : products.joined(separator: "、"))；自动检测的换表 \(summary.deviceChanges) 次（R-P7-I16）。")
         return lines.joined(separator: "\n")
     }

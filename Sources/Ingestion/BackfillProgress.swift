@@ -95,6 +95,14 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
     /// 解锁补齐（阶段 5 R-P5-B7，`BackfillService.rearm()`）重开的回填：窗口起点至少回到这个时刻（库里最新周期开始 − 48 h），
     /// 窗口在第一页之前重新对齐时也保留它（`BackfillPlanner.catchUpWindowStart`）。nil = 首次回填（窗口就是近 90 天）。
     public var catchUpFloor: Date?
+    /// 有限历史（iOS 27，裁定 R-P7-I17）：最近一次查到的、本人授权读取的最早时刻；nil = 完整历史（或从没查到过界）。
+    /// 回填第 2 步与四项修订只读窗起点不早于它的日聚合；它变了就落一条 `apple.limitedHistory`；往前放了（放开）就补读一次
+    ///（`BackfillService` 类型注释「有限历史」）。这一项加进来之前的进度行没有这个键，解出 nil。
+    public var authorizedHistorySince: Date?
+    /// 回填第 2 步因有限历史跳过的已闭合周期数（窗起点早于界）；nil 与 0 同义。
+    public var dailiesBeforeAuthorizedHistory: Int?
+    /// 某项修订因有限历史跳过过库里已有的日聚合：放开之后四项修订要整体再做一次（那些行没按新口径重读过）。nil 与 false 同义。
+    public var revisionsSkippedBeforeAuthorizedHistory: Bool?
 
     /// 新开的一次回填：窗口定下，从 WHOOP 阶段开始。
     public init(window: Range<Date>, startedAt: Date) {
@@ -106,6 +114,27 @@ public struct BackfillProgress: Sendable, Equatable, Codable {
 
     /// 完成或不需要：不再做任何事，追赶放行。
     public var isFinished: Bool { phase == .completed || phase == .notNeeded }
+
+    /// 日聚合的四项修订（白天窗口径、来源分类、日间 RHR、补充字段）还有没做完的：任一项记下的版本与 `BackfillPlanner` 的不等。
+    public var revisionsPending: Bool {
+        dailyWindowRevision != BackfillPlanner.dailyWindowRevision
+            || appleSourceRevision != BackfillPlanner.appleSourceRevision
+            || restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision
+            || appleFieldsRevision != BackfillPlanner.appleFieldsRevision
+    }
+
+    /// 重开一次回填（解锁补齐；有限历史放开后 Apple 夜间来源从头再来）时从旧进度带过来的：四项修订的版本与断点（做过的不重做）、
+    /// 有限历史的界与「修订跳过过界前的行」（放开的判定接着用）。
+    public mutating func carryRevisions(from previous: BackfillProgress) {
+        dailyWindowRevision = previous.dailyWindowRevision
+        restingHeartRateRevision = previous.restingHeartRateRevision
+        appleSourceRevision = previous.appleSourceRevision
+        appleSourceCursor = previous.appleSourceCursor
+        appleFieldsRevision = previous.appleFieldsRevision
+        appleFieldsCursor = previous.appleFieldsCursor
+        authorizedHistorySince = previous.authorizedHistorySince
+        revisionsSkippedBeforeAuthorizedHistory = previous.revisionsSkippedBeforeAuthorizedHistory
+    }
 
     /// 还在 WHOOP 阶段、一页都没拉到（也没有哪一类被放弃）：没有游标，窗口可以重新对齐。
     public var hasNotFetchedAnyPage: Bool {

@@ -161,6 +161,7 @@ public enum SceneInputsBuilder {
     /// `ForecastInputs`（规格 10.3）。`episodes` = 全部传入睡眠段（含小睡，引擎自己排序裁剪；35 日回看够慢性睡眠债的 14 天）；
     /// `wakeTime` = 主睡眠 end，缺失时用当天首个心率样本时刻并置 `usesSteadyStateStart`；两者都缺 → nil。
     /// `lastWorkoutIntensity`：最近一次运动的类别（`lastWorkoutIntensity(workouts:lastWorkoutEnd:)`，阶段 7 Task 26）。
+    /// `travel`：跨时区之后还没走完的相位过渡，由同一份睡眠记录的各夜偏移推出（`CircadianTravel.current`，SceneEngine 3.6.0）。
     public static func forecastInputs(
         sleeps: [SleepRecord], mainSleep: SleepRecord?, firstHeartRateAt: Date?,
         habitualWakeSecondsOfDay: TimeInterval, lastWorkoutEnd: Date?, lastWorkoutIntensity: WorkoutIntensity? = nil,
@@ -174,7 +175,8 @@ public enum SceneInputsBuilder {
             lastWorkoutEnd: lastWorkoutEnd,
             lastWorkoutIntensity: lastWorkoutIntensity,
             timezoneOffset: timezoneOffset,
-            usesSteadyStateStart: mainSleep == nil
+            usesSteadyStateStart: mainSleep == nil,
+            travel: CircadianTravel.current(sleeps: sleeps, wakeTime: wake)
         )
     }
 
@@ -208,17 +210,20 @@ public enum SceneInputsBuilder {
     // MARK: - 习惯起床 / 入睡（28 日中位）
 
     /// 习惯起床 = 近 `habitualMedianDays` 内非小睡睡眠 `end` 的当地钟点中位数（自当地 00:00 起的秒数）；没有记录 → nil。
+    /// 「当地钟点」是各夜**自己的**偏移下的钟点（`sleepClock`，2026-10-08 起）：跨时区之后不会把出发地的 07:00 换算成目的地的 15:00
+    /// 混进中位（之前按此刻的日历换算，落地后两周里中位停在出发地、再一下跳过来）；身体钟的落后另由 `CircadianTravel` 按标签天数过渡。
+    /// 不跨时区时与按日历换算逐位相同（日历的偏移就是各夜的偏移）。`calendar` 只用来定 28 日窗。
     public static func habitualWakeSecondsOfDay(sleeps: [SleepRecord], now: Date, calendar: Calendar) -> TimeInterval? {
-        let ends = recentMainSleeps(sleeps, now: now, calendar: calendar).map { secondsOfDay($0.end, calendar: calendar) }
+        let ends = recentMainSleeps(sleeps, now: now, calendar: calendar).map { sleepClock($0.end, of: $0) }
         return DeterministicStats.median(ends)
     }
 
-    /// 习惯入睡 = 近 28 日非小睡睡眠 `start` 的当地钟点中位数；12:00 之前的入睡按次日（+24 h）计再取中位、最后归回 [0, 24 h)
-    ///（`AppCoreConstants.Scene.bedtimeWrapHour` 的圆周处理）。没有记录 → nil。
+    /// 习惯入睡 = 近 28 日非小睡睡眠 `start` 的当地钟点（各夜自己的偏移，同 `habitualWakeSecondsOfDay`）中位数；12:00 之前的入睡
+    /// 按次日（+24 h）计再取中位、最后归回 [0, 24 h)（`AppCoreConstants.Scene.bedtimeWrapHour` 的圆周处理）。没有记录 → nil。
     public static func habitualBedtimeSecondsOfDay(sleeps: [SleepRecord], now: Date, calendar: Calendar) -> TimeInterval? {
         let wrap = TimeInterval(AppCoreConstants.Scene.bedtimeWrapHour) * 3_600
         let starts = recentMainSleeps(sleeps, now: now, calendar: calendar).map { sleep -> TimeInterval in
-            let seconds = secondsOfDay(sleep.start, calendar: calendar)
+            let seconds = sleepClock(sleep.start, of: sleep)
             return seconds < wrap ? seconds + 86_400 : seconds
         }
         guard let value = DeterministicStats.median(starts) else { return nil }
@@ -271,5 +276,10 @@ public enum SceneInputsBuilder {
 
     static func secondsOfDay(_ date: Date, calendar: Calendar) -> TimeInterval {
         date.timeIntervalSince(calendar.startOfDay(for: date))
+    }
+
+    /// 睡眠记录里的时刻在那一夜自己的当地钟点（`SleepRecord.timezoneOffset` 的固定偏移日历，与 `secondsOfDay(_:calendar:)` 同一算法）。
+    static func sleepClock(_ date: Date, of sleep: SleepRecord) -> TimeInterval {
+        secondsOfDay(date, calendar: Calendar.deterministic(offset: sleep.timezoneOffset))
     }
 }

@@ -62,7 +62,8 @@ struct FakePortsTests {
         let experiment = FakeExperimentStatusPort()
         let experimentPort: any ExperimentStatusPort = experiment
         #expect(await experimentPort.experimentStatus() == ExperimentDisplay(availability: .unavailable))
-        #expect(experiment.calls == ["experimentStatus"])
+        #expect(await experimentPort.forecastScorecard() == nil)
+        #expect(experiment.calls == ["experimentStatus", "forecastScorecard"])
     }
 
     @Test("设置端口：crossSourceStatus() 原样给出阶段 7 的跨源状态（状态、偏移、带、异常偏移、是否抑制；阶段 7 Task 5）")

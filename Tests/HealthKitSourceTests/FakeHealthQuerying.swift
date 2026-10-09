@@ -43,6 +43,14 @@ actor FakeHealthQuerying: HealthQuerying {
     /// `reproductiveStatusSamples` 的返回值（阶段 7 Task 34）；调用参数记在 `lastReproductiveRange`，设了 `reproductiveError` 就抛它。
     var reproductiveSamples: [ReproductiveStatusSample] = []
     var reproductiveError: (any Error)?
+    /// `earliestAuthorizedDate` 的返回值（有限历史，iOS 27，裁定 R-P7-I17）；设了 `earliestAuthorizedError` 就抛它。调用次数记在
+    /// `earliestAuthorizedCallCount`。
+    var earliestAuthorized: Date?
+    var earliestAuthorizedError: (any Error)?
+    private(set) var earliestAuthorizedCallCount = 0
+    /// `rmssdSamples` 的返回值（nil = 本系统没有这个类型，缺省）；设了 `rmssdError` 就抛它（白天 RMSSD，2026-10-08）。
+    var rmssd: [(date: Date, value: Double)]?
+    var rmssdError: (any Error)?
 
     private(set) var lastAllowedSources: [SourceDescriptor] = []
     /// 每个量最近一次被查询时收到的来源列表。`lastAllowedSources` 会被后续调用覆盖，
@@ -136,6 +144,27 @@ actor FakeHealthQuerying: HealthQuerying {
 
     func setFlowDays(_ days: [Date]) {
         flowDays = days
+    }
+
+    func setRMSSD(_ samples: [(date: Date, value: Double)]?, error: (any Error)? = nil) {
+        rmssd = samples
+        rmssdError = error
+    }
+
+    func rmssdSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)]? {
+        if let rmssdError { throw rmssdError }
+        return rmssd?.filter { $0.date >= from && $0.date < to }
+    }
+
+    func setEarliestAuthorized(_ date: Date?, error: (any Error)? = nil) {
+        earliestAuthorized = date
+        earliestAuthorizedError = error
+    }
+
+    func earliestAuthorizedDate() async throws -> Date? {
+        earliestAuthorizedCallCount += 1
+        if let earliestAuthorizedError { throw earliestAuthorizedError }
+        return earliestAuthorized
     }
 
     func setLatestCategoryEnd(_ end: Date?) {

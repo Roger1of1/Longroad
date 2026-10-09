@@ -35,7 +35,7 @@ public enum MethodsTopic: String, Sendable, Equatable, CaseIterable {
     case activityRecognitionLag
     /// 换机需手动导入。
     case deviceMigration
-    /// 个人随机化实验的功效预期（置信序列口径）、三态显示与定案回写规则（阶段 4 Task 10）。
+    /// 个人随机化实验的功效预期（置信序列口径）、四态显示与定案回写规则（阶段 4 Task 10；阶段 7 Task 8、9 起分段自评与四态）。
     case experimentPower
     /// 夜班用户的睡眠中点折返点。
     case nightShift

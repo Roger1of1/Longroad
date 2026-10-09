@@ -81,13 +81,5 @@ struct SettingsLogicTests {
         #expect(ProfileSettingsEditor.applyingSleepRHRReference(.nan, to: ProfileSettings(sleepRHRReferenceOverride: 58))?.sleepRHRReferenceOverride == nil)
     }
 
-    // MARK: - 首启引导
-
-    @Test("首启顺序固定：WHOOP → HealthKit → 档案 →（有 WHOOP 步数写入才提示）→ 通知 → 最后一屏")
-    func onboardingOrder() {
-        #expect(OnboardingFlow.steps(hasWhoopStepWrites: true) == [.whoop, .health, .profile, .whoopWrites, .notifications, .finale])
-        #expect(OnboardingFlow.steps(hasWhoopStepWrites: false) == [.whoop, .health, .profile, .notifications, .finale])
-        #expect(OnboardingFlow.next(after: .finale, hasWhoopStepWrites: true) == nil)
-        #expect(OnboardingFlow.first == .whoop)
-    }
+    // 首启引导的顺序：阶段 6 Task 5 移到 `OnboardingFlowTests`（加了价值说明与试用两步）。
 }

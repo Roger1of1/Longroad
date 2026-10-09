@@ -146,7 +146,7 @@ struct WeeklyDigestBuilderTests {
         #expect(lines == [
             "Your experiment on the walk break length looks like it helps so far (120 reading blocks)",
             "Your experiment on the walk break length shows probably no difference (120 reading blocks)",
-            "Your experiment on the walk break length shows no visible difference or possibly the opposite (120 reading blocks)",
+            "Your experiment on the walk break length may be having the opposite effect (120 reading blocks)",
             "Your experiment on the walk break length is still watching: 120 reading blocks so far, roughly 316 needed to tell",
         ])
     }

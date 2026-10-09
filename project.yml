@@ -8,7 +8,8 @@
 # - bundle id：com.longroad.app / com.longroad.app.widget
 # - App Group：group.com.longroad.app（`VitalsSchema.appGroupIdentifier`）
 # - BGTask id：com.longroad.app.refresh
-# - 部署目标 iOS 26.0：与 Package.swift 的 `.iOS(.v26)` 过渡值一致；Xcode 27 到位后两处同时改 27。
+# - 部署目标 iOS 26.0：与 Package.swift 的 `.iOS(.v26)` 一致（owner 2026-10-08 裁定：最低系统留 iOS 26，iOS 27 的功能按系统版本开关，
+#   升 Xcode 27 也不改）。
 name: Longroad
 
 options:

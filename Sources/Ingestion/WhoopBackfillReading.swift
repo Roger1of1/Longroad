@@ -17,4 +17,13 @@ public protocol WhoopBackfillReading: Sendable {
     func recoveryPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<RecoveryRecord>
     /// `/v2/activity/workout` 的一页（阶段 4 收口加锻炼一类）。
     func workoutPage(start: Date, end: Date, nextToken: String?) async throws -> WhoopPage<WhoopWorkoutRecord>
+
+    /// 有限历史往前放了（放开，iOS 27，裁定 R-P7-I17）：页要是读的本机 HealthKit（Apple 夜间来源，`AppleNightlyReader`），之前按界读过的窗
+    /// 作废、返回 true——界之前的夜读得到了，回填从头再来（重读不花 WHOOP 请求）；WHOOP 的页与健康授权无关，返回 false（回填只补日聚合）。
+    func historyAccessWidened() async -> Bool
+}
+
+/// WHOOP（与有限历史之前就有的替身）：页来自 WHOOP，不受健康授权影响。
+public extension WhoopBackfillReading {
+    func historyAccessWidened() async -> Bool { false }
 }

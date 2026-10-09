@@ -28,6 +28,8 @@ import VitalsCore
 ///   没有这个依赖、或读不到时不折（= 只看步数，与 3.4.0 相同），记日志不让结算失败。与只看步数不同时落一条 `activityEquivalents` 事件，
 ///   动作引擎的触发 2 读同一个数。
 /// - 周更的 VO2 max：近 180 天的 Apple 锻炼进 `AgeInputsBuilder`（高温剔除与个体 SD），证据随 `ageWeekly` 事件留痕。读不到按没有锻炼。
+/// - 周更的血压（2026-10-08，规格 4.2、6.3）：近 30 天的收缩压读数（≥ 3 次才进年龄）与近 90 天的 Apple Watch 血压提示事件（区间上界 +2 岁），
+///   经 `health` 现查；读不到按没有。
 ///
 /// 状态行的 `updatedAt` 是结算时刻；`engineVersion` 是 `AgeEngine.version`——版本不等时 `_ageWeekly` 视为过期
 ///（本周重算），`_ageLag` / `_bodyShape` 保留（显示连续性）；本周已推进过的话，重算对两者是空操作（`IntegerLag` 与
@@ -106,7 +108,9 @@ public actor AgeService: AgeSettling {
                 profile: profile, settings: settings, outputs: outputs,
                 scoredNights: sources.scoredNights, firstScoredCycleStart: sources.firstScoredCycleStart,
                 appleDailies: sources.appleDailies, vo2MaxSamples: sources.vo2MaxSamples,
-                sleeps: sources.sleeps, workouts: sources.workouts, now: timestamp, calendar: calendar
+                sleeps: sources.sleeps, workouts: sources.workouts,
+                systolicSamples: sources.systolicSamples, hypertensionEvents: sources.hypertensionEvents,
+                now: timestamp, calendar: calendar
             )
             let vo2 = AgeInputsBuilder.vo2Evidence(samples: sources.vo2MaxSamples, workouts: sources.workouts, now: timestamp)
             let gateIsCalibrating = CalibrationGate.isCalibrating(
@@ -212,6 +216,9 @@ public actor AgeService: AgeSettling {
         let sleeps: [SleepRecord]
         /// 近 180 天的 Apple 锻炼（VO2 max 高温剔除；阶段 7 Task 7）。读不到为空。
         let workouts: [WorkoutRecord]
+        /// 近 30 天的收缩压读数与近 90 天的血压提示事件（规格 4.2、6.3；2026-10-08）。读不到为空。
+        let systolicSamples: [(date: Date, value: Double)]
+        let hypertensionEvents: [Date]
     }
 
     private func loadWeeklySources(at now: Date, ledger stored: AgeInputsBuilder.ScoredNightsLedger) async throws -> WeeklySources {
@@ -233,10 +240,32 @@ public actor AgeService: AgeSettling {
         // VO2 max 取全部历史：观测只用 60 日窗，校准门还要累计合格条数（「窗内 ≥1 且累计 ≥3」）。估计稀疏（≤ 1 条/天），每周一次。
         let vo2 = try await health.vo2MaxSamples(from: .distantPast, to: now)
         let workouts = await heatWindowWorkouts(now: now)
+        let bloodPressure = await bloodPressureSources(now: now)
         return WeeklySources(
             scoredNights: scored.count, firstScoredCycleStart: scored.firstScoredCycleStart, ledger: scored.ledger,
-            appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps, workouts: workouts
+            appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps, workouts: workouts,
+            systolicSamples: bloodPressure.systolic, hypertensionEvents: bloodPressure.events
         )
+    }
+
+    /// 血压两项（规格 4.2、6.3）：近 `systolicWindowDays` 天的收缩压读数、近 90 天的提示事件。读不到（没授权读出来本就是空的；
+    /// 锁屏、查询失败）按没有，记日志——血压是加项，不能让周更跟着失败（与 `heatWindowWorkouts` 同一取舍）。
+    private func bloodPressureSources(now: Date) async -> (systolic: [(date: Date, value: Double)], events: [Date]) {
+        let systolicStart = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.systolicWindowDays) * 86_400)
+        let eventStart = now.addingTimeInterval(-TimeInterval(AgeParameters.Hypertension.recentWindowDays) * 86_400)
+        var systolic: [(date: Date, value: Double)] = []
+        var events: [Date] = []
+        do {
+            systolic = try await health.systolicBloodPressureSamples(from: systolicStart, to: now)
+        } catch {
+            logger.notice("血压读数读不到，本周年龄不含血压项：\(String(describing: error), privacy: .public)")
+        }
+        do {
+            events = try await health.hypertensionEventDates(from: eventStart, to: now)
+        } catch {
+            logger.notice("血压提示事件读不到，本周按没有：\(String(describing: error), privacy: .public)")
+        }
+        return (systolic, events)
     }
 
     /// VO2 max 个体 SD 窗（180 天，多留 1 天给窗首样本前结束的锻炼）里的 Apple 锻炼；没有依赖或读不到为空（不剔除，记日志）。

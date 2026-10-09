@@ -25,6 +25,8 @@ struct HealthReadRegistryTests {
         .walkingHeartRateAverage: ("walking heart rate", "步行心率"),
         .heartRateRecoveryOneMinute: ("heart rate recovery", "心率恢复"),
         .pushCount: ("wheelchair pushes", "轮椅推动次数"),
+        // 2026-10-08：血压读数与 Apple Watch 的血压提示（规格 4.2、6.3，只进身体年龄）；说明里不点病名。
+        .bloodPressureSystolic: ("blood pressure", "血压"),
         // 阶段 7 车道 I Task 30：Apple 夜间来源的六项（只在夜间来源为 Apple Watch 时申请）。
         .heartRateVariabilitySDNN: ("heart rate variability", "心率变异性"),
         .respiratoryRate: ("respiratory rate", "呼吸率"),

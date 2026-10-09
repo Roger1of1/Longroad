@@ -7,6 +7,8 @@ import WidgetKit
 
 // 组件各家族 × 各状态的 #Preview（阶段 3 计划 Task 14「五家族快照各一张（浅深）」：视图在 widget target 里，
 // 不进 `swift test`，用预览覆盖；深色在 Xcode 预览画布的外观切换里看）。条目时刻与计时都相对 `Date()`，预览里计时细线会走。
+// 字幕与年龄行是 app 进程渲染好放进快照的字，这里用它们的英文样例（阶段 6 Task 11：夹具不写中文字面量）；widget 自己出的字
+//（占位句、锁定句、坡度词、按钮）随 widget 进程的语言（`WidgetLanguage`）。锁定条目（`.locked`）每个家族各一张。
 
 private enum PreviewEntries {
     static let now = Date()
@@ -24,12 +26,12 @@ private enum PreviewEntries {
     static let withSubtitle = scene(SceneParameters(
         slopeTier: .gentle, position: 0.3, projectedPosition: nil, weather: .clear, body: .level,
         spirit: SceneSamples.spirit(for: .gentle), posture: .standing, keyframePhase: 0,
-        sketch: [.dashedGround], figureOpacity: 1, subtitle: "等待 WHOOP 打分", ageLine: "校准中", sceneVersion: SceneEngine.version
+        sketch: [.dashedGround], figureOpacity: 1, subtitle: "Waiting on sleep data", ageLine: "Calibrating", sceneVersion: SceneEngine.version
     ))
     static let ageLine = scene(SceneParameters(
         slopeTier: .flat, position: 0.6, projectedPosition: 0.9, weather: .clear, body: SceneSamples.body(tier: 1),
         spirit: SceneSamples.spirit(for: .flat), posture: .walking, keyframePhase: 0,
-        sketch: [], figureOpacity: 1, subtitle: "", ageLine: "比实际 −3 岁 (35–39)", sceneVersion: SceneEngine.version
+        sketch: [], figureOpacity: 1, subtitle: "", ageLine: "Your age −3 yrs (35–39)", sceneVersion: SceneEngine.version
     ), showsAgeLine: true)
     static let reading = scene(
         SceneSamples.parameters(slope: .steep, position: 0.35, projectedPosition: nil, weather: .rain, posture: .reading),
@@ -46,6 +48,7 @@ private enum PreviewEntries {
     )
     static let stale = SceneEntry(content: .placeholder(.stale, at: now))
     static let needsUpdate = SceneEntry(content: .placeholder(.needsAppUpdate, at: now))
+    static let locked = SceneEntry(content: .locked(at: now))
 }
 
 #Preview("小号", as: .systemSmall) {
@@ -58,6 +61,7 @@ private enum PreviewEntries {
     PreviewEntries.walking
     PreviewEntries.stale
     PreviewEntries.needsUpdate
+    PreviewEntries.locked
 }
 
 #Preview("中号", as: .systemMedium) {
@@ -67,6 +71,7 @@ private enum PreviewEntries {
     PreviewEntries.ageLine
     PreviewEntries.reading
     PreviewEntries.needsUpdate
+    PreviewEntries.locked
 }
 
 #Preview("锁屏矩形", as: .accessoryRectangular) {
@@ -75,6 +80,7 @@ private enum PreviewEntries {
     PreviewEntries.ordinary
     PreviewEntries.reading
     PreviewEntries.needsUpdate
+    PreviewEntries.locked
 }
 
 #Preview("锁屏圆形", as: .accessoryCircular) {
@@ -83,6 +89,7 @@ private enum PreviewEntries {
     PreviewEntries.ordinary
     PreviewEntries.reading
     PreviewEntries.stale
+    PreviewEntries.locked
 }
 
 #Preview("锁屏一行", as: .accessoryInline) {
@@ -91,5 +98,6 @@ private enum PreviewEntries {
     PreviewEntries.ordinary
     PreviewEntries.withSubtitle
     PreviewEntries.stale
+    PreviewEntries.locked
 }
 #endif

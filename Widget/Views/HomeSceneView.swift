@@ -6,7 +6,9 @@ import WidgetCore
 ///
 /// - 天空画在场景里、铺满整个组件（`contentMarginsDisabled`）：StandBy 与着色模式会移除容器背景，天空不能靠它承载。
 /// - 小人身上叠一块透明的 `Button(intent: ShowAgeLineIntent())`（位置由渲染实现经 `.sceneFigureOverlay` 给出）：点小人出年龄行。
-///   占位线稿与没有年龄行文案时不叠。
+///   占位线稿（含锁定）与没有年龄行文案时不叠。
+/// - 锁定（`SceneWidgetPlaceholder.locked`，阶段 6 Task 11）：线稿 + 带锁的锁定句，没有专注按钮、不叠小人点击区——整块都是深链，
+///   进 app 落锁定叠层。判定全在 `SceneWidgetEntry`（`showsFocusButton`、`allowsAgeLineTap`、`caption`），这里只排版。
 /// - 其余区域是 `widgetURL` 深链到 app 屏（在 `SceneWidget` 上挂）。
 struct HomeSceneView: View {
     let entry: SceneWidgetEntry
@@ -30,7 +32,7 @@ struct HomeSceneView: View {
                 }
             HStack(alignment: .bottom, spacing: 6) {
                 if let caption = entry.caption(maxSubtitleCharacters: maxSubtitleCharacters, language: WidgetLanguage.current) {
-                    SceneCaptionView(caption: caption)
+                    SceneCaptionView(caption: caption, symbol: entry.placeholder?.symbol)
                 }
                 Spacer(minLength: 0)
                 if entry.showsFocusButton {

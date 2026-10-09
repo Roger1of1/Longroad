@@ -51,7 +51,8 @@ public enum BackfillPlanner {
     /// 2 = 阶段 7 Task 18：加了锻炼气温（`maxWorkoutTemperatureCelsius`，步行心率的高温日剔除），且零步心率（T13）、步行心率与心率恢复（T18）
     /// 进了引擎行——重读后这几项变了就记「待重放」（`BackfillService.refetch`）。
     /// 3 = 车道 I T33b（裁定 R-P7-I24）：加了白天负荷（`daytimeLoad`，手表来源的活动能量；Apple 夜间来源的行按设置填进 strain 槽），同样记待重放。
-    public static let appleFieldsRevision = 3
+    /// 4 = 2026-10-08：加了白天 RMSSD 与它的样本数（`daytimeRMSSD`，规格 4.2「日间 HRV 只记录」；iOS 27 才有这个类型）。不进引擎，不记待重放。
+    public static let appleFieldsRevision = 4
 
     /// 日间 RHR 补拉的目标：`restingHeartRate == nil`、窗起点落在回填窗 [now − 90 天, now) 内的日聚合，按它**自己的**窗口重拉
     ///（窗口口径的修订在它之前做完，见 `BackfillService`），按窗起点、周期号升序。

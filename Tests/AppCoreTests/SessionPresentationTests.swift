@@ -68,14 +68,14 @@ struct SessionPresentationTests {
         #expect(SessionEndSummary.pending(state: rated, at: end.addingTimeInterval(60), selfRatingEnabled: true, language: .zhHans) == nil)
     }
 
-    @Test("没有快照时画全线稿：坡面虚线、天空空白、小人线稿停在起点、体型持平；Reduce Motion 下相位 0")
+    @Test("没有快照时画全线稿：坡面虚线、天空空白、小人线稿停在起点、体型持平；相位恒 0（动画时钟归渲染器，R-P6-6）")
     func noDataScene() {
         let params = SceneScreenFrame.noData
         #expect(params.sketch == [.dashedGround, .emptySky, .figureSketch, .lockedBody])
         #expect(params.position == 0 && params.weather == nil && params.projectedPosition == nil)
         #expect(params.body == .level && params.ageLine.isEmpty && params.subtitle.isEmpty)
         let at = Date(timeIntervalSinceReferenceDate: 1_000.25)
-        #expect(SceneScreenFrame.noDataParameters(at: at, animatesLimbs: false).keyframePhase == 0)
-        #expect(isApproximatelyEqual(SceneScreenFrame.noDataParameters(at: at, animatesLimbs: true).keyframePhase, 0.05, tolerance: 1e-9))
+        #expect(SceneScreenFrame.noDataParameters(at: at).keyframePhase == 0)
+        #expect(SceneScreenFrame.noDataParameters(at: at, session: nil, pendingReadingStart: false) == SceneScreenFrame.noData)
     }
 }

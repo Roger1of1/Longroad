@@ -33,7 +33,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CATALOG = ROOT / "Shared" / "Localizable.xcstrings"
 ALL_CATALOGS = [ROOT / "Shared" / "Localizable.xcstrings", ROOT / "App" / "AppShortcuts.xcstrings", ROOT / "App" / "InfoPlist.xcstrings"]
-LEGACY_LIST = ROOT / "tools" / "ui-strings-legacy.txt"
 SOURCE_FOLDERS = ["App", "Shared", "Widget", "Sources/AppPresentation"]
 LANGUAGES = ["en", "zh-Hans"]
 
@@ -192,14 +191,6 @@ def key_in_source(key: str, source: str) -> bool:
     return re.search(pattern, source) is not None
 
 
-def legacy_paths(root: Path) -> list[str]:
-    path = root / "tools" / "ui-strings-legacy.txt"
-    if not path.exists():
-        return []
-    lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()]
-    return [line for line in lines if line and not line.startswith("#")]
-
-
 def check(root: Path, catalog: dict | None = None) -> list[str]:
     catalog = catalog if catalog is not None else load(root / "Shared" / "Localizable.xcstrings")
     problems: list[str] = []
@@ -209,9 +200,8 @@ def check(root: Path, catalog: dict | None = None) -> list[str]:
         problems.extend(entry_problems(key, strings[key]))
         if is_semantic(key) and not key_in_source(key, source):
             problems.append(f"{key}: 死键（App / Shared / Widget / AppPresentation 源码里没有）")
-    for relative in legacy_paths(root):
-        if not (root / relative).exists():
-            problems.append(f"legacy 清单里的路径不存在（删了文件要删行）：{relative}")
+    if (root / "tools" / "ui-strings-legacy.txt").exists():
+        problems.append("tools/ui-strings-legacy.txt 在阶段 6 收口时已清空删除，不许再加回来（新文件直接写语义键）")
     return problems
 
 

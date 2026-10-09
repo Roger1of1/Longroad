@@ -301,6 +301,55 @@ public struct HealthKitQuerying: HealthQuerying {
         return samples.sorted { $0.start < $1.start }
     }
 
+    // MARK: - 血压（规格 4.2、6.3；2026-10-08）
+
+    /// 收缩压（mmHg）：任何来源（协议注释），按时刻升序。回调里只把 `(startDate, value)` 带出来：`HKSample` 不保证 Sendable。
+    public func systolicBloodPressureSamples(from: Date, to: Date) async throws -> [(date: Date, value: Double)] {
+        let type = HKQuantityType(.bloodPressureSystolic)
+        let unit = HKUnit.millimeterOfMercury()
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit,
+                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.startDate, ascending: true)]
+            ) { _, samples, error in
+                continuation.resume(with: Self.outcome(error: error, empty: []) {
+                    (samples as? [HKQuantitySample] ?? []).map {
+                        (date: $0.startDate, value: $0.quantity.doubleValue(for: unit))
+                    }
+                })
+            }
+            store.execute(query)
+        }
+    }
+
+    /// 血压提示事件的原始标识符（iOS 26.2 的 `HKCategoryTypeIdentifier.hypertensionEvent`）。字符串按 HealthKit 的命名惯例拼、运行时探测——
+    /// 与 RMSSD 同一做法，编译用的 SDK 有没有这个符号都不影响；拼错了只是读不到（实机清单第 52 项核实）。
+    static let hypertensionEventIdentifier = HKCategoryTypeIdentifier(rawValue: "HKCategoryTypeIdentifierHypertensionEvent")
+
+    /// 本系统有血压提示事件类型时的类型对象；没有为 nil（`categoryType(forIdentifier:)` 对未知标识符返回 nil，不崩溃）。
+    /// app 的授权器也读它（申请失败时去掉它重试）。
+    public static var hypertensionEventType: HKCategoryType? {
+        HKObjectType.categoryType(forIdentifier: hypertensionEventIdentifier)
+    }
+
+    /// 与 `[from, to)` 相交的血压提示事件的结束时刻，升序；本系统没有这个类型时空数组。
+    public func hypertensionEventDates(from: Date, to: Date) async throws -> [Date] {
+        guard let type = Self.hypertensionEventType else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit,
+                sortDescriptors: [NSSortDescriptor(keyPath: \HKSample.endDate, ascending: true)]
+            ) { _, samples, error in
+                continuation.resume(with: Self.outcome(error: error, empty: []) {
+                    (samples ?? []).map(\.endDate)
+                })
+            }
+            store.execute(query)
+        }
+    }
+
     // MARK: - Apple 夜间来源（阶段 7 车道 I Task 30）
 
     /// 写过某类别样本的全部来源；Apple 设备来源带设备（同 `sources(forQuantity:)`）。
@@ -387,6 +436,29 @@ public struct HealthKitQuerying: HealthQuerying {
             }
             store.execute(query)
         }
+    }
+
+    // MARK: - 有限历史（iOS 27，裁定 R-P7-I17）
+
+    /// 见 `HealthQuerying.earliestAuthorizedDate()`。读项与首启那张授权页同一张表（`HealthReadItem.objectTypes(for: nil, nightSource: .appleWatch)`：
+    /// 对所有人的读项加 Apple 夜间读项；没申请过的类型 HealthKit 不给日期，WHOOP 用户多传几项无妨）。生殖健康三类不算：它们在知道性别之后
+    /// 另弹一页，授权的时刻与范围可以不同，也不进日聚合与夜。血压两项（`HealthReadItem.bodyAgeOnlyTypes`）也不算：只进身体年龄，
+    /// 已装机的人升级后另弹一页授权，选「从现在起」时算进来会把整个界推到那一刻。
+    ///
+    /// `earliestAuthorizedSampleDate(for:)` 是 iOS 27 / macOS 27 的 API，只有 Xcode 27（Swift 6.4）的 SDK 有这个符号：更早的工具链
+    /// 编不进来，这里按「完整历史」返回 nil，行为与接上之前一样（`docs/progress.md` T32 缺口 ⑤）。
+    public func earliestAuthorizedDate() async throws -> Date? {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, macOS 27.0, *) {
+            let types = HealthReadItem.objectTypes(for: nil, nightSource: .appleWatch).subtracting(HealthReadItem.bodyAgeOnlyTypes)
+            do {
+                return try await store.earliestAuthorizedSampleDate(for: types).values.max()
+            } catch {
+                throw Self.normalized(error)
+            }
+        }
+        #endif
+        return nil
     }
 
     /// `HKCategoryValueSleepAnalysis` 的原始值 → 分期；认不出的值（以后新增的）丢弃。
@@ -606,19 +678,35 @@ public struct HealthKitQuerying: HealthQuerying {
         return quantity.doubleValue(for: .degreeCelsius())
     }
 
-    /// iOS 27 起 `HKWorkout.zoneGroupsByType` 应该能直接给出各心率区间的时长。
+    /// 一次锻炼的心率区间时长（iOS 27 的 `HKWorkout.zoneGroupsByType[heartRate]`：锻炼主活动、整段时长；规格 8.2 动作 D 的采纳信号，
+    /// 场景的锻炼强度也读它）。下标口径见 `appleZoneDurations(_:)`。
     ///
-    /// 过渡期改动：当前工具链（Xcode 26.3，SDK 只到 26.2）里 `zoneGroupsByType` /
-    /// `HKWorkoutZoneGroup` 这两个符号在 HealthKit.framework 头文件里根本不存在
-    /// （已用 `grep` 核实 iOS 与 macOS 26.2 SDK 均无该符号），不是"版本可用性"问题，
-    /// 而是"符号缺失"问题 —— `#available(iOS 27, ...)` 门控本身就编译不过，
-    /// 因为守卫里引用的类型/属性尚未被 SDK 声明。因此这里直接返回空数组：
-    /// 动作 D 的采纳信号会按规格 8.2 回退到 WHOOP 的 `zone_durations`，
-    /// 这本来就是设计好的回退路径，行为等价、不影响判据。
-    /// 等 Xcode 27（SDK 含 zoneGroupsByType）到位后，按 Task 0 Step 4 用原简报里的
-    /// `#available(iOS 27, watchOS 27, *)` 版本恢复真实区间读取逻辑。
+    /// 这几个符号（`zoneGroupsByType`、`HKWorkoutZoneGroup`）只有 Xcode 27（Swift 6.4）的 SDK 有，`#available` 门控本身在更早的 SDK 上
+    /// 就编译不过，所以外面再套一层编译器版本：Xcode 26 编出来的、或跑在 iOS 27 之前的系统上，返回空数组——动作 D 按规格 8.2 回退 WHOOP 的
+    /// `zone_durations`（设计好的回退路径，与接上之前一样）。
     private static func zoneDurations(from workout: HKWorkout) -> [TimeInterval] {
-        []
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, macOS 27.0, *) {
+            guard let group = workout.zoneGroupsByType?[HKQuantityType(.heartRate)] else { return [] }
+            return appleZoneDurations(group.zoneDurations.map { (index: $0.zone.index, seconds: $0.duration) })
+        }
+        #endif
+        return []
+    }
+
+    /// Apple 的心率区间（`HKWorkoutZone.index` 从 0 起、由低到高，即健身 app 里的「区间 1–5」）→ `WorkoutRecord.zoneDurations` 的口径
+    ///（6 个元素、下标即区间号，与 WHOOP 的 zone 0–5 对齐）：Apple 的第 k 区（index k − 1）进下标 k；下标 0 是 WHOOP 的「低于区间 1」，
+    /// Apple 的区间 1 没有下界、把它包进去了，记 0。规格 8.2 D 说的「zone 1–2 / zone 4–5」就是 Apple 的区间号。
+    /// 只认恰好 5 个区间、编号 0–4 各一次的组（系统算的与本人手设的心率区间都是 5 个）；别的形状（别的 app 写的自定义区间）对不上口径，
+    /// 返回空数组、按没有区间处理。时长非有限或为负的整组不要（与动作引擎 `usableZones` 同一底线）。
+    static func appleZoneDurations(_ zones: [(index: Int, seconds: TimeInterval)]) -> [TimeInterval] {
+        guard zones.count == 5, Set(zones.map(\.index)) == Set(0..<5),
+              zones.allSatisfy({ $0.seconds.isFinite && $0.seconds >= 0 }) else { return [] }
+        var durations = [TimeInterval](repeating: 0, count: 6)
+        for zone in zones {
+            durations[zone.index + 1] = zone.seconds
+        }
+        return durations
     }
 }
 

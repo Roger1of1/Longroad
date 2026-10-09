@@ -29,6 +29,8 @@ struct LaunchScenario {
     var step: String?
     /// `WhoopConnectMethod` 的原始值（`-DVWhoopConnect`）。
     var whoopConnect: String?
+    /// 其余启动参数（如双倍长度伪语言 `-NSDoubleLocalizedStrings YES`，截图巡览用）。
+    var extraArguments: [String] = []
 
     init(
         _ scenario: Scenario, language: String? = nil, contentSize: String? = nil, appearance: Appearance? = nil,
@@ -51,6 +53,6 @@ struct LaunchScenario {
         if let screen { arguments += ["-DVScreen", screen] }
         if let step { arguments += ["-DVStep", step] }
         if let whoopConnect { arguments += ["-DVWhoopConnect", whoopConnect] }
-        return arguments
+        return arguments + extraArguments
     }
 }

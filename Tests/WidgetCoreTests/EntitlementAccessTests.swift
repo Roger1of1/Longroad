@@ -29,7 +29,7 @@ struct EntitlementAccessTests {
         #expect(EntitlementAccess.load(from: defaults) == nil)
     }
 
-    @Test("锁定：不打开库，给一条锁定条目（线稿、没有按钮、不能点小人、isLocked），不自己再要")
+    @Test("锁定：不打开库，给一条锁定条目（占位原因 locked、线稿、没有按钮、不能点小人），不自己再要")
     func lockedLoaderDoesNotOpenStore() async throws {
         let now = Fixture.at(hour: 10)
         let opens = Counter()
@@ -51,13 +51,13 @@ struct EntitlementAccessTests {
         #expect(timeline.entries.count == 1)
         let entry = try #require(timeline.entries.first)
         #expect(entry.isLocked)
-        #expect(entry.placeholder != nil)
+        #expect(entry.placeholder == .locked)
         #expect(entry.parameters == SceneWidgetPlaceholder.parameters)
         #expect(!entry.showsFocusButton)
         #expect(!entry.allowsAgeLineTap)
     }
 
-    @Test("试用中：试用在时间线跨度内结束 → 结束前的条目照旧、结束那一刻换成锁定条目；结束在跨度外 → 原样")
+    @Test("试用中的时间线在 trialEndsAt 换成 locked 条目：结束前的条目照旧；结束在跨度外 → 原样")
     func trialCapsTimeline() async throws {
         let now = Fixture.at(hour: 10)
         let row = try Fixture.row(Fixture.snapshot())
@@ -77,6 +77,8 @@ struct EntitlementAccessTests {
         let capped = await loader(.trial(endsAt: endsAt)).timeline()
         #expect(capped.policy == .never)
         #expect(capped.entries.last == SceneWidgetEntry.locked(at: endsAt))
+        #expect(capped.entries.last?.placeholder == .locked)
+        #expect(capped.entries.last?.date == endsAt)
         #expect(Array(capped.entries.dropLast()) == full.entries.filter { $0.date < endsAt })
         #expect(capped.entries.dropLast().allSatisfy { !$0.isLocked })
 

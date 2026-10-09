@@ -29,6 +29,15 @@ public struct HealthKitBackgroundDelivery: Sendable {
                 )
             }
         }
+        // 不再用的类型（`BackgroundDeliveryPlan.retiredIdentifiers`）：系统里的登记跨启动保留，之前开过的要显式关掉。
+        for identifier in BackgroundDeliveryPlan.retiredIdentifiers {
+            guard let type = Self.sampleType(identifier) else { continue }
+            do {
+                try await store.disableBackgroundDelivery(for: type)
+            } catch {
+                logger.notice("关闭不再用的后台交付失败 \(identifier, privacy: .public)：\(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
     /// 返回创建好的观察者，调用方负责持有并 `store.execute`。

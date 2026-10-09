@@ -81,6 +81,26 @@ struct AppleNightsSectionTests {
         #expect(AppleNightsSection.summary([Self.night(0), Self.night(365)]).spanDays == 366)
     }
 
+    @Test("有限历史（R-P7-I17）：没有 apple.limitedHistory 事件 → 完整历史；最近一条是界 → 写界与查到的日子（到日）；最近一条是 full → 已放开、数变过几次；别的 key 不算；界解不开如实说")
+    func limitedHistoryLine() {
+        // 界 = 1970-03-01 01:00 UTC（第 59 天）；只写到日。
+        let limit = Date(timeIntervalSince1970: 59 * 86_400 + 3_600)
+        func event(_ day: Double, _ reason: String, key: String = SettlementDegradation.limitedHistory) -> InspectDataset.DegradedEvent {
+            InspectDataset.DegradedEvent(recordedAt: Date(timeIntervalSince1970: day * 86_400), cycleID: "", key: key, reason: reason)
+        }
+        #expect(AppleNightsSection.limitedHistoryLine([]) == "- 有限历史：没有记录（一直是完整历史；iOS 27 / Xcode 27 之前查不到界）。")
+        #expect(AppleNightsSection.limitedHistoryLine([event(70, "61.8", key: "lnRMSSD.missing")]).contains("没有记录"))
+        let limited = AppleNightsSection.limitedHistoryLine([event(70, limit.formatted(.iso8601))])
+        #expect(limited.contains("只授权了 1970-03-01 起的健康历史（1970-03-12 查到）"))
+        #expect(!limited.contains("01:00"), "只写到日")
+        // 输入不按时间排：最近一条（第 80 天，放开）定当前状态。
+        let lifted = AppleNightsSection.limitedHistoryLine([
+            event(80, SettlementDegradation.limitedHistoryLiftedReason), event(70, limit.formatted(.iso8601)),
+        ])
+        #expect(lifted.contains("已放开，1970-03-22 起是完整历史，之前变过 1 次"))
+        #expect(AppleNightsSection.limitedHistoryLine([event(70, "not-a-date")]).contains("解不开"))
+    }
+
     @Test("没有 Apple 夜：一行说明，不画表")
     func emptyRendersNote() {
         let text = AppleNightsSection.render(AppleNightsSection.summary([]))

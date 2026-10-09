@@ -12,4 +12,13 @@ public enum PaywallEntryPoint: Sendable {
     case settings
     /// 锁定时单击场景。
     case sceneTap
+
+    /// 有没有「Not Now」：只有引导的试用步（不试用也是一个选项，引导照样往下走，R-P6-20）。其余入口是弹出的付费墙，用关闭按钮收起；
+    /// 锁定叠层本身没有「以后再说」——锁定时能做的只有试用、解锁、恢复，与照常可用的设置（R-P6-9）。
+    public var offersNotNow: Bool {
+        switch self {
+        case .onboarding: true
+        case .locked, .settings, .sceneTap: false
+        }
+    }
 }

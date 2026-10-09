@@ -132,6 +132,7 @@ public enum DebugDigest {
         var notes: [String] = []
         if progress.dailiesUnavailable > 0 { notes.append("不可用 \(progress.dailiesUnavailable)") }
         if progress.dailiesFailed > 0 { notes.append("失败 \(progress.dailiesFailed)") }
+        if let skipped = progress.dailiesBeforeAuthorizedHistory, skipped > 0 { notes.append("早于授权起点 \(skipped)") }
         if !notes.isEmpty { text += "（\(notes.joined(separator: "，"))）" }
         return text
     }

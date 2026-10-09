@@ -5,6 +5,8 @@ import XCTest
 enum AppLaunch {
     /// 等一个元素出现的上限：冷启动建组合根、判定权益、写夹具都在这之内。
     static let timeout: TimeInterval = 30
+    /// 表单的行是懒加载的，屏外的行还不在无障碍树里：最多往上滑这么多次去找。
+    static let maxSwipes = 6
 
     static func launch(_ scenario: LaunchScenario) -> XCUIApplication {
         let app = XCUIApplication()
@@ -16,5 +18,24 @@ enum AppLaunch {
     /// 任意类型、带这个标识符的第一个元素。
     static func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// 往上滑到元素出现且可点为止（最多 `maxSwipes` 次）。
+    @discardableResult
+    static func reveal(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let element = element(identifier, in: app)
+        var swipes = 0
+        while !(element.exists && element.isHittable), swipes < maxSwipes {
+            app.swipeUp()
+            swipes += 1
+        }
+        return element
+    }
+
+    /// 等弹层、推页的动画走完（不判定任何东西，只是停一会儿）。
+    static func settle(_ seconds: TimeInterval = 1) {
+        let idle = XCTestExpectation(description: "settle")
+        idle.isInverted = true
+        _ = XCTWaiter().wait(for: [idle], timeout: seconds)
     }
 }

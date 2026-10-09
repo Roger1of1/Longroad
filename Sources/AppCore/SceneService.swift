@@ -456,7 +456,7 @@ public actor SceneService {
     /// 习惯起床钟点（`loadContext` 与 `currentForecastInputs` 共用）：28 日中位；没有记录时取今晨起床的钟点，再没有取 06:00。
     private func habitualWakeSecondsOfDay(sleeps: [SleepRecord], wakeSleep: SleepRecord?, now: Date) -> TimeInterval {
         SceneInputsBuilder.habitualWakeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
-            ?? wakeSleep.map { SceneInputsBuilder.secondsOfDay($0.end, calendar: calendar) }
+            ?? wakeSleep.map { SceneInputsBuilder.sleepClock($0.end, of: $0) }
             ?? TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600
     }
 

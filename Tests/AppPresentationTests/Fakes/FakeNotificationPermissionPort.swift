@@ -17,10 +17,28 @@ final class FakeNotificationPermissionPort: NotificationPermissionPort {
 
     func requestNotificationAuthorization() async {
         calls.append("requestNotificationAuthorization")
+        if holdsRequest {
+            await withCheckedContinuation { heldRequests.append($0) }
+        }
         permission = permissionAfterRequest
     }
 
     func deferNotificationAuthorization() {
         calls.append("deferNotificationAuthorization")
+    }
+
+    // MARK: - 申请挂起（阶段 6 Task 7：「申请进行中再点不重复申请」）
+
+    /// 为真时 `requestNotificationAuthorization` 记下调用后挂起，直到 `releaseRequest()`；缺省假（不挂起，行为同前）。
+    var holdsRequest = false
+    @ObservationIgnored private var heldRequests: [CheckedContinuation<Void, Never>] = []
+
+    /// 放行挂起的申请。
+    func releaseRequest() {
+        let held = heldRequests
+        heldRequests = []
+        for continuation in held {
+            continuation.resume()
+        }
     }
 }

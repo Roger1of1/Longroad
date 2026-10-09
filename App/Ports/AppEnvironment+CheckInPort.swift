@@ -1,0 +1,41 @@
+import AppCore
+import AppPresentation
+import Foundation
+import Insights
+import VitalsCore
+
+/// 「我的感觉」（2026-10-08）：组合根遵守 `CheckInPort`，转给只建一次的两个服务（`feelCheckIns`、`userStateTags`）。入口只有 app 场景屏的
+/// 底部「我的感觉」（`CheckInEntry.app`）；「今天」按此刻的当地日（与打卡自己记的时区同一口径）。
+extension AppEnvironment: CheckInPort {
+
+    func recordFeelCheckIn(feel: Int, energy: Int?) async throws {
+        _ = try await feelCheckIns.record(feel: feel, energy: energy, entry: .app, at: now())
+    }
+
+    func latestCheckInToday() async -> FeelCheckIn? {
+        let at = now()
+        let offset = TimeInterval(calendar.timeZone.secondsFromGMT(for: at))
+        return await feelCheckIns.latest(for: LocalDay(date: at, calendar: Calendar.deterministic(offset: offset)))
+    }
+
+    func activeUnwellTag() async -> UserStateTag? {
+        let calendar = self.calendar
+        let today = calendar.startOfDay(for: now())
+        let tags = await userStateTags.tags()
+        return tags.last { tag in
+            tag.kind == .feelingUnwell && tag.lastDay == nil && tag.covers(today, today: today, calendar: calendar)
+        }
+    }
+
+    func beginUnwell() async throws {
+        _ = try await userStateTags.begin(kind: .feelingUnwell, on: now())
+    }
+
+    func endUnwell(id: String) async throws {
+        _ = try await userStateTags.end(id: id, on: now())
+    }
+
+    func removeUnwell(id: String) async throws {
+        try await userStateTags.remove(id: id)
+    }
+}

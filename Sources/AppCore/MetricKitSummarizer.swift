@@ -8,6 +8,7 @@ import Ingestion
 /// `appVersion`、`appBuildVersion`、`exceptionType`、`signal`；指标载荷顶层有 `appVersion`、`metaData.appBuildVersion`、
 /// `applicationExitMetrics.foregroundExitData` / `backgroundExitData`（`cumulative…Count` 整数）与
 /// `applicationResponsivenessMetrics.histogrammedAppHangTime.histogramValue.<序号>.bucketCount`。字段缺失或形状不对按 0 / nil。
+/// 耗电的量不从 Apple 的带单位字符串里取，读 `MetricKitAdapter` 合进去的 `MetricKitEnergy.jsonKey` 一块。
 public enum MetricKitSummarizer {
 
     public static func summarize(_ payload: StoredMetricKitPayload, calendar: Calendar) -> MetricKitPayloadSummary {
@@ -54,6 +55,7 @@ public enum MetricKitSummarizer {
         let responsiveness = root["applicationResponsivenessMetrics"] as? [String: Any]
         let histogram = (responsiveness?["histogrammedAppHangTime"] as? [String: Any])?["histogramValue"] as? [String: Any] ?? [:]
         summary.hangHistogramCount = histogram.values.compactMap { integer(($0 as? [String: Any])?["bucketCount"]) }.reduce(0, +)
+        summary.energy = MetricKitEnergy(json: root[MetricKitEnergy.jsonKey])
         return summary
     }
 

@@ -78,6 +78,20 @@ actor FakeBackfillWhoop: WhoopBackfillReading {
         self.dataset = dataset
     }
 
+    /// 页读的是不是本机 HealthKit（模拟 Apple 夜间来源的 `AppleNightlyReader`）：有限历史放开时回填据此从头再来。缺省 false（WHOOP）。
+    private(set) var readsHealthKit = false
+    /// `historyAccessWidened()` 被调的次数。
+    private(set) var widenedCalls = 0
+
+    func setReadsHealthKit(_ value: Bool) {
+        readsHealthKit = value
+    }
+
+    func historyAccessWidened() async -> Bool {
+        widenedCalls += 1
+        return readsHealthKit
+    }
+
     func fail(_ resource: BackfillResource, onCall number: Int, with error: WhoopReadError) {
         scheduledFailures[resource, default: [:]][number] = error
     }
@@ -192,6 +206,22 @@ actor FakeBackfillHealth: HealthSummarising {
     /// 读到的推动次数（补充字段里不进引擎的一个，阶段 7 Task 18 之后代表「只落库」的那类）。缺省 nil。
     private(set) var pushCount: Double?
 
+    /// 有限历史的界（iOS 27，裁定 R-P7-I17）：`earliestAuthorizedDate()` 给它；窗起点早于它的读像生产一样抛 `beforeAuthorizedHistory`
+    ///（先记下调用：测试据此断言回填没去读界前的周期）。
+    private(set) var authorizedSince: Date?
+    /// 非 nil 时 `earliestAuthorizedDate()` 抛它（锁屏或查询出错）。
+    private(set) var authorizedSinceError: (any Error)?
+
+    func setAuthorizedSince(_ date: Date?, error: (any Error)? = nil) {
+        authorizedSince = date
+        authorizedSinceError = error
+    }
+
+    func earliestAuthorizedDate() async throws -> Date? {
+        if let authorizedSinceError { throw authorizedSinceError }
+        return authorizedSince
+    }
+
     func setLocked(_ locked: Bool) { self.locked = locked }
     func setWalkingSpeed(_ value: Double?) { walkingSpeed = value }
     func setLockedCycles(_ cycles: Set<CycleID>) { lockedCycles = cycles }
@@ -209,6 +239,7 @@ actor FakeBackfillHealth: HealthSummarising {
         try? await Task.sleep(for: delay)
         if locked || lockedCycles.contains(cycleID) { throw HealthSourceError.protectedDataUnavailable }
         if !sourceCacheReady { throw HealthSourceError.sourceCacheNotReady }
+        if let authorizedSince, window.lowerBound < authorizedSince { throw HealthSourceError.beforeAuthorizedHistory }
         if failing.contains(cycleID) { throw FakeHealthFailure(message: "查询失败 \(cycleID.rawValue)") }
         return AppleDailyRecord(
             cycleID: cycleID, windowStart: window.lowerBound, windowEnd: window.upperBound,

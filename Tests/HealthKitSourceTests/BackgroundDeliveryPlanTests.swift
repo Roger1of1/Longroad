@@ -18,25 +18,17 @@ struct BackgroundDeliveryPlanTests {
         #expect(entry?.frequency == .hourly)
     }
 
-    @Test("VO2 max 用 immediate —— 它稀疏且每条都重要")
-    func vo2MaxIsImmediate() {
-        let entry = BackgroundDeliveryPlan.entries.first { $0.identifier == "vo2Max" }
-        #expect(entry?.frequency == .immediate)
+    @Test("VO2 max、静息心率、步速不再开后台交付（只在结算与年龄周更时现读，交付到了没事可做）；已开过的列在退役表里由注册时关掉")
+    func retiredTypesAreNotDelivered() {
+        let identifiers = Set(BackgroundDeliveryPlan.entries.map(\.identifier))
+        #expect(BackgroundDeliveryPlan.retiredIdentifiers == ["vo2Max", "restingHeartRate", "walkingSpeed"])
+        #expect(identifiers.isDisjoint(with: BackgroundDeliveryPlan.retiredIdentifiers))
     }
 
-    @Test("步速每天一次就够，它由 iPhone 产生且变化慢")
-    func walkingSpeedIsDaily() {
-        let entry = BackgroundDeliveryPlan.entries.first { $0.identifier == "walkingSpeed" }
-        #expect(entry?.frequency == .daily)
-    }
-
-    @Test("注册表覆盖规格 11.5 的六个类型 + 10.4 姿态输入的白天心率（Task 12 裁定）")
+    @Test("注册表：结算的触发（睡眠、锻炼）与场景的输入（步数、白天心率，Task 12 裁定）")
     func coversRequiredTypes() {
         let identifiers = Set(BackgroundDeliveryPlan.entries.map(\.identifier))
-        #expect(identifiers == Set([
-            "sleepAnalysis", "vo2Max", "stepCount",
-            "restingHeartRate", "walkingSpeed", "workoutType", "heartRate",
-        ]))
+        #expect(identifiers == Set(["sleepAnalysis", "stepCount", "workoutType", "heartRate"]))
     }
 
     @Test("没有重复注册")
@@ -45,18 +37,15 @@ struct BackgroundDeliveryPlanTests {
         #expect(identifiers.count == Set(identifiers).count)
     }
 
-    @Test("七个类型的频率逐一钉死，不能只靠 identifier 集合掩护")
+    @Test("四个类型的频率逐一钉死，不能只靠 identifier 集合掩护")
     func allFrequenciesMatchSpec() {
         // `coversRequiredTypes` 只比对 identifier 集合，不比对频率——
-        // 单独把 restingHeartRate 或 workoutType 的频率改错，那条测试仍会绿。
+        // 单独把 heartRate 或 workoutType 的频率改错，那条测试仍会绿。
         // 这里用一张期望表逐项钉死，新增类型时也不容易漏掉断言。
         let expected: [(identifier: String, frequency: DeliveryFrequency)] = [
             ("sleepAnalysis", .immediate),
-            ("vo2Max", .immediate),
             ("workoutType", .immediate),
             ("stepCount", .hourly),
-            ("restingHeartRate", .hourly),
-            ("walkingSpeed", .daily),
             ("heartRate", .hourly),
         ]
         for (identifier, frequency) in expected {

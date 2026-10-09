@@ -93,6 +93,18 @@ import WhoopClient
 /// 问题记 `whoopRateLimited`）；429 → 暂停到闸开（≥ 服务端要求的等待，指数退避 + 按安装的确定性抖动），5xx → 同样按退避暂停
 ///（问题记 `whoopTransient`，不计入连续被拒）。回填**不原地重试**：暂停之后的下一个触发就是重试，停在页边界上、游标不丢。
 /// 429 与 5xx 都打到了 WHOOP，计入 `requestsUsed`；20 页的上限只数成功的页，重试同一页不多占页数。
+///
+/// # 有限历史（iOS 27，裁定 R-P7-I17）
+///
+/// iOS 27 起本人可以只给 app「有限历史」：HealthKit 只交出结束时刻在某个界之后的样本，界之前是「不知道」、不是「没有」。
+/// 回填起点 = max(90 天前, 界)：WHOOP 的周期照拉近 90 天（与健康授权无关），日聚合只读窗起点不早于界的周期（`BackfillPlanner.authorizedTargets`，
+/// 跳过的计入 `dailiesBeforeAuthorizedHistory`）；Apple 夜间来源的夜由 `HealthKitSource.appleNights` 只出入睡在界后（再加并段间隙）的，界之前没有周期。
+/// 四项修订同样只重读界之后的日聚合，界之前的行原样留着（不拿空读数盖掉真数据）。冷启动照常从第一夜数，不另加门槛。
+///
+/// 界每次运行查一次（回填没完成、还有修订要做、或记过界时；`HealthSummarising.earliestAuthorizedDate()`），记进进度
+///（`authorizedHistorySince`），变了就落一条 `apple.limitedHistory` 降级事件（reason 是界或「已放开」）。查不到（锁屏、出错）沿用记下的。
+/// 往前放了（放开成完整历史、或换成更早的界）→ 补读一次：修订跳过过的行让四项修订整体再做；WHOOP 已完成的回填回到第 2 步补日聚合；
+/// Apple 夜间来源的回填从头再来（重读不花 WHOOP 请求）。没有这个 API 的系统与工具链（iOS 27 / Xcode 27 之前）界恒为 nil，一切照旧。
 public actor BackfillService: BackfillGating {
     /// 进度行的 `featureKey`（`EngineStateRecord`；下划线开头，不与 `FeatureKey.rawValue` 撞名）。
     public static let featureKey = "_backfill"
@@ -171,7 +183,7 @@ public actor BackfillService: BackfillGating {
     /// [`BackfillPlanner.catchUpWindowStart`, now)——回到锁定开始时那个周期（库里开始早于 `lockedSince` 的最后一个周期）的开始 − 48 h，
     /// 至多 93 天。按锁定起点而不是库里最新的周期找：放行之后、重开之前若已有一次结算落了今天的周期，最新的周期就不是缺口的起点。
     /// 之后与首次回填完全同一条路径：未完成时挡住追赶、逐页拉 WHOOP（落库幂等，已有的是 `.unchanged`）、聚合缺的 Apple 日聚合、
-    /// 历史变了就全量重放并按 `.backfill` 重结算。日聚合两项修订的版本号带过去（已做过的不重做）。回填还没判定过或没完成时什么也不做
+    /// 历史变了就全量重放并按 `.backfill` 重结算。日聚合四项修订的版本号与有限历史的界带过去（`carryRevisions`，已做过的不重做）。回填还没判定过或没完成时什么也不做
     ///（它本来就会拉这段），返回 false。在飞的运行先等它结束。幂等：重开之后、第一页之前再调一次，只是把同一个窗口再写一遍。
     @discardableResult
     public func rearm(lockedSince: Date?) async -> Bool {
@@ -186,12 +198,7 @@ public actor BackfillService: BackfillGating {
                 window: BackfillPlanner.catchUpWindowStart(floor: floor, now: at)..<at, startedAt: at
             )
             progress.catchUpFloor = floor
-            progress.dailyWindowRevision = previous.dailyWindowRevision
-            progress.restingHeartRateRevision = previous.restingHeartRateRevision
-            progress.appleSourceRevision = previous.appleSourceRevision
-            progress.appleSourceCursor = previous.appleSourceCursor
-            progress.appleFieldsRevision = previous.appleFieldsRevision
-            progress.appleFieldsCursor = previous.appleFieldsCursor
+            progress.carryRevisions(from: previous)
             try await save(progress)
             logger.notice("解锁补齐：回填重开，窗口起点 \(progress.windowStart.formatted(.iso8601), privacy: .public)")
             return true
@@ -219,17 +226,22 @@ public actor BackfillService: BackfillGating {
                 progress = BackfillProgress(window: BackfillPlanner.window(endingAt: started), startedAt: started)
                 logger.notice("开始首次回填：近 \(BackfillPlanner.windowDays, privacy: .public) 天")
             }
+            // 有限历史（类型注释「有限历史」）：回填没完成、还有修订要做、或记过界（看放开没有）时，每次运行查一次界。
+            // 放开了可能把已完成的回填重开，下面就按进行中的阶段接着做。
+            var authorizedSince = progress.authorizedHistorySince
+            if !progress.isFinished || progress.revisionsPending || progress.authorizedHistorySince != nil {
+                authorizedSince = try await applyAuthorizedHistory(&progress, at: started)
+            }
             switch progress.phase {
             case .notNeeded, .completed:
                 let idle: BackfillRunResult = progress.phase == .notNeeded ? .notNeeded : .alreadyCompleted
                 if progress.workoutsPending {
                     try await backfillWorkouts(&progress, at: started)
                 }
-                guard progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision
-                        || progress.appleSourceRevision != BackfillPlanner.appleSourceRevision
-                        || progress.restingHeartRateRevision != BackfillPlanner.restingHeartRateRevision
-                        || progress.appleFieldsRevision != BackfillPlanner.appleFieldsRevision else { return idle }
-                guard let revised = try await reviseDailies(&progress, engine: engine, at: started) else { return idle }
+                guard progress.revisionsPending else { return idle }
+                guard let revised = try await reviseDailies(&progress, engine: engine, since: authorizedSince, at: started) else {
+                    return idle
+                }
                 return revised.windows + revised.restingHeartRates + revised.appleSources > 0
                     ? .revisedDailies(
                         windows: revised.windows, restingHeartRates: revised.restingHeartRates, appleSources: revised.appleSources
@@ -255,7 +267,7 @@ public actor BackfillService: BackfillGating {
                 try await save(progress)
             }
             if progress.phase == .health {
-                guard try await aggregateDailies(&progress, at: started) else {
+                guard try await aggregateDailies(&progress, since: authorizedSince, at: started) else {
                     return try await pause(progress, started: started)
                 }
                 advance(&progress, to: .replay)
@@ -504,7 +516,8 @@ public actor BackfillService: BackfillGating {
     }
 
     /// 返回 true = 这一遍跑完（失败的周期计数、不重试）；false = 延后（已读到的照样落库，下一遍只查还没有日聚合的周期）。
-    private func aggregateDailies(_ progress: inout BackfillProgress, at timestamp: Date) async throws -> Bool {
+    /// `since`：有限历史的界（类型注释「有限历史」）；窗起点早于它的周期不读，计入 `dailiesBeforeAuthorizedHistory`。
+    private func aggregateDailies(_ progress: inout BackfillProgress, since: Date?, at timestamp: Date) async throws -> Bool {
         // 主睡眠入睡可早于周期开始半小时（`DayBoundary.onsetTolerance`），日聚合的窗口起点是主睡眠 end：多看一天，宁宽勿窄。
         let lookback = progress.windowStart.addingTimeInterval(-86_400)
         let cycles = try await store.cycles(from: progress.windowStart, to: .distantFuture)
@@ -514,7 +527,8 @@ public actor BackfillService: BackfillGating {
         let plan = BackfillPlanner.dailyTargets(
             cycles: cycles, sleeps: sleeps, recoveries: recoveries, existingWindows: existing
         )
-        let reads = await readDailies(plan.targets)
+        let authorized = BackfillPlanner.authorizedTargets(plan.targets, since: since)
+        let reads = await readDailies(authorized.targets)
         for record in reads.records {
             let outcome = try await store.ingest(appleDaily: record, fetchedAt: timestamp)
             progress.historyChanged = progress.historyChanged || outcome != .unchanged
@@ -527,8 +541,12 @@ public actor BackfillService: BackfillGating {
         }
         progress.dailiesUnavailable = plan.unavailable
         progress.dailiesFailed = reads.failures
+        progress.dailiesBeforeAuthorizedHistory = authorized.skipped > 0 ? authorized.skipped : nil
         if reads.failures > 0 {
             logger.notice("回填日聚合有 \(reads.failures, privacy: .public) 个周期读失败，不重试")
+        }
+        if authorized.skipped > 0 {
+            logger.notice("有限历史：回填窗里 \(authorized.skipped, privacy: .public) 个周期的白天早于授权的起点，日聚合不读（是「不知道」，不是「没有」）")
         }
         return true
     }
@@ -589,12 +607,12 @@ public actor BackfillService: BackfillGating {
         return reads
     }
 
-    /// 锁屏与来源缓存未就绪是「稍后再读」，不是失败。
+    /// 锁屏与来源缓存未就绪是「稍后再读」，不是失败。早于有限历史的界（挑目标与读之间界变了）是读不到，按失败计、不重试。
     private static func deferral(for error: any Error) -> BackfillIssue? {
         switch error as? HealthSourceError {
         case .protectedDataUnavailable: .healthLocked
         case .sourceCacheNotReady: .healthNotReady
-        case nil: nil
+        case .beforeAuthorizedHistory, nil: nil
         }
     }
 
@@ -649,8 +667,9 @@ public actor BackfillService: BackfillGating {
 
     /// 类型注释「日聚合修订」。返回这次完成的各项累计重拉且有变化的条数（早已做过的那一项记 0）；nil = 这次没做完（锁屏、来源缓存
     /// 未就绪、没有引擎、重放抛错），已做的部分存进进度，下次触发接着做。
+    /// `since`：有限历史的界（类型注释「有限历史」）；四项都只重读窗起点不早于它的日聚合，界之前的行原样留着（跳过过就记下，放开后整体再做）。
     private func reviseDailies(
-        _ progress: inout BackfillProgress, engine: (any EngineRunning)?, at timestamp: Date
+        _ progress: inout BackfillProgress, engine: (any EngineRunning)?, since: Date?, at timestamp: Date
     ) async throws -> (windows: Int, restingHeartRates: Int, appleSources: Int)? {
         let windowsPending = progress.dailyWindowRevision != BackfillPlanner.dailyWindowRevision
         let sourcesPending = progress.appleSourceRevision != BackfillPlanner.appleSourceRevision
@@ -664,17 +683,17 @@ public actor BackfillService: BackfillGating {
             let recoveries = try await store.recoveries(forCycles: cycles.map(\.cycleID))
             let existing = Self.windows(of: try await store.appleDailies(from: .distantPast, to: .distantFuture))
             // 只修订已有的记录；库里没有日聚合的周期归日常结算与回填第 2 步，这里不补。
-            let stale = BackfillPlanner.dailyTargets(
+            let stale = authorized(BackfillPlanner.dailyTargets(
                 cycles: cycles, sleeps: sleeps, recoveries: recoveries, existingWindows: existing
-            ).targets.filter { existing[$0.cycleID] != nil }
+            ).targets.filter { existing[$0.cycleID] != nil }, since: since, into: &progress, label: "白天窗口径修订")
             guard try await refetch(stale, into: &progress, counter: \.dailyWindowsRevised, label: "白天窗口径修订", at: timestamp) else {
                 return nil
             }
         }
         if sourcesPending {
-            let targets = BackfillPlanner.appleSourceTargets(
+            let targets = authorized(BackfillPlanner.appleSourceTargets(
                 dailies: try await store.appleDailies(from: .distantPast, to: .distantFuture), after: progress.appleSourceCursor
-            )
+            ), since: since, into: &progress, label: "来源分类重读")
             guard try await refetch(
                 targets, into: &progress, counter: \.appleSourcesRevised, label: "来源分类重读", at: timestamp, cursor: \.appleSourceCursor
             ) else {
@@ -684,9 +703,9 @@ public actor BackfillService: BackfillGating {
         // 同一趟里刚把全部日聚合整条重读过（第 2 项）：缺 RHR 的就是真没有，不再拉第二遍。
         if restingPending && !sourcesPending {
             let window = BackfillPlanner.window(endingAt: timestamp)
-            let missing = BackfillPlanner.restingHeartRateTargets(
+            let missing = authorized(BackfillPlanner.restingHeartRateTargets(
                 dailies: try await store.appleDailies(from: window.lowerBound, to: .distantFuture), now: timestamp
-            )
+            ), since: since, into: &progress, label: "日间静息心率补拉")
             guard try await refetch(missing, into: &progress, counter: \.restingHeartRatesRevised, label: "日间静息心率补拉", at: timestamp) else {
                 return nil
             }
@@ -694,7 +713,10 @@ public actor BackfillService: BackfillGating {
         // 第 4 项：只补补充字段（类型注释「日聚合修订」）；第 2 项这一趟从头整条重读过就被它涵盖。
         if fieldsPending && !sourcesRereadAll {
             let dailies = try await store.appleDailies(from: .distantPast, to: .distantFuture)
-            let targets = BackfillPlanner.appleFieldsTargets(dailies: dailies, after: progress.appleFieldsCursor)
+            let targets = authorized(
+                BackfillPlanner.appleFieldsTargets(dailies: dailies, after: progress.appleFieldsCursor),
+                since: since, into: &progress, label: "补充字段重读"
+            )
             guard try await refetch(
                 targets, into: &progress, counter: \.appleFieldsRevised, label: "补充字段重读", at: timestamp, cursor: \.appleFieldsCursor,
                 supplementaryOnly: Dictionary(dailies.map { ($0.cycleID, $0) }, uniquingKeysWith: { first, _ in first })
@@ -782,6 +804,90 @@ public actor BackfillService: BackfillGating {
             return false
         }
         return true
+    }
+
+    // MARK: - 有限历史
+
+    /// 类型注释「有限历史」：查这次的界，与进度里记的比；变了就记下、落一条 `apple.limitedHistory`，往前放了（放开）就补读
+    ///（`reopenForWidenedHistory`）。返回这次挑日聚合目标用的界。查不到（锁屏、出错）沿用记下的界、什么也不改——「这次没查到」
+    /// 不能当成「放开了」。
+    private func applyAuthorizedHistory(_ progress: inout BackfillProgress, at timestamp: Date) async throws -> Date? {
+        let previous = progress.authorizedHistorySince
+        let current: Date?
+        do {
+            current = try await health.earliestAuthorizedDate()
+        } catch {
+            logger.notice("查询有限历史的起点失败，沿用记下的界：\(String(describing: error), privacy: .public)")
+            return previous
+        }
+        guard current != previous else { return current }
+        progress.authorizedHistorySince = current
+        let reason = current.map { $0.formatted(.iso8601) } ?? SettlementDegradation.limitedHistoryLiftedReason
+        // 先落事件、再存进度：存失败时下次还会再比出不同、再落一条（重复好过漏掉）。
+        try await store.recordDegradation(
+            cycleID: CycleID(""), key: SettlementDegradation.limitedHistory, reason: reason, at: timestamp
+        )
+        if let previous, BackfillPlanner.authorizedHistoryWidened(from: previous, to: current) {
+            await reopenForWidenedHistory(&progress, previous: previous, at: timestamp)
+        }
+        try await save(progress)
+        logger.notice(
+            "有限历史的界变了：\(previous.map { $0.formatted(.iso8601) } ?? "完整历史", privacy: .public) → \(reason, privacy: .public)"
+        )
+        return current
+    }
+
+    /// 有限历史往前放了（放开）：之前因界跳过的读得到了，补读一次。
+    /// - 修订跳过过库里已有的日聚合 → 四项修订的版本与断点清掉，回填完成之后整体再做一次（只读本机 HealthKit）。
+    /// - 判为不需要（换机导入过）的回填不重开：它没跑过第 2 步，没有因界跳过的日聚合。
+    /// - Apple 夜间来源（`WhoopBackfillReading.historyAccessWidened()` 为 true，读过的窗已作废）：界之前的夜从没落过库
+    ///  （`HealthKitSource.appleNights` 不出入睡早于「界 + 并段间隙」的夜），这段落进回填窗时回填从头再来——
+    ///   窗口对齐到这次运行（解锁补齐的下限照留），不发 WHOOP 请求，已有的夜落库是 `.unchanged`。
+    /// - WHOOP：周期早已落库，只缺日聚合 → 第 2 步因界跳过过周期时，已完成或等着重放的回填回到第 2 步（原窗口，按新的界挑目标）；
+    ///   已完成的清掉「历史变了」，只有这次补进来的日聚合才要求重放。还在第 1、2 步的照常往下走（第 2 步每次按当时的界挑目标）。
+    private func reopenForWidenedHistory(_ progress: inout BackfillProgress, previous: Date, at timestamp: Date) async {
+        if progress.revisionsSkippedBeforeAuthorizedHistory == true {
+            progress.dailyWindowRevision = nil
+            progress.restingHeartRateRevision = nil
+            progress.appleSourceRevision = nil
+            progress.appleSourceCursor = nil
+            progress.appleFieldsRevision = nil
+            progress.appleFieldsCursor = nil
+            progress.revisionsSkippedBeforeAuthorizedHistory = nil
+            logger.notice("有限历史放开：日聚合的四项修订整体再做一次")
+        }
+        let readsHealthKit = await whoop.historyAccessWidened()
+        guard progress.phase != .notNeeded else { return }
+        if readsHealthKit {
+            guard previous.addingTimeInterval(HealthKitSource.authorizedHistoryNightMargin) > progress.windowStart else { return }
+            var restarted = BackfillProgress(
+                window: BackfillPlanner.catchUpWindowStart(floor: progress.catchUpFloor, now: timestamp)..<timestamp, startedAt: timestamp
+            )
+            restarted.catchUpFloor = progress.catchUpFloor
+            restarted.carryRevisions(from: progress)
+            progress = restarted
+            logger.notice("有限历史放开：Apple 夜间来源的回填从头再来")
+        } else if (progress.dailiesBeforeAuthorizedHistory ?? 0) > 0, progress.phase == .completed || progress.phase == .replay {
+            if progress.phase == .completed {
+                progress.historyChanged = false
+                progress.replayedUpTo = nil
+                progress.completedAt = nil
+            }
+            advance(&progress, to: .health)
+            logger.notice("有限历史放开：回填回到 HealthKit 日聚合一步，补读界之前的周期")
+        }
+    }
+
+    /// 修订的目标过有限历史这一道（`BackfillPlanner.authorizedTargets`）；跳过了就记下，放开之后修订整体再做一次。
+    private func authorized(
+        _ targets: [(cycleID: CycleID, window: Range<Date>)], since: Date?, into progress: inout BackfillProgress, label: String
+    ) -> [(cycleID: CycleID, window: Range<Date>)] {
+        let result = BackfillPlanner.authorizedTargets(targets, since: since)
+        if result.skipped > 0 {
+            progress.revisionsSkippedBeforeAuthorizedHistory = true
+            logger.notice("\(label, privacy: .public)：有限历史，界之前的 \(result.skipped, privacy: .public) 条日聚合不重读、原样留着")
+        }
+        return result.targets
     }
 
     /// 库里日聚合的窗口，按周期号键控（同一周期只有一行；万一重复取第一条）。

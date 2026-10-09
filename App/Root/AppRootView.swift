@@ -22,9 +22,16 @@ struct AppRootView: View {
         content
             .environment(environment)
             .environment(\.copyLanguage, AppLanguage.current)
-            .environment(\.locale, AppLanguage.current.displayLocale(region: Locale.current.region))
+            // 只换语言、保留本人在系统里设的格式偏好（24 小时制等；阶段 6 收口跟进）。
+            .environment(\.locale, AppLanguage.current.displayLocale(preservingPreferencesOf: .current))
             .sceneTint()
             .preferredColorScheme(DebugLaunchScreen.colorScheme)
+            // 删除全部数据没做完（`AppEnvironment.erasureIncomplete`）：路由已回到引导，弹一次说明，免得本人以为删干净了。
+            .alert("root.erasureIncomplete.title", isPresented: erasureIncomplete) {
+                Button("common.ok") { environment?.acknowledgeErasureIncomplete() }
+            } message: {
+                Text("root.erasureIncomplete.message")
+            }
             .task {
                 await start()
             }
@@ -33,6 +40,14 @@ struct AppRootView: View {
                 guard phase == .active, let environment else { return }
                 Task { await environment.appBecameActive() }
             }
+    }
+
+    private var erasureIncomplete: Binding<Bool> {
+        Binding {
+            environment?.erasureIncomplete ?? false
+        } set: { presented in
+            if !presented { environment?.acknowledgeErasureIncomplete() }
+        }
     }
 
     private var route: RootRoute {
@@ -84,7 +99,7 @@ struct AppRootView: View {
         case .segmentRating:
             SceneScreen()
                 .overlay(alignment: .bottom) { SegmentRatingStrip(onRate: { _ in }) }
-        case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase:
+        case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .checkIn:
             SceneScreen()
         default:
             if route == .main {
@@ -102,7 +117,7 @@ struct AppRootView: View {
                 .font(.headline)
             Text(verbatim: startupFailure ?? "")
                 .font(.footnote.monospaced())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ChromeColors.secondaryText)
                 .textSelection(.enabled)
             Button("common.retry") {
                 startupFailure = nil

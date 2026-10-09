@@ -25,6 +25,8 @@ enum ForecastCalibration {
     static let episodeLookbackDays = 35
     /// 习惯起床的中位窗（`AppCoreConstants.Scene.habitualMedianDays`）。
     static let habitualMedianDays = 28
+    /// 跨时区相位过渡的回看（`CircadianTravel`：一段过渡最长 7 天，14 天够把上一段的余量带进来）。
+    static let travelLookbackDays = 14
     /// 没有下一次入睡时的清醒期长度（规格 10.3 稳态 16 h 醒）。
     static let defaultAwakeSpan: TimeInterval = SceneConstants.Forecast.steadyWakeHours * 3_600
     /// 清醒期最长算到这里（通宵、漏记入睡时不让一天拖成两天）。裁定值：20 小时。
@@ -139,13 +141,16 @@ enum ForecastCalibration {
                 .filter { $0.end > episodeStart && $0.start < wake }
                 .map { SleepEpisode(start: $0.start, end: $0.end) }
             let habitualStart = wake.addingTimeInterval(-TimeInterval(habitualMedianDays) * 86_400)
-            let wakeClocks = sleeps
-                .filter { !$0.isNap && $0.end >= habitualStart && $0.end <= wake }
-                .map { Calendar.localSecondsOfDay($0.end, offset: row.timezoneOffset) }
+            // 各夜自己的当地钟点（与生产的 `SceneInputsBuilder.habitualWakeSecondsOfDay` 同口径，2026-10-08）；跨时区的过渡同生产
+            //（`CircadianTravel.current`，只看起床前 14 天：过渡最长 7 天，再早的落后量不会还剩）。
+            let recent = sleeps.filter { !$0.isNap && $0.end >= habitualStart && $0.end <= wake }
+            let wakeClocks = recent.map { Calendar.localSecondsOfDay($0.end, offset: $0.timezoneOffset) }
             let habitual = DeterministicStats.median(wakeClocks) ?? Calendar.localSecondsOfDay(wake, offset: row.timezoneOffset)
+            let travelStart = wake.addingTimeInterval(-TimeInterval(travelLookbackDays) * 86_400)
             let inputs = ForecastInputs(
                 episodes: episodes, wakeTime: wake, habitualWakeSecondsOfDay: habitual,
-                lastWorkoutEnd: nil, timezoneOffset: row.timezoneOffset, usesSteadyStateStart: false
+                lastWorkoutEnd: nil, timezoneOffset: row.timezoneOffset, usesSteadyStateStart: false,
+                travel: CircadianTravel.current(sleeps: recent.filter { $0.end >= travelStart }, wakeTime: wake)
             )
             days.append(DayInput(row: row, inputs: inputs, until: until, inBed: wake.timeIntervalSince(onset)))
         }

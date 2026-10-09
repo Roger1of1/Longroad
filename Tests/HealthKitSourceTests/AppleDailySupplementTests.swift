@@ -198,4 +198,37 @@ struct AppleDailySupplementTests {
         #expect(walking.daysWithSamples == 1)
         #expect(!walking.logLine.contains("97"), "只有天数，没有样本值")
     }
+
+    @Test("白天 RMSSD（规格 4.2「日间 HRV 只记录」）：窗内样本的中位数与个数；本系统没有这个类型两者都 nil；有类型没样本个数 0；出错按缺失，锁屏照抛")
+    func daytimeRMSSDIsRecorded() async throws {
+        let fake = FakeHealthQuerying(availableSources: [watch, phone])
+        let source = HealthKitSource(querying: fake)
+        try await source.refreshSourceCache()
+
+        let unsupported = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: fetchedAt)
+        #expect(unsupported.daytimeRMSSD == nil && unsupported.daytimeRMSSDSampleCount == nil)
+
+        var samples: [(date: Date, value: Double)] = []
+        for (index, value) in [38.0, 52, 44, 61].enumerated() {
+            samples.append((date: bucket(index * 12), value: value))
+        }
+        samples.append((date: window.upperBound.addingTimeInterval(600), value: 90))
+        await fake.setRMSSD(samples)
+        let recorded = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: fetchedAt)
+        #expect(recorded.daytimeRMSSD == 48, "窗内四个样本的中位数；窗外那个不算")
+        #expect(recorded.daytimeRMSSDSampleCount == 4)
+
+        await fake.setRMSSD([])
+        let empty = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: fetchedAt)
+        #expect(empty.daytimeRMSSD == nil && empty.daytimeRMSSDSampleCount == 0)
+
+        await fake.setRMSSD(samples, error: FakeQueryFailure(message: "boom"))
+        let failed = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: fetchedAt)
+        #expect(failed.daytimeRMSSD == nil && failed.daytimeRMSSDSampleCount == nil)
+
+        await fake.setRMSSD(samples, error: HealthSourceError.protectedDataUnavailable)
+        await #expect(throws: HealthSourceError.protectedDataUnavailable) {
+            _ = try await source.appleDaily(for: CycleID("1"), window: window, fetchedAt: fetchedAt)
+        }
+    }
 }

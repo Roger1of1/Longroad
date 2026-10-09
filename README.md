@@ -2,7 +2,7 @@
 
 Longroad (codename during development: DualVitals)
 
-Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备端，iOS 27 / watchOS 27，Swift 6.2 + SwiftUI + SwiftData。
+Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备端，iOS 26 起可装（iOS 27 才有的功能按系统版本开关），Swift 6.2 + SwiftUI + SwiftData。
 
 ## 它是什么
 
@@ -19,7 +19,7 @@ Apple Watch Series 12 + WHOOP 5.0/MG 双持的个人身体机能 app。纯设备
 决定（粘性 + 安全降级）、采纳判定、派生触发的一次性校准、字幕行与 20:00 晚间条目（`SceneEngine` 3.3.0）、周报的「一件事」W；收口闸补了
 回填窗上的校准（R-A25）、上不了屏的决定可被替代（R-A26）与档案重建时新旧服务实例的重复落事件。阶段 5 C 线（运维加固）：US 联邦假日按规则生成（R-P5-C1）、`finding` 事件去重（R-P5-C3）、WHOOP 限流与轮询节制（`Retry-After`、确定性抖动的退避闸、每台装机每天约 8–12 次请求，R-P5-C4 / C5）、设备端脱敏诊断包（MetricKit 存档 + 用户主动分享的报告，R-P5-C2）。Swift 包 `LongroadKit`：
 16 个库（进 app / widget；阶段 6 起多一个只进 app 的呈现层 `AppPresentation`，阶段 7 起再多一个只进 app 的数据产品包 `Insights`），加 Mac 端的 `InspectCore` / `lr-inspect`（真实数据核对）与 `EngineReplayLab` / `EngineReplayCLI`（回放实验室），
-测试共 3,300 个（macOS run #52，2026-10-02；默认快速套件，完整规模的慢测试在全量模式里跑，见「测试」），另有 3 条 XCUITest 冒烟（`LongroadUITests`）。
+测试共 3,300 个（macOS run #52，2026-10-02；默认快速套件，完整规模的慢测试在全量模式里跑，见「测试」），另有 21 条 XCUITest（`LongroadUITests`：冒烟、关键流程、截图巡览、无障碍审计）。
 **阶段 7 地基**（算法与数据，[计划](docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md) Task 1–3，分支 `p7-foundation`）：回放实验室换成阶段 7 人群
 （Bull 2019 水平的周期变异、激素避孕与宫内节育器、晚登记与漏登的逐日锚点、夏令时、晚间咖啡因与晚锻炼、白天零步心率；新场景高原行与 WHOOP 读数阶跃），
 V₀ 引擎（2.11.0，未改）在它上面的「现行」与新表（SRI 漏戴、按相位分表、高原与夏令时、白天心率与跨源、急性诊断、行为与心肺真值）在回放报告第 16 节，
@@ -104,7 +104,11 @@ T34 读 HealthKit 生殖健康三类（避孕、妊娠、哺乳，R-P7-I4）：�
 `ActionEngine` 1.2.0（T27：A 对照个人 28 天基线、C 提前上床、W 加心肺通道）、`Insights` 1.2.0（T21 第二次口径、Apple 夜 HRV 质量按样本数）。
 每一项采纳都先提交预注册、再跑回放：Linux 预览（[docs/replay-previews-linux.md](docs/replay-previews-linux.md)）与 macOS 正式回放（回放报告第 28–36 节）至今逐数相同。
 T37 第二部分（第 35 节）确认只戴 Apple Watch 的人群与 WHOOP 共用全部采纳值；T28 的终版全量回放（`--final`，第 37 节）两组种子硬预算全过，
-macOS 正式回放（owner 的 Mac，`tools/mac-close-out.sh`；GitHub 的 macOS runner 自 2026-10-02 起不来，阻断 B6）与 Linux 预览逐行相同，3302 条测试全过。UI（阶段 6 其余）待 owner 排期。
+macOS 正式回放（owner 的 Mac，`tools/mac-close-out.sh`；GitHub 的 macOS runner 自 2026-10-02 起不来，阻断 B6）与 Linux 预览逐行相同，3302 条测试全过。
+**阶段 6 灰盒 UI**（2026-10-07 云端在做，计划附录 C 按「可以只戴 Apple Watch」调整）：付费墙与锁定、引导（可选 Apple Watch）、设置（夜间数据来源、档案、通知、
+画面与专注、数据、关于与 app 内隐私政策）、场景屏（叠层与首跑、落点卡片、动画时钟归渲染层）、专注与分段自评、组件锁定、方法页与实验四态；
+画面仍是占位渲染器，最终画面由画师手绘（UI 设计决定 D-UI-1…3）。全部「待 Mac 测试」，验证与合入见 [docs/progress.md](docs/progress.md)。
+上架材料草稿：[docs/app-store-submission.md](docs/app-store-submission.md)；隐私政策（给 owner 托管）：[docs/privacy-policy.md](docs/privacy-policy.md)。
 **实地核对 1**（第一次真机数据，2026-09-24，分支 `field-fixes-1`）：iPhone 与 Apple Watch 的 HealthKit 来源改按样本上的设备分
 （真机上两者都是 `com.apple.health.<UUID>`，原先步速恒缺；`SourceAllowlist`），已装机的库由回填的「来源分类重读」按原窗口重读一次；
 年龄只收观测过的 DLM 水平（从没观测、或步速不足 4 周 / 睡眠 RHR 近 28 天无观测的标灰，`AgeEngine` 3.3.0）；SWC 带每日 28 日滚动（R-F1）；
@@ -186,7 +190,7 @@ rm -rf <那个目录> report.md
   引擎全量重放（逐日坡度档、急性判定、CUSUM、SWC、降级，红 / 黄年化对照规格「每年约三次」）；各特征的真实分布对照冷启动先验；
   按周重算的基准年龄与各指标贡献；精神预报逐日时刻表与 θ / h / A₁₂ / W₀ / τ 的敏感度（活动识别缺日内桶，报告里写明要什么数据、怎么采）；降级事件直方图；
   第 11 节跨源偏移（阶段 7 Task 5：学到的偏移与带宽、学习期是否结束、shifted 天数占比）；第 12 节数据产品分布（阶段 7 Task 19：haze、置信、
-  显示档与持续档不同的天数、修订次数，只列比例）；第 13 节 Apple 夜间来源（车道 I：有主睡眠的夜占比、各通道有值占比、RMSSD 样本数、
+  显示档与持续档不同的天数、修订次数、感觉打卡与显示档的一致率，只列比例）；第 13 节 Apple 夜间来源（车道 I：有主睡眠的夜占比、各通道有值占比、RMSSD 样本数、
   已同步占比、手表型号与换表，只列比例与样本数）；第 8–10 节由阶段 7 的其余任务补。
 - 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/lr-inspect` 只做参数解析与打印；两者都不进 app / widget 的链接集合。
 
@@ -202,8 +206,8 @@ rm -rf <那个目录> report.md
   App Intents 的英文句子键（阶段 5）照旧。根视图注入 `\.locale`（语言取 `CopyLanguage`、地区取设备地区），两套字同一种语言。
 - 目录只经 `tools/strings.py` 改：`add <键> --en … --zh …`、`remove`、`format`（Xcode 的写法，幂等）、`check`（与测试同规则的快速版）、
   `selftest`。守门测试在 `VitalsCoreTests`（`UIStringCatalogTests`、`XcodeCatalogTests`）：两种语言齐全、占位符成对、没有死键、禁用词、
-  无数字区域、源码里的本地化字面量都是语义键、界面字面量无中文（调试页、注释、`#Preview`、日志除外）。尚未重建的旧文件列在
-  `tools/ui-strings-legacy.txt`（棘轮：重建一个删一行，收口时为空）。
+  无数字区域、源码里的本地化字面量都是语义键、界面字面量无中文（调试页、注释、`#Preview`、日志除外）。
+  阶段 6 期间的棘轮清单 `tools/ui-strings-legacy.txt` 在收口时已清空删除，此后源码守门没有豁免（`UIStringCatalogTests.legacyListRemoved`）。
 - 并行车道合并目录走合并驱动（`.gitattributes` 已声明），每个克隆配置一次（worktree 共用仓库配置）：
 
 ```sh
@@ -223,7 +227,8 @@ DV_SLOW_TESTS=1 swift test --no-parallel      # 合并前：全量（约 4.5 分
 - 实验分析的零效应蒙特卡洛在全量模式里是 120 条序列；再加 `DV_EXPERIMENT_MC_FULL=1` 跑简报的 1,000 条（debug 构建约 5 分钟）。
 - macOS 上的 debug 构建以 `-O` 编 `ModelEngine`（`Package.swift` 里有缘由），引擎的长序列性质测试因此不必门控；iOS 上的 app 构建不受影响。
 - 必须 `--no-parallel`：建 `ModelContainer` 的 suite 串行才稳定。Xcode 里 `LongroadKit-Package` scheme 的 test 段列着全部 18 个测试 target。
-- **UI 测试**（阶段 6，`UITests/`，XCUITest，现有 3 条冒烟）：app 以 `-DVUITest <场景>`（`fresh` / `lockedExpired` / `unlocked` /
+- **UI 测试**（阶段 6，`UITests/`，XCUITest：3 条冒烟 + 付费墙与恢复、引导两条路、专注与自评、删除全部回到引导等关键流程 + 截图巡览 `ScreenshotTourTests`（28 站 × en / zh-Hans；
+  `TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1` 加伪语言、深色、AX3）+ 无障碍审计 `AccessibilityAuditTests`（八个屏，英文全部审计类型 + 伪语言查截断））：app 以 `-DVUITest <场景>`（`fresh` / `lockedExpired` / `unlocked` /
   `unlockedWithHistory`）启动 DEBUG 专用组合——临时库、易失的 defaults 域、内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权，
   不碰 App Group 真数据与真钥匙串；只按 `AccessibilityID` 定位。发布构建里不许有这套工装：`tools/check-release-harness.sh`。
 
@@ -233,3 +238,8 @@ xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:LongroadUITests
 tools/check-release-harness.sh                # Release 构建里找不到 DVUITest / UITestComposition / ScriptedPurchaseStore
 ```
+
+- **在 owner 的 Mac 上一次跑完**（GitHub 的 macOS runner 起不来时的替代，`docs/progress.md` B6）：`caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`
+  ——`swift test`、编 app 与 widget（警告条数）、模拟器跑 `LongroadUITests`，结果写进推回工作分支的提交信息（失败行、编译错误、警告各取前若干条）；
+  巡览的截图导到 `/tmp/longroad-close-out/screenshots`（`tools/name-screenshots.py` 按 `<屏>_<语言>_<深浅>_<字号>` 改名，只留在本机）；
+  要回放时去掉 `--skip-replay`。

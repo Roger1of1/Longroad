@@ -3,7 +3,8 @@ import PackageDescription
 
 let package = Package(
     name: "LongroadKit",
-    // 过渡值。Xcode 27 到位后改回 .iOS(.v27) 并去掉 Task 11 的 #available 门控；
+    // 最低系统 iOS 26（owner 2026-10-08 裁定，升 Xcode 27 也不改）：iOS 27 才有的读项与 API（有限历史、锻炼心率区间、RMSSD）
+    // 按系统版本开关（`#available`；Xcode 27 之前的工具链编不进那几个符号，另套 `#if compiler(>=6.4)`），还没升 iOS 27 的 iPhone 也能装。
     // `project.yml` 的 deploymentTarget 与这里保持同一个值（阶段 3 Task 1）。
     platforms: [.iOS(.v26), .macOS(.v15)],
     products: [
@@ -134,16 +135,22 @@ let package = Package(
             dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore", "AppCore"]
         ),
         // 阶段 6 灰盒 UI（裁定 R-P6-1）：视图模型与呈现判定，经 `Ports/` 里的十个端口协议读写组合根（`AppEnvironment` 在 app target
-        // 里逐个遵守）。依赖边界：{Foundation, Observation, AppCore, Ingestion, Storage, SceneEngine, FocusSession, Experiment, VitalsCore}；
+        // 里逐个遵守）。依赖边界：{Foundation, Observation, AppCore, Ingestion, Storage, SceneEngine, FocusSession, Experiment, VitalsCore, Insights}；
         // 不 import SwiftUI / UIKit / HealthKit / StoreKit / ActivityKit / WidgetKit / UserNotifications。widget 不链接它。
         .target(
             name: "AppPresentation",
-            dependencies: ["AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore"]
+            // 阶段 6 T5：连接结果的映射要认 `WhoopError`（WhoopClient），显式声明，不靠 AppCore → Ingestion 的传递可见。
+            // 2026-10-08：感觉打卡与详情层的端口要认 Insights 的类型（`FeelCheckIn`、`DailyReport`、`MetricSeries`…），同样显式声明。
+            dependencies: [
+                "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient", "Insights",
+            ]
         ),
         .testTarget(
             name: "AppPresentationTests",
             dependencies: [
-                "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "TestSupport",
+                "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient",
+                "Insights",
+                "TestSupport",
             ]
         ),
         // Mac 端真实数据核对（lr-inspect）：把手机上拷下来的库只读打开、在真实历史上跑引擎、出 Markdown 核对报告。
