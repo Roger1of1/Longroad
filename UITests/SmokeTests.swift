@@ -1,6 +1,6 @@
 import XCTest
 
-/// 工装冒烟（阶段 6 Task 3）：三种启动场景各落到该落的那一屏。只认屏级标识符（裁定 R-P6-32）：引导屏、场景画布、锁定叠层；
+/// 工装冒烟（阶段 6 Task 3）：各启动场景落到该落的那一屏。只认屏级标识符（裁定 R-P6-32）：引导屏、场景画布、锁定叠层；
 /// 各屏自己的元素由各自的 UI 测试核对。
 final class SmokeTests: XCTestCase {
 
@@ -23,6 +23,24 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.settingsButton, in: app).exists)
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Locked.overlay, in: app).exists)
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists)
+    }
+
+    /// Field Notebook 的五个首页场景（D-UI-10 第 22 条）：装上 DEBUG 样例来源后照常落到场景屏，已解锁、没有锁定叠层与引导。
+    /// 样例在组合根建好时就组装（`UITestReadouts.make`），哪一个场景的样例组装出错，这里在场景屏出现之前就失败。
+    @MainActor
+    func testHomeScenariosLaunchScene() {
+        continueAfterFailure = false
+        let scenarios: [LaunchScenario.Scenario] = [
+            .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain,
+        ]
+        for scenario in scenarios {
+            let app = AppLaunch.launch(LaunchScenario(scenario))
+            let canvas = AppLaunch.element(AccessibilityID.Scene.canvas, in: app)
+            XCTAssertTrue(canvas.waitForExistence(timeout: AppLaunch.timeout), scenario.rawValue)
+            XCTAssertFalse(AppLaunch.element(AccessibilityID.Locked.overlay, in: app).exists, scenario.rawValue)
+            XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists, scenario.rawValue)
+            app.terminate()
+        }
     }
 
     /// 试用已结束：锁定叠层，设置按钮照常可达（R-P6-9）。

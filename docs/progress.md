@@ -21,6 +21,8 @@
   [research/2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/)。做到哪一步看这里的子条目与 `git log`。只在 owner 的 Mac 全绿后合入 main。
   另有每小时的「自动续跑」Routine（`trig_01GXrrEHsTvzLQZVQJf48z6m`）在撞上用量上限后接着做，做完删掉。
   - 第 0 步（计划、D-UI-10、地图入库）：完成。
+  - 第 1c 步（车道分支 `worktree-wf_6d6357e9-416-2`，待并回）：完成——端口 E3–E5、`HomeReadoutsModel`（E6）、`Readouts/` 纯函数（E10）、假端口、
+    DEBUG 样例来源 `UITestReadouts`（第 22 条，连画面快照也答）与五个 `home…` 启动场景；E1、E2 随第 2 步。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

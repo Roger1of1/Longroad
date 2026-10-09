@@ -4,7 +4,7 @@
 |---|---|---|
 | [generate-project.sh](generate-project.sh) | 由 `project.yml` 生成 `Longroad.xcodeproj`（xcodegen）；注入 `VERSION`、构建号（提交数）与 `DEVELOPMENT_TEAM` | Mac |
 | [mac-close-out.sh](mac-close-out.sh) | 一次跑完 Mac 上的验证：测试、编 app 与 widget、UI 测试与截图、可选的终版回放；结果作为一条提交推回工作分支 | Mac |
-| [check-release-harness.sh](check-release-harness.sh) | 查 Release 构建里没有 UI 测试工装（`DVUITest`、`UITestComposition`、`ScriptedPurchaseStore`）；归档前跑 | Mac |
+| [check-release-harness.sh](check-release-harness.sh) | 查 Release 构建里没有 UI 测试工装（`DVUITest`、`UITestComposition`、`ScriptedPurchaseStore`、`UITestReadouts`）；归档前跑 | Mac |
 | [name-screenshots.py](name-screenshots.py) | 把 `xcresulttool` 导出的截图按 `<屏>_<语言>_<深浅>_<字号>.png` 改名（`mac-close-out.sh` 调用） | Mac |
 | [pull-device-store.sh](pull-device-store.sh) | 把真机上的库与 App Group 设置拷到本机，给 `lr-inspect` 用 | Mac + 真机 |
 | [strings.py](strings.py) | 字串目录工具：`add` / `remove` / `format` / `check` / `merge`（git 合并驱动）/ `selftest` | 任意 |

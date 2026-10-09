@@ -2,6 +2,7 @@
 import AppCore
 import Foundation
 import HealthKitSource
+import Ingestion
 import os
 import Storage
 import WhoopClient
@@ -14,6 +15,10 @@ extension AppEnvironment {
 
     /// 这次运行已经写过夹具（同一进程只写一次）。
     private static var uiTestFixturesSeeded = false
+
+    /// 首页场景的样例来源（D-UI-10 第 22 条，`UITestReadouts`）：`uiTest(_:)` 装上，Insights / Scene / Experiment 三个端口适配器在 DEBUG 里先问它；
+    /// 其余场景与生产为 nil（适配器照常转给服务）。
+    static var uiTestReadouts: UITestReadouts?
 
     static func uiTest(_ scenario: UITestScenario, now: @escaping @Sendable () -> Date = { Date() }, calendar: Calendar = .current)
         throws -> AppEnvironment {
@@ -31,6 +36,12 @@ extension AppEnvironment {
         if scenario.onboardingCompleted {
             AppPreferences(onboardingCompleted: true, notificationChoice: .requested).save(to: defaults)
         }
+        // 只戴 Apple Watch 的首页场景（D-UI-10 第 22 条）：档案设置里选好夜间来源，组合根一建好就是 Apple Watch（不靠推断）。
+        // 其余场景不写，与改前一样（按 WHOOP 连没连推断）。
+        if let nightSource = scenario.chosenNightSource {
+            ProfileSettings(nightSource: nightSource).save(to: groupDefaults)
+        }
+        uiTestReadouts = UITestReadouts.make(scenario, at: at, calendar: calendar, language: AppLanguage.current)
         let credentials = scenario.whoopConnected
             ? InMemoryCredentialStore(clientID: "uitest-client", tokens: StubWhoopAuthorizer.tokens(at: at))
             : InMemoryCredentialStore()

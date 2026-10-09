@@ -6,6 +6,7 @@
 #   DVUITest               —— `UITestScenario.current` 读启动参数的字面量（Release 分支恒为 nil，不该编进来）
 #   UITestComposition      —— DEBUG 组合所在的文件 / 名字
 #   ScriptedPurchaseStore  —— 脚本化购买（类型名会以符号或元数据的形式出现）
+#   UITestReadouts         —— 首页场景的样例数据来源（Field Notebook，D-UI-10 第 22 条：报告、序列、周更、记分卡、快照、步数）
 #
 # 用法：tools/check-release-harness.sh            （产物放临时目录，跑完删掉）
 #       DERIVED_DATA=<目录> tools/check-release-harness.sh   （复用已有的派生目录）
@@ -13,7 +14,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts)
 CLEANUP=""
 if [[ -z "${DERIVED_DATA:-}" ]]; then
     DERIVED_DATA="$(mktemp -d)"
