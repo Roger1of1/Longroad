@@ -1,0 +1,61 @@
+# 文档索引
+
+| 文档 | 内容 | 状态 |
+|---|---|---|
+| [specs/2026-09-12-dual-wearable-health-app-design.md](specs/2026-09-12-dual-wearable-health-app-design.md) | 设计规格：目标与非目标、数据源、状态模型、年龄、变化检测与通知、动作、实验、画面、架构、降级、测试、参数总表（第 15 节）、证据薄弱处的诚实清单（第 16 节）、路线图 | 现行，唯一的真相来源 |
+| [architecture.md](architecture.md) | 代码分层、数据流、存储、版本与确定性、平台边界、扩展指南 | 现行 |
+| [progress.md](progress.md) | 现状、任务结果、仍有效的 owner 裁定、阻断、下一步、Mac 验证 | 现行，每一步都更新 |
+| [field-validation.md](field-validation.md) | 实机验证清单（第 0–54 项）与记录表 | 现行 |
+| [replay-results.md](replay-results.md) | 误报率与检出回放的正式数字（macOS；各节节首写着生成命令） | 生成物，按节标记替换 |
+| [replay-previews-linux.md](replay-previews-linux.md) | 回放的 Linux 预览（非正式，已与正式回放逐数核对） | 记录 |
+| [privacy-policy.md](privacy-policy.md) | 隐私政策（与 app 内 `PrivacyPolicyContent` 逐字一致，测试比对） | 现行 |
+| [ui-screenshots/](ui-screenshots/) | Mac 收口脚本带回的最新截图（UI 测试的合成数据） | 每轮替换 |
+
+## plans/：阶段计划（都已做完）
+
+每份计划含任务、全局约束与裁定表；代码注释里的 `R-P<阶段>-…` 编号在这里查。
+
+| 计划 | 阶段 |
+|---|---|
+| [2026-09-12-phase1-data-foundation.md](plans/2026-09-12-phase1-data-foundation.md) | 1 数据地基 |
+| [2026-09-14-phase2-model-engine.md](plans/2026-09-14-phase2-model-engine.md) | 2 模型引擎 |
+| [2026-09-18-phase3-scene-and-focus.md](plans/2026-09-18-phase3-scene-and-focus.md) | 3 场景与专注 |
+| [2026-09-24-phase4-algorithms.md](plans/2026-09-24-phase4-algorithms.md) | 4 算法 |
+| [2026-09-24-phase4b-action-engine.md](plans/2026-09-24-phase4b-action-engine.md) | 4b 动作引擎 |
+| [2026-09-24-phase5-copy-en.md](plans/2026-09-24-phase5-copy-en.md) | 5 A 线：英文文案 |
+| [2026-09-24-phase5-purchase-rights.md](plans/2026-09-24-phase5-purchase-rights.md) | 5 B 线：购买与数据权利 |
+| [2026-09-24-phase5-ops-hardening.md](plans/2026-09-24-phase5-ops-hardening.md) | 5 C 线：运维加固 |
+| [2026-09-24-phase6-graybox-ui.md](plans/2026-09-24-phase6-graybox-ui.md) | 6 灰盒 UI |
+| [2026-09-25-phase7-algorithms-and-data.md](plans/2026-09-25-phase7-algorithms-and-data.md) | 7 算法与数据（第 6.2 节：预注册协议） |
+| [2026-09-26-phase7-lane-i-apple-only.md](plans/2026-09-26-phase7-lane-i-apple-only.md) | 7 车道 I：只戴 Apple Watch |
+
+## release/：上架
+
+| 文档 | 内容 |
+|---|---|
+| [app-store-submission.md](release/app-store-submission.md) | App Store Connect 的材料与上架前人工清单 |
+| [xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md) | 升级 Xcode 27 的步骤与真机耗电测量 |
+
+## research/：调研
+
+| 文档 | 内容 |
+|---|---|
+| [01-六角度调研.md](research/01-六角度调研.md) | 支撑规格的文献与行业调研 |
+| [02-对抗验证裁定.md](research/02-对抗验证裁定.md) | 对抗验证的裁定 |
+| [03-补充裁定与完整性批评.md](research/03-补充裁定与完整性批评.md) | 补充裁定与完整性批评 |
+| [04-补漏调研.md](research/04-补漏调研.md) | 补漏调研 |
+| [2026-09-24-us-pricing-research.md](research/2026-09-24-us-pricing-research.md) | 美国市场与同类 app 定价 |
+| [2026-09-25-algorithm-audit.md](research/2026-09-25-algorithm-audit.md) | 算法审计（对照 2015–2026 文献） |
+| [2026-09-25-user-needs.md](research/2026-09-25-user-needs.md) | 用户需求（美区评价、WHOOP 论坛、HCI 研究） |
+| [2026-09-26-apple-watch-only.md](research/2026-09-26-apple-watch-only.md) | 车道 I 动工前的调研（HealthKit、数据层、引擎、Apple Watch 夜间数据） |
+
+## history/：已结束的记录
+
+代码注释里的「承接清单」指阶段 2 / 3 的两份。
+
+| 文档 | 内容 |
+|---|---|
+| [phase2-carryover.md](history/phase2-carryover.md) | 阶段 1 审查留到阶段 2 的发现 |
+| [phase3-carryover.md](history/phase3-carryover.md) | 阶段 2 审查留到阶段 3 的发现 |
+| [b4-whoop-terms-decision.md](history/b4-whoop-terms-decision.md) | WHOOP API 条款的选项与决定（B4，已解除） |
+| [whoop-developer-inquiry-draft.md](history/whoop-developer-inquiry-draft.md) | 给 WHOOP 开发者支持的询问信（已发出） |

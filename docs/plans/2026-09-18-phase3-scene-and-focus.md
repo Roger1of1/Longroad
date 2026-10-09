@@ -4,7 +4,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. 本计划只给签名、规则与测试名，**不给代码**；实现者自己写。每个任务先写测试再写实现（红 → 绿），完成后跑本任务的变异验证再提交。
 
-**Goal:** 把规格第 6 节（基准年龄与微生命）、第 10 节（山坡小人）、第 10.5 节（读书专注）落成三个纯值语义的包（`AgeEngine`、`SceneEngine`、`FocusSession`）、一个 Xcode 工程（app + widget）、Storage V3，以及规格 11.2 数据流里 Settlement → SceneEngine → WidgetKit / app 屏 / Live Activity 那一段；同时认领 `docs/phase3-carryover.md` 第一节十条。
+**Goal:** 把规格第 6 节（基准年龄与微生命）、第 10 节（山坡小人）、第 10.5 节（读书专注）落成三个纯值语义的包（`AgeEngine`、`SceneEngine`、`FocusSession`）、一个 Xcode 工程（app + widget）、Storage V3，以及规格 11.2 数据流里 Settlement → SceneEngine → WidgetKit / app 屏 / Live Activity 那一段；同时认领 `docs/history/phase3-carryover.md` 第一节十条。
 
 **Architecture:** 引擎包不 import SwiftData / HealthKit / os / ActivityKit / WidgetKit；输入输出都是 `Sendable` 值类型；同一输入逐位相同的输出。`AgeEngine` 依赖 `VitalsCore` + `ModelEngine`；`SceneEngine` 只依赖 `VitalsCore`（在允许集合 {VitalsCore, ModelEngine} 之内，不需要 ModelEngine，widget 进程因此更轻）；`FocusSession` 只依赖 `VitalsCore`。两个跨包共享的值类型（`StatusTier`、`MicrolifeLadder`）放 `VitalsCore`。SwiftUI 视图只读 `SceneParameters` 画图，不做任何语义计算。
 
@@ -46,7 +46,7 @@
 - Task 1 建完工程后**第一周**做规格 18 节新加的四项（写进 `docs/field-validation.md` 第 12–15 项）：手表心率/步数到手机的延迟分布；`reloadTimelines` 到重绘的延迟与一天 30 次是否限流；自定义样式 `ProgressView(timerInterval:)` 在 systemSmall / accessoryRectangular / StandBy 是否连续动；Live Activity 的更新预算、`staleDate` 时延、收尾保留 15 分钟、`LiveActivityIntent` 能否从组件按钮启动。另把承接清单第二节"开放周期的 `updated_at` 是否随 strain 累积变化"并进第 0 项。
 - 实测结果只改常量（`AppCoreConstants.Reload`、`FocusConstants`）与退回路径（第 10.5 节"不动则退回系统样式"），不改任务结构。
 
-### 承接清单落点（`docs/phase3-carryover.md` 第一节十条）
+### 承接清单落点（`docs/history/phase3-carryover.md` 第一节十条）
 
 | # | 条目 | 落点 |
 |---|---|---|

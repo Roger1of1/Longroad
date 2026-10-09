@@ -81,7 +81,7 @@
 
 调试页只看最新两个周期；`lr-inspect` 把手机上的库拷到 Mac，在**全部**入库周期上逐条核三件事——`cycle.start` 与最近一次非小睡入睡相差
 是否 ≤ 30 分钟、recovery 的 `sleep_id` 指向周期首还是周期末那一觉、strain 是否属于 [主睡眠结束, 下一周期开始) 的白天——给出
-「方向对 / 方向反 / 混合 / 无法判定」与反例清单（报告第 2 节）。用法见 README「真实数据核对」：
+「方向对 / 方向反 / 混合 / 无法判定」与反例清单（报告第 2 节）。用法见 tools/README.md「真实数据核对」：
 
     tools/pull-device-store.sh
     swift run -c release lr-inspect <脚本打印的目录> > report.md

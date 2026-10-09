@@ -53,7 +53,7 @@
 | 新 degraded key | `holiday.yearNotCovered`（reason `"<区域>:<年>"`）、`engine.hardwareChange` |
 | SharedDefaults 新键 | `"experiment.lifecycle"`、`"forecast.calibration"`、`"weeklyJobs.lastWeek.<jobID>"`、`"notification.readiness"` |
 
-### 承接清单逐条判断（`docs/phase3-carryover.md` 与阶段 3 计划的推迟项）
+### 承接清单逐条判断（`docs/history/phase3-carryover.md` 与阶段 3 计划的推迟项）
 
 | 条目 | 判断 |
 |---|---|
@@ -219,7 +219,7 @@ enum NullSeriesGenerator {
 **Files**
 - `Tests/ModelEngineTests/WarmupPriorRulingTests.swift`（新）、`Tests/AgeEngineTests/CalibrationGateCoversWarmupTests.swift`（新）
 - `Sources/ModelEngine/FeatureModelSpecs.swift`、`EngineSnapshot.swift`（只改注释：写明裁定与本任务测试名）
-- 规格 5.6「其他特征」表加一列「实现」：宽先验 + 门控等价（指向本任务）；`docs/phase3-carryover.md` 该条标「阶段 4 Task 2 裁定」
+- 规格 5.6「其他特征」表加一列「实现」：宽先验 + 门控等价（指向本任务）；`docs/history/phase3-carryover.md` 该条标「阶段 4 Task 2 裁定」
 
 **Interfaces**
 

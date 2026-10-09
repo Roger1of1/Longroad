@@ -2237,7 +2237,7 @@ public enum OffSignalGrader {
 
 **目标**：全部车道合入后，在 main 上一次性核对：数值（引擎终版的 full + holdout 回放，一节）、接缝（端到端）、文档。
 
-**Files**：`docs/replay-results.md`（终节）、`docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md`（附录 A 逐条）、`docs/field-validation.md`（第 25–35 项）、`README.md`（状态、测试数、新包）、`Tests/AppCoreTests/Phase7EndToEndTests.swift`（新）
+**Files**：`docs/replay-results.md`（终节）、`docs/specs/2026-09-12-dual-wearable-health-app-design.md`（附录 A 逐条）、`docs/field-validation.md`（第 25–35 项）、`README.md`（状态、测试数、新包）、`Tests/AppCoreTests/Phase7EndToEndTests.swift`（新）
 
 **端到端测试**（6）
 - `十二周合成库：结算 → 报告 → 快照 → 周报 → 序列 → 导出，每一步确定、两次运行逐位相同`

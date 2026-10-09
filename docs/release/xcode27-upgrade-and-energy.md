@@ -1,14 +1,13 @@
 # 升级到 Xcode 27，与真机耗电测量（给 owner 的操作单）
 
-> owner 2026-10-08：「升级工具链……崩溃和耗电……不接第三方 SDK，这几个可以先做」。代码一侧已做完（`docs/progress.md` 第 5 节 0b 之后一段）：
+> owner 2026-10-08：「升级工具链……崩溃和耗电……不接第三方 SDK，这几个可以先做」。代码一侧已做完（`CHANGELOG.md` 2026-10-09 一节）：
 > iOS 27 的「有限历史」与锻炼心率区间都写好了、套着编译器版本门，**换上 Xcode 27 之后自动编进来**；MetricKit 的耗电量已进运行报告。
 > 这份单子是 owner 在自己的 Mac 与手机上要做的事，按顺序来。
 
 ## 0. 先后顺序（为什么不现在就升）
 
-1. **先在 Xcode 26.3 上跑完第六轮、把阶段 6 合入 main**：
-   `cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests`。
-   这样合入 main 的东西是在熟悉的工具链上验过的；升级之后再出的红，就只可能是工具链带来的，好查。
+1. ~~先在 Xcode 26.3 上验完、把阶段 6 合入 main~~：已完成（2026-10-09，第十轮全绿后合入 `14299a3`）。
+   合入 main 的东西是在熟悉的工具链上验过的；升级之后再出的红，就只可能是工具链带来的，好查。
 2. **再升 macOS 与 Xcode**（第 1 节），升完全量跑一遍（第 2 节）。
 3. 上架用哪一版编：Apple 照往年惯例，每年春天起要求上传的版本用新 SDK 编（以 App Store Connect 的公告为准）。我们反正要升，1.0 直接用 Xcode 27 编最省事。
 
@@ -30,12 +29,12 @@
    swift --version                         # 应是 Swift 6.4
    brew upgrade xcodegen                   # 工程文件是 xcodegen 按 project.yml 生成的，新 Xcode 要新一点的 xcodegen
    ```
-6. 退路：Xcode 27 真出了大问题，`sudo xcode-select -s /Applications/Xcode-26.3.app` 就回到老的，第六轮那套照旧能跑（26.3 在 Tahoe 上照样能用）。
+6. 退路：Xcode 27 真出了大问题，`sudo xcode-select -s /Applications/Xcode-26.3.app` 就回到老的，现在那套照旧能跑（26.3 在 Tahoe 上照样能用）。
 
 ## 2. 升完第一次全量跑
 
 ```bash
-cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests
+cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 ```
 
 脚本会在推回的提交信息里写上 `macOS 26.x / Xcode 27.x`。预计会看到的：
@@ -46,7 +45,7 @@ cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay 
 - 模拟器：脚本优先用「iPhone 17 Pro」，iOS 27 的运行时里没有就自动挑第一台 iPhone 模拟器，不用管。
 - 回放数字不受影响（引擎没改），不用重跑回放。
 
-绿了之后我把这一轮合入 main。之后的 Mac 验证一律在 Xcode 27 上跑。
+绿了之后合入 main；之后的 Mac 验证一律在 Xcode 27 上跑。
 
 **最低系统已定（owner 2026-10-08）**：留 iOS 26，升 Xcode 27 也不改部署目标（`Package.swift` 与 `project.yml` 不动）。还在 iOS 26 的 iPhone 也能装、也能用，
 iOS 27 才有的功能按系统版本自动开关。

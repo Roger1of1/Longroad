@@ -1013,7 +1013,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 - **人物**：不是动漫角色。往日本旅行海报与杂志插画的方向：比例接近真人但概括成几笔，不画脸，靠剪影与体态说话；成人气质，无大头、无发型细节。全 app 只有一个人物。
 - **动势**：每一帧都是动态瞬间，不画静止的站与坐——走路是一只脚刚离地，跑步是身体前倾、头巾拉成一条线，读书是风掀起书页。坡本身是画面的主对角线（左下到右上），人在线上。天空有方向：云拉成流线、雾往一边飘、草往一边倒。不加画框、不加纸边。
 - **资产形式**：这种风格不能用几何图形拼出来。资产是分层手绘：天空与远山（4 坡度 × 3 天气 × 浅深）、近景路与岩台（4 坡度）、人物身体（5 姿态 × 5 体型）、神态覆盖层（4）、线稿态（25）。体型的"几个月慢慢变"靠相邻两档交叉淡入。人物沿路径的位置与姿态切换由引擎算出，是数据驱动的动态；肢体动画与风、云的环境动画只在 app 满屏那一屏。
-- **2026-10-07 更新（UI 设计决定 D-UI-1…3，记录在分支 `claude/ui-design-discussion` 的 `docs/superpowers/specs/ui-design-decisions.md`）**：参照作品 Old Man's Journey（只借风格、不复制资产）；最终画面由画师手绘（同学主笔），代码只定交互与动效节奏；资产压缩为一套分层背景 + 约 14 块人物切件，坡度、天气、体型、精神头由程序转动与裁切表达。本节「资产形式」的张数估计与 10.6 的卡通色板以那份记录为准。
+- **2026-10-07 更新（UI 设计决定 D-UI-1…3，记录在分支 `claude/ui-design-discussion` 的 `docs/specs/ui-design-decisions.md`）**：参照作品 Old Man's Journey（只借风格、不复制资产）；最终画面由画师手绘（同学主笔），代码只定交互与动效节奏；资产压缩为一套分层背景 + 约 14 块人物切件，坡度、天气、体型、精神头由程序转动与裁切表达。本节「资产形式」的张数估计与 10.6 的卡通色板以那份记录为准。
 - **样张**：三张定调样张（冲刺日平路、放慢日陡坡、岩台读书）存于设计记录；Roger 的修正意见为"人物过于动漫、画面偏静"，本节的人物与动势两条即为修正后的方向。
 
 ### 10.7 首次启动
@@ -1063,7 +1063,7 @@ Longroad.xcworkspace
   - **库里七张表**：原始观测、结算（15 个字段，含当时展示的文案）、事件、journal 标签、最近 48 行场景快照、专注会话、实验单元。引擎的派生状态（`EngineStateRecord`：快照、检查点、校准备忘、年龄账本等）不导，导入后整段重放重建。
   - **App Group 里重放不出来的状态**（`appState` 段）：引擎种子（CUSUM 的 AR(1) 校准用，换了种子重放出的阈值就不同）；档案项全部字段（训练者、寿命表 / 假日地区、VO2 max 校准值与一次算定的偏置、睡眠 RHR 参照、WHOOP 换设备时刻）；实验生命周期（已定案的因子、连续计数、计票截点、一年期起点）；精神预报个人参数；可推送的检测器通知层；设置页偏好中与本机安装无关的五项（走动节奏覆盖、实验开关、自评开关、隐藏年龄行、急性预警交给 WHOOP）。
   - **不导**：设备本地或时效性的状态——引导是否走完与通知授权的选择（系统授权按安装计）、WHOOP 请求预算与急性通知日计数、本机预约着的周报、周任务调度记号、组件刷新预算与当日缓存；可从导出的事件重建的状态——派生触发的校准状态（照导出的校准事件恢复，第 8.1 节）与本周周动作缓存；WHOOP 凭据与令牌在 Keychain（仅本机），绝不进备份；一次性购买的权益（阶段 5）以 App Store 的交易为唯一真相，App Group 里的访问缓存、本机见过的最晚时刻与锁定起点都能重算或只在本机有意义，不进备份（换机后「恢复购买」即可）。
-- **删除**（阶段 5 数据权利，`docs/superpowers/plans/2026-09-24-phase5-purchase-rights.md` R-P5-B9…B13）：设置页「断开 WHOOP」撤销 WHOOP 授权并删 Keychain 凭据，可选同时删 WHOOP 来源的记录与由它算出的一切（会话与实验单元保留）；「删除全部数据」清库、App Group（只写回安装标记，R-P5-B13）、Keychain、导出文件、诊断存档、通知、Live Activity 与 BG 请求，回到首启。两者先写墓碑、经代际闸停流水线，被杀后下次启动续做。
+- **删除**（阶段 5 数据权利，`docs/plans/2026-09-24-phase5-purchase-rights.md` R-P5-B9…B13）：设置页「断开 WHOOP」撤销 WHOOP 授权并删 Keychain 凭据，可选同时删 WHOOP 来源的记录与由它算出的一切（会话与实验单元保留）；「删除全部数据」清库、App Group（只写回安装标记，R-P5-B13）、Keychain、导出文件、诊断存档、通知、Live Activity 与 BG 请求，回到首启。两者先写墓碑、经代际闸停流水线，被杀后下次启动续做。
   - **导入**：表按键合并、不覆盖更新的行；`appState` 按备份写回（缺项与解不开的项不动本地；同一场实验而本地推进得更远时保留本地的实验生命周期），随后按写回的种子与设置重建引擎并整段重放。没有 `appState` 段的旧备份照样能导（只导表）。
 
 ### 11.2 数据流
@@ -1163,7 +1163,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 
 ### 11.8 本地化（2026-09-24 阶段 5 copy-en）
 
-美国 App Store 首发：英文为主（开发语言 en），简体中文是完整的第二语言。计划与裁定见 `docs/superpowers/plans/2026-09-24-phase5-copy-en.md`。
+美国 App Store 首发：英文为主（开发语言 en），简体中文是完整的第二语言。计划与裁定见 `docs/plans/2026-09-24-phase5-copy-en.md`。
 
 - **机制（裁定 R-P5-A2）**：后端产生的每句话是 Swift 源码里的双语目录——`VitalsCore.LocalizedCopy(en:zhHans:)`，放在各自的所有者包里（动作模板 ActionEngine、年龄行 AgeEngine、成本句 FocusSession、场景词汇 SceneRendering、组件句 WidgetCore、通知 / 字幕系统状态句 / 方法页 / 快捷指令回话 AppCore），渲染函数显式收语言。不用包资源里的 `.xcstrings`：实测 `swift build` / `swift test` 不编它（原样拷进资源包、没有 `.lproj`），`.lproj/*.strings` 的目录名又被 SwiftPM 命令行小写成 `zh-hans.lproj`，测试与 app 会走两条路；`String(localized:locale:)` 的 locale 不决定查哪种语言。只有系统自己读的字符串走 Xcode 目录：`App/InfoPlist.xcstrings`（HealthKit 用途说明）、`App/AppShortcuts.xcstrings`（Siri 短语）、`Shared/Localizable.xcstrings`（App Intents 标题、描述、参数名、快捷指令短标题，app 与 widget 两个 target 都编进），测试直接解析这三份 JSON 核对两种语言齐全。
 - **语言的决定（裁定 R-P5-A3）**：`CopyLanguage`（`en`、`zh-Hans`）。每个进程在边界上读一次 `Bundle.main.preferredLocalizations`（app 的 `AppLanguage`、widget 的 `WidgetLanguage`；两个 Info.plist 都声明 `CFBundleLocalizations = [en, zh-Hans]`），认不出按英文；之后作为参数传给服务（场景、通知、会话、字幕读取器，构造时必传）与纯函数。纯包从不读 `Locale.current` 与 bundle 首选项。SwiftUI 侧经 `EnvironmentValues.copyLanguage` 注入根视图（场景旁白）。快照里存的是 app 渲染好的字（字幕、晚间行、年龄行），widget 照着显示；换语言时系统结束 app 进程，下一次场景刷新重写快照。
@@ -1374,7 +1374,7 @@ Experiment（按读段随机化两个因子、逐段入库、中心化回归、N
 **阶段 5：打磨、通知调度、首次启动（1–2 周）**
 急性红色与周通知的调度、in-app 横幅、通知的"有用 / 无关"动作与 PPV 估计、TRAVEL 期间的天气相位过渡、Reduce Motion、着色与单色模式核对、首次启动流程（第 10.7 节）、实机清单收尾。产出：可日常使用的完整版。
 
-**阶段 6、7**（2026-09-24 起）：阶段 6 灰盒 UI（`docs/superpowers/plans/2026-09-24-phase6-graybox-ui.md`）；阶段 7 算法与数据产品（`docs/superpowers/plans/2026-09-25-phase7-algorithms-and-data.md`，Task 1–28）与车道 I「只戴 Apple Watch」（`docs/superpowers/plans/2026-09-26-phase7-lane-i-apple-only.md`，Task 29–38）。凡由回放决定取值的改动都先预注册、在调参种子上选、留出种子上确认（第 13 节）；各任务的结论已同步进本规格的对应节（阶段 7 计划与车道 I 计划的附录 A），进度见 `docs/progress.md`。
+**阶段 6、7**（2026-09-24 起）：阶段 6 灰盒 UI（`docs/plans/2026-09-24-phase6-graybox-ui.md`）；阶段 7 算法与数据产品（`docs/plans/2026-09-25-phase7-algorithms-and-data.md`，Task 1–28）与车道 I「只戴 Apple Watch」（`docs/plans/2026-09-26-phase7-lane-i-apple-only.md`，Task 29–38）。凡由回放决定取值的改动都先预注册、在调参种子上选、留出种子上确认（第 13 节）；各任务的结论已同步进本规格的对应节（阶段 7 计划与车道 I 计划的附录 A），进度见 `docs/progress.md`。
 
 **v1.1**：表盘复杂功能（`accessoryCircular` 小人头像 + 天气、`accessoryCorner`）、`transferCurrentComplicationUserInfo` 预算、redacted 占位。
 

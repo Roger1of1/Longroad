@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-以下约束对每个任务都成立，不在单个任务里重复。阶段 1 的全局约束继续有效（见 `docs/superpowers/plans/2026-09-12-phase1-data-foundation.md` 的 Global Constraints），这里只列新增与加强的。
+以下约束对每个任务都成立，不在单个任务里重复。阶段 1 的全局约束继续有效（见 `docs/plans/2026-09-12-phase1-data-foundation.md` 的 Global Constraints），这里只列新增与加强的。
 
 - **`ModelEngine` 不得 import SwiftData、HealthKit、os（日志由调用方做）。** 只依赖 `Foundation` 与 `VitalsCore`。
 - **确定性是硬约束。** 引擎内禁止 `Date()`、`Date.now`、`SystemRandomNumberGenerator`、`Task` 并发、`Dictionary` 无序遍历影响结果的写法（遍历前必须按键排序）。所有随机性走 `SeededGenerator`（xoshiro256**），种子由调用方传入。
@@ -24,7 +24,7 @@
 - **浮点断言用 `isApproximatelyEqual`**（`abs(a-b) <= tol`），容差在测试里显式写出并说明理由。
 - **测试命令仍是 `swift test --no-parallel`**。`ModelEngine` 的测试不建 `ModelContainer`，不需要 `.serialized`。
 - **回放确定性测试是每个状态类型的必做项**：同一输入序列跑两次，状态 `==`，且 `Codable` 往返 `==`。
-- 阶段 1 的 `docs/phase2-carryover.md` 是本计划的输入之一。其中第一节三条与第五节（导入器）由本计划的 Task 15–18 认领；第二节结构性隐患 1（降级事件）由 Task 16 认领；隐患 2（重放通道）由 Task 14/16 认领；隐患 3（周期对齐单一事实来源）由 Task 1 认领。
+- 阶段 1 的 `docs/history/phase2-carryover.md` 是本计划的输入之一。其中第一节三条与第五节（导入器）由本计划的 Task 15–18 认领；第二节结构性隐患 1（降级事件）由 Task 16 认领；隐患 2（重放通道）由 Task 14/16 认领；隐患 3（周期对齐单一事实来源）由 Task 1 认领。
 
 ### 命名与版本
 
@@ -717,10 +717,10 @@ public static func regressors(rows: [FeatureRow], at t: Int, profile: UserProfil
 - Modify: `Sources/WhoopClient/WhoopAPI.swift:27-42`（`latestClosedCycle` → `latestCycle`）
 - Modify: `Sources/Ingestion/WhoopAPIAdapter.swift:11-13`
 - Modify: `Sources/Ingestion/SettlementCoordinator.swift`（全文替换；实质改动在 6-13、69-100、118-123、137-140、149-160）
-- Modify: `docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md:60`（4.2 表一行）、`:75-77`（4.3 全节）、`:559`（11.3 请求预算与拉取起点一行）、`:572`（11.4 请求路径）、`:767`（第 18 节列表首条之前插一条）
+- Modify: `docs/specs/2026-09-12-dual-wearable-health-app-design.md:60`（4.2 表一行）、`:75-77`（4.3 全节）、`:559`（11.3 请求预算与拉取起点一行）、`:572`（11.4 请求路径）、`:767`（第 18 节列表首条之前插一条）
 - Modify: `docs/field-validation.md:6-32`（第 0 项全部替换）
-- Modify: `docs/phase2-carryover.md:94`（之后加一行）
-- Modify: `docs/superpowers/plans/2026-09-14-phase2-model-engine.md:514`（R-1-1 Task 0 那一条，两处语义修订写回计划）
+- Modify: `docs/history/phase2-carryover.md:94`（之后加一行）
+- Modify: `docs/plans/2026-09-14-phase2-model-engine.md:514`（R-1-1 Task 0 那一条，两处语义修订写回计划）
 - Test: `Tests/VitalsCoreTests/DayBoundaryTests.swift`（全文替换）
 - Test: `Tests/WhoopClientTests/WhoopAPITests.swift:165-204`（周期挑选那一段替换）
 - Test: `Tests/WhoopClientTests/Fixtures/WhoopFixtures.swift:187-188、246、308`（三处注释）与 `:335`（之前插入 `emptyCyclePage`）
@@ -2140,7 +2140,7 @@ public actor SettlementCoordinator {
 }
 ```
 
-**3h. 规格 `docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md` 五处。**
+**3h. 规格 `docs/specs/2026-09-12-dual-wearable-health-app-design.md` 五处。**
 
 第 60 行（4.2 来源表）：
 
@@ -2227,13 +2227,13 @@ WHOOP 周期 N = [主睡眠 N 入睡 ──────────────�
 
 ```
 
-**3j. `docs/phase2-carryover.md` 第 94 行（`` `docs/field-validation.md` 第 0 项就是为此准备的。 ``）之后加一个空行与一行：**
+**3j. `docs/history/phase2-carryover.md` 第 94 行（`` `docs/field-validation.md` 第 0 项就是为此准备的。 ``）之后加一个空行与一行：**
 
 ```markdown
 已裁定：采纳 WHOOP 模型（周期 = 主睡眠入睡 → 下次入睡，recovery 属周期首），见阶段 2 计划 R-1-1；Task 0 落地。
 ```
 
-**3k. 计划 `docs/superpowers/plans/2026-09-14-phase2-model-engine.md` 第 514 行（R-1-1 里 `- **Task 0**（新增，见下）承接阶段 1 的纠正：…` 那一条）整行替换为：**
+**3k. 计划 `docs/plans/2026-09-14-phase2-model-engine.md` 第 514 行（R-1-1 里 `- **Task 0**（新增，见下）承接阶段 1 的纠正：…` 那一条）整行替换为：**
 
 ```markdown
 - **Task 0**（新增，见下）承接阶段 1 的纠正：`CycleSelection.latest(in:)`（按 start 取最新，不看开闭）、`DayBoundary.daytimeWindow(for:mainSleep:)` = [mainSleep.end, cycle.end)，周期未闭合返回 nil（签名无 `now`、库代码不读时钟；进行中周期的白天尚未发生，由 Task 16 对 N−1 取窗）、`DayBoundary.mainSleep(for:recovery:in:)`（优先 `recovery.sleepID` 配对，否则取 |sleep.start − cycle.start| ≤ 30 分钟的非小睡；两条路径都不要求已打分）、编排器改用 `mainSleep`（`daytimeWindow` 由 Task 16/17 消费）、规格 4.3 改写、`docs/field-validation.md` 第 0 项改写成「核实 WHOOP 模型」。（Task 0 起草时对本条的两处语义修订：`cycle.end ?? now` → 未闭合返回 nil；「编排器改用两者」→ 只用 `mainSleep`。）
@@ -2252,7 +2252,7 @@ Expected: PASS，**214 条 / 22 个 suite**（阶段 1 收尾 202 条 / 21 个 s
 - [ ] **Step 5: 提交**
 
 ```bash
-git add Sources/VitalsCore/CycleSelection.swift Sources/VitalsCore/DayBoundary.swift Sources/VitalsCore/PhysiologicalDay.swift Sources/VitalsCore/CycleRecord.swift Sources/VitalsCore/Identifiers.swift Sources/WhoopClient/WhoopAPI.swift Sources/Ingestion/WhoopAPIAdapter.swift Sources/Ingestion/SettlementCoordinator.swift Tests/VitalsCoreTests/CycleSelectionTests.swift Tests/VitalsCoreTests/DayBoundaryTests.swift Tests/WhoopClientTests/WhoopAPITests.swift Tests/WhoopClientTests/Fixtures/WhoopFixtures.swift Tests/IngestionTests/SettlementCoordinatorTests.swift docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md docs/field-validation.md docs/phase2-carryover.md docs/superpowers/plans/2026-09-14-phase2-model-engine.md
+git add Sources/VitalsCore/CycleSelection.swift Sources/VitalsCore/DayBoundary.swift Sources/VitalsCore/PhysiologicalDay.swift Sources/VitalsCore/CycleRecord.swift Sources/VitalsCore/Identifiers.swift Sources/WhoopClient/WhoopAPI.swift Sources/Ingestion/WhoopAPIAdapter.swift Sources/Ingestion/SettlementCoordinator.swift Tests/VitalsCoreTests/CycleSelectionTests.swift Tests/VitalsCoreTests/DayBoundaryTests.swift Tests/WhoopClientTests/WhoopAPITests.swift Tests/WhoopClientTests/Fixtures/WhoopFixtures.swift Tests/IngestionTests/SettlementCoordinatorTests.swift docs/specs/2026-09-12-dual-wearable-health-app-design.md docs/field-validation.md docs/history/phase2-carryover.md docs/plans/2026-09-14-phase2-model-engine.md
 git commit -m "fix(core): 周期模型改为 WHOOP 官方定义 —— 入睡到下次入睡，recovery 属周期首
 
 2026-09-17 按 developer.whoop.com 三处原文核对（阶段 2 计划 R-1-1）：
@@ -2276,7 +2276,7 @@ git commit -m "fix(core): 周期模型改为 WHOOP 官方定义 —— 入睡到
 编排器改取进行中周期、主睡眠改用 DayBoundary.mainSleep、writeSettlement 去掉
 window 参数；心率样本数暂保持现状（Task 16/17 接手）。规格 4.3 改写为 WHOOP 模型、
 11.3/11.4 的 limit 与拉取起点同步、并补第 18 节首条；docs/field-validation.md
-第 0 项改为核实 WHOOP 模型；docs/phase2-carryover.md 第二节第 3 条记入裁定；
+第 0 项改为核实 WHOOP 模型；docs/history/phase2-carryover.md 第二节第 3 条记入裁定；
 计划 R-1-1 Task 0 一条写回两处语义修订（daytimeWindow 未闭合返回 nil；编排器只用
 mainSleep）。
 
@@ -2393,7 +2393,7 @@ extension FeatureRow {
 - Create: `Sources/ModelEngine/EngineParameters.swift`（顶层 + `FeatureModel` / `Covariates` / `SWC`）
 - Create: `Sources/ModelEngine/EngineParameters+Detection.swift`（`Baseline` / `AcuteRules` / `CUSUM` / `LongTerm` / `Behavior` / `ColdStart`；同一命名空间的扩展文件，带文件级注释）
 - Modify: `Package.swift:13-14`（products 末尾加 `ModelEngine`）、`Package.swift:25-26`（targets 末尾加 `ModelEngine` 与 `ModelEngineTests`）
-- Modify: `docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md:286`（7.1「共 14 夜」→「共 15 夜」）、`:292`（「最少有效夜 14」→「10」）、`:299`（「iid 理论 h ≈ 3.4」→「h ≈ 3.0」）。R-1-3、R-9-2 的「规格 7.1 同步改」；行号是 Task 0 之前的（Task 0 把 4.3 节从 3 行改成 15 行后约 +12），按原文定位，逐字改法见 Step 3 末段
+- Modify: `docs/specs/2026-09-12-dual-wearable-health-app-design.md:286`（7.1「共 14 夜」→「共 15 夜」）、`:292`（「最少有效夜 14」→「10」）、`:299`（「iid 理论 h ≈ 3.4」→「h ≈ 3.0」）。R-1-3、R-9-2 的「规格 7.1 同步改」；行号是 Task 0 之前的（Task 0 把 4.3 节从 3 行改成 15 行后约 +12），按原文定位，逐字改法见 Step 3 末段
 - Test: `Tests/ModelEngineTests/WhoopShapedFixtures.swift`（测试夹具，无 `@Test`）
 - Test: `Tests/ModelEngineTests/CycleAlignmentTests.swift`
 - Test: `Tests/ModelEngineTests/FeatureRowTests.swift`
@@ -2637,7 +2637,7 @@ import Testing
 import VitalsCore
 @testable import ModelEngine
 
-/// 承接 docs/phase2-carryover.md 第二节第 3 条：周期、恢复、劳损三者的对齐只有这一份事实来源。
+/// 承接 docs/history/phase2-carryover.md 第二节第 3 条：周期、恢复、劳损三者的对齐只有这一份事实来源。
 /// 这里的时间戳布局就是 `FeatureRow` 顶部对齐图的实例（WHOOP 模型，R-1-1）；若实机验证第 0 项
 /// 推翻了它，改这里的布局与 `precedingDaytimeStrain` 的偏移，再让测试重新变绿。
 @Suite("周期对齐：两个相邻周期的字段落位")
@@ -3779,7 +3779,7 @@ import VitalsCore
 ///
 /// # 周期、恢复、劳损的对齐 —— 单一事实来源
 ///
-/// 承接 `docs/phase2-carryover.md` 第二节第 3 条。阶段 1 的三处代码各持一种理解，这里一次写死；
+/// 承接 `docs/history/phase2-carryover.md` 第二节第 3 条。阶段 1 的三处代码各持一种理解，这里一次写死；
 /// 阶段 2 所有任务（协变量、急性层、行为层、行构建器）只许引用本注释，不许另起一套。
 ///
 /// 采用 WHOOP 官方模型（起草期裁定 R-1-1；2026-09-17 控制者独立核对 developer.whoop.com 三处原文）：
@@ -4022,7 +4022,7 @@ public struct FeatureRow: Sendable, Equatable, Codable {
 }
 ```
 
-最后改规格 7.1 三处（R-1-3、R-9-2 都写了「规格 7.1 同步改」；Task 0 的 Files 只含 4.2 / 4.3 / 11.4 / 第 18 节，Task 7 的 Files 不含规格，Task 9 草稿第 46 行声明不改规格，所以由本任务认领）。文件 `docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md`；行号是 Task 0 之前的（Task 0 把 4.3 节从 3 行改成 15 行后约 +12），**按原文定位**；每处只改引号里的片段，其余逐字保留：
+最后改规格 7.1 三处（R-1-3、R-9-2 都写了「规格 7.1 同步改」；Task 0 的 Files 只含 4.2 / 4.3 / 11.4 / 第 18 节，Task 7 的 Files 不含规格，Task 9 草稿第 46 行声明不改规格，所以由本任务认领）。文件 `docs/specs/2026-09-12-dual-wearable-health-app-design.md`；行号是 Task 0 之前的（Task 0 把 4.3 节从 3 行改成 15 行后约 +12），**按原文定位**；每处只改引号里的片段，其余逐字保留：
 
 第 286 行（「**基线**：滞后稳健基线，不用 DLM 残差。……」那一段）：
 
@@ -4076,7 +4076,7 @@ git add Package.swift \
   Tests/ModelEngineTests/FeatureRowTests.swift \
   Tests/ModelEngineTests/FeatureKeyTests.swift \
   Tests/ModelEngineTests/EngineParametersTests.swift \
-  docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md
+  docs/specs/2026-09-12-dual-wearable-health-app-design.md
 git commit -m "feat(engine): ModelEngine 目标、FeatureRow/FeatureKey/EngineParameters 与周期对齐的单一事实来源
 
 按 R-1-1 的 WHOOP 周期模型：周期从入睡到下次入睡，recovery 属于本周期。
@@ -4102,7 +4102,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 #### 审查发现（实现时须处理，共 5 条）
 
 - **[important]** `契约修订 §0 表 R-1-3 行（草稿第 11 行）与 Task 1 Files（第 77–88 行）；Step 5 git add（第 1707–1717 行）` — 裁定落实：R-1-3 原文「最少有效夜改为 10 … 规格 7.1 同步改」，R-9-2 原文「起始阈值改为 3.0 … 规格 7.1 同步改」。草稿只把 `Baseline.minimumValidNights = 10`、`CUSUM.iidInitialThreshold = 3.0` 落进代码，注释里写「规格 7.1 同步改」，但 Files 与 git add 都不含规格文件。核对规格原文：第 286 行仍是「取第 t−21 至 t−7 夜共 14 夜」，第 292 行仍是「最少有效夜 14」，第 299 行仍是「iid 理论 h ≈ 3.4」。Task 0 的 Files 只改规格 :60、:75-77、:572、:767，不含 7.1；Task 9 的 Files 也不含规格。于是两条裁定的「规格 7.1 同步改」没有任何任务认领，代码落地后规格与代码在三处直接矛盾。
-  → 在 Task 1 的 Files 增加 `Modify: docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md:286`（「共 14 夜」→「共 15 夜（闭区间 t−21…t−7）」）、`:292`（「最少有效夜 14」→「最少有效夜 10（2026-09-17 R-1-3：15 个下标里要求 ≥14 有效，按 10% 缺失率约 45% 的日子不可用）」）、`:299`（「iid 理论 h ≈ 3.4 只作起点」→「iid 理论 h ≈ 3.0（k = 0.5、ARL0 = 120 的 Siegmund 近似；原 3.4 对应 180 天旧目标）只作起点」），并把该文件加进 Step 5 的 git add；§0 表 R-1-3 行的「本任务落点」补「规格 7.1 三处改写」。若控制者决定由 Task 0 统一改规格，则在 §0 表加一行「R-1-3 / R-9-2 的规格 7.1 改写由 Task 0 做，Task 1 不碰」（与 R-1-6 同款写法），并把这三处补进 Task 0 的 Files。
+  → 在 Task 1 的 Files 增加 `Modify: docs/specs/2026-09-12-dual-wearable-health-app-design.md:286`（「共 14 夜」→「共 15 夜（闭区间 t−21…t−7）」）、`:292`（「最少有效夜 14」→「最少有效夜 10（2026-09-17 R-1-3：15 个下标里要求 ≥14 有效，按 10% 缺失率约 45% 的日子不可用）」）、`:299`（「iid 理论 h ≈ 3.4 只作起点」→「iid 理论 h ≈ 3.0（k = 0.5、ARL0 = 120 的 Siegmund 近似；原 3.4 对应 180 天旧目标）只作起点」），并把该文件加进 Step 5 的 git add；§0 表 R-1-3 行的「本任务落点」补「规格 7.1 三处改写」。若控制者决定由 Task 0 统一改规格，则在 §0 表加一行「R-1-3 / R-9-2 的规格 7.1 改写由 Task 0 做，Task 1 不碰」（与 R-1-6 同款写法），并把这三处补进 Task 0 的 Files。
 - **[important]** `契约修订 §2 表（草稿第 52–65 行）—— Task 4、Task 9、Task 12、Task 14 四行` — 契约一致：这张表是控制者并入时的改名清单，草稿声明「命名空间名与成员名尽量取已起草的消费任务里已在用的写法」，但逐字对照消费任务草稿后有四处不符：(1) Task 4 行未提 β 先验的命名空间——task-4.md 第 55、833、842、851–862 行引用的是 `EngineParameters.Covariates.strainBetaPriorMean / strainBetaPriorSD / totalSleepBetaPriorMean / totalSleepBetaPriorSD / bedtimeShiftBetaPriorMeanHRV / bedtimeShiftBetaPriorMeanRHR`，本草稿把这六个放在 `FeatureModel`，并入即编译失败。(2) Task 12 行写「`LongTerm.mdcMultiplier` 已一致」——task-12.md 第 20、36、415、576–577 行用的是 `LongTerm.mdcSEMMultiplier`，且第 20 行还反过来要求 Task 13 把 `mdcMultiplier` 改成 `mdcSEMMultiplier`；第 36 行的 Consumes 还写着 `mdc95Single[.totalSleepTime] = 5460`（秒），与 R-4-7 / 本草稿的 91 分钟不符。同一行把 `FeatureModel.slopeHorizonDays` 归给 Task 12，实际在 task-4.md 第 29、66、875 行（已是转发 `LongTerm.cumulativeWindowDays` 的计算属性），Task 12 草稿里没有这个符号。(3) Task 9 行写草稿名是 `missingResetDays`——task-9.md 第 3、30、69、487、573、628 行用的是 `EngineParameters.CUSUM.resetAfterMissingDays`，且第 69 行明确期望 Task 1 定义它；本草稿没有该成员（对应值在 `ColdStart.detectorResetMissingDays`）。(4) Task 14 行写「其余引用已一致」——task-14.md 第 116 行把 `EngineParameters.CUSUM.minimumResidualsForPhi: Int = 30` 列为 Task 1 产出，本草稿没有它（Task 10 草稿叫 `Calibration.minimumResidualCount`）。
   → 改表：Task 4 行加「`Covariates.strainBetaPriorMean` 等六个 → `FeatureModel.*`（同名，仅换命名空间；task-4.md 第 55、833、842、851–862 行）」；Task 12 行改为「`LongTerm.mdcSEMMultiplier` → `LongTerm.mdcMultiplier`（第 20、36、415、576–577 行），删除其对 Task 13 的改名要求；Consumes 里 `.totalSleepTime: 5460` → 91（R-4-7）」，并把 `slopeHorizonDays` 一条移到 Task 4 行标「已在 Task 4 解决，无需改」；Task 9 行的草稿名改为 `CUSUM.resetAfterMissingDays`（六处）→ `ColdStart.detectorResetMissingDays`，并注明 Task 9 Files 里「改 Task 1 的 3.4 → 3.0」一步已是空操作可删；Task 14 行加「`CUSUM.minimumResidualsForPhi` 本任务不产出：契约 `estimatePhi` 的 n<30 由 Task 10 的 `extension EngineParameters.Calibration` 承载（`minimumResidualCount`），Task 14 改引用该名」。
 - **[important]** `Step 1 `EngineParametersTests.lnRMSSDPriorTable`（草稿第 787–808 行）` — 测试牙齿：规格 5.6 先验表 9 行 × 2 列 = 18 个数值，测试只钉了 20 / 45 / 60 三行（6 个），其余 25、30、35、40、50、55 六行共 12 个数值只受「严格单调递减」约束。变异推演：把女 30 岁的 3.81 改成 3.85（或男 35 岁的 3.76 改成 3.80），序列 4.03 > 3.87 > 3.85 > 3.71 仍严格递减，`table[0]`/`table[5]`/`table[8]` 不受影响，测试照过。与该测试文档注释「钉死规格给出的每一个数值」以及 Step 1 说明「改任一数值……对应断言都会红」相矛盾。
@@ -12394,7 +12394,7 @@ git commit -m "feat(engine): 确认层 UnivariateCUSUM——k=0.5 单边递推�
 - **[critical]** `task-9.md 第 3 行（契约修订前言）、第 30 行、第 69 行（Consumes）、第 487 行（CUSUMState 文档）、第 573 行（step 文档）、第 628 行（stepMissing 实现 `if state.consecutiveMissing > EngineParameters.CUSUM.resetAfterMissingDays`）` — 草稿引用 `EngineParameters.CUSUM.resetAfterMissingDays`（并称「= 顶层 `detectorResetAfterMissingDays`」），但 Task 1 草稿（2026-09-17 23:50，task-1.md 第 1346–1360 行）的 `CUSUM` 枚举只有 `k / iidInitialThreshold / targetARL0Days / calibrationSimulations / redConfirmationNights`，没有 `resetAfterMissingDays`，也没有任何顶层 `detectorResetAfterMissingDays`。14 天常量在 Task 1 的 `EngineParameters.ColdStart.detectorResetMissingDays: Int = 14`（第 1430 行），且 Task 1 的重命名对照表第 58 行明写「Task 9 `missingResetDays` → `ColdStart.detectorResetMissingDays`」。全部 20 份草稿里 `resetAfterMissingDays` 只出现在 task-9.md。按 Step 3 写出的 `UnivariateCUSUM.swift` 会编译失败（`type 'EngineParameters.CUSUM' has no member 'resetAfterMissingDays'`），Step 4「Expected: PASS」不可能成立。数值 14 本身与规格 5.7 / 7.1 一致，错的是符号。
   → 六处全部改为 `EngineParameters.ColdStart.detectorResetMissingDays`。第 628 行改为 `if state.consecutiveMissing > EngineParameters.ColdStart.detectorResetMissingDays {`。第 69 行 Consumes 把「`resetAfterMissingDays: Int = 14`（= 顶层 `detectorResetAfterMissingDays`）」从 `EngineParameters.CUSUM` 那一条里删掉，另起一条：「`EngineParameters.ColdStart.detectorResetMissingDays: Int = 14`（Task 1 `EngineParameters+Detection.swift`；规格 5.7「连续缺失 >14 天重置检测器统计量」）」。第 3 行前言的「`EngineParameters.CUSUM.k / iidInitialThreshold / resetAfterMissingDays / redConfirmationNights`」改为「`EngineParameters.CUSUM.k / iidInitialThreshold / redConfirmationNights` 与 `EngineParameters.ColdStart.detectorResetMissingDays`」。第 556 行文件注释「常量全部来自 Task 1 的 `EngineParameters.CUSUM`（k、缺失重置夜数）」改为「常量全部来自 Task 1 的 `EngineParameters.CUSUM.k` 与 `EngineParameters.ColdStart.detectorResetMissingDays`」。
 - **[important]** `task-9.md 第 46 行（契约修订 §4 表最后一行「规格 7.1 第 299 行 … 本稿不改规格，见 openQuestions」）、Files 列表（第 59–65 行）、Step 3、Step 5` — R-9-2 原文两句：「校准前的起始阈值改为 3.0（…）。规格 7.1 同步改。」第二句点名规格 7.1，编号是 R-9，本任务是唯一的认领人；草稿自己承认「R-9-2 写明『规格 7.1 同步改』但未指派任务」后选择不改。核对 20 份草稿：没有任何任务的 Files 包含规格第 299 行（Task 0/16/17 分别改第 60/75–77/572/767、81、559 行，说明在任务里改规格是既定做法）；规格第 299 行现仍是「iid 理论 h ≈ 3.4 只作起点」，与 Task 1 常量 3.0、Task 10 第 83 行、Task 14 第 637 行都不一致。R-9-2 只落实了一半。
-  → Files 增加一行「- Modify: `docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md:299`（确认层一条，R-9-2「规格 7.1 同步改」）」。Step 3 开头增加一段：把第 299 行的「iid 理论 h ≈ 3.4 只作起点，最终 h 由设备端 10⁴ 条 AR(1) 模拟校准」逐字改为「校准前起点 h = 3.0（Siegmund 1985 近似下 k = 0.5、ARL0 = 120 对应 h ≈ 3.0；iid 理论 h ≈ 3.4 对应旧目标 ARL0 = 180 天，起草期裁定 R-9-2 改为 3.0），最终 h 由设备端 10⁴ 条 AR(1) 模拟校准」。Step 5 的 `git add` 加上该规格文件，commit message 末尾加「；规格 7.1 起点同步为 3.0（R-9-2）」。删除第 46 行表格里「本稿不改规格，见 openQuestions」。
+  → Files 增加一行「- Modify: `docs/specs/2026-09-12-dual-wearable-health-app-design.md:299`（确认层一条，R-9-2「规格 7.1 同步改」）」。Step 3 开头增加一段：把第 299 行的「iid 理论 h ≈ 3.4 只作起点，最终 h 由设备端 10⁴ 条 AR(1) 模拟校准」逐字改为「校准前起点 h = 3.0（Siegmund 1985 近似下 k = 0.5、ARL0 = 120 对应 h ≈ 3.0；iid 理论 h ≈ 3.4 对应旧目标 ARL0 = 180 天，起草期裁定 R-9-2 改为 3.0），最终 h 由设备端 10⁴ 条 AR(1) 模拟校准」。Step 5 的 `git add` 加上该规格文件，commit message 末尾加「；规格 7.1 起点同步为 3.0（R-9-2）」。删除第 46 行表格里「本稿不改规格，见 openQuestions」。
 - **[minor]** `task-9.md 第 63–64 行（Files 两条 Modify）、第 69 行 Consumes「Task 1 草稿 2026-09-14 版仍写 3.4，本任务 Step 3 同步」、第 41–45 行（契约修订 §4 表前五行）、Step 3 第 438–466 行（改 Task 1 常量与测试名的逐字改法）、Step 5 `git add` 里的 `EngineParameters+Detection.swift` 与 `EngineParametersTests.swift`` — 这些同步项引用的都是已不存在的旧稿状态：(a) Task 1 草稿（task-1.md 第 1349–1351 行）已是 `iidInitialThreshold: Double = 3.0`，注释文本与草稿 Step 3 要「替换掉」的两行（「规格 7.1：iid 理论 h ≈ 3.4 只作起点…」/`= 3.4`）都不存在；(b) Task 1 的 `cusum()` 测试名是「确认层 CUSUM：k 0.5、起始阈值 3.0（R-9-2）、ARL0 120 天、10⁴ 条模拟、次夜确认」（第 946 行），断言已是 `== 3.0`（第 949 行），草稿要替换的「k 0.5、iid 起点 3.4、…、φ 至少 30 个残差、缺失 14 天重置、次夜确认」这一行不存在；(c) Task 14 草稿第 637–638 行已断言 `snapshot.cusum.threshold == 3.0` 与 `== EngineParameters.CUSUM.iidInitialThreshold`，草稿说的「第 558、675 行 `== 3.4`」已不存在；(d) Task 10 草稿里 `referenceValue`、`EngineParameters+CUSUM.swift`、`iidStartingThreshold` 零命中；(e) Task 14 草稿里 `referenceValue`/`iidStartingThreshold` 零命中。草稿虽有「若已改好则为空操作」的护栏，但 Files 与 `git add` 仍列出两个实际不会改动的文件，Step 4 又写「`EngineParametersTests.cusum()` 按改后的 3.0 通过」，执行者按「逐字改法」找不到目标行会停下来核对。另外第 69 行把 `minimumResidualsForPhi` 列在 Task 1 的 `EngineParameters.CUSUM` 下，Task 1 并没有它（Task 14 第 78 行正在请求 Task 1 补加，Task 10 第 34 行明说「Task 1 并没有这个成员」）。
   → 删除 Files 的两条 Modify、Step 5 `git add` 里的这两个文件、Step 3 第 438–466 行整段（或缩成一句「Task 1 草稿 2026-09-17 版已按 R-9-2 写 `iidInitialThreshold = 3.0`，本任务不改 Task 1」）、Step 4 里「`EngineParametersTests.cusum()` 按改后的 3.0 通过」一句，以及契约修订 §4 表的前五行（只保留规格 7.1 那一行，并按上一条改为本任务认领）。第 69 行改为「`iidInitialThreshold: Double = 3.0`（R-9-2；Task 1 草稿 2026-09-17 版已按此写）」，并把 `minimumResidualsForPhi` 从 `EngineParameters.CUSUM` 的成员列表里删掉。
 - **[minor]** `task-9.md 第 211 行（`inControlAlarmCountMatchesARL0Order` 注释「Siegmund 1985 近似 ARL0 = (e^b − b − 1) / (2k²)」）与第 449 行（Step 3 给 Task 1 常量的替换注释「ARL0 ≈ (e^b − b − 1)/(2k²)、b = h + 1.166」）` — Siegmund 1985 单边 CUSUM 零漂移近似的一般式是 ARL0 ≈ (e^{2kb} − 2kb − 1) / (2k²)，b = h + 1.166（Task 10 草稿第 83 行写的正是这个）。草稿把分子写成 k = 0.5 的特例 e^b − b − 1，分母却保留一般的 2k²——只在 k = 0.5 时数值正确（手算：b = 4.166，(64.46 − 4.166 − 1)/0.5 = 118.6 ✓；h = 3.4 → 181.2 ✓），换任何别的 k 就错。同一公式在 Task 9 与 Task 10 两处写法不一致，并入后会留下一个错的版本。
@@ -19173,7 +19173,7 @@ let plan = try #require(container.migrationPlan)
 - Modify: `Sources/Storage/VitalsStore.swift`（按 **Task 15 落地后的布局**：Ingest 段 `ingest(workout:)` 之后插 `ingest(appleDaily:fetchedAt:)`；读取段 `cycles` / `sleeps` 改走 `decode`、`recovery(forCycle:)` 之后插 `appleDailies(from:to:)`；事件日志段 `eventCount()` 之后插 `recordDegradation` / `events(kind:)`；私有段末尾加 `decode(_:from:)`。不动 Task 15 的引擎快照段、结算段、`appendEvents`）
 - Modify: `Sources/Ingestion/DataQualityAssessor.swift`（全文替换）
 - Modify: `Sources/Ingestion/SettlementCoordinator.swift`（Task 0 落地后的全文替换；实质改动：`WhoopReading.recentCycles`、`HealthSummarising`、`performSettlement` 的整页落库与上一周期、`writeSettlement` 多两个参数、新增私有 `previousDaytimeHeartBuckets` 做心率桶数三分法；`settle` / `logEvent` 与 Task 0 逐字相同）
-- Modify: `docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md`（4.4 回退规则第二条 bullet，HEAD 第 81 行、以「`- 白天来源缺失（Apple Watch 当日心率样本 <600 条`」开头那一行；Task 0 改写 4.3 之后行号会后移，按内容定位）
+- Modify: `docs/specs/2026-09-12-dual-wearable-health-app-design.md`（4.4 回退规则第二条 bullet，HEAD 第 81 行、以「`- 白天来源缺失（Apple Watch 当日心率样本 <600 条`」开头那一行；Task 0 改写 4.3 之后行号会后移，按内容定位）
 - Modify: `docs/field-validation.md`（文末追加第 11 项）
 - Test: `Tests/VitalsCoreTests/AppleDailyRecordTests.swift`（新建，3 条）
 - Test: `Tests/VitalsCoreTests/CycleSelectionTests.swift`（Task 0 新建；在 `latestOfEmptyIsNil` 之后加 2 条）
@@ -21778,7 +21778,7 @@ public actor SettlementCoordinator {
 
 `window.lowerBound.formatted(.iso8601)` 是 Foundation 的 `Date.ISO8601FormatStyle`（macOS 12 / iOS 15 起），不用 `ISO8601DateFormatter` 实例——后者不是 `Sendable`，放进 actor 要多一层隔离说明，而这里只在理由文本里用一次。
 
-**3p. 规格 `docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md` 第 4.4 节「回退规则」第二条 bullet。** 以「`- 白天来源缺失（Apple Watch 当日心率样本 <600 条`」开头的那一行（HEAD 第 81 行；Task 0 改写 4.3 之后行号会后移，按内容定位）整行替换为：
+**3p. 规格 `docs/specs/2026-09-12-dual-wearable-health-app-design.md` 第 4.4 节「回退规则」第二条 bullet。** 以「`- 白天来源缺失（Apple Watch 当日心率样本 <600 条`」开头的那一行（HEAD 第 81 行；Task 0 改写 4.3 之后行号会后移，按内容定位）整行替换为：
 
 ```markdown
 - 白天来源缺失（上一周期白天窗口 [主睡眠 end, cycle.end) 内有 Apple Watch 心率样本的 5 分钟桶 <120 个，约 <10 小时佩戴；桶聚合见 4.5，阶段 2 计划 R-16-1）：日间维度缺失不插值；步数自动回退 iPhone（HealthKit 已合并）。「读不到」（HealthKit 未授权、没有 Apple Watch 来源、查询失败）与「佩戴不足」分开：前者当日仍标"部分"并落一条 `degraded` 事件写明原因，后者只是数据、不落事件。
@@ -21839,7 +21839,7 @@ Run（变异核对，执行者做完 Step 3 后逐条改反再跑、确认红、
 仓库的 scope 惯例是包名（`fix(whoop)`、`fix(ingestion)`、`feat(storage)`；Task 15 也按此用了 `storage`）。本任务跨四个包，但通道的两端与消费者都在 Ingestion（协议、适配器、编排器的三分法），用 `ingestion` 而不是模板里的 `engine`：
 
 ```bash
-git add Package.swift Sources/VitalsCore/AppleDailyRecord.swift Sources/VitalsCore/CycleSelection.swift Sources/WhoopClient/WhoopAPI.swift Sources/Ingestion/WhoopAPIAdapter.swift Sources/HealthKitSource/SourceAllowlist.swift Sources/HealthKitSource/HealthQuerying.swift Sources/HealthKitSource/HealthKitQuerying.swift Sources/HealthKitSource/HealthKitSource.swift Sources/Storage/RawObservation.swift Sources/Storage/EventLogEntry.swift Sources/Storage/VitalsStore.swift Sources/Ingestion/DataQualityAssessor.swift Sources/Ingestion/HealthKitSummaryAdapter.swift Sources/Ingestion/SettlementDegradation.swift Sources/Ingestion/SettlementCoordinator.swift Tests/VitalsCoreTests/AppleDailyRecordTests.swift Tests/VitalsCoreTests/CycleSelectionTests.swift Tests/WhoopClientTests/WhoopAPITests.swift Tests/HealthKitSourceTests/FakeHealthQuerying.swift Tests/HealthKitSourceTests/DailyAggregateTests.swift Tests/HealthKitSourceTests/AppleDailyTests.swift Tests/HealthKitSourceTests/SourceAllowlistTests.swift Tests/StorageTests/AppleDailyIngestTests.swift Tests/IngestionTests/HealthKitSummaryAdapterTests.swift Tests/IngestionTests/SettlementCoordinatorTests.swift docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md docs/field-validation.md
+git add Package.swift Sources/VitalsCore/AppleDailyRecord.swift Sources/VitalsCore/CycleSelection.swift Sources/WhoopClient/WhoopAPI.swift Sources/Ingestion/WhoopAPIAdapter.swift Sources/HealthKitSource/SourceAllowlist.swift Sources/HealthKitSource/HealthQuerying.swift Sources/HealthKitSource/HealthKitQuerying.swift Sources/HealthKitSource/HealthKitSource.swift Sources/Storage/RawObservation.swift Sources/Storage/EventLogEntry.swift Sources/Storage/VitalsStore.swift Sources/Ingestion/DataQualityAssessor.swift Sources/Ingestion/HealthKitSummaryAdapter.swift Sources/Ingestion/SettlementDegradation.swift Sources/Ingestion/SettlementCoordinator.swift Tests/VitalsCoreTests/AppleDailyRecordTests.swift Tests/VitalsCoreTests/CycleSelectionTests.swift Tests/WhoopClientTests/WhoopAPITests.swift Tests/HealthKitSourceTests/FakeHealthQuerying.swift Tests/HealthKitSourceTests/DailyAggregateTests.swift Tests/HealthKitSourceTests/AppleDailyTests.swift Tests/HealthKitSourceTests/SourceAllowlistTests.swift Tests/StorageTests/AppleDailyIngestTests.swift Tests/IngestionTests/HealthKitSummaryAdapterTests.swift Tests/IngestionTests/SettlementCoordinatorTests.swift docs/specs/2026-09-12-dual-wearable-health-app-design.md docs/field-validation.md
 git commit -m "feat(ingestion): Apple 白天聚合落库、心率 5 分钟桶计数与读不到时的 degraded 事件
 
 承接清单第一节第 3 条与第二节隐患 1：心率样本数通道阶段 1 有协议无实现，

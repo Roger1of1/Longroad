@@ -1220,7 +1220,7 @@ public struct ExperimentStatusReader: Sendable {
 **Files**
 - `UITests/*`（四条关键流程 + 冒烟全绿；T4 的 `lockedTapOnSceneOpensPaywall` 此时应绿）
 - `tools/check-release-harness.sh`（跑）
-- `README.md`（测试数、UI 测试命令、本地化工具）、`docs/phase3-carryover.md`（UI 待做逐条勾：换设备日期、通知层开关、分段自评、分享诊断、横竖屏声明）、`docs/superpowers/specs/2026-09-12-dual-wearable-health-app-design.md`（附录 A 的规格同步）
+- `README.md`（测试数、UI 测试命令、本地化工具）、`docs/history/phase3-carryover.md`（UI 待做逐条勾：换设备日期、通知层开关、分段自评、分享诊断、横竖屏声明）、`docs/specs/2026-09-12-dual-wearable-health-app-design.md`（附录 A 的规格同步）
 
 **规则（收口前自查，结果写进本计划末尾的实施记录）**
 - `grep` app target：没有 `keyframePhase`、`LimbClock`、`TimelineView(.animation`；除 `AppEnvironment` 与 `App/Debug/UITest/` 外没有 `@Observable`；没有 `print(`、`try!`、`DispatchQueue`、`@Published`。
@@ -1291,7 +1291,7 @@ public struct ExperimentStatusReader: Sendable {
 - 9.5 合规：R-P6-21。
 - 11.8 本地化：视图字串走 String Catalog（语义键）、根视图注入 `\.locale`（R-P6-2、R-P6-3）。
 
-## 附录 B：承接清单落点（`docs/phase3-carryover.md` 第五节「UI 待做」与相关条目）
+## 附录 B：承接清单落点（`docs/history/phase3-carryover.md` 第五节「UI 待做」与相关条目）
 
 | 条目 | 落点 |
 |---|---|

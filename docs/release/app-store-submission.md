@@ -1,9 +1,9 @@
-# App Store 提交材料（草稿，2026-10-07）
+# App Store 提交材料（草稿，2026-10-09）
 
 > 给 owner 填 App Store Connect 用。英文是商店页正文（美区，en-US），中文是说明。
 > 凡是写着 **owner** 的是人工项（要你的账号、你的判断或你的手）；其余照抄即可，改了文案只改这里。
 > 依据：规格（第 2、3、10、11 节）、阶段 5 计划第 5 节（内购商品）、阶段 6 计划附录 C（Apple Watch 单持，Q4 作废）、`App/Info.plist`、`App/PrivacyInfo.xcprivacy`、
-> `docs/privacy-policy.md`（车道 B 的 T7 写，与 app 内隐私政策页同一份正文）。
+> `docs/privacy-policy.md`（与 app 内隐私政策页同一份正文）。
 
 ## 1. 基本信息
 
@@ -112,3 +112,5 @@
 5. WHOOP（B4）：**已取得书面许可**（owner 2026-10-07）。书面答复存档；审核若问到 WHOOP API 的使用授权（指南 5.1.2 / 5.2.2），在审核备注或回复里附上。
 6. TestFlight 内测：按 `docs/field-validation.md` 的实机清单走一遍（StoreKit 沙盒试用 → 到期 → 解锁 → 恢复、Live Activity 自评按钮、按 app 设语言、VoiceOver）。
 7. 录演示视频，填审核备注。
+8. 实机第 52 项（血压与血压提示的授权页）在 iOS 26.2 以上真机上首装、从上一版升级各走一遍不崩——上架前必过（`docs/field-validation.md` 第 52 项）。
+9. 归档前跑 `tools/check-release-harness.sh`：Release 构建里找不到 `DVUITest` / `UITestComposition` / `ScriptedPurchaseStore`。
