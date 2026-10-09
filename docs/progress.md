@@ -20,6 +20,9 @@
     代码、合并重复的助手、改准过时注释；Linux 自查的两个替身换成纯文件；导出文件写进注入的导出目录。引擎输出不变、不升版。
   - 验证：Linux 全量（只红已知的按位指纹）、AppCore 纯文件探测包、只能在 Mac 上编的改动做了静态审查；Mac 上没编过的改动集中在 Storage、
     AppCore、AppPresentation、InspectCore、App 与它们的测试。
+  - **第十一轮（owner 的 Mac，工作分支 `3501184` / 结果 `ef7819e`）没编过**：静态审查之后的一处小改误删了 `HealthKitQuerying.swift` 的
+    `import os`（`OSAllocatedUnfairLock` 在 os 里；这个文件只在有 HealthKit 时编，Linux 上查不出），构建停在 HealthKitSource，下游的 Ingestion、
+    AppCore、App 与全部测试都没编到。已补回（`14f7649`），并按区域派七路静态审查（每条发现另有一路反驳核对）复核全部只能在 Mac 上编的改动，再交第十二轮。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
