@@ -25,8 +25,8 @@ import VitalsCore
 ///   （不标灰：血压不是持续测的量，没量就是没有）。读数来自任何来源（`HealthSummarising.systolicBloodPressureSamples`）。
 /// - **高血压提示事件**（规格 6.3 末行）：近 `AgeParameters.Hypertension.recentWindowDays` 日内有 Apple Watch 的提示事件 →
 ///   `hasRecentHypertensionEvent`（不改中心值，区间上界 +2 岁）。
-/// 校准偏置：`settings.vo2MaxCalibrationOffset`（设置页填校准值时一次算好）优先；没存但有校准值时按当前 60 日均值临时算——
-/// 只是首周过渡，Task 15 设置页要在写入校准值时调 `vo2MaxCalibrationOffset(calibration:samples:now:)` 存下来。
+/// 校准偏置：`settings.vo2MaxCalibrationOffset`（设置页填校准值时由 `ProfileSettingsEditor` 一次算好）优先；没存但有校准值时
+/// 按当前 60 日均值临时算（过渡）。
 /// 校准门的累计打分夜数与首个打分周期由 `scoredNights(ledger:cycles:recoveries:now:)` 按账本增量算好传入，不再整表建行。
 public enum AgeInputsBuilder {
     /// 规格 6.3：VO2 max 取 60 日均值。

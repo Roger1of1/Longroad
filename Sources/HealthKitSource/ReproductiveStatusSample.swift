@@ -51,7 +51,7 @@ extension HealthKitSource {
     /// - 结束时刻不早于 `upTo`（查询的上界，就是「此刻」）的算进行中（`end == nil`）：进行中的因素在健康 app 里没有结束日，
     ///   HealthKit 给它一个将来的结束时刻；
     /// - 结束不晚于开始（零长样本）也算进行中：偏向门控是安全的方向（R-P7-M3——拿不准时不建周期、孕期不评估长期层）。
-    ///   这两条是按文档推断的口径，实地核对见 `docs/progress.md`「实地核对」；
+    ///   这两条是按文档推断的口径，实地核对见 `docs/field-validation.md` 第 20 节；
     /// - 重叠的区间原样保留（门控看「落在任一区间里」，`CycleModel`），同一段记两次只留一条；
     /// - 不是这三类的样本丢掉。
     public static func reproductiveIntervals(samples: [ReproductiveStatusSample], upTo: Date) -> [ReproductiveStatusInterval] {

@@ -9,7 +9,7 @@ import VitalsCore
 /// 把一次结算的事实交给 `Insights.DailyReportBuilder`（计划 Task 19）。两条路共用同一套取数与同一个纯函数：
 /// - **结算时**（`SettlementCoordinator.writeSettlement`）：行、引擎输出、主睡眠、上一周期的 Apple 日聚合都在手里，只从库里数两个夜数；
 /// - **按库重建**（`InsightsService` 的升版重算，`ReportHistory`）：全部从库里取——同一周期同一份库，两条路给出同一份报告
-///   （「重放全部结算得到同一串报告」，`DailyReportReplayTests` 钉住）。
+///   （「重放全部结算得到同一串报告」，`DailyReportSettlementTests` 钉住）。
 ///
 /// 夜数的口径见 `ReportNightCounter`：累计有效 HRV 夜数到目标为止的全部周期；7 日窗按行下标取目标及之前 6 行（周期之间的空洞按
 /// `FeatureRowBuilder` 同一规则补占位行），行的标签取每个周期最后一条 `engineRun` 的有效标签（目标用这一次的输出），再并上引擎此刻的
@@ -140,12 +140,7 @@ public enum DailyReportAssembler {
         return (hrvNights, ReportNightCounter.validNightsInWeek(rows: relabeled))
     }
 
-    /// 每个周期最后一条 `engineRun` 的有效标签（事件按记录时刻升序，后到的覆盖先到的；解不开的跳过）。
-    public static func latestLabels(in events: [EventLogSnapshot]) -> [CycleID: Set<ContextLabel>] {
-        latestOutputs(in: events).mapValues(\.labels)
-    }
-
-    /// 每个周期最后一条 `engineRun` 的输出。
+    /// 每个周期最后一条 `engineRun` 的输出（事件按记录时刻升序，后到的覆盖先到的；解不开的跳过）。
     public static func latestOutputs(in events: [EventLogSnapshot]) -> [CycleID: DailyEngineOutput] {
         let decoder = JSONDecoder()
         var outputs: [CycleID: DailyEngineOutput] = [:]

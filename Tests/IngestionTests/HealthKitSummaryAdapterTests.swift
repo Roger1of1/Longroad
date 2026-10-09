@@ -6,7 +6,7 @@ import HealthKitSource
 
 /// 只够 `HealthKitSummaryAdapter` 用的最小假查询层：记录心率桶查询收到的参数。
 /// `HealthKitSourceTests` 里那个功能更全的 `FakeHealthQuerying` 不跨测试 target 可见。
-/// 心率桶数 = `bucketStatistics(.heartRate, …)` 的条数（第二波 D 组删了单独的 `occupiedBucketCount`）。
+/// 心率桶数 = `bucketStatistics(.heartRate, …)` 的条数。
 private actor StubHealthQuerying: HealthQuerying {
     let availableSources: [SourceDescriptor]
     let heartBuckets: Int

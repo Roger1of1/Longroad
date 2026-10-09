@@ -196,7 +196,7 @@ struct TokenRefreshTests {
         #expect(try await session.validAccessToken() == "granted")
         #expect(store.tokenReads == 1)
 
-        // 登出：再取令牌要求重新授权，Keychain 也清空（进程内副本同时置 nil）。
+        // 标为需要重新授权：再取令牌照样要求重新授权，Keychain 里的令牌也清掉（进程内副本同时置 nil）。
         await session.markNeedsReauthorization()
         await #expect(throws: WhoopError.needsReauthorization) {
             _ = try await session.validAccessToken()

@@ -54,7 +54,7 @@ extension VitalsStore {
         return deleted
     }
 
-    /// 各表行数（删除的测试与调试页核对用），按表名。
+    /// 各表行数（删除的测试核对用），按表名。
     public func rowCounts() throws -> [String: Int] {
         [
             "RawObservation": try modelContext.fetchCount(FetchDescriptor<RawObservation>()),

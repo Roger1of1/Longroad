@@ -7,7 +7,8 @@ public enum ReplayReport {
 
     /// 文档里的生成段。第 8 节是采纳门之前（ModelEngine 2.1.0）的回放，第 9 节是 2.2.0，第 10 节是 2.3.0，第 11 节是 2.7.0，第 12 节是 2.8.0，
     /// 第 13 节是 2.10.0，第 14 节是 2.11.0，都冻结：现行引擎已经复现不了它们（门、去月份项、R4 热夜的皮温不算、假日、硬件更换、δ 重选、冻结上限、
-    /// 部分更新的修法、SWC 带每日 28 日滚动、长期层 ln rMSSD、它的调参先后进了引擎）。重跑只写最新一节（第 15 节）。
+    /// 部分更新的修法、SWC 带每日 28 日滚动、长期层 ln rMSSD、它的调参先后进了引擎）。之后各节由各自的命令行开关写
+    ///（`EngineReplayCLI/main.swift` 开头的用法），只给 `--preset full` / `holdout` 时写第 20.5 节。
     public enum Section: Sendable, CaseIterable {
         /// 第 8 节：2026-09-23，ModelEngine 2.1.0。只留作历史，命令行不再写它。
         case preAdoption
@@ -27,7 +28,7 @@ public enum ReplayReport {
         /// 第 14 节：长期层加 ln rMSSD（裁定 R-F2，2.11.0 起）之后的生产引擎重跑。只留作历史，命令行不再写它（它没有慢波动空跑与网格）。
         case hrvLongTerm
         /// 第 15 节：长期层 ln rMSSD 的调参（裁定 R-F3，2026-09-25）——慢波动空跑与四个旋钮的网格；生产引擎仍是 2.11.0 的设定。
-        /// 只留作历史（阶段 6 人群）；`--preset rf3` 逐位复现它。
+        /// 只留作历史（阶段 6 人群）；`--preset rf3` 按同一构成在现行引擎上重跑（这一节是 2.11.0 的数字）。
         case hrvTuning
         /// 第 16 节：阶段 7 实验室人群上的现行基线（计划 Task 1、Task 2；调参种子，`--preset full`）。之后各任务的「现行」取自这里。
         /// 只留作历史（V₀ = 2.11.0），命令行不再写它。
@@ -48,10 +49,11 @@ public enum ReplayReport {
         case p7Covariates
         /// 第 19 节的留出子表（`--preset holdout`）。只留作历史（ModelEngine 2.12.0），命令行不再写它。
         case p7CovariatesHoldout
-        /// 第 22 节：坡度档滞回（阶段 7 Task 16，裁定 R-P7-26，ModelEngine 2.13.0）之后的生产引擎重跑（调参种子，`--preset full`），含 Z 表。
+        /// 第 22 节：坡度档滞回（阶段 7 Task 16，裁定 R-P7-26，ModelEngine 2.13.0）之后的生产引擎重跑（调参种子），含 Z 表。
+        /// 只留作历史：`--preset full` 现写第 20.5 节，`--preset smoke` 与 `embed` / `markdown` 的缺省节仍是它。
         /// 节号按合入先后（第 20 节归车道 C 的 T11、第 21 节预留给 T12，裁定 R-P7-H6）；标记按任务号，不撞。
         case p7Hysteresis
-        /// 第 22 节的留出子表（`--preset holdout`）。
+        /// 第 22 节的留出子表。只留作历史（`--preset holdout` 现写 20.5h.）。
         case p7HysteresisHoldout
         /// 第 20 节（第 17 节归车道 G 的 T5、第 18 节归车道 A 的 T6、第 19 节归车道 D 的 T14，裁定 R-P7-C10）：A3 预注册网格（AE 表，阶段 7 Task 10；`--acute-grid`）。引擎默认未改。
         case p7AcuteGrid
@@ -61,7 +63,8 @@ public enum ReplayReport {
         case p7A3
         /// 第 20.5 节的留出子表（`--preset holdout`）。
         case p7A3Holdout
-        /// 第 23 节（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（引擎未改）——调参种子；`--preset apple`。
+        /// 第 23 节（阶段 7 车道 I Task 29）：只戴 Apple Watch 的成对队列（引擎未改）——调参种子。只留作历史（ModelEngine 2.13.0 的「现行」），
+        /// `--preset apple` 现写第 24 节。
         case p7AppleCohort
         /// 第 23 节的留出种子子表；`--preset apple-holdout`。只留作历史（ModelEngine 2.13.0 的「现行」），命令行不再写它。
         case p7AppleCohortHoldout
@@ -83,8 +86,7 @@ public enum ReplayReport {
         /// 第 21 节预留给本任务（裁定 R-P7-H6）；标记按任务号。T12 未采纳（没有可行格，裁定 R-P7-M10），没有生产引擎重跑的节；
         /// 采纳时再加 `replay-results-p7-12` / `-holdout` 两个标记。
         case p7MenstrualGrid
-        /// 第 28 节：行为关联的检验（阶段 7 Task 25 的 AA 表检验部分，`--associations`，调参种子；只跑空跑）。Mac 分支上是第 20 节，
-        /// 合入时按合入先后重编为第 28 节（第 20 节归 T11；标记按任务号，不撞）。
+        /// 第 28 节：行为关联的检验（阶段 7 Task 25 的 AA 表检验部分，`--associations`，调参种子；只跑空跑）。
         case p7Associations
         /// 第 28 节的留出子表（`--preset holdout --associations`）。
         case p7AssociationsHoldout
@@ -330,6 +332,11 @@ public enum ReplayReport {
             case .p7FinalAppleHoldout: "37ah."
             }
         }
+
+        /// 给生成段的 `### ` 小标题加本节的前缀（`headingPrefix`）；前缀为空时原样返回。
+        func prefixingHeadings(_ text: String) -> String {
+            headingPrefix.isEmpty ? text : text.replacingOccurrences(of: "### ", with: "### \(headingPrefix)")
+        }
     }
 
     /// 把生成段嵌进文档：有该节的标记就替换两个标记之间的内容，没有就追加在末尾。别的节的标记与内容不动。
@@ -344,7 +351,7 @@ public enum ReplayReport {
 
     public static func markdown(_ results: ReplayResults, command: String, section: Section = .p7Hysteresis) -> String {
         let out = sections(results, command: command)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     static func sections(_ results: ReplayResults, command: String) -> String {

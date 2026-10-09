@@ -11,7 +11,7 @@ import VitalsCore
 ///   TRANSIENT_IMMUNE（`relabels`，键是绝对行下标）。
 /// - 日常原因：当夜有效标签（输出的标签 ∪ 此刻的改标）、R4 热夜、WHOOP 锻炼（库里的，同 R-P7-E32）结束到当夜入睡 < 3 小时、
 ///   导入的 journal 在前一行或再前一行的周期答了饮酒「是」（与 T20 同一对齐，`JournalAlignment`；那一行是占位行时没有答案）。
-/// - 身体不适标记等 T15（之前恒 false）。
+/// - 身体不适：当夜带 FEELING_UNWELL（T15，用户标签覆盖的夜）。
 public enum OffSignalAssembler {
 
     public static func summary(

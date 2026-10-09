@@ -163,42 +163,4 @@ struct ReadOnlyStoreTests {
         let session = try #require(try await reader.activeFocusSession())
         #expect(session.sessionID == "s1")
     }
-
-    @Test("latestSettlementFacts：没有结算行时为 nil；有结算行时按 isProvisional 与最近一条 whoopReauthKey 事件给 needsReauth")
-    func latestSettlementFactsCombinesSettlementAndReauthEvent() async throws {
-        let container = try VitalsSchema.container(inMemory: true)
-        let writer = VitalsStore(modelContainer: container)
-        let reader = ReadOnlyVitalsStore(container: container)
-
-        #expect(try await reader.latestSettlementFacts() == nil)
-
-        try await writer.upsertSettlement(DailySettlementSnapshot(
-            cycleID: "93845", sleepID: "s1",
-            sourceUpdatedAt: Date(timeIntervalSince1970: 100), settledAt: Date(timeIntervalSince1970: 200),
-            microlives: 1, microlivesLower: 0, microlivesUpper: 2,
-            baselineAgeLower: 30, baselineAgeUpper: 34, statusTier: 2,
-            contextLabels: [], headline: "h", advice: "a",
-            dataQuality: .complete, isProvisional: true
-        ))
-        // 还没有任何 whoopReauthKey 事件：needsReauth 为 false（从未失败过）。
-        var facts = try #require(try await reader.latestSettlementFacts())
-        #expect(facts.isProvisional == true)
-        #expect(facts.needsReauth == false)
-
-        // 令牌刷新失败，落一条 degraded 事件。
-        try await writer.recordDegradation(
-            cycleID: CycleID("93845"), key: EventLogEntry.whoopReauthKey,
-            reason: "WHOOP 拒绝了令牌刷新", at: Date(timeIntervalSince1970: 300)
-        )
-        facts = try #require(try await reader.latestSettlementFacts())
-        #expect(facts.needsReauth == true)
-
-        // 重新授权成功后再落一条同 key、reason 为"已清空"的事件。
-        try await writer.recordDegradation(
-            cycleID: CycleID("93845"), key: EventLogEntry.whoopReauthKey,
-            reason: EventLogEntry.whoopReauthResolvedReason, at: Date(timeIntervalSince1970: 400)
-        )
-        facts = try #require(try await reader.latestSettlementFacts())
-        #expect(facts.needsReauth == false)
-    }
 }

@@ -7,9 +7,9 @@ import SwiftData
 /// `default.store`），不用 `groupContainer:`——后者只会把最终路径交给 SwiftData
 /// 自己解析，调用方拿不到真实路径，也就没法对着它做目录级的 `isExcludedFromBackup`
 /// （见 `VitalsStoreLocation`：目录级排除是保护 `-wal`/`-shm` 伴生文件的关键，
-/// 逐文件排除做不到这一点）。这个路径现在（app target 还不存在、零生产数据）
-/// 定下来是零代价的；真有数据之后再改会让 SwiftData 静默换位置、旧数据看起来
-/// "消失"，所以现在一次定死，不要再改。CloudKit 必须关闭 —— App Store 5.1.3(ii)
+/// 逐文件排除做不到这一点）。这个路径在阶段 1（还没有 app、没有生产数据）定下；
+/// 有数据之后再改会让 SwiftData 静默换位置、旧数据看起来"消失"，所以不要再改。
+/// CloudKit 必须关闭 —— App Store 5.1.3(ii)
 /// 禁止把个人健康信息存进 iCloud。
 public enum VitalsSchema {
     public static let appGroupIdentifier = "group.com.longroad.app"
@@ -117,7 +117,7 @@ public enum VitalsSchema {
         /// 只有 [V1, V2]）下成立**。这里 `schemas` 已经是 [V1, V2, V3] 三段，若这时把
         /// V2 → V3 这一条 `stages` 漏掉（只留 V1 → V2），SwiftData 的 staged migration
         /// manager 不会再"自动推断补上"，而是直接在 `ModelContainer(for:migrationPlan:configurations:)`
-        /// 这一步報错退出：`Cannot use staged migration with an unknown coordinator model
+        /// 这一步报错退出：`Cannot use staged migration with an unknown coordinator model
         /// version.`（`SwiftDataError.loadIssueModelContainer`）——一旦声明了多段式的
         /// `schemas`，中间断的那一段就必须显式声明，不能再指望隐式推断兜底。
         ///

@@ -1,8 +1,8 @@
 import Foundation
 import VitalsCore
 
-/// 用户在设置页填的档案项——HealthKit 给不出的那几样。存 App Group 的 UserDefaults，
-/// 主 app 写、widget 只读（阶段 3 Task 15 的设置页是唯一写入者）。
+/// 用户在设置页填的档案项——HealthKit 给不出的那几样。存 App Group 的 UserDefaults，只在主 app 读写
+///（设置页与首启引导经 `AppEnvironment.updateProfileSettings`，备份导入经 `AppStateBackup`），组件不读。
 ///
 /// 与 `UserProfile` 的分工：`UserProfile` 是引擎的输入（性别、整年年龄、训练者、周期长度），
 /// 由 `UserProfileBuilder` 从 HealthKit 读数 + 本类型合成；本类型只装用户自述与校准值。
@@ -21,12 +21,12 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
     public var vo2MaxCalibration: Double?
     /// 规格 6.3 的校准偏置 = `vo2MaxCalibration` − 填入当时的 Apple 60 日均值（mL/kg/min），**一次算好存这里、不每周重算**：
     /// 每周按当前均值重算会把 VO2 max 永远钉在实验室值上，跟踪不到之后的变化。由设置页在用户填入校准值时调
-    /// `AgeInputsBuilder.vo2MaxCalibrationOffset(calibration:samples:)` 算好写入；nil 且 `vo2MaxCalibration` 非 nil 时
+    /// `AgeInputsBuilder.vo2MaxCalibrationOffset(calibration:samples:now:)` 算好写入；nil 且 `vo2MaxCalibration` 非 nil 时
     /// `AgeInputsBuilder` 按当前均值临时算一份（首周过渡，见其注释）。
     public var vo2MaxCalibrationOffset: Double?
     /// 规格 16 第 4 条：睡眠 RHR 的参照点可由用户调整；nil = 用引擎基线。
     public var sleepRHRReferenceOverride: Double?
-    /// 规格 5.7：用户登记的 WHOOP 硬件更换时刻（阶段 4 Task 4；设置页入口尚未做，见 `docs/phase3-carryover.md`）。空 = 从没换过。
+    /// 规格 5.7：用户登记的 WHOOP 硬件更换时刻（阶段 4 Task 4；设置页「WHOOP Device Changes」，`HardwareChangeList`）。空 = 从没换过。
     /// 每个时刻让 `FeatureRowBuilder` 把 `cycleStart ≥ 该时刻` 的第一行标为 `FeatureRow.hardwareChanged`（引擎据此放宽水平过程噪声、
     /// 重置检测器，ModelEngine 2.5.0）。顺序与重复无所谓（同一行只标一次）。
     /// 存的是时刻而不是日历日：设置页只让选日期时，存当地当天 12:00——与夜锚点（`cycleStart − 12 h` 所在的当地日）同一约定，

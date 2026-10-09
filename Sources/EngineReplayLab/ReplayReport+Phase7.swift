@@ -21,7 +21,7 @@ extension ReplayReport {
             return [
                 SRITally.weekBinTitles[bin], "\(flat.count)",
                 percent(share(flat.filter { $0.observedWeekly != nil }.count, of: flat.count)),
-                fixed(mean(flat.compactMap(\.truthWeekly)), 1),
+                fixed(DeterministicStats.mean(flat.compactMap(\.truthWeekly)), 1),
                 fixed(ratio(clusters), 1),
                 ClusterBootstrap.ratioInterval(clusters).map { fixedRange($0, 1) } ?? "—",
             ]
@@ -54,7 +54,7 @@ extension ReplayReport {
             guard let truth = tally.irregularityTruthDeltas[magnitude], !truth.isEmpty else { continue }
             let observed = tally.irregularityObservedDeltas[magnitude] ?? []
             irregular.append(
-                "\(magnitude.title)：真值周 SRI \(fixed(mean(truth), 1))（\(truth.count) 周）、观测 \(fixed(mean(observed), 1))（\(observed.count) 周）"
+                "\(magnitude.title)：真值周 SRI \(fixed(DeterministicStats.mean(truth), 1))（\(truth.count) 周）、观测 \(fixed(DeterministicStats.mean(observed), 1))（\(observed.count) 周）"
             )
         }
         var out = "### U. SRI 通道：漏戴造成的偏差（生产口径空跑；真值 = 全部计划睡眠，含没戴的夜）\n\n"
@@ -144,7 +144,7 @@ extension ReplayReport {
         guard tally.users > 0 else { return "" }
         let offsets = tally.offsets.sorted()
         let rows: [[String]] = [
-            ["零步心率：个人偏移（零步 − 睡眠 RHR 基线）", "均值 \(fixed(mean(offsets), 2)) bpm（中位 \(fixed(quantile(offsets, 0.5), 1))、\(tally.users) 人）"],
+            ["零步心率：个人偏移（零步 − 睡眠 RHR 基线）", "均值 \(fixed(DeterministicStats.mean(offsets), 2)) bpm（中位 \(fixed(quantile(offsets, 0.5), 1))、\(tally.users) 人）"],
             ["零步心率：有值的天", "\(percent(share(tally.validDays, of: tally.days)))（手表基本不记白天心率的用户 \(tally.nonRecordingUsers)/\(tally.users)）"],
             ["零步心率：空跑对滞后基线的 z", "SD \(fixed(tally.z.sd))、z ≥ 2 占 \(percent(tally.z.beyondTwoShare))（\(tally.z.count) 天）"],
             ["感染簇首夜前 1–2 天 z ≥ 2（急性注入）", "\(tally.prodromeHits)/\(tally.infectionClusters)（\(percent(share(tally.prodromeHits, of: tally.infectionClusters)))）"],
@@ -162,7 +162,7 @@ extension ReplayReport {
         let out = runInfo(results, command: command)
             + "### X. 跨源 RHR：个人偏移与偏移变化（计划 Task 5，裁定 R-P7-22；生产 `CrossSourceRHRCheck`；阶段 7 人群）\n\n"
             + crossSourceTable(results)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     /// 跨源 RHR 的三列对照（阶段 7 Task 5；`CrossSourceTally`）：旧固定带、生产的个人偏移、预注册备选。预注册判据写在行名里，
@@ -203,7 +203,7 @@ extension ReplayReport {
                 personal(rule) {
                     let offsets = c.learnedOffsets.sorted()
                     let sd = DeterministicStats.sampleSD(offsets)
-                    return "\(fixed(mean(offsets), 2)) ± \(fixed(sd, 2))；\(fixed(quantile(offsets, 0.5), 2))"
+                    return "\(fixed(DeterministicStats.mean(offsets), 2)) ± \(fixed(sd, 2))；\(fixed(quantile(offsets, 0.5), 2))"
                         + "（\(fixed(quantile(offsets, 0.25), 2))–\(fixed(quantile(offsets, 0.75), 2))）；"
                         + "\(fixed(offsets.first, 1)) … \(fixed(offsets.last, 1))"
                 }
@@ -340,12 +340,12 @@ extension ReplayReport {
             [
                 "步行平均心率", percent(share(tally.walkingDays, of: tally.days)),
                 fixed(CardioTally.differenceNoise(squares: tally.walkingDifferenceSquares, count: tally.walkingDifferences)),
-                "\(fixed(mean(walking), 2))（\(walking.count) 人）", "+4",
+                "\(fixed(DeterministicStats.mean(walking), 2))（\(walking.count) 人）", "+4",
             ],
             [
                 "一分钟心率恢复", percent(share(tally.recoveryDays, of: tally.days)),
                 fixed(CardioTally.differenceNoise(squares: tally.recoveryDifferenceSquares, count: tally.recoveryDifferences)),
-                "\(fixed(mean(recovery), 2))（\(recovery.count) 人）", "−4",
+                "\(fixed(DeterministicStats.mean(recovery), 2))（\(recovery.count) 人）", "−4",
             ],
         ]
         func detection(_ tally: DetectionTally) -> String {
@@ -410,10 +410,6 @@ extension ReplayReport {
 
     static func share(_ part: Int, of whole: Int) -> Double? {
         whole > 0 ? Double(part) / Double(whole) : nil
-    }
-
-    static func mean(_ values: [Double]) -> Double? {
-        values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
     }
 
     static func ratio(_ clusters: [(sum: Double, count: Int)]) -> Double? {

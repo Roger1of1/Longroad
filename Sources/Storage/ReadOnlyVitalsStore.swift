@@ -17,59 +17,14 @@ public actor ReadOnlyVitalsStore {
         self.init(modelContainer: container)
     }
 
-    /// 最新一行场景快照。映射与 `VitalsStore.latestSceneSnapshot()` 完全一致
-    /// （同一个 `SceneSnapshotSnapshot.init(_:)` 镜像初始化器）。
+    /// 最新一行场景快照。与 `VitalsStore.latestSceneSnapshot()` 同一段读取（`SceneSnapshotSnapshot.latest(in:)`）。
     public func latestSceneSnapshot() throws -> SceneSnapshotSnapshot? {
-        var descriptor = FetchDescriptor<SceneSnapshotRecord>(
-            sortBy: [SortDescriptor(\.generatedAt, order: .reverse)]
-        )
-        descriptor.fetchLimit = 1
-        guard let model = try modelContext.fetch(descriptor).first else { return nil }
-        return SceneSnapshotSnapshot(model)
+        try SceneSnapshotSnapshot.latest(in: modelContext)
     }
 
-    /// 进行中的专注会话：`end == nil` 且 `start` 最新。
+    /// 进行中的专注会话：`end == nil` 且 `start` 最新（与 `VitalsStore.activeFocusSession()` 同一段读取）。
     public func activeFocusSession() throws -> FocusSessionSnapshot? {
-        var descriptor = FetchDescriptor<FocusSessionRecord>(
-            predicate: #Predicate { $0.end == nil },
-            sortBy: [SortDescriptor(\.start, order: .reverse)]
-        )
-        descriptor.fetchLimit = 1
-        guard let model = try modelContext.fetch(descriptor).first else { return nil }
-        return FocusSessionSnapshot(model)
-    }
-
-    /// 字幕系统句的两项事实（阶段 3 只有这一句，规格 11.3「组件第三行显示"WHOOP 需要
-    /// 重新授权"」；`AppCore.SubtitleComposer.subtitle(isProvisional:needsReauth:)` 消费它）。
-    ///
-    /// 没有任何结算行时（全新安装、结算还没跑过一次）返回 `nil`。
-    public func latestSettlementFacts() throws -> (isProvisional: Bool, needsReauth: Bool)? {
-        var descriptor = FetchDescriptor<DailySettlement>(
-            sortBy: [SortDescriptor(\.settledAt, order: .reverse)]
-        )
-        descriptor.fetchLimit = 1
-        guard let settlement = try modelContext.fetch(descriptor).first else { return nil }
-        return (isProvisional: settlement.isProvisional, needsReauth: try whoopReauthorizationNeeded())
-    }
-
-    /// 是否需要重新授权（审查第三步 S1 第 4 条）：先读 `EngineStateRecord.whoopReauthFeatureKey` 那一行（fetchLimit 1，O(1)）；
-    /// 没有这一行（旧库，或写入方刚加了这个 key 的事件、还没写回）或负载解不开时回退扫描事件表——见
-    /// `EventLogEntry.whoopReauthKey` 的类型文档：最近一条这个 key 的 `degraded` 事件，`reason` 不是"已清空"标记就当作仍需要
-    /// 重新授权；从没出现过这个 key 时按 `false`（从未失败过）。扫描与 `VitalsStore.latestDegradationReason(key:)` 共用
-    /// `EventLogEntry.latestDegradationReason(key:in:)`。只读进程不写回（自愈由 app 侧的 `VitalsStore` 做），也不记忆结果：
-    /// 写入方在另一个进程，这里看不到它何时改了事件或标志行。
-    public func whoopReauthorizationNeeded() throws -> Bool {
-        let key = EngineStateRecord.whoopReauthFeatureKey
-        var descriptor = FetchDescriptor<EngineStateRecord>(predicate: #Predicate { $0.featureKey == key })
-        descriptor.fetchLimit = 1
-        if let row = try modelContext.fetch(descriptor).first,
-           let stored = try? JSONDecoder().decode(Bool.self, from: row.payload) {
-            return stored
-        }
-        guard let reason = try EventLogEntry.latestDegradationReason(key: EventLogEntry.whoopReauthKey, in: modelContext) else {
-            return false
-        }
-        return reason != EventLogEntry.whoopReauthResolvedReason
+        try FocusSessionSnapshot.active(in: modelContext)
     }
 }
 

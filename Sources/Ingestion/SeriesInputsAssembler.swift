@@ -11,11 +11,11 @@ import VitalsCore
 /// - 行从库里**全部**周期建（下标与引擎的绝对下标一致，事后改标按下标并进去），标签取每个周期最后一条 `engineRun` 的有效标签；
 ///   只留夜锚点日落在 [窗起点 − `SeriesInputs.leadInDays`, 窗终点] 的夜。
 /// - Apple 的白天按起床日（日聚合窗起点所在的当地日，周期自己的时区）；跨了多个白天的旧口径窗的步数按缺失（与 `FeatureRowBuilder` 同）。
-///   步当量（T7）与高温日（T7 / T18）合入之前没有。
-/// - 周 SRI：每个周日（ISO 周末）按 `SleepRegularityIndex.weekly`（T6 合入后自动换成覆盖感知的口径）；身体年龄：每个年龄周最后一次结算的
+///   高温日按引擎同一规则标（T18）；步当量（T7）这里还没接（`activityEquivalents` 恒 nil）。
+/// - 周 SRI：每个周日（ISO 周末）按 `SleepRegularityIndex.weekly`（覆盖感知的口径，T6）；身体年龄：每个年龄周最后一次结算的
 ///   显示 Δ 与区间（校准中没有）。
 /// - 标注：换 WHOOP 的日、公共假日（假日表里落在工作日的休息日）、报告带修订的日。身体不适（T15）、周期建模暂停（R-P7-G1）、实验定案日
-///   还没有来源，空着。
+///   这里还没接，空着。
 public enum SeriesInputsAssembler {
 
     public static func inputs(

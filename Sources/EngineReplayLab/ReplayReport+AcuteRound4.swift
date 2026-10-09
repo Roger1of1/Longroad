@@ -12,7 +12,7 @@ extension ReplayReport {
         out += round4Table(result.fresh, legacy: result.fresh[.legacy], result: result, title: "D. 新种子 20261001–03（确认；同上）", feasibility: false)
         out += round4Decision(result)
         out += round4Subgroups(result)
-        return out.replacingOccurrences(of: "### ", with: "### \(Section.p7AcuteRound4.headingPrefix)")
+        return Section.p7AcuteRound4.prefixingHeadings(out)
     }
 
     static func round4RunInfo(_ result: AcuteRound4.Result, command: String) -> String {

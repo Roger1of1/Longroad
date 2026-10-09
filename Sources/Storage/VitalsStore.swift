@@ -14,8 +14,8 @@ public actor VitalsStore {
     private static let decoder = JSONDecoder()
 
     /// `latestDegradationReason(key:)` 的结果记忆，按 key；值 nil 表示「从没有过这个 key」（常态，也要记住）。
-    /// 本 actor 是 app 进程里唯一的写入者（`AppEnvironment` 只建一个），所以失效点就是它自己改 `degraded`
-    /// 事件的两处：`appendEvents` 里有 `degraded` 条目时、`importEnvelope` 结束时（成败都清）。
+    /// 本 actor 是 app 进程里唯一的写入者（`AppEnvironment` 只建一个），所以失效点就是它自己改事件表的地方：
+    /// 写入带 `degraded` 条目时（`appendEvents` / `insertEvents`）、`importEnvelope` 结束时（成败都清）、两种删除。
     /// 漏掉任何一处写入路径都会读到过期标志——新增写事件表的方法必须同样调 `forgetDegradationReasons()`。
     private var degradationReasonMemo: [String: String?] = [:]
     /// `nightSourceTimeline()` 的记忆（nil = 还没读过）。失效点与上面同理：写事件表时有 `nightSourceSwitch` 条目、导入、两种删除
@@ -243,7 +243,7 @@ public actor VitalsStore {
     // MARK: - 引擎快照（V2）
 
     /// 写入引擎快照。同一次 `save()` 里先查后写：`featureKey == "_snapshot"` 的行
-    /// 永远只有一条（幂等靠先查后写，不靠唯一约束——CLAUDE.md 禁止 `@Attribute(.unique)`）。
+    /// 永远只有一条（幂等靠先查后写，不靠唯一约束——计划 Global Constraints 禁止 `@Attribute(.unique)`）。
     /// R-15-2：只写这一行；`mean` / `covariance` / `degreesOfFreedom` / `scale` 是遗留列，不碰。
     ///
     /// - `data`：`EngineSnapshot` 的 JSON，对 Storage 是不透明字节（Storage 不 import ModelEngine）。
@@ -431,7 +431,7 @@ public actor VitalsStore {
     /// 结算写入的核心：按 cycleID 先查后写，**不 `save()`**。`upsertSettlement`（结算路径）
     /// 每条写完就存，`importEnvelope`（导入路径）整份载荷只存一次、按预取的字典查（`applySettlement(_:existing:)`）。
     ///
-    /// 15 字段全等（经 `snapshot(of:)` 镜像比较）就一个字段都不碰、返回 `.unchanged`；否则以传入的
+    /// 28 字段全等（经 `snapshot(of:)` 镜像比较）就一个字段都不碰、返回 `.unchanged`；否则以传入的
     /// 为准覆盖（结算没有版本戳，`settledAt` 只是结算时刻）。IEEE 754 下微生命若是 NaN 永远不等、
     /// 会一直计 `.updated`——备份里有 NaN 本身就该被看见，不在这里特判。
     func applySettlement(_ incoming: DailySettlementSnapshot) throws -> MergeWrite {
@@ -504,7 +504,7 @@ public actor VitalsStore {
         return snapshot(of: model)
     }
 
-    /// 最新结算的那一行（按结算时刻，不按周期号）。widget 只读这一行。
+    /// 最新结算的那一行（按结算时刻，不按周期号）。
     public func latestSettlement() throws -> DailySettlementSnapshot? {
         var descriptor = FetchDescriptor<DailySettlement>(
             sortBy: [SortDescriptor(\.settledAt, order: .reverse)]
@@ -548,8 +548,7 @@ public actor VitalsStore {
         )
     }
 
-    /// 结算区间查询：`[from, to)` 内按 `settledAt` 升序。现在的调用方是编排器的追赶计划（`SettlementCoordinator.catchUpPlan`
-    /// 取近几天的结算交给 `CatchUpPlanner`）；规格 6.6 的 28 天滚动均值还没有消费方（`rollingMean28` 已删）。
+    /// 结算区间查询：`[from, to)` 内按 `settledAt` 升序（追赶计划、按库重建报告与序列、动作引擎的输入、lr-inspect 都读它）。
     /// 与 `settlement(forCycle:)`/`latestSettlement()` 共用同一个 `snapshot(of:)`。
     public func settlements(from: Date, to: Date) throws -> [DailySettlementSnapshot] {
         let descriptor = FetchDescriptor<DailySettlement>(
@@ -566,23 +565,7 @@ public actor VitalsStore {
     /// 拆成几十次磁盘事务；这里全部插入后只 save 一次，要么全落、要么全不落。
     /// 空数组直接 save（无变更的 save 是空操作），不抛。
     public func appendEvents(_ entries: [(cycleID: String, kind: String, detail: Data, at: Date)]) throws {
-        for entry in entries {
-            modelContext.insert(EventLogEntry(
-                recordedAt: entry.at, cycleID: entry.cycleID,
-                kind: entry.kind, detail: entry.detail
-            ))
-        }
-        // 在 save 之前清：save 抛错时插入的行仍挂在 context 里、之后的 fetch 看得到，记忆不能比它旧。
-        if entries.contains(where: { $0.kind == EventLogEntry.nightSourceSwitchKind }) {
-            forgetNightSourceTimeline()
-        }
-        if entries.contains(where: { $0.kind == EventLogEntry.degradedKind }) {
-            forgetDegradationReasons()
-            // 「需要重新授权」标志行是这个 key 最近一条事件的缓存：加进了这个 key 的事件就让它失效（同一次 save）。
-            if entries.contains(where: { Self.isWhoopReauthEvent(kind: $0.kind, detail: $0.detail) }) {
-                try forgetWhoopReauthorizationState(in: modelContext)
-            }
-        }
+        try insertEvents(entries)
         try modelContext.save()
     }
 
@@ -607,9 +590,7 @@ public actor VitalsStore {
                 predicate: #Predicate { $0.kind == kind && $0.cycleID == cycleID }, sortBy: [SortDescriptor(\.recordedAt)]
             )
             : FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind }, sortBy: [SortDescriptor(\.recordedAt)])
-        let existing = try modelContext.fetch(descriptor).map {
-            EventLogSnapshot(recordedAt: $0.recordedAt, cycleID: $0.cycleID, kind: $0.kind, detail: $0.detail)
-        }
+        let existing = try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
         guard let detail = try decide(existing) else { return nil }
         try appendEvent(cycleID: cycleID, kind: kind, detail: detail, at: at)
         return detail
@@ -645,12 +626,7 @@ public actor VitalsStore {
             predicate: #Predicate { $0.kind == kind },
             sortBy: [SortDescriptor(\.recordedAt)]
         )
-        return try modelContext.fetch(descriptor).map {
-            EventLogSnapshot(
-                recordedAt: $0.recordedAt, cycleID: $0.cycleID,
-                kind: $0.kind, detail: $0.detail
-            )
-        }
+        return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
     }
 
     /// 某一种事件里 `recordedAt` 落在 `[from, to)` 的那些，按记录时刻升序（Task 11 的年龄输入：
@@ -660,12 +636,7 @@ public actor VitalsStore {
             predicate: #Predicate { $0.kind == kind && $0.recordedAt >= from && $0.recordedAt < to },
             sortBy: [SortDescriptor(\.recordedAt)]
         )
-        return try modelContext.fetch(descriptor).map {
-            EventLogSnapshot(
-                recordedAt: $0.recordedAt, cycleID: $0.cycleID,
-                kind: $0.kind, detail: $0.detail
-            )
-        }
+        return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
     }
 
     /// 某一种事件里周期号在 `cycleIDs` 之内的那些，按记录时刻升序（阶段 4b 收口尾项：`EngineService` 落每日降级前查这次要写的几个周期
@@ -680,12 +651,7 @@ public actor VitalsStore {
             predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) },
             sortBy: [SortDescriptor(\.recordedAt)]
         )
-        return try modelContext.fetch(descriptor).map {
-            EventLogSnapshot(
-                recordedAt: $0.recordedAt, cycleID: $0.cycleID,
-                kind: $0.kind, detail: $0.detail
-            )
-        }
+        return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
     }
 
     /// `events(kind:cycleIDs:)` 把周期号列进查询条件的上限；更多时整种读出再筛（不让一条查询带上千个参数）。
@@ -697,18 +663,13 @@ public actor VitalsStore {
         guard limit > 0 else { return [] }
         var descriptor = FetchDescriptor<EventLogEntry>(sortBy: [SortDescriptor(\.recordedAt, order: .reverse)])
         descriptor.fetchLimit = limit
-        return try modelContext.fetch(descriptor).map {
-            EventLogSnapshot(
-                recordedAt: $0.recordedAt, cycleID: $0.cycleID,
-                kind: $0.kind, detail: $0.detail
-            )
-        }
+        return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
     }
 
-    /// 最近一条 `degraded` 事件里 `key` 相同的那条的 `reason`；从没有过这个 key → nil。
-    /// 与 `ReadOnlyVitalsStore.whoopReauthorizationNeeded()` 的回退扫描同一个约定、同一段扫描
-    /// （`EventLogEntry.latestDegradationReason(key:in:)`）。审查第三步 S1 起编排器与场景合成改读 O(1) 的
-    /// `whoopReauthorizationNeeded()`；这里只剩它的回退扫描（旧库没有标志行时一次）与复盘用途。
+    /// 最近一条 `degraded` 事件里 `key` 相同的那条的 `reason`；从没有过这个 key → nil（扫描在
+    /// `EventLogEntry.latestDegradationReason(key:in:)`）。审查第三步 S1 起编排器与场景合成改读 O(1) 的
+    /// `whoopReauthorizationNeeded()`；这里给它的回退扫描（旧库没有标志行时一次）与 `EngineService` 落假日覆盖、
+    /// 补登换设备两种降级前的去重用。
     ///
     /// 结果按 key 记忆（`degradationReasonMemo`）：degraded 事件一年几千条、常查的 key 在正常账号下从没出现过，
     /// 不记忆的话每次都整表取出、逐条解码到底。记忆只在本 actor 改 `degraded` 事件时失效，返回值与每次重扫逐位相同。
@@ -719,7 +680,8 @@ public actor VitalsStore {
         return reason
     }
 
-    /// 清空 `latestDegradationReason(key:)` 的记忆。`appendEvents`（有 `degraded` 条目时）与 `importEnvelope` 调它。
+    /// 清空 `latestDegradationReason(key:)` 的记忆。写事件表时有 `degraded` 条目（`appendEvents` / `insertEvents`）、导入、
+    /// 两种删除调它。
     func forgetDegradationReasons() {
         degradationReasonMemo.removeAll()
     }
@@ -793,7 +755,7 @@ public actor VitalsStore {
     // MARK: - 场景快照
 
     /// 保留的场景快照行数上限。`saveSceneSnapshot` 每次写入后裁剪，只留最近这么多行
-    /// （按 `generatedAt` 降序取前 N 条，其余删除）——widget 只读最新一行，多出来的historical
+    /// （按 `generatedAt` 降序取前 N 条，其余删除）——widget 只读最新一行，多出来的历史
     /// 行只为排查用，不需要无限增长。
     public static let keepSceneSnapshots = 48
 
@@ -815,12 +777,7 @@ public actor VitalsStore {
 
     /// 最新一行场景快照（按 `generatedAt` 降序取第一条）。widget 只读这一行。
     public func latestSceneSnapshot() throws -> SceneSnapshotSnapshot? {
-        var descriptor = FetchDescriptor<SceneSnapshotRecord>(
-            sortBy: [SortDescriptor(\.generatedAt, order: .reverse)]
-        )
-        descriptor.fetchLimit = 1
-        guard let model = try modelContext.fetch(descriptor).first else { return nil }
-        return SceneSnapshotSnapshot(model)
+        try SceneSnapshotSnapshot.latest(in: modelContext)
     }
 
     /// 场景快照写入核心：按 `generatedAt` 先查后写、**不 `save()`**——`saveSceneSnapshot`
@@ -887,13 +844,7 @@ public actor VitalsStore {
 
     /// 进行中的会话：`end == nil` 且 `start` 最新的一行；没有进行中的会话时 `nil`。
     public func activeFocusSession() throws -> FocusSessionSnapshot? {
-        var descriptor = FetchDescriptor<FocusSessionRecord>(
-            predicate: #Predicate { $0.end == nil },
-            sortBy: [SortDescriptor(\.start, order: .reverse)]
-        )
-        descriptor.fetchLimit = 1
-        guard let model = try modelContext.fetch(descriptor).first else { return nil }
-        return FocusSessionSnapshot(model)
+        try FocusSessionSnapshot.active(in: modelContext)
     }
 
     /// `[from, to)` 内按 `start` 落点的会话，按 `start` 升序。

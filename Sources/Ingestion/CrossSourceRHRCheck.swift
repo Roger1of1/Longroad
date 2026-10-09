@@ -248,10 +248,8 @@ public enum CrossSourceRHRCheck {
         return Int((civil.timeIntervalSince1970 / secondsPerDay).rounded(.down))
     }
 
-    /// 日序号 → `yyyy-MM-dd`（与 `WhoopRequestBudget.dayKey` 同一种格式化，不经 `DateFormatter`）。
+    /// 日序号 → `yyyy-MM-dd`（`LocalDateKey`，不经 `DateFormatter`）。
     private static func dateKey(dayNumber: Int) -> String {
-        WhoopRequestBudget.dayKey(
-            for: Date(timeIntervalSince1970: TimeInterval(dayNumber) * secondsPerDay), calendar: civilCalendar
-        )
+        LocalDateKey.string(for: Date(timeIntervalSince1970: TimeInterval(dayNumber) * secondsPerDay), calendar: civilCalendar)
     }
 }

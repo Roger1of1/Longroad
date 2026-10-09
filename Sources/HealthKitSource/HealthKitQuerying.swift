@@ -8,7 +8,6 @@ import VitalsCore
 public struct HealthKitQuerying: HealthQuerying {
     private let store: HKHealthStore
     private let calendar: Calendar
-    private let logger = Logger(subsystem: "com.longroad.app", category: "healthkit-query")
     /// 各样本类型（键为 `HKObjectType.identifier`）的 `HKSource` 对象，供来源谓词复用。
     ///
     /// 来源谓词要的是 `HKSource` 对象而不是 bundle id，原先每条数据查询前都先跑一次 `HKSourceQuery` 换对象，
@@ -577,7 +576,7 @@ public struct HealthKitQuerying: HealthQuerying {
     }
 
     /// 累计量（求和才有意义）还是离散量（均值才有意义）。HealthKit 的 `HKQuantityType.aggregationStyle` 也能回答，
-    /// 但按枚举写死让 macOS 上的单测与文档都不依赖 HealthKit 对象（`HealthKitQueryingMappingTests` 对照 `aggregationStyle` 核过）。
+    /// 但按枚举写死让 macOS 上的单测与文档都不依赖 HealthKit 对象（`HealthKitNewReadsMappingTests` 对照 `aggregationStyle` 核过）。
     static func isCumulative(_ quantity: HealthQuantity) -> Bool {
         switch quantity {
         case .stepCount, .appleStandTime, .pushCount, .activeEnergyBurned: true

@@ -78,8 +78,9 @@ import VitalsCore
 /// 续跑的结果（快照、逐日输出、事件）与全量重放逐位相同，`engineReplay` 摘要照写，`resumedFromCheckpoint` = 检查点的下标。
 ///
 /// 检查点只在**纯**的运行里顺路记下（全量重放、续跑；增量路径不记，理由见 `EngineCheckpoint`），记在循环经过的保留下标上、
-/// 不额外计算；运行结束后这一组行整体换成：起点及更早的旧检查点（仍在保留集里的）+ 本次记下的。`updatedAt` = 该行的周期开始时刻，
-/// 编排器的 `invalidateDerivedState(fromCycleStart:)` 因此自然删掉变化点之后的检查点。检查点落盘失败只记日志（丢了只是下次多算）。
+/// 不额外计算；运行结束后这一组行整体换成：起点及更早的旧检查点（仍在保留集里的）+ 本次记下的。`updatedAt` = 该行的周期开始时刻
+///（`invalidateDerivedState(fromCycleStart:)` 按它删变化点之后的检查点；编排器不调它，靠 `forceReplay` 续跑覆盖）。
+/// 检查点落盘失败只记日志（丢了只是下次多算）。
 ///
 /// # 校准备忘（审查第三步 S1 第 2 条）
 ///
@@ -95,8 +96,8 @@ import VitalsCore
 ///
 /// # 快照
 ///
-/// `_snapshot` 一行，`payload` = `EngineSnapshot` 的 JSON（`.sortedKeys`），`at` = 目标周期的开始时刻，
-/// 所以编排器 `invalidateDerivedState(fromCycleStart: cycle.start)` 正好把覆盖到该周期的快照作废（Task 15 语义澄清）。
+/// `_snapshot` 一行，`payload` = `EngineSnapshot` 的 JSON（`.sortedKeys`），`at` = 目标周期的开始时刻
+///（`invalidateDerivedState` 的 `>=` 边界据此覆盖到该周期的快照）。
 ///
 /// # 月经周期（阶段 3 Task 2；阶段 7 Task 12 改为周期模型与锚点续跑，裁定 R-P7-21、R-P7-M6）
 ///
@@ -141,7 +142,8 @@ import VitalsCore
 ///
 /// # 公共假日（阶段 4 Task 3）
 ///
-/// 每次运行建行前调 `holidays`（组合根注入 `HolidayRegion.calendar(settings:locale:)`：居住地的内置静态表；默认只判星期）。
+/// 每次运行建行前调 `holidays`（组合根注入 `HolidayRegion.calendar(settings:locale:)`：居住地的假日表，CN / GB / JP 内置静态表、
+/// US 按规则生成；默认只判星期）。
 /// 同一张表进建行（`FeatureRow.isWorkday`，规格 5.1 工作日二值项）与标签序列器（WEEKEND ⇔ 夜锚点日的次日休息，规格 5.2）。
 /// **换表即全量重放**（裁定 R4-C-1，与换设备日期同口径）：每次运行后把用的表的身份（`HolidayTableIdentity`：区域 + 覆盖年份 +
 /// 休息日与调休日的摘要）存进 `"_holidayTable"` 一行（`updatedAt = .distantPast`，`invalidateDerivedState` 删不到），下一次运行
@@ -701,11 +703,7 @@ public actor EngineService: EngineRunning {
             let latest = try await store.latestDegradationReason(key: key)
             var pending = gaps.filter { $0.reason != latest }
             if !pending.isEmpty {
-                let recorded = Set(try await store.events(kind: EventLogEntry.degradedKind).compactMap { event -> String? in
-                    guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: event.detail),
-                          detail.key == key else { return nil }
-                    return detail.reason
-                })
+                let recorded = Set(try await recordedDegradations(key: key).map { $0.reason })
                 pending = pending.filter { !recorded.contains($0.reason) }
             }
             for gap in pending {
@@ -734,11 +732,7 @@ public actor EngineService: EngineRunning {
         do {
             var pending = cycleIDs
             if try await store.latestDegradationReason(key: degradation.key) != nil {
-                let recorded = Set(try await store.events(kind: EventLogEntry.degradedKind).compactMap { event -> String? in
-                    guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: event.detail),
-                          detail.key == degradation.key else { return nil }
-                    return event.cycleID
-                })
+                let recorded = Set(try await recordedDegradations(key: degradation.key).map { $0.cycleID })
                 pending = pending.filter { !recorded.contains($0) }
             }
             guard !pending.isEmpty else { return [] }
@@ -750,6 +744,15 @@ public actor EngineService: EngineRunning {
         } catch {
             logger.error("换设备降级的补落检查失败，这次不落：\(String(describing: error), privacy: .public)")
             return []
+        }
+    }
+
+    /// 库里 `key` 的全部 degraded 事件（周期号与 reason，按记录时刻升序）；解不开的跳过。「公共假日」与「硬件更换」两笔账的去重共用。
+    private func recordedDegradations(key: String) async throws -> [(cycleID: String, reason: String)] {
+        try await store.events(kind: EventLogEntry.degradedKind).compactMap { event -> (cycleID: String, reason: String)? in
+            guard let detail = try? Self.decoder.decode(DegradationDetail.self, from: event.detail),
+                  detail.key == key else { return nil }
+            return (cycleID: event.cycleID, reason: detail.reason)
         }
     }
 
@@ -873,24 +876,10 @@ public actor EngineService: EngineRunning {
         snapshot.cycleModel ?? snapshot.anchor.map(CycleModel.init(legacy:))
     }
 
-    /// 两个周期模型在 `rows[0...last]` 里最早会让引擎输入不同的那一行（阶段 7 Task 12，裁定 R-P7-21；计划 Task 12 的接口
-    /// `earliestAffectedDay(old:new:rows:)`）：`CycleModel.earliestDifference` 给出的日子所在的第一行——夜锚点不早于它的第一行；
-    /// 模型相同、或不同的输入都晚于 `rows[last]` 那一夜时 nil。
+    /// 两个周期模型在 `rows[0...last]` 里最早会让引擎输入不同的那一行（阶段 7 Task 12，裁定 R-P7-21）。实现在纯文件里
+    ///（`CycleModelResume.earliestAffectedDay`，回放实验室同用、Linux 自查也编），这里原样转发。
     public static func earliestAffectedDay(old: CycleModel?, new: CycleModel?, rows: [FeatureRow], through last: Int) -> Int? {
-        guard last >= 0, !rows.isEmpty, let date = CycleModel.earliestDifference(old, new) else { return nil }
-        let upper = min(last, rows.count - 1)
-        // 夜锚点单调不减：二分找第一行「与该日相隔 ≥ 0 天」。
-        var low = 0
-        var high = upper + 1
-        while low < high {
-            let middle = (low + high) / 2
-            if CycleModel.days(from: date, to: CycleModel.nightDate(of: rows[middle])) >= 0 {
-                high = middle
-            } else {
-                low = middle + 1
-            }
-        }
-        return low <= upper ? low : nil
+        CycleModelResume.earliestAffectedDay(old: old, new: new, rows: rows, through: last)
     }
 
     /// 观测变化的最早行（类型注释「从检查点续跑」）：最后一个 `cycleStart ≤ earliestChange` 的行；早于第 0 行时 −1；`earliestChange` 为 nil 时 nil

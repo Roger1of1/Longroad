@@ -17,9 +17,8 @@ import VitalsCore
 ///   且结算缺失或 `isProvisional` → 逐个补拉，按 `start` 升序，每日最多 `maxRecoveryRefetchesPerDay` 次。
 ///   `UNSCORABLE` 是终态（WHOOP 数据不足），不补拉——否则每天白耗预算直到出 14 天窗。
 public enum CatchUpPlanner {
-    /// 裁定值，规格未给：日预算 ≤12（规格 11.3：cycle / recovery / sleep / workout 各 1 + PENDING 重试 ≤4×2）里留给
-    /// 补拉 recovery 的份额。（2026-09-19）
-    public static let maxRecoveryRefetchesPerDay = 6
+    /// 日预算里留给补拉 recovery 的份额（裁定值见 `WhoopRequestBudget.recoveryRefetchLimit`，值只写在那里）。
+    public static let maxRecoveryRefetchesPerDay = WhoopRequestBudget.recoveryRefetchLimit
     /// 补拉 recovery 只看最近这么多天的周期。裁定值，规格未给：临时结算的夜超过两周仍未打分基本不会再打分。（2026-09-19）
     public static let unscoredLookbackDays = 14
     /// 分页追赶最多回看这么多天（规格 11.3：首次启动回填 90 天，追赶不超过回填深度）。

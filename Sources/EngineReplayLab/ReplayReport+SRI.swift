@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import VitalsCore
 
 /// 阶段 7 Task 6 的 SRI 节（`--sri-only`）：U 表的两个变体（现行 V₀ 与覆盖感知 3.4.0）并排、作息不规律注入的响应、身体年龄 SRI 项的
 /// 新旧之差与预注册判定。只跑 SRI 通道（不跑引擎）；第 16 节的 U 表（`sriChannel`）照旧只有现行一行，逐位不变。
@@ -7,7 +8,7 @@ extension ReplayReport {
 
     public static func sriMarkdown(_ tally: SRITally, configuration: ReplayConfiguration, command: String, section: Section) -> String {
         let out = sriSections(tally, configuration: configuration, command: command)
-        return section.headingPrefix.isEmpty ? out : out.replacingOccurrences(of: "### ", with: "### \(section.headingPrefix)")
+        return section.prefixingHeadings(out)
     }
 
     static func sriSections(_ tally: SRITally, configuration: ReplayConfiguration, command: String) -> String {
@@ -53,7 +54,7 @@ extension ReplayReport {
                 rows.append([
                     variant.shortTitle, SRITally.weekBinTitles[bin], "\(flat.count)",
                     percent(share(flat.filter { $0.observedWeekly != nil }.count, of: flat.count)),
-                    fixed(mean(flat.compactMap(\.truthWeekly)), 1),
+                    fixed(DeterministicStats.mean(flat.compactMap(\.truthWeekly)), 1),
                     fixed(ratio(clusters), 1),
                     ClusterBootstrap.ratioInterval(clusters).map { fixedRange($0, 1) } ?? "—",
                 ])
@@ -112,10 +113,10 @@ extension ReplayReport {
             for magnitude in ReplayScenario.SlowMagnitude.allCases {
                 guard let truth = tally.irregularityTruthDeltasByVariant[variant]?[magnitude], !truth.isEmpty else { continue }
                 let observed = tally.irregularityObservedDeltasByVariant[variant]?[magnitude] ?? []
-                let response = mean(truth).flatMap { t in mean(observed).map { t != 0 ? $0 / t : .nan } }
+                let response = DeterministicStats.mean(truth).flatMap { t in DeterministicStats.mean(observed).map { t != 0 ? $0 / t : .nan } }
                 rows.append([
                     variant.shortTitle, magnitude.title,
-                    "\(fixed(mean(truth), 1))（\(truth.count) 周）", "\(fixed(mean(observed), 1))（\(observed.count) 周）",
+                    "\(fixed(DeterministicStats.mean(truth), 1))（\(truth.count) 周）", "\(fixed(DeterministicStats.mean(observed), 1))（\(observed.count) 周）",
                     percent(response),
                 ])
             }
@@ -157,7 +158,7 @@ extension ReplayReport {
             rows.append([
                 bin.map { SRITally.smoothingBinTitles[$0] } ?? "全部", "\(flat.count)",
                 fixed(ratio(clusters), 2), ClusterBootstrap.ratioInterval(clusters).map { fixedRange($0, 2) } ?? "—",
-                fixed(mean(flat.map(\.dose)), 2), fixed(mean(flat.map(\.coverage)), 2),
+                fixed(DeterministicStats.mean(flat.map(\.dose)), 2), fixed(DeterministicStats.mean(flat.map(\.coverage)), 2),
                 fixed(quantile(sorted, 0.1), 2), fixed(quantile(sorted, 0.5), 2), fixed(quantile(sorted, 0.9), 2),
             ])
         }

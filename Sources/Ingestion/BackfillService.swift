@@ -49,7 +49,7 @@ import WhoopClient
 ///
 /// # 日聚合修订（白天窗口径 2026-09-24；日间 RHR 补拉，阶段 4 收口；来源分类，实地核对 1；补充字段，阶段 7 Task 4）
 ///
-/// 已经完成（或判为不需要）的回填，在下一次触发对库里的旧日聚合做一次性修订，两项各有版本号、按顺序做：
+/// 已经完成（或判为不需要）的回填，在下一次触发对库里的旧日聚合做一次性修订，四项各有版本号、按顺序做：
 ///
 /// 1. **白天窗口径**：`DayBoundary.daytimeWindow` 加了起床后 18 h 上限（没戴 WHOOP 的夜让周期延长，旧窗跨两三个白天、步数翻倍）。
 ///    回填第 2 步本来就按「窗口与现行不同」重拉（`BackfillPlanner.dailyTargets`）；修订把库里全部已闭合周期里窗口不同的日聚合
@@ -66,7 +66,7 @@ import WhoopClient
 /// 4. **补充字段**（阶段 7 Task 4）：日聚合加了五个补充字段（零步心率与桶数、步行平均心率、心率恢复、推动次数；Task 18 加第六个：
 ///    锻炼气温）。库里**全部**日聚合按原窗口重读一次（`BackfillPlanner.appleFieldsTargets`，`BackfillProgress.appleFieldsRevision`），
 ///    **只写补充字段**：原有六个量照库里的（`AppleDailyRecord.withSupplementaryFields(from:)`）；只补了不进引擎的字段时不记「待重放」
-///   （裁定 R-P7-G5），进引擎行的（T13 零步心率、T18 步行心率、心率恢复、锻炼气温）变了照记「待重放」。断点续做同第 2 项（`appleFieldsCursor`）。同一趟里第 2 项从头整条重读了全部日聚合（读到的已带补充字段）时，
+///   （裁定 R-P7-G5），进引擎行的（T13 零步心率、T18 步行心率、心率恢复、锻炼气温、T33b 白天负荷）变了照记「待重放」。断点续做同第 2 项（`appleFieldsCursor`）。同一趟里第 2 项从头整条重读了全部日聚合（读到的已带补充字段）时，
 ///    这一项直接记版本、不再读。
 ///
 /// 锁屏、来源缓存未就绪 → 已读到的落库、不记版本，下次接着做（只重拉仍不合现行的；第 2、4 项从断点接着读）。任一项重拉有变化就记「待重放」，
@@ -764,7 +764,7 @@ public actor BackfillService: BackfillGating {
     /// `cursor`（来源分类重读、补充字段重读）：把从头连续读完的最后一个目标记成断点，延后之后从它之后接着读。
     /// `supplementaryOnly`（补充字段重读，裁定 R-P7-G5）：库里的原记录，按周期号；给了就只把读到的补充字段并进原记录再落库
     ///（原有六个量不动），只补了不进引擎的补充字段时**不**记「待重放」；进引擎行的补充字段（`AppleDailyRecord.engineFieldsMatch`：
-    /// T13 的零步心率、T18 的步行心率、心率恢复与锻炼气温）变了照记——引擎行变了。库里没有原记录的读数不落（这一项只补已有的）。
+    /// T13 的零步心率、T18 的步行心率、心率恢复与锻炼气温、T33b 的白天负荷）变了照记——引擎行变了。库里没有原记录的读数不落（这一项只补已有的）。
     private func refetch(
         _ targets: [(cycleID: CycleID, window: Range<Date>)], into progress: inout BackfillProgress,
         counter: WritableKeyPath<BackfillProgress, Int?>, label: String, at timestamp: Date,
@@ -788,7 +788,7 @@ public actor BackfillService: BackfillGating {
         }
         if changed > 0 {
             progress[keyPath: counter] = (progress[keyPath: counter] ?? 0) + changed
-            // 只补了不进引擎的补充字段：不要求重放；进引擎行的补充字段变了（T13 / T18）照记。
+            // 只补了不进引擎的补充字段：不要求重放；进引擎行的补充字段变了（T13 / T18 / T33b）照记。
             if stored == nil || engineRowsChanged { progress.dailyWindowReplayPending = true }
         }
         if let cursor, reads.completedPrefix > 0 {

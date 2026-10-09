@@ -108,7 +108,7 @@ public extension HealthSummarising {
 /// - **并发合并**（第 6 条）：`settle` 用 actor 内的在飞 `Task` 复用结果。
 /// - **「需要重新授权」标志**：WHOOP 抛 `needsReauthorization` 时落一条 `EventLogEntry.whoopReauthKey` 的 degraded 事件
 ///   （只在翻转时落），令牌恢复后落一条 resolved；每次翻转随后写标志行 `EngineStateRecord.whoopReauthFeatureKey`
-///   （审查第三步 S1 第 4 条：widget 与场景合成 O(1) 读它，事件照写供复盘）。WHOOP 未连接（没填凭据、或在设置里断开，
+///   （审查第三步 S1 第 4 条：场景合成等 app 侧读法 O(1) 读它，事件照写供复盘）。WHOOP 未连接（没填凭据、或在设置里断开，
 ///   `WhoopReadError.notConnected`）不是需要重新授权：不落标志，挂着的标志按「已解除」写回 false，本次 `.noData`。
 ///
 /// # 阶段 4 收口：WHOOP 锻炼
@@ -137,7 +137,7 @@ public extension HealthSummarising {
 /// 解锁后来源戳没变走 `.alreadySettled`，这一天再也补不上。ingest 与引擎照常：这一次 ingest 才出现一次的重放信号不能丢，
 /// 引擎只读库。`.alreadySettled` 与等打分两条路径本来就不写，照旧。解锁后的触发 3 按完整数据结算。
 ///
-/// # 退避闸与轮询节制（阶段 5 C 线，裁定 R-P5-C4；只在注入了 `traffic` 时生效，测试缺省不注入、行为与之前逐位相同）
+/// # 退避闸与轮询节制（阶段 5 C 线，裁定 R-P5-C4；只在注入了 `traffic` 时生效：WHOOP 夜间来源的生产组合注入，测试与 Apple 夜间来源不注入）
 ///
 /// WHOOP 的限额是整个 app 共用的 100 次 / 分、10,000 次 / 天，所以每台装机都要守住规格 11.3 的日预算、并在被限流时真的停下：
 /// - **闸**（`WhoopTrafficGovernor`）：闸内一个请求都不发，本次返回 `.rateLimited(retryAfter: 闸还关多久)`。429 → 关闸
@@ -174,12 +174,12 @@ public actor SettlementCoordinator {
     private let store: VitalsStore
     private let health: any HealthSummarising
     private let engine: any EngineRunning
-    /// 阶段 3 Task 11：年龄与微生命。nil = 阶段 2 的骨架结算（微生命 0、「校准中」）。
+    /// 阶段 3 Task 11：年龄与微生命。nil = 骨架结算（微生命 0、「校准中」；只有测试这样组合）。
     private let age: (any AgeSettling)?
     private let budgetStore: (any WhoopRequestBudgetStoring)?
-    /// 首次启动回填的闸：未完成时不做追赶与补拉。nil = 没接回填（测试、阶段 3 之前的组合），追赶照旧。
+    /// 首次启动回填的闸：未完成时不做追赶与补拉。nil = 不看回填（测试），追赶照旧。
     private let backfill: (any BackfillGating)?
-    /// WHOOP 的退避闸与轮询节制（类型注释「退避闸与轮询节制」）。nil = 不节制、不退避（测试、阶段 5 之前的组合）。
+    /// WHOOP 的退避闸与轮询节制（类型注释「退避闸与轮询节制」）。nil = 不节制、不退避（测试；夜间来源为 Apple Watch 时组合根也不传）。
     private let traffic: WhoopTrafficGovernor?
     private let now: @Sendable () -> Date
     private let calendar: Calendar
@@ -192,9 +192,9 @@ public actor SettlementCoordinator {
 
     /// 阶段 3 Task 11 的完整版本。
     /// - `age`：年龄引擎入口（生产 `AgeService`）。
-    /// - `budgetStore`：当地日请求计数的持久化（生产 App Group UserDefaults）；nil = 只在内存里计（测试）。
+    /// - `budgetStore`：当地日请求计数的持久化（生产 App Group UserDefaults）；nil = 只在内存里计（测试；夜间来源为 Apple Watch 时组合根不传）。
     /// - `backfill`：首次启动回填的闸（生产 `BackfillService`）；nil = 不看回填，追赶照旧。
-    /// - `traffic`：WHOOP 的退避闸与轮询节制（生产与回填共用一个 `WhoopTrafficGovernor`）；nil = 不节制。
+    /// - `traffic`：WHOOP 的退避闸与轮询节制（生产与回填共用一个 `WhoopTrafficGovernor`）；nil = 不节制（同上）。
     public init(
         whoop: any WhoopReading, store: VitalsStore, health: any HealthSummarising,
         engine: any EngineRunning, age: (any AgeSettling)?,
@@ -215,7 +215,7 @@ public actor SettlementCoordinator {
         self.calendar = calendar
     }
 
-    /// 阶段 2 的便捷版本：不接年龄引擎（`age = nil`），结算只落骨架。
+    /// 测试用的便捷版本：不接年龄引擎（`age = nil`），结算只落骨架。
     public init(
         whoop: any WhoopReading, store: VitalsStore, health: any HealthSummarising,
         engine: any EngineRunning,
@@ -1212,7 +1212,7 @@ extension SettlementCoordinator {
 
 extension SettlementCoordinator {
     /// WHOOP 令牌要重新授权：只在状态翻转时落一条 degraded 事件（复盘用；上次已是「需要」就不再追加），随后写标志行
-    /// （`EngineStateRecord.whoopReauthFeatureKey`，审查第三步 S1 第 4 条）——widget 与场景合成 O(1) 读那一行，不再扫事件表。
+    /// （`EngineStateRecord.whoopReauthFeatureKey`，审查第三步 S1 第 4 条）——场景合成等 app 侧读法 O(1) 读那一行，不再扫事件表。
     /// 翻转判定也读标志行（`whoopReauthorizationNeeded()`；旧库没有这一行时 store 回退扫描一次并写回）。
     private func recordReauthorizationNeeded(at timestamp: Date) async {
         do {

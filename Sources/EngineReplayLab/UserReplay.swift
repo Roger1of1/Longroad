@@ -120,7 +120,7 @@ public enum UserReplay {
     /// 的增量路径同一语义（已处理过的天不重算）。`UserRunTrace.rows` 是最后一天的行。
     /// `menstrual`（阶段 7 Task 12）：月经处理；nil = 生产（`.production`）。锚定相位规则下每天按「运行日之前已登记、不设回看」的起点建周期模型
     ///（`AnchorSchedule.cycleModel`，生殖区间取 `reproductiveStatus`），模型一变就照 `EngineService` 的锚点续跑（R-P7-21）：最早受影响夜 d
-    ///（`EngineService.earliestAffectedDay`）之前那天的快照换上新模型、按新标签的行把 d…t−1 重算一遍（重算的输出不进轨迹——实时推送已经发生了，
+    ///（`CycleModelResume.earliestAffectedDay`，与 `EngineService` 同一份）之前那天的快照换上新模型、按新标签的行把 d…t−1 重算一遍（重算的输出不进轨迹——实时推送已经发生了，
     /// 只有之后的状态用重算的），再推进当天。旧相位规则不续跑（2.12.0 的「写进快照、只推进新行」，现行对照）。
     /// `labels`（阶段 7 Task 15）：标签打不打，缺省 = 生产（2.17.0 起 T15₀：CLOCK_SHIFT 照夏令时的偏移打，FEELING_UNWELL 只打 `unwellTags`
     /// 给的夜——别的表不模拟用户标身体不适，缺省为空）；W2 表的「现行」一行显式传 `.legacy`。
@@ -250,7 +250,7 @@ public enum UserReplay {
                     let relabeledBase = labeler.rows(cycle: today)
                     let relabeledAltitude = altitudeEvents(relabeledBase)
                     let relabeled = withAltitude(relabeledBase, relabeledAltitude, through: t - 1)
-                    if let affected = EngineService.earliestAffectedDay(old: currentCycle, new: today, rows: relabeled, through: t - 1) {
+                    if let affected = CycleModelResume.earliestAffectedDay(old: currentCycle, new: today, rows: relabeled, through: t - 1) {
                         var restored: EngineSnapshot
                         if affected == 0 {
                             restored = EngineSnapshot.initial(

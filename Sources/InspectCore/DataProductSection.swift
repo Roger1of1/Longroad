@@ -9,8 +9,9 @@ import VitalsCore
 /// haze 全 / 部分 / 清的天数占比、置信三档占比（在有准备度的天里）、显示档 ≠ 持续档的天数占比与按原因分、修订次数与原因、
 /// 每个周期平均几条报告事件、记过上屏的周期数；各指标近 12 个月图表序列的覆盖率与摘要判定（Task 23，用本机全量重放的输出按库重建）；
 /// 周报 v2 各句的出现率、第一句「变化不够判断」与「数据还不够」的比例、推送那条在第二句的周数（Task 24，校准清单第 70、71 条）；
-/// 行为关联每周可评估的对数与报出条数（Task 25，校准清单第 72 条）；感觉打卡与显示档的一致率（R-P7-40，校准清单第 57 条）。
-/// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。T20–T25 往这一节加行（T20：准备度解释的没有明显原因占比与首因频率）。
+/// 行为关联每周可评估的对数与报出条数（Task 25，校准清单第 72 条）；感觉打卡与显示档的一致率（R-P7-40，校准清单第 57 条）；
+/// 准备度解释的没有明显原因占比与首因频率（T20）、「有点不对劲」三级（T21）、个人实验的有效性门（T28）。
+/// 只列比例、次数与判定类别，不列健康数值（R-P6 以来的口径）。
 enum DataProductSection {
 
     static func render(_ analysis: InspectAnalysis) -> String {
@@ -30,9 +31,6 @@ enum DataProductSection {
             return lines.joined(separator: "\n")
         }
         let total = Double(reports.count)
-        func share(_ count: Int, of whole: Double) -> String {
-            "\(count)（\(InspectFormat.percent(Double(count) / max(whole, 1)))）"
-        }
         let full = reports.filter(\.haze.isFull).count
         let partial = reports.filter(\.haze.isPartial).count
         lines.append("每日报告 \(reports.count) 份（每个周期最后一条）；报告事件 \(dataset.dailyReportEventCounts.values.reduce(0, +)) 条；"
@@ -41,12 +39,12 @@ enum DataProductSection {
         lines.append("### haze 与置信")
         lines.append("")
         var table = MarkdownTable(["项", "天数（占比）"])
-        table.append(["haze 全（没有档）", share(full, of: total)])
-        table.append(["haze 部分", share(partial, of: total)])
-        table.append(["haze 清", share(reports.count - full - partial, of: total)])
+        table.append(["haze 全（没有档）", countShare(full, of: total)])
+        table.append(["haze 部分", countShare(partial, of: total)])
+        table.append(["haze 清", countShare(reports.count - full - partial, of: total)])
         let rated = reports.filter { $0.readiness != nil }
         for level in ConfidenceLevel.allCases.reversed() {
-            table.append(["置信 \(level)（占有档的天）", share(rated.filter { $0.confidence == level }.count, of: Double(rated.count))])
+            table.append(["置信 \(level)（占有档的天）", countShare(rated.filter { $0.confidence == level }.count, of: Double(rated.count))])
         }
         lines.append(table.render())
         lines.append("")
@@ -54,12 +52,12 @@ enum DataProductSection {
         lines.append("")
         var tiers = MarkdownTable(["项", "天数（占有档的天）"])
         let adjusted = rated.filter { $0.readiness?.displayTier != $0.readiness?.sustainedTier }
-        tiers.append(["显示档 ≠ 持续档", share(adjusted.count, of: Double(rated.count))])
+        tiers.append(["显示档 ≠ 持续档", countShare(adjusted.count, of: Double(rated.count))])
         for adjustment in DisplayAdjustment.allCases {
-            tiers.append(["　其中 \(adjustment.rawValue)", share(rated.filter { $0.readiness?.displayAdjustment == adjustment }.count, of: Double(rated.count))])
+            tiers.append(["　其中 \(adjustment.rawValue)", countShare(rated.filter { $0.readiness?.displayAdjustment == adjustment }.count, of: Double(rated.count))])
         }
         for tier in StatusTier.allCases.reversed() {
-            tiers.append(["显示档 \(tier)", share(rated.filter { $0.displayTier == tier }.count, of: Double(rated.count))])
+            tiers.append(["显示档 \(tier)", countShare(rated.filter { $0.displayTier == tier }.count, of: Double(rated.count))])
         }
         lines.append(tiers.render())
         lines.append("")
@@ -68,10 +66,10 @@ enum DataProductSection {
         lines.append("补齐时换上的解释；T20 之前补齐的报告没有解释，按「没有明显原因」计。Steady 日恒为没有明显原因（只给「值得注意」）。")
         lines.append("")
         var drivers = MarkdownTable(["项", "天数（占有档的天）"])
-        drivers.append(["没有明显原因", share(rated.filter { $0.readiness?.driver == .noClearDriver }.count, of: Double(rated.count))])
+        drivers.append(["没有明显原因", countShare(rated.filter { $0.readiness?.driver == .noClearDriver }.count, of: Double(rated.count))])
         for signal in ContributorSignal.allCases {
             let first = rated.filter { $0.readiness?.driver == .contributors && $0.readiness?.contributors.first?.signal == signal }.count
-            if first > 0 { drivers.append(["首因 \(signal.rawValue)", share(first, of: Double(rated.count))]) }
+            if first > 0 { drivers.append(["首因 \(signal.rawValue)", countShare(first, of: Double(rated.count))]) }
         }
         lines.append(drivers.render())
         lines.append("")
@@ -101,6 +99,11 @@ enum DataProductSection {
 
     /// 感觉打卡与显示档的一致率（R-P7-40；`FeelAgreementJob` 累计 ≥ 60 条后每 4 周一份）：最新一份的一致与两个方向的分歧（各带 Wilson 95% 区间）。
     /// 校准清单第 57 条：同一方向分歧 > 40% 且下界 > 30% → 交 owner 裁是否按人调 SWC 带（先在实验室模拟，不自动改）。只列比例与条数。
+    /// 「条数（占比）」：占比按 `whole` 算（`whole` 为 0 时按 1，免得除零）。
+    private static func countShare(_ count: Int, of whole: Double) -> String {
+        "\(count)（\(InspectFormat.percent(Double(count) / max(whole, 1)))）"
+    }
+
     static func feelAgreementBlock(_ reports: [FeelAgreementReport]) -> [String] {
         typealias C = InsightsConstants.CheckIn
         var lines = ["### 感觉打卡：与显示档的一致率（校准清单第 57 条）", ""]
@@ -225,22 +228,19 @@ enum DataProductSection {
             return lines
         }
         let total = Double(digests.count)
-        func share(_ count: Int, of whole: Double) -> String {
-            "\(count)（\(InspectFormat.percent(Double(count) / max(whole, 1)))）"
-        }
         lines.append("周报 \(digests.count) 周（每周最后一份）；平均 \(InspectFormat.number(Double(digests.map(\.sentences.count).reduce(0, +)) / total, 1)) 句。")
         lines.append("")
         var table = MarkdownTable(["项", "周数（占比）"])
         for topic in DigestTopic.allCases {
-            table.append(["有「\(topic.rawValue)」", share(digests.filter { $0.sentences.contains { $0.topic == topic } }.count, of: total)])
+            table.append(["有「\(topic.rawValue)」", countShare(digests.filter { $0.sentences.contains { $0.topic == topic } }.count, of: total)])
         }
         func firstIs(_ match: (DigestVerdict) -> Bool) -> Int { digests.filter { $0.sentences.first.map { match($0.verdict) } ?? false }.count }
-        table.append(["第一句说了变化", share(firstIs { if case .changed = $0 { true } else { false } }, of: total)])
-        table.append(["第一句「变化不够判断」", share(firstIs { if case .notEnoughChangeToCall = $0 { true } else { false } }, of: total)])
-        table.append(["第一句「数据还不够」", share(firstIs { if case .insufficientData = $0 { true } else { false } }, of: total)])
+        table.append(["第一句说了变化", countShare(firstIs { if case .changed = $0 { true } else { false } }, of: total)])
+        table.append(["第一句「变化不够判断」", countShare(firstIs { if case .notEnoughChangeToCall = $0 { true } else { false } }, of: total)])
+        table.append(["第一句「数据还不够」", countShare(firstIs { if case .insufficientData = $0 { true } else { false } }, of: total)])
         let pushed = digests.filter { $0.pushedFindingKey != nil }
         let second = pushed.filter { $0.sentences.count >= 2 && $0.sentences[1].topic == .meaningfulTrends }
-        table.append(["带推送的周里推送那条在第二句", share(second.count, of: Double(pushed.count))])
+        table.append(["带推送的周里推送那条在第二句", countShare(second.count, of: Double(pushed.count))])
         lines.append(table.render())
         return lines
     }

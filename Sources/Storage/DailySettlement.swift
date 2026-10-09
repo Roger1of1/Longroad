@@ -19,7 +19,7 @@ public enum DataQuality: String, Sendable, CaseIterable {
 public typealias DailySettlement = VitalsSchema.V3.DailySettlement
 
 extension VitalsSchema.V3 {
-    /// 结算结果。widget 只读这一张表的最新一行。
+    /// 结算结果（组件不读这张表，只读场景快照）。
     ///
     /// 28 列 = 阶段 1/2 定稿的 15 列（原 `DailySettlement`，见 `DailySettlementV2.swift` 的
     /// 冻结版本）+ 阶段 3 Task 10 新增的 13 列年龄与微生命字段。新增列全部有默认值，
@@ -74,7 +74,7 @@ extension VitalsSchema.V3 {
         /// 当日微生命的步数分量（`AgeEngine.DailyMicrolives.stepsComponent`）。
         public var microlivesStepsComponent: Double = 0
         /// 当日微生命是否可评估（`AgeEngine.DailyMicrolives.isEvaluable`；TRAVEL 日为 `false`，数值仍照算）。
-        /// 目前只落库、没有读者：规格 6.6 的 28 天滚动均值还没有消费方（`rollingMean28` 已删），将来接线时按日窗用它剔除不可评估日。
+        /// 动作引擎按它剔除不可评估日（`ActionInputsBuilder` → `ActionDay.microlivesEvaluable`）。
         public var microlivesIsEvaluable: Bool = true
         /// 画面版位置阶梯（`AgeEngine.MicrolifeLadder`）的 JSON——SceneEngine 只拿它做插值，
         /// 不重新计算。编码：`.sortedKeys` 的 `JSONEncoder`（`SettlementCoordinator` 的共享编码器，无自定义

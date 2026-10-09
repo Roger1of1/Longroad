@@ -1,9 +1,10 @@
 // swift-tools-version: 6.2
-// 云端 Linux 自查用（tools/linux-check/run.sh 把它放进一个工作树的根目录，不改仓库的 Package.swift）：只含纯逻辑包与它们的测试。
+// 云端 Linux 自查用（tools/linux-check/run.sh 把它放进一个工作树的根目录，不改仓库的 Package.swift）：只含纯逻辑包、HealthKitSource
+//（配 os 替身）、Ingestion 的纯文件与回放实验室，及它们的测试。
 // 依赖 SwiftData / HealthKit / CryptoKit / Security / os 的包（Storage、AppCore、WhoopClient、InspectCore…）只能在 macOS 上编；
 // HealthKitSource 例外：HealthKit 之外只用 os 的 Logger，配 tools/linux-check/os-shim/ 的替身编（HealthKit 那几个文件在 Linux 上自然跳过）。
-// Ingestion 只收只 import 纯逻辑包的文件（清单求值时按 import 行挑），加上 run.sh 放进去的两个替身（`LinuxShim_*.swift`），
-// 够回放实验室（EngineReplayLab / CLI 与它的测试）编译。
+// Ingestion 只收只 import 纯逻辑包的文件（清单求值时按 import 行挑），够回放实验室（EngineReplayLab / CLI 与它的测试）编译——
+// 回放实验室要用的 Ingestion 符号都放在纯文件里（例如 `CycleModelResume`、`WhoopRequestBudget.recoveryRefetchLimit`）。
 import Foundation
 import PackageDescription
 

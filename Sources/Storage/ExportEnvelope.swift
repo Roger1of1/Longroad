@@ -24,7 +24,7 @@ public struct ExportEnvelope: Sendable, Codable, Equatable {
         }
     }
 
-    /// 与 `DailySettlement` 逐字段对应（15 个字段全带）。这是唯一的备份通道，
+    /// 与 `DailySettlement` 阶段 1/2 定稿的 15 个字段逐字段对应（阶段 3 起的 13 列年龄与微生命字段不进备份）。这是唯一的备份通道，
     /// `headline`/`advice` 是当时实际展示给用户的文本（重放未必逐字相同），
     /// `sourceUpdatedAt` 是检测 WHOOP 事后重算的依据，都不能丢。
     public struct Settlement: Sendable, Codable, Equatable {
