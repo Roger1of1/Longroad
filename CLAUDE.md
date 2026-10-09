@@ -6,7 +6,7 @@
 2. **[docs/architecture.md](docs/architecture.md)**：分层、数据流、确定性与版本规则、平台边界、扩展指南。
 3. **[CONTRIBUTING.md](CONTRIBUTING.md)**：提交格式、裁定与预注册、本地化、隐私、测试的坑、验证。
 4. 规格 [docs/specs/](docs/specs/2026-09-12-dual-wearable-health-app-design.md) 是唯一的真相来源；阶段 1–7 的计划都已做完（[docs/plans/](docs/plans/)），
-   是裁定与口径的记录。动 UI 前先读 UI 会话的决定（分支 `claude/ui-design-discussion`，D-UI-1…8）。
+   是裁定与口径的记录。动 UI 前先读 UI 会话的决定 [docs/specs/ui-design-decisions.md](docs/specs/ui-design-decisions.md)（D-UI-1…9）与实施交接 [docs/plans/2026-10-09-ui-notebook-handoff.md](docs/plans/2026-10-09-ui-notebook-handoff.md)（分支 `claude/ui-design-discussion`，合入前以该分支为准）。
 
 ## 交接纪律
 

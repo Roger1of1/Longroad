@@ -22,7 +22,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# 零件与图层名：与 docs/superpowers/specs/ui-animation-plan.md 第 4、6 节一致。
+# 零件与图层名：与 docs/plans/2026-10-08-ui-animation-plan.md 第 4、6 节一致。
 PARTS_TEST = [
     "head", "neck", "chest", "pelvis",
     "upperarm_near", "upperarm_far", "forearm_near", "forearm_far", "hand_near", "hand_far",

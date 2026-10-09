@@ -66,7 +66,7 @@
 - **Roger 的决定**：人物造型与画面按 Old Man's Journey 走，用画师自己的线条与柔和上色来画；技术上走「带细节的手绘零件 + 代码网格变形」（Child of Light 一路，凭记忆，待核实）。动作要比原作更顺（有评测说原作动画「不算流畅」）。
 - **理由**：保住 Roger 要的细节；用上画师现成的线条与上色功底；丝滑由代码的动作曲线、IK、弹簧次级运动与网格变形兜底，不需要另请人。
 - **画师要收的**：线条更轻、更断续，往铅笔感靠；上色往水彩湿边走；不画脸、戴帽子，动漫标志自然去掉。
-- **影响**：对画师的绘制规格与分步实施写进实施说明书 [ui-animation-plan.md](ui-animation-plan.md)。
+- **影响**：对画师的绘制规格与分步实施写进实施说明书 [ui-animation-plan.md](../plans/2026-10-08-ui-animation-plan.md)。
 
 ## D-UI-7 取消眼睛亮度 ε；Old Man's Journey 只作参照（2026-10-08）
 
@@ -109,7 +109,7 @@
 
 ## 附：美术路线调研（2026-10-07）
 
-五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](ui-art-pipeline-research.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。
+五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。
 
 ## 附：画面元素总表（2026-10-08）
 
@@ -117,4 +117,4 @@
 
 ## 附：全屏样稿与实施交接（2026-10-09）
 
-按 D-UI-9 延伸到其余各屏的英文样稿在 [ui-mocks/index.html](ui-mocks/index.html)（专注与感觉、首次引导、解锁 / 设置 / 方法页、深色与首页状态）；实施会话的交接说明与未决问题在 [ui-notebook-handoff.md](ui-notebook-handoff.md)。
+按 D-UI-9 延伸到其余各屏的英文样稿在 [ui-mocks/index.html](ui-mocks/index.html)（专注与感觉、首次引导、解锁 / 设置 / 方法页、深色与首页状态）；实施会话的交接说明与未决问题在 [ui-notebook-handoff.md](../plans/2026-10-09-ui-notebook-handoff.md)。

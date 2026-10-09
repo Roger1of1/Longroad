@@ -1,6 +1,6 @@
 # 人物动画实施说明书（从火柴人到顶尖版）
 
-> 2026-10-08，分支 `claude/ui-design-discussion`。依据 D-UI-1～D-UI-7（[ui-design-decisions.md](ui-design-decisions.md)）与规格 10.2、10.4–10.8。
+> 2026-10-08，分支 `claude/ui-design-discussion`。依据 D-UI-1～D-UI-7（[ui-design-decisions.md](../specs/ui-design-decisions.md)）与规格 10.2、10.4–10.8。
 > 读法：第 0 节是「已备好的与只剩人做的」；第 1 节是总纲；第 2 节是 Roger 每天照着做的步骤；第 3–6 节是细节（骨架、零件、技术、给画师的规格），按需查。
 > 名字沿用规格与代码（12 关节、κ / σ / ρ、精神头四档、五套骨架、`SceneParameters`）；新加的一律标「新增」。
 
@@ -354,8 +354,8 @@ SceneParameters ──► RigCore（新增，纯 Swift，无 UIKit / Metal 依�
 
 ```
 你是 Longroad 的实施代理。先读 CLAUDE.md、docs/progress.md，再读：
-- docs/superpowers/specs/ui-design-decisions.md（D-UI-1～D-UI-7）
-- docs/superpowers/specs/ui-animation-plan.md（本次的依据，重点第 3、4、5 节）
+- docs/specs/ui-design-decisions.md（D-UI-1～D-UI-7）
+- docs/plans/2026-10-08-ui-animation-plan.md（本次的依据，重点第 3、4、5 节）
 - tools/motion-lab/index.html（第 0 步已通过的动作：步态、IK、κ 分配、弹簧、链条的参考实现，数值以它为准）
 - build/rig-assets/manifest.json 与 parts/（画师零件，由 tools/rig-assets/import_psd.py 生成；没有就先问 Roger 要 PSD）
 
