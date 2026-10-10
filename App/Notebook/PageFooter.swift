@@ -1,0 +1,77 @@
+import SwiftUI
+
+/// 页脚（样稿 first-launch 的 `.foot`：「小字、一个长链接，然后是每页同一个位置的动作行」）：贴在页面底边，内容从正文列起竖排、隔 6
+///（左 72、右 16、上 8、下 12 + 安全区）。垫一条这一页的素纸（纸色 + 页边线，不印方格：页脚浮在滚动的内容之上，方格对不齐），
+/// 免得滚动的字从按钮后面透过来。
+///
+/// 用法：`.safeAreaInset(edge: .bottom) { PageFooter { … } }`，页面滚动时页脚不动。弹层里用 `DetailSheetFooter`（多一条横线）。
+/// 字与按钮都由调用方放；并排的按钮放进 `ViewThatFits`（一行放不下就竖排）。
+struct PageFooter<Content: View>: View {
+    let surface: NotebookSurface
+    let content: Content
+
+    init(surface: NotebookSurface = .page, @ViewBuilder content: () -> Content) {
+        self.surface = surface
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+        .padding(.leading, NotebookMetrics.textLeading)
+        .padding(.trailing, NotebookMetrics.trailingGutter)
+        .padding(.bottom, 12)
+        .background {
+            NotebookPaper(surface, pattern: .plain)
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+}
+
+#if DEBUG
+/// 预览：引导一页的页脚（小字 + 主按钮与次按钮）；浅色与深色各一份。
+private struct PageFooterPreview: View {
+    var body: some View {
+        ScrollView {
+            Text(verbatim: "Longroad needs a few weeks to learn your normal. Until then, the figure is an unfinished sketch.")
+                .notebookText(.lead)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, NotebookMetrics.textLeading)
+                .padding(.trailing, 24)
+                .padding(.top, 24)
+        }
+        .safeAreaInset(edge: .bottom) {
+            PageFooter {
+                Text(verbatim: "You can switch to WHOOP later in Settings.")
+                    .notebookText(.fine)
+                    .fixedSize(horizontal: false, vertical: true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) { buttons }
+                    VStack(alignment: .leading, spacing: 4) { buttons }
+                }
+            }
+        }
+        .notebookPage()
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        Button {} label: { Text(verbatim: "Continue") }
+            .buttonStyle(.notebookPrimary)
+        Button {} label: { Text(verbatim: "Not now") }
+            .buttonStyle(.notebookSecondary)
+    }
+}
+
+#Preview("Page footer, light") {
+    PageFooterPreview()
+}
+
+#Preview("Page footer, dark") {
+    PageFooterPreview()
+        .preferredColorScheme(.dark)
+}
+#endif

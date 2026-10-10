@@ -1,0 +1,307 @@
+import SwiftUI
+
+/// 弹层与索引卡的关闭按钮：动作与标识（读屏标签缺省是 `common.close`；落点卡片给「Close without answering」）。
+/// 动作与现有视图的回调同一种写法（`() -> Void`，原样交给 `Button(action:)`，同 `SettingsButton`、`LockedOverlay`）。
+struct NotebookCloseAction {
+    let identifier: String
+    /// `nil` 时读屏读 `common.close`（「Close」）。
+    let spokenLabel: Text?
+    let action: () -> Void
+
+    init(identifier: String, spokenLabel: Text? = nil, action: @escaping () -> Void) {
+        self.identifier = identifier
+        self.spokenLabel = spokenLabel
+        self.action = action
+    }
+}
+
+/// 弹层与索引卡共用的关闭键：44 pt 的图标按钮、22 pt 的 `close` 记号。
+struct NotebookCloseButton: View {
+    let close: NotebookCloseAction
+
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.smallIcon
+
+    var body: some View {
+        Button(action: close.action) {
+            MarkImage(.close)
+                .frame(width: iconSize, height: iconSize)
+        }
+        .buttonStyle(.notebookIcon)
+        .accessibilityLabel(close.spokenLabel ?? Text("common.close"))
+        .accessibilityIdentifier(close.identifier)
+    }
+}
+
+/// 详情页与其他弹层的框（样稿 `.sheet`、`.sheet-top`、`.sheet-body`、`.sheet-foot`）：新的一页纸（`sheet`，夜里亮一档）、方格、
+/// .5 的双页边线；顶上一行是抓手、页边图标、小型大写的标签 + 时刻、关闭按钮；下面是可滚动的正文（标题在最前），可选一个页脚放按钮。
+///
+/// - 用在系统弹层里：调用方 `.sheet { DetailSheetFrame(…) { … }.presentationDetents([.large]) }`（结束弹层用半高）。框自己挂
+///   `.presentationBackground`（纸）、`.presentationCornerRadius(26)` 并藏起系统的抓手，画自己的铅笔抓手（`grabber`，ink-3 .75）。
+///   压暗用系统弹层自己的（`--scrim` 令牌只给自己画的覆盖层）；纸是不透明的，「降低透明度」下也一样。
+/// - 关闭按钮可选：给了 `close` 才有（结束弹层没有关闭键，只有 Skip）；标识由调用方给（`detail.close`）。
+///   整个框的标识也由调用方给（`identifier`，例如 `detail.sheet`）：框是一个容器元素，里面的东西照常可被找到。
+/// - 正文的左边对齐正文列（72），右边留 22，底下留 72（样稿 `padding:2px 22px 72px 72px`）。样稿底部 64 pt 的渐隐不做：
+///   渐隐会让滚到底边的字对比度不够（无障碍审计）。
+struct DetailSheetFrame<Content: View, Footer: View>: View {
+    let mark: NotebookMark?
+    let label: Text
+    let stamp: Text?
+    let title: Text?
+    let close: NotebookCloseAction?
+    let identifier: String?
+    let content: Content
+    let footer: Footer
+
+    init(
+        mark: NotebookMark? = nil,
+        label: Text,
+        stamp: Text? = nil,
+        title: Text? = nil,
+        close: NotebookCloseAction? = nil,
+        identifier: String? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.mark = mark
+        self.label = label
+        self.stamp = stamp
+        self.title = title
+        self.close = close
+        self.identifier = identifier
+        self.content = content()
+        self.footer = footer()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            DetailSheetHeader(mark: mark, label: label, stamp: stamp, close: close)
+            ScrollView {
+                sheetBody
+            }
+            .scrollIndicators(.hidden)
+            footer
+        }
+        // 纸只垫一层（弹层的背景）：再垫一层 `.background` 会把方格叠成两层、颜色加深。
+        .presentationBackground {
+            NotebookPaper(.sheet)
+        }
+        .presentationCornerRadius(NotebookMetrics.sheetCornerRadius)
+        .presentationDragIndicator(.hidden)
+        .modifier(NotebookContainerIdentifier(identifier: identifier))
+    }
+
+    private var sheetBody: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let title {
+                title
+                    .notebookText(.pageTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 12)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 2)
+        .padding(.leading, NotebookMetrics.textLeading)
+        .padding(.trailing, 22)
+        .padding(.bottom, 72)
+    }
+}
+
+extension DetailSheetFrame where Footer == EmptyView {
+    /// 没有页脚的弹层（详情页）。
+    init(
+        mark: NotebookMark? = nil,
+        label: Text,
+        stamp: Text? = nil,
+        title: Text? = nil,
+        close: NotebookCloseAction? = nil,
+        identifier: String? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(mark: mark, label: label, stamp: stamp, title: title, close: close, identifier: identifier, content: content) {
+            EmptyView()
+        }
+    }
+}
+
+/// 弹层顶上一行（样稿 `.sheet-top`：高 62，列 60 | 1fr | 54，底边对齐，下留 6；抓手 40 × 6 居中在顶上 8）。
+private struct DetailSheetHeader: View {
+    let mark: NotebookMark?
+    let label: Text
+    let stamp: Text?
+    let close: NotebookCloseAction?
+
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            marginIcon
+            eyebrow
+            closeButton
+        }
+        .frame(minHeight: 56, alignment: .bottom)
+        .padding(.bottom, 6)
+        .overlay(alignment: .top) {
+            MarkImage(.grabber)
+                .frame(width: 40, height: 6)
+                .foregroundStyle(NotebookColor.ink3.color.opacity(0.75))
+                .padding(.top, 8)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// 页边图标；没有图标时照样空出 60 pt 的页边栏（见 `MarginRow`）。
+    private var marginIcon: some View {
+        ZStack(alignment: .bottom) {
+            Color.clear
+                .frame(width: NotebookMetrics.marginColumn, height: 0)
+            if let mark {
+                MarkImage(mark)
+                    .frame(width: iconSize, height: iconSize)
+                    .foregroundStyle(NotebookColor.ink.color)
+            }
+        }
+        .padding(.bottom, 9)
+    }
+
+    /// 标签与时刻（样稿 `.eb`：小型大写 + Reddit Mono，隔 9，下留 13）。
+    private var eyebrow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            label
+                .notebookText(.sectionCaption)
+            if let stamp {
+                stamp
+                    .notebookText(.stamp)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, 13)
+        .padding(.bottom, 13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var closeButton: some View {
+        if let close {
+            NotebookCloseButton(close: close)
+                .frame(width: 54, alignment: .leading)
+        } else {
+            Color.clear
+                .frame(width: 54, height: NotebookMetrics.minimumHitTarget)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// 容器的标识：有就把它挂成一个容器元素（里面的元素照常可被找到），没有就不挂。
+struct NotebookContainerIdentifier: ViewModifier {
+    let identifier: String?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let identifier {
+            content
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(identifier)
+        } else {
+            content
+        }
+    }
+}
+
+/// 弹层的页脚（样稿 `.sheet-foot`）：上面一条印刷横线、纸色的底，内容从正文列起排（左 72、右 16、上 10、下 16 + 安全区），
+/// 竖着排、隔 4。并排的按钮由调用方放进 `ViewThatFits`（一行放不下就竖排，字大时不挤、不截断）。
+struct DetailSheetFooter<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 10)
+        .padding(.leading, NotebookMetrics.textLeading)
+        .padding(.trailing, NotebookMetrics.trailingGutter)
+        .padding(.bottom, 16)
+        .background {
+            NotebookColor.sheet.color
+                .ignoresSafeArea(edges: .bottom)
+        }
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(NotebookColor.rule.color)
+                .frame(height: NotebookMetrics.hairline)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+#if DEBUG
+/// 预览：一个详情页（关闭键、标题、大读数与置信、一段说明、来源行）与一个带页脚的弹层；浅色与深色各一份。
+private struct DetailSheetFramePreview: View {
+    let showsFooter: Bool
+
+    var body: some View {
+        Color.clear
+            .sheet(isPresented: .constant(true)) {
+                sheet
+                    .presentationDetents(showsFooter ? [.medium] : [.large])
+            }
+    }
+
+    @ViewBuilder
+    private var sheet: some View {
+        if showsFooter {
+            DetailSheetFrame(mark: .focus, label: Text(verbatim: "Focus ended"), stamp: Text(verbatim: "10:02 – 11:47 AM"),
+                             title: Text(verbatim: "Sat 95 min, HR a bit high, fast drop after walks")) {
+                Text(verbatim: "What this session cost your body. It isn’t a score.")
+                    .notebookText(.lead)
+            } footer: {
+                DetailSheetFooter {
+                    Button {} label: { Text(verbatim: "Skip") }
+                        .buttonStyle(.notebookLink(.regular))
+                }
+            }
+        } else {
+            DetailSheetFrame(
+                mark: .slope, label: Text(verbatim: "Slope"), stamp: Text(verbatim: "since Fri, Oct 3"),
+                title: Text(verbatim: "Gentle slope · Steady"),
+                close: NotebookCloseAction(identifier: "preview.close", action: {}), identifier: "preview.sheet"
+            ) {
+                ConfidenceMarks(marks: 3, words: Text(verbatim: "High confidence"))
+                    .padding(.bottom, 16)
+                Text(verbatim: "We compare your last 7 nights of HRV with your own past 4 weeks.")
+                    .notebookText(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                SourceTagLine(Text(verbatim: "Data by WHOOP"))
+                    .padding(.top, 16)
+            }
+        }
+    }
+}
+
+#Preview("Detail sheet, light") {
+    DetailSheetFramePreview(showsFooter: false)
+}
+
+#Preview("Detail sheet, dark") {
+    DetailSheetFramePreview(showsFooter: false)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Sheet with footer, light") {
+    DetailSheetFramePreview(showsFooter: true)
+}
+
+#Preview("Sheet with footer, dark") {
+    DetailSheetFramePreview(showsFooter: true)
+        .preferredColorScheme(.dark)
+}
+#endif
