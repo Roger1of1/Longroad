@@ -1,0 +1,518 @@
+import AppPresentation
+import Foundation
+import Insights
+import SceneEngine
+import SwiftUI
+import VitalsCore
+
+// 四个详情页的图（样稿 field-notebook 的 `slopeChart`、`weatherChart`、`bodyChart`、`roadChart`）。数据换成比例点在这里，
+// 坐标换算是纯函数 `ChartScale`（AppPresentation，云端测）；画法在 `ChartKit`。图本身读屏不读（`accessibilityHidden` 的标签与形状），
+// 整幅图给一句不带数的说明——数在图上面的大读数与事实行里。
+
+// MARK: - 坡度：最近 28 夜
+
+/// 坡度的 28 夜图：逐夜的平常范围（斜线带）、每夜的点（离群或不进基线的画空心）、7 夜均值的线与末端的钢笔点和数、横格与日子、
+/// 一句铅笔注（在平常范围里 / 之下 / 之上）。
+struct NightsChart: View {
+    let nights: [SlopeReadout.ChartNight]
+    let note: LocalizedStringKey?
+
+    @Environment(\.calendar) private var calendar
+
+    private static let insets = ChartInsets(leading: 28, trailing: 34, top: 16, bottom: 24)
+
+    var body: some View {
+        if let domain {
+            plot(domain: domain)
+                .frame(height: 172)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("detail.slope.chart.a11y \(nights.count)"))
+        }
+    }
+
+    private var domain: ClosedRange<Double>? {
+        var values: [Double] = []
+        for night in nights {
+            values += [night.milliseconds, night.rolling7, night.usualRange?.lowerBound, night.usualRange?.upperBound].compactMap { $0 }
+        }
+        return ChartScale.paddedDomain(values, padding: 0.1, minimumSpan: 10)
+    }
+
+    private func x(_ index: Int) -> Double {
+        nights.count > 1 ? Double(index) / Double(nights.count - 1) : 0.5
+    }
+
+    private func plot(domain: ClosedRange<Double>) -> some View {
+        let scale = ChartScale.Linear(domain: domain, range: 0...1, flipped: true)
+        let ticks: [Double] = ChartScale.ticks(in: domain, count: 2)
+        let banded = nights.indices.filter { nights[$0].usualRange != nil }
+        let upper: [ChartPoint] = banded.compactMap { index in
+            nights[index].usualRange.map { ChartPoint(x: x(index), y: scale.position(of: $0.upperBound)) }
+        }
+        let lower: [ChartPoint] = banded.compactMap { index in
+            nights[index].usualRange.map { ChartPoint(x: x(index), y: scale.position(of: $0.lowerBound)) }
+        }
+        let dots: [ChartPoint] = nights.indices.compactMap { index in
+            guard !nights[index].isFlagged else { return nil }
+            return nights[index].milliseconds.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
+        }
+        let flagged: [ChartPoint] = nights.indices.compactMap { index in
+            guard nights[index].isFlagged else { return nil }
+            return nights[index].milliseconds.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
+        }
+        let line: [ChartPoint] = nights.indices.compactMap { index in
+            nights[index].rolling7.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
+        }
+        return ZStack {
+            HatchedBand(shape: ChartBand(upper: upper, lower: lower, insets: Self.insets))
+            ChartGrid(ticks: ticks.map { scale.position(of: $0) }, insets: Self.insets)
+            ChartDots(points: dots, radius: 2, insets: Self.insets)
+                .fill(NotebookColor.ink2.color)
+            ChartDots(points: flagged, radius: 2, insets: Self.insets)
+                .stroke(NotebookColor.ink3.color, lineWidth: 1)
+            ChartLine(points: line, insets: Self.insets)
+                .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            ChartEndDot(point: line.last, insets: Self.insets)
+            ChartLabels(labels: tickLabels(ticks, scale: scale) + dayLabels, insets: Self.insets, style: .stamp)
+            ChartLabels(labels: endLabel(line.last), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
+            if let note {
+                Text(note)
+                    .notebookText(.chartNote)
+                    .rotationEffect(.degrees(-3))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(.trailing, Self.insets.trailing + 6)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func tickLabels(_ ticks: [Double], scale: ChartScale.Linear) -> [ChartLabel] {
+        ticks.map { tick in
+            ChartLabel(text: Text(Int(tick.rounded()), format: .number), at: ChartPoint(x: 0, y: scale.position(of: tick)),
+                       anchor: .trailing, dx: -7)
+        }
+    }
+
+    /// 横轴：第一夜、中间一夜、最后一夜的日子。
+    private var dayLabels: [ChartLabel] {
+        guard !nights.isEmpty else { return [] }
+        let picks: [(Int, Alignment)] = [(0, .topLeading), (nights.count / 2, .top), (nights.count - 1, .topTrailing)]
+        return picks.compactMap { index, anchor in
+            nights[index].day.startDate(in: calendar).map { date in
+                ChartLabel(text: ReadoutText.shortDay(date), at: ChartPoint(x: x(index), y: 1), anchor: anchor, dy: 8)
+            }
+        }
+    }
+
+    private func endLabel(_ point: ChartPoint?) -> [ChartLabel] {
+        guard let point, let value = nights.last(where: { $0.rolling7 != nil })?.rolling7 else { return [] }
+        return [ChartLabel(text: Text(Int(value.rounded()), format: .number), at: point, anchor: .leading, dx: 9)]
+    }
+}
+
+/// 横格线（比例 y）与底边的轴线。
+struct ChartGrid: View {
+    let ticks: [Double]
+    let insets: ChartInsets
+
+    var body: some View {
+        ZStack {
+            ForEach(ticks.indices, id: \.self) { index in
+                ChartHLine(y: ticks[index], insets: insets)
+                    .stroke(NotebookColor.grid.color, lineWidth: 1)
+            }
+            ChartHLine(y: 1, insets: insets)
+                .stroke(NotebookColor.rule.color, lineWidth: 1)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 线末端的钢笔点（纸色描边）。
+struct ChartEndDot: View {
+    let point: ChartPoint?
+    let insets: ChartInsets
+
+    var body: some View {
+        if let point {
+            ZStack {
+                ChartDots(points: [point], radius: 4.5, insets: insets)
+                    .fill(NotebookColor.pen.color)
+                ChartDots(points: [point], radius: 4.5, insets: insets)
+                    .stroke(NotebookColor.sheet.color, lineWidth: 1.5)
+            }
+        }
+    }
+}
+
+// MARK: - 天气：今天剩下的时段
+
+/// 天气的时段条：从此刻到右端，每段一种天气的色块（字印在块里，块太窄就不印）、此刻的竖线与「Now」、下一次换天气的钢笔竖线与时刻、
+/// 两端的时刻。
+struct ForecastChart: View {
+    let readout: WeatherReadout
+    let now: Date
+
+    private static let insets = ChartInsets(leading: 1, trailing: 1, top: 30, bottom: 38)
+
+    var body: some View {
+        let segments: [StripSegment] = StripSegment.make(readout, now: now)
+        GeometryReader { geometry in
+            let plotWidth: CGFloat = Self.insets.plot(in: CGRect(origin: .zero, size: geometry.size)).width
+            ZStack {
+                ForEach(segments.indices, id: \.self) { index in
+                    ChartBlock(x0: segments[index].lower, x1: segments[index].upper, y0: 0, y1: 1, insets: Self.insets)
+                        .fill(WeatherWash.color(segments[index].weather))
+                }
+                ChartVLine(x: 0, top: -8 / 28, bottom: 1 + 6 / 28, insets: Self.insets)
+                    .stroke(NotebookColor.ink.color, lineWidth: 1.5)
+                if let mark = transition {
+                    ChartVLine(x: mark, top: -8 / 28, bottom: 1 + 6 / 28, insets: Self.insets)
+                        .stroke(NotebookColor.pen.color, lineWidth: 1.2)
+                }
+                ChartLabels(labels: segmentLabels(segments, plotWidth: plotWidth), insets: Self.insets, style: .sectionCaption,
+                            color: NotebookColor.ink)
+                ChartLabels(labels: edgeLabels, insets: Self.insets, style: .stamp)
+                ChartLabels(labels: markLabels, insets: Self.insets, style: .stamp, color: NotebookColor.pen)
+            }
+        }
+        .frame(height: 96)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("detail.weather.chart.a11y"))
+    }
+
+    /// 下一次换天气在色条里的比例位置（在色条里才画）。
+    private var transition: Double? {
+        guard let next = readout.next.first?.start else { return nil }
+        let total: Double = readout.stripEnd.timeIntervalSince(now)
+        guard total > 0 else { return nil }
+        let fraction: Double = next.timeIntervalSince(now) / total
+        return fraction > 0 && fraction < 1 ? fraction : nil
+    }
+
+    private func segmentLabels(_ segments: [StripSegment], plotWidth: CGFloat) -> [ChartLabel] {
+        segments.compactMap { segment in
+            guard CGFloat(segment.upper - segment.lower) * plotWidth >= 64 else { return nil }
+            return ChartLabel(text: Text(ReadoutText.weatherWord(segment.weather)), at: ChartPoint(x: segment.lower, y: 0.5),
+                              anchor: .leading, dx: 8)
+        }
+    }
+
+    /// 「Now」在此刻竖线的上头，两端的时刻在底下。
+    private var edgeLabels: [ChartLabel] {
+        [
+            ChartLabel(text: Text("detail.chart.now"), at: ChartPoint(x: 0, y: 0), anchor: .bottomLeading, dx: 5, dy: -10),
+            ChartLabel(text: ReadoutText.time(now), at: ChartPoint(x: 0, y: 1), anchor: .topLeading, dy: 22),
+            ChartLabel(text: ReadoutText.time(readout.stripEnd), at: ChartPoint(x: 1, y: 1), anchor: .topTrailing, dy: 22),
+        ]
+    }
+
+    /// 下一次换天气的时刻，印在钢笔竖线上头。
+    private var markLabels: [ChartLabel] {
+        guard let mark = transition, let next = readout.next.first?.start else { return [] }
+        return [ChartLabel(text: ReadoutText.time(next), at: ChartPoint(x: mark, y: 0), anchor: .bottom, dy: -10)]
+    }
+}
+
+// MARK: - 身体年龄：最近 12 周
+
+/// 身体年龄的一周一个点（周更的 Δ 加上实际年龄画成岁；不知道生日时画 Δ、参照是 0）。
+struct AgeWeek: Equatable {
+    let day: LocalDay
+    let value: Double
+    let interval: ClosedRange<Double>?
+
+    /// 序列 → 周（只取有值的；区间同样平移）。
+    static func weeks(_ series: MetricSeries?, actualAge: Int?) -> [AgeWeek] {
+        let base: Double = Double(actualAge ?? 0)
+        return (series?.points ?? []).compactMap { point in
+            point.value.map { delta in
+                AgeWeek(day: point.day, value: base + delta,
+                        interval: point.uncertainty.map { (base + $0.lowerBound)...(base + $0.upperBound) })
+            }
+        }
+    }
+}
+
+/// 身体年龄的 12 周图：可能的区间（斜线带）、周更的线与末端的钢笔点和数、实际年龄的参照虚线（「Your age」）、横格与日子。
+struct WeeklyAgeChart: View {
+    let weeks: [AgeWeek]
+    let reference: Double
+
+    @Environment(\.calendar) private var calendar
+
+    private static let insets = ChartInsets(leading: 28, trailing: 34, top: 14, bottom: 24)
+
+    var body: some View {
+        if let domain {
+            plot(domain: domain)
+                .frame(height: 150)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("detail.bodyAge.chart.a11y \(weeks.count)"))
+        }
+    }
+
+    private var domain: ClosedRange<Double>? {
+        var values: [Double] = [reference]
+        for week in weeks {
+            values += [week.value, week.interval?.lowerBound, week.interval?.upperBound].compactMap { $0 }
+        }
+        return ChartScale.paddedDomain(values, padding: 0.1, minimumSpan: 6)
+    }
+
+    private func x(_ index: Int) -> Double {
+        weeks.count > 1 ? Double(index) / Double(weeks.count - 1) : 0.5
+    }
+
+    private func plot(domain: ClosedRange<Double>) -> some View {
+        let scale = ChartScale.Linear(domain: domain, range: 0...1, flipped: true)
+        let banded = weeks.indices.filter { weeks[$0].interval != nil }
+        let upper: [ChartPoint] = banded.compactMap { index in
+            weeks[index].interval.map { ChartPoint(x: x(index), y: scale.position(of: $0.upperBound)) }
+        }
+        let lower: [ChartPoint] = banded.compactMap { index in
+            weeks[index].interval.map { ChartPoint(x: x(index), y: scale.position(of: $0.lowerBound)) }
+        }
+        let line: [ChartPoint] = weeks.indices.map { ChartPoint(x: x($0), y: scale.position(of: weeks[$0].value)) }
+        let referenceY: Double = scale.position(of: reference)
+        return ZStack {
+            HatchedBand(shape: ChartBand(upper: upper, lower: lower, insets: Self.insets))
+            ChartGrid(ticks: [], insets: Self.insets)
+            ChartHLine(y: referenceY, insets: Self.insets)
+                .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            ChartLine(points: line, insets: Self.insets)
+                .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            ChartEndDot(point: line.last, insets: Self.insets)
+            ChartLabels(labels: referenceLabels(referenceY) + dayLabels, insets: Self.insets, style: .stamp)
+            ChartLabels(labels: endLabel(line.last), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
+        }
+    }
+
+    private func referenceLabels(_ y: Double) -> [ChartLabel] {
+        [
+            ChartLabel(text: Text(Int(reference.rounded()), format: .number), at: ChartPoint(x: 0, y: y), anchor: .trailing, dx: -7),
+            ChartLabel(text: Text("detail.bodyAge.chart.yourAge"), at: ChartPoint(x: 1, y: y), anchor: .bottomTrailing, dy: -4),
+        ]
+    }
+
+    private var dayLabels: [ChartLabel] {
+        guard !weeks.isEmpty else { return [] }
+        let picks: [(Int, Alignment)] = [(0, .topLeading), (weeks.count / 2, .top), (weeks.count - 1, .topTrailing)]
+        return picks.compactMap { index, anchor in
+            weeks[index].day.startDate(in: calendar).map { date in
+                ChartLabel(text: ReadoutText.shortDay(date), at: ChartPoint(x: x(index), y: 1), anchor: anchor, dy: 8)
+            }
+        }
+    }
+
+    private func endLabel(_ point: ChartPoint?) -> [ChartLabel] {
+        guard let point, let value = weeks.last?.value else { return [] }
+        return [ChartLabel(text: Text(Int(value.rounded()), format: .number), at: point, anchor: .leading, dx: 9)]
+    }
+}
+
+/// 校准中（D-UI-10 第 4 条）：还没有年龄线——一个虚线框写「No age line yet」；有早期估计时右端画它的点与区间（竖着的一段）和
+/// 实际年龄的参照虚线。虚线 = 还没有（样稿 `.chart-wait`）。
+struct EarlyAgeChart: View {
+    let point: Double?
+    let range: ClosedRange<Double>?
+    let reference: Double?
+
+    private static let insets = ChartInsets(leading: 28, trailing: 34, top: 14, bottom: 14)
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 2)
+                .strokeBorder(NotebookColor.dashline.color, style: StrokeStyle(lineWidth: NotebookMetrics.hairline, dash: [3, 3]))
+            if let point, let domain {
+                estimate(point: point, domain: domain)
+            }
+            Text("detail.bodyAge.chart.none")
+                .notebookText(.sectionCaption)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(NotebookColor.sheet.color)
+        }
+        .frame(height: 110)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var domain: ClosedRange<Double>? {
+        let values: [Double] = [point, range?.lowerBound, range?.upperBound, reference].compactMap { $0 }
+        return ChartScale.paddedDomain(values, padding: 0.15, minimumSpan: 6)
+    }
+
+    private func estimate(point: Double, domain: ClosedRange<Double>) -> some View {
+        let scale = ChartScale.Linear(domain: domain, range: 0...1, flipped: true)
+        let x: Double = 0.92
+        let rangeTop: Double = scale.position(of: range?.upperBound ?? point)
+        let rangeBottom: Double = scale.position(of: range?.lowerBound ?? point)
+        return ZStack {
+            if let reference {
+                ChartHLine(y: scale.position(of: reference), insets: Self.insets)
+                    .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            }
+            ChartBlock(x0: x - 0.02, x1: x + 0.02, y0: rangeTop, y1: rangeBottom, insets: Self.insets)
+                .fill(NotebookColor.markBand.color)
+            ChartEndDot(point: ChartPoint(x: x, y: scale.position(of: point)), insets: Self.insets)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - 今天的路：今天的步数
+
+/// 今天的步数：从今晨起累计的面积与线、按此刻步速推到习惯入睡的虚线、此刻的钢笔点与数、虚线末端的空心点与「~9,100」、
+/// 步数横格（5k、10k）与几个时刻。
+struct StepsChart: View {
+    let actual: [StepsCurve.Point]
+    let projection: [StepsCurve.Point]?
+    let stepCap: Double
+
+    private static let insets = ChartInsets(leading: 34, trailing: 50, top: 18, bottom: 24)
+
+    var body: some View {
+        if let first = actual.first, let last = actual.last {
+            plot(start: first.at, now: last)
+                .frame(height: 160)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("detail.road.chart.a11y"))
+        }
+    }
+
+    private func plot(start: Date, now: StepsCurve.Point) -> some View {
+        let end: Date = max(projection?.last?.at ?? now.at, start.addingTimeInterval(3_600))
+        let xScale = ChartScale.Linear(domain: start.timeIntervalSinceReferenceDate...end.timeIntervalSinceReferenceDate, range: 0...1)
+        let top: Double = max(stepCap, projection?.last?.steps ?? 0, now.steps) * 1.05
+        let yScale = ChartScale.Linear(domain: 0...top, range: 0...1, flipped: true)
+        let map: (StepsCurve.Point) -> ChartPoint = { point in
+            ChartPoint(x: xScale.position(of: point.at.timeIntervalSinceReferenceDate), y: yScale.position(of: point.steps))
+        }
+        let actualPoints: [ChartPoint] = actual.map(map)
+        let projected: [ChartPoint] = (projection ?? []).map(map)
+        let ticks: [Double] = ChartScale.ticks(in: 0...top, count: 2)
+        return ZStack {
+            ChartArea(points: actualPoints, insets: Self.insets)
+                .fill(NotebookColor.penWash.color)
+            ChartGrid(ticks: ticks.map { yScale.position(of: $0) }, insets: Self.insets)
+            ChartLine(points: projected, insets: Self.insets, smooth: false)
+                .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            ChartLine(points: actualPoints, insets: Self.insets, smooth: false)
+                .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            ChartEndDot(point: actualPoints.last, insets: Self.insets)
+            if let projectedEnd = projected.last {
+                ChartDots(points: [projectedEnd], radius: 3, insets: Self.insets)
+                    .fill(NotebookColor.sheet.color)
+                ChartDots(points: [projectedEnd], radius: 3, insets: Self.insets)
+                    .stroke(NotebookColor.pen.color, lineWidth: 1.5)
+            }
+            ChartLabels(labels: tickLabels(ticks, scale: yScale) + timeLabels(start: start, now: now.at, end: end, xScale: xScale),
+                        insets: Self.insets, style: .stamp)
+            ChartLabels(labels: valueLabels(actualPoints.last, projectedEnd: projected.last), insets: Self.insets, style: .factValue,
+                        color: NotebookColor.pen)
+        }
+    }
+
+    private func tickLabels(_ ticks: [Double], scale: ChartScale.Linear) -> [ChartLabel] {
+        ticks.map { tick in
+            ChartLabel(text: Text(Int(tick.rounded()), format: .number.notation(.compactName)),
+                       at: ChartPoint(x: 0, y: scale.position(of: tick)), anchor: .trailing, dx: -7)
+        }
+    }
+
+    private func timeLabels(start: Date, now: Date, end: Date, xScale: ChartScale.Linear) -> [ChartLabel] {
+        var labels: [ChartLabel] = [ChartLabel(text: ReadoutText.time(start), at: ChartPoint(x: 0, y: 1), anchor: .topLeading, dy: 8)]
+        let nowX: Double = xScale.position(of: now.timeIntervalSinceReferenceDate)
+        if nowX > 0.2 && nowX < 0.8 {
+            labels.append(ChartLabel(text: ReadoutText.time(now), at: ChartPoint(x: nowX, y: 1), anchor: .top, dy: 8))
+        }
+        if projection != nil || nowX >= 0.8 {
+            labels.append(ChartLabel(text: ReadoutText.time(end), at: ChartPoint(x: 1, y: 1), anchor: .topTrailing, dy: 8))
+        }
+        return labels
+    }
+
+    private func valueLabels(_ nowPoint: ChartPoint?, projectedEnd: ChartPoint?) -> [ChartLabel] {
+        var labels: [ChartLabel] = []
+        if let nowPoint, let steps = actual.last?.steps {
+            labels.append(ChartLabel(text: Text(Int(steps.rounded()), format: .number), at: nowPoint,
+                                     anchor: nowPoint.x < 0.2 ? .bottomLeading : .bottomTrailing, dx: nowPoint.x < 0.2 ? 8 : -8, dy: -6))
+        }
+        if let projectedEnd, let steps = projection?.last?.steps {
+            labels.append(ChartLabel(text: Text("detail.road.about \(Text(Int(steps.rounded()), format: .number))"), at: projectedEnd, anchor: .leading, dx: 7))
+        }
+        return labels
+    }
+}
+
+// MARK: - 预报记分卡
+
+/// 记分卡的横条（样稿 `.bars`）：这份预报的命中率与两个基线（总说「cloudy」、照搬上一段），每行一个词、一条墨条、一个百分数。
+struct AccuracyBars: View {
+    struct Row {
+        let label: Text
+        let rate: Double
+        let isForecast: Bool
+    }
+
+    let rows: [Row]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(rows.indices, id: \.self) { index in
+                AccuracyBarRow(row: rows[index])
+            }
+        }
+    }
+}
+
+private struct AccuracyBarRow: View {
+    let row: AccuracyBars.Row
+
+    @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 112
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 10) {
+                label
+                    .frame(width: labelWidth, alignment: .leading)
+                bar
+                percent
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                label
+                HStack(spacing: 10) {
+                    bar
+                    percent
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var label: some View {
+        row.label
+            .notebookText(.fine, color: row.isForecast ? NotebookColor.ink : NotebookColor.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var bar: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Rectangle()
+                    .fill(NotebookColor.grid.color)
+                Rectangle()
+                    .fill(row.isForecast ? NotebookColor.ink.color : NotebookColor.ink3.color)
+                    .frame(width: geometry.size.width * CGFloat(min(max(row.rate, 0), 1)))
+            }
+        }
+        .frame(height: 6)
+        .accessibilityHidden(true)
+    }
+
+    private var percent: some View {
+        Text(row.rate, format: .percent.precision(.fractionLength(0)))
+            .notebookText(.factValue)
+            .fixedSize()
+    }
+}

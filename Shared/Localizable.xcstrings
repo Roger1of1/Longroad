@@ -486,20 +486,2648 @@
         }
       }
     },
-    "focus.end" : {
-      "comment" : "Button on the focus panel that ends the current session.",
+    "detail.bodyAge.calibrating.lead" : {
+      "comment" : "Lead on the Body age page while calibrating.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "End"
+            "value" : "Body age needs enough data from a few slow-moving signals first. The checks below show what it's waiting for."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "结束"
+            "value" : "身体年龄要先攒够几项慢变信号的数据。下面几道校准写着它在等什么。"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.caption" : {
+      "comment" : "Caption under the big body age value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compared with people your age and sex"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和你同龄同性别的人相比"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.chart.a11y %lld" : {
+      "comment" : "VoiceOver label of the body age chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body age over the last %lld weekly updates, with its likely range and your age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 次周更的身体年龄，带可能的区间与你的年龄"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.chart.hidden" : {
+      "comment" : "Words on the veiled chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden with the number"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和数字一起遮着"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.chart.none" : {
+      "comment" : "Words on the dashed chart frame while calibrating.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No age line yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有年龄线"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.chart.title %lld" : {
+      "comment" : "Section heading over the body age chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last %lld weeks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 周"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.chart.yourAge" : {
+      "comment" : "Chart label on the reference line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的年龄"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.checks" : {
+      "comment" : "Section heading over the calibration checks.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it's waiting for"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在等什么"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.checks.count %lld %lld" : {
+      "comment" : "Note next to the checks heading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld passed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过了 %1$lld 道，共 %2$lld 道"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.early.caption" : {
+      "comment" : "Caption under the early estimate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Early estimate while it calibrates"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校准期间的早期估计"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.effect.addsYears" : {
+      "comment" : "Body age factor effect.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds years"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加岁数"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.effect.helps" : {
+      "comment" : "Body age factor effect.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加分"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.effect.notCounted" : {
+      "comment" : "Body age factor effect.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不计入"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.fact.calendar" : {
+      "comment" : "Small note under the actual age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By the calendar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按日历"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.fact.likely" : {
+      "comment" : "Fact label on the Body age page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Likely range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能的区间"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.fact.yourAge" : {
+      "comment" : "Fact label on the Body age page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的年龄"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.cardioFitness" : {
+      "comment" : "Calibration check name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio fitness"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心肺适能"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.cardioFitness.sub" : {
+      "comment" : "Calibration check description.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VO₂ max estimates from the watch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手表给的最大摄氧量估计"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.count %lld %lld" : {
+      "comment" : "A calibration check's count against what it needs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.done" : {
+      "comment" : "Calibration check status.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已满足"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.footnote %lld" : {
+      "comment" : "Footnote under the calibration checks.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If a watch reading still hasn't come in %lld weeks after your first scored night, it stops holding things up."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一个打分夜之后过了 %lld 周，手表的某项读数还没来，它就不再拦着。"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.more %lld" : {
+      "comment" : "Calibration check status: how many are still missing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more to go"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还差 %lld"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.needsRecent %lld" : {
+      "comment" : "Calibration check status for cardio fitness.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs one from the last %lld weeks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 周里要有一条"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.scoredNights" : {
+      "comment" : "Calibration check name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scored nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打过分的夜"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.scoredNights.sub" : {
+      "comment" : "Calibration check description.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overnight HRV and heart rate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜间心率变异性与心率"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.sleepRegularity" : {
+      "comment" : "Calibration check name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep regularity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠规律"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.sleepRegularity.sub" : {
+      "comment" : "Calibration check description.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weeks with enough nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜数够的周"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.waived" : {
+      "comment" : "Calibration check status: waived after the waiting window.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not needed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再需要"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.walkingSpeed" : {
+      "comment" : "Calibration check name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walking speed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步速"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.gate.walkingSpeed.sub" : {
+      "comment" : "Calibration check description.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent weeks with walking data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近有步行数据的周"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.hidden.box" : {
+      "comment" : "Words next to the hatched veil on the Body age page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden on Home"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首页上遮着"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.hidden.boxSub" : {
+      "comment" : "Words next to the hatched veil on the Body age page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown only when you ask."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你要看才显示。"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.hidden.title" : {
+      "comment" : "Body age page title while hidden.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body age is hidden"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体年龄遮住了"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.hideAgain" : {
+      "comment" : "Link that hides body age on Home again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide on Home again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首页上再遮起来"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.how" : {
+      "comment" : "How body age is figured.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compared with typical people your age and sex, from slow-moving signals. It moves over months, not days, so it updates once a week, on Mondays."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从变化慢的信号出发，和同龄同性别的一般人相比。它按月变、不按天变，所以每周一更新一次。"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.how.calibrating" : {
+      "comment" : "How body age is figured, while calibrating.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body age compares slow-moving signals with typical people your age and sex. Until each one has enough data, the figure stays a sketch."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体年龄拿变化慢的信号和同龄同性别的一般人比。每一项的数据攒够之前，画里的人还是草稿。"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.metric.sleepRHR" : {
+      "comment" : "Body age factor name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleeping heart rate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠心率"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.metric.sleepRegularity" : {
+      "comment" : "Body age factor name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep regularity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠规律"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.metric.systolicBP" : {
+      "comment" : "Body age factor name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systolic blood pressure"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收缩压"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.metric.vo2Max" : {
+      "comment" : "Body age factor name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio fitness (VO₂ max)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心肺适能（最大摄氧量）"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.metric.walkingSpeed" : {
+      "comment" : "Body age factor name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walking speed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步速"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.moves" : {
+      "comment" : "Section heading over the body age factors.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What moves it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什么在影响它"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.show" : {
+      "comment" : "Button that shows body age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.updated %@" : {
+      "comment" : "Body age page stamp: the Monday of the latest update.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 更新"
+          }
+        }
+      }
+    },
+    "detail.chart.now" : {
+      "comment" : "Chart label at the current time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此刻"
+          }
+        }
+      }
+    },
+    "detail.firstRun.history.body" : {
+      "comment" : "Under the history line on the first-run detail page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything is worked out on this iPhone, and your data stays here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一切都在这台 iPhone 上算，你的数据也留在这里。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.lead" : {
+      "comment" : "Lead on the first-run detail page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad needs a few weeks to learn your normal. Until then, the figure is an unfinished sketch. That's an honest \"not yet\", not an error."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 要几周才能摸清你的常态。在那之前，画里的人是没画完的草稿。这是老实的「还没有」，不是出错。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.title" : {
+      "comment" : "Detail page title before the first settlement.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first hillside arrives after tomorrow morning's data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明早的数据到了，第一幅山坡就会出现"
+          }
+        }
+      }
+    },
+    "detail.firstRun.when" : {
+      "comment" : "Section heading over the first-run timeline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What comes when"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什么时候有什么"
+          }
+        }
+      }
+    },
+    "detail.firstRun.when.month" : {
+      "comment" : "First-run timeline step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After about a month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大约一个月后"
+          }
+        }
+      }
+    },
+    "detail.firstRun.when.month.body" : {
+      "comment" : "First-run timeline step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The slope is drawn against your own normal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坡度按你自己的常态来画。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.when.months" : {
+      "comment" : "First-run timeline step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over the following months"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后的几个月"
+          }
+        }
+      }
+    },
+    "detail.firstRun.when.months.body" : {
+      "comment" : "First-run timeline step. Body age shows an early estimate while it calibrates (A10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body age firms up as its checks pass, starting as an early estimate. Slower changes come into view after that."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体年龄先给早期估计，校准一道道过了就定下来。更慢的变化之后才看得出来。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.when.tomorrow" : {
+      "comment" : "First-run timeline step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow morning"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天早上"
+          }
+        }
+      }
+    },
+    "detail.firstRun.when.tomorrow.body" : {
+      "comment" : "First-run timeline step. Says data, never score (source-neutral, R-P6-36).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night's data comes in and today's hillside is drawn, with the figure still a sketch."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的数据进来，画出今天的山坡，画里的人还是草稿。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.when.weeks" : {
+      "comment" : "First-run timeline step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first few weeks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初几周"
+          }
+        }
+      }
+    },
+    "detail.firstRun.when.weeks.body" : {
+      "comment" : "First-run timeline step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The figure stays a sketch while Longroad calibrates. Its place on the path follows your steps from day one."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 校准期间人还是草稿，但从第一天起，它在路上的位置就跟着你的步数走。"
+          }
+        }
+      }
+    },
+    "detail.input.bloodPressure" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blood pressure"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "血压"
+          }
+        }
+      }
+    },
+    "detail.input.cardioFitness" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio fitness (VO₂ max)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心肺适能（最大摄氧量）"
+          }
+        }
+      }
+    },
+    "detail.input.daytimeHeartRate" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daytime heart rate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "白天心率"
+          }
+        }
+      }
+    },
+    "detail.input.lastNightsSleep" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night's sleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的睡眠"
+          }
+        }
+      }
+    },
+    "detail.input.overnightHRV" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overnight HRV"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜间心率变异性"
+          }
+        }
+      }
+    },
+    "detail.input.sleepRegularity" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep regularity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠规律"
+          }
+        }
+      }
+    },
+    "detail.input.sleepingHeartRate" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleeping heart rate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠心率"
+          }
+        }
+      }
+    },
+    "detail.input.steps" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步数"
+          }
+        }
+      }
+    },
+    "detail.input.wakeTime" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起床时间"
+          }
+        }
+      }
+    },
+    "detail.input.walkingSpeed" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walking speed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步速"
+          }
+        }
+      }
+    },
+    "detail.input.workouts" : {
+      "comment" : "Input listed in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workouts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锻炼"
+          }
+        }
+      }
+    },
+    "detail.lastNight" : {
+      "comment" : "Small note under a fact measured last night.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚"
+          }
+        }
+      }
+    },
+    "detail.legend.atPace" : {
+      "comment" : "Chart legend.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At today's pace"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按今天的步速"
+          }
+        }
+      }
+    },
+    "detail.legend.average %lld" : {
+      "comment" : "Chart legend.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-night average"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 晚均值"
+          }
+        }
+      }
+    },
+    "detail.legend.bodyAge" : {
+      "comment" : "Chart legend.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体年龄"
+          }
+        }
+      }
+    },
+    "detail.legend.eachNight" : {
+      "comment" : "Chart legend.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each night"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每一晚"
+          }
+        }
+      }
+    },
+    "detail.legend.likelyRange" : {
+      "comment" : "Chart legend.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Likely range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能的区间"
+          }
+        }
+      }
+    },
+    "detail.legend.stepsSoFar" : {
+      "comment" : "Chart legend.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps so far"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到现在的步数"
+          }
+        }
+      }
+    },
+    "detail.legend.usualRange" : {
+      "comment" : "Chart legend.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usual range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平常范围"
+          }
+        }
+      }
+    },
+    "detail.notInYet" : {
+      "comment" : "Small note under a fact whose data has not arrived.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没进来"
+          }
+        }
+      }
+    },
+    "detail.road.about %@" : {
+      "comment" : "An approximate step count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 %@"
+          }
+        }
+      }
+    },
+    "detail.road.caption" : {
+      "comment" : "Caption under the big step count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps so far today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天到现在的步数"
+          }
+        }
+      }
+    },
+    "detail.road.chart.a11y" : {
+      "comment" : "VoiceOver label of the steps chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps so far today, and where today's pace leads by bedtime"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天到现在的步数，以及按今天的步速到睡前能走到哪"
+          }
+        }
+      }
+    },
+    "detail.road.chart.title" : {
+      "comment" : "Section heading over the steps chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的步数"
+          }
+        }
+      }
+    },
+    "detail.road.fact.byBedtime" : {
+      "comment" : "Fact label on the Today's road page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By bedtime"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到睡前"
+          }
+        }
+      }
+    },
+    "detail.road.fact.byBedtime.sub %@" : {
+      "comment" : "Small note under the bedtime projection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At today's pace, by %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按今天的步速，到 %@"
+          }
+        }
+      }
+    },
+    "detail.road.fact.slept" : {
+      "comment" : "Fact label on the Today's road page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slept"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡了"
+          }
+        }
+      }
+    },
+    "detail.road.how %lld" : {
+      "comment" : "How today's road is figured.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your place on the road comes from today's steps, counted against fixed steps along the way, and starts a little further back after a night under %lld hours. The dashed line shows where today's pace leads by bedtime."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在路上的位置按今天的步数算，对照路上固定的几级台阶；前一晚睡不到 %lld 小时，起点往后挪一点。虚线是按今天的步速到睡前能走到哪。"
+          }
+        }
+      }
+    },
+    "detail.road.how.firstRun" : {
+      "comment" : "How today's road is figured, before any night is in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your place on the road follows today's steps, counted against fixed steps along the way. Once last night's sleep is in, a short night moves the start back a little."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在路上的位置按今天的步数算，对照路上固定的几级台阶。昨晚的睡眠进来之后，睡得短会让起点往后挪一点。"
+          }
+        }
+      }
+    },
+    "detail.road.wait.lead" : {
+      "comment" : "Lead on the Today's road page while waiting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's road starts once today's first data is in."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的第一份数据进来，今天的路就开始了。"
+          }
+        }
+      }
+    },
+    "detail.section.how" : {
+      "comment" : "Section heading on a detail page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How it's figured"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "怎么算的"
+          }
+        }
+      }
+    },
+    "detail.section.source" : {
+      "comment" : "Section heading on a detail page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data source"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据来源"
+          }
+        }
+      }
+    },
+    "detail.slope.band.above" : {
+      "comment" : "Where the average sits against the usual range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Above range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高于范围"
+          }
+        }
+      }
+    },
+    "detail.slope.band.below" : {
+      "comment" : "Where the average sits against the usual range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低于范围"
+          }
+        }
+      }
+    },
+    "detail.slope.band.within" : {
+      "comment" : "Where the average sits against the usual range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Within range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在范围内"
+          }
+        }
+      }
+    },
+    "detail.slope.caption %lld" : {
+      "comment" : "Caption under the big HRV value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate variability, %lld-night average"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心率变异性，%lld 晚均值"
+          }
+        }
+      }
+    },
+    "detail.slope.caption.sdnn %lld" : {
+      "comment" : "Caption under the big HRV value when the watch only records SDNN.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate variability (SDNN), %lld-night average"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心率变异性（SDNN），%lld 晚均值"
+          }
+        }
+      }
+    },
+    "detail.slope.chart.a11y %lld" : {
+      "comment" : "VoiceOver label of the HRV chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly heart rate variability over the last %lld nights, with its rolling average and your usual range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 晚每晚的心率变异性，带滚动均值与你的平常范围"
+          }
+        }
+      }
+    },
+    "detail.slope.chart.title %lld" : {
+      "comment" : "Section heading over the HRV chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last %lld nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 晚"
+          }
+        }
+      }
+    },
+    "detail.slope.fact.sleepingHR" : {
+      "comment" : "Fact label on the Slope page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleeping heart rate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠心率"
+          }
+        }
+      }
+    },
+    "detail.slope.fact.usual" : {
+      "comment" : "Fact label on the Slope page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your usual range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的平常范围"
+          }
+        }
+      }
+    },
+    "detail.slope.how %lld %lld" : {
+      "comment" : "How the slope is figured.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We compare your last %1$lld nights of HRV with your own past %2$lld weeks. The slope only changes after a clear, lasting shift, so it won't flip day to day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把你最近 %1$lld 晚的心率变异性和你自己过去 %2$lld 周比。只有明显而持续的变化才会改坡度，不会一天一变。"
+          }
+        }
+      }
+    },
+    "detail.slope.note.above" : {
+      "comment" : "Pencil note on the HRV chart (decorative).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Above your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高于平常"
+          }
+        }
+      }
+    },
+    "detail.slope.note.below" : {
+      "comment" : "Pencil note on the HRV chart (decorative).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低于平常"
+          }
+        }
+      }
+    },
+    "detail.slope.note.within" : {
+      "comment" : "Pencil note on the HRV chart (decorative).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Within your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在平常之内"
+          }
+        }
+      }
+    },
+    "detail.slope.tier.care" : {
+      "comment" : "Tier word under the uphill slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Care"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "悠着点"
+          }
+        }
+      }
+    },
+    "detail.slope.tier.flat" : {
+      "comment" : "One of the four slopes on the Slope page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平地"
+          }
+        }
+      }
+    },
+    "detail.slope.tier.gentle" : {
+      "comment" : "One of the four slopes on the Slope page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gentle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓坡"
+          }
+        }
+      }
+    },
+    "detail.slope.tier.go" : {
+      "comment" : "Tier word under the flat slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放开走"
+          }
+        }
+      }
+    },
+    "detail.slope.tier.recover" : {
+      "comment" : "Tier word under the steep slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recover"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歇一歇"
+          }
+        }
+      }
+    },
+    "detail.slope.tier.steady" : {
+      "comment" : "Tier word under the gentle slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steady"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稳着来"
+          }
+        }
+      }
+    },
+    "detail.slope.tier.steep" : {
+      "comment" : "One of the four slopes on the Slope page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "陡坡"
+          }
+        }
+      }
+    },
+    "detail.slope.tier.uphill" : {
+      "comment" : "One of the four slopes on the Slope page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uphill"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上坡"
+          }
+        }
+      }
+    },
+    "detail.slope.wait.lead.firstData" : {
+      "comment" : "Lead on the Slope page before any night has been scored.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first reading comes once your first night is in. Until then the slope stays dashed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一晚的数据进来后才有第一个读数，在那之前坡是虚线。"
+          }
+        }
+      }
+    },
+    "detail.slope.wait.lead.lastNight" : {
+      "comment" : "Lead on the Slope page while last night's data has not arrived.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night's data hasn't come in yet, so today's reading is on hold."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的数据还没进来，今天的读数先等一等。"
+          }
+        }
+      }
+    },
+    "detail.slope.wait.lead.notAssessed" : {
+      "comment" : "Lead on the Slope page when today is not assessed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad skips a day when the data can't be trusted, and picks up again on its own."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据靠不住的那天 Longroad 就不评，之后会自己接上。"
+          }
+        }
+      }
+    },
+    "detail.slope.why" : {
+      "comment" : "Section heading on the Slope page while waiting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why it waits"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为什么要等"
+          }
+        }
+      }
+    },
+    "detail.slope.why.body" : {
+      "comment" : "Why the slope waits for last night's data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watch hands last night's sleep to the Health app after you wake. Until it arrives, the slope is drawn dashed. Longroad never shows yesterday's reading as today's."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你醒来后，手表才把昨晚的睡眠交给健康 app。它到之前，坡画成虚线。Longroad 不会拿昨天的读数当今天的。"
+          }
+        }
+      }
+    },
+    "detail.source.appleWatch" : {
+      "comment" : "Data source name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        }
+      }
+    },
+    "detail.source.dataByWhoop" : {
+      "comment" : "Attribution line on pages that use WHOOP readings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data by WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据来自 WHOOP"
+          }
+        }
+      }
+    },
+    "detail.source.healthApp" : {
+      "comment" : "Data source name: readings other apps wrote to Health.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health app"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康 app"
+          }
+        }
+      }
+    },
+    "detail.source.iPhone" : {
+      "comment" : "Data source name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone"
+          }
+        }
+      }
+    },
+    "detail.source.join %@ %@" : {
+      "comment" : "Joins two inputs in a data source row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、%2$@"
+          }
+        }
+      }
+    },
+    "detail.source.whoop" : {
+      "comment" : "Data source name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP"
+          }
+        }
+      }
+    },
+    "detail.span %@ %@" : {
+      "comment" : "A span of two times or days on a detail page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        }
+      }
+    },
+    "detail.stamp.onHold" : {
+      "comment" : "Detail page stamp while the readout waits for data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On hold"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停中"
+          }
+        }
+      }
+    },
+    "detail.unit.bpm" : {
+      "comment" : "Unit after a heart rate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bpm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次/分"
+          }
+        }
+      }
+    },
+    "detail.weather.accuracy" : {
+      "comment" : "Section heading over the forecast scorecard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How often it's right"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准不准"
+          }
+        }
+      }
+    },
+    "detail.weather.bar.cloudy" : {
+      "comment" : "Scorecard bar label: a baseline that always says cloudy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always cloudy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总说多云"
+          }
+        }
+      }
+    },
+    "detail.weather.bar.forecast" : {
+      "comment" : "Scorecard bar label.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This forecast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这份预报"
+          }
+        }
+      }
+    },
+    "detail.weather.bar.previous" : {
+      "comment" : "Scorecard bar label: a baseline that repeats the last stretch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as last stretch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照搬上一段"
+          }
+        }
+      }
+    },
+    "detail.weather.caption.clear" : {
+      "comment" : "Caption under the time left in this sky.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus time left before the next dip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个低谷之前还能专注多久"
+          }
+        }
+      }
+    },
+    "detail.weather.caption.cloudy" : {
+      "comment" : "Caption under the time left in this sky.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until the next change"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到下一次变化还有多久"
+          }
+        }
+      }
+    },
+    "detail.weather.caption.rain" : {
+      "comment" : "Caption under the time left in this sky.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until the dip lifts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低谷还要多久过去"
+          }
+        }
+      }
+    },
+    "detail.weather.caption.rest" : {
+      "comment" : "Caption when the sky no longer changes today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No more changes today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天不再变了"
+          }
+        }
+      }
+    },
+    "detail.weather.chart.a11y" : {
+      "comment" : "VoiceOver label of the forecast strip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast for the rest of today, as stretches of clear, cloudy and rain"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天余下时段的预报：晴、多云、有雨各段"
+          }
+        }
+      }
+    },
+    "detail.weather.chart.title" : {
+      "comment" : "Section heading over the forecast strip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest of today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天余下的时段"
+          }
+        }
+      }
+    },
+    "detail.weather.forecastAt %@" : {
+      "comment" : "Weather page stamp: when the forecast was made.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast at %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的预报"
+          }
+        }
+      }
+    },
+    "detail.weather.how" : {
+      "comment" : "How the weather is figured.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. It's tuned to your own focus ratings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按你醒了多久、昨晚的睡眠、生物钟的午后低谷、最近的运动与睡眠欠账来算，并按你自己的专注自评调过。"
+          }
+        }
+      }
+    },
+    "detail.weather.intoEvening" : {
+      "comment" : "Small note under a forecast fact that lasts into the evening.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Into the evening"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一直到晚上"
+          }
+        }
+      }
+    },
+    "detail.weather.ratings %lld" : {
+      "comment" : "Note next to the scorecard heading: how many ratings it is based on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of your ratings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 %lld 次自评"
+          }
+        }
+      }
+    },
+    "detail.weather.then.clear" : {
+      "comment" : "Fact label: the next change of sky.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then clear"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后转晴"
+          }
+        }
+      }
+    },
+    "detail.weather.then.cloudy" : {
+      "comment" : "Fact label: the next change of sky.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then cloudy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后转多云"
+          }
+        }
+      }
+    },
+    "detail.weather.then.rain" : {
+      "comment" : "Fact label: the next change of sky.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then rain"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后转雨"
+          }
+        }
+      }
+    },
+    "detail.weather.untilTime %@" : {
+      "comment" : "Small note under a forecast fact: when that sky ends.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到 %@"
+          }
+        }
+      }
+    },
+    "detail.weather.wait.lead" : {
+      "comment" : "Lead on the Weather page while waiting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The forecast starts from when you woke and how you slept. Both come in with last night's data, and until then the sky stays blank."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预报从你几点醒、睡得怎样算起。这两样都随昨晚的数据一起来，在那之前天空是空的。"
+          }
+        }
+      }
+    },
+    "detail.weather.word.clear" : {
+      "comment" : "Weather word printed on the forecast strip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晴"
+          }
+        }
+      }
+    },
+    "detail.weather.word.cloudy" : {
+      "comment" : "Weather word printed on the forecast strip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多云"
+          }
+        }
+      }
+    },
+    "detail.weather.word.rain" : {
+      "comment" : "Weather word printed on the forecast strip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有雨"
+          }
+        }
+      }
+    },
+    "focus.end" : {
+      "comment" : "The focus button on Home during a session (same spot as Start focus).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End focus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束专注"
           }
         }
       }
@@ -558,8 +3186,80 @@
         }
       }
     },
+    "focus.exercise.hint" : {
+      "comment" : "Under the exercise trail (Apple Watch only).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start your workout on your watch as usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照常在手表上开始锻炼。"
+          }
+        }
+      }
+    },
+    "focus.exercise.hint.whoop" : {
+      "comment" : "Under the exercise trail when the night source is WHOOP.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start your workout on your watch or WHOOP as usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照常在手表或 WHOOP 上开始锻炼。"
+          }
+        }
+      }
+    },
+    "focus.exercise.note" : {
+      "comment" : "Pencil note on the exercise trail (decorative).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No finish line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有终点"
+          }
+        }
+      }
+    },
+    "focus.exercise.title" : {
+      "comment" : "Session entry sentence while exercising.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends on its own when you stop"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你停下它就自己结束"
+          }
+        }
+      }
+    },
     "focus.progress.almostDone" : {
-      "comment" : "VoiceOver value of the focus timer in its last third. No numbers.",
+      "comment" : "Progress word under the session timer shape in its last third (printed and read by VoiceOver; A2: no numbers).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -576,26 +3276,8 @@
         }
       }
     },
-    "focus.progress.elapsed" : {
-      "comment" : "VoiceOver label of the walk-break and exercise timer (counts up). The value is a qualitative word, never a number.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time so far in this stretch"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这一段已经过去的时间"
-          }
-        }
-      }
-    },
     "focus.progress.justStarted" : {
-      "comment" : "VoiceOver value of the focus timer in its first third. No numbers.",
+      "comment" : "Progress word under the session timer shape in its first third (printed and read by VoiceOver; A2: no numbers).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -613,7 +3295,7 @@
       }
     },
     "focus.progress.midway" : {
-      "comment" : "VoiceOver value of the focus timer in its middle third. No numbers.",
+      "comment" : "Progress word under the session timer shape in its middle third (printed and read by VoiceOver; A2: no numbers).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -630,38 +3312,56 @@
         }
       }
     },
-    "focus.progress.remaining" : {
-      "comment" : "VoiceOver label of the reading timer (counts down). The value is a qualitative word, never a number.",
+    "focus.reading.next %lld" : {
+      "comment" : "After the progress word while reading: the walk ahead (a plan, not a timer).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Time left in this stretch"
+            "value" : "· then walk %lld min"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这一段剩下的时间"
+            "value" : "· 然后走 %lld 分钟"
           }
         }
       }
     },
-    "focus.progress.value %@ %@" : {
-      "comment" : "会话面板段名的旁白值：计时条的读法（剩下的读书时间 / 这一段已经过去的时间）+ 三档定性词",
+    "focus.reading.title" : {
+      "comment" : "Session entry sentence while reading.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: %2$@"
+            "value" : "Read till the page is full"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@：%2$@"
+            "value" : "读到这一页写满"
+          }
+        }
+      }
+    },
+    "focus.segmentRating.noted %@" : {
+      "comment" : "After the walk-break rating: the word that was picked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted for that reading stretch: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚才那段记下了：%@"
           }
         }
       }
@@ -680,6 +3380,1230 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刚才这段读得怎么样？"
+          }
+        }
+      }
+    },
+    "focus.session.since %@" : {
+      "comment" : "Stamp on the session entry: when this stretch began.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 起"
+          }
+        }
+      }
+    },
+    "focus.start" : {
+      "comment" : "The one focus button on Home while idle. The kind is picked by what the watch sees right now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start focus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始专注"
+          }
+        }
+      }
+    },
+    "focus.walk.next" : {
+      "comment" : "After the progress word during a walk break.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· then back to the book"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 然后回去读书"
+          }
+        }
+      }
+    },
+    "focus.walk.title" : {
+      "comment" : "Session entry sentence during a walk break.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand up and walk"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起身走走"
+          }
+        }
+      }
+    },
+    "home.bodyAge.calibrating" : {
+      "comment" : "Body age entry sentence and detail title while calibrating without an estimate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibrating"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校准中"
+          }
+        }
+      }
+    },
+    "home.bodyAge.calibrating.context" : {
+      "comment" : "Body age entry context while calibrating.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks in progress"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校准进行中"
+          }
+        }
+      }
+    },
+    "home.bodyAge.earlyRange %lld %lld" : {
+      "comment" : "Body age context for the early estimate: its range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Early range %1$lld–%2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早期区间 %1$lld–%2$lld"
+          }
+        }
+      }
+    },
+    "home.bodyAge.hidden" : {
+      "comment" : "Body age entry sentence while the number is hidden on Home.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden for privacy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为隐私遮住了"
+          }
+        }
+      }
+    },
+    "home.bodyAge.older %lld" : {
+      "comment" : "Body age sentence when clearly older.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld yrs older than your peers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比同龄人大 %lld 岁"
+          }
+        }
+      }
+    },
+    "home.bodyAge.onPar" : {
+      "comment" : "Body age sentence within the on-par band.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On par with your peers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与同龄人持平"
+          }
+        }
+      }
+    },
+    "home.bodyAge.range %lld %lld" : {
+      "comment" : "Body age context: the likely range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Range %1$lld–%2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "区间 %1$lld–%2$lld"
+          }
+        }
+      }
+    },
+    "home.bodyAge.reveal" : {
+      "comment" : "Button next to the hatched veil that shows body age on Home.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to show"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下显示"
+          }
+        }
+      }
+    },
+    "home.bodyAge.reveal.a11y" : {
+      "comment" : "VoiceOver label of the Tap to show button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show body age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示身体年龄"
+          }
+        }
+      }
+    },
+    "home.bodyAge.updatesMondays" : {
+      "comment" : "Body age context: when the number updates.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates Mondays"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周一更新"
+          }
+        }
+      }
+    },
+    "home.bodyAge.younger %lld" : {
+      "comment" : "Body age sentence when clearly younger.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld yrs younger than your peers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比同龄人年轻 %lld 岁"
+          }
+        }
+      }
+    },
+    "home.confidence.early" : {
+      "comment" : "Confidence word for the body-age early estimate (one tally mark).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Early estimate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早期估计"
+          }
+        }
+      }
+    },
+    "home.confidence.high" : {
+      "comment" : "Confidence word next to three tally marks.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High confidence"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把握大"
+          }
+        }
+      }
+    },
+    "home.confidence.low" : {
+      "comment" : "Confidence word next to one tally mark.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low confidence"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把握小"
+          }
+        }
+      }
+    },
+    "home.confidence.medium" : {
+      "comment" : "Confidence word next to two tally marks.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium confidence"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把握中等"
+          }
+        }
+      }
+    },
+    "home.duration %lld %lld" : {
+      "comment" : "A duration in hours and minutes, e.g. sleep length.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 小时 %2$lld 分"
+          }
+        }
+      }
+    },
+    "home.entry.bodyAge.label" : {
+      "comment" : "Small-caps label of the Body age entry on Home and its detail page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体年龄"
+          }
+        }
+      }
+    },
+    "home.entry.pending" : {
+      "comment" : "Entry sentence while the entitlement is still being checked or a readout has no data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有"
+          }
+        }
+      }
+    },
+    "home.entry.road.label" : {
+      "comment" : "Small-caps label of the Today's road entry on Home and its detail page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's road"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的路"
+          }
+        }
+      }
+    },
+    "home.entry.slope.label" : {
+      "comment" : "Small-caps label of the Slope entry on Home and its detail page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slope"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坡度"
+          }
+        }
+      }
+    },
+    "home.entry.weather.label" : {
+      "comment" : "Small-caps label of the Weather entry on Home and its detail page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weather"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天气"
+          }
+        }
+      }
+    },
+    "home.road.sleepNotIn" : {
+      "comment" : "Today's road context while last night's sleep has not arrived.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep not in yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠还没进来"
+          }
+        }
+      }
+    },
+    "home.road.slept %@" : {
+      "comment" : "Today's road context: last night's sleep.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slept %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡了 %@"
+          }
+        }
+      }
+    },
+    "home.road.stepsOnly" : {
+      "comment" : "Today's road context before any night has been scored.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps only so far"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前只算步数"
+          }
+        }
+      }
+    },
+    "home.road.title %lld" : {
+      "comment" : "Today's road entry sentence and detail title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% of today's road"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的路走了 %lld%%"
+          }
+        }
+      }
+    },
+    "home.road.wait" : {
+      "comment" : "Today's road entry sentence and detail title with no data yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for today's first data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在等今天的第一份数据"
+          }
+        }
+      }
+    },
+    "home.road.wait.context" : {
+      "comment" : "Today's road entry context with no data yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the sync"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步之后"
+          }
+        }
+      }
+    },
+    "home.slope.reason.learning" : {
+      "comment" : "Why the slope is not assessed today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still learning your usual range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还在摸清你的平常范围"
+          }
+        }
+      }
+    },
+    "home.slope.reason.other" : {
+      "comment" : "Why the slope is not assessed today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough data yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据还不够"
+          }
+        }
+      }
+    },
+    "home.slope.reason.stale" : {
+      "comment" : "Why the slope is not assessed today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data is out of date"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据过时了"
+          }
+        }
+      }
+    },
+    "home.slope.reason.thinWeek" : {
+      "comment" : "Why the slope is not assessed today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too few nights this week"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这周的夜太少"
+          }
+        }
+      }
+    },
+    "home.slope.reason.travel" : {
+      "comment" : "Why the slope is not assessed today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused while traveling"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旅行期间暂停"
+          }
+        }
+      }
+    },
+    "home.slope.reason.unscorable" : {
+      "comment" : "Why the slope is not assessed today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night couldn't be scored"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的数据没法打分"
+          }
+        }
+      }
+    },
+    "home.slope.since %@" : {
+      "comment" : "Stamp on the Slope entry: the day this tier began.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 起"
+          }
+        }
+      }
+    },
+    "home.slope.title.care" : {
+      "comment" : "Slope entry sentence: the slope and the tier for today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uphill · Care"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上坡 · 悠着点"
+          }
+        }
+      }
+    },
+    "home.slope.title.go" : {
+      "comment" : "Slope entry sentence: the slope and the tier for today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flat · Go"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平地 · 放开走"
+          }
+        }
+      }
+    },
+    "home.slope.title.recover" : {
+      "comment" : "Slope entry sentence: the slope and the tier for today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steep slope · Recover"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "陡坡 · 歇一歇"
+          }
+        }
+      }
+    },
+    "home.slope.title.steady" : {
+      "comment" : "Slope entry sentence: the slope and the tier for today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gentle slope · Steady"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓坡 · 稳着来"
+          }
+        }
+      }
+    },
+    "home.slope.usual %lld %lld" : {
+      "comment" : "Context after the HRV value: the usual range in ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usual %1$lld–%2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平常 %1$lld–%2$lld"
+          }
+        }
+      }
+    },
+    "home.slope.wait.firstData" : {
+      "comment" : "Slope entry sentence before any night has been scored.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for your first night"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等第一晚的数据"
+          }
+        }
+      }
+    },
+    "home.slope.wait.firstData.context" : {
+      "comment" : "Slope entry context before any night has been scored.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the first sync"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一次同步之后"
+          }
+        }
+      }
+    },
+    "home.slope.wait.lastNight" : {
+      "comment" : "Slope entry sentence while last night's data has not arrived.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting on sleep data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在等睡眠数据"
+          }
+        }
+      }
+    },
+    "home.slope.wait.lastNight.context" : {
+      "comment" : "Slope entry context while last night's data has not arrived.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night isn't in yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的还没进来"
+          }
+        }
+      }
+    },
+    "home.slope.wait.notAssessed" : {
+      "comment" : "Slope entry sentence when today's slope is not assessed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not assessed today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天不评"
+          }
+        }
+      }
+    },
+    "home.stamp.notYet" : {
+      "comment" : "Entry stamp when a readout has not been recorded yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有"
+          }
+        }
+      }
+    },
+    "home.today.label.now" : {
+      "comment" : "Margin label of the today line on Home when it reports system state.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此刻"
+          }
+        }
+      }
+    },
+    "home.today.label.today" : {
+      "comment" : "Margin label of the today line on Home (small caps). Action line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
+          }
+        }
+      }
+    },
+    "home.unit.hours" : {
+      "comment" : "Unit after a number of hours in a duration value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "h"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时"
+          }
+        }
+      }
+    },
+    "home.unit.minutes" : {
+      "comment" : "Unit after a number of minutes in a duration value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "m"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分"
+          }
+        }
+      }
+    },
+    "home.unit.ms" : {
+      "comment" : "Unit after an HRV value (milliseconds).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ms"
+          }
+        }
+      }
+    },
+    "home.unit.steps" : {
+      "comment" : "Unit after a step count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "steps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步"
+          }
+        }
+      }
+    },
+    "home.unit.years" : {
+      "comment" : "Unit after a body-age value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yrs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "岁"
+          }
+        }
+      }
+    },
+    "home.weather.hitRate %lld" : {
+      "comment" : "Weather entry context: how often the forecast was right.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hit rate %lld%%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命中率 %lld%%"
+          }
+        }
+      }
+    },
+    "home.weather.rest.clear" : {
+      "comment" : "Weather entry sentence when the sky no longer changes today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear for the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天余下都是晴"
+          }
+        }
+      }
+    },
+    "home.weather.rest.cloudy" : {
+      "comment" : "Weather entry sentence when the sky no longer changes today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudy for the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天余下都是多云"
+          }
+        }
+      }
+    },
+    "home.weather.rest.rain" : {
+      "comment" : "Weather entry sentence when the sky no longer changes today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain for the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天余下都有雨"
+          }
+        }
+      }
+    },
+    "home.weather.unscored" : {
+      "comment" : "Weather entry context before the forecast has enough ratings to be scored.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not scored yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没打分"
+          }
+        }
+      }
+    },
+    "home.weather.until.clear %@" : {
+      "comment" : "Weather entry sentence: the next change of sky, at a time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晴到 %@"
+          }
+        }
+      }
+    },
+    "home.weather.until.cloudy %@" : {
+      "comment" : "Weather entry sentence: the next change of sky, at a time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudy until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多云到 %@"
+          }
+        }
+      }
+    },
+    "home.weather.until.rain %@" : {
+      "comment" : "Weather entry sentence: the next change of sky, at a time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有雨到 %@"
+          }
+        }
+      }
+    },
+    "home.weather.wait.firstData" : {
+      "comment" : "Weather entry sentence before any night has been scored.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts with your first night"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从第一晚的数据开始"
+          }
+        }
+      }
+    },
+    "home.weather.wait.firstData.context" : {
+      "comment" : "Weather entry context before any night has been scored.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the first sync"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一次同步之后"
+          }
+        }
+      }
+    },
+    "home.weather.wait.lastNight" : {
+      "comment" : "Weather entry sentence and detail title while last night's sleep has not arrived.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts with last night's sleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从昨晚的睡眠开始"
+          }
+        }
+      }
+    },
+    "home.weather.wait.lastNight.context" : {
+      "comment" : "Weather entry context while last night's sleep has not arrived.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night isn't in yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的还没进来"
           }
         }
       }
@@ -734,6 +4658,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有用"
+          }
+        }
+      }
+    },
+    "locked.card.ended %@" : {
+      "comment" : "Lock card stamp: the day the free trial ended.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ended %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 结束"
+          }
+        }
+      }
+    },
+    "locked.card.notStarted" : {
+      "comment" : "Lock card stamp before the free trial starts.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not started"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没开始"
+          }
+        }
+      }
+    },
+    "locked.card.refunded %@" : {
+      "comment" : "Lock card stamp: the day the purchase was refunded.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refunded %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 退款"
+          }
+        }
+      }
+    },
+    "locked.card.trial" : {
+      "comment" : "Lock card label.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free trial"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用"
+          }
+        }
+      }
+    },
+    "locked.card.unlock" : {
+      "comment" : "Lock card label after a refund (product name).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad Unlock"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad Unlock"
           }
         }
       }
@@ -824,6 +4838,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每晚的数据同步和画面更新已暂停。一次性解锁即可接着用。"
+          }
+        }
+      }
+    },
+    "locked.scene" : {
+      "comment" : "VoiceOver label of the locked picture; it opens the paywall.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's included in Longroad"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 包含哪些功能"
           }
         }
       }
@@ -2952,78 +6984,6 @@
         }
       }
     },
-    "scene.action.endFocus" : {
-      "comment" : "VoiceOver action on the scene that ends the current focus session.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End focus"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "结束专注"
-          }
-        }
-      }
-    },
-    "scene.action.showAge" : {
-      "comment" : "VoiceOver action on the figure that shows and reads out the age line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show age"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示年龄"
-          }
-        }
-      }
-    },
-    "scene.action.startExercise" : {
-      "comment" : "VoiceOver action on the scene that starts an exercise focus session.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start exercise focus"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始运动专注"
-          }
-        }
-      }
-    },
-    "scene.action.startReading" : {
-      "comment" : "VoiceOver action on the scene that starts a reading focus session.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start reading focus"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始读书专注"
-          }
-        }
-      }
-    },
     "scene.checkIn.energy.question" : {
       "comment" : "Header above the five figures for energy; choosing one is optional.",
       "extractionState" : "manual",
@@ -3258,26 +7218,8 @@
         }
       }
     },
-    "scene.figure" : {
-      "comment" : "VoiceOver label of the hiking figure in the scene.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Figure"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小人"
-          }
-        }
-      }
-    },
     "scene.firstRun.fetchingHistory" : {
-      "comment" : "Scene overlay line while the first import of past nights runs. Doesn't name a device; no progress or numbers.",
+      "comment" : "Today line on Home (and a section heading on the first-run detail page) while the first import of past nights runs. Doesn't name a device; a thin line under it fills with the import, no numbers (A11).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3313,25 +7255,25 @@
       }
     },
     "scene.link.checkIn" : {
-      "comment" : "Small entry at the bottom of the scene that opens the feel check-in sheet.",
+      "comment" : "Secondary button on Home that opens the check-in.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How I feel"
+            "value" : "How do you feel?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我的感觉"
+            "value" : "感觉怎样？"
           }
         }
       }
     },
     "scene.link.health" : {
-      "comment" : "Small link at the bottom of the scene that opens the Health app.",
+      "comment" : "Link in a detail page's data source row that opens the Health app.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3349,7 +7291,7 @@
       }
     },
     "scene.link.whoop" : {
-      "comment" : "Small link at the bottom of the scene that opens the WHOOP app or website. Only when WHOOP is the night data source.",
+      "comment" : "Link in a detail page's data source row that opens the WHOOP app or website. Only on rows sourced from WHOOP.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3416,24 +7358,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没能开始，稍后再试"
-          }
-        }
-      }
-    },
-    "scene.pendingStart" : {
-      "comment" : "Scene overlay line for a moment after a tap on the scene: the figure walks to the rock to start a reading focus; another tap cancels. No numbers.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap again to cancel"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再点一下取消"
           }
         }
       }

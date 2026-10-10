@@ -15,7 +15,6 @@ struct SceneChromeTests {
     private static func inputs(
         entitlement: EntitlementState? = .unlocked,
         cached: EntitlementState? = nil,
-        pendingStart: Bool = false,
         notice: SceneNotice? = nil,
         whoop: WhoopConnectionState = .connected,
         nightSource: NightSource = .whoop,
@@ -25,19 +24,19 @@ struct SceneChromeTests {
         subtitle: String = ""
     ) -> SceneChromeInputs {
         SceneChromeInputs(
-            entitlement: entitlement, cachedEntitlement: cached, now: now, pendingStart: pendingStart, notice: notice,
+            entitlement: entitlement, cachedEntitlement: cached, now: now, notice: notice,
             whoopState: whoop, nightSource: nightSource, needsProfile: needsProfile, backfillPhase: backfill,
             hasSettledSnapshot: hasSettledSnapshot, subtitle: subtitle
         )
     }
 
-    /// 锁定之下的六档（第 2–6 档）各自的「打开」方式与打开后该出的状态，按优先级从高到低。
+    /// 锁定之下的五档（第 3–6 档；原第 2 档「待开始读书」随单击场景开读书一起删了，例外 E1）各自的「打开」方式与打开后该出的状态，
+    /// 按优先级从高到低。
     private enum Layer: CaseIterable {
-        case pendingStart, notice, setup, trialEndingSoon, firstRun, subtitle
+        case notice, setup, trialEndingSoon, firstRun, subtitle
 
         func apply(to inputs: inout SceneChromeInputs) {
             switch self {
-            case .pendingStart: inputs.pendingStart = true
             case .notice: inputs.notice = .endFailed
             case .setup: inputs.whoopState = .needsReauthorization
             case .trialEndingSoon: inputs.entitlement = .trialActive(until: SceneChromeTests.now.addingTimeInterval(3_600))
@@ -50,7 +49,6 @@ struct SceneChromeTests {
 
         var expected: SceneChromeState {
             switch self {
-            case .pendingStart: .pendingStart
             case .notice: .notice(.endFailed)
             case .setup: .setup(.reconnectWhoop)
             case .trialEndingSoon: .trialEndingSoon
@@ -97,7 +95,7 @@ struct SceneChromeTests {
         #expect(!SceneChromeState.pendingEntitlement(drawsLastScene: true).admitsInteraction)
     }
 
-    @Test("锁定压过一切（待开始、提示、设置、首跑、字幕都在时仍是 locked）；三种原因；不画上次的场景")
+    @Test("锁定压过一切（提示、设置、首跑、字幕都在时仍是 locked）；三种原因；不画上次的场景")
     func lockedIsExclusive() {
         for (state, reason) in Self.lockedStates {
             var everything = Self.inputs(entitlement: state, whoop: .notConfigured, needsProfile: true)
@@ -117,7 +115,7 @@ struct SceneChromeTests {
         #expect(!SceneChrome.resolve(Self.inputs(entitlement: .trialActive(until: Self.now.addingTimeInterval(86_400.0 * 5)))).isLocked)
     }
 
-    @Test("待开始 > 提示 > 设置 > 试用将尽 > 首跑 > 字幕 > 空，逐对表驱动")
+    @Test("提示 > 设置 > 试用将尽 > 首跑 > 字幕 > 空，逐对表驱动")
     func pairwisePriority() {
         let layers = Layer.allCases
         for (i, higher) in layers.enumerated() {
@@ -136,7 +134,7 @@ struct SceneChromeTests {
         // 全开：最高的那一档。
         var everything = Self.inputs()
         for layer in layers { layer.apply(to: &everything) }
-        #expect(SceneChrome.resolve(everything) == .pendingStart)
+        #expect(SceneChrome.resolve(everything) == .notice(.endFailed))
     }
 
     @Test("试用将尽：剩 23 h 59 min → trialEndingSoon；剩 24 h → 不出；unlocked → 不出；已过结束时刻还没转换 → 仍算将尽")
@@ -228,7 +226,7 @@ struct SceneChromeTests {
             }
         }
         let statuses: [SceneChromeState] = [
-            .pendingStart, .notice(.startFailed), .setup(.connectWhoop), .trialEndingSoon, .firstRun(.fetchingHistory),
+            .notice(.startFailed), .setup(.connectWhoop), .trialEndingSoon, .firstRun(.fetchingHistory),
             .firstRun(.waitingForFirstScore),
         ]
         for state in statuses {

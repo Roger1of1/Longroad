@@ -17,7 +17,7 @@ public enum TodayLineLabel {
     public enum Line: Sendable, Equatable {
         /// 权益未判定、锁定：没有这一行。
         case hidden
-        /// 待开始读书的取消窗、临时提示、要本人处理的事、试用将尽、首跑。
+        /// 临时提示、要本人处理的事、试用将尽、首跑。
         case status
         /// 快照的字幕行；`isSystemState` = 后端的系统状态句。
         case subtitle(isSystemState: Bool)

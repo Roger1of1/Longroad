@@ -11,8 +11,10 @@ extension AppEnvironment: FocusPort {
         try await focus.currentSession()
     }
 
-    func startFocus(_ kind: FocusKind) async throws -> FocusSessionState {
-        try await focus.start(kind: kind)
+    /// 首页的「Start focus」（A1，例外 E1）：不带类型，由会话服务按此刻的识别结果定（与组件按钮的 `FocusToggle` 同一条规则）；
+    /// 预算内的刷新路线（app 内开始算今天的一次，同改前）。
+    func startFocus() async throws -> FocusSessionState {
+        try await focus.start(kind: nil)
     }
 
     func endFocus() async throws -> (state: FocusSessionState, cost: FocusCost)? {

@@ -25,8 +25,8 @@ final class FakeFocusPort: FocusPort {
         return session
     }
 
-    func startFocus(_ kind: FocusKind) async throws -> FocusSessionState {
-        calls.append("startFocus(\(kind.rawValue))")
+    func startFocus() async throws -> FocusSessionState {
+        calls.append("startFocus")
         let started = try startResult.get()
         session = started
         return started

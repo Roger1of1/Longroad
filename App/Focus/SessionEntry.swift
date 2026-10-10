@@ -1,0 +1,222 @@
+import AppCore
+import AppPresentation
+import FocusSession
+import SwiftUI
+
+/// 首页的会话条目（D-UI-10 第 23 条；样稿 focus-and-feeling 的 `.session`）：专注时多出来的一条记录，顶替坡度与身体年龄（`HomeLayout`）。
+/// 与读数条目同一种版面：页边图标（读书是打开的书、走动是走路的人、运动是跑步的人），小型大写的段名 + 这一段从几点起，一句白话，
+/// 量值行的位置换成计时的形状（`SessionTimers`），下面一行三档词说到哪了（A2：不出数字；读段之后要走几分钟是计划、不是计时，可以出数）。
+/// 走动段另有分段自评（`WalkBreakRating`）；运动另有一句「照常在手表上开始锻炼」（只在夜间来源是 WHOOP 时提 WHOOP，D-UI-10 第 9 条）。
+///
+/// - 不是按钮、没有箭头：结束在页脚的「End focus」（同一个位置，A1）。
+/// - 读屏：容器 `focus.panel` 包住各部分（UI 测试的锚点，与旧的会话面板同一个标识）；计时形状不读，三档词照常读。
+/// - 锁定时进行中的会话照样显示（R-P6-9），可结束、可自评。
+struct SessionEntry: View {
+    let panel: FocusPanelState
+    let now: Date
+    /// 夜间来源是 WHOOP（运动那一句才提 WHOOP；只戴 Apple Watch 的人屏上不出现 WHOOP）。
+    let mentionsWhoop: Bool
+    /// 这一段走动里已经点过的分段自评（点过之后只留一行「Noted …」）。
+    let noted: NotedSegment?
+    let onRateSegment: (SegmentRatingPrompt, SelfRating) -> Void
+
+    @Environment(\.copyLanguage) private var language
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.entryIcon
+
+    private var fraction: Double {
+        FocusPanelState.fraction(of: panel.progress.interval, at: now)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            eyebrow
+                .padding(.leading, NotebookMetrics.textLeading)
+            titleRow
+            VStack(alignment: .leading, spacing: 8) {
+                timer
+                    .padding(.top, 6)
+                progressLine
+                extra
+            }
+            .padding(.leading, NotebookMetrics.textLeading)
+        }
+        .padding(.top, 13)
+        .padding(.bottom, 14)
+        .padding(.trailing, NotebookMetrics.trailingGutter)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) {
+            NotebookRule()
+        }
+        .overlay(alignment: .bottom) {
+            NotebookRule()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Focus.panel)
+    }
+
+    /// 段名（后端词，按 app 语言）+「Since 10:02 AM」（这一段的起点；运动是会话的起点）。
+    private var eyebrow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Text(verbatim: panel.progress.title(language))
+                .notebookText(.sectionCaption)
+            Text("focus.session.since \(panel.progress.interval.lowerBound, format: .dateTime.hour().minute())")
+                .notebookText(.stamp)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 页边图标 + 那一句（与读数条目的标题行同一种排法）。
+    private var titleRow: some View {
+        HStack(alignment: .center, spacing: 0) {
+            MarkImage(mark)
+                .frame(width: iconSize, height: iconSize)
+                .foregroundStyle(NotebookColor.ink.color)
+                .frame(width: NotebookMetrics.marginColumn)
+            Text(titleKey)
+                .notebookText(.entrySentence)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, NotebookMetrics.textGap)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    private var timer: some View {
+        switch panel.progress.stage {
+        case .reading: PageTimer(fraction: fraction)
+        case .walking: RoadTimer(fraction: fraction)
+        case .exercising: TrailTimer(fraction: fraction)
+        }
+    }
+
+    /// 三档词（小型大写、正墨）+ 接下来做什么（读段：走几分钟；走动段：回去读书；运动没有）。可折行。
+    private var progressLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(QualitativeProgressValue.key(for: panel.bucket))
+                .notebookText(.sectionCaption, color: NotebookColor.ink)
+            nextStep
+                .notebookText(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private var nextStep: some View {
+        switch panel.progress.stage {
+        case .reading:
+            if let minutes = panel.nextWalkMinutes {
+                Text("focus.reading.next \(minutes)")
+            }
+        case .walking:
+            Text("focus.walk.next")
+        case .exercising:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var extra: some View {
+        switch panel.progress.stage {
+        case .reading:
+            EmptyView()
+        case .walking:
+            if let prompt = panel.segmentRating {
+                WalkBreakRating(prompt: prompt, onRate: onRateSegment)
+                    .padding(.top, 10)
+            } else if let noted, noted.walk == panel.progress.interval {
+                NotedSegmentRow(rating: noted.rating)
+                    .padding(.top, 2)
+            }
+        case .exercising:
+            Text(exerciseHintKey)
+                .notebookText(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var mark: NotebookMark {
+        switch panel.progress.stage {
+        case .reading: .focus
+        case .walking: .walk
+        case .exercising: .run
+        }
+    }
+
+    /// 运动那一句：夜间来源是 WHOOP 时说「手表或 WHOOP」，否则只说手表。
+    private var exerciseHintKey: LocalizedStringKey {
+        if mentionsWhoop {
+            "focus.exercise.hint.whoop"
+        } else {
+            "focus.exercise.hint"
+        }
+    }
+
+    private var titleKey: LocalizedStringKey {
+        switch panel.progress.stage {
+        case .reading: "focus.reading.title"
+        case .walking: "focus.walk.title"
+        case .exercising: "focus.exercise.title"
+        }
+    }
+}
+
+/// 这一段走动里点过的分段自评（视图状态，不存盘）：哪一段走动（`SessionProgress.interval`）、点的是哪一个小人。
+/// 只在同一段走动里显示「Noted …」那一行；下一段走动重新问（模型按读段收起点过的那一条，`SceneScreenModel.panel(at:)`）。
+struct NotedSegment: Equatable {
+    let walk: ClosedRange<Date>
+    let rating: SelfRating
+}
+
+#if DEBUG
+/// 预览：读段（之后走 5 分钟）、走动段（要自评）、走动段（点过了）、运动；浅色与深色各一份。
+private struct SessionEntryPreview: View {
+    private static let start = Date(timeIntervalSinceReferenceDate: 812_000_000)
+
+    private static func panel(_ stage: SessionProgress.Stage, minutes: Double, elapsed: Double, rating: Bool = false) -> FocusPanelState {
+        let interval: ClosedRange<Date> = start...start.addingTimeInterval(minutes * 60)
+        let fraction: Double = elapsed / minutes
+        return FocusPanelState(
+            progress: SessionProgress(stage: stage, interval: interval, countsDown: stage == .reading),
+            bucket: ProgressBucket.bucket(fraction: fraction),
+            segmentRating: rating ? SegmentRatingPrompt(sessionID: UUID(), readingIndex: 0) : nil,
+            nextWalkMinutes: stage == .reading ? 5 : nil
+        )
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                SessionEntry(
+                    panel: Self.panel(.reading, minutes: 40, elapsed: 22), now: Self.start.addingTimeInterval(22 * 60),
+                    mentionsWhoop: false, noted: nil, onRateSegment: { _, _ in }
+                )
+                SessionEntry(
+                    panel: Self.panel(.walking, minutes: 5, elapsed: 2, rating: true), now: Self.start.addingTimeInterval(2 * 60),
+                    mentionsWhoop: false, noted: nil, onRateSegment: { _, _ in }
+                )
+                SessionEntry(
+                    panel: Self.panel(.walking, minutes: 5, elapsed: 4), now: Self.start.addingTimeInterval(4 * 60),
+                    mentionsWhoop: false,
+                    noted: SelfRating(rawValue: 4).map { NotedSegment(walk: Self.start...Self.start.addingTimeInterval(300), rating: $0) },
+                    onRateSegment: { _, _ in }
+                )
+                SessionEntry(
+                    panel: Self.panel(.exercising, minutes: 180, elapsed: 19), now: Self.start.addingTimeInterval(19 * 60),
+                    mentionsWhoop: true, noted: nil, onRateSegment: { _, _ in }
+                )
+            }
+            .padding(.top, 24)
+        }
+        .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
+    }
+}
+
+#Preview("Session entry, light") {
+    SessionEntryPreview()
+}
+
+#Preview("Session entry, dark") {
+    SessionEntryPreview()
+        .preferredColorScheme(.dark)
+}
+#endif

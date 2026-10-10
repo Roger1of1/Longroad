@@ -68,7 +68,7 @@
 | 「起身走走」通知与分段自评 | 本地通知，带五个自评动作 | 提醒起身，顺手给上一段读书打分 | 会话开始时预约 | 没有通知权限就不出 |
 | 成本句 | 专注结束时的一句话 | 这段专注花了身体多少 | 收尾时算一次 | 只说坐了多久，或「这一段结束了」 |
 | 1–5 自评小人 | 五个小人 | 你觉得这一段过得怎么样 | 每场一次 | 不点就不记 |
-| 专注按钮与入口 | 组件上唯一的按钮；app 里单击或双击场景 | 开始或结束专注 | 即时 | 按「没有会话」画 |
+| 专注按钮与入口 | 组件上唯一的按钮；app 首页页脚的「Start focus」/「End focus」（A1） | 开始或结束专注 | 即时 | 按「没有会话」画 |
 | app 屏叠层行 | app 底部那一行的优先级 | 先放你要处理的事，再放今天的建议 | 即时 | 空 |
 | 通知落点卡片 | 只有桩 | 在 app 里再看一眼通知并反馈 | — | — |
 | 场景屏外框 | 设置按钮、两个外链、会话面板、锁定叠层 | 出口和当前在专注的哪一段 | 面板每秒重画 | 没有会话就没有面板 |
@@ -1510,7 +1510,7 @@
 
 **画面上**：走路骨架（占位 figure.walk），横向拉伸 × 步幅 σ。app 满屏 1.0 Hz × 精神头步频倍率（Go 1.10、Steady 1.00、Care 0.90、Recover 0.80），起伏 |sin 2πφ| × 0.05 × 抬脚 × 小人高。组件只画一帧快照。
 
-**代表什么**：你此刻在走路（高尔夫这类也算），或者在专注会话的走动段，或者是 app 里单击场景后那 1.5 秒「起身走向岩台」的交互预演。
+**代表什么**：你此刻在走路（高尔夫这类也算），或者在专注会话的走动段。（app 里单击场景后那 1.5 秒「起身走向岩台」的预演随 Field Notebook 删了：按「Start focus」即开始，A1、D-UI-10 第 2 条。）
 
 **白话算法**：最近 5 分钟走了 100 步以上、心率比平时高不到 25，小人就在走。开了读书专注，到点起身的那几分钟也画成走。
 
@@ -1635,17 +1635,17 @@
 
 **画面上**：
 - 规格：读书专注时，小人坐在岩台上翻书，倒计时画在岩台旁。systemMedium「岩台可见」。美术资产有「近景路与岩台（4 坡度）」，样张有「岩台读书」。
-- 代码：没有任何岩台的几何、图层或资产。它只出现在注释里，以及 app 屏的提示「走向岩台 · 再点一下取消」。
+- 代码：没有任何岩台的几何、图层或资产。它只出现在注释里（app 屏原来的提示「走向岩台 · 再点一下取消」随 Field Notebook 删了，A1）。
 
 **代表什么**：设计意图是专注读书的「座位」，表示你正在一段读书专注里。它本身不承载任何数值。
 
-**白话算法**：纯美术道具，没有算法。单击场景后，小人用 1.5 秒「走向岩台坐下」；这 1.5 秒里再点一下就取消。
+**白话算法**：纯美术道具，没有算法。Field Notebook 起按首页的「Start focus」即开始（D-UI-10 第 2 条），没有「走向岩台坐下」的 1.5 秒预演与取消窗。
 
 **精确算法**：
-- 无算法。相关常量：FocusConstants.sitDownCancelWindow = 1.5 s。这是取消窗，GestureArbiter 判定窗内的任何点击（包括双击）都只算取消；窗内画走路姿态。
+- 无算法。原来的取消窗常量 FocusConstants.sitDownCancelWindow（1.5 s）与手势仲裁 GestureArbiter 随单击 / 双击场景一起删了（例外 E2）。
 - 渲染约束：坐姿画在坡线上的当前位置 u（PlaceholderLayout.figureFrame 让脚底踩在 u 点）。所以岩台要么跟着 u 移动，要么另定固定位置并改坐姿的落点，需要美术和渲染一起定。
 
-**代码位置**：`Sources/FocusSession/FocusConstants.swift:33`；`Sources/AppCore/GestureArbiter.swift:29`；`App/Screens/SceneScreenContent.swift:206`；`Sources/SceneRendering/PlaceholderLayout.swift:65`
+**代码位置**：`Sources/SceneRendering/PlaceholderLayout.swift:65`
 
 **规格与代码不一致**：规格有，代码没有。占位渲染器和 systemMedium 都不画岩台；读段倒计时也不在岩台旁，而在坡线下方。
 
@@ -1701,7 +1701,7 @@
 
 **缺数据**：不在读段 → 场景不画细线。运动会话：场景细线和 Live Activity 都不给计时；app 面板给一条从开始到 4 h 兜底的正计时条。
 
-**代码位置**：`Sources/SceneRendering/SceneFocusTimer.swift:37`；`Sources/SceneRendering/PlaceholderTimerTrack.swift:9`；`Sources/SceneRendering/PlaceholderLayout.swift:107`；`Sources/SceneRendering/PlaceholderSceneView.swift:17`；`Sources/SceneRendering/SceneTheme+Placeholder.swift:129`；`App/Screens/SessionPanel.swift:21`；`Sources/AppCore/SessionProgress.swift:46`；`Widget/LiveActivity/FocusTimerBar.swift:12`；`Sources/AppPresentation/Common/ProgressBucket.swift:5`；`App/Chrome/QualitativeProgressValue.swift:24`
+**代码位置**：`Sources/SceneRendering/SceneFocusTimer.swift:37`；`Sources/SceneRendering/PlaceholderTimerTrack.swift:9`；`Sources/SceneRendering/PlaceholderLayout.swift:107`；`Sources/SceneRendering/PlaceholderSceneView.swift:17`；`Sources/SceneRendering/SceneTheme+Placeholder.swift:129`；`App/Focus/SessionEntry.swift`、`App/Focus/SessionTimers.swift`；`Sources/AppCore/SessionProgress.swift:46`；`Widget/LiveActivity/FocusTimerBar.swift:12`；`Sources/AppPresentation/Common/ProgressBucket.swift:5`；`App/Notebook/QualitativeProgressValue.swift`
 
 **规格与代码不一致**：
 1. 规格要岩台旁的自定义「翻页」样式，代码改用系统线性样式，放在坡线下。原因是 iOS 26.2 模拟器实测时，timerInterval 驱动的进度交给自定义样式后不随时间走（实机清单第 14 项）。规格 10.6 也写了「不动则退回系统样式」。
@@ -1832,13 +1832,9 @@
 - 两端按 half away from zero 取整。如果显示点 actualAge + N 被挤到括号外，就把那一端拉到显示点。
 - 结算表存冻结的中文存储形，显示时解析回结构，按 app 语言渲染（AgeLine.display）。
 - 显示 3 s：
-  - app 内用本地计时（SceneScreenModel.showAgeLine，ageLineVisibleUntil = now + 3 s）。
+  - app 屏没有点小人出的年龄行了（A4，例外 E2）：身体年龄在首页的读数条目里，每次进入首页默认遮住（`App/Home/HomeEntries.swift`）。
   - 组件：ShowAgeLineIntent 在 widget 进程执行，只在 App Group 写「显示到 now + 3 s」的标志。WidgetKit 随后自动要一次时间线，展开器放两条条目：现在显示、3 秒后收回。不唤醒 app，不计 reload 预算。
-- 手势（app 屏）：
-  - 没有会话时：单击小人 → 年龄行；双击（包括双击小人）→ 开运动会话。
-  - 会话中：单击小人仍是年龄行（单击场景才结束会话），双击无动作。
-  - 读书待开始的 1.5 s 取消窗内：任何点击都只是取消。
-  - 小人上的点击区始终存在；隐藏年龄行时只是不出年龄行。
+- 手势：只剩组件上点小人出年龄行（ShowAgeLineIntent）；app 屏的单击 / 双击小人与场景都删了（A1、A4，Field Notebook）。
 - 呈现类别不进年龄行：|显示 Δ| ≤ 4 持平、≤ −5 更年轻、≥ +5 偏老，只进详情层（DailyReport 的 BodyAgeSummary.presentation）。
 
 **更新节奏**：文字在每次结算时重写（每天 1–3 次）。N 和周区间只在周更时变，状态项每天变，所以括号端点可能逐日差 ±1。档案年龄过生日时，括号整体平移。点击后显示 3 s。
@@ -1851,7 +1847,7 @@
 - 状态项为 0、括号只按周区间的情况：TRAVEL；未打分；引擎输出或特征行缺失（.unavailable）；带 EXOGENOUS、TRAINING、TRANSIENT_IMMUNE 标签；行不满足 isDetectorEligible；当日没有 lnRMSSD 输出。
 - 结算陈旧或待打分时，年龄行仍取最近一份结算的文字。
 
-**代码位置**：`Sources/AgeEngine/AgeLineFormatter.swift:17`；`Sources/AgeEngine/AgeLine.swift:17`、`:74`、`:84`；`Sources/AgeEngine/AgeLineText.swift:11`、`:13`；`Sources/AgeEngine/StatusItem.swift:69`、`:102`；`Sources/AgeEngine/AgeParameters+Status.swift:17`、`:66`；`Sources/Ingestion/AgeService.swift:158`；`Sources/AppCore/SceneInputsBuilder.swift:49`、`:95`；`Sources/SceneEngine/SceneComposer.swift:94`；`Sources/SceneEngine/SceneConstants+Scene.swift:96`；`Sources/AppCore/GestureArbiter.swift:29`；`Sources/AppCore/SceneScreenFrame.swift:66`；`Sources/AppCore/AppPreferences.swift:53`；`App/Screens/AgeLineOverlay.swift:9`；`App/Screens/FigureHitArea.swift:15`、`:22`；`App/Screens/SceneScreenModel.swift:185`；`Widget/Intents/ShowAgeLineIntent.swift:16`、`:20`；`Widget/Views/HomeSceneView.swift:22`；`Widget/Views/SceneCaptionView.swift:14`；`Sources/WidgetCore/AgeLineFlag.swift:13`；`Sources/WidgetCore/AgeLinePreference.swift:19`；`Sources/WidgetCore/SceneWidgetPlanner.swift:32`、`:45`；`Sources/WidgetCore/SceneWidgetEntry.swift:96`、`:103`；`Sources/WidgetCore/SceneWidgetCaption.swift:19`；`Sources/SceneEngine/SceneTimelineBuilder.swift:117`；`Sources/AgeEngine/BodyAgePresentation.swift:12`；`Sources/AppCore/InsightsInputsBuilder.swift:21`
+**代码位置**：`Sources/AgeEngine/AgeLineFormatter.swift:17`；`Sources/AgeEngine/AgeLine.swift:17`、`:74`、`:84`；`Sources/AgeEngine/AgeLineText.swift:11`、`:13`；`Sources/AgeEngine/StatusItem.swift:69`、`:102`；`Sources/AgeEngine/AgeParameters+Status.swift:17`、`:66`；`Sources/Ingestion/AgeService.swift:158`；`Sources/AppCore/SceneInputsBuilder.swift:49`、`:95`；`Sources/SceneEngine/SceneComposer.swift:94`；`Sources/SceneEngine/SceneConstants+Scene.swift:96`；`Sources/AppCore/AppPreferences.swift:53`；`App/Home/HomeEntries.swift`；`Widget/Intents/ShowAgeLineIntent.swift:16`、`:20`；`Widget/Views/HomeSceneView.swift:22`；`Widget/Views/SceneCaptionView.swift:14`；`Sources/WidgetCore/AgeLineFlag.swift:13`；`Sources/WidgetCore/AgeLinePreference.swift:19`；`Sources/WidgetCore/SceneWidgetPlanner.swift:32`、`:45`；`Sources/WidgetCore/SceneWidgetEntry.swift:96`、`:103`；`Sources/WidgetCore/SceneWidgetCaption.swift:19`；`Sources/SceneEngine/SceneTimelineBuilder.swift:117`；`Sources/AgeEngine/BodyAgePresentation.swift:12`；`Sources/AppCore/InsightsInputsBuilder.swift:21`
 
 **规格与代码不一致**：
 1. SceneService.showAgeLine(until:)（写快照并 reload(.ageLine)）在生产代码里没有调用方，只有 SceneServiceTests 调用它。app 用本地计时，组件用 AgeLineFlag；这条路径是计划原稿的，ShowAgeLineIntent 的注释已说明弃用。不影响画面，属于死代码。
@@ -2106,9 +2102,9 @@
 
 **缺数据**：通知权限没开 → 不出现。
 
-**代码位置**：`Sources/AppCore/NotificationPlan.swift:18`；`Sources/AppCore/AppCoreConstants.swift:117`；`Sources/AppCore/AppCoreConstants+Notification.swift:49`；`Sources/FocusSession/FocusSessionMachine.swift:118`；`Sources/Experiment/ExperimentPlanner.swift:41`；`Sources/Experiment/ExperimentConstants+Prompt.swift:18`；`App/Adapters/NotificationResponseAdapter.swift:30`；`App/Focus/SegmentRatingStrip.swift:7`
+**代码位置**：`Sources/AppCore/NotificationPlan.swift:18`；`Sources/AppCore/AppCoreConstants.swift:117`；`Sources/AppCore/AppCoreConstants+Notification.swift:49`；`Sources/FocusSession/FocusSessionMachine.swift:118`；`Sources/Experiment/ExperimentPlanner.swift:41`；`Sources/Experiment/ExperimentConstants+Prompt.swift:18`；`App/Adapters/NotificationResponseAdapter.swift:30`；`App/Focus/WalkBreakRating.swift`
 
-**规格与代码不一致**：计划 T10 另外两个分段自评入口还没实现：app 内走动段的自评条（SegmentRatingStrip 现在是桩），以及 Live Activity 走动段的 RateSegmentIntent 按钮（代码里不存在）。
+**规格与代码不一致**：（已结清：app 内走动段的自评在首页的会话条目里，五个评分小人，`App/Focus/WalkBreakRating.swift`；Live Activity 走动段的分段自评按钮见 R-P6-11。）
 
 #### 专注结束的成本句
 
@@ -2174,12 +2170,8 @@
   - systemSmall 和 StandBy 只放图标：开始是 book.fill，结束是 stop.fill，旁白读全称。
   - systemMedium 是图标 +「开始专注」或「结束专注」。
   - 锁屏家族、占位（快照过期的占位除外）、锁定时没有按钮。
-- **app 屏**：没有「开始」按钮。
-  - 单击场景开读书专注，1.5 秒内再点一下取消。
-  - 双击（包括双击小人）开运动专注。
-  - 专注中，会话面板上有一个「结束」按钮；单击场景也会结束，并弹出成本句和自评。
-  - 单击小人始终出年龄行。
-  - 读屏时，场景上有「开始读书专注」「开始运动专注」「结束专注」三个自定义动作。
+- **app 屏**（Field Notebook，A1）：首页页脚一颗「Start focus」，按下即开始（没有取消窗），类型与组件的按钮同一条规则；会话中同一颗按钮原地变
+  「End focus」，结束后弹出成本句和自评。画上没有手势，也没有读屏的自定义动作（按钮本身就是读屏的入口）。
 - **快捷指令**：Start Reading Focus、Start Exercise Focus、End Focus 三条。
 
 **代表什么**：开始或结束一段专注。
@@ -2199,14 +2191,14 @@
 
 **缺数据**：会话行读不到 → 按没有会话，画「开始」。
 
-**代码位置**：`Widget/Views/FocusButton.swift:16`；`Shared/Intents/ToggleFocusIntent.swift:13`；`Sources/AppCore/FocusToggle.swift:27`；`Sources/AppCore/FocusSessionService.swift:113`；`Sources/AppCore/GestureArbiter.swift:29`；`App/Screens/SceneScreenContent.swift:108`、`:121`；`App/Screens/SessionPanel.swift:16`；`App/Intents/LongroadShortcuts.swift:11`；`Sources/WidgetCore/SceneWidgetFocus.swift:36`；`Sources/WidgetCore/SceneWidgetPlanner.swift:53`
+**代码位置**：`Widget/Views/FocusButton.swift:16`；`Shared/Intents/ToggleFocusIntent.swift:13`；`Sources/AppCore/FocusToggle.swift:27`；`Sources/AppCore/FocusSessionService.swift:113`；`App/Focus/FocusToggleButton.swift`；`App/Screens/SceneScreenContent.swift`；`Sources/AppPresentation/Ports/FocusPort.swift`；`App/Intents/LongroadShortcuts.swift:11`；`Sources/WidgetCore/SceneWidgetFocus.swift:36`；`Sources/WidgetCore/SceneWidgetPlanner.swift:53`
 
 **规格与代码不一致**：规格写「当前识别为运动或 HealthKit 有进行中锻炼 → 运动会话」。代码只看识别状态，不查进行中的 HealthKit 锻炼。
 
 #### app 屏叠层行（字幕位置的优先级）
 
 **画面上**：app 屏底部那一行的实际内容，按优先级从高到低：
-1. 「走向岩台 · 再点一下取消」（单击场景后的 1.5 秒）。
+1. （原来的「走向岩台 · 再点一下取消」随单击场景开读书删了，A1。）
 2. 3 秒的临时提示：「没能开始，稍后再试」「没能结束，稍后再试」「自评没记上」。
 3. 需要本人处理的胶囊按钮，点了进设置。内部顺序为「需要重新连接 WHOOP」>「连接 WHOOP」>「请在健康 app 设置生日与性别」。
 4. 快照的字幕行。
@@ -2251,7 +2243,7 @@
 - 左上角是齿轮设置按钮（右上角留给天气）。
 - 底部两个小链接：「去 WHOOP 看」（https://app.whoop.com）、「去健康看」（x-apple-health://）。
 - 专注中显示会话面板：段名（「在读书 / 起身走走 / 在运动」）+ 段图标 + 无数字的线性计时条 +「结束」。
-- 权益锁定时画线稿，再叠上锁定叠层（目前是桩，显示「Locked」）；此时单击场景打开付费墙。
+- 权益锁定时（Field Notebook，D-UI-10 第 11 条）：线稿 + 锁定卡，没有读数与操作行；整幅画是一个按钮「What's included in Longroad」，开付费墙。
 - app 满屏的天气是静态符号；规格 10.8 的云、风环境动画还没做。
 - 库里没有快照或权益锁定时，用 noData：天空空白，画全线稿。
 - app 屏每 60 秒重读一次快照，sceneRevision 变化时也重读，但不检查快照是否已过 04:00。前台刷新失败时，会继续画昨天的快照（天空停在最后一档）。
@@ -2269,10 +2261,10 @@
 
 **缺数据**：没有会话就没有面板。
 
-**代码位置**：`App/Screens/SceneScreenContent.swift:61`、`:171`；`App/Screens/BottomLinks.swift:7`；`App/Screens/SessionPanel.swift:11`；`Sources/AppCore/SessionProgress.swift:46`；`Sources/AppCore/AppCoreConstants+Screen.swift:27`；`App/Paywall/LockedOverlay.swift:7`；`Sources/AppCore/SceneScreenFrame.swift:17`、`:55`；`App/Screens/SceneScreenModel.swift:98`
+**代码位置**：`App/Screens/SceneScreenContent.swift`；`App/Home/HomePage.swift`；`App/Home/LockCard.swift`；`App/Focus/SessionEntry.swift`；`Sources/AppCore/SessionProgress.swift:46`；`Sources/AppCore/AppCoreConstants+Screen.swift:27`；`Sources/AppCore/SceneScreenFrame.swift:17`、`:55`；`App/Screens/SceneScreenModel.swift:98`
 
 **规格与代码不一致**：
-1. 锁定叠层（LockedOverlay）是桩，阶段 6 的 T4、T9 还没做。
+1. （已结清：锁定叠层先在阶段 6 做完，Field Notebook 起换成锁定首页的锁定卡 `App/Home/LockCard.swift`。）
 2. 规格 10.8 的环境动画在 app 屏上还没接入。这是美术未到位，不是规则冲突。
 3. 规格 10.6「绝不用旧值冒充今日值」在组件上靠 04:00 有效期落实；app 屏没有这道检查。
 
@@ -2311,7 +2303,7 @@
 
 **缺数据**：天空空白时不读天气；线稿态读「坡还没定」「小人还是线稿」这类词。
 
-**代码位置**：`Sources/SceneRendering/SceneVocabulary.swift:16`、`:43`、`:45`、`:49`、`:94`、`:103`、`:138`、`:161`；`Sources/SceneRendering/SceneView.swift:41`；`Sources/SceneRendering/PlaceholderTimerTrack.swift:30`；`App/Screens/SessionPanel.swift:27`；`Widget/LiveActivity/FocusTimerBar.swift:18`；`Widget/LiveActivity/FocusCompactTrailing.swift:19`
+**代码位置**：`Sources/SceneRendering/SceneVocabulary.swift:16`、`:43`、`:45`、`:49`、`:94`、`:103`、`:138`、`:161`；`Sources/SceneRendering/SceneView.swift:41`；`Sources/SceneRendering/PlaceholderTimerTrack.swift:30`；`App/Focus/SessionEntry.swift`；`Widget/LiveActivity/FocusTimerBar.swift:18`；`Widget/LiveActivity/FocusCompactTrailing.swift:19`
 
 **规格与代码不一致**：
 1. 坡面虚线时，旁白先读一次「缓坡」，再读「坡还没定」，两句同时出现。锁屏单行在同样情况下只说「坡还没定」，两处处理不一致。

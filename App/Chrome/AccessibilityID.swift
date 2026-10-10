@@ -67,6 +67,27 @@ enum AccessibilityID {
         static let settingsButton = "scene.settingsButton"
         static let setupPrompt = "scene.setupPrompt"
         static let trialEndingSoon = "scene.trialEndingSoon"
+        /// 首页唯一的专注按钮空闲时（「Start focus」；会话中同一颗按钮换成 `Focus.endButton`，A1）。
+        static let startFocusButton = "scene.startFocusButton"
+        /// 首页身体年龄条目里的「Tap to show」（A4：每次进入首页默认遮住）。
+        static let bodyAgeReveal = "scene.bodyAgeReveal"
+
+        /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）。
+        static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
+    }
+
+    /// 首页读数的详情页（Field Notebook 第 2 步，计划第 4 节）：一个弹层，四页按条目换。
+    enum Detail {
+        static let sheet = "detail.sheet"
+        static let close = "detail.close"
+        /// 身体年龄页：遮着时的「Show」与显出后的「Hide on Home again」。
+        static let bodyAgeShow = "detail.bodyAgeShow"
+        static let bodyAgeHide = "detail.bodyAgeHide"
+
+        /// 一页（`detail.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）。
+        static func page(_ rawValue: String) -> String { "detail." + rawValue }
+        /// 身体年龄校准中的一道门（`detail.calibrationGate.<key>`；后缀是 `CalibrationChecklist.Gate` 的 rawValue）。
+        static func calibrationGate(_ rawValue: String) -> String { "detail.calibrationGate." + rawValue }
     }
 
     /// 「我的感觉」（2026-10-08）。

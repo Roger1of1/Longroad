@@ -7,7 +7,8 @@ import Testing
 import VitalsCore
 @testable import AppPresentation
 
-/// 场景屏模型（阶段 6 Task 9）：锁定与未判定时的点按、临时提示、重读、落点、年龄行、夜间来源、待开始读书。全部经假端口，时钟注入。
+/// 场景屏模型（阶段 6 Task 9；Field Notebook 例外 E1）：锁定与未判定时的开始、临时提示、重读、落点、夜间来源、Start / End focus、
+/// 锁定卡的时刻。全部经假端口，时钟注入。
 @Suite("场景屏模型 SceneScreenModel")
 @MainActor
 struct SceneScreenModelTests {
@@ -76,36 +77,40 @@ struct SceneScreenModelTests {
 
     // MARK: - 锁定与未判定
 
-    @Test("锁定时单击场景 → paywallRequested、不调 startFocus；双击、点小人、无障碍的开始都一样；画面是线稿")
-    func lockedTapOpensPaywall() async throws {
-        let h = try Harness(entitlement: .trialExpired(endedAt: Self.start.addingTimeInterval(-3_600)))
+    @Test("锁定时 Start focus → paywallRequested、不调 startFocus、不问放行；画面是线稿；锁定卡的时刻是试用结束的那一刻")
+    func lockedStartOpensPaywall() async throws {
+        let endedAt = Self.start.addingTimeInterval(-3_600)
+        let h = try Harness(entitlement: .trialExpired(endedAt: endedAt))
         h.scene.snapshotResult = .success(Self.snapshot())
         h.focus.startResult = .success(Self.session(.reading))
         await h.model.load()
         #expect(h.model.chrome == .locked(.trialEnded))
 
-        await h.model.tap(.single, onFigure: false)
+        await h.model.startFocus()
         #expect(h.model.paywallRequested)
         #expect(Self.opensFromSceneTap(h.model.paywallEntryPoint))
-        #expect(h.model.pendingStartTask == nil, "不经仲裁、不进待开始")
-
-        h.model.paywallRequested = false
-        await h.model.tap(.double, onFigure: false)
-        #expect(h.model.paywallRequested)
-        h.model.paywallRequested = false
-        await h.model.tap(.single, onFigure: true)
-        #expect(h.model.paywallRequested && h.model.ageLineVisibleUntil == nil)
-        h.model.paywallRequested = false
-        await h.model.start(.reading)
-        #expect(h.model.paywallRequested)
-
         #expect(h.startCalls.isEmpty)
         #expect(!h.focus.calls.contains("allowsNewFocusSessions"))
         // 绝不画上次的场景（R-P5-B6）：快照读了也不画。
         #expect(h.model.snapshot != nil && h.model.drawnSnapshot == nil)
         #expect(h.model.parameters(at: Self.start) == SceneScreenFrame.noData)
-        #expect(h.model.ageLineText.isEmpty && !h.model.showsBottomLinks)
-        #expect(h.model.panel(at: Self.start) == nil, "没有进行中的会话：没有面板")
+        #expect(h.model.panel(at: Self.start) == nil, "没有进行中的会话：没有会话条目")
+        #expect(h.model.lockedSince == endedAt)
+    }
+
+    @Test("锁定卡的时刻：试用结束、购买撤销各取那一刻；从没试用过、试用中、已解锁、未判定没有")
+    func lockedSinceFollowsEntitlement() throws {
+        let at = Self.start.addingTimeInterval(-86_400)
+        let h = try Harness(entitlement: .revoked(at: at))
+        #expect(h.model.lockedSince == at)
+        h.entitlement.entitlement = .trialExpired(endedAt: at)
+        #expect(h.model.lockedSince == at)
+        for state in [EntitlementState.trialAvailable, .trialActive(until: Self.start.addingTimeInterval(3_600)), .unlocked] {
+            h.entitlement.entitlement = state
+            #expect(h.model.lockedSince == nil, "\(state)")
+        }
+        h.entitlement.entitlement = nil
+        #expect(h.model.lockedSince == nil)
     }
 
     @Test("锁定叠层的恢复购买：连不上 → storeUnavailable；恢复完仍锁定 → restoreFoundNothing；恢复到了 → 没有提示；关掉提示即清")
@@ -128,8 +133,8 @@ struct SceneScreenModelTests {
         #expect(restored.model.restoreFailure == nil)
     }
 
-    @Test("未判定时单击、双击都是空操作；画面按访问缓存预判（缓存放行画快照，缓存锁定或没有画线稿）")
-    func pendingEntitlementTapsAreNoOps() async throws {
+    @Test("未判定时 Start focus 是空操作；画面按访问缓存预判（缓存放行画快照，缓存锁定或没有画线稿）；判定放行后照常开始")
+    func pendingEntitlementStartIsNoOp() async throws {
         let h = try Harness(entitlement: nil)
         h.scene.snapshotResult = .success(Self.snapshot())
         h.focus.startResult = .success(Self.session(.exercise))
@@ -138,13 +143,9 @@ struct SceneScreenModelTests {
         #expect(h.model.chrome == .pendingEntitlement(drawsLastScene: true))
         #expect(h.model.drawnSnapshot == Self.snapshot())
 
-        await h.model.tap(.single, onFigure: false)
-        await h.model.tap(.double, onFigure: false)
-        await h.model.tap(.single, onFigure: true)
-        await h.model.start(.exercise)
-        #expect(h.startCalls.isEmpty && !h.model.paywallRequested && h.model.pendingStartTask == nil)
-        #expect(h.model.ageLineVisibleUntil == nil)
-        #expect(h.model.chrome == .pendingEntitlement(drawsLastScene: true), "不提示：待开始也不出")
+        await h.model.startFocus()
+        #expect(h.startCalls.isEmpty && !h.model.paywallRequested)
+        #expect(h.model.chrome == .pendingEntitlement(drawsLastScene: true), "不提示")
 
         h.entitlement.cached = .trialExpired(endedAt: Self.start)
         #expect(h.model.chrome == .pendingEntitlement(drawsLastScene: false))
@@ -152,10 +153,10 @@ struct SceneScreenModelTests {
         h.entitlement.cached = nil
         #expect(h.model.chrome == .pendingEntitlement(drawsLastScene: false))
 
-        // 判定之后照常：已解锁时双击开运动。
+        // 判定之后照常：已解锁时开始（类型由端口那一边按此刻的识别定）。
         h.entitlement.entitlement = .unlocked
-        await h.model.tap(.double, onFigure: false)
-        #expect(h.startCalls == ["startFocus(exercise)"])
+        await h.model.startFocus()
+        #expect(h.startCalls == ["startFocus"])
     }
 
     // MARK: - 临时提示
@@ -168,8 +169,8 @@ struct SceneScreenModelTests {
         await h.model.load()
         #expect(h.model.chrome == .subtitle("Walk 25 min today"))
 
-        await h.model.tap(.double, onFigure: false)
-        #expect(h.startCalls == ["startFocus(exercise)"])
+        await h.model.startFocus()
+        #expect(h.startCalls == ["startFocus"])
         #expect(h.model.chrome == .notice(.startFailed))
         h.clock.advance(by: 2.9)
         #expect(h.model.chrome == .notice(.startFailed))
@@ -178,9 +179,9 @@ struct SceneScreenModelTests {
         #expect(SceneScreenModel.noticeDuration == 3)
 
         h.focus.allowsNewSessions = false
-        await h.model.tap(.double, onFigure: false)
+        await h.model.startFocus()
         #expect(h.model.chrome == .notice(.startFailed))
-        #expect(h.startCalls == ["startFocus(exercise)"], "不放行时不再调 startFocus")
+        #expect(h.startCalls == ["startFocus"], "不放行时不再调 startFocus")
     }
 
     // MARK: - 重读
@@ -266,44 +267,19 @@ struct SceneScreenModelTests {
         #expect(h.scene.feedback.count == 2)
     }
 
-    // MARK: - 年龄行
-
-    @Test("隐藏年龄行时点小人不显示年龄行；不隐藏时显示 3 秒")
-    func hiddenAgeLineIsNotShown() async throws {
-        let h = try Harness()
-        h.scene.snapshotResult = .success(Self.snapshot())
-        h.settings.preferences.hidesAgeLine = true
-        await h.model.load()
-
-        await h.model.tap(.single, onFigure: true)
-        #expect(h.model.ageLineVisibleUntil == nil)
-        #expect(!h.model.showsAgeLine(at: Self.start))
-        #expect(h.startCalls.isEmpty && h.model.chrome != .pendingStart, "点小人不是开读书")
-        #expect(!h.model.showAgeLineForAccessibility().isEmpty, "隐藏时公告也如实说")
-        #expect(h.model.ageLineVisibleUntil == nil)
-
-        h.settings.preferences.hidesAgeLine = false
-        await h.model.tap(.single, onFigure: true)
-        #expect(h.model.ageLineVisibleUntil == Self.start.addingTimeInterval(SceneConstants.Scene.ageLineDuration))
-        #expect(h.model.showsAgeLine(at: Self.start.addingTimeInterval(2.9)))
-        #expect(!h.model.showsAgeLine(at: Self.start.addingTimeInterval(3)))
-    }
-
     // MARK: - 夜间来源（附录 C R-P6-36）
 
-    @Test("夜间来源取自 WhoopConnectionPort.nightSource：WHOOP 时提示连接、底部有 Open WHOOP；Apple Watch 时只剩档案提示、没有 WHOOP 入口")
-    func nightSourceDrivesPromptsAndLinks() async throws {
+    @Test("夜间来源取自 WhoopConnectionPort.nightSource：WHOOP 时提示连接；Apple Watch 时只剩档案提示、首跑不等 WHOOP")
+    func nightSourceDrivesPrompts() async throws {
         let h = try Harness()
         h.whoop.whoopState = .notConfigured
         await h.model.load()
         #expect(h.model.chromeInputs(at: Self.start).nightSource == .whoop)
         #expect(h.model.chrome == .setup(.connectWhoop))
-        #expect(h.model.showsWhoopLink)
 
         h.whoop.nightSource = .appleWatch
         #expect(h.model.chromeInputs(at: Self.start).nightSource == .appleWatch)
         #expect(h.model.chrome == .firstRun(.waitingForFirstScore), "不提示连接 WHOOP，首跑不等 WHOOP")
-        #expect(!h.model.showsWhoopLink)
 
         h.whoop.whoopState = .needsReauthorization
         #expect(h.model.chrome == .firstRun(.waitingForFirstScore))
@@ -312,42 +288,31 @@ struct SceneScreenModelTests {
 
         h.whoop.nightSource = .whoop
         #expect(h.model.chrome == .setup(.reconnectWhoop))
-        #expect(h.model.showsWhoopLink)
     }
 
-    // MARK: - 待开始读书
+    // MARK: - Start / End focus（A1，D-UI-10 第 2 条）
 
-    @Test("单击场景 → 待开始（小人起身走）；1.5 秒内再点取消、不开会话")
-    func pendingStartCanBeCancelled() async throws {
+    private static let cost = FocusCost(elevationBPM: nil, slopePer10Min: nil, recoveryMinutes: nil, seatedMinutes: 9, hrCoverage: 0)
+
+    @Test("Start focus 按下即开始（没有 1.5 秒的取消窗、不出提示）：不带类型调端口一次、会话开始、画面跟着会话；End focus 结束并弹收尾弹层")
+    func startFocusStartsAtOnceAndEndFocusEnds() async throws {
         let h = try Harness()
         h.scene.snapshotResult = .success(Self.snapshot())
-        h.focus.startResult = .success(Self.session(.reading))
+        var session = Self.session(.reading)
+        h.focus.startResult = .success(session)
         await h.model.load()
 
-        await h.model.tap(.single, onFigure: false)
-        #expect(h.model.chrome == .pendingStart)
-        #expect(h.model.parameters(at: Self.start).posture == .walking)
-        #expect(h.model.parameters(at: Self.start).keyframePhase == 0)
-
-        h.clock.advance(by: 1.0)
-        await h.model.tap(.single, onFigure: false)
-        #expect(h.model.chrome != .pendingStart)
-        #expect(h.model.parameters(at: Self.start).posture == .standing)
-        #expect(h.startCalls.isEmpty)
-    }
-
-    @Test("单击场景 → 等完 1.5 秒真开始读书")
-    func pendingStartCommitsAfterWindow() async throws {
-        let h = try Harness(advancing: true)
-        h.scene.snapshotResult = .success(Self.snapshot())
-        h.focus.startResult = .success(Self.session(.reading))
-        await h.model.load()
-
-        await h.model.tap(.single, onFigure: false)
-        await h.model.pendingStartTask?.value
-        #expect(h.startCalls == ["startFocus(reading)"])
-        #expect(h.model.chrome != .pendingStart)
+        await h.model.startFocus()
+        #expect(h.startCalls == ["startFocus"])
         #expect(h.model.isSessionActive)
+        #expect(h.model.chrome == .subtitle("Walk 25 min today"), "开始不占今天一行")
+        #expect(h.model.panel(at: Self.start)?.progress.stage == .reading)
+
+        FocusSessionMachine.end(&session, at: Self.start.addingTimeInterval(600), reason: .user)
+        h.focus.endResult = .success((state: session, cost: Self.cost))
+        await h.model.endFocus()
+        #expect(h.focus.calls.contains("endFocus"))
+        #expect(h.model.endSheet?.sessionID == session.id)
     }
 
     // MARK: - 首跑与回填细线（例外 E3、A11）
