@@ -2,58 +2,44 @@ import AppCore
 import AppPresentation
 import os
 import SwiftUI
-import VitalsCore
 
-/// 引导的本体（`OnboardingScreen` 带着组合根构造它的模型）。判定（每一步的主动作、有没有「以后再说」、夜间数据选哪条路、试用、收尾）
-/// 都在 `OnboardingModel`；这里只排版。
+/// 引导的本体（`OnboardingScreen` 带着组合根构造它的模型）。判定（每一步的主动作、有没有「以后再说」、夜间数据选哪条路、试用、收尾、页码）
+/// 都在 `OnboardingModel`；这里只排版与翻页。
 ///
-/// 版式：顶部进度点 → 本步的内容（滚动，不设字号上限）→ 底部操作栏（`safeAreaInset` + `.bar` 背景；`safeAreaBar` 没用，见计划第 1 节）。
-/// 操作栏放 Continue / Allow Notifications / Get Started 与次按钮（Use Apple Watch Instead、Not Now）；连接 WHOOP、Allow Access 的按钮
-/// 在内容里（`WhoopConnectView`、`HealthAccessView` 引导与设置共用，自带按钮）。试用一步不用操作栏：条款与试用按钮在同一条滚动流里
-/// 紧挨着、条款在上（与付费墙同一理由：大字号时栏会盖住条款而按钮仍可点，指南 3.1.1）。左上「上一步」。
+/// Field Notebook（D-UI-9；D-UI-10 第 17 条；样稿 first-launch）：每一步是笔记本的一页（`OnboardingPage`：页眉的返回、页名、「page N」与
+/// 走过的刻痕，A8 不带总数；正文；每页同一个位置的页脚）。翻页（样稿 `.leaf` 的 `translateX(104%) → 0`，.46 秒）：往前翻，下一页从右边滑进来、
+/// 盖住上一页；往回翻，上一页从左边滑回来。离开的那一页当场淡出、不接点击、读屏不读（翻页途中不会有两个「Continue」）。「减弱动态效果」打开时
+/// 不动画。每翻一页读屏焦点落在新一页的标题上；每页从顶上看起（新的一页是新的视图）。夜间数据一页换路（WHOOP ↔ Apple Watch）不算翻页。
+///
+/// 方向按页在完整流程里的序号比（`pageOrdinal`：价值说明三页 0–2，之后按 `OnboardingStep` 的顺序），不按页码——条件步出现与否会让
+/// 页码挪位（试用放行后收尾的页码与试用一页相同），序号不会。
 struct OnboardingContent: View {
     @State private var model: OnboardingModel
+    /// 上一次画出来的那一页的序号：新的一页插进来的那一刻还是旧值，用来判断往哪边翻；之后跟上。
+    @State private var shownOrdinal: Int
+    @AccessibilityFocusState private var titleFocused: Bool
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let logger = Logger(subsystem: "com.longroad.app", category: "onboarding")
 
     init(model: OnboardingModel) {
         _model = State(initialValue: model)
+        _shownOrdinal = State(initialValue: Self.ordinal(step: model.step, tourPage: model.tourPage))
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: ChromeMetrics.sectionSpacing) {
-                    OnboardingProgressDots(steps: model.steps, current: model.step)
-                    stepContent
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier(AccessibilityID.Onboarding.step(model.step.rawValue))
-                }
-                .padding(ChromeMetrics.screenPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier(AccessibilityID.Onboarding.screen)
-            }
-            // 每一步从顶上看起（上一步滚到底的位置不带过来）。
-            .id(model.step)
-            .safeAreaInset(edge: .bottom) {
-                actionBar
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    if model.canGoBack {
-                        Button("onboarding.back") {
-                            model.back()
-                        }
-                        .accessibilityIdentifier(AccessibilityID.Onboarding.backButton)
-                    }
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .animation(reduceMotion ? nil : .default, value: model.step)
-            .animation(reduceMotion ? nil : .default, value: model.tourPage)
+        ZStack {
+            page
+                .id(pageOrdinal)
+                .transition(pageTransition)
+                .zIndex(Double(pageOrdinal))
+        }
+        .animation(reduceMotion ? nil : Self.pageTurn, value: pageOrdinal)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Onboarding.screen)
+        .onChange(of: pageOrdinal) { _, ordinal in
+            shownOrdinal = ordinal
+            titleFocused = true
         }
         .onChange(of: model.paywall.phase) { _, _ in
             model.trialPhaseChanged()
@@ -64,106 +50,75 @@ struct OnboardingContent: View {
         }
     }
 
-    // MARK: - 每一步
+    // MARK: - 每一页
 
     @ViewBuilder
-    private var stepContent: some View {
+    private var page: some View {
         switch model.step {
         case .tour:
-            TourPageView(page: model.tourPage)
+            TourPageView(model: model, context: context)
         case .whoop:
-            NightDataStep(model: model)
+            NightDataStep(model: model, context: context)
         case .health:
-            VStack(alignment: .leading, spacing: ChromeMetrics.sectionSpacing) {
-                OnboardingHeader(title: "onboarding.health.title", lead: "onboarding.health.lead")
-                HealthAccessView(model: model.healthAccess)
-                FootnoteText("onboarding.laterInSettings")
-            }
+            OnboardingHealthStep(model: model, context: context)
         case .profile:
-            OnboardingProfileStep(model: ProfileSettingsModel(settings: environment, health: environment))
+            OnboardingProfileStep(profile: ProfileSettingsModel(settings: environment, health: environment), model: model, context: context)
         case .whoopWrites:
-            VStack(alignment: .leading, spacing: ChromeMetrics.sectionSpacing) {
-                OnboardingHeader(title: "onboarding.whoopWrites.title")
-                WhoopStepWriteNotice()
-            }
+            WhoopWritesStep(model: model, context: context)
         case .notifications:
-            NotificationsStep()
+            NotificationsStep(model: model, context: context)
         case .trial:
-            TrialStep(model: model)
+            TrialStep(model: model, context: context)
         case .finale:
-            FinaleStep()
+            FinaleStep(model: model, context: context)
         }
     }
 
-    // MARK: - 底部操作栏
-
-    /// 试用一步没有操作栏（按钮在条款之下）；其余每一步至少有一个按钮。
-    @ViewBuilder
-    private var actionBar: some View {
-        if model.step != .trial {
-            VStack(spacing: ChromeMetrics.itemSpacing) {
-                if let title = primaryTitle {
-                    Button {
-                        Task { await model.performPrimary() }
-                    } label: {
-                        ActionButtonLabel(title: Text(title), working: model.isRequestingNotifications || model.isFinishing)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .accessibilityIdentifier(AccessibilityID.Onboarding.primaryButton)
-                }
-                secondaryButton
-            }
-            .disabled(model.isBusy)
-            .padding(ChromeMetrics.screenPadding)
-            .frame(maxWidth: .infinity)
-            .background(.bar)
-        }
+    private var context: OnboardingPageContext {
+        OnboardingPageContext(
+            pageNumber: model.pageNumber,
+            canGoBack: model.canGoBack,
+            isBusy: model.isBusy,
+            titleFocus: $titleFocused,
+            back: { model.back() }
+        )
     }
 
-    /// 栏里主按钮的字；nil = 本步的主动作在内容里（连接 WHOOP、Allow Access、开始试用 / 解锁）。
-    private var primaryTitle: LocalizedStringKey? {
-        switch model.primaryAction {
-        case .next, .continueWithWhoop, .continueWithAppleWatch:
-            return "common.continue"
-        case .allowNotifications:
-            return "onboarding.notifications.allow"
-        case .finish:
-            return "onboarding.finale.getStarted"
-        case .connect, .allowHealth, .startTrial, .unlock:
-            return nil
-        }
+    // MARK: - 翻页
+
+    /// 翻页的动画（样稿 `.46s cubic-bezier(.22,.9,.24,1)`）。
+    private static let pageTurn: Animation = .timingCurve(0.22, 0.9, 0.24, 1, duration: 0.46)
+
+    private var pageOrdinal: Int {
+        Self.ordinal(step: model.step, tourPage: model.tourPage)
     }
 
-    /// 次按钮：夜间数据一步是换路（没有「以后再说」，R-P6-34）；其余有「以后再说」的步才有。
-    @ViewBuilder
-    private var secondaryButton: some View {
-        if model.step == .whoop {
-            switch model.nightPath {
-            case .whoop:
-                Button {
-                    model.chooseAppleWatch()
-                } label: {
-                    ActionButtonLabel(title: Text("onboarding.night.useAppleWatch"), working: false)
-                }
-                .buttonStyle(.glass)
-                .accessibilityIdentifier(AccessibilityID.Onboarding.useAppleWatchButton)
-            case .appleWatch:
-                Button {
-                    model.chooseWhoop()
-                } label: {
-                    ActionButtonLabel(title: Text("onboarding.night.useWhoop"), working: false)
-                }
-                .buttonStyle(.glass)
-                .accessibilityIdentifier(AccessibilityID.Onboarding.useWhoopButton)
-            }
-        } else if model.offersNotNow {
-            Button {
-                model.notNow()
-            } label: {
-                ActionButtonLabel(title: Text("common.notNow"), working: false)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityIdentifier(AccessibilityID.Onboarding.notNowButton)
+    /// 页在完整流程里的序号：价值说明三页 0–2，之后是 `OnboardingStep` 的顺序（夜间数据 3……收尾 9）。
+    private static func ordinal(step: OnboardingStep, tourPage: TourPage) -> Int {
+        if step == .tour {
+            return tourPage.rawValue
         }
+        let index: Int = OnboardingStep.allCases.firstIndex(of: step) ?? 0
+        return TourPage.allCases.count - 1 + index
+    }
+
+    /// 新的一页怎么进来：序号比上一次画的大是往前翻（从右边滑进来，盖在上面），小是往回翻（从左边滑回来）。离开的一页一律当场淡出、
+    /// 不接点击、读屏不读（离开时用的是它上一次画时带的过渡，所以与方向无关）。
+    private var pageTransition: AnyTransition {
+        let insertion: AnyTransition = .move(edge: pageOrdinal >= shownOrdinal ? .trailing : .leading)
+        let removal: AnyTransition = .modifier(active: LeavingPage(isLeaving: true), identity: LeavingPage(isLeaving: false))
+        return .asymmetric(insertion: insertion, removal: removal)
+    }
+}
+
+/// 离开的那一页：淡出、不接点击、读屏不读。
+private struct LeavingPage: ViewModifier {
+    let isLeaving: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isLeaving ? 0 : 1)
+            .allowsHitTesting(!isLeaving)
+            .accessibilityHidden(isLeaving)
     }
 }
