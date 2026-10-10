@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> 最后更新：2026-10-09。
+> 最后更新：2026-10-10。
 
 ## 1. 现状
 
@@ -30,6 +30,10 @@
   - 第 1c 步：完成，已并回——端口 E3–E5、`HomeReadoutsModel`（E6）、`Readouts/` 纯函数（E10）、假端口、
     DEBUG 样例来源 `UITestReadouts`（第 22 条，连画面快照也答）与五个 `home…` 启动场景；E1、E2 随第 2 步。静态审查修正：挡住的读不记
     `sceneRevision`（放行后 `reloadIfSceneChanged()` 必重读），第 2 步的首页视图仍要在权益变化时调 `load()`。
+  - 第 1b 步·字串（D-UI-10 第 18 条）：完成，Linux 全量过（只剩已知的指纹一类）。目录英文 123 个键一次改成 sentence case（中文不动，句中提到的按钮照新标签写），
+    Swift 侧同改 `WidgetCopy` 的 Start / End focus、通知动作「Not relevant」、方法页两句与调试入口；例外：App Intents 的句子键与 Siri 短语、InfoPlist、
+    组件名、StoreKit 商品名、Apple / WHOOP 的功能名、隐私政策（与网页逐字相同，仍写 Delete All Data / How I Feel，待 owner 两边一起改）。新前缀 `home.` `detail.`
+    （数字只经占位符、只有 `detail.source.*` 可以点名 WHOOP）：`tools/strings.py`、`StringCatalogFile`、新守门 `ReadoutCatalogTests`，`toolListsMatchGuards` 核对两边的前缀表。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

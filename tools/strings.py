@@ -7,7 +7,8 @@
     tools/strings.py add <键> --en "<英文>" --zh "<中文>" [--comment "<说明>"] [--replace] [--sentence]
     tools/strings.py remove <键>
     tools/strings.py format [目录 ...]         # Xcode 的写法：两格缩进、" : "、键排序、末尾换行；幂等
-    tools/strings.py check                     # 与 UIStringCatalogTests 同规则的快速版（禁用词表除外，那张表在 Swift 里）
+    tools/strings.py check                     # 与 UIStringCatalogTests、ReadoutCatalogTests 同规则的快速版，另查付费墙与锁定的数字
+                                               #（禁用词表除外，那张表在 Swift 里）
     tools/strings.py merge <祖先> <ours> <theirs>   # git 合并驱动（结果写回 ours）
     tools/strings.py selftest
 
@@ -37,7 +38,10 @@ SOURCE_FOLDERS = ["App", "Shared", "Widget", "Sources/AppPresentation"]
 LANGUAGES = ["en", "zh-Hans"]
 
 # 语义键：前缀按车道分区（第 2 节），再跟 SwiftUI 插值生成的格式说明符（`Text("paywall.price \(p)")` 的键是 `paywall.price %@`，裁定 R-P6-27）。
-PREFIXES = ["common", "root", "onboarding", "paywall", "locked", "scene", "focus", "landing", "settings", "methods", "widget"]
+# `home.` 与 `detail.` 是 Field Notebook 的读数区与详情页（D-UI-10 第 18 条）。
+PREFIXES = [
+    "common", "root", "onboarding", "paywall", "locked", "scene", "focus", "landing", "settings", "methods", "widget", "home", "detail",
+]
 STEM = r"(?:" + "|".join(PREFIXES) + r")(?:\.[A-Za-z0-9]+)+"
 SPECIFIER = r"%(?:\d+\$)?[-+#0]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|L|z|t|j)?[@dDuUxXoOfFeEgGcCsSaAp]"
 SEMANTIC_STEM = re.compile(r"^" + STEM + r"(?=$| )")
@@ -46,6 +50,12 @@ SPECIFIER_RE = re.compile(r"%%|" + SPECIFIER)
 POSITION_RE = re.compile(r"^%\d+\$")
 # 值里除占位符外不许有数字的区域（第 4 节第 6 条；规格 10.6 无数字原则）。
 NO_DIGIT_PREFIXES = ("scene.", "focus.", "landing.", "widget.", "onboarding.tour.")
+# 可以有数字、但数字一律经占位符进来的区域：读数区与详情页（D-UI-10 第 18 条；常数取引擎常量作占位符，不写死，与 ReadoutCatalogTests
+# 同规则）、付费墙与锁定（试用天数、价格来自常量与 App Store，与 PaywallCatalogTests 同规则）。查法与无数字区域相同，报的话不同。
+PLACEHOLDER_DIGIT_PREFIXES = ("home.", "detail.", "paywall.", "locked.")
+# 读数区与详情页来源中立（R-P6-36 延伸到 D-UI-8 的读数）：只有详情页的数据来源行（`detail.source.*`，「Data by WHOOP」）可以点名 WHOOP。
+READOUT_PREFIXES = ("home.", "detail.")
+READOUT_SOURCE_PREFIX = "detail.source."
 EMOJI_RANGES = [(0x1F000, 0x1FAFF), (0x2600, 0x27BF), (0x2B00, 0x2BFF), (0xFE0F, 0xFE0F), (0x1F1E6, 0x1F1FF)]
 
 
@@ -172,6 +182,13 @@ def entry_problems(key: str, entry: dict) -> list[str]:
             problems.append(f"{key}: {language} 有 emoji")
         if semantic and key.startswith(NO_DIGIT_PREFIXES) and any(char.isdigit() for char in strip_specifiers(value)):
             problems.append(f"{key}: {language} 在无数字区域里有数字")
+        if semantic and key.startswith(PLACEHOLDER_DIGIT_PREFIXES) and any(char.isdigit() for char in strip_specifiers(value)):
+            problems.append(f"{key}: {language} 的数字要经占位符进来（常数取引擎常量，不写死）")
+        if semantic and key.startswith(READOUT_PREFIXES):
+            if "whoop" in value.lower() and not key.startswith(READOUT_SOURCE_PREFIX):
+                problems.append(f"{key}: {language} 点名了 WHOOP（读数区来源中立，只有 {READOUT_SOURCE_PREFIX}* 可以）")
+            if "dualvitals" in value.lower():
+                problems.append(f"{key}: {language} 用了旧名 DualVitals")
     return problems
 
 
@@ -292,6 +309,18 @@ def selftest() -> int:
     except ValueError:
         pass
     add(catalog, "paywall.price %@", "Then %@ once", "之后一次性 %@", None)
+    # 读数区与详情页的前缀（D-UI-10 第 18 条）：是语义键；数字只经占位符；不在无数字区域里。
+    for readout_key, en, zh in [("home.entry.slope", "Slope", "坡度"), ("detail.slope.window %lld", "Last %lld nights", "近 %lld 晚")]:
+        try:
+            add(catalog, readout_key, en, zh, None)
+        except ValueError as error:
+            failures.append(f"add 没收读数区的键 {readout_key}：{error}")
+    expect(not any(prefix.startswith(("home", "detail")) for prefix in NO_DIGIT_PREFIXES), "home. / detail. 不该进无数字区域")
+    try:
+        add(catalog, "detail.slope.fixedWindow", "Last 7 nights", "近 7 晚", None)
+        failures.append("add 收了 detail. 里写死的数字")
+    except ValueError:
+        pass
     remove(catalog, "common.done")
     expect("common.done" not in catalog["strings"], "remove 没删掉")
 
@@ -307,6 +336,15 @@ def selftest() -> int:
     expect(entry_problems("scene.hint", entry("Walk 3 min", "走")) != [], "无数字区域的数字没报")
     expect(entry_problems("scene.hint %lld", entry("Walk %lld min", "走 %lld 分钟")) == [], "占位符被当成数字")
     expect(entry_problems("settings.rhythm %lld", entry("Read 25 min", "读 25 分钟")) != [], "键的说明符与值不一致没报")
+    expect(entry_problems("home.entry.road", entry("62% of today's road", "今天的路走了 62%")) != [], "home. 写死的数字没报")
+    expect(entry_problems("detail.weather.window", entry("Next 3 hours", "接下来几个小时")) != [], "detail. 只有英文写死数字也该报")
+    expect(entry_problems("home.entry.road %lld", entry("%lld%% of today's road", "今天的路走了 %lld%%")) == [],
+           "home. 的占位符与 %% 被当成数字")
+    expect(entry_problems("paywall.terms.days", entry("Free for 14 days", "免费 14 天")) != [], "paywall. 写死的数字没报")
+    expect(entry_problems("home.source", entry("Data by WHOOP", "数据来自 WHOOP")) != [], "home. 点名 WHOOP 没报（来源中立）")
+    expect(entry_problems("detail.slope.note", entry("From your WHOOP nights", "来自 WHOOP 的夜")) != [], "detail. 来源行之外点名 WHOOP 没报")
+    expect(entry_problems("detail.source.whoop", entry("Data by WHOOP", "数据来自 WHOOP")) == [], "detail.source.* 点名 WHOOP 被报")
+    expect(entry_problems("home.title", entry("DualVitals", "DualVitals")) != [], "home. 的旧名没报")
     expect(entry_problems("common.ok", entry("OK!", "好")) != [], "感叹号没报")
     expect(entry_problems("common.ok", entry("OK \U0001F600", "好")) != [], "emoji 没报")
 

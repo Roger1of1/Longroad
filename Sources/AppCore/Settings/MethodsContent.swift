@@ -237,7 +237,7 @@ public enum MethodsContent {
                     zhHans: "夜间指标（HRV、静息心率、呼吸率、皮温）突然偏离，常见的日常原因有：饮酒、旅行与时差、大强度训练、疫苗反应、月经周期、卧室过热。这些提示只描述数据的变化，不是对身体状况的判断。"
                 ),
                 LocalizedCopy(
-                    en: "Nothing from the short-term layer is drawn on screen or written in the caption line; the slope simply gets steeper with your status. The detector's threshold is calibrated to an average run length (ARL) of 120 nights: with no real change, it raises a false alarm about once every 120 nights on average, or roughly three meaningless alerts a year. In Settings you can turn off Strain Alerts and have this app watch only long-term trends.",
+                    en: "Nothing from the short-term layer is drawn on screen or written in the caption line; the slope simply gets steeper with your status. The detector's threshold is calibrated to an average run length (ARL) of 120 nights: with no real change, it raises a false alarm about once every 120 nights on average, or roughly three meaningless alerts a year. In Settings you can turn off Strain alerts and have this app watch only long-term trends.",
                     zhHans: "急性层的任何状态都不写在画面上，也不写字幕行；坡度只按状态档自然变陡。检测器的门槛按平均运行长度（ARL）校准到 120 晚：没有真实变化时，平均约 120 晚误报一次，也就是一年约 3 次没有意义的提示。设置里可以关掉「负荷提醒」，本 app 只看长期。"
                 ),
             ]
@@ -302,7 +302,7 @@ public enum MethodsContent {
             topic: .deviceMigration, title: LocalizedCopy(en: "Moving to a new phone takes a manual import", zhHans: "换手机要手动导入"),
             paragraphs: [
                 LocalizedCopy(
-                    en: "To keep your health data from reaching the cloud through iCloud Backup, the app's storage is excluded from backups. When you switch phones, use Encrypted Export in Settings on the old phone, move the file to the new phone, and use Import.",
+                    en: "To keep your health data from reaching the cloud through iCloud Backup, the app's storage is excluded from backups. When you switch phones, use Export encrypted backup in Settings on the old phone, move the file to the new phone, and use Import backup there.",
                     zhHans: "为了不让健康数据经 iCloud 备份上云，本 app 的存储文件排除在备份之外。换手机时，在旧手机的设置页「加密导出」，把文件传到新手机后「导入」。"
                 ),
                 LocalizedCopy(

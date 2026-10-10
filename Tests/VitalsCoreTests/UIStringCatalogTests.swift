@@ -118,6 +118,30 @@ struct UIStringCatalogTests {
         }
     }
 
+    /// `tools/strings.py` 里一个字符串列表或元组常量（`NAME = [...]` 或 `NAME = (...)`，可跨行）的元素，按出现顺序；找不到为空。
+    static func pythonStrings(named name: String, in source: String) -> [String] {
+        guard let start = source.range(of: "\n" + name + " = ") else { return [] }
+        let rest = source[start.upperBound...]
+        guard let open = rest.first, open == "[" || open == "(" else { return [] }
+        let close: Character = open == "[" ? "]" : ")"
+        guard let end = rest.firstIndex(of: close) else { return [] }
+        let body = rest[rest.index(after: rest.startIndex)..<end]
+        let pieces = body.split(separator: "\"", omittingEmptySubsequences: false)
+        return pieces.indices.filter { $0 % 2 == 1 }.map { String(pieces[$0]) }
+    }
+
+    @Test("工具与守门同一张表：tools/strings.py 的前缀、无数字区域、占位符数字区域、读数区与这里的一致（新前缀四处一起加）")
+    func toolListsMatchGuards() throws {
+        let tool = try String(contentsOf: RepositorySources.root.appendingPathComponent("tools/strings.py"), encoding: .utf8)
+        #expect(Self.pythonStrings(named: "LANGUAGES", in: tool) == ["en", "zh-Hans"], "解析器有牙")
+        #expect(Self.pythonStrings(named: "PREFIXES", in: tool) == StringCatalogFile.prefixes)
+        #expect(Self.pythonStrings(named: "NO_DIGIT_PREFIXES", in: tool) == Self.noDigitPrefixes)
+        #expect(Self.pythonStrings(named: "READOUT_PREFIXES", in: tool) == ReadoutCatalogTests.readoutPrefixes)
+        let placeholderDigits = Set(Self.pythonStrings(named: "PLACEHOLDER_DIGIT_PREFIXES", in: tool))
+        #expect(placeholderDigits == Set(ReadoutCatalogTests.readoutPrefixes + ["paywall.", "locked."]), "读数区 + 付费墙与锁定（PaywallCatalogTests）")
+        #expect(tool.contains("READOUT_SOURCE_PREFIX = \"\(ReadoutCatalogTests.sourcePrefix)\""))
+    }
+
     @Test("目录：无感叹号、无 emoji（全部值，含 App Intents 的句子键）")
     func noExclamationOrEmoji() throws {
         for entry in try Self.catalog().entries.values {
