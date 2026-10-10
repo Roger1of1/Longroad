@@ -49,6 +49,7 @@
     首跑只在这一页读数还在等时开首跑页（`HomeLayout.opensFirstRunPage`，带测试）、权益未判定的条目禁用、「Why it waits」只给只戴 Apple Watch 的夜、
     元素清单的外框与计时节同步。第二轮：空闲时会话与读数条目改按画的时刻表（`SceneSchedule`），换天气的那一刻天气条目与画一起换；
     换天气的倒数不足一分钟写「1 m」（`DurationParts.make(countdown:)`，带测试）；首页读数第一次读完之前各条一律「Not yet」（禁用）。
+    第三轮（读屏）：身体年龄图的读屏说明按图的窗（12 周）说，不再按点数说「last 1 weekly updates」；坡度四档里今天那一格读「Today」（带选中）。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

@@ -248,7 +248,7 @@ struct WeeklyAgeChart: View {
             plot(domain: domain)
                 .frame(height: 150)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("detail.bodyAge.chart.a11y \(weeks.count)"))
+                .accessibilityLabel(Text("detail.bodyAge.chart.a11y \(ReadoutConstants.bodyAgeChartWeeks)"))
         }
     }
 

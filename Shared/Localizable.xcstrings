@@ -523,19 +523,19 @@
       }
     },
     "detail.bodyAge.chart.a11y %lld" : {
-      "comment" : "VoiceOver label of the body age chart.",
+      "comment" : "VoiceOver label of the body age chart. The number is the chart window in weeks.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body age over the last %lld weekly updates, with its likely range and your age"
+            "value" : "Body age over the last %lld weeks, with its likely range and your age"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 %lld 次周更的身体年龄，带可能的区间与你的年龄"
+            "value" : "最近 %lld 周的身体年龄，带可能的区间与你的年龄"
           }
         }
       }
@@ -4285,7 +4285,7 @@
       }
     },
     "home.today.label.today" : {
-      "comment" : "Margin label of the today line on Home (small caps). Action line.",
+      "comment" : "Margin label of the today line on Home (small caps). Action line. Also the VoiceOver value of today's tier on the slope detail page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

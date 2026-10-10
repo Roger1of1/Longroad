@@ -171,7 +171,7 @@ private struct SlopeChartSection: View {
     }
 }
 
-/// 坡度四档（样稿 `.tiers`）：四个坡的小图、坡名与档名，今天那一档铅笔圈上（读屏在那一格加「today」）。放不下时两行两列。
+/// 坡度四档（样稿 `.tiers`）：四个坡的小图、坡名与档名，今天那一档铅笔圈上（读屏在那一格读「Today」、带选中）。放不下时两行两列。
 struct TierScale: View {
     let current: SlopeTier
 
@@ -224,6 +224,7 @@ private struct TierCell: View {
         .pencilCircled(isCurrent)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        .accessibilityValue(isCurrent ? Text("home.today.label.today") : Text(verbatim: ""))
     }
 
     private var mark: NotebookMark {
