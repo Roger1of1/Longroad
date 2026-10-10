@@ -510,7 +510,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "about your usual"
+            "value" : "About your usual"
           }
         },
         "zh-Hans" : {
@@ -527,7 +527,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "back to usual"
+            "value" : "Back to usual"
           }
         },
         "zh-Hans" : {
@@ -579,7 +579,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ended by you"
+            "value" : "Ended by you"
           }
         },
         "zh-Hans" : {
@@ -681,7 +681,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no walk yet"
+            "value" : "No walk yet"
           }
         },
         "zh-Hans" : {
@@ -715,7 +715,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "one stretch"
+            "value" : "One stretch"
           }
         },
         "zh-Hans" : {
@@ -732,7 +732,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "over your usual"
+            "value" : "Over your usual"
           }
         },
         "zh-Hans" : {
@@ -785,7 +785,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "slow to settle"
+            "value" : "Slow to settle"
           }
         },
         "zh-Hans" : {
@@ -819,7 +819,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stopped at the time limit"
+            "value" : "Stopped at the time limit"
           }
         },
         "zh-Hans" : {
@@ -836,7 +836,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "too soon to tell"
+            "value" : "Too soon to tell"
           }
         },
         "zh-Hans" : {
@@ -887,7 +887,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "walk not finished"
+            "value" : "Walk not finished"
           }
         },
         "zh-Hans" : {
@@ -904,7 +904,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "wrapped up on its own"
+            "value" : "Wrapped up on its own"
           }
         },
         "zh-Hans" : {
@@ -1150,7 +1150,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "night of %@"
+            "value" : "Night of %@"
           }
         },
         "zh-Hans" : {
@@ -3577,7 +3577,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "optional"
+            "value" : "Optional"
           }
         },
         "zh-Hans" : {
@@ -3751,7 +3751,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "off"
+            "value" : "Off"
           }
         },
         "zh-Hans" : {
@@ -3768,7 +3768,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "on since %1$@ · ends by itself %2$@"
+            "value" : "On since %1$@ · ends by itself %2$@"
           }
         },
         "zh-Hans" : {

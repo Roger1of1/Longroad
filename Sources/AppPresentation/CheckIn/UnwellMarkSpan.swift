@@ -1,7 +1,7 @@
 import Foundation
 import VitalsCore
 
-/// 打卡页「身体不适」那一行的结束日（Field Notebook 样稿 focus-and-feeling p6「on since Oct 9 · ends by itself Oct 23」）。纯函数，
+/// 打卡页「身体不适」那一行的结束日（Field Notebook 样稿 focus-and-feeling p6「On since Oct 9 · ends by itself Oct 23」）。纯函数，
 /// 只 import 纯包（云端探测包编译、跑测试）。
 ///
 /// 进行中的标签自己结束在开始那天起的第 `UserStateTag.maximumOpenDays` 天（含开始那天；与 `UserStateTag.effectiveLastDay` 的上限

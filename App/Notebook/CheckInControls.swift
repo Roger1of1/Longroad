@@ -121,7 +121,7 @@ private struct TickScaleRule: Shape {
 }
 
 /// 「身体不适」那一行（样稿 `.flag`：上下两条印刷横线，左边一个小方框，右边「I'm feeling unwell」+ Reddit Mono 的一行状态）：
-/// 没标时状态是「off」，点了从今天起标上（标识 `checkIn.unwellBegin`）；标着时打勾、状态是「on since <日> · ends by itself <日>」，
+/// 没标时状态是「Off」，点了从今天起标上（标识 `checkIn.unwellBegin`）；标着时打勾、状态是「On since <日> · ends by itself <日>」，
 /// 再点是「好些了」，把这一段结束在今天（标识 `checkIn.unwellBetter`）。「标错了，删掉」是下面单独的钢笔链接（`CheckInSheet`）。
 struct CheckInUnwellRow: View {
     let tag: UserStateTag?

@@ -75,7 +75,7 @@ struct CheckInSheet: View {
         .padding(.horizontal, -4)
     }
 
-    /// 「And your energy?」+ 右边「optional」，下面五个小方框（样稿 `.sec h3` 与 `.h3n`）。
+    /// 「And your energy?」+ 右边「Optional」，下面五个小方框（样稿 `.sec h3` 与 `.h3n`）。
     private var energySection: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
