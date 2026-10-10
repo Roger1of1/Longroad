@@ -153,8 +153,7 @@ private struct ReadoutEntryLayout<Measure: View>: View {
                 .foregroundStyle(isPending ? NotebookColor.ink3.color : NotebookColor.ink.color)
                 .frame(width: NotebookMetrics.marginColumn)
             title
-                .notebookText(.entrySentence)
-                .foregroundStyle(isPending ? NotebookColor.ink2.color : NotebookColor.ink.color)
+                .notebookText(.entrySentence, color: isPending ? NotebookColor.ink2 : NotebookColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, NotebookMetrics.textGap)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -272,8 +271,7 @@ struct ReadoutValue: View {
     private func segment(_ segment: Segment) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
             segment.number
-                .notebookText(.value)
-                .foregroundStyle(isPending ? NotebookColor.ink3.color : NotebookColor.ink.color)
+                .notebookText(.value, color: isPending ? NotebookColor.ink3 : NotebookColor.ink)
             if let unit = segment.unit {
                 unit
                     .notebookText(.unit)

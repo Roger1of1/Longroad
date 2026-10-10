@@ -32,6 +32,7 @@
     `NotebookMetrics`、五个评分小人条 `RatingFigureStrip`（app 与 Live Activity 共用，评分模型不动）；`App/Notebook/` 12 个组件文件（纸与页边栏、
     读数条目、详情页框、置信刻痕、斜线遮罩、铅笔圈、按钮、横线行、索引卡、页脚、胶带、来源标，各带浅深预览）；根上 tint 换成钢笔蓝；
     新测试 `NotebookColorTests`、`NotebookTextStyleTests`。没有新文案（字由调用方给），旧屏与 `App/Chrome/` 不动。
+    静态审查：字样换色改走 `.notebookText(_:color:)`（在后面再写 `.foregroundStyle` 盖不过修饰器里那一个，「还没有」的句子与「—」原先没降色）。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

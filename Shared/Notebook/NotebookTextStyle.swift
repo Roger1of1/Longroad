@@ -8,7 +8,8 @@ import SwiftUI
 /// - 字距取样稿 CSS 的 `letter-spacing`（em × 字号）；行距是 CSS 的 `line-height` 减去字体本身的行高（Alegreya Sans 1.2 em、
 ///   Reddit Mono 1.3 em，取自 TTF 的 hhea），只给段落类字样；标题与单行的标签、数值不加。
 /// - 墨色：正文 `ink`、次要 `ink-2`、时间戳与页边标签 `ink-3`、能点的或 app 标的 `pen`（D-UI-9 颜色规则）。字样只给缺省色，调用方要换色
-///   （例如「还没有」的条目把句子降到 `ink-2`）在后面再写一次 `.foregroundStyle`。
+///   （例如「还没有」的条目把句子降到 `ink-2`）用 `.notebookText(.entrySentence, color: .ink2)`。不要在 `.notebookText` 后面再写
+///   `.foregroundStyle`：修饰器里的那一个离文字更近，后写的不起作用。
 /// - 铅笔手写（`pencilNote`、`chartNote`）每屏至多两处，从不承载必须读懂的信息。
 ///
 /// 本文件同时编进 widget：只 import SwiftUI。
@@ -162,14 +163,16 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     }
 }
 
-/// 套一个字样：字体、缺省墨色、按动态字体缩放的字距与行距。
+/// 套一个字样：字体、墨色（缺省是字样的墨色，调用方可以换）、按动态字体缩放的字距与行距。
 struct NotebookTextModifier: ViewModifier {
     let style: NotebookTextStyle
+    let color: NotebookColor
     @ScaledMetric private var tracking: CGFloat
     @ScaledMetric private var lineSpacing: CGFloat
 
-    init(style: NotebookTextStyle) {
+    init(style: NotebookTextStyle, color: NotebookColor? = nil) {
         self.style = style
+        self.color = color ?? style.color
         _tracking = ScaledMetric(wrappedValue: style.tracking, relativeTo: style.relativeTo)
         _lineSpacing = ScaledMetric(wrappedValue: style.lineSpacing, relativeTo: style.relativeTo)
     }
@@ -179,14 +182,15 @@ struct NotebookTextModifier: ViewModifier {
             .font(style.font)
             .tracking(tracking)
             .lineSpacing(lineSpacing)
-            .foregroundStyle(style.color.color)
+            .foregroundStyle(color.color)
     }
 }
 
 extension View {
-    /// Field Notebook 的字样（见 `NotebookTextStyle`）。
-    func notebookText(_ style: NotebookTextStyle) -> some View {
-        modifier(NotebookTextModifier(style: style))
+    /// Field Notebook 的字样（见 `NotebookTextStyle`）。`color` 换掉字样的缺省墨色（`nil` 用缺省）；换色只能经这里，
+    /// 在后面再写 `.foregroundStyle` 不起作用。
+    func notebookText(_ style: NotebookTextStyle, color: NotebookColor? = nil) -> some View {
+        modifier(NotebookTextModifier(style: style, color: color))
     }
 }
 
