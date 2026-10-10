@@ -70,6 +70,8 @@
     （字段行、Reddit Mono 输入、钢笔下划线、「Connect WHOOP」在页脚）；「connected」不带时刻。
 18. **字串**：英文一律句首大写（sentence case，整个目录一次改）；读数区新开键前缀 `home.` 与 `detail.`（允许数字，数字一律占位符，
     来源中立规则一并覆盖）；`scene.` 等原有前缀仍不许数字。R-P6-4「旁白不读度量数字」的适用范围同样收窄到画面本身。
+    例外：App Intents 的英文句子键与 Siri 短语、`InfoPlist.xcstrings`、组件库里的组件名照 Apple 的标题式大写不改（Shortcuts / Siri / 系统的元数据，
+    改意图的键会断元数据抽取）。（第 1b 步做完：目录 123 个键；读数区只有 `detail.source.*` 可以点名 WHOOP，守门 `ReadoutCatalogTests` 与 `tools/strings.py`。）
 19. **图标**：`check` 取引导 / 设置样稿那一版（seed 331），`walk` / `run` 取专注样稿的主角；`arrow-hill` 不做。
 20. **深色**：锈红与 `--edge` 按同色相另配、过 4.5:1；深色的主按钮除「Start focus」描边外都是实心。
 21. **截图巡览与无障碍审计**加深色的首页与一个详情页；读数条目与今天一行一律可折行，不单行截断（审计的伪语言一轮会抓截断）。

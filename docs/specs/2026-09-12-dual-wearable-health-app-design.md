@@ -992,7 +992,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 - 满屏小人，同一 `SceneParameters`，只是这里有肢体动画：站着看路与歇着有呼吸帧，走路 / 跑步循环，翻书四帧。**动画时钟归渲染层**（2026-10-07，阶段 6 裁定 R-P6-6）：屏幕只按 `SceneSchedule`（快照的转换时刻 ∪ 每分钟）取语义参数（`keyframePhase` 恒 0），渲染器自己驱动相位与走动段位移（占位渲染器用 `LimbClock`）；换渲染器只改 `SceneRendererRegistry`，屏幕不改。最终画面由画师手绘、代码只定交互（UI 设计决定 D-UI-2、D-UI-3，分支 `claude/ui-design-discussion`）。
 - **叠层行**（裁定 R-P6-22，纯函数 `SceneChrome.resolve`）：权益未判定（不提示、按访问缓存预判画面）> 锁定（线稿 + 锁定叠层，独占）> 待开始读书 > 临时提示 > 需要本人处理（重连 / 连接 WHOOP 只在夜间来源是 WHOOP 时，去健康 app 填生日性别）> 试用最后 24 小时一句 > 首跑（回填中 / 等明早第一张，不点名设备）> 字幕行 > 空。锁定时单击场景开付费墙、不开会话；进行中的会话照样能结束、自评（R-P6-9）。
 - **落点卡片**（裁定 R-P6-12）：点开急性或周报通知进 app 时场景上浮一张卡：通知原文 + 有用 / 无关（记反馈后收起）+ 关闭；不存、不成列表；锁定时不显示。R3 改写过的急性通知显示改写后的一版（2026-10-08）。
-- **我的感觉**（2026-10-08，灰盒，位置随 UI 定稿再定）：底部入口最前面多一个「我的感觉 / How I Feel」，打开一页：现在感觉怎样（五档，与会话自评同一套形状与词）、精力（五档，可选）、记下（裁定 R-P7-40：`FeelCheckInService`，入口记 `app`）；「身体不适」从今天起标 / 好些了（结束在今天）/ 删掉（标错了）（裁定 R-P7-25：`UserStateTagService`；改了经代际闸让引擎从检查点续跑，当天已显示的判定不改，R-P7-3）。锁定时与底部其它入口一起不显示。组件、通知、Live Activity 的打卡入口随 UI 定稿。打卡累计 ≥ 60 条后每 4 周落一份一致率（`FeelAgreementJob`，`feelAgreement` 事件；只记录、不改阈值，R-P7-40），详情层与 lr-inspect（第 12 节，带校准清单第 57 条的门：同一方向分歧 > 40% 且 Wilson 下界 > 30% 时点名方向，交 owner 裁）读。
+- **我的感觉**（2026-10-08，灰盒，位置随 UI 定稿再定）：底部入口最前面多一个「我的感觉 / How I feel」，打开一页：现在感觉怎样（五档，与会话自评同一套形状与词）、精力（五档，可选）、记下（裁定 R-P7-40：`FeelCheckInService`，入口记 `app`）；「身体不适」从今天起标 / 好些了（结束在今天）/ 删掉（标错了）（裁定 R-P7-25：`UserStateTagService`；改了经代际闸让引擎从检查点续跑，当天已显示的判定不改，R-P7-3）。锁定时与底部其它入口一起不显示。组件、通知、Live Activity 的打卡入口随 UI 定稿。打卡累计 ≥ 60 条后每 4 周落一份一致率（`FeelAgreementJob`，`feelAgreement` 事件；只记录、不改阈值，R-P7-40），详情层与 lr-inspect（第 12 节，带校准清单第 57 条的门：同一方向分歧 > 40% 且 Wilson 下界 > 30% 时点名方向，交 owner 裁）读。
 - 手势：单击小人 → 年龄行 3 秒；单击场景 → 开始读书会话（1.5 秒内再点取消）；双击 → 运动会话；会话中单击场景 → 结束（成本句 + 自评弹层）。
 - 打开即触发第 11.4 节的触发 2（前台）与活动识别的即时查询（10.4）。
 - 底部两个小入口："去 WHOOP 看"（universal link `https://app.whoop.com`，未装则落网页）、"去健康看"（`x-apple-health://`）。深挖数据不在本 app 做。只戴 Apple Watch 时只有"去健康看"（阶段 6 裁定 R-P6-36）。
@@ -1002,7 +1002,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 **设置页（2026-10-07，阶段 6 第 3.4 节与附录 C 落地）**：从场景左上进入，`NavigationStack` 分页，锁定时整页照常可用（R-P6-9）。
 购买（试用中 / 已解锁 / 锁定 → 解锁、恢复购买）；连接——**夜间数据来源**（WHOOP / Apple Watch 二选一，换之前确认：换来源 = 换设备，从下一夜起按新来源、基线重建、之前的数据保留不混，R-P6-35 / R-P7-I10）、跨源不一致提示（只在 shifted 时，R-P6-14）、WHOOP ▸（状态、连接、断开两种：保留历史 / 同时删除 WHOOP 数据）、Apple 健康（请求状态、WHOOP 步数写入提示）；
 档案 ▸（性别与出生年份只读、规律训练、地区 = 寿命表与公共假日、VO2 max 校准、睡眠 RHR 参照点、WHOOP 换设备日期，R-P6-15 / R-P6-16）；画面与专注（身体年龄开关 R-P7-33、隐藏年龄行、专注结束时自评、走动节奏表 ▸、个人实验开关加脚注）；
-通知（系统权限、负荷提醒开关 = `!defersAcuteAlertsToWhoop`、Alert Layers (Advanced) ▸ 三层 readiness，R-P6-10）；数据 ▸（加密导出、导入备份、导入 WHOOP journal、运行报告先预览后分享、删除全部数据）；关于（方法与免责 ▸、语言、app 内隐私政策页、版本号）。
+通知（系统权限、负荷提醒开关 = `!defersAcuteAlertsToWhoop`、Alert layers (advanced) ▸ 三层 readiness，R-P6-10）；数据 ▸（加密导出、导入备份、导入 WHOOP journal、运行报告先预览后分享、删除全部数据）；关于（方法与免责 ▸、语言、app 内隐私政策页、版本号）。
 
 **方法页与免责**（静态，原 10.5 保留下来的部分）：每个系数的文献、b、收缩 s(age)、保留比 r 与指标重叠说明、参照人群、RLE、Spiegelhalter 六条限制的通俗版、急性层的良性原因清单、R3 撤销的代价、饮酒未记录、精神预报是人群模型经个人睡眠调制、活动识别在手机端有分钟级延迟、"换机需手动导入"、实验的功效预期（第 9.3 节）与四态显示（2026-09-25 起，第 9.3 节）。免责：仅供健康参考，非医疗器械，医疗决定请咨询医生（首启页与方法页底部各一次）。ARL、后验概率、置信序列等统计术语只在这一页出现。页头一句题记（2026-09-25，裁定 R-P6-33；产品名的来处）：「路漫漫其修远兮，吾将上下而求索」（屈原《离骚》），英文意译 "The road ahead is long and winding; I will keep searching, high and low."，不带数字（`MethodsContent.epigraph`）。
 
@@ -1018,7 +1018,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 
 ### 10.7 首次启动
 
-**2026-10-07 起（阶段 6 裁定 R-P6-20、R-P6-7、R-P6-34）八步**：价值说明（三页示例场景，角标「Example」）→ 夜间数据从哪来（Connect WHOOP，按连接方式两种画法；或 Use Apple Watch Instead：说明要戴表睡觉、建议开睡眠专注，写 `nightSource = .appleWatch`）→ 健康授权 → 档案（性别与出生年份读自健康，地区）→ WHOOP 步数写入提示（只在检测到时）→ 通知 → 试用（付费墙的引导版：试用时长、到期停什么、之后一次性价格、不需要付款信息不自动扣费；已放行跳过）→ 收尾（冷启动时间线 + 免责）。「Not Now」之后都能在设置里补做；没开始试用的人进场景看到锁定叠层。下面一段是阶段 3 的原文。
+**2026-10-07 起（阶段 6 裁定 R-P6-20、R-P6-7、R-P6-34）八步**：价值说明（三页示例场景，角标「Example」）→ 夜间数据从哪来（Connect WHOOP，按连接方式两种画法；或 Use Apple Watch instead：说明要戴表睡觉、建议开睡眠专注，写 `nightSource = .appleWatch`）→ 健康授权 → 档案（性别与出生年份读自健康，地区）→ WHOOP 步数写入提示（只在检测到时）→ 通知 → 试用（付费墙的引导版：试用时长、到期停什么、之后一次性价格、不需要付款信息不自动扣费；已放行跳过）→ 收尾（冷启动时间线 + 免责）。「Not now」之后都能在设置里补做；没开始试用的人进场景看到锁定叠层。下面一段是阶段 3 的原文。
 
 顺序固定，五步：WHOOP 授权（`ASWebAuthenticationSession`，第 11.3 节）→ HealthKit 授权（列出的读取类型，请求完整历史，第 11.5 节）→ 设置生日、性别、所在地（寿命表）、可选实验室 VO2 max 校准值 → 引导关闭 WHOOP 对 Apple Health 的步数与锻炼写入（检测到 `com.whoop.iphone` 来源的 `stepCount` 时在此提示，第 4.4 节）→ 通知权限（急性红色与周通知，时间敏感级别）。最后一屏说明冷启动时间线（第 14 节）与免责，并预告"前几周小人是线稿"。
 
@@ -1173,7 +1173,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 - **数据产品的句子**（2026-09-25 阶段 7 Task 3）：`Insights.ReportCopy`，同一套 `LocalizedCopy` 机制，数据产品的类型里只放枚举、数与键，`ReportRenderer` 按语言渲染；
   键前缀 `report.`、`readiness.`、`offsignal.`、`contributor.`、`digest.`、`series.`、`association.`、`export.`、`feel.`；每句过三张禁用表，数字只来自占位符；
   「不适」一律 feeling unwell / 身体不适，「良性原因」一律 common everyday reasons / 常见的日常原因。
-- **视图字**（2026-10-07，阶段 6 裁定 R-P6-2、R-P6-3、R-P6-27）：按钮、标题、说明走 String Catalog（`Shared/Localizable.xcstrings`，app 与 widget 同一张表），语义键带车道前缀（`common.` `paywall.` `locked.` `onboarding.` `settings.` `scene.` `focus.` `landing.` `widget.` `methods.`），en 显式给值；只经 `tools/strings.py` 改，`UIStringCatalogTests` 守门（键齐、无死键、无中日韩字面量、过禁用表、场景类前缀无数字）。根视图注入 `\.locale` = `CopyLanguage.displayLocale(preservingPreferencesOf: .current)`：语言与后端句子一致，地区与本人的格式偏好（24 小时制等）保留。
+- **视图字**（2026-10-07，阶段 6 裁定 R-P6-2、R-P6-3、R-P6-27）：按钮、标题、说明走 String Catalog（`Shared/Localizable.xcstrings`，app 与 widget 同一张表），语义键带车道前缀（`common.` `paywall.` `locked.` `onboarding.` `settings.` `scene.` `focus.` `landing.` `widget.` `methods.`，Field Notebook 的读数区与详情页 `home.` `detail.`），en 显式给值；只经 `tools/strings.py` 改，`UIStringCatalogTests` 守门（键齐、无死键、无中日韩字面量、过禁用表、场景类前缀无数字）。读数区与详情页（`home.` `detail.`，D-UI-8、D-UI-10 第 18 条）不在无数字区：数字只经占位符进来，常数（如「近 7 晚」「8 周」）取引擎常量作占位符，不写死；来源中立，只有详情页的数据来源行 `detail.source.*` 可以点名 WHOOP（`ReadoutCatalogTests`）。英文一律 sentence case（只有句首与专有名词大写，D-UI-10 第 18 条）；App Intents 的英文句子键、Siri 短语与组件库里的组件名照 Apple 的标题式大写。根视图注入 `\.locale` = `CopyLanguage.displayLocale(preservingPreferencesOf: .current)`：语言与后端句子一致，地区与本人的格式偏好（24 小时制等）保留。
 
 ## 12. 错误处理与降级
 

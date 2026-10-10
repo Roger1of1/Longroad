@@ -19,8 +19,12 @@ struct StringCatalogFile {
     let sourceLanguage: String
     let entries: [String: Entry]
 
-    /// 语义键的前缀（按车道分区，第 2 节）与键的正则（Task 2 的规则；SwiftUI 插值生成的格式说明符跟在空格后，裁定 R-P6-27）。
-    static let prefixes = ["common", "root", "onboarding", "paywall", "locked", "scene", "focus", "landing", "settings", "methods", "widget"]
+    /// 语义键的前缀（按车道分区，第 2 节；`home` 与 `detail` 是 Field Notebook 的读数区与详情页，D-UI-10 第 18 条）与键的正则
+    ///（Task 2 的规则；SwiftUI 插值生成的格式说明符跟在空格后，裁定 R-P6-27）。与 `tools/strings.py` 的 `PREFIXES` 同一张表
+    ///（`UIStringCatalogTests.toolListsMatchGuards` 核对）。
+    static let prefixes = [
+        "common", "root", "onboarding", "paywall", "locked", "scene", "focus", "landing", "settings", "methods", "widget", "home", "detail",
+    ]
     static let stemPattern = "(?:" + prefixes.joined(separator: "|") + ")(?:\\.[A-Za-z0-9]+)+"
     static let specifierPattern = "%(?:\\d+\\$)?[-+#0]*\\d*(?:\\.\\d+)?(?:hh|h|ll|l|q|L|z|t|j)?[@dDuUxXoOfFeEgGcCsSaAp]"
 

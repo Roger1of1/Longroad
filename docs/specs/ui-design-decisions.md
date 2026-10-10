@@ -117,7 +117,8 @@
 - **第 18 条（英文一律 sentence case）的例外**：App Intents 的英文句子键与 Siri 短语（`App/AppShortcuts.xcstrings`、`Shared/Localizable.xcstrings`
   里的「Start Reading Focus」等）、`InfoPlist.xcstrings` 与组件库里的组件名（`WidgetCopy.displayName`「Hillside Walker」）照 Apple 的标题式大写不改——
   它们是 Shortcuts / Siri / 系统的元数据，改意图的键会断元数据抽取；句中的 Apple 与 WHOOP 功能名（Sleep Focus、Time Sensitive、iCloud Backup、
-  WHOOP Journal…）、产品名「Longroad Unlock」与隐私政策（须与 `docs/privacy-policy.md` 逐字相同）也照旧。
+  WHOOP Journal…）、产品名「Longroad Unlock」、StoreKit 商品名（`Longroad.storekit`，App Store Connect 的元数据，界面不显示）与隐私政策
+  （须与 `docs/privacy-policy.md` 逐字相同）也照旧。
 
 ## 附：美术路线调研（2026-10-07）
 

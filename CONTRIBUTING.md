@@ -44,12 +44,18 @@
 
 - **后端句子**（动作、通知、会话句、方法页正文、场景词汇、组件句）：`VitalsCore.LocalizedCopy` 双语目录，服务按 `AppLanguage.current` 渲染。
 - **视图字**：String Catalog `Shared/Localizable.xcstrings`（app 与 widget 共用），一律用语义键，前缀按区：`common.` `root.` `onboarding.`
-  `paywall.` `locked.` `settings.` `scene.` `focus.` `landing.` `methods.`；插值写成 `Text("paywall.price \(price)")`，
-  目录键 `paywall.price %@`。
+  `paywall.` `locked.` `settings.` `scene.` `focus.` `landing.` `widget.` `methods.`，读数区与详情页 `home.` `detail.`；插值写成
+  `Text("paywall.price \(price)")`，目录键 `paywall.price %@`。新前缀四处一起加：`tools/strings.py` 的 `PREFIXES`、`StringCatalogFile.prefixes`、
+  本节、规格 11.8（`UIStringCatalogTests.toolListsMatchGuards` 核对前两处）。
+- **英文一律 sentence case**（D-UI-10 第 18 条）：只有句首与专有名词大写（Longroad、WHOOP、Apple Watch、Apple Health、App Store、iPhone、星期、月份…）；
+  句中提到按钮或开关时照它的标签写（「tap Start free trial」）。例外：App Intents 的英文句子键与 Siri 短语、`InfoPlist.xcstrings`、组件库里的组件名
+  照 Apple 的标题式大写。
+- **数字**：`scene.` `focus.` `landing.` `widget.` `onboarding.tour.` 除占位符外不许有数字；`home.` `detail.` `paywall.` `locked.` 可以有数字，但一律经占位符
+  进来（常数取引擎常量，不写死）。读数区只有 `detail.source.*` 可以点名 WHOOP（来源中立，`ReadoutCatalogTests`）。
 - 目录只经 `tools/strings.py` 改（`add` / `remove` / `format` / `check`）；并行分支合并目录走合并驱动，每个克隆配一次：
   `git config merge.xcstrings.driver "python3 tools/strings.py merge %O %A %B"`。
-- 守门测试（`UIStringCatalogTests`、`XcodeCatalogTests`）：两种语言齐全、占位符成对、没有死键、禁用词、源码里的本地化字面量都是语义键、
-  界面字面量无中文（调试页、注释、`#Preview`、日志除外）。
+- 守门测试（`UIStringCatalogTests`、`XcodeCatalogTests`，按区另有 `OnboardingCatalogTests`、`PaywallCatalogTests`、`ReadoutCatalogTests`）：
+  两种语言齐全、占位符成对、没有死键、禁用词、源码里的本地化字面量都是语义键、界面字面量无中文（调试页、注释、`#Preview`、日志除外）。
 
 ## 隐私
 

@@ -112,7 +112,7 @@
 - **SwiftUI 写法**（全局 CLAUDE.md）：数字 `Text(n, format: .number.precision(...))`、日期 `Text(date, format: ...)`，不用 `String(format:)`；`.bold()` 不用 `.fontWeight(.bold)`；`.scrollIndicators(.hidden)`；形状用 `.circle` / `.capsule` / `.rect(cornerRadius:)`；`ForEach(x.enumerated(), id: \.offset)` 不转 `Array`；`Task.sleep(for:)`；`Logger` 不用 `print`；禁 `try!`、强制解包、`DispatchQueue`。
 - **iOS 26 SDK**：部署目标 iOS 26.0（`Package.swift` `.iOS(.v26)` 过渡值不变），不写 `#available`。系统件（`NavigationStack` 工具栏、`sheet`、`Form`、`confirmationDialog`）自带 Liquid Glass；自定义玻璃只在两处（裁定 R-P6-5）。底部固定操作栏用 `safeAreaBar(edge: .bottom)`（以 Xcode 26.3 SDK 头文件为准，没有则退回 `safeAreaInset` + `.bar` 背景，记进实现注）。
 - **无数字原则**（规格 10.6）：场景屏、组件、Live Activity 上不出现度量数字；例外只有点小人的年龄行、会话结束的成本句；动作参数（字幕里的「25 min」「11 PM」）与价格不是度量。设置页、付费墙、方法页可以有数字（节奏分钟、价格、试用天数、换设备日期、实验 n/60）。
-- **文案标准**：阶段 5 的英文标准（美式、平静、第二人称、无感叹号、无 emoji、FDA 一般健康口径，三张禁用表见规格 8.6）同样约束视图字；大小写按 HIG：标题、按钮、分节头 Title Case，正文、脚注、说明 sentence case。所有视图文案是**灰盒占位**，定稿只改目录里的值（语义键不变，裁定 R-P6-2）。
+- **文案标准**：阶段 5 的英文标准（美式、平静、第二人称、无感叹号、无 emoji、FDA 一般健康口径，三张禁用表见规格 8.6）同样约束视图字；大小写按 HIG：标题、按钮、分节头 Title Case，正文、脚注、说明 sentence case（**作废（D-UI-10 第 18 条，2026-10-10）**：英文一律 sentence case，只有句首与专有名词大写，整个目录一次改完；App Intents 的英文句子键与 Siri 短语照旧）。所有视图文案是**灰盒占位**，定稿只改目录里的值（语义键不变，裁定 R-P6-2）。
 - **工程**：`.pbxproj` 永不手改；只改 `project.yml` 后跑 `tools/generate-project.sh`。本阶段只有 T1、T3 改 `project.yml` 与 `Package.swift`。
 - **测试命令**：包 `swift test --no-parallel`（含新 `AppPresentationTests`）；app 与 widget `xcodebuild build -project Longroad.xcodeproj -scheme Longroad -destination 'generic/platform=iOS Simulator'` 零 `warning:`；UI 测试 `xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:LongroadUITests`（R-P6-33 改名后的名字）。每个任务提交前三者都跑（UI 测试只跑本任务新增的类 + 冒烟）。
 - **审查节奏**：地基闸（T3 后）+ 风险名单（T3、T4、T8、T9、T10 各审一次）+ 收口闸（T14 后），见第 11 节。findings 一轮修完。
@@ -130,7 +130,7 @@
 | 新 intent | `RateSegmentIntent`（`Shared/Intents/`，`isDiscoverable = false`） |
 | 新 Info.plist 键 | `UISupportedInterfaceOrientations~ipad` = 四个方向（app；iPhone 只竖屏已声明；原写 `UIRequiresFullScreen`，iOS 26 SDK 已弃用，R-P6-26） |
 | 新启动参数（DEBUG） | `-DVUITest <场景>`、`-DVWhoopConnect oneTap`；`-DVScreen` 增值（见 T3） |
-| 视图字串键前缀（按车道分区） | `common.` `root.`（地基）、`onboarding.` `paywall.` `locked.`（A）、`settings.`（B）、`scene.` `focus.` `landing.`（C）、`widget.`（D）、`methods.`（E） |
+| 视图字串键前缀（按车道分区） | `common.` `root.`（地基）、`onboarding.` `paywall.` `locked.`（A）、`settings.`（B）、`scene.` `focus.` `landing.`（C）、`widget.`（D）、`methods.`（E）；Field Notebook 加读数区与详情页 `home.` `detail.`（D-UI-10 第 18 条） |
 
 ---
 
