@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Field Notebook 图标与小人的生成器（D-UI-9；计划 2026-10-10 第 5 节第 1a 步）。
+"""Field Notebook 图标、小人与颜色令牌的生成器（D-UI-9；计划 2026-10-10 第 5 节第 1a、1b 步）。
 
-  python3 tools/notebook-icons/build.py                    写出 Shared/Notebook.xcassets/Notebook/<name>.imageset（SVG + Contents.json）
-                                                           与 tools/notebook-icons/registry.json；删掉不再登记的 imageset
-  python3 tools/notebook-icons/build.py --check            在内存里重新生成、与仓库里的逐字节比较；有出入（手改、漏生成）就非零退出
+  python3 tools/notebook-icons/build.py                    写出 Shared/Notebook.xcassets/Notebook/<name>.imageset（SVG + Contents.json）、
+                                                           tools/notebook-icons/registry.json、按 tokens.json 写出
+                                                           NotebookColor/<name>.colorset 与 AccentColor.colorset；删掉目录里不再登记的东西
+  python3 tools/notebook-icons/build.py --check            在内存里重新生成、与仓库里的逐字节比较（记号与颜色）；有出入（手改、漏生成）就非零退出
   python3 tools/notebook-icons/build.py --verify-mocks     每个记号的路径与样稿 docs/specs/ui-mocks/src 的 JSON 逐字比较，
                                                            只许已裁定的不同（check、walk、run 的另几版）
   python3 tools/notebook-icons/build.py --preview out.html 对照表（96 与 24 像素，叠格线），写到 scratch，不进仓库
@@ -22,6 +23,7 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import colors  # noqa: E402
 import pen  # noqa: E402
 import marks_figures  # noqa: E402
 import marks_home  # noqa: E402
@@ -33,6 +35,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 CATALOG = 'Shared/Notebook.xcassets'
 FOLDER = CATALOG + '/Notebook'
 REGISTRY = 'tools/notebook-icons/registry.json'
+TOKENS = 'tools/notebook-icons/tokens.json'
+COLOR_FOLDER = CATALOG + '/NotebookColor'
+ACCENT = CATALOG + '/AccentColor.colorset/Contents.json'
 MOCKS = 'docs/specs/ui-mocks/src'
 
 GROUPS = ('icon', 'figure', 'mark')
@@ -125,12 +130,28 @@ def registry_text(entries):
             '  "marks": [\n' + ',\n'.join(lines) + '\n  ]\n}\n')
 
 
+def color_files():
+    """颜色令牌的生成物（D-UI-10 第 20 条）：`NotebookColor/` 文件夹（带 provides-namespace，资产名 `NotebookColor/<name>`）里
+    每个令牌一个 colorset，外加目录根上的 `AccentColor.colorset`（= tokens.json 的 accent 令牌，app 的全局强调色）。"""
+    try:
+        table = colors.load(os.path.join(ROOT, TOKENS))
+    except colors.ColorError as error:
+        sys.exit('tokens.json：%s' % error)
+    files = {COLOR_FOLDER + '/Contents.json': xcode_json({'info': XCODE_INFO, 'properties': {'provides-namespace': True}})}
+    for token in table['tokens']:
+        files['%s/%s.colorset/Contents.json' % (COLOR_FOLDER, token['name'])] = colors.colorset(token, xcode_json, XCODE_INFO)
+    accent = next(t for t in table['tokens'] if t['name'] == table['accent'])
+    files[ACCENT] = colors.colorset(accent, xcode_json, XCODE_INFO)
+    return files
+
+
 def expected_files(marks):
-    """仓库里应有的全部生成物：相对仓库根的路径 → 内容（UTF-8 文本）。"""
+    """仓库里应有的全部生成物：相对仓库根的路径 → 内容（UTF-8 文本）。资产目录 `Shared/Notebook.xcassets` 整个归生成器。"""
     files = {
         CATALOG + '/Contents.json': xcode_json({'info': XCODE_INFO}),
         FOLDER + '/Contents.json': xcode_json({'info': XCODE_INFO, 'properties': {'provides-namespace': True}}),
     }
+    files.update(color_files())
     entries = []
     for mark in marks:
         paths, seeds = render(mark)
@@ -172,27 +193,19 @@ def write_catalog(marks):
         with open(full, 'wb') as f:
             f.write(data)
         changed += 1
-    # Notebook/ 整个归生成器：不在登记里的 imageset 与零散文件一律删掉（不留死资产）。
+    # 资产目录整个归生成器：不在登记里的 imageset、colorset 与零散文件一律删掉（不留死资产）。
     removed = 0
-    folder = os.path.join(ROOT, FOLDER)
-    for entry in sorted(os.listdir(folder)):
-        if entry.startswith('.'):
-            continue
-        full = os.path.join(folder, entry)
-        rel = FOLDER + '/' + entry
-        if os.path.isdir(full):
-            if not any(p.startswith(rel + '/') for p in expected):
-                shutil.rmtree(full)
-                removed += 1
-            else:
-                for name in os.listdir(full):
-                    if not name.startswith('.') and rel + '/' + name not in expected:
-                        os.remove(os.path.join(full, name))
-                        removed += 1
-        elif rel not in expected:
+    for path, full in sorted(files_on_disk_under(CATALOG).items()):
+        if path not in expected:
             os.remove(full)
             removed += 1
-    print('%d 个记号；写了 %d 个文件，删了 %d 项（%s、%s）' % (len(marks), changed, removed, FOLDER, REGISTRY))
+    # 自底向上删掉删空了的文件夹（只剩 Finder 的隐藏文件也算空）。
+    for dirpath, _, _ in os.walk(os.path.join(ROOT, CATALOG), topdown=False):
+        if not any(not n.startswith('.') for n in os.listdir(dirpath)):
+            shutil.rmtree(dirpath)
+            removed += 1
+    colorsets = sum(1 for p in expected if p.endswith('.colorset/Contents.json'))
+    print('%d 个记号、%d 个 colorset；写了 %d 个文件，删了 %d 项（%s、%s）' % (len(marks), colorsets, changed, removed, CATALOG, REGISTRY))
 
 
 def check_catalog(marks):
@@ -204,15 +217,16 @@ def check_catalog(marks):
             problems.append('缺：' + path)
         elif read(path) != text.encode('utf-8'):
             problems.append('不同：' + path)
-    for path in sorted(files_on_disk_under(FOLDER)):
+    for path in sorted(files_on_disk_under(CATALOG)):
         if path not in expected:
             problems.append('多出：' + path)
     if problems:
-        print('notebook-icons --check：生成物与仓库不一致（%d 处）。导出物不手改；改 marks_*.py 后运行 python3 tools/notebook-icons/build.py' % len(problems))
+        print('notebook-icons --check：生成物与仓库不一致（%d 处）。导出物不手改；改 marks_*.py 或 tokens.json 后运行 python3 tools/notebook-icons/build.py' % len(problems))
         for p in problems[:40]:
             print('  ' + p)
         return 1
-    print('notebook-icons --check：%d 个记号，生成物与仓库逐字节相同' % len(marks))
+    colorsets = sum(1 for p in expected if p.endswith('.colorset/Contents.json'))
+    print('notebook-icons --check：%d 个记号、%d 个 colorset，生成物与仓库逐字节相同' % (len(marks), colorsets))
     return 0
 
 

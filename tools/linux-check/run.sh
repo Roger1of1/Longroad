@@ -8,8 +8,8 @@ set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 CHECK=${LINUX_CHECK_DIR:-/tmp/longroad-linux-check}
 export PATH=/opt/swift-root/usr/bin:$PATH
-# Field Notebook 的记号（D-UI-9）：Shared/Notebook.xcassets 与生成器逐字节一致才往下编（导出物不手改；以 Linux 的输出为准，
-# 见 tools/notebook-icons/README.md）。
+# Field Notebook 的记号与颜色令牌（D-UI-9）：Shared/Notebook.xcassets（imageset 与 colorset）与生成器逐字节一致才往下编
+#（导出物不手改；以 Linux 的输出为准，见 tools/notebook-icons/README.md）。
 if ! python3 "$ROOT/tools/notebook-icons/build.py" --check; then
     exit 1
 fi

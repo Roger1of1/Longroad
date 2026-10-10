@@ -34,6 +34,12 @@
     Swift 侧同改 `WidgetCopy` 的 Start / End focus、通知动作「Not relevant」、方法页两句与调试入口；例外：App Intents 的句子键与 Siri 短语、InfoPlist、
     组件名、StoreKit 商品名、Apple / WHOOP 的功能名、隐私政策（与网页逐字相同，仍写 Delete All Data / How I Feel，待 owner 两边一起改）。新前缀 `home.` `detail.`
     （数字只经占位符、只有 `detail.source.*` 可以点名 WHOOP）：`tools/strings.py`、`StringCatalogFile`、新守门 `ReadoutCatalogTests`，`toolListsMatchGuards` 核对两边的前缀表。
+  - 第 1b 步（令牌与通用组件，车道 1b-design）：完成，待 Mac 编（零警告、预览）。颜色令牌一处来源 `tools/notebook-icons/tokens.json` → 34 个浅深 colorset 与
+    `AccentColor`（钢笔蓝；样稿没有的深色值按第 20 条推出、写在令牌的 `why`）；`Shared/Notebook/` 加 `NotebookColor`、字样 `NotebookTextStyle`、
+    `NotebookMetrics`、五个评分小人条 `RatingFigureStrip`（app 与 Live Activity 共用，评分模型不动）；`App/Notebook/` 12 个组件文件（纸与页边栏、
+    读数条目、详情页框、置信刻痕、斜线遮罩、铅笔圈、按钮、横线行、索引卡、页脚、胶带、来源标，各带浅深预览）；根上 tint 换成钢笔蓝；
+    新测试 `NotebookColorTests`、`NotebookTextStyleTests`。没有新文案（字由调用方给），旧屏与 `App/Chrome/` 不动。
+    静态审查：字样换色改走 `.notebookText(_:color:)`（在后面再写 `.foregroundStyle` 盖不过修饰器里那一个，「还没有」的句子与「—」原先没降色）。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

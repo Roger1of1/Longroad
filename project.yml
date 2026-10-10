@@ -117,6 +117,10 @@ targets:
         # Xcode 14+ 单尺寸形式，actool 生成各尺寸与 Info.plist 的 CFBundleIcons。asset catalog 经上面的 `path: App` 进 app 的资源；
         # widget 不需要图标。深色 / 着色变体暂不做。
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Field Notebook（D-UI-9；D-UI-10 第 20 条）：全局强调色是钢笔蓝。`AccentColor.colorset` 在 `Shared/Notebook.xcassets` 的根上，由
+        # tools/notebook-icons 按 tokens.json 的 accent 令牌生成（浅、深两种外观）；系统弹出的界面（提示框、确认框）也跟它。只设在 app：
+        # widget 的组件与 Live Activity 照旧 `.sceneTint()`。
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # HealthKit / App Groups / Background Modes / Live Activity 的声明都在 Info.plist 与 entitlements 里。
         ENABLE_PREVIEWS: YES
         # `Shared/Intents/` 的 `LiveActivityIntent`（开始 / 结束专注、自评）编进 app 与 widget 两个 target，由系统在 app 进程执行；

@@ -1,0 +1,226 @@
+import SwiftUI
+
+/// 横线行（D-UI-9「设置 = 页边图标加横线行，不用系统灰色分组列表」；样稿 `.ln`、`.ln-top`、`.k`、`.ld`、`.v`、`.num`、`.chev`、`.ln-sub`）：
+/// 页边栏里的图标（可选）、正文列里的名字（可带一个时刻样的小注）、点线引导、值、右箭头，下面一条印刷横线；可选一行说明。
+/// 整行至少 46 pt 高（≥ 44 的点击区）；给了 `action` 整行就是一个按钮，按下整行垫 `pen-wash-strong`。
+///
+/// - 值由调用方给（`.notebookText(.settingValue)` 的数、`.notebookText(.secondary)` 的词，或一个勾）；名字与说明都可折行。
+/// - 无障碍字号下名字与值上下排（点线去掉），不挤、不截断。
+/// - 页边图标在索引页里通常一节一个（挂在那一节的第一行），其余行不给 `mark`、页边栏留空，正文照样从 72 起。
+/// - 标识与读屏标签由调用方挂在行上（`.accessibilityIdentifier(…)`）；按钮的读屏缺省把名字、值连起来读。
+struct RuledRow<Value: View>: View {
+    let mark: NotebookMark?
+    let title: Text
+    let note: Text?
+    let subtitle: Text?
+    let showsLeader: Bool
+    let showsChevron: Bool
+    let action: (() -> Void)?
+    let value: Value
+
+    init(
+        mark: NotebookMark? = nil,
+        title: Text,
+        note: Text? = nil,
+        subtitle: Text? = nil,
+        showsLeader: Bool = true,
+        showsChevron: Bool = false,
+        action: (() -> Void)? = nil,
+        @ViewBuilder value: () -> Value
+    ) {
+        self.mark = mark
+        self.title = title
+        self.note = note
+        self.subtitle = subtitle
+        self.showsLeader = showsLeader
+        self.showsChevron = showsChevron
+        self.action = action
+        self.value = value()
+    }
+
+    var body: some View {
+        if let action {
+            Button(action: action) {
+                RuledRowLayout(mark: mark, title: title, note: note, subtitle: subtitle, showsLeader: showsLeader,
+                               showsChevron: showsChevron, value: value)
+            }
+            .buttonStyle(NotebookRowButtonStyle())
+        } else {
+            RuledRowLayout(mark: mark, title: title, note: note, subtitle: subtitle, showsLeader: showsLeader,
+                           showsChevron: showsChevron, value: value)
+                .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+extension RuledRow where Value == EmptyView {
+    /// 只有名字（和箭头）的一行：推到下一页的那种。
+    init(mark: NotebookMark? = nil, title: Text, note: Text? = nil, subtitle: Text? = nil, showsChevron: Bool = true,
+         action: (() -> Void)? = nil) {
+        self.init(mark: mark, title: title, note: note, subtitle: subtitle, showsLeader: false, showsChevron: showsChevron,
+                  action: action) {
+            EmptyView()
+        }
+    }
+}
+
+/// 横线行的版面。
+private struct RuledRowLayout<Value: View>: View {
+    let mark: NotebookMark?
+    let title: Text
+    let note: Text?
+    let subtitle: Text?
+    let showsLeader: Bool
+    let showsChevron: Bool
+    let value: Value
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
+    @ScaledMetric(relativeTo: .footnote) private var chevronSize: CGFloat = NotebookMetrics.chevron
+
+    var body: some View {
+        MarginRow(alignment: .top) {
+            marginIcon
+        } content: {
+            VStack(alignment: .leading, spacing: 0) {
+                topLine
+                    .frame(minHeight: 46)
+                if let subtitle {
+                    subtitle
+                        .notebookText(.fine)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.trailing, 24)
+                        .padding(.bottom, 11)
+                        .padding(.top, -4)
+                }
+            }
+            .padding(.trailing, NotebookMetrics.trailingGutter)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(NotebookColor.rule.color)
+                    .frame(height: NotebookMetrics.hairline)
+                    .padding(.trailing, NotebookMetrics.trailingGutter)
+                    .accessibilityHidden(true)
+            }
+        }
+        .contentShape(.rect)
+    }
+
+    @ViewBuilder
+    private var marginIcon: some View {
+        if let mark {
+            MarkImage(mark)
+                .frame(width: iconSize, height: iconSize)
+                .foregroundStyle(NotebookColor.ink.color)
+                .padding(.top, 11)
+        }
+    }
+
+    @ViewBuilder
+    private var topLine: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                titleText
+                HStack(spacing: 6) {
+                    value
+                    Spacer(minLength: 0)
+                    chevron
+                }
+            }
+            .padding(.vertical, 10)
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                titleText
+                if showsLeader {
+                    DottedLeader()
+                        .stroke(NotebookColor.ink3.color.opacity(0.5),
+                                style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
+                        .frame(minWidth: 10, maxWidth: .infinity)
+                        .frame(height: 1.5)
+                        .alignmentGuide(.firstTextBaseline) { dimensions in dimensions[.bottom] }
+                        .accessibilityHidden(true)
+                } else {
+                    Spacer(minLength: 10)
+                }
+                value
+                    .layoutPriority(1)
+                chevron
+                    .alignmentGuide(.firstTextBaseline) { dimensions in dimensions[VerticalAlignment.center] + 4 }
+            }
+            .padding(.vertical, 12)
+        }
+    }
+
+    /// 名字（16.5，样稿 `.k`）+ 时刻样的小注（Reddit Mono 10.5 ink-3，样稿 `.k .stamp`：「from Health」「default 40」）。
+    private var titleText: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            title
+                .font(NotebookFont.lead)
+                .foregroundStyle(NotebookColor.ink.color)
+                .fixedSize(horizontal: false, vertical: true)
+            if let note {
+                note
+                    .notebookText(.stamp)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var chevron: some View {
+        if showsChevron {
+            MarkImage(.chevron)
+                .frame(width: chevronSize, height: chevronSize)
+                .foregroundStyle(NotebookColor.ink3.color)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// 点线引导的那条线（框正中，从左到右）。
+struct DottedLeader: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return path
+    }
+}
+
+#if DEBUG
+/// 预览：设置页的一节（页边图标挂在第一行）：带值与箭头、带说明、只有名字；浅色与深色各一份。
+private struct RuledRowPreview: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: "Scene & Focus")
+                    .notebookText(.sectionCaption)
+                    .padding(.leading, NotebookMetrics.textLeading)
+                    .padding(.bottom, 6)
+                NotebookRule()
+                RuledRow(mark: .focus, title: Text(verbatim: "Walk rhythm"), showsChevron: true, action: {}) {
+                    Text(verbatim: "40 + 5 min")
+                        .notebookText(.settingValue)
+                }
+                RuledRow(title: Text(verbatim: "Resting heart rate"), note: Text(verbatim: "default 60"),
+                         subtitle: Text(verbatim: "The resting heart rate during sleep that your body age compares against."),
+                         action: {}) {
+                    Text(verbatim: "60 bpm")
+                        .notebookText(.settingValue)
+                }
+                RuledRow(title: Text(verbatim: "Methods & disclaimer"), action: {})
+            }
+            .padding(.top, 24)
+        }
+        .notebookPage()
+    }
+}
+
+#Preview("Ruled rows, light") {
+    RuledRowPreview()
+}
+
+#Preview("Ruled rows, dark") {
+    RuledRowPreview()
+        .preferredColorScheme(.dark)
+}
+#endif

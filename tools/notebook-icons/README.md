@@ -1,14 +1,16 @@
 # notebook-icons
 
-Field Notebook（D-UI-9）的图标、评分小人与外框记号的唯一来源：一个笔压模型、一个生成器，输出 app 与 widget 共用的资产目录
-`Shared/Notebook.xcassets/Notebook/`（D-UI-10 第 1 条）。计划见 [2026-10-10-ui-notebook-implementation.md](../../docs/plans/2026-10-10-ui-notebook-implementation.md)
-第 5 节第 1a 步，调研见 [map-assets-fonts.md](../../docs/research/2026-10-09-notebook-ui-maps/map-assets-fonts.md) 第 1 节。
+Field Notebook（D-UI-9）的图标、评分小人、外框记号与**颜色令牌**的唯一来源：一个笔压模型、一张令牌表、一个生成器，输出 app 与 widget
+共用的资产目录 `Shared/Notebook.xcassets/`（记号在 `Notebook/`，颜色在 `NotebookColor/`；D-UI-10 第 1、20 条）。计划见
+[2026-10-10-ui-notebook-implementation.md](../../docs/plans/2026-10-10-ui-notebook-implementation.md) 第 5 节第 1a、1b 步，调研见
+[map-assets-fonts.md](../../docs/research/2026-10-09-notebook-ui-maps/map-assets-fonts.md) 第 1 节与
+[map-mock-dark-states.md](../../docs/research/2026-10-09-notebook-ui-maps/map-mock-dark-states.md) 第 3、4 节。
 
 ## 命令
 
 ```sh
-python3 tools/notebook-icons/build.py                    # 写出全部 imageset 与 registry.json，删掉不再登记的 imageset
-python3 tools/notebook-icons/build.py --check            # 与仓库逐字节比较；有出入非零退出（tools/linux-check/run.sh 先跑它）
+python3 tools/notebook-icons/build.py                    # 写出全部 imageset、registry.json 与 colorset，删掉目录里不再登记的东西
+python3 tools/notebook-icons/build.py --check            # 记号与颜色都与仓库逐字节比较；有出入非零退出（tools/linux-check/run.sh 先跑它）
 python3 tools/notebook-icons/build.py --verify-mocks     # 与样稿 JSON 逐字比较路径，只许已裁定的不同
 python3 tools/notebook-icons/build.py --preview <scratch>/marks.html   # 96 与 24 像素的对照表（叠格线），不进仓库
 ```
@@ -17,8 +19,9 @@ python3 tools/notebook-icons/build.py --preview <scratch>/marks.html   # 96 与 
 
 ## 规则
 
-- **导出物不手改。** `Shared/Notebook.xcassets/Notebook/` 整个归生成器（写模式会删掉不在登记里的任何东西），`registry.json` 也是生成物。
-  `build.py --check`（云端自查）与 Swift 测试 `NotebookMarkCatalogTests` 守着。改一个记号：改 `marks_*.py`，运行 `build.py`，同一提交带上生成物。
+- **导出物不手改。** `Shared/Notebook.xcassets/` 整个归生成器（写模式会删掉不在登记里的任何东西），`registry.json` 也是生成物。
+  `build.py --check`（云端自查）与 Swift 测试 `NotebookMarkCatalogTests`、`NotebookColorTests` 守着。改一个记号：改 `marks_*.py`；改一个颜色：改
+  `tokens.json`；运行 `build.py`，同一提交带上生成物。
 - **以云端 Linux 的输出为准。** 坐标在 `math.sin` / `cos` 之后舍入到 0.1；macOS 的数学库与 glibc 只可能在末位不同，恰好落在舍入边界才会翻一位
   （仓库里约 16 条按位指纹测试就是这类差异，阻断 B3）。所以 `--check` 只在 Linux 上跑；在 Mac 上重新生成若出了差异，以 Linux 为准。
 - **样稿冻结。** `docs/specs/ui-mocks/src/` 是批准样稿的设计记录，不再改；从现在起 app 的记号只从这里来。`--verify-mocks` 证明合并时
@@ -50,6 +53,8 @@ python3 tools/notebook-icons/build.py --preview <scratch>/marks.html   # 96 与 
 | `marks_session.py` | `bell`、`end`、`check`（seed 331）、`pending` |
 | `marks_setup.py` | 引导与设置：`back`、`heart`、`moon`、`person`、`watch`、`band`、`phone`、`globe`、`calendar`、`pulse`、`tag`、`pause`、`card` |
 | `marks_settings.py` | 付费墙、锁定、设置：`lock`、`link`、`archive`、`export`、`import`、`trash`、`page`、`minus`、`plus` |
+| `tokens.json` | 颜色令牌表（手写，唯一来源）：每个令牌的浅、深值（可选「增强对比度」的 `lightHigh` / `darkHigh`）、样稿出处、用途；推出来的深色值在 `why` 里写明 |
+| `colors.py` | 令牌表 → colorset（Xcode 的写法） |
 | `build.py` | 汇总登记、导出、`--check`、`--verify-mocks`、`--preview` |
 | `registry.json` | 生成的清单（名字、格子、笔压比例、组、target、出处、种子、笔数），Swift 测试读它 |
 
@@ -77,3 +82,19 @@ python3 tools/notebook-icons/build.py --preview <scratch>/marks.html   # 96 与 
 2. `python3 tools/notebook-icons/build.py`，再 `--check`；`--preview` 到 scratch 看一眼。
 3. 在 `Shared/Notebook/NotebookMark.swift` 加同名的 case（rawValue = 资产名，case 名是它的小驼峰）。
 4. 云端 `tools/linux-check/run.sh --filter VitalsCoreTests`（`NotebookMarkCatalogTests` 核对枚举、imageset、registry 三者一致）。
+
+## 颜色令牌
+
+`tokens.json` 的每个令牌生成一个 `Shared/Notebook.xcassets/NotebookColor/<name>.colorset`（文件夹带 `provides-namespace`，资产名
+`NotebookColor/<name>`）：任意外观（浅色）一条、深色一条；给了 `lightHigh` / `darkHigh` 的再加「增强对比度」的浅、深两条（现在只有 `ink-3`
+抬到 `ink-2`、`edge` 抬到不透明的 `ink-3`）。`accent` 指向的令牌（钢笔蓝）另复制成目录根上的 `AccentColor.colorset`，app 的全局强调色
+（`project.yml` 的 `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME`，只设在 app target）。
+
+- 颜色写法与样稿 CSS 一致：`#RRGGBB`（大写）或 `rgba(r,g,b,a)`；半透明的令牌（方格、胶带、页边线、按下的底……）把不透明度写进令牌，
+  视图里不再乘。页边线的不透明度因此已含在 `margin`（页面 .85 / 夜里 .8）与 `margin-sheet`（.5）里。
+- 浅色取 `field-notebook.html` 的 `:root` 与 night 页命名的内联值，深色取 `night-and-home-states.html` 的 `.night`；样稿里没有深色的
+  （锈红、`edge`、禁用的主按钮、索引卡横格……）推导写在各自的 `why` 里，也记在 D-UI-10 第 20 条。
+- Swift 里只经 `Shared/Notebook/NotebookColor.swift` 取（`NotebookColor.ink.color`）；枚举、colorset、令牌表三者一一对应，值与文档里的
+  对比度（字 ≥ 4.5:1、控件外框与条形填充 ≥ 3:1，四种外观）由 `NotebookColorTests` 在云端核对。
+- 加一个令牌：在 `tokens.json` 里加一行，运行 `build.py`，在 `NotebookColor` 加同名 case（小驼峰），需要的话在 `NotebookColorTests.pairs`
+  里加它的对比度要求。
