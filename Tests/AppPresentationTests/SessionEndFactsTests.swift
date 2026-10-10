@@ -1,10 +1,11 @@
 import FocusSession
 import Foundation
 import Testing
+import VitalsCore
 @testable import AppPresentation
 
 /// 专注结束弹层的事实行（Field Notebook 第 3 步；样稿 p5、D-UI-10 第 23 条）：读书三格（坐了多久 + 几段、心率、走动后回落）、运动两格
-///（心率、这一场多长 + 怎么结束），心率的两格只在覆盖够时出；回落的四种说法与成本计算的「不计」规则一致。纯函数，云端探测包也跑。
+///（心率、这一场多长 + 怎么结束），心率的两格只在覆盖够时出；回落的说法与成本计算的「不计」规则、分档一致。纯函数，云端探测包也跑。
 @Suite("专注结束的事实行 SessionEndFacts")
 struct SessionEndFactsTests {
 
@@ -84,7 +85,7 @@ struct SessionEndFactsTests {
         }
     }
 
-    @Test("走动后回落：没走动段、走动中结束、走完还没回落、快档写 ≤5、其余四舍五入")
+    @Test("走动后回落：没走动段、走动中结束、走完还没回落、快档写 ≤5、一般档四舍五入、慢档写 ≥ 向下取整")
     func afterWalksStatuses() throws {
         func after(_ minute: Double, recovery: Double?) throws -> SessionEndFacts.AfterWalks? {
             let facts = try #require(SessionEndFacts.make(state: Self.reading(endedAt: minute, cost: Self.cost(recovery: recovery))))
@@ -100,7 +101,22 @@ struct SessionEndFactsTests {
         #expect(try after(40, recovery: 4.99) == .recovered(minutes: 5, isAtMost: true))
         #expect(try after(40, recovery: 5) == .recovered(minutes: 5, isAtMost: true), "快档的上限含 5")
         #expect(try after(40, recovery: 7.6) == .recovered(minutes: 8, isAtMost: false))
-        #expect(try after(80, recovery: 14) == .recovered(minutes: 14, isAtMost: false), "慢档（可能是下界）照写分钟数")
+        #expect(try after(40, recovery: 10) == .recovered(minutes: 10, isAtMost: false), "一般档上限含 10，都是实测")
+        #expect(try after(80, recovery: 14) == .slow(atLeastMinutes: 14), "慢档可能是下界：写 ≥、不说回到平时")
+        #expect(try after(80, recovery: 10.4) == .slow(atLeastMinutes: 10), "慢档向下取整，下界也不写大")
+        #expect(try after(80, recovery: 25.7) == .slow(atLeastMinutes: 25), "慢档向下取整")
+    }
+
+    @Test("走完以后心率一直没回落：成本计算取下界，事实行写「≥」落得慢，不说回到平时")
+    func neverRecoveredIsSlowLowerBound() throws {
+        // 读 0–25、走 25–30、读 30–50 结束；HR_base 60、每个桶都是 80（始终高于 60 + 5）。
+        // 回落窗 30–50 的最后一个有心率桶起点 45 → 下界 = 45 + 5 − 30 = 20 分钟（> 10 才计）。
+        var state = Self.reading(endedAt: 50, cost: nil)
+        let buckets = stride(from: 0.0, to: 50, by: 5).map { HeartRateBucket(start: Self.minutes($0), meanHR: 80) }
+        state.cost = FocusCostCalculator.cost(session: state, buckets: buckets, baseline: 60, until: Self.minutes(50))
+        #expect(state.cost?.recoveryMinutes == 20)
+        let facts = try #require(SessionEndFacts.make(state: state))
+        #expect(facts.items.contains(.afterWalks(.slow(atLeastMinutes: 20))))
     }
 
     @Test("段数：结束前开始了的读段；坐了多久照成本给（负数按零）")

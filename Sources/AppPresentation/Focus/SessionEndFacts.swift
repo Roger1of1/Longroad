@@ -11,8 +11,11 @@ import Foundation
 /// - **心率**：高多少取四舍五入的整数（可为负）；说法按引擎的单边分档（`FocusConstants.Cost.elevationSameMax`，与成本句
 ///   「心率跟平时一样」同一个界）：高于界算高，界以内（负数也是）算差不多——没有「偏低」一档，不另定阈值，标题与这一格不会打架。
 /// - **走动后回落**：落在「快」档以内（≤ `FocusConstants.Cost.recoveryFastMax`）写「≤ 5」——心率桶 5 分钟一个，更细的分钟数量不出来
-///  （样稿也这么写）；其余写四舍五入的分钟数（「慢」档可能是下界，成本计算的注释）。还没有走动段「no walk yet」，走动段都没走完
-///   「walk not finished」，走完了但还没观察到回落「too soon to tell」——三种都与成本计算的「不计」规则一致（截断的走动段不算回落）。
+///  （样稿也这么写）；「一般」档（≤ `FocusConstants.Cost.recoveryNormalMax`）写四舍五入的分钟数、说回到平时；「慢」档（> 它，引擎同一档）
+///   写「≥ 向下取整的分钟数」、说落得慢——成本计算没观察到回落时取观察窗终点作下界、只在超过这一档的下限时才计（成本计算的注释），
+///   所以这一档的数可能是下界（或含下界的均值，只会偏小），「≥」与「落得慢」两种情况都成立，不说回到平时。（多段取均值时，含一段下界的
+///   均值也可能落回一般档：`FocusCost` 不带哪段是下界，成本句同样说「一般」，这里不另判。）还没有走动段「no walk yet」，
+///   走动段都没走完「walk not finished」，走完了但还没观察到回落「too soon to tell」——三种都与成本计算的「不计」规则一致（截断的走动段不算回落）。
 public struct SessionEndFacts: Sendable, Equatable {
 
     /// 事实行的一格。
@@ -33,10 +36,13 @@ public struct SessionEndFacts: Sendable, Equatable {
         case about
     }
 
-    /// 走动后回落的四种说法。
+    /// 走动后回落的五种说法。
     public enum AfterWalks: Sendable, Equatable {
-        /// 回到平常用了多久（分钟）；`isAtMost` 为真时是「≤ minutes」（快档的上限，见类型注释）。
+        /// 回到平常用了多久（分钟）；`isAtMost` 为真时是「≤ minutes」（快档的上限，见类型注释）。只给快档与一般档（都是实测）。
         case recovered(minutes: Int, isAtMost: Bool)
+        /// 落得慢（> `FocusConstants.Cost.recoveryNormalMax`）：数可能是下界（没观察到回落时成本计算取观察窗终点），写「≥ minutes」
+        ///（向下取整，下界也不会写大）、不说回到平时。
+        case slow(atLeastMinutes: Int)
         /// 还没有走动段（第一段还没读完就结束了）。
         case noWalkYet
         /// 走动段开始了、一段都没走完（在走动中结束）。
@@ -108,6 +114,9 @@ public struct SessionEndFacts: Sendable, Equatable {
         let fastMax = FocusConstants.Cost.recoveryFastMax
         if minutes <= fastMax {
             return .recovered(minutes: Int(fastMax.rounded()), isAtMost: true)
+        }
+        if minutes > FocusConstants.Cost.recoveryNormalMax {
+            return .slow(atLeastMinutes: Int(minutes.rounded(.down)))
         }
         return .recovered(minutes: Int(minutes.rounded()), isAtMost: false)
     }

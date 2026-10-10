@@ -110,6 +110,7 @@ private struct SessionFactCell: View {
         case .heartRate(let delta, _): .signed(delta)
         case .afterWalks(.recovered(let minutes, let isAtMost)):
             isAtMost ? SessionFactNumber.atMost(minutes) : SessionFactNumber.plain(minutes)
+        case .afterWalks(.slow(let minutes)): .atLeast(minutes)
         case .afterWalks: .dash
         case .session(let minutes, _): .plain(minutes)
         }
@@ -117,7 +118,7 @@ private struct SessionFactCell: View {
 
     private var unit: Text? {
         switch item {
-        case .seated, .session, .afterWalks(.recovered): Text("focus.endSheet.unit.minutes")
+        case .seated, .session, .afterWalks(.recovered), .afterWalks(.slow): Text("focus.endSheet.unit.minutes")
         case .heartRate: Text("focus.endSheet.unit.bpm")
         case .afterWalks: nil
         }
@@ -146,6 +147,7 @@ private struct SessionFactCell: View {
     private static func note(for status: SessionEndFacts.AfterWalks) -> Text {
         switch status {
         case .recovered: Text("focus.endSheet.backToUsual")
+        case .slow: Text("focus.endSheet.slowToSettle")
         case .noWalkYet: Text("focus.endSheet.noWalkYet")
         case .walkNotFinished: Text("focus.endSheet.walkNotFinished")
         case .tooSoonToTell: Text("focus.endSheet.tooSoon")
@@ -161,11 +163,12 @@ private struct SessionFactCell: View {
     }
 }
 
-/// 一格里的数：整数、带正负号的整数（心率比平常）、「≤ n」（回落的快档上限）或「—」（没有数）。
+/// 一格里的数：整数、带正负号的整数（心率比平常）、「≤ n」（回落的快档上限）、「≥ n」（回落的慢档，可能是下界）或「—」（没有数）。
 private enum SessionFactNumber {
     case plain(Int)
     case signed(Int)
     case atMost(Int)
+    case atLeast(Int)
     case dash
 }
 
@@ -198,6 +201,11 @@ private struct SessionFactValue: View {
                 Text(verbatim: "\u{2264}")
                 Text(value, format: .number)
             }
+        case .atLeast(let value):
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(verbatim: "\u{2265}")
+                Text(value, format: .number)
+            }
         case .dash:
             Text(verbatim: "\u{2013}")
                 .accessibilityHidden(true)
@@ -206,7 +214,7 @@ private struct SessionFactValue: View {
 }
 
 #if DEBUG
-/// 预览：读书三格、运动两格、回落还看不出的那一种；浅色与深色各一份。
+/// 预览：读书三格、运动两格、回落还没有走动段与落得慢的两种；浅色与深色各一份。
 private struct SessionFactsRowPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -223,6 +231,11 @@ private struct SessionFactsRowPreview: View {
                 .seated(minutes: 22, stretches: 1),
                 .heartRate(deltaBPM: 2, relation: .about),
                 .afterWalks(.noWalkYet),
+            ])
+            SessionFactsRow(items: [
+                .seated(minutes: 50, stretches: 2),
+                .heartRate(deltaBPM: 14, relation: .above),
+                .afterWalks(.slow(atLeastMinutes: 20)),
             ])
         }
         .padding(.leading, NotebookMetrics.textLeading)

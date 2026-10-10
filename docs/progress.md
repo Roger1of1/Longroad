@@ -47,7 +47,8 @@
     `testSessionEndExercise`；结束弹层的两站与三条审计都带 DEBUG 的 `-DVEndSheetSample reading|exercise`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5——
     UI 测试没有心率桶，真开真结束的那一场只有一格；真路径由 `FocusSessionTests` 管）；`RatingFaces` 随第 2 步删。
     静态审查修正：落点卡片答过之后关闭键交出答案（原先 1.1 秒里点关闭会丢）；钢笔链接点击区至少 44 × 44（「Skip」）；精力小方框封顶 44（AX4 / AX5 不冲出屏边）；
-    结束弹层心率一格按引擎的单边分档（≤ +5 含负数都算差不多，去掉「under your usual」）；`CheckInControls.swift` 挪进 `App/Notebook/`。
+    结束弹层心率一格按引擎的单边分档（≤ +5 含负数都算差不多，去掉「under your usual」）；`CheckInControls.swift` 挪进 `App/Notebook/`；
+    走动后回落的慢档（> 10；成本计算没观察到回落时取的单段下界只在 > 10 时才计）写「≥ n min · slow to settle」、不再说回到平时。
     未做、待 owner 定：落点卡片的量值行（见第 7 节）。
 
 ## 2. 阶段 7 与车道 I：任务结果

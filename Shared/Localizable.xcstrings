@@ -779,6 +779,23 @@
         }
       }
     },
+    "focus.endSheet.slowToSettle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "slow to settle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落得慢"
+          }
+        }
+      }
+    },
     "focus.endSheet.stretches %lld" : {
       "extractionState" : "manual",
       "localizations" : {
