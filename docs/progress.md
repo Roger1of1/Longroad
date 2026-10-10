@@ -21,6 +21,12 @@
   [research/2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/)。做到哪一步看这里的子条目与 `git log`。只在 owner 的 Mac 全绿后合入 main。
   另有每小时的「自动续跑」Routine（`trig_01GXrrEHsTvzLQZVQJf48z6m`）在撞上用量上限后接着做，做完删掉。
   - 第 0 步（计划、D-UI-10、地图入库）：完成。
+  - 第 1a 步（字体与图标的管线）：完成，待 Mac 首轮看 actool 第一次过 SVG、两个 target 的字体注册。`tools/notebook-icons/`（一个笔压模型，56 个记号，
+    `--verify-mocks` 与样稿逐字相同、只差已裁定的 check / walk / run）→ `Shared/Notebook.xcassets`；8 个上游静态 TTF 与四份 OFL 进 `Shared/Fonts/`、
+    App 与 Widget 的 Info.plist 都注册；`Shared/Notebook/` 的 `NotebookMark` / `MarkImage` 与 `NotebookFont`（按样稿字号表的 39 个角色；
+    DEBUG 第一次取字时用 CoreText 核对 8 个字面都已注册，注册坏了 UI 测试当场崩）；
+    字号守门扩到 App / Shared / Widget（`.custom(` 只放行 NotebookFont、必须 `relativeTo:`）；新测试 `NotebookMarkCatalogTests`、`NotebookFontTests`；
+    `linux-check` 先跑 `--check`。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

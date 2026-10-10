@@ -26,6 +26,19 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- D-UI-9：Field Notebook 的字体，与 App/Info.plist 同一组（Live Activity 与灵动岛用同一套字，D-UI-10 第 1 条）。文件在 Shared/Fonts/，
+	     随 Shared 进本扩展的包根；许可全文 OFL-*.txt 同在。 -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>AlegreyaSans-Regular.ttf</string>
+		<string>AlegreyaSans-Italic.ttf</string>
+		<string>AlegreyaSans-Medium.ttf</string>
+		<string>AlegreyaSansSC-Medium.ttf</string>
+		<string>RedditMono-Light.ttf</string>
+		<string>RedditMono-Regular.ttf</string>
+		<string>RedditMono-Medium.ttf</string>
+		<string>ReenieBeanie.ttf</string>
+	</array>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>

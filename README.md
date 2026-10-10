@@ -106,7 +106,8 @@ xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
 - Tests must run with `--no-parallel` (suites that create a SwiftData container are only stable serially).
 - Large-scale tests (Monte Carlo, multi-seed convergence, long series) run a reduced version by default; the full version runs with `DV_SLOW_TESTS=1`.
 - Source guards check the String Catalog (both languages, no dead keys), Dynamic Type rules, the determinism of the computation packages,
-  and that there are no third-party dependencies.
+  the bundled fonts and the generated icon catalog, and that there are no third-party dependencies (the only third-party material is
+  four SIL Open Font License fonts, shipped with their license texts).
 - UI tests launch the app in a debug-only harness (temporary store, stubbed data sources, scripted purchases), find elements by accessibility
   identifier, take a screenshot tour in English and Simplified Chinese, and run Xcode's accessibility audit.
 - `tools/mac-close-out.sh` runs everything on a Mac in one go and commits the results; `tools/linux-check/` compiles and tests the pure
@@ -135,7 +136,7 @@ for layers, data flow, storage, versioning rules and how to extend the app.
 ```
 App/            iOS app: composition root, system-framework adapters, views, debug-only UI test harness
 Widget/         WidgetKit widget and Live Activity
-Shared/         Code shared by app and widget: Live Activity attributes, App Intents, String Catalog
+Shared/         Shared by app and widget: Live Activity attributes, App Intents, String Catalog, Field Notebook fonts and marks
 Sources/        Swift package LongroadKit: 16 libraries and 2 Mac command-line tools
 Tests/          One Swift Testing target per library, plus shared test support
 UITests/        XCUITest: key flows, screenshot tour, accessibility audit

@@ -39,6 +39,9 @@ settings:
     # 关掉编译器抽取字串：开着时在 Xcode 界面里构建会把视图字面量自动写进 xcstrings（没有中文翻译，目录完整性测试即红）。
     # 视图字串按阶段 6 计划用语义键手工维护（tools/strings.py 管合并），不靠自动抽取。（2026-09-25）
     SWIFT_EMIT_LOC_STRINGS: NO
+    # Field Notebook（D-UI-9）：不生成资产符号（`ImageResource` / `ColorResource`）。记号只经手写的 `NotebookMark`（Shared/Notebook/）按名字取，
+    # 由云端测试与 imageset 对齐（NotebookMarkCatalogTests）；app 与 widget 一套机制，也不让 actool 为 `import` 这类资产名出符号的警告。
+    ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
     # Info.plist 与 entitlements 都是仓库里的手写文件（App/、Widget/），不让 Xcode 生成。
     GENERATE_INFOPLIST_FILE: NO
     # 由 tools/generate-project.sh 注入；两个 target 同一份。
@@ -76,6 +79,10 @@ targets:
           - "Info.plist"
           - "StoreKit/**"
       # Live Activity 的 ActivityAttributes：同一份源文件编进 app 与 widget（ActivityKit 按类型名匹配）。
+      # Field Notebook 的记号目录 `Shared/Notebook.xcassets`（tools/notebook-icons 生成）、字体 `Shared/Fonts/`（.ttf 与各字族的 OFL-*.txt）
+      # 与 `Shared/Notebook/` 也由这一条进两个 target（D-UI-10 第 1 条：Live Activity 用同一套小人与字体）。xcodegen 按扩展名把 .xcassets、
+      # .ttf、.txt 放进 Resources（缺省规则，不用另写 buildPhase）；资源平铺在包根，所以 Info.plist 的 UIAppFonts 只写文件名、许可文件各自起名。
+      # 别把 .md / .py / .json 之类的说明或草稿放进 Shared/：同样会被当资源拷进两个包。
       - path: Shared
     dependencies:
       # widget extension 嵌入主 app 包。
@@ -124,6 +131,7 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
+      # 同 app：Live Activity 的属性、意图，Field Notebook 的记号、字体与 `Shared/Notebook/`（widget 的 Info.plist 同样注册字体）。
       - path: Shared
     dependencies:
       # widget 进程只读一张表、不跑引擎：只链接 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore，

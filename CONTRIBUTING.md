@@ -35,7 +35,8 @@
 - 计算包（ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、FocusSession、Insights）不读时钟、不用系统随机源、
   不 import SwiftData / HealthKit / os；时刻与种子从参数进来。
 - 新依赖写在 `Package.swift` 里，旁边一句理由；纯逻辑包同时更新 `tools/linux-check/Package.swift.linux`。不接任何第三方包、SDK 或预编译二进制
-  （owner 2026-10-08 裁定，`ThirdPartyDependencyGuardTests`）。
+  （owner 2026-10-08 裁定，`ThirdPartyDependencyGuardTests`）。唯一的第三方素材是 Field Notebook 的四种字体（SIL OFL 1.1，D-UI-9）：
+  是数据不是代码，原样随包、许可全文随包，`NotebookFontTests` 守。
 
 ## 本地化
 

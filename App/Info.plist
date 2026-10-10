@@ -76,6 +76,20 @@
 	<!-- 规格 10.5：读书专注的 Live Activity。 -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- D-UI-9：Field Notebook 的字体（SIL OFL 1.1，许可全文随包：OFL-*.txt），文件在 Shared/Fonts/，资源平铺在包根，所以只写文件名。
+	     widget 的 Info.plist 列同一组（Live Activity 用同一套字，D-UI-10 第 1 条）；取字只经 Shared/Notebook/NotebookFont.swift 的 PostScript 名。
+	     两边与 Shared/Fonts/ 一一对应由 NotebookFontTests 守。 -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>AlegreyaSans-Regular.ttf</string>
+		<string>AlegreyaSans-Italic.ttf</string>
+		<string>AlegreyaSans-Medium.ttf</string>
+		<string>AlegreyaSansSC-Medium.ttf</string>
+		<string>RedditMono-Light.ttf</string>
+		<string>RedditMono-Regular.ttf</string>
+		<string>RedditMono-Medium.ttf</string>
+		<string>ReenieBeanie.ttf</string>
+	</array>
 	<!-- 只读 HealthKit（性别、生日、月经记录、心率、步数、睡眠等；读项表见 HealthKitSource 的 HealthReadItem）；本 app 不往 Health 写任何数据
 	     （`toShare: []`），故无 Update 描述。值是英文源串（开发语言 en）；简体中文在 App/InfoPlist.xcstrings（阶段 5 copy-en）。
 	     阶段 7 Task 4 加了轮椅使用、推动次数、步行心率、心率恢复、锻炼详情；新读项必须在两种语言里各有一句（HealthReadRegistryTests）。
