@@ -9,7 +9,7 @@ final class ScreenshotTourTests: XCTestCase {
     func testTour() {
         continueAfterFailure = true
         for variant in ScreenshotTour.variants {
-            for stop in ScreenshotTour.selectedStops {
+            for stop in ScreenshotTour.selectedStops where variant.includes(stop) {
                 capture(stop, variant: variant)
             }
         }
@@ -17,7 +17,7 @@ final class ScreenshotTourTests: XCTestCase {
 
     @MainActor
     private func capture(_ stop: ScreenshotTour.Stop, variant: ScreenshotTour.Variant) {
-        let name = stop.name + "_" + variant.suffix
+        let name = stop.name + "_" + variant.suffix(for: stop)
         let app = AppLaunch.launch(variant.scenario(for: stop))
         defer { app.terminate() }
         if !stop.taps.isEmpty, !AppLaunch.element(stop.tapRoot, in: app).waitForExistence(timeout: AppLaunch.timeout) {

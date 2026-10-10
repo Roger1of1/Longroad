@@ -53,6 +53,17 @@
     下边距 -6、进度条上方收到 8，灵动岛的小人换小一号（`RatingFigureStripStyle.island`，30×39、格高 44）、放小人时不写标签那一行，两处字号封顶 xLarge
     （守门例外）；成本句未到时那一句就是评分组的组名，读屏藏掉那一句（`sayRepeatsRatingQuestion`）；`pose` / `label` / `say` 的注释改对；
     `ui-scene-elements.md` 的 Live Activity 一节、规格 10.5 与 SceneRendering 三处注释同步。Mac 上看预览：走动段带天气、收尾两行成本句，默认字号与 xLarge。
+  - 第 3 步（结束弹层、打卡、落点卡片）：完成，待 Mac 编与 UI 测试。结束弹层 = 半高详情页（成本句、事实行 `SessionEndFacts`、五个小人，点后停 0.9 秒再记）；
+    打卡 = 整页详情页（小人选感觉、五个小方框记精力、「身体不适」勾选框 + 删掉的钢笔链接，记下即收起）；落点卡片 = 索引卡（日子只取 id 推得出的，`LandingStamp`）。
+    纯函数（含 `UnwellMarkSpan`）在云端探测包编、跑；巡览加 `landingAcute`、`checkInDark`、`sessionEndExercise`，审计加 `testLanding`、`testCheckInDark`、
+    `testSessionEndExercise`；结束弹层的两站与三条审计都带 DEBUG 的 `-DVEndSheetSample reading|exercise`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5——
+    UI 测试没有心率桶，真开真结束的那一场只有一格；真路径由 `FocusSessionTests` 管）；`RatingFaces` 随第 2 步删。
+    静态审查修正：落点卡片答过之后关闭键交出答案（原先 1.1 秒里点关闭会丢）；钢笔链接点击区至少 44 × 44（「Skip」）；精力小方框封顶 44（AX4 / AX5 不冲出屏边）；
+    结束弹层心率一格按引擎的单边分档（≤ +5 含负数都算差不多，去掉「under your usual」）；`CheckInControls.swift` 挪进 `App/Notebook/`；
+    走动后回落的慢档（> 10；成本计算没观察到回落时取的单段下界只在 > 10 时才计）写「≥ n min · Slow to settle」、不再说回到平时；打卡 Save 旁的时段小字按此刻
+    （每分钟刷新）算，跨 12 点 / 18 点与记下的时段一致；这一车道的 15 个英文值改成句首大写（「Off」「Optional」「Night of %@」、
+    事实行各档；单位「min」「bpm」照小写，D-UI-10 第 18 条）。
+    未做、待 owner 定：落点卡片的量值行（见第 7 节）。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
@@ -165,6 +176,10 @@ cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay 
   夜间来源现算、不落盘（R-P7-I10）。已有 Apple 历史的人再连 WHOOP 不会自动换来源（有意），要在设置里换。
 - **Apple 用户的准备度解释**：「昨天的负荷」是活动能量千卡数（无单位、按人的范围比），UI 定稿时标单位。
 - **没有结算时**字幕沿用「等今晨数据」句，没有专门的「第一晚」文案（UI 定）。
+- **通知落点卡片没有样稿 p7 / p8 的量值行**（周报「98 bpm」+ 四个周日的小图 +「92 on Sep 14」；负荷提醒「61 bpm」+ 七晚 +「usual 50–56」）：
+  `NotificationLanding` 不带度量，要从通知 id 推周号 / 周期号（`weekly.<n>` / `acute.<cycleID>`）再读 `InsightsPort.weeklyDigest` / `series` / `report`
+  （调研地图 map-ports-coverage 第 6 节、critique P11 的 `LandingMeasure`；周报窗口实为 8 周，不是样稿的 3 周）。实施计划第 4 节没列这个纯函数，
+  做不做待 owner 定；要做就放 `Sources/AppPresentation/Readouts/`、带测试，卡片的初始化器不变。
 - **详情层（图表与报告详情）还没有视图**，读口 `InsightsPort` 已接好；视图接上时一并补这几处输入（2026-10-09 清理时查到，都不影响场景屏与推送）：
   生产的 `SeriesInputs` 没填 `activityEquivalents`、`userTagged`、`reproductivePauses`、`experimentLocks`、`appleDeviceChanges`（图表少这几类标注）；
   `vo2SampleSD` 恒为常数 1.2、不是个人的 SD；`DataNoteKind.vo2HeatExcluded` 与 `.zeroStepHeartRateUnavailable` 没有产出方；

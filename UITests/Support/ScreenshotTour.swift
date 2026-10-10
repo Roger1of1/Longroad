@@ -20,6 +20,10 @@ enum ScreenshotTour {
         var tapRoot: String = AccessibilityID.Settings.screen
         /// 这一站打开了的标志（屏级标识符）。
         let anchor: String
+        /// 只按这一种深浅拍（nil = 跟组合走）。缺省巡览只有浅色，给了 `.dark` 的站在缺省巡览里也按深色拍；全矩阵里只在同深浅的那一组拍，不重复。
+        var appearance: LaunchScenario.Appearance?
+        /// 另加的启动参数（如落点卡片换成负荷提醒的 `-DVLanding acute`）。
+        var arguments: [String] = []
     }
 
     struct Variant {
@@ -39,19 +43,28 @@ enum ScreenshotTour {
         let appearance: LaunchScenario.Appearance
         let size: Size
 
-        /// `<语言>_<深浅>_<字号>`。
-        var suffix: String { [language.rawValue, appearance.rawValue, size.rawValue].joined(separator: "_") }
+        /// `<语言>_<深浅>_<字号>`（深浅是这一站实际拍的那一种）。
+        func suffix(for stop: Stop) -> String {
+            [language.rawValue, (stop.appearance ?? appearance).rawValue, size.rawValue].joined(separator: "_")
+        }
+
+        /// 这一组拍不拍这一站：定了深浅的站在全矩阵里只跟同深浅的组（缺省巡览只有浅色组，照拍）。
+        func includes(_ stop: Stop) -> Bool {
+            guard let fixed = stop.appearance, ScreenshotTour.runsFullMatrix else { return true }
+            return fixed == appearance
+        }
 
         func scenario(for stop: Stop) -> LaunchScenario {
             var scenario = LaunchScenario(
                 stop.scenario,
                 language: language == .zhHans ? "zh-Hans" : "en",
                 contentSize: size == .ax3 ? "UICTContentSizeCategoryAccessibilityXXXL" : nil,
-                appearance: appearance,
+                appearance: stop.appearance ?? appearance,
                 screen: stop.screen,
                 step: stop.step
             )
             if language == .pseudo { scenario.extraArguments = ["-NSDoubleLocalizedStrings", "YES"] }
+            scenario.extraArguments += stop.arguments
             return scenario
         }
     }
@@ -84,7 +97,9 @@ enum ScreenshotTour {
         return variants
     }
 
-    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层 / 落点卡片 / 「我的感觉」）、引导八步、付费墙、设置根与各子页、方法页。
+    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、引导八步、付费墙、
+    /// 设置根与各子页、方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场
+    /// 在 UI 测试里没有心率桶，只有一格）。
     static let stops: [Stop] = sceneStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
@@ -98,9 +113,21 @@ enum ScreenshotTour {
         Stop(name: "locked", scenario: .lockedExpired, anchor: AccessibilityID.Locked.overlay),
         Stop(name: "focus", scenario: .unlockedWithHistory, screen: "focus", anchor: AccessibilityID.Focus.panel),
         Stop(name: "segmentRating", scenario: .unlockedWithHistory, screen: "segmentRating", anchor: AccessibilityID.Focus.segmentRatingStrip),
-        Stop(name: "sessionEnd", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet),
+        Stop(
+            name: "sessionEnd", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet,
+            arguments: ["-DVEndSheetSample", "reading"]
+        ),
+        Stop(
+            name: "sessionEndExercise", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet,
+            arguments: ["-DVEndSheetSample", "exercise"]
+        ),
         Stop(name: "landing", scenario: .unlockedWithHistory, screen: "landing", anchor: AccessibilityID.Scene.landingCard),
+        Stop(
+            name: "landingAcute", scenario: .unlockedWithHistory, screen: "landing", anchor: AccessibilityID.Scene.landingCard,
+            arguments: ["-DVLanding", "acute"]
+        ),
         Stop(name: "checkIn", scenario: .unlockedWithHistory, screen: "checkIn", anchor: AccessibilityID.CheckIn.sheet),
+        Stop(name: "checkInDark", scenario: .unlockedWithHistory, screen: "checkIn", anchor: AccessibilityID.CheckIn.sheet, appearance: .dark),
     ]
 
     /// `OnboardingStep` 的八步（`whoopWrites` 经 `-DVStep` 直达时照样显示）。

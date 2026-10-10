@@ -120,7 +120,8 @@ private struct NotebookSecondaryButtonBody: View {
 }
 
 /// 钢笔链接：钢笔蓝的字，没有框（样稿 `.link` 14 中等，来源行的「Open Health ›」、「Hide on Home again」、「标错了，删掉」；
-/// `.act` 16 中等，设置里一行的动作）。`showsChevron` 在字后面跟一个 14 pt 的箭头。高至少 44；按下垫 `pen-wash`。
+/// `.act` 16 中等，设置里一行的动作）。`showsChevron` 在字后面跟一个 14 pt 的箭头。点击区至少 44 × 44（短字如「Skip」也够宽，
+/// 字靠前对齐、不居中，调用方的 `.padding(.leading, -6)` 对齐照旧）；按下垫 `pen-wash`。
 struct NotebookLinkButtonStyle: ButtonStyle {
     enum Size: Sendable {
         /// 14 中等：来源行与详情页里的链接。
@@ -156,7 +157,7 @@ private struct NotebookLinkButtonBody: View {
         .font(size == .small ? NotebookFont.link : NotebookFont.secondaryButton)
         .foregroundStyle(NotebookColor.pen.color)
         .padding(.horizontal, 6)
-        .frame(minHeight: NotebookMetrics.minimumHitTarget)
+        .frame(minWidth: NotebookMetrics.minimumHitTarget, minHeight: NotebookMetrics.minimumHitTarget, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 6)
                 .fill(configuration.isPressed ? NotebookColor.penWash.color : Color.clear)
