@@ -30,6 +30,29 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory), anchor: AccessibilityID.Scene.canvas)
     }
 
+    /// Field Notebook 的首页（计划第 5 节第 2 步）：校准完的一天，四条读数齐（DEBUG 样例来源，D-UI-10 第 22 条）；锚点等到身体年龄的遮罩，
+    /// 即读数已读到。深色另审一遍（D-UI-10 第 21 条：深色只由令牌推出，样稿外的值也要过对比度）。
+    @MainActor
+    func testHome() throws {
+        try audit(LaunchScenario(.homeCalibrated), anchor: AccessibilityID.Scene.bodyAgeReveal)
+    }
+
+    @MainActor
+    func testHomeDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark), anchor: AccessibilityID.Scene.bodyAgeReveal)
+    }
+
+    /// 一个详情页（坡度：四档的铅笔圈、大读数与置信刻痕、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
+    @MainActor
+    func testHomeDetail() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
+    }
+
+    @MainActor
+    func testHomeDetailDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
+    }
+
     @MainActor
     func testLocked() throws {
         try audit(LaunchScenario(.lockedExpired), anchor: AccessibilityID.Locked.overlay)

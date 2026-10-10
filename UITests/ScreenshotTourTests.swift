@@ -13,6 +13,9 @@ final class ScreenshotTourTests: XCTestCase {
                 capture(stop, variant: variant)
             }
         }
+        for extra in ScreenshotTour.darkExtras {
+            capture(extra.stop, variant: extra.variant)
+        }
     }
 
     @MainActor
