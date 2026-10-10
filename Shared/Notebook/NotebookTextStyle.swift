@@ -1,0 +1,218 @@
+import SwiftUI
+
+/// Field Notebook 的字样（D-UI-9）：一个字样 = `NotebookFont` 的一个字体角色 + 一个墨色令牌 + 字距 + 行距。视图里写
+/// `.notebookText(.body)`，不再各处配字号、颜色与字距；字号只在 `NotebookFont.swift` 里（源码守门 `DynamicTypeSourceGuardTests`）。
+///
+/// - 字号随动态字体走 `NotebookFont` 的 `relativeTo:`；字距与行距是样稿在默认字号下的点数，用 `@ScaledMetric` 按同一个文字样式缩放
+///   （`relativeTo` 与 `NotebookFont` 里那个角色的一致），大字号下比例不变。
+/// - 字距取样稿 CSS 的 `letter-spacing`（em × 字号）；行距是 CSS 的 `line-height` 减去字体本身的行高（Alegreya Sans 1.2 em、
+///   Reddit Mono 1.3 em，取自 TTF 的 hhea），只给段落类字样；标题与单行的标签、数值不加。
+/// - 墨色：正文 `ink`、次要 `ink-2`、时间戳与页边标签 `ink-3`、能点的或 app 标的 `pen`（D-UI-9 颜色规则）。字样只给缺省色，调用方要换色
+///   （例如「还没有」的条目把句子降到 `ink-2`）在后面再写一次 `.foregroundStyle`。
+/// - 铅笔手写（`pencilNote`、`chartNote`）每屏至多两处，从不承载必须读懂的信息。
+///
+/// 本文件同时编进 widget：只 import SwiftUI。
+enum NotebookTextStyle: CaseIterable, Sendable {
+    // MARK: 标题（Alegreya Sans Medium）
+    /// 详情页、设置页、弹层的标题 `.s-title`、`.p-title`（27）。
+    case pageTitle
+    /// 锁定卡的标题 `.lc-b h2`（24）。
+    case cardHeadline
+    /// 索引卡与方法页小节的标题 `.card h2`、`.msec h3`（20）。
+    case sectionTitle
+
+    // MARK: 小型大写标签（Alegreya Sans SC）
+    /// 小节标题、条目标签、索引页段头 `.sec h3`、`.lab`、`.ixh`（12.5，字距 .08 em）。
+    case sectionCaption
+    /// 置信、「Tap to show」这类钢笔色的小型大写 `.conf`、`.reveal`（12.5，.07 em）。
+    case penCaption
+    /// 页边栏的标签 `.mlab`（11.5，.08 em）。
+    case marginLabel
+    /// 事实行的项名 `.facts dt`（11.5，.07 em）。
+    case factLabel
+    /// 页眉日期、返回按钮旁的页名 `.date`、`.backbtn span`（15，.06 em）。
+    case headerLabel
+
+    // MARK: 句子与正文（Alegreya Sans）
+    /// 首页「今天」一句 `.today p`（19.5 斜体）。
+    case todayLine
+    /// 读数条目的那一句、数据页的行标题 `.ttl`、`.drow b`（17.5 中等，行高 22）。
+    case entrySentence
+    /// 导语 `.p-lead`、`.sheet-body .lead`（16.5，行高 1.45，次要墨）。
+    case lead
+    /// 正文段落 `.sec p`、`.msec p`、`.card p`（15.5，行高 1.45）。
+    case body
+    /// 次要的一句：读数的上下文、图下说明 `.ctx`、`.fig-cap`、`.drow span`（14，次要墨）。
+    case secondary
+    /// 小字、页脚、页边注 `.foot`、`.note p`、`.fine`、`.status-line`（13.5，行高 1.4，次要墨）。
+    case fine
+    /// 钢笔链接 `.link`、`.hide-again`（14 中等，钢笔蓝）。
+    case link
+
+    // MARK: 读数（Reddit Mono）：量出来的数是印上去的
+    /// 读数条目的数值 `.val`（20 细，字距 −.01 em）。
+    case value
+    /// 数值后的单位 `.val small`、`.num small`（11，次要墨）。
+    case unit
+    /// 详情页的大读数 `.big`（54 细，字距 −.03 em）。
+    case heroValue
+    /// 大读数的单位 `.big small`（14，次要墨）。
+    case heroUnit
+    /// 事实行的数值 `.facts dd b`（19，字距 −.02 em）。
+    case factValue
+    /// 设置里的数值 `.num`（17 细，字距 −.01 em）。
+    case settingValue
+    /// 时间戳与页码 `.stamp`、`.pgno`、`.h3n`（10.5，最淡的墨）。
+    case stamp
+
+    // MARK: 铅笔旁注（Reenie Beanie）
+    /// 页眉与画上的铅笔字 `.pencil`（22，钢笔蓝）。
+    case pencilNote
+    /// 图表与页面上的铅笔注 `.c-hand`、`.pnote`（19，钢笔蓝）。
+    case chartNote
+
+    /// 字体角色。
+    var font: Font {
+        switch self {
+        case .pageTitle: NotebookFont.pageTitle
+        case .cardHeadline: NotebookFont.cardHeadline
+        case .sectionTitle: NotebookFont.sectionTitle
+        case .sectionCaption, .penCaption: NotebookFont.entryLabel
+        case .marginLabel, .factLabel: NotebookFont.marginLabel
+        case .headerLabel: NotebookFont.headerLabel
+        case .todayLine: NotebookFont.todayLine
+        case .entrySentence: NotebookFont.entrySentence
+        case .lead: NotebookFont.lead
+        case .body: NotebookFont.body
+        case .secondary: NotebookFont.context
+        case .fine: NotebookFont.fine
+        case .link: NotebookFont.link
+        case .value: NotebookFont.value
+        case .unit: NotebookFont.unit
+        case .heroValue: NotebookFont.heroValue
+        case .heroUnit: NotebookFont.heroUnit
+        case .factValue: NotebookFont.factValue
+        case .settingValue: NotebookFont.settingValue
+        case .stamp: NotebookFont.stamp
+        case .pencilNote: NotebookFont.pencilNote
+        case .chartNote: NotebookFont.chartNote
+        }
+    }
+
+    /// 缺省墨色。
+    var color: NotebookColor {
+        switch self {
+        case .pageTitle, .cardHeadline, .sectionTitle, .todayLine, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue:
+            .ink
+        case .sectionCaption, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit, .heroUnit:
+            .ink2
+        case .marginLabel, .stamp:
+            .ink3
+        case .penCaption, .link, .pencilNote, .chartNote:
+            .pen
+        }
+    }
+
+    /// 与 `NotebookFont` 里这个角色同一个文字样式：字距与行距按它缩放。
+    var relativeTo: Font.TextStyle {
+        switch self {
+        case .pageTitle, .cardHeadline: .title
+        case .sectionTitle, .todayLine, .value, .factValue: .title3
+        case .sectionCaption, .penCaption: .caption
+        case .marginLabel, .factLabel, .unit, .stamp: .caption2
+        case .headerLabel, .body: .subheadline
+        case .entrySentence, .settingValue: .body
+        case .lead: .callout
+        case .secondary, .fine, .link, .heroUnit: .footnote
+        case .heroValue: .largeTitle
+        case .pencilNote: .title2
+        case .chartNote: .title3
+        }
+    }
+
+    /// 字距（点，默认字号下）：样稿的 letter-spacing × 字号。
+    var tracking: CGFloat {
+        switch self {
+        case .pageTitle: -0.135
+        case .cardHeadline: -0.12
+        case .sectionTitle: -0.06
+        case .sectionCaption: 1.0
+        case .penCaption: 0.875
+        case .marginLabel: 0.92
+        case .factLabel: 0.805
+        case .headerLabel: 0.9
+        case .value: -0.2
+        case .heroValue: -1.62
+        case .factValue: -0.38
+        case .settingValue: -0.17
+        case .todayLine, .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .pencilNote, .chartNote: 0
+        }
+    }
+
+    /// 行与行之间多出的距离（点，默认字号下）：CSS 行高减去字体本身的 1.2 em；只给会折行的句子与段落。
+    var lineSpacing: CGFloat {
+        switch self {
+        case .entrySentence: 1.0
+        case .lead: 4.1
+        case .body: 3.9
+        case .secondary: 1.4
+        case .fine: 2.7
+        default: 0
+        }
+    }
+}
+
+/// 套一个字样：字体、缺省墨色、按动态字体缩放的字距与行距。
+struct NotebookTextModifier: ViewModifier {
+    let style: NotebookTextStyle
+    @ScaledMetric private var tracking: CGFloat
+    @ScaledMetric private var lineSpacing: CGFloat
+
+    init(style: NotebookTextStyle) {
+        self.style = style
+        _tracking = ScaledMetric(wrappedValue: style.tracking, relativeTo: style.relativeTo)
+        _lineSpacing = ScaledMetric(wrappedValue: style.lineSpacing, relativeTo: style.relativeTo)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .font(style.font)
+            .tracking(tracking)
+            .lineSpacing(lineSpacing)
+            .foregroundStyle(style.color.color)
+    }
+}
+
+extension View {
+    /// Field Notebook 的字样（见 `NotebookTextStyle`）。
+    func notebookText(_ style: NotebookTextStyle) -> some View {
+        modifier(NotebookTextModifier(style: style))
+    }
+}
+
+#if DEBUG
+/// 预览：每个字样一行，浅色与深色各一份。
+private struct NotebookTextStylePreview: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(NotebookTextStyle.allCases, id: \.self) { style in
+                    Text(verbatim: String(describing: style) + " · Gentle slope 46 ms")
+                        .notebookText(style)
+                }
+            }
+            .padding()
+        }
+        .background(NotebookColor.paper.color)
+    }
+}
+
+#Preview("Notebook type scale, light") {
+    NotebookTextStylePreview()
+}
+
+#Preview("Notebook type scale, dark") {
+    NotebookTextStylePreview()
+        .preferredColorScheme(.dark)
+}
+#endif
