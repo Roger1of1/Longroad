@@ -12,12 +12,13 @@ import VitalsCore
 /// - **记下即收起**（第 14 条，`CheckInTests`）：样稿记下后弹层留着、说一句与读数一不一致；这里照旧收起，再打开时「Noted」那一条
 ///   （`CheckInNotedBlock`）说今天早些时候记的是什么。
 /// - 感觉点一个就选中（再点不取消，样稿）；精力点一下打勾、再点擦掉。Save 在选了感觉之前不可用（按钮真的 `.disabled`），旁边一句小字：
-///   没选时「Pick how you feel first」，选了说这是哪个时段的打卡（`FeelCheckInRules.slot`，与记下时同一个分法）。
+///   没选时「Pick how you feel first」，选了说这是哪个时段的打卡（`FeelCheckInRules.slot`，与记下时同一个分法；按此刻、每分钟刷新——
+///   记下时用的是点 Save 的时刻，弹层开着跨过 12 点 / 18 点也不会说错）。
 /// - 「身体不适」：勾上 = 从今天起标；标着时再点 = 好些了（结束在今天）；「标错了，删掉」是下面一个小的钢笔链接（第 14 条）。
 /// - 初始化器不变（场景屏照旧 `CheckInSheet(port:)`）。
 struct CheckInSheet: View {
     @State private var model: CheckInModel
-    /// 打开的时刻：页眉的时刻戳与「Morning check-in」的时段。
+    /// 打开的时刻：只用于页眉的时刻戳（时段小字按此刻算，见 `saveNote(picked:at:)`）。
     @State private var openedAt = Date()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -116,9 +117,12 @@ struct CheckInSheet: View {
                 .buttonStyle(.notebookPrimary)
                 .disabled(!model.canRecord)
                 .accessibilityIdentifier(AccessibilityID.CheckIn.save)
-                saveNote
-                    .notebookText(.fine)
-                    .fixedSize(horizontal: false, vertical: true)
+                let picked = model.feel != nil
+                TimelineView(.everyMinute) { context in
+                    saveNote(picked: picked, at: context.date)
+                        .notebookText(.fine)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             if model.failure == .recordFailed {
                 Text("scene.checkIn.failure.record")
@@ -129,10 +133,12 @@ struct CheckInSheet: View {
         .padding(.top, 22)
     }
 
-    private var saveNote: Text {
-        guard model.feel != nil else { return Text("scene.checkIn.pickFirst") }
-        let offset = TimeInterval(TimeZone.current.secondsFromGMT(for: openedAt))
-        switch FeelCheckInRules.slot(recordedAt: openedAt, timezoneOffset: offset) {
+    /// Save 旁的小字：没选感觉时「Pick how you feel first」；选了按 `date`（`TimelineView(.everyMinute)` 的此刻，整分钟刷新，
+    /// 12 点、18 点都在整点上）说时段——与点 Save 时记下的时段（`AppEnvironment.recordFeelCheckIn` 用 `now()`）一致。
+    private func saveNote(picked: Bool, at date: Date) -> Text {
+        guard picked else { return Text("scene.checkIn.pickFirst") }
+        let offset = TimeInterval(TimeZone.current.secondsFromGMT(for: date))
+        switch FeelCheckInRules.slot(recordedAt: date, timezoneOffset: offset) {
         case .morning: return Text("scene.checkIn.slot.morning")
         case .afternoon: return Text("scene.checkIn.slot.afternoon")
         case .evening: return Text("scene.checkIn.slot.evening")
