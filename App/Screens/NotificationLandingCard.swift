@@ -10,7 +10,9 @@ import SwiftUI
 /// - **日子**（D-UI-10 第 15 条）：不加送达时刻，只写能从通知 id 推出的那一天（`LandingStamp`：周报是那个星期日；Apple 夜的负荷提醒写
 ///   「那一夜」；WHOOP 的周期号推不出，不写）。
 /// - **答了之后**：两个药丸换成钢笔勾 +「Thanks. Noted as useful.」，停 1.1 秒（样稿）再交给 `onFeedback`（场景屏模型先收起再记一次反馈）；
-///   卡片在这 1.1 秒里消失也照样交出，答过的不丢。关闭键「Close without answering」不记任何东西（`onDismiss`）。
+///   卡片在这 1.1 秒里消失也照样交出，答过的不丢。关闭键在没答时读「Close without answering」、不记任何东西（`onDismiss`）；
+///   答过之后（「Thanks」停留的那 1.1 秒里）读「Close」，按下直接交出那个答案（`onFeedback`），不丢弃——之后被取消的那次交出
+///   落在模型的 `heldLanding` 守卫上，不会记两次。
 /// - 样稿的量值行（「98 bpm」+ 四个周日的小图）不画：`NotificationLanding` 不带度量，要另读 Insights（未做，见第 3 步的交接）。
 /// - 初始化器不变（场景屏与 DEBUG 的 `-DVScreen landing` 照旧 `NotificationLandingCard(landing:onFeedback:onDismiss:)`）。
 ///
@@ -31,7 +33,7 @@ struct NotificationLandingCard: View {
             mark: .bell,
             label: kindLabel,
             stamp: stamp,
-            close: NotebookCloseAction(identifier: AccessibilityID.Scene.landingDismiss, spokenLabel: Text("landing.close"), action: onDismiss)
+            close: NotebookCloseAction(identifier: AccessibilityID.Scene.landingDismiss, spokenLabel: closeLabel, action: closeTapped)
         ) {
             cardBody
         }
@@ -126,6 +128,20 @@ struct NotificationLandingCard: View {
     }
 
     // MARK: - 动作
+
+    /// 关闭键的读屏标签：没答时「Close without answering」；答过之后回落到 `common.close`（「Close」）。
+    private var closeLabel: Text? {
+        answer == nil ? Text("landing.close") : nil
+    }
+
+    /// 关闭：没答过就收起、不记；答过了就把答案交出去（答过的不丢）。
+    private func closeTapped() {
+        if let answer {
+            onFeedback(answer)
+        } else {
+            onDismiss()
+        }
+    }
 
     /// 答了：停 1.1 秒再交出（被取消——卡片先消失——也照样交出）。
     private func commit(_ useful: Bool?) async {

@@ -42,6 +42,10 @@ struct CheckInEnergyScale: View {
     @ScaledMetric(relativeTo: .body) private var boxSize: CGFloat = 22
     @ScaledMetric(relativeTo: .body) private var cellHeight: CGFloat = 48
 
+    /// 方框随字号放大的上限 44：五个要排进最窄 iPhone（375 pt）的正文列（375 − 72 − 22 + 8 = 289）；到 AX2 都不到 44、样子不变，
+    /// AX3 起停在 44（AX5 不封顶要 5 × 68.6 = 343，冲出屏边）。点击区照旧随 `cellHeight` 长高。
+    private static let maxBoxSize: CGFloat = NotebookMetrics.minimumHitTarget
+
     /// 一到五（与感觉同一个量表、同一套词）。
     private static let values: [Int] = Array(InsightsConstants.CheckIn.scale)
 
@@ -71,7 +75,7 @@ struct CheckInEnergyScale: View {
         return Button {
             selection = isSelected ? nil : value
         } label: {
-            CheckInTickBox(isTicked: isSelected, size: boxSize)
+            CheckInTickBox(isTicked: isSelected, size: min(boxSize, Self.maxBoxSize))
                 .frame(maxWidth: .infinity, minHeight: cellHeight)
                 .contentShape(.rect)
         }
