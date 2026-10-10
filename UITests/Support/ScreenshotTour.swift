@@ -84,7 +84,8 @@ enum ScreenshotTour {
         return variants
     }
 
-    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层 / 落点卡片 / 「我的感觉」）、引导八步、付费墙、设置根与各子页、方法页。
+    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层 / 落点卡片 / 「我的感觉」）、引导八步、付费墙、设置根与各子页（含选地区与
+    /// 删除确认两个弹层）、方法页。
     static let stops: [Stop] = sceneStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
@@ -119,12 +120,19 @@ enum ScreenshotTour {
             name: "settings-profile", scenario: .unlockedWithHistory, screen: "settings",
             taps: [AccessibilityID.Settings.profilePage], anchor: AccessibilityID.Settings.profileScreen
         ),
+        // 「You」页上点地区：选地区的半高弹层（Field Notebook，引导的档案一步同一个弹层）。
+        Stop(
+            name: "settings-region", scenario: .unlockedWithHistory, screen: "profile", taps: [AccessibilityID.Settings.regionPicker],
+            tapRoot: AccessibilityID.Settings.profileScreen, anchor: AccessibilityID.Settings.regionSheet
+        ),
+        Stop(name: "settings-appleHealth", scenario: .unlockedWithHistory, screen: "appleHealth", anchor: AccessibilityID.Settings.healthScreen),
         Stop(
             name: "settings-hardwareChanges", scenario: .unlockedWithHistory, screen: "hardwareChanges",
             anchor: AccessibilityID.Settings.hardwareChangesScreen
         ),
+        // 首页样例场景：画面有今天的坡，走动节奏表圈出今天那一档（「today」，`WalkRhythmToday`）。
         Stop(
-            name: "settings-rhythm", scenario: .unlockedWithHistory, screen: "settings",
+            name: "settings-rhythm", scenario: .homeCalibrated, screen: "settings",
             taps: [AccessibilityID.Settings.rhythmTable], anchor: AccessibilityID.Settings.rhythmScreen
         ),
         Stop(
@@ -139,6 +147,8 @@ enum ScreenshotTour {
             name: "settings-diagnostics", scenario: .unlockedWithHistory, screen: "diagnostics",
             anchor: AccessibilityID.Settings.diagnosticsPreview
         ),
+        // 删除全部数据的确认弹层（锈红只在这里与数据页那一行，A5）。
+        Stop(name: "settings-deleteAll", scenario: .unlockedWithHistory, screen: "deleteAll", anchor: AccessibilityID.Settings.deleteAllSheet),
         Stop(
             name: "settings-privacyPolicy", scenario: .unlockedWithHistory, screen: "settings",
             taps: [AccessibilityID.Settings.privacyPolicy], anchor: AccessibilityID.Settings.privacyPolicyScreen

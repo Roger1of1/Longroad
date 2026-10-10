@@ -36,6 +36,22 @@ struct ProfileSettingsModelTests {
         }
     }
 
+    @Test("「You」页的两行读已存的值，不读输入框（Field Notebook）：改输入框不动它们，存了才变")
+    func savedValuesFollowTheStore() {
+        let settings = FakeSettingsPort()
+        settings.profileSettings.vo2MaxCalibration = 47
+        let model = Self.model(settings)
+        #expect(model.savedVO2Calibration == 47)
+        #expect(model.savedSleepRHRReference == nil, "没改过 = 按性别的默认")
+        model.vo2Input = 52
+        model.rhrInput = 55
+        #expect(model.savedVO2Calibration == 47 && model.savedSleepRHRReference == nil)
+        model.saveRHR()
+        #expect(model.savedSleepRHRReference == 55)
+        settings.profileSettings.vo2MaxCalibration = nil
+        #expect(model.savedVO2Calibration == nil)
+    }
+
     @Test("RHR 参照：越界拒绝并回填；清空 → 恢复默认；范围内 → 存")
     func sleepRHRReferenceValidation() {
         let settings = FakeSettingsPort()

@@ -2,9 +2,12 @@ import AppPresentation
 import SwiftUI
 import VitalsCore
 
-/// 设置 Connections 最上面一行「Night Data」（阶段 6 附录 C 裁定 R-P6-35）：WHOOP / Apple Watch 两选一。选择器显示组合根生效的来源；
-/// 选另一个先弹确认（换来源等于换设备：从下一夜起按新来源、基线重建要几周、之前的数据保留不混用），确认才写设置（判定在
-/// `NightSourceChoiceModel`）。组合根随后自己重算来源、记换来源、重建、需要时补申请 Apple 的夜间读项。
+/// 设置 Connections 最上面一行「Night data」（阶段 6 附录 C 裁定 R-P6-35；样稿 `.choice`）：名字、点线引导、两个词 WHOOP / Apple Watch——
+/// 生效的那个是墨色、套着铅笔圈（坡度四档里今天那一档的同一个圈），另一个是钢笔蓝（能点的）。点另一个先问（系统确认框：换来源等于换设备——
+/// 从下一夜起按新来源、基线重建要几周、之前的数据保留不混用；D-UI-10 第 13 条），确认才写设置（判定在 `NightSourceChoiceModel`）。
+/// 组合根随后自己重算来源、记换来源、重建、需要时补申请 Apple 的夜间读项。
+///
+/// 读屏：一行是一个容器（`settings.nightSource`），两个词各是一个按钮，生效的那个带「已选」。
 struct NightSourceRow: View {
     @State private var model: NightSourceChoiceModel
 
@@ -13,10 +16,27 @@ struct NightSourceRow: View {
     }
 
     var body: some View {
-        Picker("settings.nightData.title", selection: selection) {
-            Text("settings.nightData.whoop").tag(NightSource.whoop)
-            Text("settings.nightData.appleWatch").tag(NightSource.appleWatch)
+        HStack(alignment: .center, spacing: 6) {
+            Text("settings.nightData.title")
+                .font(NotebookFont.lead)
+                .foregroundStyle(NotebookColor.ink.color)
+                .fixedSize(horizontal: false, vertical: true)
+            DottedLeader()
+                .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
+                .frame(minWidth: 10, maxWidth: .infinity)
+                .frame(height: 1.5)
+                .accessibilityHidden(true)
+            choices
+                .layoutPriority(1)
         }
+        .padding(.vertical, 1)
+        .padding(.leading, NotebookMetrics.textLeading)
+        .padding(.trailing, NotebookMetrics.trailingGutter - 6)
+        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+        .overlay(alignment: .bottom) {
+            NotebookRule()
+        }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Settings.nightSource)
         .confirmationDialog(
             "settings.nightData.confirm.title", isPresented: confirming, titleVisibility: .visible, presenting: model.pendingChoice
@@ -29,13 +49,22 @@ struct NightSourceRow: View {
         }
     }
 
-    /// 选择器读生效的来源；点了别的交给模型（同值什么也不做，不同值等确认）。
-    private var selection: Binding<NightSource> {
-        Binding {
-            model.current
-        } set: { source in
-            model.choose(source)
+    private var choices: some View {
+        HStack(spacing: 2) {
+            option(.whoop, Text("settings.nightData.whoop"))
+            option(.appleWatch, Text("settings.nightData.appleWatch"))
         }
+    }
+
+    private func option(_ source: NightSource, _ label: Text) -> some View {
+        let isChosen: Bool = model.current == source
+        return Button {
+            model.choose(source)
+        } label: {
+            label
+        }
+        .buttonStyle(RingChoiceButtonStyle(isChosen: isChosen))
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
     private var confirming: Binding<Bool> {
@@ -58,5 +87,26 @@ struct NightSourceRow: View {
         case .whoop: "settings.nightData.confirm.messageWhoop"
         case .appleWatch: "settings.nightData.confirm.messageAppleWatch"
         }
+    }
+}
+
+/// 两选一的一个词（样稿 `.opt`）：15 中等；选中的墨色、套铅笔圈，没选中的钢笔蓝；至少 44 高，按下垫 `pen-wash`。
+private struct RingChoiceButtonStyle: ButtonStyle {
+    let isChosen: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(NotebookFont.emphasis)
+            .foregroundStyle(isChosen ? NotebookColor.ink.color : NotebookColor.pen.color)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .frame(minHeight: NotebookMetrics.minimumHitTarget)
+            .pencilCircled(isChosen)
+            .background {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(configuration.isPressed && !isChosen ? NotebookColor.penWash.color : Color.clear)
+            }
+            .contentShape(.rect)
     }
 }

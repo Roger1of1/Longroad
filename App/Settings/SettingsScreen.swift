@@ -1,24 +1,28 @@
 import AppCore
 import AppPresentation
 import Ingestion
+import SceneEngine
 import SwiftUI
+import VitalsCore
 
-/// 设置根（阶段 6 第 3.4 节；从场景左上进入，`NavigationStack` 分页）：购买、连接（夜间数据、跨源提示、WHOOP ▸、Apple 健康）、
-/// 档案 ▸、画面与专注、通知、数据 ▸、关于。节的集合与顺序不看权益（`SettingsSection.sections(for:)`；裁定 R-P6-9：锁定时整个设置照常可用）。
+/// 设置（阶段 6 第 3.4 节；Field Notebook 样稿 `p-set`：设置是笔记本的索引，D-UI-9）：仍是从首页弹出的弹层（D-UI-10 第 13 条），
+/// 里面是一个导航栈；首页是一张索引页——页眉「Home」（收起弹层）、大标题「Settings」，然后按 `SettingsSection` 的顺序七节：
+/// Longroad Unlock、Connections、You、Scene & focus、Notifications、Data、About。每一节一个页边记号、横线行、点线引导到值、开关是印出来的
+/// 小方框；节的集合与顺序不看权益（`SettingsSection.sections(for:)`；裁定 R-P6-9：锁定时整个设置照常可用）。
 ///
-/// 画面与专注（`SceneFocusSection`、节奏表 ▸）、通知（`NotificationSettingsSection`、Alert Layers ▸）、关于（`AboutSection`：方法 ▸、
-/// 语言、隐私政策 ▸、版本）、数据页（`DataPage`：加密导出与导入、WHOOP journal、运行报告先预览后分享、删除全部数据）。
-/// 断开并删除 WHOOP 数据只在 WHOOP 页（`WhoopDisconnectDialog`），数据页不重复。
+/// 子页（`SettingsRoute`）也都是索引页：WHOOP、Apple Health、You（含 VO2 max 校准、睡眠 RHR 参照点、WHOOP 换设备日期）、走动节奏表、
+/// 提醒分层、数据（导出、导入、journal、运行报告、删除全部数据）、方法与免责、隐私政策。断开并删除 WHOOP 数据只在 WHOOP 页。
 ///
-/// 无参：从环境取组合根（弹出它的场景屏继承 `AppRootView` 的注入）；子页的模型由这里构造、子页用 `@State(initialValue:)` 持有。
-/// DEBUG 的 `-DVScreen hardwareChanges` / `alertLayers` / `diagnostics` 等直达子页（`SettingsRoute.initialPath`）。
+/// 无参：从环境取组合根（弹出它的首页继承 `AppRootView` 的注入）；子页的模型由这里构造、子页用 `@State(initialValue:)` 持有。
+/// DEBUG 的 `-DVScreen hardwareChanges` / `alertLayers` / `diagnostics` / `walkRhythm` / `dataPage` 等直达子页（`SettingsRoute.initialPath`）。
 struct SettingsScreen: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.dismiss) private var dismiss
     @State private var path: [SettingsRoute]
     @State private var crossSource: CrossSourceRHRStatus?
+    /// 今天画面的坡对应的档（走动节奏表的「today」，`WalkRhythmToday`）；没有就不标。
+    @State private var todayTier: StatusTier?
 
-    /// `route`：打开就推到这一页（场景屏「需要本人处理」的胶囊：连接 / 重连 WHOOP → WHOOP 页，档案 → 档案页）；nil = 设置首页
+    /// `route`：打开就推到这一页（首页「需要本人处理」的提示：连接 / 重连 WHOOP → WHOOP 页，档案 → 「You」页）；nil = 设置首页
     ///（DEBUG 的 `-DVScreen` 直达照旧）。缺省 nil。
     init(route: SettingsRoute? = nil) {
         _path = State(initialValue: route.map { [$0] } ?? SettingsRoute.initialPath(for: DebugLaunchScreen.current))
@@ -26,103 +30,60 @@ struct SettingsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            Form {
-                ForEach(SettingsSection.sections(for: environment.entitlement), id: \.self) { section in
-                    content(for: section)
-                }
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.screen)
-            .navigationTitle("common.settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("common.done") { dismiss() }
-                        .accessibilityIdentifier(AccessibilityID.Settings.doneButton)
-                }
+            SettingsRootPage(crossSource: crossSource, todayTier: todayTier) { route in
+                path.append(route)
             }
             .navigationDestination(for: SettingsRoute.self) { route in
                 destination(for: route)
             }
-            .task {
-                await environment.refreshWhoopState()
-                crossSource = await environment.crossSourceStatus()
-            }
+        }
+        .task {
+            await environment.refreshWhoopState()
+            crossSource = await environment.crossSourceStatus()
+            todayTier = await loadTodayTier()
         }
     }
 
-    // MARK: - 节
-
-    @ViewBuilder
-    private func content(for section: SettingsSection) -> some View {
-        switch section {
-        case .purchase:
-            PurchaseSection()
-        case .connections:
-            connections
-            HealthSettingsSection(access: HealthAccessModel(port: environment))
-        case .you:
-            Section {
-                NavigationLink(value: SettingsRoute.profile) {
-                    Label("settings.you.title", systemImage: "person.crop.circle")
-                }
-                .accessibilityIdentifier(AccessibilityID.Settings.profilePage)
-            }
-        case .sceneFocus:
-            SceneFocusSection(model: SceneFocusSettingsModel(settings: environment)) { path.append(.methodsTopic(.experimentPower)) }
-        case .notifications:
-            NotificationSettingsSection(model: notificationModel)
-        case .data:
-            Section {
-                NavigationLink(value: SettingsRoute.data) {
-                    Label("settings.data.title", systemImage: "externaldrive")
-                }
-                .accessibilityIdentifier(AccessibilityID.Settings.dataPage)
-            }
-        case .about:
-            AboutSection()
-        }
-    }
-
-    /// 连接：夜间数据（R-P6-35）、跨源不一致提示（只在 `isInconsistent` 时，R-P6-14）、WHOOP ▸。Apple 健康是紧跟的一节。
-    private var connections: some View {
-        Section {
-            NightSourceRow(model: NightSourceChoiceModel(whoop: environment, settings: environment))
-            if CrossSourceNotice.shows(crossSource) {
-                CrossSourceNoticeRow { path.append(.methodsTopic(.dataSources)) }
-            }
-            NavigationLink(value: SettingsRoute.whoop) {
-                LabeledContent("settings.whoop.title") {
-                    Text(WhoopSettingsPage.statusKey(environment.whoopState))
-                }
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.whoopPage)
-        } header: {
-            Text("settings.connections.header").sectionCaption()
-        } footer: {
-            Text("settings.nightData.footer").sectionCaption()
-        }
-    }
-
-    /// 通知一节与 Alert Layers 页的模型（两处各构造一个：权限与 readiness 都在构造或进页时从端口读）。
-    private var notificationModel: NotificationSettingsModel {
-        NotificationSettingsModel(settings: environment, permission: environment, whoop: environment)
+    /// 走动节奏表的「today」：库里最新的画是今天的、坡面不是虚线、没锁定时，它的坡对应的档。
+    private func loadTodayTier() async -> StatusTier? {
+        let snapshot: SceneSnapshot? = try? await environment.latestSceneSnapshot()
+        return WalkRhythmToday.tier(
+            slope: snapshot?.base.slopeTier,
+            isDashed: snapshot?.base.sketch.contains(.dashedGround) ?? false,
+            generatedAt: snapshot?.generatedAt,
+            isLocked: environment.entitlement?.isLocked ?? true,
+            now: Date(),
+            calendar: .autoupdatingCurrent
+        )
     }
 
     // MARK: - 子页
+
+    private func push(_ route: SettingsRoute) {
+        path.append(route)
+    }
 
     @ViewBuilder
     private func destination(for route: SettingsRoute) -> some View {
         switch route {
         case .whoop:
             WhoopSettingsPage(connection: WhoopConnectionModel(port: environment), disconnect: WhoopDisconnectModel(port: environment))
+        case .appleHealth:
+            AppleHealthPage(access: HealthAccessModel(port: environment))
         case .profile:
-            ProfileSettingsPage(model: ProfileSettingsModel(settings: environment, health: environment))
+            ProfileSettingsPage(model: ProfileSettingsModel(settings: environment, health: environment)) { route in
+                push(route)
+            }
+        case .vo2Calibration:
+            VO2CalibrationPage(model: ProfileSettingsModel(settings: environment, health: environment))
+        case .sleepRHRReference:
+            SleepRHRReferencePage(model: ProfileSettingsModel(settings: environment, health: environment))
         case .hardwareChanges:
             HardwareChangesPage(model: ProfileSettingsModel(settings: environment, health: environment))
         case .rhythm:
-            RhythmSettingsScreen(model: RhythmTableModel(settings: environment))
+            RhythmSettingsScreen(model: RhythmTableModel(settings: environment), todayTier: todayTier)
         case .alertLayers:
-            AlertLayersPage(model: notificationModel)
+            AlertLayersPage(model: NotificationSettingsModel(settings: environment, permission: environment, whoop: environment))
         case .data:
             DataPage(
                 backup: BackupModel(port: environment),
@@ -140,6 +101,91 @@ struct SettingsScreen: View {
         case .debug:
             DebugScreen(environment: environment)
         #endif
+        }
+    }
+}
+
+/// 设置的首页（索引）：七节，顺序与集合不看权益。`open` 把一个子页推进导航栈。
+private struct SettingsRootPage: View {
+    let crossSource: CrossSourceRHRStatus?
+    let todayTier: StatusTier?
+    let open: (SettingsRoute) -> Void
+
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        IndexPage(
+            backLabel: Text("settings.home"),
+            backIdentifier: AccessibilityID.Settings.doneButton,
+            title: Text("common.settings"),
+            identifier: AccessibilityID.Settings.screen
+        ) {
+            ForEach(SettingsSection.sections(for: environment.entitlement), id: \.self) { section in
+                content(for: section)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content(for section: SettingsSection) -> some View {
+        switch section {
+        case .purchase:
+            UnlockSection(port: environment)
+        case .connections:
+            ConnectionsSection(crossSource: crossSource, open: open)
+        case .you:
+            YouSection(open: open)
+        case .sceneFocus:
+            SceneFocusSection(
+                model: SceneFocusSettingsModel(settings: environment), rhythm: RhythmTableModel(settings: environment), todayTier: todayTier,
+                open: open
+            )
+        case .notifications:
+            NotificationSettingsSection(
+                model: NotificationSettingsModel(settings: environment, permission: environment, whoop: environment), open: open
+            )
+        case .data:
+            DataSection(open: open)
+        case .about:
+            AboutSection(open: open)
+        }
+    }
+}
+
+/// You（样稿把档案铺在首页上；D-UI-10 第 13 条「You」仍是一页——巡览与测试的锚点 `settings.profilePage` → `settings.profileScreen`）：
+/// 一行「Your details」+ 说明那一页里有什么，点进「You」页。
+private struct YouSection: View {
+    let open: (SettingsRoute) -> Void
+
+    var body: some View {
+        IndexSection(mark: .person, title: Text("settings.you.title")) {
+            RuledRow(
+                title: Text("settings.you.row"),
+                subtitle: Text("settings.you.row.detail"),
+                showsChevron: true,
+                action: { open(.profile) }
+            )
+            .accessibilityIdentifier(AccessibilityID.Settings.profilePage)
+        }
+    }
+}
+
+/// Data（样稿 `.ix` archive）：一行「Your data · on this iPhone」+ 说明，点进数据页。
+private struct DataSection: View {
+    let open: (SettingsRoute) -> Void
+
+    var body: some View {
+        IndexSection(mark: .archive, title: Text("settings.data.title")) {
+            RuledRow(
+                title: Text("settings.data.row"),
+                subtitle: Text("settings.data.row.detail"),
+                showsChevron: true,
+                action: { open(.data) }
+            ) {
+                Text("settings.data.row.value")
+                    .notebookText(.secondary)
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.dataPage)
         }
     }
 }

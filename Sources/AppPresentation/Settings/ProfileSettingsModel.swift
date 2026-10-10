@@ -87,6 +87,11 @@ public final class ProfileSettingsModel {
         settings.profileSettings.vo2MaxCalibrationOffset
     }
 
+    /// 已存的校准值（不是输入框里正在改的那个）：「You」页那一行显示它（Field Notebook）；没校准为 nil。
+    public var savedVO2Calibration: Double? {
+        settings.profileSettings.vo2MaxCalibration
+    }
+
     public var canSaveVO2: Bool {
         !isSavingVO2 && vo2Input != settings.profileSettings.vo2MaxCalibration
     }
@@ -103,6 +108,11 @@ public final class ProfileSettingsModel {
     }
 
     // MARK: - 睡眠 RHR 参照点
+
+    /// 已存的睡眠 RHR 参照点（本人改过的；不是输入框里正在改的那个）：「You」页那一行显示它，nil = 按性别的默认。
+    public var savedSleepRHRReference: Double? {
+        settings.profileSettings.sleepRHRReferenceOverride
+    }
 
     public var canSaveRHR: Bool {
         rhrInput != settings.profileSettings.sleepRHRReferenceOverride

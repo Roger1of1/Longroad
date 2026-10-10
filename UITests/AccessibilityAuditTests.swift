@@ -64,6 +64,38 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "settings"), anchor: AccessibilityID.Settings.screen)
     }
 
+    /// 设置的子页与弹层（Field Notebook：索引页、印出来的开关与步进器、锈红只在删除，A5）。
+    @MainActor
+    func testSettingsProfile() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "profile"), anchor: AccessibilityID.Settings.profileScreen)
+    }
+
+    @MainActor
+    func testSettingsWhoop() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "whoopPage"), anchor: AccessibilityID.Settings.whoopScreen)
+    }
+
+    @MainActor
+    func testSettingsAppleHealth() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "appleHealth"), anchor: AccessibilityID.Settings.healthScreen)
+    }
+
+    /// 走动节奏表用首页样例场景：今天那一档有铅笔圈与「today」。
+    @MainActor
+    func testWalkRhythm() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "walkRhythm"), anchor: AccessibilityID.Settings.rhythmScreen)
+    }
+
+    @MainActor
+    func testDataPage() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "dataPage"), anchor: AccessibilityID.Settings.dataScreen)
+    }
+
+    @MainActor
+    func testDeleteAllSheet() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "deleteAll"), anchor: AccessibilityID.Settings.deleteAllSheet)
+    }
+
     @MainActor
     func testMethods() throws {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "methods"), anchor: AccessibilityID.Methods.screen)
