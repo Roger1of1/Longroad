@@ -13,8 +13,9 @@ import SwiftUI
 ///   Live Activity 的按钮、走动提醒的通知动作同一套；读屏读这个词，没有数字（规格 10.6）。
 /// - 选中的小人外面一圈高铅笔圈（`ring-tall`，钢笔蓝），词变钢笔蓝；`isSettled`（结束弹层、分段自评点过之后）其余四个淡到 .38——
 ///   调用方同时把按钮 `.disabled`，无障碍审计按不可用控件处理，不按淡字算对比度。
-/// - 两种排法：`.labeled`（app：小人 38×49 下面一个词，格高至少 92，随动态字体放大；无障碍字号下改竖排，一行一个小人 + 词，不缩字、
-///   不截断）；`.compact`（Live Activity：只有小人 34×44，格高 56，尺寸不随字号变——锁屏卡的高度由系统封顶）。
+/// - 三种排法：`.labeled`（app：小人 38×49 下面一个词，格高至少 92，随动态字体放大；无障碍字号下改竖排，一行一个小人 + 词，不缩字、
+///   不截断）；`.compact`（Live Activity 锁屏：只有小人 34×44，格高 56，尺寸不随字号变——锁屏卡的高度由系统封顶）；`.island`（灵动岛
+///   展开态：同 `.compact` 小一号，小人 30×39、格高 44——岛的高度也由系统封顶 160 pt，底区还在标签与那一句下面）。
 ///
 /// 本文件同时编进 widget：只 import 两个 target 都链接的 FocusSession、SceneRendering 与 SwiftUI。
 struct RatingFigureStrip<Cell: View>: View {
@@ -79,8 +80,10 @@ struct RatingFigureStrip<Cell: View>: View {
 enum RatingFigureStripStyle: Sendable, Equatable {
     /// app：小人下面带词。
     case labeled
-    /// Live Activity：只有小人，词只给读屏。
+    /// Live Activity 锁屏：只有小人，词只给读屏。
     case compact
+    /// 灵动岛展开态：同 `.compact`，小人与格高小一号。
+    case island
 }
 
 /// 一个评分小人（按钮的样子，不是按钮）：小人、选中时的高铅笔圈、`.labeled` 下面的词。
@@ -104,7 +107,7 @@ struct RatingFigure: View {
     @ViewBuilder
     private var content: some View {
         switch style {
-        case .compact:
+        case .compact, .island:
             compact
         case .labeled:
             if stacked {
@@ -115,11 +118,15 @@ struct RatingFigure: View {
         }
     }
 
-    /// 样稿 `.la-rate`：小人 34×44 居中，圈占满格高、左右各缩 6。
+    /// 样稿 `.la-rate`：小人 34×44 居中，圈占满格高、左右各缩 6。灵动岛（`.island`）同样排法，小人 30×39、格高 44（最小点按区）。
     private var compact: some View {
-        figure
-            .frame(width: 34, height: 44)
-            .frame(maxWidth: .infinity, minHeight: 56)
+        let isIsland: Bool = style == .island
+        let figureWidth: CGFloat = isIsland ? 30 : 34
+        let figureHeight: CGFloat = isIsland ? 39 : 44
+        let cellHeight: CGFloat = isIsland ? NotebookMetrics.minimumHitTarget : 56
+        return figure
+            .frame(width: figureWidth, height: figureHeight)
+            .frame(maxWidth: .infinity, minHeight: cellHeight)
             .background {
                 if isSelected {
                     ring.padding(.horizontal, 6)
@@ -213,7 +220,7 @@ extension NotebookMark {
 }
 
 #if DEBUG
-/// 预览：app 的三种用法（可点、点过以后、Live Activity 的紧凑排法）。
+/// 预览：app 的两种用法（可点、点过以后）与 Live Activity 的两种排法（锁屏的紧凑排法、灵动岛小一号）。
 private struct RatingFigureStripPreview: View {
     var body: some View {
         VStack(spacing: 24) {
@@ -228,6 +235,10 @@ private struct RatingFigureStripPreview: View {
                     .disabled(true)
             }
             RatingFigureStrip(style: .compact, selection: SelfRating(rawValue: 2)) { _, figure in
+                Button {} label: { figure }
+                    .buttonStyle(RatingFigureButtonStyle())
+            }
+            RatingFigureStrip(style: .island, selection: SelfRating(rawValue: 5)) { _, figure in
                 Button {} label: { figure }
                     .buttonStyle(RatingFigureButtonStyle())
             }

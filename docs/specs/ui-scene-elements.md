@@ -1736,15 +1736,19 @@
 
 #### Live Activity / 灵动岛（含「几点转雨」）
 
+> 2026-10-10 Field Notebook 第 6a 步按 D-UI-9 重画（样稿 focus-and-feeling p9、p10）：下面的「画面上」「缺数据」与代码位置是重画后的。
+
 **画面上**：
-- **锁屏**：
-  - 左侧：姿态快照小人（52 pt），只有姿态；体型固定持平，精神头固定 Steady，没有坡。
-  - 说明行：读书中、起身走走、运动中；收尾时是成本句，或「专注结束」。
-  - 说明行右侧：未来天气，如「15:30 转雨」（符号 multicolor + 钟点 + 转晴 / 转多云 / 转雨）。英文为「Rain at 3:30 PM」「Clearing at」「Clouds at」，词在钟点前。
-  - 下方：线性计时条（读段倒计时、走动正计时；运动会话没有）。收尾时换成五个自评按钮。
-- **灵动岛展开态**：左边小人，右边天气，中间说明，下面计时或自评。
-- **紧凑态**：左边小人。右边：读书会话（读段和走动段）是计时圆环；没有计时器时（运动会话）换成未来天气符号，没有转换就空着；收尾时是对勾。
-- **最小态**：小人。
+- **锁屏**：笔记本的一条——纸色底（`activityBackgroundTint`，随系统外观取浅、深两档的纸）、15 pt 方格、杏色双页边线。
+  - 页边栏：此刻姿势的小人 44×56，墨色，只有姿势（生成器出的记号 `figure-pose-read / walk / run / stand`：坐在石头上读书、走、戴头巾跑、站着等评分；画师的人设出来后只换资产）。没有坡、体型与精神头。
+  - 第一行左边：小型大写的标签——在读书、起身走走、在运动、专注结束（没有当前段、姿态是站着或歇着时「专注中」）。英文为 Reading、Walk break、Exercising、Focus ended、Focusing。
+  - 第一行右边：下一次天色转变，笔记本的天气记号（晴、多云、雨，墨色，不是多色符号）+ 次一档墨的词 + Reddit Mono 的钟点，如「15:30 转雨」。英文为「Rain at 3:30 PM」「Clearing at」「Clouds at」，词在钟点前。
+  - 标签下那一句，此刻该做什么，无数字：把这一页读满、站起来走一走、停下来就自动结束。收尾时是成本句（小一号，最多两行）；成本句未到而在等自评时是那一问「这一场过得怎么样？」（读屏藏掉这一句，只在评分小人那一组上读一次）；都没有就只有标签。
+  - 最下面：一条系统进度条，读段、走动段一律正计时、随时间填满（`countsDown: false`，不出数字，A2）；运动会话没有。读书会话的走动段在进度条下另放五个分段自评小人（`RateSegmentIntent`）；收尾等自评时换成五个评分小人（`RateFocusIntent`）。两组都是 `RatingFigureStrip` 的紧凑排法（小人 34×44、格高 56，词只给读屏），一次性控件，收尾后不出「已记下」（D-UI-10 第 16 条）。
+  - 字号封顶 xLarge：锁屏那一条的高度由系统封顶 160 pt，超出从底下截掉，而底下是评分小人。
+- **灵动岛展开态**：与锁屏同样四部分——左上姿势小人（40×51）、中间标签与那一句、右上竖排的天色、底下进度条或评分小人（`.island` 排法，小人 30×39、格高 44）。岛永远是黑底，墨按深色外观取（粉笔色）。底下放评分小人时不写标签那一行。字号同样封顶 xLarge。
+- **紧凑态**：左边永远是姿势小人。右边：读段和走动段是系统计时圆环（正计时）；没有计时器时（运动会话）换成下一次天色转变的天气记号，没有转换就空着；收尾时是笔记本的勾。
+- **最小态**：姿势小人。
 - 点任何地方都进 app 屏。会话结束后不显示天气。
 
 **代表什么**：专注进行到哪一段；接下来 3 小时内精神「天气」会不会变、几点变；收尾时这段花了身体多少，并让你给自己打分。这是唯一带时刻的天气表达。钟点不算度量数字。
@@ -1765,9 +1769,9 @@
 
 **更新节奏**：开始时呈现。每次场景刷新顺带的兜底检查会刷新一次内容（按 == 去重）。收尾一次。
 
-**缺数据**：快照读不到或天空空白 → 不显示天气；3 小时内没有转换 → 不显示；成本句还没算出 →「专注结束」。
+**缺数据**：快照读不到或天空空白 → 不显示天气；3 小时内没有转换 → 不显示；成本句还没算出 → 标签「专注结束」，等自评时下面是那一问，不等就只有标签。
 
-**代码位置**：`Widget/LiveActivity/FocusLiveActivity.swift:13`、`:26`；`Widget/LiveActivity/FocusActivityLockScreenView.swift:9`、`:19`；`Widget/LiveActivity/FocusCompactTrailing.swift:9`、`:16`、`:19`；`Widget/LiveActivity/UpcomingWeatherLabel.swift:10`、`:12`；`Sources/WidgetCore/FocusActivityPresentation.swift:38`、`:39`、`:90`；`Sources/WidgetCore/FocusActivityWeather.swift:17`、`:26`；`Sources/WidgetCore/WidgetCopy.swift:40`；`Sources/FocusSession/LiveActivityContentBuilder.swift:9`；`Sources/FocusSession/UpcomingWeather.swift:6`；`Sources/FocusSession/FocusConstants.swift:35`；`Sources/AppCore/FocusSessionService.swift:204`、`:397`、`:457`；`Sources/SceneEngine/SceneConstants+Forecast.swift:115`
+**代码位置**：`Widget/LiveActivity/FocusLiveActivity.swift:20`、`:31`；`Widget/LiveActivity/FocusActivityLockScreenView.swift:12`、`:38`；`Widget/LiveActivity/FocusActivityDetail.swift:10`；`Widget/LiveActivity/FocusIslandRegions.swift:32`；`Widget/LiveActivity/FocusPoseMark.swift:9`；`Widget/LiveActivity/FocusCompactTrailing.swift:8`；`Widget/LiveActivity/UpcomingWeatherLabel.swift:11`；`Shared/Notebook/RatingFigureStrip.swift:21`；`Sources/WidgetCore/FocusActivityPresentation.swift:49`、`:91`、`:116`、`:133`；`Sources/WidgetCore/FocusActivityWeather.swift:17`、`:26`；`Sources/WidgetCore/WidgetCopy.swift:40`；`Sources/FocusSession/LiveActivityContentBuilder.swift:9`；`Sources/FocusSession/UpcomingWeather.swift:6`；`Sources/FocusSession/FocusConstants.swift:35`；`Sources/AppCore/FocusSessionService.swift:204`、`:397`、`:457`；`Sources/SceneEngine/SceneConstants+Forecast.swift:115`
 
 **规格与代码不一致**：
 1. 规格 10.6 家族表的 Live Activity 一行只写「姿态快照 + 会话进度」，没提天气。这个元素来自阶段 3 计划附录 B 第 5 条，规格里没有画面说明。
@@ -2114,7 +2118,7 @@
 
 **画面上**：一次性出现的一句话，不留在场景上。
 - app 内：结束弹层，title3 粗体，privacySensitive；句子为空时显示「这一段结束了」。
-- Live Activity：收尾的说明行；还没算出时显示「专注结束」。
+- Live Activity：收尾时标签「专注结束」下面那一句；还没算出时，等自评就问「这一场过得怎么样？」，不等就只有标签。
 - 示例：「坐了 95 分钟，心率略高，起身后落得快」。
 
 **代表什么**：这段专注花了身体多少：坐了多久、心率比平时高多少或是否一路往上、起身后心率回落得快不快。不给专注打分。
@@ -2137,9 +2141,9 @@
 
 **更新节奏**：收尾时算一次，之后不再重算。
 
-**缺数据**：HR_base 不可得或拉桶失败 → 空桶 → 只说坐了多久。什么都说不出（例如覆盖不足的运动会话）→ 空串 → 弹层显示「这一段结束了」，Live Activity 显示「专注结束」。
+**缺数据**：HR_base 不可得或拉桶失败 → 空桶 → 只说坐了多久。什么都说不出（例如覆盖不足的运动会话）→ 空串 → 弹层显示「这一段结束了」，Live Activity 只有标签「专注结束」（等自评时下面是那一问）。
 
-**代码位置**：`Sources/FocusSession/FocusCostCalculator.swift:12`、`:42`、`:59`、`:85`；`Sources/FocusSession/FocusConstants.swift:56`；`Sources/AppCore/FocusSessionService.swift:200`、`:405`；`App/Screens/SessionEndSheet.swift:14`；`Sources/WidgetCore/FocusActivityPresentation.swift:74`
+**代码位置**：`Sources/FocusSession/FocusCostCalculator.swift:12`、`:42`、`:59`、`:85`；`Sources/FocusSession/FocusConstants.swift:56`；`Sources/AppCore/FocusSessionService.swift:200`、`:405`；`App/Screens/SessionEndSheet.swift:14`；`Sources/WidgetCore/FocusActivityPresentation.swift:116`
 
 **规格与代码不一致**：规格把「是否一路往上」列为和「高多少」并列的量（不成立时不说）。代码在它成立时，用它替换「高多少」那一段。
 
@@ -2147,7 +2151,7 @@
 
 **画面上**：五个小人，从拖着腿到精神抖擞，点一下就行，没有数字。两个入口：
 - app 结束弹层（RatingFaces）：符号依次为 figure.cooldown / figure.stand / figure.walk / figure.walk.motion / figure.run，词为「拖着腿 / 有点累 / 一般 / 挺好 / 精神抖擞」。上方写「这一段过得怎么样？」，下方有「跳过」。
-- Live Activity 收尾的五个按钮（SceneSymbols.selfRating）：符号依次为 figure.cooldown / figure.stand / figure.walk / figure.run / figure.arms.open，旁白为「拖着腿 / 有点累 / 还行 / 挺好 / 精神抖擞」。
+- Live Activity 收尾与走动段的五个评分小人（2026-10-10 第 6a 步起是 `RatingFigureStrip` 的紧凑排法，A3）：记号 `figure-rate-*`，只有小人，词只给读屏（SceneVocabulary.selfRatingWord）。
 
 **代表什么**：你自己觉得这一段过得怎么样。它是个人实验唯一可靠的结局指标，也是精神预报（天气）唯一的校准标签。
 
@@ -2163,9 +2167,9 @@
 
 **缺数据**：不点 → 不记，不影响成本句的四个量。
 
-**代码位置**：`App/Screens/RatingFaces.swift:10`；`Sources/SceneRendering/SceneSymbols.swift:19`；`Sources/SceneRendering/SceneVocabulary.swift:121`；`Widget/LiveActivity/RatingButtonsView.swift:10`；`Sources/FocusSession/SelfRating.swift:1`；`Sources/AppCore/SessionEndSummary.swift:36`；`Sources/AppCore/ForecastLabelRecorder.swift:30`；`Sources/AppCore/FocusSessionService.swift:170`
+**代码位置**：`App/Screens/RatingFaces.swift:10`；`Sources/SceneRendering/SceneSymbols.swift:19`；`Sources/SceneRendering/SceneVocabulary.swift:121`；`Widget/LiveActivity/RatingButtonsView.swift:10`；`Shared/Notebook/RatingFigureStrip.swift:21`；`Sources/FocusSession/SelfRating.swift:1`；`Sources/AppCore/SessionEndSummary.swift:36`；`Sources/AppCore/ForecastLabelRecorder.swift:30`；`Sources/AppCore/FocusSessionService.swift:170`
 
-**规格与代码不一致**：app 弹层和 Live Activity 两个入口的符号和词不一致：第 3 档是「一般」对「还行」；第 4 档是 walk.motion 对 run；第 5 档是 run 对 arms.open。阶段 6 计划 T10 要求 RatingFaces 统一取自 SceneVocabulary / SceneSymbols，还没做。
+**规格与代码不一致**：app 弹层和 Live Activity 两个入口的符号和词不一致：第 3 档是「一般」对「还行」；第 4 档是 walk.motion 对 run；第 5 档是 run 对 arms.open。阶段 6 计划 T10 要求 RatingFaces 统一取自 SceneVocabulary / SceneSymbols，还没做。（2026-10-10：Live Activity 一侧已换成五个评分小人 `RatingFigureStrip`，第 6a 步，A3；app 弹层与打卡随第 3 步换成同一条，这一条随之关闭。）
 
 #### 专注按钮与会话入口
 
