@@ -64,9 +64,9 @@ private struct WeatherForecastBody: View {
         }
     }
 
-    /// 「4 h 10 m」；不再换天气时没有大读数（标题已说「for the rest of the day」）。
+    /// 「4 h 10 m」（不足一分钟写「1 m」，同首页）；不再换天气时没有大读数（标题已说「for the rest of the day」）。
     private var hero: HeroValue? {
-        guard let remaining = readout.remaining, let parts = DurationParts.make(seconds: remaining) else { return nil }
+        guard let remaining = readout.remaining, let parts = DurationParts.make(countdown: remaining) else { return nil }
         let minutes = ReadoutValue.Segment(number: Text(parts.minutes, format: .number), unit: Text("home.unit.minutes"))
         guard parts.hours > 0 else { return HeroValue(segments: [minutes]) }
         let hours = ReadoutValue.Segment(number: Text(parts.hours, format: .number), unit: Text("home.unit.hours"))

@@ -19,7 +19,7 @@ struct HomePage: View {
     let model: SceneScreenModel
     /// 此刻首页画什么（按 `context.date` 算，`SceneScreenContent.homeFrame(at:)`）。
     let homeFrame: (Date) -> HomeFrame
-    /// 会话中每秒刷新（会话条目的计时形状），否则每分钟（读数的记录时刻、天气的剩余时长）。
+    /// 会话中每秒刷新（会话条目的计时形状），否则每分钟（读数的记录时刻、天气的剩余时长；条目另按画的时刻表，见 `entriesTimeline`）。
     let refreshInterval: TimeInterval
     let bodyAgeRevealed: Bool
     let mentionsWhoop: Bool
@@ -48,12 +48,7 @@ struct HomePage: View {
                 HomeTodayLine(model: model, onSetup: actions.openSetup, onTrialEndingSoon: actions.openTrialPaywall)
                     .padding(.top, 9)
                     .padding(.bottom, 4)
-                TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
-                    HomeBody(
-                        state: homeFrame(context.date), bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop, noted: noted,
-                        actions: actions
-                    )
-                }
+                entriesTimeline
             }
             .padding(.bottom, 24)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: model.landing)
@@ -64,6 +59,26 @@ struct HomePage: View {
                 HomeFooter(layout: homeFrame(context.date).layout, actions: actions)
             }
         }
+    }
+
+    /// 会话条目与读数条目的时刻表：会话中每秒（计时形状）；空闲时与画同一张（`SceneSchedule`：快照的转换时刻 ∪ 每分钟），
+    /// 换天气的那一刻天气条目与画一起换，不按自己的一分钟晚到最多一分钟。身份同画（快照与会话一变，从此刻重新排起）。
+    @ViewBuilder
+    private var entriesTimeline: some View {
+        if refreshInterval < SceneRenderingConstants.Animation.parameterRefreshInterval {
+            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
+                homeBody(at: context.date)
+            }
+        } else {
+            TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
+                homeBody(at: context.date)
+            }
+            .id(model.sceneScheduleIdentity)
+        }
+    }
+
+    private func homeBody(at date: Date) -> HomeBody {
+        HomeBody(state: homeFrame(date), bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop, noted: noted, actions: actions)
     }
 }
 
@@ -95,16 +110,19 @@ struct HomePicture: View {
                     context: .appScreen(focusTimer: model.drawnSnapshot.flatMap { SceneFocusTimer.current(in: $0, at: context.date) })
                 )
             }
-            .id(timelineIdentity)
+            .id(model.sceneScheduleIdentity)
         }
         .aspectRatio(358.0 / 270.0, contentMode: .fit)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)
     }
+}
 
-    /// 时刻表的身份：画的快照（生成时刻）与会话（起止）。身份一变，时刻表从此刻重新排起。
-    private var timelineIdentity: [Date?] {
-        [model.drawnSnapshot?.generatedAt, model.session?.start, model.session?.end]
+extension SceneScreenModel {
+    /// 画的时刻表（`SceneSchedule`）的身份：画的快照（生成时刻）与会话（起止）。身份一变，时刻表从此刻重新排起（画与空闲时的首页条目共用）。
+    @MainActor
+    fileprivate var sceneScheduleIdentity: [Date?] {
+        [drawnSnapshot?.generatedAt, session?.start, session?.end]
     }
 }
 
@@ -125,7 +143,7 @@ private struct HomeTodayLine: View {
     }
 }
 
-/// 会话条目与读数条目。
+/// 会话条目与读数条目。首页读数还没读过一次时各条按「还没有」画（之前的值是半截的：首跑与「昨晚还没进来」都不是真话）。
 private struct HomeBody: View {
     let state: HomeFrame
     let bodyAgeRevealed: Bool
@@ -143,7 +161,7 @@ private struct HomeBody: View {
                 .padding(.top, 10)
             }
             HomeEntries(
-                entries: state.layout.entries, showsValues: state.layout.showsValues, readouts: state.readouts,
+                entries: state.layout.entries, showsValues: state.layout.showsValues && state.readouts.isLoaded, readouts: state.readouts,
                 bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge, onOpen: actions.openDetail,
                 showsTopRule: !(state.layout.showsSessionEntry && state.panel != nil)
             )

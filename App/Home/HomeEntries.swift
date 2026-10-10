@@ -18,11 +18,14 @@ struct HomeReadouts {
     let stamp: Date?
     /// 还没有已结算的快照（首跑）。
     let firstRun: Bool
+    /// 首页读数模型读过一次（`HomeReadoutsModel.isLoaded`）。之前快照与报告都还没读回来，各条按「还没有」画（同 R-P6-23），
+    /// 不先说首跑或「昨晚还没进来」。
+    let isLoaded: Bool
     let now: Date
 }
 
 /// 首页的读数条目（样稿 `ul.entries`）：固定顺序坡度、天气、身体年龄、今天的路（哪几条由 `HomeLayout` 定），上面一条印刷横线，
-/// 每条自己画下面那条。权益未判定的那几秒（R-P6-23）一律按「还没有」画、点了不开（`showsValues == false`）。
+/// 每条自己画下面那条。权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、点了不开（`showsValues == false`）。
 struct HomeEntries: View {
     let entries: [HomeLayout.Entry]
     let showsValues: Bool
@@ -91,8 +94,9 @@ extension HomeLayout.Entry {
     }
 }
 
-/// 权益未判定的那几秒：同样四部分，句子「Not yet」，数值「—」，点了不开——整行按钮禁用（R-P6-23）：读屏读「dimmed」、
-/// 不当可操作的按钮，按下也不垫底色；样子不变（`NotebookRowButtonStyle` 不看 `isEnabled`，这一行本来就是「还没有」的墨色）。
+/// 权益未判定的那几秒、首页读数还没读过一次时：同样四部分，句子「Not yet」，数值「—」，点了不开——整行按钮禁用（R-P6-23）：
+/// 读屏读「dimmed」、不当可操作的按钮，按下也不垫底色；样子不变（`NotebookRowButtonStyle` 不看 `isEnabled`，这一行本来就是
+/// 「还没有」的墨色）。
 private struct NotYetEntry: View {
     let entry: HomeLayout.Entry
 
@@ -226,9 +230,9 @@ private struct WeatherEntry: View {
         return Text("home.weather.hitRate \(percent)")
     }
 
-    /// 「4 h 10 m」（不足一小时只写分）；不再换天气时不写数（标题已说「for the rest of the day」）。
+    /// 「4 h 10 m」（不足一小时只写分，不足一分钟写「1 m」：换天气那一刻还没到）；不再换天气时不写数（标题已说「for the rest of the day」）。
     static func value(_ remaining: TimeInterval?) -> ReadoutValue {
-        guard let remaining, let parts = DurationParts.make(seconds: remaining) else { return ReadoutValue(segments: []) }
+        guard let remaining, let parts = DurationParts.make(countdown: remaining) else { return ReadoutValue(segments: []) }
         let minutes = ReadoutValue.Segment(number: Text(parts.minutes, format: .number), unit: Text("home.unit.minutes"))
         guard parts.hours > 0 else { return ReadoutValue(segments: [minutes]) }
         let hours = ReadoutValue.Segment(number: Text(parts.hours, format: .number), unit: Text("home.unit.hours"))

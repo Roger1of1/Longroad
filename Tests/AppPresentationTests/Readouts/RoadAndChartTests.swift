@@ -56,6 +56,16 @@ struct RoadAndChartTests {
         #expect(DurationParts.make(hours: .infinity) == nil)
     }
 
+    @Test("倒数：不足一分钟按一分钟（不写「0 m」），其余同四舍五入；负数与非有限为 nil")
+    func durationCountdown() {
+        #expect(DurationParts.make(countdown: 23) == DurationParts(hours: 0, minutes: 1))
+        #expect(DurationParts.make(countdown: 0) == DurationParts(hours: 0, minutes: 1))
+        #expect(DurationParts.make(countdown: 89) == DurationParts(hours: 0, minutes: 1))
+        #expect(DurationParts.make(countdown: 4 * 3_600 + 10 * 60) == DurationParts(hours: 4, minutes: 10))
+        #expect(DurationParts.make(countdown: -1) == nil)
+        #expect(DurationParts.make(countdown: .nan) == nil)
+    }
+
     // MARK: - 坐标与格线
 
     @Test("线性映射：两端对上、中点居中；纵轴翻转；值域退化或非有限落在正中")

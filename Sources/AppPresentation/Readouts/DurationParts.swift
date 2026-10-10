@@ -17,6 +17,13 @@ public struct DurationParts: Sendable, Equatable {
         return DurationParts(hours: total / 60, minutes: total % 60)
     }
 
+    /// 到一个还没到的时刻还有多久（天气「4 h 10 m」的倒数）：同 `make(seconds:)`，但不足一分钟按一分钟——那一刻还没到
+    ///（画面正好在那一刻才换），四舍五入写「0 m」就说早了。负数与非有限为 nil。
+    public static func make(countdown seconds: TimeInterval) -> DurationParts? {
+        guard seconds.isFinite, seconds >= 0 else { return nil }
+        return make(seconds: max(seconds, 60))
+    }
+
     public static func make(hours: Double) -> DurationParts? {
         guard hours.isFinite else { return nil }
         return make(seconds: hours * 3_600)
