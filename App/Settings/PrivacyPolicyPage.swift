@@ -2,37 +2,68 @@ import AppCore
 import SwiftUI
 import VitalsCore
 
-/// 隐私政策页（阶段 6 第 3.4 节 About 的 Privacy Policy 一行）：app 内显示 `PrivacyPolicyContent`（两种语言的分节正文，按 app 的文案语言
-/// 渲染，与方法页正文同一做法），页尾一句免责（`Disclaimer`）。正文同一份导出在 `docs/privacy-policy.md` 给 owner 托管；托管后填了
-/// `AppCoreConstants.Links.privacyPolicy`，页面底部多一个「Open on the Web」外链，没填就没有这一行。表单类页面不设字号上限（第 4 节）。
+/// 隐私政策页（阶段 6 第 3.4 节 About 的 Privacy policy 一行；样稿没画，按方法页的版式、不编号）：页眉「Settings」、标题、最后更新日期（小字），
+/// 然后 `PrivacyPolicyContent` 的各节（页边栏 `info`、节标题 20 中等、正文 15.5；两种语言的正文按 app 的文案语言渲染，与方法页同一做法），
+/// 页尾免责一句（`WellnessDisclaimer`）。正文同一份导出在 `docs/privacy-policy.md` 给 owner 托管；托管后填了
+/// `AppCoreConstants.Links.privacyPolicy`，页尾多一个「Open on the web ›」，没填就没有。
 struct PrivacyPolicyPage: View {
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        List {
-            Section {
-                Text(verbatim: PrivacyPolicyContent.lastUpdated.text(AppLanguage.current))
-                    .font(.footnote)
-                    .foregroundStyle(ChromeColors.secondaryText)
-            }
+        IndexPage(
+            backLabel: Text("common.settings"),
+            title: Text("settings.privacy.title"),
+            lead: Text(verbatim: PrivacyPolicyContent.lastUpdated.text(AppLanguage.current)),
+            identifier: AccessibilityID.Settings.privacyPolicyScreen
+        ) {
             ForEach(PrivacyPolicyContent.sections) { section in
-                Section(section.title(AppLanguage.current)) {
-                    let paragraphs = section.paragraphs(AppLanguage.current)
-                    ForEach(paragraphs.indices, id: \.self) { index in
-                        Text(verbatim: paragraphs[index])
-                            .font(.callout)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+                PolicySectionView(
+                    title: section.title(AppLanguage.current),
+                    paragraphs: section.paragraphs(AppLanguage.current)
+                )
             }
-            Section {
-                Disclaimer()
-                if let url = AppCoreConstants.Links.privacyPolicy.flatMap({ URL(string: $0) }) {
-                    Link("settings.privacy.openWeb", destination: url)
+            WellnessDisclaimer(label: Text("methods.disclaimer.label"))
+                .padding(.top, 34)
+            if let url = AppCoreConstants.Links.privacyPolicy.flatMap({ URL(string: $0) }) {
+                Button {
+                    openURL(url)
+                } label: {
+                    Text("settings.privacy.openWeb")
                 }
+                .buttonStyle(.notebookLink(.regular, showsChevron: true))
+                .padding(.leading, NotebookMetrics.textLeading - 6)
+                .padding(.top, 12)
             }
         }
-        .accessibilityIdentifier(AccessibilityID.Settings.privacyPolicyScreen)
-        .navigationTitle("settings.privacy.title")
-        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 一节：页边栏 `info`、节标题（读屏的标题）、各段正文。
+private struct PolicySectionView: View {
+    let title: String
+    let paragraphs: [String]
+
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
+
+    var body: some View {
+        MarginRow(alignment: .top) {
+            MarkImage(.info)
+                .frame(width: iconSize, height: iconSize)
+                .foregroundStyle(NotebookColor.ink.color)
+        } content: {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(verbatim: title)
+                    .notebookText(.sectionTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(paragraphs.indices, id: \.self) { index in
+                    Text(verbatim: paragraphs[index])
+                        .notebookText(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.trailing, 20)
+        }
+        .padding(.top, 30)
     }
 }

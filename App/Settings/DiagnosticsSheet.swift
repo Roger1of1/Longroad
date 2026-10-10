@@ -1,51 +1,54 @@
 import AppPresentation
 import SwiftUI
 
-/// 运行报告的预览（阶段 6 Task 8；承接清单「分享诊断」）：本人点「Share Diagnostics」后弹出，生成中显示进度，生成好显示**全文**
-///（等宽、可选中、可滚动）；本人点「Share」才经系统分享面板发出（`ShareLink`），不自动上传。关掉即丢弃（呈现它的 `DataPage` 在
-/// `onDismiss` 里调 `DiagnosticsModel.discard()`）。中文界面叫「运行报告」，与隐私政策同名（「诊断」二字在一般健康口径的禁用表里）。
+/// 运行报告的预览（阶段 6 Task 8；承接清单「分享诊断」；样稿没画，按本系统的弹层）：本人点「Share diagnostics」后弹出——页边栏 `page`、标签、
+/// 关闭键；生成中一句状态行，生成好先一句说明（不点分享什么都不离开这台 iPhone），再是**全文**（Reddit Mono、可选中、可滚动）；页脚一个
+/// 「Share」主按钮，本人点了才经系统分享面板发出（`ShareLink`），不自动上传。关掉即丢弃（呈现它的 `DataPage` 在 `onDismiss` 里调
+/// `DiagnosticsModel.discard()`）。中文界面叫「运行报告」，与隐私政策同名（「诊断」二字在一般健康口径的禁用表里）。
 struct DiagnosticsSheet: View {
     let model: DiagnosticsModel
 
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle("settings.data.diagnostics.title")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("common.close") { dismiss() }
-                            .accessibilityIdentifier(AccessibilityID.Settings.diagnosticsClose)
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        if let report = model.report {
-                            ShareLink("settings.data.diagnostics.share", item: report)
-                                .accessibilityIdentifier(AccessibilityID.Settings.diagnosticsShare)
-                        }
-                    }
-                }
-        }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if let report = model.report {
-            ScrollView {
-                VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing) {
-                    FootnoteText("settings.data.diagnostics.preface")
+        DetailSheetFrame(
+            mark: .page,
+            label: Text("settings.data.diagnostics.title"),
+            close: NotebookCloseAction(identifier: AccessibilityID.Settings.diagnosticsClose) {
+                dismiss()
+            }
+        ) {
+            if let report = model.report {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("settings.data.diagnostics.preface")
+                        .notebookText(.fine)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(verbatim: report)
-                        .font(.footnote.monospaced())
+                        .font(NotebookFont.fact)
+                        .foregroundStyle(NotebookColor.ink.color)
                         .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier(AccessibilityID.Settings.diagnosticsPreview)
                 }
-                .padding(ChromeMetrics.screenPadding)
+            } else {
+                StatusLine(Text("settings.data.diagnostics.generating"))
             }
-        } else {
-            ProgressView("settings.data.diagnostics.generating")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } footer: {
+            if let report = model.report {
+                DetailSheetFooter {
+                    ShareLink(item: report) {
+                        Label {
+                            Text("settings.data.diagnostics.share")
+                        } icon: {
+                            MarkImage(.export)
+                        }
+                    }
+                    .buttonStyle(.notebookPrimary)
+                    .accessibilityIdentifier(AccessibilityID.Settings.diagnosticsShare)
+                }
+            }
         }
+        .presentationDetents([.large])
     }
 }

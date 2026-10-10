@@ -2,7 +2,7 @@ import Experiment
 import Foundation
 import VitalsCore
 
-/// 方法页个人实验一节的句子（规格 9.3，阶段 6 裁定 R-P6-13；`ExperimentStatusSection` 只排版）。两种语言，方法页口径：统计术语允许
+/// 方法页个人实验一节的句子（规格 9.3，阶段 6 裁定 R-P6-13；方法页 `ExperimentResultsSection` 只排版）。两种语言，方法页口径：统计术语允许
 ///（statistics 表不查），过 wellness 与 tone 表；数字只来自占位符（读段数 n、门槛、天数、分钟），日期由视图按语言环境排（`Text(_:format:)`）。
 ///
 /// - 因子名：「走动段长短」「读段长短」（与方法页正文、周报同一套叫法）。

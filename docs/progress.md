@@ -41,6 +41,11 @@
     读数条目、详情页框、置信刻痕、斜线遮罩、铅笔圈、按钮、横线行、索引卡、页脚、胶带、来源标，各带浅深预览）；根上 tint 换成钢笔蓝；
     新测试 `NotebookColorTests`、`NotebookTextStyleTests`。没有新文案（字由调用方给），旧屏与 `App/Chrome/` 不动。
     静态审查：字样换色改走 `.notebookText(_:color:)`（在后面再写 `.foregroundStyle` 盖不过修饰器里那一个，「还没有」的句子与「—」原先没降色）。
+  - 第 4 步（车道 4：付费墙、试用条款、设置各页、走动节奏表、数据页与锈红删除弹层、方法页）：完成，待 Mac 编（零警告）与 UI 测试。共用组件
+    （`IndexPage`、`TrialTerms`、`WhoopConnectPanel`、`HealthAccessPanel`、`ProfileFactRows`、`RegionSheet`、`WellnessDisclaimer`…）在 `App/Notebook/`，
+    引导的旧件（`TrialTermsView`、`OfferDetails`、`IncludedFeatureList`、`HealthAccessView`、`WhoopConnectView`、`ProfileFactsView`、`RegionPicker`、
+    `Disclaimer`）留给第 5 步换掉删掉；E7 方法页文案与新的 § 10；纯函数 `TrialDates`、`WalkRhythmToday`、`MethodsChapter` 与 `MethodsModel` 在云端探测包编、跑过，
+    App 侧用 SwiftUI 替身模块在 Linux 上做了类型检查（DEBUG 与非 DEBUG、warnings-as-errors）；巡览加 4 站（选地区、Apple 健康、删除确认、§ 9 记分卡）、审计加 7 条（不加豁免）；Linux 全量 2120 条只红已知的 16 条指纹。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

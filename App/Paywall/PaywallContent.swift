@@ -2,43 +2,40 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-/// 付费墙的本体（`PaywallSheet` 带着组合根构造它的模型；阶段 6 第 3.5 节、裁定 R-P6-8，指南 3.1.1）。
+/// 付费墙的本体（`PaywallSheet` 带着组合根构造它的模型；阶段 6 第 3.5 节、裁定 R-P6-8，指南 3.1.1；Field Notebook 样稿 `p-pay`）。
 ///
-/// 版式是一条滚动流（不设字号上限）：标题与一句说明 → 试用条款（只在给试用时：时长、到期停什么、之后的一次性价格、不扣费）或一次性
-/// 价格说明 → 操作按钮（开始免费试用 / 以价格解锁 / 恢复购买 / 引导里的「Not Now」）→ 包含哪些功能。条款与试用按钮在同一条流里紧挨着、
-/// 条款在上——任何字号下按到试用按钮之前都先经过条款。没用常驻底部操作栏（第 4 节的通则）：大字号时栏会盖住条款而按钮仍可点。
+/// 一张详情页式的弹层（`DetailSheetFrame`）：页边栏 `tag`、标签「Longroad Unlock」+ 小注（试用没开始 / 试用到哪天 / 哪天结束的）、关闭键；
+/// 标题「Unlock Longroad」与一句导语，然后按阶段——
 ///
-/// 价格只来自 App Store（`displayPrice`）；拿不到价格就没有购买按钮，只有 Retry 与恢复购买。不用 StoreKit 的 `ProductView` /
-/// `StoreView`（它们绕过 `EntitlementService` 的验证与 `finish` 路径）。权益放行（`phase == .done`）即收起；失败经 alert 说明。
+/// - 有试用项（从没试用过）：试用条款（`TrialTerms`，四项披露）→ 紧跟在条款**下面的正文里**的「Start free trial」与「Unlock for $8.99」
+///   （D-UI-10 第 12 条：不放固定底栏，大字号下底栏会盖住条款；UI 测试钉住条款在按钮之上、同屏可见）。
+/// - 试用用过：大号的价格（Reddit Mono 细，「once」）与「One-time purchase. Not a subscription.」→「Unlock for $8.99」。
+/// - 读价格中、读不到价格（Retry）、等家长批准、购买中：各一句状态行（样稿「No toasts」：结果写在纸上，不弹提示框）。拿不到价格就没有购买按钮。
+/// - 「Restore purchases」钢笔链接在按钮下面，结果（没找到、连不上）也是状态行；最后是「What's included」与试用之后的结论。
+///
+/// 价格只来自 App Store（`displayPrice`）；不用 StoreKit 的 `ProductView` / `StoreView`（它们绕过 `EntitlementService` 的验证与 `finish`）。
+/// 权益放行（`phase == .done`）即收起（引导里则进收尾一页）。引导的入口有「Not now」，其余入口用关闭键收起。
 struct PaywallContent: View {
+    private let port: any EntitlementPort
     @State private var model: PaywallModel
     @Environment(\.dismiss) private var dismiss
 
     init(port: any EntitlementPort, entryPoint: PaywallEntryPoint) {
+        self.port = port
         _model = State(initialValue: PaywallModel(port: port, entryPoint: entryPoint))
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: ChromeMetrics.sectionSpacing) {
-                    header
-                    OfferDetails(offer: model.offer)
-                    actions
-                    IncludedFeatureList()
-                }
-                .padding(ChromeMetrics.screenPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier(AccessibilityID.Paywall.sheet)
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    // 引导里用「Not Now」收起（在按钮区），其余入口用关闭。
-                    if !model.offersNotNow {
-                        Button("common.close") { dismiss() }
-                    }
-                }
+        DetailSheetFrame(
+            mark: .tag,
+            label: Text("paywall.purchase.header"),
+            stamp: PaywallStamp.text(for: port.entitlement),
+            title: Text("paywall.title"),
+            close: closeAction,
+            identifier: AccessibilityID.Paywall.sheet
+        ) {
+            PaywallBody(model: model, entitlement: port.entitlement) {
+                dismiss()
             }
         }
         .task {
@@ -47,116 +44,226 @@ struct PaywallContent: View {
         .onChange(of: model.phase) { _, phase in
             if phase == .done { dismiss() }
         }
-        .alert(failureTitle, isPresented: $model.isShowingFailure, presenting: model.failure) { _ in
-            Button("common.ok", role: .cancel) {}
-        } message: { failure in
-            Text(failure.messageKey)
-        }
     }
 
-    // MARK: - 各块
+    /// 关闭键：引导的入口用「Not now」收起（在正文里），其余入口有关闭键。
+    private var closeAction: NotebookCloseAction? {
+        guard !model.offersNotNow else { return nil }
+        return NotebookCloseAction(identifier: AccessibilityID.Paywall.closeButton) {
+            dismiss()
+        }
+    }
+}
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing) {
-            Text("paywall.title")
-                .font(.largeTitle)
-                .bold()
-                .accessibilityAddTraits(.isHeader)
-            Text(subtitleKey)
-                .foregroundStyle(ChromeColors.secondaryText)
+/// 付费墙页眉的小注（样稿 `trial not started` / `free trial · ends Oct 18` / `trial ended Oct 9`）：按此刻的权益；已解锁与未判定不写。
+enum PaywallStamp {
+
+    static func text(for entitlement: EntitlementState?) -> Text? {
+        switch entitlement {
+        case .trialAvailable?:
+            Text("paywall.stamp.notStarted")
+        case .trialActive(let until)?:
+            Text("paywall.stamp.trialEnds \(until, format: .dateTime.month(.abbreviated).day())")
+        case .trialExpired(let endedAt)?:
+            Text("paywall.stamp.trialEnded \(endedAt, format: .dateTime.month(.abbreviated).day())")
+        case .revoked(let at)?:
+            Text("paywall.stamp.refunded \(at, format: .dateTime.month(.abbreviated).day())")
+        case .unlocked?, nil:
+            nil
+        }
+    }
+}
+
+/// 付费墙的正文（导语、按阶段的报价与按钮、恢复购买、包含哪些功能）。
+private struct PaywallBody: View {
+    let model: PaywallModel
+    let entitlement: EntitlementState?
+    let onNotNow: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(leadKey)
+                .notebookText(.lead)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 16)
+            PaywallOfferSection(model: model)
+            if let failure = model.failure {
+                StatusLine(Text(failure.messageKey), headline: Text(failure.titleKey))
+                    .padding(.top, 10)
+            }
+            if model.phase != .done {
+                PaywallSecondaryActions(model: model, onNotNow: onNotNow)
+                    .padding(.top, 6)
+            }
+            IncludedVerdictList(verdict: verdict, stamp: includedStamp)
+                .padding(.leading, -NotebookMetrics.textLeading)
+                .padding(.trailing, -22)
         }
     }
 
-    private var subtitleKey: LocalizedStringKey {
+    /// 导语：有试用项「先免费试用全部功能……」，否则「一次性解锁……」（试用条款里另有试用之后的一次性价格）。
+    private var leadKey: LocalizedStringKey {
         model.offer?.trial == nil ? "paywall.subtitle.unlock" : "paywall.subtitle.trial"
     }
 
-    @ViewBuilder
-    private var actions: some View {
-        VStack(spacing: ChromeMetrics.itemSpacing) {
-            switch model.phase {
-            case .loading:
-                ProgressView("paywall.loading")
-            case .ready(let offer):
-                purchaseButtons(offer, working: nil)
-            case .working(let product):
-                if let offer = model.offer {
-                    purchaseButtons(offer, working: product)
-                }
-            case .unavailable:
-                FootnoteText("paywall.unavailable")
+    private var verdict: IncludedVerdictList.Verdict? {
+        switch entitlement {
+        case .trialExpired?, .revoked?: .paused
+        case .trialAvailable?, .trialActive?, nil: .stops
+        case .unlocked?: nil
+        }
+    }
+
+    private var includedStamp: Text? {
+        switch entitlement {
+        case .trialExpired(let endedAt)?:
+            Text("paywall.included.pausedSince \(endedAt, format: .dateTime.month(.abbreviated).day())")
+        case .revoked(let at)?:
+            Text("paywall.included.pausedSince \(at, format: .dateTime.month(.abbreviated).day())")
+        case .trialAvailable?, .trialActive?, nil:
+            Text("paywall.included.afterTrial")
+        case .unlocked?:
+            nil
+        }
+    }
+}
+
+/// 按阶段的报价与购买按钮。
+private struct PaywallOfferSection: View {
+    let model: PaywallModel
+
+    var body: some View {
+        switch model.phase {
+        case .loading:
+            StatusLine(Text("paywall.loading"))
+        case .ready(let offer):
+            PaywallOfferView(model: model, offer: offer)
+        case .working:
+            if let offer = model.offer {
+                PaywallOfferView(model: model, offer: offer)
+            }
+            StatusLine(Text("paywall.purchase.checking"))
+                .padding(.top, 10)
+        case .unavailable:
+            VStack(alignment: .leading, spacing: 10) {
+                StatusLine(Text("paywall.unavailable"))
                 Button {
                     Task { await model.load() }
                 } label: {
-                    ActionButtonLabel(title: Text("common.retry"), working: false)
+                    Text("common.retry")
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.notebookPrimary)
                 .accessibilityIdentifier(AccessibilityID.Paywall.retryButton)
-            case .awaitingApproval:
-                FootnoteText("paywall.awaitingApproval")
-            case .done:
-                Label("paywall.done", systemImage: "checkmark.circle")
-                    .font(.headline)
-                Button {
-                    dismiss()
-                } label: {
-                    ActionButtonLabel(title: Text("common.done"), working: false)
-                }
-                .buttonStyle(.glassProminent)
             }
-            if model.phase != .done {
-                restoreButton
-                if model.offersNotNow {
-                    Button("common.notNow") { dismiss() }
-                        .accessibilityIdentifier(AccessibilityID.Paywall.notNowButton)
+        case .awaitingApproval:
+            StatusLine(Text("paywall.awaitingApproval"))
+        case .done:
+            DoneMark(text: Text("paywall.done"))
+        }
+    }
+}
+
+/// 有报价时：试用条款 + 两个按钮，或大号价格 + 解锁按钮。按钮在购买进行中不可再点。
+private struct PaywallOfferView: View {
+    let model: PaywallModel
+    let offer: PaywallOffer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if offer.trial != nil {
+                TrialTerms(offer: offer)
+                    .padding(.leading, -NotebookMetrics.textLeading)
+                    .padding(.trailing, -22)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) {
+                        trialButtons
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        trialButtons
+                    }
                 }
+            } else {
+                PriceFigure(price: offer.unlock.displayPrice)
+                unlockButton
+                    .buttonStyle(.notebookPrimary)
             }
         }
         .disabled(model.isWorking)
     }
 
-    /// 给试用时：开始免费试用（主）+ 以价格解锁（次）；试用用过之后只有以价格解锁（主）。
     @ViewBuilder
-    private func purchaseButtons(_ offer: PaywallOffer, working: EntitlementProduct?) -> some View {
-        if offer.trial != nil {
-            Button {
-                Task { await model.startTrial() }
-            } label: {
-                ActionButtonLabel(title: Text("paywall.action.startTrial"), working: working == .trial)
-            }
-            .buttonStyle(.glassProminent)
-            .accessibilityIdentifier(AccessibilityID.Paywall.trialButton)
-            Button {
-                Task { await model.unlock() }
-            } label: {
-                ActionButtonLabel(title: Text("paywall.action.unlockFor \(offer.unlock.displayPrice)"), working: working == .unlock)
-            }
-            .buttonStyle(.glass)
-            .accessibilityIdentifier(AccessibilityID.Paywall.unlockButton)
-        } else {
-            Button {
-                Task { await model.unlock() }
-            } label: {
-                ActionButtonLabel(title: Text("paywall.action.unlockFor \(offer.unlock.displayPrice)"), working: working == .unlock)
-            }
-            .buttonStyle(.glassProminent)
-            .accessibilityIdentifier(AccessibilityID.Paywall.unlockButton)
-        }
-    }
-
-    private var restoreButton: some View {
+    private var trialButtons: some View {
         Button {
-            Task { await model.restore() }
+            Task { await model.startTrial() }
         } label: {
-            ActionButtonLabel(title: Text("paywall.action.restore"), working: model.phase == .working(nil))
+            Text("paywall.action.startTrial")
         }
-        .buttonStyle(.borderless)
-        .accessibilityIdentifier(AccessibilityID.Paywall.restoreButton)
+        .buttonStyle(.notebookPrimary)
+        .accessibilityIdentifier(AccessibilityID.Paywall.trialButton)
+        unlockButton
+            .buttonStyle(.notebookSecondary)
     }
 
-    /// alert 的标题（只在有失败时显示）。
-    private var failureTitle: LocalizedStringKey {
-        model.failure?.titleKey ?? ""
+    private var unlockButton: some View {
+        Button {
+            Task { await model.unlock() }
+        } label: {
+            Text("paywall.action.unlockFor \(offer.unlock.displayPrice)")
+        }
+        .accessibilityIdentifier(AccessibilityID.Paywall.unlockButton)
+    }
+}
+
+/// 大号的价格（样稿 `.fig`：Reddit Mono 细 54、后面小号的「once」，下面一句「One-time purchase. Not a subscription.」）。价格原样整串印出
+///（App Store 给的本地化字串，不拆数字）。读屏读一整句（`paywall.unlockOnce %@`），标识 `paywall.price`。
+private struct PriceFigure: View {
+    let price: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: price)
+                    .notebookText(.heroValue)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("paywall.price.once")
+                    .notebookText(.heroUnit)
+            }
+            Text("paywall.price.caption")
+                .notebookText(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.bottom, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("paywall.unlockOnce \(price)"))
+        .accessibilityIdentifier(AccessibilityID.Paywall.price)
+    }
+}
+
+/// 恢复购买（指南 3.1.1 的三处入口之一）与引导的「Not now」：一行钢笔链接 / 次按钮。
+private struct PaywallSecondaryActions: View {
+    let model: PaywallModel
+    let onNotNow: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                Task { await model.restore() }
+            } label: {
+                Text("paywall.action.restore")
+            }
+            .buttonStyle(.notebookLink(.regular))
+            .disabled(model.isWorking)
+            .padding(.leading, -6)
+            .accessibilityIdentifier(AccessibilityID.Paywall.restoreButton)
+            if model.offersNotNow {
+                Button(action: onNotNow) {
+                    Text("common.notNow")
+                }
+                .buttonStyle(.notebookSecondary)
+                .disabled(model.isWorking)
+                .padding(.leading, -10)
+                .accessibilityIdentifier(AccessibilityID.Paywall.notNowButton)
+            }
+        }
     }
 }

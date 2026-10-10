@@ -1,37 +1,29 @@
 import AppPresentation
 import SwiftUI
 
-/// 设置 › About（阶段 6 第 3.4 节）：Methods & Disclaimer ▸、Language（当前语言；点按到系统设置里为本 app 改语言，`LanguageRow`）、
-/// Privacy Policy ▸（app 内页面，`PrivacyPolicyPage`）、版本号（`CFBundleShortVersionString (CFBundleVersion)`，`AppVersionText`）。
-/// DEBUG 构建多一个调试页入口。
+/// 设置的「About」一节（阶段 6 第 3.4 节；样稿 `p-set`）：Methods & disclaimer ▸、Language ··· English ▸（点了到系统设置里为本 app 改语言，
+/// `LanguageRow`）、Privacy policy ▸（app 内页面，`PrivacyPolicyPage`）、Version ··· 3.0.0 (605)（Reddit Mono；`CFBundleShortVersionString
+/// (CFBundleVersion)`，`AppVersionText`）。DEBUG 构建多一个调试页入口。脚注：Longroad 跟随 iPhone 的语言、怎么单独换。
 struct AboutSection: View {
+    let open: (SettingsRoute) -> Void
 
     var body: some View {
-        Section {
-            NavigationLink(value: SettingsRoute.methods) {
-                Text("settings.about.methods")
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.methodsLink)
+        IndexSection(mark: .info, title: Text("settings.about.header"), footnote: Text("settings.about.languageFooter")) {
+            RuledRow(title: Text("settings.about.methods"), showsChevron: true, action: { open(.methods) })
+                .accessibilityIdentifier(AccessibilityID.Settings.methodsLink)
             LanguageRow()
-            NavigationLink(value: SettingsRoute.privacyPolicy) {
-                Text("settings.about.privacyPolicy")
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.privacyPolicy)
+            RuledRow(title: Text("settings.about.privacyPolicy"), showsChevron: true, action: { open(.privacyPolicy) })
+                .accessibilityIdentifier(AccessibilityID.Settings.privacyPolicy)
             if let version = Self.version {
-                LabeledContent("settings.about.version") {
+                RuledRow(title: Text("settings.about.version")) {
                     Text(verbatim: version)
+                        .notebookText(.settingValue)
                 }
                 .accessibilityIdentifier(AccessibilityID.Settings.version)
             }
             #if DEBUG
-            NavigationLink(value: SettingsRoute.debug) {
-                Text(verbatim: "Debug (development builds)")
-            }
+            RuledRow(title: Text(verbatim: "Debug (development builds)"), showsChevron: true, action: { open(.debug) })
             #endif
-        } header: {
-            Text("settings.about.header").sectionCaption()
-        } footer: {
-            Text("settings.about.languageFooter").sectionCaption()
         }
     }
 

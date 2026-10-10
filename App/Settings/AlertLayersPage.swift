@@ -2,12 +2,11 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-/// 「Alert Layers (Advanced)」页（阶段 6 裁定 R-P6-10；承接清单第五节「通知 readiness 切换」）：三层检测器各一个开关，只写 readiness
-///（`NotificationSettingsModel.setLayer`），不碰 Strain Alerts。Release 也有（TestFlight 是 Release 构建，没有调试页）。
-///
-/// 脚注说明每层管什么（短期变化 → 负荷提醒；长期趋势与作息习惯 → 周日小结）、缺省全开、给微调用，且 Notifications 里的 Strain Alerts
-/// 关着时这里怎么开都不发负荷提醒。生效的夜间来源是 WHOOP 时再说一句：这些层按 WHOOP 数据调过，删除 WHOOP 数据时全部复位为开
-///（readiness 在 `whoopDerivedDefaultsKeys` 里）。DEBUG 的 `-DVScreen alertLayers` 直达这一页（`SettingsRoute.initialPath`）。
+/// 「Alert layers」页（阶段 6 裁定 R-P6-10；承接清单第五节「通知 readiness 切换」；样稿没画，按本系统）：页眉「Settings」、标题、导语（每层管什么、
+/// 缺省全开、给微调用、Strain alerts 关着时这里怎么开都不发负荷提醒）；三个小方框（短期变化 → 负荷提醒；长期趋势与作息习惯 → 周日小结），
+/// 每个下面一句它管什么。只写 readiness（`NotificationSettingsModel.setLayer`），不碰 Strain alerts。生效的夜间来源是 WHOOP 时再一条页边注：
+/// 这些层按 WHOOP 数据调过，删除 WHOOP 数据时全部复位为开（readiness 在 `whoopDerivedDefaultsKeys` 里）。
+/// Release 也有（TestFlight 是 Release 构建）；DEBUG 的 `-DVScreen alertLayers` 直达这一页（`SettingsRoute.initialPath`）。
 struct AlertLayersPage: View {
     @State private var model: NotificationSettingsModel
 
@@ -16,31 +15,23 @@ struct AlertLayersPage: View {
     }
 
     var body: some View {
-        Form {
-            Section {
+        IndexPage(
+            backLabel: Text("common.settings"),
+            title: Text("settings.alertLayers.title"),
+            lead: Text("settings.alertLayers.footer"),
+            identifier: AccessibilityID.Settings.alertLayersScreen
+        ) {
+            VStack(alignment: .leading, spacing: 0) {
+                NotebookRule()
                 ForEach(NotificationLayer.allCases, id: \.self) { layer in
-                    Toggle(isOn: binding(for: layer)) {
-                        VStack(alignment: .leading) {
-                            Text(Self.titleKey(layer))
-                            Text(Self.detailKey(layer))
-                                .font(.footnote)
-                                .foregroundStyle(ChromeColors.secondaryText)
-                        }
-                    }
+                    TickBoxRow(title: Text(Self.titleKey(layer)), subtitle: Text(Self.detailKey(layer)), isOn: binding(for: layer))
                 }
-            } footer: {
-                VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing / 2) {
-                    Text("settings.alertLayers.footer")
-                    if model.mentionsWhoopAlerts {
-                        Text("settings.alertLayers.whoopResetNote")
-                    }
-                }
-                .sectionCaption()
+            }
+            .padding(.top, 22)
+            if model.mentionsWhoopAlerts {
+                MarginNote(mark: .band, text: Text("settings.alertLayers.whoopResetNote"))
             }
         }
-        .accessibilityIdentifier(AccessibilityID.Settings.alertLayersScreen)
-        .navigationTitle("settings.alertLayers.title")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func binding(for layer: NotificationLayer) -> Binding<Bool> {
