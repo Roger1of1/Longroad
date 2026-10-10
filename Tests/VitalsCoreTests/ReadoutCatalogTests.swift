@@ -49,6 +49,7 @@ struct ReadoutCatalogTests {
         #expect(!Self.problems(key: "home.entry.road", value: "近 7 晚").isEmpty)
         #expect(Self.problems(key: "detail.slope.window %lld", value: "Last %lld nights").isEmpty)
         #expect(Self.problems(key: "home.entry.road %lld", value: "%lld%% of today's road").isEmpty)
+        #expect(Self.problems(key: "detail.bodyAge.cardio.unit", value: "VO₂ max").isEmpty, "下标 ₂（U+2082）不是 Nd，与 tools/strings.py 的 isdecimal 同口径")
         #expect(Self.problems(key: "detail.pair %@ %lld", value: "%2$lld nights to %1$@").isEmpty)
         #expect(!Self.problems(key: "home.firstRun.fetching", value: "Getting your history from WHOOP").isEmpty)
         #expect(!Self.problems(key: "detail.slope.note", value: "来自 WHOOP 的夜").isEmpty)
