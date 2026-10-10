@@ -91,7 +91,8 @@ extension HomeLayout.Entry {
     }
 }
 
-/// 权益未判定的那几秒：同样四部分，句子「Not yet」，数值「—」，点了不开。
+/// 权益未判定的那几秒：同样四部分，句子「Not yet」，数值「—」，点了不开——整行按钮禁用（R-P6-23）：读屏读「dimmed」、
+/// 不当可操作的按钮，按下也不垫底色；样子不变（`NotebookRowButtonStyle` 不看 `isEnabled`，这一行本来就是「还没有」的墨色）。
 private struct NotYetEntry: View {
     let entry: HomeLayout.Entry
 
@@ -104,6 +105,7 @@ private struct NotYetEntry: View {
                 PendingMicroMark()
             }
         }
+        .disabled(true)
     }
 }
 

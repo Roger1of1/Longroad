@@ -2,7 +2,8 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-/// 首跑时的详情页（样稿 night-and-home-states 的 `firstSheet`；A11）：还没有已结算的快照时，坡度、天气、身体年龄三页都是这一页——
+/// 首跑时的详情页（样稿 night-and-home-states 的 `firstSheet`；A11）：还没有已结算的快照时，坡度一页、以及读数还在等的天气与
+/// 身体年龄两页是这一页（未结算快照里已有预报、已有早期估计时开它们正常的页，见 `HomeDetailSheet`）——
 /// 第一幅山坡什么时候来、为什么现在是「还没有」（不是出错）、正在取回历史（一句话 + 随回填填满的细线，不出数字）、
 /// 「What comes when」的时间线、免责一句、这一页的数据来源。今天的路在首跑时照样有步数，用它自己的页。
 struct FirstRunDetailPage: View {

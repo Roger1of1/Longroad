@@ -1,6 +1,7 @@
 import FocusSession
 import Foundation
 import Testing
+import VitalsCore
 @testable import AppPresentation
 
 /// 首页的条目与主按钮（D-UI-10 第 3、11 条；批评 C18、G1、G2）。
@@ -53,5 +54,42 @@ struct HomeLayoutTests {
         #expect(HomeLayout.stage(of: nil) == .idle)
         #expect(HomeLayout.detailPages(bodyAgeOptOut: false) == [.slope, .weather, .bodyAge, .road])
         #expect(HomeLayout.detailPages(bodyAgeOptOut: true) == [.slope, .weather, .road])
+    }
+
+    @Test("首跑的详情页（A11，批评 C7）：只有这一页的读数还在等才是首跑页；未结算快照有预报、已有早期估计或正式值就开正常的页；今天的路与不在首跑从不换")
+    func firstRunPageOnlyWhileItsReadoutWaits() {
+        let reading = SlopeReadout.State.reading(
+            SlopeReadout(tier: .steady, milliseconds: 46, usualRange: 41...55, bandWord: nil, isSDNN: false, confidenceMarks: 2)
+        )
+        let forecast = WeatherReadout.make(snapshot: ReadoutFixtures.snapshot(), at: ReadoutFixtures.now)
+        let emptySky = WeatherReadout.make(snapshot: ReadoutFixtures.snapshot(sketch: [.emptySky]), at: ReadoutFixtures.now)
+        #expect(forecast != .waiting && emptySky == .waiting, "前提：有天气的快照出预报，空天不出")
+        let early = BodyAgeFigures.state(
+            summary: nil, latestEstimate: ReadoutFixtures.estimate(delta: -2.6, lower: -6.1, upper: 0.4, displayed: nil), actualAge: 40
+        )
+        let released = BodyAgeFigures.state(
+            summary: nil, latestEstimate: ReadoutFixtures.estimate(delta: -6.2, lower: -8.4, upper: -4.1, displayed: -6), actualAge: 50
+        )
+
+        func opens(
+            _ entry: HomeLayout.Entry, firstRun: Bool = true, slope: SlopeReadout.State = .waiting(.firstData),
+            weather: WeatherReadout.State = .waiting, bodyAge: BodyAgeFigures.State? = .calibrating
+        ) -> Bool {
+            HomeLayout.opensFirstRunPage(entry, firstRun: firstRun, slope: slope, weather: weather, bodyAge: bodyAge)
+        }
+
+        // 首跑、样样都在等：坡度、天气、身体年龄是首跑页，今天的路用它自己的页。
+        #expect(opens(.slope) && opens(.weather) && opens(.bodyAge))
+        #expect(!opens(.road))
+        #expect(opens(.bodyAge, bodyAge: nil), "还没读到身体年龄也按在等")
+        // 首跑的早上：未结算快照里有预报（T36）→ 天气页；周更已有早期估计或正式值 → 身体年龄页；坡度照样是首跑页。
+        #expect(!opens(.weather, weather: forecast))
+        #expect(!opens(.bodyAge, bodyAge: early) && !opens(.bodyAge, bodyAge: released))
+        #expect(opens(.slope, weather: forecast, bodyAge: early))
+        #expect(!opens(.slope, slope: reading), "坡度有读数就开坡度页")
+        // 不在首跑：一律开正常的页（各页自己说在等什么）。
+        for entry in HomeLayout.Entry.allCases {
+            #expect(!opens(entry, firstRun: false), "\(entry)")
+        }
     }
 }

@@ -2,6 +2,7 @@ import AppPresentation
 import Insights
 import SceneEngine
 import SwiftUI
+import VitalsCore
 
 /// 坡度详情页（样稿 field-notebook 的 `slopeSheet`、night-and-home-states 的 `slopeWaitSheet`；D-UI-8、A9）：标题是坡与档，
 /// 四档的坡（今天那一档铅笔圈上）、7 夜均值的大读数与置信刻痕、平常范围与昨晚的睡眠心率、最近 28 夜的图、怎么算的、数据来源。
@@ -102,7 +103,7 @@ private struct SlopeReadingBody: View {
     private var lastNight: LocalizedStringKey { "detail.lastNight" }
 }
 
-/// 还没有读数时的正文：等什么、平常范围、图、为什么要等、数据来源。
+/// 还没有读数时的正文：等什么、图、为什么要等（只戴 Apple Watch、等昨晚的数据时）、数据来源。
 private struct SlopeWaitingBody: View {
     let wait: SlopeReadout.Wait
     let model: HomeReadoutsModel
@@ -117,11 +118,20 @@ private struct SlopeWaitingBody: View {
             }
             DetailLead(Text(lead))
             SlopeChartSection(model: model, note: nil)
-            DetailSection(Text("detail.slope.why")) {
-                DetailParagraph(Text("detail.slope.why.body"))
+            if showsWhyItWaits {
+                DetailSection(Text("detail.slope.why")) {
+                    DetailParagraph(Text("detail.slope.why.body"))
+                }
             }
             DataSourceSection(rows: model.dataSources(for: .slope), showsDataByWhoop: model.showsDataByWhoop(for: .slope))
         }
+    }
+
+    /// 「Why it waits」只讲只戴 Apple Watch 时那种等——醒来后手表才把昨晚的睡眠交给健康 app（样稿 night-and-home-states 的
+    /// `slopeWaitSheet`）。WHOOP 的夜（等打分）与其余不评估的原因不是这回事，只留各自的引导句（D-UI-10 第 9 条，照实写）。
+    private var showsWhyItWaits: Bool {
+        guard case .lastNight = wait else { return false }
+        return model.nightSource == .appleWatch
     }
 
     private var lead: LocalizedStringKey {

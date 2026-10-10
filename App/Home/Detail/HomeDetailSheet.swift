@@ -12,25 +12,36 @@ struct HomeDetailRoute: Identifiable, Equatable {
 /// `detail.close`，整个弹层 `detail.sheet`，每页的正文 `detail.<page>`。读数与首页同源（`HomeReadouts.make`，每分钟按时刻重取），
 /// 每次打开读一次这一页的序列（`HomeReadoutsModel.loadDetail`）。
 ///
-/// - 首跑（还没有已结算的快照）：坡度、天气、身体年龄三页换成首跑页（第一幅山坡什么时候来、回填细线、「What comes when」）。
+/// - 首跑（还没有已结算的快照）：这一页自己的读数还在等时换成首跑页（第一幅山坡什么时候来、回填细线、「What comes when」）——
+///   坡度首跑时一定在等；天气看画的那张未结算快照（今晨有主睡眠时照样有预报，T36），身体年龄看有没有早期估计或正式值，
+///   有数就开它正常的页，与首页条目一致（`HomeLayout.opensFirstRunPage`）。
 /// - 身体年龄的遮挡与首页同一个状态（`bodyAgeRevealed`）：这里点「Show」，回到首页也是显出的；「Hide on Home again」再遮上。
 struct HomeDetailSheet: View {
     let page: HomeLayout.Entry
     let scene: SceneScreenModel
     let readouts: HomeReadoutsModel
     @Binding var bodyAgeRevealed: Bool
+    /// 时钟（与首页同一个，`AppEnvironment.now`）。
+    let now: @Sendable () -> Date
     let onClose: () -> Void
 
     @Environment(\.calendar) private var calendar
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            content(HomeReadouts.make(scene: scene, readouts: readouts, calendar: calendar, at: context.date))
+            content(readoutValues(at: context.date))
         }
         .presentationDetents([.large])
         .task(id: page) {
             await readouts.loadDetail(page)
         }
+    }
+
+    /// 此刻的读数。时刻表的 `context.date` 是这一分钟的起点，打开弹层或读完序列重画时可能落后近一分钟，所以与首页
+    /// `homeFrame(at:)` 一样取它与时钟里较晚的那个：同一个读数在首页与详情页不差一分钟，换天气的那一分钟也不各说各的。
+    private func readoutValues(at scheduled: Date) -> HomeReadouts {
+        let date: Date = max(scheduled, now())
+        return HomeReadouts.make(scene: scene, readouts: readouts, calendar: calendar, at: date)
     }
 
     private var close: NotebookCloseAction {
@@ -39,7 +50,9 @@ struct HomeDetailSheet: View {
 
     @ViewBuilder
     private func content(_ values: HomeReadouts) -> some View {
-        if values.firstRun && page != .road {
+        if HomeLayout.opensFirstRunPage(
+            page, firstRun: values.firstRun, slope: values.slope, weather: values.weather, bodyAge: values.bodyAge
+        ) {
             FirstRunDetailPage(page: page, backfillFill: scene.backfillFill, model: readouts, close: close)
         } else {
             switch page {

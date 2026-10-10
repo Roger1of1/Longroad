@@ -71,7 +71,7 @@ struct SceneScreenContent: View {
                 CheckInSheet(port: environment)
             }
             .sheet(item: $detail) { route in
-                HomeDetailSheet(page: route.page, scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed) {
+                HomeDetailSheet(page: route.page, scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now) {
                     detail = nil
                 }
             }

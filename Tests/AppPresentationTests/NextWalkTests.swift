@@ -17,9 +17,9 @@ struct NextWalkTests {
         FocusSessionMachine.start(kind: .reading, at: start, statusTier: .steady, rhythms: rhythms, id: UUID(), experimentTag: nil)
     }
 
-    @Test("读段里：紧接着的走动段的分钟数；每对节奏各自的走动长度（实验的交替节奏）")
+    @Test("读段里：紧接着的走动段的分钟数；每对节奏各自的走动长度（实验逐对给的节奏，超出用最后一个）")
     func readingStretchNamesTheNextWalk() {
-        // 25/10、50/5 交替：读 0–25 走 –35 读 –85 走 –90 读 –115 走 –125……
+        // 先 25/10、再 50/5，之后各对沿用最后一个：读 0–25 走 –35 读 –85 走 –90 读 –140 走 –145……
         let session = Self.reading([Rhythm(readingMinutes: 25, walkingMinutes: 10), Rhythm(readingMinutes: 50, walkingMinutes: 5)])
         #expect(NextWalk.minutes(in: session, at: Self.minutes(0)) == 10)
         #expect(NextWalk.minutes(in: session, at: Self.minutes(24.99)) == 10)

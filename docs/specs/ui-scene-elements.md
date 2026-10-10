@@ -69,9 +69,9 @@
 | 成本句 | 专注结束时的一句话 | 这段专注花了身体多少 | 收尾时算一次 | 只说坐了多久，或「这一段结束了」 |
 | 1–5 自评小人 | 五个小人 | 你觉得这一段过得怎么样 | 每场一次 | 不点就不记 |
 | 专注按钮与入口 | 组件上唯一的按钮；app 首页页脚的「Start focus」/「End focus」（A1） | 开始或结束专注 | 即时 | 按「没有会话」画 |
-| app 屏叠层行 | app 底部那一行的优先级 | 先放你要处理的事，再放今天的建议 | 即时 | 空 |
+| app 屏叠层行 | 首页画下方「今天」一行的优先级 | 先放你要处理的事，再放今天的建议 | 即时 | 空 |
 | 通知落点卡片 | 只有桩 | 在 app 里再看一眼通知并反馈 | — | — |
-| 场景屏外框 | 设置按钮、两个外链、会话面板、锁定叠层 | 出口和当前在专注的哪一段 | 面板每秒重画 | 没有会话就没有面板 |
+| 场景屏外框 | 页眉的设置按钮、会话条目（专注时）、锁定卡 | 出口和此刻在专注的哪一段 | 会话中每秒重画 | 没有会话就没有会话条目 |
 | 场景旁白 | 读屏时读出的文字 | 和看图同样多的信息 | 随画面 | 读「坡还没定」这类词 |
 | systemSmall | 整张场景 + 字幕 + 按钮 | 一眼看全 | 时间线条目 | 占位线稿 |
 | systemMedium | 横向更宽的同一张场景 | 同 systemSmall | 同上 | 同上 |
@@ -1682,7 +1682,7 @@
 - 坡线下方一条系统线性进度条，读段倒计时，线在缩短。
 - 起点在小人当前位置，沿坡向前；最短 0.9 × 小人高，离坡线 0.16 × 小人高；超出坡顶时整段往回挪。
 - systemSmall、systemMedium、accessoryRectangular、app 屏都画，accessoryCircular 不画。
-- app 屏另有会话面板：段名「在读书」+ 线性计时条 +「结束」。Live Activity 是线性条，灵动岛紧凑态是圆环。
+- app 首页另有会话条目（D-UI-10 第 23 条）：读段画一页横线随时间写满，下面一行三档词，不出数字（A2）；结束在页脚的「End focus」（A1）。Live Activity 是线性条，灵动岛紧凑态是圆环。
 - 所有地方都不显示数字。
 
 **代表什么**：这一段读书还剩多少，只用形状表示。
@@ -1694,18 +1694,18 @@
 - 交给 ProgressView(timerInterval:countsDown:)，由系统按时钟推进，不需要 app 醒来，也不耗 reload。标签和当前值置空。
 - 旁白：
   - 场景里的细线 accessibilityHidden，整张画的旁白不读进度。
-  - app 面板读「这一段剩下的时间」。只有 Live Activity 的计时条读「读段进度」。
-  - 计划 R-P6-4 要求的三档定性词（ProgressBucket / qualitativeProgressValue：刚开始、过半、快结束）已经写好，但没有接到任何进度视图上。系统可能仍读出自带的百分比（推断）。
+  - app 会话条目的计时形状不读，读印出来的三档词。只有 Live Activity 的计时条读「读段进度」。
+  - 计划 R-P6-4 要求的三档定性词（ProgressBucket / QualitativeProgressValue：刚开始、过半、快结束）已接到 app 的会话条目（印在画面上）与首跑的回填细线；场景细线与 Live Activity 还没接，系统可能仍读出自带的百分比（推断）。
 
 **更新节奏**：秒级连续，由系统驱动。
 
-**缺数据**：不在读段 → 场景不画细线。运动会话：场景细线和 Live Activity 都不给计时；app 面板给一条从开始到 4 h 兜底的正计时条。
+**缺数据**：不在读段 → 场景不画细线。运动会话：场景细线和 Live Activity 都不给计时；app 会话条目画一条没有终点的小径。
 
 **代码位置**：`Sources/SceneRendering/SceneFocusTimer.swift:37`；`Sources/SceneRendering/PlaceholderTimerTrack.swift:9`；`Sources/SceneRendering/PlaceholderLayout.swift:107`；`Sources/SceneRendering/PlaceholderSceneView.swift:17`；`Sources/SceneRendering/SceneTheme+Placeholder.swift:129`；`App/Focus/SessionEntry.swift`、`App/Focus/SessionTimers.swift`；`Sources/AppCore/SessionProgress.swift:46`；`Widget/LiveActivity/FocusTimerBar.swift:12`；`Sources/AppPresentation/Common/ProgressBucket.swift:5`；`App/Notebook/QualitativeProgressValue.swift`
 
 **规格与代码不一致**：
 1. 规格要岩台旁的自定义「翻页」样式，代码改用系统线性样式，放在坡线下。原因是 iOS 26.2 模拟器实测时，timerInterval 驱动的进度交给自定义样式后不随时间走（实机清单第 14 项）。规格 10.6 也写了「不动则退回系统样式」。
-2. R-P6-4 的进度定性旁白还没接线。
+2. R-P6-4 的进度定性旁白在场景细线与 Live Activity 上还没接线（app 已接）。
 
 #### 走动段计时与位移
 
@@ -2197,13 +2197,13 @@
 
 #### app 屏叠层行（字幕位置的优先级）
 
-**画面上**：app 屏底部那一行的实际内容，按优先级从高到低：
+**画面上**：首页画下方「今天」一行的实际内容，按优先级从高到低：
 1. （原来的「走向岩台 · 再点一下取消」随单击场景开读书删了，A1。）
 2. 3 秒的临时提示：「没能开始，稍后再试」「没能结束，稍后再试」「自评没记上」。
 3. 需要本人处理的胶囊按钮，点了进设置。内部顺序为「需要重新连接 WHOOP」>「连接 WHOOP」>「请在健康 app 设置生日与性别」。
 4. 快照的字幕行。
 
-权益锁定时，这一行（连同会话面板）不显示。
+权益锁定时这一行不显示；进行中的会话条目照样显示（R-P6-9）。
 
 **代表什么**：把「你需要做的事」排在「今天的建议」前面。
 
@@ -2237,31 +2237,31 @@
 
 **规格与代码不一致**：规格同步要等 T14；代码只有桩。
 
-#### 场景屏外框（设置按钮、底部两个入口、会话面板、锁定叠层）
+#### 场景屏外框（页眉设置按钮、会话条目、锁定卡）
 
 **画面上**：
-- 左上角是齿轮设置按钮（右上角留给天气）。
-- 底部两个小链接：「去 WHOOP 看」（https://app.whoop.com）、「去健康看」（x-apple-health://）。
-- 专注中显示会话面板：段名（「在读书 / 起身走走 / 在运动」）+ 段图标 + 无数字的线性计时条 +「结束」。
+- 页眉左边是齿轮设置按钮，右边隔开是小型大写的日期（`App/Home/HomeHeader.swift`；右上角在画里留给天气）。
+- 首页没有外链：「Open WHOOP」/「Open Health」在各详情页数据来源一节的来源行（`App/Home/Detail/DetailBlocks.swift`，D-UI-10 第 9 条，A7）。
+- 专注中在读数上方多一条会话条目（D-UI-10 第 23 条）：段名 + 这一段从几点起 + 一句白话；计时只用形状（读段一页横线随时间写满、走动段「今天的路」上的标记往书那头挪、运动是没有终点的小径，`App/Focus/SessionTimers.swift`），下面一行三档词（Just started / Halfway through / Almost done），不出数字（A2）；走动段带五个小人的分段自评。没有「结束」按钮：结束在页脚的「End focus」（A1）。
 - 权益锁定时（Field Notebook，D-UI-10 第 11 条）：线稿 + 锁定卡，没有读数与操作行；整幅画是一个按钮「What's included in Longroad」，开付费墙。
 - app 满屏的天气是静态符号；规格 10.8 的云、风环境动画还没做。
 - 库里没有快照或权益锁定时，用 noData：天空空白，画全线稿。
 - app 屏每 60 秒重读一次快照，sceneRevision 变化时也重读，但不检查快照是否已过 04:00。前台刷新失败时，会继续画昨天的快照（天空停在最后一档）。
 
-**代表什么**：深挖数据不在本 app 里做，这里只给出口；面板说明此刻在专注的哪一段。
+**代表什么**：设置的入口；会话条目说明此刻在专注的哪一段。深挖数据的出口在各详情页的来源行。
 
 **白话算法**：固定的外框控件，不承载度量。
 
 **精确算法**：
 - SessionProgress.current：读段倒计时；走动段正计时；运动段为 [开始, 4 h 兜底] 正计时；已结束为 nil。
-- 计时条旁白读「这一段剩下的时间」或「这一段走过的时间」。
+- 会话条目的计时形状不读，读三档词。
 - 锁定原因：trialAvailable / trialEnded / refunded。权益还没判定时按不锁处理。
 
-**更新节奏**：面板每秒重画。
+**更新节奏**：会话中每秒重画。
 
-**缺数据**：没有会话就没有面板。
+**缺数据**：没有会话就没有会话条目。
 
-**代码位置**：`App/Screens/SceneScreenContent.swift`；`App/Home/HomePage.swift`；`App/Home/LockCard.swift`；`App/Focus/SessionEntry.swift`；`Sources/AppCore/SessionProgress.swift:46`；`Sources/AppCore/AppCoreConstants+Screen.swift:27`；`Sources/AppCore/SceneScreenFrame.swift:17`、`:55`；`App/Screens/SceneScreenModel.swift:98`
+**代码位置**：`App/Screens/SceneScreenContent.swift`；`App/Home/HomePage.swift`；`App/Home/HomeHeader.swift`；`App/Home/LockCard.swift`；`App/Focus/SessionEntry.swift`；`App/Focus/SessionTimers.swift`；`App/Home/Detail/DetailBlocks.swift`；`Sources/AppCore/SessionProgress.swift:46`；`Sources/AppCore/AppCoreConstants+Screen.swift:27`；`Sources/AppCore/SceneScreenFrame.swift:17`、`:55`；`App/Screens/SceneScreenModel.swift:98`
 
 **规格与代码不一致**：
 1. （已结清：锁定叠层先在阶段 6 做完，Field Notebook 起换成锁定首页的锁定卡 `App/Home/LockCard.swift`。）
@@ -2295,9 +2295,9 @@
   - 体型不读。年龄只在「显示年龄」动作里给出。
 - 整张画是一个读屏元素（children: .ignore）。坡下的计时细线不发声；分层叠画时，只有背景层发声。
 - 专注进度：
-  - app 面板读「这一段剩下 / 走过的时间」。
+  - app 会话条目读三档词（计时形状不读）。
   - Live Activity 读「读段进度 / 走动段进度」。
-  - R-P6-4 要求的三档定性进度值（刚开始 / 过半 / 快结束）没有接上，系统可能会读出百分比（推断）。
+  - R-P6-4 要求的三档定性进度值（刚开始 / 过半 / 快结束）在 Live Activity 上没有接上，系统可能会读出百分比（推断）。
 
 **更新节奏**：随画面变化。
 
