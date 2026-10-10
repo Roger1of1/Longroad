@@ -1,4 +1,5 @@
 import AppCore
+import FocusSession
 import Foundation
 import SwiftUI
 
@@ -13,7 +14,8 @@ import SwiftUI
 /// `diagnostics`、`purchase`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、方法页的实验一节（`experiment`）与「我的感觉」
 ///（`checkIn`：场景屏启动后直接弹出，审计与巡览用）。另有 `-DVStep`（引导从某一步开始）、`-DVWhoopConnect oneTap`（预览将来的一键登录
 /// 画法，R-P6-7）、`-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）、`-DVEndSheetLarge`（见 `forcesLargeEndSheet`）、
-/// `-DVLanding acute`（落点卡片换成负荷提醒，见 `sampleLanding`）。
+/// `-DVEndSheetSample reading|exercise`（结束弹层画样例会话，见 `endSheetSample`）、`-DVLanding acute`（落点卡片换成负荷提醒，
+/// 见 `sampleLanding`）。
 /// `-DVUITest` 见 `UITestScenario`。
 enum DebugLaunchScreen: String {
     case onboarding
@@ -51,6 +53,41 @@ enum DebugLaunchScreen: String {
         #else
         false
         #endif
+    }
+
+    /// `-DVEndSheetSample reading|exercise`（与 `-DVScreen sessionEnd` 一起用）：结束弹层的成本句、事实行与时刻戳改画样例会话
+    ///（`sampleEndedSession`），截图巡览与审计对照样稿 p5 的三格 / 两格事实行——UI 测试的心率桶是空的，真开真结束的那一场只有
+    /// 「坐了 0 分钟」一格。弹层照旧由真结束的那一场弹出（id、自评与收起的记忆走真路径）。Release 恒为 nil。
+    static var endSheetSample: FocusKind? {
+        #if DEBUG
+        switch UserDefaults.standard.string(forKey: "DVEndSheetSample") {
+        case "reading": .reading
+        case "exercise": .exercise
+        default: nil
+        }
+        #else
+        nil
+        #endif
+    }
+
+    /// 样例会话（样稿 p5）：读书今天 10:02 起 105 分钟、本人结束，坐 95 分钟、心率 +8、走动后 4 分钟回落；运动 18:12 起 48 分钟、
+    /// 自动收尾、心率 +22（没有走动段）。节奏 25 / 5，心率覆盖 0.9。时刻取今天的本地时间（时刻戳与样稿同字）；id 用弹层那一场的，
+    /// 弹层的 id 核对照样过。`SessionEndSheet` 的预览也用它。
+    static func sampleEndedSession(kind: FocusKind, id: UUID) -> FocusSessionState {
+        let isReading: Bool = kind == .reading
+        let today: Date = Date()
+        let start: Date = Calendar.current.date(
+            bySettingHour: isReading ? 10 : 18, minute: isReading ? 2 : 12, second: 0, of: today
+        ) ?? today
+        let minutes: Double = isReading ? 105 : 48
+        let rhythm = Rhythm(readingMinutes: 25, walkingMinutes: 5)
+        var state: FocusSessionState = FocusSessionMachine.start(kind: kind, at: start, statusTier: .steady, rhythm: rhythm, id: id)
+        FocusSessionMachine.end(&state, at: start.addingTimeInterval(minutes * 60), reason: isReading ? .user : .auto)
+        state.cost = FocusCost(
+            elevationBPM: isReading ? 8 : 22, slopePer10Min: nil, recoveryMinutes: isReading ? 4 : nil,
+            seatedMinutes: isReading ? 95 : 0, hrCoverage: 0.9
+        )
+        return state
     }
 
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。

@@ -97,7 +97,9 @@ enum ScreenshotTour {
         return variants
     }
 
-    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层 / 落点卡片两种 / 打卡浅深两张）、引导八步、付费墙、设置根与各子页、方法页。
+    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、引导八步、付费墙、
+    /// 设置根与各子页、方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场
+    /// 在 UI 测试里没有心率桶，只有一格）。
     static let stops: [Stop] = sceneStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
@@ -111,7 +113,14 @@ enum ScreenshotTour {
         Stop(name: "locked", scenario: .lockedExpired, anchor: AccessibilityID.Locked.overlay),
         Stop(name: "focus", scenario: .unlockedWithHistory, screen: "focus", anchor: AccessibilityID.Focus.panel),
         Stop(name: "segmentRating", scenario: .unlockedWithHistory, screen: "segmentRating", anchor: AccessibilityID.Focus.segmentRatingStrip),
-        Stop(name: "sessionEnd", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet),
+        Stop(
+            name: "sessionEnd", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet,
+            arguments: ["-DVEndSheetSample", "reading"]
+        ),
+        Stop(
+            name: "sessionEndExercise", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet,
+            arguments: ["-DVEndSheetSample", "exercise"]
+        ),
         Stop(name: "landing", scenario: .unlockedWithHistory, screen: "landing", anchor: AccessibilityID.Scene.landingCard),
         Stop(
             name: "landingAcute", scenario: .unlockedWithHistory, screen: "landing", anchor: AccessibilityID.Scene.landingCard,

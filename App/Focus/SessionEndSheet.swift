@@ -19,6 +19,8 @@ import SwiftUI
 /// - 没有成本句（心率覆盖不够的运动会话、刚开始就结束）时不画标题与「这不是打分」那一句，页眉照样说「Focus ended」。
 /// - 字号不设上限：正文在 `DetailSheetFrame` 的滚动区里，中号与整页两档；无障碍字号（或 DEBUG 的 `-DVEndSheetLarge`）只开整页。
 ///   整张弹层 `privacySensitive`（成本句与心率都是本人的健康数据）。
+/// - DEBUG 的 `-DVEndSheetSample reading|exercise`：成本句、事实行与时刻戳改画样例会话（`DebugLaunchScreen.sampleEndedSession`，
+///   截图巡览与审计对照样稿 p5）；自评、Skip 与收起照旧走真结束的那一场。
 struct SessionEndSheet: View {
     let summary: SessionEndSummary
     let session: FocusSessionState?
@@ -58,8 +60,22 @@ struct SessionEndSheet: View {
 
     /// 这一场的事实行；会话对不上（或还没取到）为 nil。
     private var facts: SessionEndFacts? {
-        guard let candidate = session ?? loadedSession, candidate.id == summary.sessionID else { return nil }
+        guard let candidate = shownSession, candidate.id == summary.sessionID else { return nil }
         return SessionEndFacts.make(state: candidate)
+    }
+
+    /// 画的那一场：调用方给的或从组合根取来的；DEBUG 的 `-DVEndSheetSample` 换成样例会话（id 用这张弹层的）。Release 里样例恒为 nil。
+    private var shownSession: FocusSessionState? {
+        if let sample = DebugLaunchScreen.endSheetSample {
+            return DebugLaunchScreen.sampleEndedSession(kind: sample, id: summary.sessionID)
+        }
+        return session ?? loadedSession
+    }
+
+    /// 标题的成本句：`summary.sentence`；画样例会话时按样例的成本经同一个 `FocusCostCalculator.sentence` 渲染（与事实行同一组数）。
+    private var sentence: String {
+        guard DebugLaunchScreen.endSheetSample != nil, let cost = shownSession?.cost else { return summary.sentence }
+        return FocusCostCalculator.sentence(cost, language: language)
     }
 
     private var mark: NotebookMark {
@@ -73,7 +89,8 @@ struct SessionEndSheet: View {
     }
 
     private var title: Text? {
-        summary.sentence.isEmpty ? nil : Text(verbatim: summary.sentence)
+        let line: String = sentence
+        return line.isEmpty ? nil : Text(verbatim: line)
     }
 
     private var detents: Set<PresentationDetent> {
@@ -84,7 +101,7 @@ struct SessionEndSheet: View {
 
     private var sheetContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !summary.sentence.isEmpty {
+            if !sentence.isEmpty {
                 Text("focus.endSheet.caption")
                     .notebookText(.lead)
                     .fixedSize(horizontal: false, vertical: true)
@@ -216,17 +233,7 @@ private struct SessionEndSheetPreview: View {
     }
 
     private var session: FocusSessionState {
-        let start = Date(timeIntervalSince1970: 1_790_000_000)
-        let minutes: Double = kind == .reading ? 105 : 48
-        var state = FocusSessionMachine.start(
-            kind: kind, at: start, statusTier: .steady, rhythm: Rhythm(readingMinutes: 25, walkingMinutes: 5), id: Self.id
-        )
-        FocusSessionMachine.end(&state, at: start.addingTimeInterval(minutes * 60), reason: kind == .reading ? .user : .auto)
-        state.cost = FocusCost(
-            elevationBPM: kind == .reading ? 8 : 22, slopePer10Min: nil, recoveryMinutes: 4, seatedMinutes: kind == .reading ? 95 : 0,
-            hrCoverage: 0.9
-        )
-        return state
+        DebugLaunchScreen.sampleEndedSession(kind: kind, id: Self.id)
     }
 
     private var summary: SessionEndSummary {
