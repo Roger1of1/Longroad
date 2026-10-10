@@ -44,8 +44,17 @@
   - 第 4 步（车道 4：付费墙、试用条款、设置各页、走动节奏表、数据页与锈红删除弹层、方法页）：完成，待 Mac 编（零警告）与 UI 测试。共用组件
     （`IndexPage`、`TrialTerms`、`WhoopConnectPanel`、`HealthAccessPanel`、`ProfileFactRows`、`RegionSheet`、`WellnessDisclaimer`…）在 `App/Notebook/`，
     引导的旧件（`TrialTermsView`、`OfferDetails`、`IncludedFeatureList`、`HealthAccessView`、`WhoopConnectView`、`ProfileFactsView`、`RegionPicker`、
-    `Disclaimer`）留给第 5 步换掉删掉；E7 方法页文案与新的 § 10；纯函数 `TrialDates`、`WalkRhythmToday`、`MethodsChapter` 与 `MethodsModel` 在云端探测包编、跑过，
+    `Disclaimer`）在第 5 步换掉删掉了；E7 方法页文案与新的 § 10；纯函数 `TrialDates`、`WalkRhythmToday`、`MethodsChapter` 与 `MethodsModel` 在云端探测包编、跑过，
     App 侧用 SwiftUI 替身模块在 Linux 上做了类型检查（DEBUG 与非 DEBUG、warnings-as-errors）；巡览加 4 站（选地区、Apple 健康、删除确认、§ 9 记分卡）、审计加 7 条（不加豁免）；Linux 全量 2120 条只红已知的 16 条指纹。
+  - 第 5 步（车道 5：引导）：完成，待 Mac 编（零警告）与 UI 测试。每一步是笔记本的一页（`OnboardingPage`：页眉的返回、页名、「page N」与只画走过的刻痕，
+    A8 不带总数；页脚每页同一个位置；翻页从右滑进、减弱动态效果时不动），纯函数 `OnboardingPageNumber` 与 `OnboardingModel.pageNumber`（探测包编、跑过）；
+    价值说明沿用 `TourPage` 的陡坡、下雨、读书，铅笔旁注跟着示例，坡度说 resistance（A9）、天空说「next few hours」、第三页「Start focus, then take a walk」（A1）；
+    夜间数据四种状态（WHOOP 凭据字段与页脚的「Connect WHOOP」、已连「connected」不带时刻、一键登录的墨色「Sign in with WHOOP」不放标志、Apple Watch 路），
+    Apple 健康、About you（第 4 步的档案行与选地区弹层）、重复的步数、通知（每周小结的时刻按常量印）、试用（共用 `TrialTerms`，按钮在条款下面的正文里，
+    放行即翻到收尾）、收尾（路的时间线、身体年龄早期估计的说法、免责的页边注）；中文的铅笔注用系统字。换上第 4 步的共用件后删掉引导的旧件与
+    `App/Chrome/PointLabel`、`ActionButtonLabel`，死键同删。`OnboardingCatalogTests` 加 A8 / A9 / A1 / A4、A10 三条；巡览加 6 站（价值说明第 2、3 页、
+    Apple Watch 路、已连 WHOOP、一键登录、选地区），审计加 4 条（夜间数据、About you、试用、收尾；不加豁免）；App 侧用替身模块在 Linux 上做了类型检查（DEBUG 与非 DEBUG、warnings-as-errors）；
+    Linux 全量 2123 条只红已知的 16 条指纹。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
