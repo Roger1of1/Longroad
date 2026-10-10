@@ -140,7 +140,6 @@ private struct SessionFactCell: View {
         switch relation {
         case .above: Text("focus.endSheet.overUsual")
         case .about: Text("focus.endSheet.aboutUsual")
-        case .below: Text("focus.endSheet.underUsual")
         }
     }
 

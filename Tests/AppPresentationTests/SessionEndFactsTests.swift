@@ -68,13 +68,13 @@ struct SessionEndFactsTests {
         #expect(facts.items == [.seated(minutes: 95, stretches: 4)])
     }
 
-    @Test("心率的说法按引擎分档：±5 以内差不多，往上是高、往下是低；数四舍五入")
+    @Test("心率的说法按引擎分档：≤ +5 都算差不多（负数也是，与成本句同一个界），> +5 是高；数四舍五入")
     func heartRateRelationFollowsEngineBand() throws {
         let table: [(elevation: Double, expected: SessionEndFacts.Item)] = [
             (5, .heartRate(deltaBPM: 5, relation: .about)),
             (5.4, .heartRate(deltaBPM: 5, relation: .above)),
             (-5, .heartRate(deltaBPM: -5, relation: .about)),
-            (-7.6, .heartRate(deltaBPM: -8, relation: .below)),
+            (-7.6, .heartRate(deltaBPM: -8, relation: .about)),
             (0.2, .heartRate(deltaBPM: 0, relation: .about)),
             (22.4, .heartRate(deltaBPM: 22, relation: .above)),
         ]

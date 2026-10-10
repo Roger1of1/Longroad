@@ -8,8 +8,8 @@ import Foundation
 /// - **读书**：坐了多久（`FocusCost.seatedMinutes`）+ 读了几段（结束前开始了的读段，`FocusSessionMachine.completedSegments`）；
 ///   心率与走动后回落只在心率覆盖够时给——与成本句同一条（覆盖 < 60% 只说坐了多久，规格 10.5）。
 /// - **运动**：心率（同上）+ 这一场多长（起止的整分钟）与怎么结束的（自动收尾 / 到兜底时限 / 本人结束）。
-/// - **心率**：高多少取四舍五入的整数；比平时高、差不多还是低按引擎的分档（`FocusConstants.Cost.elevationSameMax`，与成本句
-///   「心率跟平时一样」同一个界），不另定阈值。
+/// - **心率**：高多少取四舍五入的整数（可为负）；说法按引擎的单边分档（`FocusConstants.Cost.elevationSameMax`，与成本句
+///   「心率跟平时一样」同一个界）：高于界算高，界以内（负数也是）算差不多——没有「偏低」一档，不另定阈值，标题与这一格不会打架。
 /// - **走动后回落**：落在「快」档以内（≤ `FocusConstants.Cost.recoveryFastMax`）写「≤ 5」——心率桶 5 分钟一个，更细的分钟数量不出来
 ///  （样稿也这么写）；其余写四舍五入的分钟数（「慢」档可能是下界，成本计算的注释）。还没有走动段「no walk yet」，走动段都没走完
 ///   「walk not finished」，走完了但还没观察到回落「too soon to tell」——三种都与成本计算的「不计」规则一致（截断的走动段不算回落）。
@@ -27,11 +27,10 @@ public struct SessionEndFacts: Sendable, Equatable {
         case session(minutes: Int, ending: SessionEnding)
     }
 
-    /// 心率与平常比（分档同成本句：`elevationSameMax` 以内算差不多）。
+    /// 心率与平常比（分档同成本句：≤ `elevationSameMax`（含负数）算差不多，高于它算高；没有「偏低」）。
     public enum HeartRateRelation: Sendable, Equatable {
         case above
         case about
-        case below
     }
 
     /// 走动后回落的四种说法。
@@ -96,8 +95,7 @@ public struct SessionEndFacts: Sendable, Equatable {
     /// 心率一格：覆盖不够或没有心率桶为 nil。
     static func heartRate(_ cost: FocusCost) -> Item? {
         guard cost.hasSufficientHRCoverage, let elevation = cost.elevationBPM, elevation.isFinite else { return nil }
-        let band = FocusConstants.Cost.elevationSameMax
-        let relation: HeartRateRelation = elevation > band ? .above : (elevation < -band ? .below : .about)
+        let relation: HeartRateRelation = elevation > FocusConstants.Cost.elevationSameMax ? .above : .about
         return .heartRate(deltaBPM: Int(elevation.rounded()), relation: relation)
     }
 

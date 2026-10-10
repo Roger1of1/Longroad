@@ -830,23 +830,6 @@
         }
       }
     },
-    "focus.endSheet.underUsual" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "under your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "比平时低"
-          }
-        }
-      }
-    },
     "focus.endSheet.unit.bpm" : {
       "extractionState" : "manual",
       "localizations" : {
