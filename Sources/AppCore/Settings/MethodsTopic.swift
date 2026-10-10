@@ -7,6 +7,8 @@ public enum MethodsTopic: String, Sendable, Equatable, CaseIterable {
     case readingTheScene
     /// 数字从哪来（WHOOP、Apple 健康、全部在设备端算）。
     case dataSources
+    /// 身体年龄怎么算：四个慢信号、每个值几岁、公式与区间、校准期的早期估计与四道门（Field Notebook 例外 E7、A10；样稿 § 10）。
+    case howBodyAgeIsFigured
     /// 每个系数的文献与 Gompertz 斜率 b。
     case coefficients
     /// 收缩系数 s(age)。
@@ -15,7 +17,7 @@ public enum MethodsTopic: String, Sendable, Equatable, CaseIterable {
     case retentionAndOverlap
     /// 参照人群（同龄同性别中位数；RHR 参照点来自 WHOOP 阈值）。
     case referencePopulation
-    /// 不确定度（区间怎么来、整数滞后、校准中）。
+    /// 不确定度（区间怎么来、整数滞后、区间宽时小人略虚；校准期的早期估计在 `howBodyAgeIsFigured`）。
     case uncertainty
     /// 未校准 VO2 max 时年龄区间更宽。
     case vo2Calibration
