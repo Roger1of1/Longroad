@@ -25,6 +25,28 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.fresh, screen: "onboarding", step: "tour"), anchor: AccessibilityID.Onboarding.step("tour"))
     }
 
+    /// 引导的几页（Field Notebook，D-UI-10 第 17 条）：夜间数据（新装：开发者凭据的字段、页脚的「Connect WHOOP」与长链接）、
+    /// 「About you」（档案事实与地区一行）、试用（四行条款与正文里的按钮）、收尾（路的时间线、铅笔旁注、免责的页边注）。
+    @MainActor
+    func testOnboardingNightData() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "whoop"), anchor: AccessibilityID.Onboarding.step("whoop"))
+    }
+
+    @MainActor
+    func testOnboardingProfile() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "profile"), anchor: AccessibilityID.Onboarding.step("profile"))
+    }
+
+    @MainActor
+    func testOnboardingTrial() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "trial"), anchor: AccessibilityID.Paywall.trialButton)
+    }
+
+    @MainActor
+    func testOnboardingFinale() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "finale"), anchor: AccessibilityID.Onboarding.step("finale"))
+    }
+
     @MainActor
     func testScene() throws {
         try audit(LaunchScenario(.unlockedWithHistory), anchor: AccessibilityID.Scene.canvas)

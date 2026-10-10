@@ -14,6 +14,8 @@ enum ScreenshotTour {
         let scenario: LaunchScenario.Scenario
         var screen: String?
         var step: String?
+        /// `WhoopConnectMethod` 的原始值（`-DVWhoopConnect`，引导的一键登录画法）。
+        var whoopConnect: String?
         /// 设置根上依次点开的行（每个先滑到可点）。
         var taps: [String] = []
         /// 点行之前先等它出现：表单的行是懒加载的，屏外的行要滑过去才进无障碍树，不能干等行本身。
@@ -49,7 +51,8 @@ enum ScreenshotTour {
                 contentSize: size == .ax3 ? "UICTContentSizeCategoryAccessibilityXXXL" : nil,
                 appearance: appearance,
                 screen: stop.screen,
-                step: stop.step
+                step: stop.step,
+                whoopConnect: stop.whoopConnect
             )
             if language == .pseudo { scenario.extraArguments = ["-NSDoubleLocalizedStrings", "YES"] }
             return scenario
@@ -84,8 +87,8 @@ enum ScreenshotTour {
         return variants
     }
 
-    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层 / 落点卡片 / 「我的感觉」）、引导八步、付费墙、设置根与各子页（含选地区与
-    /// 删除确认两个弹层）、方法页。
+    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层 / 落点卡片 / 「我的感觉」）、引导八步与几种状态（价值说明第 2、3 页、
+    /// Apple Watch 路、已连 WHOOP、一键登录、选地区）、付费墙、设置根与各子页（含选地区与删除确认两个弹层）、方法页。
     static let stops: [Stop] = sceneStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
@@ -106,10 +109,49 @@ enum ScreenshotTour {
         Stop(name: "checkIn", scenario: .unlockedWithHistory, screen: "checkIn", anchor: AccessibilityID.CheckIn.sheet),
     ]
 
-    /// `OnboardingStep` 的八步（`whoopWrites` 经 `-DVStep` 直达时照样显示）。
-    private static let onboardingStops: [Stop] = ["tour", "whoop", "health", "profile", "whoopWrites", "notifications", "trial", "finale"].map {
+    /// `OnboardingStep` 的八步（`whoopWrites` 经 `-DVStep` 直达时照样显示；`onboarding-whoop` 是新装时开发者凭据的字段——正式版本来的
+    /// 连接方式）与 Field Notebook 引导的几种状态（D-UI-10 第 17 条）。
+    private static let onboardingStops: [Stop] = onboardingSteps + onboardingStates
+
+    private static let onboardingSteps: [Stop] = ["tour", "whoop", "health", "profile", "whoopWrites", "notifications", "trial", "finale"].map {
         Stop(name: "onboarding-" + $0, scenario: .fresh, screen: "onboarding", step: $0, anchor: AccessibilityID.Onboarding.step($0))
     }
+
+    private static let onboardingStates: [Stop] = [
+        // 价值说明的第 2、3 页（天空、读 → 走）：从第 1 页点 Continue 翻过去。
+        Stop(
+            name: "onboarding-tour-sky", scenario: .fresh, screen: "onboarding", step: "tour",
+            taps: [AccessibilityID.Onboarding.primaryButton], tapRoot: AccessibilityID.Onboarding.step("tour"),
+            anchor: AccessibilityID.Onboarding.step("tour")
+        ),
+        Stop(
+            name: "onboarding-tour-focus", scenario: .fresh, screen: "onboarding", step: "tour",
+            taps: [AccessibilityID.Onboarding.primaryButton, AccessibilityID.Onboarding.primaryButton],
+            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.step("tour")
+        ),
+        // 夜间数据换成 Apple Watch 路（同一页、页码不变）。
+        Stop(
+            name: "onboarding-whoop-appleWatch", scenario: .fresh, screen: "onboarding", step: "whoop",
+            taps: [AccessibilityID.Onboarding.useAppleWatchButton], tapRoot: AccessibilityID.Onboarding.step("whoop"),
+            anchor: AccessibilityID.Onboarding.appleWatchExplainer
+        ),
+        // 已连 WHOOP（引导完成过的场景强制回到引导）：钢笔蓝的勾与「connected」、页脚 Continue。
+        Stop(
+            name: "onboarding-whoop-connected", scenario: .unlocked, screen: "onboarding", step: "whoop",
+            anchor: AccessibilityID.Onboarding.step("whoop")
+        ),
+        // 将来的一键登录：「Sign in with WHOOP」墨色按钮、不放 WHOOP 标志（A7）。
+        Stop(
+            name: "onboarding-whoop-oneTap", scenario: .fresh, screen: "onboarding", step: "whoop", whoopConnect: "oneTap",
+            anchor: AccessibilityID.Onboarding.oneTapButton
+        ),
+        // 「About you」上点地区：选地区的半高弹层（与设置同一个）。
+        Stop(
+            name: "onboarding-profile-region", scenario: .fresh, screen: "onboarding", step: "profile",
+            taps: [AccessibilityID.Settings.regionPicker], tapRoot: AccessibilityID.Onboarding.step("profile"),
+            anchor: AccessibilityID.Settings.regionSheet
+        ),
+    ]
 
     private static let settingsStops: [Stop] = [
         Stop(name: "settings", scenario: .unlockedWithHistory, screen: "settings", anchor: AccessibilityID.Settings.screen),
