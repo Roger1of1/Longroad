@@ -114,6 +114,10 @@
   WHOOP 的读数标来源；引导页码不带总数；坡度说 resistance；校准期给早期估计（中心值与区间、四道门）；回填一句话加细线；深色「Start focus」描边。
 - **实施缺省**（Roger 外出时授权一口气做完，按已有裁定定的 24 条，回来可逐条改）与对「只换视图层」的 10 个例外：见
   [Field Notebook UI 实施计划](../plans/2026-10-10-ui-notebook-implementation.md) 第 2、3 节。
+- **第 18 条（英文一律 sentence case）的例外**：App Intents 的英文句子键与 Siri 短语（`App/AppShortcuts.xcstrings`、`Shared/Localizable.xcstrings`
+  里的「Start Reading Focus」等）、`InfoPlist.xcstrings` 与组件库里的组件名（`WidgetCopy.displayName`「Hillside Walker」）照 Apple 的标题式大写不改——
+  它们是 Shortcuts / Siri / 系统的元数据，改意图的键会断元数据抽取；句中的 Apple 与 WHOOP 功能名（Sleep Focus、Time Sensitive、iCloud Backup、
+  WHOOP Journal…）、产品名「Longroad Unlock」与隐私政策（须与 `docs/privacy-policy.md` 逐字相同）也照旧。
 
 ## 附：美术路线调研（2026-10-07）
 

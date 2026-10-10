@@ -403,7 +403,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Learn More"
+            "value" : "Learn more"
           }
         },
         "zh-Hans" : {
@@ -421,7 +421,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not Now"
+            "value" : "Not now"
           }
         },
         "zh-Hans" : {
@@ -457,7 +457,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try Again"
+            "value" : "Try again"
           }
         },
         "zh-Hans" : {
@@ -691,7 +691,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not Relevant"
+            "value" : "Not relevant"
           }
         },
         "zh-Hans" : {
@@ -763,7 +763,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What's Included"
+            "value" : "What's included"
           }
         },
         "zh-Hans" : {
@@ -835,7 +835,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Purchase Refunded, Access Paused"
+            "value" : "Purchase refunded, access paused"
           }
         },
         "zh-Hans" : {
@@ -853,7 +853,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start Your Free Trial"
+            "value" : "Start your free trial"
           }
         },
         "zh-Hans" : {
@@ -871,7 +871,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your Free Trial Has Ended"
+            "value" : "Your free trial has ended"
           }
         },
         "zh-Hans" : {
@@ -907,7 +907,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Latest Weekly Look"
+            "value" : "Latest weekly look"
           }
         },
         "zh-Hans" : {
@@ -925,7 +925,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Returned to Rhythm Table"
+            "value" : "Returned to rhythm table"
           }
         },
         "zh-Hans" : {
@@ -961,7 +961,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your Experiment"
+            "value" : "Your experiment"
           }
         },
         "zh-Hans" : {
@@ -979,7 +979,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How Your Forecast Has Done"
+            "value" : "How your forecast has done"
           }
         },
         "zh-Hans" : {
@@ -1015,7 +1015,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Methods & Disclaimer"
+            "value" : "Methods & disclaimer"
           }
         },
         "zh-Hans" : {
@@ -1051,7 +1051,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get Started"
+            "value" : "Get started"
           }
         },
         "zh-Hans" : {
@@ -1087,7 +1087,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Over the Following Months"
+            "value" : "Over the following months"
           }
         },
         "zh-Hans" : {
@@ -1141,7 +1141,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After About a Month"
+            "value" : "After about a month"
           }
         },
         "zh-Hans" : {
@@ -1159,7 +1159,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The First Weeks Are a Sketch"
+            "value" : "The first weeks are a sketch"
           }
         },
         "zh-Hans" : {
@@ -1195,7 +1195,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tomorrow Morning"
+            "value" : "Tomorrow morning"
           }
         },
         "zh-Hans" : {
@@ -1231,7 +1231,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The First Few Weeks"
+            "value" : "The first few weeks"
           }
         },
         "zh-Hans" : {
@@ -1249,7 +1249,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow Access"
+            "value" : "Allow access"
           }
         },
         "zh-Hans" : {
@@ -1411,7 +1411,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What Longroad Reads"
+            "value" : "What Longroad reads"
           }
         },
         "zh-Hans" : {
@@ -1429,7 +1429,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Access Requested"
+            "value" : "Access requested"
           }
         },
         "zh-Hans" : {
@@ -1555,7 +1555,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using Apple Watch at Night"
+            "value" : "Using Apple Watch at night"
           }
         },
         "zh-Hans" : {
@@ -1609,7 +1609,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Where Your Night Data Comes From"
+            "value" : "Where your night data comes from"
           }
         },
         "zh-Hans" : {
@@ -1627,7 +1627,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use Apple Watch Instead"
+            "value" : "Use Apple Watch instead"
           }
         },
         "zh-Hans" : {
@@ -1645,7 +1645,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use WHOOP Instead"
+            "value" : "Use WHOOP instead"
           }
         },
         "zh-Hans" : {
@@ -1663,7 +1663,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow Notifications"
+            "value" : "Allow notifications"
           }
         },
         "zh-Hans" : {
@@ -1789,7 +1789,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "About You"
+            "value" : "About you"
           }
         },
         "zh-Hans" : {
@@ -1879,7 +1879,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap to Focus, Then Take a Walk"
+            "value" : "Tap to focus, then take a walk"
           }
         },
         "zh-Hans" : {
@@ -1915,7 +1915,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Slope Is Today's Effort"
+            "value" : "The slope is today's effort"
           }
         },
         "zh-Hans" : {
@@ -1951,7 +1951,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Sky Is the Next Few Hours"
+            "value" : "The sky is the next few hours"
           }
         },
         "zh-Hans" : {
@@ -1969,7 +1969,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try Longroad Free"
+            "value" : "Try Longroad free"
           }
         },
         "zh-Hans" : {
@@ -2005,7 +2005,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Client Secret"
+            "value" : "Client secret"
           }
         },
         "zh-Hans" : {
@@ -2059,7 +2059,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paste the Client ID and Client Secret of your app in the WHOOP Developer Dashboard. Leave the secret empty if your app doesn't have one."
+            "value" : "Paste the client ID and client secret of your app in the WHOOP Developer Dashboard. Leave the secret empty if your app doesn't have one."
           }
         },
         "zh-Hans" : {
@@ -2077,7 +2077,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Change Credentials"
+            "value" : "Change credentials"
           }
         },
         "zh-Hans" : {
@@ -2131,7 +2131,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your credentials weren't saved. Check the Client ID and try again."
+            "value" : "Your credentials weren't saved. Check the client ID and try again."
           }
         },
         "zh-Hans" : {
@@ -2167,7 +2167,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WHOOP didn't accept the sign-in (code %lld). Check the Client ID, Client Secret, and redirect address."
+            "value" : "WHOOP didn't accept the sign-in (code %lld). Check the client ID, client secret, and redirect address."
           }
         },
         "zh-Hans" : {
@@ -2221,7 +2221,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avoid Double-Counted Steps"
+            "value" : "Avoid double-counted steps"
           }
         },
         "zh-Hans" : {
@@ -2239,7 +2239,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restore Purchases"
+            "value" : "Restore purchases"
           }
         },
         "zh-Hans" : {
@@ -2257,7 +2257,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start Free Trial"
+            "value" : "Start free trial"
           }
         },
         "zh-Hans" : {
@@ -2329,7 +2329,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You're All Set"
+            "value" : "You're all set"
           }
         },
         "zh-Hans" : {
@@ -2365,7 +2365,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Purchase Didn't Go Through"
+            "value" : "Purchase didn't go through"
           }
         },
         "zh-Hans" : {
@@ -2383,7 +2383,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The App Store couldn't verify this purchase, so nothing changed. Try Restore Purchases, or try again later."
+            "value" : "The App Store couldn't verify this purchase, so nothing changed. Try Restore purchases, or try again later."
           }
         },
         "zh-Hans" : {
@@ -2401,7 +2401,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Purchase Not Verified"
+            "value" : "Purchase not verified"
           }
         },
         "zh-Hans" : {
@@ -2437,7 +2437,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Purchases Found"
+            "value" : "No purchases found"
           }
         },
         "zh-Hans" : {
@@ -2473,7 +2473,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't Reach the App Store"
+            "value" : "Couldn't reach the App Store"
           }
         },
         "zh-Hans" : {
@@ -2599,7 +2599,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What's Included"
+            "value" : "What's included"
           }
         },
         "zh-Hans" : {
@@ -2689,7 +2689,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Free Trial Ends"
+            "value" : "Free trial ends"
           }
         },
         "zh-Hans" : {
@@ -2779,7 +2779,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The trial is free for %lld days, starting when you tap Start Free Trial."
+            "value" : "The trial is free for %lld days, starting when you tap Start free trial."
           }
         },
         "zh-Hans" : {
@@ -2833,7 +2833,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Free Trial Terms"
+            "value" : "Free trial terms"
           }
         },
         "zh-Hans" : {
@@ -2923,7 +2923,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deleting Didn't Finish"
+            "value" : "Deleting didn't finish"
           }
         },
         "zh-Hans" : {
@@ -2959,7 +2959,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "End Focus"
+            "value" : "End focus"
           }
         },
         "zh-Hans" : {
@@ -2977,7 +2977,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Age"
+            "value" : "Show age"
           }
         },
         "zh-Hans" : {
@@ -2995,7 +2995,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start Exercise Focus"
+            "value" : "Start exercise focus"
           }
         },
         "zh-Hans" : {
@@ -3013,7 +3013,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start Reading Focus"
+            "value" : "Start reading focus"
           }
         },
         "zh-Hans" : {
@@ -3139,7 +3139,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How I Feel"
+            "value" : "How I feel"
           }
         },
         "zh-Hans" : {
@@ -3157,7 +3157,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I'm Feeling Unwell"
+            "value" : "I'm feeling unwell"
           }
         },
         "zh-Hans" : {
@@ -3175,7 +3175,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I'm Feeling Better"
+            "value" : "I'm feeling better"
           }
         },
         "zh-Hans" : {
@@ -3211,7 +3211,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feeling Unwell"
+            "value" : "Feeling unwell"
           }
         },
         "zh-Hans" : {
@@ -3229,7 +3229,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove (Marked by Mistake)"
+            "value" : "Remove (marked by mistake)"
           }
         },
         "zh-Hans" : {
@@ -3319,7 +3319,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How I Feel"
+            "value" : "How I feel"
           }
         },
         "zh-Hans" : {
@@ -3445,7 +3445,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add Birthday and Sex in Health"
+            "value" : "Add birthday and sex in Health"
           }
         },
         "zh-Hans" : {
@@ -3607,7 +3607,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Methods & Disclaimer"
+            "value" : "Methods & disclaimer"
           }
         },
         "zh-Hans" : {
@@ -3625,7 +3625,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Privacy Policy"
+            "value" : "Privacy policy"
           }
         },
         "zh-Hans" : {
@@ -3661,7 +3661,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each layer looks for a different kind of change in your data. They're all on by default and are here for fine-tuning; most people can leave them alone. When Strain Alerts is off in Notifications, no strain alerts are sent, whatever this page says."
+            "value" : "Each layer looks for a different kind of change in your data. They're all on by default and are here for fine-tuning; most people can leave them alone. When Strain alerts is off in Notifications, no strain alerts are sent, whatever this page says."
           }
         },
         "zh-Hans" : {
@@ -3715,7 +3715,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Long-Term Trends"
+            "value" : "Long-term trends"
           }
         },
         "zh-Hans" : {
@@ -3751,7 +3751,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Short-Term Changes"
+            "value" : "Short-term changes"
           }
         },
         "zh-Hans" : {
@@ -3787,7 +3787,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alert Layers (Advanced)"
+            "value" : "Alert layers (advanced)"
           }
         },
         "zh-Hans" : {
@@ -3859,7 +3859,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resting Heart Rate Readings Differ"
+            "value" : "Resting heart rate readings differ"
           }
         },
         "zh-Hans" : {
@@ -3913,7 +3913,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete All Data"
+            "value" : "Delete all data"
           }
         },
         "zh-Hans" : {
@@ -3931,7 +3931,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete Everything"
+            "value" : "Delete everything"
           }
         },
         "zh-Hans" : {
@@ -4021,7 +4021,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not Affected"
+            "value" : "Not affected"
           }
         },
         "zh-Hans" : {
@@ -4219,7 +4219,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete All Data"
+            "value" : "Delete all data"
           }
         },
         "zh-Hans" : {
@@ -4237,7 +4237,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Share Diagnostics"
+            "value" : "Share diagnostics"
           }
         },
         "zh-Hans" : {
@@ -4327,7 +4327,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diagnostics Report"
+            "value" : "Diagnostics report"
           }
         },
         "zh-Hans" : {
@@ -4345,7 +4345,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Export Encrypted Backup"
+            "value" : "Export encrypted backup"
           }
         },
         "zh-Hans" : {
@@ -4399,7 +4399,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Share Backup File"
+            "value" : "Share backup file"
           }
         },
         "zh-Hans" : {
@@ -4471,7 +4471,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Import Backup"
+            "value" : "Import backup"
           }
         },
         "zh-Hans" : {
@@ -4777,7 +4777,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Re-enter Passphrase"
+            "value" : "Re-enter passphrase"
           }
         },
         "zh-Hans" : {
@@ -4813,7 +4813,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set a Backup Passphrase"
+            "value" : "Set a backup passphrase"
           }
         },
         "zh-Hans" : {
@@ -4885,7 +4885,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter the Backup Passphrase"
+            "value" : "Enter the backup passphrase"
           }
         },
         "zh-Hans" : {
@@ -4975,7 +4975,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Personal Experiment"
+            "value" : "Personal experiment"
           }
         },
         "zh-Hans" : {
@@ -4993,7 +4993,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Record This Day"
+            "value" : "Record this day"
           }
         },
         "zh-Hans" : {
@@ -5083,7 +5083,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recorded Changes"
+            "value" : "Recorded changes"
           }
         },
         "zh-Hans" : {
@@ -5101,7 +5101,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WHOOP Device Changes"
+            "value" : "WHOOP device changes"
           }
         },
         "zh-Hans" : {
@@ -5119,7 +5119,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check Access in Health"
+            "value" : "Check access in Health"
           }
         },
         "zh-Hans" : {
@@ -5281,7 +5281,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Switch Night Data Source?"
+            "value" : "Switch night data source?"
           }
         },
         "zh-Hans" : {
@@ -5299,7 +5299,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Night Data is where your sleep and overnight readings come from. Switching sources starts your baselines over."
+            "value" : "Night data is where your sleep and overnight readings come from. Switching sources starts your baselines over."
           }
         },
         "zh-Hans" : {
@@ -5317,7 +5317,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Night Data"
+            "value" : "Night data"
           }
         },
         "zh-Hans" : {
@@ -5353,7 +5353,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow Notifications"
+            "value" : "Allow notifications"
           }
         },
         "zh-Hans" : {
@@ -5407,7 +5407,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn On in Settings"
+            "value" : "Turn on in Settings"
           }
         },
         "zh-Hans" : {
@@ -5497,7 +5497,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not Set Up"
+            "value" : "Not set up"
           }
         },
         "zh-Hans" : {
@@ -5515,7 +5515,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strain Alerts"
+            "value" : "Strain alerts"
           }
         },
         "zh-Hans" : {
@@ -5551,7 +5551,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open on the Web"
+            "value" : "Open on the web"
           }
         },
         "zh-Hans" : {
@@ -5569,7 +5569,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Privacy Policy"
+            "value" : "Privacy policy"
           }
         },
         "zh-Hans" : {
@@ -5587,7 +5587,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Birth Year"
+            "value" : "Birth year"
           }
         },
         "zh-Hans" : {
@@ -5695,7 +5695,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not Set in Health"
+            "value" : "Not set in Health"
           }
         },
         "zh-Hans" : {
@@ -5713,7 +5713,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not Read Yet"
+            "value" : "Not read yet"
           }
         },
         "zh-Hans" : {
@@ -5731,7 +5731,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add Details in Health"
+            "value" : "Add details in Health"
           }
         },
         "zh-Hans" : {
@@ -5749,7 +5749,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regular Training"
+            "value" : "Regular training"
           }
         },
         "zh-Hans" : {
@@ -5785,7 +5785,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read Again from Health"
+            "value" : "Read again from Health"
           }
         },
         "zh-Hans" : {
@@ -5875,7 +5875,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Match This iPhone (%@)"
+            "value" : "Match this iPhone (%@)"
           }
         },
         "zh-Hans" : {
@@ -5893,7 +5893,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Match This iPhone (World Average)"
+            "value" : "Match this iPhone (world average)"
           }
         },
         "zh-Hans" : {
@@ -5929,7 +5929,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "World Average"
+            "value" : "World average"
           }
         },
         "zh-Hans" : {
@@ -6055,7 +6055,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sleep RHR Reference"
+            "value" : "Sleep RHR reference"
           }
         },
         "zh-Hans" : {
@@ -6127,7 +6127,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restore Default"
+            "value" : "Restore default"
           }
         },
         "zh-Hans" : {
@@ -6145,7 +6145,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walk Rhythm"
+            "value" : "Walk rhythm"
           }
         },
         "zh-Hans" : {
@@ -6163,7 +6163,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walk Break"
+            "value" : "Walk break"
           }
         },
         "zh-Hans" : {
@@ -6199,7 +6199,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body Age"
+            "value" : "Body age"
           }
         },
         "zh-Hans" : {
@@ -6217,7 +6217,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turning off Body Age hides the age comparison everywhere: the figure keeps the same build, and daily and weekly summaries leave it out. Your history is kept, so turning it back on picks up where you left off."
+            "value" : "Turning off Body age hides the age comparison everywhere: the figure keeps the same build, and daily and weekly summaries leave it out. Your history is kept, so turning it back on picks up where you left off."
           }
         },
         "zh-Hans" : {
@@ -6253,7 +6253,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scene & Focus"
+            "value" : "Scene & focus"
           }
         },
         "zh-Hans" : {
@@ -6271,7 +6271,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide Age Line"
+            "value" : "Hide age line"
           }
         },
         "zh-Hans" : {
@@ -6289,7 +6289,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rate Focus Sessions"
+            "value" : "Rate focus sessions"
           }
         },
         "zh-Hans" : {
@@ -6343,7 +6343,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Watch Estimate Offset"
+            "value" : "Watch estimate offset"
           }
         },
         "zh-Hans" : {
@@ -6379,7 +6379,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not Calibrated"
+            "value" : "Not calibrated"
           }
         },
         "zh-Hans" : {
@@ -6433,7 +6433,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VO2 Max Calibration"
+            "value" : "VO2 max calibration"
           }
         },
         "zh-Hans" : {
@@ -6451,7 +6451,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your Night Data comes from Apple Watch. Connecting WHOOP doesn't change that. To use WHOOP for your nights, switch Night Data in Settings."
+            "value" : "Your night data comes from Apple Watch. Connecting WHOOP doesn't change that. To use WHOOP for your nights, switch Night data in Settings."
           }
         },
         "zh-Hans" : {
@@ -6487,7 +6487,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disconnect and Delete WHOOP Data"
+            "value" : "Disconnect and delete WHOOP data"
           }
         },
         "zh-Hans" : {
@@ -6577,7 +6577,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disconnect and Keep History"
+            "value" : "Disconnect and keep history"
           }
         },
         "zh-Hans" : {
@@ -6595,7 +6595,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disconnecting removes your WHOOP sign-in and credentials from this iPhone. You can keep the WHOOP history stored here, or delete it too. Your focus sessions, experiment records and How I Feel entries stay either way."
+            "value" : "Disconnecting removes your WHOOP sign-in and credentials from this iPhone. You can keep the WHOOP history stored here, or delete it too. Your focus sessions, experiment records and How I feel entries stay either way."
           }
         },
         "zh-Hans" : {
@@ -6667,7 +6667,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not Connected (Credentials Saved)"
+            "value" : "Not connected (credentials saved)"
           }
         },
         "zh-Hans" : {
@@ -6703,7 +6703,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reconnect Needed"
+            "value" : "Reconnect needed"
           }
         },
         "zh-Hans" : {
@@ -6721,7 +6721,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not Connected"
+            "value" : "Not connected"
           }
         },
         "zh-Hans" : {

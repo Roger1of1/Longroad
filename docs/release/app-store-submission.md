@@ -80,9 +80,9 @@
 
 > Longroad has no account or sign-in. All analysis runs on the device; there is no server.
 >
-> Night data can come from WHOOP or from Apple Watch alone. WHOOP is optional: on the first onboarding step, tap "Use Apple Watch Instead" to continue without a WHOOP account. Apple Health access is required for the analysis; on a device without Apple Watch history the app shows its example scenes and then a first-run message ("Your first hillside arrives after tomorrow morning's data").
+> Night data can come from WHOOP or from Apple Watch alone. WHOOP is optional: on the first onboarding step, tap "Use Apple Watch instead" to continue without a WHOOP account. Apple Health access is required for the analysis; on a device without Apple Watch history the app shows its example scenes and then a first-run message ("Your first hillside arrives after tomorrow morning's data").
 >
-> In-app purchases: a free 14-day trial (non-consumable, $0) and a one-time unlock ($8.99, non-consumable). Before the trial starts, the paywall shows the trial length, what stops when it ends, the one-time price from the App Store, and that no payment information is needed and nothing is charged automatically. Restore Purchases is on the paywall, on the locked screen and in Settings.
+> In-app purchases: a free 14-day trial (non-consumable, $0) and a one-time unlock ($8.99, non-consumable). Before the trial starts, the paywall shows the trial length, what stops when it ends, the one-time price from the App Store, and that no payment information is needed and nothing is charged automatically. Restore purchases is on the paywall, on the locked screen and in Settings.
 >
 > A short demo video showing a full day with real data: <link>
 >

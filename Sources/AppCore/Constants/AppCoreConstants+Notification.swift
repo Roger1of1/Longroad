@@ -47,7 +47,7 @@ extension AppCoreConstants.Notification {
     /// 与落点卡片的同名按钮（目录键 `landing.useful`）同一个词。
     public static let usefulActionTitle = LocalizedCopy(en: "Useful", zhHans: "有用")
     /// 「无关」动作的标题（同上；落点卡片的 `landing.notRelevant`）。
-    public static let irrelevantActionTitle = LocalizedCopy(en: "Not Relevant", zhHans: "无关")
+    public static let irrelevantActionTitle = LocalizedCopy(en: "Not relevant", zhHans: "无关")
 
     // MARK: - 走动提醒的一键自评（阶段 6 裁定 R-P6-11；阶段 7 Task 8，裁定 R-P7-9）
 

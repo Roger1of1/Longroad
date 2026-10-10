@@ -6,15 +6,16 @@ import VitalsCore
 /// `FocusActivityPresentation`、`FocusActivityWeather`）。无度量数字（规格 10.6）。
 public enum WidgetCopy {
 
-    /// 组件库里的名字与说明（`configurationDisplayName` / `description`）。
+    /// 组件库里的名字与说明（`configurationDisplayName` / `description`）。名字是组件的专名，照 Apple 的惯例保留标题式大写
+    ///（D-UI-10 第 18 条「英文一律 sentence case」的例外，同 App Intents 的标题）；其余的字都是 sentence case。
     public static let displayName = LocalizedCopy(en: "Hillside Walker", zhHans: "山坡小人")
     public static let description = LocalizedCopy(
         en: "Today's slope, how far you've come, and your energy ahead.", zhHans: "今天的坡、走到了哪、接下来的精神。"
     )
 
     /// 专注按钮（规格 10.5、10.6：组件上唯一的按钮）。
-    public static let startFocus = LocalizedCopy(en: "Start Focus", zhHans: "开始专注")
-    public static let endFocus = LocalizedCopy(en: "End Focus", zhHans: "结束专注")
+    public static let startFocus = LocalizedCopy(en: "Start focus", zhHans: "开始专注")
+    public static let endFocus = LocalizedCopy(en: "End focus", zhHans: "结束专注")
 
     /// 小人上的透明按钮（点小人出年龄行，规格 10.2）的旁白。
     public static let figure = LocalizedCopy(en: "Figure", zhHans: "小人")

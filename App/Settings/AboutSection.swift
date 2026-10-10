@@ -25,7 +25,7 @@ struct AboutSection: View {
             }
             #if DEBUG
             NavigationLink(value: SettingsRoute.debug) {
-                Text(verbatim: "Debug (Development Builds)")
+                Text(verbatim: "Debug (development builds)")
             }
             #endif
         } header: {
