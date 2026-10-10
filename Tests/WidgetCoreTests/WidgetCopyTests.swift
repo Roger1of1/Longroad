@@ -112,21 +112,27 @@ struct WidgetCopyTests {
         #expect(SceneWidgetPlaceholder.needsAppUpdate.message(language: .en) == "Open Longroad to update")
     }
 
-    @Test("Live Activity 说明行：进行中按姿态、收尾是 app 渲染好的成本句（未到时「Focus ended」）")
-    func activityCaption() {
+    @Test("Live Activity 的标签与那一句按语言：进行中按姿态，收尾是 app 渲染好的成本句（未到时问一句「How did this session feel?」）")
+    func activityLabelAndSay() {
         func ended(_ sentence: String?) -> LiveActivityContent {
             LiveActivityContent(
                 current: nil, next: nil, staleDate: nil, posture: FocusConstants.Posture.standing, isEnded: true,
                 costSentence: sentence, awaitingRating: true, upcomingWeather: []
             )
         }
-        #expect(FocusActivityPresentation(content: ended(nil), isStale: false).caption(language: .en) == "Focus ended")
-        #expect(FocusActivityPresentation(content: ended("Sat 30 min"), isStale: false).caption(language: .en) == "Sat 30 min")
+        let pending = FocusActivityPresentation(content: ended(nil), isStale: false)
+        #expect(pending.label(language: .en) == "Focus ended" && pending.label(language: .zhHans) == "专注结束")
+        #expect(pending.say(language: .en) == "How did this session feel?")
+        #expect(pending.say(language: .zhHans) == "这一场过得怎么样？")
+        #expect(FocusActivityPresentation(content: ended("Sat 30 min"), isStale: false).say(language: .en) == "Sat 30 min")
         let reading = LiveActivityContent(
             current: Segment(kind: .reading, start: Fixture.at(hour: 10), end: Fixture.at(hour: 10.5)), next: nil,
             staleDate: Fixture.at(hour: 10.5), posture: FocusConstants.Posture.reading, isEnded: false, costSentence: nil,
             awaitingRating: false, upcomingWeather: []
         )
-        #expect(FocusActivityPresentation(content: reading, isStale: false).caption(language: .en) == "Reading")
+        let presentation = FocusActivityPresentation(content: reading, isStale: false)
+        #expect(presentation.label(language: .en) == "Reading" && presentation.label(language: .zhHans) == "在读书")
+        #expect(presentation.say(language: .en) == "Read till the page is full")
+        #expect(presentation.say(language: .zhHans) == "把这一页读满")
     }
 }

@@ -1,22 +1,20 @@
-import SceneRendering
+import FocusSession
 import SwiftUI
 import WidgetCore
 
-/// 收尾状态的五个自评小人（规格 10.5「自评」：一次点击，从拖着腿到精神抖擞）。每个是一个 `RateFocusIntent`（app 进程执行）。
-/// 一次性控件：`end` 之后 Live Activity 不能再变（Task 12 裁定），点过之后按钮仍在，以首击为准。没有数字。
+/// 收尾的五个评分小人（A3；规格 10.5「自评」：一次点击，从拖着腿到精神十足）：与 app 的结束弹层、分段自评、打卡同一条
+/// `RatingFigureStrip`，紧凑排法（样稿 `.la-rate`：只有小人 34×44、格高 56，词只给读屏）。每个小人是一个 `RateFocusIntent`（app 进程执行）。
+/// 一次性控件：`end` 之后 Live Activity 的内容不能再变（Task 12 裁定），点过之后小人仍在、不画铅笔圈、也不出「已记下」
+///（D-UI-10 第 16 条），以首击为准。读屏把五个小人当一组，组名是那一问（「How did this session feel?」）。
 struct RatingButtonsView: View {
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(FocusActivityPresentation.ratingValues, id: \.self) { value in
-                Button(intent: RateFocusIntent(rating: value)) {
-                    Image(systemName: SceneSymbols.selfRating(value))
-                        .font(.title3)
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                        .background(.quaternary, in: .rect(cornerRadius: 8))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(SceneVocabulary.selfRatingWord(value, language: WidgetLanguage.current))
+        RatingFigureStrip(style: .compact) { rating, figure in
+            Button(intent: RateFocusIntent(rating: rating.rawValue)) {
+                figure
             }
+            .buttonStyle(RatingFigureButtonStyle())
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(WidgetCopy.rateSession.text(WidgetLanguage.current))
     }
 }

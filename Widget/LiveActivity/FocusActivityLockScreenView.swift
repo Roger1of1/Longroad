@@ -1,31 +1,75 @@
 import SwiftUI
 import WidgetCore
 
-/// 锁屏上的专注 Live Activity：姿态快照 + 一行说明（进行中是姿态，收尾是成本句）+ 未来天气 + 进度（走动段另有分段自评按钮）
-/// 或收尾的自评按钮。
+/// 锁屏上的专注 Live Activity：笔记本的一条（D-UI-9；样稿 focus-and-feeling p9 `.la`）。纸与 15 pt 方格（底色由
+/// `activityBackgroundTint` 给）、页边栏里此刻姿势的小人与杏色双页边线；正文列从上到下：小型大写的标签与下一次天色转变一行，
+/// 此刻该做什么的一句（收尾是成本句），再下面是一条系统进度条（走动段另有分段自评小人）或收尾的五个评分小人。
+///
+/// 收尾不出「10:02 – 11:47 AM」那样的时间戳：内容状态里没有会话的起止（`current` 收尾时是 nil），不为它改内容契约。
 struct FocusActivityLockScreenView: View {
     let presentation: FocusActivityPresentation
-    /// `context.attributes.sessionID`：分段自评按钮带上它（`RateSegmentIntent`）。
+    /// `context.attributes.sessionID`：分段自评小人带上它（`RateSegmentIntent`）。
     let sessionID: UUID
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            FocusFigureGlyph(presentation: presentation)
-                .frame(width: 52, height: 52)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(presentation.caption(language: WidgetLanguage.current))
-                        .font(.headline)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 4)
-                    if let weather = presentation.upcomingWeather, presentation.ending == nil {
-                        UpcomingWeatherLabel(weather: weather)
-                    }
-                }
-                FocusActivityDetail(presentation: presentation, sessionID: sessionID)
+        HStack(alignment: .top, spacing: 0) {
+            FocusPoseMark(presentation: presentation)
+                .frame(width: FocusActivityMetrics.figureWidth, height: FocusActivityMetrics.figureHeight)
+                .padding(.top, FocusActivityMetrics.figureTop)
+                .frame(width: FocusActivityMetrics.marginColumn)
+            FocusActivityText(presentation: presentation, sessionID: sessionID)
+                .padding(.leading, FocusActivityMetrics.textGap)
+        }
+        .padding(.top, FocusActivityMetrics.topInset)
+        .padding(.trailing, FocusActivityMetrics.trailingInset)
+        .padding(.bottom, FocusActivityMetrics.bottomInset)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            FocusActivityPaper()
+        }
+    }
+}
+
+/// 正文列（样稿 `.la-tx`）：标签与天色一行、那一句、进度条或评分小人。
+private struct FocusActivityText: View {
+    let presentation: FocusActivityPresentation
+    let sessionID: UUID
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FocusActivityTopLine(presentation: presentation)
+            if let say = presentation.say(language: WidgetLanguage.current) {
+                Text(say)
+                    .font(sayFont)
+                    .foregroundStyle(NotebookColor.ink.color)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .padding(.top, 6)
+            }
+            FocusActivityDetail(presentation: presentation, sessionID: sessionID)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 进行中 19（`.la-say`）；收尾的成本句小一号（`.la-say.cost`），两行放得下。
+    private var sayFont: Font {
+        presentation.ending == nil ? NotebookFont.liveActivityLine : NotebookFont.liveActivityCost
+    }
+}
+
+/// 标签与天色一行（样稿 `.la-top`）：左边小型大写的标签，右边下一次天色转变（收尾不放）。
+private struct FocusActivityTopLine: View {
+    let presentation: FocusActivityPresentation
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Text(presentation.label(language: WidgetLanguage.current))
+                .notebookText(.sectionCaption)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            if let weather = presentation.upcomingWeather, presentation.ending == nil {
+                UpcomingWeatherLabel(weather: weather, arrangement: .inline)
             }
         }
-        .padding(14)
     }
 }

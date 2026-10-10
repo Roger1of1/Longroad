@@ -65,6 +65,8 @@ enum NotebookFont {
     static var sectionTitle: Font { face(.textMedium, size: 20, relativeTo: .title3) }
     /// 19：Live Activity 的那一句 `.la-say`。
     static var liveActivityLine: Font { face(.textMedium, size: 19, relativeTo: .title3) }
+    /// 16.5：Live Activity 收尾的成本句 `.la-say.cost`（比进行中的那一句小一号，两行放得下）。
+    static var liveActivityCost: Font { face(.textMedium, size: 16.5, relativeTo: .callout) }
 
     // MARK: - 句子与正文（Alegreya Sans）
 

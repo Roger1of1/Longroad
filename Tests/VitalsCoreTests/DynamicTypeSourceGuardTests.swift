@@ -25,9 +25,9 @@ struct DynamicTypeSourceGuardTests {
             "App/Screens/SceneChromeLine.swift": "字幕行两行、最多缩到 0.85（阶段 5 字幕宽度，裁定 R-P5-A1）",
             "Widget/Views/AccessoryRectangularView.swift": "锁屏矩形组件的高度由系统定：占位句与锁定句一行，缩到 0.6 不截断（规格 10.6 家族表）",
             "Widget/Views/SceneCaptionView.swift": "组件画面底部的字幕行：年龄行、占位句与锁定句不截，放不下就缩到 0.7（组件尺寸由系统定）",
-            "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏卡的高度由系统封顶：说明句两行、缩到 0.8",
-            "Widget/LiveActivity/FocusLiveActivity.swift": "灵动岛展开区的高度由系统封顶：说明句两行、缩到 0.8",
-            "Widget/LiveActivity/UpcomingWeatherLabel.swift": "Live Activity 与灵动岛的「几点转雨」一行：缩到 0.8 不截断",
+            "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏那一条的高度由系统封顶：标签下那一句两行、缩到 0.8",
+            "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开区的高度由系统封顶：标签下那一句两行、缩到 0.8",
+            "Widget/LiveActivity/UpcomingWeatherLabel.swift": "Live Activity 锁屏那一条右上的「几点转雨」一行：缩到 0.8 不截断",
         ],
         "dynamicTypeSize(...": [
             "App/Screens/SceneScreenContent.swift": "场景屏叠层行与会话面板封顶 AX2（第 4 节：不让字盖掉整幅画）",

@@ -41,6 +41,14 @@
     读数条目、详情页框、置信刻痕、斜线遮罩、铅笔圈、按钮、横线行、索引卡、页脚、胶带、来源标，各带浅深预览）；根上 tint 换成钢笔蓝；
     新测试 `NotebookColorTests`、`NotebookTextStyleTests`。没有新文案（字由调用方给），旧屏与 `App/Chrome/` 不动。
     静态审查：字样换色改走 `.notebookText(_:color:)`（在后面再写 `.foregroundStyle` 盖不过修饰器里那一个，「还没有」的句子与「—」原先没降色）。
+  - 第 6a 步（Live Activity 与灵动岛，车道 6a）：完成，待 Mac 编（widget 零警告、`FocusActivityPreviews` 四组预览）。`Widget/LiveActivity/` 全部改成笔记本的一条：
+    纸色底（`activityBackgroundTint`）+ 方格 + 双页边线、页边的姿势小人（`figure-pose-*`，取代经 `SceneView` 画的 `FocusFigureGlyph`）、小型大写标签、
+    此刻该做什么的一句、天气记号 + Reddit Mono 钟点、正计时的系统进度条；收尾与走动段的评分都是 `RatingFigureStrip` 的五个小人（`RateFocusIntent` /
+    `RateSegmentIntent`），收尾后不出「Noted」、不出时间戳（内容冻结、不改契约，第 16 条）；灵动岛各区按深色外观取令牌（黑底上墨是粉笔色），紧凑态是圆环、
+    天气记号或勾。WidgetCore：`FocusActivityPresentation` 删 `figureParameters`、`ratingValues`、`caption`，换成 `pose` / `label` / `say` / `progressLabel`；
+    `WidgetCopy` 加三句与两问（E8），`widget.reading` / `widget.exercising` 的中文对齐 app 的「在读书」「在运动」（`AppContractTests` 钉住）；
+    `NotebookFont.liveActivityCost`。云端：探测包编 WidgetCore 这三个文件并跑它们的测试（13 条全过）、`VitalsCoreTests` 守门全过。
+    `SceneSymbols.selfRating`（E9）widget 已不用，但 app 的 `RatingFaces`、`CheckInSheet` 还在用：第 3 步删掉它们之后一并删。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
