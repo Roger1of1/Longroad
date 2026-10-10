@@ -29,8 +29,8 @@ final class PaywallRestoreTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.restoreButton, in: app).waitForExistence(timeout: AppLaunch.timeout))
     }
 
-    /// 从没试用过（`fresh`，经 `-DVScreen paywall` 直达）：付费墙上试用条款在试用按钮之上、同屏可见，价格在条款里。
-    /// 引导的试用步嵌同一个 `TrialTermsView`，由 `OnboardingFlowTests` 核对。
+    /// 从没试用过（`fresh`，经 `-DVScreen paywall` 直达）：付费墙上试用条款（`TrialTerms`，四项披露）在试用按钮之上、同屏可见，价格在条款里；
+    /// 试用按钮在条款下面的正文里，不在固定底栏（D-UI-10 第 12 条）。引导的试用步由 `OnboardingFlowTests` 核对。
     @MainActor
     func testPaywallShowsTermsAboveTrialButton() {
         continueAfterFailure = false
