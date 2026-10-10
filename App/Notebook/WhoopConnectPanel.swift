@@ -3,7 +3,8 @@ import AppPresentation
 import SwiftUI
 import WhoopClient
 
-/// WHOOP 连接（阶段 6 裁定 R-P6-7；A7：「Sign in with WHOOP」是墨色按钮、不放 WHOOP 标志）：设置的 WHOOP 页与引导的夜间数据一步共用。
+/// WHOOP 连接（阶段 6 裁定 R-P6-7；A7：「Sign in with WHOOP」是墨色按钮、不放 WHOOP 标志）：设置的 WHOOP 页用整块；引导的夜间数据一页
+/// 用同一批件（`WhoopCredentialsFields`、`WhoopCredentialsActions`、`WhoopConnectButton`、`WhoopSignInButton`），按钮放进页脚。
 /// 按连接方式（`WhoopConnectMethod`）两种画法，规则都在 `WhoopConnectionModel`：
 ///
 /// - 开发者凭据（正式版本来的连接方式，样稿没画，按本系统设计——D-UI-10 第 17 条）：没配置过（或本人点了「Change credentials」）是凭据

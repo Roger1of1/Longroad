@@ -106,7 +106,7 @@ public final class OnboardingModel {
     }
 
     /// 当前页的页码（从 1 起，不带总数，A8；`OnboardingPageNumber`）：价值说明三页是 1–3，夜间数据是 4，之后按 `steps` 往后数。
-    /// 页眉写「page N」、刻痕画 N 道；翻页的方向也由它比（变大是往前翻）。
+    /// 页眉写「page N」、刻痕画 N 道。翻页的方向不按它比（试用放行后收尾的页码与试用一页相同），视图按页在完整流程里的序号比。
     public var pageNumber: Int {
         OnboardingPageNumber.number(step: step, tourPage: tourPage, steps: steps)
     }

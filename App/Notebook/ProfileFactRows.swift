@@ -7,16 +7,20 @@ import SwiftUI
 ///
 /// 三态的判定在 `ProfileFactsDisplay`（还没读过不能说成没填——那会让人去健康 app 找一个其实已经填了的项）。整块是一个容器元素
 /// `settings.profileFacts`；每一行读屏当一句读。铺满整页宽（页边栏在横线行里）。
+///
+/// `showsMarks`：每行在页边栏挂一个记号（性别 `person`、出生年份 `calendar`；引导的「About you」一页，样稿每行一个）。设置的「You」页
+/// 在节名上挂一个记号，行上不挂（缺省）。
 struct ProfileFactRows: View {
     let facts: HealthProfileFacts?
+    var showsMarks: Bool = false
 
     var body: some View {
         let display = ProfileFactsDisplay(facts: facts)
         VStack(alignment: .leading, spacing: 0) {
-            RuledRow(title: Text("settings.profile.sex"), note: Text("settings.profile.fromHealth")) {
+            RuledRow(mark: showsMarks ? .person : nil, title: Text("settings.profile.sex"), note: Text("settings.profile.fromHealth")) {
                 sexText(display.sex)
             }
-            RuledRow(title: Text("settings.profile.birthYear"), note: Text("settings.profile.fromHealth")) {
+            RuledRow(mark: showsMarks ? .calendar : nil, title: Text("settings.profile.birthYear"), note: Text("settings.profile.fromHealth")) {
                 birthYearText(display.birthYear)
             }
             if display.showsCycle {

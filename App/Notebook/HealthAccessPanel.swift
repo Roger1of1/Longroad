@@ -1,7 +1,8 @@
 import AppPresentation
 import SwiftUI
 
-/// Apple 健康的读取说明与授权（样稿 first-launch 的「Read from Apple Health」一页；设置的 Apple Health 页与引导的健康一步共用）：
+/// Apple 健康的读取说明与授权（样稿 first-launch 的「Read from Apple Health」一页；设置的 Apple Health 页用整块，引导的健康一页用读取理由
+/// `HealthReasonsList`、按钮与「Access requested」放进页脚）：
 /// 读什么（`HealthReasonsList`，平常话，不列 HealthKit 类型名）、「在这台 iPhone 上算」的页边注、请求状态（`HealthAccessStatus`）。
 /// 整块是一个容器元素 `onboarding.healthAccess`；出现时读一次请求状态。铺满整页宽（页边栏在组件里）。
 ///

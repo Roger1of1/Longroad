@@ -216,7 +216,8 @@ private struct PaywallOfferView: View {
 
 /// 大号的价格（样稿 `.fig`：Reddit Mono 细 54、后面小号的「once」，下面一句「One-time purchase. Not a subscription.」）。价格原样整串印出
 ///（App Store 给的本地化字串，不拆数字）。读屏读一整句（`paywall.unlockOnce %@`），标识 `paywall.price`。
-private struct PriceFigure: View {
+/// 付费墙与引导的试用一步（试用用过、只剩解锁时）共用。
+struct PriceFigure: View {
     let price: String
 
     var body: some View {
