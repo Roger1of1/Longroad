@@ -41,6 +41,9 @@
     读数条目、详情页框、置信刻痕、斜线遮罩、铅笔圈、按钮、横线行、索引卡、页脚、胶带、来源标，各带浅深预览）；根上 tint 换成钢笔蓝；
     新测试 `NotebookColorTests`、`NotebookTextStyleTests`。没有新文案（字由调用方给），旧屏与 `App/Chrome/` 不动。
     静态审查：字样换色改走 `.notebookText(_:color:)`（在后面再写 `.foregroundStyle` 盖不过修饰器里那一个，「还没有」的句子与「—」原先没降色）。
+  - 第 3 步（结束弹层、打卡、落点卡片）：完成，待 Mac 编与 UI 测试。结束弹层 = 半高详情页（成本句、事实行 `SessionEndFacts`、五个小人，点后停 0.9 秒再记）；
+    打卡 = 整页详情页（小人选感觉、五个小方框记精力、「身体不适」勾选框 + 删掉的钢笔链接，记下即收起）；落点卡片 = 索引卡（日子只取 id 推得出的，`LandingStamp`）。
+    纯函数（含 `UnwellMarkSpan`）在云端探测包编、跑；巡览加 `landingAcute`、`checkInDark`，审计加 `testLanding`、`testCheckInDark`；`RatingFaces` 随第 2 步删。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

@@ -69,10 +69,22 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "methods"), anchor: AccessibilityID.Methods.screen)
     }
 
-    /// 「我的感觉」（2026-10-08；整页弹层，与设置同一种表单）。
+    /// 打卡（Field Notebook 第 3 步：整页的详情页弹层，评分小人、精力的小方框、「身体不适」一行）。
     @MainActor
     func testCheckIn() throws {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "checkIn"), anchor: AccessibilityID.CheckIn.sheet)
+    }
+
+    /// 打卡的深色（审计缺省只跑浅色；夜里的纸、墨与钢笔蓝在这一屏过一遍对比度与截断，地图 critique 第 6.1 节）。
+    @MainActor
+    func testCheckInDark() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, appearance: .dark, screen: "checkIn"), anchor: AccessibilityID.CheckIn.sheet)
+    }
+
+    /// 通知落点卡片（Field Notebook 第 3 步：放在首页上的索引卡，周报一张；`-DVScreen landing`）。
+    @MainActor
+    func testLanding() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "landing"), anchor: AccessibilityID.Scene.landingCard)
     }
 
     // MARK: - 私有
