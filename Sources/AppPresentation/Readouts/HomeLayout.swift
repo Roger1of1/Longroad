@@ -1,0 +1,104 @@
+import FocusSession
+import Foundation
+
+/// 首页此刻画哪些读数条目、哪颗主按钮（D-UI-10 第 3、11 条；批评 C18、G1、G2）。纯函数，表驱动测试逐格查。
+///
+/// - **条目**：坡度、天气、身体年龄、今天的路。身体年龄：关闭身体年龄（`bodyAgeOptOut`）或「首页隐藏年龄行」（`hidesAgeLine`）时没有这一条
+///  （第 3 条；前者连详情页也没有，见 `detailPages`）。
+/// - **会话中**（C18，样稿）：读书时会话条目顶替坡度与身体年龄（剩天气、今天的路）；走动段只剩天气（「今天的路」由会话条目里的走动线代替）；
+///   运动时剩天气与今天的路。
+/// - **权益**：放行时照常；未判定的那几秒（R-P6-23）条目照排、一律按「还没有」画、不出数也不出按钮；锁定（第 11 条，R-P5-B6）只画线稿与锁定卡，
+///   没有条目与操作行——进行中的会话照常显示会话条目与「End focus」（R-P6-9）。
+public enum HomeLayout {
+
+    public enum Entry: String, Sendable, Equatable, CaseIterable {
+        case slope
+        case weather
+        case bodyAge
+        case road
+    }
+
+    public enum Access: Sendable, Equatable {
+        case open
+        case pendingEntitlement
+        case locked
+    }
+
+    /// 会话此刻在哪一段（`FocusPhase` 去掉段的细节；已结束与没有会话都是 `.idle`）。
+    public enum SessionStage: String, Sendable, Equatable, CaseIterable {
+        case idle
+        case reading
+        case walking
+        case exercising
+    }
+
+    /// 主按钮：空闲时「Start focus」，会话中原地变「End focus」（A1）。
+    public enum Primary: String, Sendable, Equatable {
+        case startFocus
+        case endFocus
+    }
+
+    public struct Layout: Sendable, Equatable {
+        public let entries: [Entry]
+        /// 条目出数（否则一律按「还没有」画，不出数、不出时刻）。
+        public let showsValues: Bool
+        public let showsSessionEntry: Bool
+        public let primary: Primary?
+        /// 「How do you feel?」。
+        public let showsCheckIn: Bool
+
+        public init(entries: [Entry], showsValues: Bool, showsSessionEntry: Bool, primary: Primary?, showsCheckIn: Bool) {
+            self.entries = entries
+            self.showsValues = showsValues
+            self.showsSessionEntry = showsSessionEntry
+            self.primary = primary
+            self.showsCheckIn = showsCheckIn
+        }
+    }
+
+    public static func stage(of phase: FocusPhase?) -> SessionStage {
+        switch phase {
+        case .reading?: .reading
+        case .walking?: .walking
+        case .exercising?: .exercising
+        case .ended?, nil: .idle
+        }
+    }
+
+    /// 首页有没有身体年龄这一条（第 3 条）。
+    public static func showsBodyAge(bodyAgeOptOut: Bool, hidesAgeLine: Bool) -> Bool {
+        !bodyAgeOptOut && !hidesAgeLine
+    }
+
+    /// 有哪几个详情页：关闭身体年龄时没有身体年龄页（第 3 条）。
+    public static func detailPages(bodyAgeOptOut: Bool) -> [Entry] {
+        Entry.allCases.filter { $0 != .bodyAge || !bodyAgeOptOut }
+    }
+
+    public static func layout(access: Access, stage: SessionStage, bodyAgeOptOut: Bool, hidesAgeLine: Bool) -> Layout {
+        let inSession = stage != .idle
+        switch access {
+        case .locked:
+            return Layout(entries: [], showsValues: false, showsSessionEntry: inSession, primary: inSession ? .endFocus : nil, showsCheckIn: false)
+        case .pendingEntitlement:
+            return Layout(
+                entries: entries(stage: .idle, bodyAgeOptOut: bodyAgeOptOut, hidesAgeLine: hidesAgeLine),
+                showsValues: false, showsSessionEntry: false, primary: nil, showsCheckIn: false
+            )
+        case .open:
+            return Layout(
+                entries: entries(stage: stage, bodyAgeOptOut: bodyAgeOptOut, hidesAgeLine: hidesAgeLine),
+                showsValues: true, showsSessionEntry: inSession, primary: inSession ? .endFocus : .startFocus, showsCheckIn: true
+            )
+        }
+    }
+
+    static func entries(stage: SessionStage, bodyAgeOptOut: Bool, hidesAgeLine: Bool) -> [Entry] {
+        let bodyAge = showsBodyAge(bodyAgeOptOut: bodyAgeOptOut, hidesAgeLine: hidesAgeLine)
+        switch stage {
+        case .idle: return bodyAge ? [.slope, .weather, .bodyAge, .road] : [.slope, .weather, .road]
+        case .reading, .exercising: return [.weather, .road]
+        case .walking: return [.weather]
+        }
+    }
+}

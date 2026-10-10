@@ -8,7 +8,8 @@ import Storage
 import VitalsCore
 
 /// UI 测试的夹具（裁定 R-P6-17）：按场景给交易表，往临时库里写一张场景快照（`SceneSamples.parameters`，经 `SceneSnapshotCodec`）
-/// 与一条已送出的周报（`notificationSent`）。WHOOP 桩没有数据、库里没有结算，场景服务不会用新快照盖掉夹具（没有结算就不写快照）。
+/// 与一条已送出的周报（`notificationSent`）。T36 起没有结算也画：放行时前台的场景刷新会写一张未结算的快照、盖掉这张夹具（锁定时流水线
+/// 不跑，夹具留着）；要画面与读数稳定的首页场景不经库，由样例来源答（`UITestReadouts`，D-UI-10 第 22 条），这里只给它们解锁交易。
 enum UITestFixtures {
 
     /// 试用在 20 天前开始（14 天试用已结束）。
@@ -24,15 +25,15 @@ enum UITestFixtures {
             []
         case .lockedExpired:
             [ScriptedPurchaseStore.transaction(.trial, id: 1, purchasedAt: now.addingTimeInterval(-expiredTrialAge))]
-        case .unlocked, .unlockedWithHistory:
+        case .unlocked, .unlockedWithHistory, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain:
             [ScriptedPurchaseStore.transaction(.unlock, id: 2, purchasedAt: now.addingTimeInterval(-unlockAge))]
         }
     }
 
-    /// 按场景写库：`lockedExpired` 与 `unlockedWithHistory` 有快照，后者另有周报。
+    /// 按场景写库：`lockedExpired` 与 `unlockedWithHistory` 有快照，后者另有周报；首页场景不写（样例来源答）。
     static func seed(_ scenario: UITestScenario, store: VitalsStore, at now: Date) async throws {
         switch scenario {
-        case .fresh, .unlocked:
+        case .fresh, .unlocked, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain:
             return
         case .lockedExpired:
             try await saveSnapshot(store: store, at: now)

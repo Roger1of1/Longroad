@@ -27,6 +27,9 @@
     DEBUG 第一次取字时用 CoreText 核对 8 个字面都已注册，注册坏了 UI 测试当场崩）；
     字号守门扩到 App / Shared / Widget（`.custom(` 只放行 NotebookFont、必须 `relativeTo:`）；新测试 `NotebookMarkCatalogTests`、`NotebookFontTests`；
     `linux-check` 先跑 `--check`。
+  - 第 1c 步：完成，已并回——端口 E3–E5、`HomeReadoutsModel`（E6）、`Readouts/` 纯函数（E10）、假端口、
+    DEBUG 样例来源 `UITestReadouts`（第 22 条，连画面快照也答）与五个 `home…` 启动场景；E1、E2 随第 2 步。静态审查修正：挡住的读不记
+    `sceneRevision`（放行后 `reloadIfSceneChanged()` 必重读），第 2 步的首页视图仍要在权益变化时调 `load()`。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

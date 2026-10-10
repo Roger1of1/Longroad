@@ -47,8 +47,10 @@ public final class SceneScreenModel {
     /// 这一次付费墙从哪里打开（`requestPaywall(from:)` 记下）。
     public private(set) var paywallEntryPoint: PaywallEntryPoint = .sceneTap
 
-    /// 首次回填走到哪一步（只在没有快照时读）。
-    private var backfillPhase: BackfillProgress.Phase?
+    /// 最新一行快照是不是还没有任何结算时写的（T36；例外 E3）。没有快照为 false。
+    public private(set) var snapshotIsUnsettled = false
+    /// 首次回填的进度记录（例外 E3：只在没有已结算的快照时读；首跑那一句与下面的细线用它，A11）；有已结算的快照后为 nil。
+    public private(set) var backfillProgress: BackfillProgress?
     /// 单击场景后「待开始读书」的那一下点击时刻：1.5 秒取消窗（规格 10.5）。
     private var pendingStartAt: Date?
     /// 临时提示与它显示到何时。
@@ -122,10 +124,27 @@ public final class SceneScreenModel {
             whoopState: whoopPort.whoopState,
             nightSource: whoopPort.nightSource,
             needsProfile: healthPort.needsProfile,
-            backfillPhase: backfillPhase,
-            hasSnapshot: snapshot != nil,
+            backfillPhase: backfillProgress?.phase,
+            hasSettledSnapshot: hasSettledSnapshot,
             subtitle: snapshot.map { SceneTimelineBuilder.parameters(at: date, snapshot: $0).subtitle } ?? ""
         )
+    }
+
+    /// 库里有已结算的快照（首跑看它，例外 E3）。
+    public var hasSettledSnapshot: Bool {
+        snapshot != nil && !snapshotIsUnsettled
+    }
+
+    /// 首跑「回填中」那一句下面的细线填到哪（0…1，A11）：只在叠层是 `.firstRun(.fetchingHistory)` 时给，其余 nil（不画线）。
+    /// 不出数字：旁白读 `ProgressBucket.bucket(fraction:)` 的三档词。
+    public var backfillFill: Double? {
+        guard chrome == .firstRun(.fetchingHistory), let backfillProgress else { return nil }
+        return BackfillFill.fraction(backfillProgress)
+    }
+
+    /// 今天一行页边的小标（`today` / `now`；锁定与权益未判定时没有这一行）。
+    public var todayLineLabel: TodayLineLabel.Kind? {
+        TodayLineLabel.kind(chrome.todayLine)
     }
 
     /// 屏幕要画的快照（时刻表、计时细线、年龄行都从它来）：锁定与「未判定且预判锁定」时为 nil——绝不画上次的场景（R-P5-B6）。
@@ -188,18 +207,20 @@ public final class SceneScreenModel {
 
     // MARK: - 读
 
-    /// 重读最新快照、首跑状态与当前会话；取走落点；在别处结束、还没自评的会话在保留期内补弹一次。
+    /// 重读最新快照（与它是不是未结算时写的）、首跑状态与当前会话；取走落点；在别处结束、还没自评的会话在保留期内补弹一次。
+    /// 回填进度只在没有已结算的快照时读（首跑才用；例外 E3：未结算的快照照样读，T36 之后首跑时多半已经有一张）。
     public func load() async {
         loadedRevision = scenePort.sceneRevision
         do {
             snapshot = try await scenePort.latestSceneSnapshot()
+            snapshotIsUnsettled = try await scenePort.latestSceneSnapshotIsUnsettled()
         } catch {
             logger.error("读取场景快照失败：\(String(describing: error), privacy: .public)")
         }
-        if snapshot == nil {
-            backfillPhase = await scenePort.backfillPhase()
+        if hasSettledSnapshot {
+            backfillProgress = nil
         } else {
-            backfillPhase = nil
+            backfillProgress = await scenePort.backfillProgress()
         }
         await refreshSession()
         takeLanding()

@@ -12,8 +12,14 @@ extension AppEnvironment: ExperimentStatusPort {
         await ExperimentStatusReader(store: store, defaults: defaults).read(enabled: preferences.experimentEnabled)
     }
 
-    /// 库里最新一份记分卡（`ForecastCalibrationJob` 每 4 周校准时写）；读不出来按「还没有」。
+    /// 库里最新一份记分卡（`ForecastCalibrationJob` 每 4 周校准时写）；读不出来按「还没有」。DEBUG 的 UI 测试首页场景由样例来源答
+    ///（`uiTestReadouts`，D-UI-10 第 22 条）。
     func forecastScorecard() async -> ForecastScorecard? {
+        #if DEBUG
+        if let canned = Self.uiTestReadouts {
+            return canned.scorecard
+        }
+        #endif
         do {
             return try await ForecastCalibrationJob.latestScorecard(store: store)
         } catch {

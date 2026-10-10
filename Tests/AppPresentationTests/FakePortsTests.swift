@@ -3,9 +3,10 @@ import AppPresentation
 import FocusSession
 import Foundation
 import Ingestion
+import Insights
 import Testing
 
-/// 端口各有一个假对象（`InsightsPort` 还没有模型读它，没有假对象；编译即覆盖：假对象以协议类型出现），且记录调用——模型测试据此断言
+/// 端口各有一个假对象（编译即覆盖：假对象以协议类型出现；`InsightsPort` 的假对象随首页读数模型加上，例外 E6），且记录调用——模型测试据此断言
 /// 「调用了几次」。
 @Suite("假端口")
 @MainActor
@@ -65,7 +66,24 @@ struct FakePortsTests {
         #expect(await experimentPort.experimentStatus() == ExperimentDisplay(availability: .unavailable))
         #expect(await experimentPort.forecastScorecard() == nil)
         #expect(experiment.calls == ["experimentStatus", "forecastScorecard"])
+
+        let insights = FakeInsightsPort()
+        let insightsPort: any InsightsPort = insights
+        #expect(await insightsPort.latestAgeWeekly() == nil)
+        await #expect(throws: FakePortError.unscripted) {
+            _ = try await insightsPort.exportWellness(audience: .doctor, days: Self.someDays, passphrase: "p")
+        }
+        #expect(insights.calls == ["latestAgeWeekly", "exportWellness"])
+
+        let scenePortCalls: any ScenePort = scene
+        #expect(try await scenePortCalls.latestSceneSnapshotIsUnsettled() == false)
+        #expect(await scenePortCalls.backfillProgress() == nil)
+        #expect(await scenePortCalls.todayDetail() == nil)
+        #expect(scene.calls == ["consumeLanding", "latestSceneSnapshotIsUnsettled", "backfillProgress", "todayDetail"])
     }
+
+    /// 导出要的日子（假端口不看）。
+    private static let someDays = LocalDay(year: 2026, month: 10, day: 1)...LocalDay(year: 2026, month: 10, day: 9)
 
     @Test("设置端口：crossSourceStatus() 原样给出阶段 7 的跨源状态（状态、偏移、带、异常偏移、是否抑制；阶段 7 Task 5）")
     func settingsPortCarriesCrossSourceState() async {

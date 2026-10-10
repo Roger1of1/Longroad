@@ -260,6 +260,45 @@ public actor SceneService {
         }
     }
 
+    /// 今天的步数与天气右端（Field Notebook「Today's road」与天气图，例外 E5）：与刷新同一套读法——`sceneBasis` 的阶梯与今晨主睡眠、
+    /// 对齐当地日的 5 分钟桶、`SceneInputsBuilder` 的步数、步速、习惯入睡与时刻表右端，投影步数与画面的 û 同一个式子
+    ///（`SceneInputsBuilder.projectedSteps`）。**只读**：不推进识别状态、不落 `degraded`、不写快照与 HR_base 缓存、不 reload，所以不取写入栅栏的票。
+    /// 设备锁定（受保护数据不可读，或读桶时才锁上）或读库失败 → nil；日内桶别的读不到 → 空桶（步数 nil），与刷新同一取舍、只是不落行。
+    public func todayDetail(at now: Date) async -> SceneTodayDetail? {
+        guard await protectedDataAvailable() else { return nil }
+        do {
+            let settlement = try await store.latestSettlement()
+            let basis = try await sceneBasis(settlement: settlement, at: now)
+            let since = basis.wakeSleep?.end ?? calendar.startOfDay(for: now)
+            let buckets: [ActivityBucket]
+            do {
+                buckets = try await health.intradayBuckets(from: bucketGridStart(for: since), to: now)
+            } catch HealthSourceError.protectedDataUnavailable {
+                return nil
+            } catch {
+                buckets = []
+            }
+            let stepsNow = SceneInputsBuilder.stepsNow(buckets: buckets)
+            let rate = SceneInputsBuilder.stepRatePerMinute120(buckets: buckets, now: now)
+            let bedtime = habitualBedtimeToday(sleeps: basis.sleeps, now: now)
+            var projected: Double?
+            if let stepsNow, let rate, let bedtime {
+                projected = SceneInputsBuilder.projectedSteps(
+                    ladder: basis.ladder, steps: stepsNow, ratePerMinute: rate, minutesRemaining: bedtime.timeIntervalSince(now) / 60
+                )
+            }
+            let wake = basis.wakeSleep?.end ?? firstHeartRateOrFallback(buckets: buckets, now: now)
+            return SceneTodayDetail(
+                at: now, since: since, buckets: buckets, stepsNow: stepsNow, stepRatePerMinute120: rate, projectedSteps: projected,
+                stepCap: basis.ladder.stepCap, habitualBedtime: bedtime,
+                forecastEnd: SceneInputsBuilder.forecastEnd(wakeTime: wake, habitualBedtime: bedtime)
+            )
+        } catch {
+            logger.error("今天的步数细节读库失败：\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     // MARK: - 上下文
 
     /// 一次刷新读到的全部东西。
@@ -368,20 +407,17 @@ public actor SceneService {
         let whoop = await whoopWorkouts(since: min(intradayStart, lookback), until: now)
         let forecast = SceneInputsBuilder.forecastInputs(
             sleeps: sleeps, mainSleep: wakeSleep,
-            firstHeartRateAt: buckets.first { $0.heartRate != nil }?.start
-                ?? calendar.startOfDay(for: now).addingTimeInterval(TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600),
+            firstHeartRateAt: firstHeartRateOrFallback(buckets: buckets, now: now),
             habitualWakeSecondsOfDay: habitualWakeSecondsOfDay(sleeps: sleeps, wakeSleep: wakeSleep, now: now),
             lastWorkoutEnd: lastWorkoutEnd,
             lastWorkoutIntensity: SceneInputsBuilder.lastWorkoutIntensity(workouts: workouts + whoop, lastWorkoutEnd: lastWorkoutEnd),
             timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: now))
         )
         let parameters = forecastParameters()
-        let habitualBedtime = SceneInputsBuilder.habitualBedtimeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
-            .map { SceneInputsBuilder.habitualBedtime(secondsOfDay: $0, now: now, calendar: calendar) }
+        let habitualBedtime = habitualBedtimeToday(sleeps: sleeps, now: now)
         var timeline: [WeatherTransition] = []
         if let forecast {
-            let end = habitualBedtime.flatMap { $0 > forecast.wakeTime ? $0 : nil }
-                ?? forecast.wakeTime.addingTimeInterval(SceneConstants.Forecast.steadyWakeHours * 3_600)
+            let end = SceneInputsBuilder.forecastEnd(wakeTime: forecast.wakeTime, habitualBedtime: habitualBedtime)
             timeline = WeatherForecaster.timeline(
                 from: forecast.wakeTime, until: end, step: SceneConstants.Forecast.timelineStep,
                 inputs: forecast, parameters: parameters
@@ -451,6 +487,19 @@ public actor SceneService {
             }
         }()
         return mainSleep.flatMap { now.timeIntervalSince($0.end) <= AppCoreConstants.Scene.maximumAwakeSpan ? $0 : nil }
+    }
+
+    /// 今天的习惯入睡时刻（`loadContext` 与 `todayDetail(at:)` 共用）：近 28 日入睡钟点的中位落到今天；没有睡眠记录为 nil。
+    private func habitualBedtimeToday(sleeps: [SleepRecord], now: Date) -> Date? {
+        SceneInputsBuilder.habitualBedtimeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
+            .map { SceneInputsBuilder.habitualBedtime(secondsOfDay: $0, now: now, calendar: calendar) }
+    }
+
+    /// 没有今晨主睡眠时起床时刻的退路（`loadContext` 与 `todayDetail(at:)` 共用）：当天第一个有心率的日内桶；也没有时当地 06:00
+    ///（画面不空；不作标签，见 `currentForecastInputs`）。
+    private func firstHeartRateOrFallback(buckets: [ActivityBucket], now: Date) -> Date {
+        buckets.first { $0.heartRate != nil }?.start
+            ?? calendar.startOfDay(for: now).addingTimeInterval(TimeInterval(AppCoreConstants.Scene.fallbackWakeHour) * 3_600)
     }
 
     /// 习惯起床钟点（`loadContext` 与 `currentForecastInputs` 共用）：28 日中位；没有记录时取今晨起床的钟点，再没有取 06:00。

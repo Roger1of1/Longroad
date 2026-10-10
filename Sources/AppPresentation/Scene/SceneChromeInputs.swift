@@ -23,8 +23,8 @@ public struct SceneChromeInputs: Sendable, Equatable {
     public var needsProfile: Bool
     /// 首次回填走到哪一步；还没判定为 nil。
     public var backfillPhase: BackfillProgress.Phase?
-    /// 库里有场景快照。
-    public var hasSnapshot: Bool
+    /// 库里有**已结算**的场景快照（最新一行不是 T36 那种「还没有结算」时写的；例外 E3）。没有快照、或只有未结算的快照为 false。
+    public var hasSettledSnapshot: Bool
     /// 快照此刻的字幕行（`SceneTimelineBuilder` 在 `now` 的那一句，含 20:00 晚间条目）；没有为 ""。
     public var subtitle: String
 
@@ -38,7 +38,7 @@ public struct SceneChromeInputs: Sendable, Equatable {
         nightSource: NightSource,
         needsProfile: Bool,
         backfillPhase: BackfillProgress.Phase?,
-        hasSnapshot: Bool,
+        hasSettledSnapshot: Bool,
         subtitle: String
     ) {
         self.entitlement = entitlement
@@ -50,7 +50,7 @@ public struct SceneChromeInputs: Sendable, Equatable {
         self.nightSource = nightSource
         self.needsProfile = needsProfile
         self.backfillPhase = backfillPhase
-        self.hasSnapshot = hasSnapshot
+        self.hasSettledSnapshot = hasSettledSnapshot
         self.subtitle = subtitle
     }
 }

@@ -74,7 +74,8 @@
 20. **深色**：锈红与 `--edge` 按同色相另配、过 4.5:1；深色的主按钮除「Start focus」描边外都是实心。
 21. **截图巡览与无障碍审计**加深色的首页与一个详情页；读数条目与今天一行一律可折行，不单行截断（审计的伪语言一轮会抓截断）。
 22. **UI 测试的数据**：DEBUG 专用的样例 Insights 来源（只在 `-DVUITest` 下装上，发布构建里没有，`tools/check-release-harness.sh` 加查它的名字），
-    让截图与审计看得到读数而不是「not yet」。
+    让截图与审计看得到读数而不是「not yet」。实施时扩为也答画面快照、未结算标志、回填进度、今天的步数细节与预报记分卡（`UITestReadouts`）：
+    T36 之后前台刷新即使没有结算也写快照，库里的夹具留不住。
 23. **A2 的边界**：「then walk 5 min」是计划不是计时、结束弹层的事实行是读数，都可出数字。
 24. **A1 的边界**：「HealthKit 有进行中锻炼」别的 app 的锻炼读不到，按识别结果定；规格 10.5 记一句。
 
@@ -99,7 +100,7 @@
 | 0 | 本计划、D-UI-10、调研地图入库；`progress.md` 记一行 | — | — |
 | 1a | `tools/notebook-icons/`（一个笔压模型、一个生成器、`--check` 与 `--verify-mocks`）→ `Shared/Notebook.xcassets`；四种字体与各自的 OFL 许可进 `Shared/Fonts/`，两个 target 的 Info.plist 注册；`NotebookFont`（`Font.custom(_:size:relativeTo:)`）与 `NotebookMark`；源码守门加 `Shared/` 与字体文件的豁免；新测试 `NotebookMarkCatalogTests`、`NotebookFontTests`；`linux-check` 跑 `--check` | — | 生成器逐字节、字体 PostScript 名、守门 |
 | 1b | 令牌（浅、深）与通用组件：页面底纹与页边栏、读数条目、详情页框、置信刻痕、斜线阴影、铅笔圈、按钮（实心、描边、钢笔链接、锈红）、横线行、索引卡、页脚；`#Preview` | — | 守门 |
-| 1c | 端口 E1、E3–E5，`HomeReadoutsModel`，`Readouts/` 纯函数与测试，假端口，DEBUG 样例数据来源与新的启动场景 | `GestureArbiter`、`TapKind` 等（E2） | 纯函数在探测包里编、跑 |
+| 1c | 端口 E3–E5（E1、E2 随第 2 步），`HomeReadoutsModel`，`Readouts/` 纯函数与测试，假端口，DEBUG 样例数据来源与新的启动场景 | `GestureArbiter`、`TapKind` 等（E2） | 纯函数在探测包里编、跑 |
 | 2 | 首页：画（胶带固定）+ 今天一行（含回填细线）+ 四条读数 + 开始 / 结束按钮 + 会话条目 + 四个详情页 + 首跑、校准中、只戴 Apple Watch、锁定四种状态 | `SceneChromeLine`、`BottomLinks`、`FigureHitArea`、`AgeLineOverlay`、`SettingsButton`、`SessionPanel`、`SegmentRatingStrip`、`LockedOverlay` 与相关守门豁免 | 字串守门 |
 | 3 | 专注结束弹层（半高详情页）、分段自评、打卡（高弹层）、通知落点索引卡、五个评分小人 | `SessionEndSheet`、`RatingFaces`、`CheckInSheet` 旧版、`NotificationLandingCard` 旧版 | 字串守门 |
 | 4 | 付费墙、试用条款、设置（各页）、走动节奏表、数据页与锈红删除弹层、方法页（含新 § 10 与记分卡结论） | `App/Paywall/*`、`App/Settings/*`、`App/Methods/*` 旧版 | `MethodsContentTests`、字串守门 |

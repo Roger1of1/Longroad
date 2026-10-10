@@ -136,20 +136,24 @@ let package = Package(
         ),
         // 阶段 6 灰盒 UI（裁定 R-P6-1）：视图模型与呈现判定，经 `Ports/` 里的十二个端口协议读写组合根（`AppEnvironment` 在 app target
         // 里逐个遵守）。依赖边界：{Foundation, Observation, AppCore, Ingestion, Storage, SceneEngine, FocusSession, Experiment, VitalsCore,
-        // WhoopClient, Insights}；不 import SwiftUI / UIKit / HealthKit / StoreKit / ActivityKit / WidgetKit / UserNotifications。widget 不链接它。
+        // WhoopClient, Insights, AgeEngine}；不 import SwiftUI / UIKit / HealthKit / StoreKit / ActivityKit / WidgetKit / UserNotifications。widget 不链接它。
         .target(
             name: "AppPresentation",
             // 阶段 6 T5：连接结果的映射要认 `WhoopError`（WhoopClient），显式声明，不靠 AppCore → Ingestion 的传递可见。
             // 2026-10-08：感觉打卡与详情层的端口要认 Insights 的类型（`FeelCheckIn`、`DailyReport`、`MetricSeries`…），同样显式声明。
+            // 2026-10-10（Field Notebook 例外 E4）：身体年龄的早期估计与校准门（`BaselineAgeEstimate`、`CalibrationGate`、
+            // `BodyAgePresentation`、`MetricContribution`）在 AgeEngine，`Readouts/` 的纯函数与 `InsightsPort.latestAgeWeekly()` 要认它们，显式声明。
             dependencies: [
                 "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient", "Insights",
+                "AgeEngine",
             ]
         ),
         .testTarget(
             name: "AppPresentationTests",
+            // 2026-10-10（E4）：加 AgeEngine（`Readouts/` 的测试造 `BaselineAgeEstimate`、核对 `CalibrationGate` 与 `AgeLineFormatter`）。
             dependencies: [
                 "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient",
-                "Insights",
+                "Insights", "AgeEngine",
                 "TestSupport",
             ]
         ),

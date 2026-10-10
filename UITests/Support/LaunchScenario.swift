@@ -10,6 +10,12 @@ struct LaunchScenario {
         case lockedExpired
         case unlocked
         case unlockedWithHistory
+        /// Field Notebook 的五个首页场景（D-UI-10 第 22 条；app 里 DEBUG 的样例来源答读数）。
+        case homeCalibrated
+        case homeBodyAgeCalibrating
+        case homeFirstRun
+        case homeAppleWatchOnly
+        case homeSteepRain
     }
 
     enum Appearance: String {
