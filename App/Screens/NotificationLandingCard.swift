@@ -13,7 +13,8 @@ import SwiftUI
 ///   卡片在这 1.1 秒里消失也照样交出，答过的不丢。关闭键在没答时读「Close without answering」、不记任何东西（`onDismiss`）；
 ///   答过之后（「Thanks」停留的那 1.1 秒里）读「Close」，按下直接交出那个答案（`onFeedback`），不丢弃——之后被取消的那次交出
 ///   落在模型的 `heldLanding` 守卫上，不会记两次。
-/// - 样稿的量值行（「98 bpm」+ 四个周日的小图）不画：`NotificationLanding` 不带度量，要另读 Insights（未做，见第 3 步的交接）。
+/// - 样稿的量值行（「98 bpm」+ 四个周日的小图）不画：`NotificationLanding` 不带度量，要另读 Insights（未做、待 owner 定，
+///   记在 docs/progress.md 第 7 节）。
 /// - 初始化器不变（场景屏与 DEBUG 的 `-DVScreen landing` 照旧 `NotificationLandingCard(landing:onFeedback:onDismiss:)`）。
 ///
 /// `onFeedback` 的参数为 true = 有用。
