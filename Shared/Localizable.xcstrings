@@ -324,6 +324,24 @@
         }
       }
     },
+    "common.backTo %@" : {
+      "comment" : "索引页页眉返回键的读屏标签：%@ 是要回到的那一页（Home、Settings、You）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回%@"
+          }
+        }
+      }
+    },
     "common.cancel" : {
       "comment" : "Button that dismisses without changing anything.",
       "extractionState" : "manual",
@@ -2106,6 +2124,23 @@
         }
       }
     },
+    "onboarding.whoop.opening" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening WHOOP…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在打开 WHOOP…"
+          }
+        }
+      }
+    },
     "onboarding.whoop.outcome.cancelled" : {
       "comment" : "连接结果：取消或 state 不符",
       "extractionState" : "manual",
@@ -2754,6 +2789,23 @@
         }
       }
     },
+    "paywall.terms.after %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After %lld days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天之后"
+          }
+        }
+      }
+    },
     "paywall.terms.afterTrial" : {
       "comment" : "What stops when the trial ends. Keep it source-neutral (WHOOP or Apple Watch).",
       "extractionState" : "manual",
@@ -2768,6 +2820,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "试用结束后，每晚的数据同步、每日分析、画面与组件更新、提醒和新的专注会话都会停下。数据仍留在这台 iPhone 上，照样可以导出或删除。"
+          }
+        }
+      }
+    },
+    "paywall.terms.daysUnit" : {
+      "comment" : "试用条款第一行的单位，前面是天数（PaywallOffer.trialDays）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天"
           }
         }
       }
@@ -2808,6 +2878,74 @@
         }
       }
     },
+    "paywall.terms.nothingToEnter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to enter now, and no automatic charge."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在什么都不用填，到期也不会自动扣费。"
+          }
+        }
+      }
+    },
+    "paywall.terms.oneTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A one-time purchase, not a subscription."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次性购买，不是订阅。"
+          }
+        }
+      }
+    },
+    "paywall.terms.payment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment info"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款信息"
+          }
+        }
+      }
+    },
+    "paywall.terms.paymentNone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
+          }
+        }
+      }
+    },
     "paywall.terms.price %@" : {
       "comment" : "One-time price after the trial. %@ is the localized price from the App Store.",
       "extractionState" : "manual",
@@ -2826,6 +2964,40 @@
         }
       }
     },
+    "paywall.terms.starts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts when you tap Start free trial."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从你点「开始免费试用」时算起。"
+          }
+        }
+      }
+    },
+    "paywall.terms.stops" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly sync, daily analysis, hillside and widget updates, alerts, and new focus sessions stop. Your data stays on this iPhone to export or delete."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每晚的同步、每日分析、画面与组件更新、提醒和新的专注会话都会停下。数据留在这台 iPhone 上，照样可以导出或删除。"
+          }
+        }
+      }
+    },
     "paywall.terms.title" : {
       "comment" : "Heading of the free trial terms (App Store guideline 3.1.1 disclosures).",
       "extractionState" : "manual",
@@ -2840,6 +3012,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "免费试用说明"
+          }
+        }
+      }
+    },
+    "paywall.terms.trial" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free trial"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用"
+          }
+        }
+      }
+    },
+    "paywall.terms.unlockOnce" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock once"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次性解锁"
           }
         }
       }
@@ -5130,6 +5336,23 @@
         }
       }
     },
+    "settings.health.checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking Health access…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取健康权限…"
+          }
+        }
+      }
+    },
     "settings.health.footer" : {
       "comment" : "Apple 健康一节的脚注",
       "extractionState" : "manual",
@@ -5652,6 +5875,23 @@
         }
       }
     },
+    "settings.profile.fromHealth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自健康 app"
+          }
+        }
+      }
+    },
     "settings.profile.health.footer" : {
       "comment" : "档案页：健康事实一节的脚注",
       "extractionState" : "manual",
@@ -5900,6 +6140,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跟随这台 iPhone（世界平均）"
+          }
+        }
+      }
+    },
+    "settings.region.stamp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "life tables & holidays"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "寿命表与假日"
           }
         }
       }
