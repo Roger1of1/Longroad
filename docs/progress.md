@@ -22,7 +22,8 @@
   另有每小时的「自动续跑」Routine（`trig_01GXrrEHsTvzLQZVQJf48z6m`）在撞上用量上限后接着做，做完删掉。
   - 第 0 步（计划、D-UI-10、地图入库）：完成。
   - 第 1c 步（车道分支 `worktree-wf_6d6357e9-416-2`，待并回）：完成——端口 E3–E5、`HomeReadoutsModel`（E6）、`Readouts/` 纯函数（E10）、假端口、
-    DEBUG 样例来源 `UITestReadouts`（第 22 条，连画面快照也答）与五个 `home…` 启动场景；E1、E2 随第 2 步。
+    DEBUG 样例来源 `UITestReadouts`（第 22 条，连画面快照也答）与五个 `home…` 启动场景；E1、E2 随第 2 步。静态审查修正：挡住的读不记
+    `sceneRevision`（放行后 `reloadIfSceneChanged()` 必重读），第 2 步的首页视图仍要在权益变化时调 `load()`。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

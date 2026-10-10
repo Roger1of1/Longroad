@@ -13,8 +13,10 @@ import VitalsCore
 /// `HealthAccessPort`（生日 → 实际年龄）、`SettingsPort`（关闭身体年龄、首页隐藏年龄行）、`WhoopConnectionPort`（夜间来源 → 数据来源行）、
 /// `EntitlementPort`（锁定时不出数）。判定都在 `Readouts/` 的纯函数里（有单测），这里只取数、挡门、拼输入。
 ///
-/// - **挡门**（R-P5-B6 扩到读数）：锁定、或权益未判定且预判锁定时一律不读不出——`load()` 清空、各读数为 nil；判定一变（解锁、锁定）
-///   读数随之出现或消失，不靠谁记得重读（`admitsReadouts` 每次现算，与画面的 `drawsLastScene` 同一判据，`SceneChrome.admitsLastData`）。
+/// - **挡门**（R-P5-B6 扩到读数）：锁定、或权益未判定且预判锁定时一律不读不出——`load()` 清空、各读数为 nil。锁上时读数立即消失
+///   （`admitsReadouts` 每次现算，与画面的 `drawsLastScene` 同一判据，`SceneChrome.admitsLastData`）；解锁或判定放行后要再 `load()`
+///   才有数（挡住的那次什么也没读，也不记 `sceneRevision`，下一次 `reloadIfSceneChanged()` 必重读）：视图在权益变化时调 `load()`，
+///   同 `SceneScreenContent` 的 `onChange(of: environment.entitlement)`。
 /// - **首页只读轻的**（批评 G8）：今天的报告（连同「since」要的前 60 天，端口读一次全部周期再筛，窗长不影响成本）、最新一次身体年龄周更、
 ///   预报记分卡、今天的步数细节。**详情页的序列按页现取**（`loadDetail(_:)`）：坡度 28 夜 HRV 与睡眠心率、天气与今天的路的入睡钟点、
 ///   身体年龄 12 周。
@@ -51,7 +53,7 @@ public final class HomeReadoutsModel {
     @ObservationIgnored private let language: CopyLanguage
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let clock: @Sendable () -> Date
-    /// 上一次 `load()` 时端口的 `sceneRevision`。
+    /// 上一次真读过的 `load()` 开读时端口的 `sceneRevision`；挡住或清空时为 nil（下一次 `reloadIfSceneChanged()` 必重读）。
     @ObservationIgnored private var loadedRevision: Int?
     @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "home-readouts")
 
@@ -236,11 +238,12 @@ public final class HomeReadoutsModel {
 
     /// 首页要的：今天（与前 60 天）的报告、最新一次身体年龄周更、记分卡、今天的步数细节。不能出数时清空、不调端口。
     public func load() async {
-        loadedRevision = scenePort.sceneRevision
         guard admitsReadouts else {
             clear()
             return
         }
+        // 只在真读时记；记在读之前：读的途中 `sceneRevision` 又变了，下一次 `reloadIfSceneChanged()` 照样重读。
+        loadedRevision = scenePort.sceneRevision
         let today = self.today
         reports = await insightsPort.reports(days: today.adding(days: -Self.slopeRunLookbackDays)...today)
         if bodyAgeOptOut {
@@ -253,7 +256,7 @@ public final class HomeReadoutsModel {
         isLoaded = true
     }
 
-    /// `sceneRevision` 变了（结算并刷新了场景）才重读。
+    /// `sceneRevision` 变了（结算并刷新了场景）、或上一次被挡住 / 清空过，才重读。
     public func reloadIfSceneChanged() async {
         guard scenePort.sceneRevision != loadedRevision else { return }
         await load()
@@ -294,5 +297,6 @@ public final class HomeReadoutsModel {
         detail = nil
         loadedSeries = [:]
         isLoaded = false
+        loadedRevision = nil
     }
 }

@@ -264,6 +264,28 @@ struct HomeReadoutsModelTests {
         await h.model.reloadIfSceneChanged()
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 2)
     }
+
+    @Test("挡住的读不记 sceneRevision：未判定且没有缓存时 load 什么也不读，判定放行后 sceneRevision 没变 reloadIfSceneChanged 也重读；详情页被挡住清空过同样")
+    func blockedLoadDoesNotRecordTheRevision() async throws {
+        let h = try Harness(entitlement: nil)
+        await h.model.load()
+        #expect(h.insights.calls.isEmpty && h.scene.calls.isEmpty && h.experiment.calls.isEmpty)
+        #expect(!h.model.isLoaded)
+
+        h.entitlement.entitlement = .unlocked
+        await h.model.reloadIfSceneChanged()
+        #expect(h.insights.calls == ["reports", "latestAgeWeekly"])
+        #expect(h.model.isLoaded)
+        await h.model.reloadIfSceneChanged()
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 1, "读过之后 sceneRevision 没变不再重读")
+
+        h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
+        await h.model.loadDetail(.slope)
+        #expect(!h.model.isLoaded && h.insights.seriesRequests.isEmpty)
+        h.entitlement.entitlement = .unlocked
+        await h.model.reloadIfSceneChanged()
+        #expect(h.insights.calls.filter { $0 == "reports" }.count == 2, "详情页被挡住清空过：放行后同样重读")
+    }
 }
 
 /// `Readouts/` 的纯函数不 import Ingestion，与 Ingestion 里的同一规则在这里对拍（例外 E10）。
