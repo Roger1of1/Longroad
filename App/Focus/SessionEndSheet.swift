@@ -1,98 +1,256 @@
 import AppCore
+import AppPresentation
 import FocusSession
+import SceneRendering
 import SwiftUI
-import UIKit
 
-/// 会话结束的弹层（阶段 6 第 3.3 节，Task 10；规格 10.5「结束时的一句话」与「自评」）：成本句一次性出现、不留在画面上；
-/// 设置里自评开着 → 五个小人（`RatingFaces`）+ Skip，点一个即记、弹层收起；关着 → 只有 OK。
+/// 会话结束的弹层（Field Notebook 第 3 步；样稿 focus-and-feeling p5「Focus ended」；规格 10.5「结束时的一句话」与「自评」）：
+/// 半高的详情页（`DetailSheetFrame`）——页眉是「Focus ended」+ 起止时刻，标题是成本句，下面一句「这不是打分」、事实行
+///（`SessionFactsRow`，数由 `SessionEndFacts` 给，D-UI-10 第 23 条），然后五个评分小人（A3，`RatingFigureStrip`）+ Skip；
+/// 设置里关掉自评时只有 OK。成本句只说一次、不留在首页。
 ///
-/// - 成本句是无数字原则的两处例外之一（规格 10.6、裁定 R-P6-4：「坐了 95 分钟……」），`privacySensitive`；没有句子（成本还没算出、
-///   运动会话）时只说「专注结束」。
-/// - 跳过与划掉都经弹层收起的回调（场景屏的 `onDismiss` → `SceneScreenModel.endSheetDismissed()`）记进 `RatingPromptMemory`，
-///   保留期内重开 app 不再补弹这一场。
-/// - 字号不设上限（第 4 节：弹层可滚动），所以内容放在 `ScrollView` 里、两档高度；无障碍字号下只开整页。
+/// - **初始化器不变**（场景屏 `SceneScreenContent` 照旧 `SessionEndSheet(summary:) { rating in … }`）：事实行要那一场会话的状态，
+///   调用方可以给 `session`（场景屏模型的 `session`，结束后就是这一场）；没给时弹层自己经组合根的 `FocusPort.currentSession()` 取一次
+///  （收尾保留期内就是刚结束的那一场），id 对不上就不画事实行与时刻戳。
+/// - **点一个小人**：那个小人圈上铅笔圈、其余淡到 .38 并不可点，Skip 一行换成「Noted: <词>」，停 0.9 秒（样稿）再交给 `onRate`
+///   （场景屏模型据此收起弹层并记下）。弹层在这 0.9 秒里被划掉也照样记——等待被取消时直接交出。
+/// - **Skip 与划掉**都经弹层收起的回调（场景屏的 `onDismiss` → `SceneScreenModel.endSheetDismissed()`）记进 `RatingPromptMemory`，
+///   保留期内重开 app 不再补弹这一场。没有关闭键（样稿：只有 Skip）。
+/// - 没有成本句（心率覆盖不够的运动会话、刚开始就结束）时不画标题与「这不是打分」那一句，页眉照样说「Focus ended」。
+/// - 字号不设上限：正文在 `DetailSheetFrame` 的滚动区里，中号与整页两档；无障碍字号（或 DEBUG 的 `-DVEndSheetLarge`）只开整页。
+///   整张弹层 `privacySensitive`（成本句与心率都是本人的健康数据）。
 struct SessionEndSheet: View {
     let summary: SessionEndSummary
+    let session: FocusSessionState?
     let onRate: (SelfRating) -> Void
+
+    /// 点了小人之后停多久再收起（样稿 0.9 秒）。
+    static let notedHold: Duration = .milliseconds(900)
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.copyLanguage) private var language
+    @Environment(AppEnvironment.self) private var environment: AppEnvironment?
+    /// 调用方没给 `session` 时从组合根取来的那一场。
+    @State private var loadedSession: FocusSessionState?
+    /// 点了的那个小人（点了之后不能再改）。
+    @State private var picked: SelfRating?
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: ChromeMetrics.sectionSpacing) {
-                sentence
-                if summary.asksForRating {
-                    Text("focus.endSheet.question")
-                        .font(.subheadline)
-                        .foregroundStyle(ChromeColors.secondaryText)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity)
-                    RatingFaces(onRate: onRate)
-                    Button {
-                        dismiss()
-                    } label: {
-                        // 点击区撑在字外面（无障碍审计：字小，按钮本身要 44 × 44）。
-                        Text("focus.endSheet.skip")
-                            .font(.footnote)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(minWidth: ChromeMetrics.minimumHitTarget, minHeight: ChromeMetrics.minimumHitTarget)
-                            .contentShape(.rect)
-                    }
-                    .accessibilityIdentifier(AccessibilityID.Focus.skipButton)
-                } else {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("common.ok")
-                            .frame(maxWidth: .infinity, minHeight: ChromeMetrics.minimumHitTarget)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .accessibilityIdentifier(AccessibilityID.Focus.okButton)
-                }
-            }
-            .padding(ChromeMetrics.screenPadding)
-            .frame(maxWidth: .infinity)
-        }
-        // 无障碍字号下直接开成整页（中号放不下，内容要滚；滚动条照常显示，看得出下面还有）。
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize || DebugLaunchScreen.forcesLargeEndSheet ? [.large] : [.medium, .large])
-        .presentationDragIndicator(.visible)
-        // 不透明底：iOS 26 的弹层默认半透明，透出的场景画面会让字的对比度随位置变（无障碍审计）。
-        .presentationBackground(Color(uiColor: .systemBackground))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Focus.endSheet)
+    init(summary: SessionEndSummary, session: FocusSessionState? = nil, onRate: @escaping (SelfRating) -> Void) {
+        self.summary = summary
+        self.session = session
+        self.onRate = onRate
     }
 
-    @ViewBuilder
-    private var sentence: some View {
-        if summary.sentence.isEmpty {
-            Text("focus.endSheet.ended")
-                .font(.title3.bold())
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-        } else {
-            Text(verbatim: summary.sentence)
-                .font(.title3.bold())
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .privacySensitive()
+    var body: some View {
+        DetailSheetFrame(
+            mark: mark, label: Text("focus.endSheet.ended"), stamp: stamp, title: title, identifier: AccessibilityID.Focus.endSheet
+        ) {
+            sheetContent
         }
+        .privacySensitive()
+        .presentationDetents(detents)
+        .task { await loadSessionIfNeeded() }
+        .task(id: picked) { await commit(picked) }
+    }
+
+    // MARK: - 页眉与标题
+
+    /// 这一场的事实行；会话对不上（或还没取到）为 nil。
+    private var facts: SessionEndFacts? {
+        guard let candidate = session ?? loadedSession, candidate.id == summary.sessionID else { return nil }
+        return SessionEndFacts.make(state: candidate)
+    }
+
+    private var mark: NotebookMark {
+        facts?.kind == .exercise ? .run : .focus
+    }
+
+    /// 起止（「10:02 – 11:47 AM」，按 app 的语言与本人的 12 / 24 小时制）。
+    private var stamp: Text? {
+        guard let facts else { return nil }
+        return Text(facts.start..<facts.end, format: .interval.hour().minute())
+    }
+
+    private var title: Text? {
+        summary.sentence.isEmpty ? nil : Text(verbatim: summary.sentence)
+    }
+
+    private var detents: Set<PresentationDetent> {
+        dynamicTypeSize.isAccessibilitySize || DebugLaunchScreen.forcesLargeEndSheet ? [.large] : [.medium, .large]
+    }
+
+    // MARK: - 正文
+
+    private var sheetContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !summary.sentence.isEmpty {
+                Text("focus.endSheet.caption")
+                    .notebookText(.lead)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 16)
+            }
+            if let facts, !facts.items.isEmpty {
+                SessionFactsRow(items: facts.items)
+            }
+            if summary.asksForRating {
+                ratingSection
+            } else {
+                okButton
+            }
+        }
+    }
+
+    /// 问一句、五个小人、Skip（样稿 `.ask`、`.rate`、`.end-foot`）。点过之后 Skip 一行换成「Noted: <词>」。
+    private var ratingSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("focus.endSheet.question")
+                .notebookText(.sectionCaption)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 18)
+                .padding(.bottom, 6)
+            strip
+            if let picked {
+                PenCheckNote(notedText(picked))
+                    .padding(.top, 10)
+            } else {
+                footer
+            }
+        }
+    }
+
+    private var strip: some View {
+        RatingFigureStrip(selection: picked, isSettled: picked != nil) { rating, figure in
+            Button {
+                picked = rating
+            } label: {
+                figure
+            }
+            .buttonStyle(RatingFigureButtonStyle())
+            .disabled(picked != nil)
+            .accessibilityIdentifier(AccessibilityID.Focus.ratingFace(rating.rawValue))
+        }
+        .padding(.horizontal, -4)
+    }
+
+    /// 「Noted: Good」：点的那个词钢笔蓝（样稿 `.noted b`）。
+    private func notedText(_ rating: SelfRating) -> Text {
+        let word = Text(verbatim: SceneVocabulary.selfRatingWord(rating.rawValue, language: language))
+            .font(NotebookFont.emphasis)
+            .foregroundStyle(NotebookColor.pen.color)
+        return Text("focus.endSheet.noted \(word)")
+    }
+
+    /// Skip 与一句小字（样稿两端对齐；一行放不下就上下排）。
+    private var footer: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 10) {
+                skipButton
+                Spacer(minLength: 0)
+                footnote
+                    .multilineTextAlignment(.trailing)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                skipButton
+                footnote
+            }
+        }
+        .padding(.top, 10)
+    }
+
+    private var skipButton: some View {
+        Button {
+            dismiss()
+        } label: {
+            Text("focus.endSheet.skip")
+        }
+        .buttonStyle(.notebookLink(.regular))
+        .padding(.leading, -6)
+        .accessibilityIdentifier(AccessibilityID.Focus.skipButton)
+    }
+
+    private var footnote: some View {
+        Text("focus.endSheet.footnote")
+            .notebookText(.fine)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 自评关着：一个 OK（样稿没有这一种；按系统的主按钮画）。
+    private var okButton: some View {
+        Button {
+            dismiss()
+        } label: {
+            Text("common.ok")
+        }
+        .buttonStyle(.notebookPrimary)
+        .padding(.top, 22)
+        .accessibilityIdentifier(AccessibilityID.Focus.okButton)
+    }
+
+    // MARK: - 动作
+
+    private func loadSessionIfNeeded() async {
+        guard session == nil, loadedSession == nil, let environment else { return }
+        loadedSession = try? await environment.currentSession()
+    }
+
+    /// 点了小人：停 0.9 秒再交出（被取消——弹层先被划掉——也照样交出，自评不丢）。
+    private func commit(_ rating: SelfRating?) async {
+        guard let rating else { return }
+        try? await Task.sleep(for: Self.notedHold)
+        onRate(rating)
     }
 }
 
 #if DEBUG
-#Preview("结束弹层：成本句 + 自评") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        SessionEndSheet(summary: SessionEndSummary(sessionID: UUID(), sentence: "Sat 95 min, HR a bit high, fast drop after walks", asksForRating: true)) { _ in }
+/// 预览：读书（成本句、三格事实、五个小人）、运动（两格）、自评关着（OK）；浅色与深色。
+private struct SessionEndSheetPreview: View {
+    let kind: FocusKind
+    let asksForRating: Bool
+
+    var body: some View {
+        Color.clear
+            .sheet(isPresented: .constant(true)) {
+                SessionEndSheet(summary: summary, session: session) { _ in }
+            }
     }
+
+    private var session: FocusSessionState {
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        let minutes: Double = kind == .reading ? 105 : 48
+        var state = FocusSessionMachine.start(
+            kind: kind, at: start, statusTier: .steady, rhythm: Rhythm(readingMinutes: 25, walkingMinutes: 5), id: Self.id
+        )
+        FocusSessionMachine.end(&state, at: start.addingTimeInterval(minutes * 60), reason: kind == .reading ? .user : .auto)
+        state.cost = FocusCost(
+            elevationBPM: kind == .reading ? 8 : 22, slopePer10Min: nil, recoveryMinutes: 4, seatedMinutes: kind == .reading ? 95 : 0,
+            hrCoverage: 0.9
+        )
+        return state
+    }
+
+    private var summary: SessionEndSummary {
+        let sentence = kind == .reading ? "Sat 95 min, HR a bit high, fast drop after walks" : "HR quite high"
+        return SessionEndSummary(sessionID: Self.id, sentence: sentence, asksForRating: asksForRating)
+    }
+
+    private static let id = UUID(uuidString: "F0C05000-0000-4000-8000-0000000000F1") ?? UUID()
 }
 
-#Preview("结束弹层：自评关闭") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        SessionEndSheet(summary: SessionEndSummary(sessionID: UUID(), sentence: "Sat 30 min", asksForRating: false)) { _ in }
-    }
+#Preview("Focus ended, reading, light") {
+    SessionEndSheetPreview(kind: .reading, asksForRating: true)
+}
+
+#Preview("Focus ended, reading, dark") {
+    SessionEndSheetPreview(kind: .reading, asksForRating: true)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Focus ended, exercise") {
+    SessionEndSheetPreview(kind: .exercise, asksForRating: true)
+}
+
+#Preview("Focus ended, rating off") {
+    SessionEndSheetPreview(kind: .reading, asksForRating: false)
 }
 #endif
