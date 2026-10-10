@@ -183,8 +183,9 @@ WHOOP 凭据只在钥匙串里，永不进备份。
 - 每个库一个测试 target（Swift Testing）。必须 `swift test --no-parallel`：建 `ModelContainer` 的 suite 串行才稳。
 - **慢测试**：规模本身就是目的的测试（蒙特卡洛、多种子收敛、长序列）默认跑缩小版，完整版打 `.slowGate`，`DV_SLOW_TESTS=1` 才跑。
 - **源码守门**（`Tests/VitalsCoreTests`、`Tests/InsightsTests`）：字串目录的语义键与双语齐全、界面字面量无中文、不写死字号、
-  Insights 不读时钟 / 不用随机源、无第三方依赖、隐私清单「不追踪、不收集」、随包字体与记号目录（`NotebookFontTests`、
-  `NotebookMarkCatalogTests`；记号的生成物另由 `tools/notebook-icons/build.py --check` 逐字节核对）。
+  Insights 不读时钟 / 不用随机源、无第三方依赖、隐私清单「不追踪、不收集」、随包字体、记号目录与颜色令牌（`NotebookFontTests`、
+  `NotebookMarkCatalogTests`、`NotebookColorTests` 核对令牌表、colorset 与对比度，`NotebookTextStyleTests` 核对字样的缩放；
+  记号与颜色的生成物另由 `tools/notebook-icons/build.py --check` 逐字节核对）。
 - **金标准**：实验分析与 Joseph 更新的期望值由 `tools/*.py` 参考实现生成，测试里写明出处。
 - **UI 测试**（`UITests/`）：app 以 `-DVUITest <场景>` 启动 DEBUG 专用组合（临时库、桩数据源、脚本化购买），只按 `AccessibilityID` 定位；
   另有截图巡览与无障碍审计（审计规则写在 `AccessibilityAuditTests` 的类型注释里）。

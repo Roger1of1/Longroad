@@ -136,7 +136,7 @@ for layers, data flow, storage, versioning rules and how to extend the app.
 ```
 App/            iOS app: composition root, system-framework adapters, views, debug-only UI test harness
 Widget/         WidgetKit widget and Live Activity
-Shared/         Shared by app and widget: Live Activity attributes, App Intents, String Catalog, Field Notebook fonts and marks
+Shared/         Shared by app and widget: Live Activity attributes, App Intents, String Catalog, Field Notebook fonts, marks, color tokens and rating figures
 Sources/        Swift package LongroadKit: 16 libraries and 2 Mac command-line tools
 Tests/          One Swift Testing target per library, plus shared test support
 UITests/        XCUITest: key flows, screenshot tour, accessibility audit

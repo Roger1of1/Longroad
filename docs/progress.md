@@ -27,6 +27,11 @@
     DEBUG 第一次取字时用 CoreText 核对 8 个字面都已注册，注册坏了 UI 测试当场崩）；
     字号守门扩到 App / Shared / Widget（`.custom(` 只放行 NotebookFont、必须 `relativeTo:`）；新测试 `NotebookMarkCatalogTests`、`NotebookFontTests`；
     `linux-check` 先跑 `--check`。
+  - 第 1b 步（令牌与通用组件，车道 1b-design）：完成，待 Mac 编（零警告、预览）。颜色令牌一处来源 `tools/notebook-icons/tokens.json` → 34 个浅深 colorset 与
+    `AccentColor`（钢笔蓝；样稿没有的深色值按第 20 条推出、写在令牌的 `why`）；`Shared/Notebook/` 加 `NotebookColor`、字样 `NotebookTextStyle`、
+    `NotebookMetrics`、五个评分小人条 `RatingFigureStrip`（app 与 Live Activity 共用，评分模型不动）；`App/Notebook/` 12 个组件文件（纸与页边栏、
+    读数条目、详情页框、置信刻痕、斜线遮罩、铅笔圈、按钮、横线行、索引卡、页脚、胶带、来源标，各带浅深预览）；根上 tint 换成钢笔蓝；
+    新测试 `NotebookColorTests`、`NotebookTextStyleTests`。没有新文案（字由调用方给），旧屏与 `App/Chrome/` 不动。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
