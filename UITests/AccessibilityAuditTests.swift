@@ -101,6 +101,12 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "methods"), anchor: AccessibilityID.Methods.screen)
     }
 
+    /// 方法页滚到 § 9 记分卡（首页样例场景有记分卡：横条、结论）与 § 10。
+    @MainActor
+    func testMethodsScorecard() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "methodsScorecard"), anchor: AccessibilityID.Methods.forecastScorecard)
+    }
+
     /// 「我的感觉」（2026-10-08；整页弹层，与设置同一种表单）。
     @MainActor
     func testCheckIn() throws {

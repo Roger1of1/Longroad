@@ -90,6 +90,8 @@ enum ScreenshotTour {
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
         Stop(name: "methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen),
+        // § 9 记分卡（首页样例场景有一份记分卡：三条横条与结论）与紧跟的 § 10「身体年龄怎么算」（样稿 `p-meth2`）。
+        Stop(name: "methods-scorecard", scenario: .homeCalibrated, screen: "methodsScorecard", anchor: AccessibilityID.Methods.forecastScorecard),
         Stop(name: "experiment", scenario: .unlockedWithHistory, screen: "experiment", anchor: AccessibilityID.Methods.experimentStatus),
     ]
 

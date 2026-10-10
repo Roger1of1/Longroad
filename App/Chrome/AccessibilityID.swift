@@ -162,6 +162,8 @@ enum AccessibilityID {
     enum Methods {
         static let disclaimer = "methods.disclaimer"
         static let experimentStatus = "methods.experimentStatus"
+        /// 预报记分卡一节（§ 9，Field Notebook；巡览与审计直达 `methodsScorecard` 的锚点）。
+        static let forecastScorecard = "methods.forecastScorecard"
         static let screen = "methods.screen"
     }
 }
