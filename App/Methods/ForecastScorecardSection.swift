@@ -167,3 +167,40 @@ struct FractionBar: Shape {
         return path
     }
 }
+
+#if DEBUG
+/// 预览：有记分卡（三条横条、两句、小字；句子是占位，不是文案）与还没有记分卡；浅色与深色各一份。
+private struct ForecastScorecardPreview: View {
+    private let scorecard = ForecastScorecard(
+        evaluatedAt: .now, sceneVersion: SceneEngine.version, labels: 48,
+        forecast: ForecastHitRate(hits: 35, total: 48), alwaysCloudy: ForecastHitRate(hits: 24, total: 48),
+        persistence: ForecastHitRate(hits: 28, total: 48),
+        versusAlwaysCloudy: .better, versusPersistence: .better, parameters: .initial
+    )
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 34) {
+                ForecastScorecardSection(
+                    scorecard: scorecard,
+                    lines: ["Over your last 48 ratings, the weather matched how you felt 73% of the time.", "So far the forecast does better."]
+                )
+                ForecastScorecardSection(scorecard: nil, lines: ["The forecast gets a score once there are 21 ratings."])
+            }
+            .padding(.leading, NotebookMetrics.textLeading)
+            .padding(.trailing, 20)
+            .padding(.top, 24)
+        }
+        .notebookPage()
+    }
+}
+
+#Preview("Forecast scorecard, light") {
+    ForecastScorecardPreview()
+}
+
+#Preview("Forecast scorecard, dark") {
+    ForecastScorecardPreview()
+        .preferredColorScheme(.dark)
+}
+#endif
