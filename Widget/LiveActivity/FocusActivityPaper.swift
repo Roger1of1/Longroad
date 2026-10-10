@@ -22,6 +22,9 @@ enum FocusActivityMetrics {
     static let compactFigureWidth: CGFloat = 19
     static let compactFigureHeight: CGFloat = 24
     static let compactTrailing: CGFloat = 22
+    /// 锁屏那一条与灵动岛展开态的字号上限：两处高度都由系统封顶 160 pt、超出从底下截掉，底下是固定高的评分小人行；
+    /// 收尾两行成本句加小人行在 xLarge 约 158 pt（锁屏），再大就截到小人。
+    static let dynamicTypeLimit: DynamicTypeSize = .xLarge
 }
 
 /// Live Activity 锁屏那一条的纸（D-UI-9；样稿 `.la`）：15 pt 淡印方格与杏色双页边线。底色由 `activityBackgroundTint` 给

@@ -25,7 +25,8 @@ public enum WidgetCopy {
     public static let readingProgress = LocalizedCopy(en: "Reading progress", zhHans: "读段进度")
     public static let walkProgress = LocalizedCopy(en: "Walk break progress", zhHans: "走动段进度")
 
-    /// Live Activity 与灵动岛的小型大写标签（`FocusActivityPresentation.label`）：收尾、读段、走动段、运动；没有当前段时「Focusing」。
+    /// Live Activity 与灵动岛的小型大写标签（`FocusActivityPresentation.label`）：收尾、读段、走动段、运动；姿态是站着或歇着
+    ///（没有当前段、内容里也不是读走跑的姿态）时「Focusing」。
     /// 中文与 app 的会话条目同一套词（`SessionProgress.title`：在读书、起身走走、在运动）。
     public static let focusEnded = LocalizedCopy(en: "Focus ended", zhHans: "专注结束")
     public static let reading = LocalizedCopy(en: "Reading", zhHans: "在读书")

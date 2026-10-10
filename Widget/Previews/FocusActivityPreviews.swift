@@ -4,8 +4,9 @@ import Foundation
 import SwiftUI
 import WidgetKit
 
-// Live Activity 与灵动岛的 #Preview（样稿 focus-and-feeling p9、p10）：读段（云在前头）、走动段（五个分段自评小人）、运动（雨在前头）、
-// 收尾等评分（成本句 + 五个评分小人）、收尾成本句未到（问一句）。浅色、深色在画布的外观切换里看；灵动岛永远是黑底。
+// Live Activity 与灵动岛的 #Preview（样稿 focus-and-feeling p9、p10）：读段（云在前头）、走动段（云在前头 + 五个分段自评小人）、
+// 运动（雨在前头）、收尾等评分（两行成本句 + 五个评分小人）、收尾成本句未到（问一句）。浅色、深色在画布的外观切换里看；灵动岛永远是黑底。
+// 走动段带天气、收尾两行成本句是最高的两种：锁屏与灵动岛展开态都由系统封顶 160 pt，在默认字号与 xLarge 下看小人行没被截掉。
 
 private enum PreviewContents {
     static let now = Date()
@@ -20,7 +21,7 @@ private enum PreviewContents {
     )
     static let inWalk = LiveActivityContent(
         current: walking, next: nil, staleDate: walking.end, posture: FocusConstants.Posture.walking,
-        isEnded: false, costSentence: nil, awaitingRating: false, upcomingWeather: []
+        isEnded: false, costSentence: nil, awaitingRating: false, upcomingWeather: clouds
     )
     static let exercising = LiveActivityContent(
         current: Segment(kind: .exercising, start: now.addingTimeInterval(-900), end: now.addingTimeInterval(13_500)), next: nil,
@@ -54,6 +55,7 @@ private enum PreviewContents {
     PreviewContents.inWalk
     PreviewContents.exercising
     PreviewContents.ended
+    PreviewContents.endedWithoutSentence
 }
 
 #Preview("灵动岛紧凑", as: .dynamicIsland(.compact), using: FocusActivityAttributes(sessionID: UUID())) {

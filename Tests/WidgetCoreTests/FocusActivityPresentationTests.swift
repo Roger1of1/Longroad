@@ -107,6 +107,41 @@ struct FocusActivityPresentationTests {
         #expect(quiet.say(language: .en) == nil, "不等自评、成本句也没到：只有标签")
     }
 
+    @Test("那一句与评分小人：句子未到、等自评时那一句就是评分组的组名（读屏只读组名一次）；放不放评分小人按收尾等自评或走动段的分段自评")
+    func sayAndRatingFigures() {
+        let ended = { (sentence: String?, awaiting: Bool) in
+            FocusActivityPresentation(
+                content: Self.content(
+                    current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, sentence: sentence, awaitingRating: awaiting
+                ),
+                isStale: false
+            )
+        }
+        let pending = ended(nil, true)
+        #expect(pending.sayRepeatsRatingQuestion && pending.showsRatingFigures)
+        #expect(pending.say(language: .en) == WidgetCopy.rateSession.text(.en))
+        let rated = ended("Sat 95 min", true)
+        #expect(!rated.sayRepeatsRatingQuestion && rated.showsRatingFigures)
+        let quiet = ended(nil, false)
+        #expect(!quiet.sayRepeatsRatingQuestion && !quiet.showsRatingFigures)
+        let sentenceOnly = ended("Sat 95 min", false)
+        #expect(!sentenceOnly.sayRepeatsRatingQuestion && !sentenceOnly.showsRatingFigures)
+
+        let reading = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: false)
+        #expect(!reading.sayRepeatsRatingQuestion && !reading.showsRatingFigures)
+        let walking = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: true)
+        #expect(!walking.sayRepeatsRatingQuestion && walking.showsRatingFigures)
+        let walkingQuiet = FocusActivityPresentation(
+            content: Self.content(current: Self.reading, next: Self.walking), isStale: true, selfRatingEnabled: false
+        )
+        #expect(!walkingQuiet.showsRatingFigures)
+        let endedQuiet = FocusActivityPresentation(
+            content: Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, awaitingRating: true),
+            isStale: false, selfRatingEnabled: false
+        )
+        #expect(!endedQuiet.sayRepeatsRatingQuestion && !endedQuiet.showsRatingFigures && endedQuiet.say(language: .en) == nil)
+    }
+
     @Test("姿势小人：读段、走动段、运动按段；没有当前段时按内容里的姿态，站着与歇着都画站着")
     func poses() {
         let noSegment: [(String, FocusActivityPose)] = [

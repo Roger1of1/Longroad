@@ -42,7 +42,7 @@ struct FocusLiveActivity: Widget {
                         .focusIslandEnvironment()
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    FocusActivityDetail(presentation: presentation, sessionID: sessionID)
+                    FocusActivityDetail(presentation: presentation, sessionID: sessionID, inIsland: true)
                         .focusIslandEnvironment()
                 }
             } compactLeading: {

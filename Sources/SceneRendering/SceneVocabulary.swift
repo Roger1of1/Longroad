@@ -22,7 +22,7 @@ public enum SceneVocabulary {
         self.posture(posture).text(language)
     }
 
-    /// 小人此刻在做什么（Live Activity 的姿态快照、整画旁白里的那一段）：「小人在走路」/「Figure walking」。
+    /// 小人此刻在做什么（Live Activity 页边的姿势小人、整画旁白里的那一段）：「小人在走路」/「Figure walking」。
     public static func figureLabel(_ posture: Posture, language: CopyLanguage) -> String {
         Words.figure.text(language, ["posture": postureWord(posture, language: language)])
     }

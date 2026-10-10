@@ -49,6 +49,10 @@
     `WidgetCopy` 加三句与两问（E8），`widget.reading` / `widget.exercising` 的中文对齐 app 的「在读书」「在运动」（`AppContractTests` 钉住）；
     `NotebookFont.liveActivityCost`。云端：探测包编 WidgetCore 这三个文件并跑它们的测试（13 条全过）、`VitalsCoreTests` 守门全过。
     `SceneSymbols.selfRating`（E9）widget 已不用，但 app 的 `RatingFaces`、`CheckInSheet` 还在用：第 3 步删掉它们之后一并删。
+    静态审查：系统把锁屏那一条与灵动岛展开态封顶 160 pt、从底下截，走动段带天气与收尾两行成本句加评分小人行贴着上限——锁屏照样稿 `.la-rate`
+    下边距 -6、进度条上方收到 8，灵动岛的小人换小一号（`RatingFigureStripStyle.island`，30×39、格高 44）、放小人时不写标签那一行，两处字号封顶 xLarge
+    （守门例外）；成本句未到时那一句就是评分组的组名，读屏藏掉那一句（`sayRepeatsRatingQuestion`）；`pose` / `label` / `say` 的注释改对；
+    `ui-scene-elements.md` 的 Live Activity 一节、规格 10.5 与 SceneRendering 三处注释同步。Mac 上看预览：走动段带天气、收尾两行成本句，默认字号与 xLarge。
 
 ## 2. 阶段 7 与车道 I：任务结果
 

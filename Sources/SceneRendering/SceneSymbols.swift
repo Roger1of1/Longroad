@@ -1,7 +1,8 @@
 import SceneEngine
 
-/// 场景里长期保留的 SF Symbols（不随占位渲染器删除）：天气符号用于锁屏 accessoryCircular / accessoryInline
-/// 与 Live Activity（规格 10.6 家族表「天气符号」）；自评的五个小人（规格 10.5「自评」）用于 Live Activity 收尾与 app 内弹层。
+/// 场景里长期保留的 SF Symbols（不随占位渲染器删除）：天气符号用于锁屏 accessoryCircular / accessoryInline 与占位背景
+///（规格 10.6 家族表「天气符号」；Live Activity 改用笔记本的天气记号，D-UI-9）；自评的五个小人（规格 10.5「自评」）现在只给
+/// app 内的结束弹层与打卡（`RatingFaces`、`CheckInSheet`；Live Activity 改用 `RatingFigureStrip`），第 3 步换掉它们之后删（例外 E9）。
 /// 名字都在 iOS 26 SF Symbols 里（测试逐个核对）。
 public enum SceneSymbols {
 

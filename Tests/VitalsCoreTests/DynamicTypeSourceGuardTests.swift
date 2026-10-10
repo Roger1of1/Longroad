@@ -32,6 +32,8 @@ struct DynamicTypeSourceGuardTests {
         "dynamicTypeSize(...": [
             "App/Screens/SceneScreenContent.swift": "场景屏叠层行与会话面板封顶 AX2（第 4 节：不让字盖掉整幅画）",
             "App/Paywall/LockedOverlay.swift": "锁定卡片与场景叠层同一档上限（第 4 节）",
+            "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏那一条的高度由系统封顶 160 pt、超出从底下截掉，底下是固定高的评分小人行：字号封顶 xLarge",
+            "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开态的高度由系统封顶 160 pt、底区是固定高的评分小人行：各区字号封顶 xLarge，与锁屏同一档",
         ],
     ]
 

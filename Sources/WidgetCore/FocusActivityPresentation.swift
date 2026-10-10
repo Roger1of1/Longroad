@@ -86,7 +86,8 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         }
     }
 
-    /// 页边里的姿势小人：收尾站着等你评分；进行中按这一段（读段坐在石头上读书、走动段走、运动戴头巾跑）；没有当前段时站着。
+    /// 页边里的姿势小人：收尾站着等你评分；进行中按这一段（读段坐在石头上读书、走动段走、运动戴头巾跑）；没有当前段时按内容里的姿态
+    ///（读、走、跑同上，站着、歇着与认不出的姿态画站着）。
     public var pose: FocusActivityPose {
         switch posture {
         case .reading: .reading
@@ -96,7 +97,7 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         }
     }
 
-    /// 小型大写的标签：收尾「专注结束」，进行中按姿态（没有当前段时「专注中」）。
+    /// 小型大写的标签：收尾「专注结束」，进行中按姿态（没有当前段时也按内容里的姿态；站着、歇着为「专注中」）。
     public func label(language: CopyLanguage) -> String {
         if ending != nil {
             return WidgetCopy.focusEnded.text(language)
@@ -110,7 +111,7 @@ public struct FocusActivityPresentation: Sendable, Equatable {
     }
 
     /// 标签下面那一句。进行中是此刻该做什么（无数字）；收尾是 app 进程按同一语言渲染好的成本句（规格 10.6 的例外之一），
-    /// 成本还没算出时：等自评就问「这一场过得怎么样」，否则没有这一句（nil）。没有当前段的进行中也是 nil。
+    /// 成本还没算出时：等自评就问「这一场过得怎么样」，否则没有这一句（nil）。没有当前段的进行中按内容里的姿态，站着、歇着没有这一句（nil）。
     /// 收尾后不显示「已记下」：ActivityKit `end` 之后内容不再变（D-UI-10 第 16 条）。
     public func say(language: CopyLanguage) -> String? {
         if let ending {
@@ -125,6 +126,22 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         case .running: return WidgetCopy.exerciseSay.text(language)
         case .standing, .resting: return nil
         }
+    }
+
+    /// 那一句就是评分小人那一组的组名（收尾、成本句未到、等自评：`say` 给的是 `WidgetCopy.rateSession`）。读屏在评分组上念一次就够，
+    /// 视图把这一句从读屏里藏掉（字照样画着）；成本句、进行中的那一句照常读。
+    public var sayRepeatsRatingQuestion: Bool {
+        guard let ending else { return false }
+        return ending.sentence == nil && ending.awaitingRating
+    }
+
+    /// 那一句之下放不放五个评分小人：收尾等自评，或读书会话的走动段（分段自评）。锁屏那一条与灵动岛展开态的高度由系统封顶 160 pt，
+    /// 视图据此收紧版面（灵动岛放小人时不写标签那一行）。
+    public var showsRatingFigures: Bool {
+        if let ending {
+            return ending.awaitingRating
+        }
+        return segmentRatingTarget != nil
     }
 
     /// 进度条的旁白：读段「Reading progress」、走动段「Walk break progress」；没有进度条（运动、收尾）为 nil。

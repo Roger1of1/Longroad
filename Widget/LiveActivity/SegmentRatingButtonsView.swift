@@ -10,9 +10,11 @@ struct SegmentRatingButtonsView: View {
     let sessionID: UUID
     /// 刚结束读段的终点（`FocusActivityPresentation.segmentRatingTarget`）。
     let readingEnd: Date
+    /// 锁屏 `.compact`；灵动岛展开态 `.island`（小一号）。
+    var style: RatingFigureStripStyle = .compact
 
     var body: some View {
-        RatingFigureStrip(style: .compact) { rating, figure in
+        RatingFigureStrip(style: style) { rating, figure in
             Button(intent: RateSegmentIntent(sessionID: sessionID, readingEnd: readingEnd, rating: rating.rawValue)) {
                 figure
             }
