@@ -20,7 +20,7 @@ struct FocusPanelStateTests {
         FocusSessionMachine.start(kind: .reading, at: start, statusTier: .steady, rhythms: rhythms, id: sessionID, experimentTag: nil)
     }
 
-    @Test("面板：读段显示计时（倒计时）与 End、无自评条；走动段有自评条（对着刚结束的读段）；运动段无")
+    @Test("面板：读段显示计时（倒计时）与 End、无自评条、带接下来走几分钟；走动段有自评条（对着刚结束的读段）；运动段无")
     func readingWalkingAndExercise() throws {
         // 25 / 5：读 0–25、走 25–30、读 30–55、走 55–60……
         let session = Self.reading([Rhythm(readingMinutes: 25, walkingMinutes: 5)])
@@ -29,10 +29,12 @@ struct FocusPanelStateTests {
         #expect(inReading.progress.stage == .reading && inReading.progress.countsDown)
         #expect(inReading.progress.interval == Self.start...Self.minutes(25))
         #expect(inReading.segmentRating == nil)
+        #expect(inReading.nextWalkMinutes == 5, "读段里带着接下来走几分钟（NextWalk，D-UI-10 第 23 条）")
 
         let inWalk = try #require(FocusPanelState.make(session: session, at: Self.minutes(27)))
         #expect(inWalk.progress.stage == .walking && !inWalk.progress.countsDown)
         #expect(inWalk.segmentRating == SegmentRatingPrompt(sessionID: Self.sessionID, readingIndex: 0))
+        #expect(inWalk.nextWalkMinutes == nil)
 
         let exercise = FocusSessionMachine.start(
             kind: .exercise, at: Self.start, statusTier: .steady, rhythms: [Rhythm(readingMinutes: 25, walkingMinutes: 5)],
@@ -40,7 +42,7 @@ struct FocusPanelStateTests {
         )
         let inExercise = try #require(FocusPanelState.make(session: exercise, at: Self.minutes(27)))
         #expect(inExercise.progress.stage == .exercising)
-        #expect(inExercise.segmentRating == nil)
+        #expect(inExercise.segmentRating == nil && inExercise.nextWalkMinutes == nil)
     }
 
     @Test("走动段的读段号：表驱动——第一个、中间、最后一个走动段，走动段的第一秒与最后一秒；读段与走动段交界两侧")
