@@ -1,0 +1,138 @@
+import AppPresentation
+import SceneEngine
+import SwiftUI
+
+/// 天气详情页（样稿 field-notebook 的 `weatherSheet`、night-and-home-states 的 `weatherWaitSheet`；D-UI-10 第 5、6、10 条）：
+/// 标题「Clear until 2:10 PM」、到下一次换天气还有多久、接下来两次换天气、今天剩下的时段条、怎么算的、预报记分卡（命中率与两个基线的
+/// 横条 + 结论句，`ForecastScorecardCopy`）、数据来源。不画置信、不做「6 点后不那么准」（第 5 条）。还没有预报时说它从昨晚的睡眠开始。
+struct WeatherDetailPage: View {
+    let readouts: HomeReadouts
+    let model: HomeReadoutsModel
+    /// 画面那张快照（`SceneScreenModel.drawnSnapshot`）：「Rest of today」的色条另按它取到预报的右端（首页的色条只看 8 小时）。
+    let drawn: SceneSnapshot?
+    let close: NotebookCloseAction
+
+    var body: some View {
+        switch readouts.weather {
+        case .forecast(let readout):
+            DetailSheetFrame(
+                mark: ReadoutText.weatherMark(readout.current), label: Text(HomeLayout.Entry.weather.labelKey),
+                stamp: Text("detail.weather.forecastAt \(readout.forecastAt, format: .dateTime.hour().minute())"),
+                title: ReadoutText.weatherTitle(readout.title), close: close, identifier: AccessibilityID.Detail.sheet
+            ) {
+                WeatherForecastBody(readout: restOfDay ?? readout, now: readouts.now, model: model)
+                    .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.weather.rawValue)))
+            }
+        case .waiting:
+            DetailSheetFrame(
+                mark: .pending, label: Text(HomeLayout.Entry.weather.labelKey), stamp: Text("detail.stamp.onHold"),
+                title: Text(waitTitle), close: close, identifier: AccessibilityID.Detail.sheet
+            ) {
+                WeatherWaitingBody(model: model)
+                    .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.weather.rawValue)))
+            }
+        }
+    }
+
+    private var waitTitle: LocalizedStringKey { "home.weather.wait.lastNight" }
+
+    /// 同一张快照、同一刻的预报，色条一直到预报的右端（习惯入睡；`WeatherReadout.make` 的 `stripHours: .infinity`）。
+    private var restOfDay: WeatherReadout? {
+        guard case .forecast(let readout)? = model.weather(drawn: drawn, at: readouts.now, stripHours: .infinity) else { return nil }
+        return readout
+    }
+}
+
+/// 有预报时的正文。
+private struct WeatherForecastBody: View {
+    let readout: WeatherReadout
+    let now: Date
+    let model: HomeReadoutsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            DetailFigure(value: hero, caption: Text(ReadoutText.weatherCaption(readout)), confidence: nil)
+            if !facts.isEmpty {
+                DetailFacts(facts: facts)
+            }
+            DetailSection(Text("detail.weather.chart.title"), note: span) {
+                ForecastChart(readout: readout, now: now)
+            }
+            HowItsFigured(Text("detail.weather.how"))
+            ScorecardSection(model: model)
+            DataSourceSection(rows: model.dataSources(for: .weather), showsDataByWhoop: model.showsDataByWhoop(for: .weather))
+        }
+    }
+
+    /// 「4 h 10 m」（不足一分钟写「1 m」，同首页）；不再换天气时没有大读数（标题已说「for the rest of the day」）。
+    private var hero: HeroValue? {
+        guard let remaining = readout.remaining, let parts = DurationParts.make(countdown: remaining) else { return nil }
+        let minutes = ReadoutValue.Segment(number: Text(parts.minutes, format: .number), unit: Text("home.unit.minutes"))
+        guard parts.hours > 0 else { return HeroValue(segments: [minutes]) }
+        let hours = ReadoutValue.Segment(number: Text(parts.hours, format: .number), unit: Text("home.unit.hours"))
+        return HeroValue(segments: [hours, minutes])
+    }
+
+    /// 接下来两次换天气：「Then cloudy 2:10 PM · Until 8:00 PM」「Then rain 7:50 PM · Into the evening」。
+    private var facts: [DetailFact] {
+        readout.next.prefix(2).map { span in
+            DetailFact(
+                label: Text(ReadoutText.weatherThen(span.weather)),
+                value: ReadoutText.time(span.start),
+                unit: nil,
+                note: span.end.map { end in Text("detail.weather.untilTime \(end, format: .dateTime.hour().minute())") }
+                    ?? Text("detail.weather.intoEvening")
+            )
+        }
+    }
+
+    /// 「10:00 AM – 10:00 PM」。
+    private var span: Text {
+        Text("detail.span \(ReadoutText.time(now)) \(ReadoutText.time(readout.stripEnd))")
+    }
+}
+
+/// 还没有预报时的正文。
+private struct WeatherWaitingBody: View {
+    let model: HomeReadoutsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            DetailLead(Text("detail.weather.wait.lead"))
+            HowItsFigured(Text("detail.weather.how"))
+            ScorecardSection(model: model)
+            DataSourceSection(rows: model.dataSources(for: .weather), showsDataByWhoop: model.showsDataByWhoop(for: .weather))
+        }
+    }
+}
+
+/// 「How often it's right」：命中率与两个基线的横条（记分卡有了才画）+ 结论句（后端按 app 语言渲染，D-UI-10 第 10 条；
+/// 不够 20 条时是一句「攒够 N 条后打分」）。还没读到为空。
+private struct ScorecardSection: View {
+    let model: HomeReadoutsModel
+
+    var body: some View {
+        if let lines = model.forecastScorecardLines {
+            DetailSection(Text("detail.weather.accuracy"), note: ratings) {
+                if let scorecard = model.forecastScorecard {
+                    AccuracyBars(rows: [
+                        AccuracyBars.Row(label: Text("detail.weather.bar.forecast"), rate: scorecard.forecast.rate, isForecast: true),
+                        AccuracyBars.Row(label: Text("detail.weather.bar.cloudy"), rate: scorecard.alwaysCloudy.rate, isForecast: false),
+                        AccuracyBars.Row(label: Text("detail.weather.bar.previous"), rate: scorecard.persistence.rate, isForecast: false),
+                    ])
+                    .padding(.bottom, 8)
+                }
+                ForEach(lines.indices, id: \.self) { index in
+                    Text(verbatim: lines[index])
+                        .notebookText(.fine)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    /// 「48 of your ratings」（记分卡有了才写）。
+    private var ratings: Text? {
+        model.forecastScorecard.map { scorecard in Text("detail.weather.ratings \(scorecard.labels)") }
+    }
+}

@@ -11,8 +11,6 @@ public struct SceneChromeInputs: Sendable, Equatable {
     public var cachedEntitlement: EntitlementState?
     /// 此刻（试用将尽的判定用）。
     public var now: Date
-    /// 单击场景后的取消窗里。
-    public var pendingStart: Bool
     /// 还在 3 秒内的临时提示。
     public var notice: SceneNotice?
     public var whoopState: WhoopConnectionState
@@ -32,7 +30,6 @@ public struct SceneChromeInputs: Sendable, Equatable {
         entitlement: EntitlementState?,
         cachedEntitlement: EntitlementState?,
         now: Date,
-        pendingStart: Bool,
         notice: SceneNotice?,
         whoopState: WhoopConnectionState,
         nightSource: NightSource,
@@ -44,7 +41,6 @@ public struct SceneChromeInputs: Sendable, Equatable {
         self.entitlement = entitlement
         self.cachedEntitlement = cachedEntitlement
         self.now = now
-        self.pendingStart = pendingStart
         self.notice = notice
         self.whoopState = whoopState
         self.nightSource = nightSource

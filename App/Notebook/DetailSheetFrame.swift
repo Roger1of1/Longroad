@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 弹层与索引卡的关闭按钮：动作与标识（读屏标签缺省是 `common.close`；落点卡片给「Close without answering」）。
-/// 动作与现有视图的回调同一种写法（`() -> Void`，原样交给 `Button(action:)`，同 `SettingsButton`、`LockedOverlay`）。
+/// 动作与现有视图的回调同一种写法（`() -> Void`，原样交给 `Button(action:)`，同首页的 `HomeHeader`、`LockCard`）。
 struct NotebookCloseAction {
     let identifier: String
     /// `nil` 时读屏读 `common.close`（「Close」）。

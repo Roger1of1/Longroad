@@ -76,6 +76,6 @@ struct SessionPresentationTests {
         #expect(params.body == .level && params.ageLine.isEmpty && params.subtitle.isEmpty)
         let at = Date(timeIntervalSinceReferenceDate: 1_000.25)
         #expect(SceneScreenFrame.noDataParameters(at: at).keyframePhase == 0)
-        #expect(SceneScreenFrame.noDataParameters(at: at, session: nil, pendingReadingStart: false) == SceneScreenFrame.noData)
+        #expect(SceneScreenFrame.noDataParameters(at: at, session: nil) == SceneScreenFrame.noData)
     }
 }

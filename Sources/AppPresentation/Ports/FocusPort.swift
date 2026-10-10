@@ -3,11 +3,15 @@ import FocusSession
 import Foundation
 
 /// 专注会话（规格 10.5）：开始、结束、自评与分段自评（阶段 6 第 7.1 节、裁定 R-P6-11）。
+///
+/// 开始不带类型（A1，例外 E1）：首页只有一颗「Start focus」，类型按此刻的状态由会话服务定——识别为运动 → 运动，否则读书，
+/// 与组件的按钮同一条规则（`FocusSessionService.start(kind: nil)`）。App Shortcuts 的「开始读书 / 运动专注」带类型，不经这个端口。
 @MainActor
 public protocol FocusPort: AnyObject {
     /// 进行中，或刚结束、仍在收尾保留期内的会话。
     func currentSession() async throws -> FocusSessionState?
-    func startFocus(_ kind: FocusKind) async throws -> FocusSessionState
+    /// 开始一场专注，类型按此刻的状态定（识别为运动 → 运动，否则读书）。
+    func startFocus() async throws -> FocusSessionState
     /// 本人结束；没有进行中的会话为 nil。
     func endFocus() async throws -> (state: FocusSessionState, cost: FocusCost)?
     func rateSession(_ rating: SelfRating) async throws

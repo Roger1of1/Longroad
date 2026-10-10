@@ -9,14 +9,16 @@ import VitalsCore
 /// | 优先级 | 状态 | 屏上 |
 /// |---|---|---|
 /// | 0 | 权益未判定 | 不显示任何提示；画面按访问缓存预判（缓存锁定或没有缓存 → 线稿，否则最近的快照） |
-/// | 1 | 锁定 | 线稿 + 锁定叠层，**独占** |
-/// | 2 | 待开始读书 | 「再点一下取消」 |
+/// | 1 | 锁定 | 线稿 + 锁定卡，**独占** |
 /// | 3 | 临时提示 | 一句（3 秒） |
 /// | 4 | 需要本人处理 | 需要重连 WHOOP > 连接 WHOOP > 去健康 app 填生日性别（WHOOP 两项只在夜间来源是 WHOOP 时） |
 /// | 4½ | 试用最后 24 小时 | 一句，点按开付费墙 |
 /// | 5 | 首跑 | 回填中 / 等明早第一张 |
 /// | 6 | 字幕行 | 一句 |
 /// | 7 | 空 | — |
+///
+/// 原第 2 档「待开始读书（再点一下取消）」随单击场景开读书一起删了（A1、D-UI-10 第 2 条：按「Start focus」即开始，不留引信；例外 E1）；
+/// 其余各档的编号不改（与阶段 6 第 3.3 节的表对得上）。
 public enum SceneChrome {
 
     /// 试用将尽的窗口：试用结束前不到这么久（秒）出「试用将尽」一句。
@@ -31,9 +33,6 @@ public enum SceneChrome {
         }
         if let reason = LockPresentation.reason(for: entitlement) {
             return .locked(reason)
-        }
-        if inputs.pendingStart {
-            return .pendingStart
         }
         if let notice = inputs.notice {
             return .notice(notice)

@@ -1,6 +1,6 @@
 import XCTest
 
-/// 工装冒烟（阶段 6 Task 3）：各启动场景落到该落的那一屏。只认屏级标识符（裁定 R-P6-32）：引导屏、场景画布、锁定叠层；
+/// 工装冒烟（阶段 6 Task 3）：各启动场景落到该落的那一屏。只认屏级标识符（裁定 R-P6-32）：引导屏、首页的画、锁定卡；
 /// 各屏自己的元素由各自的 UI 测试核对。
 final class SmokeTests: XCTestCase {
 
@@ -14,7 +14,7 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists)
     }
 
-    /// 已解锁：场景屏，没有锁定叠层。
+    /// 已解锁：首页，没有锁定卡。
     @MainActor
     func testUnlockedLaunchShowsScene() {
         continueAfterFailure = false
@@ -25,8 +25,8 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists)
     }
 
-    /// Field Notebook 的五个首页场景（D-UI-10 第 22 条）：装上 DEBUG 样例来源后照常落到场景屏，已解锁、没有锁定叠层与引导。
-    /// 样例在组合根建好时就组装（`UITestReadouts.make`），哪一个场景的样例组装出错，这里在场景屏出现之前就失败。
+    /// Field Notebook 的五个首页场景（D-UI-10 第 22 条）：装上 DEBUG 样例来源后照常落到首页，已解锁、没有锁定卡与引导。
+    /// 样例在组合根建好时就组装（`UITestReadouts.make`），哪一个场景的样例组装出错，这里在首页出现之前就失败。
     @MainActor
     func testHomeScenariosLaunchScene() {
         continueAfterFailure = false
@@ -43,7 +43,7 @@ final class SmokeTests: XCTestCase {
         }
     }
 
-    /// 试用已结束：锁定叠层，设置按钮照常可达（R-P6-9）。
+    /// 试用已结束：锁定首页（线稿 + 锁定卡），设置按钮照常可达（R-P6-9）。
     @MainActor
     func testLockedLaunchShowsLockedOverlay() {
         continueAfterFailure = false

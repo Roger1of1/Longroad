@@ -10,7 +10,7 @@ extension SceneChromeState {
     public var todayLine: TodayLineLabel.Line {
         switch self {
         case .pendingEntitlement, .locked: .hidden
-        case .pendingStart, .notice, .setup, .trialEndingSoon, .firstRun: .status
+        case .notice, .setup, .trialEndingSoon, .firstRun: .status
         case .subtitle(let text): .subtitle(isSystemState: Self.isSystemStateSentence(text))
         case .empty: .empty
         }

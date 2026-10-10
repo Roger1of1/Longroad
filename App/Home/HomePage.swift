@@ -1,0 +1,276 @@
+import AppCore
+import AppPresentation
+import FocusSession
+import SceneRendering
+import SwiftUI
+
+/// 首页此刻画什么（`SceneScreenContent` 每秒或每分钟按时刻算一次，交给版面）：哪几条读数、出不出数、会话条目、哪颗主按钮
+/// （`HomeLayout`，纯函数）与会话条目本身（`FocusPanelState`）。
+struct HomeFrame {
+    let layout: HomeLayout.Layout
+    let panel: FocusPanelState?
+    let readouts: HomeReadouts
+}
+
+/// 首页（D-UI-8、D-UI-9；样稿 field-notebook 的 Home）：页眉（设置 + 日期）、胶带固定的画、今天一行（首跑带回填细线）、
+/// 会话条目（专注时）、读数条目；页脚是「Start focus」/「End focus」与「How do you feel?」。整页可滚动，页脚不动。
+/// 判定都在模型与纯函数里，这里只排版与接线。
+struct HomePage: View {
+    let model: SceneScreenModel
+    /// 此刻首页画什么（按 `context.date` 算，`SceneScreenContent.homeFrame(at:)`）。
+    let homeFrame: (Date) -> HomeFrame
+    /// 会话中每秒刷新（会话条目的计时形状），否则每分钟（读数的记录时刻、天气的剩余时长；条目另按画的时刻表，见 `entriesTimeline`）。
+    let refreshInterval: TimeInterval
+    let bodyAgeRevealed: Bool
+    let mentionsWhoop: Bool
+    let noted: NotedSegment?
+    let actions: HomeActions
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HomeHeader(onSettings: actions.openSettings)
+                if let landing = model.landing {
+                    NotificationLandingCard(
+                        landing: landing,
+                        onFeedback: { useful in Task { await model.landingFeedback(useful: useful) } },
+                        onDismiss: { model.dismissLanding() }
+                    )
+                    .padding(.horizontal, NotebookMetrics.trailingGutter)
+                    .padding(.bottom, 12)
+                    .transition(.opacity)
+                }
+                HomePicture(model: model)
+                    .padding(.horizontal, NotebookMetrics.trailingGutter)
+                    .padding(.top, 14)
+                HomeTodayLine(model: model, onSetup: actions.openSetup, onTrialEndingSoon: actions.openTrialPaywall)
+                    .padding(.top, 9)
+                    .padding(.bottom, 4)
+                entriesTimeline
+            }
+            .padding(.bottom, 24)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: model.landing)
+        }
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .bottom) {
+            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
+                HomeFooter(layout: homeFrame(context.date).layout, actions: actions)
+            }
+        }
+    }
+
+    /// 会话条目与读数条目的时刻表：会话中每秒（计时形状）；空闲时与画同一张（`SceneSchedule`：快照的转换时刻 ∪ 每分钟），
+    /// 换天气的那一刻天气条目与画一起换，不按自己的一分钟晚到最多一分钟。身份同画（快照与会话一变，从此刻重新排起）。
+    @ViewBuilder
+    private var entriesTimeline: some View {
+        if refreshInterval < SceneRenderingConstants.Animation.parameterRefreshInterval {
+            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
+                homeBody(at: context.date)
+            }
+        } else {
+            TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
+                homeBody(at: context.date)
+            }
+            .id(model.sceneScheduleIdentity)
+        }
+    }
+
+    private func homeBody(at date: Date) -> HomeBody {
+        HomeBody(state: homeFrame(date), bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop, noted: noted, actions: actions)
+    }
+}
+
+/// 首页上的动作（由 `SceneScreenContent` 接到模型与弹层）。
+struct HomeActions {
+    let openSettings: () -> Void
+    let openSetup: () -> Void
+    let openTrialPaywall: () -> Void
+    let startFocus: () -> Void
+    let endFocus: () -> Void
+    let checkIn: () -> Void
+    let revealBodyAge: () -> Void
+    let openDetail: (HomeLayout.Entry) -> Void
+    /// 分段自评：交回画这一条时的读段与这一段走动（「Noted …」那一行按它认）。
+    let rateSegment: (SegmentRatingPrompt, SelfRating, ClosedRange<Date>) -> Void
+}
+
+/// 胶带固定的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
+/// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:))`；肢体动画由渲染器自己驱动。时刻表的身份随画的快照与会话变，
+/// 会话开始或结束后从此刻重新排起。画上没有手势（A1：开始专注只在页脚的按钮）；标识 `scene.canvas`。
+struct HomePicture: View {
+    let model: SceneScreenModel
+
+    var body: some View {
+        TapedFrame {
+            TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
+                SceneView(
+                    parameters: model.parameters(at: context.date),
+                    context: .appScreen(focusTimer: model.drawnSnapshot.flatMap { SceneFocusTimer.current(in: $0, at: context.date) })
+                )
+            }
+            .id(model.sceneScheduleIdentity)
+        }
+        .aspectRatio(358.0 / 270.0, contentMode: .fit)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Scene.canvas)
+    }
+}
+
+extension SceneScreenModel {
+    /// 画的时刻表（`SceneSchedule`）的身份：画的快照（生成时刻）与会话（起止）。身份一变，时刻表从此刻重新排起（画与空闲时的首页条目共用）。
+    @MainActor
+    fileprivate var sceneScheduleIdentity: [Date?] {
+        [drawnSnapshot?.generatedAt, session?.start, session?.end]
+    }
+}
+
+/// 今天一行（按画面同一张时刻表重取：20:00 换晚间字幕、试用进入最后一天都在排定时刻上）。锁定、未判定与空行不画。
+private struct HomeTodayLine: View {
+    let model: SceneScreenModel
+    let onSetup: () -> Void
+    let onTrialEndingSoon: () -> Void
+
+    var body: some View {
+        TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { _ in
+            let state: SceneChromeState = model.chrome
+            if let label = model.todayLineLabel, state != .empty {
+                TodayLine(state: state, label: label, backfillFill: model.backfillFill, onSetup: onSetup,
+                          onTrialEndingSoon: onTrialEndingSoon)
+            }
+        }
+    }
+}
+
+/// 会话条目与读数条目。首页读数还没读过一次时各条按「还没有」画（之前的值是半截的：首跑与「昨晚还没进来」都不是真话）。
+private struct HomeBody: View {
+    let state: HomeFrame
+    let bodyAgeRevealed: Bool
+    let mentionsWhoop: Bool
+    let noted: NotedSegment?
+    let actions: HomeActions
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if state.layout.showsSessionEntry, let panel = state.panel {
+                SessionEntry(
+                    panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted,
+                    onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
+                )
+                .padding(.top, 10)
+            }
+            HomeEntries(
+                entries: state.layout.entries, showsValues: state.layout.showsValues && state.readouts.isLoaded, readouts: state.readouts,
+                bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge, onOpen: actions.openDetail,
+                showsTopRule: !(state.layout.showsSessionEntry && state.panel != nil)
+            )
+            .padding(.top, state.layout.showsSessionEntry ? 0 : 10)
+        }
+    }
+}
+
+/// 页脚的动作行（样稿 `.actions`）：「Start focus」/「End focus」（同一个位置、同一个视图，A1）与「How do you feel?」（`scene.checkInLink`）。
+/// 一行放不下就上下排。两样都没有时（权益未判定、锁定且不在会话中）不画。容器标识 `scene.bottomLinks`。
+struct HomeFooter: View {
+    let layout: HomeLayout.Layout
+    let actions: HomeActions
+
+    var body: some View {
+        if layout.primary != nil || layout.showsCheckIn {
+            PageFooter {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) { buttons }
+                    VStack(alignment: .leading, spacing: 4) { buttons }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AccessibilityID.Scene.bottomLinks)
+        }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        if let primary = layout.primary {
+            FocusToggleButton(isSessionActive: primary == .endFocus, onStart: actions.startFocus, onEnd: actions.endFocus)
+        }
+        if layout.showsCheckIn {
+            Button(action: actions.checkIn) {
+                Label {
+                    Text("scene.link.checkIn")
+                } icon: {
+                    MarkImage(.checkIn)
+                }
+            }
+            .buttonStyle(.notebookSecondary)
+            .accessibilityIdentifier(AccessibilityID.Scene.checkInLink)
+        }
+    }
+}
+
+/// 锁定首页（D-UI-10 第 11 条，A6；R-P5-B6）：线稿 + 整幅画是一个按钮「What's included in Longroad」（开付费墙）+ 锁定卡；
+/// 没有读数与今天一行。进行中的专注照常显示会话条目与「End focus」（R-P6-9）。
+struct LockedHomePage: View {
+    let model: SceneScreenModel
+    let reason: LockReason
+    let homeFrame: (Date) -> HomeFrame
+    let refreshInterval: TimeInterval
+    let mentionsWhoop: Bool
+    let noted: NotedSegment?
+    let actions: HomeActions
+    let restore: () -> Void
+    /// 点画（整幅画是一个按钮「What's included in Longroad」）开付费墙（入口 `.sceneTap`）。
+    let openPaywallFromScene: () -> Void
+    /// 锁定卡的主按钮与「What's included」开付费墙（入口 `.locked`；解锁先开付费墙，A6、R-P6-8）。
+    let openPaywallFromCard: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HomeHeader(onSettings: actions.openSettings)
+                Button(action: openPaywallFromScene) {
+                    HomePicture(model: model)
+                        .accessibilityHidden(true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("locked.scene"))
+                .accessibilityIdentifier(AccessibilityID.Scene.canvas)
+                .padding(.horizontal, NotebookMetrics.trailingGutter)
+                .padding(.top, 14)
+                TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
+                    LockedSession(state: homeFrame(context.date), mentionsWhoop: mentionsWhoop, noted: noted, actions: actions)
+                }
+                LockCard(
+                    reason: reason, since: model.lockedSince, onPrimary: openPaywallFromCard, onRestore: restore,
+                    onIncluded: openPaywallFromCard, onSettings: actions.openSettings
+                )
+                .padding(.top, 20)
+            }
+            .padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .bottom) {
+            TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
+                HomeFooter(layout: homeFrame(context.date).layout, actions: actions)
+            }
+        }
+    }
+}
+
+/// 锁定时进行中的会话条目（R-P6-9）。
+private struct LockedSession: View {
+    let state: HomeFrame
+    let mentionsWhoop: Bool
+    let noted: NotedSegment?
+    let actions: HomeActions
+
+    var body: some View {
+        if state.layout.showsSessionEntry, let panel = state.panel {
+            SessionEntry(
+                panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted,
+                onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
+            )
+            .padding(.top, 20)
+        }
+    }
+}

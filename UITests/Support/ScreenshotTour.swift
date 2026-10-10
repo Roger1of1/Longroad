@@ -24,6 +24,8 @@ enum ScreenshotTour {
         var appearance: LaunchScenario.Appearance?
         /// 另加的启动参数（如落点卡片换成负荷提醒的 `-DVLanding acute`）。
         var arguments: [String] = []
+        /// 缺省的浅色两种语言之外，再拍一张英文深色（D-UI-10 第 21 条：首页与一个详情页的深色；全矩阵本来就有深色，不重复拍）。
+        var alsoDark: Bool = false
     }
 
     struct Variant {
@@ -82,6 +84,13 @@ enum ScreenshotTour {
         return stops.filter { names.contains($0.name) }
     }
 
+    /// 缺省（不跑全矩阵）时另拍的深色：`alsoDark` 的站各一张英文深色默认字号。
+    static var darkExtras: [(stop: Stop, variant: Variant)] {
+        guard !runsFullMatrix else { return [] }
+        let dark = Variant(language: .en, appearance: .dark, size: .standard)
+        return selectedStops.filter(\.alsoDark).map { (stop: $0, variant: dark) }
+    }
+
     static var variants: [Variant] {
         guard runsFullMatrix else {
             return [Variant(language: .en, appearance: .light, size: .standard), Variant(language: .zhHans, appearance: .light, size: .standard)]
@@ -97,10 +106,10 @@ enum ScreenshotTour {
         return variants
     }
 
-    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、引导八步、付费墙、
-    /// 设置根与各子页、方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场
+    /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、Field Notebook 的首页各状态与四个详情页、
+    /// 引导八步、付费墙、设置根与各子页、方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场
     /// 在 UI 测试里没有心率桶，只有一格）。
-    static let stops: [Stop] = sceneStops + onboardingStops + [
+    static let stops: [Stop] = sceneStops + homeStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
         Stop(name: "methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen),
@@ -128,6 +137,36 @@ enum ScreenshotTour {
         ),
         Stop(name: "checkIn", scenario: .unlockedWithHistory, screen: "checkIn", anchor: AccessibilityID.CheckIn.sheet),
         Stop(name: "checkInDark", scenario: .unlockedWithHistory, screen: "checkIn", anchor: AccessibilityID.CheckIn.sheet, appearance: .dark),
+    ]
+
+    /// Field Notebook 的首页（计划第 5 节第 2 步；批评第 6.1 节）：五个首页场景（DEBUG 样例来源答读数，D-UI-10 第 22 条），身体年龄遮着与显出、
+    /// 早期估计（A10）、四个详情页（身体年龄页遮着、显出与校准中的四道门）。首页与坡度页另拍深色（`alsoDark`）。
+    private static let homeStops: [Stop] = [
+        Stop(name: "home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.bodyAgeReveal, alsoDark: true),
+        Stop(
+            name: "home-bodyAgeShown", scenario: .homeCalibrated, taps: [AccessibilityID.Scene.bodyAgeReveal],
+            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge")
+        ),
+        Stop(
+            name: "home-earlyEstimate", scenario: .homeBodyAgeCalibrating, taps: [AccessibilityID.Scene.bodyAgeReveal],
+            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge")
+        ),
+        Stop(name: "home-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.chromeLine),
+        Stop(name: "home-appleWatchOnly", scenario: .homeAppleWatchOnly, anchor: AccessibilityID.Scene.chromeLine),
+        Stop(name: "home-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.bodyAgeReveal),
+        Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
+        Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
+        Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.page("bodyAge")),
+        Stop(
+            name: "detail-bodyAgeShown", scenario: .homeCalibrated, screen: "detailBodyAge", taps: [AccessibilityID.Detail.bodyAgeShow],
+            tapRoot: AccessibilityID.Detail.bodyAgeShow, anchor: AccessibilityID.Detail.bodyAgeHide
+        ),
+        Stop(
+            name: "detail-bodyAgeCalibrating", scenario: .homeBodyAgeCalibrating, screen: "detailBodyAge",
+            anchor: AccessibilityID.Detail.calibrationGate("scoredNights")
+        ),
+        Stop(name: "detail-road", scenario: .homeCalibrated, screen: "detailRoad", anchor: AccessibilityID.Detail.page("road")),
+        Stop(name: "detail-firstRun", scenario: .homeFirstRun, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope")),
     ]
 
     /// `OnboardingStep` 的八步（`whoopWrites` 经 `-DVStep` 直达时照样显示）。

@@ -29,8 +29,6 @@ public enum FocusConstants {
     public static let exerciseTimeout: TimeInterval = 4 * 3_600
     /// 一次会话预约的「起身走走」本地通知 ≤ 8 条（远低于 64 条待发上限）。
     public static let notificationCap = 8
-    /// app 满屏单击场景后小人走向岩台坐下需 1.5 s，其间再点一下即取消（app 手势，常量放这里）。
-    public static let sitDownCancelWindow: TimeInterval = 1.5
     /// Live Activity 收尾状态保留 15 分钟（自评可在其间一次点击）。
     public static let endStateRetention: TimeInterval = 15 * 60
 

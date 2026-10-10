@@ -6,7 +6,7 @@ import Testing
 
 /// app 屏取参（规格 10.2 / 10.6）。阶段 6 Task 9（裁定 R-P6-6，美术接缝）起关键帧相位恒 0：肢体动画的时钟归渲染层
 ///（`SceneRendering.LimbClock`，黄金值测试在 `SceneRenderingTests`），屏幕只给语义参数。
-@Suite("app 屏取参：相位恒 0、起身预演、没有快照时的会话姿态、年龄行（规格 10.2 / 10.6）")
+@Suite("app 屏取参：相位恒 0、没有快照时的会话姿态（规格 10.2 / 10.6）")
 struct SceneScreenFrameTests {
 
     private static let steady = SceneConstants.Scene.SpiritByTier.steady
@@ -41,7 +41,7 @@ struct SceneScreenFrameTests {
                 )
                 for offset in [-60.0, 0.5, 600.25, 3_000.75] {
                     let at = start.addingTimeInterval(offset)
-                    let frame = SceneScreenFrame.parameters(snapshot: snapshot, at: at, pendingReadingStart: false)
+                    let frame = SceneScreenFrame.parameters(snapshot: snapshot, at: at)
                     #expect(frame.keyframePhase == 0, "\(posture) t + \(offset)")
                     let timeline = SceneTimelineBuilder.parameters(at: at, snapshot: snapshot)
                     #expect(frame.posture == timeline.posture && frame.position == timeline.position && frame.weather == timeline.weather)
@@ -51,7 +51,7 @@ struct SceneScreenFrameTests {
         }
         let session = FocusSessionMachine.start(kind: .reading, at: start, statusTier: nil, rhythm: Rhythm(readingMinutes: 40, walkingMinutes: 5), id: UUID())
         for offset in [0.0, 600.25, 42.0 * 60] {
-            #expect(SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(offset), session: session, pendingReadingStart: false).keyframePhase == 0)
+            #expect(SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(offset), session: session).keyframePhase == 0)
         }
         #expect(SceneScreenFrame.noDataParameters(at: start).keyframePhase == 0)
         #expect(SceneScreenFrame.noData.keyframePhase == 0)
@@ -62,20 +62,9 @@ struct SceneScreenFrameTests {
         let start = Date(timeIntervalSinceReferenceDate: 10_000)
         let reading = PostureInterval(start: start, end: start.addingTimeInterval(2_400), posture: .reading, positionDelta: 0)
         let snapshot = Self.snapshot(base: Self.parameters(posture: .standing), generatedAt: start, postureTimeline: [reading])
-        let frame = SceneScreenFrame.parameters(snapshot: snapshot, at: start.addingTimeInterval(600), pendingReadingStart: false)
+        let frame = SceneScreenFrame.parameters(snapshot: snapshot, at: start.addingTimeInterval(600))
         #expect(frame.posture == .reading)
         #expect(frame.keyframePhase == 0)
-    }
-
-    @Test("待开始读书时姿态为走路（小人起身走向岩台），其余不变；没有快照时同样")
-    func pendingStartShowsWalking() {
-        let at = Date(timeIntervalSinceReferenceDate: 5_000)
-        let snapshot = Self.snapshot(base: Self.parameters(posture: .standing), generatedAt: at)
-        let frame = SceneScreenFrame.parameters(snapshot: snapshot, at: at, pendingReadingStart: true)
-        #expect(frame.posture == .walking)
-        #expect(frame.slopeTier == .gentle && frame.position == 0.4 && frame.weather == .clear)
-        #expect(frame.keyframePhase == 0)
-        #expect(SceneScreenFrame.noDataParameters(at: at, session: nil, pendingReadingStart: true).posture == .walking)
     }
 
     // MARK: - 没有结算时开专注（库里没有场景快照）
@@ -88,43 +77,29 @@ struct SceneScreenFrameTests {
     func noSnapshotReadingSessionPosture() {
         let start = Date(timeIntervalSinceReferenceDate: 20_000)
         let reading = Self.session(.reading, start: start)
-        let inReading = SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(10 * 60), session: reading, pendingReadingStart: false)
+        let inReading = SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(10 * 60), session: reading)
         #expect(inReading.posture == .reading)
         #expect(inReading.sketch == SceneScreenFrame.noData.sketch)
         #expect(inReading.position == 0 && inReading.slopeTier == SceneScreenFrame.noData.slopeTier && inReading.weather == nil)
         #expect(inReading.ageLine.isEmpty && inReading.subtitle.isEmpty)
 
-        let inWalking = SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(42 * 60), session: reading, pendingReadingStart: false)
+        let inWalking = SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(42 * 60), session: reading)
         #expect(inWalking.posture == .walking)
         #expect(inWalking.position == 0, "没有阶梯就没有 Δu，线稿停在起点")
     }
 
-    @Test("没有快照：运动会话跑；会话已结束、过了兜底或没有会话都站着；待开始读书的 1.5 秒起身走")
+    @Test("没有快照：运动会话跑；会话已结束、过了兜底或没有会话都站着")
     func noSnapshotOtherPostures() {
         let start = Date(timeIntervalSinceReferenceDate: 30_000)
         let exercise = Self.session(.exercise, start: start)
-        #expect(SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(600), session: exercise, pendingReadingStart: false).posture == .running)
+        #expect(SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(600), session: exercise).posture == .running)
 
         var ended = Self.session(.reading, start: start)
         FocusSessionMachine.end(&ended, at: start.addingTimeInterval(900), reason: .user)
-        #expect(SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(901), session: ended, pendingReadingStart: false).posture == .standing)
+        #expect(SceneScreenFrame.noDataParameters(at: start.addingTimeInterval(901), session: ended).posture == .standing)
         #expect(SceneScreenFrame.noDataParameters(
-            at: start.addingTimeInterval(FocusConstants.readingTimeout + 1), session: Self.session(.reading, start: start), pendingReadingStart: false
+            at: start.addingTimeInterval(FocusConstants.readingTimeout + 1), session: Self.session(.reading, start: start)
         ).posture == .standing)
-        #expect(SceneScreenFrame.noDataParameters(at: start, session: nil, pendingReadingStart: false) == SceneScreenFrame.noData)
-        #expect(SceneScreenFrame.noDataParameters(at: start, session: nil, pendingReadingStart: true).posture == .walking)
-    }
-
-    @Test("年龄行：3 秒窗内显示；设置隐藏、无文案、过窗都不显示")
-    func ageLineVisibility() {
-        let tapped = Date(timeIntervalSinceReferenceDate: 7_000)
-        let until = tapped.addingTimeInterval(SceneConstants.Scene.ageLineDuration)
-        let text = "比实际 −3 岁 (35–39)"
-        #expect(SceneScreenFrame.showsAgeLine(visibleUntil: until, at: tapped, hidden: false, text: text))
-        #expect(SceneScreenFrame.showsAgeLine(visibleUntil: until, at: tapped.addingTimeInterval(2.9), hidden: false, text: text))
-        #expect(!SceneScreenFrame.showsAgeLine(visibleUntil: until, at: tapped.addingTimeInterval(3), hidden: false, text: text))
-        #expect(!SceneScreenFrame.showsAgeLine(visibleUntil: until, at: tapped, hidden: true, text: text))
-        #expect(!SceneScreenFrame.showsAgeLine(visibleUntil: until, at: tapped, hidden: false, text: ""))
-        #expect(!SceneScreenFrame.showsAgeLine(visibleUntil: nil, at: tapped, hidden: false, text: text))
+        #expect(SceneScreenFrame.noDataParameters(at: start, session: nil) == SceneScreenFrame.noData)
     }
 }

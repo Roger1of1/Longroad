@@ -5,10 +5,8 @@ public enum SceneChromeState: Sendable, Equatable {
     /// 0：权益还没判定（本进程冷启动 ≤ 5 s，R-P6-23）。不显示任何提示、点按不开会话；画面按 App Group 的访问缓存预判：
     /// `drawsLastScene` 为假（缓存说锁定或没有缓存）画线稿，为真画最近的快照。
     case pendingEntitlement(drawsLastScene: Bool)
-    /// 1：锁定（从没开始试用、试用已结束、购买已撤销）。**独占**：画线稿（绝不画上次的场景）+ 锁定叠层，以下全不显示；单击场景开付费墙。
+    /// 1：锁定（从没开始试用、试用已结束、购买已撤销）。**独占**：画线稿（绝不画上次的场景）+ 锁定卡，以下全不显示；整幅画是一个按钮，开付费墙。
     case locked(LockReason)
-    /// 2：单击场景后的 1.5 秒取消窗（「再点一下取消」）。
-    case pendingStart
     /// 3：临时提示（3 秒）。
     case notice(SceneNotice)
     /// 4：需要本人去设置处理的事（胶囊按钮）。
@@ -39,7 +37,7 @@ public enum SceneChromeState: Sendable, Equatable {
         switch self {
         case .locked: false
         case .pendingEntitlement(let drawsLastScene): drawsLastScene
-        case .pendingStart, .notice, .setup, .trialEndingSoon, .firstRun, .subtitle, .empty: true
+        case .notice, .setup, .trialEndingSoon, .firstRun, .subtitle, .empty: true
         }
     }
 
@@ -48,7 +46,7 @@ public enum SceneChromeState: Sendable, Equatable {
     public var admitsInteraction: Bool {
         switch self {
         case .pendingEntitlement, .locked: false
-        case .pendingStart, .notice, .setup, .trialEndingSoon, .firstRun, .subtitle, .empty: true
+        case .notice, .setup, .trialEndingSoon, .firstRun, .subtitle, .empty: true
         }
     }
 }

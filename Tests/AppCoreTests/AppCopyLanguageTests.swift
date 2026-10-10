@@ -77,10 +77,6 @@ struct AppCopyLanguageTests {
         #expect(AgeLineSpeech.spoken("比实际 −3 岁 (35–39)", language: .en) == "Your age minus 3 years, range 35 to 39", "按结构读，不按显示的语言")
         #expect(AgeLineSpeech.spoken("Your age −3 yrs (35–39)", language: .zhHans) == "比实际负3岁，区间35到39岁")
         #expect(AgeLineSpeech.spoken("something else", language: .en) == "something else")
-        #expect(AgeLineSpeech.announcement(ageLine: "Your age −3 yrs (35–39)", hidden: false, language: .en)
-            == "Age line: Your age minus 3 years, range 35 to 39")
-        #expect(AgeLineSpeech.announcement(ageLine: "", hidden: false, language: .en) == "No age line yet")
-        #expect(AgeLineSpeech.announcement(ageLine: "x", hidden: true, language: .en) == "The age line is hidden in Settings")
     }
 
     @Test("走动通知与会话条：英文「Time for a walk / Walk 5 min」「Reading / Walk break / Exercising」")

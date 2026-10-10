@@ -75,6 +75,30 @@ public enum HomeLayout {
         Entry.allCases.filter { $0 != .bodyAge || !bodyAgeOptOut }
     }
 
+    /// 点开这一条进的是不是首跑页（A11；批评 C7）：只在首跑（还没有已结算的快照）且这一页自己的读数还在等时。坡度首跑时一定在等
+    ///（`SlopeReadout.Wait.firstData`）；天气看画的那张未结算快照——今晨有主睡眠时照样有预报（T36），有预报就开天气页；身体年龄有早期
+    /// 估计或正式值（回填完、第一次结算前就会重算周更）就开身体年龄页；今天的路首跑时照样有步数，从不换。详情页因此与首页条目同源。
+    public static func opensFirstRunPage(
+        _ entry: Entry, firstRun: Bool, slope: SlopeReadout.State, weather: WeatherReadout.State, bodyAge: BodyAgeFigures.State?
+    ) -> Bool {
+        guard firstRun else { return false }
+        switch entry {
+        case .slope:
+            if case .reading = slope { return false }
+            return true
+        case .weather:
+            if case .forecast = weather { return false }
+            return true
+        case .bodyAge:
+            switch bodyAge {
+            case .released?, .early?: return false
+            case .calibrating?, nil: return true
+            }
+        case .road:
+            return false
+        }
+    }
+
     public static func layout(access: Access, stage: SessionStage, bodyAgeOptOut: Bool, hidesAgeLine: Bool) -> Layout {
         let inSession = stage != .idle
         switch access {

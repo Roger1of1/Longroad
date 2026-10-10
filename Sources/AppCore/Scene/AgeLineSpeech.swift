@@ -3,6 +3,8 @@ import Foundation
 import VitalsCore
 
 /// 年龄行的读屏读法（规格 10.2「点一下小人」；阶段 3 收尾的无障碍补丁；阶段 5 copy-en 起两种语言）。纯函数。
+/// Field Notebook 起 app 屏没有点小人出的年龄行了（A4，例外 E2：身体年龄在首页的读数条目里），「显示年龄」动作的公告随之删掉；
+/// 组件上点小人出的年龄行照旧（它的字由快照渲染好）。
 ///
 /// 屏上的年龄行是 app 进程按语言渲染好的一行（`AgeLine.text(_:)`：「比实际 −3 岁 (35–39)」/「Your age −3 yrs (35–39)」或
 ///「校准中」/「Calibrating」，负号 U+2212、区间 en dash）。读屏逐字读这些符号不可靠（U+2212 与 en dash 常被跳过或读成「横线」），
@@ -28,22 +30,12 @@ public enum AgeLineSpeech {
         }
     }
 
-    /// 小人的「显示年龄」无障碍动作触发后的公告：有年龄行就读出它；设置里隐藏了、或还没有年龄行（结算前）如实说。
-    public static func announcement(ageLine: String, hidden: Bool, language: CopyLanguage) -> String {
-        if hidden { return Words.hidden.text(language) }
-        if ageLine.isEmpty { return Words.none.text(language) }
-        return Words.announcement.text(language, ["line": spoken(ageLine, language: language)])
-    }
-
     /// 全部句子（目录测试核对两种语言齐全、占位符配对）。
     public static let catalog: [CopyEntry] = [
         CopyEntry("ageLineSpeech.estimate", Words.estimate),
         CopyEntry("ageLineSpeech.minus", Words.minus),
         CopyEntry("ageLineSpeech.plus", Words.plus),
         CopyEntry("ageLineSpeech.zero", Words.zero),
-        CopyEntry("ageLineSpeech.hidden", Words.hidden),
-        CopyEntry("ageLineSpeech.none", Words.none),
-        CopyEntry("ageLineSpeech.announcement", Words.announcement),
     ]
 
     // MARK: - 内部
@@ -55,9 +47,6 @@ public enum AgeLineSpeech {
         static let minus = LocalizedCopy(en: "minus {n}", zhHans: "负{n}")
         static let plus = LocalizedCopy(en: "plus {n}", zhHans: "正{n}")
         static let zero = LocalizedCopy(en: "plus or minus 0", zhHans: "正负0")
-        static let hidden = LocalizedCopy(en: "The age line is hidden in Settings", zhHans: "年龄行已在设置里隐藏")
-        static let none = LocalizedCopy(en: "No age line yet", zhHans: "还没有年龄行")
-        static let announcement = LocalizedCopy(en: "Age line: {line}", zhHans: "年龄行：{line}")
     }
 
     private static func signedDeltaSpoken(_ delta: Int, language: CopyLanguage) -> String {
