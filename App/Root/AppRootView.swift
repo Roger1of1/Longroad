@@ -100,6 +100,7 @@ struct AppRootView: View {
             SceneScreen()
                 .overlay(alignment: .top) {
                     NotificationLandingCard(landing: DebugLaunchScreen.sampleLanding, onFeedback: { _ in }, onDismiss: {})
+                        .padding(.horizontal, 14)
                 }
         case .segmentRating:
             SceneScreen()

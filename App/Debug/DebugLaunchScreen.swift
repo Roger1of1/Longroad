@@ -12,7 +12,8 @@ import SwiftUI
 /// 另可直达叠层与弹层本身（`paywall`、`locked`、`landing`、`segmentRating`）、设置的子页（`hardwareChanges`、`alertLayers`、
 /// `diagnostics`、`purchase`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、方法页的实验一节（`experiment`）与「我的感觉」
 ///（`checkIn`：场景屏启动后直接弹出，审计与巡览用）。另有 `-DVStep`（引导从某一步开始）、`-DVWhoopConnect oneTap`（预览将来的一键登录
-/// 画法，R-P6-7）、`-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）、`-DVEndSheetLarge`（见 `forcesLargeEndSheet`）。
+/// 画法，R-P6-7）、`-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）、`-DVEndSheetLarge`（见 `forcesLargeEndSheet`）、
+/// `-DVLanding acute`（落点卡片换成负荷提醒，见 `sampleLanding`）。
 /// `-DVUITest` 见 `UITestScenario`。
 enum DebugLaunchScreen: String {
     case onboarding
@@ -91,8 +92,38 @@ enum DebugLaunchScreen: String {
         }
     }
 
-    /// `-DVScreen landing` 的样例落点（占位字，不是通知文案）。
-    static let sampleLanding = NotificationLanding(
-        notificationID: AppCoreConstants.Notification.weeklyIDPrefix + "1", kind: .weekly, title: "Weekly summary", body: "Sample landing"
-    )
+    /// `-DVScreen landing` 的样例落点（截图巡览与审计对照样稿 p7 / p8 用）：缺省是周报（步行心率走高、本周的一件事），
+    /// 加 `-DVLanding acute` 是 Apple 夜的负荷提醒（连续 3 晚、常见日常原因）。标题与正文按此刻的 app 语言经 `NotificationCopy.render`
+    /// 渲染——与真落点同一个渲染，事实是示例数据；id 让卡片推得出日子（周报第 351 周 = 2026-10-04 星期日，Apple 夜 2026-10-08）。
+    static var sampleLanding: NotificationLanding {
+        let language = AppLanguage.current
+        if landingSample == "acute" {
+            let facts = NotificationFacts(
+                layer: .acute, featureKey: "sleepRHR", worsening: true, consecutiveNights: 3, windowWeeks: nil, cause: .commonExternal,
+                action: nil
+            )
+            let copy = NotificationCopy.render(facts, language: language)
+            return NotificationLanding(
+                notificationID: AppCoreConstants.Notification.acuteIDPrefix + "aw-2026-10-08", kind: .acuteInitial,
+                title: copy.title, body: copy.body
+            )
+        }
+        let facts = NotificationFacts(
+            layer: .longTerm, featureKey: "walkingHeartRate", worsening: true, consecutiveNights: nil, windowWeeks: 8, cause: nil,
+            action: nil, actionID: "W", actionVariant: 0
+        )
+        let copy = NotificationCopy.render(facts, language: language)
+        return NotificationLanding(
+            notificationID: AppCoreConstants.Notification.weeklyIDPrefix + "351", kind: .weekly, title: copy.title, body: copy.body
+        )
+    }
+
+    /// `-DVLanding acute`：样例落点换成负荷提醒（见 `sampleLanding`）。Release 恒为 nil。
+    private static var landingSample: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "DVLanding")
+        #else
+        nil
+        #endif
+    }
 }

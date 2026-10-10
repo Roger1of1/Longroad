@@ -1041,6 +1041,57 @@
         }
       }
     },
+    "landing.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close without answering"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关掉，不回答"
+          }
+        }
+      }
+    },
+    "landing.kind.acute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strain alert"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "负荷提醒"
+          }
+        }
+      }
+    },
+    "landing.kind.weekly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly summary"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周小结"
+          }
+        }
+      }
+    },
     "landing.notRelevant" : {
       "comment" : "Feedback button on the card shown after opening a notification; same word as the notification action.",
       "extractionState" : "manual",
@@ -1059,20 +1110,53 @@
         }
       }
     },
-    "landing.question" : {
-      "comment" : "On the card shown after opening a weekly or strain notification, above the two feedback buttons.",
+    "landing.noted.notRelevant" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Was this useful?"
+            "value" : "Thanks. Noted as not relevant."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这条有用吗？"
+            "value" : "谢谢，记为无关。"
+          }
+        }
+      }
+    },
+    "landing.noted.useful" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thanks. Noted as useful."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "谢谢，记为有用。"
+          }
+        }
+      }
+    },
+    "landing.stamp.night %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "night of %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 那一夜"
           }
         }
       }
