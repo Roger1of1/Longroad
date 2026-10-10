@@ -33,7 +33,8 @@
   - 第 1b 步·字串（D-UI-10 第 18 条）：完成，Linux 全量过（只剩已知的指纹一类）。目录英文 123 个键一次改成 sentence case（中文不动，句中提到的按钮照新标签写），
     Swift 侧同改 `WidgetCopy` 的 Start / End focus、通知动作「Not relevant」、方法页两句与调试入口；例外：App Intents 的句子键与 Siri 短语、InfoPlist、
     组件名、StoreKit 商品名、Apple / WHOOP 的功能名、隐私政策（与网页逐字相同，仍写 Delete All Data / How I Feel，待 owner 两边一起改）。新前缀 `home.` `detail.`
-    （数字只经占位符、只有 `detail.source.*` 可以点名 WHOOP）：`tools/strings.py`、`StringCatalogFile`、新守门 `ReadoutCatalogTests`，`toolListsMatchGuards` 核对两边的前缀表。
+    （数字只经占位符、只有 `detail.source.*` 可以点名 WHOOP）：`tools/strings.py`、`StringCatalogFile`、新守门 `ReadoutCatalogTests`，`toolListsMatchGuards` 核对两边的前缀表；
+    「数字」两边同一口径 Unicode Nd（Python `isdecimal` = `CharacterSet.decimalDigits`，下标的「VO₂」放行、全角数字照报）。
   - 第 1b 步（令牌与通用组件，车道 1b-design）：完成，待 Mac 编（零警告、预览）。颜色令牌一处来源 `tools/notebook-icons/tokens.json` → 34 个浅深 colorset 与
     `AccentColor`（钢笔蓝；样稿没有的深色值按第 20 条推出、写在令牌的 `why`）；`Shared/Notebook/` 加 `NotebookColor`、字样 `NotebookTextStyle`、
     `NotebookMetrics`、五个评分小人条 `RatingFigureStrip`（app 与 Live Activity 共用，评分模型不动）；`App/Notebook/` 12 个组件文件（纸与页边栏、

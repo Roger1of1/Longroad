@@ -180,9 +180,11 @@ def entry_problems(key: str, entry: dict) -> list[str]:
             problems.append(f"{key}: {language} 有感叹号")
         if has_emoji(value):
             problems.append(f"{key}: {language} 有 emoji")
-        if semantic and key.startswith(NO_DIGIT_PREFIXES) and any(char.isdigit() for char in strip_specifiers(value)):
+        # 数字 = 十进制数字（Unicode Nd，`str.isdecimal`），与 Swift 端 `CharacterSet.decimalDigits` 同一口径；`isdigit` 还收下标「₂」这类 No，
+        # 会拦下「VO₂ max」而 Swift 的测试放行（两边就不一致了）。
+        if semantic and key.startswith(NO_DIGIT_PREFIXES) and any(char.isdecimal() for char in strip_specifiers(value)):
             problems.append(f"{key}: {language} 在无数字区域里有数字")
-        if semantic and key.startswith(PLACEHOLDER_DIGIT_PREFIXES) and any(char.isdigit() for char in strip_specifiers(value)):
+        if semantic and key.startswith(PLACEHOLDER_DIGIT_PREFIXES) and any(char.isdecimal() for char in strip_specifiers(value)):
             problems.append(f"{key}: {language} 的数字要经占位符进来（常数取引擎常量，不写死）")
         if semantic and key.startswith(READOUT_PREFIXES):
             if "whoop" in value.lower() and not key.startswith(READOUT_SOURCE_PREFIX):
@@ -341,6 +343,9 @@ def selftest() -> int:
     expect(entry_problems("home.entry.road %lld", entry("%lld%% of today's road", "今天的路走了 %lld%%")) == [],
            "home. 的占位符与 %% 被当成数字")
     expect(entry_problems("paywall.terms.days", entry("Free for 14 days", "免费 14 天")) != [], "paywall. 写死的数字没报")
+    expect(entry_problems("detail.bodyAge.cardio.unit", entry("VO₂ max", "VO₂ max")) == [],
+           "下标「₂」（U+2082，Unicode No）被当成数字（与 CharacterSet.decimalDigits 不一致）")
+    expect(entry_problems("home.entry.streak", entry("Streak", "连续 ３ 晚")) != [], "全角数字（Nd）没报")
     expect(entry_problems("home.source", entry("Data by WHOOP", "数据来自 WHOOP")) != [], "home. 点名 WHOOP 没报（来源中立）")
     expect(entry_problems("detail.slope.note", entry("From your WHOOP nights", "来自 WHOOP 的夜")) != [], "detail. 来源行之外点名 WHOOP 没报")
     expect(entry_problems("detail.source.whoop", entry("Data by WHOOP", "数据来自 WHOOP")) == [], "detail.source.* 点名 WHOOP 被报")
