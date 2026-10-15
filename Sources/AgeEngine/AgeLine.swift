@@ -47,29 +47,6 @@ public enum AgeLine: Sendable, Equatable {
         }
     }
 
-    /// 从显示出来的文字（任一语言的 `text(_:)`）解析回来；认不出为 nil。读屏用（`AgeLineSpeech`）：app 屏与组件只拿到快照里渲染好的字。
-    public init?(displayed: String) {
-        for language in CopyLanguage.allCases {
-            if displayed == AgeLineText.calibrating.text(language) {
-                self = .calibrating
-                return
-            }
-        }
-        for language in CopyLanguage.allCases {
-            let template = AgeLineText.estimate.text(language)
-            let parts = template.components(separatedBy: "{delta}")
-            guard parts.count == 2 else { continue }
-            let rangeParts = parts[1].components(separatedBy: "{range}")
-            guard rangeParts.count == 2 else { continue }
-            // 模板形如「前缀{delta}中缀({range})」：中缀以 "(" 结尾，区间后面是 ")"。
-            guard let parsed = Self.parse(displayed, prefix: parts[0], unit: rangeParts[0]),
-                  parsed.text(language) == displayed else { continue }
-            self = parsed
-            return
-        }
-        return nil
-    }
-
     /// 存储形 → 这一语言下的显示；存储形解析不了（将来的格式、空串）原样返回。
     public static func display(storedText: String, language: CopyLanguage) -> String {
         AgeLine(storedText: storedText)?.text(language) ?? storedText
