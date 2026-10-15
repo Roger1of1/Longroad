@@ -71,32 +71,8 @@ struct NotebookPaper: View {
     }
 }
 
-/// 方格：每格顶边与左边各一条 1 pt 的线（CSS 两道 `linear-gradient(var(--grid) 1px, transparent 1px)` 的样子）。
-///
-/// 本目录的形状都把 `path(in:)` 标成 `nonisolated`（`Shape` 的这条要求本身是 nonisolated 的，视图类型却是主线程隔离的），
-/// 里面只读本身的 `let` 与不隔离的常量（`NotebookMetrics`、文件级的 `let`），不读形状类型上的静态量。
-struct GridLines: Shape {
-    let spacing: CGFloat
-    let offset: CGFloat
-
-    nonisolated func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard spacing > 0 else { return path }
-        var y: CGFloat = rect.minY + offset.truncatingRemainder(dividingBy: spacing)
-        while y < rect.maxY {
-            path.addRect(CGRect(x: rect.minX, y: y, width: rect.width, height: NotebookMetrics.hairline))
-            y += spacing
-        }
-        var x: CGFloat = rect.minX
-        while x < rect.maxX {
-            path.addRect(CGRect(x: x, y: rect.minY, width: NotebookMetrics.hairline, height: rect.height))
-            x += spacing
-        }
-        return path
-    }
-}
-
-/// 横格：从 `firstLine` 起每隔 `spacing` 一条 1 pt 的横线。
+/// 横格：从 `firstLine` 起每隔 `spacing` 一条 1 pt 的横线（只有 app 的索引卡用）。方格与双页边线 `GridLines`、`MarginRule` 与 Live Activity
+/// 共用，在 `Shared/Notebook/NotebookPaperShapes.swift`；`path(in:)` 的隔离照那里的说明写。
 struct RuledLines: Shape {
     let spacing: CGFloat
     let firstLine: CGFloat
@@ -109,18 +85,6 @@ struct RuledLines: Shape {
             path.addRect(CGRect(x: rect.minX, y: y, width: rect.width, height: NotebookMetrics.hairline))
             y += spacing
         }
-        return path
-    }
-}
-
-/// 杏色双页边线：离左边 59 pt、两条 1 pt、外沿相距 4 pt，上下贯通（样稿 `.screen::before`）。
-struct MarginRule: Shape {
-    nonisolated func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let left: CGFloat = rect.minX + NotebookMetrics.marginRuleX
-        let right: CGFloat = left + NotebookMetrics.marginRuleWidth - NotebookMetrics.hairline
-        path.addRect(CGRect(x: left, y: rect.minY, width: NotebookMetrics.hairline, height: rect.height))
-        path.addRect(CGRect(x: right, y: rect.minY, width: NotebookMetrics.hairline, height: rect.height))
         return path
     }
 }

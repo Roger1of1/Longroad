@@ -30,56 +30,16 @@ enum FocusActivityMetrics {
 /// Live Activity 锁屏那一条的纸（D-UI-9；样稿 `.la`）：15 pt 淡印方格与杏色双页边线。底色由 `activityBackgroundTint` 给
 ///（`FocusLiveActivity`，纸色令牌），这里只画印上去的纹样。纹样是装饰，读屏不读。
 ///
-/// app 的纸（`App/Notebook/NotebookPaper.swift`）只编进 app，这里照它的写法给 widget 另画两种形状；页边栏比页面宽，线的位置不同。
+/// 两种形状与 app 的纸同一份（`Shared/Notebook/NotebookPaperShapes.swift` 的 `GridLines`、`MarginRule`）；这一条的页边栏比页面宽 4，
+/// 线在 61（`FocusActivityMetrics.marginRuleX`）。
 struct FocusActivityPaper: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
-            FocusActivityGrid(spacing: NotebookMetrics.gridSpacing, line: NotebookMetrics.hairline)
+            GridLines(spacing: NotebookMetrics.gridSpacing, offset: 0)
                 .fill(NotebookColor.grid.color)
-            FocusActivityMarginRule(
-                x: FocusActivityMetrics.marginRuleX, width: NotebookMetrics.marginRuleWidth, line: NotebookMetrics.hairline
-            )
-            .fill(NotebookColor.margin.color)
+            MarginRule(x: FocusActivityMetrics.marginRuleX)
+                .fill(NotebookColor.margin.color)
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// 方格：每格顶边与左边各一条细线（样稿 `--gridbg` 的两道 `linear-gradient`）。
-/// `path(in:)` 是 `Shape` 的不隔离要求（视图类型却是主线程隔离的），里面只读本身的 `let`。
-struct FocusActivityGrid: Shape {
-    let spacing: CGFloat
-    let line: CGFloat
-
-    nonisolated func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard spacing > 0 else { return path }
-        var y: CGFloat = rect.minY
-        while y < rect.maxY {
-            path.addRect(CGRect(x: rect.minX, y: y, width: rect.width, height: line))
-            y += spacing
-        }
-        var x: CGFloat = rect.minX
-        while x < rect.maxX {
-            path.addRect(CGRect(x: x, y: rect.minY, width: line, height: rect.height))
-            x += spacing
-        }
-        return path
-    }
-}
-
-/// 杏色双页边线：离左边 `x`、两条细线、外沿相距 `width`，上下贯通（样稿 `.la::before`）。
-struct FocusActivityMarginRule: Shape {
-    let x: CGFloat
-    let width: CGFloat
-    let line: CGFloat
-
-    nonisolated func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let left: CGFloat = rect.minX + x
-        let right: CGFloat = left + width - line
-        path.addRect(CGRect(x: left, y: rect.minY, width: line, height: rect.height))
-        path.addRect(CGRect(x: right, y: rect.minY, width: line, height: rect.height))
-        return path
     }
 }
