@@ -25,7 +25,7 @@ struct FocusActivityPresentationTests {
         )
     }
 
-    @Test("读段：坐在石头上读书，整段计时；标签「在读书」、那一句「把这一页读满」、进度条读「Reading progress」")
+    @Test("读段：坐在石头上读书，整段计时；标签「在读书」、那一句「读到这一页写满」、进度条读「Reading progress」")
     func readingSegment() throws {
         let presentation = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: false)
         #expect(presentation.posture == .reading && presentation.pose == .reading)

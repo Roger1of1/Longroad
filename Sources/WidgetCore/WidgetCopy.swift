@@ -35,10 +35,11 @@ public enum WidgetCopy {
     public static let focusing = LocalizedCopy(en: "Focusing", zhHans: "专注中")
 
     /// 标签下面那一句：此刻该做什么（样稿 focus-and-feeling p9、p10；`FocusActivityPresentation.say`，例外 E8）。
-    /// 计时只用形状、不出数字（A2），这几句也不带数字。
-    public static let readingSay = LocalizedCopy(en: "Read till the page is full", zhHans: "把这一页读满")
-    public static let walkSay = LocalizedCopy(en: "Stand up and walk", zhHans: "站起来走一走")
-    public static let exerciseSay = LocalizedCopy(en: "Ends on its own when you stop", zhHans: "停下来就自动结束")
+    /// 计时只用形状、不出数字（A2），这几句也不带数字。两种语言都与 app 首页会话条目的那一句同字（目录的 `focus.reading.title`、
+    /// `focus.walk.title`、`focus.exercise.title`；组件不链接目录，由 `WidgetCopyTests` 逐字钉住）。
+    public static let readingSay = LocalizedCopy(en: "Read till the page is full", zhHans: "读到这一页写满")
+    public static let walkSay = LocalizedCopy(en: "Stand up and walk", zhHans: "起身走走")
+    public static let exerciseSay = LocalizedCopy(en: "Ends on its own when you stop", zhHans: "你停下它就自己结束")
 
     /// 五个评分小人那一组的问题（A3）：读屏读它；收尾时成本句还没到、又在等自评，标签下那一句也是它。
     /// 与 app 的结束弹层（`focus.endSheet.question`）、走动段的分段自评（`focus.segmentRating.prompt`）同一句。

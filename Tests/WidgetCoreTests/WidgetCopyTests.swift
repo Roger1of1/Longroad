@@ -133,6 +133,30 @@ struct WidgetCopyTests {
         let presentation = FocusActivityPresentation(content: reading, isStale: false)
         #expect(presentation.label(language: .en) == "Reading" && presentation.label(language: .zhHans) == "在读书")
         #expect(presentation.say(language: .en) == "Read till the page is full")
-        #expect(presentation.say(language: .zhHans) == "把这一页读满")
+        #expect(presentation.say(language: .zhHans) == "读到这一页写满")
+    }
+
+    @Test("Live Activity 那一句与自评两问和 app 同字：目录的 focus.reading / walk / exercise.title、结束弹层与分段自评的问题，两种语言逐字相同")
+    func saySentencesMatchTheAppCatalog() throws {
+        // 组件不链接字串目录（WidgetCore 的字是 LocalizedCopy），这里直接读仓库里的目录核对（本文件在 Tests/WidgetCoreTests/ 下）。
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("Shared/Localizable.xcstrings"))
+        let catalog = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let strings = try #require(catalog["strings"] as? [String: Any])
+        func value(_ key: String, _ language: String) -> String? {
+            let entry = strings[key] as? [String: Any]
+            let localizations = entry?["localizations"] as? [String: Any]
+            let unit = (localizations?[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+            return unit?["value"] as? String
+        }
+        let pairs: [(key: String, copy: LocalizedCopy)] = [
+            ("focus.reading.title", WidgetCopy.readingSay), ("focus.walk.title", WidgetCopy.walkSay),
+            ("focus.exercise.title", WidgetCopy.exerciseSay), ("focus.endSheet.question", WidgetCopy.rateSession),
+            ("focus.segmentRating.prompt", WidgetCopy.rateSegment),
+        ]
+        for pair in pairs {
+            #expect(value(pair.key, "en") == pair.copy.text(.en), "\(pair.key)")
+            #expect(value(pair.key, "zh-Hans") == pair.copy.text(.zhHans), "\(pair.key)")
+        }
     }
 }
