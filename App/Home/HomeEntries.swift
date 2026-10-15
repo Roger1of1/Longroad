@@ -318,7 +318,8 @@ private struct BodyAgeVeil: View {
     }
 }
 
-/// 显出的量值行：点（岁；不知道生日时写 Δ）、区间刻度（参照 = 实际年龄）、区间（早期估计说「early estimate」）。
+/// 显出的量值行：点（岁；不知道生日时写 Δ）、区间刻度（参照 = 实际年龄）、区间（早期估计说「early estimate」）。年龄数字
+/// `privacySensitive`（与灰盒的年龄行、组件的年龄行同一口径，规格 10.2）。
 private struct BodyAgeMeasure: View {
     let figures: BodyAgeFigures
     let isEarly: Bool
@@ -331,6 +332,7 @@ private struct BodyAgeMeasure: View {
                 PendingMicroMark()
             }
         }
+        .privacySensitive()
     }
 
     private var point: Double {

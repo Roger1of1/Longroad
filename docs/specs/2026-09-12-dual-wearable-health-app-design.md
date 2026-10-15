@@ -950,7 +950,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 
 - 组件里人物**不做肢体动画**，只变位置与换姿态快照；组件里唯一能秒级连续动的是系统计时进度（专注倒计时、走动段的位移），两者都是 `ProgressView(timerInterval:)`。自定义样式的 `ProgressView(timerInterval:)` 在组件里是否真的连续动，第 18 节实测；不动则退回系统样式。
 - 着色模式（iOS 18+ accented）与锁屏单色：坡度靠形状、天气靠符号、精神头靠姿态，**不靠颜色**读出任何信息；小人用 `.widgetAccentable()` 与坡分离。
-- `.privacySensitive()`：组件的年龄行与字幕行；app 首页的今天一行（字幕行）。
+- `.privacySensitive()`：组件的年龄行与字幕行；app 首页的今天一行（字幕行）、身体年龄条目显出时的量值行与身体年龄详情页的读数与事实行。
 - 权益锁定（2026-10-07，阶段 6 Task 11，R-P5-B6）：各家族画线稿 + 锁定句「Unlock in Longroad / 在 Longroad 里解锁」（主屏与锁屏矩形、圆形句前带一把锁，锁屏一行只有字），没有专注按钮、不能点小人，点哪里都进 app 落锁定叠层；组件与 Live Activity 的语言与 app 同一规则（`WidgetLocale`）。
 - 原中号组件分解项到各指标的深链删除；深挖数据的入口在 app 详情页的「数据来源」一节（Open WHOOP / Open Health，只戴 Apple Watch 时没有 WHOOP 那一行），跳 WHOOP / 健康 app。表盘复杂功能：v1.1（第 17 节）。
 

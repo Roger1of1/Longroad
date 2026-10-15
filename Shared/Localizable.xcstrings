@@ -13091,19 +13091,19 @@
       }
     },
     "settings.whoop.disconnect.message" : {
-      "comment" : "断开 WHOOP 的确认说明（兑现隐私政策两句）",
+      "comment" : "断开 WHOOP 的确认说明（兑现隐私政策两句；功能名按 app 里的「Check-in / 打卡」）",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disconnecting removes your WHOOP sign-in and credentials from this iPhone. You can keep the WHOOP history stored here, or delete it too. Your focus sessions, experiment records and How I feel entries stay either way."
+            "value" : "Disconnecting removes your WHOOP sign-in and credentials from this iPhone. You can keep the WHOOP history stored here, or delete it too. Your focus sessions, experiment records and check-ins stay either way."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "断开会删除这台 iPhone 上的 WHOOP 登录与凭据。存在这里的 WHOOP 历史可以保留，也可以一起删除。两种方式都保留专注会话、实验记录与「我的感觉」里记下的。"
+            "value" : "断开会删除这台 iPhone 上的 WHOOP 登录与凭据。存在这里的 WHOOP 历史可以保留，也可以一起删除。两种方式都保留专注会话、实验记录与打卡。"
           }
         }
       }

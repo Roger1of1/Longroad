@@ -98,8 +98,11 @@ private struct BodyAgeHeadBlock: View {
     @ViewBuilder
     private func figuresBlock(_ figures: BodyAgeFigures, isEarly: Bool) -> some View {
         if revealed {
+            // 年龄数字 `privacySensitive`（规格 10.2，与首页的身体年龄量值行同一口径）。
             DetailFigure(value: hero(figures), caption: Text(isEarly ? earlyCaption : caption), confidence: earlyMarks(isEarly))
+                .privacySensitive()
             DetailFacts(facts: facts(figures))
+                .privacySensitive()
         } else {
             VeilBox(onShow: onShow)
         }
