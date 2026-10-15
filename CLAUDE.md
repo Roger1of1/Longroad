@@ -9,7 +9,7 @@
 
 ## Read first when resuming
 
-1. **New research handoff:** [State and Energy Algorithms](docs/plans/2026-10-14-state-energy-research-handoff.md). Roger requested scientific and industry research, comfortable presentation, and composable scenes. Read this before changing related algorithms or scene semantics. The branch contains research and a standalone prototype; production behavior is unchanged.
+1. **New research handoff:** [State and Energy Algorithms](docs/plans/2026-10-14-state-energy-research-handoff.md). Roger requested scientific and industry research, comfortable presentation, and composable scenes. For release planning, start with its [prelaunch priorities and acceptance criteria](docs/plans/2026-10-14-state-energy-research-handoff.md#prelaunch-priorities-and-acceptance-criteria) (LP1-LP6). Read this before changing related algorithms or scene semantics. The branch contains research and a standalone prototype; production behavior is unchanged.
 2. **[docs/progress.md](docs/progress.md):** current state, task results, active owner decisions, blockers, and next steps. Do not redo work marked in progress.
 3. **[docs/architecture.md](docs/architecture.md):** layers, data flow, determinism, versioning, platform boundaries, and extension guidance.
 4. **[CONTRIBUTING.md](CONTRIBUTING.md):** commits, preregistration, localization, privacy, and validation.

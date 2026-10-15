@@ -9,10 +9,10 @@
 ## New research handoff for Claude (14 October 2026)
 
 - **Read first:** [State and Energy Algorithms](plans/2026-10-14-state-energy-research-handoff.md), on `codex/state-energy-research-2026-10-14`.
-- **Completed:** English scientific foundations, industry comparison, candidate F0-F4 ranking, a prospective validation protocol, and an archived nap-aware prototype with 1,201 passed structural checks across 20 nap scenarios.
+- **Completed:** English scientific foundations, industry comparison, candidate F0-F4 ranking, a prospective validation protocol, and an archived nap-aware prototype with 1,201 passed structural checks across 20 nap scenarios. The handoff now also records prelaunch priorities LP1-LP6 and concrete acceptance criteria at Roger's request.
 - **Pending:** production implementation, real-user future-energy evaluation, ordinal personal calibration, wearable residual comparison, and separate scene-axis mappings. The prototype is not a production change.
 - **Owner intent:** comfortable presentation and coherent combinations of body, slope, spirit, and future sky; state/energy forecasting only, excluding disease prediction.
-- **Next:** use the handoff to plan implementation; establish the latest authorized scope before modifying runtime behavior.
+- **Next:** use the handoff's [prelaunch priorities and acceptance criteria](plans/2026-10-14-state-energy-research-handoff.md#prelaunch-priorities-and-acceptance-criteria): LP1-LP3 first, LP4 next, LP5 integration verification, and LP6 as a bounded calibration trial. Implementation remains pending; use Roger's latest instructions to determine its authorized scope.
 - **Current working rules:** team/GitHub-facing content is English; explanations to Roger are plain Chinese. GitHub publication requires explicit authorization for the action. This research branch publication is authorized; a merge into `main` is not. Older Chinese-writing instructions and standing merge authorization are superseded.
 
 
