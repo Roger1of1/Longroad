@@ -40,11 +40,11 @@
 >
 > HOW IT WORKS
 > • Works with WHOOP, or with Apple Watch alone. If you wear Apple Watch to sleep, Longroad reads your overnight heart rate, heart rate variability, respiratory rate and wrist temperature from Apple Health.
-> • Builds your own baseline. For the first few weeks the figure is drawn as a sketch while Longroad learns what is normal for you, then the slope follows your own range, not a population average.
-> • Shows trends, not scores. The scene has no numbers on it. Tap the figure to see how your fitness-based age compares with your calendar age.
+> • Builds your own baseline. For the first few weeks the figure is drawn as a sketch while Longroad learns what is normal for you, then the slope follows your own range, not a population average. Body age starts as an early estimate and firms up as data comes in.
+> • Shows the numbers behind the picture. The picture itself has no numbers; beside it, each part has a readout that opens into a plain-language page. Your body age stays hidden until you tap to show it.
 >
 > FOCUS SESSIONS
-> • Tap the scene to start a reading or work session with built-in walk breaks; double-tap for exercise.
+> • Tap Start focus to begin a reading or work session with built-in walk breaks. If Longroad sees you're already exercising, it starts an exercise session instead.
 > • A Live Activity and widgets keep the session on your Lock Screen and Home Screen.
 > • An optional personal experiment varies the length of your walk breaks to learn what actually helps you, and reports what it finds on the Methods page.
 >
@@ -73,14 +73,14 @@
 ## 4. 截图
 
 - 必交：6.9 英寸（1320 × 2868，iPhone 17 Pro Max 模拟器），最多 10 张；6.5 英寸可由系统按 6.9 缩放。
-- 素材：阶段 6 T13 的截图巡览（`ScreenshotTourTests`）在模拟器上跑出每一屏 × 中英文 × 深浅色；挑引导第一页、场景（缓坡晴 / 陡坡雨）、专注 Live Activity、组件、方法页、付费墙。
+- 素材：阶段 6 T13 的截图巡览（`ScreenshotTourTests`）在模拟器上跑出每一屏 × 中英文 × 深浅色；挑引导第一页、首页（缓坡晴 / 陡坡雨）、一个详情页、专注 Live Activity、组件、方法页、付费墙（Field Notebook 起巡览的站名是 `home`、`home-steepRain`、`detail-*`）。
 - **owner**：最终美术到位前用占位画面截图会被认为「未完成」——上架截图要等画师的画接进来（D-UI-2、D-UI-3）。
 
 ## 5. 审核备注（App Review Information → Notes，英文）
 
 > Longroad has no account or sign-in. All analysis runs on the device; there is no server.
 >
-> Night data can come from WHOOP or from Apple Watch alone. WHOOP is optional: on the first onboarding step, tap "Use Apple Watch instead" to continue without a WHOOP account. Apple Health access is required for the analysis; on a device without Apple Watch history the app shows its example scenes and then a first-run message ("Your first hillside arrives after tomorrow morning's data").
+> Night data can come from WHOOP or from Apple Watch alone. WHOOP is optional: on the onboarding page "Where your night data comes from", tap "Use Apple Watch at night instead" to continue without a WHOOP account. Apple Health access is required for the analysis; on a device without Apple Watch history the app shows its example scenes and then a first-run message ("Your first hillside arrives after tomorrow morning's data").
 >
 > In-app purchases: a free 14-day trial (non-consumable, $0) and a one-time unlock ($8.99, non-consumable). Before the trial starts, the paywall shows the trial length, what stops when it ends, the one-time price from the App Store, and that no payment information is needed and nothing is charged automatically. Restore purchases is on the paywall, on the locked screen and in Settings.
 >
@@ -88,7 +88,7 @@
 >
 > Longroad is a general wellness app and makes no medical claims.
 
-**owner**：录一段演示视频（真机、有几周数据的账号，走一遍：引导 → 场景 → 点小人看年龄 → 开一次专注 → 设置 → 付费墙），上传成不公开链接填进上面的 `<link>`。
+**owner**：录一段演示视频（真机、有几周数据的账号，走一遍：引导 → 首页 → 点开一条读数的详情页（身体年龄先点「Tap to show」）→ 按「Start focus」开一次专注、结束、自评 → 设置 → 付费墙），上传成不公开链接填进上面的 `<link>`。
 
 ## 6. App 隐私（营养标签）
 

@@ -112,8 +112,23 @@ Ingestion 分 `Settlement`、`Engine`、`Backfill`、`Whoop`、`AppleNight`、`A
 `Associations`、`CheckIn`、`Export`、`Constants`。新文件放进对应的子目录；包根只留入口（版本常量）与跨子目录共用的小类型。
 
 app target 自己只放组合根与系统框架的适配器：`App/AppEnvironment*.swift`（组合根，遵守全部端口）、`App/Adapters/`（HealthKit 授权、
-通知、后台任务、StoreKit、Live Activity…）、`App/Screens`、`App/Onboarding`、`App/Settings` 等视图，以及只在 DEBUG 编进来的 UI 测试工装
-（`App/Debug/`，发布构建由 `tools/check-release-harness.sh` 查）。
+通知、后台任务、StoreKit、Live Activity…）、各区的视图（`App/Home`（首页与四个详情页）、`App/Focus`、`App/Screens`（首页的宿主、打卡、落点卡片）、
+`App/Onboarding`、`App/Paywall`、`App/Settings`、`App/Methods`），以及只在 DEBUG 编进来的 UI 测试工装
+（`App/Debug/`，发布构建由 `tools/check-release-harness.sh` 查）。`App/Chrome/` 只剩 `AccessibilityID.swift`（UI 测试 target 按路径编它）。
+
+**Field Notebook 设计系统**（D-UI-9、D-UI-10，2026-10-10 起；app 外框的唯一一套样式，画面本身归画师与 SceneRendering）：
+
+| 位置 | 内容 | 编进 |
+|---|---|---|
+| `Shared/Notebook/` | 颜色令牌 `NotebookColor`、字体 `NotebookFont`（唯一一处 `Font.custom(_:size:relativeTo:)`）与字样 `NotebookTextStyle`（`.notebookText(_:)`）、版面度量 `NotebookMetrics`、记号 `NotebookMark` / `MarkImage`、五个评分小人 `RatingFigureStrip`、纸上的方格与双页边线（`NotebookPaperShapes`） | app 与 widget（Live Activity 用同一套），只 import SwiftUI |
+| `Shared/Notebook.xcassets`、`Shared/Fonts/` | 记号与颜色的生成物（浅深两版 colorset、`AccentColor` = 钢笔蓝）；四个字族的 TTF 与各自的 OFL 许可，两个 target 的 Info.plist 都注册 | 同上 |
+| `App/Notebook/` | 只有 app 用的组件：纸与页边栏、读数条目、详情页框、置信刻痕、斜线遮罩、铅笔圈、按钮（实心、描边、钢笔链接、锈红）、横线行、索引卡、页脚、胶带、索引页与几个跨屏共用件（试用条款、WHOOP 连接、健康授权、档案事实、选地区…），各带浅深 `#Preview` | app |
+| `tools/notebook-icons/` | 一个笔压模型生成全部记号；`tokens.json` 是颜色的唯一来源；`build.py --check` 逐字节核对生成物（`linux-check` 先跑它） | — |
+
+读数与详情页的数据由 `HomeReadoutsModel`（AppPresentation，`@Observable @MainActor`，读 Insights / Scene / Experiment / HealthAccess / Settings 端口）给，
+判定都在 `Sources/AppPresentation/Readouts/` 的纯函数里（今天的报告、坡度与天气的读数、身体年龄的数与早期估计、校准门清单、回填细线、置信刻痕、
+数据来源行、首页版面……）。这些文件只 import 纯包（例外 E10：Foundation、VitalsCore、Insights、AgeEngine、SceneEngine、FocusSession），
+所以虽然 AppPresentation 整体只在 Mac 上编，它们可以在云端另搭的探测包里编译、跑测试。视图只排版：数字的格式化、字的选择、遮罩与否都来自模型与纯函数。
 
 ## 4. 数据流
 
@@ -174,7 +189,7 @@ WHOOP 凭据只在钥匙串里，永不进备份。
 
 | 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；以及它们的测试 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；以及它们的测试。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
 
@@ -196,8 +211,9 @@ WHOOP 凭据只在钥匙串里，永不进备份。
   （`PrivacyPolicyContent` 与 `docs/privacy-policy.md`）→ 实机清单加一项。
 - **加一个引擎特征或改阈值**：先看规格第 15 节；会触发推送的，先在阶段 7 计划第 6.2 节的格式下预注册、再回放；`FeatureKey` 追加在末尾；
   升 ModelEngine 版本；更新指纹。
-- **加一个屏**：视图模型进 AppPresentation，读写经端口协议，组合根在 `App/AppEnvironment` 里遵守；字串用语义键经 `tools/strings.py add`；
-  给 `AccessibilityID`、巡览站点与审计用例。
+- **加一个屏**：视图模型进 AppPresentation，读写经端口协议，组合根在 `App/AppEnvironment` 里遵守；字串用语义键经 `tools/strings.py add`
+  （英文句首大写）；样子只用 Field Notebook 的令牌、字样与组件（`Shared/Notebook`、`App/Notebook`），不写死颜色与字号；
+  给 `AccessibilityID`、巡览站点与审计用例（深色另审一遍）。
 - **加一个后台任务或通知**：调度只在 app target 的适配器里；AppCore 只出决定。日动作永不推送。
 - **加一个包**：在 `Package.swift` 的依赖旁写明理由；纯逻辑包同时加进 `tools/linux-check/Package.swift.linux`；进不进 widget 的链接集合要在
   `project.yml` 里显式决定。

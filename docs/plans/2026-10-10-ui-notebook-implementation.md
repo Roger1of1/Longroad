@@ -91,7 +91,7 @@
 | 开始 / 结束按钮 | 一个视图；空闲时标识 `scene.startFocusButton`、会话中 `focus.endButton`；键 `focus.start`「Start focus」与 `focus.end`「End focus」；删 `scene.action.*` |
 | 四条读数 | 标识 `scene.entry.{slope,weather,bodyAge,road}`，身体年龄显出 `scene.bodyAgeReveal` |
 | 详情页 | `detail.sheet`、`detail.close`、`detail.{slope,weather,bodyAge,road}`、`detail.calibrationGate.<key>` |
-| 引导页码 | 键 `onboarding.page %lld`「page %lld」，标识仍 `onboarding.progressDots` |
+| 引导页码 | 键 `onboarding.page %lld`「page %lld」（第 6 步起值是「Page %lld」：英文句首大写定成守门，见 D-UI-10），标识仍 `onboarding.progressDots` |
 | 试用条款 | 一个 `TrialTerms` 组件，带 `paywall.terms` 与 `paywall.price` 标识，付费墙与引导共用 |
 | 端口 | `InsightsPort.latestAgeWeekly()`、`ScenePort.backfillProgress()`、`ScenePort.todayDetail()`、`FocusPort.startFocus()` |
 | 纯函数 | `Sources/AppPresentation/Readouts/`：`TodayReport`、`SlopeReadout`、`WeatherReadout`、`BodyAgeFigures`、`EarlyBodyAgeEstimate`、`CalibrationChecklist`、`BackfillFill`、`ConfidenceTally`、`DataSourceRows`、`MicroMarkDomain`、`SleepWindow`、`WeekIndexDate`、`TodayLineLabel`、`HomeLayout`；`Focus/`：`SessionEndFacts`、`FocusPanelState.nextWalkMinutes`；`Paywall/`：`TrialDates` |

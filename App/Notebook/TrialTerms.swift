@@ -8,7 +8,7 @@ import SwiftUI
 /// 1. 日历：Free trial ··· 14 days ——「Starts when you tap Start free trial.」（天数取 `PaywallOffer.trialDays`）
 /// 2. 暂停：After 14 days ——到期后停什么（来源中立：每晚的数据同步……，R-P6-36）、数据留在本机、可导出可删除
 /// 3. 价签：Unlock once ··· $8.99 ——一次性购买，不是订阅（价格只来自 App Store 的 `displayPrice`，不写死）
-/// 4. 卡：Payment info ··· none ——现在不用填付款信息，到期不会自动扣费
+/// 4. 卡：Payment info ··· None ——现在不用填付款信息，到期不会自动扣费
 ///
 /// - 四项一项不能少，放在试用按钮**之上**、同一条滚动流里（D-UI-10 第 12 条：试用按钮在条款下面的正文里，不放固定底栏——大字号下底栏会盖住条款）。
 ///   UI 测试钉住「条款在按钮之上、同屏可见」（`PaywallRestoreTests`、`OnboardingFlowTests`）。

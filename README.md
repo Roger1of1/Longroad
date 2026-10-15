@@ -33,6 +33,7 @@ Everything is computed on the phone. There is no server, no account and no third
 |---|---|
 | **One glance** | The home screen and the widget show one hand-drawn scene. The picture itself never shows raw metrics. |
 | **The numbers behind it** | In the app, each part of the scene has a readout (resistance, forecast, body age, today's road) that opens into a detail page explaining what it is based on. |
+| **A field notebook around the picture** | Outside the picture, the app reads like a field notebook: each readout is a dated entry on gridded paper, pen blue marks what you can tap, timers are shapes rather than numbers, and there is a matching dark version. |
 | **Daily readiness** | A personal state model (discounted dynamic linear model, acute change detection with a confirmation layer, long-term trends) learns your own normal from overnight data. |
 | **Body age** | A weekly estimate from slow-moving signals (cardio fitness, sleeping heart rate, sleep regularity, walking speed), shown as a range. |
 | **Mental-energy forecast** | A two-process model of sleep pressure and circadian rhythm, scored against your own check-ins. |
@@ -65,7 +66,7 @@ Everything is computed on the phone. There is no server, no account and no third
 | English copy, purchase and data rights, hardening (phase 5) | Done |
 | Algorithms and data products, Apple-Watch-only support (phase 7) | Done |
 | Gray-box UI: paywall, onboarding, settings, scene, focus, widget, methods (phase 6) | Done |
-| **Final UI in the "Field Notebook" style** | **In progress** |
+| **Final UI in the "Field Notebook" style**: home readouts and detail pages, focus, check-in, paywall, settings, methods, onboarding, Live Activity | **Implemented; waiting for a full build and UI-test round on a Mac** |
 | Hand-drawn artwork and animation | In progress (separate track) |
 | On-device validation checklist and App Store submission | Not started |
 
@@ -105,7 +106,7 @@ xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
 
 - Tests must run with `--no-parallel` (suites that create a SwiftData container are only stable serially).
 - Large-scale tests (Monte Carlo, multi-seed convergence, long series) run a reduced version by default; the full version runs with `DV_SLOW_TESTS=1`.
-- Source guards check the String Catalog (both languages, no dead keys), Dynamic Type rules, the determinism of the computation packages,
+- Source guards check the String Catalog (both languages, no dead keys, sentence-case English), Dynamic Type rules, the determinism of the computation packages,
   the bundled fonts and the generated icon catalog, and that there are no third-party dependencies (the only third-party material is
   four SIL Open Font License fonts, shipped with their license texts).
 - UI tests launch the app in a debug-only harness (temporary store, stubbed data sources, scripted purchases), find elements by accessibility
@@ -131,10 +132,14 @@ The computation packages are deterministic value-type code: they never read the 
 HealthKit, so replaying the same observations always produces bit-identical output. See [docs/architecture.md](docs/architecture.md)
 for layers, data flow, storage, versioning rules and how to extend the app.
 
+The interface uses one design system, "Field Notebook": color tokens, bundled fonts, generated marks and the rating figures live in `Shared/Notebook`
+(shared with the Live Activity), the app's components in `App/Notebook`. The logic behind each readout is a set of pure functions in
+`AppPresentation`, tested like the rest of the packages.
+
 ## Repository layout
 
 ```
-App/            iOS app: composition root, system-framework adapters, views, debug-only UI test harness
+App/            iOS app: composition root, system-framework adapters, views (Field Notebook components in App/Notebook), debug-only UI test harness
 Widget/         WidgetKit widget and Live Activity
 Shared/         Shared by app and widget: Live Activity attributes, App Intents, String Catalog, Field Notebook fonts, marks, color tokens and rating figures
 Sources/        Swift package LongroadKit: 16 libraries and 2 Mac command-line tools

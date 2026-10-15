@@ -49,7 +49,8 @@
   本节、规格 11.8（`UIStringCatalogTests.toolListsMatchGuards` 核对前两处）。
 - **英文一律 sentence case**（D-UI-10 第 18 条）：只有句首与专有名词大写（Longroad、WHOOP、Apple Watch、Apple Health、App Store、iPhone、星期、月份…）；
   句中提到按钮或开关时照它的标签写（「tap Start free trial」）。例外：App Intents 的英文句子键与 Siri 短语、`InfoPlist.xcstrings`、组件库里的组件名
-  照 Apple 的标题式大写。
+  照 Apple 的标题式大写。印戳、小注与铅笔旁注也句首大写（「Connected」「Page 3」）；英文值以小写字母开头的只许跟在数后面的单位（显式清单）、
+  以占位符开头的值与 iPhone——`UIStringCatalogTests.englishValuesStartUppercase` 与 `tools/strings.py check` 同规则，加单位键要两处的清单一起加。
 - **数字**：`scene.` `focus.` `landing.` `widget.` `onboarding.tour.` 除占位符外不许有数字；`home.` `detail.` `paywall.` `locked.` 可以有数字，但一律经占位符
   进来（常数取引擎常量，不写死）。读数区只有 `detail.source.*` 可以点名 WHOOP（来源中立，`ReadoutCatalogTests`）。
 - 目录只经 `tools/strings.py` 改（`add` / `remove` / `format` / `check`）；并行分支合并目录走合并驱动，每个克隆配一次：

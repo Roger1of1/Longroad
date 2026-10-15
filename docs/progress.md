@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> 最后更新：2026-10-10。
+> 最后更新：2026-10-15。
 
 ## 1. 现状
 
@@ -93,6 +93,20 @@
     `onboarding.tourPage.<页>` 认价值说明第 2、3 页、已连 WHOOP 等 Continue；睡眠 RHR 参照值挪进 `Sources/AppPresentation/Settings/`（带测试）；
     付费墙删掉到不了的「Not now」分支；引导往回翻改成当前一页向右滑走、露出底下的上一页（样稿 `turn(to, -1)`）；坡度四档的名字与动词并成一处
     （首页的 `detail.slope.tier.*`，见并入这一步的提交）。
+  - 第 6b 步（收尾，车道 6b）：完成，待 Mac 编（零警告）与 UI 测试。`App/Chrome/` 只剩 `AccessibilityID.swift`（删 `ChromeColors`、`ChromeMetrics`、
+    `FootnoteText`、`SectionCaption`，根视图的启动中 / 启动失败两页换成笔记本的纸与字样）；删没有调用者的 `RatingFaces`、`SceneSymbols.selfRating`（E9）、
+    `AgeLineSpeech` 与 `AgeLine(displayed:)`；纸上的方格与双页边线并成 `Shared/Notebook/NotebookPaperShapes.swift`（app 与 Live Activity 共用）；
+    Live Activity 那一句的中文与 app 会话条目同字（`WidgetCopyTests` 对着目录钉住）；英文句首大写定成守门（还剩的 41 个值改掉，单位显式清单、
+    占位符开头与 iPhone 例外，`UIStringCatalogTests` 与 `tools/strings.py` 同规则）；巡览加结束弹层的深色、审计加结束弹层与删除确认的深色；
+    文档按 map-doc-revisions 同步（规格第 1、3、6.4、10.2、10.5、10.6、10.7、11.8、14 节，D-UI-9 的计时与打卡一句、D-UI-10 第 7、18 条的落地，
+    阶段 6 计划 R-P6-4 / 5 / 9 / 11 / 22 / 24 标作废或修订，元素总表、实机清单第 46、47、49、54 项与新的第 55 项、上架文案、架构、README、交接说明）。
+    Linux 全量只红已知的指纹一类；`strings.py check`、`notebook-icons --check` 过。
+  - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
+    1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
+    2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。
+    3. 方法页 § 10「身体年龄怎么算」按段落写，没有照样稿画系数表。
+    4. 设置的解锁一行不写价格（设置不读 App Store 商品；价格只在付费墙与引导的试用一步）。
+    5. 付费墙用四行的试用条款账本（`TrialTerms`：试用时长、到期停什么、之后的价格、不需要付款信息），不是样稿付费墙的两条事实。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
@@ -156,6 +170,7 @@
 | 2026-10-08 | 第三方 SDK | **不接任何第三方统计、崩溃收集、广告或外部 SDK**：隐私标签一直是「不收集数据」。崩溃与耗电只用系统自带的（Organizer、MetricKit 只存本机）。守门 `ThirdPartyDependencyGuardTests` |
 | 2026-10-08 | 最低系统 | 留 iOS 26，升 Xcode 27 也不改；iOS 27 的功能按系统版本开关 |
 | 2026-10-08 | WHOOP 总开关 | 要一个彻底关掉 WHOOP 的开关以防变卦，排在后面（草案见第 5 节） |
+| 2026-10-09 | UI 实施前 12 问 | 见 D-UI-10（A1…A12）与实施计划第 2、3 节（10 个例外、24 条实施缺省，owner 不在时按已有裁定定，回来可逐条改） |
 
 ## 4. 阻断与风险
 
@@ -170,18 +185,19 @@
 
 ## 5. 下一步
 
-1. **现在**：没有进行中的开发任务。下一件大事是 UI 定稿（下一条）。
+1. **现在**：Field Notebook UI 替换灰盒（第 1 节「进行中」，第 0–6 步做完，待交叉审查与 Mac 一轮）。
 2. **UI 定稿**（UI 会话）：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）与版式；D-UI-8 修订了规格 10.6「无数字原则」的适用范围；D-UI-9 定了 app 外框的 Field Notebook 风格，全屏样稿已出（`docs/specs/ui-mocks/`）。
-   下一步：另开实施会话按交接说明（`docs/plans/2026-10-09-ui-notebook-handoff.md`）把灰盒 UI 整体替换，开工前先问完其中第 3 节的未决问题；「我的感觉」入口位置随定稿；折叠屏（iPhone Duo，内屏约 1.4:1）画布与安全区在画师动笔前定。
+   Field Notebook 的替换第 0–6 步已做完（第 1 节「进行中」），下一步是计划第 7 步：整个替换的交叉审查、推送、owner 的 Mac 一轮（第 6 节命令），
+   全绿后合入 main；「待 owner 定」五条见第 1 节。折叠屏（iPhone Duo，内屏约 1.4:1）画布与安全区在画师动笔前定。
 3. **上架的人工项**（[release/app-store-submission.md](release/app-store-submission.md) 第 8 节）：隐私政策托管并填 `AppCoreConstants.Links.privacyPolicy`、
-   App Store Connect、实机清单第 43–54 项（第 52 项上架前必过）、演示视频、上架截图、出口合规。
+   App Store Connect、实机清单第 43–55 项（第 52 项上架前必过）、演示视频、上架截图、出口合规。
 4. **owner 待定**：
    - 首发版本号：`VERSION` 现在是 3.0.0，文档都按 1.0 写；要上 1.0.0 就在上架前改 `VERSION`（会改设置页 About 显示的版本）。
    - 跨源「偏移不寻常」要不要在设置里提示（现在只在 shifted 时提示）。
    - WHOOP 一键登录：等 WHOOP 答 PKCE 公共客户端还是登录中继（R-P6-7）。
    - WHOOP 总开关的做法（草案：编译期常量，不做远程开关；关掉的那一版首启迁移——夜间来源改 Apple Watch、按条款删 WHOOP 原始记录、
      引导与设置不出 WHOOP、给本人一句说明；做之前再与 owner 过一遍）。
-   - 年龄 `dataNotes` 标来源的形状（随 UI）。
+   - 年龄 `dataNotes` 标来源的形状（随 UI；详情页的「Data by WHOOP」与数据来源行已按 A7 做了，报告里 `dataNotes` 的形状仍未定）。
    - Apple 开发者会员怎么用（TestFlight、Xcode Cloud、技术支持与 App Review 预约）。
    - 远端旧分支：`mac/*` 里已合入的 17 条可删；`mac/br/p7-menstrual-on-212`（被取代）与 `mac/wt/main`（Mac 的 SDD 账本快照）先打 tag 再删或留着。
 5. **Xcode 27 升级**：[release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)（升完全量跑一遍；两段 iOS 27 代码第一次被编译器编到）。
