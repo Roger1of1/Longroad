@@ -56,6 +56,7 @@ private struct OptionalAccessibilityLabel: ViewModifier {
 }
 
 /// 一格：记号、名字、一句小字。`isCurrent`（坡度的示例那一档）时记号与名字是墨色、外面一个铅笔圈，其余记号是最淡的墨、名字是次要墨。
+/// 读屏：铅笔圈那一格的值是「Example」（「Steep, Recover, Example」）；这排格子不能点，不带「已选」。
 struct TourCell: View {
     let mark: NotebookMark
     let markSize: CGSize
@@ -83,7 +84,7 @@ struct TourCell: View {
             .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .leading)
             .pencilCircled(isCurrent)
             .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(isCurrent ? .isSelected : [])
+            .accessibilityValue(isCurrent ? Text("onboarding.tour.example") : Text(verbatim: ""))
     }
 
     @ViewBuilder

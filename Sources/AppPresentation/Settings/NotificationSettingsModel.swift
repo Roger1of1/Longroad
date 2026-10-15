@@ -10,7 +10,8 @@ import VitalsCore
 /// - **Strain Alerts**（负荷提醒）= `!defersAcuteAlertsToWhoop`（`AlertLayerToggles`），只写偏好。来源中立（附录 C）：生效的夜间来源是
 ///   WHOOP 时脚注多一句「WHOOP 自己也会提醒，可以在这里关掉本 app 的」（`mentionsWhoopAlerts`）；只戴 Apple Watch 时不提 WHOOP。
 /// - **Alert Layers**：三层 readiness，只写 `updateNotificationReadiness`。组合根每次现读 App Group（不可观察），所以模型在构造时读一份、
-///   写的时候自己同步更新（`readiness`），开关随之刷新。两层开关互不写对方。
+///   `load()` 时重读一份（设置首页的「N of 3 on」与 Alert layers 页是两份模型，从子页退回时靠这里跟上），写的时候自己同步更新
+///  （`readiness`），开关随之刷新。两层开关互不写对方。
 @Observable @MainActor
 public final class NotificationSettingsModel {
 
@@ -38,8 +39,13 @@ public final class NotificationSettingsModel {
         permission.flatMap { NotificationConsent.settingsAction(for: $0) }
     }
 
-    /// 读系统权限（进页时；从系统设置回来时再读一次）。
+    /// 读系统权限，并重读 readiness（进页、从「Alert layers」子页退回、从系统设置回到前台时）。组合根的 readiness 每次现读、不可观察，
+    /// 「Alert layers」页用的是另一份模型，所以设置首页的「N of 3 on」靠这里跟上。只读不写。
     public func load() async {
+        let current = settings.notificationReadiness
+        if current != readiness {
+            readiness = current
+        }
         permission = await permissionPort.notificationPermission()
     }
 

@@ -143,7 +143,8 @@ private struct TierGlyph: View {
 }
 
 /// 一行步进（样稿 `.ln` + `.stp`）：名字（改过时后面「default 50」）、点线引导、分钟数（Reddit Mono + 小号 min）、印出来的步进器；
-/// 名字与分钟读屏当一句读（「Reading, 40 min」），步进的两个键各有名字（Shorter / Longer），到边界不可点。
+/// 名字与分钟读屏当一句读（「Reading, 40 min」），步进的两个键各有名字（Shorter / Longer），到边界不可点。辅助功能字号下与 `RuledRow`
+/// 一样上下叠：名字与分钟在上、步进器在下，不画点线（不挤扁名字）。
 private struct RhythmStepperRow: View {
     let title: Text
     let minutes: Int
@@ -152,50 +153,87 @@ private struct RhythmStepperRow: View {
     let step: Int
     let onChange: (Int) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .center, spacing: 6) {
-            label
-            DottedLeader()
-                .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
-                .frame(minWidth: 10, maxWidth: .infinity)
-                .frame(height: 1.5)
-                .accessibilityHidden(true)
-            NotebookStepper(
-                canDecrease: minutes > range.lowerBound,
-                canIncrease: minutes < range.upperBound,
-                onDecrease: { onChange(max(minutes - step, range.lowerBound)) },
-                onIncrease: { onChange(min(minutes + step, range.upperBound)) }
-            )
-        }
-        .padding(.vertical, 5)
-        .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, NotebookMetrics.trailingGutter)
-        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-        .overlay(alignment: .bottom) {
-            NotebookRule()
+        line
+            .padding(.vertical, 5)
+            .padding(.leading, NotebookMetrics.textLeading)
+            .padding(.trailing, NotebookMetrics.trailingGutter)
+            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+            .overlay(alignment: .bottom) {
+                NotebookRule()
+            }
+    }
+
+    /// 一行的内容：常规字号名字 · 点线 · 步进器；辅助功能字号上下叠、不画点线。
+    @ViewBuilder
+    private var line: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                label
+                stepper
+            }
+            .padding(.vertical, 5)
+        } else {
+            HStack(alignment: .center, spacing: 6) {
+                label
+                DottedLeader()
+                    .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
+                    .frame(minWidth: 10, maxWidth: .infinity)
+                    .frame(height: 1.5)
+                    .accessibilityHidden(true)
+                stepper
+            }
         }
     }
 
+    private var stepper: NotebookStepper {
+        NotebookStepper(
+            canDecrease: minutes > range.lowerBound,
+            canIncrease: minutes < range.upperBound,
+            onDecrease: { onChange(max(minutes - step, range.lowerBound)) },
+            onIncrease: { onChange(min(minutes + step, range.upperBound)) }
+        )
+    }
+
+    /// 名字、「default 50」、分钟：常规字号一行；辅助功能字号各占一行（不把名字挤扁）。读屏当一句读。
     private var label: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            title
-                .font(NotebookFont.lead)
-                .foregroundStyle(NotebookColor.ink.color)
-                .fixedSize(horizontal: false, vertical: true)
-            if minutes != standardMinutes {
-                Text("settings.rhythm.default \(standardMinutes)")
-                    .notebookText(.stamp)
+        labelStack
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityValue(Text("settings.rhythm.minutes \(minutes)"))
+    }
+
+    @ViewBuilder
+    private var labelStack: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                labelParts
             }
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(minutes, format: .number)
-                    .notebookText(.settingValue)
-                Text("settings.rhythm.minUnit")
-                    .notebookText(.unit)
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                labelParts
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(Text("settings.rhythm.minutes \(minutes)"))
+    }
+
+    @ViewBuilder
+    private var labelParts: some View {
+        title
+            .font(NotebookFont.lead)
+            .foregroundStyle(NotebookColor.ink.color)
+            .fixedSize(horizontal: false, vertical: true)
+        if minutes != standardMinutes {
+            Text("settings.rhythm.default \(standardMinutes)")
+                .notebookText(.stamp)
+        }
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(minutes, format: .number)
+                .notebookText(.settingValue)
+            Text("settings.rhythm.minUnit")
+                .notebookText(.unit)
+        }
     }
 }
 

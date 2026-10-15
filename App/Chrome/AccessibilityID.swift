@@ -31,12 +31,15 @@ enum AccessibilityID {
 
         /// 每一步的容器（`OnboardingStep` 的 rawValue：tour、whoop、health、profile、whoopWrites、notifications、trial、finale）。
         static func step(_ rawValue: String) -> String { "onboarding.step." + rawValue }
+        /// 价值说明某一页的那排小格（`TourPage`：slope、weather、focus）。三页共用容器 `step("tour")`，巡览按它判断翻到了哪一页。
+        static func tourPage(_ name: String) -> String { "onboarding.tourPage." + name }
     }
 
     enum Paywall {
         /// 付费墙弹层的关闭键（Field Notebook：页眉右上的 X）。
         static let closeButton = "paywall.closeButton"
         static let includedList = "paywall.includedList"
+        /// 不再画出（付费墙每个入口都用关闭键，引导的试用一页是 `TrialStep`）；标识只追加、不删。
         static let notNowButton = "paywall.notNowButton"
         static let price = "paywall.price"
         static let purchaseSection = "paywall.purchaseSection"

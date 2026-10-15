@@ -1,4 +1,3 @@
-import AgeEngine
 import AppCore
 import AppPresentation
 import SwiftUI
@@ -99,18 +98,6 @@ struct ProfileSettingsPage: View {
                 BeatsValue(bpm: SleepRHRReferenceValue.bpm(override: model.savedSleepRHRReference, sex: model.facts.sex))
             }
             .accessibilityIdentifier(AccessibilityID.Settings.rhrPage)
-        }
-    }
-}
-
-/// 睡眠 RHR 参照点此刻的值：本人改过的，否则按性别的规格参照（男 60 / 女 64 bpm）；性别不知道时没有值。
-enum SleepRHRReferenceValue {
-    static func bpm(override: Double?, sex: ProfileFactsDisplay.Fact<ProfileFactsDisplay.BiologicalSex>) -> Int? {
-        if let override { return Int(override.rounded()) }
-        switch sex {
-        case .value(.male): return Int(AgeParameters.Metric.SleepRHR.referenceMale)
-        case .value(.female): return Int(AgeParameters.Metric.SleepRHR.referenceFemale)
-        case .notRead, .missing: return nil
         }
     }
 }

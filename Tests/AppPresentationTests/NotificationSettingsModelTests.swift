@@ -146,6 +146,20 @@ struct NotificationSettingsModelTests {
         #expect(settings.calls.isEmpty, "构造只读不写")
     }
 
+    @Test("load 重读 readiness：另一份模型（Alert layers 页）改过之后，设置首页的计数跟上；只读不写")
+    func loadRereadsReadiness() async {
+        let settings = FakeSettingsPort()
+        let model = Self.model(settings: settings)
+        let other = Self.model(settings: settings)
+        #expect(model.readiness == Set(NotificationLayer.allCases))
+
+        other.setLayer(.acute, on: false)
+        #expect(model.readiness.count == 3, "load 之前仍是构造时读的那份")
+        await model.load()
+        #expect(model.readiness == [.longTerm, .behavior])
+        #expect(settings.calls == ["updateNotificationReadiness"], "load 只读不写")
+    }
+
     @Test("负荷提醒的脚注：生效来源是 WHOOP 时多一句 WHOOP 自己的提醒；只戴 Apple Watch 时不提 WHOOP")
     func whoopNoteOnlyForWhoopNights() {
         let whoop = FakeWhoopConnectionPort(state: .connected)

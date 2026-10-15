@@ -3,7 +3,7 @@ import AppPresentation
 import SwiftUI
 
 /// 引导的通知一页（Field Notebook 样稿 first-launch 第 8 页；阶段 6 第 3.2 节第六步）：「Longroad sends only three kinds.」，三条条目——
-/// 负荷提醒（少见、随时）、每周小结（送达的星期与钟点按 `AppCoreConstants.Notification.Weekly` 印出来，不写死）、专注时的起身提醒
+/// 负荷提醒（少见、随时）、每周小结（送达的星期与钟点按 `AppCoreConstants.Weekly` 印出来，不写死）、专注时的起身提醒
 ///（时间敏感）。页脚「Allow notifications」与「Not now」（`OnboardingModel.allowNotifications` / `deferNotifications`），一句「随时可以在
 /// 设置里改」。
 struct NotificationsStep: View {
@@ -55,8 +55,8 @@ struct NotificationsStep: View {
     /// 每周小结的送达时刻（样稿「Sun 8:00 PM」）：下一个送达星期的送达钟点，按界面语言的缩写星期与时刻印。算不出时不印。
     private var weeklyStamp: Text? {
         var components = DateComponents()
-        components.weekday = AppCoreConstants.Notification.Weekly.deliveryWeekday
-        components.hour = AppCoreConstants.Notification.Weekly.deliveryHour
+        components.weekday = AppCoreConstants.Weekly.deliveryWeekday
+        components.hour = AppCoreConstants.Weekly.deliveryHour
         components.minute = 0
         let next: Date? = Calendar.current.nextDate(after: Date(), matching: components, matchingPolicy: .nextTime)
         guard let next else { return nil }

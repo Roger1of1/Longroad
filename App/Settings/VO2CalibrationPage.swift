@@ -24,7 +24,10 @@ struct VO2CalibrationPage: View {
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 CalibrationNumberField(label: Text("settings.vo2.title"), unit: "mL/kg/min") {
-                    TextField("settings.vo2.placeholder", value: $model.vo2Input, format: .number.precision(.fractionLength(0...1)))
+                    TextField(
+                        "settings.vo2.title", value: $model.vo2Input, format: .number.precision(.fractionLength(0...1)),
+                        prompt: Text("settings.vo2.placeholder")
+                    )
                         .keyboardType(.decimalPad)
                         .focused($editing)
                 }
@@ -74,7 +77,8 @@ struct VO2CalibrationPage: View {
     }
 }
 
-/// 校准用的数字字段（VO2 与睡眠 RHR 两页共用）：小型大写的名字（读屏不重复读，输入框自己带名字）、输入（Reddit Mono 17 细，墨色）+
+/// 校准用的数字字段（VO2 与睡眠 RHR 两页共用）：小型大写的名字（读屏不重复读：输入框自己带同一个名字，占位字走 `prompt:`）、
+/// 输入（Reddit Mono 17 细，墨色）+
 /// 小号单位、1.5 pt 的钢笔蓝下划线，至少 44 高。
 struct CalibrationNumberField<Field: View>: View {
     let label: Text

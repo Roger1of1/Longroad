@@ -190,11 +190,14 @@ private struct UnlockedValue: View {
     }
 }
 
-/// 一行的版面：正文列里名字（16.5）、点线引导、值；下面一行说明（可空）；底下一条横线。至少 46 高。
+/// 一行的版面：正文列里名字（16.5）、点线引导、值；下面一行说明（可空）；底下一条横线。至少 46 高。辅助功能字号下与 `RuledRow`
+/// 一样上下叠：名字在上、值在下，不画点线（不挤扁名字）。
 private struct UnlockRowLayout<Value: View, Detail: View>: View {
     let title: Text
     let value: Value
     let detail: Detail
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(title: Text, @ViewBuilder value: () -> Value, @ViewBuilder detail: () -> Detail) {
         self.title = title
@@ -204,19 +207,7 @@ private struct UnlockRowLayout<Value: View, Detail: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                title
-                    .font(NotebookFont.lead)
-                    .foregroundStyle(NotebookColor.ink.color)
-                    .fixedSize(horizontal: false, vertical: true)
-                DottedLeader()
-                    .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
-                    .frame(minWidth: 10, maxWidth: .infinity)
-                    .frame(height: 1.5)
-                    .accessibilityHidden(true)
-                value
-                    .layoutPriority(1)
-            }
+            line
             detail
         }
         .padding(.vertical, 12)
@@ -227,5 +218,34 @@ private struct UnlockRowLayout<Value: View, Detail: View>: View {
             NotebookRule()
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// 名字 · 点线 · 值；辅助功能字号上下叠、不画点线。
+    @ViewBuilder
+    private var line: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                titleText
+                value
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                titleText
+                DottedLeader()
+                    .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
+                    .frame(minWidth: 10, maxWidth: .infinity)
+                    .frame(height: 1.5)
+                    .accessibilityHidden(true)
+                value
+                    .layoutPriority(1)
+            }
+        }
+    }
+
+    private var titleText: some View {
+        title
+            .font(NotebookFont.lead)
+            .foregroundStyle(NotebookColor.ink.color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

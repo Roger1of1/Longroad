@@ -20,6 +20,7 @@ struct TourPageView: View {
             TourExample(page: page)
             OnboardingTitle(title: Text(titleKey), lead: Text(leadKey), focus: context.titleFocus)
             cells
+                .accessibilityIdentifier(AccessibilityID.Onboarding.tourPage(pageName))
             if page == .focus {
                 Text("onboarding.tour.focus.experiment")
                     .notebookText(.fine)
@@ -41,6 +42,15 @@ struct TourPageView: View {
         case .slope: TourSlopeTiers(example: page.sampleSlope)
         case .weather: TourWeatherCells()
         case .focus: TourFocusCells()
+        }
+    }
+
+    /// 那排小格的标识名（`AccessibilityID.Onboarding.tourPage`）：每页一个，巡览与 UI 测试据此认页。
+    private var pageName: String {
+        switch page {
+        case .slope: "slope"
+        case .weather: "weather"
+        case .focus: "focus"
         }
     }
 

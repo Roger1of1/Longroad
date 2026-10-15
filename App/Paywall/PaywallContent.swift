@@ -14,7 +14,7 @@ import SwiftUI
 /// - 「Restore purchases」钢笔链接在按钮下面，结果（没找到、连不上）也是状态行；最后是「What's included」与试用之后的结论。
 ///
 /// 价格只来自 App Store（`displayPrice`）；不用 StoreKit 的 `ProductView` / `StoreView`（它们绕过 `EntitlementService` 的验证与 `finish`）。
-/// 权益放行（`phase == .done`）即收起（引导里则进收尾一页）。引导的入口有「Not now」，其余入口用关闭键收起。
+/// 权益放行（`phase == .done`）即收起。每个入口都用关闭键收起；引导的试用一页是 `TrialStep`，有自己的「Not now」。
 struct PaywallContent: View {
     private let port: any EntitlementPort
     @State private var model: PaywallModel
@@ -34,9 +34,7 @@ struct PaywallContent: View {
             close: closeAction,
             identifier: AccessibilityID.Paywall.sheet
         ) {
-            PaywallBody(model: model, entitlement: port.entitlement) {
-                dismiss()
-            }
+            PaywallBody(model: model, entitlement: port.entitlement)
         }
         .task {
             await model.load()
@@ -46,10 +44,9 @@ struct PaywallContent: View {
         }
     }
 
-    /// 关闭键：引导的入口用「Not now」收起（在正文里），其余入口有关闭键。
-    private var closeAction: NotebookCloseAction? {
-        guard !model.offersNotNow else { return nil }
-        return NotebookCloseAction(identifier: AccessibilityID.Paywall.closeButton) {
+    /// 关闭键：每个入口都有（引导的试用一页不弹这张单子，是 `TrialStep`）。
+    private var closeAction: NotebookCloseAction {
+        NotebookCloseAction(identifier: AccessibilityID.Paywall.closeButton) {
             dismiss()
         }
     }
@@ -78,7 +75,6 @@ enum PaywallStamp {
 private struct PaywallBody: View {
     let model: PaywallModel
     let entitlement: EntitlementState?
-    let onNotNow: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -92,7 +88,7 @@ private struct PaywallBody: View {
                     .padding(.top, 10)
             }
             if model.phase != .done {
-                PaywallSecondaryActions(model: model, onNotNow: onNotNow)
+                PaywallSecondaryActions(model: model)
                     .padding(.top, 6)
             }
             IncludedVerdictList(verdict: verdict, stamp: includedStamp)
@@ -240,10 +236,9 @@ struct PriceFigure: View {
     }
 }
 
-/// 恢复购买（指南 3.1.1 的三处入口之一）与引导的「Not now」：一行钢笔链接 / 次按钮。
+/// 恢复购买（指南 3.1.1 的三处入口之一）：一行钢笔链接。
 private struct PaywallSecondaryActions: View {
     let model: PaywallModel
-    let onNotNow: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -256,15 +251,6 @@ private struct PaywallSecondaryActions: View {
             .disabled(model.isWorking)
             .padding(.leading, -6)
             .accessibilityIdentifier(AccessibilityID.Paywall.restoreButton)
-            if model.offersNotNow {
-                Button(action: onNotNow) {
-                    Text("common.notNow")
-                }
-                .buttonStyle(.notebookSecondary)
-                .disabled(model.isWorking)
-                .padding(.leading, -10)
-                .accessibilityIdentifier(AccessibilityID.Paywall.notNowButton)
-            }
         }
     }
 }

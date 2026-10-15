@@ -8,49 +8,81 @@ import VitalsCore
 /// 组合根随后自己重算来源、记换来源、重建、需要时补申请 Apple 的夜间读项。
 ///
 /// 读屏：一行是一个容器（`settings.nightSource`），两个词各是一个按钮，生效的那个带「已选」。
+///
+/// 辅助功能字号下与 `RuledRow` 一样上下叠：名字在上、两个词在下，不画点线（不挤扁名字）；两个词并排放不下时（约 AX3 起）再上下叠。
 struct NightSourceRow: View {
     @State private var model: NightSourceChoiceModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(model: NightSourceChoiceModel) {
         _model = State(initialValue: model)
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 6) {
-            Text("settings.nightData.title")
-                .font(NotebookFont.lead)
-                .foregroundStyle(NotebookColor.ink.color)
-                .fixedSize(horizontal: false, vertical: true)
-            DottedLeader()
-                .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
-                .frame(minWidth: 10, maxWidth: .infinity)
-                .frame(height: 1.5)
-                .accessibilityHidden(true)
-            choices
-                .layoutPriority(1)
+        line
+            .padding(.vertical, 1)
+            .padding(.leading, NotebookMetrics.textLeading)
+            .padding(.trailing, NotebookMetrics.trailingGutter - 6)
+            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+            .overlay(alignment: .bottom) {
+                NotebookRule()
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AccessibilityID.Settings.nightSource)
+            .confirmationDialog(
+                "settings.nightData.confirm.title", isPresented: confirming, titleVisibility: .visible, presenting: model.pendingChoice
+            ) { choice in
+                // 选择随按钮传回：对话框收起时系统可能先把 isPresented 置假（这里据此 cancel）再跑按钮动作。
+                Button(Self.switchKey(choice)) { model.confirm(choice) }
+                Button("common.cancel", role: .cancel) { model.cancel() }
+            } message: { choice in
+                Text(Self.messageKey(choice))
+            }
+    }
+
+    /// 一行的内容：常规字号名字 · 点线 · 两个词；辅助功能字号上下叠、不画点线。
+    @ViewBuilder
+    private var line: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                titleText
+                ViewThatFits(in: .horizontal) {
+                    choices
+                    stackedChoices
+                }
+            }
+            .padding(.vertical, 10)
+        } else {
+            HStack(alignment: .center, spacing: 6) {
+                titleText
+                DottedLeader()
+                    .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
+                    .frame(minWidth: 10, maxWidth: .infinity)
+                    .frame(height: 1.5)
+                    .accessibilityHidden(true)
+                choices
+                    .layoutPriority(1)
+            }
         }
-        .padding(.vertical, 1)
-        .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, NotebookMetrics.trailingGutter - 6)
-        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-        .overlay(alignment: .bottom) {
-            NotebookRule()
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Settings.nightSource)
-        .confirmationDialog(
-            "settings.nightData.confirm.title", isPresented: confirming, titleVisibility: .visible, presenting: model.pendingChoice
-        ) { choice in
-            // 选择随按钮传回：对话框收起时系统可能先把 isPresented 置假（这里据此 cancel）再跑按钮动作。
-            Button(Self.switchKey(choice)) { model.confirm(choice) }
-            Button("common.cancel", role: .cancel) { model.cancel() }
-        } message: { choice in
-            Text(Self.messageKey(choice))
-        }
+    }
+
+    private var titleText: some View {
+        Text("settings.nightData.title")
+            .font(NotebookFont.lead)
+            .foregroundStyle(NotebookColor.ink.color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var choices: some View {
         HStack(spacing: 2) {
+            option(.whoop, Text("settings.nightData.whoop"))
+            option(.appleWatch, Text("settings.nightData.appleWatch"))
+        }
+    }
+
+    /// 最大的几档辅助功能字号：两个词并排放不下时上下叠（不在词中间折行）。
+    private var stackedChoices: some View {
+        VStack(alignment: .leading, spacing: 2) {
             option(.whoop, Text("settings.nightData.whoop"))
             option(.appleWatch, Text("settings.nightData.appleWatch"))
         }

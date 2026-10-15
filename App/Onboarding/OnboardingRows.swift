@@ -90,41 +90,67 @@ struct OnboardingSectionHead: View {
 
 /// 认不认的一行（样稿 `.contrib`，与首页身体年龄的「What moves it」同一种）：左边名字（15.5，可带一行 12.5 的小字），右边小型大写的结论——
 /// 认的是钢笔蓝（「counted」），不认的是最淡的墨（「not counted」）。至少 44 高，下面一条印刷横线；第一行上面那条由调用方放。读屏当一句读。
+/// 辅助功能字号下与 `RuledRow` 一样上下叠：名字在上、结论在下（结论可折行，不占满一行把名字挤扁）。
 struct OnboardingCountedRow: View {
     let name: Text
     let note: Text?
     let verdict: Text
     let isCounted: Bool
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                name
-                    .notebookText(.body)
+        line
+            .padding(.vertical, 6)
+            .frame(minHeight: NotebookMetrics.minimumHitTarget)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(NotebookColor.rule.color)
+                    .frame(height: NotebookMetrics.hairline)
+                    .accessibilityHidden(true)
+            }
+            .padding(.leading, NotebookMetrics.textLeading)
+            .padding(.trailing, 22)
+            .accessibilityElement(children: .combine)
+    }
+
+    /// 名字（与小字）· 结论；辅助功能字号上下叠。
+    @ViewBuilder
+    private var line: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                nameAndNote
+                verdictText
                     .fixedSize(horizontal: false, vertical: true)
-                if let note {
-                    note
-                        .font(NotebookFont.caption)
-                        .foregroundStyle(NotebookColor.ink2.color)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            verdict
-                .notebookText(.sectionCaption, color: isCounted ? .pen : .ink3)
-                .fixedSize()
+        } else {
+            HStack(alignment: .center, spacing: 8) {
+                nameAndNote
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                verdictText
+                    .fixedSize()
+            }
         }
-        .padding(.vertical, 6)
-        .frame(minHeight: NotebookMetrics.minimumHitTarget)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(NotebookColor.rule.color)
-                .frame(height: NotebookMetrics.hairline)
-                .accessibilityHidden(true)
+    }
+
+    private var nameAndNote: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            name
+                .notebookText(.body)
+                .fixedSize(horizontal: false, vertical: true)
+            if let note {
+                note
+                    .font(NotebookFont.caption)
+                    .foregroundStyle(NotebookColor.ink2.color)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, 22)
-        .accessibilityElement(children: .combine)
+    }
+
+    private var verdictText: some View {
+        verdict
+            .notebookText(.sectionCaption, color: isCounted ? .pen : .ink3)
     }
 }
 

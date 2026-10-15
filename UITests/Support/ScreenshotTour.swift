@@ -118,16 +118,17 @@ enum ScreenshotTour {
     }
 
     private static let onboardingStates: [Stop] = [
-        // 价值说明的第 2、3 页（天空、读 → 走）：从第 1 页点 Continue 翻过去。
+        // 价值说明的第 2、3 页（天空、读 → 走）：从第 1 页点 Continue 翻过去。三页共用容器 step("tour")，所以按每页那排小格的标识认页
+        //（没翻到就等不到，不会把第 1 页存成天空或专注）。
         Stop(
             name: "onboarding-tour-sky", scenario: .fresh, screen: "onboarding", step: "tour",
             taps: [AccessibilityID.Onboarding.primaryButton], tapRoot: AccessibilityID.Onboarding.step("tour"),
-            anchor: AccessibilityID.Onboarding.step("tour")
+            anchor: AccessibilityID.Onboarding.tourPage("weather")
         ),
         Stop(
             name: "onboarding-tour-focus", scenario: .fresh, screen: "onboarding", step: "tour",
             taps: [AccessibilityID.Onboarding.primaryButton, AccessibilityID.Onboarding.primaryButton],
-            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.step("tour")
+            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.tourPage("focus")
         ),
         // 夜间数据换成 Apple Watch 路（同一页、页码不变）。
         Stop(
@@ -135,10 +136,11 @@ enum ScreenshotTour {
             taps: [AccessibilityID.Onboarding.useAppleWatchButton], tapRoot: AccessibilityID.Onboarding.step("whoop"),
             anchor: AccessibilityID.Onboarding.appleWatchExplainer
         ),
-        // 已连 WHOOP（引导完成过的场景强制回到引导）：钢笔蓝的勾与「connected」、页脚 Continue。
+        // 已连 WHOOP（引导完成过的场景强制回到引导）：钢笔蓝的勾与「connected」、页脚 Continue。WHOOP 路上 Continue 只在连上之后出现
+        //（没连时页脚是连接或一键登录按钮），所以等它而不是等整页的容器。
         Stop(
             name: "onboarding-whoop-connected", scenario: .unlocked, screen: "onboarding", step: "whoop",
-            anchor: AccessibilityID.Onboarding.step("whoop")
+            anchor: AccessibilityID.Onboarding.primaryButton
         ),
         // 将来的一键登录：「Sign in with WHOOP」墨色按钮、不放 WHOOP 标志（A7）。
         Stop(

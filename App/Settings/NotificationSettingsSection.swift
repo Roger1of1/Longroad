@@ -8,7 +8,8 @@ import UIKit
 /// - Permission ··· Allowed（系统权限，进页读一次、从系统设置回到前台再读一次）；没问过时下面一个「Allow notifications」钢笔链接（弹系统授权窗），
 ///   拒绝过时「Turn on in Settings ›」（系统不会再弹，开本 app 的系统通知设置）；已允许没有链接（规格 10.7「设置页里能补做」）。
 /// - Strain alerts（负荷提醒，= `!defersAcuteAlertsToWhoop`）小方框。
-/// - Alert layers · advanced ··· 3 of 3 on ▸（三层 readiness，`AlertLayersPage`）。
+/// - Alert layers · advanced ··· 3 of 3 on ▸（三层 readiness，`AlertLayersPage`；那一页是另一份模型，从它退回时首页重现、`.task` 重跑
+///   `load()` 重读 readiness，计数跟上）。
 ///
 /// 脚注：负荷提醒很少，关掉后周日小结与专注时的起身提醒照常。来源中立（附录 C）：只在生效的夜间来源是 WHOOP 时多一句「WHOOP 自己也会提醒」
 ///（`NotificationSettingsModel.mentionsWhoopAlerts`）。

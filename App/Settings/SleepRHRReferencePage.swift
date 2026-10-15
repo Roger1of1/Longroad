@@ -23,7 +23,10 @@ struct SleepRHRReferencePage: View {
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 CalibrationNumberField(label: Text("settings.rhr.title"), unit: "bpm") {
-                    TextField(placeholder, value: $model.rhrInput, format: .number.precision(.fractionLength(0)))
+                    TextField(
+                        "settings.rhr.title", value: $model.rhrInput, format: .number.precision(.fractionLength(0)),
+                        prompt: Text(placeholder)
+                    )
                         .keyboardType(.numberPad)
                         .focused($editing)
                 }
