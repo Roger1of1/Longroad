@@ -26,7 +26,7 @@ enum ScreenshotTour {
         var appearance: LaunchScenario.Appearance?
         /// 另加的启动参数（如落点卡片换成负荷提醒的 `-DVLanding acute`）。
         var arguments: [String] = []
-        /// 缺省的浅色两种语言之外，再拍一张英文深色（D-UI-10 第 21 条：首页与一个详情页的深色；全矩阵本来就有深色，不重复拍）。
+        /// 缺省的浅色两种语言之外，再拍一张英文深色（D-UI-10 第 21 条：首页、一个详情页与结束弹层的深色；全矩阵本来就有深色，不重复拍）。
         var alsoDark: Bool = false
     }
 
@@ -127,9 +127,10 @@ enum ScreenshotTour {
         Stop(name: "locked", scenario: .lockedExpired, anchor: AccessibilityID.Locked.overlay),
         Stop(name: "focus", scenario: .unlockedWithHistory, screen: "focus", anchor: AccessibilityID.Focus.panel),
         Stop(name: "segmentRating", scenario: .unlockedWithHistory, screen: "segmentRating", anchor: AccessibilityID.Focus.segmentRatingStrip),
+        // 结束弹层另拍一张英文深色（D-UI-10 第 21 条：首页、一个详情页与结束弹层的深色在缺省巡览里就有）。
         Stop(
             name: "sessionEnd", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet,
-            arguments: ["-DVEndSheetSample", "reading"]
+            arguments: ["-DVEndSheetSample", "reading"], alsoDark: true
         ),
         Stop(
             name: "sessionEndExercise", scenario: .unlockedWithHistory, screen: "sessionEnd", anchor: AccessibilityID.Focus.endSheet,

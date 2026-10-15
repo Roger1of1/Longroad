@@ -103,6 +103,14 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(medium, anchor: AccessibilityID.Focus.endSheet, checksClipping: false)
     }
 
+    /// 结束弹层的深色（D-UI-10 第 21 条）：整页、读书会话的样例，夜里的纸、墨、钢笔蓝与五个评分小人过一遍对比度与截断。
+    @MainActor
+    func testSessionEndDark() throws {
+        var large = LaunchScenario(.unlockedWithHistory, appearance: .dark, screen: "sessionEnd")
+        large.extraArguments = ["-DVEndSheetLarge", "YES", "-DVEndSheetSample", "reading"]
+        try audit(large, anchor: AccessibilityID.Focus.endSheet)
+    }
+
     /// 运动会话结束（两格事实：心率、这一场多长与怎么结束的），整页查全部。
     @MainActor
     func testSessionEndExercise() throws {
@@ -151,6 +159,12 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testDeleteAllSheet() throws {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "deleteAll"), anchor: AccessibilityID.Settings.deleteAllSheet)
+    }
+
+    /// 删除确认的深色：夜里的锈红是推出来的值（`#D29389`，D-UI-10 第 20 条，样稿没有），实心按钮上的字与弹层上的字都要过 4.5:1。
+    @MainActor
+    func testDeleteAllSheetDark() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, appearance: .dark, screen: "deleteAll"), anchor: AccessibilityID.Settings.deleteAllSheet)
     }
 
     @MainActor
