@@ -7121,74 +7121,6 @@
         }
       }
     },
-    "onboarding.tour.slope.flat" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flat"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平地"
-          }
-        }
-      }
-    },
-    "onboarding.tour.slope.flatHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放开走"
-          }
-        }
-      }
-    },
-    "onboarding.tour.slope.gentle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gentle"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缓坡"
-          }
-        }
-      }
-    },
-    "onboarding.tour.slope.gentleHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steady"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "稳着走"
-          }
-        }
-      }
-    },
     "onboarding.tour.slope.note" : {
       "comment" : "示例画上的铅笔旁注（装饰，读屏不读）；示例是陡坡",
       "extractionState" : "manual",
@@ -7207,40 +7139,6 @@
         }
       }
     },
-    "onboarding.tour.slope.steep" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steep"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "陡坡"
-          }
-        }
-      }
-    },
-    "onboarding.tour.slope.steepHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recover"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歇一歇"
-          }
-        }
-      }
-    },
     "onboarding.tour.slope.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7254,40 +7152,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "坡度是今天的阻力"
-          }
-        }
-      }
-    },
-    "onboarding.tour.slope.uphill" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uphill"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上坡"
-          }
-        }
-      }
-    },
-    "onboarding.tour.slope.uphillHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Care"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "留点力"
           }
         }
       }
@@ -12624,70 +12488,20 @@
         }
       }
     },
-    "settings.rhythm.tier.care" : {
+    "settings.rhythm.tierHead %@ %@" : {
+      "comment" : "走动节奏表一档的档名：坡名 · 档名（两个词来自首页坡度详情的四档表 detail.slope.tier.*）",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uphill · Care"
+            "value" : "%1$@ · %2$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上坡"
-          }
-        }
-      }
-    },
-    "settings.rhythm.tier.go" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flat · Go"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平地"
-          }
-        }
-      }
-    },
-    "settings.rhythm.tier.recover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steep · Recover"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "陡坡"
-          }
-        }
-      }
-    },
-    "settings.rhythm.tier.steady" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gentle · Steady"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缓坡"
+            "value" : "%1$@ · %2$@"
           }
         }
       }

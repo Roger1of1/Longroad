@@ -132,8 +132,8 @@ struct TourCell: View {
     }
 }
 
-/// 坡度四档（样稿 `tiers()`，与首页坡度详情页同一套说法）：平地 / 缓坡 / 上坡 / 陡坡，各配一句（Go / Steady / Care / Recover）；
-/// 示例那一档（`TourPage.sampleSlope`）铅笔圈上。档的记号是 40 × 24 的坡形，画成 36 × 22。
+/// 坡度四档（样稿 `tiers()`）：坡名与档名就是首页坡度详情四档表的字（`ReadoutText.tierSlopeWord` / `tierWord`，只在那里写一次），
+/// 记号是共用的 `NotebookMark.tier`；示例那一档（`TourPage.sampleSlope`）铅笔圈上。档的记号是 40 × 24 的坡形，画成 36 × 22。
 struct TourSlopeTiers: View {
     let example: SlopeTier
 
@@ -141,10 +141,10 @@ struct TourSlopeTiers: View {
         TourCellStrip(label: Text("onboarding.tour.slopes")) {
             ForEach(SlopeTier.allCases, id: \.self) { tier in
                 TourCell(
-                    mark: Self.mark(for: tier),
+                    mark: .tier(tier),
                     markSize: CGSize(width: 36, height: 22),
-                    name: Text(Self.nameKey(for: tier)),
-                    hint: Text(Self.hintKey(for: tier)),
+                    name: Text(ReadoutText.tierSlopeWord(tier)),
+                    hint: Text(ReadoutText.tierWord(tier)),
                     isCurrent: tier == example,
                     dimsMark: true
                 )
@@ -152,32 +152,6 @@ struct TourSlopeTiers: View {
         }
     }
 
-    static func mark(for tier: SlopeTier) -> NotebookMark {
-        switch tier {
-        case .flat: .tierFlat
-        case .gentle: .tierGentle
-        case .uphill: .tierUphill
-        case .steep: .tierSteep
-        }
-    }
-
-    static func nameKey(for tier: SlopeTier) -> LocalizedStringKey {
-        switch tier {
-        case .flat: "onboarding.tour.slope.flat"
-        case .gentle: "onboarding.tour.slope.gentle"
-        case .uphill: "onboarding.tour.slope.uphill"
-        case .steep: "onboarding.tour.slope.steep"
-        }
-    }
-
-    static func hintKey(for tier: SlopeTier) -> LocalizedStringKey {
-        switch tier {
-        case .flat: "onboarding.tour.slope.flatHint"
-        case .gentle: "onboarding.tour.slope.gentleHint"
-        case .uphill: "onboarding.tour.slope.uphillHint"
-        case .steep: "onboarding.tour.slope.steepHint"
-        }
-    }
 }
 
 /// 天空三种（样稿 `cells(…, 'three')`）：晴 = 适合专注、多云 = 低谷将至、雨 = 去走走。记号 26、墨色。

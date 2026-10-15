@@ -1,5 +1,6 @@
 import AppPresentation
 import FocusSession
+import SceneEngine
 import SwiftUI
 import VitalsCore
 
@@ -86,12 +87,12 @@ private struct RhythmTierBlock: View {
         }
         .padding(.top, 20)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(Self.headKey(tier)))
+        .accessibilityLabel(headText)
     }
 
     private func head(_ rhythm: Rhythm) -> some View {
         HStack(alignment: .center, spacing: 9) {
-            Text(Self.headKey(tier))
+            headText
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
             if isToday {
@@ -107,14 +108,10 @@ private struct RhythmTierBlock: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// 档名（坡词 · 档的动作词，与首页坡度详情的四档同一说法）。
-    static func headKey(_ tier: StatusTier) -> LocalizedStringKey {
-        switch tier {
-        case .go: "settings.rhythm.tier.go"
-        case .steady: "settings.rhythm.tier.steady"
-        case .care: "settings.rhythm.tier.care"
-        case .recover: "settings.rhythm.tier.recover"
-        }
+    /// 档名（样稿 p-rhy「Flat · Go」）：坡名 · 档名，两个词就是首页坡度详情四档表的字（`ReadoutText`，只在那里写一次）。
+    private var headText: Text {
+        let slope = SlopeTier(tier: tier)
+        return Text("settings.rhythm.tierHead \(Text(ReadoutText.tierSlopeWord(slope))) \(Text(ReadoutText.tierWord(slope)))")
     }
 }
 
@@ -124,21 +121,12 @@ private struct TierGlyph: View {
     let isToday: Bool
 
     var body: some View {
-        MarkImage(mark)
+        MarkImage(.tier(SlopeTier(tier: tier)))
             .frame(width: 36, height: 22)
             .foregroundStyle(isToday ? NotebookColor.ink.color : NotebookColor.ink3.color)
             .frame(width: 52, height: 34)
             .pencilCircled(isToday)
             .accessibilityHidden(true)
-    }
-
-    private var mark: NotebookMark {
-        switch tier {
-        case .go: .tierFlat
-        case .steady: .tierGentle
-        case .care: .tierUphill
-        case .recover: .tierSteep
-        }
     }
 }
 

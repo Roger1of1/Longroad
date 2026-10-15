@@ -208,7 +208,7 @@ private struct TierCell: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            MarkImage(mark)
+            MarkImage(.tier(tier))
                 .frame(width: glyphWidth, height: glyphWidth * 0.6)
                 .foregroundStyle(isCurrent ? NotebookColor.ink.color : NotebookColor.ink3.color)
             Text(ReadoutText.tierSlopeWord(tier))
@@ -225,14 +225,5 @@ private struct TierCell: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityValue(isCurrent ? Text("home.today.label.today") : Text(verbatim: ""))
-    }
-
-    private var mark: NotebookMark {
-        switch tier {
-        case .flat: .tierFlat
-        case .gentle: .tierGentle
-        case .uphill: .tierUphill
-        case .steep: .tierSteep
-        }
     }
 }
