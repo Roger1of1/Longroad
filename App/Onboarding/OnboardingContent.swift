@@ -6,7 +6,7 @@ import SwiftUI
 /// 引导的本体（`OnboardingScreen` 带着组合根构造它的模型）。判定（每一步的主动作、有没有「以后再说」、夜间数据选哪条路、试用、收尾、页码）
 /// 都在 `OnboardingModel`；这里只排版与翻页。
 ///
-/// Field Notebook（D-UI-9；D-UI-10 第 17 条；样稿 first-launch）：每一步是笔记本的一页（`OnboardingPage`：页眉的返回、页名、「page N」与
+/// Field Notebook（D-UI-9；D-UI-10 第 17 条；样稿 first-launch）：每一步是笔记本的一页（`OnboardingPage`：页眉的返回、页名、「Page N」与
 /// 走过的刻痕，A8 不带总数；正文；每页同一个位置的页脚）。翻页（样稿 `.leaf` 的 `translateX(104%) → 0`，.46 秒）：往前翻，下一页从右边滑进来、
 /// 盖住上一页，离开的那一页当场淡出；往回翻（样稿 `turn(to, -1)`），当前这一页向右滑走、露出底下不动的上一页。离开的那一页不接点击、
 /// 读屏不读（翻页途中不会有两个「Continue」）。「减弱动态效果」打开时不动画。每翻一页读屏焦点落在新一页的标题上；每页从顶上看起（新的一页是新的视图）。夜间数据一页换路（WHOOP ↔ Apple Watch）不算翻页。

@@ -19,7 +19,7 @@ struct SettingsScreen: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var path: [SettingsRoute]
     @State private var crossSource: CrossSourceRHRStatus?
-    /// 今天画面的坡对应的档（走动节奏表的「today」，`WalkRhythmToday`）；没有就不标。
+    /// 今天画面的坡对应的档（走动节奏表的「Today」，`WalkRhythmToday`）；没有就不标。
     @State private var todayTier: StatusTier?
 
     /// `route`：打开就推到这一页（首页「需要本人处理」的提示：连接 / 重连 WHOOP → WHOOP 页，档案 → 「You」页）；nil = 设置首页
@@ -44,7 +44,7 @@ struct SettingsScreen: View {
         }
     }
 
-    /// 走动节奏表的「today」：库里最新的画是今天的、坡面不是虚线、没锁定时，它的坡对应的档。
+    /// 走动节奏表的「Today」：库里最新的画是今天的、坡面不是虚线、没锁定时，它的坡对应的档。
     private func loadTodayTier() async -> StatusTier? {
         let snapshot: SceneSnapshot? = try? await environment.latestSceneSnapshot()
         return WalkRhythmToday.tier(

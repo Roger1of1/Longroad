@@ -3,7 +3,7 @@ import ModelEngine
 import SwiftUI
 
 /// 引导的最后一页「The first weeks are a sketch」（Field Notebook 样稿 first-launch 第 10 页；阶段 6 第 3.2 节第八步；规格 14 冷启动、10.6 免责）：
-/// 一条路的时间线（`OnboardingRoadTimeline`：页边栏里一条虚线的路，每一站一个圆点，「明早」那一站是钢笔蓝的实心点，旁边一处铅笔旁注「see you then」）——
+/// 一条路的时间线（`OnboardingRoadTimeline`：页边栏里一条虚线的路，每一站一个圆点，「明早」那一站是钢笔蓝的实心点，旁边一处铅笔旁注「See you then」）——
 ///
 /// 1. 明天早上（印明天的日期）：第一张画随明早的数据到（来源中立，R-P6-36：等的是数据，不是某块表的打分）。
 /// 2. 前几周（校准期间）：小人保持线稿，路上的位置从第一天起跟着步数。

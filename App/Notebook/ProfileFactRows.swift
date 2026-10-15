@@ -2,7 +2,7 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-/// 读自健康 app 的档案事实（性别、出生年份、经期建模说明；只读）：横线行，名字后面一个小注「from Health」，值在右（出生年份用 Reddit Mono）。
+/// 读自健康 app 的档案事实（性别、出生年份、经期建模说明；只读）：横线行，名字后面一个小注「From Health」，值在右（出生年份用 Reddit Mono）。
 /// 样稿 unlock-settings-methods 的「You」一节与 first-launch 的「About you」一页；设置的「You」页与引导的档案一步共用。nil = 还没读过。
 ///
 /// 三态的判定在 `ProfileFactsDisplay`（还没读过不能说成没填——那会让人去健康 app 找一个其实已经填了的项）。整块是一个容器元素

@@ -47,7 +47,7 @@ struct OnboardingCatalogTests {
         }
     }
 
-    @Test("目录：页眉只写「page N」，不带总数（A8）——一个整数占位符、不说「of」，旧的「Step X of Y」键已删")
+    @Test("目录：页眉只写「Page N」，不带总数（A8）——一个整数占位符、不说「of」，旧的「Step X of Y」键已删")
     func pageNumberHasNoTotal() throws {
         let catalog = try UIStringCatalogTests.catalog()
         let page = try #require(catalog.entries["onboarding.page %lld"])

@@ -11,7 +11,7 @@ struct OnboardingPageContext {
 }
 
 /// 引导的一页（Field Notebook 样稿 first-launch 的 `.leaf`；D-UI-10 第 17 条）：笔记本的纸（淡印方格下移 7、杏色双页边线），
-/// 顶上一行页眉（`OnboardingPageHeader`：页边栏里的返回、小型大写的页名、「page N」与走过的刻痕），中间一条可滚动的正文，
+/// 顶上一行页眉（`OnboardingPageHeader`：页边栏里的返回、小型大写的页名、「Page N」与走过的刻痕），中间一条可滚动的正文，
 /// 底下是页脚（`PageFooter`：小字、一个长链接，然后是**每页同一个位置**的动作行）。
 ///
 /// - 页脚在滚动区之外（不浮在正文上）：正文滚到底时最后一行在页脚之上，大字号下也不被盖住。试用一页没有页脚
@@ -83,10 +83,10 @@ extension OnboardingPage where Foot == EmptyView {
 }
 
 /// 页眉（样稿 `.ohdr`，高 48）：页边栏里 44 × 44 的返回键（`back` 记号 24；第一页是一块同样宽的空白，页名不挪位），右隔 20 是小型大写的页名
-///（15，次要墨，与首页的日期同一字样），再隔 9 是「page N」（Reddit Mono 10.5，最淡的墨），最右是走过的页数的刻痕（`TallyGates`，
+///（15，次要墨，与首页的日期同一字样），再隔 9 是「Page N」（Reddit Mono 10.5，最淡的墨），最右是走过的页数的刻痕（`TallyGates`，
 /// 只画走过的，A8：不露出总数）。
 ///
-/// 读屏：返回键读「Back」；页名是一句静态文字；「page N」与刻痕合成一个元素（标识 `onboarding.progressDots`，沿用旧的进度点）。
+/// 读屏：返回键读「Back」；页名是一句静态文字；「Page N」与刻痕合成一个元素（标识 `onboarding.progressDots`，沿用旧的进度点）。
 /// 大字号下页名折行，不截断。
 struct OnboardingPageHeader: View {
     let label: Text
@@ -130,7 +130,7 @@ struct OnboardingPageHeader: View {
     }
 }
 
-/// 页码与刻痕：「page N」+ N 道成组的刻痕（四竖一斜一组，全是钢笔蓝——只画走过的）。刻痕贴在右边，中间的空随宽度伸缩。
+/// 页码与刻痕：「Page N」+ N 道成组的刻痕（四竖一斜一组，全是钢笔蓝——只画走过的）。刻痕贴在右边，中间的空随宽度伸缩。
 private struct OnboardingPageMark: View {
     let pageNumber: Int
 

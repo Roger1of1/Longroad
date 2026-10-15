@@ -151,7 +151,7 @@ private struct RuledRowLayout<Value: View>: View {
         }
     }
 
-    /// 名字（16.5，样稿 `.k`）+ 时刻样的小注（Reddit Mono 10.5 ink-3，样稿 `.k .stamp`：「from Health」「default 40」）。
+    /// 名字（16.5，样稿 `.k`）+ 时刻样的小注（Reddit Mono 10.5 ink-3，样稿 `.k .stamp`：「From Health」「Default 40」）。
     private var titleText: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             title

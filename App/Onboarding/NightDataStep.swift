@@ -11,7 +11,7 @@ import VitalsCore
 ///   字段名、Reddit Mono 的输入、钢笔蓝的下划线、可选中复制的回调地址），「Connect WHOOP」在页脚；凭据已存但没连上是页脚一个
 ///  「Connect / Reconnect WHOOP」与正文里的「Change credentials」；一键登录是页脚的「Sign in with WHOOP」墨色按钮，不放 WHOOP 标志（A7）。
 ///   没连上的原因写成状态行。页脚还有「Use Apple Watch at night instead ›」。
-/// - **连上了**：WHOOP 那一条换成钢笔蓝的勾与「connected」（不带时刻：端口没有连接时刻）、「Your nights will come from WHOOP.」，
+/// - **连上了**：WHOOP 那一条换成钢笔蓝的勾与「Connected」（不带时刻：端口没有连接时刻）、「Your nights will come from WHOOP.」，
 ///   Apple Watch 那一条说它照样算白天；页脚是 Continue。
 /// - **Apple Watch 路**（「…instead」之后，同一页、页码不变）：标题「Using Apple Watch at night」，三行说明（睡觉戴着、睡前开「睡眠」专注、
 ///   没戴的夜按缺失），页脚 Continue（写 `nightSource = .appleWatch`）与「Use WHOOP instead」。

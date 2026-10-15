@@ -4,7 +4,7 @@ import SwiftUI
 
 /// 设置的「Longroad Unlock」一节（阶段 6 第 3.4 节；样稿 `p-set` 的 `unlockSection`）：此刻的权益一行（`PurchaseStatus`）——
 ///
-/// - 试用中：Free trial ··· ends Oct 18，下面一排成组的刻痕（14 道里数到今天）与「day 6 of 14」（`TrialDates`）。
+/// - 试用中：Free trial ··· ends Oct 18，下面一排成组的刻痕（14 道里数到今天）与「Day 6 of 14」（`TrialDates`）。
 /// - 试用结束：Free trial ··· ended Oct 9 ——「Nightly sync and hillside updates are paused.」
 /// - 从没试用过：Free trial ··· 14 days ——「Not started. No payment info needed.」
 /// - 退款：标题与说明同锁定卡（`LockReason+Copy`）。已解锁：Unlocked ··· ✓ one-time purchase。还没判定：Checking purchase status。
@@ -160,7 +160,7 @@ private struct UnlockStatusRow: View {
     }
 }
 
-/// 试用中的刻痕：14 道里数到今天（成组的刻痕）+「day 6 of 14」。
+/// 试用中的刻痕：14 道里数到今天（成组的刻痕）+「Day 6 of 14」。
 private struct TrialProgress: View {
     let dates: TrialDates
 

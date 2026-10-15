@@ -3,7 +3,7 @@ import SwiftUI
 /// 铅笔圈（D-UI-9「今天的档位用铅笔圈」）：钢笔蓝、手画的椭圆，横向拉伸着圈住一样东西（样稿 `x-ring`，96 × 60 的格、
 /// `preserveAspectRatio="none"`；坡度四档里今天那一档、夜间来源两选一里选中的那个词）。记号是生成器出的 `ring`。
 /// 圈是 app 替你做的记号，所以是钢笔蓝；只是装饰，被圈的意思由调用方另给读屏（`aria-current` → `.accessibilityAddTraits(.isSelected)`
-/// 或在标签里说「today」）。
+/// 或在标签里说「Today」）。
 struct PencilCircle: View {
     var body: some View {
         MarkImage(.ring, stretches: true)

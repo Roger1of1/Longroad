@@ -6,8 +6,8 @@ import SwiftUI
 /// 胶带固定的一张**示例**场景（`TourExample`，左上角「Example」，一处铅笔旁注）→ 标题与导语 → 一排小格（坡度四档 / 天空三种 / 读 → 走）；
 /// 第三页另有一句「走动节奏会变、app 借此学出什么适合你、可在设置里关」。页脚只有 Continue。
 ///
-/// 示例沿用 `TourPage` 的参数（陡坡、下雨、读书；第 17 条），旁注与铅笔圈跟着示例：坡度一页圈「Steep」、旁注「steep today」，天空一页
-/// 旁注「next few hours」（`onboarding.tour.*` 不许数字），专注一页不画旁注。第三页按 A1 改成「Start focus, then take a walk」：
+/// 示例沿用 `TourPage` 的参数（陡坡、下雨、读书；第 17 条），旁注与铅笔圈跟着示例：坡度一页圈「Steep」、旁注「Steep today」，天空一页
+/// 旁注「Next few hours」（`onboarding.tour.*` 不许数字），专注一页不画旁注。第三页按 A1 改成「Start focus, then take a walk」：
 /// 只有首页的「Start focus」按钮开始专注，画上不再能点。
 struct TourPageView: View {
     let model: OnboardingModel

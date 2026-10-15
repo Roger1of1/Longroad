@@ -23,6 +23,13 @@ struct UIStringCatalogTests {
     static let debugFolder = "App/Debug/"
     /// 值里除格式说明符外不许有数字的区域（第 4 节第 6 条；规格 10.6 无数字原则）。
     static let noDigitPrefixes = ["scene.", "focus.", "landing.", "widget.", "onboarding.tour."]
+    /// 英文句首大写（D-UI-10 第 18 条）的例外：跟在数后面的单位（显式清单，加单位键要同时加进 `tools/strings.py` 的 `LOWERCASE_START_KEYS`）
+    /// 与以小写字母开头的专有名词。以占位符开头的值（句首是数或日期）另判。
+    static let lowercaseStartKeys = [
+        "detail.unit.bpm", "focus.endSheet.unit.bpm", "focus.endSheet.unit.minutes", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
+        "home.unit.steps", "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
+    ]
+    static let lowercaseStartWords = ["iPhone"]
     /// 本地化初始化器（第 4 节第 3 条）：开引号前的代码以这些结尾。不带点的名字前面不许是标识符字符（`Link(` 不中 `NavigationLink(`）。
     static let localizedInitializers = [
         "Text(", "Button(", "Label(", "Toggle(", "Section(", "LabeledContent(", "NavigationLink(", "Link(", "TextField(", "SecureField(",
@@ -109,6 +116,31 @@ struct UIStringCatalogTests {
         }
     }
 
+    /// 英文值以小写字母开头、又不在例外里（单位键、占位符开头、小写开头的专有名词）。
+    static func startsLowercase(key: String, english: String) -> Bool {
+        let text = english.drop { $0.isWhitespace }
+        guard let first = text.first, !lowercaseStartKeys.contains(key) else { return false }
+        if String(text).range(of: "^" + StringCatalogFile.specifierPattern, options: .regularExpression) != nil { return false }
+        if lowercaseStartWords.contains(where: { text.hasPrefix($0) }) { return false }
+        return first.isLowercase
+    }
+
+    @Test("目录：英文值句首大写（D-UI-10 第 18 条）——小写开头的只有单位（显式清单）、占位符开头的值与 iPhone；含 App Intents 的句子键")
+    func englishValuesStartUppercase() throws {
+        // 判定有牙：小写开头报，单位键、占位符开头、iPhone、标点开头不报。
+        #expect(Self.startsLowercase(key: "settings.x", english: "from Health"))
+        #expect(!Self.startsLowercase(key: "home.unit.steps", english: "steps"))
+        #expect(!Self.startsLowercase(key: "detail.x %lld", english: "%lld to go"))
+        #expect(!Self.startsLowercase(key: "detail.x %1$@ %2$@", english: "%1$@ · %2$@"))
+        #expect(!Self.startsLowercase(key: "detail.source.iPhone", english: "iPhone"))
+        #expect(!Self.startsLowercase(key: "focus.walk.next", english: "· then back to the book"))
+
+        for entry in try Self.catalog().entries.values.sorted(by: { $0.key < $1.key }) where entry.shouldTranslate {
+            let english = entry.en?.value ?? entry.key
+            #expect(!Self.startsLowercase(key: entry.key, english: english), "\(entry.key)：「\(english)」句首小写")
+        }
+    }
+
     @Test("目录：scene / focus / landing / widget / onboarding.tour 前缀除占位符外无数字")
     func noDigitsInNoNumberAreas() throws {
         for entry in try Self.catalog().semanticEntries where Self.noDigitPrefixes.contains(where: entry.key.hasPrefix) {
@@ -130,13 +162,15 @@ struct UIStringCatalogTests {
         return pieces.indices.filter { $0 % 2 == 1 }.map { String(pieces[$0]) }
     }
 
-    @Test("工具与守门同一张表：tools/strings.py 的前缀、无数字区域、占位符数字区域、读数区与这里的一致（新前缀四处一起加）")
+    @Test("工具与守门同一张表：tools/strings.py 的前缀、无数字区域、占位符数字区域、读数区、句首小写的例外与这里的一致（新前缀四处一起加）")
     func toolListsMatchGuards() throws {
         let tool = try String(contentsOf: RepositorySources.root.appendingPathComponent("tools/strings.py"), encoding: .utf8)
         #expect(Self.pythonStrings(named: "LANGUAGES", in: tool) == ["en", "zh-Hans"], "解析器有牙")
         #expect(Self.pythonStrings(named: "PREFIXES", in: tool) == StringCatalogFile.prefixes)
         #expect(Self.pythonStrings(named: "NO_DIGIT_PREFIXES", in: tool) == Self.noDigitPrefixes)
         #expect(Self.pythonStrings(named: "READOUT_PREFIXES", in: tool) == ReadoutCatalogTests.readoutPrefixes)
+        #expect(Self.pythonStrings(named: "LOWERCASE_START_KEYS", in: tool) == Self.lowercaseStartKeys, "单位键两边同一张表")
+        #expect(Self.pythonStrings(named: "LOWERCASE_START_WORDS", in: tool) == Self.lowercaseStartWords)
         let placeholderDigits = Set(Self.pythonStrings(named: "PLACEHOLDER_DIGIT_PREFIXES", in: tool))
         #expect(placeholderDigits == Set(ReadoutCatalogTests.readoutPrefixes + ["paywall.", "locked."]), "读数区 + 付费墙与锁定（PaywallCatalogTests）")
         #expect(tool.contains("READOUT_SOURCE_PREFIX = \"\(ReadoutCatalogTests.sourcePrefix)\""))

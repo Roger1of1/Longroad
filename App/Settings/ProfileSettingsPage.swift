@@ -7,7 +7,7 @@ import SwiftUI
 /// - 「From Apple Health」：性别 / 出生年份 / 经期（`ProfileFactRows`，读自健康 app、只读——两份会各说各话），「Read again from Health」与
 ///   没填时「Add details in Health」；脚注说要改去健康 app 改。
 /// - 「Reference points」：地区（寿命表与公共假日，R-P6-16；点开选地区的半高弹层）、规律训练（小方框）、VO2 max 校准 ▸、睡眠 RHR 参照点 ▸
-///   （没改过时值后面一个「default」小注）。
+///   （没改过时值后面一个「Default」小注）。
 /// - 「WHOOP」：换设备日期 ▸（R-P6-15）。
 ///
 /// 每改一项经 `ProfileSettingsModel` 写一次 `updateProfileSettings`，组合根重建引擎一侧。`open` 推子页（VO2、RHR、换设备日期）。

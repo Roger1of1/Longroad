@@ -56,6 +56,14 @@ PLACEHOLDER_DIGIT_PREFIXES = ("home.", "detail.", "paywall.", "locked.")
 # 读数区与详情页来源中立（R-P6-36 延伸到 D-UI-8 的读数）：只有详情页的数据来源行（`detail.source.*`，「Data by WHOOP」）可以点名 WHOOP。
 READOUT_PREFIXES = ("home.", "detail.")
 READOUT_SOURCE_PREFIX = "detail.source."
+# 英文句首大写（D-UI-10 第 18 条，sentence case；第 6 步定成守门，与 UIStringCatalogTests.englishValuesStartUppercase 同规则）：目录里任何英文值
+# 不以小写字母开头，只有三种例外——跟在数后面的单位（下面的显式清单；加单位键要同时加进这里与 Swift 那张表）、以占位符开头的值
+# （句首是数或日期）、以小写字母开头的专有名词（`iPhone`）。
+LOWERCASE_START_KEYS = [
+    "detail.unit.bpm", "focus.endSheet.unit.bpm", "focus.endSheet.unit.minutes", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
+    "home.unit.steps", "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
+]
+LOWERCASE_START_WORDS = ["iPhone"]
 EMOJI_RANGES = [(0x1F000, 0x1FAFF), (0x2600, 0x27BF), (0x2B00, 0x2BFF), (0xFE0F, 0xFE0F), (0x1F1E6, 0x1F1FF)]
 
 
@@ -102,6 +110,16 @@ def strip_specifiers(text: str) -> str:
 
 def has_emoji(text: str) -> bool:
     return any(low <= ord(char) <= high for char in text for low, high in EMOJI_RANGES)
+
+
+def starts_lowercase(key: str, english: str) -> bool:
+    """英文值以小写字母开头、又不在例外里（单位键、占位符开头、小写开头的专有名词）。"""
+    text = english.lstrip()
+    if not text or key in LOWERCASE_START_KEYS or SPECIFIER_RE.match(text):
+        return False
+    if any(text.startswith(word) for word in LOWERCASE_START_WORDS):
+        return False
+    return text[0].islower()
 
 
 def unit(entry: dict, language: str) -> tuple[str | None, str | None]:
@@ -170,6 +188,8 @@ def entry_problems(key: str, entry: dict) -> list[str]:
         values[language] = value
     if semantic and not SEMANTIC_KEY.match(key):
         problems.append(f"{key}: 键不合语义键规则")
+    if "en" in values and starts_lowercase(key, values["en"]):
+        problems.append(f"{key}: en 句首小写（英文一律句首大写；单位键只许 LOWERCASE_START_KEYS 里的）")
     if len(values) == 2:
         if Counter(specifiers(values["en"])) != Counter(specifiers(values["zh-Hans"])):
             problems.append(f"{key}: 占位符两种语言不成对")
@@ -325,6 +345,18 @@ def selftest() -> int:
         pass
     remove(catalog, "common.done")
     expect("common.done" not in catalog["strings"], "remove 没删掉")
+    # 英文句首大写：小写开头的值不收；单位键、占位符开头与 iPhone 照收。
+    try:
+        add(catalog, "settings.stamp", "from Health", "来自健康 app", None)
+        failures.append("add 收了句首小写的英文值")
+    except ValueError:
+        pass
+    for allowed_key, en, zh in [("home.unit.steps", "steps", "步"), ("detail.road.left %lld", "%lld to go", "还差 %lld"),
+                                ("detail.source.iPhone", "iPhone", "iPhone")]:
+        try:
+            add(catalog, allowed_key, en, zh, None, replace=True)
+        except ValueError as error:
+            failures.append(f"add 没收句首小写的例外 {allowed_key}：{error}")
 
     # check 的目录规则。
     expect(entry_problems("common.ok", entry("OK", "好")) == [], "合格条目被报问题")

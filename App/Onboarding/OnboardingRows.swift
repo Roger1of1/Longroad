@@ -89,7 +89,7 @@ struct OnboardingSectionHead: View {
 }
 
 /// 认不认的一行（样稿 `.contrib`，与首页身体年龄的「What moves it」同一种）：左边名字（15.5，可带一行 12.5 的小字），右边小型大写的结论——
-/// 认的是钢笔蓝（「counted」），不认的是最淡的墨（「not counted」）。至少 44 高，下面一条印刷横线；第一行上面那条由调用方放。读屏当一句读。
+/// 认的是钢笔蓝（「Counted」），不认的是最淡的墨（「Not counted」）。至少 44 高，下面一条印刷横线；第一行上面那条由调用方放。读屏当一句读。
 /// 辅助功能字号下与 `RuledRow` 一样上下叠：名字在上、结论在下（结论可折行，不占满一行把名字挤扁）。
 struct OnboardingCountedRow: View {
     let name: Text

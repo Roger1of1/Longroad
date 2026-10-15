@@ -6,8 +6,8 @@ import VitalsCore
 
 /// 走动节奏表（规格 10.5 节奏表「可在设置页改」；样稿 `p-rhy`）：页眉「Settings」、标题「Walk rhythm」、导语（读多久起身、走多久；坡越陡读得越短、
 /// 走得越久）；图例（墨线 = 读段、钢笔蓝粗线 = 走动段，按一小时的比例画）；平 → 陡四块，每块页边栏一个坡的记号（今天那一档墨色、套铅笔圈，
-/// 其余 `ink-3`）、小型大写的「Flat · Go」+「today」+ 这一档一轮的小图；两行「Reading」「Walk break」各一个印出来的步进器（Shorter / Longer），
-/// 改过的那一行名字后面一个「default 50」小注，改过的一块多一个「Restore default」；页尾一条页边注：改过的那一档不参加个人实验。
+/// 其余 `ink-3`）、小型大写的「Flat · Go」+「Today」+ 这一档一轮的小图；两行「Reading」「Walk break」各一个印出来的步进器（Shorter / Longer），
+/// 改过的那一行名字后面一个「Default 50」小注，改过的一块多一个「Restore default」；页尾一条页边注：改过的那一档不参加个人实验。
 ///
 /// 分钟数是动作参数，不是度量（规格 10.6「无数字原则」的定义），设置页可以写数字。范围与步长、改了只写那一格、复原删覆盖都在 `RhythmTableModel`；
 /// 规格默认表是 `Rhythm.standard(for:)`。读屏：每块是一个以档名为标签的容器；每行名字与分钟当一句读，两个步进键各有名字。
@@ -130,7 +130,7 @@ private struct TierGlyph: View {
     }
 }
 
-/// 一行步进（样稿 `.ln` + `.stp`）：名字（改过时后面「default 50」）、点线引导、分钟数（Reddit Mono + 小号 min）、印出来的步进器；
+/// 一行步进（样稿 `.ln` + `.stp`）：名字（改过时后面「Default 50」）、点线引导、分钟数（Reddit Mono + 小号 min）、印出来的步进器；
 /// 名字与分钟读屏当一句读（「Reading, 40 min」），步进的两个键各有名字（Shorter / Longer），到边界不可点。辅助功能字号下与 `RuledRow`
 /// 一样上下叠：名字与分钟在上、步进器在下，不画点线（不挤扁名字）。
 private struct RhythmStepperRow: View {
@@ -185,7 +185,7 @@ private struct RhythmStepperRow: View {
         )
     }
 
-    /// 名字、「default 50」、分钟：常规字号一行；辅助功能字号各占一行（不把名字挤扁）。读屏当一句读。
+    /// 名字、「Default 50」、分钟：常规字号一行；辅助功能字号各占一行（不把名字挤扁）。读屏当一句读。
     private var label: some View {
         labelStack
             .accessibilityElement(children: .ignore)

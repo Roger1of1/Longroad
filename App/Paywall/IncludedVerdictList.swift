@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// 付费墙上的「What's included」（样稿 `.mlist`：包含哪些功能与试用之后它们怎样是一张表）：每一项页边栏一个记号、一句平常话，右边一个小型大写的结论——
-/// 试用结束后会停的五项写「stops」（已经停了写「paused」），最后一项「数据留在这台 iPhone 上、随时可导出或删除」写「kept」（钢笔蓝，R-P6-9）。
-/// 表头右边一个小注：「after the trial」或「paused since Oct 9」。来源中立（每晚的数据同步，不点名 WHOOP，R-P6-36）。
+/// 试用结束后会停的五项写「Stops」（已经停了写「Paused」），最后一项「数据留在这台 iPhone 上、随时可导出或删除」写「Kept」（钢笔蓝，R-P6-9）。
+/// 表头右边一个小注：「After the trial」或「Paused since Oct 9」。来源中立（每晚的数据同步，不点名 WHOOP，R-P6-36）。
 ///
 /// 已解锁时没有结论（`verdict == nil`）。整块是一个容器元素 `paywall.includedList`；每一行读屏当一句读（「Nightly data sync, stops」）。
 /// 铺满整页宽（页边栏在组件里）：放进正文从 72 起的弹层里时调用方给 `.padding(.leading, -NotebookMetrics.textLeading)`。
@@ -67,7 +67,7 @@ struct IncludedVerdictList: View {
     }
 }
 
-/// 一项：页边栏里 22 pt 的记号、一句（15.5）、右边小型大写的结论（次要墨；「kept」钢笔蓝），下面一条印刷横线，至少 46 高。
+/// 一项：页边栏里 22 pt 的记号、一句（15.5）、右边小型大写的结论（次要墨；「Kept」钢笔蓝），下面一条印刷横线，至少 46 高。
 private struct IncludedVerdictRow: View {
     let mark: NotebookMark
     let text: Text
