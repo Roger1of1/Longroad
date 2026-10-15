@@ -8,8 +8,8 @@ import SwiftUI
 ///
 /// Field Notebook（D-UI-9；D-UI-10 第 17 条；样稿 first-launch）：每一步是笔记本的一页（`OnboardingPage`：页眉的返回、页名、「page N」与
 /// 走过的刻痕，A8 不带总数；正文；每页同一个位置的页脚）。翻页（样稿 `.leaf` 的 `translateX(104%) → 0`，.46 秒）：往前翻，下一页从右边滑进来、
-/// 盖住上一页；往回翻，上一页从左边滑回来。离开的那一页当场淡出、不接点击、读屏不读（翻页途中不会有两个「Continue」）。「减弱动态效果」打开时
-/// 不动画。每翻一页读屏焦点落在新一页的标题上；每页从顶上看起（新的一页是新的视图）。夜间数据一页换路（WHOOP ↔ Apple Watch）不算翻页。
+/// 盖住上一页，离开的那一页当场淡出；往回翻（样稿 `turn(to, -1)`），当前这一页向右滑走、露出底下不动的上一页。离开的那一页不接点击、
+/// 读屏不读（翻页途中不会有两个「Continue」）。「减弱动态效果」打开时不动画。每翻一页读屏焦点落在新一页的标题上；每页从顶上看起（新的一页是新的视图）。夜间数据一页换路（WHOOP ↔ Apple Watch）不算翻页。
 ///
 /// 方向按页在完整流程里的序号比（`pageOrdinal`：价值说明三页 0–2，之后按 `OnboardingStep` 的顺序），不按页码——条件步出现与否会让
 /// 页码挪位（试用放行后收尾的页码与试用一页相同），序号不会。
@@ -17,6 +17,8 @@ struct OnboardingContent: View {
     @State private var model: OnboardingModel
     /// 上一次画出来的那一页的序号：新的一页插进来的那一刻还是旧值，用来判断往哪边翻；之后跟上。
     @State private var shownOrdinal: Int
+    /// 往回翻的第一拍：先让当前这一页带着「向右滑走」的离场重画一次，下一拍再换页（离开的一页用的是它上一次画时带的过渡）。
+    @State private var turningBack = false
     @AccessibilityFocusState private var titleFocused: Bool
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -40,6 +42,12 @@ struct OnboardingContent: View {
         .onChange(of: pageOrdinal) { _, ordinal in
             shownOrdinal = ordinal
             titleFocused = true
+        }
+        .onChange(of: turningBack) { _, back in
+            guard back else { return }
+            // 当前这一页已带着往回翻的离场画过一次：这一拍换页，并复位（新的一页按往前翻的离场画；换不了页也不会卡住）。
+            model.back()
+            turningBack = false
         }
         .onChange(of: model.paywall.phase) { _, _ in
             model.trialPhaseChanged()
@@ -80,11 +88,21 @@ struct OnboardingContent: View {
             canGoBack: model.canGoBack,
             isBusy: model.isBusy,
             titleFocus: $titleFocused,
-            back: { model.back() }
+            back: { goBack() }
         )
     }
 
     // MARK: - 翻页
+
+    /// 往回翻：「减弱动态效果」时直接换页；否则先置 `turningBack`，换页在 `onChange(of: turningBack)` 里。
+    private func goBack() {
+        guard model.canGoBack, !turningBack else { return }
+        if reduceMotion {
+            model.back()
+        } else {
+            turningBack = true
+        }
+    }
 
     /// 翻页的动画（样稿 `.46s cubic-bezier(.22,.9,.24,1)`）。
     private static let pageTurn: Animation = .timingCurve(0.22, 0.9, 0.24, 1, duration: 0.46)
@@ -102,22 +120,32 @@ struct OnboardingContent: View {
         return TourPage.allCases.count - 1 + index
     }
 
-    /// 新的一页怎么进来：序号比上一次画的大是往前翻（从右边滑进来，盖在上面），小是往回翻（从左边滑回来）。离开的一页一律当场淡出、
-    /// 不接点击、读屏不读（离开时用的是它上一次画时带的过渡，所以与方向无关）。
+    /// 新的一页怎么进来、旧的一页怎么走：往前翻（序号比上一次画的大），新的一页从右边滑进来盖在上面，旧的一页当场淡出；往回翻，上一页
+    /// 就在底下不动（`zIndex` 按序号，它更低），当前这一页向右滑走。离开时用的是它上一次画时带的过渡，所以往回翻的离场要在换页的前一拍
+    /// 画上（`turningBack`）。离开的一页一律不接点击、读屏不读。
     private var pageTransition: AnyTransition {
-        let insertion: AnyTransition = .move(edge: pageOrdinal >= shownOrdinal ? .trailing : .leading)
-        let removal: AnyTransition = .modifier(active: LeavingPage(isLeaving: true), identity: LeavingPage(isLeaving: false))
+        let insertion: AnyTransition = pageOrdinal >= shownOrdinal ? .move(edge: .trailing) : .identity
+        let removal: AnyTransition
+        if turningBack {
+            let leaving: AnyTransition = .modifier(
+                active: LeavingPage(isLeaving: true, fades: false), identity: LeavingPage(isLeaving: false, fades: false)
+            )
+            removal = AnyTransition.move(edge: .trailing).combined(with: leaving)
+        } else {
+            removal = .modifier(active: LeavingPage(isLeaving: true, fades: true), identity: LeavingPage(isLeaving: false, fades: true))
+        }
         return .asymmetric(insertion: insertion, removal: removal)
     }
 }
 
-/// 离开的那一页：淡出、不接点击、读屏不读。
+/// 离开的那一页：不接点击、读屏不读；往前翻时当场淡出（`fades`），往回翻时不淡、整页滑走。
 private struct LeavingPage: ViewModifier {
     let isLeaving: Bool
+    let fades: Bool
 
     func body(content: Content) -> some View {
         content
-            .opacity(isLeaving ? 0 : 1)
+            .opacity(isLeaving && fades ? 0 : 1)
             .allowsHitTesting(!isLeaving)
             .accessibilityHidden(isLeaving)
     }
