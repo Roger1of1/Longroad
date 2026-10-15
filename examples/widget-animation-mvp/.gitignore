@@ -1,0 +1,10 @@
+*.xcodeproj/
+DerivedData/
+build/
+node_modules/
+package-lock.json
+package.json
+__pycache__/
+.DS_Store
+Evidence/font-renders/
+Evidence/*.mp4

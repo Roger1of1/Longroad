@@ -23,6 +23,13 @@
 | [research/2026-10-07-ui-art-pipeline.md](research/2026-10-07-ui-art-pipeline.md) | 手绘画风怎么做：同类作品、技术栈、试稿评分表、版权 |
 | [ui-artist/](ui-artist/) | 给画师的说明页 |
 
+## Animation implementation handoff
+
+| Document | Contents |
+| --- | --- |
+| [handoffs/widget-animation.md](handoffs/widget-animation.md) | English handoff for Claude: timer/font animation, source modification points, required visual variations, integration boundary and measured limitations |
+| [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | Standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
+
 ## plans/：阶段计划（都已做完）
 
 每份计划含任务、全局约束与裁定表；代码注释里的 `R-P<阶段>-…` 编号在这里查。
