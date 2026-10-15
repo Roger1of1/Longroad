@@ -3,7 +3,7 @@ import SwiftUI
 // Field Notebook 的按钮（D-UI-9；D-UI-10 第 20 条；样稿 `.primary`、`.primary.rust`、`.secondary`、`.link`、`.act`、`.pill`、`.iconbtn`）。
 // 只管样子与按下态；字与图标由调用方给（`Label { Text("键") } icon: { MarkImage(.focus) }` 或只给 `Text`），标识也由调用方挂。
 // iPhone 没有悬停：样稿的 hover 色一律只用于按下。点击区都不小于 44 pt（`NotebookMetrics.minimumHitTarget`）。
-// 取代 `.glassProminent` / `.glass` / `ActionButtonLabel`（第 6 步删旧件时）；旧屏照旧用它们，新旧不同名。
+// 取代 `.glassProminent` / `.glass` / `ActionButtonLabel`（`ActionButtonLabel` 随第 5 步的引导删掉，其余第 6 步删）；旧屏照旧用它们，新旧不同名。
 
 /// 主按钮的墨：石墨（缺省）或锈红（只用于「删除全部数据」，A5）。
 enum NotebookButtonTone: Sendable {

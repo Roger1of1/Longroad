@@ -31,10 +31,15 @@ enum AccessibilityID {
 
         /// 每一步的容器（`OnboardingStep` 的 rawValue：tour、whoop、health、profile、whoopWrites、notifications、trial、finale）。
         static func step(_ rawValue: String) -> String { "onboarding.step." + rawValue }
+        /// 价值说明某一页的那排小格（`TourPage`：slope、weather、focus）。三页共用容器 `step("tour")`，巡览按它判断翻到了哪一页。
+        static func tourPage(_ name: String) -> String { "onboarding.tourPage." + name }
     }
 
     enum Paywall {
+        /// 付费墙弹层的关闭键（Field Notebook：页眉右上的 X）。
+        static let closeButton = "paywall.closeButton"
         static let includedList = "paywall.includedList"
+        /// 不再画出（付费墙每个入口都用关闭键，引导的试用一页是 `TrialStep`）；标识只追加、不删。
         static let notNowButton = "paywall.notNowButton"
         static let price = "paywall.price"
         static let purchaseSection = "paywall.purchaseSection"
@@ -128,6 +133,9 @@ enum AccessibilityID {
         static let deleteAllButton = "settings.deleteAllButton"
         static let deleteAllCancel = "settings.deleteAllCancel"
         static let deleteAllConfirm = "settings.deleteAllConfirm"
+        /// 删除全部数据的确认弹层与它页头的关闭键（Field Notebook）。
+        static let deleteAllClose = "settings.deleteAllClose"
+        static let deleteAllSheet = "settings.deleteAllSheet"
         static let diagnosticsButton = "settings.diagnosticsButton"
         static let diagnosticsClose = "settings.diagnosticsClose"
         static let diagnosticsPreview = "settings.diagnosticsPreview"
@@ -140,18 +148,31 @@ enum AccessibilityID {
         static let hardwareChanges = "settings.hardwareChanges"
         static let hardwareChangesScreen = "settings.hardwareChangesScreen"
         static let healthSection = "settings.healthSection"
+        /// 「Apple Health」一行与它推出的子页（Field Notebook：健康权限从根上的一节变成子页）。
+        static let healthPage = "settings.healthPage"
+        static let healthScreen = "settings.healthScreen"
         static let importBackupButton = "settings.importBackupButton"
         static let importJournalButton = "settings.importJournalButton"
         static let languageRow = "settings.languageRow"
         static let methodsLink = "settings.methodsLink"
         static let nightSource = "settings.nightSource"
         static let notificationPermission = "settings.notificationPermission"
+        /// 备份口令弹层页头的关闭键（Field Notebook）。
+        static let passphraseClose = "settings.passphraseClose"
         static let privacyPolicy = "settings.privacyPolicy"
         static let privacyPolicyScreen = "settings.privacyPolicyScreen"
         static let profileFacts = "settings.profileFacts"
         static let profilePage = "settings.profilePage"
         static let profileScreen = "settings.profileScreen"
         static let regionPicker = "settings.regionPicker"
+        /// 选地区的半高弹层与它的关闭键（Field Notebook）。
+        static let regionClose = "settings.regionClose"
+        static let regionSheet = "settings.regionSheet"
+        /// 「You」页上睡眠 RHR 参照点、VO2 max 校准两行与它们推出的子页（Field Notebook：从行内输入变成子页）。
+        static let rhrPage = "settings.rhrPage"
+        static let rhrScreen = "settings.rhrScreen"
+        static let vo2Page = "settings.vo2Page"
+        static let vo2Screen = "settings.vo2Screen"
         static let rhythmScreen = "settings.rhythmScreen"
         static let rhythmTable = "settings.rhythmTable"
         static let sceneFocus = "settings.sceneFocus"
@@ -165,6 +186,8 @@ enum AccessibilityID {
     enum Methods {
         static let disclaimer = "methods.disclaimer"
         static let experimentStatus = "methods.experimentStatus"
+        /// 预报记分卡一节（§ 9，Field Notebook；巡览与审计直达 `methodsScorecard` 的锚点）。
+        static let forecastScorecard = "methods.forecastScorecard"
         static let screen = "methods.screen"
     }
 }

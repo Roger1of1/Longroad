@@ -85,7 +85,7 @@ struct AppRootView: View {
         switch DebugLaunchScreen.current {
         case .onboarding:
             OnboardingScreen()
-        case .methods, .experiment:
+        case .methods, .experiment, .methodsScorecard:
             NavigationStack { MethodsScreen() }
         #if DEBUG
         case .debug:
@@ -100,7 +100,8 @@ struct AppRootView: View {
                         .padding(.horizontal, 14)
                 }
         case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .checkIn, .locked,
-             .segmentRating, .detailSlope, .detailWeather, .detailBodyAge, .detailRoad:
+             .segmentRating, .detailSlope, .detailWeather, .detailBodyAge, .detailRoad, .dataPage, .deleteAll, .whoopPage, .appleHealth,
+             .profile, .walkRhythm, .privacyPolicy:
             SceneScreen()
         default:
             if route == .main {

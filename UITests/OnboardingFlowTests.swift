@@ -1,12 +1,15 @@
 import XCTest
 
 /// 首启引导的关键流程（阶段 6 Task 5；第 3.2 节、裁定 R-P6-20；附录 C R-P6-34）：新装 → 价值说明三页 → 夜间数据（连 WHOOP 的桩，或改用
-/// Apple Watch）→ 健康（桩）→ 档案 → 通知 Not Now → 开始免费试用（脚本购买）→ Get Started → 场景、没有锁定叠层。引导的试用一步里
+/// Apple Watch）→ 健康（桩）→ 档案 → 通知 Not now → 开始免费试用（脚本购买）→ Get started → 场景、没有锁定叠层。引导的试用一步里
 /// 条款在试用按钮之上。只按 `AccessibilityID` 定位（第 8 节），双语都能跑。
+///
+/// Field Notebook（D-UI-10 第 17 条）：每一步是一页，主按钮在每页同一个位置的页脚里（Connect WHOOP、Allow access 也是）；试用一页没有页脚，
+/// 「Start free trial」与「Not now」在条款下面的正文里（第 12 条）。翻页时离开的那一页不接点击、读屏不读，主按钮的标识不会同时出现两个。
 final class OnboardingFlowTests: XCTestCase {
 
-    /// `fresh`：价值说明三页 → 填假 Client ID → Connect（桩授权即存假令牌）→ Continue → Allow Access（桩）→ Continue → Continue（档案）
-    /// → Not Now（通知）→ Start Free Trial → Get Started → 场景画布可见、无锁定叠层。
+    /// `fresh`：价值说明三页 → 填假 Client ID → Connect WHOOP（桩授权即存假令牌）→ Continue → Allow access（桩）→ Continue → Continue（档案）
+    /// → Not now（通知）→ Start free trial → Get started → 场景画布可见、无锁定叠层。
     @MainActor
     func testFreshInstallReachesSceneWithTrial() {
         continueAfterFailure = false
@@ -30,7 +33,7 @@ final class OnboardingFlowTests: XCTestCase {
         finishWithTrial(in: app)
     }
 
-    /// `fresh`、从夜间数据一步开始：Use Apple Watch Instead → 同一步里的说明 → Continue（写夜间来源）→ 健康 → 档案 → 通知 → 试用 → 场景。
+    /// `fresh`、从夜间数据一步开始：Use Apple Watch at night instead → 同一页里的说明 → Continue（写夜间来源）→ 健康 → 档案 → 通知 → 试用 → 场景。
     @MainActor
     func testAppleWatchPathReachesScene() {
         continueAfterFailure = false
@@ -64,7 +67,7 @@ final class OnboardingFlowTests: XCTestCase {
 
     // MARK: - 共用的几步
 
-    /// 健康（Allow Access → Continue）→ 档案（Continue）→ 通知（Not Now）。
+    /// 健康（Allow access → Continue）→ 档案（Continue）→ 通知（Not now）。
     @MainActor
     private func passHealthAndProfile(in app: XCUIApplication) {
         XCTAssertTrue(step("health", in: app).waitForExistence(timeout: AppLaunch.timeout))
@@ -80,7 +83,7 @@ final class OnboardingFlowTests: XCTestCase {
         AppLaunch.element(AccessibilityID.Onboarding.notNowButton, in: app).tap()
     }
 
-    /// 试用（Start Free Trial，脚本购买）→ 收尾（Get Started）→ 场景画布可见、无锁定叠层、引导屏不在了。
+    /// 试用（Start free trial，脚本购买）→ 收尾（Get started）→ 场景画布可见、无锁定叠层、引导屏不在了。
     @MainActor
     private func finishWithTrial(in app: XCUIApplication) {
         XCTAssertTrue(step("trial", in: app).waitForExistence(timeout: AppLaunch.timeout))
@@ -99,7 +102,7 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists)
     }
 
-    /// 底部操作栏的主按钮（等它出现、可点再点：连上 WHOOP、请求过健康之后才出现）。
+    /// 页脚的主按钮（等它出现、可点再点：连上 WHOOP、请求过健康之后才出现；翻页的动画走完之前不点）。
     @MainActor
     private func tapPrimary(in app: XCUIApplication) {
         let primary = AppLaunch.element(AccessibilityID.Onboarding.primaryButton, in: app)

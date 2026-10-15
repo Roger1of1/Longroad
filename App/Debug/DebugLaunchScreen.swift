@@ -13,8 +13,9 @@ import SwiftUI
 ///
 /// 另可直达付费墙、锁定首页（`locked`：首页按「试用已结束」画锁定卡，不改权益）、落点卡片（`landing`）、走动段的分段自评（`segmentRating`：
 /// 首页按一段样例走动画会话条目，`sampleWalkBreak(at:)`）、首页读数的详情页（`detailSlope`、`detailWeather`、`detailBodyAge`、`detailRoad`：
-/// 场景屏启动后直接弹出那一页）、设置的子页（`hardwareChanges`、`alertLayers`、
-/// `diagnostics`、`purchase`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、方法页的实验一节（`experiment`）与「我的感觉」
+/// 场景屏启动后直接弹出那一页）、设置的子页（`hardwareChanges`、`alertLayers`、`diagnostics`、`purchase`、`dataPage`、`deleteAll`、
+/// `whoopPage`、`appleHealth`、`profile`、`walkRhythm`、`privacyPolicy`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、
+/// 方法页的记分卡与实验两节（`methodsScorecard`、`experiment`）与「我的感觉」
 ///（`checkIn`：场景屏启动后直接弹出，审计与巡览用）。另有 `-DVStep`（引导从某一步开始）、`-DVWhoopConnect oneTap`（预览将来的一键登录
 /// 画法，R-P6-7）、`-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）、`-DVEndSheetLarge`（见 `forcesLargeEndSheet`）、
 /// `-DVEndSheetSample reading|exercise`（结束弹层画样例会话，见 `endSheetSample`）、`-DVLanding acute`（落点卡片换成负荷提醒，
@@ -42,6 +43,17 @@ enum DebugLaunchScreen: String {
     case detailWeather
     case detailBodyAge
     case detailRoad
+    /// Field Notebook 的设置子页（截图巡览与无障碍审计直达；场景屏弹出设置，设置页据 `current` 推到那一页）：数据页、删除确认
+    ///（数据页自动打开）、WHOOP 页、Apple 健康页、「You」页、走动节奏表、隐私政策。
+    case dataPage
+    case deleteAll
+    case whoopPage
+    case appleHealth
+    case profile
+    case walkRhythm
+    case privacyPolicy
+    /// 方法页滚到预报记分卡（§ 9，下面紧跟 § 10「身体年龄怎么算」；Field Notebook 样稿 `p-meth2`，截图巡览与无障碍审计用）。
+    case methodsScorecard
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {
@@ -131,7 +143,9 @@ enum DebugLaunchScreen: String {
     /// 场景屏启动后直接弹出设置（设置页据 `current` 推到对应子页）。
     var opensSettings: Bool {
         switch self {
-        case .settings, .hardwareChanges, .alertLayers, .diagnostics, .purchase: true
+        case .settings, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .dataPage, .deleteAll, .whoopPage, .appleHealth, .profile,
+             .walkRhythm, .privacyPolicy:
+            true
         default: false
         }
     }

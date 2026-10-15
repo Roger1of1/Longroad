@@ -1,66 +1,389 @@
 import AppPresentation
 import FocusSession
-import SceneEngine
-import SceneRendering
 import SwiftUI
 import VitalsCore
 
-/// 走动节奏表（规格 10.5 节奏表「可在设置页改」；阶段 6 Task 7 字换键、逻辑经 `RhythmTableModel`）：按今晨坡度四格，读段与走动段各一个
-/// 步进器；没改的格显示规格默认，改过的格多一个「Restore Default」。分钟数是动作参数，不是度量（规格 10.6「无数字原则」的定义），设置页
-/// 可以写数字。每格的标题是坡度词（`SceneVocabulary.slopeWord`，后端词汇，按 app 的文案语言渲染）。
+/// 走动节奏表（规格 10.5 节奏表「可在设置页改」；样稿 `p-rhy`）：页眉「Settings」、标题「Walk rhythm」、导语（读多久起身、走多久；坡越陡读得越短、
+/// 走得越久）；图例（墨线 = 读段、钢笔蓝粗线 = 走动段，按一小时的比例画）；平 → 陡四块，每块页边栏一个坡的记号（今天那一档墨色、套铅笔圈，
+/// 其余 `ink-3`）、小型大写的「Flat · Go」+「today」+ 这一档一轮的小图；两行「Reading」「Walk break」各一个印出来的步进器（Shorter / Longer），
+/// 改过的那一行名字后面一个「default 50」小注，改过的一块多一个「Restore default」；页尾一条页边注：改过的那一档不参加个人实验。
+///
+/// 分钟数是动作参数，不是度量（规格 10.6「无数字原则」的定义），设置页可以写数字。范围与步长、改了只写那一格、复原删覆盖都在 `RhythmTableModel`；
+/// 规格默认表是 `Rhythm.standard(for:)`。读屏：每块是一个以档名为标签的容器；每行名字与分钟当一句读，两个步进键各有名字。
 struct RhythmSettingsScreen: View {
     @State private var model: RhythmTableModel
+    let todayTier: StatusTier?
 
-    init(model: RhythmTableModel) {
+    init(model: RhythmTableModel, todayTier: StatusTier?) {
         _model = State(initialValue: model)
+        self.todayTier = todayTier
     }
 
     var body: some View {
-        Form {
+        IndexPage(
+            backLabel: Text("common.settings"),
+            title: Text("settings.rhythm.title"),
+            lead: Text("settings.rhythm.lead"),
+            identifier: AccessibilityID.Settings.rhythmScreen
+        ) {
+            RhythmLegend()
+                .padding(.top, 12)
+                .padding(.leading, NotebookMetrics.textLeading)
+                .padding(.trailing, 22)
             ForEach(RhythmTableModel.tiers, id: \.self) { tier in
-                Section {
-                    Stepper(value: readingMinutes(tier), in: model.readingRange, step: model.readingStep) {
-                        LabeledContent("settings.rhythm.reading") {
-                            Text("settings.rhythm.minutes \(model.rhythm(for: tier).readingMinutes)")
-                        }
+                RhythmTierBlock(model: model, tier: tier, isToday: tier == todayTier)
+            }
+            MarginNote(mark: .info, text: Text("settings.rhythm.note"))
+        }
+    }
+}
+
+/// 一档的一块：页边栏的坡记号、档名 + today + 一轮的小图，两行步进，改过时「Restore default」。
+private struct RhythmTierBlock: View {
+    let model: RhythmTableModel
+    let tier: StatusTier
+    let isToday: Bool
+
+    var body: some View {
+        let rhythm: Rhythm = model.rhythm(for: tier)
+        let standard: Rhythm = Rhythm.standard(for: tier)
+        VStack(alignment: .leading, spacing: 0) {
+            MarginRow(alignment: .center) {
+                TierGlyph(tier: tier, isToday: isToday)
+            } content: {
+                head(rhythm)
+            }
+            .padding(.bottom, 6)
+            NotebookRule()
+            RhythmStepperRow(
+                title: Text("settings.rhythm.reading"),
+                minutes: rhythm.readingMinutes,
+                standardMinutes: standard.readingMinutes,
+                range: model.readingRange,
+                step: model.readingStep
+            ) { minutes in
+                model.setReadingMinutes(minutes, for: tier)
+            }
+            RhythmStepperRow(
+                title: Text("settings.rhythm.walking"),
+                minutes: rhythm.walkingMinutes,
+                standardMinutes: standard.walkingMinutes,
+                range: model.walkingRange,
+                step: 1
+            ) { minutes in
+                model.setWalkingMinutes(minutes, for: tier)
+            }
+            if model.isOverridden(tier) {
+                RuledActions {
+                    Button {
+                        model.resetToDefault(tier)
+                    } label: {
+                        Text("settings.rhythm.reset")
                     }
-                    Stepper(value: walkingMinutes(tier), in: model.walkingRange) {
-                        LabeledContent("settings.rhythm.walking") {
-                            Text("settings.rhythm.minutes \(model.rhythm(for: tier).walkingMinutes)")
-                        }
-                    }
-                    if model.isOverridden(tier) {
-                        Button("settings.rhythm.reset") {
-                            model.resetToDefault(tier)
-                        }
-                    }
-                } header: {
-                    Text(verbatim: SceneVocabulary.slopeWord(SlopeTier(tier: tier), language: AppLanguage.current)).sectionCaption()
+                    .buttonStyle(.notebookLink(.regular))
                 }
             }
-            Section {
-            } footer: {
-                Text("settings.rhythm.footer").sectionCaption()
+        }
+        .padding(.top, 20)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(Self.headKey(tier)))
+    }
+
+    private func head(_ rhythm: Rhythm) -> some View {
+        HStack(alignment: .center, spacing: 9) {
+            Text(Self.headKey(tier))
+                .notebookText(.sectionCaption)
+                .fixedSize(horizontal: false, vertical: true)
+            if isToday {
+                Text("settings.rhythm.today")
+                    .notebookText(.stamp)
+            }
+            Spacer(minLength: 6)
+            CycleMark(reading: rhythm.readingMinutes, walking: rhythm.walkingMinutes)
+        }
+        .padding(.trailing, NotebookMetrics.trailingGutter)
+        .frame(minHeight: 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    /// 档名（坡词 · 档的动作词，与首页坡度详情的四档同一说法）。
+    static func headKey(_ tier: StatusTier) -> LocalizedStringKey {
+        switch tier {
+        case .go: "settings.rhythm.tier.go"
+        case .steady: "settings.rhythm.tier.steady"
+        case .care: "settings.rhythm.tier.care"
+        case .recover: "settings.rhythm.tier.recover"
+        }
+    }
+}
+
+/// 页边栏里坡的记号（36 × 22）：今天那一档墨色、套铅笔圈（52 × 34），其余 `ink-3`。装饰，读屏不读（档名在旁边）。
+private struct TierGlyph: View {
+    let tier: StatusTier
+    let isToday: Bool
+
+    var body: some View {
+        MarkImage(mark)
+            .frame(width: 36, height: 22)
+            .foregroundStyle(isToday ? NotebookColor.ink.color : NotebookColor.ink3.color)
+            .frame(width: 52, height: 34)
+            .pencilCircled(isToday)
+            .accessibilityHidden(true)
+    }
+
+    private var mark: NotebookMark {
+        switch tier {
+        case .go: .tierFlat
+        case .steady: .tierGentle
+        case .care: .tierUphill
+        case .recover: .tierSteep
+        }
+    }
+}
+
+/// 一行步进（样稿 `.ln` + `.stp`）：名字（改过时后面「default 50」）、点线引导、分钟数（Reddit Mono + 小号 min）、印出来的步进器；
+/// 名字与分钟读屏当一句读（「Reading, 40 min」），步进的两个键各有名字（Shorter / Longer），到边界不可点。辅助功能字号下与 `RuledRow`
+/// 一样上下叠：名字与分钟在上、步进器在下，不画点线（不挤扁名字）。
+private struct RhythmStepperRow: View {
+    let title: Text
+    let minutes: Int
+    let standardMinutes: Int
+    let range: ClosedRange<Int>
+    let step: Int
+    let onChange: (Int) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        line
+            .padding(.vertical, 5)
+            .padding(.leading, NotebookMetrics.textLeading)
+            .padding(.trailing, NotebookMetrics.trailingGutter)
+            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+            .overlay(alignment: .bottom) {
+                NotebookRule()
+            }
+    }
+
+    /// 一行的内容：常规字号名字 · 点线 · 步进器；辅助功能字号上下叠、不画点线。
+    @ViewBuilder
+    private var line: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                label
+                stepper
+            }
+            .padding(.vertical, 5)
+        } else {
+            HStack(alignment: .center, spacing: 6) {
+                label
+                DottedLeader()
+                    .stroke(NotebookColor.ink3.color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
+                    .frame(minWidth: 10, maxWidth: .infinity)
+                    .frame(height: 1.5)
+                    .accessibilityHidden(true)
+                stepper
             }
         }
-        .accessibilityIdentifier(AccessibilityID.Settings.rhythmScreen)
-        .navigationTitle("settings.rhythm.title")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func readingMinutes(_ tier: StatusTier) -> Binding<Int> {
-        Binding {
-            model.rhythm(for: tier).readingMinutes
-        } set: { minutes in
-            model.setReadingMinutes(minutes, for: tier)
+    private var stepper: NotebookStepper {
+        NotebookStepper(
+            canDecrease: minutes > range.lowerBound,
+            canIncrease: minutes < range.upperBound,
+            onDecrease: { onChange(max(minutes - step, range.lowerBound)) },
+            onIncrease: { onChange(min(minutes + step, range.upperBound)) }
+        )
+    }
+
+    /// 名字、「default 50」、分钟：常规字号一行；辅助功能字号各占一行（不把名字挤扁）。读屏当一句读。
+    private var label: some View {
+        labelStack
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityValue(Text("settings.rhythm.minutes \(minutes)"))
+    }
+
+    @ViewBuilder
+    private var labelStack: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                labelParts
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                labelParts
+            }
         }
     }
 
-    private func walkingMinutes(_ tier: StatusTier) -> Binding<Int> {
-        Binding {
-            model.rhythm(for: tier).walkingMinutes
-        } set: { minutes in
-            model.setWalkingMinutes(minutes, for: tier)
+    @ViewBuilder
+    private var labelParts: some View {
+        title
+            .font(NotebookFont.lead)
+            .foregroundStyle(NotebookColor.ink.color)
+            .fixedSize(horizontal: false, vertical: true)
+        if minutes != standardMinutes {
+            Text("settings.rhythm.default \(standardMinutes)")
+                .notebookText(.stamp)
+        }
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(minutes, format: .number)
+                .notebookText(.settingValue)
+            Text("settings.rhythm.minUnit")
+                .notebookText(.unit)
+        }
+    }
+}
+
+/// 印出来的步进器（样稿 `.stp`）：36 高的 `edge` 色外框、圆角 4，里面两个 44 × 44 的钢笔蓝键（`minus` / `plus` 20 pt），中间一道竖线；
+/// 不可点时 `ink-3` .45。
+private struct NotebookStepper: View {
+    let canDecrease: Bool
+    let canIncrease: Bool
+    let onDecrease: () -> Void
+    let onIncrease: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            StepperKey(mark: .minus, label: Text("settings.rhythm.shorter"), action: onDecrease)
+                .disabled(!canDecrease)
+            Rectangle()
+                .fill(NotebookColor.edge.color)
+                .frame(width: NotebookMetrics.hairline, height: 28)
+                .accessibilityHidden(true)
+            StepperKey(mark: .plus, label: Text("settings.rhythm.longer"), action: onIncrease)
+                .disabled(!canIncrease)
+        }
+        .frame(height: 36)
+        .overlay {
+            RoundedRectangle(cornerRadius: NotebookMetrics.buttonCornerRadius)
+                .strokeBorder(NotebookColor.edge.color, lineWidth: NotebookMetrics.hairline)
+                .allowsHitTesting(false)
+        }
+        .padding(.leading, 8)
+    }
+}
+
+/// 步进器的一个键：44 × 44 的点击区，20 pt 的记号；按下垫 `pen-wash`。
+private struct StepperKey: View {
+    let mark: NotebookMark
+    let label: Text
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 20
+
+    var body: some View {
+        Button(action: action) {
+            MarkImage(mark)
+                .frame(width: iconSize, height: iconSize)
+                .frame(width: NotebookMetrics.minimumHitTarget, height: NotebookMetrics.minimumHitTarget)
+        }
+        .buttonStyle(StepperKeyStyle())
+        .accessibilityLabel(label)
+    }
+}
+
+private struct StepperKeyStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        StepperKeyBody(configuration: configuration)
+    }
+}
+
+private struct StepperKeyBody: View {
+    let configuration: ButtonStyleConfiguration
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        configuration.label
+            .foregroundStyle(isEnabled ? NotebookColor.pen.color : NotebookColor.ink3.color.opacity(0.45))
+            .background {
+                Rectangle()
+                    .fill(configuration.isPressed ? NotebookColor.penWash.color : Color.clear)
+            }
+            .contentShape(.rect)
+    }
+}
+
+/// 一轮的小图（样稿 `markCycle(r, w)`：84 × 12；底线、墨色 2 pt 的读段、空 2、钢笔蓝 3.5 pt 的走动段，一小时 = 80）。装饰，读屏不读。
+private struct CycleMark: View {
+    let reading: Int
+    let walking: Int
+
+    var body: some View {
+        ZStack {
+            CycleSegment(from: 1, to: 83)
+                .stroke(NotebookColor.rule.color, lineWidth: NotebookMetrics.hairline)
+            CycleSegment(from: 1, to: readingEnd)
+                .stroke(NotebookColor.ink.color, lineWidth: 2)
+            CycleSegment(from: min(readingEnd + 2, 83), to: walkEnd)
+                .stroke(NotebookColor.pen.color, lineWidth: 3.5)
+        }
+        .frame(width: 84, height: 12)
+        .accessibilityHidden(true)
+    }
+
+    private var readingEnd: CGFloat {
+        min(1 + CGFloat(reading) * 80 / 60, 83)
+    }
+
+    private var walkEnd: CGFloat {
+        min(readingEnd + 2 + CGFloat(walking) * 80 / 60, 83)
+    }
+}
+
+/// 小图的一段横线（框正中，从 `from` 到 `to`，单位是点）。
+private struct CycleSegment: Shape {
+    let from: CGFloat
+    let to: CGFloat
+
+    nonisolated func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + from, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.minX + max(from, to), y: rect.midY))
+        return path
+    }
+}
+
+/// 图例（样稿 `.legend`）：墨线「Reading」、钢笔蓝粗线「Walk break」、「drawn to a one-hour scale」；一行放不下就竖排。
+private struct RhythmLegend: View {
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                items
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                items
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var items: some View {
+        LegendItem(color: NotebookColor.ink, thickness: 2, text: Text("settings.rhythm.reading"))
+        LegendItem(color: NotebookColor.pen, thickness: 3.5, text: Text("settings.rhythm.walking"))
+        Text("settings.rhythm.scale")
+            .font(NotebookFont.legend)
+            .foregroundStyle(NotebookColor.ink2.color)
+    }
+}
+
+private struct LegendItem: View {
+    let color: NotebookColor
+    let thickness: CGFloat
+    let text: Text
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 6) {
+            Capsule()
+                .fill(color.color)
+                .frame(width: 18, height: thickness)
+                .accessibilityHidden(true)
+            text
+                .font(NotebookFont.legend)
+                .foregroundStyle(NotebookColor.ink2.color)
         }
     }
 }

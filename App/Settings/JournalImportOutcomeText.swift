@@ -1,25 +1,22 @@
 import AppPresentation
 import SwiftUI
 
-/// WHOOP journal 导入的结果（`JournalImportModel.Outcome`）：成功给计数（有跳过的行再说跳过几行）；失败如实说原因，
-/// 每一种都说没有导入任何内容（缺列时列出缺的列名）。
+/// WHOOP journal 导入的结果（`JournalImportModel.Outcome`）：成功给计数（有跳过的行再说跳过几行）；失败如实说原因，每一种都说没有导入任何内容
+///（缺列时列出缺的列名）。写成状态行（数据页那一行下面）。
 struct JournalImportOutcomeText: View {
     let outcome: JournalImportModel.Outcome
 
     var body: some View {
         switch outcome {
         case .imported(let report):
-            VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing / 2) {
-                Text("settings.data.journal.summary \(report.inserted) \(report.updated) \(report.unchanged)")
+            VStack(alignment: .leading, spacing: 2) {
+                StatusLine(Text("settings.data.journal.summary \(report.inserted) \(report.updated) \(report.unchanged)"))
                 if report.hasSkippedRows {
-                    Text("settings.data.journal.skipped \(report.skippedUnmapped) \(report.skippedMalformed)")
+                    StatusLine(Text("settings.data.journal.skipped \(report.skippedUnmapped) \(report.skippedMalformed)"))
                 }
             }
-            .font(.footnote)
-            .foregroundStyle(ChromeColors.secondaryText)
         case .failed(let failure):
-            Self.failureText(failure)
-                .font(.footnote)
+            StatusLine(Self.failureText(failure))
         }
     }
 

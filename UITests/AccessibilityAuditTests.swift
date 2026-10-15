@@ -25,6 +25,28 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.fresh, screen: "onboarding", step: "tour"), anchor: AccessibilityID.Onboarding.step("tour"))
     }
 
+    /// 引导的几页（Field Notebook，D-UI-10 第 17 条）：夜间数据（新装：开发者凭据的字段、页脚的「Connect WHOOP」与长链接）、
+    /// 「About you」（档案事实与地区一行）、试用（四行条款与正文里的按钮）、收尾（路的时间线、铅笔旁注、免责的页边注）。
+    @MainActor
+    func testOnboardingNightData() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "whoop"), anchor: AccessibilityID.Onboarding.step("whoop"))
+    }
+
+    @MainActor
+    func testOnboardingProfile() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "profile"), anchor: AccessibilityID.Onboarding.step("profile"))
+    }
+
+    @MainActor
+    func testOnboardingTrial() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "trial"), anchor: AccessibilityID.Paywall.trialButton)
+    }
+
+    @MainActor
+    func testOnboardingFinale() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "finale"), anchor: AccessibilityID.Onboarding.step("finale"))
+    }
+
     @MainActor
     func testScene() throws {
         try audit(LaunchScenario(.unlockedWithHistory), anchor: AccessibilityID.Scene.canvas)
@@ -99,9 +121,47 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "settings"), anchor: AccessibilityID.Settings.screen)
     }
 
+    /// 设置的子页与弹层（Field Notebook：索引页、印出来的开关与步进器、锈红只在删除，A5）。
+    @MainActor
+    func testSettingsProfile() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "profile"), anchor: AccessibilityID.Settings.profileScreen)
+    }
+
+    @MainActor
+    func testSettingsWhoop() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "whoopPage"), anchor: AccessibilityID.Settings.whoopScreen)
+    }
+
+    @MainActor
+    func testSettingsAppleHealth() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "appleHealth"), anchor: AccessibilityID.Settings.healthScreen)
+    }
+
+    /// 走动节奏表用首页样例场景：今天那一档有铅笔圈与「today」。
+    @MainActor
+    func testWalkRhythm() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "walkRhythm"), anchor: AccessibilityID.Settings.rhythmScreen)
+    }
+
+    @MainActor
+    func testDataPage() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "dataPage"), anchor: AccessibilityID.Settings.dataScreen)
+    }
+
+    @MainActor
+    func testDeleteAllSheet() throws {
+        try audit(LaunchScenario(.unlockedWithHistory, screen: "deleteAll"), anchor: AccessibilityID.Settings.deleteAllSheet)
+    }
+
     @MainActor
     func testMethods() throws {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "methods"), anchor: AccessibilityID.Methods.screen)
+    }
+
+    /// 方法页滚到 § 9 记分卡（首页样例场景有记分卡：横条、结论）与 § 10。
+    @MainActor
+    func testMethodsScorecard() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "methodsScorecard"), anchor: AccessibilityID.Methods.forecastScorecard)
     }
 
     /// 打卡（Field Notebook 第 3 步：整页的详情页弹层，评分小人、精力的小方框、「身体不适」一行）。

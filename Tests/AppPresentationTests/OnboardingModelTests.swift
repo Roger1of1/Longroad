@@ -118,6 +118,30 @@ struct OnboardingModelTests {
         #expect(model.step == .tour && model.tourPage == .focus)
     }
 
+    @Test("页码（A8：不带总数）：价值说明 1–3 页，夜间数据第 4 页；往前走一页加一、往回退一页减一；WHOOP 写步数时通知挪到第 8 页")
+    func pageNumberFollowsTheFlow() {
+        let model = Self.harness().model
+        #expect(model.pageNumber == 1)
+        model.advance()
+        #expect(model.pageNumber == 2)
+        model.advance()
+        model.advance()
+        #expect(model.step == .whoop && model.pageNumber == 4)
+        model.back()
+        #expect(model.step == .tour && model.pageNumber == 3, "从夜间数据退回落在价值说明的最后一页")
+
+        let health = Self.harness(start: .health)
+        #expect(health.model.pageNumber == 5)
+        #expect(Self.harness(start: .profile).model.pageNumber == 6)
+        #expect(Self.harness(start: .notifications).model.pageNumber == 7)
+        let writes = Self.harness(start: .notifications)
+        writes.health.hasWhoopStepWrites = true
+        #expect(writes.model.pageNumber == 8, "步数写入一步在前面占了第 7 页")
+
+        #expect(Self.harness(start: .finale, entitlement: .unlocked).model.pageNumber == 8, "已放行：没有试用一页")
+        #expect(Self.harness(start: .finale, entitlement: .trialAvailable).model.pageNumber == 9)
+    }
+
     @Test("模型：从中间一步启动（DEBUG -DVStep）按给定步开始")
     func startsAtGivenStep() {
         for step in OnboardingStep.allCases {
@@ -278,8 +302,9 @@ struct OnboardingModelTests {
         await harness.model.performPrimary()
         #expect(harness.entitlements.calls.contains("purchase(\(EntitlementProduct.trial.rawValue))"))
         #expect(harness.model.paywall.phase == .done)
-        #expect(harness.model.step == .finale)
+        #expect(harness.model.step == .finale, "没有「试用已开始」那一页：权益放行即翻到收尾（D-UI-10 第 12 条）")
         #expect(!harness.model.steps.contains(.trial), "放行之后序列里没有试用一步")
+        #expect(harness.model.pageNumber == 8, "试用一页从序列里拿掉，收尾接在通知（第 7 页）之后")
 
         let skipped = Self.harness(start: .trial)
         await skipped.model.paywall.load()

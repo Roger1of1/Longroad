@@ -1,16 +1,16 @@
 import Foundation
 import Observation
 
-/// Apple 健康授权视图（`HealthAccessView`，引导的健康一步与设置的 Apple 健康一节共用）的模型（阶段 6 Task 5）。
+/// Apple 健康授权（`HealthAccessPanel`；引导的健康一步与设置的 Apple Health 页共用）的模型（阶段 6 Task 5）。
 ///
-/// HealthKit 不告诉 app 读权限被准还是被拒，只能知道「请求过没有」（`requested`）；nil = 设备不支持健康数据。「Allow Access」→
+/// HealthKit 不告诉 app 读权限被准还是被拒，只能知道「请求过没有」（`requested`）；nil = 设备不支持健康数据。「Allow access」→
 /// `requestHealthAccess()`（一张授权页 + 补齐依赖 HealthKit 的一半），之后重读请求状态。请求进行中重复点按不再调用端口。
 @Observable @MainActor
 public final class HealthAccessModel {
 
     /// 读权限请求过没有；nil = 设备不支持。读到之前（`hasLoaded` 为假）按「还没请求」。
     public private(set) var requested: Bool? = false
-    /// 已经从端口读过一次请求状态（视图读到之前不画按钮，免得已请求过的人看到一闪而过的「Allow Access」）。
+    /// 已经从端口读过一次请求状态（视图读到之前不画按钮，免得已请求过的人看到一闪而过的「Allow access」）。
     public private(set) var hasLoaded = false
     public private(set) var isRequesting = false
 
@@ -25,7 +25,7 @@ public final class HealthAccessModel {
         requested != nil
     }
 
-    /// 「Allow Access」按钮：读过状态、设备支持、还没请求过。
+    /// 「Allow access」按钮：读过状态、设备支持、还没请求过。
     public var offersRequest: Bool {
         hasLoaded && requested == false
     }

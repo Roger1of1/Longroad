@@ -1,10 +1,11 @@
 import Foundation
 import SceneEngine
 
-/// 价值说明的三页（阶段 6 第 3.2 节第 1 步、裁定 R-P6-21）：坡度 = 今天的阻力；天气 = 接下来几个小时；点一下开始专注、到点起身走走
-///（第三页另说走动节奏会变、可在设置里关）。每页一张**示例**场景：本类型只给示例的语义参数（坡度档、天气、姿态、位置），
+/// 价值说明的三页（阶段 6 第 3.2 节第 1 步、裁定 R-P6-21）：坡度 = 今天的阻力；天气 = 接下来几个小时；在首页点「Start focus」开始专注、
+/// 到点起身走走（A1：只有首页的按钮开始专注，画上不再能点；第三页另说走动节奏会变、可在设置里关）。每页一张**示例**场景：本类型只给示例的语义参数（坡度档、天气、姿态、位置），
 /// 视图用 `SceneSamples.parameters(...)` 拼成 `SceneParameters` 交给 `SceneView`（`SceneRendering` 不在本包的依赖里）。
-/// 页面的字是视图里的 `onboarding.tour.*` 键（无数字，第 4 节第 6 条）。
+/// 页面的字是视图里的 `onboarding.tour.*` 键（无数字，第 4 节第 6 条）。Field Notebook 的引导沿用这三组示例（D-UI-10 第 17 条：陡坡、下雨、读书），
+/// 画上的铅笔旁注与坡度四档的铅笔圈跟着示例走（「steep today」、圈在 Steep 上）。
 public enum TourPage: Int, Sendable, CaseIterable {
     case slope
     case weather

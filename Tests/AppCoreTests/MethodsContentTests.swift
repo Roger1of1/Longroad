@@ -1,3 +1,4 @@
+import AgeEngine
 import Foundation
 import Testing
 import VitalsCore
@@ -13,14 +14,14 @@ struct MethodsContentTests {
         .activityRecognitionLag, .deviceMigration, .experimentPower, .nightShift, .sleepRegularityApproximation,
     ]
 
-    @Test("Methods 含规格 10.6 的 15 个主题标题，外加数字来源、不确定度、未校准 VO2 三节")
+    @Test("Methods 含规格 10.6 的 15 个主题标题，外加数字来源、身体年龄怎么算、不确定度、未校准 VO2 四节")
     func coversEveryTopic() {
         #expect(Self.planTopics.count == 15)
         let covered = Set(MethodsContent.sections.map(\.topic))
         for topic in Self.planTopics {
             #expect(covered.contains(topic), "缺主题 \(topic.rawValue)")
         }
-        for topic in [MethodsTopic.dataSources, .uncertainty, .vo2Calibration] {
+        for topic in [MethodsTopic.dataSources, .howBodyAgeIsFigured, .uncertainty, .vo2Calibration] {
             #expect(covered.contains(topic), "缺主题 \(topic.rawValue)")
         }
         #expect(covered == Set(MethodsTopic.allCases), "每个主题都有一节")
@@ -131,6 +132,67 @@ struct MethodsContentTests {
         let english = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.joined()
         for citation in citations {
             #expect(chinese.contains(citation) && english.contains(citation), "\(citation)")
+        }
+    }
+
+    @Test("身体年龄怎么算（例外 E7、A10）：四道门的门槛与 8 周豁免取自 AgeEngine 的常量；早期估计；两种语言都在")
+    func bodyAgeSectionFollowsTheEngine() throws {
+        typealias Exit = AgeParameters.Display.CalibrationExit
+        let section = try #require(MethodsContent.sections.first { $0.topic == .howBodyAgeIsFigured })
+        #expect(section.title.en == "How body age is figured")
+        let english = section.paragraphs(.en).joined(separator: " ")
+        let chinese = section.paragraphs(.zhHans).joined()
+        let weeks = Exit.sampleWindowDays / 7
+        for fact in [
+            "\(Exit.scoredNights) scored nights", "\(Exit.sriValidWeeks) valid weeks of sleep regularity",
+            "in the last \(weeks) weeks with at least \(Exit.vo2MaxSamples) in total", "at least \(Exit.walkingSpeedWeeks) of the last \(weeks) weeks",
+            "\(weeks) weeks after the first scored day", "\"Early estimate\"", "one confidence mark", "on Mondays", "±10 years",
+        ] {
+            #expect(english.contains(fact), "英文缺「\(fact)」")
+        }
+        for fact in [
+            "打分夜满 \(Exit.scoredNights) 晚", "满 \(Exit.sriValidWeeks) 个有效周", "累计至少 \(Exit.vo2MaxSamples) 条",
+            "至少 \(Exit.walkingSpeedWeeks) 周有样本", "满 \(weeks) 周", "「早期估计」", "一道刻痕", "每周一", "±10 岁",
+        ] {
+            #expect(chinese.contains(fact), "中文缺「\(fact)」")
+        }
+        // 每个信号值几岁：与「每个系数的文献」同一组 HR。
+        for hazard in ["HR 0.87", "HR 1.12", "HR 0.88"] {
+            #expect(english.contains(hazard) && chinese.contains(hazard), "缺「\(hazard)」")
+        }
+    }
+
+    @Test("睡眠规律性按 AgeEngine 3.4.0 的五分位节点写（裁定 R-P7-8），不再是「每 +10 分 HR 0.87」；参照是队列中位 81")
+    func sleepRegularityFollowsTheCurve() throws {
+        let english = try #require(MethodsContent.sections.first { $0.topic == .coefficients }).paragraphs(.en).joined(separator: " ")
+        let chinese = try #require(MethodsContent.sections.first { $0.topic == .coefficients }).paragraphs(.zhHans).joined()
+        let knots = AgeParameters.Metric.SleepRegularity.knots
+        for knot in knots {
+            let point = String(format: "%.1f", knot.sri)
+            #expect(english.contains(point) && chinese.contains(point), "缺节点 SRI \(point)")
+        }
+        for knot in knots.dropFirst() {
+            let hazard = String(format: "%.2f", knot.hazardRatio)
+            #expect(english.contains(hazard) && chinese.contains(hazard), "缺节点 HR \(hazard)")
+        }
+        #expect(!english.contains("each +10 points carries HR 0.87") && !chinese.contains("每 +10 分 HR 0.87"), "3.3.0 的线性说法已过时")
+        let reference = String(Int(AgeParameters.Metric.SleepRegularity.reference))
+        let population = try #require(MethodsContent.sections.first { $0.topic == .referencePopulation })
+        #expect(population.paragraphs(.en).joined().contains("SRI to \(reference)"))
+        #expect(population.paragraphs(.zhHans).joined().contains("SRI 参照 \(reference)"))
+    }
+
+    @Test("A1、A4、D-UI-8：正文不再讲点小人看年龄、单击开始、「只有一个画面」与「校准中只显示 Calibrating」")
+    func noRemovedGestures() {
+        for section in MethodsContent.sections {
+            let english = section.paragraphs(.en).joined(separator: " ")
+            let chinese = section.paragraphs(.zhHans).joined()
+            for stale in ["tap the figure", "tapping the figure", "single screen", "only shows \"Calibrating\""] {
+                #expect(!english.contains(stale), "\(section.topic.rawValue)：英文还在讲「\(stale)」")
+            }
+            for stale in ["点小人", "只有一个画面", "只显示「校准中」"] {
+                #expect(!chinese.contains(stale), "\(section.topic.rawValue)：中文还在讲「\(stale)」")
+            }
         }
     }
 

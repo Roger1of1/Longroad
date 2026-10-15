@@ -3,11 +3,11 @@ import AppPresentation
 import SwiftUI
 import VitalsCore
 
-/// 设置的 WHOOP 页（阶段 6 第 3.4 节；规格 11.3）：状态行、连接与重连（嵌引导同一个 `WhoopConnectView`，按连接方式两种画法，R-P6-7）、
-/// Disconnect… → 两个选项（保留历史 / 同时删除 WHOOP 数据，`WhoopDisconnectDialog`）。失败如实说「没删干净，下次打开 app 会接着删」
-///（组合根的墓碑留着，启动时续做）。
-///
-/// 夜间来源是 Apple Watch 时加一句脚注（附录 C 裁定 R-P6-35）：连上 WHOOP 不会自动换来源（R-P7-I10），要在 Night Data 里换。
+/// 设置的 WHOOP 页（阶段 6 第 3.4 节；规格 11.3；样稿没画，按本系统：一张索引页）：页眉「Settings」、标题「WHOOP」、导语（凭据只在本机钥匙串）；
+/// 「Connection」一节：状态一行，下面是连接（`WhoopConnectPanel`，按连接方式两种画法，R-P6-7；「Sign in with WHOOP」墨色、不放标志，A7）；
+/// 夜间来源是 Apple Watch 时一条页边注（连上 WHOOP 不会自动换来源，R-P7-I10，要在 Night data 里换）；配置过之后「Disconnect WHOOP…」
+/// → 系统确认框的两个选项（保留历史 / 同时删除 WHOOP 数据，`WhoopDisconnectDialog`）。断开是破坏性的，但不是锈红（A5：锈红只给删除全部数据）。
+/// 失败如实说「没删干净，下次打开 app 会接着删」（组合根的墓碑留着，启动时续做）。
 struct WhoopSettingsPage: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var connection: WhoopConnectionModel
@@ -20,50 +20,59 @@ struct WhoopSettingsPage: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                LabeledContent("settings.whoop.status.label") {
+        IndexPage(
+            backLabel: Text("common.settings"),
+            title: Text("settings.whoop.title"),
+            lead: Text("settings.whoop.footer"),
+            identifier: AccessibilityID.Settings.whoopScreen
+        ) {
+            IndexSection(mark: .band, title: Text("settings.whoop.connection")) {
+                RuledRow(title: Text("settings.whoop.status.label")) {
                     Text(Self.statusKey(environment.whoopState))
+                        .notebookText(.secondary, color: .ink)
                 }
-                WhoopConnectView(model: connection)
-            } footer: {
-                VStack(alignment: .leading, spacing: ChromeMetrics.itemSpacing / 2) {
-                    Text("settings.whoop.footer")
-                    if environment.nightSource == .appleWatch {
-                        Text("settings.whoop.appleWatchSourceNote")
-                    }
-                }
-                .sectionCaption()
+                WhoopConnectPanel(model: connection)
+                    .padding(.top, 14)
+            }
+            if environment.nightSource == .appleWatch {
+                MarginNote(mark: .watch, text: Text("settings.whoop.appleWatchSourceNote"))
             }
             if environment.whoopState != .notConfigured || disconnect.result != nil {
-                Section {
-                    if environment.whoopState != .notConfigured {
-                        Button("settings.whoop.disconnect.button", role: .destructive) {
-                            confirmsDisconnect = true
-                        }
-                        .disabled(disconnect.isWorking)
-                        .accessibilityIdentifier(AccessibilityID.Settings.disconnectButton)
-                        .whoopDisconnectDialog(isPresented: $confirmsDisconnect) { mode in
-                            Task { await disconnect.disconnect(mode) }
-                        }
-                    }
-                    if let result = disconnect.result {
-                        resultText(result)
-                            .font(.footnote)
-                            .foregroundStyle(ChromeColors.secondaryText)
-                    }
-                } footer: {
-                    Text("settings.whoop.disconnect.footer").sectionCaption()
-                }
+                disconnectBlock
             }
         }
-        .accessibilityIdentifier(AccessibilityID.Settings.whoopScreen)
-        .navigationTitle("settings.whoop.title")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
-    @ViewBuilder
-    private func resultText(_ result: WhoopDisconnectModel.Result) -> some View {
+    /// 断开：次按钮（钢笔蓝）→ 系统确认框；结果写成状态行；脚注说断开总会删凭据。
+    private var disconnectBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if environment.whoopState != .notConfigured {
+                Button {
+                    confirmsDisconnect = true
+                } label: {
+                    Text("settings.whoop.disconnect.button")
+                }
+                .buttonStyle(.notebookSecondary)
+                .padding(.leading, -10)
+                .disabled(disconnect.isWorking)
+                .accessibilityIdentifier(AccessibilityID.Settings.disconnectButton)
+                .whoopDisconnectDialog(isPresented: $confirmsDisconnect) { mode in
+                    Task { await disconnect.disconnect(mode) }
+                }
+            }
+            if let result = disconnect.result {
+                StatusLine(resultText(result))
+            }
+            Text("settings.whoop.disconnect.footer")
+                .notebookText(.fine)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 26)
+        .padding(.leading, NotebookMetrics.textLeading)
+        .padding(.trailing, 24)
+    }
+
+    private func resultText(_ result: WhoopDisconnectModel.Result) -> Text {
         switch result {
         case .disconnected(.keepHistory):
             Text("settings.whoop.disconnect.doneKeepHistory")
@@ -74,7 +83,7 @@ struct WhoopSettingsPage: View {
         }
     }
 
-    /// 连接状态的字（设置根的 WHOOP 一行与本页状态行共用）。
+    /// 连接状态的字（设置首页 Connections 的 WHOOP 一行与本页状态行共用）。
     static func statusKey(_ state: WhoopConnectionState) -> LocalizedStringKey {
         switch state {
         case .notConfigured: "settings.whoop.status.notConnected"

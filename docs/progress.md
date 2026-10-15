@@ -73,6 +73,26 @@
     元素清单的外框与计时节同步。第二轮：空闲时会话与读数条目改按画的时刻表（`SceneSchedule`），换天气的那一刻天气条目与画一起换；
     换天气的倒数不足一分钟写「1 m」（`DurationParts.make(countdown:)`，带测试）；首页读数第一次读完之前各条一律「Not yet」（禁用）。
     第三轮（读屏）：身体年龄图的读屏说明按图的窗（12 周）说，不再按点数说「last 1 weekly updates」；坡度四档里今天那一格读「Today」（带选中）。
+  - 第 4 步（车道 4：付费墙、试用条款、设置各页、走动节奏表、数据页与锈红删除弹层、方法页）：完成，待 Mac 编（零警告）与 UI 测试。共用组件
+    （`IndexPage`、`TrialTerms`、`WhoopConnectPanel`、`HealthAccessPanel`、`ProfileFactRows`、`RegionSheet`、`WellnessDisclaimer`…）在 `App/Notebook/`，
+    引导的旧件（`TrialTermsView`、`OfferDetails`、`IncludedFeatureList`、`HealthAccessView`、`WhoopConnectView`、`ProfileFactsView`、`RegionPicker`、
+    `Disclaimer`）在第 5 步换掉删掉了；E7 方法页文案与新的 § 10；纯函数 `TrialDates`、`WalkRhythmToday`、`MethodsChapter` 与 `MethodsModel` 在云端探测包编、跑过，
+    App 侧用 SwiftUI 替身模块在 Linux 上做了类型检查（DEBUG 与非 DEBUG、warnings-as-errors）；巡览加 4 站（选地区、Apple 健康、删除确认、§ 9 记分卡）、审计加 7 条（不加豁免）；Linux 全量 2120 条只红已知的 16 条指纹。
+  - 第 5 步（车道 5：引导）：完成，待 Mac 编（零警告）与 UI 测试。每一步是笔记本的一页（`OnboardingPage`：页眉的返回、页名、「page N」与只画走过的刻痕，
+    A8 不带总数；页脚每页同一个位置；翻页从右滑进、减弱动态效果时不动），纯函数 `OnboardingPageNumber` 与 `OnboardingModel.pageNumber`（探测包编、跑过）；
+    价值说明沿用 `TourPage` 的陡坡、下雨、读书，铅笔旁注跟着示例，坡度说 resistance（A9）、天空说「next few hours」、第三页「Start focus, then take a walk」（A1）；
+    夜间数据四种状态（WHOOP 凭据字段与页脚的「Connect WHOOP」、已连「connected」不带时刻、一键登录的墨色「Sign in with WHOOP」不放标志、Apple Watch 路），
+    Apple 健康、About you（第 4 步的档案行与选地区弹层）、重复的步数、通知（每周小结的时刻按常量印）、试用（共用 `TrialTerms`，按钮在条款下面的正文里，
+    放行即翻到收尾）、收尾（路的时间线、身体年龄早期估计的说法、免责的页边注）；中文的铅笔注用系统字。换上第 4 步的共用件后删掉引导的旧件与
+    `App/Chrome/PointLabel`、`ActionButtonLabel`，死键同删。`OnboardingCatalogTests` 加 A8 / A9 / A1 / A4、A10 三条；巡览加 6 站（价值说明第 2、3 页、
+    Apple Watch 路、已连 WHOOP、一键登录、选地区），审计加 4 条（夜间数据、About you、试用、收尾；不加豁免）；App 侧用替身模块在 Linux 上做了类型检查（DEBUG 与非 DEBUG、warnings-as-errors）；
+    Linux 全量 2123 条只红已知的 16 条指纹。
+    静态审查（第一轮 13 条、确认 12 条，车道在用量上限时中断，2026-10-15 接手修完）：通知页的周报常量是 `AppCoreConstants.Weekly`（原写法 Mac 上编不过；
+    替身模块把它放错了层，一并改正）；设置的「Alert layers · N of 3 on」从子页退回时 `load()` 重读 readiness；VO2 / 睡眠 RHR 输入框以标题为读屏名字；
+    夜间来源、解锁、走动节奏与引导「counted」几种自画行在辅助功能字号下上下叠；示例格读「Example」不带「已选」；巡览按每页小格的新标识
+    `onboarding.tourPage.<页>` 认价值说明第 2、3 页、已连 WHOOP 等 Continue；睡眠 RHR 参照值挪进 `Sources/AppPresentation/Settings/`（带测试）；
+    付费墙删掉到不了的「Not now」分支；引导往回翻改成当前一页向右滑走、露出底下的上一页（样稿 `turn(to, -1)`）；坡度四档的名字与动词并成一处
+    （首页的 `detail.slope.tier.*`，见并入这一步的提交）。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
