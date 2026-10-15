@@ -56,6 +56,9 @@
 | [02-对抗验证裁定.md](research/02-对抗验证裁定.md) | 对抗验证的裁定 |
 | [03-补充裁定与完整性批评.md](research/03-补充裁定与完整性批评.md) | 补充裁定与完整性批评 |
 | [04-补漏调研.md](research/04-补漏调研.md) | 补漏调研 |
+| [2026-10-14-state-energy-algorithm-combinations.md](research/2026-10-14-state-energy-algorithm-combinations.md) | State/energy algorithm candidates, industry references, prototype findings, and prospective comparison protocol |
+| [2026-10-14-scientific-algorithm-foundations.md](research/2026-10-14-scientific-algorithm-foundations.md) | Mathematical foundations, source mapping, assumptions, and production/candidate distinctions |
+| [2026-10-14-state-energy-research-handoff.md](plans/2026-10-14-state-energy-research-handoff.md) | Claude resumption entry point, owner requirements, completed research, and next engineering work |
 | [2026-09-24-us-pricing-research.md](research/2026-09-24-us-pricing-research.md) | 美国市场与同类 app 定价 |
 | [2026-09-25-algorithm-audit.md](research/2026-09-25-algorithm-audit.md) | 算法审计（对照 2015–2026 文献） |
 | [2026-09-25-user-needs.md](research/2026-09-25-user-needs.md) | 用户需求（美区评价、WHOOP 论坛、HCI 研究） |

@@ -1,0 +1,235 @@
+{
+  "assumptions" : [
+    "same exponential S constants as the source engine",
+    "nap inertia reuses source w0 and tauW",
+    "only completed sleep events available at issue time",
+    "no unobserved future naps",
+    "debt term unchanged"
+  ],
+  "diagnostics" : [
+    {
+      "current_inertia" : 5.0434766256788804e-08,
+      "current_resistance" : 0.34886108823864426,
+      "current_s" : 0.40487661424018906,
+      "minutes_after_nap" : 0,
+      "nap_minutes" : 15,
+      "prototype_inertia" : 0.10000000000000001,
+      "prototype_resistance" : 0.41770895219830406,
+      "prototype_s" : 0.37372452863461514,
+      "resistance_difference" : 0.068847863959659805
+    },
+    {
+      "current_inertia" : 4.2692107935501555e-08,
+      "current_resistance" : 0.34940292807718382,
+      "current_s" : 0.40759530929915222,
+      "minutes_after_nap" : 5,
+      "nap_minutes" : 15,
+      "prototype_inertia" : 0.084648172489061424,
+      "prototype_resistance" : 0.40304128396936162,
+      "prototype_s" : 0.37658553539437656,
+      "resistance_difference" : 0.053638355892177803
+    },
+    {
+      "current_inertia" : 1.8553913626159786e-08,
+      "current_resistance" : 0.35065469597265014,
+      "current_s" : 0.42100361872328984,
+      "minutes_after_nap" : 30,
+      "nap_minutes" : 15,
+      "prototype_inertia" : 0.036787944117144235,
+      "prototype_resistance" : 0.35713471351808163,
+      "prototype_s" : 0.3906957107054907,
+      "resistance_difference" : 0.0064800175454314823
+    },
+    {
+      "current_inertia" : 2.5109991557439821e-09,
+      "current_resistance" : 0.34497925948009561,
+      "current_s" : 0.45195841305491669,
+      "minutes_after_nap" : 90,
+      "nap_minutes" : 15,
+      "prototype_inertia" : 0.0049787068367863948,
+      "prototype_resistance" : 0.32127040280518276,
+      "prototype_s" : 0.42327085205421655,
+      "resistance_difference" : -0.023708856674912848
+    },
+    {
+      "current_inertia" : 1.2501528663867427e-10,
+      "current_resistance" : 0.32614293447257742,
+      "current_s" : 0.4953154451529066,
+      "minutes_after_nap" : 180,
+      "nap_minutes" : 15,
+      "prototype_inertia" : 0.00024787521766663585,
+      "prototype_resistance" : 0.29997279805264981,
+      "prototype_s" : 0.46889743364032765,
+      "resistance_difference" : -0.026170136419927603
+    },
+    {
+      "current_inertia" : 3.0590232050182579e-08,
+      "current_resistance" : 0.35019192614547967,
+      "current_s" : 0.41299549680766989,
+      "minutes_after_nap" : 0,
+      "nap_minutes" : 30,
+      "prototype_inertia" : 0.10000000000000001,
+      "prototype_resistance" : 0.38932454529844562,
+      "prototype_s" : 0.35212814655086788,
+      "resistance_difference" : 0.039132619152965953
+    },
+    {
+      "current_inertia" : 2.5894072390642711e-08,
+      "current_resistance" : 0.35044095732479236,
+      "current_s" : 0.41567710247231815,
+      "minutes_after_nap" : 5,
+      "nap_minutes" : 30,
+      "prototype_inertia" : 0.084648172489061424,
+      "prototype_resistance" : 0.37449981325256199,
+      "prototype_s" : 0.35508781180509874,
+      "resistance_difference" : 0.024058855927769629
+    },
+    {
+      "current_inertia" : 1.1253517471925913e-08,
+      "current_resistance" : 0.35029199569826602,
+      "current_s" : 0.42890249102282207,
+      "minutes_after_nap" : 30,
+      "nap_minutes" : 30,
+      "prototype_inertia" : 0.036787944117144235,
+      "prototype_resistance" : 0.32786199765904994,
+      "prototype_s" : 0.36968456011997919,
+      "resistance_difference" : -0.022429998039216081
+    },
+    {
+      "current_inertia" : 1.522997974471263e-09,
+      "current_resistance" : 0.34213688444749413,
+      "current_s" : 0.45943498916160463,
+      "minutes_after_nap" : 90,
+      "nap_minutes" : 30,
+      "prototype_inertia" : 0.0049787068367863948,
+      "prototype_resistance" : 0.29106361797514441,
+      "prototype_s" : 0.40338301737546645,
+      "resistance_difference" : -0.051073266472349721
+    },
+    {
+      "current_inertia" : 7.5825604279119076e-11,
+      "current_resistance" : 0.32374045440510452,
+      "current_s" : 0.50220052937656479,
+      "minutes_after_nap" : 180,
+      "nap_minutes" : 30,
+      "prototype_inertia" : 0.00024787521766663585,
+      "prototype_resistance" : 0.27237077879340438,
+      "prototype_s" : 0.45058297862302366,
+      "resistance_difference" : -0.051369675611700139
+    },
+    {
+      "current_inertia" : 1.1253517471925913e-08,
+      "current_resistance" : 0.35029199569826602,
+      "current_s" : 0.42890249102282207,
+      "minutes_after_nap" : 0,
+      "nap_minutes" : 60,
+      "prototype_inertia" : 0.10000000000000001,
+      "prototype_resistance" : 0.33399672238467648,
+      "prototype_s" : 0.31260722896274995,
+      "resistance_difference" : -0.016295273313589542
+    },
+    {
+      "current_inertia" : 9.5258968807224985e-09,
+      "current_resistance" : 0.34999797851408854,
+      "current_s" : 0.43151142895568484,
+      "minutes_after_nap" : 5,
+      "nap_minutes" : 60,
+      "prototype_inertia" : 0.084648172489061424,
+      "prototype_resistance" : 0.31888214967459133,
+      "prototype_s" : 0.31574743715302311,
+      "resistance_difference" : -0.031115828839497206
+    },
+    {
+      "current_inertia" : 4.1399377187851668e-09,
+      "current_resistance" : 0.34736214871819626,
+      "current_s" : 0.44437842812753503,
+      "minutes_after_nap" : 30,
+      "nap_minutes" : 60,
+      "prototype_inertia" : 0.036787944117144235,
+      "prototype_resistance" : 0.27100626423211011,
+      "prototype_s" : 0.3312346036642424,
+      "resistance_difference" : -0.076355884486086156
+    },
+    {
+      "current_inertia" : 5.602796437537268e-10,
+      "current_resistance" : 0.33562346413811533,
+      "current_s" : 0.47408353862512154,
+      "minutes_after_nap" : 90,
+      "nap_minutes" : 60,
+      "prototype_inertia" : 0.0049787068367863948,
+      "prototype_resistance" : 0.23350733680759719,
+      "prototype_s" : 0.36698870501809666,
+      "resistance_difference" : -0.10211612733051814
+    },
+    {
+      "current_inertia" : 2.7894680928689248e-11,
+      "current_resistance" : 0.32111802069789341,
+      "current_s" : 0.51569019301023267,
+      "minutes_after_nap" : 180,
+      "nap_minutes" : 60,
+      "prototype_inertia" : 0.00024787521766663585,
+      "prototype_resistance" : 0.2227436202923628,
+      "prototype_s" : 0.4170679174149301,
+      "resistance_difference" : -0.09837440040553061
+    },
+    {
+      "current_inertia" : 4.1399377187851668e-09,
+      "current_resistance" : 0.34736214871819626,
+      "current_s" : 0.44437842812753503,
+      "minutes_after_nap" : 0,
+      "nap_minutes" : 90,
+      "prototype_inertia" : 0.10000000000000001,
+      "prototype_resistance" : 0.28050563725421218,
+      "prototype_s" : 0.2775219208034887,
+      "resistance_difference" : -0.066856511463984081
+    },
+    {
+      "current_inertia" : 3.504381621136978e-09,
+      "current_resistance" : 0.3466265702201729,
+      "current_s" : 0.44691666752166415,
+      "minutes_after_nap" : 5,
+      "nap_minutes" : 90,
+      "prototype_inertia" : 0.084648172489061424,
+      "prototype_resistance" : 0.26518048047138831,
+      "prototype_s" : 0.28082240878819975,
+      "resistance_difference" : -0.081446089748784589
+    },
+    {
+      "current_inertia" : 1.522997974471263e-09,
+      "current_resistance" : 0.34213688444749413,
+      "current_s" : 0.45943498916160463,
+      "minutes_after_nap" : 30,
+      "nap_minutes" : 90,
+      "prototype_inertia" : 0.036787944117144235,
+      "prototype_resistance" : 0.21658989575718107,
+      "prototype_s" : 0.29710005787714533,
+      "resistance_difference" : -0.12554698869031305
+    },
+    {
+      "current_inertia" : 2.061153622438558e-10,
+      "current_resistance" : 0.32904065687056766,
+      "current_s" : 0.48833513305625065,
+      "minutes_after_nap" : 90,
+      "nap_minutes" : 90,
+      "prototype_inertia" : 0.0049787068367863948,
+      "prototype_resistance" : 0.18036331963861227,
+      "prototype_s" : 0.33467908919362421,
+      "resistance_difference" : -0.14867733723195539
+    },
+    {
+      "current_inertia" : 1.0261879631701891e-11,
+      "current_resistance" : 0.32251598994141639,
+      "current_s" : 0.52881430578318611,
+      "minutes_after_nap" : 180,
+      "nap_minutes" : 90,
+      "prototype_inertia" : 0.00024787521766663585,
+      "prototype_resistance" : 0.18126396086483143,
+      "prototype_s" : 0.38731440149919638,
+      "resistance_difference" : -0.14125202907658496
+    }
+  ],
+  "invariant_checks_passed" : 1201,
+  "prototype_status" : "local research extension; production source unchanged",
+  "scope" : "synthetic structural diagnostics; no observed user outcomes or clinical accuracy claims",
+  "source_revision" : "6e8b368fa853a0823f0fea3c063c356f809edb60"
+}

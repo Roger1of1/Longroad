@@ -1,0 +1,406 @@
+[
+  {
+    "path": "Sources/VitalsCore/AppleDailyRecord.swift",
+    "sha256": "8beffec1e86f7541e9d912a69fb111047d5201b05257a792b5431bbd717d3521"
+  },
+  {
+    "path": "Sources/VitalsCore/AppleNightPhysiology.swift",
+    "sha256": "8ec58d0b742c7850087a8b11674d55ab16ef5da13ce437ad45175fb722720469"
+  },
+  {
+    "path": "Sources/VitalsCore/AppleNightRecord.swift",
+    "sha256": "39711c725dcc65bb7e04a56d2f5418c60e618ccf57ff8f8874f6bbfa6c60a7c9"
+  },
+  {
+    "path": "Sources/VitalsCore/Calendar+Deterministic.swift",
+    "sha256": "4f802f80d824397e1a487551e55f6cc4ba912be58af0cfce8573caf1111729a8"
+  },
+  {
+    "path": "Sources/VitalsCore/CanonicalJSON.swift",
+    "sha256": "b8247bc2a295a750aa57925609144105168aff15298d51ead7f69aaaa2eb895c"
+  },
+  {
+    "path": "Sources/VitalsCore/ClockText.swift",
+    "sha256": "c3bf00a1fbf1553f4fa41ed78c8775a0bbccf879855a19945e55510b0384a4f7"
+  },
+  {
+    "path": "Sources/VitalsCore/ContextLabel.swift",
+    "sha256": "3ea2d244a3e5a02342e7730e1ec1bbd3f5fc66779f6203d9d3fd6a7d8f47faa8"
+  },
+  {
+    "path": "Sources/VitalsCore/ContextLabeler.swift",
+    "sha256": "c9fc970ef82ce62d2b315231f81910055b690bcd7e4ee7508dee0ecf5c95e3a1"
+  },
+  {
+    "path": "Sources/VitalsCore/CopyBudget.swift",
+    "sha256": "cf1891a92ceebecffa72a7dd9b7f76e6aba316e9a92084edc5277a30dd83879a"
+  },
+  {
+    "path": "Sources/VitalsCore/CopyEntry.swift",
+    "sha256": "c2dd90e42976acd99cc623578e8633d151180f58e08d641a03c2f19b8517655c"
+  },
+  {
+    "path": "Sources/VitalsCore/CopyLanguage+Locale.swift",
+    "sha256": "cf8d881f34cf7c9bba1ebdbd451403fddbe4785f429e76189611efe6383fa527"
+  },
+  {
+    "path": "Sources/VitalsCore/CopyLanguage+NativeName.swift",
+    "sha256": "e7a73c0211156c70e8484044bea9ef7e3aeec9ee4b332f4e1360a254c5ef2bde"
+  },
+  {
+    "path": "Sources/VitalsCore/CopyLanguage.swift",
+    "sha256": "20d34494a92c0884e514f196498aab24a08a7b5bc86c5c80424d372de2ea91c2"
+  },
+  {
+    "path": "Sources/VitalsCore/CopyRules.swift",
+    "sha256": "ffee8e868fe6b5a2257d36e37354a0816f11ca85fcd4acb568044dade6c49457"
+  },
+  {
+    "path": "Sources/VitalsCore/CycleRecord.swift",
+    "sha256": "7af4fdc131514399ed504782c1840312c76cdd952d2e8726b894dc5ef37f0c78"
+  },
+  {
+    "path": "Sources/VitalsCore/CycleSelection.swift",
+    "sha256": "24cfa4d94640684fe6d8987731211d7cd9dd3c255545ad1ee1b4a12a7adefaa8"
+  },
+  {
+    "path": "Sources/VitalsCore/DayBoundary.swift",
+    "sha256": "04805b83dbfd53128e50a0ba269c8331d9ae9a8bb13b735a3c780d7e99cea2b2"
+  },
+  {
+    "path": "Sources/VitalsCore/DayKind.swift",
+    "sha256": "041cca687b4240b2ae03c82289a3ff72dde92ccebf781078631f898727d98a02"
+  },
+  {
+    "path": "Sources/VitalsCore/DeterministicStats.swift",
+    "sha256": "7a8ddf968546e2d8bfdcda11069c371aab18d3cc1a81ba4d4d8e27a1f2482400"
+  },
+  {
+    "path": "Sources/VitalsCore/ForbiddenList.swift",
+    "sha256": "173935a5c7f460bcd7f6a885acca34dd8bbdde70e3a5f2c243daf3e051b81a03"
+  },
+  {
+    "path": "Sources/VitalsCore/HealthBuckets.swift",
+    "sha256": "22b1d3271c146ee8df1bdcab77c289cf58bd37e8b86eb3f6e5e842041819151c"
+  },
+  {
+    "path": "Sources/VitalsCore/HeartRateBucket.swift",
+    "sha256": "78bd5ee0f031a8d3f168fe3983c935df9202f95d68e3a2da25a221e05abe35e7"
+  },
+  {
+    "path": "Sources/VitalsCore/HolidayCalendar.swift",
+    "sha256": "be54f97fa788228dcf35fa4c4576dcaf74e310dd6825839f44e9f64c111d2449"
+  },
+  {
+    "path": "Sources/VitalsCore/HolidayCalendarError.swift",
+    "sha256": "2b2838d1bbd1f33d53b91cdc1c4ed9af1207deb31d83eb28696c99cef9a54085"
+  },
+  {
+    "path": "Sources/VitalsCore/HolidayRule.swift",
+    "sha256": "6780c5062978f72d06d54bc80b2aaa4020f3d073fc813d623665c4b7bd93214c"
+  },
+  {
+    "path": "Sources/VitalsCore/HolidaySource.swift",
+    "sha256": "dd4a3ed8486f04cea377749cfb8a4c86d1cd7d175fd34b8c3bc4910439641cb2"
+  },
+  {
+    "path": "Sources/VitalsCore/Identifiers.swift",
+    "sha256": "f1878d009c847995703c57681b31426878d9174405f68d85d2cc33f23817eabd"
+  },
+  {
+    "path": "Sources/VitalsCore/JournalQuestion.swift",
+    "sha256": "6a7e3e54d85ae21223702f2b169f411ba649516f743b28d4a2edf049181f95c3"
+  },
+  {
+    "path": "Sources/VitalsCore/LocalizedCopy.swift",
+    "sha256": "ee3eea7de60e16665c6a1fabbf404ce6a37ad04467f2d3edb3397a0c682a8c2d"
+  },
+  {
+    "path": "Sources/VitalsCore/MicrolifeLadder.swift",
+    "sha256": "cdfff810e5e77ef09e8313d07c827e0d79232c38ee507bb7411c1fef51764602"
+  },
+  {
+    "path": "Sources/VitalsCore/NightSessions.swift",
+    "sha256": "aec84365e92d3f4b5237f06108b5fe49762c979c412e10429dc4429919e9a527"
+  },
+  {
+    "path": "Sources/VitalsCore/NightSource.swift",
+    "sha256": "03544dac6d241d4f900cdc1dd80f4b089042d41246da33d8a7de27c107873b49"
+  },
+  {
+    "path": "Sources/VitalsCore/NightSourceTimeline.swift",
+    "sha256": "349d40374b29bc39fa1ad9c991411e4c0d08abc869621c5b9faa3470947764d2"
+  },
+  {
+    "path": "Sources/VitalsCore/PiecewiseLinear.swift",
+    "sha256": "8d2e20f1e45ae7393a4c7a0bbaac85a468f636368ac93aff8ed0bb836f9cf64d"
+  },
+  {
+    "path": "Sources/VitalsCore/RecoveryRecord.swift",
+    "sha256": "76368e67bb5f344d7a2a689e327be3c6dff99e57aab4517995ba65f873b8e940"
+  },
+  {
+    "path": "Sources/VitalsCore/ReproductiveStatusInterval.swift",
+    "sha256": "0f477716cd97c60466ebb1a03633fba5289ea02a520a79bfaddcf9f64339419b"
+  },
+  {
+    "path": "Sources/VitalsCore/Resources/Holidays.json",
+    "sha256": "ad831aa0cd44dc7a15babaaa829fce85a047e0b2450d2d661b86c957e1d5547e"
+  },
+  {
+    "path": "Sources/VitalsCore/RetrySchedule.swift",
+    "sha256": "32be34face9a5d0304d76e62857374b7dbdd0a9e3029afde4f37b73f584e625b"
+  },
+  {
+    "path": "Sources/VitalsCore/ScoreState.swift",
+    "sha256": "2b2032d187485243ebf88a94087210907468353f3d2d2bc7eef815276384a144"
+  },
+  {
+    "path": "Sources/VitalsCore/SleepRecord.swift",
+    "sha256": "f4305aebffb956af344f974fc204fa998809a27ede4217cc50bc510af2fa67be"
+  },
+  {
+    "path": "Sources/VitalsCore/SleepSession.swift",
+    "sha256": "9e0e5084d8544963b22c642f51ab2804873aa86a06e4500268a22dd5daa9200c"
+  },
+  {
+    "path": "Sources/VitalsCore/SleepSessionBuilder.swift",
+    "sha256": "76f9df7cca3cc96b7066ec5557dd2ad56cf7613c54c3ec9a33e432d49ee76ec6"
+  },
+  {
+    "path": "Sources/VitalsCore/SleepStageSample.swift",
+    "sha256": "c48fd9b188a211ee1fd43ea5cfa76c4f51cdf737bf29a23019c7b66c081ba3fc"
+  },
+  {
+    "path": "Sources/VitalsCore/StatusTier.swift",
+    "sha256": "35c52a7d4f5565f84aada8c726edbcb749c32532520e18c413c31d354a80f2b5"
+  },
+  {
+    "path": "Sources/VitalsCore/USFederalHolidays.swift",
+    "sha256": "b4cb3a4aca9c82ccc7fdf9679d0ccb0cec584eaf1a9e9dd5449f78cca780b486"
+  },
+  {
+    "path": "Sources/VitalsCore/UserStateKind.swift",
+    "sha256": "4443f1e765a8d29c87b0659b9901f10d53aa3f4e1ba9d721a505dcdf504285c6"
+  },
+  {
+    "path": "Sources/VitalsCore/UserStateSource.swift",
+    "sha256": "21435908aa6c3c68b1d53518968f557174125afe1f0e1ec93768bb3c375da6ea"
+  },
+  {
+    "path": "Sources/VitalsCore/UserStateTag.swift",
+    "sha256": "e225cf75a644bdd3c2ccc3b29da34d455c96f50a2e5fd8b42b91b58026b91d49"
+  },
+  {
+    "path": "Sources/VitalsCore/UserStateTagChange.swift",
+    "sha256": "fa64459fa5fa4f828589eb82fa2eb22531da3622ea26bc7f0c3fc0025edf7a9e"
+  },
+  {
+    "path": "Sources/VitalsCore/WhoopWorkoutRecord.swift",
+    "sha256": "f9d40bd1130b301d80c29a9201edd609811f97a74448953745dcd997a4600711"
+  },
+  {
+    "path": "Sources/VitalsCore/WorkoutActivityKind.swift",
+    "sha256": "0b45435edf5e6584b26506865b3b70576ebf41acefb1bdd6e2d7255e09bbf2e1"
+  },
+  {
+    "path": "Sources/VitalsCore/WorkoutDeduplicator.swift",
+    "sha256": "2ed06860b55d15a1ab9b68fd04911be7ccd9a18b6979841b37b4f59b7fd1439f"
+  },
+  {
+    "path": "Sources/VitalsCore/WorkoutRecord.swift",
+    "sha256": "a79b4f32c0c627a89d44526b133f70718677ebb53ad956aafadd525cfa29abbb"
+  },
+  {
+    "path": "Sources/SceneEngine/ActivityBucket.swift",
+    "sha256": "5b7a9486737ced432fde6430665983a8681834a7cb1a7e0b9ce6b9809f711da4"
+  },
+  {
+    "path": "Sources/SceneEngine/ActivityRecognizer.swift",
+    "sha256": "f3d6b00f1c8daa3c87d99675e585c857bec5fbd9252cca7cfe2a5f9267383a56"
+  },
+  {
+    "path": "Sources/SceneEngine/ActivityRecognizerState.swift",
+    "sha256": "7084a82f5da49fcfc6f67b9ad76b6e6ed1bcf8520457057ad1dd4383acf91472"
+  },
+  {
+    "path": "Sources/SceneEngine/ActivityState.swift",
+    "sha256": "89729087fad8d2ac3fdce59cb1806e7c03faa51bb5ab25ab6e5dfecdf2c4eed6"
+  },
+  {
+    "path": "Sources/SceneEngine/BodyShape.swift",
+    "sha256": "9ffad8a86fb7447d12db6e2942d1c019a866a4a9ee4848666d963635816d75dd"
+  },
+  {
+    "path": "Sources/SceneEngine/BodyShapeSmoother.swift",
+    "sha256": "c78f4990e8c3f044305a7eeebd64bf54784eeec59bd9e9c767d27a6ae0d6b297"
+  },
+  {
+    "path": "Sources/SceneEngine/BodyShapeState.swift",
+    "sha256": "98f6ec04fea79e5ff4b16ac6d8aaf87afa97365c0e1c8f1c3eef411cfad63fdc"
+  },
+  {
+    "path": "Sources/SceneEngine/CircadianTravel.swift",
+    "sha256": "b30b36eaac4daf1d16cc5306fc96fe03dfeb2858ad19713fcdcc1a48e77a7803"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastBaselineComparison.swift",
+    "sha256": "2b646ab905444001903eb879fc5ba7404d95c06940c33fe972d284055fe49ac0"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastCalibrationRun.swift",
+    "sha256": "abee80b88a8f98015cfa0d6d076032276eceba92c44259d2c3faea9802f8aad5"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastCalibrationState.swift",
+    "sha256": "faed9184851160f924a4c3b941433cb564ec93c61381e3e2b76da0f355b39eee"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastCalibrator.swift",
+    "sha256": "32ba39a9ac64c500922cde6fc8f75a687a2a16fbdad0c4b3a1e3809521fa9586"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastHitRate.swift",
+    "sha256": "58be4696767608c61558f9053e7ba6f8ef6c8626ffe54977e4ddae1bb58d21d4"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastInputs.swift",
+    "sha256": "bbb9382062315ac757132facbc18641313d11a91e1d909d7c7ff548d9909a221"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastLabel.swift",
+    "sha256": "224979950bdefa9308e335d5afd005d83470f69ee3a27b1ad003914f576b55af"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastParameters.swift",
+    "sha256": "a1721191e59bf0f4b606db2dd4659332bfe81a59132e35c9619f9cac973b49a9"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastRatingBand.swift",
+    "sha256": "060d355edc0a72972869498965483edf6b0295bbf2d56985b51f64ad3a0fc627"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastScorecard+Evaluation.swift",
+    "sha256": "5a30e031c46624a2355e04daaa7c2455a19ad50971f4638d255957b7a1a6ac51"
+  },
+  {
+    "path": "Sources/SceneEngine/ForecastScorecard.swift",
+    "sha256": "468a9766185150d11e9e669b13d13b12ad0b84bc590bafa8e6dd51361bca68bc"
+  },
+  {
+    "path": "Sources/SceneEngine/PositionMapper.swift",
+    "sha256": "86731ce90cb14a9f0ee57ad2be5d385b7be537e8fd642f1471d8c02bef7de799"
+  },
+  {
+    "path": "Sources/SceneEngine/Posture.swift",
+    "sha256": "f0f275d01f19eba5cac0acc06f311d43f95b8fa3e0b289d4851e2adf5cc0d630"
+  },
+  {
+    "path": "Sources/SceneEngine/PostureInterval.swift",
+    "sha256": "4c702c453a5808bca993f6d6ceedde2e8175540656bcc76ecd64846785d08136"
+  },
+  {
+    "path": "Sources/SceneEngine/PostureMapper.swift",
+    "sha256": "eab10dd35c5cd79e137c6e9e0b1e14ef3eacf18a2d4c95645d8b7cfd9cdaac11"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneComposer.swift",
+    "sha256": "7a5ba86025c8665a6418f19be1f1e326b76444b63c1db9296a186d39baf7833e"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneConstants+Activity.swift",
+    "sha256": "f82711dfca290734fc2abdaaeadad7ab0962c2d736372a2ccb8af22317f26006"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneConstants+Forecast.swift",
+    "sha256": "813dc22241f792055d2de9c63f2ab9a1e7a139ba89dc17afd18a929993863f0a"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneConstants+Scene.swift",
+    "sha256": "192c7d264934722ec384e0d8f56eb5d5afa7694e65620953485d1589ec900b0e"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneConstants.swift",
+    "sha256": "c690712030f5e9116b761d6f64801a0a4069de62f09b5b507ee560d76850823e"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneEngine.swift",
+    "sha256": "25ac4872f3b26e5a57852b167b3c99d9b5a0b0e9b5f6600140084b081dee358d"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneInputs.swift",
+    "sha256": "01c14d0b4e4566b10a828e351c0f0ca624c72711bb84315f51486a87cd8f1acd"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneParameters.swift",
+    "sha256": "e273400ce8645fd0d8a7c8e6265c24dd8a14a113afa50073bd193cb97df808ab"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneSnapshot.swift",
+    "sha256": "f880a9e9e78a8c3b0240a4493a3167a4685422f59fa7496be5cbad5047b431da"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneSnapshotCodec.swift",
+    "sha256": "74f5651eda613eab8e9109546f9bed53a5cee0b3a6c6f77c206b737dd0e635c1"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneTimelineBuilder.swift",
+    "sha256": "e46ae6077dba29229375cd989baf86496e94ae05e2d9911d778796bc80a6bf78"
+  },
+  {
+    "path": "Sources/SceneEngine/SceneTimelineEntry.swift",
+    "sha256": "c5388ecf93600ee45be11624e1a18d2019e461ec97985d4cadbde83e5b8f6275"
+  },
+  {
+    "path": "Sources/SceneEngine/SessionOverride.swift",
+    "sha256": "a72dafd1fd8217f81e8090c86b8c87b72f3d8337d94b768889f9e3714924a331"
+  },
+  {
+    "path": "Sources/SceneEngine/SettlementFacts.swift",
+    "sha256": "3f9be55d4b6efd00ed49391fce4c8279ebe4b4ff4b6be668a48e8a21af4fd704"
+  },
+  {
+    "path": "Sources/SceneEngine/SketchFlags.swift",
+    "sha256": "41d058f32b18d3219bea29840b044ecb3ac290b819ff4a2382d778c42a067ca9"
+  },
+  {
+    "path": "Sources/SceneEngine/SleepDebtTerm.swift",
+    "sha256": "7943228fee28e360d9ad99904b42708bdde8d3af0a656de59d6993aca49b61a5"
+  },
+  {
+    "path": "Sources/SceneEngine/SleepEpisode.swift",
+    "sha256": "764b4c137658d90f4042149fc8a08804afeb1733db9751d827af7153e95bab47"
+  },
+  {
+    "path": "Sources/SceneEngine/SlopeTier.swift",
+    "sha256": "e07b298da2e6b5b836d8e07d39a8da9c02cc56651515e190188304b4268611d9"
+  },
+  {
+    "path": "Sources/SceneEngine/Spirit.swift",
+    "sha256": "240cae747fbc56f3b3ec25cba9877ac234ae886a3934ab1145338fe4c4e78d7d"
+  },
+  {
+    "path": "Sources/SceneEngine/SpiritMapper.swift",
+    "sha256": "87a4ea0ead95765a4458893d4b372793148520043ebb97749c5b6292738a8b72"
+  },
+  {
+    "path": "Sources/SceneEngine/TwoProcessModel.swift",
+    "sha256": "efc7954596deecfcb56f9d9450bfc9790fcdb591eff880eaf4407ad2872dcaf4"
+  },
+  {
+    "path": "Sources/SceneEngine/Weather.swift",
+    "sha256": "2681774c8ecb9d39cfd1ff314bf6c18e47649158daeeb029121c9c2508e504e5"
+  },
+  {
+    "path": "Sources/SceneEngine/WeatherForecaster.swift",
+    "sha256": "c9b83dc555e96e69d78191df83d7c454325706699835fe28d33c98cfe298f739"
+  },
+  {
+    "path": "Sources/SceneEngine/WeatherTransition.swift",
+    "sha256": "63a986f6e94828f0432c08ddd7014ab5c7e125c822355543e405f31816b78e62"
+  },
+  {
+    "path": "Sources/SceneEngine/WorkoutIntensity.swift",
+    "sha256": "b7565814356655da680595853b24074647f0083b4dc8f6c464f11e43bec0265c"
+  }
+]

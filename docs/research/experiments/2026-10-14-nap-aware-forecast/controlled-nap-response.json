@@ -1,0 +1,16 @@
+[
+  {
+    "current_model_resistance" : 0.34695553642751176,
+    "current_model_weather" : "rain",
+    "evaluation_clock" : "16:00",
+    "recorded_nap_14_00_to_14_30" : false,
+    "s0" : 0.12154355067716316
+  },
+  {
+    "current_model_resistance" : 0.34695553642751176,
+    "current_model_weather" : "rain",
+    "evaluation_clock" : "16:00",
+    "recorded_nap_14_00_to_14_30" : true,
+    "s0" : 0.12154355067716316
+  }
+]

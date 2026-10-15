@@ -4,7 +4,17 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> 最后更新：2026-10-09。
+> Last updated: 14 October 2026. The baseline implementation status below is historical unless amended by the research handoff.
+
+## New research handoff for Claude (14 October 2026)
+
+- **Read first:** [State and Energy Algorithms](plans/2026-10-14-state-energy-research-handoff.md), on `codex/state-energy-research-2026-10-14`.
+- **Completed:** English scientific foundations, industry comparison, candidate F0-F4 ranking, a prospective validation protocol, and an archived nap-aware prototype with 1,201 passed structural checks across 20 nap scenarios.
+- **Pending:** production implementation, real-user future-energy evaluation, ordinal personal calibration, wearable residual comparison, and separate scene-axis mappings. The prototype is not a production change.
+- **Owner intent:** comfortable presentation and coherent combinations of body, slope, spirit, and future sky; state/energy forecasting only, excluding disease prediction.
+- **Next:** use the handoff to plan implementation; establish the latest authorized scope before modifying runtime behavior.
+- **Current working rules:** team/GitHub-facing content is English; explanations to Roger are plain Chinese. GitHub publication requires explicit authorization for the action. This research branch publication is authorized; a merge into `main` is not. Older Chinese-writing instructions and standing merge authorization are superseded.
+
 
 ## 1. 现状
 
@@ -15,7 +25,7 @@
   的 `import os`（`OSAllocatedUnfairLock` 在 os 里，Linux 上这个文件跳过、查不出），补回后第十二轮一次全绿。
 - **引擎**：ModelEngine 2.19.0、AgeEngine 3.6.0、SceneEngine 3.6.0、ActionEngine 1.2.0、Experiment 1.2.0、Insights 1.2.0。全部采纳都有预注册、
   Linux 预览与 macOS 正式回放，两者至今逐数相同；终版全量回放第 37 节两组种子硬预算全过。
-- **后端没有已知缺口**。剩 UI 定稿（美术与版式）与上架的人工项（第 5 节）。
+- **Baseline phase work is complete.** The 14 October research handoff identifies additional state/energy forecast gaps and proposed improvements; these have not been adopted or implemented. UI decisions and release manual work remain active.
 
 ## 2. 阶段 7 与车道 I：任务结果
 
@@ -64,7 +74,7 @@
 | R-P7-I4 | 妊娠、哺乳、激素避孕 | 读 HealthKit 生殖健康三类：只在本机、不落库（只进引擎快照）、不进导出与诊断、只对女性档案请求 |
 | R-P7-I5 | 男女差异的误报预算 | 已预注册的不改；按性别的约束只进车道 I 的预注册；其余回放按性别分开报告 |
 | R-P7-I6 | 旧款手表缺传感器 | 缺哪个就只关哪个通道 |
-| R-P7-I7 | 云端会话能直接往 `main` 推吗 | **能**：验证过的工作以 `merge:` 提交合入 `main` |
+| R-P7-I7 | Historical permission to publish merges into `main` | **Superseded on 14 October 2026:** GitHub publication and merges require Roger's explicit authorization for the action. |
 | R-P7-I8 | macOS 才能编的包与回放数字怎么验证 | 原为 GitHub Actions macOS；2026-10-02 起 runner 不可用，**改由 owner 的 Mac 跑 `tools/mac-close-out.sh`**（B6） |
 | R-P7-I19 | 车道 I 开放问题 Q-I1…Q-I3 | 按推荐缺省：旧表 SDNN 先在实验室验、过预注册才用；一个档案一个夜间来源、不按夜混；对外描述为「Apple Watch 即可，WHOOP 可选」 |
 | R-P7-I20 | T33 的按性别约束碰上 WHOOP 口径自己已超预算 | 对 Apple 的那一项约束改为「不高于同性别 WHOOP 值」，其余照硬预算（WHOOP 男性超额已由 T11 解决） |
@@ -93,7 +103,7 @@
 
 ## 5. 下一步
 
-1. **现在**：没有进行中的开发任务。下一件大事是 UI 定稿（下一条）。
+1. **State/energy research follow-up:** read the [new handoff](plans/2026-10-14-state-energy-research-handoff.md). Research and structural prototype are complete; implementation and real-user validation remain pending. Preserve the separate UI work below.
 2. **UI 定稿**（UI 会话）：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）与版式；D-UI-8 修订了规格 10.6「无数字原则」的适用范围；D-UI-9 定了 app 外框的 Field Notebook 风格，全屏样稿已出（`docs/specs/ui-mocks/`）。
    下一步：另开实施会话按交接说明（`docs/plans/2026-10-09-ui-notebook-handoff.md`）把灰盒 UI 整体替换，开工前先问完其中第 3 节的未决问题；「我的感觉」入口位置随定稿；折叠屏（iPhone Duo，内屏约 1.4:1）画布与安全区在画师动笔前定。
 3. **上架的人工项**（[release/app-store-submission.md](release/app-store-submission.md) 第 8 节）：隐私政策托管并填 `AppCoreConstants.Links.privacyPolicy`、
