@@ -28,7 +28,7 @@ struct UIStringCatalogTests {
         "Text(", "Button(", "Label(", "Toggle(", "Section(", "LabeledContent(", "NavigationLink(", "Link(", "TextField(", "SecureField(",
         "Picker(", "Stepper(", "ShareLink(", "ProgressView(", ".navigationTitle(", ".accessibilityLabel(", ".accessibilityHint(",
         ".accessibilityAction(named:", ".confirmationDialog(", ".alert(", "LocalizedStringKey(", "LocalizedStringResource(",
-        "String(localized:", "FootnoteText(",
+        "String(localized:",
     ]
 
     static func catalog() throws -> StringCatalogFile {

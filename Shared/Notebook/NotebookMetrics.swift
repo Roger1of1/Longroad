@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Field Notebook 的版面度量（D-UI-9；计划 2026-10-10 第 1b 步）：页边栏、双页边线、正文列、方格与横格的间距、点击区。数取样稿的像素
-///（390 点宽，像素即点；地图 map-mock-home.md 第 1.4 节）。视图里不另写这些数；旧的 `ChromeMetrics` 等第 6 步删掉时由它接替。
+///（390 点宽，像素即点；地图 map-mock-home.md 第 1.4 节）。视图里不另写这些数；阶段 6 的 `ChromeMetrics` 第 6 步删掉，由它接替。
 ///
 /// - 页边栏是纸的一部分：宽度不随动态字体变（字变大时正文列折行，页边线不挪）。图标的尺寸由各组件按需用 `@ScaledMetric` 放大。
 /// - 本文件同时编进 widget（Live Activity 也画页边线，D-UI-10 第 1 条）：只 import SwiftUI。
