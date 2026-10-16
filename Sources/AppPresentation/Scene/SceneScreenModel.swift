@@ -206,6 +206,9 @@ public final class SceneScreenModel {
             backfillProgress = await scenePort.backfillProgress()
         }
         await refreshSession()
+        // 恢复的结果只属于当时那次锁定：不再锁定（买下、开了试用、别处恢复到了）就清掉，日后再锁上时锁定卡不挂着上一次的「没找到 / 连不上」。
+        // 权益每变一次视图都调 `load()`（`onChange(of: environment.entitlement)`），另有每分钟一次。
+        if LockPresentation.reason(for: entitlementPort.entitlement) == nil { restoreFailure = nil }
         takeLanding()
         presentPendingSummaryIfNeeded()
     }
@@ -344,7 +347,7 @@ public final class SceneScreenModel {
 
     /// 锁定卡「恢复购买」没恢复到：连不上 App Store（`storeUnavailable`），或恢复完仍锁定（`restoreFoundNothing`）。锁定卡在按钮下面
     /// 写一句（样稿「Restore answers in a sentence under its link. No toasts」；与付费墙、设置购买节同一说法，`PaywallFailure`），不弹提示框。
-    /// 恢复到了为 nil，锁定卡随权益自己消失；下一次恢复开始时清掉。
+    /// 恢复到了为 nil，锁定卡随权益自己消失；下一次恢复开始时、或 `load()` 读到不再锁定时清掉（锁定卡只挂这一次锁定里的结果）。
     public private(set) var restoreFailure: PaywallFailure?
 
     /// 锁定卡的恢复购买进行中：卡上写「Checking purchase status」，「Restore purchases」暂不可按。

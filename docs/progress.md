@@ -141,6 +141,10 @@
     自己的模型里），它的 `failure` 只在下一次恢复时清，原先恢复没找到、再从「Unlock」买下后，「Unlocked ✓ one-time purchase」下面还写着
     「No purchases found」（开了试用同样）；改成记下恢复结束时的 `PurchaseStatus`，状态还是它时才写结果（灰盒的提示框关掉就清，
     这是 Notebook 版新出的）。
+  - 第 7 步交叉审查（包的一组，锁定卡）：首页锁定卡恢复没找到 / 连不上的那一句不再挂到下一次锁定——`SceneScreenModel.restoreFailure` 原只在
+    下一次恢复开头清，恢复没找到、再从付费墙买下（或开了试用），日后退款或试用到期再锁上时，新的锁定卡没按过恢复也写着上一次的结果；
+    改成 `load()` 读到不再锁定（与恢复同一判据 `LockPresentation.reason`）就清（权益每变一次视图都调 `load()`，另有每分钟一次）。
+    `SceneScreenModelTests` 加一条（仍锁定照留、解锁清掉、退款后的锁定卡没有旧结果）。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。

@@ -144,6 +144,24 @@ struct SceneScreenModelTests {
         #expect(restored.model.restoreFailure == nil)
     }
 
+    @Test("锁定卡恢复没恢复到的那一句只属于这一次锁定：仍锁定时重读照留；解锁后重读清掉，日后再锁上（退款）的锁定卡不挂旧结果")
+    func lockedRestoreFailureClearsOnceUnlocked() async throws {
+        let h = try Harness(entitlement: .trialExpired(endedAt: Self.start))
+        h.scene.snapshotResult = .success(Self.snapshot())
+        await h.model.restorePurchases()
+        #expect(h.model.restoreFailure == .restoreFoundNothing)
+        await h.model.load()
+        #expect(h.model.restoreFailure == .restoreFoundNothing, "还锁着：同一张锁定卡照写")
+
+        h.entitlement.entitlement = .unlocked
+        await h.model.load()
+        #expect(h.model.restoreFailure == nil)
+        h.entitlement.entitlement = .revoked(at: Self.start)
+        await h.model.load()
+        #expect(h.model.chrome == .locked(.refunded))
+        #expect(h.model.restoreFailure == nil, "退款后的锁定卡没按过恢复")
+    }
+
     @Test("未判定时 Start focus 是空操作；画面按访问缓存预判（缓存放行画快照，缓存锁定或没有画线稿）；判定放行后照常开始")
     func pendingEntitlementStartIsNoOp() async throws {
         let h = try Harness(entitlement: nil)
