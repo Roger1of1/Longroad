@@ -4,7 +4,7 @@ import SwiftUI
 /// 其余是钢笔蓝 .22；后面跟一个钢笔蓝的小型大写词（「High confidence」「Early estimate」，由调用方给）。
 ///
 /// - 刻痕的几何取样稿 `tally(n)`：14 × 12 的格里，竖条宽 1.7、高 10、圆角 .85、间距 4.6，画成 15 × 13（随动态字体放大）。
-/// - 读屏只读那个词（`words`），不读「三道里的两道」：刻痕是词的图示。`showsWords == false`（读数条目的眉行只画刻痕）时词照样给读屏。
+/// - 读屏只读那个词（`words`），不读「三道里的两道」：刻痕是词的图示。`showsWords == false`（坡度条目的眉行只画刻痕）时词照样给读屏。
 /// - 这里只画；几道由谁定（`DailyReport` 的置信、早期估计一道）是纯函数 `ConfidenceTally` 的事（第 1c 步，AppPresentation），
 ///   本视图因此不叫那个名字。
 struct ConfidenceMarks: View {

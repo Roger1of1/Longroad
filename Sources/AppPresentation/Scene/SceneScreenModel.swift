@@ -273,7 +273,8 @@ public final class SceneScreenModel {
 
     // MARK: - 付费墙
 
-    /// 付费墙从 `entryPoint` 打开（锁定卡的主按钮与「What's included」`.locked`、锁定时点画 `.sceneTap`、试用将尽那一句 `.settings`）。
+    /// 付费墙从 `entryPoint` 打开（锁定卡的主按钮 `.locked`、「What's included」`.lockedIncluded`、锁定时点画 `.sceneTap`、
+    /// 试用将尽那一句 `.settings`）。
     public func requestPaywall(from entryPoint: PaywallEntryPoint) {
         paywallEntryPoint = entryPoint
         paywallRequested = true
@@ -341,21 +342,20 @@ public final class SceneScreenModel {
         await focusPort.rateSegment(sessionID: prompt.sessionID, readingIndex: prompt.readingIndex, rating: rating)
     }
 
-    /// 锁定卡的「恢复购买」：结果经权益的转换回调到端口的 `entitlement`，锁定卡随之消失；失败只记日志。
-    /// 锁定卡「恢复购买」没恢复到：连不上 App Store（`storeUnavailable`），或恢复完仍锁定（`restoreFoundNothing`）。锁定独占、
-    /// 临时提示行不显示，视图用提示框说（与付费墙同一说法，`PaywallFailure`；阶段 6 收口跟进）。恢复到了为 nil，锁定卡随权益自己消失。
+    /// 锁定卡「恢复购买」没恢复到：连不上 App Store（`storeUnavailable`），或恢复完仍锁定（`restoreFoundNothing`）。锁定卡在按钮下面
+    /// 写一句（样稿「Restore answers in a sentence under its link. No toasts」；与付费墙、设置购买节同一说法，`PaywallFailure`），不弹提示框。
+    /// 恢复到了为 nil，锁定卡随权益自己消失；下一次恢复开始时清掉。
     public private(set) var restoreFailure: PaywallFailure?
 
-    /// 提示框的绑定：关掉即清掉。
-    public var isShowingRestoreFailure: Bool {
-        get { restoreFailure != nil }
-        set {
-            if !newValue { restoreFailure = nil }
-        }
-    }
+    /// 锁定卡的恢复购买进行中：卡上写「Checking purchase status」，「Restore purchases」暂不可按。
+    public private(set) var isRestoring = false
 
+    /// 锁定卡的「恢复购买」：结果经权益的转换回调到端口的 `entitlement`，锁定卡随之消失；没恢复到记进 `restoreFailure`。进行中再按不再调端口。
     public func restorePurchases() async {
+        guard !isRestoring else { return }
         restoreFailure = nil
+        isRestoring = true
+        defer { isRestoring = false }
         do {
             try await entitlementPort.restorePurchases()
         } catch {

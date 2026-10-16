@@ -8,12 +8,17 @@ import SwiftUI
 /// - 正文：原因相关的标题与说明（`LockReason+Copy`，来源中立，R-P6-36），主按钮（从没试用过「Start free trial」，否则「Unlock」——
 ///   都先开付费墙，试用要先在付费墙上看条款，R-P6-8）与「Restore purchases」，下面一道横线隔开两个钢笔链接：「What's included」（付费墙）
 ///   与「Settings」（锁定时设置照常可用，导出与删除随时可做，R-P6-9）。
+/// - 恢复购买的结果写在按钮下面一句（进行中「Checking purchase status」，没恢复到写原因；样稿「No toasts」，与设置购买节同一做法），不弹提示框。
 /// - 卡外一句「Your data stays on this iPhone…」，页边是手机的图标。
-/// - 不显示任何上次的数据（R-P5-B6）；按钮与链接由调用方接（付费墙、恢复购买、设置都在场景屏上弹）。一律可折行、不缩字。
+/// - 不显示任何上次的数据（R-P5-B6）；按钮与链接由调用方接（付费墙、设置在场景屏上弹，恢复购买由场景屏模型做）。一律可折行、不缩字。
 struct LockCard: View {
     let reason: LockReason
     /// 试用结束 / 购买撤销的时刻（`SceneScreenModel.lockedSince`）；从没试用过为 nil。
     let since: Date?
+    /// 恢复购买进行中（`SceneScreenModel.isRestoring`）。
+    let isRestoring: Bool
+    /// 恢复购买没恢复到（`SceneScreenModel.restoreFailure`）。
+    let restoreFailure: PaywallFailure?
     let onPrimary: () -> Void
     let onRestore: () -> Void
     let onIncluded: () -> Void
@@ -22,7 +27,10 @@ struct LockCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             IndexCard(mark: .lock, label: Text(labelKey), stamp: stamp, isRuled: false) {
-                LockCardBody(reason: reason, onPrimary: onPrimary, onRestore: onRestore, onIncluded: onIncluded, onSettings: onSettings)
+                LockCardBody(
+                    reason: reason, isRestoring: isRestoring, restoreFailure: restoreFailure, onPrimary: onPrimary, onRestore: onRestore,
+                    onIncluded: onIncluded, onSettings: onSettings
+                )
             }
             .accessibilityIdentifier(AccessibilityID.Locked.overlay)
             .padding(.horizontal, NotebookMetrics.trailingGutter)
@@ -62,9 +70,11 @@ struct LockCard: View {
     }
 }
 
-/// 卡的正文：标题、说明、两颗按钮、两个链接。
+/// 卡的正文：标题、说明、两颗按钮（下面是恢复购买的那一句）、两个链接。
 private struct LockCardBody: View {
     let reason: LockReason
+    let isRestoring: Bool
+    let restoreFailure: PaywallFailure?
     let onPrimary: () -> Void
     let onRestore: () -> Void
     let onIncluded: () -> Void
@@ -86,6 +96,7 @@ private struct LockCardBody: View {
                 VStack(alignment: .leading, spacing: 4) { buttons }
             }
             .padding(.top, 16)
+            restoreOutcome
             NotebookRuleLine()
                 .padding(.top, 6)
             ViewThatFits(in: .horizontal) {
@@ -107,7 +118,20 @@ private struct LockCardBody: View {
             Text("paywall.action.restore")
         }
         .buttonStyle(.notebookSecondary)
+        .disabled(isRestoring)
         .accessibilityIdentifier(AccessibilityID.Locked.restoreButton)
+    }
+
+    /// 恢复进行中「Checking purchase status」；没恢复到（没有可恢复的 / 连不上 App Store）写原因（与 `UnlockSection` 同一说法）。
+    @ViewBuilder
+    private var restoreOutcome: some View {
+        if isRestoring {
+            StatusLine(Text("paywall.purchase.checking"))
+                .padding(.top, 8)
+        } else if let restoreFailure {
+            StatusLine(Text(restoreFailure.messageKey), headline: Text(restoreFailure.titleKey))
+                .padding(.top, 8)
+        }
     }
 
     @ViewBuilder
@@ -136,13 +160,19 @@ private struct NotebookRuleLine: View {
 }
 
 #if DEBUG
-/// 预览：试用已结束、从没试用过；浅色与深色各一份。
+/// 预览：试用已结束（恢复没找到）、从没试用过；浅色与深色各一份。
 private struct LockCardPreview: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 32) {
-                LockCard(reason: .trialEnded, since: Date(), onPrimary: {}, onRestore: {}, onIncluded: {}, onSettings: {})
-                LockCard(reason: .trialAvailable, since: nil, onPrimary: {}, onRestore: {}, onIncluded: {}, onSettings: {})
+                LockCard(
+                    reason: .trialEnded, since: Date(), isRestoring: false, restoreFailure: .restoreFoundNothing,
+                    onPrimary: {}, onRestore: {}, onIncluded: {}, onSettings: {}
+                )
+                LockCard(
+                    reason: .trialAvailable, since: nil, isRestoring: false, restoreFailure: nil,
+                    onPrimary: {}, onRestore: {}, onIncluded: {}, onSettings: {}
+                )
             }
             .padding(.top, 24)
         }

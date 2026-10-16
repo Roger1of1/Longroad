@@ -297,9 +297,10 @@ private struct BodyAgeEntry: View {
         WeekIndexDate.mondayStart(ofWeek: figures.weekIndex, calendar: calendar).map(ReadoutText.weekdayDay)
     }
 
-    /// 早期估计：置信刻痕一道（A10；D-UI-10 第 5 条），读屏读「Early estimate」。
+    /// 早期估计：眉行画置信刻痕一道并写出「Early estimate」（A10；D-UI-10 第 5 条；规格 6.4「标 Early estimate」），遮住与显出都写
+    ///（只是一个词，不露年龄）。坡度的眉行只画刻痕。
     private func earlyMarks(_ isEarly: Bool) -> ConfidenceMarks? {
-        isEarly ? ConfidenceMarks(marks: ConfidenceTally.earlyEstimate, words: Text("home.confidence.early"), showsWords: false) : nil
+        isEarly ? ConfidenceMarks(marks: ConfidenceTally.earlyEstimate, words: Text("home.confidence.early")) : nil
     }
 }
 

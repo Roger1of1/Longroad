@@ -54,12 +54,6 @@ struct SceneScreenContent: View {
             .sheet(isPresented: $model.paywallRequested) {
                 PaywallSheet(entryPoint: model.paywallEntryPoint)
             }
-            // 锁定卡「Restore purchases」没恢复到（没有可恢复的 / 连不上 App Store），与付费墙同一说法。
-            .alert(model.restoreFailure?.titleKey ?? "", isPresented: $model.isShowingRestoreFailure, presenting: model.restoreFailure) { _ in
-                Button("common.ok", role: .cancel) {}
-            } message: { failure in
-                Text(failure.messageKey)
-            }
             .sheet(item: $model.endSheet, onDismiss: { model.endSheetDismissed() }) { summary in
                 SessionEndSheet(summary: summary) { rating in
                     Task { await model.rate(rating) }
@@ -133,7 +127,8 @@ struct SceneScreenContent: View {
                 model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, refreshInterval: refreshInterval,
                 mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, restore: { Task { await model.restorePurchases() } },
                 openPaywallFromScene: { model.requestPaywall(from: .sceneTap) },
-                openPaywallFromCard: { model.requestPaywall(from: .locked) }
+                openPaywallFromCard: { model.requestPaywall(from: .locked) },
+                openIncludedFromCard: { model.requestPaywall(from: .lockedIncluded) }
             )
         } else {
             HomePage(

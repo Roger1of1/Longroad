@@ -253,12 +253,13 @@ struct PaywallModelTests {
 
     // MARK: - 入口
 
-    @Test("入口不同只影响「Not Now」是否出现（onboarding 有、locked 无）")
+    @Test("入口不同只影响「Not Now」是否出现（onboarding 有、locked 无）与打开时滚不滚到功能表（只有 lockedIncluded）")
     func entryPointOnlyChangesNotNow() async {
         var phases: [PaywallModel.Phase] = []
-        for entryPoint in [PaywallEntryPoint.onboarding, .locked, .settings, .sceneTap] {
+        for entryPoint in [PaywallEntryPoint.onboarding, .locked, .lockedIncluded, .settings, .sceneTap] {
             let (model, _) = await Self.loadedModel(entitlement: .trialAvailable, entryPoint: entryPoint)
             #expect(model.offersNotNow == (entryPoint == .onboarding), "\(entryPoint)")
+            #expect(model.entryPoint.scrollsToIncluded == (entryPoint == .lockedIncluded), "\(entryPoint)")
             #expect(model.entryPoint == entryPoint)
             phases.append(model.phase)
         }

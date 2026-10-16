@@ -221,8 +221,10 @@ struct LockedHomePage: View {
     let restore: () -> Void
     /// 点画（整幅画是一个按钮「What's included in Longroad」）开付费墙（入口 `.sceneTap`）。
     let openPaywallFromScene: () -> Void
-    /// 锁定卡的主按钮与「What's included」开付费墙（入口 `.locked`；解锁先开付费墙，A6、R-P6-8）。
+    /// 锁定卡的主按钮开付费墙（入口 `.locked`；解锁先开付费墙，A6、R-P6-8）。
     let openPaywallFromCard: () -> Void
+    /// 锁定卡的「What's included」开付费墙并滚到包含哪些功能那一张表（入口 `.lockedIncluded`）。
+    let openIncludedFromCard: () -> Void
 
     var body: some View {
         ScrollView {
@@ -241,8 +243,8 @@ struct LockedHomePage: View {
                     LockedSession(state: homeFrame(context.date), mentionsWhoop: mentionsWhoop, noted: noted, actions: actions)
                 }
                 LockCard(
-                    reason: reason, since: model.lockedSince, onPrimary: openPaywallFromCard, onRestore: restore,
-                    onIncluded: openPaywallFromCard, onSettings: actions.openSettings
+                    reason: reason, since: model.lockedSince, isRestoring: model.isRestoring, restoreFailure: model.restoreFailure,
+                    onPrimary: openPaywallFromCard, onRestore: restore, onIncluded: openIncludedFromCard, onSettings: actions.openSettings
                 )
                 .padding(.top, 20)
             }

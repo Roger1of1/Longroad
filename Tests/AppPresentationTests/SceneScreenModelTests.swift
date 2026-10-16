@@ -113,19 +113,30 @@ struct SceneScreenModelTests {
         #expect(h.model.lockedSince == nil)
     }
 
-    @Test("锁定叠层的恢复购买：连不上 → storeUnavailable；恢复完仍锁定 → restoreFoundNothing；恢复到了 → 没有提示；关掉提示即清")
+    @Test("锁定卡的恢复购买：进行中 isRestoring；连不上 → storeUnavailable；恢复完仍锁定 → restoreFoundNothing；恢复到了 → 没有失败；再恢复先清掉上次的")
     func lockedRestoreOutcomes() async throws {
         let failing = try Harness(entitlement: .trialExpired(endedAt: Self.start))
         failing.entitlement.restoreResult = .failure(FakePortError.unscripted)
         await failing.model.restorePurchases()
         #expect(failing.model.restoreFailure == .storeUnavailable)
-        failing.model.isShowingRestoreFailure = false
-        #expect(failing.model.restoreFailure == nil)
+        #expect(!failing.model.isRestoring)
 
         let nothing = try Harness(entitlement: .trialExpired(endedAt: Self.start))
+        var restoringDuringCall = false
+        nothing.entitlement.onRestore = { restoringDuringCall = nothing.model.isRestoring }
         await nothing.model.restorePurchases()
+        #expect(restoringDuringCall)
+        #expect(!nothing.model.isRestoring)
         #expect(nothing.model.restoreFailure == .restoreFoundNothing)
         #expect(nothing.entitlement.calls == ["restorePurchases"])
+        var clearedBeforeCall = false
+        nothing.entitlement.onRestore = {
+            clearedBeforeCall = nothing.model.restoreFailure == nil
+            nothing.entitlement.entitlement = .unlocked
+        }
+        await nothing.model.restorePurchases()
+        #expect(clearedBeforeCall)
+        #expect(nothing.model.restoreFailure == nil)
 
         let restored = try Harness(entitlement: .trialExpired(endedAt: Self.start))
         restored.entitlement.onRestore = { restored.entitlement.entitlement = .unlocked }

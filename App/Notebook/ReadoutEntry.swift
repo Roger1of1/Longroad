@@ -138,8 +138,12 @@ private struct ReadoutEntryLayout<Measure: View>: View {
                     .notebookText(.stamp)
             }
             if let confidence {
+                // 只画刻痕：刻痕底边落在标签的基线上；写出词（早期估计）：词的基线对齐标签的基线。
+                let showsWords: Bool = confidence.showsWords
                 confidence
-                    .alignmentGuide(.firstTextBaseline) { dimensions in dimensions[.bottom] }
+                    .alignmentGuide(.firstTextBaseline) { dimensions in
+                        showsWords ? dimensions[.firstTextBaseline] : dimensions[.bottom]
+                    }
             }
         }
         .fixedSize(horizontal: false, vertical: true)

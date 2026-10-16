@@ -12,12 +12,15 @@ import SwiftUI
 /// - 试用用过：大号的价格（Reddit Mono 细，「once」）与「One-time purchase. Not a subscription.」→「Unlock for $8.99」。
 /// - 读价格中、读不到价格（Retry）、等家长批准、购买中：各一句状态行（样稿「No toasts」：结果写在纸上，不弹提示框）。拿不到价格就没有购买按钮。
 /// - 「Restore purchases」钢笔链接在按钮下面，结果（没找到、连不上）也是状态行；最后是「What's included」与试用之后的结论。
+///   从锁定卡的「What's included」打开（`.lockedIncluded`）且有试用项时，报价读到后滚到这张表（样稿 `data-scroll="inc"`）。
 ///
 /// 价格只来自 App Store（`displayPrice`）；不用 StoreKit 的 `ProductView` / `StoreView`（它们绕过 `EntitlementService` 的验证与 `finish`）。
 /// 权益放行（`phase == .done`）即收起。每个入口都用关闭键收起；引导的试用一页是 `TrialStep`，有自己的「Not now」。
 struct PaywallContent: View {
     private let port: any EntitlementPort
     @State private var model: PaywallModel
+    /// 已经滚到过包含哪些功能那一张表（只滚一次，之后由人自己滚）。
+    @State private var scrolledToIncluded = false
     @Environment(\.dismiss) private var dismiss
 
     init(port: any EntitlementPort, entryPoint: PaywallEntryPoint) {
@@ -26,6 +29,19 @@ struct PaywallContent: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            frame
+                .onChange(of: model.phase) { _, phase in
+                    if phase == .done { dismiss() }
+                    scrollToIncludedIfAsked(phase, proxy: proxy)
+                }
+        }
+        .task {
+            await model.load()
+        }
+    }
+
+    private var frame: some View {
         DetailSheetFrame(
             mark: .tag,
             label: Text("paywall.purchase.header"),
@@ -36,12 +52,14 @@ struct PaywallContent: View {
         ) {
             PaywallBody(model: model, entitlement: port.entitlement)
         }
-        .task {
-            await model.load()
-        }
-        .onChange(of: model.phase) { _, phase in
-            if phase == .done { dismiss() }
-        }
+    }
+
+    /// 锁定卡的「What's included」打开时（`PaywallEntryPoint.scrollsToIncluded`）：报价读到、试用条款排进来之后滚到包含哪些功能那一张表，
+    /// 只滚一次。样稿只在有试用项时滚：没有试用项时那张表就在价格与恢复购买下面，不用滚。
+    private func scrollToIncludedIfAsked(_ phase: PaywallModel.Phase, proxy: ScrollViewProxy) {
+        guard model.entryPoint.scrollsToIncluded, !scrolledToIncluded, case .ready(let offer) = phase, offer.trial != nil else { return }
+        scrolledToIncluded = true
+        proxy.scrollTo(PaywallScrollTarget.included, anchor: .top)
     }
 
     /// 关闭键：每个入口都有（引导的试用一页不弹这张单子，是 `TrialStep`）。
@@ -71,6 +89,12 @@ enum PaywallStamp {
     }
 }
 
+/// 付费墙里可以滚到的位置（`ScrollViewReader`）。
+private enum PaywallScrollTarget: Hashable {
+    /// 包含哪些功能那一张表。
+    case included
+}
+
 /// 付费墙的正文（导语、按阶段的报价与按钮、恢复购买、包含哪些功能）。
 private struct PaywallBody: View {
     let model: PaywallModel
@@ -94,6 +118,7 @@ private struct PaywallBody: View {
             IncludedVerdictList(verdict: verdict, stamp: includedStamp)
                 .padding(.leading, -NotebookMetrics.textLeading)
                 .padding(.trailing, -22)
+                .id(PaywallScrollTarget.included)
         }
     }
 

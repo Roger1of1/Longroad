@@ -1,11 +1,13 @@
 import Foundation
 
-/// 付费墙从哪里打开（阶段 6 第 3.5 节）：只影响「Not Now」是否出现与关闭后的去向。
+/// 付费墙从哪里打开（阶段 6 第 3.5 节）：只影响「Not Now」是否出现、关闭后的去向与打开时滚到哪里。
 public enum PaywallEntryPoint: Sendable {
     /// 引导的试用步。
     case onboarding
-    /// 锁定叠层的「What's Included」或主按钮。
+    /// 锁定卡的主按钮（「Start free trial」/「Unlock」）。
     case locked
+    /// 锁定卡的「What's included」：付费墙打开后滚到包含哪些功能那一张表（样稿 unlock-settings-methods `data-scroll="inc"`）。
+    case lockedIncluded
     /// 设置的购买节。
     case settings
     /// 锁定时单击场景。
@@ -16,7 +18,12 @@ public enum PaywallEntryPoint: Sendable {
     public var offersNotNow: Bool {
         switch self {
         case .onboarding: true
-        case .locked, .settings, .sceneTap: false
+        case .locked, .lockedIncluded, .settings, .sceneTap: false
         }
+    }
+
+    /// 打开后滚到包含哪些功能那一张表（只有锁定卡的「What's included」；样稿只在有试用项时滚，由视图判断）。
+    public var scrollsToIncluded: Bool {
+        self == .lockedIncluded
     }
 }

@@ -107,6 +107,11 @@
   - 第 7 步交叉审查（共用的一组）：`-DVScreen landing` 不再把卡片叠在整个首页上（盖住页眉的设置键与日期，用户看不到这种版面），改成场景屏
     把样例落点放进落点端口、走真路径画在页眉下面——巡览的 `landing` / `landingAcute` 与审计 `testLanding` 不用改（锚点同一个），
     `docs/ui-screenshots/landing_*.png` 下一轮 Mac 重拍；上架清单第 9 步补上 `UITestReadouts`（与 `check-release-harness.sh` 的 `NEEDLES` 一致）。
+  - 第 7 步交叉审查（首页的一组）：锁定卡的「Restore purchases」不再弹系统提示框，结果写在按钮下面一句（进行中「Checking purchase status」、
+    没找到 / 连不上写原因，与设置购买节、付费墙同一做法；样稿「No toasts」）——`SceneScreenModel` 加 `isRestoring`（进行中再按不再调端口），
+    删掉只为提示框绑定的 `isShowingRestoreFailure`；锁定卡的「What's included」改用新入口 `PaywallEntryPoint.lockedIncluded`，付费墙读到报价、
+    有试用项时滚到包含哪些功能那一张表（样稿 `data-scroll="inc"`；原与主按钮一样停在顶上）；首页身体年龄的早期估计在眉行写出「Early estimate」
+    （原只画一道刻痕，词只给读屏；规格 6.4、D-UI-10 都说标了），读数条目眉行里写出词时按词的基线对齐。巡览 `home-earlyEstimate` 下一轮 Mac 重拍。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。
