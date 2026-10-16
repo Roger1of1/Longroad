@@ -136,6 +136,10 @@
     （`Ingestion.CivilCalendar`：只取时区、地区与周规则，本来是公历时原样返回）再交给档案年龄、周序号、周任务、HealthKit 锚点与各日闸——原拿
     设备日历，和历下档案年龄为负、建不出档案（`needsProfile` 一直成立），佛历下差出几百岁，周序号成 -104941 / 28684；通知调度器仍拿设备日历
     （`UNCalendarNotificationTrigger` 按它读年月日）。公历用户逐位不变、不升版本；和历、佛历用户的日闸日键重置一次（未发布，不做迁移）。
+    注意：跑过旧构建的佛历测试机上存的周序号（约 28684）大于新的（约 353）——`weeklyJobs.lastWeek.*` 让五个周任务（实验周分析、预报校准、
+    行为关联、周报、感觉一致率）永不到期（`WeeklyJobRunner.isDue`；进行中实验的 `lastAnalyzedWeek` 同理），`_ageWeekly` 的 `weekIndex` 与
+    `DisplayLagState` / `BodyShapeState` 的上次周序号让身体年龄周更停住，都不会自己恢复；拿佛历机验这次修复前要删 app 重装（或清掉这些键与
+    年龄周更状态）。和历机旧序号为负（-104941）、旧构建也建不出档案，不受影响。
     `CivilCalendarTests` 四条。再补设置一半（包的一组）：「WHOOP Device Changes」的 `ProfileSettingsModel` 也换成
     `CivilCalendar.gregorian`——`HardwareChangeDay` 只存年月日、不带纪元，和历下平成年间的日子当成令和（2019-04-15 → 31 年被当成晚于今天而
     拒绝，1996-08-01 → 8 年存成 2026-08-01）；`HardwareChangeListTests` 加一条（和历）。`CivilCalendarTests` 的设备日历改用非 ja_JP 缺省的
