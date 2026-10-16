@@ -57,7 +57,8 @@ public final class HomeReadoutsModel {
     @ObservationIgnored private var loadedRevision: Int?
     @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "home-readouts")
 
-    /// `calendar`：「今天」与实际年龄按它算（app 传 `.current`）；`now`：此刻（缺省真时钟）。
+    /// `calendar`：只取它的时区（app 传 `.current`）；「今天」与实际年龄按这个时区里的公历算——`LocalDay` 是公历日序号，报告与序列按公历日存，
+    /// HealthKit 的生日也是公历，手机设成和历、佛历时直接拿它取年月日会落到 8 年、2569 年（同 `ExperimentWiring.restDay`）。`now`：此刻（缺省真时钟）。
     public init(
         insights: any InsightsPort,
         scene: any ScenePort,
@@ -78,7 +79,9 @@ public final class HomeReadoutsModel {
         whoopPort = whoop
         entitlementPort = entitlement
         self.language = language
-        self.calendar = calendar
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        self.calendar = gregorian
         clock = now
     }
 
@@ -90,7 +93,7 @@ public final class HomeReadoutsModel {
         return SceneChrome.admitsLastData(entitlement: state, cachedEntitlement: state == nil ? entitlementPort.cachedEntitlement() : nil)
     }
 
-    /// 今天（当地日，按注入的日历）。
+    /// 今天（当地日：注入日历的时区里的公历日）。
     public var today: LocalDay {
         LocalDay(date: clock(), calendar: calendar)
     }

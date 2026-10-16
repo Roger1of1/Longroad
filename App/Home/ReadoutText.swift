@@ -282,8 +282,11 @@ enum ReadoutConstants {
 }
 
 extension LocalDay {
-    /// 这一天的当地零点（显示用，按调用方给的日历）；日历算不出时 nil。
+    /// 这一天的当地零点（显示用）：按公历建、只取调用方日历的时区（`LocalDay` 是公历年月日，同 `WeekIndexDate.mondayStart`）；
+    /// 显示时交给日期格式，按本人的日历与语言写出来。算不出时 nil。
     func startDate(in calendar: Calendar) -> Date? {
-        calendar.date(from: DateComponents(year: year, month: month, day: day))
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        return gregorian.date(from: DateComponents(year: year, month: month, day: day))
     }
 }

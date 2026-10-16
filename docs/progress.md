@@ -124,6 +124,11 @@
     原本审不到它们），伸进这一条的元素不论类型按截图实测像素复核（≥ 4.5:1 留附件、不够就失败带实测值），没有加新豁免；巡览全矩阵里定了深浅的站
     （`checkInDark`）不再与跟组合走的 `checkIn` 重拍六张，缺省巡览照旧；`home-bodyAgeShown` / `home-earlyEstimate` 点完要等「Tap to show」消失
     （新字段 `Stop.vanishes`，锚点在点之前就在，原先点没生效也会存成「显出」）；`AppLaunch.maxSwipes`、`Stop.tapRoot` 的注释去掉过时的「表单懒加载」。
+  - 第 7 步交叉审查（包的一组，日历）：手机设成和历、佛历时首页读数不再落到别的年份——`HomeReadoutsModel` 只取注入日历的时区，「今天」与
+    实际年龄按公历算（原拿设备日历取年月日：今天落在 8 年 / 2569 年，读不到报告、四条读数停在「还没有」，实际年龄差出几百岁；2028-02-29 还会撞
+    `LocalDay` 的非法日期断言）；`WeekIndexDate.mondayStart` 与 app 的 `LocalDay.startDate(in:)` 同样按公历建、只取时区（原身体年龄的
+    「updated」、详情页图的横轴与「since」落到别的世纪、别的星期几），显示照旧按本人的日历。`HomeReadoutsModelTests`、`SmallReadoutsTests`
+    各加一条（和历、佛历）。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。

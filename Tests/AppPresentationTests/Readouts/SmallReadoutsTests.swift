@@ -79,6 +79,22 @@ struct SmallReadoutsTests {
         #expect(calendar.component(.weekday, from: start) == 2, "星期一")
     }
 
+    @Test("周序号 → 星期一 00:00 按公历建、只取日历的时区：手机设成和历、佛历时还是同一个星期一（不落到别的世纪、别的星期几）")
+    func weekIndexMondayIgnoresNonGregorianCalendars() throws {
+        let zone = try #require(TimeZone(secondsFromGMT: 8 * 3_600))
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = zone
+        let expected = try #require(WeekIndexDate.mondayStart(ofWeek: 352, calendar: gregorian))
+        #expect(expected == Date(timeIntervalSince1970: TimeInterval(LocalDay(year: 2026, month: 10, day: 5).dayNumber) * 86_400 - 8 * 3_600))
+        for identifier in [Calendar.Identifier.japanese, .buddhist] {
+            var calendar = Calendar(identifier: identifier)
+            calendar.timeZone = zone
+            let monday = try #require(WeekIndexDate.mondayStart(ofWeek: 352, calendar: calendar))
+            #expect(monday == expected, "\(identifier)")
+            #expect(calendar.component(.weekday, from: monday) == 2, "\(identifier)")
+        }
+    }
+
     @Test("今天一行小标：动作行与空行 today；系统状态句与各种状态 now；锁定与未判定没有这一行")
     func todayLineLabel() {
         #expect(TodayLineLabel.kind(.subtitle(isSystemState: false)) == .today)

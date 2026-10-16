@@ -15,9 +15,12 @@ public enum WeekIndexDate {
         epoch.adding(days: 7 * index)
     }
 
-    /// 第 `index` 周的星期一 00:00，按调用方给的日历（显示用）；日历算不出时 nil。
+    /// 第 `index` 周的星期一 00:00（显示用）：按公历建、只取调用方日历的时区——`LocalDay` 是公历年月日，交给和历、佛历会落到别的世纪、
+    /// 别的星期几（同 `LandingStamp.startOfDay(in:)`）；显示时交给日期格式，按本人的日历与语言写出来。算不出时 nil。
     public static func mondayStart(ofWeek index: Int, calendar: Calendar) -> Date? {
         let day = monday(ofWeek: index)
-        return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day))
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        return gregorian.date(from: DateComponents(year: day.year, month: day.month, day: day.day))
     }
 }

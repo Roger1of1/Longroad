@@ -26,9 +26,12 @@ struct HomeReadoutsModelTests {
         let entitlement: FakeEntitlementPort
         let model: HomeReadoutsModel
 
-        init(entitlement state: EntitlementState? = .unlocked, timeZone: TimeZone? = nil, now: Date = ReadoutFixtures.now) throws {
+        init(
+            entitlement state: EntitlementState? = .unlocked, timeZone: TimeZone? = nil, now: Date = ReadoutFixtures.now,
+            calendarIdentifier: Calendar.Identifier = .gregorian
+        ) throws {
             entitlement = FakeEntitlementPort(entitlement: state)
-            var calendar = Calendar(identifier: .gregorian)
+            var calendar = Calendar(identifier: calendarIdentifier)
             let utc = try #require(TimeZone(secondsFromGMT: 0))
             calendar.timeZone = timeZone ?? utc
             model = HomeReadoutsModel(
@@ -146,6 +149,26 @@ struct HomeReadoutsModelTests {
         #expect(h.model.calibration == nil && h.model.bodyAgeFactors.isEmpty && h.model.bodyAgeWeekIndex == nil)
         #expect(h.model.series(.bodyAge) == nil)
         #expect(!h.model.dataSources(for: .bodyAge).contains { $0.inputs.contains(.bloodPressure) })
+    }
+
+    @Test("手机设成和历、佛历：今天与实际年龄照样按公历（只取日历的时区），读得到今天的报告；2028-02-29 也不落成非法日期")
+    func nonGregorianCalendarKeepsGregorianDays() async throws {
+        let leapNoon = Date(timeIntervalSince1970: TimeInterval(LocalDay(year: 2028, month: 2, day: 29).dayNumber) * 86_400 + 12 * 3_600)
+        for identifier in [Calendar.Identifier.japanese, .buddhist] {
+            let h = try Harness(calendarIdentifier: identifier)
+            h.health.healthFacts = HealthProfileFacts(
+                sex: .male, dateOfBirth: DateComponents(year: 1986, month: 3, day: 2), menstrualCycleLengthDays: nil
+            )
+            let today = ReadoutFixtures.report()
+            h.insights.reports = [today]
+            await h.model.load()
+
+            #expect(h.model.today == ReadoutFixtures.today, "\(identifier)")
+            #expect(h.model.actualAge == 40, "\(identifier)")
+            #expect(h.model.todayReport(drawn: ReadoutFixtures.snapshot()) == today, "\(identifier)")
+            let leap = try Harness(now: leapNoon, calendarIdentifier: identifier)
+            #expect(leap.model.today == LocalDay(year: 2028, month: 2, day: 29), "\(identifier)")
+        }
     }
 
     @Test("校准中（A10）：报告没有身体年龄、周更在校准 → 早期估计（生日给实际年龄）、四道门、What moves it")
