@@ -101,14 +101,6 @@ public final class PaywallModel {
         entryPoint.offersNotNow
     }
 
-    /// 失败提示是否显示（视图的 alert 绑定它；关掉即清掉 `failure`）。
-    public var isShowingFailure: Bool {
-        get { failure != nil }
-        set {
-            if !newValue { failure = nil }
-        }
-    }
-
     // MARK: - 操作
 
     /// 读商品（首次出现与 Retry）。只在还没读、读失败或读到的不成报价时读；进行中与已就绪时什么也不做。

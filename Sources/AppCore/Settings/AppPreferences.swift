@@ -49,9 +49,6 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         self.bodyAgeOptOut = bodyAgeOptOut
     }
 
-    /// 年龄行实际是否隐藏：用户隐藏了它，或关闭了身体年龄。
-    public var effectivelyHidesAgeLine: Bool { hidesAgeLine || bodyAgeOptOut }
-
     private enum CodingKeys: String, CodingKey {
         case hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, onboardingCompleted, notificationChoice
         case experimentEnabled, bodyAgeOptOut

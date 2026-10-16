@@ -4,7 +4,7 @@ import Foundation
 /// 首页此刻画哪些读数条目、哪颗主按钮（D-UI-10 第 3、11 条；批评 C18、G1、G2）。纯函数，表驱动测试逐格查。
 ///
 /// - **条目**：坡度、天气、身体年龄、今天的路。身体年龄：关闭身体年龄（`bodyAgeOptOut`）或「首页隐藏年龄行」（`hidesAgeLine`）时没有这一条
-///  （第 3 条；前者连详情页也没有，见 `detailPages`）。
+///  （第 3 条；首页没有这一条，便没有进身体年龄详情页的入口）。
 /// - **会话中**（C18，样稿）：读书时会话条目顶替坡度与身体年龄（剩天气、今天的路）；走动段只剩天气（「今天的路」由会话条目里的走动线代替）；
 ///   运动时剩天气与今天的路。
 /// - **权益**：放行时照常；未判定的那几秒（R-P6-23）条目照排、一律按「还没有」画、不出数也不出按钮；锁定（第 11 条，R-P5-B6）只画线稿与锁定卡，
@@ -68,11 +68,6 @@ public enum HomeLayout {
     /// 首页有没有身体年龄这一条（第 3 条）。
     public static func showsBodyAge(bodyAgeOptOut: Bool, hidesAgeLine: Bool) -> Bool {
         !bodyAgeOptOut && !hidesAgeLine
-    }
-
-    /// 有哪几个详情页：关闭身体年龄时没有身体年龄页（第 3 条）。
-    public static func detailPages(bodyAgeOptOut: Bool) -> [Entry] {
-        Entry.allCases.filter { $0 != .bodyAge || !bodyAgeOptOut }
     }
 
     /// 点开这一条进的是不是首跑页（A11；批评 C7）：只在首跑（还没有已结算的快照）且这一页自己的读数还在等时。坡度首跑时一定在等

@@ -44,16 +44,14 @@ struct HomeLayoutTests {
         #expect(layout == HomeLayout.Layout(entries: [.slope, .weather, .road], showsValues: false, showsSessionEntry: false, primary: nil, showsCheckIn: false))
     }
 
-    @Test("会话相 → 段：读、走、运动各自；已结束与没有会话是 idle；关闭身体年龄时没有身体年龄详情页")
-    func stagesAndDetailPages() {
+    @Test("会话相 → 段：读、走、运动各自；已结束与没有会话是 idle")
+    func stages() {
         let segment = Segment(kind: .reading, start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 600))
         #expect(HomeLayout.stage(of: .reading(segment: segment, index: 0)) == .reading)
         #expect(HomeLayout.stage(of: .walking(segment: segment, index: 1)) == .walking)
         #expect(HomeLayout.stage(of: .exercising(since: Date(timeIntervalSince1970: 0))) == .exercising)
         #expect(HomeLayout.stage(of: .ended(reason: .user)) == .idle)
         #expect(HomeLayout.stage(of: nil) == .idle)
-        #expect(HomeLayout.detailPages(bodyAgeOptOut: false) == [.slope, .weather, .bodyAge, .road])
-        #expect(HomeLayout.detailPages(bodyAgeOptOut: true) == [.slope, .weather, .road])
     }
 
     @Test("首跑的详情页（A11，批评 C7）：只有这一页的读数还在等才是首跑页；未结算快照有预报、已有早期估计或正式值就开正常的页；今天的路与不在首跑从不换")

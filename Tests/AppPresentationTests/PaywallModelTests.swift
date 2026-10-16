@@ -164,16 +164,13 @@ struct PaywallModelTests {
         #expect(unverified.phase == .ready(PaywallOffer(trial: Self.trial, unlock: Self.unlock())))
     }
 
-    @Test("购买：端口抛错 → purchaseFailed、回 ready；关掉提示清掉 failure，下一次购买前也清掉")
+    @Test("购买：端口抛错 → purchaseFailed、回 ready；下一次购买前清掉 failure")
     func purchaseThrows() async {
         let (model, port) = await Self.loadedModel(entitlement: .trialAvailable)
         port.purchaseResult = .failure(FakePortError.scripted)
         await model.startTrial()
         #expect(model.failure == .purchaseFailed)
-        #expect(model.isShowingFailure)
         #expect(model.phase == .ready(PaywallOffer(trial: Self.trial, unlock: Self.unlock())))
-        model.isShowingFailure = false
-        #expect(model.failure == nil)
 
         await model.unlock()
         #expect(model.failure == .purchaseFailed)

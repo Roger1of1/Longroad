@@ -102,7 +102,8 @@
     阶段 6 计划 R-P6-4 / 5 / 9 / 11 / 22 / 24 标作废或修订，元素总表、实机清单第 46、47、49、54 项与新的第 55 项、上架文案、架构、README、交接说明）。
     Linux 全量只红已知的指纹一类；`strings.py check`、`notebook-icons --check` 过。
   - 第 7 步交叉审查（包的一组）：今天的路详情页的在床时段改按那晚入睡时的时区偏移（原按此刻的，夏令时切换后的早上两端各差一小时；
-    `HomeReadoutsModelTests` 加秋、春两例与切换当夜两点后入睡）。
+    `HomeReadoutsModelTests` 加秋、春两例与切换当夜两点后入睡）；补删没有调用者的 `AppPreferences.effectivelyHidesAgeLine`（与 `AgeLineSpeech`
+    同因）、`PaywallModel.isShowingFailure`（付费墙与试用步改成行内显示失败后不再绑它）、`HomeLayout.detailPages`（只有测试用）。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。
