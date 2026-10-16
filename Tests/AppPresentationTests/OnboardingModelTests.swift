@@ -187,6 +187,22 @@ struct OnboardingModelTests {
         }
     }
 
+    @Test("试用一页给试用还是解锁不看当前一步：Not Now 翻走之后照旧（离开的一页不跟着换标题）")
+    func offersTrialIgnoresStep() async {
+        let available = Self.harness(start: .trial, entitlement: .trialAvailable)
+        await available.model.paywall.load()
+        #expect(available.model.offersTrial)
+        available.model.notNow()
+        #expect(available.model.step == .finale)
+        #expect(available.model.offersTrial)
+
+        let used = Self.harness(start: .trial, entitlement: .trialExpired(endedAt: Self.at))
+        #expect(!used.model.offersTrial, "商品还没读到：按权益猜")
+        used.model.notNow()
+        #expect(used.model.step == .finale)
+        #expect(!used.model.offersTrial)
+    }
+
     @Test("Not Now：tour、whoop（两条路都没有）、profile、whoopWrites、finale 没有；health（未请求）、notifications、trial 有")
     func notNowOnlyForPermissionsAndPurchase() async {
         for step in [OnboardingStep.tour, .whoop, .profile, .whoopWrites, .finale] {

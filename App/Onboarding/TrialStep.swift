@@ -53,8 +53,9 @@ struct TrialStep: View {
         }
     }
 
+    /// 不看当前一步（`OnboardingModel.offersTrial`）：「Not now」或页眉的返回翻走这一页时，离开的一页不换成「Unlock Longroad」。
     private var offersTrial: Bool {
-        model.primaryAction == .startTrial
+        model.offersTrial
     }
 
     private var labelKey: LocalizedStringKey {

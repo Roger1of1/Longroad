@@ -139,14 +139,19 @@ public final class OnboardingModel {
         case .notifications:
             return .allowNotifications
         case .trial:
-            if let offer = paywall.offer {
-                return offer.trial == nil ? .unlock : .startTrial
-            }
-            // 商品还没读到：按权益猜（试用用过才是解锁），读到之后以报价为准。
-            return LockPresentation.reason(for: entitlements.entitlement)?.offersTrial == false ? .unlock : .startTrial
+            return offersTrial ? .startTrial : .unlock
         case .finale:
             return .finish
         }
+    }
+
+    /// 试用一页给的是免费试用（true）还是解锁（false）：读到报价以报价为准，没读到按权益猜（试用用过才是解锁）。不看当前一步——
+    /// 「以后再说」或返回翻走试用一页时，离开的那一页的页名、标题与导语不跟着换。
+    public var offersTrial: Bool {
+        if let offer = paywall.offer {
+            return offer.trial != nil
+        }
+        return LockPresentation.reason(for: entitlements.entitlement)?.offersTrial != false
     }
 
     /// 有没有「以后再说」：主动作是申请权限或购买时才有（之后都能在设置里补做）。

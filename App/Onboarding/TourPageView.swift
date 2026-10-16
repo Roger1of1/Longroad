@@ -11,9 +11,10 @@ import SwiftUI
 /// 只有首页的「Start focus」按钮开始专注，画上不再能点。
 struct TourPageView: View {
     let model: OnboardingModel
+    /// 造这一页时的那一页（`OnboardingContent` 传 `model.tourPage`）：翻页途中离开的一页仍画它自己的示例、标题与小格，与页眉的「Page N」一致，
+    /// 不跟着模型换成新的一页。
+    let page: TourPage
     let context: OnboardingPageContext
-
-    private var page: TourPage { model.tourPage }
 
     var body: some View {
         OnboardingPage(context: context, label: Text("onboarding.tour.label"), identifier: AccessibilityID.Onboarding.step("tour")) {

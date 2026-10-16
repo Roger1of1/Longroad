@@ -64,7 +64,7 @@ struct OnboardingContent: View {
     private var page: some View {
         switch model.step {
         case .tour:
-            TourPageView(model: model, context: context)
+            TourPageView(model: model, page: model.tourPage, context: context)
         case .whoop:
             NightDataStep(model: model, context: context)
         case .health:

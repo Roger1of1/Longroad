@@ -112,6 +112,10 @@
     删掉只为提示框绑定的 `isShowingRestoreFailure`；锁定卡的「What's included」改用新入口 `PaywallEntryPoint.lockedIncluded`，付费墙读到报价、
     有试用项时滚到包含哪些功能那一张表（样稿 `data-scroll="inc"`；原与主按钮一样停在顶上）；首页身体年龄的早期估计在眉行写出「Early estimate」
     （原只画一道刻痕，词只给读屏；规格 6.4、D-UI-10 都说标了），读数条目眉行里写出词时按词的基线对齐。巡览 `home-earlyEstimate` 下一轮 Mac 重拍。
+  - 第 7 步交叉审查（引导的一组）：翻页途中离开的一页不再跟着模型换内容——价值说明一页造的时候就记下自己是哪一页（`TourPageView.page`，
+    原读 `model.tourPage`，Continue / Back 一改，离开的一页在 .46 秒里画成新一页的示例与标题、页眉却还是旧的「Page N」）；试用一页给试用还是
+    解锁改由 `OnboardingModel.offersTrial` 判（不看当前一步；原经 `primaryAction`，Not now 或返回翻走时离开的一页换成「Unlock Longroad」），
+    `OnboardingModelTests` 加一条钉住 Not now 之后照旧。购买 / 恢复成交后报价里试用项消失的那一换不在此列。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。
