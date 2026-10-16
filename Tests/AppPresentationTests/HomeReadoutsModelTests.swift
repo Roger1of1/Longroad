@@ -14,7 +14,7 @@ import VitalsCore
 @MainActor
 struct HomeReadoutsModelTests {
 
-    /// 一套假端口 + 模型；日历 UTC，此刻 = `ReadoutFixtures.now`（2026-10-09 10:00）。
+    /// 一套假端口 + 模型；日历缺省 UTC，此刻缺省 = `ReadoutFixtures.now`（2026-10-09 10:00）。
     @MainActor
     final class Harness {
         let insights = FakeInsightsPort()
@@ -26,13 +26,14 @@ struct HomeReadoutsModelTests {
         let entitlement: FakeEntitlementPort
         let model: HomeReadoutsModel
 
-        init(entitlement state: EntitlementState? = .unlocked) throws {
+        init(entitlement state: EntitlementState? = .unlocked, timeZone: TimeZone? = nil, now: Date = ReadoutFixtures.now) throws {
             entitlement = FakeEntitlementPort(entitlement: state)
             var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+            let utc = try #require(TimeZone(secondsFromGMT: 0))
+            calendar.timeZone = timeZone ?? utc
             model = HomeReadoutsModel(
                 insights: insights, scene: scene, experiment: experiment, health: health, settings: settings, whoop: whoop,
-                entitlement: entitlement, language: .en, calendar: calendar, now: { ReadoutFixtures.now }
+                entitlement: entitlement, language: .en, calendar: calendar, now: { now }
             )
         }
     }
@@ -230,6 +231,53 @@ struct HomeReadoutsModelTests {
         #expect(h.insights.seriesRequests.last?.metric == .bedtime)
         #expect(h.insights.seriesRequests.last?.days == TodayReport.lookup(today: ReadoutFixtures.today))
         #expect(h.scene.calls.filter { $0 == "todayDetail" }.count == 2)
+    }
+
+    /// 只有锚点日一点的入睡钟点序列。
+    private static func bedtimeSeries(day: LocalDay, minute: Double) -> MetricSeries {
+        MetricSeries(
+            metric: .bedtime, style: MetricStyleCatalog.style(for: .bedtime), days: day...day,
+            points: [SeriesPoint(
+                day: day, value: minute, rolling7: nil, lnValue: nil, band: nil, uncertainty: nil, outlier: nil, excludedFromBaseline: false,
+                source: .whoop, deviceEpoch: 0, annotationIDs: []
+            )],
+            annotations: [],
+            summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
+        )
+    }
+
+    /// 洛杉矶日历、此刻 `now`：锚点日 `anchor` 那晚入睡钟点 `minute`、在床 7 小时 20 分，打开今天的路详情页读到的在床时段。
+    private static func losAngelesSleepWindow(anchor: LocalDay, minute: Double, now: Date) async throws -> ClosedRange<Date>? {
+        let zone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let h = try Harness(timeZone: zone, now: now)
+        h.insights.reports = [ReadoutFixtures.report(day: anchor, wakeDay: anchor.adding(days: 1))]
+        h.insights.seriesByMetric[.bedtime] = bedtimeSeries(day: anchor, minute: minute)
+        await h.model.load()
+        await h.model.loadDetail(.road)
+        return h.model.sleepWindow(drawn: ReadoutFixtures.snapshot())
+    }
+
+    @Test("在床时段按那晚入睡时的时区偏移，不按此刻的：夏令时结束、开始后的早上读，昨晚 23:10 入睡照样落在 23:10；切换当夜两点后才睡也落对")
+    func sleepWindowUsesTheNightsOffset() async throws {
+        let fallNight = LocalDay(year: 2026, month: 10, day: 31)
+        let fallMorning = Date(timeIntervalSince1970: 1_793_556_000)  // 2026-11-01 10:00 PST
+        let fallWindow = try await Self.losAngelesSleepWindow(anchor: fallNight, minute: 1_390, now: fallMorning)
+        let fall = try #require(fallWindow)
+        #expect(fall.lowerBound == Date(timeIntervalSince1970: 1_793_513_400), "23:10 PDT = 06:10Z，不是按此刻偏移的 00:10 PDT")
+        #expect(abs(fall.upperBound.timeIntervalSince1970 - 1_793_539_800) < 1e-6, "05:30 PST = 13:30Z")
+        let fallLateWindow = try await Self.losAngelesSleepWindow(anchor: fallNight, minute: 180, now: fallMorning)
+        let fallLate = try #require(fallLateWindow)
+        #expect(fallLate.lowerBound == Date(timeIntervalSince1970: 1_793_530_800), "切换之后的 03:00 PST = 11:00Z")
+
+        let springNight = LocalDay(year: 2027, month: 3, day: 13)
+        let springMorning = Date(timeIntervalSince1970: 1_805_043_600)  // 2027-03-14 10:00 PDT
+        let springWindow = try await Self.losAngelesSleepWindow(anchor: springNight, minute: 1_390, now: springMorning)
+        let spring = try #require(springWindow)
+        #expect(spring.lowerBound == Date(timeIntervalSince1970: 1_805_008_200), "23:10 PST = 07:10Z，不是按此刻偏移的 22:10 PST")
+        #expect(abs(spring.upperBound.timeIntervalSince1970 - 1_805_034_600) < 1e-6, "07:30 PDT = 14:30Z")
+        let springLateWindow = try await Self.losAngelesSleepWindow(anchor: springNight, minute: 200, now: springMorning)
+        let springLate = try #require(springLateWindow)
+        #expect(springLate.lowerBound == Date(timeIntervalSince1970: 1_805_019_600), "切换之后的 03:20 PDT = 10:20Z")
     }
 
     @Test("记分卡：句子按 ForecastScorecardCopy（命中率与两个基线 + 结论）；没有记分卡时一句「攒够 N 条」；读之前没有句子")

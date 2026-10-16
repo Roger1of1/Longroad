@@ -198,12 +198,21 @@ public final class HomeReadoutsModel {
         todayReport(drawn: drawn)?.coverage.asleepHours
     }
 
-    /// 昨晚在床的时段（要入睡钟点的序列，天气与今天的路的详情页打开时读）。
+    /// 昨晚在床的时段（要入睡钟点的序列，天气与今天的路的详情页打开时读）。时区偏移取那晚入睡那一刻的（`SleepWindow` 的契约；入睡钟点按
+    /// 周期的偏移记），不取此刻的：夏令时切换后的早上此刻的偏移差一小时。先按锚点日（UTC 正午）的偏移估起点，再取估出的起点那一刻的偏移重算
+    ///（切换当夜两点后才睡也落对）。
     public func sleepWindow(drawn: SceneSnapshot?) -> ClosedRange<Date>? {
         guard let report = todayReport(drawn: drawn), let bedtimes = loadedSeries[.bedtime] else { return nil }
         let minute = bedtimes.points.last { $0.day == report.day }?.value
-        let offset = TimeInterval(calendar.timeZone.secondsFromGMT(for: clock()))
-        return SleepWindow.make(bedtimeMinute: minute, inBedHours: report.coverage.inBedHours, nightAnchorDay: report.day, timezoneOffset: offset)
+        let inBed = report.coverage.inBedHours
+        let zone = calendar.timeZone
+        let anchorNoon = Date(timeIntervalSince1970: TimeInterval(report.day.dayNumber) * 86_400 + 12 * 3_600)
+        let guess = TimeInterval(zone.secondsFromGMT(for: anchorNoon))
+        guard let first = SleepWindow.make(bedtimeMinute: minute, inBedHours: inBed, nightAnchorDay: report.day, timezoneOffset: guess) else {
+            return nil
+        }
+        let offset = TimeInterval(zone.secondsFromGMT(for: first.lowerBound))
+        return SleepWindow.make(bedtimeMinute: minute, inBedHours: inBed, nightAnchorDay: report.day, timezoneOffset: offset)
     }
 
     /// 昨晚的睡眠心率（坡度详情页「Sleeping heart rate · Last night」，打开时读）。
