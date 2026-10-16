@@ -30,6 +30,20 @@ struct TodayReportTests {
         #expect(TodayReport.pick([dayShiftSleep], today: today, pictureIsCurrent: false) == dayShiftSleep)
     }
 
+    @Test("「Last night」的锚点日：平常是昨天；今天醒来的那份锚点日是今天（夜班）时是今天；今晚那一夜、还没有报告时是昨天")
+    func lastNightAnchorFollowsTodaysWake() {
+        let yesterday = today.adding(days: -1)
+        let thisMorning = ReadoutFixtures.report(day: yesterday, wakeDay: today)
+        #expect(TodayReport.lastNightAnchor([thisMorning], today: today) == yesterday)
+        let dayShiftSleep = ReadoutFixtures.report(day: today, wakeDay: today)
+        #expect(TodayReport.lastNightAnchor([dayShiftSleep], today: today) == today)
+        let tonight = ReadoutFixtures.report(day: today, wakeDay: today.adding(days: 1))
+        #expect(TodayReport.lastNightAnchor([tonight], today: today) == yesterday)
+        let yesterdaysWake = ReadoutFixtures.report(day: yesterday, wakeDay: yesterday)
+        #expect(TodayReport.lastNightAnchor([yesterdaysWake], today: today) == yesterday, "昨天醒来的夜班那份锚点日是昨天")
+        #expect(TodayReport.lastNightAnchor([], today: today) == yesterday)
+    }
+
     @Test("同一醒来日几份：取生成最晚的")
     func latestGeneratedWins() {
         let early = ReadoutFixtures.report(generatedAt: ReadoutFixtures.now.addingTimeInterval(-3_600), tier: .care)

@@ -242,6 +242,7 @@ struct HomeReadoutsModelTests {
         let requested = h.insights.seriesRequests.map(\.metric)
         #expect(requested == [.hrv, .sleepingHeartRate])
         #expect(h.insights.seriesRequests.first?.days == ReadoutFixtures.today.adding(days: -28)...ReadoutFixtures.today.adding(days: -1))
+        #expect(h.insights.seriesRequests.last?.days == TodayReport.lookup(today: ReadoutFixtures.today), "睡眠心率按挑报告的窗取")
         let drawn = ReadoutFixtures.snapshot()
         guard case .reading(let readout)? = h.model.slope(drawn: drawn, firstRun: false) else {
             Issue.record("应出读数")
@@ -254,6 +255,29 @@ struct HomeReadoutsModelTests {
         #expect(h.insights.seriesRequests.last?.metric == .bedtime)
         #expect(h.insights.seriesRequests.last?.days == TodayReport.lookup(today: ReadoutFixtures.today))
         #expect(h.scene.calls.filter { $0 == "todayDetail" }.count == 2)
+    }
+
+    @Test("夜班（正午之后才睡，醒来日 = 夜锚点日 = 今天）：坡度详情页的 28 夜止于今天，「Last night」的睡眠心率读得到")
+    func slopeDetailIncludesTodaysAnchorNightForNightShift() async throws {
+        let h = try Harness()
+        let today = ReadoutFixtures.today
+        h.insights.reports = [ReadoutFixtures.report(day: today, wakeDay: today)]
+        h.insights.seriesByMetric[.sleepingHeartRate] = MetricSeries(
+            metric: .sleepingHeartRate, style: MetricStyleCatalog.style(for: .sleepingHeartRate), days: today...today,
+            points: [SeriesPoint(
+                day: today, value: 57, rolling7: nil, lnValue: nil, band: nil, uncertainty: nil, outlier: nil, excludedFromBaseline: false,
+                source: .whoop, deviceEpoch: 0, annotationIDs: []
+            )],
+            annotations: [],
+            summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
+        )
+        await h.model.load()
+        await h.model.loadDetail(.slope)
+        let requests = h.insights.seriesRequests
+        #expect(requests.map(\.metric) == [.hrv, .sleepingHeartRate])
+        #expect(requests.first?.days == today.adding(days: -27)...today, "仍是 28 夜")
+        #expect(requests.last?.days.contains(today) == true)
+        #expect(h.model.sleepingHeartRate(drawn: ReadoutFixtures.snapshot()) == 57)
     }
 
     /// 只有锚点日一点的入睡钟点序列。

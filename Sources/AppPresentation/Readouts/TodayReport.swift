@@ -31,6 +31,12 @@ public enum TodayReport {
         return pictureIsCurrent ? latest(reports, wakingOn: today.adding(days: -1)) : nil
     }
 
+    /// 「Last night」那一夜的夜锚点日（坡度详情页 28 夜的图止于它）：今天醒来的那份锚点日是今天（正午之后才睡的夜班）时为今天，否则为昨天
+    ///（今天醒来的还没有时 `pick` 给的昨天醒来的那份，锚点日也不晚于昨天）。
+    public static func lastNightAnchor(_ reports: [DailyReport], today: LocalDay) -> LocalDay {
+        latest(reports, wakingOn: today)?.day == today ? today : today.adding(days: -1)
+    }
+
     static func latest(_ reports: [DailyReport], wakingOn day: LocalDay) -> DailyReport? {
         reports.filter { wakeDay(of: $0) == day }.max { lhs, rhs in
             (lhs.generatedAt, lhs.day) < (rhs.generatedAt, rhs.day)

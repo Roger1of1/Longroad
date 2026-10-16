@@ -145,6 +145,11 @@
     下一次恢复开头清，恢复没找到、再从付费墙买下（或开了试用），日后退款或试用到期再锁上时，新的锁定卡没按过恢复也写着上一次的结果；
     改成 `load()` 读到不再锁定（与恢复同一判据 `LockPresentation.reason`）就清（权益每变一次视图都调 `load()`，另有每分钟一次）。
     `SceneScreenModelTests` 加一条（仍锁定照留、解锁清掉、退款后的锁定卡没有旧结果）。
+  - 第 7 步交叉审查（包的一组，坡度详情页）：夜班（正午之后才睡，醒来日 = 夜锚点日 = 今天）的人坡度详情页「Sleeping heart rate · Last night」
+    不再空着——序列原只要 `today−28…today−1`，`todayReport` 给的那份锚点日是今天，落在窗外；睡眠心率改按 `TodayReport.lookup`（前天到今天，
+    `pick` 挑得出的锚点日都在里面），28 夜 HRV 的图止于「Last night」那一夜（新纯函数 `TodayReport.lastNightAnchor`：今天醒来的那份锚点日是
+    今天时为今天，否则昨天），仍是 28 格，带与 SDNN 的退路也读得到那一夜；平常人的窗不变。`TodayReportTests` 加一条（探测包编、跑过，63 条全过），
+    `HomeReadoutsModelTests` 原条加睡眠心率的窗、另加一条夜班。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。

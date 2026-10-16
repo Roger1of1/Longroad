@@ -283,9 +283,12 @@ public final class HomeReadoutsModel {
         let today = self.today
         switch page {
         case .slope:
-            let nights = today.adding(days: -Self.hrvChartNights)...today.adding(days: -1)
+            // 28 夜止于「Last night」那一夜：平常是昨天，正午之后才睡的夜班是今天（`TodayReport.lastNightAnchor`）。睡眠心率按
+            // `TodayReport.lookup` 取：`todayReport` 挑得出的锚点日都在里面（页开着时才落下的那份也是）。
+            let lastNight = TodayReport.lastNightAnchor(reports, today: today)
+            let nights = lastNight.adding(days: -(Self.hrvChartNights - 1))...lastNight
             loadedSeries[.hrv] = await insightsPort.series(.hrv, days: nights)
-            loadedSeries[.sleepingHeartRate] = await insightsPort.series(.sleepingHeartRate, days: nights)
+            loadedSeries[.sleepingHeartRate] = await insightsPort.series(.sleepingHeartRate, days: TodayReport.lookup(today: today))
         case .weather:
             loadedSeries[.bedtime] = await insightsPort.series(.bedtime, days: TodayReport.lookup(today: today))
         case .bodyAge:
