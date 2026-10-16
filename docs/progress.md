@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> 最后更新：2026-10-15。
+> 最后更新：2026-10-16。
 
 ## 1. 现状
 
@@ -16,10 +16,11 @@
 - **引擎**：ModelEngine 2.19.0、AgeEngine 3.6.0、SceneEngine 3.6.0、ActionEngine 1.2.0、Experiment 1.2.0、Insights 1.2.0。全部采纳都有预注册、
   Linux 预览与 macOS 正式回放，两者至今逐数相同；终版全量回放第 37 节两组种子硬预算全过。
 - **后端没有已知缺口**。剩 UI 定稿（美术与版式）与上架的人工项（第 5 节）。
-- **进行中（2026-10-10，工作分支 `claude/gifted-ride-wodtmy`）**：Field Notebook UI 整体替换灰盒（D-UI-9、D-UI-10）。owner 外出前授权一口气做完；
+- **进行中（2026-10-10 起，工作分支 `claude/gifted-ride-wodtmy`）**：Field Notebook UI 整体替换灰盒（D-UI-9、D-UI-10）。**第 0–7 步做完、已推，等 owner 的 Mac 一轮**
+  （第 6 节命令；第一次在真编译器上编整个替换，预计会有编译错误要回来修）。owner 外出前授权一口气做完；
   计划 [2026-10-10-ui-notebook-implementation.md](plans/2026-10-10-ui-notebook-implementation.md)（第 5 节 0–7 步），调研地图在
   [research/2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/)。做到哪一步看这里的子条目与 `git log`。只在 owner 的 Mac 全绿后合入 main。
-  另有每小时的「自动续跑」Routine（`trig_01GXrrEHsTvzLQZVQJf48z6m`）在撞上用量上限后接着做，做完删掉。
+  每小时的「自动续跑」Routine（`trig_01GXrrEHsTvzLQZVQJf48z6m`）在撞上用量上限后接着做，第 7 步推送后删掉（2026-10-16）。
   - 第 0 步（计划、D-UI-10、地图入库）：完成。
   - 第 1a 步（字体与图标的管线）：完成，待 Mac 首轮看 actool 第一次过 SVG、两个 target 的字体注册。`tools/notebook-icons/`（一个笔压模型，56 个记号，
     `--verify-mocks` 与样稿逐字相同、只差已裁定的 check / walk / run）→ `Shared/Notebook.xcassets`；8 个上游静态 TTF 与四份 OFL 进 `Shared/Fonts/`、
@@ -174,6 +175,9 @@
     3. 方法页 § 10「身体年龄怎么算」按段落写，没有照样稿画系数表。
     4. 设置的解锁一行不写价格（设置不读 App Store 商品；价格只在付费墙与引导的试用一步）。
     5. 付费墙用四行的试用条款账本（`TrialTerms`：试用时长、到期停什么、之后的价格、不需要付款信息），不是样稿付费墙的两条事实。
+    6. 英文句首大写的守门（第 6b 步）让引导的页码、小注也大写：样稿是手写味的「page 3」「connected」，现在是「Page 3」「Connected」；要小写就给
+       这几个键开守门例外。
+    7. 坡度四档的中文动词两处原先不同（首页「稳着来」「悠着点」、引导「稳着走」「留点力」），统一成首页的说法，走动节奏表的档名也随之带上动词。
 
 ## 2. 阶段 7 与车道 I：任务结果
 
@@ -252,10 +256,9 @@
 
 ## 5. 下一步
 
-1. **现在**：Field Notebook UI 替换灰盒（第 1 节「进行中」，第 0–6 步做完，待交叉审查与 Mac 一轮）。
+1. **现在**：Field Notebook UI 替换灰盒（第 1 节「进行中」，第 0–7 步做完、已推）：owner 的 Mac 一轮（第 6 节命令），全绿后合入 main；「待 owner 定」七条。
 2. **UI 定稿**（UI 会话）：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）与版式；D-UI-8 修订了规格 10.6「无数字原则」的适用范围；D-UI-9 定了 app 外框的 Field Notebook 风格，全屏样稿已出（`docs/specs/ui-mocks/`）。
-   Field Notebook 的替换第 0–6 步已做完（第 1 节「进行中」），下一步是计划第 7 步：整个替换的交叉审查、推送、owner 的 Mac 一轮（第 6 节命令），
-   全绿后合入 main；「待 owner 定」五条见第 1 节。折叠屏（iPhone Duo，内屏约 1.4:1）画布与安全区在画师动笔前定。
+   Field Notebook 的替换第 0–7 步已做完（第 1 节「进行中」），下一步是 owner 的 Mac 一轮（第 6 节命令），全绿后合入 main；「待 owner 定」七条见第 1 节。折叠屏（iPhone Duo，内屏约 1.4:1）画布与安全区在画师动笔前定。
 3. **上架的人工项**（[release/app-store-submission.md](release/app-store-submission.md) 第 8 节）：隐私政策托管并填 `AppCoreConstants.Links.privacyPolicy`、
    App Store Connect、实机清单第 43–55 项（第 52 项上架前必过）、演示视频、上架截图、出口合规。
 4. **owner 待定**：
@@ -281,6 +284,10 @@ cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay 
 - 链接失败时脚本留下链接器原话、`swift package clean` 后重编一次（第八、九轮：增量构建留下了引用旧初始化器的产物）。
 - 无障碍审计的规则与豁免写在 `UITests/AccessibilityAuditTests.swift` 的类型注释里；文字对比度报失败时按元素截图的实测像素复核。
 - owner 的 Mac：Mac mini、macOS 15.7、Xcode 26.3。
+- **Field Notebook 这一轮（第 7 步之后）**：整个替换第一次上真编译器（云端只有 Linux 与手写的 SwiftUI 替身类型检查），一处错就让整个 target 编不过——
+  结果提交里把编译错误全列出来，回来逐条修。第一次要看的还有：actool 第一次编 56 个 SVG 记号与 34 个 colorset（零警告）、app 与 widget 的字体注册
+  （DEBUG 第一次取字时核对 8 个字面，注册坏了 UI 测试当场崩）、缺省截图巡览约 113 张全部带回 `docs/ui-screenshots/`（逐屏对样稿）。
+  测试机设成佛历、跑过旧构建的，先删 app 重装（第 1 节「日历」一条：旧存的周序号会让周任务与身体年龄周更停住）。
 
 ## 7. 有意的偏差与已知的小缺口（别当成 bug）
 
