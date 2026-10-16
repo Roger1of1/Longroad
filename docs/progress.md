@@ -136,7 +136,10 @@
     （`Ingestion.CivilCalendar`：只取时区、地区与周规则，本来是公历时原样返回）再交给档案年龄、周序号、周任务、HealthKit 锚点与各日闸——原拿
     设备日历，和历下档案年龄为负、建不出档案（`needsProfile` 一直成立），佛历下差出几百岁，周序号成 -104941 / 28684；通知调度器仍拿设备日历
     （`UNCalendarNotificationTrigger` 按它读年月日）。公历用户逐位不变、不升版本；和历、佛历用户的日闸日键重置一次（未发布，不做迁移）。
-    `CivilCalendarTests` 四条。
+    `CivilCalendarTests` 四条。再补设置一半（包的一组）：「WHOOP Device Changes」的 `ProfileSettingsModel` 也换成
+    `CivilCalendar.gregorian`——`HardwareChangeDay` 只存年月日、不带纪元，和历下平成年间的日子当成令和（2019-04-15 → 31 年被当成晚于今天而
+    拒绝，1996-08-01 → 8 年存成 2026-08-01）；`HardwareChangeListTests` 加一条（和历）。`CivilCalendarTests` 的设备日历改用非 ja_JP 缺省的
+    周规则（周一起、首周 4 天），原先抄周规则的两行删了也照样过。
   - 第 7 步交叉审查（共用的一组，收口脚本）：截图巡览已到 55 站，缺省巡览 2 × 55 + 3 张英文深色 = 113 张，超过收口脚本原来按张数定的 60 张上限，
     下一轮只会带回 `audit_*` / `failure_*`、Field Notebook 的巡览截图一张也带不回（第 7 步要逐屏对样稿）——`tools/mac-close-out.sh` 改成只有
     全矩阵巡览（`TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1`）且多于 60 张时才只带审计证据与失败附件，缺省巡览全带；`ScreenshotTour` 的类型注释

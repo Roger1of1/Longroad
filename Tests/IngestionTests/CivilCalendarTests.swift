@@ -10,11 +10,15 @@ struct CivilCalendarTests {
     private let tokyo = Calendar.deterministic(offset: 9 * 3600)
     private let birthday = DateComponents(year: 1986, month: 3, day: 2)
 
-    /// 东九区的设备日历（`identifier`），地区与周规则取日本的。
+    /// 东九区的设备日历（`identifier`），地区取日本的；周规则特意设成与 ja_JP 缺省（周日起、首周 1 天）不同的周一起、首周至少 4 天，
+    /// 好让「周规则照抄」的断言真能分辨：`CivilCalendar` 漏抄周规则时，新建的公历退回地区缺省 1 / 1。周规则在设地区之后再设（设地区可能把它们
+    /// 重置成地区缺省）；档案年龄与 `WeekIndex.index` 不读周规则，别的用例不受影响。
     private func device(_ identifier: Calendar.Identifier) -> Calendar {
         var calendar = Calendar(identifier: identifier)
         calendar.locale = Locale(identifier: "ja_JP")
         calendar.timeZone = tokyo.timeZone
+        calendar.firstWeekday = 2
+        calendar.minimumDaysInFirstWeek = 4
         return calendar
     }
 
@@ -36,6 +40,8 @@ struct CivilCalendarTests {
         for identifier in [Calendar.Identifier.japanese, .buddhist] {
             let source = device(identifier)
             let civil = CivilCalendar.gregorian(from: source)
+            // 前提：设备日历确实带着非缺省的周规则（平台没把它们重置掉），下面两条照抄的断言才有分辨力。
+            #expect(source.firstWeekday == 2 && source.minimumDaysInFirstWeek == 4, "\(identifier)")
             #expect(civil.identifier == .gregorian, "\(identifier)")
             #expect(civil.timeZone == source.timeZone, "\(identifier)")
             #expect(civil.locale?.identifier == source.locale?.identifier, "\(identifier)")

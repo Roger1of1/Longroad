@@ -23,6 +23,15 @@ struct HardwareChangeListTests {
         ProfileSettingsModel(settings: settings, health: FakeHealthAccessPort(), calendar: shanghai, now: { now })
     }
 
+    private static let tokyoZone: TimeZone = TimeZone(identifier: "Asia/Tokyo") ?? TimeZone(secondsFromGMT: 9 * 3_600) ?? .gmt
+
+    /// 东京当地公历的某一钟点。
+    private static func tokyo(_ year: Int, _ month: Int, _ day: Int, _ hour: Int) throws -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = tokyoZone
+        return try #require(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour)))
+    }
+
     @Test("换设备日：同一当地日只显示一条；显示降序")
     func listIsDedupedAndDescending() throws {
         let calendar = Self.shanghai
@@ -97,5 +106,27 @@ struct HardwareChangeListTests {
         #expect(model.hardwareChangeDays.isEmpty)
         #expect(!model.removeHardwareChanges(at: IndexSet([3])))
         #expect(settings.calls.count == 5)
+    }
+
+    @Test("换设备日：手机设成和历时按公历日登记（平成年间的日子不被当成令和而拒绝，也不挪到别的年份）")
+    func japaneseDeviceCalendarKeepsGregorianDays() throws {
+        var japanese = Calendar(identifier: .japanese)
+        japanese.timeZone = Self.tokyoZone
+        let now = try Self.tokyo(2026, 10, 16, 9)
+        let settings = FakeSettingsPort()
+        let model = ProfileSettingsModel(settings: settings, health: FakeHealthAccessPort(), calendar: japanese, now: { now })
+        let april2019 = HardwareChangeDay(year: 2019, month: 4, day: 15)
+        let august1996 = HardwareChangeDay(year: 1996, month: 8, day: 1)
+
+        // 2019-04-15 在和历里是平成 31 年：改前当成 (31, 4, 15) 晚于今天 (8, 10, 16) 而拒绝。
+        #expect(model.canAddHardwareChange(on: try Self.tokyo(2019, 4, 15, 18)))
+        #expect(model.addHardwareChange(on: try Self.tokyo(2019, 4, 15, 18)))
+        // 1996-08-01 是平成 8 年：改前存成令和 8 年即 2026-08-01 的 12:00。
+        #expect(model.addHardwareChange(on: try Self.tokyo(1996, 8, 1, 7)))
+        #expect(settings.calls.count == 2)
+        let stored = [try Self.tokyo(1996, 8, 1, 12), try Self.tokyo(2019, 4, 15, 12)]
+        #expect(settings.profileSettings.whoopHardwareChanges == stored)
+        #expect(model.hardwareChangeDays == [april2019, august1996])
+        #expect(model.date(for: april2019) == stored[1])
     }
 }
