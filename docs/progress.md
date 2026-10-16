@@ -169,6 +169,11 @@
     （PENDING 换成正式结算），坡度的「Sleeping heart rate · Last night」原一直「Not in yet」、28 夜的图与夜班的窗停在打开时，天气与今天的路的
     在床时段同样；`HomeDetailSheet` 的 `.task` 改按页加那份报告（周期与 `generatedAt`）为键重读，`HomeReadoutsModel` 里「页开着时才落下的那份也是」
     一句改写。
+  - 第 7 步（整个替换的交叉审查与验证）：完成，待 Mac。按领域九个审查员（首页、Notebook 与根、设置、引导、组件、包、UI 测试、整合、计划）
+    对 `1177ab1..HEAD` 审，每条三个怀疑者核实、两票成立才修，修完再审：第一轮 18 条确认 15、第二轮 6 / 6、第三轮 4 / 4，再对第三轮的修复
+    （日历、锁定卡、夜班的睡眠心率）聚焦审一轮 6 / 6，下一轮没有新的。各组修的内容见上面「第 7 步交叉审查」各条。Linux 全量（`573550a`）
+    2,128 条只红已知的 16 条指纹，源码守门 214 条、`strings.py check`、`notebook-icons --check` 都过；App / Widget / UI 测试只做了静态审查与
+    替身类型检查，没有真编译过。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。
