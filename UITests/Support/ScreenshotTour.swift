@@ -1,7 +1,7 @@
 import Foundation
 
-/// 截图巡览的站点与组合（阶段 6 Task 13）：每一站 = 一种启动场景 + DEBUG 直达（`-DVScreen` / `-DVStep`）+ 必要时从设置根点进子页，
-/// 落到锚点元素（屏级 `AccessibilityID`）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
+/// 截图巡览的站点与组合（阶段 6 Task 13）：每一站 = 一种启动场景 + DEBUG 直达（`-DVScreen` / `-DVStep`）+ 必要时在 `tapRoot` 那一页上
+/// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
 /// 现在约 113 次启动，收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
@@ -17,11 +17,11 @@ enum ScreenshotTour {
         var step: String?
         /// `WhoopConnectMethod` 的原始值（`-DVWhoopConnect`，引导的一键登录画法）。
         var whoopConnect: String?
-        /// 设置根上依次点开的行（每个先滑到可点）。
+        /// 在 `tapRoot` 那一页上依次点的元素（每个先滑到可点）：设置的行、首页的「Tap to show」、详情页的 Show、引导页脚的按钮、选地区一行。
         var taps: [String] = []
         /// 点行之前先等这一页出现（锚点，等不到就记「没打开」；`AppLaunch.reveal` 自己不等），再把每一行滑到可点。
         var tapRoot: String = AccessibilityID.Settings.screen
-        /// 这一站打开了的标志（屏级标识符）。
+        /// 这一站打开了的标志（屏级标识符，或只在那一状态出现的元素，如 `oneTapButton`、`bodyAgeHide`）。
         let anchor: String
         /// 点完 `taps` 之后必须消失的标识（原地换画面的点、锚点在点之前就在时用：点没生效就记失败，不把点之前的画面存成点之后的）。
         var vanishes: String?
