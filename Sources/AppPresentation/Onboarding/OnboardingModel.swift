@@ -54,6 +54,9 @@ public final class OnboardingModel {
     public private(set) var nightPath: NightSource
     public private(set) var isFinishing = false
     public private(set) var isRequestingNotifications = false
+    /// 购买或恢复开始那一刻试用一页给的是哪一种（`offersTrial`），付费墙回到可买、读商品或读不到的样子（取消、失败、恢复没找到）才放开。
+    /// 读到的报价付费墙自己留住（`PaywallModel.offer`）；这里管没读到报价、按权益猜的那一种——试用用过时恢复成已解锁，猜的会翻成试用。
+    private var heldOffersTrial: Bool?
 
     /// 夜间数据一步的 WHOOP 连接（凭据字段与连接按钮）的模型。
     public let connection: WhoopConnectionModel
@@ -146,8 +149,12 @@ public final class OnboardingModel {
     }
 
     /// 试用一页给的是免费试用（true）还是解锁（false）：读到报价以报价为准，没读到按权益猜（试用用过才是解锁）。不看当前一步——
-    /// 「以后再说」或返回翻走试用一页时，离开的那一页的页名、标题与导语不跟着换。
+    /// 「以后再说」或返回翻走试用一页时，离开的那一页的页名、标题与导语不跟着换。购买或恢复开始之后按开始那一刻的（`heldOffersTrial`）：
+    /// 试用成交、权益一变，翻到收尾之前的那一下不画成「Unlock Longroad」。
     public var offersTrial: Bool {
+        if let heldOffersTrial {
+            return heldOffersTrial
+        }
         if let offer = paywall.offer {
             return offer.trial != nil
         }
@@ -290,12 +297,14 @@ public final class OnboardingModel {
 
     public func startTrial() async {
         guard step == .trial else { return }
+        heldOffersTrial = offersTrial
         await paywall.startTrial()
         trialPhaseChanged()
     }
 
     public func unlock() async {
         guard step == .trial else { return }
+        heldOffersTrial = offersTrial
         await paywall.unlock()
         trialPhaseChanged()
     }
@@ -303,12 +312,20 @@ public final class OnboardingModel {
     /// 试用一步的「恢复购买」（恢复到了即放行，同样进收尾）。
     public func restore() async {
         guard step == .trial else { return }
+        heldOffersTrial = offersTrial
         await paywall.restore()
         trialPhaseChanged()
     }
 
-    /// 付费墙的阶段变了（视图在 `paywall.phase` 变化时调；转换回调可能晚于购买返回）：权益放行就进收尾。
+    /// 付费墙的阶段变了（视图在 `paywall.phase` 变化时调；转换回调可能晚于购买返回）：回到可买、读商品或读不到的样子就放开
+    /// `heldOffersTrial`（进行中、等批准与放行之后留着）；权益放行就进收尾。
     public func trialPhaseChanged() {
+        switch paywall.phase {
+        case .loading, .ready, .unavailable:
+            heldOffersTrial = nil
+        case .working, .awaitingApproval, .done:
+            break
+        }
         guard step == .trial, paywall.phase == .done else { return }
         advance()
     }

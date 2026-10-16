@@ -342,6 +342,51 @@ struct OnboardingModelTests {
         #expect(harness.model.step == .finale)
     }
 
+    @Test("试用：交易先到、权益转为试用中，试用一页进行中与翻到收尾之后照旧是试用（页名、标题、条款不换成解锁）")
+    func trialPageKeepsTrialWordingThroughPurchase() async {
+        let harness = Self.harness(start: .trial)
+        let model = harness.model
+        let port = harness.entitlements
+        await model.paywall.load()
+        port.purchaseResult = .success(.purchased)
+        port.holdsCalls = true
+        let purchase = Task { await model.startTrial() }
+        while !port.calls.contains("purchase(\(EntitlementProduct.trial.rawValue))") {
+            await Task.yield()
+        }
+        port.entitlement = .trialActive(until: Self.at)
+        #expect(model.offersTrial, "购买还没返回、权益已转：进行中照旧是试用")
+        #expect(model.paywall.offer?.trial == Self.trial)
+        port.resumeHeldCalls()
+        await purchase.value
+        #expect(model.step == .finale)
+        #expect(model.offersTrial, "翻走的那一页照旧是试用")
+        #expect(model.paywall.offer?.trial == Self.trial)
+    }
+
+    @Test("试用：没读到报价时恢复成已解锁，翻走的一页照旧是解锁（不按新权益猜成试用）；取消购买之后照旧随报价现算")
+    func trialPageHoldsOnlyUntilThePaywallIsBackToBuyable() async {
+        let restored = Self.harness(start: .trial, entitlement: .trialExpired(endedAt: Self.at))
+        let restoredPort = restored.entitlements
+        restoredPort.productsResult = .failure(FakePortError.scripted)
+        await restored.model.paywall.load()
+        #expect(restored.model.paywall.phase == .unavailable)
+        #expect(!restored.model.offersTrial)
+        restoredPort.onRestore = { restoredPort.entitlement = .unlocked }
+        await restored.model.restore()
+        #expect(restored.model.step == .finale)
+        #expect(!restored.model.offersTrial)
+
+        let cancelled = Self.harness(start: .trial, entitlement: nil)
+        await cancelled.model.paywall.load()
+        #expect(!cancelled.model.offersTrial, "未判定的报价没有试用项")
+        cancelled.entitlements.purchaseResult = .success(.cancelled)
+        await cancelled.model.unlock()
+        #expect(cancelled.model.step == .trial)
+        cancelled.entitlements.entitlement = .trialAvailable
+        #expect(cancelled.model.offersTrial, "取消之后不再留着开始时的那一种")
+    }
+
     // MARK: - 收尾
 
     @Test("模型：finish 只调用一次 completeOnboarding（连点两次：进行中再点、完成之后再点都忽略）")

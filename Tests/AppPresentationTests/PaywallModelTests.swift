@@ -211,6 +211,35 @@ struct PaywallModelTests {
         #expect(restoring.failure == .restoreFoundNothing)
     }
 
+    @Test("报价：购买或恢复开始时留住那一刻的报价——交易先到、权益转为试用中，进行中与放行之后照旧有试用项；取消之后照旧现算")
+    func offerHeldFromPurchaseStart() async {
+        let both = PaywallOffer(trial: Self.trial, unlock: Self.unlock())
+        let (model, port) = await Self.loadedModel(entitlement: .trialAvailable)
+        port.purchaseResult = .success(.purchased)
+        port.holdsCalls = true
+        let purchase = Task { await model.startTrial() }
+        await Self.waitUntil { !Self.storeCalls(port).isEmpty }
+        port.entitlement = .trialActive(until: Self.trialEnd)
+        #expect(model.phase == .working(.trial))
+        #expect(model.offer == both, "购买还没返回：条款不换成解锁的价格")
+        port.resumeHeldCalls()
+        await purchase.value
+        #expect(model.phase == .done)
+        #expect(model.offer == both, "放行之后、收起之前")
+
+        let (restoring, restorePort) = await Self.loadedModel(entitlement: .trialAvailable)
+        restorePort.onRestore = { restorePort.entitlement = .unlocked }
+        await restoring.restore()
+        #expect(restoring.phase == .done)
+        #expect(restoring.offer == both, "恢复成已解锁：收起之前照旧是开始时的报价")
+
+        let (cancelled, cancelledPort) = await Self.loadedModel(entitlement: nil)
+        cancelledPort.purchaseResult = .success(.cancelled)
+        await cancelled.unlock()
+        cancelledPort.entitlement = .trialAvailable
+        #expect(cancelled.offer == both, "取消回到读商品之后的样子：照旧随权益现算")
+    }
+
     // MARK: - 恢复
 
     @Test("恢复：成功且放行 → done；成功仍锁 → restoreFoundNothing；抛错 → storeUnavailable")

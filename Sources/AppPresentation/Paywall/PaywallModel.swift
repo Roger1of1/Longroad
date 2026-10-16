@@ -7,7 +7,9 @@ import os
 /// 付费墙（`PaywallSheet`）、引导的试用步（T5）与设置购买节（只用恢复）共用。
 ///
 /// **报价随权益现算**：`offer` / `phase` 每次读都用读到的商品与端口此刻的 `entitlement` 组成（`PaywallOffer`）——权益在付费墙开着时
-/// 才判定出来（冷启动 ≤ 5 s）或变了，试用项随之出现或消失；视图读 `phase` 时连带观察端口的 `entitlement`。
+/// 才判定出来（冷启动 ≤ 5 s）或变了，试用项随之出现或消失；视图读 `phase` 时连带观察端口的 `entitlement`。购买或恢复一开始就留住
+/// 那一刻的报价，直到回到读商品之后的样子（取消、失败、恢复没找到）：成交后权益一变，现算的报价里试用项就消失，付费墙收起、
+/// 引导的试用一页翻走之前不换成解锁的条款、价格与导语。
 ///
 /// **成没成看权益，不看购买结果**：`purchased` 之后等转换回调把端口的 `entitlement` 变为放行才算 `done`（之前保持 `working`；
 /// 交易可能稍后才经更新流到达）；`pending`（家长批准）同理，批准后到 `done`。恢复购买成功后仍锁定 = 没有可恢复的。
@@ -49,6 +51,8 @@ public final class PaywallModel {
     public private(set) var failure: PaywallFailure?
     private var step: Step = .idle
     private var products: [EntitlementProductInfo] = []
+    /// 购买或恢复开始那一刻的报价（`offer` 在进行中、等转换、等批准与放行之后给它；没读到报价时为 nil）。
+    private var heldOffer: PaywallOffer?
     @ObservationIgnored private let port: any EntitlementPort
     @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "paywall")
 
@@ -79,9 +83,15 @@ public final class PaywallModel {
     }
 
     /// 读到的商品按此刻的权益组成的报价（见 `PaywallOffer`）；没读到、缺解锁商品或缺价格为 nil。购买进行中照样给——条款与价格不因
-    /// 按钮转圈而消失。
+    /// 按钮转圈而消失。购买或恢复开始之后给开始那一刻的那一份（`heldOffer`；那期间商品不重读，报价有没有与权益无关，只有试用项会变）：
+    /// 不留的话，试用成交、权益转为试用中之后现算的就没了试用项，翻走 / 收起之前的那一下会画成解锁。
     public var offer: PaywallOffer? {
-        PaywallOffer(products: products, entitlement: port.entitlement)
+        switch step {
+        case .idle, .loading, .loaded, .failedToLoad:
+            PaywallOffer(products: products, entitlement: port.entitlement)
+        case .working, .awaitingAccess, .awaitingApproval, .done:
+            heldOffer
+        }
     }
 
     /// 端口调用进行中（按钮转圈、操作按钮不可用）：读商品、购买、恢复，或购买已成交、权益还没到。
@@ -146,6 +156,7 @@ public final class PaywallModel {
             return
         }
         failure = nil
+        heldOffer = offer
         step = .working(nil)
         do {
             try await port.restorePurchases()
@@ -171,6 +182,7 @@ public final class PaywallModel {
 
     private func purchase(_ product: EntitlementProduct) async {
         failure = nil
+        heldOffer = offer
         step = .working(product)
         do {
             switch try await port.purchase(product) {

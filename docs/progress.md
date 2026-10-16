@@ -115,7 +115,11 @@
   - 第 7 步交叉审查（引导的一组）：翻页途中离开的一页不再跟着模型换内容——价值说明一页造的时候就记下自己是哪一页（`TourPageView.page`，
     原读 `model.tourPage`，Continue / Back 一改，离开的一页在 .46 秒里画成新一页的示例与标题、页眉却还是旧的「Page N」）；试用一页给试用还是
     解锁改由 `OnboardingModel.offersTrial` 判（不看当前一步；原经 `primaryAction`，Not now 或返回翻走时离开的一页换成「Unlock Longroad」），
-    `OnboardingModelTests` 加一条钉住 Not now 之后照旧。购买 / 恢复成交后报价里试用项消失的那一换不在此列。
+    `OnboardingModelTests` 加一条钉住 Not now 之后照旧。第二轮补上购买 / 恢复成交后的那一换：`PaywallModel` 在购买或恢复开始时留住那一刻的
+    报价（`offer` 在进行中、等转换、等批准与放行之后给它；取消、失败、恢复没找到回到现算），原先试用成交、权益转为试用中，报价里的试用项一消失，
+    试用一页在 .46 秒的离场里画成「Longroad Unlock / Unlock Longroad」（交易先于购买返回时，进行中还画成解锁的价格与按钮），付费墙收起前的导语
+    同样会换；`OnboardingModel` 另记下开始那一刻的 `offersTrial`（没读到报价、按权益猜的那一种：试用用过时恢复成已解锁会猜成试用），
+    付费墙回到可买、读商品或读不到时放开。`PaywallModelTests` 加一条、`OnboardingModelTests` 加两条（交易先到的试用、恢复、取消之后照旧现算）。
   - 第 7 步交叉审查（组件的一组）：走动段标签下那一句的中文改成「站起来走一走」（原与标签同为「起身走走」，锁屏 Live Activity、灵动岛与
     app 首页会话条目上下两行同字）——`WidgetCopy.walkSay` 与目录 `focus.walk.title` 一起改（`WidgetCopyTests` 逐字钉住两边相同），
     元素总表同步；标签「起身走走」（`SessionProgress.title`、`WidgetCopy.walkBreak`、通知标题）不动。英文本来就不同，不变。

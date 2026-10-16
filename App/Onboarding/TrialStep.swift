@@ -53,7 +53,8 @@ struct TrialStep: View {
         }
     }
 
-    /// 不看当前一步（`OnboardingModel.offersTrial`）：「Not now」或页眉的返回翻走这一页时，离开的一页不换成「Unlock Longroad」。
+    /// 不看当前一步、购买或恢复开始之后按开始那一刻的（`OnboardingModel.offersTrial`）：「Not now」、页眉的返回或试用成交翻走这一页时，
+    /// 离开的一页不换成「Unlock Longroad」。
     private var offersTrial: Bool {
         model.offersTrial
     }
