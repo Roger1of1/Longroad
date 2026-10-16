@@ -113,4 +113,4 @@
 6. TestFlight 内测：按 `docs/field-validation.md` 的实机清单走一遍（StoreKit 沙盒试用 → 到期 → 解锁 → 恢复、Live Activity 自评按钮、按 app 设语言、VoiceOver）。
 7. 录演示视频，填审核备注。
 8. 实机第 52 项（血压与血压提示的授权页）在 iOS 26.2 以上真机上首装、从上一版升级各走一遍不崩——上架前必过（`docs/field-validation.md` 第 52 项）。
-9. 归档前跑 `tools/check-release-harness.sh`：Release 构建里找不到 `DVUITest` / `UITestComposition` / `ScriptedPurchaseStore`。
+9. 归档前跑 `tools/check-release-harness.sh`：Release 构建里找不到 `DVUITest` / `UITestComposition` / `ScriptedPurchaseStore` / `UITestReadouts`。

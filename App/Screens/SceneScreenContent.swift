@@ -77,6 +77,12 @@ struct SceneScreenContent: View {
                 }
             }
             .task {
+                #if DEBUG
+                // `-DVScreen landing`：样例落点先放进落点端口，走与点开通知同一条路径（模型取走 → 首页画在页眉下面）。
+                if DebugLaunchScreen.current == .landing, environment.pendingLanding == nil {
+                    environment.pendingLanding = DebugLaunchScreen.sampleLanding
+                }
+                #endif
                 await model.load()
                 await readouts.load()
                 #if DEBUG

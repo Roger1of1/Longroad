@@ -11,7 +11,8 @@ import SwiftUI
 /// `onboarding` 强制走引导；其余都跳过引导、不改「首启完成」标志（不写任何偏好）。`focus` / `sessionEnd` 经会话服务的公开入口
 /// 真开（并结束）一场读书会话——走的是与点按同一条路径，不是注入假数据。
 ///
-/// 另可直达付费墙、锁定首页（`locked`：首页按「试用已结束」画锁定卡，不改权益）、落点卡片（`landing`）、走动段的分段自评（`segmentRating`：
+/// 另可直达付费墙、锁定首页（`locked`：首页按「试用已结束」画锁定卡，不改权益）、落点卡片（`landing`：场景屏把 `sampleLanding` 放进落点端口，
+/// 首页照真落点画在页眉下面）、走动段的分段自评（`segmentRating`：
 /// 首页按一段样例走动画会话条目，`sampleWalkBreak(at:)`）、首页读数的详情页（`detailSlope`、`detailWeather`、`detailBodyAge`、`detailRoad`：
 /// 场景屏启动后直接弹出那一页）、设置的子页（`hardwareChanges`、`alertLayers`、`diagnostics`、`purchase`、`dataPage`、`deleteAll`、
 /// `whoopPage`、`appleHealth`、`profile`、`walkRhythm`、`privacyPolicy`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、

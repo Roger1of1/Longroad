@@ -15,7 +15,8 @@ import SwiftUI
 ///   落在模型的 `heldLanding` 守卫上，不会记两次。
 /// - 样稿的量值行（「98 bpm」+ 四个周日的小图）不画：`NotificationLanding` 不带度量，要另读 Insights（未做、待 owner 定，
 ///   记在 docs/progress.md 第 7 节）。
-/// - 初始化器不变（场景屏与 DEBUG 的 `-DVScreen landing` 照旧 `NotificationLandingCard(landing:onFeedback:onDismiss:)`）。
+/// - 初始化器不变（首页照旧 `NotificationLandingCard(landing:onFeedback:onDismiss:)`；DEBUG 的 `-DVScreen landing` 把样例落点放进落点端口，
+///   走同一条路径，不直接调它）。
 ///
 /// `onFeedback` 的参数为 true = 有用。
 struct NotificationLandingCard: View {

@@ -104,6 +104,9 @@
   - 第 7 步交叉审查（包的一组）：今天的路详情页的在床时段改按那晚入睡时的时区偏移（原按此刻的，夏令时切换后的早上两端各差一小时；
     `HomeReadoutsModelTests` 加秋、春两例与切换当夜两点后入睡）；补删没有调用者的 `AppPreferences.effectivelyHidesAgeLine`（与 `AgeLineSpeech`
     同因）、`PaywallModel.isShowingFailure`（付费墙与试用步改成行内显示失败后不再绑它）、`HomeLayout.detailPages`（只有测试用）。
+  - 第 7 步交叉审查（共用的一组）：`-DVScreen landing` 不再把卡片叠在整个首页上（盖住页眉的设置键与日期，用户看不到这种版面），改成场景屏
+    把样例落点放进落点端口、走真路径画在页眉下面——巡览的 `landing` / `landingAcute` 与审计 `testLanding` 不用改（锚点同一个），
+    `docs/ui-screenshots/landing_*.png` 下一轮 Mac 重拍；上架清单第 9 步补上 `UITestReadouts`（与 `check-release-harness.sh` 的 `NEEDLES` 一致）。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。
