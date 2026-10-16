@@ -20,8 +20,10 @@ extension AppEnvironment {
     /// 其余场景与生产为 nil（适配器照常转给服务）。
     static var uiTestReadouts: UITestReadouts?
 
-    static func uiTest(_ scenario: UITestScenario, now: @escaping @Sendable () -> Date = { Date() }, calendar: Calendar = .current)
+    /// `calendar`：设备日历；同 `production`，组合用它的公历版本（`CivilCalendar`）。
+    static func uiTest(_ scenario: UITestScenario, now: @escaping @Sendable () -> Date = { Date() }, calendar device: Calendar = .current)
         throws -> AppEnvironment {
+        let calendar = CivilCalendar.gregorian(from: device)
         let run = UUID().uuidString
         let container = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-" + run, isDirectory: true)
         let storeURL = try VitalsStoreLocation.prepareStoreDirectory(inContainer: container)

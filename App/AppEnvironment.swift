@@ -376,10 +376,15 @@ final class AppEnvironment {
 
     /// 生产组合。App Group 容器拿不到（entitlement 缺失或标识符配错）直接抛错，不退回无保护路径
     /// （`VitalsStoreLocation` 的原则）。
+    ///
+    /// `calendar`：设备日历。后端（档案年龄、周序号、周任务、HealthKit 锚点、各日闸）一律拿它的公历版本（`CivilCalendar`：只取时区、
+    /// 地区与周规则）——手机设成和历、佛历时直接拿设备日历取年月日，档案年龄成负数或差出几百岁、周序号落到别的世纪。只有通知调度器
+    /// 拿设备日历本身：`UNCalendarNotificationTrigger` 按设备日历读触发器的年月日。
     static func production(
         now: @escaping @Sendable () -> Date = { Date() },
-        calendar: Calendar = .current
+        calendar device: Calendar = .current
     ) throws -> AppEnvironment {
+        let calendar = CivilCalendar.gregorian(from: device)
         // 三步：容器 URL → 专用子目录（目录级排除 iCloud 备份）→ 开库 → 主文件与 WAL/SHM 逐文件补一道。
         // 逐文件那一步放在开库之后：文件在 `container(at:)` 之前还不存在，`excludeFromBackup(at:)` 对不存在的
         // 文件是跳过，先调等于没调。iOS 模拟器上目录级标志不会传播到之后新建文件的 `isExcludedFromBackup`
@@ -424,7 +429,7 @@ final class AppEnvironment {
             defaults: sharedDefaults,
             reloader: WidgetCenterReloader(),
             activityPresenter: ActivityKitPresenter(now: now),
-            notifications: UserNotificationScheduler(calendar: calendar),
+            notifications: UserNotificationScheduler(calendar: device),
             backgroundScheduler: BackgroundTaskAdapter(),
             purchases: StoreKitPurchaseStore(),
             systemCleaner: SystemDataCleaner(),

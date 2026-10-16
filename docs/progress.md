@@ -132,7 +132,11 @@
     实际年龄按公历算（原拿设备日历取年月日：今天落在 8 年 / 2569 年，读不到报告、四条读数停在「还没有」，实际年龄差出几百岁；2028-02-29 还会撞
     `LocalDay` 的非法日期断言）；`WeekIndexDate.mondayStart` 与 app 的 `LocalDay.startDate(in:)` 同样按公历建、只取时区（原身体年龄的
     「updated」、详情页图的横轴与「since」落到别的世纪、别的星期几），显示照旧按本人的日历。`HomeReadoutsModelTests`、`SmallReadoutsTests`
-    各加一条（和历、佛历）。
+    各加一条（和历、佛历）。后端一半随后补上（共用的一组）：`AppEnvironment.production` 与 DEBUG 的 `uiTest` 把设备日历换成公历版本
+    （`Ingestion.CivilCalendar`：只取时区、地区与周规则，本来是公历时原样返回）再交给档案年龄、周序号、周任务、HealthKit 锚点与各日闸——原拿
+    设备日历，和历下档案年龄为负、建不出档案（`needsProfile` 一直成立），佛历下差出几百岁，周序号成 -104941 / 28684；通知调度器仍拿设备日历
+    （`UNCalendarNotificationTrigger` 按它读年月日）。公历用户逐位不变、不升版本；和历、佛历用户的日闸日键重置一次（未发布，不做迁移）。
+    `CivilCalendarTests` 四条。
   - 第 7 步交叉审查（共用的一组，收口脚本）：截图巡览已到 55 站，缺省巡览 2 × 55 + 3 张英文深色 = 113 张，超过收口脚本原来按张数定的 60 张上限，
     下一轮只会带回 `audit_*` / `failure_*`、Field Notebook 的巡览截图一张也带不回（第 7 步要逐屏对样稿）——`tools/mac-close-out.sh` 改成只有
     全矩阵巡览（`TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1`）且多于 60 张时才只带审计证据与失败附件，缺省巡览全带；`ScreenshotTour` 的类型注释
