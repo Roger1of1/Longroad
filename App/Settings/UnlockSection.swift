@@ -16,6 +16,8 @@ struct UnlockSection: View {
     private let port: any EntitlementPort
     @State private var model: PaywallModel
     @State private var showsPaywall = false
+    /// 上一次恢复结束时的权益状态：恢复的结果只在状态还是它时显示（之后在付费墙里买了、开了试用，结果就不再适用）。
+    @State private var restoreSettledStatus: PurchaseStatus?
 
     init(port: any EntitlementPort) {
         self.port = port
@@ -55,7 +57,10 @@ struct UnlockSection: View {
         }
         if status.offersRestore {
             Button {
-                Task { await model.restore() }
+                Task {
+                    await model.restore()
+                    restoreSettledStatus = status
+                }
             } label: {
                 Text("paywall.action.restore")
             }
@@ -65,7 +70,8 @@ struct UnlockSection: View {
         }
     }
 
-    /// 恢复进行中「Checking purchase status」；没恢复到（没有可恢复的 / 连不上 App Store）写原因。
+    /// 恢复进行中「Checking purchase status」；没恢复到（没有可恢复的 / 连不上 App Store）写原因——只在权益状态还是恢复结束时那样时写：
+    /// 本节的模型不买（买在付费墙自己的模型里），它的 `failure` 不会因为后来解锁、开了试用而清掉。
     @ViewBuilder
     private var restoreOutcome: some View {
         if model.isWorking {
@@ -73,7 +79,7 @@ struct UnlockSection: View {
                 .padding(.leading, NotebookMetrics.textLeading)
                 .padding(.trailing, 24)
                 .padding(.top, 8)
-        } else if let failure = model.failure {
+        } else if let failure = model.failure, restoreSettledStatus == status {
             StatusLine(Text(failure.messageKey), headline: Text(failure.titleKey))
                 .padding(.leading, NotebookMetrics.textLeading)
                 .padding(.trailing, 24)

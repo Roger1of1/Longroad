@@ -133,6 +133,10 @@
     下一轮只会带回 `audit_*` / `failure_*`、Field Notebook 的巡览截图一张也带不回（第 7 步要逐屏对样稿）——`tools/mac-close-out.sh` 改成只有
     全矩阵巡览（`TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1`）且多于 60 张时才只带审计证据与失败附件，缺省巡览全带；`ScreenshotTour` 的类型注释
     改掉过时的「只有浅色、几分钟」。
+  - 第 7 步交叉审查（设置的一组）：设置购买节恢复没找到 / 连不上的那一句不再在状态变了之后还挂着——本节的 `PaywallModel` 不买（买在付费墙
+    自己的模型里），它的 `failure` 只在下一次恢复时清，原先恢复没找到、再从「Unlock」买下后，「Unlocked ✓ one-time purchase」下面还写着
+    「No purchases found」（开了试用同样）；改成记下恢复结束时的 `PurchaseStatus`，状态还是它时才写结果（灰盒的提示框关掉就清，
+    这是 Notebook 版新出的）。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。
