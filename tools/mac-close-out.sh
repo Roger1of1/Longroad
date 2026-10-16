@@ -9,7 +9,7 @@
 #   --with-app     另编 app 与 widget（要 brew 装 xcodegen）；警告条数也写进提交信息（要求零警告）
 #   --slow         swift test 跑全量（DV_SLOW_TESTS=1，带 .slowGate 的完整版也跑；合入 main 前要这一遍，README「测试」）
 #   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
-#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
+#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号，另加定了深色的站与几张英文深色，约 113 张；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
 #                  截图导到 /tmp/longroad-close-out/screenshots，缩小后带回 docs/ui-screenshots/
 #   环境变量 LONGROAD_BRANCH 换要验证的分支（默认 claude/gifted-ride-wodtmy）
 # 要求：macOS + Xcode 26 或更新（Swift 6.2+）。快速套件约 5 分钟、全量约 15 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
@@ -151,10 +151,11 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
     SCREENSHOT_COUNT=$(find "${SCREENSHOT_DIR}" -name '*.png' | wc -l | tr -d ' ')
     UI_SUMMARY="${UI_SUMMARY}；截图 ${SCREENSHOT_COUNT} 张在 ${SCREENSHOT_DIR}"
     # 截图随结果提交带回云端（2026-10-08：owner 不再手动发截图）：缩到长边 1000 像素放进 docs/ui-screenshots/，每轮先清掉上一轮的。
-    # 只有 UI 测试的合成数据。多于 60 张（全矩阵巡览）只带审计证据（audit_*）与失败附件（failure_*）。
+    # 只有 UI 测试的合成数据。缺省巡览（约 113 张）连同审计证据全带；全矩阵巡览（TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）且多于 60 张时
+    # 只带审计证据（audit_*）与失败附件（failure_*）；用 DV_SCREENSHOT_TOUR_ONLY 缩到几站的全矩阵不多于 60 张，照样全带。
     rm -rf docs/ui-screenshots
     mkdir -p docs/ui-screenshots
-    if [ "${SCREENSHOT_COUNT}" -le 60 ]; then
+    if [ "${TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL:-}" != 1 ] || [ "${SCREENSHOT_COUNT}" -le 60 ]; then
       SHOT_PATTERN='*.png'
     else
       SHOT_PATTERN='audit_*.png'
