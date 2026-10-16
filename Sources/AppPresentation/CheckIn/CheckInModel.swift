@@ -32,6 +32,9 @@ public final class CheckInModel {
         unwell = await port.activeUnwellTag()
     }
 
+    /// 记下时用的时区（端口给，`CheckInPort.timeZone`）；Save 旁的时段小字用它，与记下的时段同一口径。
+    public var timeZone: TimeZone { port.timeZone }
+
     /// 选了感觉、且没有在做别的。
     public var canRecord: Bool { feel != nil && !isWorking }
 

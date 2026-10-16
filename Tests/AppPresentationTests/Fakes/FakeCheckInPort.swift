@@ -11,6 +11,7 @@ final class FakeCheckInPort: CheckInPort {
     var recordError: (any Error)?
     var tagError: (any Error)?
     var now = Date(timeIntervalSince1970: 1_790_000_000)
+    var timeZone = TimeZone(secondsFromGMT: 0)!
     private(set) var calls: [String] = []
     private(set) var recorded: [(feel: Int, energy: Int?)] = []
 

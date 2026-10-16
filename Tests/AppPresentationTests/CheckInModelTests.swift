@@ -75,4 +75,14 @@ struct CheckInModelTests {
         await model.removeUnwellMark()
         #expect(port.calls == before)
     }
+
+    @Test("时段小字的时区取端口记下时用的那个，不取系统此刻的时区")
+    func timeZoneFollowsPort() {
+        let port = FakeCheckInPort()
+        port.timeZone = TimeZone(secondsFromGMT: 9 * 3_600)!
+        let model = CheckInModel(port: port)
+        #expect(model.timeZone.secondsFromGMT(for: port.now) == 9 * 3_600)
+        port.timeZone = TimeZone(secondsFromGMT: -10 * 3_600)!
+        #expect(model.timeZone.secondsFromGMT(for: port.now) == -10 * 3_600)
+    }
 }

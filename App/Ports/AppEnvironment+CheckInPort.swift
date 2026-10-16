@@ -8,13 +8,16 @@ import VitalsCore
 /// 底部「我的感觉」（`CheckInEntry.app`）；「今天」按此刻的当地日（与打卡自己记的时区同一口径）。
 extension AppEnvironment: CheckInPort {
 
+    /// 组合根日历的时区（`FeelCheckInService.record` 记时段用的就是它；启动时取的快照，进程活着时换时区不跟）。
+    var timeZone: TimeZone { calendar.timeZone }
+
     func recordFeelCheckIn(feel: Int, energy: Int?) async throws {
         _ = try await feelCheckIns.record(feel: feel, energy: energy, entry: .app, at: now())
     }
 
     func latestCheckInToday() async -> FeelCheckIn? {
         let at = now()
-        let offset = TimeInterval(calendar.timeZone.secondsFromGMT(for: at))
+        let offset = TimeInterval(timeZone.secondsFromGMT(for: at))
         return await feelCheckIns.latest(for: LocalDay(date: at, calendar: Calendar.deterministic(offset: offset)))
     }
 

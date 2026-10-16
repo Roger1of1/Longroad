@@ -274,7 +274,8 @@ public final class HomeReadoutsModel {
         await load()
     }
 
-    /// 打开一个详情页时读它的序列（每次打开都重读）；今天的路另重读步数细节。不能出数、或关闭身体年龄时的身体年龄页，不调端口。
+    /// 打开一个详情页时读它的序列（每次打开都重读；页开着时「Last night」那份报告换了，详情弹层也再调一次）；今天的路另重读步数细节。
+    /// 不能出数、或关闭身体年龄时的身体年龄页，不调端口。
     public func loadDetail(_ page: HomeLayout.Entry) async {
         guard admitsReadouts else {
             clear()
@@ -283,8 +284,9 @@ public final class HomeReadoutsModel {
         let today = self.today
         switch page {
         case .slope:
-            // 28 夜止于「Last night」那一夜：平常是昨天，正午之后才睡的夜班是今天（`TodayReport.lastNightAnchor`）。睡眠心率按
-            // `TodayReport.lookup` 取：`todayReport` 挑得出的锚点日都在里面（页开着时才落下的那份也是）。
+            // 28 夜止于「Last night」那一夜：平常是昨天，正午之后才睡的夜班是今天（`TodayReport.lastNightAnchor`，按此刻读到的报告算）。
+            // 睡眠心率按 `TodayReport.lookup` 取：`todayReport` 挑得出的锚点日都在里面。页开着时才落下的那份：序列是打开时读的、不含那一夜，
+            // 详情弹层按那份报告再调一次这里（`HomeDetailSheet` 的 `DetailLoadKey`），窗与睡眠心率才跟上。
             let lastNight = TodayReport.lastNightAnchor(reports, today: today)
             let nights = lastNight.adding(days: -(Self.hrvChartNights - 1))...lastNight
             loadedSeries[.hrv] = await insightsPort.series(.hrv, days: nights)

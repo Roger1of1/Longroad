@@ -161,6 +161,13 @@
     `pick` 挑得出的锚点日都在里面），28 夜 HRV 的图止于「Last night」那一夜（新纯函数 `TodayReport.lastNightAnchor`：今天醒来的那份锚点日是
     今天时为今天，否则昨天），仍是 28 格，带与 SDNN 的退路也读得到那一夜；平常人的窗不变。`TodayReportTests` 加一条（探测包编、跑过，63 条全过），
     `HomeReadoutsModelTests` 原条加睡眠心率的窗、另加一条夜班。
+  - 第 7 步交叉审查（首页的一组，打卡与详情页）：打卡弹层 Save 旁的时段小字不再按系统此刻的时区算——记下用的是组合根日历的时区（启动时的
+    快照，`FeelCheckInService.record`），进程活着时换了时区（东京启动、檀香山 13:00 再打开）小字说「Afternoon」、记成东京 08:00 的「Morning」；
+    `CheckInPort` 加 `timeZone`（组合根给 `calendar.timeZone`，`latestCheckInToday` 也用它），`CheckInModel.timeZone` 转给弹层，
+    `CheckInModelTests` 加一条。首页详情页的序列不再只在打开时读一次：页开着时「Last night」那份报告落下（手表这时同步、结算写下报告）或换了
+    （PENDING 换成正式结算），坡度的「Sleeping heart rate · Last night」原一直「Not in yet」、28 夜的图与夜班的窗停在打开时，天气与今天的路的
+    在床时段同样；`HomeDetailSheet` 的 `.task` 改按页加那份报告（周期与 `generatedAt`）为键重读，`HomeReadoutsModel` 里「页开着时才落下的那份也是」
+    一句改写。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。
