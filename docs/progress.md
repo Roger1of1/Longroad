@@ -116,6 +116,9 @@
     原读 `model.tourPage`，Continue / Back 一改，离开的一页在 .46 秒里画成新一页的示例与标题、页眉却还是旧的「Page N」）；试用一页给试用还是
     解锁改由 `OnboardingModel.offersTrial` 判（不看当前一步；原经 `primaryAction`，Not now 或返回翻走时离开的一页换成「Unlock Longroad」），
     `OnboardingModelTests` 加一条钉住 Not now 之后照旧。购买 / 恢复成交后报价里试用项消失的那一换不在此列。
+  - 第 7 步交叉审查（组件的一组）：走动段标签下那一句的中文改成「站起来走一走」（原与标签同为「起身走走」，锁屏 Live Activity、灵动岛与
+    app 首页会话条目上下两行同字）——`WidgetCopy.walkSay` 与目录 `focus.walk.title` 一起改（`WidgetCopyTests` 逐字钉住两边相同），
+    元素总表同步；标签「起身走走」（`SessionProgress.title`、`WidgetCopy.walkBreak`、通知标题）不动。英文本来就不同，不变。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。
