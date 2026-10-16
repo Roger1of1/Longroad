@@ -5,7 +5,7 @@ import XCTest
 enum AppLaunch {
     /// 等一个元素出现的上限：冷启动建组合根、判定权益、写夹具都在这之内。
     static let timeout: TimeInterval = 30
-    /// 表单的行是懒加载的，屏外的行还不在无障碍树里：最多往上滑这么多次去找。
+    /// 屏外的行已在无障碍树里（exists），但不可点：最多往上滑这么多次，滑到可点为止。
     static let maxSwipes = 6
 
     static func launch(_ scenario: LaunchScenario) -> XCUIApplication {

@@ -8,10 +8,11 @@ import XCTest
 ///
 /// 不算问题的只有下面几类，都是量不准或不归我们排版的（Mac 第三到九轮的审计结果逐条核过）：
 /// - **对比度**：占位美术（场景画布 `Scene.canvas`、引导示例场景 `Onboarding.tourExample`，同一个渲染器）；没有元素的（指不到是谁，
-///   改不了）；不全在可量区域里的元素——屏幕底部 `bottomUnmeasurable` 以内是 iOS 26 滚动边缘的渐隐与 Home 指示条，像素被压淡；
-///   不可用（灰掉）的控件——WCAG 1.4.3 对不可用的界面组件不作要求，系统按惯例把它画淡（「我的感觉」没选感觉时的「记下」，2026-10-08）；
-///   审计量不准的文字——文字元素（staticText）报对比度不够、但元素截图里字芯与底色的实测对比 ≥ 4.5:1 的（锁定卡片：第七到九轮每改一处
-///   就换一个元素报，第九轮黑字白底实测 21:1 照报）。这一类按实测像素复核：留一条附件说明实测值，不算失败；真不够的照样失败、失败行带实测值。
+///   改不了）；不可用（灰掉）的控件——WCAG 1.4.3 对不可用的界面组件不作要求，系统按惯例把它画淡（「我的感觉」没选感觉时的「记下」，2026-10-08）；
+///   审计量不准的——文字元素（staticText）报对比度不够、但元素截图里字芯与底色的实测对比 ≥ 4.5:1 的（锁定卡片：第七到九轮每改一处
+///   就换一个元素报，第九轮黑字白底实测 21:1 照报），以及伸进屏幕底部 `bottomUnmeasurable` 的元素、不论类型（iOS 26 滚动边缘的渐隐与
+///   Home 指示条一带，审计量不准；原先整条豁免，Field Notebook 把首页、引导各页与删除确认的动作都放进了这一条里的不透明页脚，
+///   像素量得准，改成复核）。这两类按实测像素复核：≥ 4.5:1 留一条附件说明实测值，不算失败；真不够的照样失败、失败行带实测值。
 /// - **Dynamic Type**：整项不跑。它对系统默认字体样式有已知误报（导航栏按钮、列表段头、`LabeledContent` 都报「部分不支持」）；
 ///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX3 与
 ///   实机第 46 项（AX5 全程）核对。
@@ -200,21 +201,29 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// 对比度豁免的两个元素（占位美术）。
     private static let placeholderArt: Set<String> = [AccessibilityID.Scene.canvas, AccessibilityID.Onboarding.tourExample]
-    /// 屏幕底部量不准对比度的高度（pt）：iOS 26 滚动边缘渐隐 + Home 指示条。
+    /// 屏幕底部审计量不准对比度的高度（pt）：iOS 26 滚动边缘渐隐 + Home 指示条。伸进这一条的元素按截图实测像素复核（类型注释）。
     private static let bottomUnmeasurable: CGFloat = 120
 
     /// 见类型注释「不算问题的」。
     @MainActor
-    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue, measurable: CGRect) -> Bool {
+    private static func isExempt(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         switch issue.auditType {
         case .contrast:
             guard let element = issue.element else { return true }
-            return placeholderArt.contains(element.identifier) || !measurable.contains(element.frame) || !element.isEnabled
+            return placeholderArt.contains(element.identifier) || !element.isEnabled
         case .textClipped:
             return issue.detailedDescription.contains("UILabel")
         default:
             return false
         }
+    }
+
+    /// 对比度问题要不要按截图实测像素复核（类型注释「审计量不准的」）：文字元素，或伸进屏幕底部 `bottomUnmeasurable` 的任何元素
+    ///（`measurable` 是去掉那一条的窗口）。
+    @MainActor
+    private static func needsPixelCheck(_ issue: XCUIAccessibilityAuditIssue, measurable: CGRect) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.element else { return false }
+        return element.elementType == .staticText || !measurable.contains(element.frame)
     }
 
     /// `checksClipping == false`：文字截断那一项不查、伪语言那一遍不跑（只给中号结束弹层，见 `testSessionEndMedium`）。
@@ -242,18 +251,17 @@ final class AccessibilityAuditTests: XCTestCase {
         AppLaunch.settle()
         let window = app.frame
         let measurable = CGRect(x: window.minX, y: window.minY, width: window.width, height: window.height - Self.bottomUnmeasurable)
-        var reported: [(line: String, element: XCUIElement?, textContrast: Bool)] = []
+        var reported: [(line: String, element: XCUIElement?, pixelCheck: Bool)] = []
         try app.performAccessibilityAudit(for: types) { issue in
-            if !Self.isExempt(issue, measurable: measurable) {
-                let textContrast = issue.auditType == .contrast && issue.element?.elementType == .staticText
-                reported.append((Self.describe(issue), issue.element, textContrast))
+            if !Self.isExempt(issue) {
+                reported.append((Self.describe(issue), issue.element, Self.needsPixelCheck(issue, measurable: measurable)))
             }
             return true
         }
-        // 文字的对比度按截图实测像素复核（类型注释「审计量不准的文字」）：审计结束之后再截图，不在审计的回调里动界面。
+        // 文字与底部那一条的对比度按截图实测像素复核（类型注释「审计量不准的」）：审计结束之后再截图，不在审计的回调里动界面。
         var findings: [(line: String, element: XCUIElement?)] = []
         for finding in reported {
-            guard finding.textContrast, let element = finding.element, let ratio = Self.renderedContrast(of: element) else {
+            guard finding.pixelCheck, let element = finding.element, let ratio = Self.renderedContrast(of: element) else {
                 findings.append((finding.line, finding.element))
                 continue
             }

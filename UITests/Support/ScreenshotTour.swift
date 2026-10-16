@@ -18,11 +18,14 @@ enum ScreenshotTour {
         var whoopConnect: String?
         /// 设置根上依次点开的行（每个先滑到可点）。
         var taps: [String] = []
-        /// 点行之前先等它出现：表单的行是懒加载的，屏外的行要滑过去才进无障碍树，不能干等行本身。
+        /// 点行之前先等这一页出现（锚点，等不到就记「没打开」；`AppLaunch.reveal` 自己不等），再把每一行滑到可点。
         var tapRoot: String = AccessibilityID.Settings.screen
         /// 这一站打开了的标志（屏级标识符）。
         let anchor: String
-        /// 只按这一种深浅拍（nil = 跟组合走）。缺省巡览只有浅色，给了 `.dark` 的站在缺省巡览里也按深色拍；全矩阵里只在同深浅的那一组拍，不重复。
+        /// 点完 `taps` 之后必须消失的标识（原地换画面的点、锚点在点之前就在时用：点没生效就记失败，不把点之前的画面存成点之后的）。
+        var vanishes: String?
+        /// 只按这一种深浅拍（nil = 跟组合走）。缺省巡览只有浅色，给了 `.dark` 的站在缺省巡览里按深色拍；全矩阵本来就有两种深浅，
+        /// 这样的站不拍（同一屏跟组合走的那一站已按这种深浅拍过），不重复。
         var appearance: LaunchScenario.Appearance?
         /// 另加的启动参数（如落点卡片换成负荷提醒的 `-DVLanding acute`）。
         var arguments: [String] = []
@@ -52,10 +55,9 @@ enum ScreenshotTour {
             [language.rawValue, (stop.appearance ?? appearance).rawValue, size.rawValue].joined(separator: "_")
         }
 
-        /// 这一组拍不拍这一站：定了深浅的站在全矩阵里只跟同深浅的组（缺省巡览只有浅色组，照拍）。
+        /// 这一组拍不拍这一站：定了深浅的站只在缺省巡览里拍（缺省只有浅色组）；全矩阵本来就有两种深浅，同一屏跟组合走的那一站已经拍到，不重复。
         func includes(_ stop: Stop) -> Bool {
-            guard let fixed = stop.appearance, ScreenshotTour.runsFullMatrix else { return true }
-            return fixed == appearance
+            stop.appearance == nil || !ScreenshotTour.runsFullMatrix
         }
 
         func scenario(for stop: Stop) -> LaunchScenario {
@@ -149,13 +151,16 @@ enum ScreenshotTour {
     /// 早期估计（A10）、四个详情页（身体年龄页遮着、显出与校准中的四道门）。首页与坡度页另拍深色（`alsoDark`）。
     private static let homeStops: [Stop] = [
         Stop(name: "home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.bodyAgeReveal, alsoDark: true),
+        // 显出是原地换（锚点 `scene.entry.bodyAge` 遮着时就在）：点完要等「Tap to show」消失，与 `HomeTests.testBodyAgeIsVeiledUntilShown` 同一判据。
         Stop(
             name: "home-bodyAgeShown", scenario: .homeCalibrated, taps: [AccessibilityID.Scene.bodyAgeReveal],
-            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge")
+            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge"),
+            vanishes: AccessibilityID.Scene.bodyAgeReveal
         ),
         Stop(
             name: "home-earlyEstimate", scenario: .homeBodyAgeCalibrating, taps: [AccessibilityID.Scene.bodyAgeReveal],
-            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge")
+            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge"),
+            vanishes: AccessibilityID.Scene.bodyAgeReveal
         ),
         Stop(name: "home-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-appleWatchOnly", scenario: .homeAppleWatchOnly, anchor: AccessibilityID.Scene.chromeLine),

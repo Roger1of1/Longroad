@@ -119,6 +119,11 @@
   - 第 7 步交叉审查（组件的一组）：走动段标签下那一句的中文改成「站起来走一走」（原与标签同为「起身走走」，锁屏 Live Activity、灵动岛与
     app 首页会话条目上下两行同字）——`WidgetCopy.walkSay` 与目录 `focus.walk.title` 一起改（`WidgetCopyTests` 逐字钉住两边相同），
     元素总表同步；标签「起身走走」（`SessionProgress.title`、`WidgetCopy.walkBreak`、通知标题）不动。英文本来就不同，不变。
+  - 第 7 步交叉审查（UI 测试的一组）：无障碍审计不再整条豁免屏幕底部 120 pt（Field Notebook 把首页的 Start focus 与「How do you feel?」、
+    引导各页的按钮与链接、删除确认的两个按钮都放进了这一条里的不透明页脚，`testHomeDark`、`testOnboardingNightData`、`testDeleteAllSheetDark`
+    原本审不到它们），伸进这一条的元素不论类型按截图实测像素复核（≥ 4.5:1 留附件、不够就失败带实测值），没有加新豁免；巡览全矩阵里定了深浅的站
+    （`checkInDark`）不再与跟组合走的 `checkIn` 重拍六张，缺省巡览照旧；`home-bodyAgeShown` / `home-earlyEstimate` 点完要等「Tap to show」消失
+    （新字段 `Stop.vanishes`，锚点在点之前就在，原先点没生效也会存成「显出」）；`AppLaunch.maxSwipes`、`Stop.tapRoot` 的注释去掉过时的「表单懒加载」。
   - **待 owner 定**（实施中记下、没有照样稿做的几处；回来逐条定）：
     1. 通知落点卡片没有样稿的量值行（周报「98 bpm」+ 四个周日的小图、负荷提醒「61 bpm」+ 七晚；第 3 步记的缺口，做法见第 7 节）。
     2. 隐私政策仍写 Title Case 的「Delete All Data」「How I Feel」：必须与网页版逐字相同（`PrivacyPolicyContentTests`），要改由 owner 两边一起改。

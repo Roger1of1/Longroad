@@ -35,6 +35,10 @@ final class ScreenshotTourTests: XCTestCase {
             }
             row.tap()
         }
+        if let vanishes = stop.vanishes, !AppLaunch.waitForDisappearance(of: AppLaunch.element(vanishes, in: app)) {
+            XCTFail("\(name)：点了没生效（\(vanishes) 还在）")
+            return
+        }
         guard AppLaunch.element(stop.anchor, in: app).waitForExistence(timeout: AppLaunch.timeout) else {
             XCTFail("\(name)：没打开（等不到 \(stop.anchor)）")
             return
