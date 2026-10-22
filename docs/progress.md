@@ -21,7 +21,7 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
 
 - LP2 (typed energy / feeling / session labels): pending.
 
-- LP3 (persist issued forecasts before the outcome): pending.
+- LP3 (persist issued forecasts before the outcome): implemented on `worktree-wf_8ee25d54-864-1` (base 77d408c), not merged. Pilot choices locked first in [plans/2026-10-22-lp3-issued-forecast-evaluation.md](plans/2026-10-22-lp3-issued-forecast-evaluation.md) (+60 min, ±15 min, 30-min issue slots, one-to-one matching, persistence / personal-frequency / clock-time / always-mid baselines, ordinal error; no comparison run). SceneEngine `IssuedForecast` record + pure `issue` (no output change, stays 3.6.0); Insights `IssuedForecastEvaluator` (explicit `energy` only; Insights stays 1.2.0); AppCore `IssuedForecastRecorder` appends one `issuedForecast` event per slot after each snapshot write (fenced, append-only, nothing user-facing changes; Methods copy still true); lr-inspect section 6d. Linux: new SceneEngine and Insights suites pass (`run.sh --filter "InsightsTests|SceneEngineTests"`: 329 tests, only the known bitwise 指纹 test fails; Insights source guards pass; `strings.py check` clean). AppCore / InspectCore parts and `IssuedForecastRecorderTests` are statically reviewed only and need the Mac round. Remaining: that Mac round; a later preregistered confirmatory rule (and probabilistic metrics) before any winner is claimed; shadow candidates F1–F3 need their own issued records.
 
 - LP1 (nap-aware sleep pressure and post-nap inertia): pending.
 
