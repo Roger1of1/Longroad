@@ -55,6 +55,8 @@ public actor SceneService {
     private let writeFence: ErasureWriteFence
     /// 偏好（阶段 7 Task 7：每次合成读一次 `bodyAgeOptOut`，设置页改了下一次刷新即生效）。
     private let defaults: SharedDefaults
+    /// LP3: saves the forecast each written snapshot issues (`recordIssuedForecast`).
+    private let issuedForecasts: IssuedForecastRecorder
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene")
     private static let reloadEventEncoder = JSONEncoder()
     private static let bodyShapeDecoder = JSONDecoder()
@@ -90,6 +92,7 @@ public actor SceneService {
         self.writeFence = writeFence
         self.language = language
         self.defaults = defaults
+        self.issuedForecasts = IssuedForecastRecorder(store: store)
     }
 
     // MARK: - 公开入口
@@ -316,6 +319,10 @@ public actor SceneService {
         /// 这次刷新用的精神预报参数（时刻表与 E(t) 同一份）。
         var forecastParameters: ForecastParameters
         var weatherTimeline: [WeatherTransition]
+        /// LP3: the `until` the weather timeline was computed to; nil without forecast inputs.
+        var forecastTimelineEnd: Date?
+        /// LP3: where `forecast.wakeTime` came from (main sleep, first heart-rate sample, or the 06:00 clock fallback).
+        var forecastWakeSource: IssuedForecast.WakeSource
         var habitualBedtime: Date?
         var buckets: [ActivityBucket]
         var activity: ActivityRecognizerState
@@ -416,12 +423,22 @@ public actor SceneService {
         let parameters = forecastParameters()
         let habitualBedtime = habitualBedtimeToday(sleeps: sleeps, now: now)
         var timeline: [WeatherTransition] = []
+        var timelineEnd: Date?
         if let forecast {
             let end = SceneInputsBuilder.forecastEnd(wakeTime: forecast.wakeTime, habitualBedtime: habitualBedtime)
             timeline = WeatherForecaster.timeline(
                 from: forecast.wakeTime, until: end, step: SceneConstants.Forecast.timelineStep,
                 inputs: forecast, parameters: parameters
             )
+            timelineEnd = end
+        }
+        let wakeSource: IssuedForecast.WakeSource
+        if wakeSleep != nil {
+            wakeSource = .mainSleep
+        } else if buckets.contains(where: { $0.heartRate != nil }) {
+            wakeSource = .firstHeartRate
+        } else {
+            wakeSource = .clockFallback
         }
 
         let body = try await loadBodyShape()
@@ -437,6 +454,8 @@ public actor SceneService {
             settlement: settlement, cycleID: cycleID, report: report, freshness: freshness, facts: facts, ladder: ladder, forecast: forecast,
             forecastParameters: parameters,
             weatherTimeline: timeline,
+            forecastTimelineEnd: timelineEnd,
+            forecastWakeSource: wakeSource,
             habitualBedtime: habitualBedtime, buckets: buckets, activity: activity.state,
             body: body, needsReauth: needsReauth, session: session, now: now
         )
@@ -593,7 +612,23 @@ public actor SceneService {
             logger.notice("数据删除在这次刷新读库之后开始过（或正在做）：场景快照不写（写入栅栏，R-P5-B16）")
             throw AppCoreError.erasureFenced
         }
+        await recordIssuedForecast(context, snapshot: snapshot, ticket: ticket)
         await markReportShown(context)
+    }
+
+    /// LP3 (docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md): the forecast this just-written snapshot issues, saved before its
+    /// outcome exists. At most one per 30-minute slot and never rewritten (`IssuedForecastRecorder`); behind the same erasure fence as
+    /// the snapshot. Nothing is issued without forecast inputs, with a blank sky, or past the timeline end (`IssuedForecast.issue`).
+    /// Failures only log: this never changes the snapshot, the reload, or what anyone sees.
+    private func recordIssuedForecast(_ context: Context, snapshot: SceneSnapshot, ticket: ErasureWriteFence.Ticket) async {
+        guard let end = context.forecastTimelineEnd else { return }
+        let issued: IssuedForecast? = IssuedForecast.issue(
+            snapshot: snapshot, inputs: context.forecast, parameters: context.forecastParameters,
+            timelineEnd: end, wakeSource: context.forecastWakeSource
+        )
+        guard let issued else { return }
+        let fence = writeFence
+        await issuedForecasts.record(issued, cycleID: context.cycleID, admit: { fence.admits(ticket) })
     }
 
     /// 阶段 7 Task 19（裁定 R-P7-3「上过屏」，R-P7-E2）：这张快照按报告画出了档（报告有显示档、结算是今天的）就记下这个周期的档

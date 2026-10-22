@@ -64,8 +64,8 @@ public enum IssuedForecastEvaluator {
             }
             let targetBin = clockBin(prediction.targetTime, offset: prediction.timezoneOffset)
             let persistence = history.last?.band
-            let frequency = mode(history.map(\.band))
-            let clock = mode(history.filter { $0.bin == targetBin }.map(\.band))
+            let frequency = mode(history.map { $0.band })
+            let clock = mode(history.filter { $0.bin == targetBin }.map { $0.band })
             if persistence == nil { persistenceFallbacks += 1 }
             if frequency == nil { frequencyFallbacks += 1 }
             if clock == nil { clockFallbacks += 1 }
