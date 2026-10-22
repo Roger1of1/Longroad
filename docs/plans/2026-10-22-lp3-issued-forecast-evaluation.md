@@ -32,8 +32,8 @@ The existing scorecard (`ForecastScorecard`, Methods "How your forecast has done
 
 1. A forecast and a response are eligible for each other when the response time is within ±15 minutes (inclusive) of the forecast's target time **and** strictly after its issue time. The window used is the one stored in the record (900 seconds for this version).
 2. All eligible pairs are sorted by (absolute distance to target, forecast issue time, response time, response id), and accepted greedily when neither side is already matched. Each forecast gets at most one response; each response counts at most once.
-3. At evaluation time E, only forecasts issued before E and responses recorded before E are considered. A forecast is **matched**, **missing** (its window closed, target + window < E, with no accepted response), or **pending** (window still open; excluded from every count except the pending count).
-4. A response is **matched** or **unmatched**. Unmatched responses are reported in two groups: no issued forecast window covered it, or every covering forecast was taken by a closer response.
+3. At evaluation time E, only forecasts issued before E and responses recorded before E are considered. Only forecasts whose window has closed (target + window < E) take part in the matching of step 2. A closed forecast is **matched** or **missing** (no accepted response); a forecast whose window is still open is **pending** and is excluded from every count except the pending count.
+4. A response is **matched** or **unmatched**. Unmatched responses are reported in three groups: **displaced** (a closed forecast's window covered it, but every such forecast took a closer response), **awaiting** (covered only by pending windows), or **uncovered** (no window covered it).
 
 ## 5. Baselines
 
@@ -68,4 +68,4 @@ Matched forecasts on the same day are not independent; the day count is reported
 - `Sources/SceneEngine/IssuedForecast*.swift`: the record, its compact inputs, and the pure issue function (`IssuedForecast.issue`), plus constants in `SceneConstants.Forecast.Issued`. No existing engine output changes, so `SceneEngine.version` stays 3.6.0.
 - `Sources/Insights/IssuedForecastEvaluation/`: neutral input types, response cleaning, the matching rule, the baselines, and the report (`IssuedForecastEvaluator.evaluate`). Pure and deterministic, Linux-compiled and tested.
 - `Sources/AppCore/Scene/IssuedForecastRecorder.swift` and the `SceneService.writeSnapshot` hook (macOS only): one atomic check-and-append per snapshot write behind the data-erasure write fence; failures are logged and never block the snapshot.
-- `IssuedForecastLog` (AppCore) maps stored events to the evaluator's inputs for later analysis tools.
+- `lr-inspect` section 6d (`Sources/InspectCore/IssuedForecastLines.swift`, macOS only): loads `issuedForecast` events and the explicit energy answers of `feelCheckIn` events, maps each record's saved band to the evaluator's input, and prints the counts and scores above at a cutoff one second after the latest stored record or response. Nothing user-facing changes; the Methods scorecard text stays true (it describes the separate historical scorecard).
