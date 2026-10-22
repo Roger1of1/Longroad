@@ -23,7 +23,7 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
 
 - LP3 (persist issued forecasts before the outcome): pending.
 
-- LP1 (nap-aware sleep pressure and post-nap inertia): pending.
+- LP1 (nap-aware sleep pressure and post-nap inertia): done on `claude/lp1-nap-aware-forecast` (not merged); [preregistration](plans/2026-10-22-lp1-nap-aware-preregistration.md) committed first. SceneEngine 3.7.0: optional, additive `ForecastInputs.daytimeSleep`; only completed naps available at issue time count (clipped at the wake, overlaps merged); S decays through them and W restarts from W₀ (main-wake W₀/τ_W reused: declared, uncalibrated). No qualifying nap → bitwise 3.6.0 (parity tests + a recorded fingerprint). AppCore passes the refresh time and the label rating time as `issuedAt` (nap records only). Linux `run.sh`: all Linux packages build, SceneEngineTests 157/158 (only the known `指纹` test fails; the new nap scenario matches the golden hash there too); a probe type-checks a verbatim copy of the AppCore builder. Remaining: Mac round (AppCore wiring, `ForecastDaytimeSleepInputsTests`); check that same-day Apple Watch and WHOOP naps reach the store during the day; `lr-inspect` still recomputes without naps; spec 10.3 not amended; no forecast replay section, so no preview.
 
 - LP5 (end-to-end quality and freshness verification): pending.
 

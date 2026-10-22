@@ -237,7 +237,10 @@ struct DaytimeSleepTests {
         #expect(isApproximatelyEqual(inside, sStart * exp(-(10.0 / 60) / Self.p.tauDecayHours), tolerance: 1e-12))
         let atEnd = Self.parts(aware, at: Self.nap.end).s
         #expect(isApproximatelyEqual(atEnd, sStart * exp(-0.5 / Self.p.tauDecayHours), tolerance: 1e-12))
-        #expect(abs(Self.parts(aware, at: Self.nap.end.addingTimeInterval(1)).s - atEnd) < 1e-5)
+        // One second after waking S has risen by (1 − S)/τ_r ≈ 1e-5 and keeps the awake law from the value at the end.
+        let oneSecond = Self.parts(aware, at: Self.nap.end.addingTimeInterval(1)).s
+        #expect(oneSecond > atEnd && oneSecond - atEnd < 2e-5)
+        #expect(isApproximatelyEqual(oneSecond, 1 - (1 - atEnd) * exp(-1 / (Self.p.tauRiseHours * Self.hour)), tolerance: 1e-15))
         // During the nap no new inertia starts: W is the main-wake value.
         #expect(Self.parts(aware, at: Self.nap.start.addingTimeInterval(10 * Self.minute)).w
             == Self.parts(base, at: Self.nap.start.addingTimeInterval(10 * Self.minute)).w)
