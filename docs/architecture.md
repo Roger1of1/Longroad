@@ -175,7 +175,7 @@ WHOOP 凭据只在钥匙串里，永不进备份。
 |---|---|---|
 | ModelEngine | 2.19.0 | 全量重放、重写全部 `engineRun` |
 | AgeEngine | 3.6.0 | 年龄账本重算 |
-| SceneEngine | 3.6.0 | 场景参数口径 |
+| SceneEngine | 3.7.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast |
 | ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
 | Experiment | 1.2.0 | 周分析口径 |
 | Insights | 1.2.0 | 历史报告重算一次 |

@@ -1207,6 +1207,8 @@
   3. 感觉打卡。取「精力」，没有精力就用「感觉」；参考时刻 = 打卡时刻。同一当地日的同一时段（< 12:00 早、< 18:00 午、其余晚）只留记录最晚的一条。
 
   每条标签带上评分那一刻场景用的预报输入（currentForecastInputs）。没有预报输入（库里没有结算，或既没有主睡眠也没有心率）就不落。运动会话、以及 3 小时兜底收尾的自评不作为标签。
+
+  Since 22 October 2026 (research handoff LP2, SceneEngine 3.7.0) each label declares its outcome: items 1 and 2 are `sessionRating` labels, and a check-in (item 3) writes an `energy` label when energy was answered plus a `feeling` label — no "energy, else feel" fallback. Only `energy` labels calibrate and score the forecast; the same-slot overwrite applies per outcome. Older labels are recovered from the event kind and the retained check-in, otherwise marked `legacyUnknown` and never treated as energy.
 - **何时运行**：
   - WeeklyJobRunner 在每次结算成功后检查：本周序号 − 上次成功序号 ≥ 4 才跑。
   - 作业只要正常返回就记为成功，标签不足、没真正校准也一样。所以攒够 30 条之后，最多还要再等 4 周。

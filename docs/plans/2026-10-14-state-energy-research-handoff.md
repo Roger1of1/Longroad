@@ -41,7 +41,7 @@ The recommended first-release scope is four focused changes plus two validation 
 | ID | Recommended priority | Work | Current status |
 |---|---|---|---|
 | LP1 | P0: forecast correctness | Integrate completed daytime sleep and post-nap inertia | Structural prototype exists; production integration pending |
-| LP2 | P0: learning-data correctness | Separate energy, feeling/mood, and session-satisfaction labels | Existing fallback still mixes targets; change pending |
+| LP2 | P0: learning-data correctness | Separate energy, feeling/mood, and session-satisfaction labels | Implemented on a lane branch (22 October 2026, SceneEngine 3.7.0): typed `ForecastLabel.outcome`, energy-only calibration and scorecard, legacy recovery; awaits Roger's Mac round and merge approval |
 | LP3 | P0: evaluation foundation | Persist forecasts when issued, before the future outcome | Historical scorecard exists; issued-forecast path pending |
 | LP4 | P1: first-release scene requirement | Give slope and spirit distinct state inputs | Currently coupled through `effectiveStatusTier`; change pending |
 | LP5 | Prelaunch integration verification | Check existing quality/freshness/fallback rules through the complete output path | Existing degradation logic must be verified, not described as absent |
@@ -136,7 +136,7 @@ For composition, represent chronic body interpretation, daily readiness, current
 ## Findings that implementation should address
 
 - `TwoProcessModel.homeostaticAtWake` clips episodes at the main wake anchor; the current post-wake trajectory does not react to a completed daytime nap. F1 demonstrates one possible structural extension.
-- `FeelCheckInRules.forecastLabelValue` uses `energy ?? feel`; session ratings also enter calibration. A future-energy model needs an explicit outcome instead of silently mixing feeling, session satisfaction, and energy.
+- `FeelCheckInRules.forecastLabelValue` uses `energy ?? feel`; session ratings also enter calibration. A future-energy model needs an explicit outcome instead of silently mixing feeling, session satisfaction, and energy. (Addressed by the LP2 lane, 22 October 2026: the function is removed, labels declare an outcome, and only `.energy` labels calibrate and score the forecast.)
 - Historical-parameter scorecards do not establish a prediction issued before its future outcome. Persist issue time, target time, model/parameter version, input availability, and the issued prediction (including a distribution when the model produces one).
 - `SceneComposer` derives slope and spirit from the same `effectiveStatusTier`. Independent meanings require new inputs and mapping contracts, not merely more artwork.
 - Qn scaling, block-bootstrap calibration, and long-term HAC/GLS methods are not automatically production methods because their code exists. The research documents name the actual production selectors and previously rejected candidates.

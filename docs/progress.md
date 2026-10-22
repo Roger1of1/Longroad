@@ -19,7 +19,7 @@
 
 Roger asked (22 October 2026) to pursue the recommended next steps in parallel. Each lane works on its own branch from the Field Notebook branch head and updates only its own line below. Nothing here is merged into `main`; the Field Notebook branch still awaits Roger's Mac round (section 6).
 
-- LP2 (typed energy / feeling / session labels): pending.
+- LP2 (typed energy / feeling / session labels): done on lane branch `worktree-wf_f1645d20-c62-1`, SceneEngine 3.7.0. Labels declare `ForecastLabel.outcome` (energy / feeling / sessionRating / legacyUnknown, additive JSON); check-ins write an energy label only when energy was answered plus a feeling label (`energy ?? feel` removed); session ratings stay as `sessionRating`; calibration and scorecard use only energy; pre-3.7.0 payloads are recovered from the event kind and retained check-ins, else `legacyUnknown`; lr-inspect counts by outcome; methods page copy corrected; no notification effect, no preregistration needed. Verified on Linux: SceneEngineTests 148/149 (the one red is the known bitwise R fingerprint, untouched code), InsightsTests 160/160, VitalsCoreTests guards 214/214, `strings.py check`; a probe package compiled the changed AppCore/InspectCore code (warnings as errors) against a stub store and ran the real recorder write path and job/lr-inspect read path (energy missing, both answers, session ratings, legacy payloads, per-outcome overwrite). Remaining: Roger's Mac round (AppCore/InspectCore tests); version line may conflict with LP1's SceneEngine bump.
 
 - LP3 (persist issued forecasts before the outcome): pending.
 

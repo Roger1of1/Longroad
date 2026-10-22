@@ -824,6 +824,8 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 
 相关的对象是**参考时刻的天气档**（晴 0 / 多云 1 / 雨 2），目标是 ρ(自评, −天气档)——雨越多自评越低时最大；不是连续的 R：R 与 θ 无关，拿 R 算相关时 θ 识别不出来。天气档按候选参数从起床跑时刻表、取参考时刻生效的那一档（滞回照算）；Spearman 的并列取中位秩（阶段 4 Task 11，2026-09-24）。细则：标签 = 本人结束的读书会话的自评（参考时刻 = 会话结束；以后的分段自评参考时刻 = 该读段结束），带当时场景用的预报输入，没有预报输入（无主睡眠且无心率）不记；运动会话与 3 小时兜底收尾的自评不作标签。只用最近 26 周的标签。「一步」= 每个参数各取当前 ±1 格与当前的组合（三维时 ≤ 27 个、四维时 ≤ 81 个候选），比当前严格更高才移动，并列保持当前。校准结果是个人参数（存 App Group），上表的初值不变；标签不够时与初值逐位相同。
 
+**Label outcomes (22 October 2026, research handoff LP2, SceneEngine 3.7.0; supersedes the label sources above where they differ):** every stored label declares which question it answers — `energy` (the check-in's energy question), `feeling` (the check-in's feel question), `sessionRating` (focus-session and reading-stretch self-ratings, the personal-experiment outcome), or `legacyUnknown`. Calibration and the scorecard use only `energy` labels; there is no "energy, else feel" fallback, and session ratings are kept but not used as future energy. A check-in writes an energy label when energy was answered plus a feeling label; the same-slot overwrite applies per outcome. Labels stored before 3.7.0 are recovered where certain (session events → session rating; check-in events → energy or feeling by matching the retained check-in at the same instant) and otherwise stay `legacyUnknown`, never energy.
+
 **记分卡**（阶段 7 T26，R-P7-32、R-P7-F6；用户需求「显示过去预报的命中率」）：近 26 周每条标签参考时刻的天气档对标签三分档（1–2 低 ↔ 雨、3 中 ↔ 多云、4–5 高 ↔ 晴）的命中率，与两个基线（恒报多云、照抄前一条标签的档）在同一批标签上并列，都带 Wilson 95% 区间。**样本外**：每条标签按它参考时刻当时生效的个人参数重算天气档，第一次校准之前用初值。< 20 条可评分的标签不出记分卡，只说「攒够 N 条后给预报打分」。只在详情层。
 
 **输入缺失**：起床时刻缺失（没有主睡眠记录；Apple 单持读合成的主睡眠，车道 I T35）时用当天第一个 Apple Watch 心率样本的时刻，S₀ 取稳态值、D 取 0；连这个也没有时天空空白（10.6 线稿态）。
