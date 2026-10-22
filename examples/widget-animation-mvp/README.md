@@ -118,6 +118,37 @@ font declarations. The source runner was rendered from the earlier eight-part
 layered 2D comparison prototype, with bent arms and restrained foot lift.
 It is a style/technical prototype based on the team's character reference.
 
+## Sloped walk and run loops (feasibility spike, 22 October 2026)
+
+The installed app still plays the fixed runner above. The spike added a parameterised rig and a
+multi-bank pipeline next to it; findings, numbers and options are in
+[docs/research/2026-10-22-widget-animation-feasibility.md](../../docs/research/2026-10-22-widget-animation-feasibility.md).
+
+- `Tools/slope-rig.js`: walk and run loops on a signed slope (−8° to +18°) with planted support feet,
+  knee IK, shoe pitch, stride and lean. `source-renderer.html` draws it through
+  `configureScene({gait, slopeDegrees, sky, frames})`, `renderSceneFrame(i)`, `sampleScene(i)` and
+  `contactSheet()`; the original `renderFrame(i)` is unchanged.
+- `node Tools/check_contact.mjs [--json report.json]`: numeric foot-contact check (no Playwright
+  needed); `--negative-control` proves it catches sliding and penetration.
+- `Tools/banks.json` lists frame banks with unique font prefixes. Generate a catalog:
+
+```sh
+export PLAYWRIGHT_MODULE_PATH="$(npm root -g)/playwright"   # or install playwright in Tools
+node Tools/export_frames.mjs --banks Tools/banks.json --out build/banks --sheets build/sheets
+python3 Tools/bake_runner_fonts.py --banks Tools/banks.json --frames build/banks \
+  --out build/fonts --catalog build/scene-catalog.json
+python3 Tools/configure_resources.py --catalog build/scene-catalog.json --fonts build/fonts \
+  --frames build/banks --out build/resources    # add --check-project after listing the fonts
+python3 Tools/compare_frames.py Resources/Frames <fresh legacy export>   # optional pixel diff
+```
+
+- `Adapter/`: a pure Swift sketch mapping Longroad's `SceneParameters` to a bank or to the
+  existing still scene, with tests; `Adapter/linux-probe.sh` builds it against the real SceneEngine.
+- `Evidence/slope-banks/`: contact sheets of 8 new banks, their catalog (font bytes) and decoded
+  memory per loop; `Evidence/slope-contact-report.json`: the contact check output.
+
+None of the new banks is wired into `project.yml` or installed on a device.
+
 ## Device checks to record
 
 | Check | What to look for |
