@@ -12,6 +12,10 @@ import VitalsCore
 /// - D：慢性睡眠债项 κ·D（`SleepDebtTerm`，阶段 7 Task 26），起床时刻求值、当天不变。D = 0 时 R 与 3.4.0 逐位相同（不做 `+ 0`）。
 ///
 /// `components(at:)` 对 t < t_wake 把 Δt 钳为 0（S = S₀、W = W₀）：预报只定义在起床之后，钳住是为了有界，不是建模。
+///
+/// Daytime sleep (3.7.0, LP1): completed daytime sleep known at issue time (`ForecastInputs.daytimeSleep`) propagates S through the
+/// sleep (asleep decay, then awake rise from the new value) and restarts W from W₀ at its end (declared assumption: the main-wake
+/// W₀ and τ_W are reused). Without such sleep, or before it starts, every value is the 3.6.0 one, bitwise (`DaytimeSleep`).
 public enum TwoProcessModel {
 
     private typealias Forecast = SceneConstants.Forecast
@@ -91,6 +95,8 @@ public enum TwoProcessModel {
         let phi12: Date
         /// κ·D（`SleepDebtTerm.resistance`），当天不变。
         let debt: Double
+        /// Daytime sleep known at issue time with S propagated (3.7.0, `DaytimeSleep.segments`). Empty → the 3.6.0 path, bitwise.
+        let naps: [DaytimeSleep.Segment]
 
         init(inputs: ForecastInputs, s0: Double, parameters: ForecastParameters) {
             self.inputs = inputs
@@ -99,12 +105,20 @@ public enum TwoProcessModel {
             phi24 = TwoProcessModel.circadianPhase(inputs: inputs)
             phi12 = phi24 + parameters.phi12OffsetHours * secondsPerHour
             debt = SleepDebtTerm.resistance(inputs: inputs, parameters: parameters)
+            naps = DaytimeSleep.segments(inputs: inputs, s0: s0, parameters: parameters)
         }
 
+        /// Up to and including the start of the first known daytime sleep, S and W are the 3.6.0 expressions unchanged; after it they
+        /// follow `DaytimeSleep.adjusted` (3.7.0). C, E and D never depend on daytime sleep.
         func components(at t: Date) -> (s: Double, c: Double, w: Double, e: Double, d: Double) {
             let sinceWake = max(0, t.timeIntervalSince(inputs.wakeTime))
-            let s = 1 - (1 - s0) * exp(-sinceWake / (parameters.tauRiseHours * secondsPerHour))
-            let w = parameters.w0 * exp(-sinceWake / (parameters.tauWHours * secondsPerHour))
+            var s = 1 - (1 - s0) * exp(-sinceWake / (parameters.tauRiseHours * secondsPerHour))
+            var w = parameters.w0 * exp(-sinceWake / (parameters.tauWHours * secondsPerHour))
+            if !naps.isEmpty, let segment = naps.last(where: { $0.start < t }) {
+                let adjusted = DaytimeSleep.adjusted(segment, at: t, mainWakeInertia: w, parameters: parameters)
+                s = adjusted.s
+                w = adjusted.w
+            }
             let c = parameters.a24 * cos(2 * .pi * (t.timeIntervalSince(phi24)) / secondsPerDay)
                 + parameters.a12 * cos(2 * .pi * (t.timeIntervalSince(phi12)) / (secondsPerDay / 2))
             let e = TwoProcessModel.exerciseRecovery(

@@ -22,6 +22,9 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
     /// 跨时区之后还没走完的相位过渡（规格 10.3，3.6.0；`CircadianTravel.current`）；没有跨时区为 nil。
     /// 旧 JSON 没有这个键，解出 nil；nil 时不编码这个键（旧标签的字节不变）。
     public let travel: CircadianTravel?
+    /// Daytime sleep known at issue time (SceneEngine 3.7.0, LP1; `ObservedDaytimeSleep`). nil = none known: the forecast is the 3.6.0
+    /// one, bitwise. Old JSON has no key and decodes nil; nil is not encoded, so old labels keep their bytes.
+    public let daytimeSleep: ObservedDaytimeSleep?
 
     /// `lastWorkoutIntensity` 与 `travel` 缺省 nil：之前的调用点（测试夹具、`lr-inspect` 的逐日重算）不必改。
     public init(
@@ -32,7 +35,8 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
         lastWorkoutIntensity: WorkoutIntensity? = nil,
         timezoneOffset: TimeInterval,
         usesSteadyStateStart: Bool,
-        travel: CircadianTravel? = nil
+        travel: CircadianTravel? = nil,
+        daytimeSleep: ObservedDaytimeSleep? = nil
     ) {
         self.episodes = episodes
         self.wakeTime = wakeTime
@@ -42,5 +46,6 @@ public struct ForecastInputs: Sendable, Equatable, Codable {
         self.timezoneOffset = timezoneOffset
         self.usesSteadyStateStart = usesSteadyStateStart
         self.travel = travel
+        self.daytimeSleep = daytimeSleep
     }
 }

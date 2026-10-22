@@ -18,8 +18,13 @@ import Foundation
 /// 3.6.0（2026-10-08，规格 10.3 的 TRAVEL 相位过渡，审计查到阶段 5 漏做）：`ForecastInputs.travel`（`CircadianTravel`）——跨时区后
 /// φ₂₄ 先停在出发地的身体钟、按 TRAVEL 标签的持续天数线性挪到新时区的习惯起床 − 2 h；习惯起床 / 入睡改按各夜自己的当地钟点取中位
 ///（AppCore）。没有跨时区（`travel` 为 nil）时 R 与时刻表与 3.5.0 逐位相同。
+/// 3.7.0 (22 October 2026, LP1; preregistration `docs/plans/2026-10-22-lp1-nap-aware-preregistration.md`): the spirit forecast
+/// propagates S through completed daytime sleep known at issue time (`ForecastInputs.daytimeSleep`, `DaytimeSleep`) and restarts the
+/// wake inertia W at its end (main-wake W₀ and τ_W reused, a declared assumption). Only episodes with `end` and `availableAt` at or
+/// before `issuedAt` count. Without such sleep (nil, empty, or nothing qualifying) and before the first one starts, R and the timeline
+/// are bitwise identical to 3.6.0.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.6.0"
+    public static let version = "3.7.0"
 }

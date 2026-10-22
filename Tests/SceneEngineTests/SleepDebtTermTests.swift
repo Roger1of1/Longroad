@@ -207,11 +207,18 @@ struct ForecastVersionParityTests {
         ("nap", GoldenDay.inputs(nap: SleepEpisode(start: GoldenDay.at(day: -1, hour: 14), end: GoldenDay.at(day: -1, hour: 15))), 0x7930_f03d_c2a0_5a03, 7),
         ("skip", GoldenDay.inputs(skippingNightEndingOnDay: -3), 0x7c6e_1da7_82c6_2ee3, 5),
         ("steadyStart", GoldenDay.inputs(lastNightHours: 3, usesSteadyStateStart: true), 0x75b1_4c10_3e4e_c49e, 5),
+        // SceneEngine 3.7.0 (LP1): a same-day nap not yet available at issue time must leave the golden day unchanged.
+        ("napNotYetKnown", DaytimeSleepTests.with(GoldenDay.inputs(), ObservedDaytimeSleep(
+            issuedAt: GoldenDay.at(day: 0, hour: 14.75),
+            episodes: [ObservedSleepEpisode(
+                start: GoldenDay.at(day: 0, hour: 14), end: GoldenDay.at(day: 0, hour: 14.5), availableAt: GoldenDay.at(day: 0, hour: 15)
+            )]
+        )), 0x7c6e_1da7_82c6_2ee3, 5),
     ]
 
     @Test("七个场景的 R 与时刻表指纹与 3.4.0 相同；一般锻炼（E₀ 初值 0）等同没有运动")
     func matchesRecordedFingerprints() {
-        #expect(SceneEngine.version >= "3.5.0", "3.6.0 只加跨时区的相位过渡，这七个场景都没有跨时区")
+        #expect(SceneEngine.version >= "3.5.0", "3.6.0 只加跨时区的相位过渡，这七个场景都没有跨时区；3.7.0 only adds known daytime sleep, none qualifies here")
         for scenario in Self.recorded {
             let now = Self.fingerprint(scenario.inputs)
             #expect(now.hash == scenario.hash, "\(scenario.name)：0x\(String(now.hash, radix: 16))")
