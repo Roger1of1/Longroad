@@ -6,13 +6,12 @@
 
 - GitHub 账号只有一个：`Roger1of1`，仓库 `Roger1of1/Longroad`。
 - 在工作分支上开发（现在是 `claude/gifted-ride-wodtmy`；`tools/mac-close-out.sh` 默认拉它，换分支时设 `LONGROAD_BRANCH`）。
-- Publish to GitHub only with Roger's explicit authorization for the action. Research and local edits do not authorize pushes, PRs, issues, comments, or merges. Historical R-P7-I7 is superseded by this instruction (14 October 2026).
-- Before an explicitly authorized merge into `main`, run all macOS tests (`DV_SLOW_TESTS=1`), app/widget zero-warning builds, and UI tests.
+- Publication, push and merge authorization, and the validation required before a merge into `main`: see [CLAUDE.md](CLAUDE.md) (the single source of working rules).
 - 不 rebase、不 force-push 已推送的分支。
 
 ## 提交
 
-- Write team-facing deliverables and all GitHub-facing material in English, including documentation, added comments, commit messages, PRs, issues, and agent instructions (owner instruction, 14 October 2026). Explain work to Roger in plain Chinese.
+- Language rules (English for team- and GitHub-facing material, plain Chinese explanations for Roger): see [CLAUDE.md](CLAUDE.md).
   - Keep the existing type/scope convention: `feat(<scope>): ...`, `fix(<scope>): ...`, `test(<scope>): ...`, `refactor(<scope>): ...`, `chore(<scope>): ...`, `docs(<scope>): ...`.
   - For an explicitly authorized merge, use `merge: ...` in English.
 - 每完成一步（提交、合入、跑完回放、owner 做出裁定、发现阻断），`docs/progress.md` 的状态与「下一步」与那一步的代码放在**同一个提交**里。

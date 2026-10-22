@@ -2,6 +2,7 @@
 
 ## Current owner instructions (14 October 2026)
 
+- **This file is the single source of the working rules** (Roger, 22 October 2026: keep the rules in one place). CONTRIBUTING.md, docs/progress.md and handoffs point here instead of restating them; if anything disagrees, this file wins. The rules live on the work branch `claude/gifted-ride-wodtmy` until it merges into `main`.
 - Explain work to Roger in plain Chinese, using short sentences and concrete examples.
 - Write team-facing deliverables and all GitHub-facing material in English: documentation, added code comments, commit messages, PR titles/descriptions, issues, comments, and agent instructions. This supersedes older Chinese-writing rules.
 - Publish to GitHub only with Roger's explicit authorization for the action. Research, preparation, and local edits do not authorize pushes, PRs, issues, comments, or merges. Keep drafts local until publication is authorized. Do not infer standing merge permission from historical rulings.

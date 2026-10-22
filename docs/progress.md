@@ -13,7 +13,7 @@
 - **Pending:** production implementation, real-user future-energy evaluation, ordinal personal calibration, wearable residual comparison, and separate scene-axis mappings. The prototype is not a production change.
 - **Owner intent:** comfortable presentation and coherent combinations of body, slope, spirit, and future sky; state/energy forecasting only, excluding disease prediction.
 - **Next:** use the handoff's [prelaunch priorities and acceptance criteria](plans/2026-10-14-state-energy-research-handoff.md#prelaunch-priorities-and-acceptance-criteria): LP1-LP3 first, LP4 next, LP5 integration verification, and LP6 as a bounded calibration trial. Implementation remains pending; use Roger's latest instructions to determine its authorized scope.
-- **Current working rules:** team/GitHub-facing content is English; explanations to Roger are plain Chinese. GitHub publication requires explicit authorization for the action. On 22 October 2026 Roger authorized pushing work branches for the follow-up lanes below; any merge into `main` still needs his explicit approval for that action. Older Chinese-writing instructions and standing merge authorization are superseded.
+- **Working rules:** see [CLAUDE.md](../CLAUDE.md), the single source (language, publication and merge authorization, validation).
 
 ## Parallel follow-up lanes (22 October 2026)
 
@@ -303,7 +303,11 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
      引导与设置不出 WHOOP、给本人一句说明；做之前再与 owner 过一遍）。
    - 年龄 `dataNotes` 标来源的形状（随 UI；详情页的「Data by WHOOP」与数据来源行已按 A7 做了，报告里 `dataNotes` 的形状仍未定）。
    - Apple 开发者会员怎么用（TestFlight、Xcode Cloud、技术支持与 App Review 预约）。
-   - 远端旧分支：`mac/*` 里已合入的 17 条可删；`mac/br/p7-menstrual-on-212`（被取代）与 `mac/wt/main`（Mac 的 SDD 账本快照）先打 tag 再删或留着。
+   - Remote branch cleanup (Roger, 22 October 2026: keep one branch, delete the redundant ones). The 17 merged `mac/*` branches are already gone.
+     Still to delete — the cloud session's git access may not push tags or delete branches, so Roger runs this on his Mac:
+     `claude/ui-design-discussion` and `codex/state-energy-research-2026-10-14` (fully merged into `claude/gifted-ride-wodtmy`);
+     `mac/br/p7-menstrual-on-212` (superseded) and `mac/wt/main` (Mac SDD ledger snapshot) after tagging them `archive/...`;
+     `codex/widget-animation-handoff` only after the widget-animation lane's branch (which merges it) is pushed. Keep `main` and `claude/gifted-ride-wodtmy`.
 5. **Xcode 27 升级**：[release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)（升完全量跑一遍；两段 iOS 27 代码第一次被编译器编到）。
 6. **候选（要新预注册才做）**：急性层「近 2 夜合并 z ≥ 2」（第 26 节：三项略好、检出只多 0.9 点，平局线内未采纳）。
 
