@@ -78,6 +78,10 @@ struct MethodsContentTests {
             #expect(forecast.contains(fact), "精神预报段缺「\(fact)」")
         }
         #expect(!forecast.contains("40 条"), "阶段 4 的 40 条已改为 30 条")
+        // LP2: only the energy answer calibrates; session ratings and the feel answer do not (no "energy, else feel" fallback).
+        #expect(forecast.contains("只用一键打卡里「精力」那一问的回答") && !forecast.contains("没填精力就用感觉"))
+        let forecastEnglish = try #require(MethodsContent.sections.first { $0.topic == .forecastModel }).paragraphs(.en).joined(separator: " ")
+        #expect(forecastEnglish.contains("Only your answers to the energy question") && !forecastEnglish.contains("or, without it, the feeling"))
         #expect(try body(.experimentPower).contains("关掉自评"))
         #expect(try body(.experimentPower).contains("兜底自动收尾"))
         // 阶段 4 Task 10：功效按置信序列（Task 9 的功效表）、56 天门槛、连续两周同号才定案、一年回表、用户覆盖优先。

@@ -13,6 +13,11 @@ import VitalsCore
 ///    会话自评（`forecastLabel`）∪ 感觉打卡（`forecastCheckInLabel`，同一当地日同一时段只留最后记录的一条——R-P7-40 的「后写覆盖前写」，
 ///    `checkInLabels`）；解不开的跳过并记日志。校准与记分卡的 `now` 都取截止——结果只取决于库里的数据与周序号，同一库同一周重跑逐位相同，
 ///    与哪一刻跑无关。截止之后才落的标签（参考时刻在截止之前）留给下一轮。
+///    Labels carry explicit outcomes (SceneEngine 3.7.0, research handoff LP2): payloads written before 3.7.0 get their meaning
+///    recovered (`ForecastLabelRecovery`: session kind → session rating; check-in kind → energy or feeling from the retained
+///    `feelCheckIn` event, otherwise legacy unknown), and the check-in overwrite rule applies per outcome. Calibration and the
+///    scorecard then use only the `.energy` labels (`ForecastCalibrator.trainsEnergyForecast`); session ratings and feel answers
+///    stay in the store, identifiable, but never train the energy forecast.
 /// 2. 记分卡（`ForecastScorecard.evaluate`，每条标签按它当时生效的个人参数重算——参数轨迹来自库里全部 `forecastCalibration` 运行记录）：
 ///    可评分的标签 ≥ 20 条才落一条 `forecastScorecard` 事件；同一截止已经落过就不再落。与校准跑不跑无关。
 /// 3. `ForecastCalibrator.step`：距上次 < 4 周或有效标签 < 30 条 → 不改状态（个人参数与规格初值或上次结果相同）。
@@ -70,26 +75,47 @@ public struct ForecastCalibrationJob: WeeklyJob {
 
     // MARK: - 标签
 
-    /// `[截止 − 26 周, 截止)` 内记录的全部标签：会话自评全留，打卡按 `checkInLabels` 去掉同时段被覆盖的；按（参考时刻、评分）排好。
+    /// `[截止 − 26 周, 截止)` 内记录的全部标签，含义已还原（类型注释第 1 条）：会话自评全留，打卡按 `checkInLabels` 去掉同时段被覆盖的；
+    /// 按（参考时刻、评分、outcome）排好。All outcomes are returned (they stay identifiable); the engine uses only `.energy`.
     static func labels(store: VitalsStore, before cutoff: Date) async throws -> [ForecastLabel] {
         let windowStart = cutoff.addingTimeInterval(-Double(ForecastCalibrator.labelWindowWeeks) * secondsPerWeek)
         let sessions = try await store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind, from: windowStart, to: cutoff)
-            .compactMap { decode($0) }
-        let checkIns = try await store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, from: windowStart, to: cutoff)
+            .compactMap { decode($0).map(ForecastLabelRecovery.sessionLabel) }
+        let checkInEvents = try await store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, from: windowStart, to: cutoff)
             .compactMap { event in decode(event).map { (label: $0, recordedAt: event.recordedAt) } }
+        // Legacy check-in labels (no outcome) are matched with the retained check-ins; read them only when needed.
+        let answers: [ForecastLabelRecovery.CheckInAnswers]
+        if checkInEvents.contains(where: { $0.label.outcome == .legacyUnknown }) {
+            answers = try await checkInAnswers(store: store)
+        } else {
+            answers = []
+        }
+        let checkIns: [(label: ForecastLabel, recordedAt: Date)] = checkInEvents.map { entry in
+            (label: ForecastLabelRecovery.checkInLabel(entry.label, checkIns: answers), recordedAt: entry.recordedAt)
+        }
         return (sessions + checkInLabels(checkIns)).sorted(by: isEarlier)
+    }
+
+    /// The answers of every stored check-in (`feelCheckIn` events; undecodable ones skipped), for recovering legacy check-in labels.
+    static func checkInAnswers(store: VitalsStore) async throws -> [ForecastLabelRecovery.CheckInAnswers] {
+        try await store.events(kind: FeelCheckIn.eventKind).compactMap { event in
+            guard let checkIn = try? CanonicalJSON.decode(FeelCheckIn.self, from: event.detail) else { return nil }
+            return ForecastLabelRecovery.CheckInAnswers(recordedAt: checkIn.recordedAt, feel: checkIn.feel, energy: checkIn.energy)
+        }
     }
 
     /// 打卡标签的同时段覆盖（R-P7-F5，与 R-P7-40 同一口径）：同一当地日（打卡自己的时区 = 标签输入的 `timezoneOffset`）同一时段
     ///（`FeelCheckInRules.slot`：< 12:00 早、< 18:00 午、其余晚）只留记录时刻最晚的一条（再按参考时刻、评分）。改口的那一下替掉手滑的前一下，
     /// 一个时段不因多点几下而多算几条。结果与输入顺序无关。
+    /// Since LP2 the rule applies per outcome: the last energy answer of a slot is kept even when a later check-in in that slot
+    /// skipped the energy question (that check-in only replaces the feeling label).
     static func checkInLabels(_ checkIns: [(label: ForecastLabel, recordedAt: Date)]) -> [ForecastLabel] {
         var latest: [String: (label: ForecastLabel, recordedAt: Date)] = [:]
         for entry in checkIns {
             let offset = entry.label.inputs.timezoneOffset
             let day = LocalDay(date: entry.label.referenceTime, calendar: Calendar.deterministic(offset: offset))
             let slot = FeelCheckInRules.slot(recordedAt: entry.label.referenceTime, timezoneOffset: offset)
-            let key = "\(day.dayNumber).\(slot.rawValue)"
+            let key = "\(day.dayNumber).\(slot.rawValue).\(entry.label.outcome.rawValue)"
             if let existing = latest[key], !isLater(entry, than: existing) { continue }
             latest[key] = entry
         }
@@ -106,7 +132,8 @@ public struct ForecastCalibrationJob: WeeklyJob {
 
     private static func isEarlier(_ lhs: ForecastLabel, _ rhs: ForecastLabel) -> Bool {
         if lhs.referenceTime != rhs.referenceTime { return lhs.referenceTime < rhs.referenceTime }
-        return lhs.rating < rhs.rating
+        if lhs.rating != rhs.rating { return lhs.rating < rhs.rating }
+        return lhs.outcome.rawValue < rhs.outcome.rawValue
     }
 
     // MARK: - 记分卡

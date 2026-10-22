@@ -45,6 +45,12 @@ enum ForecastSection {
 
     // MARK: - 记分卡（阶段 7 Task 26；实机第 32 项、校准清单第 73 条）
 
+    /// Labels by outcome (LP2): only energy answers calibrate and score the forecast; the rest stay identifiable.
+    static func outcomeLine(_ counts: [ForecastLabelOutcome: Int]) -> String {
+        let parts = ForecastLabelOutcome.allCases.map { "\($0.rawValue) \(counts[$0, default: 0])" }
+        return "Labels by outcome (only energy calibrates and is scored): " + parts.joined(separator: ", ") + "."
+    }
+
     /// 6c：最新一张记分卡（命中率与两个基线、Wilson 区间、配对比较）、历次记分卡、当前参数与校准的参数轨迹。只列比例与参数，不列健康数值。
     static func scorecardLines(_ analysis: InspectAnalysis) -> [String] {
         let dataset = analysis.dataset
@@ -55,6 +61,8 @@ enum ForecastSection {
             "标签事件：会话自评 \(dataset.forecastSessionLabelCount) 条、感觉打卡 \(dataset.forecastCheckInLabelCount) 条"
                 + "（打卡同一时段只算最后一条；校准 ≥ \(SceneConstants.Forecast.Calibration.minimumLabels) 条启用、"
                 + "记分卡 ≥ \(SceneConstants.Forecast.Scorecard.minimumLabels) 条才出）。",
+            "",
+            outcomeLine(dataset.forecastLabelOutcomeCounts),
             "",
         ]
         guard let latest = dataset.forecastScorecards.last else {

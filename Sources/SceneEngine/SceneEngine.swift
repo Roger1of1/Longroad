@@ -18,8 +18,12 @@ import Foundation
 /// 3.6.0（2026-10-08，规格 10.3 的 TRAVEL 相位过渡，审计查到阶段 5 漏做）：`ForecastInputs.travel`（`CircadianTravel`）——跨时区后
 /// φ₂₄ 先停在出发地的身体钟、按 TRAVEL 标签的持续天数线性挪到新时区的习惯起床 − 2 h；习惯起床 / 入睡改按各夜自己的当地钟点取中位
 ///（AppCore）。没有跨时区（`travel` 为 nil）时 R 与时刻表与 3.5.0 逐位相同。
+/// 3.7.0 (22 October 2026, research handoff LP2): forecast labels carry an explicit `ForecastLabel.outcome` (energy, feeling,
+/// session rating, legacy unknown), and `ForecastCalibrator.step` and `ForecastScorecard.evaluate` use only `.energy` labels, so the
+/// energy forecast no longer learns from or is scored against session ratings or the feel answer. On label sets that contain only
+/// energy labels both results are bit-for-bit identical to 3.6.0; the forecast itself (R and the weather timeline) is unchanged.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.6.0"
+    public static let version = "3.7.0"
 }

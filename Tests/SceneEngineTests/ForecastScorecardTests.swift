@@ -16,7 +16,7 @@ struct ForecastScorecardTests {
             wakeTime: base.wakeTime.addingTimeInterval(shift), habitualWakeSecondsOfDay: base.habitualWakeSecondsOfDay,
             lastWorkoutEnd: nil, timezoneOffset: base.timezoneOffset, usesSteadyStateStart: false
         )
-        return ForecastLabel(referenceTime: GoldenDay.at(day: day, hour: hour), rating: rating, inputs: inputs)
+        return ForecastLabel(outcome: .energy, referenceTime: GoldenDay.at(day: day, hour: hour), rating: rating, inputs: inputs)
     }
 
     static let now = GoldenDay.at(day: 60, hour: 0)
@@ -86,7 +86,7 @@ struct ForecastScorecardTests {
         let padded = Array(twentyOne.prefix(20)) + [
             outside,
             Self.label(day: 3, hour: 6, rating: 5),
-            ForecastLabel(referenceTime: Self.now, rating: 5, inputs: twentyOne[0].inputs),
+            ForecastLabel(outcome: .energy, referenceTime: Self.now, rating: 5, inputs: twentyOne[0].inputs),
             Self.label(day: 4, hour: 10, rating: 0),
         ]
         #expect(ForecastScorecard.evaluate(labels: padded, runs: [], now: Self.now) == nil)

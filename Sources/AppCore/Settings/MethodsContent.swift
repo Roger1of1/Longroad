@@ -304,12 +304,12 @@ public enum MethodsContent {
                 zhHans: "你个人的输入只有昨夜的睡眠与运动时段，所以它是「人群模型经你的睡眠调制」，不是测量。它是预报，不是你此刻的状态；说错的时候也会说得很笃定。"
             ),
             LocalizedCopy(
-                en: "Two kinds of ratings calibrate it: the rating at the end of a reading focus session you end yourself, and the energy (or, without it, the feeling) in a one-tap check-in, where only the last check-in in each part of the day counts. Once 30 have accumulated, every 4 weeks the threshold, the afternoon component, the everyday-exercise term, and the sleep-debt weight each move at most one step on a small grid, choosing the combination where ratings are most clearly lower when it's \"raining\"; the time constants can't be identified, so they aren't tuned. The result is your own personal parameters.",
-                zhHans: "校准用两种评分：你自己点结束的读书专注的自评，和一键打卡里的精力（没填精力就用感觉），同一时段只算最后一次打卡。攒够 30 条后，每 4 周把阈值、午后分量、日常运动项与睡眠欠账的分量各在一个小网格上最多挪一格，挑「下雨时评分偏低」最明显的那一组；时间常数识别不出来，不调。调出来的是你个人的参数。"
+                en: "Only your answers to the energy question in a one-tap check-in calibrate it, and only the last energy answer in each part of the day counts. Focus session ratings and your answer to how you feel are kept separately and don't calibrate it, because they answer different questions. Once 30 have accumulated, every 4 weeks the threshold, the afternoon component, the everyday-exercise term, and the sleep-debt weight each move at most one step on a small grid, choosing the combination where ratings are most clearly lower when it's \"raining\"; the time constants can't be identified, so they aren't tuned. The result is your own personal parameters.",
+                zhHans: "校准只用一键打卡里「精力」那一问的回答，同一时段只算最后一次的精力。专注的自评和「现在感觉怎样」的回答另外记着，不拿来校准，因为它们问的是别的事。攒够 30 条后，每 4 周把阈值、午后分量、日常运动项与睡眠欠账的分量各在一个小网格上最多挪一格，挑「下雨时评分偏低」最明显的那一组；时间常数识别不出来，不调。调出来的是你个人的参数。"
             ),
             LocalizedCopy(
-                en: "Once 20 ratings have accumulated, the app also keeps score: how often the weather matched your rating (low, middle, or high), next to two simple rules, always saying cloudy and repeating your previous rating, with each rating checked against the settings in use at the time. If the forecast isn't beating them, this page says so.",
-                zhHans: "攒够 20 条评分后还会记分：天气与评分（低、中、高三档）对上的比例，与两个简单规则——一直报多云、照抄上一条评分——并排，每条评分都按当时在用的参数去对。预报赢不了它们，这一页会照直说。"
+                en: "Once 20 energy answers have accumulated, the app also keeps score: how often the weather matched your energy rating (low, middle, or high), next to two simple rules, always saying cloudy and repeating your previous rating, with each rating checked against the settings in use at the time. If the forecast isn't beating them, this page says so.",
+                zhHans: "攒够 20 条评分后还会记分：天气与精力评分（低、中、高三档）对上的比例，与两个简单规则——一直报多云、照抄上一条评分——并排，每条评分都按当时在用的参数去对。预报赢不了它们，这一页会照直说。"
             ),
         ]),
         MethodsSection(topic: .activityRecognitionLag, title: LocalizedCopy(en: "Posture lags behind", zhHans: "姿态有延迟"), paragraphs: [

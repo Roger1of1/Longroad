@@ -133,10 +133,10 @@ struct ForecastWeatherOrdinalTests {
         let r = TwoProcessModel.resistance(at: reference, inputs: inputs, s0: s0, parameters: p)
         #expect(r >= p.theta - p.hysteresis && r < p.theta + p.hysteresis, "前提：16:30 的 R 在滞回带里（\(r)）")
         #expect(WeatherForecaster.weather(at: reference, previous: nil, inputs: inputs, s0: s0, parameters: p) == .cloudy)
-        let label = ForecastLabel(referenceTime: reference, rating: 3, inputs: inputs)
+        let label = ForecastLabel(outcome: .energy, referenceTime: reference, rating: 3, inputs: inputs)
         #expect(ForecastCalibrator.weatherOrdinal(label: label, parameters: p) == Weather.rain.rank)
         // 参考时刻落在栅格之间：取之前最后一个栅格点的档。
-        let between = ForecastLabel(referenceTime: reference.addingTimeInterval(130), rating: 3, inputs: inputs)
+        let between = ForecastLabel(outcome: .energy, referenceTime: reference.addingTimeInterval(130), rating: 3, inputs: inputs)
         #expect(ForecastCalibrator.weatherOrdinal(label: between, parameters: p) == Weather.rain.rank)
 
         // 初值下与黄金算例的时刻表一致：10:00 晴、12:00 多云、20:00 雨。
@@ -144,12 +144,12 @@ struct ForecastWeatherOrdinalTests {
         for hour in [7.0, 10, 12, 14.5, 16.5, 20, 22] {
             let at = GoldenDay.at(day: 0, hour: hour)
             let expected = try #require(GoldenDay.weather(in: golden, at: at)).rank
-            #expect(ForecastCalibrator.weatherOrdinal(label: ForecastLabel(referenceTime: at, rating: 3, inputs: inputs), parameters: .initial) == expected)
+            #expect(ForecastCalibrator.weatherOrdinal(label: ForecastLabel(outcome: .energy, referenceTime: at, rating: 3, inputs: inputs), parameters: .initial) == expected)
         }
-        #expect(ForecastCalibrator.weatherOrdinal(label: ForecastLabel(referenceTime: GoldenDay.at(day: 0, hour: 10), rating: 3, inputs: inputs), parameters: .initial) == Weather.clear.rank)
+        #expect(ForecastCalibrator.weatherOrdinal(label: ForecastLabel(outcome: .energy, referenceTime: GoldenDay.at(day: 0, hour: 10), rating: 3, inputs: inputs), parameters: .initial) == Weather.clear.rank)
 
         // 参考时刻早于起床：预报没有定义。
-        let early = ForecastLabel(referenceTime: GoldenDay.at(day: 0, hour: 6.5), rating: 3, inputs: inputs)
+        let early = ForecastLabel(outcome: .energy, referenceTime: GoldenDay.at(day: 0, hour: 6.5), rating: 3, inputs: inputs)
         #expect(ForecastCalibrator.weatherOrdinal(label: early, parameters: .initial) == nil)
     }
 }
@@ -184,9 +184,9 @@ struct ForecastCalibrationStepTests {
             episodes: [], wakeTime: windowStart.addingTimeInterval(-6 * 3_600), habitualWakeSecondsOfDay: 7 * 3_600,
             lastWorkoutEnd: nil, timezoneOffset: GoldenDay.offset, usesSteadyStateStart: true
         )
-        let outside = ForecastLabel(referenceTime: windowStart.addingTimeInterval(-1), rating: 2, inputs: oldInputs)
-        let beforeWake = ForecastLabel(referenceTime: all[0].inputs.wakeTime.addingTimeInterval(-60), rating: 5, inputs: all[0].inputs)
-        let future = ForecastLabel(referenceTime: Self.now, rating: 5, inputs: all[0].inputs)
+        let outside = ForecastLabel(outcome: .energy, referenceTime: windowStart.addingTimeInterval(-1), rating: 2, inputs: oldInputs)
+        let beforeWake = ForecastLabel(outcome: .energy, referenceTime: all[0].inputs.wakeTime.addingTimeInterval(-60), rating: 5, inputs: all[0].inputs)
+        let future = ForecastLabel(outcome: .energy, referenceTime: Self.now, rating: 5, inputs: all[0].inputs)
         let padded = ForecastCalibrator.step(state: state, labels: Array(all.prefix(29)) + [outside, beforeWake, future], now: Self.now)
         #expect(padded.run == nil)
         #expect(padded.state == state)
@@ -287,8 +287,8 @@ struct ForecastCalibrationStepTests {
         // 27 个候选的天气档逐条相同，ρ 全等（= 1），保持当前。
         let rested = GoldenDay.inputs()
         let deprived = GoldenDay.inputs(lastNightHours: 3)
-        let labels = (0..<20).map { _ in ForecastLabel(referenceTime: GoldenDay.at(day: 0, hour: 10), rating: 5, inputs: rested) }
-            + (0..<20).map { _ in ForecastLabel(referenceTime: GoldenDay.at(day: 0, hour: 22.5), rating: 1, inputs: deprived) }
+        let labels = (0..<20).map { _ in ForecastLabel(outcome: .energy, referenceTime: GoldenDay.at(day: 0, hour: 10), rating: 5, inputs: rested) }
+            + (0..<20).map { _ in ForecastLabel(outcome: .energy, referenceTime: GoldenDay.at(day: 0, hour: 22.5), rating: 1, inputs: deprived) }
         let ordinalSets = Set(ForecastCalibrator.neighbors(of: .initial).map { candidate in
             labels.map { ForecastCalibrator.weatherOrdinal(label: $0, parameters: candidate.parameters) }
         })
@@ -302,7 +302,7 @@ struct ForecastCalibrationStepTests {
         #expect(result.state.lastRunAt == Self.now, "跑过就记时刻，即使没动")
 
         // 自评全相同：ρ 处处不可算，保持当前。
-        let flat = labels.map { ForecastLabel(referenceTime: $0.referenceTime, rating: 3, inputs: $0.inputs) }
+        let flat = labels.map { ForecastLabel(outcome: .energy, referenceTime: $0.referenceTime, rating: 3, inputs: $0.inputs) }
         let flatResult = ForecastCalibrator.step(state: .initial, labels: flat, now: Self.now)
         let flatRun = try #require(flatResult.run)
         #expect(flatRun.to == flatRun.from && flatRun.rhoFrom == nil && flatRun.rhoTo == nil)
@@ -518,8 +518,8 @@ struct ForecastCalibrationCodableTests {
     func roundTrips() throws {
         let withWorkout = GoldenDay.inputs(workoutEnd: GoldenDay.at(day: 0, hour: 9), workoutIntensity: .longOrHard)
         for label in [
-            ForecastLabel(referenceTime: GoldenDay.at(day: 0, hour: 10.5), rating: 4, inputs: GoldenDay.inputs()),
-            ForecastLabel(referenceTime: GoldenDay.at(day: 0, hour: 10.5), rating: 2, inputs: withWorkout),
+            ForecastLabel(outcome: .energy, referenceTime: GoldenDay.at(day: 0, hour: 10.5), rating: 4, inputs: GoldenDay.inputs()),
+            ForecastLabel(outcome: .energy, referenceTime: GoldenDay.at(day: 0, hour: 10.5), rating: 2, inputs: withWorkout),
         ] {
             #expect(try CanonicalJSON.decode(ForecastLabel.self, from: CanonicalJSON.encode(label)) == label)
         }

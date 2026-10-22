@@ -185,8 +185,18 @@ public enum InspectStoreLoader {
         // 阶段 7 T28：每周实验分析（事件种类与 `AppCoreConstants.ExperimentData.analysisEventKind` 相同；InspectCore 不依赖 AppCore）。
         let experimentAnalyses = try await store.events(kind: InspectStoreLoader.experimentAnalysisEventKind)
             .compactMap { try? ExperimentCodec.decode(ExperimentAnalysis.self, from: $0.detail) }
-        let sessionLabels = try await store.events(kind: ForecastLabel.sessionEventKind).count
-        let checkInLabels = try await store.events(kind: ForecastLabel.checkInEventKind).count
+        let sessionLabelEvents = try await store.events(kind: ForecastLabel.sessionEventKind)
+        let checkInLabelEvents = try await store.events(kind: ForecastLabel.checkInEventKind)
+        let sessionLabels = sessionLabelEvents.count
+        let checkInLabels = checkInLabelEvents.count
+        // LP2: labels by outcome, legacy meaning recovered from the retained check-ins as in `ForecastCalibrationJob`.
+        let checkInAnswers = try await store.events(kind: FeelCheckIn.eventKind).compactMap { event -> ForecastLabelRecovery.CheckInAnswers? in
+            guard let checkIn = try? CanonicalJSON.decode(FeelCheckIn.self, from: event.detail) else { return nil }
+            return ForecastLabelRecovery.CheckInAnswers(recordedAt: checkIn.recordedAt, feel: checkIn.feel, energy: checkIn.energy)
+        }
+        let labelOutcomeCounts = Self.forecastLabelOutcomeCounts(
+            sessionPayloads: sessionLabelEvents.map(\.detail), checkInPayloads: checkInLabelEvents.map(\.detail), checkIns: checkInAnswers
+        )
 
         return InspectDataset(
             cycles: FeatureRowBuilder.sortedByStart(cycles),
@@ -210,6 +220,7 @@ public enum InspectStoreLoader {
             forecastCalibrationRuns: runs,
             forecastSessionLabelCount: sessionLabels,
             forecastCheckInLabelCount: checkInLabels,
+            forecastLabelOutcomeCounts: labelOutcomeCounts,
             weeklyDigests: digests.keys.sorted().compactMap { digests[$0] },
             associationRuns: associationRuns.keys.sorted().compactMap { associationRuns[$0] },
             feelAgreementReports: feelAgreements.keys.sorted().compactMap { feelAgreements[$0] },
@@ -233,5 +244,25 @@ public enum InspectStoreLoader {
             return nested
         }
         throw LoadError.missingStoreFile(directory.path)
+    }
+}
+
+extension InspectStoreLoader {
+    /// Forecast labels by outcome (research handoff LP2): every decodable label payload once, pre-3.7.0 payloads recovered with
+    /// `ForecastLabelRecovery` (session kind → session rating; check-in kind → energy / feeling from the retained check-ins, else
+    /// legacy unknown). Undecodable payloads are skipped.
+    static func forecastLabelOutcomeCounts(
+        sessionPayloads: [Data], checkInPayloads: [Data], checkIns: [ForecastLabelRecovery.CheckInAnswers]
+    ) -> [ForecastLabelOutcome: Int] {
+        var counts: [ForecastLabelOutcome: Int] = [:]
+        for payload in sessionPayloads {
+            guard let label = try? CanonicalJSON.decode(ForecastLabel.self, from: payload) else { continue }
+            counts[ForecastLabelRecovery.sessionLabel(label).outcome, default: 0] += 1
+        }
+        for payload in checkInPayloads {
+            guard let label = try? CanonicalJSON.decode(ForecastLabel.self, from: payload) else { continue }
+            counts[ForecastLabelRecovery.checkInLabel(label, checkIns: checkIns).outcome, default: 0] += 1
+        }
+        return counts
     }
 }

@@ -51,6 +51,9 @@ public struct InspectDataset: Sendable {
     /// 精神预报标签的条数：会话自评（`forecastLabel`）与感觉打卡（`forecastCheckInLabel`）。
     public let forecastSessionLabelCount: Int
     public let forecastCheckInLabelCount: Int
+    /// Forecast labels by outcome (research handoff LP2), every stored label once (before the per-slot overwrite), with the meaning
+    /// of pre-3.7.0 payloads recovered the same way as the weekly job (`ForecastLabelRecovery`). Only `.energy` calibrates.
+    public let forecastLabelOutcomeCounts: [ForecastLabelOutcome: Int]
     /// 阶段 7 Task 24：每一周此刻有效的周报 v2（`weeklyDigest` 事件里同一周的最后一条），按周序号升序。
     public let weeklyDigests: [WeeklyDigest]
     /// 阶段 7 Task 25：每一周此刻有效的一次行为关联（`behaviorAssociations` 事件里同一周的最后一条），按周序号升序。
@@ -79,6 +82,7 @@ public struct InspectDataset: Sendable {
         dailyReports: [DailyReport] = [], dailyReportEventCounts: [String: Int] = [:], reportShownCycles: Int = 0,
         forecastScorecards: [ForecastScorecard] = [], forecastCalibrationRuns: [ForecastCalibrationRun] = [],
         forecastSessionLabelCount: Int = 0, forecastCheckInLabelCount: Int = 0,
+        forecastLabelOutcomeCounts: [ForecastLabelOutcome: Int] = [:],
         weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = [],
         feelAgreementReports: [FeelAgreementReport] = [],
         userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = [], experimentAnalyses: [ExperimentAnalysis] = [],
@@ -91,6 +95,7 @@ public struct InspectDataset: Sendable {
         self.forecastCalibrationRuns = forecastCalibrationRuns
         self.forecastSessionLabelCount = forecastSessionLabelCount
         self.forecastCheckInLabelCount = forecastCheckInLabelCount
+        self.forecastLabelOutcomeCounts = forecastLabelOutcomeCounts
         self.dailyReports = dailyReports
         self.weeklyDigests = weeklyDigests
         self.associationRuns = associationRuns

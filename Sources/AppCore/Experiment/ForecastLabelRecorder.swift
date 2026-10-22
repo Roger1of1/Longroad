@@ -15,6 +15,11 @@ import VitalsCore
 /// - 预报输入取自评这一刻场景的（`SceneService.currentForecastInputs()`）；没有（无主睡眠且无心率）不落。
 ///
 /// 事件挂在最新结算的周期上（库里没有为 ""），记录时刻 = 自评时刻。只在首击落定时调（调用方保证），写失败只记日志——标签不挡自评本身。
+///
+/// Outcomes (SceneEngine 3.7.0, research handoff LP2): session and reading-stretch self-ratings are written as `.sessionRating`
+/// labels (session satisfaction, the personal-experiment outcome — kept, but not used as future energy); a check-in writes one
+/// `.energy` label when the energy question was answered and one `.feeling` label for the feel answer
+/// (`ForecastLabel.checkInLabels`). There is no `energy ?? feel` fallback: only declared energy answers calibrate the forecast.
 public struct ForecastLabelRecorder: Sendable {
     private let store: VitalsStore
     private let inputs: @Sendable () async -> ForecastInputs?
@@ -32,26 +37,34 @@ public struct ForecastLabelRecorder: Sendable {
         return state.end
     }
 
-    /// 落一条标签。
+    /// A session or reading-stretch self-rating: one `.sessionRating` label in `labelEventKind`.
     public func record(rating: SelfRating, referenceTime: Date, at: Date) async {
-        await record(rating: rating.rawValue, kind: AppCoreConstants.ForecastCalibration.labelEventKind, referenceTime: referenceTime, at: at)
+        await record(kind: AppCoreConstants.ForecastCalibration.labelEventKind, at: at) { inputs in
+            [ForecastLabel.sessionRating(rating.rawValue, referenceTime: referenceTime, inputs: inputs)]
+        }
     }
 
-    /// 感觉打卡的标签（阶段 7 Task 22）：`value` = 精力，没有精力用感觉（1–5）；落在 `checkInLabelEventKind`。阶段 7 Task 26 起校准与记分卡
-    /// 把它与会话自评一起读（同时段只留最后一条，`ForecastCalibrationJob.checkInLabels`）。
-    public func record(checkInValue value: Int, referenceTime: Date, at: Date) async {
-        await record(rating: value, kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, referenceTime: referenceTime, at: at)
+    /// A feel check-in (phase 7 Task 22; LP2): one `.energy` label when `energy` was answered and one `.feeling` label for `feel`,
+    /// both in `checkInLabelEventKind` with the same reference time and record time. The weekly job keeps the last label of each
+    /// outcome per local day and part of the day (`ForecastCalibrationJob.checkInLabels`).
+    public func record(checkInFeel feel: Int, energy: Int?, referenceTime: Date, at: Date) async {
+        await record(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, at: at) { inputs in
+            ForecastLabel.checkInLabels(feel: feel, energy: energy, referenceTime: referenceTime, inputs: inputs)
+        }
     }
 
-    private func record(rating: Int, kind: String, referenceTime: Date, at: Date) async {
+    private func record(kind: String, at: Date, labels: (ForecastInputs) -> [ForecastLabel]) async {
         guard let inputs = await inputs() else {
             Self.logger.notice("没有预报输入（无主睡眠且无心率），这次自评不作精神预报标签")
             return
         }
-        let label = ForecastLabel(referenceTime: referenceTime, rating: rating, inputs: inputs)
         do {
             let cycleID = try await store.latestSettlement()?.cycleID ?? ""
-            try await store.appendEvent(cycleID: cycleID, kind: kind, detail: try CanonicalJSON.encode(label), at: at)
+            var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
+            for label in labels(inputs) {
+                entries.append((cycleID: cycleID, kind: kind, detail: try CanonicalJSON.encode(label), at: at))
+            }
+            try await store.appendEvents(entries)
         } catch {
             Self.logger.error("\(kind, privacy: .public) 事件写入失败：\(String(describing: error), privacy: .public)")
         }

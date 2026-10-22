@@ -1,5 +1,6 @@
 import Foundation
 import Ingestion
+import Insights
 import SceneEngine
 import Storage
 import Testing
@@ -7,6 +8,7 @@ import VitalsCore
 @testable import AppCore
 
 /// 精神预报校准与记分卡的周任务（阶段 4 计划 Task 11；阶段 7 Task 26）：读最近 26 周的 `forecastLabel` ∪ `forecastCheckInLabel` →
+/// (LP2: only `.energy` labels count; most fixtures below declare `.energy`, the LP2 tests use real session / feeling outcomes) →
 /// 记分卡（≥ 20 条落 `forecastScorecard`）→ `ForecastCalibrator.step`（≥ 30 条）→ 落 `forecastCalibration` 事件 → 存个人参数
 ///（`"forecast.calibration"`）。真实内存库。
 @Suite("精神预报校准周任务：四周一次、≥ 30 条、每次最多一格、标签含打卡、记分卡（规格 10.3）", .serialized)
@@ -32,7 +34,7 @@ struct ForecastCalibrationJobTests {
     static func labels(days: Range<Int>) -> [ForecastLabel] {
         days.flatMap { day in
             [(10.0, 5), (12, 4), (14.5, 2), (20, 2)].map { hour, rating in
-                ForecastLabel(referenceTime: Fixture.at(day: day, hour: hour), rating: rating, inputs: inputs(day: day))
+                ForecastLabel(outcome: .energy, referenceTime: Fixture.at(day: day, hour: hour), rating: rating, inputs: inputs(day: day))
             }
         }
     }
@@ -77,7 +79,7 @@ struct ForecastCalibrationJobTests {
         let harness = try await Harness(labels: labels)
         #expect(ExperimentAnalysisJob.weekStart(Self.week, calendar: Fixture.calendar) == Self.cutoff)
         // 截止之后才记录的标签（参考时刻在截止前一刻、自评在截止之后）与解不开的事件：都不进这一轮。
-        let late = ForecastLabel(referenceTime: Self.cutoff.addingTimeInterval(-30), rating: 1, inputs: Self.inputs(day: 14))
+        let late = ForecastLabel(outcome: .energy, referenceTime: Self.cutoff.addingTimeInterval(-30), rating: 1, inputs: Self.inputs(day: 14))
         try await harness.store.appendEvent(
             cycleID: "", kind: AppCoreConstants.ForecastCalibration.labelEventKind,
             detail: try CanonicalJSON.encode(late), at: Self.cutoff.addingTimeInterval(30)
@@ -136,38 +138,120 @@ struct ForecastCalibrationJobTests {
         #expect(try await harness.scorecards().count == 1)
     }
 
-    @Test("标签含打卡：会话自评 20 条 + 打卡 12 条（同一时段后写覆盖前写）= 32 条，校准照跑；只有自评时不跑")
-    func labelsIncludeCheckIns() async throws {
-        let sessions = Array(Self.labels(days: 0..<5))   // 20 条
-        // 打卡：day 5–10 每天早（09:00）、晚（21:00）各一条 = 12 条；另在 day 5 早上 09:40 改口一次、day 6 晚上 21:30 改口一次。
-        var checkIns: [ForecastLabel] = []
-        for day in 5..<11 {
-            checkIns.append(ForecastLabel(referenceTime: Fixture.at(day: day, hour: 9), rating: 4, inputs: Self.inputs(day: day)))
-            checkIns.append(ForecastLabel(referenceTime: Fixture.at(day: day, hour: 21), rating: 2, inputs: Self.inputs(day: day)))
+    @Test("LP2: only energy answers train; session ratings and feel answers are kept, identifiable, per-outcome overwrite in a slot")
+    func onlyEnergyLabelsTrain() async throws {
+        // 20 session ratings (days 0–4): kept as `.sessionRating`, never energy.
+        let sessions = Self.labels(days: 0..<5).map { $0.with(outcome: .sessionRating) }
+        // Check-ins on days 0–14 at 09:00 (energy 4, feel 1) and 21:00 (energy 2, feel 5): 30 energy + 30 feeling labels.
+        var energy: [ForecastLabel] = []
+        var feeling: [ForecastLabel] = []
+        for day in 0..<15 {
+            for (hour, energyValue, feelValue) in [(9.0, 4, 1), (21.0, 2, 5)] {
+                let labels = ForecastLabel.checkInLabels(
+                    feel: feelValue, energy: energyValue, referenceTime: Fixture.at(day: day, hour: hour), inputs: Self.inputs(day: day)
+                )
+                energy.append(labels[0])
+                feeling.append(labels[1])
+            }
         }
-        let morningFix = ForecastLabel(referenceTime: Fixture.at(day: 5, hour: 9 + 40.0 / 60), rating: 5, inputs: Self.inputs(day: 5))
-        let eveningFix = ForecastLabel(referenceTime: Fixture.at(day: 6, hour: 21.5), rating: 1, inputs: Self.inputs(day: 6))
-        let harness = try await Harness(labels: sessions, checkIns: checkIns + [morningFix, eveningFix])
+        // Corrections in the same slot: day 5 morning 09:40 with both answers replaces both labels of that slot; day 7 morning
+        // 10:00 without energy replaces only the feeling label (the 09:00 energy answer stays the last energy answer).
+        let morningFix = ForecastLabel.checkInLabels(feel: 2, energy: 5, referenceTime: Fixture.at(day: 5, hour: 9 + 40.0 / 60), inputs: Self.inputs(day: 5))
+        let feelOnly = ForecastLabel.checkInLabels(feel: 3, energy: nil, referenceTime: Fixture.at(day: 7, hour: 10), inputs: Self.inputs(day: 7))
+        #expect(morningFix.map(\.outcome) == [.energy, .feeling] && feelOnly.map(\.outcome) == [.feeling])
+        let checkIns = energy + feeling + morningFix + feelOnly
+        let harness = try await Harness(labels: sessions, checkIns: checkIns)
 
-        let effective = ForecastCalibrationJob.checkInLabels((checkIns + [morningFix, eveningFix]).map { ($0, $0.referenceTime) })
-        #expect(effective.count == 12)
-        #expect(effective.contains(morningFix) && effective.contains(eveningFix))
-        #expect(!effective.contains(checkIns[0]) && !effective.contains(checkIns[3]), "被改口替掉的两条不算")
-        // 与输入顺序无关。
-        #expect(ForecastCalibrationJob.checkInLabels((checkIns + [morningFix, eveningFix]).reversed().map { ($0, $0.referenceTime) }) == effective)
+        let effective = ForecastCalibrationJob.checkInLabels(checkIns.map { ($0, $0.referenceTime) })
+        #expect(effective.count == 60)
+        let effectiveEnergy = effective.filter { $0.outcome == .energy }
+        #expect(effectiveEnergy.count == 30 && effectiveEnergy.contains(morningFix[0]) && !effectiveEnergy.contains(energy[10]))
+        #expect(effectiveEnergy.contains(energy[14]), "day 7 09:00 energy kept: the later feel-only check-in has no energy answer")
+        #expect(effective.contains(feelOnly[0]) && !effective.contains(feeling[14]))
+        #expect(ForecastCalibrationJob.checkInLabels(checkIns.reversed().map { ($0, $0.referenceTime) }) == effective, "与输入顺序无关")
 
         let loaded = try await ForecastCalibrationJob.labels(store: harness.store, before: Self.cutoff)
-        #expect(loaded.count == 32)
+        #expect(loaded.count == 80)
+        #expect(loaded.filter { $0.outcome == .sessionRating }.count == 20)
+        #expect(loaded.filter { $0.outcome == .feeling }.count == 30)
+        #expect(loaded.filter { $0.outcome == .energy }.count == 30)
         try await harness.job.run(weekIndex: Self.week)
         let runs = try await harness.runs()
         try #require(runs.count == 1)
-        #expect(runs[0].run.labels == 32)
-        #expect(runs[0].run == ForecastCalibrator.step(state: .initial, labels: sessions + effective, now: Self.cutoff).run)
+        #expect(runs[0].run.labels == 30, "only the 30 energy answers count")
+        #expect(runs[0].run == ForecastCalibrator.step(state: .initial, labels: effectiveEnergy, now: Self.cutoff).run)
 
-        // 同一批会话自评、没有打卡：20 条，不跑。
-        let sessionsOnly = try await Harness(labels: sessions)
-        try await sessionsOnly.job.run(weekIndex: Self.week)
-        #expect(try await sessionsOnly.runs().isEmpty)
+        // Session ratings and feel answers alone (20 + 30 effective labels, none of them energy): calibration and the scorecard do not run.
+        let withoutEnergy = try await Harness(labels: sessions, checkIns: feeling + feelOnly)
+        try await withoutEnergy.job.run(weekIndex: Self.week)
+        #expect(try await withoutEnergy.runs().isEmpty)
+        #expect(try await withoutEnergy.scorecards().isEmpty)
+        #expect(ForecastCalibrationState.load(from: withoutEnergy.defaults) == .initial)
+    }
+
+    @Test("LP2: session-only ratings never calibrate or score the energy forecast, however many there are")
+    func sessionOnlyRatingsDoNotTrain() async throws {
+        let sessions = Self.labels(days: 0..<15).map { $0.with(outcome: .sessionRating) }
+        let harness = try await Harness(labels: sessions)
+        #expect(try await ForecastCalibrationJob.labels(store: harness.store, before: Self.cutoff).count == sessions.count)
+        try await harness.job.run(weekIndex: Self.week)
+        #expect(try await harness.runs().isEmpty)
+        #expect(try await harness.scorecards().isEmpty)
+        #expect(harness.defaults.data(forKey: AppCoreConstants.ForecastCalibration.defaultsKey) == nil)
+    }
+
+    /// A label payload as 3.6.0 wrote it: the same JSON without the `outcome` key.
+    static func legacyPayload(_ label: ForecastLabel) throws -> Data {
+        let text = String(decoding: try CanonicalJSON.encode(label), as: UTF8.self)
+        let legacy = text.replacingOccurrences(of: #""outcome":"\#(label.outcome.rawValue)","#, with: "")
+        #expect(!legacy.contains("outcome"))
+        return Data(legacy.utf8)
+    }
+
+    @Test("LP2: old event payloads decode; their meaning is recovered from the retained check-ins or marked unknown, never energy")
+    func recoversLegacyPayloads() async throws {
+        let harness = try await Harness(labels: [])
+        func rating(_ value: Int, day: Int, hour: Double) -> ForecastLabel {
+            ForecastLabel(outcome: .legacyUnknown, referenceTime: Fixture.at(day: day, hour: hour), rating: value, inputs: Self.inputs(day: day))
+        }
+        // Old check-in labels (value = energy ?? feel) with the check-ins the app kept at the same instant.
+        let withEnergy = rating(4, day: 1, hour: 9)        // check-in feel 2, energy 4 → energy
+        let feelOnly = rating(3, day: 2, hour: 9)          // check-in feel 3, no energy → feeling
+        let orphan = rating(5, day: 3, hour: 9)            // no check-in kept → unknown
+        let mismatch = rating(2, day: 4, hour: 9)          // check-in feel 2, energy 4: the old rule would have stored 4 → unknown
+        let session = rating(5, day: 1, hour: 10)          // old session rating → session rating
+        let answers: [(Date, Int, Int?)] = [
+            (withEnergy.referenceTime, 2, 4), (feelOnly.referenceTime, 3, nil), (mismatch.referenceTime, 2, 4),
+        ]
+        for (at, feel, energyValue) in answers {
+            let checkIn = FeelCheckIn(
+                id: "feel.\(Int(at.timeIntervalSince1970))", recordedAt: at, timezoneOffset: Fixture.offset,
+                slot: .morning, feel: feel, energy: energyValue, entry: .app
+            )
+            try await harness.store.appendEvent(cycleID: "", kind: FeelCheckIn.eventKind, detail: try CanonicalJSON.encode(checkIn), at: at)
+        }
+        for label in [withEnergy, feelOnly, orphan, mismatch] {
+            try await harness.store.appendEvent(
+                cycleID: "", kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind,
+                detail: try Self.legacyPayload(label.with(outcome: .energy)), at: label.referenceTime
+            )
+        }
+        try await harness.store.appendEvent(
+            cycleID: "", kind: AppCoreConstants.ForecastCalibration.labelEventKind,
+            detail: try Self.legacyPayload(session.with(outcome: .sessionRating)), at: session.referenceTime.addingTimeInterval(60)
+        )
+
+        let loaded = try await ForecastCalibrationJob.labels(store: harness.store, before: Self.cutoff)
+        let outcomes = Dictionary(uniqueKeysWithValues: loaded.map { ("\($0.referenceTime.timeIntervalSince1970)", $0.outcome) })
+        func outcome(_ label: ForecastLabel) -> ForecastLabelOutcome? { outcomes["\(label.referenceTime.timeIntervalSince1970)"] }
+        #expect(loaded.count == 5)
+        #expect(outcome(withEnergy) == .energy)
+        #expect(outcome(feelOnly) == .feeling)
+        #expect(outcome(orphan) == .legacyUnknown)
+        #expect(outcome(mismatch) == .legacyUnknown)
+        #expect(outcome(session) == .sessionRating)
+        #expect(loaded.map(\.rating).sorted() == [2, 3, 4, 5, 5], "values are kept as stored")
+        #expect(loaded.filter(ForecastCalibrator.trainsEnergyForecast) == [withEnergy.with(outcome: .energy)])
     }
 
     @Test("forecastScorecard 事件：≥ 20 条可评分才落，与纯函数逐位相同；同一截止只落一次；四周后按上次校准的参数评（样本外）")
