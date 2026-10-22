@@ -252,7 +252,8 @@ public actor SceneService {
                 habitualWakeSecondsOfDay: habitualWakeSecondsOfDay(sleeps: sleeps, wakeSleep: wakeSleep, now: at),
                 lastWorkoutEnd: lastWorkoutEnd,
                 lastWorkoutIntensity: SceneInputsBuilder.lastWorkoutIntensity(workouts: workouts + whoop, lastWorkoutEnd: lastWorkoutEnd),
-                timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: at))
+                timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: at)),
+                issuedAt: at
             )
         } catch {
             logger.error("预报输入读库失败，按没有：\(String(describing: error), privacy: .public)")
@@ -402,6 +403,7 @@ public actor SceneService {
         }
 
         // 预报：起床时刻、习惯起床 / 入睡、最近运动结束与它的类别（阶段 7 Task 26：Apple 与库里的 WHOOP 锻炼定长 / 高强度）。
+        // SceneEngine 3.7.0 (LP1): naps already in the store that ended by `now` enter as daytime sleep issued at `now`.
         // 没有主睡眠也没有心率时起床按当地 06:00 兜底（画面不空；不作标签，见 `currentForecastInputs`）。参数是个人参数（阶段 4 Task 11），
         // 一次刷新只读一次。
         let whoop = await whoopWorkouts(since: min(intradayStart, lookback), until: now)
@@ -411,7 +413,8 @@ public actor SceneService {
             habitualWakeSecondsOfDay: habitualWakeSecondsOfDay(sleeps: sleeps, wakeSleep: wakeSleep, now: now),
             lastWorkoutEnd: lastWorkoutEnd,
             lastWorkoutIntensity: SceneInputsBuilder.lastWorkoutIntensity(workouts: workouts + whoop, lastWorkoutEnd: lastWorkoutEnd),
-            timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: now))
+            timezoneOffset: TimeInterval(calendar.timeZone.secondsFromGMT(for: now)),
+            issuedAt: now
         )
         let parameters = forecastParameters()
         let habitualBedtime = habitualBedtimeToday(sleeps: sleeps, now: now)
