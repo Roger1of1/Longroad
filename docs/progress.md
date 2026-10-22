@@ -4,7 +4,35 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> 最后更新：2026-10-16。
+> Last updated: 22 October 2026. Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## New research handoff for Claude (14 October 2026)
+
+- **Read first:** [State and Energy Algorithms](plans/2026-10-14-state-energy-research-handoff.md) (from `codex/state-energy-research-2026-10-14`, merged into the Field Notebook branch `claude/gifted-ride-wodtmy` on 22 October 2026 together with its rules).
+- **Completed:** English scientific foundations, industry comparison, candidate F0-F4 ranking, a prospective validation protocol, and an archived nap-aware prototype with 1,201 passed structural checks across 20 nap scenarios. The handoff now also records prelaunch priorities LP1-LP6 and concrete acceptance criteria at Roger's request.
+- **Pending:** production implementation, real-user future-energy evaluation, ordinal personal calibration, wearable residual comparison, and separate scene-axis mappings. The prototype is not a production change.
+- **Owner intent:** comfortable presentation and coherent combinations of body, slope, spirit, and future sky; state/energy forecasting only, excluding disease prediction.
+- **Next:** use the handoff's [prelaunch priorities and acceptance criteria](plans/2026-10-14-state-energy-research-handoff.md#prelaunch-priorities-and-acceptance-criteria): LP1-LP3 first, LP4 next, LP5 integration verification, and LP6 as a bounded calibration trial. Implementation remains pending; use Roger's latest instructions to determine its authorized scope.
+- **Current working rules:** team/GitHub-facing content is English; explanations to Roger are plain Chinese. GitHub publication requires explicit authorization for the action. On 22 October 2026 Roger authorized pushing work branches for the follow-up lanes below; any merge into `main` still needs his explicit approval for that action. Older Chinese-writing instructions and standing merge authorization are superseded.
+
+## Parallel follow-up lanes (22 October 2026)
+
+Roger asked (22 October 2026) to pursue the recommended next steps in parallel. Each lane works on its own branch from the Field Notebook branch head and updates only its own line below. Nothing here is merged into `main`; the Field Notebook branch still awaits Roger's Mac round (section 6).
+
+- LP2 (typed energy / feeling / session labels): pending.
+
+- LP3 (persist issued forecasts before the outcome): pending.
+
+- LP1 (nap-aware sleep pressure and post-nap inertia): pending.
+
+- LP5 (end-to-end quality and freshness verification): pending.
+
+- LP4 + LP6 (separate slope and spirit inputs; bounded calibration trial — design only): pending.
+
+- Widget animation feasibility spike: pending.
+
+- Field Notebook full-app stub type-check: pending.
+
 
 ## 1. 现状
 
@@ -15,7 +43,7 @@
   的 `import os`（`OSAllocatedUnfairLock` 在 os 里，Linux 上这个文件跳过、查不出），补回后第十二轮一次全绿。
 - **引擎**：ModelEngine 2.19.0、AgeEngine 3.6.0、SceneEngine 3.6.0、ActionEngine 1.2.0、Experiment 1.2.0、Insights 1.2.0。全部采纳都有预注册、
   Linux 预览与 macOS 正式回放，两者至今逐数相同；终版全量回放第 37 节两组种子硬预算全过。
-- **后端没有已知缺口**。剩 UI 定稿（美术与版式）与上架的人工项（第 5 节）。
+- **Baseline phase work is complete.** The 14 October research handoff identifies additional state/energy forecast gaps and proposed improvements; these have not been adopted or implemented. UI decisions and release manual work remain active.
 - **进行中（2026-10-10 起，工作分支 `claude/gifted-ride-wodtmy`）**：Field Notebook UI 整体替换灰盒（D-UI-9、D-UI-10）。**第 0–7 步做完、已推，等 owner 的 Mac 一轮**
   （第 6 节命令；第一次在真编译器上编整个替换，预计会有编译错误要回来修）。owner 外出前授权一口气做完；
   计划 [2026-10-10-ui-notebook-implementation.md](plans/2026-10-10-ui-notebook-implementation.md)（第 5 节 0–7 步），调研地图在
@@ -231,7 +259,7 @@
 | R-P7-I4 | 妊娠、哺乳、激素避孕 | 读 HealthKit 生殖健康三类：只在本机、不落库（只进引擎快照）、不进导出与诊断、只对女性档案请求 |
 | R-P7-I5 | 男女差异的误报预算 | 已预注册的不改；按性别的约束只进车道 I 的预注册；其余回放按性别分开报告 |
 | R-P7-I6 | 旧款手表缺传感器 | 缺哪个就只关哪个通道 |
-| R-P7-I7 | 云端会话能直接往 `main` 推吗 | **能**：验证过的工作以 `merge:` 提交合入 `main` |
+| R-P7-I7 | Historical permission to publish merges into `main` | **Superseded on 14 October 2026:** GitHub publication and merges require Roger's explicit authorization for the action. |
 | R-P7-I8 | macOS 才能编的包与回放数字怎么验证 | 原为 GitHub Actions macOS；2026-10-02 起 runner 不可用，**改由 owner 的 Mac 跑 `tools/mac-close-out.sh`**（B6） |
 | R-P7-I19 | 车道 I 开放问题 Q-I1…Q-I3 | 按推荐缺省：旧表 SDNN 先在实验室验、过预注册才用；一个档案一个夜间来源、不按夜混；对外描述为「Apple Watch 即可，WHOOP 可选」 |
 | R-P7-I20 | T33 的按性别约束碰上 WHOOP 口径自己已超预算 | 对 Apple 的那一项约束改为「不高于同性别 WHOOP 值」，其余照硬预算（WHOOP 男性超额已由 T11 解决） |
@@ -262,6 +290,7 @@
 ## 5. 下一步
 
 1. **现在**：Field Notebook UI 替换灰盒（第 1 节「进行中」，第 0–7 步做完、已推）：owner 的 Mac 一轮（第 6 节命令），全绿后合入 main；「待 owner 定」七条。
+   **State/energy follow-up:** read the [research handoff](plans/2026-10-14-state-energy-research-handoff.md); the lanes started on 22 October 2026 are listed under "Parallel follow-up lanes" at the top. Research proposals are not adopted specification changes until Roger approves them.
 2. **UI 定稿**（UI 会话）：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）与版式；D-UI-8 修订了规格 10.6「无数字原则」的适用范围；D-UI-9 定了 app 外框的 Field Notebook 风格，全屏样稿已出（`docs/specs/ui-mocks/`）。
    Field Notebook 的替换第 0–7 步已做完（第 1 节「进行中」），下一步是 owner 的 Mac 一轮（第 6 节命令），全绿后合入 main；「待 owner 定」七条见第 1 节。折叠屏（iPhone Duo，内屏约 1.4:1）画布与安全区在画师动笔前定。
 3. **上架的人工项**（[release/app-store-submission.md](release/app-store-submission.md) 第 8 节）：隐私政策托管并填 `AppCoreConstants.Links.privacyPolicy`、
