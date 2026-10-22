@@ -42,6 +42,7 @@
 | [2026-09-26-phase7-lane-i-apple-only.md](plans/2026-09-26-phase7-lane-i-apple-only.md) | 7 车道 I：只戴 Apple Watch |
 | [2026-10-09-ui-notebook-handoff.md](plans/2026-10-09-ui-notebook-handoff.md) | UI：Field Notebook 实施交接（设计会话写） |
 | [2026-10-10-ui-notebook-implementation.md](plans/2026-10-10-ui-notebook-implementation.md) | UI：Field Notebook 实施计划（第 0–6 步做完，第 7 步待 Mac 验证） |
+| [2026-10-22-public-release-apple-watch-only.md](plans/2026-10-22-public-release-apple-watch-only.md) | Public release scope: Apple-Watch-only public build, WHOOP hidden through a compile-time variant; TestFlight internal + manual release flow (owner decision, 22 October 2026) |
 
 ## release/：上架
 

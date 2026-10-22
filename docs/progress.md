@@ -275,6 +275,7 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
 | 2026-10-08 | 最低系统 | 留 iOS 26，升 Xcode 27 也不改；iOS 27 的功能按系统版本开关 |
 | 2026-10-08 | WHOOP 总开关 | 要一个彻底关掉 WHOOP 的开关以防变卦，排在后面（草案见第 5 节） |
 | 2026-10-09 | UI 实施前 12 问 | 见 D-UI-10（A1…A12）与实施计划第 2、3 节（10 个例外、24 条实施缺省，owner 不在时按已有裁定定，回来可逐条改） |
+| 2026-10-22 | Public release scope | The first public release is Apple-Watch-only; the WHOOP path is hidden from the public build through a compile-time variant (no runtime or remote switch) and stays available to Roger in an internal build. Release flow: TestFlight internal for daily use, App Review submission with manual release, art as a later reviewed build. Plan: [2026-10-22-public-release-apple-watch-only.md](plans/2026-10-22-public-release-apple-watch-only.md). Supersedes the 2026-10-08 "WHOOP 总开关" draft |
 
 ## 4. 阻断与风险
 
@@ -299,8 +300,8 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
    - 首发版本号：`VERSION` 现在是 3.0.0，文档都按 1.0 写；要上 1.0.0 就在上架前改 `VERSION`（会改设置页 About 显示的版本）。
    - 跨源「偏移不寻常」要不要在设置里提示（现在只在 shifted 时提示）。
    - WHOOP 一键登录：等 WHOOP 答 PKCE 公共客户端还是登录中继（R-P6-7）。
-   - WHOOP 总开关的做法（草案：编译期常量，不做远程开关；关掉的那一版首启迁移——夜间来源改 Apple Watch、按条款删 WHOOP 原始记录、
-     引导与设置不出 WHOOP、给本人一句说明；做之前再与 owner 过一遍）。
+   - WHOOP master switch: decided 22 October 2026 — public release is Apple-Watch-only, WHOOP hidden through a compile-time public/internal build
+     variant; see [the release-scope plan](plans/2026-10-22-public-release-apple-watch-only.md) (its section 7 lists four remaining choices).
    - 年龄 `dataNotes` 标来源的形状（随 UI；详情页的「Data by WHOOP」与数据来源行已按 A7 做了，报告里 `dataNotes` 的形状仍未定）。
    - Apple 开发者会员怎么用（TestFlight、Xcode Cloud、技术支持与 App Review 预约）。
    - Remote branch cleanup (Roger, 22 October 2026: keep one branch, delete the redundant ones): done on Roger's Mac. Deleted the 17 merged `mac/*` branches,
