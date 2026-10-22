@@ -303,11 +303,10 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
      引导与设置不出 WHOOP、给本人一句说明；做之前再与 owner 过一遍）。
    - 年龄 `dataNotes` 标来源的形状（随 UI；详情页的「Data by WHOOP」与数据来源行已按 A7 做了，报告里 `dataNotes` 的形状仍未定）。
    - Apple 开发者会员怎么用（TestFlight、Xcode Cloud、技术支持与 App Review 预约）。
-   - Remote branch cleanup (Roger, 22 October 2026: keep one branch, delete the redundant ones). The 17 merged `mac/*` branches are already gone.
-     Still to delete — the cloud session's git access may not push tags or delete branches, so Roger runs this on his Mac:
-     `claude/ui-design-discussion` and `codex/state-energy-research-2026-10-14` (fully merged into `claude/gifted-ride-wodtmy`);
-     `mac/br/p7-menstrual-on-212` (superseded) and `mac/wt/main` (Mac SDD ledger snapshot) after tagging them `archive/...`;
-     `codex/widget-animation-handoff` only after the widget-animation lane's branch (which merges it) is pushed. Keep `main` and `claude/gifted-ride-wodtmy`.
+   - Remote branch cleanup (Roger, 22 October 2026: keep one branch, delete the redundant ones): done on Roger's Mac. Deleted the 17 merged `mac/*` branches,
+     `claude/ui-design-discussion` and `codex/state-energy-research-2026-10-14` (both fully merged into `claude/gifted-ride-wodtmy`), and
+     `mac/br/p7-menstrual-on-212` / `mac/wt/main` (kept as tags `archive/mac-br-p7-menstrual-on-212` and `archive/mac-wt-main`).
+     Remaining: `main`, `claude/gifted-ride-wodtmy`, and `codex/widget-animation-handoff` until the widget-animation lane's branch (which merges it) is pushed.
 5. **Xcode 27 升级**：[release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)（升完全量跑一遍；两段 iOS 27 代码第一次被编译器编到）。
 6. **候选（要新预注册才做）**：急性层「近 2 夜合并 z ≥ 2」（第 26 节：三项略好、检出只多 0.9 点，平局线内未采纳）。
 
