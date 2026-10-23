@@ -9,15 +9,16 @@ import VitalsCore
 /// `WeeklyJobRunner` 每 4 周（`everyWeeks`）在那周第一次结算成功后调它。
 ///
 /// 一次运行（第 w 周）：
-/// 1. 截止 = 第 w 周周一 00:00（与实验周分析同一个周起点，`ExperimentAnalysisJob.weekStart`）。标签 = `[截止 − 26 周, 截止)` 内记录的
-///    会话自评（`forecastLabel`）∪ 感觉打卡（`forecastCheckInLabel`，同一当地日同一时段只留最后记录的一条——R-P7-40 的「后写覆盖前写」，
-///    `checkInLabels`）；解不开的跳过并记日志。校准与记分卡的 `now` 都取截止——结果只取决于库里的数据与周序号，同一库同一周重跑逐位相同，
+/// 1. 截止 = 第 w 周周一 00:00（与实验周分析同一个周起点，`ExperimentAnalysisJob.weekStart`）。
+///    Labels = the session-rating events (`forecastLabel`) and check-in label events (`forecastCheckInLabel`) recorded in
+///    `[cutoff − 26 weeks, cutoff)`; undecodable ones are skipped and logged. Payloads written before SceneEngine 3.7.0 get their
+///    meaning recovered (`ForecastLabelRecovery`: session kind → session rating; check-in kind → energy or feeling from the retained
+///    `feelCheckIn` event, otherwise legacy unknown). Per local day and slot only the latest check-in's labels are kept (R-P7-40 /
+///    R-P7-F5, `checkInLabels`). Calibration and the scorecard use only the `.energy` labels
+///    (`ForecastCalibrator.trainsEnergyForecast`, research handoff LP2); session ratings and feel answers stay in the store,
+///    identifiable, but never train or score the energy forecast.
+///    校准与记分卡的 `now` 都取截止——结果只取决于库里的数据与周序号，同一库同一周重跑逐位相同，
 ///    与哪一刻跑无关。截止之后才落的标签（参考时刻在截止之前）留给下一轮。
-///    Labels carry explicit outcomes (SceneEngine 3.7.0, research handoff LP2): payloads written before 3.7.0 get their meaning
-///    recovered (`ForecastLabelRecovery`: session kind → session rating; check-in kind → energy or feeling from the retained
-///    `feelCheckIn` event, otherwise legacy unknown), and the check-in overwrite rule applies per outcome. Calibration and the
-///    scorecard then use only the `.energy` labels (`ForecastCalibrator.trainsEnergyForecast`); session ratings and feel answers
-///    stay in the store, identifiable, but never train the energy forecast.
 /// 2. 记分卡（`ForecastScorecard.evaluate`，每条标签按它当时生效的个人参数重算——参数轨迹来自库里全部 `forecastCalibration` 运行记录）：
 ///    可评分的标签 ≥ 20 条才落一条 `forecastScorecard` 事件；同一截止已经落过就不再落。与校准跑不跑无关。
 /// 3. `ForecastCalibrator.step`：距上次 < 4 周或有效标签 < 30 条 → 不改状态（个人参数与规格初值或上次结果相同）。
@@ -60,7 +61,7 @@ public struct ForecastCalibrationJob: WeeklyJob {
 
         let (next, run) = ForecastCalibrator.step(state: state, labels: labels, now: cutoff)
         guard let run else {
-            Self.logger.info("精神预报校准第 \(weekIndex, privacy: .public) 周不跑（距上次不足 4 周或有效标签不足 30 条；窗内 \(labels.count, privacy: .public) 条）")
+            Self.logger.info("Forecast calibration skipped in week \(weekIndex, privacy: .public) (under 4 weeks since the last run or under 30 usable energy labels; \(labels.count, privacy: .public) labels of any outcome in the window)")
             return
         }
         try await store.appendEvent(
@@ -75,8 +76,9 @@ public struct ForecastCalibrationJob: WeeklyJob {
 
     // MARK: - 标签
 
-    /// `[截止 − 26 周, 截止)` 内记录的全部标签，含义已还原（类型注释第 1 条）：会话自评全留，打卡按 `checkInLabels` 去掉同时段被覆盖的；
-    /// 按（参考时刻、评分、outcome）排好。All outcomes are returned (they stay identifiable); the engine uses only `.energy`.
+    /// All labels recorded in `[cutoff − 26 weeks, cutoff)`, with their meaning recovered (type comment item 1): session ratings are all
+    /// kept; check-in labels keep only the latest check-in of each slot (`checkInLabels`). Sorted by (reference time, rating, outcome).
+    /// All outcomes are returned (they stay identifiable); the engine uses only `.energy`.
     static func labels(store: VitalsStore, before cutoff: Date) async throws -> [ForecastLabel] {
         let windowStart = cutoff.addingTimeInterval(-Double(ForecastCalibrator.labelWindowWeeks) * secondsPerWeek)
         let sessions = try await store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind, from: windowStart, to: cutoff)
@@ -170,7 +172,7 @@ public struct ForecastCalibrationJob: WeeklyJob {
         let runs = try await store.events(kind: AppCoreConstants.ForecastCalibration.runEventKind)
             .compactMap { try? CanonicalJSON.decode(ForecastCalibrationRun.self, from: $0.detail) }
         guard let scorecard = ForecastScorecard.evaluate(labels: labels, runs: runs, now: cutoff) else {
-            Self.logger.info("精神预报记分卡不出（可评分的标签不足 20 条；窗内 \(labels.count, privacy: .public) 条）")
+            Self.logger.info("No forecast scorecard (under 20 scorable energy labels; \(labels.count, privacy: .public) labels of any outcome in the window)")
             return
         }
         try await store.appendEvent(cycleID: cycleID, kind: ForecastScorecard.eventKind, detail: try CanonicalJSON.encode(scorecard), at: now())

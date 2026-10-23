@@ -11,12 +11,14 @@ extension AppCoreConstants {
     public enum ForecastCalibration {
         /// 个人参数与校准节拍（`ForecastCalibrationState`，`CanonicalJSON` 编码）在 App Group defaults 里的键。
         public static let defaultsKey = "forecast.calibration"
-        /// 一条校准标签（detail = `ForecastLabel`，`CanonicalJSON` 编码）：本人结束的读书会话自评、分段自评各一条。
+        /// A session or reading-stretch self-rating label (detail = `ForecastLabel`, `CanonicalJSON`): one per self-rated reading
+        /// session the person ended and one per rated reading stretch. Outcome `.sessionRating` (SceneEngine 3.7.0, research handoff
+        /// LP2): kept and identifiable, but it never calibrates or scores the energy forecast.
         public static let labelEventKind = ForecastLabel.sessionEventKind
-        /// 感觉打卡的精力作的标签（阶段 7 Task 22，detail 同为 `ForecastLabel`：精力，没有精力用感觉；参考时刻 = 打卡时刻）。与会话自评分开
-        /// 落（裁定 R-P7-E9）；阶段 7 Task 26 起校准与记分卡两种一起读，同一当地日同一时段只留最后一条（`ForecastCalibrationJob.checkInLabels`）。
-        /// Since SceneEngine 3.7.0 (LP2) each payload declares its `outcome`: session-kind events hold `.sessionRating` labels;
-        /// check-in events hold an `.energy` label (when energy was answered) and a `.feeling` label. Only `.energy` calibrates.
+        /// Labels from feel check-ins (phase 7 Task 22; detail is a `ForecastLabel`; reference time = check-in time), stored apart from
+        /// session ratings (ruling R-P7-E9). Since SceneEngine 3.7.0 (LP2) each check-in writes an `.energy` label when energy was
+        /// answered and a `.feeling` label; there is no energy-else-feel fallback. Only `.energy` labels calibrate and score the
+        /// forecast. Per local day and slot only the latest check-in's labels are kept (`ForecastCalibrationJob.checkInLabels`).
         public static let checkInLabelEventKind = ForecastLabel.checkInEventKind
         /// 一次校准运行（detail = `ForecastCalibrationRun`，`CanonicalJSON` 编码）：真正跑了才有，没动参数也记。
         public static let runEventKind = ForecastCalibrationRun.eventKind

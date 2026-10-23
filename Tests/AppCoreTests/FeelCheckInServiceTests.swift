@@ -75,7 +75,10 @@ struct FeelCheckInServiceTests {
         _ = try await service.record(feel: 2, energy: 4, entry: .app, at: Fixture.at(day: 1, hour: 8))
         _ = try await service.record(feel: 5, energy: nil, entry: .app, at: Fixture.at(day: 1, hour: 14))
         let events = try await store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind)
+        // The energy and feeling labels of one check-in share a record time and are saved in one batch; the store orders only by
+        // record time, so their relative order is undefined. Order ties by outcome before comparing.
         let labels = try events.map { try CanonicalJSON.decode(ForecastLabel.self, from: $0.detail) }
+            .sorted { ($0.referenceTime, $0.outcome.rawValue) < ($1.referenceTime, $1.outcome.rawValue) }
         #expect(labels.map(\.outcome) == [.energy, .feeling, .feeling])
         #expect(labels.map(\.rating) == [4, 2, 5], "the feel answer is never used as the energy value")
         #expect(labels.map(\.referenceTime) == [Fixture.at(day: 1, hour: 8), Fixture.at(day: 1, hour: 8), Fixture.at(day: 1, hour: 14)])

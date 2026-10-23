@@ -2,8 +2,9 @@ import Foundation
 
 /// 精神预报的记分卡（阶段 7 Task 26，裁定 R-P7-32、R-P7-F6；用户需求 P2-11「显示过去预报的命中率」；校准清单第 73 条、实机第 32 项）。
 ///
-/// 近 26 周的标签（会话自评 ∪ 感觉打卡）上，参考时刻的天气档与标签三分档（`ForecastRatingBand`）的命中率，与两个简单基线并列：
-/// **恒报多云**（标签是 3 就中）与**照抄前一条标签的档**（持续性预报）。三者在同一批标签上算，都带 Wilson 95% 区间；
+/// Over the `.energy` labels of the last 26 weeks (SceneEngine 3.7.0, research handoff LP2: session ratings and feel answers are not
+/// scored), 参考时刻的天气档与标签三分档（`ForecastRatingBand`）的命中率，与两个简单基线并列：
+/// **恒报多云**（标签是 3 就中）与**照抄前一条标签的档**（持续性预报；since 3.7.0 the previous energy label）。三者在同一批标签上算，都带 Wilson 95% 区间；
 /// 预报对每个基线再做一次配对比较（`ForecastBaselineComparison`）。可评分的标签 < 20 条 → 不出（`evaluate` 给 nil），不拿几条标签凑数。
 ///
 /// **诚实的口径**（R-P7-F6）：

@@ -58,15 +58,16 @@ enum ForecastSection {
         var lines = [
             "### 6c. 记分卡：命中率与两个基线、当前参数",
             "",
-            "标签事件：会话自评 \(dataset.forecastSessionLabelCount) 条、感觉打卡 \(dataset.forecastCheckInLabelCount) 条"
-                + "（打卡同一时段只算最后一条；校准 ≥ \(SceneConstants.Forecast.Calibration.minimumLabels) 条启用、"
-                + "记分卡 ≥ \(SceneConstants.Forecast.Scorecard.minimumLabels) 条才出）。",
+            "Label events (raw counts): session kind \(dataset.forecastSessionLabelCount), check-in kind \(dataset.forecastCheckInLabelCount)"
+                + " (since SceneEngine 3.7.0 a check-in writes up to two: energy and feeling). Only energy labels count toward the thresholds,"
+                + " after keeping the latest check-in per local day and slot: calibration needs ≥ \(SceneConstants.Forecast.Calibration.minimumLabels),"
+                + " the scorecard ≥ \(SceneConstants.Forecast.Scorecard.minimumLabels) scorable.",
             "",
             outcomeLine(dataset.forecastLabelOutcomeCounts),
             "",
         ]
         guard let latest = dataset.forecastScorecards.last else {
-            lines.append("还没有记分卡：可评分的标签不足 \(SceneConstants.Forecast.Scorecard.minimumLabels) 条，或校准周任务还没跑过。")
+            lines.append("No scorecard yet: fewer than \(SceneConstants.Forecast.Scorecard.minimumLabels) scorable energy labels, or the calibration job has not run.")
             lines.append(contentsOf: trajectoryLines(dataset.forecastCalibrationRuns, offset: offset))
             return lines
         }
@@ -109,7 +110,10 @@ enum ForecastSection {
 
     /// 校准的参数轨迹（每次运行一行；没动参数的也列）。
     static func trajectoryLines(_ runs: [ForecastCalibrationRun], offset: TimeInterval) -> [String] {
-        guard !runs.isEmpty else { return ["", "校准还没跑过（有效标签不足 \(SceneConstants.Forecast.Calibration.minimumLabels) 条，或距上次不足 4 周）：个人参数是规格初值。"] }
+        guard !runs.isEmpty else {
+            let reason = "fewer than \(SceneConstants.Forecast.Calibration.minimumLabels) usable energy labels, or under 4 weeks since the last run"
+            return ["", "Calibration has not run (\(reason)): personal parameters are the spec's initial values."]
+        }
         var table = MarkdownTable(["运行", "标签", "θ", "A₁₂", "一般锻炼 E₀", "κ", "ρ"])
         for run in runs {
             table.append([

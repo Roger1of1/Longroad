@@ -6,7 +6,8 @@ import Storage
 import VitalsCore
 
 /// 自评与打卡 → 精神预报标签事件（规格 10.3「校准」；阶段 4 计划 Task 11：会话自评 → `forecastLabel`；阶段 7 Task 22 / 26：
-/// 感觉打卡 → `forecastCheckInLabel`，两者一起作校准与记分卡的标签）。
+/// 感觉打卡 → `forecastCheckInLabel`). Since SceneEngine 3.7.0 only the check-in energy labels calibrate and score the forecast
+/// (see Outcomes below).
 ///
 /// - 会话结束的自评：只收**本人结束的读书会话**（`referenceTime(forSession:)`），参考时刻 = 会话结束。运动会话的自评说的是那场运动
 ///   的感受，不是读书时的头脑清醒程度；3 小时兜底收尾多半是人已离开，事后的自评说明不了结束那一刻（与实验的自评归属同一理由，
