@@ -301,7 +301,12 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
    - 跨源「偏移不寻常」要不要在设置里提示（现在只在 shifted 时提示）。
    - WHOOP 一键登录：等 WHOOP 答 PKCE 公共客户端还是登录中继（R-P6-7）。
    - WHOOP master switch: decided 22 October 2026 — public release is Apple-Watch-only, WHOOP hidden through a compile-time public/internal build
-     variant; see [the release-scope plan](plans/2026-10-22-public-release-apple-watch-only.md) (its section 7 lists four remaining choices).
+     variant; see [the release-scope plan](plans/2026-10-22-public-release-apple-watch-only.md) (its section 7 lists the remaining choices: 1–4
+     from the decision, 5–11 from the App Store research).
+   - App Store review research (22 October 2026, checked against Apple's pages): [research note](research/2026-10-22-app-store-review-and-release.md).
+     It proposes a refinement of the release flow (plan section 1: small external TestFlight group + App Review appointment as the early review
+     signal; a held submission only when the build is final apart from art) and corrects the submission doc (age rating likely 9+, medical-device
+     declaration, "14-day Trial" display name, no prices in store screenshots, camera-filmed demo video). Waits for Roger: plan section 7, items 5–11.
    - 年龄 `dataNotes` 标来源的形状（随 UI；详情页的「Data by WHOOP」与数据来源行已按 A7 做了，报告里 `dataNotes` 的形状仍未定）。
    - Apple 开发者会员怎么用（TestFlight、Xcode Cloud、技术支持与 App Review 预约）。
    - Remote branch cleanup (Roger, 22 October 2026: keep one branch, delete the redundant ones): done on Roger's Mac. Deleted the 17 merged `mac/*` branches,

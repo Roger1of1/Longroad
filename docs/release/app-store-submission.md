@@ -4,6 +4,8 @@
 > 凡是写着 **owner** 的是人工项（要你的账号、你的判断或你的手）；其余照抄即可，改了文案只改这里。
 > 依据：规格（第 2、3、10、11 节）、阶段 5 计划第 5 节（内购商品）、阶段 6 计划附录 C（Apple Watch 单持，Q4 作废）、`App/Info.plist`、`App/PrivacyInfo.xcprivacy`、
 > `docs/privacy-policy.md`（与 app 内隐私政策页同一份正文）。
+>
+> **Update, 22 October 2026.** The first public release is Apple-Watch-only, with WHOOP hidden from the public build ([plan](../plans/2026-10-22-public-release-apple-watch-only.md)). Lines marked **Apple-Watch-only** say what changes for that release; the WHOOP text stays here for the internal build and a later WHOOP release. App Store facts were checked against Apple's pages on 22 October 2026 ([research note](../research/2026-10-22-app-store-review-and-release.md)); corrected and new lines are in English.
 
 ## 1. 基本信息
 
@@ -14,7 +16,12 @@
 | Bundle ID | `com.longroad.app` | widget `com.longroad.app.widget` |
 | SKU | `longroad-ios` | 自定，只给你自己看 |
 | 主类别 / 次类别 | Health & Fitness / Productivity | 次类别可选 |
-| 年龄分级问卷 | 全部「None / No」→ 4+ | 没有医疗或治疗信息（第 1.4.1 条口径：一般健康用途，不诊断） |
+| Age rating questionnaire | "Health or Wellness Topics": Yes → **9+**. "Medical or Treatment Information": None. Social media: No. Everything else: None / No | Longroad suggests easier days, walk breaks and earlier bedtimes, which matches Apple's "Content that provides self-care or lifestyle recommendations." Infrequent medical information would give 13+, Frequent 16+. Guideline 2.3.6: answer "honestly". **owner** confirms (plan §7, item 5) |
+| Regulated medical device status | No | Required since 26 March 2026 for new apps whose primary or secondary category is Health & Fitness or Medical, to be distributed in the EEA, UK or US. App Information → App Store Regulations & Permits. Apple: "If your app is not a regulated medical device, you can select No." **owner** |
+| Seller name | Individual account: Roger's legal name. Organisation: its name | Apple: "Your name will be displayed as the seller name of your apps on the App Store." Guideline 5.1.1(ix) asks apps in healthcare, or that "require sensitive user information", to come from a legal entity. **owner** decides (plan §7, item 6) |
+| EU DSA trader status | Declare when App Store Connect asks (the next new-app submission, if the account has not declared it yet) | Needed "Even if you don't distribute apps in the EU". In-app purchase revenue is a trader factor. A trader distributing in the EU has an address, phone number and email address shown on the product page. **owner** decides (plan §7, item 7) |
+| Countries or regions | An explicit list, not all 175 | Ratings are per storefront. China mainland: some apps need an ICP Filing Number; leave it out until that is answered. **owner** decides (plan §7, item 8) |
+| Mac and Apple Vision Pro | Not available | HealthKit is "Not supported in macOS, tvOS, or visionOS" (HIG), yet iPhone apps appear on Apple-silicon Macs "provided no edits are made to the app availability", and on Vision Pro "unless you edit their availability". Either turn both off in Pricing and Availability, or add `healthkit` to `UIRequiredDeviceCapabilities` (neither `App/Info.plist` nor `project.yml` has it today). Apple says that entry "prevents users from purchasing or installing the app on devices that don't support HealthKit"; whether it alone keeps the app off Mac and Vision Pro is not stated, so turning availability off is the sure route. **owner** |
 | 内容版权 | 自有；美术由画师交付、署名在「关于」（D-UI-3） | **owner**：画师的版权转让或授权书要先签 |
 | 语言 | English（主）、简体中文 | 与 app 内一致 |
 | 价格 | 免费下载 + App 内购买 | 见第 2 节 |
@@ -24,11 +31,15 @@
 | Product ID | 类型 | 价格 | 显示名（en-US） | 说明（en-US，审核也看） |
 |---|---|---|---|---|
 | `com.longroad.app.unlock` | Non-Consumable | $8.99 | Unlock Longroad | One-time purchase that keeps every feature running: nightly data sync, the daily analysis, hillside and widget updates, alerts, and focus sessions. Not a subscription. |
-| `com.longroad.app.trial14` | Non-Consumable | Free | 14-Day Free Trial | Try every feature free for 14 days. No payment information needed and no automatic charge. After the trial, unlock once for $8.99 to keep going. |
+| `com.longroad.app.trial14` | Non-Consumable | Free | 14-day Trial | Try every feature free for 14 days. No payment information needed and no automatic charge. After the trial, unlock once for $8.99 to keep going. |
+
+The trial's display name follows guideline 3.1.1's naming convention, "XX-day Trial." (proposed instead of "14-Day Free Trial" on 22 October 2026; how strictly reviewers apply it is not public, and the rename costs nothing). **owner** confirms (plan §7, item 9). The product ID does not change. `App/StoreKit/Longroad.storekit`, `App/Debug/UITest/ScriptedPurchaseStore.swift`, the test fixtures in `Tests/AppCoreTests` and `Tests/AppPresentationTests`, and the comment in `Sources/AppCore/Entitlement/EntitlementProduct.swift` still say "14-Day Free Trial"; update them together with App Store Connect.
 
 **owner**：付费开发者账号、付费 app 协议与税务银行、两件商品的审核截图（付费墙那一屏即可）、家庭共享关。
 
 ## 3. 商店页文案（en-US）
+
+**Apple-Watch-only first release:** the public build hides WHOOP, so its promotional text and description must name Apple Watch only. Guideline 2.3.1(a): "promoting content or services that it does not actually offer" is grounds for removal from the App Store and termination of the developer account. The "WHOOP or Apple Watch" wording below applies to a later WHOOP release; write the Apple-Watch-only text with the implementation (plan §4, §6).
 
 **宣传文本**（170 字以内，可随时改、不需审核）：
 
@@ -64,19 +75,24 @@
 
 **关键词**（100 字符以内，逗号分隔、不加空格；不用别家商标——指南 2.3.7，所以不写 WHOOP）：
 
-> `readiness,recovery,hrv,heart rate variability,sleep,apple watch,focus,widget,resting heart rate`
+> `recovery,hrv,heart rate variability,resting,sleep,apple watch,focus,widget`
 
-（95 个字符。）
+(74 characters. Changed 22 October 2026. Apple: "Don't repeat any words … included in your app name, subtitle, or category." So "readiness", already in the app name, is gone, and "resting heart rate" became "resting" because "heart rate" is already in the list. 26 characters are free.)
 
 **owner**：Support URL（可以是一页联系方式）、Marketing URL（可空）、**Privacy Policy URL**——把 `docs/privacy-policy.md` 托管成公开网页，同一网址填进 `AppCoreConstants.Links.privacyPolicy`（T7 定义为 `String?`，填了 app 内隐私政策页底部就多一个外链）。
 
 ## 4. 截图
 
 - 必交：6.9 英寸（1320 × 2868，iPhone 17 Pro Max 模拟器），最多 10 张；6.5 英寸可由系统按 6.9 缩放。
-- 素材：阶段 6 T13 的截图巡览（`ScreenshotTourTests`）在模拟器上跑出每一屏 × 中英文 × 深浅色；挑引导第一页、首页（缓坡晴 / 陡坡雨）、一个详情页、专注 Live Activity、组件、方法页、付费墙（Field Notebook 起巡览的站名是 `home`、`home-steepRain`、`detail-*`）。
+- Source: the phase 6 T13 screenshot tour (`ScreenshotTourTests`) renders every screen × English/Chinese × light/dark in the simulator. Pick the first onboarding page, Home (gentle slope with sun / steep slope with rain), one detail page, the focus Live Activity, the widget and the methods page (tour stations since Field Notebook: `home`, `home-steepRain`, `detail-*`).
+- **No paywall and no prices in store screenshots.** Conservative reading of guideline 2.3.7; recommended, no call needed. The guideline says: "Metadata such as app names, subtitles, screenshots, and previews should not include prices, terms, or descriptions that are not specific to the metadata type." The paywall ($8.99) is used only as the in-app purchase review screenshot (section 2).
+- **Apple-Watch-only first release:** no WHOOP screen or wording in the public screenshots (plan §4).
+- Screenshots are locked once the version is Ready for Review or Waiting for Review, so finish them before submitting. From April 2027 every submission also needs iPhone Duo screenshots.
 - **owner**：最终美术到位前用占位画面截图会被认为「未完成」——上架截图要等画师的画接进来（D-UI-2、D-UI-3）。
 
 ## 5. 审核备注（App Review Information → Notes，英文）
+
+**Apple-Watch-only first release:** the public notes drop the WHOOP sentences of the second paragraph and say that night data comes from Apple Watch. The WHOOP wording applies to a later WHOOP release. Apple warns that "Incomplete submissions will be rejected", so the notes now also cover the devices tested, external services and regional differences.
 
 > Longroad has no account or sign-in. All analysis runs on the device; there is no server.
 >
@@ -86,9 +102,17 @@
 >
 > A short demo video showing a full day with real data: <link>
 >
+> Devices and OS versions tested: <iPhone model, iOS version; Apple Watch model, watchOS version>.
+>
+> External services and platforms: none outside Apple. There is no server and no third-party SDK; the app reads Apple Health on the device and sells through App Store in-app purchases.
+>
+> Regional differences: none. The app works the same in every region.
+>
 > Longroad is a general wellness app and makes no medical claims.
 
-**owner**：录一段演示视频（真机、有几周数据的账号，走一遍：引导 → 首页 → 点开一条读数的详情页（身体年龄先点「Tap to show」）→ 按「Start focus」开一次专注、结束、自评 → 设置 → 付费墙），上传成不公开链接填进上面的 `<link>`。
+**owner**: fill in the devices and OS versions, and confirm the regional line. A later WHOOP release adds "WHOOP API (optional night-data source)" to the external services.
+
+**owner**: record the demo video with a camera, not as a screen recording. Apple asks apps with required hardware for "a video (not a screen recording) that shows your app running on a physical Apple device as it pairs and interacts with the hardware". Whether Apple Watch counts as "required hardware" is our reading; filming with a camera is the safe choice either way. Use a real iPhone with an Apple Watch and an account with several weeks of data. Walk through onboarding → Home → a readout's detail page (tap "Tap to show" for body age first) → "Start focus", end the session, rate it → Settings → paywall. Upload it as a link-only (unlisted) video and put the link in `<link>` above.
 
 ## 6. App 隐私（营养标签）
 
@@ -109,8 +133,13 @@
 2. 托管隐私政策网页，填 Privacy Policy URL 与 `AppCoreConstants.Links.privacyPolicy`。
 3. 签付费 app 协议、税务、银行；建两件内购商品。
 4. Xcode 自动签名登记 App ID、App Group `group.com.longroad.app`、HealthKit（含后台送达）、时效性通知、App Group 三项能力（没有推送服务）。
-5. WHOOP（B4）：**已取得书面许可**（owner 2026-10-07）。书面答复存档；审核若问到 WHOOP API 的使用授权（指南 5.1.2 / 5.2.2），在审核备注或回复里附上。
+5. WHOOP (B4): **written permission obtained** (owner, 7 October 2026); the written reply is on file. **Apple-Watch-only first release:** the public build hides WHOOP, so nothing is attached. If WHOOP is ever in a public build (a later WHOOP release), attach the permission at submission in the App Review Information section, not only when asked: Apple lists "Trademark or rights documentation" and says to "attach everything … before you submit" (guidelines 5.2.1 for the WHOOP name, 5.2.2 for API use). The complete-review page asks for the documents up front, even though 5.2.2 itself says "Authorization must be provided upon request". Check that the permission also covers naming WHOOP on the store page.
 6. TestFlight 内测：按 `docs/field-validation.md` 的实机清单走一遍（StoreKit 沙盒试用 → 到期 → 解锁 → 恢复、Live Activity 自评按钮、按 app 设语言、VoiceOver）。
+   - In-app purchases in TestFlight are not charged: TestFlight apps "automatically operate in a sandbox environment", and WWDC23 (session 10142) says "you won't be charged for testing in-app purchases… through TestFlight".
 7. 录演示视频，填审核备注。
 8. 实机第 52 项（血压与血压提示的授权页）在 iOS 26.2 以上真机上首装、从上一版升级各走一遍不崩——上架前必过（`docs/field-validation.md` 第 52 项）。
 9. 归档前跑 `tools/check-release-harness.sh`：Release 构建里找不到 `DVUITest` / `UITestComposition` / `ScriptedPurchaseStore` / `UITestReadouts`。
+10. Before the first submission, answer the gates App Store Connect asks for (section 1): age rating, regulated medical device status (No), EU DSA trader status, and the account type that sets the seller name.
+11. Mac and Apple Vision Pro: turn off availability (the sure route). Adding `UIRequiredDeviceCapabilities` = `healthkit` is an extra guard; Apple does not say it keeps the app off Mac or Vision Pro (section 1).
+12. Countries or regions: set the chosen list before release; China mainland only after the ICP question is answered (section 1).
+13. SDK deadline: from April 2027, uploads must be built with the iOS 27 SDK (Apple News, 9 September 2026), so any build uploaded from then on needs Xcode 27 ([upgrade steps](xcode27-upgrade-and-energy.md)). Apple does not say whether an approved build made with an older SDK can still be released after that date.
