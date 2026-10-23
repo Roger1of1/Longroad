@@ -12,7 +12,7 @@ final class HomeTests: XCTestCase {
         let app = AppLaunch.launch(LaunchScenario(.homeCalibrated))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.bodyAgeReveal, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
-        for entry in ["slope", "weather", "bodyAge", "road"] {
+        for entry in ["slope", "weather", "road", "bodyAge"] {  // Home's order since 23 October 2026 (body age last)
             let row = Self.revealEntry(entry, in: app)
             XCTAssertTrue(row.exists && row.isHittable, "首页有这一条：\(entry)")
             Self.tapUpperHalf(of: row)

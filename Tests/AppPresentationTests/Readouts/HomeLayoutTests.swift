@@ -8,14 +8,19 @@ import VitalsCore
 @Suite("Readouts：首页版式 HomeLayout")
 struct HomeLayoutTests {
 
-    @Test("放行、空闲：四条，Start focus + How do you feel；首页隐藏年龄行或关闭身体年龄 → 三条")
+    @Test("放行、空闲：四条（body age last, 23 October 2026），Start focus + How do you feel；首页隐藏年龄行或关闭身体年龄 → 三条")
     func openIdle() {
         let all = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: false)
-        #expect(all == HomeLayout.Layout(entries: [.slope, .weather, .bodyAge, .road], showsValues: true, showsSessionEntry: false, primary: .startFocus, showsCheckIn: true))
+        #expect(all == HomeLayout.Layout(entries: [.slope, .weather, .road, .bodyAge], showsValues: true, showsSessionEntry: false, primary: .startFocus, showsCheckIn: true))
         for (optOut, hides) in [(true, false), (false, true), (true, true)] {
             let three = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: optOut, hidesAgeLine: hides)
             #expect(three.entries == [.slope, .weather, .road], "\(optOut) \(hides)")
         }
+    }
+
+    @Test("Compact entries (23 October 2026): slope and weather are one line on Home; today's road and body age keep the full entry")
+    func compactEntries() {
+        #expect(HomeLayout.Entry.allCases.filter(\.isCompact) == [.slope, .weather])
     }
 
     @Test("会话中（C18）：读书剩天气与今天的路、走动段只剩天气、运动剩天气与今天的路；主按钮原地变 End focus")

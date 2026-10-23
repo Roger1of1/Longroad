@@ -2,7 +2,8 @@ import AppPresentation
 import SwiftUI
 
 /// 首页「今天」一行（样稿 `.today`；D-UI-9、D-UI-10 第 21 条）：页边栏里一个小型大写的小标（`today` / `now`，`TodayLineLabel`），
-/// 正文列里那一句（斜体 19.5，可折行、不截断）。一句是什么由 `SceneChrome.resolve` 定（裁定 R-P6-22 的优先级表不变）：
+/// 正文列里那一句（斜体 24，可折行、不截断；the mock's 19.5 until 23 October 2026, when this verdict became Home's first read
+/// under the picture）。一句是什么由 `SceneChrome.resolve` 定（裁定 R-P6-22 的优先级表不变）：
 /// 临时提示、需要本人处理的事（钢笔链接，开设置的那一页）、试用将尽（钢笔链接，开付费墙）、首跑、快照的字幕行。
 ///
 /// - 首跑「Getting your history」下面一条钢笔蓝的细横线随回填填满（A11：一句定性话 + 一条线，不出数字）；读屏读三档词

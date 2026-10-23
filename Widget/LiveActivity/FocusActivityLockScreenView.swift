@@ -69,8 +69,9 @@ private struct FocusActivityTopLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 9) {
+            // The app's labels went one step larger on 23 October 2026; this one keeps the mock's size (the view is capped at 160 pt).
             Text(presentation.label(language: WidgetLanguage.current))
-                .notebookText(.sectionCaption)
+                .notebookText(.liveActivityCaption)
                 .lineLimit(1)
             Spacer(minLength: 0)
             if let weather = presentation.upcomingWeather, presentation.ending == nil {

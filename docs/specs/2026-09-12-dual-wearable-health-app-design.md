@@ -659,7 +659,7 @@ FDA 一般健康（general wellness）口径：产品只谈健康的生活方式
 
 个人自用不需要伦理审查。若日后分发，需加知情同意页与 App Store 5.1.3(iii) 所需的伦理说明；WHOOP 未审核 app 也只允许 10 名会员。
 
-**分发时的口径（2026-10-07，阶段 6 裁定 R-P6-21）**：不按「人类受试者研究」处理——数据不离开手机、开发者收不到任何东西，是本人的 n = 1 自我实验工具。透明度：引导价值说明第三页一句、方法页的实验一节、设置里的开关加脚注；不加知情同意页。若审核提出，翻转成本是引导里加一页同意。
+**分发时的口径（2026-10-07，阶段 6 裁定 R-P6-21）**：不按「人类受试者研究」处理——数据不离开手机、开发者收不到任何东西，是本人的 n = 1 自我实验工具。透明度：引导价值说明第三页一句（2026-10-23 起价值说明只有一页，这一句在那一页的底下）、方法页的实验一节、设置里的开关加脚注；不加知情同意页。若审核提出，翻转成本是引导里加一页同意。
 
 ---
 
@@ -998,6 +998,8 @@ app 外框（画面之外）是 Field Notebook 的一套令牌（D-UI-9）：冷
 
 **app 屏**（Field Notebook，D-UI-8、D-UI-9；2026-10-10 起）：首页 = 胶带贴在页首的画 + 今天一行 + 四条读数（坡度、天气、身体年龄、今天的路）+ 页脚的「Start focus」（会话中原地变「End focus」）与「How do you feel?」；四个详情页（同一个弹层）；打卡页；设置与方法页。每条读数是一条带记录时刻的记录（标签、一句白话、量值行与微缩图、箭头），点开详情页；首跑、身体年龄校准中、只戴 Apple Watch、锁定四种状态各有画法（还没有的读数写「Not yet」，绝不拿昨天的数冒充今天）。
 
+**Home hierarchy (23 October 2026, D-UI-12; built on `claude/ui-refresh`, pending Roger's review of the screenshots):** the picture and the "Today" sentence under it are the first read (the sentence is the largest on the page); slope and weather are one compact line each (icon, sentence, number, chevron; the label, record time, micro mark, usual range, hit rate and confidence marks are on their detail pages only); then today's road (full entry) and body age last (full entry, still veiled by default with "Tap to show"). The order is `HomeLayout`'s: slope, weather, today's road, body age.
+
 - 画（胶带贴在首页页首，不再满屏），同一 `SceneParameters`，只是这里有肢体动画：站着看路与歇着有呼吸帧，走路 / 跑步循环，翻书四帧。**动画时钟归渲染层**（2026-10-07，阶段 6 裁定 R-P6-6）：屏幕只按 `SceneSchedule`（快照的转换时刻 ∪ 每分钟）取语义参数（`keyframePhase` 恒 0），渲染器自己驱动相位与走动段位移（占位渲染器用 `LimbClock`）；换渲染器只改 `SceneRendererRegistry`，屏幕不改。最终画面由画师手绘、代码只定交互（UI 设计决定 D-UI-2、D-UI-3，分支 `claude/ui-design-discussion`）。
 - **叠层行**（裁定 R-P6-22，纯函数 `SceneChrome.resolve`；Field Notebook 起就是首页的「今天一行」）：权益未判定（不提示、按访问缓存预判画面）> 锁定（线稿 + 锁定卡，独占）> 临时提示 > 需要本人处理（重连 / 连接 WHOOP 只在夜间来源是 WHOOP 时，去健康 app 填生日性别）> 试用最后 24 小时一句 > 首跑（回填中：一句定性话 + 一条随回填进度填满的细横线，不出数字，A11；等明早第一张；不点名设备）> 字幕行 > 空。原「待开始读书」一档随 1.5 秒取消窗删了（D-UI-10 第 2 条）。锁定时首页只画线稿：整幅画是一个按钮开付费墙（「What's included in Longroad」），下面一张锁定卡，卡上「解锁」也先开付费墙（R-P6-8 单一购买路径，A6），没有读数与 Start focus；进行中的会话照样显示会话记录、能结束、自评（R-P6-9）。
 - **落点卡片**（裁定 R-P6-12）：点开急性或周报通知进 app 时首页上放一张索引卡（日子只写通知 id 推得出的部分，D-UI-10 第 15 条）：通知原文 + 有用 / 无关（记反馈后收起）+ 关闭；不存、不成列表；锁定时不显示。R3 改写过的急性通知显示改写后的一版（2026-10-08）。
@@ -1032,6 +1034,8 @@ app 外框（画面之外）是 Field Notebook 的一套令牌（D-UI-9）：冷
 **Public build (2026-10-23, [public release scope](../plans/2026-10-22-public-release-apple-watch-only.md))**: the App Store build (Release) has one night-data path. The night-data page shows only the Apple Watch explanation (wear the watch to bed, Sleep Focus, nights without it count as missing) and Continue, which writes `nightSource = .appleWatch`: no credentials form, no Connect or Sign in with WHOOP, no "Use WHOOP instead" and no footnote about switching. The duplicate-steps page (WHOOP writing steps) never appears. The night source is Apple Watch everywhere (`NightSourceResolution`). The Internal build keeps the eight steps below.
 
 **2026-10-07 起（阶段 6 裁定 R-P6-20、R-P6-7、R-P6-34）八步**：价值说明（三页示例场景，角标「Example」）→ 夜间数据从哪来（Connect WHOOP，按连接方式两种画法；或 Use Apple Watch instead：说明要戴表睡觉、建议开睡眠专注，写 `nightSource = .appleWatch`）→ 健康授权 → 档案（性别与出生年份读自健康，地区）→ WHOOP 步数写入提示（只在检测到时）→ 通知 → 试用（付费墙的引导版：试用时长、到期停什么、之后一次性价格、不需要付款信息不自动扣费；已放行跳过）→ 收尾（冷启动时间线 + 免责）。「Not now」之后都能在设置里补做；没开始试用的人进场景看到锁定叠层。**Field Notebook（2026-10-10，D-UI-9、D-UI-10 第 17 条）**：每一步是笔记本的一页，页眉只写「Page N」与走过的刻痕、不带总数（A8：重复步数那一步是条件页）；价值说明三页：坡度 = 今天的阻力（resistance，A9）、天空 = 接下来几个小时、第三页「Start focus, then take a walk」（A1）；「Sign in with WHOOP」用墨色按钮、不放 WHOOP 标志（A7），已连上写「Connected」、不带时刻；试用一步的按钮在条款下面的正文里（第 12 条）；收尾页说身体年龄先给早期估计、数据攒够后慢慢定下来，不再说「点小人看年龄行」（A4、A10）。下面一段是阶段 3 的原文。
+
+**Five to seven pages (23 October 2026, D-UI-12; built on `claude/ui-refresh`, pending Roger's review):** the picture (one page: one example picture and three rows, slope, sky, Start focus then a walk; the three pages' bodies are gone) → night data (unchanged) → Apple Health with "About you" under the request (sex and birth year say "Not read yet" until access was requested; the region can be chosen there) → duplicate steps (only when detected) → notifications → trial (only until entitled) → the first weeks. Six pages in the usual public flow. `OnboardingStep.profile` keeps its raw value but is no longer a step of the flow (`OnboardingFlow.page(of:)`).
 
 顺序固定，五步：WHOOP 授权（`ASWebAuthenticationSession`，第 11.3 节）→ HealthKit 授权（列出的读取类型，请求完整历史，第 11.5 节）→ 设置生日、性别、所在地（寿命表）、可选实验室 VO2 max 校准值 → 引导关闭 WHOOP 对 Apple Health 的步数与锻炼写入（检测到 `com.whoop.iphone` 来源的 `stepCount` 时在此提示，第 4.4 节）→ 通知权限（急性红色与周通知，时间敏感级别）。最后一屏说明冷启动时间线（第 14 节）与免责，并预告"前几周小人是线稿"。
 

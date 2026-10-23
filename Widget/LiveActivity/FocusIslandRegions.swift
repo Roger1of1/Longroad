@@ -36,7 +36,7 @@ struct FocusIslandCaption: View {
         VStack(spacing: 3) {
             if !presentation.showsRatingFigures {
                 Text(presentation.label(language: WidgetLanguage.current))
-                    .notebookText(.sectionCaption)
+                    .notebookText(.liveActivityCaption)
                     .lineLimit(1)
             }
             if let say = presentation.say(language: WidgetLanguage.current) {

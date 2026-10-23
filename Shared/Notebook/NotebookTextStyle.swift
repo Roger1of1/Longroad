@@ -7,7 +7,7 @@ import SwiftUI
 ///   （`relativeTo` 与 `NotebookFont` 里那个角色的一致），大字号下比例不变。
 /// - 字距取样稿 CSS 的 `letter-spacing`（em × 字号）；行距是 CSS 的 `line-height` 减去字体本身的行高（Alegreya Sans 1.2 em、
 ///   Reddit Mono 1.3 em，取自 TTF 的 hhea），只给段落类字样；标题与单行的标签、数值不加。
-/// - 墨色：正文 `ink`、次要 `ink-2`、时间戳与页边标签 `ink-3`、能点的或 app 标的 `pen`（D-UI-9 颜色规则）。字样只给缺省色，调用方要换色
+/// - 墨色：正文 `ink`、次要 `ink-2`（时间戳与页边标签也是，23 October 2026 起；样稿是 `ink-3`）、能点的或 app 标的 `pen`（D-UI-9 颜色规则）。字样只给缺省色，调用方要换色
 ///   （例如「还没有」的条目把句子降到 `ink-2`）用 `.notebookText(.entrySentence, color: .ink2)`。不要在 `.notebookText` 后面再写
 ///   `.foregroundStyle`：修饰器里的那一个离文字更近，后写的不起作用。
 /// - 铅笔手写（`pencilNote`、`chartNote`）每屏至多两处，从不承载必须读懂的信息。
@@ -23,19 +23,22 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     case sectionTitle
 
     // MARK: 小型大写标签（Alegreya Sans SC）
-    /// 小节标题、条目标签、索引页段头 `.sec h3`、`.lab`、`.ixh`（12.5，字距 .08 em）。
+    /// 小节标题、条目标签、索引页段头 `.sec h3`、`.lab`、`.ixh`（13.5，字距 .08 em）。
     case sectionCaption
-    /// 置信、「Tap to show」这类钢笔色的小型大写 `.conf`、`.reveal`（12.5，.07 em）。
+    /// 置信、「Tap to show」这类钢笔色的小型大写 `.conf`、`.reveal`（13.5，.07 em）。
     case penCaption
-    /// 页边栏的标签 `.mlab`（11.5，.08 em）。
+    /// 页边栏的标签 `.mlab`（12.5，.08 em）。
     case marginLabel
-    /// 事实行的项名 `.facts dt`（11.5，.07 em）。
+    /// 事实行的项名 `.facts dt`（12.5，.07 em）。
     case factLabel
-    /// 页眉日期、返回按钮旁的页名 `.date`、`.backbtn span`（15，.06 em）。
+    /// 页眉日期、返回按钮旁的页名 `.date`、`.backbtn span`（16，.06 em）。
     case headerLabel
+    /// The Live Activity's label (12.5, .08 em, `NotebookFont.liveActivityLabel`): `sectionCaption` at the mock's size, because
+    /// the system caps the lock-screen view and the expanded island at 160 pt.
+    case liveActivityCaption
 
     // MARK: 句子与正文（Alegreya Sans）
-    /// 首页「今天」一句 `.today p`（19.5 斜体）。
+    /// 首页「今天」一句 `.today p`（24 斜体：Home's one-line verdict, its first read under the picture）。
     case todayLine
     /// 读数条目的那一句、数据页的行标题 `.ttl`、`.drow b`（17.5 中等，行高 22）。
     case entrySentence
@@ -63,7 +66,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     case factValue
     /// 设置里的数值 `.num`（17 细，字距 −.01 em）。
     case settingValue
-    /// 时间戳与页码 `.stamp`、`.pgno`、`.h3n`（10.5，最淡的墨）。
+    /// 时间戳与页码 `.stamp`、`.pgno`、`.h3n`（10.5，次要墨；the mock's faintest ink until 23 October 2026）。
     case stamp
 
     // MARK: 铅笔旁注（Reenie Beanie）
@@ -81,6 +84,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .sectionCaption, .penCaption: NotebookFont.entryLabel
         case .marginLabel, .factLabel: NotebookFont.marginLabel
         case .headerLabel: NotebookFont.headerLabel
+        case .liveActivityCaption: NotebookFont.liveActivityLabel
         case .todayLine: NotebookFont.todayLine
         case .entrySentence: NotebookFont.entrySentence
         case .lead: NotebookFont.lead
@@ -100,15 +104,15 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         }
     }
 
-    /// 缺省墨色。
+    /// 缺省墨色。Margin labels and stamps use ink-2 since 23 October 2026 (the mock's ink-3 was too faint on a phone, Roger:
+    /// "labels one size larger and darker"); ink-3 stays for drawn marks (pending icons, chevrons, dashed baselines).
     var color: NotebookColor {
         switch self {
         case .pageTitle, .cardHeadline, .sectionTitle, .todayLine, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue:
             .ink
-        case .sectionCaption, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit, .heroUnit:
+        case .sectionCaption, .liveActivityCaption, .marginLabel, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit,
+             .heroUnit, .stamp:
             .ink2
-        case .marginLabel, .stamp:
-            .ink3
         case .penCaption, .link, .pencilNote, .chartNote:
             .pen
         }
@@ -118,8 +122,9 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     var relativeTo: Font.TextStyle {
         switch self {
         case .pageTitle, .cardHeadline: .title
-        case .sectionTitle, .todayLine, .value, .factValue: .title3
-        case .sectionCaption, .penCaption: .caption
+        case .todayLine: .title2
+        case .sectionTitle, .value, .factValue: .title3
+        case .sectionCaption, .penCaption, .liveActivityCaption: .caption
         case .marginLabel, .factLabel, .unit, .stamp: .caption2
         case .headerLabel, .body: .subheadline
         case .entrySentence, .settingValue: .body
@@ -131,17 +136,18 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         }
     }
 
-    /// 字距（点，默认字号下）：样稿的 letter-spacing × 字号。
+    /// 字距（点，默认字号下）：样稿的 letter-spacing × 字号（the labels raised on 23 October 2026 keep the mock's em value）。
     var tracking: CGFloat {
         switch self {
         case .pageTitle: -0.135
         case .cardHeadline: -0.12
         case .sectionTitle: -0.06
-        case .sectionCaption: 1.0
-        case .penCaption: 0.875
-        case .marginLabel: 0.92
-        case .factLabel: 0.805
-        case .headerLabel: 0.9
+        case .sectionCaption: 1.08
+        case .penCaption: 0.945
+        case .liveActivityCaption: 1.0
+        case .marginLabel: 1.0
+        case .factLabel: 0.875
+        case .headerLabel: 0.96
         case .value: -0.2
         case .heroValue: -1.62
         case .factValue: -0.38

@@ -23,7 +23,7 @@ final class ScreenshotTourTests: XCTestCase {
         let name = stop.name + "_" + variant.suffix(for: stop)
         let app = AppLaunch.launch(variant.scenario(for: stop))
         defer { app.terminate() }
-        if !stop.taps.isEmpty, !AppLaunch.element(stop.tapRoot, in: app).waitForExistence(timeout: AppLaunch.timeout) {
+        if !stop.taps.isEmpty || stop.reveal != nil, !AppLaunch.element(stop.tapRoot, in: app).waitForExistence(timeout: AppLaunch.timeout) {
             XCTFail("\(name)：没打开（等不到 \(stop.tapRoot)）")
             return
         }
@@ -37,6 +37,10 @@ final class ScreenshotTourTests: XCTestCase {
         }
         if let vanishes = stop.vanishes, !AppLaunch.waitForDisappearance(of: AppLaunch.element(vanishes, in: app)) {
             XCTFail("\(name)：点了没生效（\(vanishes) 还在）")
+            return
+        }
+        if let reveal = stop.reveal, !AppLaunch.reveal(reveal, in: app).exists {
+            XCTFail("\(name)：滑不到 \(reveal)")
             return
         }
         guard AppLaunch.element(stop.anchor, in: app).waitForExistence(timeout: AppLaunch.timeout) else {

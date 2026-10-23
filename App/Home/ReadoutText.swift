@@ -52,15 +52,6 @@ enum ReadoutText {
         }
     }
 
-    /// 还没有坡度读数的上下文（它在等什么）。
-    static func slopeWaitContext(_ wait: SlopeReadout.Wait) -> LocalizedStringKey {
-        switch wait {
-        case .firstData: "home.slope.wait.firstData.context"
-        case .lastNight: "home.slope.wait.lastNight.context"
-        case .notAssessed(let reason): hazeReason(reason)
-        }
-    }
-
     /// 坡度不评估的原因（短语；完整的句子在 Insights 的 `ReportCopy`，读数区用短的）。
     static func hazeReason(_ reason: HazeReason) -> LocalizedStringKey {
         switch reason {

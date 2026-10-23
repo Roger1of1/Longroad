@@ -12,9 +12,7 @@ final class PublicBuildTests: XCTestCase {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.fresh).publicBuild())
         XCTAssertTrue(step("tour", in: app).waitForExistence(timeout: AppLaunch.timeout))
-        for _ in 0..<3 {
-            tapPrimary(in: app)
-        }
+        tapPrimary(in: app)
 
         XCTAssertTrue(step("whoop", in: app).waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.appleWatchExplainer, in: app).waitForExistence(timeout: AppLaunch.timeout))
@@ -29,11 +27,10 @@ final class PublicBuildTests: XCTestCase {
         tapPrimary(in: app)
 
         XCTAssertTrue(step("health", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertTrue(step("profile", in: app).exists, "\"About you\" is a section of the Health page (UI refresh, D-UI-12)")
         let allow = AppLaunch.element(AccessibilityID.Onboarding.healthAllowButton, in: app)
         XCTAssertTrue(allow.waitForExistence(timeout: AppLaunch.timeout))
         allow.tap()
-        tapPrimary(in: app)
-        XCTAssertTrue(step("profile", in: app).waitForExistence(timeout: AppLaunch.timeout))
         tapPrimary(in: app)
         XCTAssertTrue(step("notifications", in: app).waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertFalse(step("whoopWrites", in: app).exists, "no duplicate-steps step in the public build")

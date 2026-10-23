@@ -5,9 +5,11 @@ import Observation
 import VitalsCore
 
 /// 首启引导的模型（阶段 6 第 3.2 节八步、裁定 R-P6-20、R-P6-21；附录 C R-P6-34、R-P6-36）。步骤的走法是 AppCore 的纯函数
-///（`OnboardingFlow`），这里管：当前一步与价值说明的页、每一步的主按钮与「以后再说」、夜间数据一步选哪条路、试用、收尾。
+///（`OnboardingFlow`），这里管：当前一步、每一步的主按钮与「以后再说」、夜间数据一步选哪条路、试用、收尾。
 ///
-/// - **价值说明**：三页（`TourPage`），Continue 先翻页、翻完进夜间数据一步；Back 先翻回上一页。
+/// - **价值说明**：one page since 23 October 2026 (three before; `TourPage` names its three rows), Continue goes to night data.
+/// - **健康与档案**：one page since 23 October 2026 (`OnboardingFlow.page(of:)`): the request first, the "About you" section
+///   under it. A DEBUG start at `.profile` opens that page (`step` is never `.profile`).
 /// - **夜间数据**（R-P6-34）：两条路必选一条，没有「以后再说」。WHOOP 路：没连上时主动作是连接（页脚的「Connect WHOOP」或
 ///   「Sign in with WHOOP」，按连接方式两种画法），连上了是 Continue。Apple Watch 路（`chooseAppleWatch()`）：同一步里的说明 + Continue——Continue 写
 ///   `ProfileSettings.nightSource = .appleWatch`（经 `SettingsPort.updateProfileSettings`，只改这一项；组合根自己重算来源）。
@@ -52,8 +54,6 @@ public final class OnboardingModel {
     }
 
     public private(set) var step: OnboardingStep
-    /// 价值说明的当前页（只在 `step == .tour` 时有意义）。
-    public private(set) var tourPage: TourPage = .slope
     /// 夜间数据一步选的路。
     public private(set) var nightPath: NightSource
     public private(set) var isFinishing = false
@@ -77,7 +77,7 @@ public final class OnboardingModel {
     @ObservationIgnored private let entitlements: any EntitlementPort
     @ObservationIgnored private let settings: any SettingsPort
 
-    /// `start`：DEBUG `-DVStep` 给的起始一步；nil = 从头（`OnboardingFlow.first`）。
+    /// `start`：DEBUG `-DVStep` 给的起始一步；nil = 从头（`OnboardingFlow.first`）。`.profile` starts on the page that holds it (health).
     /// `whoopAvailable`: the build variant (see the type comment).
     public init(
         onboarding: any OnboardingPort,
@@ -94,7 +94,7 @@ public final class OnboardingModel {
         self.notifications = notifications
         self.entitlements = entitlements
         self.settings = settings
-        step = start ?? OnboardingFlow.first
+        step = OnboardingFlow.page(of: start ?? OnboardingFlow.first)
         self.whoopAvailable = whoopAvailable
         nightPath = !whoopAvailable || settings.profileSettings.nightSource == .appleWatch ? .appleWatch : .whoop
         connection = WhoopConnectionModel(port: whoop)
@@ -117,10 +117,10 @@ public final class OnboardingModel {
         )
     }
 
-    /// 当前页的页码（从 1 起，不带总数，A8；`OnboardingPageNumber`）：价值说明三页是 1–3，夜间数据是 4，之后按 `steps` 往后数。
+    /// 当前页的页码（从 1 起，不带总数，A8；`OnboardingPageNumber`）：价值说明是 1，夜间数据是 2，健康与档案是 3，之后按 `steps` 往后数。
     /// 页眉写「page N」、刻痕画 N 道。翻页的方向不按它比（试用放行后收尾的页码与试用一页相同），视图按页在完整流程里的序号比。
     public var pageNumber: Int {
-        OnboardingPageNumber.number(step: step, tourPage: tourPage, steps: steps)
+        OnboardingPageNumber.number(step: step, steps: steps)
     }
 
     /// 端口调用进行中：前进、后退、翻页、换路都不动。试用一步只算购买与恢复（含成交后等权益转换），不算读商品——读商品慢的时候
@@ -180,44 +180,27 @@ public final class OnboardingModel {
         }
     }
 
-    /// 有没有「上一步」：价值说明翻过第一页，或不在序列的第一步；进行中没有。
+    /// 有没有「上一步」：不在序列的第一步；进行中没有。
     public var canGoBack: Bool {
         guard !isBusy else { return false }
-        if step == .tour {
-            return tourPage.previous != nil
-        }
         return previousStep != nil
     }
 
     // MARK: - 前进与后退
 
-    /// 下一页 / 下一步（Continue 与「以后再说」共用）。最后一屏是空操作；进行中忽略。
+    /// 下一步（Continue 与「以后再说」共用）。最后一屏是空操作；进行中忽略。
     public func advance() {
         guard !isBusy else { return }
-        if step == .tour, let next = tourPage.next {
-            tourPage = next
-            return
-        }
         guard let next = OnboardingFlow.next(after: step, hasWhoopStepWrites: hasWhoopStepWrites, showsTrial: showsTrial) else {
             return
         }
         step = next
     }
 
-    /// 上一页 / 上一步。第一步的第一页是空操作；回到价值说明时落在最后一页。
+    /// 上一步。第一步是空操作。
     public func back() {
-        guard canGoBack else { return }
-        if step == .tour {
-            if let previous = tourPage.previous {
-                tourPage = previous
-            }
-            return
-        }
-        guard let previous = previousStep else { return }
+        guard canGoBack, let previous = previousStep else { return }
         step = previous
-        if previous == .tour {
-            tourPage = .focus
-        }
     }
 
     /// 本步的主按钮（页脚的那一个；试用一步正文里的购买按钮也可以经这里）。

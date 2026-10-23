@@ -2,35 +2,36 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-/// 引导的「About you」一页（Field Notebook 样稿 first-launch 第 6 页；阶段 6 第 3.2 节第四步、裁定 R-P6-16）：性别、出生年份（读自健康 app、
+/// 引导的「About you」（Field Notebook 样稿 first-launch 第 6 页；阶段 6 第 3.2 节第四步、裁定 R-P6-16）：性别、出生年份（读自健康 app、
 /// 只读，名字后面一个「From Health」小注；`ProfileFactRows`，与设置的「You」页同一个组件，这里每行挂页边记号）、地区（寿命表与公共假日；
 /// 缺省跟随这台 iPhone 并写明解析结果；整行是一个按钮，点开选地区的半高弹层 `RegionSheet`，与设置同一个）。没填时有「Add details in Health ›」。
-/// 一句小字说要改去健康 app 改、地区管什么。页脚 Continue。VO2 校准不放引导（在设置）。
+/// VO2 校准不放引导（在设置）。
+///
+/// A section of the Apple Health page since 23 October 2026 (it was a page of its own; Roger: onboarding cut to 5–6 pages): a
+/// small-caps head 「About you」, then the rows. The page's lead and footnote are gone: each fact row already says 「From Health」
+/// and the region row says what the region is for. The facts are read from Health only after that page's request
+/// (`showsFacts`); until then they say 「Not read yet」, which is true, rather than 「Not set in Health」 for a sex and birth year
+/// the app may simply not be allowed to read yet. The container carries `onboarding.step.profile`, the identifier of the old
+/// page, so `-DVStep profile`, the audit and the screenshot tour still find it.
 ///
 /// 模型是设置「You」页同一个（`ProfileSettingsModel`：地区每改一次经 `updateProfileSettings` 写一次，读档案只在还没读过时读）。
-struct OnboardingProfileStep: View {
-    @State private var profile: ProfileSettingsModel
-    @State private var showsRegion = false
-    let model: OnboardingModel
-    let context: OnboardingPageContext
+struct OnboardingProfileSection: View {
+    let profile: ProfileSettingsModel
+    /// Health's read access has been requested on this device (HealthKit never says whether it was granted): show what Health
+    /// gave and read it if it was not read yet.
+    let showsFacts: Bool
+    @Binding var showsRegion: Bool
 
     @Environment(\.locale) private var locale
     @Environment(\.openURL) private var openURL
 
-    init(profile: ProfileSettingsModel, model: OnboardingModel, context: OnboardingPageContext) {
-        _profile = State(initialValue: profile)
-        self.model = model
-        self.context = context
-    }
-
     var body: some View {
-        OnboardingPage(context: context, label: Text("onboarding.profile.title"), identifier: AccessibilityID.Onboarding.step("profile")) {
-            OnboardingTitle(title: Text("onboarding.profile.title"), lead: Text("onboarding.profile.lead"), focus: context.titleFocus)
+        VStack(alignment: .leading, spacing: 0) {
+            OnboardingSectionHead(title: Text("onboarding.profile.title"))
             NotebookRule()
-                .padding(.top, 12)
-            ProfileFactRows(facts: profile.healthFacts, showsMarks: true)
+            ProfileFactRows(facts: showsFacts ? profile.healthFacts : nil, showsMarks: true)
             regionRow
-            if profile.facts.needsHealthDetails, let health = URL(string: AppCoreConstants.Links.health) {
+            if showsFacts, profile.facts.needsHealthDetails, let health = URL(string: AppCoreConstants.Links.health) {
                 Button {
                     openURL(health)
                 } label: {
@@ -40,22 +41,12 @@ struct OnboardingProfileStep: View {
                 .padding(.top, 8)
                 .padding(.leading, NotebookMetrics.textLeading - 6)
             }
-            Text("onboarding.profile.footer")
-                .notebookText(.fine)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-                .padding(.leading, NotebookMetrics.textLeading)
-                .padding(.trailing, 24)
-        } foot: {
-            OnboardingActionRow {
-                OnboardingPrimaryButton(model: model, title: "common.continue")
-            }
         }
-        .task {
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Onboarding.step("profile"))
+        .task(id: showsFacts) {
+            guard showsFacts else { return }
             await profile.loadFactsIfNeeded()
-        }
-        .sheet(isPresented: $showsRegion) {
-            RegionSheet(selection: $profile.region)
         }
     }
 
