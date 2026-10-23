@@ -163,8 +163,10 @@ public enum SceneInputsBuilder {
     /// `lastWorkoutIntensity`：最近一次运动的类别（`lastWorkoutIntensity(workouts:lastWorkoutEnd:)`，阶段 7 Task 26）。
     /// `travel`：跨时区之后还没走完的相位过渡，由同一份睡眠记录的各夜偏移推出（`CircadianTravel.current`，SceneEngine 3.6.0）。
     /// `issuedAt` (SceneEngine 3.7.0, LP1): the refresh or rating time. When given, nap records in `sleeps` that ended after the wake and
-    /// by `issuedAt` become `daytimeSleep` (`ObservedDaytimeSleep.observed`); nil (other callers such as `lr-inspect`) or no such nap →
-    /// nil, the 3.6.0 inputs.
+    /// by `issuedAt` become `daytimeSleep` (`ObservedDaytimeSleep.observed`, availability = `issuedAt`); nil or no such nap → nil, the
+    /// 3.6.0 inputs. Both `SceneService` callers pass it; the nil default serves tests. `lr-inspect` does not use this builder (InspectCore
+    /// does not depend on AppCore): `ForecastCalibration.dayInputs` builds its own `ForecastInputs` without `daytimeSleep`, so its W₀/τ_W
+    /// sweep does not model 3.7.0 nap days.
     public static func forecastInputs(
         sleeps: [SleepRecord], mainSleep: SleepRecord?, firstHeartRateAt: Date?,
         habitualWakeSecondsOfDay: TimeInterval, lastWorkoutEnd: Date?, lastWorkoutIntensity: WorkoutIntensity? = nil,

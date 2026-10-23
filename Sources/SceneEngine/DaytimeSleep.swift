@@ -5,7 +5,9 @@ import VitalsCore
 public struct ObservedSleepEpisode: Sendable, Equatable, Codable {
     public let start: Date
     public let end: Date
-    /// Upper bound on when the record was first available. A later recomputation with an earlier issue time excludes it.
+    /// Upper bound on when the app first held the record; a recomputation with an earlier issue time excludes it. On the data path it
+    /// is the time the store was read (`ObservedDaytimeSleep.observed`), never a source revision time: WHOOP `updated_at` is set on the
+    /// server and can precede the app's fetch.
     public let availableAt: Date
 
     public init(start: Date, end: Date, availableAt: Date) {
@@ -33,15 +35,18 @@ public struct ObservedDaytimeSleep: Sendable, Equatable, Codable {
 
     /// The data-path rule: nap records (`isNap`) that end after `wakeTime` and no later than `issuedAt`. Non-nap records after the wake
     /// are excluded: a new main sleep redefines the wake through the cycle path, and an overlapping duplicate of the main sleep from
-    /// another source must not read as a nap. A record read from the store at `issuedAt` is known by then, so its availability is
-    /// `min(issuedAt, max(end, updatedAt))`; `updatedAt` is never earlier than first availability, so a recomputation with an earlier
-    /// issue time can only exclude it. Episodes are sorted by (start, end, availableAt) so the encoded bytes do not depend on store order.
-    /// No qualifying record → nil: the inputs keep the 3.6.0 shape and bytes.
+    /// another source must not read as a nap.
+    ///
+    /// Precondition: `sleeps` is what the local store held at `issuedAt` (the live refresh or rating read). A record read then is known
+    /// by then, so each episode's availability is `issuedAt`, a true upper bound. `SleepRecord.updatedAt` is not used: for WHOOP it is
+    /// the server revision time and can be earlier than the app's fetch (late sync, backfill). Calling this with a historical `issuedAt`
+    /// on a later store snapshot is therefore not leak-safe; that would need the ingest time (`RawObservation.fetchedAt`) on the read
+    /// path, which is deferred (LP1 review, 23 October 2026; preregistration addendum). Episodes are sorted by (start, end, availableAt)
+    /// so the encoded bytes do not depend on store order. No qualifying record → nil: the inputs keep the 3.6.0 shape and bytes.
     public static func observed(sleeps: [SleepRecord], wakeTime: Date, issuedAt: Date) -> ObservedDaytimeSleep? {
         var episodes: [ObservedSleepEpisode] = []
         for record in sleeps where record.isNap && record.end > record.start && record.end > wakeTime && record.end <= issuedAt {
-            let availableAt = min(issuedAt, max(record.end, record.updatedAt))
-            episodes.append(ObservedSleepEpisode(start: record.start, end: record.end, availableAt: availableAt))
+            episodes.append(ObservedSleepEpisode(start: record.start, end: record.end, availableAt: issuedAt))
         }
         guard !episodes.isEmpty else { return nil }
         episodes.sort { lhs, rhs in
@@ -50,6 +55,33 @@ public struct ObservedDaytimeSleep: Sendable, Equatable, Codable {
             return lhs.availableAt < rhs.availableAt
         }
         return ObservedDaytimeSleep(issuedAt: issuedAt, episodes: episodes)
+    }
+
+    /// The episodes that ended by `cutoff` (`end <= cutoff`), with `issuedAt` and every `availableAt` kept; nil when none remain.
+    /// See `ForecastInputs.daytimeSleepEnded(by:)`.
+    public func ended(by cutoff: Date) -> ObservedDaytimeSleep? {
+        let kept = episodes.filter { $0.end <= cutoff }
+        return kept.isEmpty ? nil : ObservedDaytimeSleep(issuedAt: issuedAt, episodes: kept)
+    }
+}
+
+extension ForecastInputs {
+    /// These inputs with daytime sleep cut at `referenceTime` (LP1 review, 23 October 2026). A forecast label describes the weather at
+    /// its reference time but is recorded at the later rating time; a nap that ended after the reference time (for example between a
+    /// reading segment's end and a late rating) would otherwise reach the weather class there through the 90-minute clear window. Episodes
+    /// ending after `referenceTime` are dropped (an episode in progress then is unknown future sleep, treated as wakefulness); `issuedAt`
+    /// and `availableAt` keep the store-read values, the only known upper bound on availability, so a reader can still tell whether a kept
+    /// nap was known before the reference time. Nothing left, or no daytime sleep → nil, the 3.6.0 inputs and bytes.
+    public func daytimeSleepEnded(by referenceTime: Date) -> ForecastInputs {
+        guard let observed = daytimeSleep else { return self }
+        let kept = observed.ended(by: referenceTime)
+        if kept == observed { return self }
+        return ForecastInputs(
+            episodes: episodes, wakeTime: wakeTime, habitualWakeSecondsOfDay: habitualWakeSecondsOfDay,
+            lastWorkoutEnd: lastWorkoutEnd, lastWorkoutIntensity: lastWorkoutIntensity,
+            timezoneOffset: timezoneOffset, usesSteadyStateStart: usesSteadyStateStart, travel: travel,
+            daytimeSleep: kept
+        )
     }
 }
 

@@ -102,3 +102,41 @@ Roger's Mac, it will be read as follows, fixed now:
    grid and held-out period.
 5. No promotion rule is implied: 3.7.0 is a correctness fix (the established model applied to observed events); its effect size is
    reported, not used to select parameters.
+
+## 6. Addenda after registration (23 October 2026, LP1 review)
+
+Written after the implementation and a three-reviewer review, before any replay. Sections 1–5 above are left as registered. None of
+these addenda changes the model, a constant, a candidate, or the metric; A3 makes the section 5 comparison-set rule precise for labels.
+
+- **A1. Availability on the live path (corrects section 3).** The registered rule `availableAt = min(now, max(end, updatedAt))` rested
+  on a false premise: for WHOOP records `updatedAt` is the server's `updated_at`, which can precede the app's fetch (late sync,
+  backfill); the store keeps the real import time separately (`RawObservation.fetchedAt`), and `SleepRecord` does not carry it. The
+  implementation uses `availableAt = issuedAt` (the store-read time), the only true upper bound on this path. Forecast output does not
+  change (every episode already had `availableAt <= issuedAt`); only the stored `availableAt` values do (3.7.0 is not merged). Constraint
+  2's "even when recomputed with today's full data" therefore holds through issue-time snapshots of `ForecastInputs` (forecast labels
+  freeze their inputs; LP3 will persist issued forecasts), not by re-running `ObservedDaytimeSleep.observed` with an earlier issue time
+  on a later store, which cannot exclude a later import until the ingest time is exposed on the read path.
+- **A2. Timeline identity before the nap (corrects section 4, "Timeline").** "The weather timeline equals the old one up to the nap
+  start" does not hold as worded. The clear rule reads R over [t, t + 90 min] (`sunnyMinimumWindow`), so timeline points less than
+  90 minutes before a known nap can change class while R itself is still bitwise identical (review probe: last night 5 h, wake 07:00,
+  nap 08:30–10:00 adds a clear entry at 08:15). Constraint 1 holds for S, W and R up to and including the nap start; the timeline is
+  identical for points at or before nap start − `sunnyMinimumWindow`. `DaytimeSleepTests.timelineReactsAfterNapOnly` checks that bound.
+- **A3. Forecast labels (clarifies section 5 item 2).** A label is recorded at the rating time but describes the weather at its
+  reference time (a session's end, a reading segment's end). Its daytime sleep is cut at the reference time by end
+  (`ForecastInputs.daytimeSleepEnded(by:)`): a nap that ended after the reference time would otherwise reach the class there through
+  the clear window. `issuedAt` and `availableAt` keep the store-read (rating) time, so a nap in a label counts as "known before the
+  outcome's reference time" only when its `availableAt <= referenceTime`; with availability = read time that is true only for labels
+  whose rating time equals the reference time (check-ins).
+- **A4. Data-path limits found in the code (section 3, "Which records are daytime sleep"; not yet field-checked).**
+  - Apple Watch: a nap record exists only for a sleep block with at least 1 h asleep (`SleepSessionBuilder.minimumNap`), and sleep
+    within 90 minutes of the main sleep merges into it (`maximumGap`), extending the main sleep and moving the wake. So 15–30-minute
+    naps, and naps starting within 90 minutes of waking, never reach the forecast as daytime sleep on Apple data; P4's short naps are
+    engine-only cases there.
+  - WHOOP: once the day is settled, daytime polls need 4 h spacing and at least 8 of the 12 daily requests left
+    (`WhoopPollPolicy.correctionSpacing` / `correctionReserve`). A nap arrives the same day through the HealthKit sleep observer (if
+    WHOOP writes it to HealthKit; full pull, 5-minute spacing) or a correction poll, otherwise with the next morning's cycle.
+  - The sleep-observer path refreshes the scene only when the settlement result changes (`TriggerHub.takeNewSettlement`); otherwise a
+    newly stored nap enters the forecast at the next foreground, unlock or background refresh.
+  - Consequence for section 5: the comparison set will contain few Apple days with qualifying naps. Open owner question: should a
+    sleep-observer delivery on a settled day also refresh the scene, or spend one WHOOP sleep request? Field check:
+    `docs/field-validation.md` section 56.

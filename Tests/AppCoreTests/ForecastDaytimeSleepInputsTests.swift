@@ -1,5 +1,6 @@
 import Foundation
 import SceneEngine
+import Storage
 import Testing
 import VitalsCore
 @testable import AppCore
@@ -35,7 +36,8 @@ struct ForecastDaytimeSleepInputsTests {
         let built = try #require(Self.inputs(Self.nights + [nap], issuedAt: issued))
         let observed = try #require(built.daytimeSleep)
         #expect(observed.issuedAt == issued)
-        let expectedAvailability: Date = nap.end.addingTimeInterval(300)
+        // Availability is the store-read time, not the source's `updatedAt` (for WHOOP a server time that can precede the fetch).
+        let expectedAvailability: Date = issued
         #expect(observed.episodes == [ObservedSleepEpisode(start: nap.start, end: nap.end, availableAt: expectedAvailability)])
         #expect(DaytimeSleep.knownIntervals(inputs: built).count == 1)
     }
@@ -52,5 +54,46 @@ struct ForecastDaytimeSleepInputsTests {
         #expect(inProgress.daytimeSleep == nil)
         // The legacy `episodes` field is unchanged by the new rule.
         #expect(inProgress.episodes.count == Self.nights.count + 1)
+    }
+
+    // MARK: - Forecast labels (LP1 review, 23 October 2026)
+
+    static func labels(_ store: VitalsStore) async throws -> [ForecastLabel] {
+        try await store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind).map {
+            try CanonicalJSON.decode(ForecastLabel.self, from: $0.detail)
+        }
+    }
+
+    @Test("Labels: a nap between the reference time and a late rating does not enter the label; an earlier nap does")
+    func labelCutsDaytimeSleepAtReferenceTime() async throws {
+        // A reading segment ends 08:15; a nap 08:30–10:00 follows; the rating comes at 10:05 with inputs read then.
+        let ratedAt = Fixture.at(day: 0, hour: 10).addingTimeInterval(5 * 60)
+        let lateNap = Self.nap(startHour: 8.5, minutes: 90)
+        let atRating = try #require(Self.inputs(Self.nights + [lateNap], issuedAt: ratedAt))
+        try #require(atRating.daytimeSleep != nil, "premise: the scene at the rating time knows the nap")
+        let store = try Fixture.makeStore()
+        let recorder = ForecastLabelRecorder(store: store, inputs: { atRating })
+        let reference = Fixture.at(day: 0, hour: 8.25)
+        await recorder.record(checkInValue: 3, referenceTime: reference, at: ratedAt)
+        let late = try #require(try await Self.labels(store).last)
+        #expect(late.inputs.daytimeSleep == nil, "the nap ended after the reference time")
+        let napless = try #require(Self.inputs(Self.nights + [lateNap], issuedAt: nil))
+        #expect(late.inputs == napless, "the 3.6.0 inputs and bytes")
+        #expect(ForecastCalibrator.weatherOrdinal(label: late, parameters: .initial)
+            == ForecastCalibrator.weatherOrdinal(label: ForecastLabel(referenceTime: reference, rating: 3, inputs: napless), parameters: .initial))
+
+        // A nap that ended before the reference time stays, with the store-read issue and availability times.
+        let earlyNap = Self.nap(startHour: 7.5, minutes: 30, id: "early")
+        let both = try #require(Self.inputs(Self.nights + [earlyNap, lateNap], issuedAt: ratedAt))
+        let bothRecorder = ForecastLabelRecorder(store: store, inputs: { both })
+        await bothRecorder.record(checkInValue: 3, referenceTime: reference, at: ratedAt)
+        let kept = try #require(try await Self.labels(store).last?.inputs.daytimeSleep)
+        #expect(kept == ObservedDaytimeSleep(
+            issuedAt: ratedAt, episodes: [ObservedSleepEpisode(start: earlyNap.start, end: earlyNap.end, availableAt: ratedAt)]
+        ))
+
+        // A check-in (reference = rating time) keeps the inputs as read.
+        await bothRecorder.record(checkInValue: 3, referenceTime: ratedAt, at: ratedAt)
+        #expect(try await Self.labels(store).last?.inputs == both)
     }
 }

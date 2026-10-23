@@ -21,8 +21,10 @@ import Foundation
 /// 3.7.0 (22 October 2026, LP1; preregistration `docs/plans/2026-10-22-lp1-nap-aware-preregistration.md`): the spirit forecast
 /// propagates S through completed daytime sleep known at issue time (`ForecastInputs.daytimeSleep`, `DaytimeSleep`) and restarts the
 /// wake inertia W at its end (main-wake W₀ and τ_W reused, a declared assumption). Only episodes with `end` and `availableAt` at or
-/// before `issuedAt` count. Without such sleep (nil, empty, or nothing qualifying) and before the first one starts, R and the timeline
-/// are bitwise identical to 3.6.0.
+/// before `issuedAt` count. Without such sleep (nil, empty, or nothing qualifying), R and the timeline are bitwise identical to 3.6.0.
+/// With it, R (S, C, W, E, D) is bitwise identical up to and including the first one's start; a timeline point t is identical only while
+/// its clear window [t, t + `sunnyMinimumWindow`] ends by that start, because the clear rule looks 90 minutes ahead into the nap and the
+/// post-nap inertia (LP1 review, 23 October 2026; preregistration addendum).
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {

@@ -13,6 +13,9 @@ import VitalsCore
 ///   `RatingAttribution`）。裁定：阶段 4 Task 11 简报没限定会话种类，这两类混进来会把别的构念当成天气的标签。
 /// - 分段自评（`ExperimentUnitService.segmentRated`）：参考时刻 = 该读段结束。
 /// - 预报输入取自评这一刻场景的（`SceneService.currentForecastInputs()`）；没有（无主睡眠且无心率）不落。
+/// - Daytime sleep in those inputs is cut at the reference time (`ForecastInputs.daytimeSleepEnded(by:)`, SceneEngine 3.7.0, LP1
+///   review): a nap that ended after the reference time, for example between a reading segment's end and a late rating, would
+///   otherwise reach the weather class at the reference time through the clear window.
 ///
 /// 事件挂在最新结算的周期上（库里没有为 ""），记录时刻 = 自评时刻。只在首击落定时调（调用方保证），写失败只记日志——标签不挡自评本身。
 public struct ForecastLabelRecorder: Sendable {
@@ -44,11 +47,11 @@ public struct ForecastLabelRecorder: Sendable {
     }
 
     private func record(rating: Int, kind: String, referenceTime: Date, at: Date) async {
-        guard let inputs = await inputs() else {
+        guard let current = await inputs() else {
             Self.logger.notice("没有预报输入（无主睡眠且无心率），这次自评不作精神预报标签")
             return
         }
-        let label = ForecastLabel(referenceTime: referenceTime, rating: rating, inputs: inputs)
+        let label = ForecastLabel(referenceTime: referenceTime, rating: rating, inputs: current.daytimeSleepEnded(by: referenceTime))
         do {
             let cycleID = try await store.latestSettlement()?.cycleID ?? ""
             try await store.appendEvent(cycleID: cycleID, kind: kind, detail: try CanonicalJSON.encode(label), at: at)

@@ -57,8 +57,8 @@ struct DaytimeSleepTests {
         }
     }
 
-    /// Observations that must not count: in progress at issue time, available only after it, ending at or before the main wake,
-    /// zero-length, inverted, and an empty list.
+    /// Observations that must not count: in progress at issue time (already available, so only the completion guard excludes it),
+    /// available only after it, ending at or before the main wake, zero-length, inverted, and an empty list.
     static func nonQualifying(issuedAt: Date) -> [ObservedDaytimeSleep] {
         let inProgress = SleepEpisode(start: issuedAt.addingTimeInterval(-20 * minute), end: issuedAt.addingTimeInterval(10 * minute))
         let early = SleepEpisode(start: issuedAt.addingTimeInterval(-60 * minute), end: issuedAt.addingTimeInterval(-30 * minute))
@@ -67,7 +67,7 @@ struct DaytimeSleepTests {
         let inverted = SleepEpisode(start: issuedAt.addingTimeInterval(-10 * minute), end: issuedAt.addingTimeInterval(-40 * minute))
         return [
             ObservedDaytimeSleep(issuedAt: issuedAt, episodes: []),
-            observed([(inProgress, inProgress.end)], issuedAt: issuedAt),
+            observed([(inProgress, issuedAt)], issuedAt: issuedAt),
             observed([(early, issuedAt.addingTimeInterval(1))], issuedAt: issuedAt),
             observed([(beforeWake, beforeWake.end)], issuedAt: issuedAt),
             observed([(zero, issuedAt), (inverted, issuedAt)], issuedAt: issuedAt),
@@ -177,7 +177,9 @@ struct DaytimeSleepTests {
         #expect(DaytimeSleep.knownIntervals(inputs: Self.with(base, Self.observed([(later, at), (Self.nap, at)], issuedAt: at))).count == 2)
     }
 
-    @Test("Out-of-order updates: a revised record counts only from its availability; both versions then merge to the revised span")
+    /// Two coexisting versions (for example copies from two sources with different IDs). A same-ID WHOOP revision replaces the row in
+    /// `VitalsStore` (`ingest(sleep:)` upserts by sleep ID), so only cross-source copies reach the engine side by side.
+    @Test("Out-of-order updates: a revised copy counts only from its availability; both versions then merge to the revised span")
     func outOfOrderUpdates() {
         let base = GoldenDay.inputs()
         let first = SleepEpisode(start: Self.nap.start, end: Self.nap.start.addingTimeInterval(20 * Self.minute))
@@ -276,15 +278,23 @@ struct DaytimeSleepTests {
         #expect(Self.resistance(aware, at: GoldenDay.at(day: 0, hour: 27)) < Self.resistance(base, at: GoldenDay.at(day: 0, hour: 27)))
     }
 
-    @Test("Timezone change: S and W depend only on absolute times; the travel phase shift still moves C alone")
-    func timezoneChange() {
+    @Test("Timezone change: a nap recorded at another offset counts by absolute time; S and W ignore offsets; travel moves C alone")
+    func timezoneChange() throws {
         let settled = GoldenDay.inputs()
         let travel = CircadianTravel(start: GoldenDay.at(day: -1, hour: 7), initialLag: 6 * Self.hour, transitionDays: 6)
         let landed = ForecastInputs(
             episodes: settled.episodes, wakeTime: settled.wakeTime, habitualWakeSecondsOfDay: settled.habitualWakeSecondsOfDay,
             lastWorkoutEnd: nil, timezoneOffset: settled.timezoneOffset, usesSteadyStateStart: false, travel: travel
         )
-        let observation = Self.observed([(Self.nap, Self.nap.end)], issuedAt: Self.nap.end)
+        // The same nap recorded at the home offset (+8 h, like the main sleep) and at UTC-5 after travel, through the data-path rule.
+        let main = Self.record("main", start: GoldenDay.at(day: -1, hour: 23), end: Self.wake, isNap: false)
+        let napHome = Self.record("nap", start: Self.nap.start, end: Self.nap.end, isNap: true)
+        let napAway = Self.record("nap", start: Self.nap.start, end: Self.nap.end, isNap: true, offsetHours: -5)
+        let home = try #require(ObservedDaytimeSleep.observed(sleeps: [main, napHome], wakeTime: Self.wake, issuedAt: Self.nap.end))
+        let observation = try #require(ObservedDaytimeSleep.observed(sleeps: [main, napAway], wakeTime: Self.wake, issuedAt: Self.nap.end))
+        #expect(observation == home)
+        #expect(observation == Self.observed([(Self.nap, Self.nap.end)], issuedAt: Self.nap.end))
+        #expect(DaytimeSleep.knownIntervals(inputs: Self.with(landed, observation)).map { [$0.start, $0.end] } == [[Self.nap.start, Self.nap.end]])
         let t = Self.nap.end.addingTimeInterval(2 * Self.hour)
         let a = Self.parts(Self.with(settled, observation), at: t)
         let b = Self.parts(Self.with(landed, observation), at: t)
@@ -308,7 +318,9 @@ struct DaytimeSleepTests {
         let base = GoldenDay.inputs(lastNightHours: 6)
         let long = SleepEpisode(start: GoldenDay.at(day: 0, hour: 14), end: GoldenDay.at(day: 0, hour: 15.5))
         let aware = Self.with(base, Self.observed([(long, long.end)], issuedAt: long.end))
-        let cutoff = long.start.addingTimeInterval(-Self.p.sunnyMinimumWindow - SceneConstants.Forecast.timelineStep)
+        // R is identical up to the nap start, but the clear rule reads R over [t, t + sunnyMinimumWindow], so timeline points within
+        // that window before the nap can change (preregistration addendum, 23 October 2026).
+        let cutoff = long.start.addingTimeInterval(-Self.p.sunnyMinimumWindow)
         let old = GoldenDay.timeline(base).filter { $0.at <= cutoff }
         let new = GoldenDay.timeline(aware).filter { $0.at <= cutoff }
         #expect(Self.sameTimeline(old, new))
@@ -336,7 +348,8 @@ struct DaytimeSleepTests {
         let issued = GoldenDay.at(day: 0, hour: 16)
         let main = Self.record("main", start: GoldenDay.at(day: -1, hour: 23), end: Self.wake, isNap: false)
         let yesterdayNap = Self.record("y", start: GoldenDay.at(day: -1, hour: 14), end: GoldenDay.at(day: -1, hour: 15), isNap: true)
-        let nap = Self.record("nap", start: Self.nap.start, end: Self.nap.end, isNap: true, updatedAt: Self.nap.end.addingTimeInterval(600))
+        // WHOOP-style: the server revision time (`updatedAt`) is shortly after the end, long before the store read at `issued`.
+        let nap = Self.record("nap", start: Self.nap.start, end: Self.nap.end, isNap: true, updatedAt: Self.nap.end.addingTimeInterval(60))
         let laterMain = Self.record("shift", start: GoldenDay.at(day: 0, hour: 9), end: GoldenDay.at(day: 0, hour: 12), isNap: false)
         let inProgress = Self.record("open", start: GoldenDay.at(day: 0, hour: 15.75), end: GoldenDay.at(day: 0, hour: 16.5), isNap: true)
         let revisedLater = Self.record(
@@ -348,7 +361,7 @@ struct DaytimeSleepTests {
         ))
         #expect(observed.issuedAt == issued)
         #expect(observed.episodes == [
-            ObservedSleepEpisode(start: Self.nap.start, end: Self.nap.end, availableAt: Self.nap.end.addingTimeInterval(600)),
+            ObservedSleepEpisode(start: Self.nap.start, end: Self.nap.end, availableAt: issued),
             ObservedSleepEpisode(start: revisedLater.start, end: revisedLater.end, availableAt: issued),
         ])
         #expect(ObservedDaytimeSleep.observed(sleeps: [main, yesterdayNap, laterMain], wakeTime: Self.wake, issuedAt: issued) == nil)
@@ -366,6 +379,42 @@ struct DaytimeSleepTests {
         let observed = try #require(ObservedDaytimeSleep.observed(sleeps: [whoop, apple], wakeTime: Self.wake, issuedAt: issued))
         let intervals = DaytimeSleep.knownIntervals(inputs: Self.with(GoldenDay.inputs(), observed))
         #expect(intervals.count == 1 && intervals.first?.end == apple.end)
+    }
+
+    // MARK: - Forecast labels: daytime sleep cut at the reference time
+
+    @Test("Labels: a nap that ended after the reference time does not reach the weather class there through the clear window")
+    func labelCutAtReferenceTime() throws {
+        // Last night 5 h, wake 07:00; a reading segment ends 08:15, a nap 08:30–10:00 follows, the segment is rated at 10:05.
+        let base = GoldenDay.inputs(lastNightHours: 5)
+        let reference = GoldenDay.at(day: 0, hour: 8.25)
+        let lateNap = SleepEpisode(start: GoldenDay.at(day: 0, hour: 8.5), end: GoldenDay.at(day: 0, hour: 10))
+        let ratedAt = GoldenDay.at(day: 0, hour: 10) + 5 * Self.minute
+        let atRating = Self.with(base, Self.observed([(lateNap, ratedAt)], issuedAt: ratedAt))
+        let leaked = ForecastLabel(referenceTime: reference, rating: 3, inputs: atRating)
+        let plain = ForecastLabel(referenceTime: reference, rating: 3, inputs: base)
+        let leakedOrdinal = try #require(ForecastCalibrator.weatherOrdinal(label: leaked, parameters: Self.p))
+        let plainOrdinal = try #require(ForecastCalibrator.weatherOrdinal(label: plain, parameters: Self.p))
+        #expect(leakedOrdinal != plainOrdinal, "premise: without the cut the later nap changes the class at the reference time")
+        let cut = atRating.daytimeSleepEnded(by: reference)
+        #expect(cut == base && cut.daytimeSleep == nil, "nothing left: the 3.6.0 inputs and bytes")
+        #expect(ForecastCalibrator.weatherOrdinal(label: ForecastLabel(referenceTime: reference, rating: 3, inputs: cut), parameters: Self.p)
+            == plainOrdinal)
+    }
+
+    @Test("Labels: a nap that ended by the reference time is kept with the store-read issue and availability times")
+    func labelKeepsEarlierNap() throws {
+        let base = GoldenDay.inputs()
+        let issued = GoldenDay.at(day: 0, hour: 16)
+        let later = SleepEpisode(start: GoldenDay.at(day: 0, hour: 15), end: GoldenDay.at(day: 0, hour: 15.5))
+        let inProgressAtReference = SleepEpisode(start: GoldenDay.at(day: 0, hour: 14.25), end: GoldenDay.at(day: 0, hour: 14.75))
+        let atRating = Self.with(base, Self.observed([(Self.nap, issued), (later, issued), (inProgressAtReference, issued)], issuedAt: issued))
+        let reference = Self.nap.end.addingTimeInterval(5 * Self.minute)
+        let cut = try #require(atRating.daytimeSleepEnded(by: reference).daytimeSleep)
+        #expect(cut == Self.observed([(Self.nap, issued)], issuedAt: issued))
+        // Reference time at or after every end (a check-in, reference = rating time): unchanged.
+        #expect(atRating.daytimeSleepEnded(by: issued) == atRating)
+        #expect(base.daytimeSleepEnded(by: reference) == base)
     }
 
     @Test("Encoding is additive: nil is not encoded (old bytes), old JSON decodes nil, a present value round-trips")

@@ -105,4 +105,68 @@ struct SceneServiceForecastTests {
         #expect(await harness.querying.bucketStatisticsCalls.isEmpty)
         #expect(await harness.querying.workoutsCallCount == 0)
     }
+
+    // MARK: - LP1: daytime sleep through the real data path (SceneEngine 3.7.0)
+
+    /// `inputs` without daytime sleep: what 3.6.0 would have used.
+    static func napless(_ inputs: ForecastInputs) -> ForecastInputs {
+        ForecastInputs(
+            episodes: inputs.episodes, wakeTime: inputs.wakeTime, habitualWakeSecondsOfDay: inputs.habitualWakeSecondsOfDay,
+            lastWorkoutEnd: inputs.lastWorkoutEnd, lastWorkoutIntensity: inputs.lastWorkoutIntensity,
+            timezoneOffset: inputs.timezoneOffset, usesSteadyStateStart: inputs.usesSteadyStateStart, travel: inputs.travel
+        )
+    }
+
+    /// A 90-minute nap 14:00–15:30 on day 0.
+    static let nap: SleepRecord = Fixture.sleep(endDay: 0, wakeHour: 15.5, hours: 1.5, id: "nap", isNap: true)
+
+    @Test("LP1: a nap in the store reaches the rating inputs and the snapshot timeline, issued at the clock time")
+    func storedNapReachesForecastAndTimeline() async throws {
+        let harness = try await SceneServiceTests.Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 108, steps: 100, heartRate: 62)
+        _ = try await harness.store.ingest(sleep: Self.nap, fetchedAt: Fixture.at(day: 0, hour: 15.6))
+        let issued = Fixture.at(day: 0, hour: 16)
+        harness.clock.set(issued)
+        try await harness.service.refreshAfterSettlement()
+
+        // `currentForecastInputs()` (rating path): issued at the clock time; availability = the store-read time.
+        let inputs = try #require(await harness.service.currentForecastInputs())
+        let observed = try #require(inputs.daytimeSleep, "the nap in the store enters as daytime sleep")
+        #expect(observed.issuedAt == issued)
+        #expect(observed.episodes == [ObservedSleepEpisode(start: Self.nap.start, end: Self.nap.end, availableAt: issued)])
+
+        // `loadContext` (refresh path): the drawn timeline is the nap-aware one, not the 3.6.0 one.
+        let aware = Self.expectedTimeline(inputs: inputs, parameters: .initial)
+        let plain = Self.expectedTimeline(inputs: Self.napless(inputs), parameters: .initial)
+        #expect(aware != plain, "premise: the nap changes the weather timeline")
+        #expect(try await harness.latestSnapshot().snapshot.weatherTimeline == aware)
+    }
+
+    @Test("LP1: a label recorded before a delayed nap import keeps its inputs; forecasts issued after the import use the nap")
+    func labelRecordedBeforeDelayedImport() async throws {
+        let harness = try await SceneServiceTests.Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 132, steps: 100, heartRate: 62)
+        // The nap has happened but is not in the store yet; a check-in at 16:00 records a label.
+        let checkIn = Fixture.at(day: 0, hour: 16)
+        harness.clock.set(checkIn)
+        let sceneService = harness.service
+        let recorder = ForecastLabelRecorder(store: harness.store, inputs: { await sceneService.currentForecastInputs() })
+        let before = try #require(await harness.service.currentForecastInputs())
+        #expect(before.daytimeSleep == nil)
+        await recorder.record(checkInValue: 3, referenceTime: checkIn, at: checkIn)
+
+        // The nap arrives at 18:00 (for example the next WHOOP poll).
+        _ = try await harness.store.ingest(sleep: Self.nap, fetchedAt: Fixture.at(day: 0, hour: 18))
+        harness.clock.set(Fixture.at(day: 0, hour: 18))
+
+        let events = try await harness.store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind)
+        let event = try #require(events.last)
+        let label = try CanonicalJSON.decode(ForecastLabel.self, from: event.detail)
+        #expect(label.inputs == before, "the label keeps what the app knew at 16:00")
+        let after = try #require(await harness.service.currentForecastInputs())
+        #expect(after.daytimeSleep?.episodes.map(\.end) == [Self.nap.end])
+        #expect(after.daytimeSleep?.issuedAt == Fixture.at(day: 0, hour: 18))
+    }
 }
