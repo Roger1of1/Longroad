@@ -46,8 +46,9 @@ public struct ForecastLabelRecorder: Sendable {
     }
 
     /// A feel check-in (phase 7 Task 22; LP2): one `.energy` label when `energy` was answered and one `.feeling` label for `feel`,
-    /// both in `checkInLabelEventKind` with the same reference time and record time. The weekly job keeps the last label of each
-    /// outcome per local day and part of the day (`ForecastCalibrationJob.checkInLabels`).
+    /// both in `checkInLabelEventKind` with the same reference time and record time. The weekly job keeps only the latest check-in
+    /// of each local day and part of the day, with all of its labels (`ForecastCalibrationJob.checkInLabels`, R-P7-F5), so a later
+    /// check-in without energy leaves that slot without an energy label.
     public func record(checkInFeel feel: Int, energy: Int?, referenceTime: Date, at: Date) async {
         await record(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, at: at) { inputs in
             ForecastLabel.checkInLabels(feel: feel, energy: energy, referenceTime: referenceTime, inputs: inputs)

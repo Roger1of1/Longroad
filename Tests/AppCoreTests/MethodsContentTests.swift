@@ -82,6 +82,11 @@ struct MethodsContentTests {
         #expect(forecast.contains("只用一键打卡里「精力」那一问的回答") && !forecast.contains("没填精力就用感觉"))
         let forecastEnglish = try #require(MethodsContent.sections.first { $0.topic == .forecastModel }).paragraphs(.en).joined(separator: " ")
         #expect(forecastEnglish.contains("Only your answers to the energy question") && !forecastEnglish.contains("or, without it, the feeling"))
+        // R-P7-F5: the same-slot rule is per check-in, so a later check-in without energy leaves the slot without an energy answer.
+        #expect(forecast.contains("同一时段只算最后一次打卡") && !forecast.contains("只算最后一次的精力"))
+        #expect(forecastEnglish.contains("only the last check-in in each part of the day counts")
+            && !forecastEnglish.contains("last energy answer in each part of the day"))
+        #expect(forecast.contains("攒够 30 条精力回答") && forecastEnglish.contains("Once 30 energy answers have accumulated"))
         #expect(try body(.experimentPower).contains("关掉自评"))
         #expect(try body(.experimentPower).contains("兜底自动收尾"))
         // 阶段 4 Task 10：功效按置信序列（Task 9 的功效表）、56 天门槛、连续两周同号才定案、一年回表、用户覆盖优先。
