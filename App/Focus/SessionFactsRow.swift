@@ -12,50 +12,53 @@ struct SessionFactsRow: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Columns at the default sizes, one cell per line at accessibility sizes: one set of cells in an `AnyLayout`, not an
+    /// `if`/`else` that swaps every cell for a new one when the text size crosses into the accessibility sizes. The audit steps
+    /// the text size while it checks for clipped text and reported unnamed clipped texts on this sheet in every round (Mac
+    /// close-outs up to 23 October 2026); other projects report such findings from views a size step replaced (see
+    /// `RowOrColumnLayout`). Same look in both arrangements as before.
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            stacked
-        } else {
-            columns
+        let stacked: Bool = dynamicTypeSize.isAccessibilitySize
+        let layout: AnyLayout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+        return layout {
+            ForEach(items.indices, id: \.self) { index in
+                cell(index, stacked: stacked)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: !stacked)
+        .overlay(alignment: .top) { FactRule(axis: .horizontal) }
+        .overlay(alignment: .bottom) {
+            // Stacked, every cell draws the rule under it, the last one included.
+            if !stacked {
+                FactRule(axis: .horizontal)
+            }
         }
     }
 
-    /// 样稿：格内上 11、下 12、右 10；第二格起左 12（三格时 10），左边一条竖线。
-    private var columns: some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(items.indices, id: \.self) { index in
-                SessionFactCell(item: items[index])
-                    .padding(.leading, index == 0 ? 0 : columnGap)
-                    .padding(.trailing, 10)
-                    .padding(.top, 11)
-                    .padding(.bottom, 12)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .overlay(alignment: .leading) {
-                        if index > 0 {
-                            FactRule(axis: .vertical)
-                        }
-                    }
+    /// 样稿：格内上 11、下 12、右 10；第二格起左 12（三格时 10），左边一条竖线。无障碍字号：上下各 11，下面一条横线。
+    private func cell(_ index: Int, stacked: Bool) -> some View {
+        SessionFactCell(item: items[index])
+            .padding(.leading, stacked || index == 0 ? 0 : columnGap)
+            .padding(.trailing, stacked ? 0 : 10)
+            .padding(.top, 11)
+            .padding(.bottom, stacked ? 11 : 12)
+            .frame(maxWidth: .infinity, maxHeight: stacked ? nil : .infinity, alignment: .topLeading)
+            .overlay(alignment: .leading) {
+                if !stacked, index > 0 {
+                    FactRule(axis: .vertical)
+                }
             }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .overlay(alignment: .top) { FactRule(axis: .horizontal) }
-        .overlay(alignment: .bottom) { FactRule(axis: .horizontal) }
+            .overlay(alignment: .bottom) {
+                if stacked {
+                    FactRule(axis: .horizontal)
+                }
+            }
     }
 
     private var columnGap: CGFloat {
         items.count > 2 ? 10 : 12
-    }
-
-    private var stacked: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(items.indices, id: \.self) { index in
-                SessionFactCell(item: items[index])
-                    .padding(.vertical, 11)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .bottom) { FactRule(axis: .horizontal) }
-            }
-        }
-        .overlay(alignment: .top) { FactRule(axis: .horizontal) }
     }
 }
 
@@ -75,11 +78,6 @@ private struct FactRule: View {
 }
 
 /// 事实行的一格：项名、数 + 单位、说明。
-///
-/// The name and the note each get a flexible frame, so they are offered the whole column rather than exactly their own width
-/// (the cell already fills its column, so nothing moves): the audit flagged an unaddressable text of this sheet as possibly
-/// clipped (Mac close-out of 22 October 2026), and the three narrow columns of the reading sample are where texts wrap. An
-/// experiment: whether the offered width matters to the audit is still a hypothesis under test (see `LabelStampLayout`).
 private struct SessionFactCell: View {
     let item: SessionEndFacts.Item
 
@@ -88,14 +86,12 @@ private struct SessionFactCell: View {
             label
                 .notebookText(.factLabel)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
             SessionFactValue(number: number, unit: unit)
                 .padding(.top, 5)
             if let note {
                 note
                     .notebookText(.fine)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 6)
             }
         }
@@ -184,8 +180,7 @@ private enum SessionFactNumber {
 /// Laid out by `LabelStampLayout` instead of a fixed-size `HStack`: on one line it looks the same (the unit 3 pt after the
 /// number, on its baseline), but the number is offered the whole column, and where the column is too narrow for both (three
 /// columns at a larger text size) the unit moves under the number instead of the pair running past the column's edge, which the
-/// fixed size allowed. The audit flagged an unaddressable text of this sheet as possibly clipped (Mac close-out of 22 October
-/// 2026); whether this layout answers it is a hypothesis under test (see `LabelStampLayout`).
+/// fixed size allowed (see `LabelStampLayout` for what the audit lab measured about squeezed texts).
 private struct SessionFactValue: View {
     let number: SessionFactNumber
     let unit: Text?

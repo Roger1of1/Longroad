@@ -7,7 +7,9 @@ import XCTest
 ///（`-NSDoubleLocalizedStrings YES`）只查文字截断一遍（「伪语言下任何按钮不许截断」）。每条问题记一条失败、写出元素。
 /// An issue the audit names no element for is not exempt (contrast aside, below): its failure line points at the accessibility
 /// tree attached for that pass (`attachAccessibilityTree`). When the "Text clipped" check fires for our fonts and layouts is probed
-/// separately, on a DEBUG lab screen (`AuditLabTests`).
+/// separately, on a DEBUG lab screen (`AuditLabTests`). A pass with "Text clipped" findings also photographs its screen at the
+/// largest standard and the largest accessibility text size (`attachLargeTextShots`), since the check steps the text size and its
+/// default-size evidence shows nothing cut.
 ///
 /// 不算问题的只有下面几类，都是量不准或不归我们排版的（Mac 第三到九轮的审计结果逐条核过）：
 /// - **对比度**：占位美术（场景画布 `Scene.canvas`、引导示例场景 `Onboarding.tourExample`，同一个渲染器）；没有元素的（指不到是谁，
@@ -23,7 +25,10 @@ import XCTest
 ///   tick-box row: 80 % of the window's width or more) keep the audit's verdict: they hold an ink title, icons and rules beside
 ///   secondary text and stamps, so their darkest pixel would hide a faint secondary piece. The re-check answers the audit's
 ///   measurement, not the colours: every text and button-text colour is a token whose contrast `NotebookColorTests` checks in
-///   all four appearances.
+///   all four appearances. An element reaching into the bottom strip is first scrolled up out of it, at most two swipes
+///   (`scrollIntoMeasurableArea`), so the pixels measured are its own and not those of the opaque footer covering it (Mac
+///   close-out of 23 October 2026: a "—" under Home's "Start focus" measured 2.2:1, the button's fill). This is no exemption:
+///   an element that does not move is measured where it is, and a real shortfall still fails.
 /// - **Dynamic Type**：整项不跑。它对系统默认字体样式有已知误报（导航栏按钮、列表段头、`LabeledContent` 都报「部分不支持」）；
 ///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX3 与
 ///   实机第 46 项（AX5 全程）核对。
@@ -263,17 +268,72 @@ final class AccessibilityAuditTests: XCTestCase {
         english.language = "en"
         var types = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
         if !checksClipping { types.subtract(.textClipped) }
-        try run(english, pass: "en", anchor: anchor, types: types)
+        if try run(english, pass: "en", anchor: anchor, types: types) {
+            attachLargeTextShots(english, pass: "en", anchor: anchor)
+        }
         guard checksClipping else { return }
 
         var pseudo = english
         pseudo.extraArguments += ["-NSDoubleLocalizedStrings", "YES"]
-        try run(pseudo, pass: "pseudo", anchor: anchor, types: .textClipped)
+        if try run(pseudo, pass: "pseudo", anchor: anchor, types: .textClipped) {
+            attachLargeTextShots(pseudo, pass: "pseudo", anchor: anchor)
+        }
     }
 
-    /// 每个问题记一条失败，写清是哪个元素（审计自带的失败只有问题类型——收口脚本把失败行带回云端，要能据此改）。
+    /// The text sizes a pass with "Text clipped" findings is also photographed at (`attachLargeTextShots`), with the suffix of
+    /// the attachment name: the largest standard size and the largest accessibility size (AX5).
+    private static let largeTextSizes: [(category: String, suffix: String)] = [
+        ("UICTContentSizeCategoryXXXL", "xxxl"),
+        ("UICTContentSizeCategoryAccessibilityXXXL", "ax5"),
+    ]
+
+    /// Evidence for "Text clipped" findings ("may be clipped at larger Dynamic Type sizes"): the audit steps the text size while
+    /// it checks, but its findings come back with default-size frames and screenshots, which show nothing cut. So the pass's
+    /// screen is launched again at each of `largeTextSizes` and photographed (`audit_<test>_<pass>_<size>`; the close-out script
+    /// carries `audit_*` shots to `docs/ui-screenshots/`): what the larger sizes really draw, squeezed or whole.
     @MainActor
-    private func run(_ scenario: LaunchScenario, pass: String, anchor: String, types: XCUIAccessibilityAuditType) throws {
+    private func attachLargeTextShots(_ scenario: LaunchScenario, pass: String, anchor: String) {
+        for size in Self.largeTextSizes {
+            var large = scenario
+            large.contentSize = size.category
+            let app = AppLaunch.launch(large)
+            if AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout) {
+                AppLaunch.settle()
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "audit_\(evidenceName)_\(pass)_\(size.suffix)"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            app.terminate()
+        }
+    }
+
+    /// Scrolls an element that reaches into the bottom strip (`bottomUnmeasurable`) up into the measurable part of the window
+    /// before its pixels are measured, at most `revealSwipes` swipes; an element that does not move (a pinned footer's own
+    /// button, a screen that does not scroll) is measured where it is. Behind the opaque footers the strip holds rows that the
+    /// footer covers: the landing card pushed Home's readouts down and the audit reported a covered "—" with contrast 2.2:1,
+    /// which was the "Start focus" button's fill measured through the dash's frame (Mac close-out of 23 October 2026,
+    /// `audit_testLanding_en_1.png`).
+    @MainActor
+    private static func scrollIntoMeasurableArea(_ element: XCUIElement, app: XCUIApplication, measurable: CGRect) {
+        var swipes = 0
+        while element.exists, !measurable.contains(element.frame), swipes < revealSwipes {
+            let before: CGRect = element.frame
+            app.swipeUp()
+            AppLaunch.settle()
+            swipes += 1
+            if element.frame == before { break }
+        }
+    }
+
+    /// The most swipes `scrollIntoMeasurableArea` makes for one element.
+    private static let revealSwipes = 2
+
+    /// 每个问题记一条失败，写清是哪个元素（审计自带的失败只有问题类型——收口脚本把失败行带回云端，要能据此改）。
+    /// Returns whether the pass had "Text clipped" findings (the caller then attaches the large-text shots).
+    @MainActor
+    @discardableResult
+    private func run(_ scenario: LaunchScenario, pass: String, anchor: String, types: XCUIAccessibilityAuditType) throws -> Bool {
         let app = AppLaunch.launch(scenario)
         defer { app.terminate() }
         XCTAssertTrue(AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "屏没打开：\(anchor)")
@@ -281,15 +341,20 @@ final class AccessibilityAuditTests: XCTestCase {
         let window = app.frame
         let measurable = CGRect(x: window.minX, y: window.minY, width: window.width, height: window.height - Self.bottomUnmeasurable)
         var reported: [(line: String, element: XCUIElement?, pixelCheck: Bool)] = []
+        var clipped = false
         try app.performAccessibilityAudit(for: types) { issue in
             if !Self.isExempt(issue) {
                 reported.append((Self.describe(issue), issue.element, Self.needsPixelCheck(issue, measurable: measurable)))
+                if issue.auditType == .textClipped { clipped = true }
             }
             return true
         }
         // 文字与底部那一条的对比度按截图实测像素复核（类型注释「审计量不准的」）：审计结束之后再截图，不在审计的回调里动界面。
         var findings: [(line: String, element: XCUIElement?)] = []
         for finding in reported {
+            if finding.pixelCheck, let element = finding.element {
+                Self.scrollIntoMeasurableArea(element, app: app, measurable: measurable)
+            }
             guard finding.pixelCheck, let element = finding.element, let ratio = Self.renderedContrast(of: element) else {
                 findings.append((finding.line, finding.element))
                 continue
@@ -315,6 +380,7 @@ final class AccessibilityAuditTests: XCTestCase {
         if findings.contains(where: { $0.element == nil }) {
             attachAccessibilityTree(of: app, named: tree)
         }
+        return clipped
     }
 
     /// 正文的对比度下限（WCAG 2 AA，4.5:1）。

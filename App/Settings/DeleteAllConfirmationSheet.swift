@@ -43,13 +43,11 @@ struct DeleteAllConfirmationSheet: View {
             }
         } footer: {
             DetailSheetFooter {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) {
-                        buttons
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        buttons
-                    }
+                // Side by side or stacked, one set of buttons (`RowOrColumnLayout`): in the `ViewThatFits` this replaced, the
+                // audit's pseudo-language pass flagged "Delete everything" in the stacked copy (Mac close-outs of 22 and 23
+                // October 2026).
+                RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4) {
+                    buttons
                 }
             }
         }

@@ -86,8 +86,9 @@ struct HatchedVeilRevealButton: View {
                 // so they are offered more than their own width: in the plain `HStack` they got exactly their width and the
                 // audit's pseudo-language pass flagged "Tap to show" as possibly clipped (Mac close-out of 22 October 2026).
                 // That slack replaces the old 6 pt trailing padding (the button grows by at most 2 pt; the veil and the words
-                // stay where they were, so the next Mac round compares the same text at the same place). An experiment: whether
-                // the offered width matters to the audit is still a hypothesis under test (see `LabelStampLayout`).
+                // stay where they were). With it "Tap to show" passed (23 October). The audit lab found no effect of that slack
+                // on a link button's label, so the pass is probably the words leaving the `HStack` beside the veil (see
+                // `LabelStampLayout`); kept as it passes.
                 LabelStampLayout(alignment: .center, gap: 0) {
                     title
                         .notebookText(.penCaption)

@@ -90,25 +90,22 @@ private struct RhythmTierBlock: View {
         .accessibilityLabel(headText)
     }
 
-    /// The tier name, "Today" right after it, and the cycle mark at the right edge. The name and "Today" sit in a
-    /// `LabelStampLayout` that fills the line up to the mark: the name is offered all the width "Today" leaves and its own frame
-    /// spans it (a flexible frame), with "Today" still 9 pt after the text (same look when they fit). In the plain `HStack` the name got exactly its own width and the audit
-    /// flagged "Gentle · Steady" as possibly clipped (Mac close-out of 22 October 2026); whether the offered width matters to
-    /// the audit is still a hypothesis under test (see `LabelStampLayout`). The spacing keeps at least 24 pt before the mark
-    /// when the line gets crowded (the old 9 pt spacing on both sides of the Spacer's 6 pt minimum).
+    /// The tier name, "Today" right after it, and the cycle mark at the right edge, at least 24 pt after them (the 9 pt spacing
+    /// on both sides of the 6 pt `Spacer` it first had): two `LabelStampLayout`s, so neither the mark nor "Today" squeezes the
+    /// name; when they do not fit, each goes under the name instead. Beside the fixed-size mark in an `HStack` the name wrapped
+    /// in the pseudo-language and the audit flagged it, in English too ("Gentle · Steady"; Mac close-outs of 22 and 23 October
+    /// 2026; see `LabelStampLayout` for the audit lab's result).
     private func head(_ rhythm: Rhythm) -> some View {
-        HStack(alignment: .center, spacing: 24) {
+        LabelStampLayout(alignment: .center, gap: 24, placement: .lineEnd) {
             LabelStampLayout(alignment: .center, gap: 9) {
                 headText
                     .notebookText(.sectionCaption)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 if isToday {
                     Text("settings.rhythm.today")
                         .notebookText(.stamp)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             CycleMark(reading: rhythm.readingMinutes, walking: rhythm.walkingMinutes)
         }
         .padding(.trailing, NotebookMetrics.trailingGutter)
@@ -345,15 +342,11 @@ private struct CycleSegment: Shape {
 }
 
 /// 图例（样稿 `.legend`）：墨线「Reading」、钢笔蓝粗线「Walk break」、「drawn to a one-hour scale」；一行放不下就竖排。
+/// One set of items in `RowOrColumnLayout`, not a `ViewThatFits` with two copies (see `RowOrColumnLayout`).
 private struct RhythmLegend: View {
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
-                items
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                items
-            }
+        RowOrColumnLayout(rowSpacing: 14, columnSpacing: 4) {
+            items
         }
     }
 

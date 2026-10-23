@@ -121,12 +121,9 @@ struct SessionEndSheet: View {
     /// 问一句、五个小人、Skip（样稿 `.ask`、`.rate`、`.end-foot`）。点过之后 Skip 一行换成「Noted: <词>」。
     private var ratingSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // The flexible frame offers the question the whole column, not just its own width: the audit's pseudo-language
-            // pass flagged the wrapped question as possibly clipped (Mac close-out of 22 October 2026). Same look.
             Text("focus.endSheet.question")
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 18)
                 .padding(.bottom, 6)
             strip
@@ -161,19 +158,13 @@ struct SessionEndSheet: View {
         return Text("focus.endSheet.noted \(word)")
     }
 
-    /// Skip 与一句小字（样稿两端对齐；一行放不下就上下排）。
+    /// Skip 与一句小字（样稿两端对齐；一行放不下就上下排）。One `LabelStampLayout` (the note at the line's end, at least 20 pt
+    /// after Skip, the 10 + 10 around the `Spacer` it replaces) instead of a `ViewThatFits` with two copies of both: one set of
+    /// views through the audit's text-size steps (see `RowOrColumnLayout`).
     private var footer: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 10) {
-                skipButton
-                Spacer(minLength: 0)
-                footnote
-                    .multilineTextAlignment(.trailing)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                skipButton
-                footnote
-            }
+        LabelStampLayout(alignment: .center, gap: 20, placement: .lineEnd) {
+            skipButton
+            footnote
         }
         .padding(.top, 10)
     }

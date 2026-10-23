@@ -91,17 +91,18 @@ private struct LockCardBody: View {
                 .notebookText(.body, color: NotebookColor.ink2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 4) { buttons }
-                VStack(alignment: .leading, spacing: 4) { buttons }
+            // Side by side or stacked, one set of buttons and links (`RowOrColumnLayout`) instead of `ViewThatFits` copies: the
+            // audit's pseudo-language pass, where both had fallen back to the stacked copy, reported a clipped text on this card
+            // that it could not name (Mac close-outs of 22 and 23 October 2026).
+            RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4) {
+                buttons
             }
             .padding(.top, 16)
             restoreOutcome
             NotebookRuleLine()
                 .padding(.top, 6)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 4) { links }
-                VStack(alignment: .leading, spacing: 0) { links }
+            RowOrColumnLayout(rowSpacing: 4, columnSpacing: 0) {
+                links
             }
             .padding(.leading, -6)
         }

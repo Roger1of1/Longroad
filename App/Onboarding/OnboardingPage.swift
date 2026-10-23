@@ -98,14 +98,14 @@ struct OnboardingPageHeader: View {
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
             backButton
-            // The page name is offered all the width the "Page N" mark leaves (`LabelStampLayout`), and its own frame spans
-            // that width (a flexible frame), with the mark still right after the name: in an HStack the name got exactly its own
-            // width and the audit flagged it as possibly clipped. The mark already filled the rest of the line, so nothing moves.
+            // The page name, then the "Page N" mark (`LabelStampLayout`): when both do not fit on the line (long translations,
+            // larger text sizes, the finale's nine tally marks), the mark goes under the name instead of squeezing it. Beside
+            // the fixed-width mark the name wrapped ("First weeks", finale, pseudo-language) or would have at a larger size
+            // ("The picture"), and the audit flagged both (Mac close-outs of 22 and 23 October 2026; see the layout).
             LabelStampLayout(alignment: .center, gap: 9) {
                 label
                     .notebookText(.headerLabel)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 OnboardingPageMark(pageNumber: pageNumber)
             }
             .padding(.leading, 20)

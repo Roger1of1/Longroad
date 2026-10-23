@@ -4,9 +4,8 @@ import XCTest
 
 /// Diagnostic lab for the accessibility audit's "Text clipped" check (DEBUG `-DVScreen auditLab`, `App/Debug/AuditLabScreen.swift`).
 /// On the Field Notebook screens the audit reports captions as "may be clipped at larger Dynamic Type sizes" that no screenshot shows
-/// cut. The lab screen draws one of them in ten layouts and fonts, each at the same three sub-point vertical phases (a paired,
-/// repeated measurement, see `AuditLabScreen`); this test runs only that check on it, in English, so one Mac round tells whether
-/// layout, font or position triggers it.
+/// cut. The lab screen draws captions in paired layout variants, each probe twice (round 1's result and round 2's questions are in
+/// `AuditLabScreen`); this test runs only that check on it, in English, so each Mac round answers its questions with data.
 ///
 /// It reports and never judges: stdout lines prefixed `[audit-lab]` (the device and how many probes are on screen; one line per issue
 /// with the probe it hit, the element's label and its exact frame; one tally per variant with every probe's width and top edge,
