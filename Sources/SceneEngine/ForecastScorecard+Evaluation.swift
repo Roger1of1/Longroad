@@ -7,13 +7,15 @@ extension ForecastScorecard {
     /// 截止 `now` 的记分卡（类型注释）。纯函数、确定性：同样的标签、运行记录与截止逐位相同，与两者的输入顺序无关。
     ///
     /// 1. 有效标签 = 参考时刻在 [now − 26 周, now)、在起床之后（天气档有定义）、评分在 1…5；按 (参考时刻, 评分) 升序。
+    ///    Only `.energy` labels are scored (3.7.0, LP2: `ForecastCalibrator.trainsEnergyForecast`); the persistence baseline repeats
+    ///    the previous energy answer.
     /// 2. 第 i 条（i ≥ 1）评分：预报 = 当时生效参数下的天气档（`parameters(at:runs:)`）的档；恒报多云 = 中档；照抄 = 第 i − 1 条的档。
     /// 3. n = 有效条数 − 1 < 20 → nil。
     public static func evaluate(labels: [ForecastLabel], runs: [ForecastCalibrationRun], now: Date) -> ForecastScorecard? {
         let windowStart = now.addingTimeInterval(-Double(SceneConstants.Forecast.Scorecard.windowWeeks) * secondsPerWeek)
         let history = sortedRuns(runs)
         var usable: [(label: ForecastLabel, band: ForecastRatingBand)] = []
-        for label in labels where label.referenceTime >= windowStart && label.referenceTime < now {
+        for label in labels where ForecastCalibrator.trainsEnergyForecast(label) && label.referenceTime >= windowStart && label.referenceTime < now {
             guard label.referenceTime >= label.inputs.wakeTime, let band = ForecastRatingBand(rating: label.rating) else { continue }
             usable.append((label, band))
         }

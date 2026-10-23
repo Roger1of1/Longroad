@@ -32,6 +32,8 @@ struct FocusSessionForecastLabelTests {
         let label = recorded[0].label
         #expect(label.referenceTime == Fixture.at(day: 0, hour: 10).addingTimeInterval(20 * 60), "参考时刻 = 会话结束")
         #expect(label.rating == 4)
+        #expect(label.outcome == .sessionRating, "LP2: a session rating, not an energy label")
+        #expect(!ForecastCalibrator.trainsEnergyForecast(label))
         #expect(label.inputs == (await harness.scene.service.currentForecastInputs()), "当时场景用的预报输入")
         #expect(label.inputs.wakeTime == Fixture.at(day: 0, hour: 7))
         #expect(recorded[0].event.recordedAt == Fixture.at(day: 0, hour: 10).addingTimeInterval(21 * 60), "记录时刻 = 自评时刻")

@@ -28,6 +28,8 @@ import VitalsCore
 /// **精神预报标签**（阶段 4 Task 11，规格 10.3「校准」）：本人结束的读书会话，自评首击落定后落一条 `forecastLabel`
 ///（参考时刻 = 会话结束，预报输入取场景服务此刻的；`ForecastLabelRecorder`）。自评归到的读段已有分段自评时不落（那一击已为
 /// 这一读段落过，`ExperimentPlanning.sessionRated` 的返回值）。写失败只记日志，不挡自评。
+/// Since SceneEngine 3.7.0 (research handoff LP2) these are `.sessionRating` labels: kept and identifiable, but they no longer
+/// calibrate or score the energy forecast (only declared energy answers do).
 public actor FocusSessionService {
     private let store: VitalsStore
     private let scene: SceneService

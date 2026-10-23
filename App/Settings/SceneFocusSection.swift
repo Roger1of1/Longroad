@@ -11,7 +11,7 @@ import VitalsCore
 /// - Personal experiment（裁定 R-P6-21：数据不离开手机、本人的 n = 1 自我实验；开着时一句说明读段与走动段会变一点，关掉时说按节奏表走），
 ///   下面一个「Learn more ›」推到方法页「个人实验能看出多少」。
 ///
-/// 然后一行「Walk rhythm」▸：今天的画认得出档时（`WalkRhythmToday`）后面一个「Today」小注与那一档的「40 + 5 min」。脚注：自评是预报与实验学习的依据。
+/// 然后一行「Walk rhythm」▸：今天的画认得出档时（`WalkRhythmToday`）后面一个「Today」小注与那一档的「40 + 5 min」。Footnote: session ratings feed the personal experiment only; the energy forecast learns from check-in energy answers (LP2).
 struct SceneFocusSection: View {
     @State private var model: SceneFocusSettingsModel
     @State private var rhythm: RhythmTableModel

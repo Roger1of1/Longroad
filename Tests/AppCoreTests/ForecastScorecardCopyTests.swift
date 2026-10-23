@@ -37,11 +37,11 @@ struct ForecastScorecardCopyTests {
     func rendersVerdicts() {
         let better = Self.card(forecast: 26, cloudy: 12, persistence: 14, versusCloudy: .better, versusPersistence: .better)
         #expect(ForecastScorecardCopy.lines(better, language: .en) == [
-            "Over your last 40 ratings, the weather matched how you felt 65% of the time. For comparison, always saying cloudy matched 30%, and repeating your previous rating matched 35%.",
+            "Over your last 40 energy answers, the weather matched your energy 65% of the time. For comparison, always saying cloudy matched 30%, and repeating your previous energy answer matched 35%.",
             "So far the forecast does better than both simple rules.",
         ])
         #expect(ForecastScorecardCopy.lines(better, language: .zhHans) == [
-            "最近 40 条评分里，天气与你的感觉对上了 65%。作为对照，一直报多云对上 30%，照抄上一条评分对上 35%。",
+            "最近 40 条精力回答里，天气与你的精力对上了 65%。作为对照，一直报多云对上 30%，照抄上一条精力回答对上 35%。",
             "到目前为止，预报比这两个简单规则都准。",
         ])
         let worse = Self.card(forecast: 14, cloudy: 12, persistence: 16, versusCloudy: .indistinguishable, versusPersistence: .notBetter)
@@ -49,6 +49,6 @@ struct ForecastScorecardCopyTests {
         #expect(ForecastScorecardCopy.lines(worse, language: .en).last == "Right now the forecast is no better than a simple rule.")
         let unclear = Self.card(forecast: 20, cloudy: 15, persistence: 16, versusCloudy: .better, versusPersistence: .indistinguishable)
         #expect(ForecastScorecardCopy.lines(unclear, language: .zhHans).last == "到目前为止，预报还说不上比简单规则准。")
-        #expect(ForecastScorecardCopy.lines(nil, language: .en) == ["The forecast gets a score once there are 21 ratings to check it against."])
+        #expect(ForecastScorecardCopy.lines(nil, language: .en) == ["The forecast gets a score once there are 21 energy answers to check it against."])
     }
 }

@@ -2,8 +2,9 @@ import Foundation
 
 /// 精神预报的记分卡（阶段 7 Task 26，裁定 R-P7-32、R-P7-F6；用户需求 P2-11「显示过去预报的命中率」；校准清单第 73 条、实机第 32 项）。
 ///
-/// 近 26 周的标签（会话自评 ∪ 感觉打卡）上，参考时刻的天气档与标签三分档（`ForecastRatingBand`）的命中率，与两个简单基线并列：
-/// **恒报多云**（标签是 3 就中）与**照抄前一条标签的档**（持续性预报）。三者在同一批标签上算，都带 Wilson 95% 区间；
+/// Over the `.energy` labels of the last 26 weeks (SceneEngine 3.7.0, research handoff LP2: session ratings and feel answers are not
+/// scored), 参考时刻的天气档与标签三分档（`ForecastRatingBand`）的命中率，与两个简单基线并列：
+/// **恒报多云**（标签是 3 就中）与**照抄前一条标签的档**（持续性预报；since 3.7.0 the previous energy label）。三者在同一批标签上算，都带 Wilson 95% 区间；
 /// 预报对每个基线再做一次配对比较（`ForecastBaselineComparison`）。可评分的标签 < 20 条 → 不出（`evaluate` 给 nil），不拿几条标签凑数。
 ///
 /// **诚实的口径**（R-P7-F6）：
@@ -52,5 +53,17 @@ public struct ForecastScorecard: Sendable, Equatable, Codable {
         self.versusAlwaysCloudy = versusAlwaysCloudy
         self.versusPersistence = versusPersistence
         self.parameters = parameters
+    }
+}
+
+extension ForecastScorecard {
+    /// First SceneEngine version whose scorecard scores only `.energy` labels (research handoff LP2). Cards from earlier versions
+    /// mixed session ratings and `energy ?? feel` values; the app does not show them and lr-inspect marks them. If LP2 lands under
+    /// another version number (for example after LP1's bump), change it here.
+    public static let energyOnlySinceVersion = "3.7.0"
+
+    /// Whether this card was scored on energy answers only. The comparison is numeric, so "3.10.0" is not older than "3.7.0".
+    public var scoresEnergyOnly: Bool {
+        sceneVersion.compare(Self.energyOnlySinceVersion, options: .numeric) != .orderedAscending
     }
 }

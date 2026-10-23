@@ -10,7 +10,9 @@ import VitalsCore
 /// - **覆盖**：同一当地日同一时段，后写覆盖前写（报告取最后一条）；事件全留（覆盖只在读的时候做）。
 /// - **一致性只用早上的**：坡度是今晨的判定。当天的感觉摘要 = 最新一条（哪个时段都行）+ 当天最后一条早上打卡对显示档的一致性；
 ///   当天还没有早上打卡 → noData。
-/// - **预报标签**：精力；没有精力用感觉（1–5，参考时刻 = 打卡时刻）。
+/// - **Forecast labels** (research handoff LP2): the energy answer and the feel answer are separate labels with explicit outcomes
+///   (`ForecastLabel.checkInLabels` in SceneEngine, written by AppCore's `ForecastLabelRecorder`). There is no `energy ?? feel`
+///   fallback: a check-in without energy is not an energy label.
 public enum FeelCheckInRules {
 
     /// 感觉与精力都在 1…5（精力可以没有）。
@@ -54,11 +56,6 @@ public enum FeelCheckInRules {
     public static func checkIns(for report: DailyReport, in checkIns: [FeelCheckIn]) -> [FeelCheckIn] {
         let wakeDay = report.effectiveWakeDay
         return checkIns.filter { localDay(of: $0) == wakeDay }
-    }
-
-    /// 预报标签的值：精力，没有精力用感觉。
-    public static func forecastLabelValue(_ checkIn: FeelCheckIn) -> Int {
-        checkIn.energy ?? checkIn.feel
     }
 
     private static func isEarlier(_ lhs: FeelCheckIn, _ rhs: FeelCheckIn) -> Bool {
