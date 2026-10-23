@@ -6,7 +6,8 @@
 //   node Tools/export_frames.mjs --banks Tools/banks.json --out build/banks [--only id,id] [--sheets dir]
 //       Every bank in the manifest: frames as <out>/<bank id>/frame-00.png …, one contact sheet per bank
 //       in --sheets (if given), and a cross-check that the poses the page draws equal the poses
-//       slope-rig.js computes in Node (the rig check_contact.mjs measures).
+//       slope-rig.js computes in Node (the rig check_contact.mjs measures), and that the drawn road marks
+//       move in x exactly like the planted heel (one stride per loop), so the foot cannot skate.
 //
 // Playwright: set PLAYWRIGHT_MODULE_PATH to a global install (for example
 // $(npm root -g)/playwright) when it is not installed next to this script; CHROME_PATH selects a
@@ -49,7 +50,7 @@ try {
     const sheets = opt('--sheets') ? path.resolve(opt('--sheets')) : null;
     if (sheets) await fs.mkdir(sheets, { recursive: true });
     const frames = manifest.framesPerLoop;
-    let worstPoseError = 0;
+    let worstPoseError = 0, worstMarkError = 0;
     for (const bank of manifest.banks) {
       if (only && !only.has(bank.id)) continue;
       const dir = path.join(out, bank.id);
@@ -69,6 +70,8 @@ try {
             const a = pose.legs[side][k], b = ref.legs[side][k];
             worstPoseError = Math.max(worstPoseError, Math.hypot(a.x - b.x, a.y - b.y));
           }
+          // The rig scrolls a world-fixed road point by -stride in x per loop (heel x = c0 - stride * p).
+          worstMarkError = Math.max(worstMarkError, Math.abs(pose.roadMarkX - (-ref.stride * i / frames)));
         }
       }
       if (sheets && !bank.legacy) {
@@ -78,7 +81,9 @@ try {
       console.log(`${bank.id}: ${frames} frames -> ${dir}`);
     }
     console.log(`Page poses vs Node rig: max difference ${worstPoseError.toExponential(2)} units`);
+    console.log(`Road marks vs planted heel scroll: max difference ${worstMarkError.toExponential(2)} units`);
     if (worstPoseError > 1e-9) throw new Error('the page draws different poses than slope-rig.js computes');
+    if (worstMarkError > 1e-9) throw new Error('the road marks do not scroll at the planted heel speed');
   }
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
 } finally {

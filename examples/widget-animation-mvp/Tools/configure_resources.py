@@ -78,7 +78,10 @@ def multi(args):
             files.append(f'{name}.ttf')
         poster_dir = assets / f"Poster-{bank['id']}.imageset"
         poster_dir.mkdir(parents=True, exist_ok=True)
-        poster = Image.open(frames_dir / bank['poster'])
+        # A legacy bank's installed fonts were baked from the checked-in frames, so its poster must come
+        # from there too; a fresh browser re-export can differ (frame pixels depend on the browser build).
+        poster_src = root / 'Resources' / 'Frames' / 'runner-00.png' if bank['legacy'] else frames_dir / bank['poster']
+        poster = Image.open(poster_src)
         poster.save(poster_dir / 'Poster.png')
         (poster_dir / 'Contents.json').write_text(json.dumps({**metadata, 'images': [{'filename': 'Poster.png', 'idiom': 'universal'}]}, indent=2))
         w, h = poster.size

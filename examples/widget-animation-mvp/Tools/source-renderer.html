@@ -41,6 +41,7 @@ const RIG=window.LongroadSlopeRig,D2R=Math.PI/180;
 const scene={gait:'run',slopeDegrees:0,sky:'clear',frames:30};
 const SKIES={clear:{sky:'#f5f1e7',sun:'#e8ca82',cloud:null,rain:false},cloudy:{sky:'#eeebe6',sun:null,cloud:'#d8d2dc',rain:false},rain:{sky:'#e7e8ea',sun:null,cloud:'#c3c8d3',rain:true}};
 const SCENE_LAYOUT={originX:.5,originY:.72,unit:(420/170)*.92};
+const ROAD_MARK='#d6ccbb';           // between palette ground and line: texture, not an edge
 window.configureScene=function(cfg){
   const next={...scene,...(cfg||{})};
   if(!RIG.GAITS[next.gait])throw new Error('unknown gait '+next.gait);
@@ -60,19 +61,25 @@ function sceneBackdrop(ctx,w,h,P){
   if(s.cloud){ctx.fillStyle=s.cloud;for(const [cx,cy,r] of [[.70,.13,.055],[.78,.11,.07],[.86,.135,.05],[.25,.20,.04],[.31,.19,.05]]){ctx.beginPath();ctx.arc(cx*w,cy*h,r*w,0,Math.PI*2);ctx.fill();}}
   if(s.rain){ctx.strokeStyle='#9aa3b5';ctx.lineWidth=w/420;for(let i=0;i<26;i++){const x=((i*53)%w),y=h*.2+((i*37)%Math.round(h*.4));ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4*w/420,y+11*w/420);ctx.stroke();}}
   ctx.fillStyle=palette.light.ground;ctx.beginPath();ctx.moveTo(0,roadY(0));ctx.lineTo(w,roadY(w));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
-  ctx.strokeStyle=palette.light.line;ctx.lineWidth=w/420;ctx.beginPath();ctx.moveTo(0,roadY(0));ctx.lineTo(w,roadY(w));ctx.stroke();
-  // Road marks sit just below the surface and scroll with the planted foot: stride / 2 apart, so the
-  // pattern moves exactly two spacings per loop and wraps seamlessly.
-  const spacing=P.stride/2,shift=-P.stride*P.phase,c=Math.cos(P.slope*D2R),sn=Math.sin(P.slope*D2R);
-  ctx.fillStyle=palette.light.line;
+  ctx.strokeStyle=palette.light.line;ctx.lineWidth=2*w/420;ctx.beginPath();ctx.moveTo(0,roadY(0));ctx.lineTo(w,roadY(w));ctx.stroke();
+  // Road marks scroll with the planted foot. The rig moves a world-fixed road point by one stride in x
+  // per loop (slope-rig.js: heel x = c0 - D * p), which is stride / cos(slope) along the road, so the
+  // marks sit stride / (2 cos slope) apart along the road and move exactly two spacings per loop: the
+  // pattern wraps seamlessly and its x speed equals the planted heel's on every slope.
+  // They are a texture inside the ground fill (round, ground-toned, well below the solid edge), so the
+  // edge never reads as a dashed line, which is the sketch state's "today is not known" (dashedGround).
+  const c=Math.cos(P.slope*D2R),sn=Math.sin(P.slope*D2R),spacing=P.stride/(2*c),shift=-P.stride*P.phase/c;
+  ctx.fillStyle=ROAD_MARK;
   for(let n=-8;n<=8;n++){
     const a=shift+n*spacing;            // distance along the road from the origin, figure units
     const X=ox+a*c*u,Y=oy-a*sn*u;
-    for(const [dx,dd,r] of [[0,4,1.3],[spacing*.37,7,.9],[spacing*.71,5,1.1]]){
-      ctx.beginPath();ctx.ellipse(X+dx*c*u+dd*sn*u,Y-dx*sn*u+dd*c*u,r*1.8*u,r*.8*u,-P.slope*D2R,0,Math.PI*2);ctx.fill();
+    for(const [dx,dd,r] of [[0,14,1.3],[spacing*.37,30,.9],[spacing*.71,22,1.1]]){
+      ctx.beginPath();ctx.ellipse(X+dx*c*u+dd*sn*u,Y-dx*sn*u+dd*c*u,r*1.3*u,r*.9*u,-P.slope*D2R,0,Math.PI*2);ctx.fill();
     }
   }
-  return {ox,oy,u};
+  // markX: x of the reference mark (n = 0) relative to the origin, figure units; the exporter checks that
+  // it moves exactly like the planted heel.
+  return {ox,oy,u,markX:shift*c};
 }
 function sceneFigure(ctx,P,origin){
   const c=q=>({x:q.x,y:-q.y});
@@ -94,8 +101,9 @@ function sceneFigure(ctx,P,origin){
 function drawScene(target,index){
   const w=target.canvas.width,h=target.canvas.height,P=window.sampleScene(index);
   target.setTransform(1,0,0,1,0,0);target.clearRect(0,0,w,h);
-  sceneFigure(target,P,sceneBackdrop(target,w,h,P));
-  return P;
+  const origin=sceneBackdrop(target,w,h,P);
+  sceneFigure(target,P,origin);
+  return {...P,roadMarkX:origin.markX};
 }
 window.renderSceneFrame=index=>drawScene(ctx,index);
 window.contactSheet=function(cols=6,cell=140){

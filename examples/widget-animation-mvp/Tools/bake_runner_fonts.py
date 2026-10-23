@@ -71,6 +71,20 @@ def check_names(manifest):
             seen[ps] = bank['id']
     if f'{BLINK_FAMILY}-Regular' in seen:
         problems.append('a bank collides with the shared blink font')
+    # The adapter picks a bank by scene key; two selectable banks with one key would leave the choice to
+    # catalog order. Legacy banks are size references the adapter never selects, so they may share a key.
+    ids, keys = set(), {}
+    for bank in manifest['banks']:
+        if bank['id'] in ids:
+            problems.append(f"duplicate bank id {bank['id']}")
+        ids.add(bank['id'])
+        if bank.get('legacy'):
+            continue
+        key = (bank['gait'], bank['slopeDegrees'], bank['sky'], bank.get('bodyTier', 2), bool(bank.get('cane', False)),
+               bank.get('spirit'))
+        if key in keys:
+            problems.append(f"{bank['id']}: scene key {key} already used by {keys[key]}")
+        keys[key] = bank['id']
     return problems
 
 
@@ -90,6 +104,8 @@ def banks(args):
         if only and bank['id'] not in only:
             continue
         entry = {k: bank[k] for k in ('id', 'gait', 'slopeDegrees', 'sky', 'fontPrefix')}
+        # Optional scene axes (absent in the prototype: level body, no cane, the rig's fixed pose).
+        entry.update({k: bank[k] for k in ('bodyTier', 'cane', 'spirit') if k in bank})
         entry['legacy'] = bool(bank.get('legacy'))
         entry['fonts'] = [f"{bank['fontPrefix']}{i}-Regular" for i in range(frames)]
         entry['poster'] = f"{bank['id']}/frame-00.png"

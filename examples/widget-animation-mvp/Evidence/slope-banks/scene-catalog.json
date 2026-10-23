@@ -86,7 +86,7 @@
         "LRWalkF00Clear29-Regular"
       ],
       "poster": "walk-f00-clear/frame-00.png",
-      "fontBytes": 582288
+      "fontBytes": 554144
     },
     {
       "id": "walk-u05-clear",
@@ -128,7 +128,7 @@
         "LRWalkU05Clear29-Regular"
       ],
       "poster": "walk-u05-clear/frame-00.png",
-      "fontBytes": 594480
+      "fontBytes": 570268
     },
     {
       "id": "walk-u11-cloudy",
@@ -170,7 +170,7 @@
         "LRWalkU11Cloudy29-Regular"
       ],
       "poster": "walk-u11-cloudy/frame-00.png",
-      "fontBytes": 636472
+      "fontBytes": 612504
     },
     {
       "id": "walk-u18-rain",
@@ -212,7 +212,7 @@
         "LRWalkU18Rain29-Regular"
       ],
       "poster": "walk-u18-rain/frame-00.png",
-      "fontBytes": 710884
+      "fontBytes": 684068
     },
     {
       "id": "walk-d08-clear",
@@ -254,7 +254,7 @@
         "LRWalkD08Clear29-Regular"
       ],
       "poster": "walk-d08-clear/frame-00.png",
-      "fontBytes": 598824
+      "fontBytes": 576684
     },
     {
       "id": "run-f00-clear",
@@ -296,7 +296,7 @@
         "LRRunF00Clear29-Regular"
       ],
       "poster": "run-f00-clear/frame-00.png",
-      "fontBytes": 574408
+      "fontBytes": 554024
     },
     {
       "id": "run-u11-clear",
@@ -338,7 +338,7 @@
         "LRRunU11Clear29-Regular"
       ],
       "poster": "run-u11-clear/frame-00.png",
-      "fontBytes": 599104
+      "fontBytes": 583472
     },
     {
       "id": "run-d08-cloudy",
@@ -380,8 +380,8 @@
         "LRRunD08Cloudy29-Regular"
       ],
       "poster": "run-d08-cloudy/frame-00.png",
-      "fontBytes": 621004
+      "fontBytes": 607256
     }
   ],
-  "totalFontBytes": 5464244
+  "totalFontBytes": 5289200
 }
