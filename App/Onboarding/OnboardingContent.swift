@@ -11,8 +11,12 @@ import SwiftUI
 /// 盖住上一页，离开的那一页当场淡出；往回翻（样稿 `turn(to, -1)`），当前这一页向右滑走、露出底下不动的上一页。离开的那一页不接点击、
 /// 读屏不读（翻页途中不会有两个「Continue」）。「减弱动态效果」打开时不动画。每翻一页读屏焦点落在新一页的标题上；每页从顶上看起（新的一页是新的视图）。夜间数据一页换路（WHOOP ↔ Apple Watch）不算翻页。
 ///
-/// 方向按页在完整流程里的序号比（`pageOrdinal`：价值说明三页 0–2，之后按 `OnboardingStep` 的顺序），不按页码——条件步出现与否会让
+/// 方向按页在完整流程里的序号比（`pageOrdinal`：`OnboardingStep` 的顺序），不按页码——条件步出现与否会让
 /// 页码挪位（试用放行后收尾的页码与试用一页相同），序号不会。
+///
+/// Pages since 23 October 2026 (Roger: onboarding cut to 5–6 pages): the picture (one page, was three) → night data → Apple Health
+/// with "About you" under it (was two pages) → duplicate steps (only when WHOOP writes steps) → notifications → trial (until
+/// entitled) → the first weeks.
 struct OnboardingContent: View {
     @State private var model: OnboardingModel
     /// 上一次画出来的那一页的序号：新的一页插进来的那一刻还是旧值，用来判断往哪边翻；之后跟上。
@@ -26,7 +30,7 @@ struct OnboardingContent: View {
 
     init(model: OnboardingModel) {
         _model = State(initialValue: model)
-        _shownOrdinal = State(initialValue: Self.ordinal(step: model.step, tourPage: model.tourPage))
+        _shownOrdinal = State(initialValue: Self.ordinal(step: model.step))
     }
 
     var body: some View {
@@ -70,13 +74,12 @@ struct OnboardingContent: View {
     private var page: some View {
         switch model.step {
         case .tour:
-            TourPageView(model: model, page: model.tourPage, context: context)
+            TourPageView(model: model, context: context)
         case .whoop:
             NightDataStep(model: model, context: context)
-        case .health:
-            OnboardingHealthStep(model: model, context: context)
-        case .profile:
-            OnboardingProfileStep(profile: ProfileSettingsModel(settings: environment, health: environment), model: model, context: context)
+        case .health, .profile:
+            // `.profile` is a section of this page (`OnboardingFlow.page(of:)`); the model never stops on it.
+            OnboardingHealthStep(profile: ProfileSettingsModel(settings: environment, health: environment), model: model, context: context)
         case .whoopWrites:
             WhoopWritesStep(model: model, context: context)
         case .notifications:
@@ -114,16 +117,12 @@ struct OnboardingContent: View {
     private static let pageTurn: Animation = .timingCurve(0.22, 0.9, 0.24, 1, duration: 0.46)
 
     private var pageOrdinal: Int {
-        Self.ordinal(step: model.step, tourPage: model.tourPage)
+        Self.ordinal(step: model.step)
     }
 
-    /// 页在完整流程里的序号：价值说明三页 0–2，之后是 `OnboardingStep` 的顺序（夜间数据 3……收尾 9）。
-    private static func ordinal(step: OnboardingStep, tourPage: TourPage) -> Int {
-        if step == .tour {
-            return tourPage.rawValue
-        }
-        let index: Int = OnboardingStep.allCases.firstIndex(of: step) ?? 0
-        return TourPage.allCases.count - 1 + index
+    /// 页在完整流程里的序号：`OnboardingStep` 的顺序（价值说明 0……收尾 7；`.profile` 是健康那一页）。
+    private static func ordinal(step: OnboardingStep) -> Int {
+        OnboardingStep.allCases.firstIndex(of: OnboardingFlow.page(of: step)) ?? 0
     }
 
     /// 新的一页怎么进来、旧的一页怎么走：往前翻（序号比上一次画的大），新的一页从右边滑进来盖在上面，旧的一页当场淡出；往回翻，上一页

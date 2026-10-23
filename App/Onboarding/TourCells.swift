@@ -2,8 +2,9 @@ import AppPresentation
 import SceneEngine
 import SwiftUI
 
-/// 价值说明各页下面的一排小格（样稿 first-launch 的 `.tiers`）：坡度一页是四档坡度（`TourSlopeTiers`，示例那一档铅笔圈上），
-/// 天空一页是三种天气，专注一页是「读 → 走」两格中间一个箭头。每格一个记号、一个名字（14 中等）、一句小字（12.5）。
+/// 价值说明每一排下面的一串小格（样稿 first-launch 的 `.tiers`；one page with three rows since 23 October 2026）：坡度那一排是四档坡度
+///（`TourSlopeTiers`，示例那一档铅笔圈上），天空那一排是三种天气，专注那一排是「读 → 走」两格中间一个箭头。每格一个记号、一个名字
+///（14 中等）、一句小字（12.5）。The strip sits right under its row's sentence (8 pt; it was 18 under a page's lead).
 ///
 /// - 一行几格平分正文列（左 66、右 22）；无障碍字号下改成一格一行（记号在左、两行字在右），不挤、不截断。
 /// - 每格读屏当一句读（「Steep, Recover」）；铅笔圈那一格另带「Example」。整排是一个容器，坡度那一排带一个名字（「The four slopes」）。
@@ -20,7 +21,7 @@ struct TourCellStrip<Cells: View>: View {
 
     var body: some View {
         layout
-            .padding(.top, 18)
+            .padding(.top, 8)
             .padding(.leading, 66)
             .padding(.trailing, 22)
             .accessibilityElement(children: .contain)
@@ -133,7 +134,7 @@ struct TourCell: View {
 }
 
 /// 坡度四档（样稿 `tiers()`）：坡名与档名就是首页坡度详情四档表的字（`ReadoutText.tierSlopeWord` / `tierWord`，只在那里写一次），
-/// 记号是共用的 `NotebookMark.tier`；示例那一档（`TourPage.sampleSlope`）铅笔圈上。档的记号是 40 × 24 的坡形，画成 36 × 22。
+/// 记号是共用的 `NotebookMark.tier`；示例那一档（`TourPage.exampleSlope`）铅笔圈上。档的记号是 40 × 24 的坡形，画成 36 × 22。
 struct TourSlopeTiers: View {
     let example: SlopeTier
 
@@ -195,7 +196,7 @@ struct TourWeatherCells: View {
     }
 }
 
-/// 专注一页的两格（样稿 `cells(…, 'two')`）：「读 · 坐着」→「走 · 几分钟」，中间一个最淡的墨的箭头（装饰，读屏不读）。只有词，没有时长（A2）。
+/// 专注那一排的两格（样稿 `cells(…, 'two')`）：「读 · 坐着」→「走 · 几分钟」，中间一个最淡的墨的箭头（装饰，读屏不读）。只有词，没有时长（A2）。
 struct TourFocusCells: View {
     @ScaledMetric(relativeTo: .footnote) private var chevronSize: CGFloat = NotebookMetrics.chevron
 
@@ -224,19 +225,17 @@ struct TourFocusCells: View {
 }
 
 #if DEBUG
-/// 预览：价值说明三页的示例画（胶带、「Example」、铅笔旁注）与各自的一排小格；浅色与深色各一份。
+/// 预览：价值说明的示例画（胶带、「Example」、两处铅笔旁注）与三串小格；浅色与深色各一份。
 private struct TourCellsPreview: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TourExample(page: .slope)
+                TourExample()
                 TourSlopeTiers(example: .steep)
-                TourExample(page: .weather)
-                    .padding(.top, 24)
                 TourWeatherCells()
-                TourExample(page: .focus)
                     .padding(.top, 24)
                 TourFocusCells()
+                    .padding(.top, 24)
             }
             .padding(.bottom, 24)
         }

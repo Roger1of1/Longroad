@@ -70,8 +70,9 @@ enum NotebookFont {
 
     // MARK: - 句子与正文（Alegreya Sans）
 
-    /// 19.5 斜体：首页「今天」一句 `.today p`。
-    static var todayLine: Font { face(.textItalic, size: 19.5, relativeTo: .title3) }
+    /// 24 斜体（样稿 19.5）：首页「今天」一句 `.today p`。Since 23 October 2026 this one-line verdict is Home's first read under
+    /// the picture (Roger: Home leads with the verdict), so it is the largest sentence on the page.
+    static var todayLine: Font { face(.textItalic, size: 24, relativeTo: .title2) }
     /// 20 斜体：方法页题记 `.epi blockquote`。
     static var epigraph: Font { face(.textItalic, size: 20, relativeTo: .title3) }
     /// 18 斜体：条款与同意的那一句 `.agree p`。
@@ -100,15 +101,23 @@ enum NotebookFont {
     static var caption: Font { face(.text, size: 12.5, relativeTo: .caption) }
 
     // MARK: - 小型大写标签（Alegreya Sans SC Medium）
+    //
+    // One step larger than the mock since 23 October 2026 (Roger: the small-caps labels were too small and faint on a phone;
+    // "labels one size larger and darker", Field Notebook style unchanged): header 15 → 16, entry 12.5 → 13.5, margin 11.5 → 12.5.
+    // The Live Activity keeps the mock's 12.5 (`liveActivityLabel`): the system caps its height at 160 pt.
 
-    /// 15：页眉日期、返回按钮、小标题 `.date`、`.backbtn span`、`.sub-h`。
-    static var headerLabel: Font { face(.smallCaps, size: 15, relativeTo: .subheadline) }
+    /// 16（样稿 15）：页眉日期、返回按钮、小标题 `.date`、`.backbtn span`、`.sub-h`。
+    static var headerLabel: Font { face(.smallCaps, size: 16, relativeTo: .subheadline) }
     /// 13.5：画下的题注 `.scene figcaption b`、`.other .dash`、`.epi figcaption`。
     static var captionLabel: Font { face(.smallCaps, size: 13.5, relativeTo: .footnote) }
-    /// 12.5：读数条目的标签与置信、小节标题 `.lab`、`.conf`、`.h3`、`.done`、`.reveal`、`.ce`、`.msec h4`。
-    static var entryLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption) }
-    /// 11.5：页边栏的标签与事实行的项名 `.mlab`、`.facts dt`、`.c-seg`。
-    static var marginLabel: Font { face(.smallCaps, size: 11.5, relativeTo: .caption2) }
+    /// 13.5（样稿 12.5）：读数条目的标签与置信、小节标题 `.lab`、`.conf`、`.h3`、`.done`、`.reveal`、`.ce`、`.msec h4`。
+    static var entryLabel: Font { face(.smallCaps, size: 13.5, relativeTo: .caption) }
+    /// 12.5（样稿 11.5）：页边栏的标签与事实行的项名 `.mlab`、`.facts dt`、`.c-seg`。
+    static var marginLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption2) }
+    /// 12.5: the Live Activity's label (lock screen and Dynamic Island, `.la-top`, `.xc`), the mock's entry-label size. It did not
+    /// take the 23 October step up: the lock-screen view and the expanded island are capped at 160 pt by the system and already
+    /// sit close to that cap with the two-line cost sentence and the rating figures.
+    static var liveActivityLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption) }
 
     // MARK: - 读数（Reddit Mono）：数据是印上去的、精确的；计时不出数字（A2），所以没有计时的角色。
 

@@ -15,6 +15,10 @@ struct HomeFrame {
 /// 首页（D-UI-8、D-UI-9；样稿 field-notebook 的 Home）：页眉（设置 + 日期）、胶带固定的画、今天一行（首跑带回填细线）、
 /// 会话条目（专注时）、读数条目；页脚是「Start focus」/「End focus」与「How do you feel?」。整页可滚动，页脚不动。
 /// 判定都在模型与纯函数里，这里只排版与接线。
+///
+/// Hierarchy since 23 October 2026 (Roger: Home leads with the one-line verdict): the picture and the "Today" sentence under it
+/// are the first read (the sentence is the page's largest, `NotebookFont.todayLine`, with room above and below), then slope and
+/// weather as one compact line each, then today's road, and the weekly body age, still veiled, at the bottom (`HomeLayout`).
 struct HomePage: View {
     let model: SceneScreenModel
     /// 此刻首页画什么（按 `context.date` 算，`SceneScreenContent.homeFrame(at:)`）。
@@ -45,9 +49,10 @@ struct HomePage: View {
                 HomePicture(model: model)
                     .padding(.horizontal, NotebookMetrics.trailingGutter)
                     .padding(.top, 14)
+                // The verdict: the first read under the picture, so it gets more room than the mock's 9 / 4 (23 October 2026).
                 HomeTodayLine(model: model, onSetup: actions.openSetup, onTrialEndingSoon: actions.openTrialPaywall)
-                    .padding(.top, 9)
-                    .padding(.bottom, 4)
+                    .padding(.top, 16)
+                    .padding(.bottom, 12)
                 entriesTimeline
             }
             .padding(.bottom, 24)

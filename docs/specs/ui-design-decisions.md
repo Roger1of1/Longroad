@@ -146,6 +146,17 @@
 - **影响**：阶段 6 计划 R-P6-33 里加入的现有图标作废待换；给画师的合作说明要加「图标」一节（待 Roger 确认画师接这件事）。
 - **镜头只用于 app 图标**（Roger 2026-10-10：「只是 app icon」）：app 主画面保持侧视不变（坡角就是今天的状态读数，人物骨骼按侧视做，D-UI-3…7）。
 
+## D-UI-12 Less text, a clearer hierarchy: Home leads with the verdict, onboarding in 5–6 pages, labels one step larger (23 October 2026)
+
+- **Problem:** after seeing the Field Notebook build, Roger: "Field Notebook style stays; the problem is too much text and a flat hierarchy." Home gave the picture, the "Today" sentence and four equal four-part entries the same weight; onboarding had ten pages; the small-caps labels and the ink-3 margin labels and stamps were too small and faint on a phone.
+- **Roger's decision (approved in principle; screenshots go to him before it is final):**
+  1. Home leads with the one-line verdict: the picture and the "Today" sentence are the first read; slope and weather become one line each (tap opens the same detail pages); body age (weekly, veiled) moves to the bottom with "Tap to show" kept; today's road stays.
+  2. Onboarding is cut from ten pages to five or six: the three "picture" pages become one; Health, profile and notifications merged or shortened where safe; trial and finale stay.
+  3. Labels one size larger and darker, keeping the look.
+- **As built on `claude/ui-refresh`** (details and the page list in `docs/progress.md`, "UI refresh"): the verdict sentence 19.5 → 24 pt italic with more room around it; slope and weather as compact lines (icon, sentence, number, chevron); order slope, weather, today's road, body age. One tour page (one example picture, three rows: slope, sky, Start focus then walk); "About you" is a section of the Apple Health page; notifications, night data, duplicate steps, trial and finale unchanged; six pages in the usual public flow (five when already entitled, seven when WHOOP writes steps). Small-caps labels +1 pt (header 16, entry 13.5, margin 12.5); margin labels and stamps ink-2. The Live Activity keeps the mock's 12.5 pt label (its height is capped at 160 pt).
+- **Supersedes:** in D-UI-9's rules for readout entries, "every readout is a dated record of four parts" now holds for today's road and body age on Home; slope and weather are one line on Home and keep the four parts on their detail pages. The ink rule's "time stamps and margin labels in ink-3" becomes ink-2. The mock's type sizes for these labels and for the "Today" sentence. D-UI-10 item 17's three tour pages become one; item 3 (body age veiled by default, two switches) is unchanged.
+- **Open:** see the open questions under "UI refresh" in `docs/progress.md` (body age as a full entry at the bottom rather than one line; the tour's dropped two-sentence bodies; the notifications page kept).
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

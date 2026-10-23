@@ -7,7 +7,8 @@ import Testing
 import VitalsCore
 
 /// 首启引导的模型（阶段 6 第 3.2 节、裁定 R-P6-20、R-P6-21；附录 C R-P6-34）：试用一步按权益出现（未判定按未放行）、各步的主按钮与
-/// 「以后再说」、夜间数据一步的两条路（选 Apple Watch 只改 `nightSource`）、通知、试用、收尾只调一次、DEBUG 起始一步、价值说明三页。
+/// 「以后再说」、夜间数据一步的两条路（选 Apple Watch 只改 `nightSource`）、通知、试用、收尾只调一次、DEBUG 起始一步、价值说明的示例。
+/// Since 23 October 2026 the tour is one page and the profile is a section of the Health page (Roger: onboarding cut to 5–6 pages).
 /// 假端口见 `Fakes/`。
 @Suite("首启引导模型")
 @MainActor
@@ -63,13 +64,13 @@ struct OnboardingModelTests {
         }
         let pending = Self.harness(entitlement: nil).model
         #expect(pending.showsTrial, "未判定按未放行：宁可多一步，不跳过试用")
-        #expect(pending.steps == [.tour, .whoop, .health, .profile, .notifications, .trial, .finale])
+        #expect(pending.steps == [.tour, .whoop, .health, .notifications, .trial, .finale])
         for locked in [EntitlementState.trialAvailable, .trialExpired(endedAt: Self.at), .revoked(at: Self.at)] {
             #expect(Self.harness(entitlement: locked).model.steps.contains(.trial), "\(locked)")
         }
     }
 
-    @Test("流程：通知之后按此刻的权益决定进不进试用；检测到 WHOOP 步数写入时档案之后插那一步")
+    @Test("流程：通知之后按此刻的权益决定进不进试用；检测到 WHOOP 步数写入时健康（与档案）之后插那一步")
     func advancingFollowsLiveFacts() {
         let admitted = Self.harness(start: .notifications, entitlement: .unlocked)
         admitted.model.deferNotifications()
@@ -79,7 +80,7 @@ struct OnboardingModelTests {
         locked.model.deferNotifications()
         #expect(locked.model.step == .trial)
 
-        let writes = Self.harness(start: .profile)
+        let writes = Self.harness(start: .health)
         writes.health.hasWhoopStepWrites = true
         writes.model.advance()
         #expect(writes.model.step == .whoopWrites)
@@ -92,61 +93,68 @@ struct OnboardingModelTests {
     @Test("模型：back 在第一步是空操作；advance 在 finale 是空操作")
     func boundaries() {
         let first = Self.harness().model
-        #expect(first.step == .tour && first.tourPage == .slope)
+        #expect(first.step == .tour)
         #expect(!first.canGoBack)
         first.back()
-        #expect(first.step == .tour && first.tourPage == .slope)
+        #expect(first.step == .tour)
 
         let last = Self.harness(start: .finale).model
         last.advance()
         #expect(last.step == .finale)
     }
 
-    @Test("价值说明：Continue 先翻完三页再进夜间数据一步；Back 先翻回上一页，从下一步退回落在最后一页")
-    func tourPages() {
+    @Test("价值说明一页（23 October 2026）：Continue 直接进夜间数据一步；从夜间数据退回落在价值说明")
+    func tourIsOnePage() {
         let model = Self.harness().model
-        model.advance()
-        #expect(model.step == .tour && model.tourPage == .weather)
-        model.back()
-        #expect(model.tourPage == .slope)
-        model.advance()
-        model.advance()
-        #expect(model.step == .tour && model.tourPage == .focus)
         model.advance()
         #expect(model.step == .whoop)
         model.back()
-        #expect(model.step == .tour && model.tourPage == .focus)
+        #expect(model.step == .tour)
+        #expect(!model.canGoBack)
     }
 
-    @Test("页码（A8：不带总数）：价值说明 1–3 页，夜间数据第 4 页；往前走一页加一、往回退一页减一；WHOOP 写步数时通知挪到第 8 页")
+    @Test("健康与档案一页：健康之后（Not now 或请求过之后的 Continue）直接到通知，没有档案一页；从通知退回落在健康")
+    func profileIsOnTheHealthPage() async {
+        let skipped = Self.harness(start: .health)
+        skipped.model.notNow()
+        #expect(skipped.model.step == .notifications)
+        skipped.model.back()
+        #expect(skipped.model.step == .health)
+
+        let requested = Self.harness(start: .health)
+        await requested.model.healthAccess.load()
+        await requested.model.performPrimary()
+        #expect(requested.model.step == .health, "Allow access 之后停在这一页看「About you」")
+        await requested.model.performPrimary()
+        #expect(requested.model.step == .notifications)
+    }
+
+    @Test("页码（A8：不带总数）：价值说明 1、夜间数据 2、健康与档案 3；往前走一页加一、往回退一页减一；WHOOP 写步数时通知挪到第 5 页")
     func pageNumberFollowsTheFlow() {
         let model = Self.harness().model
         #expect(model.pageNumber == 1)
         model.advance()
-        #expect(model.pageNumber == 2)
-        model.advance()
-        model.advance()
-        #expect(model.step == .whoop && model.pageNumber == 4)
+        #expect(model.step == .whoop && model.pageNumber == 2)
         model.back()
-        #expect(model.step == .tour && model.pageNumber == 3, "从夜间数据退回落在价值说明的最后一页")
+        #expect(model.step == .tour && model.pageNumber == 1)
 
-        let health = Self.harness(start: .health)
-        #expect(health.model.pageNumber == 5)
-        #expect(Self.harness(start: .profile).model.pageNumber == 6)
-        #expect(Self.harness(start: .notifications).model.pageNumber == 7)
+        #expect(Self.harness(start: .health).model.pageNumber == 3)
+        #expect(Self.harness(start: .profile).model.pageNumber == 3, "档案在健康那一页")
+        #expect(Self.harness(start: .notifications).model.pageNumber == 4)
         let writes = Self.harness(start: .notifications)
         writes.health.hasWhoopStepWrites = true
-        #expect(writes.model.pageNumber == 8, "步数写入一步在前面占了第 7 页")
+        #expect(writes.model.pageNumber == 5, "步数写入一步在前面占了第 4 页")
 
-        #expect(Self.harness(start: .finale, entitlement: .unlocked).model.pageNumber == 8, "已放行：没有试用一页")
-        #expect(Self.harness(start: .finale, entitlement: .trialAvailable).model.pageNumber == 9)
+        #expect(Self.harness(start: .finale, entitlement: .unlocked).model.pageNumber == 5, "已放行：没有试用一页")
+        #expect(Self.harness(start: .finale, entitlement: .trialAvailable).model.pageNumber == 6)
     }
 
-    @Test("模型：从中间一步启动（DEBUG -DVStep）按给定步开始")
+    @Test("模型：从中间一步启动（DEBUG -DVStep）按给定步开始；profile 开在健康那一页")
     func startsAtGivenStep() {
-        for step in OnboardingStep.allCases {
+        for step in OnboardingStep.allCases where step != .profile {
             #expect(Self.harness(start: step).model.step == step)
         }
+        #expect(Self.harness(start: .profile).model.step == .health)
         #expect(Self.harness(start: nil).model.step == OnboardingFlow.first)
     }
 
@@ -165,7 +173,7 @@ struct OnboardingModelTests {
         await health.model.healthAccess.request()
         #expect(health.model.primaryAction == .next)
 
-        for step in [OnboardingStep.tour, .profile, .whoopWrites] {
+        for step in [OnboardingStep.tour, .whoopWrites] {
             #expect(Self.harness(start: step).model.primaryAction == .next, "\(step)")
         }
         #expect(Self.harness(start: .notifications).model.primaryAction == .allowNotifications)
@@ -203,9 +211,9 @@ struct OnboardingModelTests {
         #expect(!used.model.offersTrial)
     }
 
-    @Test("Not Now：tour、whoop（两条路都没有）、profile、whoopWrites、finale 没有；health（未请求）、notifications、trial 有")
+    @Test("Not Now：tour、whoop（两条路都没有）、whoopWrites、finale 没有；health（未请求，with About you）、notifications、trial 有")
     func notNowOnlyForPermissionsAndPurchase() async {
-        for step in [OnboardingStep.tour, .whoop, .profile, .whoopWrites, .finale] {
+        for step in [OnboardingStep.tour, .whoop, .whoopWrites, .finale] {
             #expect(!Self.harness(start: step).model.offersNotNow, "\(step)")
         }
         let appleWatch = Self.harness(start: .whoop)
@@ -320,7 +328,7 @@ struct OnboardingModelTests {
         #expect(harness.model.paywall.phase == .done)
         #expect(harness.model.step == .finale, "没有「试用已开始」那一页：权益放行即翻到收尾（D-UI-10 第 12 条）")
         #expect(!harness.model.steps.contains(.trial), "放行之后序列里没有试用一步")
-        #expect(harness.model.pageNumber == 8, "试用一页从序列里拿掉，收尾接在通知（第 7 页）之后")
+        #expect(harness.model.pageNumber == 5, "试用一页从序列里拿掉，收尾接在通知（第 4 页）之后")
 
         let skipped = Self.harness(start: .trial)
         await skipped.model.paywall.load()
@@ -419,17 +427,12 @@ struct OnboardingModelTests {
 
     // MARK: - 价值说明
 
-    @Test("价值说明：三页各有示例场景参数（坡度页陡坡、天气页下雨、专注页读书），三张画两两不同")
-    func tourSamples() {
+    @Test("价值说明：一张示例画（陡坡、晴、走路，坡度那一排圈陡坡），下面三排依次是坡度、天空、专注")
+    func tourExample() {
         #expect(TourPage.allCases == [.slope, .weather, .focus])
-        #expect(TourPage.slope.sampleSlope == .steep)
-        #expect(TourPage.weather.sampleWeather == .rain)
-        #expect(TourPage.focus.samplePosture == .reading)
-        for page in TourPage.allCases {
-            #expect((0.0...1.0).contains(page.samplePosition), "\(page)")
-        }
-        let samples = TourPage.allCases.map { "\($0.sampleSlope)-\($0.sampleWeather)-\($0.samplePosture)" }
-        #expect(Set(samples).count == TourPage.allCases.count)
-        #expect(TourPage.slope.previous == nil && TourPage.focus.next == nil)
+        #expect(TourPage.exampleSlope == .steep)
+        #expect(TourPage.exampleWeather == .clear)
+        #expect(TourPage.examplePosture == .walking)
+        #expect((0.0...1.0).contains(TourPage.examplePosition))
     }
 }

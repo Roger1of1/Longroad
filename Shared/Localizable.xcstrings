@@ -4515,24 +4515,6 @@
         }
       }
     },
-    "home.slope.usual %lld %lld" : {
-      "comment" : "Context after the HRV value: the usual range in ms.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usual %1$lld–%2$lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平常 %1$lld–%2$lld"
-          }
-        }
-      }
-    },
     "home.slope.wait.firstData" : {
       "comment" : "Slope entry sentence before any night has been scored.",
       "extractionState" : "manual",
@@ -4551,24 +4533,6 @@
         }
       }
     },
-    "home.slope.wait.firstData.context" : {
-      "comment" : "Slope entry context before any night has been scored.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "After the first sync"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第一次同步之后"
-          }
-        }
-      }
-    },
     "home.slope.wait.lastNight" : {
       "comment" : "Slope entry sentence while last night's data has not arrived.",
       "extractionState" : "manual",
@@ -4583,24 +4547,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在等睡眠数据"
-          }
-        }
-      }
-    },
-    "home.slope.wait.lastNight.context" : {
-      "comment" : "Slope entry context while last night's data has not arrived.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last night isn't in yet"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "昨晚的还没进来"
           }
         }
       }
@@ -4767,24 +4713,6 @@
         }
       }
     },
-    "home.weather.hitRate %lld" : {
-      "comment" : "Weather entry context: how often the forecast was right.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hit rate %lld%%"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "命中率 %lld%%"
-          }
-        }
-      }
-    },
     "home.weather.rest.clear" : {
       "comment" : "Weather entry sentence when the sky no longer changes today.",
       "extractionState" : "manual",
@@ -4835,24 +4763,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天余下都有雨"
-          }
-        }
-      }
-    },
-    "home.weather.unscored" : {
-      "comment" : "Weather entry context before the forecast has enough ratings to be scored.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not scored yet"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没打分"
           }
         }
       }
@@ -4929,24 +4839,6 @@
         }
       }
     },
-    "home.weather.wait.firstData.context" : {
-      "comment" : "Weather entry context before any night has been scored.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "After the first sync"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第一次同步之后"
-          }
-        }
-      }
-    },
     "home.weather.wait.lastNight" : {
       "comment" : "Weather entry sentence and detail title while last night's sleep has not arrived.",
       "extractionState" : "manual",
@@ -4961,24 +4853,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从昨晚的睡眠开始"
-          }
-        }
-      }
-    },
-    "home.weather.wait.lastNight.context" : {
-      "comment" : "Weather entry context while last night's sleep has not arrived.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last night isn't in yet"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "昨晚的还没进来"
           }
         }
       }
@@ -6896,43 +6770,8 @@
         }
       }
     },
-    "onboarding.profile.footer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To change sex or birth year, edit your details in Health. Region sets the life table and public holidays."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "性别或出生年份要去健康 app 里改。地区决定寿命表与公共假日。"
-          }
-        }
-      }
-    },
-    "onboarding.profile.lead" : {
-      "comment" : "引导档案一步的说明",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sex and birth year come from the Health app and are only shown here."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "性别与出生年份读自健康 app，这里只显示。"
-          }
-        }
-      }
-    },
     "onboarding.profile.title" : {
-      "comment" : "引导档案一步标题",
+      "comment" : "Section head of About you on the onboarding Apple Health page (a page of its own until 23 October 2026)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -6963,23 +6802,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "示例"
-          }
-        }
-      }
-    },
-    "onboarding.tour.focus.body" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap Start focus on Home to begin a reading session. When a stretch is done, Longroad reminds you to stand up and walk for a bit."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在首页点「开始专注」开始读书；一段读完，Longroad 会提醒你起身走一走。"
           }
         }
       }
@@ -7087,7 +6909,7 @@
       }
     },
     "onboarding.tour.label" : {
-      "comment" : "引导价值说明三页的页名（页眉，小型大写）",
+      "comment" : "Page name of the onboarding tour page (header, small caps)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7104,19 +6926,20 @@
         }
       }
     },
-    "onboarding.tour.slope.body" : {
+    "onboarding.tour.lead" : {
+      "comment" : "Lead of the onboarding tour page, under its title; no digits (onboarding.tour.*)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each morning Longroad reads last night and sets the slope. A gentle hill is an easier day; a steep one asks more of you."
+            "value" : "Each morning Longroad reads last night and draws your day."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每天早上，Longroad 读昨晚的数据定下坡度：缓坡是轻松些的一天，陡坡说明今天要多费些力。"
+            "value" : "每天早上，Longroad 读昨晚的数据，画出你的这一天。"
           }
         }
       }
@@ -7174,19 +6997,20 @@
         }
       }
     },
-    "onboarding.tour.weather.body" : {
+    "onboarding.tour.title" : {
+      "comment" : "Title of the onboarding tour page (one page since 23 October 2026), under the example picture",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A forecast for your mind, not the weather: when focus comes easily, and when a dip is on the way."
+            "value" : "Your day in one picture"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这是对头脑状态的预报，不是天气：什么时候容易专注，什么时候低谷要来。"
+            "value" : "一幅画看懂今天"
           }
         }
       }

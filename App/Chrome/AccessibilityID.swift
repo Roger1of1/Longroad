@@ -30,8 +30,10 @@ enum AccessibilityID {
         static let whoopConnect = "onboarding.whoopConnect"
 
         /// 每一步的容器（`OnboardingStep` 的 rawValue：tour、whoop、health、profile、whoopWrites、notifications、trial、finale）。
+        /// Since 23 October 2026 `profile` is the "About you" section inside the `health` page (no page of its own).
         static func step(_ rawValue: String) -> String { "onboarding.step." + rawValue }
-        /// 价值说明某一页的那排小格（`TourPage`：slope、weather、focus）。三页共用容器 `step("tour")`，巡览按它判断翻到了哪一页。
+        /// 价值说明那一串小格（`TourPage`：slope、weather、focus）。Three pages until 23 October 2026; now the three rows of the one
+        /// tour page, inside `step("tour")`.
         static func tourPage(_ name: String) -> String { "onboarding.tourPage." + name }
     }
 

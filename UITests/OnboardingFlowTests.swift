@@ -1,14 +1,15 @@
 import XCTest
 
-/// 首启引导的关键流程（阶段 6 Task 5；第 3.2 节、裁定 R-P6-20；附录 C R-P6-34）：新装 → 价值说明三页 → 夜间数据（连 WHOOP 的桩，或改用
-/// Apple Watch）→ 健康（桩）→ 档案 → 通知 Not now → 开始免费试用（脚本购买）→ Get started → 场景、没有锁定叠层。引导的试用一步里
-/// 条款在试用按钮之上。只按 `AccessibilityID` 定位（第 8 节），双语都能跑。
+/// 首启引导的关键流程（阶段 6 Task 5；第 3.2 节、裁定 R-P6-20；附录 C R-P6-34）：新装 → 价值说明（one page）→ 夜间数据（连 WHOOP 的桩，或改用
+/// Apple Watch）→ 健康（桩）with 「About you」 on the same page → 通知 Not now → 开始免费试用（脚本购买）→ Get started → 场景、没有锁定叠层。
+/// 引导的试用一步里条款在试用按钮之上。只按 `AccessibilityID` 定位（第 8 节），双语都能跑。Pages since 23 October 2026 (Roger: onboarding
+/// cut to 5–6 pages): the picture, night data, Apple Health and you, notifications, the trial, the first weeks.
 ///
 /// Field Notebook（D-UI-10 第 17 条）：每一步是一页，主按钮在每页同一个位置的页脚里（Connect WHOOP、Allow access 也是）；试用一页没有页脚，
 /// 「Start free trial」与「Not now」在条款下面的正文里（第 12 条）。翻页时离开的那一页不接点击、读屏不读，主按钮的标识不会同时出现两个。
 final class OnboardingFlowTests: XCTestCase {
 
-    /// `fresh`：价值说明三页 → 填假 Client ID → Connect WHOOP（桩授权即存假令牌）→ Continue → Allow access（桩）→ Continue → Continue（档案）
+    /// `fresh`：价值说明（一页）→ 填假 Client ID → Connect WHOOP（桩授权即存假令牌）→ Continue → Allow access（桩）→ Continue（健康与档案）
     /// → Not now（通知）→ Start free trial → Get started → 场景画布可见、无锁定叠层。
     @MainActor
     func testFreshInstallReachesSceneWithTrial() {
@@ -16,9 +17,10 @@ final class OnboardingFlowTests: XCTestCase {
         let app = AppLaunch.launch(LaunchScenario(.fresh))
         XCTAssertTrue(step("tour", in: app).waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.tourExample, in: app).exists, "价值说明有示例场景")
-        for _ in 0..<3 {
-            tapPrimary(in: app)
+        for row in ["slope", "weather", "focus"] {
+            XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.tourPage(row), in: app).exists, "价值说明一页有三排：\(row)")
         }
+        tapPrimary(in: app)
 
         XCTAssertTrue(step("whoop", in: app).waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.notNowButton, in: app).exists, "夜间数据一步没有 Not Now（R-P6-34）")
@@ -33,7 +35,7 @@ final class OnboardingFlowTests: XCTestCase {
         finishWithTrial(in: app)
     }
 
-    /// `fresh`、从夜间数据一步开始：Use Apple Watch at night instead → 同一页里的说明 → Continue（写夜间来源）→ 健康 → 档案 → 通知 → 试用 → 场景。
+    /// `fresh`、从夜间数据一步开始：Use Apple Watch at night instead → 同一页里的说明 → Continue（写夜间来源）→ 健康与档案 → 通知 → 试用 → 场景。
     @MainActor
     func testAppleWatchPathReachesScene() {
         continueAfterFailure = false
@@ -67,16 +69,14 @@ final class OnboardingFlowTests: XCTestCase {
 
     // MARK: - 共用的几步
 
-    /// 健康（Allow access → Continue）→ 档案（Continue）→ 通知（Not now）。
+    /// 健康与档案（一页：「About you」 is on it; Allow access → Continue）→ 通知（Not now）。
     @MainActor
     private func passHealthAndProfile(in app: XCUIApplication) {
         XCTAssertTrue(step("health", in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertTrue(step("profile", in: app).exists, "「About you」 is a section of the Health page")
         let allow = AppLaunch.element(AccessibilityID.Onboarding.healthAllowButton, in: app)
         XCTAssertTrue(allow.waitForExistence(timeout: AppLaunch.timeout))
         allow.tap()
-        tapPrimary(in: app)
-
-        XCTAssertTrue(step("profile", in: app).waitForExistence(timeout: AppLaunch.timeout))
         tapPrimary(in: app)
 
         XCTAssertTrue(step("notifications", in: app).waitForExistence(timeout: AppLaunch.timeout))

@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 113 次启动，收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 现在约 111 次启动（2 × 54 站 + 3 张英文深色），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
 enum ScreenshotTour {
@@ -25,6 +25,10 @@ enum ScreenshotTour {
         let anchor: String
         /// 点完 `taps` 之后必须消失的标识（原地换画面的点、锚点在点之前就在时用：点没生效就记失败，不把点之前的画面存成点之后的）。
         var vanishes: String?
+        /// After the taps (and `vanishes`), scroll until this element is hittable (`AppLaunch.reveal`), so the screenshot shows that
+        /// part of a long page (the onboarding pages that hold two former pages since 23 October 2026). Waits for `tapRoot` first,
+        /// as taps do.
+        var reveal: String?
         /// 只按这一种深浅拍（nil = 跟组合走）。缺省巡览只有浅色，给了 `.dark` 的站在缺省巡览里按深色拍；全矩阵本来就有两种深浅，
         /// 这样的站不拍（同一屏跟组合走的那一站已按这种深浅拍过），不重复。
         var appearance: LaunchScenario.Appearance?
@@ -113,7 +117,7 @@ enum ScreenshotTour {
     }
 
     /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、Field Notebook 的首页各状态与四个详情页、
-    /// 引导八步与几种状态（价值说明第 2、3 页、Apple Watch 路、已连 WHOOP、一键登录、选地区）、付费墙、设置根与各子页（含选地区与删除确认两个弹层）、
+    /// 引导七页与几种状态（价值说明的三排、健康页的「About you」、Apple Watch 路、已连 WHOOP、一键登录、选地区）、付费墙、设置根与各子页（含选地区与删除确认两个弹层）、
     /// 方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场在 UI 测试里没有心率桶，只有一格）。
     static let stops: [Stop] = sceneStops + homeStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
@@ -181,26 +185,30 @@ enum ScreenshotTour {
         Stop(name: "detail-firstRun", scenario: .homeFirstRun, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope")),
     ]
 
-    /// `OnboardingStep` 的八步（`whoopWrites` 经 `-DVStep` 直达时照样显示；`onboarding-whoop` 是新装时开发者凭据的字段——正式版本来的
-    /// 连接方式）与 Field Notebook 引导的几种状态（D-UI-10 第 17 条）。
+    /// 引导的七页（`OnboardingStep` without `profile`, which is a section of the Health page since 23 October 2026; `whoopWrites`
+    /// 经 `-DVStep` 直达时照样显示；`onboarding-whoop` 是新装时开发者凭据的字段——正式版本来的连接方式）与 Field Notebook 引导的几种状态
+    ///（D-UI-10 第 17 条）。
     private static let onboardingStops: [Stop] = onboardingSteps + onboardingStates
 
-    private static let onboardingSteps: [Stop] = ["tour", "whoop", "health", "profile", "whoopWrites", "notifications", "trial", "finale"].map {
+    private static let onboardingSteps: [Stop] = ["tour", "whoop", "health", "whoopWrites", "notifications", "trial", "finale"].map {
         Stop(name: "onboarding-" + $0, scenario: .fresh, screen: "onboarding", step: $0, anchor: AccessibilityID.Onboarding.step($0))
     }
 
     private static let onboardingStates: [Stop] = [
-        // 价值说明的第 2、3 页（天空、读 → 走）：从第 1 页点 Continue 翻过去。三页共用容器 step("tour")，所以按每页那排小格的标识认页
-        //（没翻到就等不到，不会把第 1 页存成天空或专注）。
+        // 价值说明一页的下半：三排（坡度、天空、读 → 走）与个人实验的一句（the three tour pages became one on 23 October 2026;
+        // these were `onboarding-tour-sky` and `onboarding-tour-focus`).
         Stop(
-            name: "onboarding-tour-sky", scenario: .fresh, screen: "onboarding", step: "tour",
-            taps: [AccessibilityID.Onboarding.primaryButton], tapRoot: AccessibilityID.Onboarding.step("tour"),
-            anchor: AccessibilityID.Onboarding.tourPage("weather")
+            name: "onboarding-tour-rows", scenario: .fresh, screen: "onboarding", step: "tour",
+            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.tourPage("focus"),
+            reveal: AccessibilityID.Onboarding.tourPage("focus")
         ),
+        // 健康页的「About you」（the former profile page, now under the Health request）：Allow access（桩）之后，性别与出生年份读到了，
+        // 滑到地区那一行。
         Stop(
-            name: "onboarding-tour-focus", scenario: .fresh, screen: "onboarding", step: "tour",
-            taps: [AccessibilityID.Onboarding.primaryButton, AccessibilityID.Onboarding.primaryButton],
-            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.tourPage("focus")
+            name: "onboarding-profile", scenario: .fresh, screen: "onboarding", step: "health",
+            taps: [AccessibilityID.Onboarding.healthAllowButton], tapRoot: AccessibilityID.Onboarding.step("health"),
+            anchor: AccessibilityID.Onboarding.step("profile"), vanishes: AccessibilityID.Onboarding.healthAllowButton,
+            reveal: AccessibilityID.Settings.regionPicker
         ),
         // 夜间数据换成 Apple Watch 路（同一页、页码不变）。
         Stop(
@@ -219,7 +227,7 @@ enum ScreenshotTour {
             name: "onboarding-whoop-oneTap", scenario: .fresh, screen: "onboarding", step: "whoop", whoopConnect: "oneTap",
             anchor: AccessibilityID.Onboarding.oneTapButton
         ),
-        // 「About you」上点地区：选地区的半高弹层（与设置同一个）。
+        // 「About you」上点地区：选地区的半高弹层（与设置同一个）。`-DVStep profile` opens the Health page that holds it.
         Stop(
             name: "onboarding-profile-region", scenario: .fresh, screen: "onboarding", step: "profile",
             taps: [AccessibilityID.Settings.regionPicker], tapRoot: AccessibilityID.Onboarding.step("profile"),
