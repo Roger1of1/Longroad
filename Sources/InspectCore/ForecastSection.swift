@@ -53,8 +53,15 @@ enum ForecastSection {
 
     /// 6c：最新一张记分卡（命中率与两个基线、Wilson 区间、配对比较）、历次记分卡、当前参数与校准的参数轨迹。只列比例与参数，不列健康数值。
     static func scorecardLines(_ analysis: InspectAnalysis) -> [String] {
-        let dataset = analysis.dataset
-        let offset = analysis.rows.last?.timezoneOffset ?? 0
+        scorecardLines(dataset: analysis.dataset, offset: analysis.rows.last?.timezoneOffset ?? 0)
+    }
+
+    /// The latest card is the latest energy-only one (`ForecastScorecard.scoresEnergyOnly`, the rule the app's `latestScorecard`
+    /// uses), so the comparison table and both warnings never read a card scored before SceneEngine 3.7.0 on mixed targets.
+    /// The history table lists every stored card with its SceneEngine version and marks the ones the app does not show.
+    static func scorecardLines(dataset: InspectDataset, offset: TimeInterval) -> [String] {
+        let cards = dataset.forecastScorecards
+        let preLP2 = cards.filter { !$0.scoresEnergyOnly }.count
         var lines = [
             "### 6c. 记分卡：命中率与两个基线、当前参数",
             "",
@@ -66,16 +73,32 @@ enum ForecastSection {
             outcomeLine(dataset.forecastLabelOutcomeCounts),
             "",
         ]
-        guard let latest = dataset.forecastScorecards.last else {
+        if let latest = cards.last(where: \.scoresEnergyOnly) {
+            lines.append(contentsOf: latestCardLines(latest, offset: offset))
+        } else {
             lines.append("No scorecard yet: fewer than \(SceneConstants.Forecast.Scorecard.minimumLabels) scorable energy labels, or the calibration job has not run.")
-            lines.append(contentsOf: trajectoryLines(dataset.forecastCalibrationRuns, offset: offset))
-            return lines
         }
-        lines.append(
+        if preLP2 > 0 {
+            lines.append(
+                "- \(preLP2) card(s) scored before SceneEngine \(ForecastScorecard.energyOnlySinceVersion) on mixed targets (session ratings and"
+                    + " energy ?? feel) are listed below as pre-LP2; the app does not show them, and they raise no warning."
+            )
+        }
+        if cards.count > 1 || preLP2 > 0 {
+            lines.append("")
+            lines.append(historyTable(cards, offset: offset).render())
+        }
+        lines.append(contentsOf: trajectoryLines(dataset.forecastCalibrationRuns, offset: offset))
+        return lines
+    }
+
+    /// The latest energy-only card: comparison table, current parameters and the two warnings.
+    static func latestCardLines(_ latest: ForecastScorecard, offset: TimeInterval) -> [String] {
+        var lines = [
             "最新一张（评分截止 \(InspectFormat.date(latest.evaluatedAt, offset: offset))，SceneEngine \(latest.sceneVersion) 重算，"
-                + "n = \(latest.labels)；每条标签按当时生效的个人参数评——样本外）："
-        )
-        lines.append("")
+                + "n = \(latest.labels)；每条标签按当时生效的个人参数评——样本外）：",
+            "",
+        ]
         var table = MarkdownTable(["规则", "命中率", "95% 区间（Wilson）", "预报对它"])
         table.append(["预报（当时的参数）", InspectFormat.percent(latest.forecast.rate), interval(latest.forecast), "—"])
         table.append(["恒报多云", InspectFormat.percent(latest.alwaysCloudy.rate), interval(latest.alwaysCloudy), comparisonText(latest.versusAlwaysCloudy)])
@@ -93,19 +116,20 @@ enum ForecastSection {
         if latest.versusAlwaysCloudy == .notBetter {
             lines.append("- ⚠ 命中率不高于「恒报多云」：实机第 32 项的门槛没过。")
         }
-        if dataset.forecastScorecards.count > 1 {
-            lines.append("")
-            var history = MarkdownTable(["评分截止", "n", "预报", "恒报多云", "照抄前一条"])
-            for card in dataset.forecastScorecards {
-                history.append([
-                    InspectFormat.date(card.evaluatedAt, offset: offset), "\(card.labels)",
-                    InspectFormat.percent(card.forecast.rate), InspectFormat.percent(card.alwaysCloudy.rate), InspectFormat.percent(card.persistence.rate),
-                ])
-            }
-            lines.append(history.render())
-        }
-        lines.append(contentsOf: trajectoryLines(dataset.forecastCalibrationRuns, offset: offset))
         return lines
+    }
+
+    /// Every stored card by cutoff, with the SceneEngine version that scored it; pre-3.7.0 cards are marked as not shown in the app.
+    static func historyTable(_ cards: [ForecastScorecard], offset: TimeInterval) -> MarkdownTable {
+        var history = MarkdownTable(["评分截止", "SceneEngine", "n", "预报", "恒报多云", "照抄前一条"])
+        for card in cards {
+            let version = card.scoresEnergyOnly ? card.sceneVersion : "\(card.sceneVersion) (pre-LP2, not shown in the app)"
+            history.append([
+                InspectFormat.date(card.evaluatedAt, offset: offset), version, "\(card.labels)",
+                InspectFormat.percent(card.forecast.rate), InspectFormat.percent(card.alwaysCloudy.rate), InspectFormat.percent(card.persistence.rate),
+            ])
+        }
+        return history
     }
 
     /// 校准的参数轨迹（每次运行一行；没动参数的也列）。

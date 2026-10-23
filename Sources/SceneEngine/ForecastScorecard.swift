@@ -55,3 +55,15 @@ public struct ForecastScorecard: Sendable, Equatable, Codable {
         self.parameters = parameters
     }
 }
+
+extension ForecastScorecard {
+    /// First SceneEngine version whose scorecard scores only `.energy` labels (research handoff LP2). Cards from earlier versions
+    /// mixed session ratings and `energy ?? feel` values; the app does not show them and lr-inspect marks them. If LP2 lands under
+    /// another version number (for example after LP1's bump), change it here.
+    public static let energyOnlySinceVersion = "3.7.0"
+
+    /// Whether this card was scored on energy answers only. The comparison is numeric, so "3.10.0" is not older than "3.7.0".
+    public var scoresEnergyOnly: Bool {
+        sceneVersion.compare(Self.energyOnlySinceVersion, options: .numeric) != .orderedAscending
+    }
+}

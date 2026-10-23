@@ -327,7 +327,30 @@ struct ForecastCalibrationJobTests {
         #expect(try await ForecastCalibrationJob.latestScorecard(store: harness.store) == current)
         try await append(later, to: harness.store)
         #expect(try await ForecastCalibrationJob.latestScorecard(store: harness.store) == later)
-        #expect(!ForecastCalibrationJob.isEnergyOnly(card("3.6.9", day: 1)) && ForecastCalibrationJob.isEnergyOnly(card("3.7.0", day: 1)))
+        #expect(!card("3.6.9", day: 1).scoresEnergyOnly && card("3.7.0", day: 1).scoresEnergyOnly)
+    }
+
+    @Test("LP2: a pre-3.7.0 card at the same cutoff does not block the energy-only card (interrupted 3.6.0 run or restored backup)")
+    func energyOnlyCardBesideMixedCardAtSameCutoff() async throws {
+        let harness = try await Harness(labels: Self.labels(days: 0..<15))
+        let mixed = ForecastScorecard(
+            evaluatedAt: Self.cutoff, sceneVersion: "3.6.0", labels: 40,
+            forecast: ForecastHitRate(hits: 26, total: 40), alwaysCloudy: ForecastHitRate(hits: 12, total: 40),
+            persistence: ForecastHitRate(hits: 14, total: 40),
+            versusAlwaysCloudy: .better, versusPersistence: .better, parameters: .initial
+        )
+        try await harness.store.appendEvent(
+            cycleID: "", kind: ForecastScorecard.eventKind, detail: try CanonicalJSON.encode(mixed), at: Self.cutoff.addingTimeInterval(60)
+        )
+        try await harness.job.run(weekIndex: Self.week)
+        let cards = try await harness.scorecards()
+        try #require(cards.count == 2)
+        #expect(cards[0] == mixed)
+        #expect(cards[1].evaluatedAt == Self.cutoff && cards[1].scoresEnergyOnly)
+        #expect(try await ForecastCalibrationJob.latestScorecard(store: harness.store) == cards[1])
+        // Rerunning the same week finds the energy-only card and writes no third one.
+        try await harness.job.run(weekIndex: Self.week)
+        #expect(try await harness.scorecards() == cards)
     }
 
     @Test("增量 = 全量：三轮周任务（状态存在 App Group、事件在库里）与从原始标签全量重放逐位相同")

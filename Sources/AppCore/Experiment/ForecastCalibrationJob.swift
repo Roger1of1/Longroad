@@ -21,11 +21,13 @@ import VitalsCore
 ///    与哪一刻跑无关。截止之后才落的标签（参考时刻在截止之前）留给下一轮。
 /// 2. 记分卡（`ForecastScorecard.evaluate`，每条标签按它当时生效的个人参数重算——参数轨迹来自库里全部 `forecastCalibration` 运行记录）：
 ///    可评分的标签 ≥ 20 条才落一条 `forecastScorecard` 事件；同一截止已经落过就不再落。与校准跑不跑无关。
+///    Only an energy-only card (`ForecastScorecard.scoresEnergyOnly`) counts as already written: a pre-3.7.0 card at the same cutoff
+///    (a 3.6.0 run that stopped before the runner recorded the week, or a restored 3.6.0 backup) gets an energy-only sibling.
 /// 3. `ForecastCalibrator.step`：距上次 < 4 周或有效标签 < 30 条 → 不改状态（个人参数与规格初值或上次结果相同）。
 /// 4. 跑了：先落一条 `forecastCalibration`（detail = 运行记录，挂在最新结算的周期上，记录时刻取注入的 `now`），再存个人参数
 ///    （`"forecast.calibration"`）。任何一步失败都抛出——运行器不记本周，下次结算补跑。
 ///
-/// 幂等：状态存入后同一周重跑，`lastRunAt` 就是截止，距上次 0 天，不跑；记分卡按截止去重。事件落库后、状态存入前进程被杀，补跑会把同一轮
+/// 幂等：状态存入后同一周重跑，`lastRunAt` 就是截止，距上次 0 天，不跑；记分卡按截止去重（only among energy-only cards）。事件落库后、状态存入前进程被杀，补跑会把同一轮
 ///（逐位相同的）运行再记一条，参数不会多挪一格（状态没存，补跑从同一个旧状态出发）。
 public struct ForecastCalibrationJob: WeeklyJob {
     public static let jobID = "forecastCalibration"
@@ -168,7 +170,8 @@ public struct ForecastCalibrationJob: WeeklyJob {
     private func recordScorecard(labels: [ForecastLabel], cutoff: Date, cycleID: String) async throws {
         let existing = try await store.events(kind: ForecastScorecard.eventKind)
             .compactMap { try? CanonicalJSON.decode(ForecastScorecard.self, from: $0.detail) }
-        guard !existing.contains(where: { $0.evaluatedAt == cutoff }) else { return }
+        // Deduplicate only against cards `latestScorecard` would show; a pre-3.7.0 card at this cutoff gets an energy-only sibling.
+        guard !existing.contains(where: { $0.evaluatedAt == cutoff && $0.scoresEnergyOnly }) else { return }
         let runs = try await store.events(kind: AppCoreConstants.ForecastCalibration.runEventKind)
             .compactMap { try? CanonicalJSON.decode(ForecastCalibrationRun.self, from: $0.detail) }
         guard let scorecard = ForecastScorecard.evaluate(labels: labels, runs: runs, now: cutoff) else {
@@ -179,23 +182,15 @@ public struct ForecastCalibrationJob: WeeklyJob {
     }
 
     /// 库里最新的记分卡（按评分截止；没有或解不开为 nil）。方法页与 `lr-inspect` 读它。
-    /// Cards scored before SceneEngine 3.7.0 are skipped (`isEnergyOnly`): they mixed session ratings and `energy ?? feel` values
-    /// and no longer match the copy, which says the score is against energy answers. Until the first energy-only card is written,
-    /// the app shows the not-enough sentence. Stored events are untouched; lr-inspect still lists every card with its version.
+    /// Cards scored before SceneEngine 3.7.0 are skipped (`ForecastScorecard.scoresEnergyOnly`): they mixed session ratings and
+    /// `energy ?? feel` values and no longer match the copy, which says the score is against energy answers. Until the first
+    /// energy-only card is written, the app shows the not-enough sentence. Stored events are untouched; lr-inspect lists every card
+    /// with its SceneEngine version and uses the same rule for its latest card.
     public static func latestScorecard(store: VitalsStore) async throws -> ForecastScorecard? {
         try await store.events(kind: ForecastScorecard.eventKind)
             .compactMap { try? CanonicalJSON.decode(ForecastScorecard.self, from: $0.detail) }
-            .filter { isEnergyOnly($0) }
+            .filter(\.scoresEnergyOnly)
             .max { $0.evaluatedAt < $1.evaluatedAt }
-    }
-
-    /// First SceneEngine version whose scorecard scores only `.energy` labels (research handoff LP2). If LP2 lands under another
-    /// version number (for example after LP1's bump), change it here.
-    static let energyOnlyScorecardVersion = "3.7.0"
-
-    /// Whether a card was scored on energy answers only. The comparison is numeric, so "3.10.0" is not older than "3.7.0".
-    static func isEnergyOnly(_ card: ForecastScorecard) -> Bool {
-        card.sceneVersion.compare(energyOnlyScorecardVersion, options: .numeric) != .orderedAscending
     }
 
     private static func decode(_ event: EventLogSnapshot) -> ForecastLabel? {

@@ -171,4 +171,21 @@ struct ForecastScorecardTests {
         // 三种规则在同一 n 上。
         #expect(first.forecast.total == first.labels && first.alwaysCloudy.total == first.labels && first.persistence.total == first.labels)
     }
+
+    @Test("LP2: cards from SceneEngine 3.7.0 on score energy only; the version compare is numeric; new cards are energy-only")
+    func energyOnlySinceVersion() throws {
+        var user = SyntheticForecastUser(truth: .initial, seed: 21)
+        let card = try #require(ForecastScorecard.evaluate(labels: user.labels(days: 0..<40), runs: [], now: GoldenDay.at(day: 40, hour: 0)))
+        #expect(card.sceneVersion == SceneEngine.version && card.scoresEnergyOnly)
+        func scores(_ version: String) -> Bool {
+            ForecastScorecard(
+                evaluatedAt: card.evaluatedAt, sceneVersion: version, labels: card.labels, forecast: card.forecast,
+                alwaysCloudy: card.alwaysCloudy, persistence: card.persistence,
+                versusAlwaysCloudy: card.versusAlwaysCloudy, versusPersistence: card.versusPersistence, parameters: card.parameters
+            ).scoresEnergyOnly
+        }
+        #expect(ForecastScorecard.energyOnlySinceVersion == "3.7.0")
+        #expect(!scores("3.6.0") && !scores("3.6.9") && !scores("2.12.0"))
+        #expect(scores("3.7.0") && scores("3.7.1") && scores("3.10.0") && scores("4.0.0"))
+    }
 }
