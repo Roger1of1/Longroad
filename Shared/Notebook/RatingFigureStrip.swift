@@ -45,10 +45,14 @@ struct RatingFigureStrip<Cell: View>: View {
     }
 
     var body: some View {
-        if style == .labeled && dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: 4) {
+        if style == .labeled {
+            // The app's strip: one set of figures in a row, or one per line at accessibility sizes, through an `AnyLayout`
+            // (see `RatingFigure.labeled`). The Live Activity's styles keep the plain row.
+            let stacked: Bool = dynamicTypeSize.isAccessibilitySize
+            let layout: AnyLayout = stacked ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 0))
+            layout {
                 ForEach(Self.ratings, id: \.rawValue) { rating in
-                    item(rating, stacked: true)
+                    item(rating, stacked: stacked)
                 }
             }
         } else {
@@ -110,11 +114,7 @@ struct RatingFigure: View {
         case .compact, .island:
             compact
         case .labeled:
-            if stacked {
-                stackedRow
-            } else {
-                labeledCell
-            }
+            labeled
         }
     }
 
@@ -134,45 +134,40 @@ struct RatingFigure: View {
             }
     }
 
-    /// 样稿 `.rb`：上 6、小人 38×49、隔 3、词；圈 56×86，顶在小人上方 7。
-    private var labeledCell: some View {
-        VStack(spacing: 3 * scale) {
-            figure
-                .frame(width: 38 * scale, height: 49 * scale)
-                .overlay(alignment: .top) {
-                    if isSelected {
-                        ring
-                            .frame(width: 56 * scale, height: 86 * scale)
-                            .offset(y: -7 * scale)
-                    }
-                }
-            word
-                .multilineTextAlignment(.center)
-        }
-        .padding(.top, 6 * scale)
-        .padding(.bottom, 4 * scale)
-        .frame(maxWidth: .infinity, minHeight: 92 * scale, alignment: .top)
-    }
-
-    /// 无障碍字号：一行一个小人 + 词（同旧的 `RatingFaces`）。字照常放大，小人最多放到 1.5 倍（再大一行就装不下几个了），
-    /// 铅笔圈只圈小人、不出这一行（竖排时上下紧挨着别的小人）。
-    private var stackedRow: some View {
-        let figureScale: CGFloat = min(scale, 1.5)
-        return HStack(spacing: 12) {
+    /// `.labeled`, one set of views in either arrangement (an `AnyLayout`, not an `if`/`else` that swaps the figure and its word
+    /// for new views when the text size crosses into the accessibility sizes: the accessibility audit steps the text size while
+    /// it checks for clipped text, and the two sheets with this strip, check-in and session end, kept reporting clipped texts;
+    /// see `RowOrColumnLayout` in the app).
+    ///
+    /// - Default sizes (样稿 `.rb`)：上 6、小人 38×49、隔 3、词居中；圈 56×86，顶在小人上方 7；格高至少 92（随字号放大）。
+    /// - 无障碍字号（`stacked`）：一行一个小人 + 词（同旧的 `RatingFaces`），左右 12、上下 8、隔 12、靠左，行高至少 44。字照常放大，
+    ///   小人最多放到 1.5 倍（再大一行就装不下几个了）；铅笔圈 52×61 只圈小人、不出这一行（竖排时上下紧挨着别的小人）。
+    private var labeled: some View {
+        let figureScale: CGFloat = stacked ? min(scale, 1.5) : scale
+        let layout: AnyLayout = stacked
+            ? AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+            : AnyLayout(VStackLayout(alignment: .center, spacing: 3 * scale))
+        return layout {
             figure
                 .frame(width: 38 * figureScale, height: 49 * figureScale)
-                .overlay {
+                .overlay(alignment: stacked ? .center : .top) {
                     if isSelected {
-                        ring.frame(width: 52 * figureScale, height: 61 * figureScale)
+                        ring
+                            .frame(width: (stacked ? 52 : 56) * figureScale, height: (stacked ? 61 : 86) * figureScale)
+                            .offset(y: stacked ? 0 : -7 * scale)
                     }
                 }
             word
-                .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
+                .multilineTextAlignment(stacked ? .leading : .center)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: NotebookMetrics.minimumHitTarget, alignment: .leading)
+        .padding(.horizontal, stacked ? 12 : 0)
+        .padding(.top, stacked ? 8 : 6 * scale)
+        .padding(.bottom, stacked ? 8 : 4 * scale)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: stacked ? NotebookMetrics.minimumHitTarget : 92 * scale,
+            alignment: stacked ? .leading : .top
+        )
     }
 
     private var figure: some View {

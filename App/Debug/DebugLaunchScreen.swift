@@ -55,9 +55,8 @@ enum DebugLaunchScreen: String {
     case privacyPolicy
     /// 方法页滚到预报记分卡（§ 9，下面紧跟 § 10「身体年龄怎么算」；Field Notebook 样稿 `p-meth2`，截图巡览与无障碍审计用）。
     case methodsScorecard
-    /// The audit lab (`AuditLabScreen`, DEBUG only): one caption in ten layouts and fonts at three sub-point positions each, so
-    /// `UITests/AuditLabTests` can learn when the accessibility audit's "Text clipped" check fires for the Field Notebook fonts. Not
-    /// part of the app; no tour stop.
+    /// The audit lab (`AuditLabScreen`, DEBUG only): captions in paired layout variants, so `UITests/AuditLabTests` can learn
+    /// when the accessibility audit's "Text clipped" check fires for the Field Notebook layouts. Not part of the app; no tour stop.
     case auditLab
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。

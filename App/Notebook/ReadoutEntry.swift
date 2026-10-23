@@ -130,18 +130,14 @@ private struct ReadoutEntryLayout<Measure: View>: View {
 
     /// 标签、时刻、置信刻痕（样稿 `.eb`：小型大写 12.5 + Reddit Mono 10.5，隔 9）。
     ///
-    /// `LabelStampLayout` instead of an `HStack`: the label is offered all the width the stamp and marks leave and its own frame
-    /// spans it (a flexible frame), with them still 9 pt after the text (same look whenever the line fits). In the `HStack` the
-    /// label got exactly its own width and the audit's
-    /// pseudo-language pass flagged "Weather" on Home as possibly clipped (Mac close-out of 22 October 2026). When the line is
-    /// too narrow, the stamp and words go under the label instead of all of them being squeezed into narrow columns (marks alone
-    /// cannot get narrower, so they stay after the label and the label wraps).
+    /// `LabelStampLayout` instead of an `HStack` (same look whenever the line fits): when it is too narrow, the stamp and marks
+    /// go under the label instead of squeezing it. In the `HStack` the audit's pseudo-language pass flagged "Weather" on Home
+    /// (Mac close-out of 22 October 2026); with the layout it passed (23 October; see the layout for the audit lab's result).
     private var eyebrow: some View {
         LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
             label
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
             if stamp != nil || confidence != nil {
                 EyebrowStamp(stamp: stamp, confidence: confidence)
             }

@@ -7,22 +7,19 @@ import SwiftUI
 
 /// 大读数（样稿 `.fig`）：Reddit Mono 细 54 的数 + 单位（可以几段连写「4 h 10 m」），下面一行说明；右边可选置信刻痕（带词）。
 /// 放不下时刻痕另起一行。没有数时只有说明（校准中、还没有）。
+///
+/// One `LabelStampLayout` (the marks at the line's end, at least 24 pt after the figure, as the `HStack` with a `Spacer` had)
+/// instead of a `ViewThatFits` with two copies of the figure: one set of views through the audit's text-size steps (see
+/// `RowOrColumnLayout`).
 struct DetailFigure: View {
     let value: HeroValue?
     let caption: Text
     let confidence: ConfidenceMarks?
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .lastTextBaseline, spacing: 12) {
-                figure
-                Spacer(minLength: 0)
-                confidence
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                figure
-                confidence
-            }
+        LabelStampLayout(alignment: .lastTextBaseline, gap: 24, lineGap: 8, placement: .lineEnd) {
+            figure
+            confidence
         }
         .padding(.bottom, 14)
     }
@@ -76,30 +73,20 @@ struct DetailFact {
 }
 
 /// 两列事实（样稿 `dl.facts`：上下各一条横线，列间一条竖线）；放不下就上下排。
+///
+/// One set of cells in `DetailFactsLayout` instead of a `ViewThatFits` with a side-by-side and a stacked copy: the audit
+/// flagged both names on the slope page only where the pseudo-language had pushed the `ViewThatFits` to its stacked copy (Mac
+/// close-outs of 22 and 23 October 2026; see `RowOrColumnLayout`). Same look in both arrangements.
 struct DetailFacts: View {
     let facts: [DetailFact]
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(facts.indices, id: \.self) { index in
-                    DetailFactCell(fact: facts[index])
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, index == 0 ? 0 : 14)
-                        .overlay(alignment: .leading) {
-                            if index > 0 {
-                                Rectangle()
-                                    .fill(NotebookColor.rule.color)
-                                    .frame(width: NotebookMetrics.hairline)
-                                    .accessibilityHidden(true)
-                            }
-                        }
+        DetailFactsLayout {
+            ForEach(facts.indices, id: \.self) { index in
+                if index > 0 {
+                    DetailFactsDivider()
                 }
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(facts.indices, id: \.self) { index in
-                    DetailFactCell(fact: facts[index])
-                }
+                DetailFactCell(fact: facts[index])
             }
         }
         .padding(.vertical, 10)
@@ -109,11 +96,96 @@ struct DetailFacts: View {
     }
 }
 
+/// The facts side by side in equal columns when every cell fits at its ideal width (14 pt from the column's divider to the
+/// next cell), else one under the other, 10 pt apart: what the side-by-side `HStack` of full-width frames and the stacked
+/// `VStack` of the earlier `ViewThatFits` drew. The subviews alternate cell, divider, cell (`DetailFacts`); a divider spans its
+/// right-hand cell's height side by side and is drawn at no size when stacked.
+private struct DetailFactsLayout: Layout {
+    /// From a divider to the next cell's text.
+    private static let columnGap: CGFloat = 14
+    /// Between stacked cells.
+    private static let stackedSpacing: CGFloat = 10
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews, width: proposal.width).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let offered: CGFloat? = proposal.width.flatMap { width in width.isFinite ? width : nil }
+        let arrangement: DetailFactsArrangement = arrange(subviews, width: offered ?? bounds.width)
+        for index in subviews.indices {
+            let origin: CGPoint = arrangement.origins[index]
+            subviews[index].place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), anchor: .topLeading,
+                                  proposal: arrangement.offers[index])
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width offered: CGFloat?) -> DetailFactsArrangement {
+        let cells: [Int] = subviews.indices.filter { index in index.isMultiple(of: 2) }
+        let ideals: [CGFloat] = cells.map { index in subviews[index].sizeThatFits(.unspecified).width }
+        let natural: CGFloat = ideals.reduce(0, +) + Self.columnGap * CGFloat(max(cells.count - 1, 0))
+        let width: CGFloat = offered.flatMap { value in value.isFinite ? value : nil } ?? natural
+        var arrangement = DetailFactsArrangement(count: subviews.count)
+        if natural > width {
+            var y: CGFloat = 0
+            for index in subviews.indices {
+                guard index.isMultiple(of: 2) else {
+                    arrangement.offers[index] = ProposedViewSize(width: 0, height: 0)
+                    continue
+                }
+                let offer = ProposedViewSize(width: width, height: nil)
+                if index > 0 { y += Self.stackedSpacing }
+                arrangement.offers[index] = offer
+                arrangement.origins[index] = CGPoint(x: 0, y: y)
+                y += subviews[index].sizeThatFits(offer).height
+            }
+            arrangement.size = CGSize(width: width, height: y)
+            return arrangement
+        }
+        let share: CGFloat = width / CGFloat(max(cells.count, 1))
+        var height: CGFloat = 0
+        var cellHeights: [Int: CGFloat] = [:]
+        for (column, index) in cells.enumerated() {
+            let inset: CGFloat = column == 0 ? 0 : Self.columnGap
+            let offer = ProposedViewSize(width: max(share - inset, 0), height: nil)
+            let cellHeight: CGFloat = subviews[index].sizeThatFits(offer).height
+            arrangement.offers[index] = offer
+            arrangement.origins[index] = CGPoint(x: CGFloat(column) * share + inset, y: 0)
+            cellHeights[index] = cellHeight
+            height = max(height, cellHeight)
+        }
+        for index in subviews.indices where !index.isMultiple(of: 2) {
+            let column: CGFloat = CGFloat(index / 2 + 1)
+            arrangement.offers[index] = ProposedViewSize(width: NotebookMetrics.hairline, height: cellHeights[index + 1] ?? height)
+            arrangement.origins[index] = CGPoint(x: column * share, y: 0)
+        }
+        arrangement.size = CGSize(width: width, height: height)
+        return arrangement
+    }
+}
+
+/// `DetailFactsLayout` worked out for one width.
+private struct DetailFactsArrangement {
+    var offers: [ProposedViewSize]
+    var origins: [CGPoint]
+    var size: CGSize = .zero
+
+    init(count: Int) {
+        offers = Array(repeating: ProposedViewSize(width: 0, height: 0), count: count)
+        origins = Array(repeating: .zero, count: count)
+    }
+}
+
+/// The divider between two facts side by side (`--rule`, one hairline).
+private struct DetailFactsDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(NotebookColor.rule.color)
+            .accessibilityHidden(true)
+    }
+}
+
 /// 一格事实。读屏把名、数、单位、小字连起来读。
-///
-/// The name gets a flexible frame, so it is offered the whole cell rather than just its own width (in the side-by-side layout
-/// the cell already fills its column, and stacked nothing is drawn beside it, so nothing moves): the audit's pseudo-language
-/// pass flagged both names on the slope page as possibly clipped (Mac close-out of 22 October 2026).
 private struct DetailFactCell: View {
     let fact: DetailFact
 
@@ -122,7 +194,6 @@ private struct DetailFactCell: View {
             fact.label
                 .notebookText(.factLabel)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 if let value = fact.value {
                     value
@@ -172,42 +243,31 @@ struct DetailSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    heading
-                    noteText
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    heading
-                    noteText
-                }
+            // Name left, note at the line's end at least 16 pt after it (the 8 + 8 a `Spacer` had), or the note 2 pt under the
+            // name when both do not fit: one `LabelStampLayout` instead of a `ViewThatFits` with two copies of the name, which
+            // the audit flagged ("Last 28 nights") only where the pseudo-language had pushed it to the second copy (see
+            // `RowOrColumnLayout`).
+            LabelStampLayout(alignment: .firstTextBaseline, gap: 16, placement: .lineEnd) {
+                heading
+                noteText
             }
             content
         }
         .padding(.top, 26)
     }
 
-    /// The name takes the line up to the note through its own flexible frame, in place of the `Spacer` that used to sit
-    /// between them, so in both arrangements it is offered the whole line rather than its own width (the audit's
-    /// pseudo-language pass flagged "Last 28 nights" on the slope page as possibly clipped, Mac close-out of 22 October 2026).
-    /// Same look: name on the left, note on the right edge; the row's 16 pt spacing is the 8 + 8 the `Spacer` had on its two
-    /// sides, so the row is chosen for the same widths as before.
     private var heading: some View {
         title
             .notebookText(.sectionCaption)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// The note on the right. Its layout priority keeps it on one line beside the flexible name (the row is only used when
-    /// both fit on one line), as it was beside the `Spacer`.
     @ViewBuilder
     private var noteText: some View {
         if let note {
             note
                 .notebookText(.stamp)
-                .layoutPriority(1)
         }
     }
 }
@@ -330,7 +390,8 @@ private struct DataSourceRowView: View {
     private var linkHealth: LocalizedStringKey { "scene.link.health" }
 }
 
-/// 图例（样稿 `.legend`）：几样小记号 + 词，一行放不下就折行。
+/// 图例（样稿 `.legend`）：几样小记号 + 词，一行放不下就折行。One set of items in `RowOrColumnLayout`, not a `ViewThatFits`
+/// with two copies (see `RowOrColumnLayout`).
 struct ChartLegend: View {
     struct Item {
         let swatch: ChartSwatch
@@ -340,16 +401,9 @@ struct ChartLegend: View {
     let items: [Item]
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
-                ForEach(items.indices, id: \.self) { index in
-                    item(items[index])
-                }
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(items.indices, id: \.self) { index in
-                    item(items[index])
-                }
+        RowOrColumnLayout(rowSpacing: 14, columnSpacing: 4) {
+            ForEach(items.indices, id: \.self) { index in
+                item(items[index])
             }
         }
         .padding(.top, 6)

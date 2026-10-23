@@ -144,6 +144,14 @@ struct OnboardingContent: View {
 }
 
 /// 离开的那一页：不接点击、读屏不读；往前翻时当场淡出（`fades`），往回翻时不淡、整页滑走。
+///
+/// The page at rest gets no `accessibilityHidden` at all. `.accessibilityHidden(false)` on the whole page, as this modifier
+/// applied at rest before, is not neutral: it overrode the hidden decoration inside the page (the paper, the footer's paper,
+/// the empty back-button slot on the first page), and the audit reported exactly those three as elements without a description
+/// on every onboarding page (Mac close-outs of 22 and 23 October 2026; the settings and methods pages, which share the paper
+/// and the container but not this modifier, pass). For the length of a turn the leaving page is one element with nothing to
+/// read (`.ignore`): its texts are out of VoiceOver's reach, and focus goes to the new page's title (`titleFocused`). At rest
+/// the page is a plain container (`.contain`), which changes nothing for the elements inside it.
 private struct LeavingPage: ViewModifier {
     let isLeaving: Bool
     let fades: Bool
@@ -152,6 +160,6 @@ private struct LeavingPage: ViewModifier {
         content
             .opacity(isLeaving && fades ? 0 : 1)
             .allowsHitTesting(!isLeaving)
-            .accessibilityHidden(isLeaving)
+            .accessibilityElement(children: isLeaving ? .ignore : .contain)
     }
 }

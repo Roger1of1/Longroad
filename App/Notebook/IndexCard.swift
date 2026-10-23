@@ -87,21 +87,19 @@ private struct IndexCardHead: View {
 
     /// 标签与时刻（可折成两行，样稿 `flex-wrap:wrap;row-gap:3px`）。
     ///
-    /// `LabelStampLayout` instead of choosing between an `HStack` and a `VStack`: on one line the label is offered all the
-    /// width the stamp leaves and its own frame spans it (a flexible frame), with the stamp still 9 pt after the text; when they
-    /// do not fit, the stamp goes under the label, 3 pt apart as before. This is the same treatment as every other eyebrow, not
-    /// a fix for a known finding. The audit's pseudo-language pass reported "Text of this element may be clipped" without an
-    /// element on the locked card and the landing card (Mac close-out of 22 October 2026). This eyebrow is one candidate, and
-    /// an unverified one. Every SwiftUI text finding reads "Text of this SwiftUI.AccessibilityNode", the session-end findings
-    /// without an element included, and labels inside other combined eyebrows ("Longroad Unlock") were reported as texts of
-    /// their own. So the different wording points at a node that is not a plain SwiftUI text, perhaps a container such as the
-    /// card itself. The pass's accessibility tree (`audit_<test>_pseudo_tree`) is what can narrow it down.
+    /// `LabelStampLayout` instead of choosing between an `HStack` and a `VStack`: on one line the stamp follows the label 9 pt
+    /// later; when they do not fit, the stamp goes under the label, 3 pt apart as before. The audit's pseudo-language pass
+    /// reported "Text of this element may be clipped" without an element on the landing card and the locked card (Mac close-out
+    /// of 22 October 2026); with this layout the landing card passed and the locked card did not (23 October). The locked
+    /// card's tree (`docs/ui-screenshots/audit_testLocked_pseudo_tree.txt`) shows its combined eyebrow as "Free trial Free trial,
+    /// (empty), Ended @ Ended Sat, Oct 17": an empty piece no other eyebrow has, next to a stamp whose format string
+    /// ("Ended %@") the doubled pseudo-language garbled. That piece, or the card's two `ViewThatFits` rows (now one layout each,
+    /// see `LockCardBody`), are the candidates.
     private var eyebrow: some View {
         LabelStampLayout(alignment: .firstTextBaseline, gap: 9, lineGap: 3) {
             label
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
             if let stamp {
                 stamp
                     .notebookText(.stamp)

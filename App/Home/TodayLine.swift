@@ -18,12 +18,22 @@ struct TodayLine: View {
     let onSetup: () -> Void
     let onTrialEndingSoon: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At accessibility sizes the label leaves the margin and sits above the sentence in the text column (see `marginLabel`).
+    private var stacksLabel: Bool { dynamicTypeSize.isAccessibilitySize }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
+            // `AnyLayout`: the same label and sentence side by side or one above the other, never swapped for new views as
+            // the text size changes (see `RowOrColumnLayout`).
+            let layout: AnyLayout = stacksLabel
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
+            layout {
                 marginLabel
                 sentence
-                    .padding(.leading, 13)
+                    .padding(.leading, stacksLabel ? NotebookMetrics.textLeading : 13)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let backfillFill {
@@ -40,20 +50,19 @@ struct TodayLine: View {
 
     /// 页边栏的小标：59 宽、右对齐、离页边线 9（样稿 `.mlab`）。
     ///
-    /// The label may wrap and grow downwards (`fixedSize` vertically, like every other text on the page), and it has a flexible
-    /// frame of its own that spans the whole margin column, the text still right-aligned in it, so nothing moves. The audit's
-    /// pseudo-language pass flagged "Now Now" as possibly clipped (Mac close-out of 22 October 2026) although the fixed-width frame
-    /// already offered it 20 pt more than it used: an offered width leaves the text's own frame at its glyphs. The flexible frame
-    /// on the text is the round-4 pattern ("Unlocked", 82a0ee5), the only text-clipped fix with a pass on record; whether the
-    /// audit measures that frame is still to be confirmed on the Mac (`AuditLabTests`, variant B).
+    /// The margin column is a fixed 50 pt, which a word in small capitals outgrows at the accessibility sizes ("TODAY" at AX5
+    /// is about three times as wide): there the label sits above the sentence in the text column, left-aligned, instead of being
+    /// broken inside the margin. The audit, which steps the text size while it checks for clipped text, flagged the label in
+    /// the margin ("Now Now", Mac close-outs of 22 and 23 October 2026; a flexible frame on the label made no difference, as the
+    /// audit lab found for every text). Below the accessibility sizes nothing moves.
     private var marginLabel: some View {
         Text(labelKey)
             .notebookText(.marginLabel)
-            .multilineTextAlignment(.trailing)
+            .multilineTextAlignment(stacksLabel ? .leading : .trailing)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .frame(width: NotebookMetrics.marginRuleX - 9, alignment: .trailing)
-            .padding(.trailing, 9)
+            .frame(width: stacksLabel ? nil : NotebookMetrics.marginRuleX - 9, alignment: stacksLabel ? .leading : .trailing)
+            .padding(.leading, stacksLabel ? NotebookMetrics.textLeading : 0)
+            .padding(.trailing, stacksLabel ? 0 : 9)
     }
 
     private var labelKey: LocalizedStringKey {

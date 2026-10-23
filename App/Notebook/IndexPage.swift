@@ -186,16 +186,15 @@ struct IndexSection<Rows: View>: View {
         .padding(.top, 26)
     }
 
-    /// The section name and its stamp. `LabelStampLayout` instead of an `HStack`: the name is offered the whole line the stamp
-    /// leaves and its own frame spans it (a flexible frame), with the stamp still 9 pt after the text (same look when both fit);
-    /// in the `HStack` the name got exactly its own width and the audit's pseudo-language pass flagged "From Apple Health" as
-    /// possibly clipped (Mac close-out of 22 October 2026).
+    /// The section name and its stamp. `LabelStampLayout` instead of an `HStack`: same look when both fit, the stamp under the
+    /// name when they do not (see the layout). The audit's pseudo-language pass flagged "From Apple Health" both in the `HStack`
+    /// and in the layout's first version (Mac close-outs of 22 and 23 October 2026), which this change does not explain: the
+    /// section has no stamp. Its rows below (`RuledRow`, a `ViewThatFits`) are the other candidate.
     private var heading: some View {
         LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
             title
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
             if let stamp {
                 stamp
                     .notebookText(.stamp)

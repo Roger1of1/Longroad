@@ -172,27 +172,21 @@ private struct SlopeChartSection: View {
 }
 
 /// 坡度四档（样稿 `.tiers`）：四个坡的小图、坡名与档名，今天那一档铅笔圈上（读屏在那一格读「Today」）。放不下时两行两列。
+///
+/// One set of four cells in `RowOrColumnLayout` (a row, or two columns of two) instead of a `ViewThatFits` that also held a
+/// `Grid` copy of the cells: the slope page's "Hit area is too small" finding without an element (Mac close-outs of 22 and 23
+/// October 2026, light and dark) is the only one on a page whose `ViewThatFits` holds hidden copies of elements that carry a
+/// value ("Today"). The weather page, which shares the sheet frame, hero figure, facts, sections and data sources but has no
+/// tier scale, confidence marks or nights chart and legend, passes (`testHomeDetailWeather`). A candidate, not a verified fix.
 struct TierScale: View {
     let current: SlopeTier
 
     private static let tiers: [SlopeTier] = [.flat, .gentle, .uphill, .steep]
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 6) {
-                ForEach(Self.tiers, id: \.self) { tier in
-                    TierCell(tier: tier, isCurrent: tier == current)
-                }
-            }
-            Grid(alignment: .topLeading, horizontalSpacing: 6, verticalSpacing: 10) {
-                GridRow {
-                    TierCell(tier: .flat, isCurrent: current == .flat)
-                    TierCell(tier: .gentle, isCurrent: current == .gentle)
-                }
-                GridRow {
-                    TierCell(tier: .uphill, isCurrent: current == .uphill)
-                    TierCell(tier: .steep, isCurrent: current == .steep)
-                }
+        RowOrColumnLayout(rowSpacing: 6, columnSpacing: 10, rowAlignment: .top, wrappedColumns: 2) {
+            ForEach(Self.tiers, id: \.self) { tier in
+                TierCell(tier: tier, isCurrent: tier == current)
             }
         }
         .accessibilityElement(children: .contain)
@@ -202,9 +196,8 @@ struct TierScale: View {
 /// 四档里的一格。
 ///
 /// The current cell's value is "Today"; it carries no selected trait, as onboarding's `TourCell` (the cells cannot be tapped).
-/// It used to: the slope page is the only audited screen where a non-button element had the selected trait, and the audit
-/// reported "Hit area is too small" there without naming an element (Mac close-out of 22 October 2026, light and dark). Whether
-/// that trait was the cause is unverified (the cell is larger than 44 pt both ways); `testHomeDetailWeather` bisects it if not.
+/// The trait went in the 22 October round as a candidate for the page's "Hit area is too small" finding without an element; the
+/// finding stayed (23 October), and the weather page's audit narrowed it to the slope-only blocks (see `TierScale`).
 private struct TierCell: View {
     let tier: SlopeTier
     let isCurrent: Bool
@@ -239,12 +232,10 @@ private struct TierCell: View {
 /// The column inside a tier cell: the glyph, the slope word and the tier word, centred and 2 pt apart, as the
 /// `VStack(spacing: 2)` it replaces. It is `slack` wider than its widest piece, and the cell's side padding is `slack / 2`
 /// smaller, so the cell keeps its size and the words their places. Each word has a flexible frame and is placed at the column's
-/// whole width, so every word's own frame spans the column, centred on it, instead of hugging the glyphs: the round-4 pattern
-/// ("Unlocked", 82a0ee5, a flexible frame on the text itself), the only "Text clipped" fix with a pass on record. An experiment:
-/// the audit's pseudo-language pass flagged "Uphill Uphill" and "Steep Steep" in the second row as possibly clipped (Mac
-/// close-out of 22 October 2026). Offered width alone did not help there: "Steep Steep" was not the widest word of its column
-/// ("Recover Recover" is), so it was already offered about 14 pt more than it used. Whether the audit measures a text's frame
-/// rather than its glyphs is what `AuditLabTests` (variant B against A) is to tell.
+/// whole width, so every word's own frame spans the column, centred on it. The audit's pseudo-language pass had flagged "Uphill
+/// Uphill" and "Steep Steep" (Mac close-out of 22 October 2026); with this column they passed (23 October). The audit lab
+/// found that a text's own flexible frame makes no difference to the check, so what counts here is probably that the column
+/// never offers a word less than it measured it at; the frames stay because the words pass with them.
 ///
 /// The words' flexible frames would take any width they are offered, so the column measures each piece by its ideal width,
 /// at most the offer less `slack` (a longer word wraps), and never less than the piece can get (the glyph's fixed width); the
