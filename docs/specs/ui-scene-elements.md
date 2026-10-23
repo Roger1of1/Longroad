@@ -1208,7 +1208,7 @@
 
   每条标签带上评分那一刻场景用的预报输入（currentForecastInputs）。没有预报输入（库里没有结算，或既没有主睡眠也没有心率）就不落。运动会话、以及 3 小时兜底收尾的自评不作为标签。
 
-  Since 22 October 2026 (research handoff LP2, SceneEngine 3.7.0) each label declares its outcome: items 1 and 2 are `sessionRating` labels, and a check-in (item 3) writes an `energy` label when energy was answered plus a `feeling` label — no "energy, else feel" fallback. Only `energy` labels calibrate and score the forecast; the same-slot overwrite applies per outcome. Older labels are recovered from the event kind and the retained check-in, otherwise marked `legacyUnknown` and never treated as energy.
+  Since 22 October 2026 (research handoff LP2, SceneEngine 3.7.0) each label declares its outcome: items 1 and 2 are `sessionRating` labels, and a check-in (item 3) writes an `energy` label when energy was answered plus a `feeling` label — no "energy, else feel" fallback. Only `energy` labels calibrate and score the forecast; the same-slot overwrite stays per check-in (R-P7-F5): the slot's latest check-in supplies its labels, so a later check-in without energy leaves the slot without an energy label. Personal parameters calibrated before 3.7.0 are kept (open owner decision; see spec 10.3). Older labels are recovered from the event kind and the retained check-in, otherwise marked `legacyUnknown` and never treated as energy.
 - **何时运行**：
   - WeeklyJobRunner 在每次结算成功后检查：本周序号 − 上次成功序号 ≥ 4 才跑。
   - 作业只要正常返回就记为成功，标签不足、没真正校准也一样。所以攒够 30 条之后，最多还要再等 4 周。
@@ -2103,7 +2103,7 @@
 - 读段 k 后面紧跟的走动段 k，在实验计划判定「提示」时，带类别 notification.walk。
   - 提示概率 π = 1.0；设置里关了自评时为 0。
   - 跳过随机化的读书会话照样有提示决定。这个判定来自实验计划器给出的单元，没有注入计划器的组合里没有自评动作。
-- 评分归到读段 k，喂给实验结局和精神预报标签。同一读段只落一条；结束时的整场自评不会再给它落标签。
+- 评分归到读段 k，喂给实验结局和精神预报标签 (since SceneEngine 3.7.0 the label is a `sessionRating` label: kept, but it does not calibrate or score the energy forecast)。同一读段只落一条；结束时的整场自评不会再给它落标签。
 
 **更新节奏**：会话开始时一次预约；读书会话收尾时取消没发出的。
 
@@ -2152,7 +2152,7 @@
 - app 的结束弹层、走动段的分段自评与打卡（2026-10-10 第 2、3 步起是 `RatingFigureStrip`，A3）：记号 `figure-rate-*` 加词「拖着腿 / 有点累 / 还行 / 挺好 / 精神抖擞」（SceneVocabulary.selfRatingWord）。结束弹层上方问「这一场过得怎么样？」，下方有「Skip」。
 - Live Activity 收尾与走动段的五个评分小人（2026-10-10 第 6a 步起是 `RatingFigureStrip` 的紧凑排法，A3）：记号 `figure-rate-*`，只有小人，词只给读屏（SceneVocabulary.selfRatingWord）。
 
-**代表什么**：你自己觉得这一段过得怎么样。它是个人实验唯一可靠的结局指标，也是精神预报（天气）唯一的校准标签。
+**代表什么**：你自己觉得这一段过得怎么样。它是个人实验唯一可靠的结局指标，也是精神预报（天气）唯一的校准标签。 Since 22 October 2026 (research handoff LP2, SceneEngine 3.7.0) it is stored as a `sessionRating` label and no longer calibrates or scores the energy forecast; only check-in energy answers do.
 
 **白话算法**：专注结束时点一个小人表示感觉，点一次就记下。
 

@@ -41,7 +41,7 @@ The recommended first-release scope is four focused changes plus two validation 
 | ID | Recommended priority | Work | Current status |
 |---|---|---|---|
 | LP1 | P0: forecast correctness | Integrate completed daytime sleep and post-nap inertia | Structural prototype exists; production integration pending |
-| LP2 | P0: learning-data correctness | Separate energy, feeling/mood, and session-satisfaction labels | Implemented on a lane branch (22 October 2026, SceneEngine 3.7.0): typed `ForecastLabel.outcome`, energy-only calibration and scorecard, legacy recovery; awaits Roger's Mac round and merge approval |
+| LP2 | P0: learning-data correctness | Separate energy, feeling/mood, and session-satisfaction labels | Implemented on a lane branch (22 October 2026, SceneEngine 3.7.0): typed `ForecastLabel.outcome`, energy-only calibration and scorecard, legacy recovery, pre-3.7.0 scorecards hidden; awaits Roger's Mac round and merge approval. Open owner decisions: it changes R-P7-32's label set (the R-P7-F5 per-check-in overwrite is kept), and personal parameters calibrated before 3.7.0 from mixed labels are kept rather than reset |
 | LP3 | P0: evaluation foundation | Persist forecasts when issued, before the future outcome | Historical scorecard exists; issued-forecast path pending |
 | LP4 | P1: first-release scene requirement | Give slope and spirit distinct state inputs | Currently coupled through `effectiveStatusTier`; change pending |
 | LP5 | Prelaunch integration verification | Check existing quality/freshness/fallback rules through the complete output path | Existing degradation logic must be verified, not described as absent |

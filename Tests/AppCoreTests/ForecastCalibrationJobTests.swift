@@ -138,7 +138,7 @@ struct ForecastCalibrationJobTests {
         #expect(try await harness.scorecards().count == 1)
     }
 
-    @Test("LP2: only energy answers train; session ratings and feel answers are kept, identifiable, per-outcome overwrite in a slot")
+    @Test("LP2: only energy answers train; session ratings and feel answers are kept, identifiable; a slot's latest check-in supplies its labels")
     func onlyEnergyLabelsTrain() async throws {
         // 20 session ratings (days 0–4): kept as `.sessionRating`, never energy.
         let sessions = Self.labels(days: 0..<5).map { $0.with(outcome: .sessionRating) }
@@ -154,26 +154,29 @@ struct ForecastCalibrationJobTests {
                 feeling.append(labels[1])
             }
         }
-        // Corrections in the same slot: day 5 morning 09:40 with both answers replaces both labels of that slot; day 7 morning
-        // 10:00 without energy replaces only the feeling label (the 09:00 energy answer stays the last energy answer).
+        // Corrections in the same slot (R-P7-F5: the slot's latest check-in decides): day 5 morning 09:40 with both answers replaces
+        // both labels of that slot; day 7 morning 10:00 without energy replaces the slot's labels too, so that slot has no energy
+        // label any more. One extra afternoon check-in on day 7 keeps the energy count at 30.
         let morningFix = ForecastLabel.checkInLabels(feel: 2, energy: 5, referenceTime: Fixture.at(day: 5, hour: 9 + 40.0 / 60), inputs: Self.inputs(day: 5))
         let feelOnly = ForecastLabel.checkInLabels(feel: 3, energy: nil, referenceTime: Fixture.at(day: 7, hour: 10), inputs: Self.inputs(day: 7))
+        let afternoon = ForecastLabel.checkInLabels(feel: 3, energy: 3, referenceTime: Fixture.at(day: 7, hour: 15), inputs: Self.inputs(day: 7))
         #expect(morningFix.map(\.outcome) == [.energy, .feeling] && feelOnly.map(\.outcome) == [.feeling])
-        let checkIns = energy + feeling + morningFix + feelOnly
+        let checkIns = energy + feeling + morningFix + feelOnly + afternoon
         let harness = try await Harness(labels: sessions, checkIns: checkIns)
 
         let effective = ForecastCalibrationJob.checkInLabels(checkIns.map { ($0, $0.referenceTime) })
-        #expect(effective.count == 60)
+        #expect(effective.count == 61)
         let effectiveEnergy = effective.filter { $0.outcome == .energy }
         #expect(effectiveEnergy.count == 30 && effectiveEnergy.contains(morningFix[0]) && !effectiveEnergy.contains(energy[10]))
-        #expect(effectiveEnergy.contains(energy[14]), "day 7 09:00 energy kept: the later feel-only check-in has no energy answer")
+        #expect(!effectiveEnergy.contains(energy[14]), "day 7 09:00 energy dropped: the slot's latest check-in skipped energy")
+        #expect(effectiveEnergy.contains(afternoon[0]))
         #expect(effective.contains(feelOnly[0]) && !effective.contains(feeling[14]))
-        #expect(ForecastCalibrationJob.checkInLabels(checkIns.reversed().map { ($0, $0.referenceTime) }) == effective, "与输入顺序无关")
+        #expect(ForecastCalibrationJob.checkInLabels(checkIns.reversed().map { ($0, $0.referenceTime) }) == effective, "independent of input order")
 
         let loaded = try await ForecastCalibrationJob.labels(store: harness.store, before: Self.cutoff)
-        #expect(loaded.count == 80)
+        #expect(loaded.count == 81)
         #expect(loaded.filter { $0.outcome == .sessionRating }.count == 20)
-        #expect(loaded.filter { $0.outcome == .feeling }.count == 30)
+        #expect(loaded.filter { $0.outcome == .feeling }.count == 31)
         #expect(loaded.filter { $0.outcome == .energy }.count == 30)
         try await harness.job.run(weekIndex: Self.week)
         let runs = try await harness.runs()

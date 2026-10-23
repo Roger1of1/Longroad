@@ -107,19 +107,43 @@ public struct ForecastCalibrationJob: WeeklyJob {
     /// 打卡标签的同时段覆盖（R-P7-F5，与 R-P7-40 同一口径）：同一当地日（打卡自己的时区 = 标签输入的 `timezoneOffset`）同一时段
     ///（`FeelCheckInRules.slot`：< 12:00 早、< 18:00 午、其余晚）只留记录时刻最晚的一条（再按参考时刻、评分）。改口的那一下替掉手滑的前一下，
     /// 一个时段不因多点几下而多算几条。结果与输入顺序无关。
-    /// Since LP2 the rule applies per outcome: the last energy answer of a slot is kept even when a later check-in in that slot
-    /// skipped the energy question (that check-in only replaces the feeling label).
+    /// Since LP2 one check-in can write two labels (energy and feeling) with the same record and reference time. The rule stays per
+    /// check-in: the latest check-in of a slot supplies all of that slot's labels, one per outcome, so a later check-in that skipped
+    /// the energy question leaves the slot without an energy label (as in 3.6.0, where it replaced the slot's only label).
     static func checkInLabels(_ checkIns: [(label: ForecastLabel, recordedAt: Date)]) -> [ForecastLabel] {
+        let slots: [String] = checkIns.map { slotKey($0.label) }
+        // Pass 1: the stamp (record time, reference time) of the latest check-in in each slot.
+        var winners: [String: (recordedAt: Date, referenceTime: Date)] = [:]
+        for (slot, entry) in zip(slots, checkIns) {
+            if let current = winners[slot], !isLaterStamp(entry, than: current) { continue }
+            winners[slot] = (recordedAt: entry.recordedAt, referenceTime: entry.label.referenceTime)
+        }
+        // Pass 2: only that check-in's labels, one per outcome (the rating breaks a remaining tie).
         var latest: [String: (label: ForecastLabel, recordedAt: Date)] = [:]
-        for entry in checkIns {
-            let offset = entry.label.inputs.timezoneOffset
-            let day = LocalDay(date: entry.label.referenceTime, calendar: Calendar.deterministic(offset: offset))
-            let slot = FeelCheckInRules.slot(recordedAt: entry.label.referenceTime, timezoneOffset: offset)
-            let key = "\(day.dayNumber).\(slot.rawValue).\(entry.label.outcome.rawValue)"
+        for (slot, entry) in zip(slots, checkIns) {
+            guard let winner = winners[slot], winner.recordedAt == entry.recordedAt, winner.referenceTime == entry.label.referenceTime else {
+                continue
+            }
+            let key = "\(slot).\(entry.label.outcome.rawValue)"
             if let existing = latest[key], !isLater(entry, than: existing) { continue }
             latest[key] = entry
         }
         return latest.keys.sorted().compactMap { latest[$0]?.label }
+    }
+
+    /// The local day and slot of a check-in label: "day.slot".
+    private static func slotKey(_ label: ForecastLabel) -> String {
+        let offset = label.inputs.timezoneOffset
+        let day = LocalDay(date: label.referenceTime, calendar: Calendar.deterministic(offset: offset))
+        let slot = FeelCheckInRules.slot(recordedAt: label.referenceTime, timezoneOffset: offset)
+        return "\(day.dayNumber).\(slot.rawValue)"
+    }
+
+    private static func isLaterStamp(
+        _ entry: (label: ForecastLabel, recordedAt: Date), than stamp: (recordedAt: Date, referenceTime: Date)
+    ) -> Bool {
+        if entry.recordedAt != stamp.recordedAt { return entry.recordedAt > stamp.recordedAt }
+        return entry.label.referenceTime > stamp.referenceTime
     }
 
     private static func isLater(
