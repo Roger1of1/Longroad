@@ -45,8 +45,8 @@ struct ForecastLabelOutcomeCountTests {
         )
         #expect(counts == [.sessionRating: 2, .energy: 2, .feeling: 1, .legacyUnknown: 1])
         #expect(ForecastSection.outcomeLine(counts)
-            == "Labels by outcome (only energy calibrates and is scored): energy 2, feeling 1, sessionRating 2, legacyUnknown 1.")
-        #expect(ForecastSection.outcomeLine([:]).hasSuffix("energy 0, feeling 0, sessionRating 0, legacyUnknown 0."))
+            == "Labels by outcome (only energy calibrates and is scored): energy 2, feeling 1, sessionRating 2, legacyUnknown 1, unrecognized 0.")
+        #expect(ForecastSection.outcomeLine([:]).hasSuffix("energy 0, feeling 0, sessionRating 0, legacyUnknown 0, unrecognized 0."))
     }
 
     @Test("The loader reads both label kinds and recovers legacy check-in labels from the stored feelCheckIn events")

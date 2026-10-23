@@ -12,7 +12,8 @@ import Foundation
 ///   a check-in with an energy answer equal to the rating → `.energy`; one without energy whose feel equals the rating → `.feeling`.
 ///   No matching check-in, a rating that matches neither rule, or several matches that disagree → `.legacyUnknown`.
 ///
-/// Labels that already declare an outcome are returned unchanged.
+/// Labels that already declare an outcome are returned unchanged. That includes `.unrecognized`: a payload whose outcome value this
+/// build does not know (written by a newer build) is not a pre-3.7.0 payload, so it is never recovered.
 public enum ForecastLabelRecovery {
 
     /// The two answers of one stored check-in (`feelCheckIn` event), as needed to recover a legacy check-in label.

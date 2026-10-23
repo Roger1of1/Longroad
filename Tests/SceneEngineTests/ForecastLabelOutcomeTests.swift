@@ -51,10 +51,10 @@ struct ForecastLabelOutcomeTests {
             #expect(String(decoding: data, as: UTF8.self).contains(#""outcome":"\#(outcome.rawValue)""#))
             #expect(try CanonicalJSON.decode(ForecastLabel.self, from: data) == label)
         }
-        #expect(ForecastLabelOutcome.allCases.map(\.rawValue) == ["energy", "feeling", "sessionRating", "legacyUnknown"])
+        #expect(ForecastLabelOutcome.allCases.map(\.rawValue) == ["energy", "feeling", "sessionRating", "legacyUnknown", "unrecognized"])
     }
 
-    @Test("Old payloads (no outcome key, as written by 3.6.0) still decode, as legacy unknown; unknown values are not guessed")
+    @Test("Old payloads (no outcome key, as written by 3.6.0) still decode, as legacy unknown; unknown values are unrecognized and never recovered")
     func oldPayloadsDecode() throws {
         let label = ForecastLabel(outcome: .energy, referenceTime: Self.reference, rating: 4, inputs: Self.inputs)
         let new = String(decoding: try CanonicalJSON.encode(label), as: UTF8.self)
@@ -63,8 +63,15 @@ struct ForecastLabelOutcomeTests {
         let decoded = try CanonicalJSON.decode(ForecastLabel.self, from: Data(old.utf8))
         #expect(decoded == label.with(outcome: .legacyUnknown))
         #expect(!ForecastCalibrator.trainsEnergyForecast(decoded))
+        // A value this build does not know (a newer build's outcome) is not a pre-3.7.0 payload: recovery leaves it alone even when
+        // its rating equals the same-instant check-in's energy answer, and it never trains or scores the forecast.
         let future = new.replacingOccurrences(of: #""outcome":"energy""#, with: #""outcome":"somethingNew""#)
-        #expect(try CanonicalJSON.decode(ForecastLabel.self, from: Data(future.utf8)).outcome == .legacyUnknown)
+        let unknown = try CanonicalJSON.decode(ForecastLabel.self, from: Data(future.utf8))
+        #expect(unknown == label.with(outcome: .unrecognized))
+        let sameInstant = ForecastLabelRecovery.CheckInAnswers(recordedAt: Self.reference, feel: 2, energy: 4)
+        #expect(ForecastLabelRecovery.checkInLabel(unknown, checkIns: [sameInstant]) == unknown)
+        #expect(ForecastLabelRecovery.sessionLabel(unknown) == unknown)
+        #expect(!ForecastCalibrator.trainsEnergyForecast(unknown))
     }
 
     // MARK: - Read path: recovering legacy meaning
@@ -121,7 +128,7 @@ struct ForecastLabelOutcomeTests {
     /// calibration the other way if they were used.
     static func distractors(_ energy: [ForecastLabel]) -> [ForecastLabel] {
         energy.flatMap { label in
-            [ForecastLabelOutcome.feeling, .sessionRating, .legacyUnknown].map {
+            [ForecastLabelOutcome.feeling, .sessionRating, .legacyUnknown, .unrecognized].map {
                 ForecastLabel(outcome: $0, referenceTime: label.referenceTime, rating: 6 - label.rating, inputs: label.inputs)
             }
         }

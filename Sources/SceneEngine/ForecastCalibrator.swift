@@ -4,9 +4,9 @@ import Foundation
 /// 纯函数、确定性：同样的状态、标签与时刻，结果逐位相同；不读墙钟，时刻由调用方（周任务）传入。
 ///
 /// **Labels**: only `.energy` labels, i.e. answers to the declared energy question in check-ins (SceneEngine 3.7.0, research handoff
-/// LP2; `trainsEnergyForecast`). Feeling, session-rating and unrecoverable legacy labels are ignored, so no calibration step from
-/// 3.7.0 on learns from another target (personal parameters stored before 3.7.0 are kept as they are). The weekly job
-/// (`ForecastCalibrationJob`) gathers the labels and applies the check-in overwrite; this type only sees `ForecastLabel`.
+/// LP2; `trainsEnergyForecast`). Feeling, session-rating, unrecoverable legacy and unrecognized labels are ignored, so no
+/// calibration step from 3.7.0 on learns from another target (personal parameters stored before 3.7.0 are kept as they are). The
+/// weekly job (`ForecastCalibrationJob`) gathers the labels and applies the check-in overwrite; this type only sees `ForecastLabel`.
 ///
 /// **目标**：ρ(标签, −天气档)，Spearman（并列取中位秩，再对秩做 Pearson）——雨越多标签越低时最大。
 /// 相关的对象是**参考时刻的天气档**（晴 0 / 多云 1 / 雨 2），不是连续的 R：R(t) = S + C + W + E + D 与 θ 无关，拿 R 算相关时 θ

@@ -12,13 +12,16 @@ import Foundation
 /// `.feeling` label for the feel answer (`checkInLabels`); session and reading-stretch self-ratings are `.sessionRating` — the
 /// personal-experiment outcome, kept identifiable but not used as future energy. Payloads written before 3.7.0 have no `outcome` key
 /// and decode as `.legacyUnknown`; `ForecastLabelRecovery` recovers their meaning from the event kind and the retained check-ins.
+/// A payload whose `outcome` value this build does not know (written by a newer build) decodes as `.unrecognized` and is never
+/// recovered or treated as energy.
 public struct ForecastLabel: Sendable, Equatable, Codable {
     /// 会话自评标签的事件种类（`AppCoreConstants.ForecastCalibration.labelEventKind` 取它；`lr-inspect` 不依赖 AppCore 也要数）。
     public static let sessionEventKind = "forecastLabel"
     /// 感觉打卡标签的事件种类（`AppCoreConstants.ForecastCalibration.checkInLabelEventKind` 取它）。
     public static let checkInEventKind = "forecastCheckInLabel"
 
-    /// Which question the rating answers (3.7.0). Payloads without the key decode as `.legacyUnknown`.
+    /// Which question the rating answers (3.7.0). Payloads without the key decode as `.legacyUnknown`; an unknown value decodes as
+    /// `.unrecognized`.
     public let outcome: ForecastLabelOutcome
     /// 自评描述的时刻：取这一刻生效的天气档。
     public let referenceTime: Date
@@ -65,9 +68,13 @@ public struct ForecastLabel: Sendable, Equatable, Codable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        // A missing key (pre-3.7.0 payload) or a value this build does not know is never guessed: it stays `.legacyUnknown`.
-        let raw = try container.decodeIfPresent(String.self, forKey: .outcome)
-        outcome = raw.flatMap(ForecastLabelOutcome.init(rawValue:)) ?? .legacyUnknown
+        // A missing key is a pre-3.7.0 payload (`.legacyUnknown`, recovered by `ForecastLabelRecovery` where certain); a value this
+        // build does not know is `.unrecognized`, which is never recovered or guessed.
+        if let raw = try container.decodeIfPresent(String.self, forKey: .outcome) {
+            outcome = ForecastLabelOutcome(rawValue: raw) ?? .unrecognized
+        } else {
+            outcome = .legacyUnknown
+        }
         referenceTime = try container.decode(Date.self, forKey: .referenceTime)
         rating = try container.decode(Int.self, forKey: .rating)
         inputs = try container.decode(ForecastInputs.self, forKey: .inputs)
@@ -93,7 +100,10 @@ public enum ForecastLabelOutcome: String, Sendable, Equatable, Hashable, CaseIte
     /// A focus-session or reading-stretch self-rating ("How did this session feel?"): session satisfaction, the personal-experiment
     /// outcome. Not used as a future-energy label.
     case sessionRating
-    /// A payload written before outcomes were recorded whose meaning cannot be recovered from retained source records.
-    /// Never treated as energy.
+    /// A payload written before outcomes were recorded (no `outcome` key) whose meaning cannot be recovered from retained source
+    /// records. Never treated as energy.
     case legacyUnknown
+    /// A payload whose `outcome` value this build does not know (written by a newer build). `ForecastLabelRecovery` returns it
+    /// unchanged and it is never treated as energy. This build never writes it.
+    case unrecognized
 }
