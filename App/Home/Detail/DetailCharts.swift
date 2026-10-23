@@ -60,9 +60,10 @@ struct NightsChart: View {
             guard nights[index].isFlagged else { return nil }
             return nights[index].milliseconds.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
         }
-        let line: [ChartPoint] = nights.indices.compactMap { index in
-            nights[index].rolling7.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
-        }
+        // One line per run of nights with a 7-night value: a nil night (data gap, device or HRV-measure switch) breaks the line
+        // instead of bridging it (LP5 audit G7). The pen dot and value mark the latest night only when the line reaches it.
+        let runs: [[ChartPoint]] = lineRuns(scale: scale)
+        let end: ChartPoint? = nights.last?.rolling7 == nil ? nil : runs.last?.last
         return ZStack {
             HatchedBand(shape: ChartBand(upper: upper, lower: lower, insets: Self.insets))
             ChartGrid(ticks: ticks.map { scale.position(of: $0) }, insets: Self.insets)
@@ -70,11 +71,13 @@ struct NightsChart: View {
                 .fill(NotebookColor.ink2.color)
             ChartDots(points: flagged, radius: 2, insets: Self.insets)
                 .stroke(NotebookColor.ink3.color, lineWidth: 1)
-            ChartLine(points: line, insets: Self.insets)
-                .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-            ChartEndDot(point: line.last, insets: Self.insets)
+            ForEach(runs.indices, id: \.self) { run in
+                ChartLine(points: runs[run], insets: Self.insets)
+                    .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            }
+            ChartEndDot(point: end, insets: Self.insets)
             ChartLabels(labels: tickLabels(ticks, scale: scale) + dayLabels, insets: Self.insets, style: .stamp)
-            ChartLabels(labels: endLabel(line.last), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
+            ChartLabels(labels: endLabel(end), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
             if let note {
                 Text(note)
                     .notebookText(.chartNote)
@@ -104,8 +107,17 @@ struct NightsChart: View {
         }
     }
 
+    /// The 7-night line's runs as chart points (`SlopeReadout.lineRuns`).
+    private func lineRuns(scale: ChartScale.Linear) -> [[ChartPoint]] {
+        SlopeReadout.lineRuns(nights).map { run in
+            run.compactMap { index in
+                nights[index].rolling7.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
+            }
+        }
+    }
+
     private func endLabel(_ point: ChartPoint?) -> [ChartLabel] {
-        guard let point, let value = nights.last(where: { $0.rolling7 != nil })?.rolling7 else { return [] }
+        guard let point, let value = nights.last?.rolling7 else { return [] }
         return [ChartLabel(text: Text(Int(value.rounded()), format: .number), at: point, anchor: .leading, dx: 9)]
     }
 }
