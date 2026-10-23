@@ -92,6 +92,31 @@ struct ReportSceneConsistencyTests {
         }
     }
 
+    /// LP5 (docs/research/2026-10-22-lp5-quality-freshness-audit.md, stale row S3): the `.stale` rewrite changes only the daily
+    /// facts; the chronic body-age facts come from the last settlement unchanged, in both `facts` overloads.
+    @Test("LP5: the stale rewrite keeps the chronic body-age facts (age line, delta, interval) in both overloads")
+    func staleRewriteKeepsChronicFacts() throws {
+        let settlement = try Fixture.settlement(statusTier: .care)
+        let report = Self.report(haze: .complete, tier: .care)
+        let plainCurrent = SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .en)
+        let plainStale = SceneInputsBuilder.facts(settlement: settlement, freshness: .stale, language: .en)
+        let reportCurrent = SceneInputsBuilder.facts(settlement: settlement, report: report, freshness: .current, language: .en)
+        let reportStale = SceneInputsBuilder.facts(settlement: settlement, report: report, freshness: .stale, language: .en)
+        let pairs: [(current: SettlementFacts, stale: SettlementFacts)] = [(plainCurrent, plainStale), (reportCurrent, reportStale)]
+        for pair in pairs {
+            #expect(!pair.stale.ageLine.isEmpty && pair.stale.ageLine == pair.current.ageLine)
+            #expect(pair.stale.ageDisplayDelta != nil && pair.stale.ageDisplayDelta == pair.current.ageDisplayDelta)
+            #expect(pair.stale.ageHalfWidth > 0 && pair.stale.ageHalfWidth == pair.current.ageHalfWidth)
+            #expect(pair.stale.isAgeCalibrating == pair.current.isAgeCalibrating)
+            let current: SceneParameters = Self.compose(pair.current)
+            let stale: SceneParameters = Self.compose(pair.stale)
+            #expect(stale.ageLine == current.ageLine)
+            #expect(stale.body == current.body)
+            #expect(stale.figureOpacity == current.figureOpacity)
+            #expect(stale.sketch.isSuperset(of: [.dashedGround, .emptySky]))
+        }
+    }
+
     @Test("关闭身体年龄（阶段 7 Task 7）：有报告时与按结算画同一处理——年龄行空、事实位带上关闭；档与线稿态仍按报告")
     func bodyAgeOptOutWithReport() throws {
         let settlement = try Fixture.settlement(statusTier: .recover)

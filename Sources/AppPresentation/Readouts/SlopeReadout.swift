@@ -173,6 +173,24 @@ public struct SlopeReadout: Sendable, Equatable {
         }
     }
 
+    /// Index runs of consecutive nights that have a 7-night value. The chart draws each run as its own line, so the line never
+    /// bridges a gap: after a device or HRV-measure switch `rolling7` is nil until three same-device nights exist (LP5 audit G7),
+    /// and joining across that gap would draw the blended drop the series no longer computes.
+    public static func lineRuns(_ nights: [ChartNight]) -> [[Int]] {
+        var runs: [[Int]] = []
+        var current: [Int] = []
+        for index in nights.indices {
+            if nights[index].rolling7 != nil {
+                current.append(index)
+            } else if !current.isEmpty {
+                runs.append(current)
+                current = []
+            }
+        }
+        if !current.isEmpty { runs.append(current) }
+        return runs
+    }
+
     /// 序列里最近一夜的带（ln；报告还没补齐带时的退路）。
     public static func latestBand(_ series: MetricSeries?) -> ClosedRange<Double>? {
         series?.points.last { $0.band != nil }?.band

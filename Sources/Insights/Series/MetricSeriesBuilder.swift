@@ -10,6 +10,9 @@ import VitalsCore
 ///   ln 上，对数刻度的轴上直接画；裁定 R-P7-E10）。入睡是当地钟面分钟 [0, 1440)，7 日线是环形均值。皮温是相对 60 日趋势的偏离。
 /// - **7 日线**：d−6…d 里有值、不在基线排除之列、不是高温剔除的点 ≥ 3 个才有（稀疏指标：VO2 60 日均、心率恢复 28 日均，≥ 1 个）；
 ///   周值的指标没有 7 日线。
+///   Night metrics never average across a device change: the window stops at the latest hardware change (inclusive, the same
+///   floor as the engine's `HardwareChangeFloor` and `SWCBand`), and the HRV line keeps only nights with the measure (ln rMSSD
+///   or ln SDNN) of the latest comparable night in the window (LP5 audit gap G7).
 /// - **带**：`BandCalculator`（每种 `BandKind` 一个函数）。**不确定度**：HRV、睡眠 RHR、步速取 DLM 水平的 90% 区间；VO2 为 ± 单样本 SD；
 ///   身体年龄取它的 Δ 区间。
 /// - **离群只标不删**：基线排除标签（`excludedLabel`，优先）→ |标准化新息| ≥ 3（`extremeInnovation`）→ |基线 z| ≥ 3（`baselineZ`）；
@@ -60,6 +63,8 @@ public enum MetricSeriesBuilder {
         var excluded = false
         /// HRV 的值读的是只有 SDNN 的表的 SDNN（车道 I T38 第二部分）。
         var hrvMeasure: HRVMeasure?
+        /// The night is the first one on a new device (`FeatureRow.hardwareChanged`); the 7-night line does not reach past it.
+        var hardwareChanged = false
 
         /// 进 7 日线与摘要（与 `SeriesSummarizer.isComparable` 同一规则）。
         var isComparable: Bool { value != nil && !excluded && outlier != .heatExcluded }
@@ -109,6 +114,7 @@ public enum MetricSeriesBuilder {
         for (index, night) in nights.enumerated() {
             let row = night.row
             var entry = Entry()
+            entry.hardwareChanged = row.hardwareChanged
             switch metric {
             case .hrv:
                 // 车道 I T38 第二部分：只有 SDNN 的表的夜画 SDNN（与坡度同一个量、同一条带），点上标 `.sdnn`。
@@ -237,10 +243,15 @@ public enum MetricSeriesBuilder {
             span = S.rolling7Days
             minimum = S.rolling7MinimumDays
         }
-        let values = (0..<span).compactMap { offset -> Double? in
-            guard let entry = entries[day.adding(days: -offset)], entry.isComparable else { return nil }
-            return entry.value
+        var window: [Entry] = []
+        for offset in 0..<span {
+            guard let entry = entries[day.adding(days: -offset)] else { continue }
+            if entry.isComparable { window.append(entry) }
+            if entry.hardwareChanged { break }
         }
+        // Most recent first, so `first` carries the measure the line is drawn in; only HRV entries carry one.
+        let measure = window.first?.hrvMeasure
+        let values = window.compactMap { entry -> Double? in entry.hrvMeasure == measure ? entry.value : nil }
         guard values.count >= minimum else { return nil }
         switch style.scale {
         case .logarithmic: return DeterministicStats.mean(values.map(log))

@@ -128,4 +128,23 @@ struct SlopeReadoutTests {
         #expect(SlopeReadout.latestMeasure(series) == .sdnn)
         #expect(SlopeReadout.latestBand(nil) == nil && SlopeReadout.latestMeasure(nil) == nil)
     }
+
+    @Test("28-night chart: the 7-night line breaks at every nil night instead of bridging a device or measure switch (LP5 G7)")
+    func lineRunsBreakAtGaps() {
+        let day = ReadoutFixtures.today
+        func nights(_ values: [Double?]) -> [SlopeReadout.ChartNight] {
+            values.indices.map { index in
+                SlopeReadout.ChartNight(
+                    day: day.adding(days: index - values.count + 1), milliseconds: values[index], rolling7: values[index],
+                    usualRange: nil, isFlagged: false
+                )
+            }
+        }
+        #expect(SlopeReadout.lineRuns(nights([60, 60, nil, nil, 33, 33, 33])) == [[0, 1], [4, 5, 6]])
+        #expect(SlopeReadout.lineRuns(nights([60, 60, 60])) == [[0, 1, 2]])
+        #expect(SlopeReadout.lineRuns(nights([60, 60, nil, nil])) == [[0, 1]], "a series ending on a gap has no run at the latest night")
+        #expect(SlopeReadout.lineRuns(nights([nil, 33, nil, 33])) == [[1], [3]])
+        #expect(SlopeReadout.lineRuns(nights([nil, nil])).isEmpty)
+        #expect(SlopeReadout.lineRuns([]).isEmpty)
+    }
 }

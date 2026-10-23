@@ -12,5 +12,10 @@ public enum Insights {
     /// 1.1.0（2026-09-26，阶段 7 Task 21 第二次口径，裁定 R-P7-E46）：「有点不对劲」的 possible 进生产（`OffSignalSettings.production`：
     /// θ 2.75 · 任意通道 · 门不算），显示档在 possible 的日子由 Go 收成 Steady；同一版的 T38 第二部分让只有 SDNN 的表的 HRV 标 `.sdnn`。
     /// 1.2.0（2026-10-02，车道 I T35，裁定 R-P7-I25）：只戴 Apple Watch 的夜 RMSSD 样本 < 3 时 HRV 质量记 reduced（置信随之降一档）；WHOOP 不变。
+    /// Exception (2026-10-23, LP5 audit G7): values computed on read for the charts only, and never stored, exported or part of
+    /// `DailyReport` (`SeriesPoint.rolling7`), do not bump the version; a bump would rebuild every stored report with an
+    /// `engineUpgraded` revision (`ReportStickiness.versionsDiffer`). Under this exception G7 stopped the 7-night line at the
+    /// latest hardware change and kept one HRV measure (`MetricSeriesBuilder.rollingValue`) without a bump. If the integration
+    /// review rejects the exception, bump to 1.3.0 with a G7 entry and accept the one-time `engineUpgraded` revisions.
     public static let version = "1.2.0"
 }
