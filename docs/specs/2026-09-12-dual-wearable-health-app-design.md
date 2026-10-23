@@ -780,8 +780,8 @@ C：C(t) = A₂₄ · cos(2π (t − φ₂₄) / 24 h) + A₁₂ · cos(2π (t �
    多段行程把上一段没走完的落后量带进下一段、天数取较大者（同 TRAVEL 倒计时）；不到 2 小时的变化（夏令时）照旧立刻换。
 
 W：睡眠惯性  W(t) = W₀ · exp(−(t − t_wake) / τ_W)                   W₀ = 0.10（裁定，原 0.30），τ_W = 0.5 h
-   Implementation note (22–23 October 2026, SceneEngine 3.8.0, LP1, `DaytimeSleep`; branch `claude/lp1-nap-aware-forecast`, numbered
-   3.7.0 there and renumbered when integrated after LP2, which took 3.7.0):
+   Implementation note (22–23 October 2026, SceneEngine 3.8.0, LP1, `DaytimeSleep`; numbered 3.7.0 on the lane branch and
+   renumbered when integrated after LP2, which took 3.7.0):
    PROPOSED, PENDING ROGER'S ADOPTION, not an owner ruling; adopt or remove before any merge. Preregistration:
    docs/plans/2026-10-22-lp1-nap-aware-preregistration.md (with its section 6 addenda).
    Completed nap records (`isNap`) count when they end after t_wake and both their end and their availability (the time the app read
@@ -1355,7 +1355,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 16. **TRAVEL 标签的持续天数**（东向 1 天/时区、西向 0.5 天/时区）是经验法则；文献中旅行后 RHR/HRV 偏离持续时间差异极大（4 到 12 天）。
 17. **饮酒对夜间呼吸率与皮温的方向**来自机制推断与清醒实验室数据，没有在 WHOOP 汇总字段上直接测过；需要用导入的 journal 标签做本地验证。
 18. **没有任何以夜间可穿戴 HRV 为暴露的死亡率队列**；所有 HRV 风险比来自静息短时或 Holter 心电图，套用到 WHOOP 夜间值属于外推。
-19. **精神预报是人群模型经个人睡眠调制，不是测量。** 两过程模型的时间常数来自实验室脑电拟合，昼夜相位用习惯起床时刻近似体温最低点，午后低谷分量的幅度只有综述级证据；个人输入只有昨夜睡眠与运动时段（Proposed in SceneEngine 3.8.0, LP1, pending adoption with the 10.3 draft note: plus completed naps known at issue time; on `claude/lanes-integration` the Methods page says so, awaiting Roger's copy sign-off）。自评只能校准阈值与午后分量，识别不出时间常数。天气说错的时候会说得很自信，方法页写明"它是预报，不是你现在的状态"。
+19. **精神预报是人群模型经个人睡眠调制，不是测量。** 两过程模型的时间常数来自实验室脑电拟合，昼夜相位用习惯起床时刻近似体温最低点，午后低谷分量的幅度只有综述级证据；个人输入只有昨夜睡眠与运动时段（Proposed in SceneEngine 3.8.0, LP1, pending adoption with the 10.3 draft note: plus completed naps known at issue time; the Methods page says so since SceneEngine 3.8.0, awaiting Roger's copy sign-off）。自评只能校准阈值与午后分量，识别不出时间常数。天气说错的时候会说得很自信，方法页写明"它是预报，不是你现在的状态"。
 21. **SRI 的剂量只有一个队列，且绝对刻度依赖处理方式**（2026-09-25，阶段 7 Task 6）。Windred 2024（UK Biobank 加速度计、62 岁）的五分位是唯一的剂量来源；同一队列换一种处理，中位从 81 变成 60（Cribb 2023），入睡后清醒的处理可让 SRI 偏移达量程的 16%（Fischer 2021）。WHOOP 只给整段在床区间，我们的 SRI 会略偏高。处理：剂量在 Q5 中位以上平坦（不外推「越规律越年轻」），区间加节点 ±5 分的处理方式带；漏戴的夜按缺失，不按清醒（否则戴没戴表会冒充作息规律性）。校准清单第 47 条：用户周 SRI 的中位明显高于 81 时改用个人内变化或百分位映射。
 20. **活动识别在手机端有分钟级延迟。** 手表到手机的心率同步不是实时，后台交付最小频率是每小时；手表端到位前，组件里的姿态可能是几分钟到一小时前的你。app 打开那一屏是即时的，方法页写明两者的差别。
 22. **只戴 Apple Watch 的夜间测量没有对照验证**（2026-09-26 起，阶段 7 车道 I）。睡眠 RHR 是我们从心率桶算的（最低 10% 桶），Apple 的呼吸率没有 PSG 验证，SDNN 与 rMSSD 不是同一构念（只写 SDNN 的表只给坡度），腕温与 WHOOP 皮温测量部位不同；回放实验室的 Apple 测量层参数多是 [L] / [M] 级的假设。处理：每个量单独建先验与基线、不混设备，缺传感器只关那个通道，按性别的硬预算在 Apple 队列上单独复验（回放第 23–27、35–37 节）；实机清单第 36–42 项核对。

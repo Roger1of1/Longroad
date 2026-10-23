@@ -721,7 +721,7 @@ Objective-C 异常，授权页那一步会直接崩——两条路径都要在 i
 - 身体年龄的早期估计：校准期第一次周更（周一之后）起，首页身体年龄那一条标「Early estimate」、只有一道刻痕；详情页列四道门满足了几道：□ 是　□ 还没到
 - 计时只有形状与词：读段一页横线随时间填满、走动段「今天的路」上的标记往前挪、运动没有终点记号，进度只说 Just started / Halfway through / Almost done，任何地方没有计时数字：□ 是
 
-## 56. Same-day naps reach the spirit forecast (LP1, SceneEngine 3.8.0; from branch `claude/lp1-nap-aware-forecast`, not merged into the work branch yet)
+## 56. Same-day naps reach the spirit forecast (LP1, SceneEngine 3.8.0; pending Roger's adoption of the spec 10.3 note)
 
 Code limits behind these checks: LP1 preregistration addendum A4 (`docs/plans/2026-10-22-lp1-nap-aware-preregistration.md`).
 

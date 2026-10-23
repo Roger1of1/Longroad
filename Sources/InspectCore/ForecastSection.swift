@@ -21,7 +21,7 @@ enum ForecastSection {
                     + "慢性睡眠债 κ \(InspectFormat.number(ForecastParameters.initial.sleepDebtKappa, 3))）"
                     + "下 \(days.count) 天：睡足日（在床 ≥ \(InspectFormat.number(ForecastCalibration.restedInBedHours, 1)) h）\(metrics.restedDays) 天、"
                     + "欠觉日（< \(InspectFormat.number(ForecastCalibration.deprivedInBedHours, 1)) h）\(metrics.deprivedDays) 天。"
-                    + "库里没有锻炼记录，E 项恒为 0。"
+                    + "库里没有锻炼记录，E 项恒为 0。Same-day naps (SceneEngine 3.8.0 `daytimeSleep`) are not modelled: on nap days these timelines show the no-nap forecast, which differs from what the app draws after the nap."
             )
             lines.append("")
             lines.append(metricsLine(metrics))

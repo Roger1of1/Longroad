@@ -1063,7 +1063,7 @@
 - usesSteadyStateStart（起床时刻来自心率或 06:00 回退），或者没有任何睡眠段时，S₀ = 0.09。
 - 当天：S(t) = 1 − (1 − S₀)·e^(−(t − t_wake)/τ_r)。今天起床后的小睡不进今天的 S。
 
-  Since SceneEngine 3.8.0 (research handoff LP1, 22–23 October 2026, on `claude/lanes-integration`; pending Roger's adoption of the spec 10.3 draft note): completed nap records available at issue time propagate S. A nap record (`isNap`) counts when it ends after t_wake and its end and availability (the time the app read it from its store) are at or before the forecast's issue time; naps are clipped at t_wake and overlapping or touching ones merged. During a nap [a_k, b_k], S(t) = S(a_k)·e^(−(t − a_k)/τ_d) (asleep decay); after it, S(t) = 1 − (1 − S(b_k))·e^(−(t − b_k)/τ_r) (awake rise). Up to the start of the first such nap, and on days without one, S is bitwise the 3.7.0 value above (`Sources/SceneEngine/DaytimeSleep.swift`; `TwoProcessModel` `components(at:)`).
+  Since SceneEngine 3.8.0 (research handoff LP1, 22–23 October 2026; pending Roger's adoption of the spec 10.3 draft note): completed nap records available at issue time propagate S. A nap record (`isNap`) counts when it ends after t_wake and its end and availability (the time the app read it from its store) are at or before the forecast's issue time; naps are clipped at t_wake and overlapping or touching ones merged. During a nap [a_k, b_k], S(t) = S(a_k)·e^(−(t − a_k)/τ_d) (asleep decay); after it, S(t) = 1 − (1 − S(b_k))·e^(−(t − b_k)/τ_r) (awake rise). Up to the start of the first such nap, and on days without one, S is bitwise the 3.7.0 value above (`Sources/SceneEngine/DaytimeSleep.swift`; `TwoProcessModel` `components(at:)`).
 - 参考值：
   - 稳态 16 h 醒 / 8 h 睡：S₀ = 0.0928（取 0.09），S_bed = 0.62。
   - 测试钉住：照常 23:00 就寝、只睡 5 h 或 3 h（提前起床），S₀ 分别约为 0.19、0.31。
@@ -1116,7 +1116,7 @@
 **精确算法**：
 - W(t) = W₀·e^(−(t − t_wake)/τ_W)。W₀ = 0.10（裁定值，原为 0.30），τ_W = 0.5 h。t_wake 是今晨起床时刻（主睡眠的 end 或回退值）。固定，不校准。
 
-  Since SceneEngine 3.8.0 (research handoff LP1, 22–23 October 2026, on `claude/lanes-integration`; pending Roger's adoption of the spec 10.3 draft note): after a completed nap available at issue time (the same records as the S note above), W restarts: W(t) = max(W₀·e^(−(t − t_wake)/τ_W), W₀·e^(−(t − b_last)/τ_W)), b_last = end of the latest such nap; no new inertia starts during a nap. Reusing the main-wake W₀ and τ_W for naps is a declared, uncalibrated assumption (nap length and stage do not change it), so a nap can make the next 30–60 minutes heavier. Without such a nap, W and the effects listed below are bitwise 3.7.0 (`Sources/SceneEngine/DaytimeSleep.swift` `adjusted`).
+  Since SceneEngine 3.8.0 (research handoff LP1, 22–23 October 2026; pending Roger's adoption of the spec 10.3 draft note): after a completed nap available at issue time (the same records as the S note above), W restarts: W(t) = max(W₀·e^(−(t − t_wake)/τ_W), W₀·e^(−(t − b_last)/τ_W)), b_last = end of the latest such nap; no new inertia starts during a nap. Reusing the main-wake W₀ and τ_W for naps is a declared, uncalibrated assumption (nap length and stage do not change it), so a nap can make the next 30–60 minutes heavier. Without such a nap, W and the effects listed below are bitwise 3.7.0 (`Sources/SceneEngine/DaytimeSleep.swift` `adjusted`).
 - 起床时 +0.10，30 分钟后 +0.037，1 小时后 +0.014。
 - 效果（晚睡型、07:00 起床）：
   - 睡 8 h：起床时 R ≈ 0.29，晴。
@@ -1211,6 +1211,8 @@
   3. 感觉打卡。取「精力」，没有精力就用「感觉」；参考时刻 = 打卡时刻。同一当地日的同一时段（< 12:00 早、< 18:00 午、其余晚）只留记录最晚的一条。
 
   每条标签带上评分那一刻场景用的预报输入（currentForecastInputs）。没有预报输入（库里没有结算，或既没有主睡眠也没有心率）就不落。运动会话、以及 3 小时兜底收尾的自评不作为标签。
+
+  Since SceneEngine 3.8.0 (LP1, pending Roger's adoption of the spec 10.3 note) the daytime sleep in those inputs is cut at the label's reference time (`ForecastInputs.daytimeSleepEnded(by:)`, applied once in `ForecastLabelRecorder`'s shared write step). A nap that ended after the reference time is dropped, so a rating made after such a nap stores different inputs from the scene's. `issuedAt` and `availableAt` keep the store-read time (LP1 preregistration addendum A3).
 
   Since 22 October 2026 (research handoff LP2, SceneEngine 3.7.0) each label declares its outcome: items 1 and 2 are `sessionRating` labels, and a check-in (item 3) writes an `energy` label when energy was answered plus a `feeling` label — no "energy, else feel" fallback. Only `energy` labels calibrate and score the forecast; the same-slot overwrite stays per check-in (R-P7-F5): the slot's latest check-in supplies its labels, so a later check-in without energy leaves the slot without an energy label. Personal parameters calibrated before 3.7.0 are kept (open owner decision; see spec 10.3). Older labels are recovered from the event kind and the retained check-in, otherwise marked `legacyUnknown` and never treated as energy.
 - **何时运行**：

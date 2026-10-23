@@ -9,6 +9,11 @@ import Testing
 ///
 /// 仓库里唯一的第三方素材是 Field Notebook 的四种随包字体（SIL OFL 1.1，D-UI-9 由 owner 2026-10-09 批准）：是数据不是代码，
 /// 许可全文随包，来源、PostScript 名与注册由 `NotebookFontTests` 守。
+///
+/// Exception (widget-animation spike, 23 October 2026): `examples/widget-animation-mvp/` is a standalone example that is not in
+/// Package.swift or project.yml and is never linked into the app or widget. It contains font-building code and a timer/font-masking
+/// technique adapted from the MIT-licensed WidgetAnimation and Custom-Widgets projects, with the notices in its Licenses/ folder.
+/// `noBinaryFrameworks()` scans `examples` too, so precompiled binaries are refused there as well.
 @Suite("源码：不接第三方 SDK，隐私清单保持「不收集」")
 struct ThirdPartyDependencyGuardTests {
 
@@ -57,7 +62,7 @@ struct ThirdPartyDependencyGuardTests {
     @Test("仓库里没有预编译的二进制框架（.xcframework、.framework、静态库 .a）")
     func noBinaryFrameworks() throws {
         var found: [String] = []
-        for folder in ["App", "Widget", "Shared", "Sources", "Tests", "UITests", "tools"] {
+        for folder in ["App", "Widget", "Shared", "Sources", "Tests", "UITests", "tools", "examples"] {
             let base = RepositorySources.root.appendingPathComponent(folder)
             let enumerator = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil)
             while let url = enumerator?.nextObject() as? URL {
