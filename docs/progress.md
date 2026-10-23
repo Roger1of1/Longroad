@@ -25,7 +25,7 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
 
 - LP1 (nap-aware sleep pressure and post-nap inertia): pending.
 
-- LP5 (end-to-end quality and freshness verification): pending.
+- LP5 (end-to-end quality and freshness verification): in progress on the lane branch. New Linux tests `QualityAxisIndependenceTests` (SceneEngine) and `SDNNSourceSwitchTests` (ModelEngine) pin axis independence and the WHOOP -> SDNN switch; no production code changed. Audit pending.
 
 - LP4 + LP6 (separate slope and spirit inputs; bounded calibration trial — design only): pending.
 
