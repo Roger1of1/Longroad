@@ -43,9 +43,9 @@ The recommended first-release scope is four focused changes plus two validation 
 | LP1 | P0: forecast correctness | Integrate completed daytime sleep and post-nap inertia | Structural prototype exists; production integration pending |
 | LP2 | P0: learning-data correctness | Separate energy, feeling/mood, and session-satisfaction labels | Existing fallback still mixes targets; change pending |
 | LP3 | P0: evaluation foundation | Persist forecasts when issued, before the future outcome | Historical scorecard exists; issued-forecast path pending |
-| LP4 | P1: first-release scene requirement | Give slope and spirit distinct state inputs | Currently coupled through `effectiveStatusTier`; change pending |
+| LP4 | P1: first-release scene requirement | Give slope and spirit distinct state inputs | Currently coupled through `effectiveStatusTier`; design proposed in [LP4 scene-axes design](2026-10-22-lp4-scene-axes-design.md) (22 October 2026, awaiting Roger's decisions LP4-D1–D16); implementation pending |
 | LP5 | Prelaunch integration verification | Check existing quality/freshness/fallback rules through the complete output path | Existing degradation logic must be verified, not described as absent |
-| LP6 | Bounded trial | Compare calibration with fewer personal parameters, initially in shadow | Proposal only; promotion requires prospective evidence |
+| LP6 | Bounded trial | Compare calibration with fewer personal parameters, initially in shadow | Protocol drafted in [LP6 calibration trial protocol](2026-10-22-lp6-calibration-trial-protocol.md) (22 October 2026, preregistration-ready once Roger accepts LP6-Q1–Q12; needs LP2 and LP3 first); promotion requires prospective evidence |
 
 If the release schedule is tight, prioritize **LP1-LP3, then LP4**. Perform LP5 against the resulting integration. LP6 can remain a comparison experiment while first-release behavior uses stable, conservative parameters. A full ordinal model, multi-sensor residual, and nonlinear residual model can follow the new data foundation; they need not all be implemented before launch.
 
