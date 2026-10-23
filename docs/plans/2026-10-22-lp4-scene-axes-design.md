@@ -5,6 +5,8 @@ Lane: LP4 + LP6 (design only; no production code)
 Base: `77d408c` (Field Notebook branch head with the 14 October research merged)
 Status: **proposal for Roger's review.** Nothing here is adopted. Engine output, storage, UI and the specification are unchanged on this branch. Decisions are numbered LP4-D1…LP4-D16 so they do not clash with existing rulings (R-…, D-UI-…).
 
+Version note (23 October 2026, lanes integration): this design was written on `77d408c` (SceneEngine 3.6.0). On `claude/lanes-integration` SceneEngine is 3.8.0 (3.7.0 = LP2's typed labels, 3.8.0 = LP1's nap-aware forecast), and neither changes the slope, spirit or body composition. Read "bit-identical to 3.6.0" and "goldens recorded on 3.6.0" as "on the SceneEngine version current when Step A starts" (3.8.0 if LP1 and LP2 merge first), and Step C's "SceneEngine 3.7.0" as the next free version (3.9.0 at the earliest). No design choice changes.
+
 Inputs read: [research handoff](2026-10-14-state-energy-research-handoff.md) (LP4 section), [algorithm combinations](../research/2026-10-14-state-energy-algorithm-combinations.md) §5–§7, [scientific foundations](../research/2026-10-14-scientific-algorithm-foundations.md) §7, specification §1, §10.1, §10.2, §10.6 ([spec](../specs/2026-09-12-dual-wearable-health-app-design.md)), the [scene-element reference](../specs/ui-scene-elements.md), UI decisions D-UI-7…D-UI-11 ([decisions](../specs/ui-design-decisions.md)), and the code cited below at `77d408c`.
 
 ## 1. Summary

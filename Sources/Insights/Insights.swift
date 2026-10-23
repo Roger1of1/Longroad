@@ -15,7 +15,9 @@ public enum Insights {
     /// Exception (2026-10-23, LP5 audit G7): values computed on read for the charts only, and never stored, exported or part of
     /// `DailyReport` (`SeriesPoint.rolling7`), do not bump the version; a bump would rebuild every stored report with an
     /// `engineUpgraded` revision (`ReportStickiness.versionsDiffer`). Under this exception G7 stopped the 7-night line at the
-    /// latest hardware change and kept one HRV measure (`MetricSeriesBuilder.rollingValue`) without a bump. If the integration
-    /// review rejects the exception, bump to 1.3.0 with a G7 entry and accept the one-time `engineUpgraded` revisions.
+    /// latest hardware change and kept one HRV measure (`MetricSeriesBuilder.rollingValue`) without a bump. The lanes integration
+    /// (23 October 2026) checked that only the charts read `rolling7` (the wellness export and the weekly digest read point
+    /// values) and kept the exception. If Roger rejects it, bump to 1.3.0 with a G7 entry and accept the one-time
+    /// `engineUpgraded` revisions.
     public static let version = "1.2.0"
 }
