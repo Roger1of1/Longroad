@@ -1,0 +1,45 @@
+Attributes: Application, 0x10764e530, pid: 69202, label: 'Longroad'
+Element subtree:
+ →Application, 0x10764e530, pid: 69202, label: 'Longroad'
+    Window (Main), 0x10763bf60, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107643e80, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10764ccc0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10764c290, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x107637ee0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107648830, {{0.0, 0.0}, {402.0, 874.0}}
+              ScrollView, 0x1076400f0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10764bb80, {{0.0, 62.0}, {402.0, 938.7}}
+                  Button, 0x103e4e350, {{8.0, 64.0}, {44.0, 44.0}}, identifier: 'scene.settingsButton', label: 'Settings Settings'
+                    Image, 0x103e4e990, {{8.0, 64.0}, {44.0, 44.0}}
+                  StaticText, 0x103e4eab0, {{72.0, 77.0}, {73.7, 18.0}}, label: 'Fri, Oct 23'
+                  Button, 0x103e4ebd0, {{15.2, 109.6}, {372.0, 294.6}}, identifier: 'scene.canvas', label: 'What's included in Longroad What's included in Longroad'
+                    Other, 0x103e4ecf0, {{15.2, 109.6}, {372.0, 294.6}}, identifier: 'scene.canvas'
+                      Other, 0x103e4ee10, {{16.0, 124.0}, {370.0, 279.0}}, label: 'Gentle slope, Figure standing, looking ahead, spirits steady, Slope not set yet, figure still a sketch'
+                        Image, 0x107648ec0, {{32.5, 262.1}, {14.7, 21.8}}, identifier: 'backpack.fill', label: '__--__ __--__'
+                        Image, 0x107638230, {{37.5, 248.4}, {32.8, 71.3}}, identifier: 'figure.stand', label: '__--__ __--__'
+                        Image, 0x107643b30, {{63.7, 242.8}, {19.3, 19.3}}, identifier: 'sparkle', label: '__--__ __--__'
+                      Other, 0x107649fb0, {{15.2, 123.2}, {372.0, 281.0}}
+                      Other, 0x10763ae70, {{144.4, 109.6}, {113.1, 32.9}}
+                  Other, 0x10763b1d0, {{16.0, 423.0}, {370.0, 479.7}}, identifier: 'locked.overlay'
+                    Other, 0x107647310, {{16.0, 423.0}, {370.0, 479.7}}
+                    Image, 0x107647660, {{30.0, 441.0}, {24.0, 24.0}}
+                    StaticText, 0x10764e1c0, {{68.0, 445.2}, {294.3, 15.7}}, label: 'Free trial Free trial,  , Ended @ Ended Sat, Oct 17'
+                      StaticText, 0x10763f2f0, {{68.0, 445.2}, {130.3, 15.7}}, label: 'Free trial Free trial'
+                      StaticText, 0x107640450, {{207.3, 445.9}, {155.0, 14.3}}, label: 'Ended @ Ended Sat, Oct 17'
+                    Other, 0x10763c630, {{368.0, 452.7}, {18.0, 1.0}}
+                    Other, 0x107642a20, {{16.0, 483.0}, {370.0, 3.0}}
+                    StaticText, 0x107642d90, {{68.0, 498.1}, {280.0, 57.7}}, label: 'Your free trial has ended Your free trial has ended'
+                    StaticText, 0x107649c50, {{68.0, 563.7}, {283.0, 112.0}}, label: 'Nightly data sync and hillside updates are paused. Unlock once to pick up where you left off. Nightly data sync and hillside updates are paused. Unlock once to pick up where you left off.'
+                    Button, 0x1076484c0, {{68.0, 691.7}, {131.0, 50.0}}, identifier: 'locked.primaryButton', label: 'Unlock Unlock'
+                    Button, 0x107640b30, {{68.0, 745.7}, {249.3, 50.0}}, identifier: 'locked.restoreButton', label: 'Restore purchases Restore purchases'
+                    Other, 0x10763a450, {{68.0, 801.7}, {300.0, 1.0}}
+                    Button, 0x10763de10, {{62.0, 802.7}, {218.7, 44.0}}, identifier: 'locked.includedButton', label: 'What's included What's included'
+                    Button, 0x107638900, {{62.0, 846.7}, {118.0, 44.0}}, identifier: 'locked.settingsButton', label: 'Settings Settings'
+                  StaticText, 0x10764b490, {{72.0, 920.7}, {311.3, 56.0}}, label: 'Your data stays on this iPhone. Export and delete are always available in Settings. Your data stays on this iPhone. Export and delete are always available in Settings.'
+Path to element:
+ →Application, 0x10764e530, pid: 69202, label: 'Longroad'
+Query chain:
+ →Find: Target Application 'com.longroad.app'
+  Output: {
+    Application, 0x10395d1e0, pid: 69202, label: 'Longroad'
+  }
