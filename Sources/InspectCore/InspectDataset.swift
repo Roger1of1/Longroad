@@ -68,6 +68,10 @@ public struct InspectDataset: Sendable {
     /// 车道 I T32 缺口 ②：换夜间来源的时间线（`VitalsStore.nightSourceTimeline()`）。上面的周期与睡眠已经按它取舍过（读的一侧只留生效来源）；
     /// 这里为硬件更换按来源归段（与 `HardwareChanges.all` 同一口径）与第 13 节列出换了几次。
     public let nightSourceTimeline: NightSourceTimeline
+    /// LP3: issued energy forecasts (`issuedForecast` events, ascending by issue time; undecodable ones skipped). Section 6d.
+    public let issuedForecasts: [IssuedForecast]
+    /// LP3: explicit energy answers of check-ins (`feelCheckIn` events with an energy answer; feeling-only ones excluded). Section 6d.
+    public let energyResponses: [EnergyResponse]
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -82,8 +86,11 @@ public struct InspectDataset: Sendable {
         weeklyDigests: [WeeklyDigest] = [], associationRuns: [BehaviorAssociationRun] = [],
         feelAgreementReports: [FeelAgreementReport] = [],
         userStateTags: [UserStateTag] = [], appleNights: [AppleNightRecord] = [], experimentAnalyses: [ExperimentAnalysis] = [],
-        nightSourceTimeline: NightSourceTimeline = .empty
+        nightSourceTimeline: NightSourceTimeline = .empty,
+        issuedForecasts: [IssuedForecast] = [], energyResponses: [EnergyResponse] = []
     ) {
+        self.issuedForecasts = issuedForecasts
+        self.energyResponses = energyResponses
         self.appleNights = appleNights
         self.nightSourceTimeline = nightSourceTimeline
         self.experimentAnalyses = experimentAnalyses

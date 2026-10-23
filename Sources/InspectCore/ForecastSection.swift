@@ -39,6 +39,8 @@ enum ForecastSection {
         lines.append("")
         lines.append(contentsOf: scorecardLines(analysis))
         lines.append("")
+        lines.append(contentsOf: IssuedForecastLines.lines(analysis.dataset, offset: analysis.rows.last?.timezoneOffset ?? 0))
+        lines.append("")
         lines.append(contentsOf: activityRecognitionLines())
         return lines.joined(separator: "\n")
     }

@@ -186,6 +186,13 @@ public enum InspectStoreLoader {
         let experimentAnalyses = try await store.events(kind: InspectStoreLoader.experimentAnalysisEventKind)
             .compactMap { try? ExperimentCodec.decode(ExperimentAnalysis.self, from: $0.detail) }
         let sessionLabels = try await store.events(kind: ForecastLabel.sessionEventKind).count
+        // LP3: issued forecasts and the explicit energy answers they are scored against (section 6d).
+        let issuedForecasts = try await store.events(kind: IssuedForecast.eventKind)
+            .compactMap { try? CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+            .sorted { $0.issuedAt < $1.issuedAt }
+        let energyResponses = try await store.events(kind: FeelCheckIn.eventKind)
+            .compactMap { try? CanonicalJSON.decode(FeelCheckIn.self, from: $0.detail) }
+            .compactMap { EnergyResponse(checkIn: $0) }
         let checkInLabels = try await store.events(kind: ForecastLabel.checkInEventKind).count
 
         return InspectDataset(
@@ -216,7 +223,9 @@ public enum InspectStoreLoader {
             userStateTags: userStateTags,
             appleNights: appleNights,
             experimentAnalyses: experimentAnalyses,
-            nightSourceTimeline: try await store.nightSourceTimeline()
+            nightSourceTimeline: try await store.nightSourceTimeline(),
+            issuedForecasts: issuedForecasts,
+            energyResponses: energyResponses
         )
     }
 
