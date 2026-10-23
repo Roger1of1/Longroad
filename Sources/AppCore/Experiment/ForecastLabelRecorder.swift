@@ -14,6 +14,9 @@ import VitalsCore
 ///   `RatingAttribution`）。裁定：阶段 4 Task 11 简报没限定会话种类，这两类混进来会把别的构念当成天气的标签。
 /// - 分段自评（`ExperimentUnitService.segmentRated`）：参考时刻 = 该读段结束。
 /// - 预报输入取自评这一刻场景的（`SceneService.currentForecastInputs()`）；没有（无主睡眠且无心率）不落。
+/// - Daytime sleep in those inputs is cut at the reference time (`ForecastInputs.daytimeSleepEnded(by:)`, SceneEngine 3.8.0, LP1
+///   review): a nap that ended after the reference time, for example between a reading segment's end and a late rating, would
+///   otherwise reach the weather class at the reference time through the clear window.
 ///
 /// 事件挂在最新结算的周期上（库里没有为 ""），记录时刻 = 自评时刻。只在首击落定时调（调用方保证），写失败只记日志——标签不挡自评本身。
 ///
@@ -40,7 +43,7 @@ public struct ForecastLabelRecorder: Sendable {
 
     /// A session or reading-stretch self-rating: one `.sessionRating` label in `labelEventKind`.
     public func record(rating: SelfRating, referenceTime: Date, at: Date) async {
-        await record(kind: AppCoreConstants.ForecastCalibration.labelEventKind, at: at) { inputs in
+        await record(kind: AppCoreConstants.ForecastCalibration.labelEventKind, referenceTime: referenceTime, at: at) { inputs in
             [ForecastLabel.sessionRating(rating.rawValue, referenceTime: referenceTime, inputs: inputs)]
         }
     }
@@ -50,20 +53,23 @@ public struct ForecastLabelRecorder: Sendable {
     /// of each local day and part of the day, with all of its labels (`ForecastCalibrationJob.checkInLabels`, R-P7-F5), so a later
     /// check-in without energy leaves that slot without an energy label.
     public func record(checkInFeel feel: Int, energy: Int?, referenceTime: Date, at: Date) async {
-        await record(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, at: at) { inputs in
+        await record(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind, referenceTime: referenceTime, at: at) { inputs in
             ForecastLabel.checkInLabels(feel: feel, energy: energy, referenceTime: referenceTime, inputs: inputs)
         }
     }
 
-    private func record(kind: String, at: Date, labels: (ForecastInputs) -> [ForecastLabel]) async {
-        guard let inputs = await inputs() else {
+    /// Reads the current inputs once, cuts their daytime sleep at `referenceTime` (LP1), and appends every label built from them
+    /// in one write.
+    private func record(kind: String, referenceTime: Date, at: Date, labels: (ForecastInputs) -> [ForecastLabel]) async {
+        guard let current = await inputs() else {
             Self.logger.notice("没有预报输入（无主睡眠且无心率），这次自评不作精神预报标签")
             return
         }
+        let cut = current.daytimeSleepEnded(by: referenceTime)
         do {
             let cycleID = try await store.latestSettlement()?.cycleID ?? ""
             var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
-            for label in labels(inputs) {
+            for label in labels(cut) {
                 entries.append((cycleID: cycleID, kind: kind, detail: try CanonicalJSON.encode(label), at: at))
             }
             try await store.appendEvents(entries)

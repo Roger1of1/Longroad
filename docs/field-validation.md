@@ -720,3 +720,17 @@ Objective-C 异常，授权页那一步会直接崩——两条路径都要在 i
 - 首跑回填：新装后首页「Getting your history」下面一条细线随回填往前走，回填完换成等明早数据的那一句、线消失：□ 是　□ 没赶上（回填太快）
 - 身体年龄的早期估计：校准期第一次周更（周一之后）起，首页身体年龄那一条标「Early estimate」、只有一道刻痕；详情页列四道门满足了几道：□ 是　□ 还没到
 - 计时只有形状与词：读段一页横线随时间填满、走动段「今天的路」上的标记往前挪、运动没有终点记号，进度只说 Just started / Halfway through / Almost done，任何地方没有计时数字：□ 是
+
+## 56. Same-day naps reach the spirit forecast (LP1, SceneEngine 3.8.0; from branch `claude/lp1-nap-aware-forecast`, not merged into the work branch yet)
+
+Code limits behind these checks: LP1 preregistration addendum A4 (`docs/plans/2026-10-22-lp1-nap-aware-preregistration.md`).
+
+- Apple Watch: after a nap of at least 1 h asleep, starting more than 90 minutes after waking, copy the store the same day and run
+  `lr-inspect` (section 0c): the section 1 「睡眠」 row's nap count (「小睡 N」) is one higher than before the nap. On the debug page, the
+  「最新场景快照 › 天气转换」 row (the whole day from wake) read after the nap is stored differs from the reading taken before the nap:
+  □ yes　□ no nap that long
+- WHOOP: no screen lists individual nap records or the path a record came in by (HealthKit sleep observer or correction poll). Note
+  the debug page 「天气转换」 row before the nap, then when it first changes after the nap (reopen the page after foreground or unlock);
+  confirm with `lr-inspect` that 「小睡 N」 went up by one: changed at ____　□ same day　□ only with the next morning's cycle.
+  (To check the arrival path, a nap row in `CycleModelCheck` or a sleep-ingestion event has to be added first.)
+- After the nap appears, the sky changes at the next foreground or unlock without waiting for a new settlement: □ yes　□ no

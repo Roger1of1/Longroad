@@ -173,6 +173,8 @@ struct SleepDebtTermTests {
 ///
 /// 指纹 = FNV-1a 64（S₀ 与当日 05:00–30:00 每 5 分钟 R 的位模式、时刻表每个转换的时刻位模式与档位），**在 3.4.0 的代码上**
 ///（main `3825b19`，改动之前）逐场景算出记下。场景：无运动、每段清醒 ≤ 16 h（稳态 8 h 与更长的睡眠、晚起、小睡、缺记录、稳态起点）。
+/// `napNotYetKnown` (added in 3.8.0, LP1) reuses the 3.4.0 golden hash: a same-day nap not yet available at issue time must leave the
+/// golden day bitwise unchanged. No fingerprint pins a qualifying nap; `DaytimeSleepTests` checks that path structurally.
 @Suite("SceneEngine 3.5.0 在无锻炼、稳态睡眠下与 3.4.0 逐位相同")
 struct ForecastVersionParityTests {
 
@@ -207,11 +209,18 @@ struct ForecastVersionParityTests {
         ("nap", GoldenDay.inputs(nap: SleepEpisode(start: GoldenDay.at(day: -1, hour: 14), end: GoldenDay.at(day: -1, hour: 15))), 0x7930_f03d_c2a0_5a03, 7),
         ("skip", GoldenDay.inputs(skippingNightEndingOnDay: -3), 0x7c6e_1da7_82c6_2ee3, 5),
         ("steadyStart", GoldenDay.inputs(lastNightHours: 3, usesSteadyStateStart: true), 0x75b1_4c10_3e4e_c49e, 5),
+        // SceneEngine 3.8.0 (LP1): a same-day nap not yet available at issue time must leave the golden day unchanged.
+        ("napNotYetKnown", DaytimeSleepTests.with(GoldenDay.inputs(), ObservedDaytimeSleep(
+            issuedAt: GoldenDay.at(day: 0, hour: 14.75),
+            episodes: [ObservedSleepEpisode(
+                start: GoldenDay.at(day: 0, hour: 14), end: GoldenDay.at(day: 0, hour: 14.5), availableAt: GoldenDay.at(day: 0, hour: 15)
+            )]
+        )), 0x7c6e_1da7_82c6_2ee3, 5),
     ]
 
-    @Test("七个场景的 R 与时刻表指纹与 3.4.0 相同；一般锻炼（E₀ 初值 0）等同没有运动")
+    @Test("八个场景的 R 与时刻表指纹与 3.4.0 相同；一般锻炼（E₀ 初值 0）等同没有运动")
     func matchesRecordedFingerprints() {
-        #expect(SceneEngine.version >= "3.5.0", "3.6.0 只加跨时区的相位过渡，这七个场景都没有跨时区")
+        #expect(SceneEngine.version >= "3.5.0", "3.6.0 只加跨时区的相位过渡，这八个场景都没有跨时区；3.7.0 changes only which labels calibrate and score; 3.8.0 only adds known daytime sleep, none qualifies here")
         for scenario in Self.recorded {
             let now = Self.fingerprint(scenario.inputs)
             #expect(now.hash == scenario.hash, "\(scenario.name)：0x\(String(now.hash, radix: 16))")
