@@ -31,7 +31,10 @@ public struct IssuedForecast: Sendable, Equatable, Codable {
         case clockFallback
     }
 
-    /// A compact description of the forecast inputs available at issue time (all were read from the store for the snapshot).
+    /// A compact description of the forecast inputs available at issue time. All were read during the refresh that wrote the
+    /// snapshot: from the store (sleep episodes, settlement, WHOOP workouts), from live HealthKit queries (heart-rate buckets for
+    /// the first-heart-rate wake, Apple workouts), or from the app's saved activity-recognition and calibration state
+    /// (preregistration section 2).
     public struct Inputs: Sendable, Equatable, Codable {
         public let wakeTime: Date
         public let wakeSource: WakeSource

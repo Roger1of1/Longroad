@@ -7,9 +7,10 @@ import VitalsCore
 /// Saves issued energy forecasts before their outcome (LP3; preregistration docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md).
 ///
 /// `SceneService` calls `record` after every successful scene-snapshot write with the forecast that snapshot issues
-/// (`IssuedForecast.issue`). One append-only `issuedForecast` event per 30-minute issue slot: the check for an event already recorded
-/// in the slot and the append happen in one store call (`VitalsStore.appendEvent(…decide:)`), so concurrent refreshes cannot both
-/// write. Later snapshot writes in the same slot (after imports, recalibration, anything) add nothing and change nothing.
+/// (`IssuedForecast.issue`). At most one append-only `issuedForecast` event per 30-minute issue slot within a cycle: the check for
+/// an event already recorded in the slot and the append happen in one store call (`VitalsStore.appendEvent(…decide:)`), so
+/// concurrent refreshes cannot both write. Later snapshot writes in the same slot and cycle (after imports, recalibration,
+/// anything) add nothing and change nothing.
 ///
 /// The check reads only this cycle's events (`sameCycleOnly`), comparing record times (= issue times) with the slot bounds, so it
 /// never decodes payloads. A slot that straddles a new settlement's cycle can get a second record; the evaluator keeps the earliest

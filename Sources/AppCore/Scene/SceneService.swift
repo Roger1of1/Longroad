@@ -617,8 +617,9 @@ public actor SceneService {
     }
 
     /// LP3 (docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md): the forecast this just-written snapshot issues, saved before its
-    /// outcome exists. At most one per 30-minute slot and never rewritten (`IssuedForecastRecorder`); behind the same erasure fence as
-    /// the snapshot. Nothing is issued without forecast inputs, with a blank sky, or past the timeline end (`IssuedForecast.issue`).
+    /// outcome exists. At most one per 30-minute slot and cycle (evaluation keeps the earliest per slot), never rewritten
+    /// (`IssuedForecastRecorder`); behind the same erasure fence as the snapshot. Nothing is issued without forecast inputs, with a
+    /// blank sky, or past the timeline end (`IssuedForecast.issue`).
     /// Failures only log: this never changes the snapshot, the reload, or what anyone sees.
     private func recordIssuedForecast(_ context: Context, snapshot: SceneSnapshot, ticket: ErasureWriteFence.Ticket) async {
         guard let end = context.forecastTimelineEnd else { return }
