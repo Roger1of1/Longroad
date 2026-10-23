@@ -178,7 +178,7 @@ WHOOP 凭据只在钥匙串里，永不进备份。
 | SceneEngine | 3.6.0 | 场景参数口径 |
 | ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
 | Experiment | 1.2.0 | 周分析口径 |
-| Insights | 1.2.0 | 历史报告重算一次 |
+| Insights | 1.2.0 | 历史报告重算一次. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; integration review to confirm) |
 
 - 改引擎输出的提交必须升版，并在测试里更新按位指纹（指纹测试在 Linux 上因数学库末位不同而红，以 macOS 为准，阻断 B3）。
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
