@@ -153,10 +153,23 @@ public struct ForecastCalibrationJob: WeeklyJob {
     }
 
     /// 库里最新的记分卡（按评分截止；没有或解不开为 nil）。方法页与 `lr-inspect` 读它。
+    /// Cards scored before SceneEngine 3.7.0 are skipped (`isEnergyOnly`): they mixed session ratings and `energy ?? feel` values
+    /// and no longer match the copy, which says the score is against energy answers. Until the first energy-only card is written,
+    /// the app shows the not-enough sentence. Stored events are untouched; lr-inspect still lists every card with its version.
     public static func latestScorecard(store: VitalsStore) async throws -> ForecastScorecard? {
         try await store.events(kind: ForecastScorecard.eventKind)
             .compactMap { try? CanonicalJSON.decode(ForecastScorecard.self, from: $0.detail) }
+            .filter { isEnergyOnly($0) }
             .max { $0.evaluatedAt < $1.evaluatedAt }
+    }
+
+    /// First SceneEngine version whose scorecard scores only `.energy` labels (research handoff LP2). If LP2 lands under another
+    /// version number (for example after LP1's bump), change it here.
+    static let energyOnlyScorecardVersion = "3.7.0"
+
+    /// Whether a card was scored on energy answers only. The comparison is numeric, so "3.10.0" is not older than "3.7.0".
+    static func isEnergyOnly(_ card: ForecastScorecard) -> Bool {
+        card.sceneVersion.compare(energyOnlyScorecardVersion, options: .numeric) != .orderedAscending
     }
 
     private static func decode(_ event: EventLogSnapshot) -> ForecastLabel? {

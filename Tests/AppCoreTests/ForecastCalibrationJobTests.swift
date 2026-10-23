@@ -293,6 +293,40 @@ struct ForecastCalibrationJobTests {
         #expect(ForecastScorecardCopy.lines(nil, language: .zhHans) == ["攒够 21 条精力回答后，这里会给预报打分。"])
     }
 
+    @Test("LP2: scorecards from before SceneEngine 3.7.0 (mixed targets) are not shown; the not-enough sentence stays until an energy-only card exists")
+    func hidesScorecardsScoredBeforeEnergyOnly() async throws {
+        func card(_ version: String, day: Int) -> ForecastScorecard {
+            ForecastScorecard(
+                evaluatedAt: Fixture.at(day: day, hour: 0), sceneVersion: version, labels: 40,
+                forecast: ForecastHitRate(hits: 26, total: 40), alwaysCloudy: ForecastHitRate(hits: 12, total: 40),
+                persistence: ForecastHitRate(hits: 14, total: 40),
+                versusAlwaysCloudy: .better, versusPersistence: .better, parameters: .initial
+            )
+        }
+        func append(_ card: ForecastScorecard, to store: VitalsStore) async throws {
+            try await store.appendEvent(
+                cycleID: "", kind: ForecastScorecard.eventKind, detail: try CanonicalJSON.encode(card), at: card.evaluatedAt.addingTimeInterval(60)
+            )
+        }
+        // A 3.6.0 card (scored mostly on session ratings) and too few energy answers for a new one.
+        let harness = try await Harness(labels: Array(Self.labels(days: 0..<15).prefix(20)))
+        let mixed = card("3.6.0", day: 14)
+        try await append(mixed, to: harness.store)
+        try await harness.job.run(weekIndex: Self.week)
+        #expect(try await harness.scorecards() == [mixed], "no new card from 20 labels; the old event stays in the store")
+        #expect(try await ForecastCalibrationJob.latestScorecard(store: harness.store) == nil)
+        #expect(ForecastScorecardCopy.lines(nil, language: .en) == ["The forecast gets a score once there are 21 energy answers to check it against."])
+
+        // Energy-only cards are shown even when the mixed card has a later cutoff; the version compare is numeric.
+        let current = card(SceneEngine.version, day: 10)
+        let later = card("3.10.0", day: 12)
+        try await append(current, to: harness.store)
+        #expect(try await ForecastCalibrationJob.latestScorecard(store: harness.store) == current)
+        try await append(later, to: harness.store)
+        #expect(try await ForecastCalibrationJob.latestScorecard(store: harness.store) == later)
+        #expect(!ForecastCalibrationJob.isEnergyOnly(card("3.6.9", day: 1)) && ForecastCalibrationJob.isEnergyOnly(card("3.7.0", day: 1)))
+    }
+
     @Test("增量 = 全量：三轮周任务（状态存在 App Group、事件在库里）与从原始标签全量重放逐位相同")
     func incrementalEqualsFullReplay() async throws {
         let labels = Self.labels(days: 0..<71)
