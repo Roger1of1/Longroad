@@ -2941,13 +2941,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. It's tuned to your own focus ratings."
+            "value" : "Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. It's tuned to your answers to the energy question in check-ins."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按你醒了多久、昨晚的睡眠、生物钟的午后低谷、最近的运动与睡眠欠账来算，并按你自己的专注自评调过。"
+            "value" : "按你醒了多久、昨晚的睡眠、生物钟的午后低谷、最近的运动与睡眠欠账来算，并按你在打卡里对「精力」那一问的回答调过。"
           }
         }
       }
@@ -2971,19 +2971,19 @@
       }
     },
     "detail.weather.ratings %lld" : {
-      "comment" : "Note next to the scorecard heading: how many ratings it is based on.",
+      "comment" : "Note next to the scorecard heading: how many energy answers it is based on.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld of your ratings"
+            "value" : "%lld of your energy answers"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 %lld 次自评"
+            "value" : "你的 %lld 次精力回答"
           }
         }
       }
@@ -12619,13 +12619,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rating your focus sessions is how the energy forecast and your personal experiment learn what works for you."
+            "value" : "Rating your focus sessions is how your personal experiment learns what works for you."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "专注结束时的自评是精神预报与个人实验了解什么适合你的依据。"
+            "value" : "专注结束时的自评是个人实验了解什么适合你的依据。"
           }
         }
       }

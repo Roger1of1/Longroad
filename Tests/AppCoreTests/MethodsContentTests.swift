@@ -74,7 +74,7 @@ struct MethodsContentTests {
         #expect(try body(.forecastModel).contains("不是测量"))
         // 阶段 7 Task 26：运动分两类、慢性睡眠欠账、打卡并入、30 条启用、记分卡照直说。
         let forecast = try body(.forecastModel)
-        for fact in ["60 分钟以上", "4–5 区累计 10 分钟以上", "醒着超过 16 小时", "大约一周淡去", "一键打卡", "攒够 30 条", "攒够 20 条评分", "照直说"] {
+        for fact in ["60 分钟以上", "4–5 区累计 10 分钟以上", "醒着超过 16 小时", "大约一周淡去", "一键打卡", "攒够 30 条", "攒够 20 条精力回答", "照直说"] {
             #expect(forecast.contains(fact), "精神预报段缺「\(fact)」")
         }
         #expect(!forecast.contains("40 条"), "阶段 4 的 40 条已改为 30 条")

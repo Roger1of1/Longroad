@@ -290,7 +290,7 @@ struct ForecastCalibrationJobTests {
         try await harness.job.run(weekIndex: Self.week)
         #expect(try await harness.scorecards().isEmpty)
         #expect(try await ForecastCalibrationJob.latestScorecard(store: harness.store) == nil)
-        #expect(ForecastScorecardCopy.lines(nil, language: .zhHans) == ["攒够 21 条评分后，这里会给预报打分。"])
+        #expect(ForecastScorecardCopy.lines(nil, language: .zhHans) == ["攒够 21 条精力回答后，这里会给预报打分。"])
     }
 
     @Test("增量 = 全量：三轮周任务（状态存在 App Group、事件在库里）与从原始标签全量重放逐位相同")

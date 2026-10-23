@@ -131,7 +131,7 @@ private struct ScorecardSection: View {
         }
     }
 
-    /// 「48 of your ratings」（记分卡有了才写）。
+    /// "48 of your energy answers" (only once a scorecard exists; LP2: the scorecard counts energy answers only).
     private var ratings: Text? {
         model.forecastScorecard.map { scorecard in Text("detail.weather.ratings \(scorecard.labels)") }
     }

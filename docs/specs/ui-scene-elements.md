@@ -1243,6 +1243,7 @@
 
 **画面上**：
 - 设计上是方法页（详情层）的两句话，例如：「最近 N 条评分里，天气与你的感觉对上了 52%。作为对照，一直报多云对上 x%，照抄上一条评分对上 y%。」再加一句结论。
+  (Since SceneEngine 3.7.0, research handoff LP2, the sentence counts energy answers only: "Over your last N energy answers, the weather matched your energy 52% of the time…" / 「最近 N 条精力回答里，天气与你的精力对上了 52%……」.)
 - 现状：句子模板 ForecastScorecardCopy 已经写好、有测试，但 App 里没有任何视图调用它（全仓 grep 没有调用方）。方法页只渲染静态段落。
 - 带 Wilson 区间的数字目前只出现在开发者工具 lr-inspect 的第 6 节。
 
