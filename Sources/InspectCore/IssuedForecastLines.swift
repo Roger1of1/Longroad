@@ -45,7 +45,9 @@ enum IssuedForecastLines {
                 + "awaiting \(evaluation.unmatchedAwaiting)."
         )
         lines.append("")
-        var table = MarkdownTable(["Method", "Mean abs. error", "Exact", "Forecast better / worse / tied", "Fallbacks to mid"])
+        var table = MarkdownTable([
+            "Method", "Mean abs. error", "Exact", "Forecast better / worse / tied", "Mean paired diff. (forecast − baseline)", "Fallbacks to mid"
+        ])
         table.append(row("Forecast (as issued)", evaluation.forecast, comparison: nil, fallbacks: "—"))
         table.append(row("Persistence", evaluation.persistence, comparison: evaluation.versusPersistence, fallbacks: "\(evaluation.persistenceFallbacks)"))
         table.append(row(
@@ -64,6 +66,8 @@ enum IssuedForecastLines {
         let mean: String = InspectFormat.optional(score.meanAbsoluteError, 2)
         let exact: String = score.agreementRate.map { InspectFormat.percent($0) } ?? "—"
         let paired: String = comparison.map { "\($0.forecastBetter) / \($0.baselineBetter) / \($0.ties)" } ?? "—"
-        return [name, mean, exact, paired, fallbacks]
+        // Negative = the forecast erred less on average than the baseline on the same matched forecasts.
+        let difference: String = comparison?.meanErrorDifference.map { InspectFormat.signed($0, 2) } ?? "—"
+        return [name, mean, exact, paired, difference, fallbacks]
     }
 }

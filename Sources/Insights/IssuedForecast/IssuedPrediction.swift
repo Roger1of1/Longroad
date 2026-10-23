@@ -1,7 +1,8 @@
 import Foundation
 
-/// The scored part of one issued forecast, in neutral terms (LP3). AppCore maps SceneEngine's stored `IssuedForecast` records into
-/// these (Insights does not depend on SceneEngine). The prediction is the band saved at issue time, never a reconstruction.
+/// The scored part of one issued forecast, in neutral terms (LP3). lr-inspect (InspectCore `IssuedForecastLines.prediction`) maps
+/// SceneEngine's stored `IssuedForecast` records into these (Insights does not depend on SceneEngine). The prediction is the band
+/// saved at issue time, never a reconstruction.
 public struct IssuedPrediction: Sendable, Equatable, Codable {
     /// The 30-minute issue slot; evaluation keeps one prediction per slot (the earliest issued).
     public let issueSlot: Int

@@ -109,7 +109,7 @@ flowchart TB
 `Focus`、`Experiment`、`Insights`、`Notifications`、`WeeklyJobs`、`Entitlement`、`DataRights`、`Diagnostics`、`Settings`、`Constants`；
 Ingestion 分 `Settlement`、`Engine`、`Backfill`、`Whoop`、`AppleNight`、`Age`、`CrossSource`、`Reports`、`Profile`；ModelEngine 分 `Inputs`、`Filter`、
 `Baseline`、`Acute`、`LongTerm`、`Menstrual`、`Runner`、`Parameters`；Insights 分 `Report`、`Readiness`、`OffSignal`、`Series`、`Digest`、
-`Associations`、`CheckIn`、`Export`、`Constants`。新文件放进对应的子目录；包根只留入口（版本常量）与跨子目录共用的小类型。
+`Associations`、`CheckIn`、`Export`、`IssuedForecast`、`Constants`。新文件放进对应的子目录；包根只留入口（版本常量）与跨子目录共用的小类型。
 
 app target 自己只放组合根与系统框架的适配器：`App/AppEnvironment*.swift`（组合根，遵守全部端口）、`App/Adapters/`（HealthKit 授权、
 通知、后台任务、StoreKit、Live Activity…）、各区的视图（`App/Home`（首页与四个详情页）、`App/Focus`、`App/Screens`（首页的宿主、打卡、落点卡片）、

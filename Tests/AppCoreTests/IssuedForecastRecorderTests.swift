@@ -6,7 +6,8 @@ import VitalsCore
 @testable import AppCore
 
 /// LP3: issued forecasts are appended once per 30-minute slot and never rewritten (docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md).
-@Suite("IssuedForecastRecorder: one append-only record per slot")
+/// Builds a `ModelContainer` per test, so the suite runs serially.
+@Suite("IssuedForecastRecorder: one append-only record per slot", .serialized)
 struct IssuedForecastRecorderTests {
 
     /// A slot boundary: 1,800 × 990,000 seconds after 1970.
