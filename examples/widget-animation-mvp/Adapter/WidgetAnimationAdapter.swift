@@ -12,6 +12,9 @@ import SceneEngine
 public struct WidgetAnimationKey: Hashable, Sendable, Codable {
     public enum Gait: String, Hashable, Sendable, Codable { case walk, run }
     public enum Sky: String, Hashable, Sendable, Codable { case clear, cloudy, rain, empty }
+    /// The four `SceneConstants.Scene.SpiritByTier` values. Not part of the key: a loop can only bake one
+    /// spirit pose, and a bank that does not show the requested one is reported (`Substitution.spirit`).
+    public enum SpiritTier: String, Hashable, Sendable, Codable { case go, steady, care, recover }
 
     public let gait: Gait
     /// Signed road angle in whole degrees (positive uphill). SceneEngine only produces 0, 5, 11, 18.
@@ -39,6 +42,12 @@ public struct WidgetAnimationBank: Hashable, Sendable, Codable {
     /// Absent in the prototype catalog: only the level body has art. Decodes as tier 2 without cane.
     public let bodyTier: Int
     public let cane: Bool
+    /// The spirit whose head pitch and foot lift the loop was baked with. Absent (nil) in the prototype
+    /// catalog: the rig draws one fixed pose, which is no SceneEngine spirit tier.
+    public let spirit: WidgetAnimationKey.SpiritTier?
+    /// A size reference (the installed fixed runner), never selected: it is drawn by `renderFrame`, not by
+    /// the slope rig the contact check measures, and it shares its key with the rig's level run.
+    public let legacy: Bool
     public let fontPrefix: String
     public let fonts: [String]
     public let poster: String
@@ -48,7 +57,7 @@ public struct WidgetAnimationBank: Hashable, Sendable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, gait, slopeDegrees, sky, bodyTier, cane, fontPrefix, fonts, poster
+        case id, gait, slopeDegrees, sky, bodyTier, cane, spirit, legacy, fontPrefix, fonts, poster
     }
 
     public init(from decoder: any Decoder) throws {
@@ -59,18 +68,25 @@ public struct WidgetAnimationBank: Hashable, Sendable, Codable {
         sky = try c.decode(WidgetAnimationKey.Sky.self, forKey: .sky)
         bodyTier = try c.decodeIfPresent(Int.self, forKey: .bodyTier) ?? WidgetAnimationAdapter.levelBodyTier
         cane = try c.decodeIfPresent(Bool.self, forKey: .cane) ?? false
+        spirit = try c.decodeIfPresent(WidgetAnimationKey.SpiritTier.self, forKey: .spirit)
+        legacy = try c.decodeIfPresent(Bool.self, forKey: .legacy) ?? false
         fontPrefix = try c.decode(String.self, forKey: .fontPrefix)
         fonts = try c.decode([String].self, forKey: .fonts)
         poster = try c.decode(String.self, forKey: .poster)
     }
 
-    public init(id: String, key: WidgetAnimationKey, fontPrefix: String, fonts: [String], poster: String) {
+    public init(
+        id: String, key: WidgetAnimationKey, fontPrefix: String, fonts: [String], poster: String,
+        spirit: WidgetAnimationKey.SpiritTier? = nil, legacy: Bool = false
+    ) {
         self.id = id
         gait = key.gait
         slopeDegrees = key.slopeDegrees
         sky = key.sky
         bodyTier = key.bodyTier
         cane = key.cane
+        self.spirit = spirit
+        self.legacy = legacy
         self.fontPrefix = fontPrefix
         self.fonts = fonts
         self.poster = poster
@@ -101,17 +117,25 @@ public struct WidgetAnimationEnvironment: Hashable, Sendable {
     public var lowPowerMode: Bool
     /// Whether the extension bundle registered the catalog's fonts (a missing font draws digits).
     public var fontsRegistered: Bool
+    /// `widgetFamily == .systemSmall` (StandBy uses systemSmall too). Banks are square; systemMedium
+    /// (about 2:1) and the accessory families get the still until they have banks of their own.
+    public var squareSmallFamily: Bool
 
-    public init(reduceMotion: Bool, luminanceReduced: Bool, fullColor: Bool, lowPowerMode: Bool, fontsRegistered: Bool) {
+    public init(
+        reduceMotion: Bool, luminanceReduced: Bool, fullColor: Bool, lowPowerMode: Bool, fontsRegistered: Bool,
+        squareSmallFamily: Bool
+    ) {
         self.reduceMotion = reduceMotion
         self.luminanceReduced = luminanceReduced
         self.fullColor = fullColor
         self.lowPowerMode = lowPowerMode
         self.fontsRegistered = fontsRegistered
+        self.squareSmallFamily = squareSmallFamily
     }
 
     public static let animatable = WidgetAnimationEnvironment(
-        reduceMotion: false, luminanceReduced: false, fullColor: true, lowPowerMode: false, fontsRegistered: true
+        reduceMotion: false, luminanceReduced: false, fullColor: true, lowPowerMode: false, fontsRegistered: true,
+        squareSmallFamily: true
     )
 }
 
@@ -121,16 +145,27 @@ public enum WidgetAnimationSelection: Hashable, Sendable {
     case loop(bank: WidgetAnimationBank, substitutions: [Substitution])
     case still(reason: StillReason)
 
-    /// A visible difference between what SceneEngine asked for and what the loop shows. Only slope
-    /// rounding within `slopeToleranceDegrees` is allowed; it is reported, never silent.
+    /// A visible difference between what SceneEngine asked for and what the loop shows. Each one is
+    /// reported, never silent; they are listed in this order (slope, body, spirit).
     public enum Substitution: Hashable, Sendable {
+        /// Slope rounded to a bank at most `slopeToleranceDegrees` away, never across level.
         case slope(requested: Int, shown: Int)
+        /// SceneEngine's body is continuous (`BodyShapeSmoother` interpolates κ, σ and ρ between the tier
+        /// nodes); loops exist per tier only, so an off-node body is shown as its nearest tier.
+        case body(requestedSpineCurvature: Double, shownTier: Int)
+        /// The loop does not carry the requested spirit (head pitch, foot lift; cadence is fixed by the
+        /// one-second loop in any case). `requested` is nil when SceneParameters.spirit is none of the four
+        /// tiers (for example a future neutral or unknown state); `shown` is nil for the rig's fixed pose.
+        case spirit(requested: WidgetAnimationKey.SpiritTier?, shown: WidgetAnimationKey.SpiritTier?)
     }
 
     public enum StillReason: Hashable, Sendable {
         case environment(String)
         case postureHasNoLoop(Posture)
         case sketch(SketchFlags.RawValue)
+        /// Figure opacity below 1 says the body age is uncertain (spec 10.2). Baked frames are opaque and
+        /// flatten figure and backdrop, so the figure cannot be faded on its own.
+        case translucentFigure(Double)
         case noBank(WidgetAnimationKey)
     }
 }
@@ -169,7 +204,8 @@ public enum WidgetAnimationAdapter {
         )
     }
 
-    /// Nearest tier by spine curvature κ, the axis SceneEngine smooths; ties go to the level side.
+    /// Nearest tier by spine curvature κ, the axis SceneEngine smooths; ties go to the level side. An
+    /// off-node body (anything between the tier centres) is reported by `select` as `Substitution.body`.
     public static func bodyTier(for body: BodyShape) -> Int {
         let table = SceneConstants.Scene.Body.spineCurvature
         var best = levelBodyTier
@@ -185,9 +221,24 @@ public enum WidgetAnimationAdapter {
         return best
     }
 
-    /// Resolution order: environment, sketch state, posture, then an exact catalog match, then a match
-    /// that differs only in slope by at most `slopeToleranceDegrees`. Body, cane, gait and sky are never
-    /// substituted: a missing combination is a still scene, not a different person or sky.
+    /// The tier whose `SceneConstants.Scene.SpiritByTier` value equals `spirit`; nil for any other value.
+    public static func spiritTier(for spirit: Spirit) -> WidgetAnimationKey.SpiritTier? {
+        typealias Tiers = SceneConstants.Scene.SpiritByTier
+        switch spirit {
+        case Tiers.go: return .go
+        case Tiers.steady: return .steady
+        case Tiers.care: return .care
+        case Tiers.recover: return .recover
+        default: return nil
+        }
+    }
+
+    /// Resolution order: environment (including the widget family), sketch state, figure opacity, posture,
+    /// then an exact catalog match, then a match that differs only in slope by at most
+    /// `slopeToleranceDegrees`. Gait, sky, body tier and cane are never substituted: a missing combination
+    /// is a still scene, not a different person or sky. Within a loop, three differences are allowed and
+    /// reported: slope rounding, the continuous body rounded to its nearest tier, and a spirit the bank was
+    /// not baked with. Legacy and incomplete banks are never selected.
     public static func select(
         _ parameters: SceneParameters,
         environment: WidgetAnimationEnvironment,
@@ -200,30 +251,70 @@ public enum WidgetAnimationAdapter {
         if !parameters.sketch.isDisjoint(with: sketchFlags) {
             return .still(reason: .sketch(parameters.sketch.rawValue))
         }
+        // Written as !(x >= 1) so that NaN also stays on the still renderer.
+        if !(parameters.figureOpacity >= 1 - 1e-9) {
+            return .still(reason: .translucentFigure(parameters.figureOpacity))
+        }
         guard let key = requestedKey(for: parameters) else {
             return .still(reason: .postureHasNoLoop(parameters.posture))
         }
-        if let exact = catalog.banks.first(where: { $0.key == key }), exact.fonts.count == catalog.framesPerLoop {
-            return .loop(bank: exact, substitutions: [])
+        let selectable = catalog.banks.filter { !$0.legacy && $0.fonts.count == catalog.framesPerLoop }
+        let requestedSpirit = spiritTier(for: parameters.spirit)
+        let exacts = selectable.filter { $0.key == key }
+        if let exact = exacts.first(where: { $0.spirit != nil && $0.spirit == requestedSpirit }) ?? exacts.first {
+            return .loop(bank: exact, substitutions: reported(parameters, key: key, bank: exact, spirit: requestedSpirit))
         }
-        let candidates = catalog.banks.filter { bank in
+        let candidates = selectable.filter { bank in
             bank.gait == key.gait && bank.sky == key.sky && bank.bodyTier == key.bodyTier && bank.cane == key.cane
-                && bank.fonts.count == catalog.framesPerLoop
                 && abs(bank.slopeDegrees - key.slopeDegrees) <= slopeToleranceDegrees
-                && (bank.slopeDegrees.signum() == key.slopeDegrees.signum() || bank.slopeDegrees == 0 || key.slopeDegrees == 0)
+                && slopeSideAllowed(bank: bank.slopeDegrees, requested: key.slopeDegrees)
         }
         let nearest = candidates.min { lhs, rhs in
             let l = abs(lhs.slopeDegrees - key.slopeDegrees), r = abs(rhs.slopeDegrees - key.slopeDegrees)
-            return l != r ? l < r : lhs.slopeDegrees < rhs.slopeDegrees
+            if l != r { return l < r }
+            // Ties go to the level side, then uphill.
+            if abs(lhs.slopeDegrees) != abs(rhs.slopeDegrees) { return abs(lhs.slopeDegrees) < abs(rhs.slopeDegrees) }
+            return lhs.slopeDegrees > rhs.slopeDegrees
         }
         guard let bank = nearest else { return .still(reason: .noBank(key)) }
-        return .loop(bank: bank, substitutions: [.slope(requested: key.slopeDegrees, shown: bank.slopeDegrees)])
+        return .loop(bank: bank, substitutions: reported(parameters, key: key, bank: bank, spirit: requestedSpirit))
+    }
+
+    /// Slope rounding never crosses level, and a downhill bank answers only a downhill request: SceneEngine
+    /// gives downhill no meaning, so a level request must not be shown going down.
+    private static func slopeSideAllowed(bank: Int, requested: Int) -> Bool {
+        if bank < 0 { return requested < 0 }
+        if requested < 0 { return bank == 0 }
+        return true
+    }
+
+    private static func reported(
+        _ parameters: SceneParameters,
+        key: WidgetAnimationKey,
+        bank: WidgetAnimationBank,
+        spirit requestedSpirit: WidgetAnimationKey.SpiritTier?
+    ) -> [WidgetAnimationSelection.Substitution] {
+        var substitutions: [WidgetAnimationSelection.Substitution] = []
+        if bank.slopeDegrees != key.slopeDegrees {
+            substitutions.append(.slope(requested: key.slopeDegrees, shown: bank.slopeDegrees))
+        }
+        if !parameters.sketch.contains(.lockedBody) {
+            let shownKappa = SceneConstants.Scene.Body.spineCurvature[key.bodyTier]
+            if abs(parameters.body.spineCurvature - shownKappa) > 1e-9 {
+                substitutions.append(.body(requestedSpineCurvature: parameters.body.spineCurvature, shownTier: key.bodyTier))
+            }
+        }
+        if requestedSpirit == nil || bank.spirit != requestedSpirit {
+            substitutions.append(.spirit(requested: requestedSpirit, shown: bank.spirit))
+        }
+        return substitutions
     }
 
     private static func blockingEnvironment(_ environment: WidgetAnimationEnvironment) -> String? {
         if environment.reduceMotion { return "reduceMotion" }
         if environment.luminanceReduced { return "luminanceReduced" }
         if !environment.fullColor { return "nonFullColorRendering" }
+        if !environment.squareSmallFamily { return "family" }
         if environment.lowPowerMode { return "lowPowerMode" }
         if !environment.fontsRegistered { return "fontsMissing" }
         return nil
