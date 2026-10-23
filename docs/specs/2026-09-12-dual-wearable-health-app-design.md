@@ -780,6 +780,18 @@ C：C(t) = A₂₄ · cos(2π (t − φ₂₄) / 24 h) + A₁₂ · cos(2π (t �
    多段行程把上一段没走完的落后量带进下一段、天数取较大者（同 TRAVEL 倒计时）；不到 2 小时的变化（夏令时）照旧立刻换。
 
 W：睡眠惯性  W(t) = W₀ · exp(−(t − t_wake) / τ_W)                   W₀ = 0.10（裁定，原 0.30），τ_W = 0.5 h
+   Implementation note (22–23 October 2026, SceneEngine 3.7.0, LP1, `DaytimeSleep`; branch `claude/lp1-nap-aware-forecast`):
+   PROPOSED, PENDING ROGER'S ADOPTION, not an owner ruling; adopt or remove before any merge. Preregistration:
+   docs/plans/2026-10-22-lp1-nap-aware-preregistration.md (with its section 6 addenda).
+   Completed nap records (`isNap`) count when they end after t_wake and both their end and their availability (the time the app read
+   them from its store) are at or before the forecast's issue time; later imports never change an earlier issued forecast. They are
+   clipped at t_wake and overlapping or touching ones are merged. S follows the same laws through them: during a nap [a_k, b_k],
+   S(t) = S(a_k)·exp(−(t − a_k)/τ_d); after b_k, S(t) = 1 − (1 − S(b_k))·exp(−(t − b_k)/τ_r).
+   W(t) = max(W₀·exp(−(t − t_wake)/τ_W), W₀·exp(−(t − b_last)/τ_W)), b_last = end of the latest completed nap; no new inertia starts
+   during a nap. Reusing the main-wake W₀ and τ_W for naps is a declared, uncalibrated assumption (length and stage do not change it),
+   so a nap can make the next 30–60 minutes heavier. C, E and D are unchanged. With no qualifying nap, R and the weather timeline are
+   bitwise the 3.6.0 ones; with one, R is unchanged up to its start and the timeline up to its start − 90 min (the clear window looks
+   ahead). Forecast labels cut daytime sleep at their reference time.
 
 E：运动后回落  E(t) = E₀ · exp(−(t − t_end) / τ_E)，t ≥ t_end      τ_E = 90 min（裁定，原 60 min）
    t_end = 最近一次运动状态（10.4）的结束时刻；无运动则 E = 0。
@@ -814,7 +826,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | A₁₂ | 0.08 | Monk 2005 午后低谷综述：约为 24 h 分量的三分之一 | 低 | 待校准 |
 | φ₂₄ | 习惯起床 − 2 h | Duffy & Wright 2005；Kräuchi 2002（体温最低点与起床的间距） | 中 | 固定 |
 | φ₁₂ | φ₂₄ + 9.5 h | Monk 2005 | 低 | 待校准 |
-| W₀ / τ_W | 0.10（裁定，原 0.30）/ 0.5 h | Jewett 1999（睡眠惯性 30 分钟内消退）；Åkerstedt & Folkard 1997。幅度是产品裁定：0.30 会让每天起床先雨 30 分钟；0.10 使睡满 7 h 的典型日起床时最多多云 | 低 | 固定 |
+| W₀ / τ_W | 0.10（裁定，原 0.30）/ 0.5 h | Jewett 1999（睡眠惯性 30 分钟内消退）；Åkerstedt & Folkard 1997。幅度是产品裁定：0.30 会让每天起床先雨 30 分钟；0.10 使睡满 7 h 的典型日起床时最多多云。Proposed in 3.7.0 (pending adoption, 10.3 note): also reused for post-nap inertia, an uncalibrated assumption | 低 | 固定 |
 | E₀ / τ_E | 长或高强度 +0.20（固定）、一般锻炼 0（待校准，网格 [−0.2, 0.4] 步 0.05）/ 90 min（裁定，原 60 min）（阶段 7 T26 起分两类，R-P7-32） | 长或高强度运动后 1–2 小时心率与自主神经未回落（Stanley 2013）；一次中等运动提升精力（Loy 2013）。60 min 只能保证约 50 分钟不给晴，90 min 撑到 ≥ 75 分钟（长或高强度） | 低 | 一般锻炼待校准；长或高强度固定 |
 | κ（慢性睡眠债） | 0.006；临界清醒 16 h、时间常数 7 天、窗 14 天（阶段 7 T26，R-P7-32、F1、F2） | Van Dongen 2003（慢性限睡的累积缺口）；McCauley 2009 | 低 | 待校准，网格 {0, 0.003, 0.006, 0.012} |
 | θ / 滞回 | 0.33 / 0.02 | 由算例反推：典型 8 h 日晴→多云→雨（午后只到多云），欠觉日午后入雨 | 低 | 待校准 |
