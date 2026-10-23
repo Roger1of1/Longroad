@@ -62,6 +62,20 @@ Spec (onboarding and settings sections), `docs/architecture.md` ("two kinds of u
 
 ## 7. Decisions still needed from Roger
 
+**Decided by Roger on 23 October 2026** (answers to the questions below; the items keep their text for the record):
+
+- Item 1: internal variant also as TestFlight internal builds, with their own build numbers.
+- Item 2: the public privacy policy text drops the WHOOP section (it comes back with a later WHOOP release); web and in-app text stay word for word the same.
+- Item 3: review notes only, **no demo video**.
+- Item 4: first App Store version **1.0.0**.
+- Item 5: age rating answered honestly, **9+**.
+- Item 6: submit with the existing account; switch to an organisation only if App Review asks under 5.1.1(ix).
+- Items 7–8: storefronts **United States and the EU** (Roger reports the EU trader verification is already done); China mainland left out until the ICP question is answered.
+- Item 9: trial display name **"14-day Trial"**.
+- Item 11: release route: TestFlight internal for daily use and, in parallel, an App Store submission with "Manually release this version"; the first submission is treated as a way to learn the review findings, not as the release build.
+- New: the privacy policy is hosted on GitHub Pages from this repository (Roger enables Pages; Claude prepares the page and fills `AppCoreConstants.Links.privacyPolicy`).
+
+
 1. Internal variant delivery: Xcode install only, or also TestFlight internal builds (recommended: TestFlight internal, separate build numbers).
 2. Privacy policy: keep the WHOOP section in the single public text, or publish a public text without it (it must match the web version word for word either way).
 3. Reviewer access: reviewers may not have an Apple Watch with sleep history. Options: describe the example scenes / first-run path in the review notes (current text), add a demo video link, or both (recommended: both). Apple asks apps with required hardware for "a video (not a screen recording)" of the app on a physical device. Whether Apple Watch counts as "required hardware" is our reading; filming the iPhone and Apple Watch with a camera is the safe choice either way.
