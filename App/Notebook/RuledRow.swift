@@ -6,6 +6,8 @@ import SwiftUI
 ///
 /// - 值由调用方给（`.notebookText(.settingValue)` 的数、`.notebookText(.secondary)` 的词，或一个勾）；名字与说明都可折行。
 /// - 无障碍字号下名字与值上下排（点线去掉），不挤、不截断。
+/// - A row with a value stacks the same way at regular sizes when a long value would leave the name and its note too narrow
+///   a column (the region's "Match this iPhone (…)", long translations); see `RuledRowLayout.topLine`.
 /// - 页边图标在索引页里通常一节一个（挂在那一节的第一行），其余行不给 `mark`、页边栏留空，正文照样从 72 起。
 /// - 标识与读屏标签由调用方挂在行上（`.accessibilityIdentifier(…)`）；按钮的读屏缺省把名字、值连起来读。
 struct RuledRow<Value: View>: View {
@@ -77,6 +79,10 @@ private struct RuledRowLayout<Value: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
     @ScaledMetric(relativeTo: .footnote) private var chevronSize: CGFloat = NotebookMetrics.chevron
+    /// The narrowest name column (name and note) a row keeps beside its value before it stacks them (see `topLine`). Only a
+    /// long value beside a long name stacks: in English and Chinese at the default size, of the current rows only the English
+    /// region row (estimated from the 22 October screenshots; the Mac round confirms).
+    @ScaledMetric(relativeTo: .body) private var minimumNameColumn: CGFloat = 140
 
     var body: some View {
         MarginRow(alignment: .top) {
@@ -116,38 +122,74 @@ private struct RuledRowLayout<Value: View>: View {
         }
     }
 
+    /// Side by side at regular sizes, stacked at accessibility sizes. A row with a value also stacks when the value leaves the
+    /// name and its note less room than they take wrapped to `minimumNameColumn` (or on one line, if that is narrower). The
+    /// value has the higher layout priority, so a long one (the region's "Match this iPhone (United States)") took the whole
+    /// line and squeezed "Region" and "Life tables & holidays" into columns one or two characters wide (Mac close-out of
+    /// 22 October 2026, English default size). `ViewThatFits` compares the side-by-side line's ideal width with the line, and
+    /// for that measurement alone the name is counted at no more than `minimumNameColumn`: a long name beside a short value
+    /// (the methods contents and their section numbers) still fits and wraps beside the value as before. Rows without a value
+    /// keep the side-by-side line: there the name has the line to itself.
     @ViewBuilder
     private var topLine: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 4) {
-                titleText
-                HStack(spacing: 6) {
-                    value
-                    Spacer(minLength: 0)
-                    chevron
-                }
+            stackedTopLine
+        } else if Self.hasValue {
+            ViewThatFits(in: .horizontal) {
+                inlineTopLine(nameIdealWidth: minimumNameColumn)
+                stackedTopLine
             }
-            .padding(.vertical, 10)
         } else {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                titleText
-                if showsLeader {
-                    DottedLeader()
-                        .stroke(NotebookColor.ink3.color.opacity(0.5),
-                                style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
-                        .frame(minWidth: 10, maxWidth: .infinity)
-                        .frame(height: 1.5)
-                        .alignmentGuide(.firstTextBaseline) { dimensions in dimensions[.bottom] }
-                        .accessibilityHidden(true)
-                } else {
-                    Spacer(minLength: 10)
-                }
+            inlineTopLine(nameIdealWidth: nil)
+        }
+    }
+
+    /// Whether the row shows a value (the name-only initializer passes `EmptyView`).
+    private static var hasValue: Bool {
+        Value.self != EmptyView.self
+    }
+
+    /// Name (and note), dotted leader or a gap, value, chevron on one line. `nameIdealWidth` is what the name is offered when
+    /// the line is measured at its ideal size (`ViewThatFits`); under a real width the frame passes the offer through unchanged
+    /// and takes the name's own size, so the line lays out exactly as without it.
+    private func inlineTopLine(nameIdealWidth: CGFloat?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            titleText
+                .frame(idealWidth: nameIdealWidth, alignment: .leading)
+            leader
+            value
+                .layoutPriority(1)
+            chevron
+                .alignmentGuide(.firstTextBaseline) { dimensions in dimensions[VerticalAlignment.center] + 4 }
+        }
+        .padding(.vertical, 12)
+    }
+
+    /// Name (and note) on the first line, value and chevron on the next; no leader.
+    private var stackedTopLine: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            titleText
+            HStack(spacing: 6) {
                 value
-                    .layoutPriority(1)
+                Spacer(minLength: 0)
                 chevron
-                    .alignmentGuide(.firstTextBaseline) { dimensions in dimensions[VerticalAlignment.center] + 4 }
             }
-            .padding(.vertical, 12)
+        }
+        .padding(.vertical, 10)
+    }
+
+    @ViewBuilder
+    private var leader: some View {
+        if showsLeader {
+            DottedLeader()
+                .stroke(NotebookColor.ink3.color.opacity(0.5),
+                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0, 3.5]))
+                .frame(minWidth: 10, maxWidth: .infinity)
+                .frame(height: 1.5)
+                .alignmentGuide(.firstTextBaseline) { dimensions in dimensions[.bottom] }
+                .accessibilityHidden(true)
+        } else {
+            Spacer(minLength: 10)
         }
     }
 

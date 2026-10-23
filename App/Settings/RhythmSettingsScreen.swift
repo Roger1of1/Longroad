@@ -90,16 +90,25 @@ private struct RhythmTierBlock: View {
         .accessibilityLabel(headText)
     }
 
+    /// The tier name, "Today" right after it, and the cycle mark at the right edge. The name and "Today" sit in a
+    /// `LabelStampLayout` that fills the line up to the mark: the name is offered all the width "Today" leaves and its own frame
+    /// spans it (a flexible frame), with "Today" still 9 pt after the text (same look when they fit). In the plain `HStack` the name got exactly its own width and the audit
+    /// flagged "Gentle · Steady" as possibly clipped (Mac close-out of 22 October 2026); whether the offered width matters to
+    /// the audit is still a hypothesis under test (see `LabelStampLayout`). The spacing keeps at least 24 pt before the mark
+    /// when the line gets crowded (the old 9 pt spacing on both sides of the Spacer's 6 pt minimum).
     private func head(_ rhythm: Rhythm) -> some View {
-        HStack(alignment: .center, spacing: 9) {
-            headText
-                .notebookText(.sectionCaption)
-                .fixedSize(horizontal: false, vertical: true)
-            if isToday {
-                Text("settings.rhythm.today")
-                    .notebookText(.stamp)
+        HStack(alignment: .center, spacing: 24) {
+            LabelStampLayout(alignment: .center, gap: 9) {
+                headText
+                    .notebookText(.sectionCaption)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if isToday {
+                    Text("settings.rhythm.today")
+                        .notebookText(.stamp)
+                }
             }
-            Spacer(minLength: 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
             CycleMark(reading: rhythm.readingMinutes, walking: rhythm.walkingMinutes)
         }
         .padding(.trailing, NotebookMetrics.trailingGutter)

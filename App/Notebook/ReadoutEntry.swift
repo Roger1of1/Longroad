@@ -129,21 +129,21 @@ private struct ReadoutEntryLayout<Measure: View>: View {
     }
 
     /// 标签、时刻、置信刻痕（样稿 `.eb`：小型大写 12.5 + Reddit Mono 10.5，隔 9）。
+    ///
+    /// `LabelStampLayout` instead of an `HStack`: the label is offered all the width the stamp and marks leave and its own frame
+    /// spans it (a flexible frame), with them still 9 pt after the text (same look whenever the line fits). In the `HStack` the
+    /// label got exactly its own width and the audit's
+    /// pseudo-language pass flagged "Weather" on Home as possibly clipped (Mac close-out of 22 October 2026). When the line is
+    /// too narrow, the stamp and words go under the label instead of all of them being squeezed into narrow columns (marks alone
+    /// cannot get narrower, so they stay after the label and the label wraps).
     private var eyebrow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
+        LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
             label
                 .notebookText(.sectionCaption)
-            if let stamp {
-                stamp
-                    .notebookText(.stamp)
-            }
-            if let confidence {
-                // 只画刻痕：刻痕底边落在标签的基线上；写出词（早期估计）：词的基线对齐标签的基线。
-                let showsWords: Bool = confidence.showsWords
-                confidence
-                    .alignmentGuide(.firstTextBaseline) { dimensions in
-                        showsWords ? dimensions[.firstTextBaseline] : dimensions[.bottom]
-                    }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if stamp != nil || confidence != nil {
+                EyebrowStamp(stamp: stamp, confidence: confidence)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -170,6 +170,30 @@ private struct ReadoutEntryLayout<Measure: View>: View {
             .foregroundStyle(NotebookColor.ink3.color)
             .padding(.leading, 4)
             .frame(width: NotebookMetrics.chevronColumn, alignment: .leading)
+    }
+}
+
+/// What follows an entry's label on its eyebrow line: the time stamp and the confidence marks, 9 pt apart on the label's
+/// baseline (one piece, so `LabelStampLayout` keeps them together after the label or under it).
+private struct EyebrowStamp: View {
+    let stamp: Text?
+    let confidence: ConfidenceMarks?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            if let stamp {
+                stamp
+                    .notebookText(.stamp)
+            }
+            if let confidence {
+                // 只画刻痕：刻痕底边落在标签的基线上；写出词（早期估计）：词的基线对齐标签的基线。
+                let showsWords: Bool = confidence.showsWords
+                confidence
+                    .alignmentGuide(.firstTextBaseline) { dimensions in
+                        showsWords ? dimensions[.firstTextBaseline] : dimensions[.bottom]
+                    }
+            }
+        }
     }
 }
 

@@ -86,34 +86,31 @@ private struct IndexCardHead: View {
     }
 
     /// 标签与时刻（可折成两行，样稿 `flex-wrap:wrap;row-gap:3px`）。
+    ///
+    /// `LabelStampLayout` instead of choosing between an `HStack` and a `VStack`: on one line the label is offered all the
+    /// width the stamp leaves and its own frame spans it (a flexible frame), with the stamp still 9 pt after the text; when they
+    /// do not fit, the stamp goes under the label, 3 pt apart as before. This is the same treatment as every other eyebrow, not
+    /// a fix for a known finding. The audit's pseudo-language pass reported "Text of this element may be clipped" without an
+    /// element on the locked card and the landing card (Mac close-out of 22 October 2026). This eyebrow is one candidate, and
+    /// an unverified one. Every SwiftUI text finding reads "Text of this SwiftUI.AccessibilityNode", the session-end findings
+    /// without an element included, and labels inside other combined eyebrows ("Longroad Unlock") were reported as texts of
+    /// their own. So the different wording points at a node that is not a plain SwiftUI text, perhaps a container such as the
+    /// card itself. The pass's accessibility tree (`audit_<test>_pseudo_tree`) is what can narrow it down.
     private var eyebrow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 9) {
-                labelText
-                stampText
-            }
-            VStack(alignment: .leading, spacing: 3) {
-                labelText
-                stampText
+        LabelStampLayout(alignment: .firstTextBaseline, gap: 9, lineGap: 3) {
+            label
+                .notebookText(.sectionCaption)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let stamp {
+                stamp
+                    .notebookText(.stamp)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
-    }
-
-    private var labelText: some View {
-        label
-            .notebookText(.sectionCaption)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    @ViewBuilder
-    private var stampText: some View {
-        if let stamp {
-            stamp
-                .notebookText(.stamp)
-        }
     }
 
     @ViewBuilder

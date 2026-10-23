@@ -63,11 +63,10 @@ struct OnboardingPage<Content: View, Foot: View>: View {
             }
         }
         .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
-        .accessibilityAction(.escape) {
-            if context.canGoBack {
-                context.back()
-            }
-        }
+        // VoiceOver's escape (two-finger Z) is handled by `OnboardingContent` on the onboarding container. Hung here, on a VStack
+        // that is not an accessibility element, it evidently landed on every element outside the body container, the hidden paper
+        // and the back-button slot included: the audit reported those as unlabeled elements, and the page name and page mark as
+        // controls with too small a hit area.
     }
 }
 
@@ -99,13 +98,17 @@ struct OnboardingPageHeader: View {
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
             backButton
-            label
-                .notebookText(.headerLabel)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 20)
-                .layoutPriority(1)
-            OnboardingPageMark(pageNumber: pageNumber)
-                .padding(.leading, 9)
+            // The page name is offered all the width the "Page N" mark leaves (`LabelStampLayout`), and its own frame spans
+            // that width (a flexible frame), with the mark still right after the name: in an HStack the name got exactly its own
+            // width and the audit flagged it as possibly clipped. The mark already filled the rest of the line, so nothing moves.
+            LabelStampLayout(alignment: .center, gap: 9) {
+                label
+                    .notebookText(.headerLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                OnboardingPageMark(pageNumber: pageNumber)
+            }
+            .padding(.leading, 20)
         }
         .padding(.leading, 8)
         .padding(.trailing, 20)

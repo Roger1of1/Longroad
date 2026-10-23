@@ -38,10 +38,19 @@ struct TodayLine: View {
     }
 
     /// 页边栏的小标：59 宽、右对齐、离页边线 9（样稿 `.mlab`）。
+    ///
+    /// The label may wrap and grow downwards (`fixedSize` vertically, like every other text on the page), and it has a flexible
+    /// frame of its own that spans the whole margin column, the text still right-aligned in it, so nothing moves. The audit's
+    /// pseudo-language pass flagged "Now Now" as possibly clipped (Mac close-out of 22 October 2026) although the fixed-width frame
+    /// already offered it 20 pt more than it used: an offered width leaves the text's own frame at its glyphs. The flexible frame
+    /// on the text is the round-4 pattern ("Unlocked", 82a0ee5), the only text-clipped fix with a pass on record; whether the
+    /// audit measures that frame is still to be confirmed on the Mac (`AuditLabTests`, variant B).
     private var marginLabel: some View {
         Text(labelKey)
             .notebookText(.marginLabel)
             .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .frame(width: NotebookMetrics.marginRuleX - 9, alignment: .trailing)
             .padding(.trailing, 9)
     }

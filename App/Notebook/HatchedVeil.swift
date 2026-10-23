@@ -82,12 +82,19 @@ struct HatchedVeilRevealButton: View {
             HStack(spacing: 9) {
                 HatchedVeil()
                     .frame(width: veilWidth, height: veilHeight)
-                title
-                    .notebookText(.penCaption)
-                    .fixedSize(horizontal: false, vertical: true)
+                // The words sit in a `LabelStampLayout` with no trailing piece, which reports up to 8 pt more than they need,
+                // so they are offered more than their own width: in the plain `HStack` they got exactly their width and the
+                // audit's pseudo-language pass flagged "Tap to show" as possibly clipped (Mac close-out of 22 October 2026).
+                // That slack replaces the old 6 pt trailing padding (the button grows by at most 2 pt; the veil and the words
+                // stay where they were, so the next Mac round compares the same text at the same place). An experiment: whether
+                // the offered width matters to the audit is still a hypothesis under test (see `LabelStampLayout`).
+                LabelStampLayout(alignment: .center, gap: 0) {
+                    title
+                        .notebookText(.penCaption)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(.leading, 4)
-            .padding(.trailing, 6)
             .frame(minHeight: NotebookMetrics.minimumHitTarget)
         }
         .buttonStyle(NotebookVeilButtonStyle())

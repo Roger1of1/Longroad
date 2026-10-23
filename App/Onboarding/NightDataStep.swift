@@ -179,9 +179,16 @@ private struct NightDataFoot: View {
                 Button {
                     model.chooseAppleWatch()
                 } label: {
-                    Text("onboarding.night.useAppleWatch")
+                    // The chevron is drawn here rather than by the style (`showsChevron`) so the link text is offered the
+                    // whole line (`LabelStampLayout`): in the style's HStack it got exactly its own size, and the audit's
+                    // pseudo-language pass flagged the wrapped text as possibly clipped. Same look: text, 2 pt, chevron.
+                    LabelStampLayout(alignment: .center, gap: 2) {
+                        Text("onboarding.night.useAppleWatch")
+                            .fixedSize(horizontal: false, vertical: true)
+                        LinkChevron()
+                    }
                 }
-                .buttonStyle(.notebookLink(.regular, showsChevron: true))
+                .buttonStyle(.notebookLink(.regular))
                 .padding(.leading, -6)
                 .accessibilityIdentifier(AccessibilityID.Onboarding.useAppleWatchButton)
                 connectAction
@@ -216,5 +223,16 @@ private struct NightDataFoot: View {
         Text(key)
             .notebookText(.fine)
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The chevron after a pen link, as `NotebookLinkButtonStyle` draws it with `showsChevron` (14 pt mark, scaled with the footnote
+/// style; color and font come from the style). Decorative: `MarkImage` is not read by VoiceOver.
+private struct LinkChevron: View {
+    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = NotebookMetrics.linkChevron
+
+    var body: some View {
+        MarkImage(.chevron)
+            .frame(width: size, height: size)
     }
 }

@@ -5,6 +5,9 @@ import XCTest
 
 /// 无障碍审计（阶段 6 Task 13）：每个屏一条，`performAccessibilityAudit` 两遍——英文一遍（Dynamic Type 之外的全部类型），双倍长度伪语言
 ///（`-NSDoubleLocalizedStrings YES`）只查文字截断一遍（「伪语言下任何按钮不许截断」）。每条问题记一条失败、写出元素。
+/// An issue the audit names no element for is not exempt (contrast aside, below): its failure line points at the accessibility
+/// tree attached for that pass (`attachAccessibilityTree`). When the "Text clipped" check fires for our fonts and layouts is probed
+/// separately, on a DEBUG lab screen (`AuditLabTests`).
 ///
 /// 不算问题的只有下面几类，都是量不准或不归我们排版的（Mac 第三到九轮的审计结果逐条核过）：
 /// - **对比度**：占位美术（场景画布 `Scene.canvas`、引导示例场景 `Onboarding.tourExample`，同一个渲染器）；没有元素的（指不到是谁，
@@ -13,6 +16,14 @@ import XCTest
 ///   就换一个元素报，第九轮黑字白底实测 21:1 照报），以及伸进屏幕底部 `bottomUnmeasurable` 的元素、不论类型（iOS 26 滚动边缘的渐隐与
 ///   Home 指示条一带，审计量不准；原先整条豁免，Field Notebook 把首页、引导各页与删除确认的动作都放进了这一条里的不透明页脚，
 ///   像素量得准，改成复核）。这两类按实测像素复核：≥ 4.5:1 留一条附件说明实测值，不算失败；真不够的照样失败、失败行带实测值。
+///   Compact buttons get the same pixel re-check as text elements (Mac close-out of 22 October 2026: "Restore purchases" on the
+///   paywall and "Disconnect WHOOP…" on the WHOOP page failed although their element screenshots show pen blue on paper): a link
+///   or secondary button is text in one ink on paper and a primary button a solid fill with paper-coloured text, so the darkest
+///   against the lightest pixel is still text against background. Row buttons (a ruled row with an action, a readout entry, a
+///   tick-box row: 80 % of the window's width or more) keep the audit's verdict: they hold an ink title, icons and rules beside
+///   secondary text and stamps, so their darkest pixel would hide a faint secondary piece. The re-check answers the audit's
+///   measurement, not the colours: every text and button-text colour is a token whose contrast `NotebookColorTests` checks in
+///   all four appearances.
 /// - **Dynamic Type**：整项不跑。它对系统默认字体样式有已知误报（导航栏按钮、列表段头、`LabeledContent` 都报「部分不支持」）；
 ///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX3 与
 ///   实机第 46 项（AX5 全程）核对。
@@ -74,6 +85,17 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testHomeDetailDark() throws {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
+    }
+
+    /// The weather detail page, light. It bisects the slope page's "Hit area is too small" issue without an element (Mac close-out
+    /// of 22 October 2026, light and dark): weather shares the sheet frame (header, title, close button), the hero figure, the fact
+    /// cells, the detail sections, "How it's figured" and the data-source rows with the slope page, but has no tier scale, nights
+    /// chart or confidence marks. If weather reports the same issue, the culprit is a shared block (the data-source rows' links
+    /// only if the audit also checks below the fold: they are off screen in the slope page's evidence shot); if not, it is one of
+    /// the slope-only blocks.
+    @MainActor
+    func testHomeDetailWeather() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "detailWeather"), anchor: AccessibilityID.Detail.page("weather"))
     }
 
     @MainActor
@@ -218,13 +240,20 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
-    /// 对比度问题要不要按截图实测像素复核（类型注释「审计量不准的」）：文字元素，或伸进屏幕底部 `bottomUnmeasurable` 的任何元素
-    ///（`measurable` 是去掉那一条的窗口）。
+    /// Whether a contrast issue is re-checked on the element's rendered pixels (type comment, "审计量不准的"): text elements,
+    /// compact buttons (narrower than `compactButtonShare` of the window: not a full-width row), and any element reaching into
+    /// the bottom `bottomUnmeasurable` strip (`measurable` is the window without that strip).
     @MainActor
     private static func needsPixelCheck(_ issue: XCUIAccessibilityAuditIssue, measurable: CGRect) -> Bool {
         guard issue.auditType == .contrast, let element = issue.element else { return false }
-        return element.elementType == .staticText || !measurable.contains(element.frame)
+        let type: XCUIElement.ElementType = element.elementType
+        let frame: CGRect = element.frame
+        let isCompactButton: Bool = type == .button && frame.width < measurable.width * compactButtonShare
+        return type == .staticText || isCompactButton || !measurable.contains(frame)
     }
+
+    /// The share of the window's width from which a button counts as a row, whose contrast issues keep the audit's verdict.
+    private static let compactButtonShare: CGFloat = 0.8
 
     /// `checksClipping == false`：文字截断那一项不查、伪语言那一遍不跑（只给中号结束弹层，见 `testSessionEndMedium`）。
     @MainActor
@@ -275,16 +304,25 @@ final class AccessibilityAuditTests: XCTestCase {
                 findings.append((finding.line + "｜实测像素 \(measured):1", finding.element))
             }
         }
+        // An issue without an element has no element screenshot: the pass attaches the accessibility tree instead, and the failure
+        // line names that attachment.
+        let tree: String = "audit_\(evidenceName)_\(pass)_tree"
         for finding in findings {
-            XCTFail("[\(pass)] " + finding.line)
+            let pointer: String = finding.element == nil ? "｜tree: " + tree : ""
+            XCTFail("[\(pass)] " + finding.line + pointer)
         }
         attachEvidence(findings.map(\.element), app: app, pass: pass)
+        if findings.contains(where: { $0.element == nil }) {
+            attachAccessibilityTree(of: app, named: tree)
+        }
     }
 
     /// 正文的对比度下限（WCAG 2 AA，4.5:1）。
     private static let minimumTextContrast = 4.5
 
     /// 元素截图里最暗与最亮像素的对比度（WCAG 2 的相对亮度，sRGB）：文字元素里就是字芯对底色。截不到图返回 nil（按审计的结论算）。
+    /// For a compact button it is again text against background: a link or secondary button is text in one ink on the paper, a
+    /// primary button a solid fill with paper-coloured text.
     @MainActor
     private static func renderedContrast(of element: XCUIElement) -> Double? {
         guard element.exists, !element.frame.isEmpty, let image = element.screenshot().image.cgImage,
@@ -321,12 +359,13 @@ final class AccessibilityAuditTests: XCTestCase {
         return 0.212_6 * linear(red) + 0.715_2 * linear(green) + 0.072_2 * linear(blue)
     }
 
-    /// 有问题就留证据（2026-10-08，owner 不想每轮手动发截图）：整屏一张、每个带元素的问题一张元素截图（至多 12 张），附件名
-    /// `audit_<测试>_<遍>`、`audit_<测试>_<遍>_<序号>`。收口脚本把附件导出、推到 `mac/ui-screenshots` 分支，云端直接看。
+    /// Evidence for every pass with issues (8 October 2026: the owner does not want to send screenshots by hand each round): one
+    /// full-screen shot and one element shot per issue that has an element (at most 12), attachments `audit_<test>_<pass>` and
+    /// `audit_<test>_<pass>_<n>`. The close-out script exports them and commits them to `docs/ui-screenshots/` on the work branch.
     @MainActor
     private func attachEvidence(_ elements: [XCUIElement?], app: XCUIApplication, pass: String) {
         guard !elements.isEmpty else { return }
-        let test = name.components(separatedBy: " ").last?.trimmingCharacters(in: CharacterSet(charactersIn: "]")) ?? "audit"
+        let test: String = evidenceName
         let screen = XCTAttachment(screenshot: app.screenshot())
         screen.name = "audit_\(test)_\(pass)"
         screen.lifetime = .keepAlways
@@ -342,6 +381,25 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// The accessibility tree as the UI test sees it (`debugDescription`: every element's type, identifier, label and frame), for a
+    /// pass with issues the audit names no element for. `XCUIAccessibilityAuditIssue` offers nothing beyond `element`, `auditType`,
+    /// `compactDescription` and `detailedDescription` (all in the failure line), so the tree is what is left to go on: the candidates
+    /// are texts that show in the full-screen shot but are not elements of their own in the tree (merged into a combined element,
+    /// hidden, or under a container that ignores its children). The close-out script carries `audit_*_tree` to `docs/ui-screenshots/`.
+    @MainActor
+    private func attachAccessibilityTree(of app: XCUIApplication, named attachmentName: String) {
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = attachmentName
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+
+    /// The test's own name for attachment names (`testHome` from `-[AccessibilityAuditTests testHome]`).
+    @MainActor
+    private var evidenceName: String {
+        name.components(separatedBy: " ").last?.trimmingCharacters(in: CharacterSet(charactersIn: "]")) ?? "audit"
+    }
+
     /// 问题 + 元素（类型的 rawValue、标识符、旁白标签、位置与大小）+ 审计的详细说明，一行。
     @MainActor
     private static func describe(_ issue: XCUIAccessibilityAuditIssue) -> String {
@@ -349,7 +407,10 @@ final class AccessibilityAuditTests: XCTestCase {
         if let element = issue.element {
             let frame = element.frame
             line += "｜type=\(element.elementType.rawValue) id=\(element.identifier) label=\"\(element.label)\""
-            line += " frame=(\(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))×\(Int(frame.height)))"
+            // Two decimals, not whole points: whether a "Text clipped" flag follows a sub-point position or size shows only here.
+            let geometry: String = String(format: "%.2f,%.2f %.2f×%.2f",
+                                          Double(frame.minX), Double(frame.minY), Double(frame.width), Double(frame.height))
+            line += " frame=(" + geometry + ")"
         } else {
             line += "｜（没有元素）"
         }

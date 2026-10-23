@@ -21,7 +21,7 @@ import SwiftUI
 /// 画法，R-P6-7）、`-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）、`-DVEndSheetLarge`（见 `forcesLargeEndSheet`）、
 /// `-DVEndSheetSample reading|exercise`（结束弹层画样例会话，见 `endSheetSample`）、`-DVLanding acute`（落点卡片换成负荷提醒，
 /// 见 `sampleLanding`）。
-/// `-DVUITest` 见 `UITestScenario`。
+/// `-DVUITest` 见 `UITestScenario`。`auditLab` routes to a diagnostic screen of its own (`AuditLabScreen`, see the case).
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -55,6 +55,10 @@ enum DebugLaunchScreen: String {
     case privacyPolicy
     /// 方法页滚到预报记分卡（§ 9，下面紧跟 § 10「身体年龄怎么算」；Field Notebook 样稿 `p-meth2`，截图巡览与无障碍审计用）。
     case methodsScorecard
+    /// The audit lab (`AuditLabScreen`, DEBUG only): one caption in ten layouts and fonts at three sub-point positions each, so
+    /// `UITests/AuditLabTests` can learn when the accessibility audit's "Text clipped" check fires for the Field Notebook fonts. Not
+    /// part of the app; no tour stop.
+    case auditLab
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {

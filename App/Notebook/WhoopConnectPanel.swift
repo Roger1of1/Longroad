@@ -125,14 +125,18 @@ struct WhoopCredentialsFields: View {
             Text("onboarding.whoop.credentialsHint")
                 .notebookText(.fine)
                 .fixedSize(horizontal: false, vertical: true)
+            // With an empty prompt the field's title did not reach VoiceOver (the audit found both fields unlabeled), and the
+            // printed name above is hidden from VoiceOver: each field carries the name as its label.
             CredentialField(label: Text("onboarding.whoop.clientID")) {
                 TextField("onboarding.whoop.clientID", text: $model.clientID, prompt: Text(verbatim: ""))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .accessibilityLabel(Text("onboarding.whoop.clientID"))
                     .accessibilityIdentifier(AccessibilityID.Onboarding.credentialClientID)
             }
             CredentialField(label: Text("onboarding.whoop.clientSecret")) {
                 SecureField("onboarding.whoop.clientSecret", text: $model.clientSecret, prompt: Text(verbatim: ""))
+                    .accessibilityLabel(Text("onboarding.whoop.clientSecret"))
                     .accessibilityIdentifier(AccessibilityID.Onboarding.credentialSecret)
             }
             Text("onboarding.whoop.redirect \(WhoopSession.redirectURI)")

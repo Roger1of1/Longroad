@@ -58,12 +58,16 @@ struct OnboardingEntryRow: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The label and its stamp. `LabelStampLayout` instead of an `HStack`: the label is offered the whole line and its own frame
+    /// spans it (a flexible frame), with the stamp still right after the text; an experiment against the audit's "Text clipped"
+    /// check (a hypothesis under test, see the layout). The row is in a full-width column, so nothing moves.
     private var eyebrow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
+        LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
             label
                 .notebookText(.sectionCaption, color: isDone ? .pen : nil)
                 .textCase(lowercasesLabel ? .lowercase : nil)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if let stamp {
                 stamp
                     .notebookText(.stamp)

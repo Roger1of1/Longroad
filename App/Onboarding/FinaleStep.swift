@@ -112,10 +112,14 @@ private struct RoadStopRow: View {
                 .padding(.top, Self.dotCenter - 5.5)
         } content: {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                // The label is offered the whole line (`LabelStampLayout`), not just its own width, and its own frame spans
+                // it (a flexible frame; the stamp still follows the text): the audit flagged "The first few weeks" as possibly
+                // clipped when it sat in an HStack.
+                LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
                     stop.label
                         .notebookText(.sectionCaption, color: isNow ? .pen : nil)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if let stamp = stop.stamp {
                         stamp
                             .notebookText(.stamp)

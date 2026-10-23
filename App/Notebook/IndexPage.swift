@@ -110,17 +110,23 @@ struct RunningHead: View {
         }
     }
 
+    /// The page name sits in a `LabelStampLayout` with no trailing piece: the layout reports up to 8 pt more than the name needs,
+    /// so the name is offered more than its own width (in the plain `HStack` it got exactly its width, padding or not, and the
+    /// audit's pseudo-language pass flagged "Settings" as possibly clipped, Mac close-out of 22 October 2026). The trailing padding
+    /// drops from 12 to 4 so that slack plus padding keep the button the same width as before.
     private var button: some View {
         Button(action: action) {
             HStack(spacing: 0) {
                 MarkImage(.back)
                     .frame(width: iconSize, height: iconSize)
                     .frame(width: NotebookMetrics.minimumHitTarget, height: NotebookMetrics.minimumHitTarget)
-                label
-                    .notebookText(.headerLabel)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 20)
-                    .padding(.trailing, 12)
+                LabelStampLayout(alignment: .center, gap: 0) {
+                    label
+                        .notebookText(.headerLabel)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.leading, 20)
+                .padding(.trailing, 4)
             }
         }
         .buttonStyle(.notebookIcon)
@@ -180,11 +186,16 @@ struct IndexSection<Rows: View>: View {
         .padding(.top, 26)
     }
 
+    /// The section name and its stamp. `LabelStampLayout` instead of an `HStack`: the name is offered the whole line the stamp
+    /// leaves and its own frame spans it (a flexible frame), with the stamp still 9 pt after the text (same look when both fit);
+    /// in the `HStack` the name got exactly its own width and the audit's pseudo-language pass flagged "From Apple Health" as
+    /// possibly clipped (Mac close-out of 22 October 2026).
     private var heading: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
+        LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
             title
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if let stamp {
                 stamp
                     .notebookText(.stamp)

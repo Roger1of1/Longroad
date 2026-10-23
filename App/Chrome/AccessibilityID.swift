@@ -190,4 +190,14 @@ enum AccessibilityID {
         static let forecastScorecard = "methods.forecastScorecard"
         static let screen = "methods.screen"
     }
+
+    /// DEBUG audit lab (`-DVScreen auditLab`, `AuditLabScreen`; read by `UITests/AuditLabTests`): the screen, and one identifier per
+    /// probe text, `lab.<variant>.<n>` with a variant such as `A-hug` and n counting from 1.
+    enum AuditLab {
+        static let screen = "auditLab.screen"
+        /// What every probe identifier starts with (the lab test finds all probes by it; the screen's own identifier does not).
+        static let probePrefix = "lab."
+
+        static func probe(_ variant: String, _ index: Int) -> String { probePrefix + variant + "." + String(index) }
+    }
 }

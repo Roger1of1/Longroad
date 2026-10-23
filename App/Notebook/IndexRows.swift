@@ -38,11 +38,17 @@ private struct TickBoxToggleStyle: ToggleStyle {
             }
         }
         .buttonStyle(NotebookRowButtonStyle())
+        // The represented switch hides its label (`labelsHidden`) and carries the name as its accessibility label instead:
+        // with the label shown, the system switch laid the title out as a static text of its own, never drawn, at the row's
+        // top-left corner, and the audit measured that phantom "Body age" on bare paper (contrast 1.6:1, Mac close-out of
+        // 22 October 2026). VoiceOver still reads "Body age, switch button, on" plus the hint.
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) {
                 title
             }
             .toggleStyle(.switch)
+            .labelsHidden()
+            .accessibilityLabel(title)
             .accessibilityHint(subtitle ?? Text(verbatim: ""))
         }
     }

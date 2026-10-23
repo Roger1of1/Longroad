@@ -13,7 +13,7 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.bodyAgeReveal, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
         for entry in ["slope", "weather", "bodyAge", "road"] {
-            let row = AppLaunch.reveal(AccessibilityID.Scene.entry(entry), in: app)
+            let row = Self.revealEntry(entry, in: app)
             XCTAssertTrue(row.exists && row.isHittable, "首页有这一条：\(entry)")
             Self.tapUpperHalf(of: row)
             let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
@@ -53,6 +53,46 @@ final class HomeTests: XCTestCase {
     /// 点条目的上半（标签与那一句）：遮着的身体年龄那一条，量值行里叠着单独可点的「Tap to show」，点正中可能点到它。
     @MainActor
     private static func tapUpperHalf(of row: XCUIElement) {
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upperQuarter)).tap()
+    }
+
+    /// Where `tapUpperHalf` taps, as a fraction of the row's height from its top.
+    private static let upperQuarter: CGFloat = 0.25
+
+    /// Brings an entry row into view (`AppLaunch.reveal`) and makes sure the tap that follows lands on it. Two things on Home can
+    /// make `reveal`'s answer misleading for that tap (Mac close-out of 22 October 2026: "road", the last row and the only one
+    /// that starts under the footer, was reported hittable, but tapping it opened no detail page):
+    /// - The footer ("Start focus", "How do you feel?") floats over the bottom of the scrolling page, and its paper is hidden
+    ///   from accessibility. A row counts as hittable once its centre is, so a row lying mostly under the footer can pass while
+    ///   its upper quarter, where the test taps, is still covered: the tap then lands on the footer, not the row.
+    /// - The swipe that brings a lower row up flings the page, and the picture above animates without pause, so the test may
+    ///   not wait for the page to come to rest: a tap on a page that is still scrolling only stops the scroll.
+    /// So: wait until the row stops moving, and swipe on while the point to tap is not above the footer.
+    @MainActor
+    private static func revealEntry(_ entry: String, in app: XCUIApplication) -> XCUIElement {
+        let row = AppLaunch.reveal(AccessibilityID.Scene.entry(entry), in: app)
+        let footer = AppLaunch.element(AccessibilityID.Scene.bottomLinks, in: app)
+        for _ in 0..<AppLaunch.maxSwipes {
+            guard row.exists else { break }
+            waitUntilStill(row)
+            let frame: CGRect = row.frame
+            let tapY: CGFloat = frame.minY + frame.height * upperQuarter
+            guard footer.exists, tapY >= footer.frame.minY else { break }
+            app.swipeUp()
+        }
+        return row
+    }
+
+    /// Waits until the element's frame is the same twice in a row a quarter of a second apart (at most about two seconds).
+    @MainActor
+    private static func waitUntilStill(_ element: XCUIElement) {
+        var last: CGRect = element.frame
+        for _ in 0..<8 {
+            AppLaunch.settle(0.25)
+            guard element.exists else { return }
+            let current: CGRect = element.frame
+            if current == last { return }
+            last = current
+        }
     }
 }

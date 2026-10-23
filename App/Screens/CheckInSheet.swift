@@ -76,13 +76,19 @@ struct CheckInSheet: View {
     }
 
     /// 「And your energy?」+ 右边「Optional」，下面五个小方框（样稿 `.sec h3` 与 `.h3n`）。
+    ///
+    /// The question takes the whole line up to "Optional" through its own flexible frame (instead of a Spacer next to it): beside a
+    /// Spacer it was offered only part of the line and exactly its own width, and the audit's pseudo-language pass flagged the
+    /// wrapped question as possibly clipped (Mac close-out of 22 October 2026). Same look: question left, "Optional" right; the
+    /// spacing keeps the two at least 16 pt apart when the line gets crowded (the old 8 pt spacing on both sides of the Spacer's
+    /// zero minimum). Whether the offered width matters to the audit is still a hypothesis under test (see `LabelStampLayout`).
     private var energySection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
                 Text("scene.checkIn.energy.question")
                     .notebookText(.sectionCaption)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text("scene.checkIn.optional")
                     .notebookText(.stamp)
                     .fixedSize()

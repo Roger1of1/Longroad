@@ -171,7 +171,7 @@ private struct SlopeChartSection: View {
     }
 }
 
-/// 坡度四档（样稿 `.tiers`）：四个坡的小图、坡名与档名，今天那一档铅笔圈上（读屏在那一格读「Today」、带选中）。放不下时两行两列。
+/// 坡度四档（样稿 `.tiers`）：四个坡的小图、坡名与档名，今天那一档铅笔圈上（读屏在那一格读「Today」）。放不下时两行两列。
 struct TierScale: View {
     let current: SlopeTier
 
@@ -200,6 +200,11 @@ struct TierScale: View {
 }
 
 /// 四档里的一格。
+///
+/// The current cell's value is "Today"; it carries no selected trait, as onboarding's `TourCell` (the cells cannot be tapped).
+/// It used to: the slope page is the only audited screen where a non-button element had the selected trait, and the audit
+/// reported "Hit area is too small" there without naming an element (Mac close-out of 22 October 2026, light and dark). Whether
+/// that trait was the cause is unverified (the cell is larger than 44 pt both ways); `testHomeDetailWeather` bisects it if not.
 private struct TierCell: View {
     let tier: SlopeTier
     let isCurrent: Bool
@@ -207,23 +212,82 @@ private struct TierCell: View {
     @ScaledMetric(relativeTo: .footnote) private var glyphWidth: CGFloat = 40
 
     var body: some View {
-        VStack(spacing: 2) {
+        TierColumn {
             MarkImage(.tier(tier))
                 .frame(width: glyphWidth, height: glyphWidth * 0.6)
                 .foregroundStyle(isCurrent ? NotebookColor.ink.color : NotebookColor.ink3.color)
             Text(ReadoutText.tierSlopeWord(tier))
                 .notebookText(.sectionCaption, color: isCurrent ? NotebookColor.ink : NotebookColor.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
             Text(ReadoutText.tierWord(tier))
                 .notebookText(.fine)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 6 - TierColumn.slack / 2)
         .padding(.vertical, 6)
         .frame(minWidth: 64)
         .pencilCircled(isCurrent)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityValue(isCurrent ? Text("home.today.label.today") : Text(verbatim: ""))
+    }
+}
+
+/// The column inside a tier cell: the glyph, the slope word and the tier word, centred and 2 pt apart, as the
+/// `VStack(spacing: 2)` it replaces. It is `slack` wider than its widest piece, and the cell's side padding is `slack / 2`
+/// smaller, so the cell keeps its size and the words their places. Each word has a flexible frame and is placed at the column's
+/// whole width, so every word's own frame spans the column, centred on it, instead of hugging the glyphs: the round-4 pattern
+/// ("Unlocked", 82a0ee5, a flexible frame on the text itself), the only "Text clipped" fix with a pass on record. An experiment:
+/// the audit's pseudo-language pass flagged "Uphill Uphill" and "Steep Steep" in the second row as possibly clipped (Mac
+/// close-out of 22 October 2026). Offered width alone did not help there: "Steep Steep" was not the widest word of its column
+/// ("Recover Recover" is), so it was already offered about 14 pt more than it used. Whether the audit measures a text's frame
+/// rather than its glyphs is what `AuditLabTests` (variant B against A) is to tell.
+///
+/// The words' flexible frames would take any width they are offered, so the column measures each piece by its ideal width,
+/// at most the offer less `slack` (a longer word wraps), and never less than the piece can get (the glyph's fixed width); the
+/// heights it reports are measured at the width it reports, which is the width the pieces are placed at.
+private struct TierColumn: Layout {
+    /// Extra width the column keeps beside its widest piece.
+    static let slack: CGFloat = 4
+    /// Space between the pieces.
+    private static let spacing: CGFloat = 2
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width: CGFloat = columnWidth(proposal, subviews: subviews)
+        let offer = ProposedViewSize(width: width, height: nil)
+        var height: CGFloat = 0
+        for subview in subviews {
+            let size: CGSize = subview.sizeThatFits(offer)
+            height += size.height
+        }
+        height += Self.spacing * CGFloat(max(subviews.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    /// The widest piece plus `slack`: each piece counts with its ideal width, at most the offer less `slack`, at least its
+    /// narrowest width.
+    private func columnWidth(_ proposal: ProposedViewSize, subviews: Subviews) -> CGFloat {
+        let limit: CGFloat? = proposal.width.flatMap { width in width.isFinite ? max(width - Self.slack, 0) : nil }
+        var widest: CGFloat = 0
+        for subview in subviews {
+            let ideal: CGFloat = subview.sizeThatFits(.unspecified).width
+            let narrowest: CGFloat = subview.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width
+            let limited: CGFloat = limit.map { value in min(ideal, value) } ?? ideal
+            widest = max(widest, max(limited, narrowest))
+        }
+        return widest + Self.slack
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let offer = ProposedViewSize(width: bounds.width, height: nil)
+        var y: CGFloat = bounds.minY
+        for subview in subviews {
+            let size: CGSize = subview.sizeThatFits(offer)
+            subview.place(at: CGPoint(x: bounds.midX, y: y), anchor: .top, proposal: offer)
+            y += size.height + Self.spacing
+        }
     }
 }

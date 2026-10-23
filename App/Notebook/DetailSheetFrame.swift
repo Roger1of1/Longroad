@@ -93,9 +93,13 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
     private var sheetBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let title {
+                // The flexible frame offers the title the whole column, not just its own width (an experiment against the
+                // audit's "Text clipped" check, Mac close-out of 22 October 2026; the offered width mattering is still a
+                // hypothesis under test, see `LabelStampLayout`); the column is already full width, so nothing moves.
                 title
                     .notebookText(.pageTitle)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, 12)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -167,10 +171,18 @@ private struct DetailSheetHeader: View {
     }
 
     /// 标签与时刻（样稿 `.eb`：小型大写 + Reddit Mono，隔 9，下留 13）。
+    ///
+    /// `LabelStampLayout` instead of an `HStack`: the label is offered the whole line the stamp leaves, its own frame spans it
+    /// (a flexible frame), and the stamp still follows the text 9 pt later (same look whenever both fit). In the `HStack` the
+    /// label got exactly its own width and the audit flagged "Longroad Unlock" on the paywall as possibly clipped (Mac close-out
+    /// of 22 October 2026). When both do not fit (long translations) the stamp goes on its own line under the label instead of
+    /// both being squeezed into narrow columns.
     private var eyebrow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
+        LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
             label
                 .notebookText(.sectionCaption)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if let stamp {
                 stamp
                     .notebookText(.stamp)

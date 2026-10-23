@@ -37,13 +37,19 @@ struct IncludedVerdictList: View {
     }
 
     /// 表头（样稿 `h3.plain`：小型大写的「What's included」左，小注右）。
+    ///
+    /// The title fills the line up to the stamp through its own flexible frame instead of sitting next to a Spacer: next to the
+    /// Spacer it was offered exactly its own width and the audit flagged it as possibly clipped (Mac close-out of 22 October 2026).
+    /// Same look (title left, stamp right); the spacing keeps the two at least 24 pt apart when the line gets crowded (the old
+    /// 8 pt spacing on both sides of the Spacer's 8 pt minimum). Whether the offered width matters to the audit is still a
+    /// hypothesis under test (see `LabelStampLayout`).
     private var head: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 24) {
             Text("paywall.included.title")
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
             if let stamp {
                 stamp
                     .notebookText(.stamp)

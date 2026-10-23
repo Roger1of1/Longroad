@@ -75,6 +75,11 @@ private struct FactRule: View {
 }
 
 /// 事实行的一格：项名、数 + 单位、说明。
+///
+/// The name and the note each get a flexible frame, so they are offered the whole column rather than exactly their own width
+/// (the cell already fills its column, so nothing moves): the audit flagged an unaddressable text of this sheet as possibly
+/// clipped (Mac close-out of 22 October 2026), and the three narrow columns of the reading sample are where texts wrap. An
+/// experiment: whether the offered width matters to the audit is still a hypothesis under test (see `LabelStampLayout`).
 private struct SessionFactCell: View {
     let item: SessionEndFacts.Item
 
@@ -83,12 +88,14 @@ private struct SessionFactCell: View {
             label
                 .notebookText(.factLabel)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             SessionFactValue(number: number, unit: unit)
                 .padding(.top, 5)
             if let note {
                 note
                     .notebookText(.fine)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 6)
             }
         }
@@ -173,12 +180,18 @@ private enum SessionFactNumber {
 }
 
 /// 数 + 单位（样稿 `.facts dd b` Reddit Mono 19、`.facts dd` 的单位 Mono 12 次要墨）。数按 app 的语言格式化。
+///
+/// Laid out by `LabelStampLayout` instead of a fixed-size `HStack`: on one line it looks the same (the unit 3 pt after the
+/// number, on its baseline), but the number is offered the whole column, and where the column is too narrow for both (three
+/// columns at a larger text size) the unit moves under the number instead of the pair running past the column's edge, which the
+/// fixed size allowed. The audit flagged an unaddressable text of this sheet as possibly clipped (Mac close-out of 22 October
+/// 2026); whether this layout answers it is a hypothesis under test (see `LabelStampLayout`).
 private struct SessionFactValue: View {
     let number: SessionFactNumber
     let unit: Text?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 3) {
+        LabelStampLayout(alignment: .firstTextBaseline, gap: 3) {
             numberText
                 .notebookText(.factValue)
             if let unit {
@@ -186,7 +199,6 @@ private struct SessionFactValue: View {
                     .notebookText(.unit)
             }
         }
-        .fixedSize()
     }
 
     @ViewBuilder

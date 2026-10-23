@@ -121,9 +121,12 @@ struct SessionEndSheet: View {
     /// 问一句、五个小人、Skip（样稿 `.ask`、`.rate`、`.end-foot`）。点过之后 Skip 一行换成「Noted: <词>」。
     private var ratingSection: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // The flexible frame offers the question the whole column, not just its own width: the audit's pseudo-language
+            // pass flagged the wrapped question as possibly clipped (Mac close-out of 22 October 2026). Same look.
             Text("focus.endSheet.question")
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 18)
                 .padding(.bottom, 6)
             strip

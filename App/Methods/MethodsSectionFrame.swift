@@ -65,10 +65,17 @@ struct MethodsSectionFrame<Content: View>: View {
     }
 
     /// 眉行（样稿 `.eb`：章名 + 「§ n」，高 24）。
+    ///
+    /// `LabelStampLayout` instead of an `HStack`: the chapter name is offered the whole line the "§ n" leaves and its own frame
+    /// spans it (a flexible frame), with "§ n" still 9 pt after the text (same look when both fit); in the `HStack` the name got
+    /// exactly its own width and the audit's pseudo-language pass flagged "Body age" as possibly clipped (Mac close-out of
+    /// 22 October 2026).
     private var eyebrow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
+        LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
             Text(chapter.labelKey)
                 .notebookText(.sectionCaption)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text("methods.section \(number)")
                 .notebookText(.stamp)
                 .accessibilityLabel(Text("methods.section.spoken \(number)"))

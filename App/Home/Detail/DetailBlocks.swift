@@ -110,6 +110,10 @@ struct DetailFacts: View {
 }
 
 /// 一格事实。读屏把名、数、单位、小字连起来读。
+///
+/// The name gets a flexible frame, so it is offered the whole cell rather than just its own width (in the side-by-side layout
+/// the cell already fills its column, and stacked nothing is drawn beside it, so nothing moves): the audit's pseudo-language
+/// pass flagged both names on the slope page as possibly clipped (Mac close-out of 22 October 2026).
 private struct DetailFactCell: View {
     let fact: DetailFact
 
@@ -118,6 +122,7 @@ private struct DetailFactCell: View {
             fact.label
                 .notebookText(.factLabel)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 if let value = fact.value {
                     value
@@ -168,9 +173,8 @@ struct DetailSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
                     heading
-                    Spacer(minLength: 0)
                     noteText
                 }
                 VStack(alignment: .leading, spacing: 2) {
@@ -183,18 +187,27 @@ struct DetailSection<Content: View>: View {
         .padding(.top, 26)
     }
 
+    /// The name takes the line up to the note through its own flexible frame, in place of the `Spacer` that used to sit
+    /// between them, so in both arrangements it is offered the whole line rather than its own width (the audit's
+    /// pseudo-language pass flagged "Last 28 nights" on the slope page as possibly clipped, Mac close-out of 22 October 2026).
+    /// Same look: name on the left, note on the right edge; the row's 16 pt spacing is the 8 + 8 the `Spacer` had on its two
+    /// sides, so the row is chosen for the same widths as before.
     private var heading: some View {
         title
             .notebookText(.sectionCaption)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
 
+    /// The note on the right. Its layout priority keeps it on one line beside the flexible name (the row is only used when
+    /// both fit on one line), as it was beside the `Spacer`.
     @ViewBuilder
     private var noteText: some View {
         if let note {
             note
                 .notebookText(.stamp)
+                .layoutPriority(1)
         }
     }
 }

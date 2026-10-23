@@ -39,6 +39,12 @@ struct OnboardingContent: View {
         .animation(reduceMotion ? nil : Self.pageTurn, value: pageOrdinal)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Onboarding.screen)
+        // VoiceOver's escape goes back one page. It hangs on this container, after `.accessibilityElement(children: .contain)`,
+        // as on `IndexPage` and `MethodsPage`. On the page's plain VStack it reached every element outside the page body,
+        // hidden decoration included (Mac close-out of 22 October 2026: unlabeled elements, static texts audited as controls).
+        .accessibilityAction(.escape) {
+            goBack()
+        }
         .onChange(of: pageOrdinal) { _, ordinal in
             shownOrdinal = ordinal
             titleFocused = true
