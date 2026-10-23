@@ -70,8 +70,10 @@ extension ForecastInputs {
     /// its reference time but is recorded at the later rating time; a nap that ended after the reference time (for example between a
     /// reading segment's end and a late rating) would otherwise reach the weather class there through the 90-minute clear window. Episodes
     /// ending after `referenceTime` are dropped (an episode in progress then is unknown future sleep, treated as wakefulness); `issuedAt`
-    /// and `availableAt` keep the store-read values, the only known upper bound on availability, so a reader can still tell whether a kept
-    /// nap was known before the reference time. Nothing left, or no daytime sleep → nil, the 3.6.0 inputs and bytes.
+    /// and `availableAt` keep the store-read values, the only known upper bound on availability. On the label path that read comes after
+    /// the reference time (even for check-ins, whose rating time is taken before the read), so these values cannot show that a kept nap
+    /// was known before the reference time (preregistration addendum A3). Nothing left, or no daytime sleep → nil, the 3.6.0 inputs and
+    /// bytes.
     public func daytimeSleepEnded(by referenceTime: Date) -> ForecastInputs {
         guard let observed = daytimeSleep else { return self }
         let kept = observed.ended(by: referenceTime)

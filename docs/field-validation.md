@@ -725,8 +725,12 @@ Objective-C 异常，授权页那一步会直接崩——两条路径都要在 i
 
 Code limits behind these checks: LP1 preregistration addendum A4 (`docs/plans/2026-10-22-lp1-nap-aware-preregistration.md`).
 
-- Apple Watch: after a nap of at least 1 h asleep, starting more than 90 minutes after waking, `lr-inspect` (or the debug page) shows
-  a `<cycle>-nap-<start seconds>` sleep record the same day, and the sky after the nap differs from the day without it: □ yes　□ no nap that long
-- WHOOP: note when a nap first appears in the store (debug page sleep list) and whether it came through the HealthKit sleep observer
-  (WHOOP wrote it to Health) or only with the next morning's cycle: arrived at ____ via □ observer　□ correction poll　□ next morning
+- Apple Watch: after a nap of at least 1 h asleep, starting more than 90 minutes after waking, copy the store the same day and run
+  `lr-inspect` (section 0c): the section 1 「睡眠」 row's nap count (「小睡 N」) is one higher than before the nap. On the debug page, the
+  「最新场景快照 › 天气转换」 row (the whole day from wake) read after the nap is stored differs from the reading taken before the nap:
+  □ yes　□ no nap that long
+- WHOOP: no screen lists individual nap records or the path a record came in by (HealthKit sleep observer or correction poll). Note
+  the debug page 「天气转换」 row before the nap, then when it first changes after the nap (reopen the page after foreground or unlock);
+  confirm with `lr-inspect` that 「小睡 N」 went up by one: changed at ____　□ same day　□ only with the next morning's cycle.
+  (To check the arrival path, a nap row in `CycleModelCheck` or a sleep-ingestion event has to be added first.)
 - After the nap appears, the sky changes at the next foreground or unlock without waiting for a new settlement: □ yes　□ no

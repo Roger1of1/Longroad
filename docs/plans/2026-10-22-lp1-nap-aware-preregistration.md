@@ -106,7 +106,7 @@ Roger's Mac, it will be read as follows, fixed now:
 ## 6. Addenda after registration (23 October 2026, LP1 review)
 
 Written after the implementation and a three-reviewer review, before any replay. Sections 1–5 above are left as registered. None of
-these addenda changes the model, a constant, a candidate, or the metric; A3 makes the section 5 comparison-set rule precise for labels.
+these addenda changes the model, a constant, a candidate, or the metric; A3 records that label inputs cannot define the section 5 comparison set.
 
 - **A1. Availability on the live path (corrects section 3).** The registered rule `availableAt = min(now, max(end, updatedAt))` rested
   on a false premise: for WHOOP records `updatedAt` is the server's `updated_at`, which can precede the app's fetch (late sync,
@@ -124,9 +124,14 @@ these addenda changes the model, a constant, a candidate, or the metric; A3 make
 - **A3. Forecast labels (clarifies section 5 item 2).** A label is recorded at the rating time but describes the weather at its
   reference time (a session's end, a reading segment's end). Its daytime sleep is cut at the reference time by end
   (`ForecastInputs.daytimeSleepEnded(by:)`): a nap that ended after the reference time would otherwise reach the class there through
-  the clear window. `issuedAt` and `availableAt` keep the store-read (rating) time, so a nap in a label counts as "known before the
-  outcome's reference time" only when its `availableAt <= referenceTime`; with availability = read time that is true only for labels
-  whose rating time equals the reference time (check-ins).
+  the clear window. `issuedAt` and `availableAt` keep the store-read time: `SceneService.currentForecastInputs()` reads the clock
+  afresh after the rating's own time was taken (for a check-in also after two store round trips), so `availableAt == issuedAt >
+  referenceTime` for every label, check-ins included. Under the rule "known before the outcome's reference time ⇔ `availableAt <=
+  referenceTime`" no label qualifies, so label inputs cannot define the section 5 item 2 comparison set. That set comes from LP3's
+  persisted issued forecasts (a forecast issued at or before the outcome's reference time, whose naps have `availableAt <= issuedAt`),
+  or from a stored ingest time (`RawObservation.fetchedAt`) once the read path exposes it. Label rows still carry the reference-time
+  cut: their naps are known by the rating read, not provably by the reference time. Stamping the rating time as `issuedAt` instead
+  was rejected: it would date availability before the actual store read, breaking A1's true-upper-bound premise.
 - **A4. Data-path limits found in the code (section 3, "Which records are daytime sleep"; not yet field-checked).**
   - Apple Watch: a nap record exists only for a sleep block with at least 1 h asleep (`SleepSessionBuilder.minimumNap`), and sleep
     within 90 minutes of the main sleep merges into it (`maximumGap`), extending the main sleep and moving the wake. So 15–30-minute
