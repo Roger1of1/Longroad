@@ -201,6 +201,28 @@ private let catalog = WidgetAnimationCatalog(framesPerLoop: 30, blinkFont: "Long
         == .loop(bank: catalog.banks[1], substitutions: [.spirit(requested: .recover, shown: .steady)]))
 }
 
+@Test func spiritTiesNeverDependOnCatalogOrder() {
+    // The bake allows banks that share gait, slope, sky, body and cane and differ only in spirit.
+    // Slope rounding: the bank at the substituted slope with the requested spirit answers.
+    let go6 = bank("walk-u06-clear-go", .walk, 6, .clear, spirit: .go)
+    let steady6 = bank("walk-u06-clear-steady", .walk, 6, .clear, spirit: .steady)
+    let goRequest = parameters(spirit: SceneConstants.Scene.SpiritByTier.go)
+    for banks in [[go6, steady6], [steady6, go6]] {
+        let sixes = makeCatalog(banks)
+        #expect(WidgetAnimationAdapter.select(parameters(), environment: .animatable, catalog: sixes)
+            == .loop(bank: steady6, substitutions: [.slope(requested: 5, shown: 6)]))
+        #expect(WidgetAnimationAdapter.select(goRequest, environment: .animatable, catalog: sixes)
+            == .loop(bank: go6, substitutions: [.slope(requested: 5, shown: 6)]))
+    }
+    // Exact key without the requested spirit: the lowest bank id answers in either order.
+    let go5 = bank("walk-u05-clear-go", .walk, 5, .clear, spirit: .go)
+    let care5 = bank("walk-u05-clear-care", .walk, 5, .clear, spirit: .care)
+    for banks in [[go5, care5], [care5, go5]] {
+        #expect(WidgetAnimationAdapter.select(parameters(), environment: .animatable, catalog: makeCatalog(banks))
+            == .loop(bank: care5, substitutions: [.spirit(requested: .steady, shown: .care)]))
+    }
+}
+
 @Test func spiritOutsideTheFourTiersIsAlwaysReported() {
     // Stand-in for a future neutral or unknown current-energy state (LP4): it matches no baked tier.
     let unknown = Spirit(eyeBrightness: 0.7, headPitchDegrees: 0, footLift: 0.7, cadenceScale: 1)
@@ -228,7 +250,8 @@ private let catalog = WidgetAnimationCatalog(framesPerLoop: 30, blinkFont: "Long
     #expect(decoded.banks.count == 9)
     #expect(decoded.banks.allSatisfy { $0.bodyTier == 2 && !$0.cane && $0.spirit == nil && $0.fonts.count == 30 })
     #expect(decoded.banks.filter(\.legacy).map(\.id) == ["run-f00-clear-legacy"])
-    // Selectable banks have unique keys, so catalog order never decides.
+    // The prototype's selectable banks have unique keys. Banks sharing a key would be ordered by the
+    // requested spirit, then bank id (spiritTiesNeverDependOnCatalogOrder), never by catalog order.
     let selectable = decoded.banks.filter { !$0.legacy }
     #expect(Set(selectable.map(\.key)).count == selectable.count)
     // Level run on a clear day: the contact-checked rig bank answers; the legacy bank is a size reference.

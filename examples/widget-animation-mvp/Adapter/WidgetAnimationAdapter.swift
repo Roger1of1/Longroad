@@ -235,10 +235,11 @@ public enum WidgetAnimationAdapter {
 
     /// Resolution order: environment (including the widget family), sketch state, figure opacity, posture,
     /// then an exact catalog match, then a match that differs only in slope by at most
-    /// `slopeToleranceDegrees`. Gait, sky, body tier and cane are never substituted: a missing combination
-    /// is a still scene, not a different person or sky. Within a loop, three differences are allowed and
-    /// reported: slope rounding, the continuous body rounded to its nearest tier, and a spirit the bank was
-    /// not baked with. Legacy and incomplete banks are never selected.
+    /// `slopeToleranceDegrees` (nearest, then the level side, then uphill). Banks still tied are ordered by
+    /// the requested spirit, then bank id. Gait, sky, body tier and cane are never substituted: a missing
+    /// combination is a still scene, not a different person or sky. Within a loop, three differences are
+    /// allowed and reported: slope rounding, the continuous body rounded to its nearest tier, and a spirit
+    /// the bank was not baked with. Legacy and incomplete banks are never selected.
     public static func select(
         _ parameters: SceneParameters,
         environment: WidgetAnimationEnvironment,
@@ -261,7 +262,7 @@ public enum WidgetAnimationAdapter {
         let selectable = catalog.banks.filter { !$0.legacy && $0.fonts.count == catalog.framesPerLoop }
         let requestedSpirit = spiritTier(for: parameters.spirit)
         let exacts = selectable.filter { $0.key == key }
-        if let exact = exacts.first(where: { $0.spirit != nil && $0.spirit == requestedSpirit }) ?? exacts.first {
+        if let exact = exacts.min(by: { spiritPreferred($0, $1, requested: requestedSpirit) }) {
             return .loop(bank: exact, substitutions: reported(parameters, key: key, bank: exact, spirit: requestedSpirit))
         }
         let candidates = selectable.filter { bank in
@@ -272,12 +273,24 @@ public enum WidgetAnimationAdapter {
         let nearest = candidates.min { lhs, rhs in
             let l = abs(lhs.slopeDegrees - key.slopeDegrees), r = abs(rhs.slopeDegrees - key.slopeDegrees)
             if l != r { return l < r }
-            // Ties go to the level side, then uphill.
+            // Ties go to the level side, then uphill, then the requested spirit and bank id.
             if abs(lhs.slopeDegrees) != abs(rhs.slopeDegrees) { return abs(lhs.slopeDegrees) < abs(rhs.slopeDegrees) }
-            return lhs.slopeDegrees > rhs.slopeDegrees
+            if lhs.slopeDegrees != rhs.slopeDegrees { return lhs.slopeDegrees > rhs.slopeDegrees }
+            return spiritPreferred(lhs, rhs, requested: requestedSpirit)
         }
         guard let bank = nearest else { return .still(reason: .noBank(key)) }
         return .loop(bank: bank, substitutions: reported(parameters, key: key, bank: bank, spirit: requestedSpirit))
+    }
+
+    /// Order among banks the slope rules cannot separate, which the bake allows when they differ only in
+    /// spirit: the bank baked with the requested spirit first, then the lowest bank id, so catalog order
+    /// never decides.
+    private static func spiritPreferred(
+        _ lhs: WidgetAnimationBank, _ rhs: WidgetAnimationBank, requested: WidgetAnimationKey.SpiritTier?
+    ) -> Bool {
+        let l = requested != nil && lhs.spirit == requested, r = requested != nil && rhs.spirit == requested
+        if l != r { return l }
+        return lhs.id < rhs.id
     }
 
     /// Slope rounding never crosses level, and a downhill bank answers only a downhill request: SceneEngine

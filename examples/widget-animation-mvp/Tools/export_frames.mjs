@@ -56,6 +56,10 @@ try {
       const dir = path.join(out, bank.id);
       await fs.mkdir(dir, { recursive: true });
       if (!bank.legacy) {
+        // The catalog copies these axes from the manifest, so a bank the rig cannot draw that way must not be exported.
+        if ((bank.bodyTier ?? 2) !== 2 || bank.cane === true || bank.spirit != null) {
+          throw new Error(`${bank.id}: slope-rig.js has no body, cane or spirit input (it draws the level body, no cane, one fixed pose)`);
+        }
         await page.evaluate(cfg => window.configureScene(cfg), { gait: bank.gait, slopeDegrees: bank.slopeDegrees, sky: bank.sky, frames });
       }
       for (let i = 0; i < frames; i++) {
@@ -65,6 +69,7 @@ try {
         }, [i, !!bank.legacy]);
         await fs.writeFile(path.join(dir, `frame-${String(i).padStart(2, '0')}.png`), Buffer.from(png, 'base64'));
         if (pose) {
+          if (!Number.isFinite(pose.roadMarkX)) throw new Error(`${bank.id} frame ${i}: the page did not report roadMarkX`);
           const ref = rig.pose(bank.gait, bank.slopeDegrees, i / frames);
           for (const side of ['near', 'far']) for (const k of ['ankle', 'knee', 'heel', 'toe']) {
             const a = pose.legs[side][k], b = ref.legs[side][k];
@@ -82,8 +87,9 @@ try {
     }
     console.log(`Page poses vs Node rig: max difference ${worstPoseError.toExponential(2)} units`);
     console.log(`Road marks vs planted heel scroll: max difference ${worstMarkError.toExponential(2)} units`);
-    if (worstPoseError > 1e-9) throw new Error('the page draws different poses than slope-rig.js computes');
-    if (worstMarkError > 1e-9) throw new Error('the road marks do not scroll at the planted heel speed');
+    // Written as !(x <= limit) so that NaN from a missing field fails too.
+    if (!(worstPoseError <= 1e-9)) throw new Error('the page draws different poses than slope-rig.js computes');
+    if (!(worstMarkError <= 1e-9)) throw new Error('the road marks do not scroll at the planted heel speed');
   }
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
 } finally {

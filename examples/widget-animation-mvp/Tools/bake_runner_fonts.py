@@ -80,6 +80,11 @@ def check_names(manifest):
         ids.add(bank['id'])
         if bank.get('legacy'):
             continue
+        # The catalog copies these axes, but the rig draws only the level body, no cane and one fixed pose;
+        # a bank declaring anything else would be served for a person or spirit it does not show.
+        if bank.get('bodyTier', 2) != 2 or bank.get('cane', False) or bank.get('spirit') is not None:
+            problems.append(f"{bank['id']}: slope-rig.js has no body, cane or spirit input; "
+                            'only the level body without cane and spirit can be baked')
         key = (bank['gait'], bank['slopeDegrees'], bank['sky'], bank.get('bodyTier', 2), bool(bank.get('cane', False)),
                bank.get('spirit'))
         if key in keys:
