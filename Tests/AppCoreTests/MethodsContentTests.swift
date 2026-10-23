@@ -87,6 +87,9 @@ struct MethodsContentTests {
         #expect(forecastEnglish.contains("only the last check-in in each part of the day counts")
             && !forecastEnglish.contains("last energy answer in each part of the day"))
         #expect(forecast.contains("攒够 30 条精力回答") && forecastEnglish.contains("Once 30 energy answers have accumulated"))
+        // LP1 (SceneEngine 3.8.0): a recorded nap since waking is a personal input; "only last night's sleep" is no longer true.
+        #expect(forecast.contains("起床后 app 已记下的小睡") && !forecast.contains("只有昨夜的睡眠与运动时段"))
+        #expect(forecastEnglish.contains("any nap the app has recorded since you woke") && !forecastEnglish.contains("only last night's sleep"))
         #expect(try body(.experimentPower).contains("关掉自评"))
         #expect(try body(.experimentPower).contains("兜底自动收尾"))
         // 阶段 4 Task 10：功效按置信序列（Task 9 的功效表）、56 天门槛、连续两周同号才定案、一年回表、用户覆盖优先。

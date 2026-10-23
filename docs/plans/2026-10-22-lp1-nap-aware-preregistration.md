@@ -167,3 +167,13 @@ here changes the model, a constant, a candidate, or the metric.
   nap end from `latestDaytimeSleepEnd`. The record does not hold the no-nap reference for the same issue (it stores the issued 3.8.0
   prediction and compact inputs, not the full `ForecastInputs`), so item 3's comparison needs a reference issued alongside it, as
   LP3's plan requires for shadow candidates, or a recomputation from stored data, which A1 limits.
+- **A8. Methods copy (deviation from constraint 6; integration review, 23 October 2026).** The Methods page's forecast section said
+  "Your personal inputs are only last night's sleep and your exercise times" / 「你个人的输入只有昨夜的睡眠与运动时段」, which is
+  false under 3.8.0: `SceneService` issues the forecast with `issuedAt: now`, and nap records stored by then reach `TwoProcessModel`
+  through `ObservedDaytimeSleep.observed`. Constraint 6 ("no new user-facing strings") kept the lane from touching it. To keep the copy
+  true, the integration branch changes that one sentence (`Sources/AppCore/Settings/MethodsContent.swift`, both languages) to
+  "Your personal inputs are last night's sleep, any nap the app has recorded since you woke, and your exercise times, …" /
+  「你个人的输入是昨夜的睡眠、起床后 app 已记下的小睡与运动时段，……」, pinned in `MethodsContentTests.keyFacts` (Mac), and marks spec
+  §16 item 19 (the honesty note behind that sentence) as proposed with the 10.3 note. This is a deviation for Roger's copy
+  sign-off, together with the spec 10.3 adoption question; if he rejects LP1 or the wording, the sentence goes back or is reworded.
+  No model, constant, candidate or metric changes.

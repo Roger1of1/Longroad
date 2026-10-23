@@ -1062,6 +1062,8 @@
   - 两段之间的清醒 > 36 h，视为缺记录，按 16 h 醒、8 h 睡补齐，余数放在离记录最远的那段醒里。
 - usesSteadyStateStart（起床时刻来自心率或 06:00 回退），或者没有任何睡眠段时，S₀ = 0.09。
 - 当天：S(t) = 1 − (1 − S₀)·e^(−(t − t_wake)/τ_r)。今天起床后的小睡不进今天的 S。
+
+  Since SceneEngine 3.8.0 (research handoff LP1, 22–23 October 2026, on `claude/lanes-integration`; pending Roger's adoption of the spec 10.3 draft note): completed nap records available at issue time propagate S. A nap record (`isNap`) counts when it ends after t_wake and its end and availability (the time the app read it from its store) are at or before the forecast's issue time; naps are clipped at t_wake and overlapping or touching ones merged. During a nap [a_k, b_k], S(t) = S(a_k)·e^(−(t − a_k)/τ_d) (asleep decay); after it, S(t) = 1 − (1 − S(b_k))·e^(−(t − b_k)/τ_r) (awake rise). Up to the start of the first such nap, and on days without one, S is bitwise the 3.7.0 value above (`Sources/SceneEngine/DaytimeSleep.swift`; `TwoProcessModel` `components(at:)`).
 - 参考值：
   - 稳态 16 h 醒 / 8 h 睡：S₀ = 0.0928（取 0.09），S_bed = 0.62。
   - 测试钉住：照常 23:00 就寝、只睡 5 h 或 3 h（提前起床），S₀ 分别约为 0.19、0.31。
@@ -1075,7 +1077,7 @@
 
 **规格与代码不一致**：
 1. 规格 10.3 的模型块写「昨夜只睡 5 h → S₀ = 0.19」，用的是「照常就寝、提前起床」场景；算例段写「5 h（02:00–07:00）：14:30 R ≈ 0.41」，用的是「晚睡、照常起床」场景，那时 S₀ ≈ 0.207。代码两者都复现（测试钉住）。规格没说明这是两个场景，读起来像自相矛盾。
-2. 规格没写「起床后的小睡不进当天的 S」。
+2. 规格没写「起床后的小睡不进当天的 S」。 Superseded by the SceneEngine 3.8.0 note under 精确算法 (LP1, pending Roger's adoption): naps known at issue time now do enter S, and the spec 10.3 draft note states it.
 
 #### C 昼夜节律（内部项）
 
@@ -1113,6 +1115,8 @@
 
 **精确算法**：
 - W(t) = W₀·e^(−(t − t_wake)/τ_W)。W₀ = 0.10（裁定值，原为 0.30），τ_W = 0.5 h。t_wake 是今晨起床时刻（主睡眠的 end 或回退值）。固定，不校准。
+
+  Since SceneEngine 3.8.0 (research handoff LP1, 22–23 October 2026, on `claude/lanes-integration`; pending Roger's adoption of the spec 10.3 draft note): after a completed nap available at issue time (the same records as the S note above), W restarts: W(t) = max(W₀·e^(−(t − t_wake)/τ_W), W₀·e^(−(t − b_last)/τ_W)), b_last = end of the latest such nap; no new inertia starts during a nap. Reusing the main-wake W₀ and τ_W for naps is a declared, uncalibrated assumption (nap length and stage do not change it), so a nap can make the next 30–60 minutes heavier. Without such a nap, W and the effects listed below are bitwise 3.7.0 (`Sources/SceneEngine/DaytimeSleep.swift` `adjusted`).
 - 起床时 +0.10，30 分钟后 +0.037，1 小时后 +0.014。
 - 效果（晚睡型、07:00 起床）：
   - 睡 8 h：起床时 R ≈ 0.29，晴。

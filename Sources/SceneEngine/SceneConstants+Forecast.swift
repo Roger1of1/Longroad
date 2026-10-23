@@ -118,10 +118,13 @@ extension SceneConstants {
 
         // MARK: 校准（规格 10.3「校准」；常量阶段 3 落地，校准例程阶段 4 Task 11 `ForecastCalibrator`；阶段 7 Task 26 扩到四维）
 
-        /// 标签 = 10.5 的会话自评 ∪ 感觉打卡的精力（阶段 7 Task 26，R-P7-32、R-P7-F5）。≥ 30 条后在四个网格上取与标签 Spearman 相关最高的组合，
-        /// 每 4 周重跑，每次每个参数最多移动网格一步。
+        /// Labels: since SceneEngine 3.7.0 (LP2) only check-in `.energy` labels (`ForecastCalibrator.trainsEnergyForecast`); R-P7-32's
+        /// set (10.5 session ratings ∪ check-in energy, R-P7-F5) applied up to 3.6.0. With ≥ 30 such labels, the combination on the four
+        /// grids with the highest Spearman correlation to the labels is chosen; rerun every 4 weeks, each parameter moving at most one
+        /// grid step per run.
         public enum Calibration {
-            /// 少于 30 条标签时用初值（R-P7-32；阶段 4 是 40 条会话自评——打卡并入后攒得更快，用户需求「攒到约 20–30 次再开放」）。
+            /// Below 30 energy labels the initial values are used (R-P7-32; stage 4 needed 40 session ratings; since 3.7.0 only check-in
+            /// energy answers count; user request: open up after about 20–30 answers).
             public static let minimumLabels: Int = 30
             /// θ ∈ [0.25, 0.45]，步 0.02。
             public static let thetaGrid: (range: ClosedRange<Double>, step: Double) = (0.25...0.45, 0.02)
