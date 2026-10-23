@@ -107,8 +107,9 @@ xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
 - Tests must run with `--no-parallel` (suites that create a SwiftData container are only stable serially).
 - Large-scale tests (Monte Carlo, multi-seed convergence, long series) run a reduced version by default; the full version runs with `DV_SLOW_TESTS=1`.
 - Source guards check the String Catalog (both languages, no dead keys, sentence-case English), Dynamic Type rules, the determinism of the computation packages,
-  the bundled fonts and the generated icon catalog, and that there are no third-party dependencies (the only third-party material is
-  four SIL Open Font License fonts, shipped with their license texts).
+  the bundled fonts and the generated icon catalog, and that there are no third-party dependencies (the only third-party material in
+  the app and widget is four SIL Open Font License fonts, shipped with their license texts; the standalone example in
+  `examples/widget-animation-mvp/`, which is never linked into the app, adapts MIT-licensed code with its notices in `Licenses/`).
 - UI tests launch the app in a debug-only harness (temporary store, stubbed data sources, scripted purchases), find elements by accessibility
   identifier, take a screenshot tour in English and Simplified Chinese, and run Xcode's accessibility audit.
 - `tools/mac-close-out.sh` runs everything on a Mac in one go and commits the results; `tools/linux-check/` compiles and tests the pure
@@ -153,7 +154,11 @@ project.yml     Xcode project definition (XcodeGen)
 
 ## Documentation
 
-Internal documentation is written in Chinese; this README and the user interface are in English.
+- [Animation implementation handoff for Claude](docs/handoffs/widget-animation.md): timer/font playback, reproducible source, and the required slope, background, body and posture variations.
+- [Standalone widget animation MVP](examples/widget-animation-mvp/): the independent app/extension example, artwork exporter, fonts and measured playback evidence.
+
+Most historical internal documentation is in Chinese. The animation handoff,
+standalone example, this README and the user interface are in English.
 
 | Document | Contents |
 |---|---|

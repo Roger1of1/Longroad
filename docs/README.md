@@ -23,6 +23,13 @@
 | [research/2026-10-07-ui-art-pipeline.md](research/2026-10-07-ui-art-pipeline.md) | 手绘画风怎么做：同类作品、技术栈、试稿评分表、版权 |
 | [ui-artist/](ui-artist/) | 给画师的说明页 |
 
+## Animation implementation handoff
+
+| Document | Contents |
+| --- | --- |
+| [handoffs/widget-animation.md](handoffs/widget-animation.md) | English handoff for Claude: timer/font animation, source modification points, required visual variations, integration boundary and measured limitations |
+| [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | Standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
+
 ## plans/：阶段计划（都已做完）
 
 每份计划含任务、全局约束与裁定表；代码注释里的 `R-P<阶段>-…` 编号在这里查。
@@ -43,6 +50,10 @@
 | [2026-10-09-ui-notebook-handoff.md](plans/2026-10-09-ui-notebook-handoff.md) | UI：Field Notebook 实施交接（设计会话写） |
 | [2026-10-10-ui-notebook-implementation.md](plans/2026-10-10-ui-notebook-implementation.md) | UI：Field Notebook 实施计划（第 0–6 步做完，第 7 步待 Mac 验证） |
 | [2026-10-22-public-release-apple-watch-only.md](plans/2026-10-22-public-release-apple-watch-only.md) | Public release scope: Apple-Watch-only public build, WHOOP hidden through a compile-time variant; TestFlight internal + manual release flow (owner decision, 22 October 2026) |
+| [2026-10-22-lp1-nap-aware-preregistration.md](plans/2026-10-22-lp1-nap-aware-preregistration.md) | LP1 preregistration: nap-aware sleep pressure and post-nap inertia (SceneEngine 3.8.0; written as 3.7.0 before LP2 took that number); objective, constraints, declared assumptions, macOS replay reading rule, and the 23 October review addenda |
+| [2026-10-22-lp3-issued-forecast-evaluation.md](plans/2026-10-22-lp3-issued-forecast-evaluation.md) | LP3 pilot preregistration: the issued-forecast record (+60 min band per 30-minute slot), outcome responses (explicit energy answers), matching rule, baselines and metrics; amendments up to the 23 October integration |
+| [2026-10-22-lp4-scene-axes-design.md](plans/2026-10-22-lp4-scene-axes-design.md) | LP4 design (proposal, not adopted): separate slope and spirit inputs, current energy as the spirit source, additive contracts, migration steps A–C, decisions LP4-D1–D16 |
+| [2026-10-22-lp6-calibration-trial-protocol.md](plans/2026-10-22-lp6-calibration-trial-protocol.md) | LP6 protocol (proposal, not adopted): a bounded shadow trial of one personal threshold offset against the four-parameter calibration, decisions LP6-Q1–Q12 |
 
 ## release/：上架
 
@@ -62,6 +73,8 @@
 | [2026-10-14-state-energy-algorithm-combinations.md](research/2026-10-14-state-energy-algorithm-combinations.md) | State/energy algorithm candidates, industry references, prototype findings, and prospective comparison protocol |
 | [2026-10-14-scientific-algorithm-foundations.md](research/2026-10-14-scientific-algorithm-foundations.md) | Mathematical foundations, source mapping, assumptions, and production/candidate distinctions |
 | [2026-10-14-state-energy-research-handoff.md](plans/2026-10-14-state-energy-research-handoff.md) | Claude resumption entry point, owner requirements, completed research, and next engineering work |
+| [2026-10-22-widget-animation-feasibility.md](research/2026-10-22-widget-animation-feasibility.md) | Timer-font widget animation: how it works, font and memory numbers, energy and App Review risk, fit with D-UI decisions, sloped-rig prototype, adapter design, options and decisions for Roger |
+| [2026-10-22-lp5-quality-freshness-audit.md](research/2026-10-22-lp5-quality-freshness-audit.md) | LP5 end-to-end quality and freshness audit: scenario x stage evidence table, gaps G1-G10 with minimal proposed fixes (G7 fixed in the series and the slope chart; the rest not implemented) |
 | [2026-09-24-us-pricing-research.md](research/2026-09-24-us-pricing-research.md) | 美国市场与同类 app 定价 |
 | [2026-09-25-algorithm-audit.md](research/2026-09-25-algorithm-audit.md) | 算法审计（对照 2015–2026 文献） |
 | [2026-09-25-user-needs.md](research/2026-09-25-user-needs.md) | 用户需求（美区评价、WHOOP 论坛、HCI 研究） |

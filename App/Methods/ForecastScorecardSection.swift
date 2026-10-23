@@ -183,9 +183,9 @@ private struct ForecastScorecardPreview: View {
             VStack(alignment: .leading, spacing: 34) {
                 ForecastScorecardSection(
                     scorecard: scorecard,
-                    lines: ["Over your last 48 ratings, the weather matched how you felt 73% of the time.", "So far the forecast does better."]
+                    lines: ["Over your last 48 energy answers, the weather matched your energy 73% of the time.", "So far the forecast does better."]
                 )
-                ForecastScorecardSection(scorecard: nil, lines: ["The forecast gets a score once there are 21 ratings."])
+                ForecastScorecardSection(scorecard: nil, lines: ["The forecast gets a score once there are 21 energy answers."])
             }
             .padding(.leading, NotebookMetrics.textLeading)
             .padding(.trailing, 20)

@@ -1,0 +1,92 @@
+{
+  "run-f00-clear-legacy": {
+    "frames": 30,
+    "pixels": [
+      420,
+      420
+    ],
+    "decodedBytesPerFrame": 705600,
+    "decodedBytesPerLoop": 21168000,
+    "fontBytes": 545648
+  },
+  "walk-f00-clear": {
+    "frames": 30,
+    "pixels": [
+      420,
+      420
+    ],
+    "decodedBytesPerFrame": 705600,
+    "decodedBytesPerLoop": 21168000,
+    "fontBytes": 554144
+  },
+  "walk-u05-clear": {
+    "frames": 30,
+    "pixels": [
+      420,
+      420
+    ],
+    "decodedBytesPerFrame": 705600,
+    "decodedBytesPerLoop": 21168000,
+    "fontBytes": 570268
+  },
+  "walk-u11-cloudy": {
+    "frames": 30,
+    "pixels": [
+      420,
+      420
+    ],
+    "decodedBytesPerFrame": 705600,
+    "decodedBytesPerLoop": 21168000,
+    "fontBytes": 612504
+  },
+  "walk-u18-rain": {
+    "frames": 30,
+    "pixels": [
+      420,
+      420
+    ],
+    "decodedBytesPerFrame": 705600,
+    "decodedBytesPerLoop": 21168000,
+    "fontBytes": 684068
+  },
+  "walk-d08-clear": {
+    "frames": 30,
+    "pixels": [
+      420,
+      420
+    ],
+    "decodedBytesPerFrame": 705600,
+    "decodedBytesPerLoop": 21168000,
+    "fontBytes": 576684
+  },
+  "run-f00-clear": {
+    "frames": 30,
+    "pixels": [
+      420,
+      420
+    ],
+    "decodedBytesPerFrame": 705600,
+    "decodedBytesPerLoop": 21168000,
+    "fontBytes": 554024
+  },
+  "run-u11-clear": {
+    "frames": 30,
+    "pixels": [
+      420,
+      420
+    ],
+    "decodedBytesPerFrame": 705600,
+    "decodedBytesPerLoop": 21168000,
+    "fontBytes": 583472
+  },
+  "run-d08-cloudy": {
+    "frames": 30,
+    "pixels": [
+      420,
+      420
+    ],
+    "decodedBytesPerFrame": 705600,
+    "decodedBytesPerLoop": 21168000,
+    "fontBytes": 607256
+  }
+}

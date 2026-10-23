@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Longroad Run</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Longroad2DRun0-Regular.ttf</string>
+		<string>Longroad2DRun1-Regular.ttf</string>
+		<string>Longroad2DRun2-Regular.ttf</string>
+		<string>Longroad2DRun3-Regular.ttf</string>
+		<string>Longroad2DRun4-Regular.ttf</string>
+		<string>Longroad2DRun5-Regular.ttf</string>
+		<string>Longroad2DRun6-Regular.ttf</string>
+		<string>Longroad2DRun7-Regular.ttf</string>
+		<string>Longroad2DRun8-Regular.ttf</string>
+		<string>Longroad2DRun9-Regular.ttf</string>
+		<string>Longroad2DRun10-Regular.ttf</string>
+		<string>Longroad2DRun11-Regular.ttf</string>
+		<string>Longroad2DRun12-Regular.ttf</string>
+		<string>Longroad2DRun13-Regular.ttf</string>
+		<string>Longroad2DRun14-Regular.ttf</string>
+		<string>Longroad2DRun15-Regular.ttf</string>
+		<string>Longroad2DRun16-Regular.ttf</string>
+		<string>Longroad2DRun17-Regular.ttf</string>
+		<string>Longroad2DRun18-Regular.ttf</string>
+		<string>Longroad2DRun19-Regular.ttf</string>
+		<string>Longroad2DRun20-Regular.ttf</string>
+		<string>Longroad2DRun21-Regular.ttf</string>
+		<string>Longroad2DRun22-Regular.ttf</string>
+		<string>Longroad2DRun23-Regular.ttf</string>
+		<string>Longroad2DRun24-Regular.ttf</string>
+		<string>Longroad2DRun25-Regular.ttf</string>
+		<string>Longroad2DRun26-Regular.ttf</string>
+		<string>Longroad2DRun27-Regular.ttf</string>
+		<string>Longroad2DRun28-Regular.ttf</string>
+		<string>Longroad2DRun29-Regular.ttf</string>
+		<string>LongroadBlink-Regular.ttf</string>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UIRequiresFullScreen</key>
+	<true/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

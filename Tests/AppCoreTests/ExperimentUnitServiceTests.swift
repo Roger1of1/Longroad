@@ -410,6 +410,7 @@ struct ExperimentUnitServiceTests {
         let label = try CanonicalJSON.decode(ForecastLabel.self, from: events[0].detail)
         #expect(label.referenceTime == harness.at(50))
         #expect(label.rating == 2)
+        #expect(label.outcome == .sessionRating, "LP2: a reading-stretch rating is a session rating, not energy")
         #expect(label.inputs == (await harness.scene.service.currentForecastInputs()))
         #expect(events[0].recordedAt == harness.at(52))
 

@@ -74,10 +74,22 @@ struct MethodsContentTests {
         #expect(try body(.forecastModel).contains("不是测量"))
         // 阶段 7 Task 26：运动分两类、慢性睡眠欠账、打卡并入、30 条启用、记分卡照直说。
         let forecast = try body(.forecastModel)
-        for fact in ["60 分钟以上", "4–5 区累计 10 分钟以上", "醒着超过 16 小时", "大约一周淡去", "一键打卡", "攒够 30 条", "攒够 20 条评分", "照直说"] {
+        for fact in ["60 分钟以上", "4–5 区累计 10 分钟以上", "醒着超过 16 小时", "大约一周淡去", "一键打卡", "攒够 30 条", "攒够 20 条精力回答", "照直说"] {
             #expect(forecast.contains(fact), "精神预报段缺「\(fact)」")
         }
         #expect(!forecast.contains("40 条"), "阶段 4 的 40 条已改为 30 条")
+        // LP2: only the energy answer calibrates; session ratings and the feel answer do not (no "energy, else feel" fallback).
+        #expect(forecast.contains("只用一键打卡里「精力」那一问的回答") && !forecast.contains("没填精力就用感觉"))
+        let forecastEnglish = try #require(MethodsContent.sections.first { $0.topic == .forecastModel }).paragraphs(.en).joined(separator: " ")
+        #expect(forecastEnglish.contains("Only your answers to the energy question") && !forecastEnglish.contains("or, without it, the feeling"))
+        // R-P7-F5: the same-slot rule is per check-in, so a later check-in without energy leaves the slot without an energy answer.
+        #expect(forecast.contains("同一时段只算最后一次打卡") && !forecast.contains("只算最后一次的精力"))
+        #expect(forecastEnglish.contains("only the last check-in in each part of the day counts")
+            && !forecastEnglish.contains("last energy answer in each part of the day"))
+        #expect(forecast.contains("攒够 30 条精力回答") && forecastEnglish.contains("Once 30 energy answers have accumulated"))
+        // LP1 (SceneEngine 3.8.0): a recorded nap since waking is a personal input; "only last night's sleep" is no longer true.
+        #expect(forecast.contains("起床后 app 已记下的小睡") && !forecast.contains("只有昨夜的睡眠与运动时段"))
+        #expect(forecastEnglish.contains("any nap the app has recorded since you woke") && !forecastEnglish.contains("only last night's sleep"))
         #expect(try body(.experimentPower).contains("关掉自评"))
         #expect(try body(.experimentPower).contains("兜底自动收尾"))
         // 阶段 4 Task 10：功效按置信序列（Task 9 的功效表）、56 天门槛、连续两周同号才定案、一年回表、用户覆盖优先。

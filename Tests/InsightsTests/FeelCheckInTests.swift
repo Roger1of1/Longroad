@@ -145,12 +145,6 @@ struct FeelCheckInTests {
         #expect(stats.agreeInterval95 == FeelAgreementStats.wilson(successes: 15, trials: 20))
     }
 
-    @Test("预报标签：有精力取精力，没有精力取感觉")
-    func forecastLabelValue() {
-        #expect(FeelCheckInRules.forecastLabelValue(Self.checkIn(hour: 8, feel: 2, energy: 4)) == 4)
-        #expect(FeelCheckInRules.forecastLabelValue(Self.checkIn(hour: 8, feel: 2)) == 2)
-    }
-
     @Test("取值：感觉与精力都要在 1…5，超出被拒")
     func validation() {
         #expect(FeelCheckInRules.isValid(feel: 1, energy: nil) && FeelCheckInRules.isValid(feel: 5, energy: 5))

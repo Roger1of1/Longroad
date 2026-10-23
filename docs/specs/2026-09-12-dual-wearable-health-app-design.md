@@ -780,6 +780,19 @@ C：C(t) = A₂₄ · cos(2π (t − φ₂₄) / 24 h) + A₁₂ · cos(2π (t �
    多段行程把上一段没走完的落后量带进下一段、天数取较大者（同 TRAVEL 倒计时）；不到 2 小时的变化（夏令时）照旧立刻换。
 
 W：睡眠惯性  W(t) = W₀ · exp(−(t − t_wake) / τ_W)                   W₀ = 0.10（裁定，原 0.30），τ_W = 0.5 h
+   Implementation note (22–23 October 2026, SceneEngine 3.8.0, LP1, `DaytimeSleep`; numbered 3.7.0 on the lane branch and
+   renumbered when integrated after LP2, which took 3.7.0):
+   PROPOSED, PENDING ROGER'S ADOPTION, not an owner ruling; adopt or remove before any merge. Preregistration:
+   docs/plans/2026-10-22-lp1-nap-aware-preregistration.md (with its section 6 addenda).
+   Completed nap records (`isNap`) count when they end after t_wake and both their end and their availability (the time the app read
+   them from its store) are at or before the forecast's issue time; later imports never change an earlier issued forecast. They are
+   clipped at t_wake and overlapping or touching ones are merged. S follows the same laws through them: during a nap [a_k, b_k],
+   S(t) = S(a_k)·exp(−(t − a_k)/τ_d); after b_k, S(t) = 1 − (1 − S(b_k))·exp(−(t − b_k)/τ_r).
+   W(t) = max(W₀·exp(−(t − t_wake)/τ_W), W₀·exp(−(t − b_last)/τ_W)), b_last = end of the latest completed nap; no new inertia starts
+   during a nap. Reusing the main-wake W₀ and τ_W for naps is a declared, uncalibrated assumption (length and stage do not change it),
+   so a nap can make the next 30–60 minutes heavier. C, E and D are unchanged. With no qualifying nap, R and the weather timeline are
+   bitwise the 3.7.0 ones (the same forecast as 3.6.0); with one, R is unchanged up to its start and the timeline up to its
+   start − 90 min (the clear window looks ahead). Forecast labels cut daytime sleep at their reference time.
 
 E：运动后回落  E(t) = E₀ · exp(−(t − t_end) / τ_E)，t ≥ t_end      τ_E = 90 min（裁定，原 60 min）
    t_end = 最近一次运动状态（10.4）的结束时刻；无运动则 E = 0。
@@ -814,7 +827,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | A₁₂ | 0.08 | Monk 2005 午后低谷综述：约为 24 h 分量的三分之一 | 低 | 待校准 |
 | φ₂₄ | 习惯起床 − 2 h | Duffy & Wright 2005；Kräuchi 2002（体温最低点与起床的间距） | 中 | 固定 |
 | φ₁₂ | φ₂₄ + 9.5 h | Monk 2005 | 低 | 待校准 |
-| W₀ / τ_W | 0.10（裁定，原 0.30）/ 0.5 h | Jewett 1999（睡眠惯性 30 分钟内消退）；Åkerstedt & Folkard 1997。幅度是产品裁定：0.30 会让每天起床先雨 30 分钟；0.10 使睡满 7 h 的典型日起床时最多多云 | 低 | 固定 |
+| W₀ / τ_W | 0.10（裁定，原 0.30）/ 0.5 h | Jewett 1999（睡眠惯性 30 分钟内消退）；Åkerstedt & Folkard 1997。幅度是产品裁定：0.30 会让每天起床先雨 30 分钟；0.10 使睡满 7 h 的典型日起床时最多多云。Proposed in 3.8.0 (LP1, pending adoption, 10.3 note): also reused for post-nap inertia, an uncalibrated assumption | 低 | 固定 |
 | E₀ / τ_E | 长或高强度 +0.20（固定）、一般锻炼 0（待校准，网格 [−0.2, 0.4] 步 0.05）/ 90 min（裁定，原 60 min）（阶段 7 T26 起分两类，R-P7-32） | 长或高强度运动后 1–2 小时心率与自主神经未回落（Stanley 2013）；一次中等运动提升精力（Loy 2013）。60 min 只能保证约 50 分钟不给晴，90 min 撑到 ≥ 75 分钟（长或高强度） | 低 | 一般锻炼待校准；长或高强度固定 |
 | κ（慢性睡眠债） | 0.006；临界清醒 16 h、时间常数 7 天、窗 14 天（阶段 7 T26，R-P7-32、F1、F2） | Van Dongen 2003（慢性限睡的累积缺口）；McCauley 2009 | 低 | 待校准，网格 {0, 0.003, 0.006, 0.012} |
 | θ / 滞回 | 0.33 / 0.02 | 由算例反推：典型 8 h 日晴→多云→雨（午后只到多云），欠觉日午后入雨 | 低 | 待校准 |
@@ -823,6 +836,8 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 **校准**：标签 = 10.5 的会话自评（1–5）∪ 感觉打卡的精力（2026-09-26 起，阶段 7 T26，R-P7-32；同一当地日同一时段只留记录最晚的一条，R-P7-F5）。≥ 30 条标签后（阶段 4 是 ≥ 40 条会话自评；打卡并入后攒得更快），在 θ ∈ [0.25, 0.45]、A₁₂ ∈ [0.04, 0.16]、一般锻炼的 E₀ ∈ [−0.2, 0.4]、κ ∈ {0, 0.003, 0.006, 0.012} 四维网格上取与标签 Spearman 相关最高的组合，每 4 周重跑一次，参数每次最多移动网格一步（≤ 3⁴ = 81 个候选）；< 30 条时用初值。τ、φ₂₄、W 与长或高强度的 E₀ 不参与校准。3.4.0 之前存的个人参数里一切运动共用的 E₀ 不读（在旧模型下拟合），只有运动项回到初值（R-P7-F4）。
 
 相关的对象是**参考时刻的天气档**（晴 0 / 多云 1 / 雨 2），目标是 ρ(自评, −天气档)——雨越多自评越低时最大；不是连续的 R：R 与 θ 无关，拿 R 算相关时 θ 识别不出来。天气档按候选参数从起床跑时刻表、取参考时刻生效的那一档（滞回照算）；Spearman 的并列取中位秩（阶段 4 Task 11，2026-09-24）。细则：标签 = 本人结束的读书会话的自评（参考时刻 = 会话结束；以后的分段自评参考时刻 = 该读段结束），带当时场景用的预报输入，没有预报输入（无主睡眠且无心率）不记；运动会话与 3 小时兜底收尾的自评不作标签。只用最近 26 周的标签。「一步」= 每个参数各取当前 ±1 格与当前的组合（三维时 ≤ 27 个、四维时 ≤ 81 个候选），比当前严格更高才移动，并列保持当前。校准结果是个人参数（存 App Group），上表的初值不变；标签不够时与初值逐位相同。
+
+**Label outcomes (22 October 2026, research handoff LP2, SceneEngine 3.7.0; supersedes the label sources above where they differ):** every stored label declares which question it answers — `energy` (the check-in's energy question), `feeling` (the check-in's feel question), `sessionRating` (focus-session and reading-stretch self-ratings, the personal-experiment outcome), `legacyUnknown` (a pre-3.7.0 payload whose meaning could not be recovered), or `unrecognized` (an outcome value written by a newer build; never recovered or treated as energy). Calibration and the scorecard use only `energy` labels; there is no "energy, else feel" fallback, and session ratings are kept but not used as future energy. A check-in writes an energy label when energy was answered plus a feeling label; the same-slot overwrite stays per check-in (R-P7-F5, R-P7-40): the slot's latest check-in supplies its labels, so a later check-in that skipped energy leaves the slot without an energy label. This changes R-P7-32's label set (session ratings no longer calibrate or score the forecast) and is pending Roger's approval at merge. Personal parameters calibrated before 3.7.0 (from session ratings and the energy-else-feel fallback) are kept, as θ/A₁₂ were under R-P7-F4; later steps start from them and use energy answers only. This affects only installs that ran 3.6.0 calibration (prelaunch test devices and backups restored from them), at most a few grid steps; keeping them rather than resetting to the initial values is an open owner decision. Scorecards written before 3.7.0 stay in the store but are not shown and do not block an energy-only card at the same cutoff; lr-inspect lists them with their SceneEngine version and reads its latest card by the same rule. Labels stored before 3.7.0 are recovered where certain (session events → session rating; check-in events → energy or feeling by matching the retained check-in at the same instant) and otherwise stay `legacyUnknown`, never energy.
 
 **记分卡**（阶段 7 T26，R-P7-32、R-P7-F6；用户需求「显示过去预报的命中率」）：近 26 周每条标签参考时刻的天气档对标签三分档（1–2 低 ↔ 雨、3 中 ↔ 多云、4–5 高 ↔ 晴）的命中率，与两个基线（恒报多云、照抄前一条标签的档）在同一批标签上并列，都带 Wilson 95% 区间。**样本外**：每条标签按它参考时刻当时生效的个人参数重算天气档，第一次校准之前用初值。< 20 条可评分的标签不出记分卡，只说「攒够 N 条后给预报打分」。只在详情层。
 
@@ -923,7 +938,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 
 **分段自评（2026-10-07，阶段 6 裁定 R-P6-11）**：除了结束时那一次，每个走动段都能评刚读完的那一段，三处入口、首击为准：app 内首页会话记录里走动段的五个评分小人（一次点击即收起）、走动提醒通知的五个动作（类别 `notification.walk`）、Live Activity 走动段的五个评分小人（`RateSegmentIntent`）。读段号只经 `SegmentRatingTarget` 解析（通知 id 原样往返、Live Activity 按读段终点 ±1 s），解析不出就丢弃；自评开关关掉时三处都不出。消除的是「只评最后一段」的选择偏倚入口，偏倚是否消失看实机第 19、20 项之后的数据。
 
-**自评**：结束时一到五的自评，**一次点击**，默认开、可在设置关。五个评分小人——同一个人物从拖着腿到精神抖擞（Dragging / A bit tired / Okay / Good / Full of energy），结束自评、分段自评、打卡、Live Activity 四处同一套（`RatingFigureStrip`，D-UI-10 第 3 条，A3；先用样稿脚本生成的小人，画师人设出来后只换资产）——点一个；Live Activity 的收尾状态（保留 15 分钟）与 app 内的结束弹层都能点。它是第 9 节实验唯一可靠的结果指标，也是 10.3 的唯一校准标签。
+**自评**：结束时一到五的自评，**一次点击**，默认开、可在设置关。五个评分小人——同一个人物从拖着腿到精神抖擞（Dragging / A bit tired / Okay / Good / Full of energy），结束自评、分段自评、打卡、Live Activity 四处同一套（`RatingFigureStrip`，D-UI-10 第 3 条，A3；先用样稿脚本生成的小人，画师人设出来后只换资产）——点一个；Live Activity 的收尾状态（保留 15 分钟）与 app 内的结束弹层都能点。它是第 9 节实验唯一可靠的结果指标，也是 10.3 的唯一校准标签。 (Superseded 22 October 2026, research handoff LP2, SceneEngine 3.7.0: session and reading-stretch self-ratings remain the section 9 experiment outcome and are stored as `sessionRating` forecast labels, but they no longer calibrate or score the 10.3 forecast; only check-in `energy` answers do — see the label-outcomes note in 10.3.)
 
 **记录**：`FocusSession`（kind、start、end、endReason ∈ {user, auto, timeout}、slopeTier、rhythm、segments[]、cost 四量、selfRating?、experimentArm?、hrCoverage）。会话不进微生命、不进年龄（它们是行为的确定函数，第 9.2 节）。
 
@@ -1303,7 +1318,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 | 精神预报 S | τ_r 18.2 h、τ_d 4.2 h、稳态 S₀ 0.09、7 周期递推 | Achermann 1993 | 人群高、个人低 |
 | 精神预报 C | A₂₄ 0.18、A₁₂ 0.08、φ₂₄ = 习惯起床 −2 h、φ₁₂ = φ₂₄ + 9.5 h | Åkerstedt & Folkard 1997；Monk 2005；Duffy & Wright 2005 | 低 |
 | 精神预报 W / E / D | W₀ 0.10（裁定）、τ_W 0.5 h；E₀ 长或高强度 +0.20（固定）、一般锻炼 0（校准 [−0.2, 0.4]），τ_E 90 min（裁定）；κ 0.006、临界清醒 16 h、漏积 7 天、窗 14 天（阶段 7 T26） | Jewett 1999；Stanley 2013；Loy 2013；Van Dongen 2003；幅度与 τ_E 为阶段 3 Task 6 裁定；R-P7-32、F1、F2 | 低 |
-| 天气阈值 | θ 0.33，滞回 0.02，晴最短窗 90 min，预报窗 3 h；≥ 30 条标签（会话自评 ∪ 感觉打卡）后每 4 周网格校准 θ / A₁₂ / 一般锻炼 E₀ / κ；记分卡 ≥ 20 条、近 26 周、两个基线 | 算例反推；R-P7-32、F5、F6 | 低 |
+| 天气阈值 | θ 0.33，滞回 0.02，晴最短窗 90 min，预报窗 3 h；≥ 30 条标签（会话自评 ∪ 感觉打卡；since 3.7.0, LP2: ≥ 30 check-in energy labels）后每 4 周网格校准 θ / A₁₂ / 一般锻炼 E₀ / κ；记分卡 ≥ 20 条、近 26 周、两个基线 | 算例反推；R-P7-32、F5、F6 | 低 |
 | 活动识别 | 静坐 <20 步/5 min 且 ≤ HR_base +10，2 桶；走路 ≥100 步/5 min 且 ≤ +25，1 桶；运动 ≥130 步/分 或 ≥ +30 bpm 持续 2 桶；退出宽限 5 / 断续 20 min；HR_base = 14 天静止桶中位数 | 步频分界；Stanley 2013 | 低 |
 | 活动识别延迟 | app 前台即时；手机后台目标 5–10 min、最坏约 1 h；手表端 ≤ 数秒 | Apple 后台交付最小频率；第 18 节实测 | 中 |
 | 专注节奏 | Go 50 / 5、Steady 40 / 5、Care 30 / 10、Recover 25 / 10 min；读书 3 h 兜底；运动 4 h 兜底；走动段位移按 80 步/分计时驱动 | 本轮讨论两个锚点 + 插值 | 低 |
@@ -1340,7 +1355,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 16. **TRAVEL 标签的持续天数**（东向 1 天/时区、西向 0.5 天/时区）是经验法则；文献中旅行后 RHR/HRV 偏离持续时间差异极大（4 到 12 天）。
 17. **饮酒对夜间呼吸率与皮温的方向**来自机制推断与清醒实验室数据，没有在 WHOOP 汇总字段上直接测过；需要用导入的 journal 标签做本地验证。
 18. **没有任何以夜间可穿戴 HRV 为暴露的死亡率队列**；所有 HRV 风险比来自静息短时或 Holter 心电图，套用到 WHOOP 夜间值属于外推。
-19. **精神预报是人群模型经个人睡眠调制，不是测量。** 两过程模型的时间常数来自实验室脑电拟合，昼夜相位用习惯起床时刻近似体温最低点，午后低谷分量的幅度只有综述级证据；个人输入只有昨夜睡眠与运动时段。自评只能校准阈值与午后分量，识别不出时间常数。天气说错的时候会说得很自信，方法页写明"它是预报，不是你现在的状态"。
+19. **精神预报是人群模型经个人睡眠调制，不是测量。** 两过程模型的时间常数来自实验室脑电拟合，昼夜相位用习惯起床时刻近似体温最低点，午后低谷分量的幅度只有综述级证据；个人输入只有昨夜睡眠与运动时段（Proposed in SceneEngine 3.8.0, LP1, pending adoption with the 10.3 draft note: plus completed naps known at issue time; the Methods page says so since SceneEngine 3.8.0, awaiting Roger's copy sign-off）。自评只能校准阈值与午后分量，识别不出时间常数。天气说错的时候会说得很自信，方法页写明"它是预报，不是你现在的状态"。
 21. **SRI 的剂量只有一个队列，且绝对刻度依赖处理方式**（2026-09-25，阶段 7 Task 6）。Windred 2024（UK Biobank 加速度计、62 岁）的五分位是唯一的剂量来源；同一队列换一种处理，中位从 81 变成 60（Cribb 2023），入睡后清醒的处理可让 SRI 偏移达量程的 16%（Fischer 2021）。WHOOP 只给整段在床区间，我们的 SRI 会略偏高。处理：剂量在 Q5 中位以上平坦（不外推「越规律越年轻」），区间加节点 ±5 分的处理方式带；漏戴的夜按缺失，不按清醒（否则戴没戴表会冒充作息规律性）。校准清单第 47 条：用户周 SRI 的中位明显高于 81 时改用个人内变化或百分位映射。
 20. **活动识别在手机端有分钟级延迟。** 手表到手机的心率同步不是实时，后台交付最小频率是每小时；手表端到位前，组件里的姿态可能是几分钟到一小时前的你。app 打开那一屏是即时的，方法页写明两者的差别。
 22. **只戴 Apple Watch 的夜间测量没有对照验证**（2026-09-26 起，阶段 7 车道 I）。睡眠 RHR 是我们从心率桶算的（最低 10% 桶），Apple 的呼吸率没有 PSG 验证，SDNN 与 rMSSD 不是同一构念（只写 SDNN 的表只给坡度），腕温与 WHOOP 皮温测量部位不同；回放实验室的 Apple 测量层参数多是 [L] / [M] 级的假设。处理：每个量单独建先验与基线、不混设备，缺传感器只关那个通道，按性别的硬预算在 Apple 队列上单独复验（回放第 23–27、35–37 节）；实机清单第 36–42 项核对。

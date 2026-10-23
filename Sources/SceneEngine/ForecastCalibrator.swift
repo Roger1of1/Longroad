@@ -3,7 +3,10 @@ import Foundation
 /// 精神预报的标签校准（规格 10.3「校准」；阶段 3 附录 A「例程阶段 4」；阶段 4 计划 Task 11；阶段 7 Task 26 扩到四维、30 条启用）。
 /// 纯函数、确定性：同样的状态、标签与时刻，结果逐位相同；不读墙钟，时刻由调用方（周任务）传入。
 ///
-/// **标签**：会话自评 ∪ 感觉打卡的精力（R-P7-32；并集与打卡的同时段覆盖由周任务做，`ForecastCalibrationJob`），这里只看 `ForecastLabel`。
+/// **Labels**: only `.energy` labels, i.e. answers to the declared energy question in check-ins (SceneEngine 3.7.0, research handoff
+/// LP2; `trainsEnergyForecast`). Feeling, session-rating, unrecoverable legacy and unrecognized labels are ignored, so no
+/// calibration step from 3.7.0 on learns from another target (personal parameters stored before 3.7.0 are kept as they are). The
+/// weekly job (`ForecastCalibrationJob`) gathers the labels and applies the check-in overwrite; this type only sees `ForecastLabel`.
 ///
 /// **目标**：ρ(标签, −天气档)，Spearman（并列取中位秩，再对秩做 Pearson）——雨越多标签越低时最大。
 /// 相关的对象是**参考时刻的天气档**（晴 0 / 多云 1 / 雨 2），不是连续的 R：R(t) = S + C + W + E + D 与 θ 无关，拿 R 算相关时 θ
@@ -13,6 +16,7 @@ import Foundation
 /// **一步**（`step`）：
 /// 1. 距上次运行 < 4 周（`Calibration.intervalWeeks`）→ 不跑。
 /// 2. 有效标签 = 参考时刻在 [now − 26 周, now) 内、且在起床之后（天气档有定义）。< 30 条（`minimumLabels`）→ 不跑，状态逐位不变。
+///    Only `.energy` labels are considered (3.7.0); other outcomes neither count towards the 30 nor enter the objective.
 /// 3. 候选 = θ、A₁₂、E₀_general、κ 各取 {当前 − 1 格, 当前, 当前 + 1 格} ∩ 网格的组合（≤ 3⁴ = 81 个；`maxStepsPerRun`）；
 ///    τ、φ、W、长或高强度 E₀、h、窗口不参与。κ 的网格是列表 {0, 0.003, 0.006, 0.012}，按下标移一格。
 /// 4. 取 ρ 最大者；比当前的 ρ 严格更大（超过 `objectiveTolerance`）才移动，并列保持当前；最大者并列时取移动总格数少者，
@@ -38,6 +42,11 @@ public enum ForecastCalibrator {
             step: SceneConstants.Forecast.timelineStep, inputs: label.inputs, parameters: parameters
         )
         return transitions.last?.weather.rank
+    }
+
+    /// Whether a label may calibrate or score the energy forecast: only declared energy answers (3.7.0, LP2).
+    public static func trainsEnergyForecast(_ label: ForecastLabel) -> Bool {
+        label.outcome == .energy
     }
 
     /// 天气档是否有定义：参考时刻不早于起床。与参数无关——有效标签集合对所有候选相同。
@@ -118,7 +127,9 @@ public enum ForecastCalibrator {
             return (state, nil)
         }
         let windowStart = now.addingTimeInterval(-Double(labelWindowWeeks) * secondsPerWeek)
-        let usable = labels.filter { $0.referenceTime >= windowStart && $0.referenceTime < now && hasDefinedWeather($0) }
+        let usable = labels.filter {
+            trainsEnergyForecast($0) && $0.referenceTime >= windowStart && $0.referenceTime < now && hasDefinedWeather($0)
+        }
         guard usable.count >= Calibration.minimumLabels else { return (state, nil) }
 
         let current = state.parameters

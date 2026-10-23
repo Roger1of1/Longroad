@@ -1062,6 +1062,8 @@
   - 两段之间的清醒 > 36 h，视为缺记录，按 16 h 醒、8 h 睡补齐，余数放在离记录最远的那段醒里。
 - usesSteadyStateStart（起床时刻来自心率或 06:00 回退），或者没有任何睡眠段时，S₀ = 0.09。
 - 当天：S(t) = 1 − (1 − S₀)·e^(−(t − t_wake)/τ_r)。今天起床后的小睡不进今天的 S。
+
+  Since SceneEngine 3.8.0 (research handoff LP1, 22–23 October 2026; pending Roger's adoption of the spec 10.3 draft note): completed nap records available at issue time propagate S. A nap record (`isNap`) counts when it ends after t_wake and its end and availability (the time the app read it from its store) are at or before the forecast's issue time; naps are clipped at t_wake and overlapping or touching ones merged. During a nap [a_k, b_k], S(t) = S(a_k)·e^(−(t − a_k)/τ_d) (asleep decay); after it, S(t) = 1 − (1 − S(b_k))·e^(−(t − b_k)/τ_r) (awake rise). Up to the start of the first such nap, and on days without one, S is bitwise the 3.7.0 value above (`Sources/SceneEngine/DaytimeSleep.swift`; `TwoProcessModel` `components(at:)`).
 - 参考值：
   - 稳态 16 h 醒 / 8 h 睡：S₀ = 0.0928（取 0.09），S_bed = 0.62。
   - 测试钉住：照常 23:00 就寝、只睡 5 h 或 3 h（提前起床），S₀ 分别约为 0.19、0.31。
@@ -1075,7 +1077,7 @@
 
 **规格与代码不一致**：
 1. 规格 10.3 的模型块写「昨夜只睡 5 h → S₀ = 0.19」，用的是「照常就寝、提前起床」场景；算例段写「5 h（02:00–07:00）：14:30 R ≈ 0.41」，用的是「晚睡、照常起床」场景，那时 S₀ ≈ 0.207。代码两者都复现（测试钉住）。规格没说明这是两个场景，读起来像自相矛盾。
-2. 规格没写「起床后的小睡不进当天的 S」。
+2. 规格没写「起床后的小睡不进当天的 S」。 Superseded by the SceneEngine 3.8.0 note under 精确算法 (LP1, pending Roger's adoption): naps known at issue time now do enter S, and the spec 10.3 draft note states it.
 
 #### C 昼夜节律（内部项）
 
@@ -1113,6 +1115,8 @@
 
 **精确算法**：
 - W(t) = W₀·e^(−(t − t_wake)/τ_W)。W₀ = 0.10（裁定值，原为 0.30），τ_W = 0.5 h。t_wake 是今晨起床时刻（主睡眠的 end 或回退值）。固定，不校准。
+
+  Since SceneEngine 3.8.0 (research handoff LP1, 22–23 October 2026; pending Roger's adoption of the spec 10.3 draft note): after a completed nap available at issue time (the same records as the S note above), W restarts: W(t) = max(W₀·e^(−(t − t_wake)/τ_W), W₀·e^(−(t − b_last)/τ_W)), b_last = end of the latest such nap; no new inertia starts during a nap. Reusing the main-wake W₀ and τ_W for naps is a declared, uncalibrated assumption (nap length and stage do not change it), so a nap can make the next 30–60 minutes heavier. Without such a nap, W and the effects listed below are bitwise 3.7.0 (`Sources/SceneEngine/DaytimeSleep.swift` `adjusted`).
 - 起床时 +0.10，30 分钟后 +0.037，1 小时后 +0.014。
 - 效果（晚睡型、07:00 起床）：
   - 睡 8 h：起床时 R ≈ 0.29，晴。
@@ -1207,6 +1211,10 @@
   3. 感觉打卡。取「精力」，没有精力就用「感觉」；参考时刻 = 打卡时刻。同一当地日的同一时段（< 12:00 早、< 18:00 午、其余晚）只留记录最晚的一条。
 
   每条标签带上评分那一刻场景用的预报输入（currentForecastInputs）。没有预报输入（库里没有结算，或既没有主睡眠也没有心率）就不落。运动会话、以及 3 小时兜底收尾的自评不作为标签。
+
+  Since SceneEngine 3.8.0 (LP1, pending Roger's adoption of the spec 10.3 note) the daytime sleep in those inputs is cut at the label's reference time (`ForecastInputs.daytimeSleepEnded(by:)`, applied once in `ForecastLabelRecorder`'s shared write step). A nap that ended after the reference time is dropped, so a rating made after such a nap stores different inputs from the scene's. `issuedAt` and `availableAt` keep the store-read time (LP1 preregistration addendum A3).
+
+  Since 22 October 2026 (research handoff LP2, SceneEngine 3.7.0) each label declares its outcome: items 1 and 2 are `sessionRating` labels, and a check-in (item 3) writes an `energy` label when energy was answered plus a `feeling` label — no "energy, else feel" fallback. Only `energy` labels calibrate and score the forecast; the same-slot overwrite stays per check-in (R-P7-F5): the slot's latest check-in supplies its labels, so a later check-in without energy leaves the slot without an energy label. Personal parameters calibrated before 3.7.0 are kept (open owner decision; see spec 10.3). Older labels are recovered from the event kind and the retained check-in, otherwise marked `legacyUnknown` and never treated as energy.
 - **何时运行**：
   - WeeklyJobRunner 在每次结算成功后检查：本周序号 − 上次成功序号 ≥ 4 才跑。
   - 作业只要正常返回就记为成功，标签不足、没真正校准也一样。所以攒够 30 条之后，最多还要再等 4 周。
@@ -1241,6 +1249,7 @@
 
 **画面上**：
 - 设计上是方法页（详情层）的两句话，例如：「最近 N 条评分里，天气与你的感觉对上了 52%。作为对照，一直报多云对上 x%，照抄上一条评分对上 y%。」再加一句结论。
+  (Since SceneEngine 3.7.0, research handoff LP2, the sentence counts energy answers only: "Over your last N energy answers, the weather matched your energy 52% of the time…" / 「最近 N 条精力回答里，天气与你的精力对上了 52%……」.)
 - 现状：句子模板 ForecastScorecardCopy 已经写好、有测试，但 App 里没有任何视图调用它（全仓 grep 没有调用方）。方法页只渲染静态段落。
 - 带 Wilson 区间的数字目前只出现在开发者工具 lr-inspect 的第 6 节。
 
@@ -2100,7 +2109,7 @@
 - 读段 k 后面紧跟的走动段 k，在实验计划判定「提示」时，带类别 notification.walk。
   - 提示概率 π = 1.0；设置里关了自评时为 0。
   - 跳过随机化的读书会话照样有提示决定。这个判定来自实验计划器给出的单元，没有注入计划器的组合里没有自评动作。
-- 评分归到读段 k，喂给实验结局和精神预报标签。同一读段只落一条；结束时的整场自评不会再给它落标签。
+- 评分归到读段 k，喂给实验结局和精神预报标签 (since SceneEngine 3.7.0 the label is a `sessionRating` label: kept, but it does not calibrate or score the energy forecast)。同一读段只落一条；结束时的整场自评不会再给它落标签。
 
 **更新节奏**：会话开始时一次预约；读书会话收尾时取消没发出的。
 
@@ -2149,7 +2158,7 @@
 - app 的结束弹层、走动段的分段自评与打卡（2026-10-10 第 2、3 步起是 `RatingFigureStrip`，A3）：记号 `figure-rate-*` 加词「拖着腿 / 有点累 / 还行 / 挺好 / 精神抖擞」（SceneVocabulary.selfRatingWord）。结束弹层上方问「这一场过得怎么样？」，下方有「Skip」。
 - Live Activity 收尾与走动段的五个评分小人（2026-10-10 第 6a 步起是 `RatingFigureStrip` 的紧凑排法，A3）：记号 `figure-rate-*`，只有小人，词只给读屏（SceneVocabulary.selfRatingWord）。
 
-**代表什么**：你自己觉得这一段过得怎么样。它是个人实验唯一可靠的结局指标，也是精神预报（天气）唯一的校准标签。
+**代表什么**：你自己觉得这一段过得怎么样。它是个人实验唯一可靠的结局指标，也是精神预报（天气）唯一的校准标签。 Since 22 October 2026 (research handoff LP2, SceneEngine 3.7.0) it is stored as a `sessionRating` label and no longer calibrates or scores the energy forecast; only check-in energy answers do.
 
 **白话算法**：专注结束时点一个小人表示感觉，点一次就记下。
 
