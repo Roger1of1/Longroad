@@ -50,14 +50,20 @@ public struct IssuedForecast: Sendable, Equatable, Codable {
         public let sleepEpisodeCount: Int
         /// The latest end among episodes that had ended by the issue time; nil without any.
         public let latestSleepEnd: Date?
-        /// Episodes that started at or after the wake time and had ended by the issue time (naps known at issue; the current model
-        /// does not use them, LP1).
+        /// The daytime sleeps the forecast used (SceneEngine 3.8.0, LP1): the canonical intervals of `ForecastInputs.daytimeSleep`
+        /// (`DaytimeSleep.knownIntervals`), that is nap records that ended after the wake and by the issue time and were available
+        /// by then, clipped at the wake, overlapping or touching ones merged. 0 without daytime sleep. The key predates LP1's
+        /// integration; it was redefined before any record was stored (LP3 plan amendment of 23 October 2026).
         public let sleepEpisodesAfterWake: Int
+        /// The end of the latest of those daytime sleeps; nil without any. Optional and added at LP1's integration, so a payload
+        /// without the key decodes nil.
+        public let latestDaytimeSleepEnd: Date?
 
         public init(
             wakeTime: Date, wakeSource: WakeSource, usesSteadyStateStart: Bool, habitualWakeSecondsOfDay: TimeInterval,
             timezoneOffset: TimeInterval, lastWorkoutEnd: Date?, lastWorkoutIntensity: WorkoutIntensity?, travel: CircadianTravel?,
-            homeostaticAtWake: Double, sleepEpisodeCount: Int, latestSleepEnd: Date?, sleepEpisodesAfterWake: Int
+            homeostaticAtWake: Double, sleepEpisodeCount: Int, latestSleepEnd: Date?, sleepEpisodesAfterWake: Int,
+            latestDaytimeSleepEnd: Date? = nil
         ) {
             self.wakeTime = wakeTime
             self.wakeSource = wakeSource
@@ -71,6 +77,7 @@ public struct IssuedForecast: Sendable, Equatable, Codable {
             self.sleepEpisodeCount = sleepEpisodeCount
             self.latestSleepEnd = latestSleepEnd
             self.sleepEpisodesAfterWake = sleepEpisodesAfterWake
+            self.latestDaytimeSleepEnd = latestDaytimeSleepEnd
         }
     }
 

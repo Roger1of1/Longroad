@@ -159,3 +159,11 @@ here changes the model, a constant, a candidate, or the metric.
   check-in's reference time is its rating time, so the reference-time cut of A3 removes at most a nap that ended between the check-in
   and the store read; the cut matters mainly for session and reading-stretch ratings (`sessionRating`), which no longer train the
   energy forecast but keep honest inputs.
+- **A7. Comparison set (section 5 item 2, with A3).** LP3's persisted issued forecasts are integrated on the same branch. Each
+  `issuedForecast` record is issued from the scene snapshot's own forecast inputs, so its prediction already uses the daytime sleep
+  known at its issue time under this document's rule, and its compact inputs now summarise exactly that daytime sleep
+  (`IssuedForecast.Inputs.sleepEpisodesAfterWake`, the count of `DaytimeSleep.knownIntervals`, and `latestDaytimeSleepEnd`). The
+  section 5 comparison set can therefore be taken from issued records with a non-zero count, and item 3's split by time since the
+  nap end from `latestDaytimeSleepEnd`. The record does not hold the no-nap reference for the same issue (it stores the issued 3.8.0
+  prediction and compact inputs, not the full `ForecastInputs`), so item 3's comparison needs a reference issued alongside it, as
+  LP3's plan requires for shadow candidates, or a recomputation from stored data, which A1 limits.

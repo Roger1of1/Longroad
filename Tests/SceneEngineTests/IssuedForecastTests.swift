@@ -32,6 +32,16 @@ struct IssuedForecastTests {
         WeatherTransition(at: at(16), weather: .cloudy),
     ]
 
+    /// `inputs` with `daytimeSleep` set (LP1).
+    private static func with(_ inputs: ForecastInputs, _ daytimeSleep: ObservedDaytimeSleep?) -> ForecastInputs {
+        ForecastInputs(
+            episodes: inputs.episodes, wakeTime: inputs.wakeTime, habitualWakeSecondsOfDay: inputs.habitualWakeSecondsOfDay,
+            lastWorkoutEnd: inputs.lastWorkoutEnd, lastWorkoutIntensity: inputs.lastWorkoutIntensity,
+            timezoneOffset: inputs.timezoneOffset, usesSteadyStateStart: inputs.usesSteadyStateStart, travel: inputs.travel,
+            daytimeSleep: daytimeSleep
+        )
+    }
+
     private static func issue(
         _ snapshot: SceneSnapshot, inputs: ForecastInputs? = GoldenDay.inputs(), timelineEnd: Date = at(23),
         wakeSource: IssuedForecast.WakeSource = .mainSleep
@@ -109,16 +119,27 @@ struct IssuedForecastTests {
         #expect(IssuedForecast.slot(of: Date(timeIntervalSince1970: -1)) == -1)
     }
 
-    @Test("Compact inputs describe what was known at issue: completed naps after wake and the latest known sleep end")
+    @Test("Compact inputs describe what was known at issue: the daytime sleep the forecast used and the latest known sleep end")
     func compactInputs() throws {
         let nap = SleepEpisode(start: Self.at(13), end: Self.at(13.5))
-        let inputs = GoldenDay.inputs(nap: nap, workoutEnd: Self.at(9), workoutIntensity: .longOrHard)
-        let beforeNapEnds = try #require(Self.issue(Self.snapshot(at: 13.25, timeline: Self.timeline), inputs: inputs))
+        let base = GoldenDay.inputs(nap: nap, workoutEnd: Self.at(9), workoutIntensity: .longOrHard)
+        let beforeNapEnds = try #require(Self.issue(Self.snapshot(at: 13.25, timeline: Self.timeline), inputs: base))
         #expect(beforeNapEnds.inputs.sleepEpisodesAfterWake == 0)
+        #expect(beforeNapEnds.inputs.latestDaytimeSleepEnd == nil)
         #expect(beforeNapEnds.inputs.latestSleepEnd == Self.at(7))
-        #expect(beforeNapEnds.inputs.sleepEpisodeCount == inputs.episodes.count)
+        #expect(beforeNapEnds.inputs.sleepEpisodeCount == base.episodes.count)
+        // A nap only in `episodes` is not daytime sleep the forecast knows (LP1): it is not counted.
+        let notKnown = try #require(Self.issue(Self.snapshot(at: 14, timeline: Self.timeline), inputs: base))
+        #expect(notKnown.inputs.sleepEpisodesAfterWake == 0)
+        #expect(notKnown.inputs.latestDaytimeSleepEnd == nil)
+        // The 14:00 store read knows the nap: it is daytime sleep, and the summary counts it.
+        let observed = ObservedDaytimeSleep(
+            issuedAt: Self.at(14), episodes: [ObservedSleepEpisode(start: nap.start, end: nap.end, availableAt: Self.at(14))]
+        )
+        let inputs = Self.with(base, observed)
         let afterNap = try #require(Self.issue(Self.snapshot(at: 14, timeline: Self.timeline), inputs: inputs, wakeSource: .firstHeartRate))
         #expect(afterNap.inputs.sleepEpisodesAfterWake == 1)
+        #expect(afterNap.inputs.latestDaytimeSleepEnd == Self.at(13.5))
         #expect(afterNap.inputs.latestSleepEnd == Self.at(13.5))
         #expect(afterNap.inputs.wakeSource == .firstHeartRate)
         #expect(afterNap.inputs.wakeTime == inputs.wakeTime)
@@ -127,6 +148,40 @@ struct IssuedForecastTests {
         #expect(afterNap.inputs.timezoneOffset == inputs.timezoneOffset)
         #expect(afterNap.inputs.habitualWakeSecondsOfDay == inputs.habitualWakeSecondsOfDay)
         #expect(afterNap.inputs.usesSteadyStateStart == inputs.usesSteadyStateStart)
+    }
+
+    @Test("The daytime-sleep summary follows LP1's issue-time rule: merged, clipped at wake, nothing available after issue")
+    func daytimeSleepSummaryFollowsIssueTimeRule() throws {
+        let issuedAt = Self.at(14)
+        let observed = ObservedDaytimeSleep(issuedAt: issuedAt, episodes: [
+            // Started before the 07:00 wake: clipped, counted.
+            ObservedSleepEpisode(start: Self.at(6.5), end: Self.at(7.5), availableAt: issuedAt),
+            // A WHOOP / Apple pair of one nap: merged into one interval ending 13:40.
+            ObservedSleepEpisode(start: Self.at(13), end: Self.at(13.5), availableAt: issuedAt),
+            ObservedSleepEpisode(start: Self.at(13) + 300, end: Self.at(13) + 2_400, availableAt: issuedAt),
+            // Ended by the issue time but available only afterwards: not known at issue.
+            ObservedSleepEpisode(start: Self.at(13.75), end: Self.at(13.9), availableAt: Self.at(14.5)),
+        ])
+        let inputs = Self.with(GoldenDay.inputs(), observed)
+        #expect(DaytimeSleep.knownIntervals(inputs: inputs).count == 2, "premise: the forecast uses two intervals")
+        let forecast = try #require(Self.issue(Self.snapshot(at: 14, timeline: Self.timeline), inputs: inputs))
+        #expect(forecast.inputs.sleepEpisodesAfterWake == 2)
+        #expect(forecast.inputs.latestDaytimeSleepEnd == Self.at(13) + 2_400)
+        // The model values in the record are the nap-aware ones.
+        let s0 = TwoProcessModel.homeostaticAtWake(inputs: inputs, parameters: .initial)
+        #expect(forecast.resistanceAtTarget == TwoProcessModel.resistance(at: Self.at(15), inputs: inputs, s0: s0, parameters: .initial))
+        #expect(forecast.resistanceAtTarget
+            != TwoProcessModel.resistance(at: Self.at(15), inputs: GoldenDay.inputs(), s0: s0, parameters: .initial),
+            "premise: the naps change R at the target")
+    }
+
+    @Test("A record without the LP1 key decodes nil; nil is not encoded")
+    func latestDaytimeSleepEndIsAdditive() throws {
+        let forecast = try #require(Self.issue(Self.snapshot(at: 12, timeline: Self.timeline)))
+        #expect(forecast.inputs.latestDaytimeSleepEnd == nil)
+        let data = try CanonicalJSON.encode(forecast)
+        #expect(!String(decoding: data, as: UTF8.self).contains("latestDaytimeSleepEnd"))
+        #expect(try CanonicalJSON.decode(IssuedForecast.self, from: data) == forecast)
     }
 
     @Test("The record round-trips through CanonicalJSON and the event kind is stable")
@@ -146,6 +201,5 @@ struct IssuedForecastTests {
         let before = SceneTimelineBuilder.entries(snapshot: snapshot, from: Self.at(10), until: Self.at(23))
         _ = Self.issue(snapshot)
         #expect(SceneTimelineBuilder.entries(snapshot: snapshot, from: Self.at(10), until: Self.at(23)) == before)
-        #expect(SceneEngine.version == "3.6.0")
     }
 }

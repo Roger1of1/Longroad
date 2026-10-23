@@ -218,7 +218,7 @@ struct SceneServiceForecastTests {
     /// A 90-minute nap 14:00–15:30 on day 0.
     static let nap: SleepRecord = Fixture.sleep(endDay: 0, wakeHour: 15.5, hours: 1.5, id: "nap", isNap: true)
 
-    @Test("LP1: a nap in the store reaches the rating inputs and the snapshot timeline, issued at the clock time")
+    @Test("LP1: a nap in the store reaches the rating inputs, the snapshot timeline and the issued forecast, issued at the clock time")
     func storedNapReachesForecastAndTimeline() async throws {
         let harness = try await SceneServiceTests.Harness()
         try await harness.seedNormalDay()
@@ -239,6 +239,12 @@ struct SceneServiceForecastTests {
         let plain = Self.expectedTimeline(inputs: Self.napless(inputs), parameters: .initial)
         #expect(aware != plain, "premise: the nap changes the weather timeline")
         #expect(try await harness.latestSnapshot().snapshot.weatherTimeline == aware)
+
+        // LP3 with LP1: the forecast this snapshot issued counts the nap by the same issue-time rule.
+        let record = try #require(try await Self.issued(harness.store).last)
+        #expect(record.issuedAt == issued)
+        #expect(record.inputs.sleepEpisodesAfterWake == 1)
+        #expect(record.inputs.latestDaytimeSleepEnd == Self.nap.end)
     }
 
     @Test("LP1: a label recorded before a delayed nap import keeps its inputs; forecasts issued after the import use the nap")
