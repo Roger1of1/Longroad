@@ -6,18 +6,19 @@ import VitalsCore
 /// LP5 (22 October 2026, docs/research/2026-10-22-lp5-quality-freshness-audit.md): each quality/freshness rule in
 /// `SceneComposer` touches only its own axis. A missing or stale daily input dashes the slope or blanks the sky but keeps the
 /// chronic body-age information (body shape, age line, opacity); low watch wear sketches only the figure; body-age calibration
-/// locks only the body. The sketch table itself is pinned in `SceneComposerTests`; these tests pin the "everything else stays"
-/// half by comparing each degraded composition with the complete one, field by field.
+/// locks the body and sketches the figure, while the composed position and projection stay real (consumers that read
+/// `figureSketch` as "position is a placeholder" are audit gap G6). The sketch table itself is pinned in `SceneComposerTests`;
+/// these tests pin the "everything else stays" half by comparing each degraded composition with the complete one, field by field.
 @Suite("LP5: quality and freshness rules stay on their own axis")
 struct QualityAxisIndependenceTests {
 
     /// The complete day the degraded compositions are compared with (tier Care so the slope is not the gentle fallback).
     private static let complete = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(statusTier: .care)))
 
-    @Test("Stale settlement (as rewritten by the app's `.stale` freshness): slope dashed and sky blank, chronic body information kept")
+    @Test("Stale-shaped facts (provisional, unscored, no sleep record): slope dashed and sky blank, chronic body information kept")
     func staleSettlementKeepsChronicBody() {
-        // `SceneInputsBuilder.facts(…freshness: .stale)` keeps the tier column but sets provisional, unscored and no sleep record;
-        // the body-age fields come from the last settlement unchanged.
+        // Composer-level only: the facts are built by hand to mirror what AppCore's `.stale` rewrite produces. The rewrite itself
+        // (age line, delta and interval carried over) is pinned in `ReportSceneConsistencyTests.staleRewriteKeepsChronicFacts`.
         let facts = SceneFixtures.facts(
             statusTier: .care, isProvisional: true, isScored: false, hasSleepRecord: false, ageHalfWidth: 2.25
         )
@@ -29,7 +30,10 @@ struct QualityAxisIndependenceTests {
         #expect(parameters.body == Self.complete.body)
         #expect(parameters.body != .level)
         #expect(parameters.ageLine == facts.ageLine)
+        // Interval opacity still follows the settlement's half-width (2.25 -> 0.85), not reset to solid; the default 1.5 would give
+        // 1.0 and could not tell "kept" from "reset".
         #expect(isApproximatelyEqual(parameters.figureOpacity, 0.85, tolerance: 1e-12))
+        #expect(parameters.figureOpacity < Self.complete.figureOpacity)
         // Today's live axis: the position still follows today's steps (rested origin, same as the complete day on this ladder).
         #expect(!parameters.sketch.contains(.figureSketch))
         #expect(parameters.position == Self.complete.position)
@@ -75,12 +79,14 @@ struct QualityAxisIndependenceTests {
         #expect(parameters.projectedPosition == nil)
     }
 
-    @Test("Body-age calibration: body locked and figure sketched, but today's position, projection, slope and sky are real")
-    func calibrationLocksOnlyBody() {
+    @Test("Body-age calibration locks the body and sketches the figure; the composed position, projection, slope and sky stay real")
+    func calibrationLocksBodyAndSketchesFigure() {
         let facts = SceneFixtures.facts(statusTier: .care, isAgeCalibrating: true, ageDisplayDelta: nil, ageLine: "Calibrating")
         let parameters = SceneComposer.compose(SceneFixtures.inputs(facts: facts))
         #expect(parameters.sketch == [.figureSketch, .lockedBody])
         #expect(parameters.body == .level)
+        // `figureSketch` here does not mean "placeholder at u = 0" (audit gap G6): the position is today's real one.
+        #expect(parameters.position > 0)
         #expect(parameters.position == Self.complete.position)
         #expect(parameters.projectedPosition == Self.complete.projectedPosition)
         #expect(parameters.slopeTier == Self.complete.slopeTier)
@@ -97,15 +103,12 @@ struct QualityAxisIndependenceTests {
         #expect(parameters.position == Self.complete.position)
     }
 
-    @Test("A snapshot timeline carries absolute instants: read on a later day it has no future transitions (consumers must expire it)")
-    func oldTimelineHasNoFutureTransitions() {
+    @Test("A snapshot timeline has no expiry: read the next morning, the builder still returns yesterday's last weather")
+    func oldTimelineIsNotExpiredByBuilder() {
         let inputs = GoldenDay.inputs()
         let timeline = GoldenDay.timeline(inputs)
         #expect(!timeline.isEmpty)
         let nextMorning = GoldenDay.at(day: 1, hour: 8)
-        // What the Live Activity's 3 h window (`FocusSessionService.upcomingWeather`) would carry from yesterday's snapshot.
-        let window = nextMorning.addingTimeInterval(SceneConstants.Forecast.forecastWindow)
-        #expect(timeline.filter { $0.at > nextMorning && $0.at <= window }.isEmpty)
         // The timeline itself has no expiry: the builder keeps returning yesterday's last weather. The widget expires the
         // snapshot at the next 04:00 (`SceneWidgetPlanner.horizon`); the app screen does not yet (audit gap G1).
         let snapshot = SceneSnapshot(

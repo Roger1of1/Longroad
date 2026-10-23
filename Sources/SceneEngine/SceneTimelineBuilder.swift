@@ -92,7 +92,10 @@ public enum SceneTimelineBuilder {
     /// base.u 由生成时刻的实测步数算出，已含那之前实际走过的步数；会话中途写的快照（位置刷新、点小人、运动结束）若再从区间起点累积，
     /// 已走完的段会被加第二遍、进行中段的已过部分也会重复，小人前跳。所以只累积 origin 之后的部分。
     /// 快照在区间开始之前生成（会话开始时写的快照）走原公式：已结束段整段 Δu、进行中段 Δu × 已过比例——与不设原点逐位相同。
-    /// 裁定：小人线稿（`figureSketch`，位置停在起点）时不累积——Δu 是节奏表的预期步数，不是测到的，不能让线稿小人凭预期前移。
+    /// Ruling: no accumulation while the figure is sketched (`figureSketch`). Δu is the rhythm table's expected steps, not measured
+    /// ones, so a placeholder figure must not move on expectation. The figure sits at the start only for low watch wear or missing
+    /// steps; body-age calibration also sets `figureSketch` while its composed position is real, so this guard freezes Δu for
+    /// calibrating users too (ui-scene-elements.md open item 8; LP5 audit gap G6, fix planned with LP4's scene contract).
     static func position(at time: Date, base: SceneParameters, intervals: [PostureInterval], origin: Date) -> Double {
         guard !base.sketch.contains(.figureSketch) else { return base.position }
         var position = base.position
