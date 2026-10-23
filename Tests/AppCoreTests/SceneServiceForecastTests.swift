@@ -2,6 +2,7 @@ import Foundation
 import HealthKitSource
 import SceneEngine
 import Storage
+import Synchronization
 import Testing
 import VitalsCore
 @testable import AppCore
@@ -165,6 +166,32 @@ struct SceneServiceForecastTests {
         #expect(try await harness.store.events(kind: IssuedForecast.eventKind).isEmpty)
     }
 
+    @Test("LP3: an erasure that starts after the snapshot is admitted but before the record append keeps the snapshot and writes no issued forecast")
+    func issuedForecastFencedAfterSnapshot() async throws {
+        let pending = PendingAfterCalls()
+        let harness = try await SceneServiceTests.Harness(writeFence: ErasureWriteFence(erasurePending: { pending.check() }))
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+
+        // 10:00, unfenced: HR_base cache write, snapshot, record. 10:10, same slot: the baseline is cached, so the fence is asked
+        // twice (snapshot admit, then record admit).
+        try await harness.service.refreshAfterSettlement()
+        harness.clock.advance(by: 600)
+        let before = pending.calls
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        let perRefresh = pending.calls - before
+        #expect(perRefresh == 2, "premise: snapshot admit, then record admit")
+        #expect(try await Self.issued(harness.store).count == 1)
+
+        // 10:40, next slot: admit the snapshot, refuse the record (this refresh's last fence call).
+        pending.refuse(fromCall: pending.calls + perRefresh)
+        harness.clock.advance(by: 1_800)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        #expect(try await harness.latestSnapshot().row.generatedAt == Fixture.at(day: 0, hour: 10).addingTimeInterval(2_400),
+                "the snapshot was admitted")
+        #expect(try await Self.issued(harness.store).count == 1, "the record asks the same fence: nothing for the 10:40 slot")
+    }
+
     @Test("LP3: the recorded wake source follows the wake-time order: main sleep, first heart-rate bucket, 06:00 clock fallback")
     func issuedForecastWakeSource() {
         let withHeartRate = [ActivityBucket(start: Fixture.at(day: 0, hour: 8), steps: 100, heartRate: 70)]
@@ -175,5 +202,30 @@ struct SceneServiceForecastTests {
         #expect(SceneService.forecastWakeSource(mainSleep: nil, buckets: withoutHeartRate + withHeartRate) == .firstHeartRate)
         #expect(SceneService.forecastWakeSource(mainSleep: nil, buckets: withoutHeartRate) == .clockFallback)
         #expect(SceneService.forecastWakeSource(mainSleep: nil, buckets: []) == .clockFallback)
+    }
+}
+
+/// Counts the erasure fence's pending checks and answers true from call `refuseFrom` on (nil = never), so a test can let the
+/// snapshot save through and refuse the issued-forecast record that follows it in the same refresh.
+private final class PendingAfterCalls: Sendable {
+    private struct State {
+        var calls = 0
+        var refuseFrom: Int?
+    }
+
+    private let state = Mutex(State())
+
+    var calls: Int { state.withLock { $0.calls } }
+
+    func refuse(fromCall index: Int) {
+        state.withLock { $0.refuseFrom = index }
+    }
+
+    func check() -> Bool {
+        state.withLock { current -> Bool in
+            current.calls += 1
+            guard let from = current.refuseFrom else { return false }
+            return current.calls >= from
+        }
     }
 }
