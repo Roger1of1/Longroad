@@ -49,7 +49,7 @@ actor FakePurchaseStore: PurchaseStoreProviding {
     func products() async throws -> [EntitlementProductInfo] {
         [
             EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$8.99"),
-            EntitlementProductInfo(product: .trial, displayName: "14-Day Free Trial", displayPrice: "Free"),
+            EntitlementProductInfo(product: .trial, displayName: "14-day Trial", displayPrice: "Free"),
         ]
     }
 

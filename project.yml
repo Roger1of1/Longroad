@@ -30,6 +30,10 @@ options:
 configs:
   Debug: debug
   Release: release
+  # Public release scope (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 3): two variants of one app record.
+  # Release is the public App Store build (Apple Watch only, no WHOOP). Internal is Release plus LONGROAD_WHOOP: Roger's own
+  # build (Xcode install or a TestFlight internal-only upload), never submitted for App Store review.
+  Internal: release
 
 settings:
   base:
@@ -56,8 +60,15 @@ settings:
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
   configs:
+    # LONGROAD_WHOOP compiles the WHOOP path in (Debug and Internal). It reaches only the App and Widget targets, not the Swift
+    # packages: the App reads it once (`BuildVariant.whoopAvailable`) and passes a plain Bool into the composition root.
     Debug:
-      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LONGROAD_WHOOP
+    Internal:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: LONGROAD_WHOOP
+      # Internal uploads get their own build numbers (Roger, 23 October 2026, plan section 7 item 1): the commit count plus ".1",
+      # so an Internal and a public build of the same commit never share a build number in App Store Connect.
+      CURRENT_PROJECT_VERSION: ${CURRENT_PROJECT_VERSION}.1
 
 packages:
   LongroadKit:
@@ -239,5 +250,22 @@ schemes:
       config: Release
     analyze:
       config: Debug
+    # Archive = the public App Store build (Release, no WHOOP). Internal archives use the `Longroad Internal` scheme below.
     archive:
       config: Release
+
+  # Roger's internal variant (Release + LONGROAD_WHOOP): Product > Archive with this scheme, then upload as
+  # "TestFlight Internal Only" (docs/release/app-store-submission.md, archive checklist). Never submit it for App Store review.
+  Longroad Internal:
+    build:
+      targets:
+        Longroad: all
+        LongroadWidget: all
+    run:
+      config: Internal
+    profile:
+      config: Internal
+    analyze:
+      config: Internal
+    archive:
+      config: Internal

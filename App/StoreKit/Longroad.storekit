@@ -26,12 +26,12 @@
       "localizations" : [
         {
           "description" : "Use every feature free for 14 days. No charge when the trial ends.",
-          "displayName" : "14-Day Free Trial",
+          "displayName" : "14-day Trial",
           "locale" : "en_US"
         }
       ],
       "productID" : "com.longroad.app.trial14",
-      "referenceName" : "14-Day Free Trial",
+      "referenceName" : "14-day Trial",
       "type" : "NonConsumable"
     }
   ],

@@ -19,9 +19,28 @@ struct MethodsModelTests {
         }
     }
 
+    @Test("Public build (whoopAvailable false): the same page order, and no rendered paragraph names WHOOP in either language")
+    func publicBuildNamesNoWhoop() {
+        for language in CopyLanguage.allCases {
+            let model = MethodsModel(port: FakeExperimentStatusPort(), language: language, whoopAvailable: false)
+            #expect(Self.sectionTopics(model.items) == MethodsChapter.pageOrder)
+            for case .section(let section) in model.items {
+                for paragraph in model.paragraphs(of: section) {
+                    #expect(!paragraph.localizedCaseInsensitiveContains("whoop"), "\(section.topic.rawValue): \(paragraph)")
+                }
+            }
+        }
+        let internalModel = MethodsModel(port: FakeExperimentStatusPort(), language: .en, whoopAvailable: true)
+        let internalText = internalModel.items.compactMap { item -> MethodsSection? in
+            if case .section(let section) = item { return section }
+            return nil
+        }.flatMap { internalModel.paragraphs(of: $0) }
+        #expect(internalText.contains { $0.contains("WHOOP") }, "the internal build keeps the WHOOP paragraphs")
+    }
+
     @Test("方法页模型：按首页的读数分章（画面、坡度、天气、身体年龄、今天的路、专注），章内按 MethodsChapter；记分卡紧跟 forecastModel、实验紧跟 experimentPower；§ 从 1 数起")
     func chapterOrder() throws {
-        let model = MethodsModel(port: FakeExperimentStatusPort(), language: .en)
+        let model = MethodsModel(port: FakeExperimentStatusPort(), language: .en, whoopAvailable: true)
         #expect(model.chapters.map(\.chapter) == MethodsChapter.allCases)
         #expect(model.items == model.chapters.flatMap(\.items), "正文与目录同一份顺序")
         #expect(Self.sectionTopics(model.items) == MethodsChapter.pageOrder)
@@ -59,8 +78,8 @@ struct MethodsModelTests {
     func languageOnlyAffectsRendering() async throws {
         let port = FakeExperimentStatusPort()
         port.display = ExperimentDisplay(availability: .notStarted)
-        let english = MethodsModel(port: port, language: .en)
-        let chinese = MethodsModel(port: port, language: .zhHans)
+        let english = MethodsModel(port: port, language: .en, whoopAvailable: true)
+        let chinese = MethodsModel(port: port, language: .zhHans, whoopAvailable: true)
         #expect(english.items == chinese.items)
         await english.load()
         await chinese.load()
@@ -83,7 +102,7 @@ struct MethodsModelTests {
         port.display = ExperimentDisplay(availability: .running, factors: [
             ExperimentFactorDisplay(factor: .walkLength, status: .observing(n: 12, needed: 60), recentlyWeakening: false),
         ], analyzedAt: Date(timeIntervalSince1970: 1_772_294_400))
-        let model = MethodsModel(port: port, language: .en)
+        let model = MethodsModel(port: port, language: .en, whoopAvailable: true)
         #expect(model.experiment == nil)
         #expect(model.forecastLines == nil)
         #expect(model.scorecard == nil)
@@ -105,8 +124,8 @@ struct MethodsModelTests {
             persistence: ForecastHitRate(hits: 14, total: 40),
             versusAlwaysCloudy: .better, versusPersistence: .better, parameters: .initial
         )
-        let english = MethodsModel(port: port, language: .en)
-        let chinese = MethodsModel(port: port, language: .zhHans)
+        let english = MethodsModel(port: port, language: .en, whoopAvailable: true)
+        let chinese = MethodsModel(port: port, language: .zhHans, whoopAvailable: true)
         await english.load()
         await chinese.load()
         #expect(english.forecastLines == ForecastScorecardCopy.lines(port.scorecard, language: .en))

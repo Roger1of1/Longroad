@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 113 次启动，收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 现在约 131 次启动，收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
 enum ScreenshotTour {
@@ -122,7 +122,7 @@ enum ScreenshotTour {
         // § 9 记分卡（首页样例场景有一份记分卡：三条横条与结论）与紧跟的 § 10「身体年龄怎么算」（样稿 `p-meth2`）。
         Stop(name: "methods-scorecard", scenario: .homeCalibrated, screen: "methodsScorecard", anchor: AccessibilityID.Methods.forecastScorecard),
         Stop(name: "experiment", scenario: .unlockedWithHistory, screen: "experiment", anchor: AccessibilityID.Methods.experimentStatus),
-    ]
+    ] + publicStops
 
     private static let sceneStops: [Stop] = [
         Stop(name: "scene", scenario: .unlockedWithHistory, anchor: AccessibilityID.Scene.canvas),
@@ -224,6 +224,47 @@ enum ScreenshotTour {
             name: "onboarding-profile-region", scenario: .fresh, screen: "onboarding", step: "profile",
             taps: [AccessibilityID.Settings.regionPicker], tapRoot: AccessibilityID.Onboarding.step("profile"),
             anchor: AccessibilityID.Settings.regionSheet
+        ),
+    ]
+
+    /// The public App Store build (Apple Watch only, no WHOOP; docs/plans/2026-10-22-public-release-apple-watch-only.md): the
+    /// screens that differ from the internal build, run with `-DVPublicBuild` (`LaunchScenario.publicBuildArguments`).
+    private static let publicStops: [Stop] = [
+        Stop(
+            name: "public-onboarding-night", scenario: .fresh, screen: "onboarding", step: "whoop",
+            anchor: AccessibilityID.Onboarding.appleWatchExplainer, arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-onboarding-health", scenario: .fresh, screen: "onboarding", step: "health",
+            anchor: AccessibilityID.Onboarding.step("health"), arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.bodyAgeReveal,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings", scenario: .unlockedWithHistory, screen: "settings", anchor: AccessibilityID.Settings.screen,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings-profile", scenario: .unlockedWithHistory, screen: "profile", anchor: AccessibilityID.Settings.profileScreen,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings-appleHealth", scenario: .unlockedWithHistory, screen: "appleHealth",
+            anchor: AccessibilityID.Settings.healthScreen, arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings-data", scenario: .unlockedWithHistory, screen: "dataPage", anchor: AccessibilityID.Settings.dataScreen,
+            arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-settings-deleteAll", scenario: .unlockedWithHistory, screen: "deleteAll",
+            anchor: AccessibilityID.Settings.deleteAllSheet, arguments: LaunchScenario.publicBuildArguments
+        ),
+        Stop(
+            name: "public-methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen,
+            arguments: LaunchScenario.publicBuildArguments
         ),
     ]
 

@@ -9,7 +9,7 @@
 #   --with-app     另编 app 与 widget（要 brew 装 xcodegen）；警告条数也写进提交信息（要求零警告）
 #   --slow         swift test 跑全量（DV_SLOW_TESTS=1，带 .slowGate 的完整版也跑；合入 main 前要这一遍，README「测试」）
 #   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
-#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号，另加定了深色的站与几张英文深色，约 113 张；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
+#                  含截图巡览（en、zh-Hans × 浅色 × 默认字号，另加定了深色的站与几张英文深色，约 131 张；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
 #                  截图导到 /tmp/longroad-close-out/screenshots，缩小后带回 docs/ui-screenshots/
 #                  (with the audit's text evidence: `audit_*_tree` and `audit_lab`); the audit lab's `[audit-lab]` lines go into the
 #                  commit message in a section of their own
@@ -124,6 +124,30 @@ if [ "${WITH_APP}" = 1 ]; then
   APP_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build.log" | sort -u | head -60 || true)
   APP_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build.log" | sort -u | head -20 || true)
   [ -z "${APP_ERRORS}" ] || echo "${APP_ERRORS}"
+  # The two shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 5): Release is the public App Store
+  # build (no WHOOP), Internal is Release + LONGROAD_WHOOP. Both must build with zero warnings.
+  for CONFIG in Release Internal; do
+    echo "== 编 app 与 widget（${CONFIG}，日志 ${LOG_DIR}/build-${CONFIG}.log）"
+    set +e
+    xcodebuild build -project Longroad.xcodeproj -scheme Longroad -configuration "${CONFIG}" \
+      -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO >"${LOG_DIR}/build-${CONFIG}.log" 2>&1
+    set -e
+    CONFIG_RESULT=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${LOG_DIR}/build-${CONFIG}.log" | tail -1 || true)
+    [ -n "${CONFIG_RESULT}" ] || CONFIG_RESULT="没找到 BUILD 结果行"
+    CONFIG_WARNINGS=$( (grep -E 'warning:' "${LOG_DIR}/build-${CONFIG}.log" || true) | sort -u | wc -l | tr -d ' ')
+    APP_SUMMARY="${APP_SUMMARY}; ${CONFIG}: ${CONFIG_RESULT}（警告 ${CONFIG_WARNINGS} 条）"
+    CONFIG_ERRORS=$(grep -E 'error:' "${LOG_DIR}/build-${CONFIG}.log" | sort -u | head -30 || true)
+    if [ -n "${CONFIG_ERRORS}" ]; then
+      echo "${CONFIG_ERRORS}"
+      APP_ERRORS="${APP_ERRORS}${APP_ERRORS:+
+}${CONFIG_ERRORS}"
+    fi
+    CONFIG_WARNING_LINES=$(grep -E 'warning:' "${LOG_DIR}/build-${CONFIG}.log" | sort -u | head -10 || true)
+    if [ -n "${CONFIG_WARNING_LINES}" ]; then
+      APP_WARNING_LINES="${APP_WARNING_LINES}${APP_WARNING_LINES:+
+}${CONFIG_WARNING_LINES}"
+    fi
+  done
 fi
 
 UI_SUMMARY=""

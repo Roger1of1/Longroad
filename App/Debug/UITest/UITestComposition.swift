@@ -21,8 +21,12 @@ extension AppEnvironment {
     static var uiTestReadouts: UITestReadouts?
 
     /// `calendar`：设备日历；同 `production`，组合用它的公历版本（`CivilCalendar`）。
-    static func uiTest(_ scenario: UITestScenario, now: @escaping @Sendable () -> Date = { Date() }, calendar device: Calendar = .current)
-        throws -> AppEnvironment {
+    /// `whoopAvailable`: as in `production`. False (the Debug launch argument `-DVPublicBuild`, `BuildVariant`) composes the public
+    /// build: the same `WhoopUnavailable` placeholders as `production(whoopAvailable: false)`, so no scenario is WHOOP-connected.
+    static func uiTest(
+        _ scenario: UITestScenario, whoopAvailable: Bool, now: @escaping @Sendable () -> Date = { Date() },
+        calendar device: Calendar = .current
+    ) throws -> AppEnvironment {
         let calendar = CivilCalendar.gregorian(from: device)
         let run = UUID().uuidString
         let container = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-" + run, isDirectory: true)
@@ -44,16 +48,25 @@ extension AppEnvironment {
             ProfileSettings(nightSource: nightSource).save(to: groupDefaults)
         }
         uiTestReadouts = UITestReadouts.make(scenario, at: at, calendar: calendar, language: AppLanguage.current)
-        let credentials = scenario.whoopConnected
-            ? InMemoryCredentialStore(clientID: "uitest-client", tokens: StubWhoopAuthorizer.tokens(at: at))
-            : InMemoryCredentialStore()
+        let credentials: any WhoopCredentialStore & WhoopClientCredentialWriting
+        if !whoopAvailable {
+            credentials = WhoopUnavailable.Credentials()
+        } else if scenario.whoopConnected {
+            credentials = InMemoryCredentialStore(clientID: "uitest-client", tokens: StubWhoopAuthorizer.tokens(at: at))
+        } else {
+            credentials = InMemoryCredentialStore()
+        }
+        let whoopReader: any WhoopReading & WhoopBackfillReading = whoopAvailable ? StubWhoopReader() : WhoopUnavailable.Reader()
+        let whoopAuthorizer: any WhoopAuthorizing = whoopAvailable ? StubWhoopAuthorizer(now: now) : WhoopUnavailable.Authorizer()
+        let revokeTransport: any APIDeleteTransport = whoopAvailable ? StubRevokeTransport() : WhoopUnavailable.RevokeTransport()
         Logger(subsystem: "com.longroad.app", category: "app-environment")
-            .notice("UI 测试组合：\(scenario.rawValue, privacy: .public)")
+            .notice("UI 测试组合：\(scenario.rawValue, privacy: .public), whoopAvailable \(whoopAvailable, privacy: .public)")
         return AppEnvironment(
+            whoopAvailable: whoopAvailable,
             store: VitalsStore(modelContainer: modelContainer),
             health: HealthKitSource(querying: StubHealthQuerying(), calendar: calendar),
             healthStore: nil,
-            whoop: StubWhoopReader(),
+            whoop: whoopReader,
             whoopSession: WhoopSession(credentials: credentials, now: now),
             credentials: credentials,
             profileReader: StubHealthProfileReader(),
@@ -67,9 +80,9 @@ extension AppEnvironment {
             ),
             systemCleaner: NoopSystemCleaner(),
             privateDefaults: privateDefaults,
-            whoopAuthorizer: StubWhoopAuthorizer(now: now),
+            whoopAuthorizer: whoopAuthorizer,
             healthAuthorizer: StubHealthAuthorizer(requested: scenario.onboardingCompleted),
-            revokeTransport: StubRevokeTransport(),
+            revokeTransport: revokeTransport,
             entitlementOverride: nil,
             appGroupSuiteName: suiteName,
             exportDirectory: container,

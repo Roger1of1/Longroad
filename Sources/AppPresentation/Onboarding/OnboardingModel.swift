@@ -21,6 +21,10 @@ import VitalsCore
 /// - 中途被杀：下次从 `tour` 起（`start` 为 nil），各步按端口此刻的事实显示已完成的状态（已连接、已请求），主按钮变 Continue。
 ///
 /// 端口调用进行中（连接、申请健康、申请通知、购买、收尾）时翻页与前进后退都不动。
+///
+/// Public build (`whoopAvailable == false`; public release scope, docs/plans/2026-10-22-public-release-apple-watch-only.md): the
+/// night-data step has only the Apple Watch path (no WHOOP path to choose, never a connect action) and the duplicate-steps step
+/// (`whoopWrites`) never appears, whatever the Health sources say.
 @Observable @MainActor
 public final class OnboardingModel {
 
@@ -53,6 +57,8 @@ public final class OnboardingModel {
     /// 夜间数据一步选的路。
     public private(set) var nightPath: NightSource
     public private(set) var isFinishing = false
+    /// WHOOP is part of this build (the composition root's `whoopAvailable`). False = the public build: Apple Watch only.
+    public let whoopAvailable: Bool
     public private(set) var isRequestingNotifications = false
     /// 购买或恢复开始那一刻试用一页给的是哪一种（`offersTrial`），付费墙回到可买、读商品或读不到的样子（取消、失败、恢复没找到）才放开。
     /// 读到的报价付费墙自己留住（`PaywallModel.offer`）；这里管没读到报价、按权益猜的那一种——试用用过时恢复成已解锁，猜的会翻成试用。
@@ -72,6 +78,7 @@ public final class OnboardingModel {
     @ObservationIgnored private let settings: any SettingsPort
 
     /// `start`：DEBUG `-DVStep` 给的起始一步；nil = 从头（`OnboardingFlow.first`）。
+    /// `whoopAvailable`: the build variant (see the type comment).
     public init(
         onboarding: any OnboardingPort,
         whoop: any WhoopConnectionPort,
@@ -79,6 +86,7 @@ public final class OnboardingModel {
         notifications: any NotificationPermissionPort,
         entitlements: any EntitlementPort,
         settings: any SettingsPort,
+        whoopAvailable: Bool,
         start: OnboardingStep?
     ) {
         self.onboarding = onboarding
@@ -87,7 +95,8 @@ public final class OnboardingModel {
         self.entitlements = entitlements
         self.settings = settings
         step = start ?? OnboardingFlow.first
-        nightPath = settings.profileSettings.nightSource == .appleWatch ? .appleWatch : .whoop
+        self.whoopAvailable = whoopAvailable
+        nightPath = !whoopAvailable || settings.profileSettings.nightSource == .appleWatch ? .appleWatch : .whoop
         connection = WhoopConnectionModel(port: whoop)
         healthAccess = HealthAccessModel(port: health)
         paywall = PaywallModel(port: entitlements, entryPoint: .onboarding)
@@ -103,7 +112,7 @@ public final class OnboardingModel {
     /// 实际会走的步骤（页码与「上一步」用）。当前所在的一步总在里面（例如试用刚开始、权益已放行，还停在试用一步的那一刻）。
     public var steps: [OnboardingStep] {
         OnboardingFlow.steps(
-            hasWhoopStepWrites: health.hasWhoopStepWrites || step == .whoopWrites,
+            hasWhoopStepWrites: hasWhoopStepWrites || step == .whoopWrites,
             showsTrial: showsTrial || step == .trial
         )
     }
@@ -189,7 +198,7 @@ public final class OnboardingModel {
             tourPage = next
             return
         }
-        guard let next = OnboardingFlow.next(after: step, hasWhoopStepWrites: health.hasWhoopStepWrites, showsTrial: showsTrial) else {
+        guard let next = OnboardingFlow.next(after: step, hasWhoopStepWrites: hasWhoopStepWrites, showsTrial: showsTrial) else {
             return
         }
         step = next
@@ -253,15 +262,15 @@ public final class OnboardingModel {
         nightPath = .appleWatch
     }
 
-    /// 从 Apple Watch 的说明回到连接 WHOOP。
+    /// 从 Apple Watch 的说明回到连接 WHOOP。The public build has no WHOOP path: a no-op there.
     public func chooseWhoop() {
-        guard step == .whoop, !isBusy else { return }
+        guard whoopAvailable, step == .whoop, !isBusy else { return }
         nightPath = .whoop
     }
 
     /// WHOOP 路的 Continue（已连上）：不写设置；之前在这一步选过 Apple Watch 的，把那次选择清回 nil，让连上的 WHOOP 生效。
     public func continueWithWhoop() {
-        guard step == .whoop, nightPath == .whoop, connection.isConnected, !isBusy else { return }
+        guard whoopAvailable, step == .whoop, nightPath == .whoop, connection.isConnected, !isBusy else { return }
         if settings.profileSettings.nightSource == .appleWatch {
             writeNightSource(nil)
         }
@@ -340,6 +349,11 @@ public final class OnboardingModel {
     }
 
     // MARK: - 私有
+
+    /// The duplicate-steps step applies: Health reports WHOOP writing steps, in a build with WHOOP (the public build never names WHOOP).
+    private var hasWhoopStepWrites: Bool {
+        whoopAvailable && health.hasWhoopStepWrites
+    }
 
     private var previousStep: OnboardingStep? {
         let sequence = steps

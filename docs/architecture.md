@@ -9,6 +9,9 @@
   SwiftData 库，引擎在主 app 进程里跑，组件只读一张快照表。
 - **两种用户，一套引擎**：Apple Watch 即可，WHOOP 可选。夜间来源二选一（`NightSource`）；Apple 的夜在 Ingestion 里组装成与 WHOOP 同形的
   周期 / 睡眠 / 恢复记录（`AppleNightAssembler`、`AppleNightlyReader`），之后的结算、引擎、报告不分来源。
+  **Public release: Apple Watch only** ([public release scope](plans/2026-10-22-public-release-apple-watch-only.md), Roger,
+  22–23 October 2026). The App Store build has one kind of user: Apple Watch is the only night source and WHOOP is neither visible
+  nor reachable. WHOOP stays in the code, its tests and the Internal build (section 2, build variants).
 - **确定性**：计算包是纯值语义，不读时钟、不用系统随机源、不依赖 SwiftData / HealthKit / os。同样的观测重放到同一天，输出逐位相同；
   这是检测器校准、实验事后分析、导入后重建与回放实验室的前提。
 - **规则可审计**：没有 LLM、没有黑箱模型。每个阈值在规格第 15 节有出处；凡是会触发推送或通知的参数，改之前先预注册、在合成人群上回放
@@ -21,6 +24,17 @@
 | `Longroad`（iOS app） | `App/`、`Shared/` | 除 WidgetCore、工具包以外的全部库 |
 | `LongroadWidget`（WidgetKit + Live Activity） | `Widget/`、`Shared/` | 只有 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore、WidgetCore：不跑引擎、不调 WHOOP |
 | `LongroadUITests`（XCUITest） | `UITests/`、`App/Chrome/AccessibilityID.swift` | — |
+
+**Build variants** (compile-time, never a runtime or remote switch; guideline 2.5.19). `SWIFT_ACTIVE_COMPILATION_CONDITIONS` in
+`project.yml` reaches only the App and Widget targets. The App reads `LONGROAD_WHOOP` once (`App/BuildVariant.swift`) and passes a plain
+`Bool` into the composition root (`AppEnvironment.production(whoopAvailable:)`), which hands it to the models (`OnboardingModel`,
+`MethodsModel`) and to the pure night-source rule (`Ingestion.NightSourceResolution`). Package code never reads the flag.
+
+| Configuration | Conditions | What it is |
+|---|---|---|
+| Debug | `DEBUG LONGROAD_WHOOP` | Development, UI tests. WHOOP on; the DEBUG launch argument `-DVPublicBuild YES` composes the public behaviour (UI tests and screenshot tour) |
+| Release | (none) | **Public**, the App Store build (scheme `Longroad`, archive). Night source fixed to Apple Watch; the WHOOP reader, authorizer, keychain credential store, traffic governor and revoke transport are not constructed (`WhoopUnavailable` placeholders); no WHOOP screen, row or wording |
+| Internal | `LONGROAD_WHOOP` | Release + WHOOP, Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only, build number `<commits>.1`). Never submitted for App Store review |
 
 Swift 包 `LongroadKit`（`Package.swift`）：16 个库、2 个 Mac 端可执行（`lr-inspect`、`EngineReplayCLI`）、18 个测试 target，另有只给测试用的 `TestSupport`。
 

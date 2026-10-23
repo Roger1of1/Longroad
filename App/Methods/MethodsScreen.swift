@@ -13,6 +13,6 @@ struct MethodsScreen: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        MethodsPage(model: MethodsModel(port: environment, language: AppLanguage.current), jumpTo: jumpTo)
+        MethodsPage(model: MethodsModel(port: environment, language: AppLanguage.current, whoopAvailable: environment.whoopAvailable), jumpTo: jumpTo)
     }
 }

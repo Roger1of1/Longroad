@@ -8,18 +8,26 @@ import SwiftUI
 /// （删除中换成「Deleting…」、不可再点）与「Cancel」。
 ///
 /// 只有点了确认才调端口（`DeleteAllModel.confirm`，一次）；取消、关闭键或下滑收起什么也不删；删除中收不起、关闭键与取消都不可用。
+/// Public build (`AppEnvironment.whoopAvailable == false`; public release scope): neither list has its WHOOP line (credentials,
+/// account), so the counts are three and three.
+///
 /// 用自建的页而不是 `confirmationDialog`：两张清单放得下，确认与取消都带无障碍标识符（XCUITest 只按标识符定位）。
 struct DeleteAllConfirmationSheet: View {
     let model: DeleteAllModel
 
-    private static let removes: [LocalizedStringKey] = [
-        "settings.data.deleteAll.removes.history", "settings.data.deleteAll.removes.settings",
-        "settings.data.deleteAll.removes.whoop", "settings.data.deleteAll.removes.backups",
-    ]
-    private static let keeps: [LocalizedStringKey] = [
-        "settings.data.deleteAll.keeps.health", "settings.data.deleteAll.keeps.whoop",
-        "settings.data.deleteAll.keeps.savedBackups", "settings.data.deleteAll.keeps.purchase",
-    ]
+    @Environment(AppEnvironment.self) private var environment
+
+    private var removes: [LocalizedStringKey] {
+        let whoop: [LocalizedStringKey] = environment.whoopAvailable ? ["settings.data.deleteAll.removes.whoop"] : []
+        return ["settings.data.deleteAll.removes.history", "settings.data.deleteAll.removes.settings"]
+            + whoop + ["settings.data.deleteAll.removes.backups"]
+    }
+
+    private var keeps: [LocalizedStringKey] {
+        let whoop: [LocalizedStringKey] = environment.whoopAvailable ? ["settings.data.deleteAll.keeps.whoop"] : []
+        return ["settings.data.deleteAll.keeps.health"] + whoop
+            + ["settings.data.deleteAll.keeps.savedBackups", "settings.data.deleteAll.keeps.purchase"]
+    }
 
     var body: some View {
         DetailSheetFrame(
@@ -38,8 +46,8 @@ struct DeleteAllConfirmationSheet: View {
                 Text("settings.data.deleteAll.exportFirst")
                     .notebookText(.body)
                     .fixedSize(horizontal: false, vertical: true)
-                CountedList(heading: Text("settings.data.deleteAll.removes.header"), items: Self.removes, color: .ink)
-                CountedList(heading: Text("settings.data.deleteAll.keeps.header"), items: Self.keeps, color: .ink2)
+                CountedList(heading: Text("settings.data.deleteAll.removes.header"), items: removes, color: .ink)
+                CountedList(heading: Text("settings.data.deleteAll.keeps.header"), items: keeps, color: .ink2)
             }
         } footer: {
             DetailSheetFooter {

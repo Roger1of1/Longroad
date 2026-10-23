@@ -255,6 +255,19 @@ struct DiagnosticsReportTests {
         }
     }
 
+    @Test("Public build (includesWhoop false): no WHOOP requests section; the build with WHOOP keeps it")
+    func publicBuildReportHasNoWhoopSection() {
+        var inputs = DiagnosticsInputs(
+            environment: DiagnosticsEnvironment(appVersion: "1.0.0", buildNumber: "42", deviceModel: "iPhone18,1", osVersion: "iOS 26.0"),
+            generatedOn: "2026-09-24", versions: [:], schemaVersion: "4.0.0"
+        )
+        #expect(DiagnosticsReportBuilder.markdown(inputs).contains("WHOOP requests"))
+        inputs.includesWhoop = false
+        let text = DiagnosticsReportBuilder.markdown(inputs)
+        #expect(!text.localizedCaseInsensitiveContains("whoop"), "\(text)")
+        #expect(text.contains("First-launch backfill"), "the other sections stay")
+    }
+
     @Test("代际闸计数：签发的代数、等交接、被取代的进入")
     func pipelineGateStatistics() async throws {
         let gate = PipelineGate(handoverTimeout: 5)
