@@ -16,6 +16,10 @@ import VitalsCore
 /// - **Apple Watch 路**（「…instead」之后，同一页、页码不变）：标题「Using Apple Watch at night」，三行说明（睡觉戴着、睡前开「睡眠」专注、
 ///   没戴的夜按缺失），页脚 Continue（写 `nightSource = .appleWatch`）与「Use WHOOP instead」。
 ///
+/// - **Public build** (`model.whoopAvailable == false`; public release scope, docs/plans/2026-10-22-public-release-apple-watch-only.md):
+///   only the Apple Watch path. No credentials form, no Connect / Sign in with WHOOP, no "Use WHOOP instead" and no footnote about
+///   switching to WHOOP; the footer is Continue alone.
+///
 /// 来源中立（R-P6-36）：标题与导语不假定用户有 WHOOP。WHOOP 那一块是容器 `onboarding.whoopConnect`、Apple Watch 那一块是
 /// `onboarding.appleWatchExplainer`（UI 测试按它们判断走的是哪条路）。
 struct NightDataStep: View {
@@ -157,6 +161,11 @@ private struct NightDataFoot: View {
 
     var body: some View {
         switch model.nightPath {
+        case .appleWatch where !model.whoopAvailable:
+            // Public build: Apple Watch is the only source, so nothing to switch to.
+            OnboardingActionRow {
+                OnboardingPrimaryButton(model: model, title: "common.continue")
+            }
         case .appleWatch:
             footnote("onboarding.night.appleWatch.footer")
             OnboardingActionRow {

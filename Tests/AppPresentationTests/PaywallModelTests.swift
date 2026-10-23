@@ -16,7 +16,7 @@ struct PaywallModelTests {
         EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: price)
     }
 
-    static let trial = EntitlementProductInfo(product: .trial, displayName: "14-Day Free Trial", displayPrice: "$0.00")
+    static let trial = EntitlementProductInfo(product: .trial, displayName: "14-day Trial", displayPrice: "$0.00")
 
     /// 一个已读到商品的付费墙。
     static func loadedModel(

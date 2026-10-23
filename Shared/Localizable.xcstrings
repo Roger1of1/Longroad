@@ -290,6 +290,24 @@
         }
       }
     },
+    "Start your workout on your watch as usual. The session wraps up on its own when you finish." : {
+      "comment" : "App Intent description of Start Exercise Focus in the public build (no WHOOP).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start your workout on your watch as usual. The session wraps up on its own when you finish."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在手表上照常开始运动；运动结束后自动收尾。"
+          }
+        }
+      }
+    },
     "Start your workout on your watch or WHOOP as usual. The session wraps up on its own when you finish." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9819,6 +9837,24 @@
         }
       }
     },
+    "settings.connections.footer.public" : {
+      "comment" : "Footnote of Settings > Connections in the public build (Apple Watch is the only night-data source, no source switch).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your nights come from Apple Watch. Wear it to bed so Longroad can read your sleep and overnight readings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜间数据来自 Apple Watch。睡觉时戴着它，Longroad 才读得到睡眠与夜间读数。"
+          }
+        }
+      }
+    },
     "settings.connections.header" : {
       "comment" : "设置根：连接一节的节头",
       "extractionState" : "manual",
@@ -10243,6 +10279,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先看到报告全文。里面没有健康读数、WHOOP 的 ID 或令牌。"
+          }
+        }
+      }
+    },
+    "settings.data.diagnostics.detail.public" : {
+      "comment" : "Under Share diagnostics in the public build (no WHOOP IDs or tokens to mention).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You see the full report first. It has no health values or identifiers."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先看到报告全文。里面没有健康读数或标识符。"
           }
         }
       }
@@ -10975,6 +11029,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加密备份、WHOOP Journal、运行报告、删除全部数据"
+          }
+        }
+      }
+    },
+    "settings.data.row.detail.public" : {
+      "comment" : "Subtitle of the Data row in the public build (no WHOOP Journal import).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encrypted backup, diagnostics, delete all data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加密备份、运行报告、删除全部数据"
           }
         }
       }

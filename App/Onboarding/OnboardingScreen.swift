@@ -20,6 +20,7 @@ struct OnboardingScreen: View {
                 notifications: environment,
                 entitlements: environment,
                 settings: environment,
+                whoopAvailable: environment.whoopAvailable,
                 start: DebugLaunchScreen.onboardingStep
             )
         )

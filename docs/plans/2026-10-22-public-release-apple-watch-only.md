@@ -1,6 +1,6 @@
 # Public release scope: Apple Watch only, WHOOP hidden from the public build
 
-Date: 22 October 2026. Status: **owner decision recorded; implementation not started** (waits for the Field Notebook branch to pass Roger's Mac round). App Store review facts checked against Apple's pages on 22 October 2026 (section 8; estimates and unverified items are marked); the proposed release-flow refinement in section 1 and the new items in section 7 (5–11; item 10 needs no call) wait for Roger.
+Date: 22 October 2026. Status: **implemented on `claude/public-build` (23 October 2026), not merged; waits for Roger's Mac round** (Debug, Release and Internal builds with zero warnings, unit tests, UI tests including `PublicBuildTests`) and the device check in section 5. Mechanism as in section 3: `LONGROAD_WHOOP` in Debug and the new Internal configuration, read once in `App/BuildVariant.swift`; Release is the public build. Section 7 answered on 23 October 2026. App Store review facts checked against Apple's pages on 22 October 2026 (section 8; estimates and unverified items are marked); the proposed release-flow refinement in section 1 and the new items in section 7 (5–11; item 10 needs no call) wait for Roger.
 
 ## 1. Decision (Roger, 22 October 2026)
 

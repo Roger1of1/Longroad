@@ -35,6 +35,17 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
 
 - Field Notebook full-app stub type-check: dropped (23 October 2026). Roger's Mac round of 22 October (`5683825`) compiled the full app and widget with 0 warnings, which covers what this lane was to check; its harness lived only in the session scratchpad and was never committed.
 
+## Public build: Apple Watch only (23 October 2026)
+
+Branch `claude/public-build`, created from the work branch head `01789ac` and pushed; **not merged** into `claude/gifted-ride-wodtmy`. Implements the [public release scope](plans/2026-10-22-public-release-apple-watch-only.md) with Roger's answers of 23 October (its section 7).
+
+- **Mechanism (compile-time, plan section 3).** `project.yml`: new `Internal` configuration (release type) and scheme `Longroad Internal`; `LONGROAD_WHOOP` in Debug (`DEBUG LONGROAD_WHOOP`) and Internal; Release (the App Store build, scheme `Longroad` archive) is public. Internal build numbers are `<commit count>.1`. The App reads the flag once (`App/BuildVariant.swift`); `AppEnvironment.production(whoopAvailable:)` and `uiTest(_:whoopAvailable:)` take it as a `Bool`. Public: `WhoopUnavailable` placeholders instead of the WHOOP reader, OAuth authorizer, keychain credential store, traffic governor and revoke transport (no WHOOP network call, the keychain items are never opened); the night source is fixed to Apple Watch by the pure `Ingestion.NightSourceResolution` (TriggerHub, backfill and settlement get it from the composition root). DEBUG `-DVPublicBuild YES` forces the public behaviour.
+- **Surfaces.** Onboarding: Apple Watch path only, no WHOOP controls, no duplicate-steps step (`OnboardingModel(whoopAvailable:)`). Settings: no night-source switch, cross-source row, WHOOP page, WHOOP device changes, WHOOP step-writes note or WHOOP Journal import; public wording for the Connections footnote, the Data row and the diagnostics line (three new `.public` strings); delete-all lists without WHOOP lines; no WHOOP section in the diagnostics report. Methods: `MethodsContent.publicSections` (seven WHOOP paragraphs rewritten for Apple Watch nights or dropped). The Start Exercise Focus intent description has a public variant. Alert-layers footnote, Home, detail pages, focus and widget were already gated on the night source. The weekly digest's "Your WHOOP wasn't worn enough…" is now device-neutral in both variants.
+- **Also:** `VERSION` 1.0.0 (first App Store version); trial display name "14-day Trial" (StoreKit config, UI-test purchase store, fixtures, comment); `tools/check-release-harness.sh` also refuses `DVPublicBuild` in Release; `tools/mac-close-out.sh --with-app` also builds Release and Internal and reports their warnings.
+- **Tests added.** `NightSourceResolutionTests` (Linux), `BuildVariantGuardTests` (Linux source guards on `project.yml` and where the flag is read), public cases in `MethodsContentTests`, `MethodsModelTests`, `OnboardingModelTests`, `DiagnosticsReportTests` (macOS), UI tests `PublicBuildTests` (onboarding, settings, data page, unreachable WHOOP page) and nine `public-*` screenshot-tour stations. The existing WHOOP UI tests keep running in Debug.
+- **Verified on Linux (not on a Mac yet):** `tools/strings.py check` clean; `tools/linux-check/run.sh --filter "VitalsCoreTests|IngestionTests|InsightsTests"` 557 tests passed, including the new guards and `NightSourceResolutionTests`. Full-app stub type-check (scratchpad harness): App and Widget 0 errors and 0 warnings in all three flag sets — Debug (`DEBUG LONGROAD_WHOOP`), Release/public (no flag) and Internal (`LONGROAD_WHOOP`) — also through SIL; AppCore, AppPresentation and WidgetCore 0/0; the AppCoreTests and AppPresentationTests targets type-check with no error in the changed files; UITests show only the known Linux/stub errors (one more of the known `NSPredicate(format:)` kind, in `PublicBuildTests`). Not run: macOS unit tests, Xcode builds, UI tests.
+- **Next:** Roger's Mac round on this branch (`LONGROAD_BRANCH=claude/public-build`), then the device check of plan section 5 (public over internal). App Store Connect: "14-day Trial" display name, the public store text and review notes ([release doc](release/app-store-submission.md) sections 3 and 5), archive checklist (section 8, item 14).
+
 ## UI-test fixes after the Mac round of 22 October 2026 (`5683825`)
 
 The Mac round on `77d408c` passed all 3,733 unit tests (`DV_SLOW_TESTS=1`) and built the app and widget with 0 warnings. 27 of the 48 UI tests failed: 26 accessibility audits and `HomeTests.testEntriesOpenTheirDetailPage`. The fixes below were made on Linux and are not verified yet; the next Mac round (section 6) decides.
@@ -319,12 +330,12 @@ The Mac round on `77d408c` passed all 3,733 unit tests (`DV_SLOW_TESTS=1`) and b
 2. **UI 定稿**（UI 会话）：美术（人手绘，替换占位渲染器，接缝 R-P6-6 不变）与版式；D-UI-8 修订了规格 10.6「无数字原则」的适用范围；D-UI-9 定了 app 外框的 Field Notebook 风格，全屏样稿已出（`docs/specs/ui-mocks/`）。
    Field Notebook 的替换第 0–7 步已做完（第 1 节「进行中」），下一步是 owner 的 Mac 一轮（第 6 节命令），全绿后合入 main；「待 owner 定」七条见第 1 节。折叠屏（iPhone Duo，内屏约 1.4:1）画布与安全区在画师动笔前定。
 3. **上架的人工项**（[release/app-store-submission.md](release/app-store-submission.md) 第 8 节）：隐私政策托管并填 `AppCoreConstants.Links.privacyPolicy`、
-   App Store Connect、实机清单第 43–55 项（第 52 项上架前必过）、演示视频、上架截图、出口合规。
+   App Store Connect、实机清单第 43–55 项（第 52 项上架前必过）、上架截图、出口合规（no demo video for the first release, Roger 23 October 2026）。
 4. **owner 待定**：
-   - 首发版本号：`VERSION` 现在是 3.0.0，文档都按 1.0 写；要上 1.0.0 就在上架前改 `VERSION`（会改设置页 About 显示的版本）。
+   - First App Store version: decided 1.0.0 (Roger, 23 October 2026); `VERSION` is 1.0.0 on `claude/public-build` (Settings › About shows it).
    - 跨源「偏移不寻常」要不要在设置里提示（现在只在 shifted 时提示）。
    - WHOOP 一键登录：等 WHOOP 答 PKCE 公共客户端还是登录中继（R-P6-7）。
-   - WHOOP master switch: decided 22 October 2026 — public release is Apple-Watch-only, WHOOP hidden through a compile-time public/internal build
+   - WHOOP master switch: decided 22 October 2026 and implemented on `claude/public-build` on 23 October (see "Public build: Apple Watch only" at the top) — public release is Apple-Watch-only, WHOOP hidden through a compile-time public/internal build
      variant; see [the release-scope plan](plans/2026-10-22-public-release-apple-watch-only.md) (its section 7 lists the remaining choices: 1–4
      from the decision, 5–11 from the App Store research).
    - App Store review research (22 October 2026, checked against Apple's pages): [research note](research/2026-10-22-app-store-review-and-release.md).

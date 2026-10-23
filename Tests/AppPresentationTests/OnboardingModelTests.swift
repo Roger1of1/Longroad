@@ -15,7 +15,7 @@ struct OnboardingModelTests {
 
     static let at = Date(timeIntervalSince1970: 1_800_000_000)
     static let unlock = EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$8.99")
-    static let trial = EntitlementProductInfo(product: .trial, displayName: "14-Day Free Trial", displayPrice: "$0.00")
+    static let trial = EntitlementProductInfo(product: .trial, displayName: "14-day Trial", displayPrice: "$0.00")
 
     /// 一组假端口与用它们建的模型。
     struct Harness {
@@ -32,7 +32,8 @@ struct OnboardingModelTests {
         start: OnboardingStep? = nil,
         entitlement: EntitlementState? = .trialAvailable,
         whoopState: WhoopConnectionState = .notConfigured,
-        storedNightSource: NightSource? = nil
+        storedNightSource: NightSource? = nil,
+        whoopAvailable: Bool = true
     ) -> Harness {
         let onboarding = FakeOnboardingPort()
         let whoop = FakeWhoopConnectionPort(state: whoopState)
@@ -44,7 +45,7 @@ struct OnboardingModelTests {
         settings.profileSettings = ProfileSettings(lifeTableRegion: "US", nightSource: storedNightSource)
         let model = OnboardingModel(
             onboarding: onboarding, whoop: whoop, health: health, notifications: notifications, entitlements: entitlements,
-            settings: settings, start: start
+            settings: settings, whoopAvailable: whoopAvailable, start: start
         )
         return Harness(
             model: model, onboarding: onboarding, whoop: whoop, health: health, notifications: notifications,
@@ -281,6 +282,38 @@ struct OnboardingModelTests {
         #expect(harness.settings.calls == ["updateProfileSettings"])
         #expect(harness.settings.profileSettings == ProfileSettings(lifeTableRegion: "US", nightSource: nil))
         #expect(harness.model.step == .health)
+    }
+
+    // MARK: - Public build (docs/plans/2026-10-22-public-release-apple-watch-only.md)
+
+    @Test("Public build: the night step starts and stays on the Apple Watch path, even with a connected WHOOP or a stored WHOOP choice")
+    func publicBuildHasOnlyTheAppleWatchPath() async {
+        for (state, stored) in [(WhoopConnectionState.notConfigured, NightSource?.none), (.connected, .whoop), (.credentialsSaved, nil)] {
+            let harness = Self.harness(start: .whoop, whoopState: state, storedNightSource: stored, whoopAvailable: false)
+            #expect(!harness.model.whoopAvailable)
+            #expect(harness.model.nightPath == .appleWatch, "\(state)")
+            #expect(harness.model.primaryAction == .continueWithAppleWatch, "never connect, never continueWithWhoop")
+            harness.model.chooseWhoop()
+            #expect(harness.model.nightPath == .appleWatch, "no WHOOP path to choose")
+            harness.model.continueWithWhoop()
+            #expect(harness.model.step == .whoop, "continueWithWhoop is a no-op")
+            await harness.model.performPrimary()
+            #expect(harness.model.step == .health)
+            #expect(harness.whoop.calls.isEmpty, "the public build never calls the WHOOP port")
+            #expect(harness.settings.profileSettings.nightSource == .appleWatch)
+        }
+    }
+
+    @Test("Public build: no duplicate-steps step, even when Health reports WHOOP writing steps; page numbers follow")
+    func publicBuildSkipsWhoopWrites() {
+        let harness = Self.harness(start: .profile, entitlement: nil, whoopAvailable: false)
+        harness.health.hasWhoopStepWrites = true
+        #expect(harness.model.steps == [.tour, .whoop, .health, .profile, .notifications, .trial, .finale])
+        harness.model.advance()
+        #expect(harness.model.step == .notifications)
+        let internalBuild = Self.harness(start: .profile, entitlement: nil)
+        internalBuild.health.hasWhoopStepWrites = true
+        #expect(internalBuild.model.steps.contains(.whoopWrites), "the internal build keeps the step")
     }
 
     @Test("夜间数据：别的步里选路是空操作")

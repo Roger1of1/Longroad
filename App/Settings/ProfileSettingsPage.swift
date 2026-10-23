@@ -8,7 +8,7 @@ import SwiftUI
 ///   没填时「Add details in Health」；脚注说要改去健康 app 改。
 /// - 「Reference points」：地区（寿命表与公共假日，R-P6-16；点开选地区的半高弹层）、规律训练（小方框）、VO2 max 校准 ▸、睡眠 RHR 参照点 ▸
 ///   （没改过时值后面一个「Default」小注）。
-/// - 「WHOOP」：换设备日期 ▸（R-P6-15）。
+/// - 「WHOOP」：换设备日期 ▸（R-P6-15）。Not in the public build (`AppEnvironment.whoopAvailable == false`; public release scope).
 ///
 /// 每改一项经 `ProfileSettingsModel` 写一次 `updateProfileSettings`，组合根重建引擎一侧。`open` 推子页（VO2、RHR、换设备日期）。
 struct ProfileSettingsPage: View {
@@ -18,6 +18,7 @@ struct ProfileSettingsPage: View {
 
     @Environment(\.openURL) private var openURL
     @Environment(\.locale) private var locale
+    @Environment(AppEnvironment.self) private var environment
 
     init(model: ProfileSettingsModel, open: @escaping (SettingsRoute) -> Void) {
         _model = State(initialValue: model)
@@ -32,14 +33,16 @@ struct ProfileSettingsPage: View {
         ) {
             healthSection
             referenceSection
-            IndexSection(mark: .band, title: Text("settings.whoop.title")) {
-                RuledRow(
-                    title: Text("settings.hardwareChanges.title"),
-                    subtitle: Text("settings.hardwareChanges.linkFooter"),
-                    showsChevron: true,
-                    action: { open(.hardwareChanges) }
-                )
-                .accessibilityIdentifier(AccessibilityID.Settings.hardwareChanges)
+            if environment.whoopAvailable {
+                IndexSection(mark: .band, title: Text("settings.whoop.title")) {
+                    RuledRow(
+                        title: Text("settings.hardwareChanges.title"),
+                        subtitle: Text("settings.hardwareChanges.linkFooter"),
+                        showsChevron: true,
+                        action: { open(.hardwareChanges) }
+                    )
+                    .accessibilityIdentifier(AccessibilityID.Settings.hardwareChanges)
+                }
             }
         }
         .task {

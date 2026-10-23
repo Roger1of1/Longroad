@@ -60,11 +60,13 @@ public final class MethodsModel {
     /// 预报记分卡本身（条形图的三个命中率与评分时刻）；还没读或还没有记分卡（可评分的标签不够）为 nil。
     public private(set) var scorecard: ForecastScorecard?
 
-    public init(port: any ExperimentStatusPort, language: CopyLanguage) {
+    /// `whoopAvailable`: the build variant (public release scope). False = the public build's text, which names no WHOOP
+    /// (`MethodsContent.publicSections`).
+    public init(port: any ExperimentStatusPort, language: CopyLanguage, whoopAvailable: Bool) {
         self.port = port
         self.language = language
         // 初始化完成之前不碰 `Self`（类的 `Self` 要经 `self` 取动态类型）。
-        let chapters = MethodsModel.chapters(for: MethodsContent.sections)
+        let chapters = MethodsModel.chapters(for: MethodsContent.buildSections(whoopAvailable: whoopAvailable))
         self.chapters = chapters
         items = chapters.flatMap(\.items)
     }

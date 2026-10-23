@@ -223,6 +223,54 @@ struct MethodsContentTests {
         #expect(Self.catalog.contains { $0.key == "methods.epigraph" } && Self.catalog.contains { $0.key == "methods.epigraphSource" })
     }
 
+    // MARK: - Public build (docs/plans/2026-10-22-public-release-apple-watch-only.md)
+
+    @Test("Public build: same topics, order and titles; no paragraph names WHOOP in either language; the build switch picks the variant")
+    func publicSectionsNameNoWhoop() {
+        let publicSections = MethodsContent.publicSections
+        #expect(publicSections.map(\.topic) == MethodsContent.sections.map(\.topic))
+        #expect(publicSections.map(\.title) == MethodsContent.sections.map(\.title))
+        for section in publicSections {
+            for language in CopyLanguage.allCases {
+                let paragraphs = section.paragraphs(language)
+                #expect(!paragraphs.isEmpty, "\(section.topic.rawValue) has no paragraph left")
+                for paragraph in paragraphs {
+                    #expect(!paragraph.localizedCaseInsensitiveContains("whoop"), "\(section.topic.rawValue) \(language.rawValue): \(paragraph)")
+                }
+            }
+        }
+        #expect(MethodsContent.buildSections(whoopAvailable: true) == MethodsContent.sections)
+        #expect(MethodsContent.buildSections(whoopAvailable: false) == publicSections)
+        let internalNamesWhoop = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.contains { $0.contains("WHOOP") }
+        #expect(internalNamesWhoop, "the internal build keeps its WHOOP paragraphs")
+    }
+
+    @Test("Public build: every replacement still matches a paragraph of the internal text, and every WHOOP paragraph has one")
+    func publicReplacementsTrackTheInternalText() {
+        let internalParagraphs = Set(MethodsContent.sections.flatMap(\.paragraphs).map(\.en))
+        for key in MethodsContent.publicReplacements.keys {
+            #expect(internalParagraphs.contains(key), "stale replacement key: \(key.prefix(60))")
+        }
+        for paragraph in MethodsContent.sections.flatMap(\.paragraphs) where paragraph.en.contains("WHOOP") || paragraph.zhHans.contains("WHOOP") {
+            #expect(MethodsContent.publicReplacements.keys.contains(paragraph.en), "no public wording for: \(paragraph.en.prefix(60))")
+        }
+    }
+
+    @Test("Public build: the rewritten paragraphs pass the same copy rules (translation pairs, wellness framing, numbers in both languages)")
+    func publicReplacementsFollowTheCopyRules() {
+        let replacements: [LocalizedCopy] = MethodsContent.publicReplacements.values.compactMap { $0 }
+        let entries: [CopyEntry] = replacements.enumerated().map { CopyEntry("methods.public.\($0.offset)", $0.element) }
+        #expect(CopyRules.translationIssues(entries).isEmpty, "\(CopyRules.translationIssues(entries))")
+        for copy in replacements {
+            for language in CopyLanguage.allCases {
+                #expect(CopyRules.forbiddenHits(in: copy.text(language), language: language, lists: [.wellness]).isEmpty, "\(copy.en)")
+            }
+            for number in Self.numbers(in: copy.zhHans) where !Self.chineseOnlyNumbers.contains(number) {
+                #expect(copy.en.contains(number), "English lacks \(number): \(copy.en.prefix(60))")
+            }
+        }
+    }
+
     // MARK: - 夹具
 
     /// 方法页全部句子（标题、正文、免责）。

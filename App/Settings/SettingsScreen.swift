@@ -15,6 +15,11 @@ import VitalsCore
 ///
 /// 无参：从环境取组合根（弹出它的首页继承 `AppRootView` 的注入）；子页的模型由这里构造、子页用 `@State(initialValue:)` 持有。
 /// DEBUG 的 `-DVScreen hardwareChanges` / `alertLayers` / `diagnostics` / `walkRhythm` / `dataPage` 等直达子页（`SettingsRoute.initialPath`）。
+///
+/// Public build (`environment.whoopAvailable == false`; docs/plans/2026-10-22-public-release-apple-watch-only.md): no WHOOP page, no
+/// night-source switch, no cross-source row, no WHOOP device changes (the rows are not drawn, see `ConnectionsSection` and
+/// `ProfileSettingsPage`). The two WHOOP routes cannot be reached there; if one is pushed anyway (a DEBUG `-DVScreen` combination),
+/// it lands on the page that holds the public counterpart (Apple Health, You) instead of a WHOOP page.
 struct SettingsScreen: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var path: [SettingsRoute]
@@ -39,7 +44,8 @@ struct SettingsScreen: View {
         }
         .task {
             await environment.refreshWhoopState()
-            crossSource = await environment.crossSourceStatus()
+            // The cross-source row compares Apple Watch with WHOOP: nothing to read in the public build.
+            crossSource = environment.whoopAvailable ? await environment.crossSourceStatus() : nil
             todayTier = await loadTodayTier()
         }
     }
@@ -66,6 +72,12 @@ struct SettingsScreen: View {
     @ViewBuilder
     private func destination(for route: SettingsRoute) -> some View {
         switch route {
+        case .whoop where !environment.whoopAvailable:
+            AppleHealthPage(access: HealthAccessModel(port: environment))
+        case .hardwareChanges where !environment.whoopAvailable:
+            ProfileSettingsPage(model: ProfileSettingsModel(settings: environment, health: environment)) { route in
+                push(route)
+            }
         case .whoop:
             WhoopSettingsPage(connection: WhoopConnectionModel(port: environment), disconnect: WhoopDisconnectModel(port: environment))
         case .appleHealth:
@@ -170,15 +182,17 @@ private struct YouSection: View {
     }
 }
 
-/// Data（样稿 `.ix` archive）：一行「Your data · on this iPhone」+ 说明，点进数据页。
+/// Data（样稿 `.ix` archive）：一行「Your data · on this iPhone」+ 说明，点进数据页。The public build's subtitle has no WHOOP Journal.
 private struct DataSection: View {
     let open: (SettingsRoute) -> Void
+
+    @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         IndexSection(mark: .archive, title: Text("settings.data.title")) {
             RuledRow(
                 title: Text("settings.data.row"),
-                subtitle: Text("settings.data.row.detail"),
+                subtitle: environment.whoopAvailable ? Text("settings.data.row.detail") : Text("settings.data.row.detail.public"),
                 showsChevron: true,
                 action: { open(.data) }
             ) {

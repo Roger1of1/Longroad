@@ -1013,6 +1013,8 @@ app 外框（画面之外）是 Field Notebook 的一套令牌（D-UI-9）：冷
 档案 ▸（性别与出生年份只读、规律训练、地区 = 寿命表与公共假日、VO2 max 校准、睡眠 RHR 参照点、WHOOP 换设备日期，R-P6-15 / R-P6-16）；画面与专注（身体年龄开关 R-P7-33、首页不显示身体年龄（`hidesAgeLine`）、专注结束时自评、走动节奏表 ▸、个人实验开关加脚注）；
 通知（系统权限、负荷提醒开关 = `!defersAcuteAlertsToWhoop`、Alert layers (advanced) ▸ 三层 readiness，R-P6-10）；数据 ▸（加密导出、导入备份、导入 WHOOP journal、运行报告先预览后分享、删除全部数据）；关于（方法与免责 ▸、语言、app 内隐私政策页、版本号）。
 
+**Settings in the public build (2026-10-23, [public release scope](../plans/2026-10-22-public-release-apple-watch-only.md))**: the App Store build (Release) has no WHOOP. Connections is Apple Health alone, with a footnote that the nights come from Apple Watch (`settings.connections.footer.public`): no night-source switch, no cross-source row, no WHOOP page. You has no WHOOP device changes. Apple Health has no WHOOP step-writes note. Data has no WHOOP Journal import; its subtitle and the diagnostics line name no WHOOP (`settings.data.row.detail.public`, `settings.data.diagnostics.detail.public`), and the diagnostics report has no WHOOP section. The delete-all lists drop their WHOOP lines (three entries each). The alert-layers footnote has no WHOOP sentence (the night source is Apple Watch). The methods page uses `MethodsContent.publicSections` (the WHOOP paragraphs rewritten for Apple Watch nights or dropped). The paywall's "What's included" was already source-neutral. The Internal build keeps everything above.
+
 **方法页与免责**（静态，原 10.5 保留下来的部分）：每个系数的文献、b、收缩 s(age)、保留比 r 与指标重叠说明、参照人群、RLE、Spiegelhalter 六条限制的通俗版、急性层的良性原因清单、R3 撤销的代价、饮酒未记录、精神预报是人群模型经个人睡眠调制、活动识别在手机端有分钟级延迟、"换机需手动导入"、实验的功效预期（第 9.3 节）与四态显示（2026-09-25 起，第 9.3 节）。免责：仅供健康参考，非医疗器械，医疗决定请咨询医生（首启页与方法页底部各一次）。ARL、后验概率、置信序列等统计术语只在这一页出现。页头一句题记（2026-09-25，裁定 R-P6-33；产品名的来处）：「路漫漫其修远兮，吾将上下而求索」（屈原《离骚》），英文意译 "The road ahead is long and winding; I will keep searching, high and low."，不带数字（`MethodsContent.epigraph`）。
 
 ### 10.8 美术方向（2026-09-18 定调，样张见设计记录）
@@ -1026,6 +1028,8 @@ app 外框（画面之外）是 Field Notebook 的一套令牌（D-UI-9）：冷
 - **样张**：三张定调样张（冲刺日平路、放慢日陡坡、岩台读书）存于设计记录；Roger 的修正意见为"人物过于动漫、画面偏静"，本节的人物与动势两条即为修正后的方向。
 
 ### 10.7 首次启动
+
+**Public build (2026-10-23, [public release scope](../plans/2026-10-22-public-release-apple-watch-only.md))**: the App Store build (Release) has one night-data path. The night-data page shows only the Apple Watch explanation (wear the watch to bed, Sleep Focus, nights without it count as missing) and Continue, which writes `nightSource = .appleWatch`: no credentials form, no Connect or Sign in with WHOOP, no "Use WHOOP instead" and no footnote about switching. The duplicate-steps page (WHOOP writing steps) never appears. The night source is Apple Watch everywhere (`NightSourceResolution`). The Internal build keeps the eight steps below.
 
 **2026-10-07 起（阶段 6 裁定 R-P6-20、R-P6-7、R-P6-34）八步**：价值说明（三页示例场景，角标「Example」）→ 夜间数据从哪来（Connect WHOOP，按连接方式两种画法；或 Use Apple Watch instead：说明要戴表睡觉、建议开睡眠专注，写 `nightSource = .appleWatch`）→ 健康授权 → 档案（性别与出生年份读自健康，地区）→ WHOOP 步数写入提示（只在检测到时）→ 通知 → 试用（付费墙的引导版：试用时长、到期停什么、之后一次性价格、不需要付款信息不自动扣费；已放行跳过）→ 收尾（冷启动时间线 + 免责）。「Not now」之后都能在设置里补做；没开始试用的人进场景看到锁定叠层。**Field Notebook（2026-10-10，D-UI-9、D-UI-10 第 17 条）**：每一步是笔记本的一页，页眉只写「Page N」与走过的刻痕、不带总数（A8：重复步数那一步是条件页）；价值说明三页：坡度 = 今天的阻力（resistance，A9）、天空 = 接下来几个小时、第三页「Start focus, then take a walk」（A1）；「Sign in with WHOOP」用墨色按钮、不放 WHOOP 标志（A7），已连上写「Connected」、不带时刻；试用一步的按钮在条款下面的正文里（第 12 条）；收尾页说身体年龄先给早期估计、数据攒够后慢慢定下来，不再说「点小人看年龄行」（A4、A10）。下面一段是阶段 3 的原文。
 

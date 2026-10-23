@@ -11,6 +11,9 @@ import UniformTypeIdentifiers
 /// 锁定时整页照常可用（裁定 R-P6-9：隐私政策承诺导出与删除只凭本人操作、任何时候可做）——这里不看权益，四个模型也不看。
 /// 判定（口令能否提交、错误映射、结果计数、删除的确认）都在 `AppPresentation` 的模型里；这里只排版、弹页、把枚举换成目录键。
 ///
+/// Public build (`AppEnvironment.whoopAvailable == false`; public release scope): no Import WHOOP Journal row, and the diagnostics
+/// row does not mention WHOOP IDs (`settings.data.diagnostics.detail.public`).
+///
 /// 一个视图上只挂一个 `fileImporter`（挂两个时 SwiftUI 只认最后一个）：备份与 journal 共用，用途记在 `importKind`。DEBUG 的
 /// `-DVScreen diagnostics` / `deleteAll`：设置推到本页（`SettingsRoute.initialPath`），本页再自动打开一次预览 / 删除确认。
 struct DataPage: View {
@@ -25,6 +28,7 @@ struct DataPage: View {
     @State private var unreadableFile: FileImportKind?
     @State private var showsDiagnostics = false
     @State private var openedDebugSheet = false
+    @Environment(AppEnvironment.self) private var environment
 
     /// DEBUG 直达时等设置页的弹出动画走完再弹（同时弹两层会被系统丢掉）。
     private static let debugPresentationDelay: Duration = .milliseconds(800)
@@ -46,10 +50,10 @@ struct DataPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 NotebookRule()
                 backupRows
-                journalRow
-                ActionEntryRow(
-                    mark: .page, title: Text("settings.data.diagnostics.button"), detail: Text("settings.data.diagnostics.detail")
-                ) {
+                if environment.whoopAvailable {
+                    journalRow
+                }
+                ActionEntryRow(mark: .page, title: Text("settings.data.diagnostics.button"), detail: diagnosticsDetail) {
                     openDiagnostics()
                 }
                 .accessibilityIdentifier(AccessibilityID.Settings.diagnosticsButton)
@@ -151,6 +155,10 @@ struct DataPage: View {
                 StatusLine(Text("settings.data.deleteAll.incomplete"))
             }
         }
+    }
+
+    private var diagnosticsDetail: Text {
+        environment.whoopAvailable ? Text("settings.data.diagnostics.detail") : Text("settings.data.diagnostics.detail.public")
     }
 
     // MARK: - 动作
