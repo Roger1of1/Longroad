@@ -105,4 +105,75 @@ struct SceneServiceForecastTests {
         #expect(await harness.querying.bucketStatisticsCalls.isEmpty)
         #expect(await harness.querying.workoutsCallCount == 0)
     }
+
+    // MARK: - LP3: issued forecasts through the real write path
+
+    private static func issued(_ store: VitalsStore) async throws -> [IssuedForecast] {
+        let events: [EventLogSnapshot] = try await store.events(kind: IssuedForecast.eventKind)
+        return try events.map { try CanonicalJSON.decode(IssuedForecast.self, from: $0.detail) }
+    }
+
+    @Test("LP3: a written snapshot issues its +60 min forecast once per 30-minute slot; recalibration inside the slot changes nothing; the next slot records the new parameters")
+    func issuedForecastOncePerSlot() async throws {
+        let harness = try await SceneServiceTests.Harness(forecastParameters: { ForecastCalibrationState.load(from: $0).parameters })
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+
+        // 10:00 starts a slot (Fixture.day0 is a multiple of 1,800 s).
+        try await harness.service.refreshAfterSettlement()
+        let (row, snapshot) = try await harness.latestSnapshot()
+        let events: [EventLogSnapshot] = try await harness.store.events(kind: IssuedForecast.eventKind)
+        #expect(events.count == 1)
+        #expect(events.first?.cycleID == row.cycleID)
+        let first = try #require(try await Self.issued(harness.store).first)
+        let issuedAt = Fixture.at(day: 0, hour: 10)
+        #expect(first.issuedAt == issuedAt)
+        #expect(events.first?.recordedAt == issuedAt)
+        #expect(first.issueSlot == IssuedForecast.slot(of: issuedAt))
+        #expect(first.targetTime == issuedAt.addingTimeInterval(3_600))
+        #expect(first.predictedWeather == SceneTimelineBuilder.parameters(at: first.targetTime, snapshot: snapshot).weather)
+        #expect(first.predictedBand == ForecastRatingBand(weather: first.predictedWeather))
+        #expect(first.shownWeather == SceneTimelineBuilder.parameters(at: issuedAt, snapshot: snapshot).weather)
+        #expect(first.parameters == .initial)
+        #expect(first.inputs.wakeSource == .mainSleep)
+        #expect(first.inputs.wakeTime == Fixture.at(day: 0, hour: 7))
+
+        // Recalibrate and refresh inside the same slot (10:10): a new snapshot, but no new record and the first one unchanged.
+        try ForecastCalibrationState(parameters: Self.calibrated, lastRunAt: Fixture.at(day: 0, hour: 8)).save(to: harness.defaults)
+        harness.clock.advance(by: 600)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        #expect(try await harness.latestSnapshot().row.generatedAt == issuedAt.addingTimeInterval(600))
+        #expect(try await Self.issued(harness.store) == [first])
+
+        // The next slot (10:40): a second record, issued with the calibrated parameters.
+        harness.clock.advance(by: 1_800)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        let records = try await Self.issued(harness.store)
+        #expect(records.count == 2)
+        #expect(records.first == first)
+        #expect(records.last?.issueSlot == first.issueSlot + 1)
+        #expect(records.last?.parameters == Self.calibrated)
+    }
+
+    @Test("LP3: a refresh the erasure fence refuses writes no snapshot and no issued forecast")
+    func issuedForecastFenced() async throws {
+        let harness = try await SceneServiceTests.Harness(writeFence: ErasureWriteFence(erasurePending: { true }))
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+        await #expect(throws: AppCoreError.erasureFenced) { try await harness.service.refreshAfterSettlement() }
+        #expect(try await harness.store.latestSceneSnapshot() == nil)
+        #expect(try await harness.store.events(kind: IssuedForecast.eventKind).isEmpty)
+    }
+
+    @Test("LP3: the recorded wake source follows the wake-time order: main sleep, first heart-rate bucket, 06:00 clock fallback")
+    func issuedForecastWakeSource() {
+        let withHeartRate = [ActivityBucket(start: Fixture.at(day: 0, hour: 8), steps: 100, heartRate: 70)]
+        let withoutHeartRate = [ActivityBucket(start: Fixture.at(day: 0, hour: 7.5), steps: 100, heartRate: nil)]
+        let mainSleep = Fixture.sleep(endDay: 0)
+        #expect(SceneService.forecastWakeSource(mainSleep: mainSleep, buckets: withHeartRate) == .mainSleep)
+        #expect(SceneService.forecastWakeSource(mainSleep: mainSleep, buckets: []) == .mainSleep)
+        #expect(SceneService.forecastWakeSource(mainSleep: nil, buckets: withoutHeartRate + withHeartRate) == .firstHeartRate)
+        #expect(SceneService.forecastWakeSource(mainSleep: nil, buckets: withoutHeartRate) == .clockFallback)
+        #expect(SceneService.forecastWakeSource(mainSleep: nil, buckets: []) == .clockFallback)
+    }
 }

@@ -432,14 +432,7 @@ public actor SceneService {
             )
             timelineEnd = end
         }
-        let wakeSource: IssuedForecast.WakeSource
-        if wakeSleep != nil {
-            wakeSource = .mainSleep
-        } else if buckets.contains(where: { $0.heartRate != nil }) {
-            wakeSource = .firstHeartRate
-        } else {
-            wakeSource = .clockFallback
-        }
+        let wakeSource: IssuedForecast.WakeSource = Self.forecastWakeSource(mainSleep: wakeSleep, buckets: buckets)
 
         let body = try await loadBodyShape()
         // O(1) 读标志行（审查第三步 S1 第 4 条）；旧库没有这一行时 store 回退扫描一次并写回。
@@ -512,6 +505,13 @@ public actor SceneService {
     private func habitualBedtimeToday(sleeps: [SleepRecord], now: Date) -> Date? {
         SceneInputsBuilder.habitualBedtimeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
             .map { SceneInputsBuilder.habitualBedtime(secondsOfDay: $0, now: now, calendar: calendar) }
+    }
+
+    /// LP3: where the scene forecast's wake time came from, in the order `loadContext` picks it: today's main sleep
+    /// (`SceneInputsBuilder.forecastInputs`), else the first heart-rate bucket, else the 06:00 clock fallback (`firstHeartRateOrFallback`).
+    static func forecastWakeSource(mainSleep: SleepRecord?, buckets: [ActivityBucket]) -> IssuedForecast.WakeSource {
+        if mainSleep != nil { return .mainSleep }
+        return buckets.contains { $0.heartRate != nil } ? .firstHeartRate : .clockFallback
     }
 
     /// 没有今晨主睡眠时起床时刻的退路（`loadContext` 与 `todayDetail(at:)` 共用）：当天第一个有心率的日内桶；也没有时当地 06:00
