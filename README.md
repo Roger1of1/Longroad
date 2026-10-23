@@ -153,7 +153,11 @@ project.yml     Xcode project definition (XcodeGen)
 
 ## Documentation
 
-Internal documentation is written in Chinese; this README and the user interface are in English.
+- [Animation implementation handoff for Claude](docs/handoffs/widget-animation.md): timer/font playback, reproducible source, and the required slope, background, body and posture variations.
+- [Standalone widget animation MVP](examples/widget-animation-mvp/): the independent app/extension example, artwork exporter, fonts and measured playback evidence.
+
+Most historical internal documentation is in Chinese. The animation handoff,
+standalone example, this README and the user interface are in English.
 
 | Document | Contents |
 |---|---|
