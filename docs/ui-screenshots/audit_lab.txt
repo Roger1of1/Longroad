@@ -1,21 +1,40 @@
-[audit-lab] device 402.00×874.00 pt; 30 probes, 0 not fully on screen
-[audit-lab] issue lab.U-marginToday.1 | id=lab.U-marginToday.1 label="Today Today" frame=(9.00,503.00 41.00×31.33) | Text clipped | Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
-[audit-lab] issue lab.U-marginToday.2 | id=lab.U-marginToday.2 label="Today Today" frame=(9.00,537.33 41.00×31.33) | Text clipped | Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
-[audit-lab] issue lab.R-fitsFirst.1 | id=lab.R-fitsFirst.1 label="Weather Weather" frame=(72.00,228.00 123.67×17.00) | Text clipped | Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
-[audit-lab] issue lab.R-fitsFirst.2 | id=lab.R-fitsFirst.2 label="Weather Weather" frame=(72.00,246.33 123.67×17.00) | Text clipped | Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+[audit-lab] device 402.00×874.00 pt; 20 probes, 0 not fully on screen
+[audit-lab] issue lab.R-fitsFirst.2 | id=lab.R-fitsFirst.2 label="Weather Weather" frame=(72.00,130.33 123.67×17.00) | Text clipped | Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+[audit-lab] issue lab.R-fitsFirst.1 | id=lab.R-fitsFirst.1 label="Weather Weather" frame=(72.00,112.00 123.67×17.00) | Text clipped | Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+[audit-lab] issue lab.K2-textTracking.2 | id=lab.K2-textTracking.2 label="Sleep and heart rate" frame=(72.00,288.00 142.33×17.00) | Text clipped | Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+[audit-lab] issue lab.K1-viewTracking.2 | id=lab.K1-viewTracking.2 label="Sleep and heart rate" frame=(72.00,246.00 142.33×17.00) | Text clipped | Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
 [audit-lab] A-hug: 0/2 flagged (width@y 1:123.67@70.00 2:123.67@88.33)
-[audit-lab] H-eyebrowHStack: 0/2 flagged (width@y 1:123.67@112.00 2:123.67@130.33)
-[audit-lab] H-eyebrowHStackStamp: 0/2 flagged (width@y 1:80.67@113.67 2:80.67@132.00)
-[audit-lab] M-button: 0/2 flagged (width@y 1:135.67@618.00 2:135.67@664.33)
-[audit-lab] O-buttonPlain: 0/2 flagged (width@y 1:124.67@716.00 2:124.67@762.33)
-[audit-lab] Q-fitsSecond: 0/2 flagged (width@y 1:123.67@154.00 2:123.67@188.33)
-[audit-lab] Q-fitsSecondStamp: 0/2 flagged (width@y 1:278.67@173.00 2:278.67@207.33)
-[audit-lab] R-fitsFirst: 2/2 flagged (width@y 1:123.67@228.00* 2:123.67@246.33*)
-[audit-lab] R-fitsFirstStamp: 0/2 flagged (width@y 1:80.67@229.67 2:80.67@248.00)
-[audit-lab] S-wrapped: 0/2 flagged (width@y 1:273.33@354.00 2:273.33@388.33)
-[audit-lab] T-marginNow: 0/2 flagged (width@y 1:32.33@429.00 2:32.33@463.33)
-[audit-lab] U-marginToday: 2/2 flagged (width@y 1:41.00@503.00* 2:41.00@537.33*)
-[audit-lab] X-sizeSwitch: 0/2 flagged (width@y 1:123.67@270.00 2:123.67@288.33)
-[audit-lab] Y-sizeLayout: 0/2 flagged (width@y 1:123.67@312.00 2:123.67@330.33)
-[audit-lab] Z-halfPixel: 0/2 flagged (width@y 1:123.67@576.50 2:123.67@594.25)
+[audit-lab] K1-viewTracking: 1/2 flagged (width@y 1:150.33@228.00 2:142.33@246.00*)
+[audit-lab] K2-textTracking: 1/2 flagged (width@y 1:150.33@270.00 2:142.33@288.00*)
+[audit-lab] K3-viewKerning: 0/2 flagged (width@y 1:150.33@312.00 2:142.33@330.00)
+[audit-lab] K4-textKerning: 0/2 flagged (width@y 1:150.33@354.00 2:142.33@372.00)
+[audit-lab] K5-noSpacing: 0/2 flagged (width@y 1:131.33@396.00 2:122.33@414.00)
+[audit-lab] K6-style: 0/2 flagged (width@y 1:150.33@438.00 2:142.33@456.00)
+[audit-lab] R-fitsFirst: 2/2 flagged (width@y 1:123.67@112.00* 2:123.67@130.33*)
+[audit-lab] R-fitsFirstStamp: 0/2 flagged (width@y 1:80.67@113.67 2:80.67@132.00)
+[audit-lab] U-marginToday: 0/2 flagged (width@y 1:41.00@155.00 2:41.00@189.33)
+[audit-lab] ink xxxl lab.K1-viewTracking.1 frame=(72.00,434.33 154.67×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K1-viewTracking.2 frame=(72.00,480.00 100.67×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K2-textTracking.1 frame=(72.00,531.67 154.67×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K2-textTracking.2 frame=(72.00,577.33 100.67×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K3-viewKerning.1 frame=(72.00,629.00 154.67×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K3-viewKerning.2 frame=(72.00,674.67 102.33×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K4-textKerning.1 frame=(72.00,726.33 154.67×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K4-textKerning.2 frame=(72.00,772.00 102.33×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K5-noSpacing.1 frame=(72.00,805.00 178.33×23.00) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K5-noSpacing.2 frame=(72.00,805.00 166.00×23.00) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K6-style.1 frame=(72.00,782.33 154.67×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K6-style.2 frame=(72.00,786.33 102.33×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K1-viewTracking.1 frame=(72.00,673.00 179.00×155.00) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K1-viewTracking.2 frame=(72.00,621.33 133.67×206.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K2-textTracking.1 frame=(72.00,673.00 179.00×155.00) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K2-textTracking.2 frame=(72.00,621.33 133.67×206.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K3-viewKerning.1 frame=(72.00,673.00 179.00×155.00) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K3-viewKerning.2 frame=(72.00,621.33 133.67×206.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K4-textKerning.1 frame=(72.00,673.00 179.00×155.00) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K4-textKerning.2 frame=(72.00,621.33 133.67×206.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K5-noSpacing.1 frame=(72.00,673.00 180.00×155.00) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K5-noSpacing.2 frame=(72.00,676.67 180.00×155.00) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K6-style.1 frame=(72.00,673.00 179.00×155.00) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink ax5 lab.K6-style.2 frame=(72.00,625.33 133.67×206.67) left=0.00 right=0.00 bottom=0.00
 [audit-lab] done: 4 issues
