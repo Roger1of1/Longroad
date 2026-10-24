@@ -144,6 +144,9 @@ private struct RuledRowLayout<Value: View>: View {
         }
     }
 
+    /// The name's layout priority on the inline line: below the value's 1, above the leader's 0 (see `inlineTopLine`).
+    private static var nameLayoutPriority: Double { 0.5 }
+
     /// Whether the row shows a value (the name-only initializer passes `EmptyView`).
     private static var hasValue: Bool {
         Value.self != EmptyView.self
@@ -152,10 +155,17 @@ private struct RuledRowLayout<Value: View>: View {
     /// Name (and note), dotted leader or a gap, value, chevron on one line. `nameIdealWidth` is what the name is offered when
     /// the line is measured at its ideal size (`ViewThatFits`); under a real width the frame passes the offer through unchanged
     /// and takes the name's own size, so the line lays out exactly as without it.
+    ///
+    /// The name ranks between the value and the leader (`nameLayoutPriority`): the leader, which stretches without limit, only
+    /// gets what the name leaves. At the same rank it took an equal share of a short line, and on the profile rows in the
+    /// pseudo-language "Sex" and "From Health" were squeezed into columns 26 and 43 pt wide beside "Not read yet" (Mac
+    /// close-out of 23 October 2026, `audit_testOnboardingProfile_pseudo_tree.txt`). When everything fits nothing changes:
+    /// the name takes its own width and the leader the rest.
     private func inlineTopLine(nameIdealWidth: CGFloat?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             titleText
                 .frame(idealWidth: nameIdealWidth, alignment: .leading)
+                .layoutPriority(Self.nameLayoutPriority)
             leader
             value
                 .layoutPriority(1)

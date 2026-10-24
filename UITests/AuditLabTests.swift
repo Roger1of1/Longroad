@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import UIKit
 import XCTest
 
 /// Diagnostic lab for the accessibility audit's "Text clipped" check (DEBUG `-DVScreen auditLab`, `App/Debug/AuditLabScreen.swift`).
@@ -9,7 +10,8 @@ import XCTest
 ///
 /// It reports and never judges: stdout lines prefixed `[audit-lab]` (the device and how many probes are on screen; one line per issue
 /// with the probe it hit, the element's label and its exact frame; one tally per variant with every probe's width and top edge,
-/// flagged ones starred; a closing `done: N issues`), the same lines as the attachment `audit_lab`. `tools/mac-close-out.sh` copies the
+/// flagged ones starred; from round 3, one `ink` line per K probe at XXXL and at AX5 with how far its ink reaches past its frame;
+/// a closing `done: N issues`), the same lines as the attachment `audit_lab`. `tools/mac-close-out.sh` copies the
 /// lines into the result commit message. The test fails only when the lab screen does not open; an issue, or an audit that cannot
 /// run, is data.
 final class AuditLabTests: XCTestCase {
@@ -17,10 +19,10 @@ final class AuditLabTests: XCTestCase {
     @MainActor
     func testTextClippedLab() {
         let app = AppLaunch.launch(LaunchScenario(.fresh, language: "en", screen: "auditLab"))
-        defer { app.terminate() }
         let screen = AppLaunch.element(AccessibilityID.AuditLab.screen, in: app)
         guard screen.waitForExistence(timeout: AppLaunch.timeout) else {
             XCTFail("Audit lab did not open: \(AccessibilityID.AuditLab.screen)")
+            app.terminate()
             return
         }
         AppLaunch.settle()
@@ -46,6 +48,11 @@ final class AuditLabTests: XCTestCase {
             auditError = String(describing: error)
         }
         lines += Self.tallies(of: probes, flagged: flagged)
+        app.terminate()
+        let letterSpacingProbes: [String] = probes.map(\.identifier).filter { $0.hasPrefix(AccessibilityID.AuditLab.probePrefix + "K") }
+        for size in Self.largeTextSizes {
+            lines += inkReach(of: letterSpacingProbes, size: size)
+        }
         var closing = "done: \(issueCount) issues"
         if let auditError { closing += "; the audit did not run: " + auditError.replacingOccurrences(of: "\n", with: " ") }
         lines.append(closing)
@@ -59,6 +66,51 @@ final class AuditLabTests: XCTestCase {
     }
 
     // MARK: - Private
+
+    /// The text sizes the K probes are measured at (round 3, `AuditLabScreen`): the largest standard size and AX5.
+    private static let largeTextSizes: [(category: String, name: String)] = [
+        ("UICTContentSizeCategoryXXXL", "xxxl"),
+        ("UICTContentSizeCategoryAccessibilityXXXL", "ax5"),
+    ]
+
+    /// The lab launched at a large text size: per probe, one line `ink <size> <probe> frame=… left=… right=… bottom=…` with how
+    /// far its ink reaches past its own frame (`ScreenPixels.overflow`; a K probe has nothing beside it, so any reach is the
+    /// text's own), and a crop around it (`audit_lab_<size>_<probe>`). Each probe is scrolled into view first.
+    @MainActor
+    private func inkReach(of identifiers: [String], size: (category: String, name: String)) -> [String] {
+        let app = AppLaunch.launch(LaunchScenario(.fresh, language: "en", contentSize: size.category, screen: "auditLab"))
+        defer { app.terminate() }
+        guard AppLaunch.element(AccessibilityID.AuditLab.screen, in: app).waitForExistence(timeout: AppLaunch.timeout) else {
+            return ["ink \(size.name): the lab did not open"]
+        }
+        AppLaunch.settle()
+        let window: CGRect = app.frame
+        let area = CGRect(x: window.minX, y: window.minY + 60, width: window.width, height: window.height - 100)
+        var lines: [String] = []
+        for identifier in identifiers {
+            let element: XCUIElement = AppLaunch.element(identifier, in: app)
+            guard element.exists else {
+                lines.append("ink \(size.name) \(identifier) not found")
+                continue
+            }
+            ScrollIntoView.reveal(element, in: app, area: area)
+            let frame: CGRect = element.frame
+            guard window.contains(frame), let pixels = ScreenPixels(screenOf: app) else {
+                lines.append("ink \(size.name) \(identifier) frame=" + Self.rectangle(frame) + " not on screen")
+                continue
+            }
+            let reach = pixels.overflow(beyond: frame, within: window)
+            lines.append("ink \(size.name) \(identifier) frame=" + Self.rectangle(frame) + " left=" + Self.number(reach.left)
+                + " right=" + Self.number(reach.right) + " bottom=" + Self.number(reach.bottom))
+            if let crop = pixels.crop(frame.insetBy(dx: -24, dy: -12)) {
+                let attachment = XCTAttachment(image: UIImage(cgImage: crop))
+                attachment.name = "audit_lab_\(size.name)_\(identifier)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+        }
+        return lines
+    }
 
     /// What every reported line starts with (the close-out script greps for it).
     private static let prefix = "[audit-lab]"

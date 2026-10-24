@@ -7,6 +7,12 @@ import SwiftUI
 ///   （`relativeTo` 与 `NotebookFont` 里那个角色的一致），大字号下比例不变。
 /// - 字距取样稿 CSS 的 `letter-spacing`（em × 字号）；行距是 CSS 的 `line-height` 减去字体本身的行高（Alegreya Sans 1.2 em、
 ///   Reddit Mono 1.3 em，取自 TTF 的 hhea），只给段落类字样；标题与单行的标签、数值不加。
+/// - The letter spacing is applied as kerning, not tracking (24 October 2026). With `.tracking` a small-caps label that wrapped
+///   at a larger text size drew its lines past its own frame: "What Longroad reads" at AX5 (Mac close-out of 23 October 2026,
+///   `audit_testSettingsAppleHealth_en_ax5.png`) put "WHAT LONGROAD" 13 pt beyond the column its rule spans, and every
+///   remaining "Text clipped" finding of that round was a small-caps label with positive tracking that wraps at some larger
+///   size. The audit lab (`AuditLabScreen`, the K variants) measures both, so the next round shows whether kerning wraps
+///   within the frame.
 /// - 墨色：正文 `ink`、次要 `ink-2`（时间戳与页边标签也是，23 October 2026 起；样稿是 `ink-3`）、能点的或 app 标的 `pen`（D-UI-9 颜色规则）。字样只给缺省色，调用方要换色
 ///   （例如「还没有」的条目把句子降到 `ink-2`）用 `.notebookText(.entrySentence, color: .ink2)`。不要在 `.notebookText` 后面再写
 ///   `.foregroundStyle`：修饰器里的那一个离文字更近，后写的不起作用。
@@ -186,7 +192,7 @@ struct NotebookTextModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(style.font)
-            .tracking(tracking)
+            .kerning(tracking)
             .lineSpacing(lineSpacing)
             .foregroundStyle(color.color)
     }

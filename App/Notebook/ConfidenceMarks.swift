@@ -33,6 +33,9 @@ struct ConfidenceMarks: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(words)
+        // A static text, not a control: without the trait the audit took the combined element for something to tap and
+        // reported its 17 pt height as "Hit area is too small" on the slope detail page (Mac close-out of 23 October 2026).
+        .accessibilityAddTraits(.isStaticText)
     }
 
     private var tally: some View {

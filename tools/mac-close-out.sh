@@ -11,8 +11,8 @@
 #   --ui-tests     另在模拟器上跑 XCUITest（LongroadUITests；含 --with-app）；优先 iPhone 17 Pro，没有就用第一台可用的 iPhone 模拟器
 #                  含截图巡览（en、zh-Hans × 浅色 × 默认字号，另加定了深色的站与几张英文深色，约 131 张；全矩阵另设 TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1）与无障碍审计，
 #                  截图导到 /tmp/longroad-close-out/screenshots，缩小后带回 docs/ui-screenshots/
-#                  (with the audit's text evidence: `audit_*_tree` and `audit_lab`); the audit lab's `[audit-lab]` lines go into the
-#                  commit message in a section of their own
+#                  (with the audit's text evidence: `audit_*_tree`, `audit_*_clipcheck` and `audit_lab`); the audit lab's
+#                  `[audit-lab]` lines and the audit's `[clip-check]` lines go into the commit message in sections of their own
 #   环境变量 LONGROAD_BRANCH 换要验证的分支（默认 claude/gifted-ride-wodtmy）
 # 要求：macOS + Xcode 26 或更新（Swift 6.2+）。快速套件约 5 分钟、全量约 15 分钟，回放四段在 10 核 Mac 上约 30–40 分钟。
 # 只写 docs/replay-results.md、docs/ui-screenshots/ 与 .build/；日志放在 /tmp/longroad-close-out/。报告与截图只有合成数据，不含任何个人健康数据。
@@ -153,6 +153,7 @@ fi
 UI_SUMMARY=""
 UI_FAILURES=""
 AUDIT_LAB=""
+CLIP_CHECKS=""
 if [ "${RUN_UI_TESTS}" = 1 ]; then
   SIM_NAME="iPhone 17 Pro"
   if ! xcrun simctl list devices available | grep -q "${SIM_NAME} ("; then
@@ -174,12 +175,20 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
   # are dropped in order, at most 120 lines (awk reads everything, so nothing upstream is cut short under pipefail).
   AUDIT_LAB=$( (grep -F '[audit-lab]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[audit-lab\]/[audit-lab]/' \
     | awk '!seen[$0]++ && kept++ < 120' || true)
+  # Large-size measurements of the texts the audit reported as clipped (UITests/AccessibilityAuditTests prints lines starting
+  # with "[clip-check]"): same handling, at most 120 lines.
+  CLIP_CHECKS=$( (grep -F '[clip-check]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[clip-check\]/[clip-check]/' \
+    | awk '!seen[$0]++ && kept++ < 120' || true)
   # 截图巡览与审计证据的附件导出成文件、按附件名改名（`<屏>_<语言>_<深浅>_<字号>`、`audit_<测试>_<遍>`）。导不出来不影响其余步骤。
   if [ -d "${RESULT_BUNDLE}" ]; then
     mkdir -p "${SCREENSHOT_DIR}"
     xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
     python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
     # When the log did not echo the test's stdout, the audit lab report comes from its attachment (`audit_lab`) instead.
+    if [ -z "${CLIP_CHECKS}" ]; then
+      CLIP_CHECKS=$( (find "${SCREENSHOT_DIR}" -maxdepth 1 -type f -name 'audit_*_clipcheck*' ! -name '*.png' -exec cat {} + 2>/dev/null || true) \
+        | grep -F '[clip-check]' | awk '!seen[$0]++ && kept++ < 120' || true)
+    fi
     if [ -z "${AUDIT_LAB}" ]; then
       AUDIT_LAB=$( (find "${SCREENSHOT_DIR}" -maxdepth 1 -type f -name 'audit_lab*' ! -name '*.png' -exec cat {} + 2>/dev/null || true) \
         | grep -F '[audit-lab]' | awk '!seen[$0]++ && kept++ < 120' || true)
@@ -200,7 +209,7 @@ if [ "${RUN_UI_TESTS}" = 1 ]; then
       | xargs -0 -I{} sips -Z 1000 {} --out docs/ui-screenshots/ >/dev/null 2>&1 || true
     # Text evidence goes along as it is: the accessibility tree the audit attaches for a pass with element-less issues
     # (`audit_<test>_<pass>_tree`) and the audit lab report (`audit_lab`).
-    find "${SCREENSHOT_DIR}" -maxdepth 1 -type f \( -name 'audit_*_tree*' -o -name 'audit_lab*' \) ! -name '*.png' \
+    find "${SCREENSHOT_DIR}" -maxdepth 1 -type f \( -name 'audit_*_tree*' -o -name 'audit_*_clipcheck*' -o -name 'audit_lab*' \) ! -name '*.png' \
       -exec cp {} docs/ui-screenshots/ \; 2>/dev/null || true
     CARRIED=$(find docs/ui-screenshots -name '*.png' | wc -l | tr -d ' ')
     UI_SUMMARY="${UI_SUMMARY}；带回 ${CARRIED} 张（docs/ui-screenshots/）"
@@ -265,6 +274,11 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo
     echo "Audit lab (Text clipped, English; UITests/AuditLabTests, at most 120 lines):"
     echo "${AUDIT_LAB}"
+  fi
+  if [ -n "${CLIP_CHECKS}" ]; then
+    echo
+    echo "Clip checks (texts the audit reported as clipped, measured at XXXL and AX5; UITests/AccessibilityAuditTests, at most 120 lines):"
+    echo "${CLIP_CHECKS}"
   fi
   echo
   echo "由 tools/mac-close-out.sh 生成；云端会话据此修失败、与 Linux 预览逐数比、合入 main。"
