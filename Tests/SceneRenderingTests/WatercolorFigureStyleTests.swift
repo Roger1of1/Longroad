@@ -25,14 +25,13 @@ struct WatercolorFigureStyleTests {
         )
     }
 
-    @Test("Spine curvature bends the upper body forward, more for an older body tier; only the oldest carries a cane")
+    @Test("Spine curvature bends the upper body forward, more for an older body tier (the young figure has no cane)")
     func bodyTiers() {
         let tiers: [WatercolorFigureStyle] = (0...4).map { Self.style(bodyTier: $0) }
         for (younger, older) in zip(tiers, tiers.dropFirst()) {
             #expect(younger.spineDegrees <= older.spineDegrees)
         }
         #expect(tiers[0].spineDegrees < tiers[4].spineDegrees)
-        #expect(tiers.map(\.showsCane) == [false, false, false, false, true])
     }
 
     @Test("Spirit turns the head: up on a flat Go day, down on a steep Recover day")

@@ -37,12 +37,8 @@ enum WatercolorArt {
     static let hip = CGPoint(x: 150, y: 345)
     static let neck = CGPoint(x: 186, y: 114)
     static let scarfKnot = CGPoint(x: 160, y: 148)
-    /// The forward hand (the far arm, swung forward): a cane's top, a book's spine.
+    /// The forward hand (the far arm, swung forward): where a reading figure holds its book.
     static let forwardHand = CGPoint(x: 268, y: 335)
-    /// How far ahead of the hand the cane meets the ground (pixels).
-    static let caneReach: CGFloat = 30
-    /// The soles' line (pixels): the cane's foot.
-    static let ground: CGFloat = 584
 
     /// The drawn figure's height as a multiple of the layout's figure box (`PlaceholderLayout.figureSize`): the painting is
     /// all detail, and at the box's own height its face and hands were lost on Home (the 24 October mock-ups at both
@@ -68,8 +64,6 @@ enum WatercolorArt {
     static let pencilOpacity: Double = 0.9
     /// A rainy day's hill, a little heavier (spec 10.1, "坡面颜色略沉"): the palette's shade over the hill's wash.
     static let rainHillShade: Double = 0.2
-    /// The cane: walnut, a pencil's width.
-    static let caneColor = SceneColor(hex: 0x785434)
     /// The book a reading figure holds: ochre boards, paper pages (pixels of the figure's frame).
     static let bookSize = CGSize(width: 44, height: 30)
 

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The illustrator's figure (`WatercolorArt.Piece`), `height` points tall: the legs, then everything above them bent at the
-/// hip, the head turned about the neck, the scarf's end swung about its knot (`WatercolorFigureStyle`), a cane or a book when
-/// the style asks. `silhouette` draws it in one ink (Lock Screen and tinted widgets: the shape alone has to read). A sketch is
+/// hip, the head turned about the neck, the scarf's end swung about its knot (`WatercolorFigureStyle`), a book when the style
+/// asks. `silhouette` draws it in one ink (Lock Screen and tinted widgets: the shape alone has to read). A sketch is
 /// colourless with its lower half faded, as the placeholder's.
 struct WatercolorFigure: View {
     let style: WatercolorFigureStyle
@@ -36,9 +36,6 @@ struct WatercolorFigure: View {
     private func pieces(size: CGSize) -> some View {
         ZStack(alignment: .topLeading) {
             piece(.legs, size: size)
-            if style.showsCane {
-                cane(size: size)
-            }
             upperBody(size: size)
                 .rotationEffect(.degrees(style.spineDegrees), anchor: Self.anchor(WatercolorArt.hip))
         }
@@ -67,18 +64,6 @@ struct WatercolorFigure: View {
                 .resizable()
                 .frame(width: size.width, height: size.height)
         }
-    }
-
-    /// From the forward hand, where the bent upper body carries it, to the ground ahead of it.
-    private func cane(size: CGSize) -> some View {
-        let scale: CGFloat = size.height / WatercolorArt.figurePixels.height
-        let hand: CGPoint = Self.rotated(WatercolorArt.forwardHand, about: WatercolorArt.hip, degrees: style.spineDegrees)
-        let foot = CGPoint(x: hand.x + WatercolorArt.caneReach, y: WatercolorArt.ground)
-        return Path { path in
-            path.move(to: CGPoint(x: hand.x * scale, y: hand.y * scale))
-            path.addLine(to: CGPoint(x: foot.x * scale, y: foot.y * scale))
-        }
-        .stroke(WatercolorArt.caneColor.color, style: StrokeStyle(lineWidth: max(1, size.height * 0.012), lineCap: .round))
     }
 
     /// An open book at the forward hand: two pages on ochre boards, pencil-outlined.

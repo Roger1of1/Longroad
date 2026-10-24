@@ -745,7 +745,7 @@ u(t)   = (ML(t) − ML_min) / (ML_max − ML_min)              ∈ [0, 1]
 
 **骨架与实现**
 
-- **24 October 2026 (D-UI-13, `docs/specs/ui-design-decisions.md`):** the figure is the illustrator's painted one (watercolor, a face, no hat, no backpack), drawn by `WatercolorRenderer` from five pieces. Axis one keeps κ (the upper body bends at the hip) and the cane; ρ (backpack) and σ (stride) have no carrier in the painted figure until the rig. Axis two acts on the head (turned about the neck). Only the walking pose is painted so far. Where this subsection and D-UI-13 disagree, D-UI-13 holds.
+- **24 October 2026 (D-UI-13, `docs/specs/ui-design-decisions.md`):** the figure is the illustrator's painted one (watercolor, a face, no hat, no backpack), drawn by `WatercolorRenderer` from five pieces. This is the young figure: the body tiers will choose between painted figures by age, and the cane belongs to the older figure's painting (Roger, 24 October 2026). Until those exist every tier draws this figure, κ bends its upper body at the hip, and ρ (backpack), σ (stride) and the cane have no carrier. Axis two acts on the head (turned about the neck). Only the walking pose is painted so far. Where this subsection and D-UI-13 disagree, D-UI-13 holds.
 
 - 每套骨架 12 个关节（头、颈、脊柱中点、髋、肩 ×2、肘 ×2、膝 ×2、踝 ×2），二维正向运动学；每套骨架一组关键帧（走路 8 帧、跑步 6 帧、翻书 4 帧、站与歇各 2 帧呼吸帧）。
 - 渲染：SwiftUI `Canvas` + `Path`，描边 2.5 pt 圆头。场景参数是一个 `Sendable` 值类型 `SceneParameters`（第 11.1 节 SceneEngine 的输出），含坡角、u、û、天气、κ、σ、ρ、拄杖、ε、仰角、抬脚、骨架、关键帧相位、线稿态、不透明度、配色方案。同一 `SceneParameters` 在任何家族与任何进程画出同一张画（第 13 节确定性测试）。

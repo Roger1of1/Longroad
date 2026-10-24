@@ -9,14 +9,14 @@ import SceneEngine
 /// |---|---|
 /// | κ spine curvature | the upper body bends forward at the hip, κ × 40° × 0.5 (as the placeholder leaned) |
 /// | head pitch (spirit) | the head turns about the neck: up for Go, down for Recover |
-/// | cane | a walnut cane from the forward hand to the ground |
 /// | posture | running leans further, resting slumps, reading bows the head over a book; standing and resting do not bob |
 /// | foot lift (spirit) | the walk's bob, app screen only |
 /// | opacity | the whole figure (a sketch fades instead) |
 /// | sketch | colourless, the lower half faded, as the placeholder's sketch |
 ///
-/// σ (stride) and ρ (backpack) have no carrier: the painting has one stride and no backpack (D-UI-13), and the stride waits
-/// for the rig (animation plan, step 3).
+/// σ (stride), ρ (backpack) and the cane have no carrier: the painting is the young figure, with one stride and no backpack
+/// (D-UI-13). Roger, 24 October 2026: the cane belongs to an older figure the illustrator will paint, and the body tiers
+/// will choose between painted figures by age; until then every tier draws this one and κ alone carries the body axis.
 struct WatercolorFigureStyle: Sendable, Equatable {
     /// Forward bend of everything above the legs at the hip (degrees, positive = forward, clockwise for a figure facing right).
     let spineDegrees: Double
@@ -24,7 +24,6 @@ struct WatercolorFigureStyle: Sendable, Equatable {
     let headDegrees: Double
     /// Swing of the scarf's end about its knot (degrees; 0 when not animating).
     let scarfDegrees: Double
-    let showsCane: Bool
     let holdsBook: Bool
     let isSketch: Bool
     /// The whole figure's opacity.
@@ -51,7 +50,6 @@ struct WatercolorFigureStyle: Sendable, Equatable {
         }
         spineDegrees = spine.isFinite ? spine : 0
         headDegrees = head.isFinite ? head : 0
-        showsCane = parameters.body.usesCane
         holdsBook = posture == .reading
         isSketch = parameters.sketch.contains(.figureSketch)
         layerOpacity = isSketch ? Metrics.sketchFigureOpacity : Self.unit(parameters.figureOpacity)
