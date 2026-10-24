@@ -29,6 +29,7 @@
 | --- | --- |
 | [handoffs/widget-animation.md](handoffs/widget-animation.md) | English handoff for Claude: timer/font animation, source modification points, required visual variations, integration boundary and measured limitations |
 | [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | Standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
+| [../examples/character-parts-lab/](../examples/character-parts-lab/) | The illustrator's PSD parts on the code skeleton: rigid, mesh and curve bending, motion checks, and one-second 30-frame widget loops for the timer-font technique (D-UI-13) |
 
 ## plans/：阶段计划（都已做完）
 

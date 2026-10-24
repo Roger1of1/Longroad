@@ -157,6 +157,19 @@
 - **Supersedes:** in D-UI-9's rules for readout entries, "every readout is a dated record of four parts" now holds for today's road and body age on Home; slope and weather are one line on Home and keep the four parts on their detail pages. The ink rule's "time stamps and margin labels in ink-3" becomes ink-2. The mock's type sizes for these labels and for the "Today" sentence. D-UI-10 item 17's three tour pages become one; item 3 (body age veiled by default, two switches) is unchanged.
 - **Open:** see the open questions under "UI refresh" in `docs/progress.md` (body age as a full entry at the bottom rather than one line; the tour's dropped two-sentence bodies; the notifications page kept).
 
+## D-UI-13 The illustrator's PSD is the figure; code skeleton with curve bending; widget loops at up to 30 fps (24 October 2026)
+
+- **Problem:** Roger asked whether Live2D, or Live2D with a skeleton, should drive the figure, and delivered the illustrator's first PSD (parts cut at the joints: a figure in a yellow sweater, red scarf and brown trousers, with a face, no hat and no backpack).
+- **Roger's decisions (24 October 2026, in his words where quoted):**
+  1. The rules may change if needed ("规矩修改一下没什么问题"), but he asked for the best combination. Claude recommended keeping the code route (code skeleton, mesh and curve bending, Live2D's parameter-blended shapes as an idea only; Spine as the fallback if code bending falls short; Live2D unsuited to a full-body side-view walk on slopes). Roger then said to start testing on that route. No exception to the 8 October dependency rule was taken; D-UI-4 stands.
+  2. "人物设定可以修改，这个画目前就是正统": this art is the canonical figure for now, and the character settings may change to match it. The face, the missing hat and the missing backpack therefore no longer conflict with D-UI-7 and the animation plan §6 for this figure.
+  3. Motion feedback over five lab versions (details in [the lab README](../../examples/character-parts-lab/README.md)): no hunched or furtive walk; natural stride; the version-3 arm swing withdrawn; smoothness and joint flexibility; joints should "bend naturally rather than swing mechanically".
+  4. Widget animation: "上限是30帧率" and a reference to [WidgetAnimation](https://github.com/brycebostwick/WidgetAnimation): the target is the timer-font widget technique at up to 30 frames per second. The app screen's rate (D-UI-4, display rate) is not changed by this unless Roger says so.
+- **Impact:**
+  - The parts lab (`examples/character-parts-lab/`) is the reference for the figure's motion: bone lengths from the art, lean split 35/45/20 % with the head cancelling most of it (the plan's §3 says 20/45/35 % and half), stride ×1.9 of the motion lab's, curve bending with arm drag. Production rendering is unchanged.
+  - Item 4 conflicts with spec 10.2 and 10.6 (no limb animation in widgets) and with option A of the [widget feasibility report](../research/2026-10-22-widget-animation-feasibility.md) (still widget for the first release); the report's device measurements (memory, energy, Home Screen frame rate) remain open, and a one-second loop fixes the walking cadence.
+- **Open:** how the body axis shows the backpack weight ρ now that the figure has no backpack; cane, reading and resting art; whether the spec's faceless figure (10.2, D-UI-7) is formally replaced; syncing spec 10.2 and the animation plan §3 once the motion is accepted; which widget families and banks to ship.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

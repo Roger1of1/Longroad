@@ -16,7 +16,7 @@
 3. **[docs/architecture.md](docs/architecture.md):** layers, data flow, determinism, versioning, platform boundaries, and extension guidance.
 4. **[CONTRIBUTING.md](CONTRIBUTING.md):** commits, preregistration, localization, privacy, and validation.
 5. The [specification](docs/specs/2026-09-12-dual-wearable-health-app-design.md) remains the product source of truth. Phase 1-7 plans record implementation decisions and historical procedures. Research proposals are not adopted specification changes.
-6. Before UI work, read [UI decisions](docs/specs/ui-design-decisions.md) (D-UI-1 through D-UI-12; D-UI-10 holds the implementation answers, D-UI-11 the app icon, D-UI-12 the 23 October UI refresh) and the [Field Notebook implementation plan](docs/plans/2026-10-10-ui-notebook-implementation.md). The Field Notebook UI replacement on `claude/gifted-ride-wodtmy` is complete (steps 0–7) and awaits Roger's Mac round; `claude/ui-design-discussion` has been merged into it.
+6. Before UI work, read [UI decisions](docs/specs/ui-design-decisions.md) (D-UI-1 through D-UI-13; D-UI-10 holds the implementation answers, D-UI-11 the app icon, D-UI-12 the 23 October UI refresh, D-UI-13 the illustrator's figure, the parts lab and widget loops) and the [Field Notebook implementation plan](docs/plans/2026-10-10-ui-notebook-implementation.md). The Field Notebook UI replacement on `claude/gifted-ride-wodtmy` is complete (steps 0–7) and awaits Roger's Mac round; `claude/ui-design-discussion` has been merged into it.
 
 ## Handoff discipline
 

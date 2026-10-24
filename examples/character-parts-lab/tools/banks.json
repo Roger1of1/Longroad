@@ -1,0 +1,11 @@
+{
+  "comment": "Character parts lab: one-second, 30-frame walk loops for the timer-font widget (see examples/widget-animation-mvp). Placeholder backdrop; figure from the illustrator's PSD.",
+  "framesPerLoop": 30,
+  "canvas": 510,
+  "banks": [
+    { "id": "parts-walk-u05-clear", "gait": "walk", "slopeDegrees": 5, "sky": "clear", "fontPrefix": "LRPartsWalkU05", "lab": { "body": 2, "spirit": 1 } },
+    { "id": "parts-walk-f00-clear", "gait": "walk", "slopeDegrees": 0, "sky": "clear", "fontPrefix": "LRPartsWalkF00", "lab": { "body": 2, "spirit": 1 } },
+    { "id": "parts-walk-u11-clear", "gait": "walk", "slopeDegrees": 11, "sky": "clear", "fontPrefix": "LRPartsWalkU11", "lab": { "body": 2, "spirit": 1 } },
+    { "id": "parts-walk-u18-clear", "gait": "walk", "slopeDegrees": 18, "sky": "clear", "fontPrefix": "LRPartsWalkU18", "lab": { "body": 2, "spirit": 1 } }
+  ]
+}

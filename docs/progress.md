@@ -4,7 +4,14 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 23 October 2026. Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 24 October 2026. Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## Character parts lab (24 October 2026, branch `claude/character-parts-lab`)
+
+- **What:** the illustrator's first PSD (20 parts cut at the joints) on the motion lab's code skeleton, with rigid, mesh and curve bending, tuned over five versions of Roger's feedback, plus one-second, 30-frame widget loops for the timer-font technique. [Lab README](../examples/character-parts-lab/README.md); owner decisions in [D-UI-13](specs/ui-design-decisions.md) (this art is the canonical figure; code route kept, no dependency exception; widget animation at up to 30 fps after WidgetAnimation).
+- **Results (Linux Chromium, SwiftShader; no device test):** curve bending removes the rigid knee and elbow breaks (`evidence/rigid-vs-mesh.png`); velocity kinks found and removed (hip clamp, toe-off sign error, IK snap); four seamless loops (walk at 0°, 5°, 11°, 18°; frame 30 vs frame 0 differs by at most 10/255), baked into fonts with the existing `bake_runner_fonts.py --banks`: 0.60–0.62 MB per bank.
+- **Unchanged:** `App/`, `Widget/`, `Sources/`; no new dependency (Playwright, Pillow, fontTools, psd-tools are build-time tools for the example, as in `examples/widget-animation-mvp/`). The PSD is not committed (it contains third-party reference images).
+- **Open:** D-UI-13's open items (backpack ρ channel, cane/reading/resting art, spec 10.2 and plan §3 sync, which widget banks to ship); the feasibility report's device measurements; a named-layer PSD from the illustrator and an equal-length far leg.
 
 ## New research handoff for Claude (14 October 2026)
 
