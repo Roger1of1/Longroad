@@ -745,6 +745,8 @@ u(t)   = (ML(t) − ML_min) / (ML_max − ML_min)              ∈ [0, 1]
 
 **骨架与实现**
 
+- **24 October 2026 (D-UI-13, `docs/specs/ui-design-decisions.md`):** the figure is the illustrator's painted one (watercolor, a face, no hat, no backpack), drawn by `WatercolorRenderer` from five pieces. Axis one keeps κ (the upper body bends at the hip) and the cane; ρ (backpack) and σ (stride) have no carrier in the painted figure until the rig. Axis two acts on the head (turned about the neck). Only the walking pose is painted so far. Where this subsection and D-UI-13 disagree, D-UI-13 holds.
+
 - 每套骨架 12 个关节（头、颈、脊柱中点、髋、肩 ×2、肘 ×2、膝 ×2、踝 ×2），二维正向运动学；每套骨架一组关键帧（走路 8 帧、跑步 6 帧、翻书 4 帧、站与歇各 2 帧呼吸帧）。
 - 渲染：SwiftUI `Canvas` + `Path`，描边 2.5 pt 圆头。场景参数是一个 `Sendable` 值类型 `SceneParameters`（第 11.1 节 SceneEngine 的输出），含坡角、u、û、天气、κ、σ、ρ、拄杖、ε、仰角、抬脚、骨架、关键帧相位、线稿态、不透明度、配色方案。同一 `SceneParameters` 在任何家族与任何进程画出同一张画（第 13 节确定性测试）。
 - 组件里不做肢体动画：只画一帧姿态快照（关键帧相位固定为 0）。肢体动画只在 app 满屏那一屏（10.6）。
@@ -1026,6 +1028,7 @@ app 外框（画面之外）是 Field Notebook 的一套令牌（D-UI-9）：冷
 - **人物**：不是动漫角色。往日本旅行海报与杂志插画的方向：比例接近真人但概括成几笔，不画脸，靠剪影与体态说话；成人气质，无大头、无发型细节。全 app 只有一个人物。
 - **动势**：每一帧都是动态瞬间，不画静止的站与坐——走路是一只脚刚离地，跑步是身体前倾、头巾拉成一条线，读书是风掀起书页。坡本身是画面的主对角线（左下到右上），人在线上。天空有方向：云拉成流线、雾往一边飘、草往一边倒。不加画框、不加纸边。
 - **资产形式**：这种风格不能用几何图形拼出来。资产是分层手绘：天空与远山（4 坡度 × 3 天气 × 浅深）、近景路与岩台（4 坡度）、人物身体（5 姿态 × 5 体型）、神态覆盖层（4）、线稿态（25）。体型的"几个月慢慢变"靠相邻两档交叉淡入。人物沿路径的位置与姿态切换由引擎算出，是数据驱动的动态；肢体动画与风、云的环境动画只在 app 满屏那一屏。
+- **24 October 2026 (D-UI-13):** the style reference is the illustrator's painting (watercolor fill, a thin broken dark contour), not Old Man's Journey; her figure as painted (with a face, no hat, no backpack); the sun, sky, hill, cloud and rain in the same manner, generated procedurally (`tools/watercolor-art/`) until she paints them. The colour tokens of `SceneTheme` stay the palette of the washes. This bullet supersedes the reference, the figure and the asset form in the bullets of this section.
 - **2026-10-07 更新（UI 设计决定 D-UI-1…3，记录在分支 `claude/ui-design-discussion` 的 `docs/specs/ui-design-decisions.md`）**：参照作品 Old Man's Journey（只借风格、不复制资产）；最终画面由画师手绘（同学主笔），代码只定交互与动效节奏；资产压缩为一套分层背景 + 约 14 块人物切件，坡度、天气、体型、精神头由程序转动与裁切表达。本节「资产形式」的张数估计与 10.6 的卡通色板以那份记录为准。
 - **样张**：三张定调样张（冲刺日平路、放慢日陡坡、岩台读书）存于设计记录；Roger 的修正意见为"人物过于动漫、画面偏静"，本节的人物与动势两条即为修正后的方向。
 

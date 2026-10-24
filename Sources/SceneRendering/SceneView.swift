@@ -5,11 +5,10 @@
 //     SceneView(parameters: entry.parameters, context: .widget(.systemSmall, focusTimer: timer))
 //     SceneView(parameters: parameters, context: .appScreen(focusTimer: timer))
 //
-// 内部经 `SceneRendererRegistry` 选一个 `SceneRenderer` 实现来画。现在只有 `PlaceholderRenderer`
-// （SF Symbols + 几何线条，诚实表达六个参数，不是成品美术）。
+// 内部经 `SceneRendererRegistry` 选一个 `SceneRenderer` 实现来画：`WatercolorRenderer` since 24 October 2026 (D-UI-13, the
+// illustrator's figure and watercolor sky and hill), `PlaceholderRenderer`（SF Symbols + 几何线条）as its fallback.
 //
-// 替换点：规格 10.8 的分层手绘合成器就位后，只改 `SceneRendererRegistry.swift`（新实现 + 选择分支），
-// 本文件、`SceneRenderContext` 与所有调用方一行不改。
+// 替换点只在 `SceneRendererRegistry.swift`；本文件、`SceneRenderContext` 与所有调用方一行不改。
 //
 // 本视图从环境取三样东西：`colorScheme`（深浅两套 `SceneTheme`）、`accessibilityReduceMotion`（开启时不动）与
 // `copyLanguage`（旁白的语言，阶段 5 copy-en；app 与 widget 在根视图注入）。

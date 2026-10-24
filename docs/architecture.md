@@ -114,7 +114,7 @@ flowchart TB
 | 编排 | **Ingestion** | 拉取与回填、按周期幂等的结算 `SettlementCoordinator`、建特征行、引擎服务（检查点续跑与全量重放）、年龄服务、Apple 夜组装、跨源检查、WHOOP 请求预算 | 画图、调度通知 |
 | 应用服务 | **AppCore** | 触发中枢 `TriggerHub`（前台、后台刷新、HealthKit 观察者、标签变化 → 同一条流水线）、场景 / 动作 / 实验 / 洞察 / 权益 / 通知 / 诊断 / 数据权利各服务 | import ActivityKit、WidgetKit、BackgroundTasks、UserNotifications（这些在 app target 的适配器里） |
 | 呈现 | **AppPresentation** | `@Observable @MainActor` 视图模型与纯函数判定；经 `Ports/` 里的 12 个端口协议读写组合根 | import SwiftUI、UIKit、HealthKit、StoreKit |
-| | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6） | 读库 |
+| | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6）。Since 24 October 2026 (D-UI-13) the watercolor renderer (the illustrator's figure, watercolor sky and hill from the package's resources, `Resources/watercolor-*.png`), the placeholder as its fallback | 读库 |
 | | **WidgetCore** | widget 进程的纯逻辑：快照 → 时间线条目、占位判定、按钮状态 | 链接 AppCore |
 | 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–13 节） | 进 app 链接集合 |
 | | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |

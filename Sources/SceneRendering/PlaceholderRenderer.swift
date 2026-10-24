@@ -13,8 +13,9 @@ import SwiftUI
 ///   `LimbClock` 的相位与走动段的连续位移；屏幕只给语义参数（`keyframePhase` 恒 0）。Reduce Motion 已由 `SceneView` 的
 ///   `context.resolved(reduceMotion:)` 关掉，组件的上下文本来就不动。
 ///
-/// 规格 10.8 的分层手绘合成器就位后，本文件与所有 `Placeholder*` 类型、`SceneTheme.Placeholder` 一起删除
-/// （替换点见 `SceneRendererRegistry`）。
+/// Since 24 October 2026 (D-UI-13) the watercolor renderer draws every family; this one is its fallback when the art cannot
+/// be read, and `PlaceholderLayout` and `PlaceholderPalette` are the geometry and colour decisions both renderers share
+/// (替换点见 `SceneRendererRegistry`).
 struct PlaceholderRenderer: SceneRenderer {
     var kind: SceneRendererKind { .placeholder }
 

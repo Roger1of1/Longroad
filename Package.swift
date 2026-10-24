@@ -102,7 +102,9 @@ let package = Package(
             dependencies: ["ActionEngine", "ModelEngine", "AgeEngine", "FocusSession", "VitalsCore", "TestSupport"]
         ),
         // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
-        .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore"]),
+        // The watercolor art (D-UI-13): `Resources/watercolor-*.png`, read through `Bundle.module` by `WatercolorArt`, written by
+        // tools/watercolor-art/build_scene_art.py.
+        .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore"], resources: [.process("Resources")]),
         .testTarget(name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "VitalsCore"]),
         // 主 app 进程的服务层；不 import ActivityKit / WidgetKit / BackgroundTasks / UserNotifications。
         // 阶段 4 Task 8：加 Experiment（会话按实验计划预排、单元入库）；ModelEngine 原本经 Ingestion 传递可见，

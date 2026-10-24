@@ -9,13 +9,15 @@ import Testing
 @MainActor
 struct SceneRendererSelectionTests {
 
-    @Test("每个尺寸族现在都选占位渲染器（替换点只有 SceneRendererRegistry 一处）")
-    func everyCanvasSelectsPlaceholder() {
+    @Test("Every family draws with the watercolor renderer (D-UI-13); the placeholder is its fallback; the art is in the package")
+    func everyCanvasSelectsWatercolor() {
         for canvas in SceneCanvas.allCases {
-            #expect(SceneRendererRegistry.kind(for: canvas) == .placeholder)
+            #expect(SceneRendererRegistry.kind(for: canvas) == .watercolor)
         }
+        #expect(WatercolorRenderer().kind == .watercolor)
         #expect(PlaceholderRenderer().kind == .placeholder)
-        #expect(SceneRendererKind.allCases == [.placeholder])
+        #expect(SceneRendererKind.allCases == [.placeholder, .watercolor])
+        #expect(WatercolorArt.isAvailable, "the watercolor art is missing from the package's resources")
     }
 
     @Test("组件不做肢体动画、app 满屏做；Reduce Motion 一律关掉，其余字段原样")
@@ -38,13 +40,15 @@ struct SceneRendererSelectionTests {
         #expect(calm.monochrome == app.monochrome)
     }
 
-    @Test("占位渲染器：appScreen + animatesLimbs 时由自身驱动（context 标志）；Reduce Motion 下 resolved 后不驱动；组件不驱动")
+    @Test("渲染器：appScreen + animatesLimbs 时由自身驱动（context 标志）；Reduce Motion 下 resolved 后不驱动；组件不驱动")
     func placeholderDrivesItsOwnClock() {
         let walking = SceneFocusTimer(
             kind: .walking, interval: referenceDate...minutes(5),
             travel: SceneFocusTimer.Travel(interval: referenceDate...minutes(5), from: 0.2, to: 0.3)
         )
         let app = SceneRenderContext.appScreen(focusTimer: walking)
+        #expect(WatercolorRenderer.drivesLimbClock(in: app.resolved(reduceMotion: false)))
+        #expect(WatercolorRenderer.drivesLimbClock(in: app.resolved(reduceMotion: true)) == false)
         #expect(PlaceholderRenderer.drivesLimbClock(in: app.resolved(reduceMotion: false)))
         #expect(PlaceholderRenderer.drivesLimbClock(in: app.resolved(reduceMotion: true)) == false)
         for canvas in SceneCanvas.allCases {
