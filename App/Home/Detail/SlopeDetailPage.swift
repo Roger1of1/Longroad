@@ -43,6 +43,11 @@ struct SlopeDetailPage: View {
 }
 
 /// 有读数时的正文。
+///
+/// Drawn as a page of a field notebook (D-UI-14, mocks E and F): the pen ring on today's tier, a double pencil underline under
+/// the value, the usual range as a short number line with a brace, the 28-night chart in pencil over a wash with a margin note
+/// and an arrow to today's point, and under "How it's figured" a small drawing of the nights compared, a one-line conclusion in
+/// plain words generated from the readout (`SlopeReadout.Conclusion`), and the paragraph. Three margin notes at most.
 private struct SlopeReadingBody: View {
     let readout: SlopeReadout
     let model: HomeReadoutsModel
@@ -52,10 +57,15 @@ private struct SlopeReadingBody: View {
         VStack(alignment: .leading, spacing: 0) {
             TierScale(current: readout.slope)
                 .padding(.bottom, 18)
-            DetailFigure(value: hero, caption: caption, confidence: confidence)
-            DetailFacts(facts: [usualRangeFact, sleepingHeartRateFact])
+            DetailFigure(value: hero, caption: caption, confidence: confidence, emphasis: .doubleUnderline)
+            if let figures = SlopeFigures(readout) {
+                UsualRangeSection(figures: figures, bandWord: readout.bandWord)
+                DetailFacts(facts: [sleepingHeartRateFact])
+            } else {
+                DetailFacts(facts: [usualRangeFact, sleepingHeartRateFact])
+            }
             SlopeChartSection(model: model, note: readout.bandWord.map(ReadoutText.bandNote))
-            HowItsFigured(Text("detail.slope.how \(ReadoutConstants.rollingNights) \(ReadoutConstants.usualWeeks)"))
+            SlopeHowSection(readout: readout)
             DataSourceSection(rows: model.dataSources(for: .slope), showsDataByWhoop: model.showsDataByWhoop(for: .slope))
         }
     }
@@ -156,7 +166,7 @@ private struct SlopeChartSection: View {
             DetailSection(Text("detail.slope.chart.title \(ReadoutConstants.hrvChartNights)"), note: span(nights)) {
                 NightsChart(nights: nights, note: note)
                 ChartLegend(items: [
-                    ChartLegend.Item(swatch: .band, label: Text("detail.legend.usualRange")),
+                    ChartLegend.Item(swatch: .wash, label: Text("detail.legend.usualRange")),
                     ChartLegend.Item(swatch: .line, label: Text("detail.legend.average \(ReadoutConstants.rollingNights)")),
                     ChartLegend.Item(swatch: .dot, label: Text("detail.legend.eachNight")),
                 ])
@@ -168,6 +178,416 @@ private struct SlopeChartSection: View {
     private func span(_ nights: [SlopeReadout.ChartNight]) -> Text? {
         guard let first = nights.first?.day.startDate(in: calendar), let last = nights.last?.day.startDate(in: calendar) else { return nil }
         return Text("detail.span \(ReadoutText.shortDay(first)) \(ReadoutText.shortDay(last))")
+    }
+}
+
+/// The slope's numbers as the page prints them: the 7-night average and the usual range in whole milliseconds, with the exact
+/// values for placing marks. Nil without a finite value or range (the page then keeps the plain facts).
+private struct SlopeFigures {
+    let value: Double
+    let range: ClosedRange<Double>
+
+    init?(_ readout: SlopeReadout) {
+        guard let value = readout.milliseconds, let range = readout.usualRange, value.isFinite, range.lowerBound.isFinite,
+              range.upperBound.isFinite else { return nil }
+        self.value = value
+        self.range = range
+    }
+
+    var printedValue: Int { Int(value.rounded()) }
+    var printedRange: ClosedRange<Int> { Int(range.lowerBound.rounded())...Int(range.upperBound.rounded()) }
+}
+
+/// "Your usual range" (mock E): the name, the verdict at the line's end ("✓ Within range"), and the range as a number line.
+/// One element for VoiceOver: the name, the verdict and the number line's label.
+private struct UsualRangeSection: View {
+    let figures: SlopeFigures
+    let bandWord: SlopeReadout.BandWord?
+
+    @ScaledMetric(relativeTo: .subheadline) private var checkSize: CGFloat = 16
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            LabelStampLayout(alignment: .firstTextBaseline, gap: 16, placement: .lineEnd) {
+                Text("detail.slope.fact.usual")
+                    .notebookText(.factLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+                verdict
+            }
+            UsualRangeLine(figures: figures)
+        }
+        .padding(.vertical, 10)
+        .overlay(alignment: .top) { DetailRuleLine() }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Within range" with a pen check, or "Above range" / "Below range".
+    @ViewBuilder
+    private var verdict: some View {
+        if let bandWord {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                if bandWord == .within {
+                    MarkImage(.check)
+                        .frame(width: checkSize, height: checkSize)
+                        .offset(y: checkSize * 0.2)
+                        .foregroundStyle(NotebookColor.pen.color)
+                        .accessibilityHidden(true)
+                }
+                Text(ReadoutText.bandWord(bandWord))
+                    .font(NotebookFont.emphasis)
+                    .foregroundStyle(NotebookColor.ink.color)
+            }
+        }
+    }
+}
+
+/// The usual range as a short number line (mock E): a pencil axis with ticks, the range as a light wash under a brace, today's
+/// 7-night average as a pen dot, and the range's ends and the average printed under it. The margin note "Your usual" sits over
+/// the brace's tip, in the layout's flow. Marks are placed on the exact values, numbers printed rounded; the average's number is
+/// left out when it would run into an end's (the hero above prints it).
+private struct UsualRangeLine: View {
+    let figures: SlopeFigures
+
+    @ScaledMetric(relativeTo: .caption2) private var labelClearance: CGFloat = 24
+    /// Room under the axis for the printed numbers; it grows with the text size so they stay inside the drawing.
+    @ScaledMetric(relativeTo: .caption2) private var labelRoom: CGFloat = 16
+
+    private static let insets = ChartInsets(leading: 12, trailing: 12, top: 0, bottom: 0)
+    /// From the drawing's top (points): the brace's height, the axis and the numbers' top.
+    private static let braceHeight: CGFloat = 12
+    private static let axisY: CGFloat = 25
+    private static let labelTop: CGFloat = 38
+
+    /// The drawing's height.
+    private var height: CGFloat { Self.labelTop + labelRoom }
+
+    var body: some View {
+        let scale = ChartScale.Linear(domain: domain, range: 0...1)
+        let lower: Double = scale.position(of: figures.range.lowerBound)
+        let upper: Double = scale.position(of: figures.range.upperBound)
+        VStack(alignment: .leading, spacing: 0) {
+            FractionAnchorLayout(fraction: (lower + upper) / 2, insets: Self.insets) {
+                HandNote(text: Text("detail.slope.range.note"), tilt: -2)
+            }
+            drawing(scale: scale, lower: lower, upper: upper)
+                .frame(height: height)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(
+            "detail.slope.range.a11y \(figures.printedRange.lowerBound) \(figures.printedRange.upperBound) \(figures.printedValue)"
+        ))
+    }
+
+    private var domain: ClosedRange<Double> {
+        let values: [Double] = [figures.range.lowerBound, figures.range.upperBound, figures.value]
+        return ChartScale.paddedDomain(values, padding: 0.25, minimumSpan: 10) ?? (figures.value - 5)...(figures.value + 5)
+    }
+
+    /// A height from the drawing's top as a proportion of the drawing.
+    private func y(_ points: CGFloat) -> Double {
+        Double(points / height)
+    }
+
+    private func drawing(scale: ChartScale.Linear, lower: Double, upper: Double) -> some View {
+        let axis: Double = y(Self.axisY)
+        let ticks: [Double] = ChartScale.ticks(in: domain, count: 5).map { scale.position(of: $0) }
+        let tickStrokes: [[ChartPoint]] = ticks.map { x in
+            [ChartPoint(x: x, y: y(Self.axisY - 4)), ChartPoint(x: x, y: y(Self.axisY + 4))]
+        }
+        let wash: (top: Double, bottom: Double) = (y(Self.axisY - 9), y(Self.axisY + 9))
+        let valueX: Double = scale.position(of: figures.value)
+        return GeometryReader { geometry in
+            let rect = CGRect(origin: .zero, size: geometry.size)
+            let left: CGPoint = Self.insets.point(ChartPoint(x: lower, y: 0), in: rect)
+            let right: CGPoint = Self.insets.point(ChartPoint(x: upper, y: 0), in: rect)
+            let plotWidth: CGFloat = Self.insets.plot(in: rect).width
+            ZStack(alignment: .topLeading) {
+                ChartBlock(x0: lower, x1: upper, y0: wash.top, y1: wash.bottom, insets: Self.insets)
+                    .fill(NotebookColor.washBand.color)
+                HandDrawnLine(points: [ChartPoint(x: -0.03, y: axis), ChartPoint(x: 1.03, y: axis)], insets: Self.insets, smooth: false,
+                              seed: 42, amplitude: 0.5)
+                    .stroke(NotebookColor.dashline.color, style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+                HandDrawnStrokes(strokes: tickStrokes, insets: Self.insets, seed: 43)
+                    .stroke(NotebookColor.dashline.color, style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                MarkImage(.brace, stretches: true)
+                    .frame(width: max(right.x - left.x, 8), height: Self.braceHeight)
+                    .foregroundStyle(NotebookColor.ink2.color)
+                    .offset(x: left.x)
+                ChartDots(points: [ChartPoint(x: valueX, y: axis)], radius: 4.5, insets: Self.insets)
+                    .fill(NotebookColor.pen.color)
+                ChartLabels(labels: rangeLabels(lower: lower, upper: upper), insets: Self.insets, style: .stamp)
+                ChartLabels(labels: valueLabel(at: valueX, lower: lower, upper: upper, plotWidth: plotWidth), insets: Self.insets,
+                            style: .stamp, color: NotebookColor.pen)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func rangeLabels(lower: Double, upper: Double) -> [ChartLabel] {
+        let top: Double = y(Self.labelTop)
+        return [
+            ChartLabel(text: Text(figures.printedRange.lowerBound, format: .number), at: ChartPoint(x: lower, y: top), anchor: .top),
+            ChartLabel(text: Text(figures.printedRange.upperBound, format: .number), at: ChartPoint(x: upper, y: top), anchor: .top),
+        ]
+    }
+
+    private func valueLabel(at x: Double, lower: Double, upper: Double, plotWidth: CGFloat) -> [ChartLabel] {
+        let clearance: CGFloat = plotWidth > 0 ? labelClearance / plotWidth : 1
+        guard abs(x - lower) >= Double(clearance), abs(x - upper) >= Double(clearance) else { return [] }
+        return [ChartLabel(text: Text(figures.printedValue, format: .number), at: ChartPoint(x: x, y: y(Self.labelTop)), anchor: .top)]
+    }
+}
+
+/// Places its one subview centred on `fraction` of the plot's width (between the insets), kept inside its own edges; as tall as
+/// the subview, which is offered the whole width (a margin note over a mark in a drawing).
+private struct FractionAnchorLayout: Layout {
+    let fraction: Double
+    let insets: ChartInsets
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let width: CGFloat? = proposal.width.flatMap { value in value.isFinite ? value : nil }
+        let size: CGSize = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        return CGSize(width: width ?? size.width, height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let subview = subviews.first else { return }
+        let offer = ProposedViewSize(width: bounds.width, height: nil)
+        let size: CGSize = subview.sizeThatFits(offer)
+        let plotWidth: CGFloat = max(bounds.width - insets.leading - insets.trailing, 0)
+        let center: CGFloat = bounds.minX + insets.leading + CGFloat(fraction) * plotWidth
+        let x: CGFloat = max(min(center - size.width / 2, bounds.maxX - size.width), bounds.minX)
+        subview.place(at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading, proposal: offer)
+    }
+}
+
+/// Several short hand-drawn strokes in one shape (the ticks of a drawing): each through its proportional points, each with its
+/// own seed (`seed` + its index), so no two are alike.
+private struct HandDrawnStrokes: Shape {
+    let strokes: [[ChartPoint]]
+    let insets: ChartInsets
+    let seed: UInt64
+    var amplitude: CGFloat = 0.3
+
+    nonisolated func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for (index, stroke) in strokes.enumerated() {
+            let mapped: [CGPoint] = stroke.map { insets.point($0, in: rect) }
+            let samples: [CGPoint] = HandDrawnStroke.samples(along: mapped, smooth: false)
+            let wobbled: [CGPoint] = HandDrawnStroke.wobble(samples, seed: seed &+ UInt64(index), amplitude: amplitude)
+            path.addPath(HandDrawnStroke.path(through: wobbled))
+        }
+        return path
+    }
+}
+
+/// "How it's figured" (mock E): a small drawing of the nights compared, the conclusion in plain words, then the paragraph.
+private struct SlopeHowSection: View {
+    let readout: SlopeReadout
+
+    var body: some View {
+        DetailSection(Text("detail.section.how")) {
+            NightsComparedDrawing(figures: SlopeFigures(readout))
+            SlopeConclusionLine(readout: readout)
+            DetailParagraph(Text("detail.slope.how \(ReadoutConstants.rollingNights) \(ReadoutConstants.usualWeeks)"))
+        }
+    }
+}
+
+/// The comparison as a small drawing (mock E). The engine compares the mean of the last 7 nights (`rows[t−6...t]`) with the
+/// band from the 28 nights before last night (`rows[t−28..<t]`, `SWCBand`). So: those 28 nights as pencil ticks in brackets
+/// ("Your past 4 weeks", with the usual range), last night as one more tick after the bracket, and below, joined by dotted
+/// guides, the last 7 nights (the newest 6 of the weeks and last night) bracketed in pen, with their average. Words and numbers
+/// sit in the layout's flow above and below the ticks. One element for VoiceOver: the drawing's label.
+private struct NightsComparedDrawing: View {
+    let figures: SlopeFigures?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LabelStampLayout(alignment: .firstTextBaseline, gap: 12, placement: .lineEnd) {
+                Text("detail.slope.drawing.weeks \(ReadoutConstants.usualWeeks)")
+                    .notebookText(.link, color: NotebookColor.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let figures {
+                    Text("detail.slope.drawing.usual \(ReadoutText.range(figures.printedRange))")
+                        .notebookText(.secondary)
+                }
+            }
+            NightTicks(windowNights: ReadoutConstants.usualWeeks * 7, rollingNights: ReadoutConstants.rollingNights)
+                .frame(height: NightTicks.height)
+            LabelStampLayout(alignment: .top, gap: 12, placement: .lineEnd) {
+                HandNote(text: Text("detail.slope.drawing.note"))
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("detail.slope.chart.title \(ReadoutConstants.rollingNights)")
+                        .notebookText(.link)
+                    if let figures {
+                        Text("detail.slope.drawing.average \(figures.printedValue)")
+                            .notebookText(.secondary)
+                    }
+                }
+                .multilineTextAlignment(.trailing)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("detail.slope.drawing.a11y \(ReadoutConstants.rollingNights) \(ReadoutConstants.usualWeeks)"))
+    }
+}
+
+/// The ticks of `NightsComparedDrawing`: `windowNights` pencil ticks in a pair of brackets, the newest of them in ink, last night
+/// one tick further on, then dotted guides down to the last `rollingNights` ticks in pen brackets at the right. Each tick leans
+/// and starts a little differently (`HandDrawnStroke.unit`), the same on every run.
+private struct NightTicks: View {
+    let windowNights: Int
+    let rollingNights: Int
+
+    static let height: CGFloat = 66
+    /// Rows (points from the top): the weeks' ticks and the pen ticks.
+    private static let upper: ClosedRange<CGFloat> = 6...22
+    private static let lower: ClosedRange<CGFloat> = 44...60
+    /// The bracket mark's width for a row's height (`bracket`, 8 × 26).
+    private static let bracketWidth: CGFloat = 7
+
+    var body: some View {
+        GeometryReader { geometry in
+            let layout = TickLayout(width: geometry.size.width, windowNights: windowNights, bracketWidth: Self.bracketWidth)
+            let newest: Int = max(windowNights - (rollingNights - 1), 0)
+            ZStack(alignment: .topLeading) {
+                HandDrawnStrokes(strokes: ticks(layout, indices: 0..<newest, row: Self.upper), insets: .zero, seed: 300)
+                    .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+                HandDrawnStrokes(strokes: ticks(layout, indices: newest..<(windowNights + 1), row: Self.upper), insets: .zero, seed: 330)
+                    .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                guides(layout, from: newest)
+                    .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 0.9, lineCap: .round, dash: [1.2, 2.6]))
+                HandDrawnStrokes(strokes: ticks(layout, indices: newest..<(windowNights + 1), row: Self.lower), insets: .zero, seed: 360)
+                    .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                bracket(at: layout.x(0) - 5 - Self.bracketWidth, row: Self.upper, mirrored: false, color: NotebookColor.ink2)
+                bracket(at: layout.x(windowNights - 1) + 4, row: Self.upper, mirrored: true, color: NotebookColor.ink2)
+                bracket(at: layout.x(newest) - 5 - Self.bracketWidth, row: Self.lower, mirrored: false, color: NotebookColor.pen)
+                bracket(at: layout.x(windowNights) + 4, row: Self.lower, mirrored: true, color: NotebookColor.pen)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// Tick strokes for `indices` in one row, in points (the shape's insets are zero, so a point's proportions are of the frame).
+    private func ticks(_ layout: TickLayout, indices: Range<Int>, row: ClosedRange<CGFloat>) -> [[ChartPoint]] {
+        indices.map { index in
+            let lean: Double = HandDrawnStroke.unit(seed: 5, index: index * 3) * 0.5
+            let top: Double = Double(row.lowerBound) + HandDrawnStroke.unit(seed: 5, index: index * 3 + 1) * 1.1
+            let bottom: Double = Double(row.upperBound) + HandDrawnStroke.unit(seed: 5, index: index * 3 + 2) * 0.9
+            let x: Double = Double(layout.x(index))
+            return [
+                ChartPoint(x: (x + lean) / Double(layout.width), y: top / Double(Self.height)),
+                ChartPoint(x: (x - lean + 0.4) / Double(layout.width), y: bottom / Double(Self.height)),
+            ]
+        }
+    }
+
+    /// Dotted guides from each of the newest ticks down to its pen tick.
+    private func guides(_ layout: TickLayout, from newest: Int) -> Path {
+        var path = Path()
+        for index in newest...windowNights {
+            let x: CGFloat = layout.x(index) + 0.2
+            path.move(to: CGPoint(x: x, y: Self.upper.upperBound + 4))
+            path.addLine(to: CGPoint(x: x, y: Self.lower.lowerBound - 3))
+        }
+        return path
+    }
+
+    private func bracket(at x: CGFloat, row: ClosedRange<CGFloat>, mirrored: Bool, color: NotebookColor) -> some View {
+        MarkImage(.bracket, stretches: true)
+            .frame(width: Self.bracketWidth, height: row.upperBound - row.lowerBound + 8)
+            .scaleEffect(x: mirrored ? -1 : 1, y: 1)
+            .foregroundStyle(color.color)
+            .offset(x: x, y: row.lowerBound - 4)
+    }
+}
+
+/// Where `NightTicks` puts each night across its width: the weeks' ticks evenly from just inside the left bracket, last night
+/// (index `windowNights`) one step and a bracket's room further on, the right pen bracket ending at the edge.
+private struct TickLayout {
+    let width: CGFloat
+    let first: CGFloat
+    let step: CGFloat
+    let windowNights: Int
+    /// From the last weeks' tick to last night's: the weeks' closing bracket (4 + its width) and a gap.
+    let lastNightOffset: CGFloat
+
+    init(width: CGFloat, windowNights: Int, bracketWidth: CGFloat) {
+        self.width = max(width, 1)
+        self.windowNights = windowNights
+        first = bracketWidth + 6
+        lastNightOffset = 4 + bracketWidth + 6
+        // Right of the last weeks' tick: its bracket and a gap, last night's tick, then the pen bracket (4 + its width).
+        let tail: CGFloat = lastNightOffset + 4 + bracketWidth
+        step = max((self.width - first - tail) / CGFloat(max(windowNights - 1, 1)), 1)
+    }
+
+    func x(_ index: Int) -> CGFloat {
+        let weeks: CGFloat = first + CGFloat(min(index, windowNights - 1)) * step
+        return index >= windowNights ? weeks + lastNightOffset : weeks
+    }
+}
+
+/// The conclusion in one plain sentence (mock E), from `SlopeReadout.conclusion`: true of the engine's rules in every case the
+/// readout can carry; nothing when the readout cannot support a sentence. A pen check in front when the slope did not move for
+/// the average (inside the range, or within the margin at an edge).
+private struct SlopeConclusionLine: View {
+    let readout: SlopeReadout
+
+    @ScaledMetric(relativeTo: .body) private var checkSize: CGFloat = 16
+
+    var body: some View {
+        if let conclusion = readout.conclusion, let sentence = Self.sentence(conclusion, figures: SlopeFigures(readout)) {
+            let marked: Bool = Self.isSteady(conclusion)
+            sentence
+                .notebookText(.entrySentence)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, marked ? checkSize + 8 : 0)
+                .overlay(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
+                    if marked {
+                        MarkImage(.check)
+                            .frame(width: checkSize, height: checkSize)
+                            .offset(y: checkSize * 0.2)
+                            .foregroundStyle(NotebookColor.pen.color)
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
+    }
+
+    private static func isSteady(_ conclusion: SlopeReadout.Conclusion) -> Bool {
+        switch conclusion {
+        case .inside, .nearEdge: true
+        case .outside, .sleepingHeartRate, .lowConfidence, .possiblyOff, .offThisWeek: false
+        }
+    }
+
+    /// The sentence for a conclusion. The ones about the average need the printed value and range.
+    private static func sentence(_ conclusion: SlopeReadout.Conclusion, figures: SlopeFigures?) -> Text? {
+        switch conclusion {
+        case .sleepingHeartRate: return Text("detail.slope.conclusion.heartRate")
+        case .lowConfidence: return Text("detail.slope.conclusion.lowConfidence")
+        case .possiblyOff: return Text("detail.slope.conclusion.possiblyOff")
+        case .offThisWeek: return Text("detail.slope.conclusion.offThisWeek")
+        case .inside, .outside, .nearEdge: break
+        }
+        guard let figures else { return nil }
+        let value: Int = figures.printedValue
+        let range: Text = ReadoutText.range(figures.printedRange)
+        switch conclusion {
+        case .inside(changedToday: false): return Text("detail.slope.conclusion.inside \(value) \(range)")
+        case .inside(changedToday: true): return Text("detail.slope.conclusion.inside.changed \(value) \(range)")
+        case .outside(.above, changedToday: false): return Text("detail.slope.conclusion.above \(value) \(range)")
+        case .outside(.above, changedToday: true): return Text("detail.slope.conclusion.above.changed \(value) \(range)")
+        case .outside(.below, changedToday: false): return Text("detail.slope.conclusion.below \(value) \(range)")
+        case .outside(.below, changedToday: true): return Text("detail.slope.conclusion.below.changed \(value) \(range)")
+        case .nearEdge(slope: .gentle): return Text("detail.slope.conclusion.edge.gentle \(value) \(range)")
+        case .nearEdge(slope: .flat): return Text("detail.slope.conclusion.edge.flat \(value) \(range)")
+        case .nearEdge(slope: .uphill): return Text("detail.slope.conclusion.edge.uphill \(value) \(range)")
+        case .outside(.within, _), .nearEdge(slope: .steep), .sleepingHeartRate, .lowConfidence, .possiblyOff, .offThisWeek: return nil
+        }
     }
 }
 
