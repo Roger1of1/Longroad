@@ -11,8 +11,8 @@ import VitalsCore
 ///   entries under it (D-UI-14)；页脚「Start focus」/「End focus」与「How do you feel?」。哪几条、出不出数、哪颗按钮由 `HomeLayout`
 ///   定（D-UI-10 第 3、11 条）。The Notes section starts closed and closes when the app goes to the background.
 /// - **锁定**（`LockedHomePage`，D-UI-10 第 11 条）：线稿 + 整幅画是一个按钮（开付费墙）+ 锁定卡；没有读数与操作行；进行中的专注照常
-///   显示会话条目与「End focus」（R-P6-9）。权益未判定（R-P6-23）时条目照排、一律「还没有」、没有按钮；首页读数还没读过一次时
-///   条目也一律「还没有」。
+///   显示会话条目与「End focus」（R-P6-9）。While the entitlement is pending (R-P6-23) Home shows neither the summary nor the Notes
+///   section, and no buttons (`HomeLayout`); until Home's readouts are read once, the entries in Notes say "Not yet".
 /// - **开始与结束**（A1，例外 E1）：页脚一颗按钮，`startFocus()` / `endFocus()`；画上没有手势。结束弹层（成本句 + 五个小人或 OK）
 ///   收起时记进跳过自评的记忆。
 /// - **身体年龄**（A4，D-UI-10 第 3 条）：首页默认遮住，每次进入首页（回到前台）重新遮上；详情页的「Show」「Hide on Home again」
@@ -120,6 +120,10 @@ struct SceneScreenContent: View {
                     notesExpanded = false
                 }
             }
+            // A locked Home has no Notes: after an unlock (restore, purchase) in the foreground the section starts closed too.
+            .onChange(of: lockReason != nil) { _, locked in
+                if locked { notesExpanded = false }
+            }
             .onOpenURL { url in
                 handle(url)
             }
@@ -175,7 +179,8 @@ struct SceneScreenContent: View {
         )
         let values: HomeReadouts = HomeReadouts.make(scene: model, readouts: readouts, calendar: calendar, at: date)
         let summary: HomeSummary = HomeSummary.make(
-            access: homeAccess, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road
+            access: homeAccess, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road,
+            entries: layout.entries
         )
         return HomeFrame(layout: layout, panel: panel, readouts: values, summary: summary)
     }

@@ -190,9 +190,8 @@ struct TrailTimer: View {
                 .fill(NotebookColor.pen.color)
             TrackMarker(x: markerX, y: TrackGeometry.trailY)
                 .stroke(NotebookColor.paper.color, lineWidth: 1.5)
-            Text("focus.exercise.note")
-                .notebookText(.chartNote)
-                .rotationEffect(.degrees(-3))
+            // Handwritten in English only; Chinese prints it upright (D-UI-14 item 4, `HandNote`).
+            HandNote(text: Text("focus.exercise.note"))
                 .padding(.trailing, 8)
         }
         .aspectRatio(TrackGeometry.width / TrackGeometry.trailHeight, contentMode: .fit)

@@ -35,6 +35,16 @@ struct HomeSummaryTests {
         #expect(Self.summary(slope: steep).parts.first == .slope(.steep))
     }
 
+    @Test("A part whose entry Notes does not list now (a focus session lists fewer) is left out, in the same order otherwise")
+    func followsNotesEntries() {
+        let summary = HomeSummary.make(
+            access: .open, isLoaded: true, slope: Self.slope, weather: Self.weather, road: Self.road, entries: [.weather, .road]
+        )
+        #expect(summary == HomeSummary(parts: [.sky(.clear), .road(percent: 62)]))
+        let none = HomeSummary.make(access: .open, isLoaded: true, slope: Self.slope, weather: Self.weather, road: Self.road, entries: [])
+        #expect(none.isEmpty)
+    }
+
     @Test("A readout that waits leaves its part out; all three waiting is an empty line")
     func waitingReadoutsDropOut() {
         #expect(Self.summary(slope: .waiting(.lastNight)) == HomeSummary(parts: [.sky(.clear), .road(percent: 62)]))

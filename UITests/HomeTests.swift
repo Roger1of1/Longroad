@@ -17,17 +17,17 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
         let slope = AppLaunch.element(AccessibilityID.Scene.entry("slope"), in: app)
         XCTAssertFalse(slope.exists, "Home shows no rows until Notes is opened")
-        let toggle = AppLaunch.reveal(AccessibilityID.Scene.notesToggle, in: app)
+        let toggle = Self.revealNotesToggle(in: app)
         XCTAssertTrue(toggle.exists && toggle.isHittable)
         let closedValue = toggle.value as? String
         toggle.tap()
         XCTAssertTrue(slope.waitForExistence(timeout: AppLaunch.timeout), "Notes unfolds the rows")
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Detail.sheet, in: app).exists, "in place, not in a sheet")
         XCTAssertNotEqual(AppLaunch.element(AccessibilityID.Scene.notesToggle, in: app).value as? String, closedValue, "the toggle says it is open")
-        AppLaunch.reveal(AccessibilityID.Scene.notesToggle, in: app).tap()
+        Self.revealNotesToggle(in: app).tap()
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: slope), "Notes folds the rows again")
 
-        AppLaunch.reveal(AccessibilityID.Scene.notesToggle, in: app).tap()
+        Self.revealNotesToggle(in: app).tap()
         XCTAssertTrue(slope.waitForExistence(timeout: AppLaunch.timeout))
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -86,7 +86,7 @@ final class HomeTests: XCTestCase {
     @MainActor
     private static func openNotes(in app: XCUIApplication) {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
-        let toggle = AppLaunch.reveal(AccessibilityID.Scene.notesToggle, in: app)
+        let toggle = Self.revealNotesToggle(in: app)
         XCTAssertTrue(toggle.exists && toggle.isHittable, "Home has the Notes toggle")
         toggle.tap()
     }
@@ -111,17 +111,31 @@ final class HomeTests: XCTestCase {
     /// So: wait until the row stops moving, and swipe on while the point to tap is not above the footer.
     @MainActor
     private static func revealEntry(_ entry: String, in app: XCUIApplication) -> XCUIElement {
-        let row = AppLaunch.reveal(AccessibilityID.Scene.entry(entry), in: app)
+        revealAboveFooter(AccessibilityID.Scene.entry(entry), clearFraction: upperQuarter, in: app)
+    }
+
+    /// The Notes toggle, brought wholly above the footer before it is tapped (`revealEntry`'s reasoning): with a verdict of
+    /// three lines or a smaller simulator it starts under the footer, which `reveal` alone would report as hittable.
+    @MainActor
+    private static func revealNotesToggle(in app: XCUIApplication) -> XCUIElement {
+        revealAboveFooter(AccessibilityID.Scene.notesToggle, clearFraction: 1, in: app)
+    }
+
+    /// Reveals an element and swipes on until the part of it down to `clearFraction` of its height (from its top) is above the
+    /// footer, waiting for the page to rest before each check.
+    @MainActor
+    private static func revealAboveFooter(_ identifier: String, clearFraction: CGFloat, in app: XCUIApplication) -> XCUIElement {
+        let element = AppLaunch.reveal(identifier, in: app)
         let footer = AppLaunch.element(AccessibilityID.Scene.bottomLinks, in: app)
         for _ in 0..<AppLaunch.maxSwipes {
-            guard row.exists else { break }
-            waitUntilStill(row)
-            let frame: CGRect = row.frame
-            let tapY: CGFloat = frame.minY + frame.height * upperQuarter
-            guard footer.exists, tapY >= footer.frame.minY else { break }
+            guard element.exists else { break }
+            waitUntilStill(element)
+            let frame: CGRect = element.frame
+            let clearY: CGFloat = frame.minY + frame.height * clearFraction
+            guard footer.exists, clearY >= footer.frame.minY else { break }
             app.swipeUp()
         }
-        return row
+        return element
     }
 
     /// Waits until the element's frame is the same twice in a row a quarter of a second apart (at most about two seconds).

@@ -241,11 +241,20 @@ private struct HomeBody: View {
         }
     }
 
+    /// Opening moves VoiceOver to the first entry once the rows exist: set in the same update that inserts them, the focus has
+    /// no view to land on, and VoiceOver puts it back on the button it just activated. So the focus is set a moment later.
     private func toggleNotes() {
         let opens: Bool = !notesExpanded
         actions.toggleNotes()
-        if opens { firstEntryFocused = true }
+        guard opens else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Self.focusDelayMilliseconds))
+            firstEntryFocused = true
+        }
     }
+
+    /// How long after opening the focus moves (after the rows' fade-in has started and VoiceOver has handled the activation).
+    private static var focusDelayMilliseconds: Int { 350 }
 }
 
 /// 页脚的动作行（样稿 `.actions`）：「Start focus」/「End focus」（同一个位置、同一个视图，A1）与「How do you feel?」（`scene.checkInLink`）。

@@ -8,7 +8,8 @@ import SceneEngine
 /// - Each part comes from the readout it sums up, so the line never says more than Notes does: the slope while the slope readout
 ///   has a reading (its `SlopeTier`, the slope the picture draws), the sky while the weather readout has a forecast (the weather
 ///   now), today's road while it has a reading (its percent). A readout that waits leaves its part out; with all three waiting
-///   the line is empty and Home does not draw it.
+///   the line is empty and Home does not draw it. A readout whose entry Notes does not list at the moment (a focus session
+///   lists fewer, `HomeLayout.entries`) leaves its part out too.
 /// - Empty until Home's readouts have been read once (`isLoaded`), while the entitlement is pending and when the app is locked:
 ///   until then every readout would say "Not yet" (R-P6-23), and a locked Home shows no readouts at all (R-P5-B6).
 public struct HomeSummary: Sendable, Equatable {
@@ -34,19 +35,21 @@ public struct HomeSummary: Sendable, Equatable {
 
     public var isEmpty: Bool { parts.isEmpty }
 
-    /// The line for Home's readouts now. `access` is Home's (`HomeLayout.Access`); `isLoaded` is `HomeReadoutsModel.isLoaded`.
+    /// The line for Home's readouts now. `access` is Home's (`HomeLayout.Access`); `isLoaded` is `HomeReadoutsModel.isLoaded`;
+    /// `entries` are the entries Notes lists now (`HomeLayout.Layout.entries`).
     public static func make(
-        access: HomeLayout.Access, isLoaded: Bool, slope: SlopeReadout.State, weather: WeatherReadout.State, road: RoadReadout.State
+        access: HomeLayout.Access, isLoaded: Bool, slope: SlopeReadout.State, weather: WeatherReadout.State, road: RoadReadout.State,
+        entries: [HomeLayout.Entry] = HomeLayout.Entry.allCases
     ) -> HomeSummary {
         guard access == .open, isLoaded else { return .empty }
         var parts: [Part] = []
-        if case .reading(let readout) = slope {
+        if entries.contains(.slope), case .reading(let readout) = slope {
             parts.append(.slope(readout.slope))
         }
-        if case .forecast(let readout) = weather {
+        if entries.contains(.weather), case .forecast(let readout) = weather {
             parts.append(.sky(readout.current))
         }
-        if case .reading(let readout) = road {
+        if entries.contains(.road), case .reading(let readout) = road {
             parts.append(.road(percent: readout.percent))
         }
         return HomeSummary(parts: parts)
