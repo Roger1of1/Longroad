@@ -120,8 +120,9 @@ private struct NotYetEntry: View {
 
 /// A pencil note beside an entry's micro mark (D-UI-9, D-UI-14 mock D): Reenie Beanie in pen blue, tilted a little, starting
 /// `gap` after the mark's trailing edge and raised a little above its middle, over the empty space between the mark and the
-/// chevron, so it takes no room of its own. Placed from the mark's own trailing edge: an assumed mark width put the note on top
-/// of the slope's range mark (Mac close-out of 26 October 2026, `home-more_en_light_default.png`). Decoration only: hidden
+/// chevron, so it takes no room of its own. The note hangs from a zero-width frame at the mark's trailing edge and is moved with
+/// `offset`: two rounds of alignment guides inside the overlay left it centred on the slope's range mark instead (Mac
+/// close-outs of 26 October 2026, `home-more_en_light_default.png`). Decoration only: hidden
 /// from VoiceOver, never the only place a fact appears (the detail page says it), and drawn only in English (D-UI-14 item 4:
 /// Chinese has no handwriting face) and below the accessibility sizes, where the larger value and sentence need that space.
 private struct HomeMarginNote: View {
@@ -132,15 +133,12 @@ private struct HomeMarginNote: View {
 
     var body: some View {
         if language == .en, !dynamicTypeSize.isAccessibilitySize {
-            // Plain values for the alignment closures, which are `@Sendable` and cannot read main-actor statics.
-            let gap: CGFloat = Self.gap
-            let lift: CGFloat = Self.lift
             text
                 .notebookText(.chartNote)
                 .fixedSize()
                 .rotationEffect(.degrees(-3))
-                .alignmentGuide(HorizontalAlignment.trailing) { dimensions in dimensions[HorizontalAlignment.leading] - gap }
-                .alignmentGuide(VerticalAlignment.center) { dimensions in dimensions[VerticalAlignment.center] + lift }
+                .frame(width: 0, alignment: .leading)
+                .offset(x: Self.gap, y: -Self.lift)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }

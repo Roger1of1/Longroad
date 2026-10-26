@@ -41,10 +41,12 @@ struct HomePage: View {
         ScrollViewReader { proxy in
             page
                 .onChange(of: notesExpanded) { _, isOpen in
-                    guard isOpen else { return }
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) {
-                        proxy.scrollTo(Self.verdictAnchor, anchor: .top)
-                    }
+                    if isOpen { scrollToVerdict(proxy) }
+                }
+                .onAppear {
+                    // Home can appear with Notes already open (the DEBUG `homeMore` screen opens it while Home is still
+                    // being set up), when `onChange` does not fire.
+                    if notesExpanded { scrollToVerdict(proxy) }
                 }
         }
     }
@@ -52,6 +54,18 @@ struct HomePage: View {
     /// Opening Notes scrolls the verdict to the top (mock D), so the summary, the toggle and the entries it unfolded are on
     /// screen above the footer rather than under it.
     private static let verdictAnchor: String = "home.verdict"
+
+    /// Scrolls once the unfolded entries are laid out: in the update that inserts them the page is not yet tall enough to bring
+    /// the verdict up (Mac close-out of 26 October 2026: the Notes shot still showed the picture and the entries under the footer).
+    private func scrollToVerdict(_ proxy: ScrollViewProxy) {
+        let animation: Animation? = reduceMotion ? nil : .easeOut(duration: 0.35)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(150))
+            withAnimation(animation) {
+                proxy.scrollTo(Self.verdictAnchor, anchor: .top)
+            }
+        }
+    }
 
     private var page: some View {
         ScrollView {
