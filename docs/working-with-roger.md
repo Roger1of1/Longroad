@@ -47,7 +47,8 @@ preference.
 - Roger runs `tools/mac-close-out.sh` on a Mac mini (Apple silicon) in `~/Longroad` and reports "终端跑完了", "终端好了"
   or "验证好了". The script pushes its results to the branch: fetch them from GitHub instead of asking for logs, unless
   the push failed.
-- Give the command as one copy-paste block (CLAUDE.md has the default). A full round takes about 40 minutes, so batch
+- Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
+  whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`).
 - More than one GitHub account is signed in to `gh` on Roger's Mac. If a pull or push from the Mac fails, check that
   `Roger1of1` is the active account (`gh auth switch --user Roger1of1`).

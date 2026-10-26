@@ -41,8 +41,9 @@
 - Full macOS close-out runs on Roger's Mac because hosted macOS Actions runners have been unavailable since 2 October 2026 (B6):
 
 ```sh
-cd ~/Longroad && git pull && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+cd ~/Longroad && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 ```
 
+- `--rebase`: a result commit whose push was refused stays on the Mac, and a plain `git pull` then stops on "divergent branches"; the script itself also replays and pushes such a commit before it starts.
 - Omit `--skip-replay` when replay is required. The script defaults to `claude/gifted-ride-wodtmy`; set `LONGROAD_BRANCH` explicitly for another authorized branch. A full round takes roughly 40 minutes; use it for merge close-out and preregistered selection rather than every documentation edit.
 - When authorized to publish validation results, commit summaries, failures, errors/warnings, and UI screenshots under `docs/ui-screenshots/` to the appropriate work branch.

@@ -60,7 +60,13 @@ mkdir -p "${LOG_DIR}"
 echo "== 拉工作分支 ${BRANCH}"
 git fetch origin "${BRANCH}"
 git checkout "${BRANCH}"
-git pull --ff-only origin "${BRANCH}"
+# A result commit from an earlier round whose push was refused stays on this Mac, and a fast-forward pull then stops on it
+# ("divergent branches", 26 October 2026). Replay it on top of the remote and send it up before this round starts.
+git pull --rebase origin "${BRANCH}"
+if [ -n "$(git rev-list "origin/${BRANCH}..HEAD")" ]; then
+  echo "== 推上一轮没推上去的结果"
+  git push origin "${BRANCH}"
+fi
 HEAD_SHA=$(git rev-parse --short HEAD)
 XCODE_VERSION=$(xcodebuild -version 2>/dev/null | head -1 || true)
 MAC_INFO="macOS $(sw_vers -productVersion) / ${XCODE_VERSION:-Xcode ?} / $(sysctl -n hw.ncpu) 核"
@@ -296,8 +302,11 @@ echo "== 推回 ${BRANCH}"
 # 跑的这段时间云端可能又推了提交（文档、修复）：被拒就 rebase 到远端再推一次（结果提交只动 docs/replay-results.md、docs/ui-screenshots/ 或是空提交，不会撞）。
 if ! git push origin "${BRANCH}"; then
   echo "推送被拒：远端在这期间有新提交，rebase 后再推"
-  git pull --rebase origin "${BRANCH}"
-  git push origin "${BRANCH}"
+  if ! { git pull --rebase origin "${BRANCH}" && git push origin "${BRANCH}"; }; then
+    echo "还是没推上去。结果提交留在这台 Mac 上；下一轮开跑时脚本会先把它推上去，也可以现在手动推：" >&2
+    echo "  git pull --rebase origin ${BRANCH} && git push origin ${BRANCH}" >&2
+    exit 1
+  fi
 fi
 echo "完成。回到云端会话说一声「Mac 跑完了」即可。"
 exit 0
