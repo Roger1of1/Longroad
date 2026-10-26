@@ -196,6 +196,29 @@ private struct SlopeFigures {
 
     var printedValue: Int { Int(value.rounded()) }
     var printedRange: ClosedRange<Int> { Int(range.lowerBound.rounded())...Int(range.upperBound.rounded()) }
+
+    /// The value and the range as the conclusion sentence prints them: whole numbers, as everywhere on the page, unless
+    /// rounding would put the value on an edge it is outside of ("55 is above your usual 41–55", for 55.3 against 41.2–55.1).
+    /// Then one decimal, or two if one still ties, so the sentence stays true as printed.
+    func sentenceFigures(bandWord: SlopeReadout.BandWord?) -> (value: Text, range: Text) {
+        let digits: Int = [0, 1, 2].first { digits in !ties(bandWord: bandWord, digits: digits) } ?? 2
+        guard digits > 0 else { return (Text(verbatim: "\(printedValue)"), ReadoutText.range(printedRange)) }
+        let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(digits))
+        let lower: String = range.lowerBound.formatted(style)
+        let upper: String = range.upperBound.formatted(style)
+        return (Text(verbatim: value.formatted(style)), Text(verbatim: "\(lower)\u{2013}\(upper)"))
+    }
+
+    /// Whether, rounded to `digits`, the value no longer shows the side of the range `bandWord` puts it on.
+    private func ties(bandWord: SlopeReadout.BandWord?, digits: Int) -> Bool {
+        let scale: Double = pow(10, Double(digits))
+        let shown: Double = (value * scale).rounded()
+        switch bandWord {
+        case .above?: return shown <= (range.upperBound * scale).rounded()
+        case .below?: return shown >= (range.lowerBound * scale).rounded()
+        case .within?, nil: return false
+        }
+    }
 }
 
 /// "Your usual range" (mock E): the name, the verdict at the line's end ("✓ Within range"), and the range as a number line.
@@ -539,7 +562,8 @@ private struct SlopeConclusionLine: View {
     @ScaledMetric(relativeTo: .body) private var checkSize: CGFloat = 16
 
     var body: some View {
-        if let conclusion = readout.conclusion, let sentence = Self.sentence(conclusion, figures: SlopeFigures(readout)) {
+        if let conclusion = readout.conclusion,
+           let sentence = Self.sentence(conclusion, figures: SlopeFigures(readout), bandWord: readout.bandWord) {
             let marked: Bool = Self.isSteady(conclusion)
             sentence
                 .notebookText(.entrySentence)
@@ -565,7 +589,7 @@ private struct SlopeConclusionLine: View {
     }
 
     /// The sentence for a conclusion. The ones about the average need the printed value and range.
-    private static func sentence(_ conclusion: SlopeReadout.Conclusion, figures: SlopeFigures?) -> Text? {
+    private static func sentence(_ conclusion: SlopeReadout.Conclusion, figures: SlopeFigures?, bandWord: SlopeReadout.BandWord?) -> Text? {
         switch conclusion {
         case .sleepingHeartRate: return Text("detail.slope.conclusion.heartRate")
         case .lowConfidence: return Text("detail.slope.conclusion.lowConfidence")
@@ -574,8 +598,9 @@ private struct SlopeConclusionLine: View {
         case .inside, .outside, .nearEdge: break
         }
         guard let figures else { return nil }
-        let value: Int = figures.printedValue
-        let range: Text = ReadoutText.range(figures.printedRange)
+        let printed: (value: Text, range: Text) = figures.sentenceFigures(bandWord: bandWord)
+        let value: Text = printed.value
+        let range: Text = printed.range
         switch conclusion {
         case .inside(changedToday: false): return Text("detail.slope.conclusion.inside \(value) \(range)")
         case .inside(changedToday: true): return Text("detail.slope.conclusion.inside.changed \(value) \(range)")

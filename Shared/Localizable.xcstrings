@@ -2250,128 +2250,128 @@
         }
       }
     },
-    "detail.slope.conclusion.above %lld %@" : {
+    "detail.slope.conclusion.above %@ %@" : {
       "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Above the range, flat.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld is above your usual %2$@, so the slope is flat."
+            "value" : "%1$@ is above your usual %2$@, so the slope is flat."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 高于平常的 %2$@，所以是平地。"
+            "value" : "%1$@ 高于平常的 %2$@，所以是平地。"
           }
         }
       }
     },
-    "detail.slope.conclusion.above.changed %lld %@" : {
+    "detail.slope.conclusion.above.changed %@ %@" : {
       "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Above the range, and the slope changed to flat with this report.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld is above your usual %2$@, so the slope turned flat today."
+            "value" : "%1$@ is above your usual %2$@, so the slope turned flat today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 高于平常的 %2$@，所以坡度今天变成了平地。"
+            "value" : "%1$@ 高于平常的 %2$@，所以坡度今天变成了平地。"
           }
         }
       }
     },
-    "detail.slope.conclusion.below %lld %@" : {
+    "detail.slope.conclusion.below %@ %@" : {
       "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Below the range, uphill.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld is below your usual %2$@, so the slope is uphill."
+            "value" : "%1$@ is below your usual %2$@, so the slope is uphill."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 低于平常的 %2$@，所以是上坡。"
+            "value" : "%1$@ 低于平常的 %2$@，所以是上坡。"
           }
         }
       }
     },
-    "detail.slope.conclusion.below.changed %lld %@" : {
+    "detail.slope.conclusion.below.changed %@ %@" : {
       "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Below the range, and the slope changed to uphill with this report.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld is below your usual %2$@, so the slope turned uphill today."
+            "value" : "%1$@ is below your usual %2$@, so the slope turned uphill today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 低于平常的 %2$@，所以坡度今天变成了上坡。"
+            "value" : "%1$@ 低于平常的 %2$@，所以坡度今天变成了上坡。"
           }
         }
       }
     },
-    "detail.slope.conclusion.edge.flat %lld %@" : {
+    "detail.slope.conclusion.edge.flat %@ %@" : {
       "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Just back inside the range, within the hysteresis margin, so still flat.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld is just inside your usual %2$@, not far enough in to count as a shift, so the slope counts as flat."
+            "value" : "%1$@ is just inside your usual %2$@, not far enough in to count as a shift, so the slope counts as flat."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 刚进平常的 %2$@，进得不够深，不算明显的变化，所以仍算平地。"
+            "value" : "%1$@ 刚进平常的 %2$@，进得不够深，不算明显的变化，所以仍算平地。"
           }
         }
       }
     },
-    "detail.slope.conclusion.edge.gentle %lld %@" : {
+    "detail.slope.conclusion.edge.gentle %@ %@" : {
       "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Just outside the range, within the hysteresis margin, so still gentle.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld is just outside your usual %2$@, not far enough to count as a shift, so the slope counts as gentle."
+            "value" : "%1$@ is just outside your usual %2$@, not far enough to count as a shift, so the slope counts as gentle."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 刚出平常的 %2$@，出得不够远，不算明显的变化，所以仍算缓坡。"
+            "value" : "%1$@ 刚出平常的 %2$@，出得不够远，不算明显的变化，所以仍算缓坡。"
           }
         }
       }
     },
-    "detail.slope.conclusion.edge.uphill %lld %@" : {
+    "detail.slope.conclusion.edge.uphill %@ %@" : {
       "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Just back inside the range, within the hysteresis margin, so still uphill.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld is just inside your usual %2$@, not far enough in to count as a shift, so the slope counts as uphill."
+            "value" : "%1$@ is just inside your usual %2$@, not far enough in to count as a shift, so the slope counts as uphill."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 刚进平常的 %2$@，进得不够深，不算明显的变化，所以仍算上坡。"
+            "value" : "%1$@ 刚进平常的 %2$@，进得不够深，不算明显的变化，所以仍算上坡。"
           }
         }
       }
@@ -2394,38 +2394,38 @@
         }
       }
     },
-    "detail.slope.conclusion.inside %lld %@" : {
+    "detail.slope.conclusion.inside %@ %@" : {
       "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Inside the range, gentle.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld sits inside your usual %2$@: no clear shift, so the slope is gentle."
+            "value" : "%1$@ sits inside your usual %2$@: no clear shift, so the slope is gentle."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 落在平常的 %2$@ 之内，没有明显的变化，所以是缓坡。"
+            "value" : "%1$@ 落在平常的 %2$@ 之内，没有明显的变化，所以是缓坡。"
           }
         }
       }
     },
-    "detail.slope.conclusion.inside.changed %lld %@" : {
+    "detail.slope.conclusion.inside.changed %@ %@" : {
       "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Inside the range, and the slope changed to gentle with this report.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld sits inside your usual %2$@, so the slope turned gentle today."
+            "value" : "%1$@ sits inside your usual %2$@, so the slope turned gentle today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 落在平常的 %2$@ 之内，所以坡度今天变成了缓坡。"
+            "value" : "%1$@ 落在平常的 %2$@ 之内，所以坡度今天变成了缓坡。"
           }
         }
       }
