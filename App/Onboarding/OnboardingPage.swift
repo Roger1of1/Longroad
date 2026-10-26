@@ -194,13 +194,11 @@ struct OnboardingActionRow<Buttons: View>: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) {
-                buttons
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                buttons
-            }
+        // Side by side or stacked, one set of buttons (`RowOrColumnLayout`) instead of `ViewThatFits` copies: on the Apple
+        // Health page the pseudo-language pushed "Allow access" and "Not now" to the stacked copy, and the audit reported a
+        // clipped text there that it could not name (Mac close-outs of 23 and 24 October 2026), as it had on the lock card.
+        RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4) {
+            buttons
         }
         .frame(minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
     }

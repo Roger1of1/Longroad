@@ -5,7 +5,8 @@ import SwiftUI
 /// 免得滚动的字从按钮后面透过来。
 ///
 /// 用法：`.safeAreaInset(edge: .bottom) { PageFooter { … } }`，页面滚动时页脚不动。弹层里用 `DetailSheetFooter`（多一条横线）。
-/// 字与按钮都由调用方放；并排的按钮放进 `ViewThatFits`（一行放不下就竖排）。
+/// 字与按钮都由调用方放。Buttons side by side go in `RowOrColumnLayout` (stacked when the line is too narrow), not in
+/// `ViewThatFits`: the audit flags texts in its hidden copies (see `RowOrColumnLayout`).
 struct PageFooter<Content: View>: View {
     let surface: NotebookSurface
     let content: Content
@@ -48,9 +49,8 @@ private struct PageFooterPreview: View {
                 Text(verbatim: "You can switch to WHOOP later in Settings.")
                     .notebookText(.fine)
                     .fixedSize(horizontal: false, vertical: true)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) { buttons }
-                    VStack(alignment: .leading, spacing: 4) { buttons }
+                RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4) {
+                    buttons
                 }
             }
         }

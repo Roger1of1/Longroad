@@ -218,7 +218,8 @@ struct NotebookContainerIdentifier: ViewModifier {
 }
 
 /// 弹层的页脚（样稿 `.sheet-foot`）：上面一条印刷横线、纸色的底，内容从正文列起排（左 72、右 16、上 10、下 16 + 安全区），
-/// 竖着排、隔 4。并排的按钮由调用方放进 `ViewThatFits`（一行放不下就竖排，字大时不挤、不截断）。
+/// 竖着排、隔 4。Buttons side by side go in `RowOrColumnLayout` (stacked when the line is too narrow), not in `ViewThatFits`:
+/// the audit flags texts in its hidden copies (see `RowOrColumnLayout`).
 struct DetailSheetFooter<Content: View>: View {
     let content: Content
 
