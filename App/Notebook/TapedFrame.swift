@@ -3,7 +3,8 @@ import SwiftUI
 /// 胶带固定的画（D-UI-9「一条胶带固定画」；样稿 `.scene`、`.tape`）：画放进一个圆角 2 的框，一像素的细边与 1–2 pt 的软影
 ///（夜里只有细边，`lift-shadow` 夜里是透明的），顶边正中一条 112 × 28 的胶带，往上探出 12、逆时针转 2.5°。
 ///
-/// - 框里放什么由调用方给：首页是 `SceneView`（画不改，SceneRendering 不动；首页画框的尺寸在第 2 步定）。
+/// - 框里放什么由调用方给：the onboarding tour's example picture (`TourPageView`). Home's picture no longer uses it: since D-UI-14
+///   (variant P1) it is painted on the page, without tape or frame (`HomePicture`).
 /// - 胶带是装饰：读屏不读、不接点击（画上的点击区与标识照旧挂在画上）。
 struct TapedFrame<Content: View>: View {
     let content: Content

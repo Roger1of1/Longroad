@@ -52,8 +52,7 @@ struct HomePage: View {
                     .transition(.opacity)
                 }
                 HomePicture(model: model)
-                    .padding(.horizontal, NotebookMetrics.trailingGutter)
-                    .padding(.top, 14)
+                    .padding(.horizontal, HomePicture.horizontalInset)
                 // The verdict: the first read under the picture, 24 pt below it (D-UI-14 mock A2).
                 HomeTodayLine(model: model, onSetup: actions.openSetup, onTrialEndingSoon: actions.openTrialPaywall)
                     .padding(.top, 24)
@@ -110,23 +109,64 @@ struct HomeActions {
     let rateSegment: (SegmentRatingPrompt, SelfRating, ClosedRange<Date>) -> Void
 }
 
-/// 胶带固定的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
-/// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:))`；肢体动画由渲染器自己驱动。时刻表的身份随画的快照与会话变，
-/// 会话开始或结束后从此刻重新排起。画上没有手势（A1：开始专注只在页脚的按钮）；标识 `scene.canvas`。
+/// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
+/// 语义参数，交 `SceneView(parameters:context: .appScreen(focusTimer:layoutInsets:))`；肢体动画由渲染器自己驱动。时刻表的身份随画的
+/// 快照与会话变，会话开始或结束后从此刻重新排起。画上没有手势（A1：开始专注只在页脚的按钮）；标识 `scene.canvas`。
+///
+/// Painted on the page (D-UI-14, variant P1; Roger, 26 October 2026: "第一种可以"): no tape and no frame. The watercolor ends in
+/// a ragged wash edge with a slightly darker wet rim and a faint bleed, and the notebook's grid and margin rule print through it.
+/// - Frame: the page's width less 8 pt on either side (`horizontalInset`), at 386 : 428, the mock's frame on a 402-pt screen.
+///   The scene is laid out inside it, 22 pt from the top and 16 pt from the other sides of that frame (`sceneInsets`), so the
+///   edge only ever cuts wash and the ends of the ground line; the sky and the hill fill the whole frame.
+/// - Two static masks, made once by `tools/watercolor-art/build_wash_masks.py` (asset catalog `wash-edge`, `wash-rim`) and
+///   stretched over the frame: the rim lays a warm grey over the picture with multiply (pooled pigment), and the edge masks the
+///   group. No image filter runs per frame; while the figure walks the masked group is composited offscreen, as any masked view
+///   is. Reduce Motion keeps it still, as before.
+/// - Light: the group multiplies over the page, so the grid and the margin rule show through the wash at their own strength.
+///   Dark: normal blending (multiply would sink the painting into the night paper); the grid stays under the paint.
+/// - Widgets and the Lock Screen keep their own full-bleed pictures; the onboarding tour's example keeps its tape.
 struct HomePicture: View {
     let model: SceneScreenModel
 
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// The space either side of the picture's frame (the frame is the page's width less twice this).
+    static let horizontalInset: CGFloat = 8
+    /// The mock's frame on a 402-pt screen (README "Building P1 in the app"), and where the scene sits inside it.
+    private static let frameSize = CGSize(width: 386, height: 428)
+    private static let sceneInsets = SceneLayoutInsets(
+        top: 22 / frameSize.height, leading: 16 / frameSize.width, bottom: 16 / frameSize.height, trailing: 16 / frameSize.width
+    )
+    /// The pooled pigment at the wash's edge: a warm grey (#968A7E), part of the painting like the art's own colours, multiplied
+    /// through `wash-rim` (peak alpha 0.6) in both appearances.
+    private static let rimPigment = Color(red: 150 / 255, green: 138 / 255, blue: 126 / 255)
+
     var body: some View {
-        TapedFrame {
-            TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
-                SceneView(
-                    parameters: model.parameters(at: context.date),
-                    context: .appScreen(focusTimer: model.drawnSnapshot.flatMap { SceneFocusTimer.current(in: $0, at: context.date) })
+        TimelineView(SceneSchedule(snapshot: model.drawnSnapshot)) { context in
+            SceneView(
+                parameters: model.parameters(at: context.date),
+                context: .appScreen(
+                    focusTimer: model.drawnSnapshot.flatMap { SceneFocusTimer.current(in: $0, at: context.date) },
+                    layoutInsets: Self.sceneInsets
                 )
-            }
-            .id(model.sceneScheduleIdentity)
+            )
         }
-        .aspectRatio(358.0 / 270.0, contentMode: .fit)
+        .id(model.sceneScheduleIdentity)
+        .overlay {
+            Image(decorative: "wash-rim")
+                .renderingMode(.template)
+                .resizable()
+                .foregroundStyle(Self.rimPigment)
+                .blendMode(.multiply)
+                .allowsHitTesting(false)
+        }
+        .compositingGroup()
+        .mask {
+            Image(decorative: "wash-edge")
+                .resizable()
+        }
+        .blendMode(colorScheme == .dark ? .normal : .multiply)
+        .aspectRatio(Self.frameSize.width / Self.frameSize.height, contentMode: .fit)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)
     }
@@ -280,8 +320,7 @@ struct LockedHomePage: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("locked.scene"))
                 .accessibilityIdentifier(AccessibilityID.Scene.canvas)
-                .padding(.horizontal, NotebookMetrics.trailingGutter)
-                .padding(.top, 14)
+                .padding(.horizontal, HomePicture.horizontalInset)
                 TimelineView(.periodic(from: .now, by: refreshInterval)) { context in
                     LockedSession(state: homeFrame(context.date), mentionsWhoop: mentionsWhoop, noted: noted, actions: actions)
                 }
