@@ -15,19 +15,24 @@ public struct SceneRenderContext: Sendable, Equatable {
     public var monochrome: Bool
     /// 画哪几层（默认全部）；见 `SceneLayers`。
     public var layers: SceneLayers
+    /// Where the scene is laid out inside the canvas (default: the whole canvas; Home's picture insets it, D-UI-14 P1). See
+    /// `SceneLayoutInsets`.
+    public var layoutInsets: SceneLayoutInsets
 
     public init(
         canvas: SceneCanvas,
         animatesLimbs: Bool,
         focusTimer: SceneFocusTimer? = nil,
         monochrome: Bool = false,
-        layers: SceneLayers = .all
+        layers: SceneLayers = .all,
+        layoutInsets: SceneLayoutInsets = .zero
     ) {
         self.canvas = canvas
         self.animatesLimbs = animatesLimbs
         self.focusTimer = focusTimer
         self.monochrome = monochrome
         self.layers = layers
+        self.layoutInsets = layoutInsets
     }
 
     /// 组件：不做肢体动画。
@@ -40,9 +45,10 @@ public struct SceneRenderContext: Sendable, Equatable {
         SceneRenderContext(canvas: canvas, animatesLimbs: false, focusTimer: focusTimer, monochrome: monochrome, layers: layers)
     }
 
-    /// app 满屏：允许肢体动画（Reduce Motion 仍会关掉）。
-    public static func appScreen(focusTimer: SceneFocusTimer? = nil) -> SceneRenderContext {
-        SceneRenderContext(canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer)
+    /// app 满屏：允许肢体动画（Reduce Motion 仍会关掉）。`layoutInsets`: where the scene sits inside the picture's frame (Home's
+    /// picture painted on the page, D-UI-14 P1; the onboarding tour's example keeps the whole canvas).
+    public static func appScreen(focusTimer: SceneFocusTimer? = nil, layoutInsets: SceneLayoutInsets = .zero) -> SceneRenderContext {
+        SceneRenderContext(canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer, layoutInsets: layoutInsets)
     }
 
     /// 实际是否单色：调用方要求，或锁屏家族。

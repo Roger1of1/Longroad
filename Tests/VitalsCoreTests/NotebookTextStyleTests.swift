@@ -29,7 +29,22 @@ struct NotebookTextStyleTests {
     /// `NotebookFont` 的角色 → 文字样式。
     static func fontRoles() throws -> [String: String] {
         let pairs = matches(#"static var (\w+): Font \{ face\(\.\w+, size: [0-9.]+, relativeTo: \.(\w+)\) \}"#, in: try source(fontSource))
+        return Dictionary(pairs.map { ($0[0], $0[1]) }, uniquingKeysWith: { first, _ in first }).merging(try liningRoles()) { first, _ in first }
+    }
+
+    /// `NotebookFont`'s lining-figure roles (`static var <role>: LiningRole { LiningRole(.<face>, size: …, relativeTo: .<style>) }`,
+    /// Home's upright type, D-UI-14) → text style.
+    static func liningRoles() throws -> [String: String] {
+        let pattern = #"static var (\w+): LiningRole \{ LiningRole\(\.\w+, size: [0-9.]+, relativeTo: \.(\w+)\) \}"#
+        let pairs = matches(pattern, in: try source(fontSource))
         return Dictionary(pairs.map { ($0[0], $0[1]) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The role a `font` arm names: `NotebookFont.<role>`, or `NotebookFont.<role>.font` for a lining-figure role.
+    static func role(ofFontArm arm: String) -> String {
+        guard arm.hasPrefix("NotebookFont.") else { return "" }
+        let name = String(arm.dropFirst("NotebookFont.".count))
+        return name.hasSuffix(".font") ? String(name.dropLast(".font".count)) : name
     }
 
     /// 一个计算属性里 `switch self` 的各分支：字样 → 分支右边的文本。
@@ -64,9 +79,26 @@ struct NotebookTextStyleTests {
         #expect(Set(styles.keys) == Set(cases), "relativeTo 的分支与 case 不一致：\(Set(cases).symmetricDifference(styles.keys))")
         for name in cases {
             let arm = fonts[name] ?? ""
-            let role = arm.hasPrefix("NotebookFont.") ? String(arm.dropFirst("NotebookFont.".count)) : ""
+            let role = Self.role(ofFontArm: arm)
             let fontStyle = try #require(roles[role], "\(name)：\(arm) 不是 NotebookFont 里的角色")
             #expect(styles[name] == "." + fontStyle, "\(name)：字体角色 \(role) 随 .\(fontStyle) 缩放，字距与行距却按 \(styles[name] ?? "?")")
+        }
+    }
+
+    /// A style drawn with lining figures (`NotebookTextStyle.lining`) names the same lining role as its `font`, and every style whose
+    /// `font` is a lining role draws it with lining figures: `NotebookTextModifier` scales the role's size with the style's text
+    /// style, which the test above ties to the role's.
+    @Test("Every style on a lining-figure role is drawn with lining figures, from the same role")
+    func liningStylesUseTheirFontRole() throws {
+        let liningRoles = try Self.liningRoles()
+        let text = try Self.source(Self.styleSource)
+        let fonts = Self.switchArms(of: "font", in: text)
+        let lining = Self.switchArms(of: "lining", in: text).filter { $0.value != "nil" }
+        #expect(!liningRoles.isEmpty && !lining.isEmpty, "No lining roles or lining arms parsed (adjust the patterns if the layout changed)")
+        let onLiningRoles = Set(fonts.filter { liningRoles[Self.role(ofFontArm: $0.value)] != nil }.keys)
+        #expect(onLiningRoles == Set(lining.keys), "Styles on a lining role and styles with a lining arm differ: \(onLiningRoles.symmetricDifference(lining.keys))")
+        for (name, arm) in lining {
+            #expect(fonts[name] == arm + ".font", "\(name): lining \(arm) but font \(fonts[name] ?? "?")")
         }
     }
 }

@@ -19,6 +19,7 @@
 | [rig-assets/import_psd.py](rig-assets/import_psd.py) | 画师 PSD → 零件 PNG + `manifest.json` + 检查图（要 `psd-tools`） | 任意 |
 | [run-simulator.sh](run-simulator.sh) | Builds the app (Debug) and opens it in the iOS Simulator with sample data (the UI tests' `-DVUITest <scenario>`, optional `light`/`dark`), to look at the picture without Xcode's UI | macOS |
 | [watercolor-art/build_scene_art.py](watercolor-art/build_scene_art.py) | The watercolor picture's art (D-UI-13): the illustrator's PSD → five figure pieces, plus the procedural sky, hill, sun, cloud and rain, light and dark → `Sources/SceneRendering/Resources/watercolor-*.png`; deterministic. `figure.json` records the figure's frame, pieces and feet (needs `numpy`, `Pillow`, `psd-tools`; run with `python3 -I`, the PSD stays outside the repository) | Any |
+| [watercolor-art/build_wash_masks.py](watercolor-art/build_wash_masks.py) | Home's picture painted on the page (D-UI-14, P1): the ragged wash edge and its pooled rim as two alpha masks, @2x and @3x of the 386 × 428 pt frame → `App/Assets.xcassets/wash-edge.imageset`, `wash-rim.imageset`; a port of the mock-ups' `edges.py` (seed 3), deterministic (needs `numpy`, `Pillow`; run with `python3 -I`) | Any |
 
 ## Mac 上的验证
 

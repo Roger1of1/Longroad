@@ -24,7 +24,9 @@ final class PaywallRestoreTests: XCTestCase {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.lockedExpired))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Locked.overlay, in: app).waitForExistence(timeout: AppLaunch.timeout))
-        XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.entry("slope"), in: app).exists, "锁定时没有读数（R-P5-B6）")
+        // The readouts live under "Notes" since D-UI-14: a locked Home has neither the toggle nor the summary line.
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.notesToggle, in: app).exists, "锁定时没有读数（R-P5-B6）")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.summary, in: app).exists, "锁定时没有读数（R-P5-B6）")
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).exists, "锁定时没有「Start focus」")
         AppLaunch.element(AccessibilityID.Scene.canvas, in: app).tap()
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.sheet, in: app).waitForExistence(timeout: AppLaunch.timeout))

@@ -10,6 +10,7 @@ public func XCTFail(_ message: String = "", file: StaticString = #filePath, line
 public func XCTAssertTrue(_ expression: @autoclosure () throws -> Bool, _ message: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public func XCTAssertFalse(_ expression: @autoclosure () throws -> Bool, _ message: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public func XCTAssertEqual<T: Equatable>(_ a: @autoclosure () throws -> T, _ b: @autoclosure () throws -> T, _ message: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
+public func XCTAssertNotEqual<T: Equatable>(_ a: @autoclosure () throws -> T, _ b: @autoclosure () throws -> T, _ message: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public func XCTAssertLessThanOrEqual<T: Comparable>(_ a: @autoclosure () throws -> T, _ b: @autoclosure () throws -> T, _ message: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public func XCTAssertGreaterThanOrEqual<T: Comparable>(_ a: @autoclosure () throws -> T, _ b: @autoclosure () throws -> T, _ message: @autoclosure () -> String = "", file: StaticString = #filePath, line: UInt = #line) {}
 open class XCTestExpectation: NSObject, @unchecked Sendable {
@@ -47,6 +48,7 @@ public struct XCUIGestureVelocity: Sendable { public init(_ v: CGFloat) {}; publ
     public var frame: CGRect { .zero }
     public var identifier: String { "" }
     public var label: String { "" }
+    public var value: Any? { nil }
     public var elementType: ElementType { .any }
     public func waitForExistence(timeout: TimeInterval) -> Bool { false }
     public func tap() {}
@@ -79,8 +81,14 @@ public struct XCUIAccessibilityAuditType: OptionSet, Sendable {
     public override init() {}
     public var launchArguments: [String] = []
     public func launch() {}
+    public func activate() {}
     public func terminate() {}
     public func descendants(matching type: XCUIElement.ElementType) -> XCUIElementQuery { XCUIElementQuery() }
     public var windows: XCUIElementQuery { XCUIElementQuery() }
     public func performAccessibilityAudit(for auditTypes: XCUIAccessibilityAuditType = .all, _ issueHandler: ((XCUIAccessibilityAuditIssue) throws -> Bool)? = nil) throws {}
+}
+@MainActor open class XCUIDevice: NSObject {
+    public enum Button: Int, Sendable { case home = 1 }
+    open class var shared: XCUIDevice { XCUIDevice() }
+    open func press(_ button: XCUIDevice.Button) {}
 }

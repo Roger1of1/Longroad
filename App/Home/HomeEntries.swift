@@ -22,10 +22,12 @@ struct HomeReadouts {
     let now: Date
 }
 
-/// 首页的读数条目（样稿 `ul.entries`）：固定顺序坡度、天气、今天的路、身体年龄（哪几条由 `HomeLayout` 定），上面一条印刷横线，
-/// 每条自己画下面那条。Since 23 October 2026 slope and weather are one compact line each (`CompactEntry`; `HomeLayout.Entry.isCompact`)
-/// and body age comes last, still veiled; today's road and body age keep the full four-part entry. 权益未判定的那几秒（R-P6-23）
-/// 与首页读数还没读过一次时，一律按「还没有」画、点了不开（`showsValues == false`）。
+/// 首页的读数条目（样稿 `ul.entries`）：固定顺序坡度、天气、今天的路、身体年龄（哪几条由 `HomeLayout` 定），每条自己画下面那条横线。
+/// Since D-UI-14 (26 October 2026, mock D) they live in Home's "Notes" section, one tap under the summary line,
+/// and all four are full notebook entries again (label and record time, sentence, value with its micro mark, chevron); tapping
+/// one opens its detail sheet as before. At most two pencil notes (English only, `HomeMarginNote`): "Your usual" by the slope's
+/// range and "Then cloudy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
+/// 点了不开（`showsValues == false`）。
 struct HomeEntries: View {
     let entries: [HomeLayout.Entry]
     let showsValues: Bool
@@ -34,16 +36,19 @@ struct HomeEntries: View {
     let bodyAgeRevealed: Bool
     let onRevealBodyAge: () -> Void
     let onOpen: (HomeLayout.Entry) -> Void
-    /// 第一条上面那条横线；紧跟在会话条目下面时不画（会话条目自己画了下面那条，样稿 `.session~.entries`）。
-    var showsTopRule: Bool = true
+    /// VoiceOver focus on the first entry (`HomeBody` moves it there when the section opens from the toggle).
+    let firstEntryFocus: AccessibilityFocusState<Bool>.Binding
 
     var body: some View {
+        // No rule above the first entry: the toggle opens the section (mock D).
         VStack(spacing: 0) {
-            if showsTopRule {
-                NotebookRule()
-            }
             ForEach(entries, id: \.self) { entry in
-                row(entry)
+                if entry == entries.first {
+                    row(entry)
+                        .accessibilityFocused(firstEntryFocus)
+                } else {
+                    row(entry)
+                }
             }
         }
     }
@@ -53,16 +58,14 @@ struct HomeEntries: View {
         if showsValues {
             switch entry {
             case .slope:
-                CompactSlopeEntry(state: readouts.slope) { onOpen(.slope) }
+                SlopeEntry(state: readouts.slope, since: readouts.slopeSince, stamp: readouts.stamp) { onOpen(.slope) }
             case .weather:
-                CompactWeatherEntry(readouts: readouts) { onOpen(.weather) }
+                WeatherEntry(readouts: readouts) { onOpen(.weather) }
             case .bodyAge:
                 BodyAgeEntry(state: readouts.bodyAge, revealed: bodyAgeRevealed, onReveal: onRevealBodyAge) { onOpen(.bodyAge) }
             case .road:
                 RoadEntry(state: readouts.road, stamp: readouts.stamp) { onOpen(.road) }
             }
-        } else if entry.isCompact {
-            CompactNotYetEntry(entry: entry)
         } else {
             NotYetEntry(entry: entry)
         }
@@ -70,7 +73,7 @@ struct HomeEntries: View {
 }
 
 extension HomeLayout.Entry {
-    /// 条目的标签（小型大写；compact entries do not print it, VoiceOver reads it before the sentence）。
+    /// 条目的标签（小型大写）。
     var labelKey: LocalizedStringKey {
         switch self {
         case .slope: "home.entry.slope.label"
@@ -80,7 +83,7 @@ extension HomeLayout.Entry {
         }
     }
 
-    /// 页边图标（天气条目另按此刻的天气换，见 `CompactWeatherEntry`）。
+    /// 页边图标（天气条目另按此刻的天气换，见 `WeatherEntry`）。
     var mark: NotebookMark {
         switch self {
         case .slope: .slope
@@ -112,6 +115,178 @@ private struct NotYetEntry: View {
             }
         }
         .disabled(true)
+    }
+}
+
+/// A pencil note beside an entry's micro mark (D-UI-9, D-UI-14 mock D): Reenie Beanie in pen blue, tilted a little, raised
+/// half a line above the mark and drawn over the empty space after it, so it takes no room of its own. Decoration only: hidden
+/// from VoiceOver, never the only place a fact appears (the detail page says it), and drawn only in English (D-UI-14 item 4:
+/// Chinese has no handwriting face) and below the accessibility sizes, where the larger value and sentence need that space.
+private struct HomeMarginNote: View {
+    let text: Text
+
+    @Environment(\.copyLanguage) private var language
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if language == .en, !dynamicTypeSize.isAccessibilitySize {
+            text
+                .notebookText(.chartNote)
+                .fixedSize()
+                .rotationEffect(.degrees(-3))
+                .alignmentGuide(.leading) { dimensions in -(Self.markWidth + Self.gap) + dimensions[.leading] }
+                .alignmentGuide(VerticalAlignment.center) { dimensions in dimensions[VerticalAlignment.center] + Self.lift }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The micro mark's width (`ReadoutMeasure`), the space between the mark and the note, and how far the note sits above
+    /// the mark's middle.
+    private static let markWidth: CGFloat = 56
+    private static let gap: CGFloat = 8
+    private static let lift: CGFloat = 7
+}
+
+extension View {
+    /// An entry's pencil note to the right of this micro mark (`HomeMarginNote`); none when `note` is nil.
+    @ViewBuilder
+    fileprivate func marginNote(_ note: Text?) -> some View {
+        if let note {
+            overlay(alignment: .leading) {
+                HomeMarginNote(text: note)
+            }
+        } else {
+            self
+        }
+    }
+}
+
+// MARK: - 坡度
+
+/// 坡度（样稿 slope 条目）：「Since Mon, Oct 19」、坡与档、7 夜均值（ms）、平常范围的带与点（铅笔注「Your usual」）、置信刻痕；
+/// 还没有时说它在等什么。
+private struct SlopeEntry: View {
+    let state: SlopeReadout.State
+    let since: Date?
+    let stamp: Date?
+    let action: () -> Void
+
+    var body: some View {
+        switch state {
+        case .reading(let readout):
+            ReadoutEntry(
+                mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: sinceText, title: Text(ReadoutText.slopeTitle(readout.tier)),
+                confidence: confidence(readout), identifier: HomeLayout.Entry.slope.identifier, action: action
+            ) {
+                ReadoutMeasure(value: Self.value(readout)) {
+                    rangeMark(readout)
+                }
+            }
+        case .waiting(let wait):
+            ReadoutEntry(
+                mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: waitStamp(wait), title: Text(ReadoutText.slopeWaitTitle(wait)),
+                isPending: true, identifier: HomeLayout.Entry.slope.identifier, action: action
+            ) {
+                ReadoutMeasure(value: ReadoutValue.pending, context: Self.waitContext(wait)) {
+                    PendingMicroMark()
+                }
+            }
+        }
+    }
+
+    /// The usual range's band with the 7-night average on it, and the pencil note "Your usual" when there is a range.
+    @ViewBuilder
+    private func rangeMark(_ readout: SlopeReadout) -> some View {
+        if let domain = MicroMarkDomain.range(band: readout.usualRange, value: readout.milliseconds) {
+            RangeMicroMark(domain: domain, band: readout.usualRange, value: readout.milliseconds, reference: nil)
+                .marginNote(readout.usualRange == nil ? nil : Text("home.note.usual"))
+        } else {
+            PendingMicroMark()
+        }
+    }
+
+    /// 「Since Mon, Oct 19」：这一档从哪天起。
+    private var sinceText: Text? {
+        since.map { date in Text("home.slope.since \(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())") }
+    }
+
+    private func confidence(_ readout: SlopeReadout) -> ConfidenceMarks? {
+        readout.confidenceMarks.map { marks in
+            ConfidenceMarks(marks: marks, words: Text(ReadoutText.confidenceWords(marks: marks)), showsWords: false)
+        }
+    }
+
+    /// 首跑写「Not yet」，其余写画面那张快照的时刻。
+    private func waitStamp(_ wait: SlopeReadout.Wait) -> Text {
+        if case .firstData = wait { return Text("home.stamp.notYet") }
+        return stamp.map(ReadoutText.time) ?? Text("home.stamp.notYet")
+    }
+
+    /// Why the slope is not assessed today, when that is the reason (the other waits say it in the sentence).
+    private static func waitContext(_ wait: SlopeReadout.Wait) -> Text? {
+        guard case .notAssessed(let reason) = wait else { return nil }
+        return Text(ReadoutText.hazeReason(reason))
+    }
+
+    /// 「46 ms」；还没有 7 夜均值：「—」。
+    static func value(_ readout: SlopeReadout) -> ReadoutValue {
+        guard let milliseconds = readout.milliseconds else { return ReadoutValue.pending }
+        return ReadoutValue(Text(Int(milliseconds.rounded()), format: .number), unit: Text("home.unit.ms"))
+    }
+}
+
+// MARK: - 天气
+
+/// 天气（样稿 weather 条目）：此刻的天气图标、预报时刻、「Clear until 4:30 AM」、到下一次换天气还有多久、色条（铅笔注「Then cloudy」）。
+/// 还没有预报时说它从哪一晚开始。
+private struct WeatherEntry: View {
+    let readouts: HomeReadouts
+    let action: () -> Void
+
+    var body: some View {
+        switch readouts.weather {
+        case .forecast(let readout):
+            ReadoutEntry(
+                mark: ReadoutText.weatherMark(readout.current), label: Text(HomeLayout.Entry.weather.labelKey),
+                stamp: ReadoutText.time(readout.forecastAt), title: ReadoutText.weatherTitle(readout.title),
+                identifier: HomeLayout.Entry.weather.identifier, action: action
+            ) {
+                ReadoutMeasure(value: Self.value(readout.remaining)) {
+                    StripMicroMark(segments: StripSegment.make(readout, now: readouts.now))
+                        .marginNote(readout.next.first.map { span in Text(ReadoutText.weatherThen(span.weather)) })
+                }
+            }
+        case .waiting:
+            ReadoutEntry(
+                mark: .pending, label: Text(HomeLayout.Entry.weather.labelKey), stamp: waitStamp, title: Text(waitTitle), isPending: true,
+                identifier: HomeLayout.Entry.weather.identifier, action: action
+            ) {
+                ReadoutMeasure(value: ReadoutValue.pending) {
+                    PendingMicroMark()
+                }
+            }
+        }
+    }
+
+    /// 还没有预报时：首跑说从第一晚开始，其余说从昨晚的睡眠开始。
+    private var waitTitle: LocalizedStringKey {
+        readouts.firstRun ? "home.weather.wait.firstData" : "home.weather.wait.lastNight"
+    }
+
+    /// 还没有预报时的记录时刻：首跑写「Not yet」，其余写画面那张快照的时刻。
+    private var waitStamp: Text? {
+        if readouts.firstRun { return Text("home.stamp.notYet") }
+        return readouts.stamp.map(ReadoutText.time)
+    }
+
+    /// 「4 h 10 m」（不足一小时只写分，不足一分钟写「1 m」：换天气那一刻还没到）；不再换天气时不写数（标题已说「for the rest of the day」）。
+    static func value(_ remaining: TimeInterval?) -> ReadoutValue {
+        guard let remaining, let parts = DurationParts.make(countdown: remaining) else { return ReadoutValue(segments: []) }
+        let minutes = ReadoutValue.Segment(number: Text(parts.minutes, format: .number), unit: Text("home.unit.minutes"))
+        guard parts.hours > 0 else { return ReadoutValue(segments: [minutes]) }
+        let hours = ReadoutValue.Segment(number: Text(parts.hours, format: .number), unit: Text("home.unit.hours"))
+        return ReadoutValue(segments: [hours, minutes])
     }
 }
 

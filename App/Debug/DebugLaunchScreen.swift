@@ -13,7 +13,7 @@ import SwiftUI
 ///
 /// 另可直达付费墙、锁定首页（`locked`：首页按「试用已结束」画锁定卡，不改权益）、落点卡片（`landing`：场景屏把 `sampleLanding` 放进落点端口，
 /// 首页照真落点画在页眉下面）、走动段的分段自评（`segmentRating`：
-/// 首页按一段样例走动画会话条目，`sampleWalkBreak(at:)`）、首页读数的详情页（`detailSlope`、`detailWeather`、`detailBodyAge`、`detailRoad`：
+/// 首页按一段样例走动画会话条目，`sampleWalkBreak(at:)`）、Home with Notes open (`homeMore`)、首页读数的详情页（`detailSlope`、`detailWeather`、`detailBodyAge`、`detailRoad`：
 /// 场景屏启动后直接弹出那一页）、设置的子页（`hardwareChanges`、`alertLayers`、`diagnostics`、`purchase`、`dataPage`、`deleteAll`、
 /// `whoopPage`、`appleHealth`、`profile`、`walkRhythm`、`privacyPolicy`：场景屏弹出设置，设置页据 `current` 自己推到那一页）、
 /// 方法页的记分卡与实验两节（`methodsScorecard`、`experiment`）与「我的感觉」
@@ -44,6 +44,9 @@ enum DebugLaunchScreen: String {
     case detailWeather
     case detailBodyAge
     case detailRoad
+    /// Home with its Notes section open (D-UI-14): the readout entries unfolded under the summary line, as after a tap on "Notes"
+    /// (UI tests, the accessibility audit and the screenshot tour).
+    case homeMore
     /// Field Notebook 的设置子页（截图巡览与无障碍审计直达；场景屏弹出设置，设置页据 `current` 推到那一页）：数据页、删除确认
     ///（数据页自动打开）、WHOOP 页、Apple 健康页、「You」页、走动节奏表、隐私政策。
     case dataPage

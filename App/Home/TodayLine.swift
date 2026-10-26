@@ -1,9 +1,10 @@
 import AppPresentation
 import SwiftUI
 
-/// 首页「今天」一行（样稿 `.today`；D-UI-9、D-UI-10 第 21 条）：页边栏里一个小型大写的小标（`today` / `now`，`TodayLineLabel`），
-/// 正文列里那一句（斜体 24，可折行、不截断；the mock's 19.5 until 23 October 2026, when this verdict became Home's first read
-/// under the picture）。一句是什么由 `SceneChrome.resolve` 定（裁定 R-P6-22 的优先级表不变）：
+/// 首页「今天」一行（样稿 `.today`；D-UI-9、D-UI-10 第 21 条）：页边栏里一个小标（`Today` / `Now`，`TodayLineLabel`），
+/// 正文列里那一句（可折行、不截断）。Since D-UI-14 (26 October 2026, mock A2) both are upright Alegreya Sans: the verdict in
+/// Medium 30 with lining figures, Home's largest line (`homeVerdict`), the label in Medium 14 (`homeLabel`), no italics and no
+/// letter-spaced small caps. 一句是什么由 `SceneChrome.resolve` 定（裁定 R-P6-22 的优先级表不变）：
 /// 临时提示、需要本人处理的事（钢笔链接，开设置的那一页）、试用将尽（钢笔链接，开付费墙）、首跑、快照的字幕行。
 ///
 /// - 首跑「Getting your history」下面一条钢笔蓝的细横线随回填填满（A11：一句定性话 + 一条线，不出数字）；读屏读三档词
@@ -48,16 +49,16 @@ struct TodayLine: View {
         .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
     }
 
-    /// 页边栏的小标：59 宽、右对齐、离页边线 9（样稿 `.mlab`）。
+    /// 页边栏的小标：59 宽、右对齐、离页边线 9（样稿 `.vlab`）。
     ///
-    /// The margin column is a fixed 50 pt, which a word in small capitals outgrows at the accessibility sizes ("TODAY" at AX5
+    /// The margin column is a fixed 50 pt, which the label outgrows at the accessibility sizes ("Today" at AX5
     /// is about three times as wide): there the label sits above the sentence in the text column, left-aligned, instead of being
     /// broken inside the margin. The audit, which steps the text size while it checks for clipped text, flagged the label in
     /// the margin ("Now Now", Mac close-outs of 22 and 23 October 2026; a flexible frame on the label made no difference, as the
     /// audit lab found for every text). Below the accessibility sizes nothing moves.
     private var marginLabel: some View {
         Text(labelKey)
-            .notebookText(.marginLabel)
+            .notebookText(.homeLabel)
             .multilineTextAlignment(stacksLabel ? .leading : .trailing)
             .fixedSize(horizontal: false, vertical: true)
             .frame(width: stacksLabel ? nil : NotebookMetrics.marginRuleX - 9, alignment: stacksLabel ? .leading : .trailing)
@@ -104,7 +105,7 @@ struct TodayLine: View {
 
     private func line(_ text: Text) -> some View {
         text
-            .notebookText(.todayLine)
+            .notebookText(.homeVerdict)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

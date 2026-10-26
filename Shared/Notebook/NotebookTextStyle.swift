@@ -16,7 +16,8 @@ import SwiftUI
 /// - 墨色：正文 `ink`、次要 `ink-2`（时间戳与页边标签也是，23 October 2026 起；样稿是 `ink-3`）、能点的或 app 标的 `pen`（D-UI-9 颜色规则）。字样只给缺省色，调用方要换色
 ///   （例如「还没有」的条目把句子降到 `ink-2`）用 `.notebookText(.entrySentence, color: .ink2)`。不要在 `.notebookText` 后面再写
 ///   `.foregroundStyle`：修饰器里的那一个离文字更近，后写的不起作用。
-/// - 铅笔手写（`pencilNote`、`chartNote`）每屏至多两处，从不承载必须读懂的信息。
+/// - Pencil handwriting (`pencilNote`, `chartNote`): at most two notes per screen, three on the detail pages (D-UI-14), and never
+///   anything one must read to use the app.
 ///
 /// 本文件同时编进 widget：只 import SwiftUI。
 enum NotebookTextStyle: CaseIterable, Sendable {
@@ -44,8 +45,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     case liveActivityCaption
 
     // MARK: 句子与正文（Alegreya Sans）
-    /// 首页「今天」一句 `.today p`（24 斜体：Home's one-line verdict, its first read under the picture）。
-    case todayLine
     /// 读数条目的那一句、数据页的行标题 `.ttl`、`.drow b`（17.5 中等，行高 22）。
     case entrySentence
     /// 导语 `.p-lead`、`.sheet-body .lead`（16.5，行高 1.45，次要墨）。
@@ -81,6 +80,18 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// 图表与页面上的铅笔注 `.c-hand`、`.pnote`（19，钢笔蓝）。
     case chartNote
 
+    // MARK: Home (D-UI-14, mock A2): upright Alegreya Sans, lining figures, no italics, no small caps
+    /// Home's verdict under the picture `.today p` (30 Medium, lining figures).
+    case homeVerdict
+    /// Home's summary line under the verdict `.summary` (17, ink-2, lining figures).
+    case homeSummary
+    /// Home's date in the header `.date` (18, ink-2, lining figures).
+    case homeDate
+    /// Home's margin label beside the verdict, "Today" or "Now" `.vlab` (14 Medium, ink-2; upright, not small caps).
+    case homeLabel
+    /// Home's "Notes" toggle `.notes` (16 Medium, pen blue).
+    case homeToggle
+
     /// 字体角色。
     var font: Font {
         switch self {
@@ -91,7 +102,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .marginLabel, .factLabel: NotebookFont.marginLabel
         case .headerLabel: NotebookFont.headerLabel
         case .liveActivityCaption: NotebookFont.liveActivityLabel
-        case .todayLine: NotebookFont.todayLine
         case .entrySentence: NotebookFont.entrySentence
         case .lead: NotebookFont.lead
         case .body: NotebookFont.body
@@ -107,6 +117,21 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .stamp: NotebookFont.stamp
         case .pencilNote: NotebookFont.pencilNote
         case .chartNote: NotebookFont.chartNote
+        case .homeVerdict: NotebookFont.homeVerdict.font
+        case .homeSummary: NotebookFont.homeSummary.font
+        case .homeDate: NotebookFont.homeDate.font
+        case .homeLabel: NotebookFont.link
+        case .homeToggle: NotebookFont.secondaryButton
+        }
+    }
+
+    /// The lining-figure role a style is drawn in (`NotebookTextModifier` draws it at the scaled size); nil: `font` as it is.
+    var lining: NotebookFont.LiningRole? {
+        switch self {
+        case .homeVerdict: NotebookFont.homeVerdict
+        case .homeSummary: NotebookFont.homeSummary
+        case .homeDate: NotebookFont.homeDate
+        default: nil
         }
     }
 
@@ -114,12 +139,13 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// "labels one size larger and darker"); ink-3 stays for drawn marks (pending icons, chevrons, dashed baselines).
     var color: NotebookColor {
         switch self {
-        case .pageTitle, .cardHeadline, .sectionTitle, .todayLine, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue:
+        case .pageTitle, .cardHeadline, .sectionTitle, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
+             .homeVerdict:
             .ink
         case .sectionCaption, .liveActivityCaption, .marginLabel, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit,
-             .heroUnit, .stamp:
+             .heroUnit, .stamp, .homeSummary, .homeDate, .homeLabel:
             .ink2
-        case .penCaption, .link, .pencilNote, .chartNote:
+        case .penCaption, .link, .pencilNote, .chartNote, .homeToggle:
             .pen
         }
     }
@@ -127,15 +153,14 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// 与 `NotebookFont` 里这个角色同一个文字样式：字距与行距按它缩放。
     var relativeTo: Font.TextStyle {
         switch self {
-        case .pageTitle, .cardHeadline: .title
-        case .todayLine: .title2
+        case .pageTitle, .cardHeadline, .homeVerdict: .title
         case .sectionTitle, .value, .factValue: .title3
         case .sectionCaption, .penCaption, .liveActivityCaption: .caption
         case .marginLabel, .factLabel, .unit, .stamp: .caption2
         case .headerLabel, .body: .subheadline
-        case .entrySentence, .settingValue: .body
-        case .lead: .callout
-        case .secondary, .fine, .link, .heroUnit: .footnote
+        case .entrySentence, .settingValue, .homeSummary, .homeDate: .body
+        case .lead, .homeToggle: .callout
+        case .secondary, .fine, .link, .heroUnit, .homeLabel: .footnote
         case .heroValue: .largeTitle
         case .pencilNote: .title2
         case .chartNote: .title3
@@ -158,7 +183,9 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .heroValue: -1.62
         case .factValue: -0.38
         case .settingValue: -0.17
-        case .todayLine, .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .pencilNote, .chartNote: 0
+        case .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .pencilNote, .chartNote,
+             .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle:
+            0
         }
     }
 
@@ -166,6 +193,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     var lineSpacing: CGFloat {
         switch self {
         case .entrySentence: 1.0
+        case .homeSummary: 1.6
         case .lead: 4.1
         case .body: 3.9
         case .secondary: 1.4
@@ -175,26 +203,35 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     }
 }
 
-/// 套一个字样：字体、墨色（缺省是字样的墨色，调用方可以换）、按动态字体缩放的字距与行距。
+/// 套一个字样：字体、墨色（缺省是字样的墨色，调用方可以换）、按动态字体缩放的字距与行距。A style with a lining-figure role
+/// (`NotebookTextStyle.lining`) is drawn at its role's size scaled the same way (`NotebookFont.LiningRole`).
 struct NotebookTextModifier: ViewModifier {
     let style: NotebookTextStyle
     let color: NotebookColor
     @ScaledMetric private var tracking: CGFloat
     @ScaledMetric private var lineSpacing: CGFloat
+    /// The lining-figure role's size at the current text size (0 for a style without one).
+    @ScaledMetric private var liningSize: CGFloat
 
     init(style: NotebookTextStyle, color: NotebookColor? = nil) {
         self.style = style
         self.color = color ?? style.color
         _tracking = ScaledMetric(wrappedValue: style.tracking, relativeTo: style.relativeTo)
         _lineSpacing = ScaledMetric(wrappedValue: style.lineSpacing, relativeTo: style.relativeTo)
+        _liningSize = ScaledMetric(wrappedValue: style.lining?.size ?? 0, relativeTo: style.relativeTo)
     }
 
     func body(content: Content) -> some View {
         content
-            .font(style.font)
+            .font(font)
             .kerning(tracking)
             .lineSpacing(lineSpacing)
             .foregroundStyle(color.color)
+    }
+
+    private var font: Font {
+        guard let lining = style.lining else { return style.font }
+        return lining.font(scaledSize: liningSize)
     }
 }
 

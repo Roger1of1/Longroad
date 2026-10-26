@@ -1,9 +1,12 @@
 // SwiftUI surface, third batch (iOS 26 SDK signatures).
 import Foundation
 import CoreGraphics
+import CoreText
 
 extension Font {
     public func monospaced() -> Font { self }
+    /// A font from a CoreText font (`NotebookFont.LiningRole`: a bundled face with OpenType features).
+    nonisolated public init(_ font: CTFont) { self.init() }
 }
 extension Label where Title == Text, Icon == Image {
     nonisolated public init(_ titleKey: LocalizedStringKey, systemImage name: String) { fatalError() }
@@ -39,6 +42,8 @@ extension LinearGradient {
 }
 extension View {
     public func mask<Mask: View>(alignment: Alignment = .center, @ViewBuilder _ mask: () -> Mask) -> some View { _Modified<Self>() }
+    /// Home's picture painted on the page (D-UI-14 P1): the rim multiplies the picture only.
+    public func compositingGroup() -> some View { _Modified<Self>() }
 }
 extension Angle {
     public static func radians(_ r: Double) -> Angle { .degrees(r * 180 / .pi) }
