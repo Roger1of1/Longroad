@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 129 次启动（2 × 63 站 + 3 张英文深色；其中 9 站是公开版 `public-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 现在约 132 次启动（2 × 64 站 + 4 张英文深色；其中 9 站是公开版 `public-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
 enum ScreenshotTour {
@@ -154,22 +154,25 @@ enum ScreenshotTour {
 
     /// Field Notebook 的首页（计划第 5 节第 2 步；批评第 6.1 节）：五个首页场景（DEBUG 样例来源答读数，D-UI-10 第 22 条），身体年龄遮着与显出、
     /// 早期估计（A10）、四个详情页（身体年龄页遮着、显出与校准中的四道门）。首页与坡度页另拍深色（`alsoDark`）。
+    /// Since D-UI-14 the public Home (anchor: the summary line, there once the readouts are read) and Home with Notes open
+    /// (`home-more`, `-DVScreen homeMore`, light and dark) are separate stops; the body-age stops open Notes the same way.
     private static let homeStops: [Stop] = [
-        Stop(name: "home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.bodyAgeReveal, alsoDark: true),
+        Stop(name: "home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary, alsoDark: true),
+        Stop(name: "home-more", scenario: .homeCalibrated, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal, alsoDark: true),
         // 显出是原地换（锚点 `scene.entry.bodyAge` 遮着时就在）：点完要等「Tap to show」消失，与 `HomeTests.testBodyAgeIsVeiledUntilShown` 同一判据。
         Stop(
-            name: "home-bodyAgeShown", scenario: .homeCalibrated, taps: [AccessibilityID.Scene.bodyAgeReveal],
+            name: "home-bodyAgeShown", scenario: .homeCalibrated, screen: "homeMore", taps: [AccessibilityID.Scene.bodyAgeReveal],
             tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge"),
             vanishes: AccessibilityID.Scene.bodyAgeReveal
         ),
         Stop(
-            name: "home-earlyEstimate", scenario: .homeBodyAgeCalibrating, taps: [AccessibilityID.Scene.bodyAgeReveal],
+            name: "home-earlyEstimate", scenario: .homeBodyAgeCalibrating, screen: "homeMore", taps: [AccessibilityID.Scene.bodyAgeReveal],
             tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge"),
             vanishes: AccessibilityID.Scene.bodyAgeReveal
         ),
         Stop(name: "home-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-appleWatchOnly", scenario: .homeAppleWatchOnly, anchor: AccessibilityID.Scene.chromeLine),
-        Stop(name: "home-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.bodyAgeReveal),
+        Stop(name: "home-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary),
         Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
         Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
         Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.page("bodyAge")),
@@ -247,7 +250,7 @@ enum ScreenshotTour {
             anchor: AccessibilityID.Onboarding.step("health"), arguments: LaunchScenario.publicBuildArguments
         ),
         Stop(
-            name: "public-home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.bodyAgeReveal,
+            name: "public-home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary,
             arguments: LaunchScenario.publicBuildArguments
         ),
         Stop(

@@ -3,7 +3,37 @@ import XCTest
 /// Field Notebook 的首页（计划第 5 节第 2 步；D-UI-8、D-UI-10 第 3 条）：四条读数点开同一个详情弹层、关闭键收起；身体年龄每次进入首页
 /// 默认遮住，「Tap to show」原地显出、详情页「Hide on Home again」再遮上。数据由 DEBUG 的样例来源答（`homeCalibrated`，D-UI-10 第 22 条）。
 /// 只按 `AccessibilityID` 定位（第 8 节），双语都能跑。
+///
+/// Since D-UI-14 (26 October 2026) the four entries sit in the Notes section under the summary line, closed whenever Home is
+/// entered: the tests tap "Notes" (`scene.notesToggle`) before they look for a row.
 final class HomeTests: XCTestCase {
+
+    /// The public Home shows the summary line and the toggle, not the rows; "Notes" unfolds them in place (no sheet) and folds
+    /// them again, and the section is closed after the app has been in the background, as the body-age veil is.
+    @MainActor
+    func testNotesUnfoldInPlace() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
+        let slope = AppLaunch.element(AccessibilityID.Scene.entry("slope"), in: app)
+        XCTAssertFalse(slope.exists, "Home shows no rows until Notes is opened")
+        let toggle = AppLaunch.reveal(AccessibilityID.Scene.notesToggle, in: app)
+        XCTAssertTrue(toggle.exists && toggle.isHittable)
+        let closedValue = toggle.value as? String
+        toggle.tap()
+        XCTAssertTrue(slope.waitForExistence(timeout: AppLaunch.timeout), "Notes unfolds the rows")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Detail.sheet, in: app).exists, "in place, not in a sheet")
+        XCTAssertNotEqual(AppLaunch.element(AccessibilityID.Scene.notesToggle, in: app).value as? String, closedValue, "the toggle says it is open")
+        AppLaunch.reveal(AccessibilityID.Scene.notesToggle, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: slope), "Notes folds the rows again")
+
+        AppLaunch.reveal(AccessibilityID.Scene.notesToggle, in: app).tap()
+        XCTAssertTrue(slope.waitForExistence(timeout: AppLaunch.timeout))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.notesToggle, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: slope), "closed again after the background")
+    }
 
     /// 四条读数各点开一次：弹层 `detail.sheet`、那一页 `detail.<条目>`，关闭键 `detail.close` 收起。
     @MainActor
@@ -11,6 +41,7 @@ final class HomeTests: XCTestCase {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.homeCalibrated))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        Self.openNotes(in: app)
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.bodyAgeReveal, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
         for entry in ["slope", "weather", "road", "bodyAge"] {  // Home's order since 23 October 2026 (body age last)
             let row = Self.revealEntry(entry, in: app)
@@ -29,6 +60,7 @@ final class HomeTests: XCTestCase {
     func testBodyAgeIsVeiledUntilShown() {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.homeCalibrated))
+        Self.openNotes(in: app)
         // 读数读到之前身体年龄是「还没有」（没有遮罩）：先等遮罩出现，再滑到能点。
         XCTAssertTrue(
             AppLaunch.element(AccessibilityID.Scene.bodyAgeReveal, in: app).waitForExistence(timeout: AppLaunch.timeout), "每次进入首页默认遮住"
@@ -48,6 +80,15 @@ final class HomeTests: XCTestCase {
         AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet))
         XCTAssertTrue(AppLaunch.reveal(AccessibilityID.Scene.bodyAgeReveal, in: app).exists, "回到首页又是遮着的")
+    }
+
+    /// Opens the Notes section once the readouts are read (the summary line is there then; before, the rows would say "Not yet").
+    @MainActor
+    private static func openNotes(in app: XCUIApplication) {
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
+        let toggle = AppLaunch.reveal(AccessibilityID.Scene.notesToggle, in: app)
+        XCTAssertTrue(toggle.exists && toggle.isHittable, "Home has the Notes toggle")
+        toggle.tap()
     }
 
     /// 点条目的上半（标签与那一句）：遮着的身体年龄那一条，量值行里叠着单独可点的「Tap to show」，点正中可能点到它。

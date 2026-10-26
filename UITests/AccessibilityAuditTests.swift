@@ -70,16 +70,28 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory), anchor: AccessibilityID.Scene.canvas)
     }
 
-    /// Field Notebook 的首页（计划第 5 节第 2 步）：校准完的一天，四条读数齐（DEBUG 样例来源，D-UI-10 第 22 条）；锚点等到身体年龄的遮罩，
-    /// 即读数已读到。深色另审一遍（D-UI-10 第 21 条：深色只由令牌推出，样稿外的值也要过对比度）。
+    /// Field Notebook 的首页（计划第 5 节第 2 步）：校准完的一天（DEBUG 样例来源，D-UI-10 第 22 条）。Since D-UI-14 the public Home
+    /// (verdict, summary line, Notes toggle, footer) and Home with Notes open (`-DVScreen homeMore`: the four entries, body age
+    /// veiled) are audited apart. The anchors wait until the readouts are read: the summary line, and the body-age veil under
+    /// Notes. 深色另审一遍（D-UI-10 第 21 条：深色只由令牌推出，样稿外的值也要过对比度）。
     @MainActor
     func testHome() throws {
-        try audit(LaunchScenario(.homeCalibrated), anchor: AccessibilityID.Scene.bodyAgeReveal)
+        try audit(LaunchScenario(.homeCalibrated), anchor: AccessibilityID.Scene.summary)
     }
 
     @MainActor
     func testHomeDark() throws {
-        try audit(LaunchScenario(.homeCalibrated, appearance: .dark), anchor: AccessibilityID.Scene.bodyAgeReveal)
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark), anchor: AccessibilityID.Scene.summary)
+    }
+
+    @MainActor
+    func testHomeMore() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
+    }
+
+    @MainActor
+    func testHomeMoreDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
     }
 
     /// 一个详情页（坡度：四档的铅笔圈、大读数与置信刻痕、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
