@@ -81,6 +81,15 @@ enum NotebookMark: String, CaseIterable, Sendable {
     case ring
     case ringTall = "ring-tall"
 
+    // Hand-drawn note marks of the notebook layer (D-UI-14 item 3; `tools/notebook-icons/marks_notes.py`). Underlines and the brace
+    // are drawn stretched along their length (`MarkImage(_, stretches: true)`); the bracket is the left one (mirror it for the right);
+    // the arrow runs right from its top left and bends down to its tip at the bottom right.
+    case underline
+    case underlineDouble = "underline-double"
+    case brace
+    case bracket
+    case arrowCurved = "arrow-curved"
+
     /// 资产目录里的名字：文件夹 `Notebook` 带 provides-namespace，所以要带前缀。
     var assetName: String { "Notebook/" + rawValue }
 }

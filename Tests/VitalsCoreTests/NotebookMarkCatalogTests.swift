@@ -198,7 +198,7 @@ struct NotebookMarkCatalogTests {
                 #expect(entry.grid == grid, "\(entry.name)：\(entry.group) 的格子应是 \(grid)")
             }
             #expect(entry.scale == (entry.group == "icon" ? 0.8 : 1.0), "\(entry.name)：笔压比例 \(entry.scale)")
-            #expect(["home", "onboarding", "night", "focus", "store"].contains(entry.origin), "\(entry.name)：出处 \(entry.origin)")
+            #expect(["home", "onboarding", "night", "focus", "store", "notes"].contains(entry.origin), "\(entry.name)：出处 \(entry.origin)")
             #expect(!entry.targets.isEmpty && entry.targets.allSatisfy { ["app", "widget"].contains($0) }, "\(entry.name)：target \(entry.targets)")
             #expect(entry.strokes > 0)
         }

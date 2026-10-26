@@ -27,6 +27,7 @@ import colors  # noqa: E402
 import pen  # noqa: E402
 import marks_figures  # noqa: E402
 import marks_home  # noqa: E402
+import marks_notes  # noqa: E402
 import marks_session  # noqa: E402
 import marks_settings  # noqa: E402
 import marks_setup  # noqa: E402
@@ -42,13 +43,17 @@ MOCKS = 'docs/specs/ui-mocks/src'
 
 GROUPS = ('icon', 'figure', 'mark')
 TARGETS = ('app', 'widget')
-ORIGINS = ('home', 'onboarding', 'night', 'focus', 'store')
+# `notes`: the hand-drawn marks of the notebook layer (D-UI-14), from the Home clarity mock-ups, which have no paths JSON.
+ORIGINS = ('home', 'onboarding', 'night', 'focus', 'store', 'notes')
+# Origins whose mock-ups keep no paths JSON: `--verify-mocks` does not look for these marks in `docs/specs/ui-mocks/src`.
+ORIGINS_WITHOUT_MOCK_JSON = ('notes',)
 
 
 # ---------------------------------------------------------------- 登记
 
 def registered_marks():
-    marks = (marks_home.MARKS + marks_setup.MARKS + marks_session.MARKS + marks_settings.MARKS + marks_figures.MARKS)
+    marks = (marks_home.MARKS + marks_setup.MARKS + marks_session.MARKS + marks_settings.MARKS + marks_figures.MARKS
+             + marks_notes.MARKS)
     names = [m.name for m in marks]
     duplicates = sorted(set(n for n in names if names.count(n) > 1))
     if duplicates:
@@ -300,14 +305,18 @@ def verify_mocks(marks):
         print('  %-28s %3d 个记号逐字相同' % (rel, same))
     for key in sorted(set(DECIDED) - decided_hits):
         errors.append('DECIDED 里的 %s 在样稿里找不到' % (key,))
-    for name in sorted(set(rendered) - seen):
+    without_json = set(m.name for m in marks if m.origin in ORIGINS_WITHOUT_MOCK_JSON)
+    for name in sorted(set(rendered) - seen - without_json):
         errors.append('%s 没出现在任何样稿里' % name)
+    for name in sorted(without_json & seen):
+        errors.append('%s 的出处没有样稿 JSON，却在样稿 JSON 里找到了' % name)
     if errors:
         print('notebook-icons --verify-mocks：%d 处问题' % len(errors))
         for e in errors:
             print('  ' + e)
         return 1
-    print('notebook-icons --verify-mocks：%d 个记号与样稿逐字相同（除上面已裁定的 %d 处）' % (len(rendered), len(decided_hits)))
+    print('notebook-icons --verify-mocks：%d 个记号与样稿逐字相同（除上面已裁定的 %d 处；另有 %d 个出自没有 JSON 的样稿：%s）'
+          % (len(rendered) - len(without_json), len(decided_hits), len(without_json), ', '.join(sorted(without_json))))
     return 0
 
 
