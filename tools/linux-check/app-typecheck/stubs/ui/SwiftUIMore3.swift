@@ -1,9 +1,12 @@
 // SwiftUI surface, third batch (iOS 26 SDK signatures).
 import Foundation
 import CoreGraphics
+import CoreText
 
 extension Font {
     public func monospaced() -> Font { self }
+    /// A font from a CoreText font (`NotebookFont.LiningRole`: a bundled face with OpenType features).
+    nonisolated public init(_ font: CTFont) { self.init() }
 }
 extension Label where Title == Text, Icon == Image {
     nonisolated public init(_ titleKey: LocalizedStringKey, systemImage name: String) { fatalError() }

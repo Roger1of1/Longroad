@@ -6,7 +6,8 @@ import SwiftUI
 /// - 字体文件在 `Shared/Fonts/`（SIL OFL 1.1，许可全文 `OFL-*.txt` 随包），app 与 widget 的 Info.plist 都注册（`UIAppFonts`；
 ///   Live Activity 用同一套字，D-UI-10 第 1 条）。
 /// - **这是唯一一处 `Font.custom`**（源码守门 `DynamicTypeSourceGuardTests` 只放行本文件），一律 `Font.custom(_:size:relativeTo:)`：
-///   字号取样稿的像素（390 点宽，像素即点），`relativeTo:` 让它跟随动态字体。
+///   字号取样稿的像素（390 点宽，像素即点），`relativeTo:` 让它跟随动态字体。The one other way a bundled face is taken is Home's
+///   lining-figure roles (`LiningRole`, D-UI-14), through a CoreText descriptor at a size the caller scales with the same text style.
 /// - 每个字面按 PostScript 名取（`Face`），不加 `.weight()`、`.bold()`、`.italic()`、`.monospacedDigit()`：那些会合成字形或悄悄换成别的字面；
 ///   Alegreya 的数字缺省就是比例旧式数字（D-UI-9 要的），Reddit Mono 缺省是等宽齐线、零不带斜杠。
 /// - 名字拼错时 `Font.custom` 不报错、悄悄退回系统字体：`NotebookFontTests` 在云端从 TTF 的名字表读出 PostScript 名逐个核对；
@@ -67,6 +68,52 @@ enum NotebookFont {
     static var liveActivityLine: Font { face(.textMedium, size: 19, relativeTo: .title3) }
     /// 16.5：Live Activity 收尾的成本句 `.la-say.cost`（比进行中的那一句小一号，两行放得下）。
     static var liveActivityCost: Font { face(.textMedium, size: 16.5, relativeTo: .callout) }
+
+    // MARK: - Home (D-UI-14, mock A2): upright Alegreya Sans with lining figures
+    //
+    // Home's public layer reads clearly in the app's own face: upright, no italics, no letter-spaced small caps (Roger, 26 October
+    // 2026: what blurred the old Home was the italic sentence and the spaced small caps, not the face). Its digits are lining
+    // figures ("A 25-min walk will do", "62% of today's road"), not Alegreya's old-style default; see `LiningRole`.
+
+    /// 30 Medium: Home's verdict under the picture (`.today p`, the page's largest sentence).
+    static var homeVerdict: LiningRole { LiningRole(.textMedium, size: 30, relativeTo: .title) }
+    /// 18: Home's date in the header (`.date`).
+    static var homeDate: LiningRole { LiningRole(.text, size: 18, relativeTo: .body) }
+    /// 17: Home's summary line under the verdict (`.summary`).
+    static var homeSummary: LiningRole { LiningRole(.text, size: 17, relativeTo: .body) }
+
+    /// A role whose digits are lining figures (OpenType `lnum`, which Alegreya Sans carries) instead of the face's old-style
+    /// default. `Font.custom` takes no font features and SwiftUI's `Font` has no figure-style modifier, so the face goes through a
+    /// CoreText descriptor that carries the feature. Such a font has a fixed size: the caller scales `size` with
+    /// `@ScaledMetric(relativeTo: relativeTo)` and asks for `font(scaledSize:)`, which then follows Dynamic Type as
+    /// `Font.custom(_:size:relativeTo:)` does (`NotebookTextModifier` does this for every style with a `lining` role).
+    struct LiningRole: Sendable {
+        let face: Face
+        /// The size at the default text size (points).
+        let size: CGFloat
+        /// The text style the size scales with.
+        let relativeTo: Font.TextStyle
+
+        init(_ face: Face, size: CGFloat, relativeTo: Font.TextStyle) {
+            self.face = face
+            self.size = size
+            self.relativeTo = relativeTo
+        }
+
+        /// The role scaling with `relativeTo`, in the face's own figures: where no scaled size is at hand.
+        var font: Font { NotebookFont.face(face, size: size, relativeTo: relativeTo) }
+
+        /// The role at `scaledSize` points (already scaled for the text size) with lining figures.
+        func font(scaledSize: CGFloat) -> Font {
+            #if DEBUG
+            _ = NotebookFont.registrationChecked
+            #endif
+            let lining: [CFString: Any] = [kCTFontOpenTypeFeatureTag: "lnum", kCTFontOpenTypeFeatureValue: 1]
+            let attributes: [CFString: Any] = [kCTFontNameAttribute: face.rawValue, kCTFontFeatureSettingsAttribute: [lining]]
+            let descriptor: CTFontDescriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
+            return Font(CTFontCreateWithFontDescriptor(descriptor, scaledSize, nil))
+        }
+    }
 
     // MARK: - 句子与正文（Alegreya Sans）
 
