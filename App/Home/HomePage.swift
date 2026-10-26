@@ -5,26 +5,31 @@ import SceneRendering
 import SwiftUI
 
 /// 首页此刻画什么（`SceneScreenContent` 每秒或每分钟按时刻算一次，交给版面）：哪几条读数、出不出数、会话条目、哪颗主按钮
-/// （`HomeLayout`，纯函数）与会话条目本身（`FocusPanelState`）。
+/// （`HomeLayout`，纯函数）与会话条目本身（`FocusPanelState`）, and the summary line under the verdict (`HomeSummary`).
 struct HomeFrame {
     let layout: HomeLayout.Layout
     let panel: FocusPanelState?
     let readouts: HomeReadouts
+    let summary: HomeSummary
 }
 
-/// 首页（D-UI-8、D-UI-9；样稿 field-notebook 的 Home）：页眉（设置 + 日期）、胶带固定的画、今天一行（首跑带回填细线）、
-/// 会话条目（专注时）、读数条目；页脚是「Start focus」/「End focus」与「How do you feel?」。整页可滚动，页脚不动。
-/// 判定都在模型与纯函数里，这里只排版与接线。
+/// 首页（D-UI-8、D-UI-9；样稿 field-notebook 的 Home）：页眉（设置 + 日期）、画、今天一行（首跑带回填细线）、会话条目（专注时）；
+/// 页脚是「Start focus」/「End focus」与「How do you feel?」。整页可滚动，页脚不动。判定都在模型与纯函数里，这里只排版与接线。
 ///
-/// Hierarchy since 23 October 2026 (Roger: Home leads with the one-line verdict): the picture and the "Today" sentence under it
-/// are the first read (the sentence is the page's largest, `NotebookFont.todayLine`, with room above and below), then slope and
-/// weather as one compact line each, then today's road, and the weekly body age, still veiled, at the bottom (`HomeLayout`).
+/// Two layers since D-UI-14 (26 October 2026; mocks A2 and D; Roger: "on Home I don't want too much information at once; tapping
+/// should reveal more"): the public Home shows the picture, the date, the one-sentence verdict, one summary line in words
+/// (`HomeSummaryLine`) and the two actions, in upright Alegreya Sans. A pen-blue "Notes ›" under the summary unfolds the four
+/// readout entries in place (`HomeEntries`: slope, weather, today's road, body age still veiled), the notebook layer; tapping an
+/// entry opens its detail sheet as before. The section starts closed and closes again when the app goes to the background, as
+/// body age veils again (`SceneScreenContent`). During a focus session the session entry sits under the summary, above "Notes".
 struct HomePage: View {
     let model: SceneScreenModel
     /// 此刻首页画什么（按 `context.date` 算，`SceneScreenContent.homeFrame(at:)`）。
     let homeFrame: (Date) -> HomeFrame
     /// 会话中每秒刷新（会话条目的计时形状），否则每分钟（读数的记录时刻、天气的剩余时长；条目另按画的时刻表，见 `entriesTimeline`）。
     let refreshInterval: TimeInterval
+    /// The Notes section is open.
+    let notesExpanded: Bool
     let bodyAgeRevealed: Bool
     let mentionsWhoop: Bool
     let noted: NotedSegment?
@@ -49,10 +54,9 @@ struct HomePage: View {
                 HomePicture(model: model)
                     .padding(.horizontal, NotebookMetrics.trailingGutter)
                     .padding(.top, 14)
-                // The verdict: the first read under the picture, so it gets more room than the mock's 9 / 4 (23 October 2026).
+                // The verdict: the first read under the picture, 24 pt below it (D-UI-14 mock A2).
                 HomeTodayLine(model: model, onSetup: actions.openSetup, onTrialEndingSoon: actions.openTrialPaywall)
-                    .padding(.top, 16)
-                    .padding(.bottom, 12)
+                    .padding(.top, 24)
                 entriesTimeline
             }
             .padding(.bottom, 24)
@@ -83,7 +87,10 @@ struct HomePage: View {
     }
 
     private func homeBody(at date: Date) -> HomeBody {
-        HomeBody(state: homeFrame(date), bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop, noted: noted, actions: actions)
+        HomeBody(
+            state: homeFrame(date), notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop,
+            noted: noted, actions: actions
+        )
     }
 }
 
@@ -96,6 +103,8 @@ struct HomeActions {
     let endFocus: () -> Void
     let checkIn: () -> Void
     let revealBodyAge: () -> Void
+    /// Opens or closes the Notes section (D-UI-14).
+    let toggleNotes: () -> Void
     let openDetail: (HomeLayout.Entry) -> Void
     /// 分段自评：交回画这一条时的读段与这一段走动（「Noted …」那一行按它认）。
     let rateSegment: (SegmentRatingPrompt, SelfRating, ClosedRange<Date>) -> Void
@@ -148,46 +157,75 @@ private struct HomeTodayLine: View {
     }
 }
 
-/// 会话条目与读数条目。首页读数还没读过一次时各条按「还没有」画（之前的值是半截的：首跑与「昨晚还没进来」都不是真话）。
+/// Under the verdict: the summary line, the session entry while focusing, and the Notes toggle with the readout entries under it
+/// while it is open (D-UI-14). 首页读数还没读过一次时各条按「还没有」画（之前的值是半截的：首跑与「昨晚还没进来」都不是真话）;
+/// the summary line is not drawn until then (`HomeSummary`).
 private struct HomeBody: View {
     let state: HomeFrame
+    let notesExpanded: Bool
     let bodyAgeRevealed: Bool
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
 
+    /// VoiceOver moves to the first entry when the toggle opens the section (the toggle's value says it is open).
+    @AccessibilityFocusState private var firstEntryFocused: Bool
+
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            if state.layout.showsSummary, !state.summary.isEmpty {
+                HomeSummaryLine(summary: state.summary)
+                    .padding(.top, 10)
+            }
             if state.layout.showsSessionEntry, let panel = state.panel {
                 SessionEntry(
                     panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted,
                     onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
                 )
-                .padding(.top, 10)
+                .padding(.top, 14)
             }
-            HomeEntries(
-                entries: state.layout.entries, showsValues: state.layout.showsValues && state.readouts.isLoaded, readouts: state.readouts,
-                bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge, onOpen: actions.openDetail,
-                showsTopRule: !(state.layout.showsSessionEntry && state.panel != nil)
-            )
-            .padding(.top, state.layout.showsSessionEntry ? 0 : 10)
+            if state.layout.showsNotes {
+                HomeNotesToggle(isExpanded: notesExpanded, action: toggleNotes)
+                    .padding(.leading, NotebookMetrics.textLeading - 6)
+                    .padding(.top, 6)
+                if notesExpanded {
+                    HomeEntries(
+                        entries: state.layout.entries, showsValues: state.layout.showsValues && state.readouts.isLoaded,
+                        readouts: state.readouts, bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge,
+                        onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused
+                    )
+                    .padding(.top, 6)
+                    .transition(.opacity)
+                }
+            }
         }
+    }
+
+    private func toggleNotes() {
+        let opens: Bool = !notesExpanded
+        actions.toggleNotes()
+        if opens { firstEntryFocused = true }
     }
 }
 
 /// 页脚的动作行（样稿 `.actions`）：「Start focus」/「End focus」（同一个位置、同一个视图，A1）与「How do you feel?」（`scene.checkInLink`）。
-/// 一行放不下就上下排。两样都没有时（权益未判定、锁定且不在会话中）不画。容器标识 `scene.bottomLinks`。
+/// 两样都没有时（权益未判定、锁定且不在会话中）不画。容器标识 `scene.bottomLinks`。
+///
+/// D-UI-14 (mock A2): the row spans the picture's width, 16 pt from either edge, the button at the left and "How do you feel?" at
+/// the right (in the 314-pt text column the two do not fit side by side). One set of buttons in `RowOrColumnLayout`, stacked
+/// when the line is too narrow (larger text, longer languages), instead of the `ViewThatFits` copies the audit flags (as on the
+/// lock card and the onboarding pages).
 struct HomeFooter: View {
     let layout: HomeLayout.Layout
     let actions: HomeActions
 
     var body: some View {
         if layout.primary != nil || layout.showsCheckIn {
-            PageFooter {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) { buttons }
-                    VStack(alignment: .leading, spacing: 4) { buttons }
+            PageFooter(leading: NotebookMetrics.trailingGutter) {
+                RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4, distribution: .spread) {
+                    buttons
                 }
+                .frame(minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Scene.bottomLinks)

@@ -4,8 +4,8 @@ import Foundation
 /// 首页此刻画哪些读数条目、哪颗主按钮（D-UI-10 第 3、11 条；批评 C18、G1、G2）。纯函数，表驱动测试逐格查。
 ///
 /// - **条目**：坡度、天气、今天的路、身体年龄（this order since 23 October 2026: Roger asked for Home to lead with the one-line
-///   verdict under the picture, slope and weather as one compact line each (`Entry.isCompact`), and the weekly, veiled body age
-///   at the bottom）。身体年龄：关闭身体年龄（`bodyAgeOptOut`）或「首页隐藏年龄行」（`hidesAgeLine`）时没有这一条
+///   verdict under the picture, and the weekly, veiled body age at the bottom; since D-UI-14 all four are full entries in the
+///   Notes section）。身体年龄：关闭身体年龄（`bodyAgeOptOut`）或「首页隐藏年龄行」（`hidesAgeLine`）时没有这一条
 ///  （第 3 条；首页没有这一条，便没有进身体年龄详情页的入口）。
 /// - **会话中**（C18，样稿）：读书时会话条目顶替坡度与身体年龄（剩天气、今天的路）；走动段只剩天气（「今天的路」由会话条目里的走动线代替）；
 ///   运动时剩天气与今天的路。
@@ -22,17 +22,6 @@ public enum HomeLayout {
         case weather
         case bodyAge
         case road
-
-        /// Drawn on Home as one compact line (icon, sentence, number, chevron) rather than a full four-part entry: slope and
-        /// weather, the two readouts that explain the picture right above them (23 October 2026). Today's road and body age keep
-        /// the full entry (the road's micro mark is its point; body age keeps its veil and "Tap to show"). The detail pages are
-        /// the same for both kinds.
-        public var isCompact: Bool {
-            switch self {
-            case .slope, .weather: true
-            case .bodyAge, .road: false
-            }
-        }
     }
 
     public enum Access: Sendable, Equatable {

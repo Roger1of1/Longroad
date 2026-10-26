@@ -21,11 +21,6 @@ struct HomeLayoutTests {
         }
     }
 
-    @Test("Compact entries (23 October 2026): slope and weather are one line on Home; today's road and body age keep the full entry")
-    func compactEntries() {
-        #expect(HomeLayout.Entry.allCases.filter(\.isCompact) == [.slope, .weather])
-    }
-
     @Test("会话中（C18）：读书剩天气与今天的路、走动段只剩天气、运动剩天气与今天的路；主按钮原地变 End focus")
     func sessionStages() {
         let cases: [(HomeLayout.SessionStage, [HomeLayout.Entry])] = [

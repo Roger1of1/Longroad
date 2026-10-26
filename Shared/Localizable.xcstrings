@@ -4227,6 +4227,24 @@
         }
       }
     },
+    "home.note.usual" : {
+      "comment" : "Pencil note beside the Slope entry's range mark in Home's Notes. Shown in English only (no handwriting face in Chinese).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的平常"
+          }
+        }
+      }
+    },
     "home.road.sleepNotIn" : {
       "comment" : "Today's road context while last night's sleep has not arrived.",
       "extractionState" : "manual",
@@ -9196,6 +9214,96 @@
         }
       }
     },
+    "scene.notes.collapsed" : {
+      "comment" : "VoiceOver value of the Notes toggle while the readouts are hidden.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收起"
+          }
+        }
+      }
+    },
+    "scene.notes.expanded" : {
+      "comment" : "VoiceOver value of the Notes toggle while the readouts are shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展开"
+          }
+        }
+      }
+    },
+    "scene.notes.hint.hide" : {
+      "comment" : "VoiceOver hint of the Notes toggle while it is open.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hides the readouts."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起各项读数。"
+          }
+        }
+      }
+    },
+    "scene.notes.hint.show" : {
+      "comment" : "VoiceOver hint of the Notes toggle while it is closed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the readouts with their numbers."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示各项读数和数字。"
+          }
+        }
+      }
+    },
+    "scene.notes.toggle" : {
+      "comment" : "Home's toggle under the summary line that unfolds the readouts with their numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记"
+          }
+        }
+      }
+    },
     "scene.notice.endFailed" : {
       "comment" : "Scene overlay line for a few seconds when ending a focus session failed. No numbers.",
       "extractionState" : "manual",
@@ -9318,6 +9426,186 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新连接 WHOOP"
+          }
+        }
+      }
+    },
+    "scene.summary.join %@ %@" : {
+      "comment" : "Home's summary line: joins two parts (Gentle slope · Clear).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "scene.summary.join.spoken %@ %@" : {
+      "comment" : "Home's summary line as VoiceOver reads it: joins two parts with a pause.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@"
+          }
+        }
+      }
+    },
+    "scene.summary.road %lld" : {
+      "comment" : "Home's summary line: how far along today's road the figure is, in percent.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% of today's road"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的路走了 %lld%%"
+          }
+        }
+      }
+    },
+    "scene.summary.sky.clear" : {
+      "comment" : "Home's summary line: the sky now, clear.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晴"
+          }
+        }
+      }
+    },
+    "scene.summary.sky.cloudy" : {
+      "comment" : "Home's summary line: the sky now, cloudy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多云"
+          }
+        }
+      }
+    },
+    "scene.summary.sky.rain" : {
+      "comment" : "Home's summary line: the sky now, rain.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有雨"
+          }
+        }
+      }
+    },
+    "scene.summary.slope.flat" : {
+      "comment" : "Home's summary line: the slope in the picture, flat.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平地"
+          }
+        }
+      }
+    },
+    "scene.summary.slope.gentle" : {
+      "comment" : "Home's summary line: the slope in the picture, gentle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gentle slope"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓坡"
+          }
+        }
+      }
+    },
+    "scene.summary.slope.steep" : {
+      "comment" : "Home's summary line: the slope in the picture, steep.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steep slope"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "陡坡"
+          }
+        }
+      }
+    },
+    "scene.summary.slope.uphill" : {
+      "comment" : "Home's summary line: the slope in the picture, uphill.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uphill"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上坡"
           }
         }
       }

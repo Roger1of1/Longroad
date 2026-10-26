@@ -7,8 +7,9 @@ import VitalsCore
 /// 打开 app 只有这一屏：Field Notebook 的首页（D-UI-8、D-UI-9；计划第 5 节第 2 步）。判定全在 `SceneScreenModel`（画面、今天一行、
 /// 会话、锁定、落点）与 `HomeReadoutsModel`（四条读数与详情页）两个模型与 `Readouts/` 的纯函数里（有单测），这里只排版与接线。
 ///
-/// - **版面**（`HomePage`）：页眉（设置 + 日期）、胶带固定的画、今天一行、会话条目、读数条目；页脚「Start focus」/「End focus」
-///   与「How do you feel?」。哪几条、出不出数、哪颗按钮由 `HomeLayout` 定（D-UI-10 第 3、11 条）。
+/// - **版面**（`HomePage`）：页眉（设置 + 日期）、画、今天一行、the summary line、会话条目、the Notes toggle with the readout
+///   entries under it (D-UI-14)；页脚「Start focus」/「End focus」与「How do you feel?」。哪几条、出不出数、哪颗按钮由 `HomeLayout`
+///   定（D-UI-10 第 3、11 条）。The Notes section starts closed and closes when the app goes to the background.
 /// - **锁定**（`LockedHomePage`，D-UI-10 第 11 条）：线稿 + 整幅画是一个按钮（开付费墙）+ 锁定卡；没有读数与操作行；进行中的专注照常
 ///   显示会话条目与「End focus」（R-P6-9）。权益未判定（R-P6-23）时条目照排、一律「还没有」、没有按钮；首页读数还没读过一次时
 ///   条目也一律「还没有」。
@@ -30,10 +31,13 @@ struct SceneScreenContent: View {
     @State private var detail: HomeDetailRoute?
     /// 首页的身体年龄此刻显出（每次进入首页默认遮住）。
     @State private var bodyAgeRevealed = false
+    /// Home's Notes section is open (D-UI-14): closed on every entry to Home, like the body-age veil.
+    @State private var notesExpanded = false
     /// 这一段走动里点过的分段自评（只为画「Noted …」那一行）。
     @State private var notedSegment: NotedSegment?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
     init(environment: AppEnvironment) {
@@ -109,9 +113,12 @@ struct SceneScreenContent: View {
             .onChange(of: readouts.bodyAgeOptOut) {
                 Task { await readouts.load() }
             }
-            // 每次进入首页，身体年龄重新遮上（A4）。
+            // 每次进入首页，身体年龄重新遮上（A4），and the Notes section closes again (D-UI-14).
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { bodyAgeRevealed = false }
+                if phase == .background {
+                    bodyAgeRevealed = false
+                    notesExpanded = false
+                }
             }
             .onOpenURL { url in
                 handle(url)
@@ -132,8 +139,8 @@ struct SceneScreenContent: View {
             )
         } else {
             HomePage(
-                model: model, homeFrame: { date in homeFrame(at: date) }, refreshInterval: refreshInterval, bodyAgeRevealed: bodyAgeRevealed,
-                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
+                model: model, homeFrame: { date in homeFrame(at: date) }, refreshInterval: refreshInterval, notesExpanded: notesExpanded,
+                bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
             )
         }
     }
@@ -162,13 +169,15 @@ struct SceneScreenContent: View {
     private func homeFrame(at scheduled: Date) -> HomeFrame {
         let date: Date = max(scheduled, environment.now())
         let panel: FocusPanelState? = panel(at: date)
+        let homeAccess: HomeLayout.Access = access
         let layout = HomeLayout.layout(
-            access: access, stage: Self.stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine
+            access: homeAccess, stage: Self.stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine
         )
-        return HomeFrame(
-            layout: layout, panel: panel,
-            readouts: HomeReadouts.make(scene: model, readouts: readouts, calendar: calendar, at: date)
+        let values: HomeReadouts = HomeReadouts.make(scene: model, readouts: readouts, calendar: calendar, at: date)
+        let summary: HomeSummary = HomeSummary.make(
+            access: homeAccess, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road
         )
+        return HomeFrame(layout: layout, panel: panel, readouts: values, summary: summary)
     }
 
     private var access: HomeLayout.Access {
@@ -215,6 +224,11 @@ struct SceneScreenContent: View {
             endFocus: { Task { await model.endFocus() } },
             checkIn: { showsCheckIn = true },
             revealBodyAge: { bodyAgeRevealed = true },
+            toggleNotes: {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                    notesExpanded.toggle()
+                }
+            },
             openDetail: { page in detail = HomeDetailRoute(page: page) },
             rateSegment: { prompt, rating, walk in
                 notedSegment = NotedSegment(walk: walk, rating: rating)
@@ -267,6 +281,8 @@ struct SceneScreenContent: View {
         case .sessionEnd:
             if !model.isSessionActive { await model.startFocus() }
             await model.endFocus()
+        case .homeMore:
+            notesExpanded = true
         case let screen?:
             if let page = screen.detailPage { detail = HomeDetailRoute(page: page) }
         case nil:

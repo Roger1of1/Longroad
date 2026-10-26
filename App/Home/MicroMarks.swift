@@ -2,9 +2,9 @@ import AppPresentation
 import SceneEngine
 import SwiftUI
 
-// 读数条目的微缩图（样稿 `markRange`、`markRoad`，56 × 12；D-UI-9「微缩图就是详情页图表的缩影」）。The weather strip (`markStrip`)
-// and the slope's range mark left Home on 23 October 2026 with the compact slope and weather lines (`CompactEntry`); the range
-// mark stays for body age, and the weather wash colours stay for the detail page's strip chart. 只画、读屏不读：
+// 读数条目的微缩图（样稿 `markRange`、`markStrip`、`markRoad`，56 × 12；D-UI-9「微缩图就是详情页图表的缩影」）: since D-UI-14
+// (26 October 2026) the four entries live in Home's Notes section as full entries again, so slope and weather draw their range
+// mark and strip there (the compact lines of 23 October had dropped them). 只画、读屏不读：
 // 条目的那一句与量值行已经说了数（`ReadoutMeasure` 把这一栏藏起来）。几何按样稿的 56 格：左右各留 3，中间 50 是值域；
 // 底线在正中，带高 5，点半径 3.2。形状的 `path(in:)` 是 nonisolated 的，只读本身的 `let`（同 `App/Notebook/` 的写法）。
 
@@ -45,7 +45,23 @@ struct RangeMicroMark: View {
     }
 }
 
-/// 天气色条的一段（详情页的「Rest of today」条）：在 [0, 1]（此刻到右端）里的起止比例与天气。
+/// 天气色条（样稿 `markStrip`）：从此刻到右端，按天气分段的色块，此刻一道墨色竖线。
+struct StripMicroMark: View {
+    let segments: [StripSegment]
+
+    var body: some View {
+        ZStack {
+            ForEach(segments.indices, id: \.self) { index in
+                MicroStripBlock(lower: segments[index].lower, upper: segments[index].upper)
+                    .fill(WeatherWash.color(segments[index].weather))
+            }
+            MicroTick(domain: 0...1, value: 0)
+                .stroke(NotebookColor.ink.color, lineWidth: 1)
+        }
+    }
+}
+
+/// 天气色条的一段（首页的色条与详情页的「Rest of today」条）：在 [0, 1]（此刻到右端）里的起止比例与天气。
 struct StripSegment: Equatable {
     let lower: Double
     let upper: Double
@@ -144,6 +160,19 @@ struct MicroDot: Shape {
     }
 }
 
+/// 色条的一块：[0, 1] 里 `lower` 到 `upper` 那一段，高 5、居中。
+struct MicroStripBlock: Shape {
+    let lower: Double
+    let upper: Double
+
+    nonisolated func path(in rect: CGRect) -> Path {
+        let left: CGFloat = microMarkX(lower, domain: 0...1, in: rect)
+        let right: CGFloat = microMarkX(upper, domain: 0...1, in: rect)
+        let height: CGFloat = min(5, rect.height)
+        return Path(CGRect(x: left, y: rect.midY - height / 2, width: max(0, right - left), height: height))
+    }
+}
+
 /// 横线：[0, 1] 里 `lower` 到 `upper` 那一段，框正中。
 struct MicroSegment: Shape {
     let lower: Double
@@ -159,12 +188,16 @@ struct MicroSegment: Shape {
 }
 
 #if DEBUG
-/// 预览：三种微缩图（范围刻度、身体年龄带参照、今天的路）；浅色与深色各一份。
+/// 预览：四种微缩图（范围刻度、天气色条、身体年龄带参照、今天的路）；浅色与深色各一份。
 private struct MicroMarksPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             RangeMicroMark(domain: 34...62, band: 41...55, value: 46, reference: nil)
                 .frame(width: 56, height: 12)
+            StripMicroMark(segments: [
+                StripSegment(lower: 0, upper: 0.52, weather: .clear), StripSegment(lower: 0.52, upper: 1, weather: .cloudy),
+            ])
+            .frame(width: 56, height: 12)
             RangeMicroMark(domain: 30...46, band: 35...39, value: 37, reference: 40)
                 .frame(width: 56, height: 12)
             RoadMicroMark(position: 0.62)

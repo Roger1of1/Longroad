@@ -44,8 +44,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     case liveActivityCaption
 
     // MARK: 句子与正文（Alegreya Sans）
-    /// 首页「今天」一句 `.today p`（24 斜体：Home's one-line verdict, its first read under the picture）。
-    case todayLine
     /// 读数条目的那一句、数据页的行标题 `.ttl`、`.drow b`（17.5 中等，行高 22）。
     case entrySentence
     /// 导语 `.p-lead`、`.sheet-body .lead`（16.5，行高 1.45，次要墨）。
@@ -103,7 +101,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .marginLabel, .factLabel: NotebookFont.marginLabel
         case .headerLabel: NotebookFont.headerLabel
         case .liveActivityCaption: NotebookFont.liveActivityLabel
-        case .todayLine: NotebookFont.todayLine
         case .entrySentence: NotebookFont.entrySentence
         case .lead: NotebookFont.lead
         case .body: NotebookFont.body
@@ -141,7 +138,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// "labels one size larger and darker"); ink-3 stays for drawn marks (pending icons, chevrons, dashed baselines).
     var color: NotebookColor {
         switch self {
-        case .pageTitle, .cardHeadline, .sectionTitle, .todayLine, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
+        case .pageTitle, .cardHeadline, .sectionTitle, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
              .homeVerdict:
             .ink
         case .sectionCaption, .liveActivityCaption, .marginLabel, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit,
@@ -156,7 +153,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     var relativeTo: Font.TextStyle {
         switch self {
         case .pageTitle, .cardHeadline, .homeVerdict: .title
-        case .todayLine: .title2
         case .sectionTitle, .value, .factValue: .title3
         case .sectionCaption, .penCaption, .liveActivityCaption: .caption
         case .marginLabel, .factLabel, .unit, .stamp: .caption2
@@ -186,7 +182,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .heroValue: -1.62
         case .factValue: -0.38
         case .settingValue: -0.17
-        case .todayLine, .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .pencilNote, .chartNote,
+        case .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .pencilNote, .chartNote,
              .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle:
             0
         }

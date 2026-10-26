@@ -78,8 +78,13 @@ enum AccessibilityID {
         static let startFocusButton = "scene.startFocusButton"
         /// 首页身体年龄条目里的「Tap to show」（A4：每次进入首页默认遮住）。
         static let bodyAgeReveal = "scene.bodyAgeReveal"
+        /// Home's summary line under the verdict (D-UI-14: slope, sky and today's road in words), there once the readouts are read.
+        static let summary = "scene.summary"
+        /// Home's "Notes" toggle (D-UI-14), which unfolds the readout entries in place.
+        static let notesToggle = "scene.notesToggle"
 
-        /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）。
+        /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
+        /// Notes section since D-UI-14 (open it first: `notesToggle`).
         static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
     }
 

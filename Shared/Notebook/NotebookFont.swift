@@ -117,9 +117,6 @@ enum NotebookFont {
 
     // MARK: - 句子与正文（Alegreya Sans）
 
-    /// 24 斜体（样稿 19.5）：首页「今天」一句 `.today p`。Since 23 October 2026 this one-line verdict is Home's first read under
-    /// the picture (Roger: Home leads with the verdict), so it is the largest sentence on the page.
-    static var todayLine: Font { face(.textItalic, size: 24, relativeTo: .title2) }
     /// 20 斜体：方法页题记 `.epi blockquote`。
     static var epigraph: Font { face(.textItalic, size: 20, relativeTo: .title3) }
     /// 18 斜体：条款与同意的那一句 `.agree p`。
