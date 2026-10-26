@@ -11,8 +11,12 @@ import VitalsCore
 
 // MARK: - 坡度：最近 28 夜
 
-/// 坡度的 28 夜图：逐夜的平常范围（斜线带）、每夜的点（离群或不进基线的画空心）、7 夜均值的线与末端的钢笔点和数、横格与日子、
+/// 坡度的 28 夜图：逐夜的平常范围（淡彩的带）、每夜的点（离群或不进基线的画空心）、7 夜均值的线与末端的钢笔点和数、横格与日子、
 /// 一句铅笔注（在平常范围里 / 之下 / 之上）。
+///
+/// Drawn in pencil over a light wash (D-UI-14, mock E): the 7-night line is a `HandDrawnLine` (one seed per run), the usual range a
+/// wash without hatching, and the margin note sits above the plot with a pen arrow down to the line's last point
+/// (`ChartNoteRow`), in the layout's flow so a larger text size moves the plot down instead of running into it.
 struct NightsChart: View {
     let nights: [SlopeReadout.ChartNight]
     let note: LocalizedStringKey?
@@ -23,11 +27,21 @@ struct NightsChart: View {
 
     var body: some View {
         if let domain {
-            plot(domain: domain)
-                .frame(height: 172)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("detail.slope.chart.a11y \(nights.count)"))
+            VStack(alignment: .leading, spacing: 0) {
+                if let note {
+                    ChartNoteRow(note: Text(note), trailingInset: Self.insets.trailing, pointsToEnd: reachesLastNight)
+                }
+                plot(domain: domain)
+                    .frame(height: 172)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("detail.slope.chart.a11y \(nights.count)"))
+            }
         }
+    }
+
+    /// The 7-night line reaches the last night (where the arrow points).
+    private var reachesLastNight: Bool {
+        nights.last?.rolling7 != nil
     }
 
     private var domain: ClosedRange<Double>? {
@@ -65,27 +79,20 @@ struct NightsChart: View {
         let runs: [[ChartPoint]] = lineRuns(scale: scale)
         let end: ChartPoint? = nights.last?.rolling7 == nil ? nil : runs.last?.last
         return ZStack {
-            HatchedBand(shape: ChartBand(upper: upper, lower: lower, insets: Self.insets))
+            ChartBand(upper: upper, lower: lower, insets: Self.insets)
+                .fill(NotebookColor.washBand.color)
             ChartGrid(ticks: ticks.map { scale.position(of: $0) }, insets: Self.insets)
             ChartDots(points: dots, radius: 2, insets: Self.insets)
                 .fill(NotebookColor.ink2.color)
             ChartDots(points: flagged, radius: 2, insets: Self.insets)
                 .stroke(NotebookColor.ink3.color, lineWidth: 1)
             ForEach(runs.indices, id: \.self) { run in
-                ChartLine(points: runs[run], insets: Self.insets)
+                HandDrawnLine(points: runs[run], insets: Self.insets, seed: UInt64(run) + 99)
                     .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             }
             ChartEndDot(point: end, insets: Self.insets)
             ChartLabels(labels: tickLabels(ticks, scale: scale) + dayLabels, insets: Self.insets, style: .stamp)
             ChartLabels(labels: endLabel(end), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
-            if let note {
-                Text(note)
-                    .notebookText(.chartNote)
-                    .rotationEffect(.degrees(-3))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .padding(.trailing, Self.insets.trailing + 6)
-                    .accessibilityHidden(true)
-            }
         }
     }
 
@@ -122,7 +129,7 @@ struct NightsChart: View {
     }
 }
 
-/// 横格线（比例 y）与底边的轴线。
+/// 横格线（比例 y）与底边的轴线。The grid lines are printed; the base line is ruled by hand (`HandDrawnLine`, D-UI-14).
 struct ChartGrid: View {
     let ticks: [Double]
     let insets: ChartInsets
@@ -133,8 +140,8 @@ struct ChartGrid: View {
                 ChartHLine(y: ticks[index], insets: insets)
                     .stroke(NotebookColor.grid.color, lineWidth: 1)
             }
-            ChartHLine(y: 1, insets: insets)
-                .stroke(NotebookColor.rule.color, lineWidth: 1)
+            HandDrawnLine(points: [ChartPoint(x: 0, y: 1), ChartPoint(x: 1, y: 1)], insets: insets, smooth: false, seed: 62, amplitude: 0.5)
+                .stroke(NotebookColor.rule.color, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
         }
         .accessibilityHidden(true)
     }
@@ -176,11 +183,11 @@ struct ForecastChart: View {
                     ChartBlock(x0: segments[index].lower, x1: segments[index].upper, y0: 0, y1: 1, insets: Self.insets)
                         .fill(WeatherWash.color(segments[index].weather))
                 }
-                ChartVLine(x: 0, top: -8 / 28, bottom: 1 + 6 / 28, insets: Self.insets)
-                    .stroke(NotebookColor.ink.color, lineWidth: 1.5)
+                HandDrawnLine(points: Self.vertical(at: 0), insets: Self.insets, smooth: false, seed: 13, amplitude: 0.4)
+                    .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                 if let mark = transition {
-                    ChartVLine(x: mark, top: -8 / 28, bottom: 1 + 6 / 28, insets: Self.insets)
-                        .stroke(NotebookColor.pen.color, lineWidth: 1.2)
+                    HandDrawnLine(points: Self.vertical(at: mark), insets: Self.insets, smooth: false, seed: 14, amplitude: 0.4)
+                        .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
                 }
                 ChartLabels(labels: segmentLabels(segments, plotWidth: plotWidth), insets: Self.insets, style: .sectionCaption,
                             color: NotebookColor.ink)
@@ -191,6 +198,11 @@ struct ForecastChart: View {
         .frame(height: 96)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("detail.weather.chart.a11y"))
+    }
+
+    /// A vertical pen stroke at `x` through the strip, a little past its top and bottom (the "Now" and next-change lines).
+    private static func vertical(at x: Double) -> [ChartPoint] {
+        [ChartPoint(x: x, y: -8 / 28), ChartPoint(x: x, y: 1 + 6 / 28)]
     }
 
     /// 下一次换天气在色条里的比例位置（在色条里才画）。
@@ -292,7 +304,7 @@ struct WeeklyAgeChart: View {
             ChartGrid(ticks: [], insets: Self.insets)
             ChartHLine(y: referenceY, insets: Self.insets)
                 .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            ChartLine(points: line, insets: Self.insets)
+            HandDrawnLine(points: line, insets: Self.insets, seed: 51)
                 .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             ChartEndDot(point: line.last, insets: Self.insets)
             ChartLabels(labels: referenceLabels(referenceY) + dayLabels, insets: Self.insets, style: .stamp)
@@ -385,10 +397,16 @@ struct StepsChart: View {
 
     var body: some View {
         if let first = actual.first, let last = actual.last {
-            plot(start: first.at, now: last)
-                .frame(height: 160)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("detail.road.chart.a11y"))
+            VStack(alignment: .leading, spacing: 0) {
+                // The margin note repeats the legend's "At today's pace" by the dashed line's end (D-UI-14; hidden from VoiceOver).
+                if projection?.last != nil {
+                    ChartNoteRow(note: Text("detail.legend.atPace"), trailingInset: Self.insets.trailing)
+                }
+                plot(start: first.at, now: last)
+                    .frame(height: 160)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("detail.road.chart.a11y"))
+            }
         }
     }
 
@@ -407,9 +425,9 @@ struct StepsChart: View {
             ChartArea(points: actualPoints, insets: Self.insets)
                 .fill(NotebookColor.penWash.color)
             ChartGrid(ticks: ticks.map { yScale.position(of: $0) }, insets: Self.insets)
-            ChartLine(points: projected, insets: Self.insets, smooth: false)
+            HandDrawnLine(points: projected, insets: Self.insets, smooth: false, seed: 22)
                 .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-            ChartLine(points: actualPoints, insets: Self.insets, smooth: false)
+            HandDrawnLine(points: actualPoints, insets: Self.insets, smooth: false, seed: 21)
                 .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             ChartEndDot(point: actualPoints.last, insets: Self.insets)
             if let projectedEnd = projected.last {

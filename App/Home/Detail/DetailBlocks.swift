@@ -15,6 +15,10 @@ struct DetailFigure: View {
     let value: HeroValue?
     let caption: Text
     let confidence: ConfidenceMarks?
+    /// A pencil mark under the value (D-UI-14 item 3); nil draws none.
+    var emphasis: HeroEmphasis? = nil
+
+    @ScaledMetric(relativeTo: .largeTitle) private var markScale: CGFloat = 1
 
     var body: some View {
         LabelStampLayout(alignment: .lastTextBaseline, gap: 24, lineGap: 8, placement: .lineEnd) {
@@ -26,10 +30,47 @@ struct DetailFigure: View {
 
     private var figure: some View {
         VStack(alignment: .leading, spacing: 2) {
-            value
+            if let value {
+                value
+                    .overlay(alignment: .bottom) { emphasisMark }
+            }
             caption
                 .notebookText(.fine)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// The mark sits in the value's descent, under the digits, as wide as the value; it takes no layout space.
+    @ViewBuilder
+    private var emphasisMark: some View {
+        if let emphasis {
+            MarkImage(emphasis.mark, stretches: true)
+                .frame(height: emphasis.height * markScale)
+                .foregroundStyle(NotebookColor.ink2.color)
+                .offset(y: 2 * markScale)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// A pencil mark under a detail page's hero value (D-UI-14 item 3: inked underlines in the notebook layer). The slope page
+/// carries two lines (mock E); the weather, road and body-age pages one.
+enum HeroEmphasis {
+    case underline
+    case doubleUnderline
+
+    var mark: NotebookMark {
+        switch self {
+        case .underline: .underline
+        case .doubleUnderline: .underlineDouble
+        }
+    }
+
+    /// The mark's height at the default text size: its grid's height (84 × 8 and 84 × 12), so the pen keeps its width.
+    var height: CGFloat {
+        switch self {
+        case .underline: 8
+        case .doubleUnderline: 12
         }
     }
 }
@@ -422,9 +463,11 @@ struct ChartLegend: View {
     }
 }
 
-/// 图例的小记号：带（斜线）、线、点、面积、虚线。
+/// 图例的小记号：带（斜线）、淡彩的带、线、点、面积、虚线。The lines are drawn by hand, as the charts' lines are (`HandDrawnLine`).
 enum ChartSwatch: View {
     case band
+    /// The usual range as a light wash (the slope chart, mock E).
+    case wash
     case line
     case dot
     case area
@@ -438,9 +481,13 @@ enum ChartSwatch: View {
                 HatchLines().fill(NotebookColor.hatch.color)
             }
             .clipShape(Rectangle())
+        case .wash:
+            RoundedRectangle(cornerRadius: 2)
+                .fill(NotebookColor.washBand.color)
+                .padding(.vertical, 1)
         case .line:
-            ChartHLine(y: 0.5)
-                .stroke(NotebookColor.ink.color, lineWidth: 1.8)
+            HandDrawnLine(points: Self.stroke, insets: .zero, seed: 92, amplitude: 0.5)
+                .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
         case .dot:
             Circle()
                 .fill(NotebookColor.ink2.color)
@@ -448,8 +495,13 @@ enum ChartSwatch: View {
         case .area:
             Rectangle().fill(NotebookColor.penWash.color)
         case .dashed:
-            ChartHLine(y: 0.5)
+            HandDrawnLine(points: Self.stroke, insets: .zero, seed: 93, amplitude: 0.5)
                 .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
         }
     }
+
+    /// A short stroke across the swatch, a little uneven (mock E's legend line).
+    private static let stroke: [ChartPoint] = [
+        ChartPoint(x: 0.05, y: 0.55), ChartPoint(x: 0.35, y: 0.45), ChartPoint(x: 0.65, y: 0.6), ChartPoint(x: 0.95, y: 0.5),
+    ]
 }
