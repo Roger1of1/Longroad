@@ -8,6 +8,7 @@
 | [field-validation.md](field-validation.md) | 实机验证清单（第 0–55 项）与记录表 | 现行 |
 | [replay-results.md](replay-results.md) | 误报率与检出回放的正式数字（macOS；各节节首写着生成命令） | 生成物，按节标记替换 |
 | [replay-previews-linux.md](replay-previews-linux.md) | 回放的 Linux 预览（非正式，已与正式回放逐数核对） | 记录 |
+| [working-with-roger.md](working-with-roger.md) | Roger's preferences and working habits, product taste in Roger's words, the Mac-round routine, the move to a new Claude account (26 October 2026) | Current; add new preferences |
 | [privacy-policy.md](privacy-policy.md) | 隐私政策（与 app 内 `PrivacyPolicyContent` 逐字一致，测试比对） | 现行 |
 | [ui-screenshots/](ui-screenshots/) | Mac 收口脚本带回的最新截图（UI 测试的合成数据） | 每轮替换 |
 
@@ -22,6 +23,7 @@
 | [plans/2026-10-09-ui-notebook-handoff.md](plans/2026-10-09-ui-notebook-handoff.md) | 把灰盒 UI 替换为 Field Notebook 的实施交接（未决问题 2026-10-09 已答，见 D-UI-10） |
 | [research/2026-10-07-ui-art-pipeline.md](research/2026-10-07-ui-art-pipeline.md) | 手绘画风怎么做：同类作品、技术栈、试稿评分表、版权 |
 | [ui-artist/](ui-artist/) | 给画师的说明页 |
+| [artifacts/](artifacts/README.md) | Copies of the claude.ai pages (style lab, Home directions, icon rounds, art briefs) saved before the first Claude account closed |
 
 ## Animation implementation handoff
 

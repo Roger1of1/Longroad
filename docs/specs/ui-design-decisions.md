@@ -26,7 +26,7 @@
 ## D-UI-3 由同学主笔，分层背景加人物切件（2026-10-07）
 
 - **问题**：没有外包预算，Roger 自己不会画，最终画面由谁画、画多少。
-- **Roger 的决定**：找学美术的同学来画；先给画师一份不讲技术的合作说明（[Longroad 美术合作说明](https://claude.ai/code/artifact/d4c23a09-4d0d-49c3-a55c-43db53e30234)），由画师试稿起步。
+- **Roger 的决定**：找学美术的同学来画；先给画师一份不讲技术的合作说明（[Longroad 美术合作说明](https://claude.ai/code/artifact/d4c23a09-4d0d-49c3-a55c-43db53e30234)，仓库副本 [docs/artifacts/art-collaboration.md](../artifacts/art-collaboration.md)），由画师试稿起步。
 - **分工**：同学主笔（只用一人，保证风格统一）；Roger 当美术指导（挑人、看稿）；AI 代理当技术美术（需求说明、模板、接入渲染、动起来、组件静帧）。
 - **压缩资产量**（取代规格 10.8「资产形式」里约 24 + 4 + 25 + 4 + 25 张的估计）：
   - 背景只画一套分层：白天与黄昏两张天空、太阳、4–6 朵云（含下雨云）、3–4 层远山、2–3 条雾、草坡纹理、坡沿线、小路、岩石、5–6 簇草。天气的雨丝与坡面变沉由程序做。
@@ -95,7 +95,7 @@
 
 ## D-UI-9 app 外框风格定为 A「Field Notebook」（2026-10-09）
 
-- **问题**：D-UI-8 之后，app 内（画面之外的读数、详情页、图标）用哪种风格。三个英文方向的样稿：A Field Notebook、B Trail Markers、C Station Stamps（[样稿页](https://claude.ai/artifact/D61DTA8ud54PUmM17x2Q6e)）。
+- **问题**：D-UI-8 之后，app 内（画面之外的读数、详情页、图标）用哪种风格。三个英文方向的样稿：A Field Notebook、B Trail Markers、C Station Stamps（[样稿页](https://claude.ai/artifact/D61DTA8ud54PUmM17x2Q6e)，仓库副本 [docs/artifacts/home-directions/](../artifacts/home-directions/index.html)）。
 - **Roger 的决定**：用 A，**按样稿原样**（「所有的都挺理想」）；代理提议的「减掉格线、胶带、手写」不采纳。暂定，后续可再调。
 - **A 的规则**（样稿第「Design rules」节，原文英文）：
   - 字体：Alegreya Sans 正文（句中用旧式数字）；Reddit Mono Light 所有量出来的数值（零不带斜杠，读起来像记录不像代码）；Alegreya Sans SC 条目标签；Reenie Beanie 手写批注，每屏至多两处，不承载必须读懂的信息。字体都来自 Google Fonts，内置进 app 前核对许可。
@@ -137,7 +137,7 @@
 
 > Renumbered from D-UI-10 when `claude/ui-design-discussion` was merged into the Field Notebook branch on 22 October 2026: D-UI-10 already names the implementation answers above.
 
-- **问题**：app 图标怎么做才有苹果味又有自己的风格。代理生成的两轮图标样稿（[第一轮](https://claude.ai/artifact/PXEG8PBBmWH8ksWX9Z3eBa)：仿玻璃的海报 / 一笔山路 / 山脊徽章；[第二轮](https://claude.ai/artifact/CY3N7RrixYt8kHVQqj2NfK)：纯色几何）都被否：「AI 味太重」「太丑」。现有图标（卡通小孩、紫色鸭舌帽、绿坡、红心）也要换。
+- **问题**：app 图标怎么做才有苹果味又有自己的风格。代理生成的两轮图标样稿（[第一轮](https://claude.ai/artifact/PXEG8PBBmWH8ksWX9Z3eBa)：仿玻璃的海报 / 一笔山路 / 山脊徽章；[第二轮](https://claude.ai/artifact/CY3N7RrixYt8kHVQqj2NfK)：纯色几何；仓库副本 [docs/artifacts/](../artifacts/README.md)）都被否：「AI 味太重」「太丑」。现有图标（卡通小孩、紫色鸭舌帽、绿坡、红心）也要换。
 - **Roger 的决定**：给了两张 Old Man's Journey 的参照图，要的是：
   - **人物用大色块**：像原作人物那样，每个部位一块主色，只用一两级明暗，不靠描边，靠形状和剪影说话；比例概括（躯干与背包是大块、头小、腿收窄），身体前倾、迈步。
   - **镜头从背后看向前方**：人在前景（左下、略带裁切），我们从他身后看出去；前方是开阔的风景，层层远山伸向远处的山峰——「一路向前」。

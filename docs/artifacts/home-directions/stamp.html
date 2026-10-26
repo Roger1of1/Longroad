@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Longroad Station Stamps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Sofia+Sans+Extra+Condensed:wght@400;500;600;700;800&display=swap">
+<!-- BIZ UDPGothic draws "~" as a raised JIS overline; this one-glyph subset (Google adds unicode-range U+7E) supplies a centered tilde for "~9,100". -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;700&text=~&display=swap">
+<style>
+/* Layout: a printer's proof sheet. Phones sit on fog-grey proof stock; each screen is ticket stock with the painting on top and a railway timetable of readings below. */
+:root{
+  color-scheme: light;
+  --page:#E3E6EA;      /* proof-sheet fog */
+  --stock:#F3F4F1;     /* ticket stock, the app ground */
+  --stock-2:#E7EAE7;   /* pressed / field tint */
+  --ink:#232B3E;       /* text */
+  --ink-2:#4B5568;     /* secondary text */
+  --ink-3:#5F687A;     /* captions (5:1 on stock) */
+  --stamp:#34478C;     /* the one stamp ink: icons, primary action, chart marks */
+  --seal:#B5372B;      /* cinnabar seal, once per screen */
+  --rule:#C5CBD4;      /* fine rules */
+  --rule-2:#DCE0E6;    /* chart grid */
+  --fog:#E2E7EE;       /* art placeholder ground */
+  --slate:#6F7FA6;     /* pencil */
+  --coral:#E8735C;     /* the walker, art only */
+  --scrim:rgba(27,32,47,.44);
+  --device:#1B202D;
+
+  --f-num:"Sofia Sans Extra Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+  --f-text:"Sofia Sans","BIZ UDPGothic","Hiragino Sans","Helvetica Neue",Arial,sans-serif;
+
+  --t-cap:10px;  --t-sm:12px; --t-md:13px; --t-body:15px; --t-lead:17px; --t-h:22px;
+  --n-md:22px; --n-lg:32px; --n-xl:34px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--page)}
+body{
+  margin:0;background:var(--page);color:var(--ink);
+  font-family:var(--f-text);font-size:var(--t-body);line-height:1.55;
+  padding-inline:max(16px,4vw);padding-block:44px 80px;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.wrap{max-width:1180px;margin:0 auto}
+
+/* ---------- page masthead ---------- */
+.dbl{background:
+  linear-gradient(var(--ink),var(--ink)) 0 0/100% 2px no-repeat,
+  linear-gradient(var(--ink),var(--ink)) 0 5px/100% 1px no-repeat}
+.masthead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:24px 48px;align-items:end;padding-bottom:28px}
+.eyebrow{margin:0 0 14px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.masthead h1{margin:0;font-family:var(--f-num);font-weight:800;font-size:clamp(64px,10vw,124px);line-height:.84;letter-spacing:.005em;text-transform:uppercase;color:var(--ink);text-wrap:balance}
+.concept{margin:0;font-size:var(--t-lead);line-height:1.55;color:var(--ink-2);max-width:42ch}
+.mh-right{display:grid;gap:18px}
+.mh-stamps{display:flex;align-items:center;gap:10px;color:var(--stamp)}
+.mh-stamps svg{width:46px;height:46px}
+.mh-stamps .seal-lg{width:44px;height:44px;margin-left:auto}
+.masthead + .dbl{height:6px}
+
+/* ---------- proof row ---------- */
+.proof{display:grid;grid-template-columns:repeat(2,minmax(0,414px)) minmax(0,1fr);gap:40px;margin-top:40px;align-items:start}
+.ph{margin:0;min-width:0}
+.ph-fit{position:relative;width:100%;max-width:414px;aspect-ratio:414/868}
+.ph figcaption{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-top:16px;padding-top:10px;border-top:1px solid var(--ink);font-size:var(--t-md);color:var(--ink-2)}
+.ph figcaption b{white-space:nowrap;font-family:var(--f-num);font-weight:700;font-size:18px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+.notes{min-width:0;padding-top:4px}
+.notes h2{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.notes dl{margin:0}
+.notes dl>div{padding:12px 0 14px;border-top:1px solid var(--rule)}
+.notes dt{font-family:var(--f-num);font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase}
+.notes dd{margin:4px 0 0;font-size:var(--t-md);line-height:1.6;color:var(--ink-2)}
+
+/* ---------- device ---------- */
+.device{position:absolute;left:0;top:0;width:414px;height:868px;padding:12px;border-radius:64px;background:var(--device);
+  box-shadow:0 0 0 1px #2E3546 inset, 0 40px 60px -40px rgba(27,32,47,.45);
+  transform:scale(var(--s,1));transform-origin:0 0}
+.screen{position:relative;width:390px;height:844px;border-radius:52px;overflow:hidden;background:var(--stock);isolation:isolate}
+.island{position:absolute;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#0C0E13;z-index:60}
+.homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);z-index:60}
+.home{position:absolute;inset:0}
+
+/* painting placeholder */
+.art{position:relative;height:376px;overflow:hidden;background:var(--fog)}
+.art-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.status{position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 28px 0 38px;font-weight:700;font-size:16px;color:var(--ink)}
+.status .sys{display:flex;gap:6px;align-items:center}
+.topbar{position:absolute;top:52px;left:8px;right:20px;display:flex;align-items:center;justify-content:space-between}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;border-radius:50%;color:var(--ink);padding:0}
+.iconbtn svg{width:28px;height:28px}
+.date{margin:0;font-size:14px;font-weight:700;color:var(--ink-2)}
+.art-label{position:absolute;left:20px;right:20px;bottom:12px;display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.art-label span{display:inline-flex;gap:6px;align-items:center}
+.art-label svg{width:11px;height:11px}
+
+/* home content */
+.content{padding:0 20px}
+.todayline{display:flex;align-items:center;gap:12px;padding-top:18px;min-height:48px}
+.todayline .seal{width:30px;height:30px;flex:none;transform:rotate(-4deg)}
+.todayline p{margin:0;font-size:var(--t-lead);font-weight:700;line-height:1.3;letter-spacing:.005em}
+
+.tt{margin-top:14px}
+.tt-h{display:flex;justify-content:space-between;align-items:center;padding:10px 0 5px;font-size:var(--t-cap);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+/* Each row is a two-line timetable entry: the label shares a baseline with the big figure, the sub-line shares one with the caption. */
+.row{position:relative;isolation:isolate;display:grid;grid-template-columns:40px minmax(0,1fr) minmax(72px,auto) 7px;grid-template-areas:"st lab big ch" "st sub cap ch";column-gap:10px;row-gap:3px;align-items:baseline;min-height:64px;padding:9px 0 8px;border-top:1px solid var(--rule);cursor:pointer}
+.row::before{content:"";position:absolute;inset:0 -10px;z-index:-1;border-radius:4px;transition:background-color .15s}
+.row:hover::before{background:rgba(52,71,140,.05)}
+.row:active::before{background:var(--stock-2)}
+.row .stamp{grid-area:st;align-self:center;width:40px;height:40px;margin-left:-1px;color:var(--stamp);transform:rotate(var(--tilt,0deg))}
+.row-txt,.row-num{display:contents}
+.row-open{all:unset;grid-area:lab;min-width:0;cursor:pointer;font-size:var(--t-body);font-weight:700;line-height:1.25;color:var(--ink);border-radius:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-open:focus-visible{outline:2px solid var(--stamp);outline-offset:4px}
+.row .sub{grid-area:sub;min-width:0}
+.sub{font-size:var(--t-sm);line-height:1.3;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.big{grid-area:big;justify-self:end;font-family:var(--f-num);font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1;font-weight:600;font-size:var(--n-xl);line-height:.86;letter-spacing:-.005em;color:var(--ink);white-space:nowrap}
+.big small{font-size:15px;font-weight:500;color:var(--ink-2);margin-left:2px;letter-spacing:.02em}
+.cap{grid-area:cap;justify-self:end;font-size:9.5px;font-weight:700;line-height:1.3;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+.chev{grid-area:ch;align-self:center;width:7px;height:12px;color:var(--ink-3)}
+body:not(.age-shown) .when-shown{display:none!important}
+body.age-shown .when-hidden{display:none!important}
+.row-num .when-shown{display:contents}
+/* hidden body age: an unfilled ticket field sitting on the same baseline as the other figures */
+.reveal{grid-area:big;justify-self:end;position:relative;z-index:2;width:60px;height:28px;margin:0 0 -4px;padding:0;border:1.2px dashed var(--ink-3);border-radius:3px;background:transparent;font-family:var(--f-num);font-weight:600;font-size:20px;line-height:25px;letter-spacing:.08em;color:var(--ink-3);text-align:center}
+.reveal::after{content:"";position:absolute;inset:-8px -10px -24px}
+.reveal:hover{border-style:solid;border-color:var(--stamp);color:var(--stamp)}
+.reveal-cap{position:relative;z-index:2;color:var(--stamp)}
+
+.tt-end{height:1px;background:var(--rule)}
+
+.actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-top:18px}
+.ticket{display:flex;align-items:stretch;height:52px;padding:0;border:0;border-radius:3px;background:var(--stamp);color:var(--stock);
+  -webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 95%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 95%,#000) 100% 0/51% 100% no-repeat;
+          mask:radial-gradient(circle 6px at 0 50%,#0000 95%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 95%,#000) 100% 0/51% 100% no-repeat}
+.ticket:hover{background:#2C3D7B}
+.ticket:focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--stamp),inset 0 0 0 4px var(--stock)}
+.t-main{display:flex;align-items:center;gap:7px;padding:0 11px 0 14px;font-size:16px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.t-main svg{width:22px;height:22px}
+.t-stub{display:flex;align-items:baseline;gap:2px;padding:0 12px 0 10px;border-left:1.5px dashed rgba(243,244,241,.5);align-self:stretch;align-items:center}
+.t-stub b{font-family:var(--f-num);font-weight:600;font-size:24px;line-height:1}
+.t-stub i{font-style:normal;font-family:var(--f-num);font-weight:600;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.85;margin-left:2px;align-self:flex-end;padding-bottom:16px}
+.checkin{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:52px;padding:0;border:0;background:transparent;text-align:left;color:var(--ink);font-size:var(--t-sm);font-weight:700;line-height:1.3}
+.checkin .ci-slot{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1.3px dashed var(--ink-3)}
+.checkin .ci-slot svg{width:28px;height:28px;color:var(--stamp)}
+.checkin span:last-child{text-wrap:balance}
+.checkin:hover .ci-slot{border-style:solid;border-color:var(--stamp)}
+
+/* ---------- sheet ---------- */
+.layer{position:absolute;inset:0;z-index:40}
+.scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .32s ease}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:100px;background:var(--stock);border-radius:20px 20px 0 0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 56px;transform:translateY(102%);transition:transform .44s cubic-bezier(.2,.8,.2,1);scrollbar-width:none}
+.sheet::-webkit-scrollbar{display:none}
+.layer::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30px;pointer-events:none;background:linear-gradient(rgba(243,244,241,0),var(--stock) 75%);opacity:0;transition:opacity .2s}
+.open .layer::after{opacity:1}
+.open .scrim{opacity:1}
+.open .sheet{transform:none}
+.instant .scrim,.instant .sheet{transition:none}
+.grab{position:sticky;top:0;z-index:3;height:18px;margin:0 -20px;background:var(--stock);display:flex;justify-content:center;padding-top:7px}
+.grab::before{content:"";width:36px;height:4px;border-radius:2px;background:var(--rule)}
+.sh-head{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:14px;align-items:center;padding:8px 0 18px}
+.sh-head .stamp{width:52px;height:52px;color:var(--stamp);transform:rotate(var(--tilt,0deg))}
+.kicker{margin:0 0 3px;font-size:var(--t-cap);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.sh-sub{margin:3px 0 0;font-size:var(--t-md);line-height:1.35;color:var(--ink-2)}
+.sh-head h2{margin:0;font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.005em;text-wrap:balance}
+.close{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;background:transparent;color:var(--ink);padding:0}
+.close svg{width:18px;height:18px}
+.close:hover{border-color:var(--ink-3)}
+
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding-top:6px;border-bottom:1px solid var(--rule)}
+.fields>div{padding:10px 10px 12px;border-left:1px solid var(--rule);min-width:0}
+.fields>div:first-child{padding-left:0;border-left:0}
+.fields dt{font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);line-height:1.3;min-height:25px}
+.fields dd{margin:6px 0 0;white-space:nowrap}
+.fields dd b{font-family:var(--f-num);font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1;font-weight:600;font-size:var(--n-lg);line-height:.9;color:var(--ink)}
+.fields dd i{font-style:normal;font-family:var(--f-num);font-weight:500;font-size:14px;color:var(--ink-2);margin-left:2px;letter-spacing:.02em}
+.verdict{margin:12px 0 0;font-size:var(--t-md);line-height:1.5;color:var(--ink-2)}
+.perf{height:4px;margin:22px -20px 4px;background:radial-gradient(circle,var(--rule) 1.25px,transparent 1.6px) 3px 0/8px 4px repeat-x}
+.blk{margin-top:22px}
+.blk-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.blk h3{margin:0;font-size:var(--t-md);font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px}
+.blk h3 svg{width:18px;height:18px;color:var(--stamp)}
+.blk p{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.legend{display:flex;gap:12px;margin:0;padding:0;list-style:none;font-size:11px;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:5px}
+.sw-line{width:14px;height:2px;border-radius:1px;background:var(--stamp)}
+.sw-dash{width:14px;height:0;border-top:2px dashed var(--stamp)}
+.sw-dot{width:5px;height:5px;border-radius:50%;background:var(--ink-3)}
+.sw-hatch{width:14px;height:10px;border:1px solid rgba(52,71,140,.35);background:repeating-linear-gradient(45deg,rgba(52,71,140,.38) 0 1px,rgba(52,71,140,.06) 1px 4px)}
+.sw-dots{width:14px;height:10px;border:1px solid var(--ink-3);background:radial-gradient(circle,rgba(35,43,62,.4) .8px,transparent 1.1px) 0 0/4px 4px}
+.chart{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.route{display:block;width:100%;height:auto;margin-top:2px}
+
+.meta{margin:22px 0 0;border-top:2px solid var(--ink)}
+.meta>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.meta dt{font-size:var(--t-cap);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.meta dd{margin:0;font-size:var(--t-md);color:var(--ink)}
+.punch{display:inline-flex;gap:4px;margin-right:8px;vertical-align:-1px}
+.punch i{width:10px;height:10px;border-radius:50%;border:1.3px solid var(--ink)}
+.punch i.on{background:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:10px}
+.link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:transparent;font-size:14px;font-weight:700;color:var(--stamp);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.link svg{width:14px;height:14px}
+.sample{margin:14px 0 0;font-size:var(--t-cap);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+
+.ftt{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--ink)}
+.ftt li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.ftt svg{width:28px;height:28px;color:var(--stamp)}
+.ftt .when{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-weight:600;font-size:18px;line-height:1.1;color:var(--ink)}
+.ftt .what{font-size:var(--t-sm);color:var(--ink-2)}
+.ftt .st{font-size:var(--t-cap);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.ftt li.now .st{color:var(--stamp)}
+.bars{display:grid;gap:10px;margin-top:4px}
+.bar{display:grid;grid-template-columns:128px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:var(--t-sm);color:var(--ink-2)}
+.bar .track{height:10px;background:var(--stock-2);border-radius:1px;overflow:hidden}
+.bar .fill{height:100%;background:var(--stamp)}
+.bar .fill.base{background:repeating-linear-gradient(45deg,var(--ink-3) 0 1px,transparent 1px 4px)}
+.bar b{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-weight:600;font-size:20px;color:var(--ink);text-align:right;line-height:1}
+.contrib{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--ink)}
+.contrib li{display:grid;grid-template-columns:minmax(0,1fr) auto 92px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.contrib .c-name{font-size:var(--t-md);font-weight:700;line-height:1.3}
+.contrib .c-name small{display:block;font-weight:400;font-size:var(--t-sm);color:var(--ink-2)}
+.contrib .c-val{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-weight:600;font-size:20px;line-height:1}
+.contrib .c-val small{font-size:12px;color:var(--ink-2);font-weight:500;margin-left:2px}
+.tag{justify-self:end;font-size:var(--t-cap);font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border:1px solid var(--rule);border-radius:2px;color:var(--ink-2);white-space:nowrap}
+.tag.help{border-color:var(--stamp);color:var(--stamp)}
+.tag.off{border-style:dashed;color:var(--ink-3)}
+.veil{margin-top:6px;padding:16px;border:1.2px dashed var(--ink-3);border-radius:3px}
+.veil p{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--ink-2)}
+.veil p b{color:var(--ink)}
+.btn-line{min-height:44px;padding:0 16px;border:1.3px solid var(--stamp);border-radius:3px;background:transparent;color:var(--stamp);font-size:14px;font-weight:700}
+
+/* chart svg */
+.g-grid{stroke:var(--rule-2);stroke-width:1}
+.g-axis{stroke:var(--rule);stroke-width:1}
+.g-lab{font:500 10.5px var(--f-text);fill:var(--ink-3)}
+.g-labb{font:700 10.5px var(--f-text);fill:var(--ink)}
+.g-num{font:600 16px var(--f-num);fill:var(--ink)}
+.g-line{fill:none;stroke:var(--stamp);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.g-proj{fill:none;stroke:var(--stamp);stroke-width:2;stroke-dasharray:4 4;stroke-linecap:round;opacity:.75}
+.g-area{fill:var(--stamp);fill-opacity:.08}
+.g-dot{fill:var(--ink-3)}
+.g-wdot{fill:var(--stamp)}
+.g-band{fill:url(#hatch)}
+.g-bandedge{stroke:var(--stamp);stroke-opacity:.35;stroke-width:1}
+.g-ref{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 3}
+.g-end{fill:var(--stamp);stroke:var(--stock);stroke-width:2}
+.g-hov{pointer-events:none}
+.g-cross{stroke:var(--ink);stroke-width:1;stroke-opacity:.45}
+.g-hdot{fill:var(--stock);stroke:var(--ink);stroke-width:1.6}
+.g-tip{fill:var(--ink)}
+.g-tipt{font:700 11px var(--f-text);fill:var(--stock)}
+.g-hit{fill:transparent;cursor:crosshair}
+.s-clear{fill:var(--stock)}
+.s-cloud{fill:url(#dots)}
+.s-frame{fill:none;stroke:var(--ink);stroke-width:1}
+.s-split{stroke:var(--ink);stroke-width:1.2}
+.s-ic{color:var(--stamp)}
+.s-lab{font:700 12px var(--f-text);fill:var(--ink)}
+.s-k{font:700 10px var(--f-text);letter-spacing:.08em;fill:var(--ink)}
+.s-tick{stroke:var(--ink);stroke-width:1}
+.r-line{stroke:var(--ink-2);stroke-width:1.5}
+.r-wedge{fill:var(--ink-3);fill-opacity:.55}
+.r-wedge.here{fill:var(--stamp);fill-opacity:1}
+.r-flat{stroke:var(--ink-3);stroke-width:2;stroke-linecap:round}
+.r-stop{fill:var(--stock);stroke:var(--ink-2);stroke-width:1.5}
+.r-here{fill:var(--stamp)}
+.r-ring{fill:none;stroke:var(--stamp);stroke-width:1.2}
+.r-name{font:700 12px var(--f-text);fill:var(--ink-2)}
+.r-name.here{fill:var(--stamp)}
+.r-mean{font:400 11px var(--f-text);fill:var(--ink-3)}
+.d-sleep{fill:url(#hatch-d)}
+.d-steps{fill:var(--stamp)}
+.d-pace{fill:none;stroke:var(--stamp);stroke-width:1.4;stroke-dasharray:3 2.5}
+.d-rest{stroke:var(--ink-3);stroke-width:1}
+.d-mark{fill:var(--stock);stroke:var(--stamp);stroke-width:2}
+
+/* ---------- stamp set ---------- */
+.sec{margin-top:88px}
+.sec-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:12px 48px;align-items:end;padding-bottom:18px}
+.sec-h h2{margin:0;font-family:var(--f-num);font-weight:800;font-size:clamp(40px,5vw,56px);line-height:.9;text-transform:uppercase;letter-spacing:.01em}
+.sec-h p{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2);max-width:60ch}
+.grp{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;margin:30px 0 12px;font-family:var(--f-num);font-weight:700;font-size:19px;letter-spacing:.05em;text-transform:uppercase}
+.grp span{font-family:var(--f-text);font-weight:400;font-size:var(--t-md);letter-spacing:0;text-transform:none;color:var(--ink-2)}
+.book{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.slot{margin:0;min-width:0;display:flex;flex-direction:column;background:var(--stock);border:1px dashed #AEB5C1;border-radius:2px;padding:18px 16px 14px}
+.slot .ic{width:96px;height:96px;margin:8px auto 18px;color:var(--stamp);transform:rotate(var(--tilt,0deg))}
+.slot figcaption{display:grid;gap:1px;border-top:1px solid var(--rule);padding-top:9px}
+.slot b{font-size:14px}
+.slot span{font-size:var(--t-sm);color:var(--ink-2)}
+.slot code{font-family:var(--f-num);font-weight:500;font-size:14px;letter-spacing:.04em;color:var(--ink-3);margin-top:3px}
+.slot.wide{grid-column:span 2;flex-direction:row;gap:18px;align-items:center}
+.slot.wide svg.grid{width:150px;height:150px;flex:none}
+.slot.wide ul{list-style:none;margin:0;padding:0;font-size:var(--t-sm);color:var(--ink-2);display:grid;gap:5px;min-width:0}
+.slot.wide li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rule);padding-bottom:5px}
+.slot.wide li b{font-family:var(--f-num);font-weight:600;font-size:15px;color:var(--ink)}
+.cg-line{stroke:var(--stamp);stroke-opacity:.12;stroke-width:.25}
+.cg-guide{fill:none;stroke:var(--seal);stroke-width:.35;stroke-dasharray:1 1}
+.sizes{display:flex;flex-wrap:wrap;align-items:flex-end;gap:28px;margin-top:22px;padding:18px 0 0;border-top:1px solid var(--rule)}
+.sizes figure{margin:0;display:grid;justify-items:start;gap:8px;color:var(--stamp)}
+.sizes figcaption{font-size:var(--t-sm);color:var(--ink-2)}
+.sizes figcaption b{font-family:var(--f-num);font-weight:600;font-size:16px;color:var(--ink);margin-right:4px}
+
+/* ---------- rules ---------- */
+.rules{margin:0}
+.rules>div{display:grid;grid-template-columns:160px minmax(0,1fr);gap:8px 32px;padding:16px 0 18px;border-bottom:1px solid var(--rule)}
+.rules dt{font-family:var(--f-num);font-weight:700;font-size:21px;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+.rules dd{margin:0;font-size:15px;line-height:1.65;color:var(--ink-2);max-width:78ch}
+.rules dd b{color:var(--ink)}
+.foot{margin-top:28px;font-size:var(--t-sm);color:var(--ink-2)}
+
+@media (max-width:1060px){
+  .proof{grid-template-columns:repeat(2,minmax(0,414px))}
+  .notes{grid-column:1/-1}
+  .notes dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}
+  .book{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:880px){
+  .masthead,.sec-h{grid-template-columns:minmax(0,1fr)}
+  .proof{grid-template-columns:minmax(0,414px)}
+  .notes dl{grid-template-columns:minmax(0,1fr)}
+  .rules>div{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  body{padding-block:28px 56px}
+  .book{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .slot.wide{flex-direction:column;align-items:flex-start}
+  .slot .ic{width:80px;height:80px}
+  .sec{margin-top:64px}
+}
+@media (prefers-reduced-motion:reduce){
+  .sheet,.scrim,.row::before{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Shared defs: ink filter, masks, patterns, and the stamp set -->
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- One ink for every mark: edge wobble, speckle drop-out, uneven density, and a 20% ghost slightly off register -->
+    <filter id="ink" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.38" numOctaves="2" seed="4" result="wob"/>
+      <feDisplacementMap in="SourceGraphic" in2="wob" scale="0.9" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="1" seed="11" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -16.7 0 0 0 12.4" result="holes"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="1" seed="21" result="dens"/>
+      <feColorMatrix in="dens" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.9 0 0 0 1.42" result="densA"/>
+      <feComposite in="rough" in2="holes" operator="in" result="speck"/>
+      <feComposite in="speck" in2="densA" operator="in" result="inked"/>
+      <feOffset in="rough" dx="0.7" dy="0.55" result="shift"/>
+      <feComponentTransfer in="shift" result="ghost"><feFuncA type="linear" slope="0.2"/></feComponentTransfer>
+      <feMerge><feMergeNode in="ghost"/><feMergeNode in="inked"/></feMerge>
+    </filter>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="2"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .43  0 0 0 0 .5  0 0 0 0 .62  .55 0 0 0 -.2"/>
+    </filter>
+    <filter id="pencil" filterUnits="userSpaceOnUse" x="-20" y="-20" width="440" height="420">
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="1" seed="5" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3.2 0 0 0 2.3" result="ga"/>
+      <feComposite in="d" in2="ga" operator="in"/>
+    </filter>
+
+    <clipPath id="c-stamp"><circle cx="24" cy="24" r="18"/></clipPath>
+
+    <g id="cloud">
+      <circle cx="18" cy="27.2" r="4.4"/>
+      <circle cx="25" cy="23.6" r="7"/>
+      <circle cx="31.6" cy="26.6" r="5"/>
+      <rect x="18" y="26.6" width="13.6" height="5"/>
+    </g>
+    <path id="hills" d="M4 38.4 C10 35.8 15 35.6 20 36.8 C26 38.2 31 34.6 36 34.4 C39 34.3 42 35.2 44 36 V46 H4 Z"/>
+
+    <mask id="m-slope" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+      <rect width="48" height="48" fill="#fff"/>
+      <path d="M9 40.5 C17 38 26 34 40 27.5" fill="none" stroke="#000" stroke-width="1.3" stroke-dasharray="2.6 2.2" stroke-linecap="round"/>
+    </mask>
+    <mask id="m-sun" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+      <rect width="48" height="48" fill="#fff"/>
+      <use href="#cloud" fill="#000" stroke="#000" stroke-width="3.2"/>
+    </mask>
+    <mask id="m-pack" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+      <rect width="48" height="48" fill="#fff"/>
+      <rect x="18.6" y="26.4" width="10.8" height="7.6" rx="2" fill="none" stroke="#000" stroke-width="1.3"/>
+      <path d="M18.6 29.4 H29.4" stroke="#000" stroke-width="1.1"/>
+      <path d="M20.5 19.6 H27.5" stroke="#000" stroke-width="1.1" stroke-linecap="round"/>
+    </mask>
+    <mask id="m-road" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+      <rect width="48" height="48" fill="#fff"/>
+      <path d="M20.4 45.6 C23.8 41.4 25.2 38.4 24.2 35.6 C23.4 33.4 21 32.2 20.2 30.4" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="2.3 2" stroke-linecap="round"/>
+    </mask>
+
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" style="fill:#34478C;fill-opacity:.06"/>
+      <line x1="0" y1="0" x2="0" y2="6" style="stroke:#34478C;stroke-opacity:.36;stroke-width:1.2"/>
+    </pattern>
+    <pattern id="hatch-d" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="4" height="4" style="fill:#34478C;fill-opacity:.15"/>
+      <line x1="0" y1="0" x2="0" y2="4" style="stroke:#34478C;stroke-width:1.6"/>
+    </pattern>
+    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2.5" cy="2.5" r=".95" style="fill:#232B3E;fill-opacity:.3"/>
+    </pattern>
+  </defs>
+
+  <!-- ===== Scene stamps: double ring, scene clipped at r18 ===== -->
+  <symbol id="i-slope" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="24" cy="24" r="21.6" stroke-width="2.4"/>
+      <circle cx="24" cy="24" r="19.2" stroke-width="0.9"/>
+      <g clip-path="url(#c-stamp)">
+        <path d="M5 25.6 C9.5 22.4 14 21.4 18.6 22.4 C22.4 23.2 25.6 20.6 29.6 19.6 C32.8 18.8 35.6 19 38.2 20" stroke-width="1.2"/>
+        <path d="M4 37 C13 34.5 24 29.5 44 21.5 V46 H4 Z" fill="currentColor" stroke="none" mask="url(#m-slope)"/>
+      </g>
+    </g>
+  </symbol>
+  <symbol id="i-clear" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round">
+      <circle cx="24" cy="24" r="21.6" stroke-width="2.4"/>
+      <circle cx="24" cy="24" r="19.2" stroke-width="0.9"/>
+      <g clip-path="url(#c-stamp)">
+        <use href="#hills" fill="currentColor" stroke="none"/>
+        <circle cx="24" cy="21" r="5.6" fill="currentColor" stroke="none"/>
+        <path d="M32.6 21 H35.6 M30.1 27.1 L32.2 29.2 M24 29.6 V32.4 M17.9 27.1 L15.8 29.2 M15.4 21 H12.4 M17.9 14.9 L15.8 12.8 M24 12.4 V9.4 M30.1 14.9 L32.2 12.8" stroke-width="1.8"/>
+      </g>
+    </g>
+  </symbol>
+  <symbol id="i-cloudy" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round">
+      <circle cx="24" cy="24" r="21.6" stroke-width="2.4"/>
+      <circle cx="24" cy="24" r="19.2" stroke-width="0.9"/>
+      <g clip-path="url(#c-stamp)">
+        <use href="#hills" fill="currentColor" stroke="none"/>
+        <g mask="url(#m-sun)">
+          <circle cx="32.4" cy="17.4" r="5" stroke-width="1.6"/>
+          <path d="M32.4 9.6 V10.8 M39.4 17.4 H38.2 M37.4 12.4 L36.6 13.2" stroke-width="1.4"/>
+        </g>
+        <use href="#cloud" fill="currentColor" stroke="none"/>
+      </g>
+    </g>
+  </symbol>
+  <symbol id="i-rain" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round">
+      <circle cx="24" cy="24" r="21.6" stroke-width="2.4"/>
+      <circle cx="24" cy="24" r="19.2" stroke-width="0.9"/>
+      <g clip-path="url(#c-stamp)">
+        <use href="#hills" fill="currentColor" stroke="none" transform="translate(0 1.4)"/>
+        <use href="#cloud" fill="currentColor" stroke="none" transform="translate(0 -4.6)"/>
+        <path d="M19.4 30 L17.9 33.6 M25 30 L23.5 33.6 M30.6 30 L29.1 33.6" stroke-width="1.6"/>
+      </g>
+    </g>
+  </symbol>
+  <symbol id="i-body" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="24" cy="24" r="21.6" stroke-width="2.4"/>
+      <circle cx="24" cy="24" r="19.2" stroke-width="0.9"/>
+      <path d="M11.5 38.8 H36.5" stroke-width="1.2"/>
+      <path d="M20.5 15.2 V13.8 a3.5 3.5 0 0 1 7 0 V15.2" stroke-width="1.8"/>
+      <path d="M15.4 20.4 C12.8 22 12.4 27.2 13.5 31.6 M32.6 20.4 C35.2 22 35.6 27.2 34.5 31.6" stroke-width="1.4"/>
+      <rect x="15" y="15" width="18" height="22.4" rx="5.5" fill="currentColor" stroke="none" mask="url(#m-pack)"/>
+    </g>
+  </symbol>
+  <symbol id="i-road" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="24" cy="24" r="21.6" stroke-width="2.4"/>
+      <circle cx="24" cy="24" r="19.2" stroke-width="0.9"/>
+      <g clip-path="url(#c-stamp)">
+        <path d="M5 22.2 C9.6 19.2 14.2 18.6 18.8 19.9 C22.8 21 26.4 18.2 30.8 17.6 C35 17.1 39 18.2 43 20" stroke-width="1.2"/>
+        <path d="M10 46 C15.6 41.6 21.8 38.8 21.4 35.4 C21 32.4 16.8 31 17.3 28 C17.8 25.4 22.4 24 25.4 22.8 L26.6 23 C24.4 24.6 21.8 26 21.9 28 C22 30.4 28.4 32 28.8 35.4 C29.2 39 27.8 42.6 27.8 46 Z" fill="currentColor" stroke="none" mask="url(#m-road)"/>
+      </g>
+    </g>
+  </symbol>
+
+  <!-- ===== Utility marks: unframed, same strokes and ink ===== -->
+  <symbol id="i-settings" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M8 14.5 H40 M8 24 H40 M8 33.5 H40" stroke-width="2.4"/>
+      <circle cx="30.5" cy="14.5" r="4.4" fill="currentColor" stroke="none"/>
+      <circle cx="17" cy="24" r="4.4" fill="currentColor" stroke="none"/>
+      <circle cx="26" cy="33.5" r="4.4" fill="currentColor" stroke="none"/>
+    </g>
+  </symbol>
+  <symbol id="i-focus" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M24 15.5 C19.2 12.4 13.4 12 8 13.6 V35.4 C13.4 33.8 19.2 34.2 24 37.2 C28.8 34.2 34.6 33.8 40 35.4 V13.6 C34.6 12 28.8 12.4 24 15.5 Z" stroke-width="2.4"/>
+      <path d="M24 15.5 V37" stroke-width="1.2"/>
+      <path d="M12 20 C14.8 19.4 17.6 19.6 20.4 20.6 M12 24.6 C14.8 24 17.6 24.2 20.4 25.2 M12 29.2 C14.8 28.6 17.6 28.8 20.4 29.8" stroke-width="1.2"/>
+      <path d="M30.6 12.8 V23 L33.1 20.8 L35.6 23 V12.3 Z" fill="currentColor" stroke-width="1"/>
+    </g>
+  </symbol>
+  <symbol id="i-feel" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round">
+      <circle cx="24" cy="24" r="15.6" stroke-width="2.4"/>
+      <circle cx="18.8" cy="21" r="2" fill="currentColor" stroke="none"/>
+      <circle cx="29.2" cy="21" r="2" fill="currentColor" stroke="none"/>
+      <path d="M18 28.4 C20.6 31.2 27.4 31.2 30 28.4" stroke-width="2.4"/>
+    </g>
+  </symbol>
+  <symbol id="i-info" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round">
+      <circle cx="24" cy="24" r="15.6" stroke-width="2.4"/>
+      <circle cx="24" cy="16.8" r="2.2" fill="currentColor" stroke="none"/>
+      <path d="M24 22.4 V31.6" stroke-width="2.8"/>
+      <path d="M21 22.4 H24 M20.6 31.8 H27.4" stroke-width="1.2"/>
+    </g>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 48 48">
+    <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M14 14 L34 34 M34 14 L14 34" stroke-width="3.2"/></g>
+  </symbol>
+  <symbol id="i-out" viewBox="0 0 48 48">
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 34 L33 15 M18 14 H34 V30" stroke-width="3.6"/></g>
+  </symbol>
+  <symbol id="i-chev" viewBox="0 0 9 14">
+    <path d="M1.5 1.5 L7 7 L1.5 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="seal" viewBox="0 0 32 32">
+    <g filter="url(#ink)">
+      <rect x="1.5" y="1.5" width="29" height="29" rx="3.5" fill="#B5372B"/>
+      <rect x="4" y="4" width="24" height="24" rx="1.6" fill="none" stroke="#F3F4F1" stroke-width="0.9"/>
+      <text x="16" y="14.6" text-anchor="middle" fill="#F3F4F1" font-family="Sofia Sans Extra Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="9.6" letter-spacing=".5">LONG</text>
+      <text x="16" y="24.2" text-anchor="middle" fill="#F3F4F1" font-family="Sofia Sans Extra Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="9.6" letter-spacing=".5">ROAD</text>
+    </g>
+  </symbol>
+</svg>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">Longroad &middot; In-app Home &middot; <span style="white-space:nowrap">Direction for D-UI-8</span></p>
+      <h1>Station<br>Stamps</h1>
+    </div>
+    <div class="mh-right">
+      <p class="concept">Each part of the painting gets a collectible station stamp in one indigo ink, and its numbers are set like a railway timetable: fine rules, tall condensed figures, one cinnabar seal.</p>
+      <div class="mh-stamps" aria-hidden="true">
+        <svg style="transform:rotate(-3deg)"><use href="#i-slope"/></svg>
+        <svg style="transform:rotate(2deg)"><use href="#i-clear"/></svg>
+        <svg style="transform:rotate(-1deg)"><use href="#i-body"/></svg>
+        <svg style="transform:rotate(3deg)"><use href="#i-road"/></svg>
+        <svg class="seal-lg" style="transform:rotate(-5deg)"><use href="#seal"/></svg>
+      </div>
+    </div>
+  </header>
+  <div class="dbl" style="height:6px"></div>
+
+  <section class="proof" aria-label="Phone mockups">
+    <figure class="ph">
+      <div class="ph-fit"><div class="device" data-phone="a"></div></div>
+      <figcaption><b>Home</b><span>Tap any row to pull up its sheet.</span></figcaption>
+    </figure>
+    <figure class="ph">
+      <div class="ph-fit"><div class="device" data-phone="b" data-open-at-load="slope"></div></div>
+      <figcaption><b>Slope sheet</b><span>Open by default. Scroll inside it for the rest.</span></figcaption>
+    </figure>
+    <aside class="notes">
+      <h2>Proof notes</h2>
+      <dl>
+        <div><dt>Try it</dt><dd>Every row on both phones opens its sheet. Body age starts hidden; tap &ldquo;Tap to show&rdquo; to reveal it on both. Hover a chart to read a single night or week.</dd></div>
+        <div><dt>The seal</dt><dd>The cinnabar seal marks today's line. It appears once per screen, and only on days that have a line. Without one, the timetable moves up.</dd></div>
+        <div><dt>Data</dt><dd>All figures are example data for Fri, Oct 9 at 10:00 AM. The painting is a placeholder until the artist's scene arrives.</dd></div>
+      </dl>
+    </aside>
+  </section>
+
+  <section class="sec" aria-labelledby="set-h">
+    <header class="sec-h">
+      <h2 id="set-h">Stamp set</h2>
+      <p>Ten marks, one ink. Each is drawn on a 48-unit grid and printed through a shared ink filter: edges wobble by under a unit, small specks drop out, density varies across the face, and a 20% ghost sits 0.7 units off register.</p>
+    </header>
+    <div class="dbl" style="height:6px"></div>
+
+    <h3 class="grp">Scene stamps <span>one per element of the painting, double ring</span></h3>
+    <div class="book">
+      <figure class="slot"><svg class="ic" style="--tilt:-3deg" aria-hidden="true"><use href="#i-slope"/></svg><figcaption><b>Slope</b><span>Readiness tier</span><code>stamp.slope</code></figcaption></figure>
+      <figure class="slot"><svg class="ic" style="--tilt:2deg" aria-hidden="true"><use href="#i-clear"/></svg><figcaption><b>Weather, clear</b><span>Good focus window</span><code>stamp.weather.clear</code></figcaption></figure>
+      <figure class="slot"><svg class="ic" style="--tilt:-1.5deg" aria-hidden="true"><use href="#i-cloudy"/></svg><figcaption><b>Weather, cloudy</b><span>A dip is coming</span><code>stamp.weather.cloudy</code></figcaption></figure>
+      <figure class="slot"><svg class="ic" style="--tilt:2.5deg" aria-hidden="true"><use href="#i-rain"/></svg><figcaption><b>Weather, rain</b><span>In a dip, go walk</span><code>stamp.weather.rain</code></figcaption></figure>
+      <figure class="slot"><svg class="ic" style="--tilt:-2deg" aria-hidden="true"><use href="#i-body"/></svg><figcaption><b>Body age</b><span>The backpack</span><code>stamp.body-age</code></figcaption></figure>
+      <figure class="slot"><svg class="ic" style="--tilt:3deg" aria-hidden="true"><use href="#i-road"/></svg><figcaption><b>Today's road</b><span>Day's progress</span><code>stamp.road</code></figcaption></figure>
+    </div>
+
+    <h3 class="grp">Utility marks <span>same ink and strokes, unframed, never tilted</span></h3>
+    <div class="book">
+      <figure class="slot"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><figcaption><b>Settings</b><span>Rails and knobs</span><code>mark.settings</code></figcaption></figure>
+      <figure class="slot"><svg class="ic" aria-hidden="true"><use href="#i-focus"/></svg><figcaption><b>Focus</b><span>Open book, ribbon</span><code>mark.focus</code></figcaption></figure>
+      <figure class="slot"><svg class="ic" aria-hidden="true"><use href="#i-feel"/></svg><figcaption><b>Check-in</b><span>How do you feel?</span><code>mark.check-in</code></figcaption></figure>
+      <figure class="slot"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><figcaption><b>Info</b><span>How it works</span><code>mark.info</code></figcaption></figure>
+      <figure class="slot wide">
+        <svg class="grid" viewBox="-2 -2 52 52" aria-hidden="true" id="construct"></svg>
+        <figcaption style="border:0;padding:0;min-width:0;flex:1">
+          <b>Construction</b>
+          <ul>
+            <li>Outer ring <b>2.4</b></li>
+            <li>Inner ring <b>0.9</b></li>
+            <li>Scene clip <b>r 18</b></li>
+            <li>Detail stroke <b>1.2</b></li>
+            <li>Ghost offset <b>0.7 / 20%</b></li>
+          </ul>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="sizes" aria-label="Sizes in use">
+      <figure><svg width="18" height="18" aria-hidden="true"><use href="#i-info"/></svg><figcaption><b>18</b>inline mark</figcaption></figure>
+      <figure><svg width="28" height="28" aria-hidden="true"><use href="#i-clear"/></svg><figcaption><b>28</b>forecast list</figcaption></figure>
+      <figure><svg width="40" height="40" aria-hidden="true" style="transform:rotate(-2deg)"><use href="#i-slope"/></svg><figcaption><b>40</b>timetable row</figcaption></figure>
+      <figure><svg width="52" height="52" aria-hidden="true" style="transform:rotate(2deg)"><use href="#i-body"/></svg><figcaption><b>52</b>sheet head</figcaption></figure>
+      <figure><svg width="96" height="96" aria-hidden="true" style="transform:rotate(-3deg)"><use href="#i-road"/></svg><figcaption><b>96</b>stamp book, onboarding</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="rules-h">
+    <header class="sec-h">
+      <h2 id="rules-h">Design rules</h2>
+      <p>What stays fixed when this direction reaches Settings, Focus, Check-in and the onboarding screens.</p>
+    </header>
+    <div class="dbl" style="height:6px"></div>
+    <dl class="rules">
+      <div><dt>Type</dt><dd><b>Sofia Sans Extra Condensed</b> sets every number, tabular and lining, at 32&ndash;34 pt with its unit at about 45% beside it. <b>BIZ UDPGothic</b>, Morisawa's universal-design gothic made for Japanese public signage, sets every word. Labels are 10 pt caps with wide tracking. Nothing is centered except the grabber.</dd></div>
+      <div><dt>Color</dt><dd>Ticket-stock ground, indigo-black text, and <b>one stamp ink</b> for every icon, chart mark and the primary action. Cinnabar appears <b>once per screen</b>, as the seal. States are said in words, tiers and punch marks, never by color alone. The painting keeps its own palette; the chrome never borrows the coral.</dd></div>
+      <div><dt>Icons</dt><dd>48-unit grid. Scene elements are round stamps: 2.4 outer ring, 0.9 inner ring, scene clipped at r&nbsp;18. Utility marks are unframed. Two stroke weights (2.4 and 1.2), round caps, one solid block per mark, knock-outs instead of a second color. Scene stamps tilt up to 3&deg; when placed, as if pressed by hand; utility marks never tilt.</dd></div>
+      <div><dt>Readouts</dt><dd>A timetable: double rule on top, hairlines between rows, a right-aligned number column at least 72 pt wide so digits stack. Each row is two ruled lines: the label sits on the same baseline as its figure, the sub-line on the same baseline as its caption. The label says the scene (&ldquo;Gentle slope&rdquo;), the number says the measurement (46 ms), the caption says what was measured (HRV avg). Order matches the painting: ground, sky, walker, road.</dd></div>
+      <div><dt>Details</dt><dd>Notched ticket button with a 25-min stub. A perforated rule in every sheet between the numbers and the explanation. Confidence as three punch holes. Tiers and the day's progress drawn as route maps with stops. Crop marks on any art that is not final. A dashed empty slot where a stamp has not been earned yet.</dd></div>
+      <div><dt>Extends</dt><dd>Settings is a plain timetable of rows. A finished focus session prints a stamp into a stamp book, one page per month. A check-in fills the dashed slot on Home for the day. Widgets stay picture-only; the numbers live in the app.</dd></div>
+    </dl>
+    <p class="foot">All figures are example data.</p>
+  </section>
+</div>
+
+<!-- ===================== Templates ===================== -->
+<template id="t-home">
+  <div class="island"></div>
+  <div class="home">
+    <div class="art">
+      <svg class="art-svg" viewBox="0 0 390 376" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="390" height="376" style="fill:#E2E7EE"/>
+        <rect width="390" height="376" filter="url(#paper)" opacity=".55"/>
+        <g filter="url(#pencil)">
+          <path d="M-6 324 C70 312 128 288 186 258 C246 227 300 186 396 150" fill="none" style="stroke:#6F7FA6" stroke-width="1.3" opacity=".6"/>
+          <path d="M-4 326 C72 313 131 289 188 259.5 C247 229 302 188 396 153" fill="none" style="stroke:#6F7FA6" stroke-width=".6" opacity=".4"/>
+          <path d="M200 251 C230 236 262 216 290 200" fill="none" style="stroke:#6F7FA6" stroke-width=".7" stroke-dasharray="3 4" opacity=".45"/>
+        </g>
+        <g transform="translate(194.5 253.6)">
+          <path d="M0 0 V-9.5" style="stroke:#3F4756" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>
+          <circle cy="-12.2" r="2.1" style="fill:#E8735C"/>
+        </g>
+        <g style="stroke:#4B5568" stroke-width=".8" opacity=".7">
+          <path d="M4 104 H12 M16 92 V100"/><path d="M386 104 H378 M374 92 V100"/>
+          <path d="M4 342 H12 M16 354 V346"/><path d="M386 342 H378 M374 354 V346"/>
+        </g>
+      </svg>
+      <div class="status">
+        <span class="num" style="font-family:var(--f-text)">10:00</span>
+        <span class="sys" aria-hidden="true">
+          <svg width="18" height="12" viewBox="0 0 18 12"><g style="fill:#232B3E"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></g></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12"><g fill="none" style="stroke:#232B3E" stroke-width="1.6" stroke-linecap="round"><path d="M1.2 4.2 a10 10 0 0 1 13.6 0"/><path d="M3.6 6.9 a6.4 6.4 0 0 1 8.8 0"/></g><circle cx="8" cy="10" r="1.6" style="fill:#232B3E"/></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="21.5" height="11" rx="3.2" fill="none" style="stroke:#232B3E" opacity=".45"/><rect x="2.2" y="2.2" width="15" height="7.6" rx="1.8" style="fill:#232B3E"/><rect x="23" y="4" width="1.8" height="4" rx=".9" style="fill:#232B3E" opacity=".45"/></svg>
+        </span>
+      </div>
+      <div class="topbar">
+        <button class="iconbtn" type="button" aria-label="Settings"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
+        <p class="date">Fri, Oct 9</p>
+      </div>
+      <div class="art-label">
+        <span>Hand-painted scene</span>
+        <span><svg viewBox="0 0 12 12" aria-hidden="true"><g fill="none" style="stroke:#4B5568" stroke-width="1"><circle cx="6" cy="6" r="3.4"/><path d="M6 0 V12 M0 6 H12"/></g></svg>Placeholder</span>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="todayline">
+        <svg class="seal" aria-hidden="true"><use href="#seal"/></svg>
+        <p><span class="sr">Today's line: </span>A 25-min walk will do</p>
+      </div>
+
+      <section class="tt" aria-label="Today's readings">
+        <div class="tt-h dbl"><span>Today's readings</span><span>Example data</span></div>
+
+        <div class="row" data-open="slope">
+          <svg class="stamp" style="--tilt:-2.5deg" aria-hidden="true"><use href="#i-slope"/></svg>
+          <div class="row-txt">
+            <button class="row-open" type="button" data-open="slope">Gentle slope &middot; Steady</button>
+            <span class="sub">Usual 41&ndash;55 &middot; sleep HR 54</span>
+          </div>
+          <div class="row-num"><span class="big">46<small>ms</small></span><span class="cap">HRV avg</span></div>
+          <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </div>
+
+        <div class="row" data-open="weather">
+          <svg class="stamp" style="--tilt:2deg" aria-hidden="true"><use href="#i-clear"/></svg>
+          <div class="row-txt">
+            <button class="row-open" type="button" data-open="weather">Clear until 2:10 PM</button>
+            <span class="sub">Then cloudy &middot; rain after 8 PM</span>
+          </div>
+          <div class="row-num"><span class="big">4<small>h</small>&thinsp;10<small>m</small></span><span class="cap">Focus left</span></div>
+          <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </div>
+
+        <div class="row" data-open="body">
+          <svg class="stamp" style="--tilt:-1.5deg" aria-hidden="true"><use href="#i-body"/></svg>
+          <div class="row-txt">
+            <button class="row-open" type="button" data-open="body"><span class="when-shown">3 yrs younger than 40</span><span class="when-hidden">Body age</span></button>
+            <span class="sub when-shown">Range 35&ndash;39 &middot; updated Mon</span>
+            <span class="sub when-hidden">Hidden on Home &middot; weekly</span>
+          </div>
+          <div class="row-num">
+            <span class="when-shown"><span class="big">37<small>yrs</small></span><span class="cap">Body age</span></span>
+            <button class="reveal when-hidden" type="button" data-reveal aria-label="Show body age"><span aria-hidden="true">&ndash;&nbsp;&ndash;</span></button>
+            <span class="cap reveal-cap when-hidden" data-reveal aria-hidden="true">Tap to show</span>
+          </div>
+          <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </div>
+
+        <div class="row" data-open="road">
+          <svg class="stamp" style="--tilt:3deg" aria-hidden="true"><use href="#i-road"/></svg>
+          <div class="row-txt">
+            <button class="row-open" type="button" data-open="road">62% of today's road</button>
+            <span class="sub">Slept 7h 20m &middot; pace ~9,100</span>
+          </div>
+          <div class="row-num"><span class="big">6,240</span><span class="cap">Steps</span></div>
+          <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </div>
+        <div class="tt-end"></div>
+      </section>
+
+      <div class="actions">
+        <button class="ticket" type="button">
+          <span class="t-main"><svg aria-hidden="true"><use href="#i-focus"/></svg>Start focus</span>
+          <span class="t-stub"><b class="num">25</b><i>min</i></span>
+        </button>
+        <button class="checkin" type="button"><span class="ci-slot" aria-hidden="true"><svg><use href="#i-feel"/></svg></span><span>How do you feel?</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="layer" hidden>
+    <div class="scrim" data-close></div>
+    <div class="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
+  </div>
+  <div class="homebar"></div>
+</template>
+
+<template id="t-slope">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head">
+    <svg class="stamp" style="--tilt:-2.5deg" aria-hidden="true"><use href="#i-slope"/></svg>
+    <div><p class="kicker">Slope &middot; Readiness</p><h2>Gentle slope</h2><p class="sh-sub">Steady &middot; tier 2 of 4</p></div>
+    <button class="close" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <dl class="fields dbl">
+    <div><dt>HRV, 7-night average</dt><dd><b>46</b><i>ms</i></dd></div>
+    <div><dt>Your usual range</dt><dd><b>41&ndash;55</b><i>ms</i></dd></div>
+    <div><dt>Sleeping heart rate</dt><dd><b>54</b><i>bpm</i></dd></div>
+  </dl>
+  <p class="verdict">Inside your usual range, near the middle. No lasting shift, so the slope stays gentle.</p>
+  <div class="perf" aria-hidden="true"></div>
+  <section class="blk">
+    <div class="blk-h"><h3>HRV, last 28 nights</h3>
+      <ul class="legend"><li><span class="sw-line"></span>7-night avg</li><li><span class="sw-dot"></span>Night</li><li><span class="sw-hatch"></span>Usual</li></ul></div>
+    <svg class="chart" data-chart="hrv" role="img" aria-label="Seven-night average HRV from Sep 12 to Oct 9 stays between 45 and 49 ms, inside the usual range of 41 to 55 ms. It ends at 46 ms."></svg>
+  </section>
+  <section class="blk">
+    <div class="blk-h"><h3>Slope tiers</h3></div>
+    <svg class="route" viewBox="0 0 350 90" role="img" aria-label="Four tiers: Flat means go, Gentle means steady, Uphill means take care, Steep means recover. Today is Gentle.">
+      <line x1="24" y1="48" x2="326" y2="48" class="r-line"/>
+      <path d="M11 30 H37" class="r-flat"/>
+      <polygon points="111,30 137,30 137,23.5" class="r-wedge here"/>
+      <polygon points="213,30 239,30 239,16.2" class="r-wedge"/>
+      <polygon points="313,30 339,30 339,6.6" class="r-wedge"/>
+      <circle cx="24" cy="48" r="4.6" class="r-stop"/>
+      <circle cx="124" cy="48" r="9.6" class="r-ring"/><circle cx="124" cy="48" r="6" class="r-here"/>
+      <circle cx="226" cy="48" r="4.6" class="r-stop"/>
+      <circle cx="326" cy="48" r="4.6" class="r-stop"/>
+      <text x="24" y="73" text-anchor="middle" class="r-name">Flat</text><text x="24" y="87" text-anchor="middle" class="r-mean">Go</text>
+      <text x="124" y="73" text-anchor="middle" class="r-name here">Gentle</text><text x="124" y="87" text-anchor="middle" class="r-mean">Steady &middot; today</text>
+      <text x="226" y="73" text-anchor="middle" class="r-name">Uphill</text><text x="226" y="87" text-anchor="middle" class="r-mean">Care</text>
+      <text x="326" y="73" text-anchor="middle" class="r-name">Steep</text><text x="326" y="87" text-anchor="middle" class="r-mean">Recover</text>
+    </svg>
+  </section>
+  <section class="blk">
+    <div class="blk-h"><h3><svg aria-hidden="true"><use href="#i-info"/></svg>How it works</h3></div>
+    <p>We compare your last 7 nights of HRV with your own past 4 weeks. The slope only changes after a clear, lasting shift, so it won't flip day to day.</p>
+  </section>
+  <dl class="meta">
+    <div><dt>Confidence</dt><dd><span class="punch" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>High</dd></div>
+    <div><dt>Source</dt><dd>WHOOP (night) + Apple Watch (day)</dd></div>
+    <div><dt>Updated</dt><dd>Today, 7:12 AM</dd></div>
+  </dl>
+  <div class="links"><button class="link" type="button">Open WHOOP<svg aria-hidden="true"><use href="#i-out"/></svg></button><button class="link" type="button">Open Apple Health<svg aria-hidden="true"><use href="#i-out"/></svg></button></div>
+  <p class="sample">Example data</p>
+</template>
+
+<template id="t-weather">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head">
+    <svg class="stamp" style="--tilt:2deg" aria-hidden="true"><use href="#i-clear"/></svg>
+    <div><p class="kicker">Weather &middot; Energy forecast</p><h2>Clear until 2:10 PM</h2><p class="sh-sub">Good focus window now</p></div>
+    <button class="close" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <dl class="fields dbl">
+    <div><dt>Clear window left</dt><dd><b>4</b><i>h</i> <b>10</b><i>m</i></dd></div>
+    <div><dt>Forecast hit rate</dt><dd><b>72</b><i>%</i></dd></div>
+    <div><dt>Your focus ratings</dt><dd><b>48</b></dd></div>
+  </dl>
+  <p class="verdict">Expect a dip from 2:10 PM, at its lowest after 8:00 PM. Put deep work before lunch.</p>
+  <div class="perf" aria-hidden="true"></div>
+  <section class="blk">
+    <div class="blk-h"><h3>Next 8 hours</h3>
+      <ul class="legend"><li><span class="sw-hatch" style="background:var(--stock);border-color:var(--ink)"></span>Clear</li><li><span class="sw-dots"></span>Cloudy</li></ul></div>
+    <svg class="chart" data-chart="strip" role="img" aria-label="From 10 AM, clear until 2:10 PM, then cloudy through 6 PM."></svg>
+    <ol class="ftt">
+      <li class="now"><svg aria-hidden="true"><use href="#i-clear"/></svg><div><div class="when">10:00 AM &ndash; 2:10 PM</div><div class="what">Good focus window</div></div><span class="st">Clear &middot; now</span></li>
+      <li><svg aria-hidden="true"><use href="#i-cloudy"/></svg><div><div class="when">2:10 PM &ndash; 8:00 PM</div><div class="what">A dip is coming</div></div><span class="st">Cloudy</span></li>
+      <li><svg aria-hidden="true"><use href="#i-rain"/></svg><div><div class="when">After 8:00 PM</div><div class="what">In a dip, go for a walk</div></div><span class="st">Rain</span></li>
+    </ol>
+  </section>
+  <section class="blk">
+    <div class="blk-h"><h3>How often it's right</h3></div>
+    <div class="bars">
+      <div class="bar"><span style="white-space:nowrap">Longroad forecast</span><span class="track"><span class="fill" style="width:72%;display:block"></span></span><b>72%</b></div>
+      <div class="bar"><span style="white-space:nowrap">Always &ldquo;Cloudy&rdquo;</span><span class="track"><span class="fill base" style="width:51%;display:block"></span></span><b>51%</b></div>
+    </div>
+    <p style="margin-top:10px;font-size:12px">Checked against 48 of your focus ratings. The second bar is what you'd get by always guessing &ldquo;Cloudy&rdquo;.</p>
+  </section>
+  <section class="blk">
+    <div class="blk-h"><h3><svg aria-hidden="true"><use href="#i-info"/></svg>How it works</h3></div>
+    <p>Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. Then it's tuned to your own focus ratings.</p>
+  </section>
+  <dl class="meta">
+    <div><dt>Confidence</dt><dd><span class="punch" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Medium</dd></div>
+    <div><dt>Source</dt><dd>Apple Watch + WHOOP sleep + your ratings</dd></div>
+    <div><dt>Updated</dt><dd>10:00 AM, every 15 min</dd></div>
+  </dl>
+  <div class="links"><button class="link" type="button">Open Apple Health<svg aria-hidden="true"><use href="#i-out"/></svg></button></div>
+  <p class="sample">Example data</p>
+</template>
+
+<template id="t-body">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head">
+    <svg class="stamp" style="--tilt:-1.5deg" aria-hidden="true"><use href="#i-body"/></svg>
+    <div><p class="kicker">Body age &middot; Versus peers</p><h2><span class="when-shown">Body age 37</span><span class="when-hidden">Body age</span></h2><p class="sh-sub"><span class="when-shown">3 yrs younger than 40</span><span class="when-hidden">Updated weekly on Mondays</span></p></div>
+    <button class="close" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="when-hidden">
+    <div class="veil">
+      <p><b>Hidden on Home.</b> You chose to keep this number out of sight. It stays covered here too until you show it.</p>
+      <button class="btn-line" type="button" data-reveal>Show body age</button>
+    </div>
+  </div>
+  <div class="when-shown">
+    <dl class="fields dbl">
+      <div><dt>Body age</dt><dd><b>37</b><i>yrs</i></dd></div>
+      <div><dt>Versus your age, 40</dt><dd><b>3</b><i>yrs younger</i></dd></div>
+      <div><dt>Likely range</dt><dd><b>35&ndash;39</b></dd></div>
+    </dl>
+    <p class="verdict">Updates weekly on Mondays. Next update Mon, Oct 12.</p>
+  </div>
+  <div class="perf" aria-hidden="true"></div>
+  <section class="blk when-shown">
+    <div class="blk-h"><h3>Last 12 weeks</h3>
+      <ul class="legend"><li><span class="sw-line"></span>Body age</li><li><span class="sw-hatch"></span>Likely range</li></ul></div>
+    <svg class="chart" data-chart="body" role="img" aria-label="Weekly body age from Jul 20 to Oct 5 eases from 39 to 37. The likely range narrows to 35 to 39. Your age, 40, is shown as a dashed line."></svg>
+  </section>
+  <section class="blk">
+    <div class="blk-h"><h3>What moves it</h3></div>
+    <ul class="contrib">
+      <li><span class="c-name">Cardio fitness<small>VO2 max</small></span><span class="c-val">44</span><span class="tag help">Helps</span></li>
+      <li><span class="c-name">Sleeping heart rate<small>7-night median</small></span><span class="c-val">54<small>bpm</small></span><span class="tag help">Helps</span></li>
+      <li><span class="c-name">Sleep regularity<small>Score out of 100</small></span><span class="c-val">82</span><span class="tag">Neutral</span></li>
+      <li><span class="c-name">Walking speed<small>Only counted from age 50</small></span><span class="c-val">&ndash;</span><span class="tag off">Not counted</span></li>
+    </ul>
+  </section>
+  <section class="blk">
+    <div class="blk-h"><h3><svg aria-hidden="true"><use href="#i-info"/></svg>How it works</h3></div>
+    <p>Compared with typical people your age and sex, from slow-moving signals. It moves over months, not days.</p>
+  </section>
+  <dl class="meta">
+    <div><dt>Confidence</dt><dd><span class="punch" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Medium</dd></div>
+    <div><dt>Source</dt><dd>Apple Watch (fitness, walking) + WHOOP (sleep)</dd></div>
+    <div><dt>On Home</dt><dd><span class="when-shown"><button class="link" type="button" data-hide style="min-height:0">Hide the number on Home</button></span><span class="when-hidden">Hidden</span></dd></div>
+  </dl>
+  <div class="links"><button class="link" type="button">Open Apple Health<svg aria-hidden="true"><use href="#i-out"/></svg></button></div>
+  <p class="sample">Example data</p>
+</template>
+
+<template id="t-road">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head">
+    <svg class="stamp" style="--tilt:3deg" aria-hidden="true"><use href="#i-road"/></svg>
+    <div><p class="kicker">Today's road &middot; Position</p><h2>62% of today's road</h2><p class="sh-sub">On pace for ~9,100 steps by bedtime</p></div>
+    <button class="close" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <dl class="fields dbl">
+    <div><dt>Steps so far</dt><dd><b>6,240</b></dd></div>
+    <div><dt>Slept last night</dt><dd><b>7</b><i>h</i> <b>20</b><i>m</i></dd></div>
+    <div><dt>Steps by bedtime</dt><dd><b>~9,100</b></dd></div>
+  </dl>
+  <p class="verdict">At this pace you'll reach about 82% of a full road by 11 PM.</p>
+  <div class="perf" aria-hidden="true"></div>
+  <section class="blk">
+    <div class="blk-h"><h3>Where you are</h3></div>
+    <svg class="route" viewBox="0 0 350 74" role="img" aria-label="Sleep gives 20 percent, steps add 42 percent, you are at 62 percent now, and your pace reaches 82 percent by bedtime.">
+      <line x1="280.6" y1="34" x2="340" y2="34" class="d-rest"/>
+      <line x1="340" y1="26" x2="340" y2="42" class="d-rest"/>
+      <rect x="10" y="31" width="64.7" height="6" class="d-sleep"/>
+      <rect x="76.2" y="31" width="137.4" height="6" class="d-steps"/>
+      <rect x="216.4" y="31.7" width="63.4" height="4.6" class="d-pace"/>
+      <circle cx="215.6" cy="34" r="7" class="d-mark"/><circle cx="215.6" cy="34" r="2.6" class="r-here"/>
+      <text x="215.6" y="16" text-anchor="middle" class="g-labb">Now &middot; 62%</text>
+      <text x="340" y="16" text-anchor="end" class="g-lab">Full road</text>
+      <text x="42" y="58" text-anchor="middle" class="g-lab">Sleep 20%</text>
+      <text x="145" y="58" text-anchor="middle" class="g-lab">Steps 42%</text>
+      <text x="248" y="58" text-anchor="middle" class="g-lab">Pace to 82%</text>
+    </svg>
+  </section>
+  <section class="blk">
+    <div class="blk-h"><h3>Steps today</h3>
+      <ul class="legend"><li><span class="sw-line"></span>So far</li><li><span class="sw-dash"></span>Your pace</li></ul></div>
+    <svg class="chart" data-chart="steps" role="img" aria-label="Cumulative steps from 6 AM: 6,240 by 10 AM. The dashed pace line reaches about 9,100 by 11 PM."></svg>
+  </section>
+  <section class="blk">
+    <div class="blk-h"><h3><svg aria-hidden="true"><use href="#i-info"/></svg>How it works</h3></div>
+    <p>Last night's sleep gives you a head start of up to a fifth of the road. Steps carry you the rest of the way, measured against your usual full day of 11,700 steps. The dashed line follows how your Fridays usually go.</p>
+  </section>
+  <dl class="meta">
+    <div><dt>Confidence</dt><dd><span class="punch" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>High</dd></div>
+    <div><dt>Source</dt><dd>Apple Watch (steps) + WHOOP (sleep)</dd></div>
+    <div><dt>Updated</dt><dd>10:00 AM</dd></div>
+  </dl>
+  <div class="links"><button class="link" type="button">Open WHOOP<svg aria-hidden="true"><use href="#i-out"/></svg></button><button class="link" type="button">Open Apple Health<svg aria-hidden="true"><use href="#i-out"/></svg></button></div>
+  <p class="sample">Example data</p>
+</template>
+
+<script>
+(function(){
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  function mk(tag, attrs, parent){
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, cls, anchor){
+    var t = mk('text', {x:x, y:y, 'class':cls, 'text-anchor':anchor || 'start'}, parent);
+    t.textContent = s; return t;
+  }
+  function pathOf(pts){ return pts.map(function(p,i){ return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(''); }
+
+  /* ---------- example data ---------- */
+  var HRV_PRIOR = [47,49,46,50,48,47];
+  var HRV = [48,50,47,45,49,52,51,47,44,42,40,43,46,48,50,49,47,45,48,51,47,44,46,48,45,47,46,46]; // Sep 12 to Oct 9
+  var ALL = HRV_PRIOR.concat(HRV);
+  var HRV_AVG = HRV.map(function(_, i){ var s = 0; for (var j = i; j < i + 7; j++) s += ALL[j]; return s / 7; });
+  function nightLabel(i){ return new Date(2026, 8, 12 + i).toLocaleDateString('en-US', {month:'short', day:'numeric'}); }
+
+  var BODY_MID  = [39.4,39.2,38.9,38.7,38.4,38.2,38.0,37.8,37.6,37.3,37.1,37.0];
+  var BODY_HALF = [2.5,2.5,2.4,2.4,2.3,2.3,2.2,2.2,2.1,2.1,2.0,2.0];
+  function weekLabel(i){ return new Date(2026, 6, 20 + 7 * i).toLocaleDateString('en-US', {month:'short', day:'numeric'}); }
+
+  var STEPS_T = [6, 6.67, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+  var STEPS_V = [0, 0, 280, 1150, 2900, 4700, 5350, 5800, 6240];
+  var PACE_T = [10, 12, 14, 16, 18, 20, 22, 23];
+  var PACE_V = [6240, 6900, 7450, 7900, 8350, 8700, 8950, 9100];
+  function clock(h){
+    var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+    if (mm === 60) { hh++; mm = 0; }
+    var ap = hh >= 12 && hh < 24 ? 'PM' : 'AM', h12 = hh % 12 || 12;
+    return h12 + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ap;
+  }
+
+  /* ---------- hover layer ---------- */
+  function hover(svg, box, pts){
+    var g = mk('g', {'class':'g-hov', visibility:'hidden'}, svg);
+    var ln = mk('line', {y1:box.P.t - 2, y2:box.H - box.P.b, 'class':'g-cross'}, g);
+    var dot = mk('circle', {r:4, 'class':'g-hdot'}, g);
+    var tip = mk('g', {}, g);
+    var rect = mk('rect', {height:20, rx:3, 'class':'g-tip'}, tip);
+    var tx = mk('text', {x:7, y:14, 'class':'g-tipt'}, tip);
+    var hit = mk('rect', {x:0, y:0, width:box.W, height:box.H, 'class':'g-hit'}, svg);
+    function show(e){
+      var m = svg.getScreenCTM(); if (!m) return;
+      var p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+      var best = 0, bd = Infinity;
+      pts.forEach(function(q, i){ var d = Math.abs(q.x - p.x); if (d < bd) { bd = d; best = i; } });
+      var q = pts[best];
+      ln.setAttribute('x1', q.x); ln.setAttribute('x2', q.x);
+      dot.setAttribute('cx', q.x); dot.setAttribute('cy', q.y);
+      tx.textContent = q.label;
+      var w = tx.getComputedTextLength() + 14;
+      var x0 = Math.max(0, Math.min(box.W - w, q.x - w / 2));
+      rect.setAttribute('width', w);
+      tip.setAttribute('transform', 'translate(' + x0.toFixed(1) + ',0)');
+      g.setAttribute('visibility', 'visible');
+    }
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('pointerdown', show);
+    hit.addEventListener('pointerleave', function(){ g.setAttribute('visibility', 'hidden'); });
+  }
+
+  /* ---------- charts ---------- */
+  var charts = {
+    hrv: function(svg){
+      var W = 350, H = 148, P = {l:4, r:34, t:24, b:24};
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      var n = HRV.length;
+      var X = function(i){ return P.l + i / (n - 1) * (W - P.l - P.r); };
+      var Y = function(v){ return P.t + (1 - (v - 38) / (56.5 - 38)) * (H - P.t - P.b); };
+      mk('rect', {x:P.l, y:Y(55), width:W - P.l - P.r, height:Y(41) - Y(55), 'class':'g-band'}, svg);
+      mk('line', {x1:P.l, x2:W - P.r, y1:Y(55), y2:Y(55), 'class':'g-bandedge'}, svg);
+      mk('line', {x1:P.l, x2:W - P.r, y1:Y(41), y2:Y(41), 'class':'g-bandedge'}, svg);
+      mk('line', {x1:P.l, x2:W - P.r, y1:H - P.b, y2:H - P.b, 'class':'g-axis'}, svg);
+      HRV.forEach(function(v, i){ mk('circle', {cx:X(i), cy:Y(v), r:1.9, 'class':'g-dot'}, svg); });
+      mk('path', {d:pathOf(HRV_AVG.map(function(v, i){ return [X(i), Y(v)]; })), 'class':'g-line'}, svg);
+      mk('circle', {cx:X(n - 1), cy:Y(HRV_AVG[n - 1]), r:4.4, 'class':'g-end'}, svg);
+      txt(svg, W - P.r + 8, Y(HRV_AVG[n - 1]) + 5.5, '46', 'g-num');
+      txt(svg, W - P.r + 8, Y(55) + 4, '55', 'g-lab');
+      txt(svg, W - P.r + 8, Y(41) + 4, '41', 'g-lab');
+      txt(svg, P.l, H - 7, 'Sep 12', 'g-lab', 'start');
+      txt(svg, X(14), H - 7, 'Sep 26', 'g-lab', 'middle');
+      txt(svg, X(n - 1), H - 7, 'Oct 9', 'g-lab', 'end');
+      hover(svg, {W:W, H:H, P:P}, HRV.map(function(v, i){
+        return {x:X(i), y:Y(HRV_AVG[i]), label:nightLabel(i) + ' · night ' + v + ' · avg ' + Math.round(HRV_AVG[i]) + ' ms'};
+      }));
+    },
+    body: function(svg){
+      var W = 350, H = 156, P = {l:4, r:34, t:26, b:24};
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      var n = BODY_MID.length;
+      var X = function(i){ return P.l + i / (n - 1) * (W - P.l - P.r); };
+      var Y = function(v){ return P.t + (1 - (v - 32.5) / (44 - 32.5)) * (H - P.t - P.b); };
+      var up = BODY_MID.map(function(v, i){ return [X(i), Y(v + BODY_HALF[i])]; });
+      var lo = BODY_MID.map(function(v, i){ return [X(i), Y(v - BODY_HALF[i])]; }).reverse();
+      mk('path', {d:pathOf(up.concat(lo)) + 'Z', 'class':'g-band'}, svg);
+      mk('line', {x1:P.l, x2:W - P.r, y1:H - P.b, y2:H - P.b, 'class':'g-axis'}, svg);
+      mk('line', {x1:P.l, x2:W - P.r, y1:Y(40), y2:Y(40), 'class':'g-ref'}, svg);
+      txt(svg, W - P.r - 2, Y(40) - 6, 'Your age, 40', 'g-lab', 'end');
+      mk('path', {d:pathOf(BODY_MID.map(function(v, i){ return [X(i), Y(v)]; })), 'class':'g-line'}, svg);
+      BODY_MID.forEach(function(v, i){ if (i < n - 1) mk('circle', {cx:X(i), cy:Y(v), r:2.4, 'class':'g-wdot'}, svg); });
+      mk('circle', {cx:X(n - 1), cy:Y(37), r:4.4, 'class':'g-end'}, svg);
+      txt(svg, W - P.r + 8, Y(37) + 5.5, '37', 'g-num');
+      txt(svg, W - P.r + 8, Y(39) + 4, '39', 'g-lab');
+      txt(svg, W - P.r + 8, Y(35) + 4, '35', 'g-lab');
+      txt(svg, P.l, H - 7, 'Jul 20', 'g-lab', 'start');
+      txt(svg, X(6), H - 7, 'Aug 31', 'g-lab', 'middle');
+      txt(svg, X(n - 1), H - 7, 'Oct 5', 'g-lab', 'end');
+      hover(svg, {W:W, H:H, P:P}, BODY_MID.map(function(v, i){
+        return {x:X(i), y:Y(v), label:'Week of ' + weekLabel(i) + ' · ' + Math.round(v) + ' (' + Math.round(v - BODY_HALF[i]) + '–' + Math.round(v + BODY_HALF[i]) + ')'};
+      }));
+    },
+    steps: function(svg){
+      var W = 350, H = 156, P = {l:28, r:44, t:26, b:24};
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      var X = function(h){ return P.l + (h - 6) / (23 - 6) * (W - P.l - P.r); };
+      var Y = function(v){ return P.t + (1 - v / 10000) * (H - P.t - P.b); };
+      [5000, 10000].forEach(function(v){
+        mk('line', {x1:P.l, x2:W - P.r, y1:Y(v), y2:Y(v), 'class':'g-grid'}, svg);
+        txt(svg, P.l - 6, Y(v) + 3.5, v / 1000 + 'k', 'g-lab', 'end');
+      });
+      mk('line', {x1:P.l, x2:W - P.r, y1:Y(0), y2:Y(0), 'class':'g-axis'}, svg);
+      txt(svg, P.l - 6, Y(0) + 3.5, '0', 'g-lab', 'end');
+      var act = STEPS_T.map(function(t, i){ return [X(t), Y(STEPS_V[i])]; });
+      mk('path', {d:pathOf(act) + 'L' + X(10).toFixed(1) + ' ' + Y(0).toFixed(1) + 'L' + X(6).toFixed(1) + ' ' + Y(0).toFixed(1) + 'Z', 'class':'g-area'}, svg);
+      mk('line', {x1:X(10), x2:X(10), y1:Y(6240) + 6, y2:Y(0), 'class':'g-ref'}, svg);
+      mk('path', {d:pathOf(PACE_T.map(function(t, i){ return [X(t), Y(PACE_V[i])]; })), 'class':'g-proj'}, svg);
+      mk('path', {d:pathOf(act), 'class':'g-line'}, svg);
+      mk('circle', {cx:X(23), cy:Y(9100), r:3, 'class':'g-wdot'}, svg);
+      txt(svg, X(23) + 7, Y(9100) + 4, '~9,100', 'g-labb');
+      mk('circle', {cx:X(10), cy:Y(6240), r:4.4, 'class':'g-end'}, svg);
+      txt(svg, X(10) - 8, Y(6240) - 6, '6,240', 'g-labb', 'end');
+      txt(svg, X(6), H - 7, '6 AM', 'g-lab', 'start');
+      txt(svg, X(10), H - 7, 'Now', 'g-labb', 'middle');
+      txt(svg, X(14), H - 7, '2 PM', 'g-lab', 'middle');
+      txt(svg, X(18), H - 7, '6 PM', 'g-lab', 'middle');
+      txt(svg, X(23), H - 7, '11 PM', 'g-lab', 'end');
+      var pts = STEPS_T.map(function(t, i){ return {x:X(t), y:Y(STEPS_V[i]), label:clock(t) + ' · ' + STEPS_V[i].toLocaleString('en-US') + ' steps'}; })
+        .concat(PACE_T.slice(1).map(function(t, i){ return {x:X(t), y:Y(PACE_V[i + 1]), label:clock(t) + ' · pace ~' + PACE_V[i + 1].toLocaleString('en-US')}; }));
+      hover(svg, {W:W, H:H, P:P}, pts);
+    },
+    strip: function(svg){
+      var W = 350, H = 92, top = 30, sh = 30, x0 = 0.5, x1 = 349.5;
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      var X = function(h){ return x0 + (h - 10) / 8 * (x1 - x0); };
+      var split = X(14 + 10 / 60);
+      mk('rect', {x:x0, y:top, width:split - x0, height:sh, 'class':'s-clear'}, svg);
+      mk('rect', {x:split, y:top, width:x1 - split, height:sh, 'class':'s-cloud'}, svg);
+      mk('rect', {x:x0, y:top, width:x1 - x0, height:sh, 'class':'s-frame'}, svg);
+      mk('line', {x1:split, x2:split, y1:18, y2:top + sh, 'class':'s-split'}, svg);
+      mk('use', {href:'#i-clear', x:x0 + 6, y:top + 5, width:20, height:20, 'class':'s-ic'}, svg);
+      txt(svg, x0 + 31, top + 19.5, 'Clear', 's-lab');
+      mk('rect', {x:split + 4, y:top + 4, width:76, height:22, style:'fill:var(--stock)'}, svg);
+      mk('use', {href:'#i-cloudy', x:split + 7, y:top + 5, width:20, height:20, 'class':'s-ic'}, svg);
+      txt(svg, split + 32, top + 19.5, 'Cloudy', 's-lab');
+      mk('path', {d:'M' + (x0 + 0.5) + ' 20 L' + (x0 + 0.5) + ' ' + (top + sh), 'class':'s-split', style:'stroke:var(--stamp);stroke-width:2.5'}, svg);
+      txt(svg, x0 + 6, 25, 'NOW 10:00 AM', 's-k');
+      txt(svg, split + 6, 25, '2:10 PM', 's-k');
+      [10, 12, 14, 16, 18].forEach(function(h, i, a){
+        mk('line', {x1:X(h), x2:X(h), y1:top + sh, y2:top + sh + 5, 'class':'s-tick'}, svg);
+        var lab = (h > 12 ? h - 12 : h) + (h >= 12 ? ' PM' : ' AM');
+        txt(svg, X(h), top + sh + 18, lab, 'g-lab', i === 0 ? 'start' : (i === a.length - 1 ? 'end' : 'middle'));
+      });
+    }
+  };
+  function drawCharts(root){
+    root.querySelectorAll('svg[data-chart]').forEach(function(svg){
+      svg.textContent = '';
+      var fn = charts[svg.getAttribute('data-chart')];
+      if (fn) fn(svg);
+    });
+  }
+
+  /* ---------- construction grid on the stamp sheet ---------- */
+  (function(){
+    var c = document.getElementById('construct'); if (!c) return;
+    for (var i = 0; i <= 48; i += 4) {
+      mk('line', {x1:i, x2:i, y1:0, y2:48, 'class':'cg-line'}, c);
+      mk('line', {y1:i, y2:i, x1:0, x2:48, 'class':'cg-line'}, c);
+    }
+    [21.6, 19.2, 18].forEach(function(r){ mk('circle', {cx:24, cy:24, r:r, 'class':'cg-guide'}, c); });
+    mk('use', {href:'#i-slope', x:0, y:0, width:48, height:48, style:'color:var(--stamp)'}, c);
+  })();
+
+  /* ---------- phones ---------- */
+  var homeTpl = document.getElementById('t-home');
+  var phones = Array.prototype.slice.call(document.querySelectorAll('.device'));
+  phones.forEach(function(dev){
+    var screen = document.createElement('div');
+    screen.className = 'screen';
+    screen.appendChild(homeTpl.content.cloneNode(true));
+    dev.appendChild(screen);
+    dev._screen = screen;
+  });
+
+  function openSheet(dev, key, opener, instant){
+    var tpl = document.getElementById('t-' + key); if (!tpl) return;
+    var layer = dev._screen.querySelector('.layer');
+    var sheet = layer.querySelector('.sheet');
+    var home = dev._screen.querySelector('.home');
+    sheet.textContent = '';
+    sheet.appendChild(tpl.content.cloneNode(true));
+    var h2 = sheet.querySelector('h2');
+    sheet.setAttribute('aria-label', h2 ? h2.textContent.trim() : key);
+    drawCharts(sheet);
+    sheet.scrollTop = 0;
+    dev._opener = opener || null;
+    if (instant) dev.classList.add('instant');
+    layer.hidden = false;
+    void layer.offsetHeight;
+    sheet.scrollTop = 0;
+    dev.classList.add('open');
+    if (instant) requestAnimationFrame(function(){ requestAnimationFrame(function(){ dev.classList.remove('instant'); }); });
+    home.inert = true;
+    if (!instant) { var cl = sheet.querySelector('[data-close]'); if (cl) cl.focus({preventScroll:true}); }
+  }
+  function closeSheet(dev){
+    var layer = dev._screen.querySelector('.layer');
+    var home = dev._screen.querySelector('.home');
+    dev.classList.remove('open');
+    home.inert = false;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function(){ if (!dev.classList.contains('open')) layer.hidden = true; }, reduce ? 0 : 440);
+    if (dev._opener) { try { dev._opener.focus({preventScroll:true}); } catch (e) {} }
+  }
+  function setAge(shown){
+    document.body.classList.toggle('age-shown', shown);
+  }
+
+  phones.forEach(function(dev){
+    dev.addEventListener('click', function(e){
+      var t = e.target;
+      if (t.closest('[data-reveal]')) { e.stopPropagation(); setAge(true); return; }
+      if (t.closest('[data-hide]')) { setAge(false); return; }
+      if (t.closest('[data-close]')) { closeSheet(dev); return; }
+      var row = t.closest('.home [data-open]');
+      if (row) {
+        var btn = row.classList.contains('row') ? row.querySelector('.row-open') : row;
+        openSheet(dev, row.getAttribute('data-open'), btn);
+      }
+    });
+    dev.addEventListener('keydown', function(e){
+      if (e.key === 'Escape' && dev.classList.contains('open')) { e.preventDefault(); closeSheet(dev); }
+    });
+    var k = dev.getAttribute('data-open-at-load');
+    if (k) openSheet(dev, k, null, true);
+  });
+
+  /* ---------- fit the 414 x 868 devices into narrow columns ---------- */
+  var fits = Array.prototype.slice.call(document.querySelectorAll('.ph-fit'));
+  function fit(){
+    fits.forEach(function(f){
+      var s = Math.min(1, f.clientWidth / 414);
+      f.style.setProperty('--s', s.toFixed(4));
+      var d = f.querySelector('.device'); if (d) d.style.setProperty('--s', s.toFixed(4));
+    });
+  }
+  fit();
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(document.body);
+  else window.addEventListener('resize', fit);
+})();
+</script>
+</body>
+</html>

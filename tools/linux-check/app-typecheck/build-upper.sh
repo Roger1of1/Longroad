@@ -1,0 +1,29 @@
+#!/bin/bash
+# Step 3: AppCore and AppPresentation from real sources with full body type-checking (both changed in the Field Notebook work).
+# Usage: build-upper.sh [AppCore|AppPresentation|all]   (default all)
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+source "$HERE/env.sh"
+M=$OUT/mods
+S=$HERE/stubs
+LOG=$OUT/logs
+mkdir -p "$LOG"
+src() { find "$WT/Sources/$1" -name '*.swift' | sort; }
+emit_full() {
+    local name=$1; shift
+    echo "-- $name (full type-check)"
+    "$SW" -parse-as-library -swift-version 6 -I "$M" -emit-module -module-name "$name" \
+        -emit-module-path "$M/$name.swiftmodule" "$@" > "$LOG/$name.log" 2>&1
+    local rc=$?
+    grep -E '^/.*(error|warning):' "$LOG/$name.log" | sort -u | head -60 || true
+    return $rc
+}
+what=${1:-all}
+status=0
+if [ "$what" = all ] || [ "$what" = AppCore ]; then
+    emit_full AppCore $(src AppCore) "$S/CFTypeID.swift" || status=1
+fi
+if [ "$what" = all ] || [ "$what" = AppPresentation ]; then
+    emit_full AppPresentation $(src AppPresentation) || status=1
+fi
+exit $status

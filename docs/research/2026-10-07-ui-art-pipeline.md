@@ -483,7 +483,7 @@
 - [未核实] https://www.copyright.gov/ai/ (美国版权局对 AI 生成内容的立场)
 - [未核实] https://www.newyorker.com/culture/the-weekend-essay/why-ai-isnt-going-to-make-art (Ted Chiang)
 - [仓库] docs/specs/ui-design-decisions.md (D-UI-1 至 D-UI-3)
-- [仓库] https://claude.ai/code/artifact/d4c23a09-4d0d-49c3-a55c-43db53e30234 (《Longroad 美术合作说明》第 1 版)
+- [仓库] https://claude.ai/code/artifact/d4c23a09-4d0d-49c3-a55c-43db53e30234 (《Longroad 美术合作说明》第 1 版); repository copy: `docs/artifacts/art-collaboration.md`
 - [仓库] /home/user/Longroad/Sources/SceneRendering/SceneRendererRegistry.swift (渲染器替换点)
 - [仓库] /home/user/Longroad/Widget/Views/LayeredSceneView.swift (人物层整层标为 widgetAccentable)
 - [仓库] /home/user/Longroad/Package.swift (WidgetCore 依赖 SceneRendering)

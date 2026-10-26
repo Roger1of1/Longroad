@@ -11,6 +11,7 @@
 
 ## Read first when resuming
 
+0. **[Working with Roger](docs/working-with-roger.md):** how Roger likes to be answered and how work should be handed over, product taste in Roger's words, the Mac-round routine, and the 26 October 2026 move to a new Claude account. Read it at the start of every session; add to it when Roger states a new preference.
 1. **New research handoff:** [State and Energy Algorithms](docs/plans/2026-10-14-state-energy-research-handoff.md). Roger requested scientific and industry research, comfortable presentation, and composable scenes. For release planning, start with its [prelaunch priorities and acceptance criteria](docs/plans/2026-10-14-state-energy-research-handoff.md#prelaunch-priorities-and-acceptance-criteria) (LP1-LP6). Read this before changing related algorithms or scene semantics. The branch contains research and a standalone prototype; production behavior is unchanged.
 2. **[docs/progress.md](docs/progress.md):** current state, task results, active owner decisions, blockers, and next steps. Do not redo work marked in progress.
 3. **[docs/architecture.md](docs/architecture.md):** layers, data flow, determinism, versioning, platform boundaries, and extension guidance.
@@ -33,6 +34,7 @@
 
 - Fast suite: `swift test --no-parallel`. Before an authorized merge: `DV_SLOW_TESTS=1 swift test --no-parallel`. See README and CONTRIBUTING for the complete policy.
 - Linux: `tools/linux-check/setup-swift.sh` installs Swift 6.2 from official image layers; `tools/linux-check/run.sh [--filter ...]` checks supported pure logic, the supported HealthKitSource subset, pure Ingestion files, and replay-lab tests. See architecture section 7 for boundaries.
+- Before a Mac round that follows App, Widget, UI-test or Mac-only package changes, run `tools/linux-check/app-typecheck/run-all.sh`: it type-checks that code on Linux against stub SDKs (see its README for the limits).
 - Storage, AppCore, AppPresentation, SceneRendering, WidgetCore, WhoopClient, InspectCore, App, Widget, and UI tests require macOS. Roughly 16 bitwise fingerprint tests are known Linux failures due to math-library rounding; investigate other failures.
 - For macOS-only code that cannot be compiled in the current environment, review declarations carefully and record the limitation. Break complex literals and closures into explicitly typed steps to avoid compiler type-check timeouts.
 - Official replay numbers come from macOS. Linux results are previews in `docs/replay-previews-linux.md`.

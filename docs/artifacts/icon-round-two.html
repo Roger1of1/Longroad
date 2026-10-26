@@ -1,0 +1,114 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Longroad Icon Round Two</title>
+<style>
+/* A plain sheet: six flat icon options in a two-column grid; each card shows the 1024 master, dark, tinted and small sizes. */
+:root{--bg:#ecedea;--card:#f7f7f5;--fg:#22272f;--muted:#5b636e;--line:#d6d9dc;
+  --f:"Alegreya Sans","Gill Sans",sans-serif;--sc:"Alegreya Sans SC","Alegreya Sans",sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#181b20;--card:#20242a;--fg:#e8e9e6;--muted:#a3aab3;--line:#323840;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#181b20;--card:#20242a;--fg:#e8e9e6;--muted:#a3aab3;--line:#323840;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:15px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:16px;padding-block:28px 56px;display:grid;gap:26px}
+h1{font-family:var(--sc);font-size:28px;margin:0;letter-spacing:.02em;text-wrap:balance}
+.lead{margin:6px 0 0;color:var(--muted);max-width:68ch}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 24px;margin:0;padding:0;list-style:none;font-size:14px}
+.rules li{border-top:1px solid var(--line);padding-top:8px}
+.rules b{font-family:var(--sc);font-size:13px;letter-spacing:.06em;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px;min-width:0}
+.card h2{font-family:var(--sc);font-size:18px;margin:0;letter-spacing:.03em}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.v{display:grid;gap:4px;justify-items:center;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.v svg{display:block}
+.big svg{width:200px;height:200px;max-width:100%}
+.mid svg{width:96px;height:96px}
+.s60 svg{width:60px;height:60px}
+.s40 svg{width:40px;height:40px}
+.s29 svg{width:29px;height:29px}
+.home{display:flex;gap:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#c9d3df,#e7d7c9)}
+.home.dk{background:linear-gradient(135deg,#1c2230,#2c2234)}
+.home svg{width:52px;height:52px}
+.ph{width:52px;height:52px;border-radius:12px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500&family=Alegreya+Sans+SC:wght@500;700&display=swap">
+<div class="wrap">
+  <header>
+    <h1>Longroad app icon · round two</h1>
+    <p class="lead">Flat and plain this time. Two or three solid colors per icon, no gradients, no painted glass, no glow. iOS 26 adds the glass itself, so the art we hand to Icon Composer should be flat layers.</p>
+  </header>
+  <ul class="rules">
+    <li><b>Flat layers</b>Solid overlapping shapes, one color each. The system supplies depth and highlights.</li>
+    <li><b>One idea</b>Each icon says one thing: the slope, the road, or the page. Nothing decorative.</li>
+    <li><b>Our specifics</b>The diagonal that leaves the frame, and one coral dot for the walker. No hiker silhouette, no sun, no heart.</li>
+    <li><b>Test small</b>Each card shows 60, 40 and 29 px, plus dark and tinted.</li>
+  </ul>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+const P={
+  light:{bg:'#F4F5F1',sky:'#F2D6BE',far:'#C9CFE6',mid:'#6F7FA6',near:'#34498A',ink:'#262C38',dot:'#E8735C',rule:'#E2B396'},
+  dark:{bg:'#1D2330',sky:'#2A3142',far:'#3B4561',mid:'#56648C',near:'#9FB0E2',ink:'#E9ECEF',dot:'#EF7F66',rule:'#9C6B4E'},
+  mono:{bg:'#2B2B2B',sky:'#3A3A3A',far:'#4F4F4F',mid:'#7A7A7A',near:'#BDBDBD',ink:'#E6E6E6',dot:'#FFFFFF',rule:'#5A5A5A'}
+};
+const MASK='M512 0C860 0 1024 164 1024 512S860 1024 512 1024 0 860 0 512 164 0 512 0Z';
+// a continuous-corner tile, close enough for preview
+const TILE='M229 0H795C935 0 1024 89 1024 229V795C1024 935 935 1024 795 1024H229C89 1024 0 935 0 795V229C0 89 89 0 229 0Z';
+const ICONS=[
+ {k:'slope',name:'1 · Slope',note:'One slate hill rising out of the frame, one coral dot on its edge. The barest form of the painting.',
+  draw:c=>`<rect width="1024" height="1024" fill="${c.bg}"/>
+   <path d="M-10 900 L1034 330 L1034 1034 L-10 1034Z" fill="${c.near}"/>
+   <circle cx="520" cy="590" r="58" fill="${c.dot}"/>`},
+ {k:'ridges',name:'2 · Two ridges',note:'A far ridge and the near slope as two flat layers, apricot sky. Depth from overlap, not shading.',
+  draw:c=>`<rect width="1024" height="1024" fill="${c.sky}"/>
+   <path d="M-10 640 C220 560 420 600 620 520 C800 450 920 470 1034 430 L1034 1034 L-10 1034Z" fill="${c.far}"/>
+   <path d="M-10 960 L1034 420 L1034 1034 L-10 1034Z" fill="${c.near}"/>
+   <circle cx="610" cy="640" r="56" fill="${c.dot}"/>`},
+ {k:'switchback',name:'3 · Switchback',note:'The road as one solid ribbon of even width, winding up and out of the top edge. Coral dot partway.',
+  draw:c=>`<rect width="1024" height="1024" fill="${c.sky}"/>
+   <path d="M60 1090 C260 960 820 930 760 760 C700 590 250 640 300 470 C350 300 760 330 830 -60" fill="none" stroke="${c.near}" stroke-width="104" stroke-linecap="butt"/>
+   <circle cx="520" cy="640" r="60" fill="${c.dot}"/>`},
+ {k:'vanish',name:'4 · Long road',note:'A straight road in perspective, running to a high horizon at upper right. The name, drawn literally.',
+  draw:c=>`<rect width="1024" height="1024" fill="${c.sky}"/>
+   <rect y="0" width="1024" height="300" fill="${c.far}"/>
+   <path d="M-10 1034 L380 1034 L780 300 L740 300Z" fill="${c.near}"/>
+   <circle cx="560" cy="700" r="50" fill="${c.dot}"/>`},
+ {k:'margin',name:'5 · Notebook margin',note:'The app’s own page: paper, the apricot margin rule, one inked slope line, one coral dot. Ties the icon to the UI.',
+  draw:c=>`<rect width="1024" height="1024" fill="${c.bg}"/>
+   <rect x="188" y="0" width="14" height="1024" fill="${c.rule}"/><rect x="216" y="0" width="14" height="1024" fill="${c.rule}"/>
+   <path d="M150 820 C330 790 470 700 640 560 C760 460 880 400 1034 330" fill="none" stroke="${c.near}" stroke-width="64" stroke-linecap="round"/>
+   <circle cx="610" cy="584" r="56" fill="${c.dot}"/>`},
+ {k:'night',name:'6 · Night slope',note:'Option 1 set dark by default: ink field, chalk-blue hill, coral dot. Strongest contrast on any wallpaper.',
+  draw:(c,mode)=>{const d=mode==='light'?P.dark:c;return `<rect width="1024" height="1024" fill="${d.bg}"/>
+   <path d="M-10 900 L1034 330 L1034 1034 L-10 1034Z" fill="${mode==='mono'?d.near:'#3E4A6B'}"/>
+   <path d="M-10 900 L1034 330" stroke="${d.near}" stroke-width="22" fill="none"/>
+   <circle cx="520" cy="590" r="58" fill="${d.dot}"/>`}},
+];
+function svg(icon,mode){
+  const c=P[mode];
+  return `<svg viewBox="0 0 1024 1024" role="img" aria-label="${icon.name}, ${mode}"><defs><clipPath id="m-${icon.k}-${mode}-${Math.random().toString(36).slice(2,7)}"><path d="${TILE}"/></clipPath></defs>`
+    .replace(/<\/defs>/,'</defs>') + `<g clip-path="url(#__ID__)">${icon.draw(c,mode)}</g></svg>`;
+}
+function render(icon,mode){
+  const id='m'+Math.random().toString(36).slice(2,9);
+  return `<svg viewBox="0 0 1024 1024" role="img" aria-label="${icon.name} ${mode}"><defs><clipPath id="${id}"><path d="${TILE}"/></clipPath></defs><g clip-path="url(#${id})">${icon.draw(P[mode],mode)}</g></svg>`;
+}
+const ph=(c)=>`<div class="ph" style="background:${c}"></div>`;
+const grid=document.getElementById('grid');
+for(const ic of ICONS){
+  const el=document.createElement('section');el.className='card';
+  el.innerHTML=`<h2>${ic.name}</h2><p>${ic.note}</p>
+   <div class="row">
+     <div class="v big">${render(ic,'light')}Default</div>
+     <div class="v mid">${render(ic,'dark')}Dark</div>
+     <div class="v mid">${render(ic,'mono')}Tinted</div>
+   </div>
+   <div class="row">
+     <div class="v s60">${render(ic,'light')}60</div><div class="v s40">${render(ic,'light')}40</div><div class="v s29">${render(ic,'light')}29</div>
+     <div class="home">${ph('#7aa37a')}${ph('#f2f2f2')}${render(ic,'light')}${ph('#d9875b')}</div>
+     <div class="home dk">${ph('#2b3340')}${ph('#3a2f45')}${render(ic,'dark')}${ph('#2f3b35')}</div>
+   </div>`;
+  grid.appendChild(el);
+}
+</script>
+
+</body></html>
