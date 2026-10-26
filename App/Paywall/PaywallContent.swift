@@ -7,9 +7,9 @@ import SwiftUI
 /// 一张详情页式的弹层（`DetailSheetFrame`）：页边栏 `tag`、标签「Longroad Unlock」+ 小注（试用没开始 / 试用到哪天 / 哪天结束的）、关闭键；
 /// 标题「Unlock Longroad」与一句导语，然后按阶段——
 ///
-/// - 有试用项（从没试用过）：试用条款（`TrialTerms`，四项披露）→ 紧跟在条款**下面的正文里**的「Start free trial」与「Unlock for $8.99」
+/// - 有试用项（从没试用过）：试用条款（`TrialTerms`，四项披露）→ 紧跟在条款**下面的正文里**的「Start free trial」与「Unlock for $12.99」
 ///   （D-UI-10 第 12 条：不放固定底栏，大字号下底栏会盖住条款；UI 测试钉住条款在按钮之上、同屏可见）。
-/// - 试用用过：大号的价格（Reddit Mono 细，「once」）与「One-time purchase. Not a subscription.」→「Unlock for $8.99」。
+/// - 试用用过：大号的价格（Reddit Mono 细，「once」）与「One-time purchase. Not a subscription.」→「Unlock for $12.99」。
 /// - 读价格中、读不到价格（Retry）、等家长批准、购买中：各一句状态行（样稿「No toasts」：结果写在纸上，不弹提示框）。拿不到价格就没有购买按钮。
 /// - 「Restore purchases」钢笔链接在按钮下面，结果（没找到、连不上）也是状态行；最后是「What's included」与试用之后的结论。
 ///   从锁定卡的「What's included」打开（`.lockedIncluded`）且有试用项时，报价读到后滚到这张表（样稿 `data-scroll="inc"`）。

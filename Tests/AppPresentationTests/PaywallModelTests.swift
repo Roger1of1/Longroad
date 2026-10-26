@@ -12,7 +12,7 @@ struct PaywallModelTests {
     static let at = Date(timeIntervalSince1970: 1_800_000_000)
     static let trialEnd = at.addingTimeInterval(AppCoreConstants.Entitlement.trialLength)
 
-    static func unlock(price: String = "$8.99") -> EntitlementProductInfo {
+    static func unlock(price: String = "$12.99") -> EntitlementProductInfo {
         EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: price)
     }
 
@@ -86,9 +86,9 @@ struct PaywallModelTests {
         #expect(empty.phase == .unavailable)
     }
 
-    @Test("付费墙：价格原样来自 displayPrice（假店给「$8.99」「¥68.00」）；价格是空的 → unavailable（拿不到价格就不让买）")
+    @Test("付费墙：价格原样来自 displayPrice（假店给「$12.99」「¥68.00」）；价格是空的 → unavailable（拿不到价格就不让买）")
     func priceComesOnlyFromTheStore() async {
-        for price in ["$8.99", "¥68.00"] {
+        for price in ["$12.99", "¥68.00"] {
             let (model, _) = await Self.loadedModel(entitlement: .trialExpired(endedAt: Self.at), products: [Self.unlock(price: price)])
             #expect(model.offer?.unlock.displayPrice == price)
             #expect(model.phase == .ready(PaywallOffer(trial: nil, unlock: Self.unlock(price: price))))

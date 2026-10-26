@@ -15,7 +15,7 @@ import VitalsCore
 struct OnboardingModelTests {
 
     static let at = Date(timeIntervalSince1970: 1_800_000_000)
-    static let unlock = EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$8.99")
+    static let unlock = EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$12.99")
     static let trial = EntitlementProductInfo(product: .trial, displayName: "14-day Trial", displayPrice: "$0.00")
 
     /// 一组假端口与用它们建的模型。

@@ -74,7 +74,7 @@ packages:
   LongroadKit:
     path: .
 
-# 阶段 5 B 线：本地 StoreKit 配置（两件非消耗型商品：$8.99 解锁、$0 的 14 天试用）只进工程导航、不进任何 target 的资源，
+# 阶段 5 B 线：本地 StoreKit 配置（两件非消耗型商品：$12.99 解锁、$0 的 14 天试用）只进工程导航、不进任何 target 的资源，
 # 由 Longroad scheme 的运行动作挂上（`storeKitConfiguration`）。商品号与 AppCore `EntitlementProduct` 逐字相同。
 fileGroups:
   - App/StoreKit

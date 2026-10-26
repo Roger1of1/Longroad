@@ -32,8 +32,8 @@
 
 | Product ID | 类型 | 价格 | 显示名（en-US） | 说明（en-US，审核也看） |
 |---|---|---|---|---|
-| `com.longroad.app.unlock` | Non-Consumable | $8.99 | Unlock Longroad | One-time purchase that keeps every feature running: nightly data sync, the daily analysis, hillside and widget updates, alerts, and focus sessions. Not a subscription. |
-| `com.longroad.app.trial14` | Non-Consumable | Free | 14-day Trial | Try every feature free for 14 days. No payment information needed and no automatic charge. After the trial, unlock once for $8.99 to keep going. |
+| `com.longroad.app.unlock` | Non-Consumable | $12.99 | Unlock Longroad | One-time purchase that keeps every feature running: nightly data sync, the daily analysis, hillside and widget updates, alerts, and focus sessions. Not a subscription. |
+| `com.longroad.app.trial14` | Non-Consumable | Free | 14-day Trial | Try every feature free for 14 days. No payment information needed and no automatic charge. After the trial, unlock once for $12.99 to keep going. |
 
 The trial's display name follows guideline 3.1.1's naming convention, "XX-day Trial." (proposed instead of "14-Day Free Trial" on 22 October 2026; how strictly reviewers apply it is not public, and the rename costs nothing). Roger confirmed it on 23 October 2026 (plan §7, item 9). The product ID does not change. `App/StoreKit/Longroad.storekit`, `App/Debug/UITest/ScriptedPurchaseStore.swift`, the test fixtures in `Tests/AppCoreTests` and `Tests/AppPresentationTests`, and the comment in `Sources/AppCore/Entitlement/EntitlementProduct.swift` now say "14-day Trial". **owner**: use the same display name in App Store Connect.
 
@@ -71,7 +71,7 @@ The trial's display name follows guideline 3.1.1's naming convention, "XX-day Tr
 >
 > PRICING
 > • Free to download with a 14-day free trial. No payment information needed to start, and no automatic charge.
-> • After the trial, unlock once for $8.99. Not a subscription.
+> • After the trial, unlock once for $12.99. Not a subscription.
 >
 > Longroad is a general wellness app. It is not a medical device and does not diagnose, treat or prevent any condition. Talk to a doctor about any health concern.
 
@@ -105,7 +105,7 @@ The rest of this section is the text for a later WHOOP release.
 >
 > PRICING
 > • Free to download with a 14-day free trial. No payment information needed to start, and no automatic charge.
-> • After the trial, unlock once for $8.99. Not a subscription.
+> • After the trial, unlock once for $12.99. Not a subscription.
 >
 > Longroad is a general wellness app. It is not a medical device and does not diagnose, treat or prevent any condition. Talk to a doctor about any health concern.
 
@@ -121,7 +121,7 @@ The rest of this section is the text for a later WHOOP release.
 
 - 必交：6.9 英寸（1320 × 2868，iPhone 17 Pro Max 模拟器），最多 10 张；6.5 英寸可由系统按 6.9 缩放。
 - Source: the phase 6 T13 screenshot tour (`ScreenshotTourTests`) renders every screen × English/Chinese × light/dark in the simulator. Pick the first onboarding page, Home (gentle slope with sun / steep slope with rain), one detail page, the focus Live Activity, the widget and the methods page (tour stations since Field Notebook: `home`, `home-steepRain`, `detail-*`).
-- **No paywall and no prices in store screenshots.** Conservative reading of guideline 2.3.7; recommended, no call needed. The guideline says: "Metadata such as app names, subtitles, screenshots, and previews should not include prices, terms, or descriptions that are not specific to the metadata type." The paywall ($8.99) is used only as the in-app purchase review screenshot (section 2).
+- **No paywall and no prices in store screenshots.** Conservative reading of guideline 2.3.7; recommended, no call needed. The guideline says: "Metadata such as app names, subtitles, screenshots, and previews should not include prices, terms, or descriptions that are not specific to the metadata type." The paywall ($12.99) is used only as the in-app purchase review screenshot (section 2).
 - **Apple-Watch-only first release:** no WHOOP screen or wording in the public screenshots (plan §4). Take them in the public behaviour: the tour's `public-*` stations (`public-home`, `public-onboarding-night`, `public-settings`, `public-methods` and others) run with `-DVPublicBuild YES`; the other stations show the internal build. On a device, use a Release (public) build.
 - Screenshots are locked once the version is Ready for Review or Waiting for Review, so finish them before submitting. From April 2027 every submission also needs iPhone Duo screenshots.
 - **owner**：最终美术到位前用占位画面截图会被认为「未完成」——上架截图要等画师的画接进来（D-UI-2、D-UI-3）。
@@ -134,7 +134,7 @@ The rest of this section is the text for a later WHOOP release.
 >
 > Night data comes from Apple Watch, read from Apple Health on the iPhone. Apple Health access is required for the analysis; on a device without Apple Watch sleep history the app shows its example scenes during onboarding and then a first-run message on Home ("Your first hillside arrives after tomorrow morning's data"). Settings, the Methods page and the paywall can be reviewed without that history.
 >
-> In-app purchases: a free 14-day trial (non-consumable, $0, "14-day Trial") and a one-time unlock ($8.99, non-consumable). Before the trial starts, the paywall shows the trial length, what stops when it ends, the one-time price from the App Store, and that no payment information is needed and nothing is charged automatically. Restore purchases is on the paywall, on the locked screen and in Settings.
+> In-app purchases: a free 14-day trial (non-consumable, $0, "14-day Trial") and a one-time unlock ($12.99, non-consumable). Before the trial starts, the paywall shows the trial length, what stops when it ends, the one-time price from the App Store, and that no payment information is needed and nothing is charged automatically. Restore purchases is on the paywall, on the locked screen and in Settings.
 >
 > Devices and OS versions tested: <iPhone model, iOS version; Apple Watch model, watchOS version>.
 >
@@ -150,7 +150,7 @@ The notes below are for a later WHOOP release (its demo-video line is not planne
 >
 > Night data can come from WHOOP or from Apple Watch alone. WHOOP is optional: on the onboarding page "Where your night data comes from", tap "Use Apple Watch at night instead" to continue without a WHOOP account. Apple Health access is required for the analysis; on a device without Apple Watch history the app shows its example scenes and then a first-run message ("Your first hillside arrives after tomorrow morning's data").
 >
-> In-app purchases: a free 14-day trial (non-consumable, $0) and a one-time unlock ($8.99, non-consumable). Before the trial starts, the paywall shows the trial length, what stops when it ends, the one-time price from the App Store, and that no payment information is needed and nothing is charged automatically. Restore purchases is on the paywall, on the locked screen and in Settings.
+> In-app purchases: a free 14-day trial (non-consumable, $0) and a one-time unlock ($12.99, non-consumable). Before the trial starts, the paywall shows the trial length, what stops when it ends, the one-time price from the App Store, and that no payment information is needed and nothing is charged automatically. Restore purchases is on the paywall, on the locked screen and in Settings.
 >
 > A short demo video showing a full day with real data: <link>
 >

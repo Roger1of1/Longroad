@@ -225,7 +225,7 @@ struct DoneMark: View {
     }
 }
 
-/// 一行钢笔链接（样稿 `.acts`：设置里一节末尾的「Unlock for $8.99 · Restore purchases」）：从正文列起，放不下就折到下一行（大字号时竖排）。
+/// 一行钢笔链接（样稿 `.acts`：设置里一节末尾的「Unlock for $12.99 · Restore purchases」）：从正文列起，放不下就折到下一行（大字号时竖排）。
 /// 下面一条印刷横线，和横线行对齐。
 struct RuledActions<Actions: View>: View {
     let actions: Actions
@@ -265,7 +265,7 @@ private struct IndexRowsPreview: View {
                 TickBoxRow(title: Text(verbatim: "Rate focus sessions"),
                            subtitle: Text(verbatim: "Ratings teach the forecast what works for you."), isOn: $isOn)
                 RuledActions {
-                    Button {} label: { Text(verbatim: "Unlock for $8.99") }
+                    Button {} label: { Text(verbatim: "Unlock for $12.99") }
                         .buttonStyle(.notebookLink(.regular))
                     Button {} label: { Text(verbatim: "Restore purchases") }
                         .buttonStyle(.notebookLink(.regular))
