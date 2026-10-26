@@ -578,8 +578,8 @@ extension View {
     public func fixedSize() -> some View { _Modified<Self>() }
     public func fixedSize(horizontal: Bool, vertical: Bool) -> some View { _Modified<Self>() }
     public func layoutPriority(_ value: Double) -> some View { _Modified<Self>() }
-    public func alignmentGuide(_ g: VerticalAlignment, computeValue: @escaping (ViewDimensions) -> CGFloat) -> some View { _Modified<Self>() }
-    public func alignmentGuide(_ g: HorizontalAlignment, computeValue: @escaping (ViewDimensions) -> CGFloat) -> some View { _Modified<Self>() }
+    public func alignmentGuide(_ g: VerticalAlignment, computeValue: @escaping @Sendable (ViewDimensions) -> CGFloat) -> some View { _Modified<Self>() }
+    public func alignmentGuide(_ g: HorizontalAlignment, computeValue: @escaping @Sendable (ViewDimensions) -> CGFloat) -> some View { _Modified<Self>() }
     public func offset(x: CGFloat = 0, y: CGFloat = 0) -> some View { _Modified<Self>() }
     public func rotationEffect(_ angle: Angle, anchor: UnitPoint = .center) -> some View { _Modified<Self>() }
     public func scaledToFit() -> some View { _Modified<Self>() }

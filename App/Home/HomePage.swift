@@ -38,6 +38,22 @@ struct HomePage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                .onChange(of: notesExpanded) { _, isOpen in
+                    guard isOpen else { return }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) {
+                        proxy.scrollTo(Self.verdictAnchor, anchor: .top)
+                    }
+                }
+        }
+    }
+
+    /// Opening Notes scrolls the verdict to the top (mock D), so the summary, the toggle and the entries it unfolded are on
+    /// screen above the footer rather than under it.
+    private static let verdictAnchor: String = "home.verdict"
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HomeHeader(onSettings: actions.openSettings)
@@ -56,6 +72,7 @@ struct HomePage: View {
                 // The verdict: the first read under the picture, 24 pt below it (D-UI-14 mock A2).
                 HomeTodayLine(model: model, onSetup: actions.openSetup, onTrialEndingSoon: actions.openTrialPaywall)
                     .padding(.top, 24)
+                    .id(Self.verdictAnchor)
                 entriesTimeline
             }
             .padding(.bottom, 24)

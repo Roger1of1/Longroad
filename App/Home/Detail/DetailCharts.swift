@@ -453,10 +453,12 @@ struct StepsChart: View {
     private func timeLabels(start: Date, now: Date, end: Date, xScale: ChartScale.Linear) -> [ChartLabel] {
         var labels: [ChartLabel] = [ChartLabel(text: ReadoutText.time(start), at: ChartPoint(x: 0, y: 1), anchor: .topLeading, dy: 8)]
         let nowX: Double = xScale.position(of: now.timeIntervalSinceReferenceDate)
-        if nowX > 0.2 && nowX < 0.8 {
+        // A time label is about a quarter of the plot wide: "now" is labelled only where it clears the start and end labels
+        // (at 0.2 it ran into the start label, Mac close-out of 26 October 2026, `detail-road_en_light_default.png`).
+        if nowX > 0.4 && nowX < 0.6 {
             labels.append(ChartLabel(text: ReadoutText.time(now), at: ChartPoint(x: nowX, y: 1), anchor: .top, dy: 8))
         }
-        if projection != nil || nowX >= 0.8 {
+        if projection != nil || nowX >= 0.6 {
             labels.append(ChartLabel(text: ReadoutText.time(end), at: ChartPoint(x: 1, y: 1), anchor: .topTrailing, dy: 8))
         }
         return labels
