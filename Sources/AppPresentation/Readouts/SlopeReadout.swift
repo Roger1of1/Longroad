@@ -50,9 +50,18 @@ public struct SlopeReadout: Sendable, Equatable {
     public let isSDNN: Bool
     /// 置信刻痕（1–3）；nil 不画。
     public let confidenceMarks: Int?
+    /// The engine's tier before the display rules (`ReadinessSummary.sustainedTier`, R-P7-6): the same as `tier` unless
+    /// `displayAdjustment` is set.
+    public let sustainedTier: StatusTier
+    /// The display rule that moved `tier` away from `sustainedTier` (low confidence, or "something may be off"); nil when none did.
+    public let displayAdjustment: DisplayAdjustment?
+    /// The slope changed with this report: the latest earlier report with a slope showed a different one
+    /// (`ReadinessSummary.tierChange`, held for one evaluable day). False when there is no such report or no explanation yet.
+    public let changedToday: Bool
 
     public init(
-        tier: StatusTier, milliseconds: Double?, usualRange: ClosedRange<Double>?, bandWord: BandWord?, isSDNN: Bool, confidenceMarks: Int?
+        tier: StatusTier, milliseconds: Double?, usualRange: ClosedRange<Double>?, bandWord: BandWord?, isSDNN: Bool, confidenceMarks: Int?,
+        sustainedTier: StatusTier? = nil, displayAdjustment: DisplayAdjustment? = nil, changedToday: Bool = false
     ) {
         self.tier = tier
         slope = SlopeTier(tier: tier)
@@ -61,6 +70,9 @@ public struct SlopeReadout: Sendable, Equatable {
         self.bandWord = bandWord
         self.isSDNN = isSDNN
         self.confidenceMarks = confidenceMarks
+        self.sustainedTier = sustainedTier ?? tier
+        self.displayAdjustment = displayAdjustment
+        self.changedToday = changedToday
     }
 
     /// 首页与详情页的坡度。`report` = 今天的报告（`TodayReport.pick`）；`sceneIsDashed` = 此刻画面的坡面是虚线（快照的 `dashedGround`，
@@ -81,7 +93,10 @@ public struct SlopeReadout: Sendable, Equatable {
             usualRange: range,
             bandWord: bandWord(position: readiness.bandPosition, value: value, range: range),
             isSDNN: hrvMeasure == .sdnn,
-            confidenceMarks: ConfidenceTally.marks(report.confidence)
+            confidenceMarks: ConfidenceTally.marks(report.confidence),
+            sustainedTier: readiness.sustainedTier,
+            displayAdjustment: readiness.displayAdjustment,
+            changedToday: readiness.tierChange?.evaluableDaysHeld == 1
         ))
     }
 
@@ -121,6 +136,76 @@ public struct SlopeReadout: Sendable, Equatable {
         if value < range.lowerBound { return .below }
         if value > range.upperBound { return .above }
         return .within
+    }
+
+    // MARK: - The conclusion in plain words (detail page)
+
+    /// Why the slope is what it is today, in the terms the detail page's one-line conclusion uses (D-UI-14, mock E/F: "46 sits
+    /// inside 41–55: no clear shift, so the slope is gentle"). Every case is true of the engine's rules, not only of the usual day:
+    ///
+    /// - The usual range is the SWC band: the mean of ln rMSSD over the 28 nights before last night ± max(0.5 × SD, 0.06)
+    ///   (`SWCBand.computeBand`); the value is the mean over the last 7 nights (`SWCBand.rolling7Mean`). `bandWord` places the
+    ///   value against the band's edges.
+    /// - The slope follows a sustained position with hysteresis (`SustainedBandState`, m = 0.1, n = 1): from inside, the average
+    ///   has to pass an edge by 0.1 half-widths before the slope moves; from outside, it has to come 0.1 half-widths inside an
+    ///   edge before the slope comes back. So an average just outside the range can leave the slope gentle, and one just back
+    ///   inside can leave it flat or uphill (`nearEdge`).
+    /// - Inside → gentle, below → uphill, above → flat (`StatusItem.tier`); a high sleeping heart rate over recent nights (the
+    ///   yellow or the confirmed red of the overnight layer) → steep, whatever the average (`sleepingHeartRate`).
+    /// - Display rules (`ReadinessPolicy.displayTier`): low confidence pulls flat or uphill to gentle (`lowConfidence`);
+    ///   "something may be off" caps flat at gentle (`possiblyOff`); a confirmed red in the past 7 days sets steep (`offThisWeek`).
+    public enum Conclusion: Sendable, Equatable {
+        /// The average is inside the range and the slope is gentle.
+        case inside(changedToday: Bool)
+        /// The average is outside the range on the side that set the slope: above and flat, or below and uphill.
+        case outside(BandWord, changedToday: Bool)
+        /// The average sits within the hysteresis margin around an edge, so the slope has not moved: just outside the range with
+        /// the slope gentle, or just inside it with the slope flat or uphill.
+        case nearEdge(slope: SlopeTier)
+        /// Steep, set by the overnight layer: the sleeping heart rate has run well above its usual lately.
+        case sleepingHeartRate
+        /// Low confidence holds the slope at gentle.
+        case lowConfidence
+        /// "Something may be off" holds the slope at gentle instead of flat.
+        case possiblyOff
+        /// A confirmed run of high sleeping heart rate in the past week sets the slope steep for now.
+        case offThisWeek
+    }
+
+    /// The conclusion for this reading; nil when the readout does not carry what the sentence needs (no position against the
+    /// range) or when the combination is one the rules cannot produce (then the page says nothing rather than guess).
+    public var conclusion: Conclusion? {
+        Self.conclusion(tier: tier, sustainedTier: sustainedTier, adjustment: displayAdjustment, bandWord: bandWord, changedToday: changedToday)
+    }
+
+    /// See `Conclusion`. Pure.
+    public static func conclusion(
+        tier: StatusTier, sustainedTier: StatusTier, adjustment: DisplayAdjustment?, bandWord: BandWord?, changedToday: Bool
+    ) -> Conclusion? {
+        switch adjustment {
+        case .lowConfidence?:
+            // Rule 2: only flat (go) and uphill (care) are pulled to gentle.
+            guard tier == .steady, sustainedTier == .go || sustainedTier == .care else { return nil }
+            return .lowConfidence
+        case .possibleOffSignal?:
+            // Rule 1 (likely → steep) or rule 3 (possible caps flat at gentle).
+            if tier == .recover, sustainedTier != .recover { return .offThisWeek }
+            if tier == .steady, sustainedTier == .go { return .possiblyOff }
+            return nil
+        case nil:
+            break
+        }
+        if tier == .recover { return .sleepingHeartRate }
+        guard let bandWord else { return nil }
+        switch (tier, bandWord) {
+        case (.steady, .within): return .inside(changedToday: changedToday)
+        case (.go, .above): return .outside(.above, changedToday: changedToday)
+        case (.care, .below): return .outside(.below, changedToday: changedToday)
+        case (.steady, .above), (.steady, .below): return .nearEdge(slope: .gentle)
+        case (.go, .within): return .nearEdge(slope: .flat)
+        case (.care, .within): return .nearEdge(slope: .uphill)
+        case (.go, .below), (.care, .above), (.recover, _): return nil
+        }
     }
 
     // MARK: - 「since」
